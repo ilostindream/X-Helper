@@ -296,13 +296,12 @@ body {
   border-radius: 8px;
   background: #fafbfc;
   font-size: 12.5px;
-  cursor: grab;
 }
-.col-item:active { cursor: grabbing; }
 .col-item.drag-over { border-color: #bf5a2a; background: rgba(191,90,42,.08); }
-.col-item .grip { color: #bfb0a2; font-size: 11px; letter-spacing: -1px; flex: 0 0 auto; }
-.col-item input { accent-color: #bf5a2a; margin: 0; }
-.col-item .lbl { flex: 1; }
+.col-item .grip { color: #bfb0a2; font-size: 11px; letter-spacing: -1px; flex: 0 0 auto; cursor: grab; padding: 2px 1px; }
+.col-item .grip:active { cursor: grabbing; }
+.col-item input { accent-color: #bf5a2a; margin: 0; width: 14px; height: 14px; cursor: pointer; }
+.col-item .lbl { flex: 1; cursor: pointer; }
 
 /* 自定义规则编辑器 */
 .rule-row, .rule-row2 { display: flex; gap: 6px; padding: 4px 16px 0; }

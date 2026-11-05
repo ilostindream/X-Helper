@@ -111,16 +111,20 @@
     colOrder.forEach((k) => {
       const li = document.createElement('li');
       li.className = 'col-item';
-      li.draggable = true;
       li.dataset.col = k;
       const grip = document.createElement('span');
       grip.className = 'grip';
       grip.textContent = '⋮⋮';
+      // 拖拽只认握把：整个 li 可 draggable 会让 Chromium 吞掉复选框的点击
+      grip.draggable = true;
+      grip.title = '按住拖动排序';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
+      cb.id = 'qcol-' + k;
       cb.checked = !(s.rankCols && s.rankCols[k] === false);
-      const lbl = document.createElement('span');
+      const lbl = document.createElement('label');
       lbl.className = 'lbl';
+      lbl.setAttribute('for', cb.id);        // 点文字也能切换勾选
       lbl.textContent = COL_LABELS[k] || k;
       li.appendChild(grip); li.appendChild(cb); li.appendChild(lbl);
 
@@ -129,18 +133,24 @@
         if (!others && !cb.checked) { cb.checked = true; return; }   // 至少保留一列
         XAM.settings.saveSettings({ rankCols: { [k]: cb.checked } }, flashSaved);
       });
-      li.addEventListener('dragstart', (e) => {
+      grip.addEventListener('dragstart', (e) => {
         dragCol = k;
-        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', k); } catch (err) {}
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', k); } catch (err) {}
       });
-      li.addEventListener('dragover', (e) => { e.preventDefault(); li.classList.add('drag-over'); });
+      grip.addEventListener('dragend', () => { dragCol = null; });
+      li.addEventListener('dragover', (e) => {
+        if (!dragCol) return;                    // 只有从握把发起的拖动才响应
+        e.preventDefault();
+        li.classList.add('drag-over');
+      });
       li.addEventListener('dragleave', () => li.classList.remove('drag-over'));
       li.addEventListener('drop', (e) => {
-        e.preventDefault();
         li.classList.remove('drag-over');
         const from = dragCol;
         dragCol = null;
         if (!from || from === k) return;
+        e.preventDefault();
         const arr = colOrder.slice();
         arr.splice(arr.indexOf(from), 1);
         arr.splice(arr.indexOf(k), 0, from);
