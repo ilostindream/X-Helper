@@ -1027,10 +1027,16 @@
   let rankSetEl = null;                // 设置面板（挂在同一 shadow 里）
   let rankLink = null, rankLinkRaf = 0;// 连线：{ id, rowEl, art, svg }
   let rankDock = null;                 // 当前贴边：left|right|top|bottom
-  let rankExpanded = null;             // 贴边前的展开位置 {left,top}
-  let rankTempDock = null;             // hover 临时展开后待回贴的边
+  let rankDockAnchor = 0;              // 贴边时的另一轴锚点（左右边记 top，上下边记 left）
+  let rankDockOpen = false;            // 是否处于展开态（悬停或点击固定）
+  let rankDockPinned = false;          // 点过面板 → 移开鼠标也不收回
+  let rankExpanded = null;             // 展开时的完整可见位置 {left,top}
+  let rankCloseT = null;               // 收起延时（防抖，避免边缘来回闪）
+  let rankLastPt = null;               // 最近一次指针位置（收起的保险判定）
   let rankDragging = false, rankDragRaf = 0, rankSaveT = null, rankGlobalBound = false;
-  const RANK_PEEK = 34, RANK_SNAP = 30;
+  const RANK_PEEK = 34;                // 贴边后露出的条宽
+  const RANK_SNAP = 14;                // 面板真的贴住屏幕边（clamp 下限 8px）才算，不再用 30px 宽判
+  const RANK_PIN_PT = 8;               // 指针贴到屏幕边 8px 内也算贴边意图
   const RANK_BASE_CSS = 'all:initial;position:fixed;z-index:2147482990;pointer-events:auto;';
   function rankClampInt(v, min, max, def) {
     const n = typeof v === 'number' ? v : parseInt(v, 10);
@@ -1118,49 +1124,81 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankHost.style.cssText = RANK_BASE_CSS + 'left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px;';
   }
 
-  // 贴边停靠：只留 34px 探出的条，点击/悬停展开
-  function applyRankDock() {
-    if (!rankHost) return;
+  /* 贴边模型（v1.9.23 重写，修两个 bug）
+   * 旧实现：悬停时把面板"瞬移"回拖动前的 rankExpanded 位置 → 指针瞬间离开面板 →
+   * mouseleave → 重新贴边 → 又 mouseenter，形成无限闪屏；且贴边判定宽达 30px，
+   * 面板被 clamp 卡在距边 8px 时必然误判成贴边。
+   * 新实现：贴边只记录「锚点」，展开时沿该边滑进屏幕、面板必然覆盖指针位置，
+   * 于是不会再触发 mouseleave；收起加 160ms 延时 + 指针矩形复检，彻底防抖。 */
+
+  // 贴边展开后的完整可见位置（紧贴该边，保证覆盖 peek 条）
+  function rankDockOpenPos(edge) {
     const r = rankRect();
-    const top = rankExpanded && isFinite(rankExpanded.top)
-      ? clampRankY(rankExpanded.top) : 72;
-    const left = rankExpanded && isFinite(rankExpanded.left)
-      ? clampRankX(rankExpanded.left) : (window.innerWidth - r.width - 16);
-    if (rankDock === 'right') placeRank(window.innerWidth - RANK_PEEK, top);
-    else if (rankDock === 'left') placeRank(RANK_PEEK - r.width, top);
-    else if (rankDock === 'top') placeRank(left, RANK_PEEK - r.height);
-    else placeRank(left, window.innerHeight - RANK_PEEK);
+    const w = r.width, h = r.height;
+    const ax = rankDockAnchor;
+    if (edge === 'right') return { left: Math.max(0, window.innerWidth - w), top: clampRankY(ax) };
+    if (edge === 'left') return { left: 0, top: clampRankY(ax) };
+    if (edge === 'top') return { left: clampRankX(ax), top: 0 };
+    return { left: clampRankX(ax), top: Math.max(0, window.innerHeight - h) };
+  }
+
+  function applyRankDock() {
+    if (!rankHost || !rankDock) return;
+    const r = rankRect();
+    const w = r.width, h = r.height;
+    const ax = rankDockAnchor;
+    if (rankDock === 'right') placeRank(rankDockOpen ? Math.max(0, window.innerWidth - w) : window.innerWidth - RANK_PEEK, clampRankY(ax));
+    else if (rankDock === 'left') placeRank(rankDockOpen ? 0 : RANK_PEEK - w, clampRankY(ax));
+    else if (rankDock === 'top') placeRank(clampRankX(ax), rankDockOpen ? 0 : RANK_PEEK - h);
+    else placeRank(clampRankX(ax), rankDockOpen ? Math.max(0, window.innerHeight - h) : window.innerHeight - RANK_PEEK);
+  }
+
+  function setRankDockOpen(open) {
+    if (!rankDock || !rankWrap || rankDockOpen === open) return;
+    rankDockOpen = open;
+    rankWrap.classList.toggle('docked-open', open);
+    applyRankDock();
+    if (open) { positionRankSettings(); scheduleRankLink(); }
+    else { hideRankSettings(); }
+  }
+
+  // 面板当前可见位置（贴边展开态读 style；其余情况用 rankExpanded）
+  function rankCurrentPos() {
+    const l = rankHost ? parseFloat(rankHost.style.left) : NaN;
+    const t = rankHost ? parseFloat(rankHost.style.top) : NaN;
+    if (rankDock) {
+      const p = rankDockOpenPos(rankDock);
+      return { left: p.left, top: p.top };
+    }
+    const r = rankRect();
+    return { left: isFinite(l) ? l : r.left, top: isFinite(t) ? t : r.top };
   }
 
   function dockRank(edge) {
-    if (!rankWrap || rankDock === edge) { if (rankDock) applyRankDock(); return; }
-    if (!rankExpanded) {
-      const r = rankWrap.getBoundingClientRect();
-      const hl = rankHost && parseFloat(rankHost.style.left);
-      const ht = rankHost && parseFloat(rankHost.style.top);
-      rankExpanded = {
-        left: clampRankX(isFinite(hl) ? hl : (r.left || window.innerWidth - r.width - 16)),
-        top: clampRankY(isFinite(ht) ? ht : (r.top || 72)),
-      };
-    }
+    if (!rankWrap || !rankHost) return;
+    if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+    const cur = rankCurrentPos();
+    rankExpanded = { left: clampRankX(cur.left), top: clampRankY(cur.top) };
     rankDock = edge;
-    rankTempDock = null;
+    rankDockAnchor = (edge === 'left' || edge === 'right') ? rankExpanded.top : rankExpanded.left;
+    rankDockOpen = false;
+    rankDockPinned = false;
     rankWrap.classList.add('docked');
-    applyRankDock();
+    rankWrap.classList.remove('docked-open');
     hideRankSettings();
+    applyRankDock();
     saveRankPos();
   }
 
   function undockRank(sticky) {
     if (!rankDock || !rankWrap) return;
+    const pos = rankDockOpenPos(rankDock);
     rankDock = null;
-    rankTempDock = null;
-    rankWrap.classList.remove('docked');
-    const r = rankRect();
-    let p = (rankExpanded && isFinite(rankExpanded.left)) ? { left: rankExpanded.left, top: rankExpanded.top }
-      : (S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null);
-    if (!p) p = { left: window.innerWidth - r.width - 16, top: 72 };
-    rankExpanded = { left: clampRankX(p.left), top: clampRankY(p.top) };
+    rankDockOpen = false;
+    rankDockPinned = false;
+    if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+    rankWrap.classList.remove('docked', 'docked-open');
+    rankExpanded = { left: clampRankX(pos.left), top: clampRankY(pos.top) };
     placeRank(rankExpanded.left, rankExpanded.top);
     if (sticky) saveRankPos();
     positionRankSettings();
@@ -1173,9 +1211,9 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankSaveT = setTimeout(() => {
       rankSaveT = null;
       if (!rankHost) return;
-      const pos = rankDock ? null
-        : (rankExpanded ? { left: Math.round(rankExpanded.left), top: Math.round(rankExpanded.top) }
-          : (S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null));
+      // 贴边时也记住展开位置，跨页恢复时用它还原锚点
+      const pos = rankExpanded ? { left: Math.round(rankExpanded.left), top: Math.round(rankExpanded.top) }
+        : (S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null);
       S.rankPosFree = pos || S.rankPosFree;
       S.rankHiddenEdge = rankDock;
       try { SET.saveSettings({ rankPosFree: S.rankPosFree, rankHiddenEdge: rankDock }); } catch (e) {}
@@ -1189,8 +1227,14 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       if (S.rankEdgeHide === false) { S.rankHiddenEdge = null; try { SET.saveSettings({ rankHiddenEdge: null }); } catch (e) {} }
       else {
         rankDock = S.rankHiddenEdge;
-        rankExpanded = S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null;
-        if (rankWrap) rankWrap.classList.add('docked');
+        const f = S.rankPosFree;
+        rankExpanded = (f && isFinite(f.left) && isFinite(f.top))
+          ? { left: clampRankX(f.left), top: clampRankY(f.top) }
+          : { left: Math.max(8, window.innerWidth - rankRect().width - 16), top: 72 };
+        rankDockAnchor = (rankDock === 'left' || rankDock === 'right') ? rankExpanded.top : rankExpanded.left;
+        rankDockOpen = false;
+        rankDockPinned = false;
+        if (rankWrap) { rankWrap.classList.add('docked'); rankWrap.classList.remove('docked-open'); }
       }
     }
     if (rankDock) { applyRankDock(); return; }
@@ -1235,8 +1279,8 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankWrap.addEventListener('click', (e) => {
       const t = e.target;
       if (!t || !t.getAttribute) return;
-      // 悬停临时展开后，只要点过面板就转为固定展开（移开鼠标不再自动收回）
-      if (rankTempDock) rankTempDock = null;
+      // 贴边展开状态下点过面板 → 固定展开，移开鼠标也不收回
+      if (rankDock) rankDockPinned = true;
       const act = t.getAttribute('data-act');
       if (act === 'fold') { rankCollapsed = !rankCollapsed; applyRankFold(); }
       else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; clearRankLink(); }
@@ -1269,15 +1313,23 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       rankExpanded = { left: left, top: top };
       positionRankSettings();
       scheduleRankLink();
-      st.snap = pointerSnapEdge(cx, cy) || rectSnapEdge(rankWrap.getBoundingClientRect());
     };
     hd.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.isPrimary === false) return;
       if (e.target && e.target.closest && e.target.closest('button')) return;
-      if (rankDock) undockRank(false);          // 从贴边状态直接拖出
-      rankTempDock = null;
+      if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+      // 从贴边状态直接拖出：先把面板放到屏内的展开位置（视觉连续，且指针下有面板）
+      if (rankDock) {
+        const pos = rankDockOpenPos(rankDock);
+        rankDock = null;
+        rankDockOpen = false;
+        rankDockPinned = false;
+        rankWrap.classList.remove('docked', 'docked-open');
+        placeRank(pos.left, pos.top);
+        rankExpanded = { left: clampRankX(pos.left), top: clampRankY(pos.top) };
+      }
       const r = rankWrap.getBoundingClientRect();
-      st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, snap: null };
+      st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
       cx = e.clientX; cy = e.clientY;
       rankDragging = true;
       rankWrap.classList.add('dragging');
@@ -1294,12 +1346,11 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       if (rankDragRaf) { cancelAnimationFrame(rankDragRaf); rankDragRaf = 0; }
       if (isFinite(e.clientX) && isFinite(e.clientY)) { cx = e.clientX; cy = e.clientY; }
       flush();
-      const drag = st; st = null;
+      st = null;
       rankDragging = false;
       rankWrap.classList.remove('dragging');
-      try { hd.releasePointerCapture(drag.id); } catch (err) {}
-      const edge = (S.rankEdgeHide !== false)
-        ? (drag.snap || rectSnapEdge(rankWrap.getBoundingClientRect())) : null;
+      try { hd.releasePointerCapture(e.pointerId); } catch (err) {}
+      const edge = (S.rankEdgeHide !== false) ? snapEdgeAt(cx, cy, rankWrap.getBoundingClientRect()) : null;
       if (edge) { dockRank(edge); return; }
       saveRankPos();
     };
@@ -1307,44 +1358,66 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     hd.addEventListener('pointercancel', up);
   }
 
-  function pointerSnapEdge(x, y) {
-    const gaps = [['left', x], ['right', window.innerWidth - x], ['top', y], ['bottom', window.innerHeight - y]];
-    let best = null;
-    for (let i = 0; i < gaps.length; i++) {
-      if (!isFinite(gaps[i][1]) || gaps[i][1] > RANK_SNAP) continue;
-      if (!best || gaps[i][1] < best[1]) best = gaps[i];
+  /* 贴边判定（v1.9.23 收紧）
+   * 只有「面板真的贴住屏幕边」或「指针贴到屏幕边」才算，阈值 14px。
+   * clampRankX/Y 的下限是 8px，所以推到最边上时面板距边正好 8px → 命中；
+   * 拖到离边 20~30px 时不再误判成贴边（旧版 30px 宽判会误命中）。 */
+  function snapEdgeAt(px, py, r) {
+    const cands = [];
+    if (r.left <= RANK_SNAP) cands.push(['left', r.left]);
+    if (window.innerWidth - r.right <= RANK_SNAP) cands.push(['right', window.innerWidth - r.right]);
+    if (r.top <= RANK_SNAP) cands.push(['top', r.top]);
+    if (window.innerHeight - r.bottom <= RANK_SNAP) cands.push(['bottom', window.innerHeight - r.bottom]);
+    if (isFinite(px)) {
+      if (px <= RANK_PIN_PT) cands.push(['left', px]);
+      if (window.innerWidth - px <= RANK_PIN_PT) cands.push(['right', window.innerWidth - px]);
     }
-    return best ? best[0] : null;
-  }
-  function rectSnapEdge(r) {
-    const gaps = [['left', r.left], ['right', window.innerWidth - r.right],
-      ['top', r.top], ['bottom', window.innerHeight - r.bottom]];
-    let best = null;
-    for (let i = 0; i < gaps.length; i++) {
-      if (gaps[i][1] > RANK_SNAP) continue;
-      if (!best || gaps[i][1] < best[1]) best = gaps[i];
+    if (isFinite(py)) {
+      if (py <= RANK_PIN_PT) cands.push(['top', py]);
+      if (window.innerHeight - py <= RANK_PIN_PT) cands.push(['bottom', window.innerHeight - py]);
     }
-    return best ? best[0] : null;
+    if (!cands.length) return null;
+    cands.sort((a, b) => a[1] - b[1]);
+    return cands[0][0];
   }
 
   // 全局监听只挂一次：贴边悬停展开 / 外点回贴 / 连线跟随滚动与点击清除
   function bindRankGlobal() {
     if (rankGlobalBound) return;
     rankGlobalBound = true;
+    document.addEventListener('pointermove', (e) => {
+      rankLastPt = { x: e.clientX, y: e.clientY };
+    }, { capture: true, passive: true });
+    // 悬停展开：面板沿边滑进屏幕，位置必然覆盖 peek 条（指针不会跑出去）
     rankWrap.addEventListener('mouseenter', () => {
-      if (rankDock && !rankTempDock) { const edge = rankDock; undockRank(false); rankTempDock = edge; }
+      if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+      if (rankDock && !rankDragging) setRankDockOpen(true);
     });
     rankWrap.addEventListener('mouseleave', () => {
-      if (rankTempDock && !rankDragging) dockRank(rankTempDock);
+      if (!rankDock || rankDragging) return;
+      if (rankDockPinned) return;                                     // 点过面板 → 固定展开
+      if (rankCloseT) clearTimeout(rankCloseT);
+      rankCloseT = setTimeout(() => {
+        rankCloseT = null;
+        if (!rankDock || rankDragging) return;
+        if (rankSetEl && !rankSetEl.hidden) return;                    // 正在调设置，别收
+        if (rankWrap.matches(':hover')) return;                        // 指针又回来了
+        const r = rankWrap.getBoundingClientRect();
+        const p = rankLastPt;
+        if (p && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) return;  // 指针仍在面板上
+        rankDockPinned = false;
+        setRankDockOpen(false);
+      }, 160);
     });
     document.addEventListener('pointerdown', (e) => {
-      if (rankTempDock) {
-        const path = e.composedPath ? e.composedPath() : [];
-        if (path.indexOf(rankWrap) === -1 && (!rankSetEl || path.indexOf(rankSetEl) === -1)) dockRank(rankTempDock);
+      const path = e.composedPath ? e.composedPath() : [];
+      const inRank = path.indexOf(rankWrap) !== -1 || (rankSetEl && path.indexOf(rankSetEl) !== -1);
+      if (rankDock && !inRank) {
+        if (rankDockPinned) rankDockPinned = false;
+        if (rankDockOpen) setRankDockOpen(false);                      // 点面板外 → 收回贴边
       }
       if (!rankLink) return;
-      const path = e.composedPath ? e.composedPath() : [];
-      if (path.indexOf(rankWrap) !== -1 || (rankSetEl && path.indexOf(rankSetEl) !== -1)) return;
+      if (inRank) return;
       if (rankLink.art && rankLink.art.contains(e.target)) return;
       clearRankLink();
     }, true);
@@ -1366,8 +1439,11 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
 
   function dropRank() {
     if (rankTimer) { clearTimeout(rankTimer); rankTimer = null; }
+    if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
     clearRankLink();
     hideRankSettings();
+    // 状态必须一并清掉：否则重新建面板时会沿用旧的 rankDock 直接贴边（曾表现为"没靠边也收起"）
+    rankDock = null; rankDockOpen = false; rankDockPinned = false; rankDockAnchor = 0;
     if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
 
@@ -1523,7 +1599,9 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     if (cnt) cnt.textContent = rows.length ? 'Top ' + top.length + ' / 本页 ' + rows.length + ' 条' : '';
     rankHost.style.display = 'block';
     // 内容重排后按最新设置重放布局/贴边（拖动中除外，避免把手上的位置打回旧值）
-    if (!rankDock && !rankDragging) applyRankLayout();
+    if (rankDragging) { /* 拖动中不重放 */ }
+    else if (rankDock) applyRankDock();          // 贴边态：行数变化会改高度，锚点/peek 需重算
+    else applyRankLayout();
 
     rankListEl.textContent = '';
     if (!top.length) {

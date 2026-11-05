@@ -87,21 +87,24 @@ t('连线 SVG 挂 documentElement + 页面级样式注入一次', () => {
   assert.ok(src.includes('rankPageStyleDone = true'));
 });
 t('拖动：pointerdown/move/up + rAF 节流 + 贴边吸附', () => {
-  for (const fn of ['function installRankDrag(', 'function pointerSnapEdge(', 'function rectSnapEdge(', 'function dockRank(', 'function undockRank(']) {
+  for (const fn of ['function installRankDrag(', 'function snapEdgeAt(', 'function dockRank(', 'function undockRank(', 'function rankDockOpenPos(']) {
     assert.ok(src.includes(fn), '缺少 ' + fn);
   }
   assert.ok(src.includes('requestAnimationFrame(flush)'));
 });
-t('贴边参数 PEEK=34 / SNAP=30', () => {
-  assert.ok(src.includes('const RANK_PEEK = 34, RANK_SNAP = 30;'));
+t('贴边参数：PEEK=34；吸附阈值收紧到 14px（v1.9.23 起不再用 30px 宽判）', () => {
+  assert.ok(src.includes('const RANK_PEEK = 34;'));
+  assert.ok(src.includes('const RANK_SNAP = 14;'));
 });
-t('悬停展开 + 外点回贴 + 拖动中不回贴', () => {
+t('悬停展开改为沿边滑入（不再瞬移回旧位置，避免 mouseleave 死循环）', () => {
   assert.ok(src.includes("rankWrap.addEventListener('mouseenter'"));
-  assert.ok(src.includes('if (rankTempDock && !rankDragging) dockRank(rankTempDock)'));
-  assert.ok(src.includes("path.indexOf(rankWrap) === -1 && (!rankSetEl || path.indexOf(rankSetEl) === -1)"));
+  assert.ok(src.includes('if (rankDock && !rankDragging) setRankDockOpen(true)'));
+  assert.ok(src.includes('if (rankDockPinned) return;'));
+  assert.ok(!src.includes('rankTempDock'), '旧 rankTempDock 状态机应已移除');
 });
 t('渲染期间拖动中不重放布局（防抖回弹）', () => {
-  assert.ok(src.includes('if (!rankDock && !rankDragging) applyRankLayout()'));
+  assert.ok(src.includes('if (rankDragging) { /* 拖动中不重放 */ }'));
+  assert.ok(src.includes('else if (rankDock) applyRankDock();'));
 });
 t('生效范围：rankPageType 覆盖 home/list/profile/detail，renderRank 先判范围', () => {
   assert.ok(src.includes('function rankPageType('));
