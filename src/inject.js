@@ -1,4 +1,4 @@
-/* X 发展工作台 —— 页面上下文（MAIN world）注入脚本
+/* X助手 —— 页面上下文（MAIN world）注入脚本
  *
  * 在 document_start 阶段劫持 fetch / XMLHttpRequest，截获 X 的 GraphQL 响应，
  * 从中抽取「作者 + 发布时间 + 类型（原创 / 回复 / 转发）」，

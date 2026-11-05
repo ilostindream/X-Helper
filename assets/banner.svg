@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="X 发展工作台">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="X助手">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b0f14"/>
@@ -47,8 +47,8 @@
   </g>
 
   <!-- 标题区 -->
-  <text x="356" y="196" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="86" font-weight="bold" fill="#f5f7fa">X 发展工作台</text>
-  <text x="360" y="248" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="27" fill="#93a1b0">X Growth Workbench · Chrome / Edge 浏览器扩展 · 数据全部本地，不上传任何信息</text>
+  <text x="356" y="196" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="86" font-weight="bold" fill="#f5f7fa">X助手</text>
+  <text x="360" y="248" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="27" fill="#93a1b0">X-helper · Chrome / Edge 浏览器扩展 · 数据全部本地，不上传任何信息</text>
 
   <!-- 功能徽标条 -->
   <g font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="24" font-weight="600">

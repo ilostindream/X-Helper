@@ -1,7 +1,7 @@
-# X 发展工作台（浏览器扩展）
+# X助手（浏览器扩展）
 
 <div align="center">
-  <img src="assets/banner.svg" alt="X 发展工作台" width="100%">
+  <img src="assets/banner.svg" alt="X助手" width="100%">
 </div>
 
 > **版权说明**：本扩展由 **@lostindream**（X：[@lostindream](https://x.com/lostindream)）原创开发。

@@ -82,8 +82,8 @@ for bx, by, bh in bars:
 
 # ---------- 文案 ----------
 TX = 470
-d.text((TX, 150), "X 发展工作台", font=f_title, fill=(245, 247, 250))
-d.text((TX + 4, 288), "X Growth Workbench · 浏览器扩展 · 数据全部本地", font=f_sub, fill=(147, 161, 176))
+d.text((TX, 150), "X助手", font=f_title, fill=(245, 247, 250))
+d.text((TX + 4, 288), "X-helper · 浏览器扩展 · 数据全部本地", font=f_sub, fill=(147, 161, 176))
 
 # ---------- 功能徽标条 ----------
 chips = [("活跃统计", (247, 181, 0)), ("互关标记", (0, 186, 124)),

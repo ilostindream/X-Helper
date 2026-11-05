@@ -1,4 +1,4 @@
-/* X 发展工作台 —— 媒体备份模块（借鉴 MediaHarvest / X Content Backup Tool）
+/* X助手 —— 媒体备份模块（借鉴 MediaHarvest / X Content Backup Tool）
  *
  * 全功能集（无登录、无每日次数限制，全部本地）：
  *  · 单推备份按钮：下载该推文全部图片原图 + 最高码率视频（+缩略图）
