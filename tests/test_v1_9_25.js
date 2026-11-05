@@ -47,7 +47,8 @@ t('RANK_CSS 行高 24px / 字号 12px / 标题 11px（照 XVM 密度）', () => 
   assert.ok(/\.row \{[^}]*height: 24px/.test(m), '行高不是 24px');
   assert.ok(m.includes('font-size: 12px; line-height: 1.35'), '面板字号不是 12px');
   assert.ok(/\.ttl \{[^}]*font-size: 11px/.test(m), '标题字号不是 11px');
-  assert.ok(m.includes('max-height: 300px'), '列表高度上限不是 300px');
+  // v1.9.31 起列表高度由 JS 固定套用（照 XVM applyLeaderboardHeight），CSS 不再有 max-height
+  assert.ok(src.includes('rankListEl.style.height = listH + \'px\';'), '列表固定高度未由 JS 套用');
 });
 
 t('RANK_CSS 图标按钮 22px + 暖橙悬停（照 XVM .xvm-lb-action）', () => {
@@ -58,8 +59,9 @@ t('RANK_CSS 图标按钮 22px + 暖橙悬停（照 XVM .xvm-lb-action）', () =>
 
 t('榜单标题栏有 ⋮⋮ 握把 + 🔥 标题（照 XVM）', () => {
   assert.ok(src.includes('<span class="grip">⋮⋮</span>'), '缺少握把');
-  assert.ok(src.includes('🔥 本页热门'), '标题未改');
-  assert.ok(src.includes("data-act=\"fold\" title=\"收起 / 展开\">▾"), '折叠按钮未改图标');
+  // v1.9.31 标题照 XVM 改为「本页热点」，并去掉折叠按钮（XVM 没有）
+  assert.ok(src.includes('🔥 本页热点'), '标题未改');
+  assert.ok(!src.includes('data-act="fold"'), '折叠按钮应已移除');
 });
 
 t('今日活跃面板同样换暖沙底，且暗色分支已移除', () => {

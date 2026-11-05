@@ -233,8 +233,11 @@
     if (node.rest_id && L && typeof L.full_text === 'string') {
       const it = pickTweet(node);
       if (it) out.push(it);
-      // 命中推文后不再下沉：避免把「引用推文 / 转推原文」算到原作者头上
-      return;
+      // 命中后继续下沉（照 XVM scanForTweets 全量递归）：引用推文在
+      // quoted_status_result 里、转推原文在 legacy.retweeted_status_result 里、
+      // 会话串的上下文推文也在同级 result 里，提前 return 会整条漏采，
+      // 热榜上「XVM 有我们没有」的推文大多卡在这里。归因不会错：
+      // pickTweet 取的是该推文节点自己的作者与时间
     }
 
     if (node.__typename === 'TweetWithVisibilityResults' && node.tweet) {
@@ -283,8 +286,16 @@
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       const k = it.handle.toLowerCase() + '|' + it.id;
-      if (seen.has(k)) continue;
-      seen.add(k);
+      if (seen.has(k)) {
+        // 去重只拦「无浏览量」的纯文本重复（省 postMessage 量）。
+        // 带浏览量的数据一律放行：同一推文先在无 views 的响应里出现过
+        // （搜索卡 / 悬停卡 / 轻量端点），后来 HomeTimeline 带着精确 views
+        // 再来一次时必须放行，否则内存库永远拿不到浏览量、热榜整条缺席。
+        // content.js 的 record() 内部另有 recMap 去重，重复条目不会污染统计
+        if (typeof it.views !== 'number') continue;
+      } else {
+        seen.add(k);
+      }
       buf.push(it);
     }
     if (seen.size > SEEN_CAP) seen.clear();

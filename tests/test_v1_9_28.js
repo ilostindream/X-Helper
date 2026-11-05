@@ -80,26 +80,25 @@ t('设置：rankW/rankH 默认 null，越界夹紧', () => {
   assert.ok(settings.includes("Math.min(800, Math.max(170, Math.round(raw.rankH)))"), '高度夹紧缺失');
 });
 
-t('content.js：四边热区 + 底部小条 + 尺寸应用', () => {
+t('content.js：拉伸手柄（v1.9.31 照 XVM：右缘竖条 + 底缘横条在面板内，左/上隐形热区）+ 尺寸应用', () => {
   assert.ok(content.includes("['l', 'r', 't', 'b'].forEach"), '缺四边热区');
-  assert.ok(content.includes("className = 'rbar'"), '缺底部小条');
   assert.ok(content.includes('function installRankResize'), '缺拉伸安装');
   assert.ok(content.includes('function applyRankSize'), '缺尺寸应用');
-  assert.ok(content.includes('function syncRankBar'), '缺小条跟随');
   assert.ok(content.includes('rankWrap.style.width = S.rankW ? S.rankW + \'px\' : \'\''), '宽度未作用到面板');
+  assert.ok(content.includes('rankListEl.style.height = listH + \'px\';'), '列表固定高度未套用');
   assert.ok(content.includes('SET.saveSettings({ rankW: S.rankW, rankH: S.rankH })'), '拉伸结束未保存尺寸');
-  // placeRank / applyRankLayout / renderRank / applyRankFold 都要跟小条联动
-  assert.ok(content.includes("rankHost.style.cssText = RANK_BASE_CSS + 'left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px;';\n    syncRankBar();"), 'placeRank 未同步小条');
-  assert.ok(content.includes('syncRankBar();   // 行数变化会改面板高度'), 'renderRank 未同步小条');
-  assert.ok(content.includes('syncRankBar();   // 内联 display 会盖过 CSS 兄弟选择器'), 'fold 未同步小条');
-  assert.ok(content.includes('rankRszEl = null; rankResize = null;'), 'dropRank 未清理拉伸状态');
+  assert.ok(content.includes("rankResize = null;"), 'dropRank 未清理拉伸状态');
+  assert.ok(!content.includes("className = 'rbar'"), '旧的悬浮小条应已移除');
 });
 
-t('CSS：热区光标 / 小条外观 / 贴边与折叠时隐藏', () => {
+t('CSS：手柄外观照 XVM（3×28 竖条 / 28×3 横条，悬停面板浮橙）', () => {
   assert.ok(content.includes('.rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }'), '左热区缺失');
   assert.ok(content.includes('.rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }'), '上热区缺失');
+  assert.ok(content.includes('width: 3px; height: 28px;'), '右侧竖条手柄缺失');
+  assert.ok(content.includes('width: 28px; height: 3px;'), '底部横条手柄缺失');
+  assert.ok(content.includes('background: rgba(110,91,77,.22);'), '手柄默认色缺失');
+  assert.ok(content.includes('.rk:hover .rsz-b::before'), '悬停浮现橙色缺失');
   assert.ok(content.includes('.rk.docked .rsz { display: none; }'), '贴边态热区未隐藏');
-  assert.ok(content.includes('.rk.fold ~ .rbar, .rk.dragging ~ .rbar, .rk.docked ~ .rbar { display: none; }'), '小条隐藏规则缺失');
 });
 
 /* ---------------- 4. 版本 ---------------- */

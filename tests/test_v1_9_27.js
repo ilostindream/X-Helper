@@ -179,12 +179,11 @@ t('rankPageType：浮层路由（/compose/*、/i/web/status/*）沿用底层页�
   assert.ok(body.includes("'detail'") && body.includes("'profile'"), '真实页面类型判定丢失');
 });
 
-t('热榜滚动条：平时透明、悬停才显示 4px 细条', () => {
+t('热榜滚动条：5px 常显细条（v1.9.31 照 XVM，列表高度已固定不再需要悬停浮现）', () => {
   const m = content.match(/const RANK_CSS = `[\s\S]*?`;/);
   assert.ok(m, '找不到 RANK_CSS');
   const css = m[0];
-  assert.ok(css.includes('.list::-webkit-scrollbar { width: 4px; }'), '滚动条应为 4px');
-  assert.ok(css.includes('.list::-webkit-scrollbar-thumb { background: transparent;'), '滚动条默认应透明');
-  assert.ok(css.includes('.list:hover::-webkit-scrollbar-thumb'), '缺少悬停浮现');
+  assert.ok(css.includes('.list::-webkit-scrollbar { width: 5px; }'), '滚动条应为 5px');
+  assert.ok(css.includes('.list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2);'), '滚轮 thumb 应常显');
 });
 // 合计与退出由 runQueue 在串行队列排空后输出（文件末尾不能放 process.exit，会杀掉未完成的异步用例）

@@ -1674,8 +1674,8 @@
   // DOM 兜底（analytics aria-label）也会写入。旧版热榜只认 meta.heat 且要求
   // handle 探测成功，API 没截到的推文整条缺席——这就是「XVM 榜上更多」的根因
   const tweetDataStore = new Map();    // id -> { id, handle, views, ts, text }
-  let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null, rankRszEl = null;
-  let rankCollapsed = false, rankClosed = false, rankTimer = null, lastShowRank = null, rankResize = null;
+  let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null;
+  let rankClosed = false, rankTimer = null, lastShowRank = null, rankResize = null;
   let rankSetEl = null;                // 设置面板（挂在同一 shadow 里）
   let rankLink = null, rankLinkRaf = 0;// 连线：{ id, rowEl, art, svg }
   let rankDock = null;                 // 当前贴边：left|right|top|bottom
@@ -1702,34 +1702,39 @@
     XVM_MUTED = '#6e5b4d', XVM_ACCENT = '#bf5a2a';
   const RANK_CSS = `
 :host { all: initial; }
-.rk { position: relative; width: 286px; border-radius: 14px; overflow: hidden; background: ${XVM_BG}; color: ${XVM_TEXT};
+.rk { position: relative; width: 280px; border-radius: 14px; overflow: hidden; background: ${XVM_BG}; color: ${XVM_TEXT};
   border: 1px solid ${XVM_BORDER};
   box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
   font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px; line-height: 1.35; text-align: left; }
-.rk.dragging { box-shadow: 0 16px 36px rgba(36,24,15,.32), 0 2px 6px rgba(36,24,15,.12); opacity: .96; }
+.rk.dragging, .rk.resizing { box-shadow: 0 16px 36px rgba(36,24,15,.32), 0 2px 6px rgba(36,24,15,.12); }
+.rk.dragging { opacity: .96; }
 .hd { display: flex; align-items: center; gap: 6px; padding: 7px 10px 6px;
   border-bottom: 1px solid rgba(86,60,34,.14);
   background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0)); }
 .grip { font-size: 10px; color: #9b877a; letter-spacing: -1px; flex: 0 0 auto; }
-.ttl { font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em; white-space: nowrap; }
-.cnt { margin-left: auto; font-size: 10px; color: ${XVM_MUTED}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 贴边开关按钮（照 XVM .xvm-lb-edge-toggle）：贴边功能开启时才显示 */
+button.edge { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+  background: rgba(191,90,42,.10); color: #8f3d17;
+  font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
+button.edge:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
+.ttl { flex: 1; min-width: 0; font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
   padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
   font: inherit; font-size: 13px; line-height: 1; cursor: pointer; flex: 0 0 auto;
   transition: background .12s, color .12s, transform .12s; }
 button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
 button.act:active { transform: translateY(1px); }
+button.act svg { display: block; width: 16px; height: 16px; }
 /* 返回之前位置按钮（扒 XVM .xvm-lb-back）：跳转到榜单推文后才出现 */
 button.act.back { color: #bf5a2a; }
 button.act.back:hover { background: rgba(191,90,42,.14); color: #8f3d17; }
 button.act[hidden] { display: none; }
-.list { max-height: 300px; overflow-y: auto; padding: 2px 0; }
-/* 滚动条平时隐形、悬停面板才浮现 4px 细条（常驻长条太抢眼，用户反馈） */
-.list::-webkit-scrollbar { width: 4px; }
-.list::-webkit-scrollbar-track { background: transparent; }
-.list::-webkit-scrollbar-thumb { background: transparent; border-radius: 2px; }
-.list:hover::-webkit-scrollbar-thumb { background: rgba(86,60,34,.3); }
+.list { overflow-y: auto; padding: 2px 0; }
+.list::-webkit-scrollbar { width: 5px; }
+.list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2); border-radius: 2px; }
 .row { display: flex; align-items: center; gap: 6px; padding: 4px 12px; height: 24px; cursor: pointer;
   user-select: none; -webkit-user-select: none; transition: background .12s; }
 .row:hover { background: rgba(191,90,42,.10); }
@@ -1737,31 +1742,28 @@ button.act[hidden] { display: none; }
   font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 600; }
 .ico { flex: 0 0 auto; font-size: 11.5px; }
 .pv { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3a2b1f; font-size: 11.5px; }
-.usr { flex: 0 0 auto; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ${XVM_TEXT}; font-weight: 500; font-size: 11px; }
+.usr { flex: 0 0 auto; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ${XVM_TEXT}; font-weight: 500; font-size: 12px; }
 .vw { flex: 0 0 auto; font-size: 10px; color: ${XVM_MUTED}; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vel { flex: 0 0 auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vel.t1 { color: #c23c1c; } .vel.t2 { color: ${XVM_ACCENT}; } .vel.t3 { color: #177638; }
 .empty { padding: 10px 12px; color: ${XVM_MUTED}; font-size: 11px; }
-.ft { padding: 5px 12px 7px; font-size: 10px; color: ${XVM_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
-.rk.fold .list, .rk.fold .ft { display: none; }
-/* 四边拉伸热区 + 底部小条（扒 XVM 面板拉伸） */
+/* 拉伸手柄（照 XVM .xvm-lb-resize / -v）：右侧竖条 + 底部横条都在面板内，
+   平时浅灰、悬停面板浮现橙色；左/上保留 6px 隐形热区（功能不缩水但视觉与 XVM 一致） */
 .rsz { position: absolute; z-index: 6; touch-action: none; user-select: none; }
+.rsz-r { right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.rsz-b { bottom: 0; left: 0; right: 0; height: 12px; cursor: ns-resize; }
+.rsz-r::before { content: ""; position: absolute; top: 50%; right: 3px; width: 3px; height: 28px;
+  border-radius: 999px; background: rgba(110,91,77,.22); transform: translateY(-50%); transition: background .12s; }
+.rsz-b::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 28px; height: 3px;
+  border-radius: 999px; background: rgba(110,91,77,.22); transform: translateX(-50%); transition: background .12s; }
+.rk:hover .rsz-r::before, .rk.resizing .rsz-r::before,
+.rk:hover .rsz-b::before, .rk.resizing .rsz-b::before { background: rgba(191,90,42,.35); }
 .rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
-.rsz-r { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
 .rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
-.rsz-b { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
-.rsz-l:hover, .rsz-r:hover { background: linear-gradient(90deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
-.rsz-r:hover { background: linear-gradient(270deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
-.rsz-t:hover { background: linear-gradient(180deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
-.rsz-b:hover { background: linear-gradient(0deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
 .rk.docked .rsz { display: none; }
-.rbar { position: fixed; z-index: 2147482990; left: 0; top: 0; width: 36px; height: 7px;
-  border-radius: 4px; background: rgba(86,60,34,.26); cursor: ns-resize; touch-action: none; }
-.rbar:hover { background: rgba(191,90,42,.55); }
-.rk.fold ~ .rbar, .rk.dragging ~ .rbar, .rk.docked ~ .rbar { display: none; }
 /* 拖动：标题栏可按住移动；按钮仍是点击 */
 .hd { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
-.hd button.act { cursor: pointer; }
+.hd button.act, .hd button.edge { cursor: pointer; }
 .rk.docked { border-radius: 10px; }
 /* 连线选中行 */
 .row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px ${XVM_ACCENT}; border-radius: 6px; }
@@ -1795,7 +1797,7 @@ button.act[hidden] { display: none; }
   }
 
   function rankRect() {
-    if (!rankWrap) return { width: 286, height: 200, left: 0, top: 0, right: 286, bottom: 200 };
+    if (!rankWrap) return { width: 280, height: 200, left: 0, top: 0, right: 280, bottom: 200 };
     return rankWrap.getBoundingClientRect();
   }
   function clampRankX(left) {
@@ -1807,32 +1809,21 @@ button.act[hidden] { display: none; }
   function placeRank(left, top) {
     if (!rankHost) return;
     rankHost.style.cssText = RANK_BASE_CSS + 'left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px;';
-    syncRankBar();
   }
 
-  /* ---------- 面板尺寸（四边拉伸 + 底部小条，扒 XVM） ---------- */
+  /* ---------- 面板尺寸（拉伸手柄照 XVM：右缘竖条 + 底缘横条；左/上隐形热区） ---------- */
 
-  // 把记忆的尺寸套到面板上：宽度作用在 .rk，高度换算成列表 max-height
+  // 把记忆的尺寸套到面板上：宽度作用在 .rk；高度换算成列表**固定高度**（照 XVM
+  // applyLeaderboardHeight：列表高度恒定，条目少时面板不缩水）
   function applyRankSize() {
     if (!rankWrap || !rankListEl) return;
     rankWrap.style.width = S.rankW ? S.rankW + 'px' : '';
-    if (S.rankH) {
-      const hd = rankWrap.querySelector('.hd'), ft = rankWrap.querySelector('.ft');
-      const chrome = (hd ? hd.offsetHeight : 0) + (ft ? ft.offsetHeight : 0) + 10;   // 头尾 + 列表上下 padding + 边框
-      rankListEl.style.maxHeight = Math.max(60, S.rankH - chrome) + 'px';
-    } else {
-      rankListEl.style.maxHeight = '';
-    }
-  }
-
-  // 底部小条始终贴在面板下缘中点（贴边/折叠/拖动中由 CSS 或此处隐藏）
-  function syncRankBar() {
-    if (!rankRszEl || !rankWrap) return;
-    if (rankDock || rankCollapsed || rankDragging) { rankRszEl.style.display = 'none'; return; }
-    const r = rankWrap.getBoundingClientRect();
-    rankRszEl.style.display = 'block';
-    rankRszEl.style.left = Math.round(r.left + r.width / 2 - 18) + 'px';
-    rankRszEl.style.top = Math.round(r.bottom + 3) + 'px';
+    const hd = rankWrap.querySelector('.hd');
+    const chrome = (hd ? hd.offsetHeight : 34) + 6;   // 头部 + 列表上下 padding + 边框
+    const listH = Math.max(120, (typeof S.rankH === 'number' && S.rankH > 0 ? S.rankH : 340) - chrome);
+    rankListEl.style.height = listH + 'px';
+    rankListEl.style.maxHeight = listH + 'px';
+    rankListEl.style.minHeight = listH + 'px';
   }
 
   function installRankResize() {
@@ -1840,14 +1831,15 @@ button.act[hidden] { display: none; }
     const start = (dir, e) => {
       if (e.button !== 0) return;
       const r = rankWrap.getBoundingClientRect();
-      const hd = rankWrap.querySelector('.hd'), ft = rankWrap.querySelector('.ft');
+      const hd = rankWrap.querySelector('.hd');
       rankResize = {
         dir: dir,
         rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
         w0: r.width, h0: r.height,
-        chrome: (hd ? hd.offsetHeight : 0) + (ft ? ft.offsetHeight : 0) + 10
+        chrome: (hd ? hd.offsetHeight : 34) + 6
       };
       if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+      rankWrap.classList.add('resizing');
       try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
       e.preventDefault();
       e.stopPropagation();
@@ -1866,7 +1858,7 @@ button.act[hidden] { display: none; }
       applyRankSize();
       if (st.dir === 'l') placeRank(clampRankX(e.clientX), clampRankY(st.rect.top));
       else if (st.dir === 't') placeRank(clampRankX(st.rect.left), clampRankY(st.rect.bottom - h));
-      else applyRankLayout();   // r / b / bar：左上角不动，重放布局夹紧
+      else applyRankLayout();   // r / b：左上角不动，重放布局夹紧
       positionRankSettings();
       scheduleRankLink();
       e.preventDefault();
@@ -1874,6 +1866,7 @@ button.act[hidden] { display: none; }
     const up = () => {
       if (!rankResize) return;
       rankResize = null;
+      rankWrap.classList.remove('resizing');
       try { SET.saveSettings({ rankW: S.rankW, rankH: S.rankH }); } catch (e) {}   // 尺寸记忆跨页生效
       applyRankLayout();
     };
@@ -1883,12 +1876,6 @@ button.act[hidden] { display: none; }
       h.addEventListener('pointerup', up);
       h.addEventListener('pointercancel', up);
     });
-    if (rankRszEl) {
-      rankRszEl.addEventListener('pointerdown', (e) => start('bar', e));
-      rankRszEl.addEventListener('pointermove', move);
-      rankRszEl.addEventListener('pointerup', up);
-      rankRszEl.addEventListener('pointercancel', up);
-    }
   }
 
   /* 贴边模型（v1.9.23 重写，修两个 bug）
@@ -1918,6 +1905,7 @@ button.act[hidden] { display: none; }
     else if (rankDock === 'left') placeRank(rankDockOpen ? 0 : RANK_PEEK - w, clampRankY(ax));
     else if (rankDock === 'top') placeRank(clampRankX(ax), rankDockOpen ? 0 : RANK_PEEK - h);
     else placeRank(clampRankX(ax), rankDockOpen ? Math.max(0, window.innerHeight - h) : window.innerHeight - RANK_PEEK);
+    updateRankEdgeBtn();
   }
 
   function setRankDockOpen(open) {
@@ -1970,6 +1958,7 @@ button.act[hidden] { display: none; }
     if (sticky) saveRankPos();
     positionRankSettings();
     scheduleRankLink();
+    updateRankEdgeBtn();
   }
 
   // 位置持久化（防抖；经 normSettings 写回，onChanged 会触发 applySettings 重放布局）
@@ -2021,7 +2010,6 @@ button.act[hidden] { display: none; }
     else if (p === 'tl') css += 'left:' + leftAnchor() + 'px;top:' + off + 'px;';
     else css += 'right:' + off + 'px;top:' + off + 'px;';
     rankHost.style.cssText = css;
-    syncRankBar();
   }
 
   function ensureRank() {
@@ -2036,30 +2024,28 @@ button.act[hidden] { display: none; }
     rankWrap.className = 'rk';
     rankWrap.setAttribute('data-theme', detectTheme());
     rankWrap.innerHTML =
-      '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span><span class="ttl">🔥 本页热门</span><span class="cnt"></span>' +
+      // 头部照 XVM .xvm-lb-head：⋮⋮ 握把 + › 贴边开关 + 标题 + ↺ 返回 + ⚙ 设置 + ✕ 关闭
+      '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span>' +
+      '<button class="edge" data-act="edge" type="button" title="贴边隐藏">›</button>' +
+      '<span class="ttl">🔥 本页热点</span>' +
       // 返回之前位置（扒 XVM savedScrollY + .xvm-lb-back，SVG 原样照抄）：跳转榜单推文后才出现
       '<button class="act back" data-act="back" title="返回之前的滚动位置" hidden>' +
-      '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
-      '<button class="act" data-act="set" title="热度榜设置"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>' +
-      '<button class="act" data-act="fold" title="收起 / 展开">▾</button>' +
-      '<button class="act" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>' +
-      '<div class="list"></div>' +
-      '<div class="ft">按平均每小时浏览排序 · 点击行连线到该推文</div>';
+      '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
+      '<button class="act" data-act="set" title="热度榜设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>' +
+      '<button class="act" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>' +
+      '<div class="list"></div>';
     rankRoot.appendChild(st);
     rankRoot.appendChild(rankWrap);
     rankListEl = rankWrap.querySelector('.list');
-    // 四边拉伸热区 + 底部小条（扒 XVM 面板拉伸）
+    // 拉伸热区（扒 XVM 面板拉伸）：r/b 是可见手柄，l/t 是隐形热区
     ['l', 'r', 't', 'b'].forEach((d) => {
       const h = document.createElement('div');
       h.className = 'rsz rsz-' + d;
       h.dataset.rsz = d;
       rankWrap.appendChild(h);
     });
-    rankRszEl = document.createElement('div');
-    rankRszEl.className = 'rbar';
-    rankRszEl.title = '拖动调整面板高度';
-    rankRoot.appendChild(rankRszEl);
     installRankResize();
+    updateRankEdgeBtn();
     // 返回按钮：按住不能触发面板拖动（扒 XVM installLeaderboardBackButton）
     const backBtn = rankWrap.querySelector('[data-act="back"]');
     if (backBtn) backBtn.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -2072,10 +2058,10 @@ button.act[hidden] { display: none; }
       // 贴边展开状态下点过面板 → 固定展开，移开鼠标也不收回
       if (rankDock) rankDockPinned = true;
       const act = btn ? btn.getAttribute('data-act') : null;
-      if (act === 'fold') { rankCollapsed = !rankCollapsed; applyRankFold(); }
-      else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; clearRankLink(); }
+      if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; clearRankLink(); }
       else if (act === 'back') { rankGoBack(); }
       else if (act === 'set') { toggleRankSettings(); }
+      else if (act === 'edge') { toggleRankEdge(); }
     });
     rankListEl.addEventListener('click', (e) => {
       const row = e.target && e.target.closest ? e.target.closest('.row') : null;
@@ -2087,7 +2073,6 @@ button.act[hidden] { display: none; }
     installRankDrag();
     bindRankGlobal();
     ensureRankSettings();
-    applyRankFold();
     applyRankLayout();
   }
 
@@ -2221,12 +2206,24 @@ button.act[hidden] { display: none; }
     }, { passive: true });
   }
 
-  function applyRankFold() {
+  /* 贴边开关按钮（照 XVM .xvm-lb-edge-toggle / setLeaderboardEdgeToggleState）：
+   * 贴边功能关着时隐藏；已贴边显示 ‹（点击展开），未贴边显示 ›（点击贴到右边收起） */
+  function updateRankEdgeBtn() {
     if (!rankWrap) return;
-    rankWrap.classList.toggle('fold', !!rankCollapsed);
-    const b = rankWrap.querySelector('[data-act="fold"]');
-    if (b) b.textContent = rankCollapsed ? '▸' : '▾';
-    syncRankBar();   // 内联 display 会盖过 CSS 兄弟选择器，折叠态必须显式隐藏小条
+    const b = rankWrap.querySelector('[data-act="edge"]');
+    if (!b) return;
+    const enabled = S.rankEdgeHide !== false;
+    b.style.display = enabled ? '' : 'none';
+    b.textContent = rankDock ? '‹' : '›';
+    b.title = rankDock ? '展开' : '贴边隐藏';
+    b.setAttribute('aria-expanded', String(!rankDock));
+  }
+
+  function toggleRankEdge() {
+    if (S.rankEdgeHide === false) return;
+    if (rankDock) { undockRank(true); }
+    else { dockRank('right'); }
+    updateRankEdgeBtn();
   }
 
   function dropRank() {
@@ -2236,7 +2233,7 @@ button.act[hidden] { display: none; }
     hideRankSettings();
     // 状态必须一并清掉：否则重新建面板时会沿用旧的 rankDock 直接贴边（曾表现为"没靠边也收起"）
     rankDock = null; rankDockOpen = false; rankDockPinned = false; rankDockAnchor = 0;
-    rankRszEl = null; rankResize = null;
+    rankResize = null;
     rankSavedScrollY = null;   // 面板销毁时清掉「返回位置」记忆
     if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
@@ -2556,8 +2553,7 @@ button.act[hidden] { display: none; }
 
     rankWrap.setAttribute('data-theme', detectTheme());
     if (rankSetEl) rankSetEl.setAttribute('data-theme', detectTheme());
-    const cnt = rankWrap.querySelector('.cnt');
-    if (cnt) cnt.textContent = rows.length ? 'Top ' + top.length + ' / 本页 ' + rows.length + ' 条' : '';
+    updateRankEdgeBtn();
     rankHost.style.display = 'block';
     // 内容重排后按最新设置重放布局/贴边（拖动中除外，避免把手上的位置打回旧值）
     if (rankDragging) { /* 拖动中不重放 */ }
@@ -2628,7 +2624,6 @@ button.act[hidden] { display: none; }
       }
       updateRankLinkGeo();
     }
-    syncRankBar();   // 行数变化会改面板高度，小条跟着下缘走
   }
 
   /* ---------- 热榜设置面板（⚙ 按钮，shadow 内） ---------- */
@@ -5636,6 +5631,7 @@ button.act[hidden] { display: none; }
         if (rankDock && S.rankEdgeHide === false) undockRank(true);   // 贴边开关被关掉 → 立即展开
         ensureRank();
         applyRankLayout();
+        updateRankEdgeBtn();   // › 按钮随贴边开关显隐
         scheduleRank();
       }
       lastShowRank = S.showRank !== false;

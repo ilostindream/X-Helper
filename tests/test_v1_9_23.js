@@ -33,6 +33,7 @@ function rankRect() { return { width: RW, height: RH }; }
 function clampRankX(l) { return Math.max(8, Math.min(l, W - RW - 8)); }
 function clampRankY(t) { return Math.max(8, Math.min(t, H - RH - 8)); }
 function placeRank(l, t) { placeLog = { left: Math.round(l), top: Math.round(t) }; }
+function updateRankEdgeBtn() {}   // v1.9.31 起 applyRankDock 末尾会刷新 › 按钮；几何测试里为空实现
 var placeLog = null;
 `;
 const body =
