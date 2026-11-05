@@ -18,6 +18,54 @@ body {
 .hd .tt b { display: block; font-size: 15px; }
 .hd .tt span { font-size: 11px; color: #8b98a5; }
 
+/* === 标签栏（参照 X Viral Monitor：等宽按钮 + 选中加粗 + 3px 下划线） === */
+.tabbar {
+  display: flex;
+  gap: 4px;
+  padding: 0 10px;
+  border-bottom: 1px solid #eff3f4;
+  margin-bottom: 6px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 9px 4px;
+  background: none;
+  border: 0;
+  color: #536471;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  transition: color .12s;
+}
+.tab-btn:hover { color: #0f1419; }
+.tab-btn[aria-selected="true"] { color: #0f1419; font-weight: 700; }
+.tab-btn[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 10px; right: 10px; bottom: -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: #1d9bf0;
+}
+[role="tabpanel"] { display: none; }
+[role="tabpanel"][data-active="1"] { display: block; }
+
+.sec-t {
+  padding: 10px 16px 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: #8b98a5;
+}
+.hint {
+  padding: 8px 16px 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #8b98a5;
+}
+
 .pos {
   display: flex;
   align-items: center;
@@ -118,5 +166,14 @@ body {
 .ft a { font-size: 12px; color: #1d9bf0; text-decoration: none; }
 .ft a:hover { text-decoration: underline; }
 .ft .cp { font-size: 11px; color: #8b98a5; }
+.ft .toast {
+  margin-left: auto;
+  margin-right: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #00ba7c;
+  opacity: 0;
+  transition: opacity .18s;
+}
 
 .empty { color: #8b98a5; }

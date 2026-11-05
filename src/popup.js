@@ -14,11 +14,58 @@
   const rowsEl = document.getElementById('rows');
 
   function flashSaved() {
-    const s = $('#stats');
-    if (s.dataset.saved) return;
-    s.dataset.saved = '1';
-    setTimeout(() => { delete s.dataset.saved; }, 1200);
+    const t = document.getElementById('saveToast');
+    if (!t || t.dataset.on) return;
+    t.dataset.on = '1';
+    t.textContent = '已保存 ✓';
+    t.style.opacity = '1';
+    setTimeout(() => { t.style.opacity = '0'; delete t.dataset.on; }, 1200);
   }
+
+  /* ---------- 标签页（布局参照 X Viral Monitor：aria-selected + data-active） ---------- */
+
+  const TAB_KEY = 'xam_popup_tab';
+
+  function activateTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-tab-panel]').forEach((p) => {
+      p.setAttribute('data-active', p.dataset.tabPanel === name ? '1' : '0');
+    });
+  }
+
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      activateTab(b.dataset.tab);
+      try { chrome.storage.local.set({ [TAB_KEY]: b.dataset.tab }); } catch (e) {}
+    });
+  });
+
+  /* ---------- 过滤快捷开关（详细阈值仍在设置页） ---------- */
+
+  const FILTERS = [
+    { id: 'qRateFilter', key: 'rateFilter', sub: 'on' },
+    { id: 'qContentFilter', key: 'contentFilter', sub: 'on' },
+    { id: 'qHideAds', key: 'hideAds' }
+  ];
+
+  function renderFilters(s) {
+    FILTERS.forEach((f) => {
+      const el = document.getElementById(f.id);
+      if (!el) return;
+      el.checked = f.sub ? !!(s[f.key] && s[f.key][f.sub]) : !!s[f.key];
+    });
+  }
+
+  FILTERS.forEach((f) => {
+    const el = document.getElementById(f.id);
+    if (!el) return;
+    el.addEventListener('change', () => {
+      const patch = f.sub ? { [f.key]: { [f.sub]: el.checked } } : { [f.key]: el.checked };
+      XAM.settings.saveSettings(patch, flashSaved);
+    });
+  });
 
   /* ---------- 渲染设置 ---------- */
 
@@ -120,6 +167,13 @@
   XAM.settings.getSettings((s) => {
     renderPos(s.relPos || 'name');
     renderRows(s);
+    renderFilters(s);
   });
   renderStats();
+  try {
+    chrome.storage.local.get([TAB_KEY], (r) => {
+      const t = r && r[TAB_KEY];
+      if (t === 'filter' || t === 'rel') activateTab(t);
+    });
+  } catch (e) {}
 })();

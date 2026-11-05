@@ -235,16 +235,17 @@
         chrome.storage.local.get([KEY], function (res) {
           let p = patch || {};
           const cur = normSettings(res && res[KEY]);
-          // relItems / rankCols / rankScopes 深合并：设置页或页面传部分字段时不能覆盖整组
-          // relItems 的值是对象 {on,color}，rankCols/rankScopes 的值是布尔，两种都要正确合并
-          const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter'];
+          // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
+          // 弹窗或设置页只传部分字段时不能覆盖整组（否则阈值、白名单会被打回默认）
+          const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter'];
           deepMerge.forEach((k) => {
             if (!p[k] || typeof p[k] !== 'object') return;
             const merged = Object.assign({}, cur[k] || {});
             for (const kk in p[k]) {
               const pv = p[k][kk];
-              if (pv && typeof pv === 'object') merged[kk] = Object.assign({}, merged[kk] || {}, pv);
-              else merged[kk] = pv;
+              // 数组（白名单/自定义规则）与原始值直接替换；普通对象才逐键合并
+              if (!pv || typeof pv !== 'object' || Array.isArray(pv)) merged[kk] = pv;
+              else merged[kk] = Object.assign({}, merged[kk] || {}, pv);
             }
             p = Object.assign({}, p, { [k]: merged });
           });
