@@ -1021,6 +1021,19 @@
   let pageTweets = new Map();          // id -> { el, text, handle }
   let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null;
   let rankCollapsed = false, rankClosed = false, rankTimer = null, lastShowRank = null;
+  let rankSetEl = null;                // 设置面板（挂在同一 shadow 里）
+  let rankLink = null, rankLinkRaf = 0;// 连线：{ id, rowEl, art, svg }
+  let rankDock = null;                 // 当前贴边：left|right|top|bottom
+  let rankExpanded = null;             // 贴边前的展开位置 {left,top}
+  let rankTempDock = null;             // hover 临时展开后待回贴的边
+  let rankDragging = false, rankDragRaf = 0, rankSaveT = null, rankGlobalBound = false;
+  const RANK_PEEK = 34, RANK_SNAP = 30;
+  const RANK_BASE_CSS = 'all:initial;position:fixed;z-index:2147482990;pointer-events:auto;';
+  function rankClampInt(v, min, max, def) {
+    const n = typeof v === 'number' ? v : parseInt(v, 10);
+    if (!isFinite(n)) return def;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
 
   const RANK_CSS = `
 :host { all: initial; }
@@ -1049,6 +1062,33 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
 .empty { padding: 10px; opacity: .55; font-size: 11px; }
 .ft { padding: 5px 10px 7px; font-size: 10px; opacity: .5; border-top: 1px solid rgba(127,127,127,.12); }
 .rk.fold .list, .rk.fold .ft { display: none; }
+/* 拖动：标题栏可按住移动；按钮仍是点击 */
+.hd { cursor: move; user-select: none; -webkit-user-select: none; }
+.hd button.mini { cursor: pointer; }
+.rk.dragging { opacity: .92; }
+.rk.docked { border-radius: 10px; }
+/* 连线选中行 */
+.row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px #bf5a2a; }
+.row.sel:hover { background: rgba(191,90,42,.2); }
+/* 可选列：用户名 / 总浏览量 */
+.usr { flex: 0 0 auto; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .6; font-size: 10.5px; }
+.vw { flex: 0 0 auto; opacity: .65; font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 设置面板（shadow 内 fixed 定位，挂在榜单旁） */
+.setp { position: fixed; z-index: 3; width: 254px; padding: 10px 12px 8px; background: #fff; border: 1px solid rgba(0,0,0,.08);
+  border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); font-family: inherit; font-size: 12px; color: #0f1419; }
+.setp[data-theme="dark"] { background: #1c1f23; border-color: rgba(255,255,255,.12); color: #e7e9ea; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.sttl { font-weight: 700; font-size: 12px; }
+.ssec { font-weight: 700; font-size: 11.5px; margin: 9px 0 4px; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 7px 0; }
+.srow .slab { flex: 1 1 auto; }
+.sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin: 2px 0 4px; }
+.slab { display: flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; cursor: pointer; min-width: 0; }
+.slab small { display: block; opacity: .55; font-size: 10px; font-weight: 400; white-space: normal; }
+.setp input[type="number"] { width: 54px; border: 1px solid rgba(127,127,127,.4); border-radius: 6px; padding: 2px 6px;
+  font: inherit; background: transparent; color: inherit; }
+.setp input[type="checkbox"] { accent-color: #1d9bf0; margin: 0; flex: 0 0 auto; }
+.shint { opacity: .5; font-size: 10px; margin-top: 8px; }
 `;
 
   function rankPosResolved() {
@@ -1060,11 +1100,107 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     return p;
   }
 
+  function rankRect() {
+    if (!rankWrap) return { width: 286, height: 200, left: 0, top: 0, right: 286, bottom: 200 };
+    return rankWrap.getBoundingClientRect();
+  }
+  function clampRankX(left) {
+    return Math.max(8, Math.min(left, window.innerWidth - rankRect().width - 8));
+  }
+  function clampRankY(top) {
+    return Math.max(8, Math.min(top, window.innerHeight - rankRect().height - 8));
+  }
+  function placeRank(left, top) {
+    if (!rankHost) return;
+    rankHost.style.cssText = RANK_BASE_CSS + 'left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px;';
+  }
+
+  // 贴边停靠：只留 34px 探出的条，点击/悬停展开
+  function applyRankDock() {
+    if (!rankHost) return;
+    const r = rankRect();
+    const top = rankExpanded && isFinite(rankExpanded.top)
+      ? clampRankY(rankExpanded.top) : 72;
+    const left = rankExpanded && isFinite(rankExpanded.left)
+      ? clampRankX(rankExpanded.left) : (window.innerWidth - r.width - 16);
+    if (rankDock === 'right') placeRank(window.innerWidth - RANK_PEEK, top);
+    else if (rankDock === 'left') placeRank(RANK_PEEK - r.width, top);
+    else if (rankDock === 'top') placeRank(left, RANK_PEEK - r.height);
+    else placeRank(left, window.innerHeight - RANK_PEEK);
+  }
+
+  function dockRank(edge) {
+    if (!rankWrap || rankDock === edge) { if (rankDock) applyRankDock(); return; }
+    if (!rankExpanded) {
+      const r = rankWrap.getBoundingClientRect();
+      const hl = rankHost && parseFloat(rankHost.style.left);
+      const ht = rankHost && parseFloat(rankHost.style.top);
+      rankExpanded = {
+        left: clampRankX(isFinite(hl) ? hl : (r.left || window.innerWidth - r.width - 16)),
+        top: clampRankY(isFinite(ht) ? ht : (r.top || 72)),
+      };
+    }
+    rankDock = edge;
+    rankTempDock = null;
+    rankWrap.classList.add('docked');
+    applyRankDock();
+    hideRankSettings();
+    saveRankPos();
+  }
+
+  function undockRank(sticky) {
+    if (!rankDock || !rankWrap) return;
+    rankDock = null;
+    rankTempDock = null;
+    rankWrap.classList.remove('docked');
+    const r = rankRect();
+    let p = (rankExpanded && isFinite(rankExpanded.left)) ? { left: rankExpanded.left, top: rankExpanded.top }
+      : (S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null);
+    if (!p) p = { left: window.innerWidth - r.width - 16, top: 72 };
+    rankExpanded = { left: clampRankX(p.left), top: clampRankY(p.top) };
+    placeRank(rankExpanded.left, rankExpanded.top);
+    if (sticky) saveRankPos();
+    positionRankSettings();
+    scheduleRankLink();
+  }
+
+  // 位置持久化（防抖；经 normSettings 写回，onChanged 会触发 applySettings 重放布局）
+  function saveRankPos() {
+    if (rankSaveT) clearTimeout(rankSaveT);
+    rankSaveT = setTimeout(() => {
+      rankSaveT = null;
+      if (!rankHost) return;
+      const pos = rankDock ? null
+        : (rankExpanded ? { left: Math.round(rankExpanded.left), top: Math.round(rankExpanded.top) }
+          : (S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null));
+      S.rankPosFree = pos || S.rankPosFree;
+      S.rankHiddenEdge = rankDock;
+      try { SET.saveSettings({ rankPosFree: S.rankPosFree, rankHiddenEdge: rankDock }); } catch (e) {}
+    }, 400);
+  }
+
   function applyRankLayout() {
     if (!rankHost) return;
+    // 从设置恢复贴边状态（跨页记忆）；开关被关掉则就地展开
+    if (!rankDock && S.rankHiddenEdge) {
+      if (S.rankEdgeHide === false) { S.rankHiddenEdge = null; try { SET.saveSettings({ rankHiddenEdge: null }); } catch (e) {} }
+      else {
+        rankDock = S.rankHiddenEdge;
+        rankExpanded = S.rankPosFree ? { left: S.rankPosFree.left, top: S.rankPosFree.top } : null;
+        if (rankWrap) rankWrap.classList.add('docked');
+      }
+    }
+    if (rankDock) { applyRankDock(); return; }
+    // 用户拖过的自由位置优先（内存值实时跟随拖动）；否则四角默认位
+    const free = (rankExpanded && isFinite(rankExpanded.left)) ? rankExpanded : S.rankPosFree;
+    if (free && isFinite(free.left) && isFinite(free.top)) {
+      placeRank(clampRankX(free.left), clampRankY(free.top));
+      rankExpanded = { left: clampRankX(free.left), top: clampRankY(free.top) };
+      return;
+    }
     const off = 16;
     const p = rankPosResolved();
-    let css = 'all:initial;position:fixed;z-index:2147482990;pointer-events:auto;';
+    let css = RANK_BASE_CSS;
     if (p === 'bl') css += 'left:' + leftAnchor() + 'px;bottom:96px;';
     else if (p === 'br') css += 'right:' + off + 'px;bottom:96px;';
     else if (p === 'tl') css += 'left:' + leftAnchor() + 'px;top:' + off + 'px;';
@@ -1084,27 +1220,138 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankWrap.className = 'rk';
     rankWrap.setAttribute('data-theme', detectTheme());
     rankWrap.innerHTML =
-      '<div class="hd"><span class="ttl">🏆 本页热门</span><span class="cnt"></span>' +
+      '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="ttl">🏆 本页热门</span><span class="cnt"></span>' +
+      '<button class="mini" data-act="set" title="热度榜设置">⚙</button>' +
       '<button class="mini" data-act="fold">收起</button>' +
       '<button class="mini" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）">✕</button></div>' +
       '<div class="list"></div>' +
-      '<div class="ft">按平均每小时浏览排序 · 点击跳到该推文</div>';
+      '<div class="ft">按平均每小时浏览排序 · 点击行连线到该推文</div>';
     rankRoot.appendChild(st);
     rankRoot.appendChild(rankWrap);
     rankListEl = rankWrap.querySelector('.list');
     rankWrap.addEventListener('click', (e) => {
       const t = e.target;
       if (!t || !t.getAttribute) return;
+      // 悬停临时展开后，只要点过面板就转为固定展开（移开鼠标不再自动收回）
+      if (rankTempDock) rankTempDock = null;
       const act = t.getAttribute('data-act');
       if (act === 'fold') { rankCollapsed = !rankCollapsed; applyRankFold(); }
-      else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; }
+      else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; clearRankLink(); }
+      else if (act === 'set') { toggleRankSettings(); }
     });
     rankListEl.addEventListener('click', (e) => {
       const row = e.target && e.target.closest ? e.target.closest('.row') : null;
-      if (row) jumpToTweet(row.getAttribute('data-id'));
+      if (!row) return;
+      const id = row.getAttribute('data-id');
+      if (rankLink && rankLink.id === String(id)) { clearRankLink(); return; }   // 再点一次取消连线
+      jumpToTweet(id, row);
     });
+    installRankDrag();
+    bindRankGlobal();
+    ensureRankSettings();
     applyRankFold();
     applyRankLayout();
+  }
+
+  // 拖动移动 + 贴边吸附（pointer events；rAF 节流）
+  function installRankDrag() {
+    const hd = rankWrap.querySelector('.hd');
+    if (!hd) return;
+    let st = null, cx = 0, cy = 0;
+    const flush = () => {
+      rankDragRaf = 0;
+      if (!st) return;
+      const left = clampRankX(cx - st.ox), top = clampRankY(cy - st.oy);
+      placeRank(left, top);
+      rankExpanded = { left: left, top: top };
+      positionRankSettings();
+      scheduleRankLink();
+      st.snap = pointerSnapEdge(cx, cy) || rectSnapEdge(rankWrap.getBoundingClientRect());
+    };
+    hd.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.isPrimary === false) return;
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      if (rankDock) undockRank(false);          // 从贴边状态直接拖出
+      rankTempDock = null;
+      const r = rankWrap.getBoundingClientRect();
+      st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, snap: null };
+      cx = e.clientX; cy = e.clientY;
+      rankDragging = true;
+      rankWrap.classList.add('dragging');
+      try { hd.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    hd.addEventListener('pointermove', (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      cx = e.clientX; cy = e.clientY;
+      if (!rankDragRaf) rankDragRaf = requestAnimationFrame(flush);
+    });
+    const up = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      if (rankDragRaf) { cancelAnimationFrame(rankDragRaf); rankDragRaf = 0; }
+      if (isFinite(e.clientX) && isFinite(e.clientY)) { cx = e.clientX; cy = e.clientY; }
+      flush();
+      const drag = st; st = null;
+      rankDragging = false;
+      rankWrap.classList.remove('dragging');
+      try { hd.releasePointerCapture(drag.id); } catch (err) {}
+      const edge = (S.rankEdgeHide !== false)
+        ? (drag.snap || rectSnapEdge(rankWrap.getBoundingClientRect())) : null;
+      if (edge) { dockRank(edge); return; }
+      saveRankPos();
+    };
+    hd.addEventListener('pointerup', up);
+    hd.addEventListener('pointercancel', up);
+  }
+
+  function pointerSnapEdge(x, y) {
+    const gaps = [['left', x], ['right', window.innerWidth - x], ['top', y], ['bottom', window.innerHeight - y]];
+    let best = null;
+    for (let i = 0; i < gaps.length; i++) {
+      if (!isFinite(gaps[i][1]) || gaps[i][1] > RANK_SNAP) continue;
+      if (!best || gaps[i][1] < best[1]) best = gaps[i];
+    }
+    return best ? best[0] : null;
+  }
+  function rectSnapEdge(r) {
+    const gaps = [['left', r.left], ['right', window.innerWidth - r.right],
+      ['top', r.top], ['bottom', window.innerHeight - r.bottom]];
+    let best = null;
+    for (let i = 0; i < gaps.length; i++) {
+      if (gaps[i][1] > RANK_SNAP) continue;
+      if (!best || gaps[i][1] < best[1]) best = gaps[i];
+    }
+    return best ? best[0] : null;
+  }
+
+  // 全局监听只挂一次：贴边悬停展开 / 外点回贴 / 连线跟随滚动与点击清除
+  function bindRankGlobal() {
+    if (rankGlobalBound) return;
+    rankGlobalBound = true;
+    rankWrap.addEventListener('mouseenter', () => {
+      if (rankDock && !rankTempDock) { const edge = rankDock; undockRank(false); rankTempDock = edge; }
+    });
+    rankWrap.addEventListener('mouseleave', () => {
+      if (rankTempDock && !rankDragging) dockRank(rankTempDock);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (rankTempDock) {
+        const path = e.composedPath ? e.composedPath() : [];
+        if (path.indexOf(rankWrap) === -1 && (!rankSetEl || path.indexOf(rankSetEl) === -1)) dockRank(rankTempDock);
+      }
+      if (!rankLink) return;
+      const path = e.composedPath ? e.composedPath() : [];
+      if (path.indexOf(rankWrap) !== -1 || (rankSetEl && path.indexOf(rankSetEl) !== -1)) return;
+      if (rankLink.art && rankLink.art.contains(e.target)) return;
+      clearRankLink();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rankLink) clearRankLink(); });
+    window.addEventListener('scroll', scheduleRankLink, { capture: true, passive: true });
+    window.addEventListener('resize', () => {
+      applyRankLayout();
+      positionRankSettings();
+      scheduleRankLink();
+    }, { passive: true });
   }
 
   function applyRankFold() {
@@ -1116,25 +1363,114 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
 
   function dropRank() {
     if (rankTimer) { clearTimeout(rankTimer); rankTimer = null; }
-    if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; }
+    clearRankLink();
+    hideRankSettings();
+    if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
 
-  // 点击榜单行跳到对应推文：优先用手上的 DOM 引用；虚拟列表换过节点则重新按 id 找
-  function jumpToTweet(id) {
+  /* ---------- 连线（榜单行 ↔ 推文，infinite-canvas 风格） ---------- */
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function findArticleById(id) {
+    const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
+    for (let i = 0; i < arts.length; i++) {
+      if (tweetIdOf(arts[i]) === String(id)) return arts[i];
+    }
+    return null;
+  }
+
+  function setRankLink(id, rowEl, art) {
+    clearRankLink();
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'xam-rank-link');
+    svg.innerHTML = '<path fill="none"/><circle class="st" r="5"/><circle r="5"/>';
+    document.documentElement.appendChild(svg);
+    rankLink = { id: String(id), rowEl: rowEl || null, art: art, svg: svg };
+    if (rowEl) rowEl.classList.add('sel');
+    if (art) art.classList.add('xam-article-linked');
+    updateRankLinkGeo();
+  }
+
+  function clearRankLink() {
+    if (!rankLink) return;
+    try { if (rankLink.rowEl) rankLink.rowEl.classList.remove('sel'); } catch (e) {}
+    try { if (rankLink.art) rankLink.art.classList.remove('xam-article-linked'); } catch (e) {}
+    // 虚拟列表可能换过节点，把旧节点上的高亮也擦掉
+    try {
+      const stale = findArticleById(rankLink.id);
+      if (stale && stale !== rankLink.art) stale.classList.remove('xam-article-linked');
+    } catch (e) {}
+    if (rankLink.svg) rankLink.svg.remove();
+    rankLink = null;
+    if (rankLinkRaf) { cancelAnimationFrame(rankLinkRaf); rankLinkRaf = 0; }
+  }
+
+  function updateRankLinkGeo() {
+    if (!rankLink) return;
+    const svg = rankLink.svg;
+    let art = rankLink.art;
+    if (!art || !art.isConnected) { art = findArticleById(rankLink.id); rankLink.art = art; }
+    // 榜单行被 renderRank 重建后重新挂上
+    let rowEl = rankLink.rowEl;
+    if (!rowEl || !rowEl.isConnected) {
+      rowEl = rankListEl ? rankListEl.querySelector('.row[data-id="' + rankLink.id + '"]') : null;
+      rankLink.rowEl = rowEl;
+    }
+    if (!art) { svg.style.display = 'none'; return; }
+    svg.style.display = '';
+    if (rowEl && !rowEl.classList.contains('sel')) rowEl.classList.add('sel');
+    // React 重建 article 后会洗掉高亮，补回
+    if (!art.classList.contains('xam-article-linked')) art.classList.add('xam-article-linked');
+    if (!rowEl || !rowEl.isConnected) { svg.style.display = 'none'; return; }
+
+    const ir = rowEl.getBoundingClientRect(), ar = art.getBoundingClientRect();
+    const startRight = (ar.left + ar.width / 2) >= (ir.left + ir.width / 2);
+    const sx = startRight ? ir.right : ir.left;
+    const sy = ir.top + ir.height / 2;
+    const endY = Math.max(Math.max(ar.top, 8), Math.min(sy, Math.min(ar.bottom, window.innerHeight - 8)));
+    const endX = startRight ? ar.left : ar.right;
+    const handle = Math.max(60, Math.abs(endX - sx) * 0.4);
+    const c1 = sx + (startRight ? handle : -handle);
+    const c2 = endX - (startRight ? handle : -handle);
+    const path = svg.querySelector('path');
+    path.setAttribute('d', 'M ' + sx + ',' + sy + ' C ' + c1 + ',' + sy + ' ' + c2 + ',' + endY + ' ' + endX + ',' + endY);
+    const dots = svg.querySelectorAll('circle');
+    dots[0].setAttribute('cx', sx); dots[0].setAttribute('cy', sy);
+    dots[1].setAttribute('cx', endX); dots[1].setAttribute('cy', endY);
+  }
+
+  function scheduleRankLink() {
+    if (!rankLink || rankLinkRaf) return;
+    rankLinkRaf = requestAnimationFrame(() => { rankLinkRaf = 0; updateRankLinkGeo(); });
+  }
+
+  // 页面级样式：连线 SVG + 推文高亮（svg 挂在 documentElement，不能用 shadow 样式）
+  let rankPageStyleDone = false;
+  function injectRankPageStyle() {
+    if (rankPageStyleDone) return;
+    rankPageStyleDone = true;
+    const stl = document.createElement('style');
+    stl.textContent =
+      '.xam-rank-link{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483645;}' +
+      '.xam-rank-link path{stroke:#bf5a2a;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(191,90,42,.35));}' +
+      '.xam-rank-link circle{fill:#fff8f1;stroke:#bf5a2a;stroke-width:2;filter:drop-shadow(0 1px 3px rgba(191,90,42,.4));}' +
+      '.xam-rank-link circle.st{animation:xamLinkPulse 1.8s ease-in-out infinite;}' +
+      '@keyframes xamLinkPulse{0%,100%{r:5px}50%{r:7px}}' +
+      'article.xam-article-linked{outline:2px solid #bf5a2a;outline-offset:-1px;border-radius:12px;}';
+    document.head.appendChild(stl);
+  }
+
+  // 点击榜单行：滚动到推文并画连线（替代旧的纯高亮闪烁）
+  function jumpToTweet(id, rowEl) {
     const rec = pageTweets.get(String(id));
     let art = rec && rec.el && rec.el.isConnected ? rec.el : null;
-    if (!art) {
-      const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
-      for (let i = 0; i < arts.length; i++) {
-        if (tweetIdOf(arts[i]) === String(id)) { art = arts[i]; break; }
-      }
-    }
+    if (!art) art = findArticleById(id);
     if (!art) { renderToast('该推文已滚出页面，先滚动时间线让它重新出现'); return; }
     try { art.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     catch (e) { try { art.scrollIntoView(); } catch (e2) {} }
-    const prev = art.style.boxShadow;
-    art.style.boxShadow = 'inset 3px 0 0 #1d9bf0';
-    setTimeout(() => { art.style.boxShadow = prev || ''; }, 1600);
+    setRankLink(id, rowEl, art);
+    scheduleRankLink();
   }
 
   function scheduleRank() {
@@ -1142,25 +1478,49 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankTimer = setTimeout(() => { rankTimer = null; renderRank(); }, 250);
   }
 
+  // 当前页面类型（生效范围）：home=首页/推荐流 list=列表/搜索 profile=个人主页 detail=推文详情页
+  function rankPageType() {
+    const segs = location.pathname.split('/').filter(Boolean);
+    const seg0 = (segs[0] || '').toLowerCase();
+    if (!seg0 || seg0 === 'home' || seg0 === 'explore') return 'home';
+    if (seg0 === 'i' || seg0 === 'search') return 'list';
+    if (segs.length >= 2 && (segs[1] || '').toLowerCase() === 'status') return 'detail';
+    if (['compose', 'settings', 'messages', 'notifications', 'intent'].indexOf(seg0) !== -1) return null;
+    return 'profile';
+  }
+  function rankScopeOn() {
+    const t = rankPageType();
+    return !!t && S.rankScopes && S.rankScopes[t] !== false;
+  }
+
   function renderRank() {
-    if (!S.showRank || rankClosed) { if (rankHost) rankHost.style.display = 'none'; return; }
+    if (!S.showRank || rankClosed || !rankScopeOn()) {
+      if (rankHost) rankHost.style.display = 'none';
+      hideRankSettings();
+      clearRankLink();
+      return;
+    }
     ensureRank();
     if (!rankHost || !rankWrap) return;
+    injectRankPageStyle();
 
     const rows = [];
     pageTweets.forEach((rec, id) => {
       const d = meta.heat[id];
       if (!d || typeof d.v !== 'number' || !(d.ts > 0)) return;
       const hours = Math.max((Date.now() - d.ts) / 3600000, 0.5);
-      rows.push({ id: id, d: d, vph: d.v / hours, text: rec.text || '' });
+      rows.push({ id: id, d: d, vph: d.v / hours, text: rec.text || '', handle: rec.handle || d.h || '' });
     });
     rows.sort((a, b) => b.vph - a.vph);
     const top = rows.slice(0, S.rankLimit || 8);
 
     rankWrap.setAttribute('data-theme', detectTheme());
+    if (rankSetEl) rankSetEl.setAttribute('data-theme', detectTheme());
     const cnt = rankWrap.querySelector('.cnt');
     if (cnt) cnt.textContent = rows.length ? 'Top ' + top.length + ' / 本页 ' + rows.length + ' 条' : '';
     rankHost.style.display = 'block';
+    // 内容重排后按最新设置重放布局/贴边（拖动中除外，避免把手上的位置打回旧值）
+    if (!rankDock && !rankDragging) applyRankLayout();
 
     rankListEl.textContent = '';
     if (!top.length) {
@@ -1170,28 +1530,176 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       rankListEl.appendChild(empty);
       return;
     }
+    const C = S.rankCols || {};
+    const showUser = C.user !== false, showViews = C.views !== false;
     top.forEach((r, i) => {
       const tier = heatTier(r.vph);
       const row = document.createElement('div');
       row.className = 'row';
       row.setAttribute('data-id', r.id);
       row.title = '浏览 ' + fmtFans(r.d.v) + ' · 发布于 ' + new Date(r.d.ts).toLocaleString('zh-CN');
-      const rk = document.createElement('span');
-      rk.className = 'rank';
-      rk.textContent = String(i + 1);
-      const ic = document.createElement('span');
-      ic.className = 'ico';
-      ic.textContent = tier.icon;
-      const pv = document.createElement('span');
-      pv.className = 'pv';
-      const one = (r.text || '').replace(/\s+/g, ' ').trim();
-      pv.textContent = one ? (one.length > 46 ? one.slice(0, 46) + '…' : one) : ('@' + (r.d.h || ''));
-      const vel = document.createElement('span');
-      vel.className = 'vel ' + (tier.min >= 1000 ? 't1' : tier.min >= 100 ? 't2' : 't3');
-      vel.textContent = fmtVph(r.vph) + '/h';
-      row.appendChild(rk); row.appendChild(ic); row.appendChild(pv); row.appendChild(vel);
+      if (C.rank !== false) {
+        const rk = document.createElement('span');
+        rk.className = 'rank';
+        rk.textContent = String(i + 1);
+        row.appendChild(rk);
+      }
+      if (C.icon !== false) {
+        const ic = document.createElement('span');
+        ic.className = 'ico';
+        ic.textContent = tier.icon;
+        row.appendChild(ic);
+      }
+      if (showUser) {
+        const us = document.createElement('span');
+        us.className = 'usr';
+        us.textContent = '@' + (r.handle || '');
+        row.appendChild(us);
+      }
+      if (C.preview !== false) {
+        const pv = document.createElement('span');
+        pv.className = 'pv';
+        const one = (r.text || '').replace(/\s+/g, ' ').trim();
+        pv.textContent = one ? (one.length > 46 ? one.slice(0, 46) + '…' : one) : ('@' + (r.handle || ''));
+        row.appendChild(pv);
+      }
+      if (showViews) {
+        const vw = document.createElement('span');
+        vw.className = 'vw';
+        vw.textContent = '👁' + fmtFans(r.d.v);
+        row.appendChild(vw);
+      }
+      if (C.vel !== false) {
+        const vel = document.createElement('span');
+        vel.className = 'vel ' + (tier.min >= 1000 ? 't1' : tier.min >= 100 ? 't2' : 't3');
+        vel.textContent = fmtVph(r.vph) + '/h';
+        row.appendChild(vel);
+      }
       rankListEl.appendChild(row);
     });
+    // 连线行被重建后重新选中 + 跟随
+    if (rankLink) {
+      const nr = rankListEl.querySelector('.row[data-id="' + rankLink.id + '"]');
+      if (nr && nr !== rankLink.rowEl) {
+        rankLink.rowEl = nr;
+        nr.classList.add('sel');
+      }
+      updateRankLinkGeo();
+    }
+  }
+
+  /* ---------- 热榜设置面板（⚙ 按钮，shadow 内） ---------- */
+
+  function ensureRankSettings() {
+    if (rankSetEl || !rankRoot) return;
+    rankSetEl = document.createElement('div');
+    rankSetEl.className = 'setp';
+    rankSetEl.hidden = true;
+    rankSetEl.innerHTML =
+      '<div class="shead"><span class="sttl">热度榜设置</span>' +
+      '<button class="mini" data-setact="close" title="关闭">✕</button></div>' +
+      '<div class="srow"><span>显示前</span><input type="number" min="3" max="20" step="1" data-set="limit"></div>' +
+      '<div class="ssec">生效范围</div>' +
+      '<div class="sgrid">' +
+      '<label class="slab"><input type="checkbox" data-scope="home">首页 / 推荐流</label>' +
+      '<label class="slab"><input type="checkbox" data-scope="list">列表 / 搜索</label>' +
+      '<label class="slab"><input type="checkbox" data-scope="profile">个人主页</label>' +
+      '<label class="slab"><input type="checkbox" data-scope="detail">推文详情页</label>' +
+      '</div>' +
+      '<div class="srow"><label class="slab"><span>贴边隐藏<small>拖到屏幕边缘后自动收起</small></span></label>' +
+      '<input type="checkbox" data-set="edge"></div>' +
+      '<div class="ssec">显示列</div>' +
+      '<div class="sgrid">' +
+      '<label class="slab"><input type="checkbox" data-col="rank">排名</label>' +
+      '<label class="slab"><input type="checkbox" data-col="icon">等级图标</label>' +
+      '<label class="slab"><input type="checkbox" data-col="user">用户名</label>' +
+      '<label class="slab"><input type="checkbox" data-col="preview">推文预览</label>' +
+      '<label class="slab"><input type="checkbox" data-col="views">浏览量</label>' +
+      '<label class="slab"><input type="checkbox" data-col="vel">流速</label>' +
+      '</div>' +
+      '<div class="shint">设置会自动保存，并立即应用到当前页面。</div>';
+    rankRoot.appendChild(rankSetEl);
+    rankSetEl.querySelector('[data-setact="close"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideRankSettings();
+    });
+    rankSetEl.addEventListener('click', (e) => e.stopPropagation());
+    rankSetEl.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t || !t.getAttribute) return;
+      const patch = {};
+      if (t.getAttribute('data-set') === 'limit') {
+        const n = rankClampInt(t.value, 3, 20, 8);
+        t.value = String(n);
+        S.rankLimit = n;
+        patch.rankLimit = n;
+      } else if (t.getAttribute('data-set') === 'edge') {
+        S.rankEdgeHide = !!t.checked;
+        patch.rankEdgeHide = S.rankEdgeHide;
+        if (!S.rankEdgeHide && rankDock) undockRank(true);
+      } else if (t.getAttribute('data-scope')) {
+        const sc = Object.assign({}, S.rankScopes);
+        sc[t.getAttribute('data-scope')] = !!t.checked;
+        S.rankScopes = sc;
+        patch.rankScopes = sc;
+      } else if (t.getAttribute('data-col')) {
+        const cols = Object.assign({}, S.rankCols);
+        cols[t.getAttribute('data-col')] = !!t.checked;
+        if (!Object.keys(cols).some((k) => cols[k])) { t.checked = true; return; }  // 至少保留一列
+        S.rankCols = cols;
+        patch.rankCols = cols;
+      } else return;
+      try { SET.saveSettings(patch); } catch (err) {}
+      renderRank();
+    });
+  }
+
+  function syncRankSettingsUI() {
+    if (!rankSetEl) return;
+    const limit = rankSetEl.querySelector('[data-set="limit"]');
+    if (limit && document.activeElement !== limit) limit.value = String(S.rankLimit || 8);
+    const edge = rankSetEl.querySelector('[data-set="edge"]');
+    if (edge) edge.checked = S.rankEdgeHide !== false;
+    rankSetEl.querySelectorAll('[data-scope]').forEach((inp) => {
+      inp.checked = !!(S.rankScopes && S.rankScopes[inp.getAttribute('data-scope')] !== false);
+    });
+    rankSetEl.querySelectorAll('[data-col]').forEach((inp) => {
+      inp.checked = !!(S.rankCols && S.rankCols[inp.getAttribute('data-col')] !== false);
+    });
+  }
+
+  function positionRankSettings() {
+    if (!rankSetEl || rankSetEl.hidden || !rankWrap) return;
+    const r = rankWrap.getBoundingClientRect();
+    const pr = rankSetEl.getBoundingClientRect();
+    const w = pr.width || 254, h = pr.height || 280, gap = 8;
+    let left = r.right + gap;
+    let top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8));
+    if (left + w > window.innerWidth - 8) {
+      if (r.left - w - gap >= 8) left = r.left - w - gap;
+      else {
+        left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+        top = r.bottom + gap;
+        if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - gap);
+      }
+    }
+    rankSetEl.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + 'px';
+    rankSetEl.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + 'px';
+  }
+
+  function toggleRankSettings() {
+    if (!rankSetEl) ensureRankSettings();
+    if (!rankSetEl) return;
+    if (!rankSetEl.hidden) { hideRankSettings(); return; }
+    syncRankSettingsUI();
+    rankSetEl.setAttribute('data-theme', detectTheme());
+    rankSetEl.hidden = false;
+    positionRankSettings();
+  }
+
+  function hideRankSettings() {
+    if (!rankSetEl) return;
+    rankSetEl.hidden = true;
   }
 
   // ③ 广告过滤（BlueV 同款，默认关）：隐藏带广告标记的推文
@@ -3697,6 +4205,7 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       dropRank();
     } else {
       if (lastShowRank === false) rankClosed = false;
+      if (rankDock && S.rankEdgeHide === false) undockRank(true);   // 贴边开关被关掉 → 立即展开
       ensureRank();
       applyRankLayout();
       scheduleRank();
@@ -3737,7 +4246,7 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       for (let i = 0; i < muts.length; i++) {
         const t = muts[i].target;
         if (t && t.nodeType === 1 && t.closest &&
-          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn')) continue;
+          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link')) continue;
         scheduleScan(150);
         return;
       }

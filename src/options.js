@@ -129,7 +129,10 @@
   bindToggle('hideAds', 'hideAds');
   bindToggle('showNotes', 'showNotes');
   bindToggle('showRank', 'showRank');
-  bindSelect('rankPos', 'rankPos');
+  // 四角位置重新生效：同时清掉页面里拖出来的自由位置与贴边记忆
+  $('rankPos').addEventListener('change', (e) => {
+    SET.saveSettings({ rankPos: e.target.value, rankPosFree: null, rankHiddenEdge: null }, savedFlash);
+  });
   bindSelect('rankLimit', 'rankLimit');
   bindToggle('collectMedia', 'collectMedia');
   // 媒体备份

@@ -43,8 +43,13 @@
     collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量下载
     // 本页热门排行榜（借鉴 X Viral Monitor）
     showRank: true,           // 当前页面推文按流速排行
-    rankPos: 'bl',            // bl | br | tl | tr（默认左下，与右上「今日活跃」错开）
+    rankPos: 'bl',            // bl | br | tl | tr（默认左下，与右上「今日活跃」错开；被自由拖动位置覆盖）
     rankLimit: 8,             // 榜单条数 3~20
+    rankPosFree: null,        // {left,top} 拖动后的自由位置；null = 未拖过，按 rankPos 四角定位
+    rankHiddenEdge: null,     // left|right|top|bottom 贴边停靠状态（跨页记忆）
+    rankEdgeHide: true,       // 拖到屏幕边缘自动贴边收起
+    rankCols: { rank:true, icon:true, user:false, preview:true, views:true, vel:true },  // 显示列
+    rankScopes: { home:true, list:true, profile:true, detail:true },   // 生效范围（页面类型）
     // 媒体备份（借鉴 MediaHarvest / X Content Backup Tool 的全功能集）
     bkFab: true,              // 时间线右侧悬浮批量下载按钮
     bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
@@ -126,6 +131,24 @@
     s.showRank = s.showRank !== false;
     s.rankPos = ['bl', 'br', 'tl', 'tr'].indexOf(s.rankPos) >= 0 ? s.rankPos : 'bl';
     s.rankLimit = clampInt(s.rankLimit, 3, 20, 8);
+    s.rankPosFree = (s.rankPosFree && isFinite(s.rankPosFree.left) && isFinite(s.rankPosFree.top))
+      ? { left: Math.max(0, Math.round(s.rankPosFree.left)), top: Math.max(0, Math.round(s.rankPosFree.top)) }
+      : null;
+    s.rankHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.rankHiddenEdge) >= 0 ? s.rankHiddenEdge : null;
+    s.rankEdgeHide = s.rankEdgeHide !== false;
+    const rankColsRaw = (raw && raw.rankCols && typeof raw.rankCols === 'object') ? raw.rankCols : {};
+    const rankCols = {};
+    ['rank', 'icon', 'user', 'preview', 'views', 'vel'].forEach((k) => {
+      // 显式出现的键以用户值为准；未出现的键沿用默认（不能一律 !== false，否则 user 默认关会被洗成开）
+      rankCols[k] = Object.prototype.hasOwnProperty.call(rankColsRaw, k) ? !!rankColsRaw[k] : DEFAULTS.rankCols[k] !== false;
+    });
+    s.rankCols = rankCols;
+    const rankScopesRaw = (raw && raw.rankScopes && typeof raw.rankScopes === 'object') ? raw.rankScopes : {};
+    const rankScopes = {};
+    ['home', 'list', 'profile', 'detail'].forEach((k) => {
+      rankScopes[k] = Object.prototype.hasOwnProperty.call(rankScopesRaw, k) ? !!rankScopesRaw[k] : true;
+    });
+    s.rankScopes = rankScopes;
     // 媒体备份
     s.bkFab = s.bkFab !== false;
     s.bkBtn = s.bkBtn !== false;
@@ -166,14 +189,19 @@
         chrome.storage.local.get([KEY], function (res) {
           let p = patch || {};
           const cur = normSettings(res && res[KEY]);
-          // relItems 深合并：设置页传部分字段（如 {mutual:{color}}）时不能覆盖整组
-          if (p.relItems && typeof p.relItems === 'object') {
-            const merged = Object.assign({}, cur.relItems);
-            for (const k in p.relItems) {
-              merged[k] = Object.assign({}, cur.relItems[k] || { on: true }, p.relItems[k]);
+          // relItems / rankCols / rankScopes 深合并：设置页或页面传部分字段时不能覆盖整组
+          // relItems 的值是对象 {on,color}，rankCols/rankScopes 的值是布尔，两种都要正确合并
+          const deepMerge = ['relItems', 'rankCols', 'rankScopes'];
+          deepMerge.forEach((k) => {
+            if (!p[k] || typeof p[k] !== 'object') return;
+            const merged = Object.assign({}, cur[k] || {});
+            for (const kk in p[k]) {
+              const pv = p[k][kk];
+              if (pv && typeof pv === 'object') merged[kk] = Object.assign({}, merged[kk] || {}, pv);
+              else merged[kk] = pv;
             }
-            p = Object.assign({}, p, { relItems: merged });
-          }
+            p = Object.assign({}, p, { [k]: merged });
+          });
           const next = normSettings(Object.assign({}, cur, p));
           chrome.storage.local.set({ [KEY]: next }, function () {
             if (cb) cb(next);
