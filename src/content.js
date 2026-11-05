@@ -1023,7 +1023,16 @@
       if (el) el.remove();
       return;
     }
-    const d = id ? meta.heat[id] : null;
+    const idKey = id ? String(id) : '';
+    // 优先用 GraphQL 截获的精确浏览量；缺数据时从 DOM 兜底（analytics 链接
+    // aria-label + time[datetime]），避免个别推文因响应未带 views 字段而漏显勋章
+    let d = idKey ? meta.heat[idKey] : null;
+    if (!d || typeof d.v !== 'number' || !(d.ts > 0)) {
+      const dom = idKey ? rankDataForArticle(art, idKey) : null;
+      if (dom && typeof dom.views === 'number' && dom.views > 0 && isFinite(dom.ts) && dom.ts > 0) {
+        d = { v: dom.views, ts: dom.ts };
+      }
+    }
     if (!d || typeof d.v !== 'number' || !(d.ts > 0)) {
       if (el) el.remove();
       return;
@@ -2454,8 +2463,10 @@ button.act[hidden] { display: none; }
   function rankDataForArticle(art, id) {
     const api = tweetDataStore.get(id);
     if (api && typeof api.views === 'number' && api.ts > 0) return api;
-    const p = art.parentElement;
-    if (!p || !p.closest('article[data-testid="tweet"]')) return null;
+    // 接受「art 本身就是推文 article」的情况（信息流扫描传入的就是 article 本身），
+    // 旧守卫 art.parentElement.closest('article') 对这种情况恒返回 null，导致 DOM
+    // 兜底在信息流里完全失效（只靠 GraphQL 数据，同源地造成热榜/流速勋章漏显）
+    if (!art || !art.closest('article[data-testid="tweet"]')) return null;
     const own = (sel) => {
       const list = art.querySelectorAll(sel);
       for (let i = 0; i < list.length; i++) {

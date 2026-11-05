@@ -299,6 +299,6 @@ t('applyLayout：无自由位置也无贴边 → 四角默认位', () => {
 console.log('\n[4] 版本与文案');
 
 t('manifest 版本 1.9.33，弹窗 CHANGELOG 有条目', () => {
-  assert.strictEqual(manifest.version, '1.9.33');
+  assert.strictEqual(manifest.version, '1.9.34');
   assert.ok(popupJs.includes("'v1.9.32'"), 'CHANGELOG 缺 v1.9.32（历史条目应保留）');
 });

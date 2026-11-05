@@ -65,7 +65,7 @@ t('DOM 兜底 rankDataForArticle：analytics aria-label 读精确浏览量 + tim
   assert.ok(content.includes('function rankDataForArticle('));
   assert.ok(content.includes("own('a[href*=\"/status/' + id + '/analytics\"]')"));
   assert.ok(content.includes("own('time[datetime]')"));
-  assert.ok(/rankDataForArticle[\s\S]{0,1200}tweetDataStore\.set\(id, rec\)/.test(content), '兜底结果应写回 tweetDataStore');
+  assert.ok(/rankDataForArticle[\s\S]{0,2000}tweetDataStore\.set\(id, rec\)/.test(content), '兜底结果应写回 tweetDataStore');
 });
 
 t('隐藏判定 isRankArticleHidden：流速过滤标记 + display:none 都不进榜', () => {
