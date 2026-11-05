@@ -776,6 +776,11 @@
   loadBkHist();
 
   /* ---------- 侧栏导航 + 卡片手风琴（一次只展开一个，BlueV 同款） ---------- */
+  // 侧栏显示当前加载的扩展版本：改完代码忘了刷新扩展时，一眼能看出来
+  try {
+    const vEl = $('verLine');
+    if (vEl) vEl.textContent = 'v' + chrome.runtime.getManifest().version;
+  } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
   const GROUP_NAMES = ['时间线统计', '时间线增强', '媒体备份', '统计与同步', 'AI 助手', '数据', '关于'];
