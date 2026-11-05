@@ -89,6 +89,9 @@
     $('showHeat').checked = s.showHeat;
     $('hideAds').checked = s.hideAds;
     $('showNotes').checked = s.showNotes;
+    $('showRank').checked = s.showRank;
+    $('rankPos').value = s.rankPos;
+    $('rankLimit').value = String(s.rankLimit);
     $('collectMedia').checked = s.collectMedia;
     $('bkBtn').checked = s.bkBtn;
     $('bkFab').checked = s.bkFab;
@@ -125,6 +128,9 @@
   bindToggle('showHeat', 'showHeat');
   bindToggle('hideAds', 'hideAds');
   bindToggle('showNotes', 'showNotes');
+  bindToggle('showRank', 'showRank');
+  bindSelect('rankPos', 'rankPos');
+  bindSelect('rankLimit', 'rankLimit');
   bindToggle('collectMedia', 'collectMedia');
   // 媒体备份
   bindToggle('bkBtn', 'bkBtn');

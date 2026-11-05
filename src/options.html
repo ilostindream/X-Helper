@@ -167,7 +167,40 @@
               <div class="preview">
                 🔥<b>1.2k</b>/h 橙红 = 快速升温 &nbsp;·&nbsp; 🔥<b>230</b>/h 橙 = 有热度 &nbsp;·&nbsp; 🔥<b>42</b>/h 灰 = 平常水平
               </div>
-              <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。</p>
+              <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停徽章可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>本页热门排行榜</b><span>把当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>显示本页热门榜</b><span>只统计当前页面已加载的推文，不发额外请求</span></div>
+                <label class="sw"><input type="checkbox" id="showRank"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab">面板位置<span>与「今日活跃」同角时自动翻到对侧</span></div>
+                <select id="rankPos">
+                  <option value="bl">左下</option>
+                  <option value="br">右下</option>
+                  <option value="tl">左上</option>
+                  <option value="tr">右上</option>
+                </select>
+              </div>
+              <div class="row">
+                <div class="lab">榜单条数<span>推荐 8 条</span></div>
+                <select id="rankLimit">
+                  <option value="5">5 条</option>
+                  <option value="8">8 条</option>
+                  <option value="10">10 条</option>
+                  <option value="15">15 条</option>
+                  <option value="20">20 条</option>
+                </select>
+              </div>
+              <div class="preview">
+                🔥<b>1.2k</b>/h 爆款 &nbsp;·&nbsp; 🚀<b>230</b>/h 上升 &nbsp;·&nbsp; 🌱<b>42</b>/h 平稳
+              </div>
+              <p class="note">榜单随滚动自动更新（250ms 防抖）。点 ✕ 可临时关闭本次浏览，刷新页面或重新开启设置即恢复。</p>
             </div>
           </div>
 

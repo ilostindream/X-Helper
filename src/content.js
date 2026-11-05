@@ -240,9 +240,20 @@
     if (!it || !it.handle || !isFinite(it.ts)) { stats.bad++; return 'skip'; }
     const h = String(it.handle).toLowerCase();
     // —— 以下三项与「今天」无关，放在日期过滤之前 ——
-    // 流速勋章数据：浏览量
+    // 流速勋章数据：浏览量 + 互动数（点赞/转推/回复/书签，来自 GraphQL 的 counts，
+    // 零额外请求；DOM 兜底通道没有这些字段时保留上一次的已知值）
     if (typeof it.views === 'number' && it.views >= 0) {
-      meta.heat[String(it.id)] = { h: h, ts: it.ts, v: it.views };
+      const idKey = String(it.id);
+      const prev = meta.heat[idKey] || null;
+      const c = (it.counts && typeof it.counts === 'object') ? it.counts : null;
+      const pick = (k) => (c && typeof c[k] === 'number' ? c[k] : (prev ? prev[k] : undefined));
+      const rec = { h: h, ts: it.ts, v: it.views };
+      const l = pick('like'), rt = pick('rt'), rp = pick('rep'), bm = pick('bm');
+      if (typeof l === 'number') rec.l = l;
+      if (typeof rt === 'number') rec.rt = rt;
+      if (typeof rp === 'number') rec.rp = rp;
+      if (typeof bm === 'number') rec.bm = bm;
+      meta.heat[idKey] = rec;
       scheduleMetaSave();
     }
     // 媒体收集（图片原图 / 视频最高码率 mp4），供设置页批量下载
@@ -771,6 +782,7 @@
 
   function scan() {
     visibleHandles.clear();
+    pageTweets = new Map();   // 本页推文索引（热榜数据源）；每次扫描重建，自动剔除已滚出视口的
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
     // 启动耗时汇总（只打一次）：把「功能迟迟出现」拆成三段定位——
     //   注入晚 = T0 大（浏览器/扩展系统层面，与本项目代码无关）；
@@ -791,6 +803,12 @@
       if (!handle) continue;
       const hl = handle.toLowerCase();
       noteVisible(art, hl);
+      // 本页推文索引（热榜用）：广告推文不进榜
+      const tid = tweetIdOf(art);
+      if (tid && !isAdArticle(art)) {
+        const tx = art.querySelector('[data-testid="tweetText"]');
+        pageTweets.set(tid, { el: art, text: tx ? (tx.textContent || '') : '', handle: hl });
+      }
 
       if (S.showBadge) {
         let badge = art.querySelector('.xam-badge');
@@ -813,12 +831,24 @@
       }
       relMarker(art, hl);
       noteMarker(art, hl);
-      heatMarker(art);
+      heatMarker(art, tid);
       adFilter(art);
       recordFromDom(art, handle);
     }
     decorateToolbars();
     probeProfileRel();     // 资料页上读关注状态（含同步标签页）
+    scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
+  }
+
+  // 推文本体 id：第一条 /status/数字 即本体（与 heatMarker 原逻辑一致）
+  function tweetIdOf(art) {
+    if (!art) return '';
+    const links = art.querySelectorAll('a[href*="/status/"]');
+    for (let i = 0; i < links.length; i++) {
+      const m = /\/status\/(\d+)/.exec(links[i].getAttribute('href') || '');
+      if (m) return m[1];
+    }
+    return '';
   }
 
   /* ---------- 时间线增强（借鉴 BlueV / XHunt 的广受欢迎功能） ---------- */
@@ -856,25 +886,96 @@
     if (un) un.appendChild(el);
   }
 
-  // ② 流速勋章：推文右上角显示平均每小时浏览量（BlueV 同款思路）
+  // ② 流速勋章：推文右上角显示平均每小时浏览量。
+  // v1.9.19 融合 X Viral Monitor：三档图标（🌱/🚀/🔥）+ 悬停详情卡（浏览/互动/爆帖指数）。
+  // 对方从 DOM 的 aria-label 抓数，我们直接用 GraphQL 截获的 views/counts，更准且零额外请求。
   function fmtVph(v) {
     if (v < 10) return v.toFixed(1).replace(/\.0$/, '');
     if (v < 10000) return String(Math.round(v));
     return (v / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
   }
 
-  function heatMarker(art) {
+  const HEAT_TIERS = [
+    { min: 1000, icon: '🔥', color: '#f4212e', name: '爆款' },
+    { min: 100, icon: '🚀', color: '#f7931a', name: '上升' },
+    { min: -1, icon: '🌱', color: '#536471', name: '平稳' }
+  ];
+  function heatTier(vph) {
+    for (let i = 0; i < HEAT_TIERS.length; i++) if (vph >= HEAT_TIERS[i].min) return HEAT_TIERS[i];
+    return HEAT_TIERS[HEAT_TIERS.length - 1];
+  }
+
+  // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15（同 X Viral Monitor 权重）
+  // 数据缺失的项按 0 计；完全没有浏览量时返回 null（不显示指数）
+  function heatScore(d, vph) {
+    if (!d || typeof d.v !== 'number' || d.v <= 0) return null;
+    const likes = typeof d.l === 'number' ? d.l : 0;
+    const rts = typeof d.rt === 'number' ? d.rt : 0;
+    const reps = typeof d.rp === 'number' ? d.rp : 0;
+    const bms = typeof d.bm === 'number' ? d.bm : 0;
+    let s = Math.min(vph / 50000, 1) * 40;
+    s += Math.min(((likes + rts + reps) / d.v) / 0.1, 1) * 25;
+    s += Math.min((likes > 0 ? rts / likes : 0) / 0.5, 1) * 20;
+    s += Math.min((likes > 0 ? bms / likes : 0) / 0.3, 1) * 15;
+    return Math.max(0, Math.min(100, Math.round(s)));
+  }
+
+  // 悬停详情卡：单一 fixed 元素复用，别给每条推文建一个
+  let heatTipEl = null;
+  function hideHeatTip() {
+    if (heatTipEl) heatTipEl.style.display = 'none';
+  }
+  function showHeatTip(anchor, d, vph) {
+    if (!heatTipEl) {
+      heatTipEl = document.createElement('div');
+      heatTipEl.className = 'xam-heat-tip';
+      // 挂在 documentElement 而非 body：MutationObserver 只观察 body，避免悬停时触发扫描回路
+      document.documentElement.appendChild(heatTipEl);
+      window.addEventListener('scroll', hideHeatTip, true);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideHeatTip(); }, true);
+    }
+    const tier = heatTier(vph);
+    const sc = heatScore(d, vph);
+    const dark = detectTheme() === 'dark';
+    const row = (k, v) => '<span class="k">' + k + '</span><span class="v">' + v + '</span>';
+    const num = (x) => (typeof x === 'number' ? fmtFans(x) : '—');
+    let html = '<div class="hd"><span>' + tier.icon + ' ' + tier.name + '</span>' +
+      '<span class="sc">' + (sc === null ? '—' : sc + '/100') + '</span></div><div class="grid">' +
+      row('👁 浏览', num(d.v)) + row('❤️ 点赞', num(d.l)) +
+      row('🔁 转推', num(d.rt)) + row('💬 回复', num(d.rp)) +
+      row('🔖 书签', num(d.bm)) + row('⚡ 速度', fmtVph(vph) + '/h') +
+      '</div><div class="ft">发布于 ' + new Date(d.ts).toLocaleString('zh-CN') + '</div>';
+    heatTipEl.innerHTML = html;
+    heatTipEl.style.cssText = 'position:fixed;z-index:2147483646;display:block;pointer-events:none;' +
+      'min-width:186px;padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.5;' +
+      'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
+      'box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:left;' +
+      (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);'
+            : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
+    // 内置样式（页面里没有对应 class 时也能用）
+    const css = 'font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;gap:12px;';
+    heatTipEl.querySelector('.hd').style.cssText = css;
+    const g = heatTipEl.querySelector('.grid');
+    g.style.cssText = 'display:grid;grid-template-columns:auto auto;gap:2px 14px;';
+    heatTipEl.querySelectorAll('.k').forEach((n) => { n.style.opacity = '.62'; });
+    heatTipEl.querySelectorAll('.v').forEach((n) => { n.style.fontWeight = '600'; n.style.textAlign = 'right'; });
+    heatTipEl.querySelector('.sc').style.color = tier.color;
+    heatTipEl.querySelector('.ft').style.cssText = 'margin-top:5px;opacity:.55;font-size:10.5px;';
+    const r = anchor.getBoundingClientRect();
+    const w = heatTipEl.offsetWidth;
+    let left = r.right - w;
+    if (left < 8) left = 8;
+    let top = r.bottom + 6;
+    if (top + heatTipEl.offsetHeight > window.innerHeight - 8) top = r.top - heatTipEl.offsetHeight - 6;
+    heatTipEl.style.left = left + 'px';
+    heatTipEl.style.top = Math.max(8, top) + 'px';
+  }
+
+  function heatMarker(art, id) {
     let el = art.querySelector('.xam-heat');
     if (!S.showHeat) {
       if (el) el.remove();
       return;
-    }
-    // 找推文自身的 status 链接（第一条 /status/数字 即本体）
-    const links = art.querySelectorAll('a[href*="/status/"]');
-    let id = '';
-    for (let i = 0; i < links.length; i++) {
-      const m = /\/status\/(\d+)/.exec(links[i].getAttribute('href') || '');
-      if (m) { id = m[1]; break; }
     }
     const d = id ? meta.heat[id] : null;
     if (!d || typeof d.v !== 'number' || !(d.ts > 0)) {
@@ -883,20 +984,24 @@
     }
     const hours = Math.max((Date.now() - d.ts) / 3600000, 0.5);
     const vph = d.v / hours;
+    const tier = heatTier(vph);
     const txt = fmtVph(vph);
-    if (el && el.dataset.k === id + '|' + txt) return;
+    // 互动数也进 key：同一推文的点赞/转推变化后要刷新数据
+    const key = id + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '');
+    if (el && el.dataset.k === key) return;
     if (el) el.remove();
-    const hot = vph >= 1000 ? '#f4212e' : vph >= 100 ? '#f7931a' : '#536471';
     el = document.createElement('span');
     el.className = 'xam-heat';
-    el.dataset.k = id + '|' + txt;
-    el.textContent = '🔥' + txt + '/h';
-    el.title = '流速勋章：发布以来平均每小时浏览约 ' + Math.round(vph) +
-      ' 次\n总浏览 ' + fmtFans(d.v) + ' · 发布于 ' + new Date(d.ts).toLocaleString('zh-CN');
+    el.dataset.k = key;
+    el.textContent = tier.icon + txt + '/h';
     el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
-      'font-size:10.5px;font-weight:700;line-height:16px;color:' + hot + ';' +
-      'background:' + hexA(hot === '#536471' ? '#8899a6' : hot, .13) + ';' +
-      'white-space:nowrap;pointer-events:none;font-family:inherit;flex:0 0 auto;';
+      'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
+      'background:' + hexA(tier.color === '#536471' ? '#8899a6' : tier.color, .13) + ';' +
+      'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
+    // 悬停看详情（原生 title 仍保留，作为 JS 失效时的兜底）
+    el.title = '平均每小时浏览约 ' + Math.round(vph) + ' 次 · 总浏览 ' + fmtFans(d.v);
+    el.addEventListener('mouseenter', () => showHeatTip(el, d, vph));
+    el.addEventListener('mouseleave', hideHeatTip);
     // 插到时间链接所在行的末尾（推文头部右侧）
     const t = art.querySelector('time[datetime]');
     const anchor = t ? t.closest('a') : null;
@@ -906,6 +1011,187 @@
       if (un) un.appendChild(el);
       else if (el.parentElement !== art) art.appendChild(el);
     }
+  }
+
+  /* ---------- ④ 本页热门排行榜（借鉴 X Viral Monitor 的 leaderboard） ----------
+   * 数据：当前页面 DOM 里的推文 × meta.heat（浏览量/发布时间/互动数）
+   * 排序：平均每小时浏览量。点击行跳到该推文。
+   */
+
+  let pageTweets = new Map();          // id -> { el, text, handle }
+  let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null;
+  let rankCollapsed = false, rankClosed = false, rankTimer = null, lastShowRank = null;
+
+  const RANK_CSS = `
+:host { all: initial; }
+.rk { width: 286px; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid rgba(0,0,0,.08);
+  box-shadow: 0 8px 28px rgba(0,0,0,.14); color: #0f1419;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px; line-height: 1.35; text-align: left; }
+.rk[data-theme="dark"] { background: #16181c; border-color: rgba(255,255,255,.12); box-shadow: 0 8px 28px rgba(0,0,0,.6); color: #e7e9ea; }
+.hd { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 10px; border-bottom: 1px solid rgba(0,0,0,.06); }
+.rk[data-theme="dark"] .hd { border-bottom-color: rgba(255,255,255,.1); }
+.ttl { font-weight: 700; font-size: 12px; white-space: nowrap; }
+.cnt { opacity: .55; font-size: 10.5px; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.mini { border: 0; background: transparent; color: inherit; opacity: .62; font: inherit; font-size: 10.5px;
+  cursor: pointer; padding: 2px 5px; border-radius: 6px; flex: 0 0 auto; }
+button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
+.list { max-height: 46vh; overflow: auto; padding: 2px 0; }
+.row { display: flex; align-items: center; gap: 6px; padding: 5px 9px; cursor: pointer; }
+.row:hover { background: rgba(29,155,240,.1); }
+.row + .row { border-top: 1px solid rgba(127,127,127,.12); }
+.rank { width: 15px; flex: 0 0 15px; text-align: right; opacity: .5; font-variant-numeric: tabular-nums; font-size: 10.5px; }
+.ico { flex: 0 0 auto; font-size: 11.5px; }
+.pv { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; font-size: 11px; }
+.vel { flex: 0 0 auto; font-weight: 700; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.vel.t1 { color: #f4212e; } .vel.t2 { color: #f7931a; } .vel.t3 { color: #536471; }
+.rk[data-theme="dark"] .vel.t3 { color: #8b98a5; }
+.empty { padding: 10px; opacity: .55; font-size: 11px; }
+.ft { padding: 5px 10px 7px; font-size: 10px; opacity: .5; border-top: 1px solid rgba(127,127,127,.12); }
+.rk.fold .list, .rk.fold .ft { display: none; }
+`;
+
+  function rankPosResolved() {
+    let p = S.rankPos || 'bl';
+    // 与「今日活跃」面板同角时自动翻到对侧，避免两块叠在一起
+    if (S.panelEnabled !== false && p === S.panelPos) {
+      p = ({ bl: 'br', br: 'bl', tl: 'tr', tr: 'tl' })[p] || 'bl';
+    }
+    return p;
+  }
+
+  function applyRankLayout() {
+    if (!rankHost) return;
+    const off = 16;
+    const p = rankPosResolved();
+    let css = 'all:initial;position:fixed;z-index:2147482990;pointer-events:auto;';
+    if (p === 'bl') css += 'left:' + leftAnchor() + 'px;bottom:96px;';
+    else if (p === 'br') css += 'right:' + off + 'px;bottom:96px;';
+    else if (p === 'tl') css += 'left:' + leftAnchor() + 'px;top:' + off + 'px;';
+    else css += 'right:' + off + 'px;top:' + off + 'px;';
+    rankHost.style.cssText = css;
+  }
+
+  function ensureRank() {
+    if (rankHost || !document.documentElement || S.showRank === false) return;
+    rankHost = document.createElement('div');
+    rankHost.id = 'xam-rank-host';
+    document.documentElement.appendChild(rankHost);
+    rankRoot = rankHost.attachShadow({ mode: 'open' });
+    const st = document.createElement('style');
+    st.textContent = RANK_CSS;
+    rankWrap = document.createElement('div');
+    rankWrap.className = 'rk';
+    rankWrap.setAttribute('data-theme', detectTheme());
+    rankWrap.innerHTML =
+      '<div class="hd"><span class="ttl">🏆 本页热门</span><span class="cnt"></span>' +
+      '<button class="mini" data-act="fold">收起</button>' +
+      '<button class="mini" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）">✕</button></div>' +
+      '<div class="list"></div>' +
+      '<div class="ft">按平均每小时浏览排序 · 点击跳到该推文</div>';
+    rankRoot.appendChild(st);
+    rankRoot.appendChild(rankWrap);
+    rankListEl = rankWrap.querySelector('.list');
+    rankWrap.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.getAttribute) return;
+      const act = t.getAttribute('data-act');
+      if (act === 'fold') { rankCollapsed = !rankCollapsed; applyRankFold(); }
+      else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; }
+    });
+    rankListEl.addEventListener('click', (e) => {
+      const row = e.target && e.target.closest ? e.target.closest('.row') : null;
+      if (row) jumpToTweet(row.getAttribute('data-id'));
+    });
+    applyRankFold();
+    applyRankLayout();
+  }
+
+  function applyRankFold() {
+    if (!rankWrap) return;
+    rankWrap.classList.toggle('fold', !!rankCollapsed);
+    const b = rankWrap.querySelector('[data-act="fold"]');
+    if (b) b.textContent = rankCollapsed ? '展开' : '收起';
+  }
+
+  function dropRank() {
+    if (rankTimer) { clearTimeout(rankTimer); rankTimer = null; }
+    if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; }
+  }
+
+  // 点击榜单行跳到对应推文：优先用手上的 DOM 引用；虚拟列表换过节点则重新按 id 找
+  function jumpToTweet(id) {
+    const rec = pageTweets.get(String(id));
+    let art = rec && rec.el && rec.el.isConnected ? rec.el : null;
+    if (!art) {
+      const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
+      for (let i = 0; i < arts.length; i++) {
+        if (tweetIdOf(arts[i]) === String(id)) { art = arts[i]; break; }
+      }
+    }
+    if (!art) { renderToast('该推文已滚出页面，先滚动时间线让它重新出现'); return; }
+    try { art.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    catch (e) { try { art.scrollIntoView(); } catch (e2) {} }
+    const prev = art.style.boxShadow;
+    art.style.boxShadow = 'inset 3px 0 0 #1d9bf0';
+    setTimeout(() => { art.style.boxShadow = prev || ''; }, 1600);
+  }
+
+  function scheduleRank() {
+    if (!S.showRank || rankClosed || rankTimer) return;
+    rankTimer = setTimeout(() => { rankTimer = null; renderRank(); }, 250);
+  }
+
+  function renderRank() {
+    if (!S.showRank || rankClosed) { if (rankHost) rankHost.style.display = 'none'; return; }
+    ensureRank();
+    if (!rankHost || !rankWrap) return;
+
+    const rows = [];
+    pageTweets.forEach((rec, id) => {
+      const d = meta.heat[id];
+      if (!d || typeof d.v !== 'number' || !(d.ts > 0)) return;
+      const hours = Math.max((Date.now() - d.ts) / 3600000, 0.5);
+      rows.push({ id: id, d: d, vph: d.v / hours, text: rec.text || '' });
+    });
+    rows.sort((a, b) => b.vph - a.vph);
+    const top = rows.slice(0, S.rankLimit || 8);
+
+    rankWrap.setAttribute('data-theme', detectTheme());
+    const cnt = rankWrap.querySelector('.cnt');
+    if (cnt) cnt.textContent = rows.length ? 'Top ' + top.length + ' / 本页 ' + rows.length + ' 条' : '';
+    rankHost.style.display = 'block';
+
+    rankListEl.textContent = '';
+    if (!top.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '本页还没有可排行的推文（需要页面加载出浏览量数据）';
+      rankListEl.appendChild(empty);
+      return;
+    }
+    top.forEach((r, i) => {
+      const tier = heatTier(r.vph);
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.setAttribute('data-id', r.id);
+      row.title = '浏览 ' + fmtFans(r.d.v) + ' · 发布于 ' + new Date(r.d.ts).toLocaleString('zh-CN');
+      const rk = document.createElement('span');
+      rk.className = 'rank';
+      rk.textContent = String(i + 1);
+      const ic = document.createElement('span');
+      ic.className = 'ico';
+      ic.textContent = tier.icon;
+      const pv = document.createElement('span');
+      pv.className = 'pv';
+      const one = (r.text || '').replace(/\s+/g, ' ').trim();
+      pv.textContent = one ? (one.length > 46 ? one.slice(0, 46) + '…' : one) : ('@' + (r.d.h || ''));
+      const vel = document.createElement('span');
+      vel.className = 'vel ' + (tier.min >= 1000 ? 't1' : tier.min >= 100 ? 't2' : 't3');
+      vel.textContent = fmtVph(r.vph) + '/h';
+      row.appendChild(rk); row.appendChild(ic); row.appendChild(pv); row.appendChild(vel);
+      rankListEl.appendChild(row);
+    });
   }
 
   // ③ 广告过滤（BlueV 同款，默认关）：隐藏带广告标记的推文
@@ -2740,7 +3026,7 @@
   let layoutTimer = null;
   window.addEventListener('resize', () => {
     if (layoutTimer) return;
-    layoutTimer = setTimeout(() => { layoutTimer = null; applyPanelLayout(); }, 200);
+    layoutTimer = setTimeout(() => { layoutTimer = null; applyPanelLayout(); applyRankLayout(); }, 200);
   });
 
   function ensurePanel() {
@@ -3406,6 +3692,16 @@
       for (let i = 0; i < bs.length; i++) bs[i].remove();
     }
     if (!S.hideAds) unhideAllAds();
+    // 本页热门排行榜：开关 / 位置 / 条数（关→开时解除本次会话的临时关闭）
+    if (S.showRank === false) {
+      dropRank();
+    } else {
+      if (lastShowRank === false) rankClosed = false;
+      ensureRank();
+      applyRankLayout();
+      scheduleRank();
+    }
+    lastShowRank = S.showRank !== false;
     scheduleScan(0);
     scheduleRender();
   }

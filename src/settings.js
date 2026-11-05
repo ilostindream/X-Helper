@@ -41,6 +41,10 @@
     hideAds: false,           // 隐藏带广告标记的推文（BlueV 同款默认关）
     showNotes: true,          // 时间线上显示账号备注色标
     collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量下载
+    // 本页热门排行榜（借鉴 X Viral Monitor）
+    showRank: true,           // 当前页面推文按流速排行
+    rankPos: 'bl',            // bl | br | tl | tr（默认左下，与右上「今日活跃」错开）
+    rankLimit: 8,             // 榜单条数 3~20
     // 媒体备份（借鉴 MediaHarvest / X Content Backup Tool 的全功能集）
     bkFab: true,              // 时间线右侧悬浮批量下载按钮
     bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
@@ -118,6 +122,10 @@
     s.hideAds = !!s.hideAds;
     s.showNotes = s.showNotes !== false;
     s.collectMedia = s.collectMedia !== false;
+    // 本页热门排行榜
+    s.showRank = s.showRank !== false;
+    s.rankPos = ['bl', 'br', 'tl', 'tr'].indexOf(s.rankPos) >= 0 ? s.rankPos : 'bl';
+    s.rankLimit = clampInt(s.rankLimit, 3, 20, 8);
     // 媒体备份
     s.bkFab = s.bkFab !== false;
     s.bkBtn = s.bkBtn !== false;
