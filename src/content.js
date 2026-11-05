@@ -993,7 +993,9 @@
     { label: '专业分析', prompt: '给出理性、有信息量的分析视角，语气克制、就事论事' },
     { label: '幽默轻松', prompt: '幽默、俏皮但不刻薄，可以玩梗，避免冒犯' },
     { label: '礼貌反驳', prompt: '先肯定合理之处，再温和地提出不同看法，不抬杠' },
-    { label: '简短支持', prompt: '一两句话的简短支持或助威，口号式，朗朗上口' }
+    // 「极简回复」取代原「简短支持」：后者与「赞同共鸣」语义重叠，且只有软性
+    // 提示、没有字数上限；新风格是字数维度的硬约束（10 字以内），前端还会兜底裁剪
+    { label: '极简回复', prompt: '极短的一句，点到即止，不展开、不解释、不铺陈', maxChars: 10 }
   ];
 
   // 区分回复框与发帖框（占位文案不同）：
@@ -1070,14 +1072,37 @@
   }
 
   function aiSystemPrompt(st) {
+    const tight = !!(st && st.maxChars);
     let s = '你在帮用户起草一条发在 X（推特）上的中文回复。硬性要求：\n' +
       '- 像真人随手打的口语，自然、有个性，不要客套话\n' +
-      '- 长度 1~3 句，最多 1 个 emoji，不要 hashtag，不要 @ 对方\n' +
+      '- ' + (tight ? '本条字数极紧，以文末的字数上限为准' : '长度 1~3 句') +
+      '，最多 1 个 emoji，不要 hashtag，不要 @ 对方\n' +
       '- 直接输出回复内容本身：不要引号、不要解释、不要任何前后缀\n' +
       '- 必须与推文内容具体相关，不要泛泛而谈\n' +
       '- 本条回复的风格：' + st.prompt + '\n';
     s += styleNotes(aiCfg.notes);
+    // 放在风格块之后、作为最后一条指令：个人风格备注被标为「最高优先级」且会要求
+    // 句长跟着它走，必须用更靠后的显式约束压住，否则极简回复会被写成长句。
+    if (tight) {
+      s += '\n\n【字数硬约束·最终校验，高于以上全部风格设定】\n' +
+        '整条回复不超过 ' + st.maxChars + ' 个字（按字符计，含标点）：宁可只写 2~6 个字，也不要写满。' +
+        '即使用户的说话风格偏长句、偏铺叙，也必须压缩到 ' + st.maxChars + ' 字以内。' +
+        '只输出这一句内容本身，不要引号、编号、解释、前后缀或换行。';
+    }
     return s;
+  }
+
+  // 带 maxChars 的风格做前端兜底：模型偶尔不守字数，这里保证「10 字以内」是硬结果。
+  // Array.from 按码点切，避免把 emoji 的代理对截成半个字符。
+  function fitMaxChars(text, max) {
+    let t = (text || '').trim()
+      .replace(/^["'「」『』《》\s]+|["'「」『』《》\s]+$/g, '')
+      .replace(/[\r\n]+/g, ' ').trim();
+    const arr = Array.from(t);
+    if (arr.length > max) {
+      t = arr.slice(0, max).join('').replace(/[，,、；;：:。.!！?？\s]+$/, '');
+    }
+    return t;
   }
 
   function aiSetup() {
@@ -1283,18 +1308,49 @@
     } catch (e) { return false; }
   }
 
-  // 替换已有草稿：先全选，等框架把选区同步进内部 selection（约一帧），再粘贴一次。
-  // 全流程只允许一次 paste —— 任何「再插一次」都会让新草稿出现两份。
+  // 让受控编辑器「自己」删掉已有草稿。
+  // 关键结论（2026-11-05 实测）：X 的编辑器不采纳外部设置的 DOM 选区，
+  //   「全选 + paste」永远退化成在光标处追加；但 beforeinput 是它更新内部 state 的
+  //   输入主通道，由框架执行删除则 state 与 DOM 始终一致（不会回到只读卡死）。
+  // 不依赖全选是否同步：选区同步了就一次删完；没同步（光标在末尾）就逐次退格删空。
+  function clearEditorViaInput(getEditor, cb) {
+    const ed0 = getEditor();
+    if (!ed0) { cb(false); return; }
+    const budget = Array.from(ed0.textContent || '').length + 12;
+    if (!(ed0.textContent || '').trim()) { cb(true); return; }
+    selectAllIn(ed0);
+    let fired = 0, finished = false;
+    const end = (ok) => { if (finished) return; finished = true; cb(ok); };
+    const fire = (node) => {
+      try {
+        node.dispatchEvent(new InputEvent('beforeinput', {
+          inputType: 'deleteContentBackward', bubbles: true, cancelable: true,
+          data: null, dataTransfer: null
+        }));
+      } catch (e) {}
+      fired++;
+    };
+    // 分批派发 + 每批校验，避免长草稿一次性堆几百个事件；删空立即停
+    const step = () => {
+      const live = getEditor();
+      if (!live) { end(false); return; }
+      if (!(live.textContent || '').trim()) { end(true); return; }
+      if (fired >= budget) { end(false); return; }
+      for (let i = 0; i < 12 && fired < budget; i++) fire(live);
+      setTimeout(step, 24);
+    };
+    setTimeout(step, 60);   // 等 selectionchange 同步，让首次退格有机会一次删完
+  }
+
+  // 替换已有草稿：先由框架清空，再按「空框」粘贴一次。
+  // 清空失败一律不插入 —— 宁可降级为一次手动粘贴，也绝不在旧内容上叠加新草稿。
   function replaceEditorText(getEditor, text, cb) {
-    const first = getEditor();
-    if (!first) { if (cb) cb(false); return; }
-    selectAllIn(first);
-    setTimeout(() => {
+    clearEditorViaInput(getEditor, (cleared) => {
+      if (!cleared) { if (cb) cb(false); return; }
       const live = getEditor();
       if (!live) { if (cb) cb(false); return; }
-      if (live !== first) selectAllIn(live);   // 节点被 React 换掉则重建选区
-      if (cb) cb(pasteInto(live, text, true));
-    }, 140);
+      if (cb) cb(pasteInto(live, text, false));
+    });
   }
 
   // 插入结果通过 cb(filled) 异步回报。
@@ -1305,8 +1361,9 @@
   //      插入事件，也绝不用 execCommand 直接改 DOM（会让编辑器变成事实上的只读）；
   //   2) 成败判定同时看「回复按钮是否点亮」和「编辑器里确实只有这一条新草稿」——
   //      aria-disabled 是 React 状态的直接体现，文本校验则挡住新旧草稿并存；
-  //   3) 替换旧草稿：全选 → 等一帧让框架同步选区 → 一次 paste；不做 delete 操作。
-  //      判定失败绝不再插入第二次，改为「自动全选 + 剪贴板」，由用户按一次真实粘贴收尾。
+  //   3) 替换旧草稿：先由框架自己清空（beforeinput），空框后再粘贴一次；
+  //      清空失败一律不插入。判定失败也绝不再插第二次，改为「自动全选 + 剪贴板」，
+  //      由用户按一次真实粘贴收尾 —— 宁可降级，也绝不叠加内容。
   function insertReply(toolbar, text, cb) {
     // 全局插入锁：扩展重载后未刷新的页面里可能同时存在新旧两代内容脚本（孤儿），
     // 它们共享同一 isolated world —— 锁保证任一时刻只有一个实例在插草稿，杜绝双份。
@@ -1403,7 +1460,9 @@
     const hadOld = !!(ed.textContent || '').trim();
     const afterPaste = (fired) => {
       if (!fired) {
-        failWithHint('自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
+        failWithHint(hadOld
+          ? '无法自动清空：已全选回复框并复制新草稿，按 Ctrl/⌘ + V 完成替换'
+          : '自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
         return;
       }
       waitLit(2200, (ok) => {
@@ -1482,9 +1541,17 @@
             done(false);
             return;
           }
-          insertReply(toolbar, res.text, (filled) => {
+          const outText = (st && st.maxChars)
+            ? fitMaxChars(res.text, st.maxChars)
+            : (res.text || '').trim();
+          if (!outText) {
+            renderToast('AI 返回了空内容，请重试');
+            done(false);
+            return;
+          }
+          insertReply(toolbar, outText, (filled) => {
             if (filled) {
-              rememberGenerated(res.text);
+              rememberGenerated(outText);
               renderToast('草稿已填入回复框，请你审核后自行发送');
               showRegenBar(btn, toolbar, st);
             }
@@ -2284,11 +2351,12 @@
       m.appendChild(c);
     };
     if (!hasKey) m.appendChild(mk('⚙ 先设置 AI 接口', aiSetup));
-    // 8 种回复风格：两列网格 + 图标，压缩纵向空间。
-    // 风格是高频操作，放在「回复工具」上面（2026-11-04 用户要求）
+    // 8 种回复风格：两列 4 行网格 + 图标，压缩纵向空间且保持对称。
+    // 风格是高频操作，放在「回复工具」上面（2026-11-04 用户要求）。
+    // 第 8 格「极简回复」带 10 字硬约束（2026-11-05 取代「简短支持」）。
     const STYLE_ICONS = {
       '智能匹配': '✨', '赞同共鸣': '👍', '补充观点': '🧩', '友好提问': '🙋',
-      '专业分析': '📊', '幽默轻松': '😄', '礼貌反驳': '⚖️', '简短支持': '💪'
+      '专业分析': '📊', '幽默轻松': '😄', '礼貌反驳': '⚖️', '极简回复': '⚡'
     };
     cap(hasKey ? '回复风格' : 'AI 回复风格（先配置接口）');
     const grid = document.createElement('div');
