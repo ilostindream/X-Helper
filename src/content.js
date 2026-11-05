@@ -1242,23 +1242,33 @@
     } catch (e) { fail(); }
   }
 
-  // 把编辑框内容整段选中（不删除），供随后的 paste 直接替换选区
+  // 建立「整段全选」。受控编辑器（Lexical/Draft）不把 DOM Selection 当真值，
+  // 它靠 selectionchange 把 DOM 选区同步进内部 selection；所以这里主动补派一次事件，
+  // 且调用方须等一帧再粘贴，否则框架仍按「光标在某处」把新文本追加在旧内容后面。
   function selectAllIn(ed) {
     try {
       ed.focus();
+      let done = false;
+      try { done = document.execCommand('selectAll', false, null); } catch (e) {}
       const sel = window.getSelection();
-      if (!sel) return;
-      const range = document.createRange();
-      range.selectNodeContents(ed);
-      sel.removeAllRanges();
-      sel.addRange(range);
+      // execCommand 偶尔会选中整个文档；选区锚点不在编辑器内时改用 Range 精确覆盖
+      const inside = sel && sel.anchorNode &&
+        (sel.anchorNode === ed || (ed.contains && ed.contains(sel.anchorNode)));
+      if (!done || !inside) {
+        if (sel) {
+          const range = document.createRange();
+          range.selectNodeContents(ed);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
+      try { document.dispatchEvent(new Event('selectionchange')); } catch (e) {}
     } catch (e) {}
   }
 
-  // 唯一的写入通道：派发一次 paste 事件，交给 X 的 Lexical/Draft 自己接管插入。
+  // 唯一的写入通道：派发一次 paste 事件，交给 X 的编辑器自己接管插入。
   // 严禁 execCommand('delete'/'insertText') 直接改 DOM：受控编辑器会因此出现
-  // 「state 与 DOM 脱节」，之后光标能移动但输入/删除全部被 reconcile 覆盖，
-  // 表现为回复框变成事实上的只读。replace=true 时先全选，由粘贴替换旧草稿。
+  // 「state 与 DOM 脱节」，之后光标能移动但输入/删除全部被 reconcile 覆盖。
   function pasteInto(ed, text, replace) {
     try {
       try { ed.scrollIntoView({ block: 'center' }); } catch (e0) {}
@@ -1273,6 +1283,20 @@
     } catch (e) { return false; }
   }
 
+  // 替换已有草稿：先全选，等框架把选区同步进内部 selection（约一帧），再粘贴一次。
+  // 全流程只允许一次 paste —— 任何「再插一次」都会让新草稿出现两份。
+  function replaceEditorText(getEditor, text, cb) {
+    const first = getEditor();
+    if (!first) { if (cb) cb(false); return; }
+    selectAllIn(first);
+    setTimeout(() => {
+      const live = getEditor();
+      if (!live) { if (cb) cb(false); return; }
+      if (live !== first) selectAllIn(live);   // 节点被 React 换掉则重建选区
+      if (cb) cb(pasteInto(live, text, true));
+    }, 140);
+  }
+
   // 插入结果通过 cb(filled) 异步回报。
   // 实证结论（用户发出的推文只有一条，但 DOM 里有两份）：
   //   多级阶梯插入会造成「一份进状态 + 一份 DOM 孤儿文本」，而 DOM 文本判定无法区分两者。
@@ -1281,7 +1305,8 @@
   //      插入事件，也绝不用 execCommand 直接改 DOM（会让编辑器变成事实上的只读）；
   //   2) 成败判定同时看「回复按钮是否点亮」和「编辑器里确实只有这一条新草稿」——
   //      aria-disabled 是 React 状态的直接体现，文本校验则挡住新旧草稿并存；
-  //   3) 替换旧草稿时同样只用「全选 + 一次 paste」，不做 delete 操作。
+  //   3) 替换旧草稿：全选 → 等一帧让框架同步选区 → 一次 paste；不做 delete 操作。
+  //      判定失败绝不再插入第二次，改为「自动全选 + 剪贴板」，由用户按一次真实粘贴收尾。
   function insertReply(toolbar, text, cb) {
     // 全局插入锁：扩展重载后未刷新的页面里可能同时存在新旧两代内容脚本（孤儿），
     // 它们共享同一 isolated world —— 锁保证任一时刻只有一个实例在插草稿，杜绝双份。
@@ -1321,10 +1346,15 @@
       .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
     const expected = norm(text);
 
-    const finish = (ok) => {
-      if (ok) { if (cb) cb(true); return; }
-      console.error('[XAM] 草稿插入失败（内容或按钮状态未就绪），已退回剪贴板');
-      copyDraft(text, '自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
+    const succeed = () => { unlock(); if (cb) cb(true); };
+    const failWithHint = (hint) => {
+      console.error('[XAM] 草稿插入/替换未通过校验，已退回剪贴板');
+      // 不再插入第二次。自动全选当前内容 + 复制新草稿：用户按一次 Ctrl/⌘ + V
+      // 就是一次浏览器真实粘贴，框架必定按「替换选区」处理，顺便清掉残留的旧草稿。
+      const cur = probe();
+      if (cur) selectAllIn(cur);
+      copyDraft(text, hint);
+      unlock();
       if (cb) cb(false);
     };
 
@@ -1368,26 +1398,23 @@
       poll();
     };
 
-    // 框里已有旧草稿（换一个 / 重新填入）时先全选，让这一次 paste 直接替换选区。
-    // 全程不删 DOM、不叠加第二个插入事件，编辑器状态始终由框架自己维护。
+    // 两条路径都只派发一次 paste。历史 bug：「判定失败再插一次」会让新草稿出现两份，
+    // 再点一次「换一个」又在已有内容上再叠两份 —— 这里彻底移除重试插入。
     const hadOld = !!(ed.textContent || '').trim();
-    pasteInto(ed, text, hadOld);
-
-    waitLit(2200, (ok) => {
-      if (ok) { unlock(); finish(true); return; }
-      const ed2 = probe();
-      const cur2 = ed2 ? norm(ed2.textContent) : '';
-      const head = expected.slice(0, 12);
-      // 新草稿已经进去、但旧内容没被替换（粘贴被当成追加）：再插只会越堆越多，
-      // 直接判失败，交给用户按 Ctrl/⌘ + A 手动粘贴一次即可。
-      if (head.length >= 6 && cur2.indexOf(head) === 0 && cur2.length > expected.length + 8) {
-        unlock(); finish(false); return;
+    const afterPaste = (fired) => {
+      if (!fired) {
+        failWithHint('自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
+        return;
       }
-      // 否则再试一次：期间 React 可能替换过编辑框节点，或选区被其它交互抢走。
-      // 若内容其实已经对了（只差按钮点亮），不要重复 paste，避免制造双份。
-      if (ed2 && !textOK()) pasteInto(ed2, text, true);
-      waitLit(2200, (ok2) => { unlock(); finish(ok2); });
-    });
+      waitLit(2200, (ok) => {
+        if (ok) { succeed(); return; }
+        failWithHint(hadOld
+          ? '替换未完成：已全选回复框并复制新草稿，按 Ctrl/⌘ + V 完成替换'
+          : '自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
+      });
+    };
+    if (hadOld) replaceEditorText(probe, text, afterPaste);
+    else afterPaste(pasteInto(ed, text, false));
   }
 
   // 最近生成过的回复（最多 3 条）：「换一个」时喂给 AI 作防雷同约束
@@ -1705,20 +1732,23 @@
         if (err) { renderToast(err); return; }
         if (out === text) { renderToast('AI 认为无需修改'); return; }
         showAiCard('校对结果（对比下方原文）', out, '替换草稿', () => {
-          // 与回复草稿同一条写入通道：全选 + 一次 paste，不用 execCommand 直改 DOM
-          const live = editor && document.contains(editor) ? editor : null;
-          if (!live) { renderToast('草稿框已刷新，请重新校对一次'); return; }
-          pasteInto(live, out, true);
-          setTimeout(() => {
-            const cur = (live.textContent || '').replace(/\s+/g, ' ').trim();
-            const want = (out || '').replace(/\s+/g, ' ').trim().slice(0, 12);
-            if (!cur || (want && cur.indexOf(want) === -1)) {
-              try { navigator.clipboard.writeText(out); } catch (e2) {}
-              renderToast('无法直接替换，已复制到剪贴板，请全选后粘贴');
-            } else {
-              renderToast('已替换草稿，由你审核后发布');
-            }
-          }, 400);
+          // 与回复草稿同一条替换通道：全选 → 等一帧同步选区 → 一次 paste
+          const getEd = () => (editor && document.contains(editor) ? editor : null);
+          replaceEditorText(getEd, out, (fired) => {
+            if (!fired) { renderToast('草稿框已刷新，请重新校对一次'); return; }
+            setTimeout(() => {
+              const live = getEd();
+              const strip = (s) => (s || '').replace(/[\u200b-\u200d\ufeff\s]/g, '');
+              const ok = !!live && strip(live.textContent) === strip(out);
+              if (!ok) {
+                try { navigator.clipboard.writeText(out); } catch (e2) {}
+                if (live) selectAllIn(live);
+                renderToast('替换未完成：已全选并复制，按 Ctrl/⌘ + V 完成替换');
+              } else {
+                renderToast('已替换草稿，由你审核后发布');
+              }
+            }, 400);
+          });
         });
       }, false);
   }
