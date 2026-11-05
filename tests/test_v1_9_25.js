@@ -253,9 +253,10 @@ t('设置页 AI 卡片补服务商预设（扒 XVM AI 页签，不动生成链�
   assert.ok(optionsJs.includes("'xam_ai_test'"), '测试连接仍在');
 });
 
-t('版本号已升至 1.9.25', () => {
+t('版本号不低于 1.9.25', () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.version, '1.9.25');
+  const p = m.version.split('.').map((x) => parseInt(x, 10));
+  assert.ok(p[0] > 1 || (p[0] === 1 && (p[1] > 9 || (p[1] === 9 && p[2] >= 25))), '当前 ' + m.version);
 });
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
