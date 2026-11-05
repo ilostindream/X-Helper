@@ -109,8 +109,8 @@ t('渲染期间拖动中不重放布局（防抖回弹）', () => {
 t('生效范围：rankPageType 覆盖 home/list/profile/detail，renderRank 先判范围', () => {
   assert.ok(src.includes('function rankPageType('));
   assert.ok(src.includes("if (!S.showRank || rankClosed || !rankScopeOn())"));
-  // notifications/messages/intent 不显示榜单
-  const m = src.match(/if \(\['compose', 'settings', 'messages', 'notifications', 'intent'\]\.indexOf\(seg0\) !== -1\) return null;/);
+  // notifications/messages/intent 不显示榜单（compose 与 /i/web/status 已改为浮层路由沿用底层页面，v1.9.27）
+  const m = src.match(/if \(\['settings', 'messages', 'notifications', 'intent'\]\.indexOf\(seg0\) !== -1\) return null;/);
   assert.ok(m, '排除页类型缺失');
 });
 t('显示列：rank/icon/user/preview/views/vel 六列按开关渲染', () => {

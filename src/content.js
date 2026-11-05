@@ -1674,8 +1674,11 @@ button.act { display: inline-flex; align-items: center; justify-content: center;
 button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
 button.act:active { transform: translateY(1px); }
 .list { max-height: 300px; overflow-y: auto; padding: 2px 0; }
-.list::-webkit-scrollbar { width: 5px; }
-.list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2); border-radius: 2px; }
+/* 滚动条平时隐形、悬停面板才浮现 4px 细条（常驻长条太抢眼，用户反馈） */
+.list::-webkit-scrollbar { width: 4px; }
+.list::-webkit-scrollbar-track { background: transparent; }
+.list::-webkit-scrollbar-thumb { background: transparent; border-radius: 2px; }
+.list:hover::-webkit-scrollbar-thumb { background: rgba(86,60,34,.3); }
 .row { display: flex; align-items: center; gap: 6px; padding: 4px 12px; height: 24px; cursor: pointer;
   user-select: none; -webkit-user-select: none; transition: background .12s; }
 .row:hover { background: rgba(191,90,42,.10); }
@@ -2174,13 +2177,20 @@ button.act:active { transform: translateY(1px); }
   }
 
   // 当前页面类型（生效范围）：home=首页/推荐流 list=列表/搜索 profile=个人主页 detail=推文详情页
+  let rankLastRealType = 'home';   // 最近一次「真实页面」的类型；X 浮层路由期间沿用
   function rankPageType() {
     const segs = location.pathname.split('/').filter(Boolean);
     const seg0 = (segs[0] || '').toLowerCase();
-    if (!seg0 || seg0 === 'home' || seg0 === 'explore') return 'home';
-    if (seg0 === 'i' || seg0 === 'search') return 'list';
-    if (segs.length >= 2 && (segs[1] || '').toLowerCase() === 'status') return 'detail';
-    if (['compose', 'settings', 'messages', 'notifications', 'intent'].indexOf(seg0) !== -1) return null;
+    if (!seg0 || seg0 === 'home' || seg0 === 'explore') { rankLastRealType = 'home'; return 'home'; }
+    if (seg0 === 'search') { rankLastRealType = 'list'; return 'list'; }
+    if (segs.length >= 2 && (segs[1] || '').toLowerCase() === 'status') { rankLastRealType = 'detail'; return 'detail'; }
+    // X 的浮层路由：回复/发帖弹窗会把地址临时改成 /compose/post?in_reply_to=…，
+    // 点时间线推文弹详情会变成 /i/web/status/<id>——底层页面其实没换。
+    // 沿用最近一次真实页面类型，否则弹窗一开热榜就整块消失、回复完才回来（XVM 无此问题）
+    if (seg0 === 'compose' || /^\/i\/web\/status(\/|$)/.test(location.pathname)) return rankLastRealType;
+    if (['settings', 'messages', 'notifications', 'intent'].indexOf(seg0) !== -1) return null;
+    if (seg0 === 'i') { rankLastRealType = 'list'; return 'list'; }   // 其余 /i/*（列表、设置等）按列表页
+    rankLastRealType = 'profile';
     return 'profile';
   }
   function rankScopeOn() {
@@ -5248,9 +5258,14 @@ button.act:active { transform: translateY(1px); }
   let booted = false;
 
   // 设置变更后的统一应用点（首次启动与设置页实时修改都走这里）
+  // 各分支互不拖累：任何一段抛错（如某个 DOM 查询失败）都不能挡住后面的热榜刷新与重扫
+  function safe(fn) {
+    try { fn(); } catch (e) { try { log('applySettings 分支异常', e); } catch (e2) {} }
+  }
+
   function applySettings() {
     if (!booted) return;   // 启动流程会统一应用，此处只处理运行中的变更
-    if (!IS_SYNC_TAB) {
+    if (!IS_SYNC_TAB) safe(() => {
       if (S.panelEnabled) {
         ensurePanel();
         applyPanelLayout();
@@ -5259,34 +5274,38 @@ button.act:active { transform: translateY(1px); }
         host = null; root = null; wrap = null;
         listEl = null; sumEl = null; moreEl = null; diagEl = null;
       }
-    }
-    state.ui.auto = S.autoSync;
-    refreshAutoLink();
-    if (!S.showBadge) {
-      // 只清徽章；互关/备注标记由各自函数在下次扫描时按设置自行增删
-      const bs = document.querySelectorAll('.xam-badge');
-      for (let i = 0; i < bs.length; i++) bs[i].remove();
-    }
-    if (!S.hideAds) unhideAllAds();
-    // 书签文件夹菜单：关掉即时收起并清理缓存
-    if (S.bookmarkFolders === false) dropBookmarkFolders();
-    // 流速过滤关闭时还原全部隐藏（开启状态的还原由扫描里的 rateFilter 逐条处理）
-    if (!S.rateFilter || S.rateFilter.on !== true) unhideAllRate();
-    // 内容屏蔽设置变更 → 判定缓存全部作废，下次扫描重算
-    cfDecisions.clear();
-    // 本页热门排行榜：开关 / 位置 / 条数（关→开时解除本次会话的临时关闭）
-    if (S.showRank === false) {
-      dropRank();
-    } else {
-      if (lastShowRank === false) rankClosed = false;
-      if (rankDock && S.rankEdgeHide === false) undockRank(true);   // 贴边开关被关掉 → 立即展开
-      ensureRank();
-      applyRankLayout();
-      scheduleRank();
-    }
-    lastShowRank = S.showRank !== false;
-    scheduleScan(0);
-    scheduleRender();
+    });
+    safe(() => {
+      state.ui.auto = S.autoSync;
+      refreshAutoLink();
+      if (!S.showBadge) {
+        // 只清徽章；互关/备注标记由各自函数在下次扫描时按设置自行增删
+        const bs = document.querySelectorAll('.xam-badge');
+        for (let i = 0; i < bs.length; i++) bs[i].remove();
+      }
+      if (!S.hideAds) unhideAllAds();
+      // 书签文件夹菜单：关掉即时收起并清理缓存
+      if (S.bookmarkFolders === false) dropBookmarkFolders();
+      // 流速过滤关闭时还原全部隐藏（开启状态的还原由扫描里的 rateFilter 逐条处理）
+      if (!S.rateFilter || S.rateFilter.on !== true) unhideAllRate();
+      // 内容屏蔽设置变更 → 判定缓存全部作废，下次扫描重算
+      cfDecisions.clear();
+    });
+    // 本页热门排行榜：开关 / 位置 / 条数 / 显示列（关→开时解除本次会话的临时关闭）
+    safe(() => {
+      if (S.showRank === false) {
+        dropRank();
+      } else {
+        if (lastShowRank === false) rankClosed = false;
+        if (rankDock && S.rankEdgeHide === false) undockRank(true);   // 贴边开关被关掉 → 立即展开
+        ensureRank();
+        applyRankLayout();
+        scheduleRank();
+      }
+      lastShowRank = S.showRank !== false;
+    });
+    safe(() => { scheduleScan(0); });
+    safe(() => { scheduleRender(); });
   }
 
   function loadSettings() {

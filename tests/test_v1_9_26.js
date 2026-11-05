@@ -193,8 +193,9 @@ t('不再声称书签文件夹未移植', () => {
   assert.ok(!/「感谢星图」「书签文件夹」/.test(popupHtml), '弹窗说明仍是旧文案');
 });
 
-t('版本号已升至 1.9.26', () => {
-  assert.strictEqual(manifest.version, '1.9.26');
+t('版本号不低于 1.9.26', () => {
+  const cmp = (a, b) => { const pa = a.split('.').map(Number), pb = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
+  assert.ok(cmp(manifest.version, '1.9.26') >= 0, 'manifest.version = ' + manifest.version);
 });
 
 /* ---------------- 4. 行为级：用假 fetch 真跑模块 ---------------- */
