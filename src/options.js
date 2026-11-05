@@ -112,6 +112,7 @@
     $('cfBlHandles').value = (cf.blacklistHandles || []).join(', ');
     renderCfRules();
     $('collectMedia').checked = s.collectMedia;
+    $('bookmarkFolders').checked = s.bookmarkFolders !== false;
     $('copyMd').checked = !!s.copyMd;
     $('bookmarkCount').checked = !!s.bookmarkCount;
     $('enterReply').checked = !!s.enterReply;
@@ -160,6 +161,7 @@
   });
   bindSelect('rankLimit', 'rankLimit');
   bindToggle('collectMedia', 'collectMedia');
+  bindToggle('bookmarkFolders', 'bookmarkFolders');
   bindToggle('copyMd', 'copyMd');
   bindToggle('bookmarkCount', 'bookmarkCount');
   bindToggle('enterReply', 'enterReply');

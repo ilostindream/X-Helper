@@ -59,6 +59,7 @@
     copyMd: false,            // X 分享菜单加「复制为 Markdown」
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
+    bookmarkFolders: true,    // 悬停书签按钮弹出文件夹菜单（选文件夹/看已保存位置/新建）
     // 流速过滤（扒 XVM Pro rate-filter）：不满足任一阈值条件的推文整格隐藏
     rateFilter: {
       on: false,
@@ -183,6 +184,7 @@
     s.copyMd = s.copyMd === true;
     s.bookmarkCount = s.bookmarkCount === true;
     s.enterReply = s.enterReply === true;
+    s.bookmarkFolders = s.bookmarkFolders !== false;   // 默认开
     const rankScopesRaw = (raw && raw.rankScopes && typeof raw.rankScopes === 'object') ? raw.rankScopes : {};
     const rankScopes = {};
     ['home', 'list', 'profile', 'detail'].forEach((k) => {

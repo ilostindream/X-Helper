@@ -1037,6 +1037,7 @@
   function bindExtraFeatures() {
     if (extraBound) return;
     extraBound = true;
+    bindBookmarkFolders();
     document.addEventListener('pointerdown', (e) => {
       const el = e.target && e.target.closest ? e.target.closest('[data-testid="caret"]') : null;
       if (!el) return;
@@ -1077,6 +1078,480 @@
     el.style.cssText = 'margin-left:2px;font-size:11px;font-weight:600;color:#536471;' +
       'font-variant-numeric:tabular-nums;pointer-events:none;font-family:inherit;';
     btn.appendChild(el);
+  }
+
+  /* ---------- 书签文件夹菜单（扒 XVM bookmark-menu.js） ----------
+   * 悬停推文书签按钮 → 列出全部书签文件夹、勾出这条推文已在哪些文件夹、可直接新建文件夹。
+   * 数据走 X 自己的 GraphQL（与页面同源、带 Cookie），文件夹列表缓存在扩展存储里，菜单秒开。
+   * ⚠ 书签文件夹是 X Premium 功能；无权限时 X 返回 403/空列表，菜单会明确提示而不是静默失败。
+   */
+  const BK_OPS = {
+    list: ['i78YDd0Tza-dV4SYs58kRg', 'BookmarkFoldersSlice'],
+    addToFolder: ['4KHZvvNbHNf07bsgnL9gWA', 'bookmarkTweetToFolder'],
+    removeFromFolder: ['2Qbj9XZvtUvyJB4gFwWfaA', 'RemoveTweetFromBookmarkFolder'],
+    createFolder: ['6Xxqpq8TM_CREYiuof_h5w', 'createBookmarkFolder'],
+    createBookmark: ['aoDbu3RHznuiSkQ9aNM67Q', 'CreateBookmark'],
+  };
+  // X 网页端公开的 Bearer（页面自己也在用），非用户凭证；用户身份靠 Cookie + ct0
+  const BK_BEARER = 'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
+  const BK_STORE = 'xam_bk_folders';
+  const BK_COLORS = ['#1dc7a8', '#ffd400', '#ff9f2f', '#ffcc00', '#ffb86c', '#7b61ff', '#ff453a', '#64dcc6', '#ff69b4'];
+
+  let bkFolders = [];              // [{id,name}] 最近一次拿到的文件夹列表
+  let bkFoldersAt = 0;             // 列表时间戳
+  let bkRefreshT = null;
+  let bkContains = new Map();      // tweetId -> { ids:Set, at }
+  let bkContainsFail = new Set();  // 拉取失败的推文（区别于「确实不在任何文件夹」）
+  let bkHost = null, bkRoot = null, bkWrap = null;
+  let bkAnchor = null, bkTweet = null, bkOpenT = null, bkHideT = null, bkBusy = false;
+
+  function bkCsrf() {
+    const m = /(?:^|;\s*)ct0=([^;]+)/.exec(document.cookie || '');
+    return m ? m[1] : '';
+  }
+
+  async function bkGql(op, method, vars) {
+    const ct0 = bkCsrf();
+    if (!ct0) throw new Error('未登录（拿不到 ct0）');
+    const def = BK_OPS[op];
+    const init = {
+      credentials: 'include',
+      headers: {
+        'authorization': BK_BEARER,
+        'x-csrf-token': ct0,
+        'x-twitter-auth-type': 'OAuth2Session',
+        'x-twitter-active-user': 'yes',
+        'x-twitter-client-language': 'zh-cn',
+        'content-type': 'application/json',
+      },
+    };
+    let r;
+    if (method === 'GET') {
+      r = await fetch('/i/api/graphql/' + def[0] + '/' + def[1] + '?variables=' + encodeURIComponent(JSON.stringify(vars || {})), init);
+    } else {
+      init.method = 'POST';
+      init.body = JSON.stringify({ variables: vars || {}, queryId: def[0] });
+      r = await fetch('/i/api/graphql/' + def[0] + '/' + def[1], init);
+    }
+    if (r.status === 403) { const e = new Error('NO_PREMIUM'); e.status = 403; throw e; }
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    const d = await r.json();
+    if (Array.isArray(d && d.errors) && d.errors.length) {
+      const e = new Error((d.errors[0] && d.errors[0].message) || 'graphql error');
+      e.status = 400;
+      throw e;
+    }
+    return d;
+  }
+
+  function bkSlice(d) {
+    const r = d && d.data && d.data.viewer && d.data.viewer.user_results && d.data.viewer.user_results.result;
+    const items = (r && r.bookmark_collections_slice && r.bookmark_collections_slice.items) || [];
+    return items;
+  }
+
+  function bkLoadCache() {
+    try {
+      chrome.storage.local.get([BK_STORE], (res) => {
+        const c = res && res[BK_STORE];
+        if (c && Array.isArray(c.folders)) { bkFolders = c.folders; bkFoldersAt = c.at || 0; }
+      });
+    } catch (e) {}
+  }
+
+  function bkSaveCache() {
+    bkFoldersAt = Date.now();
+    try { chrome.storage.local.set({ [BK_STORE]: { folders: bkFolders, at: bkFoldersAt } }); } catch (e) {}
+  }
+
+  function bkFolderColor(f) {
+    const key = (f && f.id ? f.id : '') + ':' + (f && f.name ? f.name : '');
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = ((h << 5) - h + key.charCodeAt(i)) | 0;
+    return BK_COLORS[Math.abs(h) % BK_COLORS.length];
+  }
+
+  function bkContainsOf(id) {
+    const e = bkContains.get(id);
+    if (!e) return null;
+    if (Date.now() - e.at > 30000) return null;
+    return e.ids;
+  }
+
+  function bkSetContains(id, ids) {
+    bkContains.set(id, { ids: ids, at: Date.now() });
+    bkContainsFail.delete(id);
+  }
+
+  // 拉文件夹列表（不带 tweet_id 是权威全量列表）；失败不清缓存，避免一次抖动把好数据冲掉
+  async function bkFetchFolders() {
+    const items = bkSlice(await bkGql('list', 'GET', {}));
+    const list = items.map((i) => ({ id: String(i.id), name: String(i.name || '') }));
+    if (list.length || !bkFolders.length) { bkFolders = list; bkSaveCache(); }
+    return bkFolders;
+  }
+
+  // 拉「这条推文在哪些文件夹」；同时顺手校正文件夹列表（不带 tweet_id 的更权威）
+  async function bkFetchContains(tweetId) {
+    const items = bkSlice(await bkGql('list', 'GET', { tweet_id: tweetId }));
+    const ids = new Set(items.filter((i) => i.contains_requested_tweet).map((i) => String(i.id)));
+    bkSetContains(tweetId, ids);
+    const fresh = items.map((i) => ({ id: String(i.id), name: String(i.name || '') }));
+    if (fresh.length && !bkSameFolders(bkFolders, fresh)) { bkFolders = fresh; bkSaveCache(); }
+    return ids;
+  }
+
+  function bkSameFolders(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i].id !== b[i].id || a[i].name !== b[i].name) return false;
+    return true;
+  }
+
+  function bkTheme() {
+    try {
+      const cs = (getComputedStyle(document.documentElement).colorScheme || '').toLowerCase();
+      if (cs.indexOf('dark') >= 0) return 'dark';
+      if (cs.indexOf('light') >= 0) return 'light';
+      const bg = getComputedStyle(document.body || document.documentElement).backgroundColor || '';
+      const m = bg.match(/\d+(\.\d+)?/g);
+      if (m && m.length >= 3) return (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) > 140 ? 'light' : 'dark';
+    } catch (e) {}
+    return 'light';
+  }
+
+  const BK_CSS = `
+:host { all: initial; }
+.bk { position: fixed; z-index: 2147483647; width: 292px; max-height: 430px; box-sizing: border-box;
+  display: flex; flex-direction: column; padding: 6px 0 0; border-radius: 14px; overflow: hidden;
+  background: #fffcf6; color: #24180f; border: 1px solid rgba(86,60,34,.18);
+  box-shadow: 0 18px 42px rgba(36,24,15,.22), 0 2px 8px rgba(36,24,15,.08);
+  font-family: -apple-system, "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px; line-height: 1.5; text-align: left; }
+.bk[data-theme="dark"] { background: #111820; color: #e5edf4; border-color: rgba(148,163,184,.22);
+  box-shadow: 0 20px 48px rgba(0,0,0,.45), 0 0 0 1px rgba(148,163,184,.08); }
+.hdr { padding: 8px 14px; font-size: 11px; color: #6e5b4d; border-bottom: 1px solid rgba(86,60,34,.12); margin-bottom: 4px; }
+.bk[data-theme="dark"] .hdr { color: #a8b3bf; border-bottom-color: rgba(148,163,184,.14); }
+.hdr b { color: #bf5a2a; font-weight: 700; }
+.bk[data-theme="dark"] .hdr b { color: #22d3ee; }
+.hdr.muted { color: #9b877a; }
+.hdr.err { color: #c23c1c; }
+.bk[data-theme="dark"] .hdr.err { color: #ff8a76; }
+.list { flex: 1 1 auto; max-height: 312px; overflow-y: auto; padding: 4px 4px 4px 0; scrollbar-width: thin; }
+.list::-webkit-scrollbar { width: 8px; }
+.list::-webkit-scrollbar-thumb { background: rgba(191,90,42,.3); border: 2px solid transparent; border-radius: 999px; background-clip: padding-box; }
+.it { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 12px 6px 10px;
+  cursor: pointer; border-radius: 10px; color: inherit; }
+.it:hover { background: rgba(191,90,42,.08); }
+.bk[data-theme="dark"] .it:hover { background: rgba(34,211,238,.09); }
+.it.on { color: #bf5a2a; font-weight: 600; }
+.bk[data-theme="dark"] .it.on { color: #22d3ee; }
+.it.on .nm { color: #24180f; }
+.bk[data-theme="dark"] .it.on .nm { color: #e5edf4; }
+.it.pending { opacity: .5; pointer-events: none; }
+.it.bad { background: rgba(244,67,54,.12); }
+.fi { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 999px; display: inline-flex;
+  align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.fi svg { width: 17px; height: 17px; fill: #fff; display: block; }
+.nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 700; }
+.ck { width: 16px; flex: 0 0 16px; text-align: center; font-size: 13px; font-weight: 800; }
+.new { padding: 8px 12px 10px; border-top: 1px solid rgba(86,60,34,.12); margin-top: 4px; }
+.bk[data-theme="dark"] .new { border-top-color: rgba(148,163,184,.14); }
+.new input { width: 100%; box-sizing: border-box; padding: 7px 10px; font: inherit; outline: none;
+  background: rgba(255,255,255,.88); color: inherit; border: 1px solid rgba(86,60,34,.18); border-radius: 10px; }
+.bk[data-theme="dark"] .new input { background: rgba(15,23,42,.78); border-color: rgba(148,163,184,.22); }
+.new input::placeholder { color: #9b877a; }
+.new input:focus { border-color: #bf5a2a; }
+.bk[data-theme="dark"] .new input:focus { border-color: #22d3ee; }
+.new input.bad { border-color: #f44336; }
+.empty { padding: 14px; text-align: center; font-size: 12px; color: #6e5b4d; }
+.bk[data-theme="dark"] .empty { color: #a8b3bf; }
+`;
+
+  function bkEnsure() {
+    if (bkHost || !document.documentElement) return;
+    bkHost = document.createElement('div');
+    bkHost.id = 'xam-bk-host';
+    bkHost.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;';
+    document.documentElement.appendChild(bkHost);
+    bkRoot = bkHost.attachShadow({ mode: 'open' });
+    const st = document.createElement('style');
+    st.textContent = BK_CSS;
+    bkRoot.appendChild(st);
+    bkWrap = document.createElement('div');
+    bkWrap.className = 'bk';
+    bkWrap.style.display = 'none';
+    bkRoot.appendChild(bkWrap);
+    bkWrap.addEventListener('mouseenter', () => { if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; } });
+    bkWrap.addEventListener('mouseleave', bkScheduleHide);
+    bkWrap.addEventListener('click', bkOnClick);
+    bkWrap.addEventListener('keydown', bkOnKey);
+  }
+
+  function bkEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function bkPosition() {
+    if (!bkAnchor || !bkWrap) return;
+    const r = bkAnchor.getBoundingClientRect();
+    const w = 292, gap = 8;
+    let left = r.right + gap;
+    if (left + w > window.innerWidth - gap) left = r.left - w - gap;
+    left = Math.max(gap, Math.min(left, window.innerWidth - w - gap));
+    const h = bkWrap.offsetHeight || 300;
+    const top = Math.max(gap, Math.min(r.top, window.innerHeight - h - gap));
+    bkWrap.style.left = Math.round(left) + 'px';
+    bkWrap.style.top = Math.round(top) + 'px';
+  }
+
+  function bkRender(state) {
+    bkEnsure();
+    if (!bkWrap) return;
+    bkWrap.dataset.theme = bkTheme();
+    bkWrap.style.display = 'block';
+    if (state === 'loading') {
+      bkWrap.innerHTML = '<div class="empty">正在读取书签文件夹…</div>';
+      bkPosition();
+      return;
+    }
+    if (state === 'error') {
+      bkWrap.innerHTML = '<div class="hdr err">读取失败</div><div class="empty">书签文件夹是 X Premium 功能，<br>当前账号可能没有权限，或登录状态已失效。</div>' +
+        '<div class="new"><input class="in" placeholder="重试请直接悬停书签按钮"></div>';
+      bkPosition();
+      return;
+    }
+    const id = bkTweet;
+    const has = bkContainsOf(id);
+    const failed = bkContainsFail.has(id);
+    const artOf = bkAnchor && bkAnchor.closest ? bkAnchor.closest('article') : null;
+    const bookmarked = !!(artOf && artOf.querySelector('[data-testid="removeBookmark"]'));
+    let hdr;
+    if (has && has.size) {
+      const names = bkFolders.filter((f) => has.has(f.id)).map((f) => bkEsc(f.name)).join('、');
+      hdr = '<div class="hdr">已保存到：<b>' + names + '</b></div>';
+    } else if (has) {
+      // 已收藏但不在任何文件夹 / 根本没收藏，两种状态要说清，别让用户以为已经存进「全部书签」
+      hdr = bookmarked
+        ? '<div class="hdr muted">不在任何文件夹（已加入全部书签）</div>'
+        : '<div class="hdr muted">还没收藏 · 点下面任一文件夹即收藏并放入</div>';
+    } else if (failed) {
+      hdr = '<div class="hdr err">当前所在文件夹没查到，点文件夹会重新确认</div>';
+    } else {
+      hdr = '<div class="hdr muted">正在确认当前所在文件夹…</div>';
+    }
+    let list;
+    if (!bkFolders.length) {
+      list = '<div class="empty">还没有书签文件夹<br>在下面输入名字即可新建</div>';
+    } else {
+      list = bkFolders.map((f) => {
+        const on = has && has.has(f.id);
+        return '<div class="it' + (on ? ' on' : '') + '" data-id="' + bkEsc(f.id) + '">' +
+          '<span class="fi" style="background:' + bkFolderColor(f) + '"><svg viewBox="0 0 24 24"><path d="M7 4.8C7 3.8 7.8 3 8.8 3h6.4C16.2 3 17 3.8 17 4.8v14.7c0 .7-.8 1.1-1.4.7L12 17.9l-3.6 2.3c-.6.4-1.4 0-1.4-.7V4.8Z"/></svg></span>' +
+          '<span class="nm">' + bkEsc(f.name) + '</span>' +
+          '<span class="ck">' + (on ? '✓' : '') + '</span></div>';
+      }).join('');
+    }
+    bkWrap.innerHTML = hdr + '<div class="list">' + list + '</div>' +
+      '<div class="new"><input class="in" maxlength="50" placeholder="+ 新建文件夹（回车创建）"></div>';
+    bkPosition();
+  }
+
+  function bkShowLoading() {
+    bkRender('loading');
+  }
+
+  async function bkOpenFor(btn) {
+    if (S.bookmarkFolders === false) return;
+    if (!btn || !btn.isConnected) return;
+    const art = btn.closest('article');
+    const id = tweetIdOf(art);
+    if (!id) return;
+    bkEnsure();
+    bkAnchor = btn;
+    bkTweet = id;
+    bkRender('menu');
+    if (!bkFolders.length) { try { await bkFetchFolders(); } catch (e) { bkRender('error'); return; } }
+    if (bkTweet !== id) return;
+    bkRender('menu');
+    if (!bkContainsOf(id)) {
+      try {
+        await bkFetchContains(id);
+        if (bkTweet === id) bkRender('menu');
+      } catch (e) {
+        if (bkTweet !== id) return;
+        if (!bkFolders.length) { bkRender('error'); return; }
+        bkContainsFail.add(id);
+        bkRender('menu');
+      }
+    }
+    // 缓存超过 10 分钟就顺手刷新一次列表（不挡渲染）
+    if (Date.now() - bkFoldersAt > 600000 && !bkRefreshT) {
+      bkRefreshT = setTimeout(() => { bkRefreshT = null; bkFetchFolders().catch(() => {}); }, 800);
+    }
+  }
+
+  function bkHideNow() {
+    if (bkOpenT) { clearTimeout(bkOpenT); bkOpenT = null; }
+    if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; }
+    if (bkWrap) bkWrap.style.display = 'none';
+    bkAnchor = null;
+    bkTweet = null;
+    bkBusy = false;
+  }
+
+  function bkScheduleHide() {
+    if (bkHideT) clearTimeout(bkHideT);
+    bkHideT = setTimeout(() => { bkHideT = null; if (!bkBusy) bkHideNow(); }, 280);
+  }
+
+  function bkFindBtn(t) {
+    if (!t || !t.closest) return null;
+    return t.closest('[data-testid="bookmark"], [data-testid="removeBookmark"]');
+  }
+
+  // 确保推文已在「全部书签」里：优先点原生按钮（让 X 自己的状态同步），2 秒内没翻转就走 API 兜底
+  async function bkEnsureBookmarked(art, tweetId) {
+    if (art && art.querySelector('[data-testid="removeBookmark"]')) return 'already';
+    const addBtn = art && art.querySelector('[data-testid="bookmark"]');
+    if (addBtn) {
+      addBtn.click();
+      const deadline = Date.now() + 2000;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 90));
+        if (art.querySelector('[data-testid="removeBookmark"]')) return 'clicked';
+      }
+    }
+    try { await bkGql('createBookmark', 'POST', { tweet_id: tweetId }); return 'api'; }
+    catch (e) { return 'failed'; }
+  }
+
+  async function bkOnClick(ev) {
+    const el = ev.target && ev.target.closest ? ev.target.closest('.it') : null;
+    if (!el || !bkTweet || bkBusy) return;
+    const folderId = el.getAttribute('data-id');
+    const tweetId = bkTweet;
+    let has = bkContainsOf(tweetId);
+    if (!(has instanceof Set)) {
+      el.classList.add('pending');
+      try { has = await bkFetchContains(tweetId); }
+      catch (e) {
+        el.classList.remove('pending');
+        el.classList.add('bad');
+        bkContainsFail.add(tweetId);
+        if (bkTweet === tweetId) bkRender('menu');
+        return;
+      }
+      if (bkTweet !== tweetId) return;
+      bkRender('menu');
+      const again = bkWrap.querySelector('.it[data-id="' + folderId + '"]');
+      if (again) return bkOnClick({ target: again });
+    }
+    const isIn = has.has(folderId);
+    bkBusy = true;
+    el.classList.add('pending');
+    try {
+      if (isIn) {
+        await bkGql('removeFromFolder', 'POST', { tweet_id: tweetId, bookmark_collection_id: folderId });
+        const latest = bkContainsOf(tweetId) || new Set();
+        latest.delete(folderId);
+        bkSetContains(tweetId, latest);
+        renderToast('已移出该文件夹');
+        bkMaybeReloadFolderPage(folderId);
+      } else {
+        const art = bkAnchor ? bkAnchor.closest('article') : null;
+        if (!has.size) await bkEnsureBookmarked(art, tweetId);
+        await bkGql('addToFolder', 'POST', { tweet_id: tweetId, bookmark_collection_id: folderId });
+        const after = bkContainsOf(tweetId) || new Set();
+        after.add(folderId);
+        bkSetContains(tweetId, after);
+        renderToast('已保存到该文件夹');
+      }
+      bkBusy = false;
+      if (bkTweet === tweetId) { bkRender('menu'); bkPosition(); }
+    } catch (e) {
+      bkBusy = false;
+      el.classList.remove('pending');
+      el.classList.add('bad');
+      renderToast(e && e.message === 'NO_PREMIUM' ? '该账号没有书签文件夹权限（X Premium）' : '操作失败，请重试');
+    }
+  }
+
+  async function bkOnKey(ev) {
+    const input = ev.target;
+    if (!input || !input.classList || !input.classList.contains('in')) return;
+    if (ev.key !== 'Enter' || !bkTweet) return;
+    ev.preventDefault();
+    const name = String(input.value || '').trim();
+    if (!name) return;
+    const tweetId = bkTweet;
+    input.disabled = true;
+    bkBusy = true;
+    try {
+      await bkGql('createFolder', 'POST', { name: name });
+      const fresh = await bkFetchFolders();
+      const created = fresh.filter((f) => f.name === name).pop();
+      if (!created) throw new Error('文件夹创建后未找到');
+      const art = bkAnchor ? bkAnchor.closest('article') : null;
+      const cur = bkContainsOf(tweetId);
+      if (!cur || !cur.size) await bkEnsureBookmarked(art, tweetId);
+      await bkGql('addToFolder', 'POST', { tweet_id: tweetId, bookmark_collection_id: created.id });
+      const after = bkContainsOf(tweetId) || new Set();
+      after.add(created.id);
+      bkSetContains(tweetId, after);
+      renderToast('已新建「' + name + '」并保存');
+      bkBusy = false;
+      if (bkTweet === tweetId) bkRender('menu');
+    } catch (e) {
+      bkBusy = false;
+      input.disabled = false;
+      input.classList.add('bad');
+      renderToast(e && e.message === 'NO_PREMIUM' ? '该账号没有书签文件夹权限（X Premium）' : '新建失败，请重试');
+    }
+  }
+
+  // 正在浏览该文件夹页时 X 不会自动刷新，重载一次才看得到最新结果（与 XVM 同做法）
+  function bkMaybeReloadFolderPage(folderId) {
+    const m = /^\/i\/bookmarks\/(\d+)/.exec(location.pathname);
+    if (!m || m[1] !== String(folderId)) return;
+    setTimeout(() => { try { location.reload(); } catch (e) {} }, 500);
+  }
+
+  let bkBOUND = false;
+  function bindBookmarkFolders() {
+    if (bkBOUND) return;
+    bkBOUND = true;
+    bkLoadCache();
+    document.addEventListener('mouseover', (e) => {
+      if (S.bookmarkFolders === false) return;
+      const btn = bkFindBtn(e.target);
+      if (!btn) return;
+      if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; }
+      if (bkOpenT) clearTimeout(bkOpenT);
+      bkOpenT = setTimeout(() => { bkOpenT = null; bkOpenFor(btn); }, 320);
+    }, true);
+    document.addEventListener('mouseout', (e) => {
+      const btn = bkFindBtn(e.target);
+      if (!btn) return;
+      if (bkOpenT) { clearTimeout(bkOpenT); bkOpenT = null; }
+      bkScheduleHide();
+    }, true);
+    document.addEventListener('pointerdown', (e) => {
+      if (!bkWrap || bkWrap.style.display === 'none') return;
+      const path = e.composedPath ? e.composedPath() : [];
+      if (path.indexOf(bkWrap) >= 0 || path.indexOf(bkHost) >= 0) return;
+      if (bkFindBtn(e.target)) return;
+      bkHideNow();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bkWrap && bkWrap.style.display !== 'none') bkHideNow(); }, true);
+    window.addEventListener('scroll', () => { if (bkWrap && bkWrap.style.display !== 'none') bkPosition(); }, { capture: true, passive: true });
+    window.addEventListener('resize', () => { if (bkWrap && bkWrap.style.display !== 'none') bkPosition(); }, { passive: true });
+  }
+
+  function dropBookmarkFolders() {
+    bkHideNow();
+    bkContains.clear();
+    bkContainsFail.clear();
+    if (bkHost) { bkHost.remove(); bkHost = null; bkRoot = null; bkWrap = null; }
   }
 
   function tweetMarkdown(art) {
@@ -4793,6 +5268,8 @@ button.act:active { transform: translateY(1px); }
       for (let i = 0; i < bs.length; i++) bs[i].remove();
     }
     if (!S.hideAds) unhideAllAds();
+    // 书签文件夹菜单：关掉即时收起并清理缓存
+    if (S.bookmarkFolders === false) dropBookmarkFolders();
     // 流速过滤关闭时还原全部隐藏（开启状态的还原由扫描里的 rateFilter 逐条处理）
     if (!S.rateFilter || S.rateFilter.on !== true) unhideAllRate();
     // 内容屏蔽设置变更 → 判定缓存全部作废，下次扫描重算

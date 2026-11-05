@@ -319,6 +319,12 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.26',
+    '· 新增「书签文件夹菜单」：悬停推文书签按钮',
+    '  可勾选/取消各书签文件夹、查看已保存位置、',
+    '  输入名字回车新建文件夹并保存（默认开）',
+    '· 弹窗显示列改为拖拽握把排序，点文字也能勾选',
+    '',
     'v1.9.25',
     '· 本页热门 / 今日活跃面板改暖沙奶油底（照 XVM）',
     '· 弹窗新增「流速勋章」「流速榜」「关于」页签',
@@ -339,6 +345,7 @@
 
   function renderAbout(s) {
     applyPopupTheme(s.popupTheme);
+    $('#qBkFolders').checked = s.bookmarkFolders !== false;
     $('#qCopyMd').checked = !!s.copyMd;
     $('#qBmCount').checked = !!s.bookmarkCount;
     $('#qEnterReply').checked = !!s.enterReply;
@@ -350,7 +357,7 @@
       XAM.settings.saveSettings({ popupTheme: b.dataset.v }, flashSaved);
     });
   });
-  [['qCopyMd', 'copyMd'], ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply']].forEach(([id, key]) => {
+  [['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('change', (e) => {
       XAM.settings.saveSettings({ [key]: e.target.checked }, flashSaved);
     });
