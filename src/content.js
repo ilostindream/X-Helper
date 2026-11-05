@@ -4818,10 +4818,305 @@ button.act[hidden] { display: none; }
 
   /* ---------- 面板 ---------- */
 
+  /* ---------- 浮动面板通用骨架（v1.9.32，从「本页热点」整套移植） ----------
+   * 拖动移动 + 贴边隐藏（沿边滑入模型，杜绝 mouseleave 死循环）+ 四边拉伸。
+   * 本页热点自己的一套（rankXxx）保持原样不动；「今日活跃」走这个工厂。 */
+  function makePanelChrome(cfg) {
+    const P = {
+      dock: null, open: false, pinned: false, anchor: 0,
+      expanded: null, dragging: false, resize: null,
+      closeT: null, saveT: null, raf: 0, lastPt: null
+    };
+    const wrapEl = () => cfg.wrap();
+    const rect = () => {
+      const w = wrapEl();
+      return w ? w.getBoundingClientRect() : { width: 306, height: 380, left: 0, top: 0, right: 306, bottom: 380 };
+    };
+    const clampX = (l) => Math.max(8, Math.min(l, window.innerWidth - rect().width - 8));
+    const clampY = (t) => Math.max(8, Math.min(t, window.innerHeight - rect().height - 8));
+    function place(l, t) {
+      const h = cfg.host();
+      if (h) h.style.cssText = cfg.baseCss + 'left:' + Math.round(l) + 'px;top:' + Math.round(t) + 'px;';
+    }
+    function onDockChange() { if (cfg.onDockChange) try { cfg.onDockChange(); } catch (e) {} }
+
+    // 贴边展开后的完整可见位置（紧贴该边，保证覆盖 peek 条 → 指针不会跑出去）
+    function openPos(edge) {
+      const r = rect(); const w = r.width, h = r.height; const ax = P.anchor;
+      if (edge === 'right') return { left: Math.max(0, window.innerWidth - w), top: clampY(ax) };
+      if (edge === 'left') return { left: 0, top: clampY(ax) };
+      if (edge === 'top') return { left: clampX(ax), top: 0 };
+      return { left: clampX(ax), top: Math.max(0, window.innerHeight - h) };
+    }
+    function applyDock() {
+      const h = cfg.host();
+      if (!h || !P.dock) return;
+      const r = rect(); const w = r.width, hgt = r.height; const ax = P.anchor; const peek = cfg.peek;
+      if (P.dock === 'right') place(P.open ? Math.max(0, window.innerWidth - w) : window.innerWidth - peek, clampY(ax));
+      else if (P.dock === 'left') place(P.open ? 0 : peek - w, clampY(ax));
+      else if (P.dock === 'top') place(clampX(ax), P.open ? 0 : peek - hgt);
+      else place(clampX(ax), P.open ? Math.max(0, window.innerHeight - hgt) : window.innerHeight - peek);
+      onDockChange();
+    }
+    function setOpen(open) {
+      const w = wrapEl();
+      if (!P.dock || !w || P.open === open) return;
+      P.open = open;
+      w.classList.toggle('docked-open', open);
+      applyDock();
+    }
+    // 面板当前可见位置（贴边展开态读展开位；其余读 style / 实测矩形）
+    function curPos() {
+      const h = cfg.host();
+      const l = h ? parseFloat(h.style.left) : NaN;
+      const t = h ? parseFloat(h.style.top) : NaN;
+      if (P.dock) return openPos(P.dock);
+      const r = rect();
+      return { left: isFinite(l) ? l : r.left, top: isFinite(t) ? t : r.top };
+    }
+    function dock(edge) {
+      const w = wrapEl(); const h = cfg.host();
+      if (!w || !h) return;
+      if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+      const cur = curPos();
+      P.expanded = { left: clampX(cur.left), top: clampY(cur.top) };
+      P.dock = edge;
+      P.anchor = (edge === 'left' || edge === 'right') ? P.expanded.top : P.expanded.left;
+      P.open = false;
+      P.pinned = false;
+      w.classList.add('docked');
+      w.classList.remove('docked-open');
+      applyDock();
+      savePos();
+    }
+    function undock(sticky) {
+      const w = wrapEl();
+      if (!P.dock || !w) return;
+      const pos = openPos(P.dock);
+      P.dock = null; P.open = false; P.pinned = false;
+      if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+      w.classList.remove('docked', 'docked-open');
+      P.expanded = { left: clampX(pos.left), top: clampY(pos.top) };
+      place(P.expanded.left, P.expanded.top);
+      if (sticky) savePos();
+      onDockChange();
+    }
+    // 位置持久化（防抖）：贴边时也记住展开位置，跨页恢复用它还原锚点
+    function savePos() {
+      if (P.saveT) clearTimeout(P.saveT);
+      P.saveT = setTimeout(() => {
+        P.saveT = null;
+        if (!cfg.host()) return;
+        const pos = P.expanded
+          ? { left: Math.round(P.expanded.left), top: Math.round(P.expanded.top) }
+          : (cfg.freeGet() || null);
+        cfg.freeSet(pos || cfg.freeGet());
+        cfg.edgeSet(P.dock);
+        try { cfg.savePos(); } catch (e) {}
+      }, 400);
+    }
+    // 贴边判定：面板真贴住屏幕边（clamp 下限 8px）或指针贴边才算，阈值 14px / 8px
+    function snapEdgeAt(px, py, r) {
+      const cands = [];
+      if (r.left <= cfg.snap) cands.push(['left', r.left]);
+      if (window.innerWidth - r.right <= cfg.snap) cands.push(['right', window.innerWidth - r.right]);
+      if (r.top <= cfg.snap) cands.push(['top', r.top]);
+      if (window.innerHeight - r.bottom <= cfg.snap) cands.push(['bottom', window.innerHeight - r.bottom]);
+      if (isFinite(px)) {
+        if (px <= cfg.pinPt) cands.push(['left', px]);
+        if (window.innerWidth - px <= cfg.pinPt) cands.push(['right', window.innerWidth - px]);
+      }
+      if (isFinite(py)) {
+        if (py <= cfg.pinPt) cands.push(['top', py]);
+        if (window.innerHeight - py <= cfg.pinPt) cands.push(['bottom', window.innerHeight - py]);
+      }
+      if (!cands.length) return null;
+      cands.sort((a, b) => a[1] - b[1]);
+      return cands[0][0];
+    }
+    function applyLayout() {
+      const h = cfg.host();
+      if (!h) return;
+      if (cfg.applySize) try { cfg.applySize(); } catch (e) {}
+      // 从设置恢复贴边状态（跨页记忆）；开关被关掉则清记忆就地展开
+      if (!P.dock && cfg.edgeGet()) {
+        if (!cfg.edgeEnabled()) {
+          cfg.edgeSet(null);
+          try { cfg.savePos(); } catch (e) {}
+        } else {
+          P.dock = cfg.edgeGet();
+          const f = cfg.freeGet();
+          P.expanded = (f && isFinite(f.left) && isFinite(f.top))
+            ? { left: clampX(f.left), top: clampY(f.top) }
+            : cfg.defaultPos();
+          P.anchor = (P.dock === 'left' || P.dock === 'right') ? P.expanded.top : P.expanded.left;
+          P.open = false;
+          P.pinned = false;
+          const w = wrapEl();
+          if (w) { w.classList.add('docked'); w.classList.remove('docked-open'); }
+        }
+      }
+      if (P.dock) { applyDock(); return; }
+      // 用户拖过的自由位置优先；否则四角默认位
+      const free = (P.expanded && isFinite(P.expanded.left)) ? P.expanded : cfg.freeGet();
+      if (free && isFinite(free.left) && isFinite(free.top)) {
+        place(clampX(free.left), clampY(free.top));
+        P.expanded = { left: clampX(free.left), top: clampY(free.top) };
+        return;
+      }
+      cfg.host().style.cssText = cfg.cornerCss();
+    }
+    function installDrag() {
+      const w = wrapEl();
+      const hd = w.querySelector('.hd');
+      if (!hd) return;
+      let st = null, cx = 0, cy = 0;
+      const flush = () => {
+        P.raf = 0;
+        if (!st) return;
+        const left = clampX(cx - st.ox), top = clampY(cy - st.oy);
+        place(left, top);
+        P.expanded = { left: left, top: top };
+      };
+      hd.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.isPrimary === false) return;
+        if (e.target && e.target.closest && e.target.closest('button')) return;
+        if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+        // 从贴边状态直接拖出：先放回展开位置（视觉连续，且指针下有面板）
+        if (P.dock) {
+          const pos = openPos(P.dock);
+          P.dock = null; P.open = false; P.pinned = false;
+          w.classList.remove('docked', 'docked-open');
+          place(pos.left, pos.top);
+          P.expanded = { left: clampX(pos.left), top: clampY(pos.top) };
+          onDockChange();
+        }
+        const r = w.getBoundingClientRect();
+        st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
+        cx = e.clientX; cy = e.clientY;
+        P.dragging = true;
+        w.classList.add('dragging');
+        try { hd.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+      hd.addEventListener('pointermove', (e) => {
+        if (!st || e.pointerId !== st.id) return;
+        cx = e.clientX; cy = e.clientY;
+        if (!P.raf) P.raf = requestAnimationFrame(flush);
+      });
+      const up = (e) => {
+        if (!st || e.pointerId !== st.id) return;
+        if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; }
+        if (isFinite(e.clientX) && isFinite(e.clientY)) { cx = e.clientX; cy = e.clientY; }
+        flush();
+        st = null;
+        P.dragging = false;
+        w.classList.remove('dragging');
+        try { hd.releasePointerCapture(e.pointerId); } catch (err) {}
+        const edge = cfg.edgeEnabled() ? snapEdgeAt(cx, cy, w.getBoundingClientRect()) : null;
+        if (edge) { dock(edge); return; }
+        savePos();
+      };
+      hd.addEventListener('pointerup', up);
+      hd.addEventListener('pointercancel', up);
+    }
+    // 四边拉伸：r/b 是可见手柄，l/t 是隐形热区
+    function installResize() {
+      const w = wrapEl();
+      const start = (dir, e) => {
+        if (e.button !== 0) return;
+        const r = w.getBoundingClientRect();
+        P.resize = {
+          dir: dir,
+          rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+          w0: r.width, h0: r.height
+        };
+        if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+        w.classList.add('resizing');
+        try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      const move = (e) => {
+        const stR = P.resize;
+        if (!stR) return;
+        let wd = stR.w0, ht = stR.h0;
+        if (stR.dir === 'r') wd = e.clientX - stR.rect.left;
+        else if (stR.dir === 'l') wd = stR.rect.right - e.clientX;
+        else if (stR.dir === 't') ht = stR.rect.bottom - e.clientY;
+        else ht = e.clientY - stR.rect.top;
+        wd = Math.min(cfg.maxW, Math.max(cfg.minW, Math.round(wd)));
+        ht = Math.min(window.innerHeight - stR.rect.top - 8, Math.max(cfg.minH, Math.round(ht)));
+        cfg.setWH(wd, ht);
+        if (cfg.applySize) try { cfg.applySize(); } catch (err) {}
+        if (stR.dir === 'l') place(clampX(e.clientX), clampY(stR.rect.top));
+        else if (stR.dir === 't') place(clampX(stR.rect.left), clampY(stR.rect.bottom - ht));
+        else applyLayout();   // r / b：左上角不动
+        e.preventDefault();
+      };
+      const up = () => {
+        if (!P.resize) return;
+        P.resize = null;
+        w.classList.remove('resizing');
+        try { cfg.saveWH(); } catch (e) {}
+        applyLayout();
+      };
+      w.querySelectorAll('.rsz').forEach((hEl) => {
+        hEl.addEventListener('pointerdown', (e) => start(hEl.dataset.rsz, e));
+        hEl.addEventListener('pointermove', move);
+        hEl.addEventListener('pointerup', up);
+        hEl.addEventListener('pointercancel', up);
+      });
+    }
+    // 全局监听：指针位置记录 / 悬停展开 / 外点收回 / 窗口变化重放
+    function bind() {
+      const w = wrapEl();
+      document.addEventListener('pointermove', (e) => {
+        P.lastPt = { x: e.clientX, y: e.clientY };
+      }, { capture: true, passive: true });
+      w.addEventListener('mouseenter', () => {
+        if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+        if (P.dock && !P.dragging) setOpen(true);
+      });
+      w.addEventListener('mouseleave', () => {
+        if (!P.dock || P.dragging) return;
+        if (P.pinned) return;                       // 点过面板 → 固定展开
+        if (P.closeT) clearTimeout(P.closeT);
+        P.closeT = setTimeout(() => {
+          P.closeT = null;
+          if (!P.dock || P.dragging) return;
+          const wr = wrapEl();
+          if (!wr) return;
+          if (wr.matches(':hover')) return;         // 指针又回来了
+          const r = wr.getBoundingClientRect();
+          const p = P.lastPt;
+          if (p && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) return;
+          P.pinned = false;
+          setOpen(false);
+        }, 160);
+      });
+      document.addEventListener('pointerdown', (e) => {
+        const path = e.composedPath ? e.composedPath() : [];
+        const inPanel = path.indexOf(wrapEl()) !== -1;
+        if (P.dock && !inPanel) {
+          if (P.pinned) P.pinned = false;
+          if (P.open) setOpen(false);               // 点面板外 → 收回贴边
+        }
+      }, true);
+      window.addEventListener('resize', () => applyLayout(), { passive: true });
+    }
+    return {
+      state: P, place: place, rect: rect, clampX: clampX, clampY: clampY,
+      dock: dock, undock: undock, setOpen: setOpen, applyDock: applyDock,
+      applyLayout: applyLayout, savePos: savePos,
+      installDrag: installDrag, installResize: installResize, bind: bind
+    };
+  }
+
   const PANEL_CSS = `
 :host { all: initial; }
 .wrap {
-  width: 306px; border-radius: 14px; overflow: hidden;
+  position: relative; width: 306px; border-radius: 14px; overflow: hidden;
   background: ${XVM_BG}; border: 1px solid ${XVM_BORDER};
   box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
   color: ${XVM_TEXT};
@@ -4829,9 +5124,27 @@ button.act[hidden] { display: none; }
   font-size: 12px; line-height: 1.4;
   text-align: left;
 }
-.hd { display: flex; align-items: center; gap: 6px; padding: 8px 12px 7px; border-bottom: 1px solid rgba(86,60,34,.14);
-  background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0)); }
-.ttl { font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em; }
+.wrap.dragging, .wrap.resizing { box-shadow: 0 16px 36px rgba(36,24,15,.32), 0 2px 6px rgba(36,24,15,.12); }
+.wrap.dragging { opacity: .96; }
+.hd { display: flex; align-items: center; gap: 6px; padding: 7px 10px 6px; border-bottom: 1px solid rgba(86,60,34,.14);
+  background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0));
+  cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hd button.act, .hd button.edge { cursor: pointer; }
+.grip { font-size: 10px; color: #9b877a; letter-spacing: -1px; flex: 0 0 auto; }
+/* 贴边开关按钮（照 XVM）：贴边功能开启时才显示 */
+button.edge { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+  background: rgba(191,90,42,.10); color: #8f3d17;
+  font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
+button.edge:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
+.ttl { font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em; white-space: nowrap; }
+button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
+  font: inherit; font-size: 13px; line-height: 1; cursor: pointer; flex: 0 0 auto;
+  transition: background .12s, color .12s, transform .12s; }
+button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
+button.act:active { transform: translateY(1px); }
+button.act svg { display: block; width: 16px; height: 16px; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: #2a7f3f; flex: 0 0 auto; }
 .dt { margin-left: auto; color: ${XVM_MUTED}; font-size: 11px; font-variant-numeric: tabular-nums; }
 .mini {
@@ -4840,6 +5153,20 @@ button.act[hidden] { display: none; }
   cursor: pointer; font-family: inherit;
 }
 .mini:hover { background: rgba(191,90,42,.16); color: #6f2f11; }
+/* 拉伸手柄（照 XVM）：右缘竖条 + 底缘横条可见，左/上隐形热区 */
+.rsz { position: absolute; z-index: 6; touch-action: none; user-select: none; }
+.rsz-r { right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.rsz-b { bottom: 0; left: 0; right: 0; height: 12px; cursor: ns-resize; }
+.rsz-r::before { content: ""; position: absolute; top: 50%; right: 3px; width: 3px; height: 28px;
+  border-radius: 999px; background: rgba(110,91,77,.22); transform: translateY(-50%); transition: background .12s; }
+.rsz-b::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 28px; height: 3px;
+  border-radius: 999px; background: rgba(110,91,77,.22); transform: translateX(-50%); transition: background .12s; }
+.wrap:hover .rsz-r::before, .wrap.resizing .rsz-r::before,
+.wrap:hover .rsz-b::before, .wrap.resizing .rsz-b::before { background: rgba(191,90,42,.35); }
+.rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.wrap.docked .rsz { display: none; }
+.wrap.docked { border-radius: 10px; }
 .sum { padding: 7px 12px 5px; color: ${XVM_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
 .sum b { color: ${XVM_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
 .cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #9b877a; font-size: 10px; background: ${XVM_BG}; }
@@ -4885,6 +5212,9 @@ button.act[hidden] { display: none; }
   let sumEl = null;
   let moreEl = null;
   let diagEl = null;
+  let panelChrome = null;     // 拖动/贴边/拉伸骨架（v1.9.32 移植自本页热点）
+  let panelClosed = false;    // 本次浏览会话内的关闭（关→重新开启时恢复）
+  let lastPanelEnabled = null;
 
   // 表头放进滚动区并吸顶，才能和数字列严格对齐（滚动条占位会挤偏表外的表头）
   const COLS_HTML = '<div class="cols"><span class="c-name">用户</span>' +
@@ -4926,17 +5256,75 @@ button.act[hidden] { display: none; }
     return x;
   }
 
-  // 按设置摆放面板：四角定位 + 自定义宽度
-  function applyPanelLayout() {
-    if (!host || !wrap) return;
+  // 按设置摆放面板：自由拖动位置优先 → 贴边记忆 → 四角默认（v1.9.32 走 chrome 骨架）
+  function panelCornerCss() {
     const off = 16;
     let css = 'all:initial;position:fixed;z-index:2147483000;pointer-events:auto;';
     if (S.panelPos === 'bl') css += 'left:' + leftAnchor() + 'px;bottom:96px;';
     else if (S.panelPos === 'tr') css += 'right:' + off + 'px;top:' + off + 'px;';
     else if (S.panelPos === 'tl') css += 'left:' + leftAnchor() + 'px;top:' + off + 'px;';
     else css += 'right:' + off + 'px;bottom:96px;';
-    host.style.cssText = css;
+    return css;
+  }
+
+  // 贴边记忆存在但没有自由位置时的兜底展开位（按四角估算）
+  function panelDefaultPos() {
+    const w = (wrap && wrap.getBoundingClientRect().width) || 306;
+    const p = S.panelPos || 'tr';
+    if (p === 'tl') return { left: leftAnchor(), top: 16 };
+    if (p === 'bl') return { left: leftAnchor(), top: Math.max(16, window.innerHeight - 420) };
+    if (p === 'br') return { left: Math.max(8, window.innerWidth - w - 16), top: Math.max(16, window.innerHeight - 420) };
+    return { left: Math.max(8, window.innerWidth - w - 16), top: 16 };
+  }
+
+  // 面板尺寸应用：宽度作用在 .wrap；panelH 换算成列表固定高度（null=自适应 40vh）
+  function applyPanelSize() {
+    if (!wrap || !listEl) return;
     wrap.style.width = (S.panelWidth || 306) + 'px';
+    const others = [];
+    for (let i = 0; i < wrap.children.length; i++) {
+      const ch = wrap.children[i];
+      if (ch === listEl || ch.classList.contains('rsz')) continue;
+      others.push(ch);
+    }
+    if (typeof S.panelH === 'number' && S.panelH > 0) {
+      let rest = 0;
+      for (let i = 0; i < others.length; i++) rest += others[i].offsetHeight;
+      const listH = Math.max(120, S.panelH - rest);
+      listEl.style.height = listH + 'px';
+      listEl.style.maxHeight = listH + 'px';
+      listEl.style.minHeight = listH + 'px';
+    } else {
+      listEl.style.height = '';
+      listEl.style.maxHeight = '';
+      listEl.style.minHeight = '';
+    }
+  }
+
+  function applyPanelLayout() {
+    if (!host || !wrap || panelClosed) return;
+    if (panelChrome) panelChrome.applyLayout();
+    else host.style.cssText = panelCornerCss();
+    updatePanelEdgeBtn();
+  }
+
+  // › 贴边开关按钮（照本页热点）：贴边功能关着时隐藏；已贴边 ‹（展开），未贴边 ›（收到右缘）
+  function updatePanelEdgeBtn() {
+    if (!wrap) return;
+    const b = wrap.querySelector('[data-act="edge"]');
+    if (!b) return;
+    const docked = !!(panelChrome && panelChrome.state.dock);
+    b.style.display = S.panelEdgeHide === false ? 'none' : '';
+    b.textContent = docked ? '‹' : '›';
+    b.title = docked ? '展开' : '贴边隐藏';
+    b.setAttribute('aria-expanded', String(!docked));
+  }
+
+  function togglePanelEdge() {
+    if (!panelChrome || S.panelEdgeHide === false) return;
+    if (panelChrome.state.dock) panelChrome.undock(true);
+    else panelChrome.dock('right');
+    updatePanelEdgeBtn();
   }
 
   // 窗口尺寸变化时重算位置：X 左侧导航在窄窗口会收成图标栏，锚点随之变化
@@ -4960,11 +5348,14 @@ button.act[hidden] { display: none; }
     wrap.className = 'wrap';
     wrap.setAttribute('data-theme', detectTheme());
     wrap.innerHTML = `
-      <div class="hd">
+      <div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起">
+        <span class="grip">⋮⋮</span>
+        <button class="edge" data-act="edge" type="button" title="贴边隐藏">›</button>
         <span class="dot"></span>
         <span class="ttl">今日活跃</span>
         <span class="dt"></span>
-        <button class="mini" data-act="toggle">收起</button>
+        <button class="act" data-act="toggle" type="button" title="收起 / 展开">▾</button>
+        <button class="act" data-act="close" type="button" title="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
       </div>
       <div class="sum"></div>
       <div class="list"></div>
@@ -4976,23 +5367,64 @@ button.act[hidden] { display: none; }
 
     root.appendChild(style);
     root.appendChild(wrap);
-    applyPanelLayout();
 
     listEl = wrap.querySelector('.list');
     sumEl = wrap.querySelector('.sum');
     moreEl = wrap.querySelector('.more');
     diagEl = wrap.querySelector('.diag');
 
+    // 拉伸热区（照本页热点）：r/b 可见手柄，l/t 隐形热区
+    ['l', 'r', 't', 'b'].forEach((d) => {
+      const h = document.createElement('div');
+      h.className = 'rsz rsz-' + d;
+      h.dataset.rsz = d;
+      wrap.appendChild(h);
+    });
+
+    // 面板骨架（拖动 + 贴边 + 拉伸），配置读写全部走设置项
+    panelChrome = makePanelChrome({
+      host: () => host,
+      wrap: () => wrap,
+      baseCss: 'all:initial;position:fixed;z-index:2147483000;pointer-events:auto;',
+      peek: 34, snap: 14, pinPt: 8,
+      minW: 260, maxW: 560, minH: 180,
+      edgeEnabled: () => S.panelEdgeHide !== false,
+      freeGet: () => S.panelPosFree,
+      freeSet: (p) => { S.panelPosFree = p; },
+      edgeGet: () => S.panelHiddenEdge,
+      edgeSet: (e) => { S.panelHiddenEdge = e; },
+      savePos: () => SET.saveSettings({ panelPosFree: S.panelPosFree, panelHiddenEdge: S.panelHiddenEdge }),
+      saveWH: () => SET.saveSettings({ panelWidth: S.panelWidth, panelH: S.panelH }),
+      getW: () => S.panelWidth, getH: () => S.panelH,
+      setWH: (w, h) => { S.panelWidth = w; S.panelH = h; },
+      applySize: applyPanelSize,
+      cornerCss: panelCornerCss,
+      defaultPos: panelDefaultPos,
+      onDockChange: updatePanelEdgeBtn
+    });
+    panelChrome.installDrag();
+    panelChrome.installResize();
+    panelChrome.bind();
+    applyPanelLayout();
+
     wrap.addEventListener('click', (e) => {
-      const t = e.target;
-      if (!t || !t.getAttribute) return;
-      const act = t.getAttribute('data-act');
+      // 头部按钮带 SVG 图标 / 底部是 <a>：一律 closest 上溯（v1.9.30 的教训）
+      const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!el) return;
+      // 贴边展开状态下点过面板 → 固定展开，移开鼠标也不收回
+      if (panelChrome && panelChrome.state.dock) panelChrome.state.pinned = true;
+      const act = el.getAttribute('data-act');
       if (act === 'toggle') {
         state.ui.collapsed = !state.ui.collapsed;
         applyCollapsed();
         try { chrome.storage.local.set({ [UI_KEY]: state.ui }); } catch (err) {}
+      } else if (act === 'close') {
+        panelClosed = true;
+        if (host) host.style.display = 'none';
+      } else if (act === 'edge') {
+        togglePanelEdge();
       } else if (act === 'sync') {
-        startSync(t.getAttribute('data-handle'));
+        startSync(el.getAttribute('data-handle'));
       } else if (act === 'auto') {
         state.ui.auto = !state.ui.auto;
         if (SET) SET.saveSettings({ autoSync: state.ui.auto });
@@ -5041,7 +5473,9 @@ button.act[hidden] { display: none; }
     if (!wrap) return;
     wrap.classList.toggle('collapsed', !!state.ui.collapsed);
     const btn = wrap.querySelector('[data-act="toggle"]');
-    if (btn) btn.textContent = state.ui.collapsed ? '展开' : '收起';
+    if (btn) { btn.textContent = state.ui.collapsed ? '▸' : '▾'; btn.title = state.ui.collapsed ? '展开' : '收起'; }
+    // 折叠态面板高度变了，贴边锚点需要重算
+    if (panelChrome && panelChrome.state.dock) panelChrome.applyDock();
   }
 
   function scheduleRender() {
@@ -5598,13 +6032,20 @@ button.act[hidden] { display: none; }
     if (!booted) return;   // 启动流程会统一应用，此处只处理运行中的变更
     if (!IS_SYNC_TAB) safe(() => {
       if (S.panelEnabled) {
+        // 只有「关→重新开启」才解除会话内的关闭；其余设置变更不打扰
+        if (lastPanelEnabled === false && panelClosed) { panelClosed = false; if (host) host.style.display = ''; }
         ensurePanel();
+        // 贴边开关被关掉 → 立即展开（照热榜）
+        if (panelChrome && panelChrome.state.dock && S.panelEdgeHide === false) panelChrome.undock(true);
         applyPanelLayout();
+        updatePanelEdgeBtn();
       } else if (host) {
         host.remove();
         host = null; root = null; wrap = null;
         listEl = null; sumEl = null; moreEl = null; diagEl = null;
+        panelChrome = null; panelClosed = false;
       }
+      lastPanelEnabled = S.panelEnabled !== false;
     });
     safe(() => {
       state.ui.auto = S.autoSync;

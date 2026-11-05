@@ -77,6 +77,7 @@
     $('panelEnabledQuick').checked = s.panelEnabled;
     $('panelPos').value = s.panelPos;
     $('panelTheme').value = s.panelTheme;
+    $('panelEdgeHide').checked = s.panelEdgeHide !== false;
     $('panelWidth').value = s.panelWidth; $('panelWidthV').textContent = s.panelWidth + 'px';
     $('listLimit').value = s.listLimit; $('listLimitV').textContent = s.listLimit;
     $('sortBy').value = s.sortBy;
@@ -183,6 +184,7 @@
   bindToggle('debug', 'debug');
   bindSelect('panelPos', 'panelPos');
   bindSelect('panelTheme', 'panelTheme');
+  bindToggle('panelEdgeHide', 'panelEdgeHide');
   bindSelect('sortBy', 'sortBy');
   bindRange('panelWidth', 'panelWidth', 'panelWidthV', (v) => v + 'px');
   bindRange('listLimit', 'listLimit', 'listLimitV');

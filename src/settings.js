@@ -15,6 +15,10 @@
     panelPos: 'tr',           // tr | tl | br | bl（默认右上：右下与「返回顶部」类扩展冲突，左下遮挡阅读）
     posV: 3,                  // 布局版本：v3 起默认右上；用户手动选择后不再迁移
     panelWidth: 306,
+    panelEdgeHide: true,      // 贴边隐藏（v1.9.32 移植自本页热点）
+    panelPosFree: null,       // 拖动后的自由位置 { left, top }
+    panelHiddenEdge: null,    // 贴边状态记忆 left|right|top|bottom
+    panelH: null,             // 拉伸后的面板高度（null=自适应 40vh）
     panelTheme: 'auto',       // auto | light | dark
     listLimit: 60,
     sortBy: 'activity',       // activity | post | reply | fans
@@ -128,7 +132,15 @@
     // 迁移后写入 posV=3，用户之后在设置页显式选择的位置会被尊重
     if (!(raw && raw.posV >= 3) && (s.panelPos === 'br' || s.panelPos === 'bl')) s.panelPos = 'tr';
     s.posV = 3;
-    s.panelWidth = clampInt(s.panelWidth, 260, 460, 306);
+    s.panelWidth = clampInt(s.panelWidth, 260, 560, 306);
+    // 贴边隐藏 + 自由位置 + 高度记忆（v1.9.32，与 rank 系列同构）
+    s.panelEdgeHide = s.panelEdgeHide !== false;
+    s.panelPosFree = (s.panelPosFree && isFinite(s.panelPosFree.left) && isFinite(s.panelPosFree.top))
+      ? { left: Math.max(0, Math.round(s.panelPosFree.left)), top: Math.max(0, Math.round(s.panelPosFree.top)) }
+      : null;
+    s.panelHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.panelHiddenEdge) >= 0 ? s.panelHiddenEdge : null;
+    s.panelH = (raw && typeof raw.panelH === 'number' && isFinite(raw.panelH))
+      ? Math.min(960, Math.max(180, Math.round(raw.panelH))) : null;
     s.panelTheme = ['auto', 'light', 'dark'].indexOf(s.panelTheme) >= 0 ? s.panelTheme : 'auto';
     s.listLimit = clampInt(s.listLimit, 10, 200, 60);
     s.sortBy = ['activity', 'post', 'reply', 'fans'].indexOf(s.sortBy) >= 0 ? s.sortBy : 'activity';

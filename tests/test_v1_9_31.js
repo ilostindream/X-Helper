@@ -168,8 +168,9 @@ t('拉伸中 .resizing 高亮手柄（照 XVM xvm-lb-resizing）', () => {
 
 console.log('\n[3] 版本与更新日志');
 
-t('manifest 版本 1.9.31，弹窗 CHANGELOG 有条目', () => {
-  assert.strictEqual(manifest.version, '1.9.31');
+t('manifest 版本不低于 1.9.31，弹窗 CHANGELOG 有条目', () => {
+  const cur = parseInt(manifest.version.split('.').pop(), 10);
+  assert.ok(cur >= 31, '版本不应回退，当前 ' + manifest.version);
   assert.ok(popupJs.includes("'v1.9.31'"), 'CHANGELOG 缺 v1.9.31');
 });
 
