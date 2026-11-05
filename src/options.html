@@ -24,6 +24,7 @@
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
         <a href="#g-data"><i>💾</i>数据</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
+        <a href="#g-fl"><i>🔍</i>粉丝透镜</a>
       </nav>
       <div class="side-ft">所有数据仅存本机浏览器<br>即时保存 · 改完即生效<br><span id="verLine" style="opacity:.6">v—</span></div>
     </aside>
@@ -620,6 +621,105 @@
                 <div class="lab"><b>调试日志</b><span>输出 [XAM] 日志到控制台</span></div>
                 <label class="sw"><input type="checkbox" id="debug"><i></i></label>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 组：粉丝透镜 ============ -->
+        <div class="group" id="g-fl" hidden>
+          <h2>粉丝透镜</h2>
+          <p class="gdesc">扒自 Follower Lens：在信息流 / 关注列表 / 粉丝列表里直接看到粉丝数、质量标签、内容方向和近 7 天变化。全部本地处理，数据不上传。</p>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用粉丝透镜</b><span>总开关：关闭后不再插入任何粉丝透镜元素</span></div>
+                <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>粉丝数徽标</b><span>每个账号旁直接显示粉丝数（信息流 / 关注列表 / 粉丝列表）</span></div>
+                <label class="sw"><input type="checkbox" id="flFollowerBadge"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>按粉丝量分级配色</b><span>徽标按粉丝量级切换底色：万 / 十万 / 百万…</span></div>
+                <label class="sw"><input type="checkbox" id="flTierColors"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>显示粉丝/关注比</b><span>徽标里附带 粉丝数 ÷ 关注数</span></div>
+                <label class="sw"><input type="checkbox" id="flShowRatio"><i></i></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>悬停卡与淡化</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
+                <label class="sw"><input type="checkbox" id="flHoverCard"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>本地记录粉丝数变化</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
+                <label class="sw"><input type="checkbox" id="flHistory"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>列表淡化低质账号</b><span>在关注 / 粉丝列表里把疑似互粉号、低活跃号调淡</span></div>
+                <label class="sw"><input type="checkbox" id="flDimLowQuality"><i></i></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
+                <select id="flLayout">
+                  <option value="below">单独一行（默认）</option>
+                  <option value="auto">自动换行（挤了就换行）</option>
+                  <option value="inline">行内展示</option>
+                </select>
+              </div>
+              <div class="row">
+                <div class="lab"><b>最多显示标签数</b><span>0 = 只显示粉丝数，不显示任何标签</span></div>
+                <select id="flMaxTags">
+                  <option value="0">0（只显示粉丝数）</option>
+                  <option value="1">1 个</option>
+                  <option value="2">2 个</option>
+                  <option value="3">3 个（默认）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
+                <div class="chips">
+                  <label class="chip"><input type="checkbox" id="flTag-relation">互关/关注你</label>
+                  <label class="chip"><input type="checkbox" id="flTag-bigV">大V</label>
+                  <label class="chip"><input type="checkbox" id="flTag-farm">疑似互粉号</label>
+                  <label class="chip"><input type="checkbox" id="flTag-newAcct">新号</label>
+                  <label class="chip"><input type="checkbox" id="flTag-oldAcct">老号</label>
+                  <label class="chip"><input type="checkbox" id="flTag-engaged">高互动</label>
+                  <label class="chip"><input type="checkbox" id="flTag-lowActive">低活跃</label>
+                </div>
+              </div>
+              <div class="row">
+                <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
+                <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>自定义内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
+              <textarea id="flCustomDomains" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
             </div>
           </div>
         </div>

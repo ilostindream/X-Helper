@@ -203,6 +203,7 @@
   }
 
   // 从任意节点里认用户对象（有 screen_name + 粉丝数/关注关系字段），用于补全「只加载了用户、没加载推文」的场景
+  // 额外补全：关注数、推文数、注册时间、简介（粉丝透镜用）
   function pickUser(node) {
     const uc = (node.core && typeof node.core === 'object') ? node.core : null;
     const ul = node.legacy;
@@ -210,13 +211,30 @@
     if (!handle) return null;
     const fc = followersOf(node);
     const rel = relOf(node);
-    if (fc === null && rel === null) return null;
+    const rc = node.relationship_counts || {};
+    const tc = node.tweet_counts || {};
+    const following = (typeof rc.following === 'number') ? rc.following
+      : (ul && typeof ul.friends_count === 'number') ? ul.friends_count
+      : (typeof node.friends_count === 'number') ? node.friends_count : null;
+    const tweets = (typeof tc.tweets === 'number') ? tc.tweets
+      : (ul && typeof ul.statuses_count === 'number') ? ul.statuses_count : null;
+    const createdAt = (uc && typeof uc.created_at === 'string') ? uc.created_at
+      : (ul && typeof ul.created_at === 'string') ? ul.created_at : null;
+    const bio = (node.profile_bio && typeof node.profile_bio.description === 'string') ? node.profile_bio.description
+      : (ul && typeof ul.description === 'string') ? ul.description : '';
+    // 只要有一个核心字段就保留：粉丝数 / 关系 / 关注数 / 推文数 / 注册时间 / 简介 任一非空都算有效用户对象
+    const hasCore = fc !== null || rel !== null || following !== null || tweets !== null || !!createdAt || !!bio;
+    if (!hasCore) return null;
     return {
       handle: String(handle),
       name: (uc && uc.name) || (ul && ul.name) || String(handle),
       avatar: (node.avatar && node.avatar.image_url) || (ul && ul.profile_image_url_https) || '',
       fc,
-      rel: relOf(node)
+      rel: relOf(node),
+      following,
+      tweets,
+      createdAt,
+      bio
     };
   }
 

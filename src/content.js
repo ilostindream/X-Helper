@@ -6113,7 +6113,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       for (let i = 0; i < muts.length; i++) {
         const t = muts[i].target;
         if (t && t.nodeType === 1 && t.closest &&
-          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item')) continue;
+          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip')) continue;
         scheduleScan(150);
         return;
       }

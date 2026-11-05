@@ -132,6 +132,25 @@
     $('bkScrollMin').value = s.bkScrollMin;
     $('bkScrollMax').value = s.bkScrollMax;
     $('debug').checked = s.debug;
+    // 粉丝透镜（扒 Follower Lens）
+    $('flEnabled').checked = s.flEnabled;
+    $('flFollowerBadge').checked = s.flFollowerBadge;
+    $('flTierColors').checked = s.flTierColors;
+    $('flShowRatio').checked = s.flShowRatio;
+    $('flHoverCard').checked = s.flHoverCard;
+    $('flHistory').checked = s.flHistory;
+    $('flDimLowQuality').checked = s.flDimLowQuality;
+    $('flLayout').value = s.flLayout;
+    $('flMaxTags').value = String(s.flMaxTags);
+    $('flTag-relation').checked = !!s.flTags.relation;
+    $('flTag-bigV').checked = !!s.flTags.bigV;
+    $('flTag-farm').checked = !!s.flTags.farm;
+    $('flTag-newAcct').checked = !!s.flTags.newAcct;
+    $('flTag-oldAcct').checked = !!s.flTags.oldAcct;
+    $('flTag-engaged').checked = !!s.flTags.engaged;
+    $('flTag-lowActive').checked = !!s.flTags.lowActive;
+    $('flTag-domain').checked = !!s.flTags.domain;
+    $('flCustomDomains').value = s.flCustomDomains || '';
     renderBadgePreview(s);
     renderThru(s);
     fillRel(s);
@@ -192,6 +211,26 @@
   bindRange('autoParallel', 'autoParallel', 'autoParallelV');
   bindRange('autoTTL', 'autoTTL', 'autoTTLV');
   bindRange('autoMax', 'autoMax', 'autoMaxV');
+
+  /* ---------- 粉丝透镜（扒 Follower Lens） ---------- */
+  bindToggle('flEnabled', 'flEnabled');          // 总开关
+  bindToggle('flFollowerBadge', 'flFollowerBadge');
+  bindToggle('flTierColors', 'flTierColors');
+  bindToggle('flShowRatio', 'flShowRatio');
+  bindToggle('flHoverCard', 'flHoverCard');
+  bindToggle('flHistory', 'flHistory');
+  bindToggle('flDimLowQuality', 'flDimLowQuality');
+  bindSelect('flLayout', 'flLayout');
+  bindSelect('flMaxTags', 'flMaxTags');
+  ['relation', 'bigV', 'farm', 'newAcct', 'oldAcct', 'engaged', 'lowActive', 'domain'].forEach((k) =>
+    $('flTag-' + k).addEventListener('change', (e) => SET.saveSettings({ flTags: { [k]: e.target.checked } }, savedFlash)));
+  // 自定义方向词典：多行文本，400ms 防抖保存，避免每个字符触发一次写入
+  let flCustomTimer = null;
+  $('flCustomDomains').addEventListener('input', (e) => {
+    const v = e.target.value;
+    clearTimeout(flCustomTimer);
+    flCustomTimer = setTimeout(() => SET.saveSettings({ flCustomDomains: v }, savedFlash), 400);
+  });
 
   /* ---------- 流速过滤（rateFilter 整组提交） ---------- */
   function rfRead() {
@@ -815,7 +854,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线统计', '时间线增强', '媒体备份', '统计与同步', 'AI 助手', '数据', '关于'];
+  const GROUP_NAMES = ['时间线统计', '时间线增强', '媒体备份', '统计与同步', 'AI 助手', '数据', '关于', '粉丝透镜'];
 
   function activate(i) {
     links.forEach((a, k) => a.classList.toggle('on', k === i));

@@ -40,6 +40,27 @@
       none:     { on: true, color: '#8899a6' },   // 无关注
       self:     { on: true, color: '#f7b500' }    // 本尊（自己）
     },
+    // 粉丝透镜（扒 Follower Lens）
+    flEnabled: true,          // 总开关
+    flFollowerBadge: true,   // 粉丝数徽标：每个账号旁直接显示粉丝数
+    flTags: {                 // 质量标签 / 内容方向：各子项独立开关
+      relation: true,        // 互关 / 关注了你
+      bigV: true,            // 大V
+      farm: true,            // 疑似互粉号
+      newAcct: true,         // 新号
+      oldAcct: true,         // 老号
+      engaged: true,         // 高互动
+      lowActive: true,       // 低活跃
+      domain: true           // 内容方向（AI编程 / 智能体 / 出海变现……）
+    },
+    flTierColors: true,      // 按粉丝量分级配色（徽标底色）
+    flShowRatio: false,      // 徽标里显示粉丝/关注比
+    flHoverCard: true,       // 悬停详情卡：精确粉丝数、关注数、比、推文数、注册时间、互动率
+    flHistory: true,         // 本地记录粉丝数变化（只存浏览器，不上传）
+    flDimLowQuality: true,   // 关注/粉丝列表淡化疑似互粉号、低活跃号
+    flLayout: 'below',       // 徽标位置：below 单独一行 / auto 自动换行 / inline 行内
+    flMaxTags: 3,            // 最多显示几个标签（0 = 只显示粉丝数）
+    flCustomDomains: '',     // 自定义内容方向词典（每行 名称=词1,词2）
     // 时间线增强（借鉴 BlueV 的广受欢迎功能）
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
     heatRise: 100,            // 「上升」档阈值（views/h ≥ 此值）
@@ -163,6 +184,23 @@
       };
     });
     s.relItems = items;
+    // 粉丝透镜（扒 Follower Lens）
+    s.flEnabled = s.flEnabled !== false;
+    s.flFollowerBadge = s.flFollowerBadge !== false;
+    const flTagsRaw = (raw && raw.flTags && typeof raw.flTags === 'object') ? raw.flTags : {};
+    const flTags = {};
+    ['relation', 'bigV', 'farm', 'newAcct', 'oldAcct', 'engaged', 'lowActive', 'domain'].forEach((k) => {
+      flTags[k] = flTagsRaw[k] !== false;   // 默认 true
+    });
+    s.flTags = flTags;
+    s.flTierColors = s.flTierColors !== false;
+    s.flShowRatio = s.flShowRatio === true;
+    s.flHoverCard = s.flHoverCard !== false;
+    s.flHistory = s.flHistory !== false;
+    s.flDimLowQuality = s.flDimLowQuality !== false;
+    s.flLayout = ['below', 'auto', 'inline'].indexOf(s.flLayout) >= 0 ? s.flLayout : 'below';
+    s.flMaxTags = clampInt(s.flMaxTags, 0, 3, 3);
+    s.flCustomDomains = String(s.flCustomDomains || '');
     s.showHeat = s.showHeat !== false;
     s.heatRise = clampInt(s.heatRise, 1, 100000000, 100);
     s.heatHot = clampInt(s.heatHot, 1, 100000000, 1000);
@@ -282,7 +320,7 @@
           const cur = normSettings(res && res[KEY]);
           // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
           // 弹窗或设置页只传部分字段时不能覆盖整组（否则阈值、白名单会被打回默认）
-          const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter'];
+          const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter', 'flTags'];
           deepMerge.forEach((k) => {
             if (!p[k] || typeof p[k] !== 'object') return;
             const merged = Object.assign({}, cur[k] || {});

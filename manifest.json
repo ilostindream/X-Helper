@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X 发展工作台",
-  "version": "1.9.32",
+  "version": "1.9.33",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X 发展工作台 · 互关标记 · 媒体备份"
@@ -54,7 +54,9 @@
       ],
       "js": [
         "src/settings.js",
+        "src/follower-lens-parse.js",
         "src/content.js",
+        "src/follower-lens.js",
         "src/backup.js"
       ],
       "run_at": "document_start",

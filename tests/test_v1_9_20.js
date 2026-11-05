@@ -131,7 +131,7 @@ t('设置面板：显示前/生效范围/贴边隐藏/显示列 + 自动保存',
   }
 });
 t('观察器忽略连线 SVG 与新增标记，避免自激扫描', () => {
-  assert.ok(src.includes("t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item')"));
+  assert.ok(src.includes("t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip')"));
 });
 t('applySettings：贴边开关关闭时立即展开', () => {
   assert.ok(src.includes('if (rankDock && S.rankEdgeHide === false) undockRank(true)'));
