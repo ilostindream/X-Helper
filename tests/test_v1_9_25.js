@@ -242,6 +242,15 @@ t('设置页仍保留流速勋章 / 速度榜 / 内容屏蔽 / 流速过滤卡�
   });
 });
 
+t('设置页 AI 卡片补服务商预设（扒 XVM AI 页签，不动生成链路）', () => {
+  assert.ok(optionsHtml.includes('id="aiPreset"'), '缺服务商预设下拉');
+  const optionsJs = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
+  assert.ok(optionsJs.includes('AI_PRESETS'), '缺预设表');
+  assert.ok(optionsJs.includes('https://api.deepseek.com'), '缺 DeepSeek 预设');
+  assert.ok(optionsJs.includes('http://localhost:11434/v1'), '缺 Ollama 预设');
+  assert.ok(optionsJs.includes("'xam_ai_test'"), '测试连接仍在');
+});
+
 t('版本号已升至 1.9.25', () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   assert.strictEqual(m.version, '1.9.25');

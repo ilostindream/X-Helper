@@ -310,6 +310,22 @@
   }
   loadAi();
 
+  // 服务商预设（扒 XVM 的 Platform 选择）：只填输入框，仍需点「保存」才生效
+  const AI_PRESETS = {
+    deepseek: { base: 'https://api.deepseek.com', model: 'deepseek-flash' },
+    openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+    openrouter: { base: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+    moonshot: { base: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+    ollama: { base: 'http://localhost:11434/v1', model: 'llama3.1' }
+  };
+  $('aiPreset').addEventListener('change', (e) => {
+    const p = AI_PRESETS[e.target.value];
+    if (!p) return;
+    $('aiBase').value = p.base;
+    $('aiModel').value = p.model;
+    $('aiTestOut').textContent = '已填入 ' + p.base + ' / ' + p.model + '，记得点「保存」';
+  });
+
   $('aiSave').addEventListener('click', () => {
     const cfg = {
       base: $('aiBase').value.trim().replace(/\/+$/, ''),
@@ -327,7 +343,7 @@
     const base = $('aiBase').value.trim().replace(/\/+$/, '');
     const key = $('aiKey').value.trim();
     const out = $('aiTestOut');
-    if (!key) { out.textContent = '请先填 API Key'; return; }
+    if (!key && !/localhost|127\.0\.0\.1/.test(base)) { out.textContent = '请先填 API Key'; return; }
     out.textContent = '测试中…';
     try {
       chrome.runtime.sendMessage({ type: 'xam_ai_test', base: base, key: key }, (res) => {

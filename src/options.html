@@ -509,6 +509,17 @@
             <div class="card-hd"><span class="ic">🤖</span><div class="tt"><b>AI 接口（OpenAI 兼容）</b><span>在 X 的回复框旁点「✨ AI」使用；生成后由你审核发送，扩展绝不代发</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row col">
+                <div class="lab">服务商预设<span>一键填入接口地址与默认模型，填完仍可手改（扒自 X Viral Monitor 的 AI 服务商选择）</span></div>
+                <select id="aiPreset">
+                  <option value="">自定义</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="moonshot">Moonshot / Kimi</option>
+                  <option value="ollama">Ollama（本地，无需 Key）</option>
+                </select>
+              </div>
+              <div class="row col">
                 <div class="lab">接口地址</div>
                 <input type="text" id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false">
               </div>
