@@ -49,7 +49,9 @@
   }
 
   post({ source: DIAG, type: 'boot' });
-  try { console.info('[XAM] inject.js 已进入页面上下文'); } catch (e) {}
+  // performance.now() 以导航起点为 0：该值大 = 扩展脚本注入本身就晚（浏览器/扩展
+  // 系统层面，例如扩展过多或磁盘忙），与本项目代码无关；配合 content.js 的启动耗时日志定位
+  try { console.info('[XAM] inject.js 已进入页面上下文 @ ' + Math.round(performance.now()) + 'ms'); } catch (e) {}
 
   function opName(url) {
     const m = /\/graphql\/(?:[^/]+\/)?([A-Za-z0-9_]+)/.exec(String(url) || '');

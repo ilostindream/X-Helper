@@ -13,8 +13,12 @@
   if (window.__xamContent) return;
   window.__xamContent = true;
 
-  // 无条件打点：用来区分「脚本没运行」和「运行了但没渲染」
-  try { console.info('[XAM] content.js 已运行 ·', location.href); } catch (e) {}
+  // 无条件打点：用来区分「脚本没运行」和「运行了但没渲染」。
+  // performance.now() 以导航起点为 0：数值大 = 扩展注入本身就晚（浏览器/扩展系统层面），
+  // 数值小但功能出现晚 = 慢在我们代码内部（storage / 等待 X 渲染），启动耗时日志会细分。
+  const T0 = performance.now();
+  try { console.info('[XAM] content.js 已运行 @ ' + Math.round(T0) + 'ms ·', location.href); } catch (e) {}
+  let storageAt = 0, bootedAt = 0, firstScanAt = 0;
 
   const SRC = '__XAM_TWEETS__';
   const DIAG = '__XAM_DIAG__';
@@ -35,7 +39,7 @@
     metaSaveTimer = setTimeout(() => {
       metaSaveTimer = null;
       persistMeta();
-    }, 900);
+    }, 2000);   // meta 是全量合并写，滚动密集入库时 900ms 防抖会高频整包写盘、拖慢同库读取
   }
 
   function persistMeta() {
@@ -70,15 +74,7 @@
     for (let i = 0; i < drop.length; i++) delete meta.media[drop[i]];
   }
 
-  function loadMeta() {
-    try {
-      chrome.storage.local.get([META_KEY], (res) => {
-        const m = res && res[META_KEY];
-        if (m) meta = { heat: m.heat || {}, notes: m.notes || {}, media: m.media || {}, rel: m.rel || {} };
-        scheduleScan(0);
-      });
-    } catch (e) {}
-  }
+  // loadMeta 已并入 loadStored 的单次 storage.local.get（首屏少一跳 IPC 与回调往返）
 
   // 设置页/其他标签页改了备注等 → 合并进来并重扫
   try {
@@ -314,7 +310,7 @@
     saveTimer = setTimeout(() => {
       saveTimer = null;
       persist();
-    }, 700);
+    }, 2000);   // persist 是全量读-合并-写；防抖过短会在滚动时高频整包写盘、阻塞其它页签的 storage 读取
   }
 
   // 合并两份作者数据：按 id 取并集，粉丝数取新的，关注关系保留已知值
@@ -393,8 +389,10 @@
   }
 
   function loadStored() {
+    // 一次 IPC 读齐 UI + 当日统计 + meta：此前拆成两次 get（loadMeta 单独一次），
+    // 各自带一次回调往返与两次 scheduleScan；合并后首屏链路少一跳。
     try {
-      chrome.storage.local.get([KEY, UI_KEY], (res) => {
+      chrome.storage.local.get([KEY, UI_KEY, META_KEY], (res) => {
         try {
           if (res && res[UI_KEY]) {
             state.ui.collapsed = !!res[UI_KEY].collapsed;
@@ -425,15 +423,19 @@
             stats.stored = recMap.size;
             log('已恢复本地数据', Object.keys(state.authors).length, '位作者');
           }
+          const m = res && res[META_KEY];
+          if (m) meta = { heat: m.heat || {}, notes: m.notes || {}, media: m.media || {}, rel: m.rel || {} };
         } catch (e) {
           log('读取失败', e);
         }
+        storageAt = performance.now();
         loaded = true;
         const p = pending;
         pending = [];
         if (p.length) ingest(p);
         applyCollapsed();
         render();
+        scheduleScan(0);
       });
     } catch (e) {
       loaded = true;
@@ -770,6 +772,19 @@
   function scan() {
     visibleHandles.clear();
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
+    // 启动耗时汇总（只打一次）：把「功能迟迟出现」拆成三段定位——
+    //   注入晚 = T0 大（浏览器/扩展系统层面，与本项目代码无关）；
+    //   storage 慢 = storageAt - T0 大（本地数据过大或写盘争抢）；
+    //   等 X 渲染 = firstScanAt - max(storageAt, bootedAt) 大（X 自己的加载时间）。
+    if (arts.length && !firstScanAt) {
+      firstScanAt = performance.now();
+      try {
+        const base = Math.max(storageAt, bootedAt, T0);
+        console.info('[XAM] 启动耗时：注入后 ' + Math.round(storageAt - T0) + 'ms 读到本地数据，' +
+          Math.round(bootedAt - T0) + 'ms 完成启动，之后 ' + Math.round(firstScanAt - base) +
+          'ms 扫到首批 ' + arts.length + ' 条推文（页面打开后总计 ' + Math.round(firstScanAt) + 'ms）');
+      } catch (e) {}
+    }
     for (let i = 0; i < arts.length; i++) {
       const art = arts[i];
       const handle = detectHandle(art);
@@ -3442,9 +3457,10 @@
       scheduleScan(0);
     }, 2500);
 
+    bootedAt = performance.now();
     log('已启动');
     try {
-      console.info('[XAM] 已启动 · 面板=' + !!host + ' · 作者=' + Object.keys(state.authors).length);
+      console.info('[XAM] 已启动 @ ' + Math.round(bootedAt) + 'ms · 面板=' + !!host + ' · 作者=' + Object.keys(state.authors).length);
     } catch (e) {}
   }
 
@@ -3457,7 +3473,6 @@
   }
 
   loadStored();
-  loadMeta();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', safeBoot, { once: true });
