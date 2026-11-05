@@ -151,6 +151,16 @@ t('返回按钮 mousedown 不触发面板拖动（照 XVM）', () => {
   assert.ok(content.includes("backBtn.addEventListener('mousedown', (e) => e.stopPropagation())"));
 });
 
+t('v1.9.30 热修：按钮点击委托用 closest 上溯——SVG 图标内点击（target=path）也能命中 data-act', () => {
+  assert.ok(content.includes("e.target.closest ? e.target.closest('button[data-act]')"), '应用 closest 委托');
+  // 热榜面板应从 btn 读 data-act（今日活跃面板是纯文字按钮，不受影响，保留直读）
+  const i = content.indexOf("rankWrap.addEventListener('click'");
+  assert.ok(i > 0, '找不到热榜点击委托');
+  const seg = content.slice(i, i + 800);
+  assert.ok(seg.includes("btn.getAttribute('data-act')"), '热榜委托应从 btn 读 data-act');
+  assert.ok(!seg.includes("const act = t.getAttribute('data-act');"), '旧直读应已删除');
+});
+
 /* ---------------- 6. 版本 ---------------- */
 console.log('\n[6] 版本');
 

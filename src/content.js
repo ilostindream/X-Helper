@@ -2064,11 +2064,14 @@ button.act[hidden] { display: none; }
     const backBtn = rankWrap.querySelector('[data-act="back"]');
     if (backBtn) backBtn.addEventListener('mousedown', (e) => e.stopPropagation());
     rankWrap.addEventListener('click', (e) => {
-      const t = e.target;
+      // 按钮里的图标是 SVG：e.target 会落在 <svg>/<path> 上，直接读 data-act 永远是
+      // null（v1.9.29 换 SVG 图标后 ↺/⚙/✕ 全部点不动，就是这里）。必须 closest 上溯找按钮
+      const btn = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
+      const t = btn || e.target;
       if (!t || !t.getAttribute) return;
       // 贴边展开状态下点过面板 → 固定展开，移开鼠标也不收回
       if (rankDock) rankDockPinned = true;
-      const act = t.getAttribute('data-act');
+      const act = btn ? btn.getAttribute('data-act') : null;
       if (act === 'fold') { rankCollapsed = !rankCollapsed; applyRankFold(); }
       else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; clearRankLink(); }
       else if (act === 'back') { rankGoBack(); }
