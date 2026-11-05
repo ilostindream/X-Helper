@@ -1267,24 +1267,43 @@
     } catch (e) { fail(); }
   }
 
-  // 建立「整段全选」。受控编辑器（Lexical/Draft）不把 DOM Selection 当真值，
-  // 它靠 selectionchange 把 DOM 选区同步进内部 selection；所以这里主动补派一次事件，
-  // 且调用方须等一帧再粘贴，否则框架仍按「光标在某处」把新文本追加在旧内容后面。
+  // isContentEditable 对内部子元素也为 true，findReplyEditor 可能拿到段落/占位层。
+  // 全选必须落在真正的 contenteditable 根上，否则 execCommand('selectAll') 会选中
+  // 整个文档，或 Range 只覆盖某个子块 —— 这正是手动按 Ctrl/⌘+V 也替换不干净的原因。
+  function editorRoot(el) {
+    try {
+      return (el && el.closest && el.closest('[contenteditable="true"]')) || el;
+    } catch (e) { return el; }
+  }
+
+  // 建立「整段全选」。优先用文本级 setBaseAndExtent（比 selectNodeContents 更接近
+  // 用户真实 Ctrl+A，受控编辑器更容易把它同步进内部 selection）。
   function selectAllIn(ed) {
     try {
-      ed.focus();
+      const root = editorRoot(ed);
+      root.focus();
       let done = false;
       try { done = document.execCommand('selectAll', false, null); } catch (e) {}
       const sel = window.getSelection();
-      // execCommand 偶尔会选中整个文档；选区锚点不在编辑器内时改用 Range 精确覆盖
-      const inside = sel && sel.anchorNode &&
-        (sel.anchorNode === ed || (ed.contains && ed.contains(sel.anchorNode)));
+      const inRoot = (n) => !!n && (n === root || (root.contains && root.contains(n)));
+      const inside = sel && inRoot(sel.anchorNode) && inRoot(sel.focusNode);
       if (!done || !inside) {
         if (sel) {
-          const range = document.createRange();
-          range.selectNodeContents(ed);
-          sel.removeAllRanges();
-          sel.addRange(range);
+          let first = null, last = null, n = null;
+          try {
+            const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while ((n = w.nextNode())) { if (!first) first = n; last = n; }
+          } catch (e) {}
+          let set = false;
+          if (first && last) {
+            try { sel.setBaseAndExtent(first, 0, last, last.length); set = true; } catch (e) {}
+          }
+          if (!set) {
+            const range = document.createRange();
+            range.selectNodeContents(root);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
         }
       }
       try { document.dispatchEvent(new Event('selectionchange')); } catch (e) {}
@@ -1308,11 +1327,58 @@
     } catch (e) { return false; }
   }
 
-  // 让受控编辑器「自己」删掉已有草稿。
+  // 通过 MAIN world 的 inject.js 直接调用 X 编辑器框架自己的 API 清空草稿（首选通道）。
+  // 隔离世界读不到页面挂在 DOM 上的 __lexicalEditor，所以用 DOM 属性打标记 +
+  // window.postMessage 打桥；这里只认「DOM 真的空了」，页面侧报成功但 DOM 没变
+  // 一律按失败处理，绝不允许在旧内容上继续粘贴。
+  function clearEditorViaPage(getEditor, cb) {
+    const ed = getEditor();
+    if (!ed || !(ed.textContent || '').trim()) { cb(true); return; }
+    let settled = false, timer = null, pollTimer = null;
+    const reqId = 'c' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const emptyNow = () => {
+      const live = getEditor();
+      return !!live && !(live.textContent || '').trim();
+    };
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('message', onMsg);
+      if (timer) clearTimeout(timer);
+      if (pollTimer) clearTimeout(pollTimer);
+      try { ed.removeAttribute('data-xam-clear-target'); } catch (e) {}
+      cb(!!ok && emptyNow());
+    };
+    const onMsg = (ev) => {
+      if (ev.source !== window || settled) return;
+      const d = ev.data;
+      if (!d || d.source !== '__XAM_EDITOR_RES__' || d.reqId !== reqId) return;
+      if (d.ok !== true) { finish(false); return; }
+      if (timer) { clearTimeout(timer); timer = null; }
+      // 框架 reconcile 是异步的：最多等 600ms，期间反复确认 DOM 真的空了
+      const t0 = Date.now();
+      const poll = () => {
+        if (settled) return;
+        if (emptyNow()) { finish(true); return; }
+        if (Date.now() - t0 >= 600) { finish(false); return; }
+        pollTimer = setTimeout(poll, 80);
+      };
+      poll();
+    };
+    window.addEventListener('message', onMsg);
+    try { ed.setAttribute('data-xam-clear-target', '1'); }
+    catch (e) { finish(false); return; }
+    try { window.postMessage({ source: '__XAM_EDITOR_REQ__', type: 'clear', reqId: reqId }, '*'); }
+    catch (e) { finish(false); return; }
+    // inject.js 未注入 / 框架版本不同 / 消息丢失：800ms 后按 DOM 实况判定
+    timer = setTimeout(() => finish(emptyNow()), 800);
+  }
+
+  // 让受控编辑器「自己」删掉已有草稿（页面侧通道不可用时的第二级）。
   // 关键结论（2026-11-05 实测）：X 的编辑器不采纳外部设置的 DOM 选区，
-  //   「全选 + paste」永远退化成在光标处追加；但 beforeinput 是它更新内部 state 的
-  //   输入主通道，由框架执行删除则 state 与 DOM 始终一致（不会回到只读卡死）。
-  // 不依赖全选是否同步：选区同步了就一次删完；没同步（光标在末尾）就逐次退格删空。
+  //   「全选 + paste」永远退化成在光标处追加。这里把一次退格拆成
+  //   keydown → beforeinput → keyup 完整序列，给框架的键盘/输入处理器各一次机会；
+  //   每批都校验 DOM 是否清空，清空失败绝不插入。
   function clearEditorViaInput(getEditor, cb) {
     const ed0 = getEditor();
     if (!ed0) { cb(false); return; }
@@ -1323,10 +1389,13 @@
     const end = (ok) => { if (finished) return; finished = true; cb(ok); };
     const fire = (node) => {
       try {
+        const ko = { key: 'Backspace', code: 'Backspace', keyCode: 8, which: 8, bubbles: true, cancelable: true };
+        node.dispatchEvent(new KeyboardEvent('keydown', ko));
         node.dispatchEvent(new InputEvent('beforeinput', {
           inputType: 'deleteContentBackward', bubbles: true, cancelable: true,
           data: null, dataTransfer: null
         }));
+        node.dispatchEvent(new KeyboardEvent('keyup', ko));
       } catch (e) {}
       fired++;
     };
@@ -1343,13 +1412,18 @@
   }
 
   // 替换已有草稿：先由框架清空，再按「空框」粘贴一次。
-  // 清空失败一律不插入 —— 宁可降级为一次手动粘贴，也绝不在旧内容上叠加新草稿。
+  // 一级 = 页面侧调用编辑器框架自己的 API；二级 = 合成退格序列。
+  // 两级都失败一律不插入 —— 宁可降级，也绝不在旧内容上叠加新草稿。
   function replaceEditorText(getEditor, text, cb) {
-    clearEditorViaInput(getEditor, (cleared) => {
+    const done = (cleared) => {
       if (!cleared) { if (cb) cb(false); return; }
       const live = getEditor();
       if (!live) { if (cb) cb(false); return; }
       if (cb) cb(pasteInto(live, text, false));
+    };
+    clearEditorViaPage(getEditor, (pageOK) => {
+      if (pageOK) { done(true); return; }
+      clearEditorViaInput(getEditor, done);
     });
   }
 
@@ -1361,9 +1435,10 @@
   //      插入事件，也绝不用 execCommand 直接改 DOM（会让编辑器变成事实上的只读）；
   //   2) 成败判定同时看「回复按钮是否点亮」和「编辑器里确实只有这一条新草稿」——
   //      aria-disabled 是 React 状态的直接体现，文本校验则挡住新旧草稿并存；
-  //   3) 替换旧草稿：先由框架自己清空（beforeinput），空框后再粘贴一次；
-  //      清空失败一律不插入。判定失败也绝不再插第二次，改为「自动全选 + 剪贴板」，
-  //      由用户按一次真实粘贴收尾 —— 宁可降级，也绝不叠加内容。
+  //   3) 替换旧草稿：一级走页面侧编辑器框架 API 清空，二级走合成退格序列，
+  //      空框后才粘贴一次；清空失败一律不插入。判定失败也绝不再插第二次，
+  //      改为「自动全选 + 剪贴板 + 展示新草稿卡片」，由用户按一次真实粘贴收尾
+  //      —— 宁可降级，也绝不叠加内容。
   function insertReply(toolbar, text, cb) {
     // 全局插入锁：扩展重载后未刷新的页面里可能同时存在新旧两代内容脚本（孤儿），
     // 它们共享同一 isolated world —— 锁保证任一时刻只有一个实例在插草稿，杜绝双份。
@@ -1411,6 +1486,22 @@
       const cur = probe();
       if (cur) selectAllIn(cur);
       copyDraft(text, hint);
+      // 新草稿必须看得见：以前只写剪贴板 + 一句 toast，用户看到的正是「点了没反应」。
+      // 现在把内容摊在卡片里（自带复制按钮），再给一个一键重试。
+      try {
+        showAiCard('新草稿（自动替换未完成）',
+          text + '\n\n──────────\n' + hint + '\n\n也可以点下方「再试一次」让扩展重新替换。',
+          '🔄 再试一次',
+          () => {
+            if (aiCardEl) { aiCardEl.remove(); aiCardEl = null; }
+            insertReply(toolbar, text, (ok) => {
+              if (ok) {
+                rememberGenerated(text);
+                renderToast('草稿已填入回复框，请你审核后自行发送');
+              }
+            });
+          });
+      } catch (e) {}
       unlock();
       if (cb) cb(false);
     };
@@ -1461,14 +1552,14 @@
     const afterPaste = (fired) => {
       if (!fired) {
         failWithHint(hadOld
-          ? '无法自动清空：已全选回复框并复制新草稿，按 Ctrl/⌘ + V 完成替换'
+          ? '自动替换未完成：新草稿已复制、回复框已全选，按 Ctrl/⌘ + V 一步替换'
           : '自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
         return;
       }
       waitLit(2200, (ok) => {
         if (ok) { succeed(); return; }
         failWithHint(hadOld
-          ? '替换未完成：已全选回复框并复制新草稿，按 Ctrl/⌘ + V 完成替换'
+          ? '替换未完成：新草稿已复制、回复框已全选，按 Ctrl/⌘ + V 一步替换'
           : '自动填入失败：请在回复框按 Ctrl/⌘ + A 全选后粘贴');
       });
     };
@@ -1799,7 +1890,7 @@
         if (err) { renderToast(err); return; }
         if (out === text) { renderToast('AI 认为无需修改'); return; }
         showAiCard('校对结果（对比下方原文）', out, '替换草稿', () => {
-          // 与回复草稿同一条替换通道：全选 → 等一帧同步选区 → 一次 paste
+          // 与回复草稿同一条替换通道：先由编辑器框架自己清空，空框后只 paste 一次
           const getEd = () => (editor && document.contains(editor) ? editor : null);
           replaceEditorText(getEd, out, (fired) => {
             if (!fired) { renderToast('草稿框已刷新，请重新校对一次'); return; }

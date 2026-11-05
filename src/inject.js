@@ -392,6 +392,78 @@
     };
   }
 
+  /* ---------- 编辑器清空：MAIN world 专属通道 ----------
+   * 隔离世界（content.js）读不到页面 JS 挂在 DOM 上的 expando（__lexicalEditor），
+   * 而 X 的受控编辑器对「外部派发的 beforeinput / 设置的 DOM 选区」一律不采纳，
+   * 于是「换一个」时旧草稿清不掉。这里由页面上下文代劳：直接调用编辑器框架
+   * 自己的 API 清空，state 与 DOM 由框架同步，不会出现只读卡死或内容叠加。
+   * content.js 会先在目标编辑框上打 data-xam-clear-target="1"，收到回执后再
+   * 自行校验 DOM 是否真的空了 —— 只有真的空了才允许粘贴新草稿。
+   */
+  const ED_REQ = '__XAM_EDITOR_REQ__';
+  const ED_RES = '__XAM_EDITOR_RES__';
+
+  function lexicalEditorOf(el) {
+    try {
+      const cand = [];
+      let n = el;
+      for (let i = 0; i < 8 && n; i++) { cand.push(n); n = n.parentElement; }
+      const roots = document.querySelectorAll('[contenteditable="true"]');
+      for (let i = 0; i < roots.length; i++) {
+        if (roots[i] === el || roots[i].contains(el)) cand.push(roots[i]);
+      }
+      for (let i = 0; i < cand.length; i++) {
+        const ed = cand[i] && cand[i].__lexicalEditor;
+        if (ed && typeof ed.update === 'function' && typeof ed.getEditorState === 'function') return ed;
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function clearWithLexical(el) {
+    const editor = lexicalEditorOf(el);
+    if (!editor) return false;
+    const st = editor.getEditorState();
+    const map = st && (st._nodeMap || (st._nodes && st._nodes._nodeMap));
+    if (!map || typeof map.get !== 'function' || !map.get('root')) return false;
+    editor.update(() => {
+      const liveState = editor.getEditorState();
+      const liveMap = liveState && (liveState._nodeMap || (liveState._nodes && liveState._nodes._nodeMap));
+      const root = liveMap && liveMap.get('root');
+      if (!root) return;
+      let touched = false;
+      // 优先逐块清空：保留段落结构，光标/选区仍然有效，随后的 paste 才有落点
+      if (typeof root.getChildren === 'function') {
+        const kids = root.getChildren();
+        for (let i = 0; i < kids.length; i++) {
+          const k = kids[i];
+          try {
+            if (typeof k.clear === 'function') { k.clear(); touched = true; }
+            else if (typeof k.setTextContent === 'function') { k.setTextContent(''); touched = true; }
+          } catch (e) { /* ignore */ }
+        }
+      }
+      if (!touched && typeof root.clear === 'function') root.clear();
+    }, { discrete: true });
+    return true;
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window) return;
+    const d = ev.data;
+    if (!d || d.source !== ED_REQ || d.type !== 'clear') return;
+    let ok = false, err = '';
+    try {
+      const el = document.querySelector('[data-xam-clear-target="1"]');
+      if (!el) throw new Error('target not found');
+      ok = clearWithLexical(el);
+      if (!ok) err = 'no lexical editor on target';
+    } catch (e) {
+      err = String((e && e.message) || e);
+    }
+    post({ source: ED_RES, reqId: d.reqId, ok: ok, err: err });
+  });
+
   window.addEventListener('pagehide', flush);
 
   // 供面板诊断读取
