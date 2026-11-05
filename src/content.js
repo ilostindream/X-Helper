@@ -3424,6 +3424,8 @@
   }
 
   function boot() {
+    if (booted) return;   // DOMContentLoaded 与 800ms 兜底都可能先到；重复 boot 会挂两份观察器 + 两份 2.5s 定时器（2026-11-05 日志实测发生过）
+    booted = true;        // 含同步页：startAutoScroll 同样不允许被第二个入口再拉起
     if (IS_SYNC_TAB) {
       startAutoScroll();
       return;
@@ -3432,7 +3434,6 @@
     applyPanelLayout();
     detectSelf();
     scan();
-    booted = true;
     loadSettings();
 
     // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环
