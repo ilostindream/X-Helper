@@ -92,6 +92,22 @@
     $('showRank').checked = s.showRank;
     $('rankPos').value = s.rankPos;
     $('rankLimit').value = String(s.rankLimit);
+    // 流速过滤
+    const rf = s.rateFilter || {};
+    $('rfOn').checked = rf.on;
+    $('rfShortRate').value = rf.shortRate; $('rfShortAbs').value = rf.shortAbs;
+    $('rfLongRate').value = rf.longRate; $('rfLongAbs').value = rf.longAbs;
+    $('rfScopeHome').checked = rf.scopeHome; $('rfScopeList').checked = rf.scopeList;
+    $('rfScopeProfile').checked = rf.scopeProfile; $('rfScopeDetail').checked = rf.scopeDetail;
+    // 内容屏蔽
+    const cf = s.contentFilter || {};
+    cfRules = Array.isArray(cf.customRules) ? cf.customRules : [];
+    $('cfOn').checked = cf.on;
+    $('cfLevel').value = cf.level;
+    $('cfWlFollowing').checked = cf.whitelistFollowing;
+    $('cfWlHandles').value = (cf.whitelistHandles || []).join(', ');
+    $('cfBlHandles').value = (cf.blacklistHandles || []).join(', ');
+    renderCfRules();
     $('collectMedia').checked = s.collectMedia;
     $('bkBtn').checked = s.bkBtn;
     $('bkFab').checked = s.bkFab;
@@ -160,6 +176,95 @@
   bindRange('autoParallel', 'autoParallel', 'autoParallelV');
   bindRange('autoTTL', 'autoTTL', 'autoTTLV');
   bindRange('autoMax', 'autoMax', 'autoMaxV');
+
+  /* ---------- 流速过滤（rateFilter 整组提交） ---------- */
+  function rfRead() {
+    const num = (v, def) => {
+      const n = parseInt(v, 10);
+      return (isFinite(n) && n >= 0) ? Math.round(n) : def;
+    };
+    return {
+      on: $('rfOn').checked,
+      shortRate: num($('rfShortRate').value, 1000), shortAbs: num($('rfShortAbs').value, 10000),
+      longRate: num($('rfLongRate').value, 1000), longAbs: num($('rfLongAbs').value, 10000),
+      scopeHome: $('rfScopeHome').checked, scopeList: $('rfScopeList').checked,
+      scopeProfile: $('rfScopeProfile').checked, scopeDetail: $('rfScopeDetail').checked,
+    };
+  }
+  ['rfOn', 'rfScopeHome', 'rfScopeList', 'rfScopeProfile', 'rfScopeDetail'].forEach((id) => {
+    $(id).addEventListener('change', () => SET.saveSettings({ rateFilter: rfRead() }, savedFlash));
+  });
+  ['rfShortRate', 'rfShortAbs', 'rfLongRate', 'rfLongAbs'].forEach((id) => {
+    $(id).addEventListener('change', () => SET.saveSettings({ rateFilter: rfRead() }, savedFlash));
+  });
+  $('rfReset').addEventListener('click', () => SET.saveSettings({ rateFilter: SET.DEFAULTS.rateFilter }, savedFlash));
+
+  /* ---------- 内容屏蔽 ---------- */
+  let cfRules = [];
+  function cfReadBase() {
+    return {
+      on: $('cfOn').checked,
+      level: $('cfLevel').value,
+      whitelistFollowing: $('cfWlFollowing').checked,
+      whitelistHandles: $('cfWlHandles').value,
+      blacklistHandles: $('cfBlHandles').value,
+      customRules: cfRules,
+    };
+  }
+  ['cfOn', 'cfLevel', 'cfWlFollowing', 'cfWlHandles', 'cfBlHandles'].forEach((id) => {
+    $(id).addEventListener('change', () => SET.saveSettings({ contentFilter: cfReadBase() }, savedFlash));
+  });
+  function renderCfRules() {
+    const box = $('cfRuleList');
+    box.textContent = '';
+    const sevName = { high: '高', medium: '中', block: '必屏蔽', low: '低' };
+    const typeName = { keyword: '关键词', regex: '正则', domain: '域名', 'short-symbol': '短符号' };
+    const fieldName = { content: '内容', name: '昵称', screen_name: '用户名', bio: '简介', url: '链接' };
+    cfRules.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(127,127,127,.08)';
+      const desc = document.createElement('span');
+      desc.style.cssText = 'flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      desc.textContent = '[' + (sevName[r.severity] || r.severity) + '] ' + (typeName[r.type] || r.type) +
+        ' · ' + (fieldName[r.field] || r.field) + ' · ' + r.value;
+      row.title = r.value;
+      const del = document.createElement('button');
+      del.className = 'btn';
+      del.textContent = '删除';
+      del.style.cssText = 'flex:0 0 auto;font-size:11px;padding:2px 10px';
+      del.addEventListener('click', () => {
+        cfRules = cfRules.filter((_, j) => j !== i);
+        SET.saveSettings({ contentFilter: cfReadBase() }, savedFlash);
+        renderCfRules();
+      });
+      row.appendChild(desc);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+    if (!cfRules.length) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'font-size:11px;opacity:.5';
+      empty.textContent = '暂无自定义规则';
+      box.appendChild(empty);
+    }
+  }
+  $('cfRuleAdd').addEventListener('click', () => {
+    const value = $('cfRuleValue').value.trim();
+    if (!value) return;
+    if ($('cfRuleType').value === 'regex') {
+      try { new RegExp(value, 'iu'); } catch (e) { alert('正则表达式无效：' + e.message); return; }
+    }
+    cfRules = cfRules.concat([{
+      id: 'c' + Date.now(),
+      type: $('cfRuleType').value,
+      field: $('cfRuleField').value,
+      severity: $('cfRuleSeverity').value,
+      value: value,
+    }].slice(0, 100));
+    $('cfRuleValue').value = '';
+    SET.saveSettings({ contentFilter: cfReadBase() }, savedFlash);
+    renderCfRules();
+  });
 
   // chips 变化时刷新预览
   ['badgeShowReply', 'badgeShowRt', 'badgeShowFans', 'showBadge'].forEach((id) => {

@@ -50,6 +50,22 @@
     rankEdgeHide: true,       // 拖到屏幕边缘自动贴边收起
     rankCols: { rank:true, icon:true, user:false, preview:true, views:true, vel:true },  // 显示列
     rankScopes: { home:true, list:true, profile:true, detail:true },   // 生效范围（页面类型）
+    // 流速过滤（扒 XVM Pro rate-filter）：不满足任一阈值条件的推文整格隐藏
+    rateFilter: {
+      on: false,
+      shortRate: 1000, shortAbs: 10000,   // 短推：views/分钟阈值、总浏览量阈值
+      longRate: 1000, longAbs: 10000,     // 长文（X Article）
+      scopeHome: false, scopeList: false, scopeProfile: false, scopeDetail: false,
+    },
+    // 内容屏蔽（扒 XVM Pro content-filter）：详情页评论区按规则包隐藏
+    contentFilter: {
+      on: false,
+      level: 'standard',        // light | standard | strict
+      whitelistFollowing: true, // 我关注的人不过滤
+      whitelistHandles: [],     // 白名单账号
+      blacklistHandles: [],     // 黑名单账号
+      customRules: []           // {id,type,field,severity,value}
+    },
     // 媒体备份（借鉴 MediaHarvest / X Content Backup Tool 的全功能集）
     bkFab: true,              // 时间线右侧悬浮批量下载按钮
     bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
@@ -149,6 +165,36 @@
       rankScopes[k] = Object.prototype.hasOwnProperty.call(rankScopesRaw, k) ? !!rankScopesRaw[k] : true;
     });
     s.rankScopes = rankScopes;
+    // 流速过滤
+    const rfRaw = (raw && raw.rateFilter && typeof raw.rateFilter === 'object') ? raw.rateFilter : {};
+    const rfDef = DEFAULTS.rateFilter;
+    const rfInt = (k, def) => {
+      const n = parseInt(rfRaw[k], 10);
+      return (isFinite(n) && n >= 0) ? Math.round(n) : def;
+    };
+    s.rateFilter = {
+      on: rfRaw.on === true,
+      shortRate: rfInt('shortRate', rfDef.shortRate),
+      shortAbs: rfInt('shortAbs', rfDef.shortAbs),
+      longRate: rfInt('longRate', rfDef.longRate),
+      longAbs: rfInt('longAbs', rfDef.longAbs),
+      scopeHome: rfRaw.scopeHome === true,
+      scopeList: rfRaw.scopeList === true,
+      scopeProfile: rfRaw.scopeProfile === true,
+      scopeDetail: rfRaw.scopeDetail === true,
+    };
+    // 内容屏蔽
+    const cfRaw = (raw && raw.contentFilter && typeof raw.contentFilter === 'object') ? raw.contentFilter : {};
+    const cfList = (v) => (Array.isArray(v) ? v : String(v || '').split(/[\n,，\s]+/))
+      .map((s) => String(s).replace(/@+/g, '').trim().toLowerCase()).filter(Boolean);
+    s.contentFilter = {
+      on: cfRaw.on === true,
+      level: ['light', 'standard', 'strict'].indexOf(cfRaw.level) >= 0 ? cfRaw.level : 'standard',
+      whitelistFollowing: cfRaw.whitelistFollowing !== false,
+      whitelistHandles: cfList(cfRaw.whitelistHandles).slice(0, 200),
+      blacklistHandles: cfList(cfRaw.blacklistHandles).slice(0, 200),
+      customRules: Array.isArray(cfRaw.customRules) ? cfRaw.customRules.slice(0, 100) : []
+    };
     // 媒体备份
     s.bkFab = s.bkFab !== false;
     s.bkBtn = s.bkBtn !== false;
@@ -191,7 +237,7 @@
           const cur = normSettings(res && res[KEY]);
           // relItems / rankCols / rankScopes 深合并：设置页或页面传部分字段时不能覆盖整组
           // relItems 的值是对象 {on,color}，rankCols/rankScopes 的值是布尔，两种都要正确合并
-          const deepMerge = ['relItems', 'rankCols', 'rankScopes'];
+          const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter'];
           deepMerge.forEach((k) => {
             if (!p[k] || typeof p[k] !== 'object') return;
             const merged = Object.assign({}, cur[k] || {});

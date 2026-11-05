@@ -833,10 +833,12 @@
       noteMarker(art, hl);
       heatMarker(art, tid);
       adFilter(art);
+      rateFilter(art, tid);
       recordFromDom(art, handle);
     }
     decorateToolbars();
     probeProfileRel();     // 资料页上读关注状态（含同步标签页）
+    cfApply();             // 内容屏蔽（详情页评论区）
     scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
   }
 
@@ -1738,6 +1740,388 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       ads[i].style.display = '';
       delete ads[i].dataset.xamAd;
     }
+  }
+
+  /* ---------- ⑤ 流速过滤（扒 X Viral Monitor Pro 的 rate-filter 判定规则） ----------
+   * 规则与其 Pro 版一致：keep = (views/分钟 > 速率阈值) OR (总浏览量 > 绝对阈值)，
+   * 两条都不满足 → 隐藏整个时间线格（cellInnerDiv，连同「显示更多回复」残桩）。
+   * 与原版的差异：它靠 MAIN world 网络钩子从 GraphQL 抓 views/created_at，
+   * 我们直接复用流速勋章的数据通道（meta.heat：总浏览量 + 发布时间），零额外请求；
+   * Pro 门控（__xvmPro）自然不需要。短推 / 长文（X Article）各一组阈值；
+   * 四个作用域独立开关；详情页主帖永不隐藏（用户点名要看的那条）。
+   * 无浏览量数据的推文不参与判定（数据未到不误杀，这点比原版保守）。
+   */
+  const RF_RESERVED = ['compose', 'explore', 'home', 'i', 'jobs', 'messages', 'notifications', 'search', 'settings'];
+
+  function rfScope() {
+    const path = (location.pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
+    if (path === '/' || path === '/home') return 'home';
+    if (/^\/i\/lists\/[^/]+/.test(path) || /^\/[^/]+\/lists\/[^/]+/.test(path)) return 'list';
+    if (/^\/[^/]+\/status\/\d+/.test(path)) return 'status';
+    const m = path.match(/^\/([^/]+)$/);
+    if (m && RF_RESERVED.indexOf(m[1]) === -1) return 'profile';
+    return null;
+  }
+
+  function rfScopeOn(scope) {
+    const rf = S.rateFilter;
+    if (!rf || rf.on !== true || !scope) return false;
+    const key = { home: 'scopeHome', list: 'scopeList', profile: 'scopeProfile', status: 'scopeDetail' }[scope];
+    return key ? rf[key] === true : false;
+  }
+
+  function rfFocusedId() {
+    const m = /\/status\/(\d+)/.exec(location.pathname || '');
+    return m ? m[1] : '';
+  }
+
+  function rateUnhide(art) {
+    const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
+    if (cell !== art) cell.style.display = '';
+    art.style.display = '';
+    delete art.dataset.xamRate;
+  }
+
+  function unhideAllRate() {
+    const list = document.querySelectorAll('[data-xam-rate]');
+    for (let i = 0; i < list.length; i++) rateUnhide(list[i]);
+  }
+
+  function rateFilter(art, tid) {
+    const rf = S.rateFilter;
+    const active = rf && rf.on === true && rfScopeOn(rfScope());
+    const marked = art.dataset.xamRate === '1';
+    if (!active) {
+      if (marked) rateUnhide(art);          // 关开关 / 作用域取消 → 立即还原
+      return;
+    }
+    if (tid && tid === rfFocusedId()) {     // 详情页主帖豁免
+      if (marked) rateUnhide(art);
+      return;
+    }
+    const d = tid ? meta.heat[tid] : null;
+    if (!d || typeof d.v !== 'number' || !(d.ts > 0)) return;   // 无数据不判
+    // 长文（X Article）在时间线里带 /article(s)/ 链接，DOM 侧可辨
+    const isLong = !!art.querySelector('a[href*="/articles/"], a[href*="/article/"]');
+    const mins = Math.max((Date.now() - d.ts) / 60000, 1);
+    const rate = d.v / mins;
+    const rateThr = isLong ? rf.longRate : rf.shortRate;
+    const absThr = isLong ? rf.longAbs : rf.shortAbs;
+    const keep = rate > rateThr || d.v > absThr;
+    if (!keep && !marked) {
+      const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
+      cell.style.display = 'none';
+      art.dataset.xamRate = '1';
+      log('流速过滤隐藏推文', tid, Math.round(rate) + '/min', '总' + d.v);
+    } else if (keep && marked) {
+      rateUnhide(art);
+    }
+  }
+
+  /* ---------- ⑥ 内容屏蔽（扒 X Viral Monitor Pro 的 content-filter） ----------
+   * 仅作用于推文详情页的评论区（与其原版一致，时间线交给广告过滤/流速过滤）。
+   * 规则：内置规则包（宽松/标准/严格三级）+ 自定义规则（关键词/正则）；
+   * 白名单优先于一切（我关注的人默认豁免，关注关系复用本扩展的互关数据）；
+   * 黑名单账号与广告推广必屏蔽；电报引流为硬规则（双正则同时命中才杀，防误伤转帖者）。
+   * 数据全部取自 DOM（正文+图片alt+链接+用户名），零额外请求。
+   * 被过滤的评论在详情页底部显示计数条，点开可逐条恢复（本次浏览内不再隐藏）。
+   */
+  const CF_RULES = {
+    levels: {
+      light: ['hard-telegram-group-funnel'],
+      standard: ['hard-telegram-group-funnel', 'adult-sex-service-high', 'spam-gambling-high',
+        'spam-phishing-airdrop-high', 'spam-bio-wechat-telegram-funnel-high'],
+      strict: ['hard-telegram-group-funnel', 'adult-sex-service-high', 'spam-gambling-high',
+        'spam-phishing-airdrop-high', 'spam-bio-wechat-telegram-funnel-high']
+    },
+    rules: [
+      { id: 'hard-telegram-group-funnel', type: 'regex', field: 'content', severity: 'block',
+        value: '(t\\.me|telegram|电报|飞机).{0,32}(福利(资源|视频|社群|社区|导航|群|频道)|成人(资源|视频)|成人视频|私信(加入|加群|进群|领取|获取)|加(群|频道)|进群|群里.{0,8}(福利|资源|视频|约|广告)|频道.{0,8}(福利|资源|视频|广告)|同城.{0,8}(线下|上门|可约)|线下.{0,8}(约|上门|见面)|上门|约P|约炮|曰泡|宝宝.{0,6}(点这里|主页|私信))' },
+      { id: 'adult-sex-service-high', type: 'regex', field: 'content', severity: 'high',
+        value: '(约炮|裸聊|外围|包养|上门服务|援交|同城可约)' },
+      { id: 'spam-gambling-high', type: 'regex', field: 'content', severity: 'high',
+        value: '(博彩|赌场|娱乐城|投注平台|澳门线上娱乐|百家乐|体育投注)' },
+      { id: 'spam-phishing-airdrop-high', type: 'regex', field: 'content', severity: 'high',
+        value: '(空投|领取奖励|钱包授权|助记词|私钥|钓鱼链接|claim now)' },
+      { id: 'spam-bio-wechat-telegram-funnel-high', type: 'regex', field: 'bio', severity: 'high',
+        value: '((卫星|微信|wechat|vx|wx)[0-9一二三]?\\s*[:：].{0,80}){2,}(tg|telegram|电报)\\s*[:：].{0,80}(详细点|其他也有做)' }
+    ]
+  };
+  // 各强度放行的严重度（与 XVM 的 LEVEL_THRESHOLDS 一致）
+  const CF_SEVERITY = {
+    light: { block: true },
+    standard: { block: true, high: true },
+    strict: { block: true, high: true, medium: true }
+  };
+
+  const cfDecisions = new Map();   // id -> { hide, reason, handle, src }
+  const cfHidden = new Map();      // id -> { handle, reason }（当前被隐藏的评论，供计数条展示）
+  const cfRevealed = new Set();    // 用户手动恢复的评论（本次浏览内不再隐藏）
+  let cfBarEl = null, cfBarOpen = false;
+
+  function cfDetailPage() { return rfScope() === 'status'; }
+
+  function cfNormRule(r) {
+    if (!r || typeof r !== 'object') return null;
+    const type = ['keyword', 'regex', 'domain', 'short-symbol'].indexOf(r.type) >= 0 ? r.type : 'keyword';
+    const field = ['content', 'name', 'screen_name', 'bio', 'url'].indexOf(r.field) >= 0 ? r.field : 'content';
+    const severity = ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium';
+    const value = String(r.value || '').trim();
+    if (!value) return null;
+    return { id: String(r.id || ('custom-' + type + '-' + field + '-' + value)).slice(0, 96), type: type, field: field, severity: severity, value: value };
+  }
+
+  function cfNormalizeHost(input) {
+    const s = String(input || '').trim().toLowerCase();
+    if (!s) return '';
+    try {
+      const u = new URL(/^https?:\/\//.test(s) ? s : 'https://' + s);
+      return u.hostname.replace(/^www\./, '');
+    } catch (e) {
+      return s.replace(/^https?:\/\//, '').split('/')[0].replace(/^www\./, '');
+    }
+  }
+
+  // 短符号垃圾（表情网格、字母数字混杂的无中文短串）——照扒 XVM
+  function cfShortSymbolSpam(text) {
+    const stripped = String(text || '').replace(/(?:^|\s)@[A-Za-z0-9_]+/g, ' ');
+    const s = stripped.replace(/\s+/g, '');
+    if (!s) return false;
+    if ((s.match(/[\u4e00-\u9fff]/g) || []).length >= 2) return false;
+    const alnum = (s.match(/[A-Za-z0-9]/g) || []).length;
+    const symbols = (s.match(/[\u0F00-\u0FFF\u2000-\u206F\u2600-\u27BF\uFE00-\uFE0F\u{1F000}-\u{1FAFF}]/gu) || []).length;
+    if (symbols >= 4 && alnum <= symbols + 2) return true;
+    if (s.length > 30) return false;
+    if (symbols >= 3 && symbols >= alnum) return true;
+    if (/[A-Za-z]/.test(s) && /\d/.test(s) && symbols >= 1) return true;
+    return /^[A-Za-z]{1,2}\d{1,3}[A-Za-z]{1,2}$/u.test(s);
+  }
+
+  // 电报引流硬规则：正文同时命中「电报类词」与「引流话术」才判（防误伤正常转帖）
+  function cfTelegramFunnel(text) {
+    const t = String(text || '').toLowerCase();
+    return /(t\.me|telegram|电报|飞机)/i.test(t) &&
+      /(福利(资源|视频|社群|社区|导航|群|频道)|成人(资源|视频)|成人视频|私信(加入|加群|进群|领取|获取)|加(群|频道)|进群|群里.{0,8}(福利|资源|视频|约|广告)|频道.{0,8}(福利|资源|视频|广告)|同城.{0,8}(线下|上门|可约)|线下.{0,8}(约|上门|见面)|上门|约p|约炮|曰泡|宝宝.{0,6}(点这里|主页|私信))/i.test(t);
+  }
+
+  function cfFieldText(field, raw) {
+    if (field === 'name') return raw.name;
+    if (field === 'screen_name') return raw.handle;
+    if (field === 'url') return raw.urls.join('\n');
+    return raw.content;   // content；bio 在 DOM 通道拿不到，回落正文
+  }
+
+  function cfActiveRules() {
+    const cf = S.contentFilter;
+    const sev = CF_SEVERITY[cf.level] || CF_SEVERITY.standard;
+    const ids = {};
+    (CF_RULES.levels[cf.level] || CF_RULES.levels.standard).forEach((id) => { ids[id] = 1; });
+    const out = [];
+    for (let i = 0; i < CF_RULES.rules.length; i++) {
+      const r = CF_RULES.rules[i];
+      if (ids[r.id] && sev[r.severity]) out.push(r);
+    }
+    for (let i = 0; i < (cf.customRules || []).length; i++) {
+      const r = cfNormRule(cf.customRules[i]);
+      if (r && (sev[r.severity] || r.severity === 'block')) out.push(r);
+    }
+    return out;
+  }
+
+  function cfMatchRule(rule, raw) {
+    const text = cfFieldText(rule.field, raw);
+    if (!text) return null;
+    let hit = false;
+    if (rule.type === 'keyword') hit = text.toLowerCase().indexOf(rule.value.toLowerCase()) !== -1;
+    else if (rule.type === 'regex') { try { hit = new RegExp(rule.value, 'iu').test(text); } catch (e) { hit = false; } }
+    else if (rule.type === 'domain') {
+      const want = cfNormalizeHost(rule.value);
+      if (want) hit = raw.urls.map(cfNormalizeHost).some((h) => h === want || h.slice(-want.length - 1) === '.' + want);
+    }
+    else if (rule.type === 'short-symbol') hit = cfShortSymbolSpam(text);
+    return hit ? rule : null;
+  }
+
+  function cfWhitelisted(raw) {
+    const cf = S.contentFilter;
+    const h = (raw.handle || '').toLowerCase();
+    if (cf.whitelistFollowing && h) {
+      const rel = getRel(h);
+      if (rel && rel.f === true) return true;   // 我关注了 TA
+    }
+    if (h && (cf.whitelistHandles || []).indexOf(h) !== -1) return true;
+    return false;
+  }
+
+  function cfClassify(raw) {
+    if (cfWhitelisted(raw)) return { hide: false, reason: '白名单' };   // 白名单优先于一切规则
+    const matches = [];
+    const h = (raw.handle || '').toLowerCase();
+    if (h && (S.contentFilter.blacklistHandles || []).indexOf(h) !== -1) matches.push('黑名单账号');
+    if (raw.promoted) matches.push('广告推广');
+    if (cfTelegramFunnel(raw.content)) matches.push('电报引流');
+    const rules = cfActiveRules();
+    for (let i = 0; i < rules.length; i++) {
+      if (cfMatchRule(rules[i], raw)) {
+        const v = rules[i].value;
+        matches.push(v.length > 24 ? v.slice(0, 24) + '…' : v);
+      }
+    }
+    return { hide: matches.length > 0, reason: matches.join('、') };
+  }
+
+  function cfExtract(art, id) {
+    const tn = art.querySelector('[data-testid="tweetText"]');
+    let content = tn ? (tn.textContent || '') : '';
+    try {   // 图片 alt 文本也是引流重灾区
+      const imgs = tn ? tn.querySelectorAll('img[alt]') : [];
+      for (let i = 0; i < imgs.length; i++) content += imgs[i].getAttribute('alt') || '';
+    } catch (e) {}
+    const urls = [];
+    const links = art.querySelectorAll('a[href]');
+    for (let i = 0; i < links.length; i++) {
+      const href = links[i].getAttribute('href') || '';
+      if (href && !/\/status\/\d+/.test(href)) urls.push(links[i].href || href);
+    }
+    const un = art.querySelector('[data-testid="User-Name"]');
+    const nameText = un ? (un.textContent || '') : '';
+    return {
+      id: id,
+      content: content,
+      urls: urls,
+      handle: detectHandle(art) || '',
+      name: nameText.replace(/@[\w_]+.*/s, '').trim(),
+      promoted: isAdArticle(art)
+    };
+  }
+
+  function cfUnhide(art) {
+    const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
+    if (cell !== art) cell.style.display = '';
+    delete art.dataset.xamCf;
+  }
+
+  function cfRevokeAll() {
+    const list = document.querySelectorAll('[data-xam-cf]');
+    for (let i = 0; i < list.length; i++) cfUnhide(list[i]);
+    if (cfHidden.size) cfHidden.clear();
+    renderCfBar();
+  }
+
+  // 每次扫描整体过一遍评论区：主帖及其推文串豁免，其余按缓存判定隐藏/还原
+  function cfApply() {
+    const cf = S.contentFilter;
+    if (!cf || cf.on !== true || !cfDetailPage()) { cfRevokeAll(); return; }
+    const focused = rfFocusedId();
+    const cells = document.querySelectorAll('[data-testid="cellInnerDiv"]');
+    const list = [];
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i].closest('[role="dialog"]')) continue;   // 弹窗里的推文不碰
+      const a = cells[i].querySelector('article[data-testid="tweet"], article[role="article"]');
+      if (a) list.push({ cell: cells[i], art: a });
+    }
+    let mainIdx = -1;
+    for (let i = 0; i < list.length; i++) {
+      if (focused && tweetIdOf(list[i].art) === focused) { mainIdx = i; break; }
+    }
+    if (mainIdx < 0 && list.length) mainIdx = 0;
+    const mainId = (mainIdx >= 0) ? tweetIdOf(list[mainIdx].art) : '';
+
+    cfHidden.clear();
+    for (let i = 0; i < list.length; i++) {
+      const cell = list[i].cell, art = list[i].art;
+      const id = tweetIdOf(art);
+      const isReply = i > mainIdx && id !== mainId && id !== focused;
+      if (!isReply) {
+        if (art.dataset.xamCf === '1') cfUnhide(art);
+        continue;
+      }
+      if (cfRevealed.has(id)) {
+        if (art.dataset.xamCf === '1') cfUnhide(art);
+        continue;
+      }
+      let rec = cfDecisions.get(id);
+      if (!rec) {
+        const raw = cfExtract(art, id);
+        const cls = cfClassify(raw);   // 白名单判定在 cfClassify 内部（优先于一切规则）
+        rec = { hide: cls.hide, reason: cls.reason, handle: raw.handle, src: 'dom' };
+        cfDecisions.set(id, rec);
+      }
+      if (rec.hide) {
+        if (art.dataset.xamCf !== '1') {
+          cell.style.display = 'none';
+          art.dataset.xamCf = '1';
+          log('内容屏蔽隐藏评论', id, rec.reason);
+        }
+        cfHidden.set(id, { handle: rec.handle, reason: rec.reason });
+      } else if (art.dataset.xamCf === '1') {
+        cfUnhide(art);
+      }
+    }
+    renderCfBar();
+  }
+
+  // 计数条：详情页底部固定小条，点开看被隐藏的评论并可逐条恢复
+  const CF_BAR_CSS = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:2147482990;' +
+    'display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font-family:inherit;';
+  function ensureCfBar() {
+    if (cfBarEl) return;
+    cfBarEl = document.createElement('div');
+    cfBarEl.id = 'xam-cf-bar';
+    document.documentElement.appendChild(cfBarEl);   // body 之外的观察器盲区，避免自激扫描
+    cfBarEl.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.getAttribute) return;
+      const reveal = t.getAttribute('data-cfreveal');
+      if (reveal) {
+        cfRevealed.add(reveal);
+        cfHidden.delete(reveal);
+        cfDecisions.delete(reveal);
+        const art = findArticleById(reveal);
+        if (art) cfUnhide(art);
+        renderCfBar();
+        return;
+      }
+      if (t.getAttribute('data-cftoggle') !== null) {
+        cfBarOpen = !cfBarOpen;
+        renderCfBar();
+      }
+    });
+  }
+
+  function renderCfBar() {
+    const cf = S.contentFilter;
+    const show = cf && cf.on === true && cfDetailPage() && cfHidden.size > 0;
+    if (!show) {
+      if (cfBarEl) { cfBarEl.hidden = true; cfBarEl.textContent = ''; }
+      return;
+    }
+    ensureCfBar();
+    const dark = detectTheme() === 'dark';
+    const panelCss = dark
+      ? 'background:#1c1f23;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);'
+      : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);';
+    const rowCss = 'display:flex;align-items:center;gap:8px;font-size:11.5px;padding:4px 8px;border-radius:8px;';
+    const btnCss = 'border:0;background:rgba(29,155,240,.15);color:#1d9bf0;font-size:10.5px;padding:2px 8px;' +
+      'border-radius:999px;cursor:pointer;flex:0 0 auto;';
+    let html = '<button data-cftoggle="1" style="pointer-events:auto;border:0;cursor:pointer;border-radius:999px;padding:5px 12px;' +
+      'font-size:11px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18);' + panelCss + '">' +
+      '🧹 已过滤 ' + cfHidden.size + ' 条评论' + (cfBarOpen ? ' ▾' : ' ▴') + '</button>';
+    if (cfBarOpen) {
+      let rows = '';
+      let n = 0;
+      cfHidden.forEach((rec, id) => {
+        if (n++ >= 50) return;
+        rows += '<div style="' + rowCss + panelCss + '"><span style="font-weight:700;flex:0 0 auto">@' +
+          (rec.handle || '?') + '</span><span style="opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+          '命中：' + rec.reason + '</span><button data-cfreveal="' + id + '" style="' + btnCss + '">显示</button></div>';
+      });
+      if (n > 50) rows += '<div style="font-size:10px;opacity:.5">仅显示前 50 条，其余已隐藏</div>';
+      html = '<div style="pointer-events:auto;display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto;padding:6px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);' + panelCss + '">' + rows + '</div>' + html;
+    }
+    cfBarEl.style.cssText = CF_BAR_CSS;
+    cfBarEl.innerHTML = html;
+    cfBarEl.hidden = false;
   }
 
   /* ---------- AI 草稿回复 ----------
@@ -4201,6 +4585,10 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       for (let i = 0; i < bs.length; i++) bs[i].remove();
     }
     if (!S.hideAds) unhideAllAds();
+    // 流速过滤关闭时还原全部隐藏（开启状态的还原由扫描里的 rateFilter 逐条处理）
+    if (!S.rateFilter || S.rateFilter.on !== true) unhideAllRate();
+    // 内容屏蔽设置变更 → 判定缓存全部作废，下次扫描重算
+    cfDecisions.clear();
     // 本页热门排行榜：开关 / 位置 / 条数（关→开时解除本次会话的临时关闭）
     if (S.showRank === false) {
       dropRank();

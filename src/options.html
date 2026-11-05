@@ -205,6 +205,79 @@
           </div>
 
           <div class="card">
+            <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用流速过滤</b><span>数据与流速勋章同源，不发额外请求</span></div>
+                <label class="sw"><input type="checkbox" id="rfOn"><i></i></label>
+              </div>
+              <div class="row col">
+                <div class="lab">短推阈值<span>两条阈值任一超过即显示，否则整格隐藏</span></div>
+                <div class="inline">
+                  <label>views/分钟 ≥ <input type="number" id="rfShortRate" min="0" step="100" style="width:92px"></label>
+                  <label>总浏览量 ≥ <input type="number" id="rfShortAbs" min="0" step="1000" style="width:104px"></label>
+                </div>
+              </div>
+              <div class="row col">
+                <div class="lab">长文（X Article）阈值<span>长文升温慢，可单独放宽</span></div>
+                <div class="inline">
+                  <label>views/分钟 ≥ <input type="number" id="rfLongRate" min="0" step="100" style="width:92px"></label>
+                  <label>总浏览量 ≥ <input type="number" id="rfLongAbs" min="0" step="1000" style="width:104px"></label>
+                </div>
+              </div>
+              <div class="row"><div class="lab"><b>作用域</b><span>四类页面独立开关，与 Pro 版一致</span></div></div>
+              <div class="row"><div class="lab">首页 / 推荐流</div><label class="sw"><input type="checkbox" id="rfScopeHome"><i></i></label></div>
+              <div class="row"><div class="lab">列表</div><label class="sw"><input type="checkbox" id="rfScopeList"><i></i></label></div>
+              <div class="row"><div class="lab">博主主页</div><label class="sw"><input type="checkbox" id="rfScopeProfile"><i></i></label></div>
+              <div class="row"><div class="lab">帖子详情</div><label class="sw"><input type="checkbox" id="rfScopeDetail"><i></i></label></div>
+              <p class="note">规则：若 (views/分钟 &gt; 速率阈值) 或 (总浏览量 &gt; 绝对阈值) 任一成立则显示，否则隐藏。帖子详情页的主帖永不隐藏；无浏览量数据的推文不参与判定。改完即存即生效。</p>
+              <button class="btn" id="rfReset">恢复默认</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🛡</span><div class="tt"><b>内容屏蔽</b><span>详情页评论区按规则隐藏黄推 / 广告 / 引流（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用内容屏蔽</b><span>仅作用于推文详情页评论区，不影响时间线与其他页面</span></div>
+                <label class="sw"><input type="checkbox" id="cfOn"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab">规则包强度<span>宽松只拦电报引流；标准叠加成人/博彩/钓鱼规则；严格再放行自定义「中」级规则</span></div>
+                <select id="cfLevel">
+                  <option value="light">宽松</option>
+                  <option value="standard">标准</option>
+                  <option value="strict">严格</option>
+                </select>
+              </div>
+              <div class="row">
+                <div class="lab"><b>我关注的人不过滤</b><span>关注关系来自本扩展已存的互关数据</span></div>
+                <label class="sw"><input type="checkbox" id="cfWlFollowing"><i></i></label>
+              </div>
+              <div class="row col">
+                <div class="lab">白名单账号<span>逗号或空格分隔，不带 @</span></div>
+                <div class="inline"><input type="text" id="cfWlHandles" placeholder="例如 elonmusk, naval" spellcheck="false"></div>
+              </div>
+              <div class="row col">
+                <div class="lab">黑名单账号<span>命中即整条隐藏，无视其他豁免</span></div>
+                <div class="inline"><input type="text" id="cfBlHandles" placeholder="例如 spamer123" spellcheck="false"></div>
+              </div>
+              <div class="row col">
+                <div class="lab">自定义规则<span>命中后按所选严重度处理；「中」级只在严格模式生效</span></div>
+                <div class="inline">
+                  <select id="cfRuleType" style="flex:0 0 auto"><option value="keyword">关键词</option><option value="regex">正则</option></select>
+                  <select id="cfRuleField" style="flex:0 0 auto"><option value="content">推文内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
+                  <select id="cfRuleSeverity" style="flex:0 0 auto"><option value="high">高</option><option value="medium">中</option><option value="block">必屏蔽</option></select>
+                  <input type="text" id="cfRuleValue" placeholder="关键词或正则表达式" spellcheck="false">
+                  <button class="btn primary" id="cfRuleAdd">添加</button>
+                </div>
+                <div id="cfRuleList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
+              </div>
+              <p class="note">内置规则包与 Pro 版一致：电报引流（必屏蔽）+ 成人服务、博彩、钓鱼空投（高）。被过滤的评论会在详情页底部显示「🧹 已过滤 N 条」计数条，点开可逐条恢复显示。改完即存即生效。</p>
+            </div>
+          </div>
+
+          <div class="card">
             <div class="card-hd"><span class="ic">📝</span><div class="tt"><b>账号备注</b><span>给任意 X 账号加备注和颜色标签，时间线上直接显示</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
