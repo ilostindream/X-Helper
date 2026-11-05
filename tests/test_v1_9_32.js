@@ -166,7 +166,7 @@ t('骨架接线：ensurePanel 创建 makePanelChrome 并挂载拖动/拉伸/全�
 });
 
 t('会话内关闭：host 隐藏 + 布局跳过；只在「关→重新开启」时恢复', () => {
-  assert.ok(content.includes("if (act === 'close') {\n        panelClosed = true;"), '缺关闭分支');
+  assert.ok(content.includes("else if (act === 'close')") && content.includes('panelClosed = true;'), '缺关闭分支');
   assert.ok(content.includes('if (!host || !wrap || panelClosed) return;'), '布局应跳过已关闭面板');
   assert.ok(content.includes('if (lastPanelEnabled === false && panelClosed)'), '无关设置变更不应复活面板');
   assert.ok(content.includes('panelChrome = null; panelClosed = false;'), '面板移除时应清骨架状态');

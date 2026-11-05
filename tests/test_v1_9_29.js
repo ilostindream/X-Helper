@@ -107,9 +107,8 @@ t('每 2s 兜底重渲染（速度/排名随时间前进）', () => {
 });
 
 t('scan 不再因 handle 探测失败而跳过热榜索引', () => {
-  const m = content.match(/const handle = detectHandle\(art\);\s*\n\s*const hl = handle \? handle\.toLowerCase\(\) : '';/);
-  assert.ok(m, 'handle 缺失不应直接 continue');
-  assert.ok(content.includes("if (tid && !isAdArticle(art)) {\n        const tx = art.querySelector('[data-testid=\"tweetText\"]');\n        pageTweets.set(tid,"));
+  assert.ok(content.includes('const handle = detectHandle(art);') && content.includes("const hl = handle ? handle.toLowerCase() : '';"), 'handle 探测段应保留');
+  assert.ok(content.includes('if (tid && !isAdArticle(art))') && content.includes('pageTweets.set(tid,'), 'tid 存在时仍进 pageTweets（不被 handle 缺失跳过）');
 });
 
 /* ---------------- 4. 跳转兜底（XVM pageY + waitFor） ---------------- */

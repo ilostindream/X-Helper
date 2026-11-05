@@ -83,7 +83,7 @@ t('内置规则包与 XVM bootstrap-rules.json 同构（5 条规则、三级放�
   const refById = {};
   ref.rules.forEach((r) => { refById[r.id] = r; });
   const ours = vm.runInContext ? null : null;
-  const m = src.match(/const CF_RULES = \{[\s\S]*?rules: \[([\s\S]*?)\]\n  \};/);
+  const m = src.match(/const CF_RULES = \{[\s\S]*?rules: \[([\s\S]*?)\n\s*\];/);
   const ids = [...m[1].matchAll(/id: '([^']+)'/g)].map((x) => x[1]);
   assert.deepStrictEqual(ids.sort(), Object.keys(refById).sort(), '规则 id 集合不一致');
   const sevs = [...m[1].matchAll(/id: '([^']+)', type: '[^']+', field: '[^']+', severity: '([^']+)'/g)];
