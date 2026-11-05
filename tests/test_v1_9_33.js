@@ -290,12 +290,16 @@ t('options.js：所有 FL 控件都已绑定', () => {
   assert.ok(optionsJs.includes("'flTag-' + k"), '缺质量标签 forEach 绑定');
   assert.ok(optionsJs.includes("$('flCustomDomains').addEventListener('input'"), '缺自定义词典 input 监听');
   assert.ok(optionsJs.includes('400'), '自定义词典应有 400ms 防抖');
-  // GROUP_NAMES 第 8 项为 粉丝透镜
+  // GROUP_NAMES 第 3 项为 粉丝透镜（紧跟时间线增强之后）
   const m = optionsJs.match(/GROUP_NAMES\s*=\s*\[([^\]]*)\]/);
   assert.ok(m, '找不到 GROUP_NAMES');
   const names = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
   assert.strictEqual(names.length, 8, 'GROUP_NAMES 应有 8 项，实际 ' + names.length);
-  assert.strictEqual(names[7], '粉丝透镜', '第 8 项应为 粉丝透镜');
+  assert.strictEqual(names[2], '粉丝透镜', '第 3 项应为 粉丝透镜');
+  // 导航顺序：粉丝透镜 必须在 媒体备份 之前（紧跟时间线增强）
+  const iFl = optionsHtml.indexOf('href="#g-fl"');
+  const iBk = optionsHtml.indexOf('href="#g-bk"');
+  assert.ok(iFl > -1 && iBk > -1 && iFl < iBk, '导航里 粉丝透镜 应在 媒体备份 之前');
 });
 
 console.log('\n[5] 版本与文案');
