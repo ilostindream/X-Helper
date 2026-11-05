@@ -87,6 +87,9 @@
     $('autoTTL').value = s.autoTTL; $('autoTTLV').textContent = s.autoTTL;
     $('autoMax').value = s.autoMax; $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat;
+    $('heatRise').value = String(s.heatRise);
+    $('heatHot').value = String(s.heatHot);
+    $('badgeStyle').value = s.badgeStyle || 'pill';
     $('hideAds').checked = s.hideAds;
     $('showNotes').checked = s.showNotes;
     $('showRank').checked = s.showRank;
@@ -109,6 +112,9 @@
     $('cfBlHandles').value = (cf.blacklistHandles || []).join(', ');
     renderCfRules();
     $('collectMedia').checked = s.collectMedia;
+    $('copyMd').checked = !!s.copyMd;
+    $('bookmarkCount').checked = !!s.bookmarkCount;
+    $('enterReply').checked = !!s.enterReply;
     $('bkBtn').checked = s.bkBtn;
     $('bkFab').checked = s.bkFab;
     $('bkNsfw').checked = s.bkNsfw;
@@ -142,6 +148,9 @@
   bindToggle('panelEnabledQuick', 'panelEnabled');   // 页头快捷开关，与卡片内开关同源
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
+  bindNum('heatRise', 'heatRise');
+  bindNum('heatHot', 'heatHot');
+  bindSelect('badgeStyle', 'badgeStyle');
   bindToggle('hideAds', 'hideAds');
   bindToggle('showNotes', 'showNotes');
   bindToggle('showRank', 'showRank');
@@ -151,6 +160,9 @@
   });
   bindSelect('rankLimit', 'rankLimit');
   bindToggle('collectMedia', 'collectMedia');
+  bindToggle('copyMd', 'copyMd');
+  bindToggle('bookmarkCount', 'bookmarkCount');
+  bindToggle('enterReply', 'enterReply');
   // 媒体备份
   bindToggle('bkBtn', 'bkBtn');
   bindToggle('bkFab', 'bkFab');

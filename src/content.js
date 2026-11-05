@@ -832,11 +832,13 @@
       relMarker(art, hl);
       noteMarker(art, hl);
       heatMarker(art, tid);
+      bookmarkCountMark(art, tid);
       adFilter(art);
       rateFilter(art, tid);
       recordFromDom(art, handle);
     }
     decorateToolbars();
+    markdownMenuHook();    // 分享菜单里追加「复制为 Markdown」（开关关闭时直接返回）
     probeProfileRel();     // 资料页上读关注状态（含同步标签页）
     cfApply();             // 内容屏蔽（详情页评论区）
     scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
@@ -898,14 +900,14 @@
     return (v / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
   }
 
-  const HEAT_TIERS = [
-    { min: 1000, icon: '🚀', color: '#f4212e', name: '爆款' },
-    { min: 100, icon: '🔥', color: '#f7931a', name: '上升' },
-    { min: -1, icon: '🌱', color: '#536471', name: '平稳' }
-  ];
+  // 档位阈值可在弹窗/设置页调（heatRise / heatHot，扒 XVM 的阈值设置）
   function heatTier(vph) {
-    for (let i = 0; i < HEAT_TIERS.length; i++) if (vph >= HEAT_TIERS[i].min) return HEAT_TIERS[i];
-    return HEAT_TIERS[HEAT_TIERS.length - 1];
+    const rise = (typeof S.heatRise === 'number' && S.heatRise > 0) ? S.heatRise : 100;
+    let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 1000;
+    if (hot <= rise) hot = rise * 10;
+    if (vph >= hot) return { icon: '🚀', color: '#f4212e', name: '爆款' };
+    if (vph >= rise) return { icon: '🔥', color: '#f7931a', name: '上升' };
+    return { icon: '🌱', color: '#536471', name: '平稳' };
   }
 
   // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15（同 X Viral Monitor 权重）
@@ -989,18 +991,26 @@
     const vph = d.v / hours;
     const tier = heatTier(vph);
     const txt = fmtVph(vph);
-    // 互动数也进 key：同一推文的点赞/转推变化后要刷新数据
-    const key = id + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '');
+    // 互动数/档位/徽章样式也进 key：设置变化后要刷新已渲染的徽章
+    const key = id + '|' + tier.icon + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '') + '|' + (S.badgeStyle || 'pill');
     if (el && el.dataset.k === key) return;
     if (el) el.remove();
     el = document.createElement('span');
     el.className = 'xam-heat';
     el.dataset.k = key;
     el.textContent = tier.icon + txt + '/h';
-    el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
-      'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
-      'background:' + hexA(tier.color === '#536471' ? '#8899a6' : tier.color, .13) + ';' +
-      'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
+    // 两种徽章样式（扒 XVM）：pill = 胶囊实底；classic = 经典纯文字（透明底、只留颜色）
+    if (S.badgeStyle === 'classic') {
+      el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0;' +
+        'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
+        'background:transparent;border-radius:0;' +
+        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
+    } else {
+      el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
+        'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
+        'background:' + hexA(tier.color === '#536471' ? '#8899a6' : tier.color, .13) + ';' +
+        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
+    }
     // 悬停看详情（原生 title 仍保留，作为 JS 失效时的兜底）
     el.title = '平均每小时浏览约 ' + Math.round(vph) + ' 次 · 总浏览 ' + fmtFans(d.v);
     el.addEventListener('mouseenter', () => showHeatTip(el, d, vph));
@@ -1013,6 +1023,126 @@
       const un = art.querySelector('[data-testid="User-Name"]');
       if (un) un.appendChild(el);
       else if (el.parentElement !== art) art.appendChild(el);
+    }
+  }
+
+  /* ---------- 附加功能（扒 XVM 关于页）：复制为 Markdown / 显示书签数 / 回车发送回复 ----------
+   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份、海报等功能完全独立，
+   * 不接管任何现有按钮的点击，只做「新增」。
+   */
+
+  let extraBound = false;
+  let lastCaretArt = null;   // 分享菜单是 portal 出来的，菜单里拿不到来源推文，只能记 ⋯ 所属 article
+
+  function bindExtraFeatures() {
+    if (extraBound) return;
+    extraBound = true;
+    document.addEventListener('pointerdown', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('[data-testid="caret"]') : null;
+      if (!el) return;
+      const art = el.closest('article');
+      if (art) lastCaretArt = art;
+    }, true);
+    // 回复框里单独按 Enter 直接发送（与 X 原生 Cmd/Ctrl+Enter 并存，Shift+Enter 仍是换行）
+    document.addEventListener('keydown', (e) => {
+      if (!S.enterReply || e.key !== 'Enter') return;
+      if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const t = e.target;
+      if (!t || !t.isContentEditable) return;
+      const dlg = t.closest('[role="dialog"]') || t.closest('article');
+      const btn = dlg && dlg.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+      if (!btn) return;
+      e.preventDefault();
+      btn.click();
+    }, true);
+  }
+
+  // 书签数：meta.heat 里已有 bm（GraphQL 抓到的 counts.bookmark_count），挂在书签按钮图标后
+  function bookmarkCountMark(art, id) {
+    let el = art.querySelector('.xam-bm-count');
+    const d = id ? meta.heat[id] : null;
+    if (!S.bookmarkCount || !d || typeof d.bm !== 'number') {
+      if (el) el.remove();
+      return;
+    }
+    const btn = art.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
+    if (!btn) { if (el) el.remove(); return; }
+    const txt = fmtFans(d.bm);
+    if (el && el.dataset.k === txt && el.parentElement === btn) return;
+    if (el) el.remove();
+    el = document.createElement('span');
+    el.className = 'xam-bm-count';
+    el.dataset.k = txt;
+    el.textContent = txt;
+    el.style.cssText = 'margin-left:2px;font-size:11px;font-weight:600;color:#536471;' +
+      'font-variant-numeric:tabular-nums;pointer-events:none;font-family:inherit;';
+    btn.appendChild(el);
+  }
+
+  function tweetMarkdown(art) {
+    if (!art) return '';
+    const te = art.querySelector('[data-testid="tweetText"]');
+    const text = te ? (te.innerText || '').trim() : '';
+    const id = tweetIdOf(art);
+    const handle = (detectHandle(art) || '').toLowerCase();
+    const t = art.querySelector('time[datetime]');
+    let date = '';
+    if (t) {
+      const dt = new Date(t.getAttribute('datetime'));
+      if (!isNaN(dt.getTime())) date = dt.toLocaleString('zh-CN');
+    }
+    const url = (handle && id) ? ('https://x.com/' + handle + '/status/' + id) : '';
+    const media = [];
+    art.querySelectorAll('img[src*="pbs.twimg.com/media"]').forEach((im) => {
+      const src = (im.getAttribute('src') || '').split('&')[0];
+      if (src && media.indexOf(src) < 0) media.push(src);
+    });
+    const parts = [];
+    if (text) parts.push(text);
+    if (media.length) parts.push(media.map((u) => '![](' + u + ')').join('\n'));
+    const meta = [];
+    if (handle) meta.push('@' + handle);
+    if (date) meta.push(date);
+    if (url) meta.push(url);
+    if (meta.length) parts.push('— ' + meta.join(' · '));
+    return parts.join('\n\n');
+  }
+
+  // 分享菜单（⋯ → 分享）底部追加「复制为 Markdown」；只加一次，菜单关闭后自动随 DOM 消失
+  function markdownMenuHook() {
+    if (!S.copyMd) return;
+    const menus = document.querySelectorAll('[role="menu"]');
+    for (let i = 0; i < menus.length; i++) {
+      const m = menus[i];
+      if (m.dataset.xamMd === '1') continue;
+      const sample = m.querySelector('[role="menuitem"]');
+      if (!sample) continue;
+      m.dataset.xamMd = '1';
+      const art = (lastCaretArt && lastCaretArt.isConnected) ? lastCaretArt : m.closest('article');
+      let color = 'inherit';
+      try { color = getComputedStyle(sample).color || 'inherit'; } catch (e) {}
+      const item = document.createElement('div');
+      item.setAttribute('role', 'menuitem');
+      item.tabIndex = 0;
+      item.className = 'xam-md-item';
+      item.textContent = '📋 复制为 Markdown';
+      item.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15px;' +
+        'cursor:pointer;font-family:inherit;outline:none;color:' + color + ';';
+      item.addEventListener('mouseenter', () => { item.style.background = 'rgba(127,127,127,.12)'; });
+      item.addEventListener('mouseleave', () => { item.style.background = ''; });
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const md = tweetMarkdown(art);
+        if (!md) { renderToast('没找到推文内容'); return; }
+        try {
+          navigator.clipboard.writeText(md).then(() => {
+            renderToast('已复制 Markdown');
+            try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (err) {}
+          }).catch(() => { renderToast('复制失败，请检查剪贴板权限'); });
+        } catch (err) { renderToast('复制失败'); }
+      });
+      m.appendChild(item);
     }
   }
 
@@ -1044,48 +1174,59 @@
     return Math.min(max, Math.max(min, Math.round(n)));
   }
 
+  /* v1.9.25 面板视觉整体照扒 X Viral Monitor：暖沙奶油底 + 暖棕文字 + 22px 图标按钮。
+   * 固定浅色（不再跟随 X 深浅色），与 XVM 弹窗观感一致。 */
+  const XVM_BG = '#fffcf6', XVM_BORDER = 'rgba(86,60,34,.18)', XVM_TEXT = '#24180f',
+    XVM_MUTED = '#6e5b4d', XVM_ACCENT = '#bf5a2a';
   const RANK_CSS = `
 :host { all: initial; }
-.rk { width: 286px; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid rgba(0,0,0,.08);
-  box-shadow: 0 8px 28px rgba(0,0,0,.14); color: #0f1419;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+.rk { width: 286px; border-radius: 14px; overflow: hidden; background: ${XVM_BG}; color: ${XVM_TEXT};
+  border: 1px solid ${XVM_BORDER};
+  box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
+  font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px; line-height: 1.35; text-align: left; }
-.rk[data-theme="dark"] { background: #16181c; border-color: rgba(255,255,255,.12); box-shadow: 0 8px 28px rgba(0,0,0,.6); color: #e7e9ea; }
-.hd { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 10px; border-bottom: 1px solid rgba(0,0,0,.06); }
-.rk[data-theme="dark"] .hd { border-bottom-color: rgba(255,255,255,.1); }
-.ttl { font-weight: 700; font-size: 12px; white-space: nowrap; }
-.cnt { opacity: .55; font-size: 10.5px; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-button.mini { border: 0; background: transparent; color: inherit; opacity: .62; font: inherit; font-size: 10.5px;
-  cursor: pointer; padding: 2px 5px; border-radius: 6px; flex: 0 0 auto; }
-button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
-.list { max-height: 46vh; overflow: auto; padding: 2px 0; }
-.row { display: flex; align-items: center; gap: 6px; padding: 5px 9px; cursor: pointer; }
-.row:hover { background: rgba(29,155,240,.1); }
-.row + .row { border-top: 1px solid rgba(127,127,127,.12); }
-.rank { width: 15px; flex: 0 0 15px; text-align: right; opacity: .5; font-variant-numeric: tabular-nums; font-size: 10.5px; }
+.rk.dragging { box-shadow: 0 16px 36px rgba(36,24,15,.32), 0 2px 6px rgba(36,24,15,.12); opacity: .96; }
+.hd { display: flex; align-items: center; gap: 6px; padding: 7px 10px 6px;
+  border-bottom: 1px solid rgba(86,60,34,.14);
+  background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0)); }
+.grip { font-size: 10px; color: #9b877a; letter-spacing: -1px; flex: 0 0 auto; }
+.ttl { font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em; white-space: nowrap; }
+.cnt { margin-left: auto; font-size: 10px; color: ${XVM_MUTED}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
+  font: inherit; font-size: 13px; line-height: 1; cursor: pointer; flex: 0 0 auto;
+  transition: background .12s, color .12s, transform .12s; }
+button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
+button.act:active { transform: translateY(1px); }
+.list { max-height: 300px; overflow-y: auto; padding: 2px 0; }
+.list::-webkit-scrollbar { width: 5px; }
+.list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2); border-radius: 2px; }
+.row { display: flex; align-items: center; gap: 6px; padding: 4px 12px; height: 24px; cursor: pointer;
+  user-select: none; -webkit-user-select: none; transition: background .12s; }
+.row:hover { background: rgba(191,90,42,.10); }
+.rank { width: 14px; flex: 0 0 14px; text-align: center; color: #6f5f55;
+  font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 600; }
 .ico { flex: 0 0 auto; font-size: 11.5px; }
-.pv { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; font-size: 11px; }
-.vel { flex: 0 0 auto; font-weight: 700; font-size: 10.5px; font-variant-numeric: tabular-nums; }
-.vel.t1 { color: #f4212e; } .vel.t2 { color: #f7931a; } .vel.t3 { color: #536471; }
-.rk[data-theme="dark"] .vel.t3 { color: #8b98a5; }
-.empty { padding: 10px; opacity: .55; font-size: 11px; }
-.ft { padding: 5px 10px 7px; font-size: 10px; opacity: .5; border-top: 1px solid rgba(127,127,127,.12); }
+.pv { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3a2b1f; font-size: 11.5px; }
+.usr { flex: 0 0 auto; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ${XVM_TEXT}; font-weight: 500; font-size: 11px; }
+.vw { flex: 0 0 auto; font-size: 10px; color: ${XVM_MUTED}; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vel { flex: 0 0 auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vel.t1 { color: #c23c1c; } .vel.t2 { color: ${XVM_ACCENT}; } .vel.t3 { color: #177638; }
+.empty { padding: 10px 12px; color: ${XVM_MUTED}; font-size: 11px; }
+.ft { padding: 5px 12px 7px; font-size: 10px; color: ${XVM_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
 .rk.fold .list, .rk.fold .ft { display: none; }
 /* 拖动：标题栏可按住移动；按钮仍是点击 */
-.hd { cursor: move; user-select: none; -webkit-user-select: none; }
-.hd button.mini { cursor: pointer; }
-.rk.dragging { opacity: .92; }
+.hd { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hd button.act { cursor: pointer; }
 .rk.docked { border-radius: 10px; }
 /* 连线选中行 */
-.row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px #bf5a2a; }
-.row.sel:hover { background: rgba(191,90,42,.2); }
-/* 可选列：用户名 / 总浏览量 */
-.usr { flex: 0 0 auto; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .6; font-size: 10.5px; }
-.vw { flex: 0 0 auto; opacity: .65; font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px ${XVM_ACCENT}; border-radius: 6px; }
+.row.sel:hover { background: rgba(191,90,42,.18); }
 /* 设置面板（shadow 内 fixed 定位，挂在榜单旁） */
-.setp { position: fixed; z-index: 3; width: 254px; padding: 10px 12px 8px; background: #fff; border: 1px solid rgba(0,0,0,.08);
-  border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); font-family: inherit; font-size: 12px; color: #0f1419; }
-.setp[data-theme="dark"] { background: #1c1f23; border-color: rgba(255,255,255,.12); color: #e7e9ea; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.setp { position: fixed; z-index: 3; width: 254px; padding: 10px 12px 8px; background: ${XVM_BG};
+  border: 1px solid ${XVM_BORDER}; border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
+  font-family: inherit; font-size: 12px; color: ${XVM_TEXT}; }
 .shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
 .sttl { font-weight: 700; font-size: 12px; }
 .ssec { font-weight: 700; font-size: 11.5px; margin: 9px 0 4px; }
@@ -1094,10 +1235,10 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
 .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin: 2px 0 4px; }
 .slab { display: flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; cursor: pointer; min-width: 0; }
 .slab small { display: block; opacity: .55; font-size: 10px; font-weight: 400; white-space: normal; }
-.setp input[type="number"] { width: 54px; border: 1px solid rgba(127,127,127,.4); border-radius: 6px; padding: 2px 6px;
+.setp input[type="number"] { width: 54px; border: 1px solid rgba(86,60,34,.32); border-radius: 6px; padding: 2px 6px;
   font: inherit; background: transparent; color: inherit; }
-.setp input[type="checkbox"] { accent-color: #1d9bf0; margin: 0; flex: 0 0 auto; }
-.shint { opacity: .5; font-size: 10px; margin-top: 8px; }
+.setp input[type="checkbox"] { accent-color: ${XVM_ACCENT}; margin: 0; flex: 0 0 auto; }
+.shint { opacity: .55; font-size: 10px; margin-top: 8px; color: ${XVM_MUTED}; }
 `;
 
   function rankPosResolved() {
@@ -1267,10 +1408,10 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankWrap.className = 'rk';
     rankWrap.setAttribute('data-theme', detectTheme());
     rankWrap.innerHTML =
-      '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="ttl">🏆 本页热门</span><span class="cnt"></span>' +
-      '<button class="mini" data-act="set" title="热度榜设置">⚙</button>' +
-      '<button class="mini" data-act="fold">收起</button>' +
-      '<button class="mini" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）">✕</button></div>' +
+      '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span><span class="ttl">🔥 本页热门</span><span class="cnt"></span>' +
+      '<button class="act" data-act="set" title="热度榜设置">⚙</button>' +
+      '<button class="act" data-act="fold" title="收起 / 展开">▾</button>' +
+      '<button class="act" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）">✕</button></div>' +
       '<div class="list"></div>' +
       '<div class="ft">按平均每小时浏览排序 · 点击行连线到该推文</div>';
     rankRoot.appendChild(st);
@@ -1434,7 +1575,7 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     if (!rankWrap) return;
     rankWrap.classList.toggle('fold', !!rankCollapsed);
     const b = rankWrap.querySelector('[data-act="fold"]');
-    if (b) b.textContent = rankCollapsed ? '展开' : '收起';
+    if (b) b.textContent = rankCollapsed ? '▸' : '▾';
   }
 
   function dropRank() {
@@ -1612,50 +1753,50 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       return;
     }
     const C = S.rankCols || {};
-    const showUser = C.user !== false, showViews = C.views !== false;
+    const order = Array.isArray(S.rankColOrder) && S.rankColOrder.length
+      ? S.rankColOrder : ['rank', 'icon', 'user', 'preview', 'views', 'vel'];
     top.forEach((r, i) => {
       const tier = heatTier(r.vph);
       const row = document.createElement('div');
       row.className = 'row';
       row.setAttribute('data-id', r.id);
       row.title = '浏览 ' + fmtFans(r.d.v) + ' · 发布于 ' + new Date(r.d.ts).toLocaleString('zh-CN');
-      if (C.rank !== false) {
-        const rk = document.createElement('span');
-        rk.className = 'rank';
-        rk.textContent = String(i + 1);
-        row.appendChild(rk);
-      }
-      if (C.icon !== false) {
-        const ic = document.createElement('span');
-        ic.className = 'ico';
-        ic.textContent = tier.icon;
-        row.appendChild(ic);
-      }
-      if (showUser) {
-        const us = document.createElement('span');
-        us.className = 'usr';
-        us.textContent = '@' + (r.handle || '');
-        row.appendChild(us);
-      }
-      if (C.preview !== false) {
-        const pv = document.createElement('span');
-        pv.className = 'pv';
-        const one = (r.text || '').replace(/\s+/g, ' ').trim();
-        pv.textContent = one ? (one.length > 46 ? one.slice(0, 46) + '…' : one) : ('@' + (r.handle || ''));
-        row.appendChild(pv);
-      }
-      if (showViews) {
-        const vw = document.createElement('span');
-        vw.className = 'vw';
-        vw.textContent = '👁' + fmtFans(r.d.v);
-        row.appendChild(vw);
-      }
-      if (C.vel !== false) {
-        const vel = document.createElement('span');
-        vel.className = 'vel ' + (tier.min >= 1000 ? 't1' : tier.min >= 100 ? 't2' : 't3');
-        vel.textContent = fmtVph(r.vph) + '/h';
-        row.appendChild(vel);
-      }
+      order.forEach((col) => {
+        if (C[col] === false) return;
+        if (col === 'rank') {
+          const rk = document.createElement('span');
+          rk.className = 'rank';
+          rk.textContent = String(i + 1);
+          row.appendChild(rk);
+        } else if (col === 'icon') {
+          const ic = document.createElement('span');
+          ic.className = 'ico';
+          ic.textContent = tier.icon;
+          row.appendChild(ic);
+        } else if (col === 'user') {
+          const us = document.createElement('span');
+          us.className = 'usr';
+          us.textContent = '@' + (r.handle || '');
+          row.appendChild(us);
+        } else if (col === 'preview') {
+          const pv = document.createElement('span');
+          pv.className = 'pv';
+          const one = (r.text || '').replace(/\s+/g, ' ').trim();
+          pv.textContent = one ? (one.length > 46 ? one.slice(0, 46) + '…' : one) : ('@' + (r.handle || ''));
+          row.appendChild(pv);
+        } else if (col === 'views') {
+          const vw = document.createElement('span');
+          vw.className = 'vw';
+          vw.textContent = '👁' + fmtFans(r.d.v);
+          row.appendChild(vw);
+        } else if (col === 'vel') {
+          const vel = document.createElement('span');
+          const cls = tier.name === '爆款' ? 't1' : tier.name === '上升' ? 't2' : 't3';
+          vel.className = 'vel ' + cls;
+          vel.textContent = fmtVph(r.vph) + '/h';
+          row.appendChild(vel);
+        }
+      });
       rankListEl.appendChild(row);
     });
     // 连线行被重建后重新选中 + 跟随
@@ -1678,7 +1819,7 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     rankSetEl.hidden = true;
     rankSetEl.innerHTML =
       '<div class="shead"><span class="sttl">热度榜设置</span>' +
-      '<button class="mini" data-setact="close" title="关闭">✕</button></div>' +
+      '<button class="act" data-setact="close" title="关闭">✕</button></div>' +
       '<div class="srow"><span>显示前</span><input type="number" min="3" max="20" step="1" data-set="limit"></div>' +
       '<div class="ssec">生效范围</div>' +
       '<div class="sgrid">' +
@@ -3865,68 +4006,57 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
 :host { all: initial; }
 .wrap {
   width: 306px; border-radius: 14px; overflow: hidden;
-  background: #fff; border: 1px solid rgba(0,0,0,.08);
-  box-shadow: 0 8px 28px rgba(0,0,0,.14);
-  color: #0f1419;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: ${XVM_BG}; border: 1px solid ${XVM_BORDER};
+  box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
+  color: ${XVM_TEXT};
+  font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px; line-height: 1.4;
   text-align: left;
 }
-.wrap[data-theme="dark"] {
-  background: #16181c; border-color: rgba(255,255,255,.12);
-  box-shadow: 0 8px 28px rgba(0,0,0,.6); color: #e7e9ea;
-}
-.hd { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid rgba(0,0,0,.06); }
-.wrap[data-theme="dark"] .hd { border-color: rgba(255,255,255,.08); }
-.ttl { font-weight: 700; font-size: 12.5px; letter-spacing: .2px; }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: #00ba7c; flex: 0 0 auto; }
-.dt { margin-left: auto; color: #536471; font-size: 11px; font-variant-numeric: tabular-nums; }
-.wrap[data-theme="dark"] .dt { color: #71767b; }
+.hd { display: flex; align-items: center; gap: 6px; padding: 8px 12px 7px; border-bottom: 1px solid rgba(86,60,34,.14);
+  background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0)); }
+.ttl { font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #2a7f3f; flex: 0 0 auto; }
+.dt { margin-left: auto; color: ${XVM_MUTED}; font-size: 11px; font-variant-numeric: tabular-nums; }
 .mini {
-  border: 0; background: rgba(29,155,240,.12); color: #1d9bf0;
+  border: 0; background: rgba(191,90,42,.10); color: #8f3d17;
   border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600;
   cursor: pointer; font-family: inherit;
 }
-.mini:hover { background: rgba(29,155,240,.2); }
-.sum { padding: 7px 12px 5px; color: #536471; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
-.wrap[data-theme="dark"] .sum { color: #8b98a5; }
-.sum b { color: #1d9bf0; font-variant-numeric: tabular-nums; font-weight: 700; }
-.cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #8b98a5; font-size: 10px; background: #fff; }
-.wrap[data-theme="dark"] .cols { background: #16181c; }
+.mini:hover { background: rgba(191,90,42,.16); color: #6f2f11; }
+.sum { padding: 7px 12px 5px; color: ${XVM_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.sum b { color: ${XVM_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
+.cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #9b877a; font-size: 10px; background: ${XVM_BG}; }
 .cols .c-name { flex: 1; text-align: left; }
 .cols .c-n { width: 26px; text-align: right; }
 .cols .c-f { width: 54px; text-align: right; }
 .list { max-height: 40vh; overflow-y: auto; padding: 0 6px 6px; scrollbar-width: thin; }
+.list::-webkit-scrollbar { width: 5px; }
+.list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2); border-radius: 2px; }
 .row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; }
-.row:hover { background: rgba(29,155,240,.07); }
-.row.me { background: rgba(29,155,240,.1); }
-.av { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #cfd9de; }
+.row:hover { background: rgba(191,90,42,.08); }
+.row.me { background: rgba(191,90,42,.12); }
+.av { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #e9dcc5; }
 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nm .h { color: #8b98a5; font-size: 10.5px; margin-left: 3px; }
+.nm .h { color: #9b877a; font-size: 10.5px; margin-left: 3px; }
 .n { width: 26px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 11.5px; }
-.n.f { width: 54px; font-size: 10px; font-weight: 500; color: #536471; overflow: hidden; white-space: nowrap; }
-.wrap[data-theme="dark"] .n.f { color: #8b98a5; }
-.n.z { color: #9aa4ae; font-weight: 400; }
-.n.p { color: #1d9bf0; }
-.n.c { color: #00ba7c; }
-.n.r { color: #f91880; }
-.ft { padding: 6px 12px 8px; color: #8b98a5; font-size: 10px; border-top: 1px solid rgba(0,0,0,.06); display: flex; gap: 10px; align-items: center; }
-.wrap[data-theme="dark"] .ft { border-color: rgba(255,255,255,.08); }
-.ft a { color: #1d9bf0; cursor: pointer; text-decoration: none; }
+.n.f { width: 54px; font-size: 10px; font-weight: 500; color: ${XVM_MUTED}; overflow: hidden; white-space: nowrap; }
+.n.z { color: #b3a294; font-weight: 400; }
+.n.p { color: #1d6fb8; }
+.n.c { color: #177638; }
+.n.r { color: #c23c6b; }
+.ft { padding: 6px 12px 8px; color: ${XVM_MUTED}; font-size: 10px; border-top: 1px solid rgba(86,60,34,.14); display: flex; gap: 10px; align-items: center; }
+.ft a { color: ${XVM_ACCENT}; cursor: pointer; text-decoration: none; }
 .ft a:hover { text-decoration: underline; }
-.empty { padding: 20px 14px; text-align: center; color: #8b98a5; font-size: 11px; line-height: 1.7; }
-.more { padding: 2px 12px 6px; color: #8b98a5; font-size: 10px; }
-.diag { display: none; padding: 6px 12px 8px; font-size: 10px; line-height: 1.8; color: #8b98a5; border-top: 1px solid rgba(0,0,0,.06); }
-.wrap[data-theme="dark"] .diag { border-color: rgba(255,255,255,.08); }
+.empty { padding: 20px 14px; text-align: center; color: #9b877a; font-size: 11px; line-height: 1.7; }
+.more { padding: 2px 12px 6px; color: #9b877a; font-size: 10px; }
+.diag { display: none; padding: 6px 12px 8px; font-size: 10px; line-height: 1.8; color: ${XVM_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
 .diag .dl { display: inline-block; width: 54px; }
-.diag .dv { color: #0f1419; font-variant-numeric: tabular-nums; }
-.wrap[data-theme="dark"] .diag .dv { color: #e7e9ea; }
-.diag .warn { color: #f7931a; }
+.diag .dv { color: ${XVM_TEXT}; font-variant-numeric: tabular-nums; }
+.diag .warn { color: #b8782e; }
 .wrap.diag-on .diag { display: block; }
-.hint { padding: 5px 8px; margin: 0 6px 6px; border-radius: 8px; background: rgba(247,147,26,.1); color: #c9720a; font-size: 10px; line-height: 1.6; }
-.wrap[data-theme="dark"] .hint { background: rgba(247,147,26,.14); color: #f7931a; }
-.toast { display: none; padding: 5px 12px; font-size: 10.5px; color: #1d9bf0; background: rgba(29,155,240,.08); border-top: 1px solid rgba(0,0,0,.04); }
-.wrap[data-theme="dark"] .toast { border-color: rgba(255,255,255,.08); }
+.hint { padding: 5px 8px; margin: 0 6px 6px; border-radius: 8px; background: rgba(184,120,46,.12); color: #9a6524; font-size: 10px; line-height: 1.6; }
+.toast { display: none; padding: 5px 12px; font-size: 10.5px; color: ${XVM_ACCENT}; background: rgba(191,90,42,.08); border-top: 1px solid rgba(86,60,34,.08); }
 .row { cursor: pointer; }
 .wrap.collapsed .sum, .wrap.collapsed .cols, .wrap.collapsed .list,
 .wrap.collapsed .ft, .wrap.collapsed .more, .wrap.collapsed .diag { display: none; }
@@ -4705,6 +4835,7 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
     ensurePanel();
     applyPanelLayout();
     detectSelf();
+    bindExtraFeatures();
     scan();
     loadSettings();
 
@@ -4713,7 +4844,7 @@ button.mini:hover { opacity: 1; background: rgba(127,127,127,.16); }
       for (let i = 0; i < muts.length; i++) {
         const t = muts[i].target;
         if (t && t.nodeType === 1 && t.closest &&
-          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link')) continue;
+          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item')) continue;
         scheduleScan(150);
         return;
       }

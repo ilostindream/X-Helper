@@ -67,6 +67,291 @@
     });
   });
 
+  /* ---------- 流速勋章：阈值 + 徽章样式（扒 XVM badge 设置） ---------- */
+
+  const HEAT_DEFAULTS = { showHeat: true, heatRise: 100, heatHot: 1000, badgeStyle: 'pill' };
+
+  function renderHeat(s) {
+    $('#qShowHeat').checked = s.showHeat !== false;
+    $('#qHeatRise').value = String(s.heatRise);
+    $('#qHeatHot').value = String(s.heatHot);
+    $('#qBadgeStyle').value = s.badgeStyle || 'pill';
+  }
+
+  $('#qShowHeat').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ showHeat: e.target.checked }, flashSaved);
+  });
+  function saveHeatThresholds() {
+    const rise = Math.max(1, parseInt($('#qHeatRise').value, 10) || 100);
+    let hot = Math.max(1, parseInt($('#qHeatHot').value, 10) || 1000);
+    if (hot <= rise) hot = rise * 10;   // 爆款档必须高于上升档
+    $('#qHeatRise').value = String(rise);
+    $('#qHeatHot').value = String(hot);
+    XAM.settings.saveSettings({ heatRise: rise, heatHot: hot }, flashSaved);
+  }
+  $('#qHeatRise').addEventListener('change', saveHeatThresholds);
+  $('#qHeatHot').addEventListener('change', saveHeatThresholds);
+  $('#qBadgeStyle').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ badgeStyle: e.target.value }, flashSaved);
+  });
+  $('#qHeatReset').addEventListener('click', () => {
+    XAM.settings.saveSettings(Object.assign({}, HEAT_DEFAULTS), (s) => { renderHeat(s); flashSaved(); });
+  });
+
+  /* ---------- 流速榜：开关 / 条数 / 显示列（拖拽排序）/ 贴边 / 重置位置（扒 XVM leaderboard 设置） ---------- */
+
+  const COL_LABELS = { rank: '排名', icon: '等级图标', user: '用户名', preview: '推文预览', views: '浏览量', vel: '流速' };
+  let colOrder = ['rank', 'icon', 'user', 'preview', 'views', 'vel'];
+  let dragCol = null;
+
+  function renderColList(s) {
+    colOrder = (s.rankColOrder && s.rankColOrder.length) ? s.rankColOrder.slice() : ['rank', 'icon', 'user', 'preview', 'views', 'vel'];
+    const ul = $('#qColList');
+    ul.textContent = '';
+    colOrder.forEach((k) => {
+      const li = document.createElement('li');
+      li.className = 'col-item';
+      li.draggable = true;
+      li.dataset.col = k;
+      const grip = document.createElement('span');
+      grip.className = 'grip';
+      grip.textContent = '⋮⋮';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !(s.rankCols && s.rankCols[k] === false);
+      const lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.textContent = COL_LABELS[k] || k;
+      li.appendChild(grip); li.appendChild(cb); li.appendChild(lbl);
+
+      cb.addEventListener('change', () => {
+        const others = Array.prototype.some.call(ul.querySelectorAll('input'), (x) => x !== cb && x.checked);
+        if (!others && !cb.checked) { cb.checked = true; return; }   // 至少保留一列
+        XAM.settings.saveSettings({ rankCols: { [k]: cb.checked } }, flashSaved);
+      });
+      li.addEventListener('dragstart', (e) => {
+        dragCol = k;
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', k); } catch (err) {}
+      });
+      li.addEventListener('dragover', (e) => { e.preventDefault(); li.classList.add('drag-over'); });
+      li.addEventListener('dragleave', () => li.classList.remove('drag-over'));
+      li.addEventListener('drop', (e) => {
+        e.preventDefault();
+        li.classList.remove('drag-over');
+        const from = dragCol;
+        dragCol = null;
+        if (!from || from === k) return;
+        const arr = colOrder.slice();
+        arr.splice(arr.indexOf(from), 1);
+        arr.splice(arr.indexOf(k), 0, from);
+        colOrder = arr;
+        XAM.settings.saveSettings({ rankColOrder: arr }, (ns) => { renderColList(ns); flashSaved(); });
+      });
+      ul.appendChild(li);
+    });
+  }
+
+  function renderRankTab(s) {
+    $('#qShowRank').checked = s.showRank !== false;
+    $('#qRankLimit').value = String(s.rankLimit || 8);
+    $('#qRankEdgeHide').checked = s.rankEdgeHide !== false;
+    renderColList(s);
+  }
+
+  $('#qShowRank').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ showRank: e.target.checked }, flashSaved);
+  });
+  $('#qRankLimit').addEventListener('change', (e) => {
+    const n = Math.min(20, Math.max(3, parseInt(e.target.value, 10) || 8));
+    e.target.value = String(n);
+    XAM.settings.saveSettings({ rankLimit: n }, flashSaved);
+  });
+  $('#qRankEdgeHide').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ rankEdgeHide: e.target.checked }, flashSaved);
+  });
+  $('#qRankResetPos').addEventListener('click', () => {
+    XAM.settings.saveSettings({ rankPosFree: null, rankHiddenEdge: null }, flashSaved);
+  });
+
+  /* ---------- 流速过滤完整设置：短推/长文子页签 + 双阈值 + 作用域（扒 XVM filter 页签） ---------- */
+
+  const RF_DEFAULTS = {
+    shortRate: 1000, shortAbs: 10000, longRate: 1000, longAbs: 10000,
+    scopeHome: false, scopeList: false, scopeProfile: false, scopeDetail: false
+  };
+  let lastS = null;
+  let rfSide = 'short';
+
+  function renderRf(s) {
+    const rf = s.rateFilter || {};
+    $('#qRfRate').value = String(rfSide === 'short' ? rf.shortRate : rf.longRate);
+    $('#qRfAbs').value = String(rfSide === 'short' ? rf.shortAbs : rf.longAbs);
+    $('#qRfHome').checked = !!rf.scopeHome;
+    $('#qRfList').checked = !!rf.scopeList;
+    $('#qRfProfile').checked = !!rf.scopeProfile;
+    $('#qRfDetail').checked = !!rf.scopeDetail;
+  }
+
+  document.querySelectorAll('#rfSubtab .subtab-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      rfSide = b.dataset.rf;
+      document.querySelectorAll('#rfSubtab .subtab-btn').forEach((x) => {
+        x.classList.toggle('on', x === b);
+      });
+      if (lastS) renderRf(lastS);
+    });
+  });
+
+  function saveRfThresholds() {
+    const rate = Math.max(0, parseInt($('#qRfRate').value, 10) || 0);
+    const abs = Math.max(0, parseInt($('#qRfAbs').value, 10) || 0);
+    const patch = rfSide === 'short'
+      ? { shortRate: rate, shortAbs: abs }
+      : { longRate: rate, longAbs: abs };
+    XAM.settings.saveSettings({ rateFilter: patch }, flashSaved);
+  }
+  $('#qRfRate').addEventListener('change', saveRfThresholds);
+  $('#qRfAbs').addEventListener('change', saveRfThresholds);
+  [['qRfHome', 'scopeHome'], ['qRfList', 'scopeList'], ['qRfProfile', 'scopeProfile'], ['qRfDetail', 'scopeDetail']]
+    .forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        XAM.settings.saveSettings({ rateFilter: { [key]: e.target.checked } }, flashSaved);
+      });
+    });
+  $('#qRfReset').addEventListener('click', () => {
+    XAM.settings.saveSettings({ rateFilter: Object.assign({}, RF_DEFAULTS) }, (s) => { lastS = s; renderRf(s); flashSaved(); });
+  });
+
+  /* ---------- 内容屏蔽：强度 / 白名单 / 黑名单 / 自定义规则（扒 XVM content-filter 弹窗） ---------- */
+
+  function renderCf(s) {
+    const cf = s.contentFilter || {};
+    document.querySelectorAll('#cfLevelBar .subtab-btn').forEach((b) => {
+      b.classList.toggle('on', b.dataset.lv === (cf.level || 'standard'));
+    });
+    $('#qCfWlFollowing').checked = cf.whitelistFollowing !== false;
+    $('#qCfWl').value = (cf.whitelistHandles || []).join(', ');
+    $('#qCfBl').value = (cf.blacklistHandles || []).join(', ');
+    renderCfRules(cf.customRules || []);
+  }
+
+  function renderCfRules(rules) {
+    const ul = $('#qCfRules');
+    ul.textContent = '';
+    if (!rules.length) {
+      const li = document.createElement('li');
+      li.className = 'empty-rule';
+      li.textContent = '暂无自定义规则';
+      ul.appendChild(li);
+      return;
+    }
+    rules.forEach((r, i) => {
+      const li = document.createElement('li');
+      const sp = document.createElement('span');
+      sp.textContent = (r.type || 'keyword') + '/' + (r.field || 'content') + '/' +
+        (r.severity || 'medium') + '：' + (r.value || '');
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = '删除这条规则';
+      del.addEventListener('click', () => {
+        const next = rules.filter((_, idx) => idx !== i);
+        XAM.settings.saveSettings({ contentFilter: { customRules: next } }, (ns) => { renderCf(ns); flashSaved(); });
+      });
+      li.appendChild(sp);
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+
+  document.querySelectorAll('#cfLevelBar .subtab-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#cfLevelBar .subtab-btn').forEach((x) => x.classList.toggle('on', x === b));
+      XAM.settings.saveSettings({ contentFilter: { level: b.dataset.lv } }, flashSaved);
+    });
+  });
+  $('#qCfWlFollowing').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ contentFilter: { whitelistFollowing: e.target.checked } }, flashSaved);
+  });
+  function parseHandles(v) {
+    return String(v || '').split(/[\n,，\s]+/)
+      .map((s) => s.replace(/@/g, '').trim().toLowerCase())
+      .filter(Boolean);
+  }
+  $('#qCfWl').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ contentFilter: { whitelistHandles: parseHandles(e.target.value) } }, flashSaved);
+  });
+  $('#qCfBl').addEventListener('change', (e) => {
+    XAM.settings.saveSettings({ contentFilter: { blacklistHandles: parseHandles(e.target.value) } }, flashSaved);
+  });
+  $('#qCfAdd').addEventListener('click', () => {
+    const type = $('#qCfType').value;
+    const field = $('#qCfField').value;
+    const severity = $('#qCfSev').value;
+    const value = $('#qCfValue').value.trim();
+    if (!value) return;
+    if (type === 'regex') {
+      try { new RegExp(value); } catch (err) { $('#qCfValue').style.borderColor = '#b14a2a'; return; }
+    }
+    $('#qCfValue').style.borderColor = '';
+    XAM.settings.getSettings((s) => {
+      const list = ((s.contentFilter && s.contentFilter.customRules) || []).slice();
+      if (list.length >= 100) return;
+      list.push({ type: type, field: field, severity: severity, value: value });
+      XAM.settings.saveSettings({ contentFilter: { customRules: list } }, (ns) => {
+        renderCf(ns);
+        $('#qCfValue').value = '';
+        flashSaved();
+      });
+    });
+  });
+
+  /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
+
+  const CHANGELOG = [
+    'v1.9.25',
+    '· 本页热门 / 今日活跃面板改暖沙奶油底（照 XVM）',
+    '· 弹窗新增「流速勋章」「流速榜」「关于」页签',
+    '· 流速勋章阈值、徽章样式可调',
+    '· 流速过滤：短推/长文双阈值 + 四种作用域',
+    '· 内容屏蔽：强度 / 白名单 / 黑名单 / 自定义规则',
+    '· 新增：复制为 Markdown、显示书签数、回车发送回复',
+    '',
+    'v1.9.24 弹窗改标签页布局，过滤页签一键开关',
+    'v1.9.23 修热榜贴边误判与悬停闪屏'
+  ].join('\n');
+
+  function applyPopupTheme(t) {
+    const v = t === 'dark' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', v);
+    document.querySelectorAll('#qThemeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  }
+
+  function renderAbout(s) {
+    applyPopupTheme(s.popupTheme);
+    $('#qCopyMd').checked = !!s.copyMd;
+    $('#qBmCount').checked = !!s.bookmarkCount;
+    $('#qEnterReply').checked = !!s.enterReply;
+  }
+
+  document.querySelectorAll('#qThemeSeg button').forEach((b) => {
+    b.addEventListener('click', () => {
+      applyPopupTheme(b.dataset.v);
+      XAM.settings.saveSettings({ popupTheme: b.dataset.v }, flashSaved);
+    });
+  });
+  [['qCopyMd', 'copyMd'], ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply']].forEach(([id, key]) => {
+    document.getElementById(id).addEventListener('change', (e) => {
+      XAM.settings.saveSettings({ [key]: e.target.checked }, flashSaved);
+    });
+  });
+  $('#qChangelogBtn').addEventListener('click', () => {
+    const pre = $('#qChangelog');
+    if (pre.hidden) { pre.textContent = CHANGELOG; pre.hidden = false; }
+    else { pre.hidden = true; }
+  });
+  try { $('#qVer').textContent = chrome.runtime.getManifest().version; } catch (e) {}
+
   /* ---------- 渲染设置 ---------- */
 
   function renderPos(v) {
@@ -165,15 +450,21 @@
   /* ---------- 启动 ---------- */
 
   XAM.settings.getSettings((s) => {
+    lastS = s;
     renderPos(s.relPos || 'name');
     renderRows(s);
     renderFilters(s);
+    renderHeat(s);
+    renderRankTab(s);
+    renderRf(s);
+    renderCf(s);
+    renderAbout(s);
   });
   renderStats();
   try {
     chrome.storage.local.get([TAB_KEY], (r) => {
       const t = r && r[TAB_KEY];
-      if (t === 'filter' || t === 'rel') activateTab(t);
+      if (['rel', 'heat', 'rank', 'filter', 'about'].indexOf(t) >= 0) activateTab(t);
     });
   } catch (e) {}
 })();

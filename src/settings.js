@@ -38,6 +38,9 @@
     },
     // 时间线增强（借鉴 BlueV 的广受欢迎功能）
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
+    heatRise: 100,            // 「上升」档阈值（views/h ≥ 此值）
+    heatHot: 1000,            // 「爆款」档阈值（views/h ≥ 此值，须大于 heatRise）
+    badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字（扒 XVM inline-classic）
     hideAds: false,           // 隐藏带广告标记的推文（BlueV 同款默认关）
     showNotes: true,          // 时间线上显示账号备注色标
     collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量下载
@@ -49,7 +52,13 @@
     rankHiddenEdge: null,     // left|right|top|bottom 贴边停靠状态（跨页记忆）
     rankEdgeHide: true,       // 拖到屏幕边缘自动贴边收起
     rankCols: { rank:true, icon:true, user:false, preview:true, views:true, vel:true },  // 显示列
+    rankColOrder: ['rank', 'icon', 'user', 'preview', 'views', 'vel'],  // 列顺序（弹窗可拖拽排序，扒 XVM）
     rankScopes: { home:true, list:true, profile:true, detail:true },   // 生效范围（页面类型）
+    // 弹窗与附加功能（扒 XVM About 页）
+    popupTheme: 'light',      // 弹窗主题 light | dark
+    copyMd: false,            // X 分享菜单加「复制为 Markdown」
+    bookmarkCount: false,     // 推文书签按钮旁显示书签数
+    enterReply: false,        // 回复框里单独按 Enter 直接发送
     // 流速过滤（扒 XVM Pro rate-filter）：不满足任一阈值条件的推文整格隐藏
     rateFilter: {
       on: false,
@@ -140,6 +149,10 @@
     });
     s.relItems = items;
     s.showHeat = s.showHeat !== false;
+    s.heatRise = clampInt(s.heatRise, 1, 100000000, 100);
+    s.heatHot = clampInt(s.heatHot, 1, 100000000, 1000);
+    if (s.heatHot <= s.heatRise) s.heatHot = s.heatRise * 10;   // 爆款档必须高于上升档
+    s.badgeStyle = s.badgeStyle === 'classic' ? 'classic' : 'pill';
     s.hideAds = !!s.hideAds;
     s.showNotes = s.showNotes !== false;
     s.collectMedia = s.collectMedia !== false;
@@ -159,6 +172,17 @@
       rankCols[k] = Object.prototype.hasOwnProperty.call(rankColsRaw, k) ? !!rankColsRaw[k] : DEFAULTS.rankCols[k] !== false;
     });
     s.rankCols = rankCols;
+    // 列顺序：只接受已知列名、去重，缺失的按默认顺序补到末尾（保证永远是完整 6 列）
+    const COL_KEYS = ['rank', 'icon', 'user', 'preview', 'views', 'vel'];
+    const orderRaw = Array.isArray(raw && raw.rankColOrder) ? raw.rankColOrder : [];
+    const order = [];
+    orderRaw.forEach((k) => { if (COL_KEYS.indexOf(k) >= 0 && order.indexOf(k) < 0) order.push(k); });
+    COL_KEYS.forEach((k) => { if (order.indexOf(k) < 0) order.push(k); });
+    s.rankColOrder = order;
+    s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
+    s.copyMd = s.copyMd === true;
+    s.bookmarkCount = s.bookmarkCount === true;
+    s.enterReply = s.enterReply === true;
     const rankScopesRaw = (raw && raw.rankScopes && typeof raw.rankScopes === 'object') ? raw.rankScopes : {};
     const rankScopes = {};
     ['home', 'list', 'profile', 'detail'].forEach((k) => {

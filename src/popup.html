@@ -14,7 +14,10 @@
   <!-- 标签栏（布局参照 X Viral Monitor 的 tab 弹窗：等宽按钮 + 选中项底部下划线） -->
   <div class="tabbar" role="tablist">
     <button type="button" class="tab-btn" role="tab" data-tab="rel" aria-selected="true">互关标记</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="heat" aria-selected="false">流速勋章</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">流速榜</button>
     <button type="button" class="tab-btn" role="tab" data-tab="filter" aria-selected="false">过滤</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">关于</button>
   </div>
 
   <!-- ============ 面板：互关标记 ============ -->
@@ -57,31 +60,160 @@
     <p class="stats" id="stats">已识别：读取中…</p>
   </section>
 
-  <!-- ============ 面板：过滤（常用开关，详细阈值仍在设置页） ============ -->
-  <section role="tabpanel" data-tab-panel="filter" data-active="0">
-    <div class="sec-t">时间线</div>
+  <!-- ============ 面板：流速勋章（阈值与徽章样式，扒 XVM badge 设置） ============ -->
+  <section role="tabpanel" data-tab-panel="heat" data-active="0">
+    <div class="row">
+      <span class="tag" style="background:#f7931a">⚡</span>
+      <div class="info"><b>显示流速勋章</b><span>推文右上角显示平均每小时浏览量</span></div>
+      <label class="sw"><input type="checkbox" id="qShowHeat"><i></i></label>
+    </div>
 
+    <div class="fld2">
+      <label class="fld">🔥 上升阈值<input type="number" id="qHeatRise" min="1" step="1"></label>
+      <label class="fld">🚀 爆款阈值<input type="number" id="qHeatHot" min="1" step="1"></label>
+    </div>
+    <p class="fld-note">每小时浏览 ≥ 上升阈值显示 🔥，≥ 爆款阈值显示 🚀，其余 🌱</p>
+
+    <div class="fld1">
+      <label class="fld">🏷️ 徽章样式
+        <select id="qBadgeStyle">
+          <option value="pill">胶囊实底</option>
+          <option value="classic">经典文字</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="btns"><button type="button" class="btn ghost" id="qHeatReset">恢复默认</button></div>
+  </section>
+
+  <!-- ============ 面板：流速榜（本页热门，扒 XVM leaderboard 设置） ============ -->
+  <section role="tabpanel" data-tab-panel="rank" data-active="0">
+    <div class="row">
+      <span class="tag" style="background:#bf5a2a">🔥</span>
+      <div class="info"><b>流速榜</b><span>当前页面推文按每小时浏览量排行，点行连线到推文</span></div>
+      <label class="sw"><input type="checkbox" id="qShowRank"><i></i></label>
+    </div>
+
+    <div class="fld1">
+      <label class="fld inline">显示前 <input type="number" id="qRankLimit" min="3" max="20" step="1"> 条推文</label>
+    </div>
+
+    <div class="sec-t">显示列（拖动排序 · 勾选显示）</div>
+    <ul class="col-list" id="qColList"></ul>
+
+    <div class="row">
+      <div class="info"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起，悬停展开</span></div>
+      <label class="sw"><input type="checkbox" id="qRankEdgeHide"><i></i></label>
+    </div>
+
+    <div class="btns">
+      <button type="button" class="btn ghost" id="qRankResetPos">重置流速榜位置</button>
+    </div>
+  </section>
+
+  <!-- ============ 面板：过滤（快捷开关 + 流速过滤完整设置，扒 XVM filter 页签） ============ -->
+  <section role="tabpanel" data-tab-panel="filter" data-active="0">
     <div class="row">
       <span class="tag" style="background:#f4212e">流速</span>
       <div class="info"><b>流速过滤</b><span>隐藏浏览量过低的推文，只留真正在传播的</span></div>
       <label class="sw"><input type="checkbox" id="qRateFilter"><i></i></label>
     </div>
 
+    <!-- 短推 / 长文 子页签（照 XVM） -->
+    <div class="subtab" id="rfSubtab" role="tablist">
+      <button type="button" class="subtab-btn on" data-rf="short">短推</button>
+      <button type="button" class="subtab-btn" data-rf="long">长文 (X Article)</button>
+    </div>
+    <div class="fld1">
+      <label class="fld">views / 分钟 ≥<input type="number" id="qRfRate" min="0" step="1"></label>
+      <label class="fld">总浏览量 ≥<input type="number" id="qRfAbs" min="0" step="1"></label>
+    </div>
+
+    <div class="sec-t">作用域</div>
+    <div class="row"><div class="info"><b>首页</b></div><label class="sw"><input type="checkbox" id="qRfHome"><i></i></label></div>
+    <div class="row"><div class="info"><b>列表</b></div><label class="sw"><input type="checkbox" id="qRfList"><i></i></label></div>
+    <div class="row"><div class="info"><b>博主主页</b></div><label class="sw"><input type="checkbox" id="qRfProfile"><i></i></label></div>
+    <div class="row"><div class="info"><b>帖子详情</b></div><label class="sw"><input type="checkbox" id="qRfDetail"><i></i></label></div>
+    <p class="fld-note">规则：若 (views/分钟 &gt; 速率阈值) 或 (总浏览量 &gt; 绝对阈值) 任一成立则显示，否则隐藏。</p>
+    <div class="btns"><button type="button" class="btn ghost" id="qRfReset">恢复默认</button></div>
+
+    <div class="sec-t">其他过滤</div>
     <div class="row">
       <span class="tag" style="background:#536471">广告</span>
       <div class="info"><b>广告过滤</b><span>隐藏带「广告 / Promoted」标记的推广推文</span></div>
       <label class="sw"><input type="checkbox" id="qHideAds"><i></i></label>
     </div>
-
-    <div class="sec-t">详情页</div>
-
     <div class="row">
       <span class="tag" style="background:#7856ff">屏蔽</span>
-      <div class="info"><b>内容屏蔽</b><span>评论区隐藏黄推 / 广告 / 引流（规则包在设置页调）</span></div>
+      <div class="info"><b>内容屏蔽</b><span>评论区隐藏黄推 / 广告 / 引流</span></div>
       <label class="sw"><input type="checkbox" id="qContentFilter"><i></i></label>
     </div>
 
-    <p class="hint">开关即时保存并作用到已打开的 X 页面。阈值、作用域、白名单与自定义规则在「全部设置 → 时间线增强」里。</p>
+    <div class="subtab" id="cfLevelBar">
+      <button type="button" class="subtab-btn" data-lv="light">宽松</button>
+      <button type="button" class="subtab-btn on" data-lv="standard">标准</button>
+      <button type="button" class="subtab-btn" data-lv="strict">严格</button>
+    </div>
+
+    <div class="row">
+      <div class="info"><b>我关注的人豁免</b><span>白名单优先于一切规则</span></div>
+      <label class="sw"><input type="checkbox" id="qCfWlFollowing"><i></i></label>
+    </div>
+
+    <div class="fld1">
+      <label class="fld">白名单账号<input type="text" id="qCfWl" placeholder="@a, @b" spellcheck="false"></label>
+      <label class="fld">黑名单账号<input type="text" id="qCfBl" placeholder="@spam1, @spam2" spellcheck="false"></label>
+    </div>
+
+    <div class="sec-t">自定义规则</div>
+    <div class="rule-row">
+      <select id="qCfType"><option value="keyword">关键词</option><option value="regex">正则</option></select>
+      <select id="qCfField"><option value="content">内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
+      <select id="qCfSev"><option value="high">高</option><option value="medium">中</option><option value="block">必屏蔽</option></select>
+    </div>
+    <div class="rule-row2">
+      <input type="text" id="qCfValue" placeholder="要匹配的文字 / 正则" spellcheck="false">
+      <button type="button" class="btn ghost" id="qCfAdd">添加</button>
+    </div>
+    <ul class="rule-list" id="qCfRules"></ul>
+
+    <p class="hint">全部即时保存并作用到已打开的 X 页面。规则强度：宽松只挡「必屏蔽」，标准加「高」，严格再加「中」。</p>
+  </section>
+
+  <!-- ============ 面板：关于（扒 XVM About 页：外观 / 附加功能 / 更新说明） ============ -->
+  <section role="tabpanel" data-tab-panel="about" data-active="0">
+    <div class="sec-t">外观</div>
+    <div class="row">
+      <div class="info"><b>弹窗主题</b><span>只影响本弹窗，不改 X 页面</span></div>
+      <div class="seg" id="qThemeSeg">
+        <button type="button" data-v="light" class="on">浅色</button>
+        <button type="button" data-v="dark">深色</button>
+      </div>
+    </div>
+
+    <div class="sec-t">其他功能</div>
+    <div class="row">
+      <span class="tag" style="background:#536471">MD</span>
+      <div class="info"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文/图片/链接</span></div>
+      <label class="sw"><input type="checkbox" id="qCopyMd"><i></i></label>
+    </div>
+    <div class="row">
+      <span class="tag" style="background:#1d6fb8">🔖</span>
+      <div class="info"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数</span></div>
+      <label class="sw"><input type="checkbox" id="qBmCount"><i></i></label>
+    </div>
+    <div class="row">
+      <span class="tag" style="background:#177638">↵</span>
+      <div class="info"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发；Shift+Enter 仍换行</span></div>
+      <label class="sw"><input type="checkbox" id="qEnterReply"><i></i></label>
+    </div>
+    <p class="fld-note">X Viral Monitor 的「感谢星图」「书签文件夹」分别依赖独立绘图引擎与 X Premium 的书签夹接口，未移植。</p>
+
+    <div class="sec-t">更新说明</div>
+    <div class="btns"><button type="button" class="btn ghost" id="qChangelogBtn">查看更新说明</button></div>
+    <pre class="changelog" id="qChangelog" hidden></pre>
+
+    <p class="ft-note">X 发展工作台 · v<span id="qVer">—</span><br>所有数据仅存本机浏览器，不上传任何服务器</p>
   </section>
 
   <footer class="ft">

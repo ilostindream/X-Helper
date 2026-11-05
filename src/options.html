@@ -167,6 +167,21 @@
               <div class="preview">
                 🚀<b>1.2k</b>/h 爆款（红） &nbsp;·&nbsp; 🔥<b>230</b>/h 上升（橙） &nbsp;·&nbsp; 🌱<b>42</b>/h 平稳（灰）
               </div>
+              <div class="row">
+                <div class="lab">上升阈值<span>每小时浏览 ≥ 此值显示 🔥</span></div>
+                <input type="number" id="heatRise" min="1" step="1" style="width:90px">
+              </div>
+              <div class="row">
+                <div class="lab">爆款阈值<span>每小时浏览 ≥ 此值显示 🚀（须大于上升阈值）</span></div>
+                <input type="number" id="heatHot" min="1" step="1" style="width:90px">
+              </div>
+              <div class="row">
+                <div class="lab">徽章样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
+                <select id="badgeStyle">
+                  <option value="pill">胶囊实底</option>
+                  <option value="classic">经典文字</option>
+                </select>
+              </div>
               <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停徽章可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
             </div>
           </div>
@@ -300,6 +315,24 @@
               <div class="row">
                 <div class="lab"><b>隐藏广告推文</b><span>识别 X 官方的推广标记；误伤时关掉即可还原</span></div>
                 <label class="sw"><input type="checkbox" id="hideAds"><i></i></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>复制为 Markdown、显示书签数、回车发送回复（扒自 X Viral Monitor）</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文 / 图片 / 链接，默认关</span></div>
+                <label class="sw"><input type="checkbox" id="copyMd"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数（数据来自页面响应），默认关</span></div>
+                <label class="sw"><input type="checkbox" id="bookmarkCount"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发送；Shift+Enter 仍换行，默认关</span></div>
+                <label class="sw"><input type="checkbox" id="enterReply"><i></i></label>
               </div>
             </div>
           </div>

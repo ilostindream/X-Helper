@@ -130,8 +130,8 @@ t('设置面板：显示前/生效范围/贴边隐藏/显示列 + 自动保存',
     assert.ok(src.includes(s), '缺少文案 ' + s);
   }
 });
-t('观察器忽略连线 SVG，避免自激扫描', () => {
-  assert.ok(src.includes("t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link')"));
+t('观察器忽略连线 SVG 与新增标记，避免自激扫描', () => {
+  assert.ok(src.includes("t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item')"));
 });
 t('applySettings：贴边开关关闭时立即展开', () => {
   assert.ok(src.includes('if (rankDock && S.rankEdgeHide === false) undockRank(true)'));
@@ -143,16 +143,11 @@ t('options.js：四角位置变更清除拖动记忆', () => {
 t('既有 8 项 AI 风格布局未受影响', () => {
   assert.ok(src.includes("'智能匹配'") && src.includes("'极简回复'") && src.includes("'赞同共鸣'"));
 });
-t('v1.9.21：流速最高档用 🚀、中档 🔥、低档 🌱', () => {
-  const m = src.match(/const HEAT_TIERS = \[([\s\S]*?)\];/);
-  assert.ok(m, '找不到 HEAT_TIERS');
-  const block = m[1];
-  const top = block.match(/min:\s*1000,\s*icon:\s*'([^']+)'/);
-  const mid = block.match(/min:\s*100,\s*icon:\s*'([^']+)'/);
-  const low = block.match(/min:\s*-1,\s*icon:\s*'([^']+)'/);
-  assert.strictEqual(top[1], '🚀', '最高档应为小火箭');
-  assert.strictEqual(mid[1], '🔥', '中档应为火苗');
-  assert.strictEqual(low[1], '🌱', '低档应为嫩芽');
+t('v1.9.21/25：流速档位 🚀最高 / 🔥中 / 🌱低，阈值读设置', () => {
+  assert.ok(src.includes("return { icon: '🚀', color: '#f4212e', name: '爆款' }"), '最高档应为小火箭');
+  assert.ok(src.includes("return { icon: '🔥', color: '#f7931a', name: '上升' }"), '中档应为火苗');
+  assert.ok(src.includes("return { icon: '🌱', color: '#536471', name: '平稳' }"), '低档应为嫩芽');
+  assert.ok(src.includes('S.heatRise') && src.includes('S.heatHot'), '阈值应来自设置');
 });
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
