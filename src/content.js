@@ -254,6 +254,12 @@
       if (typeof rp === 'number') rec.rp = rp;
       if (typeof bm === 'number') rec.bm = bm;
       meta.heat[idKey] = rec;
+      // 同时喂内存库（热榜主数据源）；容量兜底，删最早写入的
+      tweetDataStore.set(idKey, { id: idKey, handle: h, views: it.views, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : '') });
+      if (tweetDataStore.size > 6000) {
+        const k0 = tweetDataStore.keys().next().value;
+        if (k0) tweetDataStore.delete(k0);
+      }
       scheduleMetaSave();
     }
     // 媒体收集（图片原图 / 视频最高码率 mp4），供设置页批量下载
@@ -800,15 +806,16 @@
     for (let i = 0; i < arts.length; i++) {
       const art = arts[i];
       const handle = detectHandle(art);
-      if (!handle) continue;
-      const hl = handle.toLowerCase();
-      noteVisible(art, hl);
-      // 本页推文索引（热榜用）：广告推文不进榜
+      const hl = handle ? handle.toLowerCase() : '';
+      if (hl) noteVisible(art, hl);
+      // 本页推文索引（热榜跳转/预览用）：广告推文不进榜。v1.9.29 不再要求
+      // handle 探测成功——旧版在此 continue 掉的推文连热榜都不进（XVM 无此门槛）
       const tid = tweetIdOf(art);
       if (tid && !isAdArticle(art)) {
         const tx = art.querySelector('[data-testid="tweetText"]');
         pageTweets.set(tid, { el: art, text: tx ? (tx.textContent || '') : '', handle: hl });
       }
+      if (!handle) continue;
 
       if (S.showBadge) {
         let badge = art.querySelector('.xam-badge');
@@ -844,12 +851,35 @@
     scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
   }
 
-  // 推文本体 id：第一条 /status/数字 即本体（与 heatMarker 原逻辑一致）
+  // 推文本体 id（扒 XVM getTweetIdFromArticle，v1.9.29）：analytics 链接优先。
+  // 引用卡（quoted tweet）内部也有 /status/ 链接，旧「取第一条」会串到被引用推文的
+  // id —— 热榜出现过「-2,893 浏览」这种错行数据就是这个原因；analytics 链接永远
+  // 属于外层本体推文。analytics 缺失时：先查内存库命中，再退回第一条链接。
   function tweetIdOf(art) {
     if (!art) return '';
+    const own = (sel) => {
+      const list = art.querySelectorAll(sel);
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].closest('article[data-testid="tweet"]') === art) return list[i];
+      }
+      return null;
+    };
+    const an = own('a[href*="/status/"][href*="/analytics"]');
+    const m0 = an ? /\/status\/(\d+)/.exec(an.getAttribute('href') || '') : null;
+    if (m0) return m0[1];
+    const ids = [];
     const links = art.querySelectorAll('a[href*="/status/"]');
     for (let i = 0; i < links.length; i++) {
+      if (links[i].closest('article[data-testid="tweet"]') !== art) continue;
       const m = /\/status\/(\d+)/.exec(links[i].getAttribute('href') || '');
+      if (m) ids.push(m[1]);
+    }
+    for (let i = 0; i < ids.length; i++) if (tweetDataStore.has(ids[i])) return ids[i];
+    if (ids.length) return ids[0];
+    // role=article 等非标准推文卡（closest 匹配不上）：退回旧逻辑，第一条链接
+    const links2 = art.querySelectorAll('a[href*="/status/"]');
+    for (let i = 0; i < links2.length; i++) {
+      const m = /\/status\/(\d+)/.exec(links2[i].getAttribute('href') || '');
       if (m) return m[1];
     }
     return '';
@@ -894,10 +924,20 @@
   // v1.9.19 融合 X Viral Monitor：三档图标 + 悬停详情卡（浏览/互动/爆帖指数）。
   // v1.9.21 图标调整（用户指定）：最高档用 🚀，中档 🔥，即 🌱/🔥/🚀。
   // 对方从 DOM 的 aria-label 抓数，我们直接用 GraphQL 截获的 views/counts，更准且零额外请求。
+  // 流速格式（扒 XVM formatVelocity，v1.9.29）：16.3k / 1.2M —— 旧版「1.6w」
+  // 是中文万进制，与 XVM 的 k 进制对不上，用户对照截图会以为数据错了
   function fmtVph(v) {
-    if (v < 10) return v.toFixed(1).replace(/\.0$/, '');
-    if (v < 10000) return String(Math.round(v));
-    return (v / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
+    if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
+    if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
+    return String(Math.round(v));
+  }
+
+  // 浏览量格式（扒 XVM formatViews）：23.1k / 1.3M
+  function fmtViews(n) {
+    if (typeof n !== 'number' || !isFinite(n) || n <= 0) return '0';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+    return String(n);
   }
 
   // 档位阈值可在弹窗/设置页调（heatRise / heatHot，扒 XVM 的阈值设置）
@@ -988,7 +1028,9 @@
       if (el) el.remove();
       return;
     }
-    const hours = Math.max((Date.now() - d.ts) / 3600000, 0.5);
+    // 0.1h 下限照 XVM computeScore：旧版 0.5h 会把 30 分钟内新帖的速度砍到
+    // 1/5 以下（62 浏览 9 分钟的帖子 XVM 显 419/h、我们只有 124/h）
+    const hours = Math.max((Date.now() - d.ts) / 3600000, 0.1);
     const vph = d.v / hours;
     const tier = heatTier(vph);
     const txt = fmtVph(vph);
@@ -1628,6 +1670,10 @@
    */
 
   let pageTweets = new Map();          // id -> { el, text, handle }
+  // 内存级推文数据库（扒 XVM tweetDataStore，v1.9.29）：API 截获（inject.js）是主通道，
+  // DOM 兜底（analytics aria-label）也会写入。旧版热榜只认 meta.heat 且要求
+  // handle 探测成功，API 没截到的推文整条缺席——这就是「XVM 榜上更多」的根因
+  const tweetDataStore = new Map();    // id -> { id, handle, views, ts, text }
   let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null, rankRszEl = null;
   let rankCollapsed = false, rankClosed = false, rankTimer = null, lastShowRank = null, rankResize = null;
   let rankSetEl = null;                // 设置面板（挂在同一 shadow 里）
@@ -1674,6 +1720,10 @@ button.act { display: inline-flex; align-items: center; justify-content: center;
   transition: background .12s, color .12s, transform .12s; }
 button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
 button.act:active { transform: translateY(1px); }
+/* 返回之前位置按钮（扒 XVM .xvm-lb-back）：跳转到榜单推文后才出现 */
+button.act.back { color: #bf5a2a; }
+button.act.back:hover { background: rgba(191,90,42,.14); color: #8f3d17; }
+button.act[hidden] { display: none; }
 .list { max-height: 300px; overflow-y: auto; padding: 2px 0; }
 /* 滚动条平时隐形、悬停面板才浮现 4px 细条（常驻长条太抢眼，用户反馈） */
 .list::-webkit-scrollbar { width: 4px; }
@@ -1987,9 +2037,12 @@ button.act:active { transform: translateY(1px); }
     rankWrap.setAttribute('data-theme', detectTheme());
     rankWrap.innerHTML =
       '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span><span class="ttl">🔥 本页热门</span><span class="cnt"></span>' +
-      '<button class="act" data-act="set" title="热度榜设置">⚙</button>' +
+      // 返回之前位置（扒 XVM savedScrollY + .xvm-lb-back，SVG 原样照抄）：跳转榜单推文后才出现
+      '<button class="act back" data-act="back" title="返回之前的滚动位置" hidden>' +
+      '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
+      '<button class="act" data-act="set" title="热度榜设置"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>' +
       '<button class="act" data-act="fold" title="收起 / 展开">▾</button>' +
-      '<button class="act" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）">✕</button></div>' +
+      '<button class="act" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>' +
       '<div class="list"></div>' +
       '<div class="ft">按平均每小时浏览排序 · 点击行连线到该推文</div>';
     rankRoot.appendChild(st);
@@ -2007,6 +2060,9 @@ button.act:active { transform: translateY(1px); }
     rankRszEl.title = '拖动调整面板高度';
     rankRoot.appendChild(rankRszEl);
     installRankResize();
+    // 返回按钮：按住不能触发面板拖动（扒 XVM installLeaderboardBackButton）
+    const backBtn = rankWrap.querySelector('[data-act="back"]');
+    if (backBtn) backBtn.addEventListener('mousedown', (e) => e.stopPropagation());
     rankWrap.addEventListener('click', (e) => {
       const t = e.target;
       if (!t || !t.getAttribute) return;
@@ -2015,6 +2071,7 @@ button.act:active { transform: translateY(1px); }
       const act = t.getAttribute('data-act');
       if (act === 'fold') { rankCollapsed = !rankCollapsed; applyRankFold(); }
       else if (act === 'close') { rankClosed = true; rankHost.style.display = 'none'; clearRankLink(); }
+      else if (act === 'back') { rankGoBack(); }
       else if (act === 'set') { toggleRankSettings(); }
     });
     rankListEl.addEventListener('click', (e) => {
@@ -2177,6 +2234,7 @@ button.act:active { transform: translateY(1px); }
     // 状态必须一并清掉：否则重新建面板时会沿用旧的 rankDock 直接贴边（曾表现为"没靠边也收起"）
     rankDock = null; rankDockOpen = false; rankDockPinned = false; rankDockAnchor = 0;
     rankRszEl = null; rankResize = null;
+    rankSavedScrollY = null;   // 面板销毁时清掉「返回位置」记忆
     if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
 
@@ -2273,22 +2331,90 @@ button.act:active { transform: translateY(1px); }
     document.head.appendChild(stl);
   }
 
+  // —— 返回之前的滚动位置（扒 XVM savedScrollY，v1.9.29）——
+  // 跳转榜单推文时记住当前位置（只记第一个，按返回键前不覆盖），点 ↺ 平滑滚回
+  let rankSavedScrollY = null;
+  function rankBackVisible(v) {
+    if (!rankWrap) return;
+    const b = rankWrap.querySelector('[data-act="back"]');
+    if (!b) return;
+    if (v) b.removeAttribute('hidden');
+    else b.setAttribute('hidden', '');
+  }
+  function rankGoBack() {
+    if (rankSavedScrollY === null) return;
+    const target = rankSavedScrollY;
+    rankSavedScrollY = null;
+    rankBackVisible(false);
+    clearRankLink();
+    window.scrollTo({ top: target, behavior: 'smooth' });
+  }
+
   // 点击榜单行：滚动到推文并画连线（替代旧的纯高亮闪烁）
+  // v1.9.29 补 XVM 的 pageY 兜底：推文被虚拟列表回收时，按采集时记忆的页面
+  // 坐标滚回去，并挂 MutationObserver 最多等 12s，等 X 重新渲染出来再连线
   function jumpToTweet(id, rowEl) {
     const rec = pageTweets.get(String(id));
     let art = rec && rec.el && rec.el.isConnected ? rec.el : null;
     if (!art) art = findArticleById(id);
-    if (!art) { renderToast('该推文已滚出页面，先滚动时间线让它重新出现'); return; }
-    try { art.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    catch (e) { try { art.scrollIntoView(); } catch (e2) {} }
-    setRankLink(id, rowEl, art);
-    scheduleRankLink();
+    if (art) {
+      if (rankSavedScrollY === null) { rankSavedScrollY = window.scrollY; rankBackVisible(true); }
+      try { art.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      catch (e) { try { art.scrollIntoView(); } catch (e2) {} }
+      setRankLink(id, rowEl, art);
+      scheduleRankLink();
+      return;
+    }
+    const m = rankItemMeta.get(String(id));
+    if (!m || !isFinite(m.pageY) || m.pageY <= 0) {
+      renderToast('该推文已滚出页面，先滚动时间线让它重新出现');
+      return;
+    }
+    if (rankSavedScrollY === null) { rankSavedScrollY = window.scrollY; rankBackVisible(true); }
+    window.scrollTo({ top: Math.max(0, m.pageY - window.innerHeight / 3), behavior: 'smooth' });
+    rankWaitForTarget(String(id), rowEl);
+  }
+
+  let rankPendingJump = null;
+  function rankWaitForTarget(tweetId, itemEl) {
+    const startedAt = Date.now();
+    rankPendingJump = tweetId;
+    const tick = () => {
+      if (rankPendingJump !== tweetId) return true;
+      const a = findArticleById(tweetId);
+      if (a) {
+        rankPendingJump = null;
+        try { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        if (itemEl && itemEl.isConnected) { setRankLink(tweetId, itemEl, a); scheduleRankLink(); }
+        return true;
+      }
+      if (Date.now() - startedAt >= 12000) { rankPendingJump = null; return true; }
+      return false;
+    };
+    if (tick()) return;
+    const ob = new MutationObserver(() => { if (tick()) ob.disconnect(); });
+    ob.observe(document.body || document.documentElement, { childList: true, subtree: true });
+    setTimeout(() => { try { ob.disconnect(); } catch (e) {} tick(); }, 12400);
   }
 
   function scheduleRank() {
     if (!S.showRank || rankClosed || rankTimer) return;
     rankTimer = setTimeout(() => { rankTimer = null; renderRank(); }, 250);
   }
+
+  // 刷新节奏照 XVM（v1.9.29）：滚动节流 250ms + 每 2s 兜底重渲染。旧版只靠
+  // 扫描触发，而扫描在滚动中会被主动推迟（虚拟列表保护），导致滚动时热榜
+  // 又慢又不全；capture 捕获内层滚动容器，2s 定时兜底让速度/排名随时间前进
+  let rankLbTick = false;
+  window.addEventListener('scroll', () => {
+    if (!booted || !S.showRank || rankClosed || rankLbTick) return;
+    rankLbTick = true;
+    setTimeout(() => { rankLbTick = false; scheduleRank(); }, 250);
+  }, { capture: true, passive: true });
+  setInterval(() => {
+    if (!booted || !S.showRank || rankClosed || !rankScopeOn()) return;
+    scheduleRank();
+  }, 2000);
 
   // 当前页面类型（生效范围）：home=首页/推荐流 list=列表/搜索 profile=个人主页 detail=推文详情页
   let rankLastRealType = 'home';   // 最近一次「真实页面」的类型；X 浮层路由期间沿用
@@ -2312,6 +2438,105 @@ button.act:active { transform: translateY(1px); }
     return !!t && S.rankScopes && S.rankScopes[t] !== false;
   }
 
+  // —— 采集三件套（扒 XVM，v1.9.29）——
+  // 隐藏判定（对应 XVM isLeaderboardArticleHidden）：被自家流速过滤隐藏、
+  // 或整格 display:none 的推文不进榜
+  function isRankArticleHidden(art) {
+    if (art.dataset && art.dataset.xamRate === '1') return true;
+    const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
+    if ((cell.style && cell.style.display === 'none') || (art.style && art.style.display === 'none')) return true;
+    return false;
+  }
+
+  // DOM 兜底（扒 XVM getTweetDataForArticle）：API 没截到的推文，从 analytics
+  // 链接的 aria-label 读精确浏览量、time[datetime] 读发布时间。XVM 榜上那些
+  // 「我们没有」的推文就是靠这条路进榜的；结果也写回内存库供复用
+  function rankDataForArticle(art, id) {
+    const api = tweetDataStore.get(id);
+    if (api && typeof api.views === 'number' && api.ts > 0) return api;
+    const p = art.parentElement;
+    if (!p || !p.closest('article[data-testid="tweet"]')) return null;
+    const own = (sel) => {
+      const list = art.querySelectorAll(sel);
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].closest('article[data-testid="tweet"]') === art) return list[i];
+      }
+      return null;
+    };
+    const readCount = (el) => {
+      const m = String((el && el.getAttribute('aria-label')) || '').match(/\d[\d.,\s\u00a0\u202f]*/);
+      return m ? (parseInt(m[0].replace(/\D/g, ''), 10) || 0) : 0;
+    };
+    const time = own('time[datetime]');
+    const analytics = own('a[href*="/status/' + id + '/analytics"]');
+    if (!time || !analytics) return null;
+    const views = readCount(analytics);
+    const ts = Date.parse(time.getAttribute('datetime') || '');
+    if (!views || !isFinite(ts)) return null;
+    const rec = { id: id, handle: '', views: views, ts: ts, text: '' };
+    const tx = own('[data-testid="tweetText"]');
+    if (tx) rec.text = tx.textContent || '';
+    tweetDataStore.set(id, rec);
+    return rec;
+  }
+
+  // 显示名 / @handle（扒 XVM getAuthorInfo）：显示名对人眼更友好
+  function rankAuthorOf(art) {
+    const un = art.querySelector('[data-testid="User-Name"]');
+    let display = '', handle = '';
+    if (un) {
+      const spans = un.querySelectorAll('span');
+      for (let i = 0; i < spans.length; i++) {
+        const t = (spans[i].textContent || '').trim();
+        if (!handle && t.charAt(0) === '@') handle = t;
+        else if (!display && t && t.charAt(0) !== '@' && t !== '·') display = t;
+        if (handle && display) break;
+      }
+    }
+    return { display: display, handle: handle };
+  }
+
+  // 本页推文采集（扒 XVM collectRanked）：DOM 里的推文 × 内存库（API 主通道 +
+  // DOM 兜底），流速 = 浏览量 / 存在时长，0.1h 下限与 XVM 一致
+  const rankItemMeta = new Map();   // id -> { pageY }（滚出虚拟列表后按坐标滚回）
+  function collectRanked() {
+    const out = [];
+    const seen = new Set();
+    const arts = document.querySelectorAll('article[data-testid="tweet"]');
+    for (let i = 0; i < arts.length; i++) {
+      const art = arts[i];
+      if (isRankArticleHidden(art)) continue;
+      const id = tweetIdOf(art);
+      if (!id || seen.has(id)) continue;
+      if (isAdArticle(art)) continue;
+      const d = rankDataForArticle(art, id);
+      if (!d) continue;
+      seen.add(id);
+      const hours = Math.max((Date.now() - d.ts) / 3600000, 0.1);   // XVM 同款 0.1h 下限
+      const rec = pageTweets.get(id);
+      let handle = rec && rec.handle ? '@' + rec.handle : '';
+      let text = rec ? (rec.text || '') : '';
+      if (!handle) {
+        const a = rankAuthorOf(art);
+        handle = a.display || a.handle || '';
+      }
+      if (!text) {
+        const tx = art.querySelector('[data-testid="tweetText"]');
+        text = tx ? (tx.textContent || '') : '';
+      }
+      let pageY = 0;
+      try { pageY = window.scrollY + art.getBoundingClientRect().top; } catch (e) {}
+      rankItemMeta.set(id, { pageY: pageY });
+      if (rankItemMeta.size > 3000) {
+        const k0 = rankItemMeta.keys().next().value;
+        if (k0) rankItemMeta.delete(k0);
+      }
+      out.push({ id: id, vph: d.views / hours, views: d.views, ts: d.ts, handle: handle, text: text });
+    }
+    out.sort((a, b) => b.vph - a.vph);
+    return out;
+  }
+
   function renderRank() {
     if (!S.showRank || rankClosed || !rankScopeOn()) {
       if (rankHost) rankHost.style.display = 'none';
@@ -2323,14 +2548,7 @@ button.act:active { transform: translateY(1px); }
     if (!rankHost || !rankWrap) return;
     injectRankPageStyle();
 
-    const rows = [];
-    pageTweets.forEach((rec, id) => {
-      const d = meta.heat[id];
-      if (!d || typeof d.v !== 'number' || !(d.ts > 0)) return;
-      const hours = Math.max((Date.now() - d.ts) / 3600000, 0.5);
-      rows.push({ id: id, d: d, vph: d.v / hours, text: rec.text || '', handle: rec.handle || d.h || '' });
-    });
-    rows.sort((a, b) => b.vph - a.vph);
+    const rows = collectRanked();
     const top = rows.slice(0, S.rankLimit || 8);
 
     rankWrap.setAttribute('data-theme', detectTheme());
@@ -2359,7 +2577,7 @@ button.act:active { transform: translateY(1px); }
       const row = document.createElement('div');
       row.className = 'row';
       row.setAttribute('data-id', r.id);
-      row.title = '浏览 ' + fmtFans(r.d.v) + ' · 发布于 ' + new Date(r.d.ts).toLocaleString('zh-CN');
+      row.title = '浏览 ' + fmtViews(r.views) + ' · 发布于 ' + new Date(r.ts).toLocaleString('zh-CN');
       order.forEach((col) => {
         if (C[col] === false) return;
         if (col === 'rank') {
@@ -2386,7 +2604,7 @@ button.act:active { transform: translateY(1px); }
         } else if (col === 'views') {
           const vw = document.createElement('span');
           vw.className = 'vw';
-          vw.textContent = '👁' + fmtFans(r.d.v);
+          vw.textContent = '👁' + fmtViews(r.views);
           row.appendChild(vw);
         } else if (col === 'vel') {
           const vel = document.createElement('span');

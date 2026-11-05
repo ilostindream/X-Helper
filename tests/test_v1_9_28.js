@@ -105,8 +105,9 @@ t('CSS：热区光标 / 小条外观 / 贴边与折叠时隐藏', () => {
 /* ---------------- 4. 版本 ---------------- */
 console.log('\n[4] 版本');
 
-t('manifest 版本 1.9.28，弹窗 CHANGELOG 有条目', () => {
-  assert.strictEqual(manifest.version, '1.9.28');
+t('manifest 版本不低于 1.9.28，弹窗 CHANGELOG 有条目', () => {
+  const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] - y[i]; } return 0; };
+  assert.ok(cmp(manifest.version, '1.9.28') >= 0, '实际 ' + manifest.version);
   assert.ok(popupJs.includes("'v1.9.28'"), 'CHANGELOG 缺 v1.9.28');
 });
 
