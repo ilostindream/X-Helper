@@ -887,7 +887,8 @@
   }
 
   // ② 流速勋章：推文右上角显示平均每小时浏览量。
-  // v1.9.19 融合 X Viral Monitor：三档图标（🌱/🚀/🔥）+ 悬停详情卡（浏览/互动/爆帖指数）。
+  // v1.9.19 融合 X Viral Monitor：三档图标 + 悬停详情卡（浏览/互动/爆帖指数）。
+  // v1.9.21 图标调整（用户指定）：最高档用 🚀，中档 🔥，即 🌱/🔥/🚀。
   // 对方从 DOM 的 aria-label 抓数，我们直接用 GraphQL 截获的 views/counts，更准且零额外请求。
   function fmtVph(v) {
     if (v < 10) return v.toFixed(1).replace(/\.0$/, '');
@@ -896,8 +897,8 @@
   }
 
   const HEAT_TIERS = [
-    { min: 1000, icon: '🔥', color: '#f4212e', name: '爆款' },
-    { min: 100, icon: '🚀', color: '#f7931a', name: '上升' },
+    { min: 1000, icon: '🚀', color: '#f4212e', name: '爆款' },
+    { min: 100, icon: '🔥', color: '#f7931a', name: '上升' },
     { min: -1, icon: '🌱', color: '#536471', name: '平稳' }
   ];
   function heatTier(vph) {

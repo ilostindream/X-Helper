@@ -140,6 +140,17 @@ t('options.js：四角位置变更清除拖动记忆', () => {
 t('既有 8 项 AI 风格布局未受影响', () => {
   assert.ok(src.includes("'智能匹配'") && src.includes("'极简回复'") && src.includes("'赞同共鸣'"));
 });
+t('v1.9.21：流速最高档用 🚀、中档 🔥、低档 🌱', () => {
+  const m = src.match(/const HEAT_TIERS = \[([\s\S]*?)\];/);
+  assert.ok(m, '找不到 HEAT_TIERS');
+  const block = m[1];
+  const top = block.match(/min:\s*1000,\s*icon:\s*'([^']+)'/);
+  const mid = block.match(/min:\s*100,\s*icon:\s*'([^']+)'/);
+  const low = block.match(/min:\s*-1,\s*icon:\s*'([^']+)'/);
+  assert.strictEqual(top[1], '🚀', '最高档应为小火箭');
+  assert.strictEqual(mid[1], '🔥', '中档应为火苗');
+  assert.strictEqual(low[1], '🌱', '低档应为嫩芽');
+});
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
