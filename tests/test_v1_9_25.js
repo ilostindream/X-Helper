@@ -131,9 +131,11 @@ t('流速颜色改按档位名判定（tier.min 已不存在）', () => {
   assert.ok(src.includes("tier.name === '爆款' ? 't1'"), '未按档位名判色');
 });
 
-t('弹窗列列表可拖拽：draggable + drop 后保存顺序', () => {
+t('弹窗列列表可拖拽：握把 draggable + drop 后保存顺序（v1.9.25b 整行 draggable 会吞复选框点击，改为只握把可拖）', () => {
   assert.ok(popupHtml.includes('<ul class="col-list" id="qColList"></ul>'), '缺少列列表容器');
-  assert.ok(popupJs.includes('li.draggable = true'), '列项不可拖拽');
+  assert.ok(popupJs.includes('grip.draggable = true'), '握把不可拖拽');
+  assert.ok(!popupJs.includes('li.draggable = true'), '整行 draggable 会吞掉复选框点击');
+  assert.ok(popupJs.includes("lbl.setAttribute('for', cb.id)"), '文字未绑定 label，点文字无法切换');
   assert.ok(popupJs.includes('saveSettings({ rankColOrder: arr }'), '拖拽后未保存顺序');
 });
 
