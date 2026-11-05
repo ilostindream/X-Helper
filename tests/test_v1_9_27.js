@@ -157,8 +157,9 @@ t('设置热更新仍走 SET.onSettings → S = s → applySettings', () => {
 /* ---------------- 3. 版本与更新日志 ---------------- */
 console.log('\n[3] 版本与更新日志');
 
-t('manifest 版本 1.9.27', () => {
-  assert.strictEqual(manifest.version, '1.9.27');
+t('manifest 版本不低于 1.9.27', () => {
+  const cmp = (a, b) => { const pa = a.split('.').map(Number), pb = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
+  assert.ok(cmp(manifest.version, '1.9.27') >= 0, 'manifest.version = ' + manifest.version);
 });
 
 t('弹窗 CHANGELOG 有 v1.9.27 条目', () => {

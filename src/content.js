@@ -901,13 +901,14 @@
   }
 
   // 档位阈值可在弹窗/设置页调（heatRise / heatHot，扒 XVM 的阈值设置）
+  // 图标映射照 XVM：正常 🌱 / 飙升 🚀 / 爆款 🔥（v1.9.28 与用户确认对调）
   function heatTier(vph) {
     const rise = (typeof S.heatRise === 'number' && S.heatRise > 0) ? S.heatRise : 100;
     let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 1000;
     if (hot <= rise) hot = rise * 10;
-    if (vph >= hot) return { icon: '🚀', color: '#f4212e', name: '爆款' };
-    if (vph >= rise) return { icon: '🔥', color: '#f7931a', name: '上升' };
-    return { icon: '🌱', color: '#536471', name: '平稳' };
+    if (vph >= hot) return { icon: '🔥', color: '#f4212e', name: '爆款' };
+    if (vph >= rise) return { icon: '🚀', color: '#f7931a', name: '飙升' };
+    return { icon: '🌱', color: '#536471', name: '正常' };
   }
 
   // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15（同 X Viral Monitor 权重）
@@ -1627,8 +1628,8 @@
    */
 
   let pageTweets = new Map();          // id -> { el, text, handle }
-  let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null;
-  let rankCollapsed = false, rankClosed = false, rankTimer = null, lastShowRank = null;
+  let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null, rankRszEl = null;
+  let rankCollapsed = false, rankClosed = false, rankTimer = null, lastShowRank = null, rankResize = null;
   let rankSetEl = null;                // 设置面板（挂在同一 shadow 里）
   let rankLink = null, rankLinkRaf = 0;// 连线：{ id, rowEl, art, svg }
   let rankDock = null;                 // 当前贴边：left|right|top|bottom
@@ -1655,7 +1656,7 @@
     XVM_MUTED = '#6e5b4d', XVM_ACCENT = '#bf5a2a';
   const RANK_CSS = `
 :host { all: initial; }
-.rk { width: 286px; border-radius: 14px; overflow: hidden; background: ${XVM_BG}; color: ${XVM_TEXT};
+.rk { position: relative; width: 286px; border-radius: 14px; overflow: hidden; background: ${XVM_BG}; color: ${XVM_TEXT};
   border: 1px solid ${XVM_BORDER};
   box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
   font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -1693,6 +1694,21 @@ button.act:active { transform: translateY(1px); }
 .empty { padding: 10px 12px; color: ${XVM_MUTED}; font-size: 11px; }
 .ft { padding: 5px 12px 7px; font-size: 10px; color: ${XVM_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
 .rk.fold .list, .rk.fold .ft { display: none; }
+/* 四边拉伸热区 + 底部小条（扒 XVM 面板拉伸） */
+.rsz { position: absolute; z-index: 6; touch-action: none; user-select: none; }
+.rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rsz-r { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.rsz-b { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.rsz-l:hover, .rsz-r:hover { background: linear-gradient(90deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
+.rsz-r:hover { background: linear-gradient(270deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
+.rsz-t:hover { background: linear-gradient(180deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
+.rsz-b:hover { background: linear-gradient(0deg, rgba(191,90,42,.35), rgba(191,90,42,0)); }
+.rk.docked .rsz { display: none; }
+.rbar { position: fixed; z-index: 2147482990; left: 0; top: 0; width: 36px; height: 7px;
+  border-radius: 4px; background: rgba(86,60,34,.26); cursor: ns-resize; touch-action: none; }
+.rbar:hover { background: rgba(191,90,42,.55); }
+.rk.fold ~ .rbar, .rk.dragging ~ .rbar, .rk.docked ~ .rbar { display: none; }
 /* 拖动：标题栏可按住移动；按钮仍是点击 */
 .hd { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
 .hd button.act { cursor: pointer; }
@@ -1741,6 +1757,88 @@ button.act:active { transform: translateY(1px); }
   function placeRank(left, top) {
     if (!rankHost) return;
     rankHost.style.cssText = RANK_BASE_CSS + 'left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px;';
+    syncRankBar();
+  }
+
+  /* ---------- 面板尺寸（四边拉伸 + 底部小条，扒 XVM） ---------- */
+
+  // 把记忆的尺寸套到面板上：宽度作用在 .rk，高度换算成列表 max-height
+  function applyRankSize() {
+    if (!rankWrap || !rankListEl) return;
+    rankWrap.style.width = S.rankW ? S.rankW + 'px' : '';
+    if (S.rankH) {
+      const hd = rankWrap.querySelector('.hd'), ft = rankWrap.querySelector('.ft');
+      const chrome = (hd ? hd.offsetHeight : 0) + (ft ? ft.offsetHeight : 0) + 10;   // 头尾 + 列表上下 padding + 边框
+      rankListEl.style.maxHeight = Math.max(60, S.rankH - chrome) + 'px';
+    } else {
+      rankListEl.style.maxHeight = '';
+    }
+  }
+
+  // 底部小条始终贴在面板下缘中点（贴边/折叠/拖动中由 CSS 或此处隐藏）
+  function syncRankBar() {
+    if (!rankRszEl || !rankWrap) return;
+    if (rankDock || rankCollapsed || rankDragging) { rankRszEl.style.display = 'none'; return; }
+    const r = rankWrap.getBoundingClientRect();
+    rankRszEl.style.display = 'block';
+    rankRszEl.style.left = Math.round(r.left + r.width / 2 - 18) + 'px';
+    rankRszEl.style.top = Math.round(r.bottom + 3) + 'px';
+  }
+
+  function installRankResize() {
+    if (!rankWrap) return;
+    const start = (dir, e) => {
+      if (e.button !== 0) return;
+      const r = rankWrap.getBoundingClientRect();
+      const hd = rankWrap.querySelector('.hd'), ft = rankWrap.querySelector('.ft');
+      rankResize = {
+        dir: dir,
+        rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        w0: r.width, h0: r.height,
+        chrome: (hd ? hd.offsetHeight : 0) + (ft ? ft.offsetHeight : 0) + 10
+      };
+      if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+      try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const move = (e) => {
+      const st = rankResize;
+      if (!st) return;
+      let w = st.w0, h = st.h0;
+      if (st.dir === 'r') w = e.clientX - st.rect.left;
+      else if (st.dir === 'l') w = st.rect.right - e.clientX;
+      else if (st.dir === 't') h = st.rect.bottom - e.clientY;
+      else h = e.clientY - st.rect.top;   // b / 底部小条
+      w = Math.min(560, Math.max(240, Math.round(w)));
+      h = Math.min(window.innerHeight - st.rect.top - 8, Math.max(170, Math.round(h)));
+      S.rankW = w; S.rankH = h;
+      applyRankSize();
+      if (st.dir === 'l') placeRank(clampRankX(e.clientX), clampRankY(st.rect.top));
+      else if (st.dir === 't') placeRank(clampRankX(st.rect.left), clampRankY(st.rect.bottom - h));
+      else applyRankLayout();   // r / b / bar：左上角不动，重放布局夹紧
+      positionRankSettings();
+      scheduleRankLink();
+      e.preventDefault();
+    };
+    const up = () => {
+      if (!rankResize) return;
+      rankResize = null;
+      try { SET.saveSettings({ rankW: S.rankW, rankH: S.rankH }); } catch (e) {}   // 尺寸记忆跨页生效
+      applyRankLayout();
+    };
+    rankWrap.querySelectorAll('.rsz').forEach((h) => {
+      h.addEventListener('pointerdown', (e) => start(h.dataset.rsz, e));
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up);
+      h.addEventListener('pointercancel', up);
+    });
+    if (rankRszEl) {
+      rankRszEl.addEventListener('pointerdown', (e) => start('bar', e));
+      rankRszEl.addEventListener('pointermove', move);
+      rankRszEl.addEventListener('pointerup', up);
+      rankRszEl.addEventListener('pointercancel', up);
+    }
   }
 
   /* 贴边模型（v1.9.23 重写，修两个 bug）
@@ -1841,6 +1939,7 @@ button.act:active { transform: translateY(1px); }
 
   function applyRankLayout() {
     if (!rankHost) return;
+    applyRankSize();   // 恢复记忆的面板尺寸（四边拉伸后保存的 rankW/rankH）
     // 从设置恢复贴边状态（跨页记忆）；开关被关掉则就地展开
     if (!rankDock && S.rankHiddenEdge) {
       if (S.rankEdgeHide === false) { S.rankHiddenEdge = null; try { SET.saveSettings({ rankHiddenEdge: null }); } catch (e) {} }
@@ -1872,6 +1971,7 @@ button.act:active { transform: translateY(1px); }
     else if (p === 'tl') css += 'left:' + leftAnchor() + 'px;top:' + off + 'px;';
     else css += 'right:' + off + 'px;top:' + off + 'px;';
     rankHost.style.cssText = css;
+    syncRankBar();
   }
 
   function ensureRank() {
@@ -1895,6 +1995,18 @@ button.act:active { transform: translateY(1px); }
     rankRoot.appendChild(st);
     rankRoot.appendChild(rankWrap);
     rankListEl = rankWrap.querySelector('.list');
+    // 四边拉伸热区 + 底部小条（扒 XVM 面板拉伸）
+    ['l', 'r', 't', 'b'].forEach((d) => {
+      const h = document.createElement('div');
+      h.className = 'rsz rsz-' + d;
+      h.dataset.rsz = d;
+      rankWrap.appendChild(h);
+    });
+    rankRszEl = document.createElement('div');
+    rankRszEl.className = 'rbar';
+    rankRszEl.title = '拖动调整面板高度';
+    rankRoot.appendChild(rankRszEl);
+    installRankResize();
     rankWrap.addEventListener('click', (e) => {
       const t = e.target;
       if (!t || !t.getAttribute) return;
@@ -2054,6 +2166,7 @@ button.act:active { transform: translateY(1px); }
     rankWrap.classList.toggle('fold', !!rankCollapsed);
     const b = rankWrap.querySelector('[data-act="fold"]');
     if (b) b.textContent = rankCollapsed ? '▸' : '▾';
+    syncRankBar();   // 内联 display 会盖过 CSS 兄弟选择器，折叠态必须显式隐藏小条
   }
 
   function dropRank() {
@@ -2063,6 +2176,7 @@ button.act:active { transform: translateY(1px); }
     hideRankSettings();
     // 状态必须一并清掉：否则重新建面板时会沿用旧的 rankDock 直接贴边（曾表现为"没靠边也收起"）
     rankDock = null; rankDockOpen = false; rankDockPinned = false; rankDockAnchor = 0;
+    rankRszEl = null; rankResize = null;
     if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
 
@@ -2276,7 +2390,7 @@ button.act:active { transform: translateY(1px); }
           row.appendChild(vw);
         } else if (col === 'vel') {
           const vel = document.createElement('span');
-          const cls = tier.name === '爆款' ? 't1' : tier.name === '上升' ? 't2' : 't3';
+          const cls = tier.name === '爆款' ? 't1' : tier.name === '飙升' ? 't2' : 't3';
           vel.className = 'vel ' + cls;
           vel.textContent = fmtVph(r.vph) + '/h';
           row.appendChild(vel);
@@ -2293,6 +2407,7 @@ button.act:active { transform: translateY(1px); }
       }
       updateRankLinkGeo();
     }
+    syncRankBar();   // 行数变化会改面板高度，小条跟着下缘走
   }
 
   /* ---------- 热榜设置面板（⚙ 按钮，shadow 内） ---------- */

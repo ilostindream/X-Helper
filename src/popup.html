@@ -14,7 +14,6 @@
   <!-- 标签栏（布局参照 X Viral Monitor 的 tab 弹窗：等宽按钮 + 选中项底部下划线） -->
   <div class="tabbar" role="tablist">
     <button type="button" class="tab-btn" role="tab" data-tab="rel" aria-selected="true">互关标记</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="heat" aria-selected="false">流速勋章</button>
     <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">流速榜</button>
     <button type="button" class="tab-btn" role="tab" data-tab="filter" aria-selected="false">过滤</button>
     <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">关于</button>
@@ -60,54 +59,68 @@
     <p class="stats" id="stats">已识别：读取中…</p>
   </section>
 
-  <!-- ============ 面板：流速勋章（阈值与徽章样式，扒 XVM badge 设置） ============ -->
-  <section role="tabpanel" data-tab-panel="heat" data-active="0">
-    <div class="row">
-      <span class="tag" style="background:#f7931a">⚡</span>
-      <div class="info"><b>显示流速勋章</b><span>推文右上角显示平均每小时浏览量</span></div>
-      <label class="sw"><input type="checkbox" id="qShowHeat"><i></i></label>
-    </div>
-
-    <div class="fld2">
-      <label class="fld">🔥 上升阈值<input type="number" id="qHeatRise" min="1" step="1"></label>
-      <label class="fld">🚀 爆款阈值<input type="number" id="qHeatHot" min="1" step="1"></label>
-    </div>
-    <p class="fld-note">每小时浏览 ≥ 上升阈值显示 🔥，≥ 爆款阈值显示 🚀，其余 🌱</p>
-
-    <div class="fld1">
-      <label class="fld">🏷️ 徽章样式
-        <select id="qBadgeStyle">
-          <option value="pill">胶囊实底</option>
-          <option value="classic">经典文字</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="btns"><button type="button" class="btn ghost" id="qHeatReset">恢复默认</button></div>
-  </section>
-
-  <!-- ============ 面板：流速榜（本页热门，扒 XVM leaderboard 设置） ============ -->
+  <!-- ============ 面板：流速榜（徽章阈值与样式 + 流速榜详情，合并布局照 XVM 流速榜页签） ============ -->
   <section role="tabpanel" data-tab-panel="rank" data-active="0">
-    <div class="row">
-      <span class="tag" style="background:#bf5a2a">🔥</span>
-      <div class="info"><b>流速榜</b><span>当前页面推文按每小时浏览量排行，点行连线到推文</span></div>
-      <label class="sw"><input type="checkbox" id="qShowRank"><i></i></label>
+    <!-- 卡片一：徽章阈值与样式 -->
+    <div class="card">
+      <div class="card-t">徽章阈值与样式</div>
+      <div class="legend">
+        <div class="lg-row"><span class="lg-ico">🌱</span><span class="lg-name">正常</span><span class="lg-th" id="lgNormal">&lt; 100/h</span></div>
+        <div class="lg-row"><span class="lg-ico">🚀</span><span class="lg-name">飙升</span><span class="lg-th" id="lgRise">100 ~ 1k/h</span></div>
+        <div class="lg-row"><span class="lg-ico">🔥</span><span class="lg-name">爆款</span><span class="lg-th" id="lgHot">≥ 1k/h</span></div>
+      </div>
+
+      <div class="row">
+        <span class="tag" style="background:#f7931a">⚡</span>
+        <div class="info"><b>显示流速勋章</b><span>推文右上角显示平均每小时浏览量</span></div>
+        <label class="sw"><input type="checkbox" id="qShowHeat"><i></i></label>
+      </div>
+
+      <div class="fld2">
+        <label class="fld">🚀 飙升阈值<input type="number" id="qHeatRise" min="1" step="1"></label>
+        <label class="fld">🔥 爆款阈值<input type="number" id="qHeatHot" min="1" step="1"></label>
+      </div>
+
+      <div class="fld1">
+        <label class="fld">🎓 徽章样式
+          <select id="qBadgeStyle">
+            <option value="pill">胶囊实底</option>
+            <option value="classic">经典文字</option>
+          </select>
+        </label>
+      </div>
+      <p class="fld-note">每小时浏览 ≥ 飙升阈值显示 🚀，≥ 爆款阈值显示 🔥，其余 🌱</p>
+
+      <div class="btns">
+        <button type="button" class="btn ghost" id="qHeatReset">重置</button>
+        <button type="button" class="btn primary" id="qHeatSave">保存</button>
+      </div>
     </div>
 
-    <div class="fld1">
-      <label class="fld inline">显示前 <input type="number" id="qRankLimit" min="3" max="20" step="1"> 条推文</label>
-    </div>
+    <!-- 卡片二：流速榜详情 -->
+    <div class="card">
+      <div class="card-t">流速榜详情</div>
+      <div class="row">
+        <span class="tag" style="background:#bf5a2a">📊</span>
+        <div class="info"><b>流速榜</b><span>当前页面推文按每小时浏览量排行，点行连线到推文</span></div>
+        <label class="sw"><input type="checkbox" id="qShowRank"><i></i></label>
+      </div>
 
-    <div class="sec-t">显示列（拖动排序 · 勾选显示）</div>
-    <ul class="col-list" id="qColList"></ul>
+      <div class="fld1">
+        <label class="fld inline">显示前 <input type="number" id="qRankLimit" min="3" max="20" step="1"> 条推文</label>
+      </div>
 
-    <div class="row">
-      <div class="info"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起，悬停展开</span></div>
-      <label class="sw"><input type="checkbox" id="qRankEdgeHide"><i></i></label>
-    </div>
+      <div class="row">
+        <div class="info"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起，悬停展开</span></div>
+        <label class="sw"><input type="checkbox" id="qRankEdgeHide"><i></i></label>
+      </div>
 
-    <div class="btns">
-      <button type="button" class="btn ghost" id="qRankResetPos">重置流速榜位置</button>
+      <div class="sec-t">拖动调整顺序 · 勾选控制显示</div>
+      <ul class="col-list" id="qColList"></ul>
+
+      <div class="btns">
+        <button type="button" class="btn ghost" id="qRankResetPos">重置流速榜位置</button>
+      </div>
     </div>
   </section>
 

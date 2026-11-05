@@ -53,6 +53,8 @@
     rankEdgeHide: true,       // 拖到屏幕边缘自动贴边收起
     rankCols: { rank:true, icon:true, user:false, preview:true, views:true, vel:true },  // 显示列
     rankColOrder: ['rank', 'icon', 'user', 'preview', 'views', 'vel'],  // 列顺序（弹窗可拖拽排序，扒 XVM）
+    rankW: null,              // 面板宽度 px（null = 默认 286；四边拉伸后记忆，扒 XVM）
+    rankH: null,              // 面板高度 px（null = 内容自适应；底部小条/下边缘拉伸后记忆）
     rankScopes: { home:true, list:true, profile:true, detail:true },   // 生效范围（页面类型）
     // 弹窗与附加功能（扒 XVM About 页）
     popupTheme: 'light',      // 弹窗主题 light | dark
@@ -180,6 +182,11 @@
     orderRaw.forEach((k) => { if (COL_KEYS.indexOf(k) >= 0 && order.indexOf(k) < 0) order.push(k); });
     COL_KEYS.forEach((k) => { if (order.indexOf(k) < 0) order.push(k); });
     s.rankColOrder = order;
+    // 面板尺寸（四边拉伸记忆）：null = 默认；有值时按范围夹紧
+    s.rankW = (raw && typeof raw.rankW === 'number' && isFinite(raw.rankW))
+      ? Math.min(560, Math.max(240, Math.round(raw.rankW))) : null;
+    s.rankH = (raw && typeof raw.rankH === 'number' && isFinite(raw.rankH))
+      ? Math.min(800, Math.max(170, Math.round(raw.rankH))) : null;
     s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
     s.copyMd = s.copyMd === true;
     s.bookmarkCount = s.bookmarkCount === true;

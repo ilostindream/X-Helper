@@ -143,10 +143,10 @@ t('options.js：四角位置变更清除拖动记忆', () => {
 t('既有 8 项 AI 风格布局未受影响', () => {
   assert.ok(src.includes("'智能匹配'") && src.includes("'极简回复'") && src.includes("'赞同共鸣'"));
 });
-t('v1.9.21/25：流速档位 🚀最高 / 🔥中 / 🌱低，阈值读设置', () => {
-  assert.ok(src.includes("return { icon: '🚀', color: '#f4212e', name: '爆款' }"), '最高档应为小火箭');
-  assert.ok(src.includes("return { icon: '🔥', color: '#f7931a', name: '上升' }"), '中档应为火苗');
-  assert.ok(src.includes("return { icon: '🌱', color: '#536471', name: '平稳' }"), '低档应为嫩芽');
+t('v1.9.21/25 流速档位阈值读设置（v1.9.28 图标照 XVM 对调：🔥最高 / 🚀中 / 🌱低）', () => {
+  assert.ok(src.includes("return { icon: '🔥', color: '#f4212e', name: '爆款' }"), '最高档应为火苗（照 XVM）');
+  assert.ok(src.includes("return { icon: '🚀', color: '#f7931a', name: '飙升' }"), '中档应为小火箭（照 XVM）');
+  assert.ok(src.includes("return { icon: '🌱', color: '#536471', name: '正常' }"), '低档应为嫩芽');
   assert.ok(src.includes('S.heatRise') && src.includes('S.heatHot'), '阈值应来自设置');
 });
 

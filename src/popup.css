@@ -268,6 +268,39 @@ body {
 .chk input:not(:checked) + i::before { opacity: .35; }
 .chk i { font-style: normal; }
 
+/* 卡片（照 XVM：页签内一张张圆角卡片，标题在卡内） */
+.card {
+  margin: 6px 10px 10px;
+  border: 1px solid rgba(86,60,34,.16);
+  border-radius: 12px;
+  background: #fffcf6;
+  overflow: hidden;
+}
+.card-t {
+  padding: 9px 14px 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #24180f;
+}
+.card .row { padding: 9px 14px; }
+.card .fld1, .card .fld2 { padding-left: 14px; padding-right: 14px; }
+.card .sec-t { padding-left: 14px; padding-right: 14px; }
+.card .btns { padding-left: 14px; padding-right: 14px; padding-bottom: 6px; }
+.card .fld-note, .card .hint { padding-left: 14px; padding-right: 14px; }
+
+/* 档位图例（照 XVM：三行 图标+名称+右对齐阈值区间） */
+.legend {
+  margin: 7px 14px 2px;
+  border: 1px solid rgba(86,60,34,.16);
+  border-radius: 9px;
+  background: rgba(191,90,42,.05);
+  padding: 5px 10px;
+}
+.lg-row { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 12px; }
+.lg-ico { flex: 0 0 auto; }
+.lg-name { font-weight: 600; color: #3a2b1f; }
+.lg-th { margin-left: auto; font-variant-numeric: tabular-nums; color: #6e5b4d; }
+
 /* 按钮 */
 .btns { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 4px; }
 .btn {
@@ -283,6 +316,8 @@ body {
 .btn:active { transform: translateY(1px); }
 .btn.ghost { background: rgba(191,90,42,.10); color: #8f3d17; }
 .btn.ghost:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
+.btn.primary { background: #bf5a2a; color: #fff; }
+.btn.primary:hover { background: #a94c20; }
 
 /* 列拖拽排序列表（照 XVM：⋮⋮ 握把 + 勾选） */
 .col-list { list-style: none; padding: 4px 16px 0; margin: 0; }
@@ -408,3 +443,8 @@ body[data-theme="dark"] .subtab { border-color: rgba(255,255,255,.16); }
 body[data-theme="dark"] .stats { border-top-color: rgba(255,255,255,.1); color: #8b98a5; }
 body[data-theme="dark"] .stats b { color: #e7e9ea; }
 body[data-theme="dark"] .rule-list li { background: rgba(191,90,42,.12); }
+body[data-theme="dark"] .card { background: #1c1f23; border-color: rgba(255,255,255,.12); }
+body[data-theme="dark"] .card-t { color: #e7e9ea; }
+body[data-theme="dark"] .legend { background: rgba(191,90,42,.10); border-color: rgba(255,255,255,.12); }
+body[data-theme="dark"] .lg-name { color: #e7e9ea; }
+body[data-theme="dark"] .lg-th { color: #8b98a5; }

@@ -67,15 +67,32 @@
     });
   });
 
-  /* ---------- 流速勋章：阈值 + 徽章样式（扒 XVM badge 设置） ---------- */
+  /* ---------- 流速勋章：阈值 + 徽章样式（扒 XVM badge 设置，与流速榜同页签） ---------- */
 
   const HEAT_DEFAULTS = { showHeat: true, heatRise: 100, heatHot: 1000, badgeStyle: 'pill' };
+
+  // 阈值缩写（照 XVM 图例：< 1k/h、1k ~ 10k/h、≥ 10k/h）
+  function fmtTh(n) {
+    if (n >= 10000) return (n / 10000).toFixed(n % 10000 ? 1 : 0).replace(/\.0$/, '') + 'w';
+    if (n >= 1000) return (n / 1000).toFixed(n % 1000 ? 1 : 0).replace(/\.0$/, '') + 'k';
+    return String(n);
+  }
+
+  function renderHeatLegend(s) {
+    const rise = Math.max(1, parseInt(s.heatRise, 10) || 100);
+    let hot = Math.max(1, parseInt(s.heatHot, 10) || 1000);
+    if (hot <= rise) hot = rise * 10;
+    $('#lgNormal').textContent = '< ' + fmtTh(rise) + '/h';
+    $('#lgRise').textContent = fmtTh(rise) + ' ~ ' + fmtTh(hot) + '/h';
+    $('#lgHot').textContent = '≥ ' + fmtTh(hot) + '/h';
+  }
 
   function renderHeat(s) {
     $('#qShowHeat').checked = s.showHeat !== false;
     $('#qHeatRise').value = String(s.heatRise);
     $('#qHeatHot').value = String(s.heatHot);
     $('#qBadgeStyle').value = s.badgeStyle || 'pill';
+    renderHeatLegend(s);
   }
 
   $('#qShowHeat').addEventListener('change', (e) => {
@@ -84,10 +101,11 @@
   function saveHeatThresholds() {
     const rise = Math.max(1, parseInt($('#qHeatRise').value, 10) || 100);
     let hot = Math.max(1, parseInt($('#qHeatHot').value, 10) || 1000);
-    if (hot <= rise) hot = rise * 10;   // 爆款档必须高于上升档
+    if (hot <= rise) hot = rise * 10;   // 爆款档必须高于飙升档
     $('#qHeatRise').value = String(rise);
     $('#qHeatHot').value = String(hot);
     XAM.settings.saveSettings({ heatRise: rise, heatHot: hot }, flashSaved);
+    renderHeatLegend({ heatRise: rise, heatHot: hot });
   }
   $('#qHeatRise').addEventListener('change', saveHeatThresholds);
   $('#qHeatHot').addEventListener('change', saveHeatThresholds);
@@ -96,6 +114,12 @@
   });
   $('#qHeatReset').addEventListener('click', () => {
     XAM.settings.saveSettings(Object.assign({}, HEAT_DEFAULTS), (s) => { renderHeat(s); flashSaved(); });
+  });
+  // 照 XVM 的「保存」按钮：改动本就即时生效，这里兜底再存一次并给出反馈
+  $('#qHeatSave').addEventListener('click', () => {
+    saveHeatThresholds();
+    const st = $('#qBadgeStyle').value;
+    XAM.settings.saveSettings({ badgeStyle: st }, flashSaved);
   });
 
   /* ---------- 流速榜：开关 / 条数 / 显示列（拖拽排序）/ 贴边 / 重置位置（扒 XVM leaderboard 设置） ---------- */
@@ -319,6 +343,13 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.28',
+    '· 「流速勋章」并入「流速榜」页签',
+    '  （照 XVM：徽章阈值与样式 + 流速榜',
+    '  详情两张卡片，含档位图例框）',
+    '· 档位图标照 XVM：🌱 正常 /',
+    '  🚀 飙升 / 🔥 爆款（原 🚀🔥 对调）',
+    '',
     'v1.9.27',
     '· 修复：回复/发帖弹窗一开本页热门',
     '  就整块消失（X 浮层路由不再误判',
@@ -489,8 +520,9 @@
   renderStats();
   try {
     chrome.storage.local.get([TAB_KEY], (r) => {
-      const t = r && r[TAB_KEY];
-      if (['rel', 'heat', 'rank', 'filter', 'about'].indexOf(t) >= 0) activateTab(t);
+      let t = r && r[TAB_KEY];
+      if (t === 'heat') t = 'rank';   // v1.9.28 流速勋章并入流速榜页签，旧记忆迁移
+      if (['rel', 'rank', 'filter', 'about'].indexOf(t) >= 0) activateTab(t);
     });
   } catch (e) {}
 })();

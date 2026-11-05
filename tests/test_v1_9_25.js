@@ -73,14 +73,14 @@ t('今日活跃面板同样换暖沙底，且暗色分支已移除', () => {
 /* ---------------- 2. 徽章阈值与样式 ---------------- */
 console.log('\n[2] 流速勋章阈值 / 徽章样式');
 
-t('heatTier 读设置、三档图标不变', () => {
+t('heatTier 读设置、三档图标（v1.9.28 照 XVM 对调）', () => {
   assert.ok(src.includes('const rise = (typeof S.heatRise === \'number\''), '未读 heatRise');
   assert.ok(src.includes('let hot = (typeof S.heatHot === \'number\''), '未读 heatHot');
-  assert.ok(src.includes("if (vph >= hot) return { icon: '🚀'"), '爆款档不是 🚀');
-  assert.ok(src.includes("if (vph >= rise) return { icon: '🔥'"), '上升档不是 🔥');
+  assert.ok(src.includes("if (vph >= hot) return { icon: '🔥'"), '爆款档不是 🔥');
+  assert.ok(src.includes("if (vph >= rise) return { icon: '🚀'"), '飙升档不是 🚀');
 });
 
-t('爆款阈值必须高于上升阈值（运行期兜底）', () => {
+t('爆款阈值必须高于飙升阈值（运行期兜底）', () => {
   assert.ok(src.includes('if (hot <= rise) hot = rise * 10;'), '缺少运行期兜底');
   assert.strictEqual(normSettings({ heatRise: 500, heatHot: 100 }).heatHot, 5000);
   assert.strictEqual(normSettings({ heatRise: 500, heatHot: 100 }).heatRise, 500);
@@ -142,11 +142,12 @@ t('弹窗列列表可拖拽：握把 draggable + drop 后保存顺序（v1.9.25b
 /* ---------------- 4. 弹窗五个页签 ---------------- */
 console.log('\n[4] 弹窗页签与内容');
 
-t('五个页签：互关标记 / 流速勋章 / 流速榜 / 过滤 / 关于', () => {
-  ['rel', 'heat', 'rank', 'filter', 'about'].forEach((k) => {
+t('四个页签：互关标记 / 流速榜 / 过滤 / 关于（v1.9.28 流速勋章并入流速榜）', () => {
+  ['rel', 'rank', 'filter', 'about'].forEach((k) => {
     assert.ok(popupHtml.includes('data-tab="' + k + '"'), '缺页签 ' + k);
     assert.ok(popupHtml.includes('data-tab-panel="' + k + '"'), '缺面板 ' + k);
   });
+  assert.ok(!popupHtml.includes('data-tab="heat"'), '流速勋章独立页签应已移除');
 });
 
 t('流速勋章页签：显示开关 / 双阈值 / 徽章样式 / 恢复默认', () => {
