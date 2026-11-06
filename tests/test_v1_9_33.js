@@ -305,6 +305,8 @@ t('options.js：所有 FL 控件都已绑定', () => {
 console.log('\n[5] 版本与文案');
 
 t('manifest 版本与 popup CHANGELOG 历史条目', () => {
-  assert.strictEqual(manifest.version, '1.9.35');
+  // 动态断言：升版本时无需再逐个改历史测试
+  assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
+  assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
   assert.ok(popupJs.includes("'v1.9.33'"), 'CHANGELOG 缺 v1.9.33');
 });

@@ -214,8 +214,10 @@ t('inject.js：countsOf 使用多源 srcs 与宽松数字解析', () => {
 });
 
 /* ---------- ④ 版本 ---------- */
-t('版本：manifest 1.9.35 且 popup CHANGELOG 含 v1.9.35', () => {
-  assert.strictEqual(manifest.version, '1.9.35');
+t('版本：manifest 与 popup CHANGELOG 一致，且含 v1.9.35 历史条目', () => {
+  // 动态断言：升版本时无需再逐个改历史测试
+  assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
+  assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
   assert.ok(popupJs.includes("'v1.9.35'"), 'popup CHANGELOG 缺 v1.9.35');
 });
 // 队列由 t() 首次调用自启动并串行排空；文件末尾不可再调 runQueue()，

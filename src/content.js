@@ -2396,6 +2396,8 @@ button.act[hidden] { display: none; }
     if (!rowEl || !rowEl.isConnected) { svg.style.display = 'none'; return; }
 
     const ir = rowEl.getBoundingClientRect(), ar = art.getBoundingClientRect();
+    // 目标被折叠/隐藏时 rect 全 0，旧逻辑会把端点算成 (0, 8) 画到屏幕左上角
+    if (ar.width < 40 || ar.height < 20) { svg.style.display = 'none'; return; }
     const startRight = (ar.left + ar.width / 2) >= (ir.left + ir.width / 2);
     const sx = startRight ? ir.right : ir.left;
     const sy = ir.top + ir.height / 2;
@@ -2458,6 +2460,7 @@ button.act[hidden] { display: none; }
     const rec = pageTweets.get(String(id));
     let art = rec && rec.el && rec.el.isConnected ? rec.el : null;
     if (!art) art = findArticleById(id);
+    if (art && !rankArticleVisible(art)) art = null;   // 幽灵节点滚不过去，改走 pageY 坐标兜底
     if (art) {
       if (rankSavedScrollY === null) { rankSavedScrollY = window.scrollY; rankBackVisible(true); }
       try { art.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -2549,6 +2552,28 @@ button.act[hidden] { display: none; }
     return false;
   }
 
+  // 幽灵 article 过滤（v1.9.36）：X 会在 DOM 里保留虚拟列表回收后的占位节点、
+  // 离屏浮层 / 折叠卡片里的推文，它们有 id、能匹配 tweetDataStore 的历史浏览量，
+  // 但 getBoundingClientRect() 全 0。混进热榜会同时造成三个症状：
+  //   ① 凭历史大 V 浏览量算出虚高流速，稳居第一，却不在当前时间线上；
+  //   ② scrollIntoView 对隐藏节点无效 → 点了「跳不过去」；
+  //   ③ 连线 endX/endY 被算成 (0, 8) → 画到屏幕左上角，像「指向浏览器外」。
+  // 判定沿用 AI 编辑器那套可见性规则；只剔除折叠/隐藏，不剔除滚出视口的正常
+  // 推文（本页热点本就统计「已加载」的推文，滚动出视口仍在榜里）。
+  function rankArticleVisible(art) {
+    if (!art || !art.isConnected) return false;
+    try {
+      const r = art.getBoundingClientRect();
+      if (r.width < 40 || r.height < 20) return false;
+      for (let n = art; n && n !== document.body; n = n.parentElement) {
+        if (n.hidden || (n.getAttribute && n.getAttribute('aria-hidden') === 'true')) return false;
+        const cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false;
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
   // DOM 兜底（扒 XVM getTweetDataForArticle）：API 没截到的推文，从 analytics
   // 链接的 aria-label 读精确浏览量、time[datetime] 读发布时间。XVM 榜上那些
   // 「我们没有」的推文就是靠这条路进榜的；结果也写回内存库供复用
@@ -2609,6 +2634,7 @@ button.act[hidden] { display: none; }
     for (let i = 0; i < arts.length; i++) {
       const art = arts[i];
       if (isRankArticleHidden(art)) continue;
+      if (!rankArticleVisible(art)) continue;   // 幽灵 article 不进榜（见函数注释）
       const id = tweetIdOf(art);
       if (!id || seen.has(id)) continue;
       if (isAdArticle(art)) continue;
