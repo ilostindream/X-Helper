@@ -667,13 +667,17 @@
     }
     // v1.9.41：纯文本徽章改成分段结构 —— 前缀一枚 📝（和流速勋章的 emoji 前缀
     // 保持同一套视觉语言），「今发 / 昨发」分别着蓝 / 紫，两个数字不用读字也能分开。
+    // v1.9.43：徽章根节点是 inline-flex（见 BADGE_CSS），flex 容器里「只含空白」
+    // 的文本节点不会生成 flex item，原先拼在两段之间的那个空格根本渲染不出来，
+    // 「今发1」「昨发5」实际是贴在一起的。改为给后续段加显式 margin-left 撑开，
+    // 空格节点仍保留，复制出来的纯文本依旧是「今发1 昨发5 评0」。
     const pal = badgePalette();
     const cToday = a ? pal.today : color;          // 灰色占位态沿用整块灰
     const cYest = a ? pal.yest : pal.muted;        // 占位态也保留一丝紫以维持区分
     const html = '<span style="' + BADGE_ICON_CSS + '">' + BADGE_ICON + '</span>' +
       '<span style="' + badgeSegCSS(cToday) + '">' + escBadge(todayTxt) + '</span>' +
-      (ystSeg ? ' <span style="' + badgeSegCSS(cYest) + '">' + escBadge(ystSeg) + '</span>' : '') +
-      (rest ? ' <span>' + escBadge(rest) + '</span>' : '');
+      (ystSeg ? ' <span style="' + BADGE_GAP_CSS + badgeSegCSS(cYest) + '">' + escBadge(ystSeg) + '</span>' : '') +
+      (rest ? ' <span style="' + BADGE_GAP_CSS + '">' + escBadge(rest) + '</span>' : '');
     // 关键：只在签名真的变化时才写 DOM。
     // 无条件重写 innerHTML 会产生 childList 变更 → 触发 MutationObserver → 再扫描 → 再重写，
     // 形成每秒数次的死循环，推文头部反复重排（表现为整条推文剧烈抖动、滚动被反复重置）。
@@ -690,13 +694,16 @@
     if (el.title !== ttl) el.title = ttl;
   }
 
-  /* ---------- 徽章分段样式（v1.9.41） / 口径提示（v1.9.42） ---------- */
+  /* ---------- 徽章分段样式（v1.9.41）/ 口径提示（v1.9.42）/ 段间距（v1.9.43） ---------- */
   // v1.9.42：徽章数字是「你刷到的」，不是「他全站发的」。用户偶尔需要全站真实
   // 发帖数时容易误读，直接把口径写进悬停提示，不额外发任何请求、不改显示文案。
   const BADGE_SCOPE_TIP = '；口径：你在时间线里刷到的，非该账号全站发帖数';
   const BADGE_ICON = '📝';
   const BADGE_ICON_CSS = 'display:inline-block!important;margin-right:3px!important;' +
     'font-size:11px!important;line-height:1!important;';
+  // v1.9.43：BADGE_CSS 用 inline-flex，段间空格不渲染（见 updateBadge 注释），
+  // 只能靠 flex item 的 margin 撑开；!important 顶住 X 自身的排版。
+  const BADGE_GAP_CSS = 'margin-left:7px!important;';
   const BADGE_PAL_LIGHT = { today: '#1d9bf0', yest: '#7856ff', muted: '#9a86c9' };
   const BADGE_PAL_DARK = { today: '#1d9bf0', yest: '#b18cff', muted: '#9a86c9' };
   function badgeSegCSS(c) {

@@ -203,6 +203,8 @@ output { color: var(--blue-d); font-weight: 600; }
 .demo-badge .demo-ico { margin-right: 3px; line-height: 1; }
 .demo-badge .demo-today { color: #1d9bf0; font-weight: 700; }
 .demo-badge .demo-yest { color: #7856ff; font-weight: 700; }
+/* v1.9.43：与 content.js BADGE_GAP_CSS（7px）保持同一段间距 */
+.demo-badge .demo-yest, .demo-badge .demo-rest { margin-left: 7px; }
 .note { font-size: 11.5px; color: var(--tx2); line-height: 1.8; margin-top: 8px; }
 .note b { color: var(--blue-d); }
 .save-hint {
