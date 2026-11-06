@@ -825,6 +825,8 @@
         const tx = art.querySelector('[data-testid="tweetText"]');
         pageTweets.set(tid, { el: art, text: tx ? (tx.textContent || '') : '', handle: hl });
       }
+      // 只看未关注：放在 handle 判定之前，保证虚拟列表复用节点时能还原旧标记
+      unfollowedFilter(art, hl);
       if (!handle) continue;
 
       if (S.showBadge) {
@@ -2336,6 +2338,7 @@ button.act[hidden] { display: none; }
     rankDock = null; rankDockOpen = false; rankDockPinned = false; rankDockAnchor = 0;
     rankResize = null;
     rankSavedScrollY = null;   // 面板销毁时清掉「返回位置」记忆
+    rankLastTop = null;        // 面板销毁时一并清掉弹窗冻结缓存，避免重开后沿用旧榜
     if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
 
@@ -2566,12 +2569,37 @@ button.act[hidden] { display: none; }
       const r = art.getBoundingClientRect();
       if (r.width < 40 || r.height < 20) return false;
       for (let n = art; n && n !== document.body; n = n.parentElement) {
-        if (n.hidden || (n.getAttribute && n.getAttribute('aria-hidden') === 'true')) return false;
+        if (n.inert || n.hidden || (n.getAttribute && n.getAttribute('aria-hidden') === 'true')) return false;
         const cs = getComputedStyle(n);
         if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false;
       }
       return true;
     } catch (e) { return false; }
+  }
+
+  // 弹窗冻结（v1.9.37）：X 打开回复/发帖弹窗时，会给底层时间线容器挂 aria-hidden，
+  // rankArticleVisible 会把全部推文判成不可见 → collectRanked 采集为空 → 热榜闪成
+  // 「本页还没有可排行的推文」。这里在弹窗遮挡期间沿用最近一次非空榜单（弹窗关闭、
+  // 时间线恢复可见后，下一次 renderRank 自动重新采集并刷新缓存）。
+  let rankLastTop = null;   // 最近一次非空 top 榜单（renderRank 内维护）
+  // 弹层 article（v1.9.38）：回复框/发帖抽屉渲染在 #layers 容器里，里面带着被回复
+  // 推文的 article——它是「可见」的，若不排除，rankTimelineMasked 会误判「时间线没
+  // 被遮挡」（v1.9.37 修复失效的直接原因）；同理它们也不该混进本页热点的榜里
+  function isModalArticle(art) {
+    try { return !!(art.closest && art.closest('#layers')); } catch (e) { return false; }
+  }
+  function rankTimelineMasked() {
+    let arts = null;
+    try { arts = document.querySelectorAll('article[data-testid="tweet"]'); } catch (e) { return false; }
+    if (!arts || !arts.length) return false;   // 时间线节点真没了（换页/卸载），不算被遮
+    let timelineSeen = false;
+    for (let i = 0; i < arts.length; i++) {
+      const art = arts[i];
+      if (isModalArticle(art)) continue;       // 弹层里的推文不代表时间线（v1.9.38）
+      timelineSeen = true;
+      if (rankArticleVisible(art)) return false;
+    }
+    return timelineSeen;                       // 时间线 article 全被遮挡 → 弹窗遮挡中
   }
 
   // DOM 兜底（扒 XVM getTweetDataForArticle）：API 没截到的推文，从 analytics
@@ -2633,6 +2661,7 @@ button.act[hidden] { display: none; }
     const arts = document.querySelectorAll('article[data-testid="tweet"]');
     for (let i = 0; i < arts.length; i++) {
       const art = arts[i];
+      if (isModalArticle(art)) continue;   // 弹层（回复框/发帖抽屉）里的推文不进本页热点（v1.9.38）
       if (isRankArticleHidden(art)) continue;
       if (!rankArticleVisible(art)) continue;   // 幽灵 article 不进榜（见函数注释）
       const id = tweetIdOf(art);
@@ -2677,8 +2706,15 @@ button.act[hidden] { display: none; }
     if (!rankHost || !rankWrap) return;
     injectRankPageStyle();
 
-    const rows = collectRanked();
-    const top = rows.slice(0, S.rankLimit || 8);
+    let top;
+    if (rankLastTop && rankLastTop.length && rankTimelineMasked()) {
+      // 回复/发帖弹窗遮挡时间线期间：沿用上一份榜单，别把热榜刷成空（v1.9.37）
+      top = rankLastTop.slice(0, S.rankLimit || 8);
+    } else {
+      const rows = collectRanked();
+      top = rows.slice(0, S.rankLimit || 8);
+      if (top.length) rankLastTop = top;
+    }
 
     rankWrap.setAttribute('data-theme', detectTheme());
     if (rankSetEl) rankSetEl.setAttribute('data-theme', detectTheme());
@@ -2941,7 +2977,8 @@ button.act[hidden] { display: none; }
 
   function rateUnhide(art) {
     const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
-    if (cell !== art) cell.style.display = '';
+    // 「只看未关注」仍标记隐藏时不能把格子还回去（两套过滤共用 cell 显隐）
+    if (cell !== art) cell.style.display = (art.dataset.xamUnfollowed === '1') ? 'none' : '';
     art.style.display = '';
     delete art.dataset.xamRate;
   }
@@ -2979,6 +3016,64 @@ button.act[hidden] { display: none; }
       log('流速过滤隐藏推文', tid, Math.round(rate) + '/min', '总' + d.v);
     } else if (keep && marked) {
       rateUnhide(art);
+    }
+  }
+
+  /* ---------- ⑤b 只看未关注（v1.9.39） ----------
+   * 首页时间线只保留「我未关注」的推文。判定源是 meta.rel（与互关标记同源，
+   * 零额外请求）；保守口径：只隐藏明确 f === true（我已关注）的推文，
+   * 关系未知、探测不到作者、自己发的推文一律保留，避免误杀与刚开启时整屏变空。
+   * 与流速过滤共用 cellInnerDiv 显隐，两处 dataset 标记互相协同。
+   */
+  let ufLastHome = false;
+  function ufHomeScope() {
+    const p = (location.pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
+    // X 回复/发帖弹窗会把地址临时改成 /compose/post、点详情变 /i/web/status/…，
+    // 底层时间线并没有换页：沿用上一次判定，避免弹窗一开就把隐藏推文全部还原（闪烁）
+    if (/^\/compose(\/|$)/.test(p) || /^\/i\/web\/status(\/|$)/.test(p)) return ufLastHome;
+    ufLastHome = (p === '/' || p === '/home');
+    return ufLastHome;
+  }
+
+  function shouldHideUnfollowed(hl) {
+    if (!hl) return false;
+    if (state.self && hl === String(state.self).toLowerCase()) return false;
+    const rel = getRel(hl);
+    return !!(rel && rel.f === true);
+  }
+
+  function unfollowedUnhide(art) {
+    const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
+    // 流速过滤仍标记隐藏时，不能把格子还回去
+    if (cell !== art) cell.style.display = (art.dataset.xamRate === '1') ? 'none' : '';
+    art.style.display = '';
+    delete art.dataset.xamUnfollowed;
+  }
+
+  function unhideAllUnfollowed() {
+    const list = document.querySelectorAll('[data-xam-unfollowed]');
+    for (let i = 0; i < list.length; i++) unfollowedUnhide(list[i]);
+  }
+
+  function unfollowedFilter(art, hl) {
+    const marked = art.dataset.xamUnfollowed === '1';
+    // 弹层（回复框 / 发帖抽屉 #layers）里的推文不属于时间线，不参与过滤
+    if (isModalArticle(art)) {
+      if (marked) unfollowedUnhide(art);
+      return;
+    }
+    if (S.onlyUnfollowed !== true || !ufHomeScope()) {
+      if (marked) unfollowedUnhide(art);
+      return;
+    }
+    const hide = shouldHideUnfollowed(hl);
+    if (hide && !marked) {
+      const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
+      cell.style.display = 'none';
+      art.dataset.xamUnfollowed = '1';
+      log('只看未关注：隐藏已关注账号推文', hl);
+    } else if (!hide && marked) {
+      unfollowedUnhide(art);
     }
   }
 
@@ -6189,6 +6284,8 @@ button.act svg { display: block; width: 16px; height: 16px; }
       if (S.bookmarkFolders === false) dropBookmarkFolders();
       // 流速过滤关闭时还原全部隐藏（开启状态的还原由扫描里的 rateFilter 逐条处理）
       if (!S.rateFilter || S.rateFilter.on !== true) unhideAllRate();
+      // 「只看未关注」关闭时立即还原；开启时由扫描逐条判定
+      if (!S.onlyUnfollowed) unhideAllUnfollowed();
       // 内容屏蔽设置变更 → 判定缓存全部作废，下次扫描重算
       cfDecisions.clear();
     });

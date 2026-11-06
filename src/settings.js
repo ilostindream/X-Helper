@@ -87,6 +87,8 @@
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
     bookmarkFolders: true,    // 悬停书签按钮弹出文件夹菜单（选文件夹/看已保存位置/新建）
+    // 只看未关注（v1.9.39）：首页时间线只保留我未关注账号的推文（默认关）
+    onlyUnfollowed: false,
     // 流速过滤（扒 XVM Pro rate-filter）：不满足任一阈值条件的推文整格隐藏
     rateFilter: {
       on: false,
@@ -248,6 +250,7 @@
       rankScopes[k] = Object.prototype.hasOwnProperty.call(rankScopesRaw, k) ? !!rankScopesRaw[k] : true;
     });
     s.rankScopes = rankScopes;
+    s.onlyUnfollowed = s.onlyUnfollowed === true;
     // 流速过滤
     const rfRaw = (raw && raw.rateFilter && typeof raw.rateFilter === 'object') ? raw.rateFilter : {};
     const rfDef = DEFAULTS.rateFilter;

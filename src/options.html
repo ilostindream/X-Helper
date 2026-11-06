@@ -222,6 +222,17 @@
           </div>
 
           <div class="card">
+            <div class="card-hd"><span class="ic">👤</span><div class="tt"><b>只看未关注</b><span>隐藏已关注账号的推文，时间线只留陌生人，用来发现新账号</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用「只看未关注」</b><span>仅首页时间线生效；关系未知、你自己发的推文一律保留</span></div>
+                <label class="sw"><input type="checkbox" id="onlyUnfollowed"><i></i></label>
+              </div>
+              <p class="note">判定依据是本扩展已积累的关注关系库（与互关标记同源，不发额外请求）。只隐藏明确判定为「我已关注」的账号；关系数据尚未加载到的推文会保留显示，避免误杀。适用于「为你推荐」流——若正在看「正在关注」时间线，开启后大部分推文被隐藏属正常现象。关闭开关会立即还原全部推文。</p>
+            </div>
+          </div>
+
+          <div class="card">
             <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">

@@ -92,6 +92,7 @@
     $('heatHot').value = String(s.heatHot);
     $('badgeStyle').value = s.badgeStyle || 'pill';
     $('hideAds').checked = s.hideAds;
+    $('onlyUnfollowed').checked = s.onlyUnfollowed === true;
     $('showNotes').checked = s.showNotes;
     $('showRank').checked = s.showRank;
     $('rankPos').value = s.rankPos;
@@ -173,6 +174,7 @@
   bindNum('heatHot', 'heatHot');
   bindSelect('badgeStyle', 'badgeStyle');
   bindToggle('hideAds', 'hideAds');
+  bindToggle('onlyUnfollowed', 'onlyUnfollowed');
   bindToggle('showNotes', 'showNotes');
   bindToggle('showRank', 'showRank');
   // 四角位置重新生效：同时清掉页面里拖出来的自由位置与贴边记忆

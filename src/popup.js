@@ -47,7 +47,8 @@
   const FILTERS = [
     { id: 'qRateFilter', key: 'rateFilter', sub: 'on' },
     { id: 'qContentFilter', key: 'contentFilter', sub: 'on' },
-    { id: 'qHideAds', key: 'hideAds' }
+    { id: 'qHideAds', key: 'hideAds' },
+    { id: 'qOnlyUnfollowed', key: 'onlyUnfollowed' }
   ];
 
   function renderFilters(s) {
@@ -343,6 +344,22 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.39',
+    '· 新增「只看未关注」：首页时间线',
+    '  只保留未关注账号的推文，设置页',
+    '  与弹窗过滤页签均可一键开关',
+    'v1.9.38',
+    '· 修复：上一版对回复弹窗的修复在',
+    '  右侧抽屉式回复框下不生效——弹层',
+    '  里被回复推文的 article 是可见的，',
+    '  误判为「时间线未被遮挡」；现把',
+    '  弹层（#layers）推文彻底排除出判',
+    '  定与榜单，并补 inert 隐藏判定',
+    'v1.9.37',
+    '· 修复：点回复弹出回复框后，本页热',
+    '  点被清成「本页还没有可排行的推',
+    '  文」；弹窗遮挡期间沿用上一份榜',
+    '  单，关闭后自动刷新',
     'v1.9.36',
     '· 修复：本页热点首条混入不在时间线',
     '  的幽灵推文，点击跳不过去、连线',
