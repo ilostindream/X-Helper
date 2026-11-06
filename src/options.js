@@ -50,7 +50,7 @@
 
   /* ---------- 徽章预览 ---------- */
   function renderBadgePreview(s) {
-    const parts = ['发3'];
+    const parts = [s.badgeShowYesterday === false ? '发3' : '今发3 昨发5'];
     if (s.badgeShowReply) parts.push('评1');
     if (s.badgeShowRt) parts.push('转2');
     if (s.badgeShowFans) parts.push('粉12,345');
@@ -73,6 +73,7 @@
     $('badgeShowReply').checked = s.badgeShowReply;
     $('badgeShowRt').checked = s.badgeShowRt;
     $('badgeShowFans').checked = s.badgeShowFans;
+    $('badgeShowYesterday').checked = s.badgeShowYesterday;
     $('panelEnabled').checked = s.panelEnabled;
     $('panelEnabledQuick').checked = s.panelEnabled;
     $('panelPos').value = s.panelPos;
@@ -166,6 +167,7 @@
   bindToggle('badgeShowReply', 'badgeShowReply');
   bindToggle('badgeShowRt', 'badgeShowRt');
   bindToggle('badgeShowFans', 'badgeShowFans');
+  bindToggle('badgeShowYesterday', 'badgeShowYesterday');
   bindToggle('panelEnabled', 'panelEnabled');
   bindToggle('panelEnabledQuick', 'panelEnabled');   // 页头快捷开关，与卡片内开关同源
   bindToggle('autoSync', 'autoSync');
@@ -324,7 +326,7 @@
   });
 
   // chips 变化时刷新预览
-  ['badgeShowReply', 'badgeShowRt', 'badgeShowFans', 'showBadge'].forEach((id) => {
+  ['badgeShowYesterday', 'badgeShowReply', 'badgeShowRt', 'badgeShowFans', 'showBadge'].forEach((id) => {
     $(id).addEventListener('change', () => SET.getSettings(renderBadgePreview));
   });
   ['autoGap', 'autoParallel', 'autoSync'].forEach((id) => {

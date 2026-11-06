@@ -45,20 +45,22 @@
           <p class="gdesc">统计你在 X 上刷到的内容，按「发 / 评 / 转」分列展示。</p>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>时间线徽章</b><span>作者名旁的小标签，一眼看到 TA 今天的动态</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>时间线徽章</b><span>作者名旁的小标签，一眼看到 TA 今 / 昨两天的动态</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
                 <div class="lab"><b>显示徽章</b><span>关闭后时间线不再插入任何元素</span></div>
                 <label class="sw"><input type="checkbox" id="showBadge"><i></i></label>
               </div>
               <div class="row sub-row">
-                <div class="lab">徽章显示内容<span>「发」始终显示；粉丝数为千分位精确值</span></div>
+                <div class="lab">徽章显示内容<span>开启「昨发」后显示为「今发 / 昨发」；粉丝数为千分位精确值</span></div>
                 <div class="chips">
+                  <label class="chip"><input type="checkbox" id="badgeShowYesterday">昨发</label>
                   <label class="chip"><input type="checkbox" id="badgeShowReply">评</label>
                   <label class="chip"><input type="checkbox" id="badgeShowRt">转</label>
                   <label class="chip"><input type="checkbox" id="badgeShowFans">粉</label>
                 </div>
               </div>
+              <p class="note">「昨发」= 昨天在你时间线里刷到的原创帖数，与「今发」同口径（不是该账号全站发帖总数），零额外请求。数据来自扩展跨天时自动保存的本地快照；昨天没开过扩展会显示「–」。</p>
               <div class="preview" id="badgePreview"></div>
             </div>
           </div>

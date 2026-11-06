@@ -10,6 +10,7 @@
     badgeShowReply: true,     // 徽章显示「评」
     badgeShowRt: false,       // 徽章显示「转」
     badgeShowFans: false,     // 徽章显示「粉」
+    badgeShowYesterday: true, // 徽章显示「今发 / 昨发」（v1.9.40）
     // 面板
     panelEnabled: true,
     panelPos: 'tr',           // tr | tl | br | bl（默认右上：右下与「返回顶部」类扩展冲突，左下遮挡阅读）
@@ -149,6 +150,7 @@
     s.badgeShowReply = s.badgeShowReply !== false;
     s.badgeShowRt = !!s.badgeShowRt;
     s.badgeShowFans = !!s.badgeShowFans;
+    s.badgeShowYesterday = s.badgeShowYesterday !== false;
     s.panelEnabled = s.panelEnabled !== false;
     s.panelPos = ['br', 'bl', 'tr', 'tl'].indexOf(s.panelPos) >= 0 ? s.panelPos : 'tr';
     // 一次性迁移：早期默认位置是右下（v1）→ 左下（v2）→ 右上（v3，与返回顶部扩展错开）。

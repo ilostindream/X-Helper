@@ -94,6 +94,7 @@
     ? SET.normSettings(null)
     : {
       showBadge: true, badgeShowReply: true, badgeShowRt: false, badgeShowFans: false,
+      badgeShowYesterday: true,
       panelEnabled: true, panelPos: 'tr', panelWidth: 306, panelTheme: 'auto',
       listLimit: 60, sortBy: 'activity',
       autoSync: true, autoGap: 5000, autoParallel: 3, autoTTL: 15, autoMax: 60,
@@ -118,6 +119,11 @@
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
   const todayStr = () => dayString(new Date());
+  function yesterdayStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return dayString(d);
+  }
   function localDate(ts) {
     const d = new Date(ts);
     return isNaN(d.getTime()) ? '' : dayString(d);
@@ -128,9 +134,49 @@
   const state = {
     date: todayStr(),
     authors: {},   // handle(小写) -> { name, avatar, post:[], reply:[], rt:[] }
+    yesterday: null, // { date:'YYYY-MM-DD', counts:{ handle: 原创帖数 } } 昨日快照，供徽章「昨发」
     self: null,
     ui: { collapsed: false, auto: true }
   };
+
+  /* ---------- 昨日发帖数（v1.9.40） ----------
+   * 口径与「今发」完全一致：只统计「你在时间线里刷到的、发布于当天的原创帖」，
+   * 复用 state.authors[h].post（已按推文 ID 去重），不是该账号全站发帖总数。
+   * 当日统计跨天会被整体清空，所以在清空前冻结成一份 { date, counts } 轻量快照，
+   * 随 KEY 一起持久化（跨天/刷新/多页签都能带上），读的时候校验 date 必须是昨天，
+   * 避免隔了几天没开扩展时把过期数字当成「昨天」显示。
+   */
+  function countsFromAuthors(authors) {
+    const counts = {};
+    if (!authors || typeof authors !== 'object') return counts;
+    for (const h in authors) {
+      const a = authors[h];
+      if (a && Array.isArray(a.post)) counts[String(h).toLowerCase()] = a.post.length;
+    }
+    return counts;
+  }
+
+  function setYesterdaySnapshot(date, counts) {
+    if (date !== yesterdayStr() || !counts || typeof counts !== 'object') return;
+    // 同一天的快照可能来自多个来源（跨天内存快照 / 存储里的昨日数据 / 其它页签），
+    // 按 handle 取较大值合并，绝不回退
+    const cur = (state.yesterday && state.yesterday.date === date && state.yesterday.counts)
+      ? state.yesterday.counts : {};
+    for (const h in counts) {
+      const n = counts[h];
+      if (typeof n !== 'number' || !isFinite(n) || n < 0) continue;
+      const key = String(h).toLowerCase();
+      if (!(typeof cur[key] === 'number' && cur[key] >= n)) cur[key] = n;
+    }
+    state.yesterday = { date: date, counts: cur };
+  }
+
+  function yesterdayCountOf(h) {
+    const y = state.yesterday;
+    if (!y || y.date !== yesterdayStr() || !y.counts || !h) return null;
+    const n = y.counts[String(h).toLowerCase()];
+    return typeof n === 'number' && n >= 0 ? n : null;
+  }
 
   // h|id -> { kind, src }；src 为 'api' 或 'dom'，api 的判定优先
   const recMap = new Map();
@@ -149,6 +195,13 @@
     const d = todayStr();
     if (state.date !== d) {
       log('跨天，重置计数', state.date, '->', d);
+      // 清空前先把刚过去那一天的原创帖数冻结成「昨发」快照。
+      // setYesterdaySnapshot 内部会校验日期，隔了多天没开时自动丢弃过期数据。
+      if (state.date === yesterdayStr() && Object.keys(state.authors).length) {
+        setYesterdaySnapshot(state.date, countsFromAuthors(state.authors));
+      } else if (state.yesterday && state.yesterday.date !== yesterdayStr()) {
+        state.yesterday = null;
+      }
       state.date = d;
       state.authors = {};
       recMap.clear();
@@ -393,19 +446,25 @@
     try {
       if (force) {
         chrome.storage.local.set({
-          [KEY]: { date: state.date, authors: state.authors, self: state.self, savedAt: Date.now() }
+          [KEY]: { date: state.date, authors: state.authors, self: state.self,
+            yesterday: state.yesterday || null, savedAt: Date.now() }
         });
         return;
       }
       // 读-合并-写：与后台服务/其他标签页的写入共存
       chrome.storage.local.get([KEY], (res) => {
         const cur = res && res[KEY];
+        // 跨天时扩展没开着：存储里还留着昨天完整的当日统计，就地冻结成「昨发」快照
+        if (!state.yesterday && cur && cur.authors && cur.date === yesterdayStr()) {
+          setYesterdaySnapshot(cur.date, countsFromAuthors(cur.authors));
+        }
         const base = cur && cur.date === state.date && cur.authors ? cur.authors : {};
         chrome.storage.local.set({
           [KEY]: {
             date: state.date,
             authors: mergeAuthors(base, state.authors),
             self: state.self || (cur && cur.self) || null,
+            yesterday: state.yesterday || (cur && cur.yesterday) || null,
             savedAt: Date.now()
           }
         });
@@ -426,6 +485,10 @@
             state.ui.auto = res[UI_KEY].auto !== false;
           }
           const d = res && res[KEY];
+          // 先恢复昨日快照（上一次跨天冻结的 / 其它页签写的）
+          if (d && d.yesterday && d.yesterday.counts && d.yesterday.date === yesterdayStr()) {
+            setYesterdaySnapshot(d.yesterday.date, d.yesterday.counts);
+          }
           if (d && d.date === todayStr() && d.authors) {
             state.date = d.date;
             state.self = d.self || null;
@@ -449,6 +512,9 @@
             }
             stats.stored = recMap.size;
             log('已恢复本地数据', Object.keys(state.authors).length, '位作者');
+          } else if (d && d.authors && d.date === yesterdayStr()) {
+            // 跨天时页面没开：存储里留着的就是昨天完整的当日统计，就地冻结成「昨发」
+            setYesterdaySnapshot(d.date, countsFromAuthors(d.authors));
           }
           const m = res && res[META_KEY];
           if (m) meta = { heat: m.heat || {}, notes: m.notes || {}, media: m.media || {}, rel: m.rel || {} };
@@ -475,6 +541,10 @@
     chrome.storage.onChanged.addListener((ch, area) => {
       if (area !== 'local' || !ch[KEY]) return;
       const nv = ch[KEY].newValue;
+      // 昨日快照由任一页签写入都要同步（放在日期 return 之前，快照可独立变化）
+      if (nv && nv.yesterday && nv.yesterday.counts && nv.yesterday.date === yesterdayStr()) {
+        setYesterdaySnapshot(nv.yesterday.date, nv.yesterday.counts);
+      }
       if (!nv || nv.date !== todayStr() || !nv.authors) return;
       let changed = 0;
       for (const h in nv.authors) {
@@ -562,27 +632,39 @@
     const showReply = S.badgeShowReply !== false;
     const showRt = !!S.badgeShowRt;
     const showFans = !!S.badgeShowFans;
-    const a = state.authors[el.dataset.handle];
+    const showYst = S.badgeShowYesterday !== false;
+    const h = el.dataset.handle;
+    const a = state.authors[h];
+    // 「昨发」与「今发」同口径：昨天在你时间线里刷到的原创帖数。
+    // 无记录显示「–」（不猜 0）；快照日期不是昨天时一律按无记录处理。
+    const yst = showYst ? yesterdayCountOf(h) : null;
+    const ystTxt = yst === null ? '–' : String(yst);
+    const head = showYst
+      ? ('今发' + (a ? a.post.length : '–') + ' 昨发' + ystTxt)
+      : ('发' + (a ? a.post.length : '–'));
+    const ystTip = showYst
+      ? '；昨天在你时间线里刷到原创 ' + (yst === null ? '（无记录）' : yst + ' 条')
+      : '';
     let txt, ttl, bg, color;
     if (a) {
-      const parts = ['发' + a.post.length];
+      const parts = [head];
       if (showReply) parts.push('评' + a.reply.length);
       if (showRt) parts.push('转' + a.rt.length);
       if (showFans) parts.push('粉' + fmtFans(a.fc));
       txt = parts.join(' ');
       bg = 'rgba(29,155,240,.12)';
       color = '#1d9bf0';
-      ttl = (a.name || el.dataset.handle) + ' 今天在你时间线里：原创 ' + a.post.length +
-        ' 条，回复 ' + a.reply.length + ' 条，转推 ' + a.rt.length + ' 条，粉丝 ' + fmtFans(a.fc);
+      ttl = (a.name || h) + ' 今天在你时间线里：原创 ' + a.post.length +
+        ' 条，回复 ' + a.reply.length + ' 条，转推 ' + a.rt.length + ' 条，粉丝 ' + fmtFans(a.fc) + ystTip;
     } else {
-      const ph = ['发–'];
+      const ph = [head];
       if (showReply) ph.push('评–');
       if (showRt) ph.push('转–');
       if (showFans) ph.push('粉–');
       txt = ph.join(' ');
       bg = 'rgba(136,153,166,.14)';
       color = '#8899a6';
-      ttl = '今天暂未在时间线捕获该用户的内容';
+      ttl = '今天暂未在时间线捕获该用户的内容' + ystTip;
     }
     // 关键：只在值真的变化时才写 DOM。
     // 无条件重写 textContent 本身会产生 childList 变更 → 触发 MutationObserver → 再扫描 → 再重写，

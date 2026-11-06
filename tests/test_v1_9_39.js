@@ -234,11 +234,11 @@ t('设置页与弹窗开关都接好，扫描/设置变更都会触发', () => {
   assert.ok(content.includes('return !!(rel && rel.f === true);'), '保守口径被改坏');
 });
 
-t('版本与文档一致：1.9.39', () => {
-  assert.strictEqual(manifest.version, '1.9.39');
-  assert.ok(popupJs.includes("'v1.9.39'"), 'CHANGELOG 缺 v1.9.39');
-  assert.ok(README.includes('**当前版本 v1.9.39**'), 'README 版本行未同步');
-  assert.ok(README.includes('**只看未关注**（v1.9.39）'), 'README 缺功能说明');
+t('版本与文档一致（动态读 manifest，升版本无需逐个改）', () => {
+  assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
+  assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
+  assert.ok(README.includes('**当前版本 v' + manifest.version + '**'), 'README 版本行未同步');
+  assert.ok(README.includes('**只看未关注**（v1.9.39）'), 'README 缺 v1.9.39 历史功能说明');
 });
 
 // 注意：t() 自启动排空队列，文件末尾不要再调 runQueue()（会双链消费导致统计分摊）

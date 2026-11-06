@@ -72,16 +72,42 @@ function todayStr() {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 
+function yesterdayStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const p = (n) => (n < 10 ? '0' + n : '' + n);
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
 async function mergeIntoStorage(authors, self) {
   const res = await chrome.storage.local.get([KEY]);
   const cur = res && res[KEY];
   const today = todayStr();
   const base = cur && cur.date === today && cur.authors ? cur.authors : {};
+  // 昨日发帖数快照：KEY 会在这里被整包重写，必须显式带过去。
+  // 跨天后后台（同步页）第一次写入时，存储里仍是昨天完整的当日统计，
+  // 就地冻结成 { date, counts }，避免内容脚本还没来得及读就被覆盖掉。
+  let yst = (cur && cur.yesterday) || null;
+  if (cur && cur.date !== today && cur.date === yesterdayStr() && cur.authors) {
+    const counts = {};
+    for (const h in cur.authors) {
+      const a = cur.authors[h];
+      if (a && Array.isArray(a.post)) counts[h] = a.post.length;
+    }
+    if (yst && yst.date === cur.date && yst.counts) {
+      for (const h in counts) {
+        if (!(typeof yst.counts[h] === 'number' && yst.counts[h] >= counts[h])) yst.counts[h] = counts[h];
+      }
+    } else {
+      yst = { date: cur.date, counts: counts };
+    }
+  }
   await chrome.storage.local.set({
     [KEY]: {
       date: today,
       authors: mergeAuthors(base, authors),
       self: self || (cur && cur.self) || null,
+      yesterday: yst,
       savedAt: Date.now()
     }
   });
