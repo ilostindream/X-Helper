@@ -87,13 +87,29 @@ function resetCore() {
   ctx.S.badgeShowYesterday = true;
 }
 
+// v1.9.41 起徽章是分段 DOM（含 📝 图标 / 今发 / 昨发 / 其余列），这里用一个
+// 迷你 DOM 模拟 innerHTML → textContent 的派生关系，让文本断言仍走真实渲染结果。
+function stripBadgeHtml(h) {
+  return String(h).replace(/<[^>]*>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
 function mkBadge(handle) {
-  return {
+  const b = {
     dataset: { handle: handle },
-    textContent: '',
     title: '',
+    textContent: '',
     style: { setProperty: () => {} }
   };
+  let html = '';
+  b.innerHTMLWrites = 0;
+  Object.defineProperty(b, 'innerHTML', {
+    configurable: true,
+    get() { return html; },
+    set(v) { html = v; b.innerHTMLWrites++; b.textContent = stripBadgeHtml(v); }
+  });
+  return b;
 }
 
 // 独立于被测代码，算出「本地昨天」的期望字符串
@@ -203,13 +219,13 @@ t('隔多天没开扩展：用前天数据冒充实昨天必须被丢弃', () =>
 
 /* ---------- ④ updateBadge：真实渲染文本 / tooltip / 配色 ---------- */
 
-t('开启昨发：今发 + 昨发 + 评 三段在同一徽标内，颜色为蓝', () => {
+t('开启昨发：今发 + 昨发 + 评 三段在同一徽标内（含 📝 前缀），颜色为蓝', () => {
   resetCore();
   API.state.authors.alice = { name: '爱丽丝', post: ['1', '2', '3'], reply: ['9'], rt: [], fc: 1234 };
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 5 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '今发3 昨发5 评1');
+  assert.strictEqual(b.textContent, '📝今发3 昨发5 评1');
   assert.ok(b.title.includes('昨天在你时间线里刷到原创 5 条'), 'tooltip 缺昨发说明');
 });
 
@@ -218,14 +234,14 @@ t('昨发无记录显示 –（不猜 0）；今发为 – 时也能单独显示
   const b1 = mkBadge('alice');
   API.state.authors.alice = { name: 'a', post: ['1', '2'], reply: [], rt: [], fc: -1 };
   API.updateBadge(b1);
-  assert.strictEqual(b1.textContent, '今发2 昨发– 评0');
+  assert.strictEqual(b1.textContent, '📝今发2 昨发– 评0');
 
   const b2 = mkBadge('ghost');                 // 今天没刷到，但昨天刷到过
   API.setYesterdaySnapshot(API.yesterdayStr(), { ghost: 7 });
   API.updateBadge(b2);
-  assert.strictEqual(b2.textContent, '今发– 昨发7 评–');
+  assert.strictEqual(b2.textContent, '📝今发– 昨发7 评–');
   assert.ok(b2.title.includes('暂未在时间线捕获') && b2.title.includes('7 条'));
-  assert.strictEqual(b2.dataset.sig.startsWith('rgba(136,153,166'), true, '灰色占位配色');
+  assert.strictEqual(b2.dataset.sig.includes('rgba(136,153,166'), true, '灰色占位配色');
 });
 
 t('关闭昨发：完全回到旧样式「发 N 评 M」，tooltip 不含昨发', () => {
@@ -235,11 +251,11 @@ t('关闭昨发：完全回到旧样式「发 N 评 M」，tooltip 不含昨发'
   API.state.authors.alice = { name: 'a', post: ['1', '2', '3'], reply: ['9'], rt: [], fc: -1 };
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '发3 评1');
+  assert.strictEqual(b.textContent, '📝发3 评1');
   assert.ok(!b.title.includes('昨天'), '关闭后 tooltip 不应再提昨天');
   const g = mkBadge('ghost');
   API.updateBadge(g);
-  assert.strictEqual(g.textContent, '发– 评–');
+  assert.strictEqual(g.textContent, '📝发– 评–');
 });
 
 t('可选列「转 / 粉」追加在昨发之后，顺序不串位', () => {
@@ -250,23 +266,18 @@ t('可选列「转 / 粉」追加在昨发之后，顺序不串位', () => {
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 4 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.strictEqual(b.textContent, '今发1 昨发4 评1 转1 粉12345');
+  assert.strictEqual(b.textContent, '📝今发1 昨发4 评1 转1 粉12345');
 });
 
-t('值未变化时不重写 textContent（防止 MutationObserver 自激死循环）', () => {
+t('值未变化时不重写 innerHTML（防止 MutationObserver 自激死循环）', () => {
   resetCore();
   API.state.authors.alice = { name: 'a', post: ['1'], reply: [], rt: [], fc: -1 };
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 2 });
   const b = mkBadge('alice');
-  let writes = 0;
-  Object.defineProperty(b, 'textContent', {
-    get() { return b.__txt || ''; },
-    set(v) { writes++; b.__txt = v; }
-  });
   API.updateBadge(b);
-  assert.strictEqual(writes, 1);
+  assert.strictEqual(b.innerHTMLWrites, 1);
   API.updateBadge(b);
-  assert.strictEqual(writes, 1, '第二次不应再写 DOM');
+  assert.strictEqual(b.innerHTMLWrites, 1, '第二次不应再写 DOM');
 });
 
 /* ---------- ⑤ 持久化链路：跨天没开扩展 / 多页签 / 后台合并 ---------- */

@@ -639,44 +639,78 @@
     // 无记录显示「–」（不猜 0）；快照日期不是昨天时一律按无记录处理。
     const yst = showYst ? yesterdayCountOf(h) : null;
     const ystTxt = yst === null ? '–' : String(yst);
-    const head = showYst
-      ? ('今发' + (a ? a.post.length : '–') + ' 昨发' + ystTxt)
-      : ('发' + (a ? a.post.length : '–'));
+    const todayTxt = (showYst ? '今发' : '发') + (a ? a.post.length : '–');
+    const ystSeg = showYst ? '昨发' + ystTxt : '';
     const ystTip = showYst
       ? '；昨天在你时间线里刷到原创 ' + (yst === null ? '（无记录）' : yst + ' 条')
       : '';
-    let txt, ttl, bg, color;
+    let rest, ttl, bg, color;
     if (a) {
-      const parts = [head];
+      const parts = [];
       if (showReply) parts.push('评' + a.reply.length);
       if (showRt) parts.push('转' + a.rt.length);
       if (showFans) parts.push('粉' + fmtFans(a.fc));
-      txt = parts.join(' ');
+      rest = parts.join(' ');
       bg = 'rgba(29,155,240,.12)';
       color = '#1d9bf0';
       ttl = (a.name || h) + ' 今天在你时间线里：原创 ' + a.post.length +
         ' 条，回复 ' + a.reply.length + ' 条，转推 ' + a.rt.length + ' 条，粉丝 ' + fmtFans(a.fc) + ystTip;
     } else {
-      const ph = [head];
+      const ph = [];
       if (showReply) ph.push('评–');
       if (showRt) ph.push('转–');
       if (showFans) ph.push('粉–');
-      txt = ph.join(' ');
+      rest = ph.join(' ');
       bg = 'rgba(136,153,166,.14)';
       color = '#8899a6';
       ttl = '今天暂未在时间线捕获该用户的内容' + ystTip;
     }
-    // 关键：只在值真的变化时才写 DOM。
-    // 无条件重写 textContent 本身会产生 childList 变更 → 触发 MutationObserver → 再扫描 → 再重写，
-    // 形成每秒数次的死循环，推文头部反复重排（表现为整条推文剧烈抖动、滚动被反复重置）
-    if (el.textContent !== txt) el.textContent = txt;
-    if (el.title !== ttl) el.title = ttl;
-    const sig = bg + '|' + color;
-    if (el.dataset.sig !== sig) {
+    // v1.9.41：纯文本徽章改成分段结构 —— 前缀一枚 📝（和流速勋章的 emoji 前缀
+    // 保持同一套视觉语言），「今发 / 昨发」分别着蓝 / 紫，两个数字不用读字也能分开。
+    const pal = badgePalette();
+    const cToday = a ? pal.today : color;          // 灰色占位态沿用整块灰
+    const cYest = a ? pal.yest : pal.muted;        // 占位态也保留一丝紫以维持区分
+    const html = '<span style="' + BADGE_ICON_CSS + '">' + BADGE_ICON + '</span>' +
+      '<span style="' + badgeSegCSS(cToday) + '">' + escBadge(todayTxt) + '</span>' +
+      (ystSeg ? ' <span style="' + badgeSegCSS(cYest) + '">' + escBadge(ystSeg) + '</span>' : '') +
+      (rest ? ' <span>' + escBadge(rest) + '</span>' : '');
+    // 关键：只在签名真的变化时才写 DOM。
+    // 无条件重写 innerHTML 会产生 childList 变更 → 触发 MutationObserver → 再扫描 → 再重写，
+    // 形成每秒数次的死循环，推文头部反复重排（表现为整条推文剧烈抖动、滚动被反复重置）。
+    // textContent 是第二道保险：X 虚拟列表复用节点时若把徽章内部清空，
+    // 单看 dataset.sig 会留下一枚空白徽章且永不重绘。
+    const flat = BADGE_ICON + todayTxt + (ystSeg ? ' ' + ystSeg : '') + (rest ? ' ' + rest : '');
+    const sig = html + '|' + bg + '|' + color;
+    if (el.dataset.sig !== sig || el.textContent !== flat) {
       el.dataset.sig = sig;
+      el.innerHTML = html;
       el.style.setProperty('background', bg, 'important');
       el.style.setProperty('color', color, 'important');
     }
+    if (el.title !== ttl) el.title = ttl;
+  }
+
+  /* ---------- 徽章分段样式（v1.9.41） ---------- */
+  const BADGE_ICON = '📝';
+  const BADGE_ICON_CSS = 'display:inline-block!important;margin-right:3px!important;' +
+    'font-size:11px!important;line-height:1!important;';
+  const BADGE_PAL_LIGHT = { today: '#1d9bf0', yest: '#7856ff', muted: '#9a86c9' };
+  const BADGE_PAL_DARK = { today: '#1d9bf0', yest: '#b18cff', muted: '#9a86c9' };
+  function badgeSegCSS(c) {
+    return 'color:' + c + '!important;font-weight:700!important;';
+  }
+  function escBadge(s) {
+    return String(s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  // 复用面板的主题判定（也可用设置里的 panelTheme 强制指定）；深色 / Dim 主题下
+  // 把紫色提亮，否则在近黑背景上对比度不够。vm 单测里没有 detectTheme，按浅色走。
+  function badgePalette() {
+    let dark = false;
+    try {
+      if (typeof detectTheme === 'function') dark = detectTheme() === 'dark';
+    } catch (e) { dark = false; }
+    return dark ? BADGE_PAL_DARK : BADGE_PAL_LIGHT;
   }
 
   /* ---------- 互关标记 ---------- */

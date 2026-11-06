@@ -54,8 +54,15 @@
     if (s.badgeShowReply) parts.push('评1');
     if (s.badgeShowRt) parts.push('转2');
     if (s.badgeShowFans) parts.push('粉12,345');
+    // v1.9.41：预览与时间线保持同一套视觉 —— 📝 前缀 + 今发蓝 / 昨发紫
+    const showYst = parts[0].indexOf('昨发') >= 0;
+    const rest = parts.slice(1).join(' ');
+    const inner = '<span class="demo-ico">📝</span>' +
+      '<span class="demo-today">' + (showYst ? '今发3' : '发3') + '</span>' +
+      (showYst ? ' <span class="demo-yest">昨发5</span>' : '') +
+      (rest ? ' <span>' + rest + '</span>' : '');
     $('badgePreview').innerHTML = s.showBadge
-      ? '张三 <span class="demo-badge">' + parts.join(' ') + '</span> ← 时间线实际效果'
+      ? '张三 <span class="demo-badge">' + inner + '</span> ← 时间线实际效果'
       : '徽章已关闭，时间线不会插入任何元素';
   }
 

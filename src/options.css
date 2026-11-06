@@ -199,6 +199,10 @@ output { color: var(--blue-d); font-weight: 600; }
   border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 17px;
   background: rgba(29,155,240,.12); color: var(--blue);
 }
+/* v1.9.41 徽章预览：与时间线一致的图标与今 / 昨配色 */
+.demo-badge .demo-ico { margin-right: 3px; line-height: 1; }
+.demo-badge .demo-today { color: #1d9bf0; font-weight: 700; }
+.demo-badge .demo-yest { color: #7856ff; font-weight: 700; }
 .note { font-size: 11.5px; color: var(--tx2); line-height: 1.8; margin-top: 8px; }
 .note b { color: var(--blue-d); }
 .save-hint {
