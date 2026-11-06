@@ -654,7 +654,7 @@
       bg = 'rgba(29,155,240,.12)';
       color = '#1d9bf0';
       ttl = (a.name || h) + ' 今天在你时间线里：原创 ' + a.post.length +
-        ' 条，回复 ' + a.reply.length + ' 条，转推 ' + a.rt.length + ' 条，粉丝 ' + fmtFans(a.fc) + ystTip;
+        ' 条，回复 ' + a.reply.length + ' 条，转推 ' + a.rt.length + ' 条，粉丝 ' + fmtFans(a.fc) + ystTip + BADGE_SCOPE_TIP;
     } else {
       const ph = [];
       if (showReply) ph.push('评–');
@@ -663,7 +663,7 @@
       rest = ph.join(' ');
       bg = 'rgba(136,153,166,.14)';
       color = '#8899a6';
-      ttl = '今天暂未在时间线捕获该用户的内容' + ystTip;
+      ttl = '今天暂未在时间线捕获该用户的内容' + ystTip + BADGE_SCOPE_TIP;
     }
     // v1.9.41：纯文本徽章改成分段结构 —— 前缀一枚 📝（和流速勋章的 emoji 前缀
     // 保持同一套视觉语言），「今发 / 昨发」分别着蓝 / 紫，两个数字不用读字也能分开。
@@ -690,7 +690,10 @@
     if (el.title !== ttl) el.title = ttl;
   }
 
-  /* ---------- 徽章分段样式（v1.9.41） ---------- */
+  /* ---------- 徽章分段样式（v1.9.41） / 口径提示（v1.9.42） ---------- */
+  // v1.9.42：徽章数字是「你刷到的」，不是「他全站发的」。用户偶尔需要全站真实
+  // 发帖数时容易误读，直接把口径写进悬停提示，不额外发任何请求、不改显示文案。
+  const BADGE_SCOPE_TIP = '；口径：你在时间线里刷到的，非该账号全站发帖数';
   const BADGE_ICON = '📝';
   const BADGE_ICON_CSS = 'display:inline-block!important;margin-right:3px!important;' +
     'font-size:11px!important;line-height:1!important;';
