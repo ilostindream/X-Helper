@@ -103,13 +103,41 @@
   }
 
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+  // 计数在 X 响应里常以字符串出现（views.count 就是 "593153"），宽松解析
+  const numLoose = (v) => {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = parseInt(v, 10);
+      return isFinite(n) ? n : null;
+    }
+    return null;
+  };
 
   // 计数组：点赞/转推/回复/引用/书签/浏览（备份 CSV 用）
+  // ⚠ X 会逐步把字段从 legacy 迁到推文对象顶层（views 已是先例：
+  // legacy.ext_views.count → t.views.count）。只认 legacy 会出现「浏览量有、
+  // 点赞/转推/回复/书签全空」——悬停卡只剩浏览和速度有值。这里按
+  // legacy → 顶层 → 常见计数容器多源兜底，任一命中即取。
   function countsOf(L, t) {
     const v = viewsOf(t);
+    const srcs = [L, t, t && t.metrics, t && t.tweet_metrics, t && t.counts];
+    const at = (keys) => {
+      for (let i = 0; i < srcs.length; i++) {
+        const s = srcs[i];
+        if (!s || typeof s !== 'object') continue;
+        for (let j = 0; j < keys.length; j++) {
+          const n = numLoose(s[keys[j]]);
+          if (n !== null) return n;
+        }
+      }
+      return null;
+    };
     const c = {
-      like: num(L.favorite_count), rt: num(L.retweet_count), rep: num(L.reply_count),
-      quote: num(L.quote_count), bm: num(L.bookmark_count),
+      like: at(['favorite_count', 'favourites_count', 'like_count', 'likes']),
+      rt: at(['retweet_count', 'retweets', 'repost_count']),
+      rep: at(['reply_count', 'replies', 'replies_count']),
+      quote: at(['quote_count', 'quotes', 'quoteStatusesCount']),
+      bm: at(['bookmark_count', 'bookmarks']),
       view: typeof v === 'number' ? v : null
     };
     let any = false;

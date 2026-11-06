@@ -242,23 +242,33 @@
     // —— 以下三项与「今天」无关，放在日期过滤之前 ——
     // 流速勋章数据：浏览量 + 互动数（点赞/转推/回复/书签，来自 GraphQL 的 counts，
     // 零额外请求；DOM 兜底通道没有这些字段时保留上一次的已知值）
-    if (typeof it.views === 'number' && it.views >= 0) {
-      const idKey = String(it.id);
+    const idKey = String(it.id);
+    const c = (it.counts && typeof it.counts === 'object') ? it.counts : null;
+    const hasViews = typeof it.views === 'number' && it.views >= 0;
+    const cntKeys = ['like', 'rt', 'rep', 'bm'];
+    const hasCounts = !!c && cntKeys.some((k) => typeof c[k] === 'number');
+    // ⚠ 互动数可以独立于浏览量到达：X 的轻量响应常「只有 counts、没有 views」。
+    // 旧写法把两者绑死在同一个 if 里，导致「先到 counts、后到 views」时互动数
+    // 被整段丢弃，悬停卡只剩浏览和速度有值。这里解绑，任一到达即合并入库。
+    if (hasViews || hasCounts) {
       const prev = meta.heat[idKey] || null;
-      const c = (it.counts && typeof it.counts === 'object') ? it.counts : null;
       const pick = (k) => (c && typeof c[k] === 'number' ? c[k] : (prev ? prev[k] : undefined));
-      const rec = { h: h, ts: it.ts, v: it.views };
+      const rec = { h: h, ts: it.ts };
+      if (hasViews) rec.v = it.views;
+      else if (prev && typeof prev.v === 'number') rec.v = prev.v;
       const l = pick('like'), rt = pick('rt'), rp = pick('rep'), bm = pick('bm');
       if (typeof l === 'number') rec.l = l;
       if (typeof rt === 'number') rec.rt = rt;
       if (typeof rp === 'number') rec.rp = rp;
       if (typeof bm === 'number') rec.bm = bm;
       meta.heat[idKey] = rec;
-      // 同时喂内存库（热榜主数据源）；容量兜底，删最早写入的
-      tweetDataStore.set(idKey, { id: idKey, handle: h, views: it.views, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : '') });
-      if (tweetDataStore.size > 6000) {
-        const k0 = tweetDataStore.keys().next().value;
-        if (k0) tweetDataStore.delete(k0);
+      if (hasViews) {
+        // 同时喂内存库（热榜主数据源）；容量兜底，删最早写入的
+        tweetDataStore.set(idKey, { id: idKey, handle: h, views: it.views, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : '') });
+        if (tweetDataStore.size > 6000) {
+          const k0 = tweetDataStore.keys().next().value;
+          if (k0) tweetDataStore.delete(k0);
+        }
       }
       scheduleMetaSave();
     }
@@ -1017,6 +1027,55 @@
     heatTipEl.style.top = Math.max(8, top) + 'px';
   }
 
+  // 把 X 互动按钮上的数字还原成整数："1,234" / "1.2万" / "59万" / "1.2K" / "3.4M"。
+  // 解析不出来一律返回 null，绝不猜 0 —— 宁可显示 —，也不显示错误数据。
+  function parseCountText(s) {
+    const t = String(s == null ? '' : s).trim();
+    if (!t) return null;
+    const m = t.match(/(\d[\d,.\s\u00a0\u202f]*)\s*([万亿億KkMB])?/);
+    if (!m) return null;
+    const n = parseFloat(m[1].replace(/[,\s\u00a0\u202f]/g, ''));
+    if (!isFinite(n)) return null;
+    const u = m[2];
+    const mul = u === '万' ? 1e4 : (u === '亿' || u === '億') ? 1e8
+      : (u === 'K' || u === 'k') ? 1e3 : u === 'M' ? 1e6 : u === 'B' ? 1e9 : 1;
+    return Math.round(n * mul);
+  }
+
+  // 从推文底部互动按钮读互动数（DOM 兜底，零额外请求）。X 把数字放在 aria-label
+  // 或按钮内文本里；书签按钮原生不显示数字，读不到就留空。own() 用 article 归属
+  // 守卫，避免命中引用推文 / 嵌套卡片里的按钮。
+  function domCountsOf(art) {
+    if (!art) return null;
+    const own = (sel) => {
+      const list = art.querySelectorAll(sel);
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].closest('article[data-testid="tweet"]') === art) return list[i];
+      }
+      return null;
+    };
+    const read = (sel) => {
+      const btn = own(sel);
+      if (!btn) return null;
+      const n = parseCountText(btn.getAttribute('aria-label'));
+      if (n !== null) return n;
+      const box = btn.querySelector('[data-testid="app-text-transition-container"]');
+      return parseCountText(box ? box.textContent : btn.textContent);
+    };
+    const map = [
+      ['l', '[data-testid="like"], [data-testid="unlike"]'],
+      ['rt', '[data-testid="retweet"], [data-testid="unretweet"]'],
+      ['rp', '[data-testid="reply"]'],
+      ['bm', '[data-testid="bookmark"], [data-testid="removeBookmark"]']
+    ];
+    const out = {};
+    for (let i = 0; i < map.length; i++) {
+      const n = read(map[i][1]);
+      if (n !== null) out[map[i][0]] = n;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
   function heatMarker(art, id) {
     let el = art.querySelector('.xam-heat');
     if (!S.showHeat) {
@@ -1030,12 +1089,45 @@
     if (!d || typeof d.v !== 'number' || !(d.ts > 0)) {
       const dom = idKey ? rankDataForArticle(art, idKey) : null;
       if (dom && typeof dom.views === 'number' && dom.views > 0 && isFinite(dom.ts) && dom.ts > 0) {
-        d = { v: dom.views, ts: dom.ts };
+        // 用 Object.assign 保留 meta.heat 里已有的互动数：旧写法 d={v,ts} 会把
+        // 「只有 counts、没有 views」时先入库的点赞/转推/回复/书签整组覆盖丢失
+        d = Object.assign({}, d || {}, { v: dom.views, ts: dom.ts });
       }
     }
     if (!d || typeof d.v !== 'number' || !(d.ts > 0)) {
       if (el) el.remove();
       return;
+    }
+    // 互动数兜底：X 的精简响应可能只给 views 不给 counts（悬停卡表现为只有
+    // 「浏览 / 速度」有值，点赞/转推/回复/书签全是 —）。从 X 自己的互动按钮
+    // 读数字补齐，并写回 meta.heat，让爆帖指数与书签数显示同步受益。
+    // 数据已齐时跳过整段：scan 是 60ms 防抖的高频路径，别给每条推文白做
+    // 4 次 querySelectorAll。
+    const needFill = typeof d.l !== 'number' || typeof d.rt !== 'number' ||
+      typeof d.rp !== 'number' || typeof d.bm !== 'number';
+    if (idKey && needFill) {
+      const dc = domCountsOf(art);
+      if (dc) {
+        const keys = ['l', 'rt', 'rp', 'bm'];
+        let added = false;
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (typeof d[k] !== 'number' && typeof dc[k] === 'number') {
+            d[k] = dc[k];
+            added = true;
+          }
+        }
+        if (added) {
+          if (meta.heat[idKey] !== d) {
+            const old = meta.heat[idKey] || {};
+            meta.heat[idKey] = {
+              h: old.h || '', ts: d.ts, v: d.v,
+              l: d.l, rt: d.rt, rp: d.rp, bm: d.bm
+            };
+          }
+          scheduleMetaSave();
+        }
+      }
     }
     // 0.1h 下限照 XVM computeScore：旧版 0.5h 会把 30 分钟内新帖的速度砍到
     // 1/5 以下（62 浏览 9 分钟的帖子 XVM 显 419/h、我们只有 124/h）

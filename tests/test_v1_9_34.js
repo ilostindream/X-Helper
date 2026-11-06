@@ -45,9 +45,9 @@ t('heatMarker：meta.heat 缺数据时应走 DOM 兜底 rankDataForArticle', () 
     'rankDataForArticle 应改为 art.closest 守卫，接受 article 本身');
 });
 
-t('版本：manifest 1.9.34 且 popup CHANGELOG 含 v1.9.34', () => {
-  assert.strictEqual(manifest.version, '1.9.34');
+t('版本：manifest 1.9.35 且 popup CHANGELOG 含 v1.9.34 历史条目', () => {
+  assert.strictEqual(manifest.version, '1.9.35');
   assert.ok(popupJs.includes("'v1.9.34'"), 'popup CHANGELOG 缺 v1.9.34');
 });
-
-runQueue();
+// 队列由 t() 首次调用自启动并串行排空；文件末尾不可再调 runQueue()，
+// 否则两条链并行消费同一队列，会打印两次「合计」且断言统计被分摊
