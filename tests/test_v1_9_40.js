@@ -321,4 +321,6 @@ t('版本三处一致，CHANGELOG 含当前版本，README 说明昨发与局限
   assert.ok(README.includes('「昨发」（v1.9.40）'), 'README 缺昨发专节');
   assert.ok(README.includes('不是该账号昨天全站发了多少'), 'README 缺口径局限说明');
   assert.ok(README.includes('昨天没开过扩展会显示 `–`'), 'README 缺无记录说明');
+  assert.ok(README.includes('快照在**跨天那一刻冻结**'), 'README 缺快照冻结口径');
+  assert.ok(README.includes('从旧版本升级到 v1.9.40 当天'), 'README 缺升级首日说明');
 });
