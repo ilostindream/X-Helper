@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体备份与导出，全部本地运行、数据不上传。
 
-**当前版本 v1.9.44** · Manifest V3 · Chromium 111+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.45** · Manifest V3 · Chromium 111+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -197,7 +197,7 @@
 - `src/follower-lens-parse.js`（隔离世界，纯逻辑层，扒自 Follower Lens）：从 GraphQL 结构与文本里提取用户画像——质量标签、内容方向（内置 13 词典 + 自定义）、粉丝量分级、粉丝/关注比、互动率、近 7 天粉丝变化。与 DOM/渲染解耦，挂在 `window.XAM.FLParse`，X 改版只改这一层
 - `src/follower-lens.js`（隔离世界，渲染层）：独立监听同一条推文消息、自建 userStore，渲染粉丝数徽标（分级配色 + 关注比）、质量/方向标签、悬停详情卡，并把刷到过的账号写入本地历史（近 7 天变化），关注/粉丝列表支持淡化低质账号。类名统一 `xamfl-` 前缀，避免与既有徽章混淆
 - `src/content.js`（隔离世界）：按推文 ID 唯一去重（接口通道判定优先于 DOM 兜底）、徽章渲染（MutationObserver + 虚拟列表复用节点时的归属复核）、Shadow DOM 面板（自动跟随 X 的明暗主题）与内置「诊断」区
-- 图标：`tools/make_icons.py` 纯标准库渲染——琥珀橙渐变底 + X 官方字形（近黑）+ 三根递增白柱（活跃度），超采样抗锯齿；配图脚本 `tools/make_social_preview.py`（PIL）
+- 图标（v1.9.45 起）：用户提供的火星橙红纹理 + 白色 X 方形图标。`tools/make_icons_from_photo.py`（PIL）把截图里的图标从蓝色桌面背景中抠出、四角透明化，存为 `assets/icon-master.png`（512×512），再缩放生成 `icons/icon16|48|128.png`；16px 档单独做温和锐化保证白色 X 可辨。旧的程序化琥珀橙图标脚本 `tools/make_icons.py` 仅留档、**已停用**；配图脚本 `tools/make_social_preview.py`（PIL）
 - DOM 兜底：读取已渲染推文的 `time[datetime]`，接口通道失效时仍可工作；回复识别基于「正在回复 / Replying to / 返信」等文案，精度略低
 - 判断本人账号：读取左侧导航个人主页链接（`AppTabBar_Profile_Link`）
 
@@ -236,6 +236,7 @@ x-activity-meter/
 ├── src/background.js        # Service Worker：AI 代理 / 下载 / zip
 ├── assets/banner.svg        # README 横幅
 ├── assets/social-preview.png# 社交预览图（1280x640）
-├── icons/                   # 16 / 48 / 128 图标
-└── tools/                   # 图标与配图生成脚本
+├── assets/icon-master.png   # 扩展图标主图（512×512 RGBA，四角透明）
+├── icons/                   # 16 / 48 / 128 图标（由主图缩放生成）
+└── tools/                   # 图标与配图生成脚本（make_icons_from_photo.py 为当前图标源）
 ```
