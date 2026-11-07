@@ -220,7 +220,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'xam_ai' && msg.payload && typeof msg.payload === 'object') {
     callLLM(msg.payload)
       .then((text) => sendResponse({ ok: true, text: text }))
-      .catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+      // v1.9.44：把状态码与已重试次数一起回传，前端才能按错误类型给出对症提示
+      .catch((e) => sendResponse({
+        ok: false,
+        error: String((e && e.message) || e),
+        status: (e && e.status) || 0,
+        retried: (e && e.retried) || 0
+      }));
     return true;
   }
 
@@ -422,6 +428,12 @@ async function makeZip(files) {
 const AI_CFG_KEY = 'xam_ai_cfg_v1';
 // DeepSeek 于 2026-07-24 停用 deepseek-chat / deepseek-reasoner，现行为 deepseek-flash / deepseek-v4-pro
 const DEFAULT_MODEL = 'deepseek-flash';
+// v1.9.44：DeepSeek 官方错误码文档把 500 定义为「服务器内部故障，请等待后重试」、
+// 503 为「服务器负载过高」；502/504 是网关层临时故障，529 是部分服务商的过载码。
+// 这些都发生在服务端，与 Key / 余额 / 模型名无关，重试才有意义。
+const AI_RETRY_STATUS = [500, 502, 503, 504, 529];
+const AI_RETRY_MAX = 2;                 // 最多额外重试 2 次，合计 3 次请求，不无限重试
+function isRetryableStatus(s) { return AI_RETRY_STATUS.indexOf(Number(s)) >= 0; }
 
 async function callLLM(p) {
   const res = await chrome.storage.local.get([AI_CFG_KEY]);
@@ -503,16 +515,31 @@ async function callLLM(p) {
   } catch (e) {
     // 模型名失效（DeepSeek 于 2026-07-24 停用 deepseek-chat/reasoner）时自动降级重试
     const modelErr = e && e.status === 400 && /model/i.test(e.body || '');
-    if (!isDS || !modelErr || model === DEFAULT_MODEL) {
-      // 503/529 = 服务端过载（Service is too busy），2 秒后自动重试一次
-      if (e && (e.status === 503 || e.status === 529)) {
-        await new Promise((r2) => setTimeout(r2, 2000));
-        text = await once(model);
-      } else {
-        throw e;
+    if (isDS && modelErr && model !== DEFAULT_MODEL) {
+      text = await once(DEFAULT_MODEL);
+    } else if (isRetryableStatus(e && e.status)) {
+      // v1.9.44：服务端 / 网关临时故障。此前只对 503/529 重试一次，官方 500
+      // 会直接失败；改为统一的有限退避重试，失败时把重试次数挂在 error 上带回去。
+      // 网络异常（fetch 抛错、30s 超时）没有 status，不在这里重试。
+      let last = e, attempts = 0;
+      for (let i = 0; i < AI_RETRY_MAX; i++) {
+        await new Promise((r2) => setTimeout(r2, 1200 * (i + 1)));
+        attempts++;
+        try {
+          text = await once(model);
+          last = null;
+          break;
+        } catch (e2) {
+          last = e2;
+          if (!isRetryableStatus(e2 && e2.status)) break;
+        }
+      }
+      if (last) {
+        last.retried = attempts;
+        throw last;
       }
     } else {
-      text = await once(DEFAULT_MODEL);
+      throw e;
     }
   }
   if (!text) throw new Error('响应里没有内容（可能是模型名不存在或余额不足）');

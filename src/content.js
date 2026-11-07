@@ -3650,6 +3650,36 @@ button.act[hidden] { display: none; }
     return { handle: detectHandle(best) || '对方', text: text };
   }
 
+  /* ---------- AI 错误提示（v1.9.44） ---------- */
+  // 旧文案「Key 无效 / 余额不足 / 模型名不对 / 网络代理不通」是通用兜底，把 HTTP 500
+  //（DeepSeek 官方定义为「服务器内部故障，请等待后重试」）也往配置问题上引，排查方向全错。
+  // 后台回传 status / retried，这里按错误类型给出对症建议。
+  function aiErrorHint(res) {
+    const s = Number(res && res.status) || 0;
+    const msg = String((res && res.error) || '');
+    const retried = Number(res && res.retried) || 0;
+    const again = retried ? '已自动重试 ' + retried + ' 次仍失败。' : '';
+    if (isAiServerError(s)) {
+      return '这是服务端 / 网关临时故障，与 Key、余额、模型名无关。' + again +
+        '建议稍后再试，或查看服务商状态页；报错里的 request_id 可提供给服务商排查。';
+    }
+    if (s === 401 || s === 403) return 'Key 无效或没有权限：到设置页重新填写，并点「测试连接」核对。';
+    if (s === 402) return '账户余额不足：到服务商控制台充值后再试。';
+    if (s === 429) return '请求频率超限：稍等片刻再试，不要连续点击。';
+    if (s === 400 || s === 404 || s === 422) {
+      return '请求参数或模型名不被接受：到设置页核对模型名（DeepSeek 当前为 deepseek-flash），可点「测试连接」拉取可用模型。';
+    }
+    if (/超时|网络|代理|Failed to fetch|NetworkError/i.test(msg)) {
+      return '网络或代理不通：' + again + '检查网络，或确认接口域名已在扩展权限里放行。';
+    }
+    return '可到设置页点「测试连接」核对接口。';
+  }
+  // 与 background.js 的 AI_RETRY_STATUS 保持一致（500/502/503/504/529）
+  function isAiServerError(s) {
+    return [500, 502, 503, 504, 529].indexOf(Number(s)) >= 0;
+  }
+  /* ---------- AI 错误提示结束 ---------- */
+
   function aiSystemPrompt(st) {
     const tight = !!(st && st.maxChars);
     let s = '你在帮用户起草一条发在 X（推特）上的中文回复。硬性要求：\n' +
@@ -4206,7 +4236,7 @@ button.act[hidden] { display: none; }
           }
           if (!res.ok) {
             console.error('[XAM] AI 失败：', res.error);
-            showAiCard('AI 请求失败', res.error + '\n\n常见原因：Key 无效 / 余额不足 / 模型名不对 / 网络代理不通。可到设置页点「测试连接」核对。', null, null);
+            showAiCard('AI 请求失败', res.error + '\n\n' + aiErrorHint(res), null, null);
             renderToast('AI 失败：' + res.error);
             done(false);
             return;
@@ -4340,7 +4370,7 @@ button.act[hidden] { display: none; }
           cb(null, 'AI 调用失败：' + raw);
           return;
         }
-        if (!res.ok) { cb(null, 'AI 失败：' + res.error); return; }
+        if (!res.ok) { cb(null, 'AI 失败：' + res.error + '\n' + aiErrorHint(res)); return; }
         cb(res.text, null);
       });
     } catch (e) {

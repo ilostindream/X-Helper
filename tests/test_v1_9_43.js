@@ -260,7 +260,8 @@ t('设置页预览与真实徽章同步间距', () => {
 
 t('版本三处一致，CHANGELOG 与 README 写明 v1.9.43 间距调整', () => {
   const v = manifest.version;
-  assert.strictEqual(v, '1.9.43', '本轮应升到 v1.9.43');
+  assert.ok(/^1\.9\.\d+$/.test(v), 'manifest 版本格式异常');
+  assert.ok(Number(v.split('.')[2]) >= 43, '版本不应回退到本轮之前');
   assert.ok(popupJs.includes("'v" + v + "'"), 'CHANGELOG 缺当前版本条目');
   assert.ok(README.includes('**当前版本 v' + v + '**'), 'README 版本行未同步');
   assert.ok(README.includes('分段间距（v1.9.43）'), 'README 缺本轮说明');
