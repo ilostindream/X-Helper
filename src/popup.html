@@ -11,11 +11,12 @@
     <div class="tt"><b>X助手</b><span>快捷设置 · 只读取页面已加载的数据</span></div>
   </header>
 
-  <!-- 标签栏（布局参照 X Viral Monitor 的 tab 弹窗：等宽按钮 + 选中项底部下划线） -->
+  <!-- 标签栏（布局参照 X Viral Monitor 的 tab 弹窗：等宽按钮 + 选中项底部下划线）
+       v1.9.47：按用户要求把「过滤」与「互关标记」对调；页签靠 data-tab 关联面板，顺序变化不影响逻辑 -->
   <div class="tabbar" role="tablist">
-    <button type="button" class="tab-btn" role="tab" data-tab="rel" aria-selected="true">互关标记</button>
-    <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">流速榜</button>
     <button type="button" class="tab-btn" role="tab" data-tab="filter" aria-selected="false">过滤</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="rank" aria-selected="false">流速榜</button>
+    <button type="button" class="tab-btn" role="tab" data-tab="rel" aria-selected="true">互关标记</button>
     <button type="button" class="tab-btn" role="tab" data-tab="about" aria-selected="false">关于</button>
   </div>
 
