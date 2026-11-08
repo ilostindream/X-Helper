@@ -338,7 +338,7 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>书签文件夹菜单、复制为 Markdown、显示书签数、回车发送回复（扒自 X Viral Monitor）</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
                 <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。默认开；书签文件夹是 X Premium 功能，无权限时菜单会提示</span></div>
@@ -347,6 +347,14 @@
               <div class="row">
                 <div class="lab"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文 / 图片 / 链接，默认关</span></div>
                 <label class="sw"><input type="checkbox" id="copyMd"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>粘贴长文保留排版</b><span>把复制的 X 长文粘进发布框时自动补回换行分段；只在「纯文本 + 含换行 + 无图片文件」时介入，若 X 没接受会自动退回原行为。默认开</span></div>
+                <label class="sw"><input type="checkbox" id="pasteKeepFormat"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>复制原文（保留排版）</b><span>X 分享菜单底部加一项，只复制正文原文并写入带分段的 HTML，不附加图片 / 作者 / 链接。默认关</span></div>
+                <label class="sw"><input type="checkbox" id="copyPlainRich"><i></i></label>
               </div>
               <div class="row">
                 <div class="lab"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数（数据来自页面响应），默认关</span></div>

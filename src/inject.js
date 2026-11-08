@@ -507,9 +507,84 @@
     return true;
   }
 
+  /* ---------- 粘贴保留排版（v1.9.46） ----------
+   * X 的发布框是 Lexical 受控编辑器：纯文本里的 \n 直接塞进 TextNode 不会渲染成新行，
+   * 长文复制后再粘贴就被压成一坨。标准 Lexical paste 会优先解析 text/html 的块级节点，
+   * 于是在 capture 阶段补一份「逐行 <div>」的 HTML，再重派发一次 paste。
+   * 触发条件严格收窄（见 paste-format.js 的 shouldFix），原 text/plain 原样保留；
+   * 若重派发后 X 没插入任何内容，再补派一次纯文本 paste —— 宁可没修好，也不能
+   * 一个字都粘不进去（不比不装扩展时更糟）。设置页可一键关闭。
+   */
+  const PF_CFG = '__XAM_PASTE_CFG__';
+  let pasteKeepFormat = true;      // 默认开：配置桥消息即使没送到，功能也照常工作
+
+  function redispatchPaste(target, plain, html) {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', plain);
+    if (html) dt.setData('text/html', html);
+    const ev = new ClipboardEvent('paste', {
+      clipboardData: dt, bubbles: true, cancelable: true, composed: true
+    });
+    try { Object.defineProperty(ev, '__xamPasteFixed', { value: true }); }
+    catch (err) { ev.__xamPasteFixed = true; }
+    target.dispatchEvent(ev);
+  }
+
+  function composerRootOf(target) {
+    try {
+      const r = target && target.closest ? target.closest('[contenteditable="true"]') : null;
+      if (!r || r.isContentEditable !== true) return null;
+      const role = r.getAttribute('role') || '';
+      const tid = r.getAttribute('data-testid') || '';
+      // 只认 X 的发帖 / 回复框；搜索框、备注输入框等一律不碰
+      if (role !== 'textbox' && !/^tweetTextarea_/.test(tid)) return null;
+      return r;
+    } catch (e) { return null; }
+  }
+
+  document.addEventListener('paste', (e) => {
+    const PF = window.XAM && window.XAM.PasteFormat;
+    if (!PF) return;
+    const cd = e.clipboardData;
+    const rootEl = composerRootOf(e.target);
+    let types = [], plain = '', html = '', files = 0;
+    try {
+      types = cd && cd.types ? Array.prototype.slice.call(cd.types) : [];
+      plain = cd ? (cd.getData('text/plain') || '') : '';
+      html = cd ? (cd.getData('text/html') || '') : '';
+      files = cd && cd.files ? cd.files.length : 0;
+    } catch (err) { return; }
+    if (!PF.shouldFix({
+      enabled: pasteKeepFormat,
+      fixed: !!e.__xamPasteFixed,
+      defaultPrevented: e.defaultPrevented,
+      isComposer: !!rootEl,
+      types: types, files: files, plain: plain, html: html
+    })) return;
+
+    const target = e.target;
+    const before = rootEl.innerText || '';
+    try { e.preventDefault(); e.stopImmediatePropagation(); } catch (err) { return; }
+    redispatchPaste(target, plain, PF.toHtml(plain));
+
+    // 兜底：X 前端若不消费合成事件（例如未来改了 isTrusted 校验），编辑器内容不会变，
+    // 此时补派一次「只有纯文本」的 paste，行为退回未装扩展时，不留空白。
+    setTimeout(() => {
+      try {
+        if (!rootEl.isConnected) return;
+        if ((rootEl.innerText || '') !== before) return;
+        redispatchPaste(target, plain, '');
+      } catch (err) { /* ignore */ }
+    }, 300);
+  }, true);
+
   window.addEventListener('message', (ev) => {
     if (ev.source !== window) return;
     const d = ev.data;
+    if (d && d.source === PF_CFG && typeof d.enabled === 'boolean') {
+      pasteKeepFormat = d.enabled;
+      return;
+    }
     if (!d || d.source !== ED_REQ || d.type !== 'clear') return;
     let ok = false, err = '';
     try {

@@ -344,6 +344,13 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.46',
+    '· 复制 X 长文后粘贴自动',
+    '  保留换行分段（默认开）',
+    '· 分享菜单可选「复制原文',
+    '  （保留排版）」，默认关',
+    '· 两项都在设置页 / 关于页',
+    '  可单独关闭',
     'v1.9.45',
     '· 扩展图标换成火星橙红纹理',
     '  白 X 图标，工具栏 / 弹窗 /',
@@ -496,6 +503,7 @@
     applyPopupTheme(s.popupTheme);
     $('#qBkFolders').checked = s.bookmarkFolders !== false;
     $('#qCopyMd').checked = !!s.copyMd;
+    $('#qPasteFormat').checked = s.pasteKeepFormat !== false;
     $('#qBmCount').checked = !!s.bookmarkCount;
     $('#qEnterReply').checked = !!s.enterReply;
   }
@@ -506,7 +514,8 @@
       XAM.settings.saveSettings({ popupTheme: b.dataset.v }, flashSaved);
     });
   });
-  [['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply']].forEach(([id, key]) => {
+  [['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qPasteFormat', 'pasteKeepFormat'],
+   ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('change', (e) => {
       XAM.settings.saveSettings({ [key]: e.target.checked }, flashSaved);
     });

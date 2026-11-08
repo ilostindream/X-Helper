@@ -125,6 +125,8 @@
     $('collectMedia').checked = s.collectMedia;
     $('bookmarkFolders').checked = s.bookmarkFolders !== false;
     $('copyMd').checked = !!s.copyMd;
+    $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
+    $('copyPlainRich').checked = !!s.copyPlainRich;
     $('bookmarkCount').checked = !!s.bookmarkCount;
     $('enterReply').checked = !!s.enterReply;
     $('bkBtn').checked = s.bkBtn;
@@ -195,6 +197,8 @@
   bindToggle('collectMedia', 'collectMedia');
   bindToggle('bookmarkFolders', 'bookmarkFolders');
   bindToggle('copyMd', 'copyMd');
+  bindToggle('pasteKeepFormat', 'pasteKeepFormat');
+  bindToggle('copyPlainRich', 'copyPlainRich');
   bindToggle('bookmarkCount', 'bookmarkCount');
   bindToggle('enterReply', 'enterReply');
   // 媒体备份

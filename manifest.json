@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.45",
+  "version": "1.9.46",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -41,6 +41,7 @@
         "https://twitter.com/*"
       ],
       "js": [
+        "src/paste-format.js",
         "src/inject.js"
       ],
       "run_at": "document_start",
@@ -54,6 +55,7 @@
       ],
       "js": [
         "src/settings.js",
+        "src/paste-format.js",
         "src/follower-lens-parse.js",
         "src/content.js",
         "src/follower-lens.js",

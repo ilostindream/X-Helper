@@ -101,6 +101,7 @@
       selfHandle: '',
       relEnabled: true, relPos: 'name', relItems: null,
       showHeat: true, hideAds: false, showNotes: true, collectMedia: true,
+      pasteKeepFormat: true, copyPlainRich: false,
       debug: false
     };
 
@@ -1855,9 +1856,9 @@
     return parts.join('\n\n');
   }
 
-  // 分享菜单（⋯ → 分享）底部追加「复制为 Markdown」；只加一次，菜单关闭后自动随 DOM 消失
+  // 分享菜单（⋯ → 分享）底部追加复制项；只加一次，菜单关闭后自动随 DOM 消失
   function markdownMenuHook() {
-    if (!S.copyMd) return;
+    if (!S.copyMd && !S.copyPlainRich) return;
     const menus = document.querySelectorAll('[role="menu"]');
     for (let i = 0; i < menus.length; i++) {
       const m = menus[i];
@@ -1868,28 +1869,56 @@
       const art = (lastCaretArt && lastCaretArt.isConnected) ? lastCaretArt : m.closest('article');
       let color = 'inherit';
       try { color = getComputedStyle(sample).color || 'inherit'; } catch (e) {}
-      const item = document.createElement('div');
-      item.setAttribute('role', 'menuitem');
-      item.tabIndex = 0;
-      item.className = 'xam-md-item';
-      item.textContent = '📋 复制为 Markdown';
-      item.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15px;' +
-        'cursor:pointer;font-family:inherit;outline:none;color:' + color + ';';
-      item.addEventListener('mouseenter', () => { item.style.background = 'rgba(127,127,127,.12)'; });
-      item.addEventListener('mouseleave', () => { item.style.background = ''; });
-      item.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      const toast = (msg) => renderToast(msg);
+      const failed = () => toast('复制失败，请检查剪贴板权限');
+      const addItem = (label, onClick) => {
+        const item = document.createElement('div');
+        item.setAttribute('role', 'menuitem');
+        item.tabIndex = 0;
+        item.className = 'xam-md-item';
+        item.textContent = label;
+        item.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15px;' +
+          'cursor:pointer;font-family:inherit;outline:none;color:' + color + ';';
+        item.addEventListener('mouseenter', () => { item.style.background = 'rgba(127,127,127,.12)'; });
+        item.addEventListener('mouseleave', () => { item.style.background = ''; });
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onClick();
+          try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (err) {}
+        });
+        m.appendChild(item);
+      };
+
+      if (S.copyMd) addItem('📋 复制为 Markdown', () => {
         const md = tweetMarkdown(art);
-        if (!md) { renderToast('没找到推文内容'); return; }
+        if (!md) { toast('没找到推文内容'); return; }
         try {
-          navigator.clipboard.writeText(md).then(() => {
-            renderToast('已复制 Markdown');
-            try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (err) {}
-          }).catch(() => { renderToast('复制失败，请检查剪贴板权限'); });
-        } catch (err) { renderToast('复制失败'); }
+          navigator.clipboard.writeText(md).then(() => toast('已复制 Markdown')).catch(failed);
+        } catch (err) { failed(); }
       });
-      m.appendChild(item);
+
+      // v1.9.46：只复制正文原文，不附加图片 / 作者 / 链接；剪贴板同时写 text/html
+      // （逐行 <div>）与 text/plain，让 Lexical 粘贴时能还原段落。双 MIME 不可用时
+      // 自动降级为纯文本，复制动作本身不会失败。
+      if (S.copyPlainRich) addItem('📄 复制原文（保留排版）', () => {
+        const PF = window.XAM && window.XAM.PasteFormat;
+        const te = art && art.querySelector('[data-testid="tweetText"]');
+        const text = te ? (te.innerText || '').trim() : '';
+        if (!text || !PF) { toast('没找到推文内容'); return; }
+        const fallback = () => {
+          try {
+            navigator.clipboard.writeText(text).then(() => toast('已复制原文（纯文本）')).catch(failed);
+          } catch (err) { failed(); }
+        };
+        try {
+          const ci = new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([PF.toHtml(text)], { type: 'text/html' })
+          });
+          navigator.clipboard.write([ci]).then(() => toast('已复制原文（含排版）')).catch(fallback);
+        } catch (err) { fallback(); }
+      });
     }
   }
 
@@ -6409,6 +6438,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   }
 
   function applySettings() {
+    syncPasteCfg();
     if (!booted) return;   // 启动流程会统一应用，此处只处理运行中的变更
     if (!IS_SYNC_TAB) safe(() => {
       if (S.panelEnabled) {
@@ -6463,6 +6493,13 @@ button.act svg { display: block; width: 16px; height: 16px; }
     safe(() => { scheduleRender(); });
   }
 
+  // v1.9.46：MAIN world 读不到 chrome.storage，粘贴修复开关用 postMessage 同步过去
+  function syncPasteCfg() {
+    try {
+      window.postMessage({ source: '__XAM_PASTE_CFG__', enabled: S.pasteKeepFormat !== false }, '*');
+    } catch (e) {}
+  }
+
   function loadSettings() {
     if (!SET) return;
     SET.getSettings((s) => {
@@ -6489,6 +6526,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     bindExtraFeatures();
     scan();
     loadSettings();
+    syncPasteCfg();
 
     // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环
     const obs = new MutationObserver((muts) => {
