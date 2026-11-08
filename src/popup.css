@@ -15,8 +15,27 @@ body {
   padding: 14px 16px 10px;
 }
 .hd img { width: 34px; height: 34px; border-radius: 8px; }
+.hd .tt { flex: 1; min-width: 0; }
 .hd .tt b { display: block; font-size: 15px; }
-.hd .tt span { font-size: 11px; color: #8b98a5; }
+.hd .tt span {
+  display: block;
+  font-size: 11px;
+  color: #8b98a5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* v1.9.49：全部设置入口固定在头部右上，与「关于」页签同一侧 */
+.hd .all-set {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1d9bf0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hd .all-set:hover { text-decoration: underline; }
 
 /* === 标签栏（参照 X Viral Monitor：等宽按钮 + 选中加粗 + 3px 下划线） === */
 .tabbar {
@@ -163,8 +182,6 @@ body {
   align-items: center;
   padding: 10px 16px 14px;
 }
-.ft a { font-size: 12px; color: #1d9bf0; text-decoration: none; }
-.ft a:hover { text-decoration: underline; }
 .ft .cp { font-size: 11px; color: #8b98a5; }
 .ft .toast {
   margin-left: auto;
@@ -422,6 +439,7 @@ body[data-theme="dark"] .fld-note,
 body[data-theme="dark"] .ft-note,
 body[data-theme="dark"] .empty { color: #8b98a5; }
 body[data-theme="dark"] .tabbar { border-bottom-color: rgba(255,255,255,.1); }
+body[data-theme="dark"] .hd .all-set { color: #6ab8ff; }
 body[data-theme="dark"] .tab-btn { color: #8b98a5; }
 body[data-theme="dark"] .tab-btn:hover,
 body[data-theme="dark"] .tab-btn[aria-selected="true"] { color: #e7e9ea; }
