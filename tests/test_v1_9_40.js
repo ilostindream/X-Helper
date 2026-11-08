@@ -71,7 +71,7 @@ vm.runInContext(coreBlock + '\n' + ensureBlock + '\n' + badgeBlock + `
     get state() { return state; },
     dayString, todayStr, yesterdayStr, localDate,
     countsFromAuthors, setYesterdaySnapshot, yesterdayCountOf,
-    ensureState, updateBadge
+    ensureState, updateBadge, badgeTipHtml
   };
 `, ctx);
 const API = ctx.__api;
@@ -226,7 +226,11 @@ t('开启昨发：今发 + 昨发 + 评 三段在同一徽标内（含 📝 前�
   const b = mkBadge('alice');
   API.updateBadge(b);
   assert.strictEqual(b.textContent, '📝今发3 昨发5 评1');
-  assert.ok(b.title.includes('昨天在你时间线里刷到原创 5 条'), 'tooltip 缺昨发说明');
+  assert.strictEqual(b.title, '', '原生 title 应清空，改用自定义悬停卡');
+  const tip = API.badgeTipHtml('alice');
+  assert.ok(tip.includes('今日原创') && tip.includes('3 条'), '卡片缺今日原创');
+  assert.ok(tip.includes('昨日原创') && tip.includes('5 条'), '卡片缺昨发');
+  assert.ok(!tip.includes('粉丝'), '卡片不该冗余带粉丝数（粉丝透镜已有）');
 });
 
 t('昨发无记录显示 –（不猜 0）；今发为 – 时也能单独显示昨发', () => {
@@ -240,7 +244,10 @@ t('昨发无记录显示 –（不猜 0）；今发为 – 时也能单独显示
   API.setYesterdaySnapshot(API.yesterdayStr(), { ghost: 7 });
   API.updateBadge(b2);
   assert.strictEqual(b2.textContent, '📝今发– 昨发7 评–');
-  assert.ok(b2.title.includes('暂未在时间线捕获') && b2.title.includes('7 条'));
+  assert.strictEqual(b2.title, '', '占位态不应写原生 title');
+  const tip2 = API.badgeTipHtml('ghost');
+  assert.ok(tip2.includes('今日原创') && tip2.includes('暂未捕获'), '占位卡片缺今日说明');
+  assert.ok(tip2.includes('昨日原创') && tip2.includes('7 条'), '占位卡片缺昨发');
   assert.strictEqual(b2.dataset.sig.includes('rgba(136,153,166'), true, '灰色占位配色');
 });
 
@@ -252,7 +259,9 @@ t('关闭昨发：完全回到旧样式「发 N 评 M」，tooltip 不含昨发'
   const b = mkBadge('alice');
   API.updateBadge(b);
   assert.strictEqual(b.textContent, '📝发3 评1');
-  assert.ok(!b.title.includes('昨天'), '关闭后 tooltip 不应再提昨天');
+  assert.strictEqual(b.title, '', '关闭昨发后也不应写原生 title');
+  const tip3 = API.badgeTipHtml('alice');
+  assert.ok(!tip3.includes('昨日原创'), '关闭昨发后卡片不应再提昨天');
   const g = mkBadge('ghost');
   API.updateBadge(g);
   assert.strictEqual(g.textContent, '📝发– 评–');

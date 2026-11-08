@@ -70,7 +70,7 @@ vm.runInContext(coreBlock + '\n' + ensureBlock + '\n' + badgeBlock + `
   globalThis.__api = {
     get state() { return state; },
     todayStr, yesterdayStr,
-    setYesterdaySnapshot, ensureState, updateBadge,
+    setYesterdaySnapshot, ensureState, updateBadge, badgeTipHtml,
     badgePalette, escBadge, BADGE_ICON
   };
 `, ctx);
@@ -221,7 +221,11 @@ t('动态值统一 HTML 转义，粉丝数里混入标签也不会注入 DOM', (
   API.updateBadge(b);
   assert.ok(b.innerHTML.includes('&lt;img'), '动态值未转义');
   assert.ok(!b.innerHTML.includes('<img'), '出现了可执行的 img 标签');
-  assert.ok(b.title.includes('<img'), 'tooltip 是纯文本，不应被转义污染');
+  assert.strictEqual(b.title, '', '原生 title 已清空，改用自定义悬停卡');
+  // 粉丝数已不再进悬停卡（粉丝透镜已有）；卡片只含今日/昨日帖子数，不含注入字符
+  const tip = API.badgeTipHtml('alice');
+  assert.ok(tip.includes('今日原创') && tip.includes('1 条'), '卡片缺今日原创');
+  assert.ok(!tip.includes('<img'), '卡片不应出现注入字符（粉丝已不再进卡片）');
 });
 
 t('值不变不重写 innerHTML；值变化才重写（防 MutationObserver 自激）', () => {
@@ -256,8 +260,10 @@ t('tooltip 口径说明不受分段渲染影响', () => {
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 5 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  assert.ok(b.title.includes('昨天在你时间线里刷到原创 5 条'));
-  assert.ok(b.title.includes('原创 1 条'));
+  const tip = API.badgeTipHtml('alice');
+  assert.ok(tip.includes('昨日原创') && tip.includes('5 条'), '卡片缺昨发说明');
+  assert.ok(tip.includes('今日原创') && tip.includes('1 条'), '卡片缺今发说明');
+  assert.ok(tip.includes('非全站发帖数') || tip.includes('你在时间线里刷到的'), '卡片缺口径脚注');
 });
 
 console.log('\n[4] 设置页预览 / 文档 / 版本');

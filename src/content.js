@@ -642,10 +642,7 @@
     const ystTxt = yst === null ? '–' : String(yst);
     const todayTxt = (showYst ? '今发' : '发') + (a ? a.post.length : '–');
     const ystSeg = showYst ? '昨发' + ystTxt : '';
-    const ystTip = showYst
-      ? '；昨天在你时间线里刷到原创 ' + (yst === null ? '（无记录）' : yst + ' 条')
-      : '';
-    let rest, ttl, bg, color;
+    let rest, bg, color;
     if (a) {
       const parts = [];
       if (showReply) parts.push('评' + a.reply.length);
@@ -654,8 +651,6 @@
       rest = parts.join(' ');
       bg = 'rgba(29,155,240,.12)';
       color = '#1d9bf0';
-      ttl = (a.name || h) + ' 今天在你时间线里：原创 ' + a.post.length +
-        ' 条，回复 ' + a.reply.length + ' 条，转推 ' + a.rt.length + ' 条，粉丝 ' + fmtFans(a.fc) + ystTip + BADGE_SCOPE_TIP;
     } else {
       const ph = [];
       if (showReply) ph.push('评–');
@@ -664,7 +659,6 @@
       rest = ph.join(' ');
       bg = 'rgba(136,153,166,.14)';
       color = '#8899a6';
-      ttl = '今天暂未在时间线捕获该用户的内容' + ystTip + BADGE_SCOPE_TIP;
     }
     // v1.9.41：纯文本徽章改成分段结构 —— 前缀一枚 📝（和流速勋章的 emoji 前缀
     // 保持同一套视觉语言），「今发 / 昨发」分别着蓝 / 紫，两个数字不用读字也能分开。
@@ -692,7 +686,8 @@
       el.style.setProperty('background', bg, 'important');
       el.style.setProperty('color', color, 'important');
     }
-    if (el.title !== ttl) el.title = ttl;
+    // 悬停提示改用自定义卡片（见下方「今发/昨发悬停卡」），不再写原生 title，
+    // 避免平铺纯文本、带上冗余的粉丝数（粉丝透镜已有）与内联口径。
   }
 
   /* ---------- 徽章分段样式（v1.9.41）/ 口径提示（v1.9.42）/ 段间距（v1.9.43） ---------- */
@@ -723,6 +718,75 @@
     } catch (e) { dark = false; }
     return dark ? BADGE_PAL_DARK : BADGE_PAL_LIGHT;
   }
+
+  /* ---------- 今发/昨发悬停卡（v1.9.55）：自定义卡片，替代原生 title ---------- */
+  // 原生 el.title 只能平铺纯文本、无法排版，且会带上冗余的「粉丝」（粉丝透镜已有）
+  // 与冗长口径。这里复用粉丝透镜悬停卡的视觉：加粗标题 + 标签左 / 数值右对齐的行，
+  // 把真正必要的信息（今日原创 / 回复 / 转推、昨日原创）排成卡片，口径降为底部灰字脚注。
+  const BADGE_TIP_CSS = `
+#xamb-tip { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:240px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,.3); }
+#xamb-tip[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:rgba(113,118,123,.5); }
+#xamb-tip .xamb-tip-h { font-weight:700; margin-bottom:4px; word-break:break-all; }
+#xamb-tip .xamb-tip-r { display:flex; justify-content:space-between; gap:16px; }
+#xamb-tip .xamb-tip-r span { color:rgb(113,118,123); }
+#xamb-tip .xamb-tip-r b { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
+#xamb-tip .xamb-tip-note { margin-top:6px; color:rgb(113,118,123); font-size:12px; line-height:1.4; }
+`;
+  let badgeTipEl = null;
+  function ensureBadgeTip() {
+    if (!document.getElementById('xamb-style')) {
+      const st = document.createElement('style');
+      st.id = 'xamb-style';
+      st.textContent = BADGE_TIP_CSS;
+      document.documentElement.appendChild(st);
+    }
+    if (badgeTipEl) return;
+    badgeTipEl = document.createElement('div');
+    badgeTipEl.id = 'xamb-tip';
+    badgeTipEl.style.display = 'none';
+    document.documentElement.appendChild(badgeTipEl);
+    // 滚动时收起悬停卡，避免卡片悬在半空；放进 ensure 里，只在首次创建时挂一次。
+    window.addEventListener('scroll', hideBadgeTip, { passive: true });
+  }
+  function badgeTipHtml(h) {
+    const a = (state.authors && state.authors[h]) || null;
+    const showReply = S.badgeShowReply !== false;
+    const showRt = !!S.badgeShowRt;
+    const showYst = S.badgeShowYesterday !== false;
+    const yst = showYst ? yesterdayCountOf(h) : null;
+    const ystTxt = yst === null ? '无记录' : String(yst);
+    const rows = [];
+    if (a) {
+      rows.push(['今日原创', a.post.length + ' 条']);
+      if (showReply) rows.push(['今日回复', a.reply.length + ' 条']);
+      if (showRt) rows.push(['今日转推', a.rt.length + ' 条']);
+      if (showYst) rows.push(['昨日原创', ystTxt + (yst === null ? '' : ' 条')]);
+    } else {
+      rows.push(['今日原创', '暂未捕获']);
+      if (showYst) rows.push(['昨日原创', ystTxt + (yst === null ? '' : ' 条')]);
+    }
+    const note = BADGE_SCOPE_TIP ? BADGE_SCOPE_TIP.replace('；口径：', '') : '你在时间线里刷到的，非全站发帖数';
+    return '<div class="xamb-tip-h">@' + escBadge(h) + '</div>' +
+      rows.map((kv) => '<div class="xamb-tip-r"><span>' + kv[0] + '</span><b>' + escBadge(kv[1]) + '</b></div>').join('') +
+      '<div class="xamb-tip-note">' + escBadge(note) + '</div>';
+  }
+  function showBadgeTip(badge) {
+    ensureBadgeTip();
+    const h = badge.dataset.handle;
+    if (!h) return;
+    badgeTipEl.innerHTML = badgeTipHtml(h);
+    const m = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]);
+    badgeTipEl.dataset.theme = (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 ? 'dark' : 'light';
+    badgeTipEl.style.display = 'block';
+    const r = badge.getBoundingClientRect();
+    const tw = badgeTipEl.offsetWidth, th = badgeTipEl.offsetHeight;
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - tw - 8);
+    let top = r.bottom + 6;
+    if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 6);
+    badgeTipEl.style.left = left + 'px';
+    badgeTipEl.style.top = top + 'px';
+  }
+  function hideBadgeTip() { if (badgeTipEl) badgeTipEl.style.display = 'none'; }
 
   /* ---------- 互关标记 ---------- */
 
@@ -965,6 +1029,8 @@
           badge.className = 'xam-badge';
           badge.dataset.handle = handle.toLowerCase();
           badge.style.cssText = BADGE_CSS;
+          badge.addEventListener('mouseenter', () => showBadgeTip(badge));
+          badge.addEventListener('mouseleave', hideBadgeTip);
           un.appendChild(badge);
         } else if (badge.dataset.handle !== hl) {
           // 虚拟列表会复用 DOM 节点，必须复核徽章归属，否则会串号
