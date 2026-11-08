@@ -553,7 +553,7 @@ async function testLLM(baseRaw, key) {
   try {
     r = await fetch(base + '/models', { headers: { 'Authorization': 'Bearer ' + key } });
   } catch (e) {
-    throw new Error('网络不可达（若是其他厂商的接口，需在 manifest 的 host_permissions 里放行该域名）');
+    throw new Error('网络不可达（自定义接口/自建代理请先在设置页点「保存」并允许该域名的站点访问）');
   }
   const raw = await r.text().catch(() => '');
   if (!r.ok) {

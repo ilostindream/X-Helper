@@ -344,6 +344,17 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.51',
+    '· 自定义 AI 接口（自建代理 / OpenRouter /',
+    '  本地 Ollama）保存时自动申请域名权限',
+    '· 备份导出补全粉丝透镜历史、面板布局',
+    '  与媒体池；可导入手机精简版配置文本',
+    '· 弹窗更新说明只展开最近 3 版，',
+    '  完整历史移入 CHANGELOG.md',
+    '· 横幅与社交预览图换成定稿图标；',
+    '  新增桌面版商店上架材料 STORE.md',
+    '· 新增桌面版运行时冒烟测试；',
+    '  粘贴保留排版已真机确认生效',
     'v1.9.50',
     '· 页脚版权 @lostindream 可点击',
     '  在新标签打开 X 主页',
@@ -511,6 +522,24 @@
     'v1.9.23 修热榜贴边误判与悬停闪屏'
   ].join('\n');
 
+  /* CHANGELOG-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
+  // 完整历史保留在 CHANGELOG.md；弹窗只展开最近 N 版，避免几百行滚动
+  function recentChangelog(text, n) {
+    const lines = String(text || '').split('\n');
+    const out = [];
+    let sections = 0;
+    const limit = n > 0 ? n : 3;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^v\d+\.\d+\.\d+/.test(lines[i])) {
+        sections++;
+        if (sections > limit) break;
+      }
+      out.push(lines[i]);
+    }
+    return out.join('\n').replace(/\s+$/, '') + '\n\n—— 完整更新历史见扩展包内 CHANGELOG.md';
+  }
+  /* CHANGELOG-PURE-END */
+
   function applyPopupTheme(t) {
     const v = t === 'dark' ? 'dark' : 'light';
     document.body.setAttribute('data-theme', v);
@@ -540,7 +569,7 @@
   });
   $('#qChangelogBtn').addEventListener('click', () => {
     const pre = $('#qChangelog');
-    if (pre.hidden) { pre.textContent = CHANGELOG; pre.hidden = false; }
+    if (pre.hidden) { pre.textContent = recentChangelog(CHANGELOG, 3); pre.hidden = false; }
     else { pre.hidden = true; }
   });
   try { $('#qVer').textContent = chrome.runtime.getManifest().version; } catch (e) {}

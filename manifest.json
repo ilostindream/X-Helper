@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.50",
+  "version": "1.9.51",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -25,6 +25,11 @@
     "https://pbs.twimg.com/*",
     "https://video.twimg.com/*"
   ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
   "background": {
     "service_worker": "src/background.js"
   },
@@ -38,7 +43,9 @@
     {
       "matches": [
         "https://x.com/*",
-        "https://twitter.com/*"
+        "https://*.x.com/*",
+        "https://twitter.com/*",
+        "https://*.twitter.com/*"
       ],
       "js": [
         "src/paste-format.js",
@@ -51,7 +58,9 @@
     {
       "matches": [
         "https://x.com/*",
-        "https://twitter.com/*"
+        "https://*.x.com/*",
+        "https://twitter.com/*",
+        "https://*.twitter.com/*"
       ],
       "js": [
         "src/settings.js",

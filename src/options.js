@@ -358,6 +358,29 @@
   selfInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); selfInput.blur(); } });
 
   /* ---------- AI 配置 ---------- */
+  /* AI-PERM-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
+  // 与 manifest.host_permissions 里 8 家 AI 服务商逐一对应；这些域名无需额外授权
+  const AI_FIXED_ORIGINS = [
+    'https://api.deepseek.com', 'https://api.openai.com',
+    'https://api.moonshot.cn', 'https://api.moonshot.ai',
+    'https://open.bigmodel.cn', 'https://api.siliconflow.cn',
+    'https://dashscope.aliyuncs.com', 'https://api.lkeap.cloud.tencent.com'
+  ];
+  function aiOriginOf(base) {
+    try { return new URL(String(base || '')).origin; } catch (e) { return ''; }
+  }
+  // 只有「自定义端点 / 自建代理 / OpenRouter / 本地 Ollama」才需要运行时申请权限
+  function aiNeedsExtraPerm(base, fixed) {
+    const o = aiOriginOf(base);
+    if (!o) return false;
+    return (fixed || AI_FIXED_ORIGINS).indexOf(o) < 0;
+  }
+  function aiPermPattern(base) {
+    const o = aiOriginOf(base);
+    return o ? o + '/*' : '';
+  }
+  /* AI-PERM-PURE-END */
+
   function loadAi() {
     chrome.storage.local.get([AI_KEY], (res) => {
       const c = (res && res[AI_KEY]) || {};
@@ -385,6 +408,20 @@
     $('aiTestOut').textContent = '已填入 ' + p.base + ' / ' + p.model + '，记得点「保存」';
   });
 
+  // 自定义端点（自建代理 / OpenRouter / 本地 Ollama）需在用户手势内同步申请域名权限。
+  // 固定白名单里的 8 家已在 manifest.host_permissions，直接放行。
+  const aiPermHint = ' · ⚠ 未授予该域名权限，AI 请求会被拦截；可在扩展详情的「站点访问」里补开';
+  function requestAiOrigin(base, cb) {
+    if (!aiNeedsExtraPerm(base)) { cb(true); return; }
+    const pattern = aiPermPattern(base);
+    if (!pattern || !chrome.permissions || !chrome.permissions.request) { cb(true); return; }
+    try {
+      chrome.permissions.request({ origins: [pattern] }, (granted) => {
+        cb(!chrome.runtime.lastError && !!granted);
+      });
+    } catch (e) { cb(true); }
+  }
+
   $('aiSave').addEventListener('click', () => {
     const cfg = {
       base: $('aiBase').value.trim().replace(/\/+$/, ''),
@@ -392,9 +429,13 @@
       model: $('aiModel').value.trim() || 'deepseek-flash',
       notes: $('aiNotes').value.trim()
     };
-    chrome.storage.local.set({ [AI_KEY]: cfg }, () => {
-      savedFlash();
-      $('aiTestOut').textContent = '已保存 ✓' + (cfg.key ? '' : '（尚未填 Key，AI 草稿不可用）');
+    requestAiOrigin(cfg.base, (granted) => {
+      chrome.storage.local.set({ [AI_KEY]: cfg }, () => {
+        savedFlash();
+        $('aiTestOut').textContent = '已保存 ✓' +
+          (cfg.key ? '' : '（尚未填 Key，AI 草稿不可用）') +
+          (granted ? '' : aiPermHint);
+      });
     });
   });
 
@@ -403,20 +444,23 @@
     const key = $('aiKey').value.trim();
     const out = $('aiTestOut');
     if (!key && !/localhost|127\.0\.0\.1/.test(base)) { out.textContent = '请先填 API Key'; return; }
-    out.textContent = '测试中…';
-    try {
-      chrome.runtime.sendMessage({ type: 'xam_ai_test', base: base, key: key }, (res) => {
-        if (chrome.runtime.lastError || !res) {
-          out.textContent = '无法连接后台服务，请重载扩展后重试';
-          return;
-        }
-        if (!res.ok) { out.textContent = '✗ ' + (res.error || '校验失败'); return; }
-        const list = Array.isArray(res.models) ? res.models : [];
-        out.textContent = '✓ Key 有效 · 可用模型：' + (list.slice(0, 8).join('、') || '（接口未返回列表，按你填的模型名使用）');
-      });
-    } catch (e) {
-      out.textContent = '无法连接后台服务';
-    }
+    requestAiOrigin(base, (granted) => {
+      if (!granted) { out.textContent = '✗ 请先允许访问 ' + aiOriginOf(base); return; }
+      out.textContent = '测试中…';
+      try {
+        chrome.runtime.sendMessage({ type: 'xam_ai_test', base: base, key: key }, (res) => {
+          if (chrome.runtime.lastError || !res) {
+            out.textContent = '无法连接后台服务，请重载扩展后重试';
+            return;
+          }
+          if (!res.ok) { out.textContent = '✗ ' + (res.error || '校验失败'); return; }
+          const list = Array.isArray(res.models) ? res.models : [];
+          out.textContent = '✓ Key 有效 · 可用模型：' + (list.slice(0, 8).join('、') || '（接口未返回列表，按你填的模型名使用）');
+        });
+      } catch (e) {
+        out.textContent = '无法连接后台服务';
+      }
+    });
   });
 
   /* ---------- 互关标记 ---------- */
@@ -698,17 +742,100 @@
   renderDataStats();
   loadMetaUi();
 
-  $('expBtn').addEventListener('click', () => {
-    chrome.storage.local.get([DATA_KEY, SET.SET_KEY, AI_KEY, META_KEY], (res) => {
-      const meta = res[META_KEY] || {};
-      const payload = {
-        _export: 'xam',
-        _at: new Date().toISOString(),
-        data: res[DATA_KEY] || null,
-        settings: res[SET.SET_KEY] || null,
-        notes: meta.notes || {},
-        ai: { base: (res[AI_KEY] || {}).base || '', model: (res[AI_KEY] || {}).model || '', notes: (res[AI_KEY] || {}).notes || '' }
+  /* ---------- 本地数据：导出 / 导入 ---------- */
+  /* EXPORT-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
+  const EXPORT_HISTORY_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1'];
+  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1'];
+  const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
+
+  function exportKeyList(includeHistory, includeUi) {
+    return [].concat(includeHistory ? EXPORT_HISTORY_KEYS : [], includeUi ? EXPORT_UI_KEYS : []);
+  }
+  function buildExportPayload(res, opts) {
+    const r = res || {}, o = opts || {};
+    const meta = r.xam_meta_v1 || {}, ai = r.xam_ai_cfg_v1 || {};
+    const payload = {
+      _export: 'xam', _ver: 2, _at: new Date().toISOString(),
+      data: r.xam_data_v1 || null,
+      settings: r.xam_settings_v1 || null,
+      notes: meta.notes || {},
+      ai: { base: ai.base || '', model: ai.model || '', notes: ai.notes || '' },
+      _includes: { key: !!o.includeKey, history: !!o.includeHistory, ui: !!o.includeUi },
+      extra: {}
+    };
+    if (o.includeKey) payload.ai.key = ai.key || '';
+    exportKeyList(o.includeHistory, o.includeUi).forEach((k) => {
+      if (r[k] !== undefined) payload.extra[k] = r[k];
+    });
+    return payload;
+  }
+  // 只有显式带 Key 的备份才覆盖已有 Key；旧格式与手机配置都不清空现有凭证
+  function mergeAiConfig(cur, incoming) {
+    const c = Object.assign({}, cur || {}), n = incoming || {};
+    ['base', 'model', 'notes'].forEach((k) => { if (n[k]) c[k] = n[k]; });
+    if (n.key) c.key = n.key;
+    return c;
+  }
+  function parseImport(text) {
+    let j;
+    try { j = JSON.parse(String(text || '')); } catch (e) { throw new Error('不是有效的 JSON 文本'); }
+    if (!j || typeof j !== 'object') throw new Error('文件内容不是对象');
+    // 手机精简版 v1.1.0 的 _xam:1 配置文本：只迁接口/模型/备注，不覆盖桌面版内置风格
+    if (j._xam === 1) {
+      const base = String(j.base || '').trim();
+      if (!/^https?:\/\//i.test(base)) throw new Error('配置文本里的接口地址不合法');
+      return {
+        kind: 'mobile', patch: {}, extra: {}, notes: null,
+        ai: { base: base.replace(/\/+$/, ''), key: String(j.key || ''), model: String(j.model || ''), notes: String(j.notes || '') },
+        message: '已导入手机精简版配置（接口 / 模型 / 备注）；自定义风格不覆盖桌面版内置 8 种风格，刷新 x.com 生效'
       };
+    }
+    if (j._export !== 'xam') throw new Error('不是本扩展导出的文件');
+    const patch = {};
+    if (j.data && typeof j.data === 'object') patch.xam_data_v1 = j.data;
+    if (j.settings && typeof j.settings === 'object') patch.xam_settings_v1 = j.settings;
+    return {
+      kind: 'xam', patch: patch,
+      extra: (j.extra && typeof j.extra === 'object') ? j.extra : {},
+      notes: (j.notes && typeof j.notes === 'object') ? j.notes : null,
+      ai: (j.ai && typeof j.ai === 'object') ? j.ai : {},
+      message: '导入完成，刷新 x.com 生效'
+    };
+  }
+  /* EXPORT-PURE-END */
+
+  function applyImport(parsed) {
+    const patch = Object.assign({}, parsed.patch);
+    if (patch.xam_settings_v1 && typeof patch.xam_settings_v1 === 'object') {
+      patch.xam_settings_v1 = SET.normSettings(patch.xam_settings_v1);
+    }
+    Object.keys(parsed.extra || {}).forEach((k) => {
+      if (parsed.extra[k] !== undefined) patch[k] = parsed.extra[k];
+    });
+    chrome.storage.local.get([AI_KEY, META_KEY], (cur) => {
+      const c = cur || {};
+      patch[AI_KEY] = mergeAiConfig(c[AI_KEY], parsed.ai || {});
+      if (parsed.notes) {
+        patch[META_KEY] = Object.assign({}, c[META_KEY] || {}, {
+          notes: Object.assign({}, (c[META_KEY] || {}).notes || {}, parsed.notes)
+        });
+      }
+      chrome.storage.local.set(patch, () => {
+        renderDataStats(); loadAi(); loadMetaUi(); SET.getSettings(fill);
+        $('dataStats').textContent += ' · ' + parsed.message;
+      });
+    });
+  }
+
+  $('expBtn').addEventListener('click', () => {
+    const incHistory = $('expIncludeHistory').checked;
+    const incUi = $('expIncludeUi').checked;
+    const keys = EXPORT_BASE_KEYS.concat(exportKeyList(incHistory, incUi));
+    chrome.storage.local.get(keys, (res) => {
+      const payload = buildExportPayload(res || {}, {
+        includeKey: $('expIncludeKey').checked,
+        includeHistory: incHistory, includeUi: incUi
+      });
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -725,42 +852,8 @@
     if (!f) return;
     const rd = new FileReader();
     rd.onload = () => {
-      try {
-        const j = JSON.parse(String(rd.result));
-        if (!j || j._export !== 'xam') throw new Error('不是本扩展导出的文件');
-        const patch = {};
-        if (j.data && typeof j.data === 'object') patch[DATA_KEY] = j.data;
-        if (j.settings && typeof j.settings === 'object') patch[SET.SET_KEY] = SET.normSettings(j.settings);
-        if (j.notes && typeof j.notes === 'object') {
-          chrome.storage.local.get([META_KEY], (cur) => {
-            const m = Object.assign({}, cur[META_KEY] || {});
-            m.notes = Object.assign({}, m.notes || {}, j.notes);
-            chrome.storage.local.set({ [META_KEY]: m });
-          });
-        }
-        if (j.ai && typeof j.ai === 'object') {
-          // 导入的 AI 配置不覆盖已有 Key，除非文件里带了
-          chrome.storage.local.get([AI_KEY], (cur) => {
-            const c = Object.assign({}, cur[AI_KEY] || {});
-            if (j.ai.base) c.base = j.ai.base;
-            if (j.ai.model) c.model = j.ai.model;
-            if (j.ai.notes) c.notes = j.ai.notes;
-            if (j.ai.key) c.key = j.ai.key;
-            patch[AI_KEY] = c;
-            chrome.storage.local.set(patch, () => {
-              renderDataStats(); loadAi(); loadMetaUi(); SET.getSettings(fill);
-              $('dataStats').textContent += ' · 导入完成，刷新 x.com 生效';
-            });
-          });
-          return;
-        }
-        chrome.storage.local.set(patch, () => {
-          renderDataStats(); loadMetaUi(); SET.getSettings(fill);
-          $('dataStats').textContent += ' · 导入完成，刷新 x.com 生效';
-        });
-      } catch (err) {
-        $('dataStats').textContent = '导入失败：' + (err && err.message ? err.message : '文件解析失败');
-      }
+      try { applyImport(parseImport(rd.result)); }
+      catch (err) { $('dataStats').textContent = '导入失败：' + (err && err.message ? err.message : '文件解析失败'); }
     };
     rd.readAsText(f);
     e.target.value = '';

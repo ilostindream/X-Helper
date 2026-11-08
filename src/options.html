@@ -552,6 +552,7 @@
               <div class="row col">
                 <div class="lab">接口地址</div>
                 <input type="text" id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false">
+                <p class="note">填自建代理 / OpenRouter / 本地 Ollama 时，点「保存」会弹出一次该域名的站点访问授权，允许后即可直连；不授权则请求会被浏览器拦截。推荐把真 Key 放云端代理、本机只存令牌。</p>
               </div>
               <div class="row col">
                 <div class="lab">API Key<span>仅存本地，不经过任何第三方服务器</span></div>
@@ -592,7 +593,12 @@
                 <button class="btn danger" id="clrBtn">清空今日统计</button>
                 <input type="file" id="impFile" accept=".json,application/json" hidden>
               </div>
-              <p class="note">导入后刷新 x.com 生效；导出文件包含今日统计、备注与设置，注意保管（不含任何账号凭证）。</p>
+              <div class="chips" style="margin:10px 0 4px">
+                <label class="chip"><input type="checkbox" id="expIncludeHistory" checked>含粉丝透镜历史 / 媒体池</label>
+                <label class="chip"><input type="checkbox" id="expIncludeUi" checked>含面板布局 / 界面偏好</label>
+                <label class="chip"><input type="checkbox" id="expIncludeKey">含 API Key（默认不含）</label>
+              </div>
+              <p class="note">导出含今日统计、备注、设置、AI 配置，以及你勾选的历史与布局数据；<b>默认不含任何账号凭证</b>。导入同样支持手机精简版的 <code>_xam:1</code> 配置文本（只迁移接口与模型，不会覆盖桌面版内置 8 种风格）。导入后刷新 x.com 生效。</p>
             </div>
           </div>
         </div>
