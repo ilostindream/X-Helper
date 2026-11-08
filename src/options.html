@@ -227,8 +227,20 @@
             <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>X 榜单（全站热点）</b><span>在 X 右栏显示话题榜 / 增速榜 / 热贴榜，与「本页热门榜」互不干扰</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
-                <div class="lab"><b>启用 X 榜单</b><span>关闭后立即移除组件，不再发起任何榜单请求</span></div>
+                <div class="lab"><b>启用 X 榜单</b><span>开启：右栏显示榜单，每 10 分钟更新；关闭：立即移除组件、不再发起任何榜单请求</span><em class="xrk-state" id="xRankState">当前：已启用</em></div>
                 <label class="sw"><input type="checkbox" id="xRankEnabled"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>英文 / 海外推文</b><span>新增「🌍 海外」页签，显示海外榜里的英文热推，可对照中文翻译</span></div>
+                <label class="sw"><input type="checkbox" id="xRankGlobal"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab">显示中文翻译<span>海外榜自带机翻；关闭后只显示推文原文</span></div>
+                <label class="sw"><input type="checkbox" id="xRankGlobalZh"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab">仅显示英文推文<span>关闭后也会显示日语、西语等其他语种的海外热推</span></div>
+                <label class="sw"><input type="checkbox" id="xRankGlobalOnlyEn"><i></i></label>
               </div>
               <div class="row">
                 <div class="lab">榜单来源<span>切换来源会清空内存缓存并立即重新拉取</span></div>
@@ -241,7 +253,7 @@
                 <div class="lab">清空榜单缓存<span>缓存只存本机，10 分钟自动更新一次</span></div>
                 <button class="btn" id="xRankClear">清空并重载</button>
               </div>
-              <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API，也不影响你的账号。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
+              <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json；<b>海外页签</b>取 xbangdan.com/global/ 页面里的英文热推（带中文机翻）。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API，也不影响你的账号。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
             </div>
           </div>
 

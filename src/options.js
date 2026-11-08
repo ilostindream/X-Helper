@@ -17,6 +17,21 @@
     hintTimer = setTimeout(() => el.classList.remove('on'), 1200);
   }
 
+  /* v1.9.53：把「当前生效状态」显式写在开关旁，避免只靠开关颜色判断 */
+  function setXRankState(on) {
+    const el = $('xRankState');
+    if (!el) return;
+    el.textContent = on ? '当前：已启用 · 右栏显示' : '当前：已关闭 · 不发起请求';
+    el.setAttribute('data-on', on ? '1' : '0');
+  }
+  /* 切换开关后，强制让所有已打开的 X 页面重新读取设置并挂载/移除组件。
+   * 只写一个时间戳，不传输任何本机数据；内容脚本据此清缓存并重绘。 */
+  function forceXRankReload() {
+    try {
+      chrome.storage.local.set({ xam_xrank_bust: Date.now() }, () => { void chrome.runtime.lastError; });
+    } catch (e) {}
+  }
+
   /* ---------- 通用绑定 ---------- */
   function bindToggle(id, key) {
     $(id).addEventListener('change', (e) => {
@@ -106,6 +121,10 @@
     $('showRank').checked = s.showRank;
     $('xRankEnabled').checked = s.xRankEnabled !== false;
     $('xRankSource').value = s.xRankSource || 'summary';
+    setXRankState(s.xRankEnabled !== false);
+    $('xRankGlobal').checked = s.xRankGlobal !== false;
+    $('xRankGlobalZh').checked = s.xRankGlobalZh !== false;
+    $('xRankGlobalOnlyEn').checked = s.xRankGlobalOnlyEn !== false;
     $('rankPos').value = s.rankPos;
     $('rankLimit').value = String(s.rankLimit);
     // 流速过滤
@@ -191,8 +210,19 @@
   bindToggle('onlyUnfollowed', 'onlyUnfollowed');
   bindToggle('showNotes', 'showNotes');
   bindToggle('showRank', 'showRank');
-  bindToggle('xRankEnabled', 'xRankEnabled');
+  // 总开关不用通用绑定：切换后立刻更新状态文字，并广播强制重载已打开的 X 页面
+  $('xRankEnabled').addEventListener('change', (e) => {
+    const on = e.target.checked;
+    setXRankState(on);
+    SET.saveSettings({ xRankEnabled: on }, () => {
+      savedFlash();
+      forceXRankReload();
+    });
+  });
   bindSelect('xRankSource', 'xRankSource');
+  bindToggle('xRankGlobal', 'xRankGlobal');
+  bindToggle('xRankGlobalZh', 'xRankGlobalZh');
+  bindToggle('xRankGlobalOnlyEn', 'xRankGlobalOnlyEn');
   // 清空榜单缓存：后台删缓存 + 写一个 bust 时间戳，让已打开的 X 页面立即重载
   $('xRankClear').addEventListener('click', () => {
     const b = $('xRankClear');

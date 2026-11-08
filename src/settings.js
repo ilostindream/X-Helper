@@ -85,8 +85,11 @@
     // X 榜单（v1.9.52）：右栏全站热点，第三方公开只读数据，与「本页热门榜」互不干扰
     xRankEnabled: true,       // 总开关（关闭后不发起任何请求、不注入组件）
     xRankSource: 'summary',   // summary = GitHub AI 汇总榜 | website = xbangdan 官网原始榜
-    xRankTab: 'words',        // words | rate | views
+    xRankTab: 'words',        // words | rate | views | global
     xRankFilters: { rate: { lane:'all', hours:3 }, views: { lane:'all', hours:24 } },
+    xRankGlobal: true,       // 「🌍 海外」页签：英文/海外热门推文
+    xRankGlobalZh: true,     // 海外推文附带中文机翻
+    xRankGlobalOnlyEn: true, // 只看英文（关掉后含日/西/葡等语种）
     // 弹窗与附加功能（扒 XVM About 页）
     popupTheme: 'light',      // 弹窗主题 light | dark
     copyMd: false,            // X 分享菜单加「复制为 Markdown」
@@ -222,8 +225,11 @@
     s.collectMedia = s.collectMedia !== false;
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
+    s.xRankGlobal = s.xRankGlobal !== false;
+    s.xRankGlobalZh = s.xRankGlobalZh !== false;
+    s.xRankGlobalOnlyEn = s.xRankGlobalOnlyEn !== false;
     s.xRankSource = ['summary', 'website'].indexOf(s.xRankSource) >= 0 ? s.xRankSource : 'summary';
-    s.xRankTab = ['words', 'rate', 'views'].indexOf(s.xRankTab) >= 0 ? s.xRankTab : 'words';
+    s.xRankTab = ['words', 'rate', 'views', 'global'].indexOf(s.xRankTab) >= 0 ? s.xRankTab : 'words';
     const xrfRaw = (raw && raw.xRankFilters && typeof raw.xRankFilters === 'object') ? raw.xRankFilters : {};
     const xrNormFilter = (v, defHours) => {
       const o = (v && typeof v === 'object') ? v : {};

@@ -144,6 +144,13 @@ output { color: var(--blue-d); font-weight: 600; }
 }
 .sw input:checked + i { background: var(--blue); }
 .sw input:checked + i::after { transform: translateX(18px); }
+/* v1.9.53：开关的当前生效状态直接写在标签旁，避免「蓝色到底是不是启用」的歧义 */
+.xrk-state {
+  display: inline-block; margin-top: 5px; padding: 2px 9px;
+  font-size: 11.5px; font-style: normal; font-weight: 600;
+  border-radius: 999px; color: #0b6d3a; background: #e4f6ec;
+}
+.xrk-state[data-on="0"] { color: #8a5a00; background: #fff2d8; }
 .sw.sm { width: 34px; height: 20px; }
 .sw.sm i::after { width: 14px; height: 14px; }
 .sw.sm input:checked + i::after { transform: translateX(14px); }

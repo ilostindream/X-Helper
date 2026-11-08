@@ -21,26 +21,31 @@
   var LANE_LABEL = { all: '全部', ai_coding: 'AI', finance: '财经', growth: '创作者' };
   var SRC_LABEL = {
     summary: 'AI 汇总榜 · ai-catcher/ai-data-server',
-    website: '官网原始榜 · xbangdan.com'
+    website: '官网原始榜 · xbangdan.com',
+    global: '海外榜 · xbangdan.com/global'
   };
   var FULL_URL = {
     words: 'https://xbangdan.com/words/',
     rate: 'https://xbangdan.com/posts/',
-    views: 'https://xbangdan.com/posts/'
+    views: 'https://xbangdan.com/posts/',
+    global: 'https://xbangdan.com/global/'
   };
 
   var host = null, shadow = null, app = null;
   var mountedSidebar = null, mountedTarget = null;
   var observer = null, watchdog = null, scanTimer = null, themeTimer = null;
-  var enabled = false, source = 'summary', tab = 'words', collapsed = false;
+  // 默认与 settings.js 的 DEFAULTS 保持一致：storage 读取失败时也要能显示组件
+  var enabled = true, source = 'summary', tab = 'words', collapsed = false;
+  var showGlobal = true, showZh = true, onlyEn = true;
   var filters = clone(DEFAULT_FILTERS);
   var expanded = {};
-  var cache = { words: null, rate: null, views: null };
-  var meta = { words: null, posts: null };
-  var fetched = { words: 0, posts: 0 };
-  var stale = { words: false, posts: false };
-  var error = { words: '', posts: '' };
-  var loading = { words: null, posts: null };
+  var cache = { words: null, rate: null, views: null, global: null };
+  var meta = { words: null, posts: null, global: null };
+  var fetched = { words: 0, posts: 0, global: 0 };
+  var stale = { words: false, posts: false, global: false };
+  var error = { words: '', posts: '', global: '' };
+  var loading = { words: null, posts: null, global: null };
+  var globalCat = 'all', globalSort = 'views';
   var theme = 'light';
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -59,6 +64,9 @@
         var s = (res && res[SET_KEY]) || {};
         var ui = (res && res[UI_KEY]) || {};
         enabled = s.xRankEnabled !== false;
+        showGlobal = s.xRankGlobal !== false;
+        showZh = s.xRankGlobalZh !== false;
+        onlyEn = s.xRankGlobalOnlyEn !== false;
         source = P.normalizeSource(s.xRankSource);
         tab = P.normalizeTab(ui.tab || s.xRankTab);
         collapsed = ui.collapsed === true;
@@ -67,6 +75,9 @@
           views: P.normalizeFilters(ui.filters || s.xRankFilters, 'views')
         };
         expanded = (ui.expanded && typeof ui.expanded === 'object') ? ui.expanded : {};
+        globalCat = P.GLOBAL_CATS.indexOf(ui.globalCat) >= 0 ? ui.globalCat : 'all';
+        globalSort = P.GLOBAL_SORTS.indexOf(ui.globalSort) >= 0 ? ui.globalSort : 'views';
+        if (!showGlobal && tab === 'global') tab = 'words';
         cb && cb();
       });
     } catch (e) { cb && cb(); }
@@ -75,15 +86,16 @@
   function saveUI() {
     try {
       chrome.storage.local.set({
-        [UI_KEY]: { tab: tab, collapsed: collapsed, filters: filters, expanded: expanded }
+        [UI_KEY]: { tab: tab, collapsed: collapsed, filters: filters, expanded: expanded,
+          globalCat: globalCat, globalSort: globalSort }
       }, function () { void chrome.runtime.lastError; });
     } catch (e) {}
   }
 
   function clearCache() {
-    cache = { words: null, rate: null, views: null };
-    meta = { words: null, posts: null };
-    error = { words: '', posts: '' };
+    cache = { words: null, rate: null, views: null, global: null };
+    meta = { words: null, posts: null, global: null };
+    error = { words: '', posts: '', global: '' };
   }
 
   /* ---------- 主题：跟随 X 当前明暗 ---------- */
@@ -211,17 +223,20 @@
   }
 
   /* ---------- 数据 ---------- */
-  function bucketOf(type) { return type === 'words' ? 'words' : 'posts'; }
+  function bucketOf(type) { return type === 'global' ? 'global' : (type === 'words' ? 'words' : 'posts'); }
 
   function load(bucket, force) {
     if (!enabled || loading[bucket]) return;
-    if (!force && (bucket === 'words' ? cache.words : (cache.rate || cache.views))) { render(); return; }
+    var hasData = bucket === 'words' ? !!cache.words
+      : (bucket === 'global' ? !!cache.global : !!(cache.rate || cache.views));
+    if (!force && hasData) { render(); return; }
     var token = {};
     loading[bucket] = token;
     error[bucket] = '';
     render();
     try {
-      chrome.runtime.sendMessage({ type: 'xam_xrank_get', kind: bucket, source: source, force: force === true }, function (res) {
+      chrome.runtime.sendMessage({ type: 'xam_xrank_get', kind: bucket,
+        source: bucket === 'global' ? 'website' : source, force: force === true }, function (res) {
         void chrome.runtime.lastError;
         if (loading[bucket] !== token) return;
         loading[bucket] = null;
@@ -246,6 +261,12 @@
     var d = res.data;
     fetched[bucket] = res.fetchedAt || Date.now();
     stale[bucket] = !!res.stale;
+    if (bucket === 'global') {
+      var g = P.parseGlobalHtml(d);
+      cache.global = g.items;
+      meta.global = { generatedAt: g.generatedAt, date: g.date, total: g.total, cats: g.cats };
+      return;
+    }
     if (source === 'summary') {
       var s = P.normalizeSummary(d);
       if (bucket === 'words') {
@@ -271,6 +292,8 @@
   function preload(force) {
     load('words', force === true);
     load('posts', force === true);
+    // 海外榜是 1MB 页面，只在用户真的切到该页签时才拉
+    if (tab === 'global' && showGlobal) load('global', force === true);
   }
 
   /* ---------- 渲染 ---------- */
@@ -296,7 +319,7 @@
     title.append(el('span', 'xrk-title-ico', '📊'), el('span', '', 'X 榜单'));
     main.append(title);
     var st = el('div', 'xrk-status');
-    var m = bucketOf(tab) === 'words' ? meta.words : meta.posts;
+    var m = tab === 'global' ? meta.global : (bucketOf(tab) === 'words' ? meta.words : meta.posts);
     var when = m && m.sourceUpdated ? m.sourceUpdated :
       P.formatClock((m && m.generatedAt) || (m && m.updated) || fetched[bucketOf(tab)]);
     if (when) st.append(el('span', '', '更新 ' + when));
@@ -306,7 +329,7 @@
       model.title = m.modelId;
       st.append(model);
     }
-    if (!st.childElementCount) st.append(el('span', '', SRC_LABEL[source]));
+    if (!st.childElementCount) st.append(el('span', '', SRC_LABEL[tab === 'global' ? 'global' : source]));
     main.append(st);
     hd.append(main);
     var tools = el('div', 'xrk-tools');
@@ -323,7 +346,9 @@
 
   function tabsNode() {
     var wrap = el('div', 'xrk-tabs');
-    [['words', '话题榜'], ['rate', '增速榜'], ['views', '热贴榜']].forEach(function (pair) {
+    var tabList = [['words', '话题榜'], ['rate', '增速榜'], ['views', '热贴榜']];
+    if (showGlobal) tabList.push(['global', '🌍 海外']);
+    tabList.forEach(function (pair) {
       var b = button('xrk-tab' + (tab === pair[0] ? ' is-active' : ''), 'tab', pair[1], { tab: pair[0] });
       b.setAttribute('aria-selected', tab === pair[0] ? 'true' : 'false');
       wrap.append(b);
@@ -333,6 +358,26 @@
 
   function filtersNode() {
     var wrap = el('div', 'xrk-filters');
+    if (tab === 'global') {
+      var catRow = el('div', 'xrk-frow');
+      catRow.append(el('span', 'xrk-flabel', '分类'));
+      var cats = ['all'].concat(((meta.global && meta.global.cats) || [])
+        .filter(function (c) { return c !== 'all'; }));
+      if (cats.length === 1) cats = P.GLOBAL_CATS.slice();
+      cats.forEach(function (cat) {
+        catRow.append(button('xrk-chip' + (globalCat === cat ? ' is-active' : ''),
+          'glane', P.GLOBAL_CAT_LABEL[cat] || cat, { value: cat }));
+      });
+      wrap.append(catRow);
+      var sortRow = el('div', 'xrk-frow');
+      sortRow.append(el('span', 'xrk-flabel', '排序'));
+      P.GLOBAL_SORTS.forEach(function (s) {
+        sortRow.append(button('xrk-chip' + (globalSort === s ? ' is-active' : ''),
+          'gsort', P.GLOBAL_SORT_LABEL[s], { value: s }));
+      });
+      wrap.append(sortRow);
+      return wrap;
+    }
     var cur = P.normalizeFilters(filters, tab);
     var laneRow = el('div', 'xrk-frow');
     laneRow.append(el('span', 'xrk-flabel', '分类'));
@@ -400,6 +445,27 @@
     return row;
   }
 
+  /* v1.9.53：海外推文 —— 原文 + 中文机翻对照，链接仍只走自己拼的 x.com/status */
+  function globalNode(post, rank) {
+    var row = linkNode('xrk-row', post.url, '', post.id);
+    row.append(el('span', 'xrk-rank' + (rank <= 3 ? ' is-top' : ''), String(rank)));
+    var main = el('div', 'xrk-main');
+    main.append(el('span', 'xrk-post-text', post.text));
+    if (showZh && post.translation) {
+      main.append(el('span', 'xrk-global-zh', post.translation));
+    }
+    var bits = [post.name || '@' + post.handle, P.formatCount(post.likes) + ' 赞',
+      P.GLOBAL_CAT_LABEL[post.category] || post.category];
+    if (post.lang && post.lang !== 'en') bits.push(post.lang.toUpperCase());
+    main.append(el('span', 'xrk-post-author', bits.join(' · ')));
+    row.append(main);
+    var stat = el('span', 'xrk-stat');
+    stat.append(el('b', '', P.formatCount(post.views)));
+    stat.append(el('small', '', '浏览'));
+    row.append(stat);
+    return row;
+  }
+
   function messageNode(text, isError, action) {
     var box = el('div', 'xrk-msg' + (isError ? ' is-error' : ''));
     box.append(el('p', '', text));
@@ -414,8 +480,9 @@
 
   function footerNode() {
     var ft = el('div', 'xrk-ft');
-    var src = el('span', 'xrk-src', '来源：' + SRC_LABEL[source]);
-    src.title = SRC_LABEL[source];
+    var srcLabel = SRC_LABEL[tab === 'global' ? 'global' : source];
+    var src = el('span', 'xrk-src', '来源：' + srcLabel);
+    src.title = srcLabel;
     src.setAttribute('data-xr-url', FULL_URL[tab]);
     ft.append(src);
     var full = el('span', '', '查看完整榜单 ↗');
@@ -442,19 +509,26 @@
     var bucket = bucketOf(tab);
     var list = el('div', 'xrk-list');
     if (loading[bucket] && !cache[bucket] && !(bucket === 'posts' && (cache.rate || cache.views))) {
-      list.append(messageNode('正在加载榜单…', false, null));
+      list.append(messageNode(tab === 'global' ? '正在加载海外榜…' : '正在加载榜单…', false, null));
     } else if (error[bucket]) {
       list.append(messageNode('榜单加载失败：' + error[bucket], true, { label: '重试', name: 'refresh' }));
     } else {
       var items = [];
       if (tab === 'words') items = cache.words || [];
+      else if (tab === 'global') items = P.filterGlobal(cache.global || [], globalCat, globalSort, onlyEn, 60);
       else items = P.filterPosts(tab === 'rate' ? cache.rate : cache.views, tab, filters);
       if (!items.length) {
-        list.append(messageNode(
-          cache[bucket] || (bucket === 'posts' && cache.views) ? '当前筛选条件下没有数据' : '暂无榜单数据',
-          false, { label: '刷新', name: 'refresh' }));
+        if (tab === 'global' && !cache.global) {
+          list.append(messageNode('海外榜尚未加载', false, { label: '加载海外榜', name: 'loadGlobal' }));
+        } else {
+          list.append(messageNode(
+            cache[bucket] || (bucket === 'posts' && cache.views) ? '当前筛选条件下没有数据' : '暂无榜单数据',
+            false, { label: '刷新', name: 'refresh' }));
+        }
       } else if (tab === 'words') {
         items.slice(0, 60).forEach(function (t, i) { list.append(topicNode(t, i + 1)); });
+      } else if (tab === 'global') {
+        items.forEach(function (p, i) { list.append(globalNode(p, i + 1)); });
       } else {
         items.slice(0, 60).forEach(function (p, i) { list.append(postNode(p, i + 1, tab)); });
       }
@@ -483,7 +557,11 @@
     var btn = target.closest('button[data-xr-action]');
     if (btn) {
       var action = btn.getAttribute('data-xr-action');
-      if (action === 'refresh') { preload(true); return; }
+      if (action === 'refresh') {
+        if (tab === 'global') load('global', true); else preload(true);
+        return;
+      }
+      if (action === 'loadGlobal') { load('global', true); return; }
       if (action === 'fold') { collapsed = !collapsed; saveUI(); render(); return; }
       if (action === 'tab') {
         var next = P.normalizeTab(btn.getAttribute('data-xr-tab'));
@@ -496,6 +574,14 @@
         if (action === 'lane' && P.LANES.indexOf(v) >= 0) f.lane = v;
         if (action === 'hours' && P.HOURS.indexOf(Number(v)) >= 0) f.hours = Number(v);
         filters[tab] = f;
+        saveUI();
+        render();
+        return;
+      }
+      if (action === 'glane' || action === 'gsort') {
+        var gv = btn.getAttribute('data-xr-value');
+        if (action === 'glane' && P.GLOBAL_CATS.indexOf(gv) >= 0) globalCat = gv;
+        if (action === 'gsort' && P.GLOBAL_SORTS.indexOf(gv) >= 0) globalSort = gv;
         saveUI();
         render();
         return;
@@ -518,13 +604,20 @@
   /* ---------- 设置变更 ---------- */
   function onStorage(changes, area) {
     if (area !== 'local') return;
-    if (changes.xam_xrank_bust) { clearCache(); preload(true); }
+    // 关闭状态下忽略刷新广播，严格保证「不再发起任何榜单请求」
+    if (changes.xam_xrank_bust && enabled) { clearCache(); preload(true); }
     if (changes[UI_KEY]) {
       var ui = changes[UI_KEY].newValue || {};
       var nextTab = P.normalizeTab(ui.tab);
-      var changed = nextTab !== tab || ui.collapsed !== collapsed;
+      if (!showGlobal && nextTab === 'global') nextTab = 'words';
+      var nextCat = P.GLOBAL_CATS.indexOf(ui.globalCat) >= 0 ? ui.globalCat : 'all';
+      var nextSort = P.GLOBAL_SORTS.indexOf(ui.globalSort) >= 0 ? ui.globalSort : 'views';
+      var changed = nextTab !== tab || ui.collapsed !== collapsed ||
+        nextCat !== globalCat || nextSort !== globalSort;
       tab = nextTab;
       collapsed = ui.collapsed === true;
+      globalCat = nextCat;
+      globalSort = nextSort;
       filters = {
         rate: P.normalizeFilters(ui.filters, 'rate'),
         views: P.normalizeFilters(ui.filters, 'views')
@@ -534,14 +627,22 @@
     }
     if (changes[SET_KEY]) {
       var s = changes[SET_KEY].newValue || {};
+      var wasEnabled = enabled;
       var nextEnabled = s.xRankEnabled !== false;
       var nextSource = P.normalizeSource(s.xRankSource);
       var srcChanged = nextSource !== source;
+      var turnedOn = !wasEnabled && nextEnabled;
+      showGlobal = s.xRankGlobal !== false;
+      showZh = s.xRankGlobalZh !== false;
+      onlyEn = s.xRankGlobalOnlyEn !== false;
       enabled = nextEnabled;
       source = nextSource;
-      if (srcChanged) clearCache();
+      if (srcChanged || turnedOn) clearCache();
       if (!enabled) { removeHost(); return; }
-      if (srcChanged) { render(); preload(true); }
+      if (!showGlobal && tab === 'global') tab = 'words';
+      // 关→开：清缓存、立刻重挂并重拉，避免已打开的页面停留在旧状态
+      if (turnedOn) { render(); scheduleScan(0); preload(true); }
+      else if (srcChanged) { render(); preload(true); }
       else { render(); scheduleScan(0); }
     }
   }

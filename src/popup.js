@@ -132,6 +132,8 @@
   if ($('#qXRank')) {
     $('#qXRank').addEventListener('change', (e) => {
       XAM.settings.saveSettings({ xRankEnabled: e.target.checked }, flashSaved);
+      // 与设置页一致：让已打开的 X 页面立刻重新读取设置
+      try { chrome.storage.local.set({ xam_xrank_bust: Date.now() }, () => {}); } catch (err) {}
     });
   }
   if ($('#qXRankSource')) {
@@ -361,6 +363,11 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.53',
+    '· X 榜单新增「🌍 海外」页签：英文',
+    '  热推 + 中文机翻，可按分类与排序筛选',
+    '· 切换「启用 X 榜单」后会立刻刷新',
+    '  已打开的 X 页面，开关旁显示实时状态',
     'v1.9.52',
     '· 新增右栏「X 榜单」：话题榜 / 增速榜',
     '  / 热贴榜，可筛选分类与时间窗',

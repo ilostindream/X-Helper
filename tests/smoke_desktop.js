@@ -349,5 +349,37 @@ step('清空榜单缓存会清后台缓存并广播重载', () => {
   assert.ok(o.writes.some((w) => typeof w.xam_xrank_bust === 'number'), '未广播重载时间戳');
 });
 
+step('X 榜单总开关真点击：关写 false、开写 true，状态文字与广播同步', () => {
+  o.writes.length = 0;
+  const sw = o.stub('xRankEnabled');
+  sw.checked = false;
+  fire(sw, 'change', { target: { checked: false } });
+  o.flush();
+  assert.ok(o.writes.some((w) => w && w.xam_settings_v1 && w.xam_settings_v1.xRankEnabled === false),
+    '关闭没写 false');
+  assert.ok(/已关闭/.test(o.stub('xRankState').textContent || ''), '状态标签没跟着变');
+  assert.ok(o.writes.some((w) => typeof w.xam_xrank_bust === 'number'), '没广播强制重载');
+  sw.checked = true;
+  fire(sw, 'change', { target: { checked: true } });
+  o.flush();
+  assert.ok(o.writes.some((w) => w && w.xam_settings_v1 && w.xam_settings_v1.xRankEnabled === true),
+    '开启没写 true');
+  assert.ok(/已启用/.test(o.stub('xRankState').textContent || ''), '状态标签没跟着变');
+});
+
+step('海外英文榜三个设置真点击都能写入', () => {
+  o.writes.length = 0;
+  [['xRankGlobal', false], ['xRankGlobalZh', false], ['xRankGlobalOnlyEn', false]]
+    .forEach(([id, v]) => {
+      const el = o.stub(id);
+      el.checked = v;
+      fire(el, 'change', { target: { checked: v } });
+    });
+  o.flush();
+  ['xRankGlobal', 'xRankGlobalZh', 'xRankGlobalOnlyEn'].forEach((k) =>
+    assert.ok(o.writes.some((w) => w && w.xam_settings_v1 && w.xam_settings_v1[k] === false),
+      k + ' 没写入'));
+});
+
 console.log('\n冒烟结果：' + (failed ? failed + ' 项失败' : '全部通过'));
 if (failed) process.exitCode = 1;

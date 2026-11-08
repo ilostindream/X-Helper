@@ -263,18 +263,122 @@
     return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+  /* ---------- v1.9.53：海外榜（xbangdan.com/global/ 的英文热推） ----------
+   * 页面把数据放在 <script>var GLOBAL_D={...};</script> 里，含 12 个分类、
+   * 755 条推文（约半数英文），每条带原文 text、中文机翻 zh、lang 与互动数据。
+   * 这里用「字符串感知的括号配对」切出完整 JSON，避免推文正文里的 }; 截断。 */
+  var GLOBAL_CATS = ['all', 'ai', 'crypto', 'finance', 'creator', 'ent', 'meme',
+    'opinion', 'news', 'video', 'image', 'text', 'article'];
+  var GLOBAL_CAT_LABEL = {
+    all: '全部', ai: 'AI', crypto: '币圈', finance: '财经', creator: '做号',
+    ent: '娱乐', meme: '段子', opinion: '观点', news: '新闻', video: '视频',
+    image: '图片', text: '纯文字', article: '长文'
+  };
+  var GLOBAL_SORTS = ['views', 'likes', 'newest'];
+  var GLOBAL_SORT_LABEL = { views: '浏览', likes: '点赞', newest: '最新' };
+
+  function extractGlobalJson(html) {
+    var s = String(html || '');
+    var marker = /var\s+GLOBAL_D\s*=\s*/.exec(s);
+    if (!marker) return '';
+    var start = s.indexOf('{', marker.index);
+    if (start < 0) return '';
+    var depth = 0, inStr = false, esc = false, quote = '';
+    for (var i = start; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (inStr) {
+        if (esc) { esc = false; continue; }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === quote) inStr = false;
+        continue;
+      }
+      if (ch === '"' || ch === "'") { inStr = true; quote = ch; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) return s.slice(start, i + 1);
+    }
+    return '';
+  }
+
+  function parseGlobalHtml(html) {
+    var txt = extractGlobalJson(html);
+    if (!txt) throw new Error('海外榜页面结构已变化（找不到 GLOBAL_D）');
+    var d;
+    try { d = JSON.parse(txt); } catch (e) { throw new Error('海外榜数据不是合法 JSON'); }
+    var cats = d && d.cats;
+    if (!cats || typeof cats !== 'object') throw new Error('海外榜数据格式不对（缺少 cats）');
+    var seen = new Set(), items = [];
+    Object.keys(cats).forEach(function (cat) {
+      var list = cats[cat] && cats[cat].items;
+      if (!Array.isArray(list)) return;
+      list.forEach(function (raw) {
+        if (!raw || typeof raw !== 'object') return;
+        var id = str(raw.id, 30);
+        var handle = str(raw.handle, 30).replace(/^@/, '');
+        if (!TWEET_ID.test(id) || !HANDLE.test(handle) || seen.has(id)) return;
+        var text = str(raw.text, 1000).trim();
+        if (!text) return;
+        seen.add(id);
+        items.push({
+          id: id,
+          handle: handle,
+          name: str(raw.name || handle, 120),
+          text: text,
+          translation: str(raw.zh, 600).trim(),
+          views: cap(raw.views, 1e12),
+          likes: cap(raw.likes, 1e12),
+          rts: cap(raw.rts, 1e12),
+          bookmarks: cap(raw.bookmarks, 1e12),
+          category: GLOBAL_CATS.indexOf(cat) >= 0 ? cat : 'all',
+          lang: str(raw.lang, 12),
+          postedAt: str(raw.posted_at, 40),
+          // 只信自己拼的链接，不使用外部 url 字段
+          url: 'https://x.com/' + handle + '/status/' + id
+        });
+      });
+    });
+    if (!items.length) throw new Error('海外榜没有有效推文');
+    items.sort(function (a, b) { return b.views - a.views; });
+    return {
+      items: items,
+      total: items.length,
+      date: str(d.date, 20),
+      generatedAt: str(d.fetched_at, 60),
+      cats: Object.keys(cats).filter(function (c) { return GLOBAL_CATS.indexOf(c) >= 0; })
+    };
+  }
+
+  /* 分类 / 排序 / 仅英文 都是白名单，脏值一律回落到默认 */
+  function filterGlobal(items, cat, sort, onlyEn, limit) {
+    var c = GLOBAL_CATS.indexOf(cat) >= 0 ? cat : 'all';
+    var s = GLOBAL_SORTS.indexOf(sort) >= 0 ? sort : 'views';
+    var max = cap(limit, 200) || 60;
+    var out = (Array.isArray(items) ? items : []).filter(function (p) {
+      return (c === 'all' || p.category === c) && (onlyEn === false || p.lang === 'en');
+    });
+    out.sort(function (a, b) {
+      if (s === 'likes') return num(b.likes) - num(a.likes);
+      if (s === 'newest') return String(b.postedAt || '').localeCompare(String(a.postedAt || ''));
+      return num(b.views) - num(a.views);
+    });
+    return out.slice(0, max);
+  }
+
   function normalizeSource(value) {
     return SOURCES.indexOf(value) >= 0 ? value : 'summary';
   }
 
   function normalizeTab(value) {
-    return ['words', 'rate', 'views'].indexOf(value) >= 0 ? value : 'words';
+    return ['words', 'rate', 'views', 'global'].indexOf(value) >= 0 ? value : 'words';
   }
 
   var api = {
     LANES: LANES,
     HOURS: HOURS,
     SOURCES: SOURCES,
+    GLOBAL_CATS: GLOBAL_CATS,
+    GLOBAL_CAT_LABEL: GLOBAL_CAT_LABEL,
+    GLOBAL_SORTS: GLOBAL_SORTS,
+    GLOBAL_SORT_LABEL: GLOBAL_SORT_LABEL,
     safeStatusUrl: safeStatusUrl,
     statusId: statusId,
     searchUrl: searchUrl,
@@ -283,6 +387,9 @@
     normalizeTopic: normalizeTopic,
     normalizeSummary: normalizeSummary,
     parseWordsHtml: parseWordsHtml,
+    extractGlobalJson: extractGlobalJson,
+    parseGlobalHtml: parseGlobalHtml,
+    filterGlobal: filterGlobal,
     normalizeFilters: normalizeFilters,
     filterPosts: filterPosts,
     formatCount: formatCount,

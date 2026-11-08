@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.52.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.52.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
+> 商店上传请用 `x-helper-store-v1.9.53.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.53.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -24,7 +24,7 @@ X 网页版的时间线活跃统计、互关标记、流速勋章、粉丝透镜
 - 完整设置页 + 工具栏快捷弹窗，几乎所有功能都能单独开关。
 
 隐私
-不收集、不上传、不共享任何数据。统计、备注、AI 配置、粉丝历史与媒体清单都只存在本机浏览器的 `chrome.storage.local`。唯一由扩展主动发起的网络请求是你点击 AI 功能或「测试连接」时发往**你自己填写的接口地址**。无遥测、无广告、无第三方 SDK、无远程代码。
+不收集、不上传、不共享任何数据。统计、备注、AI 配置、粉丝历史、媒体清单与榜单只读缓存都只存在本机浏览器的 `chrome.storage.local`。除用户主动点击 AI / 媒体备份，以及默认开启、可随时关闭的「X 榜单」公开只读 GET 外，扩展不发起其他网络请求（详见第 4 节）。无遥测、无广告、无第三方 SDK、无远程代码。
 
 限制
 - 只在 x.com / twitter.com 网页版生效，**X 官方 App 内无法使用**。
@@ -40,14 +40,14 @@ X 网页版的时间线活跃统计、互关标记、流速勋章、粉丝透镜
 | `downloads` | 「媒体备份」把推文原图 / 视频 / zip 分卷 / CSV 保存到你指定的下载目录。全部由你点击触发。 |
 | `host_permissions: 8 个 AI 服务商域名` | 直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
 | `host_permissions: pbs.twimg.com / video.twimg.com` | 备份媒体时读取图片与视频文件；不读取 Cookie 或登录凭据。 |
-| `host_permissions: raw.githubusercontent.com / xbangdan.com` | 仅用于「X 榜单」：GET 拉取第三方公开只读榜单文件（AI 汇总 JSON / 官网话题页与热贴 JSON）。请求不带 Cookie、不带任何本机或账号数据，缓存只存本机、10 分钟过期；在设置页关闭 X 榜单后不再发起请求。两个域名都不接收用户数据。 |
+| `host_permissions: raw.githubusercontent.com / xbangdan.com` | 仅用于「X 榜单」：GET 拉取第三方公开只读榜单文件（AI 汇总 JSON / 官网话题页、热贴 JSON，以及 `/global/` 海外英文榜页面）。请求不带 Cookie、不带任何本机或账号数据，缓存只存本机、10 分钟过期；在设置页关闭 X 榜单后不再发起请求。两个域名都不接收用户数据。 |
 | `optional_host_permissions: https://*/*`、`http://localhost/*`、`http://127.0.0.1/*` | **默认不授予**。仅当用户填自建代理、OpenRouter 或本地 Ollama 并在设置页点「保存」时，才对该**具体域名**申请一次站点访问权；可在扩展详情里随时撤销。 |
 | `content_scripts`（三段，`x.com` / `twitter.com` 及子域） | 一段在 MAIN world 注入 `inject.js`，读取页面自身已加载的 GraphQL 响应、接管 Lexical 编辑器的粘贴与清空；一段在 ISOLATED world 注入设置、统计、渲染与备份脚本；第三段在 document_idle 注入独立的 X 榜单右栏组件（Shadow DOM，不改动前两段）。不依赖 X 内部 queryId，不伪造请求头，不读取私信或登录凭据。 |
 | `background.service_worker` | 接收页面消息、代理 AI 请求、执行下载与 zip 分卷；无持久化后台常驻。 |
 | `action`（工具栏弹窗） / `options_page`（设置页） | 提供快捷开关与完整设置界面，均为扩展包内本地 HTML。 |
 | `minimum_chrome_version: 111` | MAIN world 内容脚本所需的最低 Chromium 版本。 |
 
-**远程代码声明（商店问卷必填）**：本扩展不含任何远程加载或远程执行的代码。所有 JS/CSS/图标均随包分发。`fetch` 仅用于两类请求：（a）向用户配置的 AI 接口发送 `/models`、`/chat/completions`；（b）下载用户主动勾选的推文媒体。`inject.js` 虽运行在 MAIN world，但它是扩展包内静态文件，由 `content_scripts` 声明注入，不是从 CDN 下载。
+**远程代码声明（商店问卷必填）**：本扩展不含任何远程加载或远程执行的代码。所有 JS/CSS/图标均随包分发。`fetch` 仅用于三类请求：（a）向用户配置的 AI 接口发送 `/models`、`/chat/completions`；（b）下载用户主动勾选的推文媒体；（c）GET 拉取「X 榜单」的第三方公开只读文件（可一键关闭）。`inject.js` 虽运行在 MAIN world，但它是扩展包内静态文件，由 `content_scripts` 声明注入，不是从 CDN 下载。
 
 ## 三、隐私政策正文（贴到公开 URL，例如 GitHub Pages）
 
@@ -86,6 +86,9 @@ X 网页版的时间线活跃统计、互关标记、流速勋章、粉丝透镜
   GET 一次公开榜单文件（也可点刷新立即拉取）。这是**纯读取**，请求不带 Cookie、
   不含任何本机数据、账号信息或浏览记录，两个域名也不会收到你的任何数据；
   在设置页或弹窗关闭「X 榜单」后即完全停止。榜单内容由第三方维护，本扩展不对其准确性负责。
+- 「X 榜单」的「🌍 海外」页签：只在用户切到该页签时，向 `xbangdan.com/global/` GET 一次
+  公开页面（约 1 MB，内嵌英文热推与中文机翻），同样不带 Cookie、不上传任何数据；
+  10 分钟缓存、失败回退本地副本，关闭 X 榜单或关闭海外页签后不再拉取。
 统计、互关标记、粉丝透镜、流速勋章、本页热门榜的数据全部来自页面已加载的响应，
 **不向 X 多发任何请求**；X 榜单的数据来自独立第三方公开文件，同样不请求 X API。
 直连模式下 AI 请求发往你选择的服务商；自建代理模式下只发往你自己的代理，
@@ -113,7 +116,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.52.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.53.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图 1–3 张（1280×800）：可直接用扩展包里的 `assets/social-preview.png`（1280×640，需按商店要求裁切）与 `assets/banner.png`，另补一张时间线实测截图。

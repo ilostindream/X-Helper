@@ -596,7 +596,9 @@ const XR_TTL = 10 * 60 * 1000;
 const XR_URL = {
   summary: 'https://raw.githubusercontent.com/ai-catcher/ai-data-server/refs/heads/main/data/feed_complete.json',
   words: 'https://xbangdan.com/words/',
-  posts: 'https://xbangdan.com/hot.json'
+  posts: 'https://xbangdan.com/hot.json',
+  // v1.9.53：海外榜是服务端渲染页面，数据内嵌在 var GLOBAL_D={...};
+  global: 'https://xbangdan.com/global/'
 };
 const XR_ORIGIN = {
   summary: 'https://raw.githubusercontent.com/*',
@@ -606,10 +608,12 @@ const xrInflight = new Map();
 let xrWriteChain = Promise.resolve();
 
 function xrCacheKey(source, kind) {
+  if (kind === 'global') return 'global';
   return source === 'summary' ? 'summary' : 'website:' + (kind === 'words' ? 'words' : 'posts');
 }
 
 function xrTargetUrl(source, kind) {
+  if (kind === 'global') return XR_URL.global;
   if (source === 'summary') return XR_URL.summary;
   return kind === 'words' ? XR_URL.words : XR_URL.posts + '?t=' + Date.now();
 }
@@ -642,6 +646,11 @@ async function xrFetch(url, origin, type) {
       cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl.signal
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (type === 'global') {
+      const text = (await r.text()).slice(0, 1600000);
+      if (!/var\s+GLOBAL_D\s*=/.test(text)) throw new Error('海外榜页面结构已变化');
+      return text;
+    }
     if (type === 'html') {
       const text = (await r.text()).slice(0, 400000);
       if (!/class=["'][^"']*\b(?:wcard|hwe-row)\b/.test(text)) throw new Error('话题榜页面结构已变化');
@@ -655,7 +664,7 @@ async function xrFetch(url, origin, type) {
 
 async function xrGet(sourceRaw, kindRaw, force) {
   const source = sourceRaw === 'website' ? 'website' : 'summary';
-  const kind = kindRaw === 'posts' ? 'posts' : 'words';
+  const kind = kindRaw === 'global' ? 'global' : (kindRaw === 'posts' ? 'posts' : 'words');
   const key = xrCacheKey(source, kind);
   const cache = await xrRead();
   const prev = cache[key];
@@ -669,9 +678,10 @@ async function xrGet(sourceRaw, kindRaw, force) {
   }
   const promise = (async () => {
     try {
-      const type = (source === 'website' && kind === 'words') ? 'html' : 'json';
+      const type = kind === 'global' ? 'global'
+        : ((source === 'website' && kind === 'words') ? 'html' : 'json');
       const data = await xrFetch(xrTargetUrl(source, kind), XR_ORIGIN[source], type);
-      if (source === 'summary') {
+      if (kind !== 'global' && source === 'summary') {
         if (!Array.isArray(data.topics) || !Array.isArray(data.rate) || !Array.isArray(data.views)) {
           throw new Error('AI 汇总榜结构已变化');
         }

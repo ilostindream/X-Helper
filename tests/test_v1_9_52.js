@@ -338,8 +338,8 @@ t('设置页：开关 / 来源 / 清空缓存与隐私说明齐全', () => {
   ['id="xRankEnabled"', 'id="xRankSource"', 'id="xRankClear"', 'raw.githubusercontent.com',
     'xbangdan.com', '不上传任何本机数据'].forEach((k) =>
     assert.ok(optionsHtml.indexOf(k) >= 0, '设置页缺 ' + k));
-  ["bindToggle('xRankEnabled', 'xRankEnabled')", "bindSelect('xRankSource', 'xRankSource')",
-    "xam_xrank_clear_cache", 'xam_xrank_bust'].forEach((k) =>
+  ["$('xRankEnabled').addEventListener('change'", "bindSelect('xRankSource', 'xRankSource')",
+    "xam_xrank_clear_cache", 'xam_xrank_bust', 'forceXRankReload'].forEach((k) =>
     assert.ok(optionsJs.indexOf(k) >= 0, '设置页逻辑缺 ' + k));
   assert.ok(rankJs.indexOf('changes.xam_xrank_bust') >= 0, '组件没监听清缓存广播');
 });

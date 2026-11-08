@@ -235,6 +235,18 @@
   word-break: break-word;
 }
 .xrk-post-author { display: block; font-size: 11px; color: var(--xrk-faint); margin-top: 3px; }
+/* v1.9.53：海外推文的中文机翻，弱于原文但保持可读 */
+.xrk-global-zh {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--xrk-muted);
+  word-break: break-word;
+}
 .xrk-stat { flex: 0 0 auto; text-align: right; min-width: 52px; padding-top: 1px; }
 .xrk-stat b { display: block; font-size: 13px; color: var(--xrk-accent); font-variant-numeric: tabular-nums; }
 .xrk-stat small { display: block; font-size: 10px; color: var(--xrk-faint); }
