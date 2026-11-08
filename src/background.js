@@ -291,6 +291,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  /* ---------- X 榜单：公开只读榜单的拉取与缓存 ---------- */
+  // 只从第三方公开端点 GET，不附带 Cookie / 不上传本机数据；
+  // 10 分钟 TTL + 失败回退缓存，内容脚本不直接发跨域请求。
+  if (msg.type === 'xam_xrank_get') {
+    xrGet(msg.source, msg.kind, msg.force === true)
+      .then((r) => sendResponse(r))
+      .catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+    return true;
+  }
+
+  if (msg.type === 'xam_xrank_clear_cache') {
+    chrome.storage.local.remove([XR_CACHE_KEY], () => sendResponse({ ok: true }));
+    return true;
+  }
+
   return;
 });
 
@@ -566,4 +581,114 @@ async function testLLM(baseRaw, key) {
   try { j = JSON.parse(raw); } catch (e) {}
   const list = ((j && j.data) || []).map((m) => m && m.id).filter((id) => typeof id === 'string');
   return { ok: true, models: list };
+}
+
+/* ==================== X 榜单：公开只读数据通道 ====================
+ * 三个公开端点，全部只读 GET：
+ *   · raw.githubusercontent.com/ai-catcher/ai-data-server  —— AI 汇总（默认，含话题榜）
+ *   · xbangdan.com/words/                                   —— 官网话题榜 HTML
+ *   · xbangdan.com/hot.json                                —— 官网热贴原始数据
+ * 不附带 Cookie、不发送任何本机数据；归一化在内容脚本里做，这里只负责
+ * 校验结构、限长、缓存（10 分钟）与失败回退。
+ */
+const XR_CACHE_KEY = 'xam_xrank_cache_v1';
+const XR_TTL = 10 * 60 * 1000;
+const XR_URL = {
+  summary: 'https://raw.githubusercontent.com/ai-catcher/ai-data-server/refs/heads/main/data/feed_complete.json',
+  words: 'https://xbangdan.com/words/',
+  posts: 'https://xbangdan.com/hot.json'
+};
+const XR_ORIGIN = {
+  summary: 'https://raw.githubusercontent.com/*',
+  website: 'https://xbangdan.com/*'
+};
+const xrInflight = new Map();
+let xrWriteChain = Promise.resolve();
+
+function xrCacheKey(source, kind) {
+  return source === 'summary' ? 'summary' : 'website:' + (kind === 'words' ? 'words' : 'posts');
+}
+
+function xrTargetUrl(source, kind) {
+  if (source === 'summary') return XR_URL.summary;
+  return kind === 'words' ? XR_URL.words : XR_URL.posts + '?t=' + Date.now();
+}
+
+async function xrRead() {
+  const res = await chrome.storage.local.get([XR_CACHE_KEY]);
+  const v = res && res[XR_CACHE_KEY];
+  return (v && typeof v === 'object') ? v : {};
+}
+
+function xrWrite(key, entry) {
+  const job = xrWriteChain.then(async () => {
+    const cache = await xrRead();
+    cache[key] = entry;
+    await chrome.storage.local.set({ [XR_CACHE_KEY]: cache });
+    return entry;
+  });
+  xrWriteChain = job.catch(() => {});
+  return job;
+}
+
+async function xrFetch(url, origin, type) {
+  let allowed = true;
+  try { allowed = await chrome.permissions.contains({ origins: [origin] }); } catch (e) {}
+  if (!allowed) throw new Error('缺少站点访问权限，请在设置页重新开启 X 榜单');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch(url, {
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl.signal
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (type === 'html') {
+      const text = (await r.text()).slice(0, 400000);
+      if (!/class=["'][^"']*\b(?:wcard|hwe-row)\b/.test(text)) throw new Error('话题榜页面结构已变化');
+      return text;
+    }
+    const j = await r.json();
+    if (!j || typeof j !== 'object') throw new Error('榜单 JSON 为空');
+    return j;
+  } finally { clearTimeout(timer); }
+}
+
+async function xrGet(sourceRaw, kindRaw, force) {
+  const source = sourceRaw === 'website' ? 'website' : 'summary';
+  const kind = kindRaw === 'posts' ? 'posts' : 'words';
+  const key = xrCacheKey(source, kind);
+  const cache = await xrRead();
+  const prev = cache[key];
+  const now = Date.now();
+  if (!force && prev && prev.data && now - Number(prev.fetchedAt || 0) < XR_TTL) {
+    return { ok: true, kind: kind, source: source, data: prev.data, fetchedAt: prev.fetchedAt, stale: false };
+  }
+  if (xrInflight.has(key)) {
+    const r = await xrInflight.get(key);
+    return Object.assign({ kind: kind, source: source }, r);
+  }
+  const promise = (async () => {
+    try {
+      const type = (source === 'website' && kind === 'words') ? 'html' : 'json';
+      const data = await xrFetch(xrTargetUrl(source, kind), XR_ORIGIN[source], type);
+      if (source === 'summary') {
+        if (!Array.isArray(data.topics) || !Array.isArray(data.rate) || !Array.isArray(data.views)) {
+          throw new Error('AI 汇总榜结构已变化');
+        }
+      } else if (kind === 'posts' && (!Array.isArray(data.rate) || !Array.isArray(data.views))) {
+        throw new Error('热贴榜结构已变化');
+      }
+      const entry = await xrWrite(key, { fetchedAt: Date.now(), data: data });
+      return { ok: true, data: entry.data, fetchedAt: entry.fetchedAt, stale: false };
+    } catch (e) {
+      if (prev && prev.data) {
+        return { ok: true, data: prev.data, fetchedAt: prev.fetchedAt,
+          stale: true, warning: String((e && e.message) || e) };
+      }
+      return { ok: false, error: String((e && e.message) || e) };
+    } finally { xrInflight.delete(key); }
+  })();
+  xrInflight.set(key, promise);
+  const r = await promise;
+  return Object.assign({ kind: kind, source: source }, r);
 }

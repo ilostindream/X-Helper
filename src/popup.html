@@ -64,6 +64,25 @@
 
   <!-- ============ 面板：流速榜（徽章阈值与样式 + 流速榜详情，合并布局照 XVM 流速榜页签） ============ -->
   <section role="tabpanel" data-tab-panel="rank" data-active="0">
+    <!-- v1.9.52：X 榜单（全站热点）快捷开关，与本页流速榜并列 -->
+    <div class="card">
+      <div class="card-t">X 榜单 · 全站热点</div>
+      <div class="row">
+        <span class="tag" style="background:#1d9bf0">📊</span>
+        <div class="info"><b>右栏显示 X 榜单</b><span>话题榜 / 增速榜 / 热贴榜 · 公开只读数据</span></div>
+        <label class="sw"><input type="checkbox" id="qXRank"><i></i></label>
+      </div>
+      <div class="fld1">
+        <label class="fld">📡 榜单来源
+          <select id="qXRankSource">
+            <option value="summary">AI 汇总榜（默认）</option>
+            <option value="website">官网原始榜</option>
+          </select>
+        </label>
+      </div>
+      <p class="fld-note">数据来自第三方公开榜单，不请求 X API、不上传本机数据。更多选项见「全部设置 → 时间线增强」。</p>
+    </div>
+
     <!-- 卡片一：徽章阈值与样式 -->
     <div class="card">
       <div class="card-t">徽章阈值与样式</div>

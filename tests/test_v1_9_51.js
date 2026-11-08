@@ -69,8 +69,9 @@ t('manifest 声明 optional_host_permissions，覆盖代理 / localhost / 127.0.
     assert.ok(list.indexOf(p) >= 0, '缺 ' + p));
 });
 
-t('matches 扩到 x.com / twitter.com 子域，两段 content_scripts 同步', () => {
-  assert.strictEqual(manifest.content_scripts.length, 2);
+t('matches 扩到 x.com / twitter.com 子域，所有 content_scripts 同步', () => {
+  // v1.9.52 起新增第三段（X 榜单），前两段的约定不变
+  assert.ok(manifest.content_scripts.length >= 2);
   manifest.content_scripts.forEach((cs) => {
     ['https://x.com/*', 'https://*.x.com/*', 'https://twitter.com/*', 'https://*.twitter.com/*']
       .forEach((m) => assert.ok(cs.matches.indexOf(m) >= 0, '缺 ' + m));
@@ -115,11 +116,12 @@ const bk = pureCtx(optionsJs, 'EXPORT',
 t('导出键覆盖粉丝透镜历史、词典、媒体池、面板布局与弹窗页签', () => {
   ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1']
     .forEach((k) => assert.ok(bk.EXPORT_HISTORY_KEYS.indexOf(k) >= 0, '缺 ' + k));
-  ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1']
+  ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1']
     .forEach((k) => assert.ok(bk.EXPORT_UI_KEYS.indexOf(k) >= 0, '缺 ' + k));
   assert.strictEqual(bk.EXPORT_BASE_KEYS.length, 4);
   assert.strictEqual(bk.exportKeyList(false, false).length, 0);
-  assert.strictEqual(bk.exportKeyList(true, true).length, 7);
+  // v1.9.52 补上 X 榜单界面状态：4 历史 + 4 布局
+  assert.strictEqual(bk.exportKeyList(true, true).length, 8);
 });
 
 t('默认导出不含 Key，勾选后才带；历史与布局按勾选写入 extra', () => {
@@ -195,7 +197,7 @@ t('弹窗只展开最近 3 版并给出归档指引', () => {
     }).join('\n'), 3);
   const versions = out.match(/v\d+\.\d+\.\d+/g) || [];
   assert.strictEqual(versions.length, 3, '应恰好 3 版，实际 ' + versions.length);
-  assert.strictEqual(versions[0], 'v1.9.51');
+  assert.strictEqual(versions[0], 'v' + manifest.version);
   assert.ok(out.indexOf('完整更新历史见扩展包内 CHANGELOG.md') >= 0);
 });
 
@@ -234,7 +236,7 @@ t('banner.svg 内嵌新图标 data URI，旧程序化 X path 已移除', () => {
 t('STORE.md 覆盖桌面版全部权限与隐私政策正文', () => {
   ['商店文案', '权限逐条说明', '隐私政策正文', '远程代码声明', '提交步骤', '常见拒审点',
    'unlimitedStorage', 'downloads', 'optional_host_permissions', 'MAIN world',
-   '不收集、不上传、不共享', 'x-helper-store-v1.9.51.zip', '两个独立包']
+   '不收集、不上传、不共享', 'x-helper-store-v' + manifest.version + '.zip', '两个独立包']
     .forEach((k) => assert.ok(STORE.indexOf(k) >= 0, 'STORE.md 缺：' + k));
 });
 t('桌面版运行时冒烟测试文件齐备', () => {
@@ -245,7 +247,8 @@ t('桌面版运行时冒烟测试文件齐备', () => {
 });
 
 t('四处版本一致：manifest / README / 弹窗首项 / CHANGELOG.md 首项', () => {
-  assert.strictEqual(manifest.version, '1.9.51');
+  // 版本会继续升，只校验四处同步，不再钉死在 1.9.51
+  assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest.version = ' + manifest.version);
   assert.ok(README.indexOf('**当前版本 v' + manifest.version + '**') >= 0);
   assert.ok(changelogFull.indexOf("'v" + manifest.version + "'") >= 0);
   assert.ok(changelogFull.indexOf("'v" + manifest.version + "'") < changelogFull.indexOf("'v1.9.50'"));

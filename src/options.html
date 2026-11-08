@@ -224,6 +224,28 @@
           </div>
 
           <div class="card">
+            <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>X 榜单（全站热点）</b><span>在 X 右栏显示话题榜 / 增速榜 / 热贴榜，与「本页热门榜」互不干扰</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用 X 榜单</b><span>关闭后立即移除组件，不再发起任何榜单请求</span></div>
+                <label class="sw"><input type="checkbox" id="xRankEnabled"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab">榜单来源<span>切换来源会清空内存缓存并立即重新拉取</span></div>
+                <select id="xRankSource">
+                  <option value="summary">AI 汇总榜（默认，含话题榜）</option>
+                  <option value="website">官网原始榜（xbangdan.com）</option>
+                </select>
+              </div>
+              <div class="row">
+                <div class="lab">清空榜单缓存<span>缓存只存本机，10 分钟自动更新一次</span></div>
+                <button class="btn" id="xRankClear">清空并重载</button>
+              </div>
+              <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API，也不影响你的账号。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
+            </div>
+          </div>
+
+          <div class="card">
             <div class="card-hd"><span class="ic">👤</span><div class="tt"><b>只看未关注</b><span>隐藏已关注账号的推文，时间线只留陌生人，用来发现新账号</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">

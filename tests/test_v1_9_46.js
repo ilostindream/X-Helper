@@ -300,7 +300,8 @@ console.log('\n[3] 接线、设置与文档');
 
 t('manifest：两个 world 都在业务脚本之前加载 paste-format.js', () => {
   const cs = manifest.content_scripts;
-  assert.strictEqual(cs.length, 2);
+  // v1.9.52 起新增第三段（X 榜单），原来两段的结构约定不变
+  assert.ok(cs.length >= 2);
   const main = cs.find((c) => c.world === 'MAIN');
   const iso = cs.find((c) => c.world === 'ISOLATED');
   assert.ok(main && iso, '缺 MAIN / ISOLATED 段');

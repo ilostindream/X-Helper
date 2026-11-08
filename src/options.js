@@ -104,6 +104,8 @@
     $('onlyUnfollowed').checked = s.onlyUnfollowed === true;
     $('showNotes').checked = s.showNotes;
     $('showRank').checked = s.showRank;
+    $('xRankEnabled').checked = s.xRankEnabled !== false;
+    $('xRankSource').value = s.xRankSource || 'summary';
     $('rankPos').value = s.rankPos;
     $('rankLimit').value = String(s.rankLimit);
     // 流速过滤
@@ -189,6 +191,22 @@
   bindToggle('onlyUnfollowed', 'onlyUnfollowed');
   bindToggle('showNotes', 'showNotes');
   bindToggle('showRank', 'showRank');
+  bindToggle('xRankEnabled', 'xRankEnabled');
+  bindSelect('xRankSource', 'xRankSource');
+  // 清空榜单缓存：后台删缓存 + 写一个 bust 时间戳，让已打开的 X 页面立即重载
+  $('xRankClear').addEventListener('click', () => {
+    const b = $('xRankClear');
+    b.disabled = true;
+    chrome.runtime.sendMessage({ type: 'xam_xrank_clear_cache' }, () => {
+      void chrome.runtime.lastError;
+      chrome.storage.local.set({ xam_xrank_bust: Date.now() }, () => {
+        b.disabled = false;
+        b.textContent = '已清空 ✓';
+        savedFlash();
+        setTimeout(() => { b.textContent = '清空并重载'; }, 1600);
+      });
+    });
+  });
   // 四角位置重新生效：同时清掉页面里拖出来的自由位置与贴边记忆
   $('rankPos').addEventListener('change', (e) => {
     SET.saveSettings({ rankPos: e.target.value, rankPosFree: null, rankHiddenEdge: null }, savedFlash);
@@ -745,7 +763,7 @@
   /* ---------- 本地数据：导出 / 导入 ---------- */
   /* EXPORT-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
   const EXPORT_HISTORY_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1'];
-  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1'];
+  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1'];
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
 
   function exportKeyList(includeHistory, includeUi) {

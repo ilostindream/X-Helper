@@ -231,6 +231,16 @@ step('关于页的开关与主题按钮可触发设置写入', () => {
   assert.ok(p.writes.length > 0, '没有写入任何设置');
 });
 
+step('X 榜单快捷开关与来源切换真点击可写设置', () => {
+  p.writes.length = 0;
+  fire(p.stub('qXRank'), 'change', { target: { checked: false } });
+  fire(p.stub('qXRankSource'), 'change', { target: { value: 'website' } });
+  p.flush();
+  const saved = p.writes.map((w) => w && w.xam_settings_v1).filter(Boolean);
+  assert.ok(saved.some((s) => s.xRankEnabled === false), '开关没写入 xRankEnabled');
+  assert.ok(saved.some((s) => s.xRankSource === 'website'), '来源没写入 xRankSource');
+});
+
 /* ---------------- 设置页链 ---------------- */
 console.log('\n[2] 设置页：settings.js + options.js');
 const o = buildCtx(optionsHtml, { store: {
@@ -328,6 +338,15 @@ step('「测试连接」在自定义域名下先申请权限再发消息', () =>
   fire(o.stub('aiTest'), 'click');
   o.flush();
   assert.ok(o.sent.some((m) => m.type === 'xam_ai_test'), '未发出测试连接消息');
+});
+
+step('清空榜单缓存会清后台缓存并广播重载', () => {
+  o.sent.length = 0;
+  o.writes.length = 0;
+  fire(o.stub('xRankClear'), 'click');
+  o.flush();
+  assert.ok(o.sent.some((m) => m.type === 'xam_xrank_clear_cache'), '未通知后台清缓存');
+  assert.ok(o.writes.some((w) => typeof w.xam_xrank_bust === 'number'), '未广播重载时间戳');
 });
 
 console.log('\n冒烟结果：' + (failed ? failed + ' 项失败' : '全部通过'));

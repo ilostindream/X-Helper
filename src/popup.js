@@ -123,6 +123,23 @@
     XAM.settings.saveSettings({ badgeStyle: st }, flashSaved);
   });
 
+  /* ---------- X 榜单（右栏全站热点）快捷开关，v1.9.52 ---------- */
+  function renderXRank(s) {
+    const on = $('#qXRank'), src = $('#qXRankSource');
+    if (on) on.checked = s.xRankEnabled !== false;
+    if (src) src.value = s.xRankSource === 'website' ? 'website' : 'summary';
+  }
+  if ($('#qXRank')) {
+    $('#qXRank').addEventListener('change', (e) => {
+      XAM.settings.saveSettings({ xRankEnabled: e.target.checked }, flashSaved);
+    });
+  }
+  if ($('#qXRankSource')) {
+    $('#qXRankSource').addEventListener('change', (e) => {
+      XAM.settings.saveSettings({ xRankSource: e.target.value }, flashSaved);
+    });
+  }
+
   /* ---------- 流速榜：开关 / 条数 / 显示列（拖拽排序）/ 贴边 / 重置位置（扒 XVM leaderboard 设置） ---------- */
 
   const COL_LABELS = { rank: '排名', icon: '等级图标', user: '用户名', preview: '推文预览', views: '浏览量', vel: '流速' };
@@ -344,6 +361,13 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.52',
+    '· 新增右栏「X 榜单」：话题榜 / 增速榜',
+    '  / 热贴榜，可筛选分类与时间窗',
+    '· 数据来自第三方公开只读榜单，',
+    '  不请求 X API、不上传本机数据',
+    '· 10 分钟缓存 + 失败回退；设置页可',
+    '  开关、切来源、清空缓存',
     'v1.9.51',
     '· 自定义 AI 接口（自建代理 / OpenRouter /',
     '  本地 Ollama）保存时自动申请域名权限',
@@ -677,6 +701,7 @@
     renderRows(s);
     renderFilters(s);
     renderHeat(s);
+    renderXRank(s);
     renderRankTab(s);
     renderRf(s);
     renderCf(s);
