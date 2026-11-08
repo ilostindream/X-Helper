@@ -87,7 +87,7 @@
     xRankSource: 'summary',   // summary = GitHub AI 汇总榜 | website = xbangdan 官网原始榜
     xRankTab: 'words',        // words | rate | views | global
     xRankFilters: { rate: { lane:'all', hours:3 }, views: { lane:'all', hours:24 } },
-    xRankGlobal: true,       // 「🌍 海外」页签：英文/海外热门推文
+    xRankGlobal: true,       // 「🌍 海外榜」页签：英文/海外热门推文
     xRankGlobalZh: true,     // 海外推文附带中文机翻
     xRankGlobalOnlyEn: true, // 只看英文（关掉后含日/西/葡等语种）
     // 弹窗与附加功能（扒 XVM About 页）

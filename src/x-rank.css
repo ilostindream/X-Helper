@@ -97,7 +97,7 @@
 .xrk-tabs {
   display: flex;
   gap: 2px;
-  padding: 0 10px 8px;
+  padding: 0 6px 8px;
   border-bottom: 1px solid var(--xrk-line);
 }
 .xrk-tab {
@@ -105,13 +105,22 @@
   border: 0;
   background: transparent;
   color: var(--xrk-muted);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 7px 2px;
+  padding: 7px 1px;
   border-radius: 8px;
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
+}
+/* 四个页签的 emoji 图标：与 🌍 同款风格，独立控制字号避免挤压文字 */
+.xrk-tab-ic {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 .xrk-tab:hover { background: var(--xrk-bg-soft); }
 .xrk-tab.is-active { color: var(--xrk-accent); background: var(--xrk-accent-soft); }

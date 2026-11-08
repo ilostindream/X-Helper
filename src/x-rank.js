@@ -346,11 +346,18 @@
 
   function tabsNode() {
     var wrap = el('div', 'xrk-tabs');
-    var tabList = [['words', '话题榜'], ['rate', '增速榜'], ['views', '热贴榜']];
-    if (showGlobal) tabList.push(['global', '🌍 海外']);
-    tabList.forEach(function (pair) {
-      var b = button('xrk-tab' + (tab === pair[0] ? ' is-active' : ''), 'tab', pair[1], { tab: pair[0] });
-      b.setAttribute('aria-selected', tab === pair[0] ? 'true' : 'false');
+    // 四个页签统一「emoji 图标 + 中文名」结构；图标单独成 span，字号与字重不受页签粗体影响。
+    var tabList = [
+      ['words', '💬', '话题榜'],
+      ['rate', '📈', '增速榜'],
+      ['views', '🔥', '热贴榜']
+    ];
+    if (showGlobal) tabList.push(['global', '🌍', '海外榜']);
+    tabList.forEach(function (row) {
+      var b = button('xrk-tab' + (tab === row[0] ? ' is-active' : ''), 'tab', '', { tab: row[0] });
+      b.append(el('span', 'xrk-tab-ic', row[1]));
+      b.append(el('span', '', row[2]));
+      b.setAttribute('aria-selected', tab === row[0] ? 'true' : 'false');
       wrap.append(b);
     });
     return wrap;

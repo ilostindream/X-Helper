@@ -100,11 +100,11 @@ const sampleHtml = '<html><script>var GLOBAL_D=' + JSON.stringify(SAMPLE) +
 const REAL_GLOBAL = path.join(root, '..', '_research', 'refreshing', 'global.html');
 
 /* ---------- 1. 开关状态修复 ---------- */
-t('版本与更新说明首项同步到 v1.9.53', () => {
-  assert.strictEqual(manifest.version, '1.9.53');
-  assert.ok(/^## v1\.9\.53/m.test(CHANGELOG), 'CHANGELOG 首项不是 v1.9.53');
-  assert.ok(popupJs.indexOf("'v1.9.53'") >= 0, '弹窗更新说明没加 v1.9.53');
-  assert.ok(README.indexOf('v1.9.53') >= 0);
+t('版本与更新说明跟随 manifest，历史版本字符串不丢', () => {
+  assert.ok(CHANGELOG.indexOf('## v' + manifest.version) >= 0, 'CHANGELOG 缺当前版本');
+  assert.ok(popupJs.indexOf("'v" + manifest.version + "'") >= 0, '弹窗更新说明没加当前版本');
+  assert.ok(popupJs.indexOf("'v1.9.53'") >= 0, '弹窗历史版本字符串被删了');
+  assert.ok(README.indexOf('v' + manifest.version) >= 0);
 });
 
 t('设置默认值新增海外页签三项，norm 保留 false', () => {
@@ -229,7 +229,8 @@ t('后台：global 通道 URL、类型、缓存键与权限域名', () => {
 });
 
 t('组件：第四页签 / 翻译渲染 / 分类排序交互 / 懒加载', () => {
-  ["tabList.push(['global', '🌍 海外'])", 'function globalNode', 'xrk-global-zh',
+  ["tabList.push(['global', '🌍', '海外榜'])", "['words', '💬', '话题榜']",
+    'function globalNode', 'xrk-global-zh',
     "'glane'", "'gsort'", "'loadGlobal'", 'P.filterGlobal(cache.global',
     "bucket === 'global' ? !!cache.global", "if (tab === 'global' && showGlobal) load('global'"
   ].forEach((k) => assert.ok(rankJs.indexOf(k) >= 0, '组件缺 ' + k));
@@ -261,6 +262,6 @@ t('文档：README / CHANGELOG / STORE 写明英文榜与权限口径', () => {
     assert.ok(README.indexOf(k) >= 0, 'README 缺 ' + k));
   ['v1.9.53', '海外', '实时状态'].forEach((k) =>
     assert.ok(CHANGELOG.indexOf(k) >= 0, 'CHANGELOG 缺 ' + k));
-  ['/global/', '三类请求', 'x-helper-store-v1.9.53.zip'].forEach((k) =>
+  ['/global/', '三类请求', 'x-helper-store-v' + manifest.version + '.zip'].forEach((k) =>
     assert.ok(STORE.indexOf(k) >= 0, 'STORE 缺 ' + k));
 });
