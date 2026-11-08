@@ -127,6 +127,13 @@
 
   <!-- ============ 面板：过滤（快捷开关 + 流速过滤完整设置，扒 XVM filter 页签） ============ -->
   <section role="tabpanel" data-tab-panel="filter" data-active="0">
+    <!-- v1.9.48：「只看未关注」按用户要求置顶到本页签最上方；开关靠 id 绑定，调序不影响逻辑 -->
+    <div class="row">
+      <span class="tag" style="background:#00ba7c">未关注</span>
+      <div class="info"><b>只看未关注</b><span>首页时间线隐藏已关注账号的推文</span></div>
+      <label class="sw"><input type="checkbox" id="qOnlyUnfollowed"><i></i></label>
+    </div>
+
     <div class="row">
       <span class="tag" style="background:#f4212e">流速</span>
       <div class="info"><b>流速过滤</b><span>隐藏浏览量过低的推文，只留真正在传播的</span></div>
@@ -152,11 +159,6 @@
     <div class="btns"><button type="button" class="btn ghost" id="qRfReset">恢复默认</button></div>
 
     <div class="sec-t">其他过滤</div>
-    <div class="row">
-      <span class="tag" style="background:#00ba7c">未关注</span>
-      <div class="info"><b>只看未关注</b><span>首页时间线隐藏已关注账号的推文</span></div>
-      <label class="sw"><input type="checkbox" id="qOnlyUnfollowed"><i></i></label>
-    </div>
     <div class="row">
       <span class="tag" style="background:#536471">广告</span>
       <div class="info"><b>广告过滤</b><span>隐藏带「广告 / Promoted」标记的推广推文</span></div>
