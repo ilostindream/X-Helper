@@ -122,6 +122,7 @@ input[type="text"], input[type="password"], textarea {
 }
 input:focus, textarea:focus { outline: 2px solid rgba(29,155,240,.35); border-color: var(--blue); background: #fff; }
 textarea { resize: vertical; }
+#aiNotes { min-height: 180px; line-height: 1.55; }
 select {
   border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
   font-size: 13px; background: #fff; font-family: inherit; color: var(--tx);
