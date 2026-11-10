@@ -193,7 +193,9 @@ t('扫描循环用 textContent 判正文，不再对每条推文调 innerText', 
 
   const eseg = tr.slice(tr.indexOf('function ensureWrap(art)'), tr.indexOf('/* ---------- 扫描循环'));
   assert.ok(eseg.indexOf('hasText(art)') >= 0, 'ensureWrap 未改用 hasText');
-  assert.ok(eseg.indexOf('textOf(art)') === -1, 'ensureWrap 仍在调 textOf（innerText）');
+  // v1.9.58 起文本读取闭包化为 () => textOf(art)（挂载时不执行、零 reflow），
+  // 这里只禁「挂载时直接调用」：if (!textOf(art)) 这类模式不允许出现
+  assert.ok(eseg.indexOf('(!textOf(art))') === -1, 'ensureWrap 挂载时仍在直接调 textOf（innerText reflow）');
 });
 
 t('tweetIdOf 只取第一个 status 链接（不生成 NodeList）', () => {
@@ -222,15 +224,15 @@ t('本次为纯性能修复：权限、内容脚本段数、依赖均未变', ()
 
 /* ---------- ⑨ 版本与文档同步 ---------- */
 
-t('版本 v1.9.57：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
-  assert.strictEqual(manifest.version, '1.9.57');
+t('版本 v1.9.58：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  assert.strictEqual(manifest.version, '1.9.58');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.57');
+  assert.strictEqual(heads[0], '## v1.9.58');
   assert.ok(CHANGELOG.indexOf('翻译提速') >= 0 || CHANGELOG.indexOf('点『译』要等很久') >= 0, 'CHANGELOG 缺问题说明');
-  assert.ok(popupJs.indexOf("'v1.9.57'") >= 0, '弹窗更新说明没加 v1.9.57');
+  assert.ok(popupJs.indexOf("'v1.9.58'") >= 0, '弹窗更新说明没加 v1.9.58');
   assert.ok(popupJs.indexOf("'v1.9.56'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.57**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.58**') >= 0);
   assert.ok(README.indexOf('翻译提速（v1.9.57）') >= 0, 'README 缺提速说明');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.57.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.57.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.58.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.58.zip') >= 0);
 });

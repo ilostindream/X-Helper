@@ -2,6 +2,12 @@
 
 > 完整更新说明归档。弹窗「关于 → 更新说明」只展开最近 3 版；本文档随扩展包分发。
 
+## v1.9.58
+
+- **profile 页 bio 支持翻译**：个人主页的 bio（`data-testid="UserDescription"`）下方挂「🌐 译」按钮，点一下翻译，双语对照插在 bio 下方，样式与推文译文块一致（复制 / 重译 / 收起 / 深浅主题自适应）。
+- **缓存与切换**：缓存 key 为 `bio:<handle>|<目标语言>`，同一用户的 bio 结果本机复用；SPA 切换到别的用户时 `data-tr-id` 校验不过自动重建，不会串台。
+- **实现收敛**：把 `doTranslate` 重构为通过 `wrap.__xamGetText` 取原文（推文给正文读取、bio 给 bio 读取），bio 与推文**共用**引擎双通道、缓存、译文块渲染与耗时脚注，零重复代码。
+
 ## v1.9.57
 
 - **修复「点『译』要等很久」**：根因是 Chrome 内置翻译的 `availability()` 有 `downloadable` / `downloading` / `after-download` 三种未就绪态，v1.9.56 只挡了 `unavailable`，语言包没下载时会去 `create()` 干等几十 MB 下载、卡满 20 秒超时才回退 AI。现在 `auto` 模式**先探测，只有 `available` 才用本地**；未就绪立刻走 AI，「双通道」的等待时间从 ~20 秒降到 1 秒内。

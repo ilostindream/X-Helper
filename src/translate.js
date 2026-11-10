@@ -1,7 +1,8 @@
-/* X助手 —— 推文内联翻译（v1.9.57，重写自 Refreshing 的内联翻译，只保留一条主线）
+/* X助手 —— 推文内联翻译（v1.9.58，重写自 Refreshing 的内联翻译，只保留一条主线）
  *
  * 只做一件事：时间线推文正文下方加一个「🌐 译」按钮，点一下才翻译，译文以双语对照形式
- * 插在正文下方。不搬竞品的整页翻译 / 选区翻译 / 输入框翻译 / 编辑器翻译 / iframe / i18n 弹窗
+ * 插在正文下方。v1.9.58 起同样支持个人 profile 页的 bio（挂在该栏下方，缓存 key 为
+ * bio:<handle>）。不搬竞品的整页翻译 / 选区翻译 / 输入框翻译 / 编辑器翻译 / iframe / i18n 弹窗
  * （那套有 20+ 文件、约 50 万字节，与本扩展定位无关）。
  *
  * 引擎双通道（设置里可选）：
@@ -336,9 +337,11 @@
     if (btn) { btn.style.display = ''; setBtnBusy(btn, false); }
   }
 
-  /* ---------- 单条推文：按钮 + 翻译 ---------- */
+  /* ---------- 翻译块：按钮 + 翻译（推文与 profile bio 共用） ---------- */
 
-  function buildWrap(art, id) {
+  // wrap.__xamGetText 由挂载方提供（推文 = 正文读取；bio = bio 读取），
+  // doTranslate 与「重译」都通过它取原文，不再耦合 article。
+  function buildWrap(id) {
     const wrap = document.createElement('div');
     wrap.className = 'xam-tr-wrap';
     wrap.setAttribute('data-tr-id', id);
@@ -349,17 +352,22 @@
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      doTranslate(art, wrap);
+      doTranslate(wrap);
     });
     wrap.appendChild(btn);
     return wrap;
   }
 
-  async function doTranslate(art, wrap) {
+  async function doTranslate(wrap) {
     const id = wrap.getAttribute('data-tr-id');
-    const text = textOf(art);
+    const getText = wrap.__xamGetText || (() => '');
+    const text = String(getText() || '');
     const target = (s && s.trTarget) || 'zh-Hans';
-    if (!text) { showNote(wrap, '没取到正文，可能这条推文只有图片/视频', 2500); return; }
+    const isBio = id && id.indexOf('bio:') === 0;
+    if (!text) {
+      showNote(wrap, isBio ? '没取到 bio 内容' : '没取到正文，可能这条推文只有图片/视频', 2500);
+      return;
+    }
     if (looksTarget(text, target)) { showNote(wrap, '原文看起来已是' + (LANG_NAME[target] || '目标语言') + '，无需翻译', 2500); return; }
 
     const key = id + '|' + target;
@@ -386,7 +394,7 @@
     }
   }
 
-  function bindBodyOps(wrap, art) {
+  function bindBodyOps(wrap) {
     // 事件委托：译文块内的三个按钮（复制 / 重译 / 收起）
     wrap.addEventListener('click', (ev) => {
       const t = ev.target;
@@ -404,7 +412,7 @@
         const target = (s && s.trTarget) || 'zh-Hans';
         memCache.delete(id + '|' + target);
         hideBody(wrap);
-        doTranslate(art, wrap);
+        doTranslate(wrap);
       } else if (t.classList.contains('xam-tr-hide')) {
         ev.preventDefault(); ev.stopPropagation();
         hideBody(wrap);
@@ -423,10 +431,55 @@
       if (existing.getAttribute('data-tr-id') === id) return;   // 已就绪
       existing.remove();                   // 虚拟列表复用到了别的推文，重建
     }
-    const wrap = buildWrap(art, id);
-    bindBodyOps(wrap, art);
+    const wrap = buildWrap(id);
+    wrap.__xamGetText = () => textOf(art);
+    bindBodyOps(wrap);
     try { textEl.insertAdjacentElement('afterend', wrap); } catch (e) { return; }
     // 命中缓存则直接显示译文，省一次点击
+    const target = (s && s.trTarget) || 'zh-Hans';
+    const cached = memCache.get(id + '|' + target);
+    if (cached && cached.dst) renderWrap(wrap, cached);
+  }
+
+  /* ---------- profile 页 bio 翻译（v1.9.58） ---------- */
+
+  // bio 不在 article 里，且没有推文 id；缓存 key 用「bio:<handle>」，
+  // SPA 切换到别的用户时 data-tr-id 对不上会自动重建。
+  function bioHandle() {
+    const m = /^\/([A-Za-z0-9_]{1,15})(?:\/|$)/.exec(location.pathname || '');
+    if (!m) return null;
+    if (/^(home|i|compose|explore|notifications|messages|settings|search|intent|status)$/i.test(m[1])) return null;
+    return m[1];
+  }
+
+  function bioTextOf(el) {
+    const t = (el.innerText != null ? el.innerText : el.textContent) || '';
+    return t.replace(/\u00a0/g, ' ').trim();
+  }
+
+  function ensureBioWrap() {
+    // 无 bio 的 profile 没有该元素；此时清掉可能残留的 bio 块
+    const el = document.querySelector('div[data-testid="UserDescription"]');
+    if (!el) {
+      const stale = document.querySelector('.xam-tr-wrap[data-tr-type="bio"]');
+      if (stale) stale.remove();
+      return;
+    }
+    const handle = bioHandle();
+    if (!handle) return;
+    // 廉价预判（textContent，零 reflow）：bio 为空就不挂
+    if (!(el.textContent || '').trim()) return;
+    const id = 'bio:' + handle;
+    const existing = el.nextElementSibling;
+    if (existing && existing.classList && existing.classList.contains('xam-tr-wrap')) {
+      if (existing.getAttribute('data-tr-id') === id) return;   // 已就绪
+      existing.remove();                   // 切换到了别的用户，重建
+    }
+    const wrap = buildWrap(id);
+    wrap.setAttribute('data-tr-type', 'bio');
+    wrap.__xamGetText = () => bioTextOf(el);
+    bindBodyOps(wrap);
+    try { el.insertAdjacentElement('afterend', wrap); } catch (e) { return; }
     const target = (s && s.trTarget) || 'zh-Hans';
     const cached = memCache.get(id + '|' + target);
     if (cached && cached.dst) renderWrap(wrap, cached);
@@ -446,6 +499,8 @@
     for (let i = 0; i < arts.length; i++) {
       try { ensureWrap(arts[i]); } catch (e) {}
     }
+    // profile 页 bio：与推文共用引擎 / 缓存 / 译文块（v1.9.58）
+    try { ensureBioWrap(); } catch (e) {}
   }
 
   function scheduleScan(delay) {
