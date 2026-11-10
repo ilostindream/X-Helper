@@ -125,6 +125,10 @@
     $('xRankGlobal').checked = s.xRankGlobal !== false;
     $('xRankGlobalZh').checked = s.xRankGlobalZh !== false;
     $('xRankGlobalOnlyEn').checked = s.xRankGlobalOnlyEn !== false;
+    // 推文内联翻译（v1.9.56）
+    $('trEnabled').checked = s.trEnabled !== false;
+    $('trEngine').value = s.trEngine || 'auto';
+    $('trTarget').value = s.trTarget || 'zh-Hans';
     $('rankPos').value = s.rankPos;
     $('rankLimit').value = String(s.rankLimit);
     // 流速过滤
@@ -210,6 +214,10 @@
   bindToggle('onlyUnfollowed', 'onlyUnfollowed');
   bindToggle('showNotes', 'showNotes');
   bindToggle('showRank', 'showRank');
+  // 推文内联翻译（v1.9.56）：开关 / 引擎 / 目标语言都是即时保存，内容脚本监听 settings 变更后自会重绘
+  bindToggle('trEnabled', 'trEnabled');
+  bindSelect('trEngine', 'trEngine');
+  bindSelect('trTarget', 'trTarget');
   // 总开关不用通用绑定：切换后立刻更新状态文字，并广播强制重载已打开的 X 页面
   $('xRankEnabled').addEventListener('change', (e) => {
     const on = e.target.checked;
@@ -1011,7 +1019,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '媒体备份', '统计与同步', 'AI 助手', '数据', '关于'];
+  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '媒体备份', '统计与同步', 'AI 助手', '推文翻译', '数据', '关于'];
 
   function activate(i) {
     links.forEach((a, k) => a.classList.toggle('on', k === i));

@@ -121,8 +121,8 @@ t('版本号与四份文档同步（动态读 manifest）', () => {
   assert.ok(popupJs.indexOf("'v" + manifest.version + "'") >= 0, '弹窗更新说明缺当前版本');
 });
 
-t('manifest 注册第三段独立内容脚本与 Shadow 样式资源', () => {
-  assert.strictEqual(manifest.content_scripts.length, 3);
+t('manifest 注册第三段独立内容脚本与 Shadow 样式资源（v1.9.56 起再增第四段翻译）', () => {
+  assert.strictEqual(manifest.content_scripts.length, 4);
   const cs = manifest.content_scripts[2];
   assert.strictEqual(cs.run_at, 'document_idle');
   assert.strictEqual(cs.world, 'ISOLATED');

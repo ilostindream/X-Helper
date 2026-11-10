@@ -131,6 +131,10 @@
     bkNsfw: false,            // 自动显示敏感内容（移除模糊遮罩）
     bkScrollMin: 900,         // 自动滚动间隔下限 ms
     bkScrollMax: 1800,        // 自动滚动间隔上限 ms
+    // 推文内联翻译（v1.9.56，重写自 Refreshing 的内联翻译）
+    trEnabled: true,          // 开关：推文正文下方显示「🌐 译」按钮
+    trEngine: 'auto',         // auto = 本地优先失败用 AI | builtin = 仅 Chrome 内置 | ai = 仅已配置 AI
+    trTarget: 'zh-Hans',      // zh-Hans | zh-Hant | en | ja | ko
     // 调试
     debug: false
   };
@@ -329,6 +333,10 @@
     s.bkScrollMin = clampInt(s.bkScrollMin, 300, 10000, 900);
     s.bkScrollMax = clampInt(s.bkScrollMax, 400, 20000, 1800);
     if (s.bkScrollMax < s.bkScrollMin) s.bkScrollMax = s.bkScrollMin;
+    // 推文内联翻译
+    s.trEnabled = s.trEnabled !== false;
+    s.trEngine = ['auto', 'builtin', 'ai'].indexOf(s.trEngine) >= 0 ? s.trEngine : 'auto';
+    s.trTarget = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'].indexOf(s.trTarget) >= 0 ? s.trTarget : 'zh-Hans';
     s.debug = !!s.debug;
     return s;
   }

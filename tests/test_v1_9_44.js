@@ -195,7 +195,7 @@ t('400 且响应提到 model 时仍走旧模型名降级，逻辑没被重试改
 t('请求体仍是官方合规参数，未因排错改动主链路', () => {
   assert.ok(llmBlock.includes('thinking = { type: \'disabled\' }') || llmBlock.includes("thinking: { type: 'disabled' }"),
     '缺 thinking disabled');
-  assert.ok(llmBlock.includes('max_tokens: 400') && llmBlock.includes('temperature = 0.9'));
+  assert.ok(llmBlock.includes('max_tokens: p.maxTokens || 400') && llmBlock.includes('temperature = 0.9'));
   assert.ok(llmBlock.includes("'/chat/completions'"), '接口路径被改');
 });
 

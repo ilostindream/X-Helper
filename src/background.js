@@ -477,7 +477,7 @@ async function callLLM(p) {
         { role: 'system', content: system },
         { role: 'user', content: p.user }
       ],
-      max_tokens: 400
+      max_tokens: p.maxTokens || 400
     };
     if (isDS) {
       // DeepSeek-V4 默认开启思考模式：思维链会吃掉 max_tokens 预算，导致 content 为空。

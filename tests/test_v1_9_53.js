@@ -249,8 +249,8 @@ t('样式：中文翻译弱于原文且限行', () => {
   assert.ok(rankCss.indexOf('line-clamp') >= 0);
 });
 
-t('manifest 仍为三段内容脚本，新文件均在包内', () => {
-  assert.strictEqual(manifest.content_scripts.length, 3);
+t('manifest 第三段仍为 X 榜单（v1.9.56 起再增第四段翻译），新文件均在包内', () => {
+  assert.strictEqual(manifest.content_scripts.length, 4);
   const third = manifest.content_scripts[2].js;
   assert.ok(third.indexOf('src/x-rank-parse.js') >= 0);
   assert.ok(third.indexOf('src/x-rank.js') >= 0);
