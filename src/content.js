@@ -3653,8 +3653,7 @@ button.act[hidden] { display: none; }
     if (aiStyleInjected) return;
     aiStyleInjected = true;
     const st = document.createElement('style');
-    st.textContent = '.xam-ai-btn:hover{filter:brightness(.94);}' +
-      '.xam-a2e-btn:hover{background:rgba(127,127,127,.14)!important;}' +
+    st.textContent = '.xam-ai-btn:hover,.xam-a2e-btn:hover{filter:brightness(.94);}' +
       '.xam-a2e-btn:disabled{cursor:default;}';
     document.head.appendChild(st);
   }
@@ -3700,16 +3699,16 @@ button.act[hidden] { display: none; }
    * 写回沿用 AI 草稿那条单通道 paste 替换（绝不在旧内容上叠加）；
    * 原文先复制到剪贴板 —— 一键替换是破坏性的，用户想反悔还能粘回来。
    */
-  const A2E_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;' +
-    'padding:0 12px;height:30px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.2px;' +
-    'cursor:pointer;line-height:1;user-select:none;flex:0 0 auto;font-family:inherit;' +
-    'transition:background .15s ease,opacity .15s ease;background:transparent!important;';
+  // v1.9.60：与「✨ AI」按钮完全同款（同一份 CSS，仅去掉 margin-left —— 位置由挂载逻辑控制）。
+  // 之前是描边透明胶囊想区分主次，真机看两颗按钮并排反而显得不统一，用户要求改成同款。
+  const A2E_BTN_CSS = AI_BTN_CSS.replace('margin-left:8px;', '');
 
   function a2eBtnColors(dark) {
-    // 描边胶囊：与实心的「✨ AI」区分主次，不跟发送按钮抢视觉焦点
+    // 与「✨ AI」同款实心配色，随 X 明暗主题换色（不用 aiBtnColors 直接复用，
+    // 是为了保留独立函数名供测试与将来微调；两处保持字面一致）
     return dark
-      ? 'border:1px solid rgba(231,233,234,.34)!important;color:#e7e9ea!important;'
-      : 'border:1px solid rgba(15,20,25,.22)!important;color:#0f1419!important;';
+      ? 'background:rgba(255,255,255,.14)!important;color:#e7e9ea!important;'
+      : 'background:#eff3f4!important;color:#0f1419!important;';
   }
 
   function a2ePaint(btn, busy) {

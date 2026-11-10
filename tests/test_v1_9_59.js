@@ -230,12 +230,17 @@ t('decorateToolbars 不再因 AI 按钮已存在就跳过整条工具栏', () =>
   assert.ok(seg.indexOf('decorateA2eBtn(bar, mode)') >= 0, '没调用 decorateA2eBtn');
 });
 
-t('按钮配色随主题切换，且与 AI 按钮区分主次（描边）', () => {
+t('按钮配色随主题切换，且与 AI 按钮同款（v1.9.60 统一 UI）', () => {
   assert.ok(content.indexOf('function a2eBtnColors(dark)') >= 0, '缺主题配色函数');
   const i = content.indexOf('function a2eBtnColors(');
-  const seg = content.slice(i, i + 300);
-  assert.ok(seg.indexOf('border:1px solid') >= 0, '缺描边（应与实心 AI 按钮区分）');
-  assert.ok(content.indexOf('.xam-a2e-btn:hover') >= 0, '缺 hover 样式');
+  const seg = content.slice(i, i + 400);
+  assert.ok(seg.indexOf('background:#eff3f4!important') >= 0, '浅色主题配色应与 AI 按钮一致');
+  assert.ok(seg.indexOf('background:rgba(255,255,255,.14)!important') >= 0, '深色主题配色应与 AI 按钮一致');
+  assert.ok(seg.indexOf('border:1px solid') === -1, '不应再是描边样式（已与 AI 按钮统一为实心）');
+  // 基础 CSS 直接派生自 AI 按钮 CSS，保证以后改 AI 按钮这里自动跟随
+  assert.ok(content.indexOf("A2E_BTN_CSS = AI_BTN_CSS.replace('margin-left:8px;', '')") >= 0,
+    'A2E_BTN_CSS 应派生自 AI_BTN_CSS');
+  assert.ok(content.indexOf('.xam-ai-btn:hover,.xam-a2e-btn:hover') >= 0, '缺统一的 hover 样式');
 });
 
 /* ---------- ③ 设置项 ---------- */
@@ -268,17 +273,17 @@ t('本次为纯前端功能：权限与内容脚本段数均未变', () => {
 
 /* ---------- ⑤ 版本与文档 ---------- */
 
-t('版本 v1.9.59：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.59');
+t('版本 v1.9.60：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.60');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.59');
+  assert.strictEqual(heads[0], '## v1.9.60');
   assert.ok(CHANGELOG.indexOf('中译英') >= 0, 'CHANGELOG 缺功能说明');
   assert.ok(popupJs.indexOf("'v1.9.59'") >= 0, '弹窗更新说明没加 v1.9.59');
   assert.ok(popupJs.indexOf("'v1.9.58'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.59**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.60**') >= 0);
   assert.ok(README.indexOf('回复框「中译英」（v1.9.59）') >= 0, 'README 缺功能条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.59.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.59.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.60.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.60.zip') >= 0);
 });
 
 runQueue();
