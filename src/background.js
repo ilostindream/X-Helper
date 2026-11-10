@@ -455,8 +455,10 @@ async function callLLM(p) {
   const cfg = (res && res[AI_CFG_KEY]) || {};
   if (!cfg.key) throw new Error('未设置 API Key');
   const base = String(cfg.base || 'https://api.deepseek.com').replace(/\/+$/, '');
-  const isDS = /deepseek\.com/i.test(base);
   const model = cfg.model || DEFAULT_MODEL;
+  // v1.9.57：中转站/代理常用自己的域名转发 DeepSeek，只匹配域名会漏判 ——
+  // 一旦漏判，thinking 不关闭，模型先「想」几百 token 才吐译文，翻译慢好几倍。
+  const isDS = /deepseek/i.test(base) || /deepseek/i.test(model);
 
   // 风格备注统一兜底：后台每次调用都从 storage 读最新配置，
   // 内容脚本里的 aiCfg 可能过期（X 是 SPA，页面长期不刷新），以此处为准。

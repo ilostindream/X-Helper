@@ -1,4 +1,4 @@
-/* X助手 —— 推文内联翻译（v1.9.56，重写自 Refreshing 的内联翻译，只保留一条主线）
+/* X助手 —— 推文内联翻译（v1.9.57，重写自 Refreshing 的内联翻译，只保留一条主线）
  *
  * 只做一件事：时间线推文正文下方加一个「🌐 译」按钮，点一下才翻译，译文以双语对照形式
  * 插在正文下方。不搬竞品的整页翻译 / 选区翻译 / 输入框翻译 / 编辑器翻译 / iframe / i18n 弹窗
@@ -63,18 +63,26 @@
   /* ---------- DOM 读取 ---------- */
 
   function tweetIdOf(art) {
-    const links = art.querySelectorAll('a[href*="/status/"]');
-    for (let i = 0; i < links.length; i++) {
-      const m = /\/status\/(\d+)/.exec(links[i].getAttribute('href') || '');
-      if (m) return m[1];
-    }
-    return null;
+    // 只取第一个匹配就够（推文自身的 status 链接），避免每次扫描都生成整份 NodeList
+    const a = art.querySelector('a[href*="/status/"]');
+    if (!a) return null;
+    const m = /\/status\/(\d+)/.exec(a.getAttribute('href') || '');
+    return m ? m[1] : null;
   }
 
   function tweetTextEl(art) {
     const el = art.querySelector('[data-testid="tweetText"]');
     if (!el) return null;
     return el;
+  }
+
+  // 扫描循环里只做「有没有正文」的廉价判断：textContent 不触发强制布局，
+  // 而 innerText 需要先算样式（forced reflow）。v1.9.56 在每次扫描对每条推文调
+  // innerText，滚动时累积成明显卡顿；现在只有真正点击翻译时才读一次 innerText。
+  function hasText(art) {
+    const el = tweetTextEl(art);
+    if (!el) return false;
+    return (el.textContent || '').trim().length > 0;
   }
 
   function textOf(art) {
@@ -130,30 +138,82 @@
     return lang;
   }
 
-  async function translateBuiltin(text, target) {
+  // 复用 Translator 实例。v1.9.56 每次翻译都 create + destroy，即使语言包已就绪，
+  // 实例化也要几百毫秒；且连续译多条时会反复付这份开销。
+  const TR_POOL_MAX = 4;
+  const trPool = new Map();               // "src|tgt" -> Promise<Translator>
+
+  // 探测本地翻译「现在就能用」。Chrome 的 availability() 有四种返回值：
+  //   available    语言包已就绪，create 是毫秒级
+  //   downloadable 语言包没下（几十 MB），create 会阻塞下载 —— 绝不能在点击路径上等
+  //   downloading  正在下载
+  //   unavailable  该语言对不支持
+  // v1.9.56 只挡了 unavailable，因此首次点击必然卡满 20 秒超时，这是「点译很慢」的主因。
+  async function builtinReady(src, tgt) {
+    const T = builtinTranslator();
+    if (!T || typeof T.create !== 'function') return { ok: false, state: 'unsupported' };
+    try {
+      if (typeof T.availability === 'function') {
+        const av = await T.availability({ sourceLanguage: src, targetLanguage: tgt });
+        return { ok: av === 'available', state: String(av || '') };
+      }
+      if (typeof T.capabilities === 'function') {          // 早期命名，兼容老版本
+        const cap = await T.capabilities({ sourceLanguage: src, targetLanguage: tgt });
+        const a = String((cap && cap.available) || '');
+        return { ok: a === 'readily', state: a };
+      }
+    } catch (e) { return { ok: false, state: 'probe-failed' }; }
+    return { ok: true, state: 'unknown' };                 // 探测不了就乐观尝试
+  }
+
+  function getTranslator(src, tgt) {
+    const k = src + '|' + tgt;
+    const hit = trPool.get(k);
+    if (hit) return hit;
+    const T = builtinTranslator();
+    const p = T.create({ sourceLanguage: src, targetLanguage: tgt });
+    trPool.set(k, p);
+    // create 失败必须清掉缓存，否则后续永远拿到同一个 rejected promise
+    Promise.resolve(p).catch(() => { if (trPool.get(k) === p) trPool.delete(k); });
+    while (trPool.size > TR_POOL_MAX) {
+      const first = trPool.keys().next().value;
+      const old = trPool.get(first);
+      trPool.delete(first);
+      if (old !== p) {
+        Promise.resolve(old).then((t) => { try { t && t.destroy && t.destroy(); } catch (e) {} }).catch(() => {});
+      }
+    }
+    return p;
+  }
+
+  async function translateBuiltin(text, target, onNote) {
     const T = builtinTranslator();
     if (!T || typeof T.create !== 'function') throw new Error('当前浏览器不支持内置翻译');
     const sourceLanguage = detectLang(text);
     const targetLanguage = bcp47(target);
     if (sourceLanguage === targetLanguage) throw new Error('源语言与目标语言相同');
-    if (typeof T.availability === 'function') {
-      const av = await T.availability({ sourceLanguage, targetLanguage });
-      if (av === 'unavailable') throw new Error('该语言对不支持本地翻译');
+
+    const st = await builtinReady(sourceLanguage, targetLanguage);
+    // 只在用户明确选了「仅 Chrome 内置」时才会带着未就绪状态走到这里，
+    // 给足下载时间并先告知用户，避免误以为卡死。
+    const needDownload = st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download';
+    if (needDownload) {
+      if (onNote) onNote('本地语言包尚未下载（首次约几十 MB），正在下载…');
+    } else if (!st.ok && st.state !== 'unknown') {
+      throw new Error('该语言对的本地翻译不可用（' + st.state + '）');
     }
-    // 首次使用要下载语言包，可能很慢；超时后抛错，auto 模式会静默回退 AI，避免一直转圈
+
     let timer = null;
+    const limit = needDownload ? 120000 : 12000;
     const timeout = new Promise((_, rej) => {
-      timer = setTimeout(() => rej(new Error('本地翻译超时（可能在下载语言包）')), 20000);
+      timer = setTimeout(() => rej(new Error(needDownload ? '本地语言包下载超时' : '本地翻译超时')), limit);
     });
     try {
+      // 超时也不销毁实例：它已在 trPool 里，下次点击可直接复用，不用重新下载/初始化
       const job = (async () => {
-        const tr = await T.create({ sourceLanguage, targetLanguage });
-        try {
-          const out = await tr.translate(text);
-          return { text: String(out || '').trim(), by: 'Chrome 本地' };
-        } finally {
-          try { tr.destroy && tr.destroy(); } catch (e) {}
-        }
+        const tr = await getTranslator(sourceLanguage, targetLanguage);
+        const out = await tr.translate(text);
+        return { text: String(out || '').trim(), by: 'Chrome 本地' };
       })();
       return await Promise.race([job, timeout]);
     } finally {
@@ -168,31 +228,53 @@
     const system =
       '你是专业翻译。把用户给出的推文原文翻译成' + langName + '。' +
       '只输出译文本身：不要解释、不要加引号、不要保留原文、不要输出“译文：”之类的标签。' +
-      '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构。';
+      '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构。' +
+      '不要输出任何思考过程或分析。';
+    // 输出预算按原文长度估算，不再固定 1500：中文 1 字≈1.4 token、英文偏宽松，
+    // 上限 1200 / 下限 192。固定的大预算会让部分服务商延长生成、甚至触发思考。
+    const budget = Math.min(1200, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage(
-          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: 1500 } },
+          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget } },
           (r) => {
             void chrome.runtime.lastError;
             if (!r) { reject(new Error('后台无响应（请重载扩展后重试）')); return; }
             if (!r.ok) { reject(new Error(String(r.error || 'AI 翻译失败'))); return; }
             const out = String(r.text || '').trim();
-            if (!out) { reject(new Error('AI 返回空内容')); return; }
-            resolve({ text: out, by: 'AI' });
+            if (!out) { reject(new Error('AI 返回空内容')); }
+            else resolve({ text: out, by: 'AI' });
           }
         );
       } catch (e) { reject(e); }
     });
   }
 
-  async function runEngine(text, target) {
+  async function runEngine(text, target, onNote) {
     const engine = (s && s.trEngine) || 'auto';
-    if (engine === 'builtin') return await translateBuiltin(text, target);
+    if (engine === 'builtin') return await translateBuiltin(text, target, onNote);
     if (engine === 'ai') return await translateAI(text, target);
-    // auto：本地优先，失败静默回退 AI
-    try { return await translateBuiltin(text, target); } catch (e) {}
-    return await translateAI(text, target);
+
+    // auto：只有语言包已就绪才用本地（此时 create 是毫秒级）；未就绪立即走 AI。
+    // 这是 v1.9.57 的核心修复——v1.9.56 会在这里死等几十 MB 下载，卡满 20 秒才回退。
+    const src = detectLang(text);
+    const tgt = bcp47(target);
+    let st = null;
+    if (src !== tgt) {
+      st = await builtinReady(src, tgt);
+      if (st.ok) {
+        try { return await translateBuiltin(text, target, onNote); } catch (e) {}
+      }
+    }
+    try {
+      return await translateAI(text, target);
+    } catch (e) {
+      // AI 也没配/失败时，把「为什么慢/为什么用不上本地」讲清楚，而不是只报未设置 Key
+      if (st && (st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download')) {
+        throw new Error('本地语言包尚未下载，又没配置可用的 AI。到「设置 → 推文翻译」选「仅 Chrome 内置」可触发下载（首次约几十 MB），或先配好 AI 接口');
+      }
+      throw e;
+    }
   }
 
   /* ---------- 译文块渲染 ---------- */
@@ -223,7 +305,12 @@
     const txt = body.querySelector('.xam-tr-text');
     const by = body.querySelector('.xam-tr-by');
     if (txt) txt.textContent = rec.dst || '';
-    if (by) by.textContent = rec.by ? ('译文来源：' + rec.by) : '';
+    if (by) {
+      const parts = [];
+      if (rec.by) parts.push('译文来源：' + rec.by);
+      if (rec.ms) parts.push('用时 ' + (rec.ms / 1000).toFixed(1) + 's');
+      by.textContent = parts.join(' · ');
+    }
     body.style.display = '';
     const btn = wrap.querySelector('.xam-tr-btn');
     if (btn) btn.style.display = 'none';
@@ -283,10 +370,12 @@
     setBtnBusy(btn, true);
     const note = wrap.querySelector('.xam-tr-note');
     if (note) note.style.display = 'none';
+    const t0 = Date.now();
     try {
-      const out = await runEngine(text, target);
+      // onNote 用于「语言包下载中」这类需要提前告知的进度，不自动消失
+      const out = await runEngine(text, target, (msg) => showNote(wrap, msg, 0));
       if (!out || !out.text) throw new Error('翻译结果为空');
-      const rec = { src: text.slice(0, 400), dst: out.text, by: out.by, ts: Date.now() };
+      const rec = { src: text.slice(0, 400), dst: out.text, by: out.by, ms: Date.now() - t0, ts: Date.now() };
       cachePut(key, rec);
       renderWrap(wrap, rec);
     } catch (e) {
@@ -328,7 +417,7 @@
     if (!id) return;
     const textEl = tweetTextEl(art);
     if (!textEl) return;
-    if (!textOf(art)) return;              // 纯媒体推文不挂按钮
+    if (!hasText(art)) return;             // 纯媒体推文不挂按钮（textContent 判断，零 reflow）
     const existing = art.querySelector('.xam-tr-wrap');
     if (existing) {
       if (existing.getAttribute('data-tr-id') === id) return;   // 已就绪

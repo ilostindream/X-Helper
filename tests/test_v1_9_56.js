@@ -102,14 +102,16 @@ t('translate.js 具备完整链路：守卫 / 依赖 / 函数齐全', () => {
     .forEach((fn) => assert.ok(tr.indexOf('function ' + fn) >= 0, '缺函数 ' + fn));
 });
 
-t('双通道顺序正确：auto 先试本地翻译，再回退 AI', () => {
+t('双通道顺序正确：auto 只在语言包就绪时用本地，未就绪直接走 AI', () => {
   const iRun = tr.indexOf('function runEngine');
   assert.ok(iRun >= 0);
-  const seg = tr.slice(iRun, iRun + 600);
-  const iBuiltin = seg.indexOf('translateBuiltin(text, target)');
-  const iAi = seg.indexOf('translateAI(text, target)');
+  const seg = tr.slice(iRun, iRun + 1400);
+  const iBuiltin = seg.indexOf('translateBuiltin(text, target');
+  const iAi = seg.indexOf('translateAI(text, target');
   assert.ok(iBuiltin >= 0 && iAi >= 0, 'runEngine 未同时调用两个引擎');
   assert.ok(iBuiltin < iAi, 'auto 分支必须先本地后 AI');
+  assert.ok(seg.indexOf('builtinReady(') >= 0, 'auto 分支必须先探测语言包是否就绪（v1.9.57）');
+  assert.ok(seg.indexOf('if (st.ok)') >= 0, '只有语言包就绪才走本地，避免死等下载');
   assert.ok(seg.indexOf("engine === 'builtin'") >= 0 && seg.indexOf("engine === 'ai'") >= 0, '缺单引擎分支');
 });
 
@@ -168,15 +170,15 @@ t('设置页读写绑定到位（load + bindToggle/bindSelect）', () => {
 });
 
 /* ---------- ⑥ 版本与文档同步 ---------- */
-t('版本 v1.9.56：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
-  assert.strictEqual(manifest.version, '1.9.56');
+t('版本 v1.9.57：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  assert.strictEqual(manifest.version, '1.9.57');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.56');
+  assert.strictEqual(heads[0], '## v1.9.57');
   assert.ok(CHANGELOG.indexOf('推文内联翻译') >= 0, 'CHANGELOG 缺功能说明');
-  assert.ok(popupJs.indexOf("'v1.9.56'") >= 0, '弹窗更新说明没加 v1.9.56');
-  assert.ok(popupJs.indexOf("'v1.9.55'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.56**') >= 0);
+  assert.ok(popupJs.indexOf("'v1.9.57'") >= 0, '弹窗更新说明没加 v1.9.57');
+  assert.ok(popupJs.indexOf("'v1.9.56'") >= 0, '历史版本字符串不能删');
+  assert.ok(README.indexOf('**当前版本 v1.9.57**') >= 0);
   assert.ok(README.indexOf('推文内联翻译（v1.9.56）') >= 0, 'README 缺功能条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.56.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.56.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.57.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.57.zip') >= 0);
 });
