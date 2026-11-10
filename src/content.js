@@ -3653,7 +3653,9 @@ button.act[hidden] { display: none; }
     if (aiStyleInjected) return;
     aiStyleInjected = true;
     const st = document.createElement('style');
-    st.textContent = '.xam-ai-btn:hover{filter:brightness(.94);}';
+    st.textContent = '.xam-ai-btn:hover{filter:brightness(.94);}' +
+      '.xam-a2e-btn:hover{background:rgba(127,127,127,.14)!important;}' +
+      '.xam-a2e-btn:disabled{cursor:default;}';
     document.head.appendChild(st);
   }
 
@@ -3691,41 +3693,177 @@ button.act[hidden] { display: none; }
     return modalRootOf(bar) ? 'reply' : 'post';
   }
 
+  /* ---------- 回复框「中译英」（v1.9.59） ----------
+   * 与推文内联翻译真正整合：不另建引擎，直接调 translate.js 暴露的 window.XAM.translateText，
+   * 于是三处翻译（推文正文 / profile bio / 回复框草稿）共用同一份「Chrome 本地优先 → AI 回退」
+   * 链路与同一份语言包实例池；设置里换一次引擎，三处同时生效。
+   * 写回沿用 AI 草稿那条单通道 paste 替换（绝不在旧内容上叠加）；
+   * 原文先复制到剪贴板 —— 一键替换是破坏性的，用户想反悔还能粘回来。
+   */
+  const A2E_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;' +
+    'padding:0 12px;height:30px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.2px;' +
+    'cursor:pointer;line-height:1;user-select:none;flex:0 0 auto;font-family:inherit;' +
+    'transition:background .15s ease,opacity .15s ease;background:transparent!important;';
+
+  function a2eBtnColors(dark) {
+    // 描边胶囊：与实心的「✨ AI」区分主次，不跟发送按钮抢视觉焦点
+    return dark
+      ? 'border:1px solid rgba(231,233,234,.34)!important;color:#e7e9ea!important;'
+      : 'border:1px solid rgba(15,20,25,.22)!important;color:#0f1419!important;';
+  }
+
+  function a2ePaint(btn, busy) {
+    if (!btn) return;
+    btn.disabled = !!busy;
+    btn.style.opacity = busy ? '0.6' : '1';
+    btn.textContent = busy ? '译中…' : '中译英';
+  }
+
+  let a2eRunning = false;
+
+  async function a2eRun(bar, btn) {
+    if (a2eRunning) return;
+    const ed = findReplyEditor(bar);
+    if (!ed) { renderToast('找不到回复框'); return; }
+    const src = ((ed.innerText != null ? ed.innerText : ed.textContent) || '')
+      .replace(/\u00a0/g, ' ').trim();
+    if (!src) { renderToast('回复框还是空的，先写点中文'); return; }
+    if (!/[\u3400-\u9fff]/.test(src)) { renderToast('内容里没有中文，无需中译英'); return; }
+    // 与 AI 草稿共用同一把插入锁：两个流程同时写编辑器必然产生双份草稿
+    if (window.__XAM_INSERTING && Date.now() - (window.__XAM_INSERT_AT || 0) < 15000) {
+      renderToast('上一份草稿还在插入中，请稍 1~2 秒再试'); return;
+    }
+    const api = window.XAM && window.XAM.translateText;
+    if (typeof api !== 'function') {
+      renderToast('翻译模块未就绪（translate.js 未加载），刷新页面后再试'); return;
+    }
+    a2eRunning = true;
+    a2ePaint(btn, true);
+    try {
+      const r = await api(src, 'en');
+      const out = String((r && r.text) || '').trim();
+      if (!out) throw new Error('译文为空');
+      // 翻译要 1~3 秒，用户可能在这期间继续写：内容变了就不覆盖，只把译文交到剪贴板
+      const ed2 = findReplyEditor(bar);
+      const nowSrc = ((ed2 && (ed2.innerText != null ? ed2.innerText : ed2.textContent)) || '')
+        .replace(/\u00a0/g, ' ').trim();
+      if (nowSrc && nowSrc !== src) {
+        copyDraft(out, '回复框内容在翻译期间有改动，未自动替换；英文译文已复制到剪贴板');
+        return;
+      }
+      // 先留退路：自动替换会把用户写的中文盖掉
+      try { navigator.clipboard.writeText(src); } catch (e) {}
+      const ok = await new Promise((res) => {
+        try { replaceEditorText(() => findReplyEditor(bar), out, res); }
+        catch (e) { res(false); }
+      });
+      if (ok) {
+        renderToast('已替换为英文（' + ((r && r.by) || '翻译') + '）· 原文已复制到剪贴板，可粘回还原');
+      } else {
+        copyDraft(out, '自动替换未完成，英文译文已复制到剪贴板');
+      }
+    } catch (e) {
+      renderToast('中译英失败：' + ((e && e.message) || e));
+    } finally {
+      a2eRunning = false;
+      a2ePaint(btn, false);
+    }
+  }
+
+  // 事件委托（原因同 AI 按钮）：弹窗里 React 重渲染会替换工具栏节点，
+  // 绑在按钮上的 listener 随旧节点丢失，表现为「点了没反应」
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('.xam-a2e-btn') : null;
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const bar = t.closest('div[data-testid="toolBar"]');
+    if (bar) a2eRun(bar, t);
+  }, true);
+
+  // 只在回复框挂：发帖框没有「被回复对象」，一键转换容易误伤独立创作
+  function decorateA2eBtn(bar, mode) {
+    const has = bar.querySelector('.xam-a2e-btn');
+    const want = mode === 'reply' && !!(S && S.trReplyBtn !== false);
+    if (!want) { if (has) has.remove(); return; }
+    if (has) {
+      has.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'xam-a2e-btn';
+    btn.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
+    btn.textContent = '中译英';
+    btn.title = '把回复框里的中文一键译成英文（原文会复制到剪贴板）';
+    btn.dataset.xamMode = mode;
+    // 位置：紧贴在「AI」按钮左侧；AI 不在时退到发送按钮左侧
+    let anchor = bar.querySelector('.xam-ai-btn') ||
+      bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+    if (anchor) {
+      while (anchor.parentElement && anchor.parentElement !== bar) anchor = anchor.parentElement;
+      const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+      const h = Math.round((send || anchor).getBoundingClientRect().height) || 36;
+      btn.style.height = h + 'px';
+      btn.style.marginLeft = '0';
+      btn.style.marginRight = '8px';
+      btn.style.alignSelf = 'center';
+      bar.insertBefore(btn, anchor);
+    } else {
+      btn.style.marginLeft = '8px';
+      bar.appendChild(btn);
+    }
+  }
+
   function decorateToolbars() {
     const bars = document.querySelectorAll('div[data-testid="toolBar"]');
+    const wantA2e = !!(S && S.trReplyBtn !== false);
     for (let i = 0; i < bars.length; i++) {
       const bar = bars[i];
-      if (bar.querySelector('.xam-ai-btn')) continue;
-      injectAiBtnStyle();
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'xam-ai-btn';
-      btn.setAttribute('style', AI_BTN_CSS + aiBtnColors(detectTheme() === 'dark'));
-      btn.innerHTML = SPARK_SVG + '<span>AI</span>';
+      const needAi = !bar.querySelector('.xam-ai-btn');
+      let a2e = bar.querySelector('.xam-a2e-btn');
+      // 开关关掉时摘掉已挂的按钮（不需要判定模式）
+      if (a2e && !wantA2e) { a2e.remove(); a2e = null; }
+      // 不用挂也不用手摘的常态（绝大多数扫描走这条），直接跳过 ——
+      // composerModeOf 要向上走 8 层 DOM，每次扫描都跑会拖慢滚动
+      if (!needAi && (!wantA2e || a2e)) continue;
+      // 到这里才需要知道这是回复框还是发帖框（React 换节点后 dataset 会丢，故每次重算）
       const mode = composerModeOf(bar);
-      btn.dataset.xamMode = mode;
-      btn.title = mode === 'post'
-        ? '爆帖灵感：结合热点生成发帖选题（生成后由你编辑发布）'
-        : 'AI 起草回复（生成后由你审核发送）';
-      // 点击不走这里：统一用下面的 document 捕获委托。
-      // 弹窗里 X 的 React 重渲染会替换工具栏节点，绑在按钮上的 listener 随旧节点丢失，
-      // 表现为「点了没反应」；委托到 document 不受节点替换影响
+      if (needAi) decorateAiBtn(bar, mode);
+      if (!a2e) decorateA2eBtn(bar, mode);
+    }
+  }
 
-      // 位置：放在「回复」发送按钮的左侧，与它同高、垂直居中对齐
-      const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
-      if (send) {
-        // 找到发送按钮在 toolbar 直接子层里的外层容器，插到它前面
-        let anchor = send;
-        while (anchor.parentElement && anchor.parentElement !== bar) anchor = anchor.parentElement;
-        const h = Math.round(send.getBoundingClientRect().height) || 36;
-        btn.style.height = h + 'px';
-        btn.style.marginLeft = '0';
-        btn.style.marginRight = '10px';
-        btn.style.alignSelf = 'center';
-        bar.insertBefore(btn, anchor);
-      } else {
-        bar.appendChild(btn);
-      }
+  function decorateAiBtn(bar, mode) {
+    if (bar.querySelector('.xam-ai-btn')) return;
+    injectAiBtnStyle();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'xam-ai-btn';
+    btn.setAttribute('style', AI_BTN_CSS + aiBtnColors(detectTheme() === 'dark'));
+    btn.innerHTML = SPARK_SVG + '<span>AI</span>';
+    btn.dataset.xamMode = mode;
+    btn.title = mode === 'post'
+      ? '爆帖灵感：结合热点生成发帖选题（生成后由你编辑发布）'
+      : 'AI 起草回复（生成后由你审核发送）';
+    // 点击不走这里：统一用下面的 document 捕获委托。
+    // 弹窗里 X 的 React 重渲染会替换工具栏节点，绑在按钮上的 listener 随旧节点丢失，
+    // 表现为「点了没反应」；委托到 document 不受节点替换影响
+
+    // 位置：放在「回复」发送按钮的左侧，与它同高、垂直居中对齐
+    const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+    if (send) {
+      // 找到发送按钮在 toolbar 直接子层里的外层容器，插到它前面
+      let anchor = send;
+      while (anchor.parentElement && anchor.parentElement !== bar) anchor = anchor.parentElement;
+      const h = Math.round(send.getBoundingClientRect().height) || 36;
+      btn.style.height = h + 'px';
+      btn.style.marginLeft = '0';
+      btn.style.marginRight = '10px';
+      btn.style.alignSelf = 'center';
+      bar.insertBefore(btn, anchor);
+    } else {
+      bar.appendChild(btn);
     }
   }
 

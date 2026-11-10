@@ -140,7 +140,7 @@ t('后台 AI 支持 payload.maxTokens，长推文不被 400 token 截断', () =>
 });
 
 /* ---------- ⑤ 设置页 UI 与导航 ---------- */
-t('设置页新增「推文翻译」组：开关 / 引擎 / 目标语言', () => {
+t('设置页新增「翻译」组：开关 / 引擎 / 目标语言', () => {
   assert.ok(optionsHtml.indexOf('id="g-tr"') >= 0, '缺 g-tr 组');
   assert.ok(optionsHtml.indexOf('id="trEnabled"') >= 0);
   assert.ok(optionsHtml.indexOf('id="trEngine"') >= 0);
@@ -159,7 +159,7 @@ t('侧栏导航项与 GROUP_NAMES 一一对应（顺序不能错位）', () => {
   const names = gm[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean);
   assert.strictEqual(navHrefs.length, names.length, '导航项数与分组名数不一致');
   assert.ok(navHrefs.indexOf('g-tr') >= 0, '导航缺 g-tr');
-  assert.strictEqual(names.indexOf('推文翻译'), navHrefs.indexOf('g-tr'), '「推文翻译」标题错位');
+  assert.strictEqual(names.indexOf('翻译'), navHrefs.indexOf('g-tr'), '「翻译」标题错位');
 });
 
 t('设置页读写绑定到位（load + bindToggle/bindSelect）', () => {
@@ -170,15 +170,15 @@ t('设置页读写绑定到位（load + bindToggle/bindSelect）', () => {
 });
 
 /* ---------- ⑥ 版本与文档同步 ---------- */
-t('版本 v1.9.58：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
-  assert.strictEqual(manifest.version, '1.9.58');
+t('版本 v1.9.59：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  assert.strictEqual(manifest.version, '1.9.59');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.58');
+  assert.strictEqual(heads[0], '## v1.9.59');
   assert.ok(CHANGELOG.indexOf('推文内联翻译') >= 0, 'CHANGELOG 缺功能说明');
-  assert.ok(popupJs.indexOf("'v1.9.58'") >= 0, '弹窗更新说明没加 v1.9.58');
+  assert.ok(popupJs.indexOf("'v1.9.59'") >= 0, '弹窗更新说明没加 v1.9.59');
   assert.ok(popupJs.indexOf("'v1.9.56'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.58**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.59**') >= 0);
   assert.ok(README.indexOf('推文内联翻译（v1.9.56）') >= 0, 'README 缺功能条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.58.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.58.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.59.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.59.zip') >= 0);
 });

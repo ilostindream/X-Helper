@@ -1,8 +1,10 @@
-/* X助手 —— 推文内联翻译（v1.9.58，重写自 Refreshing 的内联翻译，只保留一条主线）
+/* X助手 —— 推文内联翻译（v1.9.59，重写自 Refreshing 的内联翻译，只保留一条主线）
  *
- * 只做一件事：时间线推文正文下方加一个「🌐 译」按钮，点一下才翻译，译文以双语对照形式
- * 插在正文下方。v1.9.58 起同样支持个人 profile 页的 bio（挂在该栏下方，缓存 key 为
- * bio:<handle>）。不搬竞品的整页翻译 / 选区翻译 / 输入框翻译 / 编辑器翻译 / iframe / i18n 弹窗
+ * 做三件事，共用同一套引擎：
+ *   1) 时间线推文正文下方「🌐 译」按钮，点一下才翻译，译文以双语对照插在正文下方；
+ *   2) profile 页 bio 的「🌐 译」（v1.9.58，缓存 key 为 bio:<handle>）；
+ *   3) 对外导出 window.XAM.translateText —— 回复框「中译英」按钮（v1.9.59）调它。
+ * 不搬竞品的整页翻译 / 选区翻译 / 输入框翻译 / 编辑器翻译 / iframe / i18n 弹窗
  * （那套有 20+ 文件、约 50 万字节，与本扩展定位无关）。
  *
  * 引擎双通道（设置里可选）：
@@ -512,6 +514,26 @@
   function removeAll() {
     document.querySelectorAll('.xam-tr-wrap').forEach((w) => w.remove());
   }
+
+  /* ---------- 对外 API：给其它内容脚本段复用同一套引擎 ----------
+   * v1.9.59：回复框的「中译英」不另建引擎，直接调这里 —— 三处翻译（推文正文 / profile bio /
+   * 回复框草稿）共用同一份引擎选择（Chrome 本地优先 → AI 回退）、同一份语言包实例池，
+   * 设置里改一次引擎，三处同时生效。
+   *
+   * 刻意不写内联译文缓存：回复框里是用户正在写的草稿，内容每次都可能不同，
+   * 缓存既白占空间，又可能在新内容上命中旧译文（比不缓存更危险）。
+   * 调用方拿到的就是 { text, by }，失败抛错，由调用方决定怎么提示。
+   */
+  function translateText(text, target) {
+    const t = String(text == null ? '' : text).trim();
+    if (!t) return Promise.reject(new Error('内容为空'));
+    return runEngine(t, target || 'en', null);
+  }
+
+  // 必须逐属性挂载：content.js 在更早的 content_scripts 段里已经取过 window.XAM.settings，
+  // 整体覆盖 window.XAM 会让它拿到 undefined。
+  window.XAM = window.XAM || {};
+  window.XAM.translateText = translateText;
 
   /* ---------- 初始化 ---------- */
 

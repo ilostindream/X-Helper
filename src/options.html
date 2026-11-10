@@ -23,7 +23,7 @@
         <a href="#g-bk"><i>⬇</i>媒体备份</a>
         <a href="#g-sync"><i>⚡</i>统计与同步</a>
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
-        <a href="#g-tr"><i>🌐</i>推文翻译</a>
+        <a href="#g-tr"><i>🌐</i>翻译</a>
         <a href="#g-data"><i>💾</i>数据</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
       </nav>
@@ -615,8 +615,8 @@
 
         <!-- ============ 组：推文翻译 ============ -->
         <div class="group" id="g-tr" hidden>
-          <h2>推文翻译</h2>
-          <p class="gdesc">时间线推文正文下方加「🌐 译」按钮，点一下才翻译，译文以双语对照插在正文下方。</p>
+          <h2>翻译</h2>
+          <p class="gdesc">三处翻译共用一套引擎：推文正文下的「🌐 译」、profile 页 bio 的「🌐 译」、回复框旁的「中译英」。</p>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">🌐</span><div class="tt"><b>内联翻译</b><span>只在点击时请求，结果缓存到本机；已经是目标语言的推文不会重复翻译</span></div><i class="chev"></i></div>
@@ -645,6 +645,17 @@
                 </select>
                 <p class="note">切换目标语言后，已显示的旧译文会被清掉、按新语言重新翻译。</p>
               </div>
+            </div>
+          </div>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">✍️</span><div class="tt"><b>回复框「中译英」</b><span>一键把回复框里写的中文换成英文，复用上面选定的引擎</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>在回复框旁显示「中译英」按钮</b><span>位置紧贴 AI 按钮左侧；仅回复框显示，发帖框不显示</span></div>
+                <label class="sw"><input type="checkbox" id="trReplyBtn"><i></i></label>
+              </div>
+              <p class="note">点一下会把回复框内容整段译成英文并原地替换，<b>原文会自动复制到剪贴板</b>（想反悔粘回来即可）。内容里没有中文时不会发请求。</p>
             </div>
           </div>
         </div>
