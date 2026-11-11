@@ -133,7 +133,7 @@
     bkScrollMax: 1800,        // 自动滚动间隔上限 ms
     // 推文内联翻译（v1.9.56，重写自 Refreshing 的内联翻译）
     trEnabled: true,          // 开关：推文正文下方显示「🌐 译」按钮
-    trReplyBtn: true,         // 开关：回复框旁显示「中译英」按钮（复用同一套翻译引擎）
+    trReplyBtn: true,         // 开关：输入框（回复框 / 发帖框）旁显示「中译英」按钮（复用同一套翻译引擎）
     trEngine: 'auto',         // auto = 本地优先失败用 AI | builtin = 仅 Chrome 内置 | ai = 仅已配置 AI
     trTarget: 'zh-Hans',      // zh-Hans | zh-Hant | en | ja | ko
     // 调试

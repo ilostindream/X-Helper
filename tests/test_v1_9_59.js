@@ -202,11 +202,11 @@ t('空回复框 / 无中文 / 模块未就绪都不发请求', () => {
   assert.ok(seg.indexOf('\\u3400-\\u9fff') < seg.indexOf('await api('), '中文判断在调用之后');
 });
 
-t('只在回复框挂：mode==="reply" 且 trReplyBtn 开', () => {
+t('回复框与发帖框都挂，且受 trReplyBtn 控制（v1.9.61）', () => {
   const i = content.indexOf('function decorateA2eBtn(');
   assert.ok(i >= 0, '缺 decorateA2eBtn');
   const seg = content.slice(i, i + 700);
-  assert.ok(seg.indexOf("mode === 'reply'") >= 0, '缺回复框判定');
+  assert.strictEqual(seg.indexOf("mode === 'reply'"), -1, '不应再限定只有回复框显示（v1.9.61 起发帖框也挂）');
   assert.ok(seg.indexOf('trReplyBtn !== false') >= 0, '缺设置开关判定');
   assert.ok(seg.indexOf('.xam-a2e-btn\').remove()') >= 0 || seg.indexOf("has.remove()") >= 0, '关掉开关时没有移除按钮');
 });
@@ -252,7 +252,7 @@ t('settings 默认开 + 归一化（老配置缺字段也视为开）', () => {
 
 t('设置页：开关控件 + 导航改名「翻译」+ 回填与绑定', () => {
   assert.ok(optionsHtml.indexOf('id="trReplyBtn"') >= 0, '缺开关控件');
-  assert.ok(optionsHtml.indexOf('回复框「中译英」') >= 0, '缺分组说明');
+  assert.ok(optionsHtml.indexOf('在输入框旁显示「中译英」按钮') >= 0, '缺分组说明');
   assert.ok(optionsJs.indexOf("$('trReplyBtn').checked = s.trReplyBtn !== false") >= 0, '缺回填');
   assert.ok(optionsJs.indexOf("bindToggle('trReplyBtn', 'trReplyBtn')") >= 0, '缺绑定');
   assert.ok(optionsJs.indexOf("'AI 助手', '翻译', '数据'") >= 0, 'GROUP_NAMES 未改成「翻译」');
@@ -273,17 +273,17 @@ t('本次为纯前端功能：权限与内容脚本段数均未变', () => {
 
 /* ---------- ⑤ 版本与文档 ---------- */
 
-t('版本 v1.9.60：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.60');
+t('版本 v1.9.61：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.61');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.60');
+  assert.strictEqual(heads[0], '## v1.9.61');
   assert.ok(CHANGELOG.indexOf('中译英') >= 0, 'CHANGELOG 缺功能说明');
   assert.ok(popupJs.indexOf("'v1.9.59'") >= 0, '弹窗更新说明没加 v1.9.59');
   assert.ok(popupJs.indexOf("'v1.9.58'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.60**') >= 0);
-  assert.ok(README.indexOf('回复框「中译英」（v1.9.59）') >= 0, 'README 缺功能条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.60.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.60.zip') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.61**') >= 0);
+  assert.ok(README.indexOf('输入框「中译英」（v1.9.59，v1.9.61 起发帖框也支持）') >= 0, 'README 缺功能条目');
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.61.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.61.zip') >= 0);
 });
 
 runQueue();

@@ -170,15 +170,15 @@ t('设置页读写绑定到位（load + bindToggle/bindSelect）', () => {
 });
 
 /* ---------- ⑥ 版本与文档同步 ---------- */
-t('版本 v1.9.60：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
-  assert.strictEqual(manifest.version, '1.9.60');
+t('版本 v1.9.61：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  assert.strictEqual(manifest.version, '1.9.61');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.60');
+  assert.strictEqual(heads[0], '## v1.9.61');
   assert.ok(CHANGELOG.indexOf('推文内联翻译') >= 0, 'CHANGELOG 缺功能说明');
-  assert.ok(popupJs.indexOf("'v1.9.60'") >= 0, '弹窗更新说明没加 v1.9.60');
+  assert.ok(popupJs.indexOf("'v1.9.61'") >= 0, '弹窗更新说明没加 v1.9.61');
   assert.ok(popupJs.indexOf("'v1.9.56'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.60**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.61**') >= 0);
   assert.ok(README.indexOf('推文内联翻译（v1.9.56）') >= 0, 'README 缺功能条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.60.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.60.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.61.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.61.zip') >= 0);
 });

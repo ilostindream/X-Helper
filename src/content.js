@@ -3692,9 +3692,9 @@ button.act[hidden] { display: none; }
     return modalRootOf(bar) ? 'reply' : 'post';
   }
 
-  /* ---------- 回复框「中译英」（v1.9.59） ----------
+  /* ---------- 输入框「中译英」（v1.9.59 回复框 / v1.9.61 起发帖框也挂） ----------
    * 与推文内联翻译真正整合：不另建引擎，直接调 translate.js 暴露的 window.XAM.translateText，
-   * 于是三处翻译（推文正文 / profile bio / 回复框草稿）共用同一份「Chrome 本地优先 → AI 回退」
+   * 于是三处翻译（推文正文 / profile bio / 输入框草稿）共用同一份「Chrome 本地优先 → AI 回退」
    * 链路与同一份语言包实例池；设置里换一次引擎，三处同时生效。
    * 写回沿用 AI 草稿那条单通道 paste 替换（绝不在旧内容上叠加）；
    * 原文先复制到剪贴板 —— 一键替换是破坏性的，用户想反悔还能粘回来。
@@ -3723,10 +3723,10 @@ button.act[hidden] { display: none; }
   async function a2eRun(bar, btn) {
     if (a2eRunning) return;
     const ed = findReplyEditor(bar);
-    if (!ed) { renderToast('找不到回复框'); return; }
+    if (!ed) { renderToast('找不到输入框'); return; }
     const src = ((ed.innerText != null ? ed.innerText : ed.textContent) || '')
       .replace(/\u00a0/g, ' ').trim();
-    if (!src) { renderToast('回复框还是空的，先写点中文'); return; }
+    if (!src) { renderToast('输入框还是空的，先写点中文'); return; }
     if (!/[\u3400-\u9fff]/.test(src)) { renderToast('内容里没有中文，无需中译英'); return; }
     // 与 AI 草稿共用同一把插入锁：两个流程同时写编辑器必然产生双份草稿
     if (window.__XAM_INSERTING && Date.now() - (window.__XAM_INSERT_AT || 0) < 15000) {
@@ -3747,7 +3747,7 @@ button.act[hidden] { display: none; }
       const nowSrc = ((ed2 && (ed2.innerText != null ? ed2.innerText : ed2.textContent)) || '')
         .replace(/\u00a0/g, ' ').trim();
       if (nowSrc && nowSrc !== src) {
-        copyDraft(out, '回复框内容在翻译期间有改动，未自动替换；英文译文已复制到剪贴板');
+        copyDraft(out, '输入框内容在翻译期间有改动，未自动替换；英文译文已复制到剪贴板');
         return;
       }
       // 先留退路：自动替换会把用户写的中文盖掉
@@ -3780,10 +3780,11 @@ button.act[hidden] { display: none; }
     if (bar) a2eRun(bar, t);
   }, true);
 
-  // 只在回复框挂：发帖框没有「被回复对象」，一键转换容易误伤独立创作
+  // v1.9.61：回复框与发帖框都挂 —— 用户同时运营中文/英文两个账号，
+  // 中文草稿转英文再发布是刚需，不再限定「回复」场景（mode 仅记录到 dataset 便于排查）
   function decorateA2eBtn(bar, mode) {
     const has = bar.querySelector('.xam-a2e-btn');
-    const want = mode === 'reply' && !!(S && S.trReplyBtn !== false);
+    const want = !!(S && S.trReplyBtn !== false);
     if (!want) { if (has) has.remove(); return; }
     if (has) {
       has.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
@@ -3794,7 +3795,7 @@ button.act[hidden] { display: none; }
     btn.className = 'xam-a2e-btn';
     btn.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
     btn.textContent = '中译英';
-    btn.title = '把回复框里的中文一键译成英文（原文会复制到剪贴板）';
+    btn.title = '把输入框里的中文一键译成英文（原文会复制到剪贴板）';
     btn.dataset.xamMode = mode;
     // 位置：紧贴在「AI」按钮左侧；AI 不在时退到发送按钮左侧
     let anchor = bar.querySelector('.xam-ai-btn') ||
