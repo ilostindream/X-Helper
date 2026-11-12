@@ -522,7 +522,7 @@
   });
 
   /* ---------- 互关标记 ---------- */
-  const REL_KEYS = ['mutual', 'nofb', 'followme', 'none', 'self'];
+  const REL_KEYS = ['mutual', 'nofb', 'followme', 'none', 'self', 'partial', 'unknown'];
   function fillRel(s) {
     $('relEnabled').checked = s.relEnabled;
     Array.prototype.forEach.call(document.querySelectorAll('#relPos button'), (b) => {
@@ -558,20 +558,24 @@
         (d && d.authors) ? authorsRel(d.authors) : {},
         (res && res[META_KEY] && res[META_KEY].rel) || {}
       );
-      const c = { mutual: 0, nofb: 0, followme: 0, none: 0 };
+      const c = { mutual: 0, nofb: 0, followme: 0, none: 0, partial: 0 };
       let known = 0;
       for (const h in relMap) {
         const r = relMap[h];
-        if (!r || (typeof r.f !== 'boolean' && typeof r.fb !== 'boolean')) continue;
+        if (!r) continue;
+        const hasF = typeof r.f === 'boolean', hasFb = typeof r.fb === 'boolean';
+        if (!hasF && !hasFb) continue;   // 两侧都缺：显示「未识别」，不计入已识别
         known++;
+        if (!hasF || !hasFb) { c.partial++; continue; }
         if (r.f === true && r.fb === true) c.mutual++;
-        else if (r.f === true && r.fb === false) c.nofb++;
-        else if (r.f === false && r.fb === true) c.followme++;
-        else if (r.f === false && r.fb === false) c.none++;
+        else if (r.f === true) c.nofb++;
+        else if (r.fb === true) c.followme++;
+        else c.none++;
       }
       if (!known) { $('relStats').textContent = '已识别：暂无数据 · 刷几屏时间线后自动积累'; return; }
       $('relStats').innerHTML = '已识别：互关 <b>' + c.mutual + '</b> · 未回关 <b>' + c.nofb +
-        '</b> · 关注我 <b>' + c.followme + '</b> · 无关注 <b>' + c.none + '</b>';
+        '</b> · 关注我 <b>' + c.followme + '</b> · 无关注 <b>' + c.none +
+        '</b> · 部分已知 <b>' + c.partial + '</b>';
     });
   }
 

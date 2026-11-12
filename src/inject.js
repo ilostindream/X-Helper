@@ -295,11 +295,13 @@
     // 通用关系扫描放在用户对象识别之前：某些结构里关系字段不在 legacy 里，
     // pickUser 命中后会提前 return，先扫关系才不会漏
     const sn = typeof node.screen_name === 'string' && node.screen_name ? node.screen_name : null;
+    let relPushed = false;
     if (sn) {
       const r = relOf(node);
       if (r) {
         if (!out.rels) out.rels = [];
         out.rels.push({ handle: sn, f: r.f, fb: r.fb, known: r.known });
+        relPushed = true;
       }
     }
 
@@ -308,6 +310,15 @@
     if (u) {
       probeUserNode(node);
       out.users.push(u);
+      // v1.9.65：新版 GraphQL 把 screen_name 放在 core / legacy 内，上面的 sn 分支
+      // 命中不到；而 pickUser 命中即 return。关系若只走 users 通道，content.js 的
+      // updateUsers 又因「作者尚未进入当日统计」整条丢弃（users 立即投递，items 走
+      // 300ms 缓冲，首次到达时 state.authors[h] 往往还不存在）。这里同步投递一条
+      // rels，给关系一条不依赖作者统计、不依赖时机的独立入库通道。
+      if (!relPushed && u.rel) {
+        if (!out.rels) out.rels = [];
+        out.rels.push({ handle: u.handle, f: u.rel.f, fb: u.rel.fb, known: true });
+      }
       return;
     }
 

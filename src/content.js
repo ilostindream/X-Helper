@@ -269,23 +269,30 @@
       if (!u || !u.handle) continue;
       const h = String(u.handle).toLowerCase();
       const a = state.authors[h];
-      if (!a) continue;                 // 只为已进入统计的人补数据
-      if (typeof u.fc === 'number' && a.fc !== u.fc) { a.fc = u.fc; n++; }
-      if (u.name) a.name = u.name;
-      if (u.avatar) a.avatar = u.avatar;
+      // v1.9.65：关系写入 meta.rel 不得依赖「作者是否已进入今日统计」。
+      // inject.js 的 users 消息在 handleText 里立即投递，items 走 300ms 缓冲，
+      // 首次到达时 state.authors[h] 往往还不存在；旧代码在这里 continue 就把整条
+      // 关系丢了，而 items 里的 tweet.core.user_results.result 常是精简对象（不带
+      // 关系字段）补不回来 —— 各种关系的账号因此随机漏标。
       if (u.rel && typeof u.rel === 'object') {
         const r = normRel(u.rel);
         if (r) {
           const mr = (meta.rel[h] = meta.rel[h] || { f: null, fb: null });
-          if (!a.rel) { a.rel = r; n++; }
-          else {
-            if (r.f !== null && a.rel.f !== r.f) { a.rel.f = r.f; n++; }
-            if (r.fb !== null && a.rel.fb !== r.fb) { a.rel.fb = r.fb; n++; }
+          if (r.f !== null && mr.f !== r.f) { mr.f = r.f; n++; }
+          if (r.fb !== null && mr.fb !== r.fb) { mr.fb = r.fb; n++; }
+          if (a) {
+            if (!a.rel) { a.rel = { f: r.f, fb: r.fb }; n++; }
+            else {
+              if (r.f !== null && a.rel.f !== r.f) { a.rel.f = r.f; n++; }
+              if (r.fb !== null && a.rel.fb !== r.fb) { a.rel.fb = r.fb; n++; }
+            }
           }
-          if (r.f !== null) mr.f = r.f;
-          if (r.fb !== null) mr.fb = r.fb;
         }
       }
+      if (!a) continue;                 // 粉丝数 / 名字 / 头像仍只补已有作者
+      if (typeof u.fc === 'number' && a.fc !== u.fc) { a.fc = u.fc; n++; }
+      if (u.name) a.name = u.name;
+      if (u.avatar) a.avatar = u.avatar;
     }
     if (n) {
       scheduleSave();
@@ -830,7 +837,9 @@
     { k: 'nofb', label: '未回关', desc: '我关注了 TA，TA 没关注我' },
     { k: 'followme', label: '关注我', desc: 'TA 关注了我，我没关注 TA' },
     { k: 'none', label: '无关注', desc: '互相都没有关注' },
-    { k: 'self', label: '本尊', desc: '这是你自己（不参与关注关系判定）' }
+    { k: 'self', label: '本尊', desc: '这是你自己（不参与关注关系判定）' },
+    { k: 'partial', label: '部分已知', desc: '只回来一侧关系字段，只显示可确认的那一侧' },
+    { k: 'unknown', label: '未识别', desc: 'X 这次响应没带关注关系，扩展不推断' }
   ];
   const REL_MAP = {};
   REL_DEFS.forEach((d) => { REL_MAP[d.k] = d; });
@@ -889,46 +898,70 @@
     }
   }
 
-  // 由截获到的关注关系判定类别；任一侧未知时不标记（宁缺勿错）
+  // 由截获到的关注关系判定类别。
+  // 【v1.9.65】X 常省略 false 布尔，v1.9.62 收紧后大量账号只剩一侧显式值，
+  // 旧版「四格全等」判定对这些一律返回 ''，relMarker 直接不渲染 → 用户看到
+  // 「刷时间线总有一两个头像上什么标记都没有」。现在分三档：
+  //   · 两侧都显式 → 原有四类不变
+  //   · 只有一侧显式 → partial，只按已知侧显示，另一侧不表态
+  //   · 两侧都缺 → unknown，显示中性的「未识别」
+  // 全程不把 null 推断成 false，因此不会重演 v1.9.62 修掉的误标。
   function relKind(a) {
-    if (!a || !a.rel) return '';
+    if (!a || !a.rel) return 'unknown';
     const f = a.rel.f, fb = a.rel.fb;
     if (f === true && fb === true) return 'mutual';
     if (f === true && fb === false) return 'nofb';
     if (f === false && fb === true) return 'followme';
     if (f === false && fb === false) return 'none';
-    return '';
+    if (f === true || f === false || fb === true || fb === false) return 'partial';
+    return 'unknown';
+  }
+
+  // partial 的文案必须只陈述已知那一侧，不能暗示另一侧（例如 f=true 时
+  // 不能叫「未回关」——X 只是没返回 fb，并不代表对方没关注我）。
+  function relText(a, kind) {
+    const def = REL_MAP[kind];
+    if (kind !== 'partial') return def ? { label: def.label, desc: def.desc } : { label: '', desc: '' };
+    const f = a && a.rel ? a.rel.f : null;
+    const fb = a && a.rel ? a.rel.fb : null;
+    if (f === true) return { label: '已关注', desc: '我关注了 TA；TA 是否关注我，X 未返回' };
+    if (f === false) return { label: '未关注', desc: '我没关注 TA；TA 是否关注我，X 未返回' };
+    if (fb === true) return { label: '关注了我', desc: 'TA 关注了我；我是否关注 TA，X 未返回' };
+    if (fb === false) return { label: '未关注我', desc: 'TA 没关注我；我是否关注 TA，X 未返回' };
+    return { label: '', desc: '' };
   }
 
   function relMarker(art, handle) {
     // 自己的推文：「自己和自己」不存在关注关系，曾有接口数据把本人判成「无关注」。
     // 一律改挂「本尊」标记，不读 rel 数据
     const isSelf = !!(handle && state.self && handle.toLowerCase() === String(state.self).toLowerCase());
-    let kind, cfg;
+    let kind, cfg, txt;
     if (isSelf) {
       kind = 'self';
       cfg = S.relEnabled && S.relItems ? (S.relItems.self || null) : null;
+      txt = relText(null, 'self');
     } else {
-      const rel = getRel(handle);
-      kind = rel ? relKind({ rel: rel }) : '';
-      cfg = kind && S.relEnabled && S.relItems ? (S.relItems[kind] || null) : null;
+      const info = { rel: getRel(handle) };
+      kind = relKind(info);
+      cfg = S.relEnabled && S.relItems ? (S.relItems[kind] || null) : null;
+      txt = relText(info, kind);
     }
-    const on = cfg && cfg.on;
+    const on = cfg && cfg.on && txt.label;
     let el = art.querySelector('.xam-rel');
     if (!on) {
       if (el) el.remove();
       return;
     }
-    const key = kind + '|' + S.relPos + '|' + cfg.color;
+    // key 带 handle 与动态文案：X 虚拟列表会复用 article 节点，旧 key 只看
+    // 「类别+位置+颜色」，同一类标记换了作者也不会重建，title 会串到别人名下。
+    const key = handle + '|' + kind + '|' + txt.label + '|' + S.relPos + '|' + cfg.color;
     if (el && el.dataset.k === key) return;
     if (el) el.remove();
-    const def = REL_MAP[kind];
-    if (!def) return;
     el = document.createElement('span');
     el.className = 'xam-rel';
     el.dataset.k = key;
-    el.textContent = def.label;
-    el.title = '@' + handle + ' · ' + def.desc;
+    el.textContent = txt.label;
+    el.title = '@' + handle + ' · ' + txt.desc;
     if (S.relPos === 'avatar') {
       el.style.cssText = 'position:absolute;top:-7px;left:-9px;z-index:2;display:inline-flex;' +
         'padding:1px 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:13px;' +

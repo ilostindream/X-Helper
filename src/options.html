@@ -115,7 +115,7 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，五种关系独立开关与配色</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，七种关系独立开关与配色</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
                 <div class="lab"><b>启用互关标记</b></div>
@@ -153,6 +153,16 @@
                   <div class="rel-info"><i class="rel-dot" data-c="self"></i><div><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div></div>
                   <input type="color" class="rel-color" data-c="self">
                   <label class="sw sm"><input type="checkbox" class="rel-on" data-c="self"><i></i></label>
+                </div>
+                <div class="rel-row">
+                  <div class="rel-info"><i class="rel-dot" data-c="partial"></i><div><b>部分已知</b><span>只回来一侧关系时按已知侧显示「已关注 / 关注了我 / 未关注 / 未关注我」，不猜另一侧</span></div></div>
+                  <input type="color" class="rel-color" data-c="partial">
+                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="partial"><i></i></label>
+                </div>
+                <div class="rel-row">
+                  <div class="rel-info"><i class="rel-dot" data-c="unknown"></i><div><b>未识别</b><span>X 这次没带关系字段时显示灰色「未识别」，避免头像留白；绝不推断成「无关注」</span></div></div>
+                  <input type="color" class="rel-color" data-c="unknown">
+                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="unknown"><i></i></label>
                 </div>
               </div>
               <p class="note" id="relStats">已识别：读取中…</p>

@@ -134,17 +134,17 @@ t('removeAll / 关开关仍覆盖 bio 块（共用 .xam-tr-wrap 类名）', () =
 
 /* ---------- ⑤ 版本与文档同步 ---------- */
 
-t('版本 v1.9.64：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
-  assert.strictEqual(manifest.version, '1.9.64');
+t('版本 v1.9.65：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  assert.strictEqual(manifest.version, '1.9.65');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.64');
+  assert.strictEqual(heads[0], '## v1.9.65');
   assert.ok(CHANGELOG.indexOf('bio 支持翻译') >= 0, 'CHANGELOG 缺 bio 说明');
-  assert.ok(popupJs.indexOf("'v1.9.64'") >= 0, '弹窗更新说明没加 v1.9.64');
+  assert.ok(popupJs.indexOf("'v1.9.65'") >= 0, '弹窗更新说明没加 v1.9.65');
   assert.ok(popupJs.indexOf("'v1.9.57'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.64**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.65**') >= 0);
   assert.ok(README.indexOf('bio 翻译（v1.9.58）') >= 0, 'README 缺 bio 条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.64.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.64.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.65.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.65.zip') >= 0);
 });
 
 t('未越界：权限与内容脚本段数不变', () => {

@@ -7,7 +7,9 @@
     { k: 'mutual', label: '互关' },
     { k: 'nofb', label: '未回关' },
     { k: 'followme', label: '关注我' },
-    { k: 'none', label: '无关注' }
+    { k: 'none', label: '无关注' },
+    { k: 'partial', label: '部分已知' },
+    { k: 'unknown', label: '未识别' }
   ];
 
   const $ = (sel) => document.querySelector(sel);
@@ -363,6 +365,10 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.65',
+    '· 修复刷时间线时头像偶尔没有任何关系标记',
+    '  补关系入库通道 + 半边关系按已知侧显示',
+    '  完全无数据显示「未识别」，不推断 false',
     'v1.9.64',
     '· 修复下拉评论时左侧堆出几十行粉丝徽标',
     '  徽标行改挂推文内部 + 每轮清理孤儿节点',
@@ -716,16 +722,19 @@
           (d && d.authors) ? authorsRel(d.authors) : {},
           (res && res.xam_meta_v1 && res.xam_meta_v1.rel) || {}
         );
-        const c = { mutual: 0, nofb: 0, followme: 0, none: 0 };
+        const c = { mutual: 0, nofb: 0, followme: 0, none: 0, partial: 0 };
         let known = 0;
         for (const h in relMap) {
           const r = relMap[h];
-          if (!r || (typeof r.f !== 'boolean' && typeof r.fb !== 'boolean')) continue;
+          if (!r) continue;
+          const hasF = typeof r.f === 'boolean', hasFb = typeof r.fb === 'boolean';
+          if (!hasF && !hasFb) continue;   // 两侧都缺：显示「未识别」，不计入已识别
           known++;
+          if (!hasF || !hasFb) { c.partial++; continue; }
           if (r.f === true && r.fb === true) c.mutual++;
-          else if (r.f === true && r.fb === false) c.nofb++;
-          else if (r.f === false && r.fb === true) c.followme++;
-          else if (r.f === false && r.fb === false) c.none++;
+          else if (r.f === true) c.nofb++;
+          else if (r.fb === true) c.followme++;
+          else c.none++;
         }
         const el = $('#stats');
         if (!known) {
@@ -733,7 +742,8 @@
           return;
         }
         el.innerHTML = '已识别：<b>互关 ' + c.mutual + '</b> · 未回关 <b>' + c.nofb +
-          '</b> · 关注我 <b>' + c.followme + '</b>' + (c.none ? ' · 无关注 <b>' + c.none + '</b>' : '');
+          '</b> · 关注我 <b>' + c.followme + '</b>' + (c.none ? ' · 无关注 <b>' + c.none + '</b>' : '') +
+          ' · 部分已知 <b>' + c.partial + '</b>';
       });
     } catch (e) {
       $('#stats').textContent = '已识别：读取失败';

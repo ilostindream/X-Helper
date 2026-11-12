@@ -39,7 +39,9 @@
       nofb:     { on: true, color: '#f4212e' },   // 未回关
       followme: { on: true, color: '#f7931a' },   // 关注我
       none:     { on: true, color: '#8899a6' },   // 无关注
-      self:     { on: true, color: '#f7b500' }    // 本尊（自己）
+      self:     { on: true, color: '#f7b500' },   // 本尊（自己）
+      partial:  { on: true, color: '#1d9bf0' },   // 只回来一侧关系：按已知侧显示
+      unknown:  { on: true, color: '#6e7b89' }    // 完全没带关系字段：中性「未识别」
     },
     // 粉丝透镜（扒 Follower Lens）
     flEnabled: true,          // 总开关
@@ -195,7 +197,7 @@
     const hex = (v, def) => (/^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : def);
     const baseItems = (raw && raw.relItems && typeof raw.relItems === 'object') ? raw.relItems : {};
     const items = {};
-    ['mutual', 'nofb', 'followme', 'none', 'self'].forEach((k) => {
+    ['mutual', 'nofb', 'followme', 'none', 'self', 'partial', 'unknown'].forEach((k) => {
       const it = baseItems[k] || {};
       items[k] = {
         on: it.on !== false,
