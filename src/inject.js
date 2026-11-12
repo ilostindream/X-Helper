@@ -19,9 +19,10 @@
   const MAX_DEPTH = 20;
   const SEEN_CAP = 40000;
 
-  // 信任的 endpoint：X 对 false 布尔会省略字段（followed_by 不出现 = 没关注你），
-  // 只有某 endpoint 曾显式返回过 followed_by，其上的「缺字段」才可解读为 false
-  const trustedOps = new Set();
+  // v1.9.62：不再维护 trustedOps。原因：X 的时间线响应里同一 endpoint 会混用
+  // 「完整用户对象」与「精简用户对象」，后者根本不请求关系字段，缺字段 ≠ false。
+  // 曾出现「某端点返回过一次显式 followed_by → 此后该端点所有精简对象都被
+  // 当成可信、缺失字段一律补 false」的扩散，把互关的人标成「无关注」。
 
   // 结构探针：开启调试后，把首个用户对象的真实结构打到控制台（用于现场排查字段位置）
   const DEBUG = (() => {
@@ -209,13 +210,14 @@
   // 关注关系：following = 我关注了TA，followed_by = TA关注了我。
   // 【根因修复】新版 GraphQL 用户对象的关系字段在 relationship_perspectives 里
   // （借鉴「互关标记 for X」的 readUser），此前漏扫该位置导致标记永远无数据。
-  // known（响应可信，缺字段可当 false）的依据：
-  //   · 用户对象带 relationship_perspectives（完整用户，X 前端自己就是这么判互关的）
-  //   · legacy 显式含 followed_by
-  //   · 该 endpoint 在 trustedOps 里（见 handleText）
+  // 【v1.9.62】known 只表示「该对象确实给出了至少一个显式关系布尔」，
+  // 绝不代表「缺失的字段可以按 false 解读」。X 会省略 false 布尔，但也会在
+  // 精简用户对象里整个不请求关系字段——两者从数据上无法区分，因此：
+  //   · 空 relationship_perspectives / legacy 只有键没有布尔 → 返回 null，不投递
+  //   · 只信显式布尔，缺失字段留给 content.js 的「非 null 才覆盖」规则处理
   function relOf(u) {
     if (!u) return null;
-    let following = null, followedBy = null, known = false;
+    let following = null, followedBy = null;
     const srcs = [u.relationship_perspectives, u, u.legacy, u.relationship,
       u.viewer_relationship, u.super_following];
     for (let i = 0; i < srcs.length; i++) {
@@ -224,10 +226,9 @@
       if (following === null && typeof s.following === 'boolean') following = s.following;
       if (followedBy === null && typeof s.followed_by === 'boolean') followedBy = s.followed_by;
     }
-    if (u.relationship_perspectives && typeof u.relationship_perspectives === 'object') known = true;
-    if (u.legacy && 'followed_by' in u.legacy) known = true;
-    if (following === null && followedBy === null && !known) return null;
-    return { f: following, fb: followedBy, known: known };
+    // 只要有一个显式布尔就保留；两个都缺说明这份对象没有关系视角，宁缺勿错
+    if (following === null && followedBy === null) return null;
+    return { f: following, fb: followedBy, known: true };
   }
 
   // 从任意节点里认用户对象（有 screen_name + 粉丝数/关注关系字段），用于补全「只加载了用户、没加载推文」的场景
@@ -378,16 +379,8 @@
     if (out.length) push(out);
     if (out.users.length) post({ source: SRC, users: out.users });
     if (out.rels.length) {
-      // trustedOps：本响应里出现过显式 followed_by → 该 endpoint 此后可信，
-      // 缺省布尔可当 false（借鉴「互关标记 for X」）
-      const opTrusted = trustedOps.has(op);
-      let makeTrusted = false;
-      for (let i = 0; i < out.rels.length; i++) {
-        const r = out.rels[i];
-        if (r.fb !== null) makeTrusted = true;
-        if (!r.known && opTrusted) r.known = true;
-      }
-      if (makeTrusted) trustedOps.add(op);
+      // v1.9.62：去掉 trustedOps 扩散。每条 rel 只带自己对象里的显式布尔，
+      // 缺字段一律为 null，由 content.js 决定「不覆盖旧值」，绝不推断成 false。
       post({ source: SRC, rels: out.rels });
     }
   }

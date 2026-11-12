@@ -131,6 +131,10 @@ function capByTs(obj, cap) {
 function mergeRelMap(base, add) {
   const out = Object.assign({}, base);
   for (const h in add) {
+    // v1.9.62 数据迁移：内容脚本把历史「推断出来的 false」清成了 null。
+    // 本函数是并集合并、且 normRel 会忽略 null，若不走这个分支，盘里的旧
+    // false 会被 base 原样保留，清理等于没落盘。__reset 是明确的「覆盖」请求。
+    if (add[h] && add[h].__reset) { out[h] = { f: null, fb: null }; continue; }
     const r = normRel(add[h]);
     if (!r) continue;
     const cur = out[h] && typeof out[h] === 'object' ? out[h] : { f: null, fb: null };

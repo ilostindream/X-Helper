@@ -33,6 +33,39 @@
    */
   let meta = { heat: {}, notes: {}, media: {}, rel: {} };
   let metaSaveTimer = null;
+  const REL_CLEAN_KEY = 'xam_rel_clean_v2';   // v1.9.62 一次性关系库清理标记
+  let relCleanDone = false;
+
+  /* v1.9.62 一次性数据迁移：清掉历史「缺失即 false」推断出来的脏关系。
+   * 旧链路：relOf(known) → normRel 把响应里没带的关系字段补成 false →
+   * ingestRels 写进 meta.rel；且同批后到的空对象能覆盖先到的正确互关，
+   * 结果是「已关注/互关的人被标成无关注」，并跨天持续错误。
+   * 取舍：true 一定是 X 显式给的，保留；false 无法区分「显式」与「推断」，
+   * 一律降级为 null（宁可少标，不可错标）。升级后重新抓到显式 false 会恢复。
+   * __reset 让后台 mergeRelMap 真正覆盖盘里的旧值——那个函数是并集合并，
+   * 单把内存改成 null 会被引擎忽略、下次重载又读回脏数据。
+   */
+  function cleanRelLegacy() {
+    if (relCleanDone) return 0;
+    relCleanDone = true;
+    let n = 0;
+    const rel = meta.rel || (meta.rel = {});
+    for (const h in rel) {
+      const r = rel[h];
+      if (!r || typeof r !== 'object') continue;
+      let dirty = false;
+      if (r.f === false) { r.f = null; dirty = true; }
+      if (r.fb === false) { r.fb = null; dirty = true; }
+      if (dirty) { r.__reset = 1; n++; }
+    }
+    try { chrome.storage.local.set({ [REL_CLEAN_KEY]: 1 }); } catch (e) {}
+    if (n) {
+      persistMeta();     // 立即写盘，不走 2s 防抖（关标签页也不会丢清理结果）
+      scheduleScan(0);
+      log('关系库清理', n);
+    }
+    return n;
+  }
 
   function scheduleMetaSave() {
     if (metaSaveTimer) return;
@@ -479,7 +512,7 @@
     // 一次 IPC 读齐 UI + 当日统计 + meta：此前拆成两次 get（loadMeta 单独一次），
     // 各自带一次回调往返与两次 scheduleScan；合并后首屏链路少一跳。
     try {
-      chrome.storage.local.get([KEY, UI_KEY, META_KEY], (res) => {
+      chrome.storage.local.get([KEY, UI_KEY, META_KEY, REL_CLEAN_KEY], (res) => {
         try {
           if (res && res[UI_KEY]) {
             state.ui.collapsed = !!res[UI_KEY].collapsed;
@@ -519,6 +552,8 @@
           }
           const m = res && res[META_KEY];
           if (m) meta = { heat: m.heat || {}, notes: m.notes || {}, media: m.media || {}, rel: m.rel || {} };
+          // 升级后的第一次加载：把旧版推断出来的 false 一次性清干净
+          if (!res || !res[REL_CLEAN_KEY]) cleanRelLegacy();
         } catch (e) {
           log('读取失败', e);
         }
@@ -801,17 +836,14 @@
   REL_DEFS.forEach((d) => { REL_MAP[d.k] = d; });
 
   // 关注关系持久层：meta.rel 为权威源（跨天累计、作者不在今日统计中也保留），
-  // authors[].rel 作为旧数据兜底。布尔合并规则：新值非 null 才覆盖
-  // normRel：known（该响应可信，X 会省略 false 布尔）时缺失字段按 false 解读；
-  // 全空则返回 null（不记录，宁缺勿错）
+  // authors[].rel 作为旧数据兜底。布尔合并规则：新值非 null 才覆盖。
+  // 【v1.9.62】normRel 只取显式布尔，缺失字段保持 null，不再按 known 补 false。
+  // 旧逻辑把「响应没带关系字段」当成「明确没关注」，导致已关注/互关的人被标成
+  // 「无关注」，且两个 false 写进 meta.rel 后跨天持续错误。宁可少标，不可错标。
   function normRel(rel) {
     if (!rel || typeof rel !== 'object') return null;
-    let f = typeof rel.f === 'boolean' ? rel.f : null;
-    let fb = typeof rel.fb === 'boolean' ? rel.fb : null;
-    if (rel.known) {
-      if (f === null) f = false;
-      if (fb === null) fb = false;
-    }
+    const f = typeof rel.f === 'boolean' ? rel.f : null;
+    const fb = typeof rel.fb === 'boolean' ? rel.fb : null;
     if (f === null && fb === null) return null;
     return { f: f, fb: fb };
   }
@@ -820,7 +852,12 @@
     const m = meta.rel && meta.rel[h];
     if (m) return m;
     const a = state.authors[h];
-    return a && a.rel ? a.rel : null;
+    // v1.9.62：旧 authors[].rel 里的 false 同样可能来自「缺失即 false」推断，
+    // 无法与 X 显式给的 false 区分。只采信其中的 true，含 false 的条目一律不采信。
+    if (!a || !a.rel) return null;
+    const r = a.rel;
+    if (r.f === false || r.fb === false) return null;
+    return (r.f === true || r.fb === true) ? r : null;
   }
 
   function ingestRels(list) {
