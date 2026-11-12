@@ -273,17 +273,17 @@ t('本次为纯前端功能：权限与内容脚本段数均未变', () => {
 
 /* ---------- ⑤ 版本与文档 ---------- */
 
-t('版本 v1.9.63：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.63');
+t('版本 v1.9.64：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.64');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.63');
+  assert.strictEqual(heads[0], '## v1.9.64');
   assert.ok(CHANGELOG.indexOf('中译英') >= 0, 'CHANGELOG 缺功能说明');
   assert.ok(popupJs.indexOf("'v1.9.59'") >= 0, '弹窗更新说明没加 v1.9.59');
   assert.ok(popupJs.indexOf("'v1.9.58'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.63**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.64**') >= 0);
   assert.ok(README.indexOf('输入框「中译英」（v1.9.59，v1.9.61 起发帖框也支持）') >= 0, 'README 缺功能条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.63.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.63.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.64.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.64.zip') >= 0);
 });
 
 runQueue();

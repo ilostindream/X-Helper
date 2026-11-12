@@ -263,6 +263,15 @@
   function placeBelow(un, badge) {
     const row = headerRow(un);
     if (!row) return null;
+    // v1.9.64：headerRow 只按「向上三层 + flex 方向」猜，帖子详情 / 评论区层级不同，
+    // 可能命中 X 的布局外层容器。若把徽标行插到 article 之外，X 虚拟列表回收推文时
+    // 带不走它，滚动久了就会在页面左边缘堆出几十行孤儿徽标。
+    // 因此只在推文容器内部另起一行；找不到就返回 null，由调用方回退到行内挂载。
+    // 注意 row.after(line) 的落点是 row 的父节点，必须保证该父节点也在 article 内，
+    // 否则 row 恰好等于 article 时，行仍会被插到推文外面。
+    const art = un.closest && un.closest('article');
+    const host = row.parentElement;
+    if (!art || !host || !art.contains(host)) return null;
     const line = document.createElement('div');
     line.className = 'xamfl-line';
     line.append(badge);
@@ -310,8 +319,22 @@
     cell.classList.toggle('xamfl-dim', S.flDimLowQuality && P.shouldDim(built.list));
   }
 
+  // v1.9.64：X 虚拟列表会回收/重建 article，徽标行若留在推文之外就成了孤儿，
+  // 旧的 placed 记录以 User-Name 元素为键，节点被回收后再也无人认领。
+  // 每轮扫描前统一清掉「不在任何有效宿主内」的残骸，避免随滚动无限累积。
+  const FL_HOST_SEL = 'article, [data-testid="UserCell"], [data-testid="UserName"]';
+  function pruneOrphans() {
+    document.querySelectorAll('.xamfl-line').forEach((l) => {
+      if (l.closest && !l.closest(FL_HOST_SEL)) l.remove();
+    });
+    document.querySelectorAll('.xamfl-badge').forEach((b) => {
+      if (b.closest && !b.closest(FL_HOST_SEL)) b.remove();
+    });
+  }
+
   function decorateAll() {
     if (!S || !S.flEnabled) { cleanup(); return; }
+    pruneOrphans();
     // 推文作者（信息流）
     const arts = [];
     for (const a of document.querySelectorAll('article[data-testid="tweet"]')) {
