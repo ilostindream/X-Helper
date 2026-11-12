@@ -45,7 +45,7 @@ function runQueue() {
     fail++; console.log('  ✗ ' + name + '\n      ' + e.message); runQueue();
   });
 }
-console.log('[v1.9.65] 头像关系标记留白：数据通道 + 三档判定');
+console.log('[v1.9.66] 头像关系标记留白：数据通道 + 三档判定');
 
 /* ---------------- 真实代码切片 ---------------- */
 
@@ -334,24 +334,24 @@ t('设置默认与归一化：partial / unknown 各有一套开关与配色', ()
     '统计须区分「部分已知」，不能把半边数据算进四类');
 });
 
-t('版本 v1.9.65：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.65');
+t('版本 v1.9.66：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.66');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.65');
+  assert.strictEqual(heads[0], '## v1.9.66');
   assert.ok(CHANGELOG.indexOf('relKind') >= 0 && CHANGELOG.indexOf('未识别') >= 0, 'CHANGELOG 缺修复说明');
-  assert.ok(popupJs.indexOf("'v1.9.65'") >= 0, '弹窗缺当前版本');
+  assert.ok(popupJs.indexOf("'v1.9.66'") >= 0, '弹窗缺当前版本');
   assert.ok(popupJs.indexOf("'v1.9.64'") >= 0, '历史版本字符串不能删');
   assert.ok(popupJs.indexOf("'v1.9.62'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.65**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.66**') >= 0);
   assert.ok(README.indexOf('v1.9.65 修复「刷时间线总有一两个头像上没有任何关系标记」') >= 0);
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.65.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.65.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.66.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.66.zip') >= 0);
 });
 
 t('未越界：权限 / 内容脚本段数不变，手机端不动', () => {
   assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
   assert.strictEqual(manifest.content_scripts.length, 4);
   assert.deepStrictEqual(manifest.content_scripts[0].js, ['src/paste-format.js', 'src/inject.js']);
-  assert.strictEqual(mobileManifest.version, '1.2.1');
+  assert.strictEqual(mobileManifest.version, '1.2.2');
   assert.strictEqual(mobileManifest.content_scripts.length, 1);
 });

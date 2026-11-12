@@ -193,19 +193,19 @@ for (const f of FILES) {
 
 /* ---------- ③ 版本与文档 ---------- */
 
-t('版本 v1.9.65 / v1.2.1：manifest / CHANGELOG / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.65');
-  assert.strictEqual(mobileManifest.version, '1.2.1');
+t('版本 v1.9.66 / v1.2.2：manifest / CHANGELOG / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.66');
+  assert.strictEqual(mobileManifest.version, '1.2.2');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.65');
+  assert.strictEqual(heads[0], '## v1.9.66');
   assert.ok(CHANGELOG.indexOf('缓存') >= 0 && CHANGELOG.indexOf('src') >= 0, 'CHANGELOG 缺修复说明');
-  assert.ok(popupJs.indexOf("'v1.9.65'") >= 0, '弹窗缺当前版本');
+  assert.ok(popupJs.indexOf("'v1.9.66'") >= 0, '弹窗缺当前版本');
   assert.ok(popupJs.indexOf("'v1.9.63'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.65**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.66**') >= 0);
   assert.ok(README.indexOf('v1.9.63 修复「旧译文一直挂着」') >= 0, 'README 缺修复条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.65.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.65.zip') >= 0);
-  assert.ok(mobileStore.indexOf('x-ai-mobile-v1.2.1.zip') >= 0, '手机 STORE 包名未更新');
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.66.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.66.zip') >= 0);
+  assert.ok(mobileStore.indexOf('x-ai-mobile-v1.2.2.zip') >= 0, '手机 STORE 包名未更新');
   assert.ok(mobileStore.indexOf('译文缓存原文校验（v1.2.1）') >= 0, '手机 STORE 缺修复说明');
 });
 
