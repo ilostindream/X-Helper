@@ -130,8 +130,14 @@ t('设置面板：显示前/生效范围/贴边隐藏/显示列 + 自动保存',
     assert.ok(src.includes(s), '缺少文案 ' + s);
   }
 });
-t('观察器忽略连线 SVG 与新增标记，避免自激扫描', () => {
-  assert.ok(src.includes("t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip')"));
+t('观察器忽略连线 SVG 与新增标记，避免自激扫描（v1.9.68 升级为通用规则）', () => {
+  // 旧实现把 12 个 class 硬编码在 t.closest(...) 里，新增控件容易漏；
+  // 现在改为「data-xam-owned 标记 + xam 前缀类名」通用判定，旧名单保留兜底。
+  assert.ok(src.includes('const XAM_OWNED_SELECTOR'), '缺自有节点选择器常量');
+  assert.ok(src.includes("node.closest('[data-xam-owned]')"), '缺 data-xam-owned 通用标记');
+  assert.ok(src.includes("cl[i].indexOf('xam') === 0"), '缺 xam 前缀类名规则');
+  assert.ok(src.includes('.xamfl-badge, .xamfl-line, .xamfl-tip'), '旧忽略名单未保留作兜底');
+  assert.ok(src.includes('function isXamOwned('), '缺自有节点判定函数');
 });
 t('applySettings：贴边开关关闭时立即展开', () => {
   assert.ok(src.includes('if (rankDock && S.rankEdgeHide === false) undockRank(true)'));

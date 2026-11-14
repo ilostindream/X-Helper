@@ -159,6 +159,16 @@ async function mergeMetaIntoStorage(delta) {
   await chrome.storage.local.set({ [META_KEY]: out });
 }
 
+// 与 mergeMetaIntoStorage 的并集合并不同：这里是按字段整包替换，
+// 供 options.js 的「删除备注 / 移除媒体」使用（设置页传的就是删掉 key 后的完整对象）。
+// 走同一条 writeChain 排队，所以不会覆盖内容脚本刚写入的 rel/heat/media。
+async function replaceMetaInStorage(patch) {
+  const res = await chrome.storage.local.get([META_KEY]);
+  const base = (res && res[META_KEY]) || {};
+  const out = Object.assign({}, base, patch || {});
+  await chrome.storage.local.set({ [META_KEY]: out });
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return;
 
@@ -216,6 +226,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 同步页抓到的关系数据以前被「同步页不落盘」守卫直接丢弃，现在与推文同路入库
     writeChain = writeChain
       .then(() => mergeMetaIntoStorage(msg.meta))
+      .catch(() => {})
+      .then(() => sendResponse({ ok: true }));
+    return true;
+  }
+
+  if (msg.type === 'xam_meta_replace' && msg.meta && typeof msg.meta === 'object') {
+    // 设置页改备注 / 移除媒体：按字段整包替换（删除语义依赖它，不能用并集合并）。
+    // 同样排进 writeChain，消除「设置页 get→set」与内容脚本 xam_meta_merge 的读-改-写竞争。
+    writeChain = writeChain
+      .then(() => replaceMetaInStorage(msg.meta))
       .catch(() => {})
       .then(() => sendResponse({ ok: true }));
     return true;

@@ -230,13 +230,20 @@ t('decorateToolbars 不再因 AI 按钮已存在就跳过整条工具栏', () =>
   assert.ok(seg.indexOf('decorateA2eBtn(bar, mode)') >= 0, '没调用 decorateA2eBtn');
 });
 
-t('按钮配色随主题切换，且与 AI 按钮同款（v1.9.60 统一 UI）', () => {
+t('按钮配色随主题切换，且与 AI 按钮同款（v1.9.68 修订：CSS 变量 token 化）', () => {
   assert.ok(content.indexOf('function a2eBtnColors(dark)') >= 0, '缺主题配色函数');
   const i = content.indexOf('function a2eBtnColors(');
   const seg = content.slice(i, i + 400);
-  assert.ok(seg.indexOf('background:#eff3f4!important') >= 0, '浅色主题配色应与 AI 按钮一致');
-  assert.ok(seg.indexOf('background:rgba(255,255,255,.14)!important') >= 0, '深色主题配色应与 AI 按钮一致');
+  // 旧断言查写死的具体颜色值；现在颜色交给 --xam-* token，
+  // 这样 X 切主题只需改 <html data-xam-theme>，已挂载按钮无需重建即可跟随。
+  assert.ok(seg.indexOf('var(--xam-pill-bg)') >= 0, '背景色应走 pill token');
+  assert.ok(seg.indexOf('var(--xam-pill-fg)') >= 0, '文字色应走 pill token');
   assert.ok(seg.indexOf('border:1px solid') === -1, '不应再是描边样式（已与 AI 按钮统一为实心）');
+  assert.ok(content.indexOf('html[data-xam-theme="dark"]') >= 0, '缺深色主题 token 定义');
+  assert.ok(content.indexOf('function syncXamTheme()') >= 0, '缺主题同步入口');
+  assert.ok(content.indexOf('function aiBtnColors(dark)') >= 0, 'AI 按钮配色函数仍在');
+  assert.ok(content.indexOf('var(--xam-icon)') >= 0, '微博按钮应走图标 token');
+  assert.ok(content.indexOf(':focus-visible') >= 0, '缺键盘焦点环');
   // 基础 CSS 直接派生自 AI 按钮 CSS，保证以后改 AI 按钮这里自动跟随
   assert.ok(content.indexOf("A2E_BTN_CSS = AI_BTN_CSS.replace('margin-left:8px;', '')") >= 0,
     'A2E_BTN_CSS 应派生自 AI_BTN_CSS');

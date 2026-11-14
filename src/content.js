@@ -1058,6 +1058,7 @@
   /* ---------- 扫描 & 装饰 ---------- */
 
   function scan() {
+    syncXamTheme();          // v1.9.68 修订：主题 token 随扫描同步，X 切主题不必刷新页面
     visibleHandles.clear();
     pageTweets = new Map();   // 本页推文索引（热榜数据源）；每次扫描重建，自动剔除已滚出视口的
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
@@ -1522,20 +1523,58 @@
   let wbStyleInjected = false;
   function injectWbBtnStyle() {
     if (wbStyleInjected) return;
+    injectXamThemeStyle();
     wbStyleInjected = true;
     const st = document.createElement('style');
     // 与 X 操作栏图标同款：34.75px 圆形按钮、单色 currentColor、悬停圆形底变色。
-    // 浅色默认 #536471、深色默认 #71767b；悬停统一微博橙。
+    // v1.9.68 修订：颜色一律走 --xam-* token。X 切主题时只需换 <html data-xam-theme>，
+    // 已挂载的按钮无需重建 DOM 即可跟随（旧写法把颜色写死在 CSS / inline style 里）。
     st.textContent =
       '.xam-wb-fwd-btn{display:inline-flex;align-items:center;justify-content:center;' +
       'width:34.75px;height:34.75px;padding:0;margin:0;border:0;background:transparent;' +
-      'border-radius:9999px;cursor:pointer;color:#536471;' +
+      'border-radius:9999px;cursor:pointer;color:var(--xam-icon);' +
       'transition:background-color .2s ease,color .2s ease;-webkit-tap-highlight-color:transparent;}' +
       '.xam-wb-fwd-btn svg{display:block;width:19px;height:19px;}' +
-      '.xam-wb-fwd-btn:hover{background-color:rgba(255,130,0,.1);color:#ff8200;}' +
-      '.xam-wb-fwd.xam-wb-dark .xam-wb-fwd-btn{color:#71767b;}' +
-      '.xam-wb-fwd.xam-wb-dark .xam-wb-fwd-btn:hover{color:#ff9d5c;background-color:rgba(255,130,0,.16);}';
+      '.xam-wb-fwd-btn:hover{background-color:var(--xam-icon-hover-bg);color:var(--xam-icon-hover-fg);}' +
+      // 兼容旧挂载残留的 .xam-wb-dark：同样走变量，不再写死深色值
+      '.xam-wb-fwd.xam-wb-dark .xam-wb-fwd-btn{color:var(--xam-icon);}' +
+      '.xam-wb-fwd.xam-wb-dark .xam-wb-fwd-btn:hover{color:var(--xam-icon-hover-fg);background-color:var(--xam-icon-hover-bg);}';
     (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* ---------- 主题 token / 无障碍统一样式（v1.9.68 修订） ----------
+   * 所有自绘控件只认 --xam-* 变量。旧实现把 detectTheme() 的颜色写进
+   * setAttribute('style', ...)，inline 优先级高于 class 选择器，切主题后颜色不跟随；
+   * 现在切主题只改 <html data-xam-theme>，CSS 变量实时重算，不重建 DOM。
+   */
+  let xamThemeStyleInjected = false;
+  function injectXamThemeStyle() {
+    if (xamThemeStyleInjected) return;
+    xamThemeStyleInjected = true;
+    const st = document.createElement('style');
+    st.textContent =
+      ':root{--xam-icon:#536471;--xam-icon-hover-fg:#ff8200;--xam-icon-hover-bg:rgba(255,130,0,.1);' +
+      '--xam-pill-bg:#eff3f4;--xam-pill-fg:#0f1419;--xam-focus:#1d9bf0;}' +
+      'html[data-xam-theme="dark"]{--xam-icon:#71767b;--xam-icon-hover-fg:#ff9d5c;' +
+      '--xam-icon-hover-bg:rgba(255,130,0,.16);--xam-pill-bg:rgba(255,255,255,.14);--xam-pill-fg:#e7e9ea;}' +
+      '.xam-ai-btn,.xam-a2e-btn{background:var(--xam-pill-bg)!important;color:var(--xam-pill-fg)!important;}' +
+      // 键盘可达 + 触摸响应：焦点环、消除 300ms 延迟、工具栏按钮小幅扩热区
+      //（微博按钮保持 X 原生 34.75px，不扩：左右扩张会侵占操作栏相邻图标的点击区）
+      '.xam-wb-fwd-btn,.xam-ai-btn,.xam-a2e-btn{position:relative;outline:none;touch-action:manipulation;}' +
+      '.xam-wb-fwd-btn:focus-visible,.xam-ai-btn:focus-visible,.xam-a2e-btn:focus-visible{' +
+      'box-shadow:0 0 0 2px var(--xam-focus);}' +
+      '.xam-ai-btn::before,.xam-a2e-btn::before{content:"";position:absolute;inset:-4px -2px;border-radius:9999px;}' +
+      '@media (prefers-reduced-motion:reduce){.xam-wb-fwd-btn,.xam-ai-btn,.xam-a2e-btn{transition:none;}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // 把当前主题写到 <html data-xam-theme>；值不变时不写（避免触发自己的属性观察器）
+  function syncXamTheme() {
+    try {
+      const th = detectTheme();
+      const root = document.documentElement;
+      if (root && root.getAttribute('data-xam-theme') !== th) root.setAttribute('data-xam-theme', th);
+    } catch (e) {}
   }
 
   // 取推文内第一张图片的公开直链（pbs.twimg.com 无需登录即可访问，微博服务端可抓取并重托管）
@@ -1633,10 +1672,29 @@
     return m ? m[1] : '';
   }
 
-  async function bkGql(op, method, vars) {
+  /* v1.9.68 修订：网络层加固（默认关闭的书签菜单唯一对外写入通道）。
+   * ① 12s AbortController 超时，避免菜单卡死；② 429/5xx/网络错误指数退避 ≤2 次，
+   *    尊重 retry-after；③ POST 带 x-client-request-id 且重试复用同一个 id；
+   *    ④ 同 op+method+vars 的并发请求共享 Promise，连点不会重复建文件夹/重复加入。
+   * 4xx（除 429）、403 无权限、GraphQL 业务错误一律不重试（重试只会放大写入风险）。
+   * 所有新能力都做环境降级守卫：静态测试在 vm 切片里跑，没有 AbortController / crypto / headers。
+   */
+  const BK_TIMEOUT_MS = 12000;
+  const BK_RETRY_STATUS = [408, 429, 500, 502, 503, 504];
+  const bkInflight = new Map();
+
+  function bkIdemKey() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    } catch (e) {}
+    return 'xam-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  async function bkGqlOnce(op, method, vars, idem) {
     const ct0 = bkCsrf();
     if (!ct0) throw new Error('未登录（拿不到 ct0）');
     const def = BK_OPS[op];
+    if (!def) throw new Error('未知书签操作 ' + op);
     const init = {
       credentials: 'include',
       headers: {
@@ -1648,16 +1706,45 @@
         'content-type': 'application/json',
       },
     };
-    let r;
+    let url;
     if (method === 'GET') {
-      r = await fetch('/i/api/graphql/' + def[0] + '/' + def[1] + '?variables=' + encodeURIComponent(JSON.stringify(vars || {})), init);
+      url = '/i/api/graphql/' + def[0] + '/' + def[1] + '?variables=' + encodeURIComponent(JSON.stringify(vars || {}));
     } else {
       init.method = 'POST';
       init.body = JSON.stringify({ variables: vars || {}, queryId: def[0] });
-      r = await fetch('/i/api/graphql/' + def[0] + '/' + def[1], init);
+      init.headers['x-client-request-id'] = idem;   // 重试复用同一个 id，避免重复写入
+      url = '/i/api/graphql/' + def[0] + '/' + def[1];
+    }
+    let ctrl = null, timer = null;
+    if (typeof AbortController !== 'undefined') {
+      try {
+        ctrl = new AbortController();
+        init.signal = ctrl.signal;
+        timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, BK_TIMEOUT_MS);
+      } catch (e) { ctrl = null; }
+    }
+    let r;
+    try {
+      r = await fetch(url, init);
+    } catch (err) {
+      const aborted = !!(ctrl && ctrl.signal && ctrl.signal.aborted);
+      const e = new Error(aborted ? ('请求超时（' + BK_TIMEOUT_MS + 'ms）') : ('网络错误：' + ((err && err.message) || err)));
+      e.status = 0;
+      e.retryable = true;
+      throw e;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     if (r.status === 403) { const e = new Error('NO_PREMIUM'); e.status = 403; throw e; }
-    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    if (!r.ok) {
+      const e = new Error('HTTP ' + r.status);
+      e.status = r.status;
+      e.retryable = BK_RETRY_STATUS.indexOf(r.status) >= 0;
+      try {
+        if (r.headers && typeof r.headers.get === 'function') e.retryAfter = r.headers.get('retry-after');
+      } catch (err) {}
+      throw e;
+    }
     const d = await r.json();
     if (Array.isArray(d && d.errors) && d.errors.length) {
       const e = new Error((d.errors[0] && d.errors[0].message) || 'graphql error');
@@ -1665,6 +1752,32 @@
       throw e;
     }
     return d;
+  }
+
+  async function bkGql(op, method, vars) {
+    const sig = op + '|' + method + '|' + JSON.stringify(vars || {});
+    if (bkInflight.has(sig)) return bkInflight.get(sig);   // 连点去重：共享同一份在途结果
+    const idem = bkIdemKey();
+    const task = (async () => {
+      let lastErr;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await bkGqlOnce(op, method, vars, idem);
+        } catch (e) {
+          lastErr = e;
+          if (!e || !e.retryable || attempt >= 2) break;
+          let wait = attempt === 0 ? 400 : 900;
+          const ra = Number(e.retryAfter);
+          if (Number.isFinite(ra) && ra > 0) wait = Math.min(5000, ra * 1000);
+          await new Promise((res) => setTimeout(res, wait));
+        }
+      }
+      throw lastErr;
+    })();
+    bkInflight.set(sig, task);
+    // 用 then 的双分支清理，不写 .finally()，避免 reject 时产生未处理的 promise
+    task.then(() => bkInflight.delete(sig), () => bkInflight.delete(sig));
+    return task;
   }
 
   function bkSlice(d) {
@@ -3827,14 +3940,17 @@ button.act[hidden] { display: none; }
     'cursor:pointer;line-height:1;user-select:none;flex:0 0 auto;font-family:inherit;transition:background .15s ease;';
 
   function aiBtnColors(dark) {
-    return dark
-      ? 'background:rgba(255,255,255,.14)!important;color:#e7e9ea!important;'
-      : 'background:#eff3f4!important;color:#0f1419!important;';
+    // v1.9.68 修订：不再写死具体颜色，改引用 --xam-* token。
+    // 保留 dark 参数与函数签名（调用点/测试按名字取用），实际主题由
+    // syncXamTheme() 写在 <html data-xam-theme> 上，CSS 变量会实时重算。
+    void dark;
+    return 'background:var(--xam-pill-bg)!important;color:var(--xam-pill-fg)!important;';
   }
 
   let aiStyleInjected = false;
   function injectAiBtnStyle() {
     if (aiStyleInjected) return;
+    injectXamThemeStyle();
     aiStyleInjected = true;
     const st = document.createElement('style');
     st.textContent = '.xam-ai-btn:hover,.xam-a2e-btn:hover{filter:brightness(.94);}' +
@@ -3888,11 +4004,11 @@ button.act[hidden] { display: none; }
   const A2E_BTN_CSS = AI_BTN_CSS.replace('margin-left:8px;', '');
 
   function a2eBtnColors(dark) {
-    // 与「✨ AI」同款实心配色，随 X 明暗主题换色（不用 aiBtnColors 直接复用，
-    // 是为了保留独立函数名供测试与将来微调；两处保持字面一致）
-    return dark
-      ? 'background:rgba(255,255,255,.14)!important;color:#e7e9ea!important;'
-      : 'background:#eff3f4!important;color:#0f1419!important;';
+    // 与「✨ AI」同款实心配色（保留独立函数名供测试与将来微调）。
+    // v1.9.68 修订：颜色改为 --xam-* token，随 <html data-xam-theme> 实时切换，
+    // 不再把 detectTheme() 结果写死进 inline style。
+    void dark;
+    return 'background:var(--xam-pill-bg)!important;color:var(--xam-pill-fg)!important;';
   }
 
   function a2ePaint(btn, busy) {
@@ -3978,6 +4094,7 @@ button.act[hidden] { display: none; }
     btn.type = 'button';
     btn.className = 'xam-a2e-btn';
     btn.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
+    btn.setAttribute('aria-label', '把输入框里的中文翻译成英文');
     btn.textContent = '中译英';
     btn.title = '把输入框里的中文一键译成英文（原文会复制到剪贴板）';
     btn.dataset.xamMode = mode;
@@ -4025,6 +4142,7 @@ button.act[hidden] { display: none; }
     btn.type = 'button';
     btn.className = 'xam-ai-btn';
     btn.setAttribute('style', AI_BTN_CSS + aiBtnColors(detectTheme() === 'dark'));
+    btn.setAttribute('aria-label', mode === 'post' ? '生成发帖选题' : 'AI 起草回复');
     btn.innerHTML = SPARK_SVG + '<span>AI</span>';
     btn.dataset.xamMode = mode;
     btn.title = mode === 'post'
@@ -6827,6 +6945,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
 
   function applySettings() {
     syncPasteCfg();
+    syncXamTheme();          // 用户改「面板主题」强制深浅色时立即生效
     if (!booted) return;   // 启动流程会统一应用，此处只处理运行中的变更
     if (!IS_SYNC_TAB) safe(() => {
       if (S.panelEnabled) {
@@ -6918,12 +7037,33 @@ button.act svg { display: block; width: 16px; height: 16px; }
     loadSettings();
     syncPasteCfg();
 
-    // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环
+    // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环。
+    // v1.9.68 修订：旧硬编码 class 名单会漏掉新控件，升级为
+    // 「data-xam-owned 标记 + xam 前缀类名」通用规则；旧名单保留作兜底。
+    const XAM_OWNED_SELECTOR = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip';
+    function isXamOwned(node) {
+      if (!node || node.nodeType !== 1) return false;
+      try {
+        if (node.closest && (node.closest('[data-xam-owned]') || node.closest(XAM_OWNED_SELECTOR))) return true;
+        const cl = node.classList;
+        for (let i = 0; cl && i < cl.length; i++) if (cl[i].indexOf('xam') === 0) return true;
+      } catch (e) {}
+      return false;
+    }
     const obs = new MutationObserver((muts) => {
       for (let i = 0; i < muts.length; i++) {
-        const t = muts[i].target;
-        if (t && t.nodeType === 1 && t.closest &&
-          t.closest('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip')) continue;
+        const m = muts[i];
+        if (isXamOwned(m.target)) continue;
+        // 增删的节点若全是自绘节点，同样跳过（文本节点保守处理，不跳过）
+        const nodes = (m.addedNodes && m.addedNodes.length) ? m.addedNodes :
+          ((m.removedNodes && m.removedNodes.length) ? m.removedNodes : null);
+        if (nodes && nodes.length) {
+          let allOwned = true;
+          for (let j = 0; j < nodes.length; j++) {
+            if (!isXamOwned(nodes[j])) { allOwned = false; break; }
+          }
+          if (allOwned) continue;
+        }
         scheduleScan(150);
         return;
       }
@@ -6934,6 +7074,15 @@ button.act svg { display: block; width: 16px; height: 16px; }
     };
     if (document.body) startObserve();
     else document.addEventListener('DOMContentLoaded', startObserve, { once: true });
+
+    // 主题只观察属性变化：X 切换明暗会改 html/body 的 style/class，
+    // 立即同步 <html data-xam-theme>，已挂载按钮的颜色由 CSS 变量重算、无需重建。
+    syncXamTheme();
+    try {
+      const themeObs = new MutationObserver(() => syncXamTheme());
+      themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+      if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ['style', 'class'] });
+    } catch (e) {}
 
     setInterval(() => {
       detectSelf();

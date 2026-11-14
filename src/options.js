@@ -594,11 +594,29 @@
   let metaMedia = {};
 
   function updateMeta(patch, cb) {
-    chrome.storage.local.get([META_KEY], (res) => {
-      const cur = res && res[META_KEY] || {};
-      const next = Object.assign({}, cur, patch || {});
-      chrome.storage.local.set({ [META_KEY]: next }, () => { if (cb) cb(next); });
-    });
+    // v1.9.68 修订：改走后台 writeChain 串行写（xam_meta_replace）。
+    // 旧实现在设置页本地 get→set 整包覆盖，与内容脚本 xam_meta_merge 并发时会吞掉
+    // 同步页/其他标签页刚写入的 rel/heat/media。删除备注依赖「整包替换」语义，
+    // 不能直接用并集合并的 xam_meta_merge，后台另开一条同样排队的替换通道。
+    const done = () => {
+      chrome.storage.local.get([META_KEY], (res) => {
+        const next = (res && res[META_KEY]) || {};
+        if (cb) cb(next);
+      });
+    };
+    try {
+      chrome.runtime.sendMessage({ type: 'xam_meta_replace', meta: patch || {} }, () => {
+        void chrome.runtime.lastError;
+        done();
+      });
+    } catch (e) {
+      // 兜底：消息通道不可用时退回本地写，保证设置页仍可用
+      chrome.storage.local.get([META_KEY], (res) => {
+        const cur = res && res[META_KEY] || {};
+        const next = Object.assign({}, cur, patch || {});
+        chrome.storage.local.set({ [META_KEY]: next }, () => { if (cb) cb(next); });
+      });
+    }
   }
 
   function renderNotes() {

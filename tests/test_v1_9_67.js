@@ -54,8 +54,11 @@ t('按钮为单色图标（无文字胶囊），挂载到操作栏 [role="group"
   assert.ok(src.includes('btn.innerHTML = WB_ICON_SVG'), '按钮未注入微博图标');
   assert.ok(src.includes("reply.closest('[role=\"group\"]')"), '未找操作栏锚点');
 });
-t('观察器忽略 .xam-wb-fwd 避免自激扫描', () => {
-  assert.ok(src.includes('.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip'), '旧忽略列表');
+t('观察器忽略 .xam-wb-fwd 避免自激扫描（v1.9.68 通用规则）', () => {
+  assert.ok(src.includes('const XAM_OWNED_SELECTOR'), '缺自有节点选择器常量');
+  assert.ok(src.includes('.xam-wb-fwd'), '忽略名单未含微博按钮容器');
+  assert.ok(src.includes("cl[i].indexOf('xam') === 0"), '缺 xam 前缀类名规则');
+  assert.ok(src.includes('.xamfl-badge, .xamfl-line, .xamfl-tip'), '旧忽略名单未保留作兜底');
 });
 
 /* ---------- 3. UI 接入 ---------- */
