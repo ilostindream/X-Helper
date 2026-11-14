@@ -1,4 +1,4 @@
-/* v1.9.66 回归测试：修复「翻译失败：Extension context invalidated.」的生硬报错
+/* v1.9.67 回归测试：修复「翻译失败：Extension context invalidated.」的生硬报错
  *  根因：扩展在 X 页面开着时被重载/更新（如升级版本没刷新旧标签页），旧页面
  *    content script 与后台连接已断开，点「🌐 译 / 中译英」触发的 chrome.* 调用
  *    （sendMessage 走 AI、storage 写缓存）全部抛 "Extension context invalidated"，
@@ -105,7 +105,7 @@ t('translateText 出口也包 friendlyErr（中译英按钮路径，桌面 + 手
     '手机 translateText 未包 catch 映射');
 });
 
-t('content.js AI 路径的 ctxInvalidated/ctxReloadCard 口径不回退（v1.9.66 前已有）', () => {
+t('content.js AI 路径的 ctxInvalidated/ctxReloadCard 口径不回退（v1.9.67 前已有）', () => {
   assert.ok(/function ctxInvalidated\(/.test(content), 'content.js 缺 ctxInvalidated');
   assert.ok(/function ctxReloadCard\(/.test(content), 'content.js 缺 ctxReloadCard');
   assert.ok(/Extension context invalidated/.test(content), 'ctxInvalidated 匹配串丢失');
@@ -122,15 +122,15 @@ t('口径一致：翻译提示与 AI 卡片都指向「刷新」', () => {
 
 /* ---------- 版本与文档同步 ---------- */
 
-t('版本 v1.9.66：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.66');
+t('版本 v1.9.67：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.67');
   const heads = CHANGELOG.split('\n').filter((l) => l.indexOf('## v') === 0);
-  assert.strictEqual(heads[0], '## v1.9.66');
-  assert.ok(popupJs.indexOf("'v1.9.66'") >= 0, '弹窗更新说明没加 v1.9.66');
-  assert.ok(README.indexOf('**当前版本 v1.9.66**') >= 0);
+  assert.strictEqual(heads[0], '## v1.9.67');
+  assert.ok(popupJs.indexOf("'v1.9.67'") >= 0, '弹窗更新说明没加 v1.9.67');
+  assert.ok(README.indexOf('**当前版本 v1.9.67**') >= 0);
   assert.ok(README.indexOf('v1.9.66 修复「翻译失败：Extension context invalidated.」') >= 0);
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.66.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.66.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.67.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.67.zip') >= 0);
 });
 
 t('版本 v1.2.2：manifest / content.js VERSION / background 兜底 / STORE', () => {

@@ -99,6 +99,7 @@
     copyPlainRich: false,     // v1.9.46 分享菜单加「复制原文（保留排版）」，默认关
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
+    weiboForward: false,      // v1.9.67 时间线推文操作栏「微博」按钮：一键把正文转发到新浪微博（官方分享弹窗）
     bookmarkFolders: true,    // 悬停书签按钮弹出文件夹菜单（选文件夹/看已保存位置/新建）
     // 只看未关注（v1.9.39）：首页时间线只保留我未关注账号的推文（默认关）
     onlyUnfollowed: false,
@@ -339,6 +340,7 @@
     // 推文内联翻译
     s.trEnabled = s.trEnabled !== false;
     s.trReplyBtn = s.trReplyBtn !== false;
+    s.weiboForward = s.weiboForward === true;
     s.trEngine = ['auto', 'builtin', 'ai'].indexOf(s.trEngine) >= 0 ? s.trEngine : 'auto';
     s.trTarget = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'].indexOf(s.trTarget) >= 0 ? s.trTarget : 'zh-Hans';
     s.debug = !!s.debug;

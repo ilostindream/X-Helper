@@ -365,6 +365,9 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.67',
+    '· 新增「转发到微博」：时间线推文操作栏加微博按钮',
+    '  一键把正文发到新浪微博（官方分享弹窗，再点发布）',
     'v1.9.66',
     '· 修复扩展更新后旧页面翻译报英文错的问题',
     '  Extension context invalidated 现改为中文刷新指引',
@@ -641,6 +644,7 @@
     $('#qPasteFormat').checked = s.pasteKeepFormat !== false;
     $('#qBmCount').checked = !!s.bookmarkCount;
     $('#qEnterReply').checked = !!s.enterReply;
+    $('#qWeiboFwd').checked = !!s.weiboForward;
   }
 
   document.querySelectorAll('#qThemeSeg button').forEach((b) => {
@@ -650,7 +654,7 @@
     });
   });
   [['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qPasteFormat', 'pasteKeepFormat'],
-   ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply']].forEach(([id, key]) => {
+   ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply'], ['qWeiboFwd', 'weiboForward']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('change', (e) => {
       XAM.settings.saveSettings({ [key]: e.target.checked }, flashSaved);
     });

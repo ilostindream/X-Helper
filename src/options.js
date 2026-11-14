@@ -153,6 +153,7 @@
     $('copyMd').checked = !!s.copyMd;
     $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
     $('copyPlainRich').checked = !!s.copyPlainRich;
+    $('weiboForward').checked = !!s.weiboForward;
     $('bookmarkCount').checked = !!s.bookmarkCount;
     $('enterReply').checked = !!s.enterReply;
     $('bkBtn').checked = s.bkBtn;
@@ -257,6 +258,7 @@
   bindToggle('copyMd', 'copyMd');
   bindToggle('pasteKeepFormat', 'pasteKeepFormat');
   bindToggle('copyPlainRich', 'copyPlainRich');
+  bindToggle('weiboForward', 'weiboForward');
   bindToggle('bookmarkCount', 'bookmarkCount');
   bindToggle('enterReply', 'enterReply');
   // 媒体备份

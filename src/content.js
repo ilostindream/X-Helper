@@ -1118,6 +1118,7 @@
       adFilter(art);
       rateFilter(art, tid);
       recordFromDom(art, handle);
+      weiboForwardBtn(art);
     }
     decorateToolbars();
     markdownMenuHook();    // 分享菜单里追加「复制为 Markdown」（开关关闭时直接返回）
@@ -1487,6 +1488,83 @@
     el.style.cssText = 'margin-left:2px;font-size:11px;font-weight:600;color:#536471;' +
       'font-variant-numeric:tabular-nums;pointer-events:none;font-family:inherit;';
     btn.appendChild(el);
+  }
+
+  /* ---------- 一键转发到新浪微博（v1.9.67） ----------
+   * 时间线每条推文操作栏末尾加一个「微博」按钮：仅把推文正文通过微博官方
+   * 分享弹窗（service.weibo.com/share/share.php）预填，微博端再点一次「发布」。
+   * 不向 X 发任何额外请求（正文/链接都从已抓到的 DOM/索引取），不接微博私有接口、
+   * 不引入微博登录态；零新增权限。默认关，由 weiboForward 开关控制。
+   * 虚拟列表复用节点时按钮随 scan 重建，点击时实时从当前 DOM 取正文，不会串号。
+   */
+  const WB_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:4px;padding:0 12px;height:30px;' +
+    'border-radius:999px;border:0;font-size:13px;font-weight:700;letter-spacing:.2px;' +
+    'cursor:pointer;line-height:1;user-select:none;flex:0 0 auto;font-family:inherit;transition:background .15s ease;';
+
+  function wbBtnColors(dark) {
+    return dark
+      ? 'background:rgba(255,130,64,.22)!important;color:#ff9d5c!important;'
+      : 'background:#fff1e8!important;color:#d9480f!important;';
+  }
+
+  let wbStyleInjected = false;
+  function injectWbBtnStyle() {
+    if (wbStyleInjected) return;
+    wbStyleInjected = true;
+    const st = document.createElement('style');
+    st.textContent = '.xam-wb-fwd-btn:hover{filter:brightness(.94);}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // 仅正文：从推文取纯文本，截断到微博长文安全上限，不留链接/作者
+  function forwardToWeibo(art) {
+    if (!art) return;
+    const tid = tweetIdOf(art);
+    let text = (tid && pageTweets.get(tid) && pageTweets.get(tid).text) || '';
+    if (!text) {
+      const tx = art.querySelector('[data-testid="tweetText"]');
+      text = tx ? (tx.innerText || tx.textContent || '').trim() : '';
+    }
+    text = (text || '').replace(/\s+/g, ' ').trim();
+    if (!text) { renderToast('没找到推文正文'); return; }
+    const MAX = 1400;                       // 微博长文上限 2000，留余量防分享链接超长
+    const title = text.length > MAX ? text.slice(0, MAX) + '…' : text;
+    // 仅正文模式：不传 url → 微博弹窗不生成链接卡片，纯文字发出
+    const url = 'https://service.weibo.com/share/share.php?title=' + encodeURIComponent(title);
+    const w = window.open(url, '_blank', 'width=615,height=505');
+    if (!w) renderToast('已被浏览器拦截，请允许本站的弹出窗口');
+  }
+
+  function weiboForwardBtn(art) {
+    if (!S || !S.weiboForward) return;
+    if (art.querySelector('.xam-wb-fwd')) return;          // 防虚拟列表重复挂载
+    const reply = art.querySelector('[data-testid="reply"]');
+    if (!reply) return;
+    const group = reply.closest('[role="group"]') ||
+      (reply.parentElement && reply.parentElement.parentElement);
+    if (!group) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'xam-wb-fwd';
+    wrap.style.cssText = 'display:flex;align-items:center;flex:0 0 auto;';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'xam-wb-fwd-btn';
+    btn.textContent = '微博';
+    btn.title = '把这条推文的正文转发到新浪微博（打开微博分享弹窗，再点一次「发布」）';
+    btn.setAttribute('style', WB_BTN_CSS + wbBtnColors(detectTheme() === 'dark'));
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      forwardToWeibo(art);
+    });
+    wrap.appendChild(btn);
+    group.appendChild(wrap);
+    injectWbBtnStyle();
+  }
+
+  function dropWeiboForward() {
+    const nodes = document.querySelectorAll('.xam-wb-fwd');
+    for (let i = 0; i < nodes.length; i++) nodes[i].remove();
   }
 
   /* ---------- 书签文件夹菜单（扒 XVM bookmark-menu.js） ----------
@@ -6742,6 +6820,8 @@ button.act svg { display: block; width: 16px; height: 16px; }
       if (!S.hideAds) unhideAllAds();
       // 书签文件夹菜单：关掉即时收起并清理缓存
       if (S.bookmarkFolders === false) dropBookmarkFolders();
+      // 转发到微博：关掉立即移除所有按钮
+      if (S.weiboForward === false) dropWeiboForward();
       // 流速过滤关闭时还原全部隐藏（开启状态的还原由扫描里的 rateFilter 逐条处理）
       if (!S.rateFilter || S.rateFilter.on !== true) unhideAllRate();
       // 「只看未关注」关闭时立即还原；开启时由扫描逐条判定
