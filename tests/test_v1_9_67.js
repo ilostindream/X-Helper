@@ -34,7 +34,7 @@ console.log('[2] content.js 关键逻辑');
 const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8');
 
 t('转发三件套函数齐备', () => {
-  for (const fn of ['function weiboForwardBtn(', 'function forwardToWeibo(', 'function dropWeiboForward(', 'const WB_BTN_CSS']) {
+  for (const fn of ['function weiboForwardBtn(', 'function forwardToWeibo(', 'function dropWeiboForward(', 'const WB_ICON_SVG', 'function injectWbBtnStyle(']) {
     assert.ok(src.includes(fn), '缺少 ' + fn);
   }
 });
@@ -49,8 +49,9 @@ t('仅正文：forwardToWeibo 不拼接 url= 参数（避免生成链接卡片�
   assert.ok(src.includes("'https://service.weibo.com/share/share.php?title='"), '分享链接模板缺失');
   assert.ok(src.includes('const MAX = 1400;'), '截断上限缺失');
 });
-t('按钮文案为「微博」，挂载到操作栏 [role="group"] 末尾', () => {
-  assert.ok(src.includes("btn.textContent = '微博';"));
+t('按钮为单色图标（无文字胶囊），挂载到操作栏 [role="group"] 末尾', () => {
+  assert.ok(src.includes("btn.setAttribute('aria-label', '转发到微博')"), '按钮未设 aria-label');
+  assert.ok(src.includes('btn.innerHTML = WB_ICON_SVG'), '按钮未注入微博图标');
   assert.ok(src.includes("reply.closest('[role=\"group\"]')"), '未找操作栏锚点');
 });
 t('观察器忽略 .xam-wb-fwd 避免自激扫描', () => {
@@ -147,7 +148,9 @@ t('开关开启时挂到操作栏末尾，且防重复挂载', () => {
   const wrap = group._children[0];
   assert.strictEqual(wrap.className, 'xam-wb-fwd');
   const btn = wrap._children[0];
-  assert.strictEqual(btn.textContent, '微博');
+  assert.strictEqual(btn.className, 'xam-wb-fwd-btn');
+  assert.strictEqual(btn._attrs['aria-label'], '转发到微博');
+  assert.ok(btn.innerHTML.indexOf('<svg') >= 0, '按钮应含微博图标 svg');
   // 重复调用：art 已存在 .xam-wb-fwd 时应直接返回
   art._q['.xam-wb-fwd'] = wrap;
   c.API.weiboForwardBtn(art);

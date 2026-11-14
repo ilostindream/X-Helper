@@ -1500,22 +1500,41 @@
    * 仍只能发文字（视频需下载后手动传，超出本通道能力）。
    * 虚拟列表复用节点时按钮随 scan 重建，点击时实时从当前 DOM 取正文/图片，不会串号。
    */
-  const WB_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:4px;padding:0 12px;height:30px;' +
-    'border-radius:999px;border:0;font-size:13px;font-weight:700;letter-spacing:.2px;' +
-    'cursor:pointer;line-height:1;user-select:none;flex:0 0 auto;font-family:inherit;transition:background .15s ease;';
-
-  function wbBtnColors(dark) {
-    return dark
-      ? 'background:rgba(255,130,64,.22)!important;color:#ff9d5c!important;'
-      : 'background:#fff1e8!important;color:#d9480f!important;';
-  }
+  // 微博图标：用填充式 currentColor 字形，默认跟随 X 操作栏的灰色、悬停变微博橙。
+  // 这样和左边 reply/retweet/like/share 那一组图标视觉一致（单色、无文字、悬停圆形底变色），
+  // 不破坏时间线原本的极简风格。
+  const WB_ICON_SVG =
+    '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false">' +
+    '<path fill="currentColor" d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 ' +
+    '3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.737 5.44m8.969-9.295c-.333-.961-.826-1.843-1.448-2.658 ' +
+    '-.129.284-.285.546-.486.781-.848 1.004-1.941 1.68-3.153 1.879.219-.764.219-1.503 0-2.224.212-.167.398-.369.548-.609 ' +
+    '.732-1.071.904-2.252.486-3.414-.249.13-.511.219-.79.263-.493 1.232-1.528 2.172-2.852 2.553-1.162.335-2.147.661-2.974 1.244 ' +
+    '-.41.271-.766.625-1.063 1.058.547.054.984.156 1.418.451.571.383.986.961 1.195 1.64.199-.335.43-.625.723-.848 ' +
+    '.836-.596 2.003-.793 3.073-.399 1.071.396 1.893 1.244 2.237 2.315.344 1.077.234 2.003-.219 2.953.855-.184 1.667-.585 2.349-1.224 ' +
+    '.871-.809 1.43-1.771 1.656-2.944M22.798 9.14c-.665-2.559-2.607-4.604-5.196-5.761C14.94 2.207 12.123 1.507 9.326 2.063 ' +
+    'c-2.802.557-5.195 2.225-6.695 4.596-1.045 1.585-1.586 3.358-1.503 5.207.084 1.855.859 3.562 2.16 4.911 ' +
+    '-.234-.922-.182-1.879.052-2.799.124-.489.305-.949.541-1.37-.321-.14-.615-.336-.869-.59-.875-.851-1.216-1.968-.938-3.076 ' +
+    '.281-1.111 1.235-2.058 2.354-2.323.51-.126.976-.176 1.479-.127.384 1.077 1.197 1.951 2.279 2.388.503.219.961.49 1.466.619 ' +
+    '.377.149.737.366 1.063.66.326.295.59.66.77 1.072.334-.547.844-1.003 1.466-1.322.767-.403 1.643-.533 2.494-.333 ' +
+    '.671.156 1.256.547 1.69 1.107.284-.547.685-1.022 1.169-1.383.962-.661 2.153-.878 3.268-.555.661.195 1.244.605 1.681 1.181 ' +
+    '.269-.933.219-1.918-.084-2.846"/></svg>';
 
   let wbStyleInjected = false;
   function injectWbBtnStyle() {
     if (wbStyleInjected) return;
     wbStyleInjected = true;
     const st = document.createElement('style');
-    st.textContent = '.xam-wb-fwd-btn:hover{filter:brightness(.94);}';
+    // 与 X 操作栏图标同款：34.75px 圆形按钮、单色 currentColor、悬停圆形底变色。
+    // 浅色默认 #536471、深色默认 #71767b；悬停统一微博橙。
+    st.textContent =
+      '.xam-wb-fwd-btn{display:inline-flex;align-items:center;justify-content:center;' +
+      'width:34.75px;height:34.75px;padding:0;margin:0;border:0;background:transparent;' +
+      'border-radius:9999px;cursor:pointer;color:#536471;' +
+      'transition:background-color .2s ease,color .2s ease;-webkit-tap-highlight-color:transparent;}' +
+      '.xam-wb-fwd-btn svg{display:block;width:19px;height:19px;}' +
+      '.xam-wb-fwd-btn:hover{background-color:rgba(255,130,0,.1);color:#ff8200;}' +
+      '.xam-wb-fwd.xam-wb-dark .xam-wb-fwd-btn{color:#71767b;}' +
+      '.xam-wb-fwd.xam-wb-dark .xam-wb-fwd-btn:hover{color:#ff9d5c;background-color:rgba(255,130,0,.16);}';
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -1562,12 +1581,13 @@
     const wrap = document.createElement('div');
     wrap.className = 'xam-wb-fwd';
     wrap.style.cssText = 'display:flex;align-items:center;flex:0 0 auto;';
+    if (detectTheme() === 'dark') wrap.classList.add('xam-wb-dark');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'xam-wb-fwd-btn';
-    btn.textContent = '微博';
+    btn.setAttribute('aria-label', '转发到微博');
     btn.title = '把这条推文的正文（及首图）转发到新浪微博（打开微博分享弹窗，再点一次「发布」）';
-    btn.setAttribute('style', WB_BTN_CSS + wbBtnColors(detectTheme() === 'dark'));
+    btn.innerHTML = WB_ICON_SVG;
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
