@@ -1,4 +1,4 @@
-/* v1.9.67 回归测试：新增「转发到微博」按钮（时间线操作栏，官方分享弹窗，仅正文） */
+/* v1.9.67 / v1.9.68 回归测试：转发到微博按钮（时间线操作栏，官方分享弹窗，正文 + 首图） */
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
@@ -83,7 +83,7 @@ t('popup.js 绑定 qWeiboFwd 并回填', () => {
 /* ---------- 4. DOM 模拟：按钮挂载 / 防重 / 点击转发 ---------- */
 console.log('[4] 按钮行为（DOM mock）');
 const block = (() => {
-  const a = src.indexOf('/* ---------- 一键转发到新浪微博（v1.9.67）');
+  const a = src.indexOf('/* ---------- 一键转发到新浪微博（v1.9.68：正文 + 首图）');
   const b = src.indexOf('/* ---------- 书签文件夹菜单（扒 XVM bookmark-menu.js）');
   return src.slice(a, b);
 })();
@@ -100,6 +100,7 @@ function mkEl(tag) {
     remove() { if (this.parentElement) { const i = this.parentElement._children.indexOf(this); if (i >= 0) this.parentElement._children.splice(i, 1); } },
     addEventListener(ev, fn) { this._ev = this._ev || {}; this._ev[ev] = fn; },
     querySelector(sel) { return (this._q && this._q[sel]) || null; },
+    querySelectorAll(sel) { return (this._qall && this._qall[sel]) || []; },
     closest(sel) { return (this._closest && this._closest[sel]) || null; }
   };
 }
@@ -189,6 +190,45 @@ t('超长正文截断到 1400 字并加省略号', () => {
   assert.strictEqual(decoded.slice(-1), '…');
 });
 
+t('v1.9.68：推文带图时自动附加 pic= 首图直链', () => {
+  const c = buildCtx({ weiboForward: true });
+  const art = mkEl('article'); art._tid = 'TID';
+  const picUrl = 'https://pbs.twimg.com/media/ABC123.jpg:large';
+  const img = { getAttribute: (k) => (k === 'src' ? picUrl : null) };
+  art._qall = { 'img[src*="pbs.twimg.com/media"]': [img] };
+  c.API.forwardToWeibo(art);
+  assert.ok(c._lastUrl.indexOf('&pic=') >= 0, '应带 pic 参数');
+  const picPart = c._lastUrl.split('&pic=')[1];
+  assert.strictEqual(decodeURIComponent(picPart), picUrl, 'pic 应为首图直链');
+  // 仍保留正文 title=，且仍不带 url=（仅正文，不生成链接卡片）
+  assert.ok(c._lastUrl.indexOf('title=') === 0 || c._lastUrl.indexOf('https://service.weibo.com/share/share.php?title=') === 0, '应保留 title');
+  assert.ok(c._lastUrl.indexOf('url=') === -1, '仍不应带 url 参数');
+});
+
+t('v1.9.68：无图推文不附加 pic=（仅正文）', () => {
+  const c = buildCtx({ weiboForward: true });
+  const art = mkEl('article'); art._tid = 'TID';
+  art._qall = { 'img[src*="pbs.twimg.com/media"]': [] };   // 无图
+  c.API.forwardToWeibo(art);
+  assert.strictEqual(c._lastUrl.indexOf('&pic='), -1, '无图不应带 pic 参数');
+  assert.ok(c._lastUrl.indexOf('https://service.weibo.com/share/share.php?title=') === 0, '仍为纯正文分享链接');
+});
+
+t('v1.9.68：多图只取第一张', () => {
+  const c = buildCtx({ weiboForward: true });
+  const art = mkEl('article'); art._tid = 'TID';
+  const first = 'https://pbs.twimg.com/media/FIRST.jpg';
+  const second = 'https://pbs.twimg.com/media/SECOND.jpg';
+  art._qall = { 'img[src*="pbs.twimg.com/media"]': [
+    { getAttribute: (k) => (k === 'src' ? first : null) },
+    { getAttribute: (k) => (k === 'src' ? second : null) }
+  ] };
+  c.API.forwardToWeibo(art);
+  const picPart = c._lastUrl.split('&pic=')[1];
+  assert.strictEqual(decodeURIComponent(picPart), first, '应只取第一张');
+  assert.ok(c._lastUrl.indexOf('SECOND') === -1, '不应含第二张图');
+});
+
 /* ---------- 5. 版本 / 文档同步 ---------- */
 console.log('[5] 版本与文档同步');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
@@ -198,14 +238,14 @@ const README = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8');
 const STORE = fs.readFileSync(path.join(__dirname, '../STORE.md'), 'utf8');
 const heads = changelog.split('\n').filter((l) => l.startsWith('## '));
 
-t('manifest 版本 1.9.67', () => assert.strictEqual(manifest.version, '1.9.67'));
-t('CHANGELOG 首项为 v1.9.67', () => assert.strictEqual(heads[0], '## v1.9.67'));
-t('弹窗更新说明含 v1.9.67', () => assert.ok(popupJs.indexOf("'v1.9.67'") >= 0));
-t('README 当前版本行 1.9.67', () => assert.ok(README.indexOf('**当前版本 v1.9.67**') >= 0));
+t('manifest 版本 1.9.68', () => assert.strictEqual(manifest.version, '1.9.68'));
+t('CHANGELOG 首项为 v1.9.68', () => assert.strictEqual(heads[0], '## v1.9.68'));
+t('弹窗更新说明含 v1.9.68', () => assert.ok(popupJs.indexOf("'v1.9.68'") >= 0));
+t('README 当前版本行 1.9.68', () => assert.ok(README.indexOf('**当前版本 v1.9.68**') >= 0));
 t('README 功能表含转发到微博', () => assert.ok(README.indexOf('转发到微博') >= 0));
-t('STORE 包名 1.9.67（商店 + 本地）', () => {
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.67.zip') >= 0, 'STORE 商店包名未更新');
-  assert.ok(STORE.indexOf('x-helper-v1.9.67.zip') >= 0, 'STORE 本地包名未更新');
+t('STORE 包名 1.9.68（商店 + 本地）', () => {
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.68.zip') >= 0, 'STORE 商店包名未更新');
+  assert.ok(STORE.indexOf('x-helper-v1.9.68.zip') >= 0, 'STORE 本地包名未更新');
 });
 t('README 仍保留 v1.9.66 历史修复条目', () => {
   assert.ok(README.indexOf('v1.9.66 修复「翻译失败：Extension context invalidated.」') >= 0, '历史条目被误删');

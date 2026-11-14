@@ -1490,12 +1490,15 @@
     btn.appendChild(el);
   }
 
-  /* ---------- 一键转发到新浪微博（v1.9.67） ----------
-   * 时间线每条推文操作栏末尾加一个「微博」按钮：仅把推文正文通过微博官方
+  /* ---------- 一键转发到新浪微博（v1.9.68：正文 + 首图） ----------
+   * 时间线每条推文操作栏末尾加一个「微博」按钮：把推文正文（及首图）通过微博官方
    * 分享弹窗（service.weibo.com/share/share.php）预填，微博端再点一次「发布」。
-   * 不向 X 发任何额外请求（正文/链接都从已抓到的 DOM/索引取），不接微博私有接口、
-   * 不引入微博登录态；零新增权限。默认关，由 weiboForward 开关控制。
-   * 虚拟列表复用节点时按钮随 scan 重建，点击时实时从当前 DOM 取正文，不会串号。
+   * 不向 X 发任何额外请求（正文/图片都从已抓到的 DOM 取，图片用 pbs.twimg.com 公开
+   * CDN 直链），不接微博私有接口、不引入微博登录态；零新增权限、仍是一键。
+   * 默认关，由 weiboForward 开关控制。
+   * 限制：微博分享弹窗的 pic= 仅支持单张图，故只自动带第一张；视频无对应参数，
+   * 仍只能发文字（视频需下载后手动传，超出本通道能力）。
+   * 虚拟列表复用节点时按钮随 scan 重建，点击时实时从当前 DOM 取正文/图片，不会串号。
    */
   const WB_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:4px;padding:0 12px;height:30px;' +
     'border-radius:999px;border:0;font-size:13px;font-weight:700;letter-spacing:.2px;' +
@@ -1516,7 +1519,18 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  // 仅正文：从推文取纯文本，截断到微博长文安全上限，不留链接/作者
+  // 取推文内第一张图片的公开直链（pbs.twimg.com 无需登录即可访问，微博服务端可抓取并重托管）
+  function firstTweetImageUrl(art) {
+    if (!art || typeof art.querySelectorAll !== 'function') return '';
+    const imgs = art.querySelectorAll('img[src*="pbs.twimg.com/media"]');
+    for (let i = 0; i < imgs.length; i++) {
+      const s = (imgs[i].getAttribute('src') || '').trim();
+      if (s && /^https?:\/\//i.test(s)) return s;   // 取第一张有效图
+    }
+    return '';
+  }
+
+  // 正文（及首图）：从推文取纯文本，截断到微博长文安全上限；有图则补 pic= 参数
   function forwardToWeibo(art) {
     if (!art) return;
     const tid = tweetIdOf(art);
@@ -1529,8 +1543,10 @@
     if (!text) { renderToast('没找到推文正文'); return; }
     const MAX = 1400;                       // 微博长文上限 2000，留余量防分享链接超长
     const title = text.length > MAX ? text.slice(0, MAX) + '…' : text;
-    // 仅正文模式：不传 url → 微博弹窗不生成链接卡片，纯文字发出
-    const url = 'https://service.weibo.com/share/share.php?title=' + encodeURIComponent(title);
+    // 不传 url → 微博弹窗不生成链接卡片，纯文字发出；有首图则带 pic=（仅单张）
+    const base = 'https://service.weibo.com/share/share.php?title=' + encodeURIComponent(title);
+    const pic = firstTweetImageUrl(art);
+    const url = pic ? (base + '&pic=' + encodeURIComponent(pic)) : base;
     const w = window.open(url, '_blank', 'width=615,height=505');
     if (!w) renderToast('已被浏览器拦截，请允许本站的弹出窗口');
   }
@@ -1550,7 +1566,7 @@
     btn.type = 'button';
     btn.className = 'xam-wb-fwd-btn';
     btn.textContent = '微博';
-    btn.title = '把这条推文的正文转发到新浪微博（打开微博分享弹窗，再点一次「发布」）';
+    btn.title = '把这条推文的正文（及首图）转发到新浪微博（打开微博分享弹窗，再点一次「发布」）';
     btn.setAttribute('style', WB_BTN_CSS + wbBtnColors(detectTheme() === 'dark'));
     btn.addEventListener('click', (e) => {
       e.preventDefault();

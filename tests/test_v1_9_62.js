@@ -205,18 +205,18 @@ t('loadStored 首次加载按标记触发清理', () => {
 
 /* ---------- ④ 版本与边界 ---------- */
 
-t('版本 v1.9.67：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.67');
+t('版本 v1.9.68：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.68');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.67');
+  assert.strictEqual(heads[0], '## v1.9.68');
   assert.ok(CHANGELOG.indexOf('误标') >= 0 || CHANGELOG.indexOf('无关注') >= 0, 'CHANGELOG 缺修复说明');
-  assert.ok(popupJs.indexOf("'v1.9.67'") >= 0, '弹窗更新说明没加当前版本');
+  assert.ok(popupJs.indexOf("'v1.9.68'") >= 0, '弹窗更新说明没加当前版本');
   assert.ok(popupJs.indexOf("'v1.9.62'") >= 0, '历史版本字符串不能删');
   assert.ok(popupJs.indexOf("'v1.9.61'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.67**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.68**') >= 0);
   assert.ok(README.indexOf('v1.9.62 修复误标') >= 0, 'README 缺说明');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.67.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.67.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.68.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.68.zip') >= 0);
 });
 
 t('未越界：权限与内容脚本段数不变', () => {

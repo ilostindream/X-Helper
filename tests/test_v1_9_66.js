@@ -122,15 +122,15 @@ t('口径一致：翻译提示与 AI 卡片都指向「刷新」', () => {
 
 /* ---------- 版本与文档同步 ---------- */
 
-t('版本 v1.9.67：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.67');
+t('版本 v1.9.68：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.68');
   const heads = CHANGELOG.split('\n').filter((l) => l.indexOf('## v') === 0);
-  assert.strictEqual(heads[0], '## v1.9.67');
-  assert.ok(popupJs.indexOf("'v1.9.67'") >= 0, '弹窗更新说明没加 v1.9.67');
-  assert.ok(README.indexOf('**当前版本 v1.9.67**') >= 0);
+  assert.strictEqual(heads[0], '## v1.9.68');
+  assert.ok(popupJs.indexOf("'v1.9.68'") >= 0, '弹窗更新说明没加 v1.9.68');
+  assert.ok(README.indexOf('**当前版本 v1.9.68**') >= 0);
   assert.ok(README.indexOf('v1.9.66 修复「翻译失败：Extension context invalidated.」') >= 0);
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.67.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.67.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.68.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.68.zip') >= 0);
 });
 
 t('版本 v1.2.2：manifest / content.js VERSION / background 兜底 / STORE', () => {
