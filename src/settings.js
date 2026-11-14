@@ -100,7 +100,7 @@
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
     weiboForward: false,      // v1.9.67 时间线推文操作栏「微博」按钮：一键把正文转发到新浪微博（官方分享弹窗）
-    bookmarkFolders: true,    // 悬停书签按钮弹出文件夹菜单（选文件夹/看已保存位置/新建）
+    bookmarkFolders: false,   // 悬停书签按钮弹出文件夹菜单（默认关：开启后会调用 X 接口，含写入）
     // 只看未关注（v1.9.39）：首页时间线只保留我未关注账号的推文（默认关）
     onlyUnfollowed: false,
     // 流速过滤（扒 XVM Pro rate-filter）：不满足任一阈值条件的推文整格隐藏
@@ -283,7 +283,7 @@
     s.copyPlainRich = s.copyPlainRich === true;        // v1.9.46 默认关
     s.bookmarkCount = s.bookmarkCount === true;
     s.enterReply = s.enterReply === true;
-    s.bookmarkFolders = s.bookmarkFolders !== false;   // 默认开
+    s.bookmarkFolders = s.bookmarkFolders === true;      // 默认关（v1.9.68 合规校准）
     const rankScopesRaw = (raw && raw.rankScopes && typeof raw.rankScopes === 'object') ? raw.rankScopes : {};
     const rankScopes = {};
     ['home', 'list', 'profile', 'detail'].forEach((k) => {

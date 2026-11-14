@@ -1,5 +1,5 @@
 /* v1.9.26 回归测试：书签文件夹菜单（扒 XVM bookmark-menu.js）
- * 1) 设置：bookmarkFolders 默认开、显式 false 保留、脏值回落到开
+ * 1) 设置：bookmarkFolders 默认关（v1.9.68 合规校准）、显式 true 才开启、脏值回落到关
  * 2) content.js：GraphQL 操作定义 / 同源请求头 / 缓存 / 悬停时序 / 保底流程 / 关闭清理
  * 3) 弹窗与设置页：开关存在且已绑定
  * 4) 用假 fetch 跑真实模块：文件夹列表、包含关系、新建文件夹、移出文件夹
@@ -51,16 +51,19 @@ vm.runInContext(settings, ctx);
 const norm = (raw) => JSON.parse(JSON.stringify(vm.runInContext(
   'window.XAM.settings.normSettings(' + JSON.stringify(raw === undefined ? {} : raw) + ')', ctx)));
 
-t('默认开启书签文件夹菜单', () => {
-  assert.strictEqual(norm({}).bookmarkFolders, true);
+t('默认关闭书签文件夹菜单（v1.9.68 合规校准）', () => {
+  assert.strictEqual(norm({}).bookmarkFolders, false);
+});
+t('显式开启保留', () => {
+  assert.strictEqual(norm({ bookmarkFolders: true }).bookmarkFolders, true);
 });
 t('显式关闭保留', () => {
   assert.strictEqual(norm({ bookmarkFolders: false }).bookmarkFolders, false);
 });
-t('脏值（字符串/数字/null）回落到开启', () => {
-  assert.strictEqual(norm({ bookmarkFolders: 'yes' }).bookmarkFolders, true);
-  assert.strictEqual(norm({ bookmarkFolders: 0 }).bookmarkFolders, true);
-  assert.strictEqual(norm({ bookmarkFolders: null }).bookmarkFolders, true);
+t('脏值（字符串/数字/null）回落到关闭', () => {
+  assert.strictEqual(norm({ bookmarkFolders: 'yes' }).bookmarkFolders, false);
+  assert.strictEqual(norm({ bookmarkFolders: 0 }).bookmarkFolders, false);
+  assert.strictEqual(norm({ bookmarkFolders: null }).bookmarkFolders, false);
 });
 t('其它附加功能默认值未被影响', () => {
   const s = norm({});

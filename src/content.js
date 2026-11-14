@@ -1838,7 +1838,7 @@
       return;
     }
     if (state === 'error') {
-      bkWrap.innerHTML = '<div class="hdr err">读取失败</div><div class="empty">书签文件夹是 X Premium 功能，<br>当前账号可能没有权限，或登录状态已失效。</div>' +
+      bkWrap.innerHTML = '<div class="hdr err">读取失败</div><div class="empty">书签文件夹是 X Premium 功能；<br>可能是没有权限、登录状态失效，或 X 接口变更。<br>可在设置页关闭本功能，不影响其他统计。</div>' +
         '<div class="new"><input class="in" placeholder="重试请直接悬停书签按钮"></div>';
       bkPosition();
       return;
@@ -3777,8 +3777,8 @@ button.act[hidden] { display: none; }
       cfHidden.forEach((rec, id) => {
         if (n++ >= 50) return;
         rows += '<div style="' + rowCss + panelCss + '"><span style="font-weight:700;flex:0 0 auto">@' +
-          (rec.handle || '?') + '</span><span style="opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-          '命中：' + rec.reason + '</span><button data-cfreveal="' + id + '" style="' + btnCss + '">显示</button></div>';
+          esc(rec.handle || '?') + '</span><span style="opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+          '命中：' + esc(rec.reason) + '</span><button data-cfreveal="' + esc(id) + '" style="' + btnCss + '">显示</button></div>';
       });
       if (n > 50) rows += '<div style="font-size:10px;opacity:.5">仅显示前 50 条，其余已隐藏</div>';
       html = '<div style="pointer-events:auto;display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto;padding:6px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);' + panelCss + '">' + rows + '</div>' + html;

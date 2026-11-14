@@ -385,7 +385,7 @@
 
   /* ---------- 悬停详情卡 ---------- */
   let tip = null;
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function accountAge(createdAt, now) {
     const d = new Date(createdAt);
     if (isNaN(d)) return '';
@@ -420,7 +420,7 @@
     }
     if (S.flTags && S.flTags.domain) {
       const doms = P.pickDomains(u.bio, (domScores.get(handle) || {}).s, S.flCustomDomains).slice(0, 2);
-      rows.push(['内容方向', doms.length ? doms.map((x) => x.name).join(' · ') : '<span class="dim">还看不出(多刷几条 TA 的推文)</span>']);
+      rows.push(['内容方向', doms.length ? doms.map((x) => esc(x.name)).join(' · ') : '<span class="dim">还看不出(多刷几条 TA 的推文)</span>']);
     }
     const rel = (u.followedBy && u.iFollow) ? '互相关注' : u.followedBy ? 'TA 关注了你' : u.iFollow ? '你关注了 TA' : '';
     if (rel) rows.push(['关系', rel]);
