@@ -139,12 +139,20 @@
 
   /* ---------- 语言判断（轻量启发式，足够决定「翻不翻」） ---------- */
 
-  function hasCJK(t) { return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(t); }
+  // v1.9.68 修订 3：日文汉字与中文汉字同属 CJK 统一表意文字（\u3400-\u9fff），
+  // 旧 looksTarget() 只查「有没有汉字」，于是整条日文推文被当成「已是简体中文」
+  // 而直接早退不翻译。这里把语言特征收成一份真源，detectLang / looksTarget 共用，
+  // 不再让两套启发式各判各的。
+  const RE_KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f\u3005]/;   // 假名 / 半角片假名 / 々
+  const RE_HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/;
+  const RE_HAN = /[\u3400-\u9fff]/;
+
+  function hasCJK(t) { return RE_HAN.test(t) || RE_KANA.test(t) || RE_HANGUL.test(t); }
 
   function detectLang(t) {
-    if (/[\u3040-\u30ff]/.test(t)) return 'ja';
-    if (/[\uac00-\ud7af]/.test(t)) return 'ko';
-    if (/[\u3400-\u9fff]/.test(t)) return 'zh';
+    if (RE_KANA.test(t)) return 'ja';
+    if (RE_HANGUL.test(t)) return 'ko';
+    if (RE_HAN.test(t)) return 'zh';
     if (/[\u0400-\u04ff]/.test(t)) return 'ru';
     if (/[\u0600-\u06ff]/.test(t)) return 'ar';
     return 'en';
@@ -152,10 +160,15 @@
 
   function looksTarget(t, lang) {
     if (!t) return false;
-    if (lang.indexOf('zh') === 0) return /[\u3400-\u9fff]/.test(t) && !hasOnlyLatn(t);
-    if (lang === 'ja') return /[\u3040-\u30ff]/.test(t);
-    if (lang === 'ko') return /[\uac00-\ud7af]/.test(t);
-    return /^[\x00-\x7F\s]*$/.test(t) && /[A-Za-z]/.test(t);   // en
+    if (lang.indexOf('zh') === 0) {
+      // 只有「判定为中文」才能早退；含假名 / 谚文的日文、韩文一律不算中文。
+      return detectLang(t) === 'zh' && !hasOnlyLatn(t);
+    }
+    if (lang === 'ja') return detectLang(t) === 'ja';
+    if (lang === 'ko') return detectLang(t) === 'ko';
+    // en 不能复用 detectLang：法/德/西等拉丁字母语言都会被它归为 en，
+    // 那样反而会把外文误判成「已是英文」，保留纯 ASCII + 含字母的保守判定。
+    return /^[\x00-\x7F\s]*$/.test(t) && /[A-Za-z]/.test(t);
   }
 
   function hasOnlyLatn(t) {
