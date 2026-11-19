@@ -204,7 +204,9 @@ t('mutObserve 与时间线抓取解耦：只记 bearer/模板，不碰 handleTex
   assert.ok(/mutAuth\(/.test(fn) && /mutFolTpl\s*=\s*u/.test(fn), 'mutObserve 应只记 bearer + 模板');
 });
 t('数据字段含 blue + verified（供认证筛选）', () => {
-  assert.ok(/blue: !!r\.is_blue_verified/.test(inject), '缺 blue');
+  // v1.9.93：蓝V 由 blueRaw 三层兜底得出（顶层 / verification 嵌套 / legacy）
+  assert.ok(/blue: !!blueRaw/.test(inject), '缺 blue');
+  assert.ok(/r\.is_blue_verified !== undefined \? r\.is_blue_verified/.test(inject), '蓝V 未做多层兜底');
   assert.ok(/verified: !!\(r\.verified/.test(inject), '缺 verified');
 });
 t('MAIN world 仅在 REQ 触发，校验消息来源', () => {

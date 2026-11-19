@@ -220,7 +220,7 @@ t('含回复的接口不可用时整轮降级，不再逐个白撞', () => {
 t('反向（我回过谁）只查一次，不按账号重复', () => {
   const body = slice(inj, 'async function mutMyOut', 'async function mutDeep');
   assert.ok(/mutLastTweet\(String\(selfId\)/.test(body), '未读自己的时间线');
-  assert.strictEqual((inj.match(/await mutMyOut\(selfId, out\)/g) || []).length, 1, 'mutMyOut 只应在补查入口调用一次');
+  assert.strictEqual((inj.match(/await mutMyOut\(selfId, out, selfH\)/g) || []).length, 1, 'mutMyOut 只应在补查入口调用一次');
 });
 
 t('补查指令传 items（带 handle，才能对上「我回过谁」）', () => {
@@ -229,7 +229,9 @@ t('补查指令传 items（带 handle，才能对上「我回过谁」）', () =
 });
 
 t('回执带 rep 标记，供上层判断「互动有没有真的统计」', () => {
-  assert.ok(/type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page, rep: mutRepState === 1/.test(inj), '缺少 rep 回执');
+  // v1.9.93：走 v1.1 备用通道也算统计过互动（还有 viaRest 回传）
+  assert.ok(/type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page/.test(inj), '缺少 deepDone 回执');
+  assert.ok(/rep: mutRepState === 1 \|\| viaRest > 0/.test(inj), '缺少 rep 回执');
 });
 
 t('落盘时写入 hasRep，避免「没统计」被下次当成「0 次」', () => {

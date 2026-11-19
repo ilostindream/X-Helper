@@ -31,6 +31,8 @@ function slice(src, start, end) {
 const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
 const ctx = {};
 vm.createContext(ctx);
+// tagFor 里用到 esc()（蓝V 徽章的 title 转义），vm 上下文补一个最小实现
+vm.runInContext('function esc(s){return String(s==null?"":s);}', ctx);
 vm.runInContext(TAG + '\nthis.__t = tagFor;', ctx);
 const tag = ctx.__t;
 
@@ -54,7 +56,7 @@ t('粉丝里我未回关的人标「未回关对方」', () => {
 t('粉丝里的蓝V：关系与蓝V并存，不互相顶掉', () => {
   const h = tag({ id: 'i2', blue: true }, 'followers', CLS);
   assert.ok(h.indexOf('未回关对方') >= 0, '蓝V 把关系标签挤掉了');
-  assert.ok(h.indexOf('蓝V') >= 0, '蓝V 徽标丢了');
+  assert.ok(h.indexOf('mut-vb') >= 0, '蓝V 徽标丢了');
   assert.ok(tag({ id: 'm2', blue: true }, 'followers', CLS).indexOf('互关') >= 0, '互关的蓝V没标互关');
 });
 
@@ -62,9 +64,9 @@ t('报障场景：关注页签里蓝V 也必须标出关系', () => {
   // 用户截图：关注列表里只有「互关」和「蓝V」两种标签，看不出蓝V 里谁没回关我
   const nb = tag({ id: 'n1', blue: true }, 'following', CLS);
   assert.ok(nb.indexOf('未回关') >= 0, '蓝V 未回关我的人没标未回关：' + nb);
-  assert.ok(nb.indexOf('蓝V') >= 0, '蓝V 徽标丢了：' + nb);
+  assert.ok(nb.indexOf('mut-vb') >= 0, '蓝V 徽标丢了：' + nb);
   const mut = tag({ id: 'm1', blue: true }, 'following', CLS);
-  assert.ok(mut.indexOf('互关') >= 0 && mut.indexOf('蓝V') >= 0, '互关的蓝V应同时有两个标签：' + mut);
+  assert.ok(mut.indexOf('互关') >= 0 && mut.indexOf('mut-vb') >= 0, '互关的蓝V应同时有两个标签：' + mut);
   const unk = tag({ id: 'zz', blue: true }, 'following', CLS);
   assert.ok(unk.indexOf('未知') >= 0, '状态未知的蓝V 被猜成了互关：' + unk);
 });

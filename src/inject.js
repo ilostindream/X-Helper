@@ -941,6 +941,12 @@
     const C = r.core || {}, L = r.legacy || {};
     const RP = r.relationship_perspectives || {};
     const RC = r.relationship_counts || {};
+    const VE = r.verification || {};
+    // v1.9.93：蓝V 的位置随接口版本变——GraphQL 新结构在顶层 is_blue_verified，
+    // 旧结构嵌在 verification.is_blue_verified，v1.1 列表接口也有自己的字段。
+    // 只认顶层会出现「粉丝列表里没标蓝V」（用户报的正是这个）。
+    const blueRaw = r.is_blue_verified !== undefined ? r.is_blue_verified
+      : (VE.is_blue_verified !== undefined ? VE.is_blue_verified : L.is_blue_verified);
     let fb = RP.followed_by !== undefined ? RP.followed_by : L.followed_by;
     if (fb === undefined && (r.relationship_perspectives || r.legacy)) fb = false;
     // v1.9.78：账号注册时间（新版在 core.created_at 的 ISO 串，旧版在 legacy.created_at 的
@@ -952,8 +958,8 @@
       handle: String(C.screen_name || L.screen_name || ''),
       name: String(C.name || L.name || ''),
       avatar: String((r.avatar && r.avatar.image_url) || L.profile_image_url_https || ''),
-      blue: !!r.is_blue_verified,
-      verified: !!(r.verified || r.is_verified || L.verified),
+      blue: !!blueRaw,
+      verified: !!(r.verified || r.is_verified || VE.verified || L.verified),
       followers: typeof RC.followers === 'number' ? RC.followers
         : (typeof L.followers_count === 'number' ? L.followers_count : null),
       followedBy: fb === null || fb === undefined ? null : !!fb,
@@ -1015,7 +1021,8 @@
       rest_id: id,
       core: { rest_id: id, screen_name: u.screen_name, name: u.name, created_at: u.created_at },
       legacy: u,
-      is_blue_verified: !!u.is_blue_verified
+      is_blue_verified: (typeof u.is_blue_verified === 'boolean') ? u.is_blue_verified : undefined,
+      verified: !!u.verified
     });
     if (!n) return null;
     // v1.1 的 followed_by 可能不返回；缺字段一律 null，绝不猜成 false
@@ -1138,28 +1145,50 @@
    * 每条请求都很小，但账号多时耗时长：必须可停止、有进度、撞限流能等。
    */
   // UserTweets 的 features 与 Following/Followers 不同且必须成套。
-  // 这里只放一份常用最小集；X 若报「xxx cannot be null」，由 mutLastTweet 自动补字段重试。
+  // v1.9.93：换成 X 现行完整的 40 项（对齐 2026-11 的真实抓包）。原来只有 20 项、
+  // 且其中几个字段已被 X 删除——缺字段会直接 400，表现就是「最后发推时间、
+  // 互动次数一个都没有」。页面模板优先，这份是模板拿不到时的完整兜底。
   const MUT_TWEET_FEATURES = {
     rweb_video_screen_enabled: false,
-    responsive_web_graphql_exclude_directive_enabled: true,
+    rweb_cashtags_enabled: true,
+    profile_label_improvements_pcf_label_in_post_enabled: true,
+    responsive_web_profile_redirect_enabled: true,
+    rweb_tipjar_consumption_enabled: false,
     verified_phone_label_enabled: false,
     creator_subscriptions_tweet_preview_api_enabled: true,
     responsive_web_graphql_timeline_navigation_enabled: true,
-    responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
-    tweetypie_unmention_optimization_enabled: true,
+    premium_content_api_read_enabled: false,
+    communities_web_enable_tweet_community_results_fetch: true,
+    c9s_tweet_anatomy_moderator_badge_enabled: true,
+    responsive_web_grok_analyze_button_fetch_trends_enabled: false,
+    responsive_web_grok_analyze_post_followups_enabled: true,
+    rweb_cashtags_composer_attachment_enabled: true,
+    responsive_web_jetfuel_frame: true,
+    rweb_sports_post_context_enabled: true,
+    responsive_web_grok_share_attachment_enabled: true,
+    responsive_web_grok_annotations_enabled: true,
+    articles_preview_enabled: true,
     responsive_web_edit_tweet_api_enabled: true,
+    rweb_conversational_replies_downvote_enabled: false,
     graphql_is_translatable_rweb_tweet_is_translatable_enabled: true,
     view_counts_everywhere_api_enabled: true,
     longform_notetweets_consumption_enabled: true,
-    responsive_web_twitter_article_tweet_consumption_enabled: false,
-    tweet_awards_web_tipping_enabled: false,
-    longform_notetweets_rich_text_read_enabled: true,
-    longform_notetweets_inline_media_enabled: true,
+    responsive_web_twitter_article_tweet_consumption_enabled: true,
+    content_disclosure_indicator_enabled: true,
+    content_disclosure_ai_generated_indicator_enabled: true,
+    responsive_web_grok_show_grok_translated_post: true,
+    responsive_web_grok_analysis_button_from_backend: true,
+    post_ctas_fetch_enabled: false,
     freedom_of_speech_not_reach_fetch_enabled: true,
     standardized_nudges_misinfo: true,
     tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled: true,
-    rweb_video_timestamps_enabled: true,
-    interactive_text_enabled: false
+    longform_notetweets_rich_text_read_enabled: true,
+    longform_notetweets_inline_media_enabled: false,
+    responsive_web_nested_quote_preview_enabled: true,
+    responsive_web_grok_image_annotation_enabled: true,
+    responsive_web_grok_imagine_annotation_enabled: true,
+    responsive_web_grok_community_note_auto_translation_is_enabled: true,
+    responsive_web_enhance_cards_enabled: false
   };
   // 优先用页面真实 UserTweets 模板里的 features（打开过任意主页就有），更不容易 400
   function mutTweetFeatures(fixed) {
@@ -1287,10 +1316,15 @@
       if (mutStop) return { stop: true };
       if (!qid) return { noQid: true };
     }
+    // v1.9.93：变量对齐 X 现行模板。原来多传了 withV2Timeline（X 已不接受）、
+    // 且三个 with* 全传 false——变量与官方模板对不上也容易 400。
     const vars = {
-      userId: String(userId), count: count, includePromotedContent: false,
-      withQuickPromoteEligibilityTweetFields: false, withVoice: false, withV2Timeline: true
+      userId: String(userId), count: count,
+      includePromotedContent: true,
+      withQuickPromoteEligibilityTweetFields: true,
+      withVoice: true
     };
+    if (wantRep) vars.withCommunity = true;
     const url = location.origin + '/i/api/graphql/' + qid + '/' + op + '?variables=' +
       encodeURIComponent(JSON.stringify(vars)) + '&features=' +
       encodeURIComponent(JSON.stringify(mutTweetFeatures(fixed)));
@@ -1325,13 +1359,110 @@
     const st = mutTweetStat(d, userId, selfId, selfHandle);
     return { ok: true, ts: st.ts, inN: st.inN, inLast: st.inLast, data: d };
   }
+  /* ===== v1.9.93：深度检测的 v1.1 备用通道 =====
+   * GraphQL 的 UserTweets 一旦编号失效、或 features 与 X 现行版本对不上，
+   * 整轮深检就一行数据都没有——用户在界面上看到的就是「最后发推时间、
+   * 互动次数全空」。v1.1 的 statuses/user_timeline.json 与批量取关走同一条通道：
+   * 只要登录态，不需要任何编号。代价是限流更紧，所以只在 GraphQL 连续失败后启用。
+   */
+  // v1.1 时间线数组 → 最后发推时间 + 对方主动与我互动的次数/最近一次。
+  // 判据与 GraphQL 版一致：回复我、@我、提及列表里有我，三条任一成立。
+  function mutStatV11(arr, selfId, selfHandle) {
+    let ts = 0, inN = 0, inLast = 0;
+    const sid = String(selfId || ''), sh = String(selfHandle || '').toLowerCase();
+    const list = (arr || []);
+    for (let i = 0; i < list.length; i++) {
+      const L = list[i];
+      if (!L || typeof L.created_at !== 'string') continue;
+      const at = Date.parse(L.created_at);
+      if (isFinite(at) && at > ts) ts = at;
+      let hit = false;
+      if (sid && String(L.in_reply_to_user_id_str || '') === sid) hit = true;
+      if (sh && String(L.in_reply_to_screen_name || '').toLowerCase() === sh) hit = true;
+      const mn = (L.entities && L.entities.user_mentions) || [];
+      for (let j = 0; j < mn.length; j++) {
+        if (sh && String(mn[j].screen_name || '').toLowerCase() === sh) hit = true;
+      }
+      if (hit) { inN++; if (at > inLast) inLast = at; }
+    }
+    return { ts, inN, inLast };
+  }
+  // v1.1 时间线数组 → 我回复/提及过谁（用于反向算「我主动互动」）
+  function mutOutStatV11(arr) {
+    const map = {};
+    const add = (h, at) => {
+      const k = String(h || '').toLowerCase();
+      if (!k) return;
+      if (!map[k]) map[k] = { n: 0, last: 0 };
+      map[k].n++;
+      if (at > map[k].last) map[k].last = at;
+    };
+    const list = (arr || []);
+    for (let i = 0; i < list.length; i++) {
+      const L = list[i];
+      if (!L) continue;
+      const at = Date.parse(L.created_at) || 0;
+      if (L.in_reply_to_screen_name) add(L.in_reply_to_screen_name, at);
+      const mn = (L.entities && L.entities.user_mentions) || [];
+      for (let j = 0; j < mn.length; j++) add(mn[j].screen_name, at);
+    }
+    return map;
+  }
+  // 走 v1.1 拉某个账号最近 40 条（含回复），算最后发推时间与互动
+  async function mutLastTweetRest(userId, selfHandle) {
+    if (Date.now() < mutRateUntil) {
+      while (!mutStop && Date.now() < mutRateUntil) {
+        const left = Math.ceil((mutRateUntil - Date.now()) / 1000);
+        mutPost({ type: 'deepProgress', done: null, total: null, note: '被 X 限流，还需等待 ' + left + ' 秒（可点停止）' });
+        await mutNap(Math.min(5000, mutRateUntil - Date.now()));
+      }
+      if (mutStop) return { stop: true };
+    }
+    const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?user_id=' +
+      encodeURIComponent(String(userId)) + '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t0 = Date.now();
+    const watch = setInterval(() => { if (mutStop || Date.now() - t0 > 15000) { try { ac && ac.abort(); } catch (e) {} } }, 100);
+    let res = null;
+    try {
+      res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+    } catch (e) { res = null; } finally { clearInterval(watch); }
+    if (mutStop) return { stop: true };
+    if (!res) return { netErr: true };
+    if (res.status === 429) {
+      const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
+      mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
+      return { rate: true };
+    }
+    let j = null;
+    try { j = await res.json(); } catch (e) {}
+    if (!res.ok || !Array.isArray(j)) {
+      const msg = (j && j.errors && j.errors[0] && j.errors[0].message) || '';
+      return { err: 'HTTP ' + res.status + (msg ? ' · ' + String(msg).slice(0, 50) : ''),
+        dead: res.status === 403 || res.status === 404 || res.status === 410 };
+    }
+    const st = mutStatV11(j, mutSelfId(), selfHandle || '');
+    return { ok: true, ts: st.ts, inN: st.inN, inLast: st.inLast, arr: j, via: 'rest' };
+  }
   // 先读我自己最近 40 条：算出「我回复/提及过谁」，一次拿全，避免每个账号各查一遍反向。
-  async function mutMyOut(selfId, out) {
+  async function mutMyOut(selfId, out, selfH) {
     const r = await mutLastTweet(String(selfId), {}, { rep: true });
-    if (r && (r.noQid || r.qidGone)) { mutRepState = -1; return false; }
-    if (!(r && r.ok)) return false;
-    const m = mutMyOutStat(r.data, String(selfId));
-    for (const k in m) if (Object.prototype.hasOwnProperty.call(m, k)) out[k] = m[k];
+    // v1.9.93：GraphQL 不行就改走 v1.1，否则 outN 永远是 0（互动次数只有一半）
+    const put = (m) => {
+      for (const k in m) if (Object.prototype.hasOwnProperty.call(m, k)) out[k] = m[k];
+    };
+    if (r && (r.noQid || r.qidGone)) {
+      mutRepState = -1;
+      const rr = await mutLastTweetRest(String(selfId), selfH);
+      if (rr && rr.ok) { put(mutOutStatV11(rr.arr)); return true; }
+      return false;
+    }
+    if (!(r && r.ok)) {
+      const rr = await mutLastTweetRest(String(selfId), selfH);
+      if (rr && rr.ok) { put(mutOutStatV11(rr.arr)); return true; }
+      return false;
+    }
+    put(mutMyOutStat(r.data, String(selfId)));
     return true;
   }
   // 逐个补查。items 由上层（mutual.js 的 PURE 筛选）算好传进来，注入层不复制筛选口径。
@@ -1356,48 +1487,97 @@
     let outOk = false;
     if (selfId) {
       mutPost({ type: 'deepProgress', done: null, total: total, note: '先读我自己最近的回复，算出「我回过谁」…' });
-      outOk = await mutMyOut(selfId, out);
+      outOk = await mutMyOut(selfId, out, selfH);
       if (mutStop) { mutPost({ type: 'deepDone', map, outOk, aborted: true, total, page: !!page }); return; }
     }
     const fixed = {};
     let fixedN = 0, rediscovered = false, fails = 0, err = '';
+    // v1.9.93：GraphQL 连续失败就切 v1.1 备用通道。原来 GraphQL 一挂整轮就是空的，
+    // 界面上「最后发推时间 / 互动次数」全无数据 —— 用户以为功能坏了。
+    let restMode = false, restDead = false, gqlFails = 0, viaRest = 0, firstErr = '';
+    const put = (it, r) => {
+      const h = String(it.handle || '').toLowerCase();
+      const mine = h ? out[h] : null;
+      map[it.id] = {
+        ts: r.ts, inN: r.inN, inLast: r.inLast,
+        outN: mine ? mine.n : 0, outLast: mine ? mine.last : 0
+      };
+      fails = 0;
+    };
     for (let i = 0; i < total && !mutStop; i++) {
       const it = list[i];
       const rep = mutRepState !== -1;
       const opt = { rep: rep, selfId: selfId, selfHandle: selfH };
-      let r = await mutLastTweet(it.id, fixed, opt);
+      let r = restMode ? await mutLastTweetRest(it.id, selfH) : await mutLastTweet(it.id, fixed, opt);
       // 限流（已等过）或网络抖动再给一次机会，别把账号白白算成「查不到」
-      if (!r.stop && (r.rate || r.netErr)) r = await mutLastTweet(it.id, fixed, opt);
+      if (!r.stop && (r.rate || r.netErr)) {
+        r = restMode ? await mutLastTweetRest(it.id, selfH) : await mutLastTweet(it.id, fixed, opt);
+      }
       if (r.stop) break;
-      if (r.noQid) {
-        // 含回复版找不到编号 → 整轮降级；降级后连 UserTweets 都没有才算失败
-        if (rep) { mutRepState = -1; i--; continue; }
-        err = '找不到查推文的接口编号（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
-        break;
+      if (restMode) {
+        // ---- v1.1 通道 ----
+        if (r.dead) {
+          restMode = false; restDead = true;
+          err = '备用通道也不可用（' + (r.err || 'HTTP 错误') + '），本次只查到 ' + Object.keys(map).length + ' 个';
+          break;
+        }
+        if (r.ok && typeof r.ts === 'number') { viaRest++; put(it, r); }
+        else if (++fails >= 8) { err = '连续 8 个账号查询失败，已停止补查'; break; }
+      } else {
+        // ---- GraphQL 通道 ----
+        if (r.noQid) {
+          // 含回复版找不到编号 → 整轮降级；降级后连 UserTweets 都没有才算失败
+          if (rep) { mutRepState = -1; i--; continue; }
+          // v1.9.93：连编号都找不到时不再直接收工，改走备用通道
+          if (!restDead) {
+            restMode = true;
+            mutPost({ type: 'deepProgress', done: null, total: total, note: '找不到接口编号，改用备用通道…' });
+            i--; continue;
+          }
+          err = '找不到查推文的接口编号（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
+          break;
+        }
+        if (r.qidGone) {
+          if (r.missing && fixedN < 4) { fixedN++; fixed[r.missing] = true; i--; continue; }
+          if (rep) { mutRepState = -1; i--; continue; }
+          if (!rediscovered) { rediscovered = true; await mutDiscoverQidOp('UserTweets', true); i--; continue; }
+          if (!restDead) {
+            restMode = true;
+            firstErr = firstErr || '接口编号已失效';
+            mutPost({ type: 'deepProgress', done: null, total: total, note: '接口编号失效，改用备用通道…' });
+            i--; continue;
+          }
+          err = '查最后发推时间的接口已失效（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
+          break;
+        }
+        if (r.ok && typeof r.ts === 'number') { put(it, r); }
+        else {
+          // 其它失败（400 / 403 / 结构不符）：攒 2 次就切备用通道，
+          // 不再让一个坏掉的 GraphQL 把整轮深检拖成空结果
+          gqlFails++;
+          if (!firstErr) firstErr = r.err || r.msg || '查询失败';
+          if (gqlFails >= 2 && !restDead) {
+            restMode = true;
+            mutPost({ type: 'deepProgress', done: null, total: total, note: 'GraphQL 查不到（' + firstErr + '），改用备用通道…' });
+            i--; continue;
+          }
+          if (++fails >= 8) { err = '连续 8 个账号查询失败，已停止补查' + (firstErr ? '（' + firstErr + '）' : ''); break; }
+        }
       }
-      if (r.qidGone) {
-        if (r.missing && fixedN < 4) { fixedN++; fixed[r.missing] = true; i--; continue; }
-        if (rep) { mutRepState = -1; i--; continue; }
-        if (!rediscovered) { rediscovered = true; await mutDiscoverQidOp('UserTweets', true); i--; continue; }
-        err = '查最后发推时间的接口已失效（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
-        break;
-      }
-      if (r.ok && typeof r.ts === 'number') {
-        const h = String(it.handle || '').toLowerCase();
-        const mine = h ? out[h] : null;
-        map[it.id] = {
-          ts: r.ts, inN: r.inN, inLast: r.inLast,
-          outN: mine ? mine.n : 0, outLast: mine ? mine.last : 0
-        };
-        fails = 0;
-      } else if (++fails >= 8) { err = '连续 8 个账号查询失败，已停止补查'; break; }
       // 每 5 个报一次进度：设置页靠这次写盘判断「没卡死」，别报太稀
       if ((i + 1) % 5 === 0 || i === total - 1) {
         mutPost({ type: 'deepProgress', done: i + 1, total: total });
       }
       if (!mutStop && i < total - 1) await mutNap(mutGapDeep());
     }
-    mutPost({ type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page, rep: mutRepState === 1 });
+    if (!err && !Object.keys(map).length && firstErr) {
+      err = '一个账号也没查到（' + firstErr + '）';
+    }
+    mutPost({
+      type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page,
+      // viaRest > 0 时说明这批数据是走备用通道拿到的（界面会注明）
+      rep: mutRepState === 1 || viaRest > 0, viaRest: viaRest
+    });
   }
 
   // 从关注/粉丝页 DOM 读列表总数（对齐参考扩展），读不到返回 0，仅用于进度显示
