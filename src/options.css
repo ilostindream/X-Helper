@@ -280,10 +280,25 @@ output { color: var(--blue-d); font-weight: 600; }
 .mut-tag.warn { border-color:#e6b800; color:#9a7000; }
 .mut-tag.star { border-color:#e6b800; color:#a87800; }
 .mut-empty { padding:24px 0; text-align:center; color:var(--tx2); font-size:12px; }
-.mut-pg { display:flex; gap:8px; align-items:center; justify-content:center; padding:10px 0; font-size:12px; }
+.mut-pg { display:flex; gap:8px; align-items:center; justify-content:center; padding:10px 0; font-size:12px; flex-wrap:wrap; }
 .mut-pg button { font:inherit; font-size:12px; padding:3px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
 .mut-pg button:disabled { opacity:.45; cursor:not-allowed; }
 /* v1.9.81：全选本页靠左，翻页控件仍居中 */
 .mut-pg .mut-pgall { margin-right:auto; }
 /* v1.9.83：补查本页更新，靠右侧（与全选本页分列两端） */
 .mut-pg .mut-pgdeep { margin-left:auto; }
+/* v1.9.84：跳页输入。窄框 + 隐藏 number 的上下箭头，免得把分页栏撑歪 */
+.mut-pgjump { display:inline-flex; align-items:center; gap:5px; color:var(--tx2); }
+.mut-pgjump input {
+  width:54px; font:inherit; font-size:12px; padding:2px 6px; text-align:center;
+  border-radius:6px; border:1px solid var(--line); background:transparent; color:var(--tx);
+}
+.mut-pgjump input:focus { outline:none; border-color:var(--blue); }
+.mut-pgjump input::-webkit-outer-spin-button,
+.mut-pgjump input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+/* v1.9.85：诊断说明里内嵌的「打开我的粉丝页」小按钮 */
+.mut-openfan {
+  font:inherit; font-size:12px; padding:1px 9px; margin:0 2px; cursor:pointer;
+  border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--blue);
+}
+.mut-openfan:hover { border-color:var(--blue); }

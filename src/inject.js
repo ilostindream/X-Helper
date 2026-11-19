@@ -1252,7 +1252,7 @@
     // v1.9.82：截断必须被识别出来。原来「本页没新增」直接当「读完了」，
     // 粉丝列表被反爬降级成重复页/空页时，会静默停在一两百条，
     // 于是「我未回关对方」「曾互关」这两个分类恒为 0，看起来像算错了。
-    let truncated = false, emptyRetry = 0, pages = 0, lastRaw = 0;
+    let truncated = false, emptyRetry = 0, pages = 0, lastRaw = 0, endReason = '', emptyAt = 0;
     while (!mutStop) {
       page++;
       // 发请求前先报一次页码，避免单页超时的几十秒里进度像静止
@@ -1263,7 +1263,7 @@
         const sec = Math.max(0, Math.ceil((mutRateUntil - Date.now()) / 1000));
         const tip = r.rate ? (sec > 0 ? '被 X 限流，' + sec + ' 秒后自动继续…' : '被 X 限流，稍后自动继续…') : '网络波动，重试中…';
         mutPost({ type: 'progress', count: order.length, total: total, note: tip });
-        if (++errs >= 4) return { list: order.map((id) => all[id]), err: '多次请求失败' };
+        if (++errs >= 4) return { list: order.map((id) => all[id]), err: '多次请求失败', endReason: 'rate' };
         continue;
       }
       if (r.qidGone) {
@@ -1280,15 +1280,14 @@
         if (!rediscovered) { rediscovered = true; qid = await mutDiscoverQidOp(op, true); continue; }
         return {
           list: order.map((id) => all[id]),
+          endReason: 'qid',
           err: (op === 'Followers' ? '粉丝' : '关注') + '列表接口编号已失效，X 改版后需要重新获取。' +
             '请先在 X 打开你的' + (op === 'Followers' ? '粉丝' : '关注') + '列表页停留几秒，再回来点检测。' +
             (r.diag ? '（' + r.diag + '）' : '')
         };
       }
-      if (r.err) return { list: order.map((id) => all[id]), err: r.err + (r.diag ? '（' + r.diag + '）' : '') };
+      if (r.err) return { list: order.map((id) => all[id]), err: r.err + (r.diag ? '（' + r.diag + '）' : ''), endReason: 'err' };
       errs = 0;
-      pages++;
-      lastRaw = r.raw || 0;
       const before = order.length;
       const pageUsers = r.users || [];
       for (let i = 0; i < pageUsers.length; i++) {
@@ -1299,38 +1298,52 @@
       if (!order.length && !r.raw) {
         // v1.9.76：接口 200 但一个用户都没解析出来，说明返回结构与预期不符（X 改版）。
         // 以前这种情况会静默当成「读完了 0 人」，用户只看到空结果，不知道发生了什么。
-        return { list: [], err: '接口返回成功但没识别到用户数据（' + (r.diag || '无原始数据') + '），X 可能已改版' };
+        return { list: [], err: '接口返回成功但没识别到用户数据（' + (r.diag || '无原始数据') + '），X 可能已改版', endReason: 'parse' };
       }
       const progressed = order.length > before;
       if (!progressed) {
         // 本页没有新增：可能真到底，也可能是被反爬降级成重复页/空页。
-        // 同一个游标再试两次（X 偶尔先回一次空的），仍无新增才停。
-        if (emptyRetry < 2 && cursor && !mutStop) {
+        // v1.9.85：原来只重试 2 次共 1.6 秒——对 X 的软限流来说等于没等。
+        // 参考扩展（unfollow-tracker）在列表页用滚动兜底，本质也是「等 X 缓过来」；
+        // 这里改成 1s → 4s → 12s 三段退避，仍无新增才认定翻不动了。
+        if (emptyRetry < 3 && !mutStop) {
+          const wait = [1000, 4000, 12000][emptyRetry] || 12000;
           emptyRetry++;
           mutPost({
             type: 'progress', count: order.length, total: total,
-            note: note + '（本页无新增，重试 ' + emptyRetry + '/2）'
+            note: note + '（第 ' + page + ' 页返回空，' + Math.round(wait / 1000) +
+              ' 秒后重试 ' + emptyRetry + '/3）'
           });
-          await mutNap(800);
+          await mutNap(wait);
+          if (mutStop) break;
+          page--;          // 同一页重试，页码不前进（诊断里的「第 N 页起」才准）
           continue;
         }
         finished = true;
+        emptyAt = page;
         // 还有下一页游标却没拿到新数据 → 不是真到底，是截断
         if (r.cursor && r.cursor !== cursor) truncated = true;
+        endReason = truncated ? 'empty' : 'no-cursor';
         break;
       }
       emptyRetry = 0;
-      if (!r.cursor) { finished = true; break; }        // 真的没有下一页
+      pages++;
+      lastRaw = r.raw || 0;
+      if (!r.cursor) { finished = true; endReason = 'no-cursor'; break; }   // 真的没有下一页
       if (r.cursor === cursor) {                        // 游标没前进 = 翻不动了
         finished = true;
         truncated = total > 0 ? order.length < total * 0.9 : false;
+        endReason = 'cursor-same';
         break;
       }
       cursor = r.cursor;
     }
     return {
       list: order.map((id) => all[id]), aborted: mutStop, complete: finished,
-      truncated: truncated, pages: pages, lastRaw: lastRaw
+      truncated: truncated, pages: pages, lastRaw: lastRaw,
+      // v1.9.85：把「为什么停下来」带回上层——用户看到 218/12000 时需要知道
+      // 是真到底、还是第 N 页起被 X 判成空页（限流），两者的处理完全不同。
+      endReason: mutStop ? 'stop' : (endReason || 'unknown'), emptyAt: emptyAt
     };
   }
 
@@ -1424,7 +1437,8 @@
         if (!fb.err && fb.list.length) {
           const merged = mutMergeLists(following.list, fb.list);
           following = Object.assign({}, following, {
-            list: merged, truncated: following.total > 0 && merged.length < following.total * 0.9
+            list: merged, truncated: following.total > 0 && merged.length < following.total * 0.9,
+            endReason: 'scroll'
           });
         }
       }
@@ -1442,7 +1456,8 @@
         if (!fb.err && fb.list.length) {
           const merged = mutMergeLists(followers.list, fb.list);
           followers = Object.assign({}, followers, {
-            list: merged, truncated: followers.total > 0 && merged.length < followers.total * 0.9
+            list: merged, truncated: followers.total > 0 && merged.length < followers.total * 0.9,
+            endReason: 'scroll'
           });
         }
       }
@@ -1470,6 +1485,11 @@
         folPages: (following && following.pages) || 0,
         fanPages: (followers && followers.pages) || 0,
         fanLastRaw: (followers && followers.lastRaw) || 0,
+        // v1.9.85：停下来是因为「真到底」还是「第 N 页起返回空」——诊断要能分辨
+        folEnd: (following && following.endReason) || '',
+        fanEnd: (followers && followers.endReason) || '',
+        folEmptyAt: (following && following.emptyAt) || 0,
+        fanEmptyAt: (followers && followers.emptyAt) || 0,
         // v1.9.81：勾了「超过 1 年未更新」时告诉上层「列表读完还要补查最后发推时间」，
         // 让设置页别收尾、继续显示「停止检测」，等 deepDone 再结束。
         deep: !!wantDeep && !fatal && !mutStop && hasData,

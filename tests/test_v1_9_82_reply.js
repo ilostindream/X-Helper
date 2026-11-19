@@ -271,10 +271,11 @@ t('没有 cursor-bottom 时退回 Bottom 游标，没有则 null', () => {
   assert.strictEqual(cur({ a: { cursorType: 'Top', value: 'T' } }), null);
 });
 
-t('本页无新增不再直接当成读完，而是先重试', () => {
+t('本页无新增不再直接当成读完，而是先退避重试', () => {
   const body = slice(inj, 'async function mutFetchListPage', 'async function mutScan');
-  assert.ok(/emptyRetry < 2/.test(body), '缺少重试');
-  assert.ok(/本页无新增，重试/.test(body), '重试无提示');
+  // v1.9.85：重试次数从 2 提到 3，间隔 1s → 4s → 12s（1.6 秒对 X 的软限流等于没等）
+  assert.ok(/emptyRetry < 3/.test(body), '缺少重试');
+  assert.ok(/页返回空，/.test(body) && /秒后重试/.test(body), '重试无提示');
   assert.ok(!/order\.length === before\) \{ finished = true; break; \}/.test(body), '仍在静默 break');
 });
 

@@ -1122,14 +1122,24 @@
           // 缓存命中且该 tab 仍在：直接用，避免每次都广播
           if (xTabId != null && list.some((t) => t.id === xTabId)) { cb(xTabId); return; }
           xTabId = null;
-          let left = list.length, found = null;
-          const finish = () => cb(found);
+          let left = list.length, found = null, onList = null;
+          // v1.9.85：有多个 X 标签页时，优先挑正停在关注/粉丝页的那个——
+          // 滚动兜底只在这两个页面能生效，挑错页面等于白跑一遍。
+          const isListPath = (p) => /^\/[^/]+\/(following|followers)\/?$/i.test(String(p || ''));
+          const finish = () => {
+            const pick = onList != null ? onList : found;
+            if (pick != null) xTabId = pick;
+            cb(pick);
+          };
           if (!left) { finish(); return; }
           list.forEach((t) => {
             try {
               chrome.tabs.sendMessage(t.id, { type: 'xam_mutual_cmd', cmd: 'ping' }, (r) => {
                 void chrome.runtime.lastError;
-                if (r && r.ok === true && found == null) { found = t.id; xTabId = t.id; }
+                if (r && r.ok === true) {
+                  if (isListPath(r.path)) { if (onList == null) onList = t.id; }
+                  else if (found == null) found = t.id;
+                }
                 if (--left === 0) finish();
               });
             } catch (e) { if (--left === 0) finish(); }
@@ -1371,7 +1381,30 @@
         '<button id="mutPgPrev"' + (page <= 0 ? ' disabled' : '') + '>上一页</button>' +
         '<span>' + (page + 1) + ' / ' + total + '</span>' +
         '<button id="mutPgNext"' + (page >= total - 1 ? ' disabled' : '') + '>下一页</button>' +
+        // v1.9.84：列表可能上百页（3000 人大约 60 页，关注多的更多），一路点「下一页」不现实。
+        // 加「跳至第 N 页」+「尾页」：输入框回车或失焦即跳，越界值由 goPage 夹到合法范围。
+        '<span class="mut-pgjump">跳至<input id="mutPgInput" type="number" min="1" max="' + total +
+          '" value="' + (page + 1) + '" inputmode="numeric" aria-label="跳转到第几页">页</span>' +
+        '<button id="mutPgLast"' + (page >= total - 1 ? ' disabled' : '') + '>尾页</button>' +
         deepBtn;
+      // 统一入口：夹到 [1, total] 再换算成 0 基下标；没变化时顺手把输入框改回规范值
+      const goPage = (n) => {
+        const p = Math.min(Math.max(1, Math.floor(Number(n) || 1)), total) - 1;
+        if (p === page) {
+          const inp = mut('mutPgInput');
+          if (inp) inp.value = String(page + 1);
+          return;
+        }
+        page = p; render();
+      };
+      const jin = mut('mutPgInput');
+      if (jin) {
+        jin.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); goPage(jin.value); }
+        });
+        jin.addEventListener('change', () => goPage(jin.value));
+      }
+      mut('mutPgLast').addEventListener('click', () => goPage(total));
       const dp = pg.querySelector('[data-deep]');
       if (dp) dp.addEventListener('click', () => {
         // 有没查过的就只查这些；全都查过了就整页重查（用户可能想看最新的）
@@ -1412,12 +1445,38 @@
       const dg = mut('mutDiag');
       if (dg) {
         const g = ST && ST.diag;
-        dg.textContent = g ? ('本次读到：关注 ' + g.fol + (g.folTotal ? '/' + g.folTotal : '') +
-          ' · 粉丝 ' + g.fan + (g.fanTotal ? '/' + g.fanTotal : '') +
-          ' · 互关 ' + g.mutual + ' · 未回关我 ' + g.notback +
-          ' · 我未回关 ' + g.idont + ' · 曾互关 ' + g.ever +
-          (g.complete ? '' : '　（列表未读全）')) : '';
+        if (!g) dg.textContent = '';
+        else {
+          // v1.9.85：把「为什么停下来」翻成人话。只写「未读全」等于没说，
+          // 「第 N 页起返回空」和「已到底」需要完全不同的处置。
+          const whyTxt = (end, emptyAt) => {
+            switch (String(end || '')) {
+              case 'empty': return (emptyAt ? '第 ' + emptyAt + ' 页起返回空' : '中途返回空') + '，疑似被 X 限流';
+              case 'cursor-same': return '翻页游标不前进（X 侧不再给下一页）';
+              case 'no-cursor': return '已读到最后一页';
+              case 'scroll': return '已用滚动补齐';
+              case 'rate': return '被 X 限流';
+              case 'qid': return '接口编号失效，需重新获取';
+              case 'parse': return '返回结构异常，X 可能改版';
+              case 'err': return '请求出错';
+              case 'stop': return '已手动停止';
+              default: return '';
+            }
+          };
+          let line = '本次读到：关注 ' + g.fol + (g.folTotal ? '/' + g.folTotal : '') +
+            ' · 粉丝 ' + g.fan + (g.fanTotal ? '/' + g.fanTotal : '') +
+            ' · 互关 ' + g.mutual + ' · 未回关我 ' + g.notback +
+            ' · 我未回关 ' + g.idont + ' · 曾互关 ' + g.ever;
+          const fw = whyTxt(g.fanEnd, g.fanEmptyAt);
+          if (fw && g.fanEnd !== 'no-cursor') line += '　（粉丝' + fw + '）';
+          if (!g.complete && !fw) line += '　（列表未读全）';
+          dg.textContent = line;
+        }
       }
+      // v1.9.85：粉丝列表被截断又不在粉丝页时，滚动兜底用不上——给一个直达入口，
+      // 别让用户自己去翻 X 的菜单。点开会新开标签页，本页的设置不会丢。
+      const ofw = mut('mutOpenFanWrap');
+      if (ofw) ofw.hidden = !(ST && ST.diag && !ST.diag.complete && ST.me);
       // v1.9.75：storage 里的 scanning 是持久值，页面刷新/扩展重载/请求挂死后会残留成僵尸。
       // 超过 90 秒没有任何进度写入，就认定上次检测已中断，恢复「开始检测」并把话说清楚。
       const stale = !!(ST && ST.scanning && (!ST.savedAt || Date.now() - ST.savedAt > 90000));
@@ -1465,6 +1524,20 @@
       });
     });
     mut('mutRefresh').addEventListener('click', () => { loadAndRender(); reconcileScanning(); });
+    // v1.9.85：一键打开自己的粉丝页。滚动兜底只在那两个页面能生效，
+    // 而大多数人是在设置页点检测——不给入口，这条兜底等于永远触发不了。
+    mut('mutOpenFan').addEventListener('click', () => {
+      const me = String((ST && ST.me) || '').replace(/^@/, '');
+      if (!me) {
+        setStatusText('还不知道你的账号：请先在 X 打开一次自己的主页，再回来检测一次');
+        return;
+      }
+      xTabId = null;   // 让下次扫描重新探测，优先挑停在列表页的那个标签页
+      try {
+        chrome.tabs.create({ url: 'https://x.com/' + encodeURIComponent(me) + '/followers' });
+        setStatusText('已在新标签页打开你的粉丝页；停留几秒让它加载，再回本页点「开始检测」');
+      } catch (e) { setStatusText('打开失败：' + String(e)); }
+    });
     mut('mutBulk').addEventListener('click', () => {
       const ids = Array.from(selected);
       if (!ids.length) return;

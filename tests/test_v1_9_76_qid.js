@@ -55,6 +55,7 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
       mutFeatures: () => ({}),
       mutDiscoverQidOp: async () => { calls.discover++; return 'fake-qid'; },
       mutPost: (m) => calls.posts.push(m),
+      mutNap: async () => {},
       mutListTotal: () => 100,
       // 两次都返回 400 且无 missing 字段 —— 旧代码第二次会落到 r.users.length 抛 TypeError
       mutFollowPage: async () => { calls.pages++; return { qidGone: true, msg: 'bad request', diag: 'HTTP 400 · bad request' }; }
@@ -76,6 +77,7 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
       mutFeatures: () => ({}),
       mutDiscoverQidOp: async () => 'q',
       mutPost: () => {},
+      mutNap: async () => {},
       mutListTotal: () => 0,
       mutFollowPage: async () => ({ cursor: 'c1', raw: 3 }) // 故意不给 users
     };

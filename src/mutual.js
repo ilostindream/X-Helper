@@ -406,8 +406,14 @@
       fanLastRaw: Number(d.fanLastRaw || 0),
       mutual: c.mutual.length, notback: c.notback.length,
       idont: c.idont.length, ever: c.ever.length, star: c.star.length,
-      complete: !!d.complete, aborted: !!d.aborted
+      complete: !!d.complete, aborted: !!d.aborted,
+      // v1.9.85：列表是「真到底」还是「第 N 页起返回空」，诊断行要能分辨
+      folEnd: String(d.folEnd || ''), fanEnd: String(d.fanEnd || ''),
+      fanEmptyAt: Number(d.fanEmptyAt || 0), folEmptyAt: Number(d.folEmptyAt || 0)
     };
+    // v1.9.85：记下自己的 handle，设置页要用它拼「打开我的粉丝页」的链接
+    const me = selfHandle();
+    if (me) ST.me = me;
     // 读到的明显少于页面显示的总数 → 大概率被限流/接口截断，必须说清楚，不能让人以为「就这么点」
     const miss = (got, tot, label, trunc) => {
       if (got > 0 && tot > 0 && got < tot * 0.9) {
@@ -578,7 +584,9 @@
       else if (cmd === 'ignore') ignoreUser(msg.id);
       else if (cmd === 'star') toggleStar(msg.id);
       else if (cmd === 'state') loadState().then((st) => { if (reply) reply({ ok: true, data: st }); return undefined; });
-      else if (cmd === 'ping') { if (reply) reply({ ok: true, enabled: enabled, scanning: scanning }); }
+      else if (cmd === 'ping') {
+        if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, path: String(location.pathname || '') });
+      }
       // v1.9.75：设置页用它校正僵尸状态——以页面里真实运行态为准，而不是只信 storage
       else if (cmd === 'stat') { if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, progress: lastProgress }); }
       return true;
