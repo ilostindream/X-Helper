@@ -400,17 +400,28 @@
 
   const origFetch = window.fetch;
   if (typeof origFetch === 'function') {
-    window.fetch = function (input) {
+    window.fetch = function (input, init) {
       const p = origFetch.apply(this, arguments);
       try {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
+        // v1.9.73：在页面真实请求上观测 bearer / Following 模板，供关系手帐解析
+        // queryId + features。原 mutObserve 只定义未调用，是死代码，导致 features 传空 {}。
+        if (url && API_RE.test(url)) {
+          mutObserve(url, (init && init.headers) || (input && input.headers));
+        }
         // v1.9.70：关系手帐与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
         // bearer / queryId 全部在用户点「开始检测」后由 mutScan 自主发现。
         if (API_RE.test(url)) {
           p.then((res) => {
             try {
               // 读文本再判定，比直接 clone().json() 更耐操，也不会因非 JSON 抛错
-              res.clone().text().then((t) => handleText(t, url)).catch(() => {});
+              res.clone().text().then((t) => {
+                handleText(t, url);
+                // v1.9.73：滚动兜底激活时，被动收集页面自己翻页加载的列表用户
+                if (mutScrollState.active && /\/(Following|Followers)(?:\?|$)/i.test(url)) {
+                  try { mutScrollCollect(JSON.parse(t)); } catch (e) {}
+                }
+              }).catch(() => {});
             } catch (e) {
               /* ignore */
             }
@@ -433,6 +444,8 @@
     XHR.prototype.open = function (method, url) {
       try {
         this.__xamUrl = url;
+        // v1.9.73：XHR 路径也观测 Following 模板（部分 X 版本走 XHR）
+        if (url && API_RE.test(String(url))) mutObserve(String(url), null);
       } catch (e) {
         /* ignore */
       }
@@ -621,8 +634,10 @@
   const MUT_FALLBACK_QID_FOLLOWERS = 'V8K8fRd84bW0k26Zl2nW2w'; // Followers 兜底（可能随 X 版本失效）
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
-  let mutBearer = null, mutTpl = null, mutQid = null, mutRateUntil = 0;
+  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutQid = null, mutRateUntil = 0;
   let mutStop = false, mutScanning = false;
+  // v1.9.73：滚动兜底（仅快速模式失败且正好在列表页时启用，不改前台 UI）
+  let mutScrollState = { active: false, op: '', all: {}, seq: 0 };
 
   const mutPost = (data) => { try { window.postMessage(Object.assign({ source: MUT_RES }, data), '*'); } catch (e) {} };
   const mutCookie = (k) => {
@@ -646,12 +661,38 @@
     } catch (e) {}
     if (v && /^Bearer /i.test(v)) mutBearer = v;
   }
-  // 复用最外层 fetch 劫持的同一观测点，记录 Following 请求模板（queryId + features）
+  // 复用最外层 fetch 劫持的同一观测点，记录 Following / Followers 请求模板（queryId + features）
   function mutObserve(reqUrl, init) {
     try {
       mutAuth(init && init.headers);
-      if (reqUrl && MUT_FOLLOW_RE.test(String(reqUrl))) mutTpl = String(reqUrl);
+      if (!reqUrl) return;
+      const u = String(reqUrl);
+      if (/\/(graphql\/[^/?]+)\/(Following|Followers)(?:\?|$)/i.test(u)) {
+        mutFolTpl = u; // 最近的列表请求模板（含真实 features）
+        if (/\/Following(?:\?|$)/i.test(u)) mutTpl = u;
+      }
     } catch (e) {}
+  }
+  // 从页面真实请求模板解析 features；解析不到给最小可用集合，绝不传空 {}。
+  // Following / Followers 共用一份 features（X 两端结构一致），模板来自最近一次列表请求。
+  function mutFeatures() {
+    const tpl = mutFolTpl || mutTpl;
+    if (tpl) {
+      try {
+        const f = new URL(tpl, location.origin).searchParams.get('features');
+        if (f) {
+          const o = JSON.parse(f);
+          if (o && typeof o === 'object' && Object.keys(o).length) return o;
+        }
+      } catch (e) {}
+    }
+    // X 现行 Following/Followers 必需的最低 features，缺这些会返回 400
+    return {
+      rweb_modules_enabled: true,
+      responsive_web_graphql_exclude_directive_enabled: true,
+      verified_phone_label_enabled: false,
+      responsive_web_home_pinned_timelines_enabled: true
+    };
   }
   function mutHeaders() {
     const ct0 = mutCookie('ct0');
@@ -668,8 +709,9 @@
   async function mutDiscoverQidOp(op, force) {
     const key = 'xam_mut_qid_' + op;
     if (!force) {
-      if (op === 'Following' && mutTpl) {
-        const q = (mutTpl.match(/\/graphql\/([^/?]+)\/Following/) || [])[1];
+      const tpl = op === 'Following' ? mutTpl : mutFolTpl;
+      if (tpl) {
+        const q = (tpl.match(new RegExp('/graphql/([^/?]+)/' + op)) || [])[1];
         if (q) return q;
       }
       if (op === 'Following' && mutQid) return mutQid;
@@ -790,7 +832,12 @@
     try { d = await res.json(); } catch (e) {}
     if (!res.ok || !d || !d.data) {
       const msg = (d && d.errors && d.errors[0] && d.errors[0].message) || '';
-      if (res.status === 400 || res.status === 404) return { qidGone: true, msg };
+      if (res.status === 400 || res.status === 404) {
+        // v1.9.73：X 提示缺少必需 features（如 "Field ... cannot be null"），把字段名回报给上层补进 features 重试
+        const miss = msg.match(/cannot be null:\s*([^\s.]+)/i) || msg.match(/([\w_]+)\s+cannot be null/i);
+        if (miss && miss[1]) return { qidGone: true, msg, missing: miss[1] };
+        return { qidGone: true, msg };
+      }
       return { err: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 60) : '') };
     }
     const raw = [];
@@ -803,16 +850,46 @@
     return { users, cursor: mutCursor(d, 0), raw: raw.length };
   }
 
+  // 从关注/粉丝页 DOM 读列表总数（对齐参考扩展），读不到返回 0，仅用于进度显示
+  function mutListTotal(op) {
+    try {
+      const links = document.querySelectorAll('a[href$="/following"], a[href$="/followers"], a[href*="/following/"], a[href*="/followers/"]');
+      const want = op === 'Following' ? /\/following/i : /\/followers/i;
+      for (let i = 0; i < links.length; i++) {
+        const a = links[i];
+        if (!want.test(a.getAttribute('href') || '')) continue;
+        const t = (a.textContent || '').replace(/,/g, '').match(/(\d[\d.]*[kKmM]?)/);
+        if (!t) continue;
+        const raw = t[1];
+        let n = /k/i.test(raw) ? parseFloat(raw) * 1000 : /m/i.test(raw) ? parseFloat(raw) * 1000000 : Number(raw);
+        if (isFinite(n) && n > 0) return Math.floor(n);
+      }
+    } catch (e) {}
+    return 0;
+  }
+
   // 拉一份列表（Following 或 Followers）：自带翻页 / 退避 / queryId 重发现 / 可停止
   async function mutFetchList(op, note) {
     const all = {}, order = [];
-    let qid = await mutDiscoverQidOp(op, false), rediscovered = false, errs = 0, finished = false, cursor = null;
+    // v1.9.73：从页面真实请求模板解析 features（原传 {} 导致 X 400/重试，是读取慢的主因）
+    const features = mutFeatures();
+    const total = mutListTotal(op);
+    let qid = await mutDiscoverQidOp(op, false), rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null;
     while (!mutStop) {
-      const r = await mutFollowPage(op, qid, {}, cursor);
+      const r = await mutFollowPage(op, qid, features, cursor);
       if (r.stop) return { list: order.map((id) => all[id]), aborted: true, complete: false };
       if (r.rate || r.netErr) {
-        mutPost({ type: 'progress', count: order.length, note: r.rate ? '被 X 限流，稍后自动继续…' : '网络波动，重试中…' });
+        const sec = Math.max(0, Math.ceil((mutRateUntil - Date.now()) / 1000));
+        const tip = r.rate ? (sec > 0 ? '被 X 限流，' + sec + ' 秒后自动继续…' : '被 X 限流，稍后自动继续…') : '网络波动，重试中…';
+        mutPost({ type: 'progress', count: order.length, total: total, note: tip });
         if (++errs >= 4) return { list: order.map((id) => all[id]), err: '多次请求失败' };
+        continue;
+      }
+      if (r.qidGone && r.missing && !fixed[r.missing]) {
+        // v1.9.73：X 报缺 features 字段，补进 features 重试（对齐参考扩展），不算 qid 失效
+        fixed[r.missing] = true;
+        features[r.missing] = true;
+        errs = 0;
         continue;
       }
       if (r.qidGone && !rediscovered) { rediscovered = true; qid = await mutDiscoverQidOp(op, true); continue; }
@@ -823,11 +900,53 @@
         const u = r.users[i];
         if (!all[u.id]) { all[u.id] = u; order.push(u.id); }
       }
-      mutPost({ type: 'progress', count: order.length, note });
+      mutPost({ type: 'progress', count: order.length, total: total, note });
       if (!r.raw || !r.cursor || r.cursor === cursor || order.length === before) { finished = true; break; }
       cursor = r.cursor;
     }
     return { list: order.map((id) => all[id]), aborted: mutStop, complete: finished };
+  }
+
+  // v1.9.73 滚动兜底：把页面自己翻页加载的列表响应里的用户收集起来（复用 mutCollect/mutNorm）
+  function mutScrollCollect(d) {
+    if (!d || !d.data) return;
+    const raw = [];
+    mutCollect(d, raw, 0);
+    const self = String(window.__xamSelfId || '');
+    for (let i = 0; i < raw.length; i++) {
+      const u = mutNorm(raw[i]);
+      if (u && u.id !== self && !mutScrollState.all[u.id]) {
+        u.state = mutState(u);
+        mutScrollState.all[u.id] = u;
+      }
+    }
+    mutScrollState.seq++;
+  }
+
+  // 快速模式失败且当前正好在关注/粉丝页时，自动滚动到底触发 X 自己加载。
+  // 只滚动、不注入任何 UI；用户手动滚动时 X 发的请求由 fetch hook 被动收集。
+  async function mutScrollFallback(op, note) {
+    const path = location.pathname.toLowerCase();
+    const onPage = op === 'Following' ? /\/following\/?$/.test(path) : /\/followers\/?$/.test(path);
+    if (!onPage) return { list: [], err: '快速读取受阻，请打开对应的' + (op === 'Following' ? '关注' : '粉丝') + '页后重试' };
+    mutScrollState = { active: true, op: op, all: {}, seq: 0 };
+    let last = -1, idle = 0;
+    try {
+      for (let round = 0; round < 60 && !mutStop; round++) {
+        const seq = mutScrollState.seq;
+        const se = document.scrollingElement || document.documentElement;
+        window.scrollTo(0, se.scrollHeight);
+        const end = Date.now() + 2200;
+        while (!mutStop && mutScrollState.seq === seq && Date.now() < end) await mutSleep(100);
+        const n = Object.keys(mutScrollState.all).length;
+        mutPost({ type: 'progress', count: n, note: '滚动兜底读取中…' + (note || '') });
+        if (n !== last) { last = n; idle = 0; } else idle++;
+        if (idle >= 3) break;
+      }
+    } finally {
+      mutScrollState.active = false;
+    }
+    return { list: Object.keys(mutScrollState.all).map((id) => mutScrollState.all[id]), aborted: mutStop, complete: idle >= 3 };
   }
 
   async function mutScan(selfHandle) {
@@ -843,9 +962,20 @@
       return;
     }
     // 一次扫描同时拉「我关注的人」和「关注我的人」，两份都在才分得出四类关系
-    const following = await mutFetchList('Following', '读取关注列表中…');
-    const followers = mutStop ? { list: [], aborted: true, complete: false } :
+    let following = await mutFetchList('Following', '读取关注列表中…');
+    // v1.9.73：快速模式受阻时，若正好在关注页则滚动兜底（页面零注入，仅滚动）
+    if (following.err && !mutStop) {
+      const fb = await mutScrollFallback('Following', '（关注）');
+      if (!fb.err && fb.list.length) following = fb;
+      else if (fb.err) following.err = fb.err;
+    }
+    let followers = mutStop ? { list: [], aborted: true, complete: false } :
       await mutFetchList('Followers', '读取粉丝列表中…');
+    if (followers.err && !mutStop) {
+      const fb = await mutScrollFallback('Followers', '（粉丝）');
+      if (!fb.err && fb.list.length) followers = fb;
+      else if (fb.err) followers.err = fb.err;
+    }
     mutScanning = false;
     mutPost({
       type: 'scanDone', aborted: mutStop,

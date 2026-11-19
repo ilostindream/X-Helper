@@ -193,9 +193,12 @@ t('一次扫描拉 following + followers 两份数据', () => {
   assert.ok(/mutFetchList\('Following'/.test(inject), '未扫 Following');
   assert.ok(/mutFetchList\('Followers'/.test(inject), '未扫 Followers');
 });
-t('与时间线抓取解耦：fetch hook 内不再调用 mutObserve', () => {
-  const seg = inject.slice(inject.indexOf('window.fetch = function'), inject.indexOf('/* ---------- XMLHttpRequest'));
-  assert.ok(!/mutObserve\(/.test(seg), 'fetch hook 仍挂 mutObserve（与时间线耦合）');
+t('mutObserve 与时间线抓取解耦：只记 bearer/模板，不碰 handleText/push', () => {
+  const s = inject.indexOf('function mutObserve');
+  const e = inject.indexOf('function mutHeaders');
+  const fn = inject.slice(s, e);
+  assert.ok(!/handleText|push\(|post\(/.test(fn), 'mutObserve 不应触碰时间线投递');
+  assert.ok(/mutAuth\(/.test(fn) && /mutFolTpl\s*=\s*u/.test(fn), 'mutObserve 应只记 bearer + 模板');
 });
 t('数据字段含 blue + verified（供认证筛选）', () => {
   assert.ok(/blue: !!r\.is_blue_verified/.test(inject), '缺 blue');

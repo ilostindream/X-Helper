@@ -182,7 +182,15 @@
     if (e.source !== window) return;
     const d = e.data;
     if (!d || d.source !== RES) return;
-    if (d.type === 'progress') { setStatus(d.note || '检测中…（已读 ' + (d.count || 0) + '）'); return; }
+    if (d.type === 'progress') {
+      // v1.9.73：显示「已读 N / 共 M」，让进度可见（原来 note 有值时 count 被吞掉，看起来像卡死）
+      const n = Number(d.count || 0);
+      const m = Number(d.total || 0);
+      const num = m > n ? '已读 ' + n + ' / 共 ' + m : '已读 ' + n;
+      const note = d.note || '检测中…';
+      setStatus(num + ' · ' + note);
+      return;
+    }
     if (d.type === 'scanDone') onScanDone(d);
     else if (d.type === 'unfollowResult') onUnfollowResult(d);
   });
