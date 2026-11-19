@@ -1079,24 +1079,47 @@
     }[c]));
     const mut = (id) => $(id);
 
+    // v1.9.72：manifest 无 tabs 权限、host_permissions 也不含 x.com，
+    // chrome.tabs.query() 返回的 tab 对象拿不到 url 字段，靠 URL 正则永远匹配不到。
+    // 改为广播 ping：只有注入了本助手 content script 的 X 页面会回 ok，零新增权限。
     function findXTab(cb) {
       try {
         chrome.tabs.query({}, (tabs) => {
-          const t = (tabs || []).find((x) => /^https?:\/\/(www\.)?(x|twitter)\.com\//i.test(x.url || ''));
-          xTabId = t && t.id ? t.id : null;
-          cb(xTabId);
+          const list = tabs || [];
+          if (!list.length) { xTabId = null; cb(null); return; }
+          // 缓存命中且该 tab 仍在：直接用，避免每次都广播
+          if (xTabId != null && list.some((t) => t.id === xTabId)) { cb(xTabId); return; }
+          xTabId = null;
+          let left = list.length, found = null;
+          const finish = () => cb(found);
+          if (!left) { finish(); return; }
+          list.forEach((t) => {
+            try {
+              chrome.tabs.sendMessage(t.id, { type: 'xam_mutual_cmd', cmd: 'ping' }, (r) => {
+                void chrome.runtime.lastError;
+                if (r && r.ok === true && found == null) { found = t.id; xTabId = t.id; }
+                if (--left === 0) finish();
+              });
+            } catch (e) { if (--left === 0) finish(); }
+          });
         });
       } catch (e) { cb(null); }
     }
     function cmd(payload, cb) {
       findXTab((id) => {
-        if (!id) { if (cb) cb({ ok: false, error: '没有找到已打开的 X 标签页，请先打开 x.com 并登录' }); return; }
+        if (!id) { if (cb) cb({ ok: false, error: '没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试' }); return; }
         try {
           chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_mutual_cmd' }, payload), (r) => {
-            void chrome.runtime.lastError;
+            const err = chrome.runtime.lastError;
+            void err;
+            if (err) { // tab 已关闭/导航，缓存失效并如实报错
+              xTabId = null;
+              if (cb) cb({ ok: false, error: 'X 标签页已失效，请刷新页面后重试' });
+              return;
+            }
             if (cb) cb(r || { ok: true });
           });
-        } catch (e) { if (cb) cb({ ok: false, error: String(e) }); }
+        } catch (e) { xTabId = null; if (cb) cb({ ok: false, error: String(e) }); }
       });
     }
     function loadST(cb) {
@@ -1227,7 +1250,7 @@
     // 绑定操作
     mut('mutScan').addEventListener('click', () => {
       findXTab((id) => {
-        if (!id) { setStatusText('没有找到已打开的 X 标签页，请先打开 x.com 并登录'); return; }
+        if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
         cmd({ cmd: 'scan' }, (r) => {
           if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
           else { setStatusText('已发出检测指令…'); setTimeout(loadAndRender, 400); }
