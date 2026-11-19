@@ -649,6 +649,16 @@
     const end = Date.now() + ms;
     while (!mutStop && Date.now() < end) await mutSleep(Math.min(100, end - Date.now()));
   }
+  // 带超时的文本抓取：下载页面脚本找回 queryId 用，绝不能无限挂住
+  async function mutFetchText(url, ms) {
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, Math.max(800, ms || 6000));
+    try {
+      const res = await origFetch(url, { credentials: 'omit', signal: ac && ac.signal });
+      if (!res || !res.ok) return '';
+      return await res.text();
+    } catch (e) { return ''; } finally { clearTimeout(timer); }
+  }
   function mutAuth(h) {
     if (!h) return;
     let v = null;
@@ -730,12 +740,24 @@
       return op === 'Following' ? MUT_FALLBACK_QID : MUT_FALLBACK_QID_FOLLOWERS;
     }
     let found = null;
+    // v1.9.76：重发现必须有时间上限。原来无超时地逐个下载 client-web 大文件，
+    // 慢网/文件大时几分钟都没有任何新进度，外观就是「卡死」。
+    const deadline = Date.now() + 12000;
     try {
       const srcs = Array.prototype.slice.call(document.scripts)
-        .map((s) => s.src).filter((s) => /client-web/.test(s));
-      if (srcs.length) mutPost({ type: 'progress', count: 0, total: 0, note: '接口编号失效，正在重新定位…' });
-      for (let i = 0; i < srcs.length && !found && !mutStop; i++) {
-        const t = await (await origFetch(srcs[i])).text();
+        .map((s) => s.src).filter((s) => /client-web/.test(s))
+        // 优先挑文件名里带 Relations/Follow 的 chunk，其次主包，避免在无关大文件上耗光时间预算
+        .sort((a, b) => {
+          const score = (u) => (/Followers|Following|Relations/i.test(u) ? 2 : (/main|bundle\./i.test(u) ? 1 : 0));
+          return score(b) - score(a);
+        })
+        .slice(0, 6);
+      if (srcs.length) {
+        mutPost({ type: 'progress', count: null, note: '接口编号失效，正在重新定位（最多 12 秒）…' });
+      }
+      for (let i = 0; i < srcs.length && !found && !mutStop && Date.now() < deadline; i++) {
+        const t = await mutFetchText(srcs[i], Math.min(6000, deadline - Date.now()));
+        if (!t) continue;
         const m = t.match(new RegExp('queryId:"([^"]+)",operationName:"' + op + '"'));
         if (m) found = m[1];
       }
@@ -862,7 +884,8 @@
         // v1.9.73：X 提示缺少必需 features（如 "Field ... cannot be null"），把字段名回报给上层补进 features 重试
         const miss = msg.match(/cannot be null:\s*([^\s.]+)/i) || msg.match(/([\w_]+)\s+cannot be null/i);
         if (miss && miss[1]) return { qidGone: true, msg, missing: miss[1] };
-        return { qidGone: true, msg };
+        // v1.9.76：把 HTTP 状态与接口编号前 6 位带回上层，失败时能说清是哪一步出的问题
+        return { qidGone: true, msg, diag: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 50) : '') };
       }
       return { err: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 60) : '') };
     }
@@ -873,7 +896,7 @@
       const u = mutNorm(raw[i]);
       if (u && u.id !== selfId && !seen[u.id]) { seen[u.id] = 1; u.state = mutState(u); users.push(u); }
     }
-    return { users, cursor: mutCursor(d, 0), raw: raw.length };
+    return { users, cursor: mutCursor(d, 0), raw: raw.length, diag: 'HTTP 200 · 原始 ' + raw.length + ' 条' };
   }
 
   // 从关注/粉丝页 DOM 读列表总数（对齐参考扩展），读不到返回 0，仅用于进度显示
@@ -914,22 +937,39 @@
         if (++errs >= 4) return { list: order.map((id) => all[id]), err: '多次请求失败' };
         continue;
       }
-      if (r.qidGone && r.missing && !fixed[r.missing]) {
-        // v1.9.73：X 报缺 features 字段，补进 features 重试（对齐参考扩展），不算 qid 失效
-        fixed[r.missing] = true;
-        features[r.missing] = true;
-        errs = 0;
-        continue;
+      if (r.qidGone) {
+        // v1.9.76：原来这里只判断「还没重发现过」，第二次再拿 400 就直接落到下面
+        // r.users.length —— 此时 r.users 是 undefined，抛 TypeError 把整个 mutScan
+        // 打死：不回 scanDone、mutScanning 永久 true，界面就永远停在「第 N 页」。
+        if (r.missing && !fixed[r.missing]) {
+          // X 报缺 features 字段，补进去重试（对齐参考扩展），不算 qid 失效
+          fixed[r.missing] = true;
+          features[r.missing] = true;
+          errs = 0;
+          continue;
+        }
+        if (!rediscovered) { rediscovered = true; qid = await mutDiscoverQidOp(op, true); continue; }
+        return {
+          list: order.map((id) => all[id]),
+          err: (op === 'Followers' ? '粉丝' : '关注') + '列表接口编号已失效，X 改版后需要重新获取。' +
+            '请先在 X 打开你的' + (op === 'Followers' ? '粉丝' : '关注') + '列表页停留几秒，再回来点检测。' +
+            (r.diag ? '（' + r.diag + '）' : '')
+        };
       }
-      if (r.qidGone && !rediscovered) { rediscovered = true; qid = await mutDiscoverQidOp(op, true); continue; }
-      if (r.err) return { list: order.map((id) => all[id]), err: r.err };
+      if (r.err) return { list: order.map((id) => all[id]), err: r.err + (r.diag ? '（' + r.diag + '）' : '') };
       errs = 0;
       const before = order.length;
-      for (let i = 0; i < r.users.length; i++) {
-        const u = r.users[i];
+      const pageUsers = r.users || [];
+      for (let i = 0; i < pageUsers.length; i++) {
+        const u = pageUsers[i];
         if (!all[u.id]) { all[u.id] = u; order.push(u.id); }
       }
       mutPost({ type: 'progress', count: order.length, total: total, note });
+      if (!order.length && total > 0) {
+        // v1.9.76：接口 200 但一个用户都没解析出来，说明返回结构与预期不符（X 改版）。
+        // 以前这种情况会静默当成「读完了 0 人」，用户只看到空结果，不知道发生了什么。
+        return { list: [], err: '接口返回成功但没识别到用户数据（' + (r.diag || '无原始数据') + '），X 可能已改版' };
+      }
       if (!r.raw || !r.cursor || r.cursor === cursor || order.length === before) { finished = true; break; }
       cursor = r.cursor;
     }
@@ -989,39 +1029,49 @@
       mutScanning = false;
     }
     mutScanning = true; mutStop = false; mutScanStart = Date.now();
-    // v1.9.74：优先从 twid cookie 零请求拿自身 id，绕开 UserByScreenName 的慢发现链路
-    if (!window.__xamSelfId) window.__xamSelfId = mutSelfId();
-    if (!window.__xamSelfId && selfHandle) {
-      mutPost({ type: 'progress', count: 0, total: 0, note: '识别账号中…' });
-      window.__xamSelfId = await mutUserIdByHandle(selfHandle);
-    }
-    if (!window.__xamSelfId) {
+    let following = { list: [], complete: false, aborted: false };
+    let followers = { list: [], complete: false, aborted: false };
+    let fatal = '';
+    try {
+      // v1.9.74：优先从 twid cookie 零请求拿自身 id，绕开 UserByScreenName 的慢发现链路
+      if (!window.__xamSelfId) window.__xamSelfId = mutSelfId();
+      if (!window.__xamSelfId && selfHandle) {
+        mutPost({ type: 'progress', count: 0, total: 0, note: '识别账号中…' });
+        window.__xamSelfId = await mutUserIdByHandle(selfHandle);
+      }
+      if (!window.__xamSelfId) {
+        following.err = '未识别到当前账号，请刷新 X 页面后重试';
+        return;
+      }
+      // 一次扫描同时拉「我关注的人」和「关注我的人」，两份都在才分得出四类关系
+      following = await mutFetchList('Following', '读取关注列表中…');
+      // v1.9.73：快速模式受阻时，若正好在关注页则滚动兜底（页面零注入，仅滚动）
+      if (following.err && !mutStop) {
+        const fb = await mutScrollFallback('Following', '（关注）');
+        if (!fb.err && fb.list.length) following = fb;
+        else if (fb.err) following.err = fb.err;
+      }
+      followers = mutStop ? { list: [], aborted: true, complete: false } :
+        await mutFetchList('Followers', '读取粉丝列表中…');
+      if (followers.err && !mutStop) {
+        const fb = await mutScrollFallback('Followers', '（粉丝）');
+        if (!fb.err && fb.list.length) followers = fb;
+        else if (fb.err) followers.err = fb.err;
+      }
+    } catch (e) {
+      // v1.9.76：任何未预料的异常都必须回包。否则 scanDone 永不发出，
+      // mutual.js 的 scanning 一直为 true，界面就永远停在最后一条进度上。
+      fatal = '检测中断：' + String((e && e.message) || e || '未知错误');
+    } finally {
       mutScanning = false;
-      mutPost({ type: 'scanDone', error: '未识别到当前账号，请刷新 X 页面后重试' });
-      return;
+      mutPost({
+        type: 'scanDone', aborted: mutStop,
+        complete: !fatal && !!(following.complete && followers.complete),
+        following: (following && following.list) || [],
+        followers: (followers && followers.list) || [],
+        err: fatal || following.err || followers.err || ''
+      });
     }
-    // 一次扫描同时拉「我关注的人」和「关注我的人」，两份都在才分得出四类关系
-    let following = await mutFetchList('Following', '读取关注列表中…');
-    // v1.9.73：快速模式受阻时，若正好在关注页则滚动兜底（页面零注入，仅滚动）
-    if (following.err && !mutStop) {
-      const fb = await mutScrollFallback('Following', '（关注）');
-      if (!fb.err && fb.list.length) following = fb;
-      else if (fb.err) following.err = fb.err;
-    }
-    let followers = mutStop ? { list: [], aborted: true, complete: false } :
-      await mutFetchList('Followers', '读取粉丝列表中…');
-    if (followers.err && !mutStop) {
-      const fb = await mutScrollFallback('Followers', '（粉丝）');
-      if (!fb.err && fb.list.length) followers = fb;
-      else if (fb.err) followers.err = fb.err;
-    }
-    mutScanning = false;
-    mutPost({
-      type: 'scanDone', aborted: mutStop,
-      complete: !!(following.complete && followers.complete),
-      following: following.list, followers: followers.list,
-      err: following.err || followers.err || ''
-    });
   }
   async function mutUnfollow(id, reqId) {
     if (!mutCookie('ct0')) { mutPost({ type: 'unfollowResult', reqId, ok: false, error: '未登录（缺少 ct0）' }); return; }

@@ -134,12 +134,12 @@ t('scanning=false 时调用 stopScan 仍会写状态并转发指令', () => {
   assert.ok(/已停止/.test(calls.status[0]), '状态文案不可读: ' + calls.status[0]);
 });
 
-t('版本已升到 1.9.75', () => {
+t('版本已升到 1.9.76', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.75');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.75'));
-  assert.ok(read('src/popup.js').includes("'v1.9.75'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.75**'));
+  assert.strictEqual(mf.version, '1.9.76');
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.76'));
+  assert.ok(read('src/popup.js').includes("'v1.9.76'"));
+  assert.ok(read('README.md').includes('**当前版本 v1.9.76**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

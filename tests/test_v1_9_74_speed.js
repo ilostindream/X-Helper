@@ -93,7 +93,7 @@ t('进度带当前页码', () => {
 });
 
 console.log('\n--- 版本 ---');
-t('版本 1.9.74', () => assert.strictEqual(manifest.version, '1.9.75'));
+t('版本 1.9.74', () => assert.strictEqual(manifest.version, '1.9.76'));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

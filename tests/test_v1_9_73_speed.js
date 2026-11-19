@@ -57,7 +57,7 @@ t('mutFollowPage 识别 cannot be null 并回传 missing 字段', () => {
   assert.ok(/qidGone: true, msg, missing: miss\[1\]/.test(inject), '未回传 missing');
 });
 t('mutFetchList 把 missing 补进 features 后重试（不误判 qid 失效）', () => {
-  assert.ok(/r\.qidGone && r\.missing && !fixed\[r\.missing\]/.test(inject), '未处理 missing 分支');
+  assert.ok(/r\.missing && !fixed\[r\.missing\]/.test(inject), '未处理 missing 分支');
   assert.ok(/features\[r\.missing\] = true/.test(inject), '未补 features');
 });
 
@@ -94,7 +94,7 @@ t('快速模式失败时接滚动兜底，且收集页面自身列表响应', ()
 
 console.log('\n--- 版本与权限口径 ---');
 
-t('版本升到 1.9.74', () => assert.strictEqual(manifest.version, '1.9.75'));
+t('版本升到 1.9.74', () => assert.strictEqual(manifest.version, '1.9.76'));
 t('仍无 tabs 权限、x.com 不在 host_permissions', () => {
   assert.ok(manifest.permissions.indexOf('tabs') < 0);
   assert.ok(!manifest.host_permissions.some((h) => /x\.com|twitter\.com/.test(h)));

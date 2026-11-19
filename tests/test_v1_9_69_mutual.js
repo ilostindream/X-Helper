@@ -188,8 +188,8 @@ t('显示已选人数与上次检测时间（设置页）', () => {
   assert.ok(/上次检测/.test(optionsJs), '缺上次检测时间');
 });
 t('一次扫描拉 following + followers 两份数据', () => {
-  assert.ok(/following: following\.list/.test(inject), '缺 following');
-  assert.ok(/followers: followers\.list/.test(inject), '缺 followers');
+  assert.ok(/following: \(following && following\.list\)/.test(inject), '缺 following（应为防御性取值）');
+  assert.ok(/followers: \(followers && followers\.list\)/.test(inject), '缺 followers（应为防御性取值）');
   assert.ok(/mutFetchList\('Following'/.test(inject), '未扫 Following');
   assert.ok(/mutFetchList\('Followers'/.test(inject), '未扫 Followers');
 });
