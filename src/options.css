@@ -276,6 +276,32 @@ output { color: var(--blue-d); font-weight: 600; }
 .mut-row .who span { font-size:11.5px; color:var(--tx2); }
 .mut-row button { font:inherit; font-size:11px; padding:2px 8px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx2); cursor:pointer; }
 .mut-tag { font-size:11px; border-radius:9999px; padding:2px 8px; border:1px solid var(--line); white-space:nowrap; }
+/* v1.9.86：头像/昵称可点（打开主页），悬停出简介卡 */
+.mut-row img[data-card], .mut-row .who b[data-card] { cursor:pointer; }
+.mut-row .who b[data-card]:hover { color:var(--blue); text-decoration:underline; }
+.mut-card {
+  position:fixed; z-index:99999; display:none; width:300px; max-width:calc(100vw - 20px);
+  background:var(--card); color:var(--tx); border:1px solid var(--line); border-radius:14px;
+  padding:14px 14px 12px; box-shadow:0 10px 30px rgba(0,0,0,.16);
+  font-size:12.5px; line-height:1.55; text-align:left;
+}
+.mut-card .mc-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.mut-card .mc-av { width:56px; height:56px; border-radius:50%; object-fit:cover; background:#eff3f4; flex:0 0 auto; }
+.mut-card .mc-av0 { display:block; }
+.mut-card .mc-rel { font-size:11px; padding:3px 10px; border-radius:9999px; border:1px solid var(--line); color:var(--tx2); white-space:nowrap; }
+.mut-card .mc-nm { margin-top:8px; font-weight:700; font-size:14px; display:flex; align-items:center; gap:3px; }
+.mut-card .mc-vf { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px;
+  border-radius:50%; background:var(--blue); color:#fff; font-size:9px; font-style:normal; flex:0 0 auto; }
+.mut-card .mc-vf2 { background:var(--tx2); }
+.mut-card .mc-hd { color:var(--tx2); font-size:12px; }
+.mut-card .mc-bio { margin-top:8px; white-space:pre-wrap; word-break:break-word; max-height:132px; overflow:auto; }
+.mut-card .mc-dim { color:var(--tx2); }
+.mut-card .mc-nums { margin-top:9px; color:var(--tx2); font-size:12px; }
+.mut-card .mc-nums b { color:var(--tx); }
+.mut-card .mc-meta { margin-top:6px; color:var(--tx2); font-size:11.5px; }
+.mut-card .mc-go { margin-top:11px; width:100%; font:inherit; font-size:12px; padding:6px 0;
+  border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx); cursor:pointer; }
+.mut-card .mc-go:hover { border-color:var(--blue); color:var(--blue); }
 .mut-tag.real { border-color:#f4212e; color:#f4212e; }
 .mut-tag.warn { border-color:#e6b800; color:#9a7000; }
 .mut-tag.star { border-color:#e6b800; color:#a87800; }

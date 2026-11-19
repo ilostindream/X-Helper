@@ -821,6 +821,25 @@
       return id ? String(id) : '';
     } catch (e) { return ''; }
   }
+  // v1.9.86：简介原文。关系列表的 legacy.description 就是简介（X 上限 160 字），
+  // 里面若有链接会写成 t.co 短链，用 entities 的 display_url 还原成「域名」，否则卡片上是一串乱码短链。
+  // 全程只解析已有响应，不发任何额外请求。
+  function mutBio(L) {
+    let s = String((L && L.description) || '');
+    if (!s) return '';
+    const us = (L.entities && L.entities.description && L.entities.description.urls) || [];
+    for (let i = 0; i < us.length; i++) {
+      const x = us[i];
+      if (!x || !x.url) continue;
+      let label = String(x.display_url || '');
+      if (!label && x.expanded_url) {
+        try { label = new URL(String(x.expanded_url)).hostname.replace(/^www\./, ''); }
+        catch (e) { label = String(x.expanded_url); }
+      }
+      if (label) s = s.split(String(x.url)).join(label);
+    }
+    return s.slice(0, 400);
+  }
   function mutNorm(r) {
     if (!r || typeof r !== 'object') return null;
     if (r.__typename === 'UserWithVisibilityResults' && r.user) r = r.user;
@@ -852,7 +871,9 @@
       // 所以「多久没更新」无法直接算；0 只能说明从未发过推。
       posts: typeof L.statuses_count === 'number' ? L.statuses_count
         : (typeof r.statuses_count === 'number' ? r.statuses_count : null),
-      createdAt: isFinite(caTs) ? caTs : null
+      createdAt: isFinite(caTs) ? caTs : null,
+      // v1.9.86：简介（悬停简介卡用）。旧版本扫描的数据里没有这个字段，卡片会显示「简介需重新检测后补齐」。
+      bio: mutBio(L)
     };
   }
   function mutCollect(o, out, depth) {

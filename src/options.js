@@ -1288,6 +1288,138 @@
       if (u.verified) return '<span class="mut-tag">认证</span>';
       return '<span class="mut-tag">互关</span>';
     }
+    // ===== v1.9.86：头像/昵称 → 打开 X 主页；悬停 → 简介卡 =====
+    // 简介卡全部用本地已存字段（bio / 粉丝 / 关注 / 注册 / 最后更新），
+    // 不发任何请求、不往 X 页面注入任何东西 —— 与「X 页面零 UI」的口径一致。
+    let cardEl = null, cardTimer = 0, cardHideTimer = 0, cardId = '', curRows = [], curCls = null;
+    function ymText(ts) {
+      if (typeof ts !== 'number') return '';
+      if (ts === 0) return '从未发推';
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      const m = d.getMonth() + 1;
+      return d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
+    }
+    function openProfile(handle) {
+      const h = String(handle || '').replace(/^@/, '').trim();
+      if (!h) return;
+      const url = 'https://x.com/' + encodeURIComponent(h);
+      // tabs.create 不需要 tabs 权限（只有读 url/title 才需要），不新增权限
+      try { chrome.tabs.create({ url: url }); }
+      catch (e) { try { window.open(url, '_blank'); } catch (e2) {} }
+    }
+    // 关系标签：先看是不是互关（classify 的 mutual 集合），再看 X 自己给的 followed_by。
+    // followedBy 为 null 表示 X 没返回这个字段 —— 不猜，宁可不显示。
+    function relLabel(u, cls) {
+      if (!u) return '';
+      const inMutual = ((cls && cls.mutual) || []).some((x) => String(x.id) === String(u.id));
+      if (inMutual) return '互相关注';
+      if (u.followedBy === true) return '关注了你';
+      if (u.followedBy === false) return '已关注';
+      return '';
+    }
+    function hideCard() {
+      if (cardEl) cardEl.style.display = 'none';
+      cardId = '';
+    }
+    function ensureCard() {
+      if (cardEl) return cardEl;
+      const d = document.createElement('div');
+      d.className = 'mut-card';
+      // 鼠标移进卡片本身不算离开，否则卡片一动就消失、里面的「打开主页」点不到
+      d.addEventListener('mouseenter', () => { clearTimeout(cardHideTimer); });
+      d.addEventListener('mouseleave', () => { cardHideTimer = setTimeout(hideCard, 160); });
+      d.addEventListener('click', (e) => {
+        if (!e.target || !e.target.closest) return;
+        const b = e.target.closest('[data-goprofile]');
+        if (b) { openProfile(b.dataset.goprofile); hideCard(); }
+      });
+      // 滚动/改窗口大小时卡片会脱锚，直接收起，别让它飘在半空
+      window.addEventListener('scroll', hideCard, true);
+      window.addEventListener('resize', hideCard);
+      document.body.appendChild(d);
+      cardEl = d;
+      return d;
+    }
+    function showCard(id, anchor) {
+      let u = null;
+      for (let i = 0; i < curRows.length; i++) if (String(curRows[i].id) === String(id)) { u = curRows[i]; break; }
+      if (!u) return;
+      const el = ensureCard();
+      // 头像从 _normal(48px) 换 _400x400，卡片上才不糊
+      const av = u.avatar ? String(u.avatar).replace(/_normal(\.[a-z]+)?(\?.*)?$/i, '_400x400$1$2') : '';
+      const nm = u.name || (u.handle ? '@' + u.handle : String(u.id));
+      const bio = String(u.bio || '').trim();
+      const rel = relLabel(u, curCls);
+      const badge = u.blue ? '<i class="mc-vf" title="蓝V认证">✓</i>'
+        : (u.verified ? '<i class="mc-vf mc-vf2" title="认证">✓</i>' : '');
+      const meta = [
+        typeof u.createdAt === 'number' ? '注册 ' + ymText(u.createdAt) : '',
+        typeof u.lastActive === 'number' ? '最后更新 ' + ymText(u.lastActive) : '',
+        typeof u.posts === 'number' ? '发推 ' + u.posts : ''
+      ].filter(Boolean).join(' · ');
+      el.innerHTML =
+        '<div class="mc-top">' +
+          (av ? '<img class="mc-av" src="' + esc(av) + '" alt="" referrerpolicy="no-referrer">'
+              : '<span class="mc-av mc-av0"></span>') +
+          (rel ? '<span class="mc-rel">' + esc(rel) + '</span>' : '') +
+        '</div>' +
+        '<div class="mc-nm">' + esc(nm) + badge + '</div>' +
+        '<div class="mc-hd">@' + esc(u.handle || u.id) + '</div>' +
+        // 老数据没有 bio（v1.9.86 之前扫的），写清楚，别让人以为这号真没简介
+        (bio ? '<div class="mc-bio">' + esc(bio) + '</div>'
+             : '<div class="mc-bio mc-dim">' + (typeof u.createdAt === 'number'
+                 ? '（无简介）' : '（简介需重新检测后补齐）') + '</div>') +
+        '<div class="mc-nums"><b>' + (u.followingCount != null ? u.followingCount : '—') +
+          '</b> 正在关注　<b>' + (u.followers != null ? u.followers : '—') + '</b> 关注者</div>' +
+        (meta ? '<div class="mc-meta">' + esc(meta) + '</div>' : '') +
+        '<button class="mc-go" data-goprofile="' + esc(u.handle || '') + '">打开主页 ↗</button>';
+      // 先量尺寸再定位：靠右/靠下放不下就翻到左侧/上方
+      el.style.display = 'block';
+      el.style.visibility = 'hidden';
+      const rect = anchor.getBoundingClientRect();
+      const W = el.offsetWidth || 300, H = el.offsetHeight || 200;
+      let left = rect.left - 8;
+      if (left + W > window.innerWidth - 10) left = Math.max(10, window.innerWidth - W - 10);
+      let top = rect.bottom + 8;
+      if (top + H > window.innerHeight - 10) top = Math.max(10, rect.top - H - 8);
+      el.style.left = Math.round(left) + 'px';
+      el.style.top = Math.round(top) + 'px';
+      el.style.visibility = 'visible';
+      cardId = String(id);
+    }
+    function hookProfile(box, rows, cls) {
+      curRows = rows; curCls = cls;
+      // box 只重建 innerHTML，元素本身不变 → 委托只绑一次，翻页也有效
+      if (box.__mcHooked) return;
+      box.__mcHooked = true;
+      box.addEventListener('click', (e) => {
+        if (!e.target || !e.target.closest) return;
+        const t = e.target.closest('[data-card]');
+        if (!t) return;
+        e.preventDefault();
+        openProfile(t.dataset.h || '');
+        hideCard();
+      });
+      box.addEventListener('mouseover', (e) => {
+        if (!e.target || !e.target.closest) return;
+        const t = e.target.closest('[data-card]');
+        if (!t) return;
+        clearTimeout(cardTimer); clearTimeout(cardHideTimer);
+        const id = t.dataset.card;
+        if (cardId === String(id) && cardEl && cardEl.style.display !== 'none') return;
+        // 320ms 延迟：只是划过列表去找复选框时不弹卡
+        cardTimer = setTimeout(() => showCard(id, t), 320);
+      });
+      box.addEventListener('mouseout', (e) => {
+        if (!e.target || !e.target.closest) return;
+        const t = e.target.closest('[data-card]');
+        if (!t) return;
+        if (e.relatedTarget && t.contains(e.relatedTarget)) return;
+        clearTimeout(cardTimer);
+        cardHideTimer = setTimeout(hideCard, 220);
+      });
+    }
     function render() {
       const box = mut('mutList'); if (!box) return;
       const r = filtered();
@@ -1355,14 +1487,18 @@
         const u = rows[i];
         html += '<div class="mut-row">' +
           (canBulk ? '<input type="checkbox" data-sel="' + esc(u.id) + '"' + (selected.has(u.id) ? ' checked' : '') + '>' : '') +
-          (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : '') +
-          '<div class="who"><b>@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
+          // v1.9.86：头像和昵称都可点（打开主页）、可悬停（简介卡）
+          (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-card="' +
+            esc(u.id) + '" data-h="' + esc(u.handle || '') + '">' : '') +
+          '<div class="who"><b data-card="' + esc(u.id) + '" data-h="' + esc(u.handle || '') +
+          '" title="点击打开 @' + esc(u.handle || u.id) + ' 的主页">@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
           (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
           tagFor(u, tab) +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
           '</div>';
       }
       box.innerHTML = html;
+      hookProfile(box, rows, r.cls);
       const pg = mut('mutPg');
       // v1.9.81：每页底部加「全选本页」，方便整页批量取关。
       // 只在可勾选的页签（未回关/已取关/未回关对方）出现，全选状态可一键取消。

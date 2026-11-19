@@ -27,7 +27,8 @@ function slice(src, start, end) {
 console.log('\n== 1. 扫描结果带上注册时间 ==');
 
 // mutNorm 是 IIFE 内独立函数，可整段切片真跑
-const NORM = slice(inj, 'function mutNorm(r) {', 'function mutCollect(o, out, depth) {');
+// v1.9.86：mutNorm 里用到了 mutBio（简介解析），切片起点前移到它，否则 vm 里 ReferenceError
+const NORM = slice(inj, 'function mutBio(L) {', 'function mutCollect(o, out, depth) {');
 function makeNorm() {
   const ctx = {};
   vm.createContext(ctx);

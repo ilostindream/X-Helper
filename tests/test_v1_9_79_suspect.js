@@ -105,7 +105,8 @@ t('「账号受限」与「疑似封禁」区分显示', () => {
 
 console.log('\n== 4. 解析层带上了判断依据 ==');
 
-const NORM = slice(inj, 'function mutNorm(r) {', 'function mutCollect(o, out, depth) {');
+// v1.9.86：mutNorm 里用到了 mutBio（简介解析），切片起点前移到它，否则 vm 里 ReferenceError
+const NORM = slice(inj, 'function mutBio(L) {', 'function mutCollect(o, out, depth) {');
 function makeNorm() {
   const ctx = {};
   vm.createContext(ctx);
