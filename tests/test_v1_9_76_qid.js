@@ -34,7 +34,7 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
 
   t('qidGone 有独立分支，且重发现用尽后必须 return', () => {
     assert.ok(/if \(r\.qidGone\) \{/.test(FETCH_LIST), '没有统一的 qidGone 分支');
-    assert.ok(/if \(!rediscovered\) \{ rediscovered = true;/.test(FETCH_LIST), '缺少一次性重发现');
+    assert.ok(/if \(!rediscovered\) \{[\s\S]{0,90}rediscovered = true;/.test(FETCH_LIST), '缺少一次性重发现');
     const after = FETCH_LIST.slice(FETCH_LIST.indexOf('if (r.qidGone) {'));
     const branch = after.slice(0, after.indexOf('if (r.err)'));
     assert.ok(/return \{/.test(branch), '重发现用尽后没有 return，会继续落到 users 解析');
@@ -58,7 +58,8 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
       mutNap: async () => {},
       mutListTotal: () => 100,
       // 两次都返回 400 且无 missing 字段 —— 旧代码第二次会落到 r.users.length 抛 TypeError
-      mutFollowPage: async () => { calls.pages++; return { qidGone: true, msg: 'bad request', diag: 'HTTP 400 · bad request' }; }
+      mutFollowPage: async () => { calls.pages++; return { qidGone: true, msg: 'bad request', diag: 'HTTP 400 · bad request' }; },
+      mutFollowPageRest: async () => ({ err: 'HTTP 403', dead: true })
     };
     vm.createContext(ctx);
     vm.runInContext(FETCH_LIST + '\nthis.__run = mutFetchList;', ctx);
@@ -79,7 +80,8 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
       mutPost: () => {},
       mutNap: async () => {},
       mutListTotal: () => 0,
-      mutFollowPage: async () => ({ cursor: 'c1', raw: 3 }) // 故意不给 users
+      mutFollowPage: async () => ({ cursor: 'c1', raw: 3 }), // 故意不给 users
+      mutFollowPageRest: async () => ({ err: 'HTTP 403', dead: true })
     };
     vm.createContext(ctx);
     vm.runInContext(FETCH_LIST + '\nthis.__run = mutFetchList;', ctx);
@@ -106,10 +108,11 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
 
   console.log('\n== 3. 重发现与解析都有上限 ==');
 
-  t('重发现限时 12 秒、最多 6 个脚本', () => {
+  t('重发现限时 12 秒、脚本数量有上限', () => {
     const fn = slice(inj, 'async function mutDiscoverQidOp(op, force) {', 'const mutDiscoverQid =');
     assert.ok(/deadline = Date\.now\(\) \+ 12000/.test(fn), '重发现没有时间上限');
-    assert.ok(/\.slice\(0, 6\)/.test(fn), '没有限制下载的脚本数量');
+    // v1.9.88：候选来源扩到资源计时里的动态 chunk，上限从 6 提到 10
+    assert.ok(/\.slice\(0, 10\)/.test(fn), '没有限制下载的脚本数量');
     assert.ok(/Date\.now\(\) < deadline/.test(fn), '循环没有检查截止时间');
     assert.ok(/正在重新定位（最多 12 秒）/.test(fn), '没有把耗时预期告诉用户');
   });

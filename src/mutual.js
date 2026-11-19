@@ -433,7 +433,10 @@
       folEnd: String(d.folEnd || ''), fanEnd: String(d.fanEnd || ''),
       fanEmptyAt: Number(d.fanEmptyAt || 0), folEmptyAt: Number(d.folEmptyAt || 0),
       // v1.9.87：粉丝列表滚动补齐的结局（offpage 表示检测时那个 X 标签页根本不在粉丝页）
-      fanScroll: String(d.fanScroll || ''), fanScrollN: Number(d.fanScrollN || 0)
+      fanScroll: String(d.fanScroll || ''), fanScrollN: Number(d.fanScrollN || 0),
+      // v1.9.88：这份列表是走 GraphQL 还是 v1.1 备用通道（'rest' 表示自动降级过）
+      folVia: String(d.folVia || (d.onlyFollowers ? prev.folVia : '') || ''),
+      fanVia: String(d.fanVia || '')
     };
     // v1.9.85：记下自己的 handle，设置页要用它拼「打开我的粉丝页」的链接
     const me = selfHandle();
@@ -450,12 +453,20 @@
     };
     const dTip = miss(fanUse.length, ST.diag.fanTotal, '粉丝', !!d.fanTrunc) ||
       miss(folUse.length, ST.diag.folTotal, '关注', !!d.folTrunc);
+    // v1.9.88：粉丝列表一条都没读到时，绝不能只报「粉丝 0」——用户会把 0 当成事实。
+    // 「我未回关」「曾互关」这两类完全由粉丝列表算出，这时必须显式标成「—」。
+    const fanZero = !fanUse.length && String(d.fanEnd || '') !== 'no-cursor';
+    const fanBad = fanZero
+      ? '；粉丝列表这次没读到（' + (String(d.fanEnd || '') === 'qid' ? '接口编号失效' : '请求失败') +
+        '），「我未回关」「曾互关」暂时算不出来，不是 0'
+      : '';
     const base = (d.onlyFollowers
         ? '已补读粉丝列表：粉丝 ' + fanUse.length
         : '检测完成：关注 ' + folUse.length + ' · 粉丝 ' + fanUse.length) +
       ' · 互关 ' + c.mutual.length + ' · 未回关我 ' + c.notback.length +
-      ' · 我未回关 ' + c.idont.length + ' · 曾互关 ' + c.ever.length +
-      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip;
+      (fanZero ? ' · 我未回关 — · 曾互关 —'
+        : ' · 我未回关 ' + c.idont.length + ' · 曾互关 ' + c.ever.length) +
+      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip + fanBad;
     // v1.9.81：勾了「超过 1 年未更新」时，列表读完还要补查每个候选的最后发推时间。
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
     if (d.deep && !d.aborted && !scanStop) {

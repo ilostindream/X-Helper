@@ -57,7 +57,8 @@ const QID_FN = inject.slice(qs, qe);
 
 t('非 force 分支直接返回兜底 qid（不进入下载循环）', () => {
   const head = QID_FN.slice(0, QID_FN.indexOf('let found = null'));
-  assert.ok(/return mutQidFallback\(op\);/.test(head),
+  // v1.9.88：先取候选表，有值就直接返回（仍在下载循环之前）
+  assert.ok(/mutQidFallback\(op\)[\s\S]{0,60}return fb;/.test(head),
     '非 force 路径没有直接返回兜底');
 });
 t('下载 client-web 只发生在 force 分支', () => {

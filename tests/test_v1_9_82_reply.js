@@ -205,9 +205,11 @@ t('含回复的时间线用 UserTweetsAndReplies，要 40 条', () => {
   assert.ok(/const count = wantRep \? 40 : 3/.test(inj), '含回复时应要 40 条');
 });
 
-t('UserTweetsAndReplies 没有可信兜底编号，必须显式 null', () => {
-  assert.ok(/UserTweetsAndReplies:\s*null/.test(inj), '不应写死假编号');
+t('UserTweetsAndReplies 有候选编号，拿不到时仍会现找或降级', () => {
+  // v1.9.88：从「显式 null」改为候选表 —— 有真实编号可试，失败照样降级，不会白撞
+  assert.ok(/UserTweetsAndReplies:\s*\['bnsYxFljT6y98rFwiGr3fw'\]/.test(inj), '缺少候选编号');
   assert.ok(/if \(!qid\) \{[\s\S]{0,220}mutDiscoverQidOp\(op, true\)/.test(inj), '缺少现找逻辑');
+  assert.ok(/mutRepState = -1/.test(inj), '缺少失败降级');
 });
 
 t('含回复的接口不可用时整轮降级，不再逐个白撞', () => {
@@ -282,8 +284,9 @@ t('本页无新增不再直接当成读完，而是先退避重试', () => {
 t('截断会被标记并带到 scanDone', () => {
   const body = slice(inj, 'async function mutFetchListPage', 'async function mutScan');
   assert.ok(/truncated: truncated/.test(body), '未返回 truncated');
-  assert.ok(/folTrunc: !!\(following && following\.truncated\)/.test(inj), '未传 folTrunc');
-  assert.ok(/fanTrunc: !!\(followers && followers\.truncated\)/.test(inj), '未传 fanTrunc');
+  // v1.9.88：出错也算「不可信」——关注列表没读到时报 0 会被当成结论
+  assert.ok(/folTrunc: !!\(\(following && following\.truncated\)/.test(inj), '未传 folTrunc');
+  assert.ok(/fanTrunc: !!\(\(followers && followers\.truncated\)/.test(inj), '未传 fanTrunc');
 });
 
 t('截断时自动滚动补齐并合并去重', () => {

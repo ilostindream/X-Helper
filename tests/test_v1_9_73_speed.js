@@ -44,19 +44,21 @@ t('mutFetchList 用解析的 features，不再传空 {}', () => {
 });
 t('mutFeatures 解析真实模板 features，且备有最小可用集合', () => {
   assert.ok(/searchParams\.get\('features'\)/.test(inject), '未从模板读 features');
-  assert.ok(/rweb_modules_enabled:\s*true/.test(inject), '缺最小 features 兜底');
+  assert.ok(/const MUT_LIST_FEATURES = \{/.test(inject), '缺内置 features 兜底');
 });
 t('Followers 的 queryId 也从真实模板解析', () => {
   // v1.9.82 起模板选择多了 UserTweetsAndReplies 一支，断言改为检查真实结构
-  assert.ok(/op === 'Followers' \? mutFolTpl/.test(inject), 'Followers 未用模板 qid');
-  assert.ok(/mutFolTpl = u/.test(inject), '未记录 Followers 模板');
+  // v1.9.88：两份模板分开存（mutFanTpl），Followers 不再借用 Following 的 URL
+  assert.ok(/op === 'Followers' \? mutFanTpl/.test(inject), 'Followers 未用专属模板');
+  assert.ok(/mutFanTpl = u; else mutTpl = u;/.test(inject), '观测时没有分开记录两份模板');
 });
 
 console.log('\n--- 缺参自动补 ---');
 
 t('mutFollowPage 识别 cannot be null 并回传 missing 字段', () => {
   assert.ok(/cannot be null/.test(inject), '未识别缺参错误');
-  assert.ok(/qidGone: true, msg, missing: miss\[1\]/.test(inject), '未回传 missing');
+  // v1.9.88：额外回传 HTTP 状态（404 换候选编号，400 先补 features）
+  assert.ok(/qidGone: true, status: res\.status, msg, missing: miss\[1\]/.test(inject), '未回传 missing');
 });
 t('mutFetchList 把 missing 补进 features 后重试（不误判 qid 失效）', () => {
   assert.ok(/r\.missing && !fixed\[r\.missing\]/.test(inject), '未处理 missing 分支');

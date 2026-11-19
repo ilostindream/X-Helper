@@ -1594,7 +1594,9 @@
               case 'no-cursor': return '已读到最后一页';
               case 'scroll': return '已用滚动补齐';
               case 'rate': return '被 X 限流';
-              case 'qid': return '接口编号失效，需重新获取';
+              // v1.9.88：备用编号会自动轮换、也会从页面脚本里重新定位；
+              // 两轮都失败说明页面里的旧脚本也被清了 —— 刷新一次 X 页面就能重新抓到真实编号。
+              case 'qid': return '接口编号已自动更换仍失效，请到 X 页面按 F5 刷新后重试';
               case 'parse': return '返回结构异常，X 可能改版';
               case 'err': return '请求出错';
               case 'stop': return '已手动停止';
@@ -1608,6 +1610,8 @@
           const fw = whyTxt(g.fanEnd, g.fanEmptyAt);
           if (fw && g.fanEnd !== 'no-cursor') line += '　（粉丝' + fw + '）';
           if (!g.complete && !fw) line += '　（列表未读全）';
+          // v1.9.88：编号失效时会自动降级到 v1.1 备用通道，读到了就说明一下，别让人以为是 GraphQL 读的
+          if (g.fanVia === 'rest') line += '　（粉丝经备用通道读取）';
           // v1.9.87：粉丝列表被截断时，滚动补齐到底成没成，必须直接说，
           // 并给出「下一步点哪里」——否则用户只能反复点开始检测、结果一模一样。
           const fs = String(g.fanScroll || '');

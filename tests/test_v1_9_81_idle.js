@@ -211,7 +211,9 @@ console.log('\n== 5. 注入层：请求与流程 ==');
 t('深度检测用 UserTweets，并要 3 条而不是 1 条（防置顶旧推拉低结论）', () => {
   assert.ok(/mutDiscoverQidOp\('UserTweets'/.test(inj), '未用 UserTweets');
   assert.ok(/const count = wantRep \? 40 : 3/.test(inj), 'count 应为 3（含回复时 40）');
-  assert.ok(/UserTweets:\s*MUT_FALLBACK_QID_TWEETS/.test(inj), '缺少兜底 qid');
+  // v1.9.88：单个写死编号改为候选表（编号会随 X 改版轮换，候选表可自动换下一个）
+  assert.ok(/UserTweets:\s*\['7_KBXBpG0zBPRN6UCIV0-w'/.test(inj), '缺少 UserTweets 候选编号');
+  assert.ok(/const mutQidFallback = \(op\) =>[\s\S]{0,240}MUT_QID_FALLBACK\[op\]/.test(inj), '兜底未走候选表');
 });
 
 t('优先复用页面真实 UserTweets 模板的 features', () => {

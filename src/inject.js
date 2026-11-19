@@ -630,24 +630,38 @@
   const MUT_REQ = '__XAM_MUTUAL_REQ__';
   const MUT_RES = '__XAM_MUTUAL_RES__';
   const MUT_FOLLOW_RE = /\/graphql\/[^/]+\/Following(?:\?|$)/i;
-  const MUT_FALLBACK_QID = 'ath0FIohYC_c3Hj3SsxoCg';   // Following 仅当发现失败时兜底
-  const MUT_FALLBACK_QID_FOLLOWERS = 'V8K8fRd84bW0k26Zl2nW2w'; // Followers 兜底（可能随 X 版本失效）
-  // v1.9.81：UserTweets 兜底，只给「深度检测」查最后一条推文时间用。
-  // 与列表请求同一套自愈：兜底失效会触发 400/404 → 自动重发现 queryId。
-  const MUT_FALLBACK_QID_TWEETS = 'E3opETHurmVJflFsUBVuUQ';
-  // 三张接口的兜底编号放一张表，统一取名（UserTweets 只给「深度检测」用）
+  // v1.9.88：X 在 2026-11 把网页前端从 client-web（webpack）换成了 x-web（Vite，
+  // abs.twimg.com/x-web/x-web/assets/*.js）。旧的「发现编号」只扫 document.scripts 里
+  // src 含 client-web 的文件，换前端后一个都扫不到 —— 自动发现彻底失效，
+  // 只能用写死的兜底编号硬撞。而 Followers 的编号早已轮换，返回 404，
+  // 粉丝列表恒为 0，「我未回关」「曾互关」也就永远是 0。
+  // 现在每个接口存一组候选编号：真实请求 > 资源计时 > 本地缓存 > 候选表 > 脚本扫描，
+  // 404 时自动换下一个候选，不再依赖某一个「永远正确」的写死值。
+  const MUT_QID_LIST = {
+    Followers: ['QgDRdL1wGs4vS0mZ0qKHkA', 'V8K8fRd84bW0k26Zl2nW2w'],
+    Following: ['QPaR5ONQTW_KyiEXQCHP4g', 'ath0FIohYC_c3Hj3SsxoCg'],
+    UserTweets: ['7_KBXBpG0zBPRN6UCIV0-w', 'E3opETHurmVJflFsUBVuUQ'],
+    // v1.9.82：UserTweetsAndReplies 换得最勤，但漏了它整轮深度检测就没互动数据；
+    // 有候选就先试，失败由上层降级到 UserTweets（只拿最后发推时间），不再白撞。
+    UserTweetsAndReplies: ['bnsYxFljT6y98rFwiGr3fw']
+  };
+  // 兼容旧调用点：取候选表第一个作为兜底
   const MUT_QID_FALLBACK = {
-    Following: MUT_FALLBACK_QID,
-    Followers: MUT_FALLBACK_QID_FOLLOWERS,
-    UserTweets: MUT_FALLBACK_QID_TWEETS,
-    // v1.9.82：UserTweetsAndReplies 没有可长期信任的写死编号（X 换得比 UserTweets 勤），
-    // 这里显式给 null：没有页面模板/本地缓存时，先走 client-web 发现，发现不到就降级用
-    // UserTweets（只拿最后发推时间，不统计互动），绝不拿一个假编号去撞 400。
-    UserTweetsAndReplies: null
+    Following: MUT_QID_LIST.Following[0],
+    Followers: MUT_QID_LIST.Followers[0],
+    UserTweets: MUT_QID_LIST.UserTweets[0],
+    UserTweetsAndReplies: MUT_QID_LIST.UserTweetsAndReplies[0]
+  };
+  // 上一版写死编号仍保留在候选表里：清单偶尔滞后，旧编号有时还能用
+  const mutQidNext = (op, cur) => {
+    const list = MUT_QID_LIST[op] || [];
+    const i = list.indexOf(cur);
+    const rest = i >= 0 ? list.slice(i + 1) : list.filter((q) => q && q !== cur);
+    return rest[0] || '';
   };
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
-  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutTwTpl = null, mutRepTpl = null;
+  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutFanTpl = null, mutTwTpl = null, mutRepTpl = null;
   let mutQid = null, mutRateUntil = 0;
   let mutStop = false, mutScanning = false, mutScanStart = 0;
   // v1.9.82：UserTweetsAndReplies（含回复的时间线）是否可用。0 未探测 / 1 可用 / -1 不可用。
@@ -695,8 +709,10 @@
       if (!reqUrl) return;
       const u = String(reqUrl);
       if (/\/(graphql\/[^/?]+)\/(Following|Followers)(?:\?|$)/i.test(u)) {
-        mutFolTpl = u; // 最近的列表请求模板（含真实 features）
-        if (/\/Following(?:\?|$)/i.test(u)) mutTpl = u;
+        // v1.9.88：两份模板必须分开存。原来都塞进 mutFolTpl，Followers 有时会拿到
+        // Following 的 URL，正则匹配不到 Followers，等于没有模板。
+        if (/\/Followers(?:\?|$)/i.test(u)) mutFanTpl = u; else mutTpl = u;
+        mutFolTpl = u; // 兼容：只当「最近一次列表请求」用
       }
       // v1.9.81：用户打开过任意个人主页就会产生 UserTweets 请求，模板里带真实
       // features —— 深度检测优先用它，省掉一份过期的内置 features。
@@ -706,26 +722,50 @@
       else if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
     } catch (e) {}
   }
-  // 从页面真实请求模板解析 features；解析不到给最小可用集合，绝不传空 {}。
-  // Following / Followers 共用一份 features（X 两端结构一致），模板来自最近一次列表请求。
+  // 从任意真实请求 URL 里取 features（拿不到返回 null）
+  function mutTplFeatures(tpl) {
+    if (!tpl) return null;
+    try {
+      const f = new URL(tpl, location.origin).searchParams.get('features');
+      if (!f) return null;
+      const o = JSON.parse(f);
+      return (o && typeof o === 'object' && Object.keys(o).length) ? o : null;
+    } catch (e) { return null; }
+  }
+  // v1.9.88：内置一份 X 现行完整的列表 features（42 项，2026-11 抓包值）。
+  // 原来是 4 项极简集，X 新增必需字段后必 400；完整集即使多传几个也无害。
+  const MUT_LIST_FEATURES = {
+    rweb_video_screen_enabled: false, rweb_cashtags_enabled: true,
+    profile_label_improvements_pcf_label_in_post_enabled: true,
+    responsive_web_profile_redirect_enabled: true, rweb_tipjar_consumption_enabled: false,
+    verified_phone_label_enabled: false, creator_subscriptions_tweet_preview_api_enabled: true,
+    responsive_web_graphql_timeline_navigation_enabled: true, premium_content_api_read_enabled: false,
+    communities_web_enable_tweet_community_results_fetch: true,
+    c9s_tweet_anatomy_moderator_badge_enabled: true,
+    responsive_web_grok_analyze_button_fetch_trends_enabled: false,
+    responsive_web_grok_analyze_post_followups_enabled: true,
+    rweb_cashtags_composer_attachment_enabled: true, responsive_web_jetfuel_frame: true,
+    rweb_sports_post_context_enabled: true, x_elections_post_context_enabled: true,
+    responsive_web_grok_share_attachment_enabled: true,
+    responsive_web_grok_annotations_enabled: true, articles_preview_enabled: true,
+    responsive_web_edit_tweet_api_enabled: true, graphql_is_translatable_rweb_tweet_is_translatable_enabled: true,
+    view_counts_everywhere_api_enabled: true, longform_notetweets_consumption_enabled: true,
+    responsive_web_twitter_article_tweet_consumption_enabled: false,
+    tweet_awards_web_tipping_enabled: false, freedom_of_speech_not_reach_fetch_enabled: true,
+    standardized_nudges_misinfo: true, longform_notetweets_rich_text_read_enabled: true,
+    longform_notetweets_inline_media_enabled: true, responsive_web_grok_image_annotation_enabled: true,
+    responsive_web_grok_community_note_auto_translation_is_enabled: false,
+    responsive_web_enhance_cards_enabled: false, responsive_web_graphql_exclude_directive_enabled: true,
+    tweetypie_unmention_optimization_enabled: true, responsive_web_media_download_video_enabled: false,
+    responsive_web_twitter_blue_verified_badge_is_enabled: true,
+    responsive_web_uc_gql_enabled: true, vibe_api_enabled: true,
+    responsive_web_grok_analysis_button_from_backend: true, creator_subscriptions_quote_tweet_preview_enabled: false,
+    rweb_video_timestamps_enabled: true
+  };
+  // 从页面真实请求模板解析 features；解析不到就用上面这份完整集，绝不传空 {}。
   function mutFeatures() {
-    const tpl = mutFolTpl || mutTpl;
-    if (tpl) {
-      try {
-        const f = new URL(tpl, location.origin).searchParams.get('features');
-        if (f) {
-          const o = JSON.parse(f);
-          if (o && typeof o === 'object' && Object.keys(o).length) return o;
-        }
-      } catch (e) {}
-    }
-    // X 现行 Following/Followers 必需的最低 features，缺这些会返回 400
-    return {
-      rweb_modules_enabled: true,
-      responsive_web_graphql_exclude_directive_enabled: true,
-      verified_phone_label_enabled: false,
-      responsive_web_home_pinned_timelines_enabled: true
-    };
+    const fromTpl = mutTplFeatures(mutFanTpl) || mutTplFeatures(mutTpl) || mutTplFeatures(mutFolTpl);
+    return fromTpl ? Object.assign({}, MUT_LIST_FEATURES, fromTpl) : Object.assign({}, MUT_LIST_FEATURES);
   }
   function mutHeaders() {
     const ct0 = mutCookie('ct0');
@@ -748,49 +788,97 @@
     } catch (e) {}
     return '';
   }
-  // 兜底编号：表里显式写了 null 的（如 UserTweetsAndReplies）就返回 null，
-  // 让调用方去发现，绝不退回到 Following 的编号上瞎撞。
+  // 兜底编号：取候选表第一个（表里没有的 op 退回 Following 的安全值）
   const mutQidFallback = (op) =>
     (Object.prototype.hasOwnProperty.call(MUT_QID_FALLBACK, op)
-      ? MUT_QID_FALLBACK[op] : MUT_FALLBACK_QID);
-  async function mutDiscoverQidOp(op, force) {
-    const key = 'xam_mut_qid_' + op;
-    if (!force) {
-      const tpl = op === 'Following' ? mutTpl
-        : (op === 'Followers' ? mutFolTpl
-          : (op === 'UserTweetsAndReplies' ? mutRepTpl : mutTwTpl));
-      if (tpl) {
-        const q = (tpl.match(new RegExp('/graphql/([^/?]+)/' + op)) || [])[1];
-        if (q) return q;
+      ? MUT_QID_FALLBACK[op] : MUT_QID_LIST.Following[0]);
+  // 某个 op 对应的「本次会话里 X 自己发的真实请求」
+  const mutTplOf = (op) => (op === 'Following' ? mutTpl
+    : (op === 'Followers' ? mutFanTpl
+      : (op === 'UserTweetsAndReplies' ? mutRepTpl : mutTwTpl)));
+  // v1.9.88：从浏览器资源计时里捞「已经发生过的」GraphQL 请求。
+  // 这条路比 fetch 劫持更全：扩展是页面加载后才注入的，注入前的请求劫持不到，
+  // 但资源计时里有；用户打开过粉丝页随后切到别的页面，也能捞到那次 Followers 请求。
+  function mutPerfTpls() {
+    const map = {};
+    try {
+      const es = (typeof performance !== 'undefined' && performance.getEntriesByType)
+        ? performance.getEntriesByType('resource') : [];
+      for (let i = 0; i < es.length; i++) {
+        const n = es[i] && es[i].name;
+        if (!n || String(n).indexOf('/graphql/') < 0) continue;
+        const m = String(n).match(/\/graphql\/([^/?#]+)\/([A-Za-z][A-Za-z0-9_]*)/);
+        if (m) map[m[2]] = String(n);      // 越靠后越新，直接覆盖
       }
+    } catch (e) {}
+    return map;
+  }
+  // 从 URL 里取某个 op 的编号（op 必须对得上，不能拿 Following 的编号冒充 Followers）
+  function mutQidOfTpl(tpl, op) {
+    if (!tpl) return '';
+    const m = String(tpl).match(/\/graphql\/([^/?#]+)\/([A-Za-z][A-Za-z0-9_]*)/);
+    return (m && m[2] === op) ? m[1] : '';
+  }
+  // v1.9.88：从打包产物里认编号。queryId 与 operationName 谁在前都认，中间允许隔 300 字符。
+  // 单独抽出来是为了能被测试直接验证（X 的构建产物两种顺序都出现过）。
+  function mutQidRe(op) {
+    return new RegExp(
+      '(?:queryId\\s*:\\s*["\']([^"\']+)["\'][\\s\\S]{0,300}?operationName\\s*:\\s*["\']' + op + '["\'])' +
+      '|(?:operationName\\s*:\\s*["\']' + op + '["\'][\\s\\S]{0,300}?queryId\\s*:\\s*["\']([^"\']+)["\'])'
+    );
+  }
+  async function mutDiscoverQidOp(op, force) {
+    // v1.9.88：缓存键带版本号。X 换前端后，旧版本存下的编号已经全部失效，
+    // 继续复用它们只会让每次检测都先 404 一轮。
+    const key = 'xam_mut_qid_188_' + op;
+    // ① 本次会话里 X 自己发过的真实请求（最可信，features 也能一起复用）
+    const live = mutQidOfTpl(mutTplOf(op), op);
+    if (live) { try { localStorage.setItem(key, live); } catch (e) {} return live; }
+    // ② 资源计时里的历史请求（扩展注入前发生的也在这里）
+    const perf = mutQidOfTpl(mutPerfTpls()[op], op);
+    if (perf) { try { localStorage.setItem(key, perf); } catch (e) {} return perf; }
+    if (!force) {
       if (op === 'Following' && mutQid) return mutQid;
+      // ③ 上次发现成功的编号
       try { const c = localStorage.getItem(key); if (c) return c; } catch (e) {}
-      // v1.9.74：无模板/无缓存时直接用已知兜底 qid 先发请求，
-      // 不再为"发现 qid"去下载 client-web 大文件。只有兜底失效（400/404）才 force 重发现。
-      return mutQidFallback(op);
+      // ④ 内置候选：先发请求，只有 400/404 才走重发现
+      const fb = mutQidFallback(op);
+      if (fb) return fb;
     }
     let found = null;
-    // v1.9.76：重发现必须有时间上限。原来无超时地逐个下载 client-web 大文件，
-    // 慢网/文件大时几分钟都没有任何新进度，外观就是「卡死」。
+    // v1.9.76：重发现必须有时间上限，否则慢网下外观就是「卡死」。
     const deadline = Date.now() + 12000;
     try {
-      const srcs = Array.prototype.slice.call(document.scripts)
-        .map((s) => s.src).filter((s) => /client-web/.test(s))
-        // 优先挑文件名里带 Relations/Follow 的 chunk，其次主包，避免在无关大文件上耗光时间预算
-        .sort((a, b) => {
-          const score = (u) => (/Followers|Following|Relations/i.test(u) ? 2
-            : (/UserTweets|TweetDetail/i.test(u) ? 2 : (/main|bundle\./i.test(u) ? 1 : 0)));
-          return score(b) - score(a);
-        })
-        .slice(0, 6);
+      const urls = [];
+      const push = (u) => {
+        const t = String(u || '');
+        if (!t || urls.indexOf(t) >= 0) return;
+        if (!/\.js(\?|$)/.test(t)) return;      // 只要脚本
+        urls.push(t);
+      };
+      // v1.9.88：不再限定 client-web —— X 已换到 abs.twimg.com/x-web/x-web/assets/*
+      Array.prototype.slice.call(document.scripts || []).forEach((s) => push(s && s.src));
+      // 动态 import 的 chunk 不一定在 document.scripts 里，但一定在资源计时里
+      try {
+        const es = performance.getEntriesByType('resource') || [];
+        for (let i = 0; i < es.length; i++) push(es[i] && es[i].name);
+      } catch (e) {}
+      const score = (u) => (/Followers|Following|Relations/i.test(u) ? 3
+        : (/UserTweets|TweetDetail/i.test(u) ? 2
+          : (/main|bundle\.|entry-client|x-web/i.test(u) ? 1 : 0)));
+      const srcs = urls.sort((a, b) => score(b) - score(a)).slice(0, 10);
       if (srcs.length) {
         mutPost({ type: 'progress', count: null, note: '接口编号失效，正在重新定位（最多 12 秒）…' });
       }
+      // v1.9.88：打包产物里 queryId 与 operationName 的先后顺序不固定，
+      // 原来写死「queryId 在前、紧跟 operationName」，顺序一反就永远匹配不到。
+      // 现在两个方向都认，允许中间隔一小段（同一对象里的其它键）。
+      const near = mutQidRe(op);
       for (let i = 0; i < srcs.length && !found && !mutStop && Date.now() < deadline; i++) {
         const t = await mutFetchText(srcs[i], Math.min(6000, deadline - Date.now()));
         if (!t) continue;
-        const m = t.match(new RegExp('queryId:"([^"]+)",operationName:"' + op + '"'));
-        if (m) found = m[1];
+        const m = t.match(near);
+        if (m) found = m[1] || m[2];
       }
     } catch (e) {}
     if (found) {
@@ -908,6 +996,74 @@
     return 'real';
   }
   // op: 'Following'（我关注的人）或 'Followers'（关注我的人），两者查询结构相同
+  /* ===== v1.9.88 备用通道：X 的 v1.1 列表接口 =====
+   * GraphQL 的编号会随 X 前端改版轮换，v1.1 的 followers/list.json / friends/list.json
+   * 只用登录态 cookie，不需要任何编号 —— 本扩展的「批量取关」一直走的就是 v1.1，
+   * 说明这条通道对网页登录态是可用的。作为「编号彻底失效」时的最后一道兜底。
+   * 代价：单次上限 200 人，且限流更紧（15 次/15 分钟），所以只在 GraphQL 走不通时启用。
+   */
+  function mutNormV11(u) {
+    if (!u || typeof u !== 'object') return null;
+    const id = String(u.id_str || u.id || '');
+    if (!id) return null;
+    const n = mutNorm({
+      rest_id: id,
+      core: { rest_id: id, screen_name: u.screen_name, name: u.name, created_at: u.created_at },
+      legacy: u,
+      is_blue_verified: !!u.is_blue_verified
+    });
+    if (!n) return null;
+    // v1.1 的 followed_by 可能不返回；缺字段一律 null，绝不猜成 false
+    n.followedBy = (typeof u.followed_by === 'boolean') ? u.followed_by : null;
+    return n;
+  }
+  async function mutFollowPageRest(op, cursor) {
+    if (Date.now() < mutRateUntil) {
+      while (!mutStop && Date.now() < mutRateUntil) {
+        const left = Math.ceil((mutRateUntil - Date.now()) / 1000);
+        mutPost({ type: 'progress', count: null, note: '被 X 限流，还需等待 ' + left + ' 秒（可点停止）' });
+        await mutNap(Math.min(5000, mutRateUntil - Date.now()));
+      }
+      if (mutStop) return { stop: true };
+    }
+    const selfId = String(window.__xamSelfId || '');
+    if (!selfId || selfId === 'undefined') return { err: '未识别到当前账号，请刷新页面' };
+    const path = op === 'Followers' ? '/i/api/1.1/followers/list.json' : '/i/api/1.1/friends/list.json';
+    const url = location.origin + path + '?user_id=' + encodeURIComponent(selfId) +
+      '&count=200&skip_status=1&include_user_entities=0&cursor=' + encodeURIComponent(cursor || '-1');
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t0 = Date.now();
+    const watch = setInterval(() => { if (mutStop || Date.now() - t0 > 20000) { try { ac && ac.abort(); } catch (e) {} } }, 100);
+    let res = null;
+    try {
+      res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+    } catch (e) { res = null; } finally { clearInterval(watch); }
+    if (mutStop) return { stop: true };
+    if (!res) return { netErr: true };
+    if (res.status === 429) {
+      const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
+      mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
+      return { rate: true };
+    }
+    if (!res.ok) {
+      const msg = 'HTTP ' + res.status;
+      // 403/404/410 说明这条通道也被关了，别再来回重试
+      return { err: msg, dead: res.status === 403 || res.status === 404 || res.status === 410 };
+    }
+    let j = null;
+    try { j = await res.json(); } catch (e) {}
+    const arr = (j && j.users) || [];
+    const seen = {}, users = [];
+    for (let i = 0; i < arr.length; i++) {
+      const u = mutNormV11(arr[i]);
+      if (u && u.id !== selfId && !seen[u.id]) { seen[u.id] = 1; u.state = mutState(u); users.push(u); }
+    }
+    const nc = String((j && j.next_cursor_str) || '0');
+    return {
+      users, cursor: (nc && nc !== '0') ? nc : '', raw: arr.length,
+      diag: 'REST 原始 ' + arr.length + ' 条'
+    };
+  }
   async function mutFollowPage(op, qid, features, cursor) {
     if (Date.now() < mutRateUntil) {
       // v1.9.75：X 的限流重置最长可到 15 分钟，原来这里是一整段静默等待、不发任何消息，
@@ -925,7 +1081,9 @@
     }
     const selfId = String(window.__xamSelfId || '');
     if (!selfId || selfId === 'undefined') return { err: '未识别到当前账号，请刷新页面' };
-    const vars = { userId: selfId, count: 100, includePromotedContent: false };
+    // v1.9.88：X 现行列表查询的变量里多了 withGrokTranslatedBio（简介翻译），
+    // 缺它部分账号会返回 400。多传一个未使用的变量对 GraphQL 无害。
+    const vars = { userId: selfId, count: 100, includePromotedContent: false, withGrokTranslatedBio: true };
     if (cursor) vars.cursor = cursor;
     const url = location.origin + '/i/api/graphql/' + qid + '/' + op + '?variables=' +
       encodeURIComponent(JSON.stringify(vars)) + '&features=' + encodeURIComponent(JSON.stringify(features || {}));
@@ -952,9 +1110,10 @@
       if (res.status === 400 || res.status === 404) {
         // v1.9.73：X 提示缺少必需 features（如 "Field ... cannot be null"），把字段名回报给上层补进 features 重试
         const miss = msg.match(/cannot be null:\s*([^\s.]+)/i) || msg.match(/([\w_]+)\s+cannot be null/i);
-        if (miss && miss[1]) return { qidGone: true, msg, missing: miss[1] };
-        // v1.9.76：把 HTTP 状态与接口编号前 6 位带回上层，失败时能说清是哪一步出的问题
-        return { qidGone: true, msg, diag: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 50) : '') };
+        if (miss && miss[1]) return { qidGone: true, status: res.status, msg, missing: miss[1] };
+        // v1.9.88：把状态码带上去 —— 404 是「编号本身失效」，400 更可能是 features 不匹配，
+        // 两者的处理顺序不同（404 先换候选编号，400 先补 features）。
+        return { qidGone: true, status: res.status, msg, diag: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 50) : '') };
       }
       return { err: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 60) : '') };
     }
@@ -1259,17 +1418,28 @@
     // v1.9.81：把「页面显示的总数」一并带回上层。关系手帐出现「某两类恒为 0」时，
     // 第一件要判断的事就是「列表到底读全了没有」，没有总数就只能靠猜。
     const shown = mutListTotal(op);
-    const r = await mutFetchListPage(op, note, shown);
+    let r = await mutFetchListPage(op, note, shown, false);
+    // v1.9.88：GraphQL 编号彻底失效时，换 v1.1 列表接口再试一次。
+    // 那条通道不需要编号，只要登录态；限流更紧，所以只当兜底。
+    if (r.err && r.endReason === 'qid' && !mutStop) {
+      mutPost({ type: 'progress', count: 0, total: shown, note: note + '（编号不可用，改用备用通道）' });
+      const r2 = await mutFetchListPage(op, note, shown, true);
+      if ((r2.list || []).length || !r2.err) { r2.via = 'rest'; r = r2; }
+    }
     r.total = shown;
     r.op = op;
     return r;
   }
-  async function mutFetchListPage(op, note, shownTotal) {
+  async function mutFetchListPage(op, note, shownTotal, rest) {
     const all = {}, order = [];
     // v1.9.73：从页面真实请求模板解析 features（原传 {} 导致 X 400/重试，是读取慢的主因）
     const features = mutFeatures();
     const total = shownTotal || 0;
-    let qid = await mutDiscoverQidOp(op, false), rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null, page = 0;
+    let qid = rest ? '' : await mutDiscoverQidOp(op, false);
+    let rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null, page = 0;
+    // v1.9.88：已经换过几个备用编号。X 轮换编号后旧值必 404，先换候选再谈「重发现」，
+    // 免得每次都要等 12 秒脚本扫描。
+    let qidTries = 0;
     // v1.9.82：截断必须被识别出来。原来「本页没新增」直接当「读完了」，
     // 粉丝列表被反爬降级成重复页/空页时，会静默停在一两百条，
     // 于是「我未回关对方」「曾互关」这两个分类恒为 0，看起来像算错了。
@@ -1278,7 +1448,7 @@
       page++;
       // 发请求前先报一次页码，避免单页超时的几十秒里进度像静止
       mutPost({ type: 'progress', count: order.length, total: total, note: note + '（第 ' + page + ' 页）' });
-      const r = await mutFollowPage(op, qid, features, cursor);
+      const r = rest ? await mutFollowPageRest(op, cursor) : await mutFollowPage(op, qid, features, cursor);
       if (r.stop) return { list: order.map((id) => all[id]), aborted: true, complete: false };
       if (r.rate || r.netErr) {
         const sec = Math.max(0, Math.ceil((mutRateUntil - Date.now()) / 1000));
@@ -1288,6 +1458,21 @@
         continue;
       }
       if (r.qidGone) {
+        // v1.9.88：404 就是「这个编号不存在了」，先换候选表里的下一个重试。
+        // 比脚本扫描快得多，也不依赖页面里有能下载的 JS。
+        if (r.status === 404 && qidTries < 2) {
+          const nx = mutQidNext(op, qid);
+          if (nx) {
+            qidTries++;
+            qid = nx;
+            errs = 0;
+            mutPost({
+              type: 'progress', count: order.length, total: total,
+              note: note + '（接口编号已轮换，换用备用编号重试 ' + qidTries + '/2）'
+            });
+            continue;
+          }
+        }
         // v1.9.76：原来这里只判断「还没重发现过」，第二次再拿 400 就直接落到下面
         // r.users.length —— 此时 r.users 是 undefined，抛 TypeError 把整个 mutScan
         // 打死：不回 scanDone、mutScanning 永久 true，界面就永远停在「第 N 页」。
@@ -1298,7 +1483,12 @@
           errs = 0;
           continue;
         }
-        if (!rediscovered) { rediscovered = true; qid = await mutDiscoverQidOp(op, true); continue; }
+        if (!rediscovered) {
+          rediscovered = true;
+          qidTries = 0;
+          qid = await mutDiscoverQidOp(op, true);
+          continue;
+        }
         return {
           list: order.map((id) => all[id]),
           endReason: 'qid',
@@ -1529,8 +1719,11 @@
         fanTotal: (followers && followers.total) || 0,
         // v1.9.82：两份列表各自「是不是被截断」。截断时「我未回关对方」「曾互关」
         // 这两个由粉丝列表算出来的分类必然偏少，界面上要标出来，不能拿 0 当结论。
-        folTrunc: !!(following && following.truncated),
-        fanTrunc: !!(followers && followers.truncated),
+        // v1.9.88：粉丝列表彻底没读到（编号失效 / 请求出错 / 一条都没拿到）同样算不可信——
+        // 以前这种情况 fanTrunc 是 false，界面把「我未回关 0」当成结论显示，用户只能反复重试。
+        folTrunc: !!((following && following.truncated) || (following && following.err)),
+        fanTrunc: !!((followers && followers.truncated) || (followers && followers.err) ||
+          (followers && !(followers.list || []).length && !!followers.endReason)),
         // 诊断：读了几页、最后一页原始条目数 —— 「某类恒 0」时靠它判断是接口截断还是真的没有
         folPages: (following && following.pages) || 0,
         fanPages: (followers && followers.pages) || 0,
@@ -1543,6 +1736,9 @@
         // v1.9.87：滚动补齐的结局。offpage = 检测时那个 X 标签页不在粉丝页（最常见）
         fanScroll: fanScroll,
         fanScrollN: fanScrollN,
+        // v1.9.88：这份列表是走 GraphQL 还是 v1.1 备用通道读到的（诊断用）
+        folVia: (following && following.via) || '',
+        fanVia: (followers && followers.via) || '',
         // v1.9.81：勾了「超过 1 年未更新」时告诉上层「列表读完还要补查最后发推时间」，
         // 让设置页别收尾、继续显示「停止检测」，等 deepDone 再结束。
         // v1.9.87：只补粉丝时上层要「合并」而不是覆盖关注列表
