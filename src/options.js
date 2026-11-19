@@ -1239,9 +1239,14 @@
       mut('mutBulk').disabled = !selected.size;
       const on = ST && ST.mutualTracker !== false;
       mut('mutPageState').textContent = ST && ST.lastScanAt ? ('上次检测：' + new Date(ST.lastScanAt).toLocaleString()) : '';
-      setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : '尚未检测'));
-      mut('mutScan').hidden = !!(ST && ST.scanning);
-      mut('mutStop').hidden = !(ST && ST.scanning);
+      // v1.9.75：storage 里的 scanning 是持久值，页面刷新/扩展重载/请求挂死后会残留成僵尸。
+      // 超过 90 秒没有任何进度写入，就认定上次检测已中断，恢复「开始检测」并把话说清楚。
+      const stale = !!(ST && ST.scanning && (!ST.savedAt || Date.now() - ST.savedAt > 90000));
+      const scanningNow = !!(ST && ST.scanning && !stale);
+      if (stale) setStatusText('上次检测已中断（超过 1 分半无任何进展），点「开始检测」可重新开始');
+      else setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : '尚未检测'));
+      mut('mutScan').hidden = scanningNow;
+      mut('mutStop').hidden = !scanningNow;
       mut('mutBulk').hidden = !!(ST && ST.bulking);
       mut('mutBulkStop').hidden = !(ST && ST.bulking);
     }
@@ -1257,8 +1262,30 @@
         });
       });
     });
-    mut('mutStop').addEventListener('click', () => cmd({ cmd: 'stop' }, loadAndRender));
-    mut('mutRefresh').addEventListener('click', loadAndRender);
+    // v1.9.75：停止必须「一定有反馈」——原来把返回结果直接丢给 loadAndRender，
+    // 错误被吞掉、界面又只重读 storage 里的旧值，表现就是点停止毫无反应。
+    function clearLocalScanning(msg) {
+      setStatusText(msg);
+      try { mut('mutScan').hidden = false; mut('mutStop').hidden = true; } catch (e) {}
+      if (!ST) return;
+      ST.scanning = false;
+      ST.uiStatus = msg;
+      ST.savedAt = Date.now();
+      try { chrome.storage.local.set({ [MUT_KEY]: ST }, () => {}); } catch (e) {}
+    }
+    mut('mutStop').addEventListener('click', () => {
+      setStatusText('正在停止…');
+      cmd({ cmd: 'stop' }, (r) => {
+        if (r && r.ok === false) {
+          // 页面里的助手没应答（扩展更新后未刷新 x.com 最常见），本地也清掉，避免一直卡住
+          clearLocalScanning((r.error || '停止指令发送失败') + '（已清除本地检测状态）');
+          return;
+        }
+        clearLocalScanning('已停止检测（可重新开始）');
+        setTimeout(loadAndRender, 600);
+      });
+    });
+    mut('mutRefresh').addEventListener('click', () => { loadAndRender(); reconcileScanning(); });
     mut('mutBulk').addEventListener('click', () => {
       const ids = Array.from(selected);
       if (!ids.length) return;
@@ -1301,7 +1328,18 @@
         if (area === 'local' && changes[MUT_KEY]) loadAndRender();
       });
     } catch (e) {}
+    // v1.9.75：打开面板时用 X 页面里的真实运行态校正一次 storage。
+    // 只采信明确的 scanning:false——页面说没在扫，而 storage 还留着 scanning=true，
+    // 就是扩展重载/刷新留下的僵尸，直接清掉，免得按钮一直显示「停止检测」。
+    function reconcileScanning() {
+      cmd({ cmd: 'stat' }, (r) => {
+        if (!r || r.ok !== true || r.scanning !== false) return;
+        if (!ST || !ST.scanning) return;
+        clearLocalScanning('已停止检测（上次检测残留状态已自动清除）');
+      });
+    }
     loadAndRender();
+    setTimeout(reconcileScanning, 600);
   })();
 
   // 卡片手风琴：点击标题展开，同组内一次只展开一个

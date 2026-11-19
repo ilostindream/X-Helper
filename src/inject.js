@@ -635,7 +635,7 @@
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
   let mutBearer = null, mutTpl = null, mutFolTpl = null, mutQid = null, mutRateUntil = 0;
-  let mutStop = false, mutScanning = false;
+  let mutStop = false, mutScanning = false, mutScanStart = 0;
   // v1.9.73：滚动兜底（仅快速模式失败且正好在列表页时启用，不改前台 UI）
   let mutScrollState = { active: false, op: '', all: {}, seq: 0 };
 
@@ -819,7 +819,17 @@
   // op: 'Following'（我关注的人）或 'Followers'（关注我的人），两者查询结构相同
   async function mutFollowPage(op, qid, features, cursor) {
     if (Date.now() < mutRateUntil) {
-      await mutNap(Math.min(15000, mutRateUntil - Date.now()));
+      // v1.9.75：X 的限流重置最长可到 15 分钟，原来这里是一整段静默等待、不发任何消息，
+      // 设置页就一直停在上一句「读取关注列表中…」，看起来完全像卡死。
+      // 现在每 5 秒报一次剩余秒数（count 传 null，不把已读数打回 0），并能随时被停止打断。
+      while (!mutStop && Date.now() < mutRateUntil) {
+        const left = Math.ceil((mutRateUntil - Date.now()) / 1000);
+        mutPost({
+          type: 'progress', count: null,
+          note: '被 X 限流，还需等待 ' + left + ' 秒' + (left > 60 ? '（可点停止）' : '')
+        });
+        await mutNap(Math.min(5000, mutRateUntil - Date.now()));
+      }
       if (mutStop) return { stop: true };
     }
     const selfId = String(window.__xamSelfId || '');
@@ -969,8 +979,16 @@
   }
 
   async function mutScan(selfHandle) {
-    if (mutScanning) { mutPost({ type: 'scanDone', error: '已在检测中' }); return; }
-    mutScanning = true; mutStop = false;
+    if (mutScanning) {
+      // v1.9.75：上次扫描若卡在永不返回的请求上，mutScanning 会永久为 true，
+      // 之后点「开始检测」永远只回「已在检测中」，等于彻底废掉。
+      // 超过 2 分钟无进展视为僵尸，强制复位后再重启。
+      if (Date.now() - mutScanStart < 120000) { mutPost({ type: 'scanDone', busy: true, error: '已在检测中' }); return; }
+      mutStop = true;
+      await mutSleep(300);
+      mutScanning = false;
+    }
+    mutScanning = true; mutStop = false; mutScanStart = Date.now();
     // v1.9.74：优先从 twid cookie 零请求拿自身 id，绕开 UserByScreenName 的慢发现链路
     if (!window.__xamSelfId) window.__xamSelfId = mutSelfId();
     if (!window.__xamSelfId && selfHandle) {

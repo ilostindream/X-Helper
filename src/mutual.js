@@ -32,6 +32,8 @@
   let enabled = false;
   let ST = null;
   let scanning = false, scanStop = false;
+  let scanStartedAt = 0;
+  let lastProgress = '';
   let bulking = false, bulkStop = false;
   let reqSeq = 0;
   const pendingUnfollow = new Map();
@@ -184,11 +186,13 @@
     if (!d || d.source !== RES) return;
     if (d.type === 'progress') {
       // v1.9.73：显示「已读 N / 共 M」，让进度可见（原来 note 有值时 count 被吞掉，看起来像卡死）
+      // v1.9.75：count 明确为 null 时沿用上一次数字——限流等待只更新提示，不能把已读数打回 0
+      const note = d.note || '检测中…';
+      if (d.count == null) { setStatus((lastProgress ? lastProgress + ' · ' : '') + note); return; }
       const n = Number(d.count || 0);
       const m = Number(d.total || 0);
-      const num = m > n ? '已读 ' + n + ' / 共 ' + m : '已读 ' + n;
-      const note = d.note || '检测中…';
-      setStatus(num + ' · ' + note);
+      lastProgress = m > n ? '已读 ' + n + ' / 共 ' + m : '已读 ' + n;
+      setStatus(lastProgress + ' · ' + note);
       return;
     }
     if (d.type === 'scanDone') onScanDone(d);
@@ -213,6 +217,9 @@
   }
 
   async function onScanDone(d) {
+    // v1.9.75：busy 只是「已经在扫」的回执，不能把 scanning 置 false，
+    // 否则真实扫描还在跑，界面却显示已停止。
+    if (d.error && d.busy) { setStatus(d.error); return; }
     scanning = false;
     if (d.error) { setStatus(d.error); return; }
     const fol = d.following || [], fan = d.followers || [];
@@ -245,13 +252,24 @@
   }
 
   function startScan() {
-    if (scanning) return;
-    if (!enabled) { setStatus('请先在设置页开启「关系手帐」'); return; }
-    scanning = true; scanStop = false;
+    // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
+    // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
+    if (scanning && Date.now() - scanStartedAt < 90000) { setStatus('检测进行中…'); return; }
+    if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
+    scanning = true; scanStop = false; scanStartedAt = Date.now(); lastProgress = '';
     setStatus('准备检测…');
     post({ type: 'scan', selfHandle: selfHandle() });
   }
-  function stopScan() { if (!scanning) return; scanStop = true; post({ type: 'stopScan' }); setStatus('正在停止…'); }
+  // v1.9.75：原来这里是 if (!scanning) return —— 一旦 storage 里残留 scanning=true
+  // 而内存中并不在扫（扩展重载 / 页面未刷新 / 上次卡死），点「停止」会静默返回、
+  // 一个字都不写，设置页重新读到的还是旧状态，表现就是「点停止没有任何反应」。
+  // 现在无条件停：既真的停当前扫描，也顺手把僵尸状态清掉。
+  function stopScan() {
+    scanStop = true;
+    scanning = false;
+    post({ type: 'stopScan' });
+    return setStatus('已停止检测（可重新开始）');
+  }
 
   /* ============ 批量取关（写操作，确认在设置页完成） ============ */
   function onUnfollowResult(d) {
@@ -343,7 +361,9 @@
       else if (cmd === 'ignore') ignoreUser(msg.id);
       else if (cmd === 'star') toggleStar(msg.id);
       else if (cmd === 'state') loadState().then((st) => { if (reply) reply({ ok: true, data: st }); return undefined; });
-      else if (cmd === 'ping') { if (reply) reply({ ok: true, enabled: enabled }); }
+      else if (cmd === 'ping') { if (reply) reply({ ok: true, enabled: enabled, scanning: scanning }); }
+      // v1.9.75：设置页用它校正僵尸状态——以页面里真实运行态为准，而不是只信 storage
+      else if (cmd === 'stat') { if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, progress: lastProgress }); }
       return true;
     });
   } catch (e) {}
