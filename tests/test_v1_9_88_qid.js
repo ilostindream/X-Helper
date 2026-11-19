@@ -195,11 +195,13 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
 
   console.log('\n== 5. 版本与文档 ==');
 
-  t('版本已升到 1.9.88', () => {
+  t('版本已升到 1.9.88 以上', () => {
     assert.ok(/^1\.9\.(8[89]|[9]\d)$/.test(man.version) || man.version >= '1.9.88', '版本未升: ' + man.version);
-    assert.ok(/## v1\.9\.88/.test(clog), 'CHANGELOG 缺当前版本');
-    assert.ok(/'v1\.9\.88'/.test(popup), '弹窗更新说明缺当前版本');
-    assert.ok(/当前版本 v1\.9\.88/.test(readme), 'README 版本号未同步');
+    // 1.9.88 的更新说明要一直留着（历史版本不改），README 的「当前版本」则跟着 manifest 走
+    assert.ok(/## v1\.9\.88/.test(clog), 'CHANGELOG 缺 1.9.88 条目');
+    assert.ok(/'v1\.9\.88'/.test(popup), '弹窗更新说明缺 1.9.88');
+    assert.ok(new RegExp('当前版本 v' + man.version.replace(/\./g, '\\.')).test(readme),
+      'README 版本号未同步（应为 ' + man.version + '）');
   });
 
   console.log('\nPASS=' + pass + ' FAIL=' + fail);

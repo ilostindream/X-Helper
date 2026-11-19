@@ -30,6 +30,14 @@
   // v1.9.81：单次深度检测最多补查多少个账号。每个账号 1 次 UserTweets 请求，
   // 150 个约 1 分钟；再多就容易撞 X 的限流，反而更慢。
   const DEEP_LIMIT = 150;
+  // v1.9.89：温和模式。默认关；开启后只改「节奏」，不改「读多少」——
+  // 取关间隔 3.5s → 5s，单次补查上限 150 → 80，注入层翻页/深检间隔同步放慢。
+  // 目的是尽量不撞 429：撞限流本身不会封号，但检测会断在半路，体验更差。
+  const GENTLE_BULK_GAP_MS = 5000;
+  const GENTLE_DEEP_LIMIT = 80;
+  let gentleOn = false;
+  const deepLimit = () => (gentleOn ? GENTLE_DEEP_LIMIT : DEEP_LIMIT);
+  const bulkGapMs = () => (gentleOn ? GENTLE_BULK_GAP_MS : BULK_GAP_MS);
 
   let S = (window.XAM.settings && window.XAM.settings.DEFAULTS) || {};
   let enabled = false;
@@ -396,7 +404,19 @@
       const add = indexUsers(fan);
       for (const k in add) if (Object.prototype.hasOwnProperty.call(add, k)) ST.followers[k] = add[k];
     } else {
-      ST.following = indexUsers(fol);
+      // v1.9.90：「曾互关，现已取关我」原来只靠 everMutual 累积，一旦这个表因为
+      // 换设备/清数据/旧版本没这个字段而变空，就再也算不出来，用户看到恒 0。
+      // 现在覆盖快照之前先和上一次的 following 比一遍：上次还互关（followedBy=true）、
+      // 这次变成未回关（false）的，直接把 id 补进 everMutual——即使表是空的也能重建。
+      const prevFol = ST.following || {};
+      const nextFol = indexUsers(fol);
+      for (const id in prevFol) {
+        if (!Object.prototype.hasOwnProperty.call(prevFol, id)) continue;
+        const was = prevFol[id] && prevFol[id].followedBy;
+        const now2 = nextFol[id] && nextFol[id].followedBy;
+        if (was === true && now2 === false) ST.everMutual[id] = ST.everMutual[id] || now;
+      }
+      ST.following = nextFol;
       ST.followers = indexUsers(fan);
       ST.lastCount = fol.length + fan.length;
       ST.lastScanAt = now;
@@ -436,7 +456,10 @@
       fanScroll: String(d.fanScroll || ''), fanScrollN: Number(d.fanScrollN || 0),
       // v1.9.88：这份列表是走 GraphQL 还是 v1.1 备用通道（'rest' 表示自动降级过）
       folVia: String(d.folVia || (d.onlyFollowers ? prev.folVia : '') || ''),
-      fanVia: String(d.fanVia || '')
+      fanVia: String(d.fanVia || ''),
+      // v1.9.90：本地到底存了多少条「曾经互关」记录。ever 恒 0 时一眼能分辨：
+      // 池子有几千条但 ever=0 = 真的没人取关你；池子是空的 = 还没有历史可比。
+      everPool: Object.keys(ST.everMutual || {}).length
     };
     // v1.9.85：记下自己的 handle，设置页要用它拼「打开我的粉丝页」的链接
     const me = selfHandle();
@@ -471,12 +494,14 @@
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
     if (d.deep && !d.aborted && !scanStop) {
       const cand = deepCandidates(c.all, deepOpts, ST.activity, now);
-      const items = cand.slice(0, DEEP_LIMIT).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
+      const lim = deepLimit();
+      const items = cand.slice(0, lim).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
       ST.deep = !!items.length;
       if (items.length) {
         scanning = true;
-        setStatus(base + '；正在补查 ' + items.length + ' 个账号（发推时间/回复往来）…');
-        post({ type: 'deep', items: items, selfHandle: selfHandle(), limit: DEEP_LIMIT });
+        setStatus(base + '；正在补查 ' + items.length + ' 个账号（发推时间/回复往来）…' +
+          (gentleOn ? '（温和模式，节奏放慢）' : ''));
+        post({ type: 'deep', items: items, selfHandle: selfHandle(), limit: lim, gentle: gentleOn });
         return;
       }
       // 候选为空：可能是筛选条件太窄，也可能都刚查过，说清楚而不是干等
@@ -502,8 +527,9 @@
     }
     if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastDeep = '';
-    setStatus('正在补查本页 ' + list.length + ' 个账号的最后更新时间…');
-    post({ type: 'deep', items: list, selfHandle: selfHandle(), page: true });
+    setStatus('正在补查本页 ' + list.length + ' 个账号的最后更新时间…' +
+      (gentleOn ? '（温和模式，节奏放慢）' : ''));
+    post({ type: 'deep', items: list, selfHandle: selfHandle(), page: true, gentle: gentleOn });
   }
 
   function startScan(opts) {
@@ -512,6 +538,8 @@
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus('检测进行中…'); return; }
     if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
+    // v1.9.89：温和模式开关随本轮检测走，改节奏不改范围
+    gentleOn = !!(deepOpts && deepOpts.gentle);
     // v1.9.87：只补读粉丝列表。关注列表上次已经存在本地，没必要为补两千个粉丝
     // 再把五千个关注重新翻一遍（那才是每次检测最慢、最容易被限流的一段）。
     const onlyFan = !!(deepOpts && deepOpts.onlyFollowers);
@@ -519,8 +547,9 @@
     const wantDeep = !onlyFan && !!(deepOpts && (deepOpts.inactive1y || deepOpts.reply10 || deepOpts.reply0));
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastProgress = ''; lastDeep = '';
     setStatus(onlyFan ? '只补读粉丝列表…（关注列表沿用上次结果）'
-      : (wantDeep ? '准备检测（读完列表后会补查发推时间与回复往来，稍慢）…' : '准备检测…'));
-    post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep, onlyFollowers: onlyFan });
+      : (wantDeep ? '准备检测（读完列表后会补查发推时间与回复往来，稍慢）…' : '准备检测…') +
+        (gentleOn ? '（温和模式：放慢请求节奏）' : ''));
+    post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep, onlyFollowers: onlyFan, gentle: gentleOn });
   }
   // v1.9.75：原来这里是 if (!scanning) return —— 一旦 storage 里残留 scanning=true
   // 而内存中并不在扫（扩展重载 / 页面未刷新 / 上次卡死），点「停止」会静默返回、
@@ -563,7 +592,7 @@
       if (r.ok) { ok++; streak = 0; delete ST.following[list[i]]; delete ST.everMutual[list[i]]; await saveState(); }
       else { fail++; streak++; }
       if (streak >= BULK_MAX_FAIL) { setStatus('连续失败 ' + streak + ' 次，已自动停止（多为限流或登录态失效）'); break; }
-      if (i < list.length - 1 && !bulkStop) await new Promise((r2) => setTimeout(r2, BULK_GAP_MS));
+      if (i < list.length - 1 && !bulkStop) await new Promise((r2) => setTimeout(r2, bulkGapMs()));
     }
     bulking = false; bulkStop = false;
     setStatus('取关结束：成功 ' + ok + '，失败 ' + fail + '（设置页点「刷新」更新名单）');
@@ -620,7 +649,12 @@
       // v1.9.83：只补查设置页当前这一页（不等整轮检测，按需看「最后更新」）
       else if (cmd === 'deepPage') startDeepPage(msg.items || []);
       else if (cmd === 'stop') stopScan();
-      else if (cmd === 'bulk') runBulk(msg.ids || []);
+      else if (cmd === 'bulk') {
+        // v1.9.89：取关也吃温和模式（间隔 3.5s → 5s）。设置页每次都会带当前值，
+        // 不再依赖「上一次扫描时留下的状态」。
+        if (typeof msg.gentle === 'boolean') gentleOn = msg.gentle;
+        runBulk(msg.ids || []);
+      }
       else if (cmd === 'stopBulk') stopBulk();
       else if (cmd === 'unfollow') unfollowSingle(msg.id);
       else if (cmd === 'ignore') ignoreUser(msg.id);

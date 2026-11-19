@@ -87,6 +87,7 @@ await ta('连续空页 → truncated=true、endReason=empty、emptyAt 正确', a
     mutDiscoverQidOp: async () => 'q',
     mutPost: () => {},
     mutNap: async (ms) => { calls.naps.push(ms); },
+    mutGapList: () => 0,   // v1.9.89：翻页间隔（真实值 300/800），测试里归零
     mutListTotal: () => 1000,
     // 第 1 页给 100 个 + 游标；之后一直空但游标一直在变（典型的软限流表现）
     mutFollowPage: (() => {
@@ -109,7 +110,8 @@ await ta('连续空页 → truncated=true、endReason=empty、emptyAt 正确', a
   assert.strictEqual(r.truncated, true, '应标记为截断');
   assert.strictEqual(r.endReason, 'empty', '结束原因应为 empty');
   assert.strictEqual(r.emptyAt, 2, '空页应从第 2 页开始');
-  assert.deepStrictEqual(calls.naps, [1000, 4000, 12000], '退避序列不对：' + JSON.stringify(calls.naps));
+  // v1.9.89：翻页之间新增了固定间隔（测试里归零），只比对退避那三段
+  assert.deepStrictEqual(calls.naps.filter((n) => n > 0), [1000, 4000, 12000], '退避序列不对：' + JSON.stringify(calls.naps));
 });
 
 await ta('真的到底（无 cursor）不标截断，也不会白等', async () => {
@@ -120,6 +122,7 @@ await ta('真的到底（无 cursor）不标截断，也不会白等', async () 
     mutDiscoverQidOp: async () => 'q',
     mutPost: () => {},
     mutNap: async () => { calls.naps++; },
+    mutGapList: () => 0,
     mutListTotal: () => 100,
     mutFollowPage: async () => ({ users: [{ id: 'a1' }, { id: 'a2' }], cursor: null, raw: 2 })
   };

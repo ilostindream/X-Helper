@@ -73,10 +73,11 @@ console.log('\n== 3. 只补读粉丝列表 ==');
 
 t('注入层支持 onlyFollowers，跳过关注列表', () => {
   const fn = slice(inj, 'async function mutScan(', 'async function mutUnfollow');
-  assert.ok(/async function mutScan\(selfHandle, wantDeep, onlyFollowers\)/.test(fn), '签名未扩展');
+  // v1.9.89：签名加了 gentle（温和模式）
+  assert.ok(/async function mutScan\(selfHandle, wantDeep, onlyFollowers, gentle\)/.test(fn), '签名未扩展');
   assert.ok(/if \(onlyFollowers\) \{/.test(fn), '缺 onlyFollowers 分支');
   assert.ok(/onlyFollowers: !!onlyFollowers/.test(fn), 'scanDone 未带标记');
-  assert.ok(/mutScan\(d\.selfHandle, d\.deep === true, d\.onlyFollowers === true\)/.test(inj), '消息分发未传参');
+  assert.ok(/mutScan\(d\.selfHandle, d\.deep === true, d\.onlyFollowers === true, d\.gentle === true\)/.test(inj), '消息分发未传参');
 });
 
 t('只补粉丝时按「已存关注 + 新粉丝」重算分类', () => {
@@ -86,7 +87,8 @@ t('只补粉丝时按「已存关注 + 新粉丝」重算分类', () => {
 });
 
 t('粉丝只增不减地合并', () => {
-  const body = slice(mut, 'if (d.onlyFollowers) {', '} else {\n      ST.following = indexUsers(fol);');
+  // v1.9.90：else 分支多了「新旧快照比对」（重建曾互关池），终点改到真正覆盖列表那一行
+  const body = slice(mut, 'if (d.onlyFollowers) {', 'ST.following = nextFol;');
   assert.ok(/ST\.followers\[k\] = add\[k\]/.test(body), '未合并粉丝');
   assert.ok(!/ST\.following = indexUsers\(fol\)/.test(body), '只补粉丝时不该覆盖关注列表');
 });

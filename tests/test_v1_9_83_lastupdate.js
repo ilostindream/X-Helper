@@ -72,7 +72,8 @@ console.log('\n== 3. 核心库：startDeepPage ==');
 
 t('存在 startDeepPage，并且只做补查不动列表', () => {
   const seg = slice(mut, 'function startDeepPage', 'function startScan');
-  assert.ok(/post\(\{ type: 'deep', items: list, selfHandle: selfHandle\(\), page: true \}\)/.test(seg),
+  // v1.9.89：deep 消息多了 gentle 字段（温和模式），page: true 仍是关键标记
+  assert.ok(/post\(\{ type: 'deep', items: list, selfHandle: selfHandle\(\), page: true, gentle: gentleOn \}\)/.test(seg),
     '未带 page 标记发 deep');
   assert.ok(!/mutFetchList|type: 'scan'/.test(seg), '补查不该重新读列表');
 });
@@ -129,8 +130,8 @@ t('结果行不再渲染 ★ 按钮与 star 绑定', () => {
   assert.ok(!/querySelectorAll\('\[data-star\]'\)/.test(opts), '星标事件绑定应已删除');
 });
 
-t('其余 5 个页签仍在', () => {
-  ['all', 'mutual', 'notback', 'idont', 'ever'].forEach((k) => {
+t('其余页签仍在（关注/粉丝已拆分）', () => {
+  ['following', 'followers', 'mutual', 'notback', 'idont', 'ever'].forEach((k) => {
     assert.ok(html.indexOf('data-tab="' + k + '"') >= 0, '缺页签 ' + k);
   });
 });

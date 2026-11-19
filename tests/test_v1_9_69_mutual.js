@@ -164,8 +164,9 @@ t('esc 转义五种危险字符含单引号', () => {
 
 console.log('\n--- 源码接线 / 结构检查 ---');
 
-t('5 个页签齐全（在设置页，不在 X 页面）', () => {
-  ['all', 'mutual', 'notback', 'idont', 'ever'].forEach((k) =>
+t('6 个页签齐全（在设置页，不在 X 页面）', () => {
+  // v1.9.90：第一栏由「全部」拆成「关注 / 粉丝」，两个方向的集合不再混成一个数
+  ['following', 'followers', 'mutual', 'notback', 'idont', 'ever'].forEach((k) =>
     assert.ok(optionsHtml.includes('data-tab="' + k + '"'), '设置页缺页签 ' + k));
   ['互相关注', '对方未回关我', '我未回关对方', '曾互关，现已取关我'].forEach((label) =>
     assert.ok(optionsHtml.includes(label), '设置页缺页签文案 ' + label));

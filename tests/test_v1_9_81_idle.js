@@ -243,7 +243,8 @@ t('scanDone 带 deep 字段告知上层「还要补查」', () => {
 });
 
 t('收到 deep 指令才逐个补查', () => {
-  assert.ok(/d\.type === 'deep'\) mutDeep\(d\.items \|\| d\.ids \|\| \[\]/.test(inj), '缺少 deep 分支');
+  // v1.9.89：deep 分支多了「同步温和模式」，不再是一行调用
+  assert.ok(/d\.type === 'deep'\)\s*\{[\s\S]{0,120}?mutDeep\(d\.items \|\| d\.ids \|\| \[\]/.test(inj), '缺少 deep 分支');
   assert.ok(/d\.deep === true/.test(inj), 'scan 未透传 deep');
 });
 

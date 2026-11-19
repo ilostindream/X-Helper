@@ -669,6 +669,11 @@
   let mutRepState = 0;
   // v1.9.73：滚动兜底（仅快速模式失败且正好在列表页时启用，不改前台 UI）
   let mutScrollState = { active: false, op: '', all: {}, seq: 0 };
+  // v1.9.89：温和模式。默认关；开启后只放慢请求节奏，不减少读取范围。
+  // 撞 429 本身不会封号，但检测会断在半路，所以给一个「宁可慢点也别撞」的选项。
+  let mutGentle = false;
+  const mutGapList = () => (mutGentle ? 800 : 300);   // 列表翻页间隔
+  const mutGapDeep = () => (mutGentle ? 600 : 300);   // 深检逐号间隔
 
   const mutPost = (data) => { try { window.postMessage(Object.assign({ source: MUT_RES }, data), '*'); } catch (e) {} };
   const mutCookie = (k) => {
@@ -1390,7 +1395,7 @@
       if ((i + 1) % 5 === 0 || i === total - 1) {
         mutPost({ type: 'deepProgress', done: i + 1, total: total });
       }
-      if (!mutStop && i < total - 1) await mutNap(300);
+      if (!mutStop && i < total - 1) await mutNap(mutGapDeep());
     }
     mutPost({ type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page, rep: mutRepState === 1 });
   }
@@ -1553,6 +1558,10 @@
         break;
       }
       cursor = r.cursor;
+      // v1.9.89：翻页之间留一点间隔。以前是背靠背连发——7433 人 75 页约 20 秒打完，
+      // 瞬时速率最像脚本，也最容易撞 429。默认 300ms（75 页多花约 20 秒），
+      // 温和模式 800ms。限流本身不封号，但检测会断在半路。
+      if (!mutStop) await mutNap(mutGapList());
     }
     return {
       list: order.map((id) => all[id]), aborted: mutStop, complete: finished,
@@ -1624,7 +1633,7 @@
       aborted: mutStop, complete: idle >= 4, rounds: rounds };
   }
 
-  async function mutScan(selfHandle, wantDeep, onlyFollowers) {
+  async function mutScan(selfHandle, wantDeep, onlyFollowers, gentle) {
     if (mutScanning) {
       // v1.9.75：上次扫描若卡在永不返回的请求上，mutScanning 会永久为 true，
       // 之后点「开始检测」永远只回「已在检测中」，等于彻底废掉。
@@ -1635,6 +1644,8 @@
       mutScanning = false;
     }
     mutScanning = true; mutStop = false; mutScanStart = Date.now();
+    // v1.9.89：本轮检测的请求节奏由设置页的「温和模式」决定
+    mutGentle = gentle === true;
     let following = { list: [], complete: false, aborted: false };
     let followers = { list: [], complete: false, aborted: false };
     let fatal = '';
@@ -1771,9 +1782,9 @@
     if (ev.source !== window) return;
     const d = ev.data;
     if (!d || d.source !== MUT_REQ) return;
-    if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true, d.onlyFollowers === true);
+    if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true, d.onlyFollowers === true, d.gentle === true);
     else if (d.type === 'stopScan') mutStop = true;
-    else if (d.type === 'deep') mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page);
+    else if (d.type === 'deep') { mutGentle = d.gentle === true; mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page); }
     else if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
     else if (d.type === 'unfollow') mutUnfollow(d.id, d.reqId);
   });

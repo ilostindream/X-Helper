@@ -1069,9 +1069,9 @@
     const MUT_KEY = 'xam_mutual_v1';
     const DAY = 86400000;
     const PAGE_SIZE = 50;
-    const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我' };
-    let tab = 'all', period = 7, query = '', page = 0;
-    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false };
+    const TABS = { following: '关注', followers: '粉丝', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我' };
+    let tab = 'following', period = 7, query = '', page = 0;
+    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false, gentle: false };
     let selected = new Set(), ST = null, xTabId = null;
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
@@ -1179,14 +1179,18 @@
       return out;
     }
     function classify() {
-      if (!ST) return { all: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
+      // v1.9.90：页签口径改成「关注 / 粉丝 / 互关 / 未回关我 / 我未回关 / 曾互关」。
+      // 原来第一栏是「全部」（关注∪粉丝去重），把两个不同方向的集合混成一个数，
+      // 看的人没法核对「关注 7387、粉丝 8984」到底对不对。现在两个全集各占一栏，
+      // 后面四栏是它们之间的关系（互关＝交集，未回关我＝关注−粉丝，我未回关＝粉丝−关注）。
+      if (!ST) return { all: [], following: [], followers: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
       const fol = indexUsers(ST.following ? Object.keys(ST.following).map((id) => ST.following[id]) : []);
       const fan = indexUsers(ST.followers ? Object.keys(ST.followers).map((id) => ST.followers[id]) : []);
-      const out = { all: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
+      const out = { all: [], following: [], followers: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
       const seen = {};
       for (const id in fol) {
         const u = Object.assign({}, fol[id], { id, side: 'following' });
-        seen[id] = 1; out.all.push(u);
+        seen[id] = 1; out.all.push(u); out.following.push(u);
         if (u.followedBy === true) out.mutual.push(u);
         else if (u.followedBy === false) out.notback.push(u);
         if (ST.everMutual && ST.everMutual[id] && u.followedBy === false) out.ever.push(u);
@@ -1195,6 +1199,7 @@
       for (const id in fan) {
         const u = Object.assign({}, fan[id], { id, side: 'follower' });
         if (!seen[id]) out.all.push(u);
+        out.followers.push(u);
         if (!fol[id]) out.idont.push(u);
         if (ST.stars && ST.stars[id] && !out.star.some((x) => x.id === id)) out.star.push(u);
       }
@@ -1462,11 +1467,17 @@
           // v1.9.81：这一类靠「历次检测」比对得来，第一次检测时没有历史可比，必然为空。
           // 之前只显示「这个筛选下没有数据」，看起来就像功能坏了。
           const g = ST.diag || {};
-          tip = (g.fanTrunc || g.folTrunc)
-            ? '列表被截断了（关注 ' + (g.fol || 0) + '/' + (g.folTotal || '?') +
-              '，粉丝 ' + (g.fan || 0) + '/' + (g.fanTotal || '?') + '），这一类的数字不可信，请稍后重新检测。'
-            : '「曾互关，现已取关我」靠历次检测比对得出：第一次检测时还没有历史可比，必然为空。' +
+          if (g.fanTrunc || g.folTrunc) {
+            tip = '列表被截断了（关注 ' + (g.fol || 0) + '/' + (g.folTotal || '?') +
+              '，粉丝 ' + (g.fan || 0) + '/' + (g.fanTotal || '?') + '），这一类的数字不可信，请稍后重新检测。';
+          } else if (g.everPool > 0) {
+            // v1.9.90：池子里有记录却没人进来，说明是「真的没人取关」，说清楚而不是让人以为没算
+            tip = '本地已记录 ' + g.everPool + ' 个曾经互关过的账号，这次检测它们仍然都在关注你——' +
+              '也就是说这段时间没有人取消回关。之后有人取关你，会出现在这里。';
+          } else {
+            tip = '「曾互关，现已取关我」靠历次检测比对得出：第一次检测时还没有历史可比，必然为空。' +
               '之后再检测一次，中途把你取关的人才会出现在这里。';
+          }
         } else if (verify.inactive1y && r.hasActivity && ST && ST.lastScanAt) {
           tip = '已补查的账号里，没有超过 1 年未更新的；想看更多请重新检测（每次最多补查 150 个）';
         } else if (verify.reply10 && verify.reply0) {
@@ -1607,6 +1618,12 @@
             ' · 粉丝 ' + g.fan + (g.fanTotal ? '/' + g.fanTotal : '') +
             ' · 互关 ' + g.mutual + ' · 未回关我 ' + g.notback +
             ' · 我未回关 ' + g.idont + ' · 曾互关 ' + g.ever;
+          // v1.9.90：把「历史互关池」摆出来自证。ever 恒 0 时用户无法判断是没数据还是算错，
+          // 看到「历史互关记录 3882 条」就能明白：池子在，只是这次没人取关你。
+          if (typeof g.everPool === 'number') {
+            line += '（历史互关池 ' + g.everPool + ' 条' +
+              (g.ever === 0 && g.everPool > 0 ? '，这次没人取消回关' : '') + '）';
+          }
           const fw = whyTxt(g.fanEnd, g.fanEmptyAt);
           if (fw && g.fanEnd !== 'no-cursor') line += '　（粉丝' + fw + '）';
           if (!g.complete && !fw) line += '　（列表未读全）';
@@ -1714,8 +1731,10 @@
     mut('mutBulk').addEventListener('click', () => {
       const ids = Array.from(selected);
       if (!ids.length) return;
-      if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n每个间隔约 3.5 秒，过程中可点「停止取关」。\n这是会修改你关注关系的写操作。')) return;
-      cmd({ cmd: 'bulk', ids: ids }, (r) => {
+      const gap = verify.gentle ? 5 : 3.5;
+      if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n每个间隔约 ' + gap + ' 秒' +
+        (verify.gentle ? '（温和模式）' : '') + '，过程中可点「停止取关」。\n这是会修改你关注关系的写操作。')) return;
+      cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => {
         if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
         else { setStatusText('已发出取关指令…'); setTimeout(loadAndRender, 300); }
       });
@@ -1758,6 +1777,12 @@
         }
         render();
       });
+    });
+
+    // v1.9.89：温和模式。不是筛选条件（不影响读到的内容），只把请求节奏放慢，
+    // 所以不放进上面那组筛选数组，单独绑一次即可。
+    mut('mutFGentle').addEventListener('change', (e) => {
+      verify.gentle = !!e.target.checked;
     });
 
     // 检测进度实时刷新：storage 变化时更新本页
