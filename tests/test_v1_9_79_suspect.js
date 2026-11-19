@@ -93,7 +93,7 @@ t('与注册时间、粉丝数、认证筛选是「与」关系', () => {
 console.log('\n== 3. 页面上能看出为什么被标记 ==');
 
 t('受限标记在所有页签都优先展示（不再只在未回关页签）', () => {
-  const fn = slice(opts, 'function tagFor(u, t) {', 'function render() {');
+  const fn = slice(opts, 'function tagFor(u, t, cls) {', 'function render() {');
   assert.ok(/疑似封禁/.test(fn), '缺少「疑似封禁」文案');
   assert.ok(fn.indexOf('疑似封禁') < fn.indexOf("t === 'idont'"), '受限判断应在页签判断之前');
   assert.ok(fn.indexOf('疑似封禁') < fn.indexOf("t === 'ever'"), '受限判断应在 ever 分支之前');

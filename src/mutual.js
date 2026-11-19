@@ -584,11 +584,22 @@
       }, 15000);
     });
   }
+  // v1.9.92：原来按列表/勾选顺序一个一个取关，从上到下、整整齐齐，这是最不像人的地方。
+  // 真人是东点一个西点一个，所以这里做 Fisher-Yates 洗牌：只改「先取关谁」，
+  // 不改「取关谁」——勾选集合完全不动。洗牌在本地完成，不发任何请求。
+  function shuffleIds(arr) {
+    const a = (arr || []).slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
   async function runBulk(ids) {
     if (bulking) return;
     if (!enabled) { setStatus('请先在设置页开启「关系手帐」'); return; }
     if (!ST) await loadState();
-    const list = (ids || []).filter((id) => ST.following[id] || ST.followers[id]);
+    const list = shuffleIds((ids || []).filter((id) => ST.following[id] || ST.followers[id]));
     if (!list.length) { setStatus('请先勾选要取关的账号'); return; }
     bulking = true; bulkStop = false;
     let ok = 0, fail = 0, streak = 0;

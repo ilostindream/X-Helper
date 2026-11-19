@@ -1280,7 +1280,22 @@
       const hasRep = Object.keys(act).some((k) => act[k] && act[k].hasRep);
       return { cls: cls, list: list, hasActivity: hasActivity, hasRep: hasRep };
     }
-    function tagFor(u, t) {
+    // v1.9.92：这里原来结尾是无条件兜底「互关」——于是「关注 / 粉丝」这两个全集页签里，
+    // 只要不是蓝V/认证就全被标成互关，粉丝页看起来就是「全员互关」。数据本身没错
+    // （「我未回关对方」那栏有 5102 人），错的是每行右边这个标签。
+    // 现在按 classify 的真实集合逐行判定，兜底不再假设「互关」。
+    function tagFor(u, t, cls) {
+      const C = cls || {};
+      if (!C.__mg) {
+        const idx = (arr) => {
+          const m = {};
+          (arr || []).forEach((x) => { if (x && x.id != null) m[String(x.id)] = 1; });
+          return m;
+        };
+        C.__mg = { mut: idx(C.mutual), nb: idx(C.notback), idt: idx(C.idont) };
+      }
+      const sid = String(u && u.id);
+      const isMut = !!C.__mg.mut[sid];
       if (t === 'star') return '<span class="mut-tag star">★ 特别</span>';
       // v1.9.79：受限/封禁标记在所有页签都优先展示，免得在「互关」页签里被标成「互关」看不出来
       if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) {
@@ -1291,9 +1306,26 @@
         if (u.followingCount === 0) return '<span class="mut-tag warn">关注数0</span>';
         return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '未回关') + '</span>';
       }
-      if (u.blue) return '<span class="mut-tag star">蓝V</span>';
-      if (u.verified) return '<span class="mut-tag">认证</span>';
-      return '<span class="mut-tag">互关</span>';
+      // 全集页签：每行都要回答「这个人跟我是哪种关系」，不能含糊
+      let rel;
+      if (t === 'followers') {
+        rel = isMut ? '<span class="mut-tag">互关</span>'
+          : '<span class="mut-tag" title="对方关注了你，你没有回关">未回关对方</span>';
+      } else if (t === 'following') {
+        rel = isMut ? '<span class="mut-tag">互关</span>'
+          : (C.__mg.nb[sid]
+            ? '<span class="mut-tag real" title="你关注了他，他没有回关你">未回关</span>'
+            : '<span class="mut-tag" title="X 没有返回这个人的回关状态，不做推断">未知</span>');
+      } else {
+        // 其余页签（互关/全部）：只有真在互关集合里才标互关
+        rel = isMut ? '<span class="mut-tag">互关</span>' : '<span class="mut-tag">—</span>';
+      }
+      // v1.9.92：「蓝V」和「关系」是两件事，不能互相顶掉——蓝V 里既有互关的，
+      // 也有没回关我的。所以徽标单独一枚，和关系标签并排显示。
+      let badge = '';
+      if (u.blue) badge = '<span class="mut-tag star" title="X 蓝V 认证">蓝V</span>';
+      else if (u.verified) badge = '<span class="mut-tag" title="X 认证账号">认证</span>';
+      return badge ? '<span class="mut-tags">' + rel + badge + '</span>' : rel;
     }
     // ===== v1.9.86：头像/昵称 → 打开 X 主页；悬停 → 简介卡 =====
     // 简介卡全部用本地已存字段（bio / 粉丝 / 关注 / 注册 / 最后更新），
@@ -1317,12 +1349,15 @@
     }
     // 关系标签：先看是不是互关（classify 的 mutual 集合），再看 X 自己给的 followed_by。
     // followedBy 为 null 表示 X 没返回这个字段 —— 不猜，宁可不显示。
+    // v1.9.92：措辞统一成「谁对谁」。原来 followedBy=false 写「已关注」，看着像
+    // 「我已经关注了他」，实际语义是「他还没回关我」，粉丝页里尤其容易读反。
     function relLabel(u, cls) {
       if (!u) return '';
-      const inMutual = ((cls && cls.mutual) || []).some((x) => String(x.id) === String(u.id));
-      if (inMutual) return '互相关注';
-      if (u.followedBy === true) return '关注了你';
-      if (u.followedBy === false) return '已关注';
+      const has = (arr) => ((arr || []).some((x) => String(x.id) === String(u.id)));
+      if (has(cls && cls.mutual)) return '互相关注';
+      if (has(cls && cls.idont)) return '你未回关 TA';
+      if (u.followedBy === false) return 'TA 未回关你';
+      if (u.followedBy === true) return 'TA 关注了你';
       return '';
     }
     function hideCard() {
@@ -1506,7 +1541,7 @@
           '<div class="who"><b data-card="' + esc(u.id) + '" data-h="' + esc(u.handle || '') +
           '" title="点击打开 @' + esc(u.handle || u.id) + ' 的主页">@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
           (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
-          tagFor(u, tab) +
+          tagFor(u, tab, r.cls) +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
           '</div>';
       }
@@ -1738,6 +1773,7 @@
       if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n' +
         '每个间隔 ' + gapTxt + ' 秒随机' + (verify.gentle ? '（温和模式）' : '') +
         '，预计约 ' + estMin + ' 分钟。\n' +
+        '执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n' +
         '过程中可点「停止取关」，连续失败 3 次会自动停。\n' +
         '这是会修改你关注关系的写操作。')) return;
       cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => {
