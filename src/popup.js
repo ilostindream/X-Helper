@@ -365,6 +365,11 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.71',
+    '· 关系手帐改为纯后台：X 页面零按钮零浮窗',
+    '  入口/检测/结果全部收进设置页侧栏',
+    '  「关系手帐」分组；弹窗「设置」直达',
+    '  检测在 X 标签页静默执行，进度回显设置页',
     'v1.9.70',
     '· 关系手帐重做：一次扫描就出全部关系',
     '  同时读关注+粉丝，无需基线等待、不依赖时间线',
@@ -685,14 +690,13 @@
     });
   });
   $('#qOpenMutual').addEventListener('click', () => {
+    // v1.9.71：关系手帐改为纯后台，入口只在设置页；从弹窗直接打开设置页并定位到该分组
     try {
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        const t = tabs && tabs[0];
-        if (!t || !t.id || !/^https?:\/\//.test(t.url || '')) { return; }
-        chrome.tabs.sendMessage(t.id, { type: 'xam_mutual_open' }, () => { void chrome.runtime.lastError; });
-        try { window.close(); } catch (e) {}
-      });
-    } catch (e) {}
+      const url = chrome.runtime.getURL('options.html') + '#g-mut';
+      if (chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: url });
+      else window.location.href = url;
+    } catch (e) { try { window.location.href = 'options.html#g-mut'; } catch (e2) {} }
+    try { window.close(); } catch (e) {}
   });
   $('#qChangelogBtn').addEventListener('click', () => {
     const pre = $('#qChangelog');

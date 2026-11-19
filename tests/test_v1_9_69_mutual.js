@@ -1,4 +1,4 @@
-/* 关系手帐专项回归（v1.9.70 重写）
+/* 关系手帐专项回归（v1.9.71 后台化：入口与结果全在设置页，X 页面零 UI）
  * 覆盖：一次扫描分类 / 未回关我 / 我未回关对方 / 曾互关现取关 /
  *       时段过滤 / 认证筛选 / 48h 保护 / 搜索分页 / 截图 6 页签 / 解耦时间线 / 写操作护栏
  * 零依赖：vm 真跑 PURE 区块 + 源码级接线检查
@@ -17,6 +17,10 @@ const inject = read('src/inject.js');
 const background = read('src/background.js');
 const settings = read('src/settings.js');
 const manifest = JSON.parse(read('manifest.json'));
+const optionsHtml = read('src/options.html');
+const optionsJs = read('src/options.js');
+const popupJs = read('src/popup.js');
+const popupHtml = read('src/popup.html');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -160,23 +164,28 @@ t('esc 转义五种危险字符含单引号', () => {
 
 console.log('\n--- 源码接线 / 结构检查 ---');
 
-t('截图 6 页签齐全', () => {
+t('截图 6 页签齐全（在设置页，不在 X 页面）', () => {
   ['all', 'mutual', 'notback', 'idont', 'ever', 'star'].forEach((k) =>
-    assert.ok(mutual.includes("'" + k + "'"), '缺页签 ' + k));
+    assert.ok(optionsHtml.includes('data-tab="' + k + '"'), '设置页缺页签 ' + k));
   ['互相关注', '对方未回关我', '我未回关对方', '曾互关，现已取关我', '特别关注'].forEach((label) =>
-    assert.ok(mutual.includes(label), '缺页签文案 ' + label));
+    assert.ok(optionsHtml.includes(label), '设置页缺页签文案 ' + label));
 });
-t('查询时段 1/3/7/全部/自定义', () => {
-  [['1', '1天'], ['3', '3天'], ['7', '7天'], ['0', '全部'], ['custom', '自定义']].forEach(([v, l]) =>
-    assert.ok(mutual.includes("'" + v + "', '" + l + "'"), '缺时段 ' + l));
+t('查询时段 1/3/7/全部/自定义（设置页）', () => {
+  ['1', '3', '7', '0'].forEach((v) =>
+    assert.ok(optionsHtml.includes('data-period="' + v + '"'), '缺时段 ' + v));
+  assert.ok(optionsHtml.includes('id="mutCustomDays"'), '缺自定义天数输入');
+  assert.ok(optionsJs.includes("cmd: 'scan'"), '设置页缺开始检测指令');
 });
-t('四个筛选复选框齐全', () => {
+t('四个筛选复选框齐全（设置页）', () => {
+  ['mutFBlue', 'mutFOther', 'mutFNone', 'mutF48'].forEach((id) =>
+    assert.ok(optionsHtml.includes('id="' + id + '"'), '缺筛选 ' + id));
   ['只看蓝 V', '只看其他认证', '只看未认证', '保护近 48 小时记录'].forEach((l) =>
-    assert.ok(mutual.includes(l), '缺筛选 ' + l));
+    assert.ok(optionsHtml.includes(l), '缺筛选文案 ' + l));
 });
-t('顶部显示账号数与已选人数', () => {
-  assert.ok(/个账号/.test(mutual), '缺账号数');
-  assert.ok(/已选 ' \+ selected\.size/.test(mutual), '缺已选人数');
+t('显示已选人数与上次检测时间（设置页）', () => {
+  assert.ok(/id="mutSelCount"/.test(optionsHtml), '缺已选人数');
+  assert.ok(/mutSelCount'\)\.textContent = '已选 '/.test(optionsJs), '缺已选人数更新');
+  assert.ok(/上次检测/.test(optionsJs), '缺上次检测时间');
 });
 t('一次扫描拉 following + followers 两份数据', () => {
   assert.ok(/following: following\.list/.test(inject), '缺 following');
@@ -214,19 +223,27 @@ t('manifest 第四段含 mutual.js（段数不变）', () => {
   assert.ok(js.includes('src/mutual.js'), 'mutual.js 未注入');
   assert.strictEqual(manifest.content_scripts.length, 4, '注入段数应为 4');
 });
-t('popup / options 都有开关，且 popup 有打开入口', () => {
-  const popup = read('src/popup.js'), ph = read('src/popup.html');
-  const oh = read('src/options.html');
-  assert.ok(/qMutual/.test(popup) && /qMutual/.test(ph), 'popup 缺开关');
-  assert.ok(/mutualTracker/.test(oh), 'options 缺开关');
-  assert.ok(/xam_mutual_open/.test(popup), 'popup 缺打开入口');
+t('侧栏入口 + 弹窗设置入口（都在设置页，不在 X 页面）', () => {
+  assert.ok(/qMutual/.test(popupJs) && /qMutual/.test(popupHtml), 'popup 缺开关');
+  assert.ok(/mutualTracker/.test(optionsHtml), 'options 缺开关');
+  assert.ok(optionsHtml.includes('href="#g-mut"'), '侧栏缺关系手帐入口');
+  assert.ok(optionsHtml.includes('id="g-mut"'), '缺关系手帐分组');
+  assert.ok(/options\.html#g-mut/.test(popupJs), '弹窗缺跳转到设置页入口');
+  assert.ok(!/xam_mutual_open/.test(popupJs), '弹窗仍在向 X 页面发打开面板消息');
 });
-t('默认关闭时无按钮：enabled 严格等于设置 true', () => {
-  assert.ok(/const on = S\.mutualTracker === true/.test(mutual), '未严格判 true');
-  assert.ok(/if \(!enabled\) \{ if \(fab\) fab\.remove\(\); return; \}/.test(mutual), '关闭时未移除悬浮按钮');
+t('X 页面零 UI：无悬浮按钮 / 无浮窗面板 / 无注入 CSS', () => {
+  assert.ok(!/xam-mut-fab/.test(mutual), '仍有悬浮按钮');
+  assert.ok(!/xam-mut-panel/.test(mutual), '仍有浮窗面板');
+  assert.ok(!/injectCss|ensureFab|\.xam-mut\{/.test(mutual), '仍注入页面样式');
+  assert.ok(!/document\.body\.appendChild/.test(mutual), '仍往 X 页面插节点');
+  assert.ok(/chrome\.tabs\.sendMessage|cmd: 'scan'/.test(optionsJs), '设置页未通过 tabs 发指令');
+});
+t('默认关闭严格等于设置 true，且引擎按开关拦截请求', () => {
+  assert.ok(/enabled = S\.mutualTracker === true/.test(mutual), '未严格判 true');
+  assert.ok(/if \(!enabled\) \{ setStatus\('请先在设置页开启/.test(mutual), '关闭时未拦截请求');
 });
 t('批量取关有二次确认 / 限速 / 停止 / 失败即停', () => {
-  assert.ok(/window\.confirm\(msg\)/.test(mutual), '缺批量二次确认');
+  assert.ok(/window\.confirm\(/.test(optionsJs), '设置页缺批量二次确认');
   assert.ok(/BULK_GAP_MS\s*=\s*3500/.test(mutual), '缺间隔配置');
   assert.ok(/streak >= BULK_MAX_FAIL/.test(mutual), '缺失败即停分支');
   assert.ok(/if \(bulkStop\) break;/.test(mutual), '缺停止检查');

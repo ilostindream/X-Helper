@@ -20,6 +20,7 @@
         <a href="#g-tl" class="on"><i>🏷</i>时间线统计</a>
         <a href="#g-enh"><i>✨</i>时间线增强</a>
         <a href="#g-fl"><i>🔍</i>粉丝透镜</a>
+        <a href="#g-mut"><i>🔗</i>关系手帐</a>
         <a href="#g-bk"><i>⬇</i>媒体备份</a>
         <a href="#g-sync"><i>⚡</i>统计与同步</a>
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
@@ -383,12 +384,8 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>关系手帐、粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>关系手帐（互关检测 / 谁取关了我）</b><span><b>默认关</b>。开启后页面右下角出现「关系」按钮，点开后需手动点「开始检测」才会读取关注列表。检测会带你的登录态调用 X 自己的 Following 接口翻页（几千关注约几十次请求，可能触发 X 限流），数据只存本地；「取关了我」＝上次互关、这次不再关注你的人，会自动区分「账号受限 / 关注数0」。批量取关为<b>写操作</b>，会二次确认、逐个限速、可随时停止。关闭后不再发起任何相关请求。首次检测只建立基线，隔几天再测才能发现取关</span></div>
-                <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
-              </div>
               <div class="row">
                 <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。<b>默认关</b>。开启后，悬停书签按钮时扩展会调用 X 自己的接口读取并修改文件夹，请求带你的登录态；书签文件夹是 X Premium 功能，无权限或 X 接口变更时菜单会提示</span></div>
                 <label class="sw"><input type="checkbox" id="bookmarkFolders"><i></i></label>
@@ -847,6 +844,66 @@
             <div class="card-bd">
               <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
               <textarea id="flCustomDomains" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 组：关系手帐（v1.9.71 独立侧栏） ============ -->
+        <div class="group" id="g-mut" hidden>
+          <h2>关系手帐</h2>
+          <p class="gdesc">互关 / 未回关检测、历史快照与批量取关。一次扫描同时读取关注与粉丝列表，立刻分类，不依赖刷时间线。默认关，只有你手动点「开始检测」才会请求。</p>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>启用开关</b><span>默认关 · 纯后台检测，X 页面上无任何按钮</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用关系手帐</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
+                <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
+              </div>
+              <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；自动退避、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔约 3.5 秒 + 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
+            </div>
+          </div>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">▶</span><div class="tt"><b>检测与结果</b><span>一次扫描 · 立刻分类 · 全部在本页显示</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="btns" style="margin-top:0">
+                <button type="button" class="btn primary" id="mutScan">开始检测</button>
+                <button type="button" class="btn" id="mutStop" hidden>停止检测</button>
+                <button type="button" class="btn" id="mutRefresh">刷新本地数据</button>
+                <span id="mutPageState" style="font-size:12px;color:var(--tx2);align-self:center"></span>
+              </div>
+              <div id="mutStatus" class="mut-status">尚未检测</div>
+
+              <div class="mut-tabs" id="mutTabs">
+                <button data-tab="all" class="on">全部</button>
+                <button data-tab="mutual">互相关注</button>
+                <button data-tab="notback">对方未回关我</button>
+                <button data-tab="idont">我未回关对方</button>
+                <button data-tab="ever">曾互关，现已取关我</button>
+                <button data-tab="star">特别关注</button>
+              </div>
+
+              <div class="mut-bar">
+                <span>查询时段</span>
+                <button data-period="1">1天</button><button data-period="3">3天</button>
+                <button data-period="7" class="on">7天</button><button data-period="0">全部</button>
+                <input type="text" id="mutCustomDays" placeholder="自定义天数" style="width:90px;display:none">
+                <input type="text" id="mutQuery" placeholder="搜索 @用户名 / 昵称" style="margin-left:auto;width:180px">
+              </div>
+              <div class="mut-filters">
+                <label><input type="checkbox" id="mutFBlue"> 只看蓝 V</label>
+                <label><input type="checkbox" id="mutFOther"> 只看其他认证</label>
+                <label><input type="checkbox" id="mutFNone"> 只看未认证</label>
+                <label><input type="checkbox" id="mutF48"> 保护近 48 小时记录</label>
+              </div>
+              <div class="mut-selbar"><span id="mutSelCount">已选 0 人</span><span style="flex:1"></span>
+                <button type="button" class="btn danger" id="mutBulkStop" hidden>停止取关</button>
+                <button type="button" class="btn danger" id="mutBulk" disabled>取关选中</button>
+              </div>
+              <div id="mutList" class="mut-list"></div>
+              <div class="mut-pg" id="mutPg"></div>
+              <p class="note">特别关注是本地星标（X 公开数据无此字段）；受限账号、关注数0、读不到关系的单独标注，不误判为取关。</p>
             </div>
           </div>
         </div>

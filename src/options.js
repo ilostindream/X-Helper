@@ -1047,7 +1047,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '媒体备份', '统计与同步', 'AI 助手', '翻译', '数据', '关于'];
+  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '关系手帐', '媒体备份', '统计与同步', 'AI 助手', '翻译', '数据', '关于'];
 
   function activate(i) {
     links.forEach((a, k) => a.classList.toggle('on', k === i));
@@ -1059,7 +1059,227 @@
     activate(i);
     history.replaceState(null, '', a.getAttribute('href'));
   }));
-  activate(0);
+  // 深链：从弹窗「关系手帐 → 设置」进来时直接定位到该分组
+  const hash0 = (location.hash || '').replace(/^#/, '');
+  const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);
+  activate(at0 >= 0 ? at0 : 0);
+
+  /* ---------- v1.9.71 关系手帐：纯后台检测，结果在本页展示 ---------- */
+  (function initMutualPanel() {
+    const MUT_KEY = 'xam_mutual_v1';
+    const DAY = 86400000;
+    const PAGE_SIZE = 50;
+    const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我', star: '特别关注' };
+    let tab = 'all', period = 7, query = '', page = 0;
+    let verify = { blue: false, other: false, none: false, protect48: false };
+    let selected = new Set(), ST = null, xTabId = null;
+
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+    const mut = (id) => $(id);
+
+    function findXTab(cb) {
+      try {
+        chrome.tabs.query({}, (tabs) => {
+          const t = (tabs || []).find((x) => /^https?:\/\/(www\.)?(x|twitter)\.com\//i.test(x.url || ''));
+          xTabId = t && t.id ? t.id : null;
+          cb(xTabId);
+        });
+      } catch (e) { cb(null); }
+    }
+    function cmd(payload, cb) {
+      findXTab((id) => {
+        if (!id) { if (cb) cb({ ok: false, error: '没有找到已打开的 X 标签页，请先打开 x.com 并登录' }); return; }
+        try {
+          chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_mutual_cmd' }, payload), (r) => {
+            void chrome.runtime.lastError;
+            if (cb) cb(r || { ok: true });
+          });
+        } catch (e) { if (cb) cb({ ok: false, error: String(e) }); }
+      });
+    }
+    function loadST(cb) {
+      try {
+        chrome.storage.local.get([MUT_KEY], (r) => { ST = (r && r[MUT_KEY]) || null; if (cb) cb(ST); });
+      } catch (e) { ST = null; if (cb) cb(null); }
+    }
+    function setStatusText(t) { const el = mut('mutStatus'); if (el) el.textContent = t || ''; }
+
+    function indexUsers(list) {
+      const out = {};
+      (list || []).forEach((u) => { if (u && u.id) out[String(u.id)] = u; });
+      return out;
+    }
+    function classify() {
+      if (!ST) return { all: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
+      const fol = indexUsers(ST.following ? Object.keys(ST.following).map((id) => ST.following[id]) : []);
+      const fan = indexUsers(ST.followers ? Object.keys(ST.followers).map((id) => ST.followers[id]) : []);
+      const out = { all: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
+      const seen = {};
+      for (const id in fol) {
+        const u = Object.assign({}, fol[id], { id, side: 'following' });
+        seen[id] = 1; out.all.push(u);
+        if (u.followedBy === true) out.mutual.push(u);
+        else if (u.followedBy === false) out.notback.push(u);
+        if (ST.everMutual && ST.everMutual[id] && u.followedBy === false) out.ever.push(u);
+        if (ST.stars && ST.stars[id]) out.star.push(u);
+      }
+      for (const id in fan) {
+        const u = Object.assign({}, fan[id], { id, side: 'follower' });
+        if (!seen[id]) out.all.push(u);
+        if (!fol[id]) out.idont.push(u);
+        if (ST.stars && ST.stars[id] && !out.star.some((x) => x.id === id)) out.star.push(u);
+      }
+      return out;
+    }
+    function filtered() {
+      const cls = classify();
+      let list = (cls[tab] || cls.all).slice();
+      const d = Number(period);
+      if (isFinite(d) && d > 0) {
+        const since = Date.now() - d * DAY;
+        list = list.filter((u) => (u.detectedAt || u.firstSeen || 0) >= since);
+      }
+      const o = verify;
+      const wantAll = !o.blue && !o.other && !o.none;
+      list = list.filter((u) => {
+        if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > Date.now() - 2 * DAY) return false;
+        if (wantAll) return true;
+        const blue = !!u.blue, vr = !!u.verified;
+        return (o.blue && blue) || (o.other && vr && !blue) || (o.none && !blue && !vr);
+      });
+      const q = String(query || '').trim().toLowerCase();
+      if (q) list = list.filter((u) => String(u.handle || '').toLowerCase().indexOf(q) >= 0 ||
+        String(u.name || '').toLowerCase().indexOf(q) >= 0);
+      list.sort((a, b) => (b.detectedAt || b.firstSeen || 0) - (a.detectedAt || a.firstSeen || 0));
+      return { cls: cls, list: list };
+    }
+    function tagFor(u, t) {
+      if (t === 'star') return '<span class="mut-tag star">★ 特别</span>';
+      if (t === 'idont') return '<span class="mut-tag">未回关对方</span>';
+      if (t === 'ever' || t === 'notback') {
+        if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) return '<span class="mut-tag warn">账号受限</span>';
+        if (u.followingCount === 0) return '<span class="mut-tag warn">关注数0</span>';
+        return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '未回关') + '</span>';
+      }
+      if (u.blue) return '<span class="mut-tag star">蓝V</span>';
+      if (u.verified) return '<span class="mut-tag">认证</span>';
+      return '<span class="mut-tag">互关</span>';
+    }
+    function render() {
+      const box = mut('mutList'); if (!box) return;
+      const r = filtered();
+      const total = Math.max(1, Math.ceil(r.list.length / PAGE_SIZE));
+      page = Math.min(Math.max(0, page), total - 1);
+      const rows = r.list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+      mut('mutTabs').querySelectorAll('button').forEach((b) => {
+        b.classList.toggle('on', b.dataset.tab === tab);
+        const k = b.dataset.tab;
+        if (b.dataset.base == null) b.dataset.base = b.textContent.replace(/\s*\d+\s*$/, '');
+        b.textContent = b.dataset.base + ' ' + ((r.cls[k] || []).length);
+      });
+      const canBulk = tab === 'notback' || tab === 'ever' || tab === 'idont';
+      let html = '';
+      if (!rows.length) html = '<div class="mut-empty">' + (ST && ST.lastScanAt ? '这个筛选下没有数据' : '尚未检测，点上方「开始检测」即可列出全部关系') + '</div>';
+      for (let i = 0; i < rows.length; i++) {
+        const u = rows[i];
+        html += '<div class="mut-row">' +
+          (canBulk ? '<input type="checkbox" data-sel="' + esc(u.id) + '"' + (selected.has(u.id) ? ' checked' : '') + '>' : '') +
+          (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : '') +
+          '<div class="who"><b>@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
+          (u.followers != null ? ' · 粉丝 ' + u.followers : '') + '</span></div>' +
+          tagFor(u, tab) +
+          '<button data-star="' + esc(u.id) + '">' + (ST && ST.stars && ST.stars[u.id] ? '☆' : '★') + '</button>' +
+          (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
+          '</div>';
+      }
+      box.innerHTML = html;
+      const pg = mut('mutPg');
+      pg.innerHTML = '<button id="mutPgPrev"' + (page <= 0 ? ' disabled' : '') + '>上一页</button>' +
+        '<span>' + (page + 1) + ' / ' + total + '</span>' +
+        '<button id="mutPgNext"' + (page >= total - 1 ? ' disabled' : '') + '>下一页</button>';
+      mut('mutPgPrev').addEventListener('click', () => { page--; selected.clear(); render(); });
+      mut('mutPgNext').addEventListener('click', () => { page++; selected.clear(); render(); });
+      box.querySelectorAll('[data-sel]').forEach((c) => c.addEventListener('change', () => {
+        if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
+        mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
+        mut('mutBulk').disabled = !selected.size;
+      }));
+      box.querySelectorAll('[data-star]').forEach((b) => b.addEventListener('click', () => {
+        cmd({ cmd: 'star', id: b.dataset.star }, () => setTimeout(loadAndRender, 120));
+      }));
+      box.querySelectorAll('[data-ignore]').forEach((b) => b.addEventListener('click', () => {
+        cmd({ cmd: 'ignore', id: b.dataset.ignore }, () => setTimeout(loadAndRender, 120));
+      }));
+      mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
+      mut('mutBulk').disabled = !selected.size;
+      const on = ST && ST.mutualTracker !== false;
+      mut('mutPageState').textContent = ST && ST.lastScanAt ? ('上次检测：' + new Date(ST.lastScanAt).toLocaleString()) : '';
+      setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : '尚未检测'));
+      mut('mutScan').hidden = !!(ST && ST.scanning);
+      mut('mutStop').hidden = !(ST && ST.scanning);
+      mut('mutBulk').hidden = !!(ST && ST.bulking);
+      mut('mutBulkStop').hidden = !(ST && ST.bulking);
+    }
+    function loadAndRender() { loadST(() => render()); }
+
+    // 绑定操作
+    mut('mutScan').addEventListener('click', () => {
+      findXTab((id) => {
+        if (!id) { setStatusText('没有找到已打开的 X 标签页，请先打开 x.com 并登录'); return; }
+        cmd({ cmd: 'scan' }, (r) => {
+          if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
+          else { setStatusText('已发出检测指令…'); setTimeout(loadAndRender, 400); }
+        });
+      });
+    });
+    mut('mutStop').addEventListener('click', () => cmd({ cmd: 'stop' }, loadAndRender));
+    mut('mutRefresh').addEventListener('click', loadAndRender);
+    mut('mutBulk').addEventListener('click', () => {
+      const ids = Array.from(selected);
+      if (!ids.length) return;
+      if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n每个间隔约 3.5 秒，过程中可点「停止取关」。\n这是会修改你关注关系的写操作。')) return;
+      cmd({ cmd: 'bulk', ids: ids }, (r) => {
+        if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
+        else { setStatusText('已发出取关指令…'); setTimeout(loadAndRender, 300); }
+      });
+    });
+    mut('mutBulkStop').addEventListener('click', () => cmd({ cmd: 'stopBulk' }, loadAndRender));
+    mut('mutTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      tab = b.dataset.tab; page = 0; selected.clear(); render();
+    }));
+    mut('mutQuery').addEventListener('input', (e) => {
+      query = e.target.value; page = 0; render();
+      mut('mutQuery').focus();
+    });
+    document.querySelectorAll('.mut-bar button[data-period]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.period === 'custom') {
+        const inp = mut('mutCustomDays'); inp.style.display = ''; inp.focus();
+        period = 'custom';
+      } else {
+        period = parseInt(b.dataset.period, 10); page = 0;
+        mut('mutCustomDays').style.display = 'none';
+        document.querySelectorAll('.mut-bar button[data-period]').forEach((x) => x.classList.toggle('on', x === b));
+        render();
+      }
+    }));
+    mut('mutCustomDays').addEventListener('change', (e) => {
+      const n = parseInt(e.target.value, 10);
+      if (n > 0) { period = n; page = 0; render(); }
+    });
+    [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48']].forEach(([id, key]) => {
+      mut(id).addEventListener('change', (e) => { verify[key] = e.target.checked; page = 0; render(); });
+    });
+
+    // 检测进度实时刷新：storage 变化时更新本页
+    try {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes[MUT_KEY]) loadAndRender();
+      });
+    } catch (e) {}
+    loadAndRender();
+  })();
 
   // 卡片手风琴：点击标题展开，同组内一次只展开一个
   document.querySelectorAll('.group').forEach((grp) => {

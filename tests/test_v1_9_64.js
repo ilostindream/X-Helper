@@ -226,17 +226,17 @@ t('默认值未变：flLayout 仍是 below，没有靠改默认值规避问题',
   assert.ok(settings.indexOf("['below', 'auto', 'inline']") >= 0, '布局白名单被改动');
 });
 
-t('版本 v1.9.70：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.70');
+t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.71');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.70');
+  assert.strictEqual(heads[0], '## v1.9.71');
   assert.ok(CHANGELOG.indexOf('孤儿') >= 0 && CHANGELOG.indexOf('pruneOrphans') >= 0, 'CHANGELOG 缺修复说明');
-  assert.ok(popupJs.indexOf("'v1.9.70'") >= 0, '弹窗缺当前版本');
+  assert.ok(popupJs.indexOf("'v1.9.71'") >= 0, '弹窗缺当前版本');
   assert.ok(popupJs.indexOf("'v1.9.63'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.70**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.71**') >= 0);
   assert.ok(README.indexOf('v1.9.64 修复「下拉评论时左侧堆出几十行粉丝徽标」') >= 0, 'README 缺修复条目');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.70.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.70.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.71.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.71.zip') >= 0);
 });
 
 t('未越界：桌面权限/段数不变，手机端不含粉丝透镜（本次仅修桌面）', () => {

@@ -224,15 +224,15 @@ t('本次为纯性能修复：权限、内容脚本段数、依赖均未变', ()
 
 /* ---------- ⑨ 版本与文档同步 ---------- */
 
-t('版本 v1.9.70：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
-  assert.strictEqual(manifest.version, '1.9.70');
+t('版本 v1.9.71：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  assert.strictEqual(manifest.version, '1.9.71');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.70');
+  assert.strictEqual(heads[0], '## v1.9.71');
   assert.ok(CHANGELOG.indexOf('翻译提速') >= 0 || CHANGELOG.indexOf('点『译』要等很久') >= 0, 'CHANGELOG 缺问题说明');
-  assert.ok(popupJs.indexOf("'v1.9.70'") >= 0, '弹窗更新说明没加 v1.9.68');
+  assert.ok(popupJs.indexOf("'v1.9.71'") >= 0, '弹窗更新说明没加 v1.9.68');
   assert.ok(popupJs.indexOf("'v1.9.56'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.70**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.71**') >= 0);
   assert.ok(README.indexOf('翻译提速（v1.9.57）') >= 0, 'README 缺提速说明');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.70.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.70.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.71.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.71.zip') >= 0);
 });

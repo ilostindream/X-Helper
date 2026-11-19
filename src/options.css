@@ -256,3 +256,30 @@ output { color: var(--blue-d); font-weight: 600; }
   #nav a { justify-content: center; }
   .content { padding: 20px 16px 60px; }
 }
+
+/* ===== v1.9.71 关系手帐（设置页内，纯后台） ===== */
+.mut-status { font-size:12px; color:var(--tx2); background:#f5f8fa; border-radius:8px; padding:8px 10px; margin:8px 0; }
+.mut-tabs, .mut-bar, .mut-filters { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+.mut-tabs button, .mut-bar button { font:inherit; font-size:12px; padding:4px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
+.mut-tabs button.on, .mut-bar button.on { background:rgba(29,155,240,.12); border-color:var(--blue); color:var(--blue); font-weight:600; }
+.mut-bar > span { font-size:12px; color:var(--tx2); }
+.mut-bar input[type=text] { font:inherit; font-size:12px; padding:5px 9px; border:1px solid var(--line); border-radius:8px; background:transparent; color:inherit; }
+.mut-filters { font-size:12px; color:var(--tx2); }
+.mut-filters label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+.mut-selbar { display:flex; align-items:center; gap:8px; font-size:12px; padding:8px 10px; margin:8px 0; border-radius:8px; background:#f5f8fa; }
+.mut-list { border-top:1px solid var(--line); }
+.mut-row { display:flex; align-items:center; gap:9px; padding:7px 2px; border-bottom:1px solid var(--line); font-size:12.5px; }
+.mut-row:hover { background:rgba(29,155,240,.03); }
+.mut-row img { width:32px; height:32px; border-radius:50%; object-fit:cover; background:#eff3f4; flex:0 0 auto; }
+.mut-row .who { flex:1; min-width:0; }
+.mut-row .who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mut-row .who span { font-size:11.5px; color:var(--tx2); }
+.mut-row button { font:inherit; font-size:11px; padding:2px 8px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx2); cursor:pointer; }
+.mut-tag { font-size:11px; border-radius:9999px; padding:2px 8px; border:1px solid var(--line); white-space:nowrap; }
+.mut-tag.real { border-color:#f4212e; color:#f4212e; }
+.mut-tag.warn { border-color:#e6b800; color:#9a7000; }
+.mut-tag.star { border-color:#e6b800; color:#a87800; }
+.mut-empty { padding:24px 0; text-align:center; color:var(--tx2); font-size:12px; }
+.mut-pg { display:flex; gap:8px; align-items:center; justify-content:center; padding:10px 0; font-size:12px; }
+.mut-pg button { font:inherit; font-size:12px; padding:3px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
+.mut-pg button:disabled { opacity:.45; cursor:not-allowed; }
