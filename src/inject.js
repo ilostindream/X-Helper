@@ -1151,20 +1151,20 @@
   }
   // 逐个补查。items 由上层（mutual.js 的 PURE 筛选）算好传进来，注入层不复制筛选口径。
   // 每项形如 { id, handle }；兼容旧的纯 id 数组。
-  async function mutDeep(items, selfHandle) {
+  async function mutDeep(items, selfHandle, page) {
     // 深度检测阶段也算「检测中」：设置页打开时会用 stat 校正僵尸状态，
     // 若这里报 scanning:false，会被误判成中断并清掉检测状态。
     mutScanning = true;
-    try { await mutDeepRun(items, selfHandle); } finally { mutScanning = false; }
+    try { await mutDeepRun(items, selfHandle, page); } finally { mutScanning = false; }
   }
-  async function mutDeepRun(items, selfHandle) {
+  async function mutDeepRun(items, selfHandle, page) {
     const list = (items || []).slice(0, 200).map((x) => (x && typeof x === 'object')
       ? { id: String(x.id || ''), handle: String(x.handle || '').replace(/^@/, '') }
       : { id: String(x || ''), handle: '' })
       .filter((x) => x.id);
     const total = list.length;
     const map = {};
-    if (!total) { mutPost({ type: 'deepDone', map, total: 0 }); return; }
+    if (!total) { mutPost({ type: 'deepDone', map, total: 0, page: !!page }); return; }
     const selfId = mutSelfId();
     const selfH = String(selfHandle || '').replace(/^@/, '');
     const out = {};
@@ -1172,7 +1172,7 @@
     if (selfId) {
       mutPost({ type: 'deepProgress', done: null, total: total, note: '先读我自己最近的回复，算出「我回过谁」…' });
       outOk = await mutMyOut(selfId, out);
-      if (mutStop) { mutPost({ type: 'deepDone', map, outOk, aborted: true, total }); return; }
+      if (mutStop) { mutPost({ type: 'deepDone', map, outOk, aborted: true, total, page: !!page }); return; }
     }
     const fixed = {};
     let fixedN = 0, rediscovered = false, fails = 0, err = '';
@@ -1212,7 +1212,7 @@
       }
       if (!mutStop && i < total - 1) await mutNap(300);
     }
-    mutPost({ type: 'deepDone', map, outOk, err, aborted: mutStop, total, rep: mutRepState === 1 });
+    mutPost({ type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page, rep: mutRepState === 1 });
   }
 
   // 从关注/粉丝页 DOM 读列表总数（对齐参考扩展），读不到返回 0，仅用于进度显示
@@ -1502,7 +1502,7 @@
     if (!d || d.source !== MUT_REQ) return;
     if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true);
     else if (d.type === 'stopScan') mutStop = true;
-    else if (d.type === 'deep') mutDeep(d.items || d.ids || [], d.selfHandle || '');
+    else if (d.type === 'deep') mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page);
     else if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
     else if (d.type === 'unfollow') mutUnfollow(d.id, d.reqId);
   });

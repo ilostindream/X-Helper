@@ -302,8 +302,7 @@
   }
   async function onDeepDone(d) {
     scanning = false;
-    await loadState();
-    const map = (d && d.map) || {};
+    await loadState();    const map = (d && d.map) || {};
     const now = Date.now();
     const outOk = !!(d && d.outOk);
     let n = 0;
@@ -341,6 +340,12 @@
     // 含回复的时间线拿不到时必须说清楚，否则「互动 0」会被当成真的没互动
     if (d && d.rep === false) msg += '（本次没读到「含回复」的时间线，互动次数未统计）';
     if (d && d.err) msg += '（' + d.err + '）';
+    // v1.9.83：只是补查「当前这一页」，措辞别跟整轮检测混在一起
+    if (d && d.page) {
+      msg = '本页补查完成：' + n + ' 个账号的最后更新时间已更新' +
+        (d.aborted ? '（中途停止，只补了一部分）' : '') +
+        (d && d.err ? '（' + d.err + '）' : '');
+    }
     setStatus(msg);
   }
 
@@ -439,6 +444,24 @@
     setStatus(base);
   }
 
+  // v1.9.83：只补查「设置页当前这一页」的账号。
+  // 列表接口本身不返回最后发推时间，只能逐个查；整轮检测为了控限流只补 150 个，
+  // 而用户往往只想先看清楚眼前这 20 个人有没有停更——那就按页按需补，几秒就好。
+  function startDeepPage(items) {
+    const list = (items || [])
+      .filter((x) => x && x.id)
+      .map((x) => ({ id: String(x.id), handle: String(x.handle || '').replace(/^@/, '') }));
+    if (!list.length) { setStatus('本页没有需要补查的账号'); return; }
+    if (scanning && Date.now() - scanStartedAt < 90000) {
+      setStatus('正在检测或补查中，等这一轮结束再补查本页…');
+      return;
+    }
+    if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
+    scanning = true; scanStop = false; scanStartedAt = Date.now(); lastDeep = '';
+    setStatus('正在补查本页 ' + list.length + ' 个账号的最后更新时间…');
+    post({ type: 'deep', items: list, selfHandle: selfHandle(), page: true });
+  }
+
   function startScan(opts) {
     // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
     // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
@@ -525,6 +548,7 @@
   window.XAM.Mutual = {
     getState: () => loadState(),
     scan: startScan,
+    deepPage: startDeepPage,
     stop: stopScan,
     bulk: runBulk,
     stopBulk: stopBulk,
@@ -545,6 +569,8 @@
       if (!msg || msg.type !== 'xam_mutual_cmd') return;
       const cmd = msg.cmd;
       if (cmd === 'scan') startScan(msg.verify);
+      // v1.9.83：只补查设置页当前这一页（不等整轮检测，按需看「最后更新」）
+      else if (cmd === 'deepPage') startDeepPage(msg.items || []);
       else if (cmd === 'stop') stopScan();
       else if (cmd === 'bulk') runBulk(msg.ids || []);
       else if (cmd === 'stopBulk') stopBulk();

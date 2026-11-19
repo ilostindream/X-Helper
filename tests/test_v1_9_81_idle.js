@@ -304,9 +304,9 @@ t('全选按钮靠左，翻页仍居中', () => {
 
 console.log('\n== 8. 结果展示 ==');
 
-t('结果行显示「最后发推 YYYY-MM」或「无推文」', () => {
-  assert.ok(/最后发推 /.test(opts), '缺少最后发推展示');
-  assert.ok(/' · 无推文'/.test(opts), '缺少无推文展示');
+t('结果行显示「最后更新 YYYY-MM」或「从未发推」', () => {
+  assert.ok(/最后更新 /.test(opts), '缺少最后更新时间展示');
+  assert.ok(/' · 从未发推'/.test(opts), '缺少无推文展示');
   assert.ok(/actText\(u\)/.test(opts), '结果行未拼接');
 });
 

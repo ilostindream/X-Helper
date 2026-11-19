@@ -227,7 +227,7 @@ t('补查指令传 items（带 handle，才能对上「我回过谁」）', () =
 });
 
 t('回执带 rep 标记，供上层判断「互动有没有真的统计」', () => {
-  assert.ok(/type: 'deepDone', map, outOk, err, aborted: mutStop, total, rep: mutRepState === 1/.test(inj), '缺少 rep 回执');
+  assert.ok(/type: 'deepDone', map, outOk, err, aborted: mutStop, total, page: !!page, rep: mutRepState === 1/.test(inj), '缺少 rep 回执');
 });
 
 t('落盘时写入 hasRep，避免「没统计」被下次当成「0 次」', () => {

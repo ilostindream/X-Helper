@@ -285,3 +285,5 @@ output { color: var(--blue-d); font-weight: 600; }
 .mut-pg button:disabled { opacity:.45; cursor:not-allowed; }
 /* v1.9.81：全选本页靠左，翻页控件仍居中 */
 .mut-pg .mut-pgall { margin-right:auto; }
+/* v1.9.83：补查本页更新，靠右侧（与全选本页分列两端） */
+.mut-pg .mut-pgdeep { margin-left:auto; }

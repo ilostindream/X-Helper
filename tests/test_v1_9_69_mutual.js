@@ -164,11 +164,13 @@ t('esc 转义五种危险字符含单引号', () => {
 
 console.log('\n--- 源码接线 / 结构检查 ---');
 
-t('截图 6 页签齐全（在设置页，不在 X 页面）', () => {
-  ['all', 'mutual', 'notback', 'idont', 'ever', 'star'].forEach((k) =>
+t('5 个页签齐全（在设置页，不在 X 页面）', () => {
+  ['all', 'mutual', 'notback', 'idont', 'ever'].forEach((k) =>
     assert.ok(optionsHtml.includes('data-tab="' + k + '"'), '设置页缺页签 ' + k));
-  ['互相关注', '对方未回关我', '我未回关对方', '曾互关，现已取关我', '特别关注'].forEach((label) =>
+  ['互相关注', '对方未回关我', '我未回关对方', '曾互关，现已取关我'].forEach((label) =>
     assert.ok(optionsHtml.includes(label), '设置页缺页签文案 ' + label));
+  // v1.9.83：用户要求去掉「特别关注」——它只反映本地 ★ 标记，一直是 0，没有实际意义
+  assert.ok(!optionsHtml.includes('data-tab="star"'), '「特别关注」页签应已去掉');
 });
 t('查询时段 1/3/7/全部/自定义（设置页）', () => {
   ['1', '3', '7', '0'].forEach((v) =>

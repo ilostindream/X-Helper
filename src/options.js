@@ -1069,7 +1069,7 @@
     const MUT_KEY = 'xam_mutual_v1';
     const DAY = 86400000;
     const PAGE_SIZE = 50;
-    const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我', star: '特别关注' };
+    const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我' };
     let tab = 'all', period = 7, query = '', page = 0;
     let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false };
     let selected = new Set(), ST = null, xTabId = null;
@@ -1088,13 +1088,14 @@
       return ' · 注册 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
     };
     // v1.9.81：最后发推时间（深度检测才有）。0 = 查过但一条推文都没有。
+    // v1.9.83：文案改成「最后更新」，直接跟在注册时间后面，一眼看出这号还活不活。
     const actText = (u) => {
       if (!u || typeof u.lastActive !== 'number') return '';
-      if (u.lastActive === 0) return ' · 无推文';
+      if (u.lastActive === 0) return ' · 从未发推';
       const d = new Date(u.lastActive);
       if (isNaN(d.getTime())) return '';
       const m = d.getMonth() + 1;
-      return ' · 最后发推 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
+      return ' · 最后更新 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
     };
 
     // v1.9.82：回复往来次数（深度检测才有）。replyN 为 undefined = 没统计过，绝不显示成 0。
@@ -1348,7 +1349,6 @@
           '<div class="who"><b>@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
           (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
           tagFor(u, tab) +
-          '<button data-star="' + esc(u.id) + '">' + (ST && ST.stars && ST.stars[u.id] ? '☆' : '★') + '</button>' +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
           '</div>';
       }
@@ -1357,13 +1357,34 @@
       // v1.9.81：每页底部加「全选本页」，方便整页批量取关。
       // 只在可勾选的页签（未回关/已取关/未回关对方）出现，全选状态可一键取消。
       const allSel = rows.length > 0 && rows.every((u) => selected.has(u.id));
+      // v1.9.83：本页还有几个「没查过最后更新时间」的账号。
+      // 列表接口不返回这个字段，只能逐个补查；按页补 20 个几秒就好，不用为看一列数字跑完整轮。
+      const todoDeep = rows.filter((u) => typeof u.lastActive !== 'number');
+      const deepBtn = rows.length
+        ? '<button class="mut-pgdeep" data-deep="' + todoDeep.length + '">' +
+          (todoDeep.length ? '补查本页更新 ' + todoDeep.length : '重查本页更新') + '</button>'
+        : '';
       pg.innerHTML = (canBulk
         ? '<button class="mut-pgall" data-selall="' + (allSel ? '0' : '1') + '">' +
           (allSel ? '取消全选本页' : '全选本页') + '</button>'
         : '') +
         '<button id="mutPgPrev"' + (page <= 0 ? ' disabled' : '') + '>上一页</button>' +
         '<span>' + (page + 1) + ' / ' + total + '</span>' +
-        '<button id="mutPgNext"' + (page >= total - 1 ? ' disabled' : '') + '>下一页</button>';
+        '<button id="mutPgNext"' + (page >= total - 1 ? ' disabled' : '') + '>下一页</button>' +
+        deepBtn;
+      const dp = pg.querySelector('[data-deep]');
+      if (dp) dp.addEventListener('click', () => {
+        // 有没查过的就只查这些；全都查过了就整页重查（用户可能想看最新的）
+        const use = (todoDeep.length ? todoDeep : rows).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
+        if (!use.length) return;
+        findXTab((id) => {
+          if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
+          cmd({ cmd: 'deepPage', items: use }, (r) => {
+            if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
+            else { setStatusText('正在补查本页 ' + use.length + ' 个账号的最后更新时间…'); setTimeout(loadAndRender, 500); }
+          });
+        });
+      });
       const sa = pg.querySelector('[data-selall]');
       if (sa) sa.addEventListener('click', () => {
         const want = sa.dataset.selall === '1';
@@ -1379,9 +1400,6 @@
         if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
         mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
         mut('mutBulk').disabled = !selected.size;
-      }));
-      box.querySelectorAll('[data-star]').forEach((b) => b.addEventListener('click', () => {
-        cmd({ cmd: 'star', id: b.dataset.star }, () => setTimeout(loadAndRender, 120));
       }));
       box.querySelectorAll('[data-ignore]').forEach((b) => b.addEventListener('click', () => {
         cmd({ cmd: 'ignore', id: b.dataset.ignore }, () => setTimeout(loadAndRender, 120));
