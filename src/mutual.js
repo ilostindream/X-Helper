@@ -109,6 +109,17 @@
     // v1.9.78 注册时间筛选：只留注册不足 1 年的新号；注册时间读不到（null）的排除，
     // 否则「小于 1 年」会把老号也算进来。
     const accCut = o.acc1y ? t - 365 * DAY : 0;
+    // v1.9.80 注册超过 N 年（老号）：勾多个取最老（最严格）的阈值；
+    // 按日历减年，避免用 365 天近似累积出几天误差
+    let oldYears = 0;
+    if (o.old10y) oldYears = Math.max(oldYears, 10);
+    if (o.old15y) oldYears = Math.max(oldYears, 15);
+    let oldCut = 0;
+    if (oldYears) {
+      const d = new Date(t);
+      d.setFullYear(d.getFullYear() - oldYears);
+      oldCut = d.getTime();
+    }
     // v1.9.79 疑似封号：只认 X 自己给出的受限标记（suspended/fake_account/timeout）。
     // 不把「关注数 0」算进来——新注册的正常号也可能是 0，会误伤。
     const wantSuspect = !!o.suspect;
@@ -116,6 +127,7 @@
     return list.filter((u) => {
       if (fanCap && !(typeof u.followers === 'number' && u.followers < fanCap)) return false;
       if (accCut && !(typeof u.createdAt === 'number' && u.createdAt > accCut)) return false;
+      if (oldCut && !(typeof u.createdAt === 'number' && u.createdAt < oldCut)) return false;
       if (wantSuspect && RESTRICTED.indexOf(u.interstitial) < 0) return false;
       if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > t - 2 * DAY) return false;
       if (wantAll) return true;

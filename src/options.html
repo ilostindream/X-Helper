@@ -887,7 +887,7 @@
               <div class="mut-bar">
                 <span>查询时段</span>
                 <button data-period="1">1天</button><button data-period="3">3天</button>
-                <button data-period="7" class="on">7天</button><button data-period="0">全部</button>
+                <button data-period="7" class="on">7天</button><button data-period="30">30天</button><button data-period="0">全部</button>
                 <input type="text" id="mutCustomDays" placeholder="自定义天数" style="width:90px;display:none">
                 <input type="text" id="mutQuery" placeholder="搜索 @用户名 / 昵称" style="margin-left:auto;width:180px">
               </div>
@@ -899,6 +899,8 @@
                 <label><input type="checkbox" id="mutFF5k"> 粉丝少于 5000</label>
                 <label><input type="checkbox" id="mutFF2k"> 粉丝少于 2000</label>
                 <label><input type="checkbox" id="mutFAcc1y"> 注册不足 1 年</label>
+                <label><input type="checkbox" id="mutFOld10y"> 注册超过 10 年</label>
+                <label><input type="checkbox" id="mutFOld15y"> 注册超过 15 年</label>
                 <label><input type="checkbox" id="mutFSuspect"> 疑似封号/受限</label>
                 <label><input type="checkbox" id="mutF48"> 保护近 48 小时记录</label>
               </div>

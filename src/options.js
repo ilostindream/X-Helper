@@ -1071,7 +1071,7 @@
     const PAGE_SIZE = 50;
     const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我', star: '特别关注' };
     let tab = 'all', period = 7, query = '', page = 0;
-    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, suspect: false };
+    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false };
     let selected = new Set(), ST = null, xTabId = null;
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
@@ -1182,10 +1182,20 @@
       if (o.ff2000) caps.push(2000);
       const fanCap = caps.length ? Math.min.apply(null, caps) : 0;
       const accCut = o.acc1y ? Date.now() - 365 * DAY : 0;
+      let oldYears = 0;
+      if (o.old10y) oldYears = Math.max(oldYears, 10);
+      if (o.old15y) oldYears = Math.max(oldYears, 15);
+      let oldCut = 0;
+      if (oldYears) {
+        const od = new Date(Date.now());
+        od.setFullYear(od.getFullYear() - oldYears);
+        oldCut = od.getTime();
+      }
       const wantAll = !o.blue && !o.other && !o.none;
       list = list.filter((u) => {
         if (fanCap && !(typeof u.followers === 'number' && u.followers < fanCap)) return false;
         if (accCut && !(typeof u.createdAt === 'number' && u.createdAt > accCut)) return false;
+        if (oldCut && !(typeof u.createdAt === 'number' && u.createdAt < oldCut)) return false;
         if (o.suspect && ['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) < 0) return false;
         if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > Date.now() - 2 * DAY) return false;
         if (wantAll) return true;
@@ -1229,10 +1239,13 @@
       let html = '';
       if (!rows.length) {
         let tip = ST && ST.lastScanAt ? '这个筛选下没有数据' : '尚未检测，点上方「开始检测」即可列出全部关系';
-        if (verify.acc1y && ST && ST.lastScanAt) {
-          // v1.9.78：注册时间是新加的字段，旧版本扫描的结果里没有，别让用户误以为「真的没有新号」
+        if (verify.acc1y && verify.old15y) {
+          // v1.9.80：两个注册时间条件互斥，勾在一起必然是空集，说清楚免得以为坏了
+          tip = '「注册不足 1 年」和「注册超过 15 年」不可能同时成立，去掉其中一个再看';
+        } else if ((verify.acc1y || verify.old15y) && ST && ST.lastScanAt) {
+          // v1.9.78：注册时间是新加的字段，旧版本扫描的结果里没有，别让用户误以为「真的没有」
           const hasDate = (r.cls.all || []).some((x) => typeof x.createdAt === 'number');
-          tip = hasDate ? '这个筛选下没有注册不足 1 年的账号'
+          tip = hasDate ? '这个筛选下没有符合注册时间条件的账号'
             : '这批结果里没有注册时间（旧版本扫描的），请点「开始检测」重新扫一次';
         }
         html = '<div class="mut-empty">' + tip + '</div>';
@@ -1352,7 +1365,7 @@
     });
     [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48'],
       ['mutFF10k', 'ff10000'], ['mutFF5k', 'ff5000'], ['mutFF2k', 'ff2000'],
-      ['mutFAcc1y', 'acc1y'], ['mutFSuspect', 'suspect']].forEach(([id, key]) => {
+      ['mutFAcc1y', 'acc1y'], ['mutFOld10y', 'old10y'], ['mutFOld15y', 'old15y'], ['mutFSuspect', 'suspect']].forEach(([id, key]) => {
       mut(id).addEventListener('change', (e) => { verify[key] = e.target.checked; page = 0; render(); });
     });
 

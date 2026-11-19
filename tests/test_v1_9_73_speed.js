@@ -94,7 +94,7 @@ t('快速模式失败时接滚动兜底，且收集页面自身列表响应', ()
 
 console.log('\n--- 版本与权限口径 ---');
 
-t('版本升到 1.9.74', () => assert.strictEqual(manifest.version, '1.9.79'));
+t('版本升到 1.9.74', () => assert.strictEqual(manifest.version, '1.9.80'));
 t('仍无 tabs 权限、x.com 不在 host_permissions', () => {
   assert.ok(manifest.permissions.indexOf('tabs') < 0);
   assert.ok(!manifest.host_permissions.some((h) => /x\.com|twitter\.com/.test(h)));
