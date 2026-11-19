@@ -135,12 +135,12 @@ t('列表行本身会显示粉丝数，便于核对筛选结果', () => {
   assert.ok(/' · 粉丝 ' \+ u\.followers/.test(opts), '行内没有粉丝数');
 });
 
-t('版本已升到 1.9.77', () => {
+t('版本已升到 1.9.79', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.77');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.77'));
-  assert.ok(read('src/popup.js').includes("'v1.9.77'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.77**'));
+  assert.strictEqual(mf.version, '1.9.79');
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.79'));
+  assert.ok(read('src/popup.js').includes("'v1.9.79'"));
+  assert.ok(read('README.md').includes('**当前版本 v1.9.79**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

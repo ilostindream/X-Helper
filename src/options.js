@@ -1071,13 +1071,22 @@
     const PAGE_SIZE = 50;
     const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我', star: '特别关注' };
     let tab = 'all', period = 7, query = '', page = 0;
-    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false };
+    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, suspect: false };
     let selected = new Set(), ST = null, xTabId = null;
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
     const mut = (id) => $(id);
+
+    // v1.9.78：注册时间显示成「注册 2015-05」，读不到返回空串（不显示假日期）
+    const regText = (u) => {
+      if (!u || typeof u.createdAt !== 'number') return '';
+      const d = new Date(u.createdAt);
+      if (isNaN(d.getTime())) return '';
+      const m = d.getMonth() + 1;
+      return ' · 注册 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
+    };
 
     // v1.9.72：manifest 无 tabs 权限、host_permissions 也不含 x.com，
     // chrome.tabs.query() 返回的 tab 对象拿不到 url 字段，靠 URL 正则永远匹配不到。
@@ -1172,9 +1181,12 @@
       if (o.ff5000) caps.push(5000);
       if (o.ff2000) caps.push(2000);
       const fanCap = caps.length ? Math.min.apply(null, caps) : 0;
+      const accCut = o.acc1y ? Date.now() - 365 * DAY : 0;
       const wantAll = !o.blue && !o.other && !o.none;
       list = list.filter((u) => {
         if (fanCap && !(typeof u.followers === 'number' && u.followers < fanCap)) return false;
+        if (accCut && !(typeof u.createdAt === 'number' && u.createdAt > accCut)) return false;
+        if (o.suspect && ['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) < 0) return false;
         if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > Date.now() - 2 * DAY) return false;
         if (wantAll) return true;
         const blue = !!u.blue, vr = !!u.verified;
@@ -1188,9 +1200,12 @@
     }
     function tagFor(u, t) {
       if (t === 'star') return '<span class="mut-tag star">★ 特别</span>';
+      // v1.9.79：受限/封禁标记在所有页签都优先展示，免得在「互关」页签里被标成「互关」看不出来
+      if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) {
+        return '<span class="mut-tag warn">' + (u.interstitial === 'suspended' ? '疑似封禁' : '账号受限') + '</span>';
+      }
       if (t === 'idont') return '<span class="mut-tag">未回关对方</span>';
       if (t === 'ever' || t === 'notback') {
-        if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) return '<span class="mut-tag warn">账号受限</span>';
         if (u.followingCount === 0) return '<span class="mut-tag warn">关注数0</span>';
         return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '未回关') + '</span>';
       }
@@ -1212,14 +1227,23 @@
       });
       const canBulk = tab === 'notback' || tab === 'ever' || tab === 'idont';
       let html = '';
-      if (!rows.length) html = '<div class="mut-empty">' + (ST && ST.lastScanAt ? '这个筛选下没有数据' : '尚未检测，点上方「开始检测」即可列出全部关系') + '</div>';
+      if (!rows.length) {
+        let tip = ST && ST.lastScanAt ? '这个筛选下没有数据' : '尚未检测，点上方「开始检测」即可列出全部关系';
+        if (verify.acc1y && ST && ST.lastScanAt) {
+          // v1.9.78：注册时间是新加的字段，旧版本扫描的结果里没有，别让用户误以为「真的没有新号」
+          const hasDate = (r.cls.all || []).some((x) => typeof x.createdAt === 'number');
+          tip = hasDate ? '这个筛选下没有注册不足 1 年的账号'
+            : '这批结果里没有注册时间（旧版本扫描的），请点「开始检测」重新扫一次';
+        }
+        html = '<div class="mut-empty">' + tip + '</div>';
+      }
       for (let i = 0; i < rows.length; i++) {
         const u = rows[i];
         html += '<div class="mut-row">' +
           (canBulk ? '<input type="checkbox" data-sel="' + esc(u.id) + '"' + (selected.has(u.id) ? ' checked' : '') + '>' : '') +
           (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : '') +
           '<div class="who"><b>@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
-          (u.followers != null ? ' · 粉丝 ' + u.followers : '') + '</span></div>' +
+          (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + '</span></div>' +
           tagFor(u, tab) +
           '<button data-star="' + esc(u.id) + '">' + (ST && ST.stars && ST.stars[u.id] ? '☆' : '★') + '</button>' +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
@@ -1327,7 +1351,8 @@
       if (n > 0) { period = n; page = 0; render(); }
     });
     [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48'],
-      ['mutFF10k', 'ff10000'], ['mutFF5k', 'ff5000'], ['mutFF2k', 'ff2000']].forEach(([id, key]) => {
+      ['mutFF10k', 'ff10000'], ['mutFF5k', 'ff5000'], ['mutFF2k', 'ff2000'],
+      ['mutFAcc1y', 'acc1y'], ['mutFSuspect', 'suspect']].forEach(([id, key]) => {
       mut(id).addEventListener('change', (e) => { verify[key] = e.target.checked; page = 0; render(); });
     });
 

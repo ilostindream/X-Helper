@@ -800,6 +800,10 @@
     const RC = r.relationship_counts || {};
     let fb = RP.followed_by !== undefined ? RP.followed_by : L.followed_by;
     if (fb === undefined && (r.relationship_perspectives || r.legacy)) fb = false;
+    // v1.9.78：账号注册时间（新版在 core.created_at 的 ISO 串，旧版在 legacy.created_at 的
+    // "Tue May 19 20:21:32 +0000 2009"）。解析成毫秒时间戳存，读不到就留 null（不猜）。
+    const caStr = String(C.created_at || L.created_at || '');
+    const caTs = caStr ? Date.parse(caStr) : NaN;
     return {
       id,
       handle: String(C.screen_name || L.screen_name || ''),
@@ -812,7 +816,12 @@
       followedBy: fb === null || fb === undefined ? null : !!fb,
       interstitial: String((r.profile_metadata && r.profile_metadata.profile_interstitial_type) || ''),
       followingCount: typeof RC.following === 'number' ? RC.following
-        : (typeof L.friends_count === 'number' ? L.friends_count : null)
+        : (typeof L.friends_count === 'number' ? L.friends_count : null),
+      // v1.9.79：发推总数（statuses_count）。注意关系列表**不返回**「最后一次发推时间」，
+      // 所以「多久没更新」无法直接算；0 只能说明从未发过推。
+      posts: typeof L.statuses_count === 'number' ? L.statuses_count
+        : (typeof r.statuses_count === 'number' ? r.statuses_count : null),
+      createdAt: isFinite(caTs) ? caTs : null
     };
   }
   function mutCollect(o, out, depth) {

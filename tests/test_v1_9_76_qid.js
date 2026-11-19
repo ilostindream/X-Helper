@@ -135,12 +135,12 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
     assert.ok(/d\.count == null/.test(mut) && /lastProgress/.test(mut));
   });
 
-  t('版本已升到 1.9.77', () => {
+  t('版本已升到 1.9.79', () => {
     const mf = JSON.parse(read('manifest.json'));
-    assert.strictEqual(mf.version, '1.9.77');
-    assert.ok(read('CHANGELOG.md').includes('## v1.9.77'));
-    assert.ok(read('src/popup.js').includes("'v1.9.77'"));
-    assert.ok(read('README.md').includes('**当前版本 v1.9.77**'));
+    assert.strictEqual(mf.version, '1.9.79');
+    assert.ok(read('CHANGELOG.md').includes('## v1.9.79'));
+    assert.ok(read('src/popup.js').includes("'v1.9.79'"));
+    assert.ok(read('README.md').includes('**当前版本 v1.9.79**'));
   });
 
   console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');
