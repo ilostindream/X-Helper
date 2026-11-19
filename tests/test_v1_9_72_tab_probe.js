@@ -27,7 +27,8 @@ assert.ok(s >= 0 && e > s, 'findXTab 切片标记缺失');
 const FIND_SRC = optionsJs.slice(s, e) + '\nthis.__findXTab = findXTab;';
 
 let mockTabs = [];
-let xTabAnswer = null;   // 会回 ping 的 tab id
+let xTabOk = [];         // 会回 ping 的 tab id 列表（v1.9.87：可以有多个）
+let xTabPath = {};       // tab id -> 当前路径（用于「优先选列表页」判定）
 let pingCount = 0;
 const ctx = {
   console,
@@ -39,7 +40,7 @@ const ctx = {
       sendMessage: (id, msg, cb) => {
         if (msg && msg.cmd === 'ping') {
           pingCount++;
-          if (id === xTabAnswer) cb({ ok: true, enabled: true });
+          if (xTabOk.indexOf(id) >= 0) cb({ ok: true, enabled: true, path: xTabPath[id] || '/' });
           else cb(undefined); // 无接收端
         } else cb({ ok: true });
       }
@@ -55,25 +56,31 @@ const run = () => { let r = 'unset'; findXTab((id) => { r = id; }); return r; };
 console.log('\n--- findXTab 行为测试 ---');
 
 t('标签页无 url 字段时，仍通过 ping 找到 X 页面', () => {
-  ctx.xTabId = null; mockTabs = [1, 42, 7]; xTabAnswer = 42; pingCount = 0;
+  ctx.xTabId = null; mockTabs = [1, 42, 7]; xTabOk = [42]; xTabPath = {}; pingCount = 0;
   assert.strictEqual(run(), 42);
   assert.strictEqual(pingCount, 3, '应向全部标签页广播');
 });
 
 t('没有任何 X 页面响应时返回 null', () => {
-  ctx.xTabId = null; mockTabs = [1, 7]; xTabAnswer = null; pingCount = 0;
+  ctx.xTabId = null; mockTabs = [1, 7]; xTabOk = [null]; xTabPath = {}; pingCount = 0;
   assert.strictEqual(run(), null);
   assert.strictEqual(pingCount, 2);
 });
 
-t('缓存命中时直接复用，不再广播', () => {
-  ctx.xTabId = 42; mockTabs = [1, 42]; xTabAnswer = 42; pingCount = 0;
+t('缓存命中也重新探测（否则先开粉丝页再重试，永远选到旧标签）', () => {
+  ctx.xTabId = 42; mockTabs = [1, 42]; xTabOk = [42]; xTabPath = {}; pingCount = 0;
   assert.strictEqual(run(), 42);
-  assert.strictEqual(pingCount, 0);
+  assert.strictEqual(pingCount, 2, 'v1.9.87 起不再用缓存短路，应重新广播');
+});
+
+t('同时有首页和粉丝页时，优先选粉丝页（滚动补齐只在列表页生效）', () => {
+  ctx.xTabId = 42; mockTabs = [42, 9]; xTabOk = [42, 9];
+  xTabPath = { 42: '/home', 9: '/someone/followers' }; pingCount = 0;
+  assert.strictEqual(run(), 9);
 });
 
 t('缓存的 tab 已关闭时重新探测', () => {
-  ctx.xTabId = 42; mockTabs = [1, 9]; xTabAnswer = 9; pingCount = 0;
+  ctx.xTabId = 42; mockTabs = [1, 9]; xTabOk = [9]; xTabPath = {}; pingCount = 0;
   assert.strictEqual(run(), 9);
   assert.strictEqual(pingCount, 2);
 });

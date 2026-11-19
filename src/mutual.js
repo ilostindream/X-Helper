@@ -373,7 +373,10 @@
     scanning = false;
     if (d.error) { setStatus(d.error); return; }
     const fol = d.following || [], fan = d.followers || [];
-    if (!fol.length && !fan.length) { setStatus(d.err || '没读到数据，请确认 X 已登录并刷新页面后重试'); return; }
+    // v1.9.87：只补粉丝时 fol 必然为空，不能拿「两表都空」当失败
+    if (!d.onlyFollowers && !fol.length && !fan.length) {
+      setStatus(d.err || '没读到数据，请确认 X 已登录并刷新页面后重试'); return;
+    }
     await loadState();
     const now = Date.now();
     function stamp(list) {
@@ -388,28 +391,49 @@
     for (let i = 0; i < fol.length; i++) {
       if (fol[i].followedBy === true) ST.everMutual[fol[i].id] = ST.everMutual[fol[i].id] || now;
     }
-    ST.following = indexUsers(fol);
-    ST.followers = indexUsers(fan);
-    ST.lastCount = fol.length + fan.length;
-    ST.lastScanAt = now;
-    ST.complete = !!d.complete;
-    ST.history.unshift({ ts: now, following: fol.length, followers: fan.length });
-    ST.history = ST.history.slice(0, 30);
-    const c = classify(fol, fan, ST.everMutual, ST.stars);
+    if (d.onlyFollowers) {
+      // 合并：粉丝只增不减（X 这次没返回的人不代表取关了，可能只是没读到）
+      const add = indexUsers(fan);
+      for (const k in add) if (Object.prototype.hasOwnProperty.call(add, k)) ST.followers[k] = add[k];
+    } else {
+      ST.following = indexUsers(fol);
+      ST.followers = indexUsers(fan);
+      ST.lastCount = fol.length + fan.length;
+      ST.lastScanAt = now;
+      ST.complete = !!d.complete;
+      ST.history.unshift({ ts: now, following: fol.length, followers: fan.length });
+      ST.history = ST.history.slice(0, 30);
+    }
+    // v1.9.87：只补粉丝时本次 fol 为空，但分类必须用「已存的关注 + 新的粉丝」一起算，
+    // 否则互关/未回关我全都会算成 0 —— 那正是用户看到「我未回关 0」的另一种假象。
+    const folUse = Object.keys(ST.following || {}).map((k) => ST.following[k]);
+    const fanUse = Object.keys(ST.followers || {}).map((k) => ST.followers[k]);
+    const c = classify(folUse, fanUse, ST.everMutual, ST.stars);
     // v1.9.81：把「接口读到多少 / 页面显示多少」和各类计数一起存下来。
     // 出现「某一类恒为 0」时，先看这里就能判断是列表没读全，还是这一类本来就没有。
+    // v1.9.87：只补粉丝时本次没读关注列表，计数沿用上次存的，别把「关注 5321」显示成 0
+    const prev = ST.diag || {};
+    const folN = d.onlyFollowers ? Object.keys(ST.following || {}).length : fol.length;
+    const fanN = Object.keys(ST.followers || {}).length;
     ST.diag = {
-      fol: fol.length, fan: fan.length,
-      folTotal: Number(d.folTotal || 0), fanTotal: Number(d.fanTotal || 0),
-      folTrunc: !!d.folTrunc, fanTrunc: !!d.fanTrunc,
-      folPages: Number(d.folPages || 0), fanPages: Number(d.fanPages || 0),
+      fol: folN, fan: fanN,
+      folTotal: Number(d.folTotal || 0) || Number(prev.folTotal || 0),
+      fanTotal: Number(d.fanTotal || 0) || Number(prev.fanTotal || 0),
+      folTrunc: d.onlyFollowers ? !!prev.folTrunc : !!d.folTrunc,
+      fanTrunc: !!d.fanTrunc,
+      folPages: d.onlyFollowers ? Number(prev.folPages || 0) : Number(d.folPages || 0),
+      fanPages: Number(d.fanPages || 0),
       fanLastRaw: Number(d.fanLastRaw || 0),
       mutual: c.mutual.length, notback: c.notback.length,
       idont: c.idont.length, ever: c.ever.length, star: c.star.length,
-      complete: !!d.complete, aborted: !!d.aborted,
+      // 只补粉丝时「是否读全」取决于粉丝这份，关注份沿用上次
+      complete: d.onlyFollowers ? !!(prev.complete && d.complete) : !!d.complete,
+      aborted: !!d.aborted,
       // v1.9.85：列表是「真到底」还是「第 N 页起返回空」，诊断行要能分辨
       folEnd: String(d.folEnd || ''), fanEnd: String(d.fanEnd || ''),
-      fanEmptyAt: Number(d.fanEmptyAt || 0), folEmptyAt: Number(d.folEmptyAt || 0)
+      fanEmptyAt: Number(d.fanEmptyAt || 0), folEmptyAt: Number(d.folEmptyAt || 0),
+      // v1.9.87：粉丝列表滚动补齐的结局（offpage 表示检测时那个 X 标签页根本不在粉丝页）
+      fanScroll: String(d.fanScroll || ''), fanScrollN: Number(d.fanScrollN || 0)
     };
     // v1.9.85：记下自己的 handle，设置页要用它拼「打开我的粉丝页」的链接
     const me = selfHandle();
@@ -424,10 +448,13 @@
       if (trunc && tot > 0) return '；注意：' + label + '翻页被 X 截断（读到 ' + got + '/' + tot + '）';
       return '';
     };
-    const dTip = miss(fan.length, ST.diag.fanTotal, '粉丝', !!d.fanTrunc) ||
-      miss(fol.length, ST.diag.folTotal, '关注', !!d.folTrunc);
-    const base = '检测完成：关注 ' + fol.length + ' · 粉丝 ' + fan.length +
+    const dTip = miss(fanUse.length, ST.diag.fanTotal, '粉丝', !!d.fanTrunc) ||
+      miss(folUse.length, ST.diag.folTotal, '关注', !!d.folTrunc);
+    const base = (d.onlyFollowers
+        ? '已补读粉丝列表：粉丝 ' + fanUse.length
+        : '检测完成：关注 ' + folUse.length + ' · 粉丝 ' + fanUse.length) +
       ' · 互关 ' + c.mutual.length + ' · 未回关我 ' + c.notback.length +
+      ' · 我未回关 ' + c.idont.length + ' · 曾互关 ' + c.ever.length +
       (d.aborted || !d.complete ? '（部分检测）' : '') + dTip;
     // v1.9.81：勾了「超过 1 年未更新」时，列表读完还要补查每个候选的最后发推时间。
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
@@ -474,11 +501,15 @@
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus('检测进行中…'); return; }
     if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
+    // v1.9.87：只补读粉丝列表。关注列表上次已经存在本地，没必要为补两千个粉丝
+    // 再把五千个关注重新翻一遍（那才是每次检测最慢、最容易被限流的一段）。
+    const onlyFan = !!(deepOpts && deepOpts.onlyFollowers);
     // 任何一项「要靠补查才能判」的筛选都要触发深度检测
-    const wantDeep = !!(deepOpts && (deepOpts.inactive1y || deepOpts.reply10 || deepOpts.reply0));
+    const wantDeep = !onlyFan && !!(deepOpts && (deepOpts.inactive1y || deepOpts.reply10 || deepOpts.reply0));
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastProgress = ''; lastDeep = '';
-    setStatus(wantDeep ? '准备检测（读完列表后会补查发推时间与回复往来，稍慢）…' : '准备检测…');
-    post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep });
+    setStatus(onlyFan ? '只补读粉丝列表…（关注列表沿用上次结果）'
+      : (wantDeep ? '准备检测（读完列表后会补查发推时间与回复往来，稍慢）…' : '准备检测…'));
+    post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep, onlyFollowers: onlyFan });
   }
   // v1.9.75：原来这里是 if (!scanning) return —— 一旦 storage 里残留 scanning=true
   // 而内存中并不在扫（扩展重载 / 页面未刷新 / 上次卡死），点「停止」会静默返回、

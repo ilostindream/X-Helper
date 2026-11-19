@@ -83,7 +83,8 @@ console.log('\n--- 滚动兜底 ---');
 
 t('滚动兜底函数存在且仅在列表页启用', () => {
   assert.ok(/async function mutScrollFallback/.test(inject), '无滚动兜底函数');
-  assert.ok(/\/\\\/following\\\/\?\$/.test(inject) || /\/following\\\/\?\$/.test(inject), '未判断 following 页');
+  // v1.9.87：路径匹配从「以 /following 结尾」放宽到「含 /following」，兼容 /verified_followers 等子路径
+  assert.ok(/\\\/following\(\\\/\|\$\)/.test(inject), '未判断 following 页');
 });
 t('滚动兜底只滚动不注入 UI', () => {
   assert.ok(/window\.scrollTo\(0, se\.scrollHeight\)/.test(inject), '未滚动到底');

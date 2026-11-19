@@ -1342,8 +1342,11 @@
         }
         finished = true;
         emptyAt = page;
-        // 还有下一页游标却没拿到新数据 → 不是真到底，是截断
-        if (r.cursor && r.cursor !== cursor) truncated = true;
+        // v1.9.87：只要 X 还给了下一页游标，就说明「没到底」。空页 + 游标 = 截断。
+        // 以前还额外要求游标必须变化，且 total 读不到时直接判 false —— 而 total 只有
+        // 人正好停在粉丝页、且页面选择器没失效时才读得到，于是绝大多数人这里静默停在
+        // 一两百条，滚动补齐永远不触发，「我未回关」「曾互关」也就永远是 0。
+        truncated = !!r.cursor;
         endReason = truncated ? 'empty' : 'no-cursor';
         break;
       }
@@ -1353,7 +1356,9 @@
       if (!r.cursor) { finished = true; endReason = 'no-cursor'; break; }   // 真的没有下一页
       if (r.cursor === cursor) {                        // 游标没前进 = 翻不动了
         finished = true;
-        truncated = total > 0 ? order.length < total * 0.9 : false;
+        // v1.9.87：有游标却翻不动本身就是截断。原来写成 total>0 才算，
+        // 而 total 常常是 0（人不在粉丝页）→ 判成 false → 后面的滚动补齐不执行。
+        truncated = !(total > 0 && order.length >= total * 0.9);
         endReason = 'cursor-same';
         break;
       }
@@ -1396,29 +1401,40 @@
   }
   async function mutScrollFallback(op, note) {
     const path = location.pathname.toLowerCase();
-    const onPage = op === 'Following' ? /\/following\/?$/.test(path) : /\/followers\/?$/.test(path);
-    if (!onPage) return { list: [], err: '快速读取受阻，请打开对应的' + (op === 'Following' ? '关注' : '粉丝') + '页后重试' };
+    // v1.9.87：放宽到「路径里含 /followers」，X 有时会带 /verified_followers 之类的子路径
+    const onPage = op === 'Following' ? /\/following(\/|$)/.test(path) : /\/followers(\/|$)/.test(path);
+    if (!onPage) return { list: [], err: '快速读取受阻，请打开对应的' + (op === 'Following' ? '关注' : '粉丝') + '页后重试', offPage: true };
     mutScrollState = { active: true, op: op, all: {}, seq: 0 };
-    let last = -1, idle = 0;
+    let last = -1, idle = 0, rounds = 0;
     try {
-      for (let round = 0; round < 60 && !mutStop; round++) {
+      // v1.9.87：轮次 60→100、每轮 2.2s→1.5s，理论上限约 3 分钟。
+      // 粉丝上万时一轮只能带出 20 个，原来的 60 轮天花板太低。
+      for (; rounds < 100 && !mutStop; rounds++) {
         const seq = mutScrollState.seq;
         const se = document.scrollingElement || document.documentElement;
         window.scrollTo(0, se.scrollHeight);
-        const end = Date.now() + 2200;
+        // 关键：滚到底后小幅回滚再滚到底。X 的列表靠 IntersectionObserver 触发下一页，
+        // 一直贴着底部不动时它不会再触发，看上去就是「滚了但没加载」。参考实现也是靠抖动推进。
+        await mutSleep(200);
+        window.scrollBy(0, -400);
+        await mutSleep(140);
+        window.scrollTo(0, se.scrollHeight);
+        const end = Date.now() + 1500;
         while (!mutStop && mutScrollState.seq === seq && Date.now() < end) await mutSleep(100);
         const n = Object.keys(mutScrollState.all).length;
-        mutPost({ type: 'progress', count: n, note: '滚动兜底读取中…' + (note || '') });
+        mutPost({ type: 'progress', count: n, note: '滚动补齐中…' + (note || '') });
         if (n !== last) { last = n; idle = 0; } else idle++;
-        if (idle >= 3) break;
+        // 连 4 轮没有任何新增才放弃（原来 3 轮；X 偶尔会卡一两轮再吐数据）
+        if (idle >= 4) break;
       }
     } finally {
       mutScrollState.active = false;
     }
-    return { list: Object.keys(mutScrollState.all).map((id) => mutScrollState.all[id]), aborted: mutStop, complete: idle >= 3 };
+    return { list: Object.keys(mutScrollState.all).map((id) => mutScrollState.all[id]),
+      aborted: mutStop, complete: idle >= 4, rounds: rounds };
   }
 
-  async function mutScan(selfHandle, wantDeep) {
+  async function mutScan(selfHandle, wantDeep, onlyFollowers) {
     if (mutScanning) {
       // v1.9.75：上次扫描若卡在永不返回的请求上，mutScanning 会永久为 true，
       // 之后点「开始检测」永远只回「已在检测中」，等于彻底废掉。
@@ -1432,6 +1448,8 @@
     let following = { list: [], complete: false, aborted: false };
     let followers = { list: [], complete: false, aborted: false };
     let fatal = '';
+    // v1.9.87：粉丝列表滚动补齐的结果（ok / offpage / empty / err），供设置页给出可执行的提示
+    let fanScroll = '', fanScrollN = 0;
     try {
       // v1.9.74：优先从 twid cookie 零请求拿自身 id，绕开 UserByScreenName 的慢发现链路
       if (!window.__xamSelfId) window.__xamSelfId = mutSelfId();
@@ -1443,6 +1461,12 @@
         following.err = '未识别到当前账号，请刷新 X 页面后重试';
         return;
       }
+      // v1.9.87：onlyFollowers = 只补读粉丝列表（关注列表上次已在本地存着，不用再翻 5000 人）。
+      // 粉丝列表才是「我未回关 / 曾互关」的唯一来源，也最容易被 X 截断，给它一条单独的快路径。
+      if (onlyFollowers) {
+        following = { list: [], complete: true, aborted: false, total: 0 };
+        mutPost({ type: 'progress', count: 0, total: 0, note: '只补读粉丝列表（关注列表沿用上次结果）…' });
+      } else {
       // 一次扫描同时拉「我关注的人」和「关注我的人」，两份都在才分得出四类关系
       following = await mutFetchList('Following', '读取关注列表中…');
       // v1.9.73：快速模式受阻时，若正好在关注页则滚动兜底（页面零注入，仅滚动）
@@ -1463,6 +1487,7 @@
           });
         }
       }
+      }
       followers = mutStop ? { list: [], aborted: true, complete: false } :
         await mutFetchList('Followers', '读取粉丝列表中…');
       if (followers.err && !mutStop) {
@@ -1474,6 +1499,10 @@
       if (followers.truncated && !followers.err && !mutStop) {
         mutPost({ type: 'progress', count: followers.list.length, total: followers.total, note: '粉丝列表被截断，尝试滚动补齐…' });
         const fb = await mutScrollFallback('Followers', '（粉丝）');
+        // v1.9.87：把「补齐成没成、为什么没成」带回设置页。
+        // 以前这里失败就静默 —— 用户明明打开了粉丝页，界面却什么都不说，只能反复重试。
+        fanScroll = fb.offPage ? 'offpage' : (fb.err ? 'err' : (fb.list.length ? 'ok' : 'empty'));
+        fanScrollN = (fb.list || []).length;
         if (!fb.err && fb.list.length) {
           const merged = mutMergeLists(followers.list, fb.list);
           followers = Object.assign({}, followers, {
@@ -1511,8 +1540,13 @@
         fanEnd: (followers && followers.endReason) || '',
         folEmptyAt: (following && following.emptyAt) || 0,
         fanEmptyAt: (followers && followers.emptyAt) || 0,
+        // v1.9.87：滚动补齐的结局。offpage = 检测时那个 X 标签页不在粉丝页（最常见）
+        fanScroll: fanScroll,
+        fanScrollN: fanScrollN,
         // v1.9.81：勾了「超过 1 年未更新」时告诉上层「列表读完还要补查最后发推时间」，
         // 让设置页别收尾、继续显示「停止检测」，等 deepDone 再结束。
+        // v1.9.87：只补粉丝时上层要「合并」而不是覆盖关注列表
+        onlyFollowers: !!onlyFollowers,
         deep: !!wantDeep && !fatal && !mutStop && hasData,
         err: fatal || following.err || followers.err || ''
       });
@@ -1541,7 +1575,7 @@
     if (ev.source !== window) return;
     const d = ev.data;
     if (!d || d.source !== MUT_REQ) return;
-    if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true);
+    if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true, d.onlyFollowers === true);
     else if (d.type === 'stopScan') mutStop = true;
     else if (d.type === 'deep') mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page);
     else if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');

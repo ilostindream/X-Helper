@@ -1119,13 +1119,15 @@
         chrome.tabs.query({}, (tabs) => {
           const list = tabs || [];
           if (!list.length) { xTabId = null; cb(null); return; }
-          // 缓存命中且该 tab 仍在：直接用，避免每次都广播
-          if (xTabId != null && list.some((t) => t.id === xTabId)) { cb(xTabId); return; }
-          xTabId = null;
-          let left = list.length, found = null, onList = null;
-          // v1.9.85：有多个 X 标签页时，优先挑正停在关注/粉丝页的那个——
-          // 滚动兜底只在这两个页面能生效，挑错页面等于白跑一遍。
-          const isListPath = (p) => /^\/[^/]+\/(following|followers)\/?$/i.test(String(p || ''));
+          // v1.9.87：不再「缓存命中就直接返回」。
+          // 你常常是先点检测、发现粉丝读不全、再去打开粉丝页重试 —— 缓存还停在旧标签上，
+          // 滚动补齐永远判定「不在粉丝页」，等于白开。每次探测都广播，成本只是几个消息往返。
+          const cached = (xTabId != null && list.some((t) => t.id === xTabId)) ? xTabId : null;
+          let left = list.length, found = cached, onList = null;
+          // 有多个 X 标签页时，优先挑正停在关注/粉丝页的那个——
+          // 滚动补齐只在这两个页面能生效，挑错页面等于白跑一遍。
+          const isListPath = (p) => /\/[^/]+\/(following|followers|verified_followers)\/?$/i.test(String(p || '')) ||
+            /^\/(following|followers)\/?$/i.test(String(p || ''));
           const finish = () => {
             const pick = onList != null ? onList : found;
             if (pick != null) xTabId = pick;
@@ -1606,13 +1608,30 @@
           const fw = whyTxt(g.fanEnd, g.fanEmptyAt);
           if (fw && g.fanEnd !== 'no-cursor') line += '　（粉丝' + fw + '）';
           if (!g.complete && !fw) line += '　（列表未读全）';
+          // v1.9.87：粉丝列表被截断时，滚动补齐到底成没成，必须直接说，
+          // 并给出「下一步点哪里」——否则用户只能反复点开始检测、结果一模一样。
+          const fs = String(g.fanScroll || '');
+          if (fs === 'offpage') {
+            line += '　（检测时选中的 X 标签页不在粉丝页，自动滚动补齐用不上：点下方「打开我的粉丝页」，' +
+              '停几秒后回来再点「开始检测」）';
+          } else if (fs === 'ok') {
+            line += '　（已用滚动补齐 ' + (g.fanScrollN || 0) + ' 个）';
+          } else if (fs === 'empty') {
+            line += '　（已在粉丝页滚动补齐，X 没再加载出新数据，这是它的硬限制）';
+          } else if (fs === 'err') {
+            line += '　（滚动补齐失败，请刷新 X 页面后重试）';
+          }
           dg.textContent = line;
         }
       }
       // v1.9.85：粉丝列表被截断又不在粉丝页时，滚动兜底用不上——给一个直达入口，
       // 别让用户自己去翻 X 的菜单。点开会新开标签页，本页的设置不会丢。
       const ofw = mut('mutOpenFanWrap');
-      if (ofw) ofw.hidden = !(ST && ST.diag && !ST.diag.complete && ST.me);
+      if (ofw) {
+        const d0 = (ST && ST.diag) || {};
+        // v1.9.87：只要粉丝列表不可信就露出这个入口（截断 / 不在粉丝页 / 未读全）
+        ofw.hidden = !(ST && ST.me && (!d0.complete || d0.fanTrunc || d0.fanScroll === 'offpage'));
+      }
       // v1.9.75：storage 里的 scanning 是持久值，页面刷新/扩展重载/请求挂死后会残留成僵尸。
       // 超过 90 秒没有任何进度写入，就认定上次检测已中断，恢复「开始检测」并把话说清楚。
       const stale = !!(ST && ST.scanning && (!ST.savedAt || Date.now() - ST.savedAt > 90000));
@@ -1662,6 +1681,20 @@
     mut('mutRefresh').addEventListener('click', () => { loadAndRender(); reconcileScanning(); });
     // v1.9.85：一键打开自己的粉丝页。滚动兜底只在那两个页面能生效，
     // 而大多数人是在设置页点检测——不给入口，这条兜底等于永远触发不了。
+    // v1.9.87：只补读粉丝列表。关注列表一般能读全、也最费时间（五千人要翻五十多页），
+    // 而「我未回关 / 曾互关」只取决于粉丝列表 —— 给它一条单独的短路径。
+    mut('mutFanOnly').addEventListener('click', () => {
+      findXTab((id) => {
+        if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
+        cmd({ cmd: 'scan', verify: Object.assign({}, verify, { onlyFollowers: true }) }, (r) => {
+          if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
+          else {
+            setStatusText('只补读粉丝列表中…（若提示不在粉丝页，请先点上方的「打开我的粉丝页」）');
+            setTimeout(loadAndRender, 600);
+          }
+        });
+      });
+    });
     mut('mutOpenFan').addEventListener('click', () => {
       const me = String((ST && ST.me) || '').replace(/^@/, '');
       if (!me) {

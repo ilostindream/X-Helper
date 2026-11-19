@@ -158,7 +158,8 @@ t('设置页有「打开我的粉丝页」入口', () => {
 });
 
 t('只在「列表没读全」时出现，读全了不打扰', () => {
-  assert.ok(/ofw\.hidden = !\(ST && ST\.diag && !ST\.diag\.complete && ST\.me\)/.test(opts),
+  // v1.9.87：条件扩展到 fanTrunc / fanScroll==='offpage'（粉丝列表不可信也要给入口）
+  assert.ok(/ofw\.hidden = !\(ST && ST\.me && \(!d0\.complete \|\| d0\.fanTrunc \|\| d0\.fanScroll === 'offpage'\)\)/.test(opts),
     '显隐条件不对');
 });
 
