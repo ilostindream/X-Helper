@@ -133,24 +133,34 @@
       accCut: o.acc1y ? t - 365 * DAY : 0,
       oldCut,
       idleCut: o.inactive1y ? t - 365 * DAY : 0,
+      // v1.9.82「回复互动」：次数 = 对方主动（回复/@我）+ 我主动（我回复/@他）。
+      // 只认深度检测补查到的数字；没查过的账号不参与筛选（不猜成 0）。
+      reply10: !!o.reply10,
+      reply0: !!o.reply0,
       // v1.9.79 疑似封号：只认 X 自己给出的受限标记（suspended/fake_account/timeout）。
       // 不把「关注数 0」算进来——新注册的正常号也可能是 0，会误伤。
       suspect: !!o.suspect,
       all: !o.blue && !o.other && !o.none
     };
   }
-  // 单账号判定。skipIdle=true 时跳过「最后发推」那一条——深度检测还在排队查它，
-  // 此时 lastActive 必然未知，若照常判会把它全排除掉，导致永远没有候选。
-  function verifyMatch(u, c, skipIdle) {
+  // 单账号判定。skipDeep=true 时跳过「最后发推」「互动次数」这两条——深度检测还在
+  // 排队查它，此时字段必然未知，若照常判会把它全排除掉，导致永远没有候选。
+  function verifyMatch(u, c, skipDeep) {
     if (c.cap && !(typeof u.followers === 'number' && u.followers < c.cap)) return false;
     if (c.accCut && !(typeof u.createdAt === 'number' && u.createdAt > c.accCut)) return false;
     if (c.oldCut && !(typeof u.createdAt === 'number' && u.createdAt < c.oldCut)) return false;
     if (c.suspect && RESTRICTED.indexOf(u.interstitial) < 0) return false;
     if (c.o.protect48 && (u.detectedAt || u.firstSeen || 0) > c.t - 2 * DAY) return false;
-    if (c.idleCut && !skipIdle) {
+    if (c.idleCut && !skipDeep) {
       const ts = typeof u.lastActive === 'number' ? u.lastActive : null;
       if (ts === null) return false;                 // 没查过的一律排除，不猜
       if (ts !== 0 && ts >= c.idleCut) return false; // 一年内发过推 → 不算停更
+    }
+    if ((c.reply10 || c.reply0) && !skipDeep) {
+      const n = typeof u.replyN === 'number' ? u.replyN : null;
+      if (n === null) return false;                  // 没查过的一律排除，不猜
+      if (c.reply10 && !(n > 10)) return false;
+      if (c.reply0 && n !== 0) return false;
     }
     if (c.all) return true;
     const blue = !!u.blue, verified = !!u.verified;
@@ -170,11 +180,14 @@
     const c = verifyCtx(opts, now);
     const act = activity || {};
     const keep = typeof ttl === 'number' ? ttl : 7 * DAY;
+    // 勾了互动筛选时，旧记录若没有互动字段（以前只查过发推时间）不能当「查过了」跳过，
+    // 否则会永远凑不出候选
+    const needRep = c.reply10 || c.reply0;
     const out = (list || []).filter((u) => {
       if (!u || !u.id) return false;
       if (!verifyMatch(u, c, true)) return false;
       const a = act[u.id];
-      if (a && typeof a.at === 'number' && c.t - a.at < keep) return false;
+      if (a && typeof a.at === 'number' && c.t - a.at < keep && (!needRep || a.hasRep)) return false;
       return true;
     });
     const fan = (u) => (typeof u.followers === 'number' ? u.followers : Infinity);
@@ -284,7 +297,7 @@
       setStatus((lastDeep ? lastDeep + ' · ' : '') + (d.note || '等待中…'));
       return;
     }
-    lastDeep = '最后发推时间补查中 ' + Number(d.done || 0) + (d.total ? ' / ' + d.total : '');
+    lastDeep = '补查发推时间与回复往来 ' + Number(d.done || 0) + (d.total ? ' / ' + d.total : '');
     setStatus(lastDeep + (d.note ? ' · ' + d.note : ''));
   }
   async function onDeepDone(d) {
@@ -292,25 +305,43 @@
     await loadState();
     const map = (d && d.map) || {};
     const now = Date.now();
+    const outOk = !!(d && d.outOk);
     let n = 0;
     for (const id in map) {
       if (!Object.prototype.hasOwnProperty.call(map, id)) continue;
-      if (typeof map[id] !== 'number') continue;
-      ST.activity[id] = { ts: map[id], at: now };
+      const v = map[id];
+      // 兼容旧格式（纯数字 = 只有最后发推时间）
+      if (typeof v === 'number') { ST.activity[id] = { ts: v, at: now }; n++; continue; }
+      if (!v || typeof v !== 'object' || typeof v.ts !== 'number') continue;
+      ST.activity[id] = {
+        ts: v.ts, at: now,
+        inN: Number(v.inN) || 0, inLast: Number(v.inLast) || 0,
+        outN: Number(v.outN) || 0, outLast: Number(v.outLast) || 0,
+        outOk: outOk,
+        // 这一条到底统计过互动没有：含回复的时间线拿不到时是 false，
+        // 下次勾互动筛选要重查，不能拿「0 次」冒充「没互动」
+        hasRep: !!(d && d.rep)
+      };
       n++;
     }
     ST.deep = false;
     await saveState();
     const cut = now - 365 * DAY;
-    let idle = 0;
+    let idle = 0, chat = 0;
     for (const id in ST.activity) {
       if (!Object.prototype.hasOwnProperty.call(ST.activity, id)) continue;
       const a = ST.activity[id];
-      if (a && (a.ts === 0 || a.ts < cut)) idle++;
+      if (!a) continue;
+      if (a.ts === 0 || a.ts < cut) idle++;
+      if ((Number(a.inN) || 0) + (Number(a.outN) || 0) > 0) chat++;
     }
-    setStatus('检测完成：已补查 ' + n + ' 个账号的最后发推时间' +
-      (idle ? '，其中 ' + idle + ' 个超过 1 年未更新' : '') +
-      (d && d.err ? '（' + d.err + '）' : ''));
+    let msg = '检测完成：已补查 ' + n + ' 个账号的最后发推时间' +
+      (idle ? '，其中 ' + idle + ' 个超过 1 年未更新' : '');
+    if (outOk || chat) msg += '，' + chat + ' 个有过回复往来';
+    // 含回复的时间线拿不到时必须说清楚，否则「互动 0」会被当成真的没互动
+    if (d && d.rep === false) msg += '（本次没读到「含回复」的时间线，互动次数未统计）';
+    if (d && d.err) msg += '（' + d.err + '）';
+    setStatus(msg);
   }
 
   function selfHandle() {
@@ -365,15 +396,25 @@
     ST.diag = {
       fol: fol.length, fan: fan.length,
       folTotal: Number(d.folTotal || 0), fanTotal: Number(d.fanTotal || 0),
+      folTrunc: !!d.folTrunc, fanTrunc: !!d.fanTrunc,
+      folPages: Number(d.folPages || 0), fanPages: Number(d.fanPages || 0),
+      fanLastRaw: Number(d.fanLastRaw || 0),
       mutual: c.mutual.length, notback: c.notback.length,
       idont: c.idont.length, ever: c.ever.length, star: c.star.length,
       complete: !!d.complete, aborted: !!d.aborted
     };
     // 读到的明显少于页面显示的总数 → 大概率被限流/接口截断，必须说清楚，不能让人以为「就这么点」
-    const miss = (got, tot, label) => (got > 0 && tot > 0 && got < tot * 0.9)
-      ? '；注意：' + label + '只读到 ' + got + '/' + tot + '，可能被限流截断，建议稍后重试'
-      : '';
-    const dTip = miss(fan.length, ST.diag.fanTotal, '粉丝') || miss(fol.length, ST.diag.folTotal, '关注');
+    const miss = (got, tot, label, trunc) => {
+      if (got > 0 && tot > 0 && got < tot * 0.9) {
+        return '；注意：' + label + '只读到 ' + got + '/' + tot +
+          (trunc ? '（翻页被截断，' : '（') + '建议稍后重试）';
+      }
+      // 数量看着够了但接口自己承认翻不动了，也要说，别让分类的 0 被当成结论
+      if (trunc && tot > 0) return '；注意：' + label + '翻页被 X 截断（读到 ' + got + '/' + tot + '）';
+      return '';
+    };
+    const dTip = miss(fan.length, ST.diag.fanTotal, '粉丝', !!d.fanTrunc) ||
+      miss(fol.length, ST.diag.folTotal, '关注', !!d.folTrunc);
     const base = '检测完成：关注 ' + fol.length + ' · 粉丝 ' + fan.length +
       ' · 互关 ' + c.mutual.length + ' · 未回关我 ' + c.notback.length +
       (d.aborted || !d.complete ? '（部分检测）' : '') + dTip;
@@ -381,12 +422,12 @@
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
     if (d.deep && !d.aborted && !scanStop) {
       const cand = deepCandidates(c.all, deepOpts, ST.activity, now);
-      const ids = cand.slice(0, DEEP_LIMIT).map((u) => String(u.id));
-      ST.deep = !!ids.length;
-      if (ids.length) {
+      const items = cand.slice(0, DEEP_LIMIT).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
+      ST.deep = !!items.length;
+      if (items.length) {
         scanning = true;
-        setStatus(base + '；正在补查 ' + ids.length + ' 个账号的最后发推时间…');
-        post({ type: 'deep', ids: ids, limit: DEEP_LIMIT });
+        setStatus(base + '；正在补查 ' + items.length + ' 个账号（发推时间/回复往来）…');
+        post({ type: 'deep', items: items, selfHandle: selfHandle(), limit: DEEP_LIMIT });
         return;
       }
       // 候选为空：可能是筛选条件太窄，也可能都刚查过，说清楚而不是干等
@@ -404,9 +445,10 @@
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus('检测进行中…'); return; }
     if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
-    const wantDeep = !!(deepOpts && deepOpts.inactive1y);
+    // 任何一项「要靠补查才能判」的筛选都要触发深度检测
+    const wantDeep = !!(deepOpts && (deepOpts.inactive1y || deepOpts.reply10 || deepOpts.reply0));
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastProgress = ''; lastDeep = '';
-    setStatus(wantDeep ? '准备检测（读完列表后会补查最后发推时间，稍慢）…' : '准备检测…');
+    setStatus(wantDeep ? '准备检测（读完列表后会补查发推时间与回复往来，稍慢）…' : '准备检测…');
     post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep });
   }
   // v1.9.75：原来这里是 if (!scanning) return —— 一旦 storage 里残留 scanning=true

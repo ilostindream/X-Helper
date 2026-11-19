@@ -152,7 +152,7 @@ t('按粉丝数升序排，粉丝未知的排最后', () => {
 
 console.log('\n== 4. 注入层：解析最后发推时间（vm 真跑） ==');
 
-const TS_SRC = slice(inj, 'function mutTweetTs', '  // 查单个账号最新推文时间');
+const TS_SRC = slice(inj, 'function mutTweetList', '  // 单个账号的「时间线统计」');
 function makeTs() {
   const ctx = { Date };
   vm.createContext(ctx);
@@ -210,12 +210,12 @@ console.log('\n== 5. 注入层：请求与流程 ==');
 
 t('深度检测用 UserTweets，并要 3 条而不是 1 条（防置顶旧推拉低结论）', () => {
   assert.ok(/mutDiscoverQidOp\('UserTweets'/.test(inj), '未用 UserTweets');
-  assert.ok(/count: 3/.test(inj), 'count 应为 3');
+  assert.ok(/const count = wantRep \? 40 : 3/.test(inj), 'count 应为 3（含回复时 40）');
   assert.ok(/UserTweets:\s*MUT_FALLBACK_QID_TWEETS/.test(inj), '缺少兜底 qid');
 });
 
 t('优先复用页面真实 UserTweets 模板的 features', () => {
-  assert.ok(/if \(mutTwTpl\)/.test(inj), '未优先用模板');
+  assert.ok(/const tpl = mutRepTpl \|\| mutTwTpl/.test(inj), '未优先用模板');
   assert.ok(/mutTwTpl = u/.test(inj), '未记录模板');
 });
 
@@ -241,14 +241,14 @@ t('scanDone 带 deep 字段告知上层「还要补查」', () => {
 });
 
 t('收到 deep 指令才逐个补查', () => {
-  assert.ok(/d\.type === 'deep'\) mutDeep\(d\.ids \|\| \[\]\)/.test(inj), '缺少 deep 分支');
+  assert.ok(/d\.type === 'deep'\) mutDeep\(d\.items \|\| d\.ids \|\| \[\]/.test(inj), '缺少 deep 分支');
   assert.ok(/d\.deep === true/.test(inj), 'scan 未透传 deep');
 });
 
 console.log('\n== 6. 关系手帐层：串起来 ==');
 
 t('勾了 1 年未更新才要求深度检测', () => {
-  assert.ok(/const wantDeep = !!\(deepOpts && deepOpts\.inactive1y\)/.test(mut), '未按条件触发');
+  assert.ok(/deepOpts\.inactive1y \|\| deepOpts\.reply10 \|\| deepOpts\.reply0/.test(mut), '未按条件触发');
   assert.ok(/deep: wantDeep/.test(mut), 'scan 未带 deep');
 });
 
@@ -258,7 +258,7 @@ t('列表读完先显示结果，再补查（不让人干等）', () => {
 });
 
 t('补查结果合并进 activity 并落盘', () => {
-  assert.ok(/ST\.activity\[id\] = \{ ts: map\[id\], at: now \}/.test(mut), '未合并 activity');
+  assert.ok(/ST\.activity\[id\] = \{/.test(mut) && /inN: Number\(v\.inN\) \|\| 0/.test(mut), '未合并 activity');
   assert.ok(/deepDone/.test(mut), '缺少 deepDone 处理');
   assert.ok(/activity: \{\}/.test(mut), 'blankState 缺 activity');
 });
@@ -314,12 +314,12 @@ t('没查过时给出「要先补查」的指引，而不是空白', () => {
   assert.ok(/勾着这个条件点「开始检测」/.test(opts), '缺少指引');
 });
 
-t('版本已升到 1.9.81', () => {
+t('版本已至少 1.9.81', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.81');
+  assert.ok(Number(String(mf.version).split('.')[2]) >= 81, '版本应不低于 1.9.81');
   assert.ok(read('CHANGELOG.md').includes('## v1.9.81'));
   assert.ok(read('src/popup.js').includes("'v1.9.81'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.81**'));
+  assert.ok(read('README.md').includes('**当前版本 v' + mf.version + '**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

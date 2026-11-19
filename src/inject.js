@@ -639,12 +639,20 @@
   const MUT_QID_FALLBACK = {
     Following: MUT_FALLBACK_QID,
     Followers: MUT_FALLBACK_QID_FOLLOWERS,
-    UserTweets: MUT_FALLBACK_QID_TWEETS
+    UserTweets: MUT_FALLBACK_QID_TWEETS,
+    // v1.9.82：UserTweetsAndReplies 没有可长期信任的写死编号（X 换得比 UserTweets 勤），
+    // 这里显式给 null：没有页面模板/本地缓存时，先走 client-web 发现，发现不到就降级用
+    // UserTweets（只拿最后发推时间，不统计互动），绝不拿一个假编号去撞 400。
+    UserTweetsAndReplies: null
   };
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
-  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutTwTpl = null, mutQid = null, mutRateUntil = 0;
+  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutTwTpl = null, mutRepTpl = null;
+  let mutQid = null, mutRateUntil = 0;
   let mutStop = false, mutScanning = false, mutScanStart = 0;
+  // v1.9.82：UserTweetsAndReplies（含回复的时间线）是否可用。0 未探测 / 1 可用 / -1 不可用。
+  // 不可用时整轮降级到 UserTweets，只算「多久没更新」，不再逐个账号白撞 400。
+  let mutRepState = 0;
   // v1.9.73：滚动兜底（仅快速模式失败且正好在列表页时启用，不改前台 UI）
   let mutScrollState = { active: false, op: '', all: {}, seq: 0 };
 
@@ -692,7 +700,10 @@
       }
       // v1.9.81：用户打开过任意个人主页就会产生 UserTweets 请求，模板里带真实
       // features —— 深度检测优先用它，省掉一份过期的内置 features。
-      if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
+      // v1.9.82：点过主页「回复」标签会产生 UserTweetsAndReplies，单独记模板；
+      // 它的编号与 UserTweets 不同，混用必然 400。
+      if (/\/graphql\/[^/?]+\/UserTweetsAndReplies(?:\?|$)/i.test(u)) mutRepTpl = u;
+      else if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
     } catch (e) {}
   }
   // 从页面真实请求模板解析 features；解析不到给最小可用集合，绝不传空 {}。
@@ -737,11 +748,17 @@
     } catch (e) {}
     return '';
   }
-  const mutQidFallback = (op) => MUT_QID_FALLBACK[op] || MUT_FALLBACK_QID;
+  // 兜底编号：表里显式写了 null 的（如 UserTweetsAndReplies）就返回 null，
+  // 让调用方去发现，绝不退回到 Following 的编号上瞎撞。
+  const mutQidFallback = (op) =>
+    (Object.prototype.hasOwnProperty.call(MUT_QID_FALLBACK, op)
+      ? MUT_QID_FALLBACK[op] : MUT_FALLBACK_QID);
   async function mutDiscoverQidOp(op, force) {
     const key = 'xam_mut_qid_' + op;
     if (!force) {
-      const tpl = op === 'Following' ? mutTpl : (op === 'Followers' ? mutFolTpl : mutTwTpl);
+      const tpl = op === 'Following' ? mutTpl
+        : (op === 'Followers' ? mutFolTpl
+          : (op === 'UserTweetsAndReplies' ? mutRepTpl : mutTwTpl));
       if (tpl) {
         const q = (tpl.match(new RegExp('/graphql/([^/?]+)/' + op)) || [])[1];
         if (q) return q;
@@ -844,15 +861,23 @@
     if (o.user_results && o.user_results.result) out.push(o.user_results.result);
     for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) mutCollect(o[k], out, depth + 1);
   }
-  function mutCursor(o, depth) {
-    if (!o || typeof o !== 'object' || depth > 22) return null;
-    if (Array.isArray(o)) {
-      for (let i = 0; i < o.length; i++) { const c = mutCursor(o[i], depth + 1); if (c) return c; }
-      return null;
-    }
-    if (o.cursorType === 'Bottom' && o.value) return o.value;
-    for (const k in o) { const c = mutCursor(o[k], depth + 1); if (c) return c; }
-    return null;
+  // v1.9.82：翻页游标只能取「列表底部」那个。原来按 cursorType==='Bottom' 深度优先找，
+  // 响应里若同时带 TimelineAddToModule（模块内游标）或 Top 游标，会先命中错误的一个；
+  // 拿错游标去翻下一页，等于原地重发，用户读到一两百条就被判「到底了」，
+  // 粉丝列表只读到一小撮 —— 直接导致「我未回关对方」「曾互关」恒为 0。
+  // 现在优先认 entryId 以 cursor-bottom 开头的条目（取最后一个），再退回 Bottom 游标。
+  function mutCursor(o) {
+    let bottom = null, any = null;
+    (function walk(x, depth) {
+      if (!x || typeof x !== 'object' || depth > 24) return;
+      if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) walk(x[i], depth + 1); return; }
+      if (x.entryId && /^cursor-bottom/i.test(x.entryId) && x.content && x.content.value) {
+        bottom = x.content.value;
+      }
+      if (x.cursorType === 'Bottom' && x.value) any = x.value;
+      for (const k in x) if (Object.prototype.hasOwnProperty.call(x, k)) walk(x[k], depth + 1);
+    })(o, 0);
+    return bottom || any;
   }
   const MUT_RESTRICTED = ['fake_account', 'timeout', 'suspended'];
   function mutState(u) {
@@ -919,7 +944,7 @@
       const u = mutNorm(raw[i]);
       if (u && u.id !== selfId && !seen[u.id]) { seen[u.id] = 1; u.state = mutState(u); users.push(u); }
     }
-    return { users, cursor: mutCursor(d, 0), raw: raw.length, diag: 'HTTP 200 · 原始 ' + raw.length + ' 条' };
+    return { users, cursor: mutCursor(d), raw: raw.length, diag: 'HTTP 200 · 原始 ' + raw.length + ' 条' };
   }
 
   /* ===== v1.9.81 深度检测：补查「最后一条推文时间」 =====
@@ -953,9 +978,10 @@
   };
   // 优先用页面真实 UserTweets 模板里的 features（打开过任意主页就有），更不容易 400
   function mutTweetFeatures(fixed) {
-    if (mutTwTpl) {
+    const tpl = mutRepTpl || mutTwTpl;
+    if (tpl) {
       try {
-        const f = new URL(mutTwTpl, location.origin).searchParams.get('features');
+        const f = new URL(tpl, location.origin).searchParams.get('features');
         if (f) {
           const o = JSON.parse(f);
           if (o && typeof o === 'object' && Object.keys(o).length) return Object.assign(o, fixed || {});
@@ -964,26 +990,96 @@
     }
     return Object.assign({}, MUT_TWEET_FEATURES, fixed || {});
   }
-  // 从 UserTweets 响应里取最新一条推文的时间戳（毫秒）。一条推文都没有 → 0。
-  // 判据用 legacy.user_id_str：推文的 legacy 有它，用户对象的 legacy 没有，
-  // 这样绝不会把账号注册时间（core.created_at）误当成发推时间。
-  // 取「最大」而不是「第一条」：置顶推文会排在列表最前，但它不一定最新。
-  function mutTweetTs(d) {
-    let best = 0;
+  // v1.9.82：只从「时间线条目」取推文（itemContent.tweet_results.result）。
+  // 这样不会误把引用推文、转推原推里的 in_reply_to 当成这一层的行为；
+  // 受限推文会被包一层 TweetWithVisibilityResults，剥掉再取。
+  function mutTweetList(d) {
+    const out = [], seen = {};
     (function walk(o, depth) {
-      if (!o || typeof o !== 'object' || depth > 26) return;
+      if (!o || typeof o !== 'object' || depth > 30) return;
       if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) walk(o[i], depth + 1); return; }
-      const L = o.legacy;
-      if (L && typeof L.created_at === 'string' && L.user_id_str) {
-        const ts = Date.parse(L.created_at);
-        if (isFinite(ts) && ts > best) best = ts;
+      const ic = o.itemContent;
+      if (ic && ic.tweet_results && ic.tweet_results.result) {
+        let t = ic.tweet_results.result;
+        if (t && t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
+        const L = t && t.legacy;
+        if (L && typeof L.created_at === 'string' && L.user_id_str) {
+          const id = t.rest_id || L.id_str || '';
+          if (!id || !seen[id]) { if (id) seen[id] = 1; out.push(t); }
+        }
       }
       for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k], depth + 1);
     })(d, 0);
+    return out;
+  }
+  // 最新一条推文的时间戳（毫秒）。一条推文都没有 → 0（表示「无推文」，不是「未知」）。
+  // 取「最大」而不是「第一条」：置顶推文会排在列表最前，但它不一定最新。
+  function mutTweetTs(d) {
+    let best = 0;
+    const tws = mutTweetList(d);
+    for (let i = 0; i < tws.length; i++) {
+      const ts = Date.parse(tws[i].legacy.created_at);
+      if (isFinite(ts) && ts > best) best = ts;
+    }
     return best;
   }
-  // 查单个账号最新推文时间：上限 15 秒、可被停止打断、429 记限流窗口
-  async function mutLastTweet(userId, fixed) {
+  // 单个账号的「时间线统计」：最后发推时间 + 对方主动与我互动的次数/最近一次。
+  // 只统计「这个账号本人发的」推文（user_id_str === userId），引用的别人的推文不算。
+  // 互动判据三条任一成立：回复我、@我、提及列表里有我。三样都是 X 自己给的字段，不猜。
+  function mutTweetStat(d, userId, selfId, selfHandle) {
+    const uid = String(userId);
+    const sid = String(selfId || '');
+    const sh = String(selfHandle || '').toLowerCase();
+    let ts = 0, inN = 0, inLast = 0;
+    const tws = mutTweetList(d);
+    for (let i = 0; i < tws.length; i++) {
+      const L = tws[i].legacy;
+      if (String(L.user_id_str) !== uid) continue;
+      const at = Date.parse(L.created_at);
+      if (isFinite(at) && at > ts) ts = at;
+      let hit = false;
+      if (sid && String(L.in_reply_to_user_id_str || '') === sid) hit = true;
+      const sn = String(L.in_reply_to_screen_name || '').toLowerCase();
+      if (sh && sn && sn === sh) hit = true;
+      const mn = (L.entities && L.entities.user_mentions) || [];
+      for (let j = 0; j < mn.length && !hit; j++) {
+        if (sid && String(mn[j].id_str || '') === sid) hit = true;
+        else if (sh && String(mn[j].screen_name || '').toLowerCase() === sh) hit = true;
+      }
+      if (hit) { inN++; if (isFinite(at) && at > inLast) inLast = at; }
+    }
+    return { ts: ts, inN: inN, inLast: inLast };
+  }
+  // 我自己的时间线 → 「我回复/提及过谁」的映射。只跑一次，不按账号重复请求。
+  function mutMyOutStat(d, selfId) {
+    const sid = String(selfId);
+    const map = {};
+    const add = (h, at) => {
+      const k = String(h || '').toLowerCase().replace(/^@/, '');
+      if (!k) return;
+      const e = map[k] || (map[k] = { n: 0, last: 0 });
+      e.n++;
+      if (at > e.last) e.last = at;
+    };
+    const tws = mutTweetList(d);
+    for (let i = 0; i < tws.length; i++) {
+      const L = tws[i].legacy;
+      if (String(L.user_id_str) !== sid) continue;
+      const at = Date.parse(L.created_at) || 0;
+      if (L.in_reply_to_screen_name) add(L.in_reply_to_screen_name, at);
+      const mn = (L.entities && L.entities.user_mentions) || [];
+      for (let j = 0; j < mn.length; j++) add(mn[j].screen_name, at);
+    }
+    return map;
+  }
+  // 查单个账号的时间线：上限 15 秒、可被停止打断、429 记限流窗口。
+  // opt.rep = true 时用 UserTweetsAndReplies（含回复，才能统计互动），要 40 条；
+  // 否则用 UserTweets 只取 3 条算最后发推时间（含置顶干扰，多要两条兜住）。
+  async function mutLastTweet(userId, fixed, opt) {
+    const o = opt || {};
+    const wantRep = !!o.rep;
+    const selfId = o.selfId || '';
+    const selfHandle = o.selfHandle || '';
     // 与列表请求共用同一份限流窗口：一边被限流，另一边也别硬打
     if (Date.now() < mutRateUntil) {
       while (!mutStop && Date.now() < mutRateUntil) {
@@ -996,13 +1092,21 @@
       }
       if (mutStop) return { stop: true };
     }
-    const qid = await mutDiscoverQidOp('UserTweets', false);
-    // count 取 3 而不是 1：X 会先塞置顶推文，多要两条能保证「最大时间」真的是最新
+    const op = wantRep ? 'UserTweetsAndReplies' : 'UserTweets';
+    const count = wantRep ? 40 : 3;
+    let qid = await mutDiscoverQidOp(op, false);
+    // UserTweetsAndReplies 没有可信兜底，只能现找；找不到就让上层降级
+    if (!qid) {
+      mutPost({ type: 'deepProgress', done: null, total: null, note: '正在定位「含回复」的接口…' });
+      qid = await mutDiscoverQidOp(op, true);
+      if (mutStop) return { stop: true };
+      if (!qid) return { noQid: true };
+    }
     const vars = {
-      userId: String(userId), count: 3, includePromotedContent: false,
+      userId: String(userId), count: count, includePromotedContent: false,
       withQuickPromoteEligibilityTweetFields: false, withVoice: false, withV2Timeline: true
     };
-    const url = location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
+    const url = location.origin + '/i/api/graphql/' + qid + '/' + op + '?variables=' +
       encodeURIComponent(JSON.stringify(vars)) + '&features=' +
       encodeURIComponent(JSON.stringify(mutTweetFeatures(fixed)));
     const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -1033,40 +1137,82 @@
       }
       return { err: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 50) : '') };
     }
-    return { ts: mutTweetTs(d) };
+    const st = mutTweetStat(d, userId, selfId, selfHandle);
+    return { ok: true, ts: st.ts, inN: st.inN, inLast: st.inLast, data: d };
   }
-  // 逐个补查。ids 由上层（mutual.js 的 PURE 筛选）算好传进来，注入层不复制筛选口径。
-  async function mutDeep(ids) {
+  // 先读我自己最近 40 条：算出「我回复/提及过谁」，一次拿全，避免每个账号各查一遍反向。
+  async function mutMyOut(selfId, out) {
+    const r = await mutLastTweet(String(selfId), {}, { rep: true });
+    if (r && (r.noQid || r.qidGone)) { mutRepState = -1; return false; }
+    if (!(r && r.ok)) return false;
+    const m = mutMyOutStat(r.data, String(selfId));
+    for (const k in m) if (Object.prototype.hasOwnProperty.call(m, k)) out[k] = m[k];
+    return true;
+  }
+  // 逐个补查。items 由上层（mutual.js 的 PURE 筛选）算好传进来，注入层不复制筛选口径。
+  // 每项形如 { id, handle }；兼容旧的纯 id 数组。
+  async function mutDeep(items, selfHandle) {
     // 深度检测阶段也算「检测中」：设置页打开时会用 stat 校正僵尸状态，
     // 若这里报 scanning:false，会被误判成中断并清掉检测状态。
     mutScanning = true;
-    try { await mutDeepRun(ids); } finally { mutScanning = false; }
+    try { await mutDeepRun(items, selfHandle); } finally { mutScanning = false; }
   }
-  async function mutDeepRun(ids) {
-    const list = (ids || []).slice(0, 200);
+  async function mutDeepRun(items, selfHandle) {
+    const list = (items || []).slice(0, 200).map((x) => (x && typeof x === 'object')
+      ? { id: String(x.id || ''), handle: String(x.handle || '').replace(/^@/, '') }
+      : { id: String(x || ''), handle: '' })
+      .filter((x) => x.id);
     const total = list.length;
     const map = {};
     if (!total) { mutPost({ type: 'deepDone', map, total: 0 }); return; }
+    const selfId = mutSelfId();
+    const selfH = String(selfHandle || '').replace(/^@/, '');
+    const out = {};
+    let outOk = false;
+    if (selfId) {
+      mutPost({ type: 'deepProgress', done: null, total: total, note: '先读我自己最近的回复，算出「我回过谁」…' });
+      outOk = await mutMyOut(selfId, out);
+      if (mutStop) { mutPost({ type: 'deepDone', map, outOk, aborted: true, total }); return; }
+    }
     const fixed = {};
     let fixedN = 0, rediscovered = false, fails = 0, err = '';
     for (let i = 0; i < total && !mutStop; i++) {
-      let r = await mutLastTweet(list[i], fixed);
+      const it = list[i];
+      const rep = mutRepState !== -1;
+      const opt = { rep: rep, selfId: selfId, selfHandle: selfH };
+      let r = await mutLastTweet(it.id, fixed, opt);
       // 限流（已等过）或网络抖动再给一次机会，别把账号白白算成「查不到」
-      if (!r.stop && (r.rate || r.netErr)) r = await mutLastTweet(list[i], fixed);
+      if (!r.stop && (r.rate || r.netErr)) r = await mutLastTweet(it.id, fixed, opt);
       if (r.stop) break;
+      if (r.noQid) {
+        // 含回复版找不到编号 → 整轮降级；降级后连 UserTweets 都没有才算失败
+        if (rep) { mutRepState = -1; i--; continue; }
+        err = '找不到查推文的接口编号（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
+        break;
+      }
       if (r.qidGone) {
         if (r.missing && fixedN < 4) { fixedN++; fixed[r.missing] = true; i--; continue; }
+        if (rep) { mutRepState = -1; i--; continue; }
         if (!rediscovered) { rediscovered = true; await mutDiscoverQidOp('UserTweets', true); i--; continue; }
         err = '查最后发推时间的接口已失效（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
         break;
       }
-      if (typeof r.ts === 'number') { map[list[i]] = r.ts; fails = 0; }
-      else if (++fails >= 8) { err = '连续 8 个账号查询失败，已停止补查'; break; }
+      if (r.ok && typeof r.ts === 'number') {
+        const h = String(it.handle || '').toLowerCase();
+        const mine = h ? out[h] : null;
+        map[it.id] = {
+          ts: r.ts, inN: r.inN, inLast: r.inLast,
+          outN: mine ? mine.n : 0, outLast: mine ? mine.last : 0
+        };
+        fails = 0;
+      } else if (++fails >= 8) { err = '连续 8 个账号查询失败，已停止补查'; break; }
       // 每 5 个报一次进度：设置页靠这次写盘判断「没卡死」，别报太稀
-      if ((i + 1) % 5 === 0 || i === total - 1) mutPost({ type: 'deepProgress', done: i + 1, total: total });
+      if ((i + 1) % 5 === 0 || i === total - 1) {
+        mutPost({ type: 'deepProgress', done: i + 1, total: total });
+      }
       if (!mutStop && i < total - 1) await mutNap(300);
     }
-    mutPost({ type: 'deepDone', map, err, aborted: mutStop, total });
+    mutPost({ type: 'deepDone', map, outOk, err, aborted: mutStop, total, rep: mutRepState === 1 });
   }
 
   // 从关注/粉丝页 DOM 读列表总数（对齐参考扩展），读不到返回 0，仅用于进度显示
@@ -1103,6 +1249,10 @@
     const features = mutFeatures();
     const total = shownTotal || 0;
     let qid = await mutDiscoverQidOp(op, false), rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null, page = 0;
+    // v1.9.82：截断必须被识别出来。原来「本页没新增」直接当「读完了」，
+    // 粉丝列表被反爬降级成重复页/空页时，会静默停在一两百条，
+    // 于是「我未回关对方」「曾互关」这两个分类恒为 0，看起来像算错了。
+    let truncated = false, emptyRetry = 0, pages = 0, lastRaw = 0;
     while (!mutStop) {
       page++;
       // 发请求前先报一次页码，避免单页超时的几十秒里进度像静止
@@ -1137,6 +1287,8 @@
       }
       if (r.err) return { list: order.map((id) => all[id]), err: r.err + (r.diag ? '（' + r.diag + '）' : '') };
       errs = 0;
+      pages++;
+      lastRaw = r.raw || 0;
       const before = order.length;
       const pageUsers = r.users || [];
       for (let i = 0; i < pageUsers.length; i++) {
@@ -1144,15 +1296,42 @@
         if (!all[u.id]) { all[u.id] = u; order.push(u.id); }
       }
       mutPost({ type: 'progress', count: order.length, total: total, note });
-      if (!order.length && total > 0) {
+      if (!order.length && !r.raw) {
         // v1.9.76：接口 200 但一个用户都没解析出来，说明返回结构与预期不符（X 改版）。
         // 以前这种情况会静默当成「读完了 0 人」，用户只看到空结果，不知道发生了什么。
         return { list: [], err: '接口返回成功但没识别到用户数据（' + (r.diag || '无原始数据') + '），X 可能已改版' };
       }
-      if (!r.raw || !r.cursor || r.cursor === cursor || order.length === before) { finished = true; break; }
+      const progressed = order.length > before;
+      if (!progressed) {
+        // 本页没有新增：可能真到底，也可能是被反爬降级成重复页/空页。
+        // 同一个游标再试两次（X 偶尔先回一次空的），仍无新增才停。
+        if (emptyRetry < 2 && cursor && !mutStop) {
+          emptyRetry++;
+          mutPost({
+            type: 'progress', count: order.length, total: total,
+            note: note + '（本页无新增，重试 ' + emptyRetry + '/2）'
+          });
+          await mutNap(800);
+          continue;
+        }
+        finished = true;
+        // 还有下一页游标却没拿到新数据 → 不是真到底，是截断
+        if (r.cursor && r.cursor !== cursor) truncated = true;
+        break;
+      }
+      emptyRetry = 0;
+      if (!r.cursor) { finished = true; break; }        // 真的没有下一页
+      if (r.cursor === cursor) {                        // 游标没前进 = 翻不动了
+        finished = true;
+        truncated = total > 0 ? order.length < total * 0.9 : false;
+        break;
+      }
       cursor = r.cursor;
     }
-    return { list: order.map((id) => all[id]), aborted: mutStop, complete: finished };
+    return {
+      list: order.map((id) => all[id]), aborted: mutStop, complete: finished,
+      truncated: truncated, pages: pages, lastRaw: lastRaw
+    };
   }
 
   // v1.9.73 滚动兜底：把页面自己翻页加载的列表响应里的用户收集起来（复用 mutCollect/mutNorm）
@@ -1173,6 +1352,14 @@
 
   // 快速模式失败且当前正好在关注/粉丝页时，自动滚动到底触发 X 自己加载。
   // 只滚动、不注入任何 UI；用户手动滚动时 X 发的请求由 fetch hook 被动收集。
+  // v1.9.82：API 翻页被截断时，用滚动结果补缺（只合并不覆盖，按 id 去重）
+  function mutMergeLists(a, b) {
+    const all = {}, order = [];
+    const push = (u) => { if (u && u.id && !all[u.id]) { all[u.id] = u; order.push(u.id); } };
+    (a || []).forEach(push);
+    (b || []).forEach(push);
+    return order.map((id) => all[id]);
+  }
   async function mutScrollFallback(op, note) {
     const path = location.pathname.toLowerCase();
     const onPage = op === 'Following' ? /\/following\/?$/.test(path) : /\/followers\/?$/.test(path);
@@ -1230,12 +1417,34 @@
         if (!fb.err && fb.list.length) following = fb;
         else if (fb.err) following.err = fb.err;
       }
+      // v1.9.82：没报错但翻页被截断时，只要人正好在关注页，也滚动补齐
+      if (following.truncated && !following.err && !mutStop) {
+        mutPost({ type: 'progress', count: following.list.length, total: following.total, note: '关注列表被截断，尝试滚动补齐…' });
+        const fb = await mutScrollFallback('Following', '（关注）');
+        if (!fb.err && fb.list.length) {
+          const merged = mutMergeLists(following.list, fb.list);
+          following = Object.assign({}, following, {
+            list: merged, truncated: following.total > 0 && merged.length < following.total * 0.9
+          });
+        }
+      }
       followers = mutStop ? { list: [], aborted: true, complete: false } :
         await mutFetchList('Followers', '读取粉丝列表中…');
       if (followers.err && !mutStop) {
         const fb = await mutScrollFallback('Followers', '（粉丝）');
         if (!fb.err && fb.list.length) followers = fb;
         else if (fb.err) followers.err = fb.err;
+      }
+      // v1.9.82：同上。粉丝列表截断正是「我未回关对方」「曾互关」恒为 0 的直接原因
+      if (followers.truncated && !followers.err && !mutStop) {
+        mutPost({ type: 'progress', count: followers.list.length, total: followers.total, note: '粉丝列表被截断，尝试滚动补齐…' });
+        const fb = await mutScrollFallback('Followers', '（粉丝）');
+        if (!fb.err && fb.list.length) {
+          const merged = mutMergeLists(followers.list, fb.list);
+          followers = Object.assign({}, followers, {
+            list: merged, truncated: followers.total > 0 && merged.length < followers.total * 0.9
+          });
+        }
       }
     } catch (e) {
       // v1.9.76：任何未预料的异常都必须回包。否则 scanDone 永不发出，
@@ -1253,6 +1462,14 @@
         // 页面上显示的总数（读不到就是 0），上层用它判断「是不是只读到一页」
         folTotal: (following && following.total) || 0,
         fanTotal: (followers && followers.total) || 0,
+        // v1.9.82：两份列表各自「是不是被截断」。截断时「我未回关对方」「曾互关」
+        // 这两个由粉丝列表算出来的分类必然偏少，界面上要标出来，不能拿 0 当结论。
+        folTrunc: !!(following && following.truncated),
+        fanTrunc: !!(followers && followers.truncated),
+        // 诊断：读了几页、最后一页原始条目数 —— 「某类恒 0」时靠它判断是接口截断还是真的没有
+        folPages: (following && following.pages) || 0,
+        fanPages: (followers && followers.pages) || 0,
+        fanLastRaw: (followers && followers.lastRaw) || 0,
         // v1.9.81：勾了「超过 1 年未更新」时告诉上层「列表读完还要补查最后发推时间」，
         // 让设置页别收尾、继续显示「停止检测」，等 deepDone 再结束。
         deep: !!wantDeep && !fatal && !mutStop && hasData,
@@ -1285,7 +1502,7 @@
     if (!d || d.source !== MUT_REQ) return;
     if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true);
     else if (d.type === 'stopScan') mutStop = true;
-    else if (d.type === 'deep') mutDeep(d.ids || []);
+    else if (d.type === 'deep') mutDeep(d.items || d.ids || [], d.selfHandle || '');
     else if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
     else if (d.type === 'unfollow') mutUnfollow(d.id, d.reqId);
   });

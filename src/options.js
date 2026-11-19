@@ -1071,7 +1071,7 @@
     const PAGE_SIZE = 50;
     const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我', star: '特别关注' };
     let tab = 'all', period = 7, query = '', page = 0;
-    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false };
+    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false };
     let selected = new Set(), ST = null, xTabId = null;
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
@@ -1095,6 +1095,19 @@
       if (isNaN(d.getTime())) return '';
       const m = d.getMonth() + 1;
       return ' · 最后发推 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
+    };
+
+    // v1.9.82：回复往来次数（深度检测才有）。replyN 为 undefined = 没统计过，绝不显示成 0。
+    const chatText = (u) => {
+      if (!u || typeof u.replyN !== 'number') return '';
+      if (u.replyN === 0) return ' · 无回复往来';
+      const last = Number(u.chatLast) || 0;
+      let s = ' · 往来 ' + u.replyN + ' 次';
+      if (last > 0) {
+        const days = Math.max(0, Math.floor((Date.now() - last) / DAY));
+        s += days <= 0 ? '（今天）' : (days < 30 ? '（' + days + ' 天前）' : '（' + Math.floor(days / 30) + ' 个月前）');
+      }
+      return s;
     };
 
     // v1.9.72：manifest 无 tabs 权限、host_permissions 也不含 x.com，
@@ -1178,10 +1191,19 @@
       const cls = classify();
       let list = (cls[tab] || cls.all).slice();
       // v1.9.81：把深度检测结果（最后发推时间）挂到用户对象上，不改 storage 里的原对象
+      // v1.9.82：同时挂上「回复往来」次数——inN 对方主动 + outN 我主动
       const act = (ST && ST.activity) || {};
       list = list.map((u) => {
         const a = act[u.id];
-        return (a && typeof a.ts === 'number') ? Object.assign({}, u, { lastActive: a.ts, activeAt: a.at }) : u;
+        if (!a || typeof a.ts !== 'number') return u;
+        const inN = Number(a.inN) || 0, outN = Number(a.outN) || 0;
+        return Object.assign({}, u, {
+          lastActive: a.ts, activeAt: a.at,
+          // replyN 只在「确实统计过互动」时存在；没统计过保持 undefined，绝不写 0
+          replyN: a.hasRep ? inN + outN : undefined,
+          chatIn: inN, chatOut: outN,
+          chatLast: Math.max(Number(a.inLast) || 0, Number(a.outLast) || 0)
+        });
       });
       const d = Number(period);
       if (isFinite(d) && d > 0) {
@@ -1219,6 +1241,12 @@
           if (typeof u.lastActive !== 'number') return false;
           if (u.lastActive !== 0 && u.lastActive >= idleCut) return false;
         }
+        // v1.9.82 回复往来：只认补查到的次数；没查过（undefined）一律排除，不猜成 0
+        if (o.reply10 || o.reply0) {
+          if (typeof u.replyN !== 'number') return false;
+          if (o.reply10 && !(u.replyN > 10)) return false;
+          if (o.reply0 && u.replyN !== 0) return false;
+        }
         if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > Date.now() - 2 * DAY) return false;
         if (wantAll) return true;
         const blue = !!u.blue, vr = !!u.verified;
@@ -1229,8 +1257,10 @@
         String(u.name || '').toLowerCase().indexOf(q) >= 0);
       list.sort((a, b) => (b.detectedAt || b.firstSeen || 0) - (a.detectedAt || a.firstSeen || 0));
       // hasActivity：这批结果里有多少人带最后发推时间——空态要据此区分「没查」和「真的没有」
+      // hasRep：其中有没有真正统计过回复往来的记录（含回复的时间线可能拿不到）
       const hasActivity = Object.keys(act).length > 0;
-      return { cls: cls, list: list, hasActivity: hasActivity };
+      const hasRep = Object.keys(act).some((k) => act[k] && act[k].hasRep);
+      return { cls: cls, list: list, hasActivity: hasActivity, hasRep: hasRep };
     }
     function tagFor(u, t) {
       if (t === 'star') return '<span class="mut-tag star">★ 特别</span>';
@@ -1253,11 +1283,17 @@
       const total = Math.max(1, Math.ceil(r.list.length / PAGE_SIZE));
       page = Math.min(Math.max(0, page), total - 1);
       const rows = r.list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+      const dgi = (ST && ST.diag) || {};
+      // v1.9.82：列表被截断时，靠粉丝列表算出来的分类必然偏少。
+      // 这时不能把 0 当成结论——直接显示「—」，并在空态说清原因。
+      const fanTrunc = !!dgi.fanTrunc, folTrunc = !!dgi.folTrunc;
+      const unsure = (k) => (k === 'idont' && fanTrunc) || (k === 'ever' && (fanTrunc || folTrunc));
       mut('mutTabs').querySelectorAll('button').forEach((b) => {
         b.classList.toggle('on', b.dataset.tab === tab);
         const k = b.dataset.tab;
-        if (b.dataset.base == null) b.dataset.base = b.textContent.replace(/\s*\d+\s*$/, '');
-        b.textContent = b.dataset.base + ' ' + ((r.cls[k] || []).length);
+        if (b.dataset.base == null) b.dataset.base = b.textContent.replace(/\s*[\d—]+\s*$/, '');
+        const n = unsure(k) ? '—' : (r.cls[k] || []).length;
+        b.textContent = b.dataset.base + ' ' + n;
       });
       const canBulk = tab === 'notback' || tab === 'ever' || tab === 'idont';
       let html = '';
@@ -1269,20 +1305,33 @@
         } else if (verify.inactive1y && !r.hasActivity) {
           // v1.9.81：最后发推时间要靠深度检测补查，没查过时列表里根本没有这个字段
           tip = '「超过 1 年未更新」要先补查最后发推时间：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）';
-        } else if (tab === 'ever' && ST && ST.lastScanAt) {
-          // v1.9.81：这一类靠「历次检测」比对得来，第一次检测时没有历史可比，必然为空。
-          // 之前只显示「这个筛选下没有数据」，看起来就像功能坏了。
-          tip = '「曾互关，现已取关我」靠历次检测比对得出：第一次检测时还没有历史可比，必然为空。' +
-            '之后再检测一次，中途把你取关的人才会出现在这里。';
         } else if (tab === 'idont' && ST && ST.lastScanAt) {
           // 反向核对：粉丝数远大于这里的人数，说明粉丝列表没读全（被限流截断）
           const g = ST.diag || {};
           tip = '关注你的人里没有你未回关的' +
-            (g.fan && g.fanTotal && g.fan < g.fanTotal * 0.9
-              ? '；但粉丝只读到 ' + g.fan + '/' + g.fanTotal + '，列表没读全，请重新检测'
+            (g.fanTrunc || (g.fan && g.fanTotal && g.fan < g.fanTotal * 0.9)
+              ? '；但粉丝列表被截断了（只读到 ' + (g.fan || 0) + '/' + (g.fanTotal || '?') +
+                '，' + (g.fanPages || 0) + ' 页后停），这一类的数字不可信，请稍后重新检测'
               : '（当前筛选条件下）') + '。';
+        } else if (tab === 'ever' && ST && ST.lastScanAt) {
+          // v1.9.81：这一类靠「历次检测」比对得来，第一次检测时没有历史可比，必然为空。
+          // 之前只显示「这个筛选下没有数据」，看起来就像功能坏了。
+          const g = ST.diag || {};
+          tip = (g.fanTrunc || g.folTrunc)
+            ? '列表被截断了（关注 ' + (g.fol || 0) + '/' + (g.folTotal || '?') +
+              '，粉丝 ' + (g.fan || 0) + '/' + (g.fanTotal || '?') + '），这一类的数字不可信，请稍后重新检测。'
+            : '「曾互关，现已取关我」靠历次检测比对得出：第一次检测时还没有历史可比，必然为空。' +
+              '之后再检测一次，中途把你取关的人才会出现在这里。';
         } else if (verify.inactive1y && r.hasActivity && ST && ST.lastScanAt) {
           tip = '已补查的账号里，没有超过 1 年未更新的；想看更多请重新检测（每次最多补查 150 个）';
+        } else if (verify.reply10 && verify.reply0) {
+          // 互斥：不可能同时「>10 次」和「0 次」
+          tip = '「互动次数大于 10」和「互动次数为 0」不可能同时成立，去掉其中一个再看';
+        } else if ((verify.reply10 || verify.reply0) && !r.hasRep) {
+          tip = '「互动次数」要先补查回复往来：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）';
+        } else if ((verify.reply10 || verify.reply0) && r.hasRep && ST && ST.lastScanAt) {
+          tip = '已补查的账号里没有符合互动次数条件的。注意只统计对方最近约 40 条动态，更早的往来不算；' +
+            '想看更多请重新检测（每次最多补查 150 个）';
         } else if ((verify.acc1y || verify.old15y) && ST && ST.lastScanAt) {
           // v1.9.78：注册时间是新加的字段，旧版本扫描的结果里没有，别让用户误以为「真的没有」
           const hasDate = (r.cls.all || []).some((x) => typeof x.createdAt === 'number');
@@ -1297,7 +1346,7 @@
           (canBulk ? '<input type="checkbox" data-sel="' + esc(u.id) + '"' + (selected.has(u.id) ? ' checked' : '') + '>' : '') +
           (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : '') +
           '<div class="who"><b>@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
-          (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + '</span></div>' +
+          (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
           tagFor(u, tab) +
           '<button data-star="' + esc(u.id) + '">' + (ST && ST.stars && ST.stars[u.id] ? '☆' : '★') + '</button>' +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
@@ -1433,12 +1482,15 @@
     [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48'],
       ['mutFF10k', 'ff10000'], ['mutFF5k', 'ff5000'], ['mutFF2k', 'ff2000'],
       ['mutFAcc1y', 'acc1y'], ['mutFOld10y', 'old10y'], ['mutFOld15y', 'old15y'], ['mutFSuspect', 'suspect'],
-      ['mutFIdle1y', 'inactive1y']].forEach(([id, key]) => {
+      ['mutFIdle1y', 'inactive1y'], ['mutFReply10', 'reply10'], ['mutFReply0', 'reply0']].forEach(([id, key]) => {
       mut(id).addEventListener('change', (e) => {
         verify[key] = e.target.checked; page = 0;
-        // 勾上「超过 1 年未更新」时说明代价（要比别人多跑一轮请求），别让用户莫名觉得变慢
-        if (key === 'inactive1y') {
-          try { mut('mutIdleHint').style.display = e.target.checked ? '' : 'none'; } catch (err) {}
+        // 勾上任一个「要补查」的条件时说明代价（要比别人多跑一轮请求），别让用户莫名觉得变慢
+        if (key === 'inactive1y' || key === 'reply10' || key === 'reply0') {
+          try {
+            const need = !!(verify.inactive1y || verify.reply10 || verify.reply0);
+            mut('mutIdleHint').style.display = need ? '' : 'none';
+          } catch (err) {}
         }
         render();
       });

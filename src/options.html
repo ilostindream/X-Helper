@@ -904,9 +904,11 @@
                 <label><input type="checkbox" id="mutFOld15y"> 注册超过 15 年</label>
                 <label><input type="checkbox" id="mutFSuspect"> 疑似封号/受限</label>
                 <label title="关系列表接口不返回最后发推时间，勾选后会对候选账号逐个补查（较慢）"><input type="checkbox" id="mutFIdle1y"> 超过 1 年未更新</label>
+                <label title="统计双方「回复/@提及」的次数（不含点赞、转推）。只统计对方最近约 40 条动态，勾选后需补查（较慢）"><input type="checkbox" id="mutFReply10"> 互动次数大于 10</label>
+                <label title="同上。只认补查过的账号，没查过的不参与筛选"><input type="checkbox" id="mutFReply0"> 互动次数为 0</label>
                 <label><input type="checkbox" id="mutF48"> 保护近 48 小时记录</label>
               </div>
-              <p class="note" id="mutIdleHint" style="display:none">「超过 1 年未更新」需要补查每个候选账号的最后一条推文时间（每个 1 次请求、单次最多 150 个），勾选后检测会明显变慢，过程中可随时点「停止检测」。</p>
+              <p class="note" id="mutIdleHint" style="display:none">勾选的「未更新 / 互动次数」需要补查每个候选账号的时间线（每个 1 次请求、单次最多 150 个），勾选后检测会明显变慢，过程中可随时点「停止检测」。<br>注意：互动只统计「回复 / @提及」，<b>点赞和转推查不到</b>；且只覆盖对方最近约 40 条动态，不是全历史。</p>
               <div class="mut-selbar"><span id="mutSelCount">已选 0 人</span><span style="flex:1"></span>
                 <button type="button" class="btn danger" id="mutBulkStop" hidden>停止取关</button>
                 <button type="button" class="btn danger" id="mutBulk" disabled>取关选中</button>

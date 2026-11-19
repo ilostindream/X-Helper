@@ -47,7 +47,9 @@ t('mutFeatures 解析真实模板 features，且备有最小可用集合', () =>
   assert.ok(/rweb_modules_enabled:\s*true/.test(inject), '缺最小 features 兜底');
 });
 t('Followers 的 queryId 也从真实模板解析', () => {
-  assert.ok(/op === 'Following' \? mutTpl : \(op === 'Followers' \? mutFolTpl : mutTwTpl\)/.test(inject), 'Followers 未用模板 qid');
+  // v1.9.82 起模板选择多了 UserTweetsAndReplies 一支，断言改为检查真实结构
+  assert.ok(/op === 'Followers' \? mutFolTpl/.test(inject), 'Followers 未用模板 qid');
+  assert.ok(/mutFolTpl = u/.test(inject), '未记录 Followers 模板');
 });
 
 console.log('\n--- 缺参自动补 ---');
