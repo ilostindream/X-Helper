@@ -700,11 +700,20 @@
       'authorization': mutBearer || MUT_FALLBACK_BEARER,
       'x-twitter-auth-type': 'OAuth2Session',
       'x-twitter-active-user': 'yes',
-      'x-twitter-client-language': document.documentElement.lang || 'en',
-      'content-type': 'application/json'
+      'x-twitter-client-language': document.documentElement.lang || 'en'
     };
     if (ct0) h['x-csrf-token'] = ct0;
     return h;
+  }
+  // v1.9.74：自身数字 id 直接从 X 的 twid cookie 解析（形如 u%3D1234567890），
+  // 零请求、零等待。原来每次都调 UserByScreenName，而它的 queryId 需要下载
+  // 多个 client-web 大 JS 才能发现——慢网下要几分钟，是「读取中」卡死的主因。
+  function mutSelfId() {
+    try {
+      const m = document.cookie.match(/(?:^|;\s*)twid=(?:u%3D|u=)(\d+)/i);
+      if (m && m[1]) return m[1];
+    } catch (e) {}
+    return '';
   }
   async function mutDiscoverQidOp(op, force) {
     const key = 'xam_mut_qid_' + op;
@@ -716,12 +725,16 @@
       }
       if (op === 'Following' && mutQid) return mutQid;
       try { const c = localStorage.getItem(key); if (c) return c; } catch (e) {}
+      // v1.9.74：无模板/无缓存时直接用已知兜底 qid 先发请求，
+      // 不再为"发现 qid"去下载 client-web 大文件。只有兜底失效（400/404）才 force 重发现。
+      return op === 'Following' ? MUT_FALLBACK_QID : MUT_FALLBACK_QID_FOLLOWERS;
     }
     let found = null;
     try {
       const srcs = Array.prototype.slice.call(document.scripts)
         .map((s) => s.src).filter((s) => /client-web/.test(s));
-      for (let i = 0; i < srcs.length && !found; i++) {
+      if (srcs.length) mutPost({ type: 'progress', count: 0, total: 0, note: '接口编号失效，正在重新定位…' });
+      for (let i = 0; i < srcs.length && !found && !mutStop; i++) {
         const t = await (await origFetch(srcs[i])).text();
         const m = t.match(new RegExp('queryId:"([^"]+)",operationName:"' + op + '"'));
         if (m) found = m[1];
@@ -734,11 +747,14 @@
     return found || (op === 'Following' ? MUT_FALLBACK_QID : MUT_FALLBACK_QID_FOLLOWERS);
   }
   const mutDiscoverQid = (force) => mutDiscoverQidOp('Following', force);
-  // 自身数字 id：优先用 handle 反查（UserByScreenName），拿到后缓存，避免 Following 列表按不到 userId
+  // 自身数字 id 的兜底：仅在 twid cookie 拿不到时用。没有真实模板/缓存就直接返回空，
+  // 不再为一次反查去下载 client-web 大文件（这是 v1.9.73 之前卡几分钟的另一处来源）。
   async function mutUserIdByHandle(handle) {
     handle = String(handle || '').replace(/^@/, '').trim();
     if (!handle) return '';
-    const qid = await mutDiscoverQidOp('UserByScreenName', false);
+    let qid = '';
+    if (mutTpl) qid = (mutTpl.match(/\/graphql\/([^/?]+)\/UserByScreenName/) || [])[1] || '';
+    if (!qid) { try { qid = localStorage.getItem('xam_mut_qid_UserByScreenName') || ''; } catch (e) {} }
     if (!qid) return '';
     const vars = { screen_name: handle };
     const url = location.origin + '/i/api/graphql/' + qid + '/UserByScreenName?variables=' +
@@ -874,8 +890,11 @@
     // v1.9.73：从页面真实请求模板解析 features（原传 {} 导致 X 400/重试，是读取慢的主因）
     const features = mutFeatures();
     const total = mutListTotal(op);
-    let qid = await mutDiscoverQidOp(op, false), rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null;
+    let qid = await mutDiscoverQidOp(op, false), rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null, page = 0;
     while (!mutStop) {
+      page++;
+      // 发请求前先报一次页码，避免单页超时的几十秒里进度像静止
+      mutPost({ type: 'progress', count: order.length, total: total, note: note + '（第 ' + page + ' 页）' });
       const r = await mutFollowPage(op, qid, features, cursor);
       if (r.stop) return { list: order.map((id) => all[id]), aborted: true, complete: false };
       if (r.rate || r.netErr) {
@@ -952,8 +971,10 @@
   async function mutScan(selfHandle) {
     if (mutScanning) { mutPost({ type: 'scanDone', error: '已在检测中' }); return; }
     mutScanning = true; mutStop = false;
+    // v1.9.74：优先从 twid cookie 零请求拿自身 id，绕开 UserByScreenName 的慢发现链路
+    if (!window.__xamSelfId) window.__xamSelfId = mutSelfId();
     if (!window.__xamSelfId && selfHandle) {
-      mutPost({ type: 'progress', count: 0, note: '识别账号中…' });
+      mutPost({ type: 'progress', count: 0, total: 0, note: '识别账号中…' });
       window.__xamSelfId = await mutUserIdByHandle(selfHandle);
     }
     if (!window.__xamSelfId) {
