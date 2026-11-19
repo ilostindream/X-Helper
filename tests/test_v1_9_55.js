@@ -123,16 +123,16 @@ t('源码层面：updateBadge 不再写原生 title，悬停卡函数/样式/监
 });
 
 /* ---------- ⑥ 版本与文档同步到最新版（v1.9.56 起跟随 manifest） ---------- */
-t('版本 v1.9.69：manifest / CHANGELOG 首项 / 弹窗更新说明 / README / STORE 包名', () => {
-  assert.strictEqual(manifest.version, '1.9.69');
+t('版本 v1.9.70：manifest / CHANGELOG 首项 / 弹窗更新说明 / README / STORE 包名', () => {
+  assert.strictEqual(manifest.version, '1.9.70');
   const heads = CHANGELOG.split('\n').filter((l) => l.startsWith('## '));
-  assert.strictEqual(heads[0], '## v1.9.69');
-  assert.ok(popupJs.indexOf("'v1.9.69'") >= 0, '弹窗更新说明没加 v1.9.68');
+  assert.strictEqual(heads[0], '## v1.9.70');
+  assert.ok(popupJs.indexOf("'v1.9.70'") >= 0, '弹窗更新说明没加 v1.9.68');
   assert.ok(popupJs.indexOf("'v1.9.55'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.69**') >= 0, 'README 当前版本行未更新');
+  assert.ok(README.indexOf('**当前版本 v1.9.70**') >= 0, 'README 当前版本行未更新');
   assert.ok(README.indexOf('悬停卡') >= 0 || README.indexOf('悬停提示') >= 0, 'README 缺悬停卡说明');
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.69.zip') >= 0, 'STORE 商店包名未更新');
-  assert.ok(STORE.indexOf('x-helper-v1.9.69.zip') >= 0, 'STORE 本地包名未更新');
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.70.zip') >= 0, 'STORE 商店包名未更新');
+  assert.ok(STORE.indexOf('x-helper-v1.9.70.zip') >= 0, 'STORE 本地包名未更新');
 });
 
 runQueue();

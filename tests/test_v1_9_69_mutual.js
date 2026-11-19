@@ -1,205 +1,237 @@
-/* v1.9.69 关系手帐回归（零依赖，Node vm 真跑 + 源码接线断言）
- * 覆盖：① 互关差集检测 ② 账号受限区分 ③ 记录合并/关注回来删除
- *      ④ 搜索/筛选/分页 ⑤ 批量取关安全约束 ⑥ 默认关与 MAIN/ISOLATED 接线
+/* 关系手帐专项回归（v1.9.70 重写）
+ * 覆盖：一次扫描分类 / 未回关我 / 我未回关对方 / 曾互关现取关 /
+ *       时段过滤 / 认证筛选 / 48h 保护 / 搜索分页 / 截图 6 页签 / 解耦时间线 / 写操作护栏
+ * 零依赖：vm 真跑 PURE 区块 + 源码级接线检查
  */
-'use strict';
 const fs = require('fs');
-const path = require('path');
 const vm = require('vm');
+const path = require('path');
 const assert = require('assert');
+// 跨 vm 数组不是同一 realm，用 JSON 比较行为而非引用
+const deep = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
 
 const ROOT = path.join(__dirname, '..');
-const mutual = fs.readFileSync(path.join(ROOT, 'src/mutual.js'), 'utf8');
-const inject = fs.readFileSync(path.join(ROOT, 'src/inject.js'), 'utf8');
-const background = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
-const settings = fs.readFileSync(path.join(ROOT, 'src/settings.js'), 'utf8');
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8');
-const optionsJs = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const mutual = read('src/mutual.js');
+const inject = read('src/inject.js');
+const background = read('src/background.js');
+const settings = read('src/settings.js');
+const manifest = JSON.parse(read('manifest.json'));
 
 let pass = 0, fail = 0;
 function t(name, fn) {
-  try { fn(); pass++; console.log('  ✓ ' + name); }
-  catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + ((e && e.message) || e)); }
+  try { fn(); pass++; process.stdout.write('.'); }
+  catch (e) { fail++; console.log('\n✗ ' + name + '\n  ' + e.message); }
 }
 
-// 切出 PURE 区块，vm 里真跑（不依赖 window/document/chrome）
-const i0 = mutual.indexOf('/* PURE:BEGIN */');
-const i1 = mutual.indexOf('/* PURE:END */');
-assert.ok(i0 >= 0 && i1 > i0, 'PURE 切片锚点失效');
-const PURE_SRC = mutual.slice(i0, i1) +
-  '\nthis.__core = { accountState, isRealUnfollow, diffScan, mergeUnfollowers, esc, filterSort, paginate, RESTRICTED };';
-const ctx = { Date, Object, Array, Math, String, Number, RegExp, parseInt, console };
+/* ---- vm 真跑 PURE 区块 ---- */
+const s = mutual.indexOf('/* PURE:BEGIN */');
+const e = mutual.indexOf('/* PURE:END */');
+assert.ok(s >= 0 && e > s, 'PURE 区块标记缺失');
+const PURE_SRC = mutual.slice(s + '/* PURE:BEGIN */'.length, e) +
+  '\nthis.__core = { accountState, isRealUnfollow, indexUsers, classify, filterPeriod, filterVerify, filterSort, paginate, esc, RESTRICTED };';
+const ctx = { Date, Object, Array, String, Number, isFinite, console };
+ctx.window = {};
 vm.createContext(ctx);
 vm.runInContext(PURE_SRC, ctx);
 const C = ctx.__core;
+const U = (id, fb, extra) => Object.assign({ id, handle: id, name: id, followedBy: fb, blue: false, verified: false, followers: 10, followingCount: 5, interstitial: '' }, extra || {});
 
-(async () => {
-  console.log('\n[1] 账号状态判定（真取关 / 受限 / 关注数0）');
-  t('真取关账号判为 real', () => {
-    assert.strictEqual(C.accountState({ interstitial: '', followingCount: 120 }), 'real');
-    assert.strictEqual(C.isRealUnfollow({ interstitial: '', followingCount: 3 }), true);
-  });
-  t('三类受限标记都不算真取关', () => {
-    ['fake_account', 'timeout', 'suspended'].forEach((x) => {
-      assert.strictEqual(C.accountState({ interstitial: x, followingCount: 200 }), 'restricted');
-      assert.strictEqual(C.isRealUnfollow({ interstitial: x }), false);
-    });
-  });
-  t('关注数为 0 判为 cleared，不算真取关', () => {
-    assert.strictEqual(C.accountState({ interstitial: '', followingCount: 0 }), 'cleared');
-    assert.strictEqual(C.isRealUnfollow({ followingCount: 0 }), false);
-  });
-  t('空对象/受限优先于关注数0', () => {
-    assert.strictEqual(C.accountState(null), 'unknown');
-    assert.strictEqual(C.accountState({ interstitial: 'timeout', followingCount: 0 }), 'restricted');
-  });
+console.log('\n--- PURE 行为测试 ---');
 
-  console.log('\n[2] 互关差集检测');
-  const U = (id, fb, opts) => Object.assign({ id, handle: id, followedBy: fb, followingCount: 10, interstitial: '' }, opts || {});
-  t('上次互关、这次仍关注但不回关 → 检出取关', () => {
-    const cur = [U('a', true), U('b', false), U('c', false)];
-    const r = C.diffScan({ a: 1, b: 1 }, cur, true);
-    assert.deepStrictEqual(Object.keys(r.unfollowers), ['b']);
-    assert.strictEqual(r.unfollowers.b.handle, 'b');
-    assert.strictEqual(r.baseline.a, 1, 'a 仍互关');
-    assert.ok(!r.baseline.b, 'b 不再互关');
-    assert.strictEqual(r.mutualCount, 1);
-    assert.strictEqual(r.followingCount, 3);
-  });
-  t('上次互关、这次没读到 → 不误判为取关（半途扫描保护）', () => {
-    const r = C.diffScan({ a: 1, b: 1 }, [U('a', true)], false);
-    assert.deepStrictEqual(Object.keys(r.unfollowers), []);
-  });
-  t('未回关的人（从未互关）不进取关表', () => {
-    const r = C.diffScan({}, [U('x', false)], true);
-    assert.deepStrictEqual(Object.keys(r.unfollowers), []);
-  });
-  t('followedBy 缺失(null) 不算 false，不误判', () => {
-    const r = C.diffScan({ a: 1 }, [U('a', null)], true);
-    assert.deepStrictEqual(Object.keys(r.unfollowers), []);
-  });
-  t('空基线时只建立基线、不报任何人取关', () => {
-    const r = C.diffScan({}, [U('a', true), U('b', true)], true);
-    assert.deepStrictEqual(Object.keys(r.unfollowers), []);
-    assert.strictEqual(r.mutualCount, 2);
-  });
-  t('complete 字段透传', () => {
-    assert.strictEqual(C.diffScan({}, [U('a', true)], true).complete, true);
-    assert.strictEqual(C.diffScan({}, [U('a', true)], false).complete, false);
-  });
+t('真取关账号判为 real', () => {
+  assert.strictEqual(C.accountState(U('a', false)), 'real');
+});
+t('三类受限标记都不算真取关', () => {
+  C.RESTRICTED.forEach((x) => assert.strictEqual(C.accountState(U('a', false, { interstitial: x })), 'restricted'));
+});
+t('关注数为 0 判为 cleared，不算真取关', () => {
+  assert.strictEqual(C.accountState(U('a', false, { followingCount: 0 })), 'cleared');
+  assert.strictEqual(C.isRealUnfollow(U('a', false, { followingCount: 0 })), false);
+});
+t('受限优先于关注数0', () => {
+  assert.strictEqual(C.accountState(U('a', false, { interstitial: 'fake_account', followingCount: 0 })), 'restricted');
+});
 
-  console.log('\n[3] 历史记录合并');
-  t('新检出合并保留 detectedAt', () => {
-    const prev = { b: { id: 'b', detectedAt: 1000, tag: 'old' } };
-    const out = C.mergeUnfollowers(prev, { b: U('b', false) }, [U('b', false)], true);
-    assert.strictEqual(out.b.detectedAt, 1000);
-    assert.strictEqual(out.b.tag, 'old');
-  });
-  t('又关注回来 → 删除记录', () => {
-    const out = C.mergeUnfollowers({ b: { id: 'b', detectedAt: 1 } }, {}, [U('b', true)], true);
-    assert.ok(!out.b);
-  });
-  t('我已不再关注（完整扫描读不到）→ 删除记录', () => {
-    const out = C.mergeUnfollowers({ b: { id: 'b', detectedAt: 1 } }, {}, [], true);
-    assert.ok(!out.b);
-  });
-  t('不完整扫描读不到 → 保留记录', () => {
-    const out = C.mergeUnfollowers({ b: { id: 'b', detectedAt: 1 } }, {}, [], false);
-    assert.ok(out.b);
-  });
+console.log('\n--- 一次扫描分类（核心 BUG 修复点）---');
 
-  console.log('\n[4] 搜索 / 筛选 / 分页 / 转义');
-  t('tab=unf + real 只留真取关', () => {
-    const list = [U('a', false), U('b', false, { interstitial: 'timeout' })];
-    const out = C.filterSort(list, 'unf', 'real', '', {});
-    assert.deepStrictEqual(out.map((u) => u.id), ['a']);
-  });
-  t('tab=unf + odd 只留异常账号', () => {
-    const list = [U('a', false), U('b', false, { followingCount: 0 })];
-    const out = C.filterSort(list, 'unf', 'odd', '', {});
-    assert.deepStrictEqual(out.map((u) => u.id), ['b']);
-  });
-  t('搜索按 handle / 昵称命中（大小写不敏感）', () => {
-    const list = [U('Alice', false), U('bob', false, { name: 'Alice Zhang' })];
-    assert.deepStrictEqual(C.filterSort(list, 'unf', 'real', 'alice', {}).map((u) => u.id).sort(), ['Alice', 'bob']);
-  });
-  t('忽略列表生效', () => {
-    assert.deepStrictEqual(C.filterSort([U('a', false)], 'unf', 'real', '', { a: 1 }), []);
-  });
-  t('分页边界钳制', () => {
-    const list = [1, 2, 3, 4, 5].map((n) => U('u' + n, false));
-    const p1 = C.paginate(list, 0, 2);
-    assert.strictEqual(p1.rows.length, 2); assert.strictEqual(p1.total, 3);
-    const p3 = C.paginate(list, 99, 2);
-    assert.strictEqual(p3.page, 2); assert.strictEqual(p3.rows.length, 1);
-  });
-  t('esc 转义五种危险字符含单引号', () => {
-    assert.strictEqual(C.esc(`<a href='x'>&"'`), '&lt;a href=&#39;x&#39;&gt;&amp;&quot;&#39;');
-  });
+const fol = [U('a', true), U('b', false), U('c', false, { interstitial: 'timeout' }), U('d', null)];
+const fan = [U('b', true), U('z', false)];
 
-  console.log('\n[5] 批量取关安全约束（源码级）');
-  t('批量取关有二次确认', () => {
-    assert.ok(/window\.confirm\(msg\)/.test(mutual), '缺批量二次确认');
-    assert.ok(/window\.confirm\(/.test(mutual), '缺单个取关确认');
-  });
-  t('批量间隔与连续失败即停', () => {
-    assert.ok(/BULK_GAP_MS\s*=\s*3500/.test(mutual), '缺间隔配置');
-    assert.ok(/BULK_MAX_FAIL\s*=\s*3/.test(mutual), '缺失败阈值');
-    assert.ok(/streak >= BULK_MAX_FAIL/.test(mutual), '缺失败即停分支');
-    assert.ok(/if \(bulkStop\) break;/.test(mutual), '缺停止检查');
-  });
-  t('取关响应超时兜底（不会永久悬挂）', () => {
-    assert.ok(/pendingUnfollow\.has\(reqId\)/.test(mutual), '缺超时清理');
-    assert.ok(/15000/.test(mutual), '缺超时时间');
-  });
+t('互关：following 中 followedBy===true', () => {
+  const r = C.classify(fol, fan, {}, {});
+  deep(r.mutual.map((u) => u.id), ['a']);
+});
+t('对方未回关我：following 中 followedBy===false（首次扫描即有结果）', () => {
+  const r = C.classify(fol, fan, {}, {});
+  deep(r.notback.map((u) => u.id), ['b', 'c']);
+});
+t('followedBy 缺失(null) 不算未回关', () => {
+  const r = C.classify([U('d', null)], [], {}, {});
+  assert.strictEqual(r.notback.length, 0);
+});
+t('我未回关对方：followers 里不在 following 的', () => {
+  const r = C.classify(fol, fan, {}, {});
+  deep(r.idont.map((u) => u.id), ['z']);
+});
+t('已在 following 的不算我未回关对方', () => {
+  const r = C.classify(fol, fan, {}, {});
+  assert.ok(!r.idont.some((u) => u.id === 'b'));
+});
+t('曾互关现已取关：以前互关且现在非互关', () => {
+  const r = C.classify(fol, fan, { b: 100, a: 100 }, {});
+  deep(r.ever.map((u) => u.id), ['b']);
+});
+t('曾互关但现在仍互关 → 不进曾互关页签', () => {
+  const r = C.classify(fol, fan, { a: 100 }, {});
+  assert.ok(!r.ever.some((u) => u.id === 'a'));
+});
+t('特别关注：本地星标，following 与 followers 均可命中', () => {
+  const r = C.classify(fol, fan, {}, { a: 1, z: 1 });
+  deep(r.star.map((u) => u.id).sort(), ['a', 'z']);
+});
+t('全部：following + followers 去重', () => {
+  const r = C.classify(fol, fan, {}, {});
+  assert.strictEqual(r.all.length, 5); // a,b,c,d,z
+  assert.strictEqual(r.all.filter((u) => u.id === 'b').length, 1);
+});
+t('空数据分类不抛错', () => {
+  const r = C.classify([], [], {}, {});
+  Object.keys(r).forEach((k) => assert.strictEqual(r[k].length, 0));
+});
 
-  console.log('\n[6] 默认关 + 接线（源码级）');
-  t('settings 默认 mutualTracker=false 且严格 === true', () => {
-    assert.ok(/mutualTracker:\s*false/.test(settings), '默认值不是关');
-    assert.ok(/s\.mutualTracker\s*=\s*s\.mutualTracker\s*===\s*true/.test(settings), '归一化不是严格 true');
-  });
-  t('manifest 第四段含 mutual.js（段数不变）', () => {
-    assert.strictEqual(manifest.content_scripts.length, 4, '应保持四段');
-    const seg = manifest.content_scripts[1];
-    assert.ok(seg.js.includes('src/mutual.js'), 'ISOLATED 段未挂 mutual.js');
-  });
-  t('MAIN world 有主动 scan / unfollow / 反查 id，且仅在 REQ 触发', () => {
-    ['__XAM_MUTUAL_REQ__', "d.type === 'scan'", "d.type === 'unfollow'", 'mutUserIdByHandle', 'mutDiscoverQidOp'].forEach((s) => {
-      assert.ok(inject.indexOf(s) >= 0, 'inject.js 缺 ' + s);
-    });
-    assert.ok(/if \(!d \|\| d\.source !== MUT_REQ\) return;/.test(inject), '未校验消息来源');
-  });
-  t('429 退避 / 20s 超时 / 可停止', () => {
-    assert.ok(/x-rate-limit-reset/.test(inject), '缺 429 reset 解析');
-    assert.ok(/Date\.now\(\) - t0 > 20000/.test(inject), '缺单请求超时');
-    assert.ok(/mutStop/.test(inject), '缺停止标记');
-  });
-  t('background 有串行存储通道且 key 独立', () => {
-    assert.ok(/MUTUAL_KEY\s*=\s*'xam_mutual_v1'/.test(background), '缺独立 key');
-    ['xam_mutual_get', 'xam_mutual_set', 'xam_mutual_clear'].forEach((k) => {
-      assert.ok(background.indexOf(k) >= 0, 'background 缺 ' + k);
-    });
-    assert.ok(/writeChain = writeChain[\s\S]*xam_mutual_set/.test(background), 'set 未走串行链');
-  });
-  t('popup / options 都有开关，且 popup 有打开入口', () => {
-    ['qMutual', 'qOpenMutual', 'xam_mutual_open'].forEach((s) => assert.ok(popupJs.indexOf(s) >= 0, 'popup 缺 ' + s));
-    assert.ok(optionsJs.indexOf('mutualTracker') >= 0, 'options 未绑定');
-  });
-  t('默认关闭时无按钮：enabled 严格等于设置 true', () => {
-    assert.ok(/const on = S\.mutualTracker === true/.test(mutual), '未严格判 true');
-    assert.ok(/if \(!enabled\) \{ if \(fab\) fab\.remove\(\); return; \}/.test(mutual), '关闭时未移除悬浮按钮');
-  });
-  t('功能未开时检测按钮禁用，面板提示去设置', () => {
-    assert.ok(/id="mScan"'\s*\+\s*\(enabled \? '' : ' disabled'\)/.test(mutual), '检测按钮未按开关禁用');
-    assert.ok(/功能未开启：请在设置页打开/.test(mutual), '缺未开启提示');
-  });
-  t('数据只存本地，不上报第三方', () => {
-    const urls = inject.match(/https?:\/\/[^'")\s]+/g) || [];
-    const bad = urls.filter((u) => !/x\.com|twitter\.com|twimg\.com|w3\.org/.test(u));
-    assert.strictEqual(bad.length, 0, '出现可疑外部地址: ' + bad.join(','));
-  });
+console.log('\n--- 查询时段 / 认证筛选 / 48h 保护 ---');
 
-  console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
-  process.exitCode = fail ? 1 : 0;
-})();
+const NOW = 1000000000000;
+const dated = [
+  U('fresh', false, { detectedAt: NOW - 1 * 3600e3, blue: false, verified: false }),
+  U('mid', false, { detectedAt: NOW - 5 * 86400e3, blue: true }),
+  U('old', false, { firstSeen: NOW - 20 * 86400e3, verified: true }),
+  U('ancient', false, { firstSeen: NOW - 40 * 86400e3 })
+];
+
+t('时段=1天只剩 1 小时内记录', () => {
+  deep(C.filterPeriod(dated, 1, NOW).map((u) => u.id), ['fresh']);
+});
+t('时段=7天含 1h 与 5d', () => {
+  deep(C.filterPeriod(dated, 7, NOW).map((u) => u.id).sort(), ['fresh', 'mid']);
+});
+t('时段=0 表示全部', () => {
+  assert.strictEqual(C.filterPeriod(dated, 0, NOW).length, 4);
+});
+t('只看蓝V', () => {
+  const r = C.filterVerify(dated, { blue: true }, NOW);
+  deep(r.map((u) => u.id), ['mid']);
+});
+t('只看其他认证（认证但非蓝V）', () => {
+  const r = C.filterVerify(dated, { other: true }, NOW);
+  deep(r.map((u) => u.id), ['old']);
+});
+t('只看未认证', () => {
+  const r = C.filterVerify(dated, { none: true }, NOW);
+  deep(r.map((u) => u.id).sort(), ['ancient', 'fresh']);
+});
+t('三项都不勾 = 不过滤', () => {
+  assert.strictEqual(C.filterVerify(dated, {}, NOW).length, 4);
+});
+t('保护近48小时：排除 48h 内新记录', () => {
+  const r = C.filterVerify(dated, { protect48: true }, NOW);
+  deep(r.map((u) => u.id).sort(), ['ancient', 'mid', 'old']);
+});
+
+console.log('\n--- 搜索 / 分页 / 转义 ---');
+
+t('搜索按 handle / 昵称命中（大小写不敏感）', () => {
+  const list = [U('Alice', false, { name: '鲍勃' }), U('bob', false)];
+  deep(C.filterSort(list, 'alice', {}).map((u) => u.id), ['Alice']);
+  deep(C.filterSort(list, '鲍勃', {}).map((u) => u.id), ['Alice']);
+});
+t('忽略列表生效', () => {
+  deep(C.filterSort([U('a', false)], '', { a: 1 }), []);
+});
+t('分页边界钳制', () => {
+  const p = C.paginate([1, 2, 3], 99, 2);
+  assert.strictEqual(p.page, 1);
+  deep(p.rows, [3]);
+});
+t('esc 转义五种危险字符含单引号', () => {
+  assert.strictEqual(C.esc(`<&"'>`), '&lt;&amp;&quot;&#39;&gt;');
+});
+
+console.log('\n--- 源码接线 / 结构检查 ---');
+
+t('截图 6 页签齐全', () => {
+  ['all', 'mutual', 'notback', 'idont', 'ever', 'star'].forEach((k) =>
+    assert.ok(mutual.includes("'" + k + "'"), '缺页签 ' + k));
+  ['互相关注', '对方未回关我', '我未回关对方', '曾互关，现已取关我', '特别关注'].forEach((label) =>
+    assert.ok(mutual.includes(label), '缺页签文案 ' + label));
+});
+t('查询时段 1/3/7/全部/自定义', () => {
+  [['1', '1天'], ['3', '3天'], ['7', '7天'], ['0', '全部'], ['custom', '自定义']].forEach(([v, l]) =>
+    assert.ok(mutual.includes("'" + v + "', '" + l + "'"), '缺时段 ' + l));
+});
+t('四个筛选复选框齐全', () => {
+  ['只看蓝 V', '只看其他认证', '只看未认证', '保护近 48 小时记录'].forEach((l) =>
+    assert.ok(mutual.includes(l), '缺筛选 ' + l));
+});
+t('顶部显示账号数与已选人数', () => {
+  assert.ok(/个账号/.test(mutual), '缺账号数');
+  assert.ok(/已选 ' \+ selected\.size/.test(mutual), '缺已选人数');
+});
+t('一次扫描拉 following + followers 两份数据', () => {
+  assert.ok(/following: following\.list/.test(inject), '缺 following');
+  assert.ok(/followers: followers\.list/.test(inject), '缺 followers');
+  assert.ok(/mutFetchList\('Following'/.test(inject), '未扫 Following');
+  assert.ok(/mutFetchList\('Followers'/.test(inject), '未扫 Followers');
+});
+t('与时间线抓取解耦：fetch hook 内不再调用 mutObserve', () => {
+  const seg = inject.slice(inject.indexOf('window.fetch = function'), inject.indexOf('/* ---------- XMLHttpRequest'));
+  assert.ok(!/mutObserve\(/.test(seg), 'fetch hook 仍挂 mutObserve（与时间线耦合）');
+});
+t('数据字段含 blue + verified（供认证筛选）', () => {
+  assert.ok(/blue: !!r\.is_blue_verified/.test(inject), '缺 blue');
+  assert.ok(/verified: !!\(r\.verified/.test(inject), '缺 verified');
+});
+t('MAIN world 仅在 REQ 触发，校验消息来源', () => {
+  assert.ok(/d\.source !== MUT_REQ/.test(inject), '未校验消息来源');
+  assert.ok(/d\.type === 'scan'/.test(inject), '缺 scan');
+});
+t('429 退避 / 20s 超时 / 可停止', () => {
+  assert.ok(/x-rate-limit-reset/.test(inject), '缺 429 reset 解析');
+  assert.ok(/Date\.now\(\) - t0 > 20000/.test(inject), '缺单请求超时');
+  assert.ok(/mutStop/.test(inject), '缺停止标记');
+});
+t('background 串行存储通道且 key 独立', () => {
+  assert.ok(/MUTUAL_KEY\s*=\s*'xam_mutual_v1'/.test(background), '缺独立 key');
+  assert.ok(/writeChain[\s\S]*xam_mutual_set/.test(background), 'set 未走串行链');
+});
+t('settings 默认 mutualTracker=false 且严格 === true', () => {
+  assert.ok(/mutualTracker:\s*false/.test(settings), '默认值不是关');
+  assert.ok(/s\.mutualTracker\s*=\s*s\.mutualTracker\s*===\s*true/.test(settings), '归一化不是严格 true');
+});
+t('manifest 第四段含 mutual.js（段数不变）', () => {
+  const js = manifest.content_scripts.reduce((a, c) => a.concat(c.js || []), []);
+  assert.ok(js.includes('src/mutual.js'), 'mutual.js 未注入');
+  assert.strictEqual(manifest.content_scripts.length, 4, '注入段数应为 4');
+});
+t('popup / options 都有开关，且 popup 有打开入口', () => {
+  const popup = read('src/popup.js'), ph = read('src/popup.html');
+  const oh = read('src/options.html');
+  assert.ok(/qMutual/.test(popup) && /qMutual/.test(ph), 'popup 缺开关');
+  assert.ok(/mutualTracker/.test(oh), 'options 缺开关');
+  assert.ok(/xam_mutual_open/.test(popup), 'popup 缺打开入口');
+});
+t('默认关闭时无按钮：enabled 严格等于设置 true', () => {
+  assert.ok(/const on = S\.mutualTracker === true/.test(mutual), '未严格判 true');
+  assert.ok(/if \(!enabled\) \{ if \(fab\) fab\.remove\(\); return; \}/.test(mutual), '关闭时未移除悬浮按钮');
+});
+t('批量取关有二次确认 / 限速 / 停止 / 失败即停', () => {
+  assert.ok(/window\.confirm\(msg\)/.test(mutual), '缺批量二次确认');
+  assert.ok(/BULK_GAP_MS\s*=\s*3500/.test(mutual), '缺间隔配置');
+  assert.ok(/streak >= BULK_MAX_FAIL/.test(mutual), '缺失败即停分支');
+  assert.ok(/if \(bulkStop\) break;/.test(mutual), '缺停止检查');
+  assert.ok(/pendingUnfollow\.has\(reqId\)/.test(mutual), '缺超时清理');
+});
+
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

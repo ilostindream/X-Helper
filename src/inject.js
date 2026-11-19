@@ -404,8 +404,8 @@
       const p = origFetch.apply(this, arguments);
       try {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
-        try { mutObserve(url, arguments[1]); } catch (e) {}
-        if (input && input.headers) { try { mutAuth(input.headers); } catch (e) {} }
+        // v1.9.70：关系手帐与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
+        // bearer / queryId 全部在用户点「开始检测」后由 mutScan 自主发现。
         if (API_RE.test(url)) {
           p.then((res) => {
             try {
@@ -617,7 +617,8 @@
   const MUT_REQ = '__XAM_MUTUAL_REQ__';
   const MUT_RES = '__XAM_MUTUAL_RES__';
   const MUT_FOLLOW_RE = /\/graphql\/[^/]+\/Following(?:\?|$)/i;
-  const MUT_FALLBACK_QID = 'ath0FIohYC_c3Hj3SsxoCg';   // 仅当发现失败时兜底
+  const MUT_FALLBACK_QID = 'ath0FIohYC_c3Hj3SsxoCg';   // Following 仅当发现失败时兜底
+  const MUT_FALLBACK_QID_FOLLOWERS = 'V8K8fRd84bW0k26Zl2nW2w'; // Followers 兜底（可能随 X 版本失效）
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
   let mutBearer = null, mutTpl = null, mutQid = null, mutRateUntil = 0;
@@ -688,7 +689,7 @@
       if (op === 'Following') mutQid = found;
       try { localStorage.setItem(key, found); } catch (e) {}
     }
-    return found || (op === 'Following' ? MUT_FALLBACK_QID : null);
+    return found || (op === 'Following' ? MUT_FALLBACK_QID : MUT_FALLBACK_QID_FOLLOWERS);
   }
   const mutDiscoverQid = (force) => mutDiscoverQidOp('Following', force);
   // 自身数字 id：优先用 handle 反查（UserByScreenName），拿到后缓存，避免 Following 列表按不到 userId
@@ -725,6 +726,7 @@
       name: String(C.name || L.name || ''),
       avatar: String((r.avatar && r.avatar.image_url) || L.profile_image_url_https || ''),
       blue: !!r.is_blue_verified,
+      verified: !!(r.verified || r.is_verified || L.verified),
       followers: typeof RC.followers === 'number' ? RC.followers
         : (typeof L.followers_count === 'number' ? L.followers_count : null),
       followedBy: fb === null || fb === undefined ? null : !!fb,
@@ -756,15 +758,17 @@
     if (u.followingCount === 0) return 'cleared';
     return 'real';
   }
-  async function mutFollowPage(qid, features, cursor) {
+  // op: 'Following'（我关注的人）或 'Followers'（关注我的人），两者查询结构相同
+  async function mutFollowPage(op, qid, features, cursor) {
     if (Date.now() < mutRateUntil) {
       await mutNap(Math.min(15000, mutRateUntil - Date.now()));
       if (mutStop) return { stop: true };
     }
-    const vars = { userId: String(window.__xamSelfId || ''), count: 100, includePromotedContent: false };
-    if (!vars.userId || vars.userId === 'undefined') return { err: '未识别到当前账号，请刷新页面' };
+    const selfId = String(window.__xamSelfId || '');
+    if (!selfId || selfId === 'undefined') return { err: '未识别到当前账号，请刷新页面' };
+    const vars = { userId: selfId, count: 100, includePromotedContent: false };
     if (cursor) vars.cursor = cursor;
-    const url = location.origin + '/i/api/graphql/' + qid + '/Following?variables=' +
+    const url = location.origin + '/i/api/graphql/' + qid + '/' + op + '?variables=' +
       encodeURIComponent(JSON.stringify(vars)) + '&features=' + encodeURIComponent(JSON.stringify(features || {}));
     const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const t0 = Date.now();
@@ -794,10 +798,38 @@
     const seen = {}, users = [];
     for (let i = 0; i < raw.length; i++) {
       const u = mutNorm(raw[i]);
-      if (u && u.id !== vars.userId && !seen[u.id]) { seen[u.id] = 1; u.state = mutState(u); users.push(u); }
+      if (u && u.id !== selfId && !seen[u.id]) { seen[u.id] = 1; u.state = mutState(u); users.push(u); }
     }
     return { users, cursor: mutCursor(d, 0), raw: raw.length };
   }
+
+  // 拉一份列表（Following 或 Followers）：自带翻页 / 退避 / queryId 重发现 / 可停止
+  async function mutFetchList(op, note) {
+    const all = {}, order = [];
+    let qid = await mutDiscoverQidOp(op, false), rediscovered = false, errs = 0, finished = false, cursor = null;
+    while (!mutStop) {
+      const r = await mutFollowPage(op, qid, {}, cursor);
+      if (r.stop) return { list: order.map((id) => all[id]), aborted: true, complete: false };
+      if (r.rate || r.netErr) {
+        mutPost({ type: 'progress', count: order.length, note: r.rate ? '被 X 限流，稍后自动继续…' : '网络波动，重试中…' });
+        if (++errs >= 4) return { list: order.map((id) => all[id]), err: '多次请求失败' };
+        continue;
+      }
+      if (r.qidGone && !rediscovered) { rediscovered = true; qid = await mutDiscoverQidOp(op, true); continue; }
+      if (r.err) return { list: order.map((id) => all[id]), err: r.err };
+      errs = 0;
+      const before = order.length;
+      for (let i = 0; i < r.users.length; i++) {
+        const u = r.users[i];
+        if (!all[u.id]) { all[u.id] = u; order.push(u.id); }
+      }
+      mutPost({ type: 'progress', count: order.length, note });
+      if (!r.raw || !r.cursor || r.cursor === cursor || order.length === before) { finished = true; break; }
+      cursor = r.cursor;
+    }
+    return { list: order.map((id) => all[id]), aborted: mutStop, complete: finished };
+  }
+
   async function mutScan(selfHandle) {
     if (mutScanning) { mutPost({ type: 'scanDone', error: '已在检测中' }); return; }
     mutScanning = true; mutStop = false;
@@ -805,31 +837,23 @@
       mutPost({ type: 'progress', count: 0, note: '识别账号中…' });
       window.__xamSelfId = await mutUserIdByHandle(selfHandle);
     }
-    const all = {}, order = [];
-    let qid = await mutDiscoverQid(false), rediscovered = false, errs = 0, finished = false;
-    let features = {};
-    try { features = JSON.parse(new URL(mutTpl || location.href, location.origin).searchParams.get('features') || '{}') || {}; } catch (e) {}
-    while (!mutStop) {
-      const r = await mutFollowPage(qid, features, mutScanCursor);
-      if (r.stop) break;
-      if (r.rate || r.netErr) { mutPost({ type: 'progress', count: order.length, note: r.rate ? '被 X 限流，稍后自动继续…' : '网络波动，重试中…' }); if (++errs >= 4) { mutPost({ type: 'scanDone', error: '多次请求失败，请稍后再试', users: order.map((id) => all[id]) }); break; } continue; }
-      if (r.qidGone && !rediscovered) { rediscovered = true; qid = await mutDiscoverQid(true); continue; }
-      if (r.err) { mutPost({ type: 'scanDone', error: r.err, users: order.map((id) => all[id]) }); break; }
-      errs = 0;
-      const before = order.length;
-      for (let i = 0; i < r.users.length; i++) {
-        const u = r.users[i];
-        if (!all[u.id]) { all[u.id] = u; order.push(u.id); }
-      }
-      mutPost({ type: 'progress', count: order.length, note: '读取关注列表中…' });
-      if (!r.raw || !r.cursor || r.cursor === mutScanCursor || order.length === before) { finished = true; break; }
-      mutScanCursor = r.cursor;
+    if (!window.__xamSelfId) {
+      mutScanning = false;
+      mutPost({ type: 'scanDone', error: '未识别到当前账号，请刷新 X 页面后重试' });
+      return;
     }
+    // 一次扫描同时拉「我关注的人」和「关注我的人」，两份都在才分得出四类关系
+    const following = await mutFetchList('Following', '读取关注列表中…');
+    const followers = mutStop ? { list: [], aborted: true, complete: false } :
+      await mutFetchList('Followers', '读取粉丝列表中…');
     mutScanning = false;
-    mutPost({ type: 'scanDone', aborted: mutStop, complete: finished,
-      users: order.map((id) => all[id]) });
+    mutPost({
+      type: 'scanDone', aborted: mutStop,
+      complete: !!(following.complete && followers.complete),
+      following: following.list, followers: followers.list,
+      err: following.err || followers.err || ''
+    });
   }
-  let mutScanCursor = null;
   async function mutUnfollow(id, reqId) {
     if (!mutCookie('ct0')) { mutPost({ type: 'unfollowResult', reqId, ok: false, error: '未登录（缺少 ct0）' }); return; }
     try {
