@@ -53,7 +53,7 @@ t('三个复选框都绑定了 change 事件', () => {
 
 console.log('\n== 3. 过滤行为（vm 真跑） ==');
 
-const PURE = slice(mut, 'function filterVerify', 'function filterSort');
+const PURE = slice(mut, 'function verifyCtx', 'function filterSort');
 function makeFilter() {
   const ctx = { DAY: 86400000 };
   vm.createContext(ctx);
@@ -127,8 +127,9 @@ t('options.js 用 Math.min 取最严格阈值', () => {
 });
 
 t('mutual.js 与设置页同样先套粉丝筛选再套认证筛选', () => {
-  const fn = slice(mut, 'function filterVerify', 'function filterSort');
-  assert.ok(fn.indexOf('fanCap') < fn.indexOf('wantAll'), '粉丝筛选应在认证维度之前生效');
+  const fn = slice(mut, 'function verifyMatch', 'function filterVerify');
+  assert.ok(fn.indexOf('c.cap') >= 0 && fn.indexOf('c.cap') < fn.indexOf('c.all'),
+    '粉丝筛选应在认证维度之前生效');
 });
 
 t('列表行本身会显示粉丝数，便于核对筛选结果', () => {
@@ -137,10 +138,11 @@ t('列表行本身会显示粉丝数，便于核对筛选结果', () => {
 
 t('版本已升到 1.9.80', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.80');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.80'));
-  assert.ok(read('src/popup.js').includes("'v1.9.80'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.80**'));
+  const V = mf.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  assert.ok(read('CHANGELOG.md').includes('## v' + V));
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺少当前版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

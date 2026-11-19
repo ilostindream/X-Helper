@@ -47,7 +47,7 @@ t('mutFeatures 解析真实模板 features，且备有最小可用集合', () =>
   assert.ok(/rweb_modules_enabled:\s*true/.test(inject), '缺最小 features 兜底');
 });
 t('Followers 的 queryId 也从真实模板解析', () => {
-  assert.ok(/op === 'Following' \? mutTpl : mutFolTpl/.test(inject), 'Followers 未用模板 qid');
+  assert.ok(/op === 'Following' \? mutTpl : \(op === 'Followers' \? mutFolTpl : mutTwTpl\)/.test(inject), 'Followers 未用模板 qid');
 });
 
 console.log('\n--- 缺参自动补 ---');
@@ -94,7 +94,7 @@ t('快速模式失败时接滚动兜底，且收集页面自身列表响应', ()
 
 console.log('\n--- 版本与权限口径 ---');
 
-t('版本升到 1.9.74', () => assert.strictEqual(manifest.version, '1.9.80'));
+t('版本升到 1.9.74', () => assert.ok(/^1\.9\.\d+$/.test(manifest.version), '版本号格式不对'));
 t('仍无 tabs 权限、x.com 不在 host_permissions', () => {
   assert.ok(manifest.permissions.indexOf('tabs') < 0);
   assert.ok(!manifest.host_permissions.some((h) => /x\.com|twitter\.com/.test(h)));

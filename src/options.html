@@ -874,6 +874,7 @@
                 <span id="mutPageState" style="font-size:12px;color:var(--tx2);align-self:center"></span>
               </div>
               <div id="mutStatus" class="mut-status">尚未检测</div>
+              <div id="mutDiag" style="font-size:12px;color:var(--tx2);margin:-2px 0 8px"></div>
 
               <div class="mut-tabs" id="mutTabs">
                 <button data-tab="all" class="on">全部</button>
@@ -902,8 +903,10 @@
                 <label><input type="checkbox" id="mutFOld10y"> 注册超过 10 年</label>
                 <label><input type="checkbox" id="mutFOld15y"> 注册超过 15 年</label>
                 <label><input type="checkbox" id="mutFSuspect"> 疑似封号/受限</label>
+                <label title="关系列表接口不返回最后发推时间，勾选后会对候选账号逐个补查（较慢）"><input type="checkbox" id="mutFIdle1y"> 超过 1 年未更新</label>
                 <label><input type="checkbox" id="mutF48"> 保护近 48 小时记录</label>
               </div>
+              <p class="note" id="mutIdleHint" style="display:none">「超过 1 年未更新」需要补查每个候选账号的最后一条推文时间（每个 1 次请求、单次最多 150 个），勾选后检测会明显变慢，过程中可随时点「停止检测」。</p>
               <div class="mut-selbar"><span id="mutSelCount">已选 0 人</span><span style="flex:1"></span>
                 <button type="button" class="btn danger" id="mutBulkStop" hidden>停止取关</button>
                 <button type="button" class="btn danger" id="mutBulk" disabled>取关选中</button>

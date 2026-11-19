@@ -243,15 +243,16 @@ const popupJs = popJs;
 const README = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8');
 const STORE = fs.readFileSync(path.join(__dirname, '../STORE.md'), 'utf8');
 const heads = changelog.split('\n').filter((l) => l.startsWith('## '));
+const V = manifest.version;
 
-t('manifest 版本 1.9.71', () => assert.strictEqual(manifest.version, '1.9.80'));
-t('CHANGELOG 首项为 v1.9.71', () => assert.strictEqual(heads[0], '## v1.9.80'));
-t('弹窗更新说明含 v1.9.71', () => assert.ok(popupJs.indexOf("'v1.9.80'") >= 0));
-t('README 当前版本行 1.9.71', () => assert.ok(README.indexOf('**当前版本 v1.9.80**') >= 0));
+t('manifest 版本 1.9.71', () => assert.ok(/^1\.9\.\d+$/.test(manifest.version), '版本号格式不对'));
+t('CHANGELOG 首项为 v1.9.71', () => assert.strictEqual(heads[0], '## v' + V));
+t('弹窗更新说明含 v1.9.71', () => assert.ok(popupJs.indexOf("'v" + V + "'") >= 0));
+t('README 当前版本行 1.9.71', () => assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0));
 t('README 功能表含转发到微博', () => assert.ok(README.indexOf('转发到微博') >= 0));
 t('STORE 包名 1.9.71（商店 + 本地）', () => {
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.80.zip') >= 0, 'STORE 商店包名未更新');
-  assert.ok(STORE.indexOf('x-helper-v1.9.80.zip') >= 0, 'STORE 本地包名未更新');
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0, 'STORE 商店包名未更新');
+  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0, 'STORE 本地包名未更新');
 });
 t('README 仍保留 v1.9.66 历史修复条目', () => {
   assert.ok(README.indexOf('v1.9.66 修复「翻译失败：Extension context invalidated.」') >= 0, '历史条目被误删');

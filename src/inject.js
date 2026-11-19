@@ -632,9 +632,18 @@
   const MUT_FOLLOW_RE = /\/graphql\/[^/]+\/Following(?:\?|$)/i;
   const MUT_FALLBACK_QID = 'ath0FIohYC_c3Hj3SsxoCg';   // Following 仅当发现失败时兜底
   const MUT_FALLBACK_QID_FOLLOWERS = 'V8K8fRd84bW0k26Zl2nW2w'; // Followers 兜底（可能随 X 版本失效）
+  // v1.9.81：UserTweets 兜底，只给「深度检测」查最后一条推文时间用。
+  // 与列表请求同一套自愈：兜底失效会触发 400/404 → 自动重发现 queryId。
+  const MUT_FALLBACK_QID_TWEETS = 'E3opETHurmVJflFsUBVuUQ';
+  // 三张接口的兜底编号放一张表，统一取名（UserTweets 只给「深度检测」用）
+  const MUT_QID_FALLBACK = {
+    Following: MUT_FALLBACK_QID,
+    Followers: MUT_FALLBACK_QID_FOLLOWERS,
+    UserTweets: MUT_FALLBACK_QID_TWEETS
+  };
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
-  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutQid = null, mutRateUntil = 0;
+  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutTwTpl = null, mutQid = null, mutRateUntil = 0;
   let mutStop = false, mutScanning = false, mutScanStart = 0;
   // v1.9.73：滚动兜底（仅快速模式失败且正好在列表页时启用，不改前台 UI）
   let mutScrollState = { active: false, op: '', all: {}, seq: 0 };
@@ -681,6 +690,9 @@
         mutFolTpl = u; // 最近的列表请求模板（含真实 features）
         if (/\/Following(?:\?|$)/i.test(u)) mutTpl = u;
       }
+      // v1.9.81：用户打开过任意个人主页就会产生 UserTweets 请求，模板里带真实
+      // features —— 深度检测优先用它，省掉一份过期的内置 features。
+      if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
     } catch (e) {}
   }
   // 从页面真实请求模板解析 features；解析不到给最小可用集合，绝不传空 {}。
@@ -725,10 +737,11 @@
     } catch (e) {}
     return '';
   }
+  const mutQidFallback = (op) => MUT_QID_FALLBACK[op] || MUT_FALLBACK_QID;
   async function mutDiscoverQidOp(op, force) {
     const key = 'xam_mut_qid_' + op;
     if (!force) {
-      const tpl = op === 'Following' ? mutTpl : mutFolTpl;
+      const tpl = op === 'Following' ? mutTpl : (op === 'Followers' ? mutFolTpl : mutTwTpl);
       if (tpl) {
         const q = (tpl.match(new RegExp('/graphql/([^/?]+)/' + op)) || [])[1];
         if (q) return q;
@@ -737,7 +750,7 @@
       try { const c = localStorage.getItem(key); if (c) return c; } catch (e) {}
       // v1.9.74：无模板/无缓存时直接用已知兜底 qid 先发请求，
       // 不再为"发现 qid"去下载 client-web 大文件。只有兜底失效（400/404）才 force 重发现。
-      return op === 'Following' ? MUT_FALLBACK_QID : MUT_FALLBACK_QID_FOLLOWERS;
+      return mutQidFallback(op);
     }
     let found = null;
     // v1.9.76：重发现必须有时间上限。原来无超时地逐个下载 client-web 大文件，
@@ -748,7 +761,8 @@
         .map((s) => s.src).filter((s) => /client-web/.test(s))
         // 优先挑文件名里带 Relations/Follow 的 chunk，其次主包，避免在无关大文件上耗光时间预算
         .sort((a, b) => {
-          const score = (u) => (/Followers|Following|Relations/i.test(u) ? 2 : (/main|bundle\./i.test(u) ? 1 : 0));
+          const score = (u) => (/Followers|Following|Relations/i.test(u) ? 2
+            : (/UserTweets|TweetDetail/i.test(u) ? 2 : (/main|bundle\./i.test(u) ? 1 : 0)));
           return score(b) - score(a);
         })
         .slice(0, 6);
@@ -766,7 +780,7 @@
       if (op === 'Following') mutQid = found;
       try { localStorage.setItem(key, found); } catch (e) {}
     }
-    return found || (op === 'Following' ? MUT_FALLBACK_QID : MUT_FALLBACK_QID_FOLLOWERS);
+    return found || mutQidFallback(op);
   }
   const mutDiscoverQid = (force) => mutDiscoverQidOp('Following', force);
   // 自身数字 id 的兜底：仅在 twid cookie 拿不到时用。没有真实模板/缓存就直接返回空，
@@ -908,6 +922,153 @@
     return { users, cursor: mutCursor(d, 0), raw: raw.length, diag: 'HTTP 200 · 原始 ' + raw.length + ' 条' };
   }
 
+  /* ===== v1.9.81 深度检测：补查「最后一条推文时间」 =====
+   * 关系列表接口只给发推总数（statuses_count），不给最后发推时间，
+   * 所以「超过 1 年未更新」只能对候选账号逐个查一次 UserTweets。
+   * 每条请求都很小，但账号多时耗时长：必须可停止、有进度、撞限流能等。
+   */
+  // UserTweets 的 features 与 Following/Followers 不同且必须成套。
+  // 这里只放一份常用最小集；X 若报「xxx cannot be null」，由 mutLastTweet 自动补字段重试。
+  const MUT_TWEET_FEATURES = {
+    rweb_video_screen_enabled: false,
+    responsive_web_graphql_exclude_directive_enabled: true,
+    verified_phone_label_enabled: false,
+    creator_subscriptions_tweet_preview_api_enabled: true,
+    responsive_web_graphql_timeline_navigation_enabled: true,
+    responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
+    tweetypie_unmention_optimization_enabled: true,
+    responsive_web_edit_tweet_api_enabled: true,
+    graphql_is_translatable_rweb_tweet_is_translatable_enabled: true,
+    view_counts_everywhere_api_enabled: true,
+    longform_notetweets_consumption_enabled: true,
+    responsive_web_twitter_article_tweet_consumption_enabled: false,
+    tweet_awards_web_tipping_enabled: false,
+    longform_notetweets_rich_text_read_enabled: true,
+    longform_notetweets_inline_media_enabled: true,
+    freedom_of_speech_not_reach_fetch_enabled: true,
+    standardized_nudges_misinfo: true,
+    tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled: true,
+    rweb_video_timestamps_enabled: true,
+    interactive_text_enabled: false
+  };
+  // 优先用页面真实 UserTweets 模板里的 features（打开过任意主页就有），更不容易 400
+  function mutTweetFeatures(fixed) {
+    if (mutTwTpl) {
+      try {
+        const f = new URL(mutTwTpl, location.origin).searchParams.get('features');
+        if (f) {
+          const o = JSON.parse(f);
+          if (o && typeof o === 'object' && Object.keys(o).length) return Object.assign(o, fixed || {});
+        }
+      } catch (e) {}
+    }
+    return Object.assign({}, MUT_TWEET_FEATURES, fixed || {});
+  }
+  // 从 UserTweets 响应里取最新一条推文的时间戳（毫秒）。一条推文都没有 → 0。
+  // 判据用 legacy.user_id_str：推文的 legacy 有它，用户对象的 legacy 没有，
+  // 这样绝不会把账号注册时间（core.created_at）误当成发推时间。
+  // 取「最大」而不是「第一条」：置顶推文会排在列表最前，但它不一定最新。
+  function mutTweetTs(d) {
+    let best = 0;
+    (function walk(o, depth) {
+      if (!o || typeof o !== 'object' || depth > 26) return;
+      if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) walk(o[i], depth + 1); return; }
+      const L = o.legacy;
+      if (L && typeof L.created_at === 'string' && L.user_id_str) {
+        const ts = Date.parse(L.created_at);
+        if (isFinite(ts) && ts > best) best = ts;
+      }
+      for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k], depth + 1);
+    })(d, 0);
+    return best;
+  }
+  // 查单个账号最新推文时间：上限 15 秒、可被停止打断、429 记限流窗口
+  async function mutLastTweet(userId, fixed) {
+    // 与列表请求共用同一份限流窗口：一边被限流，另一边也别硬打
+    if (Date.now() < mutRateUntil) {
+      while (!mutStop && Date.now() < mutRateUntil) {
+        const left = Math.ceil((mutRateUntil - Date.now()) / 1000);
+        mutPost({
+          type: 'deepProgress', done: null, total: null,
+          note: '被 X 限流，还需等待 ' + left + ' 秒' + (left > 60 ? '（可点停止）' : '')
+        });
+        await mutNap(Math.min(5000, mutRateUntil - Date.now()));
+      }
+      if (mutStop) return { stop: true };
+    }
+    const qid = await mutDiscoverQidOp('UserTweets', false);
+    // count 取 3 而不是 1：X 会先塞置顶推文，多要两条能保证「最大时间」真的是最新
+    const vars = {
+      userId: String(userId), count: 3, includePromotedContent: false,
+      withQuickPromoteEligibilityTweetFields: false, withVoice: false, withV2Timeline: true
+    };
+    const url = location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
+      encodeURIComponent(JSON.stringify(vars)) + '&features=' +
+      encodeURIComponent(JSON.stringify(mutTweetFeatures(fixed)));
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t0 = Date.now();
+    const watch = setInterval(() => {
+      if (mutStop || Date.now() - t0 > 15000) { try { ac && ac.abort(); } catch (e) {} }
+    }, 100);
+    let res = null;
+    try {
+      res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+    } catch (e) {
+      res = null;
+    } finally { clearInterval(watch); }
+    if (mutStop) return { stop: true };
+    if (!res) return { netErr: true };
+    if (res.status === 429) {
+      const reset = Number(res.headers && res.headers.get && res.headers.get('x-rate-limit-reset')) * 1000;
+      mutRateUntil = reset > Date.now() ? Math.min(reset, Date.now() + 15 * 60e3) : Date.now() + 60e3;
+      return { rate: true };
+    }
+    let d = null;
+    try { d = await res.json(); } catch (e) {}
+    if (!res.ok || !d || !d.data) {
+      const msg = (d && d.errors && d.errors[0] && d.errors[0].message) || '';
+      if (res.status === 400 || res.status === 404) {
+        const miss = msg.match(/cannot be null:\s*([^\s.]+)/i) || msg.match(/([\w_]+)\s+cannot be null/i);
+        return { qidGone: true, msg, missing: (miss && miss[1]) || '' };
+      }
+      return { err: 'HTTP ' + res.status + (msg ? ' · ' + msg.slice(0, 50) : '') };
+    }
+    return { ts: mutTweetTs(d) };
+  }
+  // 逐个补查。ids 由上层（mutual.js 的 PURE 筛选）算好传进来，注入层不复制筛选口径。
+  async function mutDeep(ids) {
+    // 深度检测阶段也算「检测中」：设置页打开时会用 stat 校正僵尸状态，
+    // 若这里报 scanning:false，会被误判成中断并清掉检测状态。
+    mutScanning = true;
+    try { await mutDeepRun(ids); } finally { mutScanning = false; }
+  }
+  async function mutDeepRun(ids) {
+    const list = (ids || []).slice(0, 200);
+    const total = list.length;
+    const map = {};
+    if (!total) { mutPost({ type: 'deepDone', map, total: 0 }); return; }
+    const fixed = {};
+    let fixedN = 0, rediscovered = false, fails = 0, err = '';
+    for (let i = 0; i < total && !mutStop; i++) {
+      let r = await mutLastTweet(list[i], fixed);
+      // 限流（已等过）或网络抖动再给一次机会，别把账号白白算成「查不到」
+      if (!r.stop && (r.rate || r.netErr)) r = await mutLastTweet(list[i], fixed);
+      if (r.stop) break;
+      if (r.qidGone) {
+        if (r.missing && fixedN < 4) { fixedN++; fixed[r.missing] = true; i--; continue; }
+        if (!rediscovered) { rediscovered = true; await mutDiscoverQidOp('UserTweets', true); i--; continue; }
+        err = '查最后发推时间的接口已失效（X 可能改版），本次只查到 ' + Object.keys(map).length + ' 个';
+        break;
+      }
+      if (typeof r.ts === 'number') { map[list[i]] = r.ts; fails = 0; }
+      else if (++fails >= 8) { err = '连续 8 个账号查询失败，已停止补查'; break; }
+      // 每 5 个报一次进度：设置页靠这次写盘判断「没卡死」，别报太稀
+      if ((i + 1) % 5 === 0 || i === total - 1) mutPost({ type: 'deepProgress', done: i + 1, total: total });
+      if (!mutStop && i < total - 1) await mutNap(300);
+    }
+    mutPost({ type: 'deepDone', map, err, aborted: mutStop, total });
+  }
+
   // 从关注/粉丝页 DOM 读列表总数（对齐参考扩展），读不到返回 0，仅用于进度显示
   function mutListTotal(op) {
     try {
@@ -928,10 +1089,19 @@
 
   // 拉一份列表（Following 或 Followers）：自带翻页 / 退避 / queryId 重发现 / 可停止
   async function mutFetchList(op, note) {
+    // v1.9.81：把「页面显示的总数」一并带回上层。关系手帐出现「某两类恒为 0」时，
+    // 第一件要判断的事就是「列表到底读全了没有」，没有总数就只能靠猜。
+    const shown = mutListTotal(op);
+    const r = await mutFetchListPage(op, note, shown);
+    r.total = shown;
+    r.op = op;
+    return r;
+  }
+  async function mutFetchListPage(op, note, shownTotal) {
     const all = {}, order = [];
     // v1.9.73：从页面真实请求模板解析 features（原传 {} 导致 X 400/重试，是读取慢的主因）
     const features = mutFeatures();
-    const total = mutListTotal(op);
+    const total = shownTotal || 0;
     let qid = await mutDiscoverQidOp(op, false), rediscovered = false, fixed = {}, errs = 0, finished = false, cursor = null, page = 0;
     while (!mutStop) {
       page++;
@@ -1027,7 +1197,7 @@
     return { list: Object.keys(mutScrollState.all).map((id) => mutScrollState.all[id]), aborted: mutStop, complete: idle >= 3 };
   }
 
-  async function mutScan(selfHandle) {
+  async function mutScan(selfHandle, wantDeep) {
     if (mutScanning) {
       // v1.9.75：上次扫描若卡在永不返回的请求上，mutScanning 会永久为 true，
       // 之后点「开始检测」永远只回「已在检测中」，等于彻底废掉。
@@ -1073,11 +1243,19 @@
       fatal = '检测中断：' + String((e && e.message) || e || '未知错误');
     } finally {
       mutScanning = false;
+      const hasData = !!((following && following.list && following.list.length) ||
+        (followers && followers.list && followers.list.length));
       mutPost({
         type: 'scanDone', aborted: mutStop,
         complete: !fatal && !!(following.complete && followers.complete),
         following: (following && following.list) || [],
         followers: (followers && followers.list) || [],
+        // 页面上显示的总数（读不到就是 0），上层用它判断「是不是只读到一页」
+        folTotal: (following && following.total) || 0,
+        fanTotal: (followers && followers.total) || 0,
+        // v1.9.81：勾了「超过 1 年未更新」时告诉上层「列表读完还要补查最后发推时间」，
+        // 让设置页别收尾、继续显示「停止检测」，等 deepDone 再结束。
+        deep: !!wantDeep && !fatal && !mutStop && hasData,
         err: fatal || following.err || followers.err || ''
       });
     }
@@ -1105,8 +1283,9 @@
     if (ev.source !== window) return;
     const d = ev.data;
     if (!d || d.source !== MUT_REQ) return;
-    if (d.type === 'scan') mutScan(d.selfHandle);
+    if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true);
     else if (d.type === 'stopScan') mutStop = true;
+    else if (d.type === 'deep') mutDeep(d.ids || []);
     else if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
     else if (d.type === 'unfollow') mutUnfollow(d.id, d.reqId);
   });

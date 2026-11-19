@@ -42,7 +42,7 @@ t('两个复选框都绑定了 change 事件', () => {
 
 console.log('\n== 2. 过滤行为（vm 真跑 filterVerify） ==');
 
-const PURE = slice(mut, 'function filterVerify', 'function filterSort');
+const PURE = slice(mut, 'function verifyCtx', 'function filterSort');
 function makeFilter() {
   const ctx = { DAY: 86400000, RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.createContext(ctx);
@@ -146,7 +146,7 @@ t('与粉丝数、认证、疑似封号仍是「与」关系', () => {
 
 console.log('\n== 3. 查询时段新增 30 天 ==');
 
-const PERIOD = slice(mut, 'function filterPeriod', 'function filterVerify');
+const PERIOD = slice(mut, 'function filterPeriod', 'function verifyCtx');
 function makePeriod() {
   const ctx = { DAY: 86400000 };
   vm.createContext(ctx);
@@ -196,10 +196,11 @@ t('旧结果没有注册时间时仍给出重新扫描指引', () => {
 
 t('版本已升到 1.9.80', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.80');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.80'));
-  assert.ok(read('src/popup.js').includes("'v1.9.80'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.80**'));
+  const V = mf.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  assert.ok(read('CHANGELOG.md').includes('## v' + V));
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺少当前版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

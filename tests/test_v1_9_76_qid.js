@@ -88,7 +88,7 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
   console.log('\n== 2. 扫描整体不会静默中断 ==');
 
   t('mutScan 有 try/catch/finally，异常也会回 scanDone', () => {
-    const fn = slice(inj, 'async function mutScan(selfHandle) {', 'async function mutUnfollow');
+    const fn = slice(inj, 'async function mutScan(selfHandle, wantDeep) {', 'async function mutUnfollow');
     assert.ok(/try \{/.test(fn) && (/\} catch \(e\) \{/.test(fn) || /catch \(e\)/.test(fn)), '缺少 try/catch');
     assert.ok(/\} finally \{/.test(fn), '缺少 finally');
     const fin = fn.slice(fn.indexOf('} finally {'));
@@ -98,7 +98,7 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
   });
 
   t('异常结果不会伪装成「检测完成」', () => {
-    const fn = slice(inj, 'async function mutScan(selfHandle) {', 'async function mutUnfollow');
+    const fn = slice(inj, 'async function mutScan(selfHandle, wantDeep) {', 'async function mutUnfollow');
     assert.ok(/complete: !fatal &&/.test(fn), '有异常时仍可能标记 complete');
   });
 
@@ -137,10 +137,11 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
 
   t('版本已升到 1.9.80', () => {
     const mf = JSON.parse(read('manifest.json'));
-    assert.strictEqual(mf.version, '1.9.80');
-    assert.ok(read('CHANGELOG.md').includes('## v1.9.80'));
-    assert.ok(read('src/popup.js').includes("'v1.9.80'"));
-    assert.ok(read('README.md').includes('**当前版本 v1.9.80**'));
+    const V = mf.version;
+    assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+    assert.ok(read('CHANGELOG.md').includes('## v' + V));
+    assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺少当前版本');
+    assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
   });
 
   console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

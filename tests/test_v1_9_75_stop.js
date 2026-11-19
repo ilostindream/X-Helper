@@ -88,7 +88,7 @@ t('MAIN 侧扫描残留超过 2 分钟会强制复位而不是永久拒绝', () 
 });
 
 t('mutual 侧 startScan 同样有僵尸复位', () => {
-  const fn = slice(mut, 'function startScan()', 'function stopScan');
+  const fn = slice(mut, 'function startScan(opts)', 'function stopScan');
   assert.ok(/scanStartedAt/.test(fn), '缺少起始时间');
   assert.ok(/90000/.test(fn), '缺少僵尸阈值');
 });
@@ -136,10 +136,11 @@ t('scanning=false 时调用 stopScan 仍会写状态并转发指令', () => {
 
 t('版本已升到 1.9.80', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.80');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.80'));
-  assert.ok(read('src/popup.js').includes("'v1.9.80'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.80**'));
+  const V = mf.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  assert.ok(read('CHANGELOG.md').includes('## v' + V));
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺少当前版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

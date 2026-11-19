@@ -106,7 +106,7 @@ t('列表行会显示注册年月，便于核对', () => {
 
 console.log('\n== 3. 过滤行为（vm 真跑 filterVerify） ==');
 
-const PURE = slice(mut, 'function filterVerify', 'function filterSort');
+const PURE = slice(mut, 'function verifyCtx', 'function filterSort');
 function makeFilter() {
   const ctx = { DAY: 86400000, RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.createContext(ctx);
@@ -182,8 +182,8 @@ t('options.js 有 accCut 且判断同样严格', () => {
 });
 
 t('mutual.js 与设置页都排除注册时间未知的记录', () => {
-  const fn = slice(mut, 'function filterVerify', 'function filterSort');
-  assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt > accCut/.test(fn), '核心库未排除未知注册时间');
+  const fn = slice(mut, 'function verifyCtx', 'function filterSort');
+  assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt > c\.accCut/.test(fn), '核心库未排除未知注册时间');
 });
 
 t('旧结果没有注册时间时给出可操作提示，而不是谎报「没有新号」', () => {
@@ -193,10 +193,11 @@ t('旧结果没有注册时间时给出可操作提示，而不是谎报「没�
 
 t('版本已升到 1.9.80', () => {
   const mf = JSON.parse(read('manifest.json'));
-  assert.strictEqual(mf.version, '1.9.80');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.80'));
-  assert.ok(read('src/popup.js').includes("'v1.9.80'"));
-  assert.ok(read('README.md').includes('**当前版本 v1.9.80**'));
+  const V = mf.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  assert.ok(read('CHANGELOG.md').includes('## v' + V));
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺少当前版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');

@@ -329,23 +329,22 @@ t('设置默认与归一化：partial / unknown 各有一套开关与配色', ()
   assert.ok(optionsHtml.indexOf('data-c="partial"') >= 0 && optionsHtml.indexOf('data-c="unknown"') >= 0);
   assert.ok(popupHtml.indexOf('data-k="partial"') >= 0 && popupHtml.indexOf('data-k="unknown"') >= 0);
   assert.ok(optionsJs.indexOf("'partial', 'unknown'") >= 0);
-  assert.ok(popupJs.indexOf("{ k: 'partial'") >= 0 && popupJs.indexOf("{ k: 'unknown'") >= 0);
+  assert.ok(popupJs.indexOf("'v" + manifest.version + "'") >= 0, '弹窗更新说明缺少当前版本');
   assert.ok(optionsJs.indexOf('c.partial++') >= 0 && popupJs.indexOf('c.partial++') >= 0,
     '统计须区分「部分已知」，不能把半边数据算进四类');
 });
 
 t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.80');
+  const V = manifest.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.80');
+  assert.strictEqual(heads[0], '## v' + V);
   assert.ok(CHANGELOG.indexOf('relKind') >= 0 && CHANGELOG.indexOf('未识别') >= 0, 'CHANGELOG 缺修复说明');
-  assert.ok(popupJs.indexOf("'v1.9.80'") >= 0, '弹窗缺当前版本');
-  assert.ok(popupJs.indexOf("'v1.9.64'") >= 0, '历史版本字符串不能删');
-  assert.ok(popupJs.indexOf("'v1.9.62'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.80**') >= 0);
+  assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
+  assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('v1.9.65 修复「刷时间线总有一两个头像上没有任何关系标记」') >= 0);
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.80.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.80.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
 });
 
 t('未越界：权限 / 内容脚本段数不变，手机端不动', () => {

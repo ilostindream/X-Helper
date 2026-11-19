@@ -283,3 +283,5 @@ output { color: var(--blue-d); font-weight: 600; }
 .mut-pg { display:flex; gap:8px; align-items:center; justify-content:center; padding:10px 0; font-size:12px; }
 .mut-pg button { font:inherit; font-size:12px; padding:3px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
 .mut-pg button:disabled { opacity:.45; cursor:not-allowed; }
+/* v1.9.81：全选本页靠左，翻页控件仍居中 */
+.mut-pg .mut-pgall { margin-right:auto; }
