@@ -250,7 +250,8 @@ t('默认关闭严格等于设置 true，且引擎按开关拦截请求', () => 
 });
 t('批量取关有二次确认 / 限速 / 停止 / 失败即停', () => {
   assert.ok(/window\.confirm\(/.test(optionsJs), '设置页缺批量二次确认');
-  assert.ok(/BULK_GAP_MS\s*=\s*3500/.test(mutual), '缺间隔配置');
+  // v1.9.91：固定间隔改成随机区间（5–15 秒），固定节拍最容易被判成脚本
+  assert.ok(/BULK_GAP_RANGE\s*=\s*\[5000, 15000\]/.test(mutual), '缺间隔配置');
   assert.ok(/streak >= BULK_MAX_FAIL/.test(mutual), '缺失败即停分支');
   assert.ok(/if \(bulkStop\) break;/.test(mutual), '缺停止检查');
   assert.ok(/pendingUnfollow\.has\(reqId\)/.test(mutual), '缺超时清理');

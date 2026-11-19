@@ -25,19 +25,26 @@
   const REQ = '__XAM_MUTUAL_REQ__';
   const RES = '__XAM_MUTUAL_RES__';
   const PAGE = 100;
-  const BULK_GAP_MS = 3500;
+  // v1.9.91：取关间隔改成随机区间。原来固定 3.5 秒（温和模式 5 秒）——精确节拍是
+  // 最容易被判成脚本的特征之一，真人取关不会一秒不差。默认 5–15 秒随机，温和模式 8–20 秒。
   const BULK_MAX_FAIL = 3;
   // v1.9.81：单次深度检测最多补查多少个账号。每个账号 1 次 UserTweets 请求，
   // 150 个约 1 分钟；再多就容易撞 X 的限流，反而更慢。
   const DEEP_LIMIT = 150;
   // v1.9.89：温和模式。默认关；开启后只改「节奏」，不改「读多少」——
-  // 取关间隔 3.5s → 5s，单次补查上限 150 → 80，注入层翻页/深检间隔同步放慢。
+  // 取关间隔更宽、单次补查上限 150 → 80，注入层翻页/深检间隔同步放慢。
   // 目的是尽量不撞 429：撞限流本身不会封号，但检测会断在半路，体验更差。
-  const GENTLE_BULK_GAP_MS = 5000;
   const GENTLE_DEEP_LIMIT = 80;
+  const BULK_GAP_RANGE = [5000, 15000];
+  const GENTLE_BULK_GAP_RANGE = [8000, 20000];
   let gentleOn = false;
   const deepLimit = () => (gentleOn ? GENTLE_DEEP_LIMIT : DEEP_LIMIT);
-  const bulkGapMs = () => (gentleOn ? GENTLE_BULK_GAP_MS : BULK_GAP_MS);
+  const bulkGapRange = () => (gentleOn ? GENTLE_BULK_GAP_RANGE : BULK_GAP_RANGE);
+  // 区间内均匀取一个整数毫秒。宁可随机也不要固定值。
+  const bulkGapMs = () => {
+    const r = bulkGapRange();
+    return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
+  };
 
   let S = (window.XAM.settings && window.XAM.settings.DEFAULTS) || {};
   let enabled = false;
@@ -592,7 +599,15 @@
       if (r.ok) { ok++; streak = 0; delete ST.following[list[i]]; delete ST.everMutual[list[i]]; await saveState(); }
       else { fail++; streak++; }
       if (streak >= BULK_MAX_FAIL) { setStatus('连续失败 ' + streak + ' 次，已自动停止（多为限流或登录态失效）'); break; }
-      if (i < list.length - 1 && !bulkStop) await new Promise((r2) => setTimeout(r2, bulkGapMs()));
+      // v1.9.91：随机等待 + 倒计时。等待期间给秒数，否则 15 秒没有任何反馈很像卡死。
+      if (i < list.length - 1 && !bulkStop) {
+        const until = Date.now() + bulkGapMs();
+        while (!bulkStop && Date.now() < until) {
+          setStatus('取关中 ' + (i + 1) + '/' + list.length + '（成功 ' + ok + '，失败 ' + fail + '）· ' +
+            Math.max(1, Math.ceil((until - Date.now()) / 1000)) + ' 秒后取关下一个');
+          await new Promise((r2) => setTimeout(r2, 2000));
+        }
+      }
     }
     bulking = false; bulkStop = false;
     setStatus('取关结束：成功 ' + ok + '，失败 ' + fail + '（设置页点「刷新」更新名单）');

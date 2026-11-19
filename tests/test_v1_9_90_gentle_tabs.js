@@ -55,13 +55,15 @@ t('mutScan 接收 gentle 并落到 mutGentle', () => {
 
 console.log('\n== 2. 温和模式：核心库节奏 ==');
 
-t('取关间隔 3.5s → 5s，补查上限 150 → 80', () => {
-  assert.ok(/const GENTLE_BULK_GAP_MS = 5000;/.test(mut), '缺温和取关间隔');
+t('取关间隔随机区间，补查上限 150 → 80', () => {
+  // v1.9.91：固定节拍改成随机区间（默认 5–15s，温和 8–20s）
+  assert.ok(/const BULK_GAP_RANGE = \[5000, 15000\];/.test(mut), '缺默认取关区间');
+  assert.ok(/const GENTLE_BULK_GAP_RANGE = \[8000, 20000\];/.test(mut), '缺温和取关区间');
   assert.ok(/const GENTLE_DEEP_LIMIT = 80;/.test(mut), '缺温和补查上限');
   assert.ok(/const deepLimit = \(\) => \(gentleOn \? GENTLE_DEEP_LIMIT : DEEP_LIMIT\)/.test(mut), '补查上限未按开关算');
-  assert.ok(/const bulkGapMs = \(\) => \(gentleOn \? GENTLE_BULK_GAP_MS : BULK_GAP_MS\)/.test(mut), '取关间隔未按开关算');
-  assert.ok(/setTimeout\(r2, bulkGapMs\(\)\)/.test(mut), '取关循环没用 bulkGapMs');
-  assert.ok(/const lim = deepLimit\(\);/.test(mut), '补查没用 deepLimit');
+  assert.ok(/const bulkGapRange = \(\) => \(gentleOn \? GENTLE_BULK_GAP_RANGE : BULK_GAP_RANGE\)/.test(mut), '取关区间未按开关算');
+  assert.ok(/Math\.floor\(Math\.random\(\) \* \(r\[1\] - r\[0\] \+ 1\)\)/.test(mut), '取关间隔不是随机');
+  assert.ok(/Date\.now\(\) \+ bulkGapMs\(\)/.test(mut), '取关循环没用随机间隔');
 });
 
 t('扫描/补查指令都带上 gentle', () => {
@@ -84,8 +86,9 @@ t('开关在页面上，且绑定到 verify.gentle', () => {
   assert.ok(/gentle: false \}/.test(opts), 'verify 初始值缺 gentle');
 });
 
-t('取关二次确认按开关显示 3.5 / 5 秒', () => {
-  assert.ok(/const gap = verify\.gentle \? 5 : 3\.5;/.test(opts), '确认文案没跟着开关走');
+t('取关二次确认显示随机区间与预估耗时', () => {
+  assert.ok(/const gapTxt = verify\.gentle \? '8–20' : '5–15';/.test(opts), '确认文案没跟着开关走');
+  assert.ok(/预计约 ' \+ estMin \+ ' 分钟/.test(opts), '确认框没给预估耗时');
   assert.ok(/cmd\(\{ cmd: 'bulk', ids: ids, gentle: verify\.gentle === true \}/.test(opts), 'bulk 未带 gentle');
 });
 

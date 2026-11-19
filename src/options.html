@@ -860,7 +860,7 @@
                 <div class="lab"><b>启用关系手帐</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
                 <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
               </div>
-              <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；翻页之间有间隔、429 自动按 X 给的重置时间等待、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔约 3.5 秒（温和模式 5 秒）+ 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
+              <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；翻页之间有间隔、429 自动按 X 给的重置时间等待、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔 <b>5–15 秒随机</b>（温和模式 8–20 秒，不打固定节拍）+ 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
             </div>
           </div>
 
@@ -875,7 +875,7 @@
               </div>
               <div id="mutStatus" class="mut-status">尚未检测</div>
               <div id="mutDiag" style="font-size:12px;color:var(--tx2);margin:-2px 0 8px"></div>
-              <label class="mut-gentle" title="把请求节奏放慢：翻页 300ms→800ms、补查 300ms→600ms、单次补查上限 150→80、取关间隔 3.5s→5s。只影响快慢，不影响读到的内容"><input type="checkbox" id="mutFGentle"> 温和模式 <span>放慢请求节奏，尽量不撞 X 限流（检测会慢一些）</span></label>
+              <label class="mut-gentle" title="把请求节奏放慢：翻页 300ms→800ms、补查 300ms→600ms、单次补查上限 150→80、取关间隔 5–15s→8–20s（都是随机）。只影响快慢，不影响读到的内容"><input type="checkbox" id="mutFGentle"> 温和模式 <span>放慢请求节奏，尽量不撞 X 限流（检测会慢一些）</span></label>
               <p class="note" id="mutOpenFanWrap" hidden>粉丝列表被截断时，可
                 <button type="button" class="mut-openfan" id="mutOpenFan">打开我的粉丝页</button>
                 后回到本页点

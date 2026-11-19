@@ -1731,9 +1731,15 @@
     mut('mutBulk').addEventListener('click', () => {
       const ids = Array.from(selected);
       if (!ids.length) return;
-      const gap = verify.gentle ? 5 : 3.5;
-      if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n每个间隔约 ' + gap + ' 秒' +
-        (verify.gentle ? '（温和模式）' : '') + '，过程中可点「停止取关」。\n这是会修改你关注关系的写操作。')) return;
+      // v1.9.91：间隔改成随机区间，确认框要说清「不是固定节拍」和大概要跑多久
+      const gapTxt = verify.gentle ? '8–20' : '5–15';
+      const avgSec = verify.gentle ? 14 : 10;
+      const estMin = Math.max(1, Math.ceil(ids.length * avgSec / 60));
+      if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n' +
+        '每个间隔 ' + gapTxt + ' 秒随机' + (verify.gentle ? '（温和模式）' : '') +
+        '，预计约 ' + estMin + ' 分钟。\n' +
+        '过程中可点「停止取关」，连续失败 3 次会自动停。\n' +
+        '这是会修改你关注关系的写操作。')) return;
       cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => {
         if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
         else { setStatusText('已发出取关指令…'); setTimeout(loadAndRender, 300); }
