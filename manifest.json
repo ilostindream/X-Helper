@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.68",
+  "version": "1.9.69",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -70,7 +70,8 @@
         "src/follower-lens-parse.js",
         "src/content.js",
         "src/follower-lens.js",
-        "src/backup.js"
+        "src/backup.js",
+        "src/mutual.js"
       ],
       "run_at": "document_start",
       "world": "ISOLATED",

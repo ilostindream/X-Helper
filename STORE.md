@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.68.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.68.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
+> 商店上传请用 `x-helper-store-v1.9.69.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.69.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -43,12 +43,12 @@ X 网页版的时间线活跃统计、互关标记、流速勋章、粉丝透镜
 | `host_permissions: pbs.twimg.com / video.twimg.com` | 备份媒体时读取图片与视频文件；不读取 Cookie 或登录凭据。 |
 | `host_permissions: raw.githubusercontent.com / xbangdan.com` | 仅用于「X 榜单」：GET 拉取第三方公开只读榜单文件（AI 汇总 JSON / 官网话题页、热贴 JSON，以及 `/global/` 海外英文榜页面）。请求不带 Cookie、不带任何本机或账号数据，缓存只存本机、10 分钟过期；在设置页关闭 X 榜单后不再发起请求。两个域名都不接收用户数据。 |
 | `optional_host_permissions: https://*/*`、`http://localhost/*`、`http://127.0.0.1/*` | **默认不授予**。仅当用户填自建代理、OpenRouter 或本地 Ollama 并在设置页点「保存」时，才对该**具体域名**申请一次站点访问权；可在扩展详情里随时撤销。`https://*/*` 只是候选池——运行时按 `aiPermPattern()` 收窄到用户填写的那一个域名，扩展不会因此获得「访问所有网站」的实际授权。 |
-| `content_scripts`（四段，`x.com` / `twitter.com` 及子域；早期材料误记为「三段」，与 manifest 不符，v1.9.68 修订校准） | ① MAIN world 注入 `inject.js`，被动读取页面自身已加载的 GraphQL 响应、接管 Lexical 编辑器的粘贴与清空；② ISOLATED world 注入设置、统计、渲染与备份脚本；③ document_idle 注入独立的 X 榜单右栏组件（Shadow DOM）；④ 注入独立翻译模块。统计与关系识别只读页面已加载的响应、不构造 X 请求；但**默认关闭**的「书签文件夹菜单」开启后，会带页面会话向 X 自己的同源 GraphQL 接口发 GET/POST（读取 / 新建 / 加入 / 移出文件夹，含写入），使用 X 网页端公开的 Bearer 与 `ct0`。不读取私信、不上传登录凭据。 |
+| `content_scripts`（四段，`x.com` / `twitter.com` 及子域；早期材料误记为「三段」，与 manifest 不符，v1.9.68 修订校准） | ① MAIN world 注入 `inject.js`，被动读取页面自身已加载的 GraphQL 响应、接管 Lexical 编辑器的粘贴与清空；并为**默认关闭**的「关系手帐」提供按需主动通道（仅用户点「开始检测 / 取关」后触发）。② ISOLATED world 注入设置、统计、渲染、备份与关系手帐脚本；③ document_idle 注入独立的 X 榜单右栏组件（Shadow DOM）；④ 注入独立翻译模块。统计与关系标记只读页面已加载的响应、不构造 X 请求；但**默认关闭**的「书签文件夹菜单」开启后会带页面会话向 X 同源 GraphQL 发 GET/POST（含写入），**默认关闭**的「关系手帐」开启并手动检测后会带登录态 GET X 的 Following 接口翻页、手动取关时 POST `friendships/destroy.json`（写）。两者都用 X 网页端公开的 Bearer 与 `ct0`。不读取私信、不上传登录凭据。 |
 | `background.service_worker` | 接收页面消息、代理 AI 请求、执行下载与 zip 分卷；无持久化后台常驻。 |
 | `action`（工具栏弹窗） / `options_page`（设置页） | 提供快捷开关与完整设置界面，均为扩展包内本地 HTML。 |
 | `minimum_chrome_version: 111` | MAIN world 内容脚本所需的最低 Chromium 版本。 |
 
-**远程代码声明（商店问卷必填）**：本扩展不含任何远程加载或远程执行的代码。所有 JS/CSS/图标均随包分发。`fetch` 仅用于四类请求（早期材料写「三类请求」，遗漏了书签文件夹菜单，v1.9.68 修订补正）：（a）向用户配置的 AI 接口发送 `/models`、`/chat/completions`；（b）下载用户主动勾选的推文媒体；（c）GET 拉取「X 榜单」的第三方公开只读文件（可一键关闭）；（d）**默认关闭**的「书签文件夹菜单」开启后，向 X 自己的同源 GraphQL 接口发 GET/POST 以读取或修改书签文件夹，请求带页面会话（Cookie 与 `ct0`），属带写入的操作，关闭该开关后完全停止。`inject.js` 虽运行在 MAIN world，但它是扩展包内静态文件，由 `content_scripts` 声明注入，不是从 CDN 下载。
+**远程代码声明（商店问卷必填）**：本扩展不含任何远程加载或远程执行的代码。所有 JS/CSS/图标均随包分发。`fetch` 用于六类请求（早期材料写「三类请求」、v1.9.68 补正为「四类请求」、v1.9.69 再加两类，均以本节当前表述为准）：（a）向用户配置的 AI 接口发送 `/models`、`/chat/completions`；（b）下载用户主动勾选的推文媒体；（c）GET 拉取「X 榜单」的第三方公开只读文件（可一键关闭）；（d）**默认关闭**的「书签文件夹菜单」开启后，向 X 自己的同源 GraphQL 接口发 GET/POST 以读取或修改书签文件夹；（e）**默认关闭**的「关系手帐」开启后、仅当用户手动点「开始检测」，向 X 自己的 GraphQL `Following` 接口 GET 翻页读取当前账号关注列表（只读；带页面会话 Cookie 与 `ct0`，可能触发限流并自动退避）；（f）同一功能里用户手动点「取关 / 批量取关」时，向 X 自己的 `friendships/destroy.json` POST 修改关注关系（写操作，二次确认 + 间隔限速 + 随时可停）。(d)(e)(f) 关闭对应开关后完全停止。`inject.js` 虽运行在 MAIN world，但它是扩展包内静态文件，由 `content_scripts` 声明注入，不是从 CDN 下载。
 
 ## 三、隐私政策正文（贴到公开 URL，例如 GitHub Pages）
 
@@ -118,7 +118,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.68.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.69.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图 1–3 张（1280×800）：可直接用扩展包里的 `assets/social-preview.png`（1280×640，需按商店要求裁切）与 `assets/banner.png`，另补一张时间线实测截图。

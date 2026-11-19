@@ -7,6 +7,7 @@
 
 const KEY = 'xam_data_v1';
 const META_KEY = 'xam_meta_v1';
+const MUTUAL_KEY = 'xam_mutual_v1';   // 关系手帐：互关基线 / 快照 / 取关记录
 let writeChain = Promise.resolve();
 
 const KINDS = ['post', 'reply', 'rt'];
@@ -327,6 +328,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'xam_xrank_clear_cache') {
     chrome.storage.local.remove([XR_CACHE_KEY], () => sendResponse({ ok: true }));
+    return true;
+  }
+
+  /* ---------- 关系手帐：基线 / 快照 / 取关记录（v1.9.69）----------
+   * 单一 key 整包读写；只有关系手帐模块写，边界清晰。仍排进 writeChain，
+   * 避免与统计页在存储层交错（虽然不同 key，统一排队更稳）。
+   * 读取用 chrome.storage.local.get 直接回，写入走串行链。 */
+  if (msg.type === 'xam_mutual_get') {
+    chrome.storage.local.get([MUTUAL_KEY], (res) => {
+      sendResponse({ ok: true, data: (res && res[MUTUAL_KEY]) || null });
+    });
+    return true;
+  }
+  if (msg.type === 'xam_mutual_set' && msg.data && typeof msg.data === 'object') {
+    writeChain = writeChain
+      .then(() => chrome.storage.local.set({ [MUTUAL_KEY]: msg.data }))
+      .catch(() => {})
+      .then(() => sendResponse({ ok: true }));
+    return true;
+  }
+  if (msg.type === 'xam_mutual_clear') {
+    writeChain = writeChain
+      .then(() => chrome.storage.local.remove([MUTUAL_KEY]))
+      .catch(() => {})
+      .then(() => sendResponse({ ok: true }));
     return true;
   }
 

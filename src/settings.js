@@ -100,6 +100,7 @@
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
     weiboForward: false,      // v1.9.67 时间线推文操作栏「微博」按钮：一键把正文转发到新浪微博（官方分享弹窗）
+    mutualTracker: false,     // v1.9.69 关系手帐（互关检测 / 谁取关了我 / 批量取关）：默认关；开启并点「开始检测」后会主动读 X 的 Following 接口，带登录态
     bookmarkFolders: false,   // 悬停书签按钮弹出文件夹菜单（默认关：开启后会调用 X 接口，含写入）
     // 只看未关注（v1.9.39）：首页时间线只保留我未关注账号的推文（默认关）
     onlyUnfollowed: false,
@@ -341,6 +342,7 @@
     s.trEnabled = s.trEnabled !== false;
     s.trReplyBtn = s.trReplyBtn !== false;
     s.weiboForward = s.weiboForward === true;
+    s.mutualTracker = s.mutualTracker === true;   // 默认关（v1.9.69：会主动读 X 接口 + 批量取关写操作）
     s.trEngine = ['auto', 'builtin', 'ai'].indexOf(s.trEngine) >= 0 ? s.trEngine : 'auto';
     s.trTarget = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'].indexOf(s.trTarget) >= 0 ? s.trTarget : 'zh-Hans';
     s.debug = !!s.debug;

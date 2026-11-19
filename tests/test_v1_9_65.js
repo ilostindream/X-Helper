@@ -334,18 +334,18 @@ t('设置默认与归一化：partial / unknown 各有一套开关与配色', ()
     '统计须区分「部分已知」，不能把半边数据算进四类');
 });
 
-t('版本 v1.9.68：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
-  assert.strictEqual(manifest.version, '1.9.68');
+t('版本 v1.9.69：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () => {
+  assert.strictEqual(manifest.version, '1.9.69');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
-  assert.strictEqual(heads[0], '## v1.9.68');
+  assert.strictEqual(heads[0], '## v1.9.69');
   assert.ok(CHANGELOG.indexOf('relKind') >= 0 && CHANGELOG.indexOf('未识别') >= 0, 'CHANGELOG 缺修复说明');
-  assert.ok(popupJs.indexOf("'v1.9.68'") >= 0, '弹窗缺当前版本');
+  assert.ok(popupJs.indexOf("'v1.9.69'") >= 0, '弹窗缺当前版本');
   assert.ok(popupJs.indexOf("'v1.9.64'") >= 0, '历史版本字符串不能删');
   assert.ok(popupJs.indexOf("'v1.9.62'") >= 0, '历史版本字符串不能删');
-  assert.ok(README.indexOf('**当前版本 v1.9.68**') >= 0);
+  assert.ok(README.indexOf('**当前版本 v1.9.69**') >= 0);
   assert.ok(README.indexOf('v1.9.65 修复「刷时间线总有一两个头像上没有任何关系标记」') >= 0);
-  assert.ok(STORE.indexOf('x-helper-store-v1.9.68.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v1.9.68.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v1.9.69.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v1.9.69.zip') >= 0);
 });
 
 t('未越界：权限 / 内容脚本段数不变，手机端不动', () => {

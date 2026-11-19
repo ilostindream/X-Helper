@@ -149,6 +149,7 @@
     $('cfBlHandles').value = (cf.blacklistHandles || []).join(', ');
     renderCfRules();
     $('collectMedia').checked = s.collectMedia;
+    $('mutualTracker').checked = !!s.mutualTracker;
     $('bookmarkFolders').checked = s.bookmarkFolders !== false;
     $('copyMd').checked = !!s.copyMd;
     $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
@@ -254,6 +255,7 @@
   });
   bindSelect('rankLimit', 'rankLimit');
   bindToggle('collectMedia', 'collectMedia');
+  bindToggle('mutualTracker', 'mutualTracker');
   bindToggle('bookmarkFolders', 'bookmarkFolders');
   bindToggle('copyMd', 'copyMd');
   bindToggle('pasteKeepFormat', 'pasteKeepFormat');

@@ -365,6 +365,13 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
+    'v1.9.69',
+    '· 新增「关系手帐」（默认关，在设置页开启）',
+    '  谁取关了我 / 互关 / 未回关，自动区分账号受限',
+    '  首次检测只建基线，隔几天再测才能发现取关',
+    '  · 需手动点「开始检测」才会读 X 的关注列表',
+    '    带登录态、可能触发限流，数据只存本地',
+    '  · 批量取关为写操作：二次确认+限速+随时可停',
     'v1.9.68',
     '· 「转发到微博」支持带首图',
     '  点按钮自动带上该推文第一张图（pic= 传公开直链）',
@@ -649,6 +656,7 @@
 
   function renderAbout(s) {
     applyPopupTheme(s.popupTheme);
+    $('#qMutual').checked = !!s.mutualTracker;
     $('#qBkFolders').checked = s.bookmarkFolders !== false;
     $('#qCopyMd').checked = !!s.copyMd;
     $('#qPasteFormat').checked = s.pasteKeepFormat !== false;
@@ -663,11 +671,21 @@
       XAM.settings.saveSettings({ popupTheme: b.dataset.v }, flashSaved);
     });
   });
-  [['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qPasteFormat', 'pasteKeepFormat'],
+  [['qMutual', 'mutualTracker'], ['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qPasteFormat', 'pasteKeepFormat'],
    ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply'], ['qWeiboFwd', 'weiboForward']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('change', (e) => {
       XAM.settings.saveSettings({ [key]: e.target.checked }, flashSaved);
     });
+  });
+  $('#qOpenMutual').addEventListener('click', () => {
+    try {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        const t = tabs && tabs[0];
+        if (!t || !t.id || !/^https?:\/\//.test(t.url || '')) { return; }
+        chrome.tabs.sendMessage(t.id, { type: 'xam_mutual_open' }, () => { void chrome.runtime.lastError; });
+        try { window.close(); } catch (e) {}
+      });
+    } catch (e) {}
   });
   $('#qChangelogBtn').addEventListener('click', () => {
     const pre = $('#qChangelog');

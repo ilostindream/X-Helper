@@ -383,8 +383,12 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>关系手帐、粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
             <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>关系手帐（互关检测 / 谁取关了我）</b><span><b>默认关</b>。开启后页面右下角出现「关系」按钮，点开后需手动点「开始检测」才会读取关注列表。检测会带你的登录态调用 X 自己的 Following 接口翻页（几千关注约几十次请求，可能触发 X 限流），数据只存本地；「取关了我」＝上次互关、这次不再关注你的人，会自动区分「账号受限 / 关注数0」。批量取关为<b>写操作</b>，会二次确认、逐个限速、可随时停止。关闭后不再发起任何相关请求。首次检测只建立基线，隔几天再测才能发现取关</span></div>
+                <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
+              </div>
               <div class="row">
                 <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。<b>默认关</b>。开启后，悬停书签按钮时扩展会调用 X 自己的接口读取并修改文件夹，请求带你的登录态；书签文件夹是 X Premium 功能，无权限或 X 接口变更时菜单会提示</span></div>
                 <label class="sw"><input type="checkbox" id="bookmarkFolders"><i></i></label>
