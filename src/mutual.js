@@ -100,6 +100,16 @@
     for (const id in fan) {
       if (!Object.prototype.hasOwnProperty.call(fan, id)) continue;
       const u = Object.assign({}, fan[id], { id, side: 'follower' });
+      // v1.9.94：关注列表与粉丝列表走的不是同一条通道（关注通常走 GraphQL，粉丝在编号
+      // 失效时走 v1.1），字段覆盖不一样。同一个账号的认证状态只有一个真值，
+      // 所以任一来源为真即真；缺的注册时间/粉丝数也能顺手补上。零请求。
+      const f = fol[id];
+      if (f) {
+        if (f.blue === true) u.blue = true;
+        if (f.verified === true) u.verified = true;
+        if (typeof u.createdAt !== 'number' && typeof f.createdAt === 'number') u.createdAt = f.createdAt;
+        if (typeof u.followers !== 'number' && typeof f.followers === 'number') u.followers = f.followers;
+      }
       if (!seen[id]) out.all.push(u);
       if (!fol[id]) out.idont.push(u);                // TA 关注我，我没关注 TA
       if (stars && stars[id]) {
@@ -474,7 +484,12 @@
       fanVia: String(d.fanVia || ''),
       // v1.9.90：本地到底存了多少条「曾经互关」记录。ever 恒 0 时一眼能分辨：
       // 池子有几千条但 ever=0 = 真的没人取关你；池子是空的 = 还没有历史可比。
-      everPool: Object.keys(ST.everMutual || {}).length
+      everPool: Object.keys(ST.everMutual || {}).length,
+      // v1.9.94：粉丝/关注里认证账号各多少。粉丝这边为 0 而关注那边不为 0，
+      // 就说明粉丝列表走的那条通道没返回认证字段（不是「真的没有蓝V」）。
+      folBlue: folUse.filter((u) => u && u.blue).length,
+      fanBlue: fanUse.filter((u) => u && u.blue).length,
+      fanVerified: fanUse.filter((u) => u && u.verified).length
     };
     // v1.9.85：记下自己的 handle，设置页要用它拼「打开我的粉丝页」的链接
     const me = selfHandle();
@@ -535,16 +550,19 @@
     const list = (items || [])
       .filter((x) => x && x.id)
       .map((x) => ({ id: String(x.id), handle: String(x.handle || '').replace(/^@/, '') }));
-    if (!list.length) { setStatus('本页没有需要补查的账号'); return; }
+    if (!list.length) { setStatus('本页没有需要补查的账号'); return false; }
     if (scanning && Date.now() - scanStartedAt < 90000) {
       setStatus('正在检测或补查中，等这一轮结束再补查本页…');
-      return;
+      return false;
     }
-    if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
+    if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return false; }
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastDeep = '';
     setStatus('正在补查本页 ' + list.length + ' 个账号的最后更新时间…' +
       (gentleOn ? '（温和模式，节奏放慢）' : ''));
     post({ type: 'deep', items: list, selfHandle: selfHandle(), page: true, gentle: gentleOn });
+    // v1.9.94：把「有没有真的发起」告诉设置页——自动补查撞上正在跑的检测时，
+    // 设置页要能重试，而不是以为查过了、这一页十分钟都不再问。
+    return true;
   }
 
   function startScan(opts) {
@@ -681,7 +699,10 @@
       const cmd = msg.cmd;
       if (cmd === 'scan') startScan(msg.verify);
       // v1.9.83：只补查设置页当前这一页（不等整轮检测，按需看「最后更新」）
-      else if (cmd === 'deepPage') startDeepPage(msg.items || []);
+      else if (cmd === 'deepPage') {
+        const started = startDeepPage(msg.items || []);
+        if (reply) reply({ ok: started === true, busy: started === false && scanning === true });
+      }
       else if (cmd === 'stop') stopScan();
       else if (cmd === 'bulk') {
         // v1.9.89：取关也吃温和模式（间隔 3.5s → 5s）。设置页每次都会带当前值，

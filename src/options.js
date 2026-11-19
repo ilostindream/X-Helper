@@ -1073,6 +1073,13 @@
     let tab = 'following', period = 7, query = '', page = 0;
     let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false, gentle: false };
     let selected = new Set(), ST = null, xTabId = null;
+    // v1.9.94：自动补查本页「最后发推时间 / 互动次数」。
+    // 这两个字段列表接口根本不返回，必须逐个人查一次；原来只有勾了「超过 1 年未更新」
+    // 或手动点「补查本页更新」才会查，于是绝大多数人打开列表看到的就是一片空白。
+    // 现在默认对本页自动补一次（同一页 10 分钟内不重复问），可在此关掉。
+    const AUTO_KEY = 'xam_mut_autodeep_v1';
+    let autoDeepOn = true, autoDeepTimer = 0, autoDeepKey = '', autoDeepBusy = false;
+    const autoDeepDone = {};
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1198,6 +1205,15 @@
       }
       for (const id in fan) {
         const u = Object.assign({}, fan[id], { id, side: 'follower' });
+        // v1.9.94：与 mutual.js 的 classify 保持一致——关注/粉丝可能来自不同通道，
+        // 同一账号的认证状态只有一个真值，任一来源为真即真；缺的注册时间/粉丝数也补上。
+        const f = fol[id];
+        if (f) {
+          if (f.blue === true) u.blue = true;
+          if (f.verified === true) u.verified = true;
+          if (typeof u.createdAt !== 'number' && typeof f.createdAt === 'number') u.createdAt = f.createdAt;
+          if (typeof u.followers !== 'number' && typeof f.followers === 'number') u.followers = f.followers;
+        }
         if (!seen[id]) out.all.push(u);
         out.followers.push(u);
         if (!fol[id]) out.idont.push(u);
@@ -1482,6 +1498,39 @@
         cardHideTimer = setTimeout(hideCard, 220);
       });
     }
+    // v1.9.94：本页还有没补查过的账号就自动补一次。
+    // 只补当前这一页（最多 50 个），同一页 10 分钟内不重复；整轮检测进行中让路。
+    // 用户仍可随时点「补查本页更新」强制重查。
+    function autoDeepSchedule(rows, todo) {
+      if (!autoDeepOn || autoDeepBusy || !todo.length) return;
+      if (ST && ST.scanning) return;
+      const key = tab + '|' + page + '|' + rows.map((u) => u.id).join(',');
+      if (Date.now() - (autoDeepDone[key] || 0) < 10 * 60 * 1000) return;
+      if (autoDeepTimer && autoDeepKey === key) return;   // 已排队，别再重置倒计时
+      const keepTab = tab, keepPage = page;
+      clearTimeout(autoDeepTimer);
+      autoDeepKey = key;
+      autoDeepTimer = setTimeout(() => {
+        autoDeepTimer = 0; autoDeepKey = '';
+        if (!autoDeepOn || autoDeepBusy) return;
+        if (tab !== keepTab || page !== keepPage) return;  // 用户已经翻页，这页不再补
+        const use = todo.slice(0, 50).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
+        if (!use.length) return;
+        autoDeepBusy = true;
+        autoDeepDone[key] = Date.now();
+        setStatusText('正在自动补查本页 ' + use.length + ' 个账号的最后更新时间与互动次数…');
+        cmd({ cmd: 'deepPage', items: use }, (r) => {
+          autoDeepBusy = false;
+          if (r && r.ok === false) {
+            // 没真的发起（正在检测 / X 页面没开着）→ 撤掉记录，下次渲染再试，别锁十分钟
+            delete autoDeepDone[key];
+            setStatusText(r.busy ? '正在检测中，这一轮结束后会自动补查本页' : (r.error || '自动补查未发起'));
+            return;
+          }
+          setTimeout(loadAndRender, 800);
+        });
+      }, 900);
+    }
     function render() {
       const box = mut('mutList'); if (!box) return;
       const r = filtered();
@@ -1609,6 +1658,8 @@
         jin.addEventListener('change', () => goPage(jin.value));
       }
       mut('mutPgLast').addEventListener('click', () => goPage(total));
+      // v1.9.94：进到某一页就把这一页还没查过的补上，不用再手动点按钮
+      autoDeepSchedule(rows, todoDeep);
       const dp = pg.querySelector('[data-deep]');
       if (dp) dp.addEventListener('click', () => {
         // 有没查过的就只查这些；全都查过了就整页重查（用户可能想看最新的）
@@ -1678,6 +1729,17 @@
           if (typeof g.everPool === 'number') {
             line += '（历史互关池 ' + g.everPool + ' 条' +
               (g.ever === 0 && g.everPool > 0 ? '，这次没人取消回关' : '') + '）';
+          }
+          // v1.9.94：粉丝侧蓝V 为 0 而关注侧不为 0，说明粉丝那条通道这次没返回认证字段
+          // （不是你真的没有蓝V 粉丝）。这条不写清楚，用户只会觉得「又没好」。
+          if (typeof g.fanBlue === 'number' && typeof g.folBlue === 'number') {
+            line += '　（蓝V：关注 ' + g.folBlue + ' / 粉丝 ' + g.fanBlue + '）';
+            if (g.fanBlue === 0 && g.folBlue > 0 && !(g.fanVerified > 0)) {
+              line += '　粉丝列表这次没返回认证字段：请在 X 页面按 F5 刷新后重新点「开始检测」';
+            }
+          } else if (g.fan) {
+            // 旧版本扫描存下来的结果里没有这两个计数：该有的字段当时就没解析出来
+            line += '　（这批结果是旧版本扫的，蓝V 标记要重新检测一次才会补上）';
           }
           const fw = whyTxt(g.fanEnd, g.fanEmptyAt);
           if (fw && g.fanEnd !== 'no-cursor') line += '　（粉丝' + fw + '）';
@@ -1863,6 +1925,21 @@
         clearLocalScanning('已停止检测（上次检测残留状态已自动清除）');
       });
     }
+    // v1.9.94：自动补查开关。存独立 key，不和「正在跑的检测」抢写同一份状态。
+    try {
+      chrome.storage.local.get([AUTO_KEY], (r) => {
+        autoDeepOn = !(r && r[AUTO_KEY] === false);
+        const el = mut('mutFAutoDeep');
+        if (el) el.checked = autoDeepOn;
+      });
+    } catch (e) {}
+    const fa = mut('mutFAutoDeep');
+    if (fa) fa.addEventListener('change', (e) => {
+      autoDeepOn = !!e.target.checked;
+      try { chrome.storage.local.set({ [AUTO_KEY]: autoDeepOn }, () => {}); } catch (err) {}
+      if (autoDeepOn) render();
+      else setStatusText('已关闭自动补查（仍可手动点「补查本页更新」）');
+    });
     loadAndRender();
     setTimeout(reconcileScanning, 600);
   })();

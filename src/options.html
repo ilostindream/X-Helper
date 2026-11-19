@@ -876,6 +876,7 @@
               <div id="mutStatus" class="mut-status">尚未检测</div>
               <div id="mutDiag" style="font-size:12px;color:var(--tx2);margin:-2px 0 8px"></div>
               <label class="mut-gentle" title="把请求节奏放慢：翻页 300ms→800ms、补查 300ms→600ms、单次补查上限 150→80、取关间隔 5–15s→8–20s（都是随机）。只影响快慢，不影响读到的内容"><input type="checkbox" id="mutFGentle"> 温和模式 <span>放慢请求节奏，尽量不撞 X 限流（检测会慢一些）</span></label>
+              <label class="mut-gentle" title="最后发推时间与互动次数不在列表接口里，只能逐个账号补查。开着的话，翻到哪一页就自动补哪一页（同一页 10 分钟内不重复，只补当前页最多 50 人）。关掉后列表就只有注册时间，需要手动点底部「补查本页更新」"><input type="checkbox" id="mutFAutoDeep" checked> 自动补查本页 <span>翻到哪页就补哪页的最后发推时间与互动次数（每人一次请求，略慢）</span></label>
               <p class="note" id="mutOpenFanWrap" hidden>粉丝列表被截断时，可
                 <button type="button" class="mut-openfan" id="mutOpenFan">打开我的粉丝页</button>
                 后回到本页点

@@ -91,7 +91,8 @@ t('补查期间的 scanning 状态会置起，停止按钮仍可用', () => {
 });
 
 t('cmd deepPage 已接线，并导出到 XAM.Mutual', () => {
-  assert.ok(/cmd === 'deepPage'\) startDeepPage\(msg\.items/.test(mut), '命令未接线');
+  // v1.9.94：接线从单行改成带返回值的块（自动补查要据此判断是否真的发起）
+  assert.ok(/cmd === 'deepPage'\) \{[\s\S]{0,120}?startDeepPage\(msg\.items/.test(mut), '命令未接线');
   assert.ok(/deepPage: startDeepPage/.test(mut), '未导出 deepPage');
 });
 

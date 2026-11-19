@@ -944,9 +944,17 @@
     const VE = r.verification || {};
     // v1.9.93：蓝V 的位置随接口版本变——GraphQL 新结构在顶层 is_blue_verified，
     // 旧结构嵌在 verification.is_blue_verified，v1.1 列表接口也有自己的字段。
-    // 只认顶层会出现「粉丝列表里没标蓝V」（用户报的正是这个）。
+    // v1.9.94：v1.1 的用户对象里字段名是 ext_is_blue_verified（历史遗留），
+    // 且新版会多一个 verified_type（"blue"/"business"/"government"）。
+    // 之前只读到 is_blue_verified，粉丝列表走 v1.1 时全员 blue=false —— 用户看到
+    // 粉丝页一个蓝V都没有，而关注页（走 GraphQL）正常，区别就在这条链。
+    const vt = String(r.verified_type || L.verified_type || '');
     const blueRaw = r.is_blue_verified !== undefined ? r.is_blue_verified
-      : (VE.is_blue_verified !== undefined ? VE.is_blue_verified : L.is_blue_verified);
+      : r.ext_is_blue_verified !== undefined ? r.ext_is_blue_verified
+        : VE.is_blue_verified !== undefined ? VE.is_blue_verified
+          : L.is_blue_verified !== undefined ? L.is_blue_verified
+            : L.ext_is_blue_verified !== undefined ? L.ext_is_blue_verified
+              : vt ? vt === 'blue' : false;
     let fb = RP.followed_by !== undefined ? RP.followed_by : L.followed_by;
     if (fb === undefined && (r.relationship_perspectives || r.legacy)) fb = false;
     // v1.9.78：账号注册时间（新版在 core.created_at 的 ISO 串，旧版在 legacy.created_at 的
@@ -959,7 +967,9 @@
       name: String(C.name || L.name || ''),
       avatar: String((r.avatar && r.avatar.image_url) || L.profile_image_url_https || ''),
       blue: !!blueRaw,
-      verified: !!(r.verified || r.is_verified || VE.verified || L.verified),
+      // v1.9.94：v1.1 可能只给 verified_type 不给 verified 布尔，那同样算认证
+      verified: !!(r.verified || r.is_verified || VE.verified || L.verified || vt),
+      vtype: vt,
       followers: typeof RC.followers === 'number' ? RC.followers
         : (typeof L.followers_count === 'number' ? L.followers_count : null),
       followedBy: fb === null || fb === undefined ? null : !!fb,
@@ -1022,6 +1032,9 @@
       core: { rest_id: id, screen_name: u.screen_name, name: u.name, created_at: u.created_at },
       legacy: u,
       is_blue_verified: (typeof u.is_blue_verified === 'boolean') ? u.is_blue_verified : undefined,
+      // v1.9.94：v1.1 的认证字段有三个位置，漏一个就会「粉丝列表全员非蓝V」
+      ext_is_blue_verified: (typeof u.ext_is_blue_verified === 'boolean') ? u.ext_is_blue_verified : undefined,
+      verified_type: typeof u.verified_type === 'string' ? u.verified_type : undefined,
       verified: !!u.verified
     });
     if (!n) return null;
