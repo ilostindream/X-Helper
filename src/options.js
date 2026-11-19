@@ -1071,7 +1071,7 @@
     const PAGE_SIZE = 50;
     const TABS = { all: '全部', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我', star: '特别关注' };
     let tab = 'all', period = 7, query = '', page = 0;
-    let verify = { blue: false, other: false, none: false, protect48: false };
+    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false };
     let selected = new Set(), ST = null, xTabId = null;
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
@@ -1165,8 +1165,16 @@
         list = list.filter((u) => (u.detectedAt || u.firstSeen || 0) >= since);
       }
       const o = verify;
+      // 粉丝数上限筛选：勾多个时取最严格（最小）的阈值。
+      // 粉丝数读不到（null/undefined）的一律排除，避免把大号混进「小号」结果里。
+      const caps = [];
+      if (o.ff10000) caps.push(10000);
+      if (o.ff5000) caps.push(5000);
+      if (o.ff2000) caps.push(2000);
+      const fanCap = caps.length ? Math.min.apply(null, caps) : 0;
       const wantAll = !o.blue && !o.other && !o.none;
       list = list.filter((u) => {
+        if (fanCap && !(typeof u.followers === 'number' && u.followers < fanCap)) return false;
         if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > Date.now() - 2 * DAY) return false;
         if (wantAll) return true;
         const blue = !!u.blue, vr = !!u.verified;
@@ -1318,7 +1326,8 @@
       const n = parseInt(e.target.value, 10);
       if (n > 0) { period = n; page = 0; render(); }
     });
-    [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48']].forEach(([id, key]) => {
+    [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48'],
+      ['mutFF10k', 'ff10000'], ['mutFF5k', 'ff5000'], ['mutFF2k', 'ff2000']].forEach(([id, key]) => {
       mut(id).addEventListener('change', (e) => { verify[key] = e.target.checked; page = 0; render(); });
     });
 

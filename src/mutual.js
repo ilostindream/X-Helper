@@ -100,8 +100,15 @@
   function filterVerify(list, opts, now) {
     const o = opts || {};
     const t = now || Date.now();
+    // 粉丝数上限：勾多个取最严格（最小）阈值；粉丝数未知的记录排除
+    const caps = [];
+    if (o.ff10000) caps.push(10000);
+    if (o.ff5000) caps.push(5000);
+    if (o.ff2000) caps.push(2000);
+    const fanCap = caps.length ? Math.min.apply(null, caps) : 0;
     let wantAll = !o.blue && !o.other && !o.none;
     return list.filter((u) => {
+      if (fanCap && !(typeof u.followers === 'number' && u.followers < fanCap)) return false;
       if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > t - 2 * DAY) return false;
       if (wantAll) return true;
       const blue = !!u.blue, verified = !!u.verified;
