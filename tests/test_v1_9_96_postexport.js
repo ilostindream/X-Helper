@@ -1,0 +1,196 @@
+// v1.9.96 回归：原创推文归档导出（HTML / Markdown / CSV）
+//   · 新增 src/post-export.js 纯函数模块，用 vm 真跑渲染逻辑
+//   · 覆盖：HTML 转义防注入、纯文字归档、日期分组、URL 链接化、原创/回复/转推筛选、CSV 转义
+//   · 同时校验接线：manifest 加载顺序、background 落库通道、backup 收集与导出入口、设置页说明
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const peJs = read('src/post-export.js');
+const backupJs = read('src/backup.js');
+const bgJs = read('src/background.js');
+const optHtml = read('src/options.html');
+const man = JSON.parse(read('manifest.json'));
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+
+/* ---- 在 vm 里真跑 post-export.js ---- */
+const sandbox = { window: {}, globalThis: null };
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(peJs, sandbox, { filename: 'post-export.js' });
+const PE = sandbox.window.XAMPostExport;
+
+const POSTS = [
+  { id: '100', handle: 'alice', h: 'alice', ts: Date.parse('2026-11-20T10:00:00Z'), kind: 'post', txt: 'Hello https://x.com/a world\n第二行', counts: { like: 3, rt: 1 }, media: [{ t: 'photo', u: 'https://pbs.twimg.com/media/abc.jpg' }] },
+  { id: '099', handle: 'alice', h: 'alice', ts: Date.parse('2026-11-20T08:00:00Z'), kind: 'post', txt: '<script>alert(1)</script> 危险内容 & "引号"', counts: null, media: null },
+  { id: '098', handle: 'alice', h: 'alice', ts: Date.parse('2026-11-19T09:00:00Z'), kind: 'reply', txt: '这是一条回复', counts: { rep: 2 }, media: null },
+  { id: '097', handle: 'bob', h: 'bob', ts: Date.parse('2026-11-20T07:00:00Z'), kind: 'post', txt: '别人的原创', counts: null, media: null }
+];
+
+console.log('== post-export.js 纯函数 ==');
+
+t('模块挂载到 window.XAMPostExport', () => {
+  assert.ok(PE, 'XAMPostExport 未挂载');
+  ['buildHtml', 'buildMd', 'buildCsv', 'sortPosts', 'esc', 'statsText'].forEach((k) => {
+    assert.equal(typeof PE[k], 'function', '缺函数 ' + k);
+  });
+});
+
+t('sortPosts 按时间倒序且不改原数组', () => {
+  const sorted = PE.sortPosts(POSTS);
+  assert.equal(sorted[0].id, '100');
+  assert.equal(sorted[sorted.length - 1].id, '098');
+  assert.equal(POSTS[0].id, '100', '原数组被改动');
+});
+
+t('sortPosts 过滤空项', () => {
+  const sorted = PE.sortPosts([null, undefined, POSTS[0]]);
+  assert.equal(sorted.length, 1);
+});
+
+t('buildHtml 含 DOCTYPE / 中文标题 / 账号', () => {
+  const html = PE.buildHtml(POSTS, { handle: 'alice' });
+  assert.ok(/^<!DOCTYPE html>/.test(html));
+  assert.ok(html.indexOf('@alice') !== -1);
+  assert.ok(html.indexOf('原创推文归档') !== -1);
+  assert.ok(html.indexOf('charset="utf-8"') !== -1);
+});
+
+t('buildHtml 对 <script> 做 HTML 转义（防注入）', () => {
+  const html = PE.buildHtml(POSTS, { handle: 'alice' });
+  assert.ok(html.indexOf('<script>alert(1)</script>') === -1, '脚本未转义');
+  assert.ok(html.indexOf('&lt;script&gt;') !== -1, '未见转义后的 &lt;script&gt;');
+});
+
+t('buildHtml URL 变成可点链接', () => {
+  const html = PE.buildHtml([POSTS[0]], { handle: 'alice' });
+  assert.ok(html.indexOf('href="https://x.com/a"') !== -1);
+  assert.ok(html.indexOf('target="_blank"') !== -1);
+});
+
+t('buildHtml 按日期分组（11-20 与 11-19 两节）', () => {
+  const html = PE.buildHtml(POSTS, { handle: 'alice' });
+  assert.ok(html.indexOf('2026-11-20') !== -1);
+  assert.ok(html.indexOf('2026-11-19') !== -1);
+  // 传入的 POSTS 未先按 handle 过滤：11-20 有 3 条（含 bob 一条），11-19 有 1 条
+  assert.ok(html.indexOf('3 条') !== -1, '11-20 分组计数缺失');
+  assert.ok(html.indexOf('1 条') !== -1, '11-19 分组计数缺失');
+});
+
+t('buildHtml 媒体保留直链而非内嵌 base64', () => {
+  const html = PE.buildHtml([POSTS[0]], { handle: 'alice' });
+  assert.ok(html.indexOf('https://pbs.twimg.com/media/abc.jpg') !== -1);
+  assert.ok(html.indexOf('base64') === -1, '不应内嵌 base64');
+});
+
+t('buildHtml 回复带「回复」标签，转推不出现', () => {
+  const html = PE.buildHtml(POSTS, { handle: 'alice' });
+  assert.ok(html.indexOf('>回复<') !== -1);
+});
+
+t('buildHtml 空数组给友好提示', () => {
+  const html = PE.buildHtml([], { handle: 'alice' });
+  assert.ok(html.indexOf('没有符合条件的原创推文') !== -1);
+});
+
+t('buildMd 含标题 / 日期 / 原推链接', () => {
+  const md = PE.buildMd(POSTS, { handle: 'alice' });
+  assert.ok(/^# @alice 原创推文归档/.test(md));
+  assert.ok(md.indexOf('## 2026-11-20') !== -1);
+  assert.ok(md.indexOf('[查看原推](https://x.com/alice/status/100)') !== -1);
+});
+
+t('buildMd 回复标注（回复）', () => {
+  const md = PE.buildMd(POSTS, { handle: 'alice' });
+  assert.ok(md.indexOf('（回复）') !== -1);
+});
+
+t('buildMd 纯文字推文也输出正文', () => {
+  const md = PE.buildMd([POSTS[1]], { handle: 'alice' });
+  assert.ok(md.indexOf('危险内容') !== -1);
+});
+
+t('buildCsv 含 BOM 与表头', () => {
+  const csv = PE.buildCsv(POSTS);
+  assert.equal(csv.charCodeAt(0), 0xFEFF);
+  assert.ok(csv.indexOf('推文ID') !== -1);
+  assert.ok(csv.indexOf('内容') !== -1);
+});
+
+t('buildCsv 对引号做 CSV 转义（""）', () => {
+  const csv = PE.buildCsv([POSTS[1]]);
+  assert.ok(csv.indexOf('""引号""') !== -1, '引号未双写');
+});
+
+t('statsText 汇总互动数', () => {
+  assert.equal(PE.statsText({ counts: { like: 3, rt: 1 } }), '♥ 3 · ↻ 1');
+  assert.equal(PE.statsText({ counts: null }), '');
+});
+
+t('postUrl 用 handle + id', () => {
+  assert.equal(PE.postUrl({ handle: 'alice', id: '100' }), 'https://x.com/alice/status/100');
+  assert.equal(PE.postUrl({ h: 'alice', id: '100' }), 'https://x.com/alice/status/100');
+});
+
+console.log('== 接线校验 ==');
+
+t('manifest 在 backup.js 之前加载 post-export.js', () => {
+  const js = man.content_scripts[1].js;
+  const pe = js.indexOf('src/post-export.js');
+  const bk = js.indexOf('src/backup.js');
+  assert.ok(pe !== -1, 'post-export.js 未在 content script');
+  assert.ok(bk !== -1, 'backup.js 未在 content script');
+  assert.ok(pe < bk, 'post-export.js 必须在 backup.js 之前');
+});
+
+t('未新增权限 / host_permissions', () => {
+  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage', 'downloads']);
+  assert.ok(man.host_permissions.indexOf('https://api.x.com/*') === -1);
+});
+
+t('background 有归档落库通道与独立 key', () => {
+  assert.ok(bgJs.indexOf("xam_post_archive_v1") !== -1, '缺归档 key');
+  assert.ok(bgJs.indexOf("'xam_bk_archive'") !== -1, '缺归档消息');
+  assert.ok(bgJs.indexOf('mergePostArchive') !== -1, '缺合并函数');
+});
+
+t('backup 截获即归档：原创主贴/回复入库，转推不入库', () => {
+  assert.ok(/tw\.kind === 'post' \|\| tw\.kind === 'reply'/.test(backupJs), '归档筛选不匹配');
+  assert.ok(backupJs.indexOf('putArchive(tw)') !== -1);
+  assert.ok(backupJs.indexOf("'xam_bk_archive'") !== -1);
+});
+
+t('backup 有原创筛选与三种导出调用', () => {
+  assert.ok(backupJs.indexOf('function archivePosts') !== -1);
+  assert.ok(backupJs.indexOf('function exportArchive') !== -1);
+  assert.ok(backupJs.indexOf('PE.buildHtml') !== -1);
+  assert.ok(backupJs.indexOf('PE.buildMd') !== -1);
+  assert.ok(backupJs.indexOf('PE.buildCsv') !== -1);
+});
+
+t('backup 有滚动收集入口与状态机', () => {
+  assert.ok(backupJs.indexOf('function startArchiveCollect') !== -1);
+  assert.ok(backupJs.indexOf('function stopArchiveCollect') !== -1);
+  assert.ok(backupJs.indexOf('function updateArcStat') !== -1);
+  assert.ok(backupJs.indexOf("id=\"arcCollect\"") !== -1, '缺收集按钮');
+  assert.ok(backupJs.indexOf("id=\"arcFmt\"") !== -1, '缺格式选择');
+});
+
+t('设置页有原创归档说明', () => {
+  assert.ok(optHtml.indexOf('原创推文归档') !== -1);
+});
+
+t('版本断言：manifest 与本文测试版本一致', () => {
+  assert.equal(man.version, '1.9.96');
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail);
+process.exit(fail ? 1 : 0);

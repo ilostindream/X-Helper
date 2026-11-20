@@ -316,6 +316,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === 'xam_bk_archive' && msg.posts && typeof msg.posts === 'object') {
+    // 原创推文归档入库（含纯文字，串行合并，LRU 5000，供 HTML/MD/CSV 导出）
+    writeChain = writeChain
+      .then(() => mergePostArchive(msg.posts))
+      .catch(() => {})
+      .then(() => sendResponse({ ok: true }));
+    return true;
+  }
+
   /* ---------- X 榜单：公开只读榜单的拉取与缓存 ---------- */
   // 只从第三方公开端点 GET，不附带 Cookie / 不上传本机数据；
   // 10 分钟 TTL + 失败回退缓存，内容脚本不直接发跨域请求。
@@ -363,8 +372,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 const BK_HISTORY_KEY = 'xam_bk_history_v1';
 const BK_CACHE_KEY = 'xam_bk_tweets_v1';
+const POST_ARCHIVE_KEY = 'xam_post_archive_v1';   // 原创推文归档（含纯文字，供 HTML/MD/CSV 导出）
 const BK_HISTORY_CAP = 5000;
 const BK_CACHE_CAP = 3000;
+const POST_ARCHIVE_CAP = 5000;
 
 // 通用 LRU 淘汰：对象值需含 ts（秒或毫秒均可，只比相对大小）
 function capObjByTs(obj, cap) {
@@ -402,6 +413,24 @@ async function mergeBkCache(tweets) {
     cur[id] = t;
   }
   await chrome.storage.local.set({ [BK_CACHE_KEY]: capObjByTs(cur, BK_CACHE_CAP) });
+}
+
+// 原创归档：按 id 合并，正文优先（后到的空正文不覆盖已有正文），LRU 5000
+async function mergePostArchive(posts) {
+  const res = await chrome.storage.local.get([POST_ARCHIVE_KEY]);
+  const cur = (res && res[POST_ARCHIVE_KEY]) || {};
+  for (const id in posts) {
+    const t = posts[id];
+    if (!t || typeof t !== 'object' || !t.id) continue;
+    const old = cur[id];
+    if (old) {
+      if (!(t.txt && t.txt.length) && old.txt) t.txt = old.txt;
+      if (!(t.media && t.media.length) && old.media) t.media = old.media;
+      if (!(t.counts) && old.counts) t.counts = old.counts;
+    }
+    cur[id] = t;
+  }
+  await chrome.storage.local.set({ [POST_ARCHIVE_KEY]: capObjByTs(cur, POST_ARCHIVE_CAP) });
 }
 
 /* STORE（不压缩）zip writer：图片/视频本身已是压缩格式，STORE 零损耗且实现简单。
