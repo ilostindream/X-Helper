@@ -1064,6 +1064,175 @@
   const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);
   activate(at0 >= 0 ? at0 : 0);
 
+  /* ---------- v1.9.97 原创推文归档：全部在后台操作 ----------
+   * 数据来自 X 页面被动截获并落库的 xam_post_archive_v1；本页只读 storage 做筛选/导出。
+   * 「收集」需要 X 页面真的滚动才能触发加载，因此广播 ping 找到助手标签后发
+   * xam_arc_collect 让 content script 静默滚动；进度经 xam_arc_progress 回报。
+   * 全程零新增请求、零新增权限，X 页面无任何归档 UI。
+   */
+  (function initArchivePanel() {
+    const ARC_KEY = 'xam_post_archive_v1';
+    const el = (id) => $(id);
+    let arcData = {};        // storage 里的归档对象 id → tweet
+    let collecting = false;
+    let xTabId = null;
+
+    const handleOf = () => String((el('arcH') && el('arcH').value || '').toLowerCase().replace(/^@/, ''));
+    const dayOf = (ts) => {
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      const p = (n) => n < 10 ? '0' + n : '' + n;
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    };
+    function filtered() {
+      const h = handleOf();
+      const inc = !!(el('arcReply') && el('arcReply').checked);
+      const from = (el('arcFrom') && el('arcFrom').value) || '';
+      const to = (el('arcTo') && el('arcTo').value) || '';
+      const out = [];
+      for (const id in arcData) {
+        const t = arcData[id];
+        if (!t || !t.id) continue;
+        if (t.kind === 'rt') continue;
+        if (t.kind === 'reply' && !inc) continue;
+        if (h && String(t.h || t.handle || '').toLowerCase() !== h) continue;
+        const day = dayOf(t.ts || t.t || Date.now());
+        if (from && day < from) continue;
+        if (to && day > to) continue;
+        out.push(t);
+      }
+      out.sort((a, b) => (b.ts || b.t || 0) - (a.ts || a.t || 0));
+      return out;
+    }
+    function refreshStat() {
+      const st = el('arcStat');
+      if (!st) return;
+      const list = filtered();
+      const h = handleOf();
+      const all = Object.keys(arcData).length;
+      st.textContent = '符合当前筛选：' + list.length + ' 条原创' +
+        (h ? '（@' + h + '）' : '') + ' · 本地共归档 ' + all + ' 条' +
+        (collecting ? ' · 正在收集…' : '');
+    }
+    function loadArc(cb) {
+      try {
+        chrome.storage.local.get([ARC_KEY], (r) => {
+          arcData = (r && r[ARC_KEY]) || {};
+          refreshStat();
+          if (cb) cb();
+        });
+      } catch (e) { arcData = {}; refreshStat(); if (cb) cb(); }
+    }
+    function setMsg(s) { const m = el('arcMsg'); if (m) m.textContent = s || ''; }
+    function setCollecting(on) {
+      collecting = on;
+      const b = el('arcCollect'), s = el('arcStop');
+      if (b) b.disabled = on;
+      if (s) s.disabled = !on;
+      refreshStat();
+    }
+
+    // 广播 ping 定位注入了助手的 X 标签（无 tabs 权限、host 不含 x.com，靠 content script 回 ok）
+    function findX(cb) {
+      try {
+        chrome.tabs.query({}, (tabs) => {
+          const list = tabs || [];
+          const cached = (xTabId != null && list.some((t) => t.id === xTabId)) ? xTabId : null;
+          let left = list.length, found = cached, done = false;
+          const finish = () => { if (!done) { done = true; cb(found); } };
+          if (!left) { finish(); return; }
+          list.forEach((t) => {
+            try {
+              chrome.tabs.sendMessage(t.id, { type: 'xam_mutual_cmd', cmd: 'ping' }, (r) => {
+                void chrome.runtime.lastError;
+                if (r && r.ok === true && found == null) found = t.id;
+                if (--left === 0) finish();
+              });
+            } catch (e) { if (--left === 0) finish(); }
+          });
+        });
+      } catch (e) { cb(null); }
+    }
+    function sendArc(cmd, cb) {
+      findX((id) => {
+        if (id == null) {
+          if (cb) cb({ ok: false, error: '没找到已加载助手的 X 标签页，请先打开 x.com 并刷新，登录本人账号后重试' });
+          return;
+        }
+        xTabId = id;
+        try {
+          chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_arc_collect', cmd: cmd },
+            cmd === 'start' ? { handle: handleOf() } : {}), (r) => {
+            const err = chrome.runtime.lastError; void err;
+            if (err) { xTabId = null; if (cb) cb({ ok: false, error: 'X 标签页已失效，请刷新后重试' }); return; }
+            if (cb) cb(r || { ok: true });
+          });
+        } catch (e) { xTabId = null; if (cb) cb({ ok: false, error: String(e) }); }
+      });
+    }
+
+    function doExport() {
+      const list = filtered();
+      if (!list.length) { setMsg('没有符合当前筛选的原创推文，先收集或放宽条件（日期/含回复/handle）'); return; }
+      const PE = window.XAMPostExport;
+      if (!PE) { setMsg('导出模块未加载，请关闭设置页再重新打开后重试'); return; }
+      const fmt = (el('arcFmt') && el('arcFmt').value) || 'html';
+      const h = handleOf() || (list[0] && (list[0].h || list[0].handle)) || 'me';
+      let text, mime, ext;
+      if (fmt === 'md') { text = PE.buildMd(list, { handle: h }); mime = 'text/markdown;charset=utf-8'; ext = 'md'; }
+      else if (fmt === 'csv') { text = PE.buildCsv(list); mime = 'text/csv;charset=utf-8'; ext = 'csv'; }
+      else { text = PE.buildHtml(list, { handle: h }); mime = 'text/html;charset=utf-8'; ext = 'html'; }
+      const name = 'xam-posts-' + String(h).replace(/[^\w\u4e00-\u9fa5-]/g, '_') + '-' + dayOf(Date.now()) + '.' + ext;
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 8000);
+      setMsg('已导出 ' + list.length + ' 条原创推文（' + ext.toUpperCase() + '）到浏览器下载目录');
+    }
+
+    // 监听内容脚本回报进度
+    try {
+      chrome.runtime.onMessage.addListener((msg) => {
+        if (!msg || msg.type !== 'xam_arc_progress') return;
+        if (msg.phase === 'start') {
+          setCollecting(true);
+          setMsg('正在收集 @' + (msg.handle || '') + ' 的原创主贴，X 页面会自动向下滚动…');
+        } else if (msg.phase === 'tick') {
+          loadArc();
+          setMsg('已收录 ' + msg.n + ' 条原创，仍在滚动…');
+        } else if (msg.phase === 'done') {
+          setCollecting(false);
+          loadArc();
+          const why = msg.reason === 'stall' ? '（页面已到底或暂无新推文）'
+            : msg.reason === 'limit' ? '（达到单次滚动上限）' : '';
+          setMsg('收集结束' + why + '，本次共 ' + msg.n + ' 条原创。点「导出归档」保存。');
+        }
+      });
+    } catch (e) {}
+
+    if (el('arcCollect')) el('arcCollect').addEventListener('click', () => {
+      if (collecting) return;
+      setMsg('正在定位 X 标签页…');
+      sendArc('start', (r) => {
+        if (!r || !r.ok) { setMsg((r && r.error) || '启动收集失败'); return; }
+        setCollecting(true);
+        setMsg('已通知 X 页面开始滚动收集，请保持该标签页在前台…');
+      });
+    });
+    if (el('arcStop')) el('arcStop').addEventListener('click', () => {
+      setMsg('正在停止…');
+      sendArc('stop', (r) => { if (!r || !r.ok) { setMsg((r && r.error) || '停止失败'); } });
+    });
+    if (el('arcExport')) el('arcExport').addEventListener('click', doExport);
+    [el('arcH'), el('arcReply'), el('arcFrom'), el('arcTo')].forEach((x) => {
+      if (x) x.addEventListener('change', refreshStat);
+    });
+
+    loadArc();
+  })();
+
   /* ---------- v1.9.71 关系手帐：纯后台检测，结果在本页展示 ---------- */
   (function initMutualPanel() {
     const MUT_KEY = 'xam_mutual_v1';

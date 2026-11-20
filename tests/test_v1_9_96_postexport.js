@@ -168,20 +168,28 @@ t('backup 截获即归档：原创主贴/回复入库，转推不入库', () => 
   assert.ok(backupJs.indexOf("'xam_bk_archive'") !== -1);
 });
 
-t('backup 有原创筛选与三种导出调用', () => {
-  assert.ok(backupJs.indexOf('function archivePosts') !== -1);
-  assert.ok(backupJs.indexOf('function exportArchive') !== -1);
-  assert.ok(backupJs.indexOf('PE.buildHtml') !== -1);
-  assert.ok(backupJs.indexOf('PE.buildMd') !== -1);
-  assert.ok(backupJs.indexOf('PE.buildCsv') !== -1);
+t('v1.9.97：导出已移到后台，backup 不再含前台导出函数', () => {
+  assert.ok(backupJs.indexOf('function archivePosts') !== -1, '后台驱动收集仍用 archivePosts 计数');
+  assert.equal(backupJs.indexOf('function exportArchive'), -1, '前台导出函数应已移除');
+  assert.equal(backupJs.indexOf("id=\"arcCollect\""), -1, '前台不应有归档按钮');
+  assert.equal(backupJs.indexOf('updateArcStat'), -1, '前台状态机应已移除');
 });
 
-t('backup 有滚动收集入口与状态机', () => {
-  assert.ok(backupJs.indexOf('function startArchiveCollect') !== -1);
-  assert.ok(backupJs.indexOf('function stopArchiveCollect') !== -1);
-  assert.ok(backupJs.indexOf('function updateArcStat') !== -1);
-  assert.ok(backupJs.indexOf("id=\"arcCollect\"") !== -1, '缺收集按钮');
-  assert.ok(backupJs.indexOf("id=\"arcFmt\"") !== -1, '缺格式选择');
+t('v1.9.97：backup 有消息驱动的静默收集命令', () => {
+  assert.ok(backupJs.indexOf('function startArcCollect') !== -1);
+  assert.ok(backupJs.indexOf('function stopArcCollect') !== -1);
+  assert.ok(backupJs.indexOf("msg.type !== 'xam_arc_collect'") !== -1);
+  assert.ok(backupJs.indexOf("'xam_arc_progress'") !== -1, '需回报进度给后台');
+  // 停止时等落库完成再回报，避免导出读到旧数据
+  assert.ok(/flushArchive\(\)\.then\(/.test(backupJs), '停止应等待落库');
+});
+
+t('v1.9.97：设置页有完整归档面板接线', () => {
+  const optJs = read('src/options.js');
+  assert.ok(optJs.indexOf('function initArchivePanel') !== -1 || optJs.indexOf('(function initArchivePanel()') !== -1);
+  assert.ok(optJs.indexOf("'xam_arc_collect'") !== -1, '需发收集命令');
+  assert.ok(optJs.indexOf("msg.type !== 'xam_arc_progress'") !== -1, '需监听进度');
+  assert.ok(/PE\.buildHtml/.test(optJs) && /PE\.buildMd/.test(optJs) && /PE\.buildCsv/.test(optJs), '后台三格式导出');
 });
 
 t('设置页有原创归档说明', () => {
@@ -189,7 +197,7 @@ t('设置页有原创归档说明', () => {
 });
 
 t('版本断言：manifest 与本文测试版本一致', () => {
-  assert.equal(man.version, '1.9.96');
+  assert.equal(man.version, '1.9.97');
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail);

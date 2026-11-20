@@ -171,14 +171,15 @@
   }
 
   function flushArchive() {
-    if (!archive.size) return;
+    if (!archive.size) return Promise.resolve();
     const out = {};
     let n = 0;
     for (const tw of archive.values()) {
       out[tw.id] = tw;
       if (++n >= 500) break;
     }
-    if (n) sendBG({ type: 'xam_bk_archive', posts: out });
+    // v1.9.97：返回落库 Promise，停止收集时等待写完再回报，后台导出不会读到旧数据
+    return n ? sendBG({ type: 'xam_bk_archive', posts: out }) : Promise.resolve();
   }
 
   // 导出取数：按 handle 过滤（空=不过滤）、可选含回复、日期范围；按时间倒序。
@@ -461,26 +462,9 @@
       '  <div id="bkStat" style="margin-top:4px;line-height:1.7;opacity:.85;">已发现推文 0 · 已入队 0 · 已下载 0 · 已跳过 0</div>',
       '  <div style="opacity:.55;font-size:11px;line-height:1.6;">先用日期范围可走搜索页下载更早的帖子；填了开始+结束日期时自动切搜索页模式。</div>',
       '</div>',
-      '<div style="border-top:1px solid rgba(127,127,127,.2);padding-top:10px;margin-top:2px;">',
-      '  <div style="font-weight:700;font-size:13px;margin-bottom:6px;">📝 原创推文归档（导出 HTML / MD / CSV）</div>',
-      '  <p style="opacity:.6;font-size:11px;line-height:1.6;margin:0 0 8px;">滚动本人的主页自动收录原创主贴（含纯文字），导出为可长期保存的单文件。转推不收录。</p>',
-      '  <label style="display:block;margin-bottom:6px;">归档账号 handle<input id="arcH" placeholder="自动识别当前主页" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
-      '  <label style="display:block;margin-bottom:6px;">导出格式<select id="arcFmt" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;">',
-      '    <option value="html">HTML（可打印/长期保存）</option>',
-      '    <option value="md">Markdown</option>',
-      '    <option value="csv">CSV 表格</option>',
-      '  </select></label>',
-      '  <div style="display:flex;gap:8px;margin-bottom:6px;">',
-      '    <label style="flex:1">开始日期<input id="arcFrom" type="date" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
-      '    <label style="flex:1">结束日期<input id="arcTo" type="date" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
-      '  </div>',
-      '  <label style="display:block;margin-bottom:8px;"><input id="arcReply" type="checkbox"> 包含我的回复</label>',
-      '  <div style="display:flex;gap:8px;">',
-      '    <button id="arcCollect" style="flex:2;padding:8px 0;border:none;border-radius:9999px;background:rgb(29,155,240);color:#fff;font-weight:700;cursor:pointer;">滚动收集并导出</button>',
-      '    <button id="arcExport" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">仅导出已收集</button>',
-      '  </div>',
-      '  <div id="arcStat" style="margin-top:6px;line-height:1.6;opacity:.75;font-size:12px;">已归档 0 条原创</div>',
-      '</div>'
+      // v1.9.97：原创归档的 UI 全部移到扩展设置页（后台），X 页面前台零归档按钮。
+      // 数据仍在后台被动截获落库；收集/导出由设置页通过消息驱动本脚本。
+      '<!-- 原创归档入口已移至设置页，前台不显示 -->'
     ].join('\n');
     document.body.appendChild(panel);
 
@@ -500,11 +484,6 @@
           $('bkH').value = pageHandle() || '';
           $('bkH').placeholder = '自动识别：' + ($('bkH').value || '无');
         }
-        if (!$('arcH').value) {
-          $('arcH').value = profileHandle() || pageHandle() || '';
-          $('arcH').placeholder = '自动识别：' + ($('arcH').value || '无');
-        }
-        updateArcStat();
       }
     });
     document.body.appendChild(fab);
@@ -516,14 +495,7 @@
       $('bkPause').textContent = run.paused ? '继续' : '暂停';
     });
     $('bkStop').addEventListener('click', stopBatch);
-
-    // 原创归档：滚动收集 / 仅导出已收集
-    $('arcCollect').addEventListener('click', startArchiveCollect);
-    $('arcExport').addEventListener('click', () => {
-      const h = ($('arcH').value || profileHandle() || pageHandle() || '').toLowerCase().replace(/^@/, '');
-      exportArchive($('arcFmt').value, h, $('arcReply').checked, $('arcFrom').value || '', $('arcTo').value || '');
-    });
-    $('arcReply').addEventListener('change', updateArcStat);
+    // v1.9.97：原创归档事件绑定已移除，改由设置页通过 xam_arc_collect 消息驱动。
   }
 
   function collectOpts() {
@@ -735,57 +707,73 @@
     toast('已停止');
   }
 
-  /* ---------- 原创归档：滚动收集状态机 ---------- */
+  /* ---------- 原创归档：后台（设置页）驱动的静默收集 ----------
+   * v1.9.97：X 页面前台不再有任何归档 UI。设置页发 xam_arc_collect 消息启动；
+   * 本脚本只做「滚动页面」，推文仍由 inject.js 被动截获 → putTweet → putArchive 落库，
+   * 零新增请求。进度通过 sendResponse / runtime 消息回报给设置页。
+   */
+  const arcRun = { on: false, timer: null, handle: '', seen: 0, lastNew: 0, reason: '' };
 
-  const arcRun = { on: false, timer: null, handle: '', seen: 0, lastNew: 0 };
-
-  function updateArcStat() {
-    if (!panel) return;
-    const el = $('arcStat');
-    if (!el) return;
-    const h = ($('arcH') && $('arcH').value || profileHandle() || pageHandle() || '').toLowerCase().replace(/^@/, '');
-    const n = archivePosts(h, $('arcReply') && $('arcReply').checked, '', '').length;
-    el.textContent = '已归档 ' + n + ' 条原创' + (h ? '（@' + h + '）' : '') +
-      (arcRun.on ? ' · 正在滚动收集…' : '');
+  function arcMessage(payload) {
+    try { chrome.runtime.sendMessage(Object.assign({ type: 'xam_arc_progress' }, payload), () => void chrome.runtime.lastError); } catch (e) {}
   }
 
-  function startArchiveCollect() {
-    if (arcRun.on) { stopArchiveCollect(true); return; }   // 再点一次＝停止并导出
-    const h = ($('arcH').value || profileHandle() || pageHandle() || '').toLowerCase().replace(/^@/, '');
-    if (!h) { toast('没有识别到账号，请在归档区填写 handle（先打开本人主页）'); return; }
+  function startArcCollect(opts) {
+    if (arcRun.on) { stopArcCollect('restart'); }
+    const h = String((opts && opts.handle) || '').toLowerCase().replace(/^@/, '');
     arcRun.on = true; arcRun.handle = h;
-    arcRun.seen = archivePosts(h, $('arcReply').checked, $('arcFrom').value || '', $('arcTo').value || '').length;
-    arcRun.lastNew = Date.now();
-    $('arcCollect').textContent = '停止收集并导出';
-    toast('开始滚动收集 @' + h + ' 的原创主贴，页面将自动向下…');
-    updateArcStat();
+    arcRun.seen = archivePosts(h, false, '', '').length;
+    arcRun.lastNew = Date.now(); arcRun.reason = '';
+    arcMessage({ running: true, phase: 'start', handle: h, n: arcRun.seen });
     const sMin = cap(S.bkScrollMin || 900, 300, 10000);
     const sMax = cap(Math.max(S.bkScrollMax || 1800, sMin), sMin, 20000);
+    let ticks = 0;
     const step = () => {
       if (!arcRun.on) return;
       window.scrollBy({ top: 700 + Math.floor(Math.random() * 600), behavior: 'instant' });
-      const cur = archivePosts(arcRun.handle, $('arcReply').checked, $('arcFrom').value || '', $('arcTo').value || '').length;
-      if (cur > arcRun.seen) { arcRun.seen = cur; arcRun.lastNew = Date.now(); updateArcStat(); }
-      // 连续 STALL_MS 无新增视为到达边界
-      if (Date.now() - arcRun.lastNew > STALL_MS) { stopArchiveCollect(true); return; }
+      ticks++;
+      const cur = archivePosts(arcRun.handle, false, '', '').length;
+      if (cur > arcRun.seen) {
+        arcRun.seen = cur; arcRun.lastNew = Date.now();
+        arcMessage({ running: true, phase: 'tick', handle: arcRun.handle, n: cur, ticks: ticks });
+      }
+      if (Date.now() - arcRun.lastNew > STALL_MS) { stopArcCollect('stall'); return; }
+      // 硬上限 400 次滚动，防止设置页被关后无人叫停时无限滚
+      if (ticks > 400) { stopArcCollect('limit'); return; }
       arcRun.timer = setTimeout(step, sMin + Math.floor(Math.random() * (sMax - sMin)));
     };
     step();
   }
 
-  function stopArchiveCollect(doExport) {
+  function stopArcCollect(reason) {
     if (!arcRun.on) return;
     arcRun.on = false;
     clearTimeout(arcRun.timer);
-    if ($('arcCollect')) $('arcCollect').textContent = '滚动收集并导出';
-    updateArcStat();
-    if (doExport) {
-      const h = arcRun.handle;
-      const n = exportArchive($('arcFmt').value, h, $('arcReply').checked, $('arcFrom').value || '', $('arcTo').value || '');
-      if (!n) toast('收集结束，但没有匹配筛选条件的原创推文');
-      setTimeout(updateArcStat, 500);   // 等截获落库刷新计数
-    }
+    arcRun.reason = reason || 'manual';
+    const h = arcRun.handle, why = arcRun.reason;
+    // 停止前等落库完成再回报，确保设置页随后导出的 storage 是最新的
+    flushArchive().then(() => {
+      arcMessage({ running: false, phase: 'done', handle: h,
+        n: archivePosts(h, false, '', '').length, reason: why });
+    });
   }
+
+  // 设置页驱动入口：start / stop / status。status 只读当前计数，不滚动。
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (!msg || msg.type !== 'xam_arc_collect') return;
+    const h = String((msg.handle || '').toLowerCase().replace(/^@/, ''));
+    if (msg.cmd === 'start') {
+      startArcCollect({ handle: h });
+      if (reply) reply({ ok: true, running: true });
+    } else if (msg.cmd === 'stop') {
+      stopArcCollect('manual');
+      if (reply) reply({ ok: true, running: false, n: archivePosts(h, false, '', '').length });
+    } else if (msg.cmd === 'status') {
+      if (reply) reply({ ok: true, running: arcRun.on, handle: arcRun.handle,
+        n: archivePosts(h || arcRun.handle, false, '', '').length, reason: arcRun.reason });
+    }
+    return true;
+  });
 
   /* ---------- CSV 导出（字段对齐原扩展 xlsxExport*）---------- */
 
@@ -794,41 +782,8 @@
     return '"' + v.replace(/"/g, '""') + '"';
   }
 
-  // 原创归档导出：format = html | md | csv。用 post-export.js 的纯函数渲染，本地 Blob 下载。
-  function exportArchive(format, handle, includeReply, from, to) {
-    const posts = archivePosts(handle, includeReply, from, to);
-    if (!posts.length) { toast('没有符合条件的原创推文，先滚动收集或检查筛选条件'); return 0; }
-    const PE = window.XAMPostExport;
-    if (!PE) { toast('导出模块未加载，请刷新 X 页面后重试'); return 0; }
-    let text, mime, ext;
-    if (format === 'md') {
-      text = PE.buildMd(posts, { handle: handle || (posts[0] && posts[0].h) });
-      mime = 'text/markdown;charset=utf-8'; ext = 'md';
-    } else if (format === 'csv') {
-      text = PE.buildCsv(posts);
-      mime = 'text/csv;charset=utf-8'; ext = 'csv';
-    } else {
-      text = PE.buildHtml(posts, { handle: handle || (posts[0] && posts[0].h) });
-      mime = 'text/html;charset=utf-8'; ext = 'html';
-    }
-    const name = 'xam-posts-' + (String(handle || 'me').replace(/[^\w\u4e00-\u9fa5-]/g, '_')) +
-      '-' + fmtDate(Date.now()) + '.' + ext;
-    saveText(name, text, mime);
-    toast('已导出 ' + posts.length + ' 条原创推文（' + ext.toUpperCase() + '）');
-    return posts.length;
-  }
-
-  // 纯文本下载（HTML/MD/CSV 共用；媒体下载走 background 的 xam_bk_download）
-  function saveText(filename, text, mime) {
-    const blob = new Blob([text], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
-  }
+  // v1.9.97：原创归档导出已移到设置页（后台）执行；本脚本只负责滚动截获与落库。
+  // post-export.js 仍保留在 content script 供后台无关路径复用；导出函数在 options.js。
 
   function exportCsv(tweets) {
     const header = ['推文ID', '推文链接', '用户名', '用户昵称', '用户ID', '推文内容', '发布时间',
