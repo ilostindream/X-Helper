@@ -1047,7 +1047,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '关系手帐', '媒体备份', '统计与同步', 'AI 助手', '翻译', '数据', '关于'];
+  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '关系手帐', '媒体备份', '推文归档', '统计与同步', 'AI 助手', '翻译', '数据', '关于'];
 
   function activate(i) {
     links.forEach((a, k) => a.classList.toggle('on', k === i));
