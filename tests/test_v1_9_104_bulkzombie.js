@@ -25,13 +25,13 @@ function slice(src, start, end) {
 const STOP_FN = slice(mutSrc, '  async function stopBulk() {', '  async function unfollowSingle');
 
 async function runStopCase(bulking, bulkStop, state) {
-  const ctx = { Date, Promise, console };
+  const ctx = { Date, Object, Promise, console };
   ctx.bulking = bulking;
   ctx.bulkStop = bulkStop;
   ctx.ST = state;
-  ctx.saveCalls = 0;
+  ctx.runCalls = 0;
   ctx.loadState = async () => ctx.ST;
-  ctx.saveState = async () => { ctx.saveCalls++; };
+  ctx.writeRun = (patch) => { ctx.runCalls++; ctx.runPatch = patch; };
   vm.createContext(ctx);
   vm.runInContext(STOP_FN + '\nthis.__stop = stopBulk;', ctx);
   const r = await ctx.__stop();
@@ -48,7 +48,8 @@ async function runStopCase(bulking, bulkStop, state) {
       assert.strictEqual(r.stopped, false);
       assert.strictEqual(ctx.ST.bulking, false);
       assert.ok(/残留状态已清除/.test(ctx.ST.uiStatus));
-      assert.ok(ctx.saveCalls >= 1, '没有落盘清理结果');
+      assert.ok(ctx.runCalls >= 1, '没有落盘清理结果');
+      assert.strictEqual(ctx.runPatch.bulking, false, '运行态小 key 没清 bulking');
     });
   }
   {
@@ -75,11 +76,11 @@ async function runStopCase(bulking, bulkStop, state) {
     assert.ok(/90000/.test(RENDER), '阈值不是 90 秒');
     assert.ok(/clearLocalBulking\(/.test(RENDER), '只改显示、没真正清状态');
   });
-  t('本地兜底会写回 storage 并恢复按钮', () => {
-    const fn = slice(optSrc, '    function clearLocalBulking(msg) {', '    mut(\'mutBulk\')');
+  t('本地兜底会写回运行态并恢复按钮', () => {
+    const fn = slice(optSrc, '    function clearLocalBulking(msg) {', "    mut('mutBulkStop')");
     assert.ok(/ST\.bulking = false/.test(fn));
     assert.ok(/ST\.uiStatus = msg/.test(fn));
-    assert.ok(/chrome\.storage\.local\.set/.test(fn));
+    assert.ok(/writeLocalRun\(msg\)/.test(fn));
     assert.ok(/mutBulkStop'\)\.hidden = true/.test(fn), '停止按钮没藏起来');
   });
   t('停止按钮回调检查结果并本地兜底，不再吞错误', () => {

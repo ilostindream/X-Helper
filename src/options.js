@@ -1236,6 +1236,9 @@
   /* ---------- v1.9.71 关系手帐：纯后台检测，结果在本页展示 ---------- */
   (function initMutualPanel() {
     const MUT_KEY = 'xam_mutual_v1';
+    // v1.9.105：运行态单独一个小 key。取关倒计时只写它，不再每 2 秒整包写 MUT_KEY。
+    const RUN_KEY = 'xam_mutual_run_v1';
+    const RUN_FIELDS = ['uiStatus', 'scanning', 'bulking', 'deep', 'savedAt'];
     const DAY = 86400000;
     const PAGE_SIZE = 50;
     const TABS = { following: '关注', followers: '粉丝', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我' };
@@ -1350,9 +1353,16 @@
         } catch (e) { xTabId = null; if (cb) cb({ ok: false, error: String(e) }); }
       });
     }
+    // v1.9.105：业务数据与运行态分两次读，运行时用小 key 覆盖内存里的旧字段。
+    // 老数据没有 RUN_KEY 时原样用 MUT_KEY 里的值，兼容旧版本。
     function loadST(cb) {
       try {
-        chrome.storage.local.get([MUT_KEY], (r) => { ST = (r && r[MUT_KEY]) || null; if (cb) cb(ST); });
+        chrome.storage.local.get([MUT_KEY, RUN_KEY], (r) => {
+          ST = (r && r[MUT_KEY]) || null;
+          const run = r && r[RUN_KEY];
+          if (ST && run) RUN_FIELDS.forEach((k) => { if (run[k] !== undefined) ST[k] = run[k]; });
+          if (cb) cb(ST);
+        });
       } catch (e) { ST = null; if (cb) cb(null); }
     }
     // v1.9.103：通知栏按内容分色——错误红、提醒黄、进行中蓝、结果绿。
@@ -1998,6 +2008,11 @@
         // v1.9.87：只要粉丝列表不可信就露出这个入口（截断 / 不在粉丝页 / 未读全）
         ofw.hidden = !(ST && ST.me && (!d0.complete || d0.fanTrunc || d0.fanScroll === 'offpage'));
       }
+      // v1.9.105：状态文字与按钮单独抽出来，运行态小 key 变化时只跑这一段，
+      // 不再把 1.6 万账号重算一遍（那正是取关时电脑卡顿的来源）。
+      applyRunUI();
+    }
+    function applyRunUI() {
       // v1.9.75：storage 里的 scanning 是持久值，页面刷新/扩展重载/请求挂死后会残留成僵尸。
       // 超过 90 秒没有任何进度写入，就认定上次检测已中断，恢复「开始检测」并把话说清楚。
       const stale = !!(ST && ST.scanning && (!ST.savedAt || Date.now() - ST.savedAt > 90000));
@@ -2027,6 +2042,18 @@
         });
       });
     });
+    // v1.9.105：本地清运行态只写小 key，不写整包关系数据
+    function writeLocalRun(msg) {
+      if (!ST) return;
+      const run = {
+        uiStatus: msg != null ? msg : (ST.uiStatus || ''),
+        scanning: !!ST.scanning,
+        bulking: !!ST.bulking,
+        deep: !!ST.deep,
+        savedAt: Date.now()
+      };
+      try { chrome.storage.local.set({ [RUN_KEY]: run }, () => {}); } catch (e) {}
+    }
     // v1.9.75：停止必须「一定有反馈」——原来把返回结果直接丢给 loadAndRender，
     // 错误被吞掉、界面又只重读 storage 里的旧值，表现就是点停止毫无反应。
     function clearLocalScanning(msg) {
@@ -2036,7 +2063,7 @@
       ST.scanning = false;
       ST.uiStatus = msg;
       ST.savedAt = Date.now();
-      try { chrome.storage.local.set({ [MUT_KEY]: ST }, () => {}); } catch (e) {}
+      writeLocalRun(msg);
     }
     // v1.9.104：取关版的本地兜底。X 标签页已关闭 / 扩展刚更新时指令发不出去，
     // 也要把按钮和状态恢复，不能让用户对着「停止取关」反复点。
@@ -2047,7 +2074,7 @@
       ST.bulking = false;
       ST.uiStatus = msg;
       ST.savedAt = Date.now();
-      try { chrome.storage.local.set({ [MUT_KEY]: ST }, () => {}); } catch (e) {}
+      writeLocalRun(msg);
     }
     mut('mutStop').addEventListener('click', () => {
       setStatusText('正在停止…');
@@ -2165,10 +2192,19 @@
       verify.gentle = !!e.target.checked;
     });
 
-    // 检测进度实时刷新：storage 变化时更新本页
+    // v1.9.105：运行态（每 2 秒一次）只更新状态文字与按钮；
+    // 只有业务名单真的变了（MUT_KEY）才 loadAndRender 重算 1.6 万账号。
     try {
       chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'local' && changes[MUT_KEY]) loadAndRender();
+        if (area !== 'local') return;
+        if (changes[RUN_KEY]) {
+          const run = changes[RUN_KEY].newValue || {};
+          if (!ST) ST = {};
+          RUN_FIELDS.forEach((k) => { if (run[k] !== undefined) ST[k] = run[k]; });
+          applyRunUI();
+          return;
+        }
+        if (changes[MUT_KEY]) loadAndRender();
       });
     } catch (e) {}
     // v1.9.75：打开面板时用 X 页面里的真实运行态校正一次 storage。

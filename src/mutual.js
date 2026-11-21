@@ -24,6 +24,9 @@
 
   const REQ = '__XAM_MUTUAL_REQ__';
   const RES = '__XAM_MUTUAL_RES__';
+  // v1.9.105：运行态（进度文字 / 是否正在跑 / 心跳时间）单独存一个小 key。
+  // 原来倒计时每 2 秒把 1.6 万账号的整包关系数据写盘一次，是取关时电脑卡顿的根因。
+  const RUN_KEY = 'xam_mutual_run_v1';
   const PAGE = 100;
   // v1.9.91：取关间隔改成随机区间。原来固定 3.5 秒（温和模式 5 秒）——精确节拍是
   // 最容易被判成脚本的特征之一，真人取关不会一秒不差。默认 5–15 秒随机，温和模式 8–20 秒。
@@ -304,7 +307,20 @@
     return sendBG({ type: 'xam_mutual_set', data: ST });
   }
 
-  // 把运行态写进 storage，设置页读取后刷新（页面本身不渲染任何东西）
+  // v1.9.105：只写几百字节的运行态，不碰整包关系数据。
+  // savedAt 同时是心跳：设置页据此判断「上次检测/取关是否已中断」。
+  function writeRun(patch) {
+    const run = Object.assign({
+      uiStatus: (ST && ST.uiStatus) || '',
+      scanning: !!scanning,
+      bulking: !!bulking,
+      deep: !!(ST && ST.deep),
+      savedAt: Date.now()
+    }, patch || {});
+    if (ST) Object.assign(ST, run);
+    try { chrome.storage.local.set({ [RUN_KEY]: run }, () => { void chrome.runtime.lastError; }); } catch (e) {}
+  }
+  // 把运行态写进小 key，设置页读取后刷新（页面本身不渲染任何东西）
   function setStatus(t) {
     if (!ST) ST = Object.assign(blankState());
     ST.uiStatus = String(t || '');
@@ -312,7 +328,7 @@
     // 不在检测中就没有「待补查」这回事，顺手清掉，免得界面一直显示半截状态
     if (!scanning) ST.deep = false;
     ST.bulking = !!bulking;
-    return saveState();
+    writeRun();
   }
 
   /* ============ MAIN world 桥（页面零 UI，只借登录态） ============ */
@@ -690,7 +706,8 @@
       ST.bulking = false;
       ST.uiStatus = msg;
       ST.savedAt = Date.now();
-      await saveState();
+      // v1.9.105：停止只动运行态小 key，不再写整包关系数据
+      writeRun({ bulking: false, uiStatus: msg });
     }
     return { ok: true, stopped: wasRunning };
   }

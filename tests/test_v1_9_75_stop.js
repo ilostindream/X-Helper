@@ -51,7 +51,7 @@ t('停止失败时也会清掉本地扫描标记并给出可读提示', () => {
   const fn = slice(opts, 'function clearLocalScanning', "mut('mutStop').addEventListener");
   assert.ok(/ST\.scanning\s*=\s*false/.test(fn), '没有清 ST.scanning');
   assert.ok(/uiStatus/.test(fn), '没有更新 uiStatus');
-  assert.ok(/storage\.local\.set/.test(fn), '没有写回 storage');
+  assert.ok(/writeLocalRun\(msg\)/.test(fn), '没有写回运行态 storage');
 });
 
 console.log('\n== 2. 僵尸状态自愈 ==');
