@@ -2004,6 +2004,12 @@
       const scanningNow = !!(ST && ST.scanning && !stale);
       if (stale) setStatusText('上次检测已中断（超过 1 分半无任何进展），点「开始检测」可重新开始');
       else setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : '尚未检测'));
+      // v1.9.104：取关原来没有僵尸判定。取关循环只活在 X 标签页内存里，页面退出后
+      // storage 里的 bulking=true 和「取关中 20/25」会永久残留，重开设置页就像卡死。
+      // 与检测同口径：超过 90 秒没有进度落盘就判定中断，并真正把状态清掉（不是只改显示）。
+      if (ST && ST.bulking && (!ST.savedAt || Date.now() - ST.savedAt > 90000)) {
+        clearLocalBulking('上次取关已中断（超过 1 分半无进展），残留状态已清除；已取关的不会回滚，请刷新后重新勾选剩余账号');
+      }
       mut('mutScan').hidden = scanningNow;
       mut('mutStop').hidden = !scanningNow;
       mut('mutBulk').hidden = !!(ST && ST.bulking);
@@ -2028,6 +2034,17 @@
       try { mut('mutScan').hidden = false; mut('mutStop').hidden = true; } catch (e) {}
       if (!ST) return;
       ST.scanning = false;
+      ST.uiStatus = msg;
+      ST.savedAt = Date.now();
+      try { chrome.storage.local.set({ [MUT_KEY]: ST }, () => {}); } catch (e) {}
+    }
+    // v1.9.104：取关版的本地兜底。X 标签页已关闭 / 扩展刚更新时指令发不出去，
+    // 也要把按钮和状态恢复，不能让用户对着「停止取关」反复点。
+    function clearLocalBulking(msg) {
+      setStatusText(msg);
+      try { mut('mutBulk').hidden = false; mut('mutBulkStop').hidden = true; } catch (e) {}
+      if (!ST) return;
+      ST.bulking = false;
       ST.uiStatus = msg;
       ST.savedAt = Date.now();
       try { chrome.storage.local.set({ [MUT_KEY]: ST }, () => {}); } catch (e) {}
@@ -2091,7 +2108,18 @@
         else { setStatusText('已发出取关指令…'); setTimeout(loadAndRender, 300); }
       });
     });
-    mut('mutBulkStop').addEventListener('click', () => cmd({ cmd: 'stopBulk' }, loadAndRender));
+    // v1.9.104：原来回调直接丢给 loadAndRender，失败被吞、storage 还是旧的「取关中」，
+    // 表现为点停止毫无反应。现在任何结果都给反馈并清本地状态。
+    mut('mutBulkStop').addEventListener('click', () => {
+      setStatusText('正在停止取关…');
+      cmd({ cmd: 'stopBulk' }, (r) => {
+        const msg = (r && r.ok === false)
+          ? (r.error || '停止指令发送失败') + '（已清除本地取关状态）'
+          : '取关已停止：已执行的不会回滚，点「刷新本地数据」更新名单';
+        clearLocalBulking(msg);
+        setTimeout(loadAndRender, 600);
+      });
+    });
     mut('mutTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       tab = b.dataset.tab; page = 0; selected.clear(); render();
     }));

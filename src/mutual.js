@@ -675,7 +675,25 @@
     bulking = false; bulkStop = false;
     setStatus('取关结束：成功 ' + ok + '，失败 ' + fail + '（设置页点「刷新」更新名单）');
   }
-  function stopBulk() { if (!bulking) return; bulkStop = true; setStatus('正在停止取关…'); }
+  // v1.9.104：停止必须幂等。页面重载 / 扩展更新 / 浏览器退出后，bulking 这个内存变量
+  // 已经随页面消失，但 storage 里还留着 bulking=true 和「取关中 20/25」。
+  // 原实现 !bulking 直接 return，设置页点停止自然毫无反应。
+  // 现在无论有没有任务在跑，都清掉持久状态并给明确回执；已执行的取关不回滚。
+  async function stopBulk() {
+    const wasRunning = !!bulking;
+    if (wasRunning) bulkStop = true;
+    if (!ST) await loadState();
+    const msg = wasRunning
+      ? '正在停止取关…（已执行的不会回滚）'
+      : '取关任务已停止：未发现正在运行的任务，残留状态已清除';
+    if (ST) {
+      ST.bulking = false;
+      ST.uiStatus = msg;
+      ST.savedAt = Date.now();
+      await saveState();
+    }
+    return { ok: true, stopped: wasRunning };
+  }
   async function unfollowSingle(id) {
     if (!enabled) { setStatus('请先在设置页开启「关系手帐」'); return; }
     if (!ST) await loadState();
@@ -736,7 +754,12 @@
         if (typeof msg.gentle === 'boolean') gentleOn = msg.gentle;
         runBulk(msg.ids || []);
       }
-      else if (cmd === 'stopBulk') stopBulk();
+      else if (cmd === 'stopBulk') {
+        // v1.9.104：必须回执。原来同步调用后什么都不回，设置页把 undefined 当成功，
+        // 再读一遍 storage 还是旧的「取关中」，表现就是点了没反应。
+        stopBulk().then((r) => { if (reply) reply(r); })
+          .catch((e) => { if (reply) reply({ ok: false, error: String(e) }); });
+      }
       else if (cmd === 'unfollow') unfollowSingle(msg.id);
       else if (cmd === 'ignore') ignoreUser(msg.id);
       else if (cmd === 'star') toggleStar(msg.id);
