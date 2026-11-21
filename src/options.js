@@ -1506,7 +1506,8 @@
       if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) {
         return '<span class="mut-tag warn">' + (u.interstitial === 'suspended' ? '疑似封禁' : '账号受限') + '</span>';
       }
-      if (t === 'idont') return '<span class="mut-tag">未回关对方</span>';
+      // v1.9.102：粉丝页「未回关对方」也是单方面未互关，与关注页「未回关」同用红底
+      if (t === 'idont') return '<span class="mut-tag real">未回关对方</span>';
       if (t === 'ever' || t === 'notback') {
         if (u.followingCount === 0) return '<span class="mut-tag warn">关注数0</span>';
         return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '未回关') + '</span>';
@@ -1514,16 +1515,16 @@
       // 全集页签：每行都要回答「这个人跟我是哪种关系」，不能含糊
       let rel;
       if (t === 'followers') {
-        rel = isMut ? '<span class="mut-tag">互关</span>'
-          : '<span class="mut-tag" title="对方关注了你，你没有回关">未回关对方</span>';
+        rel = isMut ? '<span class="mut-tag ok">互关</span>'
+          : '<span class="mut-tag real" title="对方关注了你，你没有回关">未回关对方</span>';
       } else if (t === 'following') {
-        rel = isMut ? '<span class="mut-tag">互关</span>'
+        rel = isMut ? '<span class="mut-tag ok">互关</span>'
           : (C.__mg.nb[sid]
             ? '<span class="mut-tag real" title="你关注了他，他没有回关你">未回关</span>'
             : '<span class="mut-tag" title="X 没有返回这个人的回关状态，不做推断">未知</span>');
       } else {
         // 其余页签（互关/全部）：只有真在互关集合里才标互关
-        rel = isMut ? '<span class="mut-tag">互关</span>' : '<span class="mut-tag">—</span>';
+        rel = isMut ? '<span class="mut-tag ok">互关</span>' : '<span class="mut-tag">—</span>';
       }
       // v1.9.100：蓝V徽章已统一移到 @ID 后面（所有页签都渲染，见 idBadge）。
       // 最右栏只保留关系标签——原来在这里徽章，但多个页签提前 return 时根本显示不出来，
@@ -1731,6 +1732,16 @@
     function render() {
       const box = mut('mutList'); if (!box) return;
       const r = filtered();
+      // v1.9.102：时段按钮点击后给出即时反馈——显示当前时段命中数。
+      // 之前列表和页签计数都不随时段变（计数用未筛选的 cls），点了像没反应。
+      const pc = mut('mutPeriodCount');
+      if (pc) {
+        const d0 = Number(period);
+        const label = isFinite(d0) && d0 > 0 ? ('近' + d0 + '天') : '全部';
+        const tot = Object.keys((ST && ST.following) || {}).length +
+          Object.keys((ST && ST.followers) || {}).length;
+        pc.textContent = ' ' + label + ' ' + r.list.length + '/' + tot;
+      }
       const total = Math.max(1, Math.ceil(r.list.length / PAGE_SIZE));
       page = Math.min(Math.max(0, page), total - 1);
       const rows = r.list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);

@@ -312,7 +312,8 @@ output { color: var(--blue-d); font-weight: 600; }
 .mut-card .mc-go { margin-top:11px; width:100%; font:inherit; font-size:12px; padding:6px 0;
   border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx); cursor:pointer; }
 .mut-card .mc-go:hover { border-color:var(--blue); color:var(--blue); }
-.mut-tag.real { border-color:#f4212e; color:#f4212e; }
+.mut-tag.ok { background:#e6f7f0; border-color:#8fd9b8; color:#0f8b5f; }
+.mut-tag.real { background:#fdecee; border-color:#f4a7ad; color:#c8102e; }
 .mut-tag.warn { border-color:#e6b800; color:#9a7000; }
 .mut-tag.star { border-color:#e6b800; color:#a87800; }
 .mut-empty { padding:24px 0; text-align:center; color:var(--tx2); font-size:12px; }
