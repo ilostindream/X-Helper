@@ -258,7 +258,28 @@ output { color: var(--blue-d); font-weight: 600; }
 }
 
 /* ===== v1.9.71 关系手帐（设置页内，纯后台） ===== */
-.mut-status { font-size:12px; color:var(--tx2); background:#f5f8fa; border-radius:8px; padding:8px 10px; margin:8px 0; }
+/* v1.9.103 操作通知栏：原来是浅灰 12px 小字，藏在按钮下面很难发现；
+   改成带「操作通知」标签 + 左侧色条的状态面板，并按结果分色，扫一眼就知道发生了什么。 */
+.mut-status {
+  --st-bg:#e9f4ff; --st-fg:#0b4f83; --st-line:#b6d9f7; --st-accent:#1d9bf0; --st-chip:#1d9bf0;
+  display:flex; align-items:flex-start; gap:10px; word-break:break-word;
+  font-size:13px; line-height:1.65; font-weight:600;
+  color:var(--st-fg); background:var(--st-bg);
+  border:1px solid var(--st-line); border-left:4px solid var(--st-accent);
+  border-radius:10px; padding:11px 13px; margin:10px 0 8px;
+  box-shadow:0 2px 8px rgba(29,155,240,.10);
+}
+.mut-status::before {
+  content:'操作通知'; flex:0 0 auto; white-space:nowrap;
+  font-size:11px; font-weight:700; letter-spacing:.3px; line-height:1.7;
+  color:#fff; background:var(--st-chip); border-radius:6px; padding:2px 7px;
+}
+.mut-status.is-error { --st-bg:#fff0f2; --st-fg:#a30d22; --st-line:#ffc9cf; --st-accent:#f4212e; --st-chip:#f4212e; animation:mut-status-flash .9s ease-in-out 2; }
+@keyframes mut-status-flash { 0%,100% { box-shadow:0 2px 8px rgba(244,33,46,.10); } 50% { box-shadow:0 0 0 4px rgba(244,33,46,.18); } }
+.mut-status.is-warn  { --st-bg:#fff9e8; --st-fg:#7a5600; --st-line:#f3dfa6; --st-accent:#e0a800; --st-chip:#b88000; }
+.mut-status.is-busy  { --st-bg:#eef3ff; --st-fg:#24458c; --st-line:#c7d5f7; --st-accent:#4b6fd8; --st-chip:#4b6fd8; }
+.mut-status.is-ok    { --st-bg:#e8f8f0; --st-fg:#0b6b49; --st-line:#b9e6d0; --st-accent:#0f9d68; --st-chip:#0f9d68; }
+.mut-status:empty { display:none; }
 .mut-tabs, .mut-bar, .mut-filters { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:8px 0; }
 .mut-tabs button, .mut-bar button { font:inherit; font-size:12px; padding:4px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
 .mut-tabs button.on, .mut-bar button.on { background:rgba(29,155,240,.12); border-color:var(--blue); color:var(--blue); font-weight:600; }

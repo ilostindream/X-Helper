@@ -1355,7 +1355,20 @@
         chrome.storage.local.get([MUT_KEY], (r) => { ST = (r && r[MUT_KEY]) || null; if (cb) cb(ST); });
       } catch (e) { ST = null; if (cb) cb(null); }
     }
-    function setStatusText(t) { const el = mut('mutStatus'); if (el) el.textContent = t || ''; }
+    // v1.9.103：通知栏按内容分色——错误红、提醒黄、进行中蓝、结果绿。
+    // 只改文本和 class，不注入 HTML，避免把接口返回的消息当代码执行。
+    function setStatusText(t) {
+      const el = mut('mutStatus'); if (!el) return;
+      const s = String(t || '');
+      el.textContent = s;
+      let state = 'info';
+      if (/失败|错误|中断|没有找到|未找到|打不开|无法|异常/.test(s)) state = 'error';
+      else if (/正在|已发出|进行中|检测中|补查中|补读|请稍候/.test(s)) state = 'busy';
+      else if (/本次读到|完成|成功|就绪|已识别/.test(s)) state = 'ok';
+      else if (/被截断|请先|可能|注意|限流|谨慎/.test(s)) state = 'warn';
+      el.className = 'mut-status is-' + state;
+      if (el.setAttribute) el.setAttribute('data-state', state);
+    }
 
     function indexUsers(list) {
       const out = {};
@@ -1506,11 +1519,12 @@
       if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) {
         return '<span class="mut-tag warn">' + (u.interstitial === 'suspended' ? '疑似封禁' : '账号受限') + '</span>';
       }
-      // v1.9.102：粉丝页「未回关对方」也是单方面未互关，与关注页「未回关」同用红底
+      // v1.9.103：两个方向的单方面未互关，文案要对仗、不能都叫「未回关」：
+      // 粉丝页＝我未回关对方（「未回关对方」）；关注页＝对方未回关我（「对方未回关」）。
       if (t === 'idont') return '<span class="mut-tag real">未回关对方</span>';
       if (t === 'ever' || t === 'notback') {
         if (u.followingCount === 0) return '<span class="mut-tag warn">关注数0</span>';
-        return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '未回关') + '</span>';
+        return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '对方未回关') + '</span>';
       }
       // 全集页签：每行都要回答「这个人跟我是哪种关系」，不能含糊
       let rel;
@@ -1520,7 +1534,7 @@
       } else if (t === 'following') {
         rel = isMut ? '<span class="mut-tag ok">互关</span>'
           : (C.__mg.nb[sid]
-            ? '<span class="mut-tag real" title="你关注了他，他没有回关你">未回关</span>'
+            ? '<span class="mut-tag real" title="你关注了他，他没有回关你">对方未回关</span>'
             : '<span class="mut-tag" title="X 没有返回这个人的回关状态，不做推断">未知</span>');
       } else {
         // 其余页签（互关/全部）：只有真在互关集合里才标互关

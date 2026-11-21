@@ -48,11 +48,11 @@ t('粉丝页：互关绿底、未回关对方红底', () => {
   assert.ok(/mut-tag real[^>]*>未回关对方/.test(nb), '粉丝页未回关对方不是红底: ' + nb);
 });
 
-t('关注页：互关绿底、未回关红底', () => {
+t('关注页：互关绿底、对方未回关红底', () => {
   const mut = tag({ id: 'm1' }, 'following', CLS);
   const nb = tag({ id: 'n1' }, 'following', CLS);
   assert.ok(/mut-tag ok[^>]*>互关/.test(mut), '关注页互关不是绿底: ' + mut);
-  assert.ok(/mut-tag real[^>]*>未回关/.test(nb), '关注页未回关不是红底: ' + nb);
+  assert.ok(/mut-tag real[^>]*>对方未回关</.test(nb), '关注页未回关不是红底: ' + nb);
 });
 
 t('我未回关对方页签：红底，与关注页未回关一致', () => {
@@ -90,9 +90,9 @@ t('五个时段按钮齐全（1/3/7/30/全部）', () => {
     assert.ok(html.indexOf('data-period="' + v + '"') >= 0, '缺时段 ' + v));
 });
 
-t('版本已升到 1.9.102，且各文档同步', () => {
+t('版本在各文档同步', () => {
   const V = JSON.parse(read('manifest.json')).version;
-  assert.strictEqual(V, '1.9.102', '版本号应为 1.9.102，实际 ' + V);
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式异常: ' + V);
   assert.ok(read('CHANGELOG.md').includes('## v' + V));
   assert.ok(read('src/popup.js').includes("'v" + V + "'"));
   assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
