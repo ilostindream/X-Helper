@@ -961,6 +961,11 @@
     // "Tue May 19 20:21:32 +0000 2009"）。解析成毫秒时间戳存，读不到就留 null（不猜）。
     const caStr = String(C.created_at || L.created_at || '');
     const caTs = caStr ? Date.parse(caStr) : NaN;
+    // v1.9.101：受限标记随接口版本换位置——新结构在 profile_metadata.profile_interstitial_type，
+    // 部分 GraphQL 响应与 v1.1 列表接口直接放在顶层 / legacy。只读第一处会让
+    // 「疑似封号/受限」在走 v1.1 的粉丝列表里永远 0 命中（上游有标记也读不到）。
+    const interstitial = (r.profile_metadata && r.profile_metadata.profile_interstitial_type)
+      || r.profile_interstitial_type || L.profile_interstitial_type || '';
     return {
       id,
       handle: String(C.screen_name || L.screen_name || ''),
@@ -973,7 +978,7 @@
       followers: typeof RC.followers === 'number' ? RC.followers
         : (typeof L.followers_count === 'number' ? L.followers_count : null),
       followedBy: fb === null || fb === undefined ? null : !!fb,
-      interstitial: String((r.profile_metadata && r.profile_metadata.profile_interstitial_type) || ''),
+      interstitial: String(interstitial),
       followingCount: typeof RC.following === 'number' ? RC.following
         : (typeof L.friends_count === 'number' ? L.friends_count : null),
       // v1.9.79：发推总数（statuses_count）。注意关系列表**不返回**「最后一次发推时间」，
@@ -1027,10 +1032,14 @@
     if (!u || typeof u !== 'object') return null;
     const id = String(u.id_str || u.id || '');
     if (!id) return null;
-    const n = mutNorm({
-      rest_id: id,
-      core: { rest_id: id, screen_name: u.screen_name, name: u.name, created_at: u.created_at },
-      legacy: u,
+      // v1.9.101：v1.1 的受限标记可能直接挂在用户对象上，也会被 mutNorm 从 legacy 读到；
+      // 若有独立的顶层 profile_interstitial_type 则显式透传，避免漏采。
+      const n = mutNorm({
+        rest_id: id,
+        core: { rest_id: id, screen_name: u.screen_name, name: u.name, created_at: u.created_at },
+        legacy: u,
+        profile_metadata: u.profile_metadata,
+        profile_interstitial_type: u.profile_interstitial_type,
       is_blue_verified: (typeof u.is_blue_verified === 'boolean') ? u.is_blue_verified : undefined,
       // v1.9.94：v1.1 的认证字段有三个位置，漏一个就会「粉丝列表全员非蓝V」
       ext_is_blue_verified: (typeof u.ext_is_blue_verified === 'boolean') ? u.ext_is_blue_verified : undefined,

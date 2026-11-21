@@ -1240,7 +1240,7 @@
     const PAGE_SIZE = 50;
     const TABS = { following: '关注', followers: '粉丝', mutual: '互相关注', notback: '对方未回关我', idont: '我未回关对方', ever: '曾互关，现已取关我' };
     let tab = 'following', period = 7, query = '', page = 0;
-    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, old10y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false, gentle: false };
+    let verify = { blue: false, other: false, none: false, protect48: false, ff10000: false, ff5000: false, ff2000: false, acc1y: false, acc3y: false, old15y: false, suspect: false, inactive1y: false, reply10: false, reply0: false, gentle: false };
     let selected = new Set(), ST = null, xTabId = null;
     // v1.9.94：自动补查本页「最后发推时间 / 互动次数」。
     // 这两个字段列表接口根本不返回，必须逐个人查一次；原来只有勾了「超过 1 年未更新」
@@ -1254,6 +1254,14 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
     const mut = (id) => $(id);
+    // v1.9.101：与 mutual.js 同口径——firstSeen（本地历史首次出现）优先，
+    // detectedAt 仅作旧数据兜底。旧版每轮覆写 detectedAt 会让 48h 保护清空列表。
+    const seenAt = (u) => {
+      const f = u && u.firstSeen, d = u && u.detectedAt;
+      if (typeof f === 'number' && f > 0) return f;
+      if (typeof d === 'number' && d > 0) return d;
+      return 0;
+    };
 
     // v1.9.78：注册时间显示成「注册 2015-05」，读不到返回空串（不显示假日期）
     const regText = (u) => {
@@ -1411,7 +1419,9 @@
       const d = Number(period);
       if (isFinite(d) && d > 0) {
         const since = Date.now() - d * DAY;
-        list = list.filter((u) => (u.detectedAt || u.firstSeen || 0) >= since);
+        // v1.9.101：统一用 seenAt（firstSeen 优先），避免 detectedAt 每轮被覆写
+        // 让「查询时段」退化成「只看本次扫描」。
+        list = list.filter((u) => seenAt(u) >= since);
       }
       const o = verify;
       // 粉丝数上限筛选：勾多个时取最严格（最小）的阈值。
@@ -1422,14 +1432,23 @@
       if (o.ff5000) caps.push(1000);
       if (o.ff2000) caps.push(500);
       const fanCap = caps.length ? Math.min.apply(null, caps) : 0;
-      const accCut = o.acc1y ? Date.now() - 365 * DAY : 0;
-      let oldYears = 0;
-      if (o.old10y) oldYears = Math.max(oldYears, 10);
-      if (o.old15y) oldYears = Math.max(oldYears, 15);
+      // v1.9.101：「注册不足 N 年」合并计算，同时勾选取更宽松的 3 年；按日历减年，
+      // 避免 365 天近似在闰年累积误差。原「注册超过 10 年」已改为「注册不足 3 年」。
+      const tNow = Date.now();
+      let newYears = 0;
+      if (o.acc1y) newYears = Math.max(newYears, 1);
+      if (o.acc3y) newYears = Math.max(newYears, 3);
+      let accCut = 0;
+      if (newYears) {
+        const ad = new Date(tNow);
+        ad.setFullYear(ad.getFullYear() - newYears);
+        accCut = ad.getTime();
+      }
+      // 老号档只剩「超过 15 年」
       let oldCut = 0;
-      if (oldYears) {
-        const od = new Date(Date.now());
-        od.setFullYear(od.getFullYear() - oldYears);
+      if (o.old15y) {
+        const od = new Date(tNow);
+        od.setFullYear(od.getFullYear() - 15);
         oldCut = od.getTime();
       }
       const wantAll = !o.blue && !o.other && !o.none;
@@ -1451,7 +1470,7 @@
           if (o.reply10 && !(u.replyN > 10)) return false;
           if (o.reply0 && u.replyN !== 0) return false;
         }
-        if (o.protect48 && (u.detectedAt || u.firstSeen || 0) > Date.now() - 2 * DAY) return false;
+        if (o.protect48 && seenAt(u) > Date.now() - 2 * DAY) return false;
         if (wantAll) return true;
         const blue = !!u.blue, vr = !!u.verified;
         return (o.blue && blue) || (o.other && vr && !blue) || (o.none && !blue && !vr);
@@ -1459,7 +1478,7 @@
       const q = String(query || '').trim().toLowerCase();
       if (q) list = list.filter((u) => String(u.handle || '').toLowerCase().indexOf(q) >= 0 ||
         String(u.name || '').toLowerCase().indexOf(q) >= 0);
-      list.sort((a, b) => (b.detectedAt || b.firstSeen || 0) - (a.detectedAt || a.firstSeen || 0));
+      list.sort((a, b) => seenAt(b) - seenAt(a));
       // hasActivity：这批结果里有多少人带最后发推时间——空态要据此区分「没查」和「真的没有」
       // hasRep：其中有没有真正统计过回复往来的记录（含回复的时间线可能拿不到）
       const hasActivity = Object.keys(act).length > 0;
@@ -1731,9 +1750,9 @@
       let html = '';
       if (!rows.length) {
         let tip = ST && ST.lastScanAt ? '这个筛选下没有数据' : '尚未检测，点上方「开始检测」即可列出全部关系';
-        if (verify.acc1y && verify.old15y) {
-          // v1.9.80：两个注册时间条件互斥，勾在一起必然是空集，说清楚免得以为坏了
-          tip = '「注册不足 1 年」和「注册超过 15 年」不可能同时成立，去掉其中一个再看';
+        if ((verify.acc1y || verify.acc3y) && verify.old15y) {
+          // v1.9.101：「注册不足 1/3 年」与「注册超过 15 年」互斥，勾选必然空集
+          tip = '「注册不足 1 年 / 3 年」和「注册超过 15 年」不可能同时成立，去掉其中一个再看';
         } else if (verify.inactive1y && !r.hasActivity) {
           // v1.9.81：最后发推时间要靠深度检测补查，没查过时列表里根本没有这个字段
           tip = '「超过 1 年未更新」要先补查最后发推时间：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）';
@@ -1770,7 +1789,13 @@
         } else if ((verify.reply10 || verify.reply0) && r.hasRep && ST && ST.lastScanAt) {
           tip = '已补查的账号里没有符合互动次数条件的。注意只统计对方最近约 40 条动态，更早的往来不算；' +
             '想看更多请重新检测（每次最多补查 150 个）';
-        } else if ((verify.acc1y || verify.old15y) && ST && ST.lastScanAt) {
+        } else if (verify.suspect && ST && ST.lastScanAt) {
+          // v1.9.101：筛选只认 X 主动返回的受限标记；关注/粉丝列表接口大多不带这个字段，
+          // 0 命中是常态而非「没有受限账号」，必须说清楚，否则看起来像筛选坏了。
+          tip = '这个筛选只认 X 自己返回的账号受限标记（suspended / fake_account / timeout）。' +
+            'X 的关注/粉丝列表通常不返回该字段，因此这里为 0 不代表列表里没有受限账号；' +
+            '若有人在列表里被标成「账号受限/疑似封禁」，重新检测后就会出现在这里。';
+        } else if ((verify.acc1y || verify.acc3y || verify.old15y) && ST && ST.lastScanAt) {
           // v1.9.78：注册时间是新加的字段，旧版本扫描的结果里没有，别让用户误以为「真的没有」
           const hasDate = (r.cls.all || []).some((x) => typeof x.createdAt === 'number');
           tip = hasDate ? '这个筛选下没有符合注册时间条件的账号'
@@ -2066,7 +2091,7 @@
     });
     [['mutFBlue', 'blue'], ['mutFOther', 'other'], ['mutFNone', 'none'], ['mutF48', 'protect48'],
       ['mutFF10k', 'ff10000'], ['mutFF5k', 'ff5000'], ['mutFF2k', 'ff2000'],
-      ['mutFAcc1y', 'acc1y'], ['mutFOld10y', 'old10y'], ['mutFOld15y', 'old15y'], ['mutFSuspect', 'suspect'],
+      ['mutFAcc1y', 'acc1y'], ['mutFAcc3y', 'acc3y'], ['mutFOld15y', 'old15y'], ['mutFSuspect', 'suspect'],
       ['mutFIdle1y', 'inactive1y'], ['mutFReply10', 'reply10'], ['mutFReply0', 'reply0']].forEach(([id, key]) => {
       mut(id).addEventListener('change', (e) => {
         verify[key] = e.target.checked; page = 0;

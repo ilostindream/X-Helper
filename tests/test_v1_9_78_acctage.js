@@ -177,8 +177,9 @@ t('protect48 与注册筛选互不干扰', () => {
 
 console.log('\n== 4. 设置页与核心库口径一致 ==');
 
-t('options.js 有 accCut 且判断同样严格', () => {
-  assert.ok(/const accCut = o\.acc1y \? Date\.now\(\) - 365 \* DAY : 0/.test(opts), '设置页缺少 accCut');
+t('options.js 有 accCut 且判断同样严格（v1.9.101 改为日历法减年）', () => {
+  assert.ok(/let accCut = 0;\s*if \(newYears\)/.test(opts), '设置页缺少 accCut 计算');
+  assert.ok(/ad\.setFullYear\(ad\.getFullYear\(\) - newYears\)/.test(opts), '设置页未按日历法减年');
   assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt > accCut/.test(opts), '设置页判断口径不一致');
 });
 

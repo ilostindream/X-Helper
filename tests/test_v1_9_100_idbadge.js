@@ -103,8 +103,9 @@ t('徽章尺寸收窄到 14px 贴合行高', () => {
 });
 
 console.log('\n== 4. 版本 ==');
-t('manifest 升到 1.9.100', () => {
-  assert.strictEqual(man.version, '1.9.100');
+t('manifest 版本号有效且文档已同步', () => {
+  assert.ok(/^1\.9\.\d+$/.test(man.version), '版本号格式不对');
+  assert.ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'CHANGELOG.md'), 'utf8').includes('## v' + man.version), '更新日志缺少当前版本');
 });
 
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败\n');

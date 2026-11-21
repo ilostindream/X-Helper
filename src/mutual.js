@@ -125,7 +125,14 @@
     const d = Number(days);
     if (!isFinite(d) || d <= 0) return list.slice();
     const since = (now || Date.now()) - d * DAY;
-    return list.filter((u) => (u.detectedAt || u.firstSeen || 0) >= since);
+    // v1.9.101：统一走「firstSeen 优先」。这里内联而不调 seenAt()——本函数会被
+    // 测试单独切片加载，调用切片外的函数会 ReferenceError；口径与 seenAt 保持一致。
+    return list.filter((u) => {
+      const f = u && u.firstSeen, d = u && u.detectedAt;
+      const at = (typeof f === 'number' && f > 0) ? f
+        : (typeof d === 'number' && d > 0 ? d : 0);
+      return at >= since;
+    });
   }
 
   // 一次算好所有切点（每个账号只比大小，不重复算日期）
@@ -138,17 +145,24 @@
     // v1.9.98：5000/2000 阈值下调为 1000/500（内部 key 沿用历史名，不改）。
     if (o.ff5000) caps.push(1000);
     if (o.ff2000) caps.push(500);
-    // v1.9.78 注册时间筛选：只留注册不足 1 年的新号；注册时间读不到（null）的排除，
-    // 否则「小于 1 年」会把老号也算进来。
-    // v1.9.80 注册超过 N 年（老号）：勾多个取最老（最严格）的阈值；
-    // 按日历减年，避免用 365 天近似累积出几天误差
-    let oldYears = 0;
-    if (o.old10y) oldYears = Math.max(oldYears, 10);
-    if (o.old15y) oldYears = Math.max(oldYears, 15);
-    let oldCut = 0;
-    if (oldYears) {
+    // v1.9.78 注册时间筛选：只留注册不足 N 年的新号；注册时间读不到（null）的排除，
+    // 否则「小于 N 年」会把老号也算进来。
+    // v1.9.101 原「注册超过 10 年」改为「注册不足 3 年」，与「不足 1 年」合并计算，
+    // 同时勾选取更宽松的 3 年。按日历减年，避免用 365 天近似累积出几天误差。
+    let newYears = 0;
+    if (o.acc1y) newYears = Math.max(newYears, 1);
+    if (o.acc3y) newYears = Math.max(newYears, 3);
+    let accCut = 0;
+    if (newYears) {
       const d = new Date(t);
-      d.setFullYear(d.getFullYear() - oldYears);
+      d.setFullYear(d.getFullYear() - newYears);
+      accCut = d.getTime();
+    }
+    // 老号档只剩「超过 15 年」
+    let oldCut = 0;
+    if (o.old15y) {
+      const d = new Date(t);
+      d.setFullYear(d.getFullYear() - 15);
       oldCut = d.getTime();
     }
     // v1.9.81「超过 1 年未更新」：靠深度检测拿到的 lastActive（最后一条推文时间）。
@@ -156,7 +170,7 @@
     return {
       o, t,
       cap: caps.length ? Math.min.apply(null, caps) : 0,
-      accCut: o.acc1y ? t - 365 * DAY : 0,
+      accCut,
       oldCut,
       idleCut: o.inactive1y ? t - 365 * DAY : 0,
       // v1.9.82「回复互动」：次数 = 对方主动（回复/@我）+ 我主动（我回复/@他）。
@@ -169,6 +183,15 @@
       all: !o.blue && !o.other && !o.none
     };
   }
+  // v1.9.101：关系首次进入结果集的时间。优先 firstSeen（本地历史首次出现时间），
+  // detectedAt 只作旧数据兜底——旧版每轮扫描都把它覆写成 now，拿它判「近 48 小时」
+  // 会把所有账号都过滤掉，查询时段 1/3/7 天也因此全部失真。
+  function seenAt(u) {
+    const f = u && u.firstSeen, d = u && u.detectedAt;
+    if (typeof f === 'number' && f > 0) return f;
+    if (typeof d === 'number' && d > 0) return d;
+    return 0;
+  }
   // 单账号判定。skipDeep=true 时跳过「最后发推」「互动次数」这两条——深度检测还在
   // 排队查它，此时字段必然未知，若照常判会把它全排除掉，导致永远没有候选。
   function verifyMatch(u, c, skipDeep) {
@@ -176,7 +199,7 @@
     if (c.accCut && !(typeof u.createdAt === 'number' && u.createdAt > c.accCut)) return false;
     if (c.oldCut && !(typeof u.createdAt === 'number' && u.createdAt < c.oldCut)) return false;
     if (c.suspect && RESTRICTED.indexOf(u.interstitial) < 0) return false;
-    if (c.o.protect48 && (u.detectedAt || u.firstSeen || 0) > c.t - 2 * DAY) return false;
+    if (c.o.protect48 && seenAt(u) > c.t - 2 * DAY) return false;
     if (c.idleCut && !skipDeep) {
       const ts = typeof u.lastActive === 'number' ? u.lastActive : null;
       if (ts === null) return false;                 // 没查过的一律排除，不猜
@@ -228,7 +251,7 @@
     if (q) out = out.filter((u) =>
       String(u.handle || '').toLowerCase().indexOf(q) >= 0 ||
       String(u.name || '').toLowerCase().indexOf(q) >= 0);
-    out.sort((a, b) => (b.detectedAt || b.firstSeen || 0) - (a.detectedAt || a.firstSeen || 0));
+    out.sort((a, b) => seenAt(b) - seenAt(a));
     return out;
   }
 
@@ -418,7 +441,9 @@
         const u = list[i];
         if (!ST.seen[u.id]) ST.seen[u.id] = now;
         u.firstSeen = ST.seen[u.id];
-        u.detectedAt = now;
+        // v1.9.101：detectedAt 是「这次进入结果集的时间」，只在首次写入。
+        // 旧版每轮覆盖成 now，导致 48h 保护把全部账号判成新记录而清空列表。
+        if (!u.detectedAt) u.detectedAt = u.firstSeen;
       }
     }
     stamp(fol); stamp(fan);
