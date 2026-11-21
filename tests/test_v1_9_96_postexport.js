@@ -196,8 +196,13 @@ t('设置页有原创归档说明', () => {
   assert.ok(optHtml.indexOf('原创推文归档') !== -1);
 });
 
-t('版本断言：manifest 与本文测试版本一致', () => {
-  assert.equal(man.version, '1.9.97');
+t('版本断言：文档与 manifest 版本同步', () => {
+  // 动态读 manifest，避免每次升版都要手改本测试（项目约定：版本断言不硬编码）
+  const V = man.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺当前版本');
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), 'popup 更新说明缺当前版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 缺当前版本');
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail);

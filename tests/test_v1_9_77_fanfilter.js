@@ -1,4 +1,5 @@
-// v1.9.77 回归：关系手帐筛选新增「粉丝少于 5000 / 2000」
+// v1.9.77 回归：关系手帐筛选「粉丝少于 1万 / 1000 / 500」
+// v1.9.98：原 5000/2000 阈值下调为 1000/500（内部 key ff5000/ff2000 沿用历史名）。
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
@@ -25,10 +26,10 @@ function slice(src, start, end) {
 
 console.log('\n== 1. UI 上有这两个选项 ==');
 
-t('设置页出现「粉丝少于 1 万 / 5000 / 2000」三个复选框', () => {
+t('设置页出现「粉丝少于 1 万 / 1000 / 500」三个复选框', () => {
   assert.ok(/id="mutFF10k"[^>]*>\s*粉丝少于 1 万/.test(html), '缺少 1 万选项');
-  assert.ok(/id="mutFF5k"[^>]*>\s*粉丝少于 5000/.test(html), '缺少 5000 选项');
-  assert.ok(/id="mutFF2k"[^>]*>\s*粉丝少于 2000/.test(html), '缺少 2000 选项');
+  assert.ok(/id="mutFF5k"[^>]*>\s*粉丝少于 1000/.test(html), '缺少 1000 选项');
+  assert.ok(/id="mutFF2k"[^>]*>\s*粉丝少于 500/.test(html), '缺少 500 选项');
 });
 
 t('筛选区在 flex-wrap 容器里，新增项会自动换行不撑破', () => {
@@ -60,12 +61,13 @@ function makeFilter() {
   vm.runInContext(PURE + '\nthis.__f = filterVerify;', ctx);
   return ctx.__f;
 }
+// v1.9.98：数据围绕新阈值 1000/500 设计，保持下方期望结果字符串不变
 const users = [
   { id: 'a', followers: 100, blue: false, verified: false },
-  { id: 'b', followers: 1999, blue: false, verified: false },
-  { id: 'c', followers: 2000, blue: false, verified: false },
-  { id: 'd', followers: 4999, blue: false, verified: false },
-  { id: 'e', followers: 5000, blue: false, verified: false },
+  { id: 'b', followers: 499, blue: false, verified: false },
+  { id: 'c', followers: 500, blue: false, verified: false },
+  { id: 'd', followers: 999, blue: false, verified: false },
+  { id: 'e', followers: 1000, blue: false, verified: false },
   { id: 'f', followers: 50000, blue: false, verified: false },
   { id: 'g', followers: null, blue: false, verified: false }
 ];
@@ -76,12 +78,12 @@ t('不勾选时不影响结果（未知粉丝数也保留）', () => {
   assert.strictEqual(ids(f(users, {}, 1e12)), 'a,b,c,d,e,f,g');
 });
 
-t('粉丝少于 5000：严格小于，等于 5000 被排除，未知被排除', () => {
+t('粉丝少于 1000：严格小于，等于 1000 被排除，未知被排除', () => {
   const f = makeFilter();
   assert.strictEqual(ids(f(users, { ff5000: true }, 1e12)), 'a,b,c,d');
 });
 
-t('粉丝少于 2000：2000 被排除', () => {
+t('粉丝少于 500：500 被排除', () => {
   const f = makeFilter();
   assert.strictEqual(ids(f(users, { ff2000: true }, 1e12)), 'a,b');
 });
@@ -92,7 +94,7 @@ t('粉丝少于 1 万：等于 10000 被排除', () => {
   assert.strictEqual(ids(f(list, { ff10000: true }, 1e12)), 'a,b,c,d,e,h');
 });
 
-t('勾多个时取最严格的 2000', () => {
+t('勾多个时取最严格的 500', () => {
   const f = makeFilter();
   assert.strictEqual(ids(f(users, { ff10000: true, ff5000: true, ff2000: true }, 1e12)), 'a,b');
   assert.strictEqual(ids(f(users, { ff10000: true, ff2000: true }, 1e12)), 'a,b');

@@ -124,9 +124,12 @@ t('候选仍然遵守其它筛选条件', () => {
   const c = makeCore();
   const got = ids(c.deepCandidates(list, { inactive1y: true, ff5000: true }, {}, NOW));
   assert.strictEqual(got, 'noTweet,unknown,nullish,stale1,staleEdge,exact,recent');
+  // v1.9.98：ff2000 阈值由 2000 下调为 500，粉丝 900 应被排除，粉丝 <500 的保留。
   const got2 = ids(c.deepCandidates(list, { ff2000: true }, {}, NOW));
-  assert.ok(has(got2, 'recent'), '粉丝 900 应保留');
-  assert.ok(has(got2, 'staleEdge'), '粉丝 900 应保留');
+  assert.ok(!has(got2, 'recent'), '粉丝 900 超过新阈值 500，应被排除');
+  assert.ok(!has(got2, 'staleEdge'), '粉丝 900 超过新阈值 500，应被排除');
+  assert.ok(has(got2, 'stale1'), '粉丝 300 应保留');
+  assert.ok(has(got2, 'noTweet'), '粉丝 20 应保留');
 });
 
 t('TTL 内刚查过的跳过，过期的重查', () => {

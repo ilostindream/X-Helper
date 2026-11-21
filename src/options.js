@@ -1417,9 +1417,10 @@
       // 粉丝数上限筛选：勾多个时取最严格（最小）的阈值。
       // 粉丝数读不到（null/undefined）的一律排除，避免把大号混进「小号」结果里。
       const caps = [];
+      // v1.9.98：5000/2000 阈值下调为 1000/500（内部 key ff5000/ff2000 沿用历史名，不改）。
       if (o.ff10000) caps.push(10000);
-      if (o.ff5000) caps.push(5000);
-      if (o.ff2000) caps.push(2000);
+      if (o.ff5000) caps.push(1000);
+      if (o.ff2000) caps.push(500);
       const fanCap = caps.length ? Math.min.apply(null, caps) : 0;
       const accCut = o.acc1y ? Date.now() - 365 * DAY : 0;
       let oldYears = 0;
