@@ -75,32 +75,33 @@ const tctx = {};
 vm.createContext(tctx);
 // tagFor 里用到 esc()（蓝V 徽章的 title 转义），vm 上下文补一个最小实现
 vm.runInContext('function esc(s){return String(s==null?"":s);}', tctx);
-vm.runInContext(TAG + '\nthis.__t = tagFor;', tctx);
+// v1.9.100：徽章移到 @ID 后，tagFor 只返回关系标签；徽章由同一切片里的 idBadge() 提供
+vm.runInContext(TAG + '\nthis.__t = tagFor; this.__badge = idBadge;', tctx);
 const tag = tctx.__t;
+const badge = tctx.__badge;
 const CLS = { mutual: [{ id: 'm1' }], notback: [{ id: 'n1' }], idont: [{ id: 'i1' }] };
 
-t('粉丝页：蓝V + 未回关对方 两个标签都在', () => {
-  const h = tag({ id: 'i1', blue: true }, 'followers', CLS);
-  assert.ok(h.indexOf('mut-vb') >= 0, '粉丝列表没标蓝V：' + h);
-  assert.ok(h.indexOf('未回关对方') >= 0, '关系标签丢了：' + h);
+t('粉丝页：蓝V + 未回关对方 两处都在（徽章在ID后、关系在最右）', () => {
+  const u = { id: 'i1', blue: true };
+  assert.ok(badge(u).indexOf('mut-vb') >= 0, '粉丝列表没标蓝V：' + badge(u));
+  assert.ok(tag(u, 'followers', CLS).indexOf('未回关对方') >= 0, '关系标签丢了');
 });
 
-t('粉丝页：蓝V + 互关 两个标签都在', () => {
-  const h = tag({ id: 'm1', blue: true }, 'followers', CLS);
-  assert.ok(h.indexOf('mut-vb') >= 0 && h.indexOf('互关') >= 0, '得到 ' + h);
+t('粉丝页：蓝V + 互关 两处都在', () => {
+  const u = { id: 'm1', blue: true };
+  assert.ok(badge(u).indexOf('mut-vb') >= 0 && tag(u, 'followers', CLS).indexOf('互关') >= 0, '得到 ' + badge(u));
 });
 
 t('非蓝V 的粉丝不显示蓝V', () => {
-  assert.ok(tag({ id: 'i1' }, 'followers', CLS).indexOf('mut-vb') < 0, '把普通账号标成了蓝V');
+  assert.strictEqual(badge({ id: 'i1' }), '', '把普通账号标成了蓝V');
 });
 
 t('企业认证在粉丝页也显示（没有蓝V 时）', () => {
-  const h = tag({ id: 'i1', verified: true }, 'followers', CLS);
-  assert.ok(h.indexOf('mut-vb gold') >= 0, '企业认证没显示（应为金色徽章）：' + h);
+  assert.ok(badge({ id: 'i1', verified: true }).indexOf('mut-vb gold') >= 0, '企业认证没显示（应为金色徽章）');
 });
 
 t('蓝V 用 X 官方徽章图形，不再是文字胶囊', () => {
-  const h = tag({ id: 'i1', blue: true }, 'followers', CLS);
+  const h = badge({ id: 'i1', blue: true });
   assert.ok(/<svg class="mut-vb"/.test(h), '不是内联 SVG 徽章：' + h);
   assert.ok(/viewBox="0 0 22 22"/.test(h), '徽章尺寸不对：' + h);
   assert.ok(h.indexOf('>蓝V<') < 0, '还在用文字胶囊');
@@ -115,7 +116,8 @@ console.log('\n== 4. 版本 ==');
 t('版本已升到 1.9.93', () => {
   const man = JSON.parse(read('manifest.json'));
   const V = man.version;
-  assert.ok(V >= '1.9.93', '版本未升: ' + V);
+  const vn = V.split('.').map(Number);
+  assert.ok(vn[0] > 1 || (vn[0] === 1 && vn[1] > 9) || (vn[0] === 1 && vn[1] === 9 && vn[2] >= 93), '版本未升: ' + V);
   assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺当前版本');
   assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺当前版本');
 });

@@ -179,7 +179,8 @@ t('X 页面注入脚本未被改动（不违反零 UI 注入）', () => {
 console.log('\n== 5. 版本 ==');
 
 t('版本已升到 1.9.95', () => {
-  assert.ok(man.version >= '1.9.95', '版本未升: ' + man.version);
+  const vn = man.version.split('.').map(Number);
+  assert.ok(vn[0] > 1 || (vn[0] === 1 && vn[1] > 9) || (vn[0] === 1 && vn[1] === 9 && vn[2] >= 95), '版本未升: ' + man.version);
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail);

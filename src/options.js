@@ -1506,12 +1506,10 @@
         // 其余页签（互关/全部）：只有真在互关集合里才标互关
         rel = isMut ? '<span class="mut-tag">互关</span>' : '<span class="mut-tag">—</span>';
       }
-      // v1.9.92：「蓝V」和「关系」是两件事，不能互相顶掉——蓝V 里既有互关的，
-      // 也有没回关我的。所以徽标单独一枚，和关系标签并排显示。
-      let badge = '';
-      if (u.blue) badge = vbIcon('X 蓝V 认证');
-      else if (u.verified) badge = vbIcon('X 认证账号', true);
-      return badge ? '<span class="mut-tags">' + rel + badge + '</span>' : rel;
+      // v1.9.100：蓝V徽章已统一移到 @ID 后面（所有页签都渲染，见 idBadge）。
+      // 最右栏只保留关系标签——原来在这里徽章，但多个页签提前 return 时根本显示不出来，
+      // 且和 ID 后的徽章重复。蓝V 与关系仍是两件事，只是分开放：ID 后看认证、最右看关系。
+      return rel;
     }
     // X 官方蓝V 徽章（22×22 的八角星 + 白勾）。内联 SVG：不加载外部图片、
     // 不发请求、不受 CSP 限制，颜色用 X 的品牌蓝 #1d9bf0。
@@ -1532,6 +1530,16 @@
       return '<span class="mut-vbwrap" title="' + esc(title || 'X 蓝V 认证') + '">' +
         '<svg class="mut-vb' + (gold ? ' gold' : '') + '" viewBox="0 0 22 22" aria-hidden="true">' +
         '<path d="' + VB_PATH + '"/></svg></span>';
+    }
+    // v1.9.100：认证徽章统一放到 @ID 后面（X 官方「名字后跟徽章」的原生位置）。
+    // 原来只在最右栏 tagFor() 里显示，但那个函数在「未回关/已取关/未回关对方/特别」
+    // 等页签会提前 return，压根走不到徽章逻辑——所以那些列表一个蓝V都看不到。
+    // 放到 ID 后这一行所有页签都渲染，才能真正做到「所有列表都有」。
+    function idBadge(u) {
+      if (!u) return '';
+      const ico = u.blue ? vbIcon('X 蓝V 认证')
+        : (u.verified ? vbIcon('X 认证账号', true) : '');
+      return ico ? '<span class="mut-idbadge">' + ico + '</span>' : '';
     }
     // ===== v1.9.86：头像/昵称 → 打开 X 主页；悬停 → 简介卡 =====
     // 简介卡全部用本地已存字段（bio / 粉丝 / 关注 / 注册 / 最后更新），
@@ -1778,7 +1786,7 @@
           (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-card="' +
             esc(u.id) + '" data-h="' + esc(u.handle || '') + '">' : '') +
           '<div class="who"><b data-card="' + esc(u.id) + '" data-h="' + esc(u.handle || '') +
-          '" title="点击打开 @' + esc(u.handle || u.id) + ' 的主页">@' + esc(u.handle || u.id) + '</b><span>' + esc(u.name || '') +
+          '" title="点击打开 @' + esc(u.handle || u.id) + ' 的主页">@' + esc(u.handle || u.id) + idBadge(u) + '</b><span>' + esc(u.name || '') +
           (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
           tagFor(u, tab, r.cls) +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +

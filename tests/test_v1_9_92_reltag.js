@@ -33,8 +33,10 @@ const ctx = {};
 vm.createContext(ctx);
 // tagFor 里用到 esc()（蓝V 徽章的 title 转义），vm 上下文补一个最小实现
 vm.runInContext('function esc(s){return String(s==null?"":s);}', ctx);
-vm.runInContext(TAG + '\nthis.__t = tagFor;', ctx);
+// v1.9.100：徽章移到 @ID 后，tagFor 只返回关系标签；徽章由同一切片里的 idBadge() 提供
+vm.runInContext(TAG + '\nthis.__t = tagFor; this.__badge = idBadge;', ctx);
 const tag = ctx.__t;
+const badge = ctx.__badge;
 
 // 最小 classify 结果：3 个互关、1 个对方未回关我、2 个我未回关
 const CLS = {
@@ -53,28 +55,34 @@ t('粉丝里我未回关的人标「未回关对方」', () => {
   assert.ok(h.indexOf('未回关对方') >= 0, '得到 ' + h);
   assert.ok(h.indexOf('互关') < 0, '未回关的粉丝仍被标成互关（报障场景）');
 });
-t('粉丝里的蓝V：关系与蓝V并存，不互相顶掉', () => {
-  const h = tag({ id: 'i2', blue: true }, 'followers', CLS);
+t('粉丝里的蓝V：关系标签 + ID后徽章都在，不互相顶掉', () => {
+  const u = { id: 'i2', blue: true };
+  const h = tag(u, 'followers', CLS);
   assert.ok(h.indexOf('未回关对方') >= 0, '蓝V 把关系标签挤掉了');
-  assert.ok(h.indexOf('mut-vb') >= 0, '蓝V 徽标丢了');
+  assert.ok(badge(u).indexOf('mut-vb') >= 0, '蓝V 徽标丢了（应在 @ID 后）');
   assert.ok(tag({ id: 'm2', blue: true }, 'followers', CLS).indexOf('互关') >= 0, '互关的蓝V没标互关');
 });
 
 t('报障场景：关注页签里蓝V 也必须标出关系', () => {
   // 用户截图：关注列表里只有「互关」和「蓝V」两种标签，看不出蓝V 里谁没回关我
-  const nb = tag({ id: 'n1', blue: true }, 'following', CLS);
+  const nbU = { id: 'n1', blue: true };
+  const nb = tag(nbU, 'following', CLS);
   assert.ok(nb.indexOf('未回关') >= 0, '蓝V 未回关我的人没标未回关：' + nb);
-  assert.ok(nb.indexOf('mut-vb') >= 0, '蓝V 徽标丢了：' + nb);
-  const mut = tag({ id: 'm1', blue: true }, 'following', CLS);
-  assert.ok(mut.indexOf('互关') >= 0 && mut.indexOf('mut-vb') >= 0, '互关的蓝V应同时有两个标签：' + mut);
+  assert.ok(badge(nbU).indexOf('mut-vb') >= 0, '蓝V 徽标丢了：' + nb);
+  const mutU = { id: 'm1', blue: true };
+  const mut = tag(mutU, 'following', CLS);
+  assert.ok(mut.indexOf('互关') >= 0 && badge(mutU).indexOf('mut-vb') >= 0, '互关的蓝V应同时有徽章和关系：' + mut);
   const unk = tag({ id: 'zz', blue: true }, 'following', CLS);
   assert.ok(unk.indexOf('未知') >= 0, '状态未知的蓝V 被猜成了互关：' + unk);
 });
 
-t('两种标签用同一个小容器包住，间距由 CSS 控制', () => {
-  const h = tag({ id: 'm1', blue: true }, 'following', CLS);
-  assert.ok(/^<span class="mut-tags">/.test(h), '未用 .mut-tags 容器：' + h);
-  assert.ok(/\.mut-tags\s*\{[^}]*gap:4px/.test(read('src/options.css')), 'CSS 缺 .mut-tags 间距');
+t('v1.9.100 新架构：徽章在 @ID 后、关系在最右栏，渲染行两者都在', () => {
+  const u = { id: 'm1', blue: true };
+  const h = tag(u, 'following', CLS);
+  assert.ok(/^<span class="mut-tag/.test(h), '关系标签应在最右栏：' + h);
+  assert.strictEqual(h.indexOf('mut-vb'), -1, 'tagFor 里不该再有徽章（会与 ID 后重复）');
+  assert.ok(badge(u).indexOf('mut-idbadge') >= 0, '徽章应由 idBadge 提供、放在 @ID 后');
+  assert.ok(/\.mut-idbadge/.test(read('src/options.css')), 'CSS 缺 .mut-idbadge 样式');
 });
 
 console.log('\n== 2. 关注页签 ==');

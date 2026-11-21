@@ -196,7 +196,8 @@ const FETCH_LIST = slice(inj, 'async function mutFetchList(op, note) {', 'async 
   console.log('\n== 5. 版本与文档 ==');
 
   t('版本已升到 1.9.88 以上', () => {
-    assert.ok(/^1\.9\.(8[89]|[9]\d)$/.test(man.version) || man.version >= '1.9.88', '版本未升: ' + man.version);
+    const vn = man.version.split('.').map(Number);
+    assert.ok(vn[0] > 1 || (vn[0] === 1 && vn[1] > 9) || (vn[0] === 1 && vn[1] === 9 && vn[2] >= 88), '版本未升: ' + man.version);
     // 1.9.88 的更新说明要一直留着（历史版本不改），README 的「当前版本」则跟着 manifest 走
     assert.ok(/## v1\.9\.88/.test(clog), 'CHANGELOG 缺 1.9.88 条目');
     assert.ok(/'v1\.9\.88'/.test(popup), '弹窗更新说明缺 1.9.88');

@@ -147,7 +147,8 @@ console.log('\n== 4. 版本 ==');
 
 t('版本已升到 1.9.94', () => {
   const V = man.version;
-  assert.ok(V >= '1.9.94', '版本未升: ' + V);
+  const vn = V.split('.').map(Number);
+  assert.ok(vn[0] > 1 || (vn[0] === 1 && vn[1] > 9) || (vn[0] === 1 && vn[1] === 9 && vn[2] >= 94), '版本未升: ' + V);
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail);

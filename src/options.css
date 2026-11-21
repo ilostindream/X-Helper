@@ -272,7 +272,10 @@ output { color: var(--blue-d); font-weight: 600; }
 .mut-row:hover { background:rgba(29,155,240,.03); }
 .mut-row img { width:32px; height:32px; border-radius:50%; object-fit:cover; background:#eff3f4; flex:0 0 auto; }
 .mut-row .who { flex:1; min-width:0; }
-.mut-row .who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mut-row .who b { display:flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* v1.9.100：@ID 后的认证徽章，尺寸略收以贴合行高，不与 handle 挤在一起 */
+.mut-row .who b .mut-idbadge { display:inline-flex; align-items:center; flex:0 0 auto; }
+.mut-row .who b .mut-idbadge .mut-vb { width:14px; height:14px; }
 .mut-row .who span { font-size:11.5px; color:var(--tx2); }
 .mut-row button { font:inherit; font-size:11px; padding:2px 8px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx2); cursor:pointer; }
 .mut-tag { font-size:11px; border-radius:9999px; padding:2px 8px; border:1px solid var(--line); white-space:nowrap; }
