@@ -96,6 +96,7 @@
     popupTheme: 'light',      // 弹窗主题 light | dark
     copyMd: false,            // X 分享菜单加「复制为 Markdown」
     pasteKeepFormat: true,    // v1.9.46 粘贴长文到发布框时保留换行分段（默认开）
+    undoBtn: true,            // v1.9.106 发帖框「草稿」旁显示「撤销上一步」按钮（默认开）
     copyPlainRich: false,     // v1.9.46 分享菜单加「复制原文（保留排版）」，默认关
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
@@ -281,6 +282,7 @@
     s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
     s.copyMd = s.copyMd === true;
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
+    s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.copyPlainRich = s.copyPlainRich === true;        // v1.9.46 默认关
     s.bookmarkCount = s.bookmarkCount === true;
     s.enterReply = s.enterReply === true;

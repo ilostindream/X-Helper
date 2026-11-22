@@ -4116,15 +4116,219 @@ button.act[hidden] { display: none; }
     }
   }
 
+  /* ---------- 发帖框「撤销上一步」（v1.9.106） ----------
+   * 场景：草稿里误删一句话，点「草稿」旁的按钮恢复。
+   * 主路径：向 Lexical 编辑器派发 Ctrl/⌘+Z，走 X 自带 history（语义准确、可连续多步）。
+   * 兜底：内存快照栈（只存当前草稿文本，不写 storage），经 replaceEditorText 恢复。
+   * 快照只留在页面内存，不落盘、不发请求——避免重现取关任务那种周期性整包写盘开销。
+   */
+  const UNDO_STACK_MAX = 20;
+  let undoStack = [], undoIdx = -1, undoOwner = '';
+  let undoing = false, undoDebounce = null;
+
+  function composerTextOf(ed) {
+    try { return ed ? (ed.innerText || ed.textContent || '') : ''; }
+    catch (e) { return ''; }
+  }
+  function isComposerEditable(el) {
+    if (!el || el.nodeType !== 1 || el.getAttribute('contenteditable') !== 'true') return false;
+    const role = el.getAttribute('role') || '';
+    const tid = el.getAttribute('data-testid') || '';
+    return role === 'textbox' || /^tweetTextarea_/.test(tid);
+  }
+  // 弹窗与页面内联发帖框各自一套历史，避免切换后把 A 的历史恢复到 B 里
+  function undoOwnerOf(ed) {
+    try {
+      const m = ed.closest('[role="dialog"], [aria-modal="true"]');
+      return m ? 'modal' : 'inline';
+    } catch (e) { return 'inline'; }
+  }
+  function commitUndoSnapshot(text) {
+    if (undoIdx >= 0 && undoStack[undoIdx] === text) return;
+    undoStack = undoStack.slice(0, undoIdx + 1);
+    undoStack.push(text);
+    if (undoStack.length > UNDO_STACK_MAX) undoStack.shift();
+    undoIdx = undoStack.length - 1;
+  }
+  // 回退一步：先把当前文本对齐到栈顶，再把指针前移
+  function previousUndoSnapshot(cur) {
+    if (undoIdx < 0) return null;
+    undoStack[undoIdx] = cur;
+    if (undoIdx === 0) return null;
+    undoIdx--;
+    return undoStack[undoIdx];
+  }
+
+  // 焦点进入时建立初始快照：草稿弹窗已有内容、用户直接开删也能恢复
+  document.addEventListener('focusin', (e) => {
+    if (undoing || !isComposerEditable(e.target)) return;
+    const owner = undoOwnerOf(e.target);
+    if (owner !== undoOwner) { undoOwner = owner; undoStack = []; undoIdx = -1; }
+    const cur = composerTextOf(e.target);
+    if (cur) commitUndoSnapshot(cur);
+  }, true);
+
+  // 输入防抖记录：连续输入/连续退格合并为一步，贴近编辑器自身的 undo 单元
+  document.addEventListener('input', (e) => {
+    if (undoing || !isComposerEditable(e.target)) return;
+    const ed = e.target;
+    if (undoOwnerOf(ed) !== undoOwner) return;
+    clearTimeout(undoDebounce);
+    undoDebounce = setTimeout(() => {
+      if (!document.contains(ed)) return;
+      commitUndoSnapshot(composerTextOf(ed));
+    }, 400);
+  }, true);
+
+  function undoKeyEvent(type, mac) {
+    const ev = new KeyboardEvent(type, {
+      key: 'z', code: 'KeyZ', bubbles: true, cancelable: true, composed: true,
+      ctrlKey: !mac, metaKey: mac, shiftKey: false, altKey: false
+    });
+    // 部分 Lexical 分支按 keyCode 判定，KeyboardEventInit 不含该字段，显式补上
+    try {
+      Object.defineProperty(ev, 'keyCode', { get: () => 90 });
+      Object.defineProperty(ev, 'which', { get: () => 90 });
+    } catch (e) {}
+    return ev;
+  }
+
+  function runUndo(btn) {
+    const bar = btn.closest('div[data-testid="toolBar"]');
+    // React 会频繁替换节点，每次都重新找活的编辑器
+    const probe = () => {
+      const liveBar = bar && document.contains(bar) ? bar : document.querySelector('div[data-testid="toolBar"]');
+      const root = liveBar ? modalRootOf(liveBar) : null;
+      let ed = liveBar ? findReplyEditor(liveBar) : null;
+      if (!ed && root) ed = firstEditorIn(root);
+      if (!ed) ed = firstEditorIn(document);
+      return ed && edVisible(ed) ? ed : null;
+    };
+    const ed = probe();
+    if (!ed) { renderToast('找不到正在编辑的草稿框'); return; }
+    const before = composerTextOf(ed);
+    if (!before) { renderToast('草稿框是空的，没有可撤销的内容'); return; }
+    undoing = true;
+    const settle = (msg) => { undoing = false; renderToast(msg); };
+    try {
+      const mac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+      ed.focus();
+      ed.dispatchEvent(undoKeyEvent('keydown', mac));
+      ed.dispatchEvent(undoKeyEvent('keyup', mac));
+    } catch (e) {}
+    setTimeout(() => {
+      const live = probe();
+      const after = live ? composerTextOf(live) : '';
+      if (after !== before) {
+        previousUndoSnapshot(after);
+        settle('已撤销上一步');
+        return;
+      }
+      const prev = previousUndoSnapshot(before);
+      if (prev == null) {
+        settle('没有更早的编辑记录了；也可以直接按 Ctrl/⌘ + Z 试试');
+        return;
+      }
+      replaceEditorText(probe, prev, (ok) => {
+        settle(ok ? '已恢复上一步内容' : '恢复失败，请手动按 Ctrl/⌘ + Z');
+      });
+    }, 180);
+  }
+
+  const UNDO_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;' +
+    'height:26px;padding:0 9px;margin:0 6px 0 0;border-radius:999px;' +
+    'border:1px solid rgba(29,155,240,.38);background:rgba(29,155,240,.10);' +
+    'color:#1d9bf0;font-size:12px;font-weight:600;line-height:1;cursor:pointer;' +
+    'user-select:none;white-space:nowrap;';
+
+  function draftLabelOf(root) {
+    if (!root || !root.querySelectorAll) return null;
+    const nodes = root.querySelectorAll('span,div,button');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.children.length) continue;
+      const txt = (el.textContent || '').trim();
+      if (txt !== '草稿' && txt !== 'Draft' && txt !== 'draft') continue;
+      try {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+      } catch (e) {}
+      return el;
+    }
+    return null;
+  }
+
+  function composerScopeOf(bar) {
+    const m = modalRootOf(bar);
+    if (m) return m;
+    // 弹窗 testid 各版本不一致：退而求其次，只往上走有限几层，
+    // 绝不扫整个 document（X 左侧导航本身就有「草稿」入口，会误挂）
+    let n = bar, up = 0;
+    while (n && n !== document.body && up < 6) { n = n.parentElement; up++; }
+    return n && n !== document.body ? n : null;
+  }
+
+  function decorateUndoBtn(bar) {
+    const root = composerScopeOf(bar);
+    let btn = root ? root.querySelector('.xam-undo-btn') : bar.querySelector('.xam-undo-btn');
+    if (btn && document.contains(btn)) {
+      const label = root ? draftLabelOf(root) : null;
+      if (label && label.parentNode && label.previousElementSibling !== btn) {
+        try { label.parentNode.insertBefore(btn, label); } catch (e) {}
+      }
+      return;
+    }
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'xam-undo-btn';
+    btn.setAttribute('style', UNDO_BTN_CSS);
+    btn.setAttribute('aria-label', '撤销上一步编辑');
+    btn.textContent = '↶ 撤销';
+    btn.title = '返回上一步编辑：误删的文字点这里即可恢复（也可直接按 Ctrl/⌘ + Z）';
+    const label = root ? draftLabelOf(root) : null;
+    if (label && label.parentNode) { label.parentNode.insertBefore(btn, label); return; }
+    // 英文版/改版找不到「草稿」标签时退到工具栏，紧挨发送按钮左侧
+    let anchor = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]') ||
+      bar.querySelector('.xam-ai-btn') || bar.querySelector('.xam-a2e-btn');
+    if (anchor) {
+      while (anchor.parentElement && anchor.parentElement !== bar) anchor = anchor.parentElement;
+      bar.insertBefore(btn, anchor);
+    } else bar.appendChild(btn);
+  }
+
+  // React 换节点后按钮会被移除，事件委托绑在 document 上不受影响
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('.xam-undo-btn') : null;
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    runUndo(t);
+  }, true);
+
   function decorateToolbars() {
     const bars = document.querySelectorAll('div[data-testid="toolBar"]');
     const wantA2e = !!(S && S.trReplyBtn !== false);
+    const wantUndo = !!(S && S.undoBtn !== false);
+    if (!wantUndo) {
+      const stale = document.querySelector('.xam-undo-btn');
+      if (stale) stale.remove();
+    }
+    const needUndo = wantUndo && !document.querySelector('.xam-undo-btn');
+    // X 会留下屏幕外的幽灵 composer，优先把按钮挂到真正可见的草稿弹窗上
+    let undoTarget = null;
+    if (needUndo) {
+      for (let i = 0; i < bars.length; i++) {
+        if (modalRootOf(bars[i])) { undoTarget = bars[i]; break; }
+      }
+      if (!undoTarget && bars.length) undoTarget = bars[0];
+    }
     for (let i = 0; i < bars.length; i++) {
       const bar = bars[i];
       const needAi = !bar.querySelector('.xam-ai-btn');
       let a2e = bar.querySelector('.xam-a2e-btn');
       // 开关关掉时摘掉已挂的按钮（不需要判定模式）
       if (a2e && !wantA2e) { a2e.remove(); a2e = null; }
+      if (needUndo && bar === undoTarget) decorateUndoBtn(bar);
       // 不用挂也不用手摘的常态（绝大多数扫描走这条），直接跳过 ——
       // composerModeOf 要向上走 8 层 DOM，每次扫描都跑会拖慢滚动
       if (!needAi && (!wantA2e || a2e)) continue;

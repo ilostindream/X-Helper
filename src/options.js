@@ -153,6 +153,7 @@
     $('bookmarkFolders').checked = s.bookmarkFolders !== false;
     $('copyMd').checked = !!s.copyMd;
     $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
+    $('undoBtn').checked = s.undoBtn !== false;
     $('copyPlainRich').checked = !!s.copyPlainRich;
     $('weiboForward').checked = !!s.weiboForward;
     $('bookmarkCount').checked = !!s.bookmarkCount;
@@ -259,6 +260,7 @@
   bindToggle('bookmarkFolders', 'bookmarkFolders');
   bindToggle('copyMd', 'copyMd');
   bindToggle('pasteKeepFormat', 'pasteKeepFormat');
+  bindToggle('undoBtn', 'undoBtn');   // v1.9.106：发帖框「撤销上一步」按钮
   bindToggle('copyPlainRich', 'copyPlainRich');
   bindToggle('weiboForward', 'weiboForward');
   bindToggle('bookmarkCount', 'bookmarkCount');
