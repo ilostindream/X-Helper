@@ -512,10 +512,14 @@
       let touched = false;
       // 优先逐块清空：保留段落结构，光标/选区仍然有效，随后的 paste 才有落点
       if (typeof root.getChildren === 'function') {
-        const kids = root.getChildren();
+        const kids = root.getChildren().slice();
         for (let i = 0; i < kids.length; i++) {
           const k = kids[i];
           try {
+            // v1.9.107：只保留第一个（即将清空的）段落，其余整块删除。
+            // 逐块 clear() 只清文字、节点仍在，随后粘贴会落在空段落之后，
+            // 表现为「撤销后光标突然下移几行」；中译英等替换场景同样受影响。
+            if (i > 0 && typeof k.remove === 'function') { k.remove(); touched = true; continue; }
             if (typeof k.clear === 'function') { k.clear(); touched = true; }
             else if (typeof k.setTextContent === 'function') { k.setTextContent(''); touched = true; }
           } catch (e) { /* ignore */ }

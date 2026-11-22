@@ -4208,31 +4208,34 @@ button.act[hidden] { display: none; }
     if (!ed) { renderToast('找不到正在编辑的草稿框'); return; }
     const before = composerTextOf(ed);
     if (!before) { renderToast('草稿框是空的，没有可撤销的内容'); return; }
+
+    // v1.9.107：一次点击只回退一个快照节点。
+    // 原实现先派发 Ctrl+Z，但 Lexical 会把连续多次编辑合并进同一个 undo 单元，
+    // 一次按键可能连带退回好几步，用户感知为「一键退太多」。
+    const oldIdx = undoIdx, oldTail = undoStack[undoIdx];
+    const prev = previousUndoSnapshot(before);
+    if (prev != null) {
+      undoing = true;
+      // innerText 常带尾部换行，经排版通道会变成空 div，让光标多落一行；
+      // 只去掉首尾空行，段落之间的空行照常保留
+      const restored = String(prev).replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+      replaceEditorText(probe, restored, (ok) => {
+        // 恢复失败时把指针复原，免得连点继续往回退
+        if (!ok) { undoIdx = oldIdx; undoStack[oldIdx] = oldTail; }
+        undoing = false;
+        renderToast(ok ? '已返回上一步' : '恢复失败，请手动按 Ctrl/⌘ + Z');
+      });
+      return;
+    }
+    // 没有扩展自己的历史（例如扩展刚加载时草稿里已有内容）：退回编辑器自带撤销
     undoing = true;
-    const settle = (msg) => { undoing = false; renderToast(msg); };
     try {
       const mac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
       ed.focus();
       ed.dispatchEvent(undoKeyEvent('keydown', mac));
       ed.dispatchEvent(undoKeyEvent('keyup', mac));
     } catch (e) {}
-    setTimeout(() => {
-      const live = probe();
-      const after = live ? composerTextOf(live) : '';
-      if (after !== before) {
-        previousUndoSnapshot(after);
-        settle('已撤销上一步');
-        return;
-      }
-      const prev = previousUndoSnapshot(before);
-      if (prev == null) {
-        settle('没有更早的编辑记录了；也可以直接按 Ctrl/⌘ + Z 试试');
-        return;
-      }
-      replaceEditorText(probe, prev, (ok) => {
-        settle(ok ? '已恢复上一步内容' : '恢复失败，请手动按 Ctrl/⌘ + Z');
-      });
-    }, 180);
+    setTimeout(() => { undoing = false; renderToast('已发送撤销指令（Ctrl/⌘ + Z）'); }, 180);
   }
 
   const UNDO_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;' +
@@ -4270,6 +4273,15 @@ button.act[hidden] { display: none; }
 
   function decorateUndoBtn(bar) {
     const root = composerScopeOf(bar);
+    // 扩展可能晚于草稿弹窗加载、错过 focusin：首次发现编辑框时补一份初始快照
+    if (!undoStack.length) {
+      const seedEd = firstEditorIn(root || document);
+      const seedTxt = seedEd && edVisible(seedEd) ? composerTextOf(seedEd) : '';
+      if (seedTxt) {
+        undoOwner = undoOwnerOf(seedEd);
+        commitUndoSnapshot(seedTxt);
+      }
+    }
     let btn = root ? root.querySelector('.xam-undo-btn') : bar.querySelector('.xam-undo-btn');
     if (btn && document.contains(btn)) {
       const label = root ? draftLabelOf(root) : null;

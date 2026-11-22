@@ -27,8 +27,8 @@ const settings = read('src/settings.js');
 const html = read('src/options.html');
 const opts = read('src/options.js');
 
-t('版本升到 1.9.106 且各文档同步', () => {
-  assert.strictEqual(V, '1.9.106');
+t('版本升到 1.9.107 且各文档同步', () => {
+  assert.strictEqual(V, '1.9.107');
   assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺版本条目');
   assert.ok(read('src/popup.js').includes("'v" + V + "'"), 'popup 缺版本');
   assert.ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 未同步');
@@ -49,19 +49,51 @@ t('事件委托绑在 document，React 换节点后仍可用', () => {
   assert.ok(/\.closest\('\.xam-undo-btn'\)/.test(seg));
 });
 
-t('主路径派发 Ctrl/⌘+Z，不使用 execCommand', () => {
+t('一次点击只回退一个快照节点，Ctrl+Z 仅在无历史时兜底', () => {
+  const fn = slice(content, '  function runUndo(btn) {', '  const UNDO_BTN_CSS');
+  const iPrev = fn.indexOf('const prev = previousUndoSnapshot(before)');
+  const iRestored = fn.indexOf('const restored = String(prev)');
+  const iReplace = fn.indexOf('replaceEditorText(probe, restored');
+  const iKey = fn.indexOf("undoKeyEvent('keydown', mac)");
+  assert.ok(iPrev > 0, '未从快照栈取上一步');
+  assert.ok(iRestored > iPrev && iReplace > iRestored, '快照恢复未在取历史之后');
+  assert.ok(iKey > iReplace, 'Ctrl+Z 不得先于快照恢复执行');
+  assert.ok(!/execCommand/.test(fn), '不应使用 execCommand');
+});
+
+t('恢复失败时指针复原，且全程不写 storage、不发请求', () => {
+  const fn = slice(content, '  function runUndo(btn) {', '  const UNDO_BTN_CSS');
+  assert.ok(/undoIdx = oldIdx; undoStack\[oldIdx\] = oldTail/.test(fn), '失败未复原快照指针');
+  assert.ok(!/storage\.local\.set/.test(fn), '不应写本地存储');
+  assert.ok(!/fetch\(|XMLHttpRequest/.test(fn), '不应发请求');
+});
+
+t('键盘兜底仍显式补 keyCode 90 与平台修饰键', () => {
   const fn = slice(content, '  function undoKeyEvent(type, mac) {', '  function runUndo(btn) {');
   assert.ok(/key: 'z'/.test(fn), '未派发 z');
   assert.ok(/ctrlKey: !mac, metaKey: mac/.test(fn), '未区分平台修饰键');
   assert.ok(/keyCode.*90/.test(fn), '未补 keyCode');
-  assert.ok(!/execCommand/.test(fn), '不应使用 execCommand');
 });
 
-t('兜底走 replaceEditorText，不写 storage、不发请求', () => {
-  const fn = slice(content, '  function runUndo(btn) {', '  const UNDO_BTN_CSS');
-  assert.ok(/replaceEditorText\(probe, prev/.test(fn), '未走既有替换通道');
-  assert.ok(!/storage\.local\.set/.test(fn), '不应写本地存储');
-  assert.ok(!/fetch\(|XMLHttpRequest/.test(fn), '不应发请求');
+t('弹窗出现时补初始快照，避免扩展晚加载导致无历史', () => {
+  const fn = slice(content, '  function decorateUndoBtn(bar) {', '    let btn = root ?');
+  assert.ok(/if \(!undoStack\.length\)/.test(fn), '未在无历史时补快照');
+  assert.ok(/commitUndoSnapshot\(seedTxt\)/.test(fn), '未提交种子文本');
+});
+
+t('恢复文本去掉首尾空行，段落之间的空行保留', () => {
+  const fn = slice(content, '      const restored = String(prev)', '      replaceEditorText(probe, restored');
+  assert.ok(fn.indexOf("replace(/^\\n+|\\n+$/g, '')") >= 0, '未去掉首尾换行');
+  assert.ok(/replace\(\/\\r\\n\?\/g, '\\n'\)/.test(fn), '未统一换行符');
+});
+
+t('清空编辑器时删除多余空段落，避免恢复后光标下移', () => {
+  const fn = slice(read('src/inject.js'),
+    "      if (typeof root.getChildren === 'function') {",
+    "      if (!touched && typeof root.clear === 'function')");
+  assert.ok(/kids = root\.getChildren\(\)\.slice\(\)/.test(fn), '未复制子节点快照');
+  assert.ok(/i > 0 && typeof k\.remove === 'function'/.test(fn), '未删除多余段落');
+  assert.ok(/k\.clear\(\)/.test(fn), '未清空保留的段落');
 });
 
 t('快照栈：连续多步回退，且回退后的新输入丢弃未来分支', () => {
