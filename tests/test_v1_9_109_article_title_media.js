@@ -54,7 +54,8 @@ t('importMarkdown 先回填标题再导正文', () => {
 });
 
 t('fillTitle 按提示词定位标题框、纯文本回填', () => {
-  const seg = slice(mod, 'async function fillTitle', '/* ---------------- 正文图');
+  // v1.9.111 起 fillTitle 后紧跟 listFileInputs（图片节头已挪位），切片终点随之更新；断言意图不变
+  const seg = slice(mod, 'async function fillTitle', 'function listFileInputs');
   assert.ok(seg.includes('data-placeholder'), '应检查 data-placeholder');
   assert.ok(seg.includes("/标题|title/i"), '应按标题提示词匹配');
   assert.ok(seg.includes("setData('text/plain', title)"), '应纯文本粘贴');

@@ -190,9 +190,19 @@
     sel.addRange(r);
   }
 
+  // v1.9.112：编辑器挂载有延迟（真机首跑就撞上「没找到编辑器」），给 5 秒轮询
+  async function waitForEditor(tries) {
+    for (let i = 0; i < (tries || 10); i++) {
+      const ed = findEditor();
+      if (ed) return ed;
+      await wait(500);
+    }
+    return null;
+  }
+
   /* ---------------- 正文注入：paste 事件 → beforeinput → insertHTML ---------------- */
   async function importHtml(html, log) {
-    const ed = findEditor();
+    const ed = await waitForEditor();
     if (!ed) { log('✗ 没找到文章编辑器。请先点一下正文区域再导入。'); return false; }
     const text = htmlToText(html);
     const before = (ed.innerText || '').length;
@@ -283,7 +293,7 @@
   }
   async function fillTitle(title, log) {
     if (!title) return;
-    const body = findEditor();
+    const body = await waitForEditor();
     const eds = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]'))
       .filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
     let cand = null, how = '';
@@ -304,45 +314,73 @@
         }
       }
     }
-    // 策略 C：正文之前的可编辑区取第一个（标题在页面最上方；v1.9.109 取最后一个，疑似选错）
+    // 策略 C：正文之前的可编辑区取第一个（标题在页面最上方）
     if (!cand && body) {
       const before = eds.filter((el) => el !== body &&
         (el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
       if (before.length) { cand = before[0]; how = '正文之前第一个可编辑区'; }
     }
-    if (!cand) { log('标题：没找到标题框（策略 A/B/C 都落空），请手动填「' + title + '」'); return; }
-    log('标题框定位：' + how + ' → ' + describeEditable(cand));
-    // 占位文字若是 DOM 子元素（如策略 B 命中的结构），innerText 会读到「添加标题」——那不算已有内容
-    const curText = (cand.innerText || '').trim();
-    if (curText && !/^(添加标题|Add title)$/i.test(curText)) { log('标题：标题框已有内容，跳过回填'); return; }
-    const filled = () => (cand.innerText || '').includes(title.slice(0, 6));
-    const selectAll = () => {
-      cand.focus();
-      const sel = window.getSelection();
-      const r = document.createRange();
-      r.selectNodeContents(cand);
-      sel.removeAllRanges();
-      sel.addRange(r);
-    };
-    // 填法 1：insertText（对纯文本标题框最原生，v1.9.109 先 paste 疑似被标题框拒收）
-    try { selectAll(); document.execCommand('insertText', false, title); await wait(300); } catch (e) {}
-    if (filled()) { log('✓ 标题已填入标题框（insertText）'); return; }
-    // 填法 2：纯文本 paste
-    try {
-      selectAll();
-      const dt = new DataTransfer();
-      dt.setData('text/plain', title);
-      cand.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-      await wait(300);
-    } catch (e) {}
-    if (filled()) { log('✓ 标题已填入标题框（paste）'); return; }
-    log('标题：标题框已定位但写入被拒，请手动填「' + title + '」');
+    if (cand) {
+      log('标题框定位：' + how + ' → ' + describeEditable(cand));
+      // 占位文字若是 DOM 子元素，innerText 会读到「添加标题」——那不算已有内容
+      const curText = (cand.innerText || '').trim();
+      if (curText && !/^(添加标题|Add title)$/i.test(curText)) { log('标题：标题框已有内容，跳过回填'); return; }
+      const filled = () => (cand.innerText || '').includes(title.slice(0, 6));
+      const selectAll = () => {
+        cand.focus();
+        const sel = window.getSelection();
+        const r = document.createRange();
+        r.selectNodeContents(cand);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      };
+      // 填法 1：insertText（对纯文本标题框最原生）
+      try { selectAll(); document.execCommand('insertText', false, title); await wait(300); } catch (e) {}
+      if (filled()) { log('✓ 标题已填入标题框（insertText）'); return; }
+      // 填法 2：纯文本 paste
+      try {
+        selectAll();
+        const dt = new DataTransfer();
+        dt.setData('text/plain', title);
+        cand.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+        await wait(300);
+      } catch (e) {}
+      if (filled()) { log('✓ 标题已填入标题框（paste）'); return; }
+      log('标题：标题框已定位但写入被拒，请手动填「' + title + '」');
+      return;
+    }
+    // 策略 D（v1.9.112）：标题框可能根本不是 contenteditable，而是 textarea / input
+    // （v1.9.111 真机 A/B/C 全落空后的新假设）。在正文之前、或带标题提示的文本框里找。
+    const fields = Array.prototype.slice.call(document.querySelectorAll('textarea, input[type="text"], input:not([type])'))
+      .filter((el) => !el.closest('#xam-art-panel') && (el.offsetParent !== null || el.getClientRects().length > 0));
+    let field = fields.find((el) => /标题|title/i.test((el.getAttribute('placeholder') || '') + (el.getAttribute('aria-label') || '')));
+    let fhow = field ? '文本框属性匹配' : '';
+    if (!field && body) {
+      const beforeF = fields.filter((el) => (el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (beforeF.length) { field = beforeF[0]; fhow = '正文之前第一个文本框'; }
+    }
+    if (field) {
+      log('标题框定位：' + fhow + ' → <' + field.tagName.toLowerCase() + ' placeholder=' + (field.getAttribute('placeholder') || '无') + '>');
+      if ((field.value || '').trim()) { log('标题：标题框已有内容，跳过回填'); return; }
+      try {
+        field.focus();
+        const proto = field.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+        setter.call(field, title);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+        await wait(300);
+      } catch (e) { log('标题文本框写入异常：' + e.message); }
+      if ((field.value || '').includes(title.slice(0, 6))) { log('✓ 标题已填入标题框（文本框）'); return; }
+      log('标题：文本框已定位但写入没生效，请手动填「' + title + '」');
+      return;
+    }
+    // 全落空：打印候选盘点，下一轮日志就能定位标题框到底是什么
+    const invE = eds.map((el) => describeEditable(el)).join(' ');
+    const invF = fields.map((el) => '<' + el.tagName.toLowerCase() + ' ph=' + (el.getAttribute('placeholder') || '无') + '>').join(' ');
+    log('标题：没找到标题框（策略 A/B/C/D 都落空）。候选盘点：contenteditable ' + eds.length + ' 个 ' + invE + '；文本框 ' + fields.length + ' 个 ' + invF + '。请手动填「' + title + '」');
   }
 
-  /* ---------------- 正文图与封面 ----------------
-   * 路线沿革：v1.9.108 paste/drop（drop 落点到文末）→ v1.9.109 媒体输入框优先
-   * （真机把正文图喂进封面框、封面被顶替）→ v1.9.111 正文图只走 paste、封面最后写。
-   * 详见 insertOneImage 上方的事故记录。 */
   function listFileInputs() {
     return Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'))
       .filter((inp) => !inp.closest('#xam-art-panel'));
@@ -372,19 +410,55 @@
    * 新的封面框，最后封面被第三张正文图顶替；点「插入」菜单还会冲掉选区，随后的
    * paste 落到文末。paste 路线两次真机实测都能把图送进正文，关键是派发前一瞬才
    * 定选区、中间不做任何点击。失败宁可留占位符作位置标记，也不 drop 到文末误导。 */
+  /* v1.9.112：占位符清理也必须走编辑器通道。v1.9.111 真机证明：直接用 DOM Range
+   * 删占位符文字会被编辑器（Lexical）的内部模型在下一次重渲染时还原——所以改为
+   * 选中占位符后派发一次空文本 paste 让编辑器自己删，再不行 execCommand('delete')。 */
+  async function cleanupTokenViaEditor(ed, token) {
+    const range = findTokenRange(ed, token);
+    if (!range) return true;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    await wait(300);
+    try {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '');
+      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+      await wait(300);
+    } catch (e) {}
+    if (!findTokenRange(ed, token)) return true;
+    try {
+      const r2 = findTokenRange(ed, token);
+      if (r2) {
+        const sel2 = window.getSelection();
+        sel2.removeAllRanges();
+        sel2.addRange(r2);
+        document.execCommand('delete', false, null);
+        await wait(300);
+      }
+    } catch (e) {}
+    return !findTokenRange(ed, token);
+  }
+
   async function insertOneImage(ed, img, log) {
     const file = await fetchAsFile(img.url);
     log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），定位占位符…');
+    /* v1.9.112 关键时序（v1.9.111 真机教训）：编辑器按它内部选区插入图片，内部选区
+     * 靠 selectionchange 异步跟随 DOM 选区；导入正文后内部选区停在文末，若定完选区
+     * 立刻派发 paste、或派发前又 focus() 把选区重置，图就全落到文末。故顺序固定为：
+     * 先 focus → 再定选区 → 等 450ms 同步 → 派发 paste，中间绝不再碰焦点。 */
     for (let attempt = 1; attempt <= 2; attempt++) {
       const range = findTokenRange(ed, img.token);
       if (!range) { log('✗ 没找到占位符，跳过这张'); return false; }
       const host = range.startContainer.parentElement;
       if (host && host.scrollIntoView) host.scrollIntoView({ block: 'center' });
-      const imgsBefore = countImgs(ed);
+      ed.focus();
+      await wait(150);
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
-      ed.focus();
+      await wait(450);
+      const imgsBefore = countImgs(ed);
       try {
         const dt = new DataTransfer();
         dt.items.add(file);
@@ -395,8 +469,13 @@
         if (countImgs(ed) > imgsBefore) break;
       }
       if (countImgs(ed) > imgsBefore) {
-        log('✓ 图片已插入（paste 文件' + (attempt > 1 ? '，第 ' + attempt + ' 次尝试' : '') + '）');
-        cleanupToken(ed, img.token);
+        if (findTokenRange(ed, img.token)) {
+          // 图进来了但占位符还在 = 没落在占位符处（多半在文末）：走编辑器通道清掉标记并明说
+          const cleaned = await cleanupTokenViaEditor(ed, img.token);
+          log('✓ 图片已插入（paste 文件' + (attempt > 1 ? '，第 ' + attempt + ' 次尝试' : '') + '），但没落在占位符处、可能在文末附近' + (cleaned ? '，占位符已清除' : '，占位符还没清掉、可手动删'));
+        } else {
+          log('✓ 图片已插入（paste 文件' + (attempt > 1 ? '，第 ' + attempt + ' 次尝试' : '') + '）');
+        }
         return true;
       }
       if (!findTokenRange(ed, img.token)) {
