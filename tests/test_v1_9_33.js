@@ -294,8 +294,8 @@ t('options.js：所有 FL 控件都已绑定', () => {
   const m = optionsJs.match(/GROUP_NAMES\s*=\s*\[([^\]]*)\]/);
   assert.ok(m, '找不到 GROUP_NAMES');
   const names = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
-  assert.strictEqual(names.length, 11, 'GROUP_NAMES 应有 11 项（v1.9.99 增「推文归档」），实际 ' + names.length);
-  assert.strictEqual(names[5], '推文归档', '第 6 项应为 推文归档');
+  assert.strictEqual(names.length, 12, 'GROUP_NAMES 应有 12 项（v1.9.117 增「文章导入」），实际 ' + names.length);
+  assert.strictEqual(names[6], '推文归档', '第 7 项应为 推文归档（v1.9.117「文章导入」插到第 5 位后顺延）');
   assert.strictEqual(names[2], '粉丝透镜', '第 3 项应为 粉丝透镜');
   // 导航顺序：粉丝透镜 必须在 媒体备份 之前（紧跟时间线增强）
   const iFl = optionsHtml.indexOf('href="#g-fl"');
