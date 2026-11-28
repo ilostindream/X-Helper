@@ -291,20 +291,52 @@
     }
     return countImgs(ed) >= minCount;
   }
+  /* v1.9.120：普通段落的判定放宽。真机实锤（11 图版文章）：图片块之后编辑器新开的
+   * 段落是 <div> 不是 <p>，v1.9.114 的 /^P$/ 白名单把正常段落误判成失败、整篇停摆。
+   * 真正要防的只有标题/引用/列表（粘进去会变大加黑）和媒体块本身（含 img 的 div、
+   * 不可编辑块）——其余 P / 纯文本 DIV 都算普通段落。 */
+  function isPlainTextBlock(blk) {
+    if (!blk) return false;
+    if (blk.tagName === 'P') return true;
+    if (blk.tagName !== 'DIV') return false;
+    if (blk.isContentEditable === false) return false;
+    if (blk.querySelector('img,video,figure,iframe')) return false;
+    return true;
+  }
+  function caretAfterNode(ed, node) {
+    try {
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.setStartAfter(node);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      ed.focus();
+    } catch (e) {}
+  }
   async function ensureParagraphContext(ed, log, label) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       const blk = selectionBlock(ed);
-      if (blk && /^P$/.test(blk.tagName) && !(blk.textContent || '').trim()) return true;
+      if (isPlainTextBlock(blk) && !(blk.textContent || '').trim()) return true;
+      if (attempt === 2) {
+        // 第二轮先脱困：光标可能卡在图片块/字幕区里，insertParagraph 在那里不开段。
+        // 把选区明确放到最后一个媒体块之后，再走开段路线。
+        const blocks = ed.children || [];
+        for (let i = blocks.length - 1; i >= 0; i--) {
+          if (blocks[i].querySelector && blocks[i].querySelector('img,video')) { caretAfterNode(ed, blocks[i]); break; }
+        }
+        await wait(300);
+      }
       try {
         ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true, composed: true }));
       } catch (e) {}
       await wait(450);
       let b2 = selectionBlock(ed);
-      if (b2 && /^P$/.test(b2.tagName)) return true;
+      if (isPlainTextBlock(b2)) return true;
       try { document.execCommand('insertParagraph', false, null); } catch (e) {}
       await wait(450);
       b2 = selectionBlock(ed);
-      if (b2 && /^P$/.test(b2.tagName)) return true;
+      if (isPlainTextBlock(b2)) return true;
       log('⚠ ' + label + '：第 ' + attempt + ' 次新建段落后光标块仍是 <' + (b2 ? b2.tagName.toLowerCase() : '未知') + '>');
     }
     return false;

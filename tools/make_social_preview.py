@@ -34,7 +34,13 @@ def lerp(a, b, t):
 
 
 def F(name, size):
-    return ImageFont.truetype("C:/Windows/Fonts/" + name, size)
+    import os
+    win = "C:/Windows/Fonts/" + name
+    if os.path.exists(win):
+        return ImageFont.truetype(win, size)
+    # Linux 回退：Noto Sans CJK（粗细按文件名里是否带 bd 区分）
+    noto = "/usr/share/fonts/opentype/noto/NotoSansCJK-%s.ttc" % ("Bold" if "bd" in name else "Regular")
+    return ImageFont.truetype(noto, size, index=2)  # index 2 = 简体中文面
 
 
 def render(cfg):

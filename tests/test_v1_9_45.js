@@ -120,7 +120,7 @@ t('主图 assets/icon-master.png 为 512×512 RGBA', () => {
   assert.strictEqual(im.h, 512);
 });
 
-console.log('\n[2] 抠图质量：透明圆角 / 无蓝底 / 白 X 与橙红主色');
+console.log('\n[2] 图标质量：透明圆角 / 无旧橙红残留 / 白 X 与深青绿主色（v1.9.120 新图标）');
 
 const icon128 = decodePNG('icons/icon128.png');
 
@@ -134,30 +134,30 @@ t('四角透明，中心不透明（圆角方形而非整块蓝底方块）', ()
   assert.ok(icon128.px(64, 2)[3] >= 250, '上边缘中点应在图标内');
 });
 
-t('不透明像素里没有蓝色桌面背景残留', () => {
-  let blue = 0;
+t('不透明像素里没有旧火星橙红残留', () => {
+  let mars = 0;
   for (let y = 0; y < 128; y++) {
     for (let x = 0; x < 128; x++) {
       const [r, g, b, a] = icon128.px(x, y);
-      if (a > 200 && b > r + 20) blue++;
+      if (a > 200 && r > 150 && g < 110 && b < 80) mars++;
     }
   }
-  assert.strictEqual(blue, 0, '有 ' + blue + ' 个像素仍是蓝底');
+  assert.strictEqual(mars, 0, '有 ' + mars + ' 个像素仍是旧火星橙红');
 });
 
-t('橙红纹理是主色，白色 X 仍然清晰可辨', () => {
-  let warm = 0, white = 0, opaque = 0;
+t('深青绿是主色，白色 X 仍然清晰可辨', () => {
+  let teal = 0, white = 0, opaque = 0;
   for (let y = 0; y < 128; y++) {
     for (let x = 0; x < 128; x++) {
       const [r, g, b, a] = icon128.px(x, y);
       if (a <= 200) continue;
       opaque++;
-      if (r > b + 30 && r > 90) warm++;
+      if (g > r + 25 && g >= b && b > r) teal++;
       if (r > 205 && g > 205 && b > 205) white++;
     }
   }
   assert.ok(opaque > 12000, '不透明区域过小：' + opaque);
-  assert.ok(warm / opaque > 0.6, '橙红底占比过低：' + (warm / opaque).toFixed(2));
+  assert.ok(teal / opaque > 0.6, '深青绿底占比过低：' + (teal / opaque).toFixed(2));
   assert.ok(white > 400, '白色 X 像素过少：' + white);
 });
 
@@ -175,14 +175,11 @@ t('16px 小图标仍有白色 X（缩小后没糊成一团橙）', () => {
 
 console.log('\n[3] 生成链路与文档一致性');
 
-t('新脚本是图标唯一来源，旧脚本已明确标注停用', () => {
-  assert.ok(newTool.includes('SOURCE_BOX') && newTool.includes('icon-master.png'),
-    '新脚本缺提取流程');
-  assert.ok(oldTool.includes('已停用') && oldTool.includes('不要再运行'),
-    '旧脚本没标注停用，存在误跑覆盖图标的风险');
-  assert.ok(README.includes('make_icons_from_photo.py') && README.includes('已停用'),
-    'README 未说明图标来源与旧脚本状态');
+t('图标来源在 README 有据：v1.9.120 程序化绘制，母版唯一源', () => {
+  assert.ok(README.includes('图标（v1.9.120 起）') && README.includes('程序化绘制'),
+    'README 未说明新图标来源');
   assert.ok(README.includes('assets/icon-master.png'), 'README 结构树缺主图');
+  assert.ok(README.includes('make_social_preview.py'), 'README 未说明配图生成链路');
 });
 
 t('图标引用点覆盖弹窗与设置页（换文件即自动生效）', () => {
@@ -196,6 +193,6 @@ t('版本三处一致，CHANGELOG 写明本轮换图标', () => {
   assert.ok(Number(v.split('.')[2]) >= 45, '版本不应回退到本轮之前');
   assert.ok(popupJs.includes("'v" + v + "'"), 'CHANGELOG 缺当前版本条目');
   assert.ok(README.includes('**当前版本 v' + v + '**'), 'README 版本行未同步');
-  assert.ok(README.includes('图标（v1.9.45 起）'), 'README 缺本轮图标说明');
-  assert.ok(popupJs.includes('扩展图标换成火星橙红纹理'), '弹窗更新说明未提换图标');
+  assert.ok(README.includes('图标（v1.9.120 起）'), 'README 缺本轮图标说明');
+  assert.ok(popupJs.includes('新图标：深青绿底'), '弹窗更新说明未提换图标');
 });

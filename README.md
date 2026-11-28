@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体备份与导出。全部数据保存在浏览器本地、不上传；少数功能会联网（AI、媒体备份、X 榜单、书签文件夹菜单、关系手帐检测/取关），其中书签文件夹菜单与关系手帐默认关闭，详见「数据与隐私」。
 
-**当前版本 v1.9.119** · Manifest V3 · Chromium 111+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.120** · Manifest V3 · Chromium 111+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -235,7 +235,7 @@
 - `src/follower-lens-parse.js`（隔离世界，纯逻辑层，扒自 Follower Lens）：从 GraphQL 结构与文本里提取用户画像——质量标签、内容方向（内置 13 词典 + 自定义）、粉丝量分级、粉丝/关注比、互动率、近 7 天粉丝变化。与 DOM/渲染解耦，挂在 `window.XAM.FLParse`，X 改版只改这一层
 - `src/follower-lens.js`（隔离世界，渲染层）：独立监听同一条推文消息、自建 userStore，渲染粉丝数徽标（分级配色 + 关注比）、质量/方向标签、悬停详情卡，并把刷到过的账号写入本地历史（近 7 天变化），关注/粉丝列表支持淡化低质账号。类名统一 `xamfl-` 前缀，避免与既有徽章混淆
 - `src/content.js`（隔离世界）：按推文 ID 唯一去重（接口通道判定优先于 DOM 兜底）、徽章渲染（MutationObserver + 虚拟列表复用节点时的归属复核）、Shadow DOM 面板（自动跟随 X 的明暗主题）与内置「诊断」区
-- 图标（v1.9.45 起）：用户提供的火星橙红纹理 + 白色 X 方形图标。`tools/make_icons_from_photo.py`（PIL）把截图里的图标从蓝色桌面背景中抠出、四角透明化，存为 `assets/icon-master.png`（512×512），再缩放生成 `icons/icon16|48|128.png`；16px 档单独做温和锐化保证白色 X 可辨。旧的程序化琥珀橙图标脚本 `tools/make_icons.py` 仅留档、**已停用**；配图脚本 `tools/make_social_preview.py`（PIL）同时生成 `assets/banner.png`（1280×420）与 `assets/social-preview.png`（1280×640），v1.9.51 起两者都以 `icon-master.png` 为唯一图标源，不再画旧的琥珀橙方块。`assets/banner.svg` 里同样内嵌了新图标的 data URI
+- 图标（v1.9.120 起）：程序化绘制的扁平图标——深青绿渐变圆角底（与扩展 UI 主色 #0c5b4d 同系）、白色粗体几何 X、右上角琥珀四角火花，512×512 母版存 `assets/icon-master.png`，再缩放生成 `icons/icon16|48|128.png`（16px 档温和锐化）。旧的火星纹理图标（v1.9.45 起用）已退役：纹理在小尺寸下糊成一团，且看不出「助手」属性。配图脚本 `tools/make_social_preview.py`（PIL）以 `icon-master.png` 为唯一图标源生成 `assets/banner.png` 与 `assets/social-preview.png`；`assets/banner.svg` 内嵌同一母版的 data URI。
 - DOM 兜底：读取已渲染推文的 `time[datetime]`，接口通道失效时仍可工作；回复识别基于「正在回复 / Replying to / 返信」等文案，精度略低
 - 判断本人账号：读取左侧导航个人主页链接（`AppTabBar_Profile_Link`）
 
