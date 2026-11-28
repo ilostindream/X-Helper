@@ -115,11 +115,19 @@
     });
     return { md: replaced, images: images };
   }
+  // 取出第一个一级标题作为文章标题（要回填编辑器的独立标题框），其余正文原样返回
+  function extractTitle(md) {
+    const src = String(md == null ? '' : md);
+    const m = src.match(/^#\s+(.+)$/m);
+    if (!m) return { title: '', md: src };
+    return { title: m[1].trim(), md: src.replace(m[0], '') };
+  }
   /* ART-IMPORT-PURE-END */
 
   const api = {
     mdToHtml: mdToHtml,
     extractImages: extractImages,
+    extractTitle: extractTitle,
     importMarkdown: null,   // 浏览器环境下由驱动赋值
     _pure: { esc: esc, inline: inline }
   };
@@ -262,33 +270,174 @@
   function countImgs(ed) {
     return ed.querySelectorAll('img, [data-testid*="media" i], [data-testid*="image" i]').length;
   }
+  let coverInputEl = null;   // tryCover 命中的封面输入框，正文图路线要排除它
+
+  /* ---------------- 标题回填 ---------------- */
+  // 标题框是独立的 contenteditable：优先按 placeholder / aria-label 找，
+  // 找不到就取正文编辑器之前紧邻的那个可编辑区。用纯文本粘贴 / insertText，不带格式。
+  async function fillTitle(title, log) {
+    if (!title) return;
+    const body = findEditor();
+    const eds = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]'))
+      .filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+    let cand = eds.filter((el) => el !== body).find((el) => {
+      const hint = (el.getAttribute('placeholder') || '') + (el.getAttribute('data-placeholder') || '') + (el.getAttribute('aria-label') || '');
+      return /标题|title/i.test(hint);
+    });
+    if (!cand && body) {
+      const before = eds.filter((el) => el !== body &&
+        (el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
+      cand = before[before.length - 1];
+    }
+    if (!cand) { log('标题：没找到标题框，请手动填「' + title + '」'); return; }
+    if ((cand.innerText || '').trim()) { log('标题：标题框已有内容，跳过回填'); return; }
+    cand.focus();
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(cand);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    try {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', title);
+      cand.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+      await wait(300);
+    } catch (e) { /* 走兜底 */ }
+    if ((cand.innerText || '').includes(title.slice(0, 6))) { log('✓ 标题已填入标题框'); return; }
+    try {
+      cand.focus();
+      const sel2 = window.getSelection();
+      const r2 = document.createRange();
+      r2.selectNodeContents(cand);
+      sel2.removeAllRanges();
+      sel2.addRange(r2);
+      document.execCommand('insertText', false, title);
+      await wait(300);
+    } catch (e) { /* 忽略，走人工提示 */ }
+    if ((cand.innerText || '').includes(title.slice(0, 6))) { log('✓ 标题已填入标题框（insertText）'); return; }
+    log('标题：自动回填没生效，请手动填「' + title + '」');
+  }
+
+  /* ---------------- 正文图：优先走编辑器原生媒体输入框 ----------------
+   * v1.9.108 实测教训：合成 drop 事件编辑器虽收下文件，但落点不认坐标、图掉到文末；
+   * 而封面走的「给页面自带文件输入框赋值」一次成功。故正文图改同一路线：
+   * 先把选区定在占位符上，再触发编辑器自己的媒体输入框，由编辑器在光标处上传插入。 */
+  function listFileInputs() {
+    return Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'))
+      .filter((inp) => !inp.closest('#xam-art-panel'));
+  }
+  function describeInput(inp) {
+    const tid = inp.getAttribute('data-testid') || '';
+    let anc = '';
+    let node = inp.parentElement;
+    for (let k = 0; k < 5 && node; k++) {
+      const a = node.getAttribute && node.getAttribute('data-testid');
+      if (a) { anc = a; break; }
+      node = node.parentElement;
+    }
+    return '[accept=' + (inp.accept || '*') + (tid ? ' testid=' + tid : '') + (anc ? ' 祖先=' + anc : '') + (inp === coverInputEl ? ' 封面框' : '') + ']';
+  }
+  function setInputFiles(inp, file) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    inp.files = dt.files;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  async function openInsertMediaMenu(log) {
+    const btns = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'));
+    const ins = btns.find((b) => /^(插入|Insert)$/.test((b.textContent || '').trim()) || /insert/i.test(b.getAttribute('aria-label') || ''));
+    if (!ins) { log('媒体框：工具栏没找到「插入」按钮'); return false; }
+    ins.click();
+    await wait(500);
+    const items = Array.prototype.slice.call(document.querySelectorAll('[role="menuitem"], [role="option"], button'));
+    const media = items.find((b) => /媒体|图片|Media|Image|Photo/i.test((b.textContent || '').trim()));
+    if (!media) { log('媒体框：「插入」菜单里没找到媒体项'); return false; }
+    media.click();
+    await wait(600);
+    return true;
+  }
+  async function insertViaMediaInput(ed, img, file, log) {
+    let inputs = listFileInputs().filter((inp) => inp !== coverInputEl);
+    if (!inputs.length) {
+      log('媒体框：页面暂无现成输入框，试着从「插入」菜单打开…');
+      if (await openInsertMediaMenu(log)) {
+        inputs = listFileInputs().filter((inp) => inp !== coverInputEl);
+      }
+    }
+    if (!inputs.length) { log('媒体框：还是没找到，退回粘贴/拖放路线'); return false; }
+    const range = findTokenRange(ed, img.token);
+    if (!range) return false;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    ed.focus();
+    const inp = inputs.find((i) => /image/.test(i.accept || '')) || inputs[0];
+    const imgsBefore = countImgs(ed);
+    setInputFiles(inp, file);
+    for (let k = 0; k < 24; k++) {
+      await wait(500);
+      if (countImgs(ed) > imgsBefore) {
+        log('✓ 图片已插入（编辑器原生媒体框）');
+        cleanupToken(ed, img.token);
+        return true;
+      }
+      if (!findTokenRange(ed, img.token) && k > 3) {
+        // 占位符已被编辑器替换成上传占位块、媒体计数口径不同：再等一轮确认
+        await wait(1000);
+        if (countImgs(ed) > imgsBefore || !findTokenRange(ed, img.token)) {
+          log('✓ 图片已插入（媒体框，占位符已被替换）');
+          return true;
+        }
+      }
+    }
+    log('媒体框：触发后图没出现，退回粘贴/拖放路线');
+    return false;
+  }
+
   async function insertOneImage(ed, img, log) {
     const file = await fetchAsFile(img.url);
     log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），定位占位符…');
     let range = findTokenRange(ed, img.token);
     if (!range) { log('✗ 没找到占位符，跳过这张'); return false; }
-    const imgsBefore = countImgs(ed);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-    ed.focus();
+    const host = range.startContainer.parentElement;
+    if (host && host.scrollIntoView) host.scrollIntoView({ block: 'center' });
+    await wait(300);
+    // 路线 1：编辑器原生媒体输入框（封面同款机制，落点由编辑器按光标决定）
     try {
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-      for (let k = 0; k < 10; k++) {
-        await wait(500);
-        if (!findTokenRange(ed, img.token) || countImgs(ed) > imgsBefore) break;
-      }
-      if (!findTokenRange(ed, img.token) || countImgs(ed) > imgsBefore) {
-        log('✓ 图片已插入（paste 文件）');
-        cleanupToken(ed, img.token);
-        return true;
-      }
-    } catch (e) { log('paste 文件异常：' + e.message); }
+      if (await insertViaMediaInput(ed, img, file, log)) return true;
+    } catch (e) { log('媒体框路线异常：' + e.message); }
+    // 路线 2：paste 事件带文件
+    range = findTokenRange(ed, img.token);
+    if (range) {
+      const imgsBefore = countImgs(ed);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ed.focus();
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+        for (let k = 0; k < 16; k++) {
+          await wait(500);
+          if (countImgs(ed) > imgsBefore) break;
+        }
+        if (countImgs(ed) > imgsBefore) {
+          log('✓ 图片已插入（paste 文件）');
+          cleanupToken(ed, img.token);
+          return true;
+        }
+        if (!findTokenRange(ed, img.token)) {
+          log('✗ paste 后占位符消失但图没出现（可能被编辑器吞了），继续试拖放');
+        }
+      } catch (e) { log('paste 文件异常：' + e.message); }
+    }
+    // 路线 3：drop 事件带文件（v1.9.108 实测能收但落点可能到文末，仅作兜底）
     try {
       range = findTokenRange(ed, img.token);
       if (range) {
+        const imgsBefore = countImgs(ed);
         const rect = range.getBoundingClientRect();
         const target = document.elementFromPoint(rect.left + 5, rect.top + 5) || ed;
         const dt2 = new DataTransfer();
@@ -297,18 +446,18 @@
         target.dispatchEvent(new DragEvent('dragenter', opts));
         target.dispatchEvent(new DragEvent('dragover', opts));
         target.dispatchEvent(new DragEvent('drop', opts));
-        for (let k = 0; k < 10; k++) {
+        for (let k = 0; k < 16; k++) {
           await wait(500);
-          if (!findTokenRange(ed, img.token) || countImgs(ed) > imgsBefore) break;
+          if (countImgs(ed) > imgsBefore) break;
         }
-        if (!findTokenRange(ed, img.token) || countImgs(ed) > imgsBefore) {
-          log('✓ 图片已插入（drop 文件）');
+        if (countImgs(ed) > imgsBefore) {
+          log('✓ 图片已插入（drop 文件；请核对位置，拖放落点编辑器可能放到文末）');
           cleanupToken(ed, img.token);
           return true;
         }
       }
     } catch (e) { log('drop 文件异常：' + e.message); }
-    log('✗ 这张图编辑器没收下（占位符还在）。可手动在占位符处插图。');
+    log('✗ 这张图三条路线都没收下（占位符还在）。可手动在占位符处插图。');
     return false;
   }
   async function tryCover(file, log) {
@@ -323,6 +472,7 @@
     });
     if (!coverInput && inputs.length === 1) coverInput = inputs[0];
     if (!coverInput) { log('封面：页面上没找到可用的封面上传控件，封面图请手动上传（其余图片不受影响）。'); return; }
+    coverInputEl = coverInput;
     try {
       const dt = new DataTransfer();
       dt.items.add(file);
@@ -336,6 +486,8 @@
   async function insertImages(images, log) {
     const ed = findEditor();
     if (!ed) { log('✗ 图片阶段找不到编辑器'); return; }
+    const inv = listFileInputs();
+    log('页面文件输入框共 ' + inv.length + ' 个：' + (inv.map(describeInput).join(' ') || '无'));
     for (let n = 0; n < images.length; n++) {
       const img = images[n];
       try {
@@ -360,7 +512,9 @@
   }
 
   async function importMarkdown(md, log) {
-    const ex = extractImages(md);
+    const tt = extractTitle(md);
+    if (tt.title) await fillTitle(tt.title, log);
+    const ex = extractImages(tt.md);
     const html = mdToHtml(ex.md);
     const imgs = cfg.artImages ? ex.images : [];
     log('Markdown 已转换：' + html.length + ' 字节 HTML，图片 ' + ex.images.length + ' 张' +
