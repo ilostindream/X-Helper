@@ -234,9 +234,10 @@ t('manifest 第四段含 mutual.js（段数不变）', () => {
 t('侧栏入口 + 弹窗设置入口（都在设置页，不在 X 页面）', () => {
   assert.ok(/qMutual/.test(popupJs) && /qMutual/.test(popupHtml), 'popup 缺开关');
   assert.ok(/mutualTracker/.test(optionsHtml), 'options 缺开关');
-  assert.ok(optionsHtml.includes('href="#g-mut"'), '侧栏缺关系手帐入口');
-  assert.ok(optionsHtml.includes('id="g-mut"'), '缺关系手帐分组');
-  assert.ok(/options\.html#g-mut/.test(popupJs), '弹窗缺跳转到设置页入口');
+  // v1.9.119：关系手帐并入「关注关系」组 g-rel，入口随之改指
+  assert.ok(optionsHtml.includes('href="#g-rel"'), '侧栏缺关注关系入口');
+  assert.ok(optionsHtml.includes('id="g-rel"'), '缺关注关系分组');
+  assert.ok(/options\.html#g-rel/.test(popupJs), '弹窗缺跳转到设置页入口');
   assert.ok(!/xam_mutual_open/.test(popupJs), '弹窗仍在向 X 页面发打开面板消息');
 });
 t('X 页面零 UI：无悬浮按钮 / 无浮窗面板 / 无注入 CSS', () => {

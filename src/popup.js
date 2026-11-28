@@ -365,7 +365,7 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明（扒 XVM About 页） ---------- */
 
   const CHANGELOG = [
-    'v1.9.118',
+    'v1.9.119',
     '· 修复撤销按钮一次退回好几步：改为按扩展自己的历史精确回退一步',
     '· 键盘撤销只在没有历史时兜底；恢复失败会复原历史指针',
     '· 修复恢复后光标下移：清空时只留一个空段落，并去掉首尾空行',
@@ -820,10 +820,10 @@
   $('#qOpenMutual').addEventListener('click', () => {
     // v1.9.71：关系手帐改为纯后台，入口只在设置页；从弹窗直接打开设置页并定位到该分组
     try {
-      const url = chrome.runtime.getURL('options.html') + '#g-mut';
+      const url = chrome.runtime.getURL('options.html') + '#g-rel';
       if (chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: url });
       else window.location.href = url;
-    } catch (e) { try { window.location.href = 'options.html#g-mut'; } catch (e2) {} }
+    } catch (e) { try { window.location.href = 'options.html#g-rel'; } catch (e2) {} }
     try { window.close(); } catch (e) {}
   });
   $('#qChangelogBtn').addEventListener('click', () => {

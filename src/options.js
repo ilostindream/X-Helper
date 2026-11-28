@@ -1098,7 +1098,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线统计', '时间线增强', '粉丝透镜', '关系手帐', '文章导入', '媒体备份', '推文归档', '统计与同步', 'AI 助手', '翻译', '数据', '关于'];
+  const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', '统计与同步', 'AI 助手', '翻译', '数据', '关于'];  // v1.9.119 后台信息架构重组，与侧栏严格同序
 
   function activate(i) {
     links.forEach((a, k) => a.classList.toggle('on', k === i));
@@ -1111,7 +1111,10 @@
     history.replaceState(null, '', a.getAttribute('href'));
   }));
   // 深链：从弹窗「关系手帐 → 设置」进来时直接定位到该分组
-  const hash0 = (location.hash || '').replace(/^#/, '');
+  const hashRaw = (location.hash || '').replace(/^#/, '');
+  // v1.9.119 分组重组前的旧深链兼容：增强→时间线、粉丝透镜/关系手帐→关注关系
+  const HASH_ALIAS = { 'g-enh': 'g-tl', 'g-fl': 'g-rel', 'g-mut': 'g-rel' };
+  const hash0 = HASH_ALIAS[hashRaw] || hashRaw;
   const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);
   activate(at0 >= 0 ? at0 : 0);
 

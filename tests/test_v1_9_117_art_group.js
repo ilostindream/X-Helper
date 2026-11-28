@@ -29,21 +29,21 @@ function groupSlice(id, nextId) {
 }
 t('侧栏含 #g-art，位于关系手帐之后、媒体备份之前', () => {
   const nav = html.slice(html.indexOf('<nav id="nav">'), html.indexOf('</nav>'));
-  const a = nav.indexOf('#g-mut'), b = nav.indexOf('#g-art'), c = nav.indexOf('#g-bk');
-  ok(a >= 0 && b > a && c > b, '侧栏顺序应为 关系手帐 → 文章导入 → 媒体备份');
-  ok(nav.includes('<i>📥</i>文章导入'), '侧栏文案缺失');
+  const a = nav.indexOf('#g-rel'), b = nav.indexOf('#g-art'), c = nav.indexOf('#g-bk');
+  ok(a >= 0 && b > a && c > b, '侧栏顺序应为 关注关系 → 发帖工具 → 媒体备份（v1.9.119 关系手帐并入关注关系组）');
+  ok(nav.includes('<i>✍️</i>发帖工具'), '侧栏文案缺失'); // v1.9.119 组名改为发帖工具
 });
 t('新组 g-art 存在且带标题', () => {
   const g = groupSlice('g-art', 'g-bk');
-  ok(g.includes('<h2>文章导入</h2>'), '缺组标题');
+  ok(g.includes('<h2>发帖工具</h2>'), '缺组标题（v1.9.119 组名改为发帖工具）');
 });
 t('四个 art 控件都在 g-art 内', () => {
   const g = groupSlice('g-art', 'g-bk');
   ['artEnabled', 'artUrl', 'artImages', 'artCover'].forEach((id) => ok(g.includes('id="' + id + '"'), 'g-art 缺 #' + id));
 });
-t('g-enh 内不再有 art 控件', () => {
-  const g = groupSlice('g-enh', 'g-art');
-  ['artEnabled', 'artUrl', 'artImages', 'artCover'].forEach((id) => ok(!g.includes('id="' + id + '"'), 'g-enh 仍含 #' + id));
+t('时间线组内不再有 art 控件', () => {
+  const g = groupSlice('g-tl', 'g-rank');
+  ['artEnabled', 'artUrl', 'artImages', 'artCover'].forEach((id) => ok(!g.includes('id="' + id + '"'), 'g-tl 仍含 #' + id));
 });
 t('art 控件全页各只有一个', () => {
   ['artEnabled', 'artUrl', 'artImages', 'artCover'].forEach((id) => {

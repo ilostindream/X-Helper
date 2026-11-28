@@ -18,11 +18,10 @@
       </div>
       <div class="cap">设置</div>
       <nav id="nav">
-        <a href="#g-tl" class="on"><i>🏷</i>时间线统计</a>
-        <a href="#g-enh"><i>✨</i>时间线增强</a>
-        <a href="#g-fl"><i>🔍</i>粉丝透镜</a>
-        <a href="#g-mut"><i>🔗</i>关系手帐</a>
-        <a href="#g-art"><i>📥</i>文章导入</a>
+        <a href="#g-tl" class="on"><i>🏷</i>时间线</a>
+        <a href="#g-rank"><i>🏆</i>排行榜</a>
+        <a href="#g-rel"><i>🔗</i>关注关系</a>
+        <a href="#g-art"><i>✍️</i>发帖工具</a>
         <a href="#g-bk"><i>⬇</i>媒体备份</a>
         <a href="#g-arc"><i>📝</i>推文归档</a>
         <a href="#g-sync"><i>⚡</i>统计与同步</a>
@@ -36,7 +35,7 @@
 
     <!-- ============ 主区 ============ -->
     <main class="main">
-      <header class="crumb"><span id="crumbGroup">时间线统计</span> / 设置 <span id="saveHint" class="save-hint">已保存 ✓</span>
+      <header class="crumb"><span id="crumbGroup">时间线</span> / 设置 <span id="saveHint" class="save-hint">已保存 ✓</span>
         <label class="quick-sw" title="一键开关「今日活跃」悬浮面板">
           <span>今日活跃面板</span>
           <span class="sw sm"><input type="checkbox" id="panelEnabledQuick"><i></i></span>
@@ -44,431 +43,586 @@
       </header>
       <div class="content">
 
-        <!-- ============ 组：时间线统计 ============ -->
+        <!-- ============ 组：时间线 ============ -->
         <div class="group" id="g-tl">
-          <h2>时间线统计</h2>
-          <p class="gdesc">统计你在 X 上刷到的内容，按「发 / 评 / 转」分列展示。</p>
+          <h2>时间线</h2>
+          <p class="gdesc">刷时间线时的显示与过滤：徽章看动态、流速看热度，其余是过滤与备注。全部只作用于时间线，数据来自页面自身、不发额外请求。</p>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>时间线徽章</b><span>作者名旁的小标签，一眼看到 TA 今 / 昨两天的动态</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>显示徽章</b><span>关闭后时间线不再插入任何元素</span></div>
-                <label class="sw"><input type="checkbox" id="showBadge"><i></i></label>
-              </div>
-              <div class="row sub-row">
-                <div class="lab">徽章显示内容<span>开启「昨发」后显示为「今发 / 昨发」；粉丝数为千分位精确值</span></div>
-                <div class="chips">
-                  <label class="chip"><input type="checkbox" id="badgeShowYesterday">昨发</label>
-                  <label class="chip"><input type="checkbox" id="badgeShowReply">评</label>
-                  <label class="chip"><input type="checkbox" id="badgeShowRt">转</label>
-                  <label class="chip"><input type="checkbox" id="badgeShowFans">粉</label>
-                </div>
-              </div>
-              <p class="note">「昨发」= 昨天在你时间线里刷到的原创帖数，与「今发」同口径（<b>不是该账号全站发帖总数</b>），零额外请求。数据来自扩展跨天时自动保存的本地快照；昨天没开过扩展会显示「–」。想看某账号全站真实发帖数，可在 X 搜索框输入 <code>from:用户名 -filter:replies since:日期 until:日期</code> 手动查；X 的日期边界按自己的时区切，建议前后各放宽一天再自己核对。</p>
-              <div class="preview" id="badgePreview"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>排行面板</b><span>「今日活跃」悬浮面板（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>显示面板</b><span>总开关：关闭后 X 页面上不再出现「今日活跃」悬浮框（页头也有快捷开关）</span></div>
-                <label class="sw"><input type="checkbox" id="panelEnabled"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">位置</div>
-                <select id="panelPos">
-                  <option value="br">右下</option>
-                  <option value="bl">左下</option>
-                  <option value="tr">右上</option>
-                  <option value="tl">左上</option>
-                </select>
-              </div>
-              <div class="row">
-                <div class="lab">主题<span>自动 = 跟随 X 当前明暗</span></div>
-                <select id="panelTheme">
-                  <option value="auto">自动跟随</option>
-                  <option value="light">固定浅色</option>
-                  <option value="dark">固定深色</option>
-                </select>
-              </div>
-              <div class="row">
-                <div class="lab"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起为侧边小条，悬停展开（与本页热点一致）</span></div>
-                <label class="sw"><input type="checkbox" id="panelEdgeHide"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">面板宽度 <output id="panelWidthV"></output></div>
-                <input type="range" id="panelWidth" min="260" max="560" step="2">
-              </div>
-              <div class="row">
-                <div class="lab">列表最多显示 <output id="listLimitV"></output> 人</div>
-                <input type="range" id="listLimit" min="10" max="200" step="5">
-              </div>
-              <div class="row">
-                <div class="lab">排序方式</div>
-                <select id="sortBy">
-                  <option value="activity">活跃度（发+评）</option>
-                  <option value="post">发帖数</option>
-                  <option value="reply">评论数</option>
-                  <option value="fans">粉丝数</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，七种关系独立开关与配色</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用互关标记</b></div>
-                <label class="sw"><input type="checkbox" id="relEnabled"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">标记位置</div>
-                <div class="seg" id="relPos">
-                  <button type="button" data-v="avatar">头像上方</button>
-                  <button type="button" data-v="name">名字后面</button>
-                </div>
-              </div>
-              <div class="rel-grid">
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="mutual"></i><div><b>互关</b><span>我们互相关注</span></div></div>
-                  <input type="color" class="rel-color" data-c="mutual">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="mutual"><i></i></label>
-                </div>
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="nofb"></i><div><b>未回关</b><span>我关注了 TA，TA 没关注我</span></div></div>
-                  <input type="color" class="rel-color" data-c="nofb">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="nofb"><i></i></label>
-                </div>
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="followme"></i><div><b>关注我</b><span>TA 关注了我，我没关注 TA</span></div></div>
-                  <input type="color" class="rel-color" data-c="followme">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="followme"><i></i></label>
-                </div>
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="none"></i><div><b>无关注</b><span>互相都没有关注</span></div></div>
-                  <input type="color" class="rel-color" data-c="none">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="none"><i></i></label>
-                </div>
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="self"></i><div><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div></div>
-                  <input type="color" class="rel-color" data-c="self">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="self"><i></i></label>
-                </div>
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="partial"></i><div><b>部分已知</b><span>只回来一侧关系时按已知侧显示「已关注 / 关注了我 / 未关注 / 未关注我」，不猜另一侧</span></div></div>
-                  <input type="color" class="rel-color" data-c="partial">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="partial"><i></i></label>
-                </div>
-                <div class="rel-row">
-                  <div class="rel-info"><i class="rel-dot" data-c="unknown"></i><div><b>未识别</b><span>X 这次没带关系字段时显示灰色「未识别」，避免头像留白；绝不推断成「无关注」</span></div></div>
-                  <input type="color" class="rel-color" data-c="unknown">
-                  <label class="sw sm"><input type="checkbox" class="rel-on" data-c="unknown"><i></i></label>
-                </div>
-              </div>
-              <p class="note" id="relStats">已识别：读取中…</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ 组：时间线增强 ============ -->
-        <div class="group" id="g-enh" hidden>
-          <h2>时间线增强</h2>
-          <p class="gdesc">借鉴 BlueV / XHunt 等广受欢迎的能力，全部本地实现、零额外请求。</p>
-
-          <div class="card open">
-            <div class="card-hd"><span class="ic">🔥</span><div class="tt"><b>流速勋章</b><span>推文右上角显示「每小时浏览量」，一眼看出正在升温的推文</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>显示流速勋章</b><span>浏览量来自页面自己的数据，不发额外请求</span></div>
-                <label class="sw"><input type="checkbox" id="showHeat"><i></i></label>
-              </div>
-              <div class="preview">
-                🌱<b>42</b>/h 正常（灰） &nbsp;·&nbsp; 🚀<b>230</b>/h 飙升（橙） &nbsp;·&nbsp; 🔥<b>1.2k</b>/h 爆款（红）
-              </div>
-              <div class="row">
-                <div class="lab">飙升阈值<span>每小时浏览 ≥ 此值显示 🚀</span></div>
-                <input type="number" id="heatRise" min="1" step="1" style="width:90px">
-              </div>
-              <div class="row">
-                <div class="lab">爆款阈值<span>每小时浏览 ≥ 此值显示 🔥（须大于飙升阈值）</span></div>
-                <input type="number" id="heatHot" min="1" step="1" style="width:90px">
-              </div>
-              <div class="row">
-                <div class="lab">徽章样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
-                <select id="badgeStyle">
-                  <option value="pill">胶囊实底</option>
-                  <option value="classic">经典文字</option>
-                </select>
-              </div>
-              <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停徽章可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>本页热门排行榜</b><span>把当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>显示本页热门榜</b><span>只统计当前页面已加载的推文，不发额外请求</span></div>
-                <label class="sw"><input type="checkbox" id="showRank"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">面板位置<span>在 X 页面直接拖标题可自由移动；此处改动会清除拖动记忆</span></div>
-                <select id="rankPos">
-                  <option value="bl">左下</option>
-                  <option value="br">右下</option>
-                  <option value="tl">左上</option>
-                  <option value="tr">右上</option>
-                </select>
-              </div>
-              <div class="row">
-                <div class="lab">榜单条数<span>推荐 8 条</span></div>
-                <select id="rankLimit">
-                  <option value="5">5 条</option>
-                  <option value="8">8 条</option>
-                  <option value="10">10 条</option>
-                  <option value="15">15 条</option>
-                  <option value="20">20 条</option>
-                </select>
-              </div>
-              <p class="note">榜单随滚动自动更新（250ms 防抖）。点 ✕ 可临时关闭本次浏览，刷新页面或重新开启设置即恢复。等级图标含义见上方「流速勋章」。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>X 榜单（全站热点）</b><span>在 X 右栏显示话题榜 / 增速榜 / 热贴榜，与「本页热门榜」互不干扰</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用 X 榜单</b><span>开启：右栏显示榜单，每 10 分钟更新；关闭：立即移除组件、不再发起任何榜单请求</span><em class="xrk-state" id="xRankState">当前：已启用</em></div>
-                <label class="sw"><input type="checkbox" id="xRankEnabled"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>英文 / 海外推文</b><span>新增「🌍 海外榜」页签，显示海外榜里的英文热推，可对照中文翻译</span></div>
-                <label class="sw"><input type="checkbox" id="xRankGlobal"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">显示中文翻译<span>海外榜自带机翻；关闭后只显示推文原文</span></div>
-                <label class="sw"><input type="checkbox" id="xRankGlobalZh"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">仅显示英文推文<span>关闭后也会显示日语、西语等其他语种的海外热推</span></div>
-                <label class="sw"><input type="checkbox" id="xRankGlobalOnlyEn"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">榜单来源<span>切换来源会清空内存缓存并立即重新拉取</span></div>
-                <select id="xRankSource">
-                  <option value="summary">AI 汇总榜（默认，含话题榜）</option>
-                  <option value="website">官网原始榜（xbangdan.com）</option>
-                </select>
-              </div>
-              <div class="row">
-                <div class="lab">清空榜单缓存<span>缓存只存本机，10 分钟自动更新一次</span></div>
-                <button class="btn" id="xRankClear">清空并重载</button>
-              </div>
-              <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json；<b>海外页签</b>取 xbangdan.com/global/ 页面里的英文热推（带中文机翻）。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API，也不影响你的账号。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">👤</span><div class="tt"><b>只看未关注</b><span>隐藏已关注账号的推文，时间线只留陌生人，用来发现新账号</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用「只看未关注」</b><span>仅首页时间线生效；关系未知、你自己发的推文一律保留</span></div>
-                <label class="sw"><input type="checkbox" id="onlyUnfollowed"><i></i></label>
-              </div>
-              <p class="note">判定依据是本扩展已积累的关注关系库（与互关标记同源，不发额外请求）。只隐藏明确判定为「我已关注」的账号；关系数据尚未加载到的推文会保留显示，避免误杀。适用于「为你推荐」流——若正在看「正在关注」时间线，开启后大部分推文被隐藏属正常现象。关闭开关会立即还原全部推文。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用流速过滤</b><span>数据与流速勋章同源，不发额外请求</span></div>
-                <label class="sw"><input type="checkbox" id="rfOn"><i></i></label>
-              </div>
-              <div class="row col">
-                <div class="lab">短推阈值<span>两条阈值任一超过即显示，否则整格隐藏</span></div>
-                <div class="inline">
-                  <label>views/分钟 ≥ <input type="number" id="rfShortRate" min="0" step="100" style="width:92px"></label>
-                  <label>总浏览量 ≥ <input type="number" id="rfShortAbs" min="0" step="1000" style="width:104px"></label>
-                </div>
-              </div>
-              <div class="row col">
-                <div class="lab">长文（X Article）阈值<span>长文升温慢，可单独放宽</span></div>
-                <div class="inline">
-                  <label>views/分钟 ≥ <input type="number" id="rfLongRate" min="0" step="100" style="width:92px"></label>
-                  <label>总浏览量 ≥ <input type="number" id="rfLongAbs" min="0" step="1000" style="width:104px"></label>
-                </div>
-              </div>
-              <div class="row"><div class="lab"><b>作用域</b><span>四类页面独立开关，与 Pro 版一致</span></div></div>
-              <div class="row"><div class="lab">首页 / 推荐流</div><label class="sw"><input type="checkbox" id="rfScopeHome"><i></i></label></div>
-              <div class="row"><div class="lab">列表</div><label class="sw"><input type="checkbox" id="rfScopeList"><i></i></label></div>
-              <div class="row"><div class="lab">博主主页</div><label class="sw"><input type="checkbox" id="rfScopeProfile"><i></i></label></div>
-              <div class="row"><div class="lab">帖子详情</div><label class="sw"><input type="checkbox" id="rfScopeDetail"><i></i></label></div>
-              <p class="note">规则：若 (views/分钟 &gt; 速率阈值) 或 (总浏览量 &gt; 绝对阈值) 任一成立则显示，否则隐藏。帖子详情页的主帖永不隐藏；无浏览量数据的推文不参与判定。改完即存即生效。</p>
-              <button class="btn" id="rfReset">恢复默认</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🛡</span><div class="tt"><b>内容屏蔽</b><span>详情页评论区按规则隐藏黄推 / 广告 / 引流（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用内容屏蔽</b><span>仅作用于推文详情页评论区，不影响时间线与其他页面</span></div>
-                <label class="sw"><input type="checkbox" id="cfOn"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">规则包强度<span>宽松只拦电报引流；标准叠加成人/博彩/钓鱼规则；严格再放行自定义「中」级规则</span></div>
-                <select id="cfLevel">
-                  <option value="light">宽松</option>
-                  <option value="standard">标准</option>
-                  <option value="strict">严格</option>
-                </select>
-              </div>
-              <div class="row">
-                <div class="lab"><b>我关注的人不过滤</b><span>关注关系来自本扩展已存的互关数据</span></div>
-                <label class="sw"><input type="checkbox" id="cfWlFollowing"><i></i></label>
-              </div>
-              <div class="row col">
-                <div class="lab">白名单账号<span>逗号或空格分隔，不带 @</span></div>
-                <div class="inline"><input type="text" id="cfWlHandles" placeholder="例如 elonmusk, naval" spellcheck="false"></div>
-              </div>
-              <div class="row col">
-                <div class="lab">黑名单账号<span>命中即整条隐藏，无视其他豁免</span></div>
-                <div class="inline"><input type="text" id="cfBlHandles" placeholder="例如 spamer123" spellcheck="false"></div>
-              </div>
-              <div class="row col">
-                <div class="lab">自定义规则<span>命中后按所选严重度处理；「中」级只在严格模式生效</span></div>
-                <div class="inline">
-                  <select id="cfRuleType" style="flex:0 0 auto"><option value="keyword">关键词</option><option value="regex">正则</option></select>
-                  <select id="cfRuleField" style="flex:0 0 auto"><option value="content">推文内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
-                  <select id="cfRuleSeverity" style="flex:0 0 auto"><option value="high">高</option><option value="medium">中</option><option value="block">必屏蔽</option></select>
-                  <input type="text" id="cfRuleValue" placeholder="关键词或正则表达式" spellcheck="false">
-                  <button class="btn primary" id="cfRuleAdd">添加</button>
-                </div>
-                <div id="cfRuleList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
-              </div>
-              <p class="note">内置规则包与 Pro 版一致：电报引流（必屏蔽）+ 成人服务、博彩、钓鱼空投（高）。被过滤的评论会在详情页底部显示「🧹 已过滤 N 条」计数条，点开可逐条恢复显示。改完即存即生效。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📝</span><div class="tt"><b>账号备注</b><span>给任意 X 账号加备注和颜色标签，时间线上直接显示</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>时间线显示备注</b></div>
-                <label class="sw"><input type="checkbox" id="showNotes"><i></i></label>
-              </div>
-              <div class="row col">
-                <div class="lab">添加备注<span>填账号 handle（不带 @）</span></div>
-                <div class="inline">
-                  <input type="text" id="noteHandle" placeholder="例如 elonmusk" spellcheck="false" style="flex:0 0 130px">
-                  <input type="text" id="noteText" placeholder="备注内容，如：量化大佬" spellcheck="false">
-                  <input type="color" id="noteColor" value="#1d9bf0" title="标签颜色">
-                  <button class="btn primary" id="noteAdd">添加</button>
-                </div>
-              </div>
-              <div id="noteList" class="note-list"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🚫</span><div class="tt"><b>广告过滤</b><span>自动隐藏带「广告」标记的推广推文（BlueV 同款，默认关）</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>隐藏广告推文</b><span>识别 X 官方的推广标记；误伤时关掉即可还原</span></div>
-                <label class="sw"><input type="checkbox" id="hideAds"><i></i></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>附加功能</b><span>粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。<b>默认关</b>。开启后，悬停书签按钮时扩展会调用 X 自己的接口读取并修改文件夹，请求带你的登录态；书签文件夹是 X Premium 功能，无权限或 X 接口变更时菜单会提示</span></div>
-                <label class="sw"><input type="checkbox" id="bookmarkFolders"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文 / 图片 / 链接，默认关</span></div>
-                <label class="sw"><input type="checkbox" id="copyMd"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>粘贴长文保留排版</b><span>把复制的 X 长文粘进发布框时自动补回换行分段；只在「纯文本 + 含换行 + 无图片文件」时介入，若 X 没接受会自动退回原行为。默认开</span></div>
-                <label class="sw"><input type="checkbox" id="pasteKeepFormat"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>发帖框「撤销上一步」按钮</b><span>在草稿编辑框的「草稿」标签旁加一个 ↶ 撤销按钮，误删内容点一下即可恢复，支持连续撤销。编辑历史只存本机页面内存，不写盘、不发请求，关闭或刷新页面即丢弃。默认开</span></div>
-                <label class="sw"><input type="checkbox" id="undoBtn"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>复制原文（保留排版）</b><span>X 分享菜单底部加一项，只复制正文原文并写入带分段的 HTML，不附加图片 / 作者 / 链接。默认关</span></div>
-                <label class="sw"><input type="checkbox" id="copyPlainRich"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>转发到微博</b><span>时间线每条推文操作栏末尾加一个「微博」按钮，一键把正文发到新浪微博（官方分享弹窗，微博端再点一次「发布」）。默认关</span></div>
-                <label class="sw"><input type="checkbox" id="weiboForward"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数（数据来自页面响应），默认关</span></div>
-                <label class="sw"><input type="checkbox" id="bookmarkCount"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发送；Shift+Enter 仍换行，默认关</span></div>
-                <label class="sw"><input type="checkbox" id="enterReply"><i></i></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选下载）</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>收集媒体地址</b><span>只记地址不下载，不产生额外流量</span></div>
-                <label class="sw"><input type="checkbox" id="collectMedia"><i></i></label>
-              </div>
-              <p class="note" id="mediaStats">读取中…</p>
-              <div class="btns">
-                <button class="btn" id="mediaAll">全选</button>
-                <button class="btn" id="mediaNone">全不选</button>
-                <button class="btn primary" id="mediaDl">下载勾选项</button>
-              </div>
-              <div class="media-list" id="mediaList"></div>
-              <p class="note">图片为原图（orig），视频取最高码率 mp4。逐个下载，浏览器可能询问是否允许多文件下载，选「允许」。上限 400 条，超出自动淘汰最旧的。</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ 组：文章导入（v1.9.117 从「时间线增强」独立出来） ============ -->
-        <div class="group" id="g-art" hidden>
-          <h2>文章导入</h2>
-          <p class="gdesc">把 Markdown 长文导入 X 文章（Articles）编辑器：合成粘贴注入绕过系统剪贴板，标题 / 加粗 / 列表 / 引用保留，图片按位置自动插入。与时间线无关，单独成组。</p>
-
-          <div class="card open">
-                      <div class="card-hd"><span class="ic">📥</span><div class="tt"><b>文章导入</b><span>把 Markdown 长文导入 X 文章编辑器：绕过系统剪贴板注入，保留标题 / 加粗 / 列表 / 引用，图片按位置自动插入</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>时间线徽章</b><span>作者名旁的小标签，一眼看到 TA 今 / 昨两天的动态</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>启用文章导入</b><span>在 X 文章编辑页（x.com/compose/articles）右下角显示「📥 导入文章」按钮。导入走合成粘贴事件、不经过系统剪贴板（Edge 等浏览器的剪贴板会把富文本压成纯文本）。默认开</span></div>
-                          <label class="sw"><input type="checkbox" id="artEnabled"><i></i></label>
+                          <div class="lab"><b>显示徽章</b><span>关闭后时间线不再插入任何元素</span></div>
+                          <label class="sw"><input type="checkbox" id="showBadge"><i></i></label>
+                        </div>
+                        <div class="row sub-row">
+                          <div class="lab">徽章显示内容<span>开启「昨发」后显示为「今发 / 昨发」；粉丝数为千分位精确值</span></div>
+                          <div class="chips">
+                            <label class="chip"><input type="checkbox" id="badgeShowYesterday">昨发</label>
+                            <label class="chip"><input type="checkbox" id="badgeShowReply">评</label>
+                            <label class="chip"><input type="checkbox" id="badgeShowRt">转</label>
+                            <label class="chip"><input type="checkbox" id="badgeShowFans">粉</label>
+                          </div>
+                        </div>
+                        <p class="note">「昨发」= 昨天在你时间线里刷到的原创帖数，与「今发」同口径（<b>不是该账号全站发帖总数</b>），零额外请求。数据来自扩展跨天时自动保存的本地快照；昨天没开过扩展会显示「–」。想看某账号全站真实发帖数，可在 X 搜索框输入 <code>from:用户名 -filter:replies since:日期 until:日期</code> 手动查；X 的日期边界按自己的时区切，建议前后各放宽一天再自己核对。</p>
+                        <div class="preview" id="badgePreview"></div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🔥</span><div class="tt"><b>流速勋章</b><span>推文右上角显示「每小时浏览量」，一眼看出正在升温的推文</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>显示流速勋章</b><span>浏览量来自页面自己的数据，不发额外请求</span></div>
+                          <label class="sw"><input type="checkbox" id="showHeat"><i></i></label>
+                        </div>
+                        <div class="preview">
+                          🌱<b>42</b>/h 正常（灰） &nbsp;·&nbsp; 🚀<b>230</b>/h 飙升（橙） &nbsp;·&nbsp; 🔥<b>1.2k</b>/h 爆款（红）
                         </div>
                         <div class="row">
-                          <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；改完点「保存」即生效（失焦或回车也会自动保存），保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
-                          <span style="display:flex;gap:6px;align-items:center;">
-                            <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
-                            <button class="btn primary" id="artUrlSave">保存</button>
-                          </span>
+                          <div class="lab">飙升阈值<span>每小时浏览 ≥ 此值显示 🚀</span></div>
+                          <input type="number" id="heatRise" min="1" step="1" style="width:90px">
                         </div>
                         <div class="row">
-                          <div class="lab"><b>自动插入正文图片</b><span>正文注入后，把文中的图片逐张按占位位置喂给编辑器自己的上传通道；webp 会先转成 JPEG。默认开</span></div>
-                          <label class="sw"><input type="checkbox" id="artImages"><i></i></label>
+                          <div class="lab">爆款阈值<span>每小时浏览 ≥ 此值显示 🔥（须大于飙升阈值）</span></div>
+                          <input type="number" id="heatHot" min="1" step="1" style="width:90px">
                         </div>
                         <div class="row">
-                          <div class="lab"><b>尝试自动设置封面</b><span>图片说明以「封面」开头时，尝试写入文章的封面上传控件；编辑器没露出控件时面板日志会提示手动上传。默认开</span></div>
-                          <label class="sw"><input type="checkbox" id="artCover"><i></i></label>
+                          <div class="lab">徽章样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
+                          <select id="badgeStyle">
+                            <option value="pill">胶囊实底</option>
+                            <option value="classic">经典文字</option>
+                          </select>
+                        </div>
+                        <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停徽章可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">👤</span><div class="tt"><b>只看未关注</b><span>隐藏已关注账号的推文，时间线只留陌生人，用来发现新账号</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用「只看未关注」</b><span>仅首页时间线生效；关系未知、你自己发的推文一律保留</span></div>
+                          <label class="sw"><input type="checkbox" id="onlyUnfollowed"><i></i></label>
+                        </div>
+                        <p class="note">判定依据是本扩展已积累的关注关系库（与互关标记同源，不发额外请求）。只隐藏明确判定为「我已关注」的账号；关系数据尚未加载到的推文会保留显示，避免误杀。适用于「为你推荐」流——若正在看「正在关注」时间线，开启后大部分推文被隐藏属正常现象。关闭开关会立即还原全部推文。</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用流速过滤</b><span>数据与流速勋章同源，不发额外请求</span></div>
+                          <label class="sw"><input type="checkbox" id="rfOn"><i></i></label>
+                        </div>
+                        <div class="row col">
+                          <div class="lab">短推阈值<span>两条阈值任一超过即显示，否则整格隐藏</span></div>
+                          <div class="inline">
+                            <label>views/分钟 ≥ <input type="number" id="rfShortRate" min="0" step="100" style="width:92px"></label>
+                            <label>总浏览量 ≥ <input type="number" id="rfShortAbs" min="0" step="1000" style="width:104px"></label>
+                          </div>
+                        </div>
+                        <div class="row col">
+                          <div class="lab">长文（X Article）阈值<span>长文升温慢，可单独放宽</span></div>
+                          <div class="inline">
+                            <label>views/分钟 ≥ <input type="number" id="rfLongRate" min="0" step="100" style="width:92px"></label>
+                            <label>总浏览量 ≥ <input type="number" id="rfLongAbs" min="0" step="1000" style="width:104px"></label>
+                          </div>
+                        </div>
+                        <div class="row"><div class="lab"><b>作用域</b><span>四类页面独立开关，与 Pro 版一致</span></div></div>
+                        <div class="row"><div class="lab">首页 / 推荐流</div><label class="sw"><input type="checkbox" id="rfScopeHome"><i></i></label></div>
+                        <div class="row"><div class="lab">列表</div><label class="sw"><input type="checkbox" id="rfScopeList"><i></i></label></div>
+                        <div class="row"><div class="lab">博主主页</div><label class="sw"><input type="checkbox" id="rfScopeProfile"><i></i></label></div>
+                        <div class="row"><div class="lab">帖子详情</div><label class="sw"><input type="checkbox" id="rfScopeDetail"><i></i></label></div>
+                        <p class="note">规则：若 (views/分钟 &gt; 速率阈值) 或 (总浏览量 &gt; 绝对阈值) 任一成立则显示，否则隐藏。帖子详情页的主帖永不隐藏；无浏览量数据的推文不参与判定。改完即存即生效。</p>
+                        <button class="btn" id="rfReset">恢复默认</button>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🛡</span><div class="tt"><b>内容屏蔽</b><span>详情页评论区按规则隐藏黄推 / 广告 / 引流（扒自 X Viral Monitor Pro）</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用内容屏蔽</b><span>仅作用于推文详情页评论区，不影响时间线与其他页面</span></div>
+                          <label class="sw"><input type="checkbox" id="cfOn"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">规则包强度<span>宽松只拦电报引流；标准叠加成人/博彩/钓鱼规则；严格再放行自定义「中」级规则</span></div>
+                          <select id="cfLevel">
+                            <option value="light">宽松</option>
+                            <option value="standard">标准</option>
+                            <option value="strict">严格</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>我关注的人不过滤</b><span>关注关系来自本扩展已存的互关数据</span></div>
+                          <label class="sw"><input type="checkbox" id="cfWlFollowing"><i></i></label>
+                        </div>
+                        <div class="row col">
+                          <div class="lab">白名单账号<span>逗号或空格分隔，不带 @</span></div>
+                          <div class="inline"><input type="text" id="cfWlHandles" placeholder="例如 elonmusk, naval" spellcheck="false"></div>
+                        </div>
+                        <div class="row col">
+                          <div class="lab">黑名单账号<span>命中即整条隐藏，无视其他豁免</span></div>
+                          <div class="inline"><input type="text" id="cfBlHandles" placeholder="例如 spamer123" spellcheck="false"></div>
+                        </div>
+                        <div class="row col">
+                          <div class="lab">自定义规则<span>命中后按所选严重度处理；「中」级只在严格模式生效</span></div>
+                          <div class="inline">
+                            <select id="cfRuleType" style="flex:0 0 auto"><option value="keyword">关键词</option><option value="regex">正则</option></select>
+                            <select id="cfRuleField" style="flex:0 0 auto"><option value="content">推文内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
+                            <select id="cfRuleSeverity" style="flex:0 0 auto"><option value="high">高</option><option value="medium">中</option><option value="block">必屏蔽</option></select>
+                            <input type="text" id="cfRuleValue" placeholder="关键词或正则表达式" spellcheck="false">
+                            <button class="btn primary" id="cfRuleAdd">添加</button>
+                          </div>
+                          <div id="cfRuleList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
+                        </div>
+                        <p class="note">内置规则包与 Pro 版一致：电报引流（必屏蔽）+ 成人服务、博彩、钓鱼空投（高）。被过滤的评论会在详情页底部显示「🧹 已过滤 N 条」计数条，点开可逐条恢复显示。改完即存即生效。</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🚫</span><div class="tt"><b>广告过滤</b><span>自动隐藏带「广告」标记的推广推文（BlueV 同款，默认关）</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>隐藏广告推文</b><span>识别 X 官方的推广标记；误伤时关掉即可还原</span></div>
+                          <label class="sw"><input type="checkbox" id="hideAds"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">📝</span><div class="tt"><b>账号备注</b><span>给任意 X 账号加备注和颜色标签，时间线上直接显示</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>时间线显示备注</b></div>
+                          <label class="sw"><input type="checkbox" id="showNotes"><i></i></label>
+                        </div>
+                        <div class="row col">
+                          <div class="lab">添加备注<span>填账号 handle（不带 @）</span></div>
+                          <div class="inline">
+                            <input type="text" id="noteHandle" placeholder="例如 elonmusk" spellcheck="false" style="flex:0 0 130px">
+                            <input type="text" id="noteText" placeholder="备注内容，如：量化大佬" spellcheck="false">
+                            <input type="color" id="noteColor" value="#1d9bf0" title="标签颜色">
+                            <button class="btn primary" id="noteAdd">添加</button>
+                          </div>
+                        </div>
+                        <div id="noteList" class="note-list"></div>
+                      </div>
+                    </div>
+        </div>
+
+        <!-- ============ 组：排行榜 ============ -->
+        <div class="group" id="g-rank" hidden>
+          <h2>排行榜</h2>
+          <p class="gdesc">三个榜各管一摊，别再混：今日活跃看你今天刷到的人，本页热门榜只排当前页面，X 全站榜单看整个 X 的热点。</p>
+
+          <div class="card open">
+                      <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>今日活跃面板</b><span>「今日活跃」悬浮面板（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>显示面板</b><span>总开关：关闭后 X 页面上不再出现「今日活跃」悬浮框（页头也有快捷开关）</span></div>
+                          <label class="sw"><input type="checkbox" id="panelEnabled"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">位置</div>
+                          <select id="panelPos">
+                            <option value="br">右下</option>
+                            <option value="bl">左下</option>
+                            <option value="tr">右上</option>
+                            <option value="tl">左上</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab">主题<span>自动 = 跟随 X 当前明暗</span></div>
+                          <select id="panelTheme">
+                            <option value="auto">自动跟随</option>
+                            <option value="light">固定浅色</option>
+                            <option value="dark">固定深色</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起为侧边小条，悬停展开（与本页热点一致）</span></div>
+                          <label class="sw"><input type="checkbox" id="panelEdgeHide"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">面板宽度 <output id="panelWidthV"></output></div>
+                          <input type="range" id="panelWidth" min="260" max="560" step="2">
+                        </div>
+                        <div class="row">
+                          <div class="lab">列表最多显示 <output id="listLimitV"></output> 人</div>
+                          <input type="range" id="listLimit" min="10" max="200" step="5">
+                        </div>
+                        <div class="row">
+                          <div class="lab">排序方式</div>
+                          <select id="sortBy">
+                            <option value="activity">活跃度（发+评）</option>
+                            <option value="post">发帖数</option>
+                            <option value="reply">评论数</option>
+                            <option value="fans">粉丝数</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>本页热门榜</b><span>把当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>显示本页热门榜</b><span>只统计当前页面已加载的推文，不发额外请求</span></div>
+                          <label class="sw"><input type="checkbox" id="showRank"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">面板位置<span>在 X 页面直接拖标题可自由移动；此处改动会清除拖动记忆</span></div>
+                          <select id="rankPos">
+                            <option value="bl">左下</option>
+                            <option value="br">右下</option>
+                            <option value="tl">左上</option>
+                            <option value="tr">右上</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab">榜单条数<span>推荐 8 条</span></div>
+                          <select id="rankLimit">
+                            <option value="5">5 条</option>
+                            <option value="8">8 条</option>
+                            <option value="10">10 条</option>
+                            <option value="15">15 条</option>
+                            <option value="20">20 条</option>
+                          </select>
+                        </div>
+                        <p class="note">榜单随滚动自动更新（250ms 防抖）。点 ✕ 可临时关闭本次浏览，刷新页面或重新开启设置即恢复。等级图标含义见上方「流速勋章」。</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>X 全站榜单</b><span>在 X 右栏显示话题榜 / 增速榜 / 热贴榜，与「本页热门榜」互不干扰</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用 X 榜单</b><span>开启：右栏显示榜单，每 10 分钟更新；关闭：立即移除组件、不再发起任何榜单请求</span><em class="xrk-state" id="xRankState">当前：已启用</em></div>
+                          <label class="sw"><input type="checkbox" id="xRankEnabled"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>英文 / 海外推文</b><span>新增「🌍 海外榜」页签，显示海外榜里的英文热推，可对照中文翻译</span></div>
+                          <label class="sw"><input type="checkbox" id="xRankGlobal"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">显示中文翻译<span>海外榜自带机翻；关闭后只显示推文原文</span></div>
+                          <label class="sw"><input type="checkbox" id="xRankGlobalZh"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">仅显示英文推文<span>关闭后也会显示日语、西语等其他语种的海外热推</span></div>
+                          <label class="sw"><input type="checkbox" id="xRankGlobalOnlyEn"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">榜单来源<span>切换来源会清空内存缓存并立即重新拉取</span></div>
+                          <select id="xRankSource">
+                            <option value="summary">AI 汇总榜（默认，含话题榜）</option>
+                            <option value="website">官网原始榜（xbangdan.com）</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab">清空榜单缓存<span>缓存只存本机，10 分钟自动更新一次</span></div>
+                          <button class="btn" id="xRankClear">清空并重载</button>
+                        </div>
+                        <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json；<b>海外页签</b>取 xbangdan.com/global/ 页面里的英文热推（带中文机翻）。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API，也不影响你的账号。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
+                      </div>
+                    </div>
+        </div>
+
+        <!-- ============ 组：关注关系 ============ -->
+        <div class="group" id="g-rel" hidden>
+          <h2>关注关系</h2>
+          <p class="gdesc">看清你与每个账号的关系：互关标记贴在时间线上，粉丝透镜看账号质量，关系手帐做互关 / 未回关检测与批量取关。</p>
+
+          <div class="card open">
+                      <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，七种关系独立开关与配色</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用互关标记</b></div>
+                          <label class="sw"><input type="checkbox" id="relEnabled"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">标记位置</div>
+                          <div class="seg" id="relPos">
+                            <button type="button" data-v="avatar">头像上方</button>
+                            <button type="button" data-v="name">名字后面</button>
+                          </div>
+                        </div>
+                        <div class="rel-grid">
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="mutual"></i><div><b>互关</b><span>我们互相关注</span></div></div>
+                            <input type="color" class="rel-color" data-c="mutual">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="mutual"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="nofb"></i><div><b>未回关</b><span>我关注了 TA，TA 没关注我</span></div></div>
+                            <input type="color" class="rel-color" data-c="nofb">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="nofb"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="followme"></i><div><b>关注我</b><span>TA 关注了我，我没关注 TA</span></div></div>
+                            <input type="color" class="rel-color" data-c="followme">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="followme"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="none"></i><div><b>无关注</b><span>互相都没有关注</span></div></div>
+                            <input type="color" class="rel-color" data-c="none">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="none"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="self"></i><div><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div></div>
+                            <input type="color" class="rel-color" data-c="self">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="self"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="partial"></i><div><b>部分已知</b><span>只回来一侧关系时按已知侧显示「已关注 / 关注了我 / 未关注 / 未关注我」，不猜另一侧</span></div></div>
+                            <input type="color" class="rel-color" data-c="partial">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="partial"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="unknown"></i><div><b>未识别</b><span>X 这次没带关系字段时显示灰色「未识别」，避免头像留白；绝不推断成「无关注」</span></div></div>
+                            <input type="color" class="rel-color" data-c="unknown">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="unknown"><i></i></label>
+                          </div>
+                        </div>
+                        <p class="note" id="relStats">已识别：读取中…</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>粉丝透镜：基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用粉丝透镜</b><span>总开关：关闭后不再插入任何粉丝透镜元素</span></div>
+                          <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>粉丝数徽标</b><span>每个账号旁直接显示粉丝数（信息流 / 关注列表 / 粉丝列表）</span></div>
+                          <label class="sw"><input type="checkbox" id="flFollowerBadge"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>按粉丝量分级配色</b><span>徽标按粉丝量级切换底色：万 / 十万 / 百万…</span></div>
+                          <label class="sw"><input type="checkbox" id="flTierColors"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>显示粉丝/关注比</b><span>徽标里附带 粉丝数 ÷ 关注数</span></div>
+                          <label class="sw"><input type="checkbox" id="flShowRatio"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>粉丝透镜：悬停卡与淡化</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
+                          <label class="sw"><input type="checkbox" id="flHoverCard"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>本地记录粉丝数变化</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
+                          <label class="sw"><input type="checkbox" id="flHistory"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>列表淡化低质账号</b><span>在关注 / 粉丝列表里把疑似互粉号、低活跃号调淡</span></div>
+                          <label class="sw"><input type="checkbox" id="flDimLowQuality"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>粉丝透镜：布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
+                          <select id="flLayout">
+                            <option value="below">单独一行（默认）</option>
+                            <option value="auto">自动换行（挤了就换行）</option>
+                            <option value="inline">行内展示</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>最多显示标签数</b><span>0 = 只显示粉丝数，不显示任何标签</span></div>
+                          <select id="flMaxTags">
+                            <option value="0">0（只显示粉丝数）</option>
+                            <option value="1">1 个</option>
+                            <option value="2">2 个</option>
+                            <option value="3">3 个（默认）</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>粉丝透镜：标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
+                          <div class="chips">
+                            <label class="chip"><input type="checkbox" id="flTag-relation">互关/关注你</label>
+                            <label class="chip"><input type="checkbox" id="flTag-bigV">大V</label>
+                            <label class="chip"><input type="checkbox" id="flTag-farm">疑似互粉号</label>
+                            <label class="chip"><input type="checkbox" id="flTag-newAcct">新号</label>
+                            <label class="chip"><input type="checkbox" id="flTag-oldAcct">老号</label>
+                            <label class="chip"><input type="checkbox" id="flTag-engaged">高互动</label>
+                            <label class="chip"><input type="checkbox" id="flTag-lowActive">低活跃</label>
+                          </div>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
+                          <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>粉丝透镜：内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
+                        <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>关系手帐：启用开关</b><span>默认关 · 纯后台检测，X 页面上无任何按钮</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用关系手帐</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
+                          <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
+                        </div>
+                        <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；翻页之间有间隔、429 自动按 X 给的重置时间等待、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔 <b>5–15 秒随机</b>（温和模式 8–20 秒，不打固定节拍）+ <b>执行顺序打乱</b>（不按列表顺序挨个来）+ 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">▶</span><div class="tt"><b>关系手帐：检测与结果</b><span>一次扫描 · 立刻分类 · 全部在本页显示</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="btns" style="margin-top:0">
+                          <button type="button" class="btn primary" id="mutScan">开始检测</button>
+                          <button type="button" class="btn" id="mutStop" hidden>停止检测</button>
+                          <button type="button" class="btn" id="mutRefresh">刷新本地数据</button>
+                          <span id="mutPageState" style="font-size:12px;color:var(--tx2);align-self:center"></span>
+                        </div>
+                        <div id="mutStatus" class="mut-status is-info" role="status" aria-live="polite" title="检测进度、结果与错误提示都会显示在这里">尚未检测</div>
+                        <div id="mutDiag" style="font-size:12px;color:var(--tx2);margin:-2px 0 8px"></div>
+                        <label class="mut-gentle" title="把请求节奏放慢：翻页 300ms→800ms、补查 300ms→600ms、单次补查上限 150→80、取关间隔 5–15s→8–20s（都是随机）。只影响快慢，不影响读到的内容"><input type="checkbox" id="mutFGentle"> 温和模式 <span>放慢请求节奏，尽量不撞 X 限流（检测会慢一些）</span></label>
+                        <label class="mut-gentle" title="最后发推时间与互动次数不在列表接口里，只能逐个账号补查。开着的话，翻到哪一页就自动补哪一页（同一页 10 分钟内不重复，只补当前页最多 50 人）。关掉后列表就只有注册时间，需要手动点底部「补查本页更新」"><input type="checkbox" id="mutFAutoDeep" checked> 自动补查本页 <span>翻到哪页就补哪页的最后发推时间与互动次数（每人一次请求，略慢）</span></label>
+                        <p class="note" id="mutOpenFanWrap" hidden>粉丝列表被截断时，可
+                          <button type="button" class="mut-openfan" id="mutOpenFan">打开我的粉丝页</button>
+                          后回到本页点
+                          <button type="button" class="mut-openfan" id="mutFanOnly">只补读粉丝列表</button>
+                          （不重跑关注列表，快很多；会在粉丝页上滚动补齐，页面仅滚动、不注入任何界面）。
+                        </p>
+          
+                        <div class="mut-tabs" id="mutTabs">
+                          <button data-tab="following" class="on">关注</button>
+                          <button data-tab="followers">粉丝</button>
+                          <button data-tab="mutual">互相关注</button>
+                          <button data-tab="notback">对方未回关我</button>
+                          <button data-tab="idont">我未回关对方</button>
+                          <button data-tab="ever">曾互关，现已取关我</button>
+                        </div>
+          
+                        <div class="mut-bar">
+                          <span>查询时段<b id="mutPeriodCount" title="按账号首次进入本地列表的时间筛选，不是关注发生时间或注册时间"> </b></span>
+                          <button data-period="1">1天</button><button data-period="3">3天</button>
+                          <button data-period="7" class="on">7天</button><button data-period="30">30天</button><button data-period="0">全部</button>
+                          <input type="text" id="mutCustomDays" placeholder="自定义天数" style="width:90px;display:none">
+                          <input type="text" id="mutQuery" placeholder="搜索 @用户名 / 昵称" style="margin-left:auto;width:180px">
+                        </div>
+                        <div class="mut-filters">
+                          <label><input type="checkbox" id="mutFBlue"> 只看蓝 V</label>
+                          <label><input type="checkbox" id="mutFOther"> 只看其他认证</label>
+                          <label><input type="checkbox" id="mutFNone"> 只看未认证</label>
+                          <label><input type="checkbox" id="mutFF10k"> 粉丝少于 1 万</label>
+                          <label><input type="checkbox" id="mutFF5k"> 粉丝少于 1000</label>
+                          <label><input type="checkbox" id="mutFF2k"> 粉丝少于 500</label>
+                          <label><input type="checkbox" id="mutFAcc1y"> 注册不足 1 年</label>
+                          <label><input type="checkbox" id="mutFAcc3y"> 注册不足 3 年</label>
+                          <label><input type="checkbox" id="mutFOld15y"> 注册超过 15 年</label>
+                          <label><input type="checkbox" id="mutFSuspect"> 疑似封号/受限</label>
+                          <label title="关系列表接口不返回最后发推时间，勾选后会对候选账号逐个补查（较慢）"><input type="checkbox" id="mutFIdle1y"> 超过 1 年未更新</label>
+                          <label title="统计双方「回复/@提及」的次数（不含点赞、转推）。只统计对方最近约 40 条动态，勾选后需补查（较慢）"><input type="checkbox" id="mutFReply10"> 互动次数大于 10</label>
+                          <label title="同上。只认补查过的账号，没查过的不参与筛选"><input type="checkbox" id="mutFReply0"> 互动次数为 0</label>
+                          <label><input type="checkbox" id="mutF48"> 保护近 48 小时记录</label>
+                        </div>
+                        <p class="note" id="mutIdleHint" style="display:none">勾选的「未更新 / 互动次数」需要补查每个候选账号的时间线（每个 1 次请求、单次最多 150 个，温和模式 80 个），勾选后检测会明显变慢，过程中可随时点「停止检测」。<br>注意：互动只统计「回复 / @提及」，<b>点赞和转推查不到</b>；且只覆盖对方最近约 40 条动态，不是全历史。</p>
+                        <div class="mut-selbar"><span id="mutSelCount">已选 0 人</span><span style="flex:1"></span>
+                          <button type="button" class="btn danger" id="mutBulkStop" hidden>停止取关</button>
+                          <button type="button" class="btn danger" id="mutBulk" disabled>取关选中</button>
+                        </div>
+                        <div id="mutList" class="mut-list"></div>
+                        <div class="mut-pg" id="mutPg"></div>
+                        <p class="note">受限账号、关注数 0、读不到关系的会单独标注，不误判为取关；「最后更新」和「往来」需要补查，本页可用上方「补查本页更新」单独跑。</p>
+                      </div>
+                    </div>
+        </div>
+
+        <!-- ============ 组：发帖工具 ============ -->
+        <div class="group" id="g-art" hidden>
+          <h2>发帖工具</h2>
+          <p class="gdesc">写与发：把 Markdown 长文导入 X 文章编辑器，以及发帖框、分享菜单周边的小工具。</p>
+
+          <div class="card open">
+                                <div class="card-hd"><span class="ic">📥</span><div class="tt"><b>文章导入</b><span>把 Markdown 长文导入 X 文章编辑器：绕过系统剪贴板注入，保留标题 / 加粗 / 列表 / 引用，图片按位置自动插入</span></div><i class="chev"></i></div>
+                                <div class="card-bd">
+                                  <div class="row">
+                                    <div class="lab"><b>启用文章导入</b><span>在 X 文章编辑页（x.com/compose/articles）右下角显示「📥 导入文章」按钮。导入走合成粘贴事件、不经过系统剪贴板（Edge 等浏览器的剪贴板会把富文本压成纯文本）。默认开</span></div>
+                                    <label class="sw"><input type="checkbox" id="artEnabled"><i></i></label>
+                                  </div>
+                                  <div class="row">
+                                    <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；改完点「保存」即生效（失焦或回车也会自动保存），保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
+                                    <span style="display:flex;gap:6px;align-items:center;">
+                                      <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
+                                      <button class="btn primary" id="artUrlSave">保存</button>
+                                    </span>
+                                  </div>
+                                  <div class="row">
+                                    <div class="lab"><b>自动插入正文图片</b><span>正文注入后，把文中的图片逐张按占位位置喂给编辑器自己的上传通道；webp 会先转成 JPEG。默认开</span></div>
+                                    <label class="sw"><input type="checkbox" id="artImages"><i></i></label>
+                                  </div>
+                                  <div class="row">
+                                    <div class="lab"><b>尝试自动设置封面</b><span>图片说明以「封面」开头时，尝试写入文章的封面上传控件；编辑器没露出控件时面板日志会提示手动上传。默认开</span></div>
+                                    <label class="sw"><input type="checkbox" id="artCover"><i></i></label>
+                                  </div>
+                                </div>
+                              </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>发帖小工具</b><span>粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。<b>默认关</b>。开启后，悬停书签按钮时扩展会调用 X 自己的接口读取并修改文件夹，请求带你的登录态；书签文件夹是 X Premium 功能，无权限或 X 接口变更时菜单会提示</span></div>
+                          <label class="sw"><input type="checkbox" id="bookmarkFolders"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文 / 图片 / 链接，默认关</span></div>
+                          <label class="sw"><input type="checkbox" id="copyMd"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>粘贴长文保留排版</b><span>把复制的 X 长文粘进发布框时自动补回换行分段；只在「纯文本 + 含换行 + 无图片文件」时介入，若 X 没接受会自动退回原行为。默认开</span></div>
+                          <label class="sw"><input type="checkbox" id="pasteKeepFormat"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>发帖框「撤销上一步」按钮</b><span>在草稿编辑框的「草稿」标签旁加一个 ↶ 撤销按钮，误删内容点一下即可恢复，支持连续撤销。编辑历史只存本机页面内存，不写盘、不发请求，关闭或刷新页面即丢弃。默认开</span></div>
+                          <label class="sw"><input type="checkbox" id="undoBtn"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>复制原文（保留排版）</b><span>X 分享菜单底部加一项，只复制正文原文并写入带分段的 HTML，不附加图片 / 作者 / 链接。默认关</span></div>
+                          <label class="sw"><input type="checkbox" id="copyPlainRich"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>转发到微博</b><span>时间线每条推文操作栏末尾加一个「微博」按钮，一键把正文发到新浪微博（官方分享弹窗，微博端再点一次「发布」）。默认关</span></div>
+                          <label class="sw"><input type="checkbox" id="weiboForward"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数（数据来自页面响应），默认关</span></div>
+                          <label class="sw"><input type="checkbox" id="bookmarkCount"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发送；Shift+Enter 仍换行，默认关</span></div>
+                          <label class="sw"><input type="checkbox" id="enterReply"><i></i></label>
                         </div>
                       </div>
                     </div>
@@ -478,6 +632,24 @@
         <div class="group" id="g-bk" hidden>
           <h2>媒体备份</h2>
           <p class="gdesc">借鉴 X Content Backup Tool 的全功能媒体备份：单推一键备份、批量下载（自动滚动收集 + 条件筛选）、zip 打包、数据表格导出。无登录、无次数限制，全部本地。</p>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选下载）</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>收集媒体地址</b><span>只记地址不下载，不产生额外流量</span></div>
+                          <label class="sw"><input type="checkbox" id="collectMedia"><i></i></label>
+                        </div>
+                        <p class="note" id="mediaStats">读取中…</p>
+                        <div class="btns">
+                          <button class="btn" id="mediaAll">全选</button>
+                          <button class="btn" id="mediaNone">全不选</button>
+                          <button class="btn primary" id="mediaDl">下载勾选项</button>
+                        </div>
+                        <div class="media-list" id="mediaList"></div>
+                        <p class="note">图片为原图（orig），视频取最高码率 mp4。逐个下载，浏览器可能询问是否允许多文件下载，选「允许」。上限 400 条，超出自动淘汰最旧的。</p>
+                      </div>
+                    </div>
 
           <div class="card">
             <div class="card-hd"><span class="ic">⬇</span><div class="tt"><b>入口与界面</b><span>在哪里触发备份</span></div><i class="chev"></i></div>
@@ -827,185 +999,6 @@
                 <div class="lab"><b>调试日志</b><span>输出 [XAM] 日志到控制台</span></div>
                 <label class="sw"><input type="checkbox" id="debug"><i></i></label>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ 组：粉丝透镜 ============ -->
-        <div class="group" id="g-fl" hidden>
-          <h2>粉丝透镜</h2>
-          <p class="gdesc">扒自 Follower Lens：在信息流 / 关注列表 / 粉丝列表里直接看到粉丝数、质量标签、内容方向和近 7 天变化。全部本地处理，数据不上传。</p>
-
-          <div class="card open">
-            <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用粉丝透镜</b><span>总开关：关闭后不再插入任何粉丝透镜元素</span></div>
-                <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>粉丝数徽标</b><span>每个账号旁直接显示粉丝数（信息流 / 关注列表 / 粉丝列表）</span></div>
-                <label class="sw"><input type="checkbox" id="flFollowerBadge"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>按粉丝量分级配色</b><span>徽标按粉丝量级切换底色：万 / 十万 / 百万…</span></div>
-                <label class="sw"><input type="checkbox" id="flTierColors"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>显示粉丝/关注比</b><span>徽标里附带 粉丝数 ÷ 关注数</span></div>
-                <label class="sw"><input type="checkbox" id="flShowRatio"><i></i></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>悬停卡与淡化</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
-                <label class="sw"><input type="checkbox" id="flHoverCard"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>本地记录粉丝数变化</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
-                <label class="sw"><input type="checkbox" id="flHistory"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>列表淡化低质账号</b><span>在关注 / 粉丝列表里把疑似互粉号、低活跃号调淡</span></div>
-                <label class="sw"><input type="checkbox" id="flDimLowQuality"><i></i></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
-                <select id="flLayout">
-                  <option value="below">单独一行（默认）</option>
-                  <option value="auto">自动换行（挤了就换行）</option>
-                  <option value="inline">行内展示</option>
-                </select>
-              </div>
-              <div class="row">
-                <div class="lab"><b>最多显示标签数</b><span>0 = 只显示粉丝数，不显示任何标签</span></div>
-                <select id="flMaxTags">
-                  <option value="0">0（只显示粉丝数）</option>
-                  <option value="1">1 个</option>
-                  <option value="2">2 个</option>
-                  <option value="3">3 个（默认）</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
-                <div class="chips">
-                  <label class="chip"><input type="checkbox" id="flTag-relation">互关/关注你</label>
-                  <label class="chip"><input type="checkbox" id="flTag-bigV">大V</label>
-                  <label class="chip"><input type="checkbox" id="flTag-farm">疑似互粉号</label>
-                  <label class="chip"><input type="checkbox" id="flTag-newAcct">新号</label>
-                  <label class="chip"><input type="checkbox" id="flTag-oldAcct">老号</label>
-                  <label class="chip"><input type="checkbox" id="flTag-engaged">高互动</label>
-                  <label class="chip"><input type="checkbox" id="flTag-lowActive">低活跃</label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
-                <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>自定义内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
-              <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ 组：关系手帐（v1.9.71 独立侧栏） ============ -->
-        <div class="group" id="g-mut" hidden>
-          <h2>关系手帐</h2>
-          <p class="gdesc">互关 / 未回关检测、历史快照与批量取关。一次扫描同时读取关注与粉丝列表，立刻分类，不依赖刷时间线。默认关，只有你手动点「开始检测」才会请求。</p>
-
-          <div class="card open">
-            <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>启用开关</b><span>默认关 · 纯后台检测，X 页面上无任何按钮</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用关系手帐</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
-                <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
-              </div>
-              <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；翻页之间有间隔、429 自动按 X 给的重置时间等待、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔 <b>5–15 秒随机</b>（温和模式 8–20 秒，不打固定节拍）+ <b>执行顺序打乱</b>（不按列表顺序挨个来）+ 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
-            </div>
-          </div>
-
-          <div class="card open">
-            <div class="card-hd"><span class="ic">▶</span><div class="tt"><b>检测与结果</b><span>一次扫描 · 立刻分类 · 全部在本页显示</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="btns" style="margin-top:0">
-                <button type="button" class="btn primary" id="mutScan">开始检测</button>
-                <button type="button" class="btn" id="mutStop" hidden>停止检测</button>
-                <button type="button" class="btn" id="mutRefresh">刷新本地数据</button>
-                <span id="mutPageState" style="font-size:12px;color:var(--tx2);align-self:center"></span>
-              </div>
-              <div id="mutStatus" class="mut-status is-info" role="status" aria-live="polite" title="检测进度、结果与错误提示都会显示在这里">尚未检测</div>
-              <div id="mutDiag" style="font-size:12px;color:var(--tx2);margin:-2px 0 8px"></div>
-              <label class="mut-gentle" title="把请求节奏放慢：翻页 300ms→800ms、补查 300ms→600ms、单次补查上限 150→80、取关间隔 5–15s→8–20s（都是随机）。只影响快慢，不影响读到的内容"><input type="checkbox" id="mutFGentle"> 温和模式 <span>放慢请求节奏，尽量不撞 X 限流（检测会慢一些）</span></label>
-              <label class="mut-gentle" title="最后发推时间与互动次数不在列表接口里，只能逐个账号补查。开着的话，翻到哪一页就自动补哪一页（同一页 10 分钟内不重复，只补当前页最多 50 人）。关掉后列表就只有注册时间，需要手动点底部「补查本页更新」"><input type="checkbox" id="mutFAutoDeep" checked> 自动补查本页 <span>翻到哪页就补哪页的最后发推时间与互动次数（每人一次请求，略慢）</span></label>
-              <p class="note" id="mutOpenFanWrap" hidden>粉丝列表被截断时，可
-                <button type="button" class="mut-openfan" id="mutOpenFan">打开我的粉丝页</button>
-                后回到本页点
-                <button type="button" class="mut-openfan" id="mutFanOnly">只补读粉丝列表</button>
-                （不重跑关注列表，快很多；会在粉丝页上滚动补齐，页面仅滚动、不注入任何界面）。
-              </p>
-
-              <div class="mut-tabs" id="mutTabs">
-                <button data-tab="following" class="on">关注</button>
-                <button data-tab="followers">粉丝</button>
-                <button data-tab="mutual">互相关注</button>
-                <button data-tab="notback">对方未回关我</button>
-                <button data-tab="idont">我未回关对方</button>
-                <button data-tab="ever">曾互关，现已取关我</button>
-              </div>
-
-              <div class="mut-bar">
-                <span>查询时段<b id="mutPeriodCount" title="按账号首次进入本地列表的时间筛选，不是关注发生时间或注册时间"> </b></span>
-                <button data-period="1">1天</button><button data-period="3">3天</button>
-                <button data-period="7" class="on">7天</button><button data-period="30">30天</button><button data-period="0">全部</button>
-                <input type="text" id="mutCustomDays" placeholder="自定义天数" style="width:90px;display:none">
-                <input type="text" id="mutQuery" placeholder="搜索 @用户名 / 昵称" style="margin-left:auto;width:180px">
-              </div>
-              <div class="mut-filters">
-                <label><input type="checkbox" id="mutFBlue"> 只看蓝 V</label>
-                <label><input type="checkbox" id="mutFOther"> 只看其他认证</label>
-                <label><input type="checkbox" id="mutFNone"> 只看未认证</label>
-                <label><input type="checkbox" id="mutFF10k"> 粉丝少于 1 万</label>
-                <label><input type="checkbox" id="mutFF5k"> 粉丝少于 1000</label>
-                <label><input type="checkbox" id="mutFF2k"> 粉丝少于 500</label>
-                <label><input type="checkbox" id="mutFAcc1y"> 注册不足 1 年</label>
-                <label><input type="checkbox" id="mutFAcc3y"> 注册不足 3 年</label>
-                <label><input type="checkbox" id="mutFOld15y"> 注册超过 15 年</label>
-                <label><input type="checkbox" id="mutFSuspect"> 疑似封号/受限</label>
-                <label title="关系列表接口不返回最后发推时间，勾选后会对候选账号逐个补查（较慢）"><input type="checkbox" id="mutFIdle1y"> 超过 1 年未更新</label>
-                <label title="统计双方「回复/@提及」的次数（不含点赞、转推）。只统计对方最近约 40 条动态，勾选后需补查（较慢）"><input type="checkbox" id="mutFReply10"> 互动次数大于 10</label>
-                <label title="同上。只认补查过的账号，没查过的不参与筛选"><input type="checkbox" id="mutFReply0"> 互动次数为 0</label>
-                <label><input type="checkbox" id="mutF48"> 保护近 48 小时记录</label>
-              </div>
-              <p class="note" id="mutIdleHint" style="display:none">勾选的「未更新 / 互动次数」需要补查每个候选账号的时间线（每个 1 次请求、单次最多 150 个，温和模式 80 个），勾选后检测会明显变慢，过程中可随时点「停止检测」。<br>注意：互动只统计「回复 / @提及」，<b>点赞和转推查不到</b>；且只覆盖对方最近约 40 条动态，不是全历史。</p>
-              <div class="mut-selbar"><span id="mutSelCount">已选 0 人</span><span style="flex:1"></span>
-                <button type="button" class="btn danger" id="mutBulkStop" hidden>停止取关</button>
-                <button type="button" class="btn danger" id="mutBulk" disabled>取关选中</button>
-              </div>
-              <div id="mutList" class="mut-list"></div>
-              <div class="mut-pg" id="mutPg"></div>
-              <p class="note">受限账号、关注数 0、读不到关系的会单独标注，不误判为取关；「最后更新」和「往来」需要补查，本页可用上方「补查本页更新」单独跑。</p>
             </div>
           </div>
         </div>

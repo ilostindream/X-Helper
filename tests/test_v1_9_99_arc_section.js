@@ -73,8 +73,8 @@ t('导航项、分组定义、GROUP_NAMES 三者数量一致且顺序对应', ()
   assert.strictEqual(nav.length, groups.length, '导航项数与分组数不一致');
   assert.strictEqual(nav.length, names.length, '导航项数与分组名数不一致');
   // 导航顺序与 names 一一对应：第 i 项导航 id 应与 names[i] 语义匹配，重点校验新增项
-  assert.strictEqual(nav[6], 'g-arc', '导航第 7 项应为 g-arc（v1.9.117「文章导入」插到第 5 位后顺延）');
-  assert.strictEqual(names[6], '推文归档', 'GROUP_NAMES 第 7 项应为推文归档');
+  assert.strictEqual(nav[5], 'g-arc', '导航第 6 项应为 g-arc（v1.9.119 重组后）');
+  assert.strictEqual(names[5], '推文归档', 'GROUP_NAMES 第 6 项应为推文归档');
   // 每个导航 href 都有对应分组
   nav.forEach((id) => assert.ok(groups.indexOf(id) >= 0, '导航 ' + id + ' 无对应分组'));
 });

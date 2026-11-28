@@ -176,7 +176,7 @@ t('弹窗更新说明首项为当前版本', () => {
 
 t('本次只动标签栏，设置页导航顺序未被波及', () => {
   const optionsHtml = read('src/options.html');
-  assert.ok(optionsHtml.includes('href="#g-fl"'), '设置页导航仍在');
+  assert.ok(optionsHtml.includes('href="#g-rel"'), '设置页导航仍在');
   const nav = (optionsHtml.match(/href="#g-[a-z]+"/g) || []);
-  assert.strictEqual(nav[2], 'href="#g-fl"', '粉丝透镜仍应是设置页第 3 项');
+  assert.strictEqual(nav[2], 'href="#g-rel"', '关注关系应是设置页第 3 项（v1.9.119 重组，原粉丝透镜位次）');
 });

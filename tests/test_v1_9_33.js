@@ -276,8 +276,9 @@ const FL_IDS = ['flEnabled', 'flFollowerBadge', 'flTierColors', 'flShowRatio', '
   'flTag-domain', 'flCustomDomains'];
 
 t('options.html：粉丝透镜分组 + 导航 + 全部控件 ID 齐全', () => {
-  assert.ok(optionsHtml.includes('id="g-fl"'), '缺 g-fl 分组');
-  assert.ok(optionsHtml.includes('href="#g-fl"'), '导航缺 #g-fl 链接');
+  // v1.9.119：粉丝透镜并入「关注关系」组 g-rel
+  assert.ok(optionsHtml.includes('id="g-rel"'), '缺 g-rel 分组');
+  assert.ok(optionsHtml.includes('href="#g-rel"'), '导航缺 #g-rel 链接');
   assert.ok(optionsHtml.includes('粉丝透镜'), '导航/分组标题缺 粉丝透镜');
   FL_IDS.forEach((id) => assert.ok(optionsHtml.includes('id="' + id + '"'), 'options.html 缺控件 ' + id));
 });
@@ -294,13 +295,13 @@ t('options.js：所有 FL 控件都已绑定', () => {
   const m = optionsJs.match(/GROUP_NAMES\s*=\s*\[([^\]]*)\]/);
   assert.ok(m, '找不到 GROUP_NAMES');
   const names = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
-  assert.strictEqual(names.length, 12, 'GROUP_NAMES 应有 12 项（v1.9.117 增「文章导入」），实际 ' + names.length);
-  assert.strictEqual(names[6], '推文归档', '第 7 项应为 推文归档（v1.9.117「文章导入」插到第 5 位后顺延）');
-  assert.strictEqual(names[2], '粉丝透镜', '第 3 项应为 粉丝透镜');
+  assert.strictEqual(names.length, 11, 'GROUP_NAMES 应有 11 项（v1.9.119 重组），实际 ' + names.length);
+  assert.strictEqual(names[5], '推文归档', '第 6 项应为 推文归档');
+  assert.strictEqual(names[2], '关注关系', '第 3 项应为 关注关系（粉丝透镜 v1.9.119 并入此组）');
   // 导航顺序：粉丝透镜 必须在 媒体备份 之前（紧跟时间线增强）
-  const iFl = optionsHtml.indexOf('href="#g-fl"');
+  const iFl = optionsHtml.indexOf('href="#g-rel"');
   const iBk = optionsHtml.indexOf('href="#g-bk"');
-  assert.ok(iFl > -1 && iBk > -1 && iFl < iBk, '导航里 粉丝透镜 应在 媒体备份 之前');
+  assert.ok(iFl > -1 && iBk > -1 && iFl < iBk, '导航里 关注关系 应在 媒体备份 之前');
 });
 
 console.log('\n[5] 版本与文案');
