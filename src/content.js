@@ -3823,6 +3823,7 @@ button.act[hidden] { display: none; }
         const cls = cfClassify(raw);   // 白名单判定在 cfClassify 内部（优先于一切规则）
         rec = { hide: cls.hide, reason: cls.reason, handle: raw.handle, src: 'dom' };
         cfDecisions.set(id, rec);
+        if (cfDecisions.size > 6000) { const k0 = cfDecisions.keys().next().value; if (k0) cfDecisions.delete(k0); }   // v1.9.110：会话级上限，与 tweetDataStore 同规矩
       }
       if (rec.hide) {
         if (art.dataset.xamCf !== '1') {
@@ -3831,6 +3832,7 @@ button.act[hidden] { display: none; }
           log('内容屏蔽隐藏评论', id, rec.reason);
         }
         cfHidden.set(id, { handle: rec.handle, reason: rec.reason });
+        if (cfHidden.size > 6000) { const k0 = cfHidden.keys().next().value; if (k0) cfHidden.delete(k0); }   // v1.9.110：同上
       } else if (art.dataset.xamCf === '1') {
         cfUnhide(art);
       }
@@ -4728,7 +4730,7 @@ button.act[hidden] { display: none; }
     window.addEventListener('message', onMsg);
     try { ed.setAttribute('data-xam-clear-target', '1'); }
     catch (e) { finish(false); return; }
-    try { window.postMessage({ source: '__XAM_EDITOR_REQ__', type: 'clear', reqId: reqId }, '*'); }
+    try { window.postMessage({ source: '__XAM_EDITOR_REQ__', type: 'clear', reqId: reqId }, location.origin); }   // v1.9.110：同 inject 侧收紧广播面
     catch (e) { finish(false); return; }
     // inject.js 未注入 / 框架版本不同 / 消息丢失：800ms 后按 DOM 实况判定
     timer = setTimeout(() => finish(emptyNow()), 800);
@@ -7128,6 +7130,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
 
 
   window.addEventListener('message', (e) => {
+    // v1.9.110：必须校验消息来自本窗——协议字符串是公开常量，旧版不查 e.source，
+    // 页面内任意 iframe/脚本伪造一条消息就能把假推文/关系数据写进本地库并持久化
+    // （同仓 backup/follower-lens/mutual 三个监听器都有此校验，唯独主入口漏了）。
+    if (e.source !== window) return;
     const d = e.data;
     if (!d) return;
     if (d.source === SRC) {
@@ -7221,7 +7227,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   // v1.9.46：MAIN world 读不到 chrome.storage，粘贴修复开关用 postMessage 同步过去
   function syncPasteCfg() {
     try {
-      window.postMessage({ source: '__XAM_PASTE_CFG__', enabled: S.pasteKeepFormat !== false }, '*');
+      window.postMessage({ source: '__XAM_PASTE_CFG__', enabled: S.pasteKeepFormat !== false }, location.origin);   // v1.9.110：同上
     } catch (e) {}
   }
 
@@ -7301,6 +7307,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     } catch (e) {}
 
     setInterval(() => {
+      if (document.hidden) return;   // v1.9.110：后台标签页不空转全量扫描
       detectSelf();
       scheduleScan(0);
     }, 2500);

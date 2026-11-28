@@ -25,6 +25,18 @@
   const authorTweets = new Map();  // handle -> Map(推文 id -> { views, createdAt, text })
   const domScores = new Map();     // handle -> { n, ts, s:{ 方向key: 命中推文条数 } }
   let hist = {};                  // handle -> [[ts, followers], ...]
+  /* v1.9.110：内存缓存封顶。落盘侧早有 HIST_MAX_USERS 上限，内存这几个 Map/Set
+   * 却只增不减（authorTweets 还存整条推文文本），长时间刷时间线必然越开越卡。
+   * 在 decorateAll 里顺带修剪：超限删最旧条目（Map/Set 迭代序即插入序）。 */
+  const MEM_CAPS = [[users, 6000], [stats, 6000], [authorTweets, 3000], [tweetSeen, 20000], [domScores, 6000]];
+  function pruneMem() {
+    for (const [m, capN] of MEM_CAPS) {
+      if (m.size <= capN) continue;
+      let ex = m.size - capN;
+      for (const k of m.keys()) { if (ex-- <= 0) break; m.delete(k); }
+    }
+  }
+
   let S = null;                   // 设置（读完存储后才渲染）
   let settingsVer = 0;
   let histDirty = false;
@@ -334,6 +346,7 @@
 
   function decorateAll() {
     if (!S || !S.flEnabled) { cleanup(); return; }
+    pruneMem();
     pruneOrphans();
     // 推文作者（信息流）
     const arts = [];
@@ -359,9 +372,14 @@
   }
 
   let timer = null;
+  let lastScrollAt = 0;
+  window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
   function scheduleRender() {
     if (timer) return;
-    timer = setTimeout(() => { timer = null; decorateAll(); }, 60);
+    // v1.9.110：防抖 60ms -> 250ms 且滚动后 350ms 内不扫（与 translate.js 同口径）。
+    // 旧版快速滚动时每秒可触发十余次全文档扫描，正好在滚动最需要主线程时抢占。
+    const wait = Math.max(250, 350 - (Date.now() - lastScrollAt));
+    timer = setTimeout(() => { timer = null; decorateAll(); }, wait);
   }
 
   // 只关心推文 / 用户行 / 个人主页头部的变动；我们自己插入的元素变动一律忽略
@@ -369,6 +387,7 @@
   function isOurs(n) { return n.nodeType === 1 && (n.id === 'xamfl-tip' || (typeof n.className === 'string' && n.className.indexOf('xamfl-') >= 0)); }
   const OURS_SEL = '.xamfl-badge, .xamfl-line, #xamfl-tip';
   new MutationObserver((muts) => {
+    if (S && !S.flEnabled) return;   // v1.9.110：功能关着时观察器直接歇着，别陪跑过滤逻辑
     for (const m of muts) {
       const t = m.target;
       if (t.nodeType === 1 && t.closest && t.closest(OURS_SEL)) continue;

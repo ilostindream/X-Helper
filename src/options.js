@@ -38,12 +38,12 @@
       SET.saveSettings({ [key]: e.target.checked }, savedFlash);
     });
   }
-  function bindRange(id, key, outId, fmt) {
+  function bindRange(id, key, outId, fmt, scale) {   // scale：显示单位与存储单位的换算（如秒->毫秒 ×1000）
     const el = $(id), out = $(outId);
     const show = (v) => { out.textContent = fmt ? fmt(v) : v; };
     el.addEventListener('input', () => show(el.value));
     el.addEventListener('change', () => {
-      SET.saveSettings({ [key]: Number(el.value) }, savedFlash);
+      SET.saveSettings({ [key]: Number(el.value) * (scale || 1) }, savedFlash);
     });
     return show;
   }
@@ -294,7 +294,7 @@
   bindSelect('sortBy', 'sortBy');
   bindRange('panelWidth', 'panelWidth', 'panelWidthV', (v) => v + 'px');
   bindRange('listLimit', 'listLimit', 'listLimitV');
-  bindRange('autoGap', 'autoGap', 'autoGapV');
+  bindRange('autoGap', 'autoGap', 'autoGapV', null, 1000);   // v1.9.110：滑杆是秒、存储是毫秒——旧版漏了 ×1000，存进去恒被 norm 夹成 2000ms，设置形同虚设
   bindRange('autoParallel', 'autoParallel', 'autoParallelV');
   bindRange('autoTTL', 'autoTTL', 'autoTTLV');
   bindRange('autoMax', 'autoMax', 'autoMaxV');

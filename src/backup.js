@@ -140,15 +140,31 @@
     if (tw.kind === 'post' || tw.kind === 'reply') putArchive(tw);
   }
 
+  let cacheFlushCursor = null;   // v1.9.110：刷盘游标（上次发到的推文 id）
   function flushCache() {
     if (!cache.size) return;
+    /* v1.9.110：轮转刷盘。旧写法每次都从 Map 头部取 500 条——头部条目不淘汰就永远
+     * 重发同一批，第 501 条以后的条目在持续滚动时永远轮不到落库、关页即丢。
+     * 改为从游标后接着发、绕回头部补齐，每条最终都能落库；被更新的条目因
+     * putTweet 的 delete+set 已移到末尾，会在后续轮转里自然重发（后台按 id 合并，幂等）。 */
     const out = {};
-    let n = 0;
-    for (const tw of cache.values()) {
-      if (!tw.media && !tw.counts) continue;
-      out[tw.id] = tw;
-      if (++n >= 500) break;
+    let n = 0, lastId = null, started = cacheFlushCursor === null;
+    const take = (id, tw) => {
+      if (!tw.media && !tw.counts) return;
+      out[id] = tw; lastId = id; n++;
+    };
+    for (const [id, tw] of cache) {
+      if (n >= 500) break;
+      if (!started) { if (id === cacheFlushCursor) started = true; continue; }
+      take(id, tw);
     }
+    if (n < 500 && cacheFlushCursor !== null) {
+      for (const [id, tw] of cache) {
+        if (n >= 500 || id === cacheFlushCursor) break;
+        take(id, tw);
+      }
+    }
+    if (lastId !== null) cacheFlushCursor = lastId;
     if (n) sendBG({ type: 'xam_bk_cache', tweets: out });
   }
 
@@ -170,16 +186,18 @@
     archiveFlushTimer = setTimeout(flushArchive, 2500);
   }
 
-  function flushArchive() {
-    if (!archive.size) return Promise.resolve();
-    const out = {};
-    let n = 0;
-    for (const tw of archive.values()) {
-      out[tw.id] = tw;
-      if (++n >= 500) break;
+  async function flushArchive() {
+    if (!archive.size) return;
+    /* v1.9.110：整表分批落库。旧写法每次只发 Map 前 500 条，归档超过 500 条后
+     * 后段推文永远进不了存储（导出缺尾）。改为按 500 一批把全表发完；
+     * v1.9.97 的语义不变：返回的 Promise 在全部批次落库后才 resolve，
+     * 停止收集时等待它再回报，后台导出不会读到旧数据。 */
+    const all = Array.from(archive.values());
+    for (let i = 0; i < all.length; i += 500) {
+      const out = {};
+      all.slice(i, i + 500).forEach((tw) => { out[tw.id] = tw; });
+      await sendBG({ type: 'xam_bk_archive', posts: out });
     }
-    // v1.9.97：返回落库 Promise，停止收集时等待写完再回报，后台导出不会读到旧数据
-    return n ? sendBG({ type: 'xam_bk_archive', posts: out }) : Promise.resolve();
   }
 
   // 导出取数：按 handle 过滤（空=不过滤）、可选含回复、日期范围；按时间倒序。
@@ -255,6 +273,7 @@
   const engine = {
     queue: [], running: 0, concurrency: 2, delay: 600,
     onDone: null, onItem: null, stopped: false,
+    busy: false,                   // v1.9.110：单条备份与批量下载共用引擎，占用标记防互相冲掉队列/回调
     results: []                    // {ok, rec} 供历史落库
   };
 
@@ -379,6 +398,8 @@
       if (!items.length) { toast('这条推文的媒体还没加载到缓存，请滚动到它出现后再试（视频数据只能来自接口截获）'); return; }
     }
     if (!items.length) { toast('这条推文没有图片或视频'); return; }
+    if (engine.busy) { toast('有下载任务正在进行，等它完成再备份单条'); return; }
+    engine.busy = true;
     engine.results = []; engine.stopped = false; engine.onDone = null;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
@@ -390,6 +411,7 @@
       toast('备份中 ' + (okN + skipN + failN) + '/' + total + (skipN ? ' · 跳过 ' + skipN : '') + (failN ? ' · 失败 ' + failN : ''), 1500);
     };
     engine.onDone = () => {
+      engine.busy = false;
       const recs = engine.results.filter((r) => r.ok).map((r) => r.rec);
       saveHistory(recs);
       toast('备份完成：成功 ' + okN + (skipN ? ' · 跳过 ' + skipN : '') + (failN ? ' · 失败 ' + failN : ''));
@@ -467,6 +489,11 @@
       '<!-- 原创归档入口已移至设置页，前台不显示 -->'
     ].join('\n');
     document.body.appendChild(panel);
+    // v1.9.110：面板的 zip/表格默认值取自设置页（bkZip/bkCsv 此前是死设置——
+    // 设置页有开关、这里却写死，未勾 zip / 已勾表格，改了不生效）。
+    // URL hash 参数（autoStartFromHash）在此之后运行，仍可覆盖这里的默认值。
+    if ($('bkZip')) $('bkZip').checked = !!S.bkZip;
+    if ($('bkCsv')) $('bkCsv').checked = S.bkCsv !== false;
 
     fab = document.createElement('button');
     fab.className = 'xam-bk-fab';
@@ -631,6 +658,9 @@
     run.enqueued = tasks.length;
     run.phase = o.zip ? 'zip 打包中' : '下载中';
     stat();
+    // v1.9.110：占用检查必须在重置 engine.results 之前——否则批量一启动就先把
+    // 正在跑的单条备份已积累的结果清掉，它的历史会缺记录。
+    if (engine.busy) { toast('有单条备份正在进行，请稍候再开始批量下载'); run.phase = ''; stat(); return; }
     engine.results = []; engine.stopped = false;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
@@ -670,12 +700,13 @@
       };
       nextVol();
     } else {
+      engine.busy = true;
       engine.queue = tasks.slice();
       engine.onItem = (t, st) => {
         if (st === 'ok') run.doneN++; else if (st === 'skip') run.skipN++; else run.failN++;
         stat();
       };
-      engine.onDone = () => finishBatch(o, tasks.length);
+      engine.onDone = () => { engine.busy = false; finishBatch(o, tasks.length); };
       pump();
     }
   }

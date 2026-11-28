@@ -10,6 +10,26 @@ const META_KEY = 'xam_meta_v1';
 const MUTUAL_KEY = 'xam_mutual_v1';   // 关系手帐：互关基线 / 快照 / 取关记录
 let writeChain = Promise.resolve();
 
+/* v1.9.110：串行写入的统一入口。链条本身永不中断（失败被内部吞掉以便后续写入继续），
+ * 但调用方能拿到真实成败——旧写法把写失败也回 {ok:true}，配额/IO 出错时数据静默丢失。 */
+function chainWrite(fn, tag) {
+  const run = writeChain.then(fn);
+  writeChain = run.catch(() => {});
+  return run.then(() => ({ ok: true })).catch((e) => {
+    console.warn('[XAM] ' + tag + ' 写入失败', e);
+    return { ok: false, error: String((e && e.message) || e) };
+  });
+}
+
+/* v1.9.110：媒体下载/打包只允许 X 的媒体域名（消息里的 URL 来自页面截获数据，
+ * 不设白名单等于让页面数据指挥后台去抓任意地址）。 */
+function isMediaUrl(u) {
+  try {
+    const x = new URL(String(u || ''));
+    return x.protocol === 'https:' && (x.hostname === 'twimg.com' || x.hostname.endsWith('.twimg.com'));
+  } catch (e) { return false; }
+}
+
 const KINDS = ['post', 'reply', 'rt'];
 
 function uniq(arr) {
@@ -215,30 +235,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'xam_merge' && msg.authors && typeof msg.authors === 'object') {
     // 串行合并：所有同步页的写入在此排队，杜绝读-改-写竞争
-    writeChain = writeChain
-      .then(() => mergeIntoStorage(msg.authors, msg.self))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => mergeIntoStorage(msg.authors, msg.self), 'xam_merge')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
   if (msg.type === 'xam_meta_merge' && msg.meta && typeof msg.meta === 'object') {
     // meta（rel/heat/media/notes）统一在此串行合并：
     // 同步页抓到的关系数据以前被「同步页不落盘」守卫直接丢弃，现在与推文同路入库
-    writeChain = writeChain
-      .then(() => mergeMetaIntoStorage(msg.meta))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => mergeMetaIntoStorage(msg.meta), 'xam_meta_merge')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
   if (msg.type === 'xam_meta_replace' && msg.meta && typeof msg.meta === 'object') {
     // 设置页改备注 / 移除媒体：按字段整包替换（删除语义依赖它，不能用并集合并）。
     // 同样排进 writeChain，消除「设置页 get→set」与内容脚本 xam_meta_merge 的读-改-写竞争。
-    writeChain = writeChain
-      .then(() => replaceMetaInStorage(msg.meta))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => replaceMetaInStorage(msg.meta), 'xam_meta_replace')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
@@ -266,6 +280,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   /* ---------- 媒体备份（借鉴 MediaHarvest / X Content Backup Tool）---------- */
 
   if (msg.type === 'xam_bk_download' && typeof msg.url === 'string') {
+    if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: '只允许下载 X 媒体域名（twimg.com）的文件' }); return true; }
     // 单文件下载：filename 相对浏览器默认下载目录；uniquify 自动重名加序号
     chrome.downloads.download({
       url: msg.url,
@@ -300,28 +315,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'xam_bk_history' && Array.isArray(msg.items)) {
     // 下载历史入库（串行合并，LRU 5000）
-    writeChain = writeChain
-      .then(() => mergeBkHistory(msg.items))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => mergeBkHistory(msg.items), 'xam_bk_history')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
   if (msg.type === 'xam_bk_cache' && msg.tweets && typeof msg.tweets === 'object') {
     // 推文详情缓存入库（串行合并，LRU 3000，供备份面板按推文取媒体/计数）
-    writeChain = writeChain
-      .then(() => mergeBkCache(msg.tweets))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => mergeBkCache(msg.tweets), 'xam_bk_cache')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
   if (msg.type === 'xam_bk_archive' && msg.posts && typeof msg.posts === 'object') {
     // 原创推文归档入库（含纯文字，串行合并，LRU 5000，供 HTML/MD/CSV 导出）
-    writeChain = writeChain
-      .then(() => mergePostArchive(msg.posts))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => mergePostArchive(msg.posts), 'xam_bk_archive')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
@@ -351,17 +360,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'xam_mutual_set' && msg.data && typeof msg.data === 'object') {
-    writeChain = writeChain
-      .then(() => chrome.storage.local.set({ [MUTUAL_KEY]: msg.data }))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => chrome.storage.local.set({ [MUTUAL_KEY]: msg.data }), 'xam_mutual_set')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
   if (msg.type === 'xam_mutual_clear') {
-    writeChain = writeChain
-      .then(() => chrome.storage.local.remove([MUTUAL_KEY]))
-      .catch(() => {})
-      .then(() => sendResponse({ ok: true }));
+    chainWrite(() => chrome.storage.local.remove([MUTUAL_KEY]), 'xam_mutual_clear')
+      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
 
@@ -451,23 +456,32 @@ function crc32(u8) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
+const ZIP_MAX_BYTES = 600 * 1024 * 1024;   // v1.9.110：单卷总字节上限，防整卷在 SW 内存里无界累积
 async function makeZip(files) {
   const chunks = [];
   const central = [];
   let offset = 0;
+  let totalBytes = 0;
   const enc = new TextEncoder();
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     const nameBytes = enc.encode(f.name);
     let data;
     try {
-      const r = await fetch(f.url);
+      if (!isMediaUrl(f.url)) throw new Error('blocked host');
+      // v1.9.110：单文件 120 秒超时——旧版无超时，任一请求挂死会让整卷永远不回包
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 120000);
+      let r;
+      try { r = await fetch(f.url, { signal: ctl.signal }); } finally { clearTimeout(to); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       data = new Uint8Array(await r.arrayBuffer());
     } catch (e) {
       // 单个失败不影响整卷，记录占位便于排查
       data = enc.encode('XAM-DOWNLOAD-FAILED: ' + f.url);
     }
+    totalBytes += data.length;
+    if (totalBytes > ZIP_MAX_BYTES) throw new Error('单卷体积超过 600MB 上限，请减少每卷文件数或改用逐个下载');
     const crc = crc32(data);
     const lh = new DataView(new ArrayBuffer(30));
     lh.setUint32(0, 0x04034b50, true);
@@ -647,8 +661,13 @@ async function testLLM(baseRaw, key) {
   const base = String(baseRaw || 'https://api.deepseek.com').replace(/\/+$/, '');
   let r;
   try {
-    r = await fetch(base + '/models', { headers: { 'Authorization': 'Bearer ' + key } });
+    // v1.9.110：15 秒超时——旧版无超时，填错端点时设置页会无限转圈
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 15000);
+    try { r = await fetch(base + '/models', { headers: { 'Authorization': 'Bearer ' + key }, signal: ctl.signal }); }
+    finally { clearTimeout(to); }
   } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('校验超时（15 秒无响应）：接口地址可能不对，或对方服务没有响应');
     throw new Error('网络不可达（自定义接口/自建代理请先在设置页点「保存」并允许该域名的站点访问）');
   }
   const raw = await r.text().catch(() => '');

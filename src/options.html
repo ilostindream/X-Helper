@@ -432,7 +432,7 @@
               </div>
               <div class="row">
                 <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；失焦或回车保存，保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
-                <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false">
+                <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
               </div>
               <div class="row">
                 <div class="lab"><b>自动插入正文图片</b><span>正文注入后，把文中的图片逐张按占位位置喂给编辑器自己的上传通道；webp 会先转成 JPEG。默认开</span></div>
@@ -492,7 +492,7 @@
             <div class="card-bd">
               <div class="row">
                 <div class="lab"><b>子文件夹</b><span>留空 = 直接进浏览器下载目录；用 / 分多层</span></div>
-                <input type="text" id="bkFolder" class="txt" style="width:180px">
+                <input type="text" id="bkFolder" class="txt" style="width:180px" aria-label="下载子文件夹">
               </div>
               <div class="row">
                 <div class="lab"><b>按作者分文件夹</b><span>子文件夹下再按作者 handle 分一层</span></div>
@@ -500,7 +500,7 @@
               </div>
               <div class="row">
                 <div class="lab"><b>文件名模板</b><span>可用 token：{account} 账号 · {tweetid} 推文ID · {serial} 序号 · {hash} 文件哈希 · {tweetdate} 推文日期 · {tweetdatetime} 推文日期时间 · {date}/{datetime} 下载日期</span></div>
-                <input type="text" id="bkPattern" class="txt" style="width:260px">
+                <input type="text" id="bkPattern" class="txt" style="width:260px" aria-label="文件命名模板">
               </div>
               <p class="note">示例：{account}_{tweetid}_{serial} → elonmusk_1234567890_1.jpg。文件名非法字符会自动替换为 _。</p>
             </div>
@@ -645,7 +645,7 @@
               </div>
               <div class="row">
                 <div class="lab">单次会话上限 <output id="autoMaxV"></output> 次</div>
-                <input type="range" id="autoMax" min="0" max="300" step="5">
+                <input type="range" id="autoMax" min="0" max="500" step="5">
               </div>
               <p class="note">吞吐估算：约每分钟 <b id="thruV">–</b> 位用户（3 路并行 + 5 秒间隔 ≈ 20+）。</p>
             </div>
@@ -915,7 +915,7 @@
             <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>自定义内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
-              <textarea id="flCustomDomains" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
+              <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
             </div>
           </div>
         </div>

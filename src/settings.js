@@ -228,7 +228,7 @@
     s.flDimLowQuality = s.flDimLowQuality !== false;
     s.flLayout = ['below', 'auto', 'inline'].indexOf(s.flLayout) >= 0 ? s.flLayout : 'below';
     s.flMaxTags = clampInt(s.flMaxTags, 0, 3, 3);
-    s.flCustomDomains = String(s.flCustomDomains || '');
+    s.flCustomDomains = String(s.flCustomDomains || '').slice(0, 20000);   // v1.9.110：长度封顶（与同文件其他文本字段同规矩，此前唯独它无上限）
     s.showHeat = s.showHeat !== false;
     s.heatRise = clampInt(s.heatRise, 1, 100000000, 100);
     s.heatHot = clampInt(s.heatHot, 1, 100000000, 1000);

@@ -332,7 +332,19 @@
   }
 
   /* ============ MAIN world 桥（页面零 UI，只借登录态） ============ */
-  const post = (data) => { try { window.postMessage(Object.assign({ source: REQ }, data), '*'); } catch (e) {} };
+  /* v1.9.110：命令通道会话口令（与 inject.js 的 MUT 门闩配套）。
+   * 本页加载生成一次随机 nonce，首条消息前先发 arm 注册，之后每条命令都带上。 */
+  const NONCE = (() => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  })();
+  let armed = false;
+  const post = (data) => {
+    try {
+      if (!armed) { armed = true; window.postMessage({ source: REQ, type: 'arm', nonce: NONCE }, location.origin); }
+      window.postMessage(Object.assign({ source: REQ, nonce: NONCE }, data), location.origin);
+    } catch (e) {}
+  };
   window.addEventListener('message', (e) => {
     if (e.source !== window) return;
     const d = e.data;

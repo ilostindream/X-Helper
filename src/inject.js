@@ -46,7 +46,8 @@
   let tweetCount = 0;
 
   function post(payload) {
-    try { window.postMessage(payload, '*'); } catch (e) {}
+    // v1.9.110：targetOrigin 收紧到同源（旧版 '*' 等于向页面内所有 frame/脚本广播截获数据）
+    try { window.postMessage(payload, location.origin); } catch (e) {}
   }
 
   post({ source: DIAG, type: 'boot' });
@@ -679,7 +680,7 @@
   const mutGapList = () => (mutGentle ? 800 : 300);   // 列表翻页间隔
   const mutGapDeep = () => (mutGentle ? 600 : 300);   // 深检逐号间隔
 
-  const mutPost = (data) => { try { window.postMessage(Object.assign({ source: MUT_RES }, data), '*'); } catch (e) {} };
+  const mutPost = (data) => { try { window.postMessage(Object.assign({ source: MUT_RES }, data), location.origin); } catch (e) {} };
   const mutCookie = (k) => {
     const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + k + '=([^;]+)'));
     return m ? decodeURIComponent(m[1]) : '';
@@ -1984,10 +1985,22 @@
       mutPost({ type: 'unfollowResult', reqId, ok: false, error: String((e && e.message) || e) });
     }
   }
+  /* v1.9.110：命令通道加会话口令。协议字符串是写死的公开常量，仓库又公开——
+   * 旧版任何能在页面上下文跑代码的一方（第三方脚本/别家扩展/X 上的 XSS）
+   * postMessage 一条 unfollow 就能借用户登录态取关任意账号。改为：ISOLATED 侧
+   * 每次页面加载生成随机 nonce，先发 arm 注册，其余命令必须带同一 nonce 才执行。
+   * 这拦不住同窗实时窃听口令的高级攻击者，但把门槛从「读过公开仓库就能打」
+   * 抬到「必须在本页会话内窃听」，且杜绝了跨页面/预埋脚本的盲打。 */
+  let mutNonce = '';
   window.addEventListener('message', (ev) => {
     if (ev.source !== window) return;
     const d = ev.data;
     if (!d || d.source !== MUT_REQ) return;
+    if (d.type === 'arm') {
+      if (typeof d.nonce === 'string' && d.nonce) mutNonce = d.nonce;
+      return;
+    }
+    if (!mutNonce || d.nonce !== mutNonce) return;
     if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true, d.onlyFollowers === true, d.gentle === true);
     else if (d.type === 'stopScan') mutStop = true;
     else if (d.type === 'deep') { mutGentle = d.gentle === true; mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page); }

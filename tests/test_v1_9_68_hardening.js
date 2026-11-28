@@ -342,7 +342,8 @@ const J = (o) => JSON.stringify(o);
     assert.ok(background.includes("msg.type === 'xam_meta_replace'"));
     assert.ok(background.includes('async function replaceMetaInStorage(patch)'));
     const seg = background.slice(background.indexOf("if (msg.type === 'xam_meta_replace'"));
-    assert.ok(seg.slice(0, 400).includes('writeChain = writeChain'), '替换通道未排队');
+    // v1.9.110：写入统一走 chainWrite（内部仍是同一条 writeChain 串行链），断言随之更新
+    assert.ok(seg.slice(0, 400).includes("chainWrite(() => replaceMetaInStorage(msg.meta), 'xam_meta_replace')"), '替换通道未排队');
   });
 
   await at('replaceMetaInStorage：按字段整包替换（删除生效）且不丢其他字段', async () => {
