@@ -347,6 +347,80 @@
     try { document.execCommand('insertParagraph', false, null); } catch (e) {}
     await wait(500);
   }
+  /* ---------------- v1.9.125：点击钉光标 ----------------
+   * v1.9.124 真机结果「完全错乱」：图片上传完成时编辑器会把光标拽回图片处，
+   * 后续段落粘到错误位置。脚本设的 DOM 选区编辑器不认账，但用户真实点击它认——
+   * 所以图片落定后：等上传收尾 → 在图片后第一个块上派发真实鼠标事件序列把
+   * 光标钉过去 → 校验选区块确实在图片之后才粘下一段；钉不住就停，宁停勿乱。 */
+  function nearestBlockOf(node, ed) {
+    let n = node;
+    if (n && n.nodeType === 3) n = n.parentElement;
+    while (n && n !== ed) {
+      if (/^(P|DIV|H1|H2|H3|H4|H5|H6|LI|BLOCKQUOTE|PRE|FIGURE)$/.test(n.tagName || '')) return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function lastMediaBlock(ed) {
+    const imgs = ed.querySelectorAll('img,video');
+    if (!imgs.length) return null;
+    return nearestBlockOf(imgs[imgs.length - 1], ed);
+  }
+  function blockAfter(ed, blk) {
+    if (!blk) return null;
+    const all = ed.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6,li,blockquote,pre,figure');
+    let seen = false;
+    for (const el of all) {
+      if (el === blk) { seen = true; continue; }
+      if (!seen) continue;
+      if (blk.contains(el)) continue;
+      return el;
+    }
+    return null;
+  }
+  async function waitUploadDone(ed, log) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 20000) {
+      const imgs = ed.querySelectorAll('img');
+      const last = imgs[imgs.length - 1];
+      const busy = ed.querySelector('[role="progressbar"], [data-testid*="progress" i]');
+      if (last && !String(last.getAttribute('src') || '').startsWith('blob:') && !busy) return true;
+      await wait(500);
+    }
+    log('⚠ 等图片上传收尾超时（20 秒），继续尝试钉光标');
+    return false;
+  }
+  function clickInto(el) {
+    const r = el.getBoundingClientRect();
+    const x = Math.max(1, Math.min(innerWidth - 2, r.left + 6));
+    const y = Math.max(1, Math.min(innerHeight - 2, r.top + Math.max(2, Math.min(10, r.height / 2))));
+    const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, view: window };
+    el.dispatchEvent(new PointerEvent('pointerdown', opts));
+    el.dispatchEvent(new MouseEvent('mousedown', opts));
+    el.dispatchEvent(new PointerEvent('pointerup', opts));
+    el.dispatchEvent(new MouseEvent('mouseup', opts));
+    el.dispatchEvent(new MouseEvent('click', opts));
+  }
+  async function pinCaretAfterImage(ed, log) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const mediaBlk = lastMediaBlock(ed);
+      if (!mediaBlk) return true;
+      let target = blockAfter(ed, mediaBlk);
+      if (!target) { await fireInsertParagraph(ed); target = blockAfter(ed, mediaBlk); }
+      if (!target) { log('⚠ 钉光标第 ' + attempt + ' 次：图片后找不到可点的块'); continue; }
+      clickInto(target);
+      await wait(400);
+      const selBlk = selectionBlock(ed);
+      const pos = selBlk ? (mediaBlk.compareDocumentPosition(selBlk) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
+      if (selBlk && (pos || mediaBlk.contains(selBlk) === false && selBlk === target)) {
+        log('钉光标成功：光标块 = ' + blockDiag(selBlk));
+        return true;
+      }
+      log('⚠ 钉光标第 ' + attempt + ' 次未生效：光标块 = ' + blockDiag(selBlk));
+    }
+    return false;
+  }
+
   /* v1.9.124：上下文处理降为「只排雷、不停摆」。三轮真机证明：图片之后光标所在
    * 的块形态多变（P / 空 DIV / 包全文的大 DIV），逐一白名单校验只会误杀；真正会
    * 把整段粘成大字加黑的只有标题 / 引用 / 列表这三种块。所以：最近块是这三种时
@@ -380,11 +454,34 @@
     let seenImg = false;
     for (const part of parts) {
       if (part.type === 'html') {
-        if (!htmlToText(part.html).trim()) continue;
-        // 图片之后的文字段：先排雷（光标在标题/引用/列表块里才开段脱困），
-        // 其余情况信任活光标直接粘，绝不因校验停摆整篇（v1.9.124）。
-        if (seenImg) await ensureParagraphContext(ed, log, '图片后正文段');
-        const okSeg = await pasteHtmlInto(ed, part.html, log);
+        const segText = htmlToText(part.html);
+        if (!segText.trim()) continue;
+        // v1.9.125：图片之后的文字段，粘之前先把光标钉回图片后方（点击式），
+        // 粘之后还要验「存活」——v1.9.124 真机里段落粘进了图片节点的临时容器，
+        // 长度当时涨了、随后被编辑器重渲染吞掉，开局三张图连排、文字丢了好几段。
+        if (seenImg) {
+          const pinned = await pinCaretAfterImage(ed, log);
+          if (!pinned) { log('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。'); return false; }
+          await ensureParagraphContext(ed, log, '图片后正文段');
+        }
+        let okSeg = await pasteHtmlInto(ed, part.html, log);
+        if (okSeg && seenImg) {
+          const probe = segText.replace(/\s+/g, ' ').trim().slice(0, 14);
+          await wait(900);
+          const alive = (ed.innerText || '').replace(/\s+/g, ' ').includes(probe);
+          if (!alive) {
+            log('⚠ 刚粘的段落没存活（疑似被图片节点重渲染吞掉），重新钉光标再粘一次');
+            okSeg = false;
+            if (await pinCaretAfterImage(ed, log)) {
+              okSeg = await pasteHtmlInto(ed, part.html, log);
+              await wait(900);
+              if (okSeg && !(ed.innerText || '').replace(/\s+/g, ' ').includes(probe)) {
+                log('✗ 段落重试后仍未存活，已停止注入，避免再次错乱。把这份日志发我。');
+                return false;
+              }
+            }
+          }
+        }
         if (okSeg) bodyOk = true;
         else log('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）');
       } else {
@@ -398,8 +495,9 @@
         let okImg = await pasteImageAtCaret(ed, file);
         if (!okImg) { await wait(600); okImg = await pasteImageAtCaret(ed, file); }
         if (okImg) {
-          // 等图片节点真正落定（计数稳定），再让编辑器在图片后亲手开一个新段落
+          // 等图片节点落定 + 上传收尾，再把光标钉到图片后方（v1.9.125）
           await waitImgSettle(ed, beforeCount + 1);
+          await waitUploadDone(ed, log);
           log('✓ 图片已插入并落定（光标处 paste）');
           seenImg = true;
         } else {
