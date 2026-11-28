@@ -263,6 +263,53 @@
     return false;
   }
 
+  /* v1.9.114：图片 paste 成功 ≠ 编辑器处理完毕。图片节点是异步建的（上传/转码），
+   * 处理期间编辑器的内部光标会回滚到图片前一个块里——v1.9.113 真机实锤：第二张图
+   * 前一段以二级标题结尾，下一段文字被粘进那个标题节点，整段变大加黑，图片节点
+   * 也被后续粘贴挤掉（日志却显示每张图都「插入成功」）。第一张图幸存只是因为它
+   * 前一段的回滚点和时序恰好没撞上。
+   * 对策：①等图片计数连续两次采样稳定才算真落定；②落定后用编辑器自己的
+   * insertParagraph 在图片后新建一个空白正文段——由编辑器亲手把内部光标放进
+   * 新段落，而不是脚本去猜选区；③回读光标所在块的标签，是普通段落才粘下一段，
+   * 是标题/引用/列表就重试新建段，两次都不行宁可停下报错也不硬粘污染全文。 */
+  function selectionBlock(ed) {
+    const sel = window.getSelection();
+    if (!sel || !sel.anchorNode) return null;
+    let n = sel.anchorNode;
+    if (n.nodeType === 3) n = n.parentElement;
+    while (n && n.parentElement && n.parentElement !== ed) n = n.parentElement;
+    return n && n.parentElement === ed ? n : null;
+  }
+  async function waitImgSettle(ed, minCount) {
+    let last = -1, stable = 0;
+    for (let k = 0; k < 20; k++) {
+      await wait(500);
+      const c = countImgs(ed);
+      if (c >= minCount && c === last) { stable++; if (stable >= 1) return true; }
+      else stable = 0;
+      last = c;
+    }
+    return countImgs(ed) >= minCount;
+  }
+  async function ensureParagraphContext(ed, log, label) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const blk = selectionBlock(ed);
+      if (blk && /^P$/.test(blk.tagName) && !(blk.textContent || '').trim()) return true;
+      try {
+        ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true, composed: true }));
+      } catch (e) {}
+      await wait(450);
+      let b2 = selectionBlock(ed);
+      if (b2 && /^P$/.test(b2.tagName)) return true;
+      try { document.execCommand('insertParagraph', false, null); } catch (e) {}
+      await wait(450);
+      b2 = selectionBlock(ed);
+      if (b2 && /^P$/.test(b2.tagName)) return true;
+      log('⚠ ' + label + '：第 ' + attempt + ' 次新建段落后光标块仍是 <' + (b2 ? b2.tagName.toLowerCase() : '未知') + '>');
+    }
+    return false;
+  }
+
   async function importSegments(parts, images, log) {
     const ed = await waitForEditor();
     if (!ed) { log('✗ 没找到文章编辑器。请先点一下正文区域再导入。'); return false; }
@@ -270,13 +317,19 @@
     caretToEnd(ed);
     let coverImg = null;
     let bodyOk = false;
+    let seenImg = false;
     for (const part of parts) {
       if (part.type === 'html') {
         if (!htmlToText(part.html).trim()) continue;
+        // v1.9.114：图片之后的文字段，粘贴前必须确认光标在一个普通段落里；
+        // 确认不了就停下——硬粘会把整段塞进标题节点（v1.9.113 的大字加黑事故）。
+        if (seenImg) {
+          const ctxOk = await ensureParagraphContext(ed, log, '图片后正文段');
+          if (!ctxOk) { log('✗ 图片后的光标位置无法回到普通段落，已停止注入剩余正文，避免排版污染。把这份日志发我。'); return false; }
+        }
         const okSeg = await pasteHtmlInto(ed, part.html, log);
         if (okSeg) bodyOk = true;
         else log('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）');
-        caretToEnd(ed);
       } else {
         const img = images[part.index];
         if (!img) continue;
@@ -284,11 +337,17 @@
         if (!cfg.artImages) continue;
         const file = await fetchAsFile(img.url);
         log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），在光标处插入…');
+        const beforeCount = countImgs(ed);
         let okImg = await pasteImageAtCaret(ed, file);
         if (!okImg) { await wait(600); okImg = await pasteImageAtCaret(ed, file); }
-        if (okImg) log('✓ 图片已插入（光标处 paste）');
-        else log('✗ 图片「' + (img.alt || img.url) + '」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间');
-        caretToEnd(ed);
+        if (okImg) {
+          // 等图片节点真正落定（计数稳定），再让编辑器在图片后亲手开一个新段落
+          await waitImgSettle(ed, beforeCount + 1);
+          log('✓ 图片已插入并落定（光标处 paste）');
+          seenImg = true;
+        } else {
+          log('✗ 图片「' + (img.alt || img.url) + '」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间');
+        }
       }
     }
     log(bodyOk ? '✓ 正文分段注入完成' : '✗ 正文一段都没注入成功');

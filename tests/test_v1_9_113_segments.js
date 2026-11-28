@@ -61,7 +61,7 @@ t('与 extractImages+mdToHtml 串联：赴港文切出 8 段（图-文交替）'
 
 // ---- 分段导入形状 ----
 const seg = slice(art, 'async function importSegments', 'async function importMarkdown');
-t('导入前 caretToEnd、每段后回到末尾', () => ok(seg.includes('caretToEnd(ed)') && (seg.match(/caretToEnd\(ed\)/g) || []).length >= 2));
+t('导入前 caretToEnd 定位（段间 caretToEnd 已被 v1.9.114 移除，此断言随之放宽）', () => ok(seg.includes('caretToEnd(ed)')));
 t('封面段跳过、封面最后 tryCover', () => ok(seg.includes('if (img.cover) { coverImg = img; continue; }') && seg.indexOf('for (const part of parts)') < seg.indexOf('await tryCover(')));
 t('图片失败有一次重试且日志点名', () => { const s2 = slice(art, 'async function importSegments', 'async function importMarkdown'); ok(s2.includes('okImg = await pasteImageAtCaret') && s2.includes('手动插到它前后两段文字之间')); });
 t('旧路线函数已删除', () => ok(!art.includes('insertOneImage') && !art.includes('findTokenRange') && !art.includes('cleanupToken') && !art.includes('async function importHtml')));
