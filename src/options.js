@@ -154,6 +154,10 @@
     $('copyMd').checked = !!s.copyMd;
     $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
     $('undoBtn').checked = s.undoBtn !== false;
+    $('artEnabled').checked = s.artEnabled !== false;
+    $('artUrl').value = s.artUrl || '';
+    $('artImages').checked = s.artImages !== false;
+    $('artCover').checked = s.artCover !== false;
     $('copyPlainRich').checked = !!s.copyPlainRich;
     $('weiboForward').checked = !!s.weiboForward;
     $('bookmarkCount').checked = !!s.bookmarkCount;
@@ -261,6 +265,9 @@
   bindToggle('copyMd', 'copyMd');
   bindToggle('pasteKeepFormat', 'pasteKeepFormat');
   bindToggle('undoBtn', 'undoBtn');   // v1.9.106：发帖框「撤销上一步」按钮
+  bindToggle('artEnabled', 'artEnabled');   // v1.9.108：文章导入
+  bindToggle('artImages', 'artImages');
+  bindToggle('artCover', 'artCover');
   bindToggle('copyPlainRich', 'copyPlainRich');
   bindToggle('weiboForward', 'weiboForward');
   bindToggle('bookmarkCount', 'bookmarkCount');
@@ -420,6 +427,45 @@
   };
   selfInput.addEventListener('blur', saveSelf);
   selfInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); selfInput.blur(); } });
+
+  // 文章导入（v1.9.108）：默认地址失焦/回车保存；非内置站点同步申请域名权限（与 AI 自定义端点同口径）
+  /* ART-PERM-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
+  function artOriginOf(url) {
+    try { return new URL(String(url || '')).origin; } catch (e) { return ''; }
+  }
+  // hkhelp.pages.dev 已在 manifest.host_permissions，无需额外授权；其余站点都要申请
+  function artNeedsExtraPerm(url) {
+    const o = artOriginOf(url);
+    if (!o) return false;
+    return o !== 'https://hkhelp.pages.dev';
+  }
+  function artPermPattern(url) {
+    const o = artOriginOf(url);
+    return o ? o + '/*' : '';
+  }
+  /* ART-PERM-PURE-END */
+  function requestArtOrigin(url, cb) {
+    if (!artNeedsExtraPerm(url)) { cb(true); return; }
+    const pattern = artPermPattern(url);
+    if (!pattern || !chrome.permissions || !chrome.permissions.request) { cb(true); return; }
+    try {
+      chrome.permissions.request({ origins: [pattern] }, (granted) => {
+        cb(!chrome.runtime.lastError && !!granted);
+      });
+    } catch (e) { cb(true); }
+  }
+  const artUrlInput = $('artUrl');
+  const saveArtUrl = () => {
+    const v = artUrlInput.value.trim();
+    requestArtOrigin(v, () => {
+      SET.saveSettings({ artUrl: v }, () => {
+        artUrlInput.value = v;
+        savedFlash();
+      });
+    });
+  };
+  artUrlInput.addEventListener('blur', saveArtUrl);
+  artUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); artUrlInput.blur(); } });
 
   /* ---------- AI 配置 ---------- */
   /* AI-PERM-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */

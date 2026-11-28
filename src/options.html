@@ -424,6 +424,28 @@
           </div>
 
           <div class="card">
+            <div class="card-hd"><span class="ic">📥</span><div class="tt"><b>文章导入</b><span>把 Markdown 长文导入 X 文章编辑器：绕过系统剪贴板注入，保留标题 / 加粗 / 列表 / 引用，图片按位置自动插入</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用文章导入</b><span>在 X 文章编辑页（x.com/compose/articles）右下角显示「📥 导入文章」按钮。导入走合成粘贴事件、不经过系统剪贴板（Edge 等浏览器的剪贴板会把富文本压成纯文本）。默认开</span></div>
+                <label class="sw"><input type="checkbox" id="artEnabled"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；失焦或回车保存，保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
+                <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false">
+              </div>
+              <div class="row">
+                <div class="lab"><b>自动插入正文图片</b><span>正文注入后，把文中的图片逐张按占位位置喂给编辑器自己的上传通道；webp 会先转成 JPEG。默认开</span></div>
+                <label class="sw"><input type="checkbox" id="artImages"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>尝试自动设置封面</b><span>图片说明以「封面」开头时，尝试写入文章的封面上传控件；编辑器没露出控件时面板日志会提示手动上传。默认开</span></div>
+                <label class="sw"><input type="checkbox" id="artCover"><i></i></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
             <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选下载）</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">

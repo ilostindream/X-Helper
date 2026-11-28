@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.107",
+  "version": "1.9.108",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -25,7 +25,8 @@
     "https://pbs.twimg.com/*",
     "https://video.twimg.com/*",
     "https://raw.githubusercontent.com/*",
-    "https://xbangdan.com/*"
+    "https://xbangdan.com/*",
+    "https://hkhelp.pages.dev/*"
   ],
   "optional_host_permissions": [
     "https://*/*",
@@ -72,7 +73,8 @@
         "src/follower-lens.js",
         "src/post-export.js",
         "src/backup.js",
-        "src/mutual.js"
+        "src/mutual.js",
+        "src/article-import.js"
       ],
       "run_at": "document_start",
       "world": "ISOLATED",

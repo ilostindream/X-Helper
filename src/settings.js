@@ -97,6 +97,10 @@
     copyMd: false,            // X 分享菜单加「复制为 Markdown」
     pasteKeepFormat: true,    // v1.9.46 粘贴长文到发布框时保留换行分段（默认开）
     undoBtn: true,            // v1.9.106 发帖框「草稿」旁显示「撤销上一步」按钮（默认开）
+    artEnabled: true,         // v1.9.108 文章导入：文章编辑页显示「📥 导入文章」按钮（默认开）
+    artUrl: 'https://hkhelp.pages.dev/article.md',   // v1.9.108 文章导入面板预填的 Markdown 地址
+    artImages: true,          // v1.9.108 导入时自动按位置插入正文图片（默认开）
+    artCover: true,           // v1.9.108 说明以「封面」开头的图片尝试写入封面控件（默认开）
     copyPlainRich: false,     // v1.9.46 分享菜单加「复制原文（保留排版）」，默认关
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
@@ -283,6 +287,10 @@
     s.copyMd = s.copyMd === true;
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
+    s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
+    s.artUrl = /^https?:\/\//.test(String(s.artUrl || '').trim()) ? String(s.artUrl).trim() : DEFAULTS.artUrl;
+    s.artImages = s.artImages !== false;               // v1.9.108 默认开
+    s.artCover = s.artCover !== false;                 // v1.9.108 默认开
     s.copyPlainRich = s.copyPlainRich === true;        // v1.9.46 默认关
     s.bookmarkCount = s.bookmarkCount === true;
     s.enterReply = s.enterReply === true;
