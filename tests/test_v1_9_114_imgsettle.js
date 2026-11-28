@@ -79,5 +79,5 @@ t('分段循环内不再每段 caretToEnd', () => {
   const hits = (seg.match(/caretToEnd\(ed\)/g) || []).length;
   ok(hits === 1, 'importSegments 内 caretToEnd 应只剩开头 1 处，实际 ' + hits);
 });
-console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
+console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

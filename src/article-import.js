@@ -591,6 +591,10 @@
       '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
       '<div class="xam-art-log" id="xam-art-log">等待导入…</div>';
     document.body.appendChild(panel);
+    // v1.9.115：面板的 display:none 只写在样式表里，元素 inline style 初始是空串；
+    // 开关逻辑读的是 inline style，第一次点击会把空串误判成「已打开」而写回 none，
+    // 表现为第一次点按钮没反应、第二次才弹出。这里显式初始化 inline 值对齐。
+    panel.style.display = 'none';
 
     const logEl = panel.querySelector('#xam-art-log');
     function log(msg) {
