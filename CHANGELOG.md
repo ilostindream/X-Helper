@@ -2,6 +2,14 @@
 
 > 完整更新说明归档。弹窗「关于 → 更新说明」只展开最近 3 版；本文档随扩展包分发。
 
+## v1.9.116 — 文章导入默认地址换到 X 文章站
+
+Stone 的 X 文章改在专用站 xarticle.pages.dev 按编号存放（/1、/2……），扩展内置默认值同步跟上：
+
+- **默认导入地址**：settings 与 article-import 两处默认值由 `hkhelp.pages.dev/article.md` 改为 `https://xarticle.pages.dev/1/article.md`。
+- **域名权限**：manifest.host_permissions 新增 `https://xarticle.pages.dev/*`，设置页的免申请名单同步加上该域名——导入新站文章不再弹权限申请。
+- 注意：已在设置页保存过旧地址的用户，保存值优先于内置默认，需在设置页改一次（或在面板里直接粘新地址导入）。
+
 ## v1.9.115 — 文章导入面板：修复第一次点击按钮没反应
 
 真机反馈：发文章时点右下角「📥 导入文章」按钮，第一次点击没反应，第二次才弹出面板。根因：面板的 `display:none` 只写在样式表里，元素 inline style 初始是空串，而开关逻辑读的是 inline style——第一次点击把空串误判成「已打开」，写回 `none`，面板纹丝不动；第二次点击才翻成 `block`。

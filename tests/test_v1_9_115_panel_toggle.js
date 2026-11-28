@@ -52,5 +52,5 @@ t('新行为：inline 初始 none 时第一次点击即 block', () => {
   ok(p.style.display === 'none', '第二次点击应关闭');
 });
 
-console.log('  —— ' + pass + ' 过 / ' + fail + ' 败');
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

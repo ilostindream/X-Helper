@@ -433,11 +433,11 @@
   function artOriginOf(url) {
     try { return new URL(String(url || '')).origin; } catch (e) { return ''; }
   }
-  // hkhelp.pages.dev 已在 manifest.host_permissions，无需额外授权；其余站点都要申请
+  // hkhelp 与 xarticle 已在 manifest.host_permissions，无需额外授权；其余站点都要申请
   function artNeedsExtraPerm(url) {
     const o = artOriginOf(url);
     if (!o) return false;
-    return o !== 'https://hkhelp.pages.dev';
+    return o !== 'https://hkhelp.pages.dev' && o !== 'https://xarticle.pages.dev';
   }
   function artPermPattern(url) {
     const o = artOriginOf(url);

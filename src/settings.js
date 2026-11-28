@@ -98,7 +98,7 @@
     pasteKeepFormat: true,    // v1.9.46 粘贴长文到发布框时保留换行分段（默认开）
     undoBtn: true,            // v1.9.106 发帖框「草稿」旁显示「撤销上一步」按钮（默认开）
     artEnabled: true,         // v1.9.108 文章导入：文章编辑页显示「📥 导入文章」按钮（默认开）
-    artUrl: 'https://hkhelp.pages.dev/article.md',   // v1.9.108 文章导入面板预填的 Markdown 地址
+    artUrl: 'https://xarticle.pages.dev/1/article.md',   // 文章导入面板预填的 Markdown 地址（v1.9.116 起默认指向 X 文章站 No.1）
     artImages: true,          // v1.9.108 导入时自动按位置插入正文图片（默认开）
     artCover: true,           // v1.9.108 说明以「封面」开头的图片尝试写入封面控件（默认开）
     copyPlainRich: false,     // v1.9.46 分享菜单加「复制原文（保留排版）」，默认关

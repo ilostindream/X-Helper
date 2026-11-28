@@ -45,7 +45,7 @@ t('manifest 注册模块与站点权限', () => {
 });
 
 t('settings 有 art* 默认值与规范化', () => {
-  assert.ok(settings.includes("artUrl: 'https://hkhelp.pages.dev/article.md'"), '缺默认文章地址');
+  assert.ok(settings.includes("artUrl: 'https://xarticle.pages.dev/1/article.md'"), '缺默认文章地址'); // v1.9.116 默认地址换新站
   assert.ok(settings.includes('s.artEnabled = s.artEnabled !== false'), '缺 artEnabled 规范化');
   assert.ok(settings.includes('s.artImages = s.artImages !== false'), '缺 artImages 规范化');
   assert.ok(settings.includes('s.artCover = s.artCover !== false'), '缺 artCover 规范化');

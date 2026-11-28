@@ -153,7 +153,7 @@
   /* ---------------- 以下为浏览器驱动（Node / vm 环境自动跳过） ---------------- */
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  const DEF = { artEnabled: true, artUrl: 'https://hkhelp.pages.dev/article.md', artImages: true, artCover: true };
+  const DEF = { artEnabled: true, artUrl: 'https://xarticle.pages.dev/1/article.md', artImages: true, artCover: true };
   let cfg = { artEnabled: DEF.artEnabled, artUrl: DEF.artUrl, artImages: DEF.artImages, artCover: DEF.artCover };
   function applySettings(s) {
     if (!s) return;

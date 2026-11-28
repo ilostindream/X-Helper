@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.115",
+  "version": "1.9.116",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -26,7 +26,8 @@
     "https://video.twimg.com/*",
     "https://raw.githubusercontent.com/*",
     "https://xbangdan.com/*",
-    "https://hkhelp.pages.dev/*"
+    "https://hkhelp.pages.dev/*",
+    "https://xarticle.pages.dev/*"
   ],
   "optional_host_permissions": [
     "https://*/*",
