@@ -292,9 +292,11 @@
       unfollowers: {}, history: [], lastScanAt: 0, lastCount: 0, complete: false,
       uiStatus: '', scanning: false, bulking: false, deep: false };
   }
+  let baseSavedAt = 0;   // v1.9.111：本页加载到的盘上版本（savedAt），保存时带给后台做乐观锁
   async function loadState() {
     const r = await sendBG({ type: 'xam_mutual_get' });
     const d = (r && r.data) || {};
+    baseSavedAt = d.savedAt || 0;
     ST = Object.assign(blankState(), d);
     ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'unfollowers', 'activity'].forEach((k) => {
       if (!ST[k] || typeof ST[k] !== 'object') ST[k] = {};
@@ -304,7 +306,12 @@
   function saveState() {
     if (!ST) return Promise.resolve();
     ST.savedAt = Date.now();
-    return sendBG({ type: 'xam_mutual_set', data: ST });
+    // v1.9.111：带 base（加载时的盘上版本）给后台；保存成功后推进 base。
+    // 后台发现 base 已过期会做冲突合并并回 conflict:true，本页下次 loadState 自然对齐。
+    return sendBG({ type: 'xam_mutual_set', data: ST, base: baseSavedAt }).then((r) => {
+      if (r && r.ok) baseSavedAt = ST.savedAt;
+      return r;
+    });
   }
 
   // v1.9.105：只写几百字节的运行态，不碰整包关系数据。
@@ -339,6 +346,9 @@
     return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   })();
   let armed = false;
+  // v1.9.111：加载即抢注口令（inject 侧 first-arm-wins，先注册者赢）；
+  // 若 inject 尚未就绪这条会丢，post() 首发时还会再补一次（同 nonce，重注册无副作用）。
+  try { window.postMessage({ source: REQ, type: 'arm', nonce: NONCE }, location.origin); } catch (e) {}
   const post = (data) => {
     try {
       if (!armed) { armed = true; window.postMessage({ source: REQ, type: 'arm', nonce: NONCE }, location.origin); }

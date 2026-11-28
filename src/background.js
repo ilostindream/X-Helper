@@ -15,7 +15,7 @@ let writeChain = Promise.resolve();
 function chainWrite(fn, tag) {
   const run = writeChain.then(fn);
   writeChain = run.catch(() => {});
-  return run.then(() => ({ ok: true })).catch((e) => {
+  return run.then((value) => ({ ok: true, value: value })).catch((e) => {
     console.warn('[XAM] ' + tag + ' 写入失败', e);
     return { ok: false, error: String((e && e.message) || e) };
   });
@@ -166,6 +166,32 @@ function mergeRelMap(base, add) {
   return out;
 }
 
+/* v1.9.111：rel / notes 容量上限（此前只增不减：rel 随见过的账号单调增长，
+ * xam_meta_v1 越来越大、每次合并整包重写的写放大随之恶化）。
+ * rel 是机器数据：先淘汰「双向都未知」的空条目，再按键序淘汰最旧的。
+ * notes 是用户手写备注：上限设得很高（5000），超限才按键序淘汰最旧的。 */
+const REL_CAP = 20000;
+const NOTES_CAP = 5000;
+
+function capRelMap(rel) {
+  let ks = Object.keys(rel);
+  if (ks.length <= REL_CAP) return rel;
+  for (let i = 0; i < ks.length && ks.length > REL_CAP; i++) {
+    const v = rel[ks[i]];
+    if (v && v.f === null && v.fb === null) { delete rel[ks[i]]; ks.splice(i, 1); i--; }
+  }
+  ks = Object.keys(rel);
+  if (ks.length > REL_CAP) ks.slice(0, ks.length - REL_CAP).forEach((k) => delete rel[k]);
+  return rel;
+}
+
+function capKeyOrder(obj, cap) {
+  const ks = Object.keys(obj);
+  if (ks.length <= cap) return obj;
+  ks.slice(0, ks.length - cap).forEach((k) => delete obj[k]);
+  return obj;
+}
+
 async function mergeMetaIntoStorage(delta) {
   const res = await chrome.storage.local.get([META_KEY]);
   const base = (res && res[META_KEY]) || {};
@@ -174,10 +200,48 @@ async function mergeMetaIntoStorage(delta) {
   const out = {
     heat: capByTs(Object.assign({}, base.heat, d.heat || {}), HEAT_CAP),
     media: capByTs(Object.assign({}, base.media, d.media || {}), MEDIA_CAP),
-    notes: Object.assign({}, base.notes, d.notes || {}),
-    rel: mergeRelMap(base.rel || {}, d.rel || {})
+    notes: capKeyOrder(Object.assign({}, base.notes, d.notes || {}), NOTES_CAP),
+    rel: capRelMap(mergeRelMap(base.rel || {}, d.rel || {}))
   };
   await chrome.storage.local.set({ [META_KEY]: out });
+}
+
+/* v1.9.111：关系手帐写入的乐观锁合并。旧版整包替换：两个标签页各持一份旧快照时，
+ * 后保存的会把先保存的增量（扫描结果、取关记录）整包冲掉。
+ * 规则：写入方带上它加载时的 savedAt（base）。base 与盘上一致 → 无冲突，整包替换
+ * （删除语义原样保留，取关判定依赖的 following 差分不被并集污染）。
+ * base 已过期（期间有别人保存过）→ 冲突合并：以盘上（更新）为准，各 id 映射只
+ * 补盘上没有的键（过期方的「新增」保住、「改动/删除」让位于更新方，属有界取舍），
+ * history 并集去重，lastScanAt 取大、complete 取或。返回 true 表示发生过冲突合并。 */
+const MUTUAL_MAP_KEYS = ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'unfollowers', 'activity'];
+async function mergeMutualIntoStorage(data, base) {
+  const res = await chrome.storage.local.get([MUTUAL_KEY]);
+  const stored = (res && res[MUTUAL_KEY]) || null;
+  if (!stored || ((stored.savedAt || 0) === (base || 0))) {
+    await chrome.storage.local.set({ [MUTUAL_KEY]: data });
+    return false;
+  }
+  const out = Object.assign({}, stored);
+  for (const k of MUTUAL_MAP_KEYS) {
+    const add = data[k];
+    if (!add || typeof add !== 'object') continue;
+    const merged = Object.assign({}, stored[k] || {});
+    for (const id in add) if (!(id in merged)) merged[id] = add[id];
+    out[k] = merged;
+  }
+  const seenH = new Set();
+  const hist = [];
+  [].concat(stored.history || [], data.history || []).forEach((e) => {
+    const sk = JSON.stringify(e);
+    if (!seenH.has(sk)) { seenH.add(sk); hist.push(e); }
+  });
+  out.history = hist.slice(-1000);
+  out.lastScanAt = Math.max(stored.lastScanAt || 0, data.lastScanAt || 0);
+  out.lastCount = Math.max(stored.lastCount || 0, data.lastCount || 0);
+  out.complete = !!(stored.complete || data.complete);
+  out.savedAt = data.savedAt || Date.now();
+  await chrome.storage.local.set({ [MUTUAL_KEY]: out });
+  return true;
 }
 
 // 与 mergeMetaIntoStorage 的并集合并不同：这里是按字段整包替换，
@@ -360,8 +424,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'xam_mutual_set' && msg.data && typeof msg.data === 'object') {
-    chainWrite(() => chrome.storage.local.set({ [MUTUAL_KEY]: msg.data }), 'xam_mutual_set')
-      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
+    chainWrite(() => mergeMutualIntoStorage(msg.data, msg.base), 'xam_mutual_set')
+      .then((r) => sendResponse(r.ok ? { ok: true, conflict: !!r.value } : { ok: false, error: r.error }));
     return true;
   }
   if (msg.type === 'xam_mutual_clear') {

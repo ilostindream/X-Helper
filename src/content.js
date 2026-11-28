@@ -22,6 +22,15 @@
 
   const SRC = '__XAM_TWEETS__';
   const DIAG = '__XAM_DIAG__';
+
+  /* v1.9.111：编辑器/粘贴配置通道的会话口令（与 inject.js 的 ED 门闩配套）。
+   * 本脚本 document_start 一加载就生成并抢注（inject 侧 first-arm-wins）；
+   * 之后的粘贴配置同步与 clear 命令都带同一 nonce。 */
+  const ED_NONCE = (() => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  })();
+  try { window.postMessage({ source: '__XAM_PASTE_CFG__', nonce: ED_NONCE }, location.origin); } catch (e) {}
   const KEY = 'xam_data_v1';
   const UI_KEY = 'xam_ui_v1';
   const META_KEY = 'xam_meta_v1';
@@ -4730,7 +4739,7 @@ button.act[hidden] { display: none; }
     window.addEventListener('message', onMsg);
     try { ed.setAttribute('data-xam-clear-target', '1'); }
     catch (e) { finish(false); return; }
-    try { window.postMessage({ source: '__XAM_EDITOR_REQ__', type: 'clear', reqId: reqId }, location.origin); }   // v1.9.110：同 inject 侧收紧广播面
+    try { window.postMessage({ source: '__XAM_EDITOR_REQ__', type: 'clear', reqId: reqId, nonce: ED_NONCE }, location.origin); }
     catch (e) { finish(false); return; }
     // inject.js 未注入 / 框架版本不同 / 消息丢失：800ms 后按 DOM 实况判定
     timer = setTimeout(() => finish(emptyNow()), 800);
@@ -7227,7 +7236,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   // v1.9.46：MAIN world 读不到 chrome.storage，粘贴修复开关用 postMessage 同步过去
   function syncPasteCfg() {
     try {
-      window.postMessage({ source: '__XAM_PASTE_CFG__', enabled: S.pasteKeepFormat !== false }, location.origin);   // v1.9.110：同上
+      window.postMessage({ source: '__XAM_PASTE_CFG__', nonce: ED_NONCE, enabled: S.pasteKeepFormat !== false }, location.origin);
     } catch (e) {}
   }
 
@@ -7272,7 +7281,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       } catch (e) {}
       return false;
     }
-    const obs = new MutationObserver((muts) => {
+    const obsCb = (muts) => {
       for (let i = 0; i < muts.length; i++) {
         const m = muts[i];
         if (isXamOwned(m.target)) continue;
@@ -7289,12 +7298,16 @@ button.act svg { display: block; width: 16px; height: 16px; }
         scheduleScan(150);
         return;
       }
-    });
-    const startObserve = () => {
-      if (!document.body) return;
-      obs.observe(document.body, { childList: true, subtree: true });
     };
-    if (document.body) startObserve();
+    /* v1.9.111：主观察器改走共享总线（settings.js 的 observeMutations，全页只建一个
+     * 观察器，content / follower-lens / translate 共用）；总线不可用时退回自建。 */
+    const startObserve = () => {
+      if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(obsCb); return; }
+      if (!document.body) return;
+      new MutationObserver(obsCb).observe(document.body, { childList: true, subtree: true });
+    };
+    if (window.XAM && window.XAM.observeMutations) startObserve();
+    else if (document.body) startObserve();
     else document.addEventListener('DOMContentLoaded', startObserve, { once: true });
 
     // 主题只观察属性变化：X 切换明暗会改 html/body 的 style/class，

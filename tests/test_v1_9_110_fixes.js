@@ -35,7 +35,7 @@ t('inject mutPost 收紧同源', inject.includes('data), location.origin)'));
 t('inject MUT 有 arm/nonce 门闩', inject.includes("d.type === 'arm'") && inject.includes('d.nonce !== mutNonce'));
 t('mutual 生成 nonce 并 arm', mutual.includes('NONCE') && mutual.includes("type: 'arm'") && mutual.includes('nonce: NONCE'));
 t('mutual 发送收紧同源', !mutual.includes(", '*'); } catch") || mutual.includes('location.origin'));
-t('content 编辑器/粘贴配置发送收紧同源', content.includes("type: 'clear', reqId: reqId }, location.origin)") && content.includes('location.origin);   // v1.9.110：同上'));
+t('content 编辑器/粘贴配置发送收紧同源', content.includes("type: 'clear', reqId: reqId") && content.includes('location.origin') && !content.includes("}, '*'); }"));
 t('background 有媒体域名白名单', background.includes('function isMediaUrl') && background.includes("endsWith('.twimg.com')"));
 t('bk_download 拒绝非媒体域名', background.includes('只允许下载 X 媒体域名'));
 

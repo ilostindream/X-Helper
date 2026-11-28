@@ -634,8 +634,10 @@
   window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
 
   try {
-    const mo = new MutationObserver(() => { if (s && s.trEnabled !== false) scheduleScan(500); });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
+    // v1.9.111：走共享总线（全页一个观察器），不可用时自建
+    const trCb = () => { if (s && s.trEnabled !== false) scheduleScan(500); };
+    if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(trCb);
+    else new MutationObserver(trCb).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
 
   // X 是 SPA，整棵 DOM 可能被替换；定时补扫

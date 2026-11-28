@@ -5,7 +5,8 @@
  * 按退出码与输出汇总。历史测试里有不少「硬断言当时版本号」的用例，升版后
  * 它们必然失败——这类失败单独归为「版本冻结」，不与真实失败混报，
  * 免得真问题被十几个预期失败盖住（v1.9.109 时 STORE 漏同步就差点被盖住）。
- * 判定口径：退出码非 0 且解析出的失败数恰为 1、且失败行提到「版本」→ 版本冻结。
+ * 判定口径：退出码非 0、失败断言数 ≥1 且每条失败断言都只提到版本 → 版本冻结
+ * （v1.9.111 起放宽：旧版测试文件可能有多条版本断言，如 110 版的六处同步检查）。
  * 退出码：有真实失败时为 1，否则 0（版本冻结只警告）。
  */
 'use strict';
@@ -60,8 +61,9 @@ function main() {
     if (VERBOSE) console.log('--- ' + rel + '\n' + out);
     if (r.status === 0) { pass.push(rel); continue; }
     const fc = failCount(out);
-    const failLines = out.split('\n').filter((l) => /✗|FAIL|失败/.test(l) && !/0\s*失败|FAIL=0/.test(l));
-    const versionOnly = fc === 1 && failLines.some((l) => /版本|version|v?1\.9\.\d+/i.test(l));
+    const assertFails = out.split('\n').filter((l) => l.includes('✗'));
+    const versionOnly = fc != null && fc >= 1 && assertFails.length === fc &&
+      assertFails.every((l) => /版本|version|包名|v?1\.9\.\d+/i.test(l));
     if (versionOnly) frozen.push(rel);
     else real.push({ rel, fc, tail: out.split('\n').slice(-3).join(' | ') });
   }

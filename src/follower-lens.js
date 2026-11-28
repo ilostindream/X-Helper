@@ -386,7 +386,11 @@
   const REL = 'article, [data-testid="UserCell"], [data-testid="UserName"], [data-testid="User-Name"]';
   function isOurs(n) { return n.nodeType === 1 && (n.id === 'xamfl-tip' || (typeof n.className === 'string' && n.className.indexOf('xamfl-') >= 0)); }
   const OURS_SEL = '.xamfl-badge, .xamfl-line, #xamfl-tip';
-  new MutationObserver((muts) => {
+  const flObserve = (cb) => {   // v1.9.111：走共享总线（全页一个观察器），不可用时自建
+    if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(cb); return; }
+    new MutationObserver(cb).observe(document.documentElement, { childList: true, subtree: true });
+  };
+  flObserve((muts) => {
     if (S && !S.flEnabled) return;   // v1.9.110：功能关着时观察器直接歇着，别陪跑过滤逻辑
     for (const m of muts) {
       const t = m.target;
@@ -400,7 +404,7 @@
       if (!hit && t.nodeType === 1 && t.closest && t.closest(REL) && [...m.addedNodes].some((n) => n.nodeType === 1 && !isOurs(n))) hit = true;
       if (hit) { scheduleRender(); return; }
     }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  });
 
   /* ---------- 悬停详情卡 ---------- */
   let tip = null;

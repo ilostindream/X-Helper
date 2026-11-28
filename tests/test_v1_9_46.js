@@ -256,8 +256,9 @@ t('非 X 编辑框（搜索框等）/ 单行文本 / 图片粘贴：完全不介
 
 t('配置桥：关掉开关后不介入，重新开启后恢复', () => {
   const { state, win } = mkPasteCtx();
+  // v1.9.111 起配置桥带会话口令：先 arm 注册 nonce，后续配置消息带同一 nonce
   const send = (enabled) => state.message.forEach((fn) => fn({
-    source: win, data: { source: '__XAM_PASTE_CFG__', enabled }
+    source: win, data: { source: '__XAM_PASTE_CFG__', nonce: 'test-nonce', enabled }
   }));
   send(false);
   let n = 0;

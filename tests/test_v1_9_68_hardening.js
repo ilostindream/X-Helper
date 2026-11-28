@@ -290,8 +290,9 @@ const J = (o) => JSON.stringify(o);
       scheduleScan: (d) => scans.push(d),
     };
     vm.createContext(ctx);
-    vm.runInContext(OBS_SEG + '\n;this.API={isXamOwned, XAM_OWNED_SELECTOR};', ctx);
-    return { api: ctx.API, scans, fire: (muts) => captured(muts) };
+    vm.runInContext(OBS_SEG + '\n;this.API={isXamOwned, XAM_OWNED_SELECTOR, obsCb: (typeof obsCb !== "undefined" ? obsCb : null)};', ctx);
+    // v1.9.111：主观察器改走共享总线，段内不再直接 new MutationObserver；captured 为空时用 obsCb
+    return { api: ctx.API, scans, fire: (muts) => (captured || ctx.API.obsCb)(muts) };
   }
   function node(cls, attrs) {
     const n = {

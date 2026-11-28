@@ -268,7 +268,14 @@
     };
   }
 
+  /* v1.9.111：单次响应遍历预算。handleText 对几乎每条时间线响应做 JSON.parse + 全图
+   * walk（跑在页面主线程），正常响应节点数在万级、预算 40 万永远碰不到；防的是
+   * 病态大响应（多 MB 的图）在主线程上放大成肉眼可见的卡顿——超预算截断即可，
+   * 已采到的部分照常投递。 */
+  const WALK_BUDGET = 400000;
+  let walkLeft = WALK_BUDGET;   // handleText 每次响应前重置；初始给满，单独调用 walk 也不至于一上来就截断
   function walk(node, out, depth) {
+    if (walkLeft-- <= 0) return;
     if (!node || typeof node !== 'object' || depth > MAX_DEPTH) return;
 
     if (Array.isArray(node)) {
@@ -364,6 +371,7 @@
 
   function handleText(text, url) {
     respCount++;
+    if (text.length > 12 * 1024 * 1024) return;   // v1.9.111：超大响应不解析（时间线响应远小于此）
     const op = opName(url);
     const hasTweet = text.indexOf('"full_text"') !== -1;
     const hasUser = text.indexOf('"followers_count"') !== -1 ||
@@ -384,6 +392,7 @@
     const out = [];
     out.users = [];
     out.rels = [];
+    walkLeft = WALK_BUDGET;
     walk(data, out, 0);
     hitCount++;
     tweetCount += out.length;
@@ -602,14 +611,21 @@
     }, 300);
   }, true);
 
+  /* v1.9.111：编辑器/粘贴配置通道同样加会话口令（与关系手帐同机制）：
+   * content.js 在 document_start 即生成随机 nonce 并经 PF_CFG 的 armcfg 消息注册
+   * （first-arm-wins），配置变更与 clear 命令都必须带同一 nonce。旧版任何页面脚本
+   * 都能伪造 clear 清空用户草稿、或静默关掉粘贴排版。 */
+  let edNonce = '';
   window.addEventListener('message', (ev) => {
     if (ev.source !== window) return;
     const d = ev.data;
-    if (d && d.source === PF_CFG && typeof d.enabled === 'boolean') {
-      pasteKeepFormat = d.enabled;
+    if (d && d.source === PF_CFG) {
+      if (!edNonce && typeof d.nonce === 'string' && d.nonce) edNonce = d.nonce;
+      if (edNonce && d.nonce === edNonce && typeof d.enabled === 'boolean') pasteKeepFormat = d.enabled;
       return;
     }
     if (!d || d.source !== ED_REQ || d.type !== 'clear') return;
+    if (!edNonce || d.nonce !== edNonce) return;
     let ok = false, err = '';
     try {
       const el = document.querySelector('[data-xam-clear-target="1"]');
@@ -1997,7 +2013,10 @@
     const d = ev.data;
     if (!d || d.source !== MUT_REQ) return;
     if (d.type === 'arm') {
-      if (typeof d.nonce === 'string' && d.nonce) mutNonce = d.nonce;
+      // first-arm-wins：只接受本页第一个注册的口令，之后换口令的 arm 一律忽略——
+      // 否则攻击者自己 arm 一个口令再发命令，门闩形同虚设。本扩展的 mutual.js 在
+      // document_start 阶段加载即注册，页面脚本抢先注册的窗口极小。
+      if (!mutNonce && typeof d.nonce === 'string' && d.nonce) mutNonce = d.nonce;
       return;
     }
     if (!mutNonce || d.nonce !== mutNonce) return;

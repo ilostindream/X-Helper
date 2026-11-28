@@ -61,20 +61,24 @@ t('fillTitle 按提示词定位标题框、纯文本回填', () => {
   assert.ok(seg.includes("execCommand('insertText'"), '应有 insertText 兜底');
 });
 
-t('正文图路线顺序：媒体框 → paste → drop', () => {
+/* v1.9.111 路线重定（真机事故后）：正文图只走 paste（两次尝试），媒体输入框路线
+ * 已删除——它把正文图喂进封面框顶替了封面；drop 也删除——落点被编辑器无视掉到文末。
+ * 下面两条按新设计校验，原「路线要可靠、落位要准」的意图不变。 */
+t('正文图路线：只走 paste、带一次重试、无媒体框无 drop（v1.9.111 重定）', () => {
   const seg = slice(mod, 'async function insertOneImage', '  async function tryCover');
-  const iMedia = seg.indexOf('insertViaMediaInput(ed, img, file, log)');
-  const iPaste = seg.indexOf("new ClipboardEvent('paste'");
-  const iDrop = seg.indexOf("new DragEvent('drop'");
-  assert.ok(iMedia >= 0 && iPaste > iMedia && iDrop > iPaste, '路线顺序不对');
+  assert.ok(seg.includes("new ClipboardEvent('paste'"), '应走 paste 文件');
+  assert.ok(seg.includes('attempt <= 2'), '应有一次重试');
+  assert.ok(!seg.includes('DragEvent'), '不应再用 drop');
+  assert.ok(!mod.includes('insertViaMediaInput'), '媒体框路线应已删除');
+  assert.ok(!mod.includes('openInsertMediaMenu'), '不应再点插入菜单');
 });
 
-t('媒体框路线排除封面框与面板框、成功以媒体计数为准', () => {
-  assert.ok(mod.includes('inp !== coverInputEl'), '应排除封面输入框');
-  assert.ok(mod.includes("!inp.closest('#xam-art-panel')"), '应排除面板自己的文件框');
-  const seg = slice(mod, 'async function insertViaMediaInput', 'async function insertOneImage');
+t('正文图成功以媒体计数为准、封面最后写（v1.9.111 重定）', () => {
+  const seg = slice(mod, 'async function insertOneImage', '  async function tryCover');
   assert.ok(seg.includes('countImgs(ed) > imgsBefore'), '成功判定应看媒体计数增长');
-  assert.ok(seg.includes('openInsertMediaMenu'), '无现成输入框时应尝试插入菜单');
+  assert.ok(mod.includes("!inp.closest('#xam-art-panel')"), '封面/清单应排除面板自己的文件框');
+  const seq = slice(mod, 'async function insertImages', 'async function importMarkdown');
+  assert.ok(seq.indexOf('!im.cover') < seq.indexOf('im.cover)'), '应先正文图后封面');
 });
 
 t('tryCover 记录封面框、图片阶段打印输入框清单', () => {

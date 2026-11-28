@@ -10,7 +10,7 @@
  *    供 tests 用 vm 切片回归（tests/test_v1_9_108_article_import.js）；
  *  · DOM 驱动只在文章编辑页（/compose/articles、/articles/*）激活，其余页面零打扰；
  *  · 设置读 XAM.settings：artEnabled（总开关）/ artUrl（默认文章地址）/
- *    artImages（自动插图）/ artCover（尝试自动封面）；标题仍需手动填到编辑器标题框。
+ *    artImages（自动插图）/ artCover（尝试自动封面）；标题自动回填编辑器标题框。
  */
 (() => {
   'use strict';
@@ -270,58 +270,79 @@
   function countImgs(ed) {
     return ed.querySelectorAll('img, [data-testid*="media" i], [data-testid*="image" i]').length;
   }
-  let coverInputEl = null;   // tryCover 命中的封面输入框，正文图路线要排除它
+  let coverInputEl = null;   // tryCover 命中的封面输入框（仅用于诊断清单标注；v1.9.111 起正文图不再碰任何文件输入框）
 
   /* ---------------- 标题回填 ---------------- */
-  // 标题框是独立的 contenteditable：优先按 placeholder / aria-label 找，
-  // 找不到就取正文编辑器之前紧邻的那个可编辑区。用纯文本粘贴 / insertText，不带格式。
+  // 标题框是独立的 contenteditable，三策略定位：A 属性带标题提示 →
+  // B 占位文字「添加标题」的 contenteditable 祖先 → C 正文之前第一个可编辑区。
+  // 填法 insertText 优先、纯文本 paste 兜底，每步回读校验。
+  function describeEditable(el) {
+    if (!el) return '无';
+    const hint = (el.getAttribute('placeholder') || el.getAttribute('data-placeholder') || el.getAttribute('aria-label') || '');
+    return '<' + el.tagName.toLowerCase() + (hint ? ' hint=' + hint.slice(0, 24) : '') + ' 高' + Math.round(el.clientHeight || 0) + '>';
+  }
   async function fillTitle(title, log) {
     if (!title) return;
     const body = findEditor();
     const eds = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]'))
       .filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
-    let cand = eds.filter((el) => el !== body).find((el) => {
+    let cand = null, how = '';
+    // 策略 A：属性（placeholder / data-placeholder / aria-label）带标题提示
+    cand = eds.filter((el) => el !== body).find((el) => {
       const hint = (el.getAttribute('placeholder') || '') + (el.getAttribute('data-placeholder') || '') + (el.getAttribute('aria-label') || '');
       return /标题|title/i.test(hint);
     });
+    if (cand) how = '属性匹配';
+    // 策略 B：占位文字「添加标题」是独立小元素渲染的 → 找它最近的 contenteditable 祖先
+    if (!cand) {
+      const all = document.querySelectorAll('div, span, p');
+      for (let i = 0; i < all.length; i++) {
+        const el = all[i];
+        if (el.children.length === 0 && /添加标题|Add title/i.test(el.textContent || '')) {
+          const host = el.closest ? el.closest('[contenteditable="true"]') : null;
+          if (host && host !== body) { cand = host; how = '占位文字定位'; break; }
+        }
+      }
+    }
+    // 策略 C：正文之前的可编辑区取第一个（标题在页面最上方；v1.9.109 取最后一个，疑似选错）
     if (!cand && body) {
       const before = eds.filter((el) => el !== body &&
         (el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
-      cand = before[before.length - 1];
+      if (before.length) { cand = before[0]; how = '正文之前第一个可编辑区'; }
     }
-    if (!cand) { log('标题：没找到标题框，请手动填「' + title + '」'); return; }
-    if ((cand.innerText || '').trim()) { log('标题：标题框已有内容，跳过回填'); return; }
-    cand.focus();
-    const sel = window.getSelection();
-    const r = document.createRange();
-    r.selectNodeContents(cand);
-    sel.removeAllRanges();
-    sel.addRange(r);
+    if (!cand) { log('标题：没找到标题框（策略 A/B/C 都落空），请手动填「' + title + '」'); return; }
+    log('标题框定位：' + how + ' → ' + describeEditable(cand));
+    // 占位文字若是 DOM 子元素（如策略 B 命中的结构），innerText 会读到「添加标题」——那不算已有内容
+    const curText = (cand.innerText || '').trim();
+    if (curText && !/^(添加标题|Add title)$/i.test(curText)) { log('标题：标题框已有内容，跳过回填'); return; }
+    const filled = () => (cand.innerText || '').includes(title.slice(0, 6));
+    const selectAll = () => {
+      cand.focus();
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.selectNodeContents(cand);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    };
+    // 填法 1：insertText（对纯文本标题框最原生，v1.9.109 先 paste 疑似被标题框拒收）
+    try { selectAll(); document.execCommand('insertText', false, title); await wait(300); } catch (e) {}
+    if (filled()) { log('✓ 标题已填入标题框（insertText）'); return; }
+    // 填法 2：纯文本 paste
     try {
+      selectAll();
       const dt = new DataTransfer();
       dt.setData('text/plain', title);
       cand.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
       await wait(300);
-    } catch (e) { /* 走兜底 */ }
-    if ((cand.innerText || '').includes(title.slice(0, 6))) { log('✓ 标题已填入标题框'); return; }
-    try {
-      cand.focus();
-      const sel2 = window.getSelection();
-      const r2 = document.createRange();
-      r2.selectNodeContents(cand);
-      sel2.removeAllRanges();
-      sel2.addRange(r2);
-      document.execCommand('insertText', false, title);
-      await wait(300);
-    } catch (e) { /* 忽略，走人工提示 */ }
-    if ((cand.innerText || '').includes(title.slice(0, 6))) { log('✓ 标题已填入标题框（insertText）'); return; }
-    log('标题：自动回填没生效，请手动填「' + title + '」');
+    } catch (e) {}
+    if (filled()) { log('✓ 标题已填入标题框（paste）'); return; }
+    log('标题：标题框已定位但写入被拒，请手动填「' + title + '」');
   }
 
-  /* ---------------- 正文图：优先走编辑器原生媒体输入框 ----------------
-   * v1.9.108 实测教训：合成 drop 事件编辑器虽收下文件，但落点不认坐标、图掉到文末；
-   * 而封面走的「给页面自带文件输入框赋值」一次成功。故正文图改同一路线：
-   * 先把选区定在占位符上，再触发编辑器自己的媒体输入框，由编辑器在光标处上传插入。 */
+  /* ---------------- 正文图与封面 ----------------
+   * 路线沿革：v1.9.108 paste/drop（drop 落点到文末）→ v1.9.109 媒体输入框优先
+   * （真机把正文图喂进封面框、封面被顶替）→ v1.9.111 正文图只走 paste、封面最后写。
+   * 详见 insertOneImage 上方的事故记录。 */
   function listFileInputs() {
     return Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'))
       .filter((inp) => !inp.closest('#xam-art-panel'));
@@ -344,72 +365,21 @@
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     inp.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  async function openInsertMediaMenu(log) {
-    const btns = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'));
-    const ins = btns.find((b) => /^(插入|Insert)$/.test((b.textContent || '').trim()) || /insert/i.test(b.getAttribute('aria-label') || ''));
-    if (!ins) { log('媒体框：工具栏没找到「插入」按钮'); return false; }
-    ins.click();
-    await wait(500);
-    const items = Array.prototype.slice.call(document.querySelectorAll('[role="menuitem"], [role="option"], button'));
-    const media = items.find((b) => /媒体|图片|Media|Image|Photo/i.test((b.textContent || '').trim()));
-    if (!media) { log('媒体框：「插入」菜单里没找到媒体项'); return false; }
-    media.click();
-    await wait(600);
-    return true;
-  }
-  async function insertViaMediaInput(ed, img, file, log) {
-    let inputs = listFileInputs().filter((inp) => inp !== coverInputEl);
-    if (!inputs.length) {
-      log('媒体框：页面暂无现成输入框，试着从「插入」菜单打开…');
-      if (await openInsertMediaMenu(log)) {
-        inputs = listFileInputs().filter((inp) => inp !== coverInputEl);
-      }
-    }
-    if (!inputs.length) { log('媒体框：还是没找到，退回粘贴/拖放路线'); return false; }
-    const range = findTokenRange(ed, img.token);
-    if (!range) return false;
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-    ed.focus();
-    const inp = inputs.find((i) => /image/.test(i.accept || '')) || inputs[0];
-    const imgsBefore = countImgs(ed);
-    setInputFiles(inp, file);
-    for (let k = 0; k < 24; k++) {
-      await wait(500);
-      if (countImgs(ed) > imgsBefore) {
-        log('✓ 图片已插入（编辑器原生媒体框）');
-        cleanupToken(ed, img.token);
-        return true;
-      }
-      if (!findTokenRange(ed, img.token) && k > 3) {
-        // 占位符已被编辑器替换成上传占位块、媒体计数口径不同：再等一轮确认
-        await wait(1000);
-        if (countImgs(ed) > imgsBefore || !findTokenRange(ed, img.token)) {
-          log('✓ 图片已插入（媒体框，占位符已被替换）');
-          return true;
-        }
-      }
-    }
-    log('媒体框：触发后图没出现，退回粘贴/拖放路线');
-    return false;
-  }
 
+  /* 正文图只走 paste 文件（v1.9.111 路线重定）。
+   * v1.9.109 真机事故：媒体输入框路线把正文图喂进了封面框——tryCover 后页面重渲染
+   * 换掉了封面框元素，排除名单（coverInputEl）指向旧节点，后续每张正文图都写进
+   * 新的封面框，最后封面被第三张正文图顶替；点「插入」菜单还会冲掉选区，随后的
+   * paste 落到文末。paste 路线两次真机实测都能把图送进正文，关键是派发前一瞬才
+   * 定选区、中间不做任何点击。失败宁可留占位符作位置标记，也不 drop 到文末误导。 */
   async function insertOneImage(ed, img, log) {
     const file = await fetchAsFile(img.url);
     log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），定位占位符…');
-    let range = findTokenRange(ed, img.token);
-    if (!range) { log('✗ 没找到占位符，跳过这张'); return false; }
-    const host = range.startContainer.parentElement;
-    if (host && host.scrollIntoView) host.scrollIntoView({ block: 'center' });
-    await wait(300);
-    // 路线 1：编辑器原生媒体输入框（封面同款机制，落点由编辑器按光标决定）
-    try {
-      if (await insertViaMediaInput(ed, img, file, log)) return true;
-    } catch (e) { log('媒体框路线异常：' + e.message); }
-    // 路线 2：paste 事件带文件
-    range = findTokenRange(ed, img.token);
-    if (range) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const range = findTokenRange(ed, img.token);
+      if (!range) { log('✗ 没找到占位符，跳过这张'); return false; }
+      const host = range.startContainer.parentElement;
+      if (host && host.scrollIntoView) host.scrollIntoView({ block: 'center' });
       const imgsBefore = countImgs(ed);
       const sel = window.getSelection();
       sel.removeAllRanges();
@@ -419,45 +389,23 @@
         const dt = new DataTransfer();
         dt.items.add(file);
         ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-        for (let k = 0; k < 16; k++) {
-          await wait(500);
-          if (countImgs(ed) > imgsBefore) break;
-        }
-        if (countImgs(ed) > imgsBefore) {
-          log('✓ 图片已插入（paste 文件）');
-          cleanupToken(ed, img.token);
-          return true;
-        }
-        if (!findTokenRange(ed, img.token)) {
-          log('✗ paste 后占位符消失但图没出现（可能被编辑器吞了），继续试拖放');
-        }
       } catch (e) { log('paste 文件异常：' + e.message); }
-    }
-    // 路线 3：drop 事件带文件（v1.9.108 实测能收但落点可能到文末，仅作兜底）
-    try {
-      range = findTokenRange(ed, img.token);
-      if (range) {
-        const imgsBefore = countImgs(ed);
-        const rect = range.getBoundingClientRect();
-        const target = document.elementFromPoint(rect.left + 5, rect.top + 5) || ed;
-        const dt2 = new DataTransfer();
-        dt2.items.add(file);
-        const opts = { dataTransfer: dt2, bubbles: true, cancelable: true, composed: true, clientX: rect.left + 5, clientY: rect.top + 5 };
-        target.dispatchEvent(new DragEvent('dragenter', opts));
-        target.dispatchEvent(new DragEvent('dragover', opts));
-        target.dispatchEvent(new DragEvent('drop', opts));
-        for (let k = 0; k < 16; k++) {
-          await wait(500);
-          if (countImgs(ed) > imgsBefore) break;
-        }
-        if (countImgs(ed) > imgsBefore) {
-          log('✓ 图片已插入（drop 文件；请核对位置，拖放落点编辑器可能放到文末）');
-          cleanupToken(ed, img.token);
-          return true;
-        }
+      for (let k = 0; k < 16; k++) {
+        await wait(500);
+        if (countImgs(ed) > imgsBefore) break;
       }
-    } catch (e) { log('drop 文件异常：' + e.message); }
-    log('✗ 这张图三条路线都没收下（占位符还在）。可手动在占位符处插图。');
+      if (countImgs(ed) > imgsBefore) {
+        log('✓ 图片已插入（paste 文件' + (attempt > 1 ? '，第 ' + attempt + ' 次尝试' : '') + '）');
+        cleanupToken(ed, img.token);
+        return true;
+      }
+      if (!findTokenRange(ed, img.token)) {
+        log('✗ paste 后占位符消失但图没出现（可能被编辑器吞了），不再重试');
+        return false;
+      }
+      if (attempt === 1) log('paste 未生效，重新定选区再试一次…');
+    }
+    log('✗ 这张图 paste 两次都没被收下，占位符 ' + img.token + ' 留在原位作标记——手动在标记处插图后删掉标记即可。');
     return false;
   }
   async function tryCover(file, log) {
@@ -488,8 +436,11 @@
     if (!ed) { log('✗ 图片阶段找不到编辑器'); return; }
     const inv = listFileInputs();
     log('页面文件输入框共 ' + inv.length + ' 个：' + (inv.map(describeInput).join(' ') || '无'));
-    for (let n = 0; n < images.length; n++) {
-      const img = images[n];
+    // v1.9.111：正文图先插、封面最后写。封面写完之后再没有任何步骤碰文件输入，
+    // 从流程上杜绝正文图把封面顶掉（v1.9.109 真机事故的另一半原因）。
+    const ordered = images.filter((im) => !im.cover).concat(images.filter((im) => im.cover));
+    for (let n = 0; n < ordered.length; n++) {
+      const img = ordered[n];
       try {
         if (img.cover) {
           cleanupToken(ed, img.token);
@@ -544,11 +495,11 @@
     style.id = 'xam-art-style';
     style.textContent =
       '#xam-art-btn{position:fixed;right:18px;bottom:96px;z-index:2147483000;background:#0c5b4d;color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px -8px rgba(12,91,77,.6);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}' +
-      '#xam-art-panel{position:fixed;right:18px;bottom:150px;z-index:2147483000;width:340px;background:#fff;color:#1c1b1a;border:1px solid #ddd6cc;border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:14px 16px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.6;display:none}' +
-      '#xam-art-panel h3{margin:0 0 8px;font-size:15px}' +
+      '#xam-art-panel{position:fixed;right:18px;bottom:150px;z-index:2147483000;width:360px;min-width:300px;min-height:220px;max-width:92vw;resize:both;overflow:hidden;background:#fff;color:#1c1b1a;border:1px solid #ddd6cc;border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:14px 16px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.6;display:none}' +
+      '#xam-art-panel h3{margin:0 0 8px;font-size:15px;cursor:move;user-select:none}' +
       '#xam-art-panel input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #c9c4bb;border-radius:8px;font-size:13px;margin:4px 0 8px}' +
       '#xam-art-panel button.act{background:#0c5b4d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0}' +
-      '#xam-art-panel .xam-art-log{background:#f6f3ec;border-radius:8px;padding:8px 10px;margin-top:10px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;font-size:12.5px}' +
+      '#xam-art-panel .xam-art-log{background:#f6f3ec;border-radius:8px;padding:8px 10px;margin-top:10px;white-space:pre-wrap;word-break:break-all;max-height:320px;overflow:auto;font-size:12.5px}' +
       '#xam-art-panel .xam-art-tip{color:#6f6e69;font-size:12.5px}';
     document.documentElement.appendChild(style);
 
@@ -561,10 +512,11 @@
     panel.id = 'xam-art-panel';
     panel.innerHTML =
       '<h3>X 文章导入（X助手）</h3>' +
-      '<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题请手动填到标题框；正文图片会按位置自动插入，封面会尝试自动设置。默认地址可在扩展设置页修改。</div>' +
+      '<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>' +
       '<input type="text" id="xam-art-url">' +
       '<button class="act" id="xam-art-go-url">从链接导入</button>' +
       '<button class="act" id="xam-art-go-file">选 .md 文件导入</button>' +
+      '<button class="act" id="xam-art-copy-log">复制日志</button>' +
       '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
       '<div class="xam-art-log" id="xam-art-log">等待导入…</div>';
     document.body.appendChild(panel);
@@ -589,6 +541,36 @@
         await importMarkdown(md, log);
       } catch (e) {
         log('✗ 抓取失败：' + e.message + '。若是新站点，去扩展设置页保存一次该地址即可申请权限。');
+      }
+    });
+    // v1.9.111：面板可拖动（拖标题栏）——日志长时能把面板拉到顺手的位置看全
+    const head = panel.querySelector('h3');
+    head.addEventListener('pointerdown', (e) => {
+      const r = panel.getBoundingClientRect();
+      const dx = e.clientX - r.left, dy = e.clientY - r.top;
+      panel.style.left = r.left + 'px';
+      panel.style.top = r.top + 'px';
+      panel.style.right = 'auto';
+      panel.style.bottom = 'auto';
+      const move = (ev) => {
+        panel.style.left = Math.max(0, Math.min(window.innerWidth - 80, ev.clientX - dx)) + 'px';
+        panel.style.top = Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - dy)) + 'px';
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+      e.preventDefault();
+    });
+    // 复制完整日志：截图截不全时，直接粘贴文本反馈
+    panel.querySelector('#xam-art-copy-log').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(logEl.textContent);
+        log('日志已复制到剪贴板。');
+      } catch (e) {
+        log('复制日志失败：' + e.message + '（可拖大面板后截图）');
       }
     });
     const fileInput = panel.querySelector('#xam-art-file');

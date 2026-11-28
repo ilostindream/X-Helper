@@ -375,32 +375,86 @@
     },
 
     saveSettings: function (patch, cb) {
-      try {
-        chrome.storage.local.get([KEY], function (res) {
-          let p = patch || {};
-          const cur = normSettings(res && res[KEY]);
-          // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
-          // 弹窗或设置页只传部分字段时不能覆盖整组（否则阈值、白名单会被打回默认）
-          const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter', 'flTags', 'xRankFilters'];
-          deepMerge.forEach((k) => {
-            if (!p[k] || typeof p[k] !== 'object') return;
-            const merged = Object.assign({}, cur[k] || {});
-            for (const kk in p[k]) {
-              const pv = p[k][kk];
-              // 数组（白名单/自定义规则）与原始值直接替换；普通对象才逐键合并
-              if (!pv || typeof pv !== 'object' || Array.isArray(pv)) merged[kk] = pv;
-              else merged[kk] = Object.assign({}, merged[kk] || {}, pv);
-            }
-            p = Object.assign({}, p, { [k]: merged });
+      /* v1.9.111：乐观锁防并发覆盖。旧写法是无锁的 get→merge→set：设置页、弹窗、
+       * 多个 X 标签页几乎同时保存不同字段时，后写者会把先写者的改动整包冲掉
+       * （开关莫名还原）。改为：读到的 _rev 作为基线，写入 _rev+1；写完回读校验
+       * 本次 patch 的每个键都还在，被别人插队覆盖就把 patch 重新贴到最新值上
+       * 重试（最多 3 次）。_rev 只是版本号，normSettings 经 Object.assign 透传。
+       * 另加一道延迟对账：若对方的写入恰好落在我校验之后（双方校验都通过、仍丢
+       * 字段），150ms 后我再回读一次——某个键现值既不是我写的值、又恰好等于我
+       * 读到的旧值，说明是被过期快照冲掉而非有人新改，可安全补写；现值是别的
+       * 新值则一律不碰（尊重后来者的明确选择）。 */
+      let attempt = 0;
+      let firstBase = null;
+      let reconciled = false;
+      const finish = (now, myNext) => {
+        if (cb) cb(now);
+        if (reconciled || typeof setTimeout !== 'function') return;
+        reconciled = true;
+        setTimeout(() => {
+          try {
+            chrome.storage.local.get([KEY], function (res3) {
+              const nowRaw = res3 && res3[KEY];
+              if (!nowRaw || !firstBase) return;
+              const nowN = normSettings(nowRaw);
+              const fix = {};
+              for (const k in (patch || {})) {
+                if (JSON.stringify(nowN[k]) !== JSON.stringify(myNext[k]) &&
+                    JSON.stringify(nowN[k]) === JSON.stringify(firstBase[k])) fix[k] = (patch || {})[k];
+              }
+              if (Object.keys(fix).length) api.saveSettings(fix, null);
+            });
+          } catch (e) {}
+        }, 150);
+      };
+      const trySave = () => {
+        try {
+          chrome.storage.local.get([KEY], function (res) {
+            const rawStored = res && res[KEY];
+            const baseRev = (rawStored && isFinite(rawStored._rev)) ? Math.floor(rawStored._rev) : 0;
+            let p = Object.assign({}, patch || {});
+            const cur = normSettings(rawStored);
+            if (!firstBase) firstBase = cur;
+            // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
+            // 弹窗或设置页只传部分字段时不能覆盖整组（否则阈值、白名单会被打回默认）
+            const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter', 'flTags', 'xRankFilters'];
+            deepMerge.forEach((k) => {
+              if (!p[k] || typeof p[k] !== 'object') return;
+              const merged = Object.assign({}, cur[k] || {});
+              for (const kk in p[k]) {
+                const pv = p[k][kk];
+                // 数组（白名单/自定义规则）与原始值直接替换；普通对象才逐键合并
+                if (!pv || typeof pv !== 'object' || Array.isArray(pv)) merged[kk] = pv;
+                else merged[kk] = Object.assign({}, merged[kk] || {}, pv);
+              }
+              p = Object.assign({}, p, { [k]: merged });
+            });
+            const mergedAll = Object.assign({}, cur, p);
+            mergedAll._rev = baseRev + 1;
+            const next = normSettings(mergedAll);
+            next._rev = baseRev + 1;
+            chrome.storage.local.set({ [KEY]: next }, function () {
+              try { void chrome.runtime.lastError; } catch (e) {}   // 个别宿主没有 runtime 对象
+              // 回读校验：rev 不对、或 patch 的键被随后的写入改掉，都说明被插队
+              chrome.storage.local.get([KEY], function (res2) {
+                const nowRaw = res2 && res2[KEY];
+                const now = normSettings(nowRaw);
+                let clobbered = !nowRaw || nowRaw._rev !== next._rev;
+                if (!clobbered) {
+                  for (const k in p) {
+                    if (JSON.stringify(now[k]) !== JSON.stringify(next[k])) { clobbered = true; break; }
+                  }
+                }
+                if (clobbered && attempt < 3) { attempt++; trySave(); return; }
+                finish(now, next);
+              });
+            });
           });
-          const next = normSettings(Object.assign({}, cur, p));
-          chrome.storage.local.set({ [KEY]: next }, function () {
-            if (cb) cb(next);
-          });
-        });
-      } catch (e) {
-        if (cb) cb(normSettings(patch));
-      }
+        } catch (e) {
+          if (cb) cb(normSettings(patch));
+        }
+      };
+      trySave();
     },
 
     onSettings: function (fn) {
@@ -414,4 +468,23 @@
 
   window.XAM = window.XAM || {};
   window.XAM.settings = api;
+
+  /* v1.9.111：共享 MutationObserver 总线。此前 content / follower-lens / translate
+   * 三个模块各挂一个全树观察器，同一批 DOM 变更被过滤三遍。改为全页只建一个
+   * （documentElement、childList+subtree），订阅者收到同一份 mutations 各自过滤。
+   * 懒创建：只有第一个订阅者出现时才建，设置页/弹窗等不用观察的页面零成本。
+   * 返回退订函数。 */
+  let busSubs = null, busObs = null;
+  window.XAM.observeMutations = function (fn) {
+    if (typeof MutationObserver === 'undefined' || !document || !document.documentElement) return function () {};
+    if (!busSubs) {
+      busSubs = new Set();
+      busObs = new MutationObserver(function (muts) {
+        busSubs.forEach(function (f) { try { f(muts); } catch (e) {} });
+      });
+      busObs.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    busSubs.add(fn);
+    return function () { busSubs.delete(fn); };
+  };
 })();
