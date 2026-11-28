@@ -305,39 +305,61 @@
   }
   function caretAfterNode(ed, node) {
     try {
+      // v1.9.121：先 focus 再设选区。v1.9.120 是反的——focus 会把刚设好的选区重置，
+      // 脱困等于没做（v1.9.112 就学过这个教训，120 写代码时又踩了）。
+      ed.focus();
       const sel = window.getSelection();
       const r = document.createRange();
       r.setStartAfter(node);
       r.collapse(true);
       sel.removeAllRanges();
       sel.addRange(r);
-      ed.focus();
     } catch (e) {}
   }
+  function blockDiag(blk) {
+    if (!blk) return '无选区';
+    const txt = (blk.textContent || '').replace(/\s+/g, ' ').slice(0, 18);
+    return '<' + blk.tagName.toLowerCase() + '>' +
+      (blk.isContentEditable === false ? '[不可编辑]' : '') +
+      (blk.querySelector && blk.querySelector('img,video,figure,iframe') ? '[含媒体]' : '') +
+      (txt ? ' 文本「' + txt + '」' : '[空]');
+  }
+  function blockIsEmpty(blk) {
+    // 零宽字符 / NBSP 不算有内容（编辑器爱在空段落里塞 ​ 占位）
+    return !((blk.textContent || '').replace(/[​﻿\s]/g, ''));
+  }
+  async function fireInsertParagraph(ed) {
+    // 同时往编辑器根和当前焦点元素派发：Lexical 的监听挂在根上，但焦点元素
+    // 可能是内层可编辑区，两个都喂到才稳。
+    const targets = [ed];
+    const ae = document.activeElement;
+    if (ae && ae !== ed && ed.contains(ae)) targets.push(ae);
+    for (const t of targets) {
+      try { t.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true, composed: true })); } catch (e) {}
+    }
+    await wait(500);
+    try { document.execCommand('insertParagraph', false, null); } catch (e) {}
+    await wait(500);
+  }
   async function ensureParagraphContext(ed, log, label) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       const blk = selectionBlock(ed);
-      if (isPlainTextBlock(blk) && !(blk.textContent || '').trim()) return true;
-      if (attempt === 2) {
-        // 第二轮先脱困：光标可能卡在图片块/字幕区里，insertParagraph 在那里不开段。
-        // 把选区明确放到最后一个媒体块之后，再走开段路线。
+      if (isPlainTextBlock(blk) && blockIsEmpty(blk)) return true;
+      if (attempt >= 2) {
+        // 脱困：光标多半卡在图片块（节点选区）里。先 focus、再把选区放到最后一个
+        // 媒体块之后，等 700ms 让编辑器内部选区同步过来，再开段。
         const blocks = ed.children || [];
         for (let i = blocks.length - 1; i >= 0; i--) {
           if (blocks[i].querySelector && blocks[i].querySelector('img,video')) { caretAfterNode(ed, blocks[i]); break; }
         }
-        await wait(300);
+        await wait(700);
+        const bAfter = selectionBlock(ed);
+        if (isPlainTextBlock(bAfter) && blockIsEmpty(bAfter)) return true;
       }
-      try {
-        ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true, composed: true }));
-      } catch (e) {}
-      await wait(450);
-      let b2 = selectionBlock(ed);
+      await fireInsertParagraph(ed);
+      const b2 = selectionBlock(ed);
       if (isPlainTextBlock(b2)) return true;
-      try { document.execCommand('insertParagraph', false, null); } catch (e) {}
-      await wait(450);
-      b2 = selectionBlock(ed);
-      if (isPlainTextBlock(b2)) return true;
-      log('⚠ ' + label + '：第 ' + attempt + ' 次新建段落后光标块仍是 <' + (b2 ? b2.tagName.toLowerCase() : '未知') + '>');
+      log('⚠ ' + label + '：第 ' + attempt + ' 次开段后光标块 = ' + blockDiag(b2));
     }
     return false;
   }
