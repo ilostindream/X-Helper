@@ -334,7 +334,7 @@
         <!-- ============ 组：关注关系 ============ -->
         <div class="group" id="g-rel" hidden>
           <h2>关注关系</h2>
-          <p class="gdesc">看清你与每个账号的关系：互关标记贴在时间线上，粉丝透镜看账号质量，关系手帐做互关 / 未回关检测与批量取关。</p>
+          <p class="gdesc">看清你与每个账号的关系：互关标记贴在时间线上，用户透镜看账号质量，关系手帐做互关 / 未回关检测与批量取关。</p>
 
           <div class="card open">
                       <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，七种关系独立开关与配色</span></div><i class="chev"></i></div>
@@ -392,10 +392,10 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>粉丝透镜：基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>用户透镜：基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>启用粉丝透镜</b><span>总开关：关闭后不再插入任何粉丝透镜元素</span></div>
+                          <div class="lab"><b>启用用户透镜</b><span>总开关：关闭后不再插入任何用户透镜元素</span></div>
                           <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
                         </div>
                         <div class="row">
@@ -414,7 +414,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>粉丝透镜：悬停卡与淡化</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>用户透镜：悬停卡与淡化</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
@@ -432,7 +432,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>粉丝透镜：布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>用户透镜：布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
@@ -455,7 +455,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>粉丝透镜：标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>用户透镜：标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
@@ -477,7 +477,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>粉丝透镜：内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>用户透镜：内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
                         <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
@@ -945,7 +945,7 @@
                 <input type="file" id="impFile" accept=".json,application/json" hidden>
               </div>
               <div class="chips" style="margin:10px 0 4px">
-                <label class="chip"><input type="checkbox" id="expIncludeHistory" checked>含粉丝透镜历史 / 媒体池</label>
+                <label class="chip"><input type="checkbox" id="expIncludeHistory" checked>含用户透镜历史 / 媒体池</label>
                 <label class="chip"><input type="checkbox" id="expIncludeUi" checked>含面板布局 / 界面偏好</label>
                 <label class="chip"><input type="checkbox" id="expIncludeKey">含 API Key（默认不含）</label>
               </div>

@@ -266,7 +266,7 @@ step('导出默认不含 Key，但包含历史与布局数据', () => {
   assert.ok(!('key' in payload.ai), '默认导出绝不能带 Key');
   assert.strictEqual(payload._includes.key, false);
   assert.strictEqual(payload._includes.history, true);
-  assert.ok('xam_fl_hist' in payload.extra, '缺粉丝透镜历史');
+  assert.ok('xam_fl_hist' in payload.extra, '缺用户透镜历史');
   assert.ok('xam_ui_v1' in payload.extra, '缺面板布局');
 });
 

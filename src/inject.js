@@ -233,7 +233,7 @@
   }
 
   // 从任意节点里认用户对象（有 screen_name + 粉丝数/关注关系字段），用于补全「只加载了用户、没加载推文」的场景
-  // 额外补全：关注数、推文数、注册时间、简介（粉丝透镜用）
+  // 额外补全：关注数、推文数、注册时间、简介（用户透镜用）
   function pickUser(node) {
     const uc = (node.core && typeof node.core === 'object') ? node.core : null;
     const ul = node.legacy;

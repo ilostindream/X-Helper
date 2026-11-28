@@ -1,4 +1,4 @@
-/* v1.9.64 回归测试：修复「下拉看评论到某个阶段，页面左侧堆出几十行粉丝透镜徽标」
+/* v1.9.64 回归测试：修复「下拉看评论到某个阶段，页面左侧堆出几十行用户透镜徽标」
  *  根因：flLayout 默认 below → placeBelow 用 row.after(line) 把徽标行插到 article 之外；
  *        headerRow 只按「向上三层 + flex 方向」猜插入点，可能命中布局外层容器；
  *        placed 以 User-Name 元素为 WeakMap 键，X 虚拟列表回收节点后旧行无人清理。
@@ -38,7 +38,7 @@ function runQueue() {
     fail++; console.log('  ✗ ' + name + '\n      ' + e.message); runQueue();
   });
 }
-console.log('[v1.9.64] 粉丝透镜孤儿徽标行：插入点收紧 + 每轮清理');
+console.log('[v1.9.64] 用户透镜孤儿徽标行：插入点收紧 + 每轮清理');
 
 /* ---------------- 极简 DOM mock ---------------- */
 class El {
@@ -240,12 +240,12 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
   assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
 });
 
-t('未越界：桌面权限/段数不变，手机端不含粉丝透镜（本次仅修桌面）', () => {
+t('未越界：桌面权限/段数不变，手机端不含用户透镜（本次仅修桌面）', () => {
   assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
   assert.strictEqual(manifest.content_scripts.length, 4);
   assert.deepStrictEqual(manifest.content_scripts[0].js, ['src/paste-format.js', 'src/inject.js']);
   assert.strictEqual(mobileManifest.version, '1.2.2', '手机版本应随修复同步');
   assert.strictEqual(mobileManifest.content_scripts.length, 1);
   assert.ok(fs.readFileSync(path.join(root, 'mobile-ai/src/content.js'), 'utf8').indexOf('xamfl-') < 0,
-    '手机端不应引入粉丝透镜徽标');
+    '手机端不应引入用户透镜徽标');
 });

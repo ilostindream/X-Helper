@@ -113,7 +113,7 @@ const bk = pureCtx(optionsJs, 'EXPORT',
   ['EXPORT_HISTORY_KEYS', 'EXPORT_UI_KEYS', 'EXPORT_BASE_KEYS',
    'exportKeyList', 'buildExportPayload', 'mergeAiConfig', 'parseImport']);
 
-t('导出键覆盖粉丝透镜历史、词典、媒体池、面板布局与弹窗页签', () => {
+t('导出键覆盖用户透镜历史、词典、媒体池、面板布局与弹窗页签', () => {
   ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1']
     .forEach((k) => assert.ok(bk.EXPORT_HISTORY_KEYS.indexOf(k) >= 0, '缺 ' + k));
   ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1']

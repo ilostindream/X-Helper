@@ -54,7 +54,7 @@ t('排行榜组含三榜且已改名', () => {
 t('关注关系组含互关标记+透镜+手帐', () => {
   const g = groupSeg('g-rel');
   ['relEnabled', 'flEnabled', 'flCustomDomains', 'mutualTracker', 'mutScan'].forEach((id) => ok(g.includes('id="' + id + '"'), 'g-rel 缺 ' + id));
-  ok(g.includes('<b>粉丝透镜：基本显示</b>') && g.includes('<b>关系手帐：检测与结果</b>'), '前缀标题缺失');
+  ok(g.includes('<b>用户透镜：基本显示</b>') && g.includes('<b>关系手帐：检测与结果</b>'), '前缀标题缺失');
 });
 t('发帖工具组含文章导入+发帖小工具', () => {
   const g = groupSeg('g-art');

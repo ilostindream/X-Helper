@@ -3,7 +3,7 @@
  * 覆盖：版本六处同步、安全三件（source 校验 / MUT 口令 / 广播收紧）、
  * 刷盘轮转（vm 实跑 flushCache 验证 1200 条全覆盖不饿死）、写入诚实报错、
  * zip 超时与上限、testLLM 超时、引擎占用、autoGap 单位、死设置接线、
- * 粉丝透镜封顶、run_all 存在。 */
+ * 用户透镜封顶、run_all 存在。 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -89,9 +89,9 @@ t('主要文本框 aria-label', optionsHtml.includes('aria-label="文章 Markdow
 console.log('== 性能 ==');
 t('主扫描定时器避让后台标签页', content.includes('if (document.hidden) return;   // v1.9.110'));
 t('评论屏蔽缓存封顶', content.includes('cfDecisions.size > 6000') && content.includes('cfHidden.size > 6000'));
-t('粉丝透镜内存封顶', fl.includes('function pruneMem()') && fl.includes('[tweetSeen, 20000]'));
-t('粉丝透镜防抖 250 且避让滚动', fl.includes('Math.max(250, 350 - (Date.now() - lastScrollAt))'));
-t('粉丝透镜关闭时观察器歇停', fl.includes('if (S && !S.flEnabled) return;   // v1.9.110'));
+t('用户透镜内存封顶', fl.includes('function pruneMem()') && fl.includes('[tweetSeen, 20000]'));
+t('用户透镜防抖 250 且避让滚动', fl.includes('Math.max(250, 350 - (Date.now() - lastScrollAt))'));
+t('用户透镜关闭时观察器歇停', fl.includes('if (S && !S.flEnabled) return;   // v1.9.110'));
 t('归档刷盘整表分批', backup.includes('i += 500') && backup.includes('async function flushArchive()'));
 
 console.log('== 仓库 ==');

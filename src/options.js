@@ -177,7 +177,7 @@
     $('bkScrollMin').value = s.bkScrollMin;
     $('bkScrollMax').value = s.bkScrollMax;
     $('debug').checked = s.debug;
-    // 粉丝透镜（扒 Follower Lens）
+    // 用户透镜（扒 Follower Lens）
     $('flEnabled').checked = s.flEnabled;
     $('flFollowerBadge').checked = s.flFollowerBadge;
     $('flTierColors').checked = s.flTierColors;
@@ -299,7 +299,7 @@
   bindRange('autoTTL', 'autoTTL', 'autoTTLV');
   bindRange('autoMax', 'autoMax', 'autoMaxV');
 
-  /* ---------- 粉丝透镜（扒 Follower Lens） ---------- */
+  /* ---------- 用户透镜（扒 Follower Lens） ---------- */
   bindToggle('flEnabled', 'flEnabled');          // 总开关
   bindToggle('flFollowerBadge', 'flFollowerBadge');
   bindToggle('flTierColors', 'flTierColors');
@@ -1112,7 +1112,7 @@
   }));
   // 深链：从弹窗「关系手帐 → 设置」进来时直接定位到该分组
   const hashRaw = (location.hash || '').replace(/^#/, '');
-  // v1.9.119 分组重组前的旧深链兼容：增强→时间线、粉丝透镜/关系手帐→关注关系
+  // v1.9.119 分组重组前的旧深链兼容：增强→时间线、用户透镜/关系手帐→关注关系
   const HASH_ALIAS = { 'g-enh': 'g-tl', 'g-fl': 'g-rel', 'g-mut': 'g-rel' };
   const hash0 = HASH_ALIAS[hashRaw] || hashRaw;
   const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);

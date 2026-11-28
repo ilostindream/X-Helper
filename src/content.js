@@ -738,7 +738,7 @@
       el.style.setProperty('color', color, 'important');
     }
     // 悬停提示改用自定义卡片（见下方「今发/昨发悬停卡」），不再写原生 title，
-    // 避免平铺纯文本、带上冗余的粉丝数（粉丝透镜已有）与内联口径。
+    // 避免平铺纯文本、带上冗余的粉丝数（用户透镜已有）与内联口径。
   }
 
   /* ---------- 徽章分段样式（v1.9.41）/ 口径提示（v1.9.42）/ 段间距（v1.9.43） ---------- */
@@ -771,8 +771,8 @@
   }
 
   /* ---------- 今发/昨发悬停卡（v1.9.55）：自定义卡片，替代原生 title ---------- */
-  // 原生 el.title 只能平铺纯文本、无法排版，且会带上冗余的「粉丝」（粉丝透镜已有）
-  // 与冗长口径。这里复用粉丝透镜悬停卡的视觉：加粗标题 + 标签左 / 数值右对齐的行，
+  // 原生 el.title 只能平铺纯文本、无法排版，且会带上冗余的「粉丝」（用户透镜已有）
+  // 与冗长口径。这里复用用户透镜悬停卡的视觉：加粗标题 + 标签左 / 数值右对齐的行，
   // 把真正必要的信息（今日原创 / 回复 / 转推、昨日原创）排成卡片，口径降为底部灰字脚注。
   const BADGE_TIP_CSS = `
 #xamb-tip { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:240px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,.3); }

@@ -1,4 +1,4 @@
-/* v1.9.33 回归测试：粉丝透镜（扒 Follower Lens）整合
+/* v1.9.33 回归测试：用户透镜（扒 Follower Lens）整合
  *  ① settings：flEnabled / flFollowerBadge / flTags(8 项) / flTierColors /
  *     flShowRatio / flHoverCard / flHistory / flDimLowQuality / flLayout /
  *     flMaxTags / flCustomDomains 归一化与夹紧 + flTags 深合并
@@ -45,7 +45,7 @@ function runQueue() {
   });
 }
 
-console.log('[1] 设置归一化（settings.js 行为级 · 粉丝透镜）');
+console.log('[1] 设置归一化（settings.js 行为级 · 用户透镜）');
 
 function mkSettingsCtx() {
   const store = {};
@@ -76,7 +76,7 @@ function mkSettingsCtx() {
   return { SET: ctx.window.XAM.settings, store };
 }
 
-t('默认：粉丝透镜全套默认值正确', async () => {
+t('默认：用户透镜全套默认值正确', async () => {
   const { SET } = mkSettingsCtx();
   let s = null;
   await new Promise((r) => SET.getSettings((v) => { s = v; r(); }));
@@ -126,7 +126,7 @@ t('flCustomDomains 原样保存（多行文本）', async () => {
   }));
 });
 
-console.log('\n[2] 粉丝透镜纯逻辑层（follower-lens-parse.js）');
+console.log('\n[2] 用户透镜纯逻辑层（follower-lens-parse.js）');
 
 t('tags：互关 / 关注了你 / 大V / 疑似互粉号 / 新号 / 老号 / 高互动 / 低活跃 / 内容方向', () => {
   const now = Date.now();
@@ -253,7 +253,7 @@ t('完整用户节点：返回对象含 following/tweets/createdAt/bio 且值正
   assert.strictEqual(u.rel.known, true);
 });
 
-t('仅有简介的用户也应被保留（粉丝透镜需要 bio，旧逻辑会丢弃）', () => {
+t('仅有简介的用户也应被保留（用户透镜需要 bio，旧逻辑会丢弃）', () => {
   const ctx = mkInjectSandbox();
   const u = ctx.__pickUser({ core: { screen_name: 'bob' }, profile_bio: { description: 'hi' } });
   assert.ok(u, '仅凭 bio 也应保留');
@@ -275,11 +275,11 @@ const FL_IDS = ['flEnabled', 'flFollowerBadge', 'flTierColors', 'flShowRatio', '
   'flTag-farm', 'flTag-newAcct', 'flTag-oldAcct', 'flTag-engaged', 'flTag-lowActive',
   'flTag-domain', 'flCustomDomains'];
 
-t('options.html：粉丝透镜分组 + 导航 + 全部控件 ID 齐全', () => {
-  // v1.9.119：粉丝透镜并入「关注关系」组 g-rel
+t('options.html：用户透镜分组 + 导航 + 全部控件 ID 齐全', () => {
+  // v1.9.119：用户透镜并入「关注关系」组 g-rel
   assert.ok(optionsHtml.includes('id="g-rel"'), '缺 g-rel 分组');
   assert.ok(optionsHtml.includes('href="#g-rel"'), '导航缺 #g-rel 链接');
-  assert.ok(optionsHtml.includes('粉丝透镜'), '导航/分组标题缺 粉丝透镜');
+  assert.ok(optionsHtml.includes('用户透镜'), '导航/分组标题缺 用户透镜');
   FL_IDS.forEach((id) => assert.ok(optionsHtml.includes('id="' + id + '"'), 'options.html 缺控件 ' + id));
 });
 
@@ -291,14 +291,14 @@ t('options.js：所有 FL 控件都已绑定', () => {
   assert.ok(optionsJs.includes("'flTag-' + k"), '缺质量标签 forEach 绑定');
   assert.ok(optionsJs.includes("$('flCustomDomains').addEventListener('input'"), '缺自定义词典 input 监听');
   assert.ok(optionsJs.includes('400'), '自定义词典应有 400ms 防抖');
-  // GROUP_NAMES 第 3 项为 粉丝透镜（紧跟时间线增强之后）
+  // GROUP_NAMES 第 3 项为 用户透镜（紧跟时间线增强之后）
   const m = optionsJs.match(/GROUP_NAMES\s*=\s*\[([^\]]*)\]/);
   assert.ok(m, '找不到 GROUP_NAMES');
   const names = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
   assert.strictEqual(names.length, 11, 'GROUP_NAMES 应有 11 项（v1.9.119 重组），实际 ' + names.length);
   assert.strictEqual(names[5], '推文归档', '第 6 项应为 推文归档');
-  assert.strictEqual(names[2], '关注关系', '第 3 项应为 关注关系（粉丝透镜 v1.9.119 并入此组）');
-  // 导航顺序：粉丝透镜 必须在 媒体备份 之前（紧跟时间线增强）
+  assert.strictEqual(names[2], '关注关系', '第 3 项应为 关注关系（用户透镜 v1.9.119 并入此组）');
+  // 导航顺序：用户透镜 必须在 媒体备份 之前（紧跟时间线增强）
   const iFl = optionsHtml.indexOf('href="#g-rel"');
   const iBk = optionsHtml.indexOf('href="#g-bk"');
   assert.ok(iFl > -1 && iBk > -1 && iFl < iBk, '导航里 关注关系 应在 媒体备份 之前');

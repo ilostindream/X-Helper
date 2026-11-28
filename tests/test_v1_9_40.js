@@ -230,7 +230,7 @@ t('开启昨发：今发 + 昨发 + 评 三段在同一徽标内（含 📝 前�
   const tip = API.badgeTipHtml('alice');
   assert.ok(tip.includes('今日原创') && tip.includes('3 条'), '卡片缺今日原创');
   assert.ok(tip.includes('昨日原创') && tip.includes('5 条'), '卡片缺昨发');
-  assert.ok(!tip.includes('粉丝'), '卡片不该冗余带粉丝数（粉丝透镜已有）');
+  assert.ok(!tip.includes('粉丝'), '卡片不该冗余带粉丝数（用户透镜已有）');
 });
 
 t('昨发无记录显示 –（不猜 0）；今发为 – 时也能单独显示昨发', () => {

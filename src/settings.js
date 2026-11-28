@@ -43,7 +43,7 @@
       partial:  { on: true, color: '#1d9bf0' },   // 只回来一侧关系：按已知侧显示
       unknown:  { on: true, color: '#6e7b89' }    // 完全没带关系字段：中性「未识别」
     },
-    // 粉丝透镜（扒 Follower Lens）
+    // 用户透镜（扒 Follower Lens）
     flEnabled: true,          // 总开关
     flFollowerBadge: true,   // 粉丝数徽标：每个账号旁直接显示粉丝数
     flTags: {                 // 质量标签 / 内容方向：各子项独立开关
@@ -212,7 +212,7 @@
       };
     });
     s.relItems = items;
-    // 粉丝透镜（扒 Follower Lens）
+    // 用户透镜（扒 Follower Lens）
     s.flEnabled = s.flEnabled !== false;
     s.flFollowerBadge = s.flFollowerBadge !== false;
     const flTagsRaw = (raw && raw.flTags && typeof raw.flTags === 'object') ? raw.flTags : {};
