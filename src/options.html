@@ -456,8 +456,11 @@
                           <label class="sw"><input type="checkbox" id="artEnabled"><i></i></label>
                         </div>
                         <div class="row">
-                          <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；失焦或回车保存，保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
-                          <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
+                          <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；改完点「保存」即生效（失焦或回车也会自动保存），保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
+                          <span style="display:flex;gap:6px;align-items:center;">
+                            <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
+                            <button class="btn primary" id="artUrlSave">保存</button>
+                          </span>
                         </div>
                         <div class="row">
                           <div class="lab"><b>自动插入正文图片</b><span>正文注入后，把文中的图片逐张按占位位置喂给编辑器自己的上传通道；webp 会先转成 JPEG。默认开</span></div>

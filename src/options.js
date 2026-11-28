@@ -466,6 +466,9 @@
   };
   artUrlInput.addEventListener('blur', saveArtUrl);
   artUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); artUrlInput.blur(); } });
+  // v1.9.118：显式「保存」按钮（与失焦/回车保存同一逻辑），不用再猜有没有存上
+  const artUrlSaveBtn = $('artUrlSave');
+  if (artUrlSaveBtn) artUrlSaveBtn.addEventListener('click', () => { saveArtUrl(); artUrlInput.blur(); });
 
   /* ---------- AI 配置 ---------- */
   /* AI-PERM-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */

@@ -289,6 +289,9 @@
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
     s.artUrl = /^https?:\/\//.test(String(s.artUrl || '').trim()) ? String(s.artUrl).trim() : DEFAULTS.artUrl;
+    // v1.9.118：存量值若恰好等于旧内置默认（hkhelp），视为「从没自定义过」，自动迁移到新默认
+    // （xarticle 文章站）；用户自己改成的任何其他地址一律保留不动。
+    if (s.artUrl === 'https://hkhelp.pages.dev/article.md') s.artUrl = DEFAULTS.artUrl;
     s.artImages = s.artImages !== false;               // v1.9.108 默认开
     s.artCover = s.artCover !== false;                 // v1.9.108 默认开
     s.copyPlainRich = s.copyPlainRich === true;        // v1.9.46 默认关
