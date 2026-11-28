@@ -18,8 +18,8 @@ const mf = JSON.parse(R('manifest.json'));
 t('manifest 版本 1.9.121', () => ok(mf.version === '1.9.121', mf.version));
 t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.121'")));
 t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.121**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.121.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.121.zip')));
+t('STORE 版本：商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.121.zip')));
+t('STORE 版本：本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.121.zip')));
 t('CHANGELOG v1.9.121 在 v1.9.120 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.121') >= 0 && c.indexOf('## v1.9.121') < c.indexOf('## v1.9.120')); });
 
 const art = R('src/article-import.js');
@@ -40,5 +40,5 @@ t('失败日志带块诊断（blockDiag）', () => {
   ok(art.includes('[含媒体]') && art.includes('[不可编辑]'), '诊断字段不全');
 });
 
-console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

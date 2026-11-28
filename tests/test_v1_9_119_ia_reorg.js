@@ -40,7 +40,7 @@ t('旧组 g-enh/g-fl/g-mut 已消失', () => ['g-enh', 'g-fl', 'g-mut'].forEach(
 t('GROUP_NAMES 与新侧栏一致', () => {
   const m = js.match(/const GROUP_NAMES = \[([^\]]+)\]/);
   const names = m[1].split(',').map((x) => x.trim().replace(/'/g, ''));
-  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', '统计与同步', 'AI 助手', '翻译', '数据', '关于']), names.join(','));
+  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', '统计与同步', 'AI 助手', '推文翻译', '数据管理', '关于']), names.join(','));
 });
 t('时间线组含 7 张时间线卡', () => {
   const g = groupSeg('g-tl');

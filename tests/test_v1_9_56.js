@@ -159,7 +159,7 @@ t('侧栏导航项与 GROUP_NAMES 一一对应（顺序不能错位）', () => {
   const names = gm[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean);
   assert.strictEqual(navHrefs.length, names.length, '导航项数与分组名数不一致');
   assert.ok(navHrefs.indexOf('g-tr') >= 0, '导航缺 g-tr');
-  assert.strictEqual(names.indexOf('翻译'), navHrefs.indexOf('g-tr'), '「翻译」标题错位');
+  assert.strictEqual(names.indexOf('推文翻译'), navHrefs.indexOf('g-tr'), '「翻译」标题错位');
 });
 
 t('设置页读写绑定到位（load + bindToggle/bindSelect）', () => {
