@@ -1098,7 +1098,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', '统计与同步', 'AI 助手', '推文翻译', '数据管理', '关于'];  // v1.9.119 后台信息架构重组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前，与侧栏严格同序
 
   function activate(i) {
     links.forEach((a, k) => a.classList.toggle('on', k === i));

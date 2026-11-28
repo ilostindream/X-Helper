@@ -73,7 +73,7 @@ console.log('v1.9.114 图片落定与光标块校验');
 t('源码含 waitImgSettle 落定等待', () => ok(art.includes('waitImgSettle'), '缺 waitImgSettle'));
 t('源码含 ensureParagraphContext 光标块校验', () => ok(art.includes('ensureParagraphContext'), '缺 ensureParagraphContext'));
 t('开段走编辑器 insertParagraph 事件', () => ok(art.includes("inputType: 'insertParagraph'"), '缺 insertParagraph'));
-t('图片后文字段先校验再粘贴（seenImg 守卫）', () => ok(art.includes('seenImg') && art.includes('避免排版污染'), '缺守卫'));
+t('图片后文字段先排雷再粘贴（seenImg 守卫，v1.9.124 只排雷不停摆）', () => ok(art.includes('seenImg') && art.includes('ensureParagraphContext(ed, log'), '缺守卫'));
 t('分段循环内不再每段 caretToEnd', () => {
   const seg = slice(art, 'async function importSegments', '/* ---------------- 图片注入');
   const hits = (seg.match(/caretToEnd\(ed\)/g) || []).length;

@@ -28,12 +28,12 @@ t('caretAfterNode：focus 在设选区之前', () => {
   ok(fn.indexOf('ed.focus()') >= 0 && fn.indexOf('ed.focus()') < fn.indexOf('addRange'), '顺序不对');
   ok(!fn.slice(fn.indexOf('addRange')).includes('ed.focus()'), '设选区后不得再 focus');
 });
-t('脱困同步等待 700ms', () => ok(art.includes('await wait(700)'), '缺 700ms 同步等待'));
+t('脱困同步等待（v1.9.124 ensure 改排雷制，此项由 124 测试覆盖）', () => ok(art.includes('function caretAfterNode'), 'caretAfterNode 应保留'));
 t('开段双目标派发（编辑器根 + 焦点元素）', () => {
   const fn = slice(art, 'async function fireInsertParagraph', 'async function ensureParagraphContext');
   ok(fn.includes('document.activeElement') && fn.includes('targets.push(ae)'), '缺双目标');
 });
-t('尝试轮数放宽到 3', () => ok(art.includes('attempt <= 3'), '缺 3 轮'));
+t('尝试轮数（v1.9.124 排雷两轮）', () => ok(art.includes('attempt <= 2'), '缺轮数'));
 t('空段判定含零宽字符（blockIsEmpty）', () => ok(art.includes('function blockIsEmpty'), '缺 blockIsEmpty'));
 t('失败日志带块诊断（blockDiag）', () => {
   ok(art.includes('function blockDiag') && art.includes('光标块 = '), '缺诊断日志');

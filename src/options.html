@@ -24,10 +24,10 @@
         <a href="#g-art"><i>✍️</i>发帖工具</a>
         <a href="#g-bk"><i>⬇</i>媒体备份</a>
         <a href="#g-arc"><i>📝</i>推文归档</a>
-        <a href="#g-sync"><i>⚡</i>统计与同步</a>
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
         <a href="#g-tr"><i>🌐</i>推文翻译</a>
         <a href="#g-data"><i>💾</i>数据管理</a>
+        <a href="#g-sync"><i>⚙️</i>其他设置</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
       </nav>
       <div class="side-ft">所有数据仅存本机浏览器<br>即时保存 · 改完即生效<br><span id="verLine" style="opacity:.6">v—</span></div>
@@ -590,12 +590,8 @@
                               </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>发帖小工具</b><span>粘贴保留排版、书签文件夹菜单、复制为 Markdown / 原文、显示书签数、回车发送回复</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>发帖小工具</b><span>粘贴保留排版、复制为 Markdown / 原文、转发到微博、回车发送回复</span></div><i class="chev"></i></div>
                       <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。<b>默认关</b>。开启后，悬停书签按钮时扩展会调用 X 自己的接口读取并修改文件夹，请求带你的登录态；书签文件夹是 X Premium 功能，无权限或 X 接口变更时菜单会提示</span></div>
-                          <label class="sw"><input type="checkbox" id="bookmarkFolders"><i></i></label>
-                        </div>
                         <div class="row">
                           <div class="lab"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文 / 图片 / 链接，默认关</span></div>
                           <label class="sw"><input type="checkbox" id="copyMd"><i></i></label>
@@ -615,10 +611,6 @@
                         <div class="row">
                           <div class="lab"><b>转发到微博</b><span>时间线每条推文操作栏末尾加一个「微博」按钮，一键把正文发到新浪微博（官方分享弹窗，微博端再点一次「发布」）。默认关</span></div>
                           <label class="sw"><input type="checkbox" id="weiboForward"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数（数据来自页面响应），默认关</span></div>
-                          <label class="sw"><input type="checkbox" id="bookmarkCount"><i></i></label>
                         </div>
                         <div class="row">
                           <div class="lab"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发送；Shift+Enter 仍换行，默认关</span></div>
@@ -790,50 +782,6 @@
           </div>
         </div>
 
-        <!-- ============ 组：统计与同步 ============ -->
-        <div class="group" id="g-sync" hidden>
-          <h2>统计与同步</h2>
-          <p class="gdesc">统计口径与自动补全的行为参数。</p>
-
-          <div class="card open">
-            <div class="card-hd"><span class="ic">🎯</span><div class="tt"><b>统计口径</b><span>本人账号识别</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>本人账号</b><span>留空 = 自动识别；被识别错时才需要填（不带 @）</span></div>
-                <input type="text" id="selfHandle" placeholder="例如 elonmusk" spellcheck="false">
-              </div>
-              <p class="note">统计范围是「扩展加载后你刷到/打开过的内容」，按推文 ID 去重，跨天自动清零。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">⚡</span><div class="tt"><b>自动补全</b><span>对视口内的活跃用户自动后台补拉数据。越激进越快，也越容易触发限流</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>启用自动补全</b><span>后台页签在标签栏闪现属正常现象</span></div>
-                <label class="sw"><input type="checkbox" id="autoSync"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab">启动间隔 <output id="autoGapV"></output> 秒</div>
-                <input type="range" id="autoGap" min="3" max="60" step="1">
-              </div>
-              <div class="row">
-                <div class="lab">并行页签数 <output id="autoParallelV"></output></div>
-                <input type="range" id="autoParallel" min="1" max="5" step="1">
-              </div>
-              <div class="row">
-                <div class="lab">同一用户冷却 <output id="autoTTLV"></output> 分钟</div>
-                <input type="range" id="autoTTL" min="2" max="720" step="1">
-              </div>
-              <div class="row">
-                <div class="lab">单次会话上限 <output id="autoMaxV"></output> 次</div>
-                <input type="range" id="autoMax" min="0" max="500" step="5">
-              </div>
-              <p class="note">吞吐估算：约每分钟 <b id="thruV">–</b> 位用户（3 路并行 + 5 秒间隔 ≈ 20+）。</p>
-            </div>
-          </div>
-        </div>
-
         <!-- ============ 组：AI 助手 ============ -->
         <div class="group" id="g-ai" hidden>
           <h2>AI 助手</h2>
@@ -950,6 +898,64 @@
                 <label class="chip"><input type="checkbox" id="expIncludeKey">含 API Key（默认不含）</label>
               </div>
               <p class="note">导出含今日统计、备注、设置、AI 配置，以及你勾选的历史与布局数据；<b>默认不含任何账号凭证</b>。导入同样支持手机精简版的 <code>_xam:1</code> 配置文本（只迁移接口与模型，不会覆盖桌面版内置 8 种风格）。导入后刷新 x.com 生效。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 组：其他设置 ============ -->
+        <div class="group" id="g-sync" hidden>
+          <h2>其他设置</h2>
+          <p class="gdesc">不好归到其他组里的零散设置：本人账号识别、后台自动补全、书签小功能。</p>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">🎯</span><div class="tt"><b>本人账号识别</b><span>扩展做统计与关系判定时，用它认出你本人</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>本人账号</b><span>留空 = 自动识别；被识别错时才需要填（不带 @）</span></div>
+                <input type="text" id="selfHandle" placeholder="例如 elonmusk" spellcheck="false">
+              </div>
+              <p class="note">统计范围是「扩展加载后你刷到/打开过的内容」，按推文 ID 去重，跨天自动清零。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">⚡</span><div class="tt"><b>自动补全</b><span>对视口内的活跃用户自动后台补拉数据。越激进越快，也越容易触发限流</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab"><b>启用自动补全</b><span>后台页签在标签栏闪现属正常现象</span></div>
+                <label class="sw"><input type="checkbox" id="autoSync"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab">启动间隔 <output id="autoGapV"></output> 秒</div>
+                <input type="range" id="autoGap" min="3" max="60" step="1">
+              </div>
+              <div class="row">
+                <div class="lab">并行页签数 <output id="autoParallelV"></output></div>
+                <input type="range" id="autoParallel" min="1" max="5" step="1">
+              </div>
+              <div class="row">
+                <div class="lab">同一用户冷却 <output id="autoTTLV"></output> 分钟</div>
+                <input type="range" id="autoTTL" min="2" max="720" step="1">
+              </div>
+              <div class="row">
+                <div class="lab">单次会话上限 <output id="autoMaxV"></output> 次</div>
+                <input type="range" id="autoMax" min="0" max="500" step="5">
+              </div>
+              <p class="note">吞吐估算：约每分钟 <b id="thruV">–</b> 位用户（3 路并行 + 5 秒间隔 ≈ 20+）。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🔖</span><div class="tt"><b>书签小功能</b><span>从发帖小工具移来：书签文件夹菜单与书签数显示</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>书签文件夹菜单</b><span>悬停推文的书签按钮弹出菜单：勾选/取消各书签文件夹、顶部显示这条推文已保存到哪些文件夹、底部输入名字回车即可新建文件夹并保存。<b>默认关</b>。开启后，悬停书签按钮时扩展会调用 X 自己的接口读取并修改文件夹，请求带你的登录态；书签文件夹是 X Premium 功能，无权限或 X 接口变更时菜单会提示</span></div>
+                          <label class="sw"><input type="checkbox" id="bookmarkFolders"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>显示书签数</b><span>推文书签按钮旁显示被收藏次数（数据来自页面响应），默认关</span></div>
+                          <label class="sw"><input type="checkbox" id="bookmarkCount"><i></i></label>
+                        </div>
             </div>
           </div>
         </div>

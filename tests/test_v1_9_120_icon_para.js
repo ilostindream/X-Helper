@@ -44,9 +44,9 @@ t('横幅与社交预览已重生成（含新母版）', () => {
 const art = R('src/article-import.js');
 t('源码含 isPlainTextBlock 且接受 DIV', () => ok(art.includes('function isPlainTextBlock') && art.includes("blk.tagName !== 'DIV'")));
 t('含媒体的 DIV 被拒绝', () => ok(art.includes("querySelector('img,video,figure,iframe')")));
-t('ensureParagraphContext 改用 isPlainTextBlock（不再只有 /^P$/）', () => {
+t('ensureParagraphContext 判定（v1.9.124 起改为只拦标题/引用/列表的危险名单）', () => {
   const seg = art.slice(art.indexOf('async function ensureParagraphContext'), art.indexOf('async function importSegments'));
-  ok(seg.includes('isPlainTextBlock(b2)') && seg.includes('isPlainTextBlock(blk)'), '仍在用旧判定');
+  ok(seg.includes('BLOCKQUOTE|LI|PRE'), '缺危险名单');
 });
 t('第二轮有 caretAfterNode 脱困', () => ok(art.includes('function caretAfterNode') && art.includes('setStartAfter')));
 

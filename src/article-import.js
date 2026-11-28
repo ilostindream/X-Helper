@@ -273,12 +273,18 @@
    * 新段落，而不是脚本去猜选区；③回读光标所在块的标签，是普通段落才粘下一段，
    * 是标题/引用/列表就重试新建段，两次都不行宁可停下报错也不硬粘污染全文。 */
   function selectionBlock(ed) {
+    // v1.9.124：取「最近的块级祖先」，不再一路爬到编辑器根的直接子元素。
+    // v1.9.121 真机诊断实锤：X 编辑器根下面是一个包住全文的大 <div>（含媒体、
+    // 文本从文章第一段开始），旧爬法永远返回那个大 div → 校验永远失败、整篇停摆。
     const sel = window.getSelection();
     if (!sel || !sel.anchorNode) return null;
     let n = sel.anchorNode;
     if (n.nodeType === 3) n = n.parentElement;
-    while (n && n.parentElement && n.parentElement !== ed) n = n.parentElement;
-    return n && n.parentElement === ed ? n : null;
+    while (n && n !== ed) {
+      if (/^(P|DIV|H1|H2|H3|H4|H5|H6|LI|BLOCKQUOTE|PRE|FIGURE)$/.test(n.tagName || '')) return n;
+      n = n.parentElement;
+    }
+    return null;
   }
   async function waitImgSettle(ed, minCount) {
     let last = -1, stable = 0;
@@ -341,27 +347,27 @@
     try { document.execCommand('insertParagraph', false, null); } catch (e) {}
     await wait(500);
   }
+  /* v1.9.124：上下文处理降为「只排雷、不停摆」。三轮真机证明：图片之后光标所在
+   * 的块形态多变（P / 空 DIV / 包全文的大 DIV），逐一白名单校验只会误杀；真正会
+   * 把整段粘成大字加黑的只有标题 / 引用 / 列表这三种块。所以：最近块是这三种时
+   * 才尝试开段脱困（两次），其余情况一律信任编辑器活光标直接粘——用户手动在
+   * 编辑器里任意位置粘贴长文都是这么工作的。脱困失败也继续粘，只在日志里标红
+   * 提醒，绝不再因校验停掉整篇文章。 */
   async function ensureParagraphContext(ed, log, label) {
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      const blk = selectionBlock(ed);
-      if (isPlainTextBlock(blk) && blockIsEmpty(blk)) return true;
-      if (attempt >= 2) {
-        // 脱困：光标多半卡在图片块（节点选区）里。先 focus、再把选区放到最后一个
-        // 媒体块之后，等 700ms 让编辑器内部选区同步过来，再开段。
-        const blocks = ed.children || [];
-        for (let i = blocks.length - 1; i >= 0; i--) {
-          if (blocks[i].querySelector && blocks[i].querySelector('img,video')) { caretAfterNode(ed, blocks[i]); break; }
-        }
-        await wait(700);
-        const bAfter = selectionBlock(ed);
-        if (isPlainTextBlock(bAfter) && blockIsEmpty(bAfter)) return true;
-      }
+    let blk = selectionBlock(ed);
+    log(label + '：当前光标块 = ' + blockDiag(blk));
+    if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) return true;
+    for (let attempt = 1; attempt <= 2; attempt++) {
       await fireInsertParagraph(ed);
-      const b2 = selectionBlock(ed);
-      if (isPlainTextBlock(b2)) return true;
-      log('⚠ ' + label + '：第 ' + attempt + ' 次开段后光标块 = ' + blockDiag(b2));
+      blk = selectionBlock(ed);
+      if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) {
+        log(label + '：已开段脱困，光标块 = ' + blockDiag(blk));
+        return true;
+      }
+      log('⚠ ' + label + '：第 ' + attempt + ' 次开段后仍在 ' + blockDiag(blk));
     }
-    return false;
+    log('⚠ ' + label + '：光标仍在标题类块里，已按活光标继续粘贴这一段；若这段格式异常请把日志发我');
+    return true;
   }
 
   async function importSegments(parts, images, log) {
@@ -375,12 +381,9 @@
     for (const part of parts) {
       if (part.type === 'html') {
         if (!htmlToText(part.html).trim()) continue;
-        // v1.9.114：图片之后的文字段，粘贴前必须确认光标在一个普通段落里；
-        // 确认不了就停下——硬粘会把整段塞进标题节点（v1.9.113 的大字加黑事故）。
-        if (seenImg) {
-          const ctxOk = await ensureParagraphContext(ed, log, '图片后正文段');
-          if (!ctxOk) { log('✗ 图片后的光标位置无法回到普通段落，已停止注入剩余正文，避免排版污染。把这份日志发我。'); return false; }
-        }
+        // 图片之后的文字段：先排雷（光标在标题/引用/列表块里才开段脱困），
+        // 其余情况信任活光标直接粘，绝不因校验停摆整篇（v1.9.124）。
+        if (seenImg) await ensureParagraphContext(ed, log, '图片后正文段');
         const okSeg = await pasteHtmlInto(ed, part.html, log);
         if (okSeg) bodyOk = true;
         else log('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）');
