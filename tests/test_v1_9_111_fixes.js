@@ -66,8 +66,9 @@ t('标题策略 B：占位文字定位', art.includes('占位文字定位') && a
 t('占位文字不算已有内容', art.includes('/^(添加标题|Add title)$/i'));
 t('fillTitle insertText 先于 paste', (() => { const seg = slice(art, 'async function fillTitle', 'function listFileInputs'); return seg.indexOf("execCommand('insertText'") >= 0 && seg.indexOf("execCommand('insertText'") < seg.indexOf("setData('text/plain', title)"); })());
 t('媒体框路线已删除', !art.includes('insertViaMediaInput') && !art.includes('openInsertMediaMenu'));
-t('正文图不派发 drop', !slice(art, 'async function insertOneImage', 'async function tryCover').includes('DragEvent'));
-t('封面最后写', (() => { const seg = slice(art, 'async function insertImages', 'async function importMarkdown'); return seg.includes('filter((im) => !im.cover).concat('); })());
+// v1.9.113 分段重定：insertOneImage/insertImages 已被 importSegments 取代，两条按新设计校验（意图不变）
+t('正文图不派发 drop', !art.includes('DragEvent'));
+t('封面最后写', (() => { const seg = slice(art, 'async function importSegments', 'async function importMarkdown'); return seg.indexOf('for (const part of parts)') < seg.indexOf('await tryCover('); })());
 t('面板可缩放', art.includes('resize:both'));
 t('面板可拖动', art.includes("addEventListener('pointerdown'") && art.includes("panel.style.left = r.left + 'px'"));
 t('面板有复制日志', art.includes('xam-art-copy-log') && art.includes('navigator.clipboard.writeText'));

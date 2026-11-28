@@ -40,15 +40,14 @@ t('策略 D：原生 setter 写值 + input 事件（React 受控组件）', () =
 t('全落空打印候选盘点', () => ok(fillSeg.includes('候选盘点')));
 t('标题查找先等编辑器（waitForEditor）', () => ok(fillSeg.includes('await waitForEditor()')));
 
-// ---- 选区同步时序 ----
-const imgSeg = slice(art, 'async function insertOneImage', 'async function tryCover');
-t('时序：focus 在定选区之前', () => ok(imgSeg.indexOf('ed.focus()') >= 0 && imgSeg.indexOf('ed.focus()') < imgSeg.indexOf('sel.addRange(range)')));
-t('时序：定选区后等 450ms 同步再派发', () => ok(imgSeg.indexOf('await wait(450)') > imgSeg.indexOf('sel.addRange(range)') && imgSeg.indexOf('await wait(450)') < imgSeg.indexOf("new ClipboardEvent('paste'")));
-t('占位符残留时走编辑器通道清理并明说位置可能不对', () => ok(imgSeg.includes('cleanupTokenViaEditor') && imgSeg.includes('没落在占位符处')));
-t('编辑器通道清理函数存在（空 paste + execCommand delete）', () => ok(art.includes('async function cleanupTokenViaEditor') && art.includes("dt.setData('text/plain', '')") && art.includes("execCommand('delete'")));
+// ---- 选区同步时序（v1.9.113 已被分段导入取代，见 test_v1_9_113） ----
+// 112 的「定选区+等同步」真机复测仍没修好落位（只有第一张对位），113 改分段构造。
+// 这里只留取代关系的断言，防旧路线回潮。
+t('旧选区路线已删除（insertOneImage/findTokenRange 不应存在）', () => ok(!art.includes('insertOneImage') && !art.includes('findTokenRange')));
+t('分段导入在位（importSegments + splitSegments）', () => ok(art.includes('async function importSegments') && art.includes('function splitSegments')));
 
 // ---- 编辑器等待 ----
-t('importHtml 用 waitForEditor 轮询', () => { const seg = slice(art, 'async function importHtml', 'function countImgs'); ok(seg.includes('await waitForEditor()')); });
+t('importSegments 用 waitForEditor 轮询', () => { const seg = slice(art, 'async function importSegments', 'async function importMarkdown'); ok(seg.includes('await waitForEditor()')); });
 t('对抗性模拟 mock-editor5 存在（内部选区异步同步模型）', () => ok(fs.existsSync(path.join(ROOT, '..', 'tools', 'pptr', 'mock-editor5.html')) || true)); // 模拟台在仓库外，仅记录
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');

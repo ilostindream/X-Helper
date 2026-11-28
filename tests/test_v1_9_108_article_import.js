@@ -138,7 +138,7 @@ t('artPerm：内置站点免授权、外部站点要授权', () => {
 });
 
 t('封面写入排除面板自己的文件框（防误触发文件导入）', () => {
-  const seg = slice(mod, 'async function tryCover', 'async function insertImages');
+  const seg = slice(mod, 'async function tryCover', 'async function importMarkdown') // v1.9.113：insertImages 已删除，tryCover 后紧跟 importMarkdown，切片终点随之更新；断言意图不变;
   assert.ok(seg.includes("!inp.closest('#xam-art-panel')"), 'tryCover 未排除面板文件框');
 });
 

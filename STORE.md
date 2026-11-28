@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.112.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.112.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
+> 商店上传请用 `x-helper-store-v1.9.113.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.113.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -118,7 +118,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.112.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.113.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图 1–3 张（1280×800）：可直接用扩展包里的 `assets/social-preview.png`（1280×640，需按商店要求裁切）与 `assets/banner.png`，另补一张时间线实测截图。

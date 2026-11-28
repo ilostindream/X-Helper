@@ -65,21 +65,25 @@ t('fillTitle 按提示词定位标题框、纯文本回填', () => {
 /* v1.9.111 路线重定（真机事故后）：正文图只走 paste（两次尝试），媒体输入框路线
  * 已删除——它把正文图喂进封面框顶替了封面；drop 也删除——落点被编辑器无视掉到文末。
  * 下面两条按新设计校验，原「路线要可靠、落位要准」的意图不变。 */
-t('正文图路线：只走 paste、带一次重试、无媒体框无 drop（v1.9.111 重定）', () => {
-  const seg = slice(mod, 'async function insertOneImage', '  async function tryCover');
-  assert.ok(seg.includes("new ClipboardEvent('paste'"), '应走 paste 文件');
-  assert.ok(seg.includes('attempt <= 2'), '应有一次重试');
-  assert.ok(!seg.includes('DragEvent'), '不应再用 drop');
+t('正文图路线：分段光标处 paste、无媒体框无 drop（v1.9.113 再重定）', () => {
+  // v1.9.113：事后定位选区的路线（109 的媒体框、111/112 的选区同步）真机三轮都不可靠，
+  // 改为正文按图片位置分段、逐段在活光标处 paste，位置由构造保证。意图不变：路线可靠、落位准。
+  const seg = slice(mod, 'async function importSegments', 'async function importMarkdown');
+  assert.ok(seg.includes('pasteImageAtCaret'), '图片应在光标处 paste');
+  assert.ok(seg.includes('pasteHtmlInto'), '文字段应逐段 paste');
+  assert.ok(!mod.includes('DragEvent'), '不应再用 drop');
   assert.ok(!mod.includes('insertViaMediaInput'), '媒体框路线应已删除');
   assert.ok(!mod.includes('openInsertMediaMenu'), '不应再点插入菜单');
+  assert.ok(!mod.includes('findTokenRange'), '占位符定位路线应已删除');
 });
 
-t('正文图成功以媒体计数为准、封面最后写（v1.9.111 重定）', () => {
-  const seg = slice(mod, 'async function insertOneImage', '  async function tryCover');
-  assert.ok(seg.includes('countImgs(ed) > imgsBefore'), '成功判定应看媒体计数增长');
+t('正文图成功以媒体计数为准、封面最后写（v1.9.113 再重定）', () => {
+  const seg = slice(mod, 'async function pasteImageAtCaret', 'async function importSegments');
+  assert.ok(seg.includes('countImgs(ed) > before'), '成功判定应看媒体计数增长');
   assert.ok(mod.includes("!inp.closest('#xam-art-panel')"), '封面/清单应排除面板自己的文件框');
-  const seq = slice(mod, 'async function insertImages', 'async function importMarkdown');
-  assert.ok(seq.indexOf('!im.cover') < seq.indexOf('im.cover)'), '应先正文图后封面');
+  const seq = slice(mod, 'async function importSegments', 'async function importMarkdown');
+  assert.ok(seq.indexOf('for (const part of parts)') < seq.indexOf('await tryCover('), '封面应在所有分段之后写');
+  assert.ok(seq.includes('if (img.cover) { coverImg = img; continue; }'), '封面段应跳过不进正文');
 });
 
 t('tryCover 记录封面框、图片阶段打印输入框清单', () => {

@@ -122,12 +122,28 @@
     if (!m) return { title: '', md: src };
     return { title: m[1].trim(), md: src.replace(m[0], '') };
   }
+  // v1.9.113：把正文 HTML 按图片占位符段落切成片段序列——文字段与图片段交替。
+  // 导入时逐段在编辑器活光标处 paste，图片天然落在它在原文中的位置，
+  // 不再依赖事后定位选区（真机三轮证明那条路不可靠）。
+  function splitSegments(html) {
+    const parts = [];
+    const re = /<p>\[\[XAMIMG(\d+)\]\]<\/p>/g;
+    let last = 0, m;
+    while ((m = re.exec(html)) !== null) {
+      if (m.index > last) parts.push({ type: 'html', html: html.slice(last, m.index) });
+      parts.push({ type: 'img', index: parseInt(m[1], 10) });
+      last = m.index + m[0].length;
+    }
+    if (last < html.length) parts.push({ type: 'html', html: html.slice(last) });
+    return parts;
+  }
   /* ART-IMPORT-PURE-END */
 
   const api = {
     mdToHtml: mdToHtml,
     extractImages: extractImages,
     extractTitle: extractTitle,
+    splitSegments: splitSegments,
     importMarkdown: null,   // 浏览器环境下由驱动赋值
     _pure: { esc: esc, inline: inline }
   };
@@ -200,46 +216,93 @@
     return null;
   }
 
-  /* ---------------- 正文注入：paste 事件 → beforeinput → insertHTML ---------------- */
-  async function importHtml(html, log) {
-    const ed = await waitForEditor();
-    if (!ed) { log('✗ 没找到文章编辑器。请先点一下正文区域再导入。'); return false; }
+  /* ---------------- 分段注入（v1.9.113） ----------------
+   * 为什么分段：编辑器按它自己的内部选区插图，脚本事后设的 DOM 选区它不认
+   * （v1.9.109–112 真机三轮：图落文末、顶替封面、占位符删不掉）。但每次 paste 之后
+   * 光标必然停在刚插入内容的末尾——于是把正文按图片位置切段、逐段在活光标处
+   * paste：文字段先落，光标正好停在图片该在的位置，图片段紧接着 paste 进去，
+   * 位置由构造保证，不需要任何选区定位。 */
+  async function pasteHtmlInto(ed, html, log) {
     const text = htmlToText(html);
     const before = (ed.innerText || '').length;
-    log('注入前正文长度：' + before);
     try {
-      caretToEnd(ed);
       const dt = new DataTransfer();
       dt.setData('text/html', html);
       dt.setData('text/plain', text);
       ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-      await wait(400);
-      const now = (ed.innerText || '').length;
-      log('paste 事件注入后长度：' + now);
-      if (now > before + 100) { log('✓ 正文成功（paste 事件）'); return true; }
-    } catch (e) { log('paste 事件异常：' + e.message); }
+      await wait(500);
+      if ((ed.innerText || '').length > before + 30) return true;
+    } catch (e) { log('paste 段异常：' + e.message); }
     try {
-      caretToEnd(ed);
       const dt2 = new DataTransfer();
       dt2.setData('text/html', html);
       dt2.setData('text/plain', text);
       ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt2, bubbles: true, cancelable: true, composed: true }));
-      await wait(400);
-      const now2 = (ed.innerText || '').length;
-      log('beforeinput 注入后长度：' + now2);
-      if (now2 > before + 100) { log('✓ 正文成功（beforeinput）'); return true; }
-    } catch (e) { log('beforeinput 异常：' + e.message); }
+      await wait(500);
+      if ((ed.innerText || '').length > before + 30) return true;
+    } catch (e) { log('beforeinput 段异常：' + e.message); }
     try {
-      caretToEnd(ed);
-      const ok = document.execCommand('insertHTML', false, html);
-      await wait(400);
-      const now3 = (ed.innerText || '').length;
-      log('insertHTML（返回 ' + ok + '）后长度：' + now3);
-      if (now3 > before + 100) { log('✓ 正文成功（insertHTML）'); return true; }
-    } catch (e) { log('insertHTML 异常：' + e.message); }
-    log('✗ 三种正文注入方式编辑器都没吃进去。把这段日志截图反馈即可定位。');
+      document.execCommand('insertHTML', false, html);
+      await wait(500);
+      if ((ed.innerText || '').length > before + 30) return true;
+    } catch (e) { log('insertHTML 段异常：' + e.message); }
     return false;
   }
+
+  async function pasteImageAtCaret(ed, file) {
+    const before = countImgs(ed);
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+    } catch (e) { return false; }
+    for (let k = 0; k < 16; k++) {
+      await wait(500);
+      if (countImgs(ed) > before) return true;
+    }
+    return false;
+  }
+
+  async function importSegments(parts, images, log) {
+    const ed = await waitForEditor();
+    if (!ed) { log('✗ 没找到文章编辑器。请先点一下正文区域再导入。'); return false; }
+    log('注入前正文长度：' + (ed.innerText || '').length);
+    caretToEnd(ed);
+    let coverImg = null;
+    let bodyOk = false;
+    for (const part of parts) {
+      if (part.type === 'html') {
+        if (!htmlToText(part.html).trim()) continue;
+        const okSeg = await pasteHtmlInto(ed, part.html, log);
+        if (okSeg) bodyOk = true;
+        else log('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）');
+        caretToEnd(ed);
+      } else {
+        const img = images[part.index];
+        if (!img) continue;
+        if (img.cover) { coverImg = img; continue; }   // 封面不进正文，最后单独写
+        if (!cfg.artImages) continue;
+        const file = await fetchAsFile(img.url);
+        log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），在光标处插入…');
+        let okImg = await pasteImageAtCaret(ed, file);
+        if (!okImg) { await wait(600); okImg = await pasteImageAtCaret(ed, file); }
+        if (okImg) log('✓ 图片已插入（光标处 paste）');
+        else log('✗ 图片「' + (img.alt || img.url) + '」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间');
+        caretToEnd(ed);
+      }
+    }
+    log(bodyOk ? '✓ 正文分段注入完成' : '✗ 正文一段都没注入成功');
+    // 封面最后写（与 v1.9.111 起的顺序一致，杜绝被正文图顶替）
+    if (coverImg && cfg.artImages && cfg.artCover) {
+      const inputs = listFileInputs();
+      log('页面文件输入框共 ' + inputs.length + ' 个：' + inputs.map(describeInput).join(' '));
+      const coverFile = await fetchAsFile(coverImg.url);
+      await tryCover(coverFile, log);
+    }
+    log('图片阶段结束。');
+    return bodyOk;
+  }
+
 
   /* ---------------- 图片注入 ---------------- */
   async function fetchAsFile(url) {
@@ -258,24 +321,6 @@
       } catch (e) { /* 转码失败就用原图 */ }
     }
     return new File([blob], name, { type: blob.type || 'image/png' });
-  }
-  function findTokenRange(ed, token) {
-    const walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const idx = node.nodeValue.indexOf(token);
-      if (idx >= 0) {
-        const r = document.createRange();
-        r.setStart(node, idx);
-        r.setEnd(node, idx + token.length);
-        return r;
-      }
-    }
-    return null;
-  }
-  function cleanupToken(ed, token) {
-    const r = findTokenRange(ed, token);
-    if (r) r.deleteContents();
   }
   function countImgs(ed) {
     return ed.querySelectorAll('img, [data-testid*="media" i], [data-testid*="image" i]').length;
@@ -413,80 +458,6 @@
   /* v1.9.112：占位符清理也必须走编辑器通道。v1.9.111 真机证明：直接用 DOM Range
    * 删占位符文字会被编辑器（Lexical）的内部模型在下一次重渲染时还原——所以改为
    * 选中占位符后派发一次空文本 paste 让编辑器自己删，再不行 execCommand('delete')。 */
-  async function cleanupTokenViaEditor(ed, token) {
-    const range = findTokenRange(ed, token);
-    if (!range) return true;
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-    await wait(300);
-    try {
-      const dt = new DataTransfer();
-      dt.setData('text/plain', '');
-      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-      await wait(300);
-    } catch (e) {}
-    if (!findTokenRange(ed, token)) return true;
-    try {
-      const r2 = findTokenRange(ed, token);
-      if (r2) {
-        const sel2 = window.getSelection();
-        sel2.removeAllRanges();
-        sel2.addRange(r2);
-        document.execCommand('delete', false, null);
-        await wait(300);
-      }
-    } catch (e) {}
-    return !findTokenRange(ed, token);
-  }
-
-  async function insertOneImage(ed, img, log) {
-    const file = await fetchAsFile(img.url);
-    log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），定位占位符…');
-    /* v1.9.112 关键时序（v1.9.111 真机教训）：编辑器按它内部选区插入图片，内部选区
-     * 靠 selectionchange 异步跟随 DOM 选区；导入正文后内部选区停在文末，若定完选区
-     * 立刻派发 paste、或派发前又 focus() 把选区重置，图就全落到文末。故顺序固定为：
-     * 先 focus → 再定选区 → 等 450ms 同步 → 派发 paste，中间绝不再碰焦点。 */
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const range = findTokenRange(ed, img.token);
-      if (!range) { log('✗ 没找到占位符，跳过这张'); return false; }
-      const host = range.startContainer.parentElement;
-      if (host && host.scrollIntoView) host.scrollIntoView({ block: 'center' });
-      ed.focus();
-      await wait(150);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      await wait(450);
-      const imgsBefore = countImgs(ed);
-      try {
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
-      } catch (e) { log('paste 文件异常：' + e.message); }
-      for (let k = 0; k < 16; k++) {
-        await wait(500);
-        if (countImgs(ed) > imgsBefore) break;
-      }
-      if (countImgs(ed) > imgsBefore) {
-        if (findTokenRange(ed, img.token)) {
-          // 图进来了但占位符还在 = 没落在占位符处（多半在文末）：走编辑器通道清掉标记并明说
-          const cleaned = await cleanupTokenViaEditor(ed, img.token);
-          log('✓ 图片已插入（paste 文件' + (attempt > 1 ? '，第 ' + attempt + ' 次尝试' : '') + '），但没落在占位符处、可能在文末附近' + (cleaned ? '，占位符已清除' : '，占位符还没清掉、可手动删'));
-        } else {
-          log('✓ 图片已插入（paste 文件' + (attempt > 1 ? '，第 ' + attempt + ' 次尝试' : '') + '）');
-        }
-        return true;
-      }
-      if (!findTokenRange(ed, img.token)) {
-        log('✗ paste 后占位符消失但图没出现（可能被编辑器吞了），不再重试');
-        return false;
-      }
-      if (attempt === 1) log('paste 未生效，重新定选区再试一次…');
-    }
-    log('✗ 这张图 paste 两次都没被收下，占位符 ' + img.token + ' 留在原位作标记——手动在标记处插图后删掉标记即可。');
-    return false;
-  }
   async function tryCover(file, log) {
     // 必须排除导入面板自己的 .md 文件框：误写它会触发面板的文件导入，把封面图当 Markdown 读
     const inputs = Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'))
@@ -510,37 +481,6 @@
       log('封面：已尝试写入封面上传控件，请看页面顶部封面区是否出现图片；没有的话手动传一下。');
     } catch (e) { log('封面写入异常：' + e.message + '（请手动上传封面）'); }
   }
-  async function insertImages(images, log) {
-    const ed = findEditor();
-    if (!ed) { log('✗ 图片阶段找不到编辑器'); return; }
-    const inv = listFileInputs();
-    log('页面文件输入框共 ' + inv.length + ' 个：' + (inv.map(describeInput).join(' ') || '无'));
-    // v1.9.111：正文图先插、封面最后写。封面写完之后再没有任何步骤碰文件输入，
-    // 从流程上杜绝正文图把封面顶掉（v1.9.109 真机事故的另一半原因）。
-    const ordered = images.filter((im) => !im.cover).concat(images.filter((im) => im.cover));
-    for (let n = 0; n < ordered.length; n++) {
-      const img = ordered[n];
-      try {
-        if (img.cover) {
-          cleanupToken(ed, img.token);
-          if (cfg.artCover) {
-            const f = await fetchAsFile(img.url);
-            await tryCover(f, log);
-          } else {
-            log('封面图已跳过（设置里关了自动封面），请手动上传。');
-          }
-        } else {
-          await insertOneImage(ed, img, log);
-        }
-      } catch (e) {
-        log('✗ 图片「' + (img.alt || img.url) + '」处理失败：' + e.message);
-        cleanupToken(ed, img.token);
-      }
-      await wait(600);
-    }
-    log('图片阶段结束。');
-  }
-
   async function importMarkdown(md, log) {
     const tt = extractTitle(md);
     if (tt.title) await fillTitle(tt.title, log);
@@ -549,15 +489,8 @@
     const imgs = cfg.artImages ? ex.images : [];
     log('Markdown 已转换：' + html.length + ' 字节 HTML，图片 ' + ex.images.length + ' 张' +
         (cfg.artImages ? '' : '（设置里关了自动插图，将只导入正文）') + '，开始注入正文…');
-    const ok = await importHtml(html, log);
-    if (ok && imgs.length) {
-      await wait(800);
-      await insertImages(imgs, log);
-    } else if (ok && ex.images.length && !cfg.artImages) {
-      // 关了自动插图：占位符清掉，避免正文里留标记
-      const ed = findEditor();
-      if (ed) ex.images.forEach((img) => cleanupToken(ed, img.token));
-    }
+    const parts = splitSegments(html);
+    const ok = await importSegments(parts, imgs, log);
     return ok;
   }
   api.importMarkdown = importMarkdown;
