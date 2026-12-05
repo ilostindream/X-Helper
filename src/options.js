@@ -2022,6 +2022,15 @@
             line += '（历史互关池 ' + g.everPool + ' 条' +
               (g.ever === 0 && g.everPool > 0 ? '，这次没人取消回关' : '') + '）';
           }
+          // v1.9.127：曾互关拆出「账号异常」（借鉴互关检测助手「真的取关 / 账号异常」口径）。
+          // 异常 = 受限标记（suspended/fake_account/timeout）或已清空全部关注，
+          // 不是主动取关，账号恢复后可能会重新关注你——别急着清掉他们。
+          if (g.ever > 0) {
+            const badEver = (r.cls.ever || []).filter((u) =>
+              ['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0 ||
+              u.followingCount === 0).length;
+            if (badEver) line += '　（其中 ' + badEver + ' 个账号异常，非主动取关）';
+          }
           // v1.9.94：粉丝侧蓝V 为 0 而关注侧不为 0，说明粉丝那条通道这次没返回认证字段
           // （不是你真的没有蓝V 粉丝）。这条不写清楚，用户只会觉得「又没好」。
           if (typeof g.fanBlue === 'number' && typeof g.folBlue === 'number') {
@@ -2174,6 +2183,16 @@
     mut('mutBulk').addEventListener('click', () => {
       const ids = Array.from(selected);
       if (!ids.length) return;
+      // v1.9.127：选中里含「账号受限 / 关注数 0」的异常账号时单独提示（借鉴互关检测
+      // 助手「真的取关 / 账号异常」的拆分口径）。这些不是主动取关：账号被 X 限制、
+      // 或对方清空了全部关注，恢复后可能会重新关注你，一般不用急着取关。
+      const folMap = (ST && ST.following) || {};
+      let badN = 0;
+      ids.forEach((id) => {
+        const u = folMap[id];
+        if (u && (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0 ||
+            u.followingCount === 0)) badN++;
+      });
       // v1.9.91：间隔改成随机区间，确认框要说清「不是固定节拍」和大概要跑多久
       const gapTxt = verify.gentle ? '8–20' : '5–15';
       const avgSec = verify.gentle ? 14 : 10;
@@ -2181,6 +2200,8 @@
       if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n' +
         '每个间隔 ' + gapTxt + ' 秒随机' + (verify.gentle ? '（温和模式）' : '') +
         '，预计约 ' + estMin + ' 分钟。\n' +
+        (badN ? '⚠ 选中里有 ' + badN + ' 个异常账号（受限或已清空全部关注），不是主动取关，' +
+          '账号恢复后可能会重新关注你，一般不用急着取关。\n' : '') +
         '执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n' +
         '过程中可点「停止取关」，连续失败 3 次会自动停。\n' +
         '这是会修改你关注关系的写操作。')) return;

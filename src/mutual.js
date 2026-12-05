@@ -288,8 +288,9 @@
   function blankState() {
     return { following: {}, followers: {}, seen: {}, everMutual: {}, stars: {}, ignored: {},
       // v1.9.81 activity = 深度检测结果 {id: {ts: 最后一条推文毫秒时间戳(0=无推文), at: 查询时间}}
+      // v1.9.127：删掉从未读写的死字段 unfollowers（曾互关检测走 everMutual，这里用不上）
       activity: {},
-      unfollowers: {}, history: [], lastScanAt: 0, lastCount: 0, complete: false,
+      history: [], lastScanAt: 0, lastCount: 0, complete: false,
       uiStatus: '', scanning: false, bulking: false, deep: false };
   }
   let baseSavedAt = 0;   // v1.9.111：本页加载到的盘上版本（savedAt），保存时带给后台做乐观锁
@@ -298,7 +299,7 @@
     const d = (r && r.data) || {};
     baseSavedAt = d.savedAt || 0;
     ST = Object.assign(blankState(), d);
-    ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'unfollowers', 'activity'].forEach((k) => {
+    ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'activity'].forEach((k) => {
       if (!ST[k] || typeof ST[k] !== 'object') ST[k] = {};
     });
     return ST;
@@ -488,6 +489,9 @@
     for (let i = 0; i < fol.length; i++) {
       if (fol[i].followedBy === true) ST.everMutual[fol[i].id] = ST.everMutual[fol[i].id] || now;
     }
+    // v1.9.127：回关状态质量计数（只补粉丝时 fol 为空，两个数自然是 0）。
+    const folMutualN = fol.filter((u) => u.followedBy === true).length;
+    const folUnknownN = fol.filter((u) => u.followedBy !== true && u.followedBy !== false).length;
     if (d.onlyFollowers) {
       // 合并：粉丝只增不减（X 这次没返回的人不代表取关了，可能只是没读到）
       const add = indexUsers(fan);
@@ -499,6 +503,23 @@
       // 这次变成未回关（false）的，直接把 id 补进 everMutual——即使表是空的也能重建。
       const prevFol = ST.following || {};
       const nextFol = indexUsers(fol);
+      // v1.9.127：数据可信度防护（借鉴互关检测助手 x-mutual-checker 的同类防线，
+      // 并按双列表架构放宽）。完整扫描、读到的量接近页面显示总数、样本 >= 20，
+      // 但互关数为 0，而本地历史明明有互关记录 → X 接口大概率改版，followed_by
+      // 字段全丢或语义翻转。此时绝不覆盖快照：一旦覆盖，下面的 prevFol 对比会把
+      // 几千个「上次还互关」的 id 永久写进 everMutual（该表只增不减，无法回滚），
+      // 「曾互关」「未回关我」全部爆表。宁可不保存这一轮，也不能污染基线。
+      const folTotalN = Number(d.folTotal || 0);
+      const folFull = folTotalN > 0 ? fol.length >= folTotalN * 0.9 : !!d.complete;
+      const histMutual = Number((ST.diag && ST.diag.mutual) || 0);
+      const everPoolNow = Object.keys(ST.everMutual || {}).length;
+      if (folFull && fol.length >= 20 && folMutualN === 0 && (histMutual > 0 || everPoolNow > 0)) {
+        setStatus('检测结果可疑：关注读满 ' + fol.length + ' 人却 0 互关，但本地历史有 ' +
+          (histMutual > 0 ? histMutual + ' 个互关' : everPoolNow + ' 条互关记录') +
+          ' —— X 可能改了接口，本次结果未保存，历史基线未改动。请刷新 X 页面后重试；持续出现请反馈。');
+        scanning = false;
+        return;
+      }
       for (const id in prevFol) {
         if (!Object.prototype.hasOwnProperty.call(prevFol, id)) continue;
         const was = prevFol[id] && prevFol[id].followedBy;
@@ -526,6 +547,9 @@
     const fanN = Object.keys(ST.followers || {}).length;
     ST.diag = {
       fol: folN, fan: fanN,
+      // v1.9.127：回关状态读得到的账号里有多少互关、多少读不到（followedBy 为 null）。
+      // unknown 占比过高时说明 X 可能改了接口，互关/未回关数字要打折扣看。
+      folMutual: folMutualN, folUnknown: folUnknownN,
       folTotal: Number(d.folTotal || 0) || Number(prev.folTotal || 0),
       fanTotal: Number(d.fanTotal || 0) || Number(prev.fanTotal || 0),
       folTrunc: d.onlyFollowers ? !!prev.folTrunc : !!d.folTrunc,
@@ -577,13 +601,18 @@
       ? '；粉丝列表这次没读到（' + (String(d.fanEnd || '') === 'qid' ? '接口编号失效' : '请求失败') +
         '），「我未回关」「曾互关」暂时算不出来，不是 0'
       : '';
+    // v1.9.127：回关状态大面积读不到时显式警告（借鉴互关检测助手的 unknown>50% 口径）。
+    // null 不猜所以不会误判，但「互关 0 · 未回关 0」会让用户以为真的没人互关——必须说明。
+    const unkWarn = (folN >= 20 && folN > 0 && folUnknownN / folN > 0.5)
+      ? '；⚠ ' + folUnknownN + '/' + folN + ' 个账号读不到回关状态，X 可能改了接口，互关/未回关数字可能不准'
+      : '';
     const base = (d.onlyFollowers
         ? '已补读粉丝列表：粉丝 ' + fanUse.length
         : '检测完成：关注 ' + folUse.length + ' · 粉丝 ' + fanUse.length) +
       ' · 互关 ' + c.mutual.length + ' · 未回关我 ' + c.notback.length +
       (fanZero ? ' · 我未回关 — · 曾互关 —'
         : ' · 我未回关 ' + c.idont.length + ' · 曾互关 ' + c.ever.length) +
-      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip + fanBad;
+      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip + fanBad + unkWarn;
     // v1.9.81：勾了「超过 1 年未更新」时，列表读完还要补查每个候选的最后发推时间。
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
     if (d.deep && !d.aborted && !scanStop) {
