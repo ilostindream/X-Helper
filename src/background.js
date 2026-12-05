@@ -341,7 +341,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  /* ---------- 媒体备份（借鉴 MediaHarvest / X Content Backup Tool）---------- */
+  /* ---------- 媒体备份 ---------- */
 
   if (msg.type === 'xam_bk_download' && typeof msg.url === 'string') {
     if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: '只允许下载 X 媒体域名（twimg.com）的文件' }); return true; }

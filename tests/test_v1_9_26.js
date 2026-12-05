@@ -1,4 +1,4 @@
-/* v1.9.26 回归测试：书签文件夹菜单（扒 XVM bookmark-menu.js）
+/* v1.9.26 回归测试：书签文件夹菜单
  * 1) 设置：bookmarkFolders 默认关（v1.9.68 合规校准）、显式 true 才开启、脏值回落到关
  * 2) content.js：GraphQL 操作定义 / 同源请求头 / 缓存 / 悬停时序 / 保底流程 / 关闭清理
  * 3) 弹窗与设置页：开关存在且已绑定
@@ -77,7 +77,7 @@ console.log('\n[2] content.js 契约');
 
 const bk = slice('/* ---------- 书签文件夹菜单', 'function tweetMarkdown(art)');
 
-t('五个 GraphQL 操作齐备且 queryId 与 XVM 一致', () => {
+t('五个 GraphQL 操作齐备且 queryId 一致', () => {
   const ids = {
     list: 'i78YDd0Tza-dV4SYs58kRg',
     addToFolder: '4KHZvvNbHNf07bsgnL9gWA',

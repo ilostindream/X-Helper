@@ -179,7 +179,7 @@ t('rankPageType：浮层路由（/compose/*、/i/web/status/*）沿用底层页�
   assert.ok(body.includes("'detail'") && body.includes("'profile'"), '真实页面类型判定丢失');
 });
 
-t('热榜滚动条：5px 常显细条（v1.9.31 照 XVM，列表高度已固定不再需要悬停浮现）', () => {
+t('热榜滚动条：5px 常显细条（v1.9.31 起，列表高度已固定，不再需要悬停浮现）', () => {
   const m = content.match(/const RANK_CSS = `[\s\S]*?`;/);
   assert.ok(m, '找不到 RANK_CSS');
   const css = m[0];

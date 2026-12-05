@@ -14,7 +14,7 @@
     <a href="#" id="openOptions" class="all-set" title="打开全部设置">⚙ 全部设置</a>
   </header>
 
-  <!-- 标签栏（布局参照 X Viral Monitor 的 tab 弹窗：等宽按钮 + 选中项底部下划线）
+  <!-- 标签栏（等宽按钮 + 选中项底部下划线）
        v1.9.47：按用户要求把「过滤」与「互关标记」对调；页签靠 data-tab 关联面板，顺序变化不影响逻辑 -->
   <div class="tabbar" role="tablist">
     <button type="button" class="tab-btn" role="tab" data-tab="filter" aria-selected="false">过滤</button>
@@ -75,7 +75,7 @@
     <p class="stats" id="stats">已识别：读取中…</p>
   </section>
 
-  <!-- ============ 面板：流速榜（徽章阈值与样式 + 流速榜详情，合并布局照 XVM 流速榜页签） ============ -->
+  <!-- ============ 面板：流速榜（徽章阈值与样式 + 流速榜详情，合并布局） ============ -->
   <section role="tabpanel" data-tab-panel="rank" data-active="0">
     <!-- v1.9.52：X 榜单（全站热点）快捷开关，与本页流速榜并列 -->
     <div class="card">
@@ -159,7 +159,7 @@
     </div>
   </section>
 
-  <!-- ============ 面板：过滤（快捷开关 + 流速过滤完整设置，扒 XVM filter 页签） ============ -->
+  <!-- ============ 面板：过滤（快捷开关 + 流速过滤完整设置） ============ -->
   <section role="tabpanel" data-tab-panel="filter" data-active="0">
     <!-- v1.9.48：「只看未关注」按用户要求置顶到本页签最上方；开关靠 id 绑定，调序不影响逻辑 -->
     <div class="row">
@@ -174,7 +174,7 @@
       <label class="sw"><input type="checkbox" id="qRateFilter"><i></i></label>
     </div>
 
-    <!-- 短推 / 长文 子页签（照 XVM） -->
+    <!-- 短推 / 长文 子页签 -->
     <div class="subtab" id="rfSubtab" role="tablist">
       <button type="button" class="subtab-btn on" data-rf="short">短推</button>
       <button type="button" class="subtab-btn" data-rf="long">长文 (X Article)</button>
@@ -235,7 +235,7 @@
     <p class="hint">全部即时保存并作用到已打开的 X 页面。规则强度：宽松只挡「必屏蔽」，标准加「高」，严格再加「中」。</p>
   </section>
 
-  <!-- ============ 面板：关于（扒 XVM About 页：外观 / 附加功能 / 更新说明） ============ -->
+  <!-- ============ 面板：关于（外观 / 附加功能 / 更新说明） ============ -->
   <section role="tabpanel" data-tab-panel="about" data-active="0">
     <div class="sec-t">外观</div>
     <div class="row">
@@ -286,7 +286,7 @@
       <div class="info"><b>转发到微博</b><span>时间线推文操作栏加「微博」按钮，一键把正文发到新浪微博</span></div>
       <label class="sw"><input type="checkbox" id="qWeiboFwd"><i></i></label>
     </div>
-    <p class="fld-note">书签文件夹是 X Premium 功能，无权限时菜单会提示；X Viral Monitor 的「感谢星图」依赖独立绘图引擎，未移植。</p>
+    <p class="fld-note">书签文件夹是 X Premium 功能，无权限时菜单会提示。</p>
 
     <div class="sec-t">更新说明</div>
     <div class="btns"><button type="button" class="btn ghost" id="qChangelogBtn">查看更新说明</button></div>

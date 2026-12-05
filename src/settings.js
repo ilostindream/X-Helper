@@ -43,7 +43,7 @@
       partial:  { on: true, color: '#1d9bf0' },   // 只回来一侧关系：按已知侧显示
       unknown:  { on: true, color: '#6e7b89' }    // 完全没带关系字段：中性「未识别」
     },
-    // 用户透镜（扒 Follower Lens）
+    // 用户透镜
     flEnabled: true,          // 总开关
     flFollowerBadge: true,   // 粉丝数徽标：每个账号旁直接显示粉丝数
     flTags: {                 // 质量标签 / 内容方向：各子项独立开关
@@ -64,15 +64,15 @@
     flLayout: 'below',       // 徽标位置：below 单独一行 / auto 自动换行 / inline 行内
     flMaxTags: 3,            // 最多显示几个标签（0 = 只显示粉丝数）
     flCustomDomains: '',     // 自定义内容方向词典（每行 名称=词1,词2）
-    // 时间线增强（借鉴 BlueV 的广受欢迎功能）
+    // 时间线增强
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
     heatRise: 100,            // 「上升」档阈值（views/h ≥ 此值）
     heatHot: 1000,            // 「爆款」档阈值（views/h ≥ 此值，须大于 heatRise）
-    badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字（扒 XVM inline-classic）
-    hideAds: false,           // 隐藏带广告标记的推文（BlueV 同款默认关）
+    badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字
+    hideAds: false,           // 隐藏带广告标记的推文（默认关）
     showNotes: true,          // 时间线上显示账号备注色标
     collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量下载
-    // 本页热门排行榜（借鉴 X Viral Monitor）
+    // 本页热门排行榜
     showRank: true,           // 当前页面推文按流速排行
     rankPos: 'bl',            // bl | br | tl | tr（默认左下，与右上「今日活跃」错开；被自由拖动位置覆盖）
     rankLimit: 8,             // 榜单条数 3~20
@@ -80,8 +80,8 @@
     rankHiddenEdge: null,     // left|right|top|bottom 贴边停靠状态（跨页记忆）
     rankEdgeHide: true,       // 拖到屏幕边缘自动贴边收起
     rankCols: { rank:true, icon:true, user:false, preview:true, views:true, vel:true },  // 显示列
-    rankColOrder: ['rank', 'icon', 'user', 'preview', 'views', 'vel'],  // 列顺序（弹窗可拖拽排序，扒 XVM）
-    rankW: null,              // 面板宽度 px（null = 默认 286；四边拉伸后记忆，扒 XVM）
+    rankColOrder: ['rank', 'icon', 'user', 'preview', 'views', 'vel'],  // 列顺序（弹窗可拖拽排序）
+    rankW: null,              // 面板宽度 px（null = 默认 286；四边拉伸后记忆）
     rankH: null,              // 面板高度 px（null = 内容自适应；底部小条/下边缘拉伸后记忆）
     rankScopes: { home:true, list:true, profile:true, detail:true },   // 生效范围（页面类型）
     // X 榜单（v1.9.52）：右栏全站热点，第三方公开只读数据，与「本页热门榜」互不干扰
@@ -92,7 +92,7 @@
     xRankGlobal: true,       // 「🌍 海外榜」页签：英文/海外热门推文
     xRankGlobalZh: true,     // 海外推文附带中文机翻
     xRankGlobalOnlyEn: true, // 只看英文（关掉后含日/西/葡等语种）
-    // 弹窗与附加功能（扒 XVM About 页）
+    // 弹窗与附加功能
     popupTheme: 'light',      // 弹窗主题 light | dark
     copyMd: false,            // X 分享菜单加「复制为 Markdown」
     pasteKeepFormat: true,    // v1.9.46 粘贴长文到发布框时保留换行分段（默认开）
@@ -109,14 +109,14 @@
     bookmarkFolders: false,   // 悬停书签按钮弹出文件夹菜单（默认关：开启后会调用 X 接口，含写入）
     // 只看未关注（v1.9.39）：首页时间线只保留我未关注账号的推文（默认关）
     onlyUnfollowed: false,
-    // 流速过滤（扒 XVM Pro rate-filter）：不满足任一阈值条件的推文整格隐藏
+    // 流速过滤：不满足任一阈值条件的推文整格隐藏
     rateFilter: {
       on: false,
       shortRate: 1000, shortAbs: 10000,   // 短推：views/分钟阈值、总浏览量阈值
       longRate: 1000, longAbs: 10000,     // 长文（X Article）
       scopeHome: false, scopeList: false, scopeProfile: false, scopeDetail: false,
     },
-    // 内容屏蔽（扒 XVM Pro content-filter）：详情页评论区按规则包隐藏
+    // 内容屏蔽：详情页评论区按规则包隐藏
     contentFilter: {
       on: false,
       level: 'standard',        // light | standard | strict
@@ -125,7 +125,7 @@
       blacklistHandles: [],     // 黑名单账号
       customRules: []           // {id,type,field,severity,value}
     },
-    // 媒体备份（借鉴 MediaHarvest / X Content Backup Tool 的全功能集）
+    // 媒体备份
     bkFab: true,              // 时间线右侧悬浮批量下载按钮
     bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
     bkFolder: 'XAM-Media',    // 子文件夹（空 = 直接进浏览器下载目录）
@@ -140,7 +140,7 @@
     bkNsfw: false,            // 自动显示敏感内容（移除模糊遮罩）
     bkScrollMin: 900,         // 自动滚动间隔下限 ms
     bkScrollMax: 1800,        // 自动滚动间隔上限 ms
-    // 推文内联翻译（v1.9.56，重写自 Refreshing 的内联翻译）
+    // 推文内联翻译（v1.9.56）
     trEnabled: true,          // 开关：推文正文下方显示「🌐 译」按钮
     trReplyBtn: true,         // 开关：输入框（回复框 / 发帖框）旁显示「中译英」按钮（复用同一套翻译引擎）
     trEngine: 'auto',         // auto = 本地优先失败用 AI | builtin = 仅 Chrome 内置 | ai = 仅已配置 AI
@@ -212,7 +212,7 @@
       };
     });
     s.relItems = items;
-    // 用户透镜（扒 Follower Lens）
+    // 用户透镜
     s.flEnabled = s.flEnabled !== false;
     s.flFollowerBadge = s.flFollowerBadge !== false;
     const flTagsRaw = (raw && raw.flTags && typeof raw.flTags === 'object') ? raw.flTags : {};

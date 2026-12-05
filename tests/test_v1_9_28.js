@@ -1,6 +1,6 @@
-/* v1.9.28 回归测试：流速勋章并入流速榜页签（照 XVM 双卡片）+ 四边拉伸 + 底部小条
+/* v1.9.28 回归测试：流速勋章并入流速榜页签+ 四边拉伸 + 底部小条
  * 1) 弹窗：单页签双卡片、图例框、保存按钮、旧页签记忆迁移
- * 2) 档位图标照 XVM：🌱 正常 / 🚀 飙升 / 🔥 爆款
+ * 2) 档位图标：🌱 正常 / 🚀 飙升 / 🔥 爆款
  * 3) 面板拉伸：rankW/rankH 设置、四边热区、底部小条、尺寸记忆
  */
 const fs = require('fs');
@@ -23,7 +23,7 @@ function t(name, fn) {
 }
 
 /* ---------------- 1. 弹窗合并页签 ---------------- */
-console.log('\n[1] 流速榜页签双卡片（照 XVM）');
+console.log('\n[1] 流速榜页签双卡片');
 
 t('rank 面板含「徽章阈值与样式」「流速榜详情」两张卡片', () => {
   const m = popupHtml.match(/data-tab-panel="rank"[\s\S]*?<\/section>/);
@@ -54,7 +54,7 @@ t('卡片样式与实心保存按钮（浅色 + 深色）', () => {
   assert.ok(popupCss.includes('body[data-theme="dark"] .card'), '深色主题缺卡片适配');
 });
 
-/* ---------------- 2. 档位图标照 XVM ---------------- */
+/* ---------------- 2. 档位图标 ---------------- */
 console.log('\n[2] 档位图标（🌱 正常 / 🚀 飙升 / 🔥 爆款）');
 
 t('heatTier：爆款 🔥 红 / 飙升 🚀 橙 / 正常 🌱 灰', () => {
@@ -72,7 +72,7 @@ t('弹窗与设置页说明同步新图标', () => {
 });
 
 /* ---------------- 3. 面板四边拉伸 + 底部小条 ---------------- */
-console.log('\n[3] 面板拉伸（扒 XVM）');
+console.log('\n[3] 面板拉伸');
 
 t('设置：rankW/rankH 默认 null，越界夹紧', () => {
   assert.ok(settings.includes('rankW: null') && settings.includes('rankH: null'), '缺默认值');
@@ -80,7 +80,7 @@ t('设置：rankW/rankH 默认 null，越界夹紧', () => {
   assert.ok(settings.includes("Math.min(800, Math.max(170, Math.round(raw.rankH)))"), '高度夹紧缺失');
 });
 
-t('content.js：拉伸手柄（v1.9.31 照 XVM：右缘竖条 + 底缘横条在面板内，左/上隐形热区）+ 尺寸应用', () => {
+t('content.js：拉伸手柄（v1.9.31：右缘竖条 + 底缘横条在面板内，左/上隐形热区）+ 尺寸应用', () => {
   assert.ok(content.includes("['l', 'r', 't', 'b'].forEach"), '缺四边热区');
   assert.ok(content.includes('function installRankResize'), '缺拉伸安装');
   assert.ok(content.includes('function applyRankSize'), '缺尺寸应用');
@@ -91,7 +91,7 @@ t('content.js：拉伸手柄（v1.9.31 照 XVM：右缘竖条 + 底缘横条在�
   assert.ok(!content.includes("className = 'rbar'"), '旧的悬浮小条应已移除');
 });
 
-t('CSS：手柄外观照 XVM（3×28 竖条 / 28×3 横条，悬停面板浮橙）', () => {
+t('CSS：手柄外观（3×28 竖条 / 28×3 横条，悬停面板浮橙）', () => {
   assert.ok(content.includes('.rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }'), '左热区缺失');
   assert.ok(content.includes('.rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }'), '上热区缺失');
   assert.ok(content.includes('width: 3px; height: 28px;'), '右侧竖条手柄缺失');

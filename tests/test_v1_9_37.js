@@ -52,7 +52,7 @@ function slice(src, from, to) {
 const visibleBlock = slice(content, '  function rankArticleVisible(art) {',
   '  // 弹窗冻结（v1.9.37）');
 const maskedBlock = slice(content, '  // 弹窗冻结（v1.9.37）',
-  '  // DOM 兜底（扒 XVM getTweetDataForArticle）');
+  '  // DOM 兜底');
 const ctx = {
   console,
   document: { body: {} },

@@ -1,4 +1,4 @@
-/* v1.9.31 回归测试：面板 UI 逐像素照抄 XVM + 数据覆盖根因修复
+/* v1.9.31 回归测试：面板 UI 全面重做 + 数据覆盖根因修复
  *  ① UI：标题「本页热点」、去计数/折叠/底部说明、› 贴边按钮、手柄进面板内、列表固定高度、5px 滚动条
  *  ② 数据：inject.js walk 命中推文后继续下沉（引用推文/转推原文不再漏采）；
  *     push 去重放行带浏览量的更新（先无 views 后有 views 的推文不再整条缺席）
@@ -101,9 +101,9 @@ t('push：同一条推文先无 views 再带 views 到达 → 更新被放行（
   assert.ok(last.items && last.items.some((it) => it.id === '9' && it.views === 1234), '带 views 的更新被去重拦截');
 });
 
-console.log('\n[2] 面板 UI 照 XVM');
+console.log('\n[2] 面板 UI');
 
-t('标题照 XVM：🔥 本页热点；计数 / 折叠按钮 / 底部说明全部移除', () => {
+t('标题：🔥 本页热点；计数 / 折叠按钮 / 底部说明全部移除', () => {
   assert.ok(content.includes('🔥 本页热点'), '标题应为「本页热点」');
   assert.ok(!content.includes('本页热门</span>'), '旧标题残留');
   assert.ok(!content.includes("querySelector('.cnt')"), '计数残留');
@@ -111,16 +111,16 @@ t('标题照 XVM：🔥 本页热点；计数 / 折叠按钮 / 底部说明全�
   assert.ok(!content.includes('按平均每小时浏览排序'), '底部说明文字残留');
 });
 
-t('头部按钮组照 XVM：⋮⋮ + › 贴边开关 + 标题 + ↺ + ⚙ + ✕', () => {
+t('头部按钮组：⋮⋮ + › 贴边开关 + 标题 + ↺ + ⚙ + ✕', () => {
   assert.ok(content.includes('<span class="grip">⋮⋮</span>'));
   assert.ok(content.includes('data-act="edge"'), '缺 › 贴边开关按钮');
-  assert.ok(content.indexOf('data-act="edge"') < content.indexOf('🔥 本页热点'), '› 应在标题前（XVM 顺序）');
+  assert.ok(content.indexOf('data-act="edge"') < content.indexOf('🔥 本页热点'), '› 应在标题前');
   assert.ok(content.includes('data-act="back"'), '缺 ↺ 返回按钮');
   assert.ok(content.includes('data-act="set"'), '缺 ⚙ 设置按钮');
   assert.ok(content.includes('data-act="close"'), '缺 ✕ 关闭按钮');
 });
 
-t('updateRankEdgeBtn / toggleRankEdge：贴边开关的三态行为（照 XVM setLeaderboardEdgeToggleState）', () => {
+t('updateRankEdgeBtn / toggleRankEdge：贴边开关的三态行为', () => {
   assert.ok(content.includes('function updateRankEdgeBtn'));
   assert.ok(content.includes('function toggleRankEdge'));
   assert.ok(content.includes("b.textContent = rankDock ? '‹' : '›';"), '贴边态应显示 ‹');
@@ -129,7 +129,7 @@ t('updateRankEdgeBtn / toggleRankEdge：贴边开关的三态行为（照 XVM se
   assert.ok(content.includes("act === 'edge'"), '点击委托缺 edge 分支');
 });
 
-t('底部小条移进面板内（照 XVM .xvm-lb-resize-v）：悬浮 rbar 删除，手柄在 .rk 内', () => {
+t('底部小条移进面板内：悬浮 rbar 删除，手柄在 .rk 内', () => {
   assert.ok(!content.includes("className = 'rbar'"), '旧悬浮小条残留');
   assert.ok(!content.includes('function syncRankBar'), 'syncRankBar 残留');
   const css = content.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
@@ -141,26 +141,26 @@ t('底部小条移进面板内（照 XVM .xvm-lb-resize-v）：悬浮 rbar 删�
   assert.ok(css.includes('.rk:hover .rsz-b::before') && css.includes('.rk:hover .rsz-r::before'), '悬停浮橙缺失');
 });
 
-t('列表固定高度（照 XVM applyLeaderboardHeight）：条目少时面板不缩水', () => {
+t('列表固定高度：条目少时面板不缩水', () => {
   assert.ok(content.includes('rankListEl.style.height = listH + \'px\';'));
   assert.ok(content.includes('Math.max(120,'), '最小列表高度 120 缺失');
   const css = content.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
   assert.ok(!css.includes('max-height: 300px'), 'CSS 旧 max-height 应删除');
 });
 
-t('滚动条照 XVM：5px 常显', () => {
+t('滚动条：5px 常显', () => {
   const css = content.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
   assert.ok(css.includes('.list::-webkit-scrollbar { width: 5px; }'));
   assert.ok(css.includes('.list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2);'));
 });
 
-t('面板默认宽度 280（照 XVM LB_DEFAULT_WIDTH）', () => {
+t('面板默认宽度 280', () => {
   const css = content.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
   assert.ok(/\.rk \{[^}]*width: 280px/.test(css), '默认宽度不是 280');
   assert.ok(content.includes('return { width: 280, height: 200'), 'rankRect 兜底宽度未同步');
 });
 
-t('拉伸中 .resizing 高亮手柄（照 XVM xvm-lb-resizing）', () => {
+t('拉伸中 .resizing 高亮手柄', () => {
   assert.ok(content.includes("rankWrap.classList.add('resizing')"));
   assert.ok(content.includes("rankWrap.classList.remove('resizing')"));
   assert.ok(/\.rk\.dragging, \.rk\.resizing/.test(content));

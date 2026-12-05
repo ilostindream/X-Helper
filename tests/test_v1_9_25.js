@@ -30,36 +30,36 @@ function normSettings(raw) {
   return vm.runInContext('window.XAM.settings.normSettings(' + json + ')', ctx);
 }
 
-/* ---------------- 1. 面板视觉（照 XVM 暖沙色） ---------------- */
+/* ---------------- 1. 面板视觉（暖沙色） ---------------- */
 console.log('\n[1] 两个浮动面板的暖沙视觉');
 
-t('RANK_CSS 用 XVM 暖沙底 #fffcf6 / 14px 圆角 / 暖棕描边', () => {
-  assert.ok(src.includes("const XVM_BG = '#fffcf6'"), '缺少 XVM_BG 常量');
+t('RANK_CSS 用暖沙底 #fffcf6 / 14px 圆角 / 暖棕描边', () => {
+  assert.ok(src.includes("const PANEL_BG = '#fffcf6'"), '缺少 PANEL_BG 常量');
   const m = src.match(/const RANK_CSS = `([\s\S]*?)`;/);
   assert.ok(m, '找不到 RANK_CSS');
-  assert.ok(m[1].includes('background: ${XVM_BG}'), '榜单未用暖沙底');
+  assert.ok(m[1].includes('background: ${PANEL_BG}'), '榜单未用暖沙底');
   assert.ok(m[1].includes('border-radius: 14px'), '榜单圆角不是 14px');
-  assert.ok(m[1].includes('border: 1px solid ${XVM_BORDER}'), '榜单描边未用暖棕');
+  assert.ok(m[1].includes('border: 1px solid ${PANEL_BORDER}'), '榜单描边未用暖棕');
 });
 
-t('RANK_CSS 行高 24px / 字号 12px / 标题 11px（照 XVM 密度）', () => {
+t('RANK_CSS 行高 24px / 字号 12px / 标题 11px（高密度）', () => {
   const m = src.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
   assert.ok(/\.row \{[^}]*height: 24px/.test(m), '行高不是 24px');
   assert.ok(m.includes('font-size: 12px; line-height: 1.35'), '面板字号不是 12px');
   assert.ok(/\.ttl \{[^}]*font-size: 11px/.test(m), '标题字号不是 11px');
-  // v1.9.31 起列表高度由 JS 固定套用（照 XVM applyLeaderboardHeight），CSS 不再有 max-height
+  // v1.9.31 起列表高度由 JS 固定套用，CSS 不再有 max-height
   assert.ok(src.includes('rankListEl.style.height = listH + \'px\';'), '列表固定高度未由 JS 套用');
 });
 
-t('RANK_CSS 图标按钮 22px + 暖橙悬停（照 XVM .xvm-lb-action）', () => {
+t('RANK_CSS 图标按钮 22px + 暖橙悬停', () => {
   const m = src.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
   assert.ok(/button\.act \{[^}]*width: 22px; height: 22px/.test(m), '按钮不是 22px');
   assert.ok(m.includes('button.act:hover { background: rgba(191,90,42,.14)'), '悬停底色不是暖橙');
 });
 
-t('榜单标题栏有 ⋮⋮ 握把 + 🔥 标题（照 XVM）', () => {
+t('榜单标题栏有 ⋮⋮ 握把 + 🔥 标题', () => {
   assert.ok(src.includes('<span class="grip">⋮⋮</span>'), '缺少握把');
-  // v1.9.31 标题照 XVM 改为「本页热点」，并去掉折叠按钮（XVM 没有）
+  // v1.9.31 标题改为「本页热点」，并去掉折叠按钮
   assert.ok(src.includes('🔥 本页热点'), '标题未改');
   assert.ok(!src.includes('data-act="fold"'), '折叠按钮应已移除');
 });
@@ -67,7 +67,7 @@ t('榜单标题栏有 ⋮⋮ 握把 + 🔥 标题（照 XVM）', () => {
 t('今日活跃面板同样换暖沙底，且暗色分支已移除', () => {
   const m = src.match(/const PANEL_CSS = `([\s\S]*?)`;/);
   assert.ok(m, '找不到 PANEL_CSS');
-  assert.ok(m[1].includes('background: ${XVM_BG}'), '今日活跃未用暖沙底');
+  assert.ok(m[1].includes('background: ${PANEL_BG}'), '今日活跃未用暖沙底');
   assert.ok(!/\.wrap\[data-theme="dark"\]/.test(m[1]), '今日活跃仍有暗色覆盖');
   assert.ok(!/\.rk\[data-theme="dark"\]/.test(src), '榜单仍有暗色覆盖');
 });
@@ -75,7 +75,7 @@ t('今日活跃面板同样换暖沙底，且暗色分支已移除', () => {
 /* ---------------- 2. 徽章阈值与样式 ---------------- */
 console.log('\n[2] 流速勋章阈值 / 徽章样式');
 
-t('heatTier 读设置、三档图标（v1.9.28 照 XVM 对调）', () => {
+t('heatTier 读设置、三档图标（v1.9.28 对调）', () => {
   assert.ok(src.includes('const rise = (typeof S.heatRise === \'number\''), '未读 heatRise');
   assert.ok(src.includes('let hot = (typeof S.heatHot === \'number\''), '未读 heatHot');
   assert.ok(src.includes("if (vph >= hot) return { icon: '🔥'"), '爆款档不是 🔥');
@@ -247,7 +247,7 @@ t('设置页仍保留流速勋章 / 速度榜 / 内容屏蔽 / 流速过滤卡�
   });
 });
 
-t('设置页 AI 卡片补服务商预设（扒 XVM AI 页签，不动生成链路）', () => {
+t('设置页 AI 卡片补服务商预设（不动生成链路）', () => {
   assert.ok(optionsHtml.includes('id="aiPreset"'), '缺服务商预设下拉');
   const optionsJs = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
   assert.ok(optionsJs.includes('AI_PRESETS'), '缺预设表');

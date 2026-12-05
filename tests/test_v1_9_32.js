@@ -1,4 +1,4 @@
-/* v1.9.32 回归测试：「今日活跃」面板移植本页热点全套骨架
+/* v1.9.32 回归测试：「今日活跃」面板复用本页热点全套骨架
  *  ① settings：panelEdgeHide / panelPosFree / panelHiddenEdge / panelH 归一化与夹紧
  *  ② content：PANEL_CSS 新样式（握把/贴边按钮/act 按钮/拉伸手柄/贴边态）、
  *     头部 markup、点击委托 closest、会话内关闭不因无关设置变更复活
@@ -123,7 +123,7 @@ t('贴边开关：panelEdgeHide=false 会写回并广播', async () => {
 
 console.log('\n[2] 面板结构与样式（content.js 源断言）');
 
-t('头部照 XVM：⋮⋮ 握把 + › 贴边开关 + 标题 + 日期 + ▾ 收起 + ✕ 关闭', () => {
+t('头部：⋮⋮ 握把 + › 贴边开关 + 标题 + 日期 + ▾ 收起 + ✕ 关闭', () => {
   const m = content.match(/wrap\.innerHTML = `([\s\S]*?)`;/);
   assert.ok(m, '找不到面板 markup');
   const html = m[1];

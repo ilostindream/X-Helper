@@ -14,7 +14,7 @@
 
   const SRC = '__XAM_TWEETS__';
   const DIAG = '__XAM_DIAG__';
-  // graphql + v1.1 + v2 全覆盖（借鉴「互关标记 for X」的实现，它在时间线上实测有效）
+  // graphql + v1.1 + v2 全覆盖（时间线上实测有效）
   const API_RE = /\/i\/api\/(graphql|1\.1|2)\//i;
   const MAX_DEPTH = 20;
   const SEEN_CAP = 40000;
@@ -93,7 +93,7 @@
       fc: followersOf(ur),
       rel: relOf(ur),
       views: viewsOf(t),
-      // —— 媒体备份（借鉴 MediaHarvest / X Content Backup Tool）——
+      // —— 媒体备份 ——
       media: mediaOf(L),
       counts: countsOf(L, t),
       txt: typeof L.full_text === 'string' ? L.full_text : '',
@@ -210,7 +210,7 @@
 
   // 关注关系：following = 我关注了TA，followed_by = TA关注了我。
   // 【根因修复】新版 GraphQL 用户对象的关系字段在 relationship_perspectives 里
-  // （借鉴「互关标记 for X」的 readUser），此前漏扫该位置导致标记永远无数据。
+  // 此前漏扫该位置导致标记永远无数据。
   // 【v1.9.62】known 只表示「该对象确实给出了至少一个显式关系布尔」，
   // 绝不代表「缺失的字段可以按 false 解读」。X 会省略 false 布尔，但也会在
   // 精简用户对象里整个不请求关系字段——两者从数据上无法区分，因此：
@@ -288,10 +288,10 @@
     if (node.rest_id && L && typeof L.full_text === 'string') {
       const it = pickTweet(node);
       if (it) out.push(it);
-      // 命中后继续下沉（照 XVM scanForTweets 全量递归）：引用推文在
+      // 命中后继续下沉（全量递归）：引用推文在
       // quoted_status_result 里、转推原文在 legacy.retweeted_status_result 里、
       // 会话串的上下文推文也在同级 result 里，提前 return 会整条漏采，
-      // 热榜上「XVM 有我们没有」的推文大多卡在这里。归因不会错：
+      // 热榜上「榜单有我们没有」的推文大多卡在这里。归因不会错：
       // pickTweet 取的是该推文节点自己的作者与时间
     }
 

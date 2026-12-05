@@ -1,4 +1,4 @@
-/* v1.9.22 回归：流速过滤（XVM Pro rate-filter）+ 内容屏蔽（XVM Pro content-filter） */
+/* v1.9.22 回归：流速过滤 + 内容屏蔽 */
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
@@ -73,7 +73,7 @@ vm.createContext(ctx2);
 vm.runInContext(sandbox + slice + '\n;globalThis.CF = { cfClassify, cfMatchRule, cfNormRule, cfActiveRules, cfTelegramFunnel, cfShortSymbolSpam, cfWhitelisted, setS: (s) => { S = s; } };', ctx2);
 CF = ctx2.CF;
 
-t('内置规则包与 XVM bootstrap-rules.json 同构（5 条规则、三级放行）', () => {
+t('内置规则包 5 条规则三级放行同构（5 条规则、三级放行）', () => {
   const extRules = 'C:/Users/Administrator/AppData/Local/Microsoft/Edge/User Data/Default/Extensions/dkplofpecmjmbhgjgleeflcnfgfkdfpd/1.18.17_0/src/premium/content-filter/bootstrap-rules.json';
   let ref = null;
   try { ref = JSON.parse(fs.readFileSync(extRules, 'utf8')); } catch (e) { /* 参考文件不在就跳过对比 */ }
@@ -142,7 +142,7 @@ t('短符号垃圾：表情网格命中、正常中文短评不命中', () => {
 
 /* ---------- 3. content.js 静态断言 ---------- */
 console.log('[3] 流速过滤 / 内容屏蔽接线');
-t('流速过滤：keep 规则与 XVM 一致（速率或总量任一超阈值即显示）', () => {
+t('流速过滤：keep 规则（速率或总量任一超阈值即显示）', () => {
   assert.ok(src.includes('const keep = rate > rateThr || d.v > absThr;'));
 });
 t('流速过滤：详情页主帖豁免 + 无数据不判 + cellInnerDiv 整格隐藏', () => {
@@ -150,7 +150,7 @@ t('流速过滤：详情页主帖豁免 + 无数据不判 + cellInnerDiv 整格�
   assert.ok(src.includes("if (!d || typeof d.v !== 'number' || !(d.ts > 0)) return;"));
   assert.ok(src.includes("art.closest('[data-testid=\"cellInnerDiv\"]') || art"));
 });
-t('流速过滤作用域：XVM 同款 URL 判定（lists / status / 保留段）', () => {
+t('流速过滤作用域：URL 判定（lists / status / 保留段）', () => {
   assert.ok(src.includes("if (/^\\/i\\/lists\\/[^/]+/.test(path) || /^\\/[^/]+\\/lists\\/[^/]+/.test(path)) return 'list';"));
   assert.ok(src.includes("RF_RESERVED = ['compose', 'explore', 'home', 'i', 'jobs', 'messages', 'notifications', 'search', 'settings']"));
 });

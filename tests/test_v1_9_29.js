@@ -1,9 +1,9 @@
-/* v1.9.29 回归测试：热榜数据管道照 XVM 全量重写
+/* v1.9.29 回归测试：热榜数据管道全量重写
  * 根因（用户三张对照截图钉死）：
- *   ① 速度下限钳制 0.5h → XVM 0.1h（新帖速度被砍 3~5 倍：62 浏览 9 分钟 XVM 419/h 我们 124/h）
- *   ② API 没截到的推文整条缺席 → 补 XVM DOM 兜底（analytics aria-label + time[datetime]）
+ *   ① 速度下限钳制 0.5h → 0.1h（新帖速度被砍 3~5 倍：62 浏览 9 分钟从 419/h 被砍到 124/h）
+ *   ② API 没截到的推文整条缺席 → 补 DOM 兜底（analytics aria-label + time[datetime]）
  *   ③ 引用卡取第一条 /status/ 链接串 id（出现过 -2,893 浏览）→ analytics 链接优先
- *   ④ 数字格式 1.6w/h → XVM 16.3k/h（k/M 进制）
+ *   ④ 数字格式 1.6w/h → 16.3k/h（k/M 进制）
  *   ⑤ 刷新只靠扫描（滚动中被推迟）→ 滚动 250ms 节流 + 2s 兜底
  *   ⑥ 滚出虚拟列表的推文点不了 → pageY 记忆 + 12s 等待重连
  */
@@ -23,7 +23,7 @@ function t(name, fn) {
 }
 
 /* ---------------- 1. 纯函数行为级 ---------------- */
-console.log('\n[1] 数字格式照 XVM（k/M 进制）');
+console.log('\n[1] 数字格式（k/M 进制）');
 
 function extractFn(src, name) {
   const m = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
@@ -48,10 +48,10 @@ t('fmtViews：23.1k / 1.3M / 原始个位数', () => {
   assert.strictEqual(f(-5), '0');
 });
 
-/* ---------------- 2. 采集管道（XVM 移植件齐全） ---------------- */
+/* ---------------- 2. 采集管道 ---------------- */
 console.log('\n[2] 采集管道');
 
-t('速度下限 0.1h（XVM computeScore 同款），旧 0.5h 已清除', () => {
+t('速度下限 0.1h，旧 0.5h 已清除', () => {
   assert.ok(content.includes('/ 3600000, 0.1)'), '应存在 0.1h 钳制');
   assert.ok(!content.includes('/ 3600000, 0.5)'), '0.5h 旧钳制应已删除');
 });
@@ -87,12 +87,12 @@ t('API 主通道：record() 把截获数据喂进 tweetDataStore', () => {
   assert.ok(content.includes('tweetDataStore.size > 6000'), '应有容量兜底');
 });
 
-t('显示名优先（XVM getAuthorInfo 移植）', () => {
+t('显示名优先', () => {
   assert.ok(content.includes('function rankAuthorOf('));
   assert.ok(content.includes("art.querySelector('[data-testid=\"User-Name\"]')"));
 });
 
-/* ---------------- 3. 刷新节奏（XVM 同款） ---------------- */
+/* ---------------- 3. 刷新节奏 ---------------- */
 console.log('\n[3] 刷新节奏');
 
 t('滚动 250ms 节流重渲染（capture 捕获内层滚动容器）', () => {
@@ -111,7 +111,7 @@ t('scan 不再因 handle 探测失败而跳过热榜索引', () => {
   assert.ok(content.includes('if (tid && !isAdArticle(art))') && content.includes('pageTweets.set(tid,'), 'tid 存在时仍进 pageTweets（不被 handle 缺失跳过）');
 });
 
-/* ---------------- 4. 跳转兜底（XVM pageY + waitFor） ---------------- */
+/* ---------------- 4. 跳转兜底（pageY + waitFor） ---------------- */
 console.log('\n[4] 跳转兜底');
 
 t('pageY 记忆 + 平滑滚回 + 12s MutationObserver 等待重连', () => {
@@ -125,12 +125,12 @@ t('无坐标记忆时保留原提示', () => {
   assert.ok(content.includes('该推文已滚出页面，先滚动时间线让它重新出现'));
 });
 
-/* ---------------- 5. 返回之前的滚动位置（扒 XVM） ---------------- */
+/* ---------------- 5. 返回之前的滚动位置 ---------------- */
 console.log('\n[5] 返回按钮');
 
-t('头部有 ↺ 返回按钮（SVG 照抄 XVM），默认隐藏', () => {
+t('头部有 ↺ 返回按钮，默认隐藏', () => {
   assert.ok(content.includes("'<button class=\"act back\" data-act=\"back\" title=\"返回之前的滚动位置\" hidden>'"));
-  assert.ok(content.includes('M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5'), 'SVG path 应照抄');
+  assert.ok(content.includes('M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5'), 'SVG path 应一致');
 });
 
 t('跳转时记住位置（只记第一个），pageY 兜底分支同样记忆', () => {
@@ -146,7 +146,7 @@ t('点 ↺ 平滑滚回并清连线，dropRank 重置记忆', () => {
   assert.ok(content.includes('rankSavedScrollY = null;   // 面板销毁时清掉'));
 });
 
-t('返回按钮 mousedown 不触发面板拖动（照 XVM）', () => {
+t('返回按钮 mousedown 不触发面板拖动', () => {
   assert.ok(content.includes("backBtn.addEventListener('mousedown', (e) => e.stopPropagation())"));
 });
 

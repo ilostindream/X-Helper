@@ -652,7 +652,7 @@
         if (h) return h;
       }
     }
-    // 兜底（借鉴「互关标记 for X」）：头像容器的 data-testid 自带 handle，
+    // 兜底：头像容器的 data-testid 自带 handle，
     // X 虚拟列表复用节点时也只改这个属性，链接解析失败时它依然准确
     const av = art.querySelector('[data-testid^="UserAvatar-Container-"]');
     if (av) {
@@ -1090,7 +1090,7 @@
       const hl = handle ? handle.toLowerCase() : '';
       if (hl) noteVisible(art, hl);
       // 本页推文索引（热榜跳转/预览用）：广告推文不进榜。v1.9.29 不再要求
-      // handle 探测成功——旧版在此 continue 掉的推文连热榜都不进（XVM 无此门槛）
+      // handle 探测成功——旧版在此 continue 掉的推文连热榜都不进
       const tid = tweetIdOf(art);
       if (tid && !isAdArticle(art)) {
         const tx = art.querySelector('[data-testid="tweetText"]');
@@ -1137,7 +1137,7 @@
     scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
   }
 
-  // 推文本体 id（扒 XVM getTweetIdFromArticle，v1.9.29）：analytics 链接优先。
+  // 推文本体 id（v1.9.29）：analytics 链接优先。
   // 引用卡（quoted tweet）内部也有 /status/ 链接，旧「取第一条」会串到被引用推文的
   // id —— 热榜出现过「-2,893 浏览」这种错行数据就是这个原因；analytics 链接永远
   // 属于外层本体推文。analytics 缺失时：先查内存库命中，再退回第一条链接。
@@ -1171,7 +1171,7 @@
     return '';
   }
 
-  /* ---------- 时间线增强（借鉴 BlueV / XHunt 的广受欢迎功能） ---------- */
+  /* ---------- 时间线增强 ---------- */
 
   // 颜色 + 透明度 → rgba
   function hexA(hex, a) {
@@ -1181,7 +1181,7 @@
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
 
-  // ① 账号备注色标（BlueV 同款）
+  // ① 账号备注色标
   function noteMarker(art, h) {
     let el = art.querySelector('.xam-note');
     const n = S.showNotes ? meta.notes[h] : null;
@@ -1207,18 +1207,18 @@
   }
 
   // ② 流速勋章：推文右上角显示平均每小时浏览量。
-  // v1.9.19 融合 X Viral Monitor：三档图标 + 悬停详情卡（浏览/互动/爆帖指数）。
+  // v1.9.19：三档图标 + 悬停详情卡（浏览/互动/爆帖指数）。
   // v1.9.21 图标调整（用户指定）：最高档用 🚀，中档 🔥，即 🌱/🔥/🚀。
   // 对方从 DOM 的 aria-label 抓数，我们直接用 GraphQL 截获的 views/counts，更准且零额外请求。
-  // 流速格式（扒 XVM formatVelocity，v1.9.29）：16.3k / 1.2M —— 旧版「1.6w」
-  // 是中文万进制，与 XVM 的 k 进制对不上，用户对照截图会以为数据错了
+  // 流速格式（v1.9.29）：16.3k / 1.2M —— 旧版「1.6w」
+  // 是中文万进制，k 进制对不上会让用户对照截图时以为数据错了
   function fmtVph(v) {
     if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
     if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
     return String(Math.round(v));
   }
 
-  // 浏览量格式（扒 XVM formatViews）：23.1k / 1.3M
+  // 浏览量格式：23.1k / 1.3M
   function fmtViews(n) {
     if (typeof n !== 'number' || !isFinite(n) || n <= 0) return '0';
     if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
@@ -1226,8 +1226,8 @@
     return String(n);
   }
 
-  // 档位阈值可在弹窗/设置页调（heatRise / heatHot，扒 XVM 的阈值设置）
-  // 图标映射照 XVM：正常 🌱 / 飙升 🚀 / 爆款 🔥（v1.9.28 与用户确认对调）
+  // 档位阈值可在弹窗/设置页调（heatRise / heatHot）
+  // 图标映射：正常 🌱 / 飙升 🚀 / 爆款 🔥（v1.9.28 与用户确认对调）
   function heatTier(vph) {
     const rise = (typeof S.heatRise === 'number' && S.heatRise > 0) ? S.heatRise : 100;
     let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 1000;
@@ -1237,7 +1237,7 @@
     return { icon: '🌱', color: '#536471', name: '正常' };
   }
 
-  // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15（同 X Viral Monitor 权重）
+  // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15
   // 数据缺失的项按 0 计；完全没有浏览量时返回 null（不显示指数）
   function heatScore(d, vph) {
     if (!d || typeof d.v !== 'number' || d.v <= 0) return null;
@@ -1405,8 +1405,8 @@
         }
       }
     }
-    // 0.1h 下限照 XVM computeScore：旧版 0.5h 会把 30 分钟内新帖的速度砍到
-    // 1/5 以下（62 浏览 9 分钟的帖子 XVM 显 419/h、我们只有 124/h）
+    // 0.1h 下限：旧版 0.5h 会把 30 分钟内新帖的速度砍到
+    // 1/5 以下（62 浏览 9 分钟的帖子会从 419/h 被砍到 124/h）
     const hours = Math.max((Date.now() - d.ts) / 3600000, 0.1);
     const vph = d.v / hours;
     const tier = heatTier(vph);
@@ -1419,7 +1419,7 @@
     el.className = 'xam-heat';
     el.dataset.k = key;
     el.textContent = tier.icon + txt + '/h';
-    // 两种徽章样式（扒 XVM）：pill = 胶囊实底；classic = 经典纯文字（透明底、只留颜色）
+    // 两种徽章样式：pill = 胶囊实底；classic = 经典纯文字（透明底、只留颜色）
     if (S.badgeStyle === 'classic') {
       el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0;' +
         'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
@@ -1446,7 +1446,7 @@
     }
   }
 
-  /* ---------- 附加功能（扒 XVM 关于页）：复制为 Markdown / 显示书签数 / 回车发送回复 ----------
+  /* ---------- 附加功能：复制为 Markdown / 显示书签数 / 回车发送回复 ----------
    * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份、海报等功能完全独立，
    * 不接管任何现有按钮的点击，只做「新增」。
    */
@@ -1651,7 +1651,7 @@
     for (let i = 0; i < nodes.length; i++) nodes[i].remove();
   }
 
-  /* ---------- 书签文件夹菜单（扒 XVM bookmark-menu.js） ----------
+  /* ---------- 书签文件夹菜单 ----------
    * 悬停推文书签按钮 → 列出全部书签文件夹、勾出这条推文已在哪些文件夹、可直接新建文件夹。
    * 数据走 X 自己的 GraphQL（与页面同源、带 Cookie），文件夹列表缓存在扩展存储里，菜单秒开。
    * ⚠ 书签文件夹是 X Premium 功能；无权限时 X 返回 403/空列表，菜单会明确提示而不是静默失败。
@@ -2154,7 +2154,7 @@
     }
   }
 
-  // 正在浏览该文件夹页时 X 不会自动刷新，重载一次才看得到最新结果（与 XVM 同做法）
+  // 正在浏览该文件夹页时 X 不会自动刷新，重载一次才看得到最新结果
   function bkMaybeReloadFolderPage(folderId) {
     const m = /^\/i\/bookmarks\/(\d+)/.exec(location.pathname);
     if (!m || m[1] !== String(folderId)) return;
@@ -2294,15 +2294,15 @@
     }
   }
 
-  /* ---------- ④ 本页热门排行榜（借鉴 X Viral Monitor 的 leaderboard） ----------
+  /* ---------- ④ 本页热门排行榜 ----------
    * 数据：当前页面 DOM 里的推文 × meta.heat（浏览量/发布时间/互动数）
    * 排序：平均每小时浏览量。点击行跳到该推文。
    */
 
   let pageTweets = new Map();          // id -> { el, text, handle }
-  // 内存级推文数据库（扒 XVM tweetDataStore，v1.9.29）：API 截获（inject.js）是主通道，
+  // 内存级推文数据库（v1.9.29）：API 截获（inject.js）是主通道，
   // DOM 兜底（analytics aria-label）也会写入。旧版热榜只认 meta.heat 且要求
-  // handle 探测成功，API 没截到的推文整条缺席——这就是「XVM 榜上更多」的根因
+  // handle 探测成功，API 没截到的推文整条缺席——这就是「榜上条数偏少」的根因
   const tweetDataStore = new Map();    // id -> { id, handle, views, ts, text }
   let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null;
   let rankClosed = false, rankTimer = null, lastShowRank = null, rankResize = null;
@@ -2326,14 +2326,14 @@
     return Math.min(max, Math.max(min, Math.round(n)));
   }
 
-  /* v1.9.25 面板视觉整体照扒 X Viral Monitor：暖沙奶油底 + 暖棕文字 + 22px 图标按钮。
-   * 固定浅色（不再跟随 X 深浅色），与 XVM 弹窗观感一致。 */
-  const XVM_BG = '#fffcf6', XVM_BORDER = 'rgba(86,60,34,.18)', XVM_TEXT = '#24180f',
-    XVM_MUTED = '#6e5b4d', XVM_ACCENT = '#bf5a2a';
+  /* v1.9.25 面板视觉：暖沙奶油底 + 暖棕文字 + 22px 图标按钮。
+   * 固定浅色（不再跟随 X 深浅色），观感统一。 */
+  const PANEL_BG = '#fffcf6', PANEL_BORDER = 'rgba(86,60,34,.18)', PANEL_TEXT = '#24180f',
+    PANEL_MUTED = '#6e5b4d', PANEL_ACCENT = '#bf5a2a';
   const RANK_CSS = `
 :host { all: initial; }
-.rk { position: relative; width: 280px; border-radius: 14px; overflow: hidden; background: ${XVM_BG}; color: ${XVM_TEXT};
-  border: 1px solid ${XVM_BORDER};
+.rk { position: relative; width: 280px; border-radius: 14px; overflow: hidden; background: ${PANEL_BG}; color: ${PANEL_TEXT};
+  border: 1px solid ${PANEL_BORDER};
   box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
   font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px; line-height: 1.35; text-align: left; }
@@ -2343,13 +2343,13 @@
   border-bottom: 1px solid rgba(86,60,34,.14);
   background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0)); }
 .grip { font-size: 10px; color: #9b877a; letter-spacing: -1px; flex: 0 0 auto; }
-/* 贴边开关按钮（照 XVM .xvm-lb-edge-toggle）：贴边功能开启时才显示 */
+/* 贴边开关按钮：贴边功能开启时才显示 */
 button.edge { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
   width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
   background: rgba(191,90,42,.10); color: #8f3d17;
   font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
 button.edge:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
-.ttl { flex: 1; min-width: 0; font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em;
+.ttl { flex: 1; min-width: 0; font-weight: 700; font-size: 11px; color: ${PANEL_MUTED}; letter-spacing: .02em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
   padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
@@ -2358,7 +2358,7 @@ button.act { display: inline-flex; align-items: center; justify-content: center;
 button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
 button.act:active { transform: translateY(1px); }
 button.act svg { display: block; width: 16px; height: 16px; }
-/* 返回之前位置按钮（扒 XVM .xvm-lb-back）：跳转到榜单推文后才出现 */
+/* 返回之前位置按钮：跳转到榜单推文后才出现 */
 button.act.back { color: #bf5a2a; }
 button.act.back:hover { background: rgba(191,90,42,.14); color: #8f3d17; }
 button.act[hidden] { display: none; }
@@ -2372,13 +2372,13 @@ button.act[hidden] { display: none; }
   font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 600; }
 .ico { flex: 0 0 auto; font-size: 11.5px; }
 .pv { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3a2b1f; font-size: 11.5px; }
-.usr { flex: 0 0 auto; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ${XVM_TEXT}; font-weight: 500; font-size: 12px; }
-.vw { flex: 0 0 auto; font-size: 10px; color: ${XVM_MUTED}; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usr { flex: 0 0 auto; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ${PANEL_TEXT}; font-weight: 500; font-size: 12px; }
+.vw { flex: 0 0 auto; font-size: 10px; color: ${PANEL_MUTED}; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vel { flex: 0 0 auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.vel.t1 { color: #c23c1c; } .vel.t2 { color: ${XVM_ACCENT}; } .vel.t3 { color: #177638; }
-.empty { padding: 10px 12px; color: ${XVM_MUTED}; font-size: 11px; }
-/* 拉伸手柄（照 XVM .xvm-lb-resize / -v）：右侧竖条 + 底部横条都在面板内，
-   平时浅灰、悬停面板浮现橙色；左/上保留 6px 隐形热区（功能不缩水但视觉与 XVM 一致） */
+.vel.t1 { color: #c23c1c; } .vel.t2 { color: ${PANEL_ACCENT}; } .vel.t3 { color: #177638; }
+.empty { padding: 10px 12px; color: ${PANEL_MUTED}; font-size: 11px; }
+/* 拉伸手柄：右侧竖条 + 底部横条都在面板内，
+   平时浅灰、悬停面板浮现橙色；左/上保留 6px 隐形热区（功能不缩水） */
 .rsz { position: absolute; z-index: 6; touch-action: none; user-select: none; }
 .rsz-r { right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
 .rsz-b { bottom: 0; left: 0; right: 0; height: 12px; cursor: ns-resize; }
@@ -2396,13 +2396,13 @@ button.act[hidden] { display: none; }
 .hd button.act, .hd button.edge { cursor: pointer; }
 .rk.docked { border-radius: 10px; }
 /* 连线选中行 */
-.row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px ${XVM_ACCENT}; border-radius: 6px; }
+.row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px ${PANEL_ACCENT}; border-radius: 6px; }
 .row.sel:hover { background: rgba(191,90,42,.18); }
 /* 设置面板（shadow 内 fixed 定位，挂在榜单旁） */
-.setp { position: fixed; z-index: 3; width: 254px; padding: 10px 12px 8px; background: ${XVM_BG};
-  border: 1px solid ${XVM_BORDER}; border-radius: 12px;
+.setp { position: fixed; z-index: 3; width: 254px; padding: 10px 12px 8px; background: ${PANEL_BG};
+  border: 1px solid ${PANEL_BORDER}; border-radius: 12px;
   box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
-  font-family: inherit; font-size: 12px; color: ${XVM_TEXT}; }
+  font-family: inherit; font-size: 12px; color: ${PANEL_TEXT}; }
 .shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
 .sttl { font-weight: 700; font-size: 12px; }
 .ssec { font-weight: 700; font-size: 11.5px; margin: 9px 0 4px; }
@@ -2413,8 +2413,8 @@ button.act[hidden] { display: none; }
 .slab small { display: block; opacity: .55; font-size: 10px; font-weight: 400; white-space: normal; }
 .setp input[type="number"] { width: 54px; border: 1px solid rgba(86,60,34,.32); border-radius: 6px; padding: 2px 6px;
   font: inherit; background: transparent; color: inherit; }
-.setp input[type="checkbox"] { accent-color: ${XVM_ACCENT}; margin: 0; flex: 0 0 auto; }
-.shint { opacity: .55; font-size: 10px; margin-top: 8px; color: ${XVM_MUTED}; }
+.setp input[type="checkbox"] { accent-color: ${PANEL_ACCENT}; margin: 0; flex: 0 0 auto; }
+.shint { opacity: .55; font-size: 10px; margin-top: 8px; color: ${PANEL_MUTED}; }
 `;
 
   function rankPosResolved() {
@@ -2441,10 +2441,10 @@ button.act[hidden] { display: none; }
     rankHost.style.cssText = RANK_BASE_CSS + 'left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px;';
   }
 
-  /* ---------- 面板尺寸（拉伸手柄照 XVM：右缘竖条 + 底缘横条；左/上隐形热区） ---------- */
+  /* ---------- 面板尺寸（拉伸手柄：右缘竖条 + 底缘横条；左/上隐形热区） ---------- */
 
-  // 把记忆的尺寸套到面板上：宽度作用在 .rk；高度换算成列表**固定高度**（照 XVM
-  // applyLeaderboardHeight：列表高度恒定，条目少时面板不缩水）
+  // 把记忆的尺寸套到面板上：宽度作用在 .rk；高度换算成列表**固定高度**，
+  // 列表高度恒定，条目少时面板不缩水
   function applyRankSize() {
     if (!rankWrap || !rankListEl) return;
     rankWrap.style.width = S.rankW ? S.rankW + 'px' : '';
@@ -2654,11 +2654,11 @@ button.act[hidden] { display: none; }
     rankWrap.className = 'rk';
     rankWrap.setAttribute('data-theme', detectTheme());
     rankWrap.innerHTML =
-      // 头部照 XVM .xvm-lb-head：⋮⋮ 握把 + › 贴边开关 + 标题 + ↺ 返回 + ⚙ 设置 + ✕ 关闭
+      // 头部：⋮⋮ 握把 + › 贴边开关 + 标题 + ↺ 返回 + ⚙ 设置 + ✕ 关闭
       '<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span>' +
       '<button class="edge" data-act="edge" type="button" title="贴边隐藏">›</button>' +
       '<span class="ttl">🔥 本页热点</span>' +
-      // 返回之前位置（扒 XVM savedScrollY + .xvm-lb-back，SVG 原样照抄）：跳转榜单推文后才出现
+      // 返回之前位置：跳转榜单推文后才出现
       '<button class="act back" data-act="back" title="返回之前的滚动位置" hidden>' +
       '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
       '<button class="act" data-act="set" title="热度榜设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>' +
@@ -2667,7 +2667,7 @@ button.act[hidden] { display: none; }
     rankRoot.appendChild(st);
     rankRoot.appendChild(rankWrap);
     rankListEl = rankWrap.querySelector('.list');
-    // 拉伸热区（扒 XVM 面板拉伸）：r/b 是可见手柄，l/t 是隐形热区
+    // 拉伸热区：r/b 是可见手柄，l/t 是隐形热区
     ['l', 'r', 't', 'b'].forEach((d) => {
       const h = document.createElement('div');
       h.className = 'rsz rsz-' + d;
@@ -2676,7 +2676,7 @@ button.act[hidden] { display: none; }
     });
     installRankResize();
     updateRankEdgeBtn();
-    // 返回按钮：按住不能触发面板拖动（扒 XVM installLeaderboardBackButton）
+    // 返回按钮：按住不能触发面板拖动
     const backBtn = rankWrap.querySelector('[data-act="back"]');
     if (backBtn) backBtn.addEventListener('mousedown', (e) => e.stopPropagation());
     rankWrap.addEventListener('click', (e) => {
@@ -2836,7 +2836,7 @@ button.act[hidden] { display: none; }
     }, { passive: true });
   }
 
-  /* 贴边开关按钮（照 XVM .xvm-lb-edge-toggle / setLeaderboardEdgeToggleState）：
+  /* 贴边开关按钮：
    * 贴边功能关着时隐藏；已贴边显示 ‹（点击展开），未贴边显示 ›（点击贴到右边收起） */
   function updateRankEdgeBtn() {
     if (!rankWrap) return;
@@ -2964,7 +2964,7 @@ button.act[hidden] { display: none; }
     document.head.appendChild(stl);
   }
 
-  // —— 返回之前的滚动位置（扒 XVM savedScrollY，v1.9.29）——
+  // —— 返回之前的滚动位置（v1.9.29）——
   // 跳转榜单推文时记住当前位置（只记第一个，按返回键前不覆盖），点 ↺ 平滑滚回
   let rankSavedScrollY = null;
   function rankBackVisible(v) {
@@ -2984,7 +2984,7 @@ button.act[hidden] { display: none; }
   }
 
   // 点击榜单行：滚动到推文并画连线（替代旧的纯高亮闪烁）
-  // v1.9.29 补 XVM 的 pageY 兜底：推文被虚拟列表回收时，按采集时记忆的页面
+  // v1.9.29 补 pageY 兜底：推文被虚拟列表回收时，按采集时记忆的页面
   // 坐标滚回去，并挂 MutationObserver 最多等 12s，等 X 重新渲染出来再连线
   function jumpToTweet(id, rowEl) {
     const rec = pageTweets.get(String(id));
@@ -3036,7 +3036,7 @@ button.act[hidden] { display: none; }
     rankTimer = setTimeout(() => { rankTimer = null; renderRank(); }, 250);
   }
 
-  // 刷新节奏照 XVM（v1.9.29）：滚动节流 250ms + 每 2s 兜底重渲染。旧版只靠
+  // 刷新节奏（v1.9.29）：滚动节流 250ms + 每 2s 兜底重渲染。旧版只靠
   // 扫描触发，而扫描在滚动中会被主动推迟（虚拟列表保护），导致滚动时热榜
   // 又慢又不全；capture 捕获内层滚动容器，2s 定时兜底让速度/排名随时间前进
   let rankLbTick = false;
@@ -3060,7 +3060,7 @@ button.act[hidden] { display: none; }
     if (segs.length >= 2 && (segs[1] || '').toLowerCase() === 'status') { rankLastRealType = 'detail'; return 'detail'; }
     // X 的浮层路由：回复/发帖弹窗会把地址临时改成 /compose/post?in_reply_to=…，
     // 点时间线推文弹详情会变成 /i/web/status/<id>——底层页面其实没换。
-    // 沿用最近一次真实页面类型，否则弹窗一开热榜就整块消失、回复完才回来（XVM 无此问题）
+    // 沿用最近一次真实页面类型，否则弹窗一开热榜就整块消失、回复完才回来
     if (seg0 === 'compose' || /^\/i\/web\/status(\/|$)/.test(location.pathname)) return rankLastRealType;
     if (['settings', 'messages', 'notifications', 'intent'].indexOf(seg0) !== -1) return null;
     if (seg0 === 'i') { rankLastRealType = 'list'; return 'list'; }   // 其余 /i/*（列表、设置等）按列表页
@@ -3072,8 +3072,8 @@ button.act[hidden] { display: none; }
     return !!t && S.rankScopes && S.rankScopes[t] !== false;
   }
 
-  // —— 采集三件套（扒 XVM，v1.9.29）——
-  // 隐藏判定（对应 XVM isLeaderboardArticleHidden）：被自家流速过滤隐藏、
+  // —— 采集三件套（v1.9.29）——
+  // 隐藏判定：被自家流速过滤隐藏、
   // 或整格 display:none 的推文不进榜
   function isRankArticleHidden(art) {
     if (art.dataset && art.dataset.xamRate === '1') return true;
@@ -3129,8 +3129,8 @@ button.act[hidden] { display: none; }
     return timelineSeen;                       // 时间线 article 全被遮挡 → 弹窗遮挡中
   }
 
-  // DOM 兜底（扒 XVM getTweetDataForArticle）：API 没截到的推文，从 analytics
-  // 链接的 aria-label 读精确浏览量、time[datetime] 读发布时间。XVM 榜上那些
+  // DOM 兜底：API 没截到的推文，从 analytics
+  // 链接的 aria-label 读精确浏览量、time[datetime] 读发布时间。榜上那些
   // 「我们没有」的推文就是靠这条路进榜的；结果也写回内存库供复用
   function rankDataForArticle(art, id) {
     const api = tweetDataStore.get(id);
@@ -3163,7 +3163,7 @@ button.act[hidden] { display: none; }
     return rec;
   }
 
-  // 显示名 / @handle（扒 XVM getAuthorInfo）：显示名对人眼更友好
+  // 显示名 / @handle：显示名对人眼更友好
   function rankAuthorOf(art) {
     const un = art.querySelector('[data-testid="User-Name"]');
     let display = '', handle = '';
@@ -3179,8 +3179,8 @@ button.act[hidden] { display: none; }
     return { display: display, handle: handle };
   }
 
-  // 本页推文采集（扒 XVM collectRanked）：DOM 里的推文 × 内存库（API 主通道 +
-  // DOM 兜底），流速 = 浏览量 / 存在时长，0.1h 下限与 XVM 一致
+  // 本页推文采集：DOM 里的推文 × 内存库（API 主通道 +
+  // DOM 兜底），流速 = 浏览量 / 存在时长，0.1h 下限
   const rankItemMeta = new Map();   // id -> { pageY }（滚出虚拟列表后按坐标滚回）
   function collectRanked() {
     const out = [];
@@ -3197,7 +3197,7 @@ button.act[hidden] { display: none; }
       const d = rankDataForArticle(art, id);
       if (!d) continue;
       seen.add(id);
-      const hours = Math.max((Date.now() - d.ts) / 3600000, 0.1);   // XVM 同款 0.1h 下限
+      const hours = Math.max((Date.now() - d.ts) / 3600000, 0.1);   // 0.1h 下限
       const rec = pageTweets.get(id);
       let handle = rec && rec.handle ? '@' + rec.handle : '';
       let text = rec ? (rec.text || '') : '';
@@ -3432,7 +3432,7 @@ button.act[hidden] { display: none; }
     rankSetEl.hidden = true;
   }
 
-  // ③ 广告过滤（BlueV 同款，默认关）：隐藏带广告标记的推文
+  // ③ 广告过滤（默认关）：隐藏带广告标记的推文
   const AD_LABELS = { '广告': 1, '推广': 1, 'Promoted': 1, 'Sponsored': 1, 'プロモーション': 1 };
 
   function isAdArticle(art) {
@@ -3469,12 +3469,12 @@ button.act[hidden] { display: none; }
     }
   }
 
-  /* ---------- ⑤ 流速过滤（扒 X Viral Monitor Pro 的 rate-filter 判定规则） ----------
+  /* ---------- ⑤ 流速过滤 ----------
    * 规则与其 Pro 版一致：keep = (views/分钟 > 速率阈值) OR (总浏览量 > 绝对阈值)，
    * 两条都不满足 → 隐藏整个时间线格（cellInnerDiv，连同「显示更多回复」残桩）。
    * 与原版的差异：它靠 MAIN world 网络钩子从 GraphQL 抓 views/created_at，
    * 我们直接复用流速勋章的数据通道（meta.heat：总浏览量 + 发布时间），零额外请求；
-   * Pro 门控（__xvmPro）自然不需要。短推 / 长文（X Article）各一组阈值；
+   * Pro 门控自然不需要。短推 / 长文（X Article）各一组阈值；
    * 四个作用域独立开关；详情页主帖永不隐藏（用户点名要看的那条）。
    * 无浏览量数据的推文不参与判定（数据未到不误杀，这点比原版保守）。
    */
@@ -3604,7 +3604,7 @@ button.act[hidden] { display: none; }
     }
   }
 
-  /* ---------- ⑥ 内容屏蔽（扒 X Viral Monitor Pro 的 content-filter） ----------
+  /* ---------- ⑥ 内容屏蔽 ----------
    * 仅作用于推文详情页的评论区（与其原版一致，时间线交给广告过滤/流速过滤）。
    * 规则：内置规则包（宽松/标准/严格三级）+ 自定义规则（关键词/正则）；
    * 白名单优先于一切（我关注的人默认豁免，关注关系复用本扩展的互关数据）；
@@ -3633,7 +3633,7 @@ button.act[hidden] { display: none; }
         value: '((卫星|微信|wechat|vx|wx)[0-9一二三]?\\s*[:：].{0,80}){2,}(tg|telegram|电报)\\s*[:：].{0,80}(详细点|其他也有做)' }
     ]
   };
-  // 各强度放行的严重度（与 XVM 的 LEVEL_THRESHOLDS 一致）
+  // 各强度放行的严重度
   const CF_SEVERITY = {
     light: { block: true },
     standard: { block: true, high: true },
@@ -3668,7 +3668,7 @@ button.act[hidden] { display: none; }
     }
   }
 
-  // 短符号垃圾（表情网格、字母数字混杂的无中文短串）——照扒 XVM
+  // 短符号垃圾（表情网格、字母数字混杂的无中文短串）
   function cfShortSymbolSpam(text) {
     const stripped = String(text || '').replace(/(?:^|\s)@[A-Za-z0-9_]+/g, ' ');
     const s = stripped.replace(/\s+/g, '');
@@ -5116,7 +5116,7 @@ button.act[hidden] { display: none; }
     document.documentElement.appendChild(bar);
   }
 
-  /* ---------- AI 工具（借鉴 BlueV）：仿写 / 翻译 / 校对排版 / 海报 ---------- */
+  /* ---------- AI 工具：仿写 / 翻译 / 校对排版 / 海报 ---------- */
 
   // useStyle 默认 true（创作类任务都要带用户说话风格）；翻译/校对显式传 false
   function aiCall(system, user, cb, useStyle) {
@@ -5212,7 +5212,7 @@ button.act[hidden] { display: none; }
     if (!ctx || !ctx.text) { renderToast('没有找到推文，请在推文详情页/回复框使用'); return; }
     let sys = '你在帮用户「仿写」一条推文：模仿它的选题、结构和表达密度，但用用户自己的口吻重写一条全新的推文，而不是回复它。硬性要求：\n' +
       '- 输出一条可直接发布的推文草稿，中文，280 字以内\n' +
-      '- 保留原推的核心信息点，但句式和例子必须重新组织，不要照抄原句\n' +
+      '- 保留原推的核心信息点，但句式和例子必须重新组织，不要逐字复刻原句\n' +
       '- 直接输出内容本身，不要引号、解释或前后缀\n';
     sys += styleNotes(aiCfg.notes);
     renderToast('AI 仿写中…');
@@ -5349,7 +5349,7 @@ button.act[hidden] { display: none; }
     if (typed) userMsg += '用户已在发帖框输入（选题顺着这个方向）：\n' + typed.slice(0, 300) + '\n\n';
     if (kind.label === '热点借势') {
       const hot = collectHotTweets(8);
-      userMsg += '当前时间线上的热点参考（仅作话题参考，不要照抄原文）：\n' +
+      userMsg += '当前时间线上的热点参考（仅作话题参考，不要逐字复刻原文）：\n' +
         (hot.length ? hot.map((t, i) => (i + 1) + '. ' + t).join('\n') : '（未获取到，自行判断近期大众话题）');
     } else if (!typed && aiCfg.notes) {
       userMsg += '用户关注的领域见个人风格备注，围绕它展开。';
@@ -5603,7 +5603,7 @@ button.act[hidden] { display: none; }
     setTimeout(() => document.addEventListener('mousedown', aiDocDown, true), 0);
   }
 
-  /* ---------- 推文海报（BlueV 同款思路，全部本地 canvas 完成，不上传） ---------- */
+  /* ---------- 推文海报（全部本地 canvas 完成，不上传） ---------- */
 
   function posterWrapText(ctx, text, maxW) {
     const out = [];
@@ -5847,7 +5847,7 @@ button.act[hidden] { display: none; }
         publishReply(live);
       }, true));
       m.appendChild(act);
-      // 回复工具组（借鉴 BlueV）：仿写 / 翻译 / 校对排版，双栏与风格区一致
+      // 回复工具组：仿写 / 翻译 / 校对排版，双栏与风格区一致
       sep();
       cap('回复工具');
       const tools = document.createElement('div');
@@ -6259,9 +6259,9 @@ button.act[hidden] { display: none; }
 :host { all: initial; }
 .wrap {
   position: relative; width: 306px; border-radius: 14px; overflow: hidden;
-  background: ${XVM_BG}; border: 1px solid ${XVM_BORDER};
+  background: ${PANEL_BG}; border: 1px solid ${PANEL_BORDER};
   box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
-  color: ${XVM_TEXT};
+  color: ${PANEL_TEXT};
   font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px; line-height: 1.4;
   text-align: left;
@@ -6273,13 +6273,13 @@ button.act[hidden] { display: none; }
   cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
 .hd button.act, .hd button.edge { cursor: pointer; }
 .grip { font-size: 10px; color: #9b877a; letter-spacing: -1px; flex: 0 0 auto; }
-/* 贴边开关按钮（照 XVM）：贴边功能开启时才显示 */
+/* 贴边开关按钮：贴边功能开启时才显示 */
 button.edge { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
   width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
   background: rgba(191,90,42,.10); color: #8f3d17;
   font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
 button.edge:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
-.ttl { font-weight: 700; font-size: 11px; color: ${XVM_MUTED}; letter-spacing: .02em; white-space: nowrap; }
+.ttl { font-weight: 700; font-size: 11px; color: ${PANEL_MUTED}; letter-spacing: .02em; white-space: nowrap; }
 button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
   padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
   font: inherit; font-size: 13px; line-height: 1; cursor: pointer; flex: 0 0 auto;
@@ -6288,14 +6288,14 @@ button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
 button.act:active { transform: translateY(1px); }
 button.act svg { display: block; width: 16px; height: 16px; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: #2a7f3f; flex: 0 0 auto; }
-.dt { margin-left: auto; color: ${XVM_MUTED}; font-size: 11px; font-variant-numeric: tabular-nums; }
+.dt { margin-left: auto; color: ${PANEL_MUTED}; font-size: 11px; font-variant-numeric: tabular-nums; }
 .mini {
   border: 0; background: rgba(191,90,42,.10); color: #8f3d17;
   border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600;
   cursor: pointer; font-family: inherit;
 }
 .mini:hover { background: rgba(191,90,42,.16); color: #6f2f11; }
-/* 拉伸手柄（照 XVM）：右缘竖条 + 底缘横条可见，左/上隐形热区 */
+/* 拉伸手柄：右缘竖条 + 底缘横条可见，左/上隐形热区 */
 .rsz { position: absolute; z-index: 6; touch-action: none; user-select: none; }
 .rsz-r { right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
 .rsz-b { bottom: 0; left: 0; right: 0; height: 12px; cursor: ns-resize; }
@@ -6309,9 +6309,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .wrap.docked .rsz { display: none; }
 .wrap.docked { border-radius: 10px; }
-.sum { padding: 7px 12px 5px; color: ${XVM_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
-.sum b { color: ${XVM_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
-.cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #9b877a; font-size: 10px; background: ${XVM_BG}; }
+.sum { padding: 7px 12px 5px; color: ${PANEL_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.sum b { color: ${PANEL_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
+.cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #9b877a; font-size: 10px; background: ${PANEL_BG}; }
 .cols .c-name { flex: 1; text-align: left; }
 .cols .c-n { width: 26px; text-align: right; }
 .cols .c-f { width: 54px; text-align: right; }
@@ -6325,23 +6325,23 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nm .h { color: #9b877a; font-size: 10.5px; margin-left: 3px; }
 .n { width: 26px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 11.5px; }
-.n.f { width: 54px; font-size: 10px; font-weight: 500; color: ${XVM_MUTED}; overflow: hidden; white-space: nowrap; }
+.n.f { width: 54px; font-size: 10px; font-weight: 500; color: ${PANEL_MUTED}; overflow: hidden; white-space: nowrap; }
 .n.z { color: #b3a294; font-weight: 400; }
 .n.p { color: #1d6fb8; }
 .n.c { color: #177638; }
 .n.r { color: #c23c6b; }
-.ft { padding: 6px 12px 8px; color: ${XVM_MUTED}; font-size: 10px; border-top: 1px solid rgba(86,60,34,.14); display: flex; gap: 10px; align-items: center; }
-.ft a { color: ${XVM_ACCENT}; cursor: pointer; text-decoration: none; }
+.ft { padding: 6px 12px 8px; color: ${PANEL_MUTED}; font-size: 10px; border-top: 1px solid rgba(86,60,34,.14); display: flex; gap: 10px; align-items: center; }
+.ft a { color: ${PANEL_ACCENT}; cursor: pointer; text-decoration: none; }
 .ft a:hover { text-decoration: underline; }
 .empty { padding: 20px 14px; text-align: center; color: #9b877a; font-size: 11px; line-height: 1.7; }
 .more { padding: 2px 12px 6px; color: #9b877a; font-size: 10px; }
-.diag { display: none; padding: 6px 12px 8px; font-size: 10px; line-height: 1.8; color: ${XVM_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
+.diag { display: none; padding: 6px 12px 8px; font-size: 10px; line-height: 1.8; color: ${PANEL_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
 .diag .dl { display: inline-block; width: 54px; }
-.diag .dv { color: ${XVM_TEXT}; font-variant-numeric: tabular-nums; }
+.diag .dv { color: ${PANEL_TEXT}; font-variant-numeric: tabular-nums; }
 .diag .warn { color: #b8782e; }
 .wrap.diag-on .diag { display: block; }
 .hint { padding: 5px 8px; margin: 0 6px 6px; border-radius: 8px; background: rgba(184,120,46,.12); color: #9a6524; font-size: 10px; line-height: 1.6; }
-.toast { display: none; padding: 5px 12px; font-size: 10.5px; color: ${XVM_ACCENT}; background: rgba(191,90,42,.08); border-top: 1px solid rgba(86,60,34,.08); }
+.toast { display: none; padding: 5px 12px; font-size: 10.5px; color: ${PANEL_ACCENT}; background: rgba(191,90,42,.08); border-top: 1px solid rgba(86,60,34,.08); }
 .row { cursor: pointer; }
 .wrap.collapsed .sum, .wrap.collapsed .cols, .wrap.collapsed .list,
 .wrap.collapsed .ft, .wrap.collapsed .more, .wrap.collapsed .diag { display: none; }
@@ -6891,7 +6891,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     }
   }
 
-  /* ---------- 自动补全（借鉴节流队列思路，不直接调内部 GraphQL） ----------
+  /* ---------- 自动补全（复用节流队列思路，不直接调内部 GraphQL） ----------
    * 对「视口内 + 今天有动静」的用户，按节流队列自动后台补拉其主页第一页（约 20 条）；
    * 需要完整数据时仍点行做前台全量同步。全程复用 X 自己的页面请求，
    * 避开「直接调 GraphQL 需要 x-client-transaction-id / queryId 轮换」两个坑。

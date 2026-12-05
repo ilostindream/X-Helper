@@ -177,7 +177,7 @@
     $('bkScrollMin').value = s.bkScrollMin;
     $('bkScrollMax').value = s.bkScrollMax;
     $('debug').checked = s.debug;
-    // 用户透镜（扒 Follower Lens）
+    // 用户透镜
     $('flEnabled').checked = s.flEnabled;
     $('flFollowerBadge').checked = s.flFollowerBadge;
     $('flTierColors').checked = s.flTierColors;
@@ -299,7 +299,7 @@
   bindRange('autoTTL', 'autoTTL', 'autoTTLV');
   bindRange('autoMax', 'autoMax', 'autoMaxV');
 
-  /* ---------- 用户透镜（扒 Follower Lens） ---------- */
+  /* ---------- 用户透镜 ---------- */
   bindToggle('flEnabled', 'flEnabled');          // 总开关
   bindToggle('flFollowerBadge', 'flFollowerBadge');
   bindToggle('flTierColors', 'flTierColors');
@@ -505,7 +505,7 @@
   }
   loadAi();
 
-  // 服务商预设（扒 XVM 的 Platform 选择）：只填输入框，仍需点「保存」才生效
+  // 服务商预设：只填输入框，仍需点「保存」才生效
   const AI_PRESETS = {
     deepseek: { base: 'https://api.deepseek.com', model: 'deepseek-flash' },
     openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
@@ -1090,7 +1090,7 @@
   });
   loadBkHist();
 
-  /* ---------- 侧栏导航 + 卡片手风琴（一次只展开一个，BlueV 同款） ---------- */
+  /* ---------- 侧栏导航 + 卡片手风琴（一次只展开一个） ---------- */
   // 侧栏显示当前加载的扩展版本：改完代码忘了刷新扩展时，一眼能看出来
   try {
     const vEl = $('verLine');

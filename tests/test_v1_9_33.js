@@ -1,4 +1,4 @@
-/* v1.9.33 回归测试：用户透镜（扒 Follower Lens）整合
+/* v1.9.33 回归测试：用户透镜整合
  *  ① settings：flEnabled / flFollowerBadge / flTags(8 项) / flTierColors /
  *     flShowRatio / flHoverCard / flHistory / flDimLowQuality / flLayout /
  *     flMaxTags / flCustomDomains 归一化与夹紧 + flTags 深合并

@@ -88,7 +88,7 @@ t('popup.js 绑定 qWeiboFwd 并回填', () => {
 console.log('[4] 按钮行为（DOM mock）');
 const block = (() => {
   const a = src.indexOf('/* ---------- 一键转发到新浪微博（v1.9.68：正文 + 首图）');
-  const b = src.indexOf('/* ---------- 书签文件夹菜单（扒 XVM bookmark-menu.js）');
+  const b = src.indexOf('/* ---------- 书签文件夹菜单');
   return src.slice(a, b);
 })();
 assert.ok(block.length > 200, '未切到转发代码块');

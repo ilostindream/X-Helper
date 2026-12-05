@@ -47,7 +47,7 @@ function slice(src, from, to) {
 }
 
 const visibleBlock = slice(content, '  function rankArticleVisible(art) {',
-  '  // DOM 兜底（扒 XVM getTweetDataForArticle）');
+  '  // DOM 兜底');
 const BODY = {};
 const ctx = {
   console,
