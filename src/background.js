@@ -8,6 +8,7 @@
 const KEY = 'xam_data_v1';
 const META_KEY = 'xam_meta_v1';
 const MUTUAL_KEY = 'xam_mutual_v1';   // 关系手帐：互关基线 / 快照 / 取关记录
+const BRIDGE_KEY = 'xam_bridge_v1';   // 网站联动：配对令牌（只存本地，永不打印/外传给页面）
 let writeChain = Promise.resolve();
 
 /* v1.9.110：串行写入的统一入口。链条本身永不中断（失败被内部吞掉以便后续写入继续），
@@ -254,6 +255,59 @@ async function replaceMetaInStorage(patch) {
   await chrome.storage.local.set({ [META_KEY]: out });
 }
 
+/* ---------- 网站联动（v1.9.126）：与 X-Helper 工作台的配对桥 ----------
+ * 令牌只存在 BRIDGE_KEY 一处，只在本文件里进 Authorization 头；
+ * 任何回包、日志都不带令牌。网站侧接口与形状已冻结（xhelper.pages.dev）。
+ * 设置页只拿到 {ok, status, site_id} 这类结果，文案映射在 bridge-core.js。 */
+const BRIDGE_BASE = 'https://xhelper.pages.dev';
+const BRIDGE_KINDS = ['followback', 'shadowban', 'analytics'];
+
+async function bridgeFetchJson(path, opts) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(BRIDGE_BASE + path, Object.assign({ signal: ctl.signal }, opts || {}));
+    let json = null;
+    try { json = await r.json(); } catch (e) { /* 非 JSON 回包按状态码处理 */ }
+    return { status: r.status, json: json };
+  } finally { clearTimeout(to); }
+}
+async function bridgeGetRecord() {
+  const res = await chrome.storage.local.get([BRIDGE_KEY]);
+  const rec = res && res[BRIDGE_KEY];
+  return rec && typeof rec.token === 'string' && rec.token ? rec : null;
+}
+// 配对：拿一次性 state 换长期令牌。令牌从回包直达 storage，不经过任何调用方。
+async function bridgePair(state) {
+  const r = await bridgeFetchJson('/api/bridge/pair/approve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ state: state })
+  });
+  if (r.status >= 200 && r.status < 300 && r.json && typeof r.json.token === 'string' && r.json.token) {
+    const rec = { token: r.json.token, site_id: String(r.json.site_id || ''), paired_at: Date.now() };
+    await chrome.storage.local.set({ [BRIDGE_KEY]: rec });
+    return { ok: true, site_id: rec.site_id };
+  }
+  return { ok: false, status: r.status };
+}
+// 推送：401 = 令牌已在网站侧失效，立即清掉本地令牌，免得反复拿死令牌去撞。
+async function bridgePush(kind, payload) {
+  const rec = await bridgeGetRecord();
+  if (!rec) return { ok: false, status: 0, error: 'not-paired' };
+  const r = await bridgeFetchJson('/api/bridge/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + rec.token },
+    body: JSON.stringify({ kind: kind, payload: payload })
+  });
+  if (r.status === 401) {
+    await chrome.storage.local.remove([BRIDGE_KEY]);
+    return { ok: false, status: 401, dead: true };
+  }
+  if (r.status >= 200 && r.status < 300) return { ok: true };
+  return { ok: false, status: r.status };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return;
 
@@ -431,6 +485,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'xam_mutual_clear') {
     chainWrite(() => chrome.storage.local.remove([MUTUAL_KEY]), 'xam_mutual_clear')
       .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
+    return true;
+  }
+
+  /* ---------- 网站联动：配对 / 状态 / 断开 / 推送（v1.9.126）---------- */
+  if (msg.type === 'xam_bridge_pair' && typeof msg.state === 'string') {
+    bridgePair(msg.state.trim())
+      .then((r) => sendResponse(r))
+      .catch((e) => sendResponse({ ok: false, status: 0, error: String((e && e.message) || e) }));
+    return true;
+  }
+  if (msg.type === 'xam_bridge_status') {
+    bridgeGetRecord().then((rec) => {
+      sendResponse(rec
+        ? { ok: true, paired: true, site_id: rec.site_id || '', paired_at: rec.paired_at || 0 }
+        : { ok: true, paired: false });
+    });
+    return true;
+  }
+  if (msg.type === 'xam_bridge_unpair') {
+    chrome.storage.local.remove([BRIDGE_KEY], () => sendResponse({ ok: true }));
+    return true;
+  }
+  if (msg.type === 'xam_bridge_push' && BRIDGE_KINDS.indexOf(msg.kind) >= 0 &&
+      msg.payload && typeof msg.payload === 'object') {
+    bridgePush(msg.kind, msg.payload)
+      .then((r) => sendResponse(r))
+      .catch((e) => sendResponse({ ok: false, status: 0, error: String((e && e.message) || e) }));
     return true;
   }
 

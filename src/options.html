@@ -502,6 +502,7 @@
                           <button type="button" class="btn primary" id="mutScan">开始检测</button>
                           <button type="button" class="btn" id="mutStop" hidden>停止检测</button>
                           <button type="button" class="btn" id="mutRefresh">刷新本地数据</button>
+                          <button type="button" class="btn" id="mutSyncSite" title="把最近一次检测的回关结果发到 X-Helper 工作台（需先在「其他设置 · 网站联动」完成配对）">同步回关结果到网站</button>
                           <span id="mutPageState" style="font-size:12px;color:var(--tx2);align-self:center"></span>
                         </div>
                         <div id="mutStatus" class="mut-status is-info" role="status" aria-live="polite" title="检测进度、结果与错误提示都会显示在这里">尚未检测</div>
@@ -958,6 +959,29 @@
                         </div>
             </div>
           </div>
+
+          <div class="card">
+            <div class="card-hd"><span class="ic">🌐</span><div class="tt"><b>网站联动</b><span>把插件算得出、网站拿不到的数据，手动同步到 X-Helper 工作台</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <p class="note">X-Helper 工作台（xhelper.pages.dev）的回关检查、限流检测、账号分析有三类数据只能靠插件在你的 X 登录态里取得。配对后，只有你亲手点下面的同步按钮时，插件才会把对应数据发给网站；不配对、不点，就什么都不发。配对码在网站「设置 → 账号与连接 → 插件配对」里生成，15 分钟内有效、只能用一次。</p>
+              <div class="row">
+                <div class="lab"><b>配对码</b><span>从网站复制后粘贴到这里</span></div>
+                <input type="text" id="brgCode" placeholder="粘贴配对码" spellcheck="false" autocomplete="off">
+                <button type="button" class="btn primary" id="brgPair">配对</button>
+              </div>
+              <div class="row">
+                <div class="lab"><b>配对状态</b><span id="brgState">读取中…</span></div>
+                <button type="button" class="btn" id="brgUnpair" hidden>断开配对</button>
+              </div>
+              <div class="btns">
+                <button type="button" class="btn" id="brgPushFollowback">同步回关结果</button>
+                <button type="button" class="btn" id="brgPushAnalytics">同步账号快照</button>
+                <button type="button" class="btn" id="brgPushShadowban">同步限流自查</button>
+              </div>
+              <div id="brgMsg" class="mut-status is-info" role="status" aria-live="polite">尚未配对</div>
+              <p class="note">账号快照要站在你自己的主页上同步；限流自查只查你本人，其中「回复降权」会话内无法可靠推断，会如实标为无法判定，不会装测过。</p>
+            </div>
+          </div>
         </div>
 
         <!-- ============ 组：关于 ============ -->
@@ -1016,6 +1040,7 @@
   <script src="settings.js"></script>
   <script src="tip.js"></script>
   <script src="post-export.js"></script>
+  <script src="bridge-core.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

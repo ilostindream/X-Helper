@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.125",
+  "version": "1.9.126",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -27,6 +27,7 @@
     "https://raw.githubusercontent.com/*",
     "https://xbangdan.com/*",
     "https://hkhelp.pages.dev/*",
+    "https://xhelper.pages.dev/*",
     "https://xarticle.pages.dev/*"
   ],
   "optional_host_permissions": [
@@ -75,6 +76,8 @@
         "src/post-export.js",
         "src/backup.js",
         "src/mutual.js",
+        "src/bridge-core.js",
+        "src/bridge.js",
         "src/article-import.js"
       ],
       "run_at": "document_start",

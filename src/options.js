@@ -2290,6 +2290,200 @@
     setTimeout(reconcileScanning, 600);
   })();
 
+  /* ================= 网站联动（v1.9.126）=================
+   * 配对与三类推送的指挥台。令牌在 background 里保管，本层只发指令、看结果：
+   * 配对/推送走 chrome.runtime 消息（xam_bridge_*）；账号快照与限流自查要借
+   * X 页面的登录会话，广播 xam_bridge_cmd 找标签页（与关系手帐同款套路：
+   * 无 tabs 权限，靠 content script 回 ping 定位）。判定与形状全在 BridgeCore。 */
+  (function initBridgePanel() {
+    const BC = window.XAM && window.XAM.BridgeCore;
+    const MUT_KEY = 'xam_mutual_v1';
+    let xTabId = null;
+    let paired = false;
+
+    function setMsg(t) {
+      const m = $('brgMsg'); if (!m) return;
+      const s = String(t || '');
+      m.textContent = s;
+      let state = 'info';
+      if (/失败|错误|失效|不对|过期|没找到|没认出|没读到|还没有/.test(s)) state = 'error';
+      else if (/正在|请先|请稍候/.test(s)) state = 'busy';
+      else if (/成功|已同步/.test(s)) state = 'ok';
+      else if (/注意|无法判定|近似/.test(s)) state = 'warn';
+      m.className = 'mut-status is-' + state;
+    }
+    function bg(msg) {
+      return new Promise((resolve) => {
+        try {
+          chrome.runtime.sendMessage(msg, (r) => {
+            void chrome.runtime.lastError;
+            resolve(r || { ok: false, status: 0 });
+          });
+        } catch (e) { resolve({ ok: false, status: 0 }); }
+      });
+    }
+    async function refreshState() {
+      const r = await bg({ type: 'xam_bridge_status' });
+      paired = !!(r && r.paired);
+      const st = $('brgState');
+      if (st) {
+        st.textContent = paired
+          ? '已配对' + (r.paired_at ? '（' + new Date(r.paired_at).toLocaleString() + '）' : '')
+          : '未配对';
+      }
+      const un = $('brgUnpair');
+      if (un) un.hidden = !paired;
+      return paired;
+    }
+    // 广播 ping 定位注入了 bridge.js 的 X 标签页（回包带 path 的优先，与手帐同口径）
+    function findXTab(cb) {
+      try {
+        chrome.tabs.query({}, (tabs) => {
+          const list = tabs || [];
+          const cached = (xTabId != null && list.some((t) => t.id === xTabId)) ? xTabId : null;
+          let left = list.length, found = cached, done = false;
+          const finish = () => { if (!done) { done = true; cb(found); } };
+          if (!left) { finish(); return; }
+          list.forEach((t) => {
+            try {
+              chrome.tabs.sendMessage(t.id, { type: 'xam_bridge_cmd', cmd: 'ping' }, (r) => {
+                void chrome.runtime.lastError;
+                if (r && r.ok === true && found == null) found = t.id;
+                if (--left === 0) finish();
+              });
+            } catch (e) { if (--left === 0) finish(); }
+          });
+        });
+      } catch (e) { cb(null); }
+    }
+    function tabCmd(cmdName, cb) {
+      findXTab((id) => {
+        if (id == null) {
+          cb({ ok: false, error: '没找到已加载助手的 X 标签页，请先打开 x.com 并刷新，登录本人账号后重试' });
+          return;
+        }
+        xTabId = id;
+        try {
+          chrome.tabs.sendMessage(id, { type: 'xam_bridge_cmd', cmd: cmdName }, (r) => {
+            const err = chrome.runtime.lastError;
+            if (err) { xTabId = null; cb({ ok: false, error: 'X 标签页已失效，请刷新后重试' }); return; }
+            cb(r || { ok: false, error: 'X 页面没有回音，请刷新页面后重试' });
+          });
+        } catch (e) { xTabId = null; cb({ ok: false, error: String(e) }); }
+      });
+    }
+    // 统一推送出口：401 时 background 已清令牌，这里同步刷新状态并给冻结文案
+    async function push(kind, payload) {
+      const r = await bg({ type: 'xam_bridge_push', kind: kind, payload: payload });
+      if (r && r.ok) return { ok: true };
+      const e = BC.pushErrorFor(r && r.status);
+      if (e.dead) refreshState();
+      return { ok: false, error: e.error };
+    }
+    async function requirePaired() {
+      if (paired) return true;
+      const now = await refreshState();
+      if (!now) setMsg('还没有配对：请先在上方粘贴网站生成的配对码并点「配对」');
+      return now;
+    }
+
+    async function doPair() {
+      if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+      const code = (($('brgCode') && $('brgCode').value) || '').trim();
+      if (!BC.isValidState(code)) {
+        setMsg('配对码格式不对：请回网站「设置 · 插件配对」复制完整的配对码（32 个字符）');
+        return;
+      }
+      setMsg('正在配对…');
+      const r = await bg({ type: 'xam_bridge_pair', state: code });
+      if (r && r.ok) {
+        if ($('brgCode')) $('brgCode').value = '';
+        await refreshState();
+        setMsg('配对成功，正在顺手同步一次账号快照…');
+        doAnalytics(true);
+      } else {
+        setMsg(BC.pairErrorFor(r && r.status));
+      }
+    }
+    async function doUnpair() {
+      await bg({ type: 'xam_bridge_unpair' });
+      await refreshState();
+      setMsg('已断开配对（本地令牌已清除；网站那边的数据可用网站的「断开配对」一并删除）');
+    }
+    async function doFollowback() {
+      if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+      if (!(await requirePaired())) return;
+      const st = await new Promise((resolve) => {
+        try {
+          chrome.storage.local.get([MUT_KEY], (r) => resolve((r && r[MUT_KEY]) || null));
+        } catch (e) { resolve(null); }
+      });
+      const payload = BC.buildFollowbackPayload(st, '');
+      if (!payload) {
+        setMsg('还没有检测结果可同步：请先到「关注关系 · 关系手帐」点一次「开始检测」，跑完再回来同步');
+        return;
+      }
+      setMsg('正在同步回关结果…');
+      const r = await push('followback', payload);
+      setMsg(r.ok
+        ? '回关结果已同步到网站：@' + payload.handle + '，未回关 ' + payload.not_following_back.length + ' 人'
+        : r.error);
+    }
+    function doAnalytics(fromPair) {
+      (async () => {
+        if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+        if (!(await requirePaired())) return;
+        if (!fromPair) setMsg('正在从你的主页读取粉丝/关注数…');
+        tabCmd('analytics', async (r) => {
+          if (!r || !r.ok) {
+            setMsg(r && r.error ? r.error : '账号快照没取到');
+            return;
+          }
+          const p = await push('analytics', r.payload);
+          setMsg(p.ok
+            ? '账号快照已同步：@' + r.payload.handle + ' · 粉丝 ' + r.payload.followers + ' · 关注 ' + r.payload.following
+            : p.error);
+        });
+      })();
+    }
+    function doShadowban() {
+      (async () => {
+        if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+        if (!(await requirePaired())) return;
+        setMsg('正在 X 页面里做限流自查（只查你本人）…');
+        tabCmd('shadowban', async (r) => {
+          if (!r || !r.ok) {
+            setMsg(r && r.error ? r.error : '限流自查没跑成');
+            return;
+          }
+          const p = await push('shadowban', r.payload);
+          if (!p.ok) { setMsg(p.error); return; }
+          const t = r.payload.tests || {};
+          const label = (x) => ({ ok: '正常', warn: '存疑', ban: '疑似受限', unknown: '无法判定' }[x && x.status] || '无法判定');
+          setMsg('限流自查已同步：搜索 ' + label(t.search) + ' · 搜索建议 ' + label(t.search_suggestion) +
+            ' · 回复降权 ' + label(t.ghost) + '（回复降权会话内无法可靠推断，固定为无法判定）');
+        });
+      })();
+    }
+
+    const pairBtn = $('brgPair');
+    if (pairBtn) pairBtn.addEventListener('click', doPair);
+    const unBtn = $('brgUnpair');
+    if (unBtn) unBtn.addEventListener('click', doUnpair);
+    const pf = $('brgPushFollowback');
+    if (pf) pf.addEventListener('click', doFollowback);
+    const pa = $('brgPushAnalytics');
+    if (pa) pa.addEventListener('click', () => doAnalytics(false));
+    const ps = $('brgPushShadowban');
+    if (ps) ps.addEventListener('click', doShadowban);
+    // 关系手帐卡里的同名入口：与本卡的「同步回关结果」共用同一条路径
+    const ms = $('mutSyncSite');
+    if (ms) ms.addEventListener('click', doFollowback);
+    refreshState().then((p) => {
+      if (!p) setMsg('尚未配对：配对码在网站「设置 · 插件配对」里生成');
+    });
+  })();
+
   // 卡片手风琴：点击标题展开，同组内一次只展开一个
   document.querySelectorAll('.group').forEach((grp) => {
     const cards = Array.prototype.slice.call(grp.querySelectorAll('.card'));

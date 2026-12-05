@@ -1,0 +1,193 @@
+/* X助手 —— 网站联动 · 纯逻辑层（v1.9.126 新增）
+ *
+ * 把插件在本地算得出、网站自己拿不到的三类数据，推给 X-Helper 工作台
+ * （https://xhelper.pages.dev）：回关结果 / 限流自查 / 账号每日快照。
+ * 网站侧接口与 payload 形状已冻结（见 x-helper 仓库 FEATURES.md 的桥 schema），
+ * 本文件只负责「形状映射与判定」这类纯函数，options 页与 bridge.js 共用；
+ * 真正的网络请求统一经 background 的 xam_bridge_* 处理（令牌只存本地、只在
+ * background 里进 Authorization 头，任何地方都不打印令牌）。
+ */
+(function () {
+  'use strict';
+  window.XAM = window.XAM || {};
+
+  /* PURE:BEGIN */
+  const BRIDGE_BASE = 'https://xhelper.pages.dev';
+  const PAIR_PATH = '/api/bridge/pair/approve';
+  const PUSH_PATH = '/api/bridge/push';
+  const BRIDGE_KINDS = ['followback', 'shadowban', 'analytics'];
+  const NOTBACK_CAP = 10000;   // 与网站侧冻结 schema 的上限一致
+
+  // 网站生成的配对码：32 字符的一次性 state（^[A-Za-z0-9_-]{32,128}$）
+  function isValidState(s) {
+    return typeof s === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(s.trim());
+  }
+
+  // 关系手帐状态（xam_mutual_v1 的整包）→ followback payload。
+  // 没跑过检测（lastScanAt 为 0 或两份名单都空）返回 null，调用方据此提示，不许硬推。
+  // 计数优先用 diag 里 X 报告的总数（名单被截断时它才是账号的真实规模），
+  // 没有 diag 时退回本地名单长度；互关数与未回关名单都按本地名单现算，口径与手帐页一致。
+  function buildFollowbackPayload(st, fallbackHandle) {
+    if (!st || typeof st !== 'object') return null;
+    if (!st.lastScanAt) return null;
+    const fol = st.following && typeof st.following === 'object' ? Object.keys(st.following).map((k) => st.following[k]) : [];
+    const fan = st.followers && typeof st.followers === 'object' ? Object.keys(st.followers).map((k) => st.followers[k]) : [];
+    if (!fol.length && !fan.length) return null;
+    const handle = String(st.me || fallbackHandle || '').replace(/^@/, '');
+    if (!handle) return null;
+    const diag = st.diag && typeof st.diag === 'object' ? st.diag : {};
+    const folTotal = Number(diag.folTotal) || 0;
+    const fanTotal = Number(diag.fanTotal) || 0;
+    let mutual = 0;
+    const notback = [];
+    for (let i = 0; i < fol.length; i++) {
+      const u = fol[i];
+      if (!u) continue;
+      if (u.followedBy === true) mutual++;
+      else if (u.followedBy === false) {
+        // 明确未回关才算；followedBy 读不到（null）不猜，与手帐分类口径一致
+        const h = String(u.handle || '').replace(/^@/, '');
+        if (!h) continue;
+        notback.push({ handle: h, name: String(u.name || ''), avatar_url: String(u.avatar || '') });
+      }
+    }
+    return {
+      handle: handle,
+      checked_at: Number(st.lastScanAt) || 0,
+      following_count: folTotal > 0 ? folTotal : fol.length,
+      followers_count: fanTotal > 0 ? fanTotal : fan.length,
+      mutual_count: mutual,
+      not_following_back: notback.slice(0, NOTBACK_CAP)
+    };
+  }
+
+  // 本地日期 YYYY-MM-DD（快照按用户本地日界记账，与网站侧 date 字段口径一致）
+  function localDateStr(ts) {
+    const d = new Date(typeof ts === 'number' ? ts : Date.now());
+    if (isNaN(d.getTime())) return '';
+    const p = (n) => (n < 10 ? '0' + n : String(n));
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  // analytics payload：数字必须是有限非负数，否则返回 null（不许拿猜的数冒充快照）
+  function buildAnalyticsPayload(handle, dateStr, followers, following) {
+    const h = String(handle || '').replace(/^@/, '');
+    if (!h) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return null;
+    const f1 = Number(followers), f2 = Number(following);
+    if (!isFinite(f1) || !isFinite(f2) || f1 < 0 || f2 < 0) return null;
+    return { handle: h, date: String(dateStr), followers: Math.round(f1), following: Math.round(f2) };
+  }
+
+  // X 页面上的计数文本 → 整数：「1,234」「1.2万」「3.4K」「1.5M」「2亿」。
+  // 读不懂返回 null，调用方据此报「没读到」，绝不猜成 0。
+  function parseXCount(text) {
+    let s = String(text == null ? '' : text).trim().replace(/[,，\s]/g, '');
+    if (!s) return null;
+    let mult = 1;
+    const last = s.charAt(s.length - 1);
+    if (last === '万') { mult = 1e4; s = s.slice(0, -1); }
+    else if (last === '亿') { mult = 1e8; s = s.slice(0, -1); }
+    else if (last === 'K' || last === 'k') { mult = 1e3; s = s.slice(0, -1); }
+    else if (last === 'M' || last === 'm') { mult = 1e6; s = s.slice(0, -1); }
+    else if (last === 'B' || last === 'b') { mult = 1e9; s = s.slice(0, -1); }
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    const n = parseFloat(s) * mult;
+    return isFinite(n) ? Math.round(n) : null;
+  }
+
+  // 搜索建议（typeahead）判定：本人在结果里 = ok；接口正常但没出现 = warn
+  // （近似判断：也可能只是账号太小排不上来，文案必须把这层不确定性说清）；
+  // 返回结构不对 = unknown。
+  function judgeTypeahead(json, handle) {
+    const h = String(handle || '').replace(/^@/, '').toLowerCase();
+    if (!json || !Array.isArray(json.users)) {
+      return { status: 'unknown', msg: '搜索建议接口没有返回可用结果，无法判断' };
+    }
+    const hit = json.users.some((u) => u && String(u.screen_name || '').toLowerCase() === h);
+    if (hit) return { status: 'ok', msg: '在搜索建议里能找到这个账号' };
+    return { status: 'warn', msg: '搜索第一页没找到该账号，可能是搜索建议封禁，也可能是账号太小排不上来（近似判断）' };
+  }
+
+  // 搜索判定（adaptive.json 查 from:本人）：确认搜到本人原创推文 = ok；
+  // 其余情况一律 unknown —— 搜不到可能是没有近期原创推文、接口改版或被限流，
+  // 本机推断分不清，不许据此下「被搜索封禁」的结论。
+  function judgeSearchAdaptive(json, handle) {
+    const h = String(handle || '').replace(/^@/, '').toLowerCase();
+    const go = json && json.globalObjects;
+    if (!go || typeof go !== 'object' || !go.tweets || !go.users) {
+      return { status: 'unknown', msg: '搜索接口返回结构无法解析，无法判断' };
+    }
+    const users = go.users;
+    const mineIds = {};
+    Object.keys(users).forEach((id) => {
+      const u = users[id];
+      if (u && String(u.screen_name || '').toLowerCase() === h) mineIds[id] = 1;
+    });
+    const tweets = go.tweets;
+    const ids = Object.keys(tweets);
+    for (let i = 0; i < ids.length; i++) {
+      const tw = tweets[ids[i]];
+      if (tw && mineIds[String(tw.user_id_str || tw.user_id || '')]) {
+        return { status: 'ok', msg: '最近的原创推文能被搜索找到' };
+      }
+    }
+    if (!ids.length) return { status: 'unknown', msg: '搜索没有返回任何推文（可能近期没有原创推文），无法判断' };
+    return { status: 'unknown', msg: '搜索有结果，但没确认到本人的原创推文，无法判断' };
+  }
+
+  // 回复降权（ghost）：要在别人的回复串里逐条核对本人的回复是否可见，
+  // 会话内没有可靠推断办法，固定 unknown 并说明原因，不许装测过。
+  function ghostUnknown() {
+    return { status: 'unknown', msg: '回复降权需要在他人推文的回复串里逐条核对，会话内无法可靠推断，本次未做判定' };
+  }
+
+  function buildShadowbanPayload(handle, tests, now) {
+    const h = String(handle || '').replace(/^@/, '');
+    if (!h || !tests || typeof tests !== 'object') return null;
+    const norm = (t) => {
+      const s = t && typeof t === 'object' ? String(t.status || '') : '';
+      return {
+        status: ['ok', 'ban', 'warn', 'unknown'].indexOf(s) >= 0 ? s : 'unknown',
+        msg: String((t && t.msg) || '')
+      };
+    };
+    return {
+      handle: h,
+      checked_at: Number(now) || Date.now(),
+      tests: {
+        search: norm(tests.search),
+        ghost: norm(tests.ghost),
+        search_suggestion: norm(tests.search_suggestion)
+      }
+    };
+  }
+
+  // 配对接口的 HTTP 状态 → 给用户看的话。配对码只能用一次、15 分钟过期，
+  // 网站侧语义：410 过期、409 已被用过、404 不存在。
+  function pairErrorFor(status) {
+    if (status === 410) return '配对码已过期（15 分钟有效），请回网站重新生成一个';
+    if (status === 409) return '这个配对码已经被用过了，请回网站重新生成一个';
+    if (status === 404) return '配对码不对，请核对后重试';
+    if (status === 400) return '配对码格式不对，请从网站完整复制';
+    if (!status) return '连不上网站，请检查网络后重试';
+    return '配对失败（HTTP ' + status + '），请稍后重试';
+  }
+
+  // 推送接口的 HTTP 状态 → 结果。401 = 令牌已失效（网站侧断开/令牌作废），
+  // 调用方必须清掉本地令牌并提示重新配对。
+  function pushErrorFor(status) {
+    if (status === 401) return { dead: true, error: '配对已失效，请重新配对' };
+    if (status === 400) return { dead: false, error: '网站拒绝了这份数据（格式校验没过），请刷新页面后重试' };
+    if (!status) return { dead: false, error: '连不上网站，请检查网络后重试' };
+    return { dead: false, error: '同步失败（HTTP ' + status + '），请稍后重试' };
+  }
+  /* PURE:END */
+
+  window.XAM.BridgeCore = {
+    BRIDGE_BASE, PAIR_PATH, PUSH_PATH, BRIDGE_KINDS,
+    isValidState, buildFollowbackPayload, buildAnalyticsPayload,
+    localDateStr, parseXCount, judgeTypeahead, judgeSearchAdaptive,
+    ghostUnknown, buildShadowbanPayload, pairErrorFor, pushErrorFor
+  };
+})();
