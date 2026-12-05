@@ -14,6 +14,7 @@
  */
 (() => {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const root = typeof window !== 'undefined' ? window : globalThis;
   if (root.XAM && root.XAM.ArticleImport) return;
 
@@ -222,7 +223,7 @@
    * 光标必然停在刚插入内容的末尾——于是把正文按图片位置切段、逐段在活光标处
    * paste：文字段先落，光标正好停在图片该在的位置，图片段紧接着 paste 进去，
    * 位置由构造保证，不需要任何选区定位。 */
-  async function pasteHtmlInto(ed, html, log) {
+  async function pasteHtmlInto(ed, html, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const text = htmlToText(html);
     const before = (ed.innerText || '').length;
     try {
@@ -232,7 +233,7 @@
       ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
       await wait(500);
       if ((ed.innerText || '').length > before + 30) return true;
-    } catch (e) { log('paste 段异常：' + e.message); }
+    } catch (e) { log(t('paste 段异常：') + e.message); }
     try {
       const dt2 = new DataTransfer();
       dt2.setData('text/html', html);
@@ -240,12 +241,12 @@
       ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt2, bubbles: true, cancelable: true, composed: true }));
       await wait(500);
       if ((ed.innerText || '').length > before + 30) return true;
-    } catch (e) { log('beforeinput 段异常：' + e.message); }
+    } catch (e) { log(t('beforeinput 段异常：') + e.message); }
     try {
       document.execCommand('insertHTML', false, html);
       await wait(500);
       if ((ed.innerText || '').length > before + 30) return true;
-    } catch (e) { log('insertHTML 段异常：' + e.message); }
+    } catch (e) { log(t('insertHTML 段异常：') + e.message); }
     return false;
   }
 
@@ -322,13 +323,13 @@
       sel.addRange(r);
     } catch (e) {}
   }
-  function blockDiag(blk) {
-    if (!blk) return '无选区';
+  function blockDiag(blk) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    if (!blk) return t('无选区');
     const txt = (blk.textContent || '').replace(/\s+/g, ' ').slice(0, 18);
     return '<' + blk.tagName.toLowerCase() + '>' +
-      (blk.isContentEditable === false ? '[不可编辑]' : '') +
-      (blk.querySelector && blk.querySelector('img,video,figure,iframe') ? '[含媒体]' : '') +
-      (txt ? ' 文本「' + txt + '」' : '[空]');
+      (blk.isContentEditable === false ? t('[不可编辑]') : '') +
+      (blk.querySelector && blk.querySelector('img,video,figure,iframe') ? t('[含媒体]') : '') +
+      (txt ? t(' 文本「') + txt + '」' : t('[空]'));
   }
   function blockIsEmpty(blk) {
     // 零宽字符 / NBSP 不算有内容（编辑器爱在空段落里塞 ​ 占位）
@@ -378,7 +379,7 @@
     }
     return null;
   }
-  async function waitUploadDone(ed, log) {
+  async function waitUploadDone(ed, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const t0 = Date.now();
     while (Date.now() - t0 < 20000) {
       const imgs = ed.querySelectorAll('img');
@@ -387,7 +388,7 @@
       if (last && !String(last.getAttribute('src') || '').startsWith('blob:') && !busy) return true;
       await wait(500);
     }
-    log('⚠ 等图片上传收尾超时（20 秒），继续尝试钉光标');
+    log(t('⚠ 等图片上传收尾超时（20 秒），继续尝试钉光标'));
     return false;
   }
   function clickInto(el) {
@@ -401,22 +402,22 @@
     el.dispatchEvent(new MouseEvent('mouseup', opts));
     el.dispatchEvent(new MouseEvent('click', opts));
   }
-  async function pinCaretAfterImage(ed, log) {
+  async function pinCaretAfterImage(ed, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     for (let attempt = 1; attempt <= 3; attempt++) {
       const mediaBlk = lastMediaBlock(ed);
       if (!mediaBlk) return true;
       let target = blockAfter(ed, mediaBlk);
       if (!target) { await fireInsertParagraph(ed); target = blockAfter(ed, mediaBlk); }
-      if (!target) { log('⚠ 钉光标第 ' + attempt + ' 次：图片后找不到可点的块'); continue; }
+      if (!target) { log(t('⚠ 钉光标第 ') + attempt + t(' 次：图片后找不到可点的块')); continue; }
       clickInto(target);
       await wait(400);
       const selBlk = selectionBlock(ed);
       const pos = selBlk ? (mediaBlk.compareDocumentPosition(selBlk) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
       if (selBlk && (pos || mediaBlk.contains(selBlk) === false && selBlk === target)) {
-        log('钉光标成功：光标块 = ' + blockDiag(selBlk));
+        log(t('钉光标成功：光标块 = ') + blockDiag(selBlk));
         return true;
       }
-      log('⚠ 钉光标第 ' + attempt + ' 次未生效：光标块 = ' + blockDiag(selBlk));
+      log(t('⚠ 钉光标第 ') + attempt + t(' 次未生效：光标块 = ') + blockDiag(selBlk));
     }
     return false;
   }
@@ -427,27 +428,27 @@
    * 才尝试开段脱困（两次），其余情况一律信任编辑器活光标直接粘——用户手动在
    * 编辑器里任意位置粘贴长文都是这么工作的。脱困失败也继续粘，只在日志里标红
    * 提醒，绝不再因校验停掉整篇文章。 */
-  async function ensureParagraphContext(ed, log, label) {
+  async function ensureParagraphContext(ed, log, label) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     let blk = selectionBlock(ed);
-    log(label + '：当前光标块 = ' + blockDiag(blk));
+    log(label + t('：当前光标块 = ') + blockDiag(blk));
     if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) return true;
     for (let attempt = 1; attempt <= 2; attempt++) {
       await fireInsertParagraph(ed);
       blk = selectionBlock(ed);
       if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) {
-        log(label + '：已开段脱困，光标块 = ' + blockDiag(blk));
+        log(label + t('：已开段脱困，光标块 = ') + blockDiag(blk));
         return true;
       }
-      log('⚠ ' + label + '：第 ' + attempt + ' 次开段后仍在 ' + blockDiag(blk));
+      log('⚠ ' + label + t('：第 ') + attempt + t(' 次开段后仍在 ') + blockDiag(blk));
     }
-    log('⚠ ' + label + '：光标仍在标题类块里，已按活光标继续粘贴这一段；若这段格式异常请把日志发我');
+    log('⚠ ' + label + t('：光标仍在标题类块里，已按活光标继续粘贴这一段；若这段格式异常请把日志发我'));
     return true;
   }
 
-  async function importSegments(parts, images, log) {
+  async function importSegments(parts, images, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const ed = await waitForEditor();
-    if (!ed) { log('✗ 没找到文章编辑器。请先点一下正文区域再导入。'); return false; }
-    log('注入前正文长度：' + (ed.innerText || '').length);
+    if (!ed) { log(t('✗ 没找到文章编辑器。请先点一下正文区域再导入。')); return false; }
+    log(t('注入前正文长度：') + (ed.innerText || '').length);
     caretToEnd(ed);
     let coverImg = null;
     let bodyOk = false;
@@ -461,8 +462,8 @@
         // 长度当时涨了、随后被编辑器重渲染吞掉，开局三张图连排、文字丢了好几段。
         if (seenImg) {
           const pinned = await pinCaretAfterImage(ed, log);
-          if (!pinned) { log('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。'); return false; }
-          await ensureParagraphContext(ed, log, '图片后正文段');
+          if (!pinned) { log(t('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。')); return false; }
+          await ensureParagraphContext(ed, log, t('图片后正文段'));
         }
         let okSeg = await pasteHtmlInto(ed, part.html, log);
         if (okSeg && seenImg) {
@@ -470,27 +471,27 @@
           await wait(900);
           const alive = (ed.innerText || '').replace(/\s+/g, ' ').includes(probe);
           if (!alive) {
-            log('⚠ 刚粘的段落没存活（疑似被图片节点重渲染吞掉），重新钉光标再粘一次');
+            log(t('⚠ 刚粘的段落没存活（疑似被图片节点重渲染吞掉），重新钉光标再粘一次'));
             okSeg = false;
             if (await pinCaretAfterImage(ed, log)) {
               okSeg = await pasteHtmlInto(ed, part.html, log);
               await wait(900);
               if (okSeg && !(ed.innerText || '').replace(/\s+/g, ' ').includes(probe)) {
-                log('✗ 段落重试后仍未存活，已停止注入，避免再次错乱。把这份日志发我。');
+                log(t('✗ 段落重试后仍未存活，已停止注入，避免再次错乱。把这份日志发我。'));
                 return false;
               }
             }
           }
         }
         if (okSeg) bodyOk = true;
-        else log('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）');
+        else log(t('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）'));
       } else {
         const img = images[part.index];
         if (!img) continue;
         if (img.cover) { coverImg = img; continue; }   // 封面不进正文，最后单独写
         if (!cfg.artImages) continue;
         const file = await fetchAsFile(img.url);
-        log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），在光标处插入…');
+        log(t('图片「') + (img.alt || img.url) + t('」已下载（') + Math.round(file.size / 1024) + t(' KB），在光标处插入…'));
         const beforeCount = countImgs(ed);
         let okImg = await pasteImageAtCaret(ed, file);
         if (!okImg) { await wait(600); okImg = await pasteImageAtCaret(ed, file); }
@@ -498,22 +499,22 @@
           // 等图片节点落定 + 上传收尾，再把光标钉到图片后方（v1.9.125）
           await waitImgSettle(ed, beforeCount + 1);
           await waitUploadDone(ed, log);
-          log('✓ 图片已插入并落定（光标处 paste）');
+          log(t('✓ 图片已插入并落定（光标处 paste）'));
           seenImg = true;
         } else {
-          log('✗ 图片「' + (img.alt || img.url) + '」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间');
+          log(t('✗ 图片「') + (img.alt || img.url) + t('」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间'));
         }
       }
     }
-    log(bodyOk ? '✓ 正文分段注入完成' : '✗ 正文一段都没注入成功');
+    log(bodyOk ? t('✓ 正文分段注入完成') : t('✗ 正文一段都没注入成功'));
     // 封面最后写（与 v1.9.111 起的顺序一致，杜绝被正文图顶替）
     if (coverImg && cfg.artImages && cfg.artCover) {
       const inputs = listFileInputs();
-      log('页面文件输入框共 ' + inputs.length + ' 个：' + inputs.map(describeInput).join(' '));
+      log(t('页面文件输入框共 ') + inputs.length + t(' 个：') + inputs.map(describeInput).join(' '));
       const coverFile = await fetchAsFile(coverImg.url);
       await tryCover(coverFile, log);
     }
-    log('图片阶段结束。');
+    log(t('图片阶段结束。'));
     return bodyOk;
   }
 
@@ -545,12 +546,12 @@
   // 标题框是独立的 contenteditable，三策略定位：A 属性带标题提示 →
   // B 占位文字「添加标题」的 contenteditable 祖先 → C 正文之前第一个可编辑区。
   // 填法 insertText 优先、纯文本 paste 兜底，每步回读校验。
-  function describeEditable(el) {
-    if (!el) return '无';
+  function describeEditable(el) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    if (!el) return t('无');
     const hint = (el.getAttribute('placeholder') || el.getAttribute('data-placeholder') || el.getAttribute('aria-label') || '');
-    return '<' + el.tagName.toLowerCase() + (hint ? ' hint=' + hint.slice(0, 24) : '') + ' 高' + Math.round(el.clientHeight || 0) + '>';
+    return '<' + el.tagName.toLowerCase() + (hint ? ' hint=' + hint.slice(0, 24) : '') + t(' 高') + Math.round(el.clientHeight || 0) + '>';
   }
-  async function fillTitle(title, log) {
+  async function fillTitle(title, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!title) return;
     const body = await waitForEditor();
     const eds = Array.prototype.slice.call(document.querySelectorAll('[contenteditable="true"]'))
@@ -561,7 +562,7 @@
       const hint = (el.getAttribute('placeholder') || '') + (el.getAttribute('data-placeholder') || '') + (el.getAttribute('aria-label') || '');
       return /标题|title/i.test(hint);
     });
-    if (cand) how = '属性匹配';
+    if (cand) how = t('属性匹配');
     // 策略 B：占位文字「添加标题」是独立小元素渲染的 → 找它最近的 contenteditable 祖先
     if (!cand) {
       const all = document.querySelectorAll('div, span, p');
@@ -569,7 +570,7 @@
         const el = all[i];
         if (el.children.length === 0 && /添加标题|Add title/i.test(el.textContent || '')) {
           const host = el.closest ? el.closest('[contenteditable="true"]') : null;
-          if (host && host !== body) { cand = host; how = '占位文字定位'; break; }
+          if (host && host !== body) { cand = host; how = t('占位文字定位'); break; }
         }
       }
     }
@@ -577,13 +578,13 @@
     if (!cand && body) {
       const before = eds.filter((el) => el !== body &&
         (el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
-      if (before.length) { cand = before[0]; how = '正文之前第一个可编辑区'; }
+      if (before.length) { cand = before[0]; how = t('正文之前第一个可编辑区'); }
     }
     if (cand) {
-      log('标题框定位：' + how + ' → ' + describeEditable(cand));
+      log(t('标题框定位：') + how + ' → ' + describeEditable(cand));
       // 占位文字若是 DOM 子元素，innerText 会读到「添加标题」——那不算已有内容
       const curText = (cand.innerText || '').trim();
-      if (curText && !/^(添加标题|Add title)$/i.test(curText)) { log('标题：标题框已有内容，跳过回填'); return; }
+      if (curText && !/^(添加标题|Add title)$/i.test(curText)) { log(t('标题：标题框已有内容，跳过回填')); return; }
       const filled = () => (cand.innerText || '').includes(title.slice(0, 6));
       const selectAll = () => {
         cand.focus();
@@ -595,7 +596,7 @@
       };
       // 填法 1：insertText（对纯文本标题框最原生）
       try { selectAll(); document.execCommand('insertText', false, title); await wait(300); } catch (e) {}
-      if (filled()) { log('✓ 标题已填入标题框（insertText）'); return; }
+      if (filled()) { log(t('✓ 标题已填入标题框（insertText）')); return; }
       // 填法 2：纯文本 paste
       try {
         selectAll();
@@ -604,8 +605,8 @@
         cand.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
         await wait(300);
       } catch (e) {}
-      if (filled()) { log('✓ 标题已填入标题框（paste）'); return; }
-      log('标题：标题框已定位但写入被拒，请手动填「' + title + '」');
+      if (filled()) { log(t('✓ 标题已填入标题框（paste）')); return; }
+      log(t('标题：标题框已定位但写入被拒，请手动填「') + title + '」');
       return;
     }
     // 策略 D（v1.9.112）：标题框可能根本不是 contenteditable，而是 textarea / input
@@ -613,14 +614,14 @@
     const fields = Array.prototype.slice.call(document.querySelectorAll('textarea, input[type="text"], input:not([type])'))
       .filter((el) => !el.closest('#xam-art-panel') && (el.offsetParent !== null || el.getClientRects().length > 0));
     let field = fields.find((el) => /标题|title/i.test((el.getAttribute('placeholder') || '') + (el.getAttribute('aria-label') || '')));
-    let fhow = field ? '文本框属性匹配' : '';
+    let fhow = field ? t('文本框属性匹配') : '';
     if (!field && body) {
       const beforeF = fields.filter((el) => (el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
-      if (beforeF.length) { field = beforeF[0]; fhow = '正文之前第一个文本框'; }
+      if (beforeF.length) { field = beforeF[0]; fhow = t('正文之前第一个文本框'); }
     }
     if (field) {
-      log('标题框定位：' + fhow + ' → <' + field.tagName.toLowerCase() + ' placeholder=' + (field.getAttribute('placeholder') || '无') + '>');
-      if ((field.value || '').trim()) { log('标题：标题框已有内容，跳过回填'); return; }
+      log(t('标题框定位：') + fhow + ' → <' + field.tagName.toLowerCase() + ' placeholder=' + (field.getAttribute('placeholder') || t('无')) + '>');
+      if ((field.value || '').trim()) { log(t('标题：标题框已有内容，跳过回填')); return; }
       try {
         field.focus();
         const proto = field.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
@@ -629,22 +630,22 @@
         field.dispatchEvent(new Event('input', { bubbles: true }));
         field.dispatchEvent(new Event('change', { bubbles: true }));
         await wait(300);
-      } catch (e) { log('标题文本框写入异常：' + e.message); }
-      if ((field.value || '').includes(title.slice(0, 6))) { log('✓ 标题已填入标题框（文本框）'); return; }
-      log('标题：文本框已定位但写入没生效，请手动填「' + title + '」');
+      } catch (e) { log(t('标题文本框写入异常：') + e.message); }
+      if ((field.value || '').includes(title.slice(0, 6))) { log(t('✓ 标题已填入标题框（文本框）')); return; }
+      log(t('标题：文本框已定位但写入没生效，请手动填「') + title + '」');
       return;
     }
     // 全落空：打印候选盘点，下一轮日志就能定位标题框到底是什么
     const invE = eds.map((el) => describeEditable(el)).join(' ');
-    const invF = fields.map((el) => '<' + el.tagName.toLowerCase() + ' ph=' + (el.getAttribute('placeholder') || '无') + '>').join(' ');
-    log('标题：没找到标题框（策略 A/B/C/D 都落空）。候选盘点：contenteditable ' + eds.length + ' 个 ' + invE + '；文本框 ' + fields.length + ' 个 ' + invF + '。请手动填「' + title + '」');
+    const invF = fields.map((el) => '<' + el.tagName.toLowerCase() + ' ph=' + (el.getAttribute('placeholder') || t('无')) + '>').join(' ');
+    log(t('标题：没找到标题框（策略 A/B/C/D 都落空）。候选盘点：contenteditable ') + eds.length + t(' 个 ') + invE + t('；文本框 ') + fields.length + t(' 个 ') + invF + t('。请手动填「') + title + '」');
   }
 
   function listFileInputs() {
     return Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'))
       .filter((inp) => !inp.closest('#xam-art-panel'));
   }
-  function describeInput(inp) {
+  function describeInput(inp) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const tid = inp.getAttribute('data-testid') || '';
     let anc = '';
     let node = inp.parentElement;
@@ -653,7 +654,7 @@
       if (a) { anc = a; break; }
       node = node.parentElement;
     }
-    return '[accept=' + (inp.accept || '*') + (tid ? ' testid=' + tid : '') + (anc ? ' 祖先=' + anc : '') + (inp === coverInputEl ? ' 封面框' : '') + ']';
+    return '[accept=' + (inp.accept || '*') + (tid ? ' testid=' + tid : '') + (anc ? t(' 祖先=') + anc : '') + (inp === coverInputEl ? t(' 封面框') : '') + ']';
   }
   function setInputFiles(inp, file) {
     const dt = new DataTransfer();
@@ -672,7 +673,7 @@
   /* v1.9.112：占位符清理也必须走编辑器通道。v1.9.111 真机证明：直接用 DOM Range
    * 删占位符文字会被编辑器（Lexical）的内部模型在下一次重渲染时还原——所以改为
    * 选中占位符后派发一次空文本 paste 让编辑器自己删，再不行 execCommand('delete')。 */
-  async function tryCover(file, log) {
+  async function tryCover(file, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     // 必须排除导入面板自己的 .md 文件框：误写它会触发面板的文件导入，把封面图当 Markdown 读
     const inputs = Array.prototype.slice.call(document.querySelectorAll('input[type="file"]'))
       .filter((inp) => !inp.closest('#xam-art-panel'));
@@ -683,7 +684,7 @@
       if (/封面|cover/i.test(txt) || /image/.test(inp.accept || '')) coverInput = coverInput || inp;
     });
     if (!coverInput && inputs.length === 1) coverInput = inputs[0];
-    if (!coverInput) { log('封面：页面上没找到可用的封面上传控件，封面图请手动上传（其余图片不受影响）。'); return; }
+    if (!coverInput) { log(t('封面：页面上没找到可用的封面上传控件，封面图请手动上传（其余图片不受影响）。')); return; }
     coverInputEl = coverInput;
     try {
       const dt = new DataTransfer();
@@ -692,17 +693,17 @@
       coverInput.dispatchEvent(new Event('input', { bubbles: true }));
       coverInput.dispatchEvent(new Event('change', { bubbles: true }));
       await wait(800);
-      log('封面：已尝试写入封面上传控件，请看页面顶部封面区是否出现图片；没有的话手动传一下。');
-    } catch (e) { log('封面写入异常：' + e.message + '（请手动上传封面）'); }
+      log(t('封面：已尝试写入封面上传控件，请看页面顶部封面区是否出现图片；没有的话手动传一下。'));
+    } catch (e) { log(t('封面写入异常：') + e.message + t('（请手动上传封面）')); }
   }
-  async function importMarkdown(md, log) {
+  async function importMarkdown(md, log) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const tt = extractTitle(md);
     if (tt.title) await fillTitle(tt.title, log);
     const ex = extractImages(tt.md);
     const html = mdToHtml(ex.md);
     const imgs = cfg.artImages ? ex.images : [];
-    log('Markdown 已转换：' + html.length + ' 字节 HTML，图片 ' + ex.images.length + ' 张' +
-        (cfg.artImages ? '' : '（设置里关了自动插图，将只导入正文）') + '，开始注入正文…');
+    log(t('Markdown 已转换：') + html.length + t(' 字节 HTML，图片 ') + ex.images.length + t(' 张') +
+        (cfg.artImages ? '' : t('（设置里关了自动插图，将只导入正文）')) + t('，开始注入正文…'));
     const parts = splitSegments(html);
     const ok = await importSegments(parts, imgs, log);
     return ok;
@@ -714,7 +715,7 @@
   function isArticlePage() {
     return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname);
   }
-  function buildUi() {
+  function buildUi() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (uiOn || !document.body) return;
     if (document.getElementById('xam-art-btn')) { uiOn = true; return; }
     const style = document.createElement('style');
@@ -731,20 +732,20 @@
 
     const btn = document.createElement('button');
     btn.id = 'xam-art-btn';
-    btn.textContent = '📥 导入文章';
+    btn.textContent = t('📥 导入文章');
     document.body.appendChild(btn);
 
     const panel = document.createElement('div');
     panel.id = 'xam-art-panel';
     panel.innerHTML =
-      '<h3>X 文章导入（X助手）</h3>' +
-      '<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>' +
+      t('<h3>X 文章导入（X助手）</h3>') +
+      t('<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>') +
       '<input type="text" id="xam-art-url">' +
-      '<button class="act" id="xam-art-go-url">从链接导入</button>' +
-      '<button class="act" id="xam-art-go-file">选 .md 文件导入</button>' +
-      '<button class="act" id="xam-art-copy-log">复制日志</button>' +
+      t('<button class="act" id="xam-art-go-url">从链接导入</button>') +
+      t('<button class="act" id="xam-art-go-file">选 .md 文件导入</button>') +
+      t('<button class="act" id="xam-art-copy-log">复制日志</button>') +
       '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
-      '<div class="xam-art-log" id="xam-art-log">等待导入…</div>';
+      t('<div class="xam-art-log" id="xam-art-log">等待导入…</div>');
     document.body.appendChild(panel);
     // v1.9.115：面板的 display:none 只写在样式表里，元素 inline style 初始是空串；
     // 开关逻辑读的是 inline style，第一次点击会把空串误判成「已打开」而写回 none，
@@ -761,16 +762,16 @@
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
       if (panel.style.display === 'block') panel.querySelector('#xam-art-url').value = cfg.artUrl;
     });
-    panel.querySelector('#xam-art-go-url').addEventListener('click', async () => {
+    panel.querySelector('#xam-art-go-url').addEventListener('click', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const url = panel.querySelector('#xam-art-url').value.trim();
-      log('抓取 ' + url + ' …');
+      log(t('抓取 ') + url + ' …');
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const md = await res.text();
         await importMarkdown(md, log);
       } catch (e) {
-        log('✗ 抓取失败：' + e.message + '。若是新站点，去扩展设置页保存一次该地址即可申请权限。');
+        log(t('✗ 抓取失败：') + e.message + t('。若是新站点，去扩展设置页保存一次该地址即可申请权限。'));
       }
     });
     // v1.9.111：面板可拖动（拖标题栏）——日志长时能把面板拉到顺手的位置看全
@@ -795,20 +796,20 @@
       e.preventDefault();
     });
     // 复制完整日志：截图截不全时，直接粘贴文本反馈
-    panel.querySelector('#xam-art-copy-log').addEventListener('click', async () => {
+    panel.querySelector('#xam-art-copy-log').addEventListener('click', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       try {
         await navigator.clipboard.writeText(logEl.textContent);
-        log('日志已复制到剪贴板。');
+        log(t('日志已复制到剪贴板。'));
       } catch (e) {
-        log('复制日志失败：' + e.message + '（可拖大面板后截图）');
+        log(t('复制日志失败：') + e.message + t('（可拖大面板后截图）'));
       }
     });
     const fileInput = panel.querySelector('#xam-art-file');
     panel.querySelector('#xam-art-go-file').addEventListener('click', () => { fileInput.click(); });
-    fileInput.addEventListener('change', async () => {
+    fileInput.addEventListener('change', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
-      log('读取文件 ' + f.name + ' …');
+      log(t('读取文件 ') + f.name + ' …');
       const md = await f.text();
       await importMarkdown(md, log);
       fileInput.value = '';

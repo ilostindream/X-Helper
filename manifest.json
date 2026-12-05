@@ -69,6 +69,7 @@
       ],
       "js": [
         "src/settings.js",
+        "src/i18n-core.js",
         "src/paste-format.js",
         "src/follower-lens-parse.js",
         "src/content.js",
@@ -92,6 +93,7 @@
         "https://*.twitter.com/*"
       ],
       "js": [
+        "src/i18n-core.js",
         "src/x-rank-parse.js",
         "src/x-rank.js"
       ],

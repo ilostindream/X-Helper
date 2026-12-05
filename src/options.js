@@ -2,6 +2,7 @@
  * 读写 settings、AI 配置、账号备注、媒体收集与本地数据
  */
 (function () {
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const SET = window.XAM.settings;
   const $ = (id) => document.getElementById(id);
   const DATA_KEY = 'xam_data_v1';
@@ -18,10 +19,10 @@
   }
 
   /* v1.9.53：把「当前生效状态」显式写在开关旁，避免只靠开关颜色判断 */
-  function setXRankState(on) {
+  function setXRankState(on) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const el = $('xRankState');
     if (!el) return;
-    el.textContent = on ? '当前：已启用 · 右栏显示' : '当前：已关闭 · 不发起请求';
+    el.textContent = on ? t('当前：已启用 · 右栏显示') : t('当前：已关闭 · 不发起请求');
     el.setAttribute('data-on', on ? '1' : '0');
   }
   /* 切换开关后，强制让所有已打开的 X 页面重新读取设置并挂载/移除组件。
@@ -64,30 +65,30 @@
   }
 
   /* ---------- 徽章预览 ---------- */
-  function renderBadgePreview(s) {
-    const parts = [s.badgeShowYesterday === false ? '发3' : '今发3 昨发5'];
-    if (s.badgeShowReply) parts.push('评1');
-    if (s.badgeShowRt) parts.push('转2');
-    if (s.badgeShowFans) parts.push('粉12,345');
+  function renderBadgePreview(s) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const parts = [t(s.badgeShowYesterday === false ? '发3' : '今发3 昨发5')];
+    if (s.badgeShowReply) parts.push(t('评1'));
+    if (s.badgeShowRt) parts.push(t('转2'));
+    if (s.badgeShowFans) parts.push(t('粉12,345'));
     // v1.9.41：预览与时间线保持同一套视觉 —— 📝 前缀 + 今发蓝 / 昨发紫
     // v1.9.43：段间距也同步，避免设置页预览与真实徽章看起来不一样
-    const showYst = parts[0].indexOf('昨发') >= 0;
+    const showYst = parts[0].indexOf(t('昨发')) >= 0;
     const rest = parts.slice(1).join(' ');
     const inner = '<span class="demo-ico">📝</span>' +
-      '<span class="demo-today">' + (showYst ? '今发3' : '发3') + '</span>' +
-      (showYst ? ' <span class="demo-yest">昨发5</span>' : '') +
+      '<span class="demo-today">' + (showYst ? t('今发3') : t('发3')) + '</span>' +
+      (showYst ? t(' <span class="demo-yest">昨发5</span>') : '') +
       (rest ? ' <span class="demo-rest">' + rest + '</span>' : '');
     $('badgePreview').innerHTML = s.showBadge
-      ? '张三 <span class="demo-badge">' + inner + '</span> ← 时间线实际效果'
-      : '徽章已关闭，时间线不会插入任何元素';
+      ? t('张三 <span class="demo-badge">') + inner + t('</span> ← 时间线实际效果')
+      : t('徽章已关闭，时间线不会插入任何元素');
   }
 
   /* ---------- 吞吐估算 ---------- */
-  function renderThru(s) {
+  function renderThru(s) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const perMin = s.autoSync
       ? Math.round((60 / Math.max(s.autoGap, 2)) * s.autoParallel)
       : 0;
-    $('thruV').textContent = perMin ? '≈ ' + perMin : '0（已关闭）';
+    $('thruV').textContent = perMin ? '≈ ' + perMin : t('0（已关闭）');
   }
 
   /* ---------- 填充 ---------- */
@@ -206,6 +207,14 @@
   // 别处（面板开关等）改了设置时同步过来
   SET.onSettings(fill);
 
+  // 界面语言（v1.9.127）：静态文案按当前语言替换；切换语言后刷新本页生效
+  SET.getSettings(() => { if (window.XAM.I18n) XAM.I18n.applyDom(document.body); });
+  const langSelEl = $('langSel');
+  if (langSelEl) {
+    SET.getSettings((s) => { langSelEl.value = s.lang || 'auto'; });
+    langSelEl.addEventListener('change', () => SET.saveSettings({ lang: langSelEl.value }, () => location.reload()));
+  }
+
   bindToggle('showBadge', 'showBadge');
   bindToggle('badgeShowReply', 'badgeShowReply');
   bindToggle('badgeShowRt', 'badgeShowRt');
@@ -246,11 +255,11 @@
     b.disabled = true;
     chrome.runtime.sendMessage({ type: 'xam_xrank_clear_cache' }, () => {
       void chrome.runtime.lastError;
-      chrome.storage.local.set({ xam_xrank_bust: Date.now() }, () => {
+      chrome.storage.local.set({ xam_xrank_bust: Date.now() }, () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         b.disabled = false;
-        b.textContent = '已清空 ✓';
+        b.textContent = t('已清空 ✓');
         savedFlash();
-        setTimeout(() => { b.textContent = '清空并重载'; }, 1600);
+        setTimeout(() => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {} b.textContent = t('清空并重载'); }, 1600);
       });
     });
   });
@@ -356,13 +365,13 @@
   ['cfOn', 'cfLevel', 'cfWlFollowing', 'cfWlHandles', 'cfBlHandles'].forEach((id) => {
     $(id).addEventListener('change', () => SET.saveSettings({ contentFilter: cfReadBase() }, savedFlash));
   });
-  function renderCfRules() {
+  function renderCfRules() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const box = $('cfRuleList');
     box.textContent = '';
-    const sevName = { high: '高', medium: '中', block: '必屏蔽', low: '低' };
-    const typeName = { keyword: '关键词', regex: '正则', domain: '域名', 'short-symbol': '短符号' };
-    const fieldName = { content: '内容', name: '昵称', screen_name: '用户名', bio: '简介', url: '链接' };
-    cfRules.forEach((r, i) => {
+    const sevName = { high: t('高'), medium: t('中'), block: t('必屏蔽'), low: t('低') };
+    const typeName = { keyword: t('关键词'), regex: t('正则'), domain: t('域名'), 'short-symbol': t('短符号') };
+    const fieldName = { content: t('内容'), name: t('昵称'), screen_name: t('用户名'), bio: t('简介'), url: t('链接') };
+    cfRules.forEach((r, i) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:11.5px;padding:3px 8px;border-radius:8px;background:rgba(127,127,127,.08)';
       const desc = document.createElement('span');
@@ -372,7 +381,7 @@
       row.title = r.value;
       const del = document.createElement('button');
       del.className = 'btn';
-      del.textContent = '删除';
+      del.textContent = t('删除');
       del.style.cssText = 'flex:0 0 auto;font-size:11px;padding:2px 10px';
       del.addEventListener('click', () => {
         cfRules = cfRules.filter((_, j) => j !== i);
@@ -386,15 +395,15 @@
     if (!cfRules.length) {
       const empty = document.createElement('div');
       empty.style.cssText = 'font-size:11px;opacity:.5';
-      empty.textContent = '暂无自定义规则';
+      empty.textContent = t('暂无自定义规则');
       box.appendChild(empty);
     }
   }
-  $('cfRuleAdd').addEventListener('click', () => {
+  $('cfRuleAdd').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const value = $('cfRuleValue').value.trim();
     if (!value) return;
     if ($('cfRuleType').value === 'regex') {
-      try { new RegExp(value, 'iu'); } catch (e) { alert('正则表达式无效：' + e.message); return; }
+      try { new RegExp(value, 'iu'); } catch (e) { alert(t('正则表达式无效：') + e.message); return; }
     }
     cfRules = cfRules.concat([{
       id: 'c' + Date.now(),
@@ -513,12 +522,12 @@
     moonshot: { base: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
     ollama: { base: 'http://localhost:11434/v1', model: 'llama3.1' }
   };
-  $('aiPreset').addEventListener('change', (e) => {
+  $('aiPreset').addEventListener('change', (e) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const p = AI_PRESETS[e.target.value];
     if (!p) return;
     $('aiBase').value = p.base;
     $('aiModel').value = p.model;
-    $('aiTestOut').textContent = '已填入 ' + p.base + ' / ' + p.model + '，记得点「保存」';
+    $('aiTestOut').textContent = t('已填入 ') + p.base + ' / ' + p.model + t('，记得点「保存」');
   });
 
   // 自定义端点（自建代理 / OpenRouter / 本地 Ollama）需在用户手势内同步申请域名权限。
@@ -543,35 +552,35 @@
       notes: $('aiNotes').value.trim()
     };
     requestAiOrigin(cfg.base, (granted) => {
-      chrome.storage.local.set({ [AI_KEY]: cfg }, () => {
+      chrome.storage.local.set({ [AI_KEY]: cfg }, () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         savedFlash();
-        $('aiTestOut').textContent = '已保存 ✓' +
-          (cfg.key ? '' : '（尚未填 Key，AI 草稿不可用）') +
+        $('aiTestOut').textContent = t('已保存 ✓') +
+          (cfg.key ? '' : t('（尚未填 Key，AI 草稿不可用）')) +
           (granted ? '' : aiPermHint);
       });
     });
   });
 
-  $('aiTest').addEventListener('click', () => {
+  $('aiTest').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const base = $('aiBase').value.trim().replace(/\/+$/, '');
     const key = $('aiKey').value.trim();
     const out = $('aiTestOut');
-    if (!key && !/localhost|127\.0\.0\.1/.test(base)) { out.textContent = '请先填 API Key'; return; }
-    requestAiOrigin(base, (granted) => {
-      if (!granted) { out.textContent = '✗ 请先允许访问 ' + aiOriginOf(base); return; }
-      out.textContent = '测试中…';
+    if (!key && !/localhost|127\.0\.0\.1/.test(base)) { out.textContent = t('请先填 API Key'); return; }
+    requestAiOrigin(base, (granted) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      if (!granted) { out.textContent = t('✗ 请先允许访问 ') + aiOriginOf(base); return; }
+      out.textContent = t('测试中…');
       try {
-        chrome.runtime.sendMessage({ type: 'xam_ai_test', base: base, key: key }, (res) => {
+        chrome.runtime.sendMessage({ type: 'xam_ai_test', base: base, key: key }, (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           if (chrome.runtime.lastError || !res) {
-            out.textContent = '无法连接后台服务，请重载扩展后重试';
+            out.textContent = t('无法连接后台服务，请重载扩展后重试');
             return;
           }
-          if (!res.ok) { out.textContent = '✗ ' + (res.error || '校验失败'); return; }
+          if (!res.ok) { out.textContent = '✗ ' + (res.error || t('校验失败')); return; }
           const list = Array.isArray(res.models) ? res.models : [];
-          out.textContent = '✓ Key 有效 · 可用模型：' + (list.slice(0, 8).join('、') || '（接口未返回列表，按你填的模型名使用）');
+          out.textContent = t('✓ Key 有效 · 可用模型：') + (list.slice(0, 8).join('、') || t('（接口未返回列表，按你填的模型名使用）'));
         });
       } catch (e) {
-        out.textContent = '无法连接后台服务';
+        out.textContent = t('无法连接后台服务');
       }
     });
   });
@@ -606,7 +615,7 @@
 
   // 已识别计数：meta.rel 为权威源（跨天累计），authors[].rel 兜底
   function renderRelStats() {
-    chrome.storage.local.get([META_KEY, DATA_KEY], (res) => {
+    chrome.storage.local.get([META_KEY, DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const d = res && res[DATA_KEY];
       const relMap = Object.assign(
         {},
@@ -627,10 +636,10 @@
         else if (r.fb === true) c.followme++;
         else c.none++;
       }
-      if (!known) { $('relStats').textContent = '已识别：暂无数据 · 刷几屏时间线后自动积累'; return; }
-      $('relStats').innerHTML = '已识别：互关 <b>' + c.mutual + '</b> · 未回关 <b>' + c.nofb +
-        '</b> · 关注我 <b>' + c.followme + '</b> · 无关注 <b>' + c.none +
-        '</b> · 部分已知 <b>' + c.partial + '</b>';
+      if (!known) { $('relStats').textContent = t('已识别：暂无数据 · 刷几屏时间线后自动积累'); return; }
+      $('relStats').innerHTML = t('已识别：互关 <b>') + c.mutual + t('</b> · 未回关 <b>') + c.nofb +
+        t('</b> · 关注我 <b>') + c.followme + t('</b> · 无关注 <b>') + c.none +
+        t('</b> · 部分已知 <b>') + c.partial + '</b>';
     });
   }
 
@@ -672,15 +681,15 @@
     }
   }
 
-  function renderNotes() {
+  function renderNotes() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const box = $('noteList');
     const handles = Object.keys(metaNotes).sort();
     if (!handles.length) {
-      box.innerHTML = '<div class="empty-list">还没有备注。添加后，时间线上该账号名字旁会显示彩色备注标签。</div>';
+      box.innerHTML = t('<div class="empty-list">还没有备注。添加后，时间线上该账号名字旁会显示彩色备注标签。</div>');
       return;
     }
     box.innerHTML = '';
-    handles.forEach((h) => {
+    handles.forEach((h) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const n = metaNotes[h] || {};
       const item = document.createElement('div');
       item.className = 'note-item';
@@ -695,7 +704,7 @@
       nt.textContent = n.t || '';
       const del = document.createElement('span');
       del.className = 'del';
-      del.textContent = '删除';
+      del.textContent = t('删除');
       del.addEventListener('click', () => {
         const next = Object.assign({}, metaNotes);
         delete next[h];
@@ -720,13 +729,13 @@
     });
   }
 
-  $('noteAdd').addEventListener('click', () => {
+  $('noteAdd').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const h = $('noteHandle').value.trim().replace(/^@+/, '').toLowerCase();
-    const t = $('noteText').value.trim();
+    const noteTxt = $('noteText').value.trim();
     const c = $('noteColor').value;
-    if (!h || !t) { $('noteHandle').placeholder = '请先填账号和备注内容'; return; }
+    if (!h || !noteTxt) { $('noteHandle').placeholder = t('请先填账号和备注内容'); return; }
     const next = Object.assign({}, metaNotes);
-    next[h] = { t: t, c: c };
+    next[h] = { t: noteTxt, c: c };
     updateMeta({ notes: next }, () => {
       metaNotes = next;
       renderNotes();
@@ -745,20 +754,20 @@
     return m ? m[1] : 'mp4';
   }
 
-  function renderMedia() {
+  function renderMedia() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const box = $('mediaList');
     const urls = Object.keys(metaMedia);
     $('mediaStats').textContent = urls.length
-      ? '已收集 ' + urls.length + ' 个媒体文件（图片为原图，视频为最高码率 mp4）。勾选后点击「下载勾选项」。'
-      : '还没有收集到媒体。在 x.com 刷包含图片/视频的时间线，地址会自动出现在这里。';
+      ? t('已收集 ') + urls.length + t(' 个媒体文件（图片为原图，视频为最高码率 mp4）。勾选后点击「下载勾选项」。')
+      : t('还没有收集到媒体。在 x.com 刷包含图片/视频的时间线，地址会自动出现在这里。');
     if (!urls.length) {
-      box.innerHTML = '<div class="empty-list">空 — 去 x.com 刷一刷带图/带视频的时间线</div>';
+      box.innerHTML = t('<div class="empty-list">空 — 去 x.com 刷一刷带图/带视频的时间线</div>');
       return;
     }
     // 新的在前
     urls.sort((a, b) => ((metaMedia[b] && metaMedia[b].ts) || 0) - ((metaMedia[a] && metaMedia[a].ts) || 0));
     box.innerHTML = '';
-    urls.forEach((u) => {
+    urls.forEach((u) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const md = metaMedia[u] || {};
       const item = document.createElement('div');
       item.className = 'media-item';
@@ -787,7 +796,7 @@
       const del = document.createElement('span');
       del.className = 'delx';
       del.textContent = '✕';
-      del.title = '从列表移除';
+      del.title = t('从列表移除');
       del.addEventListener('click', () => {
         const next = Object.assign({}, metaMedia);
         delete next[u];
@@ -816,13 +825,13 @@
   });
 
   let dlBusy = false;
-  $('mediaDl').addEventListener('click', async () => {
+  $('mediaDl').addEventListener('click', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (dlBusy) return;
     const urls = Object.keys(metaMedia).filter((u) => mediaChecked.has(u));
-    if (!urls.length) { $('mediaStats').textContent = '先勾选要下载的文件'; return; }
+    if (!urls.length) { $('mediaStats').textContent = t('先勾选要下载的文件'); return; }
     dlBusy = true;
     let done = 0, fail = 0;
-    $('mediaStats').textContent = '下载中 0/' + urls.length + ' …';
+    $('mediaStats').textContent = t('下载中 0/') + urls.length + ' …';
     for (const u of urls) {
       const md = metaMedia[u] || {};
       try {
@@ -838,10 +847,10 @@
       } catch (e) {
         fail++;
       }
-      $('mediaStats').textContent = '下载中 ' + done + '/' + urls.length + (fail ? ' · 失败 ' + fail : '') + ' …';
+      $('mediaStats').textContent = t('下载中 ') + done + '/' + urls.length + (fail ? t(' · 失败 ') + fail : '') + ' …';
       await new Promise((r) => setTimeout(r, 350));   // 温和节流
     }
-    $('mediaStats').textContent = '完成：成功 ' + done + (fail ? ' · 失败 ' + fail : '') + '。若浏览器拦截了多文件下载，请在地址栏右侧选择「允许」。';
+    $('mediaStats').textContent = t('完成：成功 ') + done + (fail ? t(' · 失败 ') + fail : '') + t('。若浏览器拦截了多文件下载，请在地址栏右侧选择「允许」。');
     dlBusy = false;
   });
 
@@ -859,10 +868,10 @@
 
   /* ---------- 数据管理 ---------- */
   function renderDataStats() {
-    chrome.storage.local.get([DATA_KEY], (res) => {
+    chrome.storage.local.get([DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const d = res && res[DATA_KEY];
       if (!d || !d.authors) {
-        $('dataStats').textContent = '今日暂无统计数据';
+        $('dataStats').textContent = t('今日暂无统计数据');
         return;
       }
       let n = 0;
@@ -871,7 +880,7 @@
         n += (a.post ? a.post.length : 0) + (a.reply ? a.reply.length : 0) + (a.rt ? a.rt.length : 0);
       }
       $('dataStats').textContent =
-        '统计日期 ' + (d.date || '–') + ' · ' + Object.keys(d.authors).length + ' 位用户 · ' + n + ' 条记录';
+        t('统计日期 ') + (d.date || '–') + ' · ' + Object.keys(d.authors).length + t(' 位用户 · ') + n + t(' 条记录');
     });
   }
   renderDataStats();
@@ -911,10 +920,10 @@
     if (n.key) c.key = n.key;
     return c;
   }
-  function parseImport(text) {
+  function parseImport(text) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     let j;
-    try { j = JSON.parse(String(text || '')); } catch (e) { throw new Error('不是有效的 JSON 文本'); }
-    if (!j || typeof j !== 'object') throw new Error('文件内容不是对象');
+    try { j = JSON.parse(String(text || '')); } catch (e) { throw new Error(t('不是有效的 JSON 文本')); }
+    if (!j || typeof j !== 'object') throw new Error(t('文件内容不是对象'));
     // 手机精简版 v1.1.0 的 _xam:1 配置文本：只迁接口/模型/备注，不覆盖桌面版内置风格
     if (j._xam === 1) {
       const base = String(j.base || '').trim();
@@ -922,10 +931,10 @@
       return {
         kind: 'mobile', patch: {}, extra: {}, notes: null,
         ai: { base: base.replace(/\/+$/, ''), key: String(j.key || ''), model: String(j.model || ''), notes: String(j.notes || '') },
-        message: '已导入手机精简版配置（接口 / 模型 / 备注）；自定义风格不覆盖桌面版内置 8 种风格，刷新 x.com 生效'
+        message: t('已导入手机精简版配置（接口 / 模型 / 备注）；自定义风格不覆盖桌面版内置 8 种风格，刷新 x.com 生效')
       };
     }
-    if (j._export !== 'xam') throw new Error('不是本扩展导出的文件');
+    if (j._export !== 'xam') throw new Error(t('不是本扩展导出的文件'));
     const patch = {};
     if (j.data && typeof j.data === 'object') patch.xam_data_v1 = j.data;
     if (j.settings && typeof j.settings === 'object') patch.xam_settings_v1 = j.settings;
@@ -934,7 +943,7 @@
       extra: (j.extra && typeof j.extra === 'object') ? j.extra : {},
       notes: (j.notes && typeof j.notes === 'object') ? j.notes : null,
       ai: (j.ai && typeof j.ai === 'object') ? j.ai : {},
-      message: '导入完成，刷新 x.com 生效'
+      message: t('导入完成，刷新 x.com 生效')
     };
   }
   /* EXPORT-PURE-END */
@@ -986,19 +995,19 @@
     const f = e.target.files && e.target.files[0];
     if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => {
+    rd.onload = () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       try { applyImport(parseImport(rd.result)); }
-      catch (err) { $('dataStats').textContent = '导入失败：' + (err && err.message ? err.message : '文件解析失败'); }
+      catch (err) { $('dataStats').textContent = t('导入失败：') + (err && err.message ? err.message : t('文件解析失败')); }
     };
     rd.readAsText(f);
     e.target.value = '';
   });
 
-  $('clrBtn').addEventListener('click', () => {
-    if (!confirm('确定清空今日统计数据？此操作不可恢复。（备注与媒体收集不受影响）')) return;
-    chrome.storage.local.remove([DATA_KEY], () => {
+  $('clrBtn').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    if (!confirm(t('确定清空今日统计数据？此操作不可恢复。（备注与媒体收集不受影响）'))) return;
+    chrome.storage.local.remove([DATA_KEY], () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       renderDataStats();
-      $('dataStats').textContent = '已清空。回到 x.com 刷新页面重新统计。';
+      $('dataStats').textContent = t('已清空。回到 x.com 刷新页面重新统计。');
     });
   });
 
@@ -1034,7 +1043,7 @@
     });
   }
 
-  function renderBkHist() {
+  function renderBkHist() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const q = ($('bkHistQ').value || '').toLowerCase().trim();
     const type = $('bkHistType').value;
     const recs = Object.keys(bkHist).map((u) => bkHist[u]).filter((r) => r && r.u);
@@ -1042,9 +1051,9 @@
     if (q) shown = shown.filter((r) => ((r.h || '') + (r.f || '') + (r.id || '')).toLowerCase().indexOf(q) !== -1);
     if (type) shown = shown.filter((r) => r.t === type);
     shown.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    $('bkHistStats').textContent = '共 ' + recs.length + ' 条记录' + (shown.length !== recs.length ? '，筛选后 ' + shown.length + ' 条' : '') + '（上限 5000，超出自动淘汰最旧）';
+    $('bkHistStats').textContent = t('共 ') + recs.length + t(' 条记录') + (shown.length !== recs.length ? t('，筛选后 ') + shown.length + ' 条' : '') + t('（上限 5000，超出自动淘汰最旧）');
     const MAXSHOW = 200;
-    $('bkHistList').innerHTML = shown.slice(0, MAXSHOW).map((r) => {
+    $('bkHistList').innerHTML = shown.slice(0, MAXSHOW).map((r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const isImg = r.t !== 'video' && r.t !== 'gif';
       const thumb = isImg ? r.u : (r.u && r.u.indexOf('video.twimg') === 0 ? '' : r.u);
       return '<div class="media-item" style="display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid rgba(127,127,127,.15);">' +
@@ -1052,21 +1061,21 @@
         '<div style="min-width:0;flex:1;line-height:1.5;">' +
         '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;">@' + esc(r.h || '?') + ' · ' + esc(r.t || 'photo') + '</div>' +
         '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.65;font-size:11px;">' + esc(r.f || r.u) + '</div>' +
-        '<div style="opacity:.5;font-size:11px;">推文 ' + esc(r.id || '?') + ' · 下载于 ' + fmtTs(r.ts) + '</div>' +
+        t('<div style="opacity:.5;font-size:11px;">推文 ') + esc(r.id || '?') + t(' · 下载于 ') + fmtTs(r.ts) + '</div>' +
         '</div>' +
-        '<a class="btn" href="' + esc(r.u) + '" target="_blank" referrerpolicy="no-referrer" style="flex:none;font-size:11px;padding:4px 8px;">打开</a>' +
+        '<a class="btn" href="' + esc(r.u) + t('" target="_blank" referrerpolicy="no-referrer" style="flex:none;font-size:11px;padding:4px 8px;">打开</a>') +
         '</div>';
-    }).join('') + (shown.length > MAXSHOW ? '<p class="note">仅显示最新 ' + MAXSHOW + ' 条，可先用筛选缩小范围。</p>' : '');
+    }).join('') + (shown.length > MAXSHOW ? t('<p class="note">仅显示最新 ') + MAXSHOW + ' 条，可先用筛选缩小范围。</p>' : '');
   }
 
   $('bkHistQ').addEventListener('input', renderBkHist);
   $('bkHistType').addEventListener('change', renderBkHist);
-  $('bkHistCsv').addEventListener('click', () => {
+  $('bkHistCsv').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const recs = Object.keys(bkHist).map((u) => bkHist[u]).filter((r) => r && r.u)
       .sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    if (!recs.length) { $('bkHistStats').textContent = '没有可导出的记录'; return; }
+    if (!recs.length) { $('bkHistStats').textContent = t('没有可导出的记录'); return; }
     const csvCell = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-    const rows = [['用户', '推文ID', '类型', '保存路径', '媒体地址', '下载时间']];
+    const rows = [[t('用户'), t('推文ID'), t('类型'), t('保存路径'), t('媒体地址'), t('下载时间')]];
     recs.forEach((r) => rows.push([r.h, r.id, r.t, r.f, r.u, fmtTs(r.ts)]));
     const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -1077,9 +1086,9 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   });
-  $('bkHistClear').addEventListener('click', () => {
+  $('bkHistClear').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!Object.keys(bkHist).length) return;
-    if (!confirm('确定清空全部 ' + Object.keys(bkHist).length + ' 条下载历史？此操作不可恢复。')) return;
+    if (!confirm(t('确定清空全部 ') + Object.keys(bkHist).length + t(' 条下载历史？此操作不可恢复。'))) return;
     bkHistDirty = true;
     chrome.storage.local.remove(BK_HISTORY_KEY, () => {
       bkHist = {};
@@ -1158,15 +1167,15 @@
       out.sort((a, b) => (b.ts || b.t || 0) - (a.ts || a.t || 0));
       return out;
     }
-    function refreshStat() {
+    function refreshStat() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const st = el('arcStat');
       if (!st) return;
       const list = filtered();
       const h = handleOf();
       const all = Object.keys(arcData).length;
-      st.textContent = '符合当前筛选：' + list.length + ' 条原创' +
-        (h ? '（@' + h + '）' : '') + ' · 本地共归档 ' + all + ' 条' +
-        (collecting ? ' · 正在收集…' : '');
+      st.textContent = t('符合当前筛选：') + list.length + t(' 条原创') +
+        (h ? '（@' + h + '）' : '') + t(' · 本地共归档 ') + all + t(' 条') +
+        (collecting ? t(' · 正在收集…') : '');
     }
     function loadArc(cb) {
       try {
@@ -1208,28 +1217,28 @@
       } catch (e) { cb(null); }
     }
     function sendArc(cmd, cb) {
-      findX((id) => {
+      findX((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (id == null) {
-          if (cb) cb({ ok: false, error: '没找到已加载助手的 X 标签页，请先打开 x.com 并刷新，登录本人账号后重试' });
+          if (cb) cb({ ok: false, error: t('没找到已加载助手的 X 标签页，请先打开 x.com 并刷新，登录本人账号后重试') });
           return;
         }
         xTabId = id;
         try {
           chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_arc_collect', cmd: cmd },
-            cmd === 'start' ? { handle: handleOf() } : {}), (r) => {
+            cmd === 'start' ? { handle: handleOf() } : {}), (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             const err = chrome.runtime.lastError; void err;
-            if (err) { xTabId = null; if (cb) cb({ ok: false, error: 'X 标签页已失效，请刷新后重试' }); return; }
+            if (err) { xTabId = null; if (cb) cb({ ok: false, error: t('X 标签页已失效，请刷新后重试') }); return; }
             if (cb) cb(r || { ok: true });
           });
         } catch (e) { xTabId = null; if (cb) cb({ ok: false, error: String(e) }); }
       });
     }
 
-    function doExport() {
+    function doExport() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const list = filtered();
-      if (!list.length) { setMsg('没有符合当前筛选的原创推文，先收集或放宽条件（日期/含回复/handle）'); return; }
+      if (!list.length) { setMsg(t('没有符合当前筛选的原创推文，先收集或放宽条件（日期/含回复/handle）')); return; }
       const PE = window.XAMPostExport;
-      if (!PE) { setMsg('导出模块未加载，请关闭设置页再重新打开后重试'); return; }
+      if (!PE) { setMsg(t('导出模块未加载，请关闭设置页再重新打开后重试')); return; }
       const fmt = (el('arcFmt') && el('arcFmt').value) || 'html';
       const h = handleOf() || (list[0] && (list[0].h || list[0].handle)) || 'me';
       let text, mime, ext;
@@ -1243,41 +1252,41 @@
       a.href = url; a.download = name;
       document.body.appendChild(a); a.click();
       setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 8000);
-      setMsg('已导出 ' + list.length + ' 条原创推文（' + ext.toUpperCase() + '）到浏览器下载目录');
+      setMsg(t('已导出 ') + list.length + t(' 条原创推文（') + ext.toUpperCase() + t('）到浏览器下载目录'));
     }
 
     // 监听内容脚本回报进度
     try {
-      chrome.runtime.onMessage.addListener((msg) => {
+      chrome.runtime.onMessage.addListener((msg) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (!msg || msg.type !== 'xam_arc_progress') return;
         if (msg.phase === 'start') {
           setCollecting(true);
-          setMsg('正在收集 @' + (msg.handle || '') + ' 的原创主贴，X 页面会自动向下滚动…');
-        } else if (msg.phase === 'tick') {
+          setMsg(t('正在收集 @') + (msg.handle || '') + t(' 的原创主贴，X 页面会自动向下滚动…'));
+        } else if (msg.phase === 'tick') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           loadArc();
-          setMsg('已收录 ' + msg.n + ' 条原创，仍在滚动…');
-        } else if (msg.phase === 'done') {
+          setMsg(t('已收录 ') + msg.n + t(' 条原创，仍在滚动…'));
+        } else if (msg.phase === 'done') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           setCollecting(false);
           loadArc();
-          const why = msg.reason === 'stall' ? '（页面已到底或暂无新推文）'
-            : msg.reason === 'limit' ? '（达到单次滚动上限）' : '';
-          setMsg('收集结束' + why + '，本次共 ' + msg.n + ' 条原创。点「导出归档」保存。');
+          const why = msg.reason === 'stall' ? t('（页面已到底或暂无新推文）')
+            : msg.reason === 'limit' ? t('（达到单次滚动上限）') : '';
+          setMsg(t('收集结束') + why + t('，本次共 ') + msg.n + t(' 条原创。点「导出归档」保存。'));
         }
       });
     } catch (e) {}
 
-    if (el('arcCollect')) el('arcCollect').addEventListener('click', () => {
+    if (el('arcCollect')) el('arcCollect').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (collecting) return;
-      setMsg('正在定位 X 标签页…');
-      sendArc('start', (r) => {
-        if (!r || !r.ok) { setMsg((r && r.error) || '启动收集失败'); return; }
+      setMsg(t('正在定位 X 标签页…'));
+      sendArc('start', (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (!r || !r.ok) { setMsg((r && r.error) || t('启动收集失败')); return; }
         setCollecting(true);
-        setMsg('已通知 X 页面开始滚动收集，请保持该标签页在前台…');
+        setMsg(t('已通知 X 页面开始滚动收集，请保持该标签页在前台…'));
       });
     });
-    if (el('arcStop')) el('arcStop').addEventListener('click', () => {
-      setMsg('正在停止…');
-      sendArc('stop', (r) => { if (!r || !r.ok) { setMsg((r && r.error) || '停止失败'); } });
+    if (el('arcStop')) el('arcStop').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      setMsg(t('正在停止…'));
+      sendArc('stop', (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {} if (!r || !r.ok) { setMsg((r && r.error) || t('停止失败')); } });
     });
     if (el('arcExport')) el('arcExport').addEventListener('click', doExport);
     [el('arcH'), el('arcReply'), el('arcFrom'), el('arcTo')].forEach((x) => {
@@ -1288,7 +1297,7 @@
   })();
 
   /* ---------- v1.9.71 关系手帐：纯后台检测，结果在本页展示 ---------- */
-  (function initMutualPanel() {
+  (function initMutualPanel() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const MUT_KEY = 'xam_mutual_v1';
     // v1.9.105：运行态单独一个小 key。取关倒计时只写它，不再每 2 秒整包写 MUT_KEY。
     const RUN_KEY = 'xam_mutual_run_v1';
@@ -1321,7 +1330,7 @@
     };
 
     // v1.9.78：注册时间显示成「注册 2015-05」，读不到返回空串（不显示假日期）
-    const regText = (u) => {
+    const regText = (u) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (!u || typeof u.createdAt !== 'number') return '';
       const d = new Date(u.createdAt);
       if (isNaN(d.getTime())) return '';
@@ -1330,7 +1339,7 @@
     };
     // v1.9.81：最后发推时间（深度检测才有）。0 = 查过但一条推文都没有。
     // v1.9.83：文案改成「最后更新」，直接跟在注册时间后面，一眼看出这号还活不活。
-    const actText = (u) => {
+    const actText = (u) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (!u || typeof u.lastActive !== 'number') return '';
       if (u.lastActive === 0) return ' · 从未发推';
       const d = new Date(u.lastActive);
@@ -1340,14 +1349,14 @@
     };
 
     // v1.9.82：回复往来次数（深度检测才有）。replyN 为 undefined = 没统计过，绝不显示成 0。
-    const chatText = (u) => {
+    const chatText = (u) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (!u || typeof u.replyN !== 'number') return '';
-      if (u.replyN === 0) return ' · 无回复往来';
+      if (u.replyN === 0) return t(' · 无回复往来');
       const last = Number(u.chatLast) || 0;
-      let s = ' · 往来 ' + u.replyN + ' 次';
+      let s = t(' · 往来 ') + u.replyN + t(' 次');
       if (last > 0) {
         const days = Math.max(0, Math.floor((Date.now() - last) / DAY));
-        s += days <= 0 ? '（今天）' : (days < 30 ? '（' + days + ' 天前）' : '（' + Math.floor(days / 30) + ' 个月前）');
+        s += days <= 0 ? '（今天）' : (days < 30 ? '（' + days + ' 天前）' : '（' + Math.floor(days / 30) + t(' 个月前）'));
       }
       return s;
     };
@@ -1391,15 +1400,15 @@
       } catch (e) { cb(null); }
     }
     function cmd(payload, cb) {
-      findXTab((id) => {
-        if (!id) { if (cb) cb({ ok: false, error: '没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试' }); return; }
+      findXTab((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (!id) { if (cb) cb({ ok: false, error: t('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试') }); return; }
         try {
-          chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_mutual_cmd' }, payload), (r) => {
+          chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_mutual_cmd' }, payload), (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             const err = chrome.runtime.lastError;
             void err;
             if (err) { // tab 已关闭/导航，缓存失效并如实报错
               xTabId = null;
-              if (cb) cb({ ok: false, error: 'X 标签页已失效，请刷新页面后重试' });
+              if (cb) cb({ ok: false, error: t('X 标签页已失效，请刷新页面后重试') });
               return;
             }
             if (cb) cb(r || { ok: true });
@@ -1567,6 +1576,7 @@
     // （「我未回关对方」那栏有 5102 人），错的是每行右边这个标签。
     // 现在按 classify 的真实集合逐行判定，兜底不再假设「互关」。
     function tagFor(u, t, cls) {
+      const tt = (s) => { try { const f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n：形参 t 是页签值，译文改走 tt
       const C = cls || {};
       if (!C.__mg) {
         const idx = (arr) => {
@@ -1578,28 +1588,28 @@
       }
       const sid = String(u && u.id);
       const isMut = !!C.__mg.mut[sid];
-      if (t === 'star') return '<span class="mut-tag star">★ 特别</span>';
+      if (t === 'star') return tt('<span class="mut-tag star">★ 特别</span>');
       // v1.9.79：受限/封禁标记在所有页签都优先展示，免得在「互关」页签里被标成「互关」看不出来
       if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) {
         return '<span class="mut-tag warn">' + (u.interstitial === 'suspended' ? '疑似封禁' : '账号受限') + '</span>';
       }
       // v1.9.103：两个方向的单方面未互关，文案要对仗、不能都叫「未回关」：
       // 粉丝页＝我未回关对方（「未回关对方」）；关注页＝对方未回关我（「对方未回关」）。
-      if (t === 'idont') return '<span class="mut-tag real">未回关对方</span>';
+      if (t === 'idont') return tt('<span class="mut-tag real">未回关对方</span>');
       if (t === 'ever' || t === 'notback') {
-        if (u.followingCount === 0) return '<span class="mut-tag warn">关注数0</span>';
-        return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : '对方未回关') + '</span>';
+        if (u.followingCount === 0) return tt('<span class="mut-tag warn">关注数0</span>');
+        return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : tt('对方未回关')) + '</span>';
       }
       // 全集页签：每行都要回答「这个人跟我是哪种关系」，不能含糊
       let rel;
       if (t === 'followers') {
         rel = isMut ? '<span class="mut-tag ok">互关</span>'
-          : '<span class="mut-tag real" title="对方关注了你，你没有回关">未回关对方</span>';
-      } else if (t === 'following') {
-        rel = isMut ? '<span class="mut-tag ok">互关</span>'
+          : tt('<span class="mut-tag real" title="对方关注了你，你没有回关">未回关对方</span>');
+      } else if (t === 'following') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        rel = isMut ? tt('<span class="mut-tag ok">互关</span>')
           : (C.__mg.nb[sid]
-            ? '<span class="mut-tag real" title="你关注了他，他没有回关你">对方未回关</span>'
-            : '<span class="mut-tag" title="X 没有返回这个人的回关状态，不做推断">未知</span>');
+            ? tt('<span class="mut-tag real" title="你关注了他，他没有回关你">对方未回关</span>')
+            : tt('<span class="mut-tag" title="X 没有返回这个人的回关状态，不做推断">未知</span>'));
       } else {
         // 其余页签（互关/全部）：只有真在互关集合里才标互关
         rel = isMut ? '<span class="mut-tag ok">互关</span>' : '<span class="mut-tag">—</span>';
@@ -1624,8 +1634,8 @@
       '.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903' +
       'c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428' +
       ' 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z';
-    function vbIcon(title, gold) {
-      return '<span class="mut-vbwrap" title="' + esc(title || 'X 蓝V 认证') + '">' +
+    function vbIcon(title, gold) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      return '<span class="mut-vbwrap" title="' + esc(title || t('X 蓝V 认证')) + '">' +
         '<svg class="mut-vb' + (gold ? ' gold' : '') + '" viewBox="0 0 22 22" aria-hidden="true">' +
         '<path d="' + VB_PATH + '"/></svg></span>';
     }
@@ -1633,7 +1643,7 @@
     // 原来只在最右栏 tagFor() 里显示，但那个函数在「未回关/已取关/未回关对方/特别」
     // 等页签会提前 return，压根走不到徽章逻辑——所以那些列表一个蓝V都看不到。
     // 放到 ID 后这一行所有页签都渲染，才能真正做到「所有列表都有」。
-    function idBadge(u) {
+    function idBadge(u) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (!u) return '';
       const ico = u.blue ? vbIcon('X 蓝V 认证')
         : (u.verified ? vbIcon('X 认证账号', true) : '');
@@ -1643,9 +1653,9 @@
     // 简介卡全部用本地已存字段（bio / 粉丝 / 关注 / 注册 / 最后更新），
     // 不发任何请求、不往 X 页面注入任何东西 —— 与「X 页面零 UI」的口径一致。
     let cardEl = null, cardTimer = 0, cardHideTimer = 0, cardId = '', curRows = [], curCls = null;
-    function ymText(ts) {
+    function ymText(ts) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (typeof ts !== 'number') return '';
-      if (ts === 0) return '从未发推';
+      if (ts === 0) return t('从未发推');
       const d = new Date(ts);
       if (isNaN(d.getTime())) return '';
       const m = d.getMonth() + 1;
@@ -1663,13 +1673,13 @@
     // followedBy 为 null 表示 X 没返回这个字段 —— 不猜，宁可不显示。
     // v1.9.92：措辞统一成「谁对谁」。原来 followedBy=false 写「已关注」，看着像
     // 「我已经关注了他」，实际语义是「他还没回关我」，粉丝页里尤其容易读反。
-    function relLabel(u, cls) {
+    function relLabel(u, cls) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (!u) return '';
       const has = (arr) => ((arr || []).some((x) => String(x.id) === String(u.id)));
-      if (has(cls && cls.mutual)) return '互相关注';
-      if (has(cls && cls.idont)) return '你未回关 TA';
-      if (u.followedBy === false) return 'TA 未回关你';
-      if (u.followedBy === true) return 'TA 关注了你';
+      if (has(cls && cls.mutual)) return t('互相关注');
+      if (has(cls && cls.idont)) return t('你未回关 TA');
+      if (u.followedBy === false) return t('TA 未回关你');
+      if (u.followedBy === true) return t('TA 关注了你');
       return '';
     }
     function hideCard() {
@@ -1695,7 +1705,7 @@
       cardEl = d;
       return d;
     }
-    function showCard(id, anchor) {
+    function showCard(id, anchor) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       let u = null;
       for (let i = 0; i < curRows.length; i++) if (String(curRows[i].id) === String(id)) { u = curRows[i]; break; }
       if (!u) return;
@@ -1708,9 +1718,9 @@
       const badge = u.blue ? vbIcon('X 蓝V 认证')
         : (u.verified ? vbIcon('X 认证账号', true) : '');
       const meta = [
-        typeof u.createdAt === 'number' ? '注册 ' + ymText(u.createdAt) : '',
-        typeof u.lastActive === 'number' ? '最后更新 ' + ymText(u.lastActive) : '',
-        typeof u.posts === 'number' ? '发推 ' + u.posts : ''
+        typeof u.createdAt === 'number' ? t('注册 ') + ymText(u.createdAt) : '',
+        typeof u.lastActive === 'number' ? t('最后更新 ') + ymText(u.lastActive) : '',
+        typeof u.posts === 'number' ? t('发推 ') + u.posts : ''
       ].filter(Boolean).join(' · ');
       el.innerHTML =
         '<div class="mc-top">' +
@@ -1723,11 +1733,11 @@
         // 老数据没有 bio（v1.9.86 之前扫的），写清楚，别让人以为这号真没简介
         (bio ? '<div class="mc-bio">' + esc(bio) + '</div>'
              : '<div class="mc-bio mc-dim">' + (typeof u.createdAt === 'number'
-                 ? '（无简介）' : '（简介需重新检测后补齐）') + '</div>') +
+                 ? '（无简介）' : t('（简介需重新检测后补齐）')) + '</div>') +
         '<div class="mc-nums"><b>' + (u.followingCount != null ? u.followingCount : '—') +
-          '</b> 正在关注　<b>' + (u.followers != null ? u.followers : '—') + '</b> 关注者</div>' +
+          t('</b> 正在关注　<b>') + (u.followers != null ? u.followers : '—') + t('</b> 关注者</div>') +
         (meta ? '<div class="mc-meta">' + esc(meta) + '</div>' : '') +
-        '<button class="mc-go" data-goprofile="' + esc(u.handle || '') + '">打开主页 ↗</button>';
+        '<button class="mc-go" data-goprofile="' + esc(u.handle || '') + t('">打开主页 ↗</button>');
       // 先量尺寸再定位：靠右/靠下放不下就翻到左侧/上方
       el.style.display = 'block';
       el.style.visibility = 'hidden';
@@ -1786,7 +1796,7 @@
       const keepTab = tab, keepPage = page;
       clearTimeout(autoDeepTimer);
       autoDeepKey = key;
-      autoDeepTimer = setTimeout(() => {
+      autoDeepTimer = setTimeout(() => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         autoDeepTimer = 0; autoDeepKey = '';
         if (!autoDeepOn || autoDeepBusy) return;
         if (tab !== keepTab || page !== keepPage) return;  // 用户已经翻页，这页不再补
@@ -1794,20 +1804,20 @@
         if (!use.length) return;
         autoDeepBusy = true;
         autoDeepDone[key] = Date.now();
-        setStatusText('正在自动补查本页 ' + use.length + ' 个账号的最后更新时间与互动次数…');
-        cmd({ cmd: 'deepPage', items: use }, (r) => {
+        setStatusText(t('正在自动补查本页 ') + use.length + t(' 个账号的最后更新时间与互动次数…'));
+        cmd({ cmd: 'deepPage', items: use }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           autoDeepBusy = false;
           if (r && r.ok === false) {
             // 没真的发起（正在检测 / X 页面没开着）→ 撤掉记录，下次渲染再试，别锁十分钟
             delete autoDeepDone[key];
-            setStatusText(r.busy ? '正在检测中，这一轮结束后会自动补查本页' : (r.error || '自动补查未发起'));
+            setStatusText(r.busy ? t('正在检测中，这一轮结束后会自动补查本页') : (r.error || t('自动补查未发起')));
             return;
           }
           setTimeout(loadAndRender, 800);
         });
       }, 900);
     }
-    function render() {
+    function render() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const box = mut('mutList'); if (!box) return;
       const r = filtered();
       // v1.9.102：时段按钮点击后给出即时反馈——显示当前时段命中数。
@@ -1815,7 +1825,7 @@
       const pc = mut('mutPeriodCount');
       if (pc) {
         const d0 = Number(period);
-        const label = isFinite(d0) && d0 > 0 ? ('近' + d0 + '天') : '全部';
+        const label = isFinite(d0) && d0 > 0 ? (t('近') + d0 + t('天')) : t('全部');
         const tot = Object.keys((ST && ST.following) || {}).length +
           Object.keys((ST && ST.followers) || {}).length;
         pc.textContent = ' ' + label + ' ' + r.list.length + '/' + tot;
@@ -1838,57 +1848,57 @@
       const canBulk = tab === 'notback' || tab === 'ever' || tab === 'idont';
       let html = '';
       if (!rows.length) {
-        let tip = ST && ST.lastScanAt ? '这个筛选下没有数据' : '尚未检测，点上方「开始检测」即可列出全部关系';
+        let tip = ST && ST.lastScanAt ? '这个筛选下没有数据' : t('尚未检测，点上方「开始检测」即可列出全部关系');
         if ((verify.acc1y || verify.acc3y) && verify.old15y) {
           // v1.9.101：「注册不足 1/3 年」与「注册超过 15 年」互斥，勾选必然空集
-          tip = '「注册不足 1 年 / 3 年」和「注册超过 15 年」不可能同时成立，去掉其中一个再看';
-        } else if (verify.inactive1y && !r.hasActivity) {
+          tip = t('「注册不足 1 年 / 3 年」和「注册超过 15 年」不可能同时成立，去掉其中一个再看');
+        } else if (verify.inactive1y && !r.hasActivity) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           // v1.9.81：最后发推时间要靠深度检测补查，没查过时列表里根本没有这个字段
-          tip = '「超过 1 年未更新」要先补查最后发推时间：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）';
-        } else if (tab === 'idont' && ST && ST.lastScanAt) {
+          tip = t('「超过 1 年未更新」要先补查最后发推时间：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）');
+        } else if (tab === 'idont' && ST && ST.lastScanAt) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           // 反向核对：粉丝数远大于这里的人数，说明粉丝列表没读全（被限流截断）
           const g = ST.diag || {};
-          tip = '关注你的人里没有你未回关的' +
+          tip = t('关注你的人里没有你未回关的') +
             (g.fanTrunc || (g.fan && g.fanTotal && g.fan < g.fanTotal * 0.9)
-              ? '；但粉丝列表被截断了（只读到 ' + (g.fan || 0) + '/' + (g.fanTotal || '?') +
-                '，' + (g.fanPages || 0) + ' 页后停），这一类的数字不可信，请稍后重新检测'
-              : '（当前筛选条件下）') + '。';
-        } else if (tab === 'ever' && ST && ST.lastScanAt) {
+              ? t('；但粉丝列表被截断了（只读到 ') + (g.fan || 0) + '/' + (g.fanTotal || '?') +
+                '，' + (g.fanPages || 0) + t(' 页后停），这一类的数字不可信，请稍后重新检测')
+              : t('（当前筛选条件下）')) + '。';
+        } else if (tab === 'ever' && ST && ST.lastScanAt) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           // v1.9.81：这一类靠「历次检测」比对得来，第一次检测时没有历史可比，必然为空。
           // 之前只显示「这个筛选下没有数据」，看起来就像功能坏了。
           const g = ST.diag || {};
           if (g.fanTrunc || g.folTrunc) {
-            tip = '列表被截断了（关注 ' + (g.fol || 0) + '/' + (g.folTotal || '?') +
-              '，粉丝 ' + (g.fan || 0) + '/' + (g.fanTotal || '?') + '），这一类的数字不可信，请稍后重新检测。';
-          } else if (g.everPool > 0) {
+            tip = t('列表被截断了（关注 ') + (g.fol || 0) + '/' + (g.folTotal || '?') +
+              t('，粉丝 ') + (g.fan || 0) + '/' + (g.fanTotal || '?') + t('），这一类的数字不可信，请稍后重新检测。');
+          } else if (g.everPool > 0) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             // v1.9.90：池子里有记录却没人进来，说明是「真的没人取关」，说清楚而不是让人以为没算
-            tip = '本地已记录 ' + g.everPool + ' 个曾经互关过的账号，这次检测它们仍然都在关注你——' +
-              '也就是说这段时间没有人取消回关。之后有人取关你，会出现在这里。';
+            tip = t('本地已记录 ') + g.everPool + t(' 个曾经互关过的账号，这次检测它们仍然都在关注你——') +
+              t('也就是说这段时间没有人取消回关。之后有人取关你，会出现在这里。');
           } else {
-            tip = '「曾互关，现已取关我」靠历次检测比对得出：第一次检测时还没有历史可比，必然为空。' +
-              '之后再检测一次，中途把你取关的人才会出现在这里。';
+            tip = t('「曾互关，现已取关我」靠历次检测比对得出：第一次检测时还没有历史可比，必然为空。') +
+              t('之后再检测一次，中途把你取关的人才会出现在这里。');
           }
-        } else if (verify.inactive1y && r.hasActivity && ST && ST.lastScanAt) {
-          tip = '已补查的账号里，没有超过 1 年未更新的；想看更多请重新检测（每次最多补查 150 个）';
-        } else if (verify.reply10 && verify.reply0) {
+        } else if (verify.inactive1y && r.hasActivity && ST && ST.lastScanAt) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+          tip = t('已补查的账号里，没有超过 1 年未更新的；想看更多请重新检测（每次最多补查 150 个）');
+        } else if (verify.reply10 && verify.reply0) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           // 互斥：不可能同时「>10 次」和「0 次」
-          tip = '「互动次数大于 10」和「互动次数为 0」不可能同时成立，去掉其中一个再看';
+          tip = t('「互动次数大于 10」和「互动次数为 0」不可能同时成立，去掉其中一个再看');
         } else if ((verify.reply10 || verify.reply0) && !r.hasRep) {
-          tip = '「互动次数」要先补查回复往来：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）';
+          tip = t('「互动次数」要先补查回复往来：勾着这个条件点「开始检测」，读完列表后会自动补查（较慢）');
         } else if ((verify.reply10 || verify.reply0) && r.hasRep && ST && ST.lastScanAt) {
-          tip = '已补查的账号里没有符合互动次数条件的。注意只统计对方最近约 40 条动态，更早的往来不算；' +
-            '想看更多请重新检测（每次最多补查 150 个）';
-        } else if (verify.suspect && ST && ST.lastScanAt) {
+          tip = t('已补查的账号里没有符合互动次数条件的。注意只统计对方最近约 40 条动态，更早的往来不算；') +
+            t('想看更多请重新检测（每次最多补查 150 个）');
+        } else if (verify.suspect && ST && ST.lastScanAt) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           // v1.9.101：筛选只认 X 主动返回的受限标记；关注/粉丝列表接口大多不带这个字段，
           // 0 命中是常态而非「没有受限账号」，必须说清楚，否则看起来像筛选坏了。
-          tip = '这个筛选只认 X 自己返回的账号受限标记（suspended / fake_account / timeout）。' +
-            'X 的关注/粉丝列表通常不返回该字段，因此这里为 0 不代表列表里没有受限账号；' +
-            '若有人在列表里被标成「账号受限/疑似封禁」，重新检测后就会出现在这里。';
+          tip = t('这个筛选只认 X 自己返回的账号受限标记（suspended / fake_account / timeout）。') +
+            t('X 的关注/粉丝列表通常不返回该字段，因此这里为 0 不代表列表里没有受限账号；') +
+            t('若有人在列表里被标成「账号受限/疑似封禁」，重新检测后就会出现在这里。');
         } else if ((verify.acc1y || verify.acc3y || verify.old15y) && ST && ST.lastScanAt) {
           // v1.9.78：注册时间是新加的字段，旧版本扫描的结果里没有，别让用户误以为「真的没有」
           const hasDate = (r.cls.all || []).some((x) => typeof x.createdAt === 'number');
-          tip = hasDate ? '这个筛选下没有符合注册时间条件的账号'
-            : '这批结果里没有注册时间（旧版本扫描的），请点「开始检测」重新扫一次';
+          tip = hasDate ? t('这个筛选下没有符合注册时间条件的账号')
+            : t('这批结果里没有注册时间（旧版本扫描的），请点「开始检测」重新扫一次');
         }
         html = '<div class="mut-empty">' + tip + '</div>';
       }
@@ -1917,7 +1927,7 @@
       const todoDeep = rows.filter((u) => typeof u.lastActive !== 'number');
       const deepBtn = rows.length
         ? '<button class="mut-pgdeep" data-deep="' + todoDeep.length + '">' +
-          (todoDeep.length ? '补查本页更新 ' + todoDeep.length : '重查本页更新') + '</button>'
+          (todoDeep.length ? t('补查本页更新 ') + todoDeep.length : t('重查本页更新')) + '</button>'
         : '';
       pg.innerHTML = (canBulk
         ? '<button class="mut-pgall" data-selall="' + (allSel ? '0' : '1') + '">' +
@@ -1957,9 +1967,9 @@
         // 有没查过的就只查这些；全都查过了就整页重查（用户可能想看最新的）
         const use = (todoDeep.length ? todoDeep : rows).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
         if (!use.length) return;
-        findXTab((id) => {
+        findXTab((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
-          cmd({ cmd: 'deepPage', items: use }, (r) => {
+          cmd({ cmd: 'deepPage', items: use }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
             else { setStatusText('正在补查本页 ' + use.length + ' 个账号的最后更新时间…'); setTimeout(loadAndRender, 500); }
           });
@@ -1976,7 +1986,7 @@
       // 翻页不清空已选：跨页累积才能真正一次性批量取关（切页签时才清空）
       mut('mutPgPrev').addEventListener('click', () => { page--; render(); });
       mut('mutPgNext').addEventListener('click', () => { page++; render(); });
-      box.querySelectorAll('[data-sel]').forEach((c) => c.addEventListener('change', () => {
+      box.querySelectorAll('[data-sel]').forEach((c) => c.addEventListener('change', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
         mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
         mut('mutBulk').disabled = !selected.size;
@@ -1987,7 +1997,7 @@
       mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
       mut('mutBulk').disabled = !selected.size;
       const on = ST && ST.mutualTracker !== false;
-      mut('mutPageState').textContent = ST && ST.lastScanAt ? ('上次检测：' + new Date(ST.lastScanAt).toLocaleString()) : '';
+      mut('mutPageState').textContent = ST && ST.lastScanAt ? (t('上次检测：') + new Date(ST.lastScanAt).toLocaleString()) : '';
       // v1.9.81：一行诊断。「某两类为 0」时，先看这里就知道是列表没读全还是本来就没有。
       const dg = mut('mutDiag');
       if (dg) {
@@ -1996,69 +2006,60 @@
         else {
           // v1.9.85：把「为什么停下来」翻成人话。只写「未读全」等于没说，
           // 「第 N 页起返回空」和「已到底」需要完全不同的处置。
-          const whyTxt = (end, emptyAt) => {
+          const whyTxt = (end, emptyAt) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             switch (String(end || '')) {
-              case 'empty': return (emptyAt ? '第 ' + emptyAt + ' 页起返回空' : '中途返回空') + '，疑似被 X 限流';
-              case 'cursor-same': return '翻页游标不前进（X 侧不再给下一页）';
-              case 'no-cursor': return '已读到最后一页';
-              case 'scroll': return '已用滚动补齐';
-              case 'rate': return '被 X 限流';
+              case 'empty': return (emptyAt ? t('第 ') + emptyAt + t(' 页起返回空') : t('中途返回空')) + t('，疑似被 X 限流');
+              case 'cursor-same': return t('翻页游标不前进（X 侧不再给下一页）');
+              case 'no-cursor': return t('已读到最后一页');
+              case 'scroll': return t('已用滚动补齐');
+              case 'rate': return t('被 X 限流');
               // v1.9.88：备用编号会自动轮换、也会从页面脚本里重新定位；
               // 两轮都失败说明页面里的旧脚本也被清了 —— 刷新一次 X 页面就能重新抓到真实编号。
-              case 'qid': return '接口编号已自动更换仍失效，请到 X 页面按 F5 刷新后重试';
-              case 'parse': return '返回结构异常，X 可能改版';
-              case 'err': return '请求出错';
-              case 'stop': return '已手动停止';
+              case 'qid': return t('接口编号已自动更换仍失效，请到 X 页面按 F5 刷新后重试');
+              case 'parse': return t('返回结构异常，X 可能改版');
+              case 'err': return t('请求出错');
+              case 'stop': return t('已手动停止');
               default: return '';
             }
           };
-          let line = '本次读到：关注 ' + g.fol + (g.folTotal ? '/' + g.folTotal : '') +
-            ' · 粉丝 ' + g.fan + (g.fanTotal ? '/' + g.fanTotal : '') +
-            ' · 互关 ' + g.mutual + ' · 未回关我 ' + g.notback +
-            ' · 我未回关 ' + g.idont + ' · 曾互关 ' + g.ever;
+          let line = t('本次读到：关注 ') + g.fol + (g.folTotal ? '/' + g.folTotal : '') +
+            t(' · 粉丝 ') + g.fan + (g.fanTotal ? '/' + g.fanTotal : '') +
+            t(' · 互关 ') + g.mutual + t(' · 未回关我 ') + g.notback +
+            t(' · 我未回关 ') + g.idont + t(' · 曾互关 ') + g.ever;
           // v1.9.90：把「历史互关池」摆出来自证。ever 恒 0 时用户无法判断是没数据还是算错，
           // 看到「历史互关记录 3882 条」就能明白：池子在，只是这次没人取关你。
           if (typeof g.everPool === 'number') {
-            line += '（历史互关池 ' + g.everPool + ' 条' +
+            line += t('（历史互关池 ') + g.everPool + t(' 条') +
               (g.ever === 0 && g.everPool > 0 ? '，这次没人取消回关' : '') + '）';
-          }
-          // v1.9.127：曾互关拆出「账号异常」（借鉴互关检测助手「真的取关 / 账号异常」口径）。
-          // 异常 = 受限标记（suspended/fake_account/timeout）或已清空全部关注，
-          // 不是主动取关，账号恢复后可能会重新关注你——别急着清掉他们。
-          if (g.ever > 0) {
-            const badEver = (r.cls.ever || []).filter((u) =>
-              ['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0 ||
-              u.followingCount === 0).length;
-            if (badEver) line += '　（其中 ' + badEver + ' 个账号异常，非主动取关）';
           }
           // v1.9.94：粉丝侧蓝V 为 0 而关注侧不为 0，说明粉丝那条通道这次没返回认证字段
           // （不是你真的没有蓝V 粉丝）。这条不写清楚，用户只会觉得「又没好」。
           if (typeof g.fanBlue === 'number' && typeof g.folBlue === 'number') {
-            line += '　（蓝V：关注 ' + g.folBlue + ' / 粉丝 ' + g.fanBlue + '）';
+            line += t('　（蓝V：关注 ') + g.folBlue + t(' / 粉丝 ') + g.fanBlue + '）';
             if (g.fanBlue === 0 && g.folBlue > 0 && !(g.fanVerified > 0)) {
-              line += '　粉丝列表这次没返回认证字段：请在 X 页面按 F5 刷新后重新点「开始检测」';
+              line += t('　粉丝列表这次没返回认证字段：请在 X 页面按 F5 刷新后重新点「开始检测」');
             }
-          } else if (g.fan) {
+          } else if (g.fan) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             // 旧版本扫描存下来的结果里没有这两个计数：该有的字段当时就没解析出来
-            line += '　（这批结果是旧版本扫的，蓝V 标记要重新检测一次才会补上）';
+            line += t('　（这批结果是旧版本扫的，蓝V 标记要重新检测一次才会补上）');
           }
           const fw = whyTxt(g.fanEnd, g.fanEmptyAt);
-          if (fw && g.fanEnd !== 'no-cursor') line += '　（粉丝' + fw + '）';
-          if (!g.complete && !fw) line += '　（列表未读全）';
+          if (fw && g.fanEnd !== 'no-cursor') line += t('　（粉丝') + fw + '）';
+          if (!g.complete && !fw) line += t('　（列表未读全）');
           // v1.9.88：编号失效时会自动降级到 v1.1 备用通道，读到了就说明一下，别让人以为是 GraphQL 读的
-          if (g.fanVia === 'rest') line += '　（粉丝经备用通道读取）';
+          if (g.fanVia === 'rest') line += t('　（粉丝经备用通道读取）');
           // v1.9.87：粉丝列表被截断时，滚动补齐到底成没成，必须直接说，
           // 并给出「下一步点哪里」——否则用户只能反复点开始检测、结果一模一样。
           const fs = String(g.fanScroll || '');
           if (fs === 'offpage') {
-            line += '　（检测时选中的 X 标签页不在粉丝页，自动滚动补齐用不上：点下方「打开我的粉丝页」，' +
-              '停几秒后回来再点「开始检测」）';
-          } else if (fs === 'ok') {
-            line += '　（已用滚动补齐 ' + (g.fanScrollN || 0) + ' 个）';
-          } else if (fs === 'empty') {
-            line += '　（已在粉丝页滚动补齐，X 没再加载出新数据，这是它的硬限制）';
-          } else if (fs === 'err') {
-            line += '　（滚动补齐失败，请刷新 X 页面后重试）';
+            line += t('　（检测时选中的 X 标签页不在粉丝页，自动滚动补齐用不上：点下方「打开我的粉丝页」，') +
+              t('停几秒后回来再点「开始检测」）');
+          } else if (fs === 'ok') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+            line += t('　（已用滚动补齐 ') + (g.fanScrollN || 0) + t(' 个）');
+          } else if (fs === 'empty') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+            line += t('　（已在粉丝页滚动补齐，X 没再加载出新数据，这是它的硬限制）');
+          } else if (fs === 'err') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+            line += t('　（滚动补齐失败，请刷新 X 页面后重试）');
           }
           dg.textContent = line;
         }
@@ -2075,18 +2076,18 @@
       // 不再把 1.6 万账号重算一遍（那正是取关时电脑卡顿的来源）。
       applyRunUI();
     }
-    function applyRunUI() {
+    function applyRunUI() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       // v1.9.75：storage 里的 scanning 是持久值，页面刷新/扩展重载/请求挂死后会残留成僵尸。
       // 超过 90 秒没有任何进度写入，就认定上次检测已中断，恢复「开始检测」并把话说清楚。
       const stale = !!(ST && ST.scanning && (!ST.savedAt || Date.now() - ST.savedAt > 90000));
       const scanningNow = !!(ST && ST.scanning && !stale);
-      if (stale) setStatusText('上次检测已中断（超过 1 分半无任何进展），点「开始检测」可重新开始');
-      else setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : '尚未检测'));
+      if (stale) setStatusText(t('上次检测已中断（超过 1 分半无任何进展），点「开始检测」可重新开始'));
+      else setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : t('尚未检测')));
       // v1.9.104：取关原来没有僵尸判定。取关循环只活在 X 标签页内存里，页面退出后
       // storage 里的 bulking=true 和「取关中 20/25」会永久残留，重开设置页就像卡死。
       // 与检测同口径：超过 90 秒没有进度落盘就判定中断，并真正把状态清掉（不是只改显示）。
       if (ST && ST.bulking && (!ST.savedAt || Date.now() - ST.savedAt > 90000)) {
-        clearLocalBulking('上次取关已中断（超过 1 分半无进展），残留状态已清除；已取关的不会回滚，请刷新后重新勾选剩余账号');
+        clearLocalBulking(t('上次取关已中断（超过 1 分半无进展），残留状态已清除；已取关的不会回滚，请刷新后重新勾选剩余账号'));
       }
       mut('mutScan').hidden = scanningNow;
       mut('mutStop').hidden = !scanningNow;
@@ -2097,11 +2098,11 @@
 
     // 绑定操作
     mut('mutScan').addEventListener('click', () => {
-      findXTab((id) => {
-        if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
-        cmd({ cmd: 'scan', verify: Object.assign({}, verify) }, (r) => {
-          if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
-          else { setStatusText('已发出检测指令…'); setTimeout(loadAndRender, 400); }
+      findXTab((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (!id) { setStatusText(t('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试')); return; }
+        cmd({ cmd: 'scan', verify: Object.assign({}, verify) }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+          if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
+          else { setStatusText(t('已发出检测指令…')); setTimeout(loadAndRender, 400); }
         });
       });
     });
@@ -2139,15 +2140,15 @@
       ST.savedAt = Date.now();
       writeLocalRun(msg);
     }
-    mut('mutStop').addEventListener('click', () => {
-      setStatusText('正在停止…');
-      cmd({ cmd: 'stop' }, (r) => {
+    mut('mutStop').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      setStatusText(t('正在停止…'));
+      cmd({ cmd: 'stop' }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (r && r.ok === false) {
           // 页面里的助手没应答（扩展更新后未刷新 x.com 最常见），本地也清掉，避免一直卡住
-          clearLocalScanning((r.error || '停止指令发送失败') + '（已清除本地检测状态）');
+          clearLocalScanning((r.error || t('停止指令发送失败')) + t('（已清除本地检测状态）'));
           return;
         }
-        clearLocalScanning('已停止检测（可重新开始）');
+        clearLocalScanning(t('已停止检测（可重新开始）'));
         setTimeout(loadAndRender, 600);
       });
     });
@@ -2157,67 +2158,55 @@
     // v1.9.87：只补读粉丝列表。关注列表一般能读全、也最费时间（五千人要翻五十多页），
     // 而「我未回关 / 曾互关」只取决于粉丝列表 —— 给它一条单独的短路径。
     mut('mutFanOnly').addEventListener('click', () => {
-      findXTab((id) => {
-        if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
-        cmd({ cmd: 'scan', verify: Object.assign({}, verify, { onlyFollowers: true }) }, (r) => {
-          if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
+      findXTab((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (!id) { setStatusText(t('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试')); return; }
+        cmd({ cmd: 'scan', verify: Object.assign({}, verify, { onlyFollowers: true }) }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+          if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
           else {
-            setStatusText('只补读粉丝列表中…（若提示不在粉丝页，请先点上方的「打开我的粉丝页」）');
+            setStatusText(t('只补读粉丝列表中…（若提示不在粉丝页，请先点上方的「打开我的粉丝页」）'));
             setTimeout(loadAndRender, 600);
           }
         });
       });
     });
-    mut('mutOpenFan').addEventListener('click', () => {
+    mut('mutOpenFan').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const me = String((ST && ST.me) || '').replace(/^@/, '');
       if (!me) {
-        setStatusText('还不知道你的账号：请先在 X 打开一次自己的主页，再回来检测一次');
+        setStatusText(t('还不知道你的账号：请先在 X 打开一次自己的主页，再回来检测一次'));
         return;
       }
       xTabId = null;   // 让下次扫描重新探测，优先挑停在列表页的那个标签页
       try {
         chrome.tabs.create({ url: 'https://x.com/' + encodeURIComponent(me) + '/followers' });
-        setStatusText('已在新标签页打开你的粉丝页；停留几秒让它加载，再回本页点「开始检测」');
-      } catch (e) { setStatusText('打开失败：' + String(e)); }
+        setStatusText(t('已在新标签页打开你的粉丝页；停留几秒让它加载，再回本页点「开始检测」'));
+      } catch (e) { setStatusText(t('打开失败：') + String(e)); }
     });
-    mut('mutBulk').addEventListener('click', () => {
+    mut('mutBulk').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const ids = Array.from(selected);
       if (!ids.length) return;
-      // v1.9.127：选中里含「账号受限 / 关注数 0」的异常账号时单独提示（借鉴互关检测
-      // 助手「真的取关 / 账号异常」的拆分口径）。这些不是主动取关：账号被 X 限制、
-      // 或对方清空了全部关注，恢复后可能会重新关注你，一般不用急着取关。
-      const folMap = (ST && ST.following) || {};
-      let badN = 0;
-      ids.forEach((id) => {
-        const u = folMap[id];
-        if (u && (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0 ||
-            u.followingCount === 0)) badN++;
-      });
       // v1.9.91：间隔改成随机区间，确认框要说清「不是固定节拍」和大概要跑多久
       const gapTxt = verify.gentle ? '8–20' : '5–15';
       const avgSec = verify.gentle ? 14 : 10;
       const estMin = Math.max(1, Math.ceil(ids.length * avgSec / 60));
-      if (!window.confirm('确定取关选中的 ' + ids.length + ' 个账号？\n' +
-        '每个间隔 ' + gapTxt + ' 秒随机' + (verify.gentle ? '（温和模式）' : '') +
+      if (!window.confirm(t('确定取关选中的 ') + ids.length + ' 个账号？\n' +
+        t('每个间隔 ') + gapTxt + t(' 秒随机') + (verify.gentle ? '（温和模式）' : '') +
         '，预计约 ' + estMin + ' 分钟。\n' +
-        (badN ? '⚠ 选中里有 ' + badN + ' 个异常账号（受限或已清空全部关注），不是主动取关，' +
-          '账号恢复后可能会重新关注你，一般不用急着取关。\n' : '') +
         '执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n' +
         '过程中可点「停止取关」，连续失败 3 次会自动停。\n' +
-        '这是会修改你关注关系的写操作。')) return;
-      cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => {
-        if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
-        else { setStatusText('已发出取关指令…'); setTimeout(loadAndRender, 300); }
+        t('这是会修改你关注关系的写操作。'))) return;
+      cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
+        else { setStatusText(t('已发出取关指令…')); setTimeout(loadAndRender, 300); }
       });
     });
     // v1.9.104：原来回调直接丢给 loadAndRender，失败被吞、storage 还是旧的「取关中」，
     // 表现为点停止毫无反应。现在任何结果都给反馈并清本地状态。
-    mut('mutBulkStop').addEventListener('click', () => {
+    mut('mutBulkStop').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       setStatusText('正在停止取关…');
-      cmd({ cmd: 'stopBulk' }, (r) => {
+      cmd({ cmd: 'stopBulk' }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const msg = (r && r.ok === false)
-          ? (r.error || '停止指令发送失败') + '（已清除本地取关状态）'
-          : '取关已停止：已执行的不会回滚，点「刷新本地数据」更新名单';
+          ? (r.error || t('停止指令发送失败')) + t('（已清除本地取关状态）')
+          : t('取关已停止：已执行的不会回滚，点「刷新本地数据」更新名单');
         clearLocalBulking(msg);
         setTimeout(loadAndRender, 600);
       });
@@ -2286,10 +2275,10 @@
     // 只采信明确的 scanning:false——页面说没在扫，而 storage 还留着 scanning=true，
     // 就是扩展重载/刷新留下的僵尸，直接清掉，免得按钮一直显示「停止检测」。
     function reconcileScanning() {
-      cmd({ cmd: 'stat' }, (r) => {
+      cmd({ cmd: 'stat' }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (!r || r.ok !== true || r.scanning !== false) return;
         if (!ST || !ST.scanning) return;
-        clearLocalScanning('已停止检测（上次检测残留状态已自动清除）');
+        clearLocalScanning(t('已停止检测（上次检测残留状态已自动清除）'));
       });
     }
     // v1.9.94：自动补查开关。存独立 key，不和「正在跑的检测」抢写同一份状态。
@@ -2301,11 +2290,11 @@
       });
     } catch (e) {}
     const fa = mut('mutFAutoDeep');
-    if (fa) fa.addEventListener('change', (e) => {
+    if (fa) fa.addEventListener('change', (e) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       autoDeepOn = !!e.target.checked;
       try { chrome.storage.local.set({ [AUTO_KEY]: autoDeepOn }, () => {}); } catch (err) {}
       if (autoDeepOn) render();
-      else setStatusText('已关闭自动补查（仍可手动点「补查本页更新」）');
+      else setStatusText(t('已关闭自动补查（仍可手动点「补查本页更新」）'));
     });
     loadAndRender();
     setTimeout(reconcileScanning, 600);
@@ -2343,14 +2332,14 @@
         } catch (e) { resolve({ ok: false, status: 0 }); }
       });
     }
-    async function refreshState() {
+    async function refreshState() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const r = await bg({ type: 'xam_bridge_status' });
       paired = !!(r && r.paired);
       const st = $('brgState');
       if (st) {
         st.textContent = paired
-          ? '已配对' + (r.paired_at ? '（' + new Date(r.paired_at).toLocaleString() + '）' : '')
-          : '未配对';
+          ? t('已配对') + (r.paired_at ? '（' + new Date(r.paired_at).toLocaleString() + '）' : '')
+          : t('未配对');
       }
       const un = $('brgUnpair');
       if (un) un.hidden = !paired;
@@ -2378,17 +2367,17 @@
       } catch (e) { cb(null); }
     }
     function tabCmd(cmdName, cb) {
-      findXTab((id) => {
+      findXTab((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (id == null) {
-          cb({ ok: false, error: '没找到已加载助手的 X 标签页，请先打开 x.com 并刷新，登录本人账号后重试' });
+          cb({ ok: false, error: t('没找到已加载助手的 X 标签页，请先打开 x.com 并刷新，登录本人账号后重试') });
           return;
         }
         xTabId = id;
         try {
-          chrome.tabs.sendMessage(id, { type: 'xam_bridge_cmd', cmd: cmdName }, (r) => {
+          chrome.tabs.sendMessage(id, { type: 'xam_bridge_cmd', cmd: cmdName }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             const err = chrome.runtime.lastError;
-            if (err) { xTabId = null; cb({ ok: false, error: 'X 标签页已失效，请刷新后重试' }); return; }
-            cb(r || { ok: false, error: 'X 页面没有回音，请刷新页面后重试' });
+            if (err) { xTabId = null; cb({ ok: false, error: t('X 标签页已失效，请刷新后重试') }); return; }
+            cb(r || { ok: false, error: t('X 页面没有回音，请刷新页面后重试') });
           });
         } catch (e) { xTabId = null; cb({ ok: false, error: String(e) }); }
       });
@@ -2401,38 +2390,38 @@
       if (e.dead) refreshState();
       return { ok: false, error: e.error };
     }
-    async function requirePaired() {
+    async function requirePaired() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (paired) return true;
       const now = await refreshState();
-      if (!now) setMsg('还没有配对：请先在上方粘贴网站生成的配对码并点「配对」');
+      if (!now) setMsg(t('还没有配对：请先在上方粘贴网站生成的配对码并点「配对」'));
       return now;
     }
 
-    async function doPair() {
-      if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+    async function doPair() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      if (!BC) { setMsg(t('联动模块未加载，请关闭设置页再重新打开后重试')); return; }
       const code = (($('brgCode') && $('brgCode').value) || '').trim();
       if (!BC.isValidState(code)) {
-        setMsg('配对码格式不对：请回网站「设置 · 插件配对」复制完整的配对码（32 个字符）');
+        setMsg(t('配对码格式不对：请回网站「设置 · 插件配对」复制完整的配对码（32 个字符）'));
         return;
       }
-      setMsg('正在配对…');
+      setMsg(t('正在配对…'));
       const r = await bg({ type: 'xam_bridge_pair', state: code });
       if (r && r.ok) {
         if ($('brgCode')) $('brgCode').value = '';
         await refreshState();
-        setMsg('配对成功，正在顺手同步一次账号快照…');
+        setMsg(t('配对成功，正在顺手同步一次账号快照…'));
         doAnalytics(true);
       } else {
         setMsg(BC.pairErrorFor(r && r.status));
       }
     }
-    async function doUnpair() {
+    async function doUnpair() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       await bg({ type: 'xam_bridge_unpair' });
       await refreshState();
-      setMsg('已断开配对（本地令牌已清除；网站那边的数据可用网站的「断开配对」一并删除）');
+      setMsg(t('已断开配对（本地令牌已清除；网站那边的数据可用网站的「断开配对」一并删除）'));
     }
-    async function doFollowback() {
-      if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+    async function doFollowback() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      if (!BC) { setMsg(t('联动模块未加载，请关闭设置页再重新打开后重试')); return; }
       if (!(await requirePaired())) return;
       const st = await new Promise((resolve) => {
         try {
@@ -2441,48 +2430,48 @@
       });
       const payload = BC.buildFollowbackPayload(st, '');
       if (!payload) {
-        setMsg('还没有检测结果可同步：请先到「关注关系 · 关系手帐」点一次「开始检测」，跑完再回来同步');
+        setMsg(t('还没有检测结果可同步：请先到「关注关系 · 关系手帐」点一次「开始检测」，跑完再回来同步'));
         return;
       }
-      setMsg('正在同步回关结果…');
+      setMsg(t('正在同步回关结果…'));
       const r = await push('followback', payload);
       setMsg(r.ok
-        ? '回关结果已同步到网站：@' + payload.handle + '，未回关 ' + payload.not_following_back.length + ' 人'
+        ? t('回关结果已同步到网站：@') + payload.handle + t('，未回关 ') + payload.not_following_back.length + t(' 人')
         : r.error);
     }
     function doAnalytics(fromPair) {
-      (async () => {
-        if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+      (async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (!BC) { setMsg(t('联动模块未加载，请关闭设置页再重新打开后重试')); return; }
         if (!(await requirePaired())) return;
-        if (!fromPair) setMsg('正在从你的主页读取粉丝/关注数…');
-        tabCmd('analytics', async (r) => {
+        if (!fromPair) setMsg(t('正在从你的主页读取粉丝/关注数…'));
+        tabCmd('analytics', async (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           if (!r || !r.ok) {
-            setMsg(r && r.error ? r.error : '账号快照没取到');
+            setMsg(r && r.error ? r.error : t('账号快照没取到'));
             return;
           }
           const p = await push('analytics', r.payload);
           setMsg(p.ok
-            ? '账号快照已同步：@' + r.payload.handle + ' · 粉丝 ' + r.payload.followers + ' · 关注 ' + r.payload.following
+            ? t('账号快照已同步：@') + r.payload.handle + t(' · 粉丝 ') + r.payload.followers + t(' · 关注 ') + r.payload.following
             : p.error);
         });
       })();
     }
     function doShadowban() {
-      (async () => {
-        if (!BC) { setMsg('联动模块未加载，请关闭设置页再重新打开后重试'); return; }
+      (async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (!BC) { setMsg(t('联动模块未加载，请关闭设置页再重新打开后重试')); return; }
         if (!(await requirePaired())) return;
-        setMsg('正在 X 页面里做限流自查（只查你本人）…');
-        tabCmd('shadowban', async (r) => {
+        setMsg(t('正在 X 页面里做限流自查（只查你本人）…'));
+        tabCmd('shadowban', async (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           if (!r || !r.ok) {
-            setMsg(r && r.error ? r.error : '限流自查没跑成');
+            setMsg(r && r.error ? r.error : t('限流自查没跑成'));
             return;
           }
           const p = await push('shadowban', r.payload);
           if (!p.ok) { setMsg(p.error); return; }
-          const t = r.payload.tests || {};
-          const label = (x) => ({ ok: '正常', warn: '存疑', ban: '疑似受限', unknown: '无法判定' }[x && x.status] || '无法判定');
-          setMsg('限流自查已同步：搜索 ' + label(t.search) + ' · 搜索建议 ' + label(t.search_suggestion) +
-            ' · 回复降权 ' + label(t.ghost) + '（回复降权会话内无法可靠推断，固定为无法判定）');
+          const tests = r.payload.tests || {};
+          const label = (x) => ({ ok: t('正常'), warn: t('存疑'), ban: t('疑似受限'), unknown: t('无法判定') }[x && x.status] || t('无法判定'));
+          setMsg(t('限流自查已同步：搜索 ') + label(tests.search) + t(' · 搜索建议 ') + label(tests.search_suggestion) +
+            t(' · 回复降权 ') + label(tests.ghost) + t('（回复降权会话内无法可靠推断，固定为无法判定）'));
         });
       })();
     }
@@ -2500,8 +2489,8 @@
     // 关系手帐卡里的同名入口：与本卡的「同步回关结果」共用同一条路径
     const ms = $('mutSyncSite');
     if (ms) ms.addEventListener('click', doFollowback);
-    refreshState().then((p) => {
-      if (!p) setMsg('尚未配对：配对码在网站「设置 · 插件配对」里生成');
+    refreshState().then((p) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      if (!p) setMsg(t('尚未配对：配对码在网站「设置 · 插件配对」里生成'));
     });
   })();
 

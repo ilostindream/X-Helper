@@ -10,6 +10,7 @@
  */
 (function (root) {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   var XAM = (root.XAM = root.XAM || {});
 
   var STATUS_PATH = /^\/(?:i\/status|[A-Za-z0-9_]{1,15}\/status)\/(\d{5,25})$/;
@@ -85,9 +86,9 @@
     return out;
   }
 
-  function normalizeHot(data) {
+  function normalizeHot(data) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!data || typeof data !== 'object' || !Array.isArray(data.rate) || !Array.isArray(data.views)) {
-      throw new Error('榜单数据格式不对（缺少 rate / views）');
+      throw new Error(t('榜单数据格式不对（缺少 rate / views）'));
     }
     return {
       updated: num(data.updated),
@@ -154,15 +155,15 @@
   }
 
   /* 默认数据源：AI 汇总 JSON（同时含话题榜 + 两类热贴榜） */
-  function normalizeSummary(raw) {
+  function normalizeSummary(raw) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.topics)) {
-      throw new Error('汇总榜单格式不对（缺少 topics）');
+      throw new Error(t('汇总榜单格式不对（缺少 topics）'));
     }
     var posts = normalizeHot(raw);
     var byId = new Map();
     posts.rate.concat(posts.views).forEach(function (p) { byId.set(p.id, p); });
     var topics = raw.topics.map(function (t, i) { return normalizeTopic(t, i, byId); }).filter(Boolean);
-    if (!topics.length) throw new Error('汇总榜单没有有效话题');
+    if (!topics.length) throw new Error(t('汇总榜单没有有效话题'));
     return {
       generatedAt: str(raw.generated_at, 60),
       modelId: str(raw.model_id, 256),
@@ -299,13 +300,13 @@
     return '';
   }
 
-  function parseGlobalHtml(html) {
+  function parseGlobalHtml(html) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var txt = extractGlobalJson(html);
-    if (!txt) throw new Error('海外榜页面结构已变化（找不到 GLOBAL_D）');
+    if (!txt) throw new Error(t('海外榜页面结构已变化（找不到 GLOBAL_D）'));
     var d;
-    try { d = JSON.parse(txt); } catch (e) { throw new Error('海外榜数据不是合法 JSON'); }
+    try { d = JSON.parse(txt); } catch (e) { throw new Error(t('海外榜数据不是合法 JSON')); }
     var cats = d && d.cats;
-    if (!cats || typeof cats !== 'object') throw new Error('海外榜数据格式不对（缺少 cats）');
+    if (!cats || typeof cats !== 'object') throw new Error(t('海外榜数据格式不对（缺少 cats）'));
     var seen = new Set(), items = [];
     Object.keys(cats).forEach(function (cat) {
       var list = cats[cat] && cats[cat].items;
@@ -336,7 +337,7 @@
         });
       });
     });
-    if (!items.length) throw new Error('海外榜没有有效推文');
+    if (!items.length) throw new Error(t('海外榜没有有效推文'));
     items.sort(function (a, b) { return b.views - a.views; });
     return {
       items: items,

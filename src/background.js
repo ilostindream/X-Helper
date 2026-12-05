@@ -5,6 +5,8 @@
  * 3. AI 草稿：代调 OpenAI 兼容接口（服务进程无跨域限制，密钥存本地）
  */
 
+importScripts('i18n-core.js'); // i18n v1.9.127：SW 里先加载词典与语言状态
+const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const KEY = 'xam_data_v1';
 const META_KEY = 'xam_meta_v1';
 const MUTUAL_KEY = 'xam_mutual_v1';   // 关系手帐：互关基线 / 快照 / 取关记录
@@ -308,7 +310,7 @@ async function bridgePush(kind, payload) {
   return { ok: false, status: r.status };
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
   if (!msg || typeof msg !== 'object') return;
 
   if (msg.type === 'xam_open_tab' && typeof msg.url === 'string' &&
@@ -398,7 +400,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   /* ---------- 媒体备份 ---------- */
 
   if (msg.type === 'xam_bk_download' && typeof msg.url === 'string') {
-    if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: '只允许下载 X 媒体域名（twimg.com）的文件' }); return true; }
+    if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: t('只允许下载 X 媒体域名（twimg.com）的文件') }); return true; }
     // 单文件下载：filename 相对浏览器默认下载目录；uniquify 自动重名加序号
     chrome.downloads.download({
       url: msg.url,
@@ -602,7 +604,7 @@ function crc32(u8) {
 }
 
 const ZIP_MAX_BYTES = 600 * 1024 * 1024;   // v1.9.110：单卷总字节上限，防整卷在 SW 内存里无界累积
-async function makeZip(files) {
+async function makeZip(files) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
   const chunks = [];
   const central = [];
   let offset = 0;
@@ -626,7 +628,7 @@ async function makeZip(files) {
       data = enc.encode('XAM-DOWNLOAD-FAILED: ' + f.url);
     }
     totalBytes += data.length;
-    if (totalBytes > ZIP_MAX_BYTES) throw new Error('单卷体积超过 600MB 上限，请减少每卷文件数或改用逐个下载');
+    if (totalBytes > ZIP_MAX_BYTES) throw new Error(t('单卷体积超过 600MB 上限，请减少每卷文件数或改用逐个下载'));
     const crc = crc32(data);
     const lh = new DataView(new ArrayBuffer(30));
     lh.setUint32(0, 0x04034b50, true);
@@ -688,10 +690,10 @@ const AI_RETRY_STATUS = [500, 502, 503, 504, 529];
 const AI_RETRY_MAX = 2;                 // 最多额外重试 2 次，合计 3 次请求，不无限重试
 function isRetryableStatus(s) { return AI_RETRY_STATUS.indexOf(Number(s)) >= 0; }
 
-async function callLLM(p) {
+async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
   const res = await chrome.storage.local.get([AI_CFG_KEY]);
   const cfg = (res && res[AI_CFG_KEY]) || {};
-  if (!cfg.key) throw new Error('未设置 API Key');
+  if (!cfg.key) throw new Error(t('未设置 API Key'));
   const base = String(cfg.base || 'https://api.deepseek.com').replace(/\/+$/, '');
   const model = cfg.model || DEFAULT_MODEL;
   // v1.9.57：中转站/代理常用自己的域名转发 DeepSeek，只匹配域名会漏判 ——
@@ -701,7 +703,7 @@ async function callLLM(p) {
   // 风格备注统一兜底：后台每次调用都从 storage 读最新配置，
   // 内容脚本里的 aiCfg 可能过期（X 是 SPA，页面长期不刷新），以此处为准。
   // 仅对 useStyle 任务生效（翻译/校对不带，避免把口语粗口带进译文）。
-  const STYLE_MARK = '【说话风格·最高优先级】';
+  const STYLE_MARK = t('【说话风格·最高优先级】');
   let system = p.system || '';
   if (p.useStyle && cfg.notes && system.indexOf(STYLE_MARK) === -1) {
     system += '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + cfg.notes + '\n' +
@@ -730,7 +732,7 @@ async function callLLM(p) {
     return b;
   }
 
-  async function once(m) {
+  async function once(m) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 30000);
     let r;
@@ -746,7 +748,7 @@ async function callLLM(p) {
       });
     } catch (e) {
       // 无超时的话，网络/代理挂起会让「生成中…」永远转圈
-      if (e && e.name === 'AbortError') throw new Error('请求 30 秒无响应（超时）——多为网络或代理不通');
+      if (e && e.name === 'AbortError') throw new Error(t('请求 30 秒无响应（超时）——多为网络或代理不通'));
       throw e;
     } finally {
       clearTimeout(timer);
@@ -797,12 +799,12 @@ async function callLLM(p) {
       throw e;
     }
   }
-  if (!text) throw new Error('响应里没有内容（可能是模型名不存在或余额不足）');
+  if (!text) throw new Error(t('响应里没有内容（可能是模型名不存在或余额不足）'));
   return text;
 }
 
 /* 校验 Key：GET /models。返回可用模型名，供设置界面选择 */
-async function testLLM(baseRaw, key) {
+async function testLLM(baseRaw, key) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
   const base = String(baseRaw || 'https://api.deepseek.com').replace(/\/+$/, '');
   let r;
   try {
@@ -812,14 +814,14 @@ async function testLLM(baseRaw, key) {
     try { r = await fetch(base + '/models', { headers: { 'Authorization': 'Bearer ' + key }, signal: ctl.signal }); }
     finally { clearTimeout(to); }
   } catch (e) {
-    if (e && e.name === 'AbortError') throw new Error('校验超时（15 秒无响应）：接口地址可能不对，或对方服务没有响应');
-    throw new Error('网络不可达（自定义接口/自建代理请先在设置页点「保存」并允许该域名的站点访问）');
+    if (e && e.name === 'AbortError') throw new Error(t('校验超时（15 秒无响应）：接口地址可能不对，或对方服务没有响应'));
+    throw new Error(t('网络不可达（自定义接口/自建代理请先在设置页点「保存」并允许该域名的站点访问）'));
   }
   const raw = await r.text().catch(() => '');
   if (!r.ok) {
-    const hint = r.status === 401 ? 'Key 无效或已被删除' :
-      r.status === 403 ? 'Key 没有权限' :
-      r.status === 404 ? '接口地址不对（一般填 https://api.deepseek.com）' : '校验失败';
+    const hint = r.status === 401 ? t('Key 无效或已被删除') :
+      r.status === 403 ? t('Key 没有权限') :
+      r.status === 404 ? t('接口地址不对（一般填 https://api.deepseek.com）') : t('校验失败');
     throw new Error('HTTP ' + r.status + ' · ' + hint + (raw ? ' · ' + raw.slice(0, 120) : ''));
   }
   let j = null;
@@ -880,10 +882,10 @@ function xrWrite(key, entry) {
   return job;
 }
 
-async function xrFetch(url, origin, type) {
+async function xrFetch(url, origin, type) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
   let allowed = true;
   try { allowed = await chrome.permissions.contains({ origins: [origin] }); } catch (e) {}
-  if (!allowed) throw new Error('缺少站点访问权限，请在设置页重新开启 X 榜单');
+  if (!allowed) throw new Error(t('缺少站点访问权限，请在设置页重新开启 X 榜单'));
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
@@ -893,7 +895,7 @@ async function xrFetch(url, origin, type) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     if (type === 'global') {
       const text = (await r.text()).slice(0, 1600000);
-      if (!/var\s+GLOBAL_D\s*=/.test(text)) throw new Error('海外榜页面结构已变化');
+      if (!/var\s+GLOBAL_D\s*=/.test(text)) throw new Error(t('海外榜页面结构已变化'));
       return text;
     }
     if (type === 'html') {
@@ -902,7 +904,7 @@ async function xrFetch(url, origin, type) {
       return text;
     }
     const j = await r.json();
-    if (!j || typeof j !== 'object') throw new Error('榜单 JSON 为空');
+    if (!j || typeof j !== 'object') throw new Error(t('榜单 JSON 为空'));
     return j;
   } finally { clearTimeout(timer); }
 }
@@ -921,17 +923,17 @@ async function xrGet(sourceRaw, kindRaw, force) {
     const r = await xrInflight.get(key);
     return Object.assign({ kind: kind, source: source }, r);
   }
-  const promise = (async () => {
+  const promise = (async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     try {
       const type = kind === 'global' ? 'global'
         : ((source === 'website' && kind === 'words') ? 'html' : 'json');
       const data = await xrFetch(xrTargetUrl(source, kind), XR_ORIGIN[source], type);
       if (kind !== 'global' && source === 'summary') {
         if (!Array.isArray(data.topics) || !Array.isArray(data.rate) || !Array.isArray(data.views)) {
-          throw new Error('AI 汇总榜结构已变化');
+          throw new Error(t('AI 汇总榜结构已变化'));
         }
       } else if (kind === 'posts' && (!Array.isArray(data.rate) || !Array.isArray(data.views))) {
-        throw new Error('热贴榜结构已变化');
+        throw new Error(t('热贴榜结构已变化'));
       }
       const entry = await xrWrite(key, { fetchedAt: Date.now(), data: data });
       return { ok: true, data: entry.data, fetchedAt: entry.fetchedAt, stale: false };

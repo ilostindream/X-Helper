@@ -17,6 +17,8 @@
  */
 (() => {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } };
+  const tt = (s) => t(s); // 同 t：供内部变量名也叫 t 的函数（如 translateText）改用 tt 取译文 // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   if (window.__xamTranslate) return;
   window.__xamTranslate = true;
 
@@ -244,34 +246,34 @@
     return p;
   }
 
-  async function translateBuiltin(text, target, onNote) {
+  async function translateBuiltin(text, target, onNote) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const T = builtinTranslator();
-    if (!T || typeof T.create !== 'function') throw new Error('当前浏览器不支持内置翻译');
+    if (!T || typeof T.create !== 'function') throw new Error(t('当前浏览器不支持内置翻译'));
     const sourceLanguage = detectLang(text);
     const targetLanguage = bcp47(target);
-    if (sourceLanguage === targetLanguage) throw new Error('源语言与目标语言相同');
+    if (sourceLanguage === targetLanguage) throw new Error(t('源语言与目标语言相同'));
 
     const st = await builtinReady(sourceLanguage, targetLanguage);
     // 只在用户明确选了「仅 Chrome 内置」时才会带着未就绪状态走到这里，
     // 给足下载时间并先告知用户，避免误以为卡死。
     const needDownload = st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download';
     if (needDownload) {
-      if (onNote) onNote('本地语言包尚未下载（首次约几十 MB），正在下载…');
-    } else if (!st.ok && st.state !== 'unknown') {
-      throw new Error('该语言对的本地翻译不可用（' + st.state + '）');
+      if (onNote) onNote(t('本地语言包尚未下载（首次约几十 MB），正在下载…'));
+    } else if (!st.ok && st.state !== 'unknown') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      throw new Error(t('该语言对的本地翻译不可用（') + st.state + '）');
     }
 
     let timer = null;
     const limit = needDownload ? 120000 : 12000;
-    const timeout = new Promise((_, rej) => {
-      timer = setTimeout(() => rej(new Error(needDownload ? '本地语言包下载超时' : '本地翻译超时')), limit);
+    const timeout = new Promise((_, rej) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      timer = setTimeout(() => rej(new Error(needDownload ? t('本地语言包下载超时') : t('本地翻译超时'))), limit);
     });
     try {
       // 超时也不销毁实例：它已在 trPool 里，下次点击可直接复用，不用重新下载/初始化
-      const job = (async () => {
+      const job = (async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const tr = await getTranslator(sourceLanguage, targetLanguage);
         const out = await tr.translate(text);
-        return { text: String(out || '').trim(), by: 'Chrome 本地' };
+        return { text: String(out || '').trim(), by: t('Chrome 本地') };
       })();
       return await Promise.race([job, timeout]);
     } finally {
@@ -281,8 +283,8 @@
 
   /* ---------- 引擎 2：已配置的 AI（复用 xam_ai 通道） ---------- */
 
-  function translateAI(text, target) {
-    const langName = LANG_NAME[target] || '简体中文';
+  function translateAI(text, target) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const langName = LANG_NAME[target] || t('简体中文');
     const system =
       '你是专业翻译。把用户给出的推文原文翻译成' + langName + '。' +
       '只输出译文本身：不要解释、不要加引号、不要保留原文、不要输出“译文：”之类的标签。' +
@@ -295,12 +297,12 @@
       try {
         chrome.runtime.sendMessage(
           { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget } },
-          (r) => {
+          (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             void chrome.runtime.lastError;
-            if (!r) { reject(new Error('后台无响应（请重载扩展后重试）')); return; }
-            if (!r.ok) { reject(new Error(String(r.error || 'AI 翻译失败'))); return; }
+            if (!r) { reject(new Error(t('后台无响应（请重载扩展后重试）'))); return; }
+            if (!r.ok) { reject(new Error(String(r.error || t('AI 翻译失败')))); return; }
             const out = String(r.text || '').trim();
-            if (!out) { reject(new Error('AI 返回空内容')); }
+            if (!out) { reject(new Error(t('AI 返回空内容'))); }
             else resolve({ text: out, by: 'AI' });
           }
         );
@@ -308,7 +310,7 @@
     });
   }
 
-  async function runEngine(text, target, onNote) {
+  async function runEngine(text, target, onNote) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const engine = (s && s.trEngine) || 'auto';
     if (engine === 'builtin') return await translateBuiltin(text, target, onNote);
     if (engine === 'ai') return await translateAI(text, target);
@@ -329,7 +331,7 @@
     } catch (e) {
       // AI 也没配/失败时，把「为什么慢/为什么用不上本地」讲清楚，而不是只报未设置 Key
       if (st && (st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download')) {
-        throw new Error('本地语言包尚未下载，又没配置可用的 AI。到「设置 → 推文翻译」选「仅 Chrome 内置」可触发下载（首次约几十 MB），或先配好 AI 接口');
+        throw new Error(t('本地语言包尚未下载，又没配置可用的 AI。到「设置 → 推文翻译」选「仅 Chrome 内置」可触发下载（首次约几十 MB），或先配好 AI 接口'));
       }
       throw e;
     }
@@ -339,25 +341,25 @@
 
   // 扩展在页面开着时被重载/更新后，旧页面 content script 里的 chrome.* 调用
   // 一律抛 "Extension context invalidated"。刷新页面才能恢复，提示要讲清楚。
-  function friendlyErr(e) {
+  function friendlyErr(e) { if (typeof t !== 'function') { try { t = (s) => s; } catch (e) {} }
     const msg = String((e && e.message) || e || '');
     if (/Extension context invalidated|Extension context/i.test(msg)) {
-      return new Error('扩展刚重载或更新过，本页已失效 —— 请刷新页面（F5）后重试');
+      return new Error(t('扩展刚重载或更新过，本页已失效 —— 请刷新页面（F5）后重试'));
     }
     return e;
   }
 
   /* ---------- 译文块渲染 ---------- */
 
-  function setBtnBusy(btn, busy) {
+  function setBtnBusy(btn, busy) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!btn) return;
     btn.disabled = !!busy;
-    btn.textContent = busy ? '翻译中…' : '🌐 译';
-    const lang = LANG_NAME[(s && s.trTarget) || 'zh-Hans'] || '简体中文';
-    btn.title = '翻译成' + lang + '（点一下才翻译，结果会缓存）';
+    btn.textContent = busy ? t('翻译中…') : t('🌐 译');
+    const lang = LANG_NAME[(s && s.trTarget) || 'zh-Hans'] || t('简体中文');
+    btn.title = t('翻译成') + lang + t('（点一下才翻译，结果会缓存）');
   }
 
-  function renderWrap(wrap, rec) {
+  function renderWrap(wrap, rec) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     let body = wrap.querySelector('.xam-tr-body');
     if (!body) {
       body = document.createElement('div');
@@ -366,9 +368,9 @@
         '<div class="xam-tr-text"></div>' +
         '<div class="xam-tr-meta">' +
         '<span class="xam-tr-by"></span>' +
-        '<button class="xam-tr-op xam-tr-copy" type="button">复制</button>' +
-        '<button class="xam-tr-op xam-tr-retry" type="button">重译</button>' +
-        '<button class="xam-tr-op xam-tr-hide" type="button">收起</button>' +
+        t('<button class="xam-tr-op xam-tr-copy" type="button">复制</button>') +
+        t('<button class="xam-tr-op xam-tr-retry" type="button">重译</button>') +
+        t('<button class="xam-tr-op xam-tr-hide" type="button">收起</button>') +
         '</div>';
       wrap.appendChild(body);
     }
@@ -377,8 +379,8 @@
     if (txt) txt.textContent = rec.dst || '';
     if (by) {
       const parts = [];
-      if (rec.by) parts.push('译文来源：' + rec.by);
-      if (rec.ms) parts.push('用时 ' + (rec.ms / 1000).toFixed(1) + 's');
+      if (rec.by) parts.push(t('译文来源：') + rec.by);
+      if (rec.ms) parts.push(t('用时 ') + (rec.ms / 1000).toFixed(1) + 's');
       by.textContent = parts.join(' · ');
     }
     body.style.display = '';
@@ -427,14 +429,14 @@
     return wrap;
   }
 
-  async function doTranslate(wrap) {
+  async function doTranslate(wrap) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const id = wrap.getAttribute('data-tr-id');
     const getText = wrap.__xamGetText || (() => '');
     const text = String(getText() || '');
     const target = (s && s.trTarget) || 'zh-Hans';
     const isBio = id && id.indexOf('bio:') === 0;
     if (!text) {
-      showNote(wrap, isBio ? '没取到 bio 内容' : '没取到正文，可能这条推文只有图片/视频', 2500);
+      showNote(wrap, isBio ? t('没取到 bio 内容') : t('没取到正文，可能这条推文只有图片/视频'), 2500);
       return;
     }
     const key = id + '|' + target;
@@ -456,7 +458,7 @@
     try {
       // onNote 用于「语言包下载中」这类需要提前告知的进度，不自动消失
       const out = await runEngine(text, target, (msg) => showNote(wrap, msg, 0));
-      if (!out || !out.text) throw new Error('翻译结果为空');
+      if (!out || !out.text) throw new Error(t('翻译结果为空'));
       const rec = { src: text.slice(0, 400), dst: out.text, by: out.by, ms: Date.now() - t0, ts: Date.now() };
       cachePut(key, rec);
       renderWrap(wrap, rec);
@@ -471,24 +473,24 @@
 
   function bindBodyOps(wrap) {
     // 事件委托：译文块内的三个按钮（复制 / 重译 / 收起）
-    wrap.addEventListener('click', (ev) => {
-      const t = ev.target;
-      if (!t || !t.classList) return;
-      if (t.classList.contains('xam-tr-copy')) {
+    wrap.addEventListener('click', (ev) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      const tgtEl = ev.target;
+      if (!tgtEl || !tgtEl.classList) return;
+      if (tgtEl.classList.contains('xam-tr-copy')) {
         ev.preventDefault(); ev.stopPropagation();
         const txtEl = wrap.querySelector('.xam-tr-text');
         const val = txtEl ? txtEl.textContent : '';
         try {
-          navigator.clipboard.writeText(val).then(() => showNote(wrap, '已复制译文', 1500), () => showNote(wrap, '复制失败（浏览器限制剪贴板）', 2000));
-        } catch (e) { showNote(wrap, '复制失败', 2000); }
-      } else if (t.classList.contains('xam-tr-retry')) {
+          navigator.clipboard.writeText(val).then(() => showNote(wrap, t('已复制译文'), 1500), () => showNote(wrap, t('复制失败（浏览器限制剪贴板）'), 2000));
+        } catch (e) { showNote(wrap, t('复制失败'), 2000); }
+      } else if (tgtEl.classList.contains('xam-tr-retry')) {
         ev.preventDefault(); ev.stopPropagation();
         const id = wrap.getAttribute('data-tr-id');
         const target = (s && s.trTarget) || 'zh-Hans';
         cacheInvalidate(id + '|' + target);   // 删除并写盘，避免刷新后旧译文复活
         hideBody(wrap);
         doTranslate(wrap);
-      } else if (t.classList.contains('xam-tr-hide')) {
+      } else if (tgtEl.classList.contains('xam-tr-hide')) {
         ev.preventDefault(); ev.stopPropagation();
         hideBody(wrap);
       }
@@ -607,7 +609,7 @@
    */
   function translateText(text, target) {
     const t = String(text == null ? '' : text).trim();
-    if (!t) return Promise.reject(new Error('内容为空'));
+    if (!t) return Promise.reject(new Error(tt('内容为空')));
     // 中译英按钮等外部调用方只认这里的抛错：失效上下文在这里就换成中文指引
     return runEngine(t, target || 'en', null).catch((e) => { throw friendlyErr(e); });
   }

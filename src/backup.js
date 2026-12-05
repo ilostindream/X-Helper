@@ -13,6 +13,7 @@
  */
 (() => {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   if (window.__xamBackup) return;
   window.__xamBackup = true;
 
@@ -337,7 +338,7 @@
     return false;
   }
 
-  function decorate(art) {
+  function decorate(art) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (S.bkBtn === false) return;
     // 锚定工具栏的「回复」按钮：不能拿第一个 div[role="group"]——
     // 视频推文里播放器控件（播放/静音）也包在 role=group 里且排在前面，
@@ -356,8 +357,8 @@
     const btn = document.createElement('button');
     btn.className = 'xam-bk-btn';
     btn.type = 'button';
-    btn.setAttribute('aria-label', '备份这条推文的媒体');
-    btn.title = '备份这条推文的媒体（原图/视频）';
+    btn.setAttribute('aria-label', t('备份这条推文的媒体'));
+    btn.title = t('备份这条推文的媒体（原图/视频）');
     btn.textContent = '⬇';
     btn.style.cssText = 'background:none;border:none;cursor:pointer;color:rgb(113,118,123);' +
       'font-size:13px;line-height:1;padding:8px;border-radius:9999px;user-select:none;';
@@ -371,7 +372,7 @@
     group.appendChild(btn);
   }
 
-  async function backupOne(id) {
+  async function backupOne(id) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const tw = cache.get(id);
     const items = [];
     if (tw && Array.isArray(tw.media)) {
@@ -395,10 +396,10 @@
           items.push({ tw: { id: id, h: profileHandle() || 'unknown', ts: Date.now() }, m: { t: 'photo', u: u }, serial: serial++ });
         });
       }
-      if (!items.length) { toast('这条推文的媒体还没加载到缓存，请滚动到它出现后再试（视频数据只能来自接口截获）'); return; }
+      if (!items.length) { toast(t('这条推文的媒体还没加载到缓存，请滚动到它出现后再试（视频数据只能来自接口截获）')); return; }
     }
-    if (!items.length) { toast('这条推文没有图片或视频'); return; }
-    if (engine.busy) { toast('有下载任务正在进行，等它完成再备份单条'); return; }
+    if (!items.length) { toast(t('这条推文没有图片或视频')); return; }
+    if (engine.busy) { toast(t('有下载任务正在进行，等它完成再备份单条')); return; }
     engine.busy = true;
     engine.results = []; engine.stopped = false; engine.onDone = null;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
@@ -406,15 +407,15 @@
     engine.queue = items.slice();
     const total = engine.queue.length;
     let okN = 0, failN = 0, skipN = 0;
-    engine.onItem = (t, st) => {
+    engine.onItem = (item, st) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (st === 'ok') okN++; else if (st === 'skip') skipN++; else failN++;
-      toast('备份中 ' + (okN + skipN + failN) + '/' + total + (skipN ? ' · 跳过 ' + skipN : '') + (failN ? ' · 失败 ' + failN : ''), 1500);
+      toast(t('备份中 ') + (okN + skipN + failN) + '/' + total + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''), 1500);
     };
-    engine.onDone = () => {
+    engine.onDone = () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       engine.busy = false;
       const recs = engine.results.filter((r) => r.ok).map((r) => r.rec);
       saveHistory(recs);
-      toast('备份完成：成功 ' + okN + (skipN ? ' · 跳过 ' + skipN : '') + (failN ? ' · 失败 ' + failN : ''));
+      toast(t('备份完成：成功 ') + okN + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''));
     };
     pump();
   }
@@ -442,7 +443,7 @@
 
   function $(id) { return panel ? panel.querySelector('#' + id) : null; }
 
-  function buildUI() {
+  function buildUI() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (panel) return;
     panel = document.createElement('div');
     panel.className = 'xam-bk-panel';
@@ -452,37 +453,37 @@
       'font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;';
     panel.innerHTML = [
       '<div style="padding:12px 14px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;">',
-      '  <span>⬇ 媒体批量备份</span>',
+      t('  <span>⬇ 媒体批量备份</span>'),
       '  <span id="bkClose" style="cursor:pointer;opacity:.5;font-size:16px;">×</span>',
       '</div>',
       '<div style="padding:0 14px 14px;display:grid;grid-gap:8px;">',
-      '  <label>作者 handle<input id="bkH" placeholder="自动识别当前主页" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
+      t('  <label>作者 handle<input id="bkH" placeholder="自动识别当前主页" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
       '  <div style="display:flex;grid-gap:8px;">',
-      '    <label style="flex:1">只分析前<input id="bkN" type="number" min="0" placeholder="0=不限" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;">条</label>',
-      '    <label style="flex:1">最低点赞<input id="bkLike" type="number" min="0" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
+      t('    <label style="flex:1">只分析前<input id="bkN" type="number" min="0" placeholder="0=不限" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;">条</label>'),
+      t('    <label style="flex:1">最低点赞<input id="bkLike" type="number" min="0" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
       '  </div>',
       '  <div style="display:flex;grid-gap:8px;">',
-      '    <label style="flex:1">最低浏览<input id="bkView" type="number" min="0" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
-      '    <label style="flex:1">最低转发<input id="bkRt" type="number" min="0" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
+      t('    <label style="flex:1">最低浏览<input id="bkView" type="number" min="0" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
+      t('    <label style="flex:1">最低转发<input id="bkRt" type="number" min="0" placeholder="0" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
       '  </div>',
-      '  <label>包含关键词（逗号分隔，可空）<input id="bkKw" placeholder="新闻,科技" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
+      t('  <label>包含关键词（逗号分隔，可空）<input id="bkKw" placeholder="新闻,科技" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
       '  <div style="display:flex;grid-gap:8px;">',
-      '    <label style="flex:1">开始日期<input id="bkFrom" type="date" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
-      '    <label style="flex:1">结束日期<input id="bkTo" type="date" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>',
+      t('    <label style="flex:1">开始日期<input id="bkFrom" type="date" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
+      t('    <label style="flex:1">结束日期<input id="bkTo" type="date" style="width:100%;box-sizing:border-box;margin-top:2px;padding:6px 8px;border:1px solid rgba(127,127,127,.35);border-radius:8px;background:transparent;color:inherit;"></label>'),
       '  </div>',
       '  <div style="display:flex;grid-gap:10px;flex-wrap:wrap;">',
-      '    <label><input id="bkImg" type="checkbox" checked> 图片</label>',
-      '    <label><input id="bkVid" type="checkbox" checked> 视频/GIF</label>',
-      '    <label><input id="bkZip" type="checkbox"> 打包 zip</label>',
-      '    <label><input id="bkCsv" type="checkbox" checked> 数据表格</label>',
+      t('    <label><input id="bkImg" type="checkbox" checked> 图片</label>'),
+      t('    <label><input id="bkVid" type="checkbox" checked> 视频/GIF</label>'),
+      t('    <label><input id="bkZip" type="checkbox"> 打包 zip</label>'),
+      t('    <label><input id="bkCsv" type="checkbox" checked> 数据表格</label>'),
       '  </div>',
       '  <div style="display:flex;grid-gap:8px;margin-top:2px;">',
-      '    <button id="bkStart" style="flex:2;padding:8px 0;border:none;border-radius:9999px;background:rgb(29,155,240);color:#fff;font-weight:700;cursor:pointer;">开始搜索并下载</button>',
-      '    <button id="bkPause" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">暂停</button>',
-      '    <button id="bkStop" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">停止</button>',
+      t('    <button id="bkStart" style="flex:2;padding:8px 0;border:none;border-radius:9999px;background:rgb(29,155,240);color:#fff;font-weight:700;cursor:pointer;">开始搜索并下载</button>'),
+      t('    <button id="bkPause" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">暂停</button>'),
+      t('    <button id="bkStop" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">停止</button>'),
       '  </div>',
-      '  <div id="bkStat" style="margin-top:4px;line-height:1.7;opacity:.85;">已发现推文 0 · 已入队 0 · 已下载 0 · 已跳过 0</div>',
-      '  <div style="opacity:.55;font-size:11px;line-height:1.6;">先用日期范围可走搜索页下载更早的帖子；填了开始+结束日期时自动切搜索页模式。</div>',
+      t('  <div id="bkStat" style="margin-top:4px;line-height:1.7;opacity:.85;">已发现推文 0 · 已入队 0 · 已下载 0 · 已跳过 0</div>'),
+      t('  <div style="opacity:.55;font-size:11px;line-height:1.6;">先用日期范围可走搜索页下载更早的帖子；填了开始+结束日期时自动切搜索页模式。</div>'),
       '</div>',
       // v1.9.97：原创归档的 UI 全部移到扩展设置页（后台），X 页面前台零归档按钮。
       // 数据仍在后台被动截获落库；收集/导出由设置页通过消息驱动本脚本。
@@ -498,18 +499,18 @@
     fab = document.createElement('button');
     fab.className = 'xam-bk-fab';
     fab.type = 'button';
-    fab.title = 'X 媒体批量备份';
+    fab.title = t('X 媒体批量备份');
     fab.textContent = '⬇';
     // 右侧垂直居中：右下角被「今日活跃」排行面板占用，放底部会被完全盖住
     fab.style.cssText = 'position:fixed;right:20px;bottom:112px;z-index:2147483646;width:44px;height:44px;' +
       'border:none;border-radius:50%;background:linear-gradient(135deg,#1d9bf0,#8b5cf6);color:#fff;font-size:19px;' +
       'cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:' + (S.bkFab === false ? 'none' : 'block') + ';';
-    fab.addEventListener('click', () => {
+    fab.addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
       if (panel.style.display === 'block') {
         if (!$('bkH').value) {
           $('bkH').value = pageHandle() || '';
-          $('bkH').placeholder = '自动识别：' + ($('bkH').value || '无');
+          $('bkH').placeholder = t('自动识别：') + ($('bkH').value || t('无'));
         }
       }
     });
@@ -517,9 +518,9 @@
 
     $('bkClose').addEventListener('click', () => { panel.style.display = 'none'; });
     $('bkStart').addEventListener('click', startBatch);
-    $('bkPause').addEventListener('click', () => {
+    $('bkPause').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       run.paused = !run.paused;
-      $('bkPause').textContent = run.paused ? '继续' : '暂停';
+      $('bkPause').textContent = run.paused ? t('继续') : t('暂停');
     });
     $('bkStop').addEventListener('click', stopBatch);
     // v1.9.97：原创归档事件绑定已移除，改由设置页通过 xam_arc_collect 消息驱动。
@@ -584,16 +585,16 @@
     else if (Date.now() - run.lastNew > STALL_MS) finishCollect(true);
   }
 
-  function stat() {
+  function stat() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!panel) return;
-    $('bkStat').textContent = '已发现推文 ' + (run.foundN || 0) + ' · 已入队 ' + run.enqueued +
-      ' · 已下载 ' + run.doneN + (run.skipN ? ' · 已跳过 ' + run.skipN : '') +
-      (run.failN ? ' · 失败 ' + run.failN : '') + (run.phase ? ' · ' + run.phase : '');
+    $('bkStat').textContent = t('已发现推文 ') + (run.foundN || 0) + t(' · 已入队 ') + run.enqueued +
+      t(' · 已下载 ') + run.doneN + (run.skipN ? t(' · 已跳过 ') + run.skipN : '') +
+      (run.failN ? t(' · 失败 ') + run.failN : '') + (run.phase ? ' · ' + run.phase : '');
   }
 
-  function startBatch() {
+  function startBatch() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const o = collectOpts();
-    if (!o.h) { toast('没有识别到作者 handle，请在面板里手动填写'); return; }
+    if (!o.h) { toast(t('没有识别到作者 handle，请在面板里手动填写')); return; }
     // 搜索页模式：同时填了日期范围 → 打开搜索页收集更早的帖子
     if (o.from && o.to && !/\/search\?/.test(location.search)) {
       const toEx = new Date(o.to + 'T00:00:00');
@@ -608,18 +609,18 @@
         '&img=' + (o.img ? 1 : 0) + '&vid=' + (o.vid ? 1 : 0) +
         '&zip=' + (o.zip ? 1 : 0) + '&csv=' + (o.csv ? 1 : 0);
       sendBG({ type: 'xam_open_tab', url: 'https://x.com/search?q=' + q + '&f=live' + hash, active: true });
-      toast('已打开搜索页（' + o.from + ' ~ ' + o.to + '），将在新页签自动开始');
+      toast(t('已打开搜索页（') + o.from + ' ~ ' + o.to + t('），将在新页签自动开始'));
       run.on = false;
       return;
     }
-    if (run.on) { toast('批量任务进行中'); return; }
+    if (run.on) { toast(t('批量任务进行中')); return; }
     run.on = true; run.paused = false;
     run.opts = o;
     run.foundN = 0; run.lastNew = Date.now();
-    run.doneN = 0; run.skipN = 0; run.failN = 0; run.enqueued = 0; run.phase = '搜索中';
+    run.doneN = 0; run.skipN = 0; run.failN = 0; run.enqueued = 0; run.phase = t('搜索中');
     run.pool = new Map();
-    if (panel) { $('bkPause').textContent = '暂停'; }
-    toast('开始收集 @' + o.h + ' 的媒体推文，页面将自动滚动…');
+    if (panel) { $('bkPause').textContent = t('暂停'); }
+    toast(t('开始收集 @') + o.h + t(' 的媒体推文，页面将自动滚动…'));
     stat();
     // 自动滚动：随机节奏（设置 bkScrollMin/Max），X 虚拟列表需要持续向下
     const sMin = cap(S.bkScrollMin || 900, 300, 10000);
@@ -635,15 +636,15 @@
     step();
   }
 
-  function finishCollect(stalled) {
+  function finishCollect(stalled) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!run.on) return;
     run.on = false;
     clearTimeout(run.timer);
     const o = run.opts;
     const pool = run.pool;
-    run.phase = stalled ? '已到无新数据边界' : '准备下载';
+    run.phase = stalled ? t('已到无新数据边界') : t('准备下载');
     stat();
-    if (!pool.size) { toast('@' + o.h + ' 没有匹配条件的媒体推文'); run.phase = ''; stat(); return; }
+    if (!pool.size) { toast('@' + o.h + t(' 没有匹配条件的媒体推文')); run.phase = ''; stat(); return; }
     // 组任务
     const tasks = [];
     const sorted = Array.from(pool.values()).sort((a, b) => b.ts - a.ts);
@@ -654,13 +655,13 @@
         tasks.push({ tw: tw, m: m, serial: i + 1 });
       });
     }
-    if (!tasks.length) { toast('没有可下载的媒体文件'); return; }
+    if (!tasks.length) { toast(t('没有可下载的媒体文件')); return; }
     run.enqueued = tasks.length;
-    run.phase = o.zip ? 'zip 打包中' : '下载中';
+    run.phase = o.zip ? t('zip 打包中') : t('下载中');
     stat();
     // v1.9.110：占用检查必须在重置 engine.results 之前——否则批量一启动就先把
     // 正在跑的单条备份已积累的结果清掉，它的历史会缺记录。
-    if (engine.busy) { toast('有单条备份正在进行，请稍候再开始批量下载'); run.phase = ''; stat(); return; }
+    if (engine.busy) { toast(t('有单条备份正在进行，请稍候再开始批量下载')); run.phase = ''; stat(); return; }
     engine.results = []; engine.stopped = false;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
@@ -679,10 +680,10 @@
         });
         const outBase = 'xam-backup-' + o.h + '-' + fmtDate(Date.now()) + (vols.length > 1 ? '-part' + (volI + 1) : '') + '.zip';
         const total = files.length;
-        const progHandler = (msg) => {
+        const progHandler = (msg) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
           if (msg && msg.type === 'xam_bk_zip_prog') {
             run.doneN += 0;
-            run.phase = 'zip 第' + (volI + 1) + '/' + vols.length + '卷 ' + msg.done + '/' + msg.total;
+            run.phase = t('zip 第') + (volI + 1) + '/' + vols.length + t('卷 ') + msg.done + '/' + msg.total;
             stat();
           }
         };
@@ -702,7 +703,7 @@
     } else {
       engine.busy = true;
       engine.queue = tasks.slice();
-      engine.onItem = (t, st) => {
+      engine.onItem = (item, st) => {
         if (st === 'ok') run.doneN++; else if (st === 'skip') run.skipN++; else run.failN++;
         stat();
       };
@@ -711,8 +712,8 @@
     }
   }
 
-  function finishBatch(o, total) {
-    run.phase = '完成';
+  function finishBatch(o, total) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    run.phase = t('完成');
     stat();
     // 历史落库（zip 已逐卷落过）
     if (!o.zip) {
@@ -724,18 +725,18 @@
       const pool = run.pool;
       exportCsv(Array.from(pool.values()));
     }
-    toast('备份完成：' + total + ' 个文件' + (run.skipN ? '（跳过 ' + run.skipN + '）' : '') + (run.failN ? '，失败 ' + run.failN : ''));
+    toast(t('备份完成：') + total + t(' 个文件') + (run.skipN ? t('（跳过 ') + run.skipN + '）' : '') + (run.failN ? t('，失败 ') + run.failN : ''));
     setTimeout(() => { run.phase = ''; if (panel) stat(); }, 4000);
   }
 
-  function stopBatch() {
+  function stopBatch() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     run.on = false;
     clearTimeout(run.timer);
     engine.stopped = true;
     engine.queue = [];
-    run.phase = '已停止';
+    run.phase = t('已停止');
     stat();
-    toast('已停止');
+    toast(t('已停止'));
   }
 
   /* ---------- 原创归档：后台（设置页）驱动的静默收集 ----------
@@ -816,12 +817,12 @@
   // v1.9.97：原创归档导出已移到设置页（后台）执行；本脚本只负责滚动截获与落库。
   // post-export.js 仍保留在 content script 供后台无关路径复用；导出函数在 options.js。
 
-  function exportCsv(tweets) {
-    const header = ['推文ID', '推文链接', '用户名', '用户昵称', '用户ID', '推文内容', '发布时间',
-      '点赞数', '转发数', '评论数', '浏览量', '书签数', '媒体类型', '媒体数量', '媒体链接',
-      '是否敏感内容', '语言', '话题标签', '提及用户'];
+  function exportCsv(tweets) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const header = [t('推文ID'), t('推文链接'), t('用户名'), t('用户昵称'), t('用户ID'), t('推文内容'), t('发布时间'),
+      t('点赞数'), t('转发数'), t('评论数'), t('浏览量'), t('书签数'), t('媒体类型'), t('媒体数量'), t('媒体链接'),
+      t('是否敏感内容'), t('语言'), t('话题标签'), t('提及用户')];
     const rows = [header];
-    tweets.sort((a, b) => b.ts - a.ts).forEach((tw) => {
+    tweets.sort((a, b) => b.ts - a.ts).forEach((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const c = tw.counts || {};
       const tags = [];
       const mens = [];
@@ -835,10 +836,10 @@
         tw.txt, new Date(tw.ts).toISOString(),
         c.like != null ? c.like : '', c.rt != null ? c.rt : '', c.rep != null ? c.rep : '',
         c.view != null ? c.view : '', c.bm != null ? c.bm : '',
-        tw.media ? Array.from(new Set(tw.media.map((m) => m.t === 'gif' ? '视频' : m.t === 'video' ? '视频' : '图片'))).join('/') : '',
+        tw.media ? Array.from(new Set(tw.media.map((m) => m.t === 'gif' ? t('视频') : m.t === 'video' ? t('视频') : t('图片')))).join('/') : '',
         tw.media ? tw.media.length : 0,
         tw.media ? tw.media.map((m) => m.u).join(' ') : '',
-        tw.sens ? '是' : '否',
+        tw.sens ? t('是') : t('否'),
         tw.lang, tags.join(' '), mens.join(' ')
       ]);
     });

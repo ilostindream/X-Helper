@@ -9,6 +9,7 @@
  */
 (() => {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const P = (window.XAM && window.XAM.FLParse) || null;
   const SET = (window.XAM && window.XAM.settings) || null;
   if (!P || !SET) return;
@@ -197,7 +198,7 @@
     return null;
   }
 
-  function buildBadge(handle, compact) {
+  function buildBadge(handle, compact) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const u = users.get(handle);
     if (!u) return null;
     const stat = stats.get(handle);
@@ -219,13 +220,13 @@
     if (S.flFollowerBadge && typeof u.followers === 'number') {
       const main = document.createElement('span');
       main.className = 'xamfl-main' + (S.flTierColors ? ' t' + P.tier(u.followers) : '');
-      main.textContent = `${P.fmt(u.followers)} 粉丝`;
+      main.textContent = `${P.fmt(u.followers)}${t(' 粉丝')}`;
       wrap.append(main); any = true;
     }
     if (S.flShowRatio && u.following > 0) {
       const r = document.createElement('span');
       r.className = 'xamfl-ratio';
-      r.textContent = `比 ${P.fmtRatio(P.ratioOf(u))}`;
+      r.textContent = `${t('比 ')}${P.fmtRatio(P.ratioOf(u))}`;
       wrap.append(r); any = true;
     }
     const maxTags = S.flMaxTags | 0;
@@ -409,44 +410,44 @@
   /* ---------- 悬停详情卡 ---------- */
   let tip = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function accountAge(createdAt, now) {
+  function accountAge(createdAt, now) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const d = new Date(createdAt);
     if (isNaN(d)) return '';
     const months = Math.floor((now - d.getTime()) / (30.44 * 86400e3));
     const y = Math.floor(months / 12), m = months % 12;
-    const span = y > 0 ? `${y} 年${m ? ` ${m} 个月` : ''}` : `${m} 个月`;
+    const span = y > 0 ? `${y}${t(' 年')}${m ? ` ${m}${t(' 个月')}` : ''}` : `${m}${t(' 个月')}`;
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')} · ${span}`;
   }
-  function tipHtml(handle) {
+  function tipHtml(handle) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const u = users.get(handle);
     if (!u) return '';
     const now = Date.now();
     const stat = stats.get(handle);
     const er = P.engagementOf(stat);
     const rows = [];
-    if (typeof u.followers === 'number') rows.push(['粉丝', u.followers.toLocaleString()]);
-    if (typeof u.following === 'number') rows.push(['关注', u.following.toLocaleString()]);
-    if (typeof u.followers === 'number' && typeof u.following === 'number') rows.push(['粉丝/关注比', P.fmtRatio(P.ratioOf(u))]);
-    if (u.tweets !== null && u.tweets !== undefined) rows.push(['推文数', Number(u.tweets).toLocaleString()]);
-    if (u.createdAt) rows.push(['注册', accountAge(u.createdAt, now)]);
-    rows.push(['互动率', er === null ? '<span class="dim">样本不足(需浏览量合计 ≥ 2000)</span>' : `${(er * 100).toFixed(2)}%`]);
+    if (typeof u.followers === 'number') rows.push([t('粉丝'), u.followers.toLocaleString()]);
+    if (typeof u.following === 'number') rows.push([t('关注'), u.following.toLocaleString()]);
+    if (typeof u.followers === 'number' && typeof u.following === 'number') rows.push([t('粉丝/关注比'), P.fmtRatio(P.ratioOf(u))]);
+    if (u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString()]);
+    if (u.createdAt) rows.push([t('注册'), accountAge(u.createdAt, now)]);
+    rows.push([t('互动率'), er === null ? t('<span class="dim">样本不足(需浏览量合计 ≥ 2000)</span>') : `${(er * 100).toFixed(2)}%`]);
     if (S.flHistory) {
       const d = P.deltaFrom(hist[handle], (typeof u.followers === 'number' ? u.followers : 0), now);
       if (d) {
         const sign = d.diff > 0 ? '+' : d.diff < 0 ? '' : '±';
         const cls = d.diff > 0 ? 'up' : d.diff < 0 ? 'down' : '';
         const pct = d.base > 0 ? ` (${sign}${((d.diff / d.base) * 100).toFixed(1)}%)` : '';
-        rows.push([`近 ${d.days} 天`, `<span class="${cls}">${sign}${d.diff.toLocaleString()}${pct}</span>`]);
-      } else if (typeof u.followers === 'number') {
-        rows.push(['变化', '<span class="dim">已开始记录，明日显示</span>']);
+        rows.push([`${t('近 ')}${d.days}${t(' 天')}`, `<span class="${cls}">${sign}${d.diff.toLocaleString()}${pct}</span>`]);
+      } else if (typeof u.followers === 'number') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        rows.push([t('变化'), t('<span class="dim">已开始记录，明日显示</span>')]);
       }
     }
     if (S.flTags && S.flTags.domain) {
       const doms = P.pickDomains(u.bio, (domScores.get(handle) || {}).s, S.flCustomDomains).slice(0, 2);
-      rows.push(['内容方向', doms.length ? doms.map((x) => esc(x.name)).join(' · ') : '<span class="dim">还看不出(多刷几条 TA 的推文)</span>']);
+      rows.push([t('内容方向'), doms.length ? doms.map((x) => esc(x.name)).join(' · ') : t('<span class="dim">还看不出(多刷几条 TA 的推文)</span>')]);
     }
-    const rel = (u.followedBy && u.iFollow) ? '互相关注' : u.followedBy ? 'TA 关注了你' : u.iFollow ? '你关注了 TA' : '';
-    if (rel) rows.push(['关系', rel]);
+    const rel = (u.followedBy && u.iFollow) ? t('互相关注') : u.followedBy ? t('TA 关注了你') : u.iFollow ? t('你关注了 TA') : '';
+    if (rel) rows.push([t('关系'), rel]);
     return `<div class="xamfl-tip-h">@${esc(handle)}</div>` +
       rows.map(([k, v]) => `<div class="xamfl-tip-r"><span>${k}</span><b>${v}</b></div>`).join('');
   }

@@ -12,6 +12,7 @@
   window.XAM = window.XAM || {};
 
   /* PURE:BEGIN */
+  function t(s) { try { var f = (typeof window !== 'undefined' && window && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } } // i18n v1.9.127：PURE 区内防御式 t，未加载 i18n-core 时恒等回退
   const BRIDGE_BASE = 'https://xhelper.pages.dev';
   const PAIR_PATH = '/api/bridge/pair/approve';
   const PUSH_PATH = '/api/bridge/push';
@@ -102,11 +103,11 @@
   function judgeTypeahead(json, handle) {
     const h = String(handle || '').replace(/^@/, '').toLowerCase();
     if (!json || !Array.isArray(json.users)) {
-      return { status: 'unknown', msg: '搜索建议接口没有返回可用结果，无法判断' };
+      return { status: 'unknown', msg: t('搜索建议接口没有返回可用结果，无法判断') };
     }
     const hit = json.users.some((u) => u && String(u.screen_name || '').toLowerCase() === h);
-    if (hit) return { status: 'ok', msg: '在搜索建议里能找到这个账号' };
-    return { status: 'warn', msg: '搜索第一页没找到该账号，可能是搜索建议封禁，也可能是账号太小排不上来（近似判断）' };
+    if (hit) return { status: 'ok', msg: t('在搜索建议里能找到这个账号') };
+    return { status: 'warn', msg: t('搜索第一页没找到该账号，可能是搜索建议封禁，也可能是账号太小排不上来（近似判断）') };
   }
 
   // 搜索判定（adaptive.json 查 from:本人）：确认搜到本人原创推文 = ok；
@@ -116,7 +117,7 @@
     const h = String(handle || '').replace(/^@/, '').toLowerCase();
     const go = json && json.globalObjects;
     if (!go || typeof go !== 'object' || !go.tweets || !go.users) {
-      return { status: 'unknown', msg: '搜索接口返回结构无法解析，无法判断' };
+      return { status: 'unknown', msg: t('搜索接口返回结构无法解析，无法判断') };
     }
     const users = go.users;
     const mineIds = {};
@@ -129,17 +130,17 @@
     for (let i = 0; i < ids.length; i++) {
       const tw = tweets[ids[i]];
       if (tw && mineIds[String(tw.user_id_str || tw.user_id || '')]) {
-        return { status: 'ok', msg: '最近的原创推文能被搜索找到' };
+        return { status: 'ok', msg: t('最近的原创推文能被搜索找到') };
       }
     }
-    if (!ids.length) return { status: 'unknown', msg: '搜索没有返回任何推文（可能近期没有原创推文），无法判断' };
-    return { status: 'unknown', msg: '搜索有结果，但没确认到本人的原创推文，无法判断' };
+    if (!ids.length) return { status: 'unknown', msg: t('搜索没有返回任何推文（可能近期没有原创推文），无法判断') };
+    return { status: 'unknown', msg: t('搜索有结果，但没确认到本人的原创推文，无法判断') };
   }
 
   // 回复降权（ghost）：要在别人的回复串里逐条核对本人的回复是否可见，
   // 会话内没有可靠推断办法，固定 unknown 并说明原因，不许装测过。
   function ghostUnknown() {
-    return { status: 'unknown', msg: '回复降权需要在他人推文的回复串里逐条核对，会话内无法可靠推断，本次未做判定' };
+    return { status: 'unknown', msg: t('回复降权需要在他人推文的回复串里逐条核对，会话内无法可靠推断，本次未做判定') };
   }
 
   function buildShadowbanPayload(handle, tests, now) {
@@ -166,21 +167,21 @@
   // 配对接口的 HTTP 状态 → 给用户看的话。配对码只能用一次、15 分钟过期，
   // 网站侧语义：410 过期、409 已被用过、404 不存在。
   function pairErrorFor(status) {
-    if (status === 410) return '配对码已过期（15 分钟有效），请回网站重新生成一个';
-    if (status === 409) return '这个配对码已经被用过了，请回网站重新生成一个';
-    if (status === 404) return '配对码不对，请核对后重试';
-    if (status === 400) return '配对码格式不对，请从网站完整复制';
-    if (!status) return '连不上网站，请检查网络后重试';
-    return '配对失败（HTTP ' + status + '），请稍后重试';
+    if (status === 410) return t('配对码已过期（15 分钟有效），请回网站重新生成一个');
+    if (status === 409) return t('这个配对码已经被用过了，请回网站重新生成一个');
+    if (status === 404) return t('配对码不对，请核对后重试');
+    if (status === 400) return t('配对码格式不对，请从网站完整复制');
+    if (!status) return t('连不上网站，请检查网络后重试');
+    return t('配对失败（HTTP ') + status + t('），请稍后重试');
   }
 
   // 推送接口的 HTTP 状态 → 结果。401 = 令牌已失效（网站侧断开/令牌作废），
   // 调用方必须清掉本地令牌并提示重新配对。
   function pushErrorFor(status) {
-    if (status === 401) return { dead: true, error: '配对已失效，请重新配对' };
-    if (status === 400) return { dead: false, error: '网站拒绝了这份数据（格式校验没过），请刷新页面后重试' };
-    if (!status) return { dead: false, error: '连不上网站，请检查网络后重试' };
-    return { dead: false, error: '同步失败（HTTP ' + status + '），请稍后重试' };
+    if (status === 401) return { dead: true, error: t('配对已失效，请重新配对') };
+    if (status === 400) return { dead: false, error: t('网站拒绝了这份数据（格式校验没过），请刷新页面后重试') };
+    if (!status) return { dead: false, error: t('连不上网站，请检查网络后重试') };
+    return { dead: false, error: t('同步失败（HTTP ') + status + t('），请稍后重试') };
   }
   /* PURE:END */
 

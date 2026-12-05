@@ -7,6 +7,7 @@
  * 字段解析集中在此，X 改版时只改本文件即可。
  */
 (function (root) {
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
   const num = (v) => (typeof v === 'number' ? v : Number(v) || 0);
 
   function readUser(u) {
@@ -89,25 +90,25 @@
     const ratio = ratioOf(user);
 
     if (on.relation) {
-      if (user.followedBy && user.iFollow) out.push({ key: 'relation', text: '互关', cls: 'rel' });
-      else if (user.followedBy) out.push({ key: 'relation', text: '关注了你', cls: 'rel' });
+      if (user.followedBy && user.iFollow) out.push({ key: 'relation', text: t('互关'), cls: 'rel' });
+      else if (user.followedBy) out.push({ key: 'relation', text: t('关注了你'), cls: 'rel' });
     }
     if (on.domain && extra && extra.domain) out.push({ key: 'domain', text: extra.domain.name, cls: 'dom', dom: extra.domain.key });
-    if (on.bigV && followers >= 10000 && ratio >= 10) out.push({ key: 'bigV', text: '大V', cls: 'hi' });
+    if (on.bigV && followers >= 10000 && ratio >= 10) out.push({ key: 'bigV', text: t('大V'), cls: 'hi' });
     if (on.farm && following >= 1000 && ratio > 0.8 && ratio < 1.25 && followers < 5000)
-      out.push({ key: 'farm', text: '疑似互粉号', cls: 'warn' });
+      out.push({ key: 'farm', text: t('疑似互粉号'), cls: 'warn' });
 
     const days = user.createdAt ? (now - new Date(user.createdAt).getTime()) / 86400000 : null;
-    if (on.newAcct && days !== null && days >= 0 && days < 90) out.push({ key: 'newAcct', text: '新号', cls: 'warn' });
+    if (on.newAcct && days !== null && days >= 0 && days < 90) out.push({ key: 'newAcct', text: t('新号'), cls: 'warn' });
 
     const er = engagementOf(stat);
     if (er !== null) {
-      if (on.engaged && er >= 0.03) out.push({ key: 'engaged', text: '高互动', cls: 'hi' });
+      if (on.engaged && er >= 0.03) out.push({ key: 'engaged', text: t('高互动'), cls: 'hi' });
       else if (on.lowActive && er < 0.001 && followers >= 5000)
-        out.push({ key: 'lowActive', text: '低活跃', cls: 'warn' });
+        out.push({ key: 'lowActive', text: t('低活跃'), cls: 'warn' });
     }
     // 老号信息量最低，排最后（徽标最多展示前 3 个）
-    if (on.oldAcct && days !== null && days > 365 * 8) out.push({ key: 'oldAcct', text: '老号', cls: '' });
+    if (on.oldAcct && days !== null && days > 365 * 8) out.push({ key: 'oldAcct', text: t('老号'), cls: '' });
     return out;
   }
 
@@ -119,18 +120,18 @@
     const aScore = days === null ? 8 : days >= 1825 ? 20 : days >= 730 ? 15 : days >= 365 ? 10 : days >= 90 ? 6 : 2;
     const er = engagementOf(stat);
     const eScore = er === null ? 15 : er >= 0.03 ? 30 : er >= 0.01 ? 24 : er >= 0.003 ? 16 : er >= 0.001 ? 9 : 3;
-    const t = user.tweets;
-    const pScore = t === null || t === undefined ? 7 : t >= 3000 ? 15 : t >= 500 ? 11 : t >= 100 ? 7 : 3;
+    const tw = user.tweets;
+    const pScore = tw === null || tw === undefined ? 7 : tw >= 3000 ? 15 : tw >= 500 ? 11 : tw >= 100 ? 7 : 3;
     const farm = user.following >= 1000 && ratio > 0.8 && ratio < 1.25 && user.followers < 5000;
     const score = Math.max(0, Math.min(100, rScore + aScore + eScore + pScore - (farm ? 15 : 0)));
-    const label = score >= 80 ? '优质' : score >= 60 ? '良好' : score >= 40 ? '一般' : '存疑';
+    const label = score >= 80 ? t('优质') : score >= 60 ? t('良好') : score >= 40 ? t('一般') : t('存疑');
     return {
       score, label, farm, er,
       parts: [
-        { name: '粉丝关注比', got: rScore, max: 35, note: fmtRatio(ratio) },
-        { name: '互动率', got: eScore, max: 30, note: er === null ? '样本不足' : (er * 100).toFixed(2) + '%' },
-        { name: '账号年龄', got: aScore, max: 20, note: days === null ? '未知' : days >= 365 ? (days / 365).toFixed(1).replace(/\.0$/, '') + ' 年' : Math.max(1, Math.round(days / 30.44)) + ' 个月' },
-        { name: '内容产出', got: pScore, max: 15, note: t === null || t === undefined ? '未知' : Number(t).toLocaleString() + ' 条' },
+        { name: t('粉丝关注比'), got: rScore, max: 35, note: fmtRatio(ratio) },
+        { name: t('互动率'), got: eScore, max: 30, note: er === null ? t('样本不足') : (er * 100).toFixed(2) + '%' },
+        { name: t('账号年龄'), got: aScore, max: 20, note: days === null ? t('未知') : days >= 365 ? (days / 365).toFixed(1).replace(/\.0$/, '') + t(' 年') : Math.max(1, Math.round(days / 30.44)) + t(' 个月') },
+        { name: t('内容产出'), got: pScore, max: 15, note: tw === null || tw === undefined ? t('未知') : Number(tw).toLocaleString() + t(' 条') },
       ],
     };
   }
@@ -179,18 +180,18 @@
   // 词典来自对真实时间线样本的观察：这个圈子几乎人人带 "AI"，能区分的是 "用 AI 做什么"。
   // weight < 1 的方向(泛词多)需要更多证据才显示。拉丁词按单词边界匹配，中文词按子串匹配。
   const DOMAINS = [
-    { key: 'code', name: 'AI编程', weight: 1, kw: ['vibe coding', 'vibecoding', 'vibe coder', 'cursor', 'claude code', 'codex', 'copilot', 'windsurf', '程序员', '开发者', '独立开发', '全栈', '前端', '后端', 'coding', 'developer', 'software engineer', '软件工程师', 'ai engineer', 'engineering', 'code', 'coder', 'programmer', 'unity', '开源项目', '编程', '写代码', '程序猿', 'github'] },
-    { key: 'agent', name: '智能体', weight: 1, kw: ['agent', '智能体', '工作流', 'workflow', 'mcp', 'fde', 'skills', 'skill', '自动化', 'n8n', 'dify', 'coze', 'langchain', 'openclaw', 'multi-agent'] },
-    { key: 'video', name: 'AI视频', weight: 1, kw: ['ai视频', 'ai电影', '视频生成', '短视频', '可灵', '即梦', 'sora', 'veo', 'runway', 'kling', 'seedance', '海螺', '剪辑', '影视', '视效', '分镜', '数字人', 'video generation', 'ai video', '电影'] },
-    { key: 'design', name: 'AI设计', weight: 1, kw: ['设计师', '设计', 'midjourney', '生图', '绘画', '绘图', '插画', '视觉', '海报', 'comfyui', 'stable diffusion', 'flux', 'nano banana', 'figma', 'ui', 'ux', 'design', 'designer', '文生图', '美术'] },
-    { key: 'model', name: '大模型', weight: 1, kw: ['大模型', 'llm', '研究员', '算法', '模型评测', '论文', '本地模型', '强化学习', 'rl', 'research', 'researcher', '机器学习', 'deep learning', 'transformer', '预训练', '微调', 'fine-tuning', 'ai研究', 'frontier'] },
-    { key: 'biz', name: '出海变现', weight: 1, kw: ['出海', '变现', '副业', '赚钱', '赚美金', '美金', '美刀', 'saas', '增长黑客', 'seo', '一人公司', '一人事业', 'mrr', '月入', '创业', 'startup', 'indie', 'build in public', 'building in public', 'arr', '营收'] },
-    { key: 'tools', name: 'AI工具', weight: 1, fallback: true, kw: ['ai工具', '工具实战', '工具分享', '好用工具', '效率工具', '提效', '薅羊毛', 'tools', '实用技巧', '教程', '横评', '实测'] },
-    { key: 'creator', name: '自媒体', weight: 1, kw: ['自媒体', '涨粉', '运营', '内容创作', '公众号', '小红书', '抖音', '社群', '博主', '创作者', 'newsletter', 'youtube', 'youtuber', '播客', '写作'] },
-    { key: 'invest', name: '投资', weight: 1, kw: ['美股', 'a股', '港股', '股票', '投资', '投研', '基金', '量化', '期权', '财经', '宏观', '财报', '交易', 'investor', 'invest', 'stock', 'trading', '全球资产'] },
+    { key: 'code', name: t('AI编程'), weight: 1, kw: ['vibe coding', 'vibecoding', 'vibe coder', 'cursor', 'claude code', 'codex', 'copilot', 'windsurf', '程序员', '开发者', '独立开发', '全栈', '前端', '后端', 'coding', 'developer', 'software engineer', '软件工程师', 'ai engineer', 'engineering', 'code', 'coder', 'programmer', 'unity', '开源项目', '编程', '写代码', '程序猿', 'github'] },
+    { key: 'agent', name: t('智能体'), weight: 1, kw: ['agent', '智能体', '工作流', 'workflow', 'mcp', 'fde', 'skills', 'skill', '自动化', 'n8n', 'dify', 'coze', 'langchain', 'openclaw', 'multi-agent'] },
+    { key: 'video', name: t('AI视频'), weight: 1, kw: ['ai视频', 'ai电影', '视频生成', '短视频', '可灵', '即梦', 'sora', 'veo', 'runway', 'kling', 'seedance', '海螺', '剪辑', '影视', '视效', '分镜', '数字人', 'video generation', 'ai video', '电影'] },
+    { key: 'design', name: t('AI设计'), weight: 1, kw: ['设计师', '设计', 'midjourney', '生图', '绘画', '绘图', '插画', '视觉', '海报', 'comfyui', 'stable diffusion', 'flux', 'nano banana', 'figma', 'ui', 'ux', 'design', 'designer', '文生图', '美术'] },
+    { key: 'model', name: t('大模型'), weight: 1, kw: ['大模型', 'llm', '研究员', '算法', '模型评测', '论文', '本地模型', '强化学习', 'rl', 'research', 'researcher', '机器学习', 'deep learning', 'transformer', '预训练', '微调', 'fine-tuning', 'ai研究', 'frontier'] },
+    { key: 'biz', name: t('出海变现'), weight: 1, kw: ['出海', '变现', '副业', '赚钱', '赚美金', '美金', '美刀', 'saas', '增长黑客', 'seo', '一人公司', '一人事业', 'mrr', '月入', '创业', 'startup', 'indie', 'build in public', 'building in public', 'arr', '营收'] },
+    { key: 'tools', name: t('AI工具'), weight: 1, fallback: true, kw: ['ai工具', '工具实战', '工具分享', '好用工具', '效率工具', '提效', '薅羊毛', 'tools', '实用技巧', '教程', '横评', '实测'] },
+    { key: 'creator', name: t('自媒体'), weight: 1, kw: ['自媒体', '涨粉', '运营', '内容创作', '公众号', '小红书', '抖音', '社群', '博主', '创作者', 'newsletter', 'youtube', 'youtuber', '播客', '写作'] },
+    { key: 'invest', name: t('投资'), weight: 1, kw: ['美股', 'a股', '港股', '股票', '投资', '投研', '基金', '量化', '期权', '财经', '宏观', '财报', '交易', 'investor', 'invest', 'stock', 'trading', '全球资产'] },
     { key: 'web3', name: 'Web3', weight: 1, kw: ['web3', 'crypto', 'btc', '比特币', 'eth', '以太坊', 'defi', 'nft', '链上', 'solana', '空投', 'airdrop', '铭文', 'gamefi', '币圈', 'meme', '加密', 'dex', 'alpha'] },
-    { key: 'product', name: '产品', weight: 0.8, kw: ['产品经理', '产品', 'pm', 'apm', 'product manager', 'product', '用户体验'] },
-    { key: 'life', name: '成长', weight: 0.5, fallback: true, kw: ['学习', '成长', '读书', '随笔', '日常', '生活', '思考', '复盘', '记录', '认知', '感悟', '长期主义', 'life', 'journal'] },
+    { key: 'product', name: t('产品'), weight: 0.8, kw: ['产品经理', '产品', 'pm', 'apm', 'product manager', 'product', '用户体验'] },
+    { key: 'life', name: t('成长'), weight: 0.5, fallback: true, kw: ['学习', '成长', '读书', '随笔', '日常', '生活', '思考', '复盘', '记录', '认知', '感悟', '长期主义', 'life', 'journal'] },
     { key: 'ai', name: 'AI', weight: 0.4, fallback: true, kw: ['ai', 'aigc', '人工智能', 'gpt', 'chatgpt', 'claude', 'gemini', 'deepseek', 'grok', 'openai', 'anthropic'] },
   ];
   const DOMAIN_MIN = 3;   // 加权得分达到才显示：简介命中 1 个词 = 3 分，推文命中 1 条 = 1 分

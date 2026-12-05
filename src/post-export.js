@@ -11,6 +11,7 @@
  */
 (() => {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const root = typeof window !== 'undefined' ? window : globalThis;
   if (root.XAMPostExport) return;
 
@@ -25,9 +26,9 @@
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-  function dateOf(ts) {
+  function dateOf(ts) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const d = new Date(ts);
-    if (isNaN(d.getTime())) return '未知日期';
+    if (isNaN(d.getTime())) return t('未知日期');
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
 
@@ -54,13 +55,13 @@
   function mediaHtml(tw) {
     if (!Array.isArray(tw.media) || !tw.media.length) return '';
     const imgs = [], links = [];
-    tw.media.forEach((m, i) => {
+    tw.media.forEach((m, i) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const u = m && m.u;
       if (!u) return;
       if (m.t === 'photo' || m.t === 'gif') {
-        imgs.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(u) + '" alt="媒体 ' + (i + 1) + '"></a>');
+        imgs.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(u) + t('" alt="媒体 ') + (i + 1) + '"></a>');
       } else {
-        links.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">视频 ' + (i + 1) + '</a>');
+        links.push('<a href="' + esc(u) + t('" target="_blank" rel="noopener noreferrer">视频 ') + (i + 1) + '</a>');
       }
     });
     let out = '';
@@ -92,10 +93,10 @@
 
   /* ---------- HTML ---------- */
 
-  function buildHtml(posts, meta) {
+  function buildHtml(posts, meta) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const list = sortPosts(posts);
     const m = meta || {};
-    const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || '我';
+    const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || t('我');
     const groups = [];
     let curDate = null, curItems = [];
     list.forEach((tw) => {
@@ -108,26 +109,26 @@
     });
     if (curDate != null) groups.push({ date: curDate, items: curItems });
 
-    const body = groups.map((g) => {
-      const cards = g.items.map((tw) => {
+    const body = groups.map((g) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      const cards = g.items.map((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const st = statsText(tw);
         return '<article class="post">' +
           '<div class="ph"><time>' + esc(timeOf(validTs(tw.ts))) + '</time>' +
-          (tw.kind === 'reply' ? '<span class="tag">回复</span>' : '') +
-          (tw.sens ? '<span class="tag warn">敏感</span>' : '') + '</div>' +
+          (tw.kind === 'reply' ? t('<span class="tag">回复</span>') : '') +
+          (tw.sens ? t('<span class="tag warn">敏感</span>') : '') + '</div>' +
           '<div class="txt">' + linkify(tw.txt).replace(/\n/g, '<br>') + '</div>' +
           mediaHtml(tw) +
-          '<div class="pf"><a href="' + esc(postUrl(tw)) + '" target="_blank" rel="noopener noreferrer">查看原推</a>' +
+          '<div class="pf"><a href="' + esc(postUrl(tw)) + t('" target="_blank" rel="noopener noreferrer">查看原推</a>') +
           (st ? '<span class="stats">' + esc(st) + '</span>' : '') + '</div>' +
           '</article>';
       }).join('\n');
-      return '<section><h2>' + esc(g.date) + '<span class="cnt">' + g.items.length + ' 条</span></h2>' + cards + '</section>';
+      return '<section><h2>' + esc(g.date) + '<span class="cnt">' + g.items.length + t(' 条</span></h2>') + cards + '</section>';
     }).join('\n');
 
     const gen = dateOf(Date.now()) + ' ' + timeOf(Date.now());
     return '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>@' + esc(handle) + ' 原创推文归档</title>' +
+      '<title>@' + esc(handle) + t(' 原创推文归档</title>') +
       '<style>' +
       '*{box-sizing:border-box}body{margin:0;background:#f6f8fa;color:#1f2328;' +
       'font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}' +
@@ -152,38 +153,38 @@
       'footer{color:#8c959f;font-size:12px;text-align:center;margin-top:40px}' +
       '@media print{body{background:#fff}.post{box-shadow:none;break-inside:avoid}}' +
       '</style></head><body><div class="wrap">' +
-      '<header><h1>@' + esc(handle) + ' · 原创推文归档</h1>' +
-      '<p>共 ' + list.length + ' 条 · 生成于 ' + esc(gen) + ' · X助手本地导出</p></header>' +
-      (body || '<p>没有符合条件的原创推文。</p>') +
-      '<footer>由 X助手 在本地生成，未上传任何数据 · ' + esc(gen) + '</footer>' +
+      '<header><h1>@' + esc(handle) + t(' · 原创推文归档</h1>') +
+      t('<p>共 ') + list.length + t(' 条 · 生成于 ') + esc(gen) + t(' · X助手本地导出</p></header>') +
+      (body || t('<p>没有符合条件的原创推文。</p>')) +
+      t('<footer>由 X助手 在本地生成，未上传任何数据 · ') + esc(gen) + '</footer>' +
       '</div></body></html>';
   }
 
   /* ---------- Markdown ---------- */
 
-  function buildMd(posts, meta) {
+  function buildMd(posts, meta) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const list = sortPosts(posts);
     const m = meta || {};
-    const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || '我';
+    const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || t('我');
     const lines = [
-      '# @' + handle + ' 原创推文归档',
+      '# @' + handle + t(' 原创推文归档'),
       '',
-      '> 共 ' + list.length + ' 条 · 生成于 ' + dateOf(Date.now()) + ' ' + timeOf(Date.now()) + ' · X助手本地导出',
+      t('> 共 ') + list.length + t(' 条 · 生成于 ') + dateOf(Date.now()) + ' ' + timeOf(Date.now()) + t(' · X助手本地导出'),
       ''
     ];
     let curDate = null;
-    list.forEach((tw) => {
+    list.forEach((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const d = dateOf(validTs(tw.ts));
       if (d !== curDate) { lines.push('## ' + d, ''); curDate = d; }
-      lines.push('### ' + timeOf(validTs(tw.ts)) + (tw.kind === 'reply' ? '（回复）' : ''), '');
+      lines.push('### ' + timeOf(validTs(tw.ts)) + (tw.kind === 'reply' ? t('（回复）') : ''), '');
       lines.push(String(tw.txt || '').trim(), '');
       const st = statsText(tw);
       if (st) { lines.push('> ' + st, ''); }
       if (Array.isArray(tw.media) && tw.media.length) {
-        const ml = tw.media.filter((x) => x && x.u).map((x, i) => '[' + (x.t === 'photo' || x.t === 'gif' ? '图' : '视频') + (i + 1) + '](' + x.u + ')');
-        if (ml.length) { lines.push('媒体：' + ml.join(' '), ''); }
+        const ml = tw.media.filter((x) => x && x.u).map((x, i) => '[' + (x.t === 'photo' || x.t === 'gif' ? t('图') : t('视频')) + (i + 1) + '](' + x.u + ')');
+        if (ml.length) { lines.push(t('媒体：') + ml.join(' '), ''); }
       }
-      lines.push('[查看原推](' + postUrl(tw) + ')', '');
+      lines.push(t('[查看原推](') + postUrl(tw) + ')', '');
     });
     return lines.join('\n');
   }
@@ -195,19 +196,19 @@
     return '"' + v.replace(/"/g, '""') + '"';
   }
 
-  function buildCsv(posts) {
+  function buildCsv(posts) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const list = sortPosts(posts);
-    const header = ['推文ID', '推文链接', '用户名', '发布时间', '内容', '类型',
-      '点赞数', '转发数', '评论数', '浏览量', '媒体类型', '媒体链接'];
+    const header = [t('推文ID'), t('推文链接'), t('用户名'), t('发布时间'), t('内容'), t('类型'),
+      t('点赞数'), t('转发数'), t('评论数'), t('浏览量'), t('媒体类型'), t('媒体链接')];
     const rows = [header];
-    list.forEach((tw) => {
+    list.forEach((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const c = tw.counts || {};
       const types = Array.isArray(tw.media)
-        ? Array.from(new Set(tw.media.map((m) => (m && m.t === 'photo' ? '图片' : '视频')))).join('/') : '';
+        ? Array.from(new Set(tw.media.map((m) => (m && m.t === 'photo' ? t('图片') : t('视频'))))).join('/') : '';
       rows.push([
         tw.id, postUrl(tw), tw.handle || tw.h || '',
         new Date(validTs(tw.ts)).toISOString(), tw.txt,
-        tw.kind === 'reply' ? '回复' : '原创',
+        tw.kind === 'reply' ? t('回复') : t('原创'),
         c.like != null ? c.like : '', c.rt != null ? c.rt : '',
         c.rep != null ? c.rep : '', c.view != null ? c.view : '',
         types,

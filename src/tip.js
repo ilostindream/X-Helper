@@ -9,6 +9,7 @@
  */
 (function () {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const ATTR = 'data-xam-tip';
   const SEL = '[' + ATTR + ']';
   const SHOW_DELAY = 160, HIDE_DELAY = 120;
@@ -35,7 +36,7 @@
     }
   }
 
-  function ensure() {
+  function ensure() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (tip) return tip;
     tip = document.createElement('div');
     tip.className = 'xam-tip';
@@ -43,7 +44,7 @@
     tip.setAttribute('role', 'tooltip');
     const hd = document.createElement('div');
     hd.className = 'xam-tip-hd';
-    hd.textContent = '说明';
+    hd.textContent = t('说明');
     const bd = document.createElement('div');
     bd.className = 'xam-tip-bd';
     const ar = document.createElement('span');

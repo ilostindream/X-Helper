@@ -94,6 +94,7 @@
     xRankGlobalOnlyEn: true, // 只看英文（关掉后含日/西/葡等语种）
     // 弹窗与附加功能
     popupTheme: 'light',      // 弹窗主题 light | dark
+    lang: 'auto',             // 界面语言 auto | zh | en | ja（v1.9.127，auto=跟随浏览器）
     copyMd: false,            // X 分享菜单加「复制为 Markdown」
     pasteKeepFormat: true,    // v1.9.46 粘贴长文到发布框时保留换行分段（默认开）
     undoBtn: true,            // v1.9.106 发帖框「草稿」旁显示「撤销上一步」按钮（默认开）
@@ -284,6 +285,7 @@
     s.rankH = (raw && typeof raw.rankH === 'number' && isFinite(raw.rankH))
       ? Math.min(800, Math.max(170, Math.round(raw.rankH))) : null;
     s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
+    s.lang = ['auto', 'zh', 'en', 'ja'].indexOf(s.lang) >= 0 ? s.lang : 'auto';
     s.copyMd = s.copyMd === true;
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开

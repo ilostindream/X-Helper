@@ -10,6 +10,7 @@
  */
 (() => {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   if (window.__xamBridge) return;
   window.__xamBridge = true;
   const BC = window.XAM && window.XAM.BridgeCore;
@@ -68,45 +69,45 @@
     if (fan == null) fan = countFromAnchor(document.querySelector('a[href="/' + handle + '/verified_followers"]'));
     return { following: fol, followers: fan };
   }
-  function doAnalytics() {
+  function doAnalytics() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const handle = selfHandle();
-    if (!handle) return { ok: false, error: '没认出当前登录账号，请确认 X 已登录后重试' };
+    if (!handle) return { ok: false, error: t('没认出当前登录账号，请确认 X 已登录后重试') };
     const seg = String(location.pathname || '').split('/').filter(Boolean)[0] || '';
     if (seg.toLowerCase() !== handle.toLowerCase()) {
-      return { ok: false, error: '请先打开你自己的主页（x.com/' + handle + '），停在主页上再点同步' };
+      return { ok: false, error: t('请先打开你自己的主页（x.com/') + handle + t('），停在主页上再点同步') };
     }
     const c = readProfileCounts(handle);
     if (c.followers == null || c.following == null) {
-      return { ok: false, error: '主页上的粉丝/关注数没读到，请等页面加载完再试' };
+      return { ok: false, error: t('主页上的粉丝/关注数没读到，请等页面加载完再试') };
     }
     const payload = BC.buildAnalyticsPayload(handle, BC.localDateStr(Date.now()), c.followers, c.following);
-    if (!payload) return { ok: false, error: '快照数据不完整，没能生成同步内容' };
+    if (!payload) return { ok: false, error: t('快照数据不完整，没能生成同步内容') };
     return { ok: true, payload: payload };
   }
 
   /* ---------- 限流自查：只查本人，会话内推断 ---------- */
-  async function doShadowban() {
+  async function doShadowban() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const handle = selfHandle();
-    if (!handle) return { ok: false, error: '没认出当前登录账号，请确认 X 已登录后重试' };
+    if (!handle) return { ok: false, error: t('没认出当前登录账号，请确认 X 已登录后重试') };
     let suggestion, search;
     try {
       const j = await apiGet('/i/api/1.1/search/typeahead.json?q=' + encodeURIComponent(handle) +
         '&src=search_box&result_type=users&count=10');
       suggestion = BC.judgeTypeahead(j, handle);
     } catch (e) {
-      suggestion = { status: 'unknown', msg: '搜索建议接口请求失败（' + String((e && e.message) || e) + '），无法判断' };
+      suggestion = { status: 'unknown', msg: t('搜索建议接口请求失败（') + String((e && e.message) || e) + t('），无法判断') };
     }
     try {
       const j = await apiGet('/i/api/2/search/adaptive.json?q=' + encodeURIComponent('from:' + handle) +
         '&tweet_search_mode=live&count=5&query_source=typed_query&pc=1&spelling_corrections=0');
       search = BC.judgeSearchAdaptive(j, handle);
     } catch (e) {
-      search = { status: 'unknown', msg: '搜索接口请求失败（' + String((e && e.message) || e) + '），无法判断' };
+      search = { status: 'unknown', msg: t('搜索接口请求失败（') + String((e && e.message) || e) + t('），无法判断') };
     }
     const payload = BC.buildShadowbanPayload(handle, {
       search: search, ghost: BC.ghostUnknown(), search_suggestion: suggestion
     }, Date.now());
-    if (!payload) return { ok: false, error: '自查结果不完整，没能生成同步内容' };
+    if (!payload) return { ok: false, error: t('自查结果不完整，没能生成同步内容') };
     return { ok: true, payload: payload };
   }
 

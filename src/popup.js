@@ -1,6 +1,7 @@
 /* 互关标记快捷弹窗：设置读写复用 settings.js，统计读 xam_data_v1 */
 (function () {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
 
   const DATA_KEY = 'xam_data_v1';
   const REL_DEFS = [
@@ -15,13 +16,13 @@
   const $ = (sel) => document.querySelector(sel);
   const rowsEl = document.getElementById('rows');
 
-  function flashSaved() {
-    const t = document.getElementById('saveToast');
-    if (!t || t.dataset.on) return;
-    t.dataset.on = '1';
-    t.textContent = '已保存 ✓';
-    t.style.opacity = '1';
-    setTimeout(() => { t.style.opacity = '0'; delete t.dataset.on; }, 1200);
+  function flashSaved() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const toastEl = document.getElementById('saveToast');
+    if (!toastEl || toastEl.dataset.on) return;
+    toastEl.dataset.on = '1';
+    toastEl.textContent = t('已保存 ✓');
+    toastEl.style.opacity = '1';
+    setTimeout(() => { toastEl.style.opacity = '0'; delete toastEl.dataset.on; }, 1200);
   }
 
   /* ---------- 标签页（aria-selected + data-active） ---------- */
@@ -154,7 +155,7 @@
     colOrder = (s.rankColOrder && s.rankColOrder.length) ? s.rankColOrder.slice() : ['rank', 'icon', 'user', 'preview', 'views', 'vel'];
     const ul = $('#qColList');
     ul.textContent = '';
-    colOrder.forEach((k) => {
+    colOrder.forEach((k) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const li = document.createElement('li');
       li.className = 'col-item';
       li.dataset.col = k;
@@ -163,7 +164,7 @@
       grip.textContent = '⋮⋮';
       // 拖拽只认握把：整个 li 可 draggable 会让 Chromium 吞掉复选框的点击
       grip.draggable = true;
-      grip.title = '按住拖动排序';
+      grip.title = t('按住拖动排序');
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.id = 'qcol-' + k;
@@ -291,17 +292,17 @@
     renderCfRules(cf.customRules || []);
   }
 
-  function renderCfRules(rules) {
+  function renderCfRules(rules) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const ul = $('#qCfRules');
     ul.textContent = '';
     if (!rules.length) {
       const li = document.createElement('li');
       li.className = 'empty-rule';
-      li.textContent = '暂无自定义规则';
+      li.textContent = t('暂无自定义规则');
       ul.appendChild(li);
       return;
     }
-    rules.forEach((r, i) => {
+    rules.forEach((r, i) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const li = document.createElement('li');
       const sp = document.createElement('span');
       sp.textContent = (r.type || 'keyword') + '/' + (r.field || 'content') + '/' +
@@ -309,7 +310,7 @@
       const del = document.createElement('button');
       del.type = 'button';
       del.textContent = '×';
-      del.title = '删除这条规则';
+      del.title = t('删除这条规则');
       del.addEventListener('click', () => {
         const next = rules.filter((_, idx) => idx !== i);
         XAM.settings.saveSettings({ contentFilter: { customRules: next } }, (ns) => { renderCf(ns); flashSaved(); });
@@ -366,10 +367,8 @@
 
   const CHANGELOG = [
     'v1.9.127',
-    '· 关系手帐加固：接口疑似改版（读满却 0 互关）时拒绝保存，',
-    '  绝不污染「曾互关」基线；回关状态大面积读不到时显式警告',
-    '· 批量取关确认与诊断行拆出「账号异常」（受限/清空关注），',
-    '  说明其非主动取关、账号恢复后可能重新关注你',
+    '· 界面新增 English / 日本語 语言支持：设置页可选',
+    '  自动（跟随浏览器）/ 简体中文 / English / 日本語',
     'v1.9.126',
     '· 新增「网站联动」：与 X-Helper 工作台配对后，可手动同步',
     '  回关结果、限流自查与每日账号快照（设置页「其他设置」）',
@@ -787,7 +786,7 @@
 
   /* CHANGELOG-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
   // 完整历史保留在 CHANGELOG.md；弹窗只展开最近 N 版，避免几百行滚动
-  function recentChangelog(text, n) {
+  function recentChangelog(text, n) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const lines = String(text || '').split('\n');
     const out = [];
     let sections = 0;
@@ -799,7 +798,7 @@
       }
       out.push(lines[i]);
     }
-    return out.join('\n').replace(/\s+$/, '') + '\n\n—— 完整更新历史见扩展包内 CHANGELOG.md';
+    return out.join('\n').replace(/\s+$/, '') + t('\n\n—— 完整更新历史见扩展包内 CHANGELOG.md');
   }
   /* CHANGELOG-PURE-END */
 
@@ -902,9 +901,9 @@
 
   /* ---------- 已识别计数（meta.rel 权威源，authors 兜底） ---------- */
 
-  function renderStats() {
+  function renderStats() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     try {
-      chrome.storage.local.get(['xam_meta_v1', DATA_KEY], (res) => {
+      chrome.storage.local.get(['xam_meta_v1', DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const d = res && res[DATA_KEY];
         const relMap = Object.assign(
           {},
@@ -927,15 +926,15 @@
         }
         const el = $('#stats');
         if (!known) {
-          el.innerHTML = '<span class="empty">已识别：暂无数据 · 刷几屏时间线后自动积累</span>';
+          el.innerHTML = t('<span class="empty">已识别：暂无数据 · 刷几屏时间线后自动积累</span>');
           return;
         }
-        el.innerHTML = '已识别：<b>互关 ' + c.mutual + '</b> · 未回关 <b>' + c.nofb +
-          '</b> · 关注我 <b>' + c.followme + '</b>' + (c.none ? ' · 无关注 <b>' + c.none + '</b>' : '') +
-          ' · 部分已知 <b>' + c.partial + '</b>';
+        el.innerHTML = t('已识别：<b>互关 ') + c.mutual + t('</b> · 未回关 <b>') + c.nofb +
+          t('</b> · 关注我 <b>') + c.followme + '</b>' + (c.none ? t(' · 无关注 <b>') + c.none + '</b>' : '') +
+          t(' · 部分已知 <b>') + c.partial + '</b>';
       });
     } catch (e) {
-      $('#stats').textContent = '已识别：读取失败';
+      $('#stats').textContent = t('已识别：读取失败');
     }
   }
 
@@ -950,6 +949,7 @@
   /* ---------- 启动 ---------- */
 
   XAM.settings.getSettings((s) => {
+    if (window.XAM.I18n) { XAM.I18n.applyDom(document.body); document.documentElement.lang = { en: 'en', ja: 'ja', zh: 'zh-CN' }[XAM.I18n.getLang()]; }
     lastS = s;
     renderPos(s.relPos || 'name');
     renderRows(s);

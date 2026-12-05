@@ -6,6 +6,7 @@
  */
 (function () {
   'use strict';
+  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   var P = window.XAM && window.XAM.XRankParse;
   if (!P || !window.chrome || !chrome.runtime) return;
   if (window.__XAM_XRANK__) return;
@@ -236,18 +237,18 @@
     render();
     try {
       chrome.runtime.sendMessage({ type: 'xam_xrank_get', kind: bucket,
-        source: bucket === 'global' ? 'website' : source, force: force === true }, function (res) {
+        source: bucket === 'global' ? 'website' : source, force: force === true }, function (res) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         void chrome.runtime.lastError;
         if (loading[bucket] !== token) return;
         loading[bucket] = null;
         var r = res || {};
         if (!r.ok || !r.data) {
-          error[bucket] = String(r.error || '榜单加载失败');
+          error[bucket] = String(r.error || t('榜单加载失败'));
           render();
           return;
         }
         try { absorb(bucket, r); }
-        catch (e) { error[bucket] = '榜单数据解析失败：' + String(e && e.message || e); }
+        catch (e) { error[bucket] = t('榜单数据解析失败：') + String(e && e.message || e); }
         render();
       });
     } catch (e) {
@@ -312,20 +313,20 @@
     return b;
   }
 
-  function headerNode() {
+  function headerNode() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var hd = el('div', 'xrk-hd');
     var main = el('div', 'xrk-hd-main');
     var title = el('div', 'xrk-title');
-    title.append(el('span', 'xrk-title-ico', '📊'), el('span', '', 'X 榜单'));
+    title.append(el('span', 'xrk-title-ico', '📊'), el('span', '', t('X 榜单')));
     main.append(title);
     var st = el('div', 'xrk-status');
     var m = tab === 'global' ? meta.global : (bucketOf(tab) === 'words' ? meta.words : meta.posts);
     var when = m && m.sourceUpdated ? m.sourceUpdated :
       P.formatClock((m && m.generatedAt) || (m && m.updated) || fetched[bucketOf(tab)]);
-    if (when) st.append(el('span', '', '更新 ' + when));
-    if (stale[bucketOf(tab)]) st.append(el('span', 'xrk-stale', '缓存'));
+    if (when) st.append(el('span', '', t('更新 ') + when));
+    if (stale[bucketOf(tab)]) st.append(el('span', 'xrk-stale', t('缓存')));
     if (m && m.modelId) {
-      var model = el('span', '', '模型 ' + String(m.modelId).slice(0, 28));
+      var model = el('span', '', t('模型 ') + String(m.modelId).slice(0, 28));
       model.title = m.modelId;
       st.append(model);
     }
@@ -334,17 +335,17 @@
     hd.append(main);
     var tools = el('div', 'xrk-tools');
     var refresh = button('xrk-btn', 'refresh', '↻');
-    refresh.title = '刷新榜单';
+    refresh.title = t('刷新榜单');
     refresh.disabled = !!loading[bucketOf(tab)];
     tools.append(refresh);
     var fold = button('xrk-btn', 'fold', collapsed ? '＋' : '−');
-    fold.title = collapsed ? '展开 X 榜单' : '收起 X 榜单';
+    fold.title = collapsed ? t('展开 X 榜单') : t('收起 X 榜单');
     tools.append(fold);
     hd.append(tools);
     return hd;
   }
 
-  function tabsNode() {
+  function tabsNode() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var wrap = el('div', 'xrk-tabs');
     // 四个页签统一「emoji 图标 + 中文名」结构；图标单独成 span，字号与字重不受页签粗体影响。
     var tabList = [
@@ -356,18 +357,18 @@
     tabList.forEach(function (row) {
       var b = button('xrk-tab' + (tab === row[0] ? ' is-active' : ''), 'tab', '', { tab: row[0] });
       b.append(el('span', 'xrk-tab-ic', row[1]));
-      b.append(el('span', '', row[2]));
+      b.append(el('span', '', t(row[2])));
       b.setAttribute('aria-selected', tab === row[0] ? 'true' : 'false');
       wrap.append(b);
     });
     return wrap;
   }
 
-  function filtersNode() {
+  function filtersNode() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var wrap = el('div', 'xrk-filters');
     if (tab === 'global') {
       var catRow = el('div', 'xrk-frow');
-      catRow.append(el('span', 'xrk-flabel', '分类'));
+      catRow.append(el('span', 'xrk-flabel', t('分类')));
       var cats = ['all'].concat(((meta.global && meta.global.cats) || [])
         .filter(function (c) { return c !== 'all'; }));
       if (cats.length === 1) cats = P.GLOBAL_CATS.slice();
@@ -377,7 +378,7 @@
       });
       wrap.append(catRow);
       var sortRow = el('div', 'xrk-frow');
-      sortRow.append(el('span', 'xrk-flabel', '排序'));
+      sortRow.append(el('span', 'xrk-flabel', t('排序')));
       P.GLOBAL_SORTS.forEach(function (s) {
         sortRow.append(button('xrk-chip' + (globalSort === s ? ' is-active' : ''),
           'gsort', P.GLOBAL_SORT_LABEL[s], { value: s }));
@@ -387,14 +388,14 @@
     }
     var cur = P.normalizeFilters(filters, tab);
     var laneRow = el('div', 'xrk-frow');
-    laneRow.append(el('span', 'xrk-flabel', '分类'));
+    laneRow.append(el('span', 'xrk-flabel', t('分类')));
     P.LANES.forEach(function (lane) {
       laneRow.append(button('xrk-chip' + (cur.lane === lane ? ' is-active' : ''),
         'lane', LANE_LABEL[lane], { value: lane }));
     });
     wrap.append(laneRow);
     var timeRow = el('div', 'xrk-frow');
-    timeRow.append(el('span', 'xrk-flabel', '时间'));
+    timeRow.append(el('span', 'xrk-flabel', t('时间')));
     P.HOURS.forEach(function (h) {
       timeRow.append(button('xrk-chip' + (cur.hours === h ? ' is-active' : ''),
         'hours', h + 'h', { value: h }));
@@ -403,7 +404,7 @@
     return wrap;
   }
 
-  function topicNode(topic, rank) {
+  function topicNode(topic, rank) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var box = el('div');
     var row = el('div', 'xrk-row');
     row.append(el('span', 'xrk-rank' + (rank <= 3 ? ' is-top' : ''), String(rank)));
@@ -416,7 +417,7 @@
     row.append(main);
     var isOpen = !!expanded[topic.rank];
     var toggle = button('xrk-expand', 'toggle', isOpen ? '−' : '+', { rank: topic.rank });
-    toggle.title = isOpen ? '收起该话题的推文' : '展开该话题的推文';
+    toggle.title = isOpen ? t('收起该话题的推文') : t('展开该话题的推文');
     row.append(toggle);
     box.append(row);
     if (isOpen) {
@@ -424,36 +425,36 @@
       if (topic.tags && topic.tags.length) {
         details.append(el('div', 'xrk-tags', topic.tags.map(function (t) { return '#' + t; }).join('  ')));
       }
-      (topic.samples || []).forEach(function (s) {
+      (topic.samples || []).forEach(function (s) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         var a = linkNode('xrk-sample', s.url, '', s.id);
-        a.append(el('span', 'xrk-sample-text', s.text || '（图片或视频推文）'));
+        a.append(el('span', 'xrk-sample-text', s.text || t('（图片或视频推文）')));
         var v = Number(s.rawViews) > 0 ? P.formatCount(s.rawViews) : s.views;
         a.append(el('span', 'xrk-sample-meta', [s.handle, v].filter(Boolean).join(' · ')));
         details.append(a);
       });
-      if (!(topic.samples || []).length) details.append(el('div', 'xrk-sample-meta', '暂无代表推文'));
+      if (!(topic.samples || []).length) details.append(el('div', 'xrk-sample-meta', t('暂无代表推文')));
       box.append(details);
     }
     return box;
   }
 
-  function postNode(post, rank, metric) {
+  function postNode(post, rank, metric) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var row = linkNode('xrk-row', post.url, '', post.id);
     row.append(el('span', 'xrk-rank' + (rank <= 3 ? ' is-top' : ''), String(rank)));
     var main = el('div', 'xrk-main');
-    main.append(el('span', 'xrk-post-text', post.text || '（图片或视频推文）'));
+    main.append(el('span', 'xrk-post-text', post.text || t('（图片或视频推文）')));
     main.append(el('span', 'xrk-post-author',
-      (post.name || '@' + post.handle) + ' · ' + P.formatCount(post.likes) + ' 赞'));
+      (post.name || '@' + post.handle) + ' · ' + P.formatCount(post.likes) + t(' 赞')));
     row.append(main);
     var stat = el('span', 'xrk-stat');
     stat.append(el('b', '', P.formatCount(metric === 'rate' ? post.rate : post.views)));
-    stat.append(el('small', '', metric === 'rate' ? '浏览/h' : '浏览'));
+    stat.append(el('small', '', metric === 'rate' ? t('浏览/h') : t('浏览')));
     row.append(stat);
     return row;
   }
 
   /* v1.9.53：海外推文 —— 原文 + 中文机翻对照，链接仍只走自己拼的 x.com/status */
-  function globalNode(post, rank) {
+  function globalNode(post, rank) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var row = linkNode('xrk-row', post.url, '', post.id);
     row.append(el('span', 'xrk-rank' + (rank <= 3 ? ' is-top' : ''), String(rank)));
     var main = el('div', 'xrk-main');
@@ -461,14 +462,14 @@
     if (showZh && post.translation) {
       main.append(el('span', 'xrk-global-zh', post.translation));
     }
-    var bits = [post.name || '@' + post.handle, P.formatCount(post.likes) + ' 赞',
+    var bits = [post.name || '@' + post.handle, P.formatCount(post.likes) + t(' 赞'),
       P.GLOBAL_CAT_LABEL[post.category] || post.category];
     if (post.lang && post.lang !== 'en') bits.push(post.lang.toUpperCase());
     main.append(el('span', 'xrk-post-author', bits.join(' · ')));
     row.append(main);
     var stat = el('span', 'xrk-stat');
     stat.append(el('b', '', P.formatCount(post.views)));
-    stat.append(el('small', '', '浏览'));
+    stat.append(el('small', '', t('浏览')));
     row.append(stat);
     return row;
   }
@@ -485,20 +486,20 @@
     return box;
   }
 
-  function footerNode() {
+  function footerNode() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var ft = el('div', 'xrk-ft');
     var srcLabel = SRC_LABEL[tab === 'global' ? 'global' : source];
-    var src = el('span', 'xrk-src', '来源：' + srcLabel);
+    var src = el('span', 'xrk-src', t('来源：') + srcLabel);
     src.title = srcLabel;
     src.setAttribute('data-xr-url', FULL_URL[tab]);
     ft.append(src);
-    var full = el('span', '', '查看完整榜单 ↗');
+    var full = el('span', '', t('查看完整榜单 ↗'));
     full.setAttribute('data-xr-url', FULL_URL[tab]);
     ft.append(full);
     return ft;
   }
 
-  function render() {
+  function render() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!enabled) { removeHost(); return; }
     if (!ensureHost()) return;
     syncTheme();
@@ -507,7 +508,7 @@
     app.append(headerNode());
     if (collapsed) {
       var c = el('div', 'xrk-collapsed');
-      c.append(messageNode('已收起 · 点右上角 ＋ 展开', false, null));
+      c.append(messageNode(t('已收起 · 点右上角 ＋ 展开'), false, null));
       app.append(c);
       return;
     }
@@ -516,9 +517,9 @@
     var bucket = bucketOf(tab);
     var list = el('div', 'xrk-list');
     if (loading[bucket] && !cache[bucket] && !(bucket === 'posts' && (cache.rate || cache.views))) {
-      list.append(messageNode(tab === 'global' ? '正在加载海外榜…' : '正在加载榜单…', false, null));
-    } else if (error[bucket]) {
-      list.append(messageNode('榜单加载失败：' + error[bucket], true, { label: '重试', name: 'refresh' }));
+      list.append(messageNode(tab === 'global' ? t('正在加载海外榜…') : t('正在加载榜单…'), false, null));
+    } else if (error[bucket]) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      list.append(messageNode(t('榜单加载失败：') + error[bucket], true, { label: t('重试'), name: 'refresh' }));
     } else {
       var items = [];
       if (tab === 'words') items = cache.words || [];
@@ -526,11 +527,11 @@
       else items = P.filterPosts(tab === 'rate' ? cache.rate : cache.views, tab, filters);
       if (!items.length) {
         if (tab === 'global' && !cache.global) {
-          list.append(messageNode('海外榜尚未加载', false, { label: '加载海外榜', name: 'loadGlobal' }));
+          list.append(messageNode(t('海外榜尚未加载'), false, { label: t('加载海外榜'), name: 'loadGlobal' }));
         } else {
           list.append(messageNode(
-            cache[bucket] || (bucket === 'posts' && cache.views) ? '当前筛选条件下没有数据' : '暂无榜单数据',
-            false, { label: '刷新', name: 'refresh' }));
+            cache[bucket] || (bucket === 'posts' && cache.views) ? t('当前筛选条件下没有数据') : t('暂无榜单数据'),
+            false, { label: t('刷新'), name: 'refresh' }));
         }
       } else if (tab === 'words') {
         items.slice(0, 60).forEach(function (t, i) { list.append(topicNode(t, i + 1)); });
