@@ -2022,7 +2022,8 @@
               default: return '';
             }
           };
-          let line = t('本次读到：关注 ') + g.fol + (g.folTotal ? '/' + g.folTotal : '') +
+          let line = '本次读到：关注 ';
+          line = t(line) + g.fol + (g.folTotal ? '/' + g.folTotal : '') +
             t(' · 粉丝 ') + g.fan + (g.fanTotal ? '/' + g.fanTotal : '') +
             t(' · 互关 ') + g.mutual + t(' · 未回关我 ') + g.notback +
             t(' · 我未回关 ') + g.idont + t(' · 曾互关 ') + g.ever;
@@ -2032,6 +2033,19 @@
             line += t('（历史互关池 ') + g.everPool + t(' 条') +
               (g.ever === 0 && g.everPool > 0 ? '，这次没人取消回关' : '') + '）';
           }
+          // v1.9.127：曾互关里拆出账号异常的（受限/封禁/关注清零）——那不是对方主动取关，别让用户误会
+          try {
+            const folMap = (typeof ST !== 'undefined' && ST && ST.following) || {};
+            const everMap = (typeof ST !== 'undefined' && ST && ST.everMutual) || {};
+            let everAbn = 0;
+            for (const eid in everMap) {
+              if (!Object.prototype.hasOwnProperty.call(everMap, eid)) continue;
+              const eu = folMap[eid];
+              if (eu && eu.followedBy === false &&
+                  (['fake_account', 'timeout', 'suspended'].indexOf(eu.interstitial) >= 0 || eu.followingCount === 0)) everAbn++;
+            }
+            if (everAbn > 0) line += t('（其中 ') + everAbn + t(' 个账号异常，非主动取关）');
+          } catch (e) {}
           // v1.9.94：粉丝侧蓝V 为 0 而关注侧不为 0，说明粉丝那条通道这次没返回认证字段
           // （不是你真的没有蓝V 粉丝）。这条不写清楚，用户只会觉得「又没好」。
           if (typeof g.fanBlue === 'number' && typeof g.folBlue === 'number') {
@@ -2184,11 +2198,17 @@
     mut('mutBulk').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const ids = Array.from(selected);
       if (!ids.length) return;
+      // v1.9.127：选中里含异常账号（受限/封禁/关注清零）时，确认框单独说一句——它们不是主动取关你的
+      const abnormal = ids.filter((id) => {
+        const u = (ST && ST.following && ST.following[id]) || {};
+        return ['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0 || u.followingCount === 0;
+      });
       // v1.9.91：间隔改成随机区间，确认框要说清「不是固定节拍」和大概要跑多久
       const gapTxt = verify.gentle ? '8–20' : '5–15';
       const avgSec = verify.gentle ? 14 : 10;
       const estMin = Math.max(1, Math.ceil(ids.length * avgSec / 60));
       if (!window.confirm(t('确定取关选中的 ') + ids.length + ' 个账号？\n' +
+        (abnormal.length ? t('注意：其中 ') + abnormal.length + t(' 个是异常账号（受限或已清空关注），不是主动取关你的，取关它们只是清理列表。\n') : '') +
         t('每个间隔 ') + gapTxt + t(' 秒随机') + (verify.gentle ? '（温和模式）' : '') +
         '，预计约 ' + estMin + ' 分钟。\n' +
         '执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n' +

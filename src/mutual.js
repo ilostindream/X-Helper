@@ -290,7 +290,7 @@
     return { following: {}, followers: {}, seen: {}, everMutual: {}, stars: {}, ignored: {},
       // v1.9.81 activity = 深度检测结果 {id: {ts: 最后一条推文毫秒时间戳(0=无推文), at: 查询时间}}
       activity: {},
-      unfollowers: {}, history: [], lastScanAt: 0, lastCount: 0, complete: false,
+      history: [], lastScanAt: 0, lastCount: 0, complete: false,
       uiStatus: '', scanning: false, bulking: false, deep: false };
   }
   let baseSavedAt = 0;   // v1.9.111：本页加载到的盘上版本（savedAt），保存时带给后台做乐观锁
@@ -299,7 +299,8 @@
     const d = (r && r.data) || {};
     baseSavedAt = d.savedAt || 0;
     ST = Object.assign(blankState(), d);
-    ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'unfollowers', 'activity'].forEach((k) => {
+    delete ST.unfollowers;   // v1.9.127：死字段，旧盘上数据顺手清掉
+    ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'activity'].forEach((k) => {
       if (!ST[k] || typeof ST[k] !== 'object') ST[k] = {};
     });
     return ST;
@@ -474,6 +475,23 @@
       setStatus(d.err || t('没读到数据，请确认 X 已登录并刷新页面后重试')); return;
     }
     await loadState();
+    // v1.9.127：回关状态计数。true=互关、false=未回关，其余（null/缺失）=接口没给，单列 unknown。
+    const folMutualN = fol.filter((u) => u && u.followedBy === true).length;
+    const folUnknownN = fol.filter((u) => u && u.followedBy !== true && u.followedBy !== false).length;
+    // v1.9.127 数据可信度防护：完整扫描（读到 ≥90%）却 0 互关、而历史明明有互关，
+    // 大概率是接口整体异常（回关字段全丢）。拿这份数据覆盖快照会把 everMutual 冲成假数据，
+    // 所以直接拒绝保存、基线不动，等用户稍后重试。
+    if (!d.onlyFollowers && d.complete && Number(d.folTotal || 0) > 0 &&
+        fol.length >= Number(d.folTotal || 0) * 0.9 && folMutualN === 0) {
+      const prevFol0 = ST.following || {};
+      const histMutual = Object.keys(prevFol0).some((k) => prevFol0[k] && prevFol0[k].followedBy === true) ||
+        Object.keys(ST.everMutual || {}).length > 0;
+      if (histMutual) {
+        setStatus(t('检测结果可疑：这次完整读到 ') + fol.length +
+          t(' 个关注却 0 互关，与历史记录不符（接口可能整体异常），已拒绝保存本次结果，基线未动。请稍后重试。'));
+        return;
+      }
+    }
     const now = Date.now();
     function stamp(list) {
       for (let i = 0; i < list.length; i++) {
@@ -535,6 +553,9 @@
       fanPages: Number(d.fanPages || 0),
       fanLastRaw: Number(d.fanLastRaw || 0),
       mutual: c.mutual.length, notback: c.notback.length,
+      // v1.9.127：回关状态读到的/没读到的分开记，诊断行和状态行警告都靠它
+      folUnknown: d.onlyFollowers ? Number(prev.folUnknown || 0) : folUnknownN,
+      folMutual: d.onlyFollowers ? Number(prev.folMutual || 0) : folMutualN,
       idont: c.idont.length, ever: c.ever.length, star: c.star.length,
       // 只补粉丝时「是否读全」取决于粉丝这份，关注份沿用上次
       complete: d.onlyFollowers ? !!(prev.complete && d.complete) : !!d.complete,
@@ -578,13 +599,18 @@
       ? t('；粉丝列表这次没读到（') + (String(d.fanEnd || '') === 'qid' ? '接口编号失效' : t('请求失败')) +
         '），「我未回关」「曾互关」暂时算不出来，不是 0'
       : '';
+    // v1.9.127：回关状态大面积读不到（≥一半）时，分类里的 0 不能当结论，状态行必须警告
+    const unkTip = (!d.onlyFollowers && fol.length > 0 && folUnknownN * 2 >= fol.length)
+      ? t('；注意：') + folUnknownN + '/' + fol.length +
+        t(' 个账号读不到回关状态（接口未返回），未回关/曾互关分类可能不准，建议稍后重试')
+      : '';
     const base = (d.onlyFollowers
         ? t('已补读粉丝列表：粉丝 ') + fanUse.length
         : t('检测完成：关注 ') + folUse.length + t(' · 粉丝 ') + fanUse.length) +
       t(' · 互关 ') + c.mutual.length + t(' · 未回关我 ') + c.notback.length +
       (fanZero ? ' · 我未回关 — · 曾互关 —'
         : t(' · 我未回关 ') + c.idont.length + t(' · 曾互关 ') + c.ever.length) +
-      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip + fanBad;
+      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip + fanBad + unkTip;
     // v1.9.81：勾了「超过 1 年未更新」时，列表读完还要补查每个候选的最后发推时间。
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
     if (d.deep && !d.aborted && !scanStop) {

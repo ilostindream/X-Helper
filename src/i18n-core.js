@@ -1674,7 +1674,14 @@
  "清空": "Clear",
  "按住拖动 · 拖到屏幕边缘可贴边收起": "Drag to move · Drag to a screen edge to dock and hide",
  "收起 / 展开": "Collapse / Expand",
- "关闭（本次浏览有效，可在设置页重新开启）": "Close (applies to this browsing session; re-enable in Settings)"
+ "关闭（本次浏览有效，可在设置页重新开启）": "Close (applies to this browsing session; re-enable in Settings)",
+ "检测结果可疑：这次完整读到 ": "Suspicious result: this complete scan read ",
+ " 个关注却 0 互关，与历史记录不符（接口可能整体异常），已拒绝保存本次结果，基线未动。请稍后重试。": " following but found 0 mutuals, which contradicts your history (the API may have glitched). This result was not saved and your baseline is untouched. Please retry later.",
+ " 个账号读不到回关状态（接口未返回），未回关/曾互关分类可能不准，建议稍后重试": " accounts' follow-back status could not be read (not returned by the API), so the not-following-back / formerly-mutual categories may be inaccurate. Please retry later",
+ "注意：其中 ": "Note: among them, ",
+ " 个是异常账号（受限或已清空关注），不是主动取关你的，取关它们只是清理列表。\n": " are abnormal accounts (restricted, or their following list was cleared). They did not actively unfollow you; unfollowing them just cleans up your list.\n",
+ "（其中 ": " (of which ",
+ " 个账号异常，非主动取关）": " are abnormal accounts, not active unfollows)"
 };
   var JA = {
  "\n\n—— 完整更新历史见扩展包内 CHANGELOG.md": "\n\n—— 完全な更新履歴は拡張機能パッケージ内の CHANGELOG.md をご覧ください",
@@ -3339,7 +3346,14 @@
  "清空": "クリア",
  "按住拖动 · 拖到屏幕边缘可贴边收起": "ドラッグで移動 · 画面の端までドラッグするとドッキングして隠れます",
  "收起 / 展开": "折りたたむ / 展開",
- "关闭（本次浏览有效，可在设置页重新开启）": "閉じる（この閲覧セッションのみ有効。設定ページで再び有効化できます）"
+ "关闭（本次浏览有效，可在设置页重新开启）": "閉じる（この閲覧セッションのみ有効。設定ページで再び有効化できます）",
+ "检测结果可疑：这次完整读到 ": "検出結果が疑わしい：今回のフルスキャンで読み取った ",
+ " 个关注却 0 互关，与历史记录不符（接口可能整体异常），已拒绝保存本次结果，基线未动。请稍后重试。": " 件のフォローで相互フォローが 0 件でした。履歴と一致しないため（API の一時的な異常の可能性があります）、今回の結果は保存せず、ベースラインはそのままにしました。しばらくしてから再試行してください。",
+ " 个账号读不到回关状态（接口未返回），未回关/曾互关分类可能不准，建议稍后重试": " 件のアカウントのフォローバック状態を読み取れませんでした（API 未返却）。フォローバックなし／元相互フォローの分類が不正確な可能性があるため、後で再試行してください",
+ "注意：其中 ": "注意：そのうち ",
+ " 个是异常账号（受限或已清空关注），不是主动取关你的，取关它们只是清理列表。\n": " 件は異常なアカウント（制限中、またはフォローがクリア済み）です。相手が能動的にフォローを外したわけではありません。フォロー解除はリストの整理のためです。\n",
+ "（其中 ": "（うち ",
+ " 个账号异常，非主动取关）": " 件はアカウント異常であり、能動的なフォロー解除ではありません）"
 };
   function resolveLang(setting, navLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;
