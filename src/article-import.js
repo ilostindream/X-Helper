@@ -656,14 +656,6 @@
     }
     return '[accept=' + (inp.accept || '*') + (tid ? ' testid=' + tid : '') + (anc ? t(' 祖先=') + anc : '') + (inp === coverInputEl ? t(' 封面框') : '') + ']';
   }
-  function setInputFiles(inp, file) {
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    inp.files = dt.files;
-    inp.dispatchEvent(new Event('input', { bubbles: true }));
-    inp.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
   /* 正文图只走 paste 文件（v1.9.111 路线重定）。
    * v1.9.109 真机事故：媒体输入框路线把正文图喂进了封面框——tryCover 后页面重渲染
    * 换掉了封面框元素，排除名单（coverInputEl）指向旧节点，后续每张正文图都写进

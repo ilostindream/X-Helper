@@ -149,8 +149,6 @@
   const RE_HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/;
   const RE_HAN = /[\u3400-\u9fff]/;
 
-  function hasCJK(t) { return RE_HAN.test(t) || RE_KANA.test(t) || RE_HANGUL.test(t); }
-
   function detectLang(t) {
     if (RE_KANA.test(t)) return 'ja';
     if (RE_HANGUL.test(t)) return 'ko';

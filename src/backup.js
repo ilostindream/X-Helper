@@ -278,10 +278,6 @@
     results: []                    // {ok, rec} 供历史落库
   };
 
-  function enqueueDownload(task) {  // {tw, m, serial} 或 {tw, m, name, path}
-    engine.queue.push(task);
-  }
-
   function pump() {
     while (engine.running < engine.concurrency && engine.queue.length && !engine.stopped) {
       engine.running++;

@@ -2002,10 +2002,6 @@
     bkPosition();
   }
 
-  function bkShowLoading() {
-    bkRender('loading');
-  }
-
   async function bkOpenFor(btn) {
     if (S.bookmarkFolders === false) return;
     if (!btn || !btn.isConnected) return;
@@ -6768,13 +6764,6 @@ button.act svg { display: block; width: 16px; height: 16px; }
   function recordsOf(h) {
     const a = state.authors[h];
     return a ? a.post.length + a.reply.length + a.rt.length : 0;
-  }
-
-  // （搜索算符通道已弃用：X 搜索会做质量过滤漏掉部分回复，改用主页「帖子+回复」完整序列）
-  function sinceDateStr() {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return new Date(d).toISOString().slice(0, 10);
   }
 
   function renderToast(text) {
