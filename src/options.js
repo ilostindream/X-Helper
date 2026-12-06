@@ -214,6 +214,23 @@
     SET.getSettings((s) => { langSelEl.value = s.lang || 'auto'; });
     langSelEl.addEventListener('change', () => SET.saveSettings({ lang: langSelEl.value }, () => location.reload()));
   }
+  // 页头语言切换按钮（v1.9.127）：与「其他设置 · 语言」写同一 settings.lang，切换后刷新生效；
+  // auto 时高亮按浏览器语言解析出的实际语言
+  const langSwitchEl = $('langSwitch');
+  if (langSwitchEl) {
+    const paintLang = (lang) => {
+      let eff = lang;
+      if (!eff || eff === 'auto') {
+        const n = String(navigator.language || '').toLowerCase();
+        eff = n.indexOf('ja') === 0 ? 'ja' : (n.indexOf('en') === 0 ? 'en' : 'zh');
+      }
+      langSwitchEl.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === eff));
+    };
+    SET.getSettings((s) => paintLang(s.lang || 'auto'));
+    langSwitchEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      SET.saveSettings({ lang: b.dataset.lang }, () => location.reload());
+    }));
+  }
 
   bindToggle('showBadge', 'showBadge');
   bindToggle('badgeShowReply', 'badgeShowReply');

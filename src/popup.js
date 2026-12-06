@@ -16,6 +16,24 @@
   const $ = (sel) => document.querySelector(sel);
   const rowsEl = document.getElementById('rows');
 
+  // 语言切换（v1.9.127）：与设置页写同一 settings.lang，切换后重载弹窗生效；
+  // auto 时高亮按浏览器语言解析出的实际语言
+  const langSwitchEl = document.getElementById('langSwitch');
+  if (langSwitchEl && typeof XAM !== 'undefined' && XAM.settings) {
+    const paintLang = (lang) => {
+      let eff = lang;
+      if (!eff || eff === 'auto') {
+        const n = String(navigator.language || '').toLowerCase();
+        eff = n.indexOf('ja') === 0 ? 'ja' : (n.indexOf('en') === 0 ? 'en' : 'zh');
+      }
+      langSwitchEl.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === eff));
+    };
+    XAM.settings.getSettings((s) => paintLang((s && s.lang) || 'auto'));
+    langSwitchEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      XAM.settings.saveSettings({ lang: b.dataset.lang }, () => location.reload());
+    }));
+  }
+
   function flashSaved() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const toastEl = document.getElementById('saveToast');
     if (!toastEl || toastEl.dataset.on) return;

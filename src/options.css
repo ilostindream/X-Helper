@@ -63,6 +63,17 @@ body {
   font-size: 12.5px; color: var(--tx2); cursor: pointer; user-select: none;
 }
 .quick-sw:hover { color: var(--tx); }
+/* 页头语言切换（分段胶囊，与弹窗同款） */
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 2px; flex: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px;
+}
+.lang-switch button {
+  border: 0; background: transparent; color: var(--tx2);
+  font-size: 12.5px; line-height: 1; padding: 6px 13px; border-radius: 999px; cursor: pointer;
+}
+.lang-switch button:hover { color: var(--tx); }
+.lang-switch button.on { background: #0f2233; color: #fff; font-weight: 600; }
 .quick-sw .sw { cursor: pointer; }
 .quick-sw input:checked ~ span, .quick-sw:has(input:checked) { color: var(--tx); }
 #crumbGroup { color: var(--tx); font-weight: 600; }

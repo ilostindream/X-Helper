@@ -40,6 +40,11 @@
           <span>今日活跃面板</span>
           <span class="sw sm"><input type="checkbox" id="panelEnabledQuick"><i></i></span>
         </label>
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+          <button type="button" data-lang="zh">中文</button>
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="ja">日本語</button>
+        </div>
       </header>
       <div class="content">
 
@@ -242,15 +247,7 @@
                             <option value="dark">固定深色</option>
                           </select>
                         </div>
-                        <div class="row">
-                          <div class="lab">语言 / Language<span>界面语言，切换后刷新本页生效</span></div>
-                          <select id="langSel">
-                            <option value="auto">自动（跟随浏览器）</option>
-                            <option value="zh">简体中文</option>
-                            <option value="en">English</option>
-                            <option value="ja">日本語</option>
-                          </select>
-                        </div>
+
                         <div class="row">
                           <div class="lab"><b>贴边隐藏</b><span>拖到屏幕边缘后自动收起为侧边小条，悬停展开（与本页热点一致）</span></div>
                           <label class="sw"><input type="checkbox" id="panelEdgeHide"><i></i></label>
@@ -916,6 +913,21 @@
         <div class="group" id="g-sync" hidden>
           <h2>其他设置</h2>
           <p class="gdesc">不好归到其他组里的零散设置：本人账号识别、后台自动补全、书签小功能。</p>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">🌐</span><div class="tt"><b>语言 / Language</b><span>界面语言，切换后刷新本页生效</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="row">
+                <div class="lab">语言 / Language</div>
+                <select id="langSel">
+                  <option value="auto">自动（跟随浏览器）</option>
+                  <option value="zh">简体中文</option>
+                  <option value="en">English</option>
+                  <option value="ja">日本語</option>
+                </select>
+              </div>
+            </div>
+          </div>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">🎯</span><div class="tt"><b>本人账号识别</b><span>扩展做统计与关系判定时，用它认出你本人</span></div><i class="chev"></i></div>

@@ -1,0 +1,70 @@
+// v1.9.127 回归：语言设置归位 + 两处右上角语言切换按钮
+// 用户裁定：语言是全局设置，不属于「今日活跃面板」卡 → 移到「其他设置」组；
+// 设置页页头与弹窗右上角各加一个分段胶囊切换按钮（中文/EN/日本語），
+// 与下拉框写同一个 settings.lang，切换后刷新生效。
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const optHtml = read('src/options.html');
+const optJs = read('src/options.js');
+const optCss = read('src/options.css');
+const popHtml = read('src/popup.html');
+const popJs = read('src/popup.js');
+const popCss = read('src/popup.css');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+
+console.log('\n== 语言设置归位 ==');
+t('langSel 在「其他设置」组内（语言卡）', () => {
+  const seg = slice(optHtml, '组：其他设置', 'id="selfHandle"');
+  assert.ok(seg.includes('id="langSel"'), '其他设置组里没有 langSel');
+  assert.ok(seg.includes('语言 / Language'), '语言卡标题缺失');
+});
+t('今日活跃面板卡里不再有 langSel', () => {
+  const seg = slice(optHtml, '今日活跃面板', '账号备注');
+  assert.ok(!seg.includes('id="langSel"'), 'langSel 还留在今日活跃面板卡里');
+});
+t('langSel 全页只有一个（id 不重复）', () => {
+  assert.strictEqual(optHtml.split('id="langSel"').length - 1, 1, 'langSel 出现次数 != 1');
+});
+
+console.log('\n== 切换按钮 ==');
+t('设置页页头有 langSwitch 三段按钮', () => {
+  const seg = slice(optHtml, 'id="langSwitch"', '</header>');
+  ['zh', 'en', 'ja'].forEach((v) => assert.ok(seg.includes('data-lang="' + v + '"'), '缺 ' + v + ' 按钮'));
+});
+t('弹窗有 langSwitch 三段按钮', () => {
+  const seg = slice(popHtml, 'id="langSwitch"', 'tabbar');
+  ['zh', 'en', 'ja'].forEach((v) => assert.ok(seg.includes('data-lang="' + v + '"'), '缺 ' + v + ' 按钮'));
+});
+t('两处样式都有 .lang-switch 的选中态', () => {
+  assert.ok(/\.lang-switch button\.on/.test(optCss), 'options.css 缺选中态');
+  assert.ok(/\.lang-switch button\.on/.test(popCss), 'popup.css 缺选中态');
+});
+t('设置页接线：点击写 settings.lang 并刷新', () => {
+  const seg = slice(optJs, 'const langSwitchEl', 'bindToggle');
+  assert.ok(/saveSettings\(\{ lang: b\.dataset\.lang \}/.test(seg), '没写 settings.lang');
+  assert.ok(/paintLang/.test(seg), '没有高亮绘制');
+});
+t('弹窗接线：点击写 settings.lang 并重载', () => {
+  const seg = slice(popJs, 'const langSwitchEl', 'flashSaved');
+  assert.ok(/saveSettings\(\{ lang: b\.dataset\.lang \}/.test(seg), '没写 settings.lang');
+  assert.ok(/getSettings/.test(seg), '没有读设置绘高亮');
+});
+
+console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);
