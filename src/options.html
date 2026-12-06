@@ -35,9 +35,9 @@
 
     <!-- ============ 主区 ============ -->
     <main class="main">
-      <header class="crumb"><span id="crumbGroup">时间线</span> / 设置 <span id="saveHint" class="save-hint">已保存 ✓</span>
+      <header class="crumb"><span id="crumbGroup">时间线</span> / 设置 <span id="saveHint" class="save-hint" aria-live="polite">已保存 ✓</span>
         <div class="search-box">
-          <input type="search" id="globalSearch" placeholder="搜索全部设置…" autocomplete="off">
+          <input type="search" id="globalSearch" placeholder="搜索全部设置…" autocomplete="off" aria-label="搜索全部设置">
         </div>
         <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
           <button type="button" data-lang="zh">中文</button>
@@ -810,7 +810,7 @@
               </div>
               <div class="row col">
                 <div class="lab">接口地址</div>
-                <input type="text" id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false">
+                <input type="text" id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off">
                 <p class="note">填自建代理 / OpenRouter / 本地 Ollama 时，点「保存」会弹出一次该域名的站点访问授权，允许后即可直连；不授权则请求会被浏览器拦截。推荐把真 Key 放云端代理、本机只存令牌。</p>
               </div>
               <div class="row col">
@@ -820,7 +820,7 @@
               <div class="row col">
                 <div class="lab">模型名</div>
                 <div class="inline">
-                  <input type="text" id="aiModel" placeholder="deepseek-flash" spellcheck="false">
+                  <input type="text" id="aiModel" placeholder="deepseek-flash" spellcheck="false" autocomplete="off">
                   <button class="btn" id="aiTest">测试连接</button>
                 </div>
                 <p class="note" id="aiTestOut">DeepSeek 当前可用：deepseek-flash（快·便宜）/ deepseek-v4-pro（强·贵）。旧名 deepseek-chat 已于 2026-07-24 停用。</p>

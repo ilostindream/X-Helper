@@ -1160,6 +1160,8 @@
         allCards.forEach((c, k) => {
           c.style.display = '';
           c.classList.toggle('open', !!(savedOpen && savedOpen[k]));
+          const hd = c.querySelector('.card-hd');
+          if (hd) hd.setAttribute('aria-expanded', c.classList.contains('open') ? 'true' : 'false');
         });
         savedOpen = null;
         if (searchEmptyEl) searchEmptyEl.hidden = true;
@@ -1175,6 +1177,8 @@
         const hit = normQ(c.textContent).indexOf(q) >= 0;
         c.style.display = hit ? '' : 'none';
         c.classList.toggle('open', hit);
+        const hd = c.querySelector('.card-hd');
+        if (hd) hd.setAttribute('aria-expanded', hit ? 'true' : 'false');
         if (hit) hits++;
       });
       secs.forEach((s) => {
@@ -2590,15 +2594,29 @@
     });
   })();
 
-  // 卡片手风琴：点击标题展开，同组内一次只展开一个
+  // 卡片手风琴：点击标题展开，同组内一次只展开一个；标题可键盘操作（Enter/空格 + aria-expanded）
   document.querySelectorAll('.group').forEach((grp) => {
     const cards = Array.prototype.slice.call(grp.querySelectorAll('.card'));
+    const syncAria = () => cards.forEach((c) => {
+      const hd = c.querySelector('.card-hd');
+      if (hd) hd.setAttribute('aria-expanded', c.classList.contains('open') ? 'true' : 'false');
+    });
     cards.forEach((card) => {
-      card.querySelector('.card-hd').addEventListener('click', () => {
+      const hd = card.querySelector('.card-hd');
+      if (!hd) return;
+      hd.tabIndex = 0;
+      hd.setAttribute('role', 'button');
+      const toggle = () => {
         const isOpen = card.classList.contains('open');
         cards.forEach((c) => c.classList.remove('open'));
         if (!isOpen) card.classList.add('open');
+        syncAria();
+      };
+      hd.addEventListener('click', toggle);
+      hd.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
       });
     });
+    syncAria();
   });
 })();
