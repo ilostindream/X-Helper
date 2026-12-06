@@ -1487,6 +1487,11 @@
     function filtered() {
       const cls = classify();
       let list = (cls[tab] || cls.all).slice();
+      // v1.9.127 恢复接线：忽略名单（ST.ignored）自 v1.9.70 重做起就断了——按钮能写、
+      // 数据落盘，却没有任何读点，点「忽略」列表纹丝不动。按 v1.9.69 原设计在此过滤：
+      // 被忽略的账号不出现在任何页签列表里（与 mutual.js filterSort 的口径一致）。
+      const igMap = (ST && ST.ignored) || {};
+      if (Object.keys(igMap).length) list = list.filter((u) => !igMap[u.id]);
       // v1.9.81：把深度检测结果（最后发推时间）挂到用户对象上，不改 storage 里的原对象
       // v1.9.82：同时挂上「回复往来」次数——inN 对方主动 + outN 我主动
       const act = (ST && ST.activity) || {};
