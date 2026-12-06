@@ -35,7 +35,9 @@ t('langSel 在「其他设置」组内（语言卡）', () => {
   assert.ok(seg.includes('语言 / Language'), '语言卡标题缺失');
 });
 t('今日活跃面板卡里不再有 langSel', () => {
-  const seg = slice(optHtml, '今日活跃面板', '账号备注');
+  const a = optHtml.indexOf('今日活跃面板');
+  assert.ok(a >= 0, '找不到今日活跃面板卡');
+  const seg = optHtml.slice(a, a + 3000);
   assert.ok(!seg.includes('id="langSel"'), 'langSel 还留在今日活跃面板卡里');
 });
 t('langSel 全页只有一个（id 不重复）', () => {
@@ -64,6 +66,20 @@ t('弹窗接线：点击写 settings.lang 并重载', () => {
   const seg = slice(popJs, 'const langSwitchEl', 'flashSaved');
   assert.ok(/saveSettings\(\{ lang: b\.dataset\.lang \}/.test(seg), '没写 settings.lang');
   assert.ok(/getSettings/.test(seg), '没有读设置绘高亮');
+});
+
+console.log('\n== 页头快捷开关已移除（用户裁定突兀）==');
+t('页头不再有 panelEnabledQuick，卡片内开关仍在', () => {
+  assert.ok(!optHtml.includes('panelEnabledQuick'), 'html 还留着快捷开关');
+  assert.ok(!optJs.includes('panelEnabledQuick'), 'js 还留着快捷开关接线');
+  assert.ok(optHtml.includes('id="panelEnabled"'), '卡片内总开关被误删');
+  assert.ok(!optCss.includes('.quick-sw'), 'options.css 还留着 .quick-sw 死样式');
+  assert.ok(/\.lang-switch \{\n  margin-left: auto;/.test(optCss), '语言胶囊没靠右');
+});
+t('「显示面板」说明不再提页头快捷开关（英日词典同步）', () => {
+  assert.ok(!optHtml.includes('页头也有快捷开关'), 'html 说明未更新');
+  const core = read('src/i18n-core.js');
+  assert.ok(!core.includes('页头也有快捷开关'), '词典旧键未清');
 });
 
 console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');

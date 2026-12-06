@@ -99,7 +99,6 @@
     $('badgeShowFans').checked = s.badgeShowFans;
     $('badgeShowYesterday').checked = s.badgeShowYesterday;
     $('panelEnabled').checked = s.panelEnabled;
-    $('panelEnabledQuick').checked = s.panelEnabled;
     $('panelPos').value = s.panelPos;
     $('panelTheme').value = s.panelTheme;
     $('panelEdgeHide').checked = s.panelEdgeHide !== false;
@@ -238,7 +237,6 @@
   bindToggle('badgeShowFans', 'badgeShowFans');
   bindToggle('badgeShowYesterday', 'badgeShowYesterday');
   bindToggle('panelEnabled', 'panelEnabled');
-  bindToggle('panelEnabledQuick', 'panelEnabled');   // 页头快捷开关，与卡片内开关同源
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
   bindNum('heatRise', 'heatRise');
@@ -1126,7 +1124,9 @@
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
   const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前，与侧栏严格同序
 
+  let curGroupIdx = 0;
   function activate(i) {
+    curGroupIdx = i;
     links.forEach((a, k) => a.classList.toggle('on', k === i));
     secs.forEach((s, k) => { if (s) s.hidden = k !== i; });
     $('crumbGroup').textContent = GROUP_NAMES[i] || '';
@@ -1143,6 +1143,60 @@
   const hash0 = HASH_ALIAS[hashRaw] || hashRaw;
   const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);
   activate(at0 >= 0 ? at0 : 0);
+
+  /* ---------- 页头全局搜索：跨全部组按卡片全文过滤，清空恢复当前组 ---------- */
+  const searchEl = $('globalSearch');
+  const searchEmptyEl = $('searchEmpty');
+  if (searchEl) {
+    const allCards = Array.prototype.slice.call(document.querySelectorAll('.group .card'));
+    const normQ = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
+    let searching = false;
+    let savedOpen = null;
+    function applySearch() {
+      const q = normQ(searchEl.value);
+      if (!q) {
+        if (!searching) return;
+        searching = false;
+        allCards.forEach((c, k) => {
+          c.style.display = '';
+          c.classList.toggle('open', !!(savedOpen && savedOpen[k]));
+        });
+        savedOpen = null;
+        if (searchEmptyEl) searchEmptyEl.hidden = true;
+        activate(curGroupIdx);
+        return;
+      }
+      if (!searching) {
+        searching = true;
+        savedOpen = allCards.map((c) => c.classList.contains('open'));
+      }
+      let hits = 0;
+      allCards.forEach((c) => {
+        const hit = normQ(c.textContent).indexOf(q) >= 0;
+        c.style.display = hit ? '' : 'none';
+        c.classList.toggle('open', hit);
+        if (hit) hits++;
+      });
+      secs.forEach((s) => {
+        if (!s) return;
+        const any = Array.prototype.some.call(s.querySelectorAll('.card'), (c) => c.style.display !== 'none');
+        s.hidden = !any;
+      });
+      if (searchEmptyEl) searchEmptyEl.hidden = hits > 0;
+    }
+    searchEl.addEventListener('input', applySearch);
+    searchEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { searchEl.value = ''; applySearch(); }
+      if (e.key === 'Enter') {
+        const first = allCards.find((c) => c.style.display !== 'none');
+        if (first) first.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    });
+    // 搜索中点侧栏：先清搜索再切组，避免两套显隐打架
+    links.forEach((a) => a.addEventListener('click', () => {
+      if (searching) { searchEl.value = ''; applySearch(); }
+    }));
+  }
 
   /* ---------- v1.9.97 原创推文归档：全部在后台操作 ----------
    * 数据来自 X 页面被动截获并落库的 xam_post_archive_v1；本页只读 storage 做筛选/导出。

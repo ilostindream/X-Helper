@@ -36,10 +36,9 @@
     <!-- ============ 主区 ============ -->
     <main class="main">
       <header class="crumb"><span id="crumbGroup">时间线</span> / 设置 <span id="saveHint" class="save-hint">已保存 ✓</span>
-        <label class="quick-sw" title="一键开关「今日活跃」悬浮面板">
-          <span>今日活跃面板</span>
-          <span class="sw sm"><input type="checkbox" id="panelEnabledQuick"><i></i></span>
-        </label>
+        <div class="search-box">
+          <input type="search" id="globalSearch" placeholder="搜索全部设置…" autocomplete="off">
+        </div>
         <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
           <button type="button" data-lang="zh">中文</button>
           <button type="button" data-lang="en">EN</button>
@@ -47,6 +46,7 @@
         </div>
       </header>
       <div class="content">
+        <p id="searchEmpty" class="gdesc" hidden>没有找到匹配的设置</p>
 
         <!-- ============ 组：时间线 ============ -->
         <div class="group" id="g-tl">
@@ -227,7 +227,7 @@
                       <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>今日活跃面板</b><span>「今日活跃」悬浮面板（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>显示面板</b><span>总开关：关闭后 X 页面上不再出现「今日活跃」悬浮框（页头也有快捷开关）</span></div>
+                          <div class="lab"><b>显示面板</b><span>总开关：关闭后 X 页面上不再出现「今日活跃」悬浮框</span></div>
                           <label class="sw"><input type="checkbox" id="panelEnabled"><i></i></label>
                         </div>
                         <div class="row">
