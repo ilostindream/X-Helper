@@ -77,7 +77,8 @@ t('链接地址与 README / 设置页关于卡片一致', () => {
 });
 
 t('灰字样式保留，hover 变蓝且深色主题可读', () => {
-  assert.ok(popupCss.includes('.ft .cp { font-size: 11px; color: #8b98a5; text-decoration: none; }'),
+  // v1.9.127 对比度修订：浅色主题灰字由 #8b98a5(≈2.9:1) 加深为 #536471(≈5.7:1)，深色主题仍 #8b98a5
+  assert.ok(popupCss.includes('.ft .cp { font-size: 11px; color: #536471; text-decoration: none; }'),
     '版权基础样式被改坏');
   assert.ok(popupCss.includes('.ft .cp:hover'), '缺悬停反馈');
   assert.ok(popupCss.includes('body[data-theme="dark"] .ft .cp:hover'), '深色主题未适配');

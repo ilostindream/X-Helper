@@ -12,6 +12,16 @@ body {
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { background: #cfd9de; border-radius: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
+::selection { background: rgba(29,155,240,.25); }
+* { -webkit-tap-highlight-color: transparent; }
+button, a, .sw, .chk, .tab-btn { touch-action: manipulation; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid #1d9bf0; outline-offset: 2px; border-radius: 4px; }
+.sw input:focus-visible + i { outline: 2px solid #1d9bf0; outline-offset: 2px; }
+input, select, textarea { caret-color: #1d9bf0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 
 /* ---------- 头部 ---------- */
 .hd {
@@ -27,7 +37,7 @@ body {
 .hd .tt span {
   display: block;
   font-size: 11px;
-  color: #8b98a5;
+  color: #536471;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -100,17 +110,17 @@ body {
 [role="tabpanel"][data-active="1"] { padding-bottom: 8px; }
 
 .sec-t {
-  padding: 10px 20px 4px;
+  padding: 14px 24px 4px;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: .06em;
-  color: #8b98a5;
+  color: #536471;
 }
 .hint {
-  padding: 8px 20px 6px;
+  padding: 8px 24px 6px;
   font-size: 11px;
   line-height: 1.5;
-  color: #8b98a5;
+  color: #536471;
 }
 
 /* 标记位置行：独立白卡 */
@@ -177,7 +187,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 10px 14px;
 }
 .row:hover { background: #f7f9f9; }
 
@@ -194,7 +204,7 @@ body {
 }
 .info { flex: 1; min-width: 0; }
 .info b { display: block; font-size: 13px; font-weight: 600; }
-.info span { font-size: 11px; color: #8b98a5; }
+.info span { font-size: 11px; color: #536471; }
 
 .color {
   flex: 0 0 auto;
@@ -232,8 +242,9 @@ body {
 .sw input:checked + i::after { transform: translateX(16px); }
 
 .stats {
-  padding: 10px 20px 4px;
+  padding: 10px 24px 4px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: #536471;
   margin-top: 2px;
 }
@@ -243,9 +254,9 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 16px 14px;
+  padding: 10px 24px 14px;
 }
-.ft .cp { font-size: 11px; color: #8b98a5; text-decoration: none; }
+.ft .cp { font-size: 11px; color: #536471; text-decoration: none; }
 .ft .cp:hover { color: #1d9bf0; text-decoration: underline; }
 .ft .toast {
   margin-left: auto;
@@ -257,11 +268,11 @@ body {
   transition: opacity .18s;
 }
 
-.empty { color: #8b98a5; }
+.empty { color: #536471; }
 
 /* === 表单控件（阈值输入 / 下拉 / 子页签 / 列勾选 / 按钮） === */
-.fld1 { padding: 4px 16px 0; }
-.fld2 { display: flex; gap: 10px; padding: 4px 16px 0; }
+.fld1 { padding: 4px 24px 0; }
+.fld2 { display: flex; gap: 10px; padding: 4px 24px 0; }
 .fld2 .fld { flex: 1; }
 .fld {
   display: flex;
@@ -298,10 +309,10 @@ body {
 }
 .fld select:focus { border-color: #1d9bf0; box-shadow: 0 0 0 3px rgba(29,155,240,.15); }
 .fld-note {
-  padding: 5px 16px 0;
+  padding: 5px 24px 0;
   font-size: 11px;
   line-height: 1.5;
-  color: #8b98a5;
+  color: #536471;
 }
 
 /* 短推 / 长文 子页签 */
@@ -332,7 +343,7 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px 10px;
-  padding: 6px 16px 4px;
+  padding: 6px 24px 4px;
 }
 .chk {
   display: flex;
@@ -370,6 +381,7 @@ body {
 .card .sec-t { padding-left: 14px; padding-right: 14px; }
 .card .btns { padding-left: 14px; padding-right: 14px; padding-bottom: 6px; }
 .card .fld-note, .card .hint { padding-left: 14px; padding-right: 14px; }
+.card .cols-grid, .card .col-list { padding-left: 14px; padding-right: 14px; }
 
 /* 档位图例：三行 图标+名称+右对齐阈值区间 */
 .legend {
@@ -385,7 +397,7 @@ body {
 .lg-th { margin-left: auto; font-variant-numeric: tabular-nums; color: #536471; }
 
 /* 按钮 */
-.btns { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 4px; }
+.btns { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 24px 4px; }
 .btn {
   border: 0;
   border-radius: 999px;
@@ -403,7 +415,7 @@ body {
 .btn.primary:hover { background: #1a8cd8; }
 
 /* 列拖拽排序列表 */
-.col-list { list-style: none; padding: 4px 16px 0; margin: 0; }
+.col-list { list-style: none; padding: 4px 24px 0; margin: 0; }
 .col-item {
   display: flex;
   align-items: center;
@@ -422,7 +434,7 @@ body {
 .col-item .lbl { flex: 1; cursor: pointer; }
 
 /* 自定义规则编辑器 */
-.rule-row, .rule-row2 { display: flex; gap: 6px; padding: 4px 16px 0; }
+.rule-row, .rule-row2 { display: flex; gap: 6px; padding: 4px 24px 0; }
 .rule-row select {
   flex: 1;
   min-width: 0;
@@ -449,7 +461,7 @@ body {
 }
 .rule-row2 input:focus { border-color: #1d9bf0; box-shadow: 0 0 0 3px rgba(29,155,240,.15); }
 .rule-row2 .btn { flex: 0 0 auto; padding: 6px 12px; }
-.rule-list { list-style: none; padding: 6px 16px 0; margin: 0; }
+.rule-list { list-style: none; padding: 6px 24px 0; margin: 0; }
 .rule-list li {
   display: flex;
   align-items: center;
@@ -471,11 +483,11 @@ body {
   cursor: pointer;
   padding: 0 4px;
 }
-.rule-list li.empty-rule { background: transparent; color: #8b98a5; padding-left: 0; }
+.rule-list li.empty-rule { background: transparent; color: #536471; padding-left: 0; }
 
 /* 更新说明 */
 .changelog {
-  margin: 6px 16px 0;
+  margin: 6px 10px 0;
   padding: 9px 11px;
   border-radius: 10px;
   background: #f7f9f9;
@@ -489,15 +501,15 @@ body {
   overflow: auto;
 }
 .ft-note {
-  padding: 12px 16px 14px;
+  padding: 12px 24px 14px;
   font-size: 11px;
   line-height: 1.6;
-  color: #8b98a5;
+  color: #536471;
   text-align: center;
 }
 
 /* 深色弹窗（关于 → 外观 → 深色） */
-body[data-theme="dark"] { background: #16181c; color: #e7e9ea; }
+body[data-theme="dark"] { background: #16181c; color: #e7e9ea; color-scheme: dark; }
 body[data-theme="dark"] .hd,
 body[data-theme="dark"] .lang-row,
 body[data-theme="dark"] .tabbar { background: #16181c; }
@@ -511,6 +523,7 @@ body[data-theme="dark"] .ft-note,
 body[data-theme="dark"] .empty { color: #8b98a5; }
 body[data-theme="dark"] .hd .all-set { color: #6ab8ff; border-color: rgba(106,184,255,.4); }
 body[data-theme="dark"] .hd .all-set:hover { background: rgba(106,184,255,.1); }
+body[data-theme="dark"] .ft .cp { color: #8b98a5; }
 body[data-theme="dark"] .ft .cp:hover { color: #6ab8ff; }
 body[data-theme="dark"] .tab-btn { color: #8b98a5; }
 body[data-theme="dark"] .tab-btn:hover,
