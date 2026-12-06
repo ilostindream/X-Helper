@@ -1,0 +1,61 @@
+'use strict';
+/* 收费层级配置回归：src/monetization-config.js 是 MONETIZATION.md §1 层级表的可执行单一事实源。
+ * 只测配置本身（计数 / 指定功能层级 / 额度数值 / 与文档表格一致），不测任何门控行为（尚未实现）。 */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+
+const cfg = require(path.join(ROOT, 'src', 'monetization-config.js'));
+const doc = R('docs/MONETIZATION.md');
+
+console.log('收费层级配置（monetization-config）');
+
+t('共 32 项功能，id 唯一，层级取值合法', () => {
+  assert.strictEqual(cfg.FEATURES.length, 32);
+  assert.strictEqual(new Set(cfg.FEATURES.map((f) => f.id)).size, 32);
+  cfg.FEATURES.forEach((f) => assert.ok(cfg.TIERS.includes(f.tier), f.id + ' 层级非法：' + f.tier));
+});
+
+t('层级计数：免费 21 / 免费（有限）5 / 纯 Pro 6', () => {
+  assert.strictEqual(cfg.countByTier('free'), 21);
+  assert.strictEqual(cfg.countByTier('limited'), 5);
+  assert.strictEqual(cfg.countByTier('pro'), 6);
+});
+
+t('纯 Pro 六项与用户指定一致', () => {
+  const pro = cfg.FEATURES.filter((f) => f.tier === 'pro').map((f) => f.id).sort();
+  assert.deepStrictEqual(pro, ['archive-csv-export', 'article-import', 'bridge-sync', 'content-block', 'lens-advanced', 'speed-filter'].sort());
+});
+
+t('免费（有限）五项及其额度', () => {
+  const byId = Object.fromEntries(cfg.FEATURES.map((f) => [f.id, f]));
+  assert.strictEqual(byId['poster'].limit.attribution, 'X助手');
+  assert.strictEqual(byId['media-batch'].limit.maxPerBatch, 20);
+  assert.strictEqual(byId['mutual-ledger'].limit.resultsPerCategory, 10);
+  assert.strictEqual(byId['bulk-unfollow'].limit.maxPerDay, 10);
+  assert.strictEqual(byId['shadowban-selfcheck'].tier, 'limited');
+  assert.ok(/同步/.test(byId['shadowban-selfcheck'].limitNote), '限流自查须注明同步属 Pro');
+  cfg.FEATURES.filter((f) => f.tier === 'limited').forEach((f) => assert.ok(f.limitNote, f.id + ' 缺额度说明'));
+});
+
+t('AI 三项全免费（BYOK 零成本口径）', () => {
+  ['ai-reply', 'ai-rewrite', 'ai-inspiration'].forEach((id) => assert.strictEqual(cfg.tierOf(id), 'free'));
+});
+
+t('每个功能名都出现在 MONETIZATION.md 层级表中', () => {
+  cfg.FEATURES.forEach((f) => {
+    const base = f.name.replace(/ · .*$/, '');
+    assert.ok(doc.includes(base), '文档缺功能：' + f.name);
+  });
+});
+
+t('MONETIZATION.md 已注明可执行事实源为本配置', () => {
+  assert.ok(doc.includes('src/monetization-config.js'), '文档未指向 monetization-config.js');
+});
+
+console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+if (fail) process.exitCode = 1;

@@ -39,7 +39,7 @@ X 网页版的时间线活跃统计、互关标记、流速勋章、用户透镜
 | `storage` | 在本机保存设置、今日/昨日统计、账号备注、AI 配置、用户透镜近 7 天采样、面板位置与媒体收集清单。 |
 | `unlimitedStorage` | 用户透镜最多记录 3000 个账号 ×24 个采样点、媒体池上限 400 条，普通 `storage.local` 的 10MB 配额会被撑满；仅用于放宽本机配额，不联网。 |
 | `downloads` | 「媒体备份」把推文原图 / 视频 / zip 分卷 / CSV 保存到你指定的下载目录。全部由你点击触发。 |
-| `host_permissions: 8 个 AI 服务商域名` | 直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
+| `host_permissions: 8 个 AI 服务商域名`（`api.deepseek.com`、`api.openai.com`、`api.moonshot.cn`、`api.moonshot.ai`、`open.bigmodel.cn`、`api.siliconflow.cn`、`dashscope.aliyuncs.com`、`api.lkeap.cloud.tencent.com`） | 直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
 | `host_permissions: pbs.twimg.com / video.twimg.com` | 备份媒体时读取图片与视频文件；不读取 Cookie 或登录凭据。 |
 | `host_permissions: raw.githubusercontent.com / xbangdan.com` | 仅用于「X 榜单」：GET 拉取第三方公开只读榜单文件（AI 汇总 JSON / 官网话题页、热贴 JSON，以及 `/global/` 海外英文榜页面）。请求不带 Cookie、不带任何本机或账号数据，缓存只存本机、10 分钟过期；在设置页关闭 X 榜单后不再发起请求。两个域名都不接收用户数据。 |
 | `host_permissions: xhelper.pages.dev` | 仅用于**默认关闭**的「网站联动」：用户在设置页粘贴工作台生成的配对码后，background 才向该域名（开发者自己的工作台网站）POST `/api/bridge/pair/approve` 完成配对，并在此后用户手动点「同步」时 POST `/api/bridge/push` 发送回关结果 / 限流自查 / 账号快照三类数据（配对成功时自动同步一次账号快照，此后均为手动触发）。配对令牌只存本机 `chrome.storage.local`，只在 background 的 Authorization 头中使用，不写入日志、不下发到页面。未配对时对该域名零请求。 |

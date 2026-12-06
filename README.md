@@ -26,6 +26,45 @@
 | 文章导入 | X 文章编辑页一键导入 Markdown 长文：标题自动回填、封面自动设置、正文图片按占位位置插入；地址与开关在设置页「文章导入」卡（v1.9.108） |
 | 用户透镜 | 每个账号旁显示粉丝数徽标（按量级配色、可附关注比）；质量标签（互关/大V/疑似互粉号/新号/老号/高互动/低活跃）；内容方向标签（AI编程/智能体/AI视频…，每方向一色，词典可自定义）；悬停详情卡；本地记录近 7 天粉丝变化；列表淡化低质账号 |
 
+<!-- GEN:features -->
+<!-- 本段由 tools/gen_readme_sections.js 从 src/monetization-config.js 生成，勿手改 -->
+
+| # | 功能 | 层级 |
+|---|---|---|
+| 1 | 时间线活跃徽章 | 免费 |
+| 2 | 今日活跃面板 | 免费 |
+| 3 | 按需同步 | 免费 |
+| 4 | 自动补全 | 免费 |
+| 5 | 流速勋章 | 免费 |
+| 6 | 本页热点排行榜 | 免费 |
+| 7 | X 榜单（全站热点） | 免费 |
+| 8 | 互关标记 | 免费 |
+| 9 | 用户透镜 · 基础 | 免费 |
+| 10 | 用户透镜 · 高级 | Pro |
+| 11 | 只看未关注 | 免费 |
+| 12 | 流速过滤 | Pro |
+| 13 | 内容屏蔽 | Pro |
+| 14 | 广告过滤 | 免费 |
+| 15 | 账号备注 | 免费 |
+| 16 | 书签文件夹菜单 | 免费 |
+| 17 | 附加小工具 | 免费 |
+| 18 | 转发到微博 | 免费 |
+| 19 | 推文翻译 | 免费 |
+| 20 | 推文海报 | 免费（有限）（免费版底部带「X助手」署名，Pro 去署名） |
+| 21 | AI 回复草稿 | 免费 |
+| 22 | AI 仿写 / 文案优化 / 校对排版 | 免费 |
+| 23 | 爆帖灵感 | 免费 |
+| 24 | 单推媒体备份 | 免费 |
+| 25 | 媒体批量收集与下载 | 免费（有限）（每批 ≤ 20 条；Pro 不限量 + zip 分卷） |
+| 26 | 推文归档 CSV 导出 | Pro |
+| 27 | 关系手帐 · 检测与结果 | 免费（有限）（检测不限次，结果每类显示计数 + 前 10 条；Pro 全量列表 + 筛选/星标） |
+| 28 | 批量取关 | 免费（有限）（10 个/天；Pro 不限量） |
+| 29 | 文章导入 | Pro |
+| 30 | 网站联动同步 | Pro |
+| 31 | 限流自查 | 免费（有限）（自查免费；结果同步随「网站联动同步」属 Pro） |
+| 32 | 数据管理 | 免费 |
+<!-- /GEN:features -->
+
 - 每条推文作者名旁有一个小徽章：`今发 N 昨发 M 评 X`（灰色 `今发– 昨发– 评–` 表示今天还没在时间线捕获到该用户的内容）
 - **图标与配色（v1.9.41）**：徽章开头有一枚 📝 小图标，与流速勋章的 `🌱 / 🚀 / 🔥 N/h` emoji 前缀保持同一套视觉语言；「今发」蓝色、「昨发」紫色加粗，两个数字不用读字就能分开，深色 / Dim 主题下紫色会自动提亮以保证对比度。关闭「昨发」时图标仍保留，文案回到 `发 N 评 X`
 - **分段间距（v1.9.43）**：徽章根节点是 `inline-flex`，段与段之间的空格在 flex 布局里不会渲染，所以「今发」「昨发」看起来是直接贴在一起的；现给「昨发」及「评 / 转 / 粉」各段加 7px 左间距，设置页预览同步。显示文字、颜色与统计口径都没变
@@ -73,6 +112,13 @@
 | 数据 | 导出 / 导入 JSON（可选含历史数据与布局、可选含 API Key）、清空今日统计；也支持手机精简版的 `_xam:1` 配置文本 |
 | 关于 | 工作原理、权限说明、排查、调试日志 |
 | 用户透镜 | 总开关与粉丝数徽标；分级配色、关注比；悬停详情卡、本地粉丝变化记录、列表淡化；徽标布局（单独一行/自动换行/行内）与最多标签数；质量标签与内容方向各自独立开关；自定义内容方向词典 |
+
+<!-- GEN:settings -->
+<!-- 本段由 tools/gen_readme_sections.js 从 src/options.js 与 src/settings.js 生成，勿手改 -->
+
+- 设置页分组（11 组，与侧栏同序）：时间线 / 排行榜 / 关注关系 / 发帖工具 / 媒体备份 / 推文归档 / AI 助手 / 推文翻译 / 数据管理 / 其他设置 / 关于
+- 设置项共 98 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
+<!-- /GEN:settings -->
 
 ## 时间线增强（v1.6.0 起）
 
@@ -260,6 +306,179 @@
 - 提示 `Extension context invalidated` / 「扩展刚更新，请刷新本页」：**扩展被刷新或更新过，但当前 x.com 标签页没跟着刷新**，页面里跑的还是旧一代内容脚本，它与扩展后台的连接已断开，所有 AI 请求都发不出去。这不是 Key、模型或网络问题。按提示点「🔄 刷新本页」或按 `Ctrl / ⌘ + R` 即可恢复；其它已打开的 X 标签页也要各自刷新。刷新会清掉尚未发出的草稿，先手动复制需要保留的内容
 
 ## 文件结构
+<!-- GEN:tree -->
+<!-- 本段由 tools/gen_readme_sections.js 按实际目录生成，勿手改 -->
+
+```
+manifest.json
+src/
+  article-import.js
+  background.js
+  backup.js
+  bridge-core.js
+  bridge.js
+  content.js
+  follower-lens-parse.js
+  follower-lens.js
+  i18n-core.js
+  inject.js
+  monetization-config.js
+  mutual.js
+  options.css
+  options.html
+  options.js
+  paste-format.js
+  popup.css
+  popup.html
+  popup.js
+  post-export.js
+  settings.js
+  tip.css
+  tip.js
+  translate.css
+  translate.js
+  x-rank-parse.js
+  x-rank.css
+  x-rank.js
+tests/
+  run_all.js
+  smoke_desktop.js
+  test_monetization_config.js
+  test_privacy_consistency.js
+  test_release_sync.js
+  test_v1_9_100_idbadge.js
+  test_v1_9_101_new.js
+  test_v1_9_102_tagcolor_period.js
+  test_v1_9_103_notice.js
+  test_v1_9_104_bulkzombie.js
+  test_v1_9_105_runkey.js
+  test_v1_9_106_undo.js
+  test_v1_9_108_article_import.js
+  test_v1_9_109_article_title_media.js
+  test_v1_9_110_fixes.js
+  test_v1_9_111_fixes.js
+  test_v1_9_112_article_sync.js
+  test_v1_9_113_segments.js
+  test_v1_9_114_imgsettle.js
+  test_v1_9_115_panel_toggle.js
+  test_v1_9_116_default_url.js
+  test_v1_9_117_art_group.js
+  test_v1_9_118_arturl_migrate.js
+  test_v1_9_119_ia_reorg.js
+  test_v1_9_120_icon_para.js
+  test_v1_9_121_caret_order.js
+  test_v1_9_122_group_names.js
+  test_v1_9_123_lens_rename.js
+  test_v1_9_124_other_settings.js
+  test_v1_9_125_caret_pin.js
+  test_v1_9_126_bridge.js
+  test_v1_9_127_i18n.js
+  test_v1_9_127_mutual_guard.js
+  test_v1_9_20.js
+  test_v1_9_22.js
+  test_v1_9_23.js
+  test_v1_9_24.js
+  test_v1_9_25.js
+  test_v1_9_26.js
+  test_v1_9_27.js
+  test_v1_9_28.js
+  test_v1_9_29.js
+  test_v1_9_31.js
+  test_v1_9_32.js
+  test_v1_9_33.js
+  test_v1_9_34.js
+  test_v1_9_35.js
+  test_v1_9_36.js
+  test_v1_9_37.js
+  test_v1_9_38.js
+  test_v1_9_39.js
+  test_v1_9_40.js
+  test_v1_9_41.js
+  test_v1_9_42.js
+  test_v1_9_43.js
+  test_v1_9_44.js
+  test_v1_9_45.js
+  test_v1_9_46.js
+  test_v1_9_47.js
+  test_v1_9_48.js
+  test_v1_9_49.js
+  test_v1_9_50.js
+  test_v1_9_51.js
+  test_v1_9_52.js
+  test_v1_9_53.js
+  test_v1_9_54.js
+  test_v1_9_55.js
+  test_v1_9_56.js
+  test_v1_9_57.js
+  test_v1_9_58.js
+  test_v1_9_59.js
+  test_v1_9_62.js
+  test_v1_9_63.js
+  test_v1_9_64.js
+  test_v1_9_65.js
+  test_v1_9_66.js
+  test_v1_9_67.js
+  test_v1_9_68_hardening.js
+  test_v1_9_68_lang_detect.js
+  test_v1_9_69_mutual.js
+  test_v1_9_72_tab_probe.js
+  test_v1_9_73_speed.js
+  test_v1_9_74_speed.js
+  test_v1_9_75_stop.js
+  test_v1_9_76_qid.js
+  test_v1_9_77_fanfilter.js
+  test_v1_9_78_acctage.js
+  test_v1_9_79_suspect.js
+  test_v1_9_80_old.js
+  test_v1_9_81_idle.js
+  test_v1_9_82_reply.js
+  test_v1_9_83_lastupdate.js
+  test_v1_9_84_pgjump.js
+  test_v1_9_85_trunc.js
+  test_v1_9_86_profile.js
+  test_v1_9_87_fanonly.js
+  test_v1_9_88_qid.js
+  test_v1_9_90_gentle_tabs.js
+  test_v1_9_91_bulkgap.js
+  test_v1_9_92_reltag.js
+  test_v1_9_93_blue.js
+  test_v1_9_93_deep.js
+  test_v1_9_94_bluedeep.js
+  test_v1_9_95_tip.js
+  test_v1_9_96_postexport.js
+  test_v1_9_97_archive_backend.js
+  test_v1_9_99_arc_section.js
+tools/
+  gen_readme_sections.js
+  icon-preview.png
+  make_icons_from_photo.py
+  make_icons.py
+  make_social_preview.py
+  preflight.js
+  release-sync.js
+docs/
+  MONETIZATION.md
+  privacy.html
+icons/
+  icon128.png
+  icon16.png
+  icon48.png
+assets/
+  banner.png
+  banner.svg
+  icon-master.png
+  social-preview.png
+mobile-ai/
+  icons/
+  probe/
+  proxy/
+  src/
+  tests/
+  manifest.json
+  STORE.md
+```
+<!-- /GEN:tree -->
+
 
 ```
 x-activity-meter/

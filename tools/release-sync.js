@@ -1,0 +1,117 @@
+'use strict';
+/* X助手 · 发布同步校验 + 商店 ZIP 构建/验证（零依赖）
+ *
+ * 用法：node tools/release-sync.js [--out <zip路径>]
+ * 做的事：
+ *  1. 读 manifest.json 版本；
+ *  2. 断言 CHANGELOG.md 首个条目就是该版本；
+ *  3. 断言 STORE.md 里所有 x-helper*-v<版本>.zip 包名串的版本与 manifest 一致；
+ *  4. 按仓库既定方式打包商店 ZIP（manifest.json 在根 + src/ + icons/）到临时路径
+ *     （或 --out 指定路径）；
+ *  5. 验证 ZIP：manifest.json 在根、manifest 引用的全部文件都在包内、图标在包内。
+ * 任一漂移 → 打印明确原因并以非零码退出。不升版、不改任何文件（除 --out 的 ZIP）。
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+function checkChangelog(text, version) {
+  const m = text.match(/^## v([\d.]+)/m);
+  if (!m) return 'CHANGELOG.md 找不到任何 ## v<版本> 条目';
+  if (m[1] !== version) return 'CHANGELOG.md 首个条目是 v' + m[1] + '，manifest 版本是 ' + version;
+  return null;
+}
+
+function checkStore(text, version) {
+  const names = text.match(/x-helper(?:-store)?-v[\d.]+\.zip/g) || [];
+  if (!names.length) return 'STORE.md 找不到任何 x-helper*-v<版本>.zip 包名串';
+  const bad = names.filter((n) => !n.endsWith('-v' + version + '.zip'));
+  if (bad.length) return 'STORE.md 包名版本漂移：' + bad.join(', ') + '（manifest 版本是 ' + version + '）';
+  if (!names.some((n) => n.startsWith('x-helper-store-'))) return 'STORE.md 缺商店包名 x-helper-store-v' + version + '.zip';
+  return null;
+}
+
+function collectManifestRefs(manifest) {
+  const refs = new Set();
+  if (manifest.background && manifest.background.service_worker) refs.add(manifest.background.service_worker);
+  if (manifest.options_page) refs.add(manifest.options_page);
+  if (manifest.action && manifest.action.default_popup) refs.add(manifest.action.default_popup);
+  Object.values(manifest.icons || {}).forEach((p) => refs.add(p));
+  (manifest.content_scripts || []).forEach((cs) => {
+    (cs.js || []).forEach((p) => refs.add(p));
+    (cs.css || []).forEach((p) => refs.add(p));
+  });
+  (manifest.web_accessible_resources || []).forEach((w) => (w.resources || []).forEach((p) => refs.add(p)));
+  return [...refs];
+}
+
+function listPackageFiles(root) {
+  const files = ['manifest.json'];
+  for (const dir of ['src', 'icons']) {
+    const abs = path.join(root, dir);
+    if (!fs.existsSync(abs)) continue;
+    for (const name of fs.readdirSync(abs).sort()) {
+      if (fs.statSync(path.join(abs, name)).isFile()) files.push(dir + '/' + name);
+    }
+  }
+  return files;
+}
+
+function buildZip(root, outPath) {
+  const files = listPackageFiles(root);
+  if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+  // 仓库既定方式：zip -r，manifest.json 在根，其后 src/ 与 icons/ 全部文件。
+  execFileSync('zip', ['-q', outPath, ...files], { cwd: root });
+  return files;
+}
+
+function readZipNames(zipPath) {
+  const out = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' });
+  return out.split('\n').map((s) => s.trim()).filter(Boolean);
+}
+
+function verifyZip(zipPath, manifest) {
+  const errors = [];
+  const names = readZipNames(zipPath);
+  if (!names.includes('manifest.json')) errors.push('ZIP 根目录缺 manifest.json');
+  for (const ref of collectManifestRefs(manifest)) {
+    if (!names.includes(ref)) errors.push('ZIP 缺 manifest 引用的文件：' + ref);
+  }
+  const icons = Object.values(manifest.icons || {});
+  if (!icons.length || !icons.some((p) => names.includes(p))) errors.push('ZIP 缺图标文件');
+  return errors;
+}
+
+function verify(root, outPath) {
+  const errors = [];
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+  const version = manifest.version;
+  const e1 = checkChangelog(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), version);
+  if (e1) errors.push(e1);
+  const e2 = checkStore(fs.readFileSync(path.join(root, 'STORE.md'), 'utf8'), version);
+  if (e2) errors.push(e2);
+  let zipPath = outPath || null;
+  if (!errors.length) {
+    zipPath = zipPath || path.join(os.tmpdir(), 'x-helper-store-v' + version + '-verify.zip');
+    buildZip(root, zipPath);
+    errors.push(...verifyZip(zipPath, manifest));
+  }
+  return { ok: errors.length === 0, errors, version, zipPath };
+}
+
+if (require.main === module) {
+  const argv = process.argv.slice(2);
+  const outIdx = argv.indexOf('--out');
+  const outPath = outIdx >= 0 ? path.resolve(argv[outIdx + 1]) : null;
+  const root = path.join(__dirname, '..');
+  const r = verify(root, outPath);
+  if (!r.ok) {
+    console.error('release-sync 失败（版本 ' + r.version + '）：');
+    r.errors.forEach((e) => console.error('  ✗ ' + e));
+    process.exit(1);
+  }
+  console.log('release-sync 通过：版本 ' + r.version + '，CHANGELOG/STORE 同步，ZIP 已构建并验证 → ' + r.zipPath);
+}
+
+module.exports = { checkChangelog, checkStore, collectManifestRefs, listPackageFiles, buildZip, verifyZip, verify };

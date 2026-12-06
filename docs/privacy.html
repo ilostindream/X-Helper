@@ -48,7 +48,8 @@
 <ul>
 <li>点 AI 生成 / 测试连接：向你填写的接口地址发起 POST /chat/completions 或 GET /models，
   请求体包含被回复推文的正文与作者、风格提示词、你的说话风格备注；</li>
-<li>点媒体备份 / 批量下载：从 X 的图片与视频 CDN 下载你勾选的文件；</li>
+<li>点媒体备份 / 批量下载：从 X 的图片与视频 CDN（pbs.twimg.com、video.twimg.com）下载你勾选的文件；</li>
+<li>使用「文章导入」并确认抓取时：向预填文章地址所在的站点（xarticle.pages.dev，现行默认；hkhelp.pages.dev，旧默认）GET 一次该 Markdown 文件，不带 Cookie、不上传数据；</li>
 <li>开启「自动补全」时：扩展会打开 X 用户主页的真实标签页并滚动，数据仍来自页面自身的请求，
   <strong>「自动补全」这一项</strong>不直接调用 X 内部 GraphQL、不伪造请求头；</li>
 <li>开启「书签文件夹菜单」时（<strong>默认关闭</strong>）：悬停推文书签按钮会向 X 自己的同源 GraphQL 接口发 GET/POST，读取书签文件夹列表、新建文件夹、把推文加入或移出文件夹；请求带你的页面会话（Cookie 与 <code>ct0</code>），属于带写入的操作，只发往 x.com、不经任何第三方。可在设置页随时关闭，关闭后完全停止；X 接口变更时菜单会明确提示失败，不影响其他功能。</li>
@@ -64,7 +65,7 @@
 </ul>
 <p>统计、互关标记、用户透镜、流速勋章、本页热门榜的数据全部来自页面已加载的响应，
 <strong>上述统计类功能不向 X 多发任何请求</strong>；X 榜单的数据来自独立第三方公开文件，同样不请求 X API。书签文件夹菜单不属于统计类，其请求见上一条，默认关闭。
-直连模式下 AI 请求发往你选择的服务商；自建代理模式下只发往你自己的代理，
+直连模式下 AI 请求发往你选择的服务商，预置服务商域名为 api.deepseek.com、api.openai.com、api.moonshot.cn、api.moonshot.ai、open.bigmodel.cn、api.siliconflow.cn、dashscope.aliyuncs.com、api.lkeap.cloud.tencent.com；自建代理模式下只发往你自己的代理，
 代理再以云端保存的真 Key 转发给服务商。请求不经过开发者或任何第三方中转。</p>
 
 <h2>5. 网站联动（可选，默认关闭）</h2>
