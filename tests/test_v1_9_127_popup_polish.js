@@ -5,8 +5,9 @@ const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'src/popup.css'), 'utf8');
-const html = fs.readFileSync(path.join(ROOT, 'src/popup.html'), 'utf8');
+// 本地 Windows 检出（core.autocrlf=true）会把文件转成 CRLF，子串断言一律先归一成 LF
+const css = fs.readFileSync(path.join(ROOT, 'src/popup.css'), 'utf8').replace(/\r\n/g, '\n');
+const html = fs.readFileSync(path.join(ROOT, 'src/popup.html'), 'utf8').replace(/\r\n/g, '\n');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
