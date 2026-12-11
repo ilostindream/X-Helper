@@ -54,7 +54,7 @@ t('contentFilter 非法 level 回 standard，customRules 非数组丢弃', () =>
 
 /* ---------- 2. 内容屏蔽判定（从 content.js 抽取纯函数做行为测试） ---------- */
 console.log('[2] 内容屏蔽判定逻辑');
-const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8').replace(/\r\n/g, '\n');
 const start = src.indexOf('const CF_RULES = {');
 const end = src.indexOf('function cfUnhide');
 assert.ok(start > 0 && end > start, 'content.js 中找不到内容屏蔽代码块');
@@ -167,7 +167,7 @@ t('内容屏蔽：长文豁免与流速过滤共存（data-xam-rate / data-xam-c
   assert.ok(src.includes("art.dataset.xamRate = '1'") && src.includes("art.dataset.xamCf = '1'"));
 });
 t('设置页：两张新卡片控件齐备', () => {
-  const o = fs.readFileSync(path.join(__dirname, '../src/options.html'), 'utf8');
+  const o = fs.readFileSync(path.join(__dirname, '../src/options.html'), 'utf8').replace(/\r\n/g, '\n');
   for (const id of ['rfOn', 'rfShortRate', 'rfShortAbs', 'rfLongRate', 'rfLongAbs', 'rfScopeHome', 'rfScopeList', 'rfScopeProfile', 'rfScopeDetail', 'rfReset',
     'cfOn', 'cfLevel', 'cfWlFollowing', 'cfWlHandles', 'cfBlHandles', 'cfRuleType', 'cfRuleField', 'cfRuleSeverity', 'cfRuleValue', 'cfRuleAdd', 'cfRuleList']) {
     assert.ok(o.includes('id="' + id + '"'), '缺少控件 ' + id);

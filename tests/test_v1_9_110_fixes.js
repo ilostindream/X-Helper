@@ -9,7 +9,7 @@ const fs = require('fs');
 const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
-const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 function t(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name); } }
 

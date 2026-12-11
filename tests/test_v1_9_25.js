@@ -8,12 +8,12 @@ const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const src = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
-const settingsSrc = fs.readFileSync(path.join(ROOT, 'src/settings.js'), 'utf8');
-const popupHtml = fs.readFileSync(path.join(ROOT, 'src/popup.html'), 'utf8');
-const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8');
-const popupCss = fs.readFileSync(path.join(ROOT, 'src/popup.css'), 'utf8');
-const optionsHtml = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8');
+const src = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+const settingsSrc = fs.readFileSync(path.join(ROOT, 'src/settings.js'), 'utf8').replace(/\r\n/g, '\n');
+const popupHtml = fs.readFileSync(path.join(ROOT, 'src/popup.html'), 'utf8').replace(/\r\n/g, '\n');
+const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
+const popupCss = fs.readFileSync(path.join(ROOT, 'src/popup.css'), 'utf8').replace(/\r\n/g, '\n');
+const optionsHtml = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8').replace(/\r\n/g, '\n');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -249,7 +249,7 @@ t('设置页仍保留流速勋章 / 速度榜 / 内容屏蔽 / 流速过滤卡�
 
 t('设置页 AI 卡片补服务商预设（不动生成链路）', () => {
   assert.ok(optionsHtml.includes('id="aiPreset"'), '缺服务商预设下拉');
-  const optionsJs = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
+  const optionsJs = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8').replace(/\r\n/g, '\n');
   assert.ok(optionsJs.includes('AI_PRESETS'), '缺预设表');
   assert.ok(optionsJs.includes('https://api.deepseek.com'), '缺 DeepSeek 预设');
   assert.ok(optionsJs.includes('http://localhost:11434/v1'), '缺 Ollama 预设');

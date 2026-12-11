@@ -6,9 +6,9 @@ const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'src/options.css'), 'utf8');
-const html = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8');
-const js = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'src/options.css'), 'utf8').replace(/\r\n/g, '\n');
+const html = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8').replace(/\r\n/g, '\n');
+const js = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8').replace(/\r\n/g, '\n');
 
 let pass = 0, fail = 0;
 function t(name, fn) {

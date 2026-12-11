@@ -11,7 +11,7 @@ const assert = require('assert');
 const deep = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
 
 const ROOT = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const mutual = read('src/mutual.js');
 const inject = read('src/inject.js');
 const background = read('src/background.js');

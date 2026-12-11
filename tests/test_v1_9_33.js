@@ -17,12 +17,12 @@ const vm = require('vm');
 const assert = require('assert');
 
 const root = path.join(__dirname, '..');
-const settingsSrc = fs.readFileSync(path.join(root, 'src/settings.js'), 'utf8');
-const optionsHtml = fs.readFileSync(path.join(root, 'src/options.html'), 'utf8');
-const optionsJs = fs.readFileSync(path.join(root, 'src/options.js'), 'utf8');
-const injectSrc = fs.readFileSync(path.join(root, 'src/inject.js'), 'utf8');
+const settingsSrc = fs.readFileSync(path.join(root, 'src/settings.js'), 'utf8').replace(/\r\n/g, '\n');
+const optionsHtml = fs.readFileSync(path.join(root, 'src/options.html'), 'utf8').replace(/\r\n/g, '\n');
+const optionsJs = fs.readFileSync(path.join(root, 'src/options.js'), 'utf8').replace(/\r\n/g, '\n');
+const injectSrc = fs.readFileSync(path.join(root, 'src/inject.js'), 'utf8').replace(/\r\n/g, '\n');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-const popupJs = fs.readFileSync(path.join(root, 'src/popup.js'), 'utf8');
+const popupJs = fs.readFileSync(path.join(root, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
 const FLParse = require(path.join(root, 'src/follower-lens-parse.js'));
 
 let pass = 0, fail = 0;

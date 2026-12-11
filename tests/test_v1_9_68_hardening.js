@@ -13,9 +13,9 @@ const vm = require('vm');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
-const background = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
-const options = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
+const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+const background = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8').replace(/\r\n/g, '\n');
+const options = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8').replace(/\r\n/g, '\n');
 
 let pass = 0, fail = 0;
 function t(name, fn) {

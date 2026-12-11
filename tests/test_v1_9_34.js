@@ -11,9 +11,9 @@ const path = require('path');
 const assert = require('assert');
 
 const root = path.join(__dirname, '..');
-const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
+const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-const popupJs = fs.readFileSync(path.join(root, 'src/popup.js'), 'utf8');
+const popupJs = fs.readFileSync(path.join(root, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
 
 let pass = 0, fail = 0;
 const queue = [];

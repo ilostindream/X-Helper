@@ -10,7 +10,7 @@ const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dir
 const path = require('path');
 const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
-const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 function t(name, fn) {
   return Promise.resolve().then(fn)

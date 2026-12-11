@@ -9,10 +9,10 @@ const vm = require('vm');
 const assert = require('assert');
 
 const dir = path.join(__dirname, '../src');
-const sjs = fs.readFileSync(path.join(dir, 'settings.js'), 'utf8');
-const html = fs.readFileSync(path.join(dir, 'popup.html'), 'utf8');
-const pjs = fs.readFileSync(path.join(dir, 'popup.js'), 'utf8');
-const css = fs.readFileSync(path.join(dir, 'popup.css'), 'utf8');
+const sjs = fs.readFileSync(path.join(dir, 'settings.js'), 'utf8').replace(/\r\n/g, '\n');
+const html = fs.readFileSync(path.join(dir, 'popup.html'), 'utf8').replace(/\r\n/g, '\n');
+const pjs = fs.readFileSync(path.join(dir, 'popup.js'), 'utf8').replace(/\r\n/g, '\n');
+const css = fs.readFileSync(path.join(dir, 'popup.css'), 'utf8').replace(/\r\n/g, '\n');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -141,7 +141,7 @@ t('样式：tab 下划线 + 面板显隐规则齐备', () => {
 });
 
 t('设置页仍保留完整过滤设置（弹窗只是快捷入口）', () => {
-  const ohtml = fs.readFileSync(path.join(dir, 'options.html'), 'utf8');
+  const ohtml = fs.readFileSync(path.join(dir, 'options.html'), 'utf8').replace(/\r\n/g, '\n');
   ['rfOn', 'rfShortRate', 'cfOn', 'cfLevel', 'hideAds'].forEach((id) => {
     assert.ok(ohtml.includes('id="' + id + '"'), '设置页缺少 ' + id);
   });

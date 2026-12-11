@@ -74,7 +74,7 @@ t('saveSettings 深合并 rankCols 不丢列', () => {
 
 /* ---------- 2. content.js 静态断言 ---------- */
 console.log('[2] content.js 关键逻辑');
-const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8').replace(/\r\n/g, '\n');
 
 t('连线：setRankLink / clearRankLink / updateRankLinkGeo / scheduleRankLink 齐备', () => {
   for (const fn of ['function setRankLink(', 'function clearRankLink(', 'function updateRankLinkGeo(', 'function scheduleRankLink(']) {
@@ -143,7 +143,7 @@ t('applySettings：贴边开关关闭时立即展开', () => {
   assert.ok(src.includes('if (rankDock && S.rankEdgeHide === false) undockRank(true)'));
 });
 t('options.js：四角位置变更清除拖动记忆', () => {
-  const o = fs.readFileSync(path.join(__dirname, '../src/options.js'), 'utf8');
+  const o = fs.readFileSync(path.join(__dirname, '../src/options.js'), 'utf8').replace(/\r\n/g, '\n');
   assert.ok(o.includes('rankPosFree: null, rankHiddenEdge: null'));
 });
 t('既有 8 项 AI 风格布局未受影响', () => {

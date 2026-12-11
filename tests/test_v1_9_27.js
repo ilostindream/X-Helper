@@ -12,9 +12,9 @@ const path = require('path');
 const assert = require('assert');
 
 const ROOT = path.resolve(__dirname, '..');
-const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
-const settings = fs.readFileSync(path.join(ROOT, 'src/settings.js'), 'utf8');
-const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8');
+const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+const settings = fs.readFileSync(path.join(ROOT, 'src/settings.js'), 'utf8').replace(/\r\n/g, '\n');
+const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
 let pass = 0, fail = 0;

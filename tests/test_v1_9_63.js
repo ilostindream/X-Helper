@@ -13,7 +13,7 @@ const assert = require('assert');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const manifest = JSON.parse(read('manifest.json'));
 const translate = read('src/translate.js');
 const mobileTranslate = read('mobile-ai/src/translate.js');
@@ -53,7 +53,7 @@ const FILES = ['src/translate.js', 'mobile-ai/src/translate.js'];
 /* ---------- 真实缓存模块切片（不复制实现） ---------- */
 
 function mkCacheApi(file, initialDisk) {
-  const src = fs.readFileSync(path.join(root, file), 'utf8');
+  const src = fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
   const a = src.indexOf('const CACHE_KEY');
   const b = src.indexOf('/* ---------- DOM 读取', a);
   assert.ok(a >= 0 && b > a, file + '：缓存切片定位失败');
@@ -84,7 +84,7 @@ function mkCacheApi(file, initialDisk) {
 
 t('两端都新增了四个缓存校验函数，三处命中点统一走 cacheHit', () => {
   for (const f of FILES) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
     ['function normSrc(', 'function cacheInvalidate(', 'function cacheHit(', 'function reconcileWrap(']
       .forEach((sig) => assert.ok(src.indexOf(sig) >= 0, f + ' 缺 ' + sig));
     const hits = src.match(/const cached = cacheHit\(/g) || [];
@@ -95,7 +95,7 @@ t('两端都新增了四个缓存校验函数，三处命中点统一走 cacheHi
 
 t('扫描用 textContent 廉价判定，点击用 innerText 精确判定（零 reflow 口径不破）', () => {
   for (const f of FILES) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
     assert.ok(src.indexOf('const cheapText = textEl.textContent') >= 0, f + ' 缺推文廉价原文');
     assert.ok(src.indexOf('const cheapText = el.textContent') >= 0, f + ' 缺 bio 廉价原文');
     const cheapHits = src.match(/cacheHit\(id \+ '\|' \+ target, cheapText, false\)/g) || [];
@@ -113,7 +113,7 @@ t('扫描用 textContent 廉价判定，点击用 innerText 精确判定（零 r
 
 t('失效写盘：重译与「原文已是目标语言」两条路径都改用 cacheInvalidate', () => {
   for (const f of FILES) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
     assert.ok(src.indexOf('cacheInvalidate(id + \'|\' + target)') >= 0, f + ' 重译没有删除并写盘');
     assert.ok(src.indexOf('cacheInvalidate(key);') >= 0, f + ' looksTarget 早退没清陈旧缓存');
     assert.ok(src.indexOf('memCache.delete(id + \'|\' + target)') < 0, f + ' 仍有只删内存不写盘的路径');
@@ -123,7 +123,7 @@ t('失效写盘：重译与「原文已是目标语言」两条路径都改用 c
 
 t('已挂载译文块会做原文复核（reconcileWrap），bio 改内容后自动收起', () => {
   for (const f of FILES) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
     const count = src.match(/reconcileWrap\(existing, cheapText\)/g) || [];
     assert.strictEqual(count.length, 2, f + ' 推文与 bio 两处都要复核');
   }
@@ -131,7 +131,7 @@ t('已挂载译文块会做原文复核（reconcileWrap），bio 改内容后自
 
 t('缓存结构与 key 未改（复用 rec.src，不动已有数据）', () => {
   for (const f of FILES) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const src = fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
     assert.ok(src.indexOf("const key = id + '|' + target;") >= 0, f + ' key 结构被改动');
     assert.ok(src.indexOf('src: text.slice(0, 400)') >= 0, f + ' 缓存记录不再存原文');
     assert.ok(src.indexOf('function normSrc(') >= 0, f + ' 缺原文规范化');

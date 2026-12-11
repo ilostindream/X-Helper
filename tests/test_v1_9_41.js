@@ -13,7 +13,7 @@ const assert = require('assert');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const content = read('src/content.js');
 const optionsJs = read('src/options.js');
 const optionsCss = read('src/options.css');

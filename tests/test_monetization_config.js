@@ -5,12 +5,15 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
-const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
 
 const cfg = require(path.join(ROOT, 'src', 'monetization-config.js'));
-const doc = R('docs/MONETIZATION.md');
+/* docs/MONETIZATION.md 是内部文档，不进仓库；缺失时跳过文档一致性断言 */
+const docPath = path.join(ROOT, 'docs', 'MONETIZATION.md');
+const doc = fs.existsSync(docPath) ? R('docs/MONETIZATION.md') : null;
+if (!doc) console.log('  skip docs/MONETIZATION.md 不存在（内部文档未入仓），跳过文档一致性断言');
 
 console.log('收费层级配置（monetization-config）');
 
@@ -46,14 +49,14 @@ t('AI 三项全免费（BYOK 零成本口径）', () => {
   ['ai-reply', 'ai-rewrite', 'ai-inspiration'].forEach((id) => assert.strictEqual(cfg.tierOf(id), 'free'));
 });
 
-t('每个功能名都出现在 MONETIZATION.md 层级表中', () => {
+if (doc) t('每个功能名都出现在 MONETIZATION.md 层级表中', () => {
   cfg.FEATURES.forEach((f) => {
     const base = f.name.replace(/ · .*$/, '');
     assert.ok(doc.includes(base), '文档缺功能：' + f.name);
   });
 });
 
-t('MONETIZATION.md 已注明可执行事实源为本配置', () => {
+if (doc) t('MONETIZATION.md 已注明可执行事实源为本配置', () => {
   assert.ok(doc.includes('src/monetization-config.js'), '文档未指向 monetization-config.js');
 });
 

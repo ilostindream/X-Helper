@@ -10,7 +10,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const root = path.join(__dirname, '..');
-const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
+const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
 
 const created = [];
 function mkEl(tag) {

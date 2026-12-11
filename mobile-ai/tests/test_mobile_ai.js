@@ -8,7 +8,7 @@ const assert = require('assert');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const manifest = JSON.parse(read('manifest.json'));
 const background = read('src/background.js');
 const content = read('src/content.js');

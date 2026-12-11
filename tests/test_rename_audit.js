@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 function ok(c, n) { if (c) pass++; else { fail++; console.log('FAIL: ' + n); } }
 // 用户可见面旧名 0 残留（历史 CHANGELOG/popup 更新日志条目除外）

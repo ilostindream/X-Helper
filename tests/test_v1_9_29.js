@@ -14,7 +14,7 @@ const assert = require('assert');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
+const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
 let pass = 0, fail = 0;
@@ -170,7 +170,7 @@ t('manifest 版本不低于 1.9.29', () => {
 });
 
 t('弹窗 CHANGELOG 有 v1.9.29 条目', () => {
-  const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8');
+  const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
   assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.29');
 });
 

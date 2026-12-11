@@ -10,7 +10,7 @@ const path = require('path');
 const assert = require('assert');
 
 const root = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const popupHtml = read('src/popup.html');
 const popupJs = read('src/popup.js');
 const optionsHtml = read('src/options.html');

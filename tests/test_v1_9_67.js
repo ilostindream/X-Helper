@@ -31,7 +31,7 @@ t('weiboForward 非布尔归一为 false', () => {
 
 /* ---------- 2. content.js 静态断言 ---------- */
 console.log('[2] content.js 关键逻辑');
-const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8').replace(/\r\n/g, '\n');
 
 t('转发三件套函数齐备', () => {
   for (const fn of ['function weiboForwardBtn(', 'function forwardToWeibo(', 'function dropWeiboForward(', 'const WB_ICON_SVG', 'function injectWbBtnStyle(']) {
@@ -63,10 +63,10 @@ t('观察器忽略 .xam-wb-fwd 避免自激扫描（v1.9.68 通用规则）', ()
 
 /* ---------- 3. UI 接入 ---------- */
 console.log('[3] options / popup 接入');
-const optHtml = fs.readFileSync(path.join(__dirname, '../src/options.html'), 'utf8');
-const optJs = fs.readFileSync(path.join(__dirname, '../src/options.js'), 'utf8');
-const popHtml = fs.readFileSync(path.join(__dirname, '../src/popup.html'), 'utf8');
-const popJs = fs.readFileSync(path.join(__dirname, '../src/popup.js'), 'utf8');
+const optHtml = fs.readFileSync(path.join(__dirname, '../src/options.html'), 'utf8').replace(/\r\n/g, '\n');
+const optJs = fs.readFileSync(path.join(__dirname, '../src/options.js'), 'utf8').replace(/\r\n/g, '\n');
+const popHtml = fs.readFileSync(path.join(__dirname, '../src/popup.html'), 'utf8').replace(/\r\n/g, '\n');
+const popJs = fs.readFileSync(path.join(__dirname, '../src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
 
 t('options.html 有 weiboForward 开关', () => {
   assert.ok(optHtml.includes('id="weiboForward"'), 'options 缺开关');
@@ -238,10 +238,10 @@ t('v1.9.68：多图只取第一张', () => {
 /* ---------- 5. 版本 / 文档同步 ---------- */
 console.log('[5] 版本与文档同步');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
-const changelog = fs.readFileSync(path.join(__dirname, '../CHANGELOG.md'), 'utf8');
+const changelog = fs.readFileSync(path.join(__dirname, '../CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
 const popupJs = popJs;
-const README = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8');
-const STORE = fs.readFileSync(path.join(__dirname, '../STORE.md'), 'utf8');
+const README = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8').replace(/\r\n/g, '\n');
+const STORE = fs.readFileSync(path.join(__dirname, '../STORE.md'), 'utf8').replace(/\r\n/g, '\n');
 const heads = changelog.split('\n').filter((l) => l.startsWith('## '));
 const V = manifest.version;
 

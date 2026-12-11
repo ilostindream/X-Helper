@@ -15,7 +15,7 @@ const zlib = require('zlib');
 
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p));
-const readText = (p) => read(p).toString('utf8');
+const readText = (p) => read(p).toString('utf8').replace(/\r\n/g, '\n');
 const README = readText('README.md');
 const popupJs = readText('src/popup.js');
 const manifest = JSON.parse(readText('manifest.json'));

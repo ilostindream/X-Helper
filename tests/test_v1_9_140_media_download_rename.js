@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const CUR_VER = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8')).version;
 const ROOT = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 function ok(cond, name) {
   if (cond) { pass++; } else { fail++; console.log('FAIL: ' + name); }
