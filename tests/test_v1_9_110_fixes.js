@@ -48,7 +48,7 @@ t('makeZip 单文件超时', background.includes('ctl.abort(), 120000'));
 t('makeZip 单卷上限', background.includes('ZIP_MAX_BYTES') && background.includes('单卷体积超过 600MB 上限'));
 t('testLLM 15 秒超时', background.includes('ctl.abort(), 15000') && background.includes('校验超时（15 秒无响应）'));
 t('backup 引擎占用标记', backup.includes('busy: false') && backup.includes('if (engine.busy)'));
-t('占用检查在重置 results 之前', backup.indexOf('if (engine.busy) { toast(\'有单条备份正在进行') < backup.indexOf('engine.results = []; engine.stopped = false;\n    engine.concurrency'));
+t('占用检查在重置 results 之前', backup.indexOf('if (engine.busy) { toast(\'有单条下载正在进行') < backup.indexOf('engine.results = []; engine.stopped = false;\n    engine.concurrency'));
 
 console.log('== 刷盘轮转（vm 实跑） ==');
 (function () {

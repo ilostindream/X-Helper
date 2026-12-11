@@ -41,7 +41,7 @@ t('书签两项在其他设置组内、发帖小工具内已无', () => {
   const g = html.slice(html.indexOf('<h2>其他设置</h2>'), html.indexOf('<h2>关于</h2>'));
   ok(g.includes('id="bookmarkFolders"') && g.includes('id="bookmarkCount"'), '其他设置缺书签项');
   ok(g.includes('书签小功能') && g.includes('本人账号识别') && g.includes('自动补全'), '其他设置卡不全');
-  const art2 = html.slice(html.indexOf('<h2>发帖工具</h2>'), html.indexOf('<h2>媒体备份</h2>'));
+  const art2 = html.slice(html.indexOf('<h2>发帖工具</h2>'), html.indexOf('<h2>媒体下载</h2>'));
   ok(!art2.includes('id="bookmarkFolders"') && !art2.includes('id="bookmarkCount"'), '发帖工具仍有书签项');
 });
 t('GROUP_NAMES 新顺序', () => ok(R('src/options.js').includes("'数据管理', '其他设置', '许可证', '关于'")));

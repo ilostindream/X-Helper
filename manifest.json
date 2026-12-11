@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.137",
+  "version": "1.9.140",
   "action": {
     "default_popup": "src/popup.html",
-    "default_title": "X助手 · 互关标记 · 媒体备份"
+    "default_title": "X助手 · 互关标记 · 媒体下载"
   },
-  "description": "X助手：发评转统计与活跃排行、粉丝与互关标记、时间线情报卡、账号备注、AI 回复/仿写/翻译/校对、推文内联翻译、爆帖灵感选题、推文海报、媒体批量备份（原图/视频/zip/CSV）、文章 Markdown 一键导入。数据全部本地。",
+  "description": "X助手：发评转统计与活跃排行、粉丝与互关标记、时间线情报卡、账号备注、AI 回复/仿写/翻译/校对、推文内联翻译、爆帖灵感选题、推文海报、媒体批量下载（原图/视频/zip/CSV）、文章 Markdown 一键导入。数据全部本地。",
   "minimum_chrome_version": "111",
   "permissions": [
     "storage",

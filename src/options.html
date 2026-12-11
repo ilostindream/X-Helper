@@ -20,9 +20,9 @@
       <nav id="nav">
         <a href="#g-tl" class="on"><i>🏷</i>时间线</a>
         <a href="#g-rank"><i>🏆</i>排行榜</a>
-        <a href="#g-rel"><i>🔗</i>关注关系</a>
+        <a href="#g-rel"><i>🔗</i>关系梳理</a>
         <a href="#g-art"><i>✍️</i>发帖工具</a>
-        <a href="#g-bk"><i>⬇</i>媒体备份</a>
+        <a href="#g-bk"><i>⬇</i>媒体下载</a>
         <a href="#g-arc"><i>📝</i>推文归档</a>
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
         <a href="#g-tr"><i>🌐</i>推文翻译</a>
@@ -52,7 +52,7 @@
         <!-- ============ 组：时间线 ============ -->
         <div class="group" id="g-tl">
           <h2>时间线</h2>
-          <p class="gdesc">刷时间线时的显示与过滤：时间线情报卡看动态与热度，其余是过滤与备注。全部只作用于时间线，数据来自页面自身、不发额外请求。</p>
+          <p class="gdesc">刷时间线时的显示与过滤：时间线情报卡看动态与热度，互关标记与账号情报看关系与账号质量，其余是过滤与备注。数据来自页面自身、不发额外请求。</p>
 
           <div class="card open">
                       <div class="card-hd"><span class="ic">📇</span><div class="tt"><b>时间线情报卡</b><span>作者动态 + 推文热度，一眼看清这条推文值不值得停</span></div><i class="chev"></i></div>
@@ -101,6 +101,168 @@
                         </div>
                         <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停热度标记可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
                         </section>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，七种关系独立开关与配色</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用互关标记</b></div>
+                          <label class="sw"><input type="checkbox" id="relEnabled"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab">标记位置</div>
+                          <div class="seg" id="relPos">
+                            <button type="button" data-v="avatar">头像上方</button>
+                            <button type="button" data-v="name">名字后面</button>
+                          </div>
+                        </div>
+                        <div class="rel-grid">
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="mutual"></i><div><b>互关</b><span>我们互相关注</span></div></div>
+                            <input type="color" class="rel-color" data-c="mutual">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="mutual"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="nofb"></i><div><b>未回关</b><span>我关注了 TA，TA 没关注我</span></div></div>
+                            <input type="color" class="rel-color" data-c="nofb">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="nofb"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="followme"></i><div><b>关注我</b><span>TA 关注了我，我没关注 TA</span></div></div>
+                            <input type="color" class="rel-color" data-c="followme">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="followme"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="none"></i><div><b>无关注</b><span>互相都没有关注</span></div></div>
+                            <input type="color" class="rel-color" data-c="none">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="none"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="self"></i><div><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div></div>
+                            <input type="color" class="rel-color" data-c="self">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="self"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="partial"></i><div><b>部分已知</b><span>只回来一侧关系时按已知侧显示「已关注 / 关注了我 / 未关注 / 未关注我」，不猜另一侧</span></div></div>
+                            <input type="color" class="rel-color" data-c="partial">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="partial"><i></i></label>
+                          </div>
+                          <div class="rel-row">
+                            <div class="rel-info"><i class="rel-dot" data-c="unknown"></i><div><b>未识别</b><span>X 这次没带关系字段时显示灰色「未识别」，避免头像留白；绝不推断成「无关注」</span></div></div>
+                            <input type="color" class="rel-color" data-c="unknown">
+                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="unknown"><i></i></label>
+                          </div>
+                        </div>
+                        <p class="note" id="relStats">已识别：读取中…</p>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>账号情报：基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>启用账号情报</b><span>总开关：关闭后不再插入任何账号情报元素</span></div>
+                          <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>粉丝数徽标</b><span>每个账号旁直接显示粉丝数（信息流 / 关注列表 / 粉丝列表）</span></div>
+                          <label class="sw"><input type="checkbox" id="flFollowerBadge"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>按粉丝量分级配色</b><span>徽标按粉丝量级切换底色：万 / 十万 / 百万…</span></div>
+                          <label class="sw"><input type="checkbox" id="flTierColors"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>显示粉丝/关注比</b><span>徽标里附带 粉丝数 ÷ 关注数</span></div>
+                          <label class="sw"><input type="checkbox" id="flShowRatio"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>账号情报：悬停卡与淡化（高级 🔒Pro）</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
+                          <label class="sw"><input type="checkbox" id="flHoverCard"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>卡片显示字段</b><span>勾选的字段才在悬停卡显示</span></div>
+                          <div class="chips">
+                            <label class="chip"><input type="checkbox" id="flCard-followers">粉丝</label>
+                            <label class="chip"><input type="checkbox" id="flCard-following">关注</label>
+                            <label class="chip"><input type="checkbox" id="flCard-ratio">粉丝/关注比</label>
+                            <label class="chip"><input type="checkbox" id="flCard-tweets">推文数</label>
+                            <label class="chip"><input type="checkbox" id="flCard-created">注册</label>
+                            <label class="chip"><input type="checkbox" id="flCard-engagement">互动率</label>
+                            <label class="chip"><input type="checkbox" id="flCard-delta">近1天（粉丝变化）</label>
+                            <label class="chip"><input type="checkbox" id="flCard-domain">内容方向</label>
+                          </div>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>本地记录粉丝数变化</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
+                          <label class="sw"><input type="checkbox" id="flHistory"><i></i></label>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>列表淡化低质账号</b><span>在关注 / 粉丝列表里把疑似互粉号、低活跃号调淡</span></div>
+                          <label class="sw"><input type="checkbox" id="flDimLowQuality"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>账号情报：布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
+                          <select id="flLayout">
+                            <option value="below">单独一行（默认）</option>
+                            <option value="auto">自动换行（挤了就换行）</option>
+                            <option value="inline">行内展示</option>
+                          </select>
+                        </div>
+                        <div class="row">
+                          <div class="lab"><b>最多显示标签数</b><span>0 = 只显示粉丝数，不显示任何标签</span></div>
+                          <select id="flMaxTags">
+                            <option value="0">0（只显示粉丝数）</option>
+                            <option value="1">1 个</option>
+                            <option value="2">2 个</option>
+                            <option value="3">3 个（默认）</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>账号情报：标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <div class="row">
+                          <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
+                          <div class="chips">
+                            <label class="chip"><input type="checkbox" id="flTag-relation">互关/关注你</label>
+                            <label class="chip"><input type="checkbox" id="flTag-bigV">大V</label>
+                            <label class="chip"><input type="checkbox" id="flTag-farm">疑似互粉号</label>
+                            <label class="chip"><input type="checkbox" id="flTag-newAcct">新号</label>
+                            <label class="chip"><input type="checkbox" id="flTag-oldAcct">老号</label>
+                            <label class="chip"><input type="checkbox" id="flTag-engaged">高互动</label>
+                            <label class="chip"><input type="checkbox" id="flTag-lowActive">低活跃</label>
+                          </div>
+                        </div>
+                        <p class="note">判定口径：新号 = 注册不足 90 天，老号 = 注册超过 8 年（按账号注册日期计算）。</p>
+                        <div class="row">
+                          <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
+                          <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>
+                        </div>
+                      </div>
+                    </div>
+
+          <div class="card">
+                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>账号情报：内容方向词典 🔒Pro</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
+                      <div class="card-bd">
+                        <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
+                        <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
                       </div>
                     </div>
 
@@ -338,178 +500,16 @@
                     </div>
         </div>
 
-        <!-- ============ 组：关注关系 ============ -->
+        <!-- ============ 组：关系梳理 ============ -->
         <div class="group" id="g-rel" hidden>
-          <h2>关注关系</h2>
-          <p class="gdesc">看清你与每个账号的关系：互关标记贴在时间线上，账号情报看账号质量，关系手帐做互关 / 未回关检测与批量取关。</p>
-
-          <div class="card open">
-                      <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>互关标记</b><span>标出你与每位作者的关注关系，七种关系独立开关与配色</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>启用互关标记</b></div>
-                          <label class="sw"><input type="checkbox" id="relEnabled"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab">标记位置</div>
-                          <div class="seg" id="relPos">
-                            <button type="button" data-v="avatar">头像上方</button>
-                            <button type="button" data-v="name">名字后面</button>
-                          </div>
-                        </div>
-                        <div class="rel-grid">
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="mutual"></i><div><b>互关</b><span>我们互相关注</span></div></div>
-                            <input type="color" class="rel-color" data-c="mutual">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="mutual"><i></i></label>
-                          </div>
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="nofb"></i><div><b>未回关</b><span>我关注了 TA，TA 没关注我</span></div></div>
-                            <input type="color" class="rel-color" data-c="nofb">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="nofb"><i></i></label>
-                          </div>
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="followme"></i><div><b>关注我</b><span>TA 关注了我，我没关注 TA</span></div></div>
-                            <input type="color" class="rel-color" data-c="followme">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="followme"><i></i></label>
-                          </div>
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="none"></i><div><b>无关注</b><span>互相都没有关注</span></div></div>
-                            <input type="color" class="rel-color" data-c="none">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="none"><i></i></label>
-                          </div>
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="self"></i><div><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div></div>
-                            <input type="color" class="rel-color" data-c="self">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="self"><i></i></label>
-                          </div>
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="partial"></i><div><b>部分已知</b><span>只回来一侧关系时按已知侧显示「已关注 / 关注了我 / 未关注 / 未关注我」，不猜另一侧</span></div></div>
-                            <input type="color" class="rel-color" data-c="partial">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="partial"><i></i></label>
-                          </div>
-                          <div class="rel-row">
-                            <div class="rel-info"><i class="rel-dot" data-c="unknown"></i><div><b>未识别</b><span>X 这次没带关系字段时显示灰色「未识别」，避免头像留白；绝不推断成「无关注」</span></div></div>
-                            <input type="color" class="rel-color" data-c="unknown">
-                            <label class="sw sm"><input type="checkbox" class="rel-on" data-c="unknown"><i></i></label>
-                          </div>
-                        </div>
-                        <p class="note" id="relStats">已识别：读取中…</p>
-                      </div>
-                    </div>
+          <h2>关系梳理</h2>
+          <p class="gdesc">互关 / 未回关检测与批量取关：一次扫描立刻分类，全部在本页显示，结果只存本机。</p>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>账号情报：基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>关系梳理：启用开关</b><span>默认关 · 纯后台检测，X 页面上无任何按钮</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>启用账号情报</b><span>总开关：关闭后不再插入任何账号情报元素</span></div>
-                          <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>粉丝数徽标</b><span>每个账号旁直接显示粉丝数（信息流 / 关注列表 / 粉丝列表）</span></div>
-                          <label class="sw"><input type="checkbox" id="flFollowerBadge"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>按粉丝量分级配色</b><span>徽标按粉丝量级切换底色：万 / 十万 / 百万…</span></div>
-                          <label class="sw"><input type="checkbox" id="flTierColors"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>显示粉丝/关注比</b><span>徽标里附带 粉丝数 ÷ 关注数</span></div>
-                          <label class="sw"><input type="checkbox" id="flShowRatio"><i></i></label>
-                        </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>账号情报：悬停卡与淡化（高级 🔒Pro）</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
-                          <label class="sw"><input type="checkbox" id="flHoverCard"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>卡片显示字段</b><span>勾选的字段才在悬停卡显示</span></div>
-                          <div class="chips">
-                            <label class="chip"><input type="checkbox" id="flCard-followers">粉丝</label>
-                            <label class="chip"><input type="checkbox" id="flCard-following">关注</label>
-                            <label class="chip"><input type="checkbox" id="flCard-ratio">粉丝/关注比</label>
-                            <label class="chip"><input type="checkbox" id="flCard-tweets">推文数</label>
-                            <label class="chip"><input type="checkbox" id="flCard-created">注册</label>
-                            <label class="chip"><input type="checkbox" id="flCard-engagement">互动率</label>
-                            <label class="chip"><input type="checkbox" id="flCard-delta">近1天（粉丝变化）</label>
-                            <label class="chip"><input type="checkbox" id="flCard-domain">内容方向</label>
-                          </div>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>本地记录粉丝数变化</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
-                          <label class="sw"><input type="checkbox" id="flHistory"><i></i></label>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>列表淡化低质账号</b><span>在关注 / 粉丝列表里把疑似互粉号、低活跃号调淡</span></div>
-                          <label class="sw"><input type="checkbox" id="flDimLowQuality"><i></i></label>
-                        </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>账号情报：布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
-                          <select id="flLayout">
-                            <option value="below">单独一行（默认）</option>
-                            <option value="auto">自动换行（挤了就换行）</option>
-                            <option value="inline">行内展示</option>
-                          </select>
-                        </div>
-                        <div class="row">
-                          <div class="lab"><b>最多显示标签数</b><span>0 = 只显示粉丝数，不显示任何标签</span></div>
-                          <select id="flMaxTags">
-                            <option value="0">0（只显示粉丝数）</option>
-                            <option value="1">1 个</option>
-                            <option value="2">2 个</option>
-                            <option value="3">3 个（默认）</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>账号情报：标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
-                          <div class="chips">
-                            <label class="chip"><input type="checkbox" id="flTag-relation">互关/关注你</label>
-                            <label class="chip"><input type="checkbox" id="flTag-bigV">大V</label>
-                            <label class="chip"><input type="checkbox" id="flTag-farm">疑似互粉号</label>
-                            <label class="chip"><input type="checkbox" id="flTag-newAcct">新号</label>
-                            <label class="chip"><input type="checkbox" id="flTag-oldAcct">老号</label>
-                            <label class="chip"><input type="checkbox" id="flTag-engaged">高互动</label>
-                            <label class="chip"><input type="checkbox" id="flTag-lowActive">低活跃</label>
-                          </div>
-                        </div>
-                        <p class="note">判定口径：新号 = 注册不足 90 天，老号 = 注册超过 8 年（按账号注册日期计算）。</p>
-                        <div class="row">
-                          <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
-                          <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>
-                        </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>账号情报：内容方向词典 🔒Pro</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
-                        <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🔗</span><div class="tt"><b>关系手帐：启用开关</b><span>默认关 · 纯后台检测，X 页面上无任何按钮</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>启用关系手帐</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
+                          <div class="lab"><b>启用关系梳理</b><span><b>默认关</b>。本功能纯后台运行，<b>X 页面上不会显示任何按钮或浮窗</b>；一切操作与结果都在这个页面。开启后需保持至少一个 X 标签页登录，点「开始检测」才会借页面登录态读取关注与粉丝列表</span></div>
                           <label class="sw"><input type="checkbox" id="mutualTracker"><i></i></label>
                         </div>
                         <p class="note">检测会带你的页面登录态调用 X 自己的 GraphQL <code>Following</code> / <code>Followers</code> 接口翻页（几千人约几十次请求，可能触发 X 限流；翻页之间有间隔、429 自动按 X 给的重置时间等待、可随时停止）。结果只存本机 <code>chrome.storage.local</code>，不上传、不遥测。<b>批量取关是写操作</b>：只取关你勾选的人，二次确认 + 每次间隔 <b>5–15 秒随机</b>（温和模式 8–20 秒，不打固定节拍）+ <b>执行顺序打乱</b>（不按列表顺序挨个来）+ 随时可停 + 连续失败 3 次自动停，走 X 的 <code>friendships/destroy.json</code>。关闭本开关后相关请求全部停止。</p>
@@ -517,7 +517,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">▶</span><div class="tt"><b>关系手帐：检测与结果</b><span>一次扫描 · 立刻分类 · 全部在本页显示</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">▶</span><div class="tt"><b>关系梳理：检测与结果</b><span>一次扫描 · 立刻分类 · 全部在本页显示</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="btns" style="margin-top:0">
                           <button type="button" class="btn primary" id="mutScan">开始检测</button>
@@ -642,10 +642,10 @@
                     </div>
         </div>
 
-        <!-- ============ 组：媒体备份 ============ -->
+        <!-- ============ 组：媒体下载 ============ -->
         <div class="group" id="g-bk" hidden>
-          <h2>媒体备份</h2>
-          <p class="gdesc">全功能媒体备份：单推一键备份、批量下载（自动滚动收集 + 条件筛选）、zip 打包、数据表格导出。无登录、无次数限制，全部本地。</p>
+          <h2>媒体下载</h2>
+          <p class="gdesc">全功能媒体下载：单推一键下载、批量下载（自动滚动收集 + 条件筛选）、zip 打包、数据表格导出。无登录、无次数限制，全部本地。</p>
 
           <div class="card">
                       <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选下载）</span></div><i class="chev"></i></div>
@@ -666,10 +666,10 @@
                     </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">⬇</span><div class="tt"><b>入口与界面</b><span>在哪里触发备份</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">⬇</span><div class="tt"><b>入口与界面</b><span>在哪里触发下载</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
-                <div class="lab"><b>推文工具栏「⬇」按钮</b><span>点一下备份该推文的全部图片原图 + 最高码率视频</span></div>
+                <div class="lab"><b>推文工具栏「⬇」按钮</b><span>点一下下载该推文的全部图片原图 + 最高码率视频</span></div>
                 <label class="sw"><input type="checkbox" id="bkBtn"><i></i></label>
               </div>
               <div class="row">
@@ -714,7 +714,7 @@
                 <label class="sw"><input type="checkbox" id="bkThumb"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>跳过历史已下载</b><span>按媒体地址去重，重复备份不会重复下载</span></div>
+                <div class="lab"><b>跳过历史已下载</b><span>按媒体地址去重，重复下载不会重复下载</span></div>
                 <label class="sw"><input type="checkbox" id="bkSkipDl"><i></i></label>
               </div>
               <div class="row">
@@ -741,7 +741,7 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">🕘</span><div class="tt"><b>下载历史</b><span>已备份的媒体记录，支持筛选与导出</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🕘</span><div class="tt"><b>下载历史</b><span>已下载的媒体记录，支持筛选与导出</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="btns" style="margin-bottom:8px;">
                 <input type="text" id="bkHistQ" class="txt" placeholder="按用户/文件/推文ID筛选" style="width:200px">
@@ -763,7 +763,7 @@
         <!-- ============ 组：推文归档（v1.9.99 独立分区）============ -->
         <div class="group" id="g-arc" hidden>
           <h2>推文归档</h2>
-          <p class="gdesc">把本人的原创主贴导出为 HTML / Markdown / CSV，长期保存或打印。与「媒体备份」不同——这里归档的是文字内容（含纯文字推文），转推不收录；全部在本页操作，X 页面不会有任何归档按钮。</p>
+          <p class="gdesc">把本人的原创主贴导出为 HTML / Markdown / CSV，长期保存或打印。与「媒体下载」不同——这里归档的是文字内容（含纯文字推文），转推不收录；全部在本页操作，X 页面不会有任何归档按钮。</p>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">📝</span><div class="tt"><b>原创推文归档</b><span>把本人原创主贴导出为 HTML / Markdown / CSV，长期保存或打印</span></div><i class="chev"></i></div>
@@ -1037,7 +1037,7 @@
                 <button type="button" class="btn primary" id="licActivate">激活</button>
                 <button type="button" class="btn" id="licClear">清除许可证</button>
               </div>
-              <p class="note">定价：年付 ¥88 / $15，终身 ¥288 / $49。Pro 解锁：关系手帐全量结果与筛选星标、批量取关不限量、媒体批量不限量与 zip 分卷、CSV 导出、海报去署名、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
+              <p class="note">定价：年付 ¥88 / $15，终身 ¥288 / $49。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、媒体批量不限量与 zip 分卷、CSV 导出、海报去署名、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
             </div>
           </div>
         </div>

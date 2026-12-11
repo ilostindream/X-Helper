@@ -9,7 +9,7 @@ importScripts('i18n-core.js'); // i18n v1.9.127：SW 里先加载词典与语言
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const KEY = 'xam_data_v1';
 const META_KEY = 'xam_meta_v1';
-const MUTUAL_KEY = 'xam_mutual_v1';   // 关系手帐：互关基线 / 快照 / 取关记录
+const MUTUAL_KEY = 'xam_mutual_v1';   // 关系梳理：互关基线 / 快照 / 取关记录
 const BRIDGE_KEY = 'xam_bridge_v1';   // 网站联动：配对令牌（只存本地，永不打印/外传给页面）
 let writeChain = Promise.resolve();
 
@@ -209,7 +209,7 @@ async function mergeMetaIntoStorage(delta) {
   await chrome.storage.local.set({ [META_KEY]: out });
 }
 
-/* v1.9.111：关系手帐写入的乐观锁合并。旧版整包替换：两个标签页各持一份旧快照时，
+/* v1.9.111：关系梳理写入的乐观锁合并。旧版整包替换：两个标签页各持一份旧快照时，
  * 后保存的会把先保存的增量（扫描结果、取关记录）整包冲掉。
  * 规则：写入方带上它加载时的 savedAt（base）。base 与盘上一致 → 无冲突，整包替换
  * （删除语义原样保留，取关判定依赖的 following 差分不被并集污染）。
@@ -397,7 +397,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
     return true;
   }
 
-  /* ---------- 媒体备份 ---------- */
+  /* ---------- 媒体下载 ---------- */
 
   if (msg.type === 'xam_bk_download' && typeof msg.url === 'string') {
     if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: t('只允许下载 X 媒体域名（twimg.com）的文件') }); return true; }
@@ -469,8 +469,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
     return true;
   }
 
-  /* ---------- 关系手帐：基线 / 快照 / 取关记录（v1.9.69）----------
-   * 单一 key 整包读写；只有关系手帐模块写，边界清晰。仍排进 writeChain，
+  /* ---------- 关系梳理：基线 / 快照 / 取关记录（v1.9.69）----------
+   * 单一 key 整包读写；只有关系梳理模块写，边界清晰。仍排进 writeChain，
    * 避免与统计页在存储层交错（虽然不同 key，统一排队更稳）。
    * 读取用 chrome.storage.local.get 直接回，写入走串行链。 */
   if (msg.type === 'xam_mutual_get') {
@@ -520,7 +520,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
   return;
 });
 
-/* ---------- 媒体备份：存储与 zip ---------- */
+/* ---------- 媒体下载：存储与 zip ---------- */
 
 const BK_HISTORY_KEY = 'xam_bk_history_v1';
 const BK_CACHE_KEY = 'xam_bk_tweets_v1';

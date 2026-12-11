@@ -93,7 +93,7 @@
       fc: followersOf(ur),
       rel: relOf(ur),
       views: viewsOf(t),
-      // —— 媒体备份 ——
+      // —— 媒体下载 ——
       media: mediaOf(L),
       counts: countsOf(L, t),
       txt: typeof L.full_text === 'string' ? L.full_text : '',
@@ -414,12 +414,12 @@
       const p = origFetch.apply(this, arguments);
       try {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
-        // v1.9.73：在页面真实请求上观测 bearer / Following 模板，供关系手帐解析
+        // v1.9.73：在页面真实请求上观测 bearer / Following 模板，供关系梳理解析
         // queryId + features。原 mutObserve 只定义未调用，是死代码，导致 features 传空 {}。
         if (url && API_RE.test(url)) {
           mutObserve(url, (init && init.headers) || (input && input.headers));
         }
-        // v1.9.70：关系手帐与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
+        // v1.9.70：关系梳理与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
         // bearer / queryId 全部在用户点「开始检测」后由 mutScan 自主发现。
         if (API_RE.test(url)) {
           p.then((res) => {
@@ -615,7 +615,7 @@
     }, 300);
   }, true);
 
-  /* v1.9.111：编辑器/粘贴配置通道同样加会话口令（与关系手帐同机制）：
+  /* v1.9.111：编辑器/粘贴配置通道同样加会话口令（与关系梳理同机制）：
    * content.js 在 document_start 即生成随机 nonce 并经 PF_CFG 的 armcfg 消息注册
    * （first-arm-wins），配置变更与 clear 命令都必须带同一 nonce。旧版任何页面脚本
    * 都能伪造 clear 清空用户草稿、或静默关掉粘贴排版。 */
@@ -642,7 +642,7 @@
     post({ source: ED_RES, reqId: d.reqId, ok: ok, err: err });
   });
 
-  /* ==================== 关系手帐：MAIN world 主动通道（v1.9.69） ====================
+  /* ==================== 关系梳理：MAIN world 主动通道（v1.9.69） ====================
    * 「谁取关了我 / 互关检测」必须遍历自己的 Following 列表，X 的懒加载无法靠被动
    * 截获覆盖全部，因此这里提供一条**仅在用户点「开始检测」后才激活**的主动通道。
    * 与被动统计严格隔离：
@@ -1647,7 +1647,7 @@
 
   // 拉一份列表（Following 或 Followers）：自带翻页 / 退避 / queryId 重发现 / 可停止
   async function mutFetchList(op, note) {
-    // v1.9.81：把「页面显示的总数」一并带回上层。关系手帐出现「某两类恒为 0」时，
+    // v1.9.81：把「页面显示的总数」一并带回上层。关系梳理出现「某两类恒为 0」时，
     // 第一件要判断的事就是「列表到底读全了没有」，没有总数就只能靠猜。
     const shown = mutListTotal(op);
     let r = await mutFetchListPage(op, note, shown, false);

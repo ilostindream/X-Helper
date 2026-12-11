@@ -4,6 +4,22 @@
 
 > 剪枝说明（2026-12-06）：更早条目已移出至本地审计归档 `audit-2026-12-06/pruned/x-helper-plugin/CHANGELOG-history.md`。此处保留当前版 v1.9.127、现行回归测试断言所需的 v1.9.109–v1.9.126 顺序链条目，以及仍被通过中测试按关键词断言的 v1.9.51/52/53/56/57/58/62/64/65/81/88 条目。
 
+## v1.9.140 — 「媒体备份」改名为「媒体下载」
+
+- 设置组名、卡片、弹窗、i18n 三语（en Media Download、ja メディアダウンロード）、README/STORE 与 monetization 功能名里的「媒体备份」全量改为「媒体下载」，单推/批量等相关标签同步；内部文件名 backup.js、功能 id single-media-backup、开关 id 与数据不变，历史条目保留原名。
+- 顺修 i18n 词条错位：「全不选」与媒体下载组说明的英/日译文此前互换，已各自归位。
+- 新增回归测试 `tests/test_v1_9_140_media_download_rename.js`。
+
+## v1.9.139 — 设置页重组：账号情报移入时间线组
+
+- 互关标记与账号情报五张设置卡从「关注关系」组移到「时间线」组，排在时间线情报卡之后（悬停卡本就在时间线上看）；原组只剩关系梳理两张卡，组名改「关系梳理」。开关 id、数据与行为不变；旧深链 `#g-fl` 改指向时间线组。
+- 新增回归测试 `tests/test_v1_9_139_settings_regroup.js`。
+
+## v1.9.138 — 「关系手帐」改名为「关系梳理」
+
+- 设置页、弹窗、i18n 三语、README/STORE 与 monetization 功能名里的「关系手帐」全量改为「关系梳理」（en Relationship Cleanup、ja 関係整理）；内部功能 id mutual-ledger、开关 id 与数据不变，历史条目保留原名。
+- 新增回归测试 `tests/test_v1_9_138_relationship_cleanup_rename.js`。
+
 ## v1.9.137 — 「用户透镜」改名为「账号情报」+ 质量标签判定说明
 
 - 设置页、弹窗、时间线悬停卡、tooltip、README/STORE 与 monetization 功能名里的「用户透镜」全量改为「账号情报」（en Account Intel、ja アカウント情報）；内部文件名 follower-lens、功能 id lens-basic/lens-advanced 与数据不变。

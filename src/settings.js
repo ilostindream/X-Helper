@@ -116,7 +116,7 @@
     bookmarkCount: false,     // 推文书签按钮旁显示书签数
     enterReply: false,        // 回复框里单独按 Enter 直接发送
     weiboForward: false,      // v1.9.67 时间线推文操作栏「微博」按钮：一键把正文转发到新浪微博（官方分享弹窗）
-    mutualTracker: false,     // v1.9.69 关系手帐（互关检测 / 谁取关了我 / 批量取关）：默认关；开启并点「开始检测」后会主动读 X 的 Following 接口，带登录态
+    mutualTracker: false,     // v1.9.69 关系梳理（互关检测 / 谁取关了我 / 批量取关）：默认关；开启并点「开始检测」后会主动读 X 的 Following 接口，带登录态
     bookmarkFolders: false,   // 悬停书签按钮弹出文件夹菜单（默认关：开启后会调用 X 接口，含写入）
     // 只看未关注（v1.9.39）：首页时间线只保留我未关注账号的推文（默认关）
     onlyUnfollowed: false,
@@ -136,7 +136,7 @@
       blacklistHandles: [],     // 黑名单账号
       customRules: []           // {id,type,field,severity,value}
     },
-    // 媒体备份
+    // 媒体下载
     bkFab: true,              // 时间线右侧悬浮批量下载按钮
     bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
     bkFolder: 'XAM-Media',    // 子文件夹（空 = 直接进浏览器下载目录）
@@ -353,7 +353,7 @@
       blacklistHandles: cfList(cfRaw.blacklistHandles).slice(0, 200),
       customRules: Array.isArray(cfRaw.customRules) ? cfRaw.customRules.slice(0, 100) : []
     };
-    // 媒体备份
+    // 媒体下载
     s.bkFab = s.bkFab !== false;
     s.bkBtn = s.bkBtn !== false;
     s.bkFolder = sanitizeFolder(s.bkFolder);

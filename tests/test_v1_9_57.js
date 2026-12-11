@@ -217,7 +217,7 @@ t('译文脚注显示实际耗时与来源', () => {
 t('本次为纯性能修复：权限、内容脚本段数、依赖均未变', () => {
   assert.strictEqual(manifest.content_scripts.length, 4);
   assert.ok(manifest.content_scripts[3].js.indexOf('src/translate.js') >= 0);
-  // 桌面版本就有 downloads（媒体备份用），本次不新增、也不移除任何权限
+  // 桌面版本就有 downloads（媒体下载用），本次不新增、也不移除任何权限
   assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
   assert.ok(manifest.host_permissions.every((h) => h.indexOf('translator') === -1), '不应新增翻译站点权限');
 });

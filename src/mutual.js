@@ -1,7 +1,7 @@
-/* X助手 —— 关系手帐引擎（v1.9.71 后台化重写）
+/* X助手 —— 关系梳理引擎（v1.9.71 后台化重写）
  *
  * 纯后台功能：本文件注入 X 页面只为借用页面登录态调用 X 自己的 GraphQL。
- * 页面上不显示任何按钮 / 浮窗 / 面板；入口与结果全部在扩展设置页「关系手帐」分组。
+ * 页面上不显示任何按钮 / 浮窗 / 面板；入口与结果全部在扩展设置页「关系梳理」分组。
  * 设置页通过 chrome.tabs.sendMessage 发指令，状态写 xam_mutual_v1 供设置页读取。
  *
  * 只有用户点「开始检测」才经 MAIN world 主动拉取
@@ -646,7 +646,7 @@
       setStatus(t('正在检测或补查中，等这一轮结束再补查本页…'));
       return false;
     }
-    if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return false; }
+    if (!enabled) { setStatus('请先在设置页开启「关系梳理」开关'); return false; }
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastDeep = '';
     setStatus(t('正在补查本页 ') + list.length + t(' 个账号的最后更新时间…') +
       (gentleOn ? '（温和模式，节奏放慢）' : ''));
@@ -660,7 +660,7 @@
     // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
     // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus(t('检测进行中…')); return; }
-    if (!enabled) { setStatus('请先在设置页开启「关系手帐」开关'); return; }
+    if (!enabled) { setStatus('请先在设置页开启「关系梳理」开关'); return; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
     // v1.9.89：温和模式开关随本轮检测走，改节奏不改范围
     gentleOn = !!(deepOpts && deepOpts.gentle);
@@ -714,7 +714,7 @@
   }
   async function runBulk(ids) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (bulking) return;
-    if (!enabled) { setStatus('请先在设置页开启「关系手帐」'); return; }
+    if (!enabled) { setStatus('请先在设置页开启「关系梳理」'); return; }
     if (!ST) await loadState();
     const list = shuffleIds((ids || []).filter((id) => ST.following[id] || ST.followers[id]));
     if (!list.length) { setStatus(t('请先勾选要取关的账号')); return; }
@@ -761,7 +761,7 @@
     return { ok: true, stopped: wasRunning };
   }
   async function unfollowSingle(id) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-    if (!enabled) { setStatus('请先在设置页开启「关系手帐」'); return; }
+    if (!enabled) { setStatus('请先在设置页开启「关系梳理」'); return; }
     if (!ST) await loadState();
     setStatus(t('取关中…'));
     const r = await unfollowOne(id);
@@ -774,7 +774,7 @@
     await saveState();
   }
   async function toggleStar(id) {
-    // v1.9.129：星标为 Pro（关系手帐全量 + 筛选/星标）
+    // v1.9.129：星标为 Pro（关系梳理全量 + 筛选/星标）
     if (!(window.XAM && window.XAM.License && window.XAM.License.isPro())) return;
     if (!ST) await loadState();
     if (ST.stars[id]) delete ST.stars[id]; else ST.stars[id] = 1;

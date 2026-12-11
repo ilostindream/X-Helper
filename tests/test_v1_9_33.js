@@ -298,11 +298,11 @@ t('options.js：所有 FL 控件都已绑定', () => {
   const names = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
   assert.strictEqual(names.length, 12, 'GROUP_NAMES 应有 12 项（v1.9.129 新增许可证组），实际 ' + names.length);
   assert.strictEqual(names[5], '推文归档', '第 6 项应为 推文归档');
-  assert.strictEqual(names[2], '关注关系', '第 3 项应为 关注关系（用户透镜 v1.9.119 并入此组）');
-  // 导航顺序：用户透镜 必须在 媒体备份 之前（紧跟时间线增强）
+  assert.strictEqual(names[2], '关系梳理', '第 3 项应为 关系梳理（v1.9.139 组名）');
+  // 导航顺序：用户透镜 必须在 媒体下载 之前（紧跟时间线增强）
   const iFl = optionsHtml.indexOf('href="#g-rel"');
   const iBk = optionsHtml.indexOf('href="#g-bk"');
-  assert.ok(iFl > -1 && iBk > -1 && iFl < iBk, '导航里 关注关系 应在 媒体备份 之前');
+  assert.ok(iFl > -1 && iBk > -1 && iFl < iBk, '导航里 关注关系 应在 媒体下载 之前');
 });
 
 console.log('\n[5] 版本与文案');

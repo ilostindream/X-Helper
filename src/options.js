@@ -303,7 +303,7 @@
   bindToggle('weiboForward', 'weiboForward');
   bindToggle('bookmarkCount', 'bookmarkCount');
   bindToggle('enterReply', 'enterReply');
-  // 媒体备份
+  // 媒体下载
   bindToggle('bkBtn', 'bkBtn');
   bindToggle('bkFab', 'bkFab');
   bindToggle('bkNsfw', 'bkNsfw');
@@ -1035,7 +1035,7 @@
     });
   });
 
-  /* ---------- 媒体备份：下载历史 ---------- */
+  /* ---------- 媒体下载：下载历史 ---------- */
 
   const BK_HISTORY_KEY = 'xam_bk_history_v1';
   let bkHist = {};                       // url → rec
@@ -1132,7 +1132,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '许可证', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增许可证组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '许可证', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增许可证组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {
@@ -1146,10 +1146,10 @@
     activate(i);
     history.replaceState(null, '', a.getAttribute('href'));
   }));
-  // 深链：从弹窗「关系手帐 → 设置」进来时直接定位到该分组
+  // 深链：从弹窗「关系梳理 → 设置」进来时直接定位到该分组
   const hashRaw = (location.hash || '').replace(/^#/, '');
-  // v1.9.119 分组重组前的旧深链兼容：增强→时间线、账号情报/关系手帐→关注关系
-  const HASH_ALIAS = { 'g-enh': 'g-tl', 'g-fl': 'g-rel', 'g-mut': 'g-rel' };
+  // 旧深链兼容：增强/账号情报→时间线、关系梳理→关系梳理组（v1.9.139 账号情报移入时间线组）
+  const HASH_ALIAS = { 'g-enh': 'g-tl', 'g-fl': 'g-tl', 'g-mut': 'g-rel' };
   const hash0 = HASH_ALIAS[hashRaw] || hashRaw;
   const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);
   activate(at0 >= 0 ? at0 : 0);
@@ -1382,7 +1382,7 @@
     loadArc();
   })();
 
-  /* ---------- v1.9.71 关系手帐：纯后台检测，结果在本页展示 ---------- */
+  /* ---------- v1.9.71 关系梳理：纯后台检测，结果在本页展示 ---------- */
   (function initMutualPanel() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const MUT_KEY = 'xam_mutual_v1';
     // v1.9.105：运行态单独一个小 key。取关倒计时只写它，不再每 2 秒整包写 MUT_KEY。
@@ -2373,7 +2373,7 @@
       const pro = licPro();
       document.querySelectorAll('.mut-filters input, .mut-bar button[data-period], #mutQuery').forEach((el) => {
         el.disabled = !pro;
-        el.title = pro ? '' : lockMsg(t('关系手帐筛选/星标'));
+        el.title = pro ? '' : lockMsg(t('关系梳理筛选/星标'));
       });
       const bar = document.querySelector('.mut-filters');
       if (bar) bar.style.opacity = pro ? '' : '0.55';
@@ -2521,7 +2521,7 @@
   /* ================= 网站联动（v1.9.126）=================
    * 配对与三类推送的指挥台。令牌在 background 里保管，本层只发指令、看结果：
    * 配对/推送走 chrome.runtime 消息（xam_bridge_*）；账号快照与限流自查要借
-   * X 页面的登录会话，广播 xam_bridge_cmd 找标签页（与关系手帐同款套路：
+   * X 页面的登录会话，广播 xam_bridge_cmd 找标签页（与关系梳理同款套路：
    * 无 tabs 权限，靠 content script 回 ping 定位）。判定与形状全在 BridgeCore。 */
   (function initBridgePanel() {
     const BC = window.XAM && window.XAM.BridgeCore;
@@ -2563,7 +2563,7 @@
       if (un) un.hidden = !paired;
       return paired;
     }
-    // 广播 ping 定位注入了 bridge.js 的 X 标签页（回包带 path 的优先，与手帐同口径）
+    // 广播 ping 定位注入了 bridge.js 的 X 标签页（回包带 path 的优先，与关系梳理同口径）
     function findXTab(cb) {
       try {
         chrome.tabs.query({}, (tabs) => {
@@ -2651,7 +2651,7 @@
       });
       const payload = BC.buildFollowbackPayload(st, '');
       if (!payload) {
-        setMsg(t('还没有检测结果可同步：请先到「关注关系 · 关系手帐」点一次「开始检测」，跑完再回来同步'));
+        setMsg(t('还没有检测结果可同步：请先到「关系梳理」组点一次「开始检测」，跑完再回来同步'));
         return;
       }
       setMsg(t('正在同步回关结果…'));
@@ -2708,7 +2708,7 @@
     if (pa) pa.addEventListener('click', () => doAnalytics(false));
     const ps = $('brgPushShadowban');
     if (ps) ps.addEventListener('click', doShadowban);
-    // 关系手帐卡里的同名入口：与本卡的「同步回关结果」共用同一条路径
+    // 关系梳理卡里的同名入口：与本卡的「同步回关结果」共用同一条路径
     const ms = $('mutSyncSite');
     if (ms) ms.addEventListener('click', doFollowback);
     refreshState().then((p) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}

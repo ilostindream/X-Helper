@@ -302,7 +302,7 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
   .content { padding: 20px 16px 60px; }
 }
 
-/* ===== v1.9.71 关系手帐（设置页内，纯后台） ===== */
+/* ===== v1.9.71 关系梳理（设置页内，纯后台） ===== */
 /* v1.9.103 操作通知栏：原来是浅灰 12px 小字，藏在按钮下面很难发现；
    改成带「操作通知」标签 + 左侧色条的状态面板，并按结果分色，扫一眼就知道发生了什么。 */
 .mut-status {

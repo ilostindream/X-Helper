@@ -28,10 +28,10 @@ function groupSlice(id, nextId) {
   const j = nextId ? html.indexOf('id="' + nextId + '"', i) : html.length;
   return html.slice(i, j > i ? j : html.length);
 }
-t('侧栏含 #g-art，位于关系手帐之后、媒体备份之前', () => {
+t('侧栏含 #g-art，位于关系手帐之后、媒体下载之前', () => {
   const nav = html.slice(html.indexOf('<nav id="nav">'), html.indexOf('</nav>'));
   const a = nav.indexOf('#g-rel'), b = nav.indexOf('#g-art'), c = nav.indexOf('#g-bk');
-  ok(a >= 0 && b > a && c > b, '侧栏顺序应为 关注关系 → 发帖工具 → 媒体备份（v1.9.119 关系手帐并入关注关系组）');
+  ok(a >= 0 && b > a && c > b, '侧栏顺序应为 关注关系 → 发帖工具 → 媒体下载（v1.9.119 关系手帐并入关注关系组）');
   ok(nav.includes('<i>✍️</i>发帖工具'), '侧栏文案缺失'); // v1.9.119 组名改为发帖工具
 });
 t('新组 g-art 存在且带标题', () => {

@@ -24,10 +24,10 @@
     return typeof s === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(s.trim());
   }
 
-  // 关系手帐状态（xam_mutual_v1 的整包）→ followback payload。
+  // 关系梳理状态（xam_mutual_v1 的整包）→ followback payload。
   // 没跑过检测（lastScanAt 为 0 或两份名单都空）返回 null，调用方据此提示，不许硬推。
   // 计数优先用 diag 里 X 报告的总数（名单被截断时它才是账号的真实规模），
-  // 没有 diag 时退回本地名单长度；互关数与未回关名单都按本地名单现算，口径与手帐页一致。
+  // 没有 diag 时退回本地名单长度；互关数与未回关名单都按本地名单现算，口径与关系梳理页一致。
   function buildFollowbackPayload(st, fallbackHandle) {
     if (!st || typeof st !== 'object') return null;
     if (!st.lastScanAt) return null;
@@ -46,7 +46,7 @@
       if (!u) continue;
       if (u.followedBy === true) mutual++;
       else if (u.followedBy === false) {
-        // 明确未回关才算；followedBy 读不到（null）不猜，与手帐分类口径一致
+        // 明确未回关才算；followedBy 读不到（null）不猜，与关系梳理分类口径一致
         const h = String(u.handle || '').replace(/^@/, '');
         if (!h) continue;
         notback.push({ handle: h, name: String(u.name || ''), avatar_url: String(u.avatar || '') });

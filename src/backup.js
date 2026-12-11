@@ -1,7 +1,7 @@
-/* X助手 —— 媒体备份模块
+/* X助手 —— 媒体下载模块
  *
  * 全功能集（无登录、无每日次数限制，全部本地）：
- *  · 单推备份按钮：下载该推文全部图片原图 + 最高码率视频（+缩略图）
+ *  · 单推下载按钮：下载该推文全部图片原图 + 最高码率视频（+缩略图）
  *  · 批量下载悬浮窗：自动滚动收集 → 按条件筛选（日期/点赞/浏览/转发/评论/关键词/前 N 条）
  *    → 下载队列（并发+间隔防 429）→ 可选 zip 分卷打包 → 推文数据表格 CSV
  *  · 搜索页模式：按日期范围构造 from:user since:until: 搜索页收集更早的帖子
@@ -18,7 +18,7 @@
   window.__xamBackup = true;
 
   // v1.9.129 许可证门控：免费版媒体批量每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
-  // 单推备份（免费）不受影响。判定全在 license-core.js。
+  // 单推下载（免费）不受影响。判定全在 license-core.js。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
   const SRC = '__XAM_TWEETS__';
@@ -278,7 +278,7 @@
   const engine = {
     queue: [], running: 0, concurrency: 2, delay: 600,
     onDone: null, onItem: null, stopped: false,
-    busy: false,                   // v1.9.110：单条备份与批量下载共用引擎，占用标记防互相冲掉队列/回调
+    busy: false,                   // v1.9.110：单条下载与批量下载共用引擎，占用标记防互相冲掉队列/回调
     results: []                    // {ok, rec} 供历史落库
   };
 
@@ -319,7 +319,7 @@
     }
   }
 
-  /* ---------- 单推备份按钮 ---------- */
+  /* ---------- 单推下载按钮 ---------- */
 
   function tweetIdOf(art) {
     const links = art.querySelectorAll('a[href*="/status/"]');
@@ -357,8 +357,8 @@
     const btn = document.createElement('button');
     btn.className = 'xam-bk-btn';
     btn.type = 'button';
-    btn.setAttribute('aria-label', t('备份这条推文的媒体'));
-    globalThis.XAM?.tooltip?.setText(btn, t('备份这条推文的媒体（原图/视频）'));
+    btn.setAttribute('aria-label', t('下载这条推文的媒体'));
+    globalThis.XAM?.tooltip?.setText(btn, t('下载这条推文的媒体（原图/视频）'));
     btn.textContent = '⬇';
     btn.style.cssText = 'background:none;border:none;cursor:pointer;color:rgb(113,118,123);' +
       'font-size:13px;line-height:1;padding:8px;border-radius:9999px;user-select:none;';
@@ -399,7 +399,7 @@
       if (!items.length) { toast(t('这条推文的媒体还没加载到缓存，请滚动到它出现后再试（视频数据只能来自接口截获）')); return; }
     }
     if (!items.length) { toast(t('这条推文没有图片或视频')); return; }
-    if (engine.busy) { toast(t('有下载任务正在进行，等它完成再备份单条')); return; }
+    if (engine.busy) { toast(t('有下载任务正在进行，等它完成再下载单条')); return; }
     engine.busy = true;
     engine.results = []; engine.stopped = false; engine.onDone = null;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
@@ -409,13 +409,13 @@
     let okN = 0, failN = 0, skipN = 0;
     engine.onItem = (item, st) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (st === 'ok') okN++; else if (st === 'skip') skipN++; else failN++;
-      toast(t('备份中 ') + (okN + skipN + failN) + '/' + total + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''), 1500);
+      toast(t('下载中 ') + (okN + skipN + failN) + '/' + total + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''), 1500);
     };
     engine.onDone = () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       engine.busy = false;
       const recs = engine.results.filter((r) => r.ok).map((r) => r.rec);
       saveHistory(recs);
-      toast(t('备份完成：成功 ') + okN + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''));
+      toast(t('下载完成：成功 ') + okN + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''));
     };
     pump();
   }
@@ -453,7 +453,7 @@
       'font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;';
     panel.innerHTML = [
       '<div style="padding:12px 14px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;">',
-      t('  <span>⬇ 媒体批量备份</span>'),
+      t('  <span>⬇ 媒体批量下载</span>'),
       '  <span id="bkClose" style="cursor:pointer;opacity:.5;font-size:16px;">×</span>',
       '</div>',
       '<div style="padding:0 14px 14px;display:grid;grid-gap:8px;">',
@@ -499,7 +499,7 @@
     fab = document.createElement('button');
     fab.className = 'xam-bk-fab';
     fab.type = 'button';
-    globalThis.XAM?.tooltip?.setText(fab, t('X 媒体批量备份'));
+    globalThis.XAM?.tooltip?.setText(fab, t('X 媒体批量下载'));
     fab.textContent = '⬇';
     // 右侧垂直居中：右下角被「今日活跃」排行面板占用，放底部会被完全盖住
     fab.style.cssText = 'position:fixed;right:20px;bottom:112px;z-index:2147483646;width:44px;height:44px;' +
@@ -672,8 +672,8 @@
     run.phase = o.zip ? t('zip 打包中') : t('下载中');
     stat();
     // v1.9.110：占用检查必须在重置 engine.results 之前——否则批量一启动就先把
-    // 正在跑的单条备份已积累的结果清掉，它的历史会缺记录。
-    if (engine.busy) { toast(t('有单条备份正在进行，请稍候再开始批量下载')); run.phase = ''; stat(); return; }
+    // 正在跑的单条下载已积累的结果清掉，它的历史会缺记录。
+    if (engine.busy) { toast(t('有单条下载正在进行，请稍候再开始批量下载')); run.phase = ''; stat(); return; }
     engine.results = []; engine.stopped = false;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
@@ -737,7 +737,7 @@
       const pool = run.pool;
       exportCsv(Array.from(pool.values()));
     }
-    toast(t('备份完成：') + total + t(' 个文件') + (run.skipN ? t('（跳过 ') + run.skipN + '）' : '') + (run.failN ? t('，失败 ') + run.failN : ''));
+    toast(t('下载完成：') + total + t(' 个文件') + (run.skipN ? t('（跳过 ') + run.skipN + '）' : '') + (run.failN ? t('，失败 ') + run.failN : ''));
     setTimeout(() => { run.phase = ''; if (panel) stat(); }, 4000);
   }
 
