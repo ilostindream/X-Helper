@@ -52,17 +52,18 @@
         <!-- ============ 组：时间线 ============ -->
         <div class="group" id="g-tl">
           <h2>时间线</h2>
-          <p class="gdesc">刷时间线时的显示与过滤：徽章看动态、流速看热度，其余是过滤与备注。全部只作用于时间线，数据来自页面自身、不发额外请求。</p>
+          <p class="gdesc">刷时间线时的显示与过滤：时间线情报卡看动态与热度，其余是过滤与备注。全部只作用于时间线，数据来自页面自身、不发额外请求。</p>
 
           <div class="card open">
-                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>时间线徽章</b><span>作者名旁的小标签，一眼看到 TA 今 / 昨两天的动态</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">📇</span><div class="tt"><b>时间线情报卡</b><span>作者动态 + 推文热度，一眼看清这条推文值不值得停</span></div><i class="chev"></i></div>
                       <div class="card-bd">
+                        <div class="row"><div class="lab"><b>作者动态</b><span>作者名旁的小标签，一眼看到 TA 今 / 昨两天的动态</span></div></div>
                         <div class="row">
-                          <div class="lab"><b>显示徽章</b><span>关闭后时间线不再插入任何元素</span></div>
+                          <div class="lab"><b>显示作者动态</b><span>关闭后时间线不再插入任何元素</span></div>
                           <label class="sw"><input type="checkbox" id="showBadge"><i></i></label>
                         </div>
                         <div class="row sub-row">
-                          <div class="lab">徽章显示内容<span>开启「昨发」后显示为「今发 / 昨发」；粉丝数为千分位精确值</span></div>
+                          <div class="lab">动态显示内容<span>开启「昨发」后显示为「今发 / 昨发」；粉丝数为千分位精确值</span></div>
                           <div class="chips">
                             <label class="chip"><input type="checkbox" id="badgeShowYesterday">昨发</label>
                             <label class="chip"><input type="checkbox" id="badgeShowReply">评</label>
@@ -72,14 +73,9 @@
                         </div>
                         <p class="note">「昨发」= 昨天在你时间线里刷到的原创帖数，与「今发」同口径（<b>不是该账号全站发帖总数</b>），零额外请求。数据来自扩展跨天时自动保存的本地快照；昨天没开过扩展会显示「–」。想看某账号全站真实发帖数，可在 X 搜索框输入 <code>from:用户名 -filter:replies since:日期 until:日期</code> 手动查；X 的日期边界按自己的时区切，建议前后各放宽一天再自己核对。</p>
                         <div class="preview" id="badgePreview"></div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🔥</span><div class="tt"><b>流速勋章</b><span>推文右上角显示「每小时浏览量」，一眼看出正在升温的推文</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
+                        <div class="row"><div class="lab"><b>流速热度</b><span>推文右上角显示「每小时浏览量」，一眼看出正在升温的推文</span></div></div>
                         <div class="row">
-                          <div class="lab"><b>显示流速勋章</b><span>浏览量来自页面自己的数据，不发额外请求</span></div>
+                          <div class="lab"><b>显示流速热度</b><span>浏览量来自页面自己的数据，不发额外请求</span></div>
                           <label class="sw"><input type="checkbox" id="showHeat"><i></i></label>
                         </div>
                         <div class="preview">
@@ -94,13 +90,13 @@
                           <input type="number" id="heatHot" min="1" step="1" style="width:90px">
                         </div>
                         <div class="row">
-                          <div class="lab">徽章样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
+                          <div class="lab">热度样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
                           <select id="badgeStyle">
                             <option value="pill">胶囊实底</option>
                             <option value="classic">经典文字</option>
                           </select>
                         </div>
-                        <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停徽章可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
+                        <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停热度标记可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
                       </div>
                     </div>
 
@@ -119,7 +115,7 @@
                       <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤 🔒Pro</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>启用流速过滤</b><span>数据与流速勋章同源，不发额外请求</span></div>
+                          <div class="lab"><b>启用流速过滤</b><span>数据与时间线情报卡同源，不发额外请求</span></div>
                           <label class="sw"><input type="checkbox" id="rfOn"><i></i></label>
                         </div>
                         <div class="row col">
@@ -299,7 +295,7 @@
                             <option value="20">20 条</option>
                           </select>
                         </div>
-                        <p class="note">榜单随滚动自动更新（250ms 防抖）。点 ✕ 可临时关闭本次浏览，刷新页面或重新开启设置即恢复。等级图标含义见上方「流速勋章」。</p>
+                        <p class="note">榜单随滚动自动更新（250ms 防抖）。点 ✕ 可临时关闭本次浏览，刷新页面或重新开启设置即恢复。等级图标含义见上方「时间线情报卡」。</p>
                       </div>
                     </div>
 

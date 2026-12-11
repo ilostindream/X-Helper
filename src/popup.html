@@ -82,7 +82,7 @@
     <p class="stats" id="stats">已识别：读取中…</p>
   </section>
 
-  <!-- ============ 面板：流速榜（徽章阈值与样式 + 流速榜详情，合并布局） ============ -->
+  <!-- ============ 面板：流速榜（情报卡阈值与样式 + 流速榜详情，合并布局） ============ -->
   <section role="tabpanel" data-tab-panel="rank" data-active="0">
     <!-- v1.9.52：X 榜单（全站热点）快捷开关，与本页流速榜并列 -->
     <div class="card">
@@ -103,9 +103,9 @@
       <p class="fld-note">数据来自第三方公开榜单，不请求 X API、不上传本机数据。更多选项见「全部设置 → 时间线增强」。</p>
     </div>
 
-    <!-- 卡片一：徽章阈值与样式 -->
+    <!-- 卡片一：情报卡阈值与样式 -->
     <div class="card">
-      <div class="card-t">徽章阈值与样式</div>
+      <div class="card-t">情报卡阈值与样式</div>
       <div class="legend">
         <div class="lg-row"><span class="lg-ico">🌱</span><span class="lg-name">正常</span><span class="lg-th" id="lgNormal">&lt; 100/h</span></div>
         <div class="lg-row"><span class="lg-ico">🚀</span><span class="lg-name">飙升</span><span class="lg-th" id="lgRise">100 ~ 1k/h</span></div>
@@ -114,7 +114,7 @@
 
       <div class="row">
         <span class="tag" style="background:#f7931a">⚡</span>
-        <div class="info"><b>显示流速勋章</b><span>推文右上角显示平均每小时浏览量</span></div>
+        <div class="info"><b>显示流速热度</b><span>推文右上角显示平均每小时浏览量</span></div>
         <label class="sw"><input type="checkbox" id="qShowHeat"><i></i></label>
       </div>
 
@@ -124,7 +124,7 @@
       </div>
 
       <div class="fld1">
-        <label class="fld">🎓 徽章样式
+        <label class="fld">🎓 热度样式
           <select id="qBadgeStyle">
             <option value="pill">胶囊实底</option>
             <option value="classic">经典文字</option>

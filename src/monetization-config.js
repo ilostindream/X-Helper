@@ -14,7 +14,7 @@
     { id: 'today-panel',          name: '今日活跃面板',             tier: 'free' },
     { id: 'on-demand-sync',       name: '按需同步',                 tier: 'free' },
     { id: 'auto-complete',        name: '自动补全',                 tier: 'free' },
-    { id: 'speed-badge',          name: '流速勋章',                 tier: 'free' },
+    { id: 'speed-badge',          name: '时间线情报卡',                 tier: 'free' },
     { id: 'page-hot-rank',        name: '本页热点排行榜',           tier: 'free' },
     { id: 'x-rank',               name: 'X 榜单（全站热点）',       tier: 'free' },
     { id: 'mutual-mark',          name: '互关标记',                 tier: 'free' },
