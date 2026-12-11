@@ -565,6 +565,10 @@
 
   function composerRootOf(target) {
     try {
+      // v1.9.134：文章编辑页永不接管。这里的 paste 是文章导入的富文本注入
+      // （标题/加粗/列表），接管重建会把格式剥成纯文本 div；本功能只服务发帖框。
+      const path = (typeof location !== 'undefined' && location.pathname) || '';
+      if (/^\/(compose\/articles|articles)(\/|$)/.test(path)) return null;
       const r = target && target.closest ? target.closest('[contenteditable="true"]') : null;
       if (!r || r.isContentEditable !== true) return null;
       const role = r.getAttribute('role') || '';

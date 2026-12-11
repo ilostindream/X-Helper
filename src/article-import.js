@@ -26,8 +26,8 @@
   function inline(s) {
     s = esc(s);
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
     s = s.replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<em>$2</em>');
     s = s.replace(/~~([^~]+)~~/g, '<s>$1</s>');
     s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
@@ -83,9 +83,33 @@
       }
       if (/^\s*([-*+]|\d+[.、)])\s+/.test(line)) {
         const ordered = /^\s*\d+[.、)]/.test(line);
+        const itemRe = ordered ? /^\s*(\d+)[.、)]\s+/ : /^\s*[-*+]\s+/;
         const items = [];
-        while (i < lines.length && /^\s*([-*+]|\d+[.、)])\s+/.test(lines[i])) {
-          items.push(lines[i].replace(/^\s*([-*+]|\d+[.、)])\s+/, ''));
+        let prevNum = 0;
+        // v1.9.134：松散列表（条目间空行）合并成一个列表，编号才不会每条重启为 1；
+        // 条目紧跟的续行（源稿折行）并入该条目，加粗标记跨折行也不丢。
+        while (i < lines.length) {
+          const m = lines[i].match(itemRe);
+          if (m) {
+            const num = ordered ? parseInt(m[1], 10) : 0;
+            if (ordered && items.length && num === 1 && prevNum > 1) break; // 编号重启 = 新列表
+            prevNum = num;
+            items.push(lines[i].replace(itemRe, ''));
+            i++;
+            continue;
+          }
+          if (isBlank(lines[i])) {
+            // 空行后还是同类条目（且编号不重启）才算同一松散列表
+            let j = i;
+            while (j < lines.length && isBlank(lines[j])) j++;
+            const nm = j < lines.length ? lines[j].match(itemRe) : null;
+            if (nm && !(ordered && parseInt(nm[1], 10) === 1 && prevNum > 1)) { i = j; continue; }
+            break;
+          }
+          if (/^(#{1,6})\s/.test(lines[i]) || /^\s*>/.test(lines[i]) || /^```/.test(lines[i]) ||
+              /^\s*\|/.test(lines[i]) || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i]) ||
+              /^\s*([-*+]|\d+[.、)])\s+/.test(lines[i])) break;
+          items[items.length - 1] += lines[i].trim();
           i++;
         }
         const tag2 = ordered ? 'ol' : 'ul';
@@ -176,6 +200,14 @@
   } catch (e) {}
 
   function wait(ms) { return new Promise((res) => setTimeout(res, ms)); }
+  // v1.9.134：导入的合成 paste/beforeinput 打上与粘贴排版重派发相同的标记，
+  // inject.js 的 paste 接管见标记即放行，绝不把富文本段重建成纯文本 div
+  // （前几段标题字号/加粗丢失、短段却正常的根因）。
+  function markOwnPaste(ev) {
+    try { Object.defineProperty(ev, '__xamPasteFixed', { value: true }); }
+    catch (e) { try { ev.__xamPasteFixed = true; } catch (e2) {} }
+    return ev;
+  }
   function htmlToText(html) {
     const d = document.createElement('div');
     d.innerHTML = html;
@@ -232,7 +264,7 @@
       const dt = new DataTransfer();
       dt.setData('text/html', html);
       dt.setData('text/plain', text);
-      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+      ed.dispatchEvent(markOwnPaste(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true })));
       await wait(500);
       if ((ed.innerText || '').length > before + 30) return true;
     } catch (e) { log(t('paste 段异常：') + e.message); }
@@ -240,7 +272,7 @@
       const dt2 = new DataTransfer();
       dt2.setData('text/html', html);
       dt2.setData('text/plain', text);
-      ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt2, bubbles: true, cancelable: true, composed: true }));
+      ed.dispatchEvent(markOwnPaste(new InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt2, bubbles: true, cancelable: true, composed: true })));
       await wait(500);
       if ((ed.innerText || '').length > before + 30) return true;
     } catch (e) { log(t('beforeinput 段异常：') + e.message); }
@@ -257,7 +289,7 @@
     try {
       const dt = new DataTransfer();
       dt.items.add(file);
-      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }));
+      ed.dispatchEvent(markOwnPaste(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true })));
     } catch (e) { return false; }
     for (let k = 0; k < 16; k++) {
       await wait(500);

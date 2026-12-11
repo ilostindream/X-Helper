@@ -36,12 +36,23 @@
     const m = String(plain == null ? '' : plain).match(/[\r\n]/g);
     return m ? m.length : 0;
   }
+  // v1.9.134：富文本语义标签（标题/加粗/列表/引用/链接…）。带这类标签的
+  // text/html 本身就是排版，接管重建只会把格式剥光，永远放行。
+  const RICH_RE = /<(?:h[1-6]|strong|b|em|i|a|li|ul|ol|blockquote|pre|code|s|u)\b/i;
+  function hasRichHtml(html) { return RICH_RE.test(String(html == null ? '' : html)); }
+  function textLineCount(plain) {
+    return String(plain == null ? '' : plain).split(/\r\n?|\n/)
+      .filter((l) => l.trim()).length;
+  }
 
   /* 是否接管这次 paste。触发条件刻意收窄，任何一项不满足都完全放行（不更糟）：
    *  - 设置关 / 已是我们重派发的事件 / 事件已被别人处理 / 目标不是 X 编辑框 → 放行
    *  - 粘贴的是图片或文件 → 放行（绝不能破坏媒体粘贴）
    *  - 纯文本没有换行 / 超长 → 放行（没有可修的排版）
-   *  - 剪贴板自带的 text/html 已含足够块级标签 → 放行（富文本，别覆盖）
+   *  - 剪贴板自带的 text/html 带富文本语义标签 → 放行（标题/加粗/列表就是排版本身）
+   *  - 自带 HTML 的块数够表达有字行数 → 放行。注意不能拿块数跟原始换行数比：
+   *    innerText 块间是 \n\n，换行数恒为块数的近两倍，多块富文本会被误判成
+   *    「块不够」而接管剥格式（v1.9.134 文章导入前几段标题/加粗丢失的根因）。
    */
   function shouldFix(o) {
     if (!o || o.enabled === false || o.fixed || o.defaultPrevented || !o.isComposer) return false;
@@ -50,7 +61,8 @@
     const plain = String(o.plain == null ? '' : o.plain);
     const nl = newlineCount(plain);
     if (!nl || plain.length > MAX_LEN) return false;
-    if (o.html && blockCount(o.html) >= nl) return false;
+    if (o.html && hasRichHtml(o.html)) return false;
+    if (o.html && blockCount(o.html) >= textLineCount(plain)) return false;
     return true;
   }
 
@@ -62,6 +74,8 @@
     blockCount: blockCount,
     hasBlockHtml: hasBlockHtml,
     newlineCount: newlineCount,
+    hasRichHtml: hasRichHtml,
+    textLineCount: textLineCount,
     shouldFix: shouldFix
   };
 })();
