@@ -101,7 +101,7 @@ t('复选框绑定了 change 事件', () => {
 
 t('列表行会显示注册年月，便于核对', () => {
   assert.ok(/const regText = \(u\) =>/.test(opts), '缺少 regText');
-  assert.ok(/' · 注册 ' \+ d\.getFullYear\(\)/.test(opts), '行内没有注册时间');
+  assert.ok(/t\(' · 注册 '\) \+ d\.getFullYear\(\)/.test(opts), '行内没有注册时间');
   assert.ok(/regText\(u\)/.test(opts), 'regText 未被调用');
 });
 

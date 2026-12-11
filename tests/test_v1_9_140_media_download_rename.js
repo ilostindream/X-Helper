@@ -24,7 +24,9 @@ ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
 const userFacing = ['src/options.html', 'src/options.js', 'src/backup.js',
   'src/settings.js', 'src/monetization-config.js', 'src/i18n-core.js', 'STORE.md', 'docs/privacy.html'];
 for (const f of userFacing) {
-  ok(!read(f).includes('媒体备份') && !read(f).includes('媒体批量备份'), f + ' 无旧名');
+  // 更新说明译文里引用的旧名（「媒体备份」改名…）属历史条目，不算残留
+  const body = read(f).split('\n').filter((l) => !l.includes('改名「媒体下载」')).join('\n');
+  ok(!body.includes('媒体备份') && !read(f).includes('媒体批量备份'), f + ' 无旧名');
   ok(read(f).includes('媒体下载'), f + ' 有新名');
 }
 ok(read('src/options.html').includes('<h2>媒体下载</h2>'), '设置组名新名');
@@ -39,7 +41,8 @@ ok(read('src/backup.js').includes('媒体批量下载'), '批量面板新名');
 const i18n = read('src/i18n-core.js');
 ok(i18n.includes('"媒体下载": "Media Download"'), 'en 媒体下载');
 ok(i18n.includes('"媒体下载": "メディアダウンロード"'), 'ja 媒体下载');
-ok(!i18n.includes('Media backup') && !i18n.includes('media backup') && !i18n.includes('メディアバックアップ'), 'i18n 无旧译名');
+const i18nBody = i18n.split('\n').filter((l) => !l.includes('改名「媒体下载」')).join('\n');
+ok(!i18nBody.includes('Media backup') && !i18nBody.includes('media backup') && !i18nBody.includes('メディアバックアップ'), 'i18n 无旧译名');
 // 顺修错位：全不选与组说明译文各自归位
 ok(i18n.includes('"全不选": "Select none"'), 'en 全不选归位');
 ok(i18n.includes('"全不选": "すべて解除"'), 'ja 全不选归位');

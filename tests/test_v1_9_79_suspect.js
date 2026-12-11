@@ -100,7 +100,7 @@ t('受限标记在所有页签都优先展示（不再只在未回关页签）',
 });
 
 t('「账号受限」与「疑似封禁」区分显示', () => {
-  assert.ok(/u\.interstitial === 'suspended' \? '疑似封禁' : '账号受限'/.test(opts), '未区分封禁与受限');
+  assert.ok(/u\.interstitial === 'suspended' \? tt\('疑似封禁'\) : tt\('账号受限'\)/.test(opts), '未区分封禁与受限');
 });
 
 console.log('\n== 4. 解析层带上了判断依据 ==');

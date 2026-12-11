@@ -41,9 +41,10 @@ body {
   position: sticky; top: 0; height: 100vh;
   display: flex; flex-direction: column;
 }
-.brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 16px; }
-.brand img { width: 30px; height: 30px; border-radius: 8px; }
-.brand b { font-size: 15px; letter-spacing: .3px; }
+.brand { display: flex; align-items: center; padding: 2px 14px 16px 8px; }
+/* 网站同款字标：黑体 X-Helper + 右上蓝点，三语一致不翻译 */
+.wordmark { position: relative; display: inline-block; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--tx); }
+.wordmark::after { content: ""; position: absolute; top: 2px; right: -10px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
 .cap {
   font-size: 11px; color: var(--tx2); letter-spacing: 2px;
   padding: 6px 10px; text-transform: uppercase;
@@ -145,6 +146,16 @@ body {
   .intel-sub { background: rgba(29,155,240,.12); border-color: rgba(29,155,240,.3); }
   .intel-sub .row { border-bottom-color: rgba(29,155,240,.2); }
 }
+
+/* v1.9.141 账号情报小选项卡：样式与 chips 一致（胶囊描边、选中浅蓝底） */
+.intel-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.intel-tab {
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+  font-size: 12px; cursor: pointer; user-select: none; background: #fff;
+  font-family: inherit; color: var(--tx);
+}
+.intel-tab.on { background: rgba(29,155,240,.12); border-color: var(--blue); color: var(--blue-d); font-weight: 600; }
+.intel-tab:focus-visible { outline: 2px solid rgba(29,155,240,.55); outline-offset: 2px; }
 
 /* ---------- 行控件 ---------- */
 .row {
@@ -297,7 +308,7 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 
 @media (max-width: 760px) {
   .side { width: 64px; flex-basis: 64px; padding: 14px 8px; }
-  .brand b, .cap, .side-ft, #nav a i + * { display: none; }
+  .brand .wordmark, .cap, .side-ft, #nav a i + * { display: none; }
   #nav a { justify-content: center; }
   .content { padding: 20px 16px 60px; }
 }

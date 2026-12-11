@@ -1,5 +1,5 @@
 'use strict';
-/* v1.9.129 回归：Pro 许可证（离线 Ed25519 验签 + 免费额度门控）
+/* v1.9.129 回归：Pro 注册许可（离线 Ed25519 验签 + 免费额度门控）
  * 覆盖：版本同步 / license-core 真跑（合法年付·终身 / 过期 / 篡改 payload /
  *      签名错误 / 格式错误，用临时密钥对按签发工具同格式签名）/
  *      额度常量与 monetization-config 单一事实源一致 /
@@ -19,7 +19,7 @@ function t(name, fn) {
 }
 function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 
-console.log('v1.9.129 Pro 许可证（离线验签 + 门控）');
+console.log('v1.9.129 Pro 注册许可（离线验签 + 门控）');
 
 const lic = require(path.join(ROOT, 'src', 'license-core.js'));
 const cfg = require(path.join(ROOT, 'src', 'monetization-config.js'));
@@ -125,7 +125,7 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
     ok(main.indexOf('src/i18n-core.js') < main.indexOf('src/license-core.js'));
     ok(main.indexOf('src/license-core.js') < main.indexOf('src/content.js'));
   });
-  await t('设置页许可证卡片（录入/激活/清除/状态）', () => {
+  await t('设置页注册许可卡片（录入/激活/清除/状态）', () => {
     const h = R('src/options.html'), j = R('src/options.js');
     ok(h.includes('id="g-license"') && h.includes('id="licKey"') &&
        h.includes('id="licActivate"') && h.includes('id="licClear"') && h.includes('id="licStatus"'));

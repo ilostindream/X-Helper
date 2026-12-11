@@ -69,7 +69,7 @@ t('徽章是内联 SVG（不发请求、不依赖外部图片）', () => {
 console.log('\n== 2. 渲染落点：所有列表都走这一行 ==');
 
 t('列表行 @ID 后调用了 idBadge(u)', () => {
-  const m = /主页">@' \+ esc\(u\.handle \|\| u\.id\) \+ idBadge\(u\)/.test(opts);
+  const m = /主页">@'\) \+ esc\(u\.handle \|\| u\.id\) \+ idBadge\(u\)/.test(opts);
   assert.ok(m, '@ID 后没注入 idBadge');
 });
 

@@ -17,7 +17,7 @@
   if (window.__xamBackup) return;
   window.__xamBackup = true;
 
-  // v1.9.129 许可证门控：免费版媒体批量每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
+  // v1.9.129 注册许可门控：免费版媒体批量每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
   // 单推下载（免费）不受影响。判定全在 license-core.js。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
@@ -657,7 +657,7 @@
       ? window.XAM.License.mediaBatchLimit(licPro()) : 20;
     if (sorted.length > batchLimit) {
       toast(t('免费版媒体批量每批最多 ') + batchLimit + t(' 条，本批取最新 ') + batchLimit +
-        t(' 条；Pro 不限量（设置页「许可证」激活）'));
+        t(' 条；Pro 不限量（设置页「注册许可」激活）'));
       sorted = sorted.slice(0, batchLimit);
     }
     for (const tw of sorted) {

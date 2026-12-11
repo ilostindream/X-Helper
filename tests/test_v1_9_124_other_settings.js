@@ -44,7 +44,7 @@ t('书签两项在其他设置组内、发帖小工具内已无', () => {
   const art2 = html.slice(html.indexOf('<h2>发帖工具</h2>'), html.indexOf('<h2>媒体下载</h2>'));
   ok(!art2.includes('id="bookmarkFolders"') && !art2.includes('id="bookmarkCount"'), '发帖工具仍有书签项');
 });
-t('GROUP_NAMES 新顺序', () => ok(R('src/options.js').includes("'数据管理', '其他设置', '许可证', '关于'")));
+t('GROUP_NAMES 新顺序', () => ok(R('src/options.js').includes("'数据管理', '其他设置', '注册许可', '关于'")));
 t('侧栏新名与位置', () => {
   const nav = html.slice(html.indexOf('<nav id="nav">'), html.indexOf('</nav>'));
   ok(nav.includes('>其他设置</a>') && nav.indexOf('数据管理') < nav.indexOf('其他设置') && nav.indexOf('其他设置') < nav.indexOf('关于'), '侧栏不对');

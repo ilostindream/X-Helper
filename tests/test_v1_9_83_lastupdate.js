@@ -31,7 +31,7 @@ t('actText 输出「最后更新 YYYY-MM」', () => {
 });
 
 t('一条推文都没有时显示「从未发推」，不是空白', () => {
-  assert.ok(/u\.lastActive === 0\) return ' · 从未发推'/.test(opts), '0 应显示「从未发推」');
+  assert.ok(/u\.lastActive === 0\) return t\(' · 从未发推'\)/.test(opts), '0 应显示「从未发推」');
 });
 
 t('拼接顺序：注册时间 → 最后更新 → 往来', () => {

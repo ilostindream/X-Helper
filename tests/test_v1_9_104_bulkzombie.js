@@ -87,7 +87,7 @@ async function runStopCase(bulking, bulkStop, state) {
     const fn = slice(optSrc, "    mut('mutBulkStop').addEventListener('click'", "    mut('mutTabs')");
     assert.ok(/r && r\.ok === false/.test(fn), '未检查失败');
     assert.ok(/clearLocalBulking\(msg\)/.test(fn), '未清本地状态');
-    assert.ok(/setStatusText\('正在停止取关…'\)/.test(fn), '点击后没有即时反馈');
+    assert.ok(/setStatusText\(t\('正在停止取关…'\)\)/.test(fn), '点击后没有即时反馈');
     assert.ok(fn.indexOf('cmd({ cmd: \'stopBulk\' }, loadAndRender)') < 0, '旧的无反馈写法仍在');
   });
 

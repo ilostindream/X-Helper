@@ -10,7 +10,7 @@
 (() => {
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
-  // v1.9.129 许可证门控：账号情报高级（近 7 天粉丝变化 / 低质淡化 / 自定义方向词典）为 Pro，
+  // v1.9.129 注册许可门控：账号情报高级（近 7 天粉丝变化 / 低质淡化 / 自定义方向词典）为 Pro，
   // 基础徽标与标签免费。未激活时高级项按关闭处理，设置值本身不改。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const P = (window.XAM && window.XAM.FLParse) || null;

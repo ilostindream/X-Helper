@@ -13,8 +13,7 @@
     <!-- ============ 左侧导航 ============ -->
     <aside class="side">
       <div class="brand">
-        <img src="../icons/icon48.png" alt="">
-        <b>X助手</b>
+        <span class="wordmark" role="img" aria-label="X-Helper">X-Helper</span>
       </div>
       <div class="cap">设置</div>
       <nav id="nav">
@@ -28,7 +27,7 @@
         <a href="#g-tr"><i>🌐</i>推文翻译</a>
         <a href="#g-data"><i>💾</i>数据管理</a>
         <a href="#g-sync"><i>⚙️</i>其他设置</a>
-        <a href="#g-license"><i>🔑</i>许可证</a>
+        <a href="#g-license"><i>🔑</i>注册许可</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
       </nav>
       <div class="side-ft">所有数据仅存本机浏览器<br>即时保存 · 改完即生效<br><span id="verLine" style="opacity:.6">v—</span></div>
@@ -160,8 +159,17 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>账号情报：基本显示</b><span>粉丝数徽标与配色</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🔍</span><div class="tt"><b>账号情报</b><span>粉丝徽标 · 悬停详情卡 · 质量标签与内容方向</span></div><i class="chev"></i></div>
                       <div class="card-bd">
+                        <div class="intel-tabs" role="tablist">
+                          <button type="button" class="intel-tab on" role="tab" aria-selected="true" data-intel-tab="basic">基本显示</button>
+                          <button type="button" class="intel-tab" role="tab" aria-selected="false" data-intel-tab="hover">悬停卡与淡化</button>
+                          <button type="button" class="intel-tab" role="tab" aria-selected="false" data-intel-tab="layout">布局与数量</button>
+                          <button type="button" class="intel-tab" role="tab" aria-selected="false" data-intel-tab="tags">标签开关</button>
+                          <button type="button" class="intel-tab" role="tab" aria-selected="false" data-intel-tab="dict">内容方向词典</button>
+                        </div>
+                        <section class="intel-sub" role="tabpanel" data-intel-panel="basic">
+                        <div class="row"><div class="lab"><b>基本显示</b><span>粉丝数徽标与配色</span></div></div>
                         <div class="row">
                           <div class="lab"><b>启用账号情报</b><span>总开关：关闭后不再插入任何账号情报元素</span></div>
                           <label class="sw"><input type="checkbox" id="flEnabled"><i></i></label>
@@ -178,12 +186,9 @@
                           <div class="lab"><b>显示粉丝/关注比</b><span>徽标里附带 粉丝数 ÷ 关注数</span></div>
                           <label class="sw"><input type="checkbox" id="flShowRatio"><i></i></label>
                         </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>账号情报：悬停卡与淡化（高级 🔒Pro）</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
+                        </section>
+                        <section class="intel-sub" role="tabpanel" data-intel-panel="hover" hidden>
+                        <div class="row"><div class="lab"><b>悬停卡与淡化（高级 🔒Pro）</b><span>详情卡 / 列表淡化低质账号</span></div></div>
                         <div class="row">
                           <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
                           <label class="sw"><input type="checkbox" id="flHoverCard"><i></i></label>
@@ -209,12 +214,9 @@
                           <div class="lab"><b>列表淡化低质账号</b><span>在关注 / 粉丝列表里把疑似互粉号、低活跃号调淡</span></div>
                           <label class="sw"><input type="checkbox" id="flDimLowQuality"><i></i></label>
                         </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">📐</span><div class="tt"><b>账号情报：布局与数量</b><span>不遮挡时间、订阅按钮</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
+                        </section>
+                        <section class="intel-sub" role="tabpanel" data-intel-panel="layout" hidden>
+                        <div class="row"><div class="lab"><b>布局与数量</b><span>不遮挡时间、订阅按钮</span></div></div>
                         <div class="row">
                           <div class="lab"><b>徽标位置</b><span>below = 单独一行（默认，最稳）；auto = 头部太挤时自动换行；inline = 行内显示</span></div>
                           <select id="flLayout">
@@ -232,12 +234,9 @@
                             <option value="3">3 个（默认）</option>
                           </select>
                         </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🏷</span><div class="tt"><b>账号情报：标签开关</b><span>质量标签与内容方向，每个独立开关</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
+                        </section>
+                        <section class="intel-sub" role="tabpanel" data-intel-panel="tags" hidden>
+                        <div class="row"><div class="lab"><b>标签开关</b><span>质量标签与内容方向，每个独立开关</span></div></div>
                         <div class="row">
                           <div class="lab"><b>质量标签</b><span>互关 / 关注了你 / 大V / 高互动 / 低活跃 / 疑似互粉号 / 新号 / 老号</span></div>
                           <div class="chips">
@@ -255,14 +254,12 @@
                           <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
                           <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>
                         </div>
-                      </div>
-                    </div>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>账号情报：内容方向词典 🔒Pro</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
+                        </section>
+                        <section class="intel-sub" role="tabpanel" data-intel-panel="dict" hidden>
+                        <div class="row"><div class="lab"><b>内容方向词典 🔒Pro</b><span>你的词优先于内置词典</span></div></div>
                         <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
                         <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
+                        </section>
                       </div>
                     </div>
 
@@ -1020,22 +1017,22 @@
           </div>
         </div>
 
-        <!-- ============ 组：许可证 ============ -->
+        <!-- ============ 组：注册许可 ============ -->
         <div class="group" id="g-license" hidden>
-          <h2>许可证</h2>
+          <h2>注册许可</h2>
           <p class="gdesc">免费版包含绝大多数功能；Pro 解锁批量规模、导出与网站联动。AI 功能用你自己的 Key，永远免费。</p>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">🔑</span><div class="tt"><b>Pro 许可证</b><span>离线验签 · 不联网 · 不上传任何数据</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🔑</span><div class="tt"><b>Pro 注册许可</b><span>离线验签 · 不联网 · 不上传任何数据</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <div id="licStatus" class="mut-status is-info" role="status" aria-live="polite">正在读取许可证状态…</div>
+              <div id="licStatus" class="mut-status is-info" role="status" aria-live="polite">正在读取注册许可状态…</div>
               <div class="row">
-                <div class="lab"><b>输入许可证密钥</b><span>购买后收到的 XH1. 开头的完整密钥，粘贴后点「激活」</span></div>
+                <div class="lab"><b>输入注册密钥</b><span>购买后收到的 XH1. 开头的完整密钥，粘贴后点「激活」</span></div>
               </div>
               <textarea id="licKey" rows="3" spellcheck="false" placeholder="XH1.…" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
               <div class="btns">
                 <button type="button" class="btn primary" id="licActivate">激活</button>
-                <button type="button" class="btn" id="licClear">清除许可证</button>
+                <button type="button" class="btn" id="licClear">清除注册许可</button>
               </div>
               <p class="note">定价：年付 ¥88 / $15，终身 ¥288 / $49。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、媒体批量不限量与 zip 分卷、CSV 导出、海报去署名、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
             </div>

@@ -178,7 +178,7 @@
   /* ---------------- 以下为浏览器驱动（Node / vm 环境自动跳过） ---------------- */
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  // v1.9.129 许可证门控：文章导入为 Pro。未激活时按钮带锁标，点导入给出解锁引导，不静默失效。
+  // v1.9.129 注册许可门控：文章导入为 Pro。未激活时按钮带锁标，点导入给出解锁引导，不静默失效。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const DEF = { artEnabled: true, artUrl: 'https://xarticle.pages.dev/1/article.md', artImages: true, artCover: true };
   let cfg = { artEnabled: DEF.artEnabled, artUrl: DEF.artUrl, artImages: DEF.artImages, artCover: DEF.artCover };
@@ -791,7 +791,7 @@
     const proGuard = () => {
       if (licPro()) return true;
       const L = window.XAM && window.XAM.License;
-      log(L ? L.lockText(t('文章导入')) : t('🔒 文章导入为 Pro 功能，请在设置页「许可证」里激活'));
+      log(L ? L.lockText(t('文章导入')) : t('🔒 文章导入为 Pro 功能，请在设置页「注册许可」里激活'));
       return false;
     };
     panel.querySelector('#xam-art-go-url').addEventListener('click', async () => {

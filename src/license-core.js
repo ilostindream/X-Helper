@@ -1,4 +1,4 @@
-/* X助手 —— 许可证核心（v1.9.129）
+/* X助手 —— 注册许可核心（v1.9.129）
  *
  * 离线签名密钥，验证全程本地完成，零网络请求、零数据上传（见 docs/MONETIZATION.md §3）。
  * 密钥格式：XH1.<base64url(payload JSON)>.<base64url(Ed25519 签名)>
@@ -37,7 +37,7 @@
   }
   // 锁标引导文案一处实现、各门控点复用：说明是什么、去哪解锁，不静默失效。
   function lockText(featureName) {
-    return tt('🔒 「') + featureName + tt('」是 Pro 功能。在设置页「许可证」里输入密钥即可解锁（年付 ¥88/$15 · 终身 ¥288/$49）。');
+    return tt('🔒 「') + featureName + tt('」是 Pro 功能。在设置页「注册许可」里输入密钥即可解锁（年付 ¥88/$15 · 终身 ¥288/$49）。');
   }
 
   /* ---------- base64url / 字节工具 ---------- */
@@ -217,7 +217,7 @@
 
   /* ---------- 运行时状态（浏览器上下文） ----------
    * 密钥单独存 chrome.storage.local 的 xam_license_v1，不进 settings，
-   * 避免「数据管理」导出 JSON 时把许可证一并导出分享出去。
+   * 避免「数据管理」导出 JSON 时把注册许可一并导出分享出去。
    * 启动时异步验签并缓存结果；isPro() 同步读缓存，未验完前为 false（免费层），
    * 验完通过 'xam-license-change' 事件通知各模块重绘。 */
   var state = { status: 'none', kind: null, exp: null, id: null };

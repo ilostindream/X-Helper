@@ -27,16 +27,16 @@ const tl = html.slice(tlStart, rankStart);
 const rel = html.slice(relStart, artStart);
 
 // 时间线组：情报卡 → 互关标记 → 账号情报五卡 → 只看未关注
-const order = ['时间线情报卡', '互关标记', '账号情报：基本显示', '账号情报：悬停卡与淡化',
-  '账号情报：布局与数量', '账号情报：标签开关', '账号情报：内容方向词典', '只看未关注'];
+const order = ['时间线情报卡', '互关标记', '<b>账号情报</b>', '基本显示', '悬停卡与淡化',
+  '布局与数量', '标签开关', '内容方向词典', '只看未关注'];
 let last = -1, ordered = true;
 for (const name of order) {
   const i = tl.indexOf(name);
   if (i < 0 || i < last) ordered = false;
   last = i;
 }
-ok(ordered, '时间线组卡片顺序：情报卡→互关标记→账号情报五卡→只看未关注');
-ok(!rel.includes('账号情报：') && !rel.includes('<b>互关标记</b>'), '关系梳理组无账号情报/互关标记卡');
+ok(ordered, '时间线组卡片顺序：情报卡→互关标记→账号情报大卡五节→只看未关注');
+ok(!rel.includes('账号情报') && !rel.includes('<b>互关标记</b>'), '关系梳理组无账号情报/互关标记卡');
 ok(rel.includes('关系梳理：启用开关') && rel.includes('关系梳理：检测与结果'), '关系梳理组保留两卡');
 ok((rel.match(/<div class="card[ "]/g) || []).length === 2, '关系梳理组恰好两张卡');
 

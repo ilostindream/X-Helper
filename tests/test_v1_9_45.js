@@ -183,8 +183,8 @@ t('图标来源在 README 有据：v1.9.120 程序化绘制，母版唯一源', 
 });
 
 t('图标引用点覆盖弹窗与设置页（换文件即自动生效）', () => {
-  assert.ok(readText('src/popup.html').includes('../icons/icon48.png'));
-  assert.ok(readText('src/options.html').includes('../icons/icon48.png'));
+  assert.ok(readText('src/popup.html').includes('class="wordmark"'), '弹窗左上角应为 X-Helper 字标（v1.9.142 起不再引用 icon48）');
+  assert.ok(readText('src/options.html').includes('class="wordmark"'), '设置页左上角应为 X-Helper 字标');
 });
 
 t('版本三处一致，CHANGELOG 写明本轮换图标', () => {

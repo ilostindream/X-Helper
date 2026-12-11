@@ -43,6 +43,9 @@ input, select, textarea { caret-color: #1d9bf0; }
   text-overflow: ellipsis;
   margin-top: 1px;
 }
+/* 网站同款字标：黑体 X-Helper + 右上蓝点，三语一致不翻译 */
+.hd .tt .wordmark { position: relative; display: inline-block; font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: inherit; margin: 0 10px 1px 0; overflow: visible; white-space: nowrap; }
+.hd .tt .wordmark::after { content: ""; position: absolute; top: 2px; right: -10px; width: 6px; height: 6px; border-radius: 50%; background: #1d9bf0; }
 /* v1.9.49：全部设置入口固定在头部右上，与「关于」页签同一侧 */
 .hd .all-set {
   flex: none;

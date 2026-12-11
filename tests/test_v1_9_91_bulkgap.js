@@ -100,7 +100,7 @@ console.log('\n== 3. 确认框与文案 ==');
 
 t('确认框写明随机区间与预估耗时', () => {
   assert.ok(/const gapTxt = verify\.gentle \? '8–20' : '5–15';/.test(opts), '区间文案没跟着温和模式走');
-  assert.ok(/预计约 ' \+ estMin \+ ' 分钟/.test(opts), '没给预估耗时');
+  assert.ok(/预计约 '\) \+ estMin \+ t\(' 分钟/.test(opts), '没给预估耗时');
   assert.ok(/连续失败 3 次会自动停/.test(opts), '没说明自动停止条件');
 });
 

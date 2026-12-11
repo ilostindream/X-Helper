@@ -14,7 +14,7 @@
   if (window.__xamContent) return;
   window.__xamContent = true;
 
-  // v1.9.129 许可证门控：未激活/过期时 Pro 功能不执行并给出锁标引导（每功能每页只提示一次），
+  // v1.9.129 注册许可门控：未激活/过期时 Pro 功能不执行并给出锁标引导（每功能每页只提示一次），
   // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const proLockNotified = {};
@@ -23,7 +23,7 @@
     proLockNotified[id] = 1;
     try {
       const L = window.XAM && window.XAM.License;
-      renderToast(L ? L.lockText(name) : t('🔒 该功能为 Pro 功能，请在设置页「许可证」里激活'));
+      renderToast(L ? L.lockText(name) : t('🔒 该功能为 Pro 功能，请在设置页「注册许可」里激活'));
     } catch (e) {}
   }
 

@@ -4,10 +4,10 @@
 (function () {
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const SET = window.XAM.settings;
-  // v1.9.129 许可证门控：判定全在 license-core.js，本页只查 isPro() 并给锁标引导。
+  // v1.9.129 注册许可门控：判定全在 license-core.js，本页只查 isPro() 并给锁标引导。
   const LIC = () => window.XAM && window.XAM.License;
   const licPro = () => !!(LIC() && LIC().isPro());
-  const lockMsg = (name) => (LIC() ? LIC().lockText(name) : t('🔒 该功能为 Pro 功能，请在「许可证」分组里激活'));
+  const lockMsg = (name) => (LIC() ? LIC().lockText(name) : t('🔒 该功能为 Pro 功能，请在「注册许可」分组里激活'));
   const $ = (id) => document.getElementById(id);
   const DATA_KEY = 'xam_data_v1';
   const META_KEY = 'xam_meta_v1';
@@ -556,7 +556,7 @@
 
   // 自定义端点（自建代理 / OpenRouter / 本地 Ollama）需在用户手势内同步申请域名权限。
   // 固定白名单里的 8 家已在 manifest.host_permissions，直接放行。
-  const aiPermHint = ' · ⚠ 未授予该域名权限，AI 请求会被拦截；可在扩展详情的「站点访问」里补开';
+  const aiPermHint = t(' · ⚠ 未授予该域名权限，AI 请求会被拦截；可在扩展详情的「站点访问」里补开');
   function requestAiOrigin(base, cb) {
     if (!aiNeedsExtraPerm(base)) { cb(true); return; }
     const pattern = aiPermPattern(base);
@@ -1075,7 +1075,7 @@
     if (q) shown = shown.filter((r) => ((r.h || '') + (r.f || '') + (r.id || '')).toLowerCase().indexOf(q) !== -1);
     if (type) shown = shown.filter((r) => r.t === type);
     shown.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    $('bkHistStats').textContent = t('共 ') + recs.length + t(' 条记录') + (shown.length !== recs.length ? t('，筛选后 ') + shown.length + ' 条' : '') + t('（上限 5000，超出自动淘汰最旧）');
+    $('bkHistStats').textContent = t('共 ') + recs.length + t(' 条记录') + (shown.length !== recs.length ? t('，筛选后 ') + shown.length + t(' 条') : '') + t('（上限 5000，超出自动淘汰最旧）');
     const MAXSHOW = 200;
     $('bkHistList').innerHTML = shown.slice(0, MAXSHOW).map((r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const isImg = r.t !== 'video' && r.t !== 'gif';
@@ -1089,7 +1089,7 @@
         '</div>' +
         '<a class="btn" href="' + esc(r.u) + t('" target="_blank" referrerpolicy="no-referrer" style="flex:none;font-size:11px;padding:4px 8px;">打开</a>') +
         '</div>';
-    }).join('') + (shown.length > MAXSHOW ? t('<p class="note">仅显示最新 ') + MAXSHOW + ' 条，可先用筛选缩小范围。</p>' : '');
+    }).join('') + (shown.length > MAXSHOW ? t('<p class="note">仅显示最新 ') + MAXSHOW + t(' 条，可先用筛选缩小范围。</p>') : '');
   }
 
   $('bkHistQ').addEventListener('input', renderBkHist);
@@ -1132,14 +1132,14 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '许可证', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增许可证组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {
     curGroupIdx = i;
     links.forEach((a, k) => a.classList.toggle('on', k === i));
     secs.forEach((s, k) => { if (s) s.hidden = k !== i; });
-    $('crumbGroup').textContent = GROUP_NAMES[i] || '';
+    $('crumbGroup').textContent = t(GROUP_NAMES[i] || '');
   }
   links.forEach((a, i) => a.addEventListener('click', (e) => {
     e.preventDefault();
@@ -1174,6 +1174,11 @@
           if (hd) hd.setAttribute('aria-expanded', c.classList.contains('open') ? 'true' : 'false');
         });
         savedOpen = null;
+        // 搜索结束：账号情报五节恢复选项卡选中节的显隐
+        const onTab = document.querySelector('.intel-tab.on');
+        document.querySelectorAll('[data-intel-panel]').forEach((pn) => {
+          pn.hidden = !onTab || pn.dataset.intelPanel !== onTab.dataset.intelTab;
+        });
         if (searchEmptyEl) searchEmptyEl.hidden = true;
         activate(curGroupIdx);
         return;
@@ -1183,6 +1188,8 @@
         savedOpen = allCards.map((c) => c.classList.contains('open'));
       }
       let hits = 0;
+      // 搜索中账号情报五节全展开，命中节内容可见；清空时按选项卡恢复
+      document.querySelectorAll('[data-intel-panel]').forEach((pn) => { pn.hidden = false; });
       allCards.forEach((c) => {
         const hit = normQ(c.textContent).indexOf(q) >= 0;
         c.style.display = hit ? '' : 'none';
@@ -1421,17 +1428,17 @@
       const d = new Date(u.createdAt);
       if (isNaN(d.getTime())) return '';
       const m = d.getMonth() + 1;
-      return ' · 注册 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
+      return t(' · 注册 ') + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
     };
     // v1.9.81：最后发推时间（深度检测才有）。0 = 查过但一条推文都没有。
     // v1.9.83：文案改成「最后更新」，直接跟在注册时间后面，一眼看出这号还活不活。
     const actText = (u) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       if (!u || typeof u.lastActive !== 'number') return '';
-      if (u.lastActive === 0) return ' · 从未发推';
+      if (u.lastActive === 0) return t(' · 从未发推');
       const d = new Date(u.lastActive);
       if (isNaN(d.getTime())) return '';
       const m = d.getMonth() + 1;
-      return ' · 最后更新 ' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
+      return t(' · 最后更新 ') + d.getFullYear() + '-' + (m < 10 ? '0' + m : m);
     };
 
     // v1.9.82：回复往来次数（深度检测才有）。replyN 为 undefined = 没统计过，绝不显示成 0。
@@ -1442,7 +1449,7 @@
       let s = t(' · 往来 ') + u.replyN + t(' 次');
       if (last > 0) {
         const days = Math.max(0, Math.floor((Date.now() - last) / DAY));
-        s += days <= 0 ? '（今天）' : (days < 30 ? '（' + days + ' 天前）' : '（' + Math.floor(days / 30) + t(' 个月前）'));
+        s += days <= 0 ? t('（今天）') : (days < 30 ? t('（') + days + t(' 天前）') : '（' + Math.floor(days / 30) + t(' 个月前）'));
       }
       return s;
     };
@@ -1578,7 +1585,7 @@
       // 被忽略的账号不出现在任何页签列表里（与 mutual.js filterSort 的口径一致）。
       const igMap = (ST && ST.ignored) || {};
       if (Object.keys(igMap).length) list = list.filter((u) => !igMap[u.id]);
-      // v1.9.129 许可证门控：免费版检测不限次、计数全显，结果每类只看前 10 条；
+      // v1.9.129 注册许可门控：免费版检测不限次、计数全显，结果每类只看前 10 条；
       // 筛选（时段/条件/搜索）与星标为 Pro，免费版在此直接忽略筛选条件（UI 同步禁用并带锁标）。
       if (!licPro()) {
         const limit = LIC() ? LIC().ledgerLimit(false) : 10;
@@ -1690,19 +1697,19 @@
       if (t === 'star') return tt('<span class="mut-tag star">★ 特别</span>');
       // v1.9.79：受限/封禁标记在所有页签都优先展示，免得在「互关」页签里被标成「互关」看不出来
       if (['fake_account', 'timeout', 'suspended'].indexOf(u.interstitial) >= 0) {
-        return '<span class="mut-tag warn">' + (u.interstitial === 'suspended' ? '疑似封禁' : '账号受限') + '</span>';
+        return '<span class="mut-tag warn">' + (u.interstitial === 'suspended' ? tt('疑似封禁') : tt('账号受限')) + '</span>';
       }
       // v1.9.103：两个方向的单方面未互关，文案要对仗、不能都叫「未回关」：
       // 粉丝页＝我未回关对方（「未回关对方」）；关注页＝对方未回关我（「对方未回关」）。
       if (t === 'idont') return tt('<span class="mut-tag real">未回关对方</span>');
       if (t === 'ever' || t === 'notback') {
         if (u.followingCount === 0) return tt('<span class="mut-tag warn">关注数0</span>');
-        return '<span class="mut-tag real">' + (t === 'ever' ? '已取关我' : tt('对方未回关')) + '</span>';
+        return '<span class="mut-tag real">' + (t === 'ever' ? tt('已取关我') : tt('对方未回关')) + '</span>';
       }
       // 全集页签：每行都要回答「这个人跟我是哪种关系」，不能含糊
       let rel;
       if (t === 'followers') {
-        rel = isMut ? '<span class="mut-tag ok">互关</span>'
+        rel = isMut ? tt('<span class="mut-tag ok">互关</span>')
           : tt('<span class="mut-tag real" title="对方关注了你，你没有回关">未回关对方</span>');
       } else if (t === 'following') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         rel = isMut ? tt('<span class="mut-tag ok">互关</span>')
@@ -1711,7 +1718,7 @@
             : tt('<span class="mut-tag" title="X 没有返回这个人的回关状态，不做推断">未知</span>'));
       } else {
         // 其余页签（互关/全部）：只有真在互关集合里才标互关
-        rel = isMut ? '<span class="mut-tag ok">互关</span>' : '<span class="mut-tag">—</span>';
+        rel = isMut ? tt('<span class="mut-tag ok">互关</span>') : '<span class="mut-tag">—</span>';
       }
       // v1.9.100：蓝V徽章已统一移到 @ID 后面（所有页签都渲染，见 idBadge）。
       // 最右栏只保留关系标签——原来在这里徽章，但多个页签提前 return 时根本显示不出来，
@@ -1832,7 +1839,7 @@
         // 老数据没有 bio（v1.9.86 之前扫的），写清楚，别让人以为这号真没简介
         (bio ? '<div class="mc-bio">' + esc(bio) + '</div>'
              : '<div class="mc-bio mc-dim">' + (typeof u.createdAt === 'number'
-                 ? '（无简介）' : t('（简介需重新检测后补齐）')) + '</div>') +
+                 ? t('（无简介）') : t('（简介需重新检测后补齐）')) + '</div>') +
         '<div class="mc-nums"><b>' + (u.followingCount != null ? u.followingCount : '—') +
           t('</b> 正在关注　<b>') + (u.followers != null ? u.followers : '—') + t('</b> 关注者</div>') +
         (meta ? '<div class="mc-meta">' + esc(meta) + '</div>' : '') +
@@ -1947,7 +1954,7 @@
       const canBulk = tab === 'notback' || tab === 'ever' || tab === 'idont';
       let html = '';
       if (!rows.length) {
-        let tip = ST && ST.lastScanAt ? '这个筛选下没有数据' : t('尚未检测，点上方「开始检测」即可列出全部关系');
+        let tip = ST && ST.lastScanAt ? t('这个筛选下没有数据') : t('尚未检测，点上方「开始检测」即可列出全部关系');
         if ((verify.acc1y || verify.acc3y) && verify.old15y) {
           // v1.9.101：「注册不足 1/3 年」与「注册超过 15 年」互斥，勾选必然空集
           tip = t('「注册不足 1 年 / 3 年」和「注册超过 15 年」不可能同时成立，去掉其中一个再看');
@@ -2009,15 +2016,15 @@
           (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-card="' +
             esc(u.id) + '" data-h="' + esc(u.handle || '') + '">' : '') +
           '<div class="who"><b data-card="' + esc(u.id) + '" data-h="' + esc(u.handle || '') +
-          '" title="点击打开 @' + esc(u.handle || u.id) + ' 的主页">@' + esc(u.handle || u.id) + idBadge(u) + '</b><span>' + esc(u.name || '') +
-          (u.followers != null ? ' · 粉丝 ' + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
+          t('" title="点击打开 @') + esc(u.handle || u.id) + t(' 的主页">@') + esc(u.handle || u.id) + idBadge(u) + '</b><span>' + esc(u.name || '') +
+          (u.followers != null ? t(' · 粉丝 ') + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
           tagFor(u, tab, r.cls) +
-          (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
+          (canBulk ? '<button data-ignore="' + esc(u.id) + '">' + t('忽略') + '</button>' : '') +
           '</div>';
       }
       if (r.locked && r.totalInTab > r.limit) {
         html += '<div class="mut-empty">' + t('🔒 免费版每类只显示前 ') + r.limit + t(' 条（本类共 ') +
-          r.totalInTab + t(' 条，计数不受影响）。Pro 解锁全量列表 + 筛选/星标，在「许可证」分组激活。') + '</div>';
+          r.totalInTab + t(' 条，计数不受影响）。Pro 解锁全量列表 + 筛选/星标，在「注册许可」分组激活。') + '</div>';
       }
       box.innerHTML = html;
       hookProfile(box, rows, r.cls);
@@ -2034,16 +2041,16 @@
         : '';
       pg.innerHTML = (canBulk
         ? '<button class="mut-pgall" data-selall="' + (allSel ? '0' : '1') + '">' +
-          (allSel ? '取消全选本页' : '全选本页') + '</button>'
+          (allSel ? t('取消全选本页') : t('全选本页')) + '</button>'
         : '') +
-        '<button id="mutPgPrev"' + (page <= 0 ? ' disabled' : '') + '>上一页</button>' +
+        '<button id="mutPgPrev"' + (page <= 0 ? ' disabled' : '') + '>' + t('上一页') + '</button>' +
         '<span>' + (page + 1) + ' / ' + total + '</span>' +
-        '<button id="mutPgNext"' + (page >= total - 1 ? ' disabled' : '') + '>下一页</button>' +
+        '<button id="mutPgNext"' + (page >= total - 1 ? ' disabled' : '') + '>' + t('下一页') + '</button>' +
         // v1.9.84：列表可能上百页（3000 人大约 60 页，关注多的更多），一路点「下一页」不现实。
         // 加「跳至第 N 页」+「尾页」：输入框回车或失焦即跳，越界值由 goPage 夹到合法范围。
-        '<span class="mut-pgjump">跳至<input id="mutPgInput" type="number" min="1" max="' + total +
-          '" value="' + (page + 1) + '" inputmode="numeric" aria-label="跳转到第几页">页</span>' +
-        '<button id="mutPgLast"' + (page >= total - 1 ? ' disabled' : '') + '>尾页</button>' +
+        '<span class="mut-pgjump">' + t('跳至') + '<input id="mutPgInput" type="number" min="1" max="' + total +
+          '" value="' + (page + 1) + '" inputmode="numeric" aria-label="' + t('跳转到第几页') + '">' + t('页') + '</span>' +
+        '<button id="mutPgLast"' + (page >= total - 1 ? ' disabled' : '') + '>' + t('尾页') + '</button>' +
         deepBtn;
       // 统一入口：夹到 [1, total] 再换算成 0 基下标；没变化时顺手把输入框改回规范值
       const goPage = (n) => {
@@ -2071,10 +2078,10 @@
         const use = (todoDeep.length ? todoDeep : rows).map((u) => ({ id: String(u.id), handle: u.handle || '' }));
         if (!use.length) return;
         findXTab((id) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-          if (!id) { setStatusText('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试'); return; }
+          if (!id) { setStatusText(t('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试')); return; }
           cmd({ cmd: 'deepPage', items: use }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-            if (r && r.ok === false) setStatusText(r.error || '指令发送失败');
-            else { setStatusText('正在补查本页 ' + use.length + ' 个账号的最后更新时间…'); setTimeout(loadAndRender, 500); }
+            if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
+            else { setStatusText(t('正在补查本页 ') + use.length + t(' 个账号的最后更新时间…')); setTimeout(loadAndRender, 500); }
           });
         });
       });
@@ -2091,13 +2098,13 @@
       mut('mutPgNext').addEventListener('click', () => { page++; render(); });
       box.querySelectorAll('[data-sel]').forEach((c) => c.addEventListener('change', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
-        mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
+        mut('mutSelCount').textContent = t('已选 ') + selected.size + t(' 人');
         mut('mutBulk').disabled = !selected.size;
       }));
       box.querySelectorAll('[data-ignore]').forEach((b) => b.addEventListener('click', () => {
         cmd({ cmd: 'ignore', id: b.dataset.ignore }, () => setTimeout(loadAndRender, 120));
       }));
-      mut('mutSelCount').textContent = '已选 ' + selected.size + ' 人';
+      mut('mutSelCount').textContent = t('已选 ') + selected.size + t(' 人');
       mut('mutBulk').disabled = !selected.size;
       const on = ST && ST.mutualTracker !== false;
       mut('mutPageState').textContent = ST && ST.lastScanAt ? (t('上次检测：') + new Date(ST.lastScanAt).toLocaleString()) : '';
@@ -2134,7 +2141,7 @@
           // 看到「历史互关记录 3882 条」就能明白：池子在，只是这次没人取关你。
           if (typeof g.everPool === 'number') {
             line += t('（历史互关池 ') + g.everPool + t(' 条') +
-              (g.ever === 0 && g.everPool > 0 ? '，这次没人取消回关' : '') + '）';
+              (g.ever === 0 && g.everPool > 0 ? t('，这次没人取消回关') : '') + '）';
           }
           // v1.9.127：曾互关里拆出账号异常的（受限/封禁/关注清零）——那不是对方主动取关，别让用户误会
           try {
@@ -2199,7 +2206,7 @@
       const stale = !!(ST && ST.scanning && (!ST.savedAt || Date.now() - ST.savedAt > 90000));
       const scanningNow = !!(ST && ST.scanning && !stale);
       if (stale) setStatusText(t('上次检测已中断（超过 1 分半无任何进展），点「开始检测」可重新开始'));
-      else setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? '就绪' : t('尚未检测')));
+      else setStatusText(ST && ST.uiStatus ? ST.uiStatus : (ST && ST.lastScanAt ? t('就绪') : t('尚未检测')));
       // v1.9.104：取关原来没有僵尸判定。取关循环只活在 X 标签页内存里，页面退出后
       // storage 里的 bulking=true 和「取关中 20/25」会永久残留，重开设置页就像卡死。
       // 与检测同口径：超过 90 秒没有进度落盘就判定中断，并真正把状态清掉（不是只改显示）。
@@ -2301,7 +2308,7 @@
     mut('mutBulk').addEventListener('click', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       let ids = Array.from(selected);
       if (!ids.length) return;
-      // v1.9.129 许可证门控：免费版批量取关 10 个/天（本地按自然日计数，发出指令即计），Pro 不限量
+      // v1.9.129 注册许可门控：免费版批量取关 10 个/天（本地按自然日计数，发出指令即计），Pro 不限量
       const QUOTA_KEY = 'xam_unfollow_quota_v1';
       const today = new Date().toDateString();
       let quotaUsed = 0;
@@ -2317,7 +2324,7 @@
         });
         const remaining = LIC() ? LIC().unfollowRemaining(false, quotaUsed) : Math.max(0, 10 - quotaUsed);
         if (remaining <= 0) {
-          setStatusText(t('🔒 免费版批量取关今日额度已用完（10 个/天），明天恢复；Pro 不限量，在「许可证」分组激活。'));
+          setStatusText(t('🔒 免费版批量取关今日额度已用完（10 个/天），明天恢复；Pro 不限量，在「注册许可」分组激活。'));
           return;
         }
         if (ids.length > remaining) {
@@ -2334,12 +2341,12 @@
       const gapTxt = verify.gentle ? '8–20' : '5–15';
       const avgSec = verify.gentle ? 14 : 10;
       const estMin = Math.max(1, Math.ceil(ids.length * avgSec / 60));
-      if (!window.confirm(t('确定取关选中的 ') + ids.length + ' 个账号？\n' +
+      if (!window.confirm(t('确定取关选中的 ') + ids.length + t(' 个账号？\n') +
         (abnormal.length ? t('注意：其中 ') + abnormal.length + t(' 个是异常账号（受限或已清空关注），不是主动取关你的，取关它们只是清理列表。\n') : '') +
-        t('每个间隔 ') + gapTxt + t(' 秒随机') + (verify.gentle ? '（温和模式）' : '') +
-        '，预计约 ' + estMin + ' 分钟。\n' +
-        '执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n' +
-        '过程中可点「停止取关」，连续失败 3 次会自动停。\n' +
+        t('每个间隔 ') + gapTxt + t(' 秒随机') + (verify.gentle ? t('（温和模式）') : '') +
+        t('，预计约 ') + estMin + t(' 分钟。\n') +
+        t('执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n') +
+        t('过程中可点「停止取关」，连续失败 3 次会自动停。\n') +
         t('这是会修改你关注关系的写操作。'))) return;
       cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
@@ -2356,7 +2363,7 @@
     // v1.9.104：原来回调直接丢给 loadAndRender，失败被吞、storage 还是旧的「取关中」，
     // 表现为点停止毫无反应。现在任何结果都给反馈并清本地状态。
     mut('mutBulkStop').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-      setStatusText('正在停止取关…');
+      setStatusText(t('正在停止取关…'));
       cmd({ cmd: 'stopBulk' }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const msg = (r && r.ok === false)
           ? (r.error || t('停止指令发送失败')) + t('（已清除本地取关状态）')
@@ -2368,7 +2375,7 @@
     mut('mutTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       tab = b.dataset.tab; page = 0; selected.clear(); render();
     }));
-    // v1.9.129：免费版筛选区禁用 + 锁标说明；激活/清除许可证后即时恢复并重渲染
+    // v1.9.129：免费版筛选区禁用 + 锁标说明；激活/清除注册许可后即时恢复并重渲染
     function applyMutLock() {
       const pro = licPro();
       document.querySelectorAll('.mut-filters input, .mut-bar button[data-period], #mutQuery').forEach((el) => {
@@ -2469,7 +2476,7 @@
     setTimeout(reconcileScanning, 600);
   })();
 
-  /* ================= 许可证（v1.9.129）=================
+  /* ================= 注册许可（v1.9.129）=================
    * 离线验签（license-core.js）：输入密钥 → 本地验签 → 显示档位/到期日；可清除。
    * 密钥只存本机 storage，不进 settings、不随数据导出。 */
   (function initLicensePanel() {
@@ -2486,12 +2493,12 @@
           t('（还剩 ') + days + t(' 天）') + (days <= 7 ? t('，记得续费') : '');
         cls = days <= 7 ? 'is-warn' : 'is-ok';
       } else if (st.status === 'expired') {
-        text = t('⏰ 许可证已过期（到期日 ') + new Date(st.exp).toLocaleDateString() +
+        text = t('⏰ 注册许可已过期（到期日 ') + new Date(st.exp).toLocaleDateString() +
           t('），已降级为免费版；输入新密钥即可恢复 Pro'); cls = 'is-warn';
       } else if (st.status === 'invalid') {
         text = t('❌ 密钥无效：签名校验没通过，请核对是否复制完整（XH1. 开头的一整串）'); cls = 'is-error';
       } else {
-        text = t('当前为免费版。输入 Pro 许可证密钥后点「激活」即可解锁全部 Pro 功能。');
+        text = t('当前为免费版。输入 Pro 注册密钥后点「激活」即可解锁全部 Pro 功能。');
       }
       statusEl.textContent = text;
       statusEl.className = 'mut-status ' + cls;
@@ -2501,7 +2508,7 @@
     renderLic();
     $('licActivate').addEventListener('click', async () => {
       const key = ($('licKey').value || '').trim();
-      if (!key) { statusEl.textContent = t('请先粘贴许可证密钥'); statusEl.className = 'mut-status is-warn'; return; }
+      if (!key) { statusEl.textContent = t('请先粘贴注册密钥'); statusEl.className = 'mut-status is-warn'; return; }
       statusEl.textContent = t('正在本地验签…'); statusEl.className = 'mut-status is-busy';
       const r = await LIC().save(key);
       if (r.ok) $('licKey').value = '';
@@ -2715,6 +2722,19 @@
       if (!p) setMsg(t('尚未配对：配对码在网站「设置 · 插件配对」里生成'));
     });
   })();
+
+  // 账号情报小选项卡：五节（基本显示/悬停卡与淡化/布局与数量/标签开关/内容方向词典）点标签切换，默认第一个
+  const intelTabs = Array.prototype.slice.call(document.querySelectorAll('.intel-tab'));
+  const intelPanels = Array.prototype.slice.call(document.querySelectorAll('[data-intel-panel]'));
+  const selectIntelTab = (key) => {
+    intelTabs.forEach((b) => {
+      const on = b.dataset.intelTab === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    intelPanels.forEach((pn) => { pn.hidden = pn.dataset.intelPanel !== key; });
+  };
+  intelTabs.forEach((b) => b.addEventListener('click', () => selectIntelTab(b.dataset.intelTab)));
 
   // 卡片手风琴：点击标题展开，同组内一次只展开一个；标题可键盘操作（Enter/空格 + aria-expanded）
   document.querySelectorAll('.group').forEach((grp) => {

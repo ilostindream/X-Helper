@@ -35,11 +35,11 @@ t('分页栏渲染了数字输入框，并带 min/max 约束', () => {
 t('输入框默认值是当前页，且限制只能输数字（移动端数字键盘）', () => {
   assert.ok(/value="' \+ \(page \+ 1\) \+ '"/.test(pgSrc), '默认值不是当前页');
   assert.ok(/inputmode="numeric"/.test(pgSrc), '缺少 inputmode');
-  assert.ok(/aria-label="跳转到第几页"/.test(pgSrc), '缺少无障碍标签');
+  assert.ok(/aria-label="' \+ t\('跳转到第几页'\)/.test(pgSrc), '缺少无障碍标签');
 });
 
 t('把输入框夹在分页栏里，不是浮在外面', () => {
-  assert.ok(/<span class="mut-pgjump">跳至<input/.test(pgSrc), '结构不对');
+  assert.ok(/<span class="mut-pgjump">' \+ t\('跳至'\) \+ '<input/.test(pgSrc), '结构不对');
   assert.ok(pgSrc.indexOf('mutPgNext') < pgSrc.indexOf('mutPgInput'), '输入框应排在「下一页」之后');
   assert.ok(pgSrc.indexOf('mutPgInput') < pgSrc.indexOf('mutPgLast'), '「尾页」应排在输入框之后');
 });

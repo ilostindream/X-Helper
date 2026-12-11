@@ -187,7 +187,7 @@ t('四个筛选复选框齐全（设置页）', () => {
 });
 t('显示已选人数与上次检测时间（设置页）', () => {
   assert.ok(/id="mutSelCount"/.test(optionsHtml), '缺已选人数');
-  assert.ok(/mutSelCount'\)\.textContent = '已选 '/.test(optionsJs), '缺已选人数更新');
+  assert.ok(/mutSelCount'\)\.textContent = t\('已选 '\)/.test(optionsJs), '缺已选人数更新');
   assert.ok(/上次检测/.test(optionsJs), '缺上次检测时间');
 });
 t('一次扫描拉 following + followers 两份数据', () => {

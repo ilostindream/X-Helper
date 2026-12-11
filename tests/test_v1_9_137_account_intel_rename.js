@@ -28,7 +28,7 @@ const userFacing = ['src/options.html', 'src/options.js', 'src/popup.js', 'src/p
 for (const f of userFacing) ok(!read(f).includes('用户透镜'), f + ' 无旧名');
 for (const f of ['src/options.html', 'src/popup.js', 'README.md', 'STORE.md'])
   ok(read(f).includes('账号情报'), f + ' 有新名');
-ok(read('src/options.html').includes('<b>账号情报：基本显示</b>'), '设置页卡标题新名');
+ok(read('src/options.html').includes('<b>账号情报</b>'), '设置页卡标题新名');
 ok(read('src/options.html').includes('启用账号情报'), '总开关新名');
 ok(read('src/monetization-config.js').includes("name: '账号情报 · 基础'"), 'monetization 基础名');
 ok(read('src/monetization-config.js').includes("name: '账号情报 · 高级'"), 'monetization 高级名');

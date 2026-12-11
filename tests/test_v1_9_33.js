@@ -296,7 +296,7 @@ t('options.js：所有 FL 控件都已绑定', () => {
   const m = optionsJs.match(/GROUP_NAMES\s*=\s*\[([^\]]*)\]/);
   assert.ok(m, '找不到 GROUP_NAMES');
   const names = m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
-  assert.strictEqual(names.length, 12, 'GROUP_NAMES 应有 12 项（v1.9.129 新增许可证组），实际 ' + names.length);
+  assert.strictEqual(names.length, 12, 'GROUP_NAMES 应有 12 项（v1.9.129 新增注册许可组），实际 ' + names.length);
   assert.strictEqual(names[5], '推文归档', '第 6 项应为 推文归档');
   assert.strictEqual(names[2], '关系梳理', '第 3 项应为 关系梳理（v1.9.139 组名）');
   // 导航顺序：用户透镜 必须在 媒体下载 之前（紧跟时间线增强）

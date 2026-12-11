@@ -190,7 +190,7 @@
       const lbl = document.createElement('label');
       lbl.className = 'lbl';
       lbl.setAttribute('for', cb.id);        // 点文字也能切换勾选
-      lbl.textContent = COL_LABELS[k] || k;
+      lbl.textContent = t(COL_LABELS[k] || k);
       li.appendChild(grip); li.appendChild(cb); li.appendChild(lbl);
 
       cb.addEventListener('change', () => {
@@ -384,6 +384,15 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.143',
+    '· 「许可证」改名「注册许可」：设置页/',
+    '  弹窗/三语同步，功能与数据不变',
+    'v1.9.142',
+    '· 英文/日文界面补译：许可证页与各卡标题',
+    '  等中文残留全部译完，动态文案同步',
+    'v1.9.141',
+    '· 账号情报五卡整合为一张大卡，卡内',
+    '  小选项卡切换五节，功能与数据不变',
     'v1.9.140',
     '· 「媒体备份」改名「媒体下载」：设置页/',
     '  弹窗/三语同步，功能与数据不变',
@@ -859,7 +868,7 @@
         sections++;
         if (sections > limit) break;
       }
-      out.push(lines[i]);
+      out.push(t(lines[i]));
     }
     return out.join('\n').replace(/\s+$/, '') + t('\n\n—— 完整更新历史见扩展包内 CHANGELOG.md');
   }

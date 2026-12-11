@@ -88,7 +88,7 @@ t('开关在页面上，且绑定到 verify.gentle', () => {
 
 t('取关二次确认显示随机区间与预估耗时', () => {
   assert.ok(/const gapTxt = verify\.gentle \? '8–20' : '5–15';/.test(opts), '确认文案没跟着开关走');
-  assert.ok(/预计约 ' \+ estMin \+ ' 分钟/.test(opts), '确认框没给预估耗时');
+  assert.ok(/预计约 '\) \+ estMin \+ t\(' 分钟/.test(opts), '确认框没给预估耗时');
   assert.ok(/cmd\(\{ cmd: 'bulk', ids: ids, gentle: verify\.gentle === true \}/.test(opts), 'bulk 未带 gentle');
 });
 
