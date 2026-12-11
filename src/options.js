@@ -181,12 +181,15 @@
     $('bkScrollMin').value = s.bkScrollMin;
     $('bkScrollMax').value = s.bkScrollMax;
     $('debug').checked = s.debug;
-    // 用户透镜
+    // 账号情报
     $('flEnabled').checked = s.flEnabled;
     $('flFollowerBadge').checked = s.flFollowerBadge;
     $('flTierColors').checked = s.flTierColors;
     $('flShowRatio').checked = s.flShowRatio;
     $('flHoverCard').checked = s.flHoverCard;
+    ['followers', 'following', 'ratio', 'tweets', 'created', 'engagement', 'delta', 'domain'].forEach((k) => {
+      $('flCard-' + k).checked = !s.flCardFields || s.flCardFields[k] !== false;
+    });
     $('flHistory').checked = s.flHistory;
     $('flDimLowQuality').checked = s.flDimLowQuality;
     $('flLayout').value = s.flLayout;
@@ -327,12 +330,14 @@
   bindRange('autoTTL', 'autoTTL', 'autoTTLV');
   bindRange('autoMax', 'autoMax', 'autoMaxV');
 
-  /* ---------- 用户透镜 ---------- */
+  /* ---------- 账号情报 ---------- */
   bindToggle('flEnabled', 'flEnabled');          // 总开关
   bindToggle('flFollowerBadge', 'flFollowerBadge');
   bindToggle('flTierColors', 'flTierColors');
   bindToggle('flShowRatio', 'flShowRatio');
   bindToggle('flHoverCard', 'flHoverCard');
+  ['followers', 'following', 'ratio', 'tweets', 'created', 'engagement', 'delta', 'domain'].forEach((k) =>
+    $('flCard-' + k).addEventListener('change', (e) => SET.saveSettings({ flCardFields: { [k]: e.target.checked } }, savedFlash)));
   bindToggle('flHistory', 'flHistory');
   bindToggle('flDimLowQuality', 'flDimLowQuality');
   bindSelect('flLayout', 'flLayout');
@@ -1143,7 +1148,7 @@
   }));
   // 深链：从弹窗「关系手帐 → 设置」进来时直接定位到该分组
   const hashRaw = (location.hash || '').replace(/^#/, '');
-  // v1.9.119 分组重组前的旧深链兼容：增强→时间线、用户透镜/关系手帐→关注关系
+  // v1.9.119 分组重组前的旧深链兼容：增强→时间线、账号情报/关系手帐→关注关系
   const HASH_ALIAS = { 'g-enh': 'g-tl', 'g-fl': 'g-rel', 'g-mut': 'g-rel' };
   const hash0 = HASH_ALIAS[hashRaw] || hashRaw;
   const at0 = links.findIndex((a) => a.getAttribute('href') === '#' + hash0);

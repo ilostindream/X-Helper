@@ -280,7 +280,7 @@ t('options.html：用户透镜分组 + 导航 + 全部控件 ID 齐全', () => {
   // v1.9.119：用户透镜并入「关注关系」组 g-rel
   assert.ok(optionsHtml.includes('id="g-rel"'), '缺 g-rel 分组');
   assert.ok(optionsHtml.includes('href="#g-rel"'), '导航缺 #g-rel 链接');
-  assert.ok(optionsHtml.includes('用户透镜'), '导航/分组标题缺 用户透镜');
+  assert.ok(optionsHtml.includes('账号情报'), '导航/分组标题缺 账号情报');
   FL_IDS.forEach((id) => assert.ok(optionsHtml.includes('id="' + id + '"'), 'options.html 缺控件 ' + id));
 });
 

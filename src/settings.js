@@ -43,7 +43,7 @@
       partial:  { on: true, color: '#1d9bf0' },   // 只回来一侧关系：按已知侧显示
       unknown:  { on: true, color: '#6e7b89' }    // 完全没带关系字段：中性「未识别」
     },
-    // 用户透镜
+    // 账号情报
     flEnabled: true,          // 总开关
     flFollowerBadge: true,   // 粉丝数徽标：每个账号旁直接显示粉丝数
     flTags: {                 // 质量标签 / 内容方向：各子项独立开关
@@ -59,6 +59,16 @@
     flTierColors: true,      // 按粉丝量分级配色（徽标底色）
     flShowRatio: false,      // 徽标里显示粉丝/关注比
     flHoverCard: true,       // 悬停详情卡：精确粉丝数、关注数、比、推文数、注册时间、互动率
+    flCardFields: {          // 账号情报卡显示字段：逐项开关，默认全开
+      followers: true,       // 粉丝
+      following: true,       // 关注
+      ratio: true,           // 粉丝/关注比
+      tweets: true,          // 推文数
+      created: true,         // 注册
+      engagement: true,      // 互动率
+      delta: true,           // 近1天（粉丝变化）
+      domain: true           // 内容方向
+    },
     flHistory: true,         // 本地记录粉丝数变化（只存浏览器，不上传）
     flDimLowQuality: true,   // 关注/粉丝列表淡化疑似互粉号、低活跃号
     flLayout: 'below',       // 徽标位置：below 单独一行 / auto 自动换行 / inline 行内
@@ -213,7 +223,7 @@
       };
     });
     s.relItems = items;
-    // 用户透镜
+    // 账号情报
     s.flEnabled = s.flEnabled !== false;
     s.flFollowerBadge = s.flFollowerBadge !== false;
     const flTagsRaw = (raw && raw.flTags && typeof raw.flTags === 'object') ? raw.flTags : {};
@@ -225,6 +235,12 @@
     s.flTierColors = s.flTierColors !== false;
     s.flShowRatio = s.flShowRatio === true;
     s.flHoverCard = s.flHoverCard !== false;
+    const flCardRaw = (raw && raw.flCardFields && typeof raw.flCardFields === 'object') ? raw.flCardFields : {};
+    const flCardFields = {};
+    ['followers', 'following', 'ratio', 'tweets', 'created', 'engagement', 'delta', 'domain'].forEach((k) => {
+      flCardFields[k] = flCardRaw[k] !== false;   // 默认 true
+    });
+    s.flCardFields = flCardFields;
     s.flHistory = s.flHistory !== false;
     s.flDimLowQuality = s.flDimLowQuality !== false;
     s.flLayout = ['below', 'auto', 'inline'].indexOf(s.flLayout) >= 0 ? s.flLayout : 'below';
@@ -422,7 +438,7 @@
             if (!firstBase) firstBase = cur;
             // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
             // 弹窗或设置页只传部分字段时不能覆盖整组（否则阈值、白名单会被打回默认）
-            const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter', 'flTags', 'xRankFilters'];
+            const deepMerge = ['relItems', 'rankCols', 'rankScopes', 'rateFilter', 'contentFilter', 'flTags', 'flCardFields', 'xRankFilters'];
             deepMerge.forEach((k) => {
               if (!p[k] || typeof p[k] !== 'object') return;
               const merged = Object.assign({}, cur[k] || {});

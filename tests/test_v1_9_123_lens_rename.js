@@ -25,8 +25,8 @@ t('用户可见文件旧名清零', () => {
   for (const f of userFacing) ok(!R(f).includes('粉丝透镜'), f + ' 仍有旧名');
 });
 t('新名已落地设置页与弹窗', () => {
-  ok(R('src/options.html').includes('用户透镜'), '设置页缺新名');
-  ok(R('src/popup.js').includes('用户透镜'), '弹窗缺新名');
+  ok(R('src/options.html').includes('账号情报'), '设置页缺新名');
+  ok(R('src/popup.js').includes('账号情报'), '弹窗缺新名');
 });
 t('内部文件名不变（follower-lens 仍在 manifest 引用）', () => {
   ok(JSON.stringify(mf).includes('follower-lens'), 'manifest 引用丢了');

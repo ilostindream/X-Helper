@@ -752,7 +752,7 @@
       el.style.setProperty('color', color, 'important');
     }
     // 悬停提示改用自定义卡片（见下方「今发/昨发悬停卡」），不再写原生 title，
-    // 避免平铺纯文本、带上冗余的粉丝数（用户透镜已有）与内联口径。
+    // 避免平铺纯文本、带上冗余的粉丝数（账号情报已有）与内联口径。
   }
 
   /* ---------- 徽章分段样式（v1.9.41）/ 口径提示（v1.9.42）/ 段间距（v1.9.43） ---------- */
@@ -785,8 +785,8 @@
   }
 
   /* ---------- 今发/昨发悬停卡（v1.9.55）：自定义卡片，替代原生 title ---------- */
-  // 原生 el.title 只能平铺纯文本、无法排版，且会带上冗余的「粉丝」（用户透镜已有）
-  // 与冗长口径。这里复用用户透镜悬停卡的视觉：加粗标题 + 标签左 / 数值右对齐的行，
+  // 原生 el.title 只能平铺纯文本、无法排版，且会带上冗余的「粉丝」（账号情报已有）
+  // 与冗长口径。这里复用账号情报悬停卡的视觉：加粗标题 + 标签左 / 数值右对齐的行，
   // 把真正必要的信息（今日原创 / 回复 / 转推、昨日原创）排成卡片，口径降为底部灰字脚注。
   // v1.9.130：统一走 tooltip-core（全时间线同一套规范），不再自建浮层
   function badgeTipHtml(h) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}

@@ -1,4 +1,4 @@
-/* 用户透镜 · 渲染层（已本地化并接入本扩展设置）
+/* 账号情报 · 渲染层（已本地化并接入本扩展设置）
  *
  * 职责：把 inject.js 截获到的用户数据，变成时间线 / 关注列表 / 粉丝列表 / 个人主页上的
  * 「粉丝数徽标 + 质量标签 + 内容方向标签 + 悬停详情卡 + 近 7 天粉丝变化」。
@@ -10,7 +10,7 @@
 (() => {
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
-  // v1.9.129 许可证门控：透镜高级（近 7 天粉丝变化 / 低质淡化 / 自定义方向词典）为 Pro，
+  // v1.9.129 许可证门控：账号情报高级（近 7 天粉丝变化 / 低质淡化 / 自定义方向词典）为 Pro，
   // 基础徽标与标签免费。未激活时高级项按关闭处理，设置值本身不改。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const P = (window.XAM && window.XAM.FLParse) || null;
@@ -428,13 +428,15 @@
     const stat = stats.get(handle);
     const er = P.engagementOf(stat);
     const rows = [];
-    if (typeof u.followers === 'number') rows.push([t('粉丝'), u.followers.toLocaleString()]);
-    if (typeof u.following === 'number') rows.push([t('关注'), u.following.toLocaleString()]);
-    if (typeof u.followers === 'number' && typeof u.following === 'number') rows.push([t('粉丝/关注比'), P.fmtRatio(P.ratioOf(u))]);
-    if (u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString()]);
-    if (u.createdAt) rows.push([t('注册'), accountAge(u.createdAt, now)]);
-    rows.push([t('互动率'), er === null ? t('<span class="dim">样本不足(需浏览量合计 ≥ 2000)</span>') : `${(er * 100).toFixed(2)}%`]);
-    if (S.flHistory && licPro()) {
+    const F = (S && S.flCardFields) || {};   // 字段开关：未配置时全开（旧设置兼容）
+    const on = (k) => F[k] !== false;
+    if (on('followers') && typeof u.followers === 'number') rows.push([t('粉丝'), u.followers.toLocaleString()]);
+    if (on('following') && typeof u.following === 'number') rows.push([t('关注'), u.following.toLocaleString()]);
+    if (on('ratio') && typeof u.followers === 'number' && typeof u.following === 'number') rows.push([t('粉丝/关注比'), P.fmtRatio(P.ratioOf(u))]);
+    if (on('tweets') && u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString()]);
+    if (on('created') && u.createdAt) rows.push([t('注册'), accountAge(u.createdAt, now)]);
+    if (on('engagement')) rows.push([t('互动率'), er === null ? t('<span class="dim">样本不足(需浏览量合计 ≥ 2000)</span>') : `${(er * 100).toFixed(2)}%`]);
+    if (on('delta') && S.flHistory && licPro()) {
       const d = P.deltaFrom(hist[handle], (typeof u.followers === 'number' ? u.followers : 0), now);
       if (d) {
         const sign = d.diff > 0 ? '+' : d.diff < 0 ? '' : '±';
@@ -445,7 +447,7 @@
         rows.push([t('变化'), t('<span class="dim">已开始记录，明日显示</span>')]);
       }
     }
-    if (S.flTags && S.flTags.domain) {
+    if (on('domain') && S.flTags && S.flTags.domain) {
       const doms = P.pickDomains(u.bio, (domScores.get(handle) || {}).s, licPro() ? S.flCustomDomains : '').slice(0, 2);
       rows.push([t('内容方向'), doms.length ? doms.map((x) => esc(x.name)).join(' · ') : t('<span class="dim">还看不出(多刷几条 TA 的推文)</span>')]);
     }
