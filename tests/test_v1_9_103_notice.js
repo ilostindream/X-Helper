@@ -58,7 +58,7 @@ console.log('\n== 2. 操作通知栏 ==');
 
 t('通知栏是带标签、色条与状态分色的面板', () => {
   assert.ok(/\.mut-status\s*\{[^}]*border-left:4px solid/.test(css), '缺左侧色条');
-  assert.ok(/\.mut-status::before\s*\{[^}]*content:'操作通知'/.test(css), '缺操作通知标签');
+  assert.ok(/\.mut-status::before\s*\{[^}]*content:attr\(data-notice-label\)/.test(css), '缺操作通知标签');
   ['is-error', 'is-warn', 'is-busy', 'is-ok'].forEach((c) =>
     assert.ok(css.indexOf('.mut-status.' + c) >= 0, '缺状态样式 ' + c));
 });
@@ -71,8 +71,8 @@ t('通知栏可访问性：role=status / aria-live / 说明 title', () => {
 });
 
 // 真跑 setStatusText，验证按消息分色
-const FN = slice(opts, 'function setStatusText(t) {', 'function indexUsers');
-const sctx = { String, console };
+const FN = slice(opts, 'function setStatusText(msg) {', 'function indexUsers');
+const sctx = { String, console, t: (x) => x };
 sctx.__el = { textContent: '', className: '', setAttribute(k, v) { this[k] = v; } };
 sctx.mut = (id) => (id === 'mutStatus' ? sctx.__el : null);
 vm.createContext(sctx);

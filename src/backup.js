@@ -490,6 +490,11 @@
       '<!-- 原创归档入口已移至设置页，前台不显示 -->'
     ].join('\n');
     document.body.appendChild(panel);
+    /* date 输入框 lang 跟随界面语言，避免 yyyy/mm/日 中英混排 */
+    try {
+      const uiLang = (window.XAM && XAM.I18n && ({ en: 'en', ja: 'ja', zh: 'zh-CN' })[XAM.I18n.getLang()]) || 'zh-CN';
+      panel.querySelectorAll('input[type="date"]').forEach((el) => { el.lang = uiLang; });
+    } catch (e) {}
     // v1.9.110：面板的 zip/表格默认值取自设置页（bkZip/bkCsv 此前是死设置——
     // 设置页有开关、这里却写死，未勾 zip / 已勾表格，改了不生效）。
     // URL hash 参数（autoStartFromHash）在此之后运行，仍可覆盖这里的默认值。

@@ -32,7 +32,7 @@ function htmlStrings(file) {
     .replace(/<style[\s\S]*?<\/style>/g, '');
   const out = new Set();
   const decode = (s) => s.replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+    .replace(/&nbsp;/g, '\u00a0').replace(/&middot;/g, '·').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   for (const m of h.matchAll(/>([^<]+)</g)) {
     const s = decode(m[1]).trim().replace(/\s+/g, ' ');
     if (s && CJK.test(s)) out.add(s);
@@ -52,7 +52,7 @@ for (const f of ['src/options.html', 'src/popup.html']) {
 }
 
 // 动态文案：options.js / popup.js 里 t('…') / tt('…') 的字面量键
-for (const f of ['src/options.js', 'src/popup.js']) {
+for (const f of ['src/options.js', 'src/popup.js', 'src/mutual.js']) {
   const code = read(f);
   const keys = new Set();
   for (const m of code.matchAll(/\btt?\(\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")\s*\)/g)) {
@@ -95,6 +95,31 @@ for (const f of ['src/options.css', 'src/popup.css']) {
   ok(css.includes('.wordmark') && css.includes('font-weight: 800'), f + ' 字标黑体');
   ok(/\.wordmark::after \{[^}]*border-radius: 50%[^}]*#1d9bf0|\.wordmark::after \{[^}]*background: var\(--blue\)/.test(css), f + ' 字标蓝点');
 }
+
+// 动态残留专项（v1.9.144）：预览标签 / 操作通知徽标 / 关系梳理 chips 与状态条 / date lang
+for (const s of ['/h 正常（灰） · 🚀', '/h 飙升（橙） · 🔥', '/h 爆款（红）', '操作通知',
+  '关注', '粉丝', '互相关注', '对方未回关我', '我未回关对方', '曾互关，现已取关我',
+  '取关结束：成功 ', '，失败 ', '（设置页点「刷新」更新名单）', '取关中 ', '（成功 ', ' 秒后取关下一个',
+  '配置文本里的接口地址不合法']) {
+  ok(EN[s] && EN[s] !== s, 'en 已译(动态): ' + s);
+  ok(JA[s] && JA[s] !== s, 'ja 已译(动态): ' + s);
+}
+for (const f of ['src/options.css', 'src/popup.css']) {
+  const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of css.matchAll(/content\s*:\s*(['"])([^'"]*)\1/g)) {
+    ok(!CJK.test(m[2]), f + ' CSS content 不得写死中文: ' + m[2]);
+  }
+}
+ok(read('src/options.css').includes('content:attr(data-notice-label)'), '操作通知徽标走 data-notice-label');
+ok((read('src/options.html').match(/data-notice-label="操作通知"/g) || []).length === 3, '三处状态条带徽标标签');
+ok(read('src/options.js').includes("setAttribute('data-notice-label', t('操作通知'))"), '徽标标签按语言注入');
+ok(read('src/options.js').includes('b.dataset.base = t(TABS[k]'), 'chips 每次按当前语言取 base');
+ok(read('src/options.js').includes('取关结束：成功 (\\d+)'), '落盘状态条显示时重译句式');
+// date 输入框 lang 跟随界面语言（防 yyyy/mm/日 混排）
+ok((read('src/options.html').match(/type="date" lang="zh-CN"/g) || []).length === 2, '设置页 date 输入框带 lang');
+ok(read('src/options.js').includes("querySelectorAll('input[type=\"date\"]')"), '设置页 date lang 随语言切换');
+ok(read('src/backup.js').includes("panel.querySelectorAll('input[type=\"date\"]')"), '媒体下载面板 date lang 随语言');
+ok(read('src/options.js').includes('document.documentElement.lang = uiLang'), '设置页 html lang 随语言');
 
 console.log(pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

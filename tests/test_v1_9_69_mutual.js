@@ -249,7 +249,7 @@ t('X 页面零 UI：无悬浮按钮 / 无浮窗面板 / 无注入 CSS', () => {
 });
 t('默认关闭严格等于设置 true，且引擎按开关拦截请求', () => {
   assert.ok(/enabled = S\.mutualTracker === true/.test(mutual), '未严格判 true');
-  assert.ok(/if \(!enabled\) \{ setStatus\('请先在设置页开启/.test(mutual), '关闭时未拦截请求');
+  assert.ok(/if \(!enabled\) \{ setStatus\(t\('请先在设置页开启/.test(mutual), '关闭时未拦截请求');
 });
 t('批量取关有二次确认 / 限速 / 停止 / 失败即停', () => {
   assert.ok(/window\.confirm\(/.test(optionsJs), '设置页缺批量二次确认');

@@ -621,7 +621,7 @@
       if (items.length) {
         scanning = true;
         setStatus(base + t('；正在补查 ') + items.length + t(' 个账号（发推时间/回复往来）…') +
-          (gentleOn ? '（温和模式，节奏放慢）' : ''));
+          (gentleOn ? t('（温和模式，节奏放慢）') : ''));
         post({ type: 'deep', items: items, selfHandle: selfHandle(), limit: lim, gentle: gentleOn });
         return;
       }
@@ -646,10 +646,10 @@
       setStatus(t('正在检测或补查中，等这一轮结束再补查本页…'));
       return false;
     }
-    if (!enabled) { setStatus('请先在设置页开启「关系梳理」开关'); return false; }
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」开关')); return false; }
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastDeep = '';
     setStatus(t('正在补查本页 ') + list.length + t(' 个账号的最后更新时间…') +
-      (gentleOn ? '（温和模式，节奏放慢）' : ''));
+      (gentleOn ? t('（温和模式，节奏放慢）') : ''));
     post({ type: 'deep', items: list, selfHandle: selfHandle(), page: true, gentle: gentleOn });
     // v1.9.94：把「有没有真的发起」告诉设置页——自动补查撞上正在跑的检测时，
     // 设置页要能重试，而不是以为查过了、这一页十分钟都不再问。
@@ -660,7 +660,7 @@
     // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
     // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus(t('检测进行中…')); return; }
-    if (!enabled) { setStatus('请先在设置页开启「关系梳理」开关'); return; }
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」开关')); return; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
     // v1.9.89：温和模式开关随本轮检测走，改节奏不改范围
     gentleOn = !!(deepOpts && deepOpts.gentle);
@@ -670,9 +670,9 @@
     // 任何一项「要靠补查才能判」的筛选都要触发深度检测
     const wantDeep = !onlyFan && !!(deepOpts && (deepOpts.inactive1y || deepOpts.reply10 || deepOpts.reply0));
     scanning = true; scanStop = false; scanStartedAt = Date.now(); lastProgress = ''; lastDeep = '';
-    setStatus(onlyFan ? '只补读粉丝列表…（关注列表沿用上次结果）'
-      : (wantDeep ? '准备检测（读完列表后会补查发推时间与回复往来，稍慢）…' : t('准备检测…')) +
-        (gentleOn ? '（温和模式：放慢请求节奏）' : ''));
+    setStatus(onlyFan ? t('只补读粉丝列表…（关注列表沿用上次结果）')
+      : (wantDeep ? t('准备检测（读完列表后会补查发推时间与回复往来，稍慢）…') : t('准备检测…')) +
+        (gentleOn ? t('（温和模式：放慢请求节奏）') : ''));
     post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep, onlyFollowers: onlyFan, gentle: gentleOn });
   }
   // v1.9.75：原来这里是 if (!scanning) return —— 一旦 storage 里残留 scanning=true
@@ -714,7 +714,7 @@
   }
   async function runBulk(ids) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (bulking) return;
-    if (!enabled) { setStatus('请先在设置页开启「关系梳理」'); return; }
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return; }
     if (!ST) await loadState();
     const list = shuffleIds((ids || []).filter((id) => ST.following[id] || ST.followers[id]));
     if (!list.length) { setStatus(t('请先勾选要取关的账号')); return; }
@@ -731,8 +731,8 @@
       if (i < list.length - 1 && !bulkStop) {
         const until = Date.now() + bulkGapMs();
         while (!bulkStop && Date.now() < until) {
-          setStatus('取关中 ' + (i + 1) + '/' + list.length + '（成功 ' + ok + '，失败 ' + fail + '）· ' +
-            Math.max(1, Math.ceil((until - Date.now()) / 1000)) + ' 秒后取关下一个');
+          setStatus(t('取关中 ') + (i + 1) + '/' + list.length + t('（成功 ') + ok + t('，失败 ') + fail + '）· ' +
+            Math.max(1, Math.ceil((until - Date.now()) / 1000)) + t(' 秒后取关下一个'));
           await new Promise((r2) => setTimeout(r2, 2000));
         }
       }
@@ -761,7 +761,7 @@
     return { ok: true, stopped: wasRunning };
   }
   async function unfollowSingle(id) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-    if (!enabled) { setStatus('请先在设置页开启「关系梳理」'); return; }
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return; }
     if (!ST) await loadState();
     setStatus(t('取关中…'));
     const r = await unfollowOne(id);

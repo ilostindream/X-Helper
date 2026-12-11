@@ -214,7 +214,16 @@
   SET.onSettings(fill);
 
   // 界面语言（v1.9.127）：静态文案按当前语言替换；切换语言后刷新本页生效
-  SET.getSettings(() => { if (window.XAM.I18n) XAM.I18n.applyDom(document.body); });
+  SET.getSettings(() => {
+    if (!window.XAM.I18n) return;
+    XAM.I18n.applyDom(document.body);
+    /* html lang + date 输入框 lang 跟随界面语言，避免 yyyy/mm/日 中英混排；
+       操作通知徽标是 CSS ::before，文案经 data-notice-label 注入 */
+    const uiLang = { en: 'en', ja: 'ja', zh: 'zh-CN' }[XAM.I18n.getLang()] || 'zh-CN';
+    document.documentElement.lang = uiLang;
+    document.querySelectorAll('input[type="date"]').forEach((el) => { el.lang = uiLang; });
+    document.querySelectorAll('.mut-status').forEach((el) => { el.setAttribute('data-notice-label', t('操作通知')); });
+  });
   const langSelEl = $('langSel');
   if (langSelEl) {
     SET.getSettings((s) => { langSelEl.value = s.lang || 'auto'; });
@@ -951,7 +960,7 @@
     // 手机精简版 v1.1.0 的 _xam:1 配置文本：只迁接口/模型/备注，不覆盖桌面版内置风格
     if (j._xam === 1) {
       const base = String(j.base || '').trim();
-      if (!/^https?:\/\//i.test(base)) throw new Error('配置文本里的接口地址不合法');
+      if (!/^https?:\/\//i.test(base)) throw new Error(t('配置文本里的接口地址不合法'));
       return {
         kind: 'mobile', patch: {}, extra: {}, notes: null,
         ai: { base: base.replace(/\/+$/, ''), key: String(j.key || ''), model: String(j.model || ''), notes: String(j.notes || '') },
@@ -1523,15 +1532,22 @@
     }
     // v1.9.103：通知栏按内容分色——错误红、提醒黄、进行中蓝、结果绿。
     // 只改文本和 class，不注入 HTML，避免把接口返回的消息当代码执行。
-    function setStatusText(t) {
+    function setStatusText(msg) {
       const el = mut('mutStatus'); if (!el) return;
-      const s = String(t || '');
+      const raw = String(msg || '');
+      let s = raw;
+      /* 落盘的 uiStatus 可能是旧语言拼好的整串，显示时按当前语言重译已知句式 */
+      const mEnd = s.match(/^取关结束：成功 (\d+)，失败 (\d+)（设置页点「刷新」更新名单）$/);
+      const mMid = s.match(/^取关中 (\d+\/\d+)（成功 (\d+)，失败 (\d+)）(.*)$/);
+      if (mEnd) s = t('取关结束：成功 ') + mEnd[1] + t('，失败 ') + mEnd[2] + t('（设置页点「刷新」更新名单）');
+      else if (mMid) s = t('取关中 ') + mMid[1] + t('（成功 ') + mMid[2] + t('，失败 ') + mMid[3] + '）' + mMid[4].replace(/(\d+) 秒后取关下一个/, (mm, n) => n + t(' 秒后取关下一个'));
+      else if (s) s = t(s);
       el.textContent = s;
       let state = 'info';
-      if (/失败|错误|中断|没有找到|未找到|打不开|无法|异常/.test(s)) state = 'error';
-      else if (/正在|已发出|进行中|检测中|补查中|补读|请稍候/.test(s)) state = 'busy';
-      else if (/本次读到|完成|成功|就绪|已识别/.test(s)) state = 'ok';
-      else if (/被截断|请先|可能|注意|限流|谨慎/.test(s)) state = 'warn';
+      if (/失败|错误|中断|没有找到|未找到|打不开|无法|异常|failed|error/i.test(raw)) state = 'error';
+      else if (/正在|已发出|进行中|检测中|补查中|补读|请稍候/.test(raw)) state = 'busy';
+      else if (/本次读到|完成|成功|就绪|已识别/.test(raw)) state = 'ok';
+      else if (/被截断|请先|可能|注意|限流|谨慎/.test(raw)) state = 'warn';
       el.className = 'mut-status is-' + state;
       if (el.setAttribute) el.setAttribute('data-state', state);
     }
@@ -1947,7 +1963,7 @@
       mut('mutTabs').querySelectorAll('button').forEach((b) => {
         b.classList.toggle('on', b.dataset.tab === tab);
         const k = b.dataset.tab;
-        if (b.dataset.base == null) b.dataset.base = b.textContent.replace(/\s*[\d—]+\s*$/, '');
+        b.dataset.base = t(TABS[k] || k); /* 每次按当前语言取，勿缓存翻译前中文 */
         const n = unsure(k) ? '—' : (r.cls[k] || []).length;
         b.textContent = b.dataset.base + ' ' + n;
       });

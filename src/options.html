@@ -523,7 +523,7 @@
                           <button type="button" class="btn" id="mutSyncSite" title="把最近一次检测的回关结果发到 X-Helper 工作台（需先在「其他设置 · 网站联动」完成配对）">同步回关结果到网站</button>
                           <span id="mutPageState" style="font-size:12px;color:var(--tx2);align-self:center"></span>
                         </div>
-                        <div id="mutStatus" class="mut-status is-info" role="status" aria-live="polite" title="检测进度、结果与错误提示都会显示在这里">尚未检测</div>
+                        <div id="mutStatus" class="mut-status is-info" data-notice-label="操作通知" role="status" aria-live="polite" title="检测进度、结果与错误提示都会显示在这里">尚未检测</div>
                         <div id="mutDiag" style="font-size:12px;color:var(--tx2);margin:-2px 0 8px"></div>
                         <label class="mut-gentle" title="把请求节奏放慢：翻页 300ms→800ms、补查 300ms→600ms、单次补查上限 150→80、取关间隔 5–15s→8–20s（都是随机）。只影响快慢，不影响读到的内容"><input type="checkbox" id="mutFGentle"> 温和模式 <span>放慢请求节奏，尽量不撞 X 限流（检测会慢一些）</span></label>
                         <label class="mut-gentle" title="最后发推时间与互动次数不在列表接口里，只能逐个账号补查。开着的话，翻到哪一页就自动补哪一页（同一页 10 分钟内不重复，只补当前页最多 50 人）。关掉后列表就只有注册时间，需要手动点底部「补查本页更新」"><input type="checkbox" id="mutFAutoDeep" checked> 自动补查本页 <span>翻到哪页就补哪页的最后发推时间与互动次数（每人一次请求，略慢）</span></label>
@@ -781,9 +781,9 @@
               <div class="row">
                 <div class="lab"><b>日期范围</b><span>只导出这段时间内的推文，留空=全部</span></div>
                 <span style="display:flex;gap:6px;align-items:center;">
-                  <input type="date" id="arcFrom" class="txt" style="width:130px">
+                  <input type="date" lang="zh-CN" id="arcFrom" class="txt" style="width:130px">
                   <span style="opacity:.5">~</span>
-                  <input type="date" id="arcTo" class="txt" style="width:130px">
+                  <input type="date" lang="zh-CN" id="arcTo" class="txt" style="width:130px">
                 </span>
               </div>
               <div class="row">
@@ -1011,7 +1011,7 @@
                 <button type="button" class="btn" id="brgPushAnalytics">同步账号快照</button>
                 <button type="button" class="btn" id="brgPushShadowban">同步限流自查</button>
               </div>
-              <div id="brgMsg" class="mut-status is-info" role="status" aria-live="polite">尚未配对</div>
+              <div id="brgMsg" class="mut-status is-info" data-notice-label="操作通知" role="status" aria-live="polite">尚未配对</div>
               <p class="note">账号快照要站在你自己的主页上同步；限流自查只查你本人，其中「回复降权」会话内无法可靠推断，会如实标为无法判定，不会装测过。</p>
             </div>
           </div>
@@ -1025,7 +1025,7 @@
           <div class="card open">
             <div class="card-hd"><span class="ic">🔑</span><div class="tt"><b>Pro 注册许可</b><span>离线验签 · 不联网 · 不上传任何数据</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <div id="licStatus" class="mut-status is-info" role="status" aria-live="polite">正在读取注册许可状态…</div>
+              <div id="licStatus" class="mut-status is-info" data-notice-label="操作通知" role="status" aria-live="polite">正在读取注册许可状态…</div>
               <div class="row">
                 <div class="lab"><b>输入注册密钥</b><span>购买后收到的 XH1. 开头的完整密钥，粘贴后点「激活」</span></div>
               </div>

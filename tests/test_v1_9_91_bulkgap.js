@@ -92,7 +92,7 @@ t('取关循环不是一次性 setTimeout，而是逐秒刷新状态', () => {
 
 t('等待期间点「停止取关」能立刻跳出', () => {
   const body = slice(mut, 'async function runBulk(ids)', 'function stopBulk');
-  assert.ok(/while \(!bulkStop && Date\.now\(\) < until\)[\s\S]{0,200}?await new Promise/.test(body),
+  assert.ok(/while \(!bulkStop && Date\.now\(\) < until\)[\s\S]{0,320}?await new Promise/.test(body),
     '循环里没有让出事件循环，停止指令进不来');
 });
 
