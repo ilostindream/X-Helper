@@ -20,6 +20,9 @@ ok(c.indexOf('left:-9999px', hostIdx) < c.indexOf('document.documentElement.appe
 const tt = rd('src/tooltip-core.js');
 ok(/if \(a\.isConnected === false\) \{ hide\(\); return; \}/.test(tt), 'tooltip 锚点断开不显示');
 ok(/if \(ar\.width === 0 && ar\.height === 0\) \{ hide\(\); return; \}/.test(tt), 'tooltip 零尺寸不显示');
+// 贴边收起 peek 条不露裁剪残字（v1.9.152）
+ok(/\.rk\.docked:not\(\.docked-open\) > \* \{ visibility: hidden; \}/.test(c), 'rank peek 条内容隐形');
+ok(/\.wrap\.docked:not\(\.docked-open\) > \* \{ visibility: hidden; \}/.test(c), 'panel peek 条内容隐形');
 // 版本同步
 const v = JSON.parse(rd('manifest.json')).version;
 ok(rd('CHANGELOG.md').includes('## v' + v), 'changelog version');

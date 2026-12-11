@@ -12,6 +12,8 @@
 
   /* PURE:BEGIN */
   var EN = {
+ "· 贴边收起不再露裁剪残字，peek 条": "· Docked panels no longer show clipped text;",
+ "  只留干净边条": "  the peek strip stays clean",
  "· 左上角残留浮层修复：锚点失效的": "· Stray top-left overlay fix: menus/tips with",
  "  菜单/提示不再夹到左上角": "  dead anchors no longer clamp to the corner",
  "母语化语气": "Native-rewrite tone",
@@ -1917,6 +1919,8 @@
  "  面板/排行榜/AI 菜单随界面语言": "  panels, rankings and AI menus follow UI language",
 };
   var JA = {
+ "· 贴边收起不再露裁剪残字，peek 条": "· ドック収納時に切れた文字が残らない、",
+ "  只留干净边条": "  ピークバーはきれいなまま",
  "· 左上角残留浮层修复：锚点失效的": "· 左上の残留オーバーレイ修正：アンカー失効の",
  "  菜单/提示不再夹到左上角": "  メニュー/ヒントが左上に残らない",
  "母语化语气": "ネイティブ化のトーン",

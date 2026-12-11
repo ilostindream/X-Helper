@@ -2402,6 +2402,9 @@ button.act[hidden] { display: none; }
 .hd { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
 .hd button.act, .hd button.edge { cursor: pointer; }
 .rk.docked { border-radius: 10px; }
+/* v1.9.152：贴边收起时 peek 条只露 34px，面板内容被裁成单个残字贴在屏幕
+   边缘（用户主页左缘「待」字）。收起态内容全部隐形，只留干净边条，悬停展开恢复。 */
+.rk.docked:not(.docked-open) > * { visibility: hidden; }
 /* 连线选中行 */
 .row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px ${PANEL_ACCENT}; border-radius: 6px; }
 .row.sel:hover { background: rgba(191,90,42,.18); }
@@ -6361,6 +6364,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .wrap.docked .rsz { display: none; }
 .wrap.docked { border-radius: 10px; }
+.wrap.docked:not(.docked-open) > * { visibility: hidden; }
 .sum { padding: 7px 12px 5px; color: ${PANEL_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
 .sum b { color: ${PANEL_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
 .cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #9b877a; font-size: 10px; background: ${PANEL_BG}; }
