@@ -129,7 +129,7 @@ t('无坐标记忆时保留原提示', () => {
 console.log('\n[5] 返回按钮');
 
 t('头部有 ↺ 返回按钮，默认隐藏', () => {
-  assert.ok(content.includes("'<button class=\"act back\" data-act=\"back\" title=\"返回之前的滚动位置\" hidden>'"));
+  assert.ok(content.includes("'<button class=\"act back\" data-act=\"back\" data-xam-tt=\"返回之前的滚动位置\" hidden>'"));
   assert.ok(content.includes('M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5'), 'SVG path 应一致');
 });
 

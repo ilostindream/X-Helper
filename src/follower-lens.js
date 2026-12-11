@@ -10,6 +10,9 @@
 (() => {
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
+  // v1.9.129 许可证门控：透镜高级（近 7 天粉丝变化 / 低质淡化 / 自定义方向词典）为 Pro，
+  // 基础徽标与标签免费。未激活时高级项按关闭处理，设置值本身不改。
+  const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const P = (window.XAM && window.XAM.FLParse) || null;
   const SET = (window.XAM && window.XAM.settings) || null;
   if (!P || !SET) return;
@@ -54,6 +57,7 @@
       flush();
       scheduleRender();
     });
+    try { window.addEventListener('xam-license-change', () => { settingsVer++; scheduleRender(); }); } catch (e) {}
   }
   function applyFromStorage() {
     if (!storage) { hist = {}; return; }
@@ -69,7 +73,7 @@
 
   /* ---------- 历史与持久化 ---------- */
   function recordHistory(u, now) {
-    if (!S.flHistory) return;
+    if (!S.flHistory || !licPro()) return;
     const arr = hist[u.handle] || (hist[u.handle] = []);
     const last = arr[arr.length - 1];
     if (last && now - last[0] < HIST_MIN_GAP) return;
@@ -176,7 +180,7 @@
       if (!ai) authorTweets.set(h, (ai = new Map()));
       ai.set(id, { views, createdAt: t.ts ? new Date(t.ts).toISOString() : null, text: (typeof t.txt === 'string' ? t.txt : '') });
       if (S.flTags && S.flTags.domain && t.txt) {
-        const keys = P.tweetDomains(t.txt, S.flCustomDomains);
+        const keys = P.tweetDomains(t.txt, licPro() ? S.flCustomDomains : '');
         if (keys.length) {
           const d = domScores.get(h) || { n: 0, ts: 0, s: {} };
           for (const k of keys) d.s[k] = (d.s[k] || 0) + 1;
@@ -202,8 +206,8 @@
     const u = users.get(handle);
     if (!u) return null;
     const stat = stats.get(handle);
-    const doms = (S.flTags && S.flTags.domain) ? P.pickDomains(u.bio, (domScores.get(handle) || {}).s, S.flCustomDomains) : [];
-    const list = P.tags(u, stat, Date.now(), { tags: S.flTags, customDomains: S.flCustomDomains }, { domain: doms[0] || null });
+    const doms = (S.flTags && S.flTags.domain) ? P.pickDomains(u.bio, (domScores.get(handle) || {}).s, licPro() ? S.flCustomDomains : '') : [];
+    const list = P.tags(u, stat, Date.now(), { tags: S.flTags, customDomains: licPro() ? S.flCustomDomains : '' }, { domain: doms[0] || null });
 
     const wrap = document.createElement('span');
     wrap.className = 'xamfl-badge';
@@ -255,7 +259,7 @@
     return [u.followers, u.following, s ? s.views : 0, u.followedBy, u.iFollow,
       settingsVer, compact ? 1 : 0, S.flMaxTags, S.flLayout, d ? d.n : 0,
       S.flFollowerBadge ? 1 : 0, S.flShowRatio ? 1 : 0, S.flTierColors ? 1 : 0,
-      S.flCustomDomains || ''].join('|');
+      (licPro() ? S.flCustomDomains : '') || ''].join('|');
   }
 
   // 头部整行：名字区 + 其它小标 + 菜单
@@ -329,7 +333,7 @@
       .find((a) => /^\/[A-Za-z0-9_]{1,15}$/.test(a.getAttribute('href') || ''));
     const anchor = (nameLink && (nameLink.closest('[dir="ltr"]') || nameLink).parentElement) || cell;
     anchor.append(built.wrap);
-    cell.classList.toggle('xamfl-dim', S.flDimLowQuality && P.shouldDim(built.list));
+    cell.classList.toggle('xamfl-dim', licPro() && S.flDimLowQuality && P.shouldDim(built.list));
   }
 
   // v1.9.64：X 虚拟列表会回收/重建 article，徽标行若留在推文之外就成了孤儿，
@@ -385,8 +389,8 @@
 
   // 只关心推文 / 用户行 / 个人主页头部的变动；我们自己插入的元素变动一律忽略
   const REL = 'article, [data-testid="UserCell"], [data-testid="UserName"], [data-testid="User-Name"]';
-  function isOurs(n) { return n.nodeType === 1 && (n.id === 'xamfl-tip' || (typeof n.className === 'string' && n.className.indexOf('xamfl-') >= 0)); }
-  const OURS_SEL = '.xamfl-badge, .xamfl-line, #xamfl-tip';
+  function isOurs(n) { return n.nodeType === 1 && ((typeof n.className === 'string' && n.className.indexOf('xamfl-') >= 0)); }
+  const OURS_SEL = '.xamfl-badge, .xamfl-line';
   const flObserve = (cb) => {   // v1.9.111：走共享总线（全页一个观察器），不可用时自建
     if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(cb); return; }
     new MutationObserver(cb).observe(document.documentElement, { childList: true, subtree: true });
@@ -408,7 +412,6 @@
   });
 
   /* ---------- 悬停详情卡 ---------- */
-  let tip = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function accountAge(createdAt, now) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const d = new Date(createdAt);
@@ -431,7 +434,7 @@
     if (u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString()]);
     if (u.createdAt) rows.push([t('注册'), accountAge(u.createdAt, now)]);
     rows.push([t('互动率'), er === null ? t('<span class="dim">样本不足(需浏览量合计 ≥ 2000)</span>') : `${(er * 100).toFixed(2)}%`]);
-    if (S.flHistory) {
+    if (S.flHistory && licPro()) {
       const d = P.deltaFrom(hist[handle], (typeof u.followers === 'number' ? u.followers : 0), now);
       if (d) {
         const sign = d.diff > 0 ? '+' : d.diff < 0 ? '' : '±';
@@ -443,38 +446,20 @@
       }
     }
     if (S.flTags && S.flTags.domain) {
-      const doms = P.pickDomains(u.bio, (domScores.get(handle) || {}).s, S.flCustomDomains).slice(0, 2);
+      const doms = P.pickDomains(u.bio, (domScores.get(handle) || {}).s, licPro() ? S.flCustomDomains : '').slice(0, 2);
       rows.push([t('内容方向'), doms.length ? doms.map((x) => esc(x.name)).join(' · ') : t('<span class="dim">还看不出(多刷几条 TA 的推文)</span>')]);
     }
     const rel = (u.followedBy && u.iFollow) ? t('互相关注') : u.followedBy ? t('TA 关注了你') : u.iFollow ? t('你关注了 TA') : '';
     if (rel) rows.push([t('关系'), rel]);
-    return `<div class="xamfl-tip-h">@${esc(handle)}</div>` +
-      rows.map(([k, v]) => `<div class="xamfl-tip-r"><span>${k}</span><b>${v}</b></div>`).join('');
-  }
-  function placeTip(anchor, html) {
-    if (!tip) {
-      tip = document.createElement('div');
-      tip.id = 'xamfl-tip';
-      document.documentElement.append(tip);
-    }
-    tip.innerHTML = html;
-    const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255];
-    tip.dataset.theme = (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 ? 'dark' : 'light';
-    tip.style.display = 'block';
-    const r = anchor.getBoundingClientRect();
-    const tw = tip.offsetWidth, th = tip.offsetHeight;
-    const left = Math.min(Math.max(8, r.left), window.innerWidth - tw - 8);
-    let top = r.bottom + 6;
-    if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 6);
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
+    return { title: '@' + handle, rows: rows };
   }
   function showTip(badge) {
     if (!S || !S.flHoverCard) return;
-    placeTip(badge, tipHtml(badge.dataset.flHandle));
+    const c = tipHtml(badge.dataset.flHandle);
+    if (c && window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.show(badge, c);
   }
-  function hideTip() { if (tip) tip.style.display = 'none'; }
-  window.addEventListener('scroll', hideTip, { passive: true });
+  function hideTip() { if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.hide(); }
+  // 滚动收起由 tooltip-core 统一处理
 
   /* ---------- 样式 ---------- */
   function injectStyles() {
@@ -513,15 +498,6 @@
 .xamfl-tag.rel { background:rgba(120,86,255,0.15); color:rgb(120,86,255); }
 [data-testid="UserCell"].xamfl-dim { opacity:0.45; transition:opacity 0.15s; }
 [data-testid="UserCell"].xamfl-dim:hover { opacity:1; }
-#xamfl-tip { position:fixed; z-index:2147483647; display:none; min-width:190px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,0.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,0.3); }
-#xamfl-tip[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:rgba(113,118,123,0.5); }
-#xamfl-tip .xamfl-tip-h { font-weight:700; margin-bottom:4px; }
-#xamfl-tip .xamfl-tip-r { display:flex; justify-content:space-between; gap:16px; }
-#xamfl-tip .xamfl-tip-r span { color:rgb(113,118,123); }
-#xamfl-tip .xamfl-tip-r b { font-weight:600; text-align:right; }
-#xamfl-tip .dim { color:rgb(113,118,123); font-weight:400; }
-#xamfl-tip .up { color:rgb(0,160,108); }
-#xamfl-tip .down { color:rgb(226,22,116); }
 `;
     const st = document.createElement('style');
     st.id = 'xamfl-style';

@@ -14,6 +14,19 @@
   if (window.__xamContent) return;
   window.__xamContent = true;
 
+  // v1.9.129 许可证门控：未激活/过期时 Pro 功能不执行并给出锁标引导（每功能每页只提示一次），
+  // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
+  const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
+  const proLockNotified = {};
+  function proLockOnce(id, name) {
+    if (proLockNotified[id]) return;
+    proLockNotified[id] = 1;
+    try {
+      const L = window.XAM && window.XAM.License;
+      renderToast(L ? L.lockText(name) : t('🔒 该功能为 Pro 功能，请在设置页「许可证」里激活'));
+    } catch (e) {}
+  }
+
   // 无条件打点：用来区分「脚本没运行」和「运行了但没渲染」。
   // performance.now() 以导航起点为 0：数值大 = 扩展注入本身就晚（浏览器/扩展系统层面），
   // 数值小但功能出现晚 = 慢在我们代码内部（storage / 等待 X 渲染），启动耗时日志会细分。
@@ -775,31 +788,7 @@
   // 原生 el.title 只能平铺纯文本、无法排版，且会带上冗余的「粉丝」（用户透镜已有）
   // 与冗长口径。这里复用用户透镜悬停卡的视觉：加粗标题 + 标签左 / 数值右对齐的行，
   // 把真正必要的信息（今日原创 / 回复 / 转推、昨日原创）排成卡片，口径降为底部灰字脚注。
-  const BADGE_TIP_CSS = `
-#xamb-tip { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:240px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,.3); }
-#xamb-tip[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:rgba(113,118,123,.5); }
-#xamb-tip .xamb-tip-h { font-weight:700; margin-bottom:4px; word-break:break-all; }
-#xamb-tip .xamb-tip-r { display:flex; justify-content:space-between; gap:16px; }
-#xamb-tip .xamb-tip-r span { color:rgb(113,118,123); }
-#xamb-tip .xamb-tip-r b { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
-#xamb-tip .xamb-tip-note { margin-top:6px; color:rgb(113,118,123); font-size:12px; line-height:1.4; }
-`;
-  let badgeTipEl = null;
-  function ensureBadgeTip() {
-    if (!document.getElementById('xamb-style')) {
-      const st = document.createElement('style');
-      st.id = 'xamb-style';
-      st.textContent = BADGE_TIP_CSS;
-      document.documentElement.appendChild(st);
-    }
-    if (badgeTipEl) return;
-    badgeTipEl = document.createElement('div');
-    badgeTipEl.id = 'xamb-tip';
-    badgeTipEl.style.display = 'none';
-    document.documentElement.appendChild(badgeTipEl);
-    // 滚动时收起悬停卡，避免卡片悬在半空；放进 ensure 里，只在首次创建时挂一次。
-    window.addEventListener('scroll', hideBadgeTip, { passive: true });
-  }
+  // v1.9.130：统一走 tooltip-core（全时间线同一套规范），不再自建浮层
   function badgeTipHtml(h) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const a = (state.authors && state.authors[h]) || null;
     const showReply = S.badgeShowReply !== false;
@@ -818,27 +807,13 @@
       if (showYst) rows.push([t('昨日原创'), ystTxt + (yst === null ? '' : t(' 条'))]);
     }
     const note = BADGE_SCOPE_TIP ? BADGE_SCOPE_TIP.replace(t('；口径：'), '') : t('你在时间线里刷到的，非全站发帖数');
-    return '<div class="xamb-tip-h">@' + escBadge(h) + '</div>' +
-      rows.map((kv) => '<div class="xamb-tip-r"><span>' + kv[0] + '</span><b>' + escBadge(kv[1]) + '</b></div>').join('') +
-      '<div class="xamb-tip-note">' + escBadge(note) + '</div>';
+    return { title: '@' + h, rows: rows.map((kv) => [kv[0], escBadge(kv[1])]), note: note };
   }
   function showBadgeTip(badge) {
-    ensureBadgeTip();
     const h = badge.dataset.handle;
-    if (!h) return;
-    badgeTipEl.innerHTML = badgeTipHtml(h);
-    const m = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]);
-    badgeTipEl.dataset.theme = (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 ? 'dark' : 'light';
-    badgeTipEl.style.display = 'block';
-    const r = badge.getBoundingClientRect();
-    const tw = badgeTipEl.offsetWidth, th = badgeTipEl.offsetHeight;
-    const left = Math.min(Math.max(8, r.left), window.innerWidth - tw - 8);
-    let top = r.bottom + 6;
-    if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 6);
-    badgeTipEl.style.left = left + 'px';
-    badgeTipEl.style.top = top + 'px';
+    if (h && window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.show(badge, badgeTipHtml(h));
   }
-  function hideBadgeTip() { if (badgeTipEl) badgeTipEl.style.display = 'none'; }
+  function hideBadgeTip() { if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.hide(); }
 
   /* ---------- 互关标记 ---------- */
 
@@ -971,7 +946,7 @@
     el.className = 'xam-rel';
     el.dataset.k = key;
     el.textContent = txt.label;
-    el.title = '@' + handle + ' · ' + txt.desc;
+    globalThis.XAM?.tooltip?.setText(el, '@' + handle + ' · ' + txt.desc);
     if (S.relPos === 'avatar') {
       el.style.cssText = 'position:absolute;top:-7px;left:-9px;z-index:2;display:inline-flex;' +
         'padding:1px 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:13px;' +
@@ -1198,7 +1173,7 @@
     el.className = 'xam-note';
     el.dataset.k = key;
     el.textContent = '📝 ' + n.t;
-    el.title = t('备注 @') + h + '：' + n.t;
+    globalThis.XAM?.tooltip?.setText(el, t('备注 @') + h + '：' + n.t);
     el.style.cssText = 'display:inline-flex;margin-left:4px;max-width:200px;overflow:hidden;text-overflow:ellipsis;' +
       'white-space:nowrap;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:600;line-height:14px;' +
       'color:' + c + ';background:' + hexA(c, .13) + ';border:1px solid ' + hexA(c, .38) + ';' +
@@ -1253,55 +1228,24 @@
     return Math.max(0, Math.min(100, Math.round(s)));
   }
 
-  // 悬停详情卡：单一 fixed 元素复用，别给每条推文建一个
-  let heatTipEl = null;
-  function hideHeatTip() {
-    if (heatTipEl) heatTipEl.style.display = 'none';
-  }
+  // 悬停详情卡：v1.9.130 统一走 tooltip-core（无 emoji 图标，档位靠标题+指数着色）
+  function hideHeatTip() { if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.hide(); }
   function showHeatTip(anchor, d, vph) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-    if (!heatTipEl) {
-      heatTipEl = document.createElement('div');
-      heatTipEl.className = 'xam-heat-tip';
-      // 挂在 documentElement 而非 body：MutationObserver 只观察 body，避免悬停时触发扫描回路
-      document.documentElement.appendChild(heatTipEl);
-      window.addEventListener('scroll', hideHeatTip, true);
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideHeatTip(); }, true);
-    }
+    if (!window.XAM || !globalThis.XAM.tooltip) return;
     const tier = heatTier(vph);
     const sc = heatScore(d, vph);
-    const dark = detectTheme() === 'dark';
-    const row = (k, v) => '<span class="k">' + k + '</span><span class="v">' + v + '</span>';
     const num = (x) => (typeof x === 'number' ? fmtFans(x) : '—');
-    let html = '<div class="hd"><span>' + tier.icon + ' ' + t(tier.name) + '</span>' +
-      '<span class="sc">' + (sc === null ? '—' : sc + '/100') + '</span></div><div class="grid">' +
-      row(t('👁 浏览'), num(d.v)) + row(t('❤️ 点赞'), num(d.l)) +
-      row(t('🔁 转推'), num(d.rt)) + row(t('💬 回复'), num(d.rp)) +
-      row(t('🔖 书签'), num(d.bm)) + row(t('⚡ 速度'), fmtVph(vph) + '/h') +
-      t('</div><div class="ft">发布于 ') + new Date(d.ts).toLocaleString('zh-CN') + '</div>';
-    heatTipEl.innerHTML = html;
-    heatTipEl.style.cssText = 'position:fixed;z-index:2147483646;display:block;pointer-events:none;' +
-      'min-width:186px;padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.5;' +
-      'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
-      'box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:left;' +
-      (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);'
-            : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
-    // 内置样式（页面里没有对应 class 时也能用）
-    const css = 'font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;gap:12px;';
-    heatTipEl.querySelector('.hd').style.cssText = css;
-    const g = heatTipEl.querySelector('.grid');
-    g.style.cssText = 'display:grid;grid-template-columns:auto auto;gap:2px 14px;';
-    heatTipEl.querySelectorAll('.k').forEach((n) => { n.style.opacity = '.62'; });
-    heatTipEl.querySelectorAll('.v').forEach((n) => { n.style.fontWeight = '600'; n.style.textAlign = 'right'; });
-    heatTipEl.querySelector('.sc').style.color = tier.color;
-    heatTipEl.querySelector('.ft').style.cssText = 'margin-top:5px;opacity:.55;font-size:10.5px;';
-    const r = anchor.getBoundingClientRect();
-    const w = heatTipEl.offsetWidth;
-    let left = r.right - w;
-    if (left < 8) left = 8;
-    let top = r.bottom + 6;
-    if (top + heatTipEl.offsetHeight > window.innerHeight - 8) top = r.top - heatTipEl.offsetHeight - 6;
-    heatTipEl.style.left = left + 'px';
-    heatTipEl.style.top = Math.max(8, top) + 'px';
+    globalThis.XAM?.tooltip?.show(anchor, {
+      title: t(tier.name),
+      titleAccent: sc === null ? '—' : sc + '/100',
+      accentColor: tier.color,
+      rows: [
+        [t('浏览'), num(d.v)], [t('点赞'), num(d.l)],
+        [t('转推'), num(d.rt)], [t('回复'), num(d.rp)],
+        [t('书签'), num(d.bm)], [t('速度'), fmtVph(vph) + '/h']
+      ],
+      note: t('发布于 ') + new Date(d.ts).toLocaleString('zh-CN')
+    });
   }
 
   // 把 X 互动按钮上的数字还原成整数："1,234" / "1.2万" / "59万" / "1.2K" / "3.4M"。
@@ -1432,8 +1376,7 @@
         'background:' + hexA(tier.color === '#536471' ? '#8899a6' : tier.color, .13) + ';' +
         'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
     }
-    // 悬停看详情（原生 title 仍保留，作为 JS 失效时的兜底）
-    el.title = t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v);
+    el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
     el.addEventListener('mouseenter', () => showHeatTip(el, d, vph));
     el.addEventListener('mouseleave', hideHeatTip);
     // 插到时间链接所在行的末尾（推文头部右侧）
@@ -1635,7 +1578,7 @@
     btn.type = 'button';
     btn.className = 'xam-wb-fwd-btn';
     btn.setAttribute('aria-label', '转发到微博');
-    btn.title = t('把这条推文的正文（及首图）转发到新浪微博（打开微博分享弹窗，再点一次「发布」）');
+    globalThis.XAM?.tooltip?.setText(btn, t('把这条推文的正文（及首图）转发到新浪微博（打开微博分享弹窗，再点一次「发布」）'));
     btn.innerHTML = WB_ICON_SVG;
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -2227,7 +2170,8 @@
 
   // 分享菜单（⋯ → 分享）底部追加复制项；只加一次，菜单关闭后自动随 DOM 消失
   function markdownMenuHook() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-    if (!S.copyMd && !S.copyPlainRich) return;
+    // v1.9.129：海报入口显性化——推文 ··· 菜单里常驻「生成海报」（此前只藏在 AI 浮动菜单底部）。
+    // 因此本钩子不再因 copyMd/copyPlainRich 全关而早退。
     const menus = document.querySelectorAll('[role="menu"]');
     for (let i = 0; i < menus.length; i++) {
       const m = menus[i];
@@ -2259,6 +2203,7 @@
         m.appendChild(item);
       };
 
+      addItem(t('🖼 生成海报'), () => { makePoster(null, art); });
       if (S.copyMd) addItem(t('📋 复制为 Markdown'), () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const md = tweetMarkdown(art);
         if (!md) { toast(t('没找到推文内容')); return; }
@@ -2652,14 +2597,14 @@ button.act[hidden] { display: none; }
     rankWrap.setAttribute('data-theme', detectTheme());
     rankWrap.innerHTML =
       // 头部：⋮⋮ 握把 + › 贴边开关 + 标题 + ↺ 返回 + ⚙ 设置 + ✕ 关闭
-      t('<div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span>') +
-      t('<button class="edge" data-act="edge" type="button" title="贴边隐藏">›</button>') +
+      t('<div class="hd" data-xam-tt="按住拖动 · 拖到屏幕边缘可贴边收起"><span class="grip">⋮⋮</span>') +
+      t('<button class="edge" data-act="edge" type="button" data-xam-tt="贴边隐藏">›</button>') +
       t('<span class="ttl">🔥 本页热点</span>') +
       // 返回之前位置：跳转榜单推文后才出现
-      t('<button class="act back" data-act="back" title="返回之前的滚动位置" hidden>') +
+      t('<button class="act back" data-act="back" data-xam-tt="返回之前的滚动位置" hidden>') +
       '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg></button>' +
-      t('<button class="act" data-act="set" title="热度榜设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>') +
-      t('<button class="act" data-act="close" title="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>') +
+      t('<button class="act" data-act="set" data-xam-tt="热度榜设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>') +
+      t('<button class="act" data-act="close" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>') +
       '<div class="list"></div>';
     rankRoot.appendChild(st);
     rankRoot.appendChild(rankWrap);
@@ -2842,7 +2787,7 @@ button.act[hidden] { display: none; }
     const enabled = S.rankEdgeHide !== false;
     b.style.display = enabled ? '' : 'none';
     b.textContent = rankDock ? '‹' : '›';
-    b.title = rankDock ? '展开' : '贴边隐藏';
+    globalThis.XAM?.tooltip?.setText(b, rankDock ? '展开' : '贴边隐藏');
     b.setAttribute('aria-expanded', String(!rankDock));
   }
 
@@ -3265,7 +3210,7 @@ button.act[hidden] { display: none; }
       const row = document.createElement('div');
       row.className = 'row';
       row.setAttribute('data-id', r.id);
-      row.title = t('浏览 ') + fmtViews(r.views) + t(' · 发布于 ') + new Date(r.ts).toLocaleString('zh-CN');
+      globalThis.XAM?.tooltip?.setText(row, t('浏览 ') + fmtViews(r.views) + t(' · 发布于 ') + new Date(r.ts).toLocaleString('zh-CN'));
       order.forEach((col) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (C[col] === false) return;
         if (col === 'rank') {
@@ -3324,7 +3269,7 @@ button.act[hidden] { display: none; }
     rankSetEl.hidden = true;
     rankSetEl.innerHTML =
       t('<div class="shead"><span class="sttl">热度榜设置</span>') +
-      t('<button class="act" data-setact="close" title="关闭">✕</button></div>') +
+      t('<button class="act" data-setact="close" data-xam-tt="关闭">✕</button></div>') +
       t('<div class="srow"><span>显示前</span><input type="number" min="3" max="20" step="1" data-set="limit"></div>') +
       t('<div class="ssec">生效范围</div>') +
       '<div class="sgrid">' +
@@ -3514,7 +3459,8 @@ button.act[hidden] { display: none; }
 
   function rateFilter(art, tid) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const rf = S.rateFilter;
-    const active = rf && rf.on === true && rfScopeOn(rfScope());
+    const active = rf && rf.on === true && rfScopeOn(rfScope()) && licPro();
+    if (rf && rf.on === true && rfScopeOn(rfScope()) && !licPro()) proLockOnce('speed-filter', t('流速过滤'));
     const marked = art.dataset.xamRate === '1';
     if (!active) {
       if (marked) rateUnhide(art);          // 关开关 / 作用域取消 → 立即还原
@@ -3794,7 +3740,8 @@ button.act[hidden] { display: none; }
   // 每次扫描整体过一遍评论区：主帖及其推文串豁免，其余按缓存判定隐藏/还原
   function cfApply() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const cf = S.contentFilter;
-    if (!cf || cf.on !== true || !cfDetailPage()) { cfRevokeAll(); return; }
+    if (cf && cf.on === true && cfDetailPage() && !licPro()) proLockOnce('content-block', t('内容屏蔽'));
+    if (!cf || cf.on !== true || !cfDetailPage() || !licPro()) { cfRevokeAll(); return; }
     const focused = rfFocusedId();
     const cells = document.querySelectorAll('[data-testid="cellInnerDiv"]');
     const list = [];
@@ -4104,7 +4051,7 @@ button.act[hidden] { display: none; }
     btn.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
     btn.setAttribute('aria-label', '把输入框里的中文翻译成英文');
     btn.textContent = t('中译英');
-    btn.title = t('把输入框里的中文一键译成英文（原文会复制到剪贴板）');
+    globalThis.XAM?.tooltip?.setText(btn, t('把输入框里的中文一键译成英文（原文会复制到剪贴板）'));
     btn.dataset.xamMode = mode;
     // 位置：紧贴在「AI」按钮左侧；AI 不在时退到发送按钮左侧
     let anchor = bar.querySelector('.xam-ai-btn') ||
@@ -4304,7 +4251,7 @@ button.act[hidden] { display: none; }
     btn.setAttribute('style', UNDO_BTN_CSS);
     btn.setAttribute('aria-label', t('撤销上一步编辑'));
     btn.textContent = t('↶ 撤销');
-    btn.title = t('返回上一步编辑：误删的文字点这里即可恢复（也可直接按 Ctrl/⌘ + Z）');
+    globalThis.XAM?.tooltip?.setText(btn, t('返回上一步编辑：误删的文字点这里即可恢复（也可直接按 Ctrl/⌘ + Z）'));
     const label = root ? draftLabelOf(root) : null;
     if (label && label.parentNode) { label.parentNode.insertBefore(btn, label); return; }
     // 英文版/改版找不到「草稿」标签时退到工具栏，紧挨发送按钮左侧
@@ -4369,9 +4316,9 @@ button.act[hidden] { display: none; }
     btn.setAttribute('aria-label', mode === 'post' ? t('生成发帖选题') : t('AI 起草回复'));
     btn.innerHTML = SPARK_SVG + '<span>AI</span>';
     btn.dataset.xamMode = mode;
-    btn.title = mode === 'post'
+    globalThis.XAM?.tooltip?.setText(btn, mode === 'post'
       ? t('爆帖灵感：结合热点生成发帖选题（生成后由你编辑发布）')
-      : t('AI 起草回复（生成后由你审核发送）');
+      : t('AI 起草回复（生成后由你审核发送）'));
     // 点击不走这里：统一用下面的 document 捕获委托。
     // 弹窗里 X 的 React 重渲染会替换工具栏节点，绑在按钮上的 listener 随旧节点丢失，
     // 表现为「点了没反应」；委托到 document 不受节点替换影响
@@ -5223,8 +5170,8 @@ button.act[hidden] { display: none; }
 
   function aiTranslate() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
-    let best = null;
-    for (let i = 0; i < arts.length; i++) {
+    let best = (artOverride && artOverride.isConnected) ? artOverride : null;
+    for (let i = 0; !best && i < arts.length; i++) {
       const a = arts[i];
       if (a.parentElement && a.parentElement.closest('article')) continue;
       const r = a.getBoundingClientRect();
@@ -5625,7 +5572,7 @@ button.act[hidden] { display: none; }
     return out;
   }
 
-  function makePoster(toolbar) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function makePoster(toolbar, artOverride) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     // 找当前推文卡片（与 aiContext 同逻辑，但要完整正文与头像）
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
     let best = null;
@@ -5701,7 +5648,7 @@ button.act[hidden] { display: none; }
         // 底部
         ctx.fillStyle = 'rgba(255,255,255,.45)';
         ctx.font = '26px ' + T_FONT.slice(6);
-        ctx.fillText(dt.toLocaleDateString('zh-CN') + t(' · 来自 X'), pad, H - 56);
+        ctx.fillText(dt.toLocaleDateString('zh-CN') + t(' · 来自 X') + (licPro() ? '' : t(' · X助手生成')), pad, H - 56);
         ctx.fillStyle = '#1d9bf0';
         ctx.font = '700 40px ' + T_FONT.slice(6);
         ctx.textAlign = 'right';
@@ -6455,7 +6402,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     const docked = !!(panelChrome && panelChrome.state.dock);
     b.style.display = S.panelEdgeHide === false ? 'none' : '';
     b.textContent = docked ? '‹' : '›';
-    b.title = docked ? t('展开') : t('贴边隐藏');
+    globalThis.XAM?.tooltip?.setText(b, docked ? t('展开') : t('贴边隐藏'));
     b.setAttribute('aria-expanded', String(!docked));
   }
 
@@ -6487,14 +6434,14 @@ button.act svg { display: block; width: 16px; height: 16px; }
     wrap.className = 'wrap';
     wrap.setAttribute('data-theme', detectTheme());
     wrap.innerHTML = `
-      <div class="hd" title="按住拖动 · 拖到屏幕边缘可贴边收起">
+      <div class="hd" data-xam-tt="按住拖动 · 拖到屏幕边缘可贴边收起">
         <span class="grip">⋮⋮</span>
-        <button class="edge" data-act="edge" type="button" title="贴边隐藏">›</button>
+        <button class="edge" data-act="edge" type="button" data-xam-tt="贴边隐藏">›</button>
         <span class="dot"></span>
         <span class="ttl">今日活跃</span>
         <span class="dt"></span>
-        <button class="act" data-act="toggle" type="button" title="收起 / 展开">▾</button>
-        <button class="act" data-act="close" type="button" title="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
+        <button class="act" data-act="toggle" type="button" data-xam-tt="收起 / 展开">▾</button>
+        <button class="act" data-act="close" type="button" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
       </div>
       <div class="sum"></div>
       <div class="list"></div>
@@ -6613,7 +6560,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     if (!wrap) return;
     wrap.classList.toggle('collapsed', !!state.ui.collapsed);
     const btn = wrap.querySelector('[data-act="toggle"]');
-    if (btn) { btn.textContent = state.ui.collapsed ? '▸' : '▾'; btn.title = state.ui.collapsed ? t('展开') : t('收起'); }
+    if (btn) { btn.textContent = state.ui.collapsed ? '▸' : '▾'; globalThis.XAM?.tooltip?.setText(btn, state.ui.collapsed ? t('展开') : t('收起')); }
     // 折叠态面板高度变了，贴边锚点需要重算
     if (panelChrome && panelChrome.state.dock) panelChrome.applyDock();
   }
@@ -6709,10 +6656,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
     const hh = esc(r.h);
     const sub = (String(r.name || '').replace(/^@/, '') === r.h) ? '' : '<span class="h">@' + hh + '</span>';
     const fans = fmtFans(r.fc);
-    return '<div class="row' + (r.me ? ' me' : '') + '" data-act="sync" data-handle="' + hh + '" title="@' + hh + t(' · 粉丝 ') + fans + t('｜点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）">') +
+    return '<div class="row' + (r.me ? ' me' : '') + '" data-act="sync" data-handle="' + hh + '" data-xam-tt="@' + hh + t(' · 粉丝 ') + fans + t('｜点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）">') +
       av +
       '<span class="nm">' + nm + sub + '</span>' +
-      '<span class="n f' + (typeof r.fc === 'number' && r.fc >= 0 ? '' : ' z') + t('" title="粉丝 ') + fans + '">' + fans + '</span>' +
+      '<span class="n f' + (typeof r.fc === 'number' && r.fc >= 0 ? '' : ' z') + t('" data-xam-tt="粉丝 ') + fans + '">' + fans + '</span>' +
       '<span class="n p' + (r.p ? '' : ' z') + '">' + r.p + '</span>' +
       '<span class="n c' + (r.c ? '' : ' z') + '">' + r.c + '</span>' +
       '<span class="n r' + (r.r ? '' : ' z') + '">' + r.r + '</span>' +
@@ -7262,7 +7209,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环。
     // v1.9.68 修订：旧硬编码 class 名单会漏掉新控件，升级为
     // 「data-xam-owned 标记 + xam 前缀类名」通用规则；旧名单保留作兜底。
-    const XAM_OWNED_SELECTOR = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xamfl-tip';
+    const XAM_OWNED_SELECTOR = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, #xam-tt';
     function isXamOwned(node) {
       if (!node || node.nodeType !== 1) return false;
       try {

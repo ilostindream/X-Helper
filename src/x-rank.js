@@ -327,7 +327,7 @@
     if (stale[bucketOf(tab)]) st.append(el('span', 'xrk-stale', t('缓存')));
     if (m && m.modelId) {
       var model = el('span', '', t('模型 ') + String(m.modelId).slice(0, 28));
-      model.title = m.modelId;
+      globalThis.XAM?.tooltip?.setText(model, m.modelId);
       st.append(model);
     }
     if (!st.childElementCount) st.append(el('span', '', SRC_LABEL[tab === 'global' ? 'global' : source]));
@@ -335,11 +335,11 @@
     hd.append(main);
     var tools = el('div', 'xrk-tools');
     var refresh = button('xrk-btn', 'refresh', '↻');
-    refresh.title = t('刷新榜单');
+    globalThis.XAM?.tooltip?.setText(refresh, t('刷新榜单'));
     refresh.disabled = !!loading[bucketOf(tab)];
     tools.append(refresh);
     var fold = button('xrk-btn', 'fold', collapsed ? '＋' : '−');
-    fold.title = collapsed ? t('展开 X 榜单') : t('收起 X 榜单');
+    globalThis.XAM?.tooltip?.setText(fold, collapsed ? t('展开 X 榜单') : t('收起 X 榜单'));
     tools.append(fold);
     hd.append(tools);
     return hd;
@@ -417,7 +417,7 @@
     row.append(main);
     var isOpen = !!expanded[topic.rank];
     var toggle = button('xrk-expand', 'toggle', isOpen ? '−' : '+', { rank: topic.rank });
-    toggle.title = isOpen ? t('收起该话题的推文') : t('展开该话题的推文');
+    globalThis.XAM?.tooltip?.setText(toggle, isOpen ? t('收起该话题的推文') : t('展开该话题的推文'));
     row.append(toggle);
     box.append(row);
     if (isOpen) {
@@ -490,7 +490,7 @@
     var ft = el('div', 'xrk-ft');
     var srcLabel = SRC_LABEL[tab === 'global' ? 'global' : source];
     var src = el('span', 'xrk-src', t('来源：') + srcLabel);
-    src.title = srcLabel;
+    globalThis.XAM?.tooltip?.setText(src, srcLabel);
     src.setAttribute('data-xr-url', FULL_URL[tab]);
     ft.append(src);
     var full = el('span', '', t('查看完整榜单 ↗'));

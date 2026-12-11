@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.128",
+  "version": "1.9.130",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体备份"
@@ -68,8 +68,10 @@
         "https://*.twitter.com/*"
       ],
       "js": [
+        "src/tooltip-core.js",
         "src/settings.js",
         "src/i18n-core.js",
+        "src/license-core.js",
         "src/paste-format.js",
         "src/follower-lens-parse.js",
         "src/content.js",
@@ -93,6 +95,7 @@
         "https://*.twitter.com/*"
       ],
       "js": [
+        "src/tooltip-core.js",
         "src/i18n-core.js",
         "src/x-rank-parse.js",
         "src/x-rank.js"
@@ -109,6 +112,7 @@
         "https://*.twitter.com/*"
       ],
       "js": [
+        "src/tooltip-core.js",
         "src/translate.js"
       ],
       "css": [

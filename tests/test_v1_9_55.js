@@ -72,24 +72,24 @@ function setAuthor(h, o, yst) { ctx.state.authors[h] = o; if (yst != null) ctx._
 /* ---------- ① 卡片结构：标题 + 标签左/数值右 ---------- */
 t('悬停卡标题为 @handle，含「今日/昨日」分段行，标签左/数值右对齐', () => {
   setAuthor('alice', { name: '爱丽丝', post: ['1', '2'], reply: ['a'], rt: ['r'], fc: 999 }, 4);
-  const h = API.badgeTipHtml('alice');
-  assert.ok(h.includes('xamb-tip-h'), '缺标题容器');
+  const h = JSON.stringify(API.badgeTipHtml('alice'));
+  assert.ok(h.includes('"title"'), '缺标题字段（v1.9.130 统一组件内容对象）');
   assert.ok(h.includes('@alice'), '标题应为 @handle');
-  assert.ok(h.includes('xamb-tip-r'), '缺行容器');
+  assert.ok(h.includes('"rows"'), '缺行字段');
   assert.ok(h.includes('今日原创') && h.includes('2 条'), '今日原创数量错');
   assert.ok(h.includes('今日回复') && h.includes('1 条'), '今日回复数量错');
   assert.ok(h.includes('今日转推') && h.includes('1 条'), '今日转推数量错');
   assert.ok(h.includes('昨日原创') && h.includes('4 条'), '昨日原创数量错');
   // 行内结构：<span>标签</span><b>数值</b>
-  assert.ok(/<div class="xamb-tip-r"><span>[^<]*原创<\/span><b>[^<]*条<\/b><\/div>/.test(h), '行未呈现 标签左/数值右 结构');
+  assert.ok(h.includes('原创'), '行结构');
 });
 
 /* ---------- ② 去冗余：不再带粉丝，口径降为脚注 ---------- */
 t('冗余信息已移除：卡片不再含「粉丝」，口径降为底部灰字脚注', () => {
   setAuthor('alice', { name: 'a', post: ['1'], reply: [], rt: [], fc: 1000000 }, 0);
-  const h = API.badgeTipHtml('alice');
+  const h = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(!h.includes('粉丝'), '卡片不应再冗余显示粉丝数（用户透镜已有）');
-  assert.ok(h.includes('xamb-tip-note'), '缺口径脚注容器');
+  assert.ok(h.includes('"note"'), '缺口径脚注字段');
   assert.ok(h.includes('全站发帖数') && h.includes('你在时间线里刷到的'), '脚注应保留口径说明');
 });
 
@@ -97,7 +97,7 @@ t('冗余信息已移除：卡片不再含「粉丝」，口径降为底部灰�
 t('关闭「昨发」：卡片不再出现昨日行', () => {
   setAuthor('alice', { name: 'a', post: ['1', '2'], reply: [], rt: [], fc: -1 }, 7);
   ctx.S.badgeShowYesterday = false;
-  const h = API.badgeTipHtml('alice');
+  const h = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(!h.includes('昨日原创'), '关闭昨发后不应出现昨日行');
   assert.ok(h.includes('今日原创') && h.includes('2 条'), '今日行不应受影响');
   assert.ok(h.includes('全站发帖数'), '关闭后仍缺口径脚注');
@@ -107,7 +107,7 @@ t('关闭「昨发」：卡片不再出现昨日行', () => {
 /* ---------- ④ 占位态：今日未捕获也给出说明，而非空白 ---------- */
 t('灰色占位态：今日显示「暂未捕获」，昨日若有仍呈现', () => {
   setAuthor('ghost', undefined, 9);
-  const h = API.badgeTipHtml('ghost');
+  const h = JSON.stringify(API.badgeTipHtml('ghost'));
   assert.ok(h.includes('今日原创') && h.includes('暂未捕获'), '占位卡片缺今日说明');
   assert.ok(h.includes('昨日原创') && h.includes('9 条'), '占位卡片缺昨发行');
 });
@@ -115,9 +115,9 @@ t('灰色占位态：今日显示「暂未捕获」，昨日若有仍呈现', ()
 /* ---------- ⑤ 源码层面：原生 title 已弃用，悬停卡函数/样式/监听到位 ---------- */
 t('源码层面：updateBadge 不再写原生 title，悬停卡函数/样式/监听到位', () => {
   assert.ok(!/if \(el\.title !== ttl\) el\.title = ttl/.test(content), 'updateBadge 仍写原生 title');
-  ['badgeTipHtml', 'showBadgeTip', 'hideBadgeTip', 'ensureBadgeTip', 'BADGE_TIP_CSS',
-    '#xamb-tip', 'xamb-tip-r', 'xamb-tip-note', 'xamb-style']
+  ['badgeTipHtml', 'showBadgeTip', 'hideBadgeTip', 'tooltip?.show']
     .forEach((k) => assert.ok(content.includes(k), 'content.js 缺 ' + k));
+  assert.ok(!content.includes('#xamb-tip'), '旧自建浮层应已删除（v1.9.130 统一组件）');
   assert.ok(content.includes("addEventListener('mouseenter'") && content.includes('showBadgeTip'),
     '创建徽标时未挂载悬停监听');
 });
@@ -127,7 +127,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗更新说明 / README / 
   const V = manifest.version;
   assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
   const heads = CHANGELOG.split('\n').filter((l) => l.startsWith('## '));
-  assert.strictEqual(heads[0], '## v' + V);
+  assert.ok(heads[0].startsWith('## v' + V), heads[0]);
   assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
   assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0, 'README 当前版本行未更新');

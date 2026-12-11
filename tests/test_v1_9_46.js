@@ -338,7 +338,9 @@ t('content.js：配置桥在 applySettings / boot / loadSettings 三处接好', 
 });
 
 t('content.js：分享菜单新增「复制原文（保留排版）」，双 MIME + 纯文本降级', () => {
-  assert.ok(content.includes("if (!S.copyMd && !S.copyPlainRich) return;"), '两个开关都关才应跳过');
+  // v1.9.129 起推文 ··· 菜单常驻「生成海报」入口，钩子不再因两个复制开关全关而早退
+  assert.ok(content.includes("addItem(t('🖼 生成海报')"), '缺海报菜单项');
+  assert.ok(!content.includes("if (!S.copyMd && !S.copyPlainRich) return;"), '不应再早退');
   assert.ok(content.includes('📄 复制原文（保留排版）'), '缺菜单项');
   assert.ok(content.includes('new ClipboardItem('), '未用 ClipboardItem');
   assert.ok(content.includes("'text/html': new Blob("), '未写 text/html');

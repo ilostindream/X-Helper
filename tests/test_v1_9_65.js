@@ -102,6 +102,9 @@ class El {
     this.className = ''; this.dataset = {}; this.style = { cssText: '' };
     this.attrs = {}; this.textContent = ''; this.title = '';
   }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  removeAttribute(k) { delete this.attrs[k]; }
   get parentElement() { return this.parent; }
   append(c) {
     if (c.parent) { const i = c.parent.children.indexOf(c); if (i >= 0) c.parent.children.splice(i, 1); }
@@ -132,6 +135,7 @@ const getComputedStyle = () => ({ position: 'relative' });
 function mkMarker(relInit, relItems) {
   const ctx = {
     console, document: documentMock, getComputedStyle,
+    XAM: { tooltip: { setText: (n, t) => n.setAttribute('data-xam-tt', t) } },
     _relInit: relInit || {}, _relItems: relItems
   };
   vm.createContext(ctx);
@@ -290,7 +294,7 @@ t('relMarker：半边与全缺都能挂出标记，不再留白', () => {
     const marks = art.querySelectorAll('.xam-rel');
     assert.strictEqual(marks.length, 1, h + ' 必须挂出标记');
     assert.strictEqual(marks[0].textContent, label);
-    assert.ok(marks[0].title.indexOf('@' + h) >= 0);
+    assert.ok((marks[0].attrs['data-xam-tt'] || '').indexOf('@' + h) >= 0);
   }
 });
 
@@ -301,11 +305,11 @@ t('relMarker：虚拟列表复用 article 时 key 含 handle，title 不串号',
   art.children[0].attrs['data-testid'] = 'User-Name';
   ctx.relMarker(art, 'alice');
   const first = art.querySelectorAll('.xam-rel')[0];
-  assert.ok(first.title.indexOf('@alice') >= 0);
+  assert.ok((first.attrs['data-xam-tt'] || '').indexOf('@alice') >= 0);
   ctx.relMarker(art, 'bob');   // 同一个 article 节点被 X 复用给另一个作者
   const marks = art.querySelectorAll('.xam-rel');
   assert.strictEqual(marks.length, 1, '旧标记须被移除后重建，不能残留两个');
-  assert.ok(marks[0].title.indexOf('@bob') >= 0, '旧 key 只比类别+颜色，会留着 alice 的 title');
+  assert.ok((marks[0].attrs['data-xam-tt'] || '').indexOf('@bob') >= 0, '旧 key 只比类别+颜色，会留着 alice 的 title');
 });
 
 t('relMarker：关掉对应开关后不渲染，且会移除已有标记', () => {

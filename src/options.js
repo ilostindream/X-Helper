@@ -4,6 +4,10 @@
 (function () {
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const SET = window.XAM.settings;
+  // v1.9.129 许可证门控：判定全在 license-core.js，本页只查 isPro() 并给锁标引导。
+  const LIC = () => window.XAM && window.XAM.License;
+  const licPro = () => !!(LIC() && LIC().isPro());
+  const lockMsg = (name) => (LIC() ? LIC().lockText(name) : t('🔒 该功能为 Pro 功能，请在「许可证」分组里激活'));
   const $ = (id) => document.getElementById(id);
   const DATA_KEY = 'xam_data_v1';
   const META_KEY = 'xam_meta_v1';
@@ -1085,7 +1089,8 @@
 
   $('bkHistQ').addEventListener('input', renderBkHist);
   $('bkHistType').addEventListener('change', renderBkHist);
-  $('bkHistCsv').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  $('bkHistCsv').addEventListener('click', () => {
+    if (!licPro()) { $('bkHistStats').textContent = lockMsg(t('CSV 导出')); return; } try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const recs = Object.keys(bkHist).map((u) => bkHist[u]).filter((r) => r && r.u)
       .sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!recs.length) { $('bkHistStats').textContent = t('没有可导出的记录'); return; }
@@ -1122,7 +1127,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关注关系', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '许可证', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增许可证组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {
@@ -1315,6 +1320,7 @@
       const PE = window.XAMPostExport;
       if (!PE) { setMsg(t('导出模块未加载，请关闭设置页再重新打开后重试')); return; }
       const fmt = (el('arcFmt') && el('arcFmt').value) || 'html';
+      if (fmt === 'csv' && !licPro()) { setMsg(lockMsg(t('CSV 导出'))); return; }
       const h = handleOf() || (list[0] && (list[0].h || list[0].handle)) || 'me';
       let text, mime, ext;
       if (fmt === 'md') { text = PE.buildMd(list, { handle: h }); mime = 'text/markdown;charset=utf-8'; ext = 'md'; }
@@ -1567,6 +1573,14 @@
       // 被忽略的账号不出现在任何页签列表里（与 mutual.js filterSort 的口径一致）。
       const igMap = (ST && ST.ignored) || {};
       if (Object.keys(igMap).length) list = list.filter((u) => !igMap[u.id]);
+      // v1.9.129 许可证门控：免费版检测不限次、计数全显，结果每类只看前 10 条；
+      // 筛选（时段/条件/搜索）与星标为 Pro，免费版在此直接忽略筛选条件（UI 同步禁用并带锁标）。
+      if (!licPro()) {
+        const limit = LIC() ? LIC().ledgerLimit(false) : 10;
+        const sortedFree = list.slice().sort((a, b) => seenAt(b) - seenAt(a));
+        return { cls: cls, list: sortedFree.slice(0, limit), hasActivity: false, hasRep: false,
+          locked: true, totalInTab: sortedFree.length, limit: limit };
+      }
       // v1.9.81：把深度检测结果（最后发推时间）挂到用户对象上，不改 storage 里的原对象
       // v1.9.82：同时挂上「回复往来」次数——inN 对方主动 + outN 我主动
       const act = (ST && ST.activity) || {};
@@ -1996,6 +2010,10 @@
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">忽略</button>' : '') +
           '</div>';
       }
+      if (r.locked && r.totalInTab > r.limit) {
+        html += '<div class="mut-empty">' + t('🔒 免费版每类只显示前 ') + r.limit + t(' 条（本类共 ') +
+          r.totalInTab + t(' 条，计数不受影响）。Pro 解锁全量列表 + 筛选/星标，在「许可证」分组激活。') + '</div>';
+      }
       box.innerHTML = html;
       hookProfile(box, rows, r.cls);
       const pg = mut('mutPg');
@@ -2275,9 +2293,33 @@
         setStatusText(t('已在新标签页打开你的粉丝页；停留几秒让它加载，再回本页点「开始检测」'));
       } catch (e) { setStatusText(t('打开失败：') + String(e)); }
     });
-    mut('mutBulk').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-      const ids = Array.from(selected);
+    mut('mutBulk').addEventListener('click', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      let ids = Array.from(selected);
       if (!ids.length) return;
+      // v1.9.129 许可证门控：免费版批量取关 10 个/天（本地按自然日计数，发出指令即计），Pro 不限量
+      const QUOTA_KEY = 'xam_unfollow_quota_v1';
+      const today = new Date().toDateString();
+      let quotaUsed = 0;
+      if (LIC()) await LIC().ready();
+      if (!licPro()) {
+        quotaUsed = await new Promise((resolve) => {
+          try {
+            chrome.storage.local.get([QUOTA_KEY], (r) => {
+              const q = r && r[QUOTA_KEY];
+              resolve(q && q.date === today ? (Number(q.count) || 0) : 0);
+            });
+          } catch (e) { resolve(0); }
+        });
+        const remaining = LIC() ? LIC().unfollowRemaining(false, quotaUsed) : Math.max(0, 10 - quotaUsed);
+        if (remaining <= 0) {
+          setStatusText(t('🔒 免费版批量取关今日额度已用完（10 个/天），明天恢复；Pro 不限量，在「许可证」分组激活。'));
+          return;
+        }
+        if (ids.length > remaining) {
+          setStatusText(t('免费版今日还可批量取关 ') + remaining + t(' 个，本次只取关勾选中的前 ') + remaining + t(' 个；Pro 不限量。'));
+          ids = ids.slice(0, remaining);
+        }
+      }
       // v1.9.127：选中里含异常账号（受限/封禁/关注清零）时，确认框单独说一句——它们不是主动取关你的
       const abnormal = ids.filter((id) => {
         const u = (ST && ST.following && ST.following[id]) || {};
@@ -2296,7 +2338,14 @@
         t('这是会修改你关注关系的写操作。'))) return;
       cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
-        else { setStatusText(t('已发出取关指令…')); setTimeout(loadAndRender, 300); }
+        else {
+          setStatusText(t('已发出取关指令…')); setTimeout(loadAndRender, 300);
+          if (!licPro()) {
+            try {
+              chrome.storage.local.set({ [QUOTA_KEY]: { date: today, count: quotaUsed + ids.length } });
+            } catch (e) {}
+          }
+        }
       });
     });
     // v1.9.104：原来回调直接丢给 loadAndRender，失败被吞、storage 还是旧的「取关中」，
@@ -2314,6 +2363,21 @@
     mut('mutTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       tab = b.dataset.tab; page = 0; selected.clear(); render();
     }));
+    // v1.9.129：免费版筛选区禁用 + 锁标说明；激活/清除许可证后即时恢复并重渲染
+    function applyMutLock() {
+      const pro = licPro();
+      document.querySelectorAll('.mut-filters input, .mut-bar button[data-period], #mutQuery').forEach((el) => {
+        el.disabled = !pro;
+        el.title = pro ? '' : lockMsg(t('关系手帐筛选/星标'));
+      });
+      const bar = document.querySelector('.mut-filters');
+      if (bar) bar.style.opacity = pro ? '' : '0.55';
+    }
+    applyMutLock();
+    if (LIC()) LIC().ready().then(() => { applyMutLock(); render(); });
+    try {
+      window.addEventListener('xam-license-change', () => { applyMutLock(); render(); });
+    } catch (e) {}
     mut('mutQuery').addEventListener('input', (e) => {
       query = e.target.value; page = 0; render();
       mut('mutQuery').focus();
@@ -2400,6 +2464,55 @@
     setTimeout(reconcileScanning, 600);
   })();
 
+  /* ================= 许可证（v1.9.129）=================
+   * 离线验签（license-core.js）：输入密钥 → 本地验签 → 显示档位/到期日；可清除。
+   * 密钥只存本机 storage，不进 settings、不随数据导出。 */
+  (function initLicensePanel() {
+    const statusEl = $('licStatus');
+    if (!statusEl || !LIC()) return;
+    function renderLic() {
+      const st = LIC().state();
+      let text, cls = 'is-info';
+      if (st.status === 'pro' && st.kind === 'lifetime') {
+        text = t('✅ Pro 已激活：终身版，永不过期'); cls = 'is-ok';
+      } else if (st.status === 'pro') {
+        const days = Math.max(0, Math.ceil((st.exp - Date.now()) / 86400000));
+        text = t('✅ Pro 已激活：年付，到期日 ') + new Date(st.exp).toLocaleDateString() +
+          t('（还剩 ') + days + t(' 天）') + (days <= 7 ? t('，记得续费') : '');
+        cls = days <= 7 ? 'is-warn' : 'is-ok';
+      } else if (st.status === 'expired') {
+        text = t('⏰ 许可证已过期（到期日 ') + new Date(st.exp).toLocaleDateString() +
+          t('），已降级为免费版；输入新密钥即可恢复 Pro'); cls = 'is-warn';
+      } else if (st.status === 'invalid') {
+        text = t('❌ 密钥无效：签名校验没通过，请核对是否复制完整（XH1. 开头的一整串）'); cls = 'is-error';
+      } else {
+        text = t('当前为免费版。输入 Pro 许可证密钥后点「激活」即可解锁全部 Pro 功能。');
+      }
+      statusEl.textContent = text;
+      statusEl.className = 'mut-status ' + cls;
+    }
+    LIC().onChange(renderLic);
+    LIC().ready().then(renderLic);
+    renderLic();
+    $('licActivate').addEventListener('click', async () => {
+      const key = ($('licKey').value || '').trim();
+      if (!key) { statusEl.textContent = t('请先粘贴许可证密钥'); statusEl.className = 'mut-status is-warn'; return; }
+      statusEl.textContent = t('正在本地验签…'); statusEl.className = 'mut-status is-busy';
+      const r = await LIC().save(key);
+      if (r.ok) $('licKey').value = '';
+      renderLic();
+      if (!r.ok && r.reason === 'expired') {
+        statusEl.textContent = t('⏰ 这枚密钥已过期（到期日 ') + new Date(r.payload.exp).toLocaleDateString() + t('），请使用新的密钥');
+        statusEl.className = 'mut-status is-warn';
+      }
+    });
+    $('licClear').addEventListener('click', async () => {
+      await LIC().clear();
+      $('licKey').value = '';
+      renderLic();
+    });
+  })();
+
   /* ================= 网站联动（v1.9.126）=================
    * 配对与三类推送的指挥台。令牌在 background 里保管，本层只发指令、看结果：
    * 配对/推送走 chrome.runtime 消息（xam_bridge_*）；账号快照与限流自查要借
@@ -2484,6 +2597,9 @@
     }
     // 统一推送出口：401 时 background 已清令牌，这里同步刷新状态并给冻结文案
     async function push(kind, payload) {
+      // v1.9.129：网站联动同步为 Pro（过开发者服务器）；配对本身免费，同步动作查 Pro。
+      await (LIC() ? LIC().ready() : Promise.resolve());
+      if (!licPro()) return { ok: false, error: lockMsg(t('网站联动同步')) };
       const r = await bg({ type: 'xam_bridge_push', kind: kind, payload: payload });
       if (r && r.ok) return { ok: true };
       const e = BC.pushErrorFor(r && r.status);
@@ -2566,12 +2682,13 @@
             setMsg(r && r.error ? r.error : t('限流自查没跑成'));
             return;
           }
-          const p = await push('shadowban', r.payload);
-          if (!p.ok) { setMsg(p.error); return; }
           const tests = r.payload.tests || {};
           const label = (x) => ({ ok: t('正常'), warn: t('存疑'), ban: t('疑似受限'), unknown: t('无法判定') }[x && x.status] || t('无法判定'));
-          setMsg(t('限流自查已同步：搜索 ') + label(tests.search) + t(' · 搜索建议 ') + label(tests.search_suggestion) +
-            t(' · 回复降权 ') + label(tests.ghost) + t('（回复降权会话内无法可靠推断，固定为无法判定）'));
+          const localResult = t('限流自查结果：搜索 ') + label(tests.search) + t(' · 搜索建议 ') + label(tests.search_suggestion) +
+            t(' · 回复降权 ') + label(tests.ghost) + t('（回复降权会话内无法可靠推断，固定为无法判定）');
+          const p = await push('shadowban', r.payload);
+          // 自查免费、结果同步属 Pro：未激活时照样给本地结果，只说明没同步
+          setMsg(p.ok ? localResult + t(' · 已同步到网站') : localResult + ' · ' + p.error);
         });
       })();
     }

@@ -28,6 +28,7 @@
         <a href="#g-tr"><i>🌐</i>推文翻译</a>
         <a href="#g-data"><i>💾</i>数据管理</a>
         <a href="#g-sync"><i>⚙️</i>其他设置</a>
+        <a href="#g-license"><i>🔑</i>许可证</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
       </nav>
       <div class="side-ft">所有数据仅存本机浏览器<br>即时保存 · 改完即生效<br><span id="verLine" style="opacity:.6">v—</span></div>
@@ -115,7 +116,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🧹</span><div class="tt"><b>流速过滤 🔒Pro</b><span>浏览量太低的推文整格隐藏，时间线只留真正在传播的内容</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>启用流速过滤</b><span>数据与流速勋章同源，不发额外请求</span></div>
@@ -146,7 +147,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🛡</span><div class="tt"><b>内容屏蔽</b><span>详情页评论区按规则隐藏黄推 / 广告 / 引流</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🛡</span><div class="tt"><b>内容屏蔽 🔒Pro</b><span>详情页评论区按规则隐藏黄推 / 广告 / 引流</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>启用内容屏蔽</b><span>仅作用于推文详情页评论区，不影响时间线与其他页面</span></div>
@@ -420,7 +421,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>用户透镜：悬停卡与淡化</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🃏</span><div class="tt"><b>用户透镜：悬停卡与淡化（高级 🔒Pro）</b><span>详情卡 / 列表淡化低质账号</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
                           <div class="lab"><b>悬停详情卡</b><span>鼠标悬停显示精确粉丝数、关注数、比、推文数、注册时间、互动率、近 7 天变化</span></div>
@@ -483,7 +484,7 @@
                     </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>用户透镜：内容方向词典</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">📖</span><div class="tt"><b>用户透镜：内容方向词典 🔒Pro</b><span>你的词优先于内置词典</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
                         <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
@@ -572,7 +573,7 @@
           <p class="gdesc">写与发：把 Markdown 长文导入 X 文章编辑器，以及发帖框、分享菜单周边的小工具。</p>
 
           <div class="card open">
-                                <div class="card-hd"><span class="ic">📥</span><div class="tt"><b>文章导入</b><span>把 Markdown 长文导入 X 文章编辑器：绕过系统剪贴板注入，保留标题 / 加粗 / 列表 / 引用，图片按位置自动插入</span></div><i class="chev"></i></div>
+                                <div class="card-hd"><span class="ic">📥</span><div class="tt"><b>文章导入 🔒Pro</b><span>把 Markdown 长文导入 X 文章编辑器：绕过系统剪贴板注入，保留标题 / 加粗 / 列表 / 引用，图片按位置自动插入</span></div><i class="chev"></i></div>
                                 <div class="card-bd">
                                   <div class="row">
                                     <div class="lab"><b>启用文章导入</b><span>在 X 文章编辑页（x.com/compose/articles）右下角显示「📥 导入文章」按钮。导入走合成粘贴事件、不经过系统剪贴板（Edge 等浏览器的剪贴板会把富文本压成纯文本）。默认开</span></div>
@@ -1005,6 +1006,28 @@
           </div>
         </div>
 
+        <!-- ============ 组：许可证 ============ -->
+        <div class="group" id="g-license" hidden>
+          <h2>许可证</h2>
+          <p class="gdesc">免费版包含绝大多数功能；Pro 解锁批量规模、导出与网站联动。AI 功能用你自己的 Key，永远免费。</p>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">🔑</span><div class="tt"><b>Pro 许可证</b><span>离线验签 · 不联网 · 不上传任何数据</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div id="licStatus" class="mut-status is-info" role="status" aria-live="polite">正在读取许可证状态…</div>
+              <div class="row">
+                <div class="lab"><b>输入许可证密钥</b><span>购买后收到的 XH1. 开头的完整密钥，粘贴后点「激活」</span></div>
+              </div>
+              <textarea id="licKey" rows="3" spellcheck="false" placeholder="XH1.…" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
+              <div class="btns">
+                <button type="button" class="btn primary" id="licActivate">激活</button>
+                <button type="button" class="btn" id="licClear">清除许可证</button>
+              </div>
+              <p class="note">定价：年付 ¥88 / $15，终身 ¥288 / $49。Pro 解锁：关系手帐全量结果与筛选星标、批量取关不限量、媒体批量不限量与 zip 分卷、CSV 导出、海报去署名、用户透镜高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
+            </div>
+          </div>
+        </div>
+
         <!-- ============ 组：关于 ============ -->
         <div class="group" id="g-about" hidden>
           <h2>关于</h2>
@@ -1063,6 +1086,7 @@
   <script src="tip.js"></script>
   <script src="post-export.js"></script>
   <script src="bridge-core.js"></script>
+  <script src="license-core.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

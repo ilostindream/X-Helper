@@ -223,7 +223,7 @@ t('动态值统一 HTML 转义，粉丝数里混入标签也不会注入 DOM', (
   assert.ok(!b.innerHTML.includes('<img'), '出现了可执行的 img 标签');
   assert.strictEqual(b.title, '', '原生 title 已清空，改用自定义悬停卡');
   // 粉丝数已不再进悬停卡（用户透镜已有）；卡片只含今日/昨日帖子数，不含注入字符
-  const tip = API.badgeTipHtml('alice');
+  const tip = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(tip.includes('今日原创') && tip.includes('1 条'), '卡片缺今日原创');
   assert.ok(!tip.includes('<img'), '卡片不应出现注入字符（粉丝已不再进卡片）');
 });
@@ -260,7 +260,7 @@ t('tooltip 口径说明不受分段渲染影响', () => {
   API.setYesterdaySnapshot(API.yesterdayStr(), { alice: 5 });
   const b = mkBadge('alice');
   API.updateBadge(b);
-  const tip = API.badgeTipHtml('alice');
+  const tip = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(tip.includes('昨日原创') && tip.includes('5 条'), '卡片缺昨发说明');
   assert.ok(tip.includes('今日原创') && tip.includes('1 条'), '卡片缺今发说明');
   assert.ok(tip.includes('非全站发帖数') || tip.includes('你在时间线里刷到的'), '卡片缺口径脚注');

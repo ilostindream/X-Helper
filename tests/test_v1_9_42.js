@@ -112,7 +112,7 @@ t('有数据态：卡片明确写出「刷到的，非全站发帖数」', () =>
   const b = mkBadge('alice');
   API.updateBadge(b);
   assert.strictEqual(b.title, '', '原生 title 已清空，改用自定义悬停卡');
-  const tip = API.badgeTipHtml('alice');
+  const tip = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(tip.includes('全站发帖数'), '卡片缺口径脚注');
   assert.ok(tip.includes('你在时间线里刷到的'), '脚注未点明「刷到的」');
   assert.ok(tip.includes('昨日原创') && tip.includes('5 条'), '口径脚注不能挤掉昨发');
@@ -123,7 +123,7 @@ t('灰色占位态同样带口径脚注', () => {
   resetCore();
   const b = mkBadge('ghost');
   API.updateBadge(b);
-  const tip = API.badgeTipHtml('ghost');
+  const tip = JSON.stringify(API.badgeTipHtml('ghost'));
   assert.ok(tip.includes('今日原创') && tip.includes('暂未捕获'), '占位卡片缺今日说明');
   assert.ok(tip.includes('全站发帖数'), '占位卡片缺口径脚注');
 });
@@ -134,7 +134,7 @@ t('关闭「昨发」后卡片仍带口径脚注，且不再提「昨天」', ()
   API.state.authors.alice = { name: 'a', post: ['1'], reply: [], rt: [], fc: -1 };
   const b = mkBadge('alice');
   API.updateBadge(b);
-  const tip = API.badgeTipHtml('alice');
+  const tip = JSON.stringify(API.badgeTipHtml('alice'));
   assert.ok(!tip.includes('昨日原创'), '关闭后卡片不应再提昨天');
   assert.ok(tip.includes('全站发帖数'), '关闭后仍缺口径脚注');
 });

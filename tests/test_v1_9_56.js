@@ -47,7 +47,7 @@ function runQueue() {
 t('manifest 增加独立第 4 段：translate.js + translate.css，document_idle', () => {
   assert.strictEqual(manifest.content_scripts.length, 4);
   const cs = manifest.content_scripts[3];
-  assert.deepStrictEqual(Array.from(cs.js), ['src/translate.js']);
+  assert.deepStrictEqual(Array.from(cs.js), ['src/tooltip-core.js', 'src/translate.js']);
   assert.deepStrictEqual(Array.from(cs.css), ['src/translate.css']);
   assert.strictEqual(cs.run_at, 'document_idle');
   assert.strictEqual(cs.world, 'ISOLATED');

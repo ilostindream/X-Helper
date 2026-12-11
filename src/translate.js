@@ -354,7 +354,7 @@
     btn.disabled = !!busy;
     btn.textContent = busy ? t('翻译中…') : t('🌐 译');
     const lang = LANG_NAME[(s && s.trTarget) || 'zh-Hans'] || t('简体中文');
-    btn.title = t('翻译成') + lang + t('（点一下才翻译，结果会缓存）');
+    globalThis.XAM?.tooltip?.setText(btn, t('翻译成') + lang + t('（点一下才翻译，结果会缓存）'));
   }
 
   function renderWrap(wrap, rec) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}

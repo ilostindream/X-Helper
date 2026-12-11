@@ -154,6 +154,8 @@
   /* ---------------- 以下为浏览器驱动（Node / vm 环境自动跳过） ---------------- */
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
+  // v1.9.129 许可证门控：文章导入为 Pro。未激活时按钮带锁标，点导入给出解锁引导，不静默失效。
+  const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const DEF = { artEnabled: true, artUrl: 'https://xarticle.pages.dev/1/article.md', artImages: true, artCover: true };
   let cfg = { artEnabled: DEF.artEnabled, artUrl: DEF.artUrl, artImages: DEF.artImages, artCover: DEF.artCover };
   function applySettings(s) {
@@ -724,7 +726,7 @@
 
     const btn = document.createElement('button');
     btn.id = 'xam-art-btn';
-    btn.textContent = t('📥 导入文章');
+    btn.textContent = licPro() ? t('📥 导入文章') : t('🔒 导入文章 Pro');
     document.body.appendChild(btn);
 
     const panel = document.createElement('div');
@@ -754,7 +756,14 @@
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
       if (panel.style.display === 'block') panel.querySelector('#xam-art-url').value = cfg.artUrl;
     });
-    panel.querySelector('#xam-art-go-url').addEventListener('click', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const proGuard = () => {
+      if (licPro()) return true;
+      const L = window.XAM && window.XAM.License;
+      log(L ? L.lockText(t('文章导入')) : t('🔒 文章导入为 Pro 功能，请在设置页「许可证」里激活'));
+      return false;
+    };
+    panel.querySelector('#xam-art-go-url').addEventListener('click', async () => {
+      if (!proGuard()) return; try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const url = panel.querySelector('#xam-art-url').value.trim();
       log(t('抓取 ') + url + ' …');
       try {
@@ -797,7 +806,7 @@
       }
     });
     const fileInput = panel.querySelector('#xam-art-file');
-    panel.querySelector('#xam-art-go-file').addEventListener('click', () => { fileInput.click(); });
+    panel.querySelector('#xam-art-go-file').addEventListener('click', () => { if (proGuard()) fileInput.click(); });
     fileInput.addEventListener('change', async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
@@ -816,6 +825,8 @@
     uiOn = false;
   }
   function tick() {
+    const b = document.getElementById('xam-art-btn');
+    if (b) b.textContent = licPro() ? t('📥 导入文章') : t('🔒 导入文章 Pro');
     if (!cfg.artEnabled || !isArticlePage()) {
       if (uiOn) teardownUi();
       return;

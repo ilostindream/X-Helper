@@ -774,6 +774,8 @@
     await saveState();
   }
   async function toggleStar(id) {
+    // v1.9.129：星标为 Pro（关系手帐全量 + 筛选/星标）
+    if (!(window.XAM && window.XAM.License && window.XAM.License.isPro())) return;
     if (!ST) await loadState();
     if (ST.stars[id]) delete ST.stars[id]; else ST.stars[id] = 1;
     await saveState();

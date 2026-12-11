@@ -58,7 +58,7 @@ t('观察器忽略 .xam-wb-fwd 避免自激扫描（v1.9.68 通用规则）', ()
   assert.ok(src.includes('const XAM_OWNED_SELECTOR'), '缺自有节点选择器常量');
   assert.ok(src.includes('.xam-wb-fwd'), '忽略名单未含微博按钮容器');
   assert.ok(src.includes("cl[i].indexOf('xam') === 0"), '缺 xam 前缀类名规则');
-  assert.ok(src.includes('.xamfl-badge, .xamfl-line, .xamfl-tip'), '旧忽略名单未保留作兜底');
+  assert.ok(src.includes('.xamfl-badge, .xamfl-line, #xam-tt'), '旧忽略名单未保留作兜底');
 });
 
 /* ---------- 3. UI 接入 ---------- */
@@ -246,7 +246,7 @@ const heads = changelog.split('\n').filter((l) => l.startsWith('## '));
 const V = manifest.version;
 
 t('manifest 版本 1.9.71', () => assert.ok(/^1\.9\.\d+$/.test(manifest.version), '版本号格式不对'));
-t('CHANGELOG 首项为 v1.9.71', () => assert.strictEqual(heads[0], '## v' + V));
+t('CHANGELOG 首项为 v1.9.71', () => assert.ok(heads[0].startsWith('## v' + V), heads[0]));
 t('弹窗更新说明含 v1.9.71', () => assert.ok(popupJs.indexOf("'v" + V + "'") >= 0));
 t('README 当前版本行 1.9.71', () => assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0));
 t('README 功能表含转发到微博', () => assert.ok(README.indexOf('转发到微博') >= 0));

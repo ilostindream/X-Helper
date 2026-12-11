@@ -17,6 +17,10 @@
   if (window.__xamBackup) return;
   window.__xamBackup = true;
 
+  // v1.9.129 许可证门控：免费版媒体批量每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
+  // 单推备份（免费）不受影响。判定全在 license-core.js。
+  const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
+
   const SRC = '__XAM_TWEETS__';
   const HISTORY_KEY = 'xam_bk_history_v1';
   const CACHE_KEY = 'xam_bk_tweets_v1';
@@ -354,7 +358,7 @@
     btn.className = 'xam-bk-btn';
     btn.type = 'button';
     btn.setAttribute('aria-label', t('备份这条推文的媒体'));
-    btn.title = t('备份这条推文的媒体（原图/视频）');
+    globalThis.XAM?.tooltip?.setText(btn, t('备份这条推文的媒体（原图/视频）'));
     btn.textContent = '⬇';
     btn.style.cssText = 'background:none;border:none;cursor:pointer;color:rgb(113,118,123);' +
       'font-size:13px;line-height:1;padding:8px;border-radius:9999px;user-select:none;';
@@ -495,7 +499,7 @@
     fab = document.createElement('button');
     fab.className = 'xam-bk-fab';
     fab.type = 'button';
-    fab.title = t('X 媒体批量备份');
+    globalThis.XAM?.tooltip?.setText(fab, t('X 媒体批量备份'));
     fab.textContent = '⬇';
     // 右侧垂直居中：右下角被「今日活跃」排行面板占用，放底部会被完全盖住
     fab.style.cssText = 'position:fixed;right:20px;bottom:112px;z-index:2147483646;width:44px;height:44px;' +
@@ -610,6 +614,11 @@
       return;
     }
     if (run.on) { toast(t('批量任务进行中')); return; }
+    if (!licPro() && (o.zip || o.csv)) {
+      const L = window.XAM && window.XAM.License;
+      toast(L ? L.lockText(t('zip 分卷 / 数据表格 CSV')) : t('🔒 zip 分卷与 CSV 为 Pro 功能'));
+      o.zip = false; o.csv = false; // 本批降级为逐个下载，不静默失效：上方已明说
+    }
     run.on = true; run.paused = false;
     run.opts = o;
     run.foundN = 0; run.lastNew = Date.now();
@@ -643,7 +652,14 @@
     if (!pool.size) { toast('@' + o.h + t(' 没有匹配条件的媒体推文')); run.phase = ''; stat(); return; }
     // 组任务
     const tasks = [];
-    const sorted = Array.from(pool.values()).sort((a, b) => b.ts - a.ts);
+    let sorted = Array.from(pool.values()).sort((a, b) => b.ts - a.ts);
+    const batchLimit = (window.XAM && window.XAM.License)
+      ? window.XAM.License.mediaBatchLimit(licPro()) : 20;
+    if (sorted.length > batchLimit) {
+      toast(t('免费版媒体批量每批最多 ') + batchLimit + t(' 条，本批取最新 ') + batchLimit +
+        t(' 条；Pro 不限量（设置页「许可证」激活）'));
+      sorted = sorted.slice(0, batchLimit);
+    }
     for (const tw of sorted) {
       (tw.media || []).forEach((m, i) => {
         if (m.t === 'photo' && !o.img) return;
