@@ -13,7 +13,7 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('  ✗ ' + 
 const content = read('src/content.js');
 const options = read('src/options.js');
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.148', 'manifest 版本 1.9.148');
+ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式');
 
 // normalizeNotes 行为：抽函数实测
 const seg = content.slice(content.indexOf('function normalizeNotes'), content.indexOf('let metaSaveTimer'));

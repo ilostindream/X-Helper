@@ -132,6 +132,8 @@
     // 推文内联翻译（v1.9.56）/ 回复框中译英（v1.9.59）
     $('trEnabled').checked = s.trEnabled !== false;
     $('trReplyBtn').checked = s.trReplyBtn !== false;
+    $('trWriteMode').value = s.trWriteMode === 'native' ? 'native' : 'literal';
+    $('trWriteTarget').value = s.trWriteTarget || 'en';
     $('trEngine').value = s.trEngine || 'auto';
     $('trTarget').value = s.trTarget || 'zh-Hans';
     $('rankPos').value = s.rankPos;
@@ -264,7 +266,9 @@
   bindToggle('showRank', 'showRank');
   // 推文内联翻译（v1.9.56）：开关 / 引擎 / 目标语言都是即时保存，内容脚本监听 settings 变更后自会重绘
   bindToggle('trEnabled', 'trEnabled');
-  bindToggle('trReplyBtn', 'trReplyBtn');   // v1.9.59：回复框「中译英」按钮
+  bindToggle('trReplyBtn', 'trReplyBtn');   // v1.9.59：输入框翻译按钮
+  bindSelect('trWriteMode', 'trWriteMode'); // v1.9.149：直译 / 母语化
+  bindSelect('trWriteTarget', 'trWriteTarget');
   bindSelect('trEngine', 'trEngine');
   bindSelect('trTarget', 'trTarget');
   // 总开关不用通用绑定：切换后立刻更新状态文字，并广播强制重载已打开的 X 页面

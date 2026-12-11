@@ -605,11 +605,45 @@
    * 缓存既白占空间，又可能在新内容上命中旧译文（比不缓存更危险）。
    * 调用方拿到的就是 { text, by }，失败抛错，由调用方决定怎么提示。
    */
-  function translateText(text, target) {
+  // v1.9.149 母语化改写：翻译体系内的一档，与直译共用 translateText 入口与目标语言。
+  // 本地 Translator 只能直译、做不了改写，故母语化只走已配置 AI（BYOK）；
+  // 没配 Key 时后台会明确报错，不静默降级成直译（降级会让用户以为改写生效了）。
+  function rewriteNativeAI(text, target) {
+    const langName = LANG_NAME[target] || 'English';
+    const system =
+      '你是母语为' + langName + '的 X（Twitter）创作者。把用户给出的草稿改写成母语者会发的推文，目标语言：' + langName + '。' +
+      '这是改写不是直译：用母语者自然的表达、语序和口语习惯重写，读起来不能有翻译腔；' +
+      '但完整保留原意、语气和立场，不增删观点、不添加原文没有的信息。' +
+      '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构；篇幅与原文接近，不要扩写成长文。' +
+      '只输出改写结果本身：不要解释、不要加引号、不要保留原文、不要输出任何标签或思考过程。';
+    const budget = Math.min(1200, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
+    return new Promise((resolve, reject) => {
+      try {
+        chrome.runtime.sendMessage(
+          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget } },
+          (r) => {
+            void chrome.runtime.lastError;
+            if (!r) { reject(new Error(tt('后台无响应（请重载扩展后重试）'))); return; }
+            if (!r.ok) { reject(new Error(String(r.error || tt('AI 翻译失败')))); return; }
+            const out = String(r.text || '').trim();
+            if (!out) reject(new Error(tt('AI 返回空内容')));
+            else resolve({ text: out, by: 'AI' });
+          }
+        );
+      } catch (e) { reject(e); }
+    });
+  }
+
+  // opts.mode: 'literal'（默认，直译，走引擎双通道）| 'native'（母语化改写，只走 AI）
+  function translateText(text, target, opts) {
     const t = String(text == null ? '' : text).trim();
     if (!t) return Promise.reject(new Error(tt('内容为空')));
-    // 中译英按钮等外部调用方只认这里的抛错：失效上下文在这里就换成中文指引
-    return runEngine(t, target || 'en', null).catch((e) => { throw friendlyErr(e); });
+    const tgt = ['en', 'ja', 'ko'].indexOf(target) >= 0 || LANG_NAME[target] ? target : 'en';
+    if (opts && opts.mode === 'native') {
+      return rewriteNativeAI(t, tgt).catch((e) => { throw friendlyErr(e); });
+    }
+    // 输入框翻译按钮等外部调用方只认这里的抛错：失效上下文在这里就换成中文指引
+    return runEngine(t, tgt, null).catch((e) => { throw friendlyErr(e); });
   }
 
   // 必须逐属性挂载：content.js 在更早的 content_scripts 段里已经取过 window.XAM.settings，

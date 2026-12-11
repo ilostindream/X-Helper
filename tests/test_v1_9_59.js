@@ -159,7 +159,7 @@ t('按钮走的是统一翻译引擎，没有另写一套 AI 调用', () => {
   assert.ok(i >= 0, '缺 a2eRun');
   const seg = content.slice(i, content.indexOf('// 事件委托（原因同 AI 按钮）', i));
   assert.ok(seg.indexOf('window.XAM.translateText') >= 0, '没有调用 translate.js 导出的 translateText');
-  assert.ok(seg.indexOf("api(src, 'en')") >= 0, '调用目标语言不是 en');
+  assert.ok(seg.indexOf('api(src, a2eTarget(), { mode: a2eMode() })') >= 0, '未走共用目标语言+模式'); // v1.9.149
   assert.strictEqual(seg.indexOf('xam_ai'), -1, 'a2eRun 里不该自己发 xam_ai（应复用引擎）');
   assert.strictEqual(seg.indexOf('api.deepseek'), -1, 'a2eRun 里不该出现接口地址');
 });
@@ -259,7 +259,7 @@ t('settings 默认开 + 归一化（老配置缺字段也视为开）', () => {
 
 t('设置页：开关控件 + 导航改名「翻译」+ 回填与绑定', () => {
   assert.ok(optionsHtml.indexOf('id="trReplyBtn"') >= 0, '缺开关控件');
-  assert.ok(optionsHtml.indexOf('在输入框旁显示「中译英」按钮') >= 0, '缺分组说明');
+  assert.ok(optionsHtml.indexOf('在输入框旁显示翻译按钮') >= 0, '缺分组说明'); // v1.9.149 改名
   assert.ok(optionsJs.indexOf("$('trReplyBtn').checked = s.trReplyBtn !== false") >= 0, '缺回填');
   assert.ok(optionsJs.indexOf("bindToggle('trReplyBtn', 'trReplyBtn')") >= 0, '缺绑定');
   assert.ok(optionsJs.indexOf("'AI 助手', '推文翻译', '数据管理'") >= 0, 'GROUP_NAMES 未改成「推文翻译/数据管理」（v1.9.122 再改名）');

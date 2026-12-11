@@ -273,7 +273,7 @@ const J = (o) => JSON.stringify(o);
     assert.ok(!content.includes('.xam-wb-fwd-btn::before'), '微博按钮不该扩左右热区');
   });
   t('AI / 中译英按钮补 aria-label，微博按钮保留 aria-label', () => {
-    assert.ok(content.includes("btn.setAttribute('aria-label', t('把输入框里的中文翻译成英文'))"));
+    assert.ok(content.includes("把输入框里的中文翻译成目标语言")); // v1.9.149 随模式/目标语言
     assert.ok(content.includes("btn.setAttribute('aria-label', mode === 'post'"));
     assert.ok(content.includes("btn.setAttribute('aria-label', t('转发到微博'))"));
   });

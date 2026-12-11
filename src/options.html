@@ -865,7 +865,7 @@
         <!-- ============ 组：推文翻译 ============ -->
         <div class="group" id="g-tr" hidden>
           <h2>推文翻译</h2>
-          <p class="gdesc">三处翻译共用一套引擎：推文正文下的「🌐 译」、profile 页 bio 的「🌐 译」、编辑框旁的「中译英」。</p>
+          <p class="gdesc">三处翻译共用一套引擎：推文正文下的「🌐 译」、profile 页 bio 的「🌐 译」、编辑框旁的翻译按钮（直译 / 母语化两档）。</p>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">🌐</span><div class="tt"><b>内联翻译</b><span>只在点击时请求，结果缓存到本机；已经是目标语言的推文不会重复翻译</span></div><i class="chev"></i></div>
@@ -898,13 +898,28 @@
           </div>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">✍️</span><div class="tt"><b>「中译英」按钮</b><span>一键把输入框里写的中文换成英文，复用上面选定的引擎</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">✍️</span><div class="tt"><b>输入框翻译按钮</b><span>把草稿译成目标语言：直译，或母语化改写成母语者会发的推文</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
-                <div class="lab"><b>在输入框旁显示「中译英」按钮</b><span>位置紧贴 AI 按钮左侧；回复框、发帖框都会显示</span></div>
+                <div class="lab"><b>在输入框旁显示翻译按钮</b><span>位置紧贴 AI 按钮左侧；回复框、发帖框都会显示</span></div>
                 <label class="sw"><input type="checkbox" id="trReplyBtn"><i></i></label>
               </div>
-              <p class="note">点一下会把输入框内容整段译成英文并原地替换，<b>原文会自动复制到剪贴板</b>（想反悔粘回来即可）。内容里没有中文时不会发请求。</p>
+              <div class="row col">
+                <div class="lab">翻译模式</div>
+                <select id="trWriteMode">
+                  <option value="literal">直译：忠实翻译，复用上面选定的引擎</option>
+                  <option value="native">母语化：改写成母语者会发的推文（非直译，走已配置的 AI）</option>
+                </select>
+              </div>
+              <div class="row col">
+                <div class="lab">目标语言（直译 / 母语化共用）</div>
+                <select id="trWriteTarget">
+                  <option value="en">English</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                </select>
+                <p class="note">点一下把输入框内容整段处理后原地替换，<b>原文会自动复制到剪贴板</b>（想反悔粘回来即可）。直译档内容里没有中文时不发请求；母语化保留原意、语气、emoji、#话题与链接，需要先配好 AI 接口（自带 Key），Chrome 本地翻译做不了改写。</p>
+              </div>
             </div>
           </div>
         </div>

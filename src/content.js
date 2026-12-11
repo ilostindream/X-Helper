@@ -4024,11 +4024,27 @@ button.act[hidden] { display: none; }
     return 'background:var(--xam-pill-bg)!important;color:var(--xam-pill-fg)!important;';
   }
 
+  // v1.9.149：输入框翻译是翻译体系内一档 —— 模式（直译/母语化）与目标语言（英/日/韩，
+  // 两档共用）在设置「推文翻译」里选，按钮文案随模式/目标语言变，不另起一个按钮。
+  function a2eMode() { return (S && S.trWriteMode === 'native') ? 'native' : 'literal'; }
+  function a2eTarget() { return (S && ['en', 'ja', 'ko'].indexOf(S.trWriteTarget) >= 0) ? S.trWriteTarget : 'en'; }
+  function a2eLabel() {
+    if (a2eMode() === 'native') return t('母语化');
+    return t(a2eTarget() === 'ja' ? '中译日' : a2eTarget() === 'ko' ? '中译韩' : '中译英');
+  }
   function a2ePaint(btn, busy) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!btn) return;
     btn.disabled = !!busy;
     btn.style.opacity = busy ? '0.6' : '1';
-    btn.textContent = busy ? t('译中…') : t('中译英');
+    btn.textContent = busy ? t(a2eMode() === 'native' ? '改写中…' : '译中…') : a2eLabel();
+    const sig = a2eMode() + '|' + a2eTarget();
+    if (btn.dataset.xamSig !== sig) {
+      btn.dataset.xamSig = sig;
+      btn.setAttribute('aria-label', t(a2eMode() === 'native' ? '把输入框草稿改写成母语者会发的推文' : '把输入框里的中文翻译成目标语言'));
+      globalThis.XAM?.tooltip?.setText(btn, t(a2eMode() === 'native'
+        ? '母语化改写：改写成母语者会发的推文，不是直译（原文会复制到剪贴板）'
+        : '把输入框里的中文一键译成目标语言（原文会复制到剪贴板）'));
+    }
   }
 
   let a2eRunning = false;
@@ -4040,7 +4056,8 @@ button.act[hidden] { display: none; }
     const src = ((ed.innerText != null ? ed.innerText : ed.textContent) || '')
       .replace(/\u00a0/g, ' ').trim();
     if (!src) { renderToast(t('输入框还是空的，先写点中文')); return; }
-    if (!/[\u3400-\u9fff]/.test(src)) { renderToast(t('内容里没有中文，无需中译英')); return; }
+    // 直译档要求有中文（纯英文再译无意义）；母语化档任何语言草稿都可改写
+    if (a2eMode() === 'literal' && !/[\u3400-\u9fff]/.test(src)) { renderToast(t('内容里没有中文，无需翻译')); return; }
     // 与 AI 草稿共用同一把插入锁：两个流程同时写编辑器必然产生双份草稿
     if (window.__XAM_INSERTING && Date.now() - (window.__XAM_INSERT_AT || 0) < 15000) {
       renderToast(t('上一份草稿还在插入中，请稍 1~2 秒再试')); return;
@@ -4052,15 +4069,15 @@ button.act[hidden] { display: none; }
     a2eRunning = true;
     a2ePaint(btn, true);
     try {
-      const r = await api(src, 'en');
+      const r = await api(src, a2eTarget(), { mode: a2eMode() });
       const out = String((r && r.text) || '').trim();
-      if (!out) throw new Error(t('译文为空'));
+      if (!out) throw new Error(t(a2eMode() === 'native' ? '改写结果为空' : '译文为空'));
       // 翻译要 1~3 秒，用户可能在这期间继续写：内容变了就不覆盖，只把译文交到剪贴板
       const ed2 = findReplyEditor(bar);
       const nowSrc = ((ed2 && (ed2.innerText != null ? ed2.innerText : ed2.textContent)) || '')
         .replace(/\u00a0/g, ' ').trim();
       if (nowSrc && nowSrc !== src) {
-        copyDraft(out, t('输入框内容在翻译期间有改动，未自动替换；英文译文已复制到剪贴板'));
+        copyDraft(out, t('输入框内容在处理期间有改动，未自动替换；结果已复制到剪贴板'));
         return;
       }
       // 先留退路：自动替换会把用户写的中文盖掉
@@ -4070,12 +4087,12 @@ button.act[hidden] { display: none; }
         catch (e) { res(false); }
       });
       if (ok) {
-        renderToast(t('已替换为英文（') + ((r && r.by) || t('翻译')) + t('）· 原文已复制到剪贴板，可粘回还原'));
+        renderToast((a2eMode() === 'native' ? t('已母语化改写（') : t('已替换为译文（')) + ((r && r.by) || t('翻译')) + t('）· 原文已复制到剪贴板，可粘回还原'));
       } else {
-        copyDraft(out, t('自动替换未完成，英文译文已复制到剪贴板'));
+        copyDraft(out, t('自动替换未完成，结果已复制到剪贴板'));
       }
     } catch (e) {
-      renderToast(t('中译英失败：') + ((e && e.message) || e));
+      renderToast(t(a2eMode() === 'native' ? '母语化改写失败：' : '翻译失败：') + ((e && e.message) || e));
     } finally {
       a2eRunning = false;
       a2ePaint(btn, false);
@@ -4101,15 +4118,14 @@ button.act[hidden] { display: none; }
     if (!want) { if (has) has.remove(); return; }
     if (has) {
       has.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
+      if (!a2eRunning) a2ePaint(has, false);   // 设置里切了模式/目标语言，按钮文案跟上
       return;
     }
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'xam-a2e-btn';
     btn.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
-    btn.setAttribute('aria-label', t('把输入框里的中文翻译成英文'));
-    btn.textContent = t('中译英');
-    globalThis.XAM?.tooltip?.setText(btn, t('把输入框里的中文一键译成英文（原文会复制到剪贴板）'));
+    a2ePaint(btn, false);
     btn.dataset.xamMode = mode;
     // 位置：紧贴在「AI」按钮左侧；AI 不在时退到发送按钮左侧
     let anchor = bar.querySelector('.xam-ai-btn') ||
@@ -4356,11 +4372,12 @@ button.act[hidden] { display: none; }
       if (needUndo && bar === undoTarget) decorateUndoBtn(bar);
       // 不用挂也不用手摘的常态（绝大多数扫描走这条），直接跳过 ——
       // composerModeOf 要向上走 8 层 DOM，每次扫描都跑会拖慢滚动
-      if (!needAi && (!wantA2e || a2e)) continue;
+      const a2eStale = a2e && a2e.dataset.xamSig !== a2eMode() + '|' + a2eTarget();
+      if (!needAi && (!wantA2e || (a2e && !a2eStale))) continue;
       // 到这里才需要知道这是回复框还是发帖框（React 换节点后 dataset 会丢，故每次重算）
       const mode = composerModeOf(bar);
       if (needAi) decorateAiBtn(bar, mode);
-      if (!a2e) decorateA2eBtn(bar, mode);
+      if (!a2e || a2eStale) decorateA2eBtn(bar, mode);
     }
   }
 

@@ -99,7 +99,7 @@ t('doTranslate 的 catch 走 friendlyErr（桌面 + 手机）', () => {
 });
 
 t('translateText 出口也包 friendlyErr（中译英按钮路径，桌面 + 手机）', () => {
-  assert.ok(/return runEngine\(t, target \|\| 'en', null\)\.catch\(\(e\) => \{ throw friendlyErr\(e\); \}\);/.test(translate),
+  assert.ok(/return runEngine\(t, tgt, null\)\.catch\(\(e\) => \{ throw friendlyErr\(e\); \}\);/.test(translate), // v1.9.149 tgt 归一
     '桌面 translateText 未包 catch 映射');
   assert.ok(/return runEngine\(t, target \|\| 'en', null\)\.catch\(\(e\) => \{ throw friendlyErr\(e\); \}\);/.test(mobileTranslate),
     '手机 translateText 未包 catch 映射');
