@@ -7,6 +7,11 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const V = JSON.parse(read('manifest.json')).version;
+const atLeast = (patch) => {
+  const p = String(V).split('.').map(Number);
+  return p[0] > 1 || (p[0] === 1 && p[1] > 9) || (p[0] === 1 && p[1] === 9 && p[2] >= patch);
+};
 let pass = 0, fail = 0;
 function ok(cond, name) {
   if (cond) { pass++; } else { fail++; console.log('FAIL: ' + name); }
@@ -17,9 +22,9 @@ const options = read('src/options.html');
 const popup = read('src/popup.html');
 const i18n = read('src/i18n-core.js');
 
-ok(manifest.version === '1.9.135', 'manifest 版本 1.9.135');
-ok(read('README.md').includes('v1.9.135'), 'README 版本');
-ok(read('STORE.md').includes('x-helper-store-v1.9.135.zip'), 'STORE 包名');
+ok(atLeast(135), 'manifest 版本 >= v1.9.135');
+ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 版本');
+ok(read('STORE.md').includes('x-helper-store-v' + V + '.zip'), 'STORE 包名');
 ok(read('src/popup.js').includes("'v1.9.135'"), 'popup 更新说明');
 ok(read('CHANGELOG.md').includes('## v1.9.135'), 'CHANGELOG 条目');
 
