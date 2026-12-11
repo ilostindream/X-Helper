@@ -40,6 +40,7 @@ function failCount(out) {
     /(\d+)\s*通过[，,]\s*(\d+)\s*失败/,
     /结果[:：]\s*(\d+)\s*通过[，,]?\s*(\d+)?\s*失败?/,
     /(\d+)\s*\/\s*(\d+)\s*(?:pass|通过)/i,
+    /pass\s+(\d+)\s*\/\s*fail\s+(\d+)/i,
   ];
   for (const re of pats) {
     const m = out.match(re);
@@ -61,7 +62,7 @@ function main() {
     if (VERBOSE) console.log('--- ' + rel + '\n' + out);
     if (r.status === 0) { pass.push(rel); continue; }
     const fc = failCount(out);
-    const assertFails = out.split('\n').filter((l) => l.includes('✗'));
+    const assertFails = out.split('\n').filter((l) => l.includes('✗') || /^\s*FAIL\b/.test(l));
     const versionOnly = fc != null && fc >= 1 && assertFails.length === fc &&
       assertFails.every((l) => /版本|version|包名|v?1\.9\.\d+/i.test(l));
     if (versionOnly) frozen.push(rel);

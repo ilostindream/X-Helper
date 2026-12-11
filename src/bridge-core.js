@@ -97,6 +97,31 @@
     return isFinite(n) ? Math.round(n) : null;
   }
 
+  // 计数文本是不是缩写显示（「1万」「1.2万」「3.4K」）：缩写不是精确值，
+  // 拿它记每日快照会记出整千/整万的假精确数（v1.9.128 修复的根因），
+  // 快照兜底读 DOM 时命中缩写必须拒绝生成，而不是 parseXCount 硬转。
+  function isAbbreviatedCount(text) {
+    const s = String(text == null ? '' : text).trim().replace(/[,，\s]/g, '');
+    return /[万亿KkMmBb]$/.test(s);
+  }
+
+  // 接口用户对象 → 精确粉丝/关注数。认三种形状，口径与 inject.js followersOf 一致：
+  // GraphQL 新版 relationship_counts.{followers,following}；
+  // GraphQL legacy.{followers_count,friends_count}；v1.1 扁平 followers_count/friends_count。
+  // 任一数缺失/非有限/为负返回 null（不许拿半份数据拼快照）。
+  function exactCountsFromUser(u) {
+    if (!u || typeof u !== 'object') return null;
+    if (u.__typename === 'UserWithVisibilityResults' && u.user) u = u.user;
+    const rc = (u.relationship_counts && typeof u.relationship_counts === 'object') ? u.relationship_counts : {};
+    const l = (u.legacy && typeof u.legacy === 'object') ? u.legacy : {};
+    const pick = (a, b, c) => (typeof a === 'number' ? a : (typeof b === 'number' ? b : (typeof c === 'number' ? c : null)));
+    const followers = pick(rc.followers, l.followers_count, u.followers_count);
+    const following = pick(rc.following, l.friends_count, u.friends_count);
+    if (followers == null || following == null) return null;
+    if (!isFinite(followers) || !isFinite(following) || followers < 0 || following < 0) return null;
+    return { followers: Math.round(followers), following: Math.round(following) };
+  }
+
   // 搜索建议（typeahead）判定：本人在结果里 = ok；接口正常但没出现 = warn
   // （近似判断：也可能只是账号太小排不上来，文案必须把这层不确定性说清）；
   // 返回结构不对 = unknown。
@@ -188,7 +213,8 @@
   window.XAM.BridgeCore = {
     BRIDGE_BASE, PAIR_PATH, PUSH_PATH, BRIDGE_KINDS,
     isValidState, buildFollowbackPayload, buildAnalyticsPayload,
-    localDateStr, parseXCount, judgeTypeahead, judgeSearchAdaptive,
+    localDateStr, parseXCount, isAbbreviatedCount, exactCountsFromUser,
+    judgeTypeahead, judgeSearchAdaptive,
     ghostUnknown, buildShadowbanPayload, pairErrorFor, pushErrorFor
   };
 })();

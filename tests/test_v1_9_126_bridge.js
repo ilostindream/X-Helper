@@ -187,7 +187,7 @@ t('设置页接线：配对/推送/页面指令三条路都在', () => {
 });
 const bridgeJs = R('src/bridge.js');
 t('页面层接线：主页读数 + 两项会话自查 + ghost 走 core 的 unknown', () => {
-  for (const s of ['xam_bridge_cmd', 'typeahead.json', 'adaptive.json', 'ghostUnknown', 'buildAnalyticsPayload', 'buildShadowbanPayload', 'readProfileCounts'])
+  for (const s of ['xam_bridge_cmd', 'typeahead.json', 'adaptive.json', 'ghostUnknown', 'buildAnalyticsPayload', 'buildShadowbanPayload', 'fetchExactCounts'])
     ok(bridgeJs.includes(s), '缺 ' + s);
 });
 t('页面层 bearer 与 inject 兜底常量逐字一致（不另抄一份）', () => {

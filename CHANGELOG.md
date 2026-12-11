@@ -4,6 +4,12 @@
 
 > 剪枝说明（2026-12-06）：更早条目已移出至本地审计归档 `audit-2026-12-06/pruned/x-helper-plugin/CHANGELOG-history.md`。此处保留当前版 v1.9.127、现行回归测试断言所需的 v1.9.109–v1.9.126 顺序链条目，以及仍被通过中测试按关键词断言的 v1.9.51/52/53/56/57/58/62/64/65/81/88 条目。
 
+## v1.9.128 — 修复账号快照计数：改走接口精确数，缩写不记账
+
+- **根因**：同步账号快照旧版读本人主页锚点文本，而 X 对 ≥1万只显示缩写（「1万」），`parseXCount` 把缩写当精确值记账，粉丝/关注双双记成 10000，污染每日趋势。
+- **修复**：快照优先走会话内接口（`account/verify_credentials`，失败退 `users/show`）拿本人用户对象精确计数，解析口径与 `inject.js` 的 `followersOf` 一致（`relationship_counts` / `legacy.followers_count`·`friends_count` / v1.1 扁平字段）；DOM 读数只作兜底，兜底文本带「万/亿/K/M/B」缩写时拒绝生成快照并明确提示，宁缺勿错。桥 payload 形状不变。
+- 新增 `bridge-core.js` 纯函数 `isAbbreviatedCount` / `exactCountsFromUser` 与回归测试 `tests/test_v1_9_128_snapshot_counts.js`。
+
 ## v1.9.127 — 界面多语言：English / 日本語
 
 为应用商店上架补齐界面语言支持。设置页（面板主题下方）新增「语言 / Language」选择：自动（跟随浏览器）/ 简体中文 / English / 日本語，写入 `settings.lang`（默认 auto），切换后刷新页面生效；内容脚本、弹窗、设置页与后台共用同一语言状态，设置变更会即时同步到已打开的 X 页面。

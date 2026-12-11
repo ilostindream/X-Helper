@@ -57,28 +57,59 @@
     } finally { clearTimeout(to); }
   }
 
-  /* ---------- 账号快照：本人主页上的粉丝/关注数 ---------- */
-  function countFromAnchor(a) {
-    if (!a) return null;
-    const first = String(a.textContent || '').trim().split(/\s+/)[0];
-    return BC.parseXCount(first);
+  /* ---------- 账号快照：本人粉丝/关注精确数 ----------
+   * v1.9.128 修复：主页锚点文本是缩写显示（≥1万只显示「1万」），
+   * 旧版直接 parseXCount 记账，粉丝/关注双双记成 10000 的假精确值。
+   * 现优先走会话内接口拿本人用户对象的精确计数；DOM 只作兜底，
+   * 且兜底文本带缩写时拒绝生成快照（宁缺勿错，不污染趋势）。 */
+  async function fetchExactCounts(handle) {
+    const paths = [
+      '/i/api/1.1/account/verify_credentials.json?skip_status=true&include_entities=false',
+      '/i/api/1.1/users/show.json?screen_name=' + encodeURIComponent(handle)
+    ];
+    for (let i = 0; i < paths.length; i++) {
+      try {
+        const j = await apiGet(paths[i]);
+        const sn = j && (j.screen_name || (j.legacy && j.legacy.screen_name) || (j.core && j.core.screen_name));
+        if (sn && String(sn).toLowerCase() !== handle.toLowerCase()) continue;
+        const c = BC.exactCountsFromUser(j);
+        if (c) return c;
+      } catch (e) { /* 换下一条接口 */ }
+    }
+    return null;
   }
-  function readProfileCounts(handle) {
-    const fol = countFromAnchor(document.querySelector('a[href="/' + handle + '/following"]'));
-    let fan = countFromAnchor(document.querySelector('a[href="/' + handle + '/followers"]'));
-    if (fan == null) fan = countFromAnchor(document.querySelector('a[href="/' + handle + '/verified_followers"]'));
+  function countTextFromAnchor(a) {
+    if (!a) return '';
+    return String(a.textContent || '').trim().split(/\s+/)[0] || '';
+  }
+  function readProfileCountTexts(handle) {
+    const fol = countTextFromAnchor(document.querySelector('a[href="/' + handle + '/following"]'));
+    let fan = countTextFromAnchor(document.querySelector('a[href="/' + handle + '/followers"]'));
+    if (!fan) fan = countTextFromAnchor(document.querySelector('a[href="/' + handle + '/verified_followers"]'));
     return { following: fol, followers: fan };
   }
-  function doAnalytics() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function doAnalytics() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const handle = selfHandle();
     if (!handle) return { ok: false, error: t('没认出当前登录账号，请确认 X 已登录后重试') };
     const seg = String(location.pathname || '').split('/').filter(Boolean)[0] || '';
     if (seg.toLowerCase() !== handle.toLowerCase()) {
       return { ok: false, error: t('请先打开你自己的主页（x.com/') + handle + t('），停在主页上再点同步') };
     }
-    const c = readProfileCounts(handle);
-    if (c.followers == null || c.following == null) {
-      return { ok: false, error: t('主页上的粉丝/关注数没读到，请等页面加载完再试') };
+    let c = await fetchExactCounts(handle);
+    if (!c) {
+      const txt = readProfileCountTexts(handle);
+      if (!txt.followers || !txt.following) {
+        return { ok: false, error: t('主页上的粉丝/关注数没读到，请等页面加载完再试') };
+      }
+      if (BC.isAbbreviatedCount(txt.followers) || BC.isAbbreviatedCount(txt.following)) {
+        return { ok: false, error: t('主页上显示的是缩写数字（如「1万」），接口也没拿到精确数，为避免记错账本次不生成快照，请稍后重试') };
+      }
+      const fan = BC.parseXCount(txt.followers);
+      const fol = BC.parseXCount(txt.following);
+      if (fan == null || fol == null) {
+        return { ok: false, error: t('主页上的粉丝/关注数没读到，请等页面加载完再试') };
+      }
+      c = { followers: fan, following: fol };
     }
     const payload = BC.buildAnalyticsPayload(handle, BC.localDateStr(Date.now()), c.followers, c.following);
     if (!payload) return { ok: false, error: t('快照数据不完整，没能生成同步内容') };
@@ -120,8 +151,9 @@
         return;
       }
       if (msg.cmd === 'analytics') {
-        if (reply) reply(doAnalytics());
-        return;
+        doAnalytics().then((r) => { if (reply) reply(r); })
+          .catch((e) => { if (reply) reply({ ok: false, error: String((e && e.message) || e) }); });
+        return true;
       }
       if (msg.cmd === 'shadowban') {
         doShadowban().then((r) => { if (reply) reply(r); })
