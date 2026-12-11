@@ -37,7 +37,13 @@ ok(read('src/options.html').includes('输入注册密钥'), '注册密钥新名'
 ok(read('src/options.html').includes('清除注册许可'), '清除新名');
 ok(read('src/options.js').includes("'注册许可'"), 'GROUP_NAMES 新名');
 ok(read('src/license-core.js').includes('设置页「注册许可」'), '锁标引导新名');
-ok(read('docs/MONETIZATION.md').includes('注册许可机制'), 'monetization 文档新名');
+/* docs/MONETIZATION.md 是内部文档，不进仓库；缺失时跳过（同 test_monetization_config 口径） */
+const monetizationPath = path.join(ROOT, 'docs', 'MONETIZATION.md');
+if (fs.existsSync(monetizationPath)) {
+  ok(read('docs/MONETIZATION.md').includes('注册许可机制'), 'monetization 文档新名');
+} else {
+  console.log('  skip docs/MONETIZATION.md 不存在（内部文档未入仓），跳过文档新名断言');
+}
 
 // i18n 三语
 const i18n = read('src/i18n-core.js');
