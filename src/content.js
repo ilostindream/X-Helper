@@ -3930,6 +3930,8 @@ button.act[hidden] { display: none; }
   const STYLE_MARK = '【说话风格·最高优先级】';
   function styleNotes(notes) {
     if (!notes) return '';
+    const P = window.XAM && window.XAM.prompt;
+    if (P && P.styleBlock) return P.styleBlock(notes);
     return '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + notes + '\n' +
       '这是最高优先级约束，输出必须明显体现：语气、句长、用词习惯都要跟着它走，不要输出中性、书面化或客服腔的默认文案。' +
       '若设定中包含粗口偏好，允许使用轻度口语粗口来表达情绪，但不得出现辱骂、歧视或人身攻击。' +
@@ -5243,6 +5245,23 @@ button.act[hidden] { display: none; }
     });
   }
 
+  // v1.9.150 母语化仿写：菜单变体，复用 translateText 的 native 档（variant='imitate'），
+  // 目标语言与输入框翻译共用 trWriteTarget，语气/场景取设置，风格备注由后台叠加。
+  function aiRewriteNative(toolbar) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const ctx = aiContext(toolbar);
+    if (!ctx || !ctx.text) { renderToast(t('没有找到推文，请在推文详情页/回复框使用')); return; }
+    const api = window.XAM && window.XAM.translateText;
+    if (typeof api !== 'function') { renderToast(t('翻译模块未就绪（translate.js 未加载），刷新页面后再试')); return; }
+    renderToast(t('AI 母语化仿写中…'));
+    api(ctx.text, a2eTarget(), { mode: 'native', variant: 'imitate' }).then((r) => {
+      const out = String((r && r.text) || '').trim();
+      if (!out) { renderToast(t('改写结果为空')); return; }
+      insertReply(toolbar, out, (filled) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        if (filled) renderToast(t('母语化仿写草稿已填入回复框，由你审核修改'));
+      });
+    }).catch((e) => { renderToast(t('母语化仿写失败：') + ((e && e.message) || e)); });
+  }
+
   function aiTranslate() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
     let best = (artOverride && artOverride.isConnected) ? artOverride : null;
@@ -5456,7 +5475,10 @@ button.act[hidden] { display: none; }
     const text = composerTyped(toolbar);
     if (!text) { renderToast(t('发帖框还是空的，先写点内容再优化')); return; }
     renderToast(t('AI 文案优化中…'));
-    const sys = '你是资深推文文案优化师。用户发来一条他自己写好的 X（推特）发帖草稿，请完成：\n' +
+    // v1.9.150：场景预设与母语化共用 prompt-core 模板（设置页可只读预览全文）
+    const P = window.XAM && window.XAM.prompt;
+    const sys = P ? P.optimizeSystem({ scene: (S && S.aiScene) || 'native', notes: aiCfg.notes })
+      : '你是资深推文文案优化师。用户发来一条他自己写好的 X（推特）发帖草稿，请完成：\n' +
       '- 【诊断】用 2~3 条要点指出主要问题（钩子是否抓人、结构、口语感、长度），直接说问题，不客套\n' +
       '- 【优化版】在保留原意的前提下改写成更抓人的版本，280 字以内，像真人随手打的口语\n' +
       '- 【备选 A】换一个切入角度或结构的版本\n' +
@@ -5872,6 +5894,7 @@ button.act[hidden] { display: none; }
       const tools = document.createElement('div');
       tools.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:2px;';
       tools.appendChild(mk(t('✍️ 仿写此推'), () => aiRewrite(toolbar), true));
+      tools.appendChild(mk(t('🌍 母语化仿写'), () => aiRewriteNative(toolbar), true));
       tools.appendChild(mk(t('🌐 翻译此推'), () => aiTranslate(), true));
       tools.appendChild(mk(t('🧹 校对排版'), () => aiProofread(toolbar), true));
       m.appendChild(tools);

@@ -134,6 +134,9 @@
     $('trReplyBtn').checked = s.trReplyBtn !== false;
     $('trWriteMode').value = s.trWriteMode === 'native' ? 'native' : 'literal';
     $('trWriteTarget').value = s.trWriteTarget || 'en';
+    $('aiTone').value = s.aiTone || 'natural';
+    $('aiScene').value = s.aiScene || 'native';
+    renderPromptPreview();
     $('trEngine').value = s.trEngine || 'auto';
     $('trTarget').value = s.trTarget || 'zh-Hans';
     $('rankPos').value = s.rankPos;
@@ -269,6 +272,28 @@
   bindToggle('trReplyBtn', 'trReplyBtn');   // v1.9.59：输入框翻译按钮
   bindSelect('trWriteMode', 'trWriteMode'); // v1.9.149：直译 / 母语化
   bindSelect('trWriteTarget', 'trWriteTarget');
+  bindSelect('aiTone', 'aiTone');   // v1.9.150：母语化语气预设
+  bindSelect('aiScene', 'aiScene'); // v1.9.150：发推场景预设（母语化/文案优化共用）
+
+  /* 提示词只读可见（v1.9.150，免费）：展示 prompt-core 拼出的全文，
+   * 随目标语言/语气/场景/风格备注实时变化，所见即所发。 */
+  function renderPromptPreview() {
+    const P = window.XAM && window.XAM.prompt;
+    const nEl = $('promptNative'), oEl = $('promptOptimize');
+    if (!P || !nEl || !oEl) return;
+    const notes = ($('aiNotes') && $('aiNotes').value.trim()) || '';
+    nEl.value = P.nativeSystem({
+      target: $('trWriteTarget').value || 'en',
+      tone: $('aiTone').value || 'natural',
+      scene: $('aiScene').value || 'native',
+      notes: notes
+    });
+    oEl.value = P.optimizeSystem({ scene: $('aiScene').value || 'native', notes: notes });
+  }
+  ['trWriteTarget', 'aiTone', 'aiScene'].forEach((id) => {
+    $(id).addEventListener('change', renderPromptPreview);
+  });
+  $('aiNotes').addEventListener('input', renderPromptPreview);
   bindSelect('trEngine', 'trEngine');
   bindSelect('trTarget', 'trTarget');
   // 总开关不用通用绑定：切换后立刻更新状态文字，并广播强制重载已打开的 X 页面
@@ -547,6 +572,7 @@
       $('aiKey').value = c.key || '';
       $('aiModel').value = c.model || 'deepseek-flash';
       $('aiNotes').value = c.notes || '';
+      if (typeof renderPromptPreview === 'function') renderPromptPreview();
     });
   }
   loadAi();

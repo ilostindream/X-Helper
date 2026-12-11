@@ -156,6 +156,8 @@
     trReplyBtn: true,         // 开关：输入框（回复框 / 发帖框）旁显示翻译按钮（复用同一套翻译引擎）
     trWriteMode: 'literal',   // 输入框翻译模式：literal 直译 | native 母语化改写（v1.9.149，翻译体系内一档）
     trWriteTarget: 'en',      // 输入框翻译目标语言（直译/母语化共用）：en | ja | ko
+    aiTone: 'natural',        // 母语化语气预设：natural 自然 | sharp 犀利 | humor 幽默 | pro 专业（v1.9.150，与风格备注叠加）
+    aiScene: 'native',        // 发推场景预设：native 地道母语推文 | long 长文 | opinion 观点帖 | daily 日常随记（母语化与文案优化共用）
     trEngine: 'auto',         // auto = 本地优先失败用 AI | builtin = 仅 Chrome 内置 | ai = 仅已配置 AI
     trTarget: 'zh-Hans',      // zh-Hans | zh-Hant | en | ja | ko
     // 调试
@@ -376,6 +378,8 @@
     s.trReplyBtn = s.trReplyBtn !== false;
     s.trWriteMode = s.trWriteMode === 'native' ? 'native' : 'literal';
     s.trWriteTarget = ['en', 'ja', 'ko'].indexOf(s.trWriteTarget) >= 0 ? s.trWriteTarget : 'en';
+    s.aiTone = ['natural', 'sharp', 'humor', 'pro'].indexOf(s.aiTone) >= 0 ? s.aiTone : 'natural';
+    s.aiScene = ['native', 'long', 'opinion', 'daily'].indexOf(s.aiScene) >= 0 ? s.aiScene : 'native';
     s.weiboForward = s.weiboForward === true;
     s.mutualTracker = s.mutualTracker === true;   // 默认关（v1.9.69：会主动读 X 接口 + 批量取关写操作）
     s.trEngine = ['auto', 'builtin', 'ai'].indexOf(s.trEngine) >= 0 ? s.trEngine : 'auto';

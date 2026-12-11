@@ -608,19 +608,26 @@
   // v1.9.149 母语化改写：翻译体系内的一档，与直译共用 translateText 入口与目标语言。
   // 本地 Translator 只能直译、做不了改写，故母语化只走已配置 AI（BYOK）；
   // 没配 Key 时后台会明确报错，不静默降级成直译（降级会让用户以为改写生效了）。
-  function rewriteNativeAI(text, target) {
+  function rewriteNativeAI(text, target, opts) {
+    opts = opts || {};
     const langName = LANG_NAME[target] || 'English';
-    const system =
-      '你是母语为' + langName + '的 X（Twitter）创作者。把用户给出的草稿改写成母语者会发的推文，目标语言：' + langName + '。' +
-      '这是改写不是直译：用母语者自然的表达、语序和口语习惯重写，读起来不能有翻译腔；' +
-      '但完整保留原意、语气和立场，不增删观点、不添加原文没有的信息。' +
-      '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构；篇幅与原文接近，不要扩写成长文。' +
-      '只输出改写结果本身：不要解释、不要加引号、不要保留原文、不要输出任何标签或思考过程。';
-    const budget = Math.min(1200, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
+    // v1.9.150：语气/场景预设走 prompt-core 模板库（与设置页只读预览同一真源）；
+    // 未传 opts 时取设置里的 aiTone/aiScene。variant='imitate' 为菜单「母语化仿写」。
+    const tone = opts.tone || (s && s.aiTone) || 'natural';
+    const scene = opts.scene || (s && s.aiScene) || 'native';
+    const P = window.XAM && window.XAM.prompt;
+    const system = P ? P.nativeSystem({ target: target, tone: tone, scene: scene, variant: opts.variant })
+      : '你是母语为' + langName + '的 X（Twitter）创作者。把用户给出的草稿改写成母语者会发的推文，目标语言：' + langName + '。' +
+        '这是改写不是直译：用母语者自然的表达、语序和口语习惯重写，读起来不能有翻译腔；' +
+        '但完整保留原意、语气和立场，不增删观点、不添加原文没有的信息。' +
+        '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构；篇幅与原文接近，不要扩写成长文。' +
+        '只输出改写结果本身：不要解释、不要加引号、不要保留原文、不要输出任何标签或思考过程。';
+    const cap = scene === 'long' ? 2400 : 1200;
+    const budget = Math.min(cap, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage(
-          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget } },
+          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget, useStyle: true } },
           (r) => {
             void chrome.runtime.lastError;
             if (!r) { reject(new Error(tt('后台无响应（请重载扩展后重试）'))); return; }
@@ -640,7 +647,7 @@
     if (!t) return Promise.reject(new Error(tt('内容为空')));
     const tgt = ['en', 'ja', 'ko'].indexOf(target) >= 0 || LANG_NAME[target] ? target : 'en';
     if (opts && opts.mode === 'native') {
-      return rewriteNativeAI(t, tgt).catch((e) => { throw friendlyErr(e); });
+      return rewriteNativeAI(t, tgt, opts).catch((e) => { throw friendlyErr(e); });
     }
     // 输入框翻译按钮等外部调用方只认这里的抛错：失效上下文在这里就换成中文指引
     return runEngine(t, tgt, null).catch((e) => { throw friendlyErr(e); });

@@ -920,6 +920,34 @@
                 </select>
                 <p class="note">点一下把输入框内容整段处理后原地替换，<b>原文会自动复制到剪贴板</b>（想反悔粘回来即可）。直译档内容里没有中文时不发请求；母语化保留原意、语气、emoji、#话题与链接，需要先配好 AI 接口（自带 Key），Chrome 本地翻译做不了改写。</p>
               </div>
+              <div class="row col">
+                <div class="lab">母语化语气</div>
+                <select id="aiTone">
+                  <option value="natural">自然、像真人（默认）</option>
+                  <option value="sharp">犀利：观点鲜明、短句有力</option>
+                  <option value="humor">幽默：带一点自嘲和机灵</option>
+                  <option value="pro">专业：克制、准确</option>
+                </select>
+                <p class="note">只影响母语化改写 / 母语化仿写，与「你的说话风格备注」叠加，备注仍是最高优先级。</p>
+              </div>
+              <div class="row col">
+                <div class="lab">发推场景</div>
+                <select id="aiScene">
+                  <option value="native">地道母语推文（默认）</option>
+                  <option value="long">长文：分段展开，不强压 280 字</option>
+                  <option value="opinion">观点帖：观点先行、立场明确</option>
+                  <option value="daily">日常随记：保留生活气和细节</option>
+                </select>
+                <p class="note">场景预设是提示词模板，母语化与文案优化共用，切换场景即切换模板。</p>
+              </div>
+              <div class="row col">
+                <div class="lab">当前提示词（只读，免费可见）</div>
+                <p class="note">下面就是发送给 AI 的系统提示词全文，随上面的模式 / 目标语言 / 语气 / 场景实时变化，所见即所发。</p>
+                <div class="lab">母语化提示词</div>
+                <textarea id="promptNative" rows="7" readonly spellcheck="false"></textarea>
+                <div class="lab">文案优化提示词</div>
+                <textarea id="promptOptimize" rows="7" readonly spellcheck="false"></textarea>
+              </div>
             </div>
           </div>
         </div>
@@ -1126,6 +1154,7 @@
   <script src="post-export.js"></script>
   <script src="bridge-core.js"></script>
   <script src="license-core.js"></script>
+  <script src="prompt-core.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

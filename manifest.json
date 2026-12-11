@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.149",
+  "version": "1.9.150",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体下载"
@@ -74,6 +74,7 @@
         "src/license-core.js",
         "src/paste-format.js",
         "src/follower-lens-parse.js",
+        "src/prompt-core.js",
         "src/content.js",
         "src/follower-lens.js",
         "src/post-export.js",
