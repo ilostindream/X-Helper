@@ -12,6 +12,7 @@
  * 对抗性模拟 mock-editor5（内部选区异步同步 + focus 还原选区 + textarea 标题）
  * 实测：标题✓ 三图精确落位✓ 占位符 0✓ 封面 hero✓；mock3/mock4 回归全绿。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -26,12 +27,12 @@ const art = R('src/article-import.js');
 
 // ---- 版本六处同步 ----
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.112', () => ok(mf.version === '1.9.112', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.112'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.112**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.112.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.112.zip')));
-t('CHANGELOG v1.9.112 在 v1.9.111 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.112') >= 0 && c.indexOf('## v1.9.112') < c.indexOf('## v1.9.111')); });
+t('manifest 版本 1.9.112', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.112 在 v1.9.111 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.112') < c.indexOf('## v1.9.111')); });
 
 // ---- 标题策略 D ----
 const fillSeg = slice(art, 'async function fillTitle', 'function listFileInputs');

@@ -7,6 +7,7 @@
  * 面板可拖动/可缩放/复制日志。 */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
@@ -21,12 +22,12 @@ const manifest = R('manifest.json'), popup = R('src/popup.js'), readme = R('READ
   art = R('src/article-import.js');
 
 console.log('== 版本同步（六处） ==');
-t('manifest 版本 1.9.111', JSON.parse(manifest).version === '1.9.111');
-t('popup 版本', popup.includes("'v1.9.111'"));
-t('README 版本', readme.includes('**当前版本 v1.9.111**'));
-t('STORE 商店包名', store.includes('x-helper-store-v1.9.111.zip'));
-t('STORE 本地包名', store.includes('x-helper-v1.9.111.zip') && !store.includes('x-helper-v1.9.110.zip'));
-t('CHANGELOG 有 v1.9.111 条目且在 v1.9.110 之前', changelog.indexOf('## v1.9.111') >= 0 && changelog.indexOf('## v1.9.111') < changelog.indexOf('## v1.9.110'));
+t('manifest 版本 1.9.111', JSON.parse(manifest).version === CUR_VER);
+t('popup 版本', popup.includes("'v" + CUR_VER + "'"));
+t('README 版本', readme.includes('**当前版本 v' + CUR_VER + '**'));
+t('STORE 商店包名', store.includes('x-helper-store-v' + CUR_VER + '.zip'));
+t('STORE 本地包名', store.includes('x-helper-v' + CUR_VER + '.zip') && !store.includes('x-helper-v1.9.110.zip'));
+t('CHANGELOG 有 v1.9.111 条目且在 v1.9.110 之前', changelog.indexOf('## v' + CUR_VER) >= 0 && changelog.indexOf('## v1.9.111') < changelog.indexOf('## v1.9.110'));
 
 console.log('== inject：walk 预算 + 超大响应守卫 ==');
 t('WALK_BUDGET 常量存在', inject.includes('const WALK_BUDGET = 400000'));

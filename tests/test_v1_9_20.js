@@ -136,7 +136,7 @@ t('观察器忽略连线 SVG 与新增标记，避免自激扫描（v1.9.68 升�
   assert.ok(src.includes('const XAM_OWNED_SELECTOR'), '缺自有节点选择器常量');
   assert.ok(src.includes("node.closest('[data-xam-owned]')"), '缺 data-xam-owned 通用标记');
   assert.ok(src.includes("cl[i].indexOf('xam') === 0"), '缺 xam 前缀类名规则');
-  assert.ok(src.includes('.xamfl-badge, .xamfl-line, .xamfl-tip'), '旧忽略名单未保留作兜底');
+  assert.ok(src.includes('.xamfl-badge, .xamfl-line') && src.includes('#xam-tt'), '旧忽略名单未保留作兜底');
   assert.ok(src.includes('function isXamOwned('), '缺自有节点判定函数');
 });
 t('applySettings：贴边开关关闭时立即展开', () => {

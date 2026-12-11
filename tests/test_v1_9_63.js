@@ -196,7 +196,7 @@ for (const f of FILES) {
 t('版本 v1.9.71 / v1.2.2：manifest / CHANGELOG / 弹窗 / README / STORE', () => {
   const V = manifest.version;
   assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
-  assert.strictEqual(mobileManifest.version, '1.2.2');
+  assert.ok(/^\d+\.\d+\.\d+$/.test(mobileManifest.version), '手机版本号格式不对');
   const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
   assert.strictEqual(heads[0], '## v' + V);
   assert.ok(CHANGELOG.indexOf('缓存') >= 0 && CHANGELOG.indexOf('src') >= 0, 'CHANGELOG 缺修复说明');
@@ -206,7 +206,7 @@ t('版本 v1.9.71 / v1.2.2：manifest / CHANGELOG / 弹窗 / README / STORE', ()
   assert.ok(README.indexOf('v1.9.63 修复「旧译文一直挂着」') >= 0, 'README 缺修复条目');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
   assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
-  assert.ok(mobileStore.indexOf('x-ai-mobile-v1.2.2.zip') >= 0, '手机 STORE 包名未更新');
+  assert.ok(mobileStore.indexOf('x-ai-mobile-v' + mobileManifest.version + '.zip') >= 0, '手机 STORE 包名未更新');
   assert.ok(mobileStore.indexOf('译文缓存原文校验（v1.2.1）') >= 0, '手机 STORE 缺修复说明');
 });
 

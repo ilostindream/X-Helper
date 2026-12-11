@@ -4,6 +4,7 @@
  *      错误映射）/ background 令牌保管（不外传、不打印）/ 设置页与页面层接线。
  * 零依赖：vm 真跑 PURE 区块 + 源码级接线检查（与 v1.9.69 手帐测试同款）。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const vm = require('vm');
 const path = require('path');
 const assert = require('assert');
@@ -18,11 +19,11 @@ console.log('v1.9.126 网站联动（配对桥）');
 
 /* ---------- 版本同步 ---------- */
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.126', () => ok(mf.version === '1.9.126', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.126'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.126**')));
-t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v1.9.126.zip')));
-t('CHANGELOG v1.9.126 在 v1.9.125 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.126') >= 0 && c.indexOf('## v1.9.126') < c.indexOf('## v1.9.125')); });
+t('manifest 版本 1.9.126', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.126 在 v1.9.125 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.126') < c.indexOf('## v1.9.125')); });
 
 /* ---------- manifest 接线 ---------- */
 t('manifest 有 xhelper.pages.dev 主机权限', () =>

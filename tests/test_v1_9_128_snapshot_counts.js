@@ -4,6 +4,7 @@
  * 覆盖：版本同步 / isAbbreviatedCount / exactCountsFromUser 三形状 /
  *      bridge.js 接线（接口优先、缩写兜底拒绝、analytics 异步回包）。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const vm = require('vm');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -16,13 +17,13 @@ console.log('v1.9.128 账号快照计数修复');
 
 /* ---------- 版本同步 ---------- */
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.128', () => ok(mf.version === '1.9.128', mf.version));
-t('popup 更新说明首项 v1.9.128', () => ok(R('src/popup.js').includes("'v1.9.128',")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.128**')));
-t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.128.zip')));
+t('manifest 版本 1.9.128', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 更新说明含当前版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "',")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
 t('CHANGELOG v1.9.128 在 v1.9.127 之前', () => {
   const c = R('CHANGELOG.md');
-  ok(c.indexOf('## v1.9.128') >= 0 && c.indexOf('## v1.9.128') < c.indexOf('## v1.9.127'));
+  ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.128') < c.indexOf('## v1.9.127'));
 });
 
 /* ---------- PURE 真跑 ---------- */

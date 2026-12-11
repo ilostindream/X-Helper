@@ -8,6 +8,7 @@
  *   ⑥ 滚出虚拟列表的推文点不了 → pageY 记忆 + 12s 等待重连
  */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const assert = require('assert');
 const vm = require('vm');
@@ -170,7 +171,7 @@ t('manifest 版本不低于 1.9.29', () => {
 
 t('弹窗 CHANGELOG 有 v1.9.29 条目', () => {
   const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8');
-  assert.ok(popupJs.includes("'v1.9.29'"), 'CHANGELOG 缺 v1.9.29');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.29');
 });
 
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');

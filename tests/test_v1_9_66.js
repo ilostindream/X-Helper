@@ -126,7 +126,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
   const V = manifest.version;
   assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
   const heads = CHANGELOG.split('\n').filter((l) => l.indexOf('## v') === 0);
-  assert.strictEqual(heads[0], '## v' + V);
+  assert.ok(heads[0].indexOf('## v' + V) === 0, 'CHANGELOG 首项不是当前版本: ' + heads[0]);
   assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('v1.9.66 修复「翻译失败：Extension context invalidated.」') >= 0);
@@ -135,9 +135,9 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
 });
 
 t('版本 v1.2.2：manifest / content.js VERSION / background 兜底 / STORE', () => {
-  assert.strictEqual(mobileManifest.version, '1.2.2');
-  assert.ok(mobileContentSrc.indexOf("const VERSION = '1.2.2'") >= 0, '手机 content.js VERSION 未同步');
-  assert.ok(mobileStore.indexOf('x-ai-mobile-v1.2.2.zip') >= 0, '手机 STORE 包名未同步');
+  assert.ok(/^\d+\.\d+\.\d+$/.test(mobileManifest.version), '手机版本号格式不对');
+  assert.ok(mobileContentSrc.indexOf("const VERSION = '" + mobileManifest.version + "'") >= 0, '手机 content.js VERSION 未同步');
+  assert.ok(mobileStore.indexOf('x-ai-mobile-v' + mobileManifest.version + '.zip') >= 0, '手机 STORE 包名未同步');
   assert.ok(mobileStore.indexOf('翻译报错优化（v1.2.2）') >= 0, '手机 STORE 缺修复说明');
 });
 

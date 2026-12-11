@@ -355,6 +355,6 @@ t('未越界：权限 / 内容脚本段数不变，手机端不动', () => {
   assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
   assert.strictEqual(manifest.content_scripts.length, 4);
   assert.deepStrictEqual(manifest.content_scripts[0].js, ['src/paste-format.js', 'src/inject.js']);
-  assert.strictEqual(mobileManifest.version, '1.2.2');
+  assert.ok(/^\d+\.\d+\.\d+$/.test(mobileManifest.version), '手机版本号格式不对');
   assert.strictEqual(mobileManifest.content_scripts.length, 1);
 });

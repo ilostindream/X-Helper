@@ -3,6 +3,7 @@
 //  2) unknown 计数入 diag + 回关状态大面积读不到时状态行警告
 //  3) 批量取关确认框提示「异常账号（受限/清空关注）非主动取关」；死字段 unfollowers 删除
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const assert = require('assert');
 const vm = require('vm');
@@ -126,7 +127,7 @@ t('诊断行：曾互关里拆出「账号异常，非主动取关」', () => {
 
 console.log('\n== 4. 版本 ==');
 t('manifest 升到 1.9.127', () => {
-  assert.strictEqual(JSON.parse(mfSrc).version, '1.9.127');
+  assert.strictEqual(JSON.parse(mfSrc).version, CUR_VER);
 });
 
 (async () => {

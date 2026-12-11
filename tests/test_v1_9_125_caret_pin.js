@@ -1,6 +1,7 @@
 'use strict';
 /* v1.9.125 回归：点击钉光标 + 上传收尾等待 + 段落存活校验（承 v1.9.124 完全错乱） */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -11,11 +12,11 @@ function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 console.log('v1.9.125 点击钉光标');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.125', () => ok(mf.version === '1.9.125', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.125'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.125**')));
-t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v1.9.125.zip')));
-t('CHANGELOG v1.9.125 在 v1.9.124 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.125') >= 0 && c.indexOf('## v1.9.125') < c.indexOf('## v1.9.124')); });
+t('manifest 版本 1.9.125', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.125 在 v1.9.124 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.125') < c.indexOf('## v1.9.124')); });
 
 const art = R('src/article-import.js');
 t('钉光标全家桶存在', () => {

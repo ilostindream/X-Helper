@@ -4,6 +4,7 @@
  * 不再 return false 停摆整篇。
  * 设置：其他设置组位于数据管理之后、关于之前；书签两项已从发帖小工具移入。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -14,11 +15,11 @@ function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 console.log('v1.9.124 其他设置与导入排雷');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.124', () => ok(mf.version === '1.9.124', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.124'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.124**')));
-t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v1.9.124.zip')));
-t('CHANGELOG v1.9.124 在 v1.9.123 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.124') >= 0 && c.indexOf('## v1.9.124') < c.indexOf('## v1.9.123')); });
+t('manifest 版本 1.9.124', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.124 在 v1.9.123 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.124') < c.indexOf('## v1.9.123')); });
 
 const art = R('src/article-import.js');
 t('selectionBlock 取最近块级祖先', () => ok(art.includes('最近的块级祖先') && art.includes('H1|H2|H3|H4|H5|H6|LI|BLOCKQUOTE|PRE|FIGURE')));

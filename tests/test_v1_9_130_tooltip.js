@@ -4,6 +4,7 @@
  */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -70,11 +71,11 @@ const card = tt.htmlOf({ title: '@x', titleAccent: '20/100', rows: [['浏览', '
 ok(card.includes('xam-tt-h') && card.includes('xam-tt-r') && card.includes('xam-tt-note'), '卡片三段结构');
 
 // 版本同步
-ok(manifest.version === '1.9.130', 'manifest 版本 1.9.130');
-ok(read('README.md').includes('v1.9.130'), 'README 版本');
-ok(read('STORE.md').includes('x-helper-store-v1.9.130.zip'), 'STORE 包名');
-ok(read('src/popup.js').includes("'v1.9.130'"), 'popup 更新说明');
-ok(read('CHANGELOG.md').includes('## v1.9.130'), 'CHANGELOG 条目');
+ok(manifest.version === CUR_VER, 'manifest 版本 1.9.130');
+ok(read('README.md').includes('v' + CUR_VER), 'README 版本');
+ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包名');
+ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');
+ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
 
 console.log('pass ' + pass + ' / fail ' + fail);
 process.exit(fail ? 1 : 0);

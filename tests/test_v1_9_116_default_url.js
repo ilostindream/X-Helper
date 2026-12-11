@@ -4,6 +4,7 @@
  * settings.js 与 article-import.js 的 DEF 两处默认 artUrl 指向 /1/article.md；
  * manifest.host_permissions 带 xarticle 域名；options 的免申请名单含 xarticle。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
@@ -16,12 +17,12 @@ function slice(src, a, b) { const i = src.indexOf(a); ok(i >= 0, '缺锚点 ' + 
 console.log('v1.9.116 默认地址换新站');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.116', () => ok(mf.version === '1.9.116', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.116'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.116**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.116.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.116.zip')));
-t('CHANGELOG v1.9.116 在 v1.9.115 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.116') >= 0 && c.indexOf('## v1.9.116') < c.indexOf('## v1.9.115')); });
+t('manifest 版本 1.9.116', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.116 在 v1.9.115 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.116') < c.indexOf('## v1.9.115')); });
 
 const NEW = 'https://xarticle.pages.dev/1/article.md';
 t('settings 默认 artUrl 指向新站', () => ok(R('src/settings.js').includes("artUrl: '" + NEW + "'")));

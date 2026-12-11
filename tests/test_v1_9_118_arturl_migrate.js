@@ -4,6 +4,7 @@
  * v1.9.116 只改默认值对他不生效。修复：normSettings 里把「恰好等于旧默认」
  * 的存量值迁移到新默认；自定义地址保留。另给地址栏加显式「保存」按钮。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
@@ -15,12 +16,12 @@ function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 console.log('v1.9.118 地址迁移与保存按钮');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.118', () => ok(mf.version === '1.9.118', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.118'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.118**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.118.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.118.zip')));
-t('CHANGELOG v1.9.118 在 v1.9.117 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.118') >= 0 && c.indexOf('## v1.9.118') < c.indexOf('## v1.9.117')); });
+t('manifest 版本 1.9.118', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.118 在 v1.9.117 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.118') < c.indexOf('## v1.9.117')); });
 
 // settings.js 在 vm 里加载（其 IIFE 挂到全局 XAM.settings）
 const sandbox = { console };

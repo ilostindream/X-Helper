@@ -5,6 +5,7 @@
  * 关系类归关注关系组；媒体地址收集移入媒体备份；附加功能改名发帖小工具。
  * 所有控件 id 不变；旧深链 #g-enh/#g-fl/#g-mut 有别名映射。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -15,12 +16,12 @@ function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 console.log('v1.9.119 设置页信息架构重组');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.119', () => ok(mf.version === '1.9.119', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.119'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.119**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.119.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.119.zip')));
-t('CHANGELOG v1.9.119 在 v1.9.118 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.119') >= 0 && c.indexOf('## v1.9.119') < c.indexOf('## v1.9.118')); });
+t('manifest 版本 1.9.119', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.119 在 v1.9.118 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.119') < c.indexOf('## v1.9.118')); });
 
 const html = R('src/options.html');
 const js = R('src/options.js');

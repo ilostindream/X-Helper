@@ -6,6 +6,7 @@
  *      各门控点接线（源码级断言）/ 未激活默认免费层。
  * 零依赖：Node crypto 签名 + license-core 纯 JS 验签。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
@@ -43,12 +44,12 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
   const vnum = String(V).split('.').map(Number);
   await t('manifest 版本 >= v1.9.129', () => ok(
     vnum[0] > 1 || (vnum[0] === 1 && (vnum[1] > 9 || (vnum[1] === 9 && vnum[2] >= 129))), V));
-  await t('popup 更新说明首项 v1.9.129', () => ok(R('src/popup.js').includes("'v1.9.129',")));
+  await t('popup 更新说明含当前版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "',")));
   await t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + V + '**')));
   await t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-store-v' + V + '.zip')));
   await t('CHANGELOG v1.9.129 在 v1.9.128 之前', () => {
     const c = R('CHANGELOG.md');
-    ok(c.indexOf('## v1.9.129') >= 0 && c.indexOf('## v1.9.129') < c.indexOf('## v1.9.128'));
+    ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.129') < c.indexOf('## v1.9.128'));
   });
 
   /* ---------- 验签真跑 ---------- */

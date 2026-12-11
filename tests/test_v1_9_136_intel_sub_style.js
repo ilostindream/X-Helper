@@ -4,6 +4,7 @@
  */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -16,11 +17,11 @@ const manifest = JSON.parse(read('manifest.json'));
 const options = read('src/options.html');
 const css = read('src/options.css');
 
-ok(manifest.version === '1.9.136', 'manifest 版本 1.9.136');
-ok(read('README.md').includes('v1.9.136'), 'README 版本');
-ok(read('STORE.md').includes('x-helper-store-v1.9.136.zip'), 'STORE 包名');
-ok(read('src/popup.js').includes("'v1.9.136'"), 'popup 更新说明');
-ok(read('CHANGELOG.md').includes('## v1.9.136'), 'CHANGELOG 条目');
+ok(manifest.version === CUR_VER, 'manifest 版本 1.9.136');
+ok(read('README.md').includes('v' + CUR_VER), 'README 版本');
+ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包名');
+ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');
+ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
 
 // 两节各一个背景块，标题与说明都在块内
 const subs = options.split('<section class="intel-sub">').slice(1)

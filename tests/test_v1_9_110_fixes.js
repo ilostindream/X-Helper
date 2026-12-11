@@ -6,6 +6,7 @@
  * 用户透镜封顶、run_all 存在。 */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
@@ -19,14 +20,14 @@ const manifest = R('manifest.json'), popup = R('src/popup.js'), readme = R('READ
   optionsCss = R('src/options.css'), settings = R('src/settings.js'), fl = R('src/follower-lens.js');
 
 console.log('== 版本同步（六处，含 STORE 本地包名） ==');
-t('manifest 版本 1.9.110', JSON.parse(manifest).version === '1.9.110');
+t('manifest 版本 1.9.110', JSON.parse(manifest).version === CUR_VER);
 t('manifest 描述含文章导入', JSON.parse(manifest).description.includes('文章 Markdown 一键导入'));
-t('popup 版本', popup.includes("'v1.9.110'"));
-t('README 版本', readme.includes('**当前版本 v1.9.110**'));
+t('popup 版本', popup.includes("'v" + CUR_VER + "'"));
+t('README 版本', readme.includes('**当前版本 v' + CUR_VER + '**'));
 t('README 功能总览含文章导入行', readme.includes('| 文章导入 |'));
-t('STORE 商店包名', store.includes('x-helper-store-v1.9.110.zip'));
-t('STORE 本地包名（v1.9.107 漏同步已修正）', store.includes('x-helper-v1.9.110.zip') && !store.includes('x-helper-v1.9.107.zip'));
-t('CHANGELOG 有 v1.9.110 条目且在 v1.9.109 之前', changelog.indexOf('## v1.9.110') >= 0 && changelog.indexOf('## v1.9.110') < changelog.indexOf('## v1.9.109'));
+t('STORE 商店包名', store.includes('x-helper-store-v' + CUR_VER + '.zip'));
+t('STORE 本地包名（v1.9.107 漏同步已修正）', store.includes('x-helper-v' + CUR_VER + '.zip') && !store.includes('x-helper-v1.9.107.zip'));
+t('CHANGELOG 有 v1.9.110 条目且在 v1.9.109 之前', changelog.indexOf('## v' + CUR_VER) >= 0 && changelog.indexOf('## v1.9.110') < changelog.indexOf('## v1.9.109'));
 
 console.log('== 安全 ==');
 t('content 主入口有 e.source 校验', content.includes('if (e.source !== window) return;'));

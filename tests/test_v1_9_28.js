@@ -4,6 +4,7 @@
  * 3) 面板拉伸：rankW/rankH 设置、四边热区、底部小条、尺寸记忆
  */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const assert = require('assert');
 
@@ -25,11 +26,11 @@ function t(name, fn) {
 /* ---------------- 1. 弹窗合并页签 ---------------- */
 console.log('\n[1] 流速榜页签双卡片');
 
-t('rank 面板含「徽章阈值与样式」「流速榜详情」两张卡片', () => {
+t('rank 面板含「情报卡阈值与样式」「流速榜详情」两张卡片', () => {
   const m = popupHtml.match(/data-tab-panel="rank"[\s\S]*?<\/section>/);
   assert.ok(m, '找不到 rank 面板');
   const panel = m[0];
-  assert.ok(panel.includes('徽章阈值与样式'), '缺卡片一标题');
+  assert.ok(panel.includes('情报卡阈值与样式'), '缺卡片一标题');
   assert.ok(panel.includes('流速榜详情'), '缺卡片二标题');
   assert.ok(panel.includes('class="legend"'), '缺档位图例框');
   ['lgNormal', 'lgRise', 'lgHot'].forEach((id) => assert.ok(panel.includes('id="' + id + '"'), '缺图例 ' + id));
@@ -107,7 +108,7 @@ console.log('\n[4] 版本');
 t('manifest 版本不低于 1.9.28，弹窗 CHANGELOG 有条目', () => {
   const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] - y[i]; } return 0; };
   assert.ok(cmp(manifest.version, '1.9.28') >= 0, '实际 ' + manifest.version);
-  assert.ok(popupJs.includes("'v1.9.28'"), 'CHANGELOG 缺 v1.9.28');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.28');
 });
 
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');

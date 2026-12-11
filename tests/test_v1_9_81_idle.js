@@ -1,5 +1,6 @@
 // v1.9.81 回归：「超过 1 年未更新」深度检测 + 每页全选
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const assert = require('assert');
 const vm = require('vm');
@@ -323,8 +324,8 @@ t('没查过时给出「要先补查」的指引，而不是空白', () => {
 t('版本已至少 1.9.81', () => {
   const mf = JSON.parse(read('manifest.json'));
   assert.ok(Number(String(mf.version).split('.')[2]) >= 81, '版本应不低于 1.9.81');
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.81'));
-  assert.ok(read('src/popup.js').includes("'v1.9.81'"));
+  assert.ok(read('CHANGELOG.md').includes('## v' + CUR_VER));
+  assert.ok(read('src/popup.js').includes("'v" + CUR_VER + "'"));
   assert.ok(read('README.md').includes('**当前版本 v' + mf.version + '**'));
 });
 

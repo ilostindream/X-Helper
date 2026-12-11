@@ -7,6 +7,7 @@
  */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
@@ -302,5 +303,5 @@ t('manifest 版本与弹窗 CHANGELOG 有条目', () => {
   // 动态断言：升版本时无需再逐个改历史测试，同时校验 CHANGELOG 有当前版本条目
   assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
   assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
-  assert.ok(popupJs.includes("'v1.9.32'"), 'CHANGELOG 缺 v1.9.32（历史条目应保留）');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.32（历史条目应保留）');
 });

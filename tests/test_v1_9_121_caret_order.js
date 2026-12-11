@@ -4,6 +4,7 @@
  * 本版：focus 在前、选区在后；同步等待 700ms；开段双目标派发；空段判定含零宽字符；
  * 失败日志带块诊断（blockDiag）。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -15,12 +16,12 @@ function slice(src, a, b) { const i = src.indexOf(a); ok(i >= 0, '缺锚点 ' + 
 console.log('v1.9.121 脱困选区顺序与块诊断');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.121', () => ok(mf.version === '1.9.121', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.121'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.121**')));
-t('STORE 版本：商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.121.zip')));
-t('STORE 版本：本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.121.zip')));
-t('CHANGELOG v1.9.121 在 v1.9.120 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.121') >= 0 && c.indexOf('## v1.9.121') < c.indexOf('## v1.9.120')); });
+t('manifest 版本 1.9.121', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 版本：本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.121 在 v1.9.120 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.121') < c.indexOf('## v1.9.120')); });
 
 const art = R('src/article-import.js');
 t('caretAfterNode：focus 在设选区之前', () => {

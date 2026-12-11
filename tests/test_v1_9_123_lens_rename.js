@@ -3,6 +3,7 @@
  * src 与面向用户的文档里旧名不得复现（CHANGELOG 的改名记录除外），
  * 新名要在设置页/弹窗/README 出现；内部文件名与设置键不变。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -13,11 +14,11 @@ function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 console.log('v1.9.123 透镜改名');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.123', () => ok(mf.version === '1.9.123', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.123'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.123**')));
-t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v1.9.123.zip')));
-t('CHANGELOG v1.9.123 在 v1.9.122 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.123') >= 0 && c.indexOf('## v1.9.123') < c.indexOf('## v1.9.122')); });
+t('manifest 版本 1.9.123', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.123 在 v1.9.122 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.123') < c.indexOf('## v1.9.122')); });
 
 const userFacing = ['src/options.html', 'src/options.js', 'src/popup.js', 'src/popup.html', 'src/content.js', 'src/settings.js', 'src/follower-lens.js', 'README.md', 'STORE.md'];
 t('用户可见文件旧名清零', () => {

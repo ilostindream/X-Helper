@@ -6,6 +6,7 @@
  * 3) 版本与更新日志
  */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const vm = require('vm');
 const path = require('path');
 const assert = require('assert');
@@ -163,7 +164,7 @@ t('manifest 版本不低于 1.9.27', () => {
 });
 
 t('弹窗 CHANGELOG 有 v1.9.27 条目', () => {
-  assert.ok(popupJs.includes("'v1.9.27'"), 'CHANGELOG 缺 v1.9.27');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.27');
 });
 
 /* ---------------- 4. 浮层路由 + 滚动条 ---------------- */

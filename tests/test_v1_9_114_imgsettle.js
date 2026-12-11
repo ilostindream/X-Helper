@@ -13,6 +13,7 @@
  * Range.insertNode 留下覆盖新内容的选区所致，已在模拟台按真实编辑器行为
  * （粘贴后光标折叠在末尾）修正，扩展代码无此问题。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
@@ -28,12 +29,12 @@ const art = R('src/article-import.js');
 
 // ---- 版本六处同步 ----
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.114', () => ok(mf.version === '1.9.114', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.114'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.114**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.114.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.114.zip')));
-t('CHANGELOG v1.9.114 在 v1.9.112 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.114') >= 0 && c.indexOf('## v1.9.114') < c.indexOf('## v1.9.112')); });
+t('manifest 版本 1.9.114', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.114 在 v1.9.112 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.114') < c.indexOf('## v1.9.112')); });
 
 // ---- splitSegments 行为（vm 实跑纯逻辑） ----
 const pure = slice(art, '/* ART-IMPORT-PURE-START', '/* ART-IMPORT-PURE-END */');

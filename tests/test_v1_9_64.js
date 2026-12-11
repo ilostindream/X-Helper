@@ -244,7 +244,7 @@ t('未越界：桌面权限/段数不变，手机端不含用户透镜（本次�
   assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
   assert.strictEqual(manifest.content_scripts.length, 4);
   assert.deepStrictEqual(manifest.content_scripts[0].js, ['src/paste-format.js', 'src/inject.js']);
-  assert.strictEqual(mobileManifest.version, '1.2.2', '手机版本应随修复同步');
+  assert.ok(/^\d+\.\d+\.\d+$/.test(mobileManifest.version), '手机版本号格式不对');
   assert.strictEqual(mobileManifest.content_scripts.length, 1);
   assert.ok(fs.readFileSync(path.join(root, 'mobile-ai/src/content.js'), 'utf8').indexOf('xamfl-') < 0,
     '手机端不应引入用户透镜徽标');

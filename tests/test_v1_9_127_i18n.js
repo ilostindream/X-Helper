@@ -5,6 +5,7 @@
  *      词典覆盖（src 里每个 t('原文') 键都必须有 en 与 ja 条目）。
  * 零依赖：vm 真跑 PURE 区块 + 源码级扫描（与 v1.9.126 测试同款）。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const vm = require('vm');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -17,11 +18,11 @@ console.log('v1.9.127 界面多语言（English / 日本語）');
 
 /* ---------- 版本同步 ---------- */
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.127', () => ok(mf.version === '1.9.127', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.127'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.127**')));
-t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v1.9.127.zip')));
-t('CHANGELOG v1.9.127 在 v1.9.126 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.127') >= 0 && c.indexOf('## v1.9.127') < c.indexOf('## v1.9.126')); });
+t('manifest 版本 1.9.127', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.127 在 v1.9.126 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.127') < c.indexOf('## v1.9.126')); });
 
 /* ---------- 接线 ---------- */
 t('manifest 主组 i18n-core 在 settings 之后、content 之前', () => {
@@ -30,12 +31,12 @@ t('manifest 主组 i18n-core 在 settings 之后、content 之前', () => {
   ok(main.indexOf('src/settings.js') < main.indexOf('src/i18n-core.js'), '应在 settings 之后');
   ok(main.indexOf('src/i18n-core.js') < main.indexOf('src/content.js'), '应在 content 之前');
 });
-t('manifest x-rank 组注册 i18n-core；translate 组保持单文件（v1.9.56 口径，靠主组先行注册）', () => {
+t('manifest x-rank 组注册 i18n-core；translate 组不重复注册 i18n-core（靠主组先行注册，v1.9.130 起含 tooltip-core）', () => {
   const groups = mf.content_scripts;
   const xr = groups.find((g) => (g.js || []).includes('src/x-rank.js'));
   ok(xr && xr.js.includes('src/i18n-core.js'), 'x-rank 组缺 i18n-core');
-  const tr = groups.find((g) => (g.js || []).includes('src/translate.js') && g.run_at === 'document_idle' && (g.js || []).length === 1);
-  ok(!!tr, 'translate 组应保持只有 translate.js');
+  const tr = groups.find((g) => (g.js || []).includes('src/translate.js') && g.run_at === 'document_idle' && !(g.js || []).includes('src/i18n-core.js'));
+  ok(!!tr, 'translate 组不应重复注册 i18n-core');
 });
 t('popup / options 页加载 i18n-core 且在业务脚本之前', () => {
   const pop = R('src/popup.html'), opt = R('src/options.html');

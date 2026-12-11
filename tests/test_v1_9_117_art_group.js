@@ -3,6 +3,7 @@
  * 侧栏新增 #g-art（紧跟时间线增强），卡片整体搬入新组 g-art；
  * g-enh 内不再有 art* 控件；options.js 的 GROUP_NAMES 顺序与侧栏一致。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -13,12 +14,12 @@ function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
 console.log('v1.9.117 文章导入独立成组');
 
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.117', () => ok(mf.version === '1.9.117', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.117'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.117**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.117.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.117.zip')));
-t('CHANGELOG v1.9.117 在 v1.9.116 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.117') >= 0 && c.indexOf('## v1.9.117') < c.indexOf('## v1.9.116')); });
+t('manifest 版本 1.9.117', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.117 在 v1.9.116 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.117') < c.indexOf('## v1.9.116')); });
 
 const html = R('src/options.html');
 function groupSlice(id, nextId) {

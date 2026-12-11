@@ -6,6 +6,7 @@
  * 第一次点击 '' !== 'none' → 写回 'none'（无变化），第二次才翻成 'block'。
  * 修复：buildUi 里 appendChild(panel) 后显式 panel.style.display = 'none'。 */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -17,12 +18,12 @@ console.log('v1.9.115 面板开关初始化');
 
 // ---- 版本六处同步 ----
 const mf = JSON.parse(R('manifest.json'));
-t('manifest 版本 1.9.115', () => ok(mf.version === '1.9.115', mf.version));
-t('popup 版本', () => ok(R('src/popup.js').includes("'v1.9.115'")));
-t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.115**')));
-t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.115.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v1.9.115.zip')));
-t('CHANGELOG v1.9.115 在 v1.9.114 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v1.9.115') >= 0 && c.indexOf('## v1.9.115') < c.indexOf('## v1.9.114')); });
+t('manifest 版本 1.9.115', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.115 在 v1.9.114 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.115') < c.indexOf('## v1.9.114')); });
 
 // ---- 修复本体 ----
 const art = R('src/article-import.js');

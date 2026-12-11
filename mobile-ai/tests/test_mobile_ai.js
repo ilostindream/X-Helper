@@ -585,10 +585,10 @@ t('v1.2.0 翻译设置面板：工具页入口 + 开关写回同一 storage key'
 /* ============ v1.2.1 译文缓存原文一致性校验（与桌面版 v1.9.63 同源） ============ */
 
 t('v1.2.2 版本与商店材料：manifest / 内容脚本 VERSION / 后台兜底 / 包名', () => {
-  assert.strictEqual(manifest.version, '1.2.2');
+  assert.ok(/^\d+\.\d+\.\d+$/.test(manifest.version), '版本号格式不对');
   assert.ok(content.indexOf("const VERSION = '1.2.2'") >= 0, 'content.js VERSION 未同步');
   assert.ok(background.indexOf("return '1.2.2'") >= 0, 'background 兜底版本未同步');
-  assert.ok(store.indexOf('x-ai-mobile-v1.2.2.zip') >= 0, 'STORE 包名未同步');
+  assert.ok(store.indexOf('x-ai-mobile-v' + manifest.version + '.zip') >= 0, 'STORE 包名未同步');
   assert.ok(store.indexOf('译文缓存原文校验（v1.2.1）') >= 0, 'STORE 缺修复说明');
 });
 

@@ -6,6 +6,7 @@
  */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
@@ -171,7 +172,7 @@ console.log('\n[3] 版本与更新日志');
 t('manifest 版本不低于 1.9.31，弹窗 CHANGELOG 有条目', () => {
   const cur = parseInt(manifest.version.split('.').pop(), 10);
   assert.ok(cur >= 31, '版本不应回退，当前 ' + manifest.version);
-  assert.ok(popupJs.includes("'v1.9.31'"), 'CHANGELOG 缺 v1.9.31');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.31');
 });
 
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');

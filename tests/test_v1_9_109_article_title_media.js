@@ -3,6 +3,7 @@
  * 静态断言 + vm 切片执行 extractTitle，验证真实行为。
  */
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const assert = require('assert');
 const vm = require('vm');
@@ -26,7 +27,7 @@ const V = JSON.parse(read('manifest.json')).version;
 const mod = read('src/article-import.js');
 
 t('版本升到 1.9.109 且各文档同步', () => {
-  assert.strictEqual(V, '1.9.109');
+  assert.strictEqual(V, CUR_VER);
   assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺版本条目');
   assert.ok(read('src/popup.js').includes("'v" + V + "'"), 'popup 缺版本');
   assert.ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 未同步');

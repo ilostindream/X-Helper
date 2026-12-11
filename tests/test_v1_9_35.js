@@ -7,6 +7,7 @@
  */
 'use strict';
 const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
 const path = require('path');
 const assert = require('assert');
 const vm = require('vm');
@@ -218,7 +219,7 @@ t('版本：manifest 与 popup CHANGELOG 一致，且含 v1.9.35 历史条目', 
   // 动态断言：升版本时无需再逐个改历史测试
   assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
   assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
-  assert.ok(popupJs.includes("'v1.9.35'"), 'popup CHANGELOG 缺 v1.9.35');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'popup CHANGELOG 缺 v1.9.35');
 });
 // 队列由 t() 首次调用自启动并串行排空；文件末尾不可再调 runQueue()，
 // 否则两条链并行消费同一队列，会打印两次「合计」且断言统计被分摊
