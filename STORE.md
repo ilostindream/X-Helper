@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.145.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.145.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
+> 商店上传请用 `x-helper-store-v1.9.146.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.146.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -150,7 +150,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.145.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.146.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图（1280×800）：`store-assets/promo-workbench-1280x800.png` 是宣传图（由 `assets/social-preview.png` 置于品牌底色画布拼成，**不是真实界面**，只能作宣传图用）；真实界面截图按 `store-assets/SUBMISSION-CHECKLIST.md` 里的截图清单自备（至少时间线情报卡、互关标记、设置页三张）。Edge 另需在商品详情里上传 `store-assets/edge-logo-300x300.png` 作为商店 logo。
@@ -175,5 +175,5 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 
 - 未注册开发者账号、未真正提交审核（需要你本人操作与身份验证）。逐步操作清单见 `store-assets/SUBMISSION-CHECKLIST.md`（Edge 优先）。
 - 隐私政策正文已备好 HTML 版（`docs/privacy.html`），尚未发布为公开 URL：在仓库 Settings → Pages 启用 GitHub Pages 后即有公开地址（具体点击步骤见提交清单）。
-- 商店包 `x-helper-store-v1.9.145.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
+- 商店包 `x-helper-store-v1.9.146.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
 - 桌面版与手机精简版是**两个独立包**，本材料只覆盖桌面版。

@@ -423,3 +423,13 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 }
 .mut-gentle input { margin:0; cursor:pointer; }
 .mut-gentle span { color:var(--tx2); font-size:12px; }
+
+/* v1.9.146 质量标签判定说明：两列小字列表，窄屏单列 */
+.tag-criteria { margin-top: 8px; }
+.tag-criteria-hd { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--blue-d); }
+.tag-criteria-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }
+.tag-criterion { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; font-size: 11.5px; line-height: 1.55; }
+.tag-criterion b { color: var(--tx); font-weight: 600; }
+.tag-criterion span { color: var(--tx2); }
+.tag-criteria-note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--tx2); }
+@media (max-width: 640px) { .tag-criteria-grid { grid-template-columns: 1fr; } }

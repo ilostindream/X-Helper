@@ -249,7 +249,20 @@
                             <label class="chip"><input type="checkbox" id="flTag-lowActive">低活跃</label>
                           </div>
                         </div>
-                        <p class="note">判定口径：新号 = 注册不足 90 天，老号 = 注册超过 8 年（按账号注册日期计算）。</p>
+                        <div class="tag-criteria">
+                          <p class="tag-criteria-hd">判定说明</p>
+                          <div class="tag-criteria-grid">
+                            <div class="tag-criterion"><b>互关</b><span>你关注他，他也关注你</span></div>
+                            <div class="tag-criterion"><b>关注了你</b><span>他关注你，你没有回关</span></div>
+                            <div class="tag-criterion"><b>大V</b><span>粉丝 ≥ 1 万，且粉丝/关注比 ≥ 10</span></div>
+                            <div class="tag-criterion"><b>疑似互粉号</b><span>关注 ≥ 1,000，粉丝/关注比 > 0.8 且 &lt; 1.25，粉丝 &lt; 5,000</span></div>
+                            <div class="tag-criterion"><b>新号</b><span>注册不足 90 天</span></div>
+                            <div class="tag-criterion"><b>老号</b><span>注册超过 8 年</span></div>
+                            <div class="tag-criterion"><b>高互动</b><span>互动率 ≥ 3%（浏览量 ≥ 2,000 才计算）</span></div>
+                            <div class="tag-criterion"><b>低活跃</b><span>互动率 &lt; 0.1%，且粉丝 ≥ 5,000（浏览量 ≥ 2,000 才计算）</span></div>
+                          </div>
+                          <p class="tag-criteria-note">互动率 =（点赞 + 转发 + 回复 + 引用）÷ 浏览量。</p>
+                        </div>
                         <div class="row">
                           <div class="lab"><b>内容方向标签</b><span>按简介和推文判断博主主要做什么（见下方自定义词典）</span></div>
                           <label class="sw"><input type="checkbox" id="flTag-domain"><i></i></label>

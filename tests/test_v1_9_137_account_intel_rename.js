@@ -45,10 +45,10 @@ ok(read('src/monetization-config.js').includes("id: 'lens-advanced'"), '功能 i
 ok(read('src/options.html').includes('id="flTag-newAcct"'), '开关 id 不变');
 
 // 质量标签判定说明（三语 + 与判定阈值一致）
-const note = '判定口径：新号 = 注册不足 90 天，老号 = 注册超过 8 年（按账号注册日期计算）。';
-ok(read('src/options.html').includes(note), '设置页判定说明');
-ok(i18n.includes('"' + note + '": "How it is decided:'), 'en 判定说明');
-ok(i18n.includes('"' + note + '": "判定基準：'), 'ja 判定说明');
+ok(read('src/options.html').includes('<span>注册不足 90 天</span>'), '设置页新号判定说明');
+ok(read('src/options.html').includes('<span>注册超过 8 年</span>'), '设置页老号判定说明');
+ok(i18n.includes('"注册不足 90 天": "Account created less than 90 days ago"'), 'en 新号判定说明');
+ok(i18n.includes('"注册超过 8 年": "登録から8年超"'), 'ja 老号判定说明');
 const parse = read('src/follower-lens-parse.js');
 ok(parse.includes('days < 90'), '新号阈值 90 天');
 ok(parse.includes('days > 365 * 8'), '老号阈值 8 年');
