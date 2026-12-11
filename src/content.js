@@ -1940,7 +1940,13 @@
 
   function bkPosition() {
     if (!bkAnchor || !bkWrap) return;
+    // v1.9.151：锚点被 X 虚拟列表回收或已滚出视口时 rect 归零/离屏，
+    // 旧逻辑把菜单夹到左上角 (8,8) 并随每次 scroll 重定位，表现为左上角
+    // 残留一块菜单文字随滚动上下动。锚点失效就直接收起。
+    if (!bkAnchor.isConnected) { bkHideNow(); return; }
     const r = bkAnchor.getBoundingClientRect();
+    if (!r.width && !r.height) { bkHideNow(); return; }
+    if (r.bottom < 0 || r.top > window.innerHeight) { bkHideNow(); return; }
     const w = 292, gap = 8;
     let left = r.right + gap;
     if (left + w > window.innerWidth - gap) left = r.left - w - gap;
@@ -1954,6 +1960,7 @@
   function bkRender(state) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     bkEnsure();
     if (!bkWrap) return;
+    if (!bkAnchor || !bkAnchor.isConnected) { bkHideNow(); return; } // 无锚点不渲染，防左上角残留
     bkWrap.dataset.theme = bkTheme();
     bkWrap.style.display = 'block';
     if (state === 'loading') {
@@ -2646,6 +2653,9 @@ button.act[hidden] { display: none; }
     if (rankHost || !document.documentElement || S.showRank === false) return;
     rankHost = document.createElement('div');
     rankHost.id = 'xam-rank-host';
+    // v1.9.151：先给 fixed 定位再挂载，未定位 host 会在文档流左上角露出
+    // 面板文字残影（layout 抛错时更会一直残留随滚动动）
+    rankHost.style.cssText = RANK_BASE_CSS + 'left:-9999px;top:-9999px;visibility:hidden;';
     document.documentElement.appendChild(rankHost);
     rankRoot = rankHost.attachShadow({ mode: 'open' });
     const st = document.createElement('style');
@@ -6524,6 +6534,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     if (host || !document.documentElement || S.panelEnabled === false) return;
     host = document.createElement('div');
     host.id = 'xam-host';
+    host.style.cssText = 'all:initial;position:fixed;left:-9999px;top:-9999px;visibility:hidden;z-index:2147483000;pointer-events:auto;';
     document.documentElement.appendChild(host);
 
     root = host.attachShadow({ mode: 'open' });

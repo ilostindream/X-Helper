@@ -104,6 +104,11 @@
   }
   function show(a, content) {
     if (!a || !content) return;
+    // v1.9.151：锚点被虚拟列表回收/零尺寸时 rect 归零，旧逻辑把提示夹到
+    // 左上角残留。失效锚点直接不显示。
+    if (a.isConnected === false) { hide(); return; }
+    const ar = a.getBoundingClientRect();
+    if (ar.width === 0 && ar.height === 0) { hide(); return; }
     const tip = ensure();
     const html = htmlOf(content);
     if (!html) return;
