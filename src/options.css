@@ -42,9 +42,8 @@ body {
   display: flex; flex-direction: column;
 }
 .brand { display: flex; align-items: center; padding: 2px 14px 16px 8px; }
-/* 网站同款字标：黑体 X-Helper + 右上蓝点，三语一致不翻译 */
-.wordmark { position: relative; display: inline-block; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--tx); }
-.wordmark::after { content: ""; position: absolute; top: 2px; right: -10px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+/* 网站同款字标（worker.js .brand）：𝕏-Helper，20px/800，无图标无蓝点，三语一致不翻译 */
+.wordmark { display: inline-block; font-size: 20px; font-weight: 800; line-height: 1.15; color: var(--tx); }
 .cap {
   font-size: 11px; color: var(--tx2); letter-spacing: 2px;
   padding: 6px 10px; text-transform: uppercase;

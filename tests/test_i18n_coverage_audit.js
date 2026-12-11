@@ -86,14 +86,14 @@ for (const s of ['注册许可', 'Pro 注册许可', '激活', '清除注册许�
   ok(JA[s] && JA[s] !== s, 'ja 已译: ' + s);
 }
 
-// 左上角 logo：网站同款 X-Helper 字标（黑体+右上蓝点），三语一致
+// 左上角 logo：网站同款 𝕏-Helper 字标（800 字重、无蓝点），三语一致
 for (const f of ['src/options.html', 'src/popup.html']) {
-  ok(read(f).includes('<span class="wordmark" role="img" aria-label="X-Helper">X-Helper</span>'), f + ' X-Helper 字标');
+  ok(read(f).includes('<span class="wordmark" role="img" aria-label="X-Helper">𝕏-Helper</span>'), f + ' 𝕏-Helper 字标');
 }
 for (const f of ['src/options.css', 'src/popup.css']) {
   const css = read(f);
   ok(css.includes('.wordmark') && css.includes('font-weight: 800'), f + ' 字标黑体');
-  ok(/\.wordmark::after \{[^}]*border-radius: 50%[^}]*#1d9bf0|\.wordmark::after \{[^}]*background: var\(--blue\)/.test(css), f + ' 字标蓝点');
+  ok(!css.includes('.wordmark::after'), f + ' 字标无蓝点');
 }
 
 // 动态残留专项（v1.9.144）：预览标签 / 操作通知徽标 / 关系梳理 chips 与状态条 / date lang
