@@ -694,6 +694,7 @@
     return img ? img.getAttribute('src') || '' : '';
   }
 
+  function uiLocale() { try { const l = window.XAM && XAM.I18n && XAM.I18n.getLang(); return l === 'en' ? 'en-US' : l === 'ja' ? 'ja-JP' : 'zh-CN'; } catch (e) { return 'zh-CN'; } }
   function updateBadge(el) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const showReply = S.badgeShowReply !== false;
     const showRt = !!S.badgeShowRt;
@@ -806,7 +807,7 @@
       rows.push([t('今日原创'), t('暂未捕获')]);
       if (showYst) rows.push([t('昨日原创'), ystTxt + (yst === null ? '' : t(' 条'))]);
     }
-    const note = BADGE_SCOPE_TIP ? BADGE_SCOPE_TIP.replace(t('；口径：'), '') : t('你在时间线里刷到的，非全站发帖数');
+    const note = t('你在时间线里刷到的，非该账号全站发帖数');
     return { title: '@' + h, rows: rows.map((kv) => [kv[0], escBadge(kv[1])]), note: note };
   }
   function showBadgeTip(badge) {
@@ -906,7 +907,7 @@
   // 不能叫「未回关」——X 只是没返回 fb，并不代表对方没关注我）。
   function relText(a, kind) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     const def = REL_MAP[kind];
-    if (kind !== 'partial') return def ? { label: def.label, desc: def.desc } : { label: '', desc: '' };
+    if (kind !== 'partial') return def ? { label: t(def.label), desc: t(def.desc) } : { label: '', desc: '' };
     const f = a && a.rel ? a.rel.f : null;
     const fb = a && a.rel ? a.rel.fb : null;
     if (f === true) return { label: t('已关注'), desc: t('我关注了 TA；TA 是否关注我，X 未返回') };
@@ -1244,7 +1245,7 @@
         [t('转推'), num(d.rt)], [t('回复'), num(d.rp)],
         [t('书签'), num(d.bm)], [t('速度'), fmtVph(vph) + '/h']
       ],
-      note: t('发布于 ') + new Date(d.ts).toLocaleString('zh-CN')
+      note: t('发布于 ') + new Date(d.ts).toLocaleString(uiLocale())
     });
   }
 
@@ -1577,7 +1578,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'xam-wb-fwd-btn';
-    btn.setAttribute('aria-label', '转发到微博');
+    btn.setAttribute('aria-label', t('转发到微博'));
     globalThis.XAM?.tooltip?.setText(btn, t('把这条推文的正文（及首图）转发到新浪微博（打开微博分享弹窗，再点一次「发布」）'));
     btn.innerHTML = WB_ICON_SVG;
     btn.addEventListener('click', (e) => {
@@ -2149,7 +2150,7 @@
     let date = '';
     if (t) {
       const dt = new Date(t.getAttribute('datetime'));
-      if (!isNaN(dt.getTime())) date = dt.toLocaleString('zh-CN');
+      if (!isNaN(dt.getTime())) date = dt.toLocaleString(uiLocale());
     }
     const url = (handle && id) ? ('https://x.com/' + handle + '/status/' + id) : '';
     const media = [];
@@ -2787,7 +2788,7 @@ button.act[hidden] { display: none; }
     const enabled = S.rankEdgeHide !== false;
     b.style.display = enabled ? '' : 'none';
     b.textContent = rankDock ? '‹' : '›';
-    globalThis.XAM?.tooltip?.setText(b, rankDock ? '展开' : '贴边隐藏');
+    globalThis.XAM?.tooltip?.setText(b, rankDock ? t('展开') : t('贴边隐藏'));
     b.setAttribute('aria-expanded', String(!rankDock));
   }
 
@@ -3210,7 +3211,7 @@ button.act[hidden] { display: none; }
       const row = document.createElement('div');
       row.className = 'row';
       row.setAttribute('data-id', r.id);
-      globalThis.XAM?.tooltip?.setText(row, t('浏览 ') + fmtViews(r.views) + t(' · 发布于 ') + new Date(r.ts).toLocaleString('zh-CN'));
+      globalThis.XAM?.tooltip?.setText(row, t('浏览 ') + fmtViews(r.views) + t(' · 发布于 ') + new Date(r.ts).toLocaleString(uiLocale()));
       order.forEach((col) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         if (C[col] === false) return;
         if (col === 'rank') {
@@ -4049,7 +4050,7 @@ button.act[hidden] { display: none; }
     btn.type = 'button';
     btn.className = 'xam-a2e-btn';
     btn.setAttribute('style', A2E_BTN_CSS + a2eBtnColors(detectTheme() === 'dark'));
-    btn.setAttribute('aria-label', '把输入框里的中文翻译成英文');
+    btn.setAttribute('aria-label', t('把输入框里的中文翻译成英文'));
     btn.textContent = t('中译英');
     globalThis.XAM?.tooltip?.setText(btn, t('把输入框里的中文一键译成英文（原文会复制到剪贴板）'));
     btn.dataset.xamMode = mode;
@@ -5278,9 +5279,9 @@ button.act[hidden] { display: none; }
     return '';
   }
 
-  function ideaGenerate(btn, toolbar, kind) {
+  function ideaGenerate(btn, toolbar, kind) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!aiCfg || !aiCfg.key) { aiSetup(); return; }
-    btn.innerHTML = '<span>生成中…</span>';
+    btn.innerHTML = '<span>' + t('生成中…') + '</span>';
     btn.style.pointerEvents = 'none';
     const sys = '你在帮用户在 X（推特）上发能火的帖子，任务：给出 5 条发帖选题。' + kind.sys + '。硬性要求：\n' +
       '- 每条两行，格式严格如下（共 5 条，编号 1~5）：\n' +
@@ -5300,7 +5301,7 @@ button.act[hidden] { display: none; }
     }
     aiCall(sys, userMsg || '（用户未输入内容，自由发挥）', (out, err) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       resetAiBtn(btn);
-      if (err) { showAiCard('爆帖灵感失败', err, null, null); return; }
+      if (err) { showAiCard(t('爆帖灵感失败'), err, null, null); return; }
       const blocks = out.trim().split(/\n(?=\d+\s*[.、【])/).map((s) => s.trim()).filter(Boolean).slice(0, 6);
       showIdeaCard(t('爆帖灵感 · ') + t(kind.label), blocks.length ? blocks : [out.trim()], toolbar, out);
     });
@@ -5648,7 +5649,7 @@ button.act[hidden] { display: none; }
         // 底部
         ctx.fillStyle = 'rgba(255,255,255,.45)';
         ctx.font = '26px ' + T_FONT.slice(6);
-        ctx.fillText(dt.toLocaleDateString('zh-CN') + t(' · 来自 X') + (licPro() ? '' : t(' · X助手生成')), pad, H - 56);
+        ctx.fillText(dt.toLocaleDateString(uiLocale()) + t(' · 来自 X') + (licPro() ? '' : t(' · X助手生成')), pad, H - 56);
         ctx.fillStyle = '#1d9bf0';
         ctx.font = '700 40px ' + T_FONT.slice(6);
         ctx.textAlign = 'right';
@@ -6303,8 +6304,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
   let lastPanelEnabled = null;
 
   // 表头放进滚动区并吸顶，才能和数字列严格对齐（滚动条占位会挤偏表外的表头）
-  const COLS_HTML = '<div class="cols"><span class="c-name">用户</span>' +
-    '<span class="c-f">粉丝</span><span class="c-n">发</span><span class="c-n">评</span><span class="c-n">转</span></div>';
+  function colsHtml() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    return '<div class="cols"><span class="c-name">' + t('用户') + '</span>' +
+      '<span class="c-f">' + t('粉丝') + '</span><span class="c-n">' + t('发') + '</span><span class="c-n">' + t('评') + '</span><span class="c-n">' + t('转') + '</span></div>';
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
@@ -6614,7 +6617,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       html = t('<div class="empty">还没有数据<br>向下滚动时间线即可开始统计</div>');
     }
 
-    if (listEl) listEl.innerHTML = COLS_HTML + html;
+    if (listEl) listEl.innerHTML = colsHtml() + html;
     if (moreEl) moreEl.textContent = rows.length > LIMIT ? (t('另有 ') + (rows.length - LIMIT) + t(' 位未显示')) : '';
 
     if (sumEl) {

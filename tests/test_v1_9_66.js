@@ -116,7 +116,7 @@ t('口径一致：翻译提示与 AI 卡片都指向「刷新」', () => {
   assert.ok(m, 'friendlyErr 段落缺失');
   assert.ok(/刷新页面（F5）后重试/.test(m[0]), '翻译路径提示措辞应含 F5 刷新指引');
   // 不得把错误静默吞掉：仍要 showNote 展示
-  assert.ok(/showNote\(wrap, '翻译失败：'/.test(translate), '失败仍需 showNote 提示');
+  assert.ok(/showNote\(wrap, t\('翻译失败：'\)/.test(translate), '失败仍需 showNote 提示');
   assert.ok(/showNote\(wrap, '翻译失败：'/.test(mobileTranslate), '手机失败仍需 showNote 提示');
 });
 

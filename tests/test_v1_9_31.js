@@ -125,7 +125,7 @@ t('updateRankEdgeBtn / toggleRankEdge：贴边开关的三态行为', () => {
   assert.ok(content.includes('function updateRankEdgeBtn'));
   assert.ok(content.includes('function toggleRankEdge'));
   assert.ok(content.includes("b.textContent = rankDock ? '‹' : '›';"), '贴边态应显示 ‹');
-  assert.ok(content.includes("setText(b, rankDock ? '展开' : '贴边隐藏')"));
+  assert.ok(content.includes("setText(b, rankDock ? t('展开') : t('贴边隐藏'))"));
   assert.ok(content.includes('S.rankEdgeHide !== false'), '贴边功能关掉时应隐藏按钮');
   assert.ok(content.includes("act === 'edge'"), '点击委托缺 edge 分支');
 });

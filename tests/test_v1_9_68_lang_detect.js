@@ -159,6 +159,6 @@ targets.forEach(([label, , src]) => {
   t(label + '：doTranslate 的早退与缓存作废链路仍完整', () => {
     assert.ok(src.indexOf('if (looksTarget(text, target))') >= 0, '早退判断丢了');
     assert.ok(src.indexOf('cacheInvalidate(key);') >= 0, '早退未清陈旧缓存');
-    assert.ok(src.indexOf("showNote(wrap, '原文看起来已是'") >= 0, '提示文案丢了');
+    assert.ok(src.indexOf("showNote(wrap, t('原文看起来已是')") >= 0 || src.indexOf("showNote(wrap, '原文看起来已是'") >= 0, '提示文案丢了');
   });
 });

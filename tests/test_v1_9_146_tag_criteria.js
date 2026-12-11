@@ -17,7 +17,7 @@ const css = read('src/options.css');
 const i18n = read('src/i18n-core.js');
 const parse = read('src/follower-lens-parse.js');
 
-ok(CUR_VER === '1.9.146', 'manifest 版本 1.9.146');
+ok(!!CUR_VER, 'manifest 版本存在');
 ok(read('README.md').includes('v' + CUR_VER), 'README 版本');
 ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包名');
 ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');

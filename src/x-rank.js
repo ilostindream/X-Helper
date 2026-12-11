@@ -331,7 +331,7 @@
       globalThis.XAM?.tooltip?.setText(model, m.modelId);
       st.append(model);
     }
-    if (!st.childElementCount) st.append(el('span', '', SRC_LABEL[tab === 'global' ? 'global' : source]));
+    if (!st.childElementCount) st.append(el('span', '', t(SRC_LABEL[tab === 'global' ? 'global' : source])));
     main.append(st);
     hd.append(main);
     var tools = el('div', 'xrk-tools');
@@ -375,14 +375,14 @@
       if (cats.length === 1) cats = P.GLOBAL_CATS.slice();
       cats.forEach(function (cat) {
         catRow.append(button('xrk-chip' + (globalCat === cat ? ' is-active' : ''),
-          'glane', P.GLOBAL_CAT_LABEL[cat] || cat, { value: cat }));
+          'glane', t(P.GLOBAL_CAT_LABEL[cat] || cat), { value: cat }));
       });
       wrap.append(catRow);
       var sortRow = el('div', 'xrk-frow');
       sortRow.append(el('span', 'xrk-flabel', t('排序')));
       P.GLOBAL_SORTS.forEach(function (s) {
         sortRow.append(button('xrk-chip' + (globalSort === s ? ' is-active' : ''),
-          'gsort', P.GLOBAL_SORT_LABEL[s], { value: s }));
+          'gsort', t(P.GLOBAL_SORT_LABEL[s]), { value: s }));
       });
       wrap.append(sortRow);
       return wrap;
@@ -392,7 +392,7 @@
     laneRow.append(el('span', 'xrk-flabel', t('分类')));
     P.LANES.forEach(function (lane) {
       laneRow.append(button('xrk-chip' + (cur.lane === lane ? ' is-active' : ''),
-        'lane', LANE_LABEL[lane], { value: lane }));
+        'lane', t(LANE_LABEL[lane]), { value: lane }));
     });
     wrap.append(laneRow);
     var timeRow = el('div', 'xrk-frow');
@@ -464,7 +464,7 @@
       main.append(el('span', 'xrk-global-zh', post.translation));
     }
     var bits = [post.name || '@' + post.handle, P.formatCount(post.likes) + t(' 赞'),
-      P.GLOBAL_CAT_LABEL[post.category] || post.category];
+      t(P.GLOBAL_CAT_LABEL[post.category] || post.category)];
     if (post.lang && post.lang !== 'en') bits.push(post.lang.toUpperCase());
     main.append(el('span', 'xrk-post-author', bits.join(' · ')));
     row.append(main);
@@ -490,8 +490,8 @@
   function footerNode() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     var ft = el('div', 'xrk-ft');
     var srcLabel = SRC_LABEL[tab === 'global' ? 'global' : source];
-    var src = el('span', 'xrk-src', t('来源：') + srcLabel);
-    globalThis.XAM?.tooltip?.setText(src, srcLabel);
+    var src = el('span', 'xrk-src', t('来源：') + t(srcLabel));
+    globalThis.XAM?.tooltip?.setText(src, t(srcLabel));
     src.setAttribute('data-xr-url', FULL_URL[tab]);
     ft.append(src);
     var full = el('span', '', t('查看完整榜单 ↗'));

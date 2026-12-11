@@ -440,7 +440,7 @@
     const key = id + '|' + target;
     if (looksTarget(text, target)) {
       cacheInvalidate(key);          // 原文已是目标语言：旧译文彻底作废，别在盘里留着
-      showNote(wrap, '原文看起来已是' + (LANG_NAME[target] || '目标语言') + '，无需翻译', 2500);
+      showNote(wrap, t('原文看起来已是') + (LANG_NAME[target] || t('目标语言')) + t('，无需翻译'), 2500);
       return;
     }
 
@@ -462,7 +462,7 @@
       renderWrap(wrap, rec);
     } catch (e) {
       const fe = friendlyErr(e);
-      showNote(wrap, '翻译失败：' + ((fe && fe.message) || fe), 6000);
+      showNote(wrap, t('翻译失败：') + ((fe && fe.message) || fe), 6000);
     } finally {
       const b = wrap.querySelector('.xam-tr-btn');
       if (b && b.style.display !== 'none') setBtnBusy(b, false);

@@ -1541,7 +1541,7 @@
       const mMid = s.match(/^取关中 (\d+\/\d+)（成功 (\d+)，失败 (\d+)）(.*)$/);
       if (mEnd) s = t('取关结束：成功 ') + mEnd[1] + t('，失败 ') + mEnd[2] + t('（设置页点「刷新」更新名单）');
       else if (mMid) s = t('取关中 ') + mMid[1] + t('（成功 ') + mMid[2] + t('，失败 ') + mMid[3] + '）' + mMid[4].replace(/(\d+) 秒后取关下一个/, (mm, n) => n + t(' 秒后取关下一个'));
-      else if (s) s = t(s);
+      else if (s) s = (typeof window !== 'undefined' && window.XAM && XAM.I18n && XAM.I18n.translateFragments) ? XAM.I18n.translateFragments(t(s)) : t(s);
       el.textContent = s;
       let state = 'info';
       if (/失败|错误|中断|没有找到|未找到|打不开|无法|异常|failed|error/i.test(raw)) state = 'error';

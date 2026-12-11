@@ -245,7 +245,15 @@
   /* 中文量级：1.2亿 / 39.3万 / 8348 */
   function formatCount(n) {
     var v = num(n);
-    if (v >= 1e8) return trimZero(v / 1e8) + '亿';
+    var lang = 'zh';
+    try { var g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); lang = (g && g.XAM && g.XAM.I18n && g.XAM.I18n.getLang()) || 'zh'; } catch (e) {}
+    if (lang === 'en') {
+      if (v >= 1e9) return trimZero(v / 1e9) + 'B';
+      if (v >= 1e6) return trimZero(v / 1e6) + 'M';
+      if (v >= 1e3) return trimZero(v / 1e3) + 'K';
+      return String(Math.round(v));
+    }
+    if (v >= 1e8) return trimZero(v / 1e8) + (lang === 'ja' ? '億' : '亿');
     if (v >= 1e4) return trimZero(v / 1e4) + '万';
     return String(Math.round(v));
   }

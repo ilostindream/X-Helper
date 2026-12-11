@@ -1786,6 +1786,80 @@
  "  小选项卡切换五节，功能与数据不变": "  with sub-tabs for the five sections; features and data unchanged",
  "· 「媒体备份」改名「媒体下载」：设置页/": "· “Media backup” renamed “Media Download”: Settings,",
  "  弹窗/三语同步，功能与数据不变": "  popup and all three languages updated; features and data unchanged",
+ "智能匹配": "Smart match",
+ "极简回复": "Minimal",
+ "补充观点": "Add a point",
+ "友好提问": "Friendly question",
+ "专业分析": "Expert take",
+ "幽默轻松": "Light & funny",
+ "礼貌反驳": "Polite pushback",
+ "赞同共鸣": "Agree & resonate",
+ "热点借势": "Ride the trend",
+ "干货清单": "Practical list",
+ "提问互动": "Discussion question",
+ "观点金句": "Sharp take",
+ "真诚分享": "Personal story",
+ "轻松段子": "Light joke",
+ "爆帖灵感失败": "Post ideas failed",
+ "你在时间线里刷到的，非该账号全站发帖数": "What you saw in your timeline, not the account's total posts",
+ "话题榜页面结构已变化": "The trending page structure has changed",
+ "接口编号失效，正在重新定位（最多 12 秒）…": "Endpoint ID expired; relocating (up to 12s)…",
+ "被 X 限流，还需等待 ": "Rate-limited by X; wait ",
+ " 秒（可点停止）": "s (you can stop)",
+ "未识别到当前账号，请刷新页面": "Couldn't identify your account; refresh the page",
+ "REST 原始 ": "REST raw ",
+ " 秒": "s",
+ "（可点停止）": " (you can stop)",
+ "HTTP 200 · 原始 ": "HTTP 200 · raw ",
+ "正在定位「含回复」的接口…": "Locating the with-replies endpoint…",
+ "先读我自己最近的回复，算出「我回过谁」…": "Reading your recent replies to find who you've replied to…",
+ "备用通道也不可用（": "Fallback channel also unavailable (",
+ "HTTP 错误": "HTTP error",
+ "），本次只查到 ": "), checked only ",
+ "连续 8 个账号查询失败，已停止补查": "8 accounts failed in a row; stopped checking",
+ "找不到接口编号，改用备用通道…": "Endpoint ID not found; switching to fallback…",
+ "找不到查推文的接口编号（X 可能改版），本次只查到 ": "Tweet endpoint ID not found (X may have changed); checked only ",
+ "接口编号已失效": "Endpoint ID expired",
+ "接口编号失效，改用备用通道…": "Endpoint ID expired; switching to fallback…",
+ "查最后发推时间的接口已失效（X 可能改版），本次只查到 ": "Last-post endpoint expired (X may have changed); checked only ",
+ "查询失败": "Query failed",
+ "GraphQL 查不到（": "GraphQL found nothing (",
+ "），改用备用通道…": "), switching to fallback…",
+ "一个账号也没查到（": "No accounts checked (",
+ "（编号不可用，改用备用通道）": " (ID unavailable; using fallback)",
+ "（第 ": " (page ",
+ " 页）": ")",
+ "被 X 限流，": "Rate-limited by X, ",
+ " 秒后自动继续…": "s until it resumes automatically…",
+ "被 X 限流，稍后自动继续…": "Rate-limited by X; will resume shortly…",
+ "网络波动，重试中…": "Network hiccup; retrying…",
+ "多次请求失败": "Repeated request failures",
+ "（接口编号已轮换，换用备用编号重试 ": " (endpoint ID rotated; retrying with fallback ",
+ "列表接口编号已失效，X 改版后需要重新获取。": "List endpoint ID expired; it must be re-captured after X's change.",
+ "请先在 X 打开你的": "First open your ",
+ "列表页停留几秒，再回来点检测。": " list page on X for a few seconds, then come back and run the check.",
+ "接口返回成功但没识别到用户数据（": "Endpoint succeeded but no user data was recognized (",
+ "无原始数据": "no raw data",
+ "），X 可能已改版": "), X may have changed",
+ " 页返回空，": " returned empty, ",
+ " 秒后重试 ": "s before retry ",
+ "快速读取受阻，请打开对应的": "Quick read blocked; open the corresponding ",
+ "页后重试": " page and retry",
+ "滚动补齐中…": "Scrolling to fill in…",
+ "已在检测中": "A check is already running",
+ "识别账号中…": "Identifying account…",
+ "未识别到当前账号，请刷新 X 页面后重试": "Couldn't identify your account; refresh X and retry",
+ "只补读粉丝列表（关注列表沿用上次结果）…": "Re-reading followers only (following list reuses last result)…",
+ "读取关注列表中…": "Reading following list…",
+ "（关注）": " (following)",
+ "关注列表被截断，尝试滚动补齐…": "Following list truncated; scrolling to fill in…",
+ "读取粉丝列表中…": "Reading followers list…",
+ "（粉丝）": " (followers)",
+ "粉丝列表被截断，尝试滚动补齐…": "Followers list truncated; scrolling to fill in…",
+ "检测中断：": "Check interrupted: ",
+ "未登录（缺少 ct0）": "Not logged in (missing ct0)",
+ "· 前台时间线三语补全：徽标/悬浮卡/": "· Timeline UI fully trilingual: badges, hover cards,",
+ "  面板/排行榜/AI 菜单随界面语言": "  panels, rankings and AI menus follow UI language",
 };
   var JA = {
  "🔒 「": "🔒「",
@@ -3563,6 +3637,80 @@
  "  小选项卡切换五节，功能与数据不变": "  小タブで5セクションを切り替え。機能とデータは不変",
  "· 「媒体备份」改名「媒体下载」：设置页/": "· 「メディアバックアップ」を「メディアダウンロード」に改名：設定、",
  "  弹窗/三语同步，功能与数据不变": "  ポップアップ、三言語を同期。機能とデータは不変",
+ "智能匹配": "スマートマッチ",
+ "极简回复": "最小限",
+ "补充观点": "視点を追加",
+ "友好提问": "親しみやすい質問",
+ "专业分析": "専門的な分析",
+ "幽默轻松": "ユーモア",
+ "礼貌反驳": "丁寧な反論",
+ "赞同共鸣": "共感",
+ "热点借势": "話題に乗る",
+ "干货清单": "実用リスト",
+ "提问互动": "質問で交流",
+ "观点金句": "鋭い一言",
+ "真诚分享": "体験談",
+ "轻松段子": "軽いジョーク",
+ "爆帖灵感失败": "投稿アイデアの生成に失敗",
+ "你在时间线里刷到的，非该账号全站发帖数": "タイムラインで見た分のみで、アカウント全体の投稿数ではありません",
+ "话题榜页面结构已变化": "話題ランキングのページ構造が変わりました",
+ "接口编号失效，正在重新定位（最多 12 秒）…": "エンドポイントIDが失効。再特定中（最大12秒）…",
+ "被 X 限流，还需等待 ": "Xにレート制限されています。あと ",
+ " 秒（可点停止）": "秒（停止できます）",
+ "未识别到当前账号，请刷新页面": "アカウントを特定できません。ページを更新してください",
+ "REST 原始 ": "REST 生データ ",
+ " 秒": "秒",
+ "（可点停止）": "（停止できます）",
+ "HTTP 200 · 原始 ": "HTTP 200 · 生データ ",
+ "正在定位「含回复」的接口…": "返信込みエンドポイントを特定中…",
+ "先读我自己最近的回复，算出「我回过谁」…": "最近の返信を読んで返信先を集計中…",
+ "备用通道也不可用（": "代替チャネルも利用不可（",
+ "HTTP 错误": "HTTPエラー",
+ "），本次只查到 ": "）、今回確認できたのは ",
+ "连续 8 个账号查询失败，已停止补查": "8件連続で失敗したため確認を停止",
+ "找不到接口编号，改用备用通道…": "エンドポイントIDが見つかりません。代替チャネルへ…",
+ "找不到查推文的接口编号（X 可能改版），本次只查到 ": "投稿用IDが見つかりません（Xの変更の可能性）。確認できたのは ",
+ "接口编号已失效": "エンドポイントIDが失効",
+ "接口编号失效，改用备用通道…": "エンドポイントIDが失効。代替チャネルへ…",
+ "查最后发推时间的接口已失效（X 可能改版），本次只查到 ": "最終投稿用IDが失効（Xの変更の可能性）。確認できたのは ",
+ "查询失败": "クエリ失敗",
+ "GraphQL 查不到（": "GraphQLで取得不可（",
+ "），改用备用通道…": "）、代替チャネルへ…",
+ "一个账号也没查到（": "1件も確認できませんでした（",
+ "（编号不可用，改用备用通道）": "（ID利用不可、代替チャネル使用）",
+ "（第 ": "（",
+ " 页）": "ページ）",
+ "被 X 限流，": "Xにレート制限、",
+ " 秒后自动继续…": "秒後に自動再開…",
+ "被 X 限流，稍后自动继续…": "Xにレート制限。まもなく自動再開…",
+ "网络波动，重试中…": "ネットワーク不安定、再試行中…",
+ "多次请求失败": "リクエストが繰り返し失敗",
+ "（接口编号已轮换，换用备用编号重试 ": "（IDがローテーション、代替IDで再試行 ",
+ "列表接口编号已失效，X 改版后需要重新获取。": "リスト用IDが失効。Xの変更後に再取得が必要です。",
+ "请先在 X 打开你的": "まずXであなたの",
+ "列表页停留几秒，再回来点检测。": "リストページを数秒開いてから、戻ってチェックしてください。",
+ "接口返回成功但没识别到用户数据（": "成功応答ですがユーザーデータを認識できません（",
+ "无原始数据": "生データなし",
+ "），X 可能已改版": "）、Xが変更された可能性",
+ " 页返回空，": "ページが空、",
+ " 秒后重试 ": "秒後に再試行 ",
+ "快速读取受阻，请打开对应的": "高速読み取りがブロックされました。対応する",
+ "页后重试": "ページを開いて再試行",
+ "滚动补齐中…": "スクロールで補完中…",
+ "已在检测中": "すでにチェック中",
+ "识别账号中…": "アカウント特定中…",
+ "未识别到当前账号，请刷新 X 页面后重试": "アカウントを特定できません。Xを更新して再試行",
+ "只补读粉丝列表（关注列表沿用上次结果）…": "フォロワーのみ再読込（フォロー中は前回結果を使用）…",
+ "读取关注列表中…": "フォロー中リスト読込中…",
+ "（关注）": "（フォロー中）",
+ "关注列表被截断，尝试滚动补齐…": "フォロー中リストが途切れました。スクロールで補完…",
+ "读取粉丝列表中…": "フォロワーリスト読込中…",
+ "（粉丝）": "（フォロワー）",
+ "粉丝列表被截断，尝试滚动补齐…": "フォロワーリストが途切れました。スクロールで補完…",
+ "检测中断：": "チェック中断：",
+ "未登录（缺少 ct0）": "未ログイン（ct0なし）",
+ "· 前台时间线三语补全：徽标/悬浮卡/": "· タイムライン三言語補完：バッジ/ホバーカード/",
+ "  面板/排行榜/AI 菜单随界面语言": "  パネル/ランキング/AIメニューが表示言語に追随",
 };
   function resolveLang(setting, navLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;
@@ -3577,6 +3725,18 @@
     if (!d) return s;
     var v = d[s];
     return v === undefined ? s : v;
+  }
+
+  /* inject.js 在 MAIN 世界拼好的中文状态串，隔离世界显示前按片段重译（长片段优先） */
+  var STATUS_FRAGMENTS = ["查最后发推时间的接口已失效（X 可能改版），本次只查到 ", "找不到查推文的接口编号（X 可能改版），本次只查到 ", "），「我未回关」「曾互关」暂时算不出来，不是 0", "接口编号失效，正在重新定位（最多 12 秒）…", "列表接口编号已失效，X 改版后需要重新获取。", "先读我自己最近的回复，算出「我回过谁」…", "未识别到当前账号，请刷新 X 页面后重试", "只补读粉丝列表（关注列表沿用上次结果）…", "你在时间线里刷到的，非该账号全站发帖数", "连续 8 个账号查询失败，已停止补查", "（接口编号已轮换，换用备用编号重试 ", " · 我未回关 — · 曾互关 —", "正在停止取关…（已执行的不会回滚）", "（当前筛选下没有符合条件的账号）", "接口返回成功但没识别到用户数据（", "找不到接口编号，改用备用通道…", "列表页停留几秒，再回来点检测。", "关注列表被截断，尝试滚动补齐…", "粉丝列表被截断，尝试滚动补齐…", "未识别到当前账号，请刷新页面", "HTTP 200 · 原始 ", "接口编号失效，改用备用通道…", "（编号不可用，改用备用通道）", "被 X 限流，稍后自动继续…", "（中途停止，只补了一部分）", "正在定位「含回复」的接口…", "快速读取受阻，请打开对应的", "被 X 限流，还需等待 ", "GraphQL 查不到（", " 个超过 1 年未更新", "未登录（缺少 ct0）", "话题榜页面结构已变化", "请先在 X 打开你的", "备用通道也不可用（", "），改用备用通道…", "一个账号也没查到（", "网络波动，重试中…", "），X 可能已改版", " 秒（可点停止）", "REST 原始 ", "），本次只查到 ", " 秒后自动继续…", "读取关注列表中…", "读取粉丝列表中…", "原文看起来已是", "HTTP 错误", "接口编号已失效", "被 X 限流，", "（部分检测）", "（可点停止）", "多次请求失败", " 页返回空，", " 秒后重试 ", "滚动补齐中…", "识别账号中…", "，无需翻译", "翻译失败：", " / 共 ", "无原始数据", "已在检测中", "检测中断：", "目标语言", "查询失败", "页后重试", "（关注）", "（粉丝）", "未知错误", "（第 ", " 页）","粉丝","关注"];
+  function translateFragments(lang, s) {
+    if (typeof s !== 'string' || (lang !== 'en' && lang !== 'ja')) return s;
+    var out = s;
+    for (var i = 0; i < STATUS_FRAGMENTS.length; i++) {
+      var k = STATUS_FRAGMENTS[i];
+      if (out.indexOf(k) >= 0) out = out.split(k).join(translate(lang, k));
+    }
+    return out;
   }
   /* PURE:END */
 
@@ -3612,9 +3772,9 @@
         }
       }
       if (root.querySelectorAll) {
-        var els = root.querySelectorAll('[placeholder],[title],[aria-label],[data-xam-tip]');
+        var els = root.querySelectorAll('[placeholder],[title],[aria-label],[data-xam-tip],[data-xam-tt],[data-xam-tt-note]');
         for (var j = 0; j < els.length; j++) {
-          var attrs = ['placeholder', 'title', 'aria-label', 'data-xam-tip'];
+          var attrs = ['placeholder', 'title', 'aria-label', 'data-xam-tip', 'data-xam-tt', 'data-xam-tt-note'];
           for (var k = 0; k < attrs.length; k++) {
             var val = els[j].getAttribute && els[j].getAttribute(attrs[k]);
             if (val) {
@@ -3631,6 +3791,7 @@
   G.XAM.I18n = {
     t: t, translate: translate, resolveLang: resolveLang,
     getLang: getLang, setLang: setLang, applyDom: applyDom,
+    translateFragments: function (s) { return translateFragments(cur, s); },
     applySetting: applySetting, EN: EN, JA: JA
   };
 

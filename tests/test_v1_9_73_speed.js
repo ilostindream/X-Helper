@@ -77,7 +77,7 @@ t('限流提示带倒计时秒数', () => {
   assert.ok(/Math\.ceil\(\(mutRateUntil - Date\.now\(\)\) \/ 1000\)/.test(inject), '未算剩余秒数');
 });
 t('mutual.js 显示「已读 N / 共 M」而非被 note 吞掉', () => {
-  assert.ok(/已读 ' \+ n \+ ' \/ 共 ' \+ m/.test(mutual), '未显示已读/总数');
+  assert.ok(/已读 '\) \+ n \+ t\(' \/ 共 '\) \+ m/.test(mutual), '未显示已读/总数');
   assert.ok(!/setStatus\(d\.note \|\|/.test(mutual), '仍用 note 吞掉 count');
 });
 

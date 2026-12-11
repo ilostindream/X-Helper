@@ -50,7 +50,7 @@ t('仅正文：forwardToWeibo 不拼接 url= 参数（避免生成链接卡片�
   assert.ok(src.includes('const MAX = 1400;'), '截断上限缺失');
 });
 t('按钮为单色图标（无文字胶囊），挂载到操作栏 [role="group"] 末尾', () => {
-  assert.ok(src.includes("btn.setAttribute('aria-label', '转发到微博')"), '按钮未设 aria-label');
+  assert.ok(src.includes("btn.setAttribute('aria-label', t('转发到微博'))"), '按钮未设 aria-label');
   assert.ok(src.includes('btn.innerHTML = WB_ICON_SVG'), '按钮未注入微博图标');
   assert.ok(src.includes("reply.closest('[role=\"group\"]')"), '未找操作栏锚点');
 });

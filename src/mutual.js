@@ -357,6 +357,7 @@
       window.postMessage(Object.assign({ source: REQ, nonce: NONCE }, data), location.origin);
     } catch (e) {}
   };
+  const trStatus = (s) => { try { return (typeof window !== 'undefined' && window.XAM && XAM.I18n && XAM.I18n.translateFragments) ? XAM.I18n.translateFragments(s) : s; } catch (e) { return s; } };
   window.addEventListener('message', (e) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (e.source !== window) return;
     const d = e.data;
@@ -364,11 +365,11 @@
     if (d.type === 'progress') {
       // v1.9.73：显示「已读 N / 共 M」，让进度可见（原来 note 有值时 count 被吞掉，看起来像卡死）
       // v1.9.75：count 明确为 null 时沿用上一次数字——限流等待只更新提示，不能把已读数打回 0
-      const note = d.note || t('检测中…');
+      const note = trStatus(d.note) || t('检测中…');
       if (d.count == null) { setStatus((lastProgress ? lastProgress + ' · ' : '') + note); return; }
       const n = Number(d.count || 0);
       const m = Number(d.total || 0);
-      lastProgress = m > n ? '已读 ' + n + ' / 共 ' + m : '已读 ' + n;
+      lastProgress = m > n ? t('已读 ') + n + t(' / 共 ') + m : t('已读 ') + n;
       setStatus(lastProgress + ' · ' + note);
       return;
     }
@@ -383,11 +384,11 @@
   function onDeepProgress(d) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     // done 为 null 表示「只更新提示」（如限流倒计时），不能把已查计数打回 0
     if (d.done == null) {
-      setStatus((lastDeep ? lastDeep + ' · ' : '') + (d.note || t('等待中…')));
+      setStatus((lastDeep ? lastDeep + ' · ' : '') + (trStatus(d.note) || t('等待中…')));
       return;
     }
     lastDeep = t('补查发推时间与回复往来 ') + Number(d.done || 0) + (d.total ? ' / ' + d.total : '');
-    setStatus(lastDeep + (d.note ? ' · ' + d.note : ''));
+    setStatus(lastDeep + (d.note ? ' · ' + trStatus(d.note) : ''));
   }
   async function onDeepDone(d) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     scanning = false;
@@ -424,24 +425,24 @@
       if ((Number(a.inN) || 0) + (Number(a.outN) || 0) > 0) chat++;
     }
     let msg = t('检测完成：已补查 ') + n + t(' 个账号的最后发推时间') +
-      (idle ? t('，其中 ') + idle + ' 个超过 1 年未更新' : '');
+      (idle ? t('，其中 ') + idle + t(' 个超过 1 年未更新') : '');
     if (outOk || chat) msg += '，' + chat + t(' 个有过回复往来');
     // 含回复的时间线拿不到时必须说清楚，否则「互动 0」会被当成真的没互动
     if (d && d.rep === false) msg += t('（本次没读到「含回复」的时间线，互动次数未统计）');
     // v1.9.93：走备用通道时注明，用户能自己判断数据是不是换路拿到的
     if (d && d.viaRest) msg += t('（其中 ') + d.viaRest + t(' 个走备用通道）');
-    if (d && d.err) msg += '（' + d.err + '）';
+    if (d && d.err) msg += '（' + trStatus(d.err) + '）';
     // v1.9.93：一个都没查到时不能只说「已补查 0 个」，那读起来像成功
     if (!n && !(d && d.aborted)) {
       msg = t('一个账号也没查到') +
-        (d && d.err ? '：' + d.err : t('，可能是接口已改版或登录态失效')) +
+        (d && d.err ? '：' + trStatus(d.err) : t('，可能是接口已改版或登录态失效')) +
         t('。可先打开任意人的主页停 2 秒，再回来重试（页面会带上真实请求参数）。');
     }
     // v1.9.83：只是补查「当前这一页」，措辞别跟整轮检测混在一起
     if (d && d.page) {
       msg = t('本页补查完成：') + n + t(' 个账号的最后更新时间已更新') +
-        (d.aborted ? '（中途停止，只补了一部分）' : '') +
-        (d && d.err ? '（' + d.err + '）' : '');
+        (d.aborted ? t('（中途停止，只补了一部分）') : '') +
+        (d && d.err ? '（' + trStatus(d.err) + '）' : '');
     }
     setStatus(msg);
   }
@@ -466,13 +467,13 @@
   async function onScanDone(d) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     // v1.9.75：busy 只是「已经在扫」的回执，不能把 scanning 置 false，
     // 否则真实扫描还在跑，界面却显示已停止。
-    if (d.error && d.busy) { setStatus(d.error); return; }
+    if (d.error && d.busy) { setStatus(trStatus(d.error)); return; }
     scanning = false;
-    if (d.error) { setStatus(d.error); return; }
+    if (d.error) { setStatus(trStatus(d.error)); return; }
     const fol = d.following || [], fan = d.followers || [];
     // v1.9.87：只补粉丝时 fol 必然为空，不能拿「两表都空」当失败
     if (!d.onlyFollowers && !fol.length && !fan.length) {
-      setStatus(d.err || t('没读到数据，请确认 X 已登录并刷新页面后重试')); return;
+      setStatus(trStatus(d.err) || t('没读到数据，请确认 X 已登录并刷新页面后重试')); return;
     }
     await loadState();
     // v1.9.127：回关状态计数。true=互关、false=未回关，其余（null/缺失）=接口没给，单列 unknown。
@@ -596,8 +597,8 @@
     // 「我未回关」「曾互关」这两类完全由粉丝列表算出，这时必须显式标成「—」。
     const fanZero = !fanUse.length && String(d.fanEnd || '') !== 'no-cursor';
     const fanBad = fanZero
-      ? t('；粉丝列表这次没读到（') + (String(d.fanEnd || '') === 'qid' ? '接口编号失效' : t('请求失败')) +
-        '），「我未回关」「曾互关」暂时算不出来，不是 0'
+      ? t('；粉丝列表这次没读到（') + (String(d.fanEnd || '') === 'qid' ? t('接口编号失效') : t('请求失败')) +
+        t('），「我未回关」「曾互关」暂时算不出来，不是 0')
       : '';
     // v1.9.127：回关状态大面积读不到（≥一半）时，分类里的 0 不能当结论，状态行必须警告
     const unkTip = (!d.onlyFollowers && fol.length > 0 && folUnknownN * 2 >= fol.length)
@@ -608,9 +609,9 @@
         ? t('已补读粉丝列表：粉丝 ') + fanUse.length
         : t('检测完成：关注 ') + folUse.length + t(' · 粉丝 ') + fanUse.length) +
       t(' · 互关 ') + c.mutual.length + t(' · 未回关我 ') + c.notback.length +
-      (fanZero ? ' · 我未回关 — · 曾互关 —'
+      (fanZero ? t(' · 我未回关 — · 曾互关 —')
         : t(' · 我未回关 ') + c.idont.length + t(' · 曾互关 ') + c.ever.length) +
-      (d.aborted || !d.complete ? '（部分检测）' : '') + dTip + fanBad + unkTip;
+      (d.aborted || !d.complete ? t('（部分检测）') : '') + dTip + fanBad + unkTip;
     // v1.9.81：勾了「超过 1 年未更新」时，列表读完还要补查每个候选的最后发推时间。
     // 这阶段不能收尾——要保持 scanning=true，让「停止检测」一直可用，直到 deepDone。
     if (d.deep && !d.aborted && !scanStop) {
@@ -627,7 +628,7 @@
       }
       // 候选为空：可能是筛选条件太窄，也可能都刚查过，说清楚而不是干等
       setStatus(base + t('；没有需要补查的账号') +
-        (cand.length === 0 && c.all.length ? '（当前筛选下没有符合条件的账号）' : ''));
+        (cand.length === 0 && c.all.length ? t('（当前筛选下没有符合条件的账号）') : ''));
       return;
     }
     ST.deep = false;
@@ -749,7 +750,7 @@
     if (wasRunning) bulkStop = true;
     if (!ST) await loadState();
     const msg = wasRunning
-      ? '正在停止取关…（已执行的不会回滚）'
+      ? t('正在停止取关…（已执行的不会回滚）')
       : t('取关任务已停止：未发现正在运行的任务，残留状态已清除');
     if (ST) {
       ST.bulking = false;
