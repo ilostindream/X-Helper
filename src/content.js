@@ -55,6 +55,22 @@
    * 写入走读-合并-写，与设置页/其他标签页共存。
    */
   let meta = { heat: {}, notes: {}, media: {}, rel: {} };
+  // 备注兼容归一：旧导入/云同步可能留下 '@Handle' 大小写键或纯字符串值，
+  // 时间线按小写 handle 查 {t,c}，不归一就会「设置里有、时间线不显示」。
+  function normalizeNotes(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const k in raw) {
+      const h = String(k || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!h) continue;
+      const v = raw[k];
+      if (typeof v === 'string') { if (v.trim()) out[h] = { t: v.trim(), c: '#1d9bf0' }; continue; }
+      if (!v || typeof v !== 'object') continue;
+      const txt = String(v.t || v.text || v.note || '').trim();
+      if (txt) out[h] = { t: txt, c: /^#[0-9a-fA-F]{6}$/.test(v.c || '') ? v.c : '#1d9bf0' };
+    }
+    return out;
+  }
   let metaSaveTimer = null;
   const REL_CLEAN_KEY = 'xam_rel_clean_v2';   // v1.9.62 一次性关系库清理标记
   let relCleanDone = false;
@@ -138,7 +154,7 @@
       if (area !== 'local' || !ch[META_KEY]) return;
       const nv = ch[META_KEY].newValue;
       if (!nv) return;
-      meta = { heat: nv.heat || {}, notes: nv.notes || {}, media: nv.media || {}, rel: nv.rel || {} };
+      meta = { heat: nv.heat || {}, notes: normalizeNotes(nv.notes), media: nv.media || {}, rel: nv.rel || {} };
       scheduleScan(0);
     });
   } catch (e) {}
@@ -581,7 +597,7 @@
             setYesterdaySnapshot(d.date, countsFromAuthors(d.authors));
           }
           const m = res && res[META_KEY];
-          if (m) meta = { heat: m.heat || {}, notes: m.notes || {}, media: m.media || {}, rel: m.rel || {} };
+          if (m) meta = { heat: m.heat || {}, notes: normalizeNotes(m.notes), media: m.media || {}, rel: m.rel || {} };
           // 升级后的第一次加载：把旧版推断出来的 false 一次性清干净
           if (!res || !res[REL_CLEAN_KEY]) cleanRelLegacy();
         } catch (e) {
@@ -1081,7 +1097,7 @@
         let badge = art.querySelector('.xam-badge');
         if (!badge) {
           const un = art.querySelector('[data-testid="User-Name"]');
-          if (!un) continue;
+          if (un) {
           badge = document.createElement('span');
           badge.className = 'xam-badge';
           badge.dataset.handle = handle.toLowerCase();
@@ -1089,11 +1105,12 @@
           badge.addEventListener('mouseenter', () => showBadgeTip(badge));
           badge.addEventListener('mouseleave', hideBadgeTip);
           un.appendChild(badge);
+          }
         } else if (badge.dataset.handle !== hl) {
           // 虚拟列表会复用 DOM 节点，必须复核徽章归属，否则会串号
           badge.dataset.handle = hl;
         }
-        updateBadge(badge);
+        if (badge) updateBadge(badge);
       } else {
         const stale = art.querySelector('.xam-badge');
         if (stale) stale.remove();
@@ -1107,6 +1124,7 @@
       recordFromDom(art, handle);
       weiboForwardBtn(art);
     }
+    decorateNoteHosts();   // 主页头部 / 关注粉丝列表同样显示备注（此前只挂推文，查主页会以为没生效）
     decorateToolbars();
     markdownMenuHook();    // 分享菜单里追加「复制为 Markdown」（开关关闭时直接返回）
     probeProfileRel();     // 资料页上读关注状态（含同步标签页）
@@ -1159,28 +1177,67 @@
   }
 
   // ① 账号备注色标
-  function noteMarker(art, h) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function noteMarker(art, h) {
+    const hh = String(h || '').trim().replace(/^@+/, '').toLowerCase();
     let el = art.querySelector('.xam-note');
-    const n = S.showNotes ? meta.notes[h] : null;
+    const n = S.showNotes ? meta.notes[hh] : null;
     if (!n || !n.t) {
       if (el) el.remove();
       return;
     }
-    const key = h + '|' + n.t + '|' + (n.c || '');
-    if (el && el.dataset.k === key) return;
+    const key = hh + '|' + n.t + '|' + (n.c || '');
+    if (el && el.dataset.k === key && el.isConnected) return;
     if (el) el.remove();
     const c = n.c || '#1d9bf0';
     el = document.createElement('span');
     el.className = 'xam-note';
     el.dataset.k = key;
+    el.dataset.xamOwned = '1';
     el.textContent = '📝 ' + n.t;
-    globalThis.XAM?.tooltip?.setText(el, t('备注 @') + h + '：' + n.t);
-    el.style.cssText = 'display:inline-flex;margin-left:4px;max-width:200px;overflow:hidden;text-overflow:ellipsis;' +
+    globalThis.XAM?.tooltip?.setText(el, t('备注 @') + hh + '：' + n.t);
+    el.style.cssText = 'display:inline-flex!important;align-items:center;margin-left:4px;max-width:200px;overflow:hidden;text-overflow:ellipsis;' +
       'white-space:nowrap;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:600;line-height:14px;' +
-      'color:' + c + ';background:' + hexA(c, .13) + ';border:1px solid ' + hexA(c, .38) + ';' +
-      'vertical-align:middle;cursor:default;font-family:inherit;flex:0 0 auto;';
-    const un = art.querySelector('[data-testid="User-Name"]');
-    if (un) un.appendChild(el);
+      'color:' + c + '!important;background:' + hexA(c, .13) + ';border:1px solid ' + hexA(c, .38) + ';' +
+      'vertical-align:middle;cursor:default;font-family:inherit;flex:0 0 auto;position:relative;z-index:2;';
+    const un = art.matches && (art.matches('[data-testid="User-Name"]') || art.matches('[data-testid="UserName"]'))
+      ? art : art.querySelector('[data-testid="User-Name"], [data-testid="UserName"]');
+    if (un) {
+      // 备注是用户手写标记，优先级高于自动徽标：插到情报/互关徽标之前，
+      // 否则名字行拥挤时排最后会被 X 的 overflow 裁掉，看起来像没生效。
+      const firstBadge = un.querySelector('.xam-badge, .xam-rel, .xamfl-badge');
+      if (firstBadge) un.insertBefore(el, firstBadge); else un.appendChild(el);
+      return;
+    }
+    // UserCell 等无 User-Name 的宿主：挂到 handle 链接所在行
+    const links = art.querySelectorAll('a[href^="/"]');
+    for (let i = 0; i < links.length; i++) {
+      if (handleFromHref(links[i].getAttribute('href')).toLowerCase() !== hh) continue;
+      const holder = links[i].closest('[dir="ltr"]') || links[i].parentElement || links[i];
+      holder.appendChild(el);
+      return;
+    }
+  }
+
+  // 主页头部与关注/粉丝列表（UserCell）不是 article，scan 的推文循环覆盖不到
+  function decorateNoteHosts() {
+    if (!S.showNotes || !Object.keys(meta.notes).length) return;
+    document.querySelectorAll('[data-testid="UserName"]').forEach((un) => {
+      if (un.closest('article')) return;
+      const links = un.querySelectorAll('a[href^="/"]');
+      for (let i = 0; i < links.length; i++) {
+        const h = handleFromHref(links[i].getAttribute('href'));
+        if (h) { noteMarker(un, h); return; }
+      }
+      const seg = (location.pathname.split('/').filter(Boolean)[0] || '');
+      if (seg && !RESERVED[seg.toLowerCase()]) noteMarker(un, seg);
+    });
+    document.querySelectorAll('[data-testid="UserCell"]').forEach((cell) => {
+      const links = cell.querySelectorAll('a[href^="/"]');
+      for (let i = 0; i < links.length; i++) {
+        const h = handleFromHref(links[i].getAttribute('href'));
+        if (h) { noteMarker(cell, h); return; }
+      }
+    });
   }
 
   // ② 流速勋章：推文右上角显示平均每小时浏览量。

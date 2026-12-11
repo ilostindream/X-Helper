@@ -686,6 +686,21 @@
 
   /* ---------- 账号备注（独立存储 META_KEY.notes，与内容脚本读-合并-写共存） ---------- */
   let metaNotes = {};
+  // 与 content.js 同口径归一：'@Handle'/大小写键、纯字符串旧值都认
+  function normalizeNotes(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const k in raw) {
+      const h = String(k || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!h) continue;
+      const v = raw[k];
+      if (typeof v === 'string') { if (v.trim()) out[h] = { t: v.trim(), c: '#1d9bf0' }; continue; }
+      if (!v || typeof v !== 'object') continue;
+      const txt = String(v.t || v.text || v.note || '').trim();
+      if (txt) out[h] = { t: txt, c: /^#[0-9a-fA-F]{6}$/.test(v.c || '') ? v.c : '#1d9bf0' };
+    }
+    return out;
+  }
   let metaMedia = {};
 
   function updateMeta(patch, cb) {
@@ -755,7 +770,7 @@
   function loadMetaUi() {
     chrome.storage.local.get([META_KEY], (res) => {
       const m = res && res[META_KEY] || {};
-      metaNotes = m.notes || {};
+      metaNotes = normalizeNotes(m.notes);
       metaMedia = m.media || {};
       renderNotes();
       renderMedia();
@@ -892,7 +907,7 @@
     chrome.storage.onChanged.addListener((ch, area) => {
       if (area !== 'local' || !ch[META_KEY]) return;
       const nv = ch[META_KEY].newValue || {};
-      metaNotes = nv.notes || {};
+      metaNotes = normalizeNotes(nv.notes);
       metaMedia = nv.media || {};
       renderNotes();
       renderMedia();

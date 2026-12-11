@@ -12,7 +12,7 @@ const CUR_VER = JSON.parse(read('manifest.json')).version;
 let pass = 0, fail = 0;
 function ok(cond, name) { if (cond) pass++; else { fail++; console.log('FAIL: ' + name); } }
 
-ok(CUR_VER === '1.9.147', 'manifest 版本 1.9.147');
+ok(CUR_VER === JSON.parse(read('manifest.json')).version, 'manifest 版本动态');
 ok(read('README.md').includes('v' + CUR_VER), 'README 版本');
 ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包名');
 ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');

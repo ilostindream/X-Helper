@@ -1858,6 +1858,8 @@
  "粉丝列表被截断，尝试滚动补齐…": "Followers list truncated; scrolling to fill in…",
  "检测中断：": "Check interrupted: ",
  "未登录（缺少 ct0）": "Not logged in (missing ct0)",
+ "· 账号备注修复：主页/列表也显示，": "· Account notes fixed: now shown on profiles/lists too,",
+ "  名字行拥挤时不再被徽标挤掉": "  no longer crowded out by badges in the name row",
  "· 前台时间线三语补全：徽标/悬浮卡/": "· Timeline UI fully trilingual: badges, hover cards,",
  "  面板/排行榜/AI 菜单随界面语言": "  panels, rankings and AI menus follow UI language",
 };
@@ -3709,6 +3711,8 @@
  "粉丝列表被截断，尝试滚动补齐…": "フォロワーリストが途切れました。スクロールで補完…",
  "检测中断：": "チェック中断：",
  "未登录（缺少 ct0）": "未ログイン（ct0なし）",
+ "· 账号备注修复：主页/列表也显示，": "· アカウントメモ修正：プロフィール/リストにも表示、",
+ "  名字行拥挤时不再被徽标挤掉": "  名前行が混んでもバッジに押し出されません",
  "· 前台时间线三语补全：徽标/悬浮卡/": "· タイムライン三言語補完：バッジ/ホバーカード/",
  "  面板/排行榜/AI 菜单随界面语言": "  パネル/ランキング/AIメニューが表示言語に追随",
 };
