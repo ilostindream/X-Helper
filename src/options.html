@@ -57,6 +57,7 @@
           <div class="card open">
                       <div class="card-hd"><span class="ic">📇</span><div class="tt"><b>时间线情报卡</b><span>作者动态 + 推文热度，一眼看清这条推文值不值得停</span></div><i class="chev"></i></div>
                       <div class="card-bd">
+                        <section class="intel-sub">
                         <div class="row"><div class="lab"><b>作者动态</b><span>作者名旁的小标签，一眼看到 TA 今 / 昨两天的动态</span></div></div>
                         <div class="row">
                           <div class="lab"><b>显示作者动态</b><span>关闭后时间线不再插入任何元素</span></div>
@@ -73,6 +74,8 @@
                         </div>
                         <p class="note">「昨发」= 昨天在你时间线里刷到的原创帖数，与「今发」同口径（<b>不是该账号全站发帖总数</b>），零额外请求。数据来自扩展跨天时自动保存的本地快照；昨天没开过扩展会显示「–」。想看某账号全站真实发帖数，可在 X 搜索框输入 <code>from:用户名 -filter:replies since:日期 until:日期</code> 手动查；X 的日期边界按自己的时区切，建议前后各放宽一天再自己核对。</p>
                         <div class="preview" id="badgePreview"></div>
+                        </section>
+                        <section class="intel-sub">
                         <div class="row"><div class="lab"><b>流速热度</b><span>推文右上角显示「每小时浏览量」，一眼看出正在升温的推文</span></div></div>
                         <div class="row">
                           <div class="lab"><b>显示流速热度</b><span>浏览量来自页面自己的数据，不发额外请求</span></div>
@@ -97,6 +100,7 @@
                           </select>
                         </div>
                         <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停热度标记可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
+                        </section>
                       </div>
                     </div>
 

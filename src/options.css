@@ -129,6 +129,23 @@ body {
 .card-bd { display: none; padding: 4px 18px 18px; }
 .card.open .card-bd { display: block; }
 
+/* v1.9.136 时间线情报卡子节（作者动态/流速热度）：浅色背景块与卡内其他内容区分 */
+.intel-sub {
+  background: rgba(29,155,240,.055);
+  border: 1px solid rgba(29,155,240,.16);
+  border-radius: 12px;
+  padding: 2px 14px 14px;
+  margin-top: 12px;
+}
+.intel-sub:first-child { margin-top: 8px; }
+.intel-sub > .row:first-child .lab b { font-size: 14px; color: var(--blue-d); }
+.intel-sub .row { border-bottom-color: rgba(29,155,240,.12); }
+.intel-sub .preview { background: var(--card); }
+@media (prefers-color-scheme: dark) {
+  .intel-sub { background: rgba(29,155,240,.12); border-color: rgba(29,155,240,.3); }
+  .intel-sub .row { border-bottom-color: rgba(29,155,240,.2); }
+}
+
 /* ---------- 行控件 ---------- */
 .row {
   display: flex; align-items: center; justify-content: space-between;
