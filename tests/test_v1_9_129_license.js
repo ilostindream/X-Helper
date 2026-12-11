@@ -39,10 +39,13 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
 (async () => {
   /* ---------- 版本同步 ---------- */
   const mf = JSON.parse(R('manifest.json'));
-  await t('manifest 版本 1.9.129', () => ok(mf.version === '1.9.129', mf.version));
+  const V = mf.version;
+  const vnum = String(V).split('.').map(Number);
+  await t('manifest 版本 >= v1.9.129', () => ok(
+    vnum[0] > 1 || (vnum[0] === 1 && (vnum[1] > 9 || (vnum[1] === 9 && vnum[2] >= 129))), V));
   await t('popup 更新说明首项 v1.9.129', () => ok(R('src/popup.js').includes("'v1.9.129',")));
-  await t('README 版本', () => ok(R('README.md').includes('**当前版本 v1.9.129**')));
-  await t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-store-v1.9.129.zip')));
+  await t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + V + '**')));
+  await t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-store-v' + V + '.zip')));
   await t('CHANGELOG v1.9.129 在 v1.9.128 之前', () => {
     const c = R('CHANGELOG.md');
     ok(c.indexOf('## v1.9.129') >= 0 && c.indexOf('## v1.9.129') < c.indexOf('## v1.9.128'));
