@@ -466,7 +466,7 @@
     if (document.getElementById('xamfl-style')) return;
     const css = `
 .xamfl-badge { display:inline-flex; align-items:center; flex-wrap:nowrap; white-space:nowrap; gap:4px; flex:none; margin-left:6px; font-size:12px; line-height:1; vertical-align:middle; cursor:default; }
-.xamfl-badge > * { flex:none; white-space:nowrap; }
+.xamfl-badge > * { flex:none; white-space:nowrap; cursor:default; }
 .xamfl-line { margin:1px 0 3px; }
 .xamfl-line .xamfl-badge { margin-left:0; }
 .xamfl-main { padding:2px 7px; border-radius:999px; background:rgba(29,155,240,0.12); color:rgb(29,155,240); font-weight:700; }

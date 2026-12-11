@@ -950,7 +950,7 @@
     if (S.relPos === 'avatar') {
       el.style.cssText = 'position:absolute;top:-7px;left:-9px;z-index:2;display:inline-flex;' +
         'padding:1px 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:13px;' +
-        'color:#fff!important;background:' + cfg.color + ';white-space:nowrap;pointer-events:none;letter-spacing:.5px;' +
+        'color:#fff!important;background:' + cfg.color + ';white-space:nowrap;cursor:default;letter-spacing:.5px;' +
         'box-shadow:0 1px 3px rgba(0,0,0,.25);font-family:inherit;';
       const av = art.querySelector('[data-testid^="UserAvatar"]');
       const holder = av ? (av.parentElement || av) : null;
@@ -960,7 +960,7 @@
     } else {
       el.style.cssText = 'display:inline-flex;margin-left:4px;padding:1px 5px;border-radius:5px;' +
         'font-size:10px;font-weight:700;line-height:13px;color:#fff!important;' +
-        'background:' + cfg.color + ';white-space:nowrap;pointer-events:none;letter-spacing:.5px;font-family:inherit;';
+        'background:' + cfg.color + ';white-space:nowrap;cursor:default;letter-spacing:.5px;font-family:inherit;';
       const un = art.querySelector('[data-testid="User-Name"]');
       if (!un) return;
       un.appendChild(el);
@@ -1177,7 +1177,7 @@
     el.style.cssText = 'display:inline-flex;margin-left:4px;max-width:200px;overflow:hidden;text-overflow:ellipsis;' +
       'white-space:nowrap;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:600;line-height:14px;' +
       'color:' + c + ';background:' + hexA(c, .13) + ';border:1px solid ' + hexA(c, .38) + ';' +
-      'vertical-align:middle;pointer-events:none;font-family:inherit;flex:0 0 auto;';
+      'vertical-align:middle;cursor:default;font-family:inherit;flex:0 0 auto;';
     const un = art.querySelector('[data-testid="User-Name"]');
     if (un) un.appendChild(el);
   }
@@ -1369,12 +1369,12 @@
       el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0;' +
         'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
         'background:transparent;border-radius:0;' +
-        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
+        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:default;';
     } else {
       el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
         'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
         'background:' + hexA(tier.color === '#536471' ? '#8899a6' : tier.color, .13) + ';' +
-        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:help;';
+        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:default;';
     }
     el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
     el.addEventListener('mouseenter', () => showHeatTip(el, d, vph));
@@ -6656,10 +6656,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
     const hh = esc(r.h);
     const sub = (String(r.name || '').replace(/^@/, '') === r.h) ? '' : '<span class="h">@' + hh + '</span>';
     const fans = fmtFans(r.fc);
-    return '<div class="row' + (r.me ? ' me' : '') + '" data-act="sync" data-handle="' + hh + '" data-xam-tt="@' + hh + t(' · 粉丝 ') + fans + t('｜点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）">') +
+    return '<div class="row' + (r.me ? ' me' : '') + '" data-act="sync" data-handle="' + hh + '" data-xam-tt="@' + hh + t(' · 粉丝 ') + fans + '" data-xam-tt-note="' + t('点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）') + '">' +
       av +
       '<span class="nm">' + nm + sub + '</span>' +
-      '<span class="n f' + (typeof r.fc === 'number' && r.fc >= 0 ? '' : ' z') + t('" data-xam-tt="粉丝 ') + fans + '">' + fans + '</span>' +
+      '<span class="n f' + (typeof r.fc === 'number' && r.fc >= 0 ? '' : ' z') + '">' + fans + '</span>' +
       '<span class="n p' + (r.p ? '' : ' z') + '">' + r.p + '</span>' +
       '<span class="n c' + (r.c ? '' : ' z') + '">' + r.c + '</span>' +
       '<span class="n r' + (r.r ? '' : ' z') + '">' + r.r + '</span>' +

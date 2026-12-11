@@ -1,4 +1,4 @@
-/* X助手 · 时间线统一悬浮提示（v1.9.130）
+/* X助手 · 时间线统一悬浮提示（v1.9.133）
  * 全时间线只用这一套 tooltip：账号卡 / 帖子数据卡 / 今发昨发卡 / 各面板与按钮的
  * 说明提示（原原生 title）全部走这里，禁止再各自建浮层或写原生 title。
  *
@@ -8,6 +8,13 @@
  *   边框 1px rgba(113,118,123,.3)（深色 .5）；底色 #fff / 深色 #16181c
  *   标题 13px 700；行 = 标签左（灰 rgb(113,118,123)）/ 数值右（600，等宽数字）
  *   脚注 12px/1.4 灰；纯文本提示同字号同内边距，无标题无图标
+ *   脚注分隔：数据行之后的脚注（今发卡口径 / 数据卡「发布于…」）上方加
+ *         细分隔线 + 上边距，与正文过渡；仅标题+说明两行结构不加线
+ *   光标规范（v1.9.132）：纯信息徽章/标记（今发昨发、流速、透镜、互关、
+ *         备注）一律 cursor:default（含子元素，防 X 侧样式覆盖成手型）；
+ *         可点击元素（按钮、面板行、链接）cursor:pointer；拖动手柄 move、
+ *         缩放手柄 *-resize 为功能例外；禁用态 default。禁止 help 光标
+ *         （带问号光标与其它徽章不一致，用户截图反馈）。
  *   图标：一律不用。emoji 在不同系统渲染大小/基线不一，是旧版三卡不一致的主因；
  *         档位等语义靠标题文字 + 数值着色（accent）表达。
  * 深浅色按 X 页面 body 背景亮度判定（与旧三卡同口径）。
@@ -16,6 +23,8 @@
  *   XAM.tooltip.show(anchor, { title, titleAccent, rows: [[标签, 值, 值class?]], note })
  *   XAM.tooltip.show(anchor, { text })          纯文本说明
  *   元素上写 data-xam-tt="说明" 即可（事件委托，含 shadow DOM 面板内元素）
+ *   长说明拆两行：data-xam-tt="标题行" + data-xam-tt-note="说明行"（脚注样式），
+ *   不要把标题和长说明拼成一整句靠自动断行（会在词中间断，如「同/步」）
  *   XAM.tooltip.setText(el, text)               动态改说明（替代 el.title =）
  * 可访问性：role=tooltip + aria-describedby 指向浮层；focus 显示、Esc/滚动收起；
  * pointer-events:none 不挡鼠标与点击。
@@ -26,15 +35,18 @@
   window.__xamTooltipCore = true;
 
   const CSS = `
-#xam-tt { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:280px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,.3); }
+#xam-tt { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:340px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,.3); }
 #xam-tt[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:rgba(113,118,123,.5); }
 #xam-tt .xam-tt-h { display:flex; justify-content:space-between; gap:16px; font-weight:700; margin-bottom:4px; word-break:break-all; }
 #xam-tt .xam-tt-h .xam-tt-accent { font-variant-numeric:tabular-nums; }
 #xam-tt .xam-tt-r { display:flex; justify-content:space-between; gap:16px; }
 #xam-tt .xam-tt-r > span { color:rgb(113,118,123); }
 #xam-tt .xam-tt-r > b { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
-#xam-tt .xam-tt-note { margin-top:6px; color:rgb(113,118,123); font-size:12px; line-height:1.4; }
-#xam-tt .xam-tt-text { white-space:pre-wrap; word-break:break-word; }
+#xam-tt .xam-tt-note { margin-top:6px; color:rgb(113,118,123); font-size:12px; line-height:1.4; word-break:normal; overflow-wrap:break-word; line-break:strict; }
+#xam-tt .xam-tt-h + .xam-tt-note { margin-top:2px; }
+#xam-tt .xam-tt-note-sep { margin-top:8px; padding-top:7px; border-top:1px solid rgba(113,118,123,.22); }
+.xam-badge, .xam-badge *, .xam-heat, .xam-heat *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }
+#xam-tt .xam-tt-text { white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; line-break:strict; }
 #xam-tt .dim { color:rgb(113,118,123); font-weight:400; }
 #xam-tt .up { color:rgb(0,160,108); }
 #xam-tt .down { color:rgb(226,22,116); }
@@ -43,13 +55,19 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   let el = null, anchor = null;
-  function ensure() {
+  function ensureStyle() {
     if (!document.getElementById('xam-tt-style')) {
       const st = document.createElement('style');
       st.id = 'xam-tt-style';
       st.textContent = CSS;
       document.documentElement.appendChild(st);
     }
+  }
+  // 样式（含纯信息徽章 cursor:default 规范）加载即注入，不等第一次悬停，
+  // 否则首个 tooltip 出现前徽章光标仍由 X 侧样式决定（手型/help 不一致）。
+  try { ensureStyle(); } catch (e) {}
+  function ensure() {
+    ensureStyle();
     if (!el) {
       el = document.createElement('div');
       el.id = 'xam-tt';
@@ -81,7 +99,7 @@
     if (c.rows) {
       h += c.rows.map((r) => '<div class="xam-tt-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
     }
-    if (c.note) h += '<div class="xam-tt-note">' + esc(c.note) + '</div>';
+    if (c.note) h += '<div class="xam-tt-note' + (c.rows && c.rows.length ? ' xam-tt-note-sep' : '') + '">' + esc(c.note) + '</div>';
     return h;
   }
   function show(a, content) {
@@ -112,7 +130,20 @@
     if (!node) return;
     if (text) node.setAttribute('data-xam-tt', String(text));
     else node.removeAttribute('data-xam-tt');
+    node.removeAttribute('data-xam-tt-note');
     node.removeAttribute('title');
+  }
+  // data-xam-tt + 可选 data-xam-tt-note → 标题行 + 脚注说明行（两行结构）
+  function contentOf(node) {
+    const text = node.getAttribute('data-xam-tt');
+    const note = node.getAttribute('data-xam-tt-note');
+    if (note) return { title: text, note: note };
+    // 兼容旧版行 DOM：扩展重载不重新注入已打开页面，旧 content script 渲染的
+    // 今日活跃行仍是「标题 | 说明」整句拼接（v1.9.133 用户截图）。识别后拆两行，
+    // 免得用户必须刷新页面才生效。
+    const m = typeof text === 'string' && text.match(/^(.+?)\s*[|｜]\s*(.+)$/);
+    if (m) return { title: m[1], note: m[2] };
+    return { text: text };
   }
 
   // data-xam-tt 事件委托：composedPath 穿透 shadow DOM（今日活跃/本页热点/X榜单面板）
@@ -126,7 +157,7 @@
   }
   document.addEventListener('mouseover', (e) => {
     const n = targetOf(e);
-    if (n) { if (n !== anchor) show(n, { text: n.getAttribute('data-xam-tt') }); }
+    if (n) { if (n !== anchor) show(n, contentOf(n)); }
     else if (anchor && anchor.hasAttribute && anchor.hasAttribute('data-xam-tt')) hide();
   }, true);
   document.addEventListener('mouseout', (e) => {
@@ -138,7 +169,7 @@
   }, true);
   document.addEventListener('focusin', (e) => {
     const n = targetOf(e);
-    if (n) show(n, { text: n.getAttribute('data-xam-tt') });
+    if (n) show(n, contentOf(n));
   }, true);
   document.addEventListener('focusout', (e) => {
     const n = targetOf(e);
@@ -146,5 +177,5 @@
   }, true);
 
   window.XAM = window.XAM || {};
-  window.XAM.tooltip = { show: show, hide: hide, setText: setText, htmlOf: htmlOf, CSS: CSS };
+  window.XAM.tooltip = { show: show, hide: hide, setText: setText, htmlOf: htmlOf, contentOf: contentOf, CSS: CSS };
 })();

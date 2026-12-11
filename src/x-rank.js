@@ -327,6 +327,7 @@
     if (stale[bucketOf(tab)]) st.append(el('span', 'xrk-stale', t('缓存')));
     if (m && m.modelId) {
       var model = el('span', '', t('模型 ') + String(m.modelId).slice(0, 28));
+      model.style.cursor = 'default'; // 纯信息提示，非可点击（光标规范见 tooltip-core）
       globalThis.XAM?.tooltip?.setText(model, m.modelId);
       st.append(model);
     }
