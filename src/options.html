@@ -24,7 +24,6 @@
         <a href="#g-bk"><i>⬇</i>媒体下载</a>
         <a href="#g-arc"><i>📝</i>推文归档</a>
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
-        <a href="#g-reply"><i>💬</i>评论巡检</a>
         <a href="#g-tr"><i>🌐</i>推文翻译</a>
         <a href="#g-data"><i>💾</i>数据管理</a>
         <a href="#g-sync"><i>⚙️</i>其他设置</a>
@@ -864,60 +863,6 @@
           </div>
         </div>
 
-        <!-- ============ 组：评论巡检（合规版：只起草+人工审查，不自动发送） ============ -->
-        <div class="group" id="g-reply" hidden>
-          <h2>评论巡检</h2>
-          <p class="gdesc">打开 X 通知页时，自动巡检明确 @你 / 回复你的未处理评论，用你的 AI 接口批量草拟回复，并在页面内弹出提醒。风险分类只作提示，最终决定永远在你手上。可修改草稿、复制或一键打开回复框，<b>不会替你发送</b>；自动巡检只读页面自己加载的响应，零额外请求。</p>
-
-          <div class="card open">
-            <div class="card-hd"><span class="ic">💬</span><div class="tt"><b>待审查评论</b><span>自动巡检通知页提及；也可以手动粘贴评论作为补充</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row"><div class="lab"><b>自动巡检并弹出提醒</b><span>默认开启；关闭后仍可在下方手动粘贴评论起草</span></div><label class="sw"><input type="checkbox" id="rvAuto"><i></i></label></div>
-              <div class="rv-opts">
-                <label>巡检间隔<select id="rvInterval"><option value="15">每 15 分钟</option><option value="30">每 30 分钟</option><option value="60" selected>每 1 小时</option><option value="120">每 2 小时</option><option value="240">每 4 小时</option><option value="360">每 6 小时</option></select></label>
-                <label>每日上限<select id="rvDailyLimit"><option value="1">每天 1 次</option><option value="2">每天 2 次</option><option value="4" selected>每天 4 次</option><option value="6">每天 6 次</option><option value="12">每天 12 次</option></select></label>
-              </div>
-              <div class="earn-note">仅在打开 X 通知页时触发；间隔与每日上限按本地时间计算，修改后新打开的页面生效。</div>
-              <div class="rv-actions">
-                <button type="button" class="btn" id="rvMuteToday">今日暂不巡检</button>
-                <span id="rvMuteStatus" class="earn-note"></span>
-              </div>
-              <label class="earn-ta">手动补充评论（每行：@用户名 评论正文；可选前缀 #原帖摘要 作为语境）<textarea id="rvInput" rows="6" placeholder="@xiaomu 这个技巧不错，能再讲讲细节吗？&#10;#讲 RPM 的那条帖子 @财迷 博主这个数据是哪来的？"></textarea></label>
-              <div class="rv-opts">
-                <label>你的账号（@可省略）<input type="text" id="rvMe" placeholder="例如 ilostindream"></label>
-                <label>时间窗<select id="rvWindow"><option value="12">近 12 小时</option><option value="24" selected>近 24 小时</option><option value="48">近 48 小时</option><option value="72">近 72 小时</option><option value="168">近 7 天</option></select></label>
-                <label>单次最多<select id="rvBatch"><option value="3">3 条</option><option value="5" selected>5 条</option><option value="8">8 条</option><option value="10">10 条</option></select></label>
-              </div>
-              <div class="rv-actions">
-                <button type="button" class="btn primary" id="rvDraft">AI 起草回复</button>
-                <button type="button" class="btn" id="rvPaste">粘贴剪贴板</button>
-                <button type="button" class="btn" id="rvClear">清空</button>
-              </div>
-              <div id="rvStatus" class="earn-note"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📋</span><div class="tt"><b>审查队列</b><span>逐条看草稿与风险提示，决定复制 / 忽略 / 跳过 / 不再回复</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div id="rvQueue" class="rv-queue"><div class="earn-note">先在上面粘贴评论并点「AI 起草回复」，草稿会出现在这里。</div></div>
-              <div id="rvStats" class="earn-note"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🚫</span><div class="tt"><b>不再回复名单</b><span>标记为「不再回复」的作者会记在这里，之后自动从候选中排除</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div id="rvBlocklist" class="earn-note"></div>
-              <div class="rv-opts">
-                <label>添加不再回复的作者<input type="text" id="rvBlockHandle" placeholder="@用户名"></label>
-                <button type="button" class="btn" id="rvBlockAdd">加入名单</button>
-                <button type="button" class="btn" id="rvUnblock">清空名单</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- ============ 组：推文翻译 ============ -->
         <div class="group" id="g-tr" hidden>
           <h2>推文翻译</h2>
@@ -1135,17 +1080,10 @@
           <h2>创作者收益</h2>
           <p class="gdesc">Original Content Rewards 资格进度免费看；个人 RPM 校准、本期预估与 Top 帖洞察为 Pro。打开 X 的数据分析/收益页即自动同步（只读你登录态可见的数据，只存本机）；手动填写作兜底，绝不编造。</p>
           <div class="card open earn-card">
-            <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>收益总览</b><span>只读本机已自动同步的数据 · 实发为真实到账，预估为区间推算</span></div><i class="chev"></i></div>
-            <div class="card-bd"><div id="earnDash" class="dash-wrap"></div>
-              <label class="earn-check"><input type="checkbox" id="earnBackfill90"> 自动补齐 90 天曝光（反推个人单价）</label>
-              <div id="earnBackfillNote" class="earn-note"></div>
-            </div>
-          </div>
-          <div class="card earn-card">
             <div class="card-hd"><span class="ic">💰</span><div class="tt"><b>收益资格进度</b><span>500 认证粉丝 · 90 天 50 万认证浏览 · Premium</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="earn-steps">
-                <div class="earn-step"><i>1</i><div><b>打开数据分析页，时间范围选 3 个月</b><span>什么都不用填，插件自动读取逐日曝光；3 个月范围才能反算往期每千次单价</span></div><a class="btn" href="https://x.com/i/account_analytics" target="_blank" rel="noreferrer">去打开</a></div>
+                <div class="earn-step"><i>1</i><div><b>打开数据分析页自动同步</b><span>什么都不用填，插件自动读取认证粉丝、认证浏览与帖子数据</span></div><a class="btn" href="https://x.com/i/account_analytics" target="_blank" rel="noreferrer">去打开</a></div>
                 <div class="earn-step"><i>2</i><div><b>再打开收益页同步打款</b><span>历史到账自动进入 RPM 校准；同步不到时才需手填兜底</span></div><a class="btn" href="https://x.com/i/jf/creators/original_content_rewards" target="_blank" rel="noreferrer">去打开</a></div>
                 <div class="earn-step"><i>3</i><div><b>看进度与预计达标</b><span>填了日均认证浏览才会算天数</span></div></div>
               </div>
@@ -1155,7 +1093,7 @@
                 <label>日均认证浏览（可选）<input type="number" id="earnDaily" min="0" placeholder="例如 6000"></label>
                 <label class="earn-check"><input type="checkbox" id="earnPremium"> 已开通 Premium</label>
               </div>
-              <div id="earnSync" class="earn-note"></div><div id="earnElig" class="earn-out"></div><div id="earnTimeline" class="earn-out"></div><div id="earnAdv" class="earn-out"></div>
+              <div id="earnSync" class="earn-note"></div><div id="earnElig" class="earn-out"></div><div id="earnTimeline" class="earn-out"></div>
             </div>
           </div>
           <div class="card earn-card">
@@ -1167,6 +1105,15 @@
                 <label>本期总浏览（可选）<input type="number" id="earnTotalViews" min="0"></label>
               </div>
               <div id="earnRpm" class="earn-out"></div>
+            </div>
+          </div>
+          <div class="card earn-card">
+            <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>Top 帖子洞察</b><span>粘贴帖子数据看 7/30 天 Top、最佳时段、回复浏览占比 🔒Pro</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <label class="earn-ta">帖子数据（每行：日期 浏览 点赞 回复 转发 媒体0/1 回复帖0/1 正文）<textarea id="earnPosts" rows="5" placeholder="2026-12-10 52000 800 60 40 1 0 正文…"></textarea></label>
+              <div class="earn-grid"><label>窗口<select id="earnWindow"><option value="7">7 天</option><option value="30" selected>30 天</option></select></label></div>
+              <div id="earnTop" class="earn-out"></div>
+              <label>分享心情模板<select id="earnMood"><option value="0">稳步前进</option><option value="1">小有收获</option><option value="2">冲刺达标</option><option value="3">感谢关注</option><option value="4">复盘总结</option><option value="5">新目标</option><option value="6">低调晒数</option><option value="7">里程碑</option></select></label><button type="button" class="btn earn-share" id="earnShare">生成数据分享卡</button><div id="earnMoodText" class="earn-note"></div>
             </div>
           </div>
         </div>
@@ -1187,7 +1134,7 @@
                 <button type="button" class="btn primary" id="licActivate">激活</button>
                 <button type="button" class="btn" id="licClear">清除注册许可</button>
               </div>
-              <p class="note">定价：年付 ¥88 / $15，终身 ¥288 / $49。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、媒体批量不限量与 zip 分卷、CSV 导出、海报去署名、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
+              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、媒体批量不限量与 zip 分卷、CSV 导出、海报去署名、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
             </div>
           </div>
         </div>
@@ -1253,9 +1200,6 @@
   <script src="license-core.js"></script>
   <script src="prompt-core.js"></script>
   <script src="earnings-core.js"></script>
-  <script src="earnings-dashboard-core.js"></script>
-  <script src="reply-review-core.js"></script>
-  <script src="onboarding-core.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

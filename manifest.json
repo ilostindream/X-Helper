@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X助手",
-  "version": "1.9.167",
+  "version": "1.9.155",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体下载"
@@ -86,13 +86,7 @@
         "src/article-import.js",
         "src/earnings-core.js",
         "src/earnings-sync-core.js",
-        "src/earnings-jetfuel-core.js",
-        "src/earnings-ui.js",
-        "src/reply-review-core.js",
-        "src/reply-review.js"
-      ],
-      "css": [
-        "src/reply-review.css"
+        "src/earnings-ui.js"
       ],
       "run_at": "document_start",
       "world": "ISOLATED",

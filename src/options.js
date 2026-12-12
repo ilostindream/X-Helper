@@ -116,8 +116,6 @@
     $('autoTTL').value = s.autoTTL; $('autoTTLV').textContent = s.autoTTL;
     $('autoMax').value = s.autoMax; $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat;
-    if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
-    if ($('rvAuto')) $('rvAuto').checked = s.replyReviewAuto !== false;
     $('heatRise').value = String(s.heatRise);
     $('heatHot').value = String(s.heatHot);
     $('badgeStyle').value = s.badgeStyle || 'pill';
@@ -262,8 +260,6 @@
   bindToggle('panelEnabled', 'panelEnabled');
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
-  bindToggle('earnBackfill90', 'earnBackfill90');
-  bindToggle('rvAuto', 'replyReviewAuto');
   bindNum('heatRise', 'heatRise');
   bindNum('heatHot', 'heatHot');
   bindSelect('badgeStyle', 'badgeStyle');
@@ -1190,7 +1186,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组、v1.9.155 新增评论巡检组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {
@@ -2554,7 +2550,7 @@
         text = t('✅ Pro 已激活：终身版，永不过期'); cls = 'is-ok';
       } else if (st.status === 'pro') {
         const days = Math.max(0, Math.ceil((st.exp - Date.now()) / 86400000));
-        text = t('✅ Pro 已激活：年付，到期日 ') + new Date(st.exp).toLocaleDateString() +
+        text = t('✅ Pro 已激活：到期日 ') + new Date(st.exp).toLocaleDateString() +
           t('（还剩 ') + days + t(' 天）') + (days <= 7 ? t('，记得续费') : '');
         cls = days <= 7 ? 'is-warn' : 'is-ok';
       } else if (st.status === 'expired') {
@@ -2830,7 +2826,7 @@
   /* ===== 创作者收益 v1.9.153（借鉴 XGuru）：资格免费，RPM/Top 为 Pro ===== */
   (function initEarnings(){
     const EC=window.XAM&&window.XAM.EarningsCore; if(!EC||!$('earnVf'))return;
-    const KEY='xam_earnings_v1'; const ids=['earnVf','earnVi','earnDaily','earnPremium','earnHistory','earnCurViews','earnTotalViews'];
+    const KEY='xam_earnings_v1'; const ids=['earnVf','earnVi','earnDaily','earnPremium','earnHistory','earnCurViews','earnTotalViews','earnPosts','earnWindow'];
     const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null;};
     const fmt=n=>n==null?'—':Math.round(n).toLocaleString();
     const bar=(label,cur,goal)=>'<div class="earn-row"><span>'+label+'</span><b>'+fmt(cur)+' / '+fmt(goal)+'</b></div><div class="earn-bar"><i style="width:'+Math.min(100,goal?cur/goal*100:0)+'%"></i></div>';
@@ -2839,7 +2835,7 @@
       const e=EC.eligibility({premium:$('earnPremium').checked,verifiedFollowers:num('earnVf')||0,verifiedImpressions90d:num('earnVi')||0,dailyVerifiedImpressions:num('earnDaily')});
       $('earnElig').innerHTML=bar(t('认证粉丝'),num('earnVf')||0,500)+bar(t('90 天认证浏览'),num('earnVi')||0,500000)+
         '<div class="earn-note">'+($('earnPremium').checked?t('✅ Premium 已开通'):t('⬜ Premium 未开通（资格必需）'))+' · '+(e.eligible?t('🎉 三项全达标，可以申请开通收益'):t('尚未达标'))+(e.estimatedDays?t(' · 按当前日均预计约 ')+e.estimatedDays+t(' 天达标'):t(' · 填日均认证浏览后估算达标天数'))+'</div>';
-      if(!licPro()){$('earnRpm').innerHTML='<div class="earn-note">'+lockMsg(t('RPM 校准'))+'</div>';return;}
+      if(!licPro()){const m='<div class="earn-note">'+lockMsg(t('RPM 校准与 Top 帖洞察'))+'</div>';$('earnRpm').innerHTML=m;$('earnTop').innerHTML=m;return;}
       const parsed=EC.parsePayoutLines($('earnHistory').value||'');
       const cal=EC.rpmCalibration(parsed.rows);
       const cyc=EC.cycleInfo(Date.now());
@@ -2848,515 +2844,53 @@
         $('earnRpm').innerHTML='<div class="earn-row"><span>'+t('你的 RPM（每千认证浏览）')+'</span><span class="earn-big">$'+cal.rpm.toFixed(3)+'</span></div>'+
         '<div class="earn-note">'+t('校准样本 ')+cal.sampleCount+t(' 期 · 本期预估 ')+(est==null?t('（填本期认证浏览后显示）'):'$'+est.toFixed(2))+' · '+t('本周期剩余约 ')+cyc.remainingDays+t(' 天（周二截点，14 天周期）')+'</div>'+
         '<div class="earn-bar"><i style="width:'+Math.round(cyc.progress*100)+'%"></i></div>';}
+      const posts=($('earnPosts').value||'').split(/\n/).map(line=>{const m=line.trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([01])\s+([01])\s*(.*)$/);if(!m)return null;return{createdAt:Date.parse(m[1]),views:+m[2],likes:+m[3],replies:+m[4],reposts:+m[5],hasMedia:m[6]==='1',isReply:m[7]==='1',text:m[8]||''};}).filter(Boolean);
+      if(!posts.length){$('earnTop').innerHTML='<div class="earn-note">'+t('粘贴帖子数据后显示 Top 帖、最佳时段与回复浏览占比（回复浏览不计收益）。')+'</div>';}
+      else{const ins=EC.topInsights(posts,+$('earnWindow').value,Date.now());
+        $('earnTop').innerHTML=ins.topByViews.map((x,i)=>'<div class="earn-row"><span>'+(i+1)+'. '+x.text.slice(0,40)+'</span><b>'+fmt(x.views)+'</b></div>').join('')+
+        '<div class="earn-note">'+t('最佳发帖时段 ')+(ins.bestHour==null?'—':ins.bestHour.hour+':00')+' · '+t('媒体帖占比 ')+Math.round((ins.mediaShare||0)*100)+'% · '+t('回复浏览占比 ')+Math.round((ins.replyViewShare||0)*100)+t('%（不计收益）')+'</div>';}
     }
     ids.forEach(id=>$(id).addEventListener('input',()=>{save();render();}));
     try{chrome.storage.local.get(KEY,r=>{const o=r&&r[KEY];if(o)ids.forEach(id=>{if(o[id]!=null){if($(id).type==='checkbox')$(id).checked=!!o[id];else $(id).value=o[id];}});render();});}catch(e){render();}
     if(LIC())LIC().onChange(render);
-    // v1.9.155：高级估算渲染（只读自动同步的 daily/payouts，纯函数）
-    function renderAdv(m){
-      const box=$('earnAdv'); if(!box||!EC||!EC.rpmBands)return;
-      const daily=(m&&m.daily)||null, payouts=(m&&m.payouts)||null;
-      if(!licPro()){box.innerHTML='<div class="earn-note">'+lockMsg(t('区间校准与滚动达标天数'))+'</div>';return;}
-      if(!daily||!payouts||!payouts.length){box.innerHTML='<div class="earn-note">'+t('打开数据分析页与收益页后，这里会用你的历史到账反算 RPM 区间、并按 90 天窗口滚动估算达标天数；现在数据不足，不猜。')+'</div>';return;}
-      const bands=EC.rpmBands(daily,payouts);
-      const eta=EC.etaDaysRolling(daily,EC.THRESHOLDS.verifiedImpressions90d);
-      const r90=EC.rolling90(daily), tr7=EC.trend7(daily);
-      let html='<b>'+t('高级估算（个人数据校准）')+'</b>';
-      if(bands){
-        const mode=bands.mode==='exact'?t('整期样本'):t('部分样本按日均补全');
-        html+='<div class="earn-row" title="'+t('RPM = 各期实发合计 ÷ 对应 14 天认证浏览合计 × 1000；区间取各期单价最低与最高。')+'"><span>'+t('个人 RPM 区间')+'</span><b>$'+bands.lo.toFixed(3)+' – $'+bands.hi.toFixed(3)+'</b></div>'+
-          '<div class="earn-note">'+t('中位单价 $')+bands.mid.toFixed(3)+' · '+t('校准样本 ')+bands.samples.length+t(' 期 · ')+mode+'</div>';
-      }else{
-        const fb=EC.historyFallbackEst(payouts);
-        html+='<div class="earn-note">'+t('近 14 天认证浏览覆盖不足，RPM 暂不估算')+(fb?t('；近 3 期到账中位数约 $')+fb.mid.toFixed(2):'')+t('（仅作区间参考，非单价校准）。')+t('在分析页选 3 个月可补齐完整数据。')+'</div>';
-      }
-      if(eta){
-        html+='<div class="earn-row" title="'+t('按最近 7 天日均新增，同时扣掉每天滚出 90 天窗口的旧浏览，线性外推至 50 万。')+'"><span>'+t('预计达标（滚动扣减）')+'</span><b>'+(eta.days===0?t('已达标'):eta.days+t(' 天'))+'</b></div>'+
-          (eta.rough?'<div class="earn-note">'+t('覆盖不足 90 天，该天数为粗估。')+'</div>':'');
-      }else if(r90&&tr7&&tr7.perDay<=0){
-        html+='<div class="earn-note">'+t('近 7 天认证浏览无净增长，不估算达标天数。')+'</div>';
-      }
-      box.innerHTML=html;
-    }
-    /* v1.9.156：收益总览仪表盘——只读已同步的 daily/payouts，纯本地计算、零请求 */
-    function renderDash(m){
-      const box=$('earnDash'); if(!box)return;
-      const DC=window.XAM&&window.XAM.EarningsDashboardCore; if(!DC)return;
-      /* v1.9.160：预估明细卡——整期预估/目前已赚/区间/曝光期/预计整期曝光分层列出，
-         并附三步算式浮层。所有数字都可从「本期已同步曝光 + 往期实发」逐项对回，不套固定系数。 */
-      function estCardHtml(ee){
-        const row=(lab,val,strong)=>'<div class="dash-ec-row"'+(strong?' data-strong="1"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
-        const rate=n=>'$'+Number(n).toFixed(3);
-        const pctv=ee.days?Math.min(100,ee.covered/ee.days*100):0;
-        const head='<div class="dash-estcard-hd"><b>'+t('预估明细')+'</b></div>';
-        if(ee.method==='history'){
-          return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
-            row(t('估算方式'),t('历史到账中位数'))+
-            row(t('历史到账参考'),'~'+usd(ee.est.mid),true)+
-            row(t('历史到账范围'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi))+
-            '</div><div class="dash-estnote">'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+' '+t('在分析页选 3 个月同步后可改为按曝光单价预估')+'</div></div>';
-        }
-        if(ee.method!=='rpm'){
-          return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
-            row(t('估算方式'),t('暂无依据'))+
-            '</div><div class="dash-estnote">'+t('打开 X 收益页同步历史到账，再用数据分析页同步逐日曝光，即可用你自己的实发反算单价并预估本期。')+'</div></div>';
-        }
-        const c=DC.estimateCalc(ee);
-        const modeNote=ee.projected
-          ? t('按本期目前日均曝光推算整期，估算仅供参考。')
-          : t('按本期蓝V曝光与历史单价估算，仅供参考。');
-        let calc='';
-        if(c){
-          calc='<div class="dash-calc" hidden>'+
-            '<div class="dash-calc-f">'+t('预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000')+'</div>'+
-            '<div class="dash-calc-s"><div class="dash-calc-t">1 · '+t('算单价：最近 ')+c.samples.length+t(' 期发放 ÷ 对应蓝V曝光')+'</div>'+
-            c.samples.map(s=>'<div class="dash-calc-r"><span>'+s.date+' '+t('发放')+' <i>'+s.from+' ~ '+DC.addDays(s.to,-1)+' '+t('蓝V曝光')+(s.covered<s.days?'（'+t('按已同步 ')+s.covered+t(' 天推算）'):'')+'</i></span><b>'+usd(s.amount)+' ÷ '+fmt(s.impV)+'</b></div>').join('')+
-            '<div class="dash-calc-r sum"><span>'+t('合计 ')+(c.totalAmount!=null?usd(c.totalAmount):'—')+' ÷ '+fmt(c.totalImpV)+' × 1000</span><b>'+t('每千次 ')+rate(c.rateMid)+'</b></div>'+
-          '</div>'+
-          '<div class="dash-calc-s"><div class="dash-calc-t">2 · '+t('本期蓝V曝光')+'（'+ee.from+' ~ '+ee.toDisplay+t('，周二截止）')+'</div>'+
-            (c.projected
-              ? '<div class="dash-calc-r"><span>'+t('本期已统计 ')+c.covered+t(' 天')+'</span><b>'+fmt(c.impV)+'</b></div>'+
-                '<div class="dash-calc-r"><span>'+t('日均 ')+fmt(c.perDay)+' × '+c.days+t(' 天，预计整期')+'</span><b>≈ '+fmt(c.projectedImpV)+'</b></div>'
-              : '<div class="dash-calc-r"><span>'+c.days+t(' 天合计')+'</span><b>'+fmt(c.impV)+'</b></div>')+
-          '</div>'+
-          '<div class="dash-calc-s"><div class="dash-calc-t">3 · '+t('相乘得出预估')+'</div>'+
-            '<div class="dash-calc-r sum"><span>'+fmt(c.usedImpV)+' × '+rate(c.rateMid)+' ÷ 1000</span><b>≈ '+usd(c.est.mid)+'</b></div>'+
-            (c.soFar!=null?'<div class="dash-calc-r"><span>'+t('其中目前已赚')+'</span><b>≈ '+usd(c.soFar)+'</b></div>':'')+
-            (c.rangeFromRates?'<div class="dash-calc-r"><span>'+t('按各期单价最低/最高算的区间')+'</span><b>'+usd(c.est.lo)+' ～ '+usd(c.est.hi)+'</b></div>':'')+
-          '</div>'+
-          '<div class="dash-calc-n">'+t('每期只算发放日前那个周二截止的 14 天蓝V曝光；X 的数据通常晚 1–2 天更新。估算仅供参考，以 X 实际发放为准。')+'</div>'+
-          '</div>';
-        }
-        return '<div class="dash-estcard">'+
-          '<div class="dash-estcard-hd"><b>'+ee.payDate+' · '+t('下次发放 · 预估')+'</b>'+
-            (c?'<button type="button" class="dash-q" data-est-toggle aria-expanded="false">'+t('预估怎么算的')+' ?</button>':'')+'</div>'+
-          '<div class="dash-estcard-rows">'+
-            row(t('整期预估'),'~'+usd(ee.est.mid),true)+
-            (ee.soFar!=null&&ee.projected?row(t('目前已赚'),'~'+usd(ee.soFar),true):'')+
-            row(t('区间'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi)+' <i>'+(c&&c.rangeFromRates?t('按各期单价最低/最高'):t('单期样本参考区间'))+'</i>')+
-            row(t('对应曝光期'),ee.from+' ~ '+ee.toDisplay)+
-            row(t('本期蓝V曝光'),compact(ee.impV))+
-            (ee.projected?row(t('预计整期曝光'),compact(ee.projectedImpV)):'')+
-            row(t('本期日均蓝V曝光'),ee.perDay!=null?fmt(ee.perDay):'—')+
-          '</div>'+
-          '<div class="dash-estbar"><i style="width:'+pctv+'%"></i></div>'+
-          '<div class="dash-estnote">'+t('已统计 ')+ee.covered+' / '+ee.days+t(' 天')+' · '+modeNote+
-            (ee.payDateSource==='official'?' · '+t('发放日来自 X 收益页'):' · '+t('发放日按 14 天周期推断'))+
-            (ee.confidence==='low'?' · '+t('仅 ')+ee.covered+t(' 天数据，估算波动较大'):'')+'</div>'+
-          calc+'</div>';
-      }
-      const cyc=EC.cycleInfo(Date.now());
-      const model=DC.dashboard((m&&m.daily)||null,(m&&m.payouts)||null,Date.now(),cyc,m&&m.recent);
-      if(!model.hasData&&!model.hasPayouts){
-        box.innerHTML='<div class="earn-note">'+t('还没有同步到收益数据。打开 X 的数据分析页与收益页，这里会显示累计到账、每期实发与曝光趋势；在此之前不编造任何数字。')+'</div>';return;
-      }
-      const usd=n=>'$'+Number(n).toFixed(2), pct=n=>(n>0?'+':'')+Math.round(n)+'%';
-      const trend=(n)=>n==null?'<span class="dash-flat">—</span>':'<span class="dash-'+(n>0?'up':'down')+'">'+pct(n)+'</span>';
-      // v1.9.157：显眼的三个主数字——下次预估 / 本期蓝V曝光 / 累计收益（对齐原扩展的收益卡）
-      const pays=(m&&m.payouts)||[], daily=(m&&m.daily)||{};
-      // Analytics 必须勾选 Verified 才是认证曝光；未确认/未勾选时暂停认证口径与收益预估。
-      const verifiedOk=(m&&m.verifiedOnly)===true;
-      const bands=verifiedOk?EC.rpmBands(daily,pays):null;
-      const fb=verifiedOk?EC.historyFallbackEst(pays):null;
-      // v1.9.157：按原扩展口径用「本期计曝光窗口」估算，并给出明细
-      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,verifiedOk&&model.last7&&model.last7.perDay,m&&m.nextPayoutDate);
-      const cv=model.cycleViews;
-      const compact=n=>n==null?'—':(n>=10000?(n/10000).toFixed(1)+t('万'):Math.round(n).toLocaleString());
-      let hero='<div class="dash-hero3">';
-      // ① 下次预估
-      if(ee.method==='rpm'){
-        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
-          '<div class="dash-sub">'+t('整期预估 · 明细见下方')+'</div></div>';
-      }else if(ee.method==='history'){
-        hero+='<div class="dash-h"><div class="dash-lab">'+t('历史到账参考')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
-          '<div class="dash-sub">'+t('在分析页选 3 个月同步后可改为按曝光单价预估')+'</div></div>';
-      }else{
-        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">—</div>'+
-          '<div class="dash-sub">'+t('同步收益页历史到账后可估算，绝不套固定系数')+'</div></div>';
-      }
-      // ② 本期蓝V曝光
-      hero+='<div class="dash-h"><div class="dash-lab">'+t('本期蓝V曝光')+'</div><div class="dash-big">'+compact(ee.hasWindow?ee.impV:(cv?cv.impV:null))+'</div>'+
-        '<div class="dash-sub">'+(ee.ratio!=null?t('蓝V占比 ')+Math.round(ee.ratio*100)+'% · ':'')+t('距下次发放约 ')+(cv?cv.remainingDays:'—')+t(' 天')+'</div></div>';
-      // ③ 累计收益
-      hero+='<div class="dash-h"><div class="dash-lab">'+t('累计收益')+'</div><div class="dash-big">'+usd(model.totalPaid||0)+'</div>'+
-        '<div class="dash-sub">'+t('共 ')+(model.payoutCount||0)+t(' 期 · 期均 ')+usd(model.avgPayout||0)+'</div></div>';
-      hero+='</div>';
-      let h='';
-      /* v1.9.162：算法全透明——只有真正用个人历史实发反推单价时才亮出这个徽章，
-         历史中位数兜底/无依据都不冒充「个人校准」。 */
-      if(ee.method==='rpm'){
-        h+='<div class="dash-transparency"><span class="dash-badge">✓ '+t('个人历史实发校准')+'</span>'+
-          '<div class="dash-trans-t">'+t('每千次蓝V曝光值多少钱，算法全透明')+'</div>'+
-          '<div class="dash-trans-s">'+t('告别写死固定单价，按你自己的历史发放 ÷ 周二截止蓝V曝光反推单价')+'</div></div>';
-      }
-      h+=hero;
-      if(!verifiedOk){
-        h+='<div class="dash-verify-warn"><b>'+t('尚未启用认证曝光口径')+'</b><span>'+
-          ((m&&m.verifiedOnly)===false
-            ? t('当前分析页未勾选 Verified。认证曝光与收益预估已暂停，请勾选 Verified 后刷新数据分析页。')
-            : t('尚未确认 Analytics 的 Verified 筛选状态。请勾选 Verified 后刷新，认证曝光与收益预估才会启用。'))+'</span></div>';
-      }
-      // v1.9.164：距下次发放内容奖励 + 14 格周期进度（优先使用官方下次发放日）
-      const todayKey=new Date(Date.now()).toISOString().slice(0,10);
-      const daysToPay=ee.hasWindow?Math.max(0,Math.ceil((Date.parse(ee.payDate+'T00:00:00Z')-Date.parse(todayKey+'T00:00:00Z'))/86400000)):(cv?cv.remainingDays:null);
-      if(daysToPay!=null){
-        const cp=DC.cycleSegments(daysToPay,14);
-        h+='<div class="dash-cycle" title="'+t('按 14 天奖励周期显示已过天数；发放日优先采用 X 收益页官方日期。')+'">'+
-          '<div class="dash-cycle-hd"><span>'+t('距下次发放内容奖励')+'</span><b>'+daysToPay+t(' 天')+' <i title="'+t('14 天一个奖励周期')+'">ⓘ</i></b></div>'+
-          '<div class="dash-cycle-segs">'+cp.segments.map(s=>'<i class="is-'+s+'"></i>').join('')+'</div></div>';
-      }
-      // 本期曝光明细（对齐原扩展「本期曝光 - 计入 X 发放」）
-      if(ee.hasWindow){
-        const rb=DC.ratioBar(verifiedOk?ee.ratio:null,0.1);
-        const pctText=verifiedOk&&ee.ratio!=null?rb.sharePct+'%':'—';
-        const inside=rb.pctW>=22;
-        h+='<div class="dash-since" title="'+t('总曝光与认证字段曝光分开显示；行业均值 10% 仅为第三方常见估计，X 未公布官方占比。')+'">'+
-          '<div class="dash-since-hd"><b>'+t('本期曝光')+'</b><span>'+t('计入 ')+ee.payDate+t(' 发放')+'</span></div>'+
-          '<div class="dash-since-nums"><div><span>'+t('总曝光')+'</span><b>'+compact(ee.imp)+'</b></div><div><span>'+t('蓝V曝光')+'</span><b class="dash-blue">'+(verifiedOk?compact(ee.impV):'—')+'</b></div></div>'+
-          '<div class="dash-ratio-row"><span class="dash-ratio-date">'+ee.from+'</span><div class="dash-ratio-wrap">'+
-            '<div class="dash-ratio"><i style="width:'+rb.pctW+'%">'+(inside?'<em>'+pctText+'</em>':'')+'</i>'+(inside?'':'<em class="dash-ratio-out" style="--w:'+rb.pctW+'%">'+pctText+'</em>')+'</div>'+
-            '<span class="dash-ratio-avg'+(rb.passed?' is-passed':'')+'" style="left:'+rb.avgX+'%"><em>'+t('行业均值 ')+rb.avgPct+'%</em></span>'+
-          '</div><span class="dash-ratio-date">'+(ee.lastKey||ee.toDisplay)+'</span></div>'+
-          '<div class="dash-since-meta"><span>'+t('已统计 ')+ee.covered+' / '+ee.days+t(' 天')+'</span><span>'+t('日均蓝V曝光 ')+(ee.perDay!=null?fmt(ee.perDay):'—')+'</span><span>'+t('资格口径：认证浏览')+'</span></div>'+
-          '<div class="dash-since-note">'+t('行业均值 10% 是第三方常见估计，不是 X 官方数据；蓝V曝光指认证用户带来的曝光，与收益估算相关。')+'</div>'+
-          '</div>';
-      }
-      // v1.9.164：今日实时 / 近 7 天曝光双卡（实时总曝光 + 迷你折线）
-      if(model.hasData){
-        const live=model.todayLive, t7=model.last7;
-        const spark=DC.sparkline((model.spark||[]).map(x=>x.value),120,28);
-        const liveTitle=live?(live.isToday?t('今日实时总曝光'):t('最近实时总曝光')):t('今日实时总曝光');
-        const liveBody=live
-          ? '<b>'+fmt(live.total)+'</b>'+trend(live.changePct)+
-            (verifiedOk&&live.estVerified!=null?'<div class="dash-trend-est">'+t('约 ')+fmt(live.estVerified)+' '+t('认证曝光')+' <span>（'+(live.share!=null?Math.round(live.share*100):'—')+'%）</span></div>':'')+
-            '<small>'+live.date+' · '+t('总曝光，认证曝光按近期占比估算')+'</small>'
-          : '<b>—</b><small>'+t('打开数据分析页后自动同步逐小时曝光')+'</small>';
-        h+='<div class="dash-trends"><div class="dash-trend"><div class="dash-trend-hd"><span><i class="dash-live-dot"></i>'+liveTitle+'</span><span class="dash-trend-go">›</span></div>'+
-          '<div class="dash-trend-v">'+liveBody+'</div></div>'+
-          '<div class="dash-trend"><div class="dash-trend-hd"><span>'+t('近 7 天认证曝光')+'</span><span class="dash-trend-go">›</span></div>'+
-          '<div class="dash-trend-v"><b>'+(verifiedOk?fmt(t7.impV):'—')+'</b>'+(verifiedOk?trend(t7.deltaPct):'')+(verifiedOk&&spark?'<svg class="dash-spark" viewBox="0 0 120 28" width="120" height="28" aria-hidden="true"><polygon points="'+spark.area+'" class="dash-spark-area"/><polyline points="'+spark.line+'" class="dash-spark-line"/><circle cx="'+spark.lastX+'" cy="'+spark.lastY+'" r="2.2" class="dash-spark-pt"/></svg>':'')+'</div>'+
-          '<small>'+(verifiedOk?t('认证曝光 · 较前 7 天'):t('请先在 Analytics 勾选 Verified'))+'</small></div></div>'+
-          '<div class="dash-definition">'+t('认证曝光是时间线上蓝V用户看到的曝光数；创作者结算只结算认证曝光。')+'</div>';
-      }
-      // v1.9.160：分层预估明细卡 + 三步算式浮层（替代原先一行小条）
-      h+=estCardHtml(ee);
-      /* v1.9.162：柱子悬停明细——每根已发放柱给出该期反推单价（金额 / 对应曝光期 /
-         蓝V曝光 / 总曝光 / 每千次蓝V / 每百万总曝光 / 单次折合），预估柱给出校准依据与区间。
-         所有数值来自 EC.payoutStats 与 DC.chartBars，界面不自己算系数。 */
-      let barData=null;
-      function barDetailHtml(b){
-        const row=(lab,val,strong)=>'<div class="dash-bd-row"'+(strong?' data-strong="1"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
-        const unit=n=>n==null||!(n>0)?'—':(n<0.00005?'&lt;$0.0001':n<0.01?'$'+n.toFixed(4):n<0.1?'$'+n.toFixed(3):'$'+n.toFixed(2));
-        if(!b)return '<div class="dash-bd-empty">'+t('悬停任意已发放柱子查看当期反推单价')+'</div>';
-        if(b.kind==='forecast'){
-          const d=b.detail||{};
-          return '<div class="dash-bd-hd"><b>'+b.date+' · '+t('下次发放 · 预估')+'</b></div>'+
-            '<div class="dash-bd-rows">'+
-            row(t('预估'),'~'+usd(b.amount),true)+
-            row(t('区间'),(d.lo!=null?usd(d.lo):'—')+' ～ '+(d.hi!=null?usd(d.hi):'—')+' <i>'+t(d.rangeFromRates?'按各期单价最低/最高':'单期样本参考区间')+'</i>')+
-            row(t('对应曝光期'),(d.from||'—')+' ~ '+(d.toDisplay||'—'))+
-            row(t('已记录认证曝光'),compact(d.impV)+(d.covered!=null&&d.days!=null?' <i>'+d.covered+'/'+d.days+t(' 天')+'</i>':''))+
-            (d.projected?row(t('外推整期曝光'),compact(d.projectedImpV)):'')+
-            (d.rateMid!=null?row(t('每千次单价'),'$'+Number(d.rateMid).toFixed(3)):'')+
-            '</div><div class="dash-bd-note">'+
-            (d.covered!=null&&d.days!=null?t('该期已有 ')+d.covered+'/'+d.days+t(' 天数据，按日均外推整期')+' · ':'')+
-            t('悬停下期预估柱查看校准依据与区间')+'</div>';
-        }
-        const s=b.stat, hd='<div class="dash-bd-hd"><b>'+b.date+' · '+t('已发放')+'</b></div>';
-        if(!s||!s.hasRate){
-          return hd+'<div class="dash-bd-rows">'+row(t('金额'),usd(b.amount),true)+
-            (s?row(t('对应曝光期'),s.from+' ~ '+DC.addDays(s.to,-1)):'')+'</div>'+
-            '<div class="dash-bd-note">'+t('暂无该期完整曝光数据')+'；'+t('在「分析」页选 3 个月同步后即可反推每曝光单价')+'</div>';
-        }
-        const perDollar=s.viewsPerDollarV>=1?t('约 ')+Math.round(s.viewsPerDollarV)+t(' 次 ≈ $1'):'';
-        const ap=s.partial?t('约 '):'';
-        return hd+'<div class="dash-bd-rows">'+
-          row(t('金额'),usd(b.amount),true)+
-          row(t('对应曝光期'),s.from+' ~ '+DC.addDays(s.to,-1))+
-          row(t('蓝V曝光'),compact(s.rawImpV))+
-          (s.per1MTotal!=null?row(t('总曝光'),compact(s.rawImp)):'')+
-          row(t('每千次蓝V曝光'),ap+'$'+Number(s.rpmV).toFixed(3))+
-          (s.per1MTotal!=null?row(t('每百万总曝光'),ap+'$'+Number(s.per1MTotal).toFixed(s.per1MTotal>=100?0:2)):'')+
-          row(t('折合每次蓝V曝光'),unit(s.perViewV)+(perDollar?' <i>'+perDollar+'</i>':''))+
-          '</div><div class="dash-bd-note">'+
-          (s.partial?t('目前仅同步到其中 ')+s.covered+'/'+s.days+t(' 天曝光，单价按日均推算整期')+'。':'')+
-          t('X 未公开实际单价，此为按该期曝光反推的参考值')+'</div>';
-      }
-      if(model.hasPayouts){
-        const forecast=ee.method==='rpm'&&ee.est?{
-          date:ee.payDate,amount:ee.est.mid,lo:ee.est.lo,hi:ee.est.hi,
-          from:ee.from,to:ee.to,toDisplay:ee.toDisplay,
-          impV:ee.impV,projectedImpV:ee.projectedImpV,covered:ee.covered,days:ee.days,
-          rateMid:ee.rateMid,rateLo:ee.rateLo,rateHi:ee.rateHi,
-          rangeFromRates:ee.rangeFromRates,projected:ee.projected,soFar:ee.soFar
-        }:null;
-        barData=DC.chartBars(daily,model.series,forecast,EC.payoutStats);
-        h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+(forecast?' · '+t('虚线为下次预估'):'')+'</div><div class="dash-bars">'+
-          barData.map((b,i)=>'<div class="dash-bar-col'+(b.kind==='forecast'?' is-forecast':'')+'" data-bar="'+i+'" tabindex="0" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+
-          '</div><div class="dash-bardetail" data-bar-detail></div></div>';
-      }
-      if(model.hasData){
-        const cv=model.cycleViews;
-        h+='<div class="dash-grid dash-grid-sub">';
-        h+='<div class="dash-cell"><div class="dash-lab">'+t('近 90 天认证浏览')+'</div><b>'+(verifiedOk?fmt(model.last90.impV):'—')+'</b><span class="dash-flat">/ 500,000</span><small>'+t('资格门槛口径，非总曝光')+'</small></div>';
-        if(cv)h+='<div class="dash-cell"><div class="dash-lab">'+t('本周期认证曝光')+'</div><b>'+(verifiedOk?fmt(cv.impV):'—')+'</b>'+(verifiedOk&&model.verifiedRatio!=null?'<span class="dash-flat">'+t('蓝V占比 ')+Math.round(model.verifiedRatio*100)+'%</span>':'')+'<small>'+t('距下次发放约 ')+cv.remainingDays+t(' 天')+'</small></div>';
-        h+='</div>';
-        h+='<div class="earn-note">'+t('数据来源：本机自动同步的只读响应')+' · '+t('覆盖 ')+model.dayCount+t(' 天')+'（'+model.firstDay+' ~ '+model.lastDay+'）'+t(' · 实发为真实到账，预估为区间推算')+'</div>';
-      }
-      box.innerHTML=h;
-      if(barData&&barData.length){
-        const det=box.querySelector('[data-bar-detail]');
-        if(det)det.innerHTML='<div class="dash-bd-empty">'+t('悬停任意已发放柱子查看当期反推单价')+
-          (barData.some(b=>b.kind==='forecast')?' · '+t('悬停下期预估柱查看校准依据与区间'):'')+'</div>';
-        const show=(i)=>{
-          const b=barData[i]; if(!det||!b)return;
-          det.innerHTML=barDetailHtml(b);
-          box.querySelectorAll('.dash-bar-col').forEach(el=>el.classList.toggle('is-hover',Number(el.getAttribute('data-bar'))===i));
-        };
-        box.querySelectorAll('.dash-bar-col').forEach(el=>{
-          const i=Number(el.getAttribute('data-bar'));
-          ['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,()=>show(i)));
-        });
-      }
-      const q=box.querySelector('[data-est-toggle]');
-      if(q)q.addEventListener('click',()=>{
-        const c=box.querySelector('.dash-calc'); if(!c)return;
-        const open=q.getAttribute('aria-expanded')==='true';
-        q.setAttribute('aria-expanded',open?'false':'true'); c.hidden=open;
-      });
-    }
+    const MOODS=[t('稳步前进，一点点积累。'),t('小有收获，感谢每一位读者。'),t('冲刺达标中，目标就在前面。'),t('感谢关注，继续认真写。'),t('复盘一下最近的数据，调整方向。'),t('新目标已定，开始行动。'),t('记录一下当前进度。'),t('又一个里程碑，继续加油。')];
     function renderMeta(){
-      try{chrome.storage.local.get(['xam_earnings_sync_v1','xam_earnings_backfill_v1','xam_settings_v1'],r=>{
-        const m=r&&r.xam_earnings_sync_v1, bf=r&&r.xam_earnings_backfill_v1;
-        if($('earnBackfillNote')){
-          const off=!r||!r.xam_settings_v1||r.xam_settings_v1.earnBackfill90===false;
-          const days=m&&m.daily?Object.keys(m.daily).length:0;
-          $('earnBackfillNote').textContent=off?t('已关闭 90 天自动补齐，预估可能退化为历史到账参考；在分析页选 3 个月也可手动补齐。')
-            :days>=60?t('历史曝光已覆盖 60 天以上，个人单价可直接由往期实发反推。')
-            :bf&&bf.status==='ok'?t('已发起 90 天只读补齐，刷新数据分析页后个人单价即可生效。')
-            :bf&&bf.status==='unavailable'?t('90 天补齐未成功；在数据分析页把时间范围选 3 个月即可手动补齐。')
-            :t('历史曝光不足，打开数据分析页时会自动把查询范围扩到 90 天再取一次（只改时间范围，不抓凭据）。');
-        }
+      try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{const m=r&&r.xam_earnings_sync_v1;
         if($('earnSync'))$('earnSync').textContent=!m?t('尚未自动同步：打开 X 数据分析页即可自动读取，什么都不用填。')
           :m.error?t('自动同步未成功（')+m.error+t('），可打开数据分析/收益页重试，或手动填写兜底。')
-          :t('已自动同步 · ')+new Date(m.updatedAt).toLocaleString()+(m.verifiedRatio!=null?t(' · 本期蓝V占比 ')+Math.round(m.verifiedRatio*100)+t('%'):'');
+          :t('已自动同步 · ')+new Date(m.updatedAt).toLocaleString()+(m.verifiedRatio!=null?t(' · 本期蓝V占比 ')+Math.round(m.verifiedRatio*100)+t('%（行业基准约 10%）'):'');
         if($('earnTimeline')&&m&&m.payouts&&m.payouts.length)$('earnTimeline').innerHTML='<b>'+t('打款时间线')+'</b>'+m.payouts.slice(0,8).map(x=>'<div class="earn-row"><span>'+x.date+'</span><b>$'+Number(x.amount).toFixed(2)+'</b></div>').join('');
-        // v1.9.155：高级估算——区间校准 + 滚动扣减达标天数，纯函数、带算式浮层与降级说明
-        if($('earnAdv'))renderAdv(m);
-        // v1.9.156：收益总览仪表盘（真实同步数据优先，不再是纯手填进度条）
-        if($('earnDash'))renderDash(m);
       });}catch(e){}
+      if($('earnMoodText'))$('earnMoodText').textContent=MOODS[+$('earnMood').value]||'';
     }
+    if($('earnMood'))$('earnMood').addEventListener('input',renderMeta);
     renderMeta();
+    $('earnShare').addEventListener('click',()=>{
+      const c=document.createElement('canvas');c.width=1200;c.height=675;const x=c.getContext('2d');
+      const g=x.createLinearGradient(0,0,1200,675);g.addColorStop(0,'#0f2233');g.addColorStop(1,'#1d4e79');x.fillStyle=g;x.fillRect(0,0,1200,675);
+      x.fillStyle='#fff';x.font='800 54px sans-serif';x.fillText('𝕏-Helper',64,110);
+      x.font='700 40px sans-serif';x.fillText(t('创作者收益进度'),64,200);
+      x.font='400 32px sans-serif';
+      x.fillText(t('认证粉丝 ')+fmt(num('earnVf')||0)+' / 500',64,300);
+      x.fillText(t('90 天认证浏览 ')+fmt(num('earnVi')||0)+' / 500,000',64,370);x.font='400 28px sans-serif';x.fillText(MOODS[+$('earnMood').value]||'',64,450);
+      if(!licPro()){x.font='400 24px sans-serif';x.fillText('xhelper.pages.dev',64,600);}
+      c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='xhelper-earnings.png';a.click();});
+    });
   })();
 
-  /* ===== 评论巡检 v1.9.155（合规版）：AI 起草 + 人工审查，绝不自动发送 ===== */
-  (function initReplyReview(){
-    const R=window.XAM&&window.XAM.ReplyReviewCore; if(!R||!$('rvInput'))return;
-    const KEY='xam_reply_review_v1';
-    const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    let state={handledIds:[],blacklist:[],stats:{reply:0,ignore:0,skip:0,block:0}};
-    let queue=[];
-    const status=(msg)=>{if($('rvStatus'))$('rvStatus').textContent=msg||'';};
-    function saveState(){try{chrome.storage.local.set({[KEY]:state});}catch(e){}}
-    function renderState(){
-      renderStats();
-      if($('rvBlocklist'))$('rvBlocklist').textContent=state.blacklist.length
-        ? t('已标记 ')+state.blacklist.length+t(' 位：')+state.blacklist.slice(0,20).map(h=>'@'+h).join('、')
-        : t('（空）暂无不再回复的作者');
-      const muted=Number(state.mutedUntil)>Date.now();
-      if($('rvMuteToday'))$('rvMuteToday').textContent=muted?t('恢复自动巡检'):t('今日暂不巡检');
-      if($('rvMuteStatus'))$('rvMuteStatus').textContent=muted
-        ? t('今日暂不巡检已开启，次日自动恢复。')
-        : t('自动巡检按当前频率设置执行。');
-    }
-    function renderStats(){
-      if(!$('rvStats')||!queue.length)return;
-      const s=state.stats;
-      $('rvStats').innerHTML='<div class="rv-stat"><span>'+t('本轮已处理 ')+'<b>'+((s.reply||0)+(s.ignore||0)+(s.skip||0)+(s.block||0))+'</b></span>'+
-        '<span>'+t('复制回复 ')+'<b>'+(s.reply||0)+'</b></span><span>'+t('忽略 ')+'<b>'+(s.ignore||0)+'</b></span>'+
-        '<span>'+t('跳过 ')+'<b>'+(s.skip||0)+'</b></span><span>'+t('不再回复 ')+'<b>'+(s.block||0)+'</b></span></div>';
-    }
-    function renderQueue(){
-      const box=$('rvQueue'); if(!box)return;
-      if(!queue.length){box.innerHTML='<div class="earn-note">'+t('暂无草稿。粘贴评论后点「AI 起草回复」。')+'</div>';return;}
-      box.innerHTML=queue.map((c,i)=>{
-        const done=!!c.decision;
-        const riskLabel=c.risk==='bot'?t('疑似机器人'):c.risk==='spam'?t('广告引流'):c.risk==='review'?t('需你确认'):t('正常');
-        const badgeCls=(c.risk==='none'?'':' '+esc(c.risk));
-        const orig=c.parentText?'<div class="rv-orig">'+t('原帖：')+esc(c.parentText)+'</div>':'';
-        const note=c.riskNote?'<span class="earn-note">'+esc(c.riskNote)+'</span>':'';
-        const draft=c.draft?'<div class="rv-draft">'+esc(c.draft)+'</div>':'<div class="earn-note">'+t('AI 未给出草稿，请手动处理或跳过。')+'</div>';
-        const btns=done
-          ? '<div class="rv-btns"><span class="rv-badge">'+t('已处理：')+t(c.decision==='reply'?t('已复制回复'):c.decision==='block'?t('不再回复'):c.decision==='ignore'?t('忽略'):t('跳过'))+'</span></div>'
-          : '<div class="rv-btns"><button type="button" class="btn primary" data-act="reply" data-i="'+i+'" '+(!c.draft?'disabled':'')+'>'+t('复制草稿')+'</button>'+
-            '<button type="button" class="btn" data-act="ignore" data-i="'+i+'">'+t('忽略')+'</button>'+
-            '<button type="button" class="btn" data-act="skip" data-i="'+i+'">'+t('跳过')+'</button>'+
-            '<button type="button" class="btn" data-act="block" data-i="'+i+'">'+t('不再回复')+'</button></div>';
-        return '<div class="rv-item'+(done?' rv-done':'')+(c.risk!=='none'?' rv-risk-hold':'')+'">'+
-          '<div class="rv-head">@'+esc(c.author)+(c.authorName&&c.authorName!==c.author?' · '+esc(c.authorName):'')+
-            '<span class="rv-badge'+badgeCls+'">'+riskLabel+'</span>'+(c.createdAt?'<span class="rv-time">'+new Date(c.createdAt).toLocaleString()+'</span>':'')+'</div>'+
-          orig+'<div class="rv-text">'+esc(c.translatedText||c.text)+'</div>'+note+draft+btns+'</div>';
-      }).join('');
-      box.querySelectorAll('button[data-act]').forEach(b=>b.addEventListener('click',()=>{
-        const i=+b.getAttribute('data-i'),act=b.getAttribute('data-act'),item=queue[i];
-        if(!item||item.decision)return;
-        if(act==='reply'){
-          const txt=item.draft||'';
-          const done=()=>{item.decision='reply';apply(item);};
-          if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done));}
-          else fallbackCopy(txt,done);
-          status(t('草稿已复制——请到 X 上自行粘贴发送；本功能不会替你发送。'));
-        }else{item.decision=act;apply(item);}
-      }));
-      renderStats();
-    }
-    function fallbackCopy(txt,cb){try{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();cb();}catch(e){status(t('复制失败，请手动选中草稿复制。'));}}
-    function apply(item){
-      state=R.applyDecision(state,item,item.decision);
-      saveState();renderState();renderQueue();
-    }
-    function parseLines(text){
-      const out=[];
-      String(text||'').split(/\r?\n/).forEach(line=>{
-        const s=line.trim(); if(!s)return;
-        let parentText=''; const pm=s.match(/^#(\S+)\s+(.*)$/); if(pm){parentText=pm[1];s=pm[2].trim();}
-        const m=s.match(/^@?([\w]{1,30})\s+(.+)$/);
-        out.push({id:'line-'+(out.length+1)+'-'+Date.now(),author:m?m[1]:'unknown',text:m?m[2]:s,parentText,targetsMe:true,createdAt:Date.now()});
-      });
-      return out;
-    }
-    $('rvDraft').addEventListener('click',async()=>{
-      const raw=$('rvInput').value||'';
-      if(!raw.trim()){status(t('请先粘贴评论，每行一条。'));return;}
-      const me=($('rvMe')&&$('rvMe').value||'').trim();
-      // 口吻：优先用 onboarding 里配置的人设（本地），没有就用空（AI 按中性自然回复）
-      let persona='';
-      try{const oc=window.XAM&&window.XAM.OnboardingCore;if(oc){const s=await new Promise(r=>chrome.storage.local.get(oc.STYLE_KEY,x=>r(x&&x[oc.STYLE_KEY]||'')));persona=s;}}catch(e){}
-      const parsed=parseLines(raw);
-      const col=R.collectCandidates({comments:parsed,myHandle:me,windowHours:+$('rvWindow').value,maxBatch:+$('rvBatch').value,blacklist:state.blacklist,handledIds:state.handledIds});
-      if(!col.candidates.length){status(t('没有符合筛选条件的评论（可能都在时间窗外、已处理或在不再回复名单里）。'));queue=[];renderQueue();return;}
-      status(t('正在用你的 AI 接口起草 ') + col.candidates.length + t(' 条草稿…'));
-      $('rvDraft').disabled=true;
-      try{
-        const prompt=R.buildDraftPrompt({candidates:col.candidates,myHandle:me,persona:persona});
-        const res=await new Promise(resolve=>chrome.runtime.sendMessage({type:'xam_ai',payload:{system:R.DRAFT_SYSTEM,user:prompt,useStyle:false,maxTokens:900}},(r)=>resolve(r&&chrome.runtime.lastError?{ok:false,error:chrome.runtime.lastError.message}:r)));
-        if(!res||!res.ok){status(t('AI 起草失败：')+((res&&res.error)||t('未知错误')));$('rvDraft').disabled=false;return;}
-        queue=R.parseDraftResponse(res.text,col.candidates).map(c=>{
-          const src=parsed.find(p=>p.id===c.id)||{};
-          return Object.assign({},c,{author:src.author||c.author,authorName:src.authorName,text:src.text||c.text,parentText:src.parentText||c.parentText,createdAt:src.createdAt||c.createdAt});
-        });
-        renderQueue();
-        status(t('已生成 ') + queue.length + t(' 条草稿。请逐条审查——风险提示仅供参考，决定权在你。')+
-          (col.filteredWindow?t(' 时间窗外 ')+col.filteredWindow+t(' 条已过滤。'):''));
-      }catch(e){status(t('起草异常：')+(e&&e.message||e));}
-      finally{$('rvDraft').disabled=false;}
-    });
-    if($('rvPaste'))$('rvPaste').addEventListener('click',async()=>{
-      try{const txt=await navigator.clipboard.readText();if(txt)$('rvInput').value=txt;status(txt?t('已粘贴剪贴板内容。'):t('剪贴板为空。'));}
-      catch(e){status(t('无法读取剪贴板，请手动粘贴（Ctrl+V）。'));}
-    });
-    if($('rvClear'))$('rvClear').addEventListener('click',()=>{$('rvInput').value='';queue=[];renderQueue();status('');});
-    // v1.9.164：自动巡检在 X 通知页读取页面自己加载的提及响应（inject.js 已携带 parentId/parentHandle），
-    // 零额外请求；这里保留手动粘贴作为补充。时间窗/批量与自动巡检共用同一套设置。
-    if($('rvMuteToday'))$('rvMuteToday').addEventListener('click',()=>{
-      const muted=Number(state.mutedUntil)>Date.now();
-      state.mutedUntil=muted?0:(()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime();})();
-      saveState();renderState();
-      status(muted?t('已恢复自动巡检。'):t('今日暂不巡检已开启，次日自动恢复。'));
-    });
-    if($('rvBlockAdd'))$('rvBlockAdd').addEventListener('click',()=>{
-      const h=R.normHandle($('rvBlockHandle')?$('rvBlockHandle').value:'');
-      if(!h){status(t('请输入有效的用户名。'));return;}
-      if(state.blacklist.map(R.low).indexOf(h)<0)state.blacklist.push(h);
-      if($('rvBlockHandle'))$('rvBlockHandle').value='';
-      saveState();renderState();status(t('已加入不再回复名单：')+'@'+h);
-    });
-    if($('rvUnblock'))$('rvUnblock').addEventListener('click',()=>{state.blacklist=[];saveState();renderState();status(t('不再回复名单已清空。'));});
-    ['rvWindow','rvBatch','rvInterval','rvDailyLimit'].forEach(id=>{
-      const el=$(id); if(!el)return;
-      const key={rvWindow:'replyReviewWindowHours',rvBatch:'replyReviewBatchLimit',rvInterval:'replyReviewIntervalMinutes',rvDailyLimit:'replyReviewDailyLimit'}[id];
-      el.addEventListener('change',()=>{try{SET.saveSettings({[key]:Number(el.value)});}catch(e){}});
-    });
-    try{chrome.storage.local.get([KEY,'xam_settings_v1','xam_data_v1'],r=>{
-      if(r&&r[KEY])state=Object.assign({},state,r[KEY]);
-      const s=(r&&r['xam_settings_v1'])||{};
-      if($('rvWindow'))$('rvWindow').value=String(s.replyReviewWindowHours||24);
-      if($('rvBatch'))$('rvBatch').value=String(s.replyReviewBatchLimit||5);
-      if($('rvInterval'))$('rvInterval').value=String(s.replyReviewIntervalMinutes||60);
-      if($('rvDailyLimit'))$('rvDailyLimit').value=String(s.replyReviewDailyLimit||4);
-      if($('rvMe')&&!$('rvMe').value&&r&&r.xam_data_v1&&r.xam_data_v1.self)$('rvMe').value=r.xam_data_v1.self;
-      renderState();
-    });}catch(e){renderState();}
-  })();
-
-  /* ===== 首次使用引导 v1.9.155（数据驱动四段式，兼容 v1.9.153 三步） =====
-   * 只在设置页内展示，绝不在 X 页面加浮层/聚光灯。可跳过、可完成、状态本地。 */
+  /* ===== 首次使用引导 v1.9.153（借鉴 XGuru onboarding）：三步，可跳过，只出现一次 ===== */
   (function initOnboard(){
-    const OC=window.XAM&&window.XAM.OnboardingCore;
-    const steps=[
-      [t('欢迎使用 𝕏-Helper'),t('时间线情报卡、账号情报、关系梳理开箱即用，数据全部只存本机。')],
-      [t('先开这三样'),t('时间线组里打开情报卡与账号情报；排行榜组看本页热点；发帖工具里试 AI 回复（自备 Key，免费不限量）。')],
-      [t('看看你的收益进度'),t('「创作者收益」组免费看 500 认证粉丝 / 50 万认证浏览资格进度，按三步填数字即可。')]];
-    try{
-      const KEYS=[OC?OC.KEY:'xam_onboard_v1','xam_earnings_sync_v1','xam_posts_v1','xam_rel_v1'];
-      chrome.storage.local.get(KEYS,r=>{
-        const base=Object.assign({},(r&&r[KEYS[0]])||{});
-        // 兼容老版：xam_onboard_v1 === 1（数字）视为已完成
-        if(r&&r[KEYS[0]]===1)return;
-        if(!OC){legacyOnboard();return;}
-        const earn=r&&r.xam_earnings_sync_v1;
-        const milestones={earn:earn||{},postCount:0,relationCount:0};
-        const milestonesState=Object.assign({},base,{milestones});
-        const stage=OC.nextStage(milestonesState);
-        if(!stage.stage)return;
-        function legacyOnboard(){/* 无 core 时回退到原三步静态轮播 */
-          let i=0;const ov=document.createElement('div');ov.className='onboard';
-          const draw=()=>{ov.innerHTML='<div class="onboard-card"><h3>'+steps[i][0]+'</h3><p>'+steps[i][1]+'</p><div class="onboard-dots">'+steps.map((_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join('')+'</div><div class="onboard-actions"><button class="ghost" id="obSkip">'+t('跳过')+'</button><button class="primary" id="obNext">'+(i<2?t('下一步'):t('开始使用'))+'</button></div></div>';
-            ov.querySelector('#obSkip').onclick=()=>done();ov.querySelector('#obNext').onclick=()=>{if(i<2){i++;draw();}else done();};};
-          const done=()=>{try{chrome.storage.local.set({xam_onboard_v1:1});}catch(e){}ov.remove();};
-          draw();document.body.appendChild(ov);
-        }
-        // 数据驱动四段：welcome / guide / reward(庆祝) / persona(AI 人设)
-        const segments=[OC.STAGES.indexOf(stage.stage)].filter(i=>i>=0);
-        let idx=0;
-        const ov=document.createElement('div');ov.className='onboard';
-        function segHtml(k){
-          if(k===0)return [steps[0][0],steps[0][1],t('开始')];
-          if(k===1)return [steps[1][0],steps[1][1],t('下一步')];
-          if(k===2)return [t('🎉 三步都齐了'),t('数据引导全部到位。接下来可以配置你的说话风格，AI 草稿会更像你本人。'),t('配置口吻')];
-          return [t('告诉 AI 你的口吻'),t('选几个常用风格，AI 起草时会照着写；也可以跳过，随时到「AI 助手」里改。'),t('完成')];
-        }
-        function draw(){
-          const k=segments[idx];const [h,p,cta]=segHtml(k);
-          let extra='';
-          if(k===2){const m=OC.celebration(milestones);extra='<p class="rv-stat">'+t('已到位 ')+m.done+'/'+m.total+t(' 项数据')+'</p>';}
-          if(k===3){extra='<div class="ob-styles">'+OC.STYLES.map(s=>'<label><input type="checkbox" value="'+s+'"> '+s+'</label>').join('')+'</div><textarea id="obNotes" rows="3" placeholder="例如：口语化、爱用网络梗、少用 emoji"></textarea>';}
-          ov.innerHTML='<div class="onboard-card"><h3>'+h+'</h3><p>'+p+'</p>'+extra+
-            '<div class="onboard-dots">'+segments.map((_,j)=>'<i class="'+(j===idx?'on':'')+'"></i>').join('')+'</div>'+
-            '<div class="onboard-actions"><button class="ghost" id="obSkip">'+t('跳过')+'</button><button class="primary" id="obNext">'+cta+'</button></div></div>';
-          ov.querySelector('#obSkip').onclick=()=>finish(true);
-          ov.querySelector('#obNext').onclick=()=>{
-            if(k===3){
-              const picked=Array.prototype.slice.call(ov.querySelectorAll('.ob-styles input:checked')).map(x=>x.value);
-              const notes=ov.querySelector('#obNotes')?ov.querySelector('#obNotes').value:'';
-              const persona=OC.buildPersona(picked,notes);
-              if(persona)chrome.storage.local.set({[OC.STYLE_KEY]:persona});
-            }
-            const seen=OC.markSeen(base,OC.STAGES[k]);
-            Object.assign(base,seen);
-            if(idx<segments.length-1){idx++;draw();}else finish(false);
-          };
-        }
-        function finish(skipped){
-          try{
-            if(skipped)base.completed=true;
-            chrome.storage.local.set({[KEYS[0]]:base},()=>{});
-          }catch(e){}
-          ov.remove();
-        }
-        draw();document.body.appendChild(ov);
-      });
-    }catch(e){}
+    try{chrome.storage.local.get('xam_onboard_v1',r=>{
+      if(r&&r.xam_onboard_v1)return;
+      const steps=[
+        [t('欢迎使用 𝕏-Helper'),t('时间线情报卡、账号情报、关系梳理开箱即用，数据全部只存本机。')],
+        [t('先开这三样'),t('时间线组里打开情报卡与账号情报；排行榜组看本页热点；发帖工具里试 AI 回复（自备 Key，免费不限量）。')],
+        [t('看看你的收益进度'),t('「创作者收益」组免费看 500 认证粉丝 / 50 万认证浏览资格进度，按三步填数字即可。')]];
+      let i=0;const ov=document.createElement('div');ov.className='onboard';
+      const draw=()=>{ov.innerHTML='<div class="onboard-card"><h3>'+steps[i][0]+'</h3><p>'+steps[i][1]+'</p><div class="onboard-dots">'+steps.map((_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join('')+'</div><div class="onboard-actions"><button class="ghost" id="obSkip">'+t('跳过')+'</button><button class="primary" id="obNext">'+(i<2?t('下一步'):t('开始使用'))+'</button></div></div>';
+        ov.querySelector('#obSkip').onclick=done;ov.querySelector('#obNext').onclick=()=>{if(i<2){i++;draw();}else done();};};
+      const done=()=>{try{chrome.storage.local.set({xam_onboard_v1:1});}catch(e){}ov.remove();};
+      draw();document.body.appendChild(ov);
+    });}catch(e){}
   })();
 })();
