@@ -1,0 +1,156 @@
+/* v1.9.197：收益柱 / 下次发放预估柱 / 本期曝光卡悬浮明细 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+function loadTips(options) {
+  const opt = options || {};
+  const start = js.indexOf('// 金额/单次曝光格式化');
+  const end = js.indexOf('  function renderMe()', start);
+  assert.ok(start > 0 && end > start, '找不到 tooltip 纯函数切片');
+  const snippet = js.slice(start, end);
+  const ctx = { console };
+  vm.createContext(ctx);
+  const factory = vm.runInContext(
+    '(function(G,C,cycle,t,esc,lang){' + snippet +
+    '\nreturn {tipMoney:tipMoney,tipUnitMoney:tipUnitMoney,addDaysStr:addDaysStr,' +
+    'renderPayoutTip:renderPayoutTip,renderNextPayoutTip:renderNextPayoutTip,renderExpoTip:renderExpoTip};})',
+    ctx,
+    { filename: 'v1_9_197_tip_slice.js' }
+  );
+  return factory(
+    { XAM: { EarningsCore: opt.ec || null } },
+    { count: (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : String(v)) },
+    opt.cycle || {},
+    (k) => k,
+    (s) => String(s),
+    () => 'zh'
+  );
+}
+
+ok('版本 1.9.197 + 固定 key 保留，脚本顺序正确', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 197))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+  const files = mf.content_scripts[1].js;
+  assert.ok(files.indexOf('src/exposure-core.js') < files.indexOf('src/workbench.js'), '曝光核心须先加载');
+});
+
+ok('tooltip 纯函数存在，参考源码口径的金额格式化正确', () => {
+  const tips = loadTips();
+  assert.strictEqual(tips.tipMoney(1234.5, 2), '$1,234.50');
+  assert.strictEqual(tips.tipMoney(1234, 0), '$1,234');
+  assert.strictEqual(tips.tipMoney(null), '—');
+  assert.strictEqual(tips.tipUnitMoney(0.00004), '<$0.0001');
+  assert.strictEqual(tips.tipUnitMoney(0.0001234), '$0.0001');
+  assert.strictEqual(tips.tipUnitMoney(0.0123), '$0.012');
+  assert.strictEqual(tips.tipUnitMoney(1.234), '$1.23');
+  assert.strictEqual(tips.addDaysStr('2026-12-01', -1), '2026-11-30');
+});
+
+ok('已发放柱：数据不足时给金额/曝光期和明确提示', () => {
+  const tips = loadTips();
+  const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.3 });
+  assert.ok(out.includes('12.01 已发放'));
+  assert.ok(out.includes('$12.30'));
+  assert.ok(out.includes('暂无该期完整曝光数据'));
+});
+
+ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
+  const st = {
+    from: '2026-11-18', to: '2026-12-01', hasRate: true, partial: false,
+    rawImpV: 10000, rawImp: 100000, rpmV: 1.23, perViewV: 0.000123,
+    viewsPerDollarV: 8103, per1MTotal: 1234
+  };
+  const tips = loadTips({ ec: { payoutStats: () => st }, cycle: { daily: [] } });
+  const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.34 });
+  assert.ok(out.includes('11.18 ～ 11.30'), '对应曝光期按 to 前一天收尾');
+  assert.ok(out.includes('$12.34'));
+  assert.ok(out.includes('蓝V曝光') && out.includes('总曝光'));
+  assert.ok(out.includes('$1.23'), '每千次蓝V曝光');
+  assert.ok(out.includes('$1,234'), '每百万总曝光');
+  assert.ok(out.includes('8103 次 ≈ $1'), '单次曝光折算说明');
+});
+
+ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => {
+  const tips = loadTips({ cycle: {
+    payDate: '2026-12-22', from: '2026-12-02', toDisplay: '2026-12-15',
+    est: { mid: 100, lo: 80, hi: 130 }, soFar: 40, impV: 123456, projectedImpV: 200000
+  } });
+  const out = tips.renderNextPayoutTip();
+  assert.ok(out.includes('12.22 下次发放 · 预估'));
+  assert.ok(out.includes('整期预估') && out.includes('~$100'));
+  assert.ok(out.includes('目前已赚') && out.includes('~$40'));
+  assert.ok(out.includes('$80 ～ $130'));
+  assert.ok(out.includes('12.02 ～ 12.15'));
+  assert.ok(out.includes('123456') && out.includes('预计整期曝光'));
+});
+
+ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
+  const tips = loadTips({ cycle: {
+    payDate: '2026-12-22', from: '2026-12-02', toDisplay: '2026-12-15',
+    lastKey: '2026-12-12', ratio: 0.11, impV: 12345
+  } });
+  const out = tips.renderExpoTip(100000, 12345);
+  assert.ok(out.includes('本期曝光 · 计入 12.22 发放'));
+  assert.ok(out.includes('12.02 ～ 12.15（周二截止）'));
+  assert.ok(out.includes('12.12') && out.includes('已统计到'));
+  assert.ok(out.includes('11%') && out.includes('1.1×'));
+  assert.ok(out.includes('行业均值'));
+});
+
+ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
+  assert.ok(js.includes('const tipHtml = p.kind === \'estimate\' ? renderNextPayoutTip() : renderPayoutTip(p);'));
+  assert.ok(js.includes('data-xwb-tip="payout" tabindex="0" role="button"'));
+  assert.ok(js.includes('<div class="xwb-expo" data-xwb-tip="expo"><span class="xwb-tip-src" hidden>'));
+  assert.ok(js.includes('renderExpoTip(totalViews, verifiedViews)'));
+});
+
+ok('wide tooltip 判断包含 payout 与 expo', () => {
+  assert.ok(js.includes("['est-full', 'share-day', 'live-today', 'payout', 'expo'].indexOf(host.getAttribute('data-xwb-tip')) >= 0"));
+  assert.ok(css.includes('.xwb-tip-layer.wide'));
+});
+
+ok('三语：新拼接键与 197 更新说明均已翻译', () => {
+  const pure = i18n.slice(i18n.indexOf('/* PURE:BEGIN */'), i18n.indexOf('/* PURE:END */'));
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
+  const EN = ctx.EN, JA = ctx.JA;
+  const keys = [
+    '，约 ', '（约 ', ' 次 ≈ $1）',
+    '· 收益柱与本期曝光卡悬浮明细对齐参考版，真实数据反推单价，零额外请求'
+  ];
+  for (const k of keys) {
+    assert.ok(EN[k] && EN[k] !== k, 'EN 缺译文: ' + k);
+    assert.ok(JA[k] && JA[k] !== k, 'JA 缺译文: ' + k);
+  }
+  assert.ok(!js.includes('perDollarInlineZh'), '不能写死中文拼接');
+  assert.ok(js.includes("t('，约 ') + perDollar + t(' 次 ≈ $1')"));
+  assert.ok(js.includes("t('（约 ') + perDollar + t(' 次 ≈ $1）')"));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 197', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.197'));
+  assert.ok(read('src/popup.js').includes("'v1.9.197'"));
+  assert.ok(read('src/popup.js').includes('· 收益柱与本期曝光卡悬浮明细对齐参考版，真实数据反推单价，零额外请求'));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

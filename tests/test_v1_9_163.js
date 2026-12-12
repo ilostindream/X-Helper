@@ -80,7 +80,8 @@ const tap = read('src/earnings-tap.js');
 const calls = [], msgs = [], listeners = {};
 const sandbox = {
   window: {
-    addEventListener: (type, fn) => { listeners[type] = fn; },
+    // 真实页面可有多个 message 监听器（补齐 + 立即同步各自独立），测试桩需全部保留
+    addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
     postMessage: (d) => msgs.push(d),
     fetch: (...a) => { calls.push(a); return Promise.resolve({ clone: () => ({ text: () => Promise.resolve('{"ok":1}') }) }); },
   },
@@ -110,7 +111,7 @@ t('被动捕获仍先于补齐工作（不改原请求）', () => {
 });
 
 t('补齐只把时间范围扩到 90 天，其余变量/请求头/请求体原样', () => {
-  listeners.message({ data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } });
+  (listeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
   assert.strictEqual(calls.length, 2, '重放一次');
   const u = new URL(calls[1][0]);
   const v = JSON.parse(u.searchParams.get('variables'));
@@ -156,7 +157,7 @@ const mkGet = () => (keys, cb) => {
 const uiSb = {
   window: {
     XAM: { EarningsSyncCore: { parseOverview: () => ({ daily: { '2026-12-02': { imp: 1, impV: 1 } }, verifiedFollowers: 300 }), summarize: () => ({ verifiedImpressions90d: 0, cycleVerifiedViews: 0, cycleTotalViews: 0, verifiedRatio: 0, dailyVerified: 0 }) }, EarningsCore: { cycleInfo: () => null } },
-    addEventListener: (type, fn) => { uiListeners[type] = fn; },
+    addEventListener: (type, fn) => { (uiListeners[type] = uiListeners[type] || []).push(fn); },
     postMessage: (d) => uiMsgs.push(d),
   },
   chrome: { storage: { local: {
@@ -169,7 +170,7 @@ const uiSb = {
 uiSb.window.window = uiSb.window;
 vm.createContext(uiSb);
 vm.runInContext(ui, uiSb);
-const capture = () => uiListeners.message({ data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text' } });
+const capture = () => (uiListeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text' } }));
 const sent = () => uiMsgs.filter((m) => m.source === '__XAM_EARN_CTRL' && m.type === 'backfill90').length;
 
 t('曝光不足 60 天、开关默认开 → 触发一次 90 天补齐', () => {
@@ -193,7 +194,7 @@ t('开关关闭 / 覆盖够 60 天 / 12 小时内补过 → 都不发', () => {
 });
 
 t('回执写独立 key，不污染 daily 合并链路', () => {
-  uiListeners.message({ data: { source: '__XAM_EARN__', type: 'backfill-ack', ok: true } });
+  (uiListeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN__', type: 'backfill-ack', ok: true } }));
   assert.strictEqual(store['xam_earnings_backfill_v1'].status, 'ok', '回执落地');
   assert.ok(!('daily' in store['xam_earnings_backfill_v1']), '不含 daily');
 });
@@ -242,7 +243,7 @@ t('版本与发布物一致（动态读 manifest）', () => {
   });
   t('同一页面会话最多重放一次', () => {
     const before = calls.length;
-    listeners.message({ data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } });
+    (listeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
     assert.strictEqual(calls.length, before, '第二次不重放');
     assert.ok(msgs.some((m) => m.type === 'backfill-ack' && m.reason === 'already'), '回执 already');
   });

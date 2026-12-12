@@ -48,13 +48,17 @@ function collectManifestRefs(manifest) {
 
 function listPackageFiles(root) {
   const files = ['manifest.json'];
-  for (const dir of ['src', 'icons']) {
+  const walk = (dir, rel) => {
     const abs = path.join(root, dir);
-    if (!fs.existsSync(abs)) continue;
+    if (!fs.existsSync(abs)) return;
     for (const name of fs.readdirSync(abs).sort()) {
-      if (fs.statSync(path.join(abs, name)).isFile()) files.push(dir + '/' + name);
+      const sub = dir ? dir + '/' + name : name;
+      const child = path.join(root, sub);
+      if (fs.statSync(child).isDirectory()) walk(sub, rel);
+      else files.push(sub);
     }
-  }
+  };
+  for (const dir of ['src', 'icons']) walk(dir, true);
   return files;
 }
 
@@ -62,13 +66,31 @@ function buildZip(root, outPath) {
   const files = listPackageFiles(root);
   if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
   // 仓库既定方式：zip -r，manifest.json 在根，其后 src/ 与 icons/ 全部文件。
-  execFileSync('zip', ['-q', outPath, ...files], { cwd: root });
+  // Windows/Git Bash 环境常没有 zip/unzip，改用 Python 标准库生成同样的扁平包。
+  try {
+    execFileSync('zip', ['-q', outPath, ...files], { cwd: root, stdio: 'ignore' });
+  } catch (e) {
+    const py = [
+      'import sys, zipfile',
+      'out = sys.argv[1]',
+      'files = sys.argv[2:]',
+      'with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:',
+      '    for f in files: z.write(f, f)'
+    ].join('\n');
+    execFileSync('python', ['-c', py, outPath, ...files], { cwd: root, stdio: 'ignore' });
+  }
   return files;
 }
 
 function readZipNames(zipPath) {
-  const out = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' });
-  return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  try {
+    const out = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  } catch (e) {
+    const py = 'import sys, zipfile; print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))';
+    const out = execFileSync('python', ['-c', py, zipPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  }
 }
 
 function verifyZip(zipPath, manifest) {

@@ -33,7 +33,7 @@ console.log('[1] 数据覆盖根因（inject.js）');
 
 // —— 行为级：真实跑 walk，验证引用推文也会被采集 ——
 const walkSrc =
-  slice(inject, '  function pickTweet(t) {', '  /* ---------- 投递 ---------- */');
+  slice(inject, '  const asText = (v) =>', '  /* ---------- 投递 ---------- */');
 const ctx = vm.createContext({ Math, Date, isFinite, parseInt, Array, String, Number, JSON, MAX_DEPTH: 20 });
 vm.runInContext(walkSrc + `
   this.__out = function (node) { const out = []; out.users = []; out.rels = []; walk(node, out, 0); return out; };

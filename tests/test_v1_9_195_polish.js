@@ -1,0 +1,63 @@
+/* v1.9.195：25% 刻度不被裁 + 图例换行 + 爆款筛选器图标对齐参考图 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+ok('版本 1.9.195 + 固定 key 保留', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 195))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+});
+
+ok('25% 刻度不贴边（x=2）+ SVG 允许溢出，避免裁切', () => {
+  assert.ok(js.includes('<text x="2" y="6">25%</text>'), '25% 刻度右移');
+  assert.ok(js.includes('<text x="2" y="43">0%</text>'), '0% 刻度同步');
+  assert.ok(js.includes('style="overflow:visible"'), 'SVG 溢出可见');
+});
+
+ok('图例可换行，窄卡片不裁切', () => {
+  assert.ok(css.includes('.xwb-chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-width:0;max-width:100%'));
+  assert.ok(css.includes('.xwb-chart-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}'));
+});
+
+ok('爆款筛选器短帖/文章带图标（参考版）', () => {
+  assert.ok(js.includes('const kindIco'), '图标映射');
+  assert.ok(js.includes("short: svg('<rect") && js.includes("article: svg('<path"), '两个图标');
+  assert.ok(js.includes('class="xwb-hit-ico"'), '图标容器');
+  assert.ok(css.includes('.xwb-hit-ico svg{width:11px;height:11px;display:block}'));
+  assert.ok(css.includes('.xwb-hit-filters.is-kind button{border-radius:7px}'), '小圆角矩形');
+});
+
+ok('X 官方认证徽标仍生效（194 回归）', () => {
+  assert.ok(js.includes('M20.396 11c-.018-.646'));
+  assert.ok(!js.includes("m12 2 2.4 2 3.2-.3"));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 195', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.195'));
+  assert.ok(read('src/popup.js').includes("'v1.9.195'"));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+ok('三语：195 更新说明 EN/JA 已补', () => {
+  const line = '· 占比卡图例改为可换行，修复窄面板下图例显示不全';
+  assert.ok(i18n.includes('"' + line + '": "· Share-card legend now wraps'));
+  assert.ok(i18n.includes('"' + line + '": "· 比率カードの凡例を折り返し'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

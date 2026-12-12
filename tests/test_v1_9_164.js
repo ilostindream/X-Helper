@@ -88,8 +88,8 @@ t('ratioBar 给出行业均值 10% 刻度与占比宽度', () => {
 
 t('inject.js 推文捕获携带 parentId/parentHandle', () => {
   const s = read('src/inject.js');
-  assert.ok(s.includes("parentId: typeof L.in_reply_to_status_id_str"));
-  assert.ok(s.includes("parentHandle: typeof L.in_reply_to_screen_name"));
+  assert.ok(s.includes("parentId: rep.id"));
+  assert.ok(s.includes("parentHandle: rep.handle"));
 });
 
 t('applyDecision 保留自动巡检免打扰与已回复账本', () => {
@@ -111,15 +111,19 @@ t('评论巡检页面脚本只读通知响应、只复制草稿、不自动发�
   assert.ok(!/CreateTweet|statuses\/update|in_reply_to_tweet_id/.test(s), '不得包含发送接口');
 });
 
-t('巡检审查支持编辑、重新生成与一键回复，但不自动发送', () => {
+t('巡检审查支持编辑、重新生成与一键回复（v1.9.185 就地回复）', () => {
   const s = read('src/reply-review.js');
   const css = read('src/reply-review.css');
   assert.ok(s.includes('data-rv-draft') && s.includes("act === 'regen'"), '草稿可编辑且可重新生成');
-  assert.ok(s.includes("act === 'open-reply'") && s.includes('https://x.com/intent/post?in_reply_to='), '一键回复打开官方回复意图');
-  assert.ok(s.includes('encodeURIComponent(item.id)') && s.includes('encodeURIComponent(text)'), '回复目标与草稿完整编码');
-  assert.ok(s.includes('await copyText(text)'), '同时复制草稿作为粘贴兜底');
-  assert.ok(!/CreateTweet|statuses\/update|in_reply_to_tweet_id/.test(s), '仍不调用发送接口');
-  assert.ok(css.includes('.xam-rv-editor') && css.includes('resize:vertical'), '编辑框样式可用');
+  // v1.9.185：一键回复改为当前页面就地填入并发送，不再甩 intent/post 到新标签；
+  // 官方 intent/tweet 只在就地失败时作为手动兜底。
+  assert.ok(s.includes("act === 'open-reply'") && s.includes('window.XAM.replyReview.inlineReply'), '一键回复走就地回复接口');
+  assert.ok(s.includes('inline(item.id, text, true,'), '就地回复自动发送');
+  assert.ok(s.includes('https://x.com/intent/tweet?in_reply_to='), '兜底用官方回复意图');
+  assert.ok(s.includes('encodeURIComponent(item.id)') && s.includes('encodeURIComponent(text)'), '兜底目标与草稿完整编码');
+  assert.ok(s.includes('await copyText(text)'), '兜底同时复制草稿');
+  assert.ok(!/CreateTweet|statuses\/update/.test(s), '仍不调用第三方发送接口（发送复用 X 自己的发布按钮）');
+  assert.ok(css.includes('.xam-rv-modal'), '审查弹窗样式仍在');
 });
 
 t('扩展上下文失效显示中文刷新提示且不抛未捕获异常', () => {
@@ -158,7 +162,7 @@ t('收益同步记录 Analytics Verified 筛选状态', () => {
       xam_settings_v1: { replyReviewAuto: true, replyReviewWindowHours: 24, replyReviewBatchLimit: 5 },
       xam_data_v1: { self: 'me' },
     };
-    const rootEl = { innerHTML: '', isConnected: true, querySelectorAll: () => [] };
+    const rootEl = { innerHTML: '', isConnected: true, querySelectorAll: () => [], setAttribute() {}, addEventListener() {} };
     const doc = { querySelectorAll: () => [], createElement: () => rootEl, documentElement: { appendChild() {} }, body: { appendChild() {} } };
     const win = { XAM: { ReplyReviewCore: R, t: (s) => s }, addEventListener: (type, fn) => { listeners[type] = fn; }, postMessage() {}, location: { pathname: '/notifications', origin: 'https://x.com' } };
     win.window = win;

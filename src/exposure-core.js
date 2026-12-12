@@ -1,0 +1,192 @@
+/* 曝光明细 · 纯计算层（原创实现，参考版布局思路，不照抄源码）
+ *
+ * 只做无 DOM、无网络、无存储的纯函数。输入是被动同步到本机的本人推文归档与每日开盘快照，
+ * 输出今日 / 近 7 天的归因明细。数据不足时给空数组与 0 计数，不编数字。
+ *   posts:  [{ id, text, kind, views, likes, reposts, replies, bookmarks, createdAt, url }]
+ *   snaps:  { 'yyyy-mm-dd': { open:{id:views}, openAt:ms, openSource:'first'|'prev', last:{id:views}, lastAt:ms } }
+ * 暴露在 window.XAM.ExposureCore；Node 下 module.exports（供测试）。
+ */
+(function (root) {
+  'use strict';
+  const DAY = 86400000;
+
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+  // 用 UTC + 用户时区偏移拼本地日键，避免浏览器时区不确定
+  function numOffset(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function keyOf(ms, tzOffsetMin) {
+    const n = num(ms) || Date.now();
+    const off = numOffset(tzOffsetMin) * 60000;
+    const d = new Date(n + off);
+    const p = (x) => String(x).padStart(2, '0');
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+  }
+  function tsOf(key) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(key || '')) ? Date.parse(key + 'T00:00:00Z') : NaN;
+  }
+  function shiftDay(key, delta) {
+    const t = tsOf(key);
+    return Number.isFinite(t) ? keyOf(t + delta * DAY, 0) : '';
+  }
+
+  function kindOf(post) {
+    const k = String((post && post.kind) || '').toLowerCase();
+    if (k === 'article' || k === 'longform') return 'article';
+    if (k === 'reply') return 'reply';
+    return 'post';
+  }
+  function countKinds(items) {
+    const c = { all: items.length, post: 0, article: 0, reply: 0 };
+    items.forEach((x) => { c[kindOf(x.post || x)]++; });
+    return c;
+  }
+  function viewsOf(post) {
+    const v = post && post.counts && typeof post.counts === 'object'
+      ? (post.counts.view != null ? post.counts.view : post.counts.views)
+      : (post && post.views);
+    return num(v);
+  }
+
+  /**
+   * 用当前归档更新某一天的快照。首次写 open（开盘基准），之后只更新 last。
+   * 归档对象按 id 存 { ts, counts:{view|views}, kind }。
+   */
+  function ensureSnapshot(snaps, postsById, day, now, tzOffsetMin) {
+    const t = num(now) || Date.now();
+    const out = snaps && typeof snaps === 'object' ? Object.assign({}, snaps) : {};
+    const cur = out[day] && typeof out[day] === 'object' ? out[day] : null;
+    const open = {};
+    const last = {};
+    const ids = Object.keys(postsById || {});
+    for (const id of ids) {
+      const p = postsById[id];
+      if (!p || !p.id || p.kind === 'rt') continue;
+      const v = viewsOf(p);
+      last[id] = v;
+      if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
+      else if (!cur) open[id] = v; // 首次见到：以当前曝光作基准，今日新增从 0 开始
+      else open[id] = v;           // 已有当天基准但未记录该帖：以此刻作基准
+    }
+    if (cur && cur.open) {
+      // 保留已淘汰帖子的旧基准，避免老帖当日增量被清零
+      for (const id in cur.open) if (!Object.prototype.hasOwnProperty.call(open, id)) open[id] = cur.open[id];
+    }
+    out[day] = {
+      open,
+      openAt: cur && cur.openAt ? cur.openAt : t,
+      openSource: cur && cur.openSource === 'prev' ? 'prev' : 'first',
+      last,
+      lastAt: t
+    };
+    return out;
+  }
+
+  /** 取 N 天窗口内的快照日键（升序、缺日跳过） */
+  function snapKeys(snaps, days, today, tzOffsetMin) {
+    const base = shiftDay(today, -(Math.max(1, days) - 1));
+    return Object.keys(snaps || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= base && k <= today).sort();
+  }
+
+  /**
+   * 今日归因：新帖基准 0，老帖按当天 open 作差；只列正增量。
+   * baseline: 'full_day' | 'since_first' | 'no_snap'
+   */
+  function todayBreakdown(posts, snaps, today, tzOffsetMin) {
+    const items = [];
+    let trackedSum = 0, replySum = 0;
+    const snap = snaps && snaps[today];
+    const open = (snap && snap.open) || {};
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      const created = keyOf(post.createdAt, tzOffsetMin);
+      const isNew = !!created && created >= today;
+      const cur = viewsOf(post);
+      const base = Object.prototype.hasOwnProperty.call(open, post.id) ? open[post.id] : (isNew ? 0 : cur);
+      const delta = Math.max(0, cur - base);
+      if (!delta) continue;
+      items.push({ post, delta, base, isNewToday: isNew });
+      trackedSum += delta;
+      if (kindOf(post) === 'reply') replySum += delta;
+    }
+    items.sort((a, b) => b.delta - a.delta || viewsOf(b.post) - viewsOf(a.post) || num(b.post.createdAt) - num(a.post.createdAt));
+    const baseline = !snap ? 'no_snap' : (snap.openSource === 'prev' ? 'full_day' : 'since_first');
+    return { day: today, items, trackedSum, replySum, counts: countKinds(items), baseline, sinceAt: snap ? snap.openAt : null, hasSnap: !!snap };
+  }
+
+  /** 近 N 天发布：按 createdAt 归属窗口，曝光取当前值 */
+  function publishedBreakdown(posts, days, now, tzOffsetMin) {
+    const t = num(now) || Date.now();
+    const today = keyOf(t, tzOffsetMin);
+    const since = t - Math.max(1, days) * DAY;
+    const items = [];
+    let sum = 0, replySum = 0;
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      const ts = num(post.createdAt);
+      if (!ts || ts < since || ts > t + DAY) continue;
+      const v = viewsOf(post);
+      items.push({ post, delta: v, base: 0, isOlder: false });
+      sum += v;
+      if (kindOf(post) === 'reply') replySum += v;
+    }
+    items.sort((a, b) => b.delta - a.delta || num(b.post.createdAt) - num(a.post.createdAt));
+    return { items, sum, replySum, counts: countKinds(items), today };
+  }
+
+  /**
+   * 近 N 天新增：窗口内首个快照的 open 作基准，新帖基准 0，只列正增量。
+   */
+  function deltaBreakdown(posts, snaps, days, now, tzOffsetMin) {
+    const today = keyOf(num(now) || Date.now(), tzOffsetMin);
+    const keys = snapKeys(snaps, days, today, tzOffsetMin);
+    if (!keys.length) {
+      return { items: [], sum: 0, replySum: 0, coveredDays: 0, counts: countKinds([]), baseDay: null };
+    }
+    const baseDay = keys[0];
+    // 窗口内每个帖第一次出现的 open 值
+    const firstOpen = {};
+    for (const k of keys) {
+      const open = (snaps[k] && snaps[k].open) || {};
+      for (const id in open) if (!Object.prototype.hasOwnProperty.call(firstOpen, id)) firstOpen[id] = open[id];
+    }
+    const items = [];
+    let sum = 0, replySum = 0;
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      const created = keyOf(post.createdAt, tzOffsetMin);
+      const cur = viewsOf(post);
+      const base = created && created >= baseDay ? 0
+        : Object.prototype.hasOwnProperty.call(firstOpen, post.id) ? firstOpen[post.id] : cur;
+      const gain = Math.max(0, cur - base);
+      if (!gain) continue;
+      items.push({ post, delta: gain, base, isOlder: !!(created && created < shiftDay(today, -(Math.max(1, days) - 1))) });
+      sum += gain;
+      if (kindOf(post) === 'reply') replySum += gain;
+    }
+    items.sort((a, b) => b.delta - a.delta || viewsOf(b.post) - viewsOf(a.post) || num(b.post.createdAt) - num(a.post.createdAt));
+    const coveredDays = Math.min(days, Math.max(1, Math.round((tsOf(today) - tsOf(baseDay)) / DAY) + 1));
+    return { items, sum, replySum, coveredDays, counts: countKinds(items), baseDay };
+  }
+
+  /** 逐小时波形：把 posts 的 createdAt 无直接小时曝光时用 earnings.meta.recent 的小时桶；这里只归一化输入 */
+  function hourlySeries(recent, day, tzOffsetMin) {
+    const buckets = [];
+    const rows = Array.isArray(recent) ? recent : [];
+    for (const r of rows) {
+      const ts = num(r && (r.ts || r.time || r.date));
+      if (!ts || keyOf(ts, tzOffsetMin) !== day) continue;
+      const d = new Date(ts + numOffset(tzOffsetMin) * 60000);
+      buckets.push({ hour: d.getUTCHours(), imp: num(r && (r.imp != null ? r.imp : r.views)) });
+    }
+    const byHour = new Array(24).fill(0);
+    buckets.forEach((b) => { byHour[b.hour] += b.imp; });
+    return byHour;
+  }
+
+  const api = {
+    keyOf, tsOf, shiftDay, kindOf, viewsOf, countKinds,
+    ensureSnapshot, snapKeys, todayBreakdown, publishedBreakdown, deltaBreakdown, hourlySeries
+  };
+  root.XAM = root.XAM || {};
+  root.XAM.ExposureCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
