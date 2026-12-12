@@ -8,7 +8,7 @@
 .as-launch svg,.as-avatar svg,.as-fly svg{display:block;width:100%;height:100%}
 .as-launch.is-hidden svg,.as-avatar.is-hidden svg{visibility:hidden}
 .as-fly{position:fixed;z-index:99999;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(37,99,235,.3))}
-.as-panel{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:rgba(15,23,42,.46);backdrop-filter:blur(4px)}
+.as-panel{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.46);backdrop-filter:blur(4px)}
 .as-panel[hidden]{display:none}
 .as-panel-hd{width:min(720px,100%);display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card,#fff);border-radius:16px 16px 0 0;border-bottom:1px solid var(--line)}
 .as-avatar{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,rgba(56,189,248,.18),rgba(37,99,235,.08))}
@@ -38,7 +38,7 @@ body.as-modal-open{overflow:hidden}
   .as-close{background:#1e293b}
 }
 @media (max-width:560px){
-  .as-panel{padding:10px;align-items:start}
+  .as-panel{padding:10px;justify-content:flex-start}
   .as-panel-hd,.as-panel-bd{width:100%;border-radius:14px}
   .as-panel-bd{max-height:82vh;border-radius:0 0 14px 14px}
   .as-invite{align-items:flex-start;gap:12px}
