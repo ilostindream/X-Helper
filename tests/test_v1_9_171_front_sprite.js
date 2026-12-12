@@ -1,4 +1,4 @@
-/* v1.9.171：X 前台 AI 小精灵与主动搭话 */
+/* v1.9.172：X 前台 AI 小精灵与主动搭话 */
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -12,18 +12,19 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 t('版本与文档同步', () => {
-  assert.strictEqual(VER, '1.9.171');
+  assert.strictEqual(VER, '1.9.172');
   assert.ok(read('README.md').includes('**当前版本 v' + VER + '**'));
   assert.ok(read('STORE.md').includes('x-helper-store-v' + VER + '.zip'));
   assert.ok(read('CHANGELOG.md').includes('## v' + VER));
   assert.ok(read('src/popup.js').includes("'v" + VER + "'"));
 });
 
-t('形象待命拿魔法棒，扫把只在飞行显示', () => {
-  assert.ok(C.SPRITE_SVG.includes('xf-wand'));
-  assert.ok(C.SPRITE_SVG.includes('xf-broom" style="display:none"'));
-  assert.ok(read('src/ai-sprite-front.css').includes('.xf-fly.is-flying .xf-broom{display:block!important}'));
-  assert.ok(read('src/ai-sprite-front.css').includes('.xf-fly.is-flying .xf-wand{display:none!important}'));
+t('形象使用本地动态图，扫把只在飞行显示', () => {
+  assert.ok(C.SPRITE_SVG.includes('ai-wizard.png'));
+  assert.ok(C.SPRITE_SVG.includes('class="xf-broom"'));
+  const css = read('src/ai-sprite-front.css');
+  assert.ok(css.includes('.xf-fly.is-flying .xf-broom{display:block!important}'));
+  assert.ok(css.includes('.as-fly.is-flying .xf-broom{display:block!important}'));
 });
 
 t('主动语录按上下文切换', () => {
@@ -83,9 +84,9 @@ t('前台精灵伏在面板边缘，待命与施法动画独立', () => {
   assert.ok(css.includes('.xf-fly.is-flying .xf-broom'));
 });
 
-t('待命拿魔法棒，扫把只在飞行时出现', () => {
-  assert.ok(C.SPRITE_SVG.includes('class="xf-wand"'));
-  assert.ok(C.SPRITE_SVG.includes('class="xf-broom" style="display:none"'));
+t('本地形象资源和飞行层接线完整', () => {
+  assert.strictEqual(C.SPRITE_ASSET, 'src/assets/ai-wizard.png');
+  assert.ok(C.SPRITE_SVG.includes('class="xf-face-img"'));
   assert.ok(read('src/ai-sprite.js').includes("className = 'as-fly is-flying'"));
 });
 

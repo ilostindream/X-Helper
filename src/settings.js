@@ -168,7 +168,7 @@
     replyReviewBatchLimit: 5,
     replyReviewIntervalMinutes: 60,
     replyReviewDailyLimit: 4,
-    // AI 小精灵前台常驻与主动搭话（v1.9.171）
+    // AI 小精灵前台常驻与主动搭话（v1.9.172）
     aiSpriteFront: true,
     aiSpriteQuotes: true,
     aiSpritePeekFreq: 'normal',

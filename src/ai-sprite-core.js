@@ -17,24 +17,20 @@
     low: { intervalMs: 60 * 60000, maxPerDay: 2 }
   };
 
-  // 原创“蓝色小丑骑士”：圆云朵身体、铃铛小丑帽、红鼻头与扫把，均为本项目自绘。
-  const SPRITE_SVG = '<svg viewBox="0 0 96 88" aria-hidden="true" focusable="false">' +
-    '<defs><linearGradient id="xamJesterBody" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="#bae6fd"/><stop offset=".55" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/>' +
-    '</linearGradient></defs>' +
-    '<g class="xf-broom" style="display:none"><path d="M18 71 74 25" stroke="#a16207" stroke-width="6" stroke-linecap="round"/>' +
-    '<path d="M8 65 19 82 38 68Z" fill="#d97706"/><path d="M10 78c13-8 26-8 38 2-13 7-27 7-38-2z" fill="#fbbf24"/></g>' +
-    '<path class="xf-body" d="M28 44c-10-2-14 8-8 16 3 4 8 5 12 5 1 7 8 12 17 11 8-1 12-6 13-12 8 1 14-5 13-13-1-7-7-11-13-11-3-10-12-16-21-13-7 2-11 8-13 17z" fill="url(#xamJesterBody)"/>' +
-    '<path d="M31 37c-7-7-15-6-17 1-2 6 4 11 13 12" fill="#7c3aed"/><circle cx="14" cy="39" r="5" fill="#fbbf24"/>' +
-    '<path d="M61 36c8-8 17-7 19 0 2 6-5 11-14 12" fill="#4f46e5"/><circle cx="80" cy="38" r="5" fill="#fbbf24"/>' +
-    '<ellipse class="xf-face" cx="48" cy="51" rx="21" ry="18" fill="#eff6ff"/>' +
-    '<ellipse class="xf-eye" cx="40" cy="47" rx="5" ry="6" fill="#fff"/><ellipse class="xf-eye" cx="57" cy="47" rx="5" ry="6" fill="#fff"/>' +
-    '<circle cx="41" cy="48" r="2.5" fill="#0f172a"/><circle cx="58" cy="48" r="2.5" fill="#0f172a"/>' +
-    '<circle class="xf-nose" cx="49" cy="56" r="5" fill="#f97316"/>' +
-    '<path d="M38 61q11 9 22 0" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>' +
-    '<g class="xf-wand"><path d="M68 61 84 37" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>' +
-    '<path d="M84 27l2.8 6.2 6.2 2.8-6.2 2.8L84 45l-2.8-6.2L75 36l6.2-2.8z" fill="#fde68a"/></g>' +
-    '<path class="xf-spark" d="M18 22l1.6 3.4 3.4 1.6-3.4 1.6L18 32l-1.6-3.4L13 27l3.4-1.6z" fill="#fde68a"/>' +
+  // 角色形象：本地 APNG 动态图；待命显示巫师小猫机器人，飞行时叠加扫把。
+  // 只引用扩展内资源，不发起网络请求。
+  const SPRITE_ASSET = 'src/assets/ai-wizard.png';
+  function spriteAssetUrl() {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) return chrome.runtime.getURL(SPRITE_ASSET);
+    } catch (e) {}
+    return SPRITE_ASSET;
+  }
+  const SPRITE_SVG = '<span class="xf-portrait"><img class="xf-face-img" src="' + spriteAssetUrl() + '" alt="" draggable="false"></span>' +
+    '<svg class="xf-broom" viewBox="0 0 96 88" aria-hidden="true" focusable="false" style="display:none">' +
+    '<path d="M18 71 74 25" stroke="#a16207" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M8 65 19 82 38 68Z" fill="#d97706"/>' +
+    '<path d="M10 78c13-8 26-8 38 2-13 7-27 7-38-2z" fill="#fbbf24"/>' +
     '</svg>';
 
   function normalizeTask(task) {
@@ -112,7 +108,7 @@
   }
 
   return {
-    TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, normalizeTask, cleanInput,
+    TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, SPRITE_ASSET, normalizeTask, cleanInput,
     buildPrompt, getPrompt, hasInput, dayKey, canQuote, markQuote, quoteFor
   };
 });
