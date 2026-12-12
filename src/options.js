@@ -2883,6 +2883,42 @@
       }
       box.innerHTML=html;
     }
+    /* v1.9.156：收益总览仪表盘——只读已同步的 daily/payouts，纯本地计算、零请求 */
+    function renderDash(m){
+      const box=$('earnDash'); if(!box)return;
+      const DC=window.XAM&&window.XAM.EarningsDashboardCore; if(!DC)return;
+      const cyc=EC.cycleInfo(Date.now());
+      const model=DC.dashboard((m&&m.daily)||null,(m&&m.payouts)||null,Date.now(),cyc);
+      if(!model.hasData&&!model.hasPayouts){
+        box.innerHTML='<div class="earn-note">'+t('还没有同步到收益数据。打开 X 的数据分析页与收益页，这里会显示累计到账、每期实发与曝光趋势；在此之前不编造任何数字。')+'</div>';return;
+      }
+      const usd=n=>'$'+Number(n).toFixed(2), pct=n=>(n>0?'+':'')+Math.round(n)+'%';
+      const trend=(n)=>n==null?'<span class="dash-flat">—</span>':'<span class="dash-'+(n>0?'up':'down')+'">'+pct(n)+'</span>';
+      let h='';
+      if(model.hasPayouts){
+        const bs=DC.bars(model.series);
+        h+='<div class="dash-hero"><div><div class="dash-lab">'+t('累计收益（实发到账）')+'</div><div class="dash-big">'+usd(model.totalPaid)+'</div>'+
+          '<div class="dash-sub">'+t('共 ')+model.payoutCount+t(' 期 · 最近一期 ')+model.lastPayout.date+' '+usd(model.lastPayout.amount)+t(' · 期均 ')+usd(model.avgPayout)+'</div></div></div>';
+        h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+'</div><div class="dash-bars">'+
+          bs.map(b=>'<div class="dash-bar-col" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+'</div></div>';
+      }
+      if(model.hasData){
+        const t7=model.last7, td=model.today, cv=model.cycleViews;
+        h+='<div class="dash-grid">';
+        h+='<div class="dash-cell"><div class="dash-lab">'+t('今日实时认证曝光')+'</div><b>'+fmt(td.impV)+'</b>'+trend(td.impVDeltaPct)+'<small>'+td.key+' · '+t('较前一日')+'</small></div>';
+        h+='<div class="dash-cell"><div class="dash-lab">'+t('近 7 天认证曝光')+'</div><b>'+fmt(t7.impV)+'</b>'+trend(t7.deltaPct)+'<small>'+t('日均 ')+fmt(t7.perDay)+' · '+t('较前 7 天')+'</small></div>';
+        h+='<div class="dash-cell"><div class="dash-lab">'+t('近 90 天认证浏览')+'</div><b>'+fmt(model.last90.impV)+'</b><span class="dash-flat">/ 500,000</span><small>'+t('资格门槛进度')+'</small></div>';
+        if(cv)h+='<div class="dash-cell"><div class="dash-lab">'+t('本周期认证曝光')+'</div><b>'+fmt(cv.impV)+'</b>'+(model.verifiedRatio!=null?'<span class="dash-flat">'+t('蓝V占比 ')+Math.round(model.verifiedRatio*100)+'%</span>':'')+'<small>'+t('距下次发放约 ')+cv.remainingDays+t(' 天')+'</small></div>';
+        h+='</div>';
+        if(licPro()){
+          const bands=EC.rpmBands((m&&m.daily)||{},(m&&m.payouts)||[]);
+          const pj=DC.projectCycle(model,bands,cyc);
+          if(pj)h+='<div class="dash-est" title="'+t('按你的 RPM 区间与近 7 天日均外推整期；仅为估算，不是实际到账。')+'"><span>'+t('整期预估（区间）')+'</span><b>'+usd(pj.lo)+' – '+usd(pj.hi)+'</b><small>'+t('中位 ')+usd(pj.mid)+' · '+t('已累计 ')+usd(pj.soFarMid)+(pj.extrapolated?' · '+t('含剩余天数外推'):'')+'</small></div>';
+        }
+        h+='<div class="earn-note">'+t('数据来源：本机自动同步的只读响应')+' · '+t('覆盖 ')+model.dayCount+t(' 天')+'（'+model.firstDay+' ~ '+model.lastDay+'）'+t(' · 实发为真实到账，预估为区间推算')+'</div>';
+      }
+      box.innerHTML=h;
+    }
     const MOODS=[t('稳步前进，一点点积累。'),t('小有收获，感谢每一位读者。'),t('冲刺达标中，目标就在前面。'),t('感谢关注，继续认真写。'),t('复盘一下最近的数据，调整方向。'),t('新目标已定，开始行动。'),t('记录一下当前进度。'),t('又一个里程碑，继续加油。')];
     function renderMeta(){
       try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{const m=r&&r.xam_earnings_sync_v1;
@@ -2892,6 +2928,8 @@
         if($('earnTimeline')&&m&&m.payouts&&m.payouts.length)$('earnTimeline').innerHTML='<b>'+t('打款时间线')+'</b>'+m.payouts.slice(0,8).map(x=>'<div class="earn-row"><span>'+x.date+'</span><b>$'+Number(x.amount).toFixed(2)+'</b></div>').join('');
         // v1.9.155：高级估算——区间校准 + 滚动扣减达标天数，纯函数、带算式浮层与降级说明
         if($('earnAdv'))renderAdv(m);
+        // v1.9.156：收益总览仪表盘（真实同步数据优先，不再是纯手填进度条）
+        if($('earnDash'))renderDash(m);
       });}catch(e){}
       if($('earnMoodText'))$('earnMoodText').textContent=MOODS[+$('earnMood').value]||'';
     }

@@ -510,3 +510,30 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
   .rv-item,.rv-draft{background:var(--card,#1c2026)}
   .rv-orig{background:rgba(29,155,240,.12)}
 }
+
+/* ===== v1.9.156 收益总览仪表盘（只读本机同步数据） ===== */
+.dash-wrap{display:flex;flex-direction:column;gap:14px}
+.dash-lab{font-size:11px;color:var(--tx2);letter-spacing:.02em;margin-bottom:4px}
+.dash-hero{display:flex;align-items:center;justify-content:space-between;padding:2px 0 6px}
+.dash-big{font-size:34px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.02em}
+.dash-sub{font-size:12px;color:var(--tx2);margin-top:5px}
+.dash-chart{padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.dash-bars{display:flex;align-items:flex-end;gap:8px;height:92px;margin-top:8px}
+.dash-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.dash-bar-col i{display:block;width:100%;max-width:36px;min-height:3px;background:linear-gradient(180deg,rgba(29,155,240,.95),rgba(29,155,240,.45));border-radius:5px 5px 2px 2px;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.dash-bar-col span{font-size:10px;color:var(--tx2);margin-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.dash-cell{padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:3px}
+.dash-cell b{font-size:21px;font-weight:750;color:var(--tx);font-variant-numeric:tabular-nums;line-height:1.2}
+.dash-cell small{font-size:11px;color:var(--tx2)}
+.dash-up,.dash-down,.dash-flat{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.dash-up{color:#e0245e}.dash-down{color:#00ba7c}.dash-flat{color:var(--tx2);font-weight:500}
+.dash-est{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;background:rgba(29,155,240,.08);border:1px solid rgba(29,155,240,.22);border-radius:12px}
+.dash-est>span{font-size:12px;color:var(--tx2)}
+.dash-est>b{font-size:18px;color:var(--blue-d);font-variant-numeric:tabular-nums}
+.dash-est>small{font-size:11px;color:var(--tx2);width:100%}
+@media (prefers-color-scheme: dark){
+  .dash-est{background:rgba(29,155,240,.14)}
+  .dash-cell,.dash-chart{background:rgba(255,255,255,.03)}
+}
+@media (prefers-reduced-motion: reduce){ .dash-bar-col i{transition:none} }
