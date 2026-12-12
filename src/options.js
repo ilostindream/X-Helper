@@ -2878,6 +2878,69 @@
     function renderDash(m){
       const box=$('earnDash'); if(!box)return;
       const DC=window.XAM&&window.XAM.EarningsDashboardCore; if(!DC)return;
+      /* v1.9.160：预估明细卡——整期预估/目前已赚/区间/曝光期/预计整期曝光分层列出，
+         并附三步算式浮层。所有数字都可从「本期已同步曝光 + 往期实发」逐项对回，不套固定系数。 */
+      function estCardHtml(ee){
+        const row=(lab,val,strong)=>'<div class="dash-ec-row"'+(strong?' data-strong="1"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
+        const rate=n=>'$'+Number(n).toFixed(3);
+        const pctv=ee.days?Math.min(100,ee.covered/ee.days*100):0;
+        const head='<div class="dash-estcard-hd"><b>'+t('预估明细')+'</b></div>';
+        if(ee.method==='history'){
+          return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
+            row(t('估算方式'),t('历史到账中位数'))+
+            row(t('下次预估'),'~'+usd(ee.est.mid),true)+
+            row(t('区间'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi))+
+            '</div><div class="dash-estnote">'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+'</div></div>';
+        }
+        if(ee.method!=='rpm'){
+          return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
+            row(t('估算方式'),t('暂无依据'))+
+            '</div><div class="dash-estnote">'+t('打开 X 收益页同步历史到账，再用数据分析页同步逐日曝光，即可用你自己的实发反算单价并预估本期。')+'</div></div>';
+        }
+        const c=DC.estimateCalc(ee);
+        const modeNote=ee.projected
+          ? t('按本期目前日均曝光推算整期，估算仅供参考。')
+          : t('按本期蓝V曝光与历史单价估算，仅供参考。');
+        let calc='';
+        if(c){
+          calc='<div class="dash-calc" hidden>'+
+            '<div class="dash-calc-f">'+t('预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000')+'</div>'+
+            '<div class="dash-calc-s"><div class="dash-calc-t">1 · '+t('算单价：最近 ')+c.samples.length+t(' 期发放 ÷ 对应蓝V曝光')+'</div>'+
+            c.samples.map(s=>'<div class="dash-calc-r"><span>'+s.date+' '+t('发放')+' <i>'+s.from+' ~ '+DC.addDays(s.to,-1)+' '+t('蓝V曝光')+(s.covered<s.days?'（'+t('按已同步 ')+s.covered+t(' 天推算）'):'')+'</i></span><b>'+usd(s.amount)+' ÷ '+fmt(s.impV)+'</b></div>').join('')+
+            '<div class="dash-calc-r sum"><span>'+t('合计 ')+(c.totalAmount!=null?usd(c.totalAmount):'—')+' ÷ '+fmt(c.totalImpV)+' × 1000</span><b>'+t('每千次 ')+rate(c.rateMid)+'</b></div>'+
+          '</div>'+
+          '<div class="dash-calc-s"><div class="dash-calc-t">2 · '+t('本期蓝V曝光')+'（'+ee.from+' ~ '+ee.toDisplay+t('，周二截止）')+'</div>'+
+            (c.projected
+              ? '<div class="dash-calc-r"><span>'+t('本期已统计 ')+c.covered+t(' 天')+'</span><b>'+fmt(c.impV)+'</b></div>'+
+                '<div class="dash-calc-r"><span>'+t('日均 ')+fmt(c.perDay)+' × '+c.days+t(' 天，预计整期')+'</span><b>≈ '+fmt(c.projectedImpV)+'</b></div>'
+              : '<div class="dash-calc-r"><span>'+c.days+t(' 天合计')+'</span><b>'+fmt(c.impV)+'</b></div>')+
+          '</div>'+
+          '<div class="dash-calc-s"><div class="dash-calc-t">3 · '+t('相乘得出预估')+'</div>'+
+            '<div class="dash-calc-r sum"><span>'+fmt(c.usedImpV)+' × '+rate(c.rateMid)+' ÷ 1000</span><b>≈ '+usd(c.est.mid)+'</b></div>'+
+            (c.soFar!=null?'<div class="dash-calc-r"><span>'+t('其中目前已赚')+'</span><b>≈ '+usd(c.soFar)+'</b></div>':'')+
+            (c.rangeFromRates?'<div class="dash-calc-r"><span>'+t('按各期单价最低/最高算的区间')+'</span><b>'+usd(c.est.lo)+' ～ '+usd(c.est.hi)+'</b></div>':'')+
+          '</div>'+
+          '<div class="dash-calc-n">'+t('每期只算发放日前那个周二截止的 14 天蓝V曝光；X 的数据通常晚 1–2 天更新。估算仅供参考，以 X 实际发放为准。')+'</div>'+
+          '</div>';
+        }
+        return '<div class="dash-estcard">'+
+          '<div class="dash-estcard-hd"><b>'+ee.payDate+' · '+t('下次发放 · 预估')+'</b>'+
+            (c?'<button type="button" class="dash-q" data-est-toggle aria-expanded="false">'+t('预估怎么算的')+' ?</button>':'')+'</div>'+
+          '<div class="dash-estcard-rows">'+
+            row(t('整期预估'),'~'+usd(ee.est.mid),true)+
+            (ee.soFar!=null&&ee.projected?row(t('目前已赚'),'~'+usd(ee.soFar),true):'')+
+            row(t('区间'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi)+' <i>'+(c&&c.rangeFromRates?t('按各期单价最低/最高'):t('单期样本参考区间'))+'</i>')+
+            row(t('对应曝光期'),ee.from+' ~ '+ee.toDisplay)+
+            row(t('本期蓝V曝光'),compact(ee.impV))+
+            (ee.projected?row(t('预计整期曝光'),compact(ee.projectedImpV)):'')+
+            row(t('本期日均蓝V曝光'),ee.perDay!=null?fmt(ee.perDay):'—')+
+          '</div>'+
+          '<div class="dash-estbar"><i style="width:'+pctv+'%"></i></div>'+
+          '<div class="dash-estnote">'+t('已统计 ')+ee.covered+' / '+ee.days+t(' 天')+' · '+modeNote+
+            (ee.payDateSource==='official'?' · '+t('发放日来自 X 收益页'):' · '+t('发放日按 14 天周期推断'))+
+            (ee.confidence==='low'?' · '+t('仅 ')+ee.covered+t(' 天数据，估算波动较大'):'')+'</div>'+
+          calc+'</div>';
+      }
       const cyc=EC.cycleInfo(Date.now());
       const model=DC.dashboard((m&&m.daily)||null,(m&&m.payouts)||null,Date.now(),cyc);
       if(!model.hasData&&!model.hasPayouts){
@@ -2890,14 +2953,14 @@
       const bands=EC.rpmBands(daily,pays);
       const fb=EC.historyFallbackEst(pays);
       // v1.9.157：按原扩展口径用「本期计曝光窗口」估算，并给出明细
-      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,model.last7&&model.last7.perDay);
+      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,model.last7&&model.last7.perDay,m&&m.nextPayoutDate);
       const cv=model.cycleViews;
       const compact=n=>n==null?'—':(n>=10000?(n/10000).toFixed(1)+t('万'):Math.round(n).toLocaleString());
       let hero='<div class="dash-hero3">';
       // ① 下次预估
       if(ee.method==='rpm'){
         hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
-          '<div class="dash-sub">'+t('区间 ')+usd(ee.est.lo)+' – '+usd(ee.est.hi)+(ee.projected?' · '+t('含未到天数按日均补全'):'')+'</div></div>';
+          '<div class="dash-sub">'+t('整期预估 · 明细见下方')+'</div></div>';
       }else if(ee.method==='history'){
         hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
           '<div class="dash-sub">'+t('历史到账中位数参考，非本期单价校准')+'</div></div>';
@@ -2928,13 +2991,8 @@
           '<div class="dash-sub">'+t('已统计 ')+ee.covered+' / '+ee.days+t(' 天')+(ee.projected?' · '+t('未到天数按已有日均补全'):'')+'</div>'+
           '<div class="earn-note">'+t('蓝V曝光即认证用户带来的曝光，与收益直接相关。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新，故最后几天可能为空。')+'</div></div>';
       }
-      // 估算口径说明（算式浮层）
-      const estNote=ee.method==='rpm'
-        ? '<div class="dash-est" title="'+t('按你的 RPM 区间与本期窗口日均补全整期；仅为估算，不是实际到账。')+'"><span>'+t('整期预估（区间）')+'</span><b>'+usd(ee.est.lo)+' – '+usd(ee.est.hi)+'</b><small>'+t('中位 ')+usd(ee.est.mid)+' · '+t('已累计 ')+usd(ee.soFar||0)+(ee.projected?' · '+t('含未到天数按日均补全'):'')+'</small></div>'
-        : ee.method==='history'
-          ? '<div class="dash-est"><span>'+t('估算方式')+'</span><b>'+t('历史到账中位数')+'</b><small>'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+'</small></div>'
-          : '<div class="dash-est"><span>'+t('估算方式')+'</span><b>'+t('暂无依据')+'</b><small>'+t('打开 X 收益页同步历史到账，再用数据分析页同步逐日曝光，即可用你自己的实发反算单价并预估本期。')+'</small></div>';
-      h+=estNote;
+      // v1.9.160：分层预估明细卡 + 三步算式浮层（替代原先一行小条）
+      h+=estCardHtml(ee);
       if(model.hasPayouts){
         const bs=DC.bars(model.series);
         h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+'</div><div class="dash-bars">'+
@@ -2951,6 +3009,12 @@
         h+='<div class="earn-note">'+t('数据来源：本机自动同步的只读响应')+' · '+t('覆盖 ')+model.dayCount+t(' 天')+'（'+model.firstDay+' ~ '+model.lastDay+'）'+t(' · 实发为真实到账，预估为区间推算')+'</div>';
       }
       box.innerHTML=h;
+      const q=box.querySelector('[data-est-toggle]');
+      if(q)q.addEventListener('click',()=>{
+        const c=box.querySelector('.dash-calc'); if(!c)return;
+        const open=q.getAttribute('aria-expanded')==='true';
+        q.setAttribute('aria-expanded',open?'false':'true'); c.hidden=open;
+      });
     }
     function renderMeta(){
       try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{const m=r&&r.xam_earnings_sync_v1;

@@ -194,14 +194,17 @@
       usedImpV = r.sum + (r.days - r.covered) * perDay;
       projected = true;
     }
-    const est = rpm && usedImpV > 0 ? {
-      mid: (usedImpV * rpm.mid) / 1000,
-      lo: (usedImpV * rpm.lo) / 1000,
-      hi: (usedImpV * rpm.hi) / 1000,
+    // 算式基数与「预计整期曝光」统一取整，避免展示金额与算式对不上
+    const baseImpV = projected ? Math.round(usedImpV) : r.sum;
+    const est = rpm && baseImpV > 0 ? {
+      mid: (baseImpV * rpm.mid) / 1000,
+      lo: (baseImpV * rpm.lo) / 1000,
+      hi: (baseImpV * rpm.hi) / 1000,
     } : null;
     return {
       from: w.from, to: w.to, impV: r.sum, imp: rt.sum,
-      projectedImpV: projected ? Math.round(usedImpV) : r.sum,
+      projectedImpV: baseImpV, usedImpV: baseImpV,
+      remainingDays: Math.max(0, r.days - r.covered),
       projected, perDay, covered: r.covered, days: r.days, lastKey: r.lastKey,
       est, soFar: rpm && r.sum > 0 ? (r.sum * rpm.mid) / 1000 : null,
     };
@@ -215,31 +218,79 @@
    * @param {object} bands  EC.rpmBands()（个人 RPM 区间）或 null
    * @param {object} fallback EC.historyFallbackEst(payouts) 或 null
    * @param {number} fallbackPerDay 近 7 天日均认证曝光
+   * @param {string} [officialNextPayDate] X 收益页给出的下次发放日（优先于 14 天步进推断）
    */
-  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay) {
+  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate) {
     const rows = dailyRows(daily), pays = payoutRows(payouts);
     const today = new Date(finite(nowMs) == null ? Date.now() : nowMs).toISOString().slice(0, 10);
     const out = { hasWindow: false, payDate: null, from: null, to: null, toDisplay: null,
       impV: null, imp: null, ratio: null, perDay: null, covered: 0, days: 0,
-      lastKey: null, projected: false, est: null, soFar: null, method: 'none' };
+      remainingDays: 0, projectedImpV: null, usedImpV: null,
+      lastKey: null, projected: false, est: null, soFar: null, method: 'none',
+      rateMid: null, rateLo: null, rateHi: null, rateSamples: 0, rateMode: null,
+      rangeFromRates: false, totalAmount: null, totalImpV: null,
+      samples: [], confidence: 'none', payDateSource: null };
     if (!pays.length) return out;
-    const w = currentWindow(pays[0].date, today);
+    // 优先采用 X 收益页给出的官方下次发放日；它过期/异常时才退回「最近发放日 + 14 天步进」推断
+    const off = String(officialNextPayDate || '');
+    const w = /^\d{4}-\d{2}-\d{2}$/.test(off) && off > pays[0].date && off >= today
+      ? Object.assign({}, cycleWindow(off), { payDate: off, source: 'official' })
+      : (function () { const cw = currentWindow(pays[0].date, today); return cw ? Object.assign({}, cw, { source: 'inferred' }) : null; })();
     if (!w) return out;
     const ew = estimateWindow(rows, w, bands, fallbackPerDay, true);
     out.hasWindow = true;
     out.payDate = w.payDate; out.from = w.from; out.to = w.to; out.toDisplay = addDays(w.to, -1);
+    out.payDateSource = w.source;
     out.impV = ew.impV; out.imp = ew.imp;
     out.ratio = ew.imp > 0 ? ew.impV / ew.imp : null;
     out.perDay = ew.perDay > 0 ? ew.perDay : null;
     out.covered = ew.covered; out.days = ew.days; out.lastKey = ew.lastKey;
+    out.remainingDays = ew.remainingDays;
+    out.projectedImpV = ew.projectedImpV; out.usedImpV = ew.usedImpV;
     out.projected = ew.projected; out.soFar = ew.soFar;
-    if (ew.est) { out.est = ew.est; out.method = 'rpm'; }
-    else if (fallback && finite(fallback.mid) != null && fallback.mid > 0) {
+    // 数据置信度只描述「本期已统计天数」，不冒充精度、不编造误差范围
+    out.confidence = ew.covered >= ew.days && ew.days > 0 ? 'full'
+      : ew.covered >= 4 ? 'ok' : ew.covered > 0 ? 'low' : 'none';
+    if (bands && finite(bands.mid) != null) {
+      out.rateMid = bands.mid;
+      out.rateLo = finite(bands.lo) != null ? bands.lo : null;
+      out.rateHi = finite(bands.hi) != null ? bands.hi : null;
+      out.rateMode = bands.mode || null;
+      out.samples = Array.isArray(bands.samples) ? bands.samples.slice() : [];
+      out.rateSamples = out.samples.length;
+      out.totalAmount = finite(bands.totalAmount) != null ? bands.totalAmount : null;
+      out.totalImpV = finite(bands.totalImpV) != null ? bands.totalImpV : null;
+    }
+    if (ew.est) {
+      out.est = ew.est; out.method = 'rpm';
+      // 区间只有「≥2 期各自单价的 min/max」才算客观区间；单期 ±25% 是参考值，不冒充
+      out.rangeFromRates = out.rateSamples >= 2;
+    } else if (fallback && finite(fallback.mid) != null && fallback.mid > 0) {
       out.est = { mid: fallback.mid, lo: finite(fallback.lo) != null ? fallback.lo : null,
         hi: finite(fallback.hi) != null ? fallback.hi : null };
       out.method = 'history';
     }
     return out;
+  }
+
+  /**
+   * 三步算式所需的结构化数值（纯函数，不含文案，便于三语界面与测试复用）。
+   * 只在 method='rpm' 时有值；其余情况返回 null，由界面明确说明缺什么。
+   */
+  function estimateCalc(ee) {
+    if (!ee || ee.method !== 'rpm' || !ee.est) return null;
+    return {
+      samples: (ee.samples || []).map((s) => ({
+        date: s.date, from: s.from, to: s.to, amount: s.amount,
+        impV: s.impV, covered: s.covered, days: s.days, rpm: s.rpm,
+      })),
+      totalAmount: ee.totalAmount, totalImpV: ee.totalImpV,
+      rateMid: ee.rateMid, rateLo: ee.rateLo, rateHi: ee.rateHi,
+      covered: ee.covered, days: ee.days, perDay: ee.perDay,
+      impV: ee.impV, usedImpV: ee.usedImpV, projectedImpV: ee.projectedImpV,
+      projected: ee.projected, est: ee.est, soFar: ee.soFar,
+      rangeFromRates: ee.rangeFromRates, confidence: ee.confidence,
+    };
   }
 
   /**
@@ -289,7 +340,7 @@
   }
 
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
-    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, bars, DAY };
+    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;
