@@ -2554,7 +2554,7 @@
         text = t('✅ Pro 已激活：终身版，永不过期'); cls = 'is-ok';
       } else if (st.status === 'pro') {
         const days = Math.max(0, Math.ceil((st.exp - Date.now()) / 86400000));
-        text = t('✅ Pro 已激活：年付，到期日 ') + new Date(st.exp).toLocaleDateString() +
+        text = t('✅ Pro 已激活：到期日 ') + new Date(st.exp).toLocaleDateString() +
           t('（还剩 ') + days + t(' 天）') + (days <= 7 ? t('，记得续费') : '');
         cls = days <= 7 ? 'is-warn' : 'is-ok';
       } else if (st.status === 'expired') {

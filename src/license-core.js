@@ -2,8 +2,8 @@
  *
  * 离线签名密钥，验证全程本地完成，零网络请求、零数据上传（见 docs/MONETIZATION.md §3）。
  * 密钥格式：XH1.<base64url(payload JSON)>.<base64url(Ed25519 签名)>
- *   payload = { v:1, plan:'pro', kind:'annual'|'lifetime', iat, exp, id }
- *   iat/exp 毫秒时间戳；lifetime 的 exp 为 null。签名对象是 ASCII 串 "XH1.<payload段>"。
+ *   payload = { v:1, plan:'pro', kind:'monthly'|'quarterly'|'annual'|'lifetime', iat, exp, id }
+ *   iat/exp 毫秒时间戳；lifetime（已停售，仅作者自用钥）的 exp 为 null。签名对象是 ASCII 串 "XH1.<payload段>"。
  * 私钥只在开发者本机签发工具里（仓库外），扩展只内置公钥。
  *
  * 验签用纯 JS BigInt 实现 Ed25519（WebCrypto 的 Ed25519 要 Chrome 137+，
@@ -37,7 +37,7 @@
   }
   // 锁标引导文案一处实现、各门控点复用：说明是什么、去哪解锁，不静默失效。
   function lockText(featureName) {
-    return tt('🔒 「') + featureName + tt('」是 Pro 功能。在设置页「注册许可」里输入密钥即可解锁（年付 ¥88/$15 · 终身 ¥288/$49）。');
+    return tt('🔒 「') + featureName + tt('」是 Pro 功能。在设置页「注册许可」里输入密钥即可解锁（月付 ¥18/$3.9 · 季付 ¥45/$9.9 · 年付 ¥128/$29）。');
   }
 
   /* ---------- base64url / 字节工具 ---------- */
@@ -177,9 +177,9 @@
     try { payload = JSON.parse(utf8Decode(b64urlDecode(parts[1]))); }
     catch (e) { return null; }
     if (!payload || payload.v !== 1 || payload.plan !== 'pro') return null;
-    if (payload.kind !== 'annual' && payload.kind !== 'lifetime') return null;
+    if (['monthly','quarterly','annual','lifetime'].indexOf(payload.kind) < 0) return null;
     if (typeof payload.iat !== 'number') return null;
-    if (payload.kind === 'annual' && typeof payload.exp !== 'number') return null;
+    if (payload.kind !== 'lifetime' && typeof payload.exp !== 'number') return null;
     if (payload.kind === 'lifetime' && payload.exp !== null) return null;
     return { payload: payload, head: parts[0] + '.' + parts[1], sigPart: parts[2] };
   }
