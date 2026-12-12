@@ -2227,6 +2227,17 @@
  "· 预估模式精细口径：整期预估/": "· Refined estimate: full-period /",
  "  目前已赚/区间/对应曝光期": "  earned / range / views window",
  "  /预计整期曝光 + 三步算式": "  / projected views + 3-step math",
+ "历史到账参考": "Historical payouts (reference)",
+ "历史到账范围": "Historical payout range",
+ "在分析页选 3 个月同步后可改为按曝光单价预估": "Set Analytics to 3 months to switch to a per-view estimate",
+ "在分析页选 3 个月可补齐完整数据。": "Set Analytics to 3 months for complete data.",
+ "打开数据分析页，时间范围选 3 个月": "Open Analytics and set the range to 3 months",
+ "什么都不用填，插件自动读取逐日曝光；3 个月范围才能反算往期每千次单价": "No typing needed; daily views sync automatically. A 3-month range is required to back-calculate past per-1K rates",
+ "爆款势能": "Viral Score",
+ "按每小时浏览与互动结构估算": "Estimated from hourly views & engagement mix",
+ "· 悬停卡换卡片式布局：头部/": "· Card-style hover layout: header /",
+ "  势能进度条/三列数值网格；": "  score bar / 3-column grid;",
+ "  预估改为按曝光单价校准": "  estimate now uses per-view rate",
 };
   var JA = {
  "创作者收益": "クリエイター収益",
@@ -4445,6 +4456,17 @@
  "· 预估模式精细口径：整期预估/": "· 推定を精緻化：期全体/",
  "  目前已赚/区间/对应曝光期": "  獲得額/レンジ/集計期間",
  "  /预计整期曝光 + 三步算式": "  / 推定インプレッション＋3段の算式",
+ "历史到账参考": "過去の入金（参考）",
+ "历史到账范围": "過去の入金レンジ",
+ "在分析页选 3 个月同步后可改为按曝光单价预估": "分析ページで3か月にすると単価ベースの推定に切り替わります",
+ "在分析页选 3 个月可补齐完整数据。": "分析ページで3か月を選ぶと完全なデータが揃います。",
+ "打开数据分析页，时间范围选 3 个月": "分析ページを開き、期間を3か月に設定",
+ "什么都不用填，插件自动读取逐日曝光；3 个月范围才能反算往期每千次单价": "入力不要で日次インプレッションを自動取得。過去の1000回あたり単価の逆算には3か月の期間が必要です",
+ "爆款势能": "バズ勢いスコア",
+ "按每小时浏览与互动结构估算": "1時間あたり表示とエンゲージ構成から推定",
+ "· 悬停卡换卡片式布局：头部/": "· ホバーカードをカード型に：ヘッダー/",
+ "  势能进度条/三列数值网格；": "  スコアバー/3列グリッド；",
+ "  预估改为按曝光单价校准": "  推定は表示単価で校正",
 };
   function resolveLang(setting, navLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;

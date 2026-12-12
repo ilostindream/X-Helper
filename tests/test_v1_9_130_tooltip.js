@@ -18,11 +18,11 @@ const content = read('src/content.js');
 const lens = read('src/follower-lens.js');
 const manifest = JSON.parse(read('manifest.json'));
 
-// 统一规范
-ok(core.includes('font:13px/1.5'), '正文 13px/1.5');
-ok(core.includes('padding:10px 12px'), '内边距 10/12');
-ok(core.includes('border-radius:12px'), '圆角 12');
-ok(core.includes('box-shadow:0 4px 18px rgba(0,0,0,.22)'), '统一阴影');
+// 统一规范（v1.9.161 卡片式布局：字体/内边距/圆角/阴影按新视觉规范）
+ok(core.includes('font:12.5px/1.4'), '正文 12.5px/1.4');
+ok(core.includes('padding:12px'), '内边距 12');
+ok(core.includes('border-radius:14px'), '圆角 14');
+ok(core.includes('box-shadow:0 12px 32px rgba(0,0,0,.20)'), '统一阴影');
 ok(core.includes('#16181c') && core.includes('data-theme="dark"'), '深色适配');
 ok(core.includes('role\', \'tooltip\'') || core.includes("role', 'tooltip'"), 'role=tooltip');
 ok(core.includes('aria-describedby'), 'aria-describedby');

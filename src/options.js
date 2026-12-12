@@ -2864,7 +2864,7 @@
           '<div class="earn-note">'+t('中位单价 $')+bands.mid.toFixed(3)+' · '+t('校准样本 ')+bands.samples.length+t(' 期 · ')+mode+'</div>';
       }else{
         const fb=EC.historyFallbackEst(payouts);
-        html+='<div class="earn-note">'+t('近 14 天认证浏览覆盖不足，RPM 暂不估算')+(fb?t('；近 3 期到账中位数约 $')+fb.mid.toFixed(2):'')+t('（仅作区间参考，非单价校准）。')+'</div>';
+        html+='<div class="earn-note">'+t('近 14 天认证浏览覆盖不足，RPM 暂不估算')+(fb?t('；近 3 期到账中位数约 $')+fb.mid.toFixed(2):'')+t('（仅作区间参考，非单价校准）。')+t('在分析页选 3 个月可补齐完整数据。')+'</div>';
       }
       if(eta){
         html+='<div class="earn-row" title="'+t('按最近 7 天日均新增，同时扣掉每天滚出 90 天窗口的旧浏览，线性外推至 50 万。')+'"><span>'+t('预计达标（滚动扣减）')+'</span><b>'+(eta.days===0?t('已达标'):eta.days+t(' 天'))+'</b></div>'+
@@ -2888,9 +2888,9 @@
         if(ee.method==='history'){
           return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
             row(t('估算方式'),t('历史到账中位数'))+
-            row(t('下次预估'),'~'+usd(ee.est.mid),true)+
-            row(t('区间'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi))+
-            '</div><div class="dash-estnote">'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+'</div></div>';
+            row(t('历史到账参考'),'~'+usd(ee.est.mid),true)+
+            row(t('历史到账范围'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi))+
+            '</div><div class="dash-estnote">'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+' '+t('在分析页选 3 个月同步后可改为按曝光单价预估')+'</div></div>';
         }
         if(ee.method!=='rpm'){
           return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
@@ -2962,8 +2962,8 @@
         hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
           '<div class="dash-sub">'+t('整期预估 · 明细见下方')+'</div></div>';
       }else if(ee.method==='history'){
-        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
-          '<div class="dash-sub">'+t('历史到账中位数参考，非本期单价校准')+'</div></div>';
+        hero+='<div class="dash-h"><div class="dash-lab">'+t('历史到账参考')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
+          '<div class="dash-sub">'+t('在分析页选 3 个月同步后可改为按曝光单价预估')+'</div></div>';
       }else{
         hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">—</div>'+
           '<div class="dash-sub">'+t('同步收益页历史到账后可估算，绝不套固定系数')+'</div></div>';

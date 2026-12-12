@@ -824,7 +824,7 @@
       if (showYst) rows.push([t('昨日原创'), ystTxt + (yst === null ? '' : t(' 条'))]);
     }
     const note = t('你在时间线里刷到的，非该账号全站发帖数');
-    return { title: '@' + h, rows: rows.map((kv) => [kv[0], escBadge(kv[1])]), note: note };
+    return { layout: 'card', title: '@' + h, headline: '@' + h, rows: rows.map((kv) => [kv[0], escBadge(kv[1])]), note: note };
   }
   function showBadgeTip(badge) {
     const h = badge.dataset.handle;
@@ -1293,14 +1293,19 @@
     const tier = heatTier(vph);
     const sc = heatScore(d, vph);
     const num = (x) => (typeof x === 'number' ? fmtFans(x) : '—');
+    const nn = (x) => (typeof x === 'number' ? x : 0);
+    const engRate = d.v > 0 ? ((nn(d.l) + nn(d.rt) + nn(d.rp) + nn(d.bm)) / d.v * 100).toFixed(1) + '%' : '—';
     globalThis.XAM?.tooltip?.show(anchor, {
-      title: t(tier.name),
-      titleAccent: sc === null ? '—' : sc + '/100',
-      accentColor: tier.color,
+      layout: 'card',
+      headline: fmtVph(vph) + '/h',
+      pill: t(tier.name),
+      markColor: tier.color ? tier.color + '33' : null,
+      mood: t('按每小时浏览与互动结构估算'),
+      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc },
       rows: [
         [t('浏览'), num(d.v)], [t('点赞'), num(d.l)],
         [t('转推'), num(d.rt)], [t('回复'), num(d.rp)],
-        [t('书签'), num(d.bm)], [t('速度'), fmtVph(vph) + '/h']
+        [t('书签'), num(d.bm)], [t('互动率'), engRate]
       ],
       note: t('发布于 ') + new Date(d.ts).toLocaleString(uiLocale())
     });

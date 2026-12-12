@@ -453,7 +453,7 @@
     }
     const rel = (u.followedBy && u.iFollow) ? t('互相关注') : u.followedBy ? t('TA 关注了你') : u.iFollow ? t('你关注了 TA') : '';
     if (rel) rows.push([t('关系'), rel]);
-    return { title: '@' + handle, rows: rows };
+    return { layout: 'card', headline: '@' + handle, rows: rows };
   }
   function showTip(badge) {
     if (!S || !S.flHoverCard) return;

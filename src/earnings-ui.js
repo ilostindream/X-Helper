@@ -11,11 +11,30 @@
   const KEY = 'xam_earnings_v1';
   const META = 'xam_earnings_sync_v1';
 
+  /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 180 天。
+   *  分析页每次只给当前所选时间范围，覆盖式写入会让历史期窗口永远凑不满 14 天。 */
+  function mergeDaily(oldDaily, newDaily) {
+    const out = Object.assign({}, oldDaily || {});
+    const cutoff = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+    if (newDaily && typeof newDaily === 'object') {
+      for (const [k, v] of Object.entries(newDaily)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object' || k < cutoff) continue;
+        out[k] = v;
+      }
+    }
+    for (const k of Object.keys(out)) if (k < cutoff) delete out[k];
+    return out;
+  }
+
   function store(patch, meta) {
     try {
       chrome.storage.local.get([KEY, META], (r) => {
         const cur = (r && r[KEY]) || {};
-        const m = Object.assign({}, (r && r[META]) || {}, meta || {}, { updatedAt: Date.now() });
+        const prev = (r && r[META]) || {};
+        const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
+        if (meta && Object.prototype.hasOwnProperty.call(meta, 'daily')) {
+          m.daily = mergeDaily(prev.daily, meta.daily);
+        }
         chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m });
       });
     } catch (e) {}

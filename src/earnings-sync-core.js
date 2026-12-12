@@ -26,9 +26,12 @@
     if (!host) return null;
     const list = pick(host, ['current_time_series', 'currentTimeSeries']);
     const daily = {};
+    let minTs = Infinity, maxTs = -Infinity;
     for (const p of list) {
       const ts = num(p && p.timestamp);
       if (ts == null) continue;
+      if (ts < minTs) minTs = ts;
+      if (ts > maxTs) maxTs = ts;
       const type = pick(p, ['engagement_type', 'engagementType']);
       if (type && type !== 'Displayed') continue;
       const d = dayKey(ts < 1e12 ? ts * 1000 : ts);
@@ -37,6 +40,17 @@
       day.imp += c;
       const v = pick(p, ['is_engaging_user_verified', 'isEngagingUserVerified']);
       if (v === true || String(v) === 'true') day.impV += c;
+    }
+    // 范围内没有曝光记录的日子也记为 0，表示「已知为 0」而不是「缺数据」。
+    // 否则 covered 只数有曝光的天，14 天全覆盖的 RPM 精确校准永远命中不了，
+    // 会一路降级到「历史到账中位数」这种与本期曝光无关的粗估。
+    if (Number.isFinite(minTs) && Number.isFinite(maxTs)) {
+      const from = minTs < 1e12 ? minTs * 1000 : minTs;
+      const to = maxTs < 1e12 ? maxTs * 1000 : maxTs;
+      for (let t = from; t <= to; t += DAY) {
+        const d = dayKey(t);
+        if (!daily[d]) daily[d] = { imp: 0, impV: 0 };
+      }
     }
     if (!Object.keys(daily).length) return null;
     const vf = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));

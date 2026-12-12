@@ -35,8 +35,35 @@
   window.__xamTooltipCore = true;
 
   const CSS = `
-#xam-tt { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:340px; padding:10px 12px; border-radius:12px; font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 4px 18px rgba(0,0,0,.22); background:#fff; color:#0f1419; border:1px solid rgba(113,118,123,.3); }
-#xam-tt[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:rgba(113,118,123,.5); }
+#xam-tt { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:340px; width:274px; padding:12px; border-radius:14px; font:12.5px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 12px 32px rgba(0,0,0,.20), 0 0 0 1px rgba(0,0,0,.04); background:#fff; color:#0f1419; border:1px solid #eff3f4; box-sizing:border-box; animation:xam-tt-in .14s cubic-bezier(.2,.8,.2,1); }
+@keyframes xam-tt-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
+#xam-tt[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:#2f3336; box-shadow:0 14px 36px rgba(0,0,0,.55); }
+#xam-tt .xam-tt-head { display:flex; align-items:center; gap:9px; margin-bottom:10px; }
+#xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:#eff3f4; }
+#xam-tt[data-theme="dark"] .xam-tt-mark { background:#202327; }
+#xam-tt .xam-tt-main { flex:1; min-width:0; }
+#xam-tt .xam-tt-vel-row { display:flex; align-items:center; gap:6px; }
+#xam-tt .xam-tt-vel { font-size:18px; font-weight:800; letter-spacing:-.3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#xam-tt .xam-tt-pill { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:#eff3f4; color:#536471; flex:none; }
+#xam-tt[data-theme="dark"] .xam-tt-pill { background:#202327; color:#8b98a5; }
+#xam-tt .xam-tt-mood { font-size:11.5px; color:#536471; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#xam-tt[data-theme="dark"] .xam-tt-mood { color:#8b98a5; }
+#xam-tt .xam-tt-score { padding:8px 9px; border-radius:10px; background:#f7f9f9; border:1px solid #eff3f4; margin-bottom:9px; }
+#xam-tt[data-theme="dark"] .xam-tt-score { background:#202327; border-color:#2f3336; }
+#xam-tt .xam-tt-score-top { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:5px; }
+#xam-tt .xam-tt-score-top span { color:#536471; font-weight:600; }
+#xam-tt .xam-tt-score-top b { font-weight:800; font-variant-numeric:tabular-nums; }
+#xam-tt .xam-tt-bar { height:5px; border-radius:999px; background:rgba(15,20,25,.07); overflow:hidden; }
+#xam-tt[data-theme="dark"] .xam-tt-bar { background:rgba(255,255,255,.1); }
+#xam-tt .xam-tt-bar i { display:block; height:100%; border-radius:999px; background:#1d9bf0; }
+#xam-tt .xam-tt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:9px; }
+#xam-tt .xam-tt-cell { padding:5px 6px; border-radius:8px; background:#f7f9f9; border:1px solid #eff3f4; display:flex; flex-direction:column; gap:1px; min-width:0; }
+#xam-tt[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
+#xam-tt .xam-tt-k { font-size:10px; color:#536471; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#xam-tt .xam-tt-v { font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#xam-tt .xam-tt-extra { margin-bottom:8px; }
+#xam-tt .xam-tt-foot { padding-top:8px; border-top:1px solid #eff3f4; font-size:10.5px; color:#536471; line-height:1.4; overflow-wrap:break-word; }
+#xam-tt[data-theme="dark"] .xam-tt-foot { border-color:#2f3336; color:#8b98a5; }
 #xam-tt .xam-tt-h { display:flex; justify-content:space-between; gap:16px; font-weight:700; margin-bottom:4px; word-break:break-all; }
 #xam-tt .xam-tt-h .xam-tt-accent { font-variant-numeric:tabular-nums; }
 #xam-tt .xam-tt-r { display:flex; justify-content:space-between; gap:16px; }
@@ -85,10 +112,46 @@
       return (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 ? 'dark' : 'light';
     } catch (e) { return 'light'; }
   }
+  /* v1.9.161 卡片式布局：数据类悬停卡（流速/今发/账号情报）改为
+   * 头部色块+大字标题+胶囊 / 分数卡+进度条 / 3 列数值网格 / 长文本补行 / 底部脚注。
+   * 不传 layout 时完全走旧路径，纯文本说明与既有两行结构行为不变。
+   * rows 里短数值自动进网格，含长文本或 HTML 的行退回左右对齐行，避免挤爆窄格。 */
+  const isCell = (r) => {
+    const v = String(r && r[1] != null ? r[1] : '');
+    return v.length <= 12 && !/[<（(]/.test(v) && !/[\u4e00-\u9fff]{3,}/.test(v);
+  };
+  function cardHtml(c) {
+    let h = '<div class="xam-tt-head"><span class="xam-tt-mark"' +
+      (c.markColor ? ' style="background:' + esc(c.markColor) + '"' : '') + '></span>' +
+      '<div class="xam-tt-main"><div class="xam-tt-vel-row"><b class="xam-tt-vel">' +
+      esc(c.headline || c.title || '') + '</b>' +
+      (c.pill ? '<span class="xam-tt-pill">' + esc(c.pill) + '</span>' : '') + '</div>' +
+      (c.mood ? '<div class="xam-tt-mood">' + esc(c.mood) + '</div>' : '') + '</div></div>';
+    if (c.score) {
+      const sc = c.score;
+      const pct = Math.max(0, Math.min(100, Number(sc.pct) || 0));
+      h += '<div class="xam-tt-score"><div class="xam-tt-score-top"><span>' + esc(sc.label || '') +
+        '</span><b>' + esc(sc.value || '') + '</b></div><div class="xam-tt-bar"><i style="width:' + pct + '%"></i></div></div>';
+    }
+    const cells = [], extra = [];
+    for (const r of c.rows || []) (isCell(r) ? cells : extra).push(r);
+    if (cells.length) {
+      h += '<div class="xam-tt-grid">' + cells.map((r) =>
+        '<div class="xam-tt-cell"><span class="xam-tt-k">' + r[0] + '</span><b class="xam-tt-v">' + r[1] + '</b></div>').join('') + '</div>';
+    }
+    if (extra.length) {
+      h += '<div class="xam-tt-extra">' + extra.map((r) =>
+        '<div class="xam-tt-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>';
+    }
+    if (c.note) h += '<div class="xam-tt-foot">' + esc(c.note) + '</div>';
+    return h;
+  }
+
   // rows 值允许内部生成的 <span class="dim|up|down">（调用方已转义用户数据）
   function htmlOf(c) {
     if (!c) return '';
     if (c.text != null) return '<div class="xam-tt-text">' + esc(c.text) + '</div>';
+    if (c.layout === 'card') return cardHtml(c);
     let h = '';
     if (c.title) {
       h += '<div class="xam-tt-h"><span>' + esc(c.title) + '</span>' +
