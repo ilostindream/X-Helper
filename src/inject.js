@@ -97,6 +97,10 @@
       media: mediaOf(L),
       counts: countsOf(L, t),
       txt: typeof L.full_text === 'string' ? L.full_text : '',
+      // 评论巡检需要判断“是否回复我的推文 / 我是否已回复这条评论”。
+      // 只带页面响应里已有的公开字段，不额外请求。
+      parentId: typeof L.in_reply_to_status_id_str === 'string' ? L.in_reply_to_status_id_str : '',
+      parentHandle: typeof L.in_reply_to_screen_name === 'string' ? L.in_reply_to_screen_name.replace(/^@+/, '') : '',
       lang: typeof L.lang === 'string' ? L.lang : '',
       sens: L.possibly_sensitive === true,
       ts,

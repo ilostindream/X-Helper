@@ -151,11 +151,11 @@
    * decision: reply=已手动复制并回复；ignore=忽略；skip=跳过；block=不再回复（拉黑作者）。
    */
   function applyDecision(state, item, decision) {
-    const out = {
-      handledIds: Array.isArray(state && state.handledIds) ? state.handledIds.slice() : [],
-      blacklist: Array.isArray(state && state.blacklist) ? state.blacklist.slice() : [],
-      stats: Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, (state && state.stats) || {}),
-    };
+    // 保留自动巡检的免打扰/频控/已回复账本，避免设置页手动审查时把额外状态清掉。
+    const out = Object.assign({}, state || {});
+    out.handledIds = Array.isArray(state && state.handledIds) ? state.handledIds.slice() : [];
+    out.blacklist = Array.isArray(state && state.blacklist) ? state.blacklist.slice() : [];
+    out.stats = Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, (state && state.stats) || {});
     if (!item || !item.id || DECISIONS.indexOf(decision) < 0) return out;
     if (out.handledIds.indexOf(String(item.id)) < 0) out.handledIds.push(String(item.id));
     out.stats[decision] = (out.stats[decision] || 0) + 1;

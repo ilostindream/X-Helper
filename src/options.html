@@ -867,12 +867,13 @@
         <!-- ============ 组：评论巡检（合规版：只起草+人工审查，不自动发送） ============ -->
         <div class="group" id="g-reply" hidden>
           <h2>评论巡检</h2>
-          <p class="gdesc">把未回复的评论交给 AI 起草回复草稿，再逐条人工审查。风险分类（疑似机器人/广告/需你确认）只作提示，最终决定永远在你手上。草稿<b>只供复制</b>，本功能不会替你发送、不会填入发评框、不模拟点击，也不主动抓数据——零额外请求。</p>
+          <p class="gdesc">打开 X 通知页时，自动巡检明确 @你 / 回复你的未处理评论，用你的 AI 接口批量草拟回复，并在页面内弹出提醒。风险分类只作提示，最终决定永远在你手上。草稿<b>只供复制</b>，不会替你发送、不会填入发评框、不模拟点击；自动巡检只读页面自己加载的响应，零额外请求。</p>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">💬</span><div class="tt"><b>待审查评论</b><span>把你看到的评论贴进来（每行一条）；本功能不会自动抓 X 页面，零额外请求</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">💬</span><div class="tt"><b>待审查评论</b><span>自动巡检通知页提及；也可以手动粘贴评论作为补充</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <label class="earn-ta">评论数据（每行：@用户名 评论正文；可选前缀 #原帖摘要 作为语境）<textarea id="rvInput" rows="6" placeholder="@xiaomu 这个技巧不错，能再讲讲细节吗？&#10;#讲 RPM 的那条帖子 @财迷 博主这个数据是哪来的？"></textarea></label>
+              <div class="row"><div class="lab"><b>自动巡检并弹出提醒</b><span>默认开启；关闭后仍可在下方手动粘贴评论起草</span></div><label class="sw"><input type="checkbox" id="rvAuto"><i></i></label></div>
+              <label class="earn-ta">手动补充评论（每行：@用户名 评论正文；可选前缀 #原帖摘要 作为语境）<textarea id="rvInput" rows="6" placeholder="@xiaomu 这个技巧不错，能再讲讲细节吗？&#10;#讲 RPM 的那条帖子 @财迷 博主这个数据是哪来的？"></textarea></label>
               <div class="rv-opts">
                 <label>你的账号（@可省略）<input type="text" id="rvMe" placeholder="例如 ilostindream"></label>
                 <label>时间窗<select id="rvWindow"><option value="12">近 12 小时</option><option value="24" selected>近 24 小时</option><option value="48">近 48 小时</option><option value="72">近 72 小时</option><option value="168">近 7 天</option></select></label>

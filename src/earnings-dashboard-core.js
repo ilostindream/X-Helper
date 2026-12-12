@@ -64,15 +64,55 @@
     return (cur - prev) / prev * 100;
   }
 
+  /** 14 格周期进度：done=已过格数，current=当前高亮格（0 起），segments 为每格状态。 */
+  function cycleSegments(remainingDays, totalDays) {
+    const total = Math.max(1, Math.floor(finite(totalDays) || 14));
+    const remain = Math.max(0, Math.min(total, Math.ceil(finite(remainingDays) || 0)));
+    const done = Math.max(0, total - remain);
+    return {
+      totalDays: total, remainingDays: remain, elapsedDays: done,
+      progress: done / total, current: done >= total ? -1 : done,
+      segments: Array.from({ length: total }, (_, i) => i < done ? 'done' : i === done ? 'current' : 'todo'),
+    };
+  }
+
+  /** SVG 迷你折线几何；不足两个点返回 null，缺数据不补 0。 */
+  function sparkline(values, width, height) {
+    const vals = (Array.isArray(values) ? values : []).map(finite).filter((v) => v != null && v >= 0);
+    if (vals.length < 2) return null;
+    const w = finite(width) || 120, h = finite(height) || 28;
+    const max = Math.max.apply(null, vals.concat([1]));
+    const pts = vals.map((v, i) => ({ x: (i / (vals.length - 1)) * w, y: h - 2 - (v / max) * (h - 4) }));
+    const line = pts.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+    const last = pts[pts.length - 1];
+    return {
+      width: w, height: h, line,
+      area: '0,' + h + ' ' + line + ' ' + w + ',' + h,
+      lastX: last.x.toFixed(1), lastY: last.y.toFixed(1),
+    };
+  }
+
+  /** 蓝V占比条：满格缩放=max(30%, 占比×1.25 向上取整到 10%)，并给出行业均值刻度位置。 */
+  function ratioBar(ratio, avgShare) {
+    const r = Math.max(0, Math.min(1, finite(ratio) || 0));
+    const avg = Math.max(0, Math.min(1, finite(avgShare) == null ? 0.1 : avgShare));
+    const scale = Math.max(0.3, Math.ceil(r * 1.25 * 10) / 10);
+    const pctW = Math.min(100, Math.max(0, r / scale * 100));
+    const avgX = Math.round(avg / scale * 1000) / 10;
+    return { ratio: r, sharePct: Math.round(r * 100), scale, pctW, avgX,
+      avgPct: Math.round(avg * 100), passed: pctW >= avgX };
+  }
+
   /**
    * 主模型：把 daily/payouts 汇成仪表盘展示数据。
    * @param {object} daily
    * @param {Array} payouts
    * @param {number} nowMs
    * @param {object} cycle cycleInfo() 结果，可为 null
+   * @param {object} [recent] 同一 overview 响应里的逐小时回填 { 'yyyy-mm-dd': 总曝光 }
    * @returns {object} 见各字段；无 daily 数据时 hasData=false，数值字段为 null
    */
-  function dashboard(daily, payouts, nowMs, cycle) {
+  function dashboard(daily, payouts, nowMs, cycle, recent) {
     const now = finite(nowMs) == null ? Date.now() : nowMs;
     const rows = dailyRows(daily);
     const pays = payoutRows(payouts);
@@ -89,42 +129,91 @@
       avgPayout: pays.length ? pays.reduce((s, p) => s + p.amount, 0) / pays.length : null,
       series: payoutSeries(payouts, 8),
       today: null,
+      todayLive: null,
+      spark: [],
+      sparkTotal: [],
       last7: null,
       last90: null,
       cycleViews: null,
+      cycleProgress: null,
       verifiedRatio: null,
     };
-    if (!rows.length) return out;
+    const recentRows = [];
+    for (const [k, v] of Object.entries(recent || {})) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      const ts = dayTs(k), total = finite(v);
+      if (Number.isFinite(ts) && total != null && total >= 0) recentRows.push({ key: k, ts, total });
+    }
+    recentRows.sort((x, y) => x.ts - y.ts);
+    if (!rows.length && !recentRows.length) return out;
 
-    // 今日实时：取最新有数据的一天，对比前一天
-    const last = rows[rows.length - 1];
-    const prev = rows.length > 1 ? rows[rows.length - 2] : null;
-    out.today = {
-      key: last.key, imp: last.imp, impV: last.impV,
-      impVDeltaPct: prev ? deltaPct(last.impV, prev.impV) : null,
-    };
-
-    // 近 7 天 vs 前 7 天
-    const d = last.ts + DAY; // 用最后一个有数据的次日作上界，避免"今天还没数据"造成的空窗
-    const a = sumRange(rows, d - 7 * DAY, d, 'impV');
-    const b = sumRange(rows, d - 14 * DAY, d - 7 * DAY, 'impV');
-    const at = sumRange(rows, d - 7 * DAY, d, 'imp');
-    out.last7 = {
-      impV: a.sum, imp: at.sum, days: a.days,
-      perDay: a.days ? a.sum / a.days : null,
-      deltaPct: b.days ? deltaPct(a.sum / a.days, b.sum / b.days) : null,
-    };
-    out.last90 = { impV: sumRange(rows, d - 90 * DAY, d, 'impV').sum };
-
-    // 本周期累计（周期起点由 cycleInfo 给出）
-    if (cycle && Number.isFinite(cycle.startMs)) {
-      const c = sumRange(rows, cycle.startMs, Math.min(now, cycle.endMs || now), 'impV');
-      const ct = sumRange(rows, cycle.startMs, Math.min(now, cycle.endMs || now), 'imp');
-      out.cycleViews = {
-        impV: c.sum, imp: ct.sum, days: c.days,
-        remainingDays: cycle.remainingDays ?? null,
+    // 日度最新一天（保留旧字段与旧测试兼容）
+    if (rows.length) {
+      const last = rows[rows.length - 1];
+      const prev = rows.length > 1 ? rows[rows.length - 2] : null;
+      out.today = {
+        key: last.key, imp: last.imp, impV: last.impV,
+        impVDeltaPct: prev ? deltaPct(last.impV, prev.impV) : null,
+        impDeltaPct: prev ? deltaPct(last.imp, prev.imp) : null,
       };
-      out.verifiedRatio = ct.sum > 0 ? c.sum / ct.sum : null;
+    }
+
+    // 近 7 天 vs 前 7 天；迷你折线只取真实有记录的日期，不把缺数据补成 0。
+    let d = rows.length ? rows[rows.length - 1].ts + DAY : Math.floor(now / DAY) * DAY + DAY;
+    if (rows.length) {
+      const a = sumRange(rows, d - 7 * DAY, d, 'impV');
+      const b = sumRange(rows, d - 14 * DAY, d - 7 * DAY, 'impV');
+      const at = sumRange(rows, d - 7 * DAY, d, 'imp');
+      const bt = sumRange(rows, d - 14 * DAY, d - 7 * DAY, 'imp');
+      out.last7 = {
+        impV: a.sum, imp: at.sum, days: a.days,
+        perDay: a.days ? a.sum / a.days : null,
+        deltaPct: b.days ? deltaPct(a.sum / a.days, b.sum / b.days) : null,
+        impDeltaPct: bt.days ? deltaPct(at.sum / at.days, bt.sum / bt.days) : null,
+      };
+      out.last90 = {
+        impV: sumRange(rows, d - 90 * DAY, d, 'impV').sum,
+        imp: sumRange(rows, d - 90 * DAY, d, 'imp').sum,
+      };
+      out.spark = rows.filter((r) => r.ts >= d - 7 * DAY && r.ts < d)
+        .map((r) => ({ key: r.key, value: r.impV }));
+      out.sparkTotal = rows.filter((r) => r.ts >= d - 7 * DAY && r.ts < d)
+        .map((r) => ({ key: r.key, value: r.imp }));
+    }
+
+    // 今日实时：同一 overview 响应 hourly_backfill 的最近一日总曝光。
+    // 蓝V曝光只能按近期日度蓝V占比估算，明确作为参考，不冒充实时分认证数据。
+    if (recentRows.length) {
+      const live = recentRows[recentRows.length - 1];
+      const prevKey = new Date(live.ts - DAY).toISOString().slice(0, 10);
+      const prevDay = rows.find((r) => r.key === prevKey);
+      const prevRecent = recentRows.find((r) => r.key === prevKey);
+      const prevTotal = prevDay ? prevDay.imp : (prevRecent ? prevRecent.total : null);
+      const share = out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null;
+      const todayKey = new Date(now).toISOString().slice(0, 10);
+      out.todayLive = {
+        date: live.key, total: live.total, prevTotal, share,
+        estVerified: share != null && share > 0 ? Math.round(live.total * share) : null,
+        changePct: prevTotal > 0 ? deltaPct(live.total, prevTotal) : null,
+        isToday: live.key === todayKey,
+        isStale: live.ts < dayTs(todayKey) - DAY,
+      };
+    }
+
+    // 本周期累计与 14 格进度（周期起点由 cycleInfo 给出）
+    if (cycle && Number.isFinite(cycle.startMs)) {
+      if (rows.length) {
+        const c = sumRange(rows, cycle.startMs, Math.min(now, cycle.endMs || now), 'impV');
+        const ct = sumRange(rows, cycle.startMs, Math.min(now, cycle.endMs || now), 'imp');
+        out.cycleViews = {
+          impV: c.sum, imp: ct.sum, days: c.days,
+          remainingDays: cycle.remainingDays ?? null,
+        };
+        out.verifiedRatio = ct.sum > 0 ? c.sum / ct.sum : null;
+      }
+      const totalDays = finite(cycle.cycleDays) || 14;
+      const remain = Math.max(0, finite(cycle.remainingDays) || 0);
+      out.cycleProgress = cycleSegments(remain, totalDays);
     }
     return out;
   }
@@ -380,7 +469,8 @@
   }
 
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
-    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars, DAY };
+    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars,
+    cycleSegments, sparkline, ratioBar, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;

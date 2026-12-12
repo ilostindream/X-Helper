@@ -116,7 +116,7 @@ t('接收层按 encoding 分派 Jetfuel 解析', () => {
   const ui = fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8');
   assert.ok(/encoding === 'base64'/.test(ui), 'base64 branch');
   assert.ok(/JetfuelCore/.test(ui) && /parseOcrJetfuel/.test(ui), 'jetfuel parse');
-  assert.ok(/onCapture\(d\.kind, d\.text, d\.encoding\)/.test(ui), 'pass encoding');
+  assert.ok(/onCapture\(d\.kind, d\.text, d\.encoding(?:, d\.verifiedOnly)?\)/.test(ui), 'pass encoding');
   assert.ok(/writeHistory\(r\.payouts\)/.test(ui), 'history wiring');
 });
 t('manifest 加载顺序：jetfuel-core 在 earnings-ui 之前', () => {

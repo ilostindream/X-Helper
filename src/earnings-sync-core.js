@@ -52,9 +52,40 @@
         if (!daily[d]) daily[d] = { imp: 0, impV: 0 };
       }
     }
-    if (!Object.keys(daily).length) return null;
+    // 最近一两天日度数据还没出来时，X 会在同一响应的 hourly_backfill 里给逐小时总曝光。
+    // 只补 daily 中尚不存在的日期，避免与日度数据重复累计；不区分认证用户。
+    const recent = {};
+    const recentHourlyMap = {};
+    const backfill = pick(host, ['hourly_backfill', 'hourlyBackfill']);
+    if (Array.isArray(backfill)) {
+      for (const p of backfill) {
+        const rawTs = num(p && p.timestamp);
+        if (rawTs == null) continue;
+        const type = pick(p, ['engagement_type', 'engagementType']);
+        if (type && type !== 'Displayed') continue;
+        const ts = rawTs < 1e12 ? rawTs * 1000 : rawTs;
+        const d = dayKey(ts);
+        if (daily[d]) continue;
+        const c = num(p && p.count) || 0;
+        recent[d] = (recent[d] || 0) + c;
+        const hTs = Math.floor(ts / 3600000) * 3600000;
+        const dm = recentHourlyMap[d] || (recentHourlyMap[d] = {});
+        dm[hTs] = (dm[hTs] || 0) + c;
+      }
+    }
+    const recentHourly = {};
+    for (const d of Object.keys(recentHourlyMap)) {
+      const dm = recentHourlyMap[d];
+      const hours = Object.keys(dm).map(Number).sort((a, b) => a - b);
+      const series = [];
+      for (let t = hours[0]; t <= hours[hours.length - 1]; t += 3600000) {
+        series.push({ ts: t, imp: dm[t] || 0 });
+      }
+      recentHourly[d] = series;
+    }
+    if (!Object.keys(daily).length && !Object.keys(recent).length) return null;
     const vf = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));
-    return { daily, verifiedFollowers: vf };
+    return { daily, recent, recentHourly, verifiedFollowers: vf };
   }
 
   function metricMap(list) {

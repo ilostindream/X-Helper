@@ -162,6 +162,10 @@
     trTarget: 'zh-Hans',      // zh-Hans | zh-Hant | en | ja | ko
     // 创作者收益：90 天历史曝光只读补齐（默认开，用于反推个人单价）
     earnBackfill90: true,
+    // 评论巡检：只在通知页读取页面自己加载的提及响应，默认开、可关
+    replyReviewAuto: true,
+    replyReviewWindowHours: 24,
+    replyReviewBatchLimit: 5,
     // 调试
     debug: false
   };
@@ -261,6 +265,9 @@
     s.showNotes = s.showNotes !== false;
     s.collectMedia = s.collectMedia !== false;
     s.earnBackfill90 = s.earnBackfill90 !== false;
+    s.replyReviewAuto = s.replyReviewAuto !== false;
+    s.replyReviewWindowHours = [12, 24, 48, 72, 168].indexOf(Number(s.replyReviewWindowHours)) >= 0 ? Number(s.replyReviewWindowHours) : 24;
+    s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 5;
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;

@@ -110,11 +110,31 @@
       return btoa(out);
     } catch (e) { return null; }
   }
+  // Analytics 只有勾选 Verified 后返回的才是认证曝光；把页面筛选状态随响应一起带过去。
+  // 认不出时返回 null，展示层必须按“未确认”处理，不能默认当成认证曝光。
+  function verifiedFilterOn() {
+    try {
+      const nodes = document.querySelectorAll('button,[role="button"],[role="tab"]');
+      for (const n of nodes) {
+        const txt = (n.innerText || n.textContent || '').trim();
+        if (!/^Verified$/i.test(txt) && !/^蓝V$/.test(txt)) continue;
+        const pressed = n.getAttribute('aria-pressed');
+        if (pressed === 'true') return true;
+        if (pressed === 'false') return false;
+        const selected = n.getAttribute('aria-selected');
+        if (selected === 'true') return true;
+        if (selected === 'false') return false;
+        if (n.classList.contains('is-selected') || n.classList.contains('selected')) return true;
+      }
+    } catch (e) {}
+    return null;
+  }
   function emit(kind, text, encoding) {
     try {
       window.postMessage({
         source: SRC, type: 'capture', kind,
         text: String(text).slice(0, 4000000), encoding: encoding || 'text',
+        verifiedOnly: kind === 'overview' ? verifiedFilterOn() : undefined,
       }, location.origin);
     } catch (e) {}
   }

@@ -40,6 +40,11 @@
         if (meta && Object.prototype.hasOwnProperty.call(meta, 'daily')) {
           m.daily = mergeDaily(prev.daily, meta.daily);
         }
+        // 逐小时回填只覆盖最近一两天；新响应没有 recent 时清空，避免展示过期“实时”数字。
+        if (meta && Object.prototype.hasOwnProperty.call(meta, 'recent')) {
+          m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
+          m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
+        }
         chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m });
       });
     } catch (e) {}
@@ -84,7 +89,7 @@
     } catch (e) {}
   }
 
-  function onCapture(kind, text, encoding) {
+  function onCapture(kind, text, encoding, verifiedOnly) {
     // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
     if (kind === 'rewards' && encoding === 'base64') {
       const JC = window.XAM && window.XAM.JetfuelCore;
@@ -109,7 +114,10 @@
       };
       if (o.verifiedFollowers != null) patch.earnVf = String(o.verifiedFollowers);
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
-      store(patch, { error: null, daily: o.daily, verifiedRatio: s.verifiedRatio, source: 'overview' });
+      store(patch, { error: null, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
+        verifiedRatio: s.verifiedRatio, source: 'overview',
+        // null = 页面状态未识别；false = 明确未勾选 Verified。两者都不能当认证曝光。
+        verifiedOnly: typeof verifiedOnly === 'boolean' ? verifiedOnly : null });
       maybeBackfill();
     } else if (kind === 'rewards') {
       const r = SC.parseRewards(json);
@@ -122,7 +130,7 @@
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!d || d.source !== '__XAM_EARN__') return;
-    if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding);
+    if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding, d.verifiedOnly);
     else if (d.type === 'backfill-ack') {
       try { chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } }); } catch (e) {}
     }
