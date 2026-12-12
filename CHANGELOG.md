@@ -4,6 +4,14 @@
 
 > 剪枝说明（2026-12-06）：更早条目已移出至本地审计归档 `audit-2026-12-06/pruned/x-helper-plugin/CHANGELOG-history.md`。此处保留当前版 v1.9.127、现行回归测试断言所需的 v1.9.109–v1.9.126 顺序链条目，以及仍被通过中测试按关键词断言的 v1.9.51/52/53/56/57/58/62/64/65/81/88 条目。
 
+## v1.9.159 — 移除 Top 帖子洞察卡片
+
+- 按用户意见，「Top 帖子洞察」放在「创作者收益」组里不伦不类，且三项统计不可信（发帖时刻被截成日期导致「最佳发帖时段」恒为 8:00、势能徽章一律「刚发芽」、媒体/回复占比恒为 0），整块移除。
+- 一并移除同卡片的「分享心情模板」「生成数据分享卡」「生成竖版海报（本地）」按钮与 `earnShare`/`earnPoster`/`earnMood` 渲染逻辑；设置页不再加载 `insight-core.js`/`poster-core.js`。
+- 清理捕获通路：`earnings-tap.js` 不再观察 `contentPageQuery`，`earnings-ui.js` 不再把帖子数据写入已不存在的 `earnPosts`；`overview`（逐日曝光）与 `rewards`（Jetfuel 到账）通路完整保留。
+- 底层纯函数 `insight-core.js`、`poster-core.js`、`earnings-sync-core.js` 的 `parseContent` 及其测试保留为能力库，暂无界面入口，随时可迁移到更合适的分组。
+- 收益组现在只剩：收益总览仪表盘、资格进度（折叠兜底）、RPM 校准、高级估算、打款时间线。
+
 ## v1.9.158 — 修复收益页数据抓不到（Jetfuel 二进制解码）
 
 - **问题根因**：X 的 `/i/jfapi/creators/original_content_rewards` 返回的不是 JSON，而是 **Jetfuel 二进制帧**（`0x00 <LEB128 长度> <UTF-8 字节>`）。此前捕获层统一用 `res.text()` 读响应，`JSON.parse` 必然失败并写入 `error: 'parse'`——所以逐日曝光（GraphQL JSON）能同步，累计收益与每期实发永远是 `$0.00 / 共 0 期`，RPM 校准与「下次预估」也就没有输入。

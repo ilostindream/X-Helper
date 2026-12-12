@@ -20,7 +20,6 @@
       });
     } catch (e) {}
   }
-  const fmtDate = (ts) => new Date(ts).toISOString().slice(0, 10);
 
   function writeHistory(payouts) {
     // 历史到账 + 对应周期认证浏览 → RPM 校准行（有 daily 才拼，不编造）
@@ -68,12 +67,6 @@
       if (o.verifiedFollowers != null) patch.earnVf = String(o.verifiedFollowers);
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
       store(patch, { error: null, daily: o.daily, verifiedRatio: s.verifiedRatio, source: 'overview' });
-    } else if (kind === 'content') {
-      const posts = SC.parseContent(json);
-      if (!posts) { store({}, { error: 'content-shape' }); return; }
-      const lines = posts.map((p) => [fmtDate(p.createdAt), p.views, p.likes, p.replies, p.reposts,
-        p.hasMedia ? 1 : 0, p.isReply ? 1 : 0, p.text].join(' '));
-      store({ earnPosts: lines.join('\n') }, { error: null, source: 'content', postCount: posts.length });
     } else if (kind === 'rewards') {
       const r = SC.parseRewards(json);
       if (!r) { store({}, { error: 'rewards-shape' }); return; }

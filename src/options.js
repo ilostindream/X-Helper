@@ -2826,7 +2826,7 @@
   /* ===== 创作者收益 v1.9.153（借鉴 XGuru）：资格免费，RPM/Top 为 Pro ===== */
   (function initEarnings(){
     const EC=window.XAM&&window.XAM.EarningsCore; if(!EC||!$('earnVf'))return;
-    const KEY='xam_earnings_v1'; const ids=['earnVf','earnVi','earnDaily','earnPremium','earnHistory','earnCurViews','earnTotalViews','earnPosts','earnWindow'];
+    const KEY='xam_earnings_v1'; const ids=['earnVf','earnVi','earnDaily','earnPremium','earnHistory','earnCurViews','earnTotalViews'];
     const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null;};
     const fmt=n=>n==null?'—':Math.round(n).toLocaleString();
     const bar=(label,cur,goal)=>'<div class="earn-row"><span>'+label+'</span><b>'+fmt(cur)+' / '+fmt(goal)+'</b></div><div class="earn-bar"><i style="width:'+Math.min(100,goal?cur/goal*100:0)+'%"></i></div>';
@@ -2835,7 +2835,7 @@
       const e=EC.eligibility({premium:$('earnPremium').checked,verifiedFollowers:num('earnVf')||0,verifiedImpressions90d:num('earnVi')||0,dailyVerifiedImpressions:num('earnDaily')});
       $('earnElig').innerHTML=bar(t('认证粉丝'),num('earnVf')||0,500)+bar(t('90 天认证浏览'),num('earnVi')||0,500000)+
         '<div class="earn-note">'+($('earnPremium').checked?t('✅ Premium 已开通'):t('⬜ Premium 未开通（资格必需）'))+' · '+(e.eligible?t('🎉 三项全达标，可以申请开通收益'):t('尚未达标'))+(e.estimatedDays?t(' · 按当前日均预计约 ')+e.estimatedDays+t(' 天达标'):t(' · 填日均认证浏览后估算达标天数'))+'</div>';
-      if(!licPro()){const m='<div class="earn-note">'+lockMsg(t('RPM 校准与 Top 帖洞察'))+'</div>';$('earnRpm').innerHTML=m;$('earnTop').innerHTML=m;return;}
+      if(!licPro()){$('earnRpm').innerHTML='<div class="earn-note">'+lockMsg(t('RPM 校准'))+'</div>';return;}
       const parsed=EC.parsePayoutLines($('earnHistory').value||'');
       const cal=EC.rpmCalibration(parsed.rows);
       const cyc=EC.cycleInfo(Date.now());
@@ -2844,15 +2844,6 @@
         $('earnRpm').innerHTML='<div class="earn-row"><span>'+t('你的 RPM（每千认证浏览）')+'</span><span class="earn-big">$'+cal.rpm.toFixed(3)+'</span></div>'+
         '<div class="earn-note">'+t('校准样本 ')+cal.sampleCount+t(' 期 · 本期预估 ')+(est==null?t('（填本期认证浏览后显示）'):'$'+est.toFixed(2))+' · '+t('本周期剩余约 ')+cyc.remainingDays+t(' 天（周二截点，14 天周期）')+'</div>'+
         '<div class="earn-bar"><i style="width:'+Math.round(cyc.progress*100)+'%"></i></div>';}
-      const posts=($('earnPosts').value||'').split(/\n/).map(line=>{const m=line.trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([01])\s+([01])\s*(.*)$/);if(!m)return null;return{createdAt:Date.parse(m[1]),views:+m[2],likes:+m[3],replies:+m[4],reposts:+m[5],hasMedia:m[6]==='1',isReply:m[7]==='1',text:m[8]||''};}).filter(Boolean);
-      if(!posts.length){$('earnTop').innerHTML='<div class="earn-note">'+t('粘贴帖子数据后显示 Top 帖、最佳时段与回复浏览占比（回复浏览不计收益）。')+'</div>';}
-      else{const ins=EC.topInsights(posts,+$('earnWindow').value,Date.now());
-        // v1.9.155：接入本地势能徽章（纯函数，零请求）——有浏览与时间才算流速
-        const IC=window.XAM&&window.XAM.InsightCore;
-        const badgeOf=(p)=>{if(!IC)return '';const b=IC.velocityBadge(p,Date.now());return b?' <span class="rv-badge '+b.tier+'">'+b.label+' · '+b.velocityText+'</span>':'';};
-        $('earnTop').innerHTML=ins.topByViews.map((x,i)=>'<div class="earn-row"><span>'+(i+1)+'. '+x.text.slice(0,40)+badgeOf(x)+'</span><b>'+fmt(x.views)+'</b></div>').join('')+
-        '<div class="earn-note">'+t('最佳发帖时段 ')+(ins.bestHour==null?'—':ins.bestHour.hour+':00')+' · '+t('媒体帖占比 ')+Math.round((ins.mediaShare||0)*100)+'% · '+t('回复浏览占比 ')+Math.round((ins.replyViewShare||0)*100)+t('%（不计收益）')+'</div>'+
-        (IC&&IC.buildStyleDna(posts,1000)?'<div class="earn-note" title="'+t('从你浏览过千的帖子里提取的常见表达，供 AI 起草时参考；纯本地计算。')+'">'+t('风格参考：已提取 ')+IC.buildStyleDna(posts,1000).sampleCount+t(' 条高浏览帖的表达样本')+'</div>':'');}
     }
     ids.forEach(id=>$(id).addEventListener('input',()=>{save();render();}));
     try{chrome.storage.local.get(KEY,r=>{const o=r&&r[KEY];if(o)ids.forEach(id=>{if(o[id]!=null){if($(id).type==='checkbox')$(id).checked=!!o[id];else $(id).value=o[id];}});render();});}catch(e){render();}
@@ -2961,7 +2952,6 @@
       }
       box.innerHTML=h;
     }
-    const MOODS=[t('稳步前进，一点点积累。'),t('小有收获，感谢每一位读者。'),t('冲刺达标中，目标就在前面。'),t('感谢关注，继续认真写。'),t('复盘一下最近的数据，调整方向。'),t('新目标已定，开始行动。'),t('记录一下当前进度。'),t('又一个里程碑，继续加油。')];
     function renderMeta(){
       try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{const m=r&&r.xam_earnings_sync_v1;
         if($('earnSync'))$('earnSync').textContent=!m?t('尚未自动同步：打开 X 数据分析页即可自动读取，什么都不用填。')
@@ -2973,72 +2963,8 @@
         // v1.9.156：收益总览仪表盘（真实同步数据优先，不再是纯手填进度条）
         if($('earnDash'))renderDash(m);
       });}catch(e){}
-      if($('earnMoodText'))$('earnMoodText').textContent=MOODS[+$('earnMood').value]||'';
     }
-    if($('earnMood'))$('earnMood').addEventListener('input',renderMeta);
     renderMeta();
-    $('earnShare').addEventListener('click',()=>{
-      const c=document.createElement('canvas');c.width=1200;c.height=675;const x=c.getContext('2d');
-      const g=x.createLinearGradient(0,0,1200,675);g.addColorStop(0,'#0f2233');g.addColorStop(1,'#1d4e79');x.fillStyle=g;x.fillRect(0,0,1200,675);
-      x.fillStyle='#fff';x.font='800 54px sans-serif';x.fillText('𝕏-Helper',64,110);
-      x.font='700 40px sans-serif';x.fillText(t('创作者收益进度'),64,200);
-      x.font='400 32px sans-serif';
-      x.fillText(t('认证粉丝 ')+fmt(num('earnVf')||0)+' / 500',64,300);
-      x.fillText(t('90 天认证浏览 ')+fmt(num('earnVi')||0)+' / 500,000',64,370);x.font='400 28px sans-serif';x.fillText(MOODS[+$('earnMood').value]||'',64,450);
-      if(!licPro()){x.font='400 24px sans-serif';x.fillText('xhelper.pages.dev',64,600);}
-      c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='xhelper-earnings.png';a.click();});
-    });
-    // v1.9.155 竖版海报：1080×1350，波形(逐日认证浏览)+柱状(Top3)+数据卡；只存本地
-    if($('earnPoster'))$('earnPoster').addEventListener('click',()=>{
-      const PC=window.XAM&&window.XAM.PosterCore; if(!PC){return;}
-      try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{
-        const m=(r&&r.xam_earnings_sync_v1)||{};
-        const posts=($('earnPosts').value||'').split(/\n/).map(line=>{const mm=line.trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\d+)/);return mm?{text:line.trim(),views:+mm[2]}:null;}).filter(Boolean);
-        const parsed=EC.parsePayoutLines($('earnHistory').value||'');
-        const cal=EC.rpmCalibration(parsed.rows);
-        const model=PC.buildModel({
-          verifiedFollowers:num('earnVf')||0, verifiedImpressions90d:num('earnVi')||0,
-          rpm:cal?cal.rpm:null, daily:m.daily||{}, posts:posts, days:14,
-          mood:MOODS[+$('earnMood').value]||'',
-          theme:document.body&&document.body.classList.contains('dark')?'dark':'light',
-        });
-        const c=document.createElement('canvas');c.width=model.width;c.height=model.height;
-        const g=c.getContext('2d'),th=model.theme;
-        g.fillStyle=th.bg;g.fillRect(0,0,model.width,model.height);
-        // 标题
-        g.fillStyle=th.tx;g.font='800 60px sans-serif';g.fillText('𝕏-Helper',72,110);
-        g.font='700 44px sans-serif';g.fillText(model.title,72,180);
-        // 数据卡
-        let sy=260;
-        model.stats.forEach(s=>{
-          g.fillStyle=th.card;g.fillRect(72,sy,model.width-144,120);
-          g.fillStyle=th.mute;g.font='400 28px sans-serif';g.fillText(s.label,100,sy+46);
-          g.fillStyle=th.tx;g.font='800 52px sans-serif';g.fillText(s.value,100,sy+100);
-          sy+=140;
-        });
-        // 波形：逐日认证浏览
-        sy+=20;g.fillStyle=th.tx;g.font='700 34px sans-serif';g.fillText(t('近 14 天认证浏览'),72,sy);
-        const waveTop=sy+30, waveH=200, geo=PC.chartGeometry(model,72,waveTop,model.width-144,waveH);
-        g.fillStyle=th.accent;
-        geo.points.forEach(p=>{
-          const barH=Math.max(2,waveTop+waveH-p.y);
-          g.fillRect(p.x-geo.gap/2,p.y,geo.gap,barH);
-        });
-        // 柱状 Top3
-        sy+=280;g.fillStyle=th.tx;g.font='700 34px sans-serif';g.fillText(t('浏览 Top 3'),72,sy);
-        const maxTop=model.top.reduce((m,x)=>Math.max(m,x.views),0)||1;
-        model.top.forEach((p,i)=>{
-          const by=sy+40+i*90;
-          g.fillStyle=th.mute;g.font='400 26px sans-serif';g.fillText(p.text,80,by);
-          g.fillStyle=th.bar;g.fillRect(80,by+12,Math.round((p.views/maxTop)*(model.width-200)),18);
-          g.fillStyle=th.tx;g.font='700 24px sans-serif';g.fillText(PC.fmt(p.views),model.width-150,by+28);
-        });
-        // 心情 + 页脚
-        if(model.mood){g.fillStyle=th.accent;g.font='400 30px sans-serif';g.fillText(model.mood,72,model.height-120);}
-        g.fillStyle=th.mute;g.font='400 22px sans-serif';g.fillText(model.footer,72,model.height-60);
-        c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='xhelper-poster.png';a.click();});
-      });}catch(e){}
-    });
   })();
 
   /* ===== 评论巡检 v1.9.155（合规版）：AI 起草 + 人工审查，绝不自动发送 ===== */

@@ -10,7 +10,7 @@
   if (window.__xamEarnTap) return;
   window.__xamEarnTap = true;
   const SRC = '__XAM_EARN__';
-  const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content' };
+  const OPS = { accountoverviewdailyquery: 'overview' };
   const JFAPI_RE = /\/i\/jfapi\/creators\/original_content_rewards\b/;
   const OCR_API_RE = /\/i\/(api|jf|jfapi)\//;
   const OCR_PAGE_RE = /^\/i\/jf\/creators\/original_content_rewards/;

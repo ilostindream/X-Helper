@@ -457,7 +457,6 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .earn-row{display:flex;justify-content:space-between;gap:12px;font-size:13px}
 .earn-big{font-size:28px;font-weight:800;letter-spacing:-.02em}
 .earn-note{color:var(--tx2);font-size:12.5px;line-height:1.6}
-.earn-share{margin-top:14px}
 /* 首次使用引导 */
 .onboard{position:fixed;inset:0;background:rgba(15,20,25,.45);backdrop-filter:blur(4px);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
 .onboard-card{background:#fff;border-radius:24px;max-width:520px;width:100%;padding:32px;box-shadow:0 24px 64px -16px rgba(15,20,25,.35)}

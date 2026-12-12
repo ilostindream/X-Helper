@@ -2184,6 +2184,10 @@
  "· 修复收益页数据抓不到：": "· Fixed: rewards page data not captured:",
  "  Jetfuel 二进制帧解码，": "  Jetfuel binary frame decoding,",
  "  每期实发与下次预估可用": "  per-period payouts & next estimate now work",
+ "RPM 校准": "RPM calibration",
+ "· 移除收益组里的 Top 帖子洞察": "· Removed Top Posts Insights from earnings",
+ "  卡片（统计不可信、归类": "  card (unreliable stats, wrong",
+ "  不合适），同步通路一并清理": "  category); sync path cleaned up too",
 };
   var JA = {
  "创作者收益": "クリエイター収益",
@@ -4359,6 +4363,10 @@
  "· 修复收益页数据抓不到：": "· 収益ページのデータ取得不具合を修正：",
  "  Jetfuel 二进制帧解码，": "  Jetfuel バイナリフレームをデコード、",
  "  每期实发与下次预估可用": "  各期の実入金と次回予測が利用可能に",
+ "RPM 校准": "RPM 較正",
+ "· 移除收益组里的 Top 帖子洞察": "· 収益グループの「Top投稿インサイト」を削除",
+ "  卡片（统计不可信、归类": "  カード（統計が信頼できず、分類も",
+ "  不合适），同步通路一并清理": "  不適切）。同期経路も整理",
 };
   function resolveLang(setting, navLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;
