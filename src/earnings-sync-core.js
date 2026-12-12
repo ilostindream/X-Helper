@@ -134,7 +134,8 @@
     };
   }
 
-  const api = { parseOverview, parseContent, parseRewards, summarize, BENCHMARK_VERIFIED_RATIO: 0.10 };
+  // v1.9.155：移除硬编码的固定基准常量——外部数字冒充用户数据，与诚实口径冲突。
+  const api = { parseOverview, parseContent, parseRewards, summarize };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsSyncCore = api;

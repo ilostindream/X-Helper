@@ -1,0 +1,126 @@
+/* 时间线情报 · 纯逻辑层（v1.9.155，干净室自写）
+ * 只放无 DOM/网络/存储的纯函数：单帖势能评分、流速分档与格式化、风格 DNA 提取。
+ * 数据来源：调用方传入的已采集推文（来自 X 自己页面的被动读取），本层零请求。
+ * 诚实口径：缺浏览/时间不算流速、不猜等级；分档阈值只作展示提示，不是预测。 */
+(function (root) {
+  'use strict';
+  const HOUR = 3600000;
+  const TIERS = [
+    { id: 'sprout', min: 0, zh: '刚发芽', en: 'Sprout' },
+    { id: 'surging', min: 1000, zh: '起量中', en: 'Trending' },
+    { id: 'viral', min: 10000, zh: '核爆级', en: 'Viral' },
+  ];
+  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+  const count = (v) => (finite(v) && v > 0 ? v : 0);
+
+  /**
+   * 单帖势能评分（0-100）。纯函数，不请求。
+   * 只按已给字段算；views<=0 或时间无效时 velocity=0、score=0（不猜）。
+   */
+  function scoreTweet(t, now) {
+    const ts = finite(now) ? now : Date.now();
+    const o = t || {};
+    const createdAt = finite(o.createdAt) ? o.createdAt : (o.createdAt instanceof Date ? o.createdAt.getTime() : NaN);
+    const views = count(o.views);
+    if (!Number.isFinite(createdAt) || views <= 0) return { velocity: 0, engRate: 0, score: 0, ageHours: 0 };
+    const ageHours = Math.max((ts - createdAt) / HOUR, 0.1);
+    const velocity = views / ageHours;
+    const likes = count(o.likes), retweets = count(o.retweets || o.reposts), replies = count(o.replies), bookmarks = count(o.bookmarks);
+    const eng = likes + retweets + replies;
+    const engRate = views > 0 ? eng / views : 0;
+    const velocityScore = Math.min(velocity / 50000, 1) * 40;
+    const engagementScore = Math.min(engRate / 0.1, 1) * 25;
+    const rtScore = Math.min((likes > 0 ? retweets / likes : 0) / 0.5, 1) * 20;
+    const bmScore = Math.min((likes > 0 ? bookmarks / likes : 0) / 0.3, 1) * 15;
+    return {
+      velocity, engRate, ageHours,
+      score: Math.min(100, Math.round(velocityScore + engagementScore + rtScore + bmScore)),
+    };
+  }
+
+  function classifyVelocity(velocity) {
+    const v = finite(velocity) ? velocity : 0;
+    if (v >= 10000) return 'viral';
+    if (v >= 1000) return 'surging';
+    return 'sprout';
+  }
+
+  function tierLabel(id, lang) {
+    const t = TIERS.find((x) => x.id === id) || TIERS[0];
+    return String(lang || 'zh').toLowerCase().startsWith('en') ? t.en : t.zh;
+  }
+
+  /** 流速展示：341/h、1.8k/h、128k/h、1.2M/h */
+  function formatVelocity(v) {
+    const n = Math.max(0, finite(v) ? v : 0);
+    if (n < 1000) return Math.round(n) + '/h';
+    if (n < 1000000) {
+      const k = n / 1000;
+      return (k >= 100 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '')) + 'k/h';
+    }
+    const m = n / 1000000;
+    return (m >= 100 ? String(Math.round(m)) : m.toFixed(1).replace(/\.0$/, '')) + 'M/h';
+  }
+
+  /** 单帖流速徽章（纯展示），无有效浏览/时间返回 null，不显示假等级 */
+  function velocityBadge(t, now, lang) {
+    const sc = scoreTweet(t, now);
+    if (!(sc.velocity > 0)) return null;
+    const tier = classifyVelocity(sc.velocity);
+    return {
+      tier, label: tierLabel(tier, lang),
+      velocityText: formatVelocity(sc.velocity),
+      score: sc.score,
+    };
+  }
+
+  /**
+   * 按势能分数给已采集帖子排序并加徽章，返回新数组（不改入参）。
+   * topN 上限默认 5；只处理带有效浏览/时间的帖。
+   */
+  function rankWithVelocity(posts, now, lang, topN) {
+    const list = [];
+    for (const p of (Array.isArray(posts) ? posts : [])) {
+      if (!p || typeof p !== 'object') continue;
+      const sc = scoreTweet(p, now);
+      if (!(sc.velocity > 0)) continue;
+      const tier = classifyVelocity(sc.velocity);
+      list.push(Object.assign({}, p, {
+        _velocity: sc.velocity, _score: sc.score,
+        _badge: { tier, label: tierLabel(tier, lang), velocityText: formatVelocity(sc.velocity) },
+      }));
+    }
+    list.sort((a, b) => b._score - a._score || b._velocity - a._velocity);
+    const lim = finite(topN) && topN > 0 ? topN : 5;
+    return list.slice(0, lim);
+  }
+
+  /**
+   * 从用户自己的高浏览帖里提取"风格 DNA"（纯函数，零请求）：
+   * 返回出现频次靠前的表达样本与平均互动率，供 AI 起草参考；无样本返回 null。
+   */
+  function buildStyleDna(posts, minViews) {
+    const floor = count(minViews) || 1000;
+    const samples = [];
+    let engSum = 0, n = 0;
+    for (const p of (Array.isArray(posts) ? posts : [])) {
+      if (!p || typeof p !== 'object') continue;
+      const views = count(p.views);
+      if (views < floor) continue;
+      const text = String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (text) samples.push(text);
+      const eng = count(p.likes) + count(p.replies) + count(p.reposts || p.retweets);
+      engSum += views > 0 ? eng / views : 0;
+      n++;
+    }
+    if (!samples.length) return null;
+    return { samples: samples.slice(0, 20), sampleCount: samples.length, avgEngRate: n ? engSum / n : 0 };
+  }
+
+  const api = {
+    TIERS, scoreTweet, classifyVelocity, tierLabel, formatVelocity, velocityBadge, rankWithVelocity, buildStyleDna,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.XAM = root.XAM || {};
+  root.XAM.InsightCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);

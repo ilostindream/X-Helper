@@ -262,7 +262,7 @@ t('设置页：开关控件 + 导航改名「翻译」+ 回填与绑定', () => 
   assert.ok(optionsHtml.indexOf('在输入框旁显示翻译按钮') >= 0, '缺分组说明'); // v1.9.149 改名
   assert.ok(optionsJs.indexOf("$('trReplyBtn').checked = s.trReplyBtn !== false") >= 0, '缺回填');
   assert.ok(optionsJs.indexOf("bindToggle('trReplyBtn', 'trReplyBtn')") >= 0, '缺绑定');
-  assert.ok(optionsJs.indexOf("'AI 助手', '推文翻译', '数据管理'") >= 0, 'GROUP_NAMES 未改成「推文翻译/数据管理」（v1.9.122 再改名）');
+  assert.ok(optionsJs.indexOf("'推文翻译', '数据管理'") >= 0, 'GROUP_NAMES 未改成「推文翻译/数据管理」（v1.9.122 再改名；v1.9.155 中间插入评论巡检组）');
   assert.ok(optionsHtml.indexOf('>推文翻译</a>') >= 0, '侧栏入口文案未改');
 });
 

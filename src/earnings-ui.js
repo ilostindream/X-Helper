@@ -71,15 +71,8 @@
     const d = ev.data;
     if (!d || d.source !== '__XAM_EARN__') return;
     if (d.type === 'capture') onCapture(d.kind, d.text);
-    if (d.type === 'sync-done' && !d.ok) store({}, { error: d.error || 'sync' });
+    // v1.9.155：不再处理同步指令与回执——纯被动观察，零额外请求。
   });
-
-  // 在分析/收益页自动请求重放一次（模板已捕获时），拿到最新数
-  if (/^\/(i\/account_analytics|i\/jf\/creators\/)/.test(location.pathname)) {
-    setTimeout(() => {
-      try { window.postMessage({ source: '__XAM_EARN__', type: 'sync' }, location.origin); } catch (e) {}
-    }, 1500);
-  }
 
   /* ---- 侧栏迷你仪表盘：仅主页/探索/通知白名单路由 ---- */
   const ROUTES = [/^\/home$/, /^\/explore/, /^\/notifications/];
@@ -101,7 +94,7 @@
         const cyc = EC ? EC.cycleInfo(Date.now()) : null;
         el.innerHTML = '<b>💰 ' + t('创作者收益') + '</b><div>' +
           t('认证粉丝') + ' ' + (o.earnVf || '—') + '/500 · ' + t('90 天认证浏览') + ' ' + (o.earnVi || '—') + '/500000</div><div>' +
-          t('本期蓝V占比') + ' ' + ratio + '（' + t('行业基准约') + ' 10%）' +
+          t('本期蓝V占比') + ' ' + ratio +
           (cyc ? ' · ' + t('周期剩余约') + ' ' + cyc.remainingDays + ' ' + t('天') : '') + '</div>';
       });
     } catch (e) {}

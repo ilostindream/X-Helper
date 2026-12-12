@@ -342,8 +342,234 @@
     return { rows, skipped, skippedCount: skipped.length };
   }
 
+  // ===========================================================================
+  // v1.9.155 增强：滚动窗口 / 区间校准 / 单期折算 / 历史兜底 / 快照差分
+  // 全部为纯函数，沿用"缺数据返回 null、绝不猜数"的诚实口径。
+  // daily 结构：{ 'yyyy-mm-dd': { imp:number, impV:number } }
+  // （与 earnings-sync-core.parseOverview 的输出一致；日期按 UTC day key 归集）
+  // ===========================================================================
+  const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const dayToMs = (key) => (DAY_KEY_RE.test(String(key)) ? Date.parse(String(key) + 'T00:00:00Z') : NaN);
+  const msToDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const addDaysKey = (key, n) => msToDay(dayToMs(key) + n * DAY_MS);
+  const CAL_CYCLE = 14;       // 收益周期 14 天
+  const CUTOFF_DAYS = 3;      // 发放日 P 的曝光窗口截止到 P-3（周二截点）
+
+  function validDailyKeys(daily) {
+    if (!daily || typeof daily !== 'object' || Array.isArray(daily)) return null;
+    const keys = Object.keys(daily).filter((k) => Number.isFinite(dayToMs(k)));
+    return keys.length ? keys : null;
+  }
+
+  /** [fromKey, toKey) 求和；covered = 区间内有记录的天数 */
+  function sumDailyRange(daily, fromKey, toKey, field) {
+    const key = field === 'imp' ? 'imp' : 'impV';
+    const from = dayToMs(fromKey), to = dayToMs(toKey);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return { sum: 0, covered: 0, days: 0 };
+    const days = Math.round((to - from) / DAY_MS);
+    let sum = 0, covered = 0;
+    for (let i = 0; i < days; i++) {
+      const v = daily[msToDay(from + i * DAY_MS)];
+      if (v && typeof v === 'object') { sum += finite(v[key]) ? v[key] : 0; covered++; }
+    }
+    return { sum, covered, days };
+  }
+
+  function lastDayKey(daily) {
+    const keys = validDailyKeys(daily);
+    if (!keys) return null;
+    keys.sort();
+    return keys[keys.length - 1];
+  }
+
+  function median(xs) {
+    const s = xs.slice().sort((a, b) => a - b);
+    const n = s.length;
+    if (!n) return null;
+    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  }
+
+  /** 近 90 天认证浏览（截止最新一天，含当天）；无数据 null */
+  function rolling90(daily, field) {
+    const end = lastDayKey(daily);
+    if (!end) return null;
+    const from = addDaysKey(end, -89);
+    const r = sumDailyRange(daily, from, addDaysKey(end, 1), field || 'impV');
+    return { value: r.sum, coveredDays: r.covered, from, to: end };
+  }
+
+  /** 最近 7 天与再往前 7 天对比；无数据 null */
+  function trend7(daily, field) {
+    const end = lastDayKey(daily);
+    if (!end) return null;
+    const cur = sumDailyRange(daily, addDaysKey(end, -6), addDaysKey(end, 1), field);
+    const prev = sumDailyRange(daily, addDaysKey(end, -13), addDaysKey(end, -6), field);
+    return {
+      sum: cur.sum,
+      perDay: cur.covered ? cur.sum / cur.covered : 0,
+      prev: prev.covered === 7 ? prev.sum : null,
+      changePct: prev.covered === 7 && prev.sum > 0 ? (cur.sum - prev.sum) / prev.sum : null,
+      to: end,
+    };
+  }
+
+  /**
+   * 预计几天后近 90 天认证浏览达标。
+   * 未来每天按最近 7 天日均新增，同时扣掉当天滚出 90 天窗口的那天（关键改进，
+   * 避免"净增长=日均"的乐观误判）。0=已达标；null=180 天内达不到或数据不足。
+   * @returns {null|{days:number, rough:boolean}} rough=true 表示覆盖不足 90 天、结果为粗估
+   */
+  function etaDaysRolling(daily, target, field) {
+    if (!finite(target) || target <= 0) return null;
+    const f = field || 'impV';
+    const r = rolling90(daily, f);
+    const t = trend7(daily, f);
+    if (!r || !t || !(t.perDay > 0)) return null;
+    if (r.value >= target) return { days: 0, rough: false };
+    const rough = r.coveredDays < 90;
+    let value = r.value;
+    for (let i = 1; i <= 180; i++) {
+      const dropKey = addDaysKey(r.from, i - 1);
+      const drop = dayToMs(dropKey) > dayToMs(r.to)
+        ? t.perDay
+        : (daily[dropKey] && finite(daily[dropKey][f]) ? daily[dropKey][f] : 0);
+      value += t.perDay - drop;
+      if (value >= target) return { days: i, rough };
+    }
+    return null;
+  }
+
+  /** 发放日 P 对应的曝光窗口 [from,to)：P-16 至 P-3（周二截止，14 天） */
+  function cycleWindowKeys(payDateKey) {
+    const payMs = dayToMs(payDateKey);
+    if (!Number.isFinite(payMs)) return null;
+    const toMs = payMs - (CUTOFF_DAYS - 1) * DAY_MS;
+    return { from: msToDay(toMs - CAL_CYCLE * DAY_MS), to: msToDay(toMs) };
+  }
+
+  /**
+   * 区间式 RPM 校准（每千认证浏览美元）。
+   * 双 pass：先取窗口 14 天全覆盖的期（exact），无果则退到 ≥4 天按日均补全（partial）。
+   * lo/hi = 各期单价 min/max；只有一期时 ±25%。无有效样本 null，不编造。
+   * @param {object} daily
+   * @param {Array<{date:string,amount:number}>} payouts
+   * @param {number} [maxPeriods=3]
+   * @returns {null|{mid:number,lo:number,hi:number,mode:string,samples:Array,
+   *   totalAmount:number,totalImpV:number}}
+   */
+  function rpmBands(daily, payouts, maxPeriods) {
+    if (!validDailyKeys(daily) || !Array.isArray(payouts) || !payouts.length) return null;
+    const limit = finite(maxPeriods) && maxPeriods > 0 ? maxPeriods : 3;
+    function pass(minCovered) {
+      const samples = [];
+      for (const p of payouts) {
+        if (!p || typeof p !== 'object') continue;
+        const amount = Number(p.amount);
+        if (!finite(amount) || amount <= 0) continue;
+        const w = cycleWindowKeys(p.date);
+        if (!w) continue;
+        const r = sumDailyRange(daily, w.from, w.to, 'impV');
+        if (r.covered < minCovered || r.sum <= 0) continue;
+        const impV = r.covered === r.days ? r.sum : (r.sum * r.days) / r.covered;
+        if (!(impV > 0)) continue;
+        samples.push({ date: p.date, amount, from: w.from, to: w.to, impV,
+          rawImpV: r.sum, covered: r.covered, days: r.days, rpm: (amount / impV) * 1000 });
+      }
+      const recent = samples.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, limit);
+      if (!recent.length) return { rpm: null, mode: 'none', samples: [] };
+      const totalAmount = recent.reduce((t, x) => t + x.amount, 0);
+      const totalImpV = recent.reduce((t, x) => t + x.impV, 0);
+      const mid = (totalAmount / totalImpV) * 1000;
+      const rpms = recent.map((x) => x.rpm);
+      const rpm = recent.length >= 2
+        ? { mid, lo: Math.min(...rpms), hi: Math.max(...rpms) }
+        : { mid, lo: mid * 0.75, hi: mid * 1.25 };
+      return { rpm, mode: minCovered === CAL_CYCLE ? 'exact' : 'partial',
+        samples: recent, totalAmount, totalImpV };
+    }
+    const exact = pass(CAL_CYCLE);
+    const chosen = exact.rpm ? exact : pass(4);
+    if (!chosen.rpm) return null;
+    return Object.assign({}, chosen.rpm, {
+      mode: chosen.mode, samples: chosen.samples,
+      totalAmount: chosen.totalAmount, totalImpV: chosen.totalImpV,
+    });
+  }
+
+  /** 单期发放记录对应的曝光与折算单价（含每百万总曝光收益 per1MTotal） */
+  function payoutStats(daily, payout) {
+    if (!payout || typeof payout !== 'object' || !payout.date) return null;
+    const amount = Number(payout.amount);
+    if (!finite(amount) || amount <= 0) return null;
+    const w = cycleWindowKeys(payout.date);
+    if (!w) return null;
+    const rv = sumDailyRange(daily, w.from, w.to, 'impV');
+    const rt = sumDailyRange(daily, w.from, w.to, 'imp');
+    const days = rv.days || CAL_CYCLE;
+    const partial = rv.covered < days;
+    const hasEnough = rv.covered >= 4 && rv.sum > 0;
+    const impV = hasEnough && partial ? (rv.sum * days) / rv.covered : rv.sum;
+    const hasTotal = rt.covered >= 4 && rt.sum > 0;
+    const imp = hasTotal && rt.covered < days ? (rt.sum * days) / rt.covered : rt.sum;
+    return {
+      date: payout.date, amount, from: w.from, to: w.to, days,
+      covered: rv.covered, partial, rawImpV: rv.sum, impV,
+      rawImp: rt.sum, imp, hasRate: hasEnough,
+      rpmV: hasEnough && impV > 0 ? (amount / impV) * 1000 : null,
+      perViewV: hasEnough && impV > 0 ? amount / impV : null,
+      per1MTotal: hasEnough && hasTotal && imp > 0 ? (amount / imp) * 1e6 : null,
+    };
+  }
+
+  /** 无 RPM 样本时用近 3 期发放金额中位数兜底给出区间；无样本 null，不猜 */
+  function historyFallbackEst(payouts) {
+    if (!Array.isArray(payouts)) return null;
+    const recent = payouts.slice(0, 3).map((p) => p && Number(p.amount))
+      .filter((n) => finite(n) && n > 0);
+    if (!recent.length) return null;
+    const mid = median(recent);
+    return {
+      mid,
+      lo: recent.length >= 2 ? Math.min(...recent) * 0.85 : mid * 0.75,
+      hi: recent.length >= 2 ? Math.max(...recent) * 1.15 : mid * 1.25,
+      mode: 'history', sampleCount: recent.length,
+    };
+  }
+
+  /** 按 RPM 区间预估金额；任一字段缺失/非法返回 null。mid/lo/hi 均为每千浏览美元 */
+  function estimateBands(input) {
+    const o = input || {};
+    if (!finite(o.currentVerifiedViews) || o.currentVerifiedViews < 0) return null;
+    const mid = Number(o.mid), lo = Number(o.lo), hi = Number(o.hi);
+    if (![mid, lo, hi].every((v) => finite(v) && v >= 0)) return null;
+    const k = o.currentVerifiedViews / 1000;
+    return { mid: mid * k, lo: lo * k, hi: hi * k };
+  }
+
+  /**
+   * 两次同帖快照的曝光差分：只返回两期都存在的帖，差值 = 后 - 前（负记为 0）。
+   * 纯函数、零请求；没有多次快照时数据方不调用，返回 null。
+   */
+  function snapshotDiff(prev, next) {
+    if (!Array.isArray(prev) || !Array.isArray(next)) return null;
+    const keyOf = (p) => p && (p.id != null ? String(p.id) : (p.text ? String(p.text) : null));
+    const before = new Map();
+    for (const p of prev) { const k = keyOf(p); if (k != null) before.set(k, p); }
+    const rows = [];
+    for (const p of next) {
+      const k = keyOf(p);
+      const b = k != null ? before.get(k) : null;
+      if (!b) continue;
+      const v0 = count(b.views), v1 = count(p.views);
+      rows.push(Object.assign({}, p, { viewsBefore: v0, viewsAfter: v1, viewsDelta: Math.max(0, v1 - v0) }));
+    }
+    return rows.sort((x, y) => y.viewsDelta - x.viewsDelta);
+  }
+
   const api = {
     eligibility, cycleInfo, rpmCalibration, estimate, topInsights, parsePayoutLines,
+    rolling90, trend7, etaDaysRolling, sumDailyRange, lastDayKey, median,
+    cycleWindowKeys, rpmBands, payoutStats, historyFallbackEst, estimateBands, snapshotDiff,
     THRESHOLDS, CYCLE_DAYS, CYCLE_ANCHOR_MS, DAY_MS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

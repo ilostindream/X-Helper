@@ -1,0 +1,178 @@
+/* 评论巡检 · 纯逻辑层（干净室自写，审查体验借鉴公开竞品）
+ *
+ * 只做三件纯函数事：候选筛选、AI 起草 prompt/响应解析、决策状态归集。
+ * 硬边界：
+ *   · 不做写操作自动化——没有发送、没有填入编辑器、没有模拟点击；草稿只供用户手动复制。
+ *   · 不主动抓数据——候选由调用方传入（来自已打开页面可见评论 / 用户粘贴）。
+ *   · AI 请求只走用户自填接口（由 UI 层经 xam_ai 消息发起），本层不碰网络/存储/DOM。
+ * 诚实口径：结构对不上就 null / 空，风险未知按 review 处理，绝不猜成"安全可回复"。
+ */
+(function (root) {
+  'use strict';
+  const HOUR = 3600000;
+  const RISKS = ['none', 'bot', 'spam', 'review'];
+  const DECISIONS = ['reply', 'ignore', 'skip', 'block'];
+  const WINDOW_OPTIONS = [12, 24, 48, 72, 168];
+  const BATCH_LIMIT_OPTIONS = [3, 5, 8, 10];
+
+  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+  const low = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase();
+  const normHandle = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase().slice(0, 30);
+  const normWindow = (v) => { const n = Number(v); return WINDOW_OPTIONS.indexOf(n) >= 0 ? n : 24; };
+  const normBatch = (v) => { const n = Number(v); return BATCH_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 5; };
+  const snowflakeMs = (id) => {
+    const s = String(id || '').trim();
+    if (!/^\d{10,22}$/.test(s)) return 0;
+    try { return Number((BigInt(s) >> 22n) + 1288834974657n); } catch (e) { return 0; }
+  };
+
+  /** 归一化单条评论；缺正文/作者一律丢弃 */
+  function normalizeComment(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = String(raw.id == null ? '' : raw.id).trim();
+    const author = normHandle(raw.authorHandle || raw.handle || raw.author);
+    const text = String(raw.text == null ? '' : raw.text).replace(/\s+/g, ' ').trim().slice(0, 500);
+    if (!id || !author || !text) return null;
+    let createdAt = finite(raw.createdAt) ? raw.createdAt : (raw.createdAt instanceof Date ? raw.createdAt.getTime() : Date.parse(raw.createdAt || ''));
+    if (!Number.isFinite(createdAt)) createdAt = snowflakeMs(id);
+    return {
+      id, author, authorName: String(raw.authorName || author).slice(0, 80),
+      text, translatedText: String(raw.translatedText || '').slice(0, 500),
+      parentText: String(raw.parentText || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+      createdAt: createdAt || 0,
+      url: String(raw.url || '').slice(0, 300),
+      targetsMe: raw.targetsMe === true,
+    };
+  }
+
+  /**
+   * 候选筛选：只要 @我 / targetsMe 的、时间窗内、非黑名单、未决策的评论。
+   * @param {{comments:Array, myHandle:string, nowMs:number, windowHours:number,
+   *   maxBatch:number, blacklist:Array<string>, handledIds:Array<string>}} o
+   * @returns {{candidates:Array, totalUnreplied:number, filteredBlacklist:number,
+   *   filteredHandled:number, filteredWindow:number}}
+   */
+  function collectCandidates(o) {
+    const opt = o || {};
+    const myLow = low(opt.myHandle);
+    const now = finite(opt.nowMs) ? opt.nowMs : Date.now();
+    const windowH = normWindow(opt.windowHours);
+    const maxBatch = normBatch(opt.maxBatch);
+    const cutoff = now - windowH * HOUR;
+    const black = new Set((Array.isArray(opt.blacklist) ? opt.blacklist : []).map(low).filter(Boolean));
+    const handled = new Set((Array.isArray(opt.handledIds) ? opt.handledIds : []).map(String));
+    const mentionRe = myLow ? new RegExp('(?:^|[^A-Za-z0-9_])@' + myLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^A-Za-z0-9_])', 'i') : null;
+
+    const seen = new Set();
+    const eligible = [];
+    let filteredBlacklist = 0, filteredHandled = 0, filteredWindow = 0;
+    for (const raw of (Array.isArray(opt.comments) ? opt.comments : [])) {
+      const c = normalizeComment(raw);
+      if (!c || seen.has(c.id)) continue;
+      seen.add(c.id);
+      const authorLow = low(c.author);
+      if (myLow && authorLow === myLow) continue; // 跳过自己
+      const targets = c.targetsMe || (mentionRe && mentionRe.test(c.text));
+      if (!targets) continue;
+      if (black.has(authorLow)) { filteredBlacklist++; continue; }
+      if (handled.has(c.id)) { filteredHandled++; continue; }
+      if (c.createdAt && c.createdAt < cutoff) { filteredWindow++; continue; }
+      eligible.push(c);
+    }
+    eligible.sort((a, b) => b.createdAt - a.createdAt);
+    return {
+      candidates: eligible.slice(0, maxBatch),
+      totalUnreplied: eligible.length,
+      filteredBlacklist, filteredHandled, filteredWindow,
+    };
+  }
+
+  /** 构造批量起草 prompt。persona/voice 由调用方提供，本层只拼串不请求。 */
+  function buildDraftPrompt(o) {
+    const opt = o || {};
+    const myHandle = normHandle(opt.myHandle) || 'creator';
+    const persona = String(opt.persona || '').trim().slice(0, 2000);
+    const items = (Array.isArray(opt.candidates) ? opt.candidates : []).slice(0, 12);
+    const itemsBlock = items.map((c, i) => {
+      const parent = c.parentText ? '\n  原帖：' + c.parentText : '';
+      return '[' + (i + 1) + '] id="' + c.id + '" 作者=@' + c.author + parent +
+        '\n  评论：' + String(c.translatedText || c.text).replace(/\s+/g, ' ').slice(0, 280);
+    }).join('\n\n');
+    return [
+      '你正在帮 X 创作者 @' + myHandle + ' 巡检尚未回复的评论，请为每条评论批量起草克制、自然的回复草稿，并标注潜在风险。',
+      persona ? '最高优先级 · 创作者自定义口吻：\n' + persona : '',
+      '请对每条评论完成两件事：',
+      '1. 结合原帖语境与对方评论，用与评论相同的语言起草 1–2 句自然、像真人聊天的回复；不空洞客套、不说教。',
+      '2. 给出 risk 字段：none（正常真人互动）/ bot（疑似 AI 刷评、套话泛赞）/ spam（广告引流、拉群推广）/ review（授权、收益、争议或事实未核实，需本人先看）。风险未知时一律标 review，不要猜 none。',
+      '严格只输出一个 ```json ... ``` 代码块内的 JSON 数组，每项格式：',
+      '[{"id":"原样保留id","reply":"回复草稿","risk":"none|bot|spam|review","riskNote":"非 none 时一句简短原因，none 时留空"}]',
+      '待处理评论：\n' + itemsBlock,
+    ].filter(Boolean).join('\n\n');
+  }
+
+  const DRAFT_SYSTEM = '你是 X 创作者的回复草稿助手。只输出 JSON 数组，不写解释、不加代码块以外文字。判断风险时宁可谨慎：拿不准标 review。';
+
+  function extractJsonArray(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced && fenced[1] && fenced[1].trim().startsWith('[')) return fenced[1].trim();
+    const a = s.indexOf('['), b = s.lastIndexOf(']');
+    return a >= 0 && b > a ? s.slice(a, b + 1) : '';
+  }
+
+  /** 解析 AI 返回，按候选 id 对齐；缺项/风险未知按 review 兜底，不猜成可回复 */
+  function parseDraftResponse(rawText, candidates) {
+    const list = Array.isArray(candidates) ? candidates : [];
+    const byId = new Map();
+    const slice = extractJsonArray(rawText);
+    if (slice) {
+      try {
+        const arr = JSON.parse(slice);
+        if (Array.isArray(arr)) for (const row of arr) if (row && row.id != null) byId.set(String(row.id), row);
+      } catch (e) { /* 畸形 JSON：全部走 review 兜底 */ }
+    }
+    return list.map((c) => {
+      const hit = byId.get(String(c.id)) || null;
+      const rawRisk = hit && typeof hit.risk === 'string' ? hit.risk.trim().toLowerCase() : '';
+      const risk = RISKS.indexOf(rawRisk) >= 0 ? rawRisk : 'review';
+      const reply = hit && typeof hit.reply === 'string' ? hit.reply.trim().slice(0, 500) : '';
+      const note = hit && typeof hit.riskNote === 'string' ? hit.riskNote.trim().slice(0, 60) : '';
+      const safe = risk === 'none' && reply;
+      return Object.assign({}, c, {
+        draft: reply, risk, riskNote: note,
+        suggested: safe ? 'reply' : 'skip', // 仅建议，最终决定永远由用户点
+      });
+    });
+  }
+
+  /**
+   * 决策落账：返回新的 handledIds / blacklist（不修改入参）。
+   * decision: reply=已手动复制并回复；ignore=忽略；skip=跳过；block=不再回复（拉黑作者）。
+   */
+  function applyDecision(state, item, decision) {
+    const out = {
+      handledIds: Array.isArray(state && state.handledIds) ? state.handledIds.slice() : [],
+      blacklist: Array.isArray(state && state.blacklist) ? state.blacklist.slice() : [],
+      stats: Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, (state && state.stats) || {}),
+    };
+    if (!item || !item.id || DECISIONS.indexOf(decision) < 0) return out;
+    if (out.handledIds.indexOf(String(item.id)) < 0) out.handledIds.push(String(item.id));
+    out.stats[decision] = (out.stats[decision] || 0) + 1;
+    if (decision === 'block' && item.author && out.blacklist.map(low).indexOf(low(item.author)) < 0) {
+      out.blacklist.push(normHandle(item.author));
+    }
+    if (out.handledIds.length > 400) out.handledIds = out.handledIds.slice(-400);
+    if (out.blacklist.length > 500) out.blacklist = out.blacklist.slice(-500);
+    return out;
+  }
+
+  const api = {
+    RISKS, DECISIONS, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, DRAFT_SYSTEM,
+    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision,
+    low, normHandle, normWindow, normBatch, snowflakeMs,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.XAM = root.XAM || {};
+  root.XAM.ReplyReviewCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
