@@ -516,9 +516,30 @@
     });
   }
 
+  /** 供完整工作台调用：从小精灵按钮打开写作面板；可预填一段文字。 */
+  function openFromWorkbench(text) {
+    ensureRoot();
+    if ($('xfPanel') && !$('xfPanel').hidden) return;
+    openPanel();
+    if (text && $('xfInput')) {
+      $('xfInput').value = String(text).slice(0, 8000);
+      state.direction = state.direction || '';
+    }
+  }
+
+  function hideDockForWorkbench() {
+    ensureRoot();
+    const dock = $('xfDock');
+    if (dock) dock.style.display = 'none';
+  }
+
   function boot() { if (settings.aiSpriteFront !== false) ensureRoot(); loadState(() => { applySettings(settings); }); }
 
   try {
+    G.XAM = G.XAM || {};
+    G.XAM.workbench = G.XAM.workbench || {};
+    G.XAM.workbench.openWriting = openFromWorkbench;
+    G.XAM.workbench.hideWritingDock = hideDockForWorkbench;
     if (G.XAM.settings && G.XAM.settings.getSettings) {
       G.XAM.settings.getSettings((s) => { settings = s || {}; boot(); });
       G.XAM.settings.onSettings(applySettings);

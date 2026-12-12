@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 t('版本同步为动态版本', () => {
-  assert.strictEqual(CUR, '1.9.174');
+  assert.strictEqual(CUR, '1.9.175');
   assert.ok(read('README.md').includes('**当前版本 v' + CUR + '**'));
   assert.ok(read('STORE.md').includes('x-helper-store-v' + CUR + '.zip'));
   assert.ok(read('CHANGELOG.md').includes('## v' + CUR));

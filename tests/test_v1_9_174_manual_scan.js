@@ -13,7 +13,7 @@ let pass = 0;
 function ok(name, fn) { fn(); pass++; console.log('  ok - ' + name); }
 
 const mf = JSON.parse(read('manifest.json'));
-ok('版本号 1.9.174', () => assert.strictEqual(mf.version, '1.9.174'));
+ok('版本号 1.9.175', () => assert.strictEqual(mf.version, '1.9.175'));
 
 const js = read('src/reply-review.js');
 const css = read('src/reply-review.css');
