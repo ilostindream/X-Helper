@@ -14,12 +14,27 @@
   const DECISIONS = ['reply', 'ignore', 'skip', 'block'];
   const WINDOW_OPTIONS = [12, 24, 48, 72, 168];
   const BATCH_LIMIT_OPTIONS = [3, 5, 8, 10];
+  // 巡检间隔（分钟）与每日上限；默认保持旧版 60 分钟 / 4 次。
+  const INTERVAL_OPTIONS = [15, 30, 60, 120, 240, 360];
+  const DAILY_LIMIT_OPTIONS = [1, 2, 4, 6, 12];
 
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   const low = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase();
   const normHandle = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase().slice(0, 30);
   const normWindow = (v) => { const n = Number(v); return WINDOW_OPTIONS.indexOf(n) >= 0 ? n : 24; };
   const normBatch = (v) => { const n = Number(v); return BATCH_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 5; };
+  const normInterval = (v) => { const n = Number(v); return INTERVAL_OPTIONS.indexOf(n) >= 0 ? n : 60; };
+  const normDailyLimit = (v) => { const n = Number(v); return DAILY_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 4; };
+
+  /** 自动巡检频控：仅通知页调用；today 由调用方按本地时区传入。 */
+  function canPeek(state, settings, now, today) {
+    if (!state || !settings || settings.replyReviewAuto === false) return false;
+    if (state.mutedUntil && state.mutedUntil > now) return false;
+    const intervalMs = normInterval(settings.replyReviewIntervalMinutes) * 60000;
+    if (state.lastPeekAt && now - state.lastPeekAt < intervalMs) return false;
+    const count = state.peekDay === today ? (Number(state.peekCount) || 0) : 0;
+    return count < normDailyLimit(settings.replyReviewDailyLimit);
+  }
   const snowflakeMs = (id) => {
     const s = String(id || '').trim();
     if (!/^\d{10,22}$/.test(s)) return 0;
@@ -168,9 +183,9 @@
   }
 
   const api = {
-    RISKS, DECISIONS, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision,
-    low, normHandle, normWindow, normBatch, snowflakeMs,
+    RISKS, DECISIONS, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
+    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision, canPeek,
+    low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, snowflakeMs,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};

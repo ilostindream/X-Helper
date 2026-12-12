@@ -3255,9 +3255,9 @@
     // v1.9.164：自动巡检在 X 通知页读取页面自己加载的提及响应（inject.js 已携带 parentId/parentHandle），
     // 零额外请求；这里保留手动粘贴作为补充。时间窗/批量与自动巡检共用同一套设置。
     if($('rvUnblock'))$('rvUnblock').addEventListener('click',()=>{state.blacklist=[];saveState();renderState();status(t('不再回复名单已清空。'));});
-    ['rvWindow','rvBatch'].forEach(id=>{
+    ['rvWindow','rvBatch','rvInterval','rvDailyLimit'].forEach(id=>{
       const el=$(id); if(!el)return;
-      const key=id==='rvWindow'?'replyReviewWindowHours':'replyReviewBatchLimit';
+      const key={rvWindow:'replyReviewWindowHours',rvBatch:'replyReviewBatchLimit',rvInterval:'replyReviewIntervalMinutes',rvDailyLimit:'replyReviewDailyLimit'}[id];
       el.addEventListener('change',()=>{try{SET.saveSettings({[key]:Number(el.value)});}catch(e){}});
     });
     try{chrome.storage.local.get([KEY,'xam_settings_v1','xam_data_v1'],r=>{
@@ -3265,6 +3265,8 @@
       const s=(r&&r['xam_settings_v1'])||{};
       if($('rvWindow'))$('rvWindow').value=String(s.replyReviewWindowHours||24);
       if($('rvBatch'))$('rvBatch').value=String(s.replyReviewBatchLimit||5);
+      if($('rvInterval'))$('rvInterval').value=String(s.replyReviewIntervalMinutes||60);
+      if($('rvDailyLimit'))$('rvDailyLimit').value=String(s.replyReviewDailyLimit||4);
       if($('rvMe')&&!$('rvMe').value&&r&&r.xam_data_v1&&r.xam_data_v1.self)$('rvMe').value=r.xam_data_v1.self;
       renderState();
     });}catch(e){renderState();}

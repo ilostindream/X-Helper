@@ -11,7 +11,6 @@
   const KEY = 'xam_reply_review_v1';
   const SETTINGS_KEY = 'xam_settings_v1';
   const SRC = '__XAM_TWEETS__';
-  const HOUR = 3600000;
   const t = (s) => { try { return window.XAM && window.XAM.t ? window.XAM.t(s) : s; } catch (e) { return s; } };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const low = (s) => String(s || '').trim().replace(/^@+/, '').toLowerCase();
@@ -101,12 +100,7 @@
   }
 
   function canPeek(now) {
-    if (state.mutedUntil && state.mutedUntil > now) return false;
-    if (settings.replyReviewAuto === false) return false;
-    if (state.lastPeekAt && now - state.lastPeekAt < HOUR) return false;
-    const today = dayKey(now);
-    const count = state.peekDay === today ? (state.peekCount || 0) : 0;
-    return count < 4;
+    return R.canPeek(state, settings, now, dayKey(now));
   }
 
   function markPeek(now) {
