@@ -1,0 +1,50 @@
+/* X助手 —— AI 小精灵（v1.9.169） */
+.as-invite{display:flex;align-items:center;gap:18px;min-height:112px}
+.as-invite b{font-size:14px;color:var(--tx)}
+.as-invite p{margin:6px 0 0;font-size:12px;line-height:1.7;color:var(--tx2)}
+.as-launch{width:82px;height:82px;flex:0 0 82px;border:1px solid rgba(56,189,248,.35);border-radius:24px;background:radial-gradient(circle at 35% 25%,rgba(125,211,252,.26),rgba(37,99,235,.10));box-shadow:0 10px 26px rgba(37,99,235,.18);cursor:pointer;transition:transform .25s ease,box-shadow .25s ease}
+.as-launch:hover{transform:translateY(-3px) rotate(-3deg);box-shadow:0 16px 34px rgba(37,99,235,.26)}
+.as-launch:focus-visible,.as-close:focus-visible,.as-task:focus-visible,.as-return:focus-visible,.btn:focus-visible{outline:2px solid var(--blue-d);outline-offset:2px}
+.as-launch svg,.as-avatar svg,.as-fly svg{display:block;width:100%;height:100%}
+.as-launch.is-hidden svg,.as-avatar.is-hidden svg{visibility:hidden}
+.as-fly{position:fixed;z-index:99999;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(37,99,235,.3))}
+.as-panel{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:rgba(15,23,42,.46);backdrop-filter:blur(4px)}
+.as-panel[hidden]{display:none}
+.as-panel-hd{width:min(720px,100%);display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card,#fff);border-radius:16px 16px 0 0;border-bottom:1px solid var(--line)}
+.as-avatar{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,rgba(56,189,248,.18),rgba(37,99,235,.08))}
+.as-panel-hd b{display:block;font-size:15px;color:var(--tx)}
+.as-panel-hd span{display:block;margin-top:2px;font-size:11px;color:var(--tx2)}
+.as-close{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;background:var(--bg);color:var(--tx2);font-size:21px;cursor:pointer}
+.as-panel-bd{max-height:min(78vh,720px);overflow:auto;width:min(720px,100%);padding:16px;background:var(--card,#fff);border-radius:0 0 16px 16px;box-shadow:0 24px 70px rgba(15,23,42,.26)}
+.as-tasks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.as-task{padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--tx2);font-size:12px;cursor:pointer;transition:all .2s ease}
+.as-task:hover{color:var(--blue-d);border-color:rgba(29,155,240,.4)}
+.as-task.on{color:#fff;background:linear-gradient(135deg,#38bdf8,#2563eb);border-color:transparent;box-shadow:0 5px 14px rgba(37,99,235,.2)}
+.as-lang{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;color:var(--tx2)}
+.as-lang[hidden]{display:none}
+.as-lang select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx)}
+.as-field{display:block;margin-bottom:12px}
+.as-field>span{display:block;margin-bottom:5px;font-size:12px;font-weight:700;color:var(--tx2)}
+.as-field textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--tx);font:13px/1.6 inherit;resize:vertical}
+.as-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.as-status{min-height:18px;margin:6px 0;font-size:12px;color:var(--blue-d)}
+.as-status.is-error{color:#dc2626}
+.as-return{display:block;margin:10px auto 0;padding:8px 16px;border:0;border-radius:999px;background:rgba(56,189,248,.14);color:var(--blue-d);font-size:12px;font-weight:700;cursor:pointer}
+.as-return:hover{background:rgba(56,189,248,.24)}
+body.as-modal-open{overflow:hidden}
+@media (prefers-color-scheme: dark){
+  .as-panel-hd,.as-panel-bd{background:#151e2b}
+  .as-panel{background:rgba(2,6,23,.7)}
+  .as-close{background:#1e293b}
+}
+@media (max-width:560px){
+  .as-panel{padding:10px;align-items:start}
+  .as-panel-hd,.as-panel-bd{width:100%;border-radius:14px}
+  .as-panel-bd{max-height:82vh;border-radius:0 0 14px 14px}
+  .as-invite{align-items:flex-start;gap:12px}
+  .as-launch{width:64px;height:64px;flex-basis:64px;border-radius:18px}
+}
+@media (prefers-reduced-motion: reduce){
+  .as-launch,.as-task{transition:none}
+  .as-launch:hover{transform:none}
+}

@@ -14,7 +14,7 @@ for (const f of ['src/license-core.js', 'src/options.html', 'src/monetization-co
   ok(!s.includes('¥88') && !s.includes('¥288'), f + ' no old prices');
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-ok(manifest.version === '1.9.168', 'version 1.9.168');
+ok(manifest.version === '1.9.169', 'version 1.9.169');
 const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
 ok(content.includes('function replaceEditorText'), 'latest editor functionality retained');
 const review = fs.readFileSync(path.join(ROOT, 'src/reply-review.js'), 'utf8');

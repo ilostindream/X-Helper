@@ -6,6 +6,7 @@
   <title>X助手 · 设置</title>
   <link rel="stylesheet" href="options.css">
   <link rel="stylesheet" href="tip.css">
+  <link rel="stylesheet" href="ai-sprite.css">
 </head>
 <body>
   <div class="app">
@@ -862,6 +863,42 @@
               </div>
             </div>
           </div>
+
+          <div class="card open as-card" id="asCard">
+            <div class="card-hd"><span class="ic">🧭</span><div class="tt"><b>AI 小精灵</b><span>一个入口串起写作、润色、改写、翻译、总结、评论回复和选题</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="as-invite">
+                <button type="button" class="as-launch" id="asLaunch" aria-label="召唤 AI 小精灵" title="召唤 AI 小精灵"></button>
+                <div>
+                  <b>点小精灵出发</b>
+                  <p>它会骑着扫把飞到工作台；用完后点「点此收回」再飞回来。结果只供你复制和修改，不会自动发布或发送。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="as-panel" id="asPanel" role="dialog" aria-modal="true" aria-labelledby="asTitle" hidden>
+            <div class="as-panel-hd">
+              <div class="as-avatar" id="asPanelSprite" aria-hidden="true"></div>
+              <div><b id="asTitle">AI 工作台</b><span>选用同一套 AI 接口；所有结果由你确认</span></div>
+              <button type="button" class="as-close" id="asClose" aria-label="关闭 AI 工作台" title="关闭 AI 工作台">×</button>
+            </div>
+            <div class="as-panel-bd">
+              <div class="as-tasks" id="asTasks"></div>
+              <label class="as-lang" id="asLangRow" hidden><span>目标语言</span>
+                <select id="asLang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select>
+              </label>
+              <label class="as-field"><span>输入内容</span><textarea id="asInput" rows="7" maxlength="8000" placeholder="粘贴或输入要处理的内容…"></textarea></label>
+              <div class="as-actions">
+                <button type="button" class="btn primary" id="asRun">交给小精灵</button>
+                <button type="button" class="btn" id="asCopy">复制结果</button>
+                <button type="button" class="btn" id="asClear">清空</button>
+              </div>
+              <label class="as-field"><span>结果（可编辑）</span><textarea id="asOutput" rows="7" placeholder="处理结果会显示在这里"></textarea></label>
+              <p class="as-status" id="asStatus" role="status" aria-live="polite"></p>
+              <button type="button" class="as-return" id="asReturn">点此收回</button>
+            </div>
+          </div>
         </div>
 
         <!-- ============ 组：评论巡检（合规版：只起草+人工审查，不自动发送） ============ -->
@@ -1256,6 +1293,8 @@
   <script src="earnings-dashboard-core.js"></script>
   <script src="reply-review-core.js"></script>
   <script src="onboarding-core.js"></script>
+  <script src="ai-sprite-core.js"></script>
+  <script src="ai-sprite.js"></script>
   <script src="options.js"></script>
 </body>
 </html>
