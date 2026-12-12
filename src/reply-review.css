@@ -31,7 +31,10 @@
 #xam-rv-root .xam-rv-risk.is-review{background:#fff7d6;color:#92400e}
 #xam-rv-root .xam-rv-orig{padding:7px 9px;border-left:3px solid #cfd9de;background:#f7f9f9;color:#536471;font-size:11px;margin-bottom:8px;white-space:pre-wrap}
 #xam-rv-root .xam-rv-text{color:#0f1419;font-size:13px;white-space:pre-wrap;word-break:break-word}
-#xam-rv-root .xam-rv-draft{margin-top:10px;padding:10px 11px;border-radius:10px;background:rgba(29,155,240,.07);color:#0f1419;font-size:13px;white-space:pre-wrap;word-break:break-word}
+#xam-rv-root .xam-rv-draft,#xam-rv-root .xam-rv-editor{width:100%;margin-top:10px;padding:10px 11px;border:1px solid rgba(29,155,240,.22);border-radius:10px;background:rgba(29,155,240,.07);color:#0f1419;font-family:inherit;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+#xam-rv-root .xam-rv-editor{display:block;resize:vertical;min-height:78px;max-height:220px;outline:none}
+#xam-rv-root .xam-rv-editor:focus{border-color:#1d9bf0;box-shadow:0 0 0 3px rgba(29,155,240,.12)}
+#xam-rv-root .xam-rv-editor::placeholder{color:#536471}
 #xam-rv-root .xam-rv-no-draft{margin-top:9px;color:#536471;font-size:11px}
 #xam-rv-root .xam-rv-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:11px}
 #xam-rv-root .xam-rv-btn{border:1px solid #cfd9de;border-radius:999px;background:#fff;color:#0f1419;padding:7px 12px;font-size:11px}
@@ -51,6 +54,7 @@
   #xam-rv-root .xam-rv-orig{background:#202327}
   #xam-rv-root .xam-rv-btn{background:#202327;border-color:#3b3f43;color:#e7e9ea}
   #xam-rv-root .xam-rv-btn:hover{background:#292c30}
-  #xam-rv-root .xam-rv-draft{background:rgba(29,155,240,.14)}
+  #xam-rv-root .xam-rv-draft,#xam-rv-root .xam-rv-editor{background:rgba(29,155,240,.14);color:#e7e9ea;border-color:rgba(29,155,240,.32)}
+  #xam-rv-root .xam-rv-editor::placeholder{color:#9ca3af}
 }
 @media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal{animation:none}}

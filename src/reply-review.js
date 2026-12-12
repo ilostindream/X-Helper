@@ -208,10 +208,14 @@
 
   function itemHtml(c, i) {
     const done = !!c.decision;
-    const draft = c.draft ? '<div class="xam-rv-draft">' + esc(c.draft) + '</div>' : '<div class="xam-rv-no-draft">' + t('AI 未给出草稿，请手动处理或跳过。') + '</div>';
+    const draft = done
+      ? '<div class="xam-rv-draft">' + esc(c.draft) + '</div>'
+      : '<textarea class="xam-rv-editor" data-rv-draft="' + i + '" rows="3" maxlength="500" placeholder="' + t('可直接修改回复草稿') + '">' + esc(c.draft || '') + '</textarea>';
     const actions = done
-      ? '<span class="xam-rv-done">' + t('已处理') + '</span>'
-      : '<button type="button" class="xam-rv-primary" data-rv-act="reply" data-i="' + i + '"' + (!c.draft ? ' disabled' : '') + '>' + t('复制草稿') + '</button>' +
+      ? '<span class="xam-rv-done">' + (c.decision === 'reply' ? t('已打开回复框') : t('已处理')) + '</span>'
+      : '<button type="button" class="xam-rv-primary" data-rv-act="open-reply" data-i="' + i + '"' + (!String(c.draft || '').trim() ? ' disabled' : '') + '>' + t('一键回复') + '</button>' +
+        '<button type="button" class="xam-rv-btn" data-rv-act="copy" data-i="' + i + '"' + (!String(c.draft || '').trim() ? ' disabled' : '') + '>' + t('复制草稿') + '</button>' +
+        '<button type="button" class="xam-rv-btn" data-rv-act="regen" data-i="' + i + '"' + (c.busy ? ' disabled' : '') + '>' + (c.busy ? t('生成中…') : t('重新生成')) + '</button>' +
         '<button type="button" class="xam-rv-btn" data-rv-act="ignore" data-i="' + i + '">' + t('忽略') + '</button>' +
         '<button type="button" class="xam-rv-btn" data-rv-act="skip" data-i="' + i + '">' + t('跳过') + '</button>' +
         '<button type="button" class="xam-rv-btn" data-rv-act="block" data-i="' + i + '">' + t('不再回复') + '</button>';
@@ -219,13 +223,14 @@
       '<div class="xam-rv-item-hd"><b>@' + esc(c.authorHandle || c.author) + '</b><span class="xam-rv-risk is-' + esc(c.risk) + '">' + esc(riskLabel(c)) + '</span></div>' +
       (c.parentText ? '<div class="xam-rv-orig">' + t('原帖：') + esc(c.parentText) + '</div>' : '') +
       '<div class="xam-rv-text">' + esc(c.translatedText || c.text) + '</div>' + draft +
+      (c.draftError ? '<div class="xam-rv-error">' + esc(c.draftError) + '</div>' : '') +
       '<div class="xam-rv-actions">' + actions + '</div></div>';
   }
 
   function renderModal() {
     const host = ensureRoot();
     host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal" role="dialog" aria-modal="true" aria-label="' + t('评论巡检审查') + '" data-rv-stop="1">' +
-      '<header><div><b>' + t('评论巡检审查') + '</b><span>' + t('草稿只供复制，不会自动发送') + '</span></div><button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
+      '<header><div><b>' + t('评论巡检审查') + '</b><span>' + t('可修改草稿；一键回复会打开 X 回复框，仍需您手动发送') + '</span></div><button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-modal-body">' + (currentItems.length ? currentItems.map(itemHtml).join('') : '<div class="xam-rv-empty">' + t('暂无待审查草稿') + '</div>') + '</div>' +
       '<footer><span>' + t('风险提示仅供参考，最终决定在你。') + '</span><button type="button" class="xam-rv-btn" data-rv="close-modal">' + t('完成') + '</button></footer></section></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
@@ -233,13 +238,57 @@
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { host.innerHTML = ''; return; }
     }));
+    host.querySelectorAll('[data-rv-draft]').forEach((ed) => ed.addEventListener('input', () => {
+      const item = currentItems[Number(ed.getAttribute('data-rv-draft'))];
+      if (!item || item.decision) return;
+      item.draft = ed.value;
+      item.draftError = '';
+      const i = Number(ed.getAttribute('data-rv-draft'));
+      const card = ed.closest('.xam-rv-item');
+      if (card) card.querySelectorAll('[data-rv-act="open-reply"], [data-rv-act="copy"]').forEach((b) => { b.disabled = !String(item.draft || '').trim(); });
+    }));
     host.querySelectorAll('[data-rv-act]').forEach((b) => b.addEventListener('click', async () => {
       const i = Number(b.getAttribute('data-i')), act = b.getAttribute('data-rv-act');
       const item = currentItems[i];
       if (!item || item.decision) return;
-      if (act === 'reply') {
+      if (act === 'regen') {
+        if (item.busy) return;
+        item.busy = true; item.draftError = '';
+        renderModal();
+        try {
+          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '' });
+          const res = await new Promise((resolve) => {
+            try {
+              chrome.runtime.sendMessage({ type: 'xam_ai', payload: { system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 500 } }, (r) => {
+                resolve(r && chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r);
+              });
+            } catch (e) { resolve({ ok: false, error: e && e.message || e }); }
+          });
+          if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
+          const next = R.parseDraftResponse(res.text, [item]);
+          if (!next.length || !next[0].draft) throw new Error(t('AI 未给出草稿，请重试或手动修改。'));
+          item.draft = next[0].draft;
+          item.risk = next[0].risk || item.risk;
+          item.riskNote = next[0].riskNote || '';
+        } catch (e) {
+          item.draftError = e && e.message || t('AI 起草失败');
+        } finally {
+          item.busy = false;
+          renderModal();
+        }
+        return;
+      }
+      if (act === 'copy') {
         const ok = await copyText(item.draft || '');
         if (!ok) return;
+        return;
+      }
+      if (act === 'open-reply') {
+        const text = String(item.draft || '').trim();
+        if (!text) return;
+        const url = 'https://x.com/intent/post?in_reply_to=' + encodeURIComponent(item.id) + '&text=' + encodeURIComponent(text);
+        try { window.open(url, '_blank', 'noopener'); } catch (e) {}
+        await copyText(text);
         item.decision = 'reply';
       } else item.decision = act;
       state = R.applyDecision(state, item, item.decision);
