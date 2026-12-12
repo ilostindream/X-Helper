@@ -2,12 +2,15 @@
 
 > 材料总览：文案 / 权限理由 / 隐私政策 / 数据披露问卷都在仓库根目录 `STORE.md`；
 > 本清单只管「点哪里、填什么」。两家商店交的是同一个包，文案可通用。
+>
+> **版本号一律以 `manifest.json` 的 `version` 为准**，下方出现的 `{版本}` 请替换成该值；
+> 包内文件数与体积以实际打包输出为准，本文不写死具体数字（避免随版本失效）。
 
 ## 0. 提交前要备齐的文件
 
 | 文件 | 用途 |
 |---|---|
-| `x-helper-store-v1.9.127.zip` | 上传包（manifest 在 zip 根目录，已校验：30 个文件、约 369 KB） |
+| `x-helper-store-v{版本}.zip` | 上传包（manifest 在 zip 根目录；文件数与体积以实际打包为准） |
 | `store-assets/edge-logo-300x300.png` | Edge 商店 logo（300×300） |
 | `store-assets/promo-workbench-1280x800.png` | 宣传图 1280×800（**不是真实界面**，只能作宣传图，别当功能截图用） |
 | 真实界面截图（见第 4 节清单） | 商店截图，1280×800，需本人补拍 |
@@ -33,7 +36,7 @@
 ### 2.2 新建提交
 
 1. Edge Add-ons 面板 → **Create new extension（创建新扩展）**。
-2. 上传 `x-helper-store-v1.9.127.zip` → 等自动校验通过（manifest 在根目录，不会报 “manifest missing”）。
+2. 上传 `x-helper-store-v{版本}.zip` → 等自动校验通过（manifest 在根目录，不会报 “manifest missing”）。
 3. 按下表逐项填（文案全部从 `STORE.md` 对应小节复制）：
 
 | 商店字段 | 填什么 | 出处 |
@@ -55,7 +58,7 @@
 ## 3. 审核备注（Notes for certification，可直接粘贴）
 
 ```
-关于本扩展的测试说明（X助手 / X-helper，v1.9.127）：
+关于本扩展的测试说明（X助手 / X-helper，v{版本}）：
 
 1. 生效范围：本扩展只在 x.com / twitter.com 网页版生效，X 官方 App 内无任何功能。
    安装后请先登录 x.com 并刷新已打开的标签页，再滚动时间线：
@@ -108,7 +111,7 @@
 - **状态：BLOCKED** — Chrome 开发者注册需一次性 **US$5**，只能刷卡支付；
   目前无可用银行卡，先跳过，等有卡后按下面流程补交即可，材料不用重做。
 - 流程（备查）：https://chrome.google.com/webstore/devconsole 注册开发者（付 $5）
-  → New item 上传同一个 `x-helper-store-v1.9.127.zip` → 商店文案同 `STORE.md` 一
+  → New item 上传同一个 `x-helper-store-v{版本}.zip` → 商店文案同 `STORE.md` 一
   → 「隐私权做法」按 `STORE.md` 二的数据披露问卷逐项填 + 隐私政策 URL 同第 1 节
   → 权限理由逐条粘贴 → 截图用同一批 1280×800 → 提交。
 - 注意：Chrome 还要填「单一用途（single purpose）」说明，可用详细描述第一段改写；
