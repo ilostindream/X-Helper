@@ -27,6 +27,8 @@
   let scanning = false;
   let currentItems = [];
   let root = null;
+  let nowBtn = null;
+  const toastTimers = new Map();
 
   function loadState() {
     return new Promise((resolve) => {
@@ -103,7 +105,9 @@
     return R.canPeek(state, settings, now, dayKey(now));
   }
 
-  function markPeek(now) {
+  function markPeek(now, force) {
+    // 手动巡检不计入自动配额：不写 lastPeekAt / peekCount，避免抢走下一次自动巡检。
+    if (force) return;
     const today = dayKey(now);
     state.peekCount = state.peekDay === today ? (state.peekCount || 0) + 1 : 1;
     state.peekDay = today;
@@ -111,10 +115,15 @@
     saveState();
   }
 
-  async function scan() {
+  async function scan(force) {
     if (scanning || !onNotificationsRoute() || !selfHandle) return;
     await loadState();
-    if (!canPeek(Date.now()) || !candidates.size) return;
+    // 手动「现在巡检」绕过自动频率限制（间隔/每日上限/今日免打扰），但仍需候选。
+    if (!force && !canPeek(Date.now())) return;
+    if (!candidates.size) {
+      if (force) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));
+      return;
+    }
     const col = R.collectCandidates({
       comments: Array.from(candidates.values()), myHandle: selfHandle, nowMs: Date.now(),
       windowHours: settings.replyReviewWindowHours || 24,
@@ -138,17 +147,17 @@
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
         showPeek({ error: (res && res.error) || t('AI 起草失败') });
-        markPeek(Date.now());
+        markPeek(Date.now(), force);
         return;
       }
       const byId = new Map(col.candidates.map((c) => [c.id, c]));
       currentItems = R.parseDraftResponse(res.text, col.candidates).map((c) => Object.assign({}, byId.get(c.id) || {}, c));
       showPeek();
-      markPeek(Date.now());
+      markPeek(Date.now(), force);
     } catch (e) {
       currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
       showPeek({ error: friendlyAIError(e) });
-      markPeek(Date.now());
+      markPeek(Date.now(), force);
     } finally {
       scanning = false;
     }
@@ -164,6 +173,45 @@
 
   function riskLabel(c) {
     return c.risk === 'bot' ? t('疑似机器人') : c.risk === 'spam' ? t('广告引流') : c.risk === 'review' ? t('需你确认') : t('正常');
+  }
+
+  function showToast(msg) {
+    let el = document.getElementById('xam-rv-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'xam-rv-toast';
+      el.className = 'xam-rv-toast';
+      el.setAttribute('role', 'status');
+      document.documentElement.appendChild(el);
+    }
+    el.textContent = msg;
+    el.hidden = false;
+    let tm = toastTimers.get(el);
+    if (tm) clearTimeout(tm);
+    toastTimers.set(el, setTimeout(() => { el.hidden = true; }, 3200));
+  }
+
+  function ensureNowBtn() {
+    if (nowBtn && nowBtn.isConnected) return nowBtn;
+    nowBtn = document.createElement('button');
+    nowBtn.type = 'button';
+    nowBtn.className = 'xam-rv-now';
+    nowBtn.id = 'xam-rv-now';
+    nowBtn.setAttribute('aria-label', t('现在巡检'));
+    nowBtn.innerHTML = '<span class="xam-rv-now-ico" aria-hidden="true">🔍</span><span>' + t('现在巡检') + '</span>';
+    nowBtn.addEventListener('click', () => {
+      if (scanning) { showToast(t('正在巡检，请稍候')); return; }
+      scan(true);
+    });
+    // 独立挂在 documentElement，避免 ensureRoot() 的 innerHTML 重写清掉按钮。
+    document.documentElement.appendChild(nowBtn);
+    return nowBtn;
+  }
+
+  function syncNowBtn() {
+    const btn = ensureNowBtn();
+    const show = onNotificationsRoute();
+    btn.hidden = !show;
   }
 
   function showPeekLoading(n) {
@@ -320,7 +368,11 @@
   });
 
   loadState().then(() => {
+    syncNowBtn();
     // 通知页可能是 SPA 内切换；轮询路径变化比监听整页导航更轻。
-    setInterval(() => { if (onNotificationsRoute() && candidates.size && !scanning) scheduleScan(); }, 5000);
+    setInterval(() => {
+      syncNowBtn();
+      if (onNotificationsRoute() && candidates.size && !scanning) scheduleScan();
+    }, 5000);
   });
 })();
