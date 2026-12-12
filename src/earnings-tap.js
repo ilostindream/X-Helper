@@ -13,6 +13,10 @@
   if (window.__xamEarnTap) return;
   window.__xamEarnTap = true;
   const SRC = '__XAM_EARN__';
+  // v1.9.202：对齐参考 XGuru 的自动同步——脱敏查询模板落盘（只存 url/method/body，
+  // 绝不存 authorization/cookie 等凭据），认证头在 MAIN world 内存里实时缓存，
+  // 跨刷新恢复模板后重放时现取现用。这样刷新页面后仍能每 3 分钟自动拉最新曝光，
+  // 数字才会像参考扩展一样从 34.5 万涨到 34.6 万。
   // v1.9.199：对齐参考扩展「立即同步」——缓存 overview + content 两类页面自己发出的
   // 只读查询模板，手动同步时原样重放（只推进时间范围），不再只依赖被动捕获。
   const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content' };
@@ -39,9 +43,12 @@
   const DAY = 86400000;
   const SPAN = 90 * DAY;
   const CTRL = '__XAM_EARN_CTRL';
-  let overviewTpl = null;   // 只在内存里持有本页自己刚发出的请求对象，不落盘、不跨页
+  let overviewTpl = null;   // 本页自己刚发出的请求对象（内存）
   let contentTpl = null;
   let backfillDone = false;
+  // 认证头只在内存持有，绝不落盘、绝不 postMessage 出 MAIN world。
+  // 每次本页自己发 X 请求时刷新，跨刷新后靠页面自己的请求重新建立。
+  let authSnap = null;
 
   /** 只把时间范围推进/扩到 90 天；单位（秒/毫秒）与 iso 字段原样保持。
    *  结构对不上就返回 false，绝不构造猜测出来的请求。 */
@@ -142,6 +149,41 @@
       }, location.origin);
     } catch (e) {}
   }
+
+  // v1.9.202：只挑认证相关头，且只在内存快照，绝不落盘/传出。
+  function pickAuthHeaders(src) {
+    const out = {};
+    if (!src) return out;
+    const keys = ['authorization', 'x-csrf-token', 'x-twitter-auth-type',
+      'x-twitter-active-user', 'x-twitter-client-language', 'content-type'];
+    try {
+      if (typeof src.forEach === 'function') {
+        src.forEach((v, k) => { if (keys.indexOf(String(k).toLowerCase()) >= 0) out[k] = v; });
+      } else if (Array.isArray(src)) {
+        for (const pair of src) if (pair && keys.indexOf(String(pair[0]).toLowerCase()) >= 0) out[pair[0]] = pair[1];
+      } else {
+        for (const k of Object.keys(src)) if (keys.indexOf(k.toLowerCase()) >= 0) out[k] = src[k];
+      }
+    } catch (e) {}
+    return out;
+  }
+  function rememberAuth(url, init) {
+    try {
+      const u = new URL(url, location.origin);
+      if (!/(^|\.)(x|twitter)\.com$/.test(u.hostname)) return;
+      const h = Object.assign({}, pickAuthHeaders(init && init.headers));
+      if (Object.keys(h).length) authSnap = h;
+    } catch (e) {}
+  }
+  // 脱敏模板落盘：只带 url / method / body，绝不带 headers（凭据）。
+  function persistTpl(kind, tpl) {
+    try {
+      if (!tpl || !tpl.url) return;
+      const clean = { url: String(tpl.url), init: { method: (tpl.init && tpl.init.method) || 'GET' } };
+      if (tpl.init && typeof tpl.init.body === 'string') clean.init.body = tpl.init.body;
+      window.postMessage({ source: SRC, type: 'tpl', kind, tpl: clean }, location.origin);
+    } catch (e) {}
+  }
   function emitBytes(kind, buf) {
     const b64 = bytesToB64(new Uint8Array(buf));
     if (b64) emit(kind, b64, 'base64');
@@ -152,10 +194,11 @@
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const kind = classify(url);
+    rememberAuth(url, init); // v1.9.202：认证头只进内存快照
     // 记住本页自己发的 overview / content 请求对象，供补齐与手动同步复用；只存引用，不读 headers 内容
     if (init && typeof init === 'object' && init.headers) {
-      if (kind === 'overview' && !overviewTpl) overviewTpl = { url: url, init: init };
-      if (kind === 'content' && !contentTpl) contentTpl = { url: url, init: init };
+      if (kind === 'overview' && !overviewTpl) { overviewTpl = { url: url, init: init }; persistTpl('overview', overviewTpl); }
+      if (kind === 'content' && !contentTpl) { contentTpl = { url: url, init: init }; persistTpl('content', contentTpl); }
     }
     const p = origFetch.apply(this, arguments);
     if (kind === 'rewards' && isJetfuel(url)) {
@@ -170,7 +213,25 @@
   XMLHttpRequest.prototype.open = function (method, url) {
     this.__xamEarnKind = classify(url);
     this.__xamEarnJet = isJetfuel(url);
+    this.__xamEarnUrl = url;
+    rememberAuth(url, null);
     return origOpen.apply(this, arguments);
+  };
+  const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+  XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
+    try {
+      this.__xamEarnH = this.__xamEarnH || {};
+      this.__xamEarnH[k] = v;
+      rememberAuth(this.__xamEarnUrl, { headers: this.__xamEarnH });
+      if (this.__xamEarnKind === 'overview' && !overviewTpl) {
+        overviewTpl = { url: this.__xamEarnUrl, init: { method: 'GET', headers: this.__xamEarnH } };
+        persistTpl('overview', overviewTpl);
+      } else if (this.__xamEarnKind === 'content' && !contentTpl) {
+        contentTpl = { url: this.__xamEarnUrl, init: { method: 'GET', headers: this.__xamEarnH } };
+        persistTpl('content', contentTpl);
+      }
+    } catch (e) {}
+    return origSetHeader.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function () {
     if (this.__xamEarnKind) {
@@ -224,6 +285,12 @@
     }
     if (!syncNonce || d.nonce !== syncNonce) return;
     if (d.type === 'sync') runSync(d.reqId);
+    // v1.9.202：从存储恢复脱敏模板（刷新页面后内存为空时用），headers 由 authSnap 补齐
+    else if (d.type === 'restore') {
+      const tpls = d.tpls || {};
+      if (!overviewTpl && tpls.overview && tpls.overview.url) overviewTpl = tpls.overview;
+      if (!contentTpl && tpls.content && tpls.content.url) contentTpl = tpls.content;
+    }
   });
   const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data), location.origin); } catch (e) {} };
 
@@ -234,6 +301,8 @@
     if (!url) return false;
     const init = Object.assign({}, tpl.init || {});
     delete init.signal;
+    // v1.9.202：跨刷新恢复的模板没有 headers，用内存认证快照补齐，否则 X 会 401
+    if (!init.headers && authSnap) init.headers = Object.assign({}, authSnap);
     if (kind === 'overview' && typeof init.body === 'string') init.body = expandBody(init.body);
     try {
       const res = await origFetch(url, init);

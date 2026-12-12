@@ -94,20 +94,20 @@
 @media (prefers-reduced-motion:reduce){.xwb-scribe-bubble,.xwb-scribe-hover,.xwb-sprite-inline{transition:none}}
 .xwb-bars{display:flex;align-items:flex-end;gap:8px;height:96px;padding:8px 0 4px;border-bottom:1px solid #eff3f4}
 .xwb-barcol{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
-.xwb-barval{font-size:11px;font-weight:700;color:#0f1419;margin-bottom:auto}
-.xwb-bartrack{width:100%;max-width:52px;flex:1;display:flex;align-items:flex-end;background:#f1f5f9;border-radius:6px 6px 0 0;overflow:hidden}
-.xwb-bartrack i{width:100%;background:linear-gradient(180deg,#7dd3fc,#1d9bf0);border-radius:6px 6px 0 0}
-.xwb-bardate{margin-top:4px;color:#536471;font-size:10px}
-.xwb-barcol.is-est .xwb-barval{color:#1d9bf0}
-.xwb-bartrack .xwb-bar-full{background:#e6edf2;border-radius:6px 6px 0 0}
-.xwb-bartrack .xwb-bar-earned{position:absolute;left:0;bottom:0;background:linear-gradient(180deg,#7dd3fc,#1d9bf0);border-radius:6px 6px 0 0}
-.xwb-barcol.is-est .xwb-bartrack{position:relative}
-.xwb-barlegend{display:flex;gap:14px;justify-content:center;margin-top:6px;color:#536471;font-size:10px}
+.xwb-barval{font-size:12px;font-weight:700;color:#0f1419;margin-bottom:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xwb-bartrack{width:100%;max-width:48px;flex:1;display:flex;align-items:flex-end;background:transparent;border-radius:6px 6px 2px 2px}
+.xwb-bartrack i{width:100%;display:block;background:#cfd9de;border-radius:6px 6px 2px 2px}
+.xwb-bardate{margin-top:4px;color:#536471;font-size:11px;font-variant-numeric:tabular-nums}
+.xwb-barcol.is-est .xwb-barval{color:#1d9bf0;font-size:13px}
+.xwb-barcol.is-est .xwb-bardate{color:#0f1419;font-weight:700}
+.xwb-bartrack .xwb-bar-full{position:relative;overflow:hidden;box-sizing:border-box;background:rgba(29,155,240,.12);border:1.5px dashed #1d9bf0;border-radius:7px 7px 3px 3px}
+.xwb-bartrack .xwb-bar-earned{position:absolute;left:0;right:0;bottom:0;background:#1d9bf0;border-radius:0 0 2px 2px}
+.xwb-barlegend{display:flex;gap:10px;justify-content:center;margin-top:6px;color:#536471;font-size:10px;flex-wrap:wrap}
 .xwb-barlegend span{display:flex;align-items:center;gap:4px}
 .xwb-barlegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
-.xwb-barlegend i.paid{background:#e6edf2}
+.xwb-barlegend i.paid{background:#cfd9de}
 .xwb-barlegend i.earned{background:#1d9bf0}
-.xwb-barlegend i.est{background:#93c5e6}
+.xwb-barlegend i.est{box-sizing:border-box;background:rgba(29,155,240,.14);border:1.5px dashed #1d9bf0}
 /* ⓘ 悬浮触发点 */
 .xwb-info{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:3px;border-radius:50%;color:#8fa3b5;font-size:11px;font-weight:700;cursor:help;vertical-align:middle;outline:none}
 .xwb-info:hover,.xwb-info:focus-visible{color:#1d9bf0;background:rgba(29,155,240,.1)}
@@ -126,6 +126,17 @@
 .xwb-tip-layer .xwb-tip-tr b{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 .xwb-tip-layer .xwb-tip-tr b.hl{color:#6cc4ff}
 .xwb-tip-layer .xwb-tip-tn{margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.09);color:#8fa3b5;font-size:9.5px;line-height:1.5}
+/* 估算依据三步算式（移植参考扩展 renderCalc 的 calc-* 样式） */
+.xwb-tip-layer .xwb-calc-f{margin-top:2px;padding:6px 8px;border-radius:8px;background:rgba(29,155,240,.16);color:#6cc4ff;font-weight:700;text-align:center}
+.xwb-tip-layer .xwb-calc-s{margin-top:8px}
+.xwb-tip-layer .xwb-calc-t{font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.xwb-tip-layer .xwb-calc-t em{font-style:normal;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.xwb-tip-layer .xwb-calc-r{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:2px 0 2px 22px;color:rgba(231,233,234,.72)}
+.xwb-tip-layer .xwb-calc-r i{font-style:normal;display:block;font-size:9.5px;opacity:.75}
+.xwb-tip-layer .xwb-calc-r b{color:#e7e9ea;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.xwb-tip-layer .xwb-calc-r.sum{border-top:1px dashed rgba(255,255,255,.16);margin-top:3px;padding-top:4px}
+.xwb-tip-layer .xwb-calc-r.sum b{color:#6cc4ff;font-weight:800}
+.xwb-tip-layer .xwb-tip-tn b{font-weight:700}
 .xwb-cycle{padding:12px 0 4px}
 .xwb-cyc-row{display:flex;justify-content:space-between;align-items:center;color:#0f1419;font-size:11.5px}
 .xwb-cyc-row b{color:#1d9bf0}
@@ -273,6 +284,23 @@
 .xwb-bmprofile{display:flex;flex-direction:column;padding:10px;border:1px solid #eff3f4;border-radius:11px;margin-bottom:10px}
 .xwb-bmprofile b{font-size:14px}
 .xwb-bmprofile span{color:#536471;font-size:10.5px;margin-top:2px}
+/* v1.9.201 对标 / 写作分身 */
+.xwb-bmava.fb{background:#1d9bf0;color:#fff}
+img.xwb-bmava{object-fit:cover;background:#eff3f4}
+.xwb-bmops{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.xwb-bmops button{border:1px solid #eff3f4;border-radius:999px;background:#f7f9f9;color:#536471;padding:5px 9px;font-size:10px;cursor:pointer}
+.xwb-bmops button:hover{background:#e8f4fd;color:#1d9bf0;border-color:#bfe0f7}
+.xwb-bmvoicebar{display:flex;align-items:center;gap:6px;padding:7px 10px;margin-bottom:10px;border-radius:9px;background:rgba(29,155,240,.08);color:#1d9bf0;font-size:10.5px}
+.xwb-bmvoicebar b{font-weight:700}
+.xwb-bmvoicebar button{margin-left:auto;border:0;background:transparent;color:#536471;font-size:10px;cursor:pointer}
+.xwb-bmsum{color:#536471;font-size:10.5px;margin:0 0 10px;padding:7px 9px;background:#f7f9f9;border-radius:8px}
+.xwb-bmtools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.xwb-bmtools button{border:1px solid #cfd9de;border-radius:999px;background:#fff;color:#1d9bf0;padding:5px 9px;font-size:10px;cursor:pointer}
+.xwb-bmtools button.on{background:#1d9bf0;color:#fff;border-color:#1d9bf0}
+.xwb-bmcardtext{border:1px solid #eff3f4;border-radius:10px;padding:9px 10px;margin-bottom:10px}
+.xwb-bmcardtext b{font-size:11px}
+.xwb-bmcardtext p{margin:5px 0;color:#0f1419;font-size:11px;line-height:1.55;white-space:pre-wrap}
+.xwb-bmcardtext button{border:0;background:transparent;color:#1d9bf0;font-size:10px;cursor:pointer;padding:0}
 /* ===== 曝光明细弹窗（今日 / 近7天）：参考图高保真 ===== */
 .xwb-live-open{cursor:pointer}
 .xwb-live-open:hover{background:#eef6fc}
@@ -336,6 +364,11 @@
   .xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94);box-shadow:0 10px 30px rgba(0,0,0,.45)}
   .xwb-tip-layer .xwb-tip-tr b.hl{color:#1d9bf0}
   .xwb-tip-layer .xwb-tip-tn{color:#536471;border-top-color:rgba(15,20,25,.1)}
+  .xwb-tip-layer .xwb-calc-f{background:rgba(29,155,240,.1);color:#1d9bf0}
+  .xwb-tip-layer .xwb-calc-r{color:rgba(15,20,25,.66)}
+  .xwb-tip-layer .xwb-calc-r b{color:#0f1419}
+  .xwb-tip-layer .xwb-calc-r.sum{border-top-color:rgba(15,20,25,.14)}
+  .xwb-tip-layer .xwb-calc-r.sum b{color:#1d9bf0}
   .xwb-card{background:var(--bg);color:var(--fg);box-shadow:0 8px 28px rgba(0,0,0,.5),0 0 0 1px var(--line)}
   .xwb-nameline{background:rgba(29,155,240,.16)}
   .xwb-probadge{background:rgba(245,179,1,.16);color:#f5b301;border-color:rgba(245,179,1,.38)}
@@ -359,9 +392,19 @@
   .xwb-foot{background:var(--soft);border-color:var(--line);color:var(--mute)}
   .xwb-foot-chip.xwb-foot-rate{background:rgba(29,155,240,.16)}
   .xwb-expo{background:#1b1d21;border-color:#333639}
-  .xwb-bartrack,.xwb-segs i{background:#202327}
-  .xwb-bartrack .xwb-bar-full{background:#3a4149}
-  .xwb-mini-grid>div,.xwb-row,.xwb-bmcard,.xwb-bmprofile{border-color:#333639;background:#1b1d21}
+  .xwb-segs i{background:#202327}
+  .xwb-bartrack i{background:#3e4144}
+  .xwb-bartrack .xwb-bar-full{background:rgba(29,155,240,.18);border-color:#1d9bf0}
+  .xwb-barcol.is-est .xwb-barval{color:#5cb8f5}
+  .xwb-barcol.is-est .xwb-bardate{color:#e7e9ea}
+  .xwb-barlegend i.paid{background:#3e4144}
+  .xwb-mini-grid>div,.xwb-row,.xwb-bmcard,.xwb-bmprofile,.xwb-bmcardtext{border-color:#333639;background:#1b1d21}
+  .xwb-bmops button{background:#202327;border-color:#333639;color:#9ca3af}
+  .xwb-bmtools button{background:#202327;border-color:#3b3f43;color:#5cb8f5}
+  .xwb-bmtools button.on{background:#1d9bf0;color:#fff}
+  .xwb-bmsum{background:#202327;color:#9ca3af}
+  .xwb-bmcardtext p{color:#e7e9ea}
+  .xwb-bmvoicebar{background:rgba(29,155,240,.14)}
   .xwb-subbar button,.xwb-bmcard>button{background:#202327;border-color:#3b3f43;color:#e7e9ea}
   .xwb-subbar button.on{background:#1d9bf0;color:#fff}
   .xwb-bmadd input{background:#202327;border-color:#3b3f43;color:#e7e9ea}

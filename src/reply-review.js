@@ -245,7 +245,7 @@
         }
       } catch (e) {}
       const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona });
-      const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 900 });
+      const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 900 });
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
         notifyPending();
@@ -444,7 +444,7 @@
         renderModal();
         try {
           const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '' });
-          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 500 });
+          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 500 });
           if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
           const next = R.parseDraftResponse(res.text, [item]);
           if (!next.length || !next[0].draft) throw new Error(t('AI 未给出草稿，请重试或手动修改。'));

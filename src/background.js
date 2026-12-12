@@ -690,6 +690,63 @@ const AI_RETRY_STATUS = [500, 502, 503, 504, 529];
 const AI_RETRY_MAX = 2;                 // 最多额外重试 2 次，合计 3 次请求，不无限重试
 function isRetryableStatus(s) { return AI_RETRY_STATUS.indexOf(Number(s)) >= 0; }
 
+/* v1.9.201 写作分身：从本地对标归档现算风格样本，注入 system。
+ * 与「说话风格」同一开关（useStyle）——翻译/校对等 useStyle:false 的任务不套分身。
+ * 只读本地 storage，零额外网络请求；只借结构与节奏，严禁冒充本人。 */
+const BM_STATE_KEY = 'xam_benchmarks_v1';
+const VOICE_KEY = 'xam_voice_v1';
+async function voiceSystemBlock(p) {
+  // 默认跟随 useStyle；翻译/校对可显式 useVoice:false 关闭，评论回复可显式 useVoice:true 开启。
+  const want = (p && p.useVoice != null) ? p.useVoice : (p && p.useStyle !== false);
+  if (!want) return '';
+  try {
+    const r = await chrome.storage.local.get([VOICE_KEY, BM_STATE_KEY]);
+    const voice = r && r[VOICE_KEY];
+    if (!voice || voice.mode !== 'benchmark' || !voice.handle) return '';
+    const st = (r && r[BM_STATE_KEY]) || {};
+    const list = Array.isArray(st.list) ? st.list : [];
+    const h = String(voice.handle).toLowerCase();
+    const bm = list.find((b) => String(b && b.handle || '').toLowerCase() === h);
+    if (!bm) return '';
+    const DAY = 86400000, now = Date.now();
+    const posts = Array.isArray(bm.posts) ? bm.posts : [];
+    const recentCut = now - 7 * DAY;
+    const clean = (raw) => String(raw || '').replace(/\r\n?/g, '\n').split('\n')
+      .map((ln) => ln.replace(/https?:\/\/t\.co\/\S+/gi, '').replace(/[ \t]+$/g, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const eff = (s) => [...String(s || '').replace(/https?:\/\/\S+/gi, '').replace(/@[A-Za-z0-9_]+/g, '').replace(/\s+/g, '')].length;
+    const cands = [];
+    for (const it of posts) {
+      if (!it || it.isRetweet || it.isReply) continue;
+      const txt = clean(it.text || it.translatedText || '');
+      if (eff(txt) < 25) continue;
+      const chars = [...txt];
+      const body = chars.length > 450 ? chars.slice(0, 449).join('').trimEnd() + '…' : txt;
+      const views = Math.max(0, Number(it.views) || 0);
+      const likes = Math.max(0, Number(it.likes) || 0);
+      const eng = views > 0 ? ((likes + (Number(it.retweets) || 0) + (Number(it.replies) || 0)) / views) : 0;
+      cands.push({ id: String(it.id || ''), text: body, views, likes, createdAt: Number(it.createdAt) || 0,
+        isRecent: Number(it.createdAt) >= recentCut, hit: views * (1 + Math.min(0.25, eng) * 8) + likes * 15 });
+    }
+    const recent = cands.filter((c) => c.isRecent).sort((a, b) => b.createdAt - a.createdAt);
+    const hits = cands.slice().sort((a, b) => b.hit - a.hit);
+    const chosen = [], ids = new Set(); let used = 0;
+    const cap = 6, recentCap = 4, maxChars = 2000;
+    const take = (c) => { if (!c || ids.has(c.id) || chosen.length >= cap || used + [...c.text].length > maxChars) return; ids.add(c.id); chosen.push(c); used += [...c.text].length; };
+    for (const c of recent) { if (chosen.length >= recentCap) break; take(c); }
+    for (const c of hits) { if (chosen.length >= cap) break; take(c); }
+    if (!chosen.length) return '';
+    const handle = String(bm.handle).replace(/^@+/, '');
+    const name = String(bm.name || handle);
+    const card = bm.styleCard && String(bm.styleCard.text || '').trim();
+    const samples = chosen.map((s, i) => '[' + (i + 1) + ']\n' + s.text).join('\n\n');
+    let block = '\n\n【目标写作分身 @' + handle + '（' + name + '）】\n';
+    if (card) block += '稳定风格卡：\n' + card + '\n';
+    block += '近期真实推文样本（' + chosen.length + ' 条；学习其开场、换行节奏、信息密度与观察视角）：\n' + samples + '\n';
+    block += '分身借鉴边界（必须遵守）：严禁以 @' + handle + ' 本人自称，严禁照搬原句或编造其经历；只借用其表达结构、断句节奏与视角，替当前创作者写稿。输出仍用当前创作者的语言。';
+    return block;
+  } catch (e) { return ''; }
+}
+
 async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
   const res = await chrome.storage.local.get([AI_CFG_KEY]);
   const cfg = (res && res[AI_CFG_KEY]) || {};
@@ -711,6 +768,9 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
       '若设定中包含粗口偏好，允许使用轻度口语粗口来表达情绪，但不得出现辱骂、歧视或人身攻击。' +
       '若与「只输出内容本身」等格式要求冲突，格式要求仍优先。';
   }
+  // 写作分身：只有 useStyle 任务注入；放在说话风格之后，作为结构/节奏层面的补充约束。
+  const voiceBlock = await voiceSystemBlock(p);
+  if (voiceBlock) system += voiceBlock;
 
   function buildBody(m) {
     const b = {

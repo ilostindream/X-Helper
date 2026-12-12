@@ -103,6 +103,10 @@ async function loadEarningsUi() {
   const ctx = {
     console, Date, Math, Number, Object, Array, String, JSON, Set, Map, Promise,
     setTimeout,
+    // v1.9.202：earnings-ui 新增自动同步定时器/页面可见性判断，vm 环境补桩
+    setInterval: () => 0, clearInterval: () => {},
+    crypto: { randomUUID: () => 'test-nonce' },
+    document: { visibilityState: 'visible', addEventListener: () => {} },
     window: {
       XAM: { EarningsSyncCore: SC, EarningsCore: { cycleInfo: () => ({ startMs: Date.now() - 7 * 86400000 }) } },
       addEventListener: (name, fn) => { if (name === 'message') listeners.push(fn); },

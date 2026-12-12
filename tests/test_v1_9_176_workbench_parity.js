@@ -119,7 +119,9 @@ ok('爆款分析：本人高浏览帖本地统计，不接 AI', () => {
 });
 
 ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且不编单价', () => {
-  ['renderEstInfo', 'rateMid', 'rateSamples', 'cyc.soFar', 'est.mid', 'est.lo', 'est.hi', '估算依据'].forEach((k) => assert.ok(js.includes(k), k));
+  // v1.9.202：renderEstInfo 已移植参考版三步算式，字段从 rateSamples 改为 samples/分步，
+  // 但仍全部来自真实数据、不编单价。
+  ['renderEstInfo', 'rateMid', 'cyc.samples', 'cyc.soFar', 'est.mid', 'est.lo', 'est.hi', '算单价：最近', '相乘得出预估'].forEach((k) => assert.ok(js.includes(k), k));
   // 触发方式：悬浮而非点击；fixed portal 避免被卡片裁剪
   assert.ok(js.includes('data-xwb-tip'), '需有悬浮触发标记');
   assert.ok(js.includes("addEventListener('mouseover', onTipOver)"), '需绑定 mouseover 悬浮');
@@ -129,7 +131,8 @@ ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且�
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/workbench.css'), 'utf8');
   assert.ok(css.includes('.xwb-tip-layer') && css.includes('backdrop-filter'), '浮层需毛玻璃');
   assert.ok(css.includes('.xwb-tip-tr') && css.includes('::after'), '浮层需行布局+小箭头');
-  ['下次发放对应', '本期已赚', '每千次认证曝光', '单价区间', '校准依据', '数据截至'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
+  // v1.9.202：旧键值列表文案已换成参考版三步算式的文案
+  ['其中目前已赚', '每千次', '本期蓝V曝光', '本期已统计', '按各期单价最低/最高算的区间'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
 });
 
 ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () => {

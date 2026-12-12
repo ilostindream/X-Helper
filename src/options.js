@@ -117,6 +117,8 @@
     $('autoMax').value = s.autoMax; $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat;
     if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
+    if ($('earnAutoSync')) $('earnAutoSync').checked = s.earnAutoSync !== false;
+    if ($('earnSyncIntervalMin')) $('earnSyncIntervalMin').value = String(s.earnSyncIntervalMin || 3);
     if ($('rvAuto')) $('rvAuto').checked = s.replyReviewAuto !== false;
     if ($('asFront')) $('asFront').checked = s.aiSpriteFront !== false;
     if ($('asQuotes')) $('asQuotes').checked = s.aiSpriteQuotes !== false;
@@ -266,6 +268,8 @@
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
   bindToggle('earnBackfill90', 'earnBackfill90');
+  bindToggle('earnAutoSync', 'earnAutoSync');
+  bindNum('earnSyncIntervalMin', 'earnSyncIntervalMin');
   bindToggle('rvAuto', 'replyReviewAuto');
   bindToggle('asFront', 'aiSpriteFront');
   bindToggle('asQuotes', 'aiSpriteQuotes');

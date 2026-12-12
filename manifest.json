@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "X助手",
-  "version": "1.9.199",
+  "version": "1.9.202",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体下载"
@@ -94,10 +94,12 @@
         "src/reply-review-core.js",
         "src/reply-review.js",
         "src/ai-sprite-core.js",
-        "src/ai-sprite-front.js",
-        "src/workbench-core.js",
-        "src/exposure-core.js",
-        "src/workbench.js"
+      "src/ai-sprite-front.js",
+      "src/benchmarks-core.js",
+      "src/benchmarks-ui.js",
+      "src/workbench-core.js",
+      "src/exposure-core.js",
+      "src/workbench.js"
       ],
       "css": [
         "src/reply-review.css",

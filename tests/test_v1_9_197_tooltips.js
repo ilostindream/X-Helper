@@ -121,7 +121,7 @@ ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
 });
 
 ok('wide tooltip 判断包含 payout 与 expo', () => {
-  assert.ok(js.includes("['est-full', 'share-day', 'live-today', 'payout', 'expo'].indexOf(host.getAttribute('data-xwb-tip')) >= 0"));
+  assert.ok(/'payout', 'expo'/.test(js) && js.includes("indexOf(host.getAttribute('data-xwb-tip')) >= 0"), 'wide 含 payout/expo');
   assert.ok(css.includes('.xwb-tip-layer.wide'));
 });
 

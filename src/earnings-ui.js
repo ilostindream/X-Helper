@@ -14,6 +14,9 @@
   const KEY = 'xam_earnings_v1';
   const META = 'xam_earnings_sync_v1';
   const BF = 'xam_earnings_backfill_v1';   // 独立 key，不与 daily 合并链路竞争
+  const TPL = 'xam_earn_tpl_v1';           // v1.9.202：脱敏查询模板（只有 url/method/body，无凭据）
+  const PROFILE = 'xam_account_profile_v1';// v1.9.202：本人头像/昵称/粉丝快照（对齐 XGuru 按账号持久保存）
+  const AUTO = 'xam_earn_auto_v1';         // 自动同步时间戳
   const CTRL = '__XAM_EARN_CTRL';
 
   /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 180 天。
@@ -110,6 +113,28 @@
     } catch (e) {}
   }
 
+  /** v1.9.202：把收益/分析接口解析出的本人资料落到持久快照（对齐 XGuru 账号对象）。
+   *  只合并非空的真实值，绝不写 0/空串覆盖已有资料；工作台据此兜底，避免跨天退化。 */
+  function saveProfile(patch) {
+    if (!patch) return;
+    try {
+      chrome.storage.local.get(PROFILE, (r) => {
+        const cur = (r && r[PROFILE]) || {};
+        const next = Object.assign({}, cur);
+        let changed = false;
+        for (const k of ['handle', 'avatar', 'name', 'followers']) {
+          const v = patch[k];
+          const valid = k === 'followers' ? (Number(v) > 0) : (typeof v === 'string' && v.length > 0);
+          if (valid && next[k] !== v) { next[k] = v; changed = true; }
+        }
+        if (changed) {
+          next.updatedAt = Date.now();
+          chrome.storage.local.set({ [PROFILE]: next });
+        }
+      });
+    } catch (e) {}
+  }
+
   function onCapture(kind, text, encoding, verifiedOnly) {
     // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
     if (kind === 'rewards' && encoding === 'base64') {
@@ -134,6 +159,8 @@
         earnTotalViews: String(s.cycleTotalViews),
       };
       if (o.verifiedFollowers != null) patch.earnVf = String(o.verifiedFollowers);
+      // v1.9.202：本人粉丝/昵称/头像落持久快照（解析自官方概览响应，权威且与当日统计解耦）
+      saveProfile({ handle: o.handle, followers: o.followers, name: o.displayName, avatar: o.avatar });
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
       store(patch, { error: null, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
         verifiedRatio: s.verifiedRatio, source: 'overview',
@@ -152,6 +179,8 @@
       try {
         chrome.storage.local.set({ xam_earnings_content_v1: { posts, updatedAt: Date.now() } });
       } catch (e) {}
+      // v1.9.202：contentPageQuery 的 viewer 头像/昵称同样落快照
+      saveProfile({ avatar: posts.avatar, name: posts.displayName });
     }
   }
 
@@ -161,6 +190,16 @@
     if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding, d.verifiedOnly);
     else if (d.type === 'backfill-ack') {
       try { chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } }); } catch (e) {}
+    } else if (d.type === 'tpl') {
+      // v1.9.202：MAIN world 转来的脱敏模板，落盘供跨刷新恢复；绝不含 headers/凭据
+      try {
+        chrome.storage.local.get(TPL, (r) => {
+          const cur = (r && r[TPL]) || {};
+          const next = Object.assign({}, cur);
+          if (d.kind === 'overview' || d.kind === 'content') next[d.kind] = d.tpl;
+          chrome.storage.local.set({ [TPL]: next });
+        });
+      } catch (e) {}
     }
   });
 
@@ -202,6 +241,61 @@
     window.XAM.earningsSync = window.XAM.earningsSync || {};
     window.XAM.earningsSync.now = requestSync;
   } catch (e) {}
+
+  /* v1.9.202 自动同步（对齐参考 XGuru）：默认每 3 分钟重放本页自己发出的
+   * overview/content 只读查询，X 回填的最新曝光才会落库，工作台「本期曝光」
+   * 数字才能像参考扩展一样自动增长。仅页面可见时触发；设置可关闭/调间隔。
+   * 刷新页面后内存模板丢失，先从存储恢复脱敏模板，认证头由 MAIN world 内存快照补齐。 */
+  let autoSyncing = false;
+  let autoTimer = null;
+  function restoreTpl() {
+    try {
+      chrome.storage.local.get(TPL, (r) => {
+        const tpls = (r && r[TPL]) || {};
+        if (tpls.overview || tpls.content) syncPost({ type: 'restore', tpls });
+      });
+    } catch (e) {}
+  }
+  function autoSyncOnce(force) {
+    if (autoSyncing) return;
+    autoSyncing = true;
+    const done = () => { autoSyncing = false; };
+    try {
+      chrome.storage.local.get(['xam_settings_v1', TPL, AUTO], (r) => {
+        const st = (r && r['xam_settings_v1']) || {};
+        if (st.earnAutoSync === false && !force) { done(); return; }
+        const tpls = (r && r[TPL]) || {};
+        if (!tpls.overview && !tpls.content) { done(); return; }
+        const now = Date.now();
+        const last = (r && r[AUTO] && r[AUTO].at) || 0;
+        const interval = Math.max(1, Number(st.earnSyncIntervalMin) || 3) * 60000;
+        if (!force && now - last < interval) { done(); return; }
+        try { chrome.storage.local.set({ [AUTO]: { at: now } }); } catch (e) {}
+        // 先把存储里的模板恢复到 MAIN world（跨刷新场景），再触发重放
+        syncPost({ type: 'restore', tpls });
+        requestSync().then(done, done);
+      });
+    } catch (e) { done(); }
+  }
+  function startAutoSync() {
+    if (autoTimer) clearInterval(autoTimer);
+    // 每 30 秒检查一次是否到点，真正间隔由 earnSyncIntervalMin 控制
+    autoTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      autoSyncOnce(false);
+    }, 30000);
+    // 页面刚载入：恢复模板并尝试一次（受间隔约束，不会每次刷新都打请求）
+    setTimeout(() => { restoreTpl(); autoSyncOnce(false); }, 1500);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') autoSyncOnce(false);
+    });
+  }
+  try {
+    window.XAM = window.XAM || {};
+    window.XAM.earningsSync = window.XAM.earningsSync || {};
+    window.XAM.earningsSync.auto = autoSyncOnce;
+  } catch (e) {}
+  startAutoSync();
 
   // v1.9.157：X 页面不再挂载任何收益浮层；数据只写本地，展示交给设置页总览。
 })();

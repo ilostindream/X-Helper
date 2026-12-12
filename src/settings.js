@@ -162,6 +162,12 @@
     trTarget: 'zh-Hans',      // zh-Hans | zh-Hant | en | ja | ko
     // 创作者收益：90 天历史曝光只读补齐（默认开，用于反推个人单价）
     earnBackfill90: true,
+    // 创作者收益：自动同步最新曝光/收益（默认开，每 N 分钟重放本页自己的只读查询）
+    earnAutoSync: true,
+    earnSyncIntervalMin: 3,
+    // 热点主动同步（默认开，每 15 分钟重放本页 HomeTimeline 只读查询）
+    hotAutoSync: true,
+    hotSyncIntervalMin: 15,
     // 评论巡检：只在通知页读取页面自己加载的提及响应，默认开、可关
     replyReviewAuto: true,
     replyReviewWindowHours: 24,
@@ -271,6 +277,10 @@
     s.showNotes = s.showNotes !== false;
     s.collectMedia = s.collectMedia !== false;
     s.earnBackfill90 = s.earnBackfill90 !== false;
+    s.earnAutoSync = s.earnAutoSync !== false;
+    s.earnSyncIntervalMin = [1, 3, 5, 10, 15, 30].indexOf(Number(s.earnSyncIntervalMin)) >= 0 ? Number(s.earnSyncIntervalMin) : 3;
+    s.hotAutoSync = s.hotAutoSync !== false;
+    s.hotSyncIntervalMin = [5, 10, 15, 30].indexOf(Number(s.hotSyncIntervalMin)) >= 0 ? Number(s.hotSyncIntervalMin) : 15;
     s.replyReviewAuto = s.replyReviewAuto !== false;
     s.replyReviewWindowHours = [12, 24, 48, 72, 168].indexOf(Number(s.replyReviewWindowHours)) >= 0 ? Number(s.replyReviewWindowHours) : 24;
     s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 5;

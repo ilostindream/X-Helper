@@ -130,6 +130,7 @@ t('补齐只把时间范围扩到 90 天，其余变量/请求头/请求体原�
 t('秒级时间戳单位不被写坏', () => {
   const src = tap.slice(tap.indexOf('  function expandVars('), tap.indexOf('  function expandUrl('));
   const ctx = { Date, Math, Number, Object, String, RegExp, DAY, SPAN: 90 * DAY };
+  ctx.setInterval = () => 0; ctx.clearInterval = () => {}; ctx.crypto = { randomUUID: () => 'n' }; ctx.document = { visibilityState: 'visible', addEventListener: () => {} };
   vm.createContext(ctx);
   vm.runInContext(src + ';this.expandVars=expandVars;', ctx);
   const v = { current_from: 1764547200, current_to: 1765065600 };
@@ -166,6 +167,10 @@ const uiSb = {
   } } },
   location: { origin: 'https://x.com' },
   Date, Math, Number, Object, String, RegExp, Promise, JSON, console,
+  // v1.9.202：earnings-ui 新增自动同步定时器/可见性判断，vm 环境补桩
+  setTimeout, setInterval: () => 0, clearInterval: () => {},
+  crypto: { randomUUID: () => 'test-nonce' },
+  document: { visibilityState: 'visible', addEventListener: () => {} },
 };
 uiSb.window.window = uiSb.window;
 vm.createContext(uiSb);

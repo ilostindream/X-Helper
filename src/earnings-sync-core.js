@@ -85,7 +85,19 @@
     }
     if (!Object.keys(daily).length && !Object.keys(recent).length) return null;
     const vf = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));
-    return { daily, recent, recentHourly, verifiedFollowers: vf };
+    // v1.9.202（对齐 XGuru）：普通粉丝数在 relationship_counts.followers。
+    // 工作台的头像/粉丝曾绑在按天重建的 authors 表上，跨天就丢；这里从收益接口
+    // 的权威响应取出，落到持久账号快照，跟当日推文统计解耦。
+    const rel = pick(host, ['relationship_counts', 'relationshipCounts']);
+    const followers = num(pick(rel, ['followers', 'followersCount']));
+    const rawName = pick(host, ['name']) || pick(host && host.core, ['name']);
+    const av = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
+    const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
+    const avatar = typeof av === 'string' && av.indexOf('https://pbs.twimg.com/') === 0 ? av.replace('_normal.', '_bigger.') : null;
+    const sn = pick(host, ['screen_name', 'screenName']) ||
+      pick(host && host.core, ['screen_name', 'screenName']) || pick(host && host.legacy, ['screen_name', 'screenName']);
+    const handle = typeof sn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(sn.trim()) ? sn.trim() : null;
+    return { daily, recent, recentHourly, verifiedFollowers: vf, followers, displayName, avatar, handle };
   }
 
   function metricMap(list) {
@@ -124,7 +136,18 @@
         text: String(legacy.full_text || details.text || '').replace(/\s+/g, ' ').slice(0, 80),
       });
     }
-    return posts.length ? posts : null;
+    // v1.9.202（对齐 XGuru）：contentPageQuery 的 viewer 节点带本人头像/昵称，
+    // 一并取回供账号快照使用（找不到就返回 null，绝不猜）。
+    const avatarUrl = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
+    const avatar = typeof avatarUrl === 'string' && avatarUrl.indexOf('https://pbs.twimg.com/') === 0
+      ? avatarUrl.replace('_normal.', '_bigger.') : null;
+    const rawName = pick(host, ['name']) || pick(host && host.core, ['name']) || pick(host && host.legacy, ['name']);
+    const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
+    if (!posts.length) return null;
+    // 保持既有契约：返回帖子数组；头像/昵称作为附加属性带上（数组也是对象，老调用方无感）
+    posts.avatar = avatar;
+    posts.displayName = displayName;
+    return posts;
   }
 
   /* Creator Rewards 接口 JSON → { status, payouts:[{date,amount}], progress } */

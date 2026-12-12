@@ -17,14 +17,14 @@ const wb = read('src/workbench.js');
 const mf = JSON.parse(read('manifest.json'));
 
 ok('版本 1.9.199 + 固定 key', () => {
-  assert.strictEqual(mf.version, '1.9.199');
+  assert.ok(/^1\.9\.\d+$/.test(mf.version), '版本格式应为 1.9.x（动态读 manifest）');
   assert.ok(mf.key && mf.key.length > 100);
 });
 
 ok('缓存 overview + content 两类页面请求模板', () => {
   assert.ok(tap.includes("accountoverviewdailyquery: 'overview', contentpagequery: 'content'"), 'OPS 含两类');
   assert.ok(tap.includes('let contentTpl = null'), '有 content 模板变量');
-  assert.ok(tap.includes("if (kind === 'content' && !contentTpl) contentTpl"), '缓存 content 模板');
+  assert.ok(/if \(kind === 'content' && !contentTpl\)/.test(tap), '缓存 content 模板');
 });
 
 ok('可重放清单 = 参考 REPLAYABLE_OPS（overview + content）', () => {

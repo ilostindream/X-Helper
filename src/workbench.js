@@ -21,7 +21,12 @@
   const DATA_KEY = 'xam_data_v1';
   const POST_ARCHIVE_KEY = 'xam_post_archive_v1';
   const SNAP_KEY = 'xam_post_snaps_v1';
+  const PROFILE_KEY = 'xam_account_profile_v1';  // v1.9.202：账号头像/昵称/粉丝快照，跨天缺数据时兜底
+  const HOT_TPL_KEY = 'xam_hot_tpl_v1';           // v1.9.202：HomeTimeline 脱敏查询模板（无凭据）
+  const HOT_AUTO_KEY = 'xam_hot_auto_v1';         // 热点自动同步时间戳
   const BM_KEY = 'xam_workbench_bm_v1';
+  const BM_STATE_KEY = 'xam_benchmarks_v1';
+  const VOICE_KEY = 'xam_voice_v1';
   const POS_KEY = 'xam_workbench_pos_v1';
   const TWEET_SRC = '__XAM_TWEETS__';
 
@@ -55,6 +60,8 @@
   let expState = { scope: 'today', kind: 'all', mode: 'published', chart: 'blue', page: 1 };
   let expPortal = null;
   let benchmarks = [];
+  let benchState = null;
+  let voiceSel = { mode: 'self', handle: '' };
   let bmGroup = 'all';
   let bmDetail = '';
   let tipEl = null, tipFor = null;
@@ -241,13 +248,27 @@
       const a = act.getAttribute('data-act');
       const v = act.getAttribute('data-v') || '';
       if (a === 'hot-filter') { settings.workbenchHotFilter = v; saveSettings(); render(); }
-      else if (a === 'hot-refresh') { render(); showFlash(t('已从已捕获的时间线数据刷新')); }
+      else if (a === 'hot-refresh') {
+        // v1.9.202：对齐参考「刷新热点」——重放 HomeTimeline 拉最新，再重绘
+        hotSyncOnce(true);
+        render();
+        showFlash(t('已从时间线重新拉取热点'));
+      }
       else if (a === 'bench-group') { bmGroup = v; render(); }
       else if (a === 'bench-open') { bmDetail = v; render(); }
       else if (a === 'bench-back') { bmDetail = ''; render(); }
       else if (a === 'bench-add') addBenchmark();
       else if (a === 'bench-add-h') addBenchmarkHandle(v);
       else if (a === 'bench-remove') removeBenchmark(v);
+      else if (a === 'bm-preset') bmImportPreset();
+      else if (a === 'bm-fetch') bmFetchOne(v);
+      else if (a === 'bm-fetch-all') bmFetchAll();
+      else if (a === 'bm-export') bmExportPack();
+      else if (a === 'bm-import') bmImportPack();
+      else if (a === 'bm-voice') bmSetVoice(v);
+      else if (a === 'bm-voice-clear') bmClearVoice();
+      else if (a === 'bm-card') bmGenStyleCard(v);
+      else if (a === 'bm-card-edit') bmEditStyleCard(v);
       else if (a === 'draft') openDraft(v, act);
       else if (a === 'sprite') openSprite(act);
       else if (a === 'bubble') openBubble(act);
@@ -266,7 +287,13 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && expPortal && expPortal.innerHTML) closeExposure(); });
     window.addEventListener('message', (ev) => {
-      if (ev.source !== window || !ev.data || ev.data.source !== TWEET_SRC) return;
+      if (ev.source !== window || !ev.data) return;
+      // v1.9.202：MAIN world 转来的 HomeTimeline 脱敏模板，落盘供跨刷新恢复
+      if (ev.data.source === TWEET_SRC && ev.data.type === 'hot-tpl') {
+        try { chrome.storage.local.set({ [HOT_TPL_KEY]: { op: ev.data.op, tpl: ev.data.tpl, at: Date.now() } }); } catch (e) {}
+        return;
+      }
+      if (ev.data.source !== TWEET_SRC) return;
       const items = ev.data.items;
       if (!Array.isArray(items)) return;
       items.forEach((tw) => ingestTweet(tw));
@@ -433,14 +460,121 @@
     });
   }
 
+  /* v1.9.202 热点主动同步（对齐 XGuru radar）：
+   * 独立 nonce 通道重放本页自己的 HomeTimeline 只读查询，15 分钟一次、仅页面可见时；
+   * 响应照常走 handleText → __XAM_TWEETS__ → ingestTweet 入雷达。不落盘凭据、不发写操作。 */
+  const HOT_REQ = '__XAM_HOT_REQ__';
+  const HOT_RES = '__XAM_HOT_RES__';
+  const HOT_NONCE = (() => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+  })();
+  let hotArmed = false, hotSyncing = false, hotTimer = null;
+  function hotPost(data) {
+    try {
+      if (!hotArmed) { hotArmed = true; window.postMessage({ source: HOT_REQ, type: 'arm', nonce: HOT_NONCE }, location.origin); }
+      window.postMessage(Object.assign({ source: HOT_REQ, nonce: HOT_NONCE }, data), location.origin);
+    } catch (e) {}
+  }
+  function hotSyncOnce(force) {
+    if (hotSyncing) return;
+    hotSyncing = true;
+    try {
+      chrome.storage.local.get(['xam_settings_v1', HOT_TPL_KEY, HOT_RES], (r) => {
+        const st = (r && r['xam_settings_v1']) || {};
+        if (st.hotAutoSync === false && !force) { hotSyncing = false; return; }
+        const rec = r && r[HOT_TPL_KEY];
+        const now = Date.now();
+        const last = (r && r[HOT_RES] && r[HOT_RES].at) || 0;
+        const interval = Math.max(5, Number(st.hotSyncIntervalMin) || 15) * 60000;
+        if (!force && now - last < interval) { hotSyncing = false; return; }
+        // 有模板才重放；把存储模板恢复到 MAIN world（跨刷新场景）
+        if (rec && rec.tpl) hotPost({ type: 'restore', tpl: rec.tpl });
+        try { chrome.storage.local.set({ [HOT_RES]: { at: now } }); } catch (e) {}
+        const done = () => { hotSyncing = false; };
+        let settled = false;
+        const finish = () => { if (!settled) { settled = true; done(); } };
+        const waiter = (ev) => {
+          if (ev.source !== window || !ev.data || ev.data.source !== HOT_RES || ev.data.type !== 'done') return;
+          window.removeEventListener('message', waiter);
+          finish();
+        };
+        window.addEventListener('message', waiter);
+        setTimeout(() => { window.removeEventListener('message', waiter); finish(); }, 20000);
+        hotPost({ type: 'sync', reqId: now });
+      });
+    } catch (e) { hotSyncing = false; }
+  }
+  function startHotSync() {
+    try { hotPost({ type: 'arm', nonce: HOT_NONCE }); } catch (e) {}
+    if (hotTimer) clearInterval(hotTimer);
+    hotTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (tab !== 'hot') return;   // 只在热点 Tab 打开时同步，避免无谓请求
+      hotSyncOnce(false);
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && tab === 'hot') hotSyncOnce(false);
+    });
+  }
+
+  /** v1.9.202：账号资料兜底。xam_data_v1 跨天会重建 authors，X 页面没刷到本人资料时
+   *  头像/昵称/粉丝会退化成默认值（截图里的蓝色 L + 0 粉丝）。参考 XGuru 把 profile
+   *  持久存在账号状态里；这里用独立快照兜底，只在拿到真实正数粉丝/头像时回写，避免 0 污染。 */
+  function hydrateAccount(acc, snap) {
+    if (!acc) return acc;
+    const handle = String(acc.handle || '').toLowerCase();
+    // 快照 handle 为空（早期 content.js 通道写入的不带 handle）时接受，避免串号：非空则必须匹配
+    const snapHandle = snap && typeof snap === 'object' ? String(snap.handle || '').toLowerCase() : 'x';
+    const s = snap && typeof snap === 'object' && (!snapHandle || snapHandle === handle) ? snap : null;
+    let changed = false;
+    const patch = (k, v) => { if (v != null && v !== '') { acc[k] = v; changed = true; } };
+    if (!acc.avatar) patch('avatar', s && s.avatar);
+    if (!acc.name || acc.name === acc.handle) patch('name', s && s.name);
+    if (!(Number(acc.followers) > 0)) patch('followers', s && Number(s.followers) > 0 ? Number(s.followers) : null);
+    // 拿到完整资料时回写快照（只存身份信息，不含凭据）
+    const goodAvatar = !!acc.avatar, goodName = !!acc.name && acc.name !== acc.handle, goodFans = Number(acc.followers) > 0;
+    if (goodAvatar || goodName || goodFans) {
+      const next = {
+        handle: (s && s.handle) || handle,
+        avatar: goodAvatar ? acc.avatar : (s && s.avatar) || '',
+        name: goodName ? acc.name : (s && s.name) || '',
+        followers: goodFans ? Number(acc.followers) : (s && Number(s.followers) > 0 ? Number(s.followers) : 0),
+        updatedAt: Date.now()
+      };
+      try {
+        const prev = s || {};
+        if (next.avatar !== prev.avatar || next.name !== prev.name || next.followers !== prev.followers) {
+          chrome.storage.local.set({ [PROFILE_KEY]: next });
+        }
+      } catch (e) {}
+    }
+    return acc;
+  }
+
   function loadData(cb) {
-    const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, STORE];
+    const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY];
     chrome.storage.local.get(keys, (r) => {
       r = r || {};
       earnings = C.buildEarnings({ data: r[EARN_KEY], meta: r[EARN_META] }, Date.now());
       earnMeta = r[EARN_META] && typeof r[EARN_META] === 'object' ? r[EARN_META] : null;
       settings = r[STORE] || settings;
-      benchmarks = Array.isArray(r[BM_KEY]) ? r[BM_KEY] : [];
+      voiceSel = r[VOICE_KEY] && typeof r[VOICE_KEY] === 'object' ? r[VOICE_KEY] : { mode: 'self', handle: '' };
+      // 新对标真源（BenchmarksCore state）；旧 BM_KEY 仅作兼容
+      const BC = G.XAM && G.XAM.BenchmarksCore;
+      if (BC) {
+        benchState = BC.ensureState(r[BM_STATE_KEY]);
+        // v1.9.202：对齐 XGuru 冷启动——首次进入自动装载预设创作者，
+        // 不再要求用户手动点「导入预设包」才看到对标内容。只做一次，可整体移出。
+        if (!benchState.presetImported) {
+          BC.addPresetTrack(benchState, null, Date.now());
+          benchState.presetImported = true;
+          try { chrome.storage.local.set({ [BM_STATE_KEY]: benchState }); } catch (e) {}
+        }
+        benchmarks = benchState.list.slice();
+      } else {
+        benchmarks = Array.isArray(r[BM_KEY]) ? r[BM_KEY] : [];
+      }
       postArchive = r[POST_ARCHIVE_KEY] && typeof r[POST_ARCHIVE_KEY] === 'object' ? r[POST_ARCHIVE_KEY] : null;
       snaps = r[SNAP_KEY] && typeof r[SNAP_KEY] === 'object' ? r[SNAP_KEY] : {};
       const data = r[DATA_KEY] || {};
@@ -448,6 +582,7 @@
 
       // 账号身份：self 存的是 handle 字符串，真实的昵称/头像/粉丝数在 authors[handle] 里
       account = C.buildAccount({ self: data.self, authors: authors }, earnings.verifiedFollowers);
+      account = hydrateAccount(account, r[PROFILE_KEY]);
       $('xwbName').textContent = account.name;
       const fol = $('xwbFollowers'), vf = $('xwbVf');
       if (fol) fol.textContent = account.followers != null ? exactCount(account.followers) : '—';
@@ -478,6 +613,15 @@
         const cands = C.candidatesFromAuthors(authors, account.handle, 8);
         benchmarks = cands.map((c) => ({ handle: c.handle, name: c.name, group: '候选', posts: 0, top: [], peakViews: 0 }));
       }
+      // 把新 state 的归档/风格卡信息派生到展示数组，供详情与分身使用
+      if (BC && benchState) {
+        benchmarks = benchState.list.map((b) => Object.assign({}, b, {
+          group: (b.track && trackLabel(b.track)) || '自定义',
+          posts: (b.posts || []).length,
+          peakViews: b.maxViews7d || 0,
+          top: (BC.getBenchmarkTopPosts(b, { now: Date.now(), rangeDays: 7, limit: 5, lang: lang() }) || {}).top || [],
+        }));
+      }
       lastSyncAt = data.savedAt || earnings.updatedAt || lastSyncAt;
       if (cb) cb();
     });
@@ -498,6 +642,13 @@
   }
 
   function lang() { try { return (G.XAM.I18n && G.XAM.I18n.getLang && G.XAM.I18n.getLang()) || 'zh'; } catch (e) { return 'zh'; } }
+
+  function trackLabel(track) {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    const t0 = BC && BC.PRESET_TRACKS && BC.PRESET_TRACKS.find((x) => x.id === track);
+    if (!t0) return t('自定义');
+    return lang() === 'en' ? t0.en : t0.zh;
+  }
 
   function polyPoints(vals, w, h, pad, max) {
     return vals.map((v, i) => {
@@ -1033,35 +1184,55 @@
    * 对齐参考实现：鼠标悬浮 ⓘ 即弹出，不在正文 inline 展开。full=true 时额外摊开曝光/区间明细。
    * 没有 RPM 校准（rateMid 缺失）时不编造单价，显示「—」。
    */
-  function renderEstInfo(full) {
+  /** 「整期预估 ⓘ」悬浮明细：逐字段移植参考扩展 renderCalc（公式 + 三步算式） */
+  function renderEstInfo() {
     const cyc = cycle || {};
-    const money = (v) => Number.isFinite(v) ? '$' + Number(v).toFixed(2) : '—';
-    const cnt = (v) => Number.isFinite(v) ? C.count(v, lang()) : '—';
-    const from = cyc.from ? String(cyc.from).slice(5).replace(/-/g, '.') : '—';
-    const to = cyc.toDisplay ? String(cyc.toDisplay).slice(5).replace(/-/g, '.') : '—';
-    const lastKey = cyc.lastKey ? String(cyc.lastKey).slice(5).replace(/-/g, '.') : (cyc.dmodel && cyc.dmodel.lastDay) || '—';
     const est = cyc.est || {};
-    const rateN = Number.isFinite(cyc.rateSamples) ? cyc.rateSamples : 0;
-    const rows = [];
-    rows.push([t('下次发放对应'), from + ' ～ ' + to]);
-    if (Number.isFinite(cyc.soFar)) rows.push([t('本期已赚'), money(cyc.soFar), true]);
-    rows.push([t('每千次认证曝光'), money(cyc.rateMid), true]);
-    if (Number.isFinite(cyc.rateLo) && Number.isFinite(cyc.rateHi)) {
-      rows.push([t('单价区间'), money(cyc.rateLo) + ' ～ ' + money(cyc.rateHi)]);
+    const hasEst = Number.isFinite(est.mid);
+    const head = '<div class="xwb-tip-tt">' + t('下次收益是怎么估出来的') + '</div>';
+    if (!hasEst) {
+      return head + '<div class="xwb-tip-tn">' + t('还缺少数据，暂时估不出来。打开一次「分析」页（时间范围选 3 个月）和「收益」页后即可计算。') + '</div>';
     }
-    if (rateN) rows.push([t('校准依据'), t('最近') + ' ' + rateN + ' ' + t('次发放')]);
-    if (full) {
-      rows.push([t('本期已统计'), cnt(cyc.impV)]);
-      rows.push([t('预计整期'), cnt(cyc.projectedImpV)]);
-      rows.push([t('整期预估'), money(est.mid), true]);
-      if (Number.isFinite(est.lo) && Number.isFinite(est.hi)) {
-        rows.push([t('区间'), money(est.lo) + ' ～ ' + money(est.hi)]);
-      }
+    // 历史到账粗估（没有往期认证曝光单价）
+    if (cyc.method === 'history' || !Number.isFinite(cyc.rateMid)) {
+      const lo = Number.isFinite(est.lo) ? tipMoney(est.lo, 0) : '—';
+      const hi = Number.isFinite(est.hi) ? tipMoney(est.hi, 0) : '—';
+      return head +
+        '<div class="xwb-calc-f">' + t('预估 ≈ 最近几次发放金额的中间值') + '</div>' +
+        '<div class="xwb-tip-tn">' + t('还没有往期对应的蓝V曝光数据，只能先按最近几次发放金额粗估：') +
+        '<b>' + tipMoney(est.mid, 0) + '</b>（' + lo + ' ～ ' + hi + '）。' +
+        t('打开「分析」页、时间范围选 3 个月同步后，会改为按曝光单价精确计算。') + '</div>';
     }
-    rows.push([t('数据截至'), lastKey]);
-    return '<div class="xwb-tip-tt">' + t('估算依据') + '</div>' +
-      rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
-      '<div class="xwb-tip-tn">' + t('估算仅供参考，以 X 实际发放为准') + '</div>';
+    const samples = Array.isArray(cyc.samples) ? cyc.samples : [];
+    const n = samples.length;
+    const dayStr = (k) => k ? String(k).slice(5).replace(/-/g, '.') : '—';
+    const spanStr = (a, b) => dayStr(a) + ' ～ ' + dayStr(addDaysStr(b, -1));
+    const rows = samples.map((x) => {
+      const tail = (x.covered != null && x.days != null && x.covered < x.days)
+        ? t('（按已同步 ') + x.covered + t(' 天推算）') : '';
+      return '<div class="xwb-calc-r"><span>' + t('发放') + ' ' + dayStr(x.date) + ' <i>' +
+        spanStr(x.from, x.to) + ' ' + t('蓝V曝光') + tail + '</i></span><b>' +
+        tipMoney(x.amount, 2) + ' ÷ ' + C.count(x.impV, lang()) + '</b></div>';
+    }).join('');
+    const perK = tipMoney(cyc.rateMid, 2);
+    const step2 = cyc.projected
+      ? '<div class="xwb-calc-r"><span>' + t('本期已统计') + ' ' + (cyc.covered || 0) + ' ' + t('天') + '</span><b>' + C.count(cyc.impV, lang()) + '</b></div>' +
+        '<div class="xwb-calc-r"><span>' + t('日均') + ' ' + C.count(cyc.perDay, lang()) + ' × ' + (cyc.days || 14) + ' ' + t('天，预计整期') + '</span><b>≈ ' + C.count(cyc.projectedImpV, lang()) + '</b></div>'
+      : '<div class="xwb-calc-r"><span>' + (cyc.days || 14) + ' ' + t('天合计') + '</span><b>' + C.count(cyc.impV, lang()) + '</b></div>';
+    const usedImpV = cyc.projected ? cyc.projectedImpV : cyc.impV;
+    const lo = Number.isFinite(est.lo) ? tipMoney(est.lo, 0) : '—';
+    const hi = Number.isFinite(est.hi) ? tipMoney(est.hi, 0) : '—';
+    return head +
+      '<div class="xwb-calc-f">' + t('预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000') + '</div>' +
+      '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>1</em>' + t('算单价：最近') + ' ' + n + ' ' + t('期发放 ÷ 对应蓝V曝光') + '</div>' + rows +
+      '<div class="xwb-calc-r sum"><span>' + (n > 1 ? t('合计 ') : '') + tipMoney(cyc.totalAmount, 2) + ' ÷ ' + C.count(cyc.totalImpV, lang()) + ' × 1000</span><b>' + t('每千次') + ' ' + perK + '</b></div></div>' +
+      '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>2</em>' + t('本期蓝V曝光') + '（' + spanStr(cyc.from, cyc.toDisplay) + '，' + t('周二截止') + '）</div>' + step2 + '</div>' +
+      '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>3</em>' + t('相乘得出预估') + '</div>' +
+      '<div class="xwb-calc-r sum"><span>' + C.count(usedImpV, lang()) + ' × ' + perK + ' ÷ 1000</span><b>≈ ' + tipMoney(est.mid, 0) + '</b></div>' +
+      (cyc.projected && Number.isFinite(cyc.soFar) ? '<div class="xwb-calc-r"><span>' + t('其中目前已赚') + '</span><b>≈ ' + tipMoney(cyc.soFar, 0) + '</b></div>' : '') +
+      (n > 1 ? '<div class="xwb-calc-r"><span>' + t('按各期单价最低/最高算的区间') + '</span><b>' + lo + ' ～ ' + hi + '</b></div>' : '') +
+      '</div>' +
+      '<div class="xwb-tip-tn">' + t('每期只算发放日前那个周二截止的 14 天蓝V曝光；X 的数据通常晚 1–2 天更新。估算仅供参考，以 X 实际发放为准。') + '</div>';
   }
 
   // 金额/单次曝光格式化（口径取参考扩展：整数不带小数、单次曝光按量级自适应）
@@ -1192,11 +1363,15 @@
         const amt = C.num(p.amount);
         const pct = Math.max(6, Math.round(amt / max * 100));
         const estCls = p.kind === 'estimate' ? ' is-est' : '';
-        // 预估柱：浅色整期背景 + 实色「已赚」叠加段（对齐参考图第一根）
-        const fill = p.kind === 'estimate' && p.soFar != null
-          ? '<i class="xwb-bar-full" style="height:' + pct + '%"></i><i class="xwb-bar-earned" style="height:' + Math.max(6, Math.round(pct * p.soFarRatio)) + '%"></i>'
+        // 对齐参考：预估柱＝浅蓝整期虚线框 + 底部实心蓝「已赚」叠加段；已发放柱＝实心灰。
+        const fill = p.kind === 'estimate'
+          ? '<i class="xwb-bar-full" style="height:' + pct + '%">' +
+            (p.soFar != null && p.soFarRatio > 0
+              ? '<i class="xwb-bar-earned" style="height:' + Math.max(4, Math.min(100, Math.round(p.soFarRatio * 100))) + '%"></i>'
+              : '') + '</i>'
           : '<i style="height:' + pct + '%"></i>';
-        const val = p.kind === 'estimate' && p.soFar != null ? C.money(p.soFar) : C.money(amt);
+        // 参考逻辑：预估柱金额显示整期预估 est.mid（蓝字），已赚只在图例/柱内显示。
+        const val = C.money(amt);
         const tipHtml = p.kind === 'estimate' ? renderNextPayoutTip() : renderPayoutTip(p);
         return '<div class="xwb-barcol' + estCls + '" data-xwb-tip="payout" tabindex="0" role="button">' +
           '<span class="xwb-tip-src" hidden>' + tipHtml + '</span>' +
@@ -1208,7 +1383,7 @@
         (cyc.soFar != null ? '<span><i class="earned"></i>' + t('已赚') + ' ' + C.money(cyc.soFar) + '</span>' : '') +
         (est ? '<span><i class="est"></i>' + t('整期预估') + '</span>' +
           '<span class="xwb-info" data-xwb-tip="est" tabindex="0" role="button" aria-label="' + t('估算依据') + '">ⓘ' +
-          '<span class="xwb-tip-src" hidden>' + renderEstInfo(true) + '</span></span>' : '') +
+          '<span class="xwb-tip-src" hidden>' + renderEstInfo() + '</span></span>' : '') +
         '</div>';
     }
 
@@ -1284,31 +1459,57 @@
   }
 
   function renderBench() {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
     if (bmDetail) {
-      const b = benchmarks.find((x) => x.handle.toLowerCase() === bmDetail.toLowerCase());
+      const b = benchmarks.find((x) => String(x.handle).toLowerCase() === bmDetail.toLowerCase());
       if (!b) { bmDetail = ''; return renderBench(); }
+      const isVoice = voiceSel && voiceSel.mode === 'benchmark' && String(voiceSel.handle).toLowerCase() === String(b.handle).toLowerCase();
+      const card = b.styleCard && String(b.styleCard.text || '').trim();
+      const top = b.top || [];
+      const summary = BC ? BC.buildFeatureSummary(top, lang()) : '';
       return '<div class="xwb-bmhead"><button type="button" data-act="bench-back">← ' + t('返回') + '</button><b>@' + esc(b.handle) + '</b>' +
         '<button type="button" data-act="bench-remove" data-v="' + esc(b.handle) + '">' + t('移出') + '</button></div>' +
-        '<div class="xwb-bmprofile"><b>' + esc(b.name) + '</b><span>' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span></div>' +
-        (b.top.length ? '<div class="xwb-list">' + b.top.map((p, i) =>
+        '<div class="xwb-bmprofile"><b>' + esc(b.name) + '</b><span>' + esc(trackLabel(b.track)) + ' · ' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span></div>' +
+        (summary ? '<div class="xwb-bmsum">' + esc(summary) + '</div>' : '') +
+        '<div class="xwb-bmtools">' +
+          '<button type="button" data-act="bm-fetch" data-v="' + esc(b.handle) + '">↻ ' + t('刷新归档') + '</button>' +
+          '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '">✦ ' + (card ? t('重生成风格卡') : t('生成风格卡')) + '</button>' +
+          '<button type="button" class="' + (isVoice ? 'on' : '') + '" data-act="bm-voice" data-v="' + esc(b.handle) + '">' + (isVoice ? '✓ ' + t('当前分身') : t('设为分身')) + '</button>' +
+        '</div>' +
+        (card ? '<div class="xwb-bmcardtext"><b>' + t('风格卡') + '</b><p>' + esc(card) + '</p>' +
+          '<button type="button" data-act="bm-card-edit" data-v="' + esc(b.handle) + '">' + t('编辑') + '</button></div>' : '') +
+        (top.length ? '<div class="xwb-list">' + top.map((p, i) =>
           '<div class="xwb-row"><b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
-          '<a class="xwb-rowtext" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.text.slice(0, 60)) + '</a>' +
-          '<div class="xwb-rowmeta"><em>' + C.count(p.views, lang()) + ' ' + t('浏览') + '</em></div></div></div>').join('') + '</div>'
-          : '<div class="xwb-empty">' + t('该账号暂无归档爆款') + '</div>') +
+          '<div class="xwb-rowtext">' + esc(String(p.text || '').slice(0, 80)) + '</div>' +
+          '<div class="xwb-rowmeta"><em>' + C.count(p.views, lang()) + ' ' + t('浏览') + '</em>' +
+          (p.velocity ? '<em>' + C.count(Math.round(p.velocity), lang()) + '/h</em>' : '') + '</div></div></div>').join('') + '</div>'
+          : '<div class="xwb-empty">' + t('该账号暂无归档爆款，点「刷新归档」拉取') + '</div>') +
         '<div class="xwb-cta"><button type="button" data-act="draft" data-v="bench:' + esc(b.handle) + '">✦ ' + t('用 TA 风格写') + '</button></div>';
     }
-    const groups = ['all', '候选', '自定义'];
-    const list = benchmarks.filter((b) => bmGroup === 'all' || b.group === bmGroup);
+    const BC2 = G.XAM && G.XAM.BenchmarksCore;
+    const groups = [{ id: 'all', label: t('全部') }].concat((BC2 ? BC2.PRESET_TRACKS : []).map((tr) => ({ id: tr.id, label: lang() === 'en' ? tr.en : tr.zh })));
+    const list = benchmarks.filter((b) => bmGroup === 'all' || b.track === bmGroup || b.group === bmGroup);
+    const voiceHandle = voiceSel && voiceSel.mode === 'benchmark' ? voiceSel.handle : '';
     return '<div class="xwb-subbar xwb-bmgroups">' + groups.map((g) =>
-      '<button type="button" class="' + (bmGroup === g ? 'on' : '') + '" data-act="bench-group" data-v="' + esc(g) + '">' +
-      esc(g === 'all' ? t('全部') : g === '候选' ? t('候选') : t('自定义')) + '</button>').join('') + '</div>' +
+      '<button type="button" class="' + (bmGroup === g.id ? 'on' : '') + '" data-act="bench-group" data-v="' + esc(g.id) + '">' + esc(g.label) + '</button>').join('') + '</div>' +
       '<div class="xwb-bmadd"><input type="text" id="xwbBenchInput" maxlength="30" placeholder="' + t('输入 @handle 加入对标') + '">' +
       '<button type="button" data-act="bench-add">' + t('添加') + '</button></div>' +
-      (list.length ? '<div class="xwb-bmlist">' + list.map((b) =>
-        '<div class="xwb-bmcard"><div class="xwb-bmava">' + esc(b.name.slice(0, 1)) + '</div>' +
-        '<div class="xwb-bminfo"><b>' + esc(b.name) + '</b><span>@' + esc(b.handle) + ' · ' + esc(b.group) + '</span></div>' +
-        '<button type="button" data-act="bench-open" data-v="' + esc(b.handle) + '">' + t('查看') + ' →</button></div>').join('') + '</div>'
-        : '<div class="xwb-empty">' + t('输入 @handle 添加对标账号，追踪其近期爆款') + '</div>');
+      '<div class="xwb-bmops">' +
+        '<button type="button" data-act="bm-preset">' + t('导入预设包') + '</button>' +
+        '<button type="button" data-act="bm-export">' + t('导出分身包') + '</button>' +
+        '<button type="button" data-act="bm-import">' + t('导入分身包') + '</button>' +
+        '<button type="button" data-act="bm-fetch-all">' + t('全部刷新') + '</button>' +
+      '</div>' +
+      (voiceHandle ? '<div class="xwb-bmvoicebar">' + t('当前分身') + ' <b>@' + esc(voiceHandle) + '</b>' +
+        '<button type="button" data-act="bm-voice-clear">' + t('切回自己') + '</button></div>' : '') +
+      (list.length ? '<div class="xwb-bmlist">' + list.map((b) => {
+        const isVoice = String(voiceHandle).toLowerCase() === String(b.handle).toLowerCase();
+        const initial = String((b.name || b.handle || '?')).slice(0, 1).toUpperCase();
+        const ava = b.avatar ? '<img class="xwb-bmava" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(initial) + '</span>';
+        return '<div class="xwb-bmcard">' + ava +
+          '<div class="xwb-bminfo"><b>' + esc(b.name || b.handle) + '</b><span>@' + esc(b.handle) + ' · ' + esc(trackLabel(b.track)) + (isVoice ? ' · ' + t('分身') : '') + '</span></div>' +
+          '<button type="button" data-act="bench-open" data-v="' + esc(b.handle) + '">' + t('查看') + ' →</button></div>';
+      }).join('') + '</div>' : '<div class="xwb-empty">' + t('还没有对标账号，导入预设包或输入 @handle 添加') + '</div>');
   }
 
   /** 悬浮提示：fixed portal 挂到 documentElement，避免被卡片 overflow 裁剪；对齐参考实现的毛玻璃浮层。 */
@@ -1338,7 +1539,7 @@
     const layer = ensureTip();
     layer.innerHTML = src.innerHTML;
     layer.classList.remove('show');
-    layer.classList.toggle('wide', ['est-full', 'share-day', 'live-today', 'payout', 'expo'].indexOf(host.getAttribute('data-xwb-tip')) >= 0);
+    layer.classList.toggle('wide', ['est', 'est-full', 'share-day', 'live-today', 'payout', 'expo'].indexOf(host.getAttribute('data-xwb-tip')) >= 0);
     // 先显示再量尺寸，保证 offsetWidth 有效
     layer.style.visibility = 'hidden';
     layer.classList.add('show');
@@ -1371,15 +1572,31 @@
     root.__tipBound = true;
   }
 
+  function persistBench() {
+    if (benchState) {
+      try { chrome.storage.local.set({ [BM_STATE_KEY]: benchState }); } catch (e) {}
+      const BC = G.XAM && G.XAM.BenchmarksCore;
+      benchmarks = benchState.list.map((b) => Object.assign({}, b, {
+        group: (b.track && trackLabel(b.track)) || '自定义',
+        posts: (b.posts || []).length,
+        peakViews: b.maxViews7d || 0,
+        top: (BC ? BC.getBenchmarkTopPosts(b, { now: Date.now(), rangeDays: 7, limit: 5, lang: lang() }) : {}).top || [],
+      }));
+    } else {
+      try { chrome.storage.local.set({ [BM_KEY]: benchmarks }); } catch (e) {}
+    }
+  }
+
   function addBenchmark() {
     const inp = $('xwbBenchInput');
     if (!inp) return;
     const handle = C.clean(inp.value).replace(/^@/, '').toLowerCase();
     if (!handle || !/^[a-z0-9_]{1,15}$/.test(handle)) { inp.value = ''; inp.placeholder = t('请输入有效的 @handle'); return; }
-    if (!benchmarks.some((b) => b.handle.toLowerCase() === handle)) {
-      benchmarks.push({ handle, name: handle, group: '自定义', posts: 0, top: [], peakViews: 0 });
-      try { chrome.storage.local.set({ [BM_KEY]: benchmarks }); } catch (e) {}
-    }
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (BC && benchState) BC.addBenchmark(benchState, { handle, name: handle, track: 'custom' });
+    else if (!benchmarks.some((b) => b.handle.toLowerCase() === handle)) benchmarks.push({ handle, name: handle, group: '自定义', posts: 0, top: [], peakViews: 0 });
+    persistBench();
+    inp.value = '';
     bmGroup = 'all';
     render();
   }
@@ -1387,18 +1604,146 @@
   function addBenchmarkHandle(handle) {
     const h = C.clean(handle).replace(/^@/, '').toLowerCase();
     if (!h || !/^[a-z0-9_]{1,15}$/.test(h)) return;
-    if (!benchmarks.some((b) => b.handle.toLowerCase() === h)) {
-      benchmarks.push({ handle: h, name: h, group: '自定义', posts: 0, top: [], peakViews: 0 });
-      try { chrome.storage.local.set({ [BM_KEY]: benchmarks }); } catch (e) {}
-    }
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (BC && benchState) BC.addBenchmark(benchState, { handle: h, name: h, track: 'custom' });
+    else if (!benchmarks.some((b) => b.handle.toLowerCase() === h)) benchmarks.push({ handle: h, name: h, group: '自定义', posts: 0, top: [], peakViews: 0 });
+    persistBench();
     showFlash(t('已加入对标') + ' @' + h);
     render();
   }
 
   function removeBenchmark(handle) {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (BC && benchState) BC.removeBenchmark(benchState, handle);
     benchmarks = benchmarks.filter((b) => b.handle.toLowerCase() !== handle.toLowerCase());
-    try { chrome.storage.local.set({ [BM_KEY]: benchmarks }); } catch (e) {}
+    persistBench();
     bmDetail = '';
+    render();
+  }
+
+  function bmFetchOne(handle) {
+    const BX = G.XAM && G.XAM.benchmarks;
+    if (!BX) { showFlash(t('分身模块未就绪')); return; }
+    showFlash(t('正在拉取 @') + handle + t(' 的推文…'));
+    BX.fetchTweets(handle, (res) => {
+      if (!res.ok) { showFlash(t('拉取失败') + ': ' + (res.error || res.status)); return; }
+      const BC = G.XAM.BenchmarksCore;
+      if (BC && benchState) {
+        BC.mergeBenchmarkTweets(benchState, handle, res.posts, Date.now());
+        persistBench();
+      }
+      showFlash(t('已归档 ') + res.posts.length + t(' 条推文'));
+      render();
+    });
+  }
+
+  function bmImportPreset() {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BC || !benchState) { showFlash(t('分身模块未就绪')); return; }
+    const r = BC.addPresetTrack(benchState, null, Date.now());
+    persistBench();
+    showFlash(t('已导入 ') + r.total + t(' 位预设创作者'));
+    bmGroup = 'all';
+    render();
+  }
+
+  function bmFetchAll() {
+    const list = (benchState && benchState.list || []).map((b) => b.handle);
+    if (!list.length) { showFlash(t('还没有对标账号')); return; }
+    showFlash(t('开始刷新 ') + list.length + t(' 个对标账号…'));
+    let done = 0;
+    const BX = G.XAM && G.XAM.benchmarks;
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    list.forEach((h) => {
+      BX.fetchTweets(h, (res) => {
+        if (res.ok && BC && benchState) BC.mergeBenchmarkTweets(benchState, h, res.posts, Date.now());
+        done++;
+        if (done === list.length) { persistBench(); showFlash(t('已刷新 ') + done + t(' 个账号')); render(); }
+      });
+    });
+  }
+
+  function bmSetVoice(handle) {
+    const BX = G.XAM && G.XAM.benchmarks;
+    if (!BX) { showFlash(t('分身模块未就绪')); return; }
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (BC && benchState && BC.markBenchmarkVoiceUsed) BC.markBenchmarkVoiceUsed(benchState, handle, Date.now());
+    BX.saveVoice({ mode: 'benchmark', handle }, () => {
+      voiceSel = { mode: 'benchmark', handle };
+      persistBench();
+      showFlash(t('已切换写作分身 @') + handle);
+      render();
+    });
+  }
+
+  function bmClearVoice() {
+    const BX = G.XAM && G.XAM.benchmarks;
+    if (!BX) return;
+    BX.saveVoice({ mode: 'self', handle: '' }, () => {
+      voiceSel = { mode: 'self', handle: '' };
+      showFlash(t('已切回自己'));
+      render();
+    });
+  }
+
+  function bmExportPack() {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BC || !benchState) return;
+    const r = BC.exportBenchmarkPack(benchState.list, { lang: lang() });
+    showFlash(t('分身包已生成（') + r.count + t(' 位），请到设置页复制分享文本'));
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = r.shareText;
+      ta.style.cssText = 'position:fixed;left:-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+
+  function bmImportPack() {
+    const inp = window.prompt(t('粘贴分身分享包（XAM-PERSONA:v1:... 或 JSON）'));
+    if (!inp || !inp.trim()) return;
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BC || !benchState) return;
+    const parsed = BC.parseBenchmarkPack(inp);
+    if (!parsed.ok) { showFlash(t('分享包无效') + ': ' + parsed.error); return; }
+    const r = BC.importBenchmarkPack(benchState, parsed);
+    persistBench();
+    showFlash(t('已导入 ') + r.addedHandles.length + t(' 位分身'));
+    bmGroup = 'all';
+    render();
+  }
+
+  function bmGenStyleCard(handle) {
+    const BX = G.XAM && G.XAM.benchmarks;
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BX || !BC || !benchState) return;
+    const bm = BC.findBenchmark(benchState, handle);
+    if (!bm) return;
+    const pr = BX.buildStyleCardPrompt(bm, lang());
+    showFlash(t('正在生成风格卡…'));
+    const W = G.XAM && G.XAM.workbench;
+    if (!W || !W.aiChat) { showFlash(t('AI 模块未就绪')); return; }
+    W.aiChat(pr.system + '\n\n' + pr.user, (ok, text) => {
+      if (!ok || !text) { showFlash(t('风格卡生成失败')); return; }
+      BC.saveBenchmarkStyleCard(benchState, handle, text, { now: Date.now(), isEdited: false });
+      persistBench();
+      showFlash(t('风格卡已生成'));
+      render();
+    });
+  }
+
+  function bmEditStyleCard(handle) {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BC || !benchState) return;
+    const bm = BC.findBenchmark(benchState, handle);
+    if (!bm || !bm.styleCard) return;
+    const text = window.prompt(t('编辑风格卡（3 行：开场 / 节奏 / 口吻）'), bm.styleCard.text);
+    if (text == null) return;
+    BC.saveBenchmarkStyleCard(benchState, handle, text, { now: Date.now(), isEdited: true });
+    persistBench();
+    showFlash(t('风格卡已保存'));
     render();
   }
 
@@ -1438,6 +1783,7 @@
       ensureRoot();
       if (G.XAM && G.XAM.workbench && G.XAM.workbench.hideWritingDock) G.XAM.workbench.hideWritingDock();
       loadData(() => { refreshSnapshots(); render(); });
+      startHotSync();
       setInterval(tickBubble, 1000);
       setInterval(() => { loadData(() => { if (tab !== 'hot') render(); }); }, 60000);
     });
@@ -1447,6 +1793,15 @@
     G.XAM = G.XAM || {};
     G.XAM.workbench = G.XAM.workbench || {};
     G.XAM.workbench.open = () => { mountWhenReady(() => { collapsed = false; ensureRoot(); applyCollapse(); render(); }); };
+    // 通用 AI 调用（风格卡生成等）：走与写稿同一条 background 通道，不另造请求
+    G.XAM.workbench.aiChat = (prompt, cb) => {
+      try {
+        chrome.runtime.sendMessage({ type: 'xam_ai', payload: { system: '你是 X 创作者写作助手。严格按用户要求输出，不要多余解释。', user: prompt, useStyle: false, maxTokens: 500 } }, (res) => {
+          const ok = !!(res && !res.error && (res.text || res.content));
+          cb(ok, ok ? String(res.text || res.content) : String((res && res.error) || ''));
+        });
+      } catch (e) { cb(false, String((e && e.message) || e)); }
+    };
     if (G.XAM.settings && G.XAM.settings.getSettings) {
       G.XAM.settings.getSettings((s) => { onSettings(s); boot(); });
       G.XAM.settings.onSettings(onSettings);

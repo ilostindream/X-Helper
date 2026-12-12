@@ -38,6 +38,7 @@
     } catch (e) {}
   }
 
+  let hotTpl = null;   // v1.9.202：HomeTimeline 只读查询模板（headers 仅内存，不落盘）
   let seen = new Set();
   let buf = [];
   let flushTimer = null;
@@ -471,6 +472,18 @@
         // queryId + features。原 mutObserve 只定义未调用，是死代码，导致 features 传空 {}。
         if (url && API_RE.test(url)) {
           mutObserve(url, (init && init.headers) || (input && input.headers));
+          // v1.9.202：对齐 XGuru——记住本页自己发出的 HomeTimeline 只读查询，
+          // 供「热点」每 15 分钟主动重放（不刷时间线也有热帖）。headers 只在内存，不落盘。
+          const op = opName(url);
+          if ((op === 'HomeTimeline' || op === 'HomeLatestTimeline') && init && typeof init === 'object') {
+            if (!hotTpl || op === 'HomeLatestTimeline') {
+              hotTpl = { url: String(url), init: { method: init.method || 'GET' }, op, headers: init.headers };
+              // 脱敏落盘（只 url/method/body，无 headers/凭据），供跨刷新恢复
+              const clean = { url: String(url), init: { method: init.method || 'GET' } };
+              if (typeof init.body === 'string') clean.init.body = init.body;
+              post({ source: SRC, type: 'hot-tpl', op, tpl: clean });
+            }
+          }
         }
         // v1.9.70：关系梳理与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
         // bearer / queryId 全部在用户点「开始检测」后由 mutScan 自主发现。
@@ -2130,10 +2143,103 @@
       done({ ok: false, status: 0, error: String((e && e.message) || e) });
     } finally { clearTimeout(timer); }
   }
+  /* v1.9.201 写作分身：按 handle 拉取对标账号近期推文，用本页自己发出的 UserTweets
+   * 查询模板原样重放（只换 screen_name / count），登录态 headers 复用 mutHeaders()。
+   * 独立消息源 + 独立 nonce，与关系手帐写通道、巡检通道完全隔离；只发只读 GET，
+   * 回传原始 JSON 文本给隔离世界解析，MAIN world 不碰 DOM、不写存储。 */
+  const BM_REQ = '__XAM_BENCH_REQ__';
+  const BM_RES = '__XAM_BENCH_RES__';
+  let bmNonce = '';
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window) return;
+    const d = ev.data;
+    if (!d || d.source !== BM_REQ) return;
+    if (d.type === 'arm') {
+      if (!bmNonce && typeof d.nonce === 'string' && d.nonce) bmNonce = d.nonce;
+      return;
+    }
+    if (!bmNonce || d.nonce !== bmNonce) return;
+    if (d.type === 'fetch') bmFetchUserTweets(d.reqId, d.handle);
+  });
+  const bmPost = (data) => { try { window.postMessage(Object.assign({ source: BM_RES }, data), location.origin); } catch (e) {} };
+
+  async function bmFetchUserTweets(reqId, handle) {
+    const done = (data) => bmPost(Object.assign({ type: 'fetchResult', reqId }, data));
+    const h = String(handle || '').replace(/^@+/, '').trim();
+    if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) { done({ ok: false, error: 'bad_handle' }); return; }
+    const tpl = mutTwTpl || mutRepTpl;
+    if (!tpl) { done({ ok: false, error: 'no_template' }); return; }
+    let url;
+    try {
+      const u = new URL(tpl, location.origin);
+      const vars = { screen_name: h, count: 40, includePromotedContent: false,
+        withQuickPromoteEligibilityTweetFields: false, withVoice: true, withV2Timeline: true };
+      u.searchParams.set('variables', JSON.stringify(vars));
+      url = u.toString();
+    } catch (e) { done({ ok: false, error: 'bad_template' }); return; }
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
+    try {
+      const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+      let rateRemaining = null, rateReset = null;
+      try {
+        const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
+        if (Number.isFinite(rr)) rateReset = rr;
+        const rem = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
+        if (Number.isFinite(rem)) rateRemaining = rem;
+      } catch (e) {}
+      const text = res && res.ok ? await res.text() : '';
+      done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0,
+        body: text, rateRemaining, rateReset });
+    } catch (e) {
+      done({ ok: false, status: 0, error: String((e && e.message) || e) });
+    } finally { clearTimeout(timer); }
+  }
+
   // 让 ISOLATED 侧能读到自己的数字 id（用于 Following 查询），由 content.js 检测登录后写入
   window.__xamSetSelfId = (id) => { window.__xamSelfId = String(id || ''); };
 
   window.addEventListener('pagehide', flush);
+
+  /* v1.9.202 热点主动同步（对齐 XGuru radar）：独立 nonce 通道，重放本页自己发出的
+   * HomeTimeline 只读查询，响应照常走 handleText → __XAM_TWEETS__ 进入雷达。
+   * headers 只在内存快照，不落盘、不传出；不发写操作、不碰其他接口。 */
+  const HOT_REQ = '__XAM_HOT_REQ__';
+  const HOT_RES = '__XAM_HOT_RES__';
+  let hotNonce = '';
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window) return;
+    const d = ev.data;
+    if (!d || d.source !== HOT_REQ) return;
+    if (d.type === 'arm') {
+      if (!hotNonce && typeof d.nonce === 'string' && d.nonce) hotNonce = d.nonce;
+      return;
+    }
+    if (!hotNonce || d.nonce !== hotNonce) return;
+    if (d.type === 'restore') {
+      // 从存储恢复的脱敏模板（无 headers），重放时补内存认证头
+      if (d.tpl && d.tpl.url && !hotTpl) hotTpl = { url: d.tpl.url, init: d.tpl.init || { method: 'GET' }, op: d.op || 'HomeTimeline' };
+      return;
+    }
+    if (d.type !== 'sync') return;
+    (async () => {
+      if (!hotTpl || !hotTpl.url) {
+        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, reason: 'no-template' }, location.origin); } catch (e) {}
+        return;
+      }
+      try {
+        const init = Object.assign({}, hotTpl.init || {});
+        delete init.signal;
+        if (!init.headers && hotTpl.headers) init.headers = hotTpl.headers;
+        const res = await origFetch(hotTpl.url, init);
+        const text = res && res.ok ? await res.text() : '';
+        if (text) handleText(text, hotTpl.url);  // 与被动捕获同一条解析/投递链路
+        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: !!(res && res.ok), status: res && res.status || 0 }, location.origin); } catch (e) {}
+      } catch (e) {
+        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, error: String((e && e.message) || e) }, location.origin); } catch (e2) {}
+      }
+    })();
+  });
 
   // 供面板诊断读取
   window.__xamStats = () => ({ respCount, hitCount, tweetCount });

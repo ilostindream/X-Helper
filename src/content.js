@@ -46,6 +46,7 @@
   })();
   try { window.postMessage({ source: '__XAM_PASTE_CFG__', nonce: ED_NONCE }, location.origin); } catch (e) {}
   const KEY = 'xam_data_v1';
+  const PROFILE_KEY = 'xam_account_profile_v1';  // v1.9.202：本人头像/昵称/粉丝持久快照（工作台跨天兜底）
   const UI_KEY = 'xam_ui_v1';
   const META_KEY = 'xam_meta_v1';
   const KINDS = ['post', 'reply', 'rt'];
@@ -328,9 +329,33 @@
           }
         }
       }
+      // v1.9.202：本人资料即使作者尚未进入今日统计也要留下持久快照。
+      // xam_data_v1 跨天会重建 authors，X 页面又常给精简用户卡（fc=0、无头像），
+      // 工作台据此兜底，避免头像退化成字母、粉丝数变成 0。
+      if (state.self && h === String(state.self).toLowerCase() &&
+          (u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
+        try {
+          chrome.storage.local.get(PROFILE_KEY, (res) => {
+            const p = (res && res[PROFILE_KEY]) || {};
+            const next = {
+              handle: p.handle || h,
+              avatar: u.avatar || p.avatar || '',
+              name: u.name || p.name || '',
+              followers: (typeof u.fc === 'number' && u.fc > 0) ? u.fc : (Number(p.followers) > 0 ? Number(p.followers) : 0),
+              updatedAt: Date.now()
+            };
+            if (p.avatar !== next.avatar || p.name !== next.name || p.followers !== next.followers) {
+              chrome.storage.local.set({ [PROFILE_KEY]: next });
+            }
+          });
+        } catch (e) {}
+      }
       if (!a) continue;                 // 粉丝数 / 名字 / 头像仍只补已有作者
-      if (typeof u.fc === 'number' && a.fc !== u.fc) { a.fc = u.fc; n++; }
+      // v1.9.202：精简用户卡常给 fc=0，不能拿它覆盖已抓到的真实正数粉丝数
+      if (typeof u.fc === 'number' && u.fc >= 0 && a.fc !== u.fc &&
+          !(u.fc === 0 && Number(a.fc) > 0)) { a.fc = u.fc; n++; }
       if (u.name) a.name = u.name;
+      // 头像同理：空的同名精简卡不能洗掉已有头像
       if (u.avatar) a.avatar = u.avatar;
     }
     if (n) {
