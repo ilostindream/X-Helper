@@ -3164,6 +3164,11 @@
       if($('rvBlocklist'))$('rvBlocklist').textContent=state.blacklist.length
         ? t('已标记 ')+state.blacklist.length+t(' 位：')+state.blacklist.slice(0,20).map(h=>'@'+h).join('、')
         : t('（空）暂无不再回复的作者');
+      const muted=Number(state.mutedUntil)>Date.now();
+      if($('rvMuteToday'))$('rvMuteToday').textContent=muted?t('恢复自动巡检'):t('今日暂不巡检');
+      if($('rvMuteStatus'))$('rvMuteStatus').textContent=muted
+        ? t('今日暂不巡检已开启，次日自动恢复。')
+        : t('自动巡检按当前频率设置执行。');
     }
     function renderStats(){
       if(!$('rvStats')||!queue.length)return;
@@ -3254,6 +3259,19 @@
     if($('rvClear'))$('rvClear').addEventListener('click',()=>{$('rvInput').value='';queue=[];renderQueue();status('');});
     // v1.9.164：自动巡检在 X 通知页读取页面自己加载的提及响应（inject.js 已携带 parentId/parentHandle），
     // 零额外请求；这里保留手动粘贴作为补充。时间窗/批量与自动巡检共用同一套设置。
+    if($('rvMuteToday'))$('rvMuteToday').addEventListener('click',()=>{
+      const muted=Number(state.mutedUntil)>Date.now();
+      state.mutedUntil=muted?0:(()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime();})();
+      saveState();renderState();
+      status(muted?t('已恢复自动巡检。'):t('今日暂不巡检已开启，次日自动恢复。'));
+    });
+    if($('rvBlockAdd'))$('rvBlockAdd').addEventListener('click',()=>{
+      const h=R.normHandle($('rvBlockHandle')?$('rvBlockHandle').value:'');
+      if(!h){status(t('请输入有效的用户名。'));return;}
+      if(state.blacklist.map(R.low).indexOf(h)<0)state.blacklist.push(h);
+      if($('rvBlockHandle'))$('rvBlockHandle').value='';
+      saveState();renderState();status(t('已加入不再回复名单：')+'@'+h);
+    });
     if($('rvUnblock'))$('rvUnblock').addEventListener('click',()=>{state.blacklist=[];saveState();renderState();status(t('不再回复名单已清空。'));});
     ['rvWindow','rvBatch','rvInterval','rvDailyLimit'].forEach(id=>{
       const el=$(id); if(!el)return;

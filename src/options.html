@@ -878,6 +878,10 @@
                 <label>每日上限<select id="rvDailyLimit"><option value="1">每天 1 次</option><option value="2">每天 2 次</option><option value="4" selected>每天 4 次</option><option value="6">每天 6 次</option><option value="12">每天 12 次</option></select></label>
               </div>
               <div class="earn-note">仅在打开 X 通知页时触发；间隔与每日上限按本地时间计算，修改后新打开的页面生效。</div>
+              <div class="rv-actions">
+                <button type="button" class="btn" id="rvMuteToday">今日暂不巡检</button>
+                <span id="rvMuteStatus" class="earn-note"></span>
+              </div>
               <label class="earn-ta">手动补充评论（每行：@用户名 评论正文；可选前缀 #原帖摘要 作为语境）<textarea id="rvInput" rows="6" placeholder="@xiaomu 这个技巧不错，能再讲讲细节吗？&#10;#讲 RPM 的那条帖子 @财迷 博主这个数据是哪来的？"></textarea></label>
               <div class="rv-opts">
                 <label>你的账号（@可省略）<input type="text" id="rvMe" placeholder="例如 ilostindream"></label>
@@ -905,7 +909,11 @@
             <div class="card-hd"><span class="ic">🚫</span><div class="tt"><b>不再回复名单</b><span>标记为「不再回复」的作者会记在这里，之后自动从候选中排除</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div id="rvBlocklist" class="earn-note"></div>
-              <button type="button" class="btn" id="rvUnblock">清空名单</button>
+              <div class="rv-opts">
+                <label>添加不再回复的作者<input type="text" id="rvBlockHandle" placeholder="@用户名"></label>
+                <button type="button" class="btn" id="rvBlockAdd">加入名单</button>
+                <button type="button" class="btn" id="rvUnblock">清空名单</button>
+              </div>
             </div>
           </div>
         </div>
