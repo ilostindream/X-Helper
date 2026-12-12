@@ -140,13 +140,7 @@
         }
       } catch (e) {}
       const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona });
-      const res = await new Promise((resolve) => {
-        try {
-          chrome.runtime.sendMessage({ type: 'xam_ai', payload: { system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 900 } }, (r) => {
-            resolve(r && chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r);
-          });
-        } catch (e) { resolve({ ok: false, error: e && e.message || e }); }
-      });
+      const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 900 });
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
         showPeek({ error: (res && res.error) || t('AI 起草失败') });
@@ -159,7 +153,7 @@
       markPeek(Date.now());
     } catch (e) {
       currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
-      showPeek({ error: e && e.message || e });
+      showPeek({ error: friendlyAIError(e) });
       markPeek(Date.now());
     } finally {
       scanning = false;
@@ -257,13 +251,7 @@
         renderModal();
         try {
           const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '' });
-          const res = await new Promise((resolve) => {
-            try {
-              chrome.runtime.sendMessage({ type: 'xam_ai', payload: { system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 500 } }, (r) => {
-                resolve(r && chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r);
-              });
-            } catch (e) { resolve({ ok: false, error: e && e.message || e }); }
-          });
+          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 500 });
           if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
           const next = R.parseDraftResponse(res.text, [item]);
           if (!next.length || !next[0].draft) throw new Error(t('AI 未给出草稿，请重试或手动修改。'));
@@ -271,7 +259,7 @@
           item.risk = next[0].risk || item.risk;
           item.riskNote = next[0].riskNote || '';
         } catch (e) {
-          item.draftError = e && e.message || t('AI 起草失败');
+          item.draftError = friendlyAIError(e);
         } finally {
           item.busy = false;
           renderModal();
@@ -298,6 +286,27 @@
   }
 
   function openModal() { renderModal(); }
+
+  function friendlyAIError(err) {
+    const msg = String(err && err.message || err || '');
+    if (/extension context invalidated|context invalidated/i.test(msg)) return t('扩展已更新，请刷新页面后重试。');
+    return msg || t('AI 起草失败');
+  }
+
+  function sendAI(payload) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ type: 'xam_ai', payload }, (r) => {
+          let lastErr = null;
+          try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}
+          if (lastErr) resolve({ ok: false, error: friendlyAIError(lastErr.message) });
+          else resolve(r || { ok: false, error: t('AI 起草失败') });
+        });
+      } catch (e) {
+        resolve({ ok: false, error: friendlyAIError(e) });
+      }
+    });
+  }
 
   async function copyText(text) {
     try {

@@ -122,6 +122,15 @@ t('巡检审查支持编辑、重新生成与一键回复，但不自动发送',
   assert.ok(css.includes('.xam-rv-editor') && css.includes('resize:vertical'), '编辑框样式可用');
 });
 
+t('扩展上下文失效显示中文刷新提示且不抛未捕获异常', () => {
+  const s = read('src/reply-review.js');
+  assert.ok(s.includes('function friendlyAIError(err)'));
+  assert.ok(s.includes('/extension context invalidated|context invalidated/i'));
+  assert.ok(s.includes("t('扩展已更新，请刷新页面后重试。')"));
+  assert.ok(s.includes('try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}'));
+  assert.ok(s.includes('function sendAI(payload)'));
+});
+
 t('manifest 已注入评论巡检核心、页面脚本与样式', () => {
   const m = JSON.parse(read('manifest.json'));
   const iso = m.content_scripts.find((x) => x.world === 'ISOLATED' && x.js.includes('src/content.js'));
