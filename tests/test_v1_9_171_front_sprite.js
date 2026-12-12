@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 t('版本与文档同步', () => {
-  assert.strictEqual(VER, '1.9.172');
+  assert.strictEqual(VER, '1.9.173');
   assert.ok(read('README.md').includes('**当前版本 v' + VER + '**'));
   assert.ok(read('STORE.md').includes('x-helper-store-v' + VER + '.zip'));
   assert.ok(read('CHANGELOG.md').includes('## v' + VER));
@@ -80,7 +80,7 @@ t('前台精灵伏在面板边缘，待命与施法动画独立', () => {
   const css = read('src/ai-sprite-front.css');
   assert.ok(js.includes('xf-mascot') && js.includes('flyBetween'));
   assert.ok(js.includes("root.classList.add('is-casting')"));
-  assert.ok(css.includes('@keyframes xf-idle') && css.includes('@keyframes xf-cast-wand'));
+  assert.ok(css.includes('@keyframes xf-idle') && css.includes('@keyframes xf-cast-glow'));
   assert.ok(css.includes('.xf-fly.is-flying .xf-broom'));
 });
 

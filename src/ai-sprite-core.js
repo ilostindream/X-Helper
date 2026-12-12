@@ -74,6 +74,34 @@
 
   function hasInput(input) { return cleanInput(input).length > 0; }
 
+  function buildVariantsPrompt(task, input, lang, t, style, direction, count) {
+    const base = buildPrompt(task, input, lang, t);
+    const n = Math.max(2, Math.min(4, Number(count) || 3));
+    const notes = [];
+    const styleText = String(style || '').trim();
+    const directionText = cleanInput(direction);
+    if (styleText) notes.push('写作风格：' + styleText.slice(0, 60));
+    if (directionText) notes.push('创作方向：' + directionText);
+    const user = base.user + (notes.length ? '\n\n补充要求：\n' + notes.join('\n') : '');
+    const system = base.system.replace(
+      '只输出成品内容，不输出解释、标题或代码块。',
+      '给出 ' + n + ' 个不同方向的成品内容；每段只输出正文，不写编号、标题或解释，用单独一行“---”分隔。'
+    );
+    return { task: base.task, system, user, count: n };
+  }
+
+  function splitDrafts(text, count) {
+    const raw = String(text == null ? '' : text).trim();
+    if (!raw) return [];
+    const max = Math.max(2, Math.min(4, Number(count) || 3));
+    const dashed = raw.split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
+    if (dashed.length >= 2) return dashed.slice(0, max);
+    const numbered = raw.split(/\n\s*(?:[1-9][\.、)]|方向\s*[1-9]\s*[:：·]?)\s*/i)
+      .map((s) => s.replace(/^\s*(?:[1-9][\.、)]|方向\s*[1-9]\s*[:：·]?)\s*/i, '').trim()).filter(Boolean);
+    if (numbered.length >= 2) return numbered.slice(0, max);
+    return [raw];
+  }
+
   function dayKey(now) {
     const d = new Date(Number.isFinite(now) ? now : Date.now());
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -109,6 +137,6 @@
 
   return {
     TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, SPRITE_ASSET, normalizeTask, cleanInput,
-    buildPrompt, getPrompt, hasInput, dayKey, canQuote, markQuote, quoteFor
+    buildPrompt, getPrompt, hasInput, buildVariantsPrompt, splitDrafts, dayKey, canQuote, markQuote, quoteFor
   };
 });
