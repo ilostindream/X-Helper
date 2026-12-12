@@ -1196,7 +1196,7 @@
     el.textContent = '📝 ' + n.t;
     globalThis.XAM?.tooltip?.setText(el, t('备注 @') + hh + '：' + n.t);
     el.style.cssText = 'display:inline-flex!important;align-items:center;margin-left:4px;max-width:200px;overflow:hidden;text-overflow:ellipsis;' +
-      'white-space:nowrap;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:600;line-height:14px;' +
+      'white-space:nowrap;padding:1px 6px;border-radius:5px;font-size:10px;font-weight:600;line-height:14px;height:16px;box-sizing:border-box;align-self:center;' +
       'color:' + c + '!important;background:' + hexA(c, .13) + ';border:1px solid ' + hexA(c, .38) + ';' +
       'vertical-align:middle;cursor:default;font-family:inherit;flex:0 0 auto;position:relative;z-index:2;';
     const un = art.matches && (art.matches('[data-testid="User-Name"]') || art.matches('[data-testid="UserName"]'))
@@ -1212,8 +1212,13 @@
     const links = art.querySelectorAll('a[href^="/"]');
     for (let i = 0; i < links.length; i++) {
       if (handleFromHref(links[i].getAttribute('href')).toLowerCase() !== hh) continue;
-      const holder = links[i].closest('[dir="ltr"]') || links[i].parentElement || links[i];
-      holder.appendChild(el);
+      // v1.9.165：不能挂到 closest('[dir="ltr"]')——它可能是整页/右栏容器，
+      // 备注会变成大型网格或弹性容器的子项，被拉成大片紫色底并重复平铺。
+      // 只紧贴 handle 链接插入，永不提升宿主层级。
+      const link = links[i];
+      const parent = link.parentElement;
+      if (parent) parent.insertBefore(el, link.nextSibling);
+      else link.appendChild(el);
       return;
     }
   }
@@ -1229,7 +1234,9 @@
         if (h) { noteMarker(un, h); return; }
       }
       const seg = (location.pathname.split('/').filter(Boolean)[0] || '');
-      if (seg && !RESERVED[seg.toLowerCase()]) noteMarker(un, seg);
+      // 无链接的 UserName 只在主页主列内按当前账号补备注；右栏/悬浮层不猜账号，
+      // 否则同一账号备注会被复制到所有无链接的名字节点。
+      if (un.closest('[data-testid="primaryColumn"]') && seg && !RESERVED[seg.toLowerCase()]) noteMarker(un, seg);
     });
     document.querySelectorAll('[data-testid="UserCell"]').forEach((cell) => {
       const links = cell.querySelectorAll('a[href^="/"]');
