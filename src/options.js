@@ -2853,6 +2853,18 @@
     ids.forEach(id=>$(id).addEventListener('input',()=>{save();render();}));
     try{chrome.storage.local.get(KEY,r=>{const o=r&&r[KEY];if(o)ids.forEach(id=>{if(o[id]!=null){if($(id).type==='checkbox')$(id).checked=!!o[id];else $(id).value=o[id];}});render();});}catch(e){render();}
     if(LIC())LIC().onChange(render);
+    const MOODS=[t('稳步前进，一点点积累。'),t('小有收获，感谢每一位读者。'),t('冲刺达标中，目标就在前面。'),t('感谢关注，继续认真写。'),t('复盘一下最近的数据，调整方向。'),t('新目标已定，开始行动。'),t('记录一下当前进度。'),t('又一个里程碑，继续加油。')];
+    function renderMeta(){
+      try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{const m=r&&r.xam_earnings_sync_v1;
+        if($('earnSync'))$('earnSync').textContent=!m?t('尚未自动同步：打开 X 数据分析页即可自动读取，什么都不用填。')
+          :m.error?t('自动同步未成功（')+m.error+t('），可打开数据分析/收益页重试，或手动填写兜底。')
+          :t('已自动同步 · ')+new Date(m.updatedAt).toLocaleString()+(m.verifiedRatio!=null?t(' · 本期蓝V占比 ')+Math.round(m.verifiedRatio*100)+t('%（行业基准约 10%）'):'');
+        if($('earnTimeline')&&m&&m.payouts&&m.payouts.length)$('earnTimeline').innerHTML='<b>'+t('打款时间线')+'</b>'+m.payouts.slice(0,8).map(x=>'<div class="earn-row"><span>'+x.date+'</span><b>$'+Number(x.amount).toFixed(2)+'</b></div>').join('');
+      });}catch(e){}
+      if($('earnMoodText'))$('earnMoodText').textContent=MOODS[+$('earnMood').value]||'';
+    }
+    if($('earnMood'))$('earnMood').addEventListener('input',renderMeta);
+    renderMeta();
     $('earnShare').addEventListener('click',()=>{
       const c=document.createElement('canvas');c.width=1200;c.height=675;const x=c.getContext('2d');
       const g=x.createLinearGradient(0,0,1200,675);g.addColorStop(0,'#0f2233');g.addColorStop(1,'#1d4e79');x.fillStyle=g;x.fillRect(0,0,1200,675);
@@ -2860,7 +2872,7 @@
       x.font='700 40px sans-serif';x.fillText(t('创作者收益进度'),64,200);
       x.font='400 32px sans-serif';
       x.fillText(t('认证粉丝 ')+fmt(num('earnVf')||0)+' / 500',64,300);
-      x.fillText(t('90 天认证浏览 ')+fmt(num('earnVi')||0)+' / 500,000',64,370);
+      x.fillText(t('90 天认证浏览 ')+fmt(num('earnVi')||0)+' / 500,000',64,370);x.font='400 28px sans-serif';x.fillText(MOODS[+$('earnMood').value]||'',64,450);
       if(!licPro()){x.font='400 24px sans-serif';x.fillText('xhelper.pages.dev',64,600);}
       c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='xhelper-earnings.png';a.click();});
     });

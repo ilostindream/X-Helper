@@ -1,0 +1,141 @@
+/* 收益自动同步 · 纯解析层（干净室自写，方法借鉴公开的只读接口拦截思路）
+ * 输入是 X 自己页面请求的响应 JSON，输出结构化收益数据。无 DOM/网络/存储。
+ * 容错原则：结构对不上就返回 null，绝不猜数。 */
+(function (root) {
+  'use strict';
+  const DAY = 86400000;
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const pick = (o, keys) => { for (const k of keys) if (o && o[k] != null) return o[k]; return undefined; };
+  const dayKey = (ts) => new Date(ts).toISOString().slice(0, 10);
+
+  // 在任意嵌套结构里找第一个带指定字段的对象
+  function findNode(node, pred, depth) {
+    if (!node || typeof node !== 'object' || (depth || 0) > 12) return null;
+    if (pred(node)) return node;
+    for (const v of Object.values(node)) {
+      const hit = findNode(v, pred, (depth || 0) + 1);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  /* Analytics Overview（accountOverviewDailyQuery）→
+   * { daily:{'yyyy-mm-dd':{imp,impV}}, verifiedFollowers } */
+  function parseOverview(json) {
+    const host = findNode(json, (o) => Array.isArray(pick(o, ['current_time_series', 'currentTimeSeries'])));
+    if (!host) return null;
+    const list = pick(host, ['current_time_series', 'currentTimeSeries']);
+    const daily = {};
+    for (const p of list) {
+      const ts = num(p && p.timestamp);
+      if (ts == null) continue;
+      const type = pick(p, ['engagement_type', 'engagementType']);
+      if (type && type !== 'Displayed') continue;
+      const d = dayKey(ts < 1e12 ? ts * 1000 : ts);
+      const day = daily[d] || (daily[d] = { imp: 0, impV: 0 });
+      const c = num(p.count) || 0;
+      day.imp += c;
+      const v = pick(p, ['is_engaging_user_verified', 'isEngagingUserVerified']);
+      if (v === true || String(v) === 'true') day.impV += c;
+    }
+    if (!Object.keys(daily).length) return null;
+    const vf = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));
+    return { daily, verifiedFollowers: vf };
+  }
+
+  function metricMap(list) {
+    const out = {};
+    for (const m of list || []) {
+      const k = m && pick(m, ['metric_type', 'metricType']);
+      if (k) out[k] = num(pick(m, ['metric_value', 'metricValue'])) || 0;
+    }
+    return out;
+  }
+
+  /* Analytics Content（contentPageQuery）→ 帖子数组（Top 洞察输入格式） */
+  function parseContent(json) {
+    const host = findNode(json, (o) => Array.isArray(pick(o, ['tweets_results', 'tweetsResults'])));
+    if (!host) return null;
+    const list = pick(host, ['tweets_results', 'tweetsResults']);
+    const posts = [];
+    for (const item of list) {
+      const t = (item && (item.result || item)) || {};
+      const legacy = t.legacy || {};
+      const details = t.details || {};
+      const createdRaw = pick(details, ['created_at_ms', 'createdAtMs']) ?? pick(t, ['createdAtMs'])
+        ?? Date.parse(legacy.created_at || '');
+      const createdAt = num(createdRaw);
+      const metrics = metricMap(pick(t, ['organic_metrics_total', 'organicMetricsTotal']));
+      if (createdAt == null || !metrics.Impressions) continue;
+      const media = legacy.extended_entities && legacy.extended_entities.media;
+      posts.push({
+        createdAt,
+        views: metrics.Impressions || 0,
+        likes: metrics.Likes || 0,
+        replies: metrics.Replies || 0,
+        reposts: metrics.Retweets || 0,
+        hasMedia: Array.isArray(media) && media.length > 0,
+        isReply: !!(legacy.in_reply_to_status_id_str || details.in_reply_to),
+        text: String(legacy.full_text || details.text || '').replace(/\s+/g, ' ').slice(0, 80),
+      });
+    }
+    return posts.length ? posts : null;
+  }
+
+  /* Creator Rewards 接口 JSON → { status, payouts:[{date,amount}], progress } */
+  function parseRewards(json) {
+    if (!json || typeof json !== 'object') return null;
+    const payouts = [];
+    let status = 'unknown';
+    const seen = new Set();
+    (function walk(node, depth) {
+      if (!node || typeof node !== 'object' || depth > 12) return;
+      if (!Array.isArray(node)) {
+        const amt = num(pick(node, ['amount', 'payout_amount', 'earnings', 'total_amount']));
+        const dtRaw = pick(node, ['payout_date', 'paid_at', 'pay_date', 'date', 'period_end']);
+        const dt = dtRaw != null ? Date.parse(String(dtRaw)) : NaN;
+        if (amt != null && amt > 0 && Number.isFinite(dt)) {
+          const date = dayKey(dt);
+          const key = date + '|' + amt;
+          if (!seen.has(key)) { seen.add(key); payouts.push({ date, amount: amt }); }
+        }
+        const st = pick(node, ['enrollment_status', 'reward_status', 'eligibility_status', 'status']);
+        if (typeof st === 'string') {
+          if (/not_eligible|ineligible/i.test(st)) status = 'not_eligible';
+          else if (/enrolled|active|paid/i.test(st)) status = 'enrolled';
+          else if (/eligible/i.test(st)) status = 'eligible';
+        }
+      }
+      for (const v of Object.values(node)) walk(v, depth + 1);
+    })(json, 0);
+    payouts.sort((a, b) => (a.date < b.date ? 1 : -1));
+    if (payouts.length && status === 'unknown') status = 'enrolled';
+    if (!payouts.length && status === 'unknown') return null;
+    return { status, payouts };
+  }
+
+  /* 汇总：90 天认证浏览、日均、本周期认证/总浏览、蓝V占比 */
+  function summarize(daily, nowMs, cycleStartMs) {
+    const now = nowMs || Date.now();
+    let vi90 = 0, last7 = 0, days7 = 0, curV = 0, curT = 0;
+    for (const [d, v] of Object.entries(daily || {})) {
+      const ts = Date.parse(d + 'T00:00:00Z');
+      if (!Number.isFinite(ts)) continue;
+      if (now - ts <= 90 * DAY && ts <= now) vi90 += v.impV || 0;
+      if (now - ts <= 7 * DAY && ts <= now) { last7 += v.impV || 0; days7++; }
+      if (cycleStartMs != null && ts >= cycleStartMs && ts <= now) { curV += v.impV || 0; curT += v.imp || 0; }
+    }
+    return {
+      verifiedImpressions90d: vi90,
+      dailyVerified: days7 ? Math.round(last7 / days7) : null,
+      cycleVerifiedViews: curV,
+      cycleTotalViews: curT,
+      verifiedRatio: curT > 0 ? curV / curT : null,
+    };
+  }
+
+  const api = { parseOverview, parseContent, parseRewards, summarize, BENCHMARK_VERIFIED_RATIO: 0.10 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.XAM = root.XAM || {};
+  root.XAM.EarningsSyncCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);

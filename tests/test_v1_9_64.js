@@ -243,7 +243,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
 t('未越界：桌面权限/段数不变，手机端不含用户透镜（本次仅修桌面）', () => {
   assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
   assert.strictEqual(manifest.content_scripts.length, 4);
-  assert.deepStrictEqual(manifest.content_scripts[0].js, ['src/paste-format.js', 'src/inject.js']);
+  assert.deepStrictEqual(manifest.content_scripts[0].js, ['src/paste-format.js', 'src/inject.js', 'src/earnings-tap.js']);
   assert.ok(/^\d+\.\d+\.\d+$/.test(mobileManifest.version), '手机版本号格式不对');
   assert.strictEqual(mobileManifest.content_scripts.length, 1);
   assert.ok(fs.readFileSync(path.join(root, 'mobile-ai/src/content.js'), 'utf8').indexOf('xamfl-') < 0,
