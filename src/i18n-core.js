@@ -2181,6 +2181,9 @@
  "未到天数按已有日均补全": "remaining days filled by observed daily avg",
  "蓝V曝光即认证用户带来的曝光，与收益直接相关。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新，故最后几天可能为空。": "Verified impressions come from verified users and drive earnings directly. Each cycle closes on the Tuesday before payout; later impressions roll into the next cycle. X usually updates 1–2 days late, so the last days may be blank.",
  "按你的 RPM 区间与本期窗口日均补全整期；仅为估算，不是实际到账。": "Uses your RPM band and this cycle daily average to fill the full window; estimate only, not actual payout.",
+ "· 修复收益页数据抓不到：": "· Fixed: rewards page data not captured:",
+ "  Jetfuel 二进制帧解码，": "  Jetfuel binary frame decoding,",
+ "  每期实发与下次预估可用": "  per-period payouts & next estimate now work",
 };
   var JA = {
  "创作者收益": "クリエイター収益",
@@ -4353,6 +4356,9 @@
  "未到天数按已有日均补全": "残り日数は実測の日平均で補完",
  "蓝V曝光即认证用户带来的曝光，与收益直接相关。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新，故最后几天可能为空。": "認証インプレッションは認証ユーザーからの露出で収益に直結します。各期は入金前の火曜に締め切られ、その後の露出は次期に算入。Xは通常1〜2日遅れて更新するため終盤の日は空になる場合があります。",
  "按你的 RPM 区间与本期窗口日均补全整期；仅为估算，不是实际到账。": "あなたのRPM帯と今期の日平均で期間全体を補完した推定値。実績の入金ではありません。",
+ "· 修复收益页数据抓不到：": "· 収益ページのデータ取得不具合を修正：",
+ "  Jetfuel 二进制帧解码，": "  Jetfuel バイナリフレームをデコード、",
+ "  每期实发与下次预估可用": "  各期の実入金と次回予測が利用可能に",
 };
   function resolveLang(setting, navLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;

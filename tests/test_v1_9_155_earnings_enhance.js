@@ -104,7 +104,7 @@ eq(E.cycleWindowKeys('nope'), null, 'cycleWindow bad date null');
 // ---- earnings-tap 纯被动化：不得出现重放/模板/指令处理 ----
 const tap = fs.readFileSync(path.join(ROOT, 'src/earnings-tap.js'), 'utf8');
 ok(!/replay|origFetch\(templates|type === 'sync'|type: 'sync'|'sync-done'|xam_earn_tpl|remember\(/.test(tap), 'tap has no replay/template/sync');
-ok(/postMessage\(\{ source: SRC, type: 'capture'/.test(tap), 'tap still captures passively');
+ok(/source: SRC/.test(tap) && /type: 'capture'/.test(tap) && /window\.postMessage\(/.test(tap), 'tap still captures passively');
 const ui = fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8');
 ok(!/postMessage\(\{ source: '__XAM_EARN__', type: 'sync' \}|setTimeout\(\(\) =>[\s\S]{0,120}type: 'sync'/.test(ui), 'ui no auto sync');
 // ---- 行业基准彻底移除（i18n 残留键允许，但运行时不得引用）----

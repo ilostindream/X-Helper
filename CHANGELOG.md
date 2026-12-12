@@ -4,6 +4,13 @@
 
 > 剪枝说明（2026-12-06）：更早条目已移出至本地审计归档 `audit-2026-12-06/pruned/x-helper-plugin/CHANGELOG-history.md`。此处保留当前版 v1.9.127、现行回归测试断言所需的 v1.9.109–v1.9.126 顺序链条目，以及仍被通过中测试按关键词断言的 v1.9.51/52/53/56/57/58/62/64/65/81/88 条目。
 
+## v1.9.158 — 修复收益页数据抓不到（Jetfuel 二进制解码）
+
+- **问题根因**：X 的 `/i/jfapi/creators/original_content_rewards` 返回的不是 JSON，而是 **Jetfuel 二进制帧**（`0x00 <LEB128 长度> <UTF-8 字节>`）。此前捕获层统一用 `res.text()` 读响应，`JSON.parse` 必然失败并写入 `error: 'parse'`——所以逐日曝光（GraphQL JSON）能同步，累计收益与每期实发永远是 `$0.00 / 共 0 期`，RPM 校准与「下次预估」也就没有输入。
+- **修复**：`earnings-tap.js` 对该路径改用 `arrayBuffer()` → base64 转交，并在消息里带 `encoding` 标记；新增 `src/earnings-jetfuel-core.js` 纯解析层（`extractJetfuelStrings` 抽帧 → `parseOcrLines` 按「金额 + 紧邻日期」配对出每期实发、累计收益、下次发放日），`earnings-ui.js` 按 encoding 分派，历史到账继续拼 `earnHistory` 供 RPM 校准。全程仍是被动观察，零新增请求。
+- **使用注意**：扩展更新后已打开的 X 标签页不会自动重新注入脚本，**需刷新一次收益页**（`x.com/i/jf/creators/original_content_rewards`）才会捕获；之后设置页「创作者收益 → 收益总览」自动出数。
+- 新增 14 项 Jetfuel 解码与捕获通路测试。
+
 ## v1.9.157 — 收益估算前置 + 移除首页浮层
 
 - **收益估算前置**：「收益总览」首屏改为三个主数字——**下次预估 / 本期蓝V曝光 / 累计收益**，对齐原扩展的收益卡；整期预估区间不再锁 Pro、不再藏在底部小条。新增纯函数 `estimateNext()`：优先按个人 RPM 区间 × 预计整期认证曝光（含剩余天数外推），无校准时退到历史到账中位数并明确标注「参考值，非本期单价校准」，两者都无则显示「暂无依据」并说明需要同步什么；绝不套固定系数。

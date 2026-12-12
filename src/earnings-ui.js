@@ -22,7 +22,37 @@
   }
   const fmtDate = (ts) => new Date(ts).toISOString().slice(0, 10);
 
-  function onCapture(kind, text) {
+  function writeHistory(payouts) {
+    // 历史到账 + 对应周期认证浏览 → RPM 校准行（有 daily 才拼，不编造）
+    try {
+      chrome.storage.local.get(META, (res) => {
+        const daily = res && res[META] && res[META].daily;
+        if (!daily || !payouts.length) return;
+        const lines = payouts.map((p) => {
+          const end = Date.parse(p.date + 'T00:00:00Z');
+          let v = 0;
+          for (const [d, val] of Object.entries(daily)) {
+            const ts = Date.parse(d + 'T00:00:00Z');
+            if (ts <= end && ts > end - 14 * 86400000) v += val.impV || 0;
+          }
+          return v > 0 ? p.date + ' ' + p.amount + ' ' + v : null;
+        }).filter(Boolean);
+        if (lines.length) store({ earnHistory: lines.join('\n') }, {});
+      });
+    } catch (e) {}
+  }
+
+  function onCapture(kind, text, encoding) {
+    // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
+    if (kind === 'rewards' && encoding === 'base64') {
+      const JC = window.XAM && window.XAM.JetfuelCore;
+      const r = JC ? JC.parseOcrJetfuel(text) : null;
+      if (!r || !r.payouts.length) { store({}, { error: 'rewards-shape' }); return; }
+      store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts,
+        total: r.total, nextPayoutDate: r.nextPayoutDate });
+      writeHistory(r.payouts);
+      return;
+    }
     let json;
     try { json = JSON.parse(text); } catch (e) { store({}, { error: 'parse' }); return; }
     if (kind === 'overview') {
@@ -48,30 +78,14 @@
       const r = SC.parseRewards(json);
       if (!r) { store({}, { error: 'rewards-shape' }); return; }
       store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts });
-      // 历史到账 + 对应周期认证浏览 → RPM 校准行（有 daily 才拼，不编造）
-      try {
-        chrome.storage.local.get(META, (res) => {
-          const daily = res && res[META] && res[META].daily;
-          if (!daily || !r.payouts.length) return;
-          const lines = r.payouts.map((p) => {
-            const end = Date.parse(p.date + 'T00:00:00Z');
-            let v = 0;
-            for (const [d, val] of Object.entries(daily)) {
-              const ts = Date.parse(d + 'T00:00:00Z');
-              if (ts <= end && ts > end - 14 * 86400000) v += val.impV || 0;
-            }
-            return v > 0 ? p.date + ' ' + p.amount + ' ' + v : null;
-          }).filter(Boolean);
-          if (lines.length) store({ earnHistory: lines.join('\n') }, {});
-        });
-      } catch (e) {}
+      writeHistory(r.payouts);
     }
   }
 
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!d || d.source !== '__XAM_EARN__') return;
-    if (d.type === 'capture') onCapture(d.kind, d.text);
+    if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding);
     // v1.9.155：不再处理同步指令与回执——纯被动观察，零额外请求。
   });
 
