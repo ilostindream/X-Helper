@@ -348,15 +348,27 @@
     const rk = h + '|' + id;
     const prev = recMap.get(rk);
     if (prev) {
-      // 接口通道纠正 DOM 通道的类型误判（同一推文只保留一份）
-      if (src === 'api' && prev.src === 'dom' && prev.kind !== kind) {
+      // 接口通道纠正类型误判（同一推文只保留一份）。
+      // v1.9.176–177：除 DOM→API 外，还纠正「旧版 API 把回复判成主贴」——
+      // 只在旧类型是 post、新类型是更具体的 reply/rt 时挪动，避免缺字段的
+      // 轻量卡把已确认的回复反向改回主贴（防止来回抖）。
+      const specific = kind === 'reply' || kind === 'rt';
+      // 回复/转推是显式事实：一旦任一通道确认过，后续缺字段的轻量副本不能再
+      // 把它改回 post。否则同一条回复会在 API/DOM 多次到达时反复抖回主贴。
+      if ((prev.kind === 'reply' || prev.kind === 'rt') && kind === 'post') return 'dup';
+      const apiFixDom = src === 'api' && prev.src === 'dom' && prev.kind !== kind;
+      // post → reply/rt 单向自愈：不再要求“旧记录也来自 API”。DOM 兜底先记成
+      // post、随后 API 补到回复字段（或反过来）都要挪到正确分类。
+      const apiFixKind = prev.kind === 'post' && specific;
+      if (apiFixDom || apiFixKind) {
         const a = state.authors[h];
         if (a && Array.isArray(a[prev.kind])) {
           const idx = a[prev.kind].indexOf(id);
           if (idx >= 0) a[prev.kind].splice(idx, 1);
-          a[kind].push(id);
+          if (!Array.isArray(a[kind])) a[kind] = [];
+          if (a[kind].indexOf(id) === -1) a[kind].push(id);
           prev.kind = kind;
-          prev.src = 'api';
+          prev.src = src === 'api' ? 'api' : prev.src;
           stats.fixed++;
           return 'moved';
         }
@@ -1038,9 +1050,12 @@
 
     if (recMap.has(handle.toLowerCase() + '|' + id)) return;   // 已记录，避免重复取正文
 
-    const head = (art.textContent || '').slice(0, 400);
-    // X 中文界面为「正在回复 @xxx」，英文「Replying to」，日文「返信先」等
-    const kind = /正在回复|回复给|正在回复给|Replying to|回覆|返信|返信先/.test(head) ? 'reply' : 'post';
+    // 优先用 X 自己的回复上下文节点，避免把引用推文正文里的「回复」二字误判。
+    const replyCtx = art.querySelector('[data-testid="replying-to"], [data-testid="replyContext"]');
+    const head = (art.innerText || art.textContent || '').slice(0, 160);
+    // X 中文界面为「正在回复 @xxx」，英文「Replying to」，日文「返信先」等；
+    // 只认开头附近的提示，不扫整条正文。
+    const kind = replyCtx || /^\s*(?:正在回复|回复给|正在回复给|Replying to|回覆|返信|返信先)/m.test(head) ? 'reply' : 'post';
 
     const r = record({
       id,
@@ -1307,6 +1322,7 @@
       headline: fmtVph(vph) + '/h',
       pill: t(tier.name),
       markColor: tier.color ? tier.color + '33' : null,
+      markIcon: tier.icon,   // v1.9.184：流速档位图标（🌱/🚀/🔥），左上角不再空灰块
       mood: t('按每小时浏览与互动结构估算'),
       score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc },
       rows: [
@@ -4443,6 +4459,20 @@ button.act[hidden] { display: none; }
   }
 
   // 找到正在回复的目标推文：DOM 顺序上位于回复框之前、最靠后的最外层推文卡片
+  /**
+   * v1.9.183：时间线回复补「父级原帖」的上下文——审查链路活人感的来源之一是
+   * 同时看到「原帖 + 对方评论」。这里只从页面已渲染的 DOM 读取，不新增任何请求。
+   * 取不到就返回空串，绝不编造父帖内容。
+   */
+  function aiParentText(toolbar) {
+    try {
+      const scope = modalRootOf(toolbar) || document;
+      const node = scope.querySelector('[data-testid="replying-to"], [data-testid="replyContext"]');
+      if (!node) return '';
+      return (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    } catch (e) { return ''; }
+  }
+
   function aiContext(toolbar) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     let best = null;
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
@@ -4455,7 +4485,7 @@ button.act[hidden] { display: none; }
     const te = best.querySelector('[data-testid="tweetText"]');
     let text = te ? (te.textContent || '').trim() : '';
     if (text.length > 600) text = text.slice(0, 600) + '…';
-    return { handle: detectHandle(best) || t('对方'), text: text };
+    return { handle: detectHandle(best) || t('对方'), text: text, parentText: aiParentText(toolbar) };
   }
 
   /* ---------- AI 错误提示（v1.9.44） ---------- */
@@ -4490,12 +4520,15 @@ button.act[hidden] { display: none; }
 
   function aiSystemPrompt(st) {
     const tight = !!(st && st.maxChars);
-    let s = '你在帮用户起草一条发在 X（推特）上的中文回复。硬性要求：\n' +
+    // v1.9.183：移植评论区巡检的「活人感」措辞——结合真实对话语境、同语言、
+    // 1~2 句像真人聊天、不空洞客套不说教。这是两种回复质量差异的主要来源。
+    let s = '你在帮用户起草一条发在 X（推特）上的回复。像接对方刚说的话，不要像另起一段发帖。硬性要求：\n' +
+      '- 结合原帖语境与对方这条内容，用与对方相同的语言，起草 1~2 句自然、像真人聊天的回复\n' +
+      '- 不空洞客套、不说教、不复述对方原话、不泛泛而谈；必须具体到对方说的这件事\n' +
       '- 像真人随手打的口语，自然、有个性，不要客套话\n' +
-      '- ' + (tight ? '本条字数极紧，以文末的字数上限为准' : '长度 1~3 句') +
+      '- ' + (tight ? '本条字数极紧，以文末的字数上限为准' : '长度 1~2 句') +
       '，最多 1 个 emoji，不要 hashtag，不要 @ 对方\n' +
       '- 直接输出回复内容本身：不要引号、不要解释、不要任何前后缀\n' +
-      '- 必须与推文内容具体相关，不要泛泛而谈\n' +
       '- 本条回复的风格：' + st.prompt + '\n';
     s += styleNotes(aiCfg.notes);
     // 放在风格块之后、作为最后一条指令：个人风格备注被标为「最高优先级」且会要求
@@ -5020,7 +5053,10 @@ button.act[hidden] { display: none; }
     btn.style.pointerEvents = 'none';
     // 15 秒还没回来提示网络慢（后台有 30s 超时兜底，不会永远转圈）
     const slowTimer = setTimeout(() => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {} btn.textContent = t('生成中…(网络较慢)'); }, 15000);
-    let userMsg = t('推文作者：@') + ctx.handle + '\n推文内容：\n' + ctx.text;
+    // v1.9.183：把父级原帖也喂进去，和审查链路一样给模型完整对话回合。
+    let userMsg = '';
+    if (ctx.parentText) userMsg += t('原帖语境：') + ctx.parentText + '\n';
+    userMsg += t('推文作者：@') + ctx.handle + '\n' + t('对方刚说：') + '\n' + ctx.text;
     if (avoid && avoid.length) {
       userMsg += '\n\n你已经为这条推文生成过以下回复，用户不满意。新回复必须在观点、切入角度或句式上明显不同，禁止只做同义改写：\n- ' + avoid.join('\n- ');
     }
@@ -7404,6 +7440,79 @@ button.act svg { display: block; width: 16px; height: 16px; }
       try { console.error(t('[XAM] 启动失败'), e); } catch (err) {}
     }
   }
+
+  // —— 评论巡检「就地一键回复」对外接口（v1.9.185）——
+  // 审查面板在独立 content script 闭包里，拿不到本文件的 insertReply/publishReply。
+  // 这里把「定位评论卡片 → 打开回复框 → 填入草稿 → （可选）自动发送」封装成接口。
+  // 全程复用页面自身的回复入口，不新开标签、绝不发成主帖；任一步失败回退让调用方兜底。
+  function waitForFn(test, timeout, cb) {
+    const t0 = Date.now();
+    const poll = () => {
+      let v = null;
+      try { v = test(); } catch (e) {}
+      if (v) { cb(v); return; }
+      if (Date.now() - t0 >= timeout) { cb(null); return; }
+      setTimeout(poll, 150);
+    };
+    poll();
+  }
+
+  function inlineReply(id, text, autoSend, cb) {
+    const done = (ok, reason) => { try { if (typeof cb === 'function') cb(!!ok, reason || ''); } catch (e) {} };
+    const clean = String(text || '').trim();
+    if (!clean || !id) { done(false, 'no-input'); return; }
+
+    // 1) 定位评论卡片：优先按 id，找不到就等虚拟列表重新渲染（最多 3s）
+    waitForFn(() => findArticleById(id), 3000, (art) => {
+      if (!art) { done(false, 'article-not-found'); return; }
+
+      // 2) 点开这张卡片自己的回复按钮（只点这一张，避免命中别的推文）
+      const replyBtn = () => art.querySelector('[data-testid="reply"]');
+      let b = replyBtn();
+      if (!b) { done(false, 'reply-button-not-found'); return; }
+      try { art.scrollIntoView({ block: 'center' }); } catch (e) {}
+      try { b.click(); } catch (e) {}
+
+      // 3) 等内联回复框的 toolBar 出现。用 reply 按钮所在卡片锚定，
+      //    再取全局可见的 toolBar（X 的回复框挂在卡片附近）。
+      waitForFn(() => {
+        const bars = document.querySelectorAll('div[data-testid="toolBar"]');
+        let vis = null;
+        for (let i = 0; i < bars.length; i++) {
+          if (edVisible(bars[i])) vis = bars[i];
+        }
+        return vis;
+      }, 4000, (toolbar) => {
+        if (!toolbar) { done(false, 'editor-not-found'); return; }
+
+        // 4) 复用经过真机验证的插入通道；成功后按需自动点发送
+        try {
+          insertReply(toolbar, clean, (filled) => {
+            if (!filled) { done(false, 'fill-failed'); return; }
+            if (autoSend) {
+              // 等发布按钮点亮再点，避免空内容误触
+              waitForFn(() => {
+                const pb = findPublishBtn(toolbar);
+                return (pb && pb.getAttribute('aria-disabled') !== 'true' && !pb.disabled) ? pb : null;
+              }, 2500, (pb) => {
+                if (!pb) { done(false, 'send-button-not-ready'); return; }
+                try { pb.click(); } catch (e) { done(false, 'send-click-failed'); return; }
+                done(true, 'sent');
+              });
+            } else {
+              done(true, 'filled');
+            }
+          });
+        } catch (e) { done(false, 'insert-exception'); }
+      });
+    });
+  }
+
+  try {
+    window.XAM = window.XAM || {};
+    window.XAM.replyReview = window.XAM.replyReview || {};
+    window.XAM.replyReview.inlineReply = inlineReply;
+  } catch (e) {}
 
   loadStored();
 

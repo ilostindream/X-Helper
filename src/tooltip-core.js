@@ -42,6 +42,8 @@
 #xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:#eff3f4; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#8b98a5; }
 #xam-tt[data-theme="dark"] .xam-tt-mark { background:#202327; color:#71767b; }
 #xam-tt .xam-tt-mark svg { width:20px; height:20px; flex:none; display:block; }
+/* v1.9.184：流速档位 emoji 图标（🌱/🚀/🔥）居中，尺寸对齐原 SVG */
+#xam-tt .xam-tt-mark .xam-tt-markicon { font-size:20px; line-height:1; flex:none; }
 #xam-tt .xam-tt-main { flex:1; min-width:0; }
 #xam-tt .xam-tt-vel-row { display:flex; align-items:center; gap:6px; }
 #xam-tt .xam-tt-vel { font-size:18px; font-weight:800; letter-spacing:-.3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -137,7 +139,11 @@
     // 用背景图而非 <img>：头像加载失败时不会露破图图标，底层 SVG 自然顶上
     const bg = (c.markColor ? 'background:' + esc(c.markColor) + ';' : '') +
       (av ? 'background-image:url(&quot;' + esc(av) + '&quot;);background-size:cover;background-position:center;' : '');
-    const markInner = c.markColor ? '' : MARK_ICON;
+    // v1.9.184：流速卡要显示档位图标（🌱/🚀/🔥）。markIcon 由调用方显式传入，
+    // 只在给了图标时渲染；未传时维持旧行为（有 markColor 则空、否则轮廓图标）。
+    const markInner = c.markIcon
+      ? '<span class="xam-tt-markicon">' + esc(c.markIcon) + '</span>'
+      : (c.markColor ? '' : MARK_ICON);
     let h = '<div class="xam-tt-head"><span class="xam-tt-mark"' +
       (bg ? ' style="' + bg + '"' : '') + '>' + markInner + '</span>' +
       '<div class="xam-tt-main"><div class="xam-tt-vel-row"><b class="xam-tt-vel">' +

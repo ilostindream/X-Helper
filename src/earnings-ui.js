@@ -31,23 +31,44 @@
     return out;
   }
 
+  // v1.9.177：写入串行化。原来多个 capture 同时 get→set，后到的旧快照会把先到的
+  // Verified 状态覆盖掉；这里排队到同一条链上，保证每次 set 都基于最新存储。
+  let writeChain = Promise.resolve();
   function store(patch, meta) {
-    try {
-      chrome.storage.local.get([KEY, META], (r) => {
-        const cur = (r && r[KEY]) || {};
-        const prev = (r && r[META]) || {};
-        const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
-        if (meta && Object.prototype.hasOwnProperty.call(meta, 'daily')) {
-          m.daily = mergeDaily(prev.daily, meta.daily);
-        }
-        // 逐小时回填只覆盖最近一两天；新响应没有 recent 时清空，避免展示过期“实时”数字。
-        if (meta && Object.prototype.hasOwnProperty.call(meta, 'recent')) {
-          m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
-          m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
-        }
-        chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m });
-      });
-    } catch (e) {}
+    writeChain = writeChain.then(() => new Promise((resolve) => {
+      try {
+        chrome.storage.local.get([KEY, META], (r) => {
+          const cur = (r && r[KEY]) || {};
+          const prev = (r && r[META]) || {};
+          const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
+          // Verified 是“已经确认过”的权威状态：刷新页面时 X 自己重新发的 overview
+          // 经常在筛选按钮渲染前到达，verifiedFilterOn() 只能给出 null/false。
+          // 这种未确认状态绝不能把已确认的 true 洗掉，否则工作台预估柱和已赚图例
+          // 会在刷新后凭空消失（表现为“订阅页刚采到的数据一刷新就没了”）。
+          if (meta && Object.prototype.hasOwnProperty.call(meta, 'verifiedOnly')) {
+            if (meta.verifiedOnly === true) {
+              m.verifiedOnly = true;
+              m.verifiedOnlyConfirmedAt = Date.now();
+            } else if (prev.verifiedOnly === true) {
+              m.verifiedOnly = true;
+            } else if (meta.verifiedOnly === false) {
+              m.verifiedOnly = false;
+            } else {
+              delete m.verifiedOnly;
+            }
+          }
+          if (meta && Object.prototype.hasOwnProperty.call(meta, 'daily')) {
+            m.daily = mergeDaily(prev.daily, meta.daily);
+          }
+          // 逐小时回填只覆盖最近一两天；新响应没有 recent 时清空，避免展示过期“实时”数字。
+          if (meta && Object.prototype.hasOwnProperty.call(meta, 'recent')) {
+            m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
+            m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
+          }
+          chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => resolve());
+        });
+      } catch (e) { resolve(); }
+    })).catch(() => {});
   }
 
   function writeHistory(payouts) {
@@ -124,6 +145,13 @@
       if (!r) { store({}, { error: 'rewards-shape' }); return; }
       store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts });
       writeHistory(r.payouts);
+    } else if (kind === 'content') {
+      // v1.9.199 立即同步：contentPageQuery 解析出的帖子指标落独立 key，不覆盖工作台归档
+      const posts = SC.parseContent(json);
+      if (!posts) return;
+      try {
+        chrome.storage.local.set({ xam_earnings_content_v1: { posts, updatedAt: Date.now() } });
+      } catch (e) {}
     }
   }
 
@@ -135,6 +163,45 @@
       try { chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } }); } catch (e) {}
     }
   });
+
+  /* v1.9.199 立即同步：独立 nonce 命令桥，触发 MAIN world 重放本页自己的
+   * overview + content 只读查询；与 90 天补齐通道隔离，结果仍走 onCapture 落盘。 */
+  const SYNC_REQ = '__XAM_SYNC_REQ__';
+  const SYNC_RES = '__XAM_SYNC_RES__';
+  const SYNC_NONCE = (() => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+  })();
+  let syncArmed = false;
+  function syncPost(data) {
+    try {
+      if (!syncArmed) { syncArmed = true; window.postMessage({ source: SYNC_REQ, type: 'arm', nonce: SYNC_NONCE }, location.origin); }
+      window.postMessage(Object.assign({ source: SYNC_REQ, nonce: SYNC_NONCE }, data), location.origin);
+    } catch (e) {}
+  }
+  try { window.postMessage({ source: SYNC_REQ, type: 'arm', nonce: SYNC_NONCE }, location.origin); } catch (e) {}
+  let syncSeq = 0;
+  const syncWaiters = new Map();
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || !ev.data || ev.data.source !== SYNC_RES || ev.data.type !== 'syncDone') return;
+    const cb = syncWaiters.get(ev.data.reqId);
+    if (!cb) return;
+    syncWaiters.delete(ev.data.reqId);
+    cb(ev.data);
+  });
+  function requestSync() {
+    return new Promise((resolve) => {
+      const reqId = ++syncSeq;
+      const timer = setTimeout(() => { syncWaiters.delete(reqId); resolve({ ops: [] }); }, 20000);
+      syncWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ops: [] }); });
+      syncPost({ type: 'sync', reqId });
+    });
+  }
+  try {
+    window.XAM = window.XAM || {};
+    window.XAM.earningsSync = window.XAM.earningsSync || {};
+    window.XAM.earningsSync.now = requestSync;
+  } catch (e) {}
 
   // v1.9.157：X 页面不再挂载任何收益浮层；数据只写本地，展示交给设置页总览。
 })();

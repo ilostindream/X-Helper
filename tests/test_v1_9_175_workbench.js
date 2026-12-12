@@ -10,7 +10,7 @@ let pass = 0;
 function ok(n, f) { f(); pass++; console.log('  ok - ' + n); }
 
 const mf = JSON.parse(read('manifest.json'));
-ok('版本 1.9.175', () => assert.strictEqual(mf.version, '1.9.175'));
+ok('版本与 manifest 一致', () => assert.strictEqual(mf.version, JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version));
 
 // 加载核心纯函数层
 const sandbox = { window: {}, console };

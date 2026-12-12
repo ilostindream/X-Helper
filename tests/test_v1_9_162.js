@@ -91,7 +91,9 @@ const i18n = read('src/i18n-core.js');
   ok(core.includes('const safeAvatar'), '头像 URL 白名单校验');
   ok(core.includes('/^https:\\/\\/[^\\s"\'();\\\\]+$/'), '只接受 https 且无危险字符');
   ok(core.includes('background-image:url(&quot;'), '头像走背景图而非 <img>');
-  ok(core.includes('const markInner = c.markColor ? \'\' : MARK_ICON'), '档位色块不塞图标');
+  // v1.9.184：新增 markIcon 显式图标槽位；未传时仍回退旧行为（有色块则空、否则轮廓图标）
+  ok(core.includes("(c.markColor ? '' : MARK_ICON)"), '档位色块缺省不塞图标（markIcon 未传时）');
+  ok(core.includes('xam-tt-markicon') && core.includes('c.markIcon'), 'markIcon 显式图标槽位存在');
   ok(core.includes('.xam-tt-mark svg'), '图标有尺寸样式');
   const sandbox = {
     document: { addEventListener() {}, getElementById: () => ({}), createElement: () => ({ style: {}, setAttribute() {} }), documentElement: { appendChild() {} }, body: {} },

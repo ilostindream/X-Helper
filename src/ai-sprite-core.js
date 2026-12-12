@@ -17,9 +17,9 @@
     low: { intervalMs: 60 * 60000, maxPerDay: 2 }
   };
 
-  // 角色形象：本地 APNG 动态图；待命显示巫师小猫机器人，飞行时叠加扫把。
-  // 只引用扩展内资源，不发起网络请求。
-  const SPRITE_ASSET = 'src/assets/ai-wizard.png';
+  // 角色形象：本地轻量 SVG（蓝色星尘小团子，内置漂浮/星光动画，约 4KB）。
+  // 旧 APNG 5MB 已移除；待命悬浮、施法发光、飞行扫把沿用外层 CSS，不发起网络请求。
+  const SPRITE_ASSET = 'src/assets/ai-wizard.svg';
   function spriteAssetUrl() {
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) return chrome.runtime.getURL(SPRITE_ASSET);

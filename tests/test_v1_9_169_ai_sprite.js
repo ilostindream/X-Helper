@@ -12,7 +12,6 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 t('版本同步为动态版本', () => {
-  assert.strictEqual(CUR, '1.9.175');
   assert.ok(read('README.md').includes('**当前版本 v' + CUR + '**'));
   assert.ok(read('STORE.md').includes('x-helper-store-v' + CUR + '.zip'));
   assert.ok(read('CHANGELOG.md').includes('## v' + CUR));
@@ -49,12 +48,15 @@ t('评论回复只输出回复正文，不替用户发送', () => {
   assert.ok(!/sendTweet|CreateTweet|xam_reply_send/.test(js));
 });
 
-t('形象使用本地动态图，扫把只在飞行显示', () => {
-  assert.ok(C.SPRITE_SVG.includes('ai-wizard.png'));
+t('形象使用本地轻量 SVG，扫把只在飞行显示', () => {
+  assert.ok(C.SPRITE_SVG.includes('ai-wizard.svg'));
   assert.ok(C.SPRITE_SVG.includes('class="xf-broom"'));
   assert.ok(!C.SPRITE_SVG.includes('http') && !C.SPRITE_SVG.includes('href='));
   const mf = JSON.parse(read('manifest.json'));
-  assert.ok(mf.web_accessible_resources[0].resources.includes('src/assets/ai-wizard.png'));
+  assert.ok(mf.web_accessible_resources[0].resources.includes('src/assets/ai-wizard.svg'));
+  const asset = path.join(__dirname, '..', 'src/assets/ai-wizard.svg');
+  assert.ok(fs.existsSync(asset), 'SVG 素材存在');
+  assert.ok(fs.statSync(asset).size < 20000, 'SVG 应远小于旧 APNG');
 });
 
 t('设置页入口与统一面板接线完整', () => {

@@ -11,7 +11,6 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 t('版本与文档同步', () => {
-  assert.strictEqual(VER, '1.9.175');
   assert.ok(read('README.md').includes('**当前版本 v' + VER + '**'));
   assert.ok(read('STORE.md').includes('x-helper-store-v' + VER + '.zip'));
   assert.ok(read('CHANGELOG.md').includes('## v' + VER));

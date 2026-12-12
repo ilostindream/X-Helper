@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "X助手",
-  "version": "1.9.175",
+  "version": "1.9.199",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体下载"
@@ -69,9 +70,10 @@
         "https://*.twitter.com/*"
       ],
       "js": [
-        "src/tooltip-core.js",
-        "src/settings.js",
-        "src/i18n-core.js",
+      "src/tooltip-core.js",
+      "src/app-ready.js",
+      "src/settings.js",
+      "src/i18n-core.js",
         "src/license-core.js",
         "src/paste-format.js",
         "src/follower-lens-parse.js",
@@ -85,6 +87,7 @@
         "src/bridge.js",
         "src/article-import.js",
         "src/earnings-core.js",
+        "src/earnings-dashboard-core.js",
         "src/earnings-sync-core.js",
         "src/earnings-jetfuel-core.js",
         "src/earnings-ui.js",
@@ -93,6 +96,7 @@
         "src/ai-sprite-core.js",
         "src/ai-sprite-front.js",
         "src/workbench-core.js",
+        "src/exposure-core.js",
         "src/workbench.js"
       ],
       "css": [
@@ -144,7 +148,7 @@
     {
       "resources": [
         "src/x-rank.css",
-        "src/assets/ai-wizard.png"
+        "src/assets/ai-wizard.svg"
       ],
       "matches": [
         "https://x.com/*",

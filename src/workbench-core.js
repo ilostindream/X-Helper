@@ -65,21 +65,36 @@
       : [];
     const total = num(data.earnTotal != null ? data.earnTotal : meta.total);
 
-    // 近 14 天认证曝光（从 meta.daily 取）
+    // 近 14 天曝光双折线（从 meta.daily 取）：views=总曝光 imp，verified=认证曝光 impV。
+    // 旧实现 views 误取 impV，导致总曝光线与认证线数值相同、双线重合。
     const daily = (meta.daily && typeof meta.daily === 'object') ? meta.daily : {};
+    // v1.9.187：占比曲线用每日真实数据 share=impV/imp（复用 X Analytics 的 current_time_series），
+    // 不再让两条线各自独立缩放。缺数据当天 share=null（不给假 0），悬停显示「—」。
     const series = [];
     for (let i = 13; i >= 0; i--) {
       const d = new Date(now - i * DAY);
       const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       const row = daily[key] || {};
-      series.push({ key, ts: d.getTime(), views: num(row.impV || row.views), verified: num(row.impV) });
+      const imp = num(row.imp != null ? row.imp : (row.views != null ? row.views : row.impV));
+      const impV = num(row.impV);
+      const share = imp > 0 ? impV / imp : null;
+      series.push({ key, ts: d.getTime(), views: imp, verified: impV, share });
     }
+    // 每日占比：前日占比 + 近 14 天均值（仅供对比参考，不参与收益估算）
+    for (let i = 0; i < series.length; i++) {
+      const prev = i > 0 ? series[i - 1] : null;
+      series[i].prevShare = prev ? prev.share : null;
+    }
+    const shareVals = series.filter((s) => s.share != null).map((s) => s.share);
+    const avgShare = shareVals.length ? shareVals.reduce((a, b) => a + b, 0) / shareVals.length : null;
+    for (let i = 0; i < series.length; i++) series[i].avgShare = avgShare;
     const curViews = num(data.earnCurViews);
     const totalViews = num(data.earnTotalViews);
     const verified90 = num(data.earnVi);
     const vf = num(data.earnVf);
     const verifiedRatio = meta.verifiedRatio != null ? num(meta.verifiedRatio) : (totalViews > 0 ? verified90 / totalViews : 0);
-    const nextDate = meta.nextPayoutDate ? Date.parse(meta.nextPayoutDate) : 0;
+    const nextDateRaw = meta.nextPayoutDate ? String(meta.nextPayoutDate) : '';
+    const nextDate = /^\d{4}-\d{2}-\d{2}$/.test(nextDateRaw) ? Date.parse(nextDateRaw) : 0;
     const daysToNext = nextDate > now ? Math.ceil((nextDate - now) / DAY) : null;
 
     return {
@@ -93,6 +108,7 @@
       verifiedRatio,
       daysToNext,
       nextPayoutDate: nextDate,
+      nextPayoutDateText: nextDateRaw,
       updatedAt: num(meta.updatedAt),
       hasData: !!(total || payouts.length || verified90 || series.some((s) => s.views))
     };
@@ -146,6 +162,49 @@
     return { keywords, lang: 'zh' };
   }
 
+  /**
+   * 爆款分析：从本人推文里挑高浏览帖，做本地可解释的统计（时段/字数/开头特征）。
+   * 不接 AI、不编内容；选题只是把统计事实转成写作入口的提示语。
+   */
+  function buildHitPosts(items, myHandle, now, opts) {
+    const o = opts || {};
+    const me = clean(myHandle).replace(/^@/, '').toLowerCase();
+    const days = num(o.days) || 7;
+    const sortBy = o.sortBy === 'eng' ? 'eng' : 'views';
+    const kind = o.kind === 'article' ? 'article' : 'short';
+    const cutoff = num(now) - days * DAY;
+    const rows = (Array.isArray(items) ? items : []).filter((t) => {
+      if (clean(t.authorHandle).replace(/^@/, '').toLowerCase() !== me) return false;
+      if (num(t.createdAt) < cutoff) return false;
+      const isLong = clean(t.text).length > 280;
+      return kind === 'article' ? isLong : !isLong;
+    }).map((t) => {
+      const views = num(t.views);
+      const eng = num(t.likes) + num(t.reposts) + num(t.replies) + num(t.bookmarks);
+      const d = new Date(num(t.createdAt));
+      return Object.assign({}, t, {
+        eng, engRate: views > 0 ? eng / views : 0,
+        hour: d.getHours(), chars: clean(t.text).length,
+      });
+    });
+    rows.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
+
+    // 统计：只在有样本时给事实，不猜平均
+    const top = rows.slice(0, 8);
+    const hours = top.map((r) => r.hour);
+    const avgChars = top.length ? Math.round(top.reduce((s, r) => s + r.chars, 0) / top.length) : null;
+    const peaks = {};
+    hours.forEach((h) => { peaks[h] = (peaks[h] || 0) + 1; });
+    const peakHour = Object.keys(peaks).sort((a, b) => peaks[b] - peaks[a])[0];
+    return {
+      items: top,
+      total: rows.length,
+      avgChars,
+      peakHour: peakHour != null ? num(peakHour) : null,
+      peakCount: peakHour != null ? peaks[peakHour] : 0,
+    };
+  }
+
   /** 对标账号归一化：从账号库/关注表整理 */
   function buildBenchmarks(accounts, postsByHandle, now) {
     now = num(now) || Date.now();
@@ -188,8 +247,56 @@
       .map((a) => ({ handle: clean(a.handle).replace(/^@/, ''), name: clean(a.name || a.handle) }));
   }
 
+  /**
+   * 账号信息归一化：xam_data_v1.self 存的是字符串 handle，昵称/头像/粉丝数在 authors[handle] 里。
+   * 之前 UI 直接读 self.followers / self.name → 恒为 0 / 空，是「0 粉丝、我的账号」的根因。
+   */
+  function buildAccount(data, verifiedFollowers) {
+    const d = data || {};
+    const raw = d.self;
+    const handle = clean(typeof raw === 'string' ? raw : (raw && (raw.handle || raw.screen_name)) || '').replace(/^@/, '');
+    const key = handle.toLowerCase();
+    const authors = d.authors && typeof d.authors === 'object' ? d.authors : {};
+    const me = authors[key] || {};
+    const fc = num(me.fc);
+    return {
+      handle,
+      name: clean(me.name) || handle,
+      avatar: clean(me.avatar),
+      followers: fc >= 0 ? fc : null,
+      verifiedFollowers: num(verifiedFollowers),
+      verified: num(verifiedFollowers) > 0
+    };
+  }
+
+  /**
+   * 收益柱状图序列：真实打款 + 可选预估柱。
+   * payouts 来自 xam_earnings_sync_v1.payouts（{date,amount}），estimate 来自 EarningsDashboardCore.earningsEstimate().est.mid。
+   * 预估柱只在有真实计算值时给出，绝不填固定数。
+   */
+  function buildPayoutBars(payouts, estimate, maxN) {
+    const rows = (Array.isArray(payouts) ? payouts : [])
+      .filter((p) => p && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) && Number.isFinite(Number(p.amount)))
+      .map((p) => ({ date: String(p.date), amount: num(p.amount), kind: 'paid' }))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))); // 由近到远
+    const n = Math.max(1, Math.min(12, num(maxN) || 4));
+    const mid = estimate && Number.isFinite(Number(estimate.mid)) ? num(estimate.mid) : 0;
+    const bars = [];
+    if (mid > 0) {
+      const soFar = estimate && Number.isFinite(Number(estimate.soFar)) ? Math.max(0, num(estimate.soFar)) : null;
+      bars.push({
+        date: estimate.date || '', amount: mid, kind: 'estimate',
+        soFar: soFar != null && soFar > 0 && soFar < mid ? soFar : null,
+        soFarRatio: soFar != null && mid > 0 ? Math.min(1, Math.max(0, soFar / mid)) : 0
+      });
+    }
+    // 已发放：从近到远向右排，给预估柱留位置
+    rows.slice(0, mid > 0 ? n - 1 : n).forEach((p) => bars.push(p));
+    return bars; // 最新（预估）在最左，不再 reverse
+  }
+
   const api = {
-    num, clean, money, count, ago, dayLabel,
+    num, clean, money, count, ago, dayLabel, buildAccount, buildPayoutBars, buildHitPosts,
     buildEarnings, buildRadar, buildProfile, buildBenchmarks, candidatesFromAuthors
   };
   root.XAM = root.XAM || {};

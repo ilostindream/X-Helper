@@ -62,6 +62,52 @@
 
   /* ---------- 抽取 ---------- */
 
+  const asText = (v) => {
+    if (typeof v !== 'string' && typeof v !== 'number') return '';
+    const s = String(v).trim();
+    return s ? s : '';
+  };
+  const firstText = function () {
+    for (let i = 0; i < arguments.length; i++) {
+      const s = asText(arguments[i]);
+      if (s) return s;
+    }
+    return '';
+  };
+
+  /**
+   * 回复关系多源提取（v1.9.177）。
+   * 老版只认 legacy.in_reply_to_status_id_str / in_reply_to_user_id_str，
+   * 会话页、长文、TweetWithVisibilityResults 的轻量副本经常把这些字段放在
+   * 顶层 in_reply_to / parent 对象里，结果被算成原创主贴（今发数字虚高）。
+   * 这里只认 X 自己返回的显式字段，不从正文 @ 猜测；不新增任何请求。
+   */
+  function replyInfo(t, L) {
+    const info = { id: '', uid: '', handle: '', yes: false };
+    const take = (o, isReplyObject) => {
+      if (!o || typeof o !== 'object') return;
+      if (!info.id) info.id = firstText(o.in_reply_to_status_id_str, o.in_reply_to_status_id, o.in_reply_to_tweet_id, o.reply_to_status_id, o.replyToStatusId);
+      if (!info.uid) info.uid = firstText(o.in_reply_to_user_id_str, o.in_reply_to_user_id);
+      if (!info.handle) info.handle = firstText(o.in_reply_to_screen_name, o.in_reply_to_screenName).replace(/^@+/, '');
+      if (o.is_reply === true || o.isReply === true) info.yes = true;
+      if (!isReplyObject) return;
+      // 顶层 reply/parent 对象：id 是父推文 id，不是当前推文自己的 rest_id。
+      if (!info.id) info.id = firstText(o.rest_id, o.id_str, o.id);
+      const core = o.core || {};
+      const legacy = o.legacy || {};
+      const ur = (core.user_results && core.user_results.result) || o.user || {};
+      const ul = ur && ur.legacy;
+      if (!info.uid) info.uid = firstText(o.user_id_str, legacy.user_id_str, ur.rest_id, ur.id_str);
+      if (!info.handle) info.handle = firstText(o.screen_name, legacy.screen_name, ur.screen_name, ul && ul.screen_name).replace(/^@+/, '');
+    };
+    take(L, false);
+    take(t, false);
+    const replyObjects = t && [t.in_reply_to, t.in_replyTo, t.reply_to, t.replyTo, t.parent, t.parent_tweet, t.parentTweet];
+    if (replyObjects) for (let i = 0; i < replyObjects.length; i++) take(replyObjects[i], true);
+    info.yes = !!(info.yes || info.id || info.uid || info.handle);
+    return info;
+  }
+
   function pickTweet(t) {
     if (t && t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
     const L = t && t.legacy;
@@ -76,9 +122,11 @@
     const ts = Date.parse(L.created_at || '');
     if (!isFinite(ts)) return null;
 
+    const rep = replyInfo(t, L);
     let kind = 'post';
     if (L.retweeted_status_result || L.retweeted === true) kind = 'rt';
-    else if (L.in_reply_to_status_id_str) kind = 'reply';
+    // 多源显式字段命中即回复；仍不从正文猜，避免把普通 @ 提及误判。
+    else if (rep.yes) kind = 'reply';
     // 兜底：部分转推条目可能不带 retweeted_status_result，用 RT @ 前缀识别
     else if (typeof L.full_text === 'string' && L.full_text.lastIndexOf('RT @', 0) === 0) kind = 'rt';
 
@@ -99,8 +147,9 @@
       txt: typeof L.full_text === 'string' ? L.full_text : '',
       // 评论巡检需要判断“是否回复我的推文 / 我是否已回复这条评论”。
       // 只带页面响应里已有的公开字段，不额外请求。
-      parentId: typeof L.in_reply_to_status_id_str === 'string' ? L.in_reply_to_status_id_str : '',
-      parentHandle: typeof L.in_reply_to_screen_name === 'string' ? L.in_reply_to_screen_name.replace(/^@+/, '') : '',
+      parentId: rep.id,
+      parentUserId: rep.uid,
+      parentHandle: rep.handle,
       lang: typeof L.lang === 'string' ? L.lang : '',
       sens: L.possibly_sensitive === true,
       ts,
@@ -2031,9 +2080,56 @@
     if (d.type === 'scan') mutScan(d.selfHandle, d.deep === true, d.onlyFollowers === true, d.gentle === true);
     else if (d.type === 'stopScan') mutStop = true;
     else if (d.type === 'deep') { mutGentle = d.gentle === true; mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page); }
-    else if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
+    else     if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
     else if (d.type === 'unfollow') mutUnfollow(d.id, d.reqId);
   });
+
+  /* v1.9.199 评论区巡检：用户点「立即召唤精灵」后才发的一次只读 GET。
+   * 独立消息源 + 独立 nonce，与关系手帐的写操作通道完全隔离：复用同一套登录态
+   * headers / origFetch，但只取 X 自己的 mentions REST 端点，回传原始 JSON 文本给
+   * 隔离世界解析；MAIN world 不碰 DOM、不写存储、不发写操作。 */
+  const RV_REQ = '__XAM_REVIEW_REQ__';
+  const RV_RES = '__XAM_REVIEW_RES__';
+  let rvNonce = '';
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window) return;
+    const d = ev.data;
+    if (!d || d.source !== RV_REQ) return;
+    if (d.type === 'arm') {
+      if (!rvNonce && typeof d.nonce === 'string' && d.nonce) rvNonce = d.nonce;
+      return;
+    }
+    if (!rvNonce || d.nonce !== rvNonce) return;
+    if (d.type === 'mentions') rvFetchMentions(d.reqId);
+  });
+  const rvPost = (data) => { try { window.postMessage(Object.assign({ source: RV_RES }, data), location.origin); } catch (e) {} };
+
+  async function rvFetchMentions(reqId) {
+    const done = (data) => rvPost(Object.assign({ type: 'mentionsResult', reqId }, data));
+    const url = location.origin +
+      '/i/api/2/notifications/mentions.json?include_profile_interstitial_type=1' +
+      '&include_blocking=1&include_blocked_by=1&include_followed_by=1&include_want_retweets=1' +
+      '&include_mute_edge=1&include_can_dm=1&include_can_media_tag=1&include_ext_is_blue_verified=1' +
+      '&include_ext_verified_type=1&include_ext_profile_image_shape=1&skip_status=1&cards_platform=Web-12' +
+      '&include_cards=1&include_ext_alt_text=true&include_ext_limited_action_results=true' +
+      '&include_quote_count=true&include_reply_count=1&tweet_mode=extended&include_ext_views=true&count=40';
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 12000);
+    try {
+      const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+      let rateRemaining = null, rateReset = null;
+      try {
+        const r = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
+        if (Number.isFinite(r)) rateRemaining = r;
+        const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
+        if (Number.isFinite(rr)) rateReset = rr;
+      } catch (e) {}
+      const text = res && res.ok ? await res.text() : '';
+      done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0, body: text, rateRemaining, rateReset });
+    } catch (e) {
+      done({ ok: false, status: 0, error: String((e && e.message) || e) });
+    } finally { clearTimeout(timer); }
+  }
   // 让 ISOLATED 侧能读到自己的数字 id（用于 Following 查询），由 content.js 检测登录后写入
   window.__xamSetSelfId = (id) => { window.__xamSelfId = String(id || ''); };
 

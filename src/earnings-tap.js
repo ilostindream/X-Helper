@@ -13,8 +13,11 @@
   if (window.__xamEarnTap) return;
   window.__xamEarnTap = true;
   const SRC = '__XAM_EARN__';
-  const OPS = { accountoverviewdailyquery: 'overview' };
+  // v1.9.199：对齐参考扩展「立即同步」——缓存 overview + content 两类页面自己发出的
+  // 只读查询模板，手动同步时原样重放（只推进时间范围），不再只依赖被动捕获。
+  const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content' };
   const JFAPI_RE = /\/i\/jfapi\/creators\/original_content_rewards\b/;
+  const OCR_URL_RE = /\/i\/(?:api|jf|jfapi)\/creators\/original_content_rewards\b/;
   const OCR_API_RE = /\/i\/(api|jf|jfapi)\//;
   const OCR_PAGE_RE = /^\/i\/jf\/creators\/original_content_rewards/;
 
@@ -37,6 +40,7 @@
   const SPAN = 90 * DAY;
   const CTRL = '__XAM_EARN_CTRL';
   let overviewTpl = null;   // 只在内存里持有本页自己刚发出的请求对象，不落盘、不跨页
+  let contentTpl = null;
   let backfillDone = false;
 
   /** 只把时间范围推进/扩到 90 天；单位（秒/毫秒）与 iso 字段原样保持。
@@ -148,9 +152,10 @@
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const kind = classify(url);
-    // 记住本页自己发的 overview 请求对象，供 90 天补齐复用；只存引用，不读 headers 内容
-    if (kind === 'overview' && !overviewTpl && init && typeof init === 'object' && init.headers) {
-      overviewTpl = { url: url, init: init };
+    // 记住本页自己发的 overview / content 请求对象，供补齐与手动同步复用；只存引用，不读 headers 内容
+    if (init && typeof init === 'object' && init.headers) {
+      if (kind === 'overview' && !overviewTpl) overviewTpl = { url: url, init: init };
+      if (kind === 'content' && !contentTpl) contentTpl = { url: url, init: init };
     }
     const p = origFetch.apply(this, arguments);
     if (kind === 'rewards' && isJetfuel(url)) {
@@ -201,4 +206,47 @@
     if (!d || d.source !== CTRL || d.type !== 'backfill90') return;
     try { backfill(); } catch (e) { ack(false, 'throw'); }
   });
+
+  /* v1.9.199 立即同步：与参考扩展 REPLAYABLE_OPS 一致，只重放本页自己发出的
+   * accountOverviewDailyQuery（收益概览）与 contentPageQuery（帖子数据）。
+   * 独立 nonce 口令，原样复用页面请求对象（只把时间范围推进到当前），绝不发写操作、
+   * 不提取凭据、不改请求方法。结果照常走 emit() 被动解析链。 */
+  const SYNC_REQ = '__XAM_SYNC_REQ__';
+  const SYNC_RES = '__XAM_SYNC_RES__';
+  let syncNonce = '';
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window) return;
+    const d = ev.data;
+    if (!d || d.source !== SYNC_REQ) return;
+    if (d.type === 'arm') {
+      if (!syncNonce && typeof d.nonce === 'string' && d.nonce) syncNonce = d.nonce;
+      return;
+    }
+    if (!syncNonce || d.nonce !== syncNonce) return;
+    if (d.type === 'sync') runSync(d.reqId);
+  });
+  const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data), location.origin); } catch (e) {} };
+
+  async function replayOne(tpl, kind) {
+    if (!tpl) return false;
+    // overview 用文件前面已有的 expandUrl/expandBody 把时间范围推进到 90 天；content 原样重放
+    const url = kind === 'overview' ? expandUrl(tpl.url) : tpl.url;
+    if (!url) return false;
+    const init = Object.assign({}, tpl.init || {});
+    delete init.signal;
+    if (kind === 'overview' && typeof init.body === 'string') init.body = expandBody(init.body);
+    try {
+      const res = await origFetch(url, init);
+      if (!res || !res.ok) return false;
+      const text = await res.clone().text();
+      if (text) emit(kind, text);
+      return true;
+    } catch (e) { return false; }
+  }
+  async function runSync(reqId) {
+    const ops = [];
+    if (await replayOne(overviewTpl, 'overview')) ops.push('overview');
+    if (await replayOne(contentTpl, 'content')) ops.push('content');
+    syncPost({ type: 'syncDone', reqId, ops });
+  }
 })();

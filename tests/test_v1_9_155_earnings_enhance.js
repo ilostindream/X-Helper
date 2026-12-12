@@ -103,7 +103,10 @@ eq(E.cycleWindowKeys('nope'), null, 'cycleWindow bad date null');
 
 // ---- earnings-tap 纯被动化：不得出现重放/模板/指令处理 ----
 const tap = fs.readFileSync(path.join(ROOT, 'src/earnings-tap.js'), 'utf8');
-ok(!/replay|origFetch\(templates|type === 'sync'|type: 'sync'|'sync-done'|xam_earn_tpl|remember\(/.test(tap), 'tap has no replay/template/sync');
+// v1.9.163 起允许受控的 90 天补齐；v1.9.199 起允许「立即同步」只读重放 overview/content。
+// 底线仍是纯只读：不得发写操作、不得抓/传凭据、不得有通用模板外泄。
+ok(!/method:\s*'POST'|friendships\/destroy|type:\s*'unfollow'|xam_earn_tpl/.test(tap), 'tap 无写操作/无凭据外泄');
+ok(/type: 'capture'/.test(tap) && /type: 'backfill-ack'/.test(tap), 'tap 保留被动捕获 + 补齐回执');
 ok(/source: SRC/.test(tap) && /type: 'capture'/.test(tap) && /window\.postMessage\(/.test(tap), 'tap still captures passively');
 const ui = fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8');
 ok(!/postMessage\(\{ source: '__XAM_EARN__', type: 'sync' \}|setTimeout\(\(\) =>[\s\S]{0,120}type: 'sync'/.test(ui), 'ui no auto sync');

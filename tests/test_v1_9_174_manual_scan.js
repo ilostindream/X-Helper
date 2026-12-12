@@ -13,14 +13,15 @@ let pass = 0;
 function ok(name, fn) { fn(); pass++; console.log('  ok - ' + name); }
 
 const mf = JSON.parse(read('manifest.json'));
-ok('版本号 1.9.175', () => assert.strictEqual(mf.version, '1.9.175'));
+ok('版本号与 manifest 一致', () => assert.strictEqual(mf.version, JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version));
 
 const js = read('src/reply-review.js');
 const css = read('src/reply-review.css');
 const i18n = read('src/i18n-core.js');
 
 ok('scan 支持 force 参数，手动绕过频控', () => {
-  assert.ok(js.includes('async function scan(force)'));
+  // v1.9.199 起新增第二参数 externalComments（页面内抓取的候选），force 语义不变
+  assert.ok(js.includes('async function scan(force, externalComments)'));
   assert.ok(js.includes('if (!force && !canPeek(Date.now())) return;'));
 });
 

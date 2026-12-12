@@ -11,6 +11,7 @@
   const KEY = 'xam_reply_review_v1';
   const SETTINGS_KEY = 'xam_settings_v1';
   const SRC = '__XAM_TWEETS__';
+  const SPRITE = 'src/assets/ai-wizard.svg';
   const t = (s) => { try { return window.XAM && window.XAM.t ? window.XAM.t(s) : s; } catch (e) { return s; } };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const low = (s) => String(s || '').trim().replace(/^@+/, '').toLowerCase();
@@ -26,6 +27,12 @@
   let scanTimer = null;
   let scanning = false;
   let currentItems = [];
+  // 待审查草稿数变化 → 通知工作台巡检按钮显示/隐藏小蓝点（零额外请求）
+  function notifyPending() {
+    try {
+      window.dispatchEvent(new CustomEvent('xam_review_pending', { detail: { count: (currentItems || []).length } }));
+    } catch (e) {}
+  }
   let root = null;
   let nowBtn = null;
   const toastTimers = new Map();
@@ -57,6 +64,94 @@
 
   function onNotificationsRoute() {
     return /^\/notifications(?:[/?#]|$)/i.test(location.pathname) || /^\/i\/notifications(?:[/?#]|$)/i.test(location.pathname);
+  }
+
+  /* v1.9.199 巡检抓取：独立 nonce 桥（与关系手帐写通道隔离），只在用户主动巡检时发一次
+   * 只读 GET mentions，不再跳转页面。解析在隔离世界做，MAIN world 只回传 JSON 文本。 */
+  const RV_REQ = '__XAM_REVIEW_REQ__';
+  const RV_RES = '__XAM_REVIEW_RES__';
+  const RV_NONCE = (() => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+  })();
+  let rvArmed = false;
+  const rvPost = (data) => {
+    try {
+      if (!rvArmed) { rvArmed = true; window.postMessage({ source: RV_REQ, type: 'arm', nonce: RV_NONCE }, location.origin); }
+      window.postMessage(Object.assign({ source: RV_REQ, nonce: RV_NONCE }, data), location.origin);
+    } catch (e) {}
+  };
+  try { window.postMessage({ source: RV_REQ, type: 'arm', nonce: RV_NONCE }, location.origin); } catch (e) {}
+  let rvSeq = 0;
+  const rvWaiters = new Map();
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || !ev.data || ev.data.source !== RV_RES || ev.data.type !== 'mentionsResult') return;
+    const cb = rvWaiters.get(ev.data.reqId);
+    if (!cb) return;
+    rvWaiters.delete(ev.data.reqId);
+    cb(ev.data);
+  });
+  function fetchMentions() {
+    return new Promise((resolve) => {
+      const reqId = ++rvSeq;
+      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: t('抓取超时，请重试') }); }, 14000);
+      rvWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ok: false }); });
+      rvPost({ type: 'mentions', reqId });
+    });
+  }
+
+  /** 从 X 的 mentions REST 响应里抽 @我 / 回复我的评论，输出 collectCandidates 需要的字段。 */
+  function parseMentionsJson(text) {
+    const out = [];
+    let json;
+    try { json = JSON.parse(text); } catch (e) { return out; }
+    const byId = new Map();
+    const visit = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach(visit); return; }
+      // REST v2 的 tweet 对象：id_str / text / user / created_at / in_reply_to_status_id_str
+      if (node.id_str && typeof node.text === 'string' && node.user) {
+        byId.set(String(node.id_str), node);
+      }
+      for (const k in node) { if (k !== 'user' && k !== 'entities') visit(node[k]); }
+    };
+    visit(json);
+    const myLow = low(selfHandle);
+    for (const tw of byId.values()) {
+      const author = low(tw.user && (tw.user.screen_name || tw.user.screenName));
+      if (!author) continue;
+      if (myLow && author === myLow) continue;   // 跳过自己
+      const txt = String(tw.full_text || tw.text || '');
+      const parentId = String(tw.in_reply_to_status_id_str || tw.in_reply_to_status_id || '');
+      const mentionsMeFlag = myLow ? new RegExp('(?:^|[^A-Za-z0-9_])@' + myLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^A-Za-z0-9_])', 'i').test(txt) : false;
+      if (!mentionsMeFlag && !parentId) continue; // 只留 @我 或回复我的
+      const ts = Date.parse(tw.created_at || '') || R.snowflakeMs(String(tw.id_str));
+      out.push({
+        id: String(tw.id_str), authorHandle: author,
+        authorName: String((tw.user && tw.user.name) || author).slice(0, 80),
+        text: txt, targetsMe: true, createdAt: ts,
+        parentId,
+        url: 'https://x.com/' + author + '/status/' + tw.id_str,
+      });
+    }
+    return out;
+  }
+
+  async function scanMentions() {
+    const res = await fetchMentions();
+    if (!res || !res.ok || !res.body) {
+      showScanResult({ error: (res && res.error) || t('巡检失败，请重试') });
+      return;
+    }
+    const parsed = parseMentionsJson(res.body);
+    await scan(true, parsed);
+  }
+
+  /** 工作台召唤：显示扫描中舞台 → 只读抓取 mentions → 三段式结果。全程不跳页。 */
+  function startSummonScan() {
+    if (scanning) { showToast(t('正在巡检，请稍候')); return; }
+    showScanScanning(0);
+    scanMentions();
   }
 
   function mentionsMe(text, parentHandle, parentId) {
@@ -115,25 +210,32 @@
     saveState();
   }
 
-  async function scan(force) {
-    if (scanning || !onNotificationsRoute() || !selfHandle) return;
+  async function scan(force, externalComments) {
+    // v1.9.199：主动抓取来的候选走 external，不再要求停留在通知页；被动入口仍限通知页。
+    const external = Array.isArray(externalComments);
+    if (scanning || (!onNotificationsRoute() && !external) || !selfHandle) return;
     await loadState();
     // 手动「现在巡检」绕过自动频率限制（间隔/每日上限/今日免打扰），但仍需候选。
     if (!force && !canPeek(Date.now())) return;
-    if (!candidates.size) {
-      if (force) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));
+    const comments = external ? externalComments : Array.from(candidates.values());
+    if (!comments.length) {
+      if (external) showScanResult({ empty: true });
+      else if (force) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));
       return;
     }
     const col = R.collectCandidates({
-      comments: Array.from(candidates.values()), myHandle: selfHandle, nowMs: Date.now(),
+      comments, myHandle: selfHandle, nowMs: Date.now(),
       windowHours: settings.replyReviewWindowHours || 24,
       maxBatch: settings.replyReviewBatchLimit || 5,
       blacklist: state.blacklist,
       handledIds: state.handledIds.concat(Array.from(replied)),
     });
-    if (!col.candidates.length) return;
+    if (!col.candidates.length) {
+      if (external) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist });
+      return;
+    }
     scanning = true;
-    showPeekLoading(col.candidates.length);
+    showScanScanning(col.candidates.length);
     try {
       let persona = '';
       try {
@@ -146,17 +248,23 @@
       const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, maxTokens: 900 });
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
-        showPeek({ error: (res && res.error) || t('AI 起草失败') });
+        notifyPending();
+        if (external) showScanResult({ error: (res && res.error) || t('AI 起草失败') });
+        else showPeek({ error: (res && res.error) || t('AI 起草失败') });
         markPeek(Date.now(), force);
         return;
       }
       const byId = new Map(col.candidates.map((c) => [c.id, c]));
       currentItems = R.parseDraftResponse(res.text, col.candidates).map((c) => Object.assign({}, byId.get(c.id) || {}, c));
-      showPeek();
+      notifyPending();
+      if (external) showScanResult({ items: currentItems });
+      else showPeek();
       markPeek(Date.now(), force);
     } catch (e) {
       currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
-      showPeek({ error: friendlyAIError(e) });
+      notifyPending();
+      if (external) showScanResult({ error: friendlyAIError(e) });
+      else showPeek({ error: friendlyAIError(e) });
       markPeek(Date.now(), force);
     } finally {
       scanning = false;
@@ -214,10 +322,53 @@
     btn.hidden = !show;
   }
 
-  function showPeekLoading(n) {
+  function windowText() {
+    const h = Number(settings.replyReviewWindowHours) || 24;
+    return t('近 ') + h + 'h';
+  }
+
+  /** 三段式中段：扫描中魔法舞台，对齐参考扩展。 */
+  function showScanScanning(n) {
     const host = ensureRoot();
-    host.innerHTML = '<div class="xam-rv-peek" role="status"><div class="xam-rv-peek-hd"><span class="xam-rv-spark">💬</span><b>' + t('正在巡检未回复评论…') + '</b></div>' +
-      '<div class="xam-rv-peek-sub">' + t('发现 ') + n + t(' 条候选，AI 正在批量草拟回复') + '</div></div>';
+    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+      '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
+      '<span class="xam-rv-chip">' + windowText() + '</span>' +
+      '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
+      '<div class="xam-rv-scan-stage">' +
+      '<div class="xam-rv-scan-magic"><img src="' + esc(spriteUrl()) + '" alt="" draggable="false"></div>' +
+      '<div class="xam-rv-scan-copy"><i></i><span>' + t('正在扫描 ') + windowText() + t(' 未回复评论并过滤黑名单…') + '</span></div>' +
+      '</div>' +
+      '<footer><span>' + t('可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
+    host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
+      const act = b.getAttribute('data-rv');
+      if (act === 'close-overlay' && ev.target !== b) return;
+      if (act === 'close-overlay' || act === 'close-modal') { host.innerHTML = ''; }
+    }));
+  }
+
+  /** 三段式末段：无新评论 / 出错 / 有草稿直接进审查弹窗。 */
+  function showScanResult(o) {
+    const opt = o || {};
+    if (opt.items && opt.items.length) { renderModal(); return; }
+    const host = ensureRoot();
+    const empty = !!opt.empty;
+    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+      '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
+      '<button type="button" class="xam-rv-rescan" data-rv="rescan">' + t('重新巡检') + '</button>' +
+      '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
+      '<div class="xam-rv-result-body">' +
+      (empty
+        ? '<p>' + t('当前时间窗内暂无未回复的新评论。') + '</p>'
+        : '<p class="xam-rv-err">' + esc(opt.error || t('巡检失败，请重试')) + '</p>') +
+      '<button type="button" class="xam-rv-primary" data-rv="rescan">' + t('重新扫描') + '</button>' +
+      '</div>' +
+      '<footer><span>' + t('免打扰 · 可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
+    host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
+      const act = b.getAttribute('data-rv');
+      if (act === 'close-overlay' && ev.target !== b) return;
+      if (act === 'close-overlay' || act === 'close-modal') { host.innerHTML = ''; return; }
+      if (act === 'rescan') { startSummonScan(); }
+    }));
   }
 
   function showPeek(opts) {
@@ -266,7 +417,7 @@
   function renderModal() {
     const host = ensureRoot();
     host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal" role="dialog" aria-modal="true" aria-label="' + t('评论巡检审查') + '" data-rv-stop="1">' +
-      '<header><div><b>' + t('评论巡检审查') + '</b><span>' + t('可修改草稿；一键回复会打开 X 回复框，仍需您手动发送') + '</span></div><button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
+      '<header><div><b>' + t('评论巡检审查') + '</b><span>' + t('可修改草稿；一键回复会在当前页面就地填入并直接发送') + '</span></div><button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-modal-body">' + (currentItems.length ? currentItems.map(itemHtml).join('') : '<div class="xam-rv-empty">' + t('暂无待审查草稿') + '</div>') + '</div>' +
       '<footer><span>' + t('风险提示仅供参考，最终决定在你。') + '</span><button type="button" class="xam-rv-btn" data-rv="close-modal">' + t('完成') + '</button></footer></section></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
@@ -316,14 +467,66 @@
       if (act === 'open-reply') {
         const text = String(item.draft || '').trim();
         if (!text) return;
-        const url = 'https://x.com/intent/post?in_reply_to=' + encodeURIComponent(item.id) + '&text=' + encodeURIComponent(text);
-        try { window.open(url, '_blank', 'noopener'); } catch (e) {}
-        await copyText(text);
+        // v1.9.185：就地一键回复——在当前页面定位这条评论，打开它自己的回复框，
+        // 填入草稿并自动点发送。不再甩 intent URL 到新标签（那个端点会把回复发成主帖）。
+        const inline = window.XAM && window.XAM.replyReview && window.XAM.replyReview.inlineReply;
+        if (typeof inline !== 'function') {
+          // 接口未就绪（旧内容脚本/扩展刚升级未刷新）：退到官方 intent 端点，并提示刷新
+          showToast(t('组件未就绪，请刷新页面后重试'));
+          return;
+        }
+        // 关掉审查弹窗，露出页面上的目标评论，再执行就地回复
+        try { host.innerHTML = ''; } catch (e) {}
+        let sent = false;
+        try {
+          sent = await new Promise((resolve) => {
+            inline(item.id, text, true, (ok) => resolve(!!ok));
+            // 接口内部有超时兜底，这里只加一道总闸避免永久挂起
+            setTimeout(() => resolve(false), 12000);
+          });
+        } catch (e) { sent = false; }
+        if (sent) showToast(t('已就地回复并发送 ✅'));
+        else {
+          // 就地失败：草稿进剪贴板 + 打开官方回复端点让用户在弹窗里手动收尾
+          await copyText(text);
+          const url = 'https://x.com/intent/tweet?in_reply_to=' + encodeURIComponent(item.id) + '&text=' + encodeURIComponent(text);
+          try { window.open(url, '_blank', 'noopener'); } catch (e) {}
+          showToast(t('就地回复未完成，草稿已复制，请在打开的窗口手动发送'));
+        }
         item.decision = 'reply';
       } else item.decision = act;
       state = R.applyDecision(state, item, item.decision);
       saveState();
       renderModal();
+    }));
+  }
+
+  function spriteUrl() {
+    try { return chrome.runtime.getURL(SPRITE); } catch (e) { return SPRITE; }
+  }
+
+  /** 工作台小按钮直达的「待回复审查」空态：先说明规则，再一键召唤精灵巡检。 */
+  function showReviewIntro() {
+    const host = ensureRoot();
+    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay">' +
+      '<section class="xam-rv-modal is-intro" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+      '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
+      '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
+      '<div class="xam-rv-intro-body">' +
+      '<div class="xam-rv-intro-icon"><img src="' + esc(spriteUrl()) + '" alt="" draggable="false"></div>' +
+      '<b>' + t('你可以召唤精灵帮你自动巡查评论区，并编写回复文案') + '</b>' +
+      '<p>' + t('自动筛查近 24h 未回复评论，单批最多 5 条；自动跳过 AI 机器人和黑名单') + '</p>' +
+      '<button type="button" class="xam-rv-intro-cta" data-rv="intro-start">✦ ' + t('立即召唤精灵') + '</button>' +
+      '</div>' +
+      '<footer><span>' + t('当前大脑：X Grok') + '</span>' +
+      '<button type="button" data-rv="intro-settings">' + t('调整巡检设置') + '</button></footer>' +
+      '</section></div>';
+    host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
+      const act = b.getAttribute('data-rv');
+      if (act === 'close-overlay' && ev.target !== b) return;
+      if (act === 'close-overlay' || act === 'close-modal') { host.innerHTML = ''; return; }
+      if (act === 'intro-settings') { try { chrome.runtime.openOptionsPage(); } catch (e) {} return; }
+      if (act === 'intro-start') { startSummonScan(); }
     }));
   }
 
@@ -367,8 +570,31 @@
     ingest(ev.data.items);
   });
 
+  // 对外接口：工作台账号头的「评论区巡检」按钮调用；只在通知页有候选数据，
+  // 不在通知页时先引导过去（带 #xam-review 标记），到位后自动巡检一次。
+  let pendingReview = false;
+  function runFromWorkbench() {
+    try {
+      if (scanning) { showToast(t('正在巡检，请稍候')); return; }
+      // 工作台按钮直达审查弹窗：已有草稿直接进审查，否则先显示空态与召唤入口。
+      if (currentItems.length) openModal();
+      else showReviewIntro();
+    } catch (e) {}
+  }
+  try {
+    window.XAM = window.XAM || {};
+    window.XAM.replyReview = window.XAM.replyReview || {};
+    window.XAM.replyReview.run = runFromWorkbench;
+    window.XAM.replyReview.pendingCount = () => (currentItems || []).length;
+  } catch (e) {}
+
   loadState().then(() => {
     syncNowBtn();
+    // 从工作台跳转带 #xam-review 标记：通知页数据加载后触发一次巡检。
+    if (pendingReview || /#xam-review\b/i.test(location.hash)) {
+      pendingReview = false;
+      setTimeout(() => scan(true), 2600);
+    }
     // 通知页可能是 SPA 内切换；轮询路径变化比监听整页导航更轻。
     setInterval(() => {
       syncNowBtn();
