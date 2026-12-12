@@ -2265,6 +2265,15 @@
  "· 个人单价反推全透明：悬停已发放": "· Transparent personal rate: hover a paid bar",
  "  柱子看当期每千次蓝V单价；": "  for that period's per-1K verified rate;",
  "  预估柱看校准依据与区间": "  hover the forecast bar for basis & range",
+ "自动补齐 90 天曝光（反推个人单价）": "Auto-backfill 90 days of views (for personal rate)",
+ "已关闭 90 天自动补齐，预估可能退化为历史到账参考；在分析页选 3 个月也可手动补齐。": "90-day auto-backfill is off; the estimate may fall back to historical payouts. Set Analytics to 3 months to backfill manually.",
+ "历史曝光已覆盖 60 天以上，个人单价可直接由往期实发反推。": "Over 60 days of view history available; your personal rate is derived from past payouts.",
+ "已发起 90 天只读补齐，刷新数据分析页后个人单价即可生效。": "90-day read-only backfill requested; refresh Analytics for the personal rate to take effect.",
+ "90 天补齐未成功；在数据分析页把时间范围选 3 个月即可手动补齐。": "90-day backfill failed; set the Analytics range to 3 months to backfill manually.",
+ "历史曝光不足，打开数据分析页时会自动把查询范围扩到 90 天再取一次（只改时间范围，不抓凭据）。": "Not enough view history: opening Analytics widens the query range to 90 days once (time range only, no credentials read).",
+ "· 预估对齐个人实发单价：自动补齐": "· Estimate uses your own payout rate: auto-backfill",
+ "  90 天曝光，多期加权反推单价；": "  90 days of views, weighted multi-period rate;",
+ "  本期曝光 × 单价得出整期预估": "  this period's views × rate = full-period estimate",
 };
   var JA = {
  "创作者收益": "クリエイター収益",
@@ -4521,6 +4530,15 @@
  "· 个人单价反推全透明：悬停已发放": "· 単価逆算を全公開：入金済みの棒に",
  "  柱子看当期每千次蓝V单价；": "  カーソルで当期の認証1000回単価；",
  "  预估柱看校准依据与区间": "  予測の棒で校正根拠とレンジ",
+ "自动补齐 90 天曝光（反推个人单价）": "90日分のインプレッションを自動補完（個人単価の逆算用）",
+ "已关闭 90 天自动补齐，预估可能退化为历史到账参考；在分析页选 3 个月也可手动补齐。": "90日自動補完はオフ。推定は過去の入金参考値に低下する場合があります。分析ページで3か月にすると手動補完できます。",
+ "历史曝光已覆盖 60 天以上，个人单价可直接由往期实发反推。": "60日以上のインプレッション履歴があり、過去の入金から個人単価を逆算できます。",
+ "已发起 90 天只读补齐，刷新数据分析页后个人单价即可生效。": "90日の読み取り専用補完を実行しました。分析ページを更新すると個人単価が反映されます。",
+ "90 天补齐未成功；在数据分析页把时间范围选 3 个月即可手动补齐。": "90日補完に失敗しました。分析ページの期間を3か月にすると手動補完できます。",
+ "历史曝光不足，打开数据分析页时会自动把查询范围扩到 90 天再取一次（只改时间范围，不抓凭据）。": "履歴が不足しています。分析ページを開くと照会期間を90日に広げて一度だけ取得します（期間のみ変更、認証情報は取得しません）。",
+ "· 预估对齐个人实发单价：自动补齐": "· 実績入金の単価で推定：90日分を自動補完",
+ "  90 天曝光，多期加权反推单价；": "  複数期の加重平均で単価を逆算；",
+ "  本期曝光 × 单价得出整期预估": "  今期インプレッション × 単価で整期を推定",
 };
   function resolveLang(setting, navLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;

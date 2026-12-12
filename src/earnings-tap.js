@@ -1,10 +1,13 @@
 /* 收益数据被动捕获 · MAIN world 拦截层（干净室自写）
  * 只读观察 X 页面自己发出的分析/收益请求响应副本，转交隔离世界解析。
- * v1.9.155 起纯被动观察：不保存 URL 模板、不重放任何请求。
  * v1.9.158：/i/jfapi/creators/original_content_rewards 返回 Jetfuel 二进制帧（非 JSON），
  * 该路径改用 arrayBuffer → base64 转交，避免 text() 得到乱码导致解析失败。
- * 数据只在用户自己打开对应 X 页面、X 自己发请求时才产生，零额外网络请求，
- * 绝不改请求、绝不抓 Bearer/ct0、绝不发写操作。 */
+ * v1.9.163：为反推个人单价需要往期完整 14 天窗口的曝光，新增「90 天补齐」——
+ * 只在用户打开数据分析页且本机历史曝光不足时，复用该页自己刚发出的
+ * accountOverviewDailyQuery 请求对象，把 variables 的时间范围扩到 90 天再取一次，
+ * 响应照常走被动捕获链路。只改时间范围；不提取、不落盘、不传出任何凭据，
+ * 不发写操作，不碰其他接口；设置页可一键关闭。原被动捕获行为不变。
+ * 绝不改请求内容、绝不抓 Bearer/ct0、绝不发写操作。 */
 (function () {
   'use strict';
   if (window.__xamEarnTap) return;
@@ -30,6 +33,72 @@
     } catch (e) { return null; }
   }
   const isJetfuel = (url) => JFAPI_RE.test(pathOf(url));
+  const DAY = 86400000;
+  const SPAN = 90 * DAY;
+  const CTRL = '__XAM_EARN_CTRL';
+  let overviewTpl = null;   // 只在内存里持有本页自己刚发出的请求对象，不落盘、不跨页
+  let backfillDone = false;
+
+  /** 只把时间范围推进/扩到 90 天；单位（秒/毫秒）与 iso 字段原样保持。
+   *  结构对不上就返回 false，绝不构造猜测出来的请求。 */
+  function expandVars(vars) {
+    if (!vars || typeof vars !== 'object') return false;
+    const toKey = typeof vars.current_to === 'number' ? 'current_to'
+      : typeof vars.currentTo === 'number' ? 'currentTo' : null;
+    if (!toKey) return false;
+    const camel = toKey === 'currentTo';
+    const fromKey = camel ? 'currentFrom' : 'current_from';
+    const toIso = camel ? 'currentToIso' : 'current_to_iso';
+    const fromIso = camel ? 'currentFromIso' : 'current_from_iso';
+    const scale = vars[toKey] > 0 && vars[toKey] < 1e12 ? 1000 : 1;
+    const toMs = vars[toKey] * scale;
+    if (!Number.isFinite(toMs) || toMs <= 0) return false;
+    const todayStart = Math.floor(Date.now() / DAY) * DAY;
+    const targetTo = Math.max(toMs, todayStart);
+    vars[toKey] = targetTo / scale;
+    vars[fromKey] = (targetTo - SPAN) / scale;
+    if (toIso in vars) vars[toIso] = new Date(targetTo).toISOString();
+    if (fromIso in vars) vars[fromIso] = new Date(targetTo - SPAN).toISOString();
+    return true;
+  }
+  function expandUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl, location.origin);
+      const raw = u.searchParams.get('variables');
+      if (!raw) return null;
+      const vars = JSON.parse(raw);
+      if (!expandVars(vars)) return null;
+      u.searchParams.set('variables', JSON.stringify(vars));
+      return u.toString();
+    } catch (e) { return null; }
+  }
+  function expandBody(body) {
+    if (typeof body !== 'string' || !body) return body;
+    try {
+      const o = JSON.parse(body);
+      if (o && typeof o.variables === 'object' && expandVars(o.variables)) return JSON.stringify(o);
+    } catch (e) {}
+    return body;
+  }
+  function ack(ok, reason) {
+    try { window.postMessage({ source: SRC, type: 'backfill-ack', ok, reason }, location.origin); } catch (e) {}
+  }
+  function backfill() {
+    if (backfillDone) { ack(false, 'already'); return; }
+    backfillDone = true;
+    if (!overviewTpl) { ack(false, 'no-template'); return; }
+    const url = expandUrl(overviewTpl.url);
+    if (!url) { ack(false, 'no-vars'); return; }
+    const init = Object.assign({}, overviewTpl.init || {});
+    delete init.signal;                        // 原 signal 可能已失效，不复用
+    if (typeof init.body === 'string') init.body = expandBody(init.body);
+    try {
+      origFetch(url, init).then((res) => res.clone().text().then((t) => {
+        emit('overview', t);                   // 与被动捕获完全同一条解析链路
+        ack(true, 'ok');
+      }).catch(() => ack(false, 'read'))).catch(() => ack(false, 'fetch'));
+    } catch (e) { ack(false, 'throw'); }
+  }
 
   function bytesToB64(bytes) {
     try {
@@ -59,6 +128,10 @@
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     const kind = classify(url);
+    // 记住本页自己发的 overview 请求对象，供 90 天补齐复用；只存引用，不读 headers 内容
+    if (kind === 'overview' && !overviewTpl && init && typeof init === 'object' && init.headers) {
+      overviewTpl = { url: url, init: init };
+    }
     const p = origFetch.apply(this, arguments);
     if (kind === 'rewards' && isJetfuel(url)) {
       p.then((res) => res.clone().arrayBuffer().then((buf) => emitBytes(kind, buf)).catch(() => {})).catch(() => {});
@@ -101,4 +174,11 @@
     }
     return origSend.apply(this, arguments);
   };
+
+  // 隔离世界判定「历史曝光不足」后才发指令；同一页面最多重放一次
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || d.source !== CTRL || d.type !== 'backfill90') return;
+    try { backfill(); } catch (e) { ack(false, 'throw'); }
+  });
 })();

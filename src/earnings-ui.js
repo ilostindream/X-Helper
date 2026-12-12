@@ -2,7 +2,10 @@
  * 接收 MAIN world 转交的只读响应，解析后写入 chrome.storage，
  * 供设置页「创作者收益 → 收益总览」读取展示。
  * v1.9.157：移除 X 页面右下角固定浮层卡片（与时间线无关、且在首页凭空出现）；
- * 收益数据统一在设置页查看，X 页面不再插入任何浮层。 */
+ * 收益数据统一在设置页查看，X 页面不再插入任何浮层。
+ * v1.9.163：历史曝光不足 60 天时，请 MAIN world 把本页自己的分析查询扩到 90 天再取一次，
+ * 以便 rpmBands 拿到往期完整 14 天窗口、反推出个人单价（竞品 16 刀预估的前提）。
+ * 只在数据分析页、默认开、设置页可关、12 小时最多一次、只改时间范围。 */
 (function () {
   'use strict';
   const SC = window.XAM && window.XAM.EarningsSyncCore;
@@ -10,6 +13,8 @@
   if (!SC) return;
   const KEY = 'xam_earnings_v1';
   const META = 'xam_earnings_sync_v1';
+  const BF = 'xam_earnings_backfill_v1';   // 独立 key，不与 daily 合并链路竞争
+  const CTRL = '__XAM_EARN_CTRL';
 
   /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 180 天。
    *  分析页每次只给当前所选时间范围，覆盖式写入会让历史期窗口永远凑不满 14 天。 */
@@ -60,6 +65,25 @@
     } catch (e) {}
   }
 
+  /** 个人单价需要往期完整 14 天窗口；本机覆盖不足时才请求一次 90 天只读补齐。
+   *  条件全部为「只读已有状态」判断，不猜数、不改请求内容。 */
+  function maybeBackfill() {
+    try {
+      chrome.storage.local.get(['xam_settings_v1', META, BF], (r) => {
+        const st = (r && r['xam_settings_v1']) || {};
+        if (st.earnBackfill90 === false) return;
+        const b = (r && r[BF]) || {};
+        const now = Date.now();
+        if (b.at && now - b.at < 12 * 3600000) return;
+        const daily = (r && r[META] && r[META].daily) || {};
+        if (Object.keys(daily).length >= 60) return;
+        chrome.storage.local.set({ [BF]: { at: now, status: 'pending' } }, () => {
+          window.postMessage({ source: CTRL, type: 'backfill90' }, location.origin);
+        });
+      });
+    } catch (e) {}
+  }
+
   function onCapture(kind, text, encoding) {
     // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
     if (kind === 'rewards' && encoding === 'base64') {
@@ -86,6 +110,7 @@
       if (o.verifiedFollowers != null) patch.earnVf = String(o.verifiedFollowers);
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
       store(patch, { error: null, daily: o.daily, verifiedRatio: s.verifiedRatio, source: 'overview' });
+      maybeBackfill();
     } else if (kind === 'rewards') {
       const r = SC.parseRewards(json);
       if (!r) { store({}, { error: 'rewards-shape' }); return; }
@@ -98,7 +123,9 @@
     const d = ev.data;
     if (!d || d.source !== '__XAM_EARN__') return;
     if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding);
-    // v1.9.155：不再处理同步指令与回执——纯被动观察，零额外请求。
+    else if (d.type === 'backfill-ack') {
+      try { chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } }); } catch (e) {}
+    }
   });
 
   // v1.9.157：X 页面不再挂载任何收益浮层；数据只写本地，展示交给设置页总览。

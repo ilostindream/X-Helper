@@ -160,6 +160,8 @@
     aiScene: 'native',        // 发推场景预设：native 地道母语推文 | long 长文 | opinion 观点帖 | daily 日常随记（母语化与文案优化共用）
     trEngine: 'auto',         // auto = 本地优先失败用 AI | builtin = 仅 Chrome 内置 | ai = 仅已配置 AI
     trTarget: 'zh-Hans',      // zh-Hans | zh-Hant | en | ja | ko
+    // 创作者收益：90 天历史曝光只读补齐（默认开，用于反推个人单价）
+    earnBackfill90: true,
     // 调试
     debug: false
   };
@@ -258,6 +260,7 @@
     s.hideAds = !!s.hideAds;
     s.showNotes = s.showNotes !== false;
     s.collectMedia = s.collectMedia !== false;
+    s.earnBackfill90 = s.earnBackfill90 !== false;
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;

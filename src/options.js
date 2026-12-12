@@ -116,6 +116,7 @@
     $('autoTTL').value = s.autoTTL; $('autoTTLV').textContent = s.autoTTL;
     $('autoMax').value = s.autoMax; $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat;
+    if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
     $('heatRise').value = String(s.heatRise);
     $('heatHot').value = String(s.heatHot);
     $('badgeStyle').value = s.badgeStyle || 'pill';
@@ -260,6 +261,7 @@
   bindToggle('panelEnabled', 'panelEnabled');
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
+  bindToggle('earnBackfill90', 'earnBackfill90');
   bindNum('heatRise', 'heatRise');
   bindNum('heatHot', 'heatHot');
   bindSelect('badgeStyle', 'badgeStyle');
@@ -3089,7 +3091,17 @@
       });
     }
     function renderMeta(){
-      try{chrome.storage.local.get('xam_earnings_sync_v1',r=>{const m=r&&r.xam_earnings_sync_v1;
+      try{chrome.storage.local.get(['xam_earnings_sync_v1','xam_earnings_backfill_v1','xam_settings_v1'],r=>{
+        const m=r&&r.xam_earnings_sync_v1, bf=r&&r.xam_earnings_backfill_v1;
+        if($('earnBackfillNote')){
+          const off=!r||!r.xam_settings_v1||r.xam_settings_v1.earnBackfill90===false;
+          const days=m&&m.daily?Object.keys(m.daily).length:0;
+          $('earnBackfillNote').textContent=off?t('已关闭 90 天自动补齐，预估可能退化为历史到账参考；在分析页选 3 个月也可手动补齐。')
+            :days>=60?t('历史曝光已覆盖 60 天以上，个人单价可直接由往期实发反推。')
+            :bf&&bf.status==='ok'?t('已发起 90 天只读补齐，刷新数据分析页后个人单价即可生效。')
+            :bf&&bf.status==='unavailable'?t('90 天补齐未成功；在数据分析页把时间范围选 3 个月即可手动补齐。')
+            :t('历史曝光不足，打开数据分析页时会自动把查询范围扩到 90 天再取一次（只改时间范围，不抓凭据）。');
+        }
         if($('earnSync'))$('earnSync').textContent=!m?t('尚未自动同步：打开 X 数据分析页即可自动读取，什么都不用填。')
           :m.error?t('自动同步未成功（')+m.error+t('），可打开数据分析/收益页重试，或手动填写兜底。')
           :t('已自动同步 · ')+new Date(m.updatedAt).toLocaleString()+(m.verifiedRatio!=null?t(' · 本期蓝V占比 ')+Math.round(m.verifiedRatio*100)+t('%'):'');
