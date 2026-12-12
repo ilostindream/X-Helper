@@ -26,7 +26,7 @@
   };
   // 纯 Pro 功能 id（与 monetization-config.js tier:'pro' 对齐，测试断言）
   var PRO_FEATURES = ['lens-advanced', 'speed-filter', 'content-block',
-    'archive-csv-export', 'article-import', 'bridge-sync'];
+    'archive-csv-export', 'article-import', 'bridge-sync', 'earnings-rpm', 'earnings-top'];
 
   function tt(s) {
     try {

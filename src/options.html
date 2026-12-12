@@ -27,6 +27,7 @@
         <a href="#g-tr"><i>🌐</i>推文翻译</a>
         <a href="#g-data"><i>💾</i>数据管理</a>
         <a href="#g-sync"><i>⚙️</i>其他设置</a>
+        <a href="#g-earn"><i>💰</i>创作者收益</a>
         <a href="#g-license"><i>🔑</i>注册许可</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
       </nav>
@@ -1074,6 +1075,49 @@
         </div>
 
         <!-- ============ 组：注册许可 ============ -->
+        <!-- ============ 组：创作者收益（v1.9.153，借鉴 XGuru） ============ -->
+        <div class="group" id="g-earn" hidden>
+          <h2>创作者收益</h2>
+          <p class="gdesc">Original Content Rewards 资格进度免费看；个人 RPM 校准、本期预估与 Top 帖洞察为 Pro。数据只存本机，数字来自你填写或粘贴，不联网抓取、不编造。</p>
+          <div class="card open earn-card">
+            <div class="card-hd"><span class="ic">💰</span><div class="tt"><b>收益资格进度</b><span>500 认证粉丝 · 90 天 50 万认证浏览 · Premium</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <div class="earn-steps">
+                <div class="earn-step"><i>1</i><div><b>打开 Creator Rewards</b><span>在 X 里看官方资格页，记下认证粉丝与认证浏览</span></div><a class="btn" href="https://x.com/i/creator-rewards" target="_blank" rel="noreferrer">去打开</a></div>
+                <div class="earn-step"><i>2</i><div><b>填入下面数字</b><span>只填你亲眼看到的数，留空就不估算</span></div></div>
+                <div class="earn-step"><i>3</i><div><b>看进度与预计达标</b><span>填了日均认证浏览才会算天数</span></div></div>
+              </div>
+              <div class="earn-grid">
+                <label>认证粉丝<input type="number" id="earnVf" min="0" placeholder="例如 320"></label>
+                <label>90 天认证浏览<input type="number" id="earnVi" min="0" placeholder="例如 180000"></label>
+                <label>日均认证浏览（可选）<input type="number" id="earnDaily" min="0" placeholder="例如 6000"></label>
+                <label class="earn-check"><input type="checkbox" id="earnPremium"> 已开通 Premium</label>
+              </div>
+              <div id="earnElig" class="earn-out"></div>
+            </div>
+          </div>
+          <div class="card earn-card">
+            <div class="card-hd"><span class="ic">📈</span><div class="tt"><b>RPM 校准与本期预估</b><span>用你的历史到账反算单价，不是固定系数 🔒Pro</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <label class="earn-ta">历史到账（每行：日期 金额 认证浏览）<textarea id="earnHistory" rows="4" placeholder="2026-11-25 42.50 380000"></textarea></label>
+              <div class="earn-grid">
+                <label>本期认证浏览<input type="number" id="earnCurViews" min="0"></label>
+                <label>本期总浏览（可选）<input type="number" id="earnTotalViews" min="0"></label>
+              </div>
+              <div id="earnRpm" class="earn-out"></div>
+            </div>
+          </div>
+          <div class="card earn-card">
+            <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>Top 帖子洞察</b><span>粘贴帖子数据看 7/30 天 Top、最佳时段、回复浏览占比 🔒Pro</span></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <label class="earn-ta">帖子数据（每行：日期 浏览 点赞 回复 转发 媒体0/1 回复帖0/1 正文）<textarea id="earnPosts" rows="5" placeholder="2026-12-10 52000 800 60 40 1 0 正文…"></textarea></label>
+              <div class="earn-grid"><label>窗口<select id="earnWindow"><option value="7">7 天</option><option value="30" selected>30 天</option></select></label></div>
+              <div id="earnTop" class="earn-out"></div>
+              <button type="button" class="btn earn-share" id="earnShare">生成数据分享卡</button>
+            </div>
+          </div>
+        </div>
+
         <div class="group" id="g-license" hidden>
           <h2>注册许可</h2>
           <p class="gdesc">免费版包含绝大多数功能；Pro 解锁批量规模、导出与网站联动。AI 功能用你自己的 Key，永远免费。</p>
@@ -1155,6 +1199,7 @@
   <script src="bridge-core.js"></script>
   <script src="license-core.js"></script>
   <script src="prompt-core.js"></script>
+  <script src="earnings-core.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

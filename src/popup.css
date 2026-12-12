@@ -562,3 +562,6 @@ body[data-theme="dark"] .card-t { color: #e7e9ea; }
 body[data-theme="dark"] .legend { background: rgba(29,155,240,.10); border-color: rgba(255,255,255,.12); }
 body[data-theme="dark"] .lg-name { color: #e7e9ea; }
 body[data-theme="dark"] .lg-th { color: #8b98a5; }
+
+/* v1.9.153 设计语言与设置页统一：大圆角卡片+柔和阴影 */
+.card,.panel,.box{border-radius:16px;box-shadow:0 1px 2px rgba(15,20,25,.04),0 8px 24px -12px rgba(15,20,25,.12)}

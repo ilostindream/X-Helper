@@ -1186,7 +1186,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {
@@ -2822,4 +2822,63 @@
     });
     syncAria();
   });
+
+  /* ===== 创作者收益 v1.9.153（借鉴 XGuru）：资格免费，RPM/Top 为 Pro ===== */
+  (function initEarnings(){
+    const EC=window.XAM&&window.XAM.EarningsCore; if(!EC||!$('earnVf'))return;
+    const KEY='xam_earnings_v1'; const ids=['earnVf','earnVi','earnDaily','earnPremium','earnHistory','earnCurViews','earnTotalViews','earnPosts','earnWindow'];
+    const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null;};
+    const fmt=n=>n==null?'—':Math.round(n).toLocaleString();
+    const bar=(label,cur,goal)=>'<div class="earn-row"><span>'+label+'</span><b>'+fmt(cur)+' / '+fmt(goal)+'</b></div><div class="earn-bar"><i style="width:'+Math.min(100,goal?cur/goal*100:0)+'%"></i></div>';
+    function save(){const o={};ids.forEach(id=>o[id]=$(id).type==='checkbox'?$(id).checked:$(id).value);try{chrome.storage.local.set({[KEY]:o});}catch(e){}}
+    function render(){
+      const e=EC.eligibility({premium:$('earnPremium').checked,verifiedFollowers:num('earnVf')||0,verifiedImpressions90d:num('earnVi')||0,dailyVerifiedImpressions:num('earnDaily')});
+      $('earnElig').innerHTML=bar(t('认证粉丝'),num('earnVf')||0,500)+bar(t('90 天认证浏览'),num('earnVi')||0,500000)+
+        '<div class="earn-note">'+($('earnPremium').checked?t('✅ Premium 已开通'):t('⬜ Premium 未开通（资格必需）'))+' · '+(e.eligible?t('🎉 三项全达标，可以申请开通收益'):t('尚未达标'))+(e.estimatedDays?t(' · 按当前日均预计约 ')+e.estimatedDays+t(' 天达标'):t(' · 填日均认证浏览后估算达标天数'))+'</div>';
+      if(!licPro()){const m='<div class="earn-note">'+lockMsg(t('RPM 校准与 Top 帖洞察'))+'</div>';$('earnRpm').innerHTML=m;$('earnTop').innerHTML=m;return;}
+      const parsed=EC.parsePayoutLines($('earnHistory').value||'');
+      const cal=EC.rpmCalibration(parsed.rows);
+      const cyc=EC.cycleInfo(Date.now());
+      if(!cal){$('earnRpm').innerHTML='<div class="earn-note">'+t('填至少一行历史到账（日期 金额 认证浏览）后校准你的 RPM；没有历史数据就不估算，绝不套固定系数。')+(parsed.skippedCount?t(' 已跳过无法解析的行：')+parsed.skippedCount:'')+'</div>';}
+      else{const est=EC.estimate({rpm:cal.rpm,currentVerifiedViews:num('earnCurViews')});
+        $('earnRpm').innerHTML='<div class="earn-row"><span>'+t('你的 RPM（每千认证浏览）')+'</span><span class="earn-big">$'+cal.rpm.toFixed(3)+'</span></div>'+
+        '<div class="earn-note">'+t('校准样本 ')+cal.sampleCount+t(' 期 · 本期预估 ')+(est==null?t('（填本期认证浏览后显示）'):'$'+est.toFixed(2))+' · '+t('本周期剩余约 ')+cyc.remainingDays+t(' 天（周二截点，14 天周期）')+'</div>'+
+        '<div class="earn-bar"><i style="width:'+Math.round(cyc.progress*100)+'%"></i></div>';}
+      const posts=($('earnPosts').value||'').split(/\n/).map(line=>{const m=line.trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([01])\s+([01])\s*(.*)$/);if(!m)return null;return{createdAt:Date.parse(m[1]),views:+m[2],likes:+m[3],replies:+m[4],reposts:+m[5],hasMedia:m[6]==='1',isReply:m[7]==='1',text:m[8]||''};}).filter(Boolean);
+      if(!posts.length){$('earnTop').innerHTML='<div class="earn-note">'+t('粘贴帖子数据后显示 Top 帖、最佳时段与回复浏览占比（回复浏览不计收益）。')+'</div>';}
+      else{const ins=EC.topInsights(posts,+$('earnWindow').value,Date.now());
+        $('earnTop').innerHTML=ins.topByViews.map((x,i)=>'<div class="earn-row"><span>'+(i+1)+'. '+x.text.slice(0,40)+'</span><b>'+fmt(x.views)+'</b></div>').join('')+
+        '<div class="earn-note">'+t('最佳发帖时段 ')+(ins.bestHour==null?'—':ins.bestHour.hour+':00')+' · '+t('媒体帖占比 ')+Math.round((ins.mediaShare||0)*100)+'% · '+t('回复浏览占比 ')+Math.round((ins.replyViewShare||0)*100)+t('%（不计收益）')+'</div>';}
+    }
+    ids.forEach(id=>$(id).addEventListener('input',()=>{save();render();}));
+    try{chrome.storage.local.get(KEY,r=>{const o=r&&r[KEY];if(o)ids.forEach(id=>{if(o[id]!=null){if($(id).type==='checkbox')$(id).checked=!!o[id];else $(id).value=o[id];}});render();});}catch(e){render();}
+    if(LIC())LIC().onChange(render);
+    $('earnShare').addEventListener('click',()=>{
+      const c=document.createElement('canvas');c.width=1200;c.height=675;const x=c.getContext('2d');
+      const g=x.createLinearGradient(0,0,1200,675);g.addColorStop(0,'#0f2233');g.addColorStop(1,'#1d4e79');x.fillStyle=g;x.fillRect(0,0,1200,675);
+      x.fillStyle='#fff';x.font='800 54px sans-serif';x.fillText('𝕏-Helper',64,110);
+      x.font='700 40px sans-serif';x.fillText(t('创作者收益进度'),64,200);
+      x.font='400 32px sans-serif';
+      x.fillText(t('认证粉丝 ')+fmt(num('earnVf')||0)+' / 500',64,300);
+      x.fillText(t('90 天认证浏览 ')+fmt(num('earnVi')||0)+' / 500,000',64,370);
+      if(!licPro()){x.font='400 24px sans-serif';x.fillText('xhelper.pages.dev',64,600);}
+      c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='xhelper-earnings.png';a.click();});
+    });
+  })();
+
+  /* ===== 首次使用引导 v1.9.153（借鉴 XGuru onboarding）：三步，可跳过，只出现一次 ===== */
+  (function initOnboard(){
+    try{chrome.storage.local.get('xam_onboard_v1',r=>{
+      if(r&&r.xam_onboard_v1)return;
+      const steps=[
+        [t('欢迎使用 𝕏-Helper'),t('时间线情报卡、账号情报、关系梳理开箱即用，数据全部只存本机。')],
+        [t('先开这三样'),t('时间线组里打开情报卡与账号情报；排行榜组看本页热点；发帖工具里试 AI 回复（自备 Key，免费不限量）。')],
+        [t('看看你的收益进度'),t('「创作者收益」组免费看 500 认证粉丝 / 50 万认证浏览资格进度，按三步填数字即可。')]];
+      let i=0;const ov=document.createElement('div');ov.className='onboard';
+      const draw=()=>{ov.innerHTML='<div class="onboard-card"><h3>'+steps[i][0]+'</h3><p>'+steps[i][1]+'</p><div class="onboard-dots">'+steps.map((_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join('')+'</div><div class="onboard-actions"><button class="ghost" id="obSkip">'+t('跳过')+'</button><button class="primary" id="obNext">'+(i<2?t('下一步'):t('开始使用'))+'</button></div></div>';
+        ov.querySelector('#obSkip').onclick=done;ov.querySelector('#obNext').onclick=()=>{if(i<2){i++;draw();}else done();};};
+      const done=()=>{try{chrome.storage.local.set({xam_onboard_v1:1});}catch(e){}ov.remove();};
+      draw();document.body.appendChild(ov);
+    });}catch(e){}
+  })();
 })();

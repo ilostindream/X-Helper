@@ -433,3 +433,36 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .tag-criterion span { color: var(--tx2); }
 .tag-criteria-note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--tx2); }
 @media (max-width: 640px) { .tag-criteria-grid { grid-template-columns: 1fr; } }
+
+/* v1.9.153 设计语言升级（借鉴 XGuru）：大圆角、柔和多层阴影、渐变强调、呼吸感间距 */
+:root{--radius:16px;--shadow:0 1px 2px rgba(15,20,25,.04),0 8px 24px -12px rgba(15,20,25,.12);--grad:linear-gradient(135deg,#1d9bf0,#7c5cff)}
+.card{border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px}
+.card .ic{border-radius:12px;background:linear-gradient(135deg,rgba(29,155,240,.14),rgba(124,92,255,.14))}
+#nav a{border-radius:12px;padding:10px 12px}
+#nav a.on{background:linear-gradient(135deg,rgba(29,155,240,.12),rgba(124,92,255,.12))}
+.group h2{font-size:23px;letter-spacing:-.01em}
+.earn-steps{display:grid;gap:10px;margin-bottom:16px}
+.earn-step{display:flex;gap:12px;align-items:center;background:#f7f9fc;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.earn-step i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
+.earn-step b{display:block;font-size:13.5px}.earn-step span{color:var(--tx2);font-size:12.5px}
+.earn-step .btn{margin-left:auto}
+.earn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
+.earn-grid label,.earn-ta{display:grid;gap:6px;font-size:12.5px;color:var(--tx2)}
+.earn-grid input,.earn-grid select,.earn-ta textarea{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;color:var(--tx);background:#fff}
+.earn-grid input:focus,.earn-ta textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,155,240,.15);outline:none}
+.earn-check{display:flex!important;align-items:center;gap:8px;padding-top:22px}
+.earn-out{margin-top:14px;display:grid;gap:10px}
+.earn-bar{height:10px;border-radius:999px;background:#e8edf2;overflow:hidden}
+.earn-bar i{display:block;height:100%;border-radius:999px;background:var(--grad);transition:width .4s ease}
+.earn-row{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.earn-big{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.earn-note{color:var(--tx2);font-size:12.5px;line-height:1.6}
+.earn-share{margin-top:14px}
+/* 首次使用引导 */
+.onboard{position:fixed;inset:0;background:rgba(15,20,25,.45);backdrop-filter:blur(4px);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
+.onboard-card{background:#fff;border-radius:24px;max-width:520px;width:100%;padding:32px;box-shadow:0 24px 64px -16px rgba(15,20,25,.35)}
+.onboard-card h3{font-size:22px;margin-bottom:8px}.onboard-card p{color:var(--tx2);line-height:1.7;font-size:14px}
+.onboard-dots{display:flex;gap:6px;margin:20px 0}.onboard-dots i{width:8px;height:8px;border-radius:50%;background:#dbe3ea}.onboard-dots i.on{background:var(--blue);width:24px;border-radius:999px}
+.onboard-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.onboard-actions .primary{background:var(--grad);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer}
+.onboard-actions .ghost{background:none;border:0;color:var(--tx2);cursor:pointer;padding:10px}

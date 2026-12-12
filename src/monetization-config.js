@@ -40,6 +40,8 @@
     { id: 'bulk-unfollow',        name: '批量取关',                 tier: 'limited', limit: { maxPerDay: 10 }, limitNote: '10 个/天；Pro 不限量' },
     { id: 'article-import',       name: '文章导入',                 tier: 'pro' },
     { id: 'bridge-sync',          name: '网站联动同步',             tier: 'pro' },
+    { id: 'earnings-rpm',         name: '收益 RPM 校准与预估',      tier: 'pro' },
+    { id: 'earnings-top',         name: 'Top 帖子洞察',             tier: 'pro' },
     { id: 'shadowban-selfcheck',  name: '限流自查',                 tier: 'limited', limit: {}, limitNote: '自查免费；结果同步随「网站联动同步」属 Pro' },
     { id: 'data-management',      name: '数据管理',                 tier: 'free' }
   ];
