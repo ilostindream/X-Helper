@@ -17,21 +17,21 @@ if (!doc) console.log('  skip docs/MONETIZATION.md 不存在（内部文档未�
 
 console.log('收费层级配置（monetization-config）');
 
-t('共 32 项功能，id 唯一，层级取值合法', () => {
-  assert.strictEqual(cfg.FEATURES.length, 32);
-  assert.strictEqual(new Set(cfg.FEATURES.map((f) => f.id)).size, 32);
+t('共 34 项功能（v1.9.153 新增收益两项），id 唯一，层级取值合法', () => {
+  assert.strictEqual(cfg.FEATURES.length, 34);
+  assert.strictEqual(new Set(cfg.FEATURES.map((f) => f.id)).size, 34);
   cfg.FEATURES.forEach((f) => assert.ok(cfg.TIERS.includes(f.tier), f.id + ' 层级非法：' + f.tier));
 });
 
-t('层级计数：免费 21 / 免费（有限）5 / 纯 Pro 6', () => {
+t('层级计数：免费 21 / 免费（有限）5 / 纯 Pro 8', () => {
   assert.strictEqual(cfg.countByTier('free'), 21);
   assert.strictEqual(cfg.countByTier('limited'), 5);
-  assert.strictEqual(cfg.countByTier('pro'), 6);
+  assert.strictEqual(cfg.countByTier('pro'), 8);
 });
 
-t('纯 Pro 六项与用户指定一致', () => {
+t('纯 Pro 八项与用户指定一致', () => {
   const pro = cfg.FEATURES.filter((f) => f.tier === 'pro').map((f) => f.id).sort();
-  assert.deepStrictEqual(pro, ['archive-csv-export', 'article-import', 'bridge-sync', 'content-block', 'lens-advanced', 'speed-filter'].sort());
+  assert.deepStrictEqual(pro, ['archive-csv-export', 'article-import', 'bridge-sync', 'content-block', 'lens-advanced', 'speed-filter', 'earnings-rpm', 'earnings-top'].sort());
 });
 
 t('免费（有限）五项及其额度', () => {

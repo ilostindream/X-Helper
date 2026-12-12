@@ -24,7 +24,7 @@ const html = R('src/options.html');
 t('侧栏新名', () => ok(html.includes('>推文翻译</a>') && html.includes('>数据管理</a>')));
 t('组标题新名', () => ok(html.includes('<h2>推文翻译</h2>') && html.includes('<h2>数据管理</h2>')));
 t('侧栏/标题旧名已消失', () => ok(!html.includes('>翻译</a>') && !html.includes('>数据</a>') && !html.includes('<h2>翻译</h2>') && !html.includes('<h2>数据</h2>')));
-t('GROUP_NAMES 同步新名', () => ok(R('src/options.js').includes("'推文翻译', '数据管理', '其他设置', '注册许可', '关于'")));
+t('GROUP_NAMES 同步新名', () => ok(R('src/options.js').includes("'推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'")));
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

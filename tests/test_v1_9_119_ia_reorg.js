@@ -31,8 +31,8 @@ function groupSeg(gid) {
   const j = html.indexOf('<div class="group"', i + 10);
   return html.slice(i, j > i ? j : html.length);
 }
-const NAV = ['g-tl', 'g-rank', 'g-rel', 'g-art', 'g-bk', 'g-arc', 'g-ai', 'g-tr', 'g-data', 'g-sync', 'g-license', 'g-about']; // v1.9.129 新增注册许可组
-t('侧栏 12 组且顺序正确', () => {
+const NAV = ['g-tl', 'g-rank', 'g-rel', 'g-art', 'g-bk', 'g-arc', 'g-ai', 'g-tr', 'g-data', 'g-sync', 'g-earn', 'g-license', 'g-about']; // v1.9.129 新增注册许可组
+t('侧栏 13 组（v1.9.153 新增创作者收益）且顺序正确', () => {
   const nav = html.slice(html.indexOf('<nav id="nav">'), html.indexOf('</nav>'));
   const ids = [...nav.matchAll(/href="#(g-[a-z]+)"/g)].map((m) => m[1]);
   ok(JSON.stringify(ids) === JSON.stringify(NAV), '实际 ' + ids.join(','));
@@ -41,7 +41,7 @@ t('旧组 g-enh/g-fl/g-mut 已消失', () => ['g-enh', 'g-fl', 'g-mut'].forEach(
 t('GROUP_NAMES 与新侧栏一致', () => {
   const m = js.match(/const GROUP_NAMES = \[([^\]]+)\]/);
   const names = m[1].split(',').map((x) => x.trim().replace(/'/g, ''));
-  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '注册许可', '关于']), names.join(','));
+  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于']), names.join(','));
 });
 t('时间线组含 7 张时间线卡', () => {
   const g = groupSeg('g-tl');
