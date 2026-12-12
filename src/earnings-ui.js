@@ -1,12 +1,13 @@
-/* 收益自动同步 · 隔离世界接收 + 侧栏迷你仪表盘（干净室自写）
+/* 收益自动同步 · 隔离世界接收层（干净室自写）
  * 接收 MAIN world 转交的只读响应，解析后写入 chrome.storage，
- * 设置页「创作者收益」自动填充；主页侧栏显示资格/周期迷你卡。 */
+ * 供设置页「创作者收益 → 收益总览」读取展示。
+ * v1.9.157：移除 X 页面右下角固定浮层卡片（与时间线无关、且在首页凭空出现）；
+ * 收益数据统一在设置页查看，X 页面不再插入任何浮层。 */
 (function () {
   'use strict';
   const SC = window.XAM && window.XAM.EarningsSyncCore;
   const EC = window.XAM && window.XAM.EarningsCore;
   if (!SC) return;
-  const t = (s) => (window.XAM && window.XAM.t ? window.XAM.t(s) : s);
   const KEY = 'xam_earnings_v1';
   const META = 'xam_earnings_sync_v1';
 
@@ -15,7 +16,7 @@
       chrome.storage.local.get([KEY, META], (r) => {
         const cur = (r && r[KEY]) || {};
         const m = Object.assign({}, (r && r[META]) || {}, meta || {}, { updatedAt: Date.now() });
-        chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => renderCard());
+        chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m });
       });
     } catch (e) {}
   }
@@ -74,31 +75,5 @@
     // v1.9.155：不再处理同步指令与回执——纯被动观察，零额外请求。
   });
 
-  /* ---- 侧栏迷你仪表盘：仅主页/探索/通知白名单路由 ---- */
-  const ROUTES = [/^\/home$/, /^\/explore/, /^\/notifications/];
-  function renderCard() {
-    if (!ROUTES.some((re) => re.test(location.pathname))) return;
-    try {
-      chrome.storage.local.get([KEY, META], (r) => {
-        const o = (r && r[KEY]) || {};
-        const m = (r && r[META]) || {};
-        if (!o.earnVf && !o.earnVi) return; // 没同步过就不打扰
-        let el = document.getElementById('xam-earn-card');
-        if (!el) {
-          el = document.createElement('div');
-          el.id = 'xam-earn-card';
-          el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:var(--xam-card,#fff);color:inherit;border:1px solid rgba(128,128,128,.35);border-radius:16px;padding:12px 14px;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.18);max-width:260px';
-          document.body.appendChild(el);
-        }
-        const ratio = m.verifiedRatio != null ? Math.round(m.verifiedRatio * 100) + '%' : '—';
-        const cyc = EC ? EC.cycleInfo(Date.now()) : null;
-        el.innerHTML = '<b>💰 ' + t('创作者收益') + '</b><div>' +
-          t('认证粉丝') + ' ' + (o.earnVf || '—') + '/500 · ' + t('90 天认证浏览') + ' ' + (o.earnVi || '—') + '/500000</div><div>' +
-          t('本期蓝V占比') + ' ' + ratio +
-          (cyc ? ' · ' + t('周期剩余约') + ' ' + cyc.remainingDays + ' ' + t('天') : '') + '</div>';
-      });
-    } catch (e) {}
-  }
-  setInterval(renderCard, 5000);
-  renderCard();
+  // v1.9.157：X 页面不再挂载任何收益浮层；数据只写本地，展示交给设置页总览。
 })();

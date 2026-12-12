@@ -537,3 +537,20 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
   .dash-cell,.dash-chart{background:rgba(255,255,255,.03)}
 }
 @media (prefers-reduced-motion: reduce){ .dash-bar-col i{transition:none} }
+
+/* ===== v1.9.157 收益估算三主数字 ===== */
+.dash-hero3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.dash-h{padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:0}
+.dash-h .dash-big{font-size:26px}
+.dash-accent{color:var(--blue-d)}
+.dash-h .dash-sub{font-size:11px;line-height:1.5}
+@media (prefers-color-scheme: dark){ .dash-h{background:rgba(255,255,255,.03)} }
+
+/* 本期曝光明细 */
+.dash-detail{padding:13px 15px;background:var(--bg);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.dash-detail-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dash-detail-hd b{font-size:14px;color:var(--tx)}
+.dash-detail-hd span{font-size:11px;color:var(--tx2)}
+.dash-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.dash-detail-grid b{font-size:16px;color:var(--tx);font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme: dark){ .dash-detail{background:rgba(255,255,255,.03)} }

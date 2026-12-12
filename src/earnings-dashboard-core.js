@@ -158,6 +158,129 @@
     };
   }
 
+  /* ===== 原扩展口径：按发放窗口估算 =====
+   * 每期在发放日前第 16 天至第 3 天累计曝光（周二截止，共 14 天），
+   * 截止后的曝光计入下一期。窗口内没到的天数按已有日均补全，再乘个人 RPM 区间。 */
+  function addDays(key, n) { return new Date(dayTs(key) + n * DAY).toISOString().slice(0, 10); }
+  function cycleWindow(payDate) { return { from: addDays(payDate, -16), to: addDays(payDate, -2) }; }
+
+  /** 截至 day 正在累计的那一期窗口（从最近发放日按 14 天步进） */
+  function currentWindow(lastPayDate, day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(lastPayDate || ''))) return null;
+    let pay = addDays(lastPayDate, 14), w = cycleWindow(pay);
+    for (let i = 0; i < 60 && day >= w.to; i++) { pay = addDays(pay, 14); w = cycleWindow(pay); }
+    return Object.assign({}, w, { payDate: pay });
+  }
+
+  /** 窗口内统计：sum=曝光合计，covered=有记录天数，days=窗口总天数 */
+  function rangeStats(rows, fromKey, toKey, field) {
+    const from = dayTs(fromKey), to = dayTs(toKey);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return { sum: 0, covered: 0, days: 0 };
+    const days = Math.round((to - from) / DAY);
+    let sum = 0, covered = 0, lastKey = null;
+    for (const r of rows) {
+      if (r.ts >= from && r.ts < to) { sum += r[field] || 0; covered++; lastKey = r.key; }
+    }
+    return { sum, covered, days, lastKey };
+  }
+
+  /** 单窗口估算：已累计 + 按日均补全未到天数 → 金额区间 */
+  function estimateWindow(rows, w, rpm, fallbackPerDay, projectFull) {
+    const r = rangeStats(rows, w.from, w.to, 'impV');
+    const rt = rangeStats(rows, w.from, w.to, 'imp');
+    let usedImpV = r.sum, projected = false;
+    const perDay = r.covered > 0 ? r.sum / r.covered : (fallbackPerDay || 0);
+    if (projectFull && r.covered < r.days && perDay > 0) {
+      usedImpV = r.sum + (r.days - r.covered) * perDay;
+      projected = true;
+    }
+    const est = rpm && usedImpV > 0 ? {
+      mid: (usedImpV * rpm.mid) / 1000,
+      lo: (usedImpV * rpm.lo) / 1000,
+      hi: (usedImpV * rpm.hi) / 1000,
+    } : null;
+    return {
+      from: w.from, to: w.to, impV: r.sum, imp: rt.sum,
+      projectedImpV: projected ? Math.round(usedImpV) : r.sum,
+      projected, perDay, covered: r.covered, days: r.days, lastKey: r.lastKey,
+      est, soFar: rpm && r.sum > 0 ? (r.sum * rpm.mid) / 1000 : null,
+    };
+  }
+
+  /**
+   * 完整收益估算模型（对齐原扩展「本期曝光 - 计入 X 发放」明细）。
+   * @param {object} daily
+   * @param {Array} payouts
+   * @param {number} nowMs
+   * @param {object} bands  EC.rpmBands()（个人 RPM 区间）或 null
+   * @param {object} fallback EC.historyFallbackEst(payouts) 或 null
+   * @param {number} fallbackPerDay 近 7 天日均认证曝光
+   */
+  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay) {
+    const rows = dailyRows(daily), pays = payoutRows(payouts);
+    const today = new Date(finite(nowMs) == null ? Date.now() : nowMs).toISOString().slice(0, 10);
+    const out = { hasWindow: false, payDate: null, from: null, to: null, toDisplay: null,
+      impV: null, imp: null, ratio: null, perDay: null, covered: 0, days: 0,
+      lastKey: null, projected: false, est: null, soFar: null, method: 'none' };
+    if (!pays.length) return out;
+    const w = currentWindow(pays[0].date, today);
+    if (!w) return out;
+    const ew = estimateWindow(rows, w, bands, fallbackPerDay, true);
+    out.hasWindow = true;
+    out.payDate = w.payDate; out.from = w.from; out.to = w.to; out.toDisplay = addDays(w.to, -1);
+    out.impV = ew.impV; out.imp = ew.imp;
+    out.ratio = ew.imp > 0 ? ew.impV / ew.imp : null;
+    out.perDay = ew.perDay > 0 ? ew.perDay : null;
+    out.covered = ew.covered; out.days = ew.days; out.lastKey = ew.lastKey;
+    out.projected = ew.projected; out.soFar = ew.soFar;
+    if (ew.est) { out.est = ew.est; out.method = 'rpm'; }
+    else if (fallback && finite(fallback.mid) != null && fallback.mid > 0) {
+      out.est = { mid: fallback.mid, lo: finite(fallback.lo) != null ? fallback.lo : null,
+        hi: finite(fallback.hi) != null ? fallback.hi : null };
+      out.method = 'history';
+    }
+    return out;
+  }
+
+  /**
+   * 下次发放预估（显眼主数字的取数逻辑，纯函数）。
+   * 优先用个人 RPM 区间 × 预计整期认证曝光；没有 RPM 校准时退到历史到账中位数作参考；
+   * 两者都无则 kind='none'，由 UI 明确说明缺什么，绝不编造。
+   * @param {object} model dashboard() 返回值
+   * @param {object} bands EarningsCore.rpmBands() 或 null
+   * @param {Array} payouts 原始打款数组
+   * @param {object} cycle cycleInfo() 返回值
+   * @param {object} fallback EarningsCore.historyFallbackEst(payouts) 或 null
+   * @returns {{kind:'rpm'|'history'|'none',lo:number|null,mid:number|null,hi:number|null,
+   *   projectedImpV:number|null,soFarMid:number|null,extrapolated:boolean,sampleCount:number|null}}
+   */
+  function estimateNext(model, bands, payouts, cycle, fallback) {
+    const out = { kind: 'none', lo: null, mid: null, hi: null,
+      projectedImpV: null, soFarMid: null, extrapolated: false, sampleCount: null };
+    const pj = projectCycle(model, bands, cycle);
+    if (pj) {
+      out.kind = 'rpm';
+      out.lo = pj.lo; out.mid = pj.mid; out.hi = pj.hi;
+      out.projectedImpV = pj.projectedImpV;
+      out.soFarMid = pj.soFarMid;
+      out.extrapolated = !!pj.extrapolated;
+      return out;
+    }
+    // 无 RPM 校准：只把历史到账的中位数当"参考值"，不冒充本期预估，也不伪造区间
+    const fb = fallback || (function () {
+      const xs = payoutRows(payouts).slice(0, 3).map((p) => p.amount).filter((n) => n > 0);
+      if (!xs.length) return null;
+      xs.sort((a, b) => a - b);
+      return { mid: xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2 };
+    })();
+    if (fb && finite(fb.mid) != null && fb.mid > 0) {
+      out.kind = 'history';
+      out.mid = fb.mid;
+      out.sampleCount = finite(fb.sampleCount) != null ? fb.sampleCount : null;
+    }
+    return out;
+  }
+
   /** 柱状图几何：返回每根柱的相对高度（0-1）与标签，供 DOM/Canvas 使用 */
   function bars(series) {
     if (!Array.isArray(series) || !series.length) return [];
@@ -165,7 +288,8 @@
     return series.map((p) => ({ date: p.date, amount: p.amount, h: Math.max(0.04, p.amount / max) }));
   }
 
-  const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, bars, DAY };
+  const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
+    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, bars, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;

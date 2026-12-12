@@ -2894,11 +2894,58 @@
       }
       const usd=n=>'$'+Number(n).toFixed(2), pct=n=>(n>0?'+':'')+Math.round(n)+'%';
       const trend=(n)=>n==null?'<span class="dash-flat">—</span>':'<span class="dash-'+(n>0?'up':'down')+'">'+pct(n)+'</span>';
-      let h='';
+      // v1.9.157：显眼的三个主数字——下次预估 / 本期蓝V曝光 / 累计收益（对齐原扩展的收益卡）
+      const pays=(m&&m.payouts)||[], daily=(m&&m.daily)||{};
+      const bands=EC.rpmBands(daily,pays);
+      const fb=EC.historyFallbackEst(pays);
+      // v1.9.157：按原扩展口径用「本期计曝光窗口」估算，并给出明细
+      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,model.last7&&model.last7.perDay);
+      const cv=model.cycleViews;
+      const compact=n=>n==null?'—':(n>=10000?(n/10000).toFixed(1)+t('万'):Math.round(n).toLocaleString());
+      let hero='<div class="dash-hero3">';
+      // ① 下次预估
+      if(ee.method==='rpm'){
+        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
+          '<div class="dash-sub">'+t('区间 ')+usd(ee.est.lo)+' – '+usd(ee.est.hi)+(ee.projected?' · '+t('含未到天数按日均补全'):'')+'</div></div>';
+      }else if(ee.method==='history'){
+        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
+          '<div class="dash-sub">'+t('历史到账中位数参考，非本期单价校准')+'</div></div>';
+      }else{
+        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">—</div>'+
+          '<div class="dash-sub">'+t('同步收益页历史到账后可估算，绝不套固定系数')+'</div></div>';
+      }
+      // ② 本期蓝V曝光
+      hero+='<div class="dash-h"><div class="dash-lab">'+t('本期蓝V曝光')+'</div><div class="dash-big">'+compact(ee.hasWindow?ee.impV:(cv?cv.impV:null))+'</div>'+
+        '<div class="dash-sub">'+(ee.ratio!=null?t('蓝V占比 ')+Math.round(ee.ratio*100)+'% · ':'')+t('距下次发放约 ')+(cv?cv.remainingDays:'—')+t(' 天')+'</div></div>';
+      // ③ 累计收益
+      hero+='<div class="dash-h"><div class="dash-lab">'+t('累计收益')+'</div><div class="dash-big">'+usd(model.totalPaid||0)+'</div>'+
+        '<div class="dash-sub">'+t('共 ')+(model.payoutCount||0)+t(' 期 · 期均 ')+usd(model.avgPayout||0)+'</div></div>';
+      hero+='</div>';
+      let h=hero;
+      // 本期曝光明细（对齐原扩展「本期曝光 - 计入 X 发放」）
+      if(ee.hasWindow){
+        h+='<div class="dash-detail"><div class="dash-detail-hd"><b>'+t('本期曝光明细')+'</b><span>'+t('计入 ')+ee.payDate+t(' 发放')+'</span></div>'+
+          '<div class="dash-detail-grid">'+
+          '<div><div class="dash-lab">'+t('总曝光')+'</div><b>'+compact(ee.imp)+'</b></div>'+
+          '<div><div class="dash-lab">'+t('蓝V曝光')+'</div><b>'+compact(ee.impV)+'</b></div>'+
+          '<div><div class="dash-lab">'+t('蓝V占比')+'</div><b>'+(ee.ratio!=null?Math.round(ee.ratio*100)+'%':'—')+'</b></div>'+
+          '<div><div class="dash-lab">'+t('日均蓝V曝光')+'</div><b>'+(ee.perDay!=null?fmt(ee.perDay):'—')+'</b></div>'+
+          '<div><div class="dash-lab">'+t('本期计曝光区间')+'</div><b>'+ee.from+' ~ '+ee.toDisplay+'</b></div>'+
+          '<div><div class="dash-lab">'+t('已统计到')+'</div><b>'+(ee.lastKey||'—')+'</b></div>'+
+          '</div>'+
+          '<div class="earn-bar"><i style="width:'+(ee.days?Math.min(100,ee.covered/ee.days*100):0)+'%"></i></div>'+
+          '<div class="dash-sub">'+t('已统计 ')+ee.covered+' / '+ee.days+t(' 天')+(ee.projected?' · '+t('未到天数按已有日均补全'):'')+'</div>'+
+          '<div class="earn-note">'+t('蓝V曝光即认证用户带来的曝光，与收益直接相关。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新，故最后几天可能为空。')+'</div></div>';
+      }
+      // 估算口径说明（算式浮层）
+      const estNote=ee.method==='rpm'
+        ? '<div class="dash-est" title="'+t('按你的 RPM 区间与本期窗口日均补全整期；仅为估算，不是实际到账。')+'"><span>'+t('整期预估（区间）')+'</span><b>'+usd(ee.est.lo)+' – '+usd(ee.est.hi)+'</b><small>'+t('中位 ')+usd(ee.est.mid)+' · '+t('已累计 ')+usd(ee.soFar||0)+(ee.projected?' · '+t('含未到天数按日均补全'):'')+'</small></div>'
+        : ee.method==='history'
+          ? '<div class="dash-est"><span>'+t('估算方式')+'</span><b>'+t('历史到账中位数')+'</b><small>'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+'</small></div>'
+          : '<div class="dash-est"><span>'+t('估算方式')+'</span><b>'+t('暂无依据')+'</b><small>'+t('打开 X 收益页同步历史到账，再用数据分析页同步逐日曝光，即可用你自己的实发反算单价并预估本期。')+'</small></div>';
+      h+=estNote;
       if(model.hasPayouts){
         const bs=DC.bars(model.series);
-        h+='<div class="dash-hero"><div><div class="dash-lab">'+t('累计收益（实发到账）')+'</div><div class="dash-big">'+usd(model.totalPaid)+'</div>'+
-          '<div class="dash-sub">'+t('共 ')+model.payoutCount+t(' 期 · 最近一期 ')+model.lastPayout.date+' '+usd(model.lastPayout.amount)+t(' · 期均 ')+usd(model.avgPayout)+'</div></div></div>';
         h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+'</div><div class="dash-bars">'+
           bs.map(b=>'<div class="dash-bar-col" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+'</div></div>';
       }
@@ -2910,11 +2957,6 @@
         h+='<div class="dash-cell"><div class="dash-lab">'+t('近 90 天认证浏览')+'</div><b>'+fmt(model.last90.impV)+'</b><span class="dash-flat">/ 500,000</span><small>'+t('资格门槛进度')+'</small></div>';
         if(cv)h+='<div class="dash-cell"><div class="dash-lab">'+t('本周期认证曝光')+'</div><b>'+fmt(cv.impV)+'</b>'+(model.verifiedRatio!=null?'<span class="dash-flat">'+t('蓝V占比 ')+Math.round(model.verifiedRatio*100)+'%</span>':'')+'<small>'+t('距下次发放约 ')+cv.remainingDays+t(' 天')+'</small></div>';
         h+='</div>';
-        if(licPro()){
-          const bands=EC.rpmBands((m&&m.daily)||{},(m&&m.payouts)||[]);
-          const pj=DC.projectCycle(model,bands,cyc);
-          if(pj)h+='<div class="dash-est" title="'+t('按你的 RPM 区间与近 7 天日均外推整期；仅为估算，不是实际到账。')+'"><span>'+t('整期预估（区间）')+'</span><b>'+usd(pj.lo)+' – '+usd(pj.hi)+'</b><small>'+t('中位 ')+usd(pj.mid)+' · '+t('已累计 ')+usd(pj.soFarMid)+(pj.extrapolated?' · '+t('含剩余天数外推'):'')+'</small></div>';
-        }
         h+='<div class="earn-note">'+t('数据来源：本机自动同步的只读响应')+' · '+t('覆盖 ')+model.dayCount+t(' 天')+'（'+model.firstDay+' ~ '+model.lastDay+'）'+t(' · 实发为真实到账，预估为区间推算')+'</div>';
       }
       box.innerHTML=h;
