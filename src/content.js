@@ -824,7 +824,7 @@
       if (showYst) rows.push([t('昨日原创'), ystTxt + (yst === null ? '' : t(' 条'))]);
     }
     const note = t('你在时间线里刷到的，非该账号全站发帖数');
-    return { layout: 'card', title: '@' + h, headline: '@' + h, rows: rows.map((kv) => [kv[0], escBadge(kv[1])]), note: note };
+    return { layout: 'card', title: '@' + h, headline: '@' + h, avatar: (a && a.avatar) || '', rows: rows.map((kv) => [kv[0], escBadge(kv[1])]), note: note };
   }
   function showBadgeTip(badge) {
     const h = badge.dataset.handle;

@@ -39,8 +39,9 @@
 @keyframes xam-tt-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
 #xam-tt[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:#2f3336; box-shadow:0 14px 36px rgba(0,0,0,.55); }
 #xam-tt .xam-tt-head { display:flex; align-items:center; gap:9px; margin-bottom:10px; }
-#xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:#eff3f4; }
-#xam-tt[data-theme="dark"] .xam-tt-mark { background:#202327; }
+#xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:#eff3f4; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#8b98a5; }
+#xam-tt[data-theme="dark"] .xam-tt-mark { background:#202327; color:#71767b; }
+#xam-tt .xam-tt-mark svg { width:20px; height:20px; flex:none; display:block; }
 #xam-tt .xam-tt-main { flex:1; min-width:0; }
 #xam-tt .xam-tt-vel-row { display:flex; align-items:center; gap:6px; }
 #xam-tt .xam-tt-vel { font-size:18px; font-weight:800; letter-spacing:-.3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -120,9 +121,25 @@
     const v = String(r && r[1] != null ? r[1] : '');
     return v.length <= 12 && !/[<（(]/.test(v) && !/[\u4e00-\u9fff]{3,}/.test(v);
   };
+  /* v1.9.162：头部色块不再空着。账号卡优先用已同步的公开头像；
+     没有头像时放一个内联用户轮廓图标（无新增权限、无额外请求）；
+     流速卡仍用档位色块（markColor），不塞图标干扰档位配色。 */
+  const MARK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c.7-3.8 3.6-6 7.4-6s6.7 2.2 7.4 6"/></svg>';
+  // 头像只走 https 白名单字符，避免把页面解析出的字符串拼进 style 造成注入
+  const safeAvatar = (u) => {
+    const s = String(u == null ? '' : u);
+    return /^https:\/\/[^\s"'();\\]+$/.test(s) ? s : '';
+  };
   function cardHtml(c) {
+    const av = safeAvatar(c.avatar);
+    // 用背景图而非 <img>：头像加载失败时不会露破图图标，底层 SVG 自然顶上
+    const bg = (c.markColor ? 'background:' + esc(c.markColor) + ';' : '') +
+      (av ? 'background-image:url(&quot;' + esc(av) + '&quot;);background-size:cover;background-position:center;' : '');
+    const markInner = c.markColor ? '' : MARK_ICON;
     let h = '<div class="xam-tt-head"><span class="xam-tt-mark"' +
-      (c.markColor ? ' style="background:' + esc(c.markColor) + '"' : '') + '></span>' +
+      (bg ? ' style="' + bg + '"' : '') + '>' + markInner + '</span>' +
       '<div class="xam-tt-main"><div class="xam-tt-vel-row"><b class="xam-tt-vel">' +
       esc(c.headline || c.title || '') + '</b>' +
       (c.pill ? '<span class="xam-tt-pill">' + esc(c.pill) + '</span>' : '') + '</div>' +

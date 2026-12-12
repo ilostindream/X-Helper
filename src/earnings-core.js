@@ -517,6 +517,7 @@
       rawImp: rt.sum, imp, hasRate: hasEnough,
       rpmV: hasEnough && impV > 0 ? (amount / impV) * 1000 : null,
       perViewV: hasEnough && impV > 0 ? amount / impV : null,
+      viewsPerDollarV: hasEnough && impV > 0 ? impV / amount : null,
       per1MTotal: hasEnough && hasTotal && imp > 0 ? (amount / imp) * 1e6 : null,
     };
   }

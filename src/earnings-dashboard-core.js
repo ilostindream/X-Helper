@@ -339,8 +339,48 @@
     return series.map((p) => ({ date: p.date, amount: p.amount, h: Math.max(0.04, p.amount / max) }));
   }
 
+  /**
+   * 柱状图 + 悬停明细的结构化数据（纯函数，无 DOM/无文案）。
+   * statOf 由调用方注入（如 EarningsCore.payoutStats），避免本模块依赖其他核心；
+   * 返回每根已发放柱时附上「该期反推单价」统计，数据不足则 stat.hasRate=false 或 stat=null。
+   * forecast 描述下次发放预估柱；没有就只有实发柱。高度按含预估柱在内的统一最大值算。
+   * @param {object} daily 已同步逐日曝光
+   * @param {Array} series payoutSeries() 结果
+   * @param {object|null} forecast {date,amount,lo,hi,from,to,toDisplay,impV,projectedImpV,covered,days,
+   *   rateMid,rateLo,rateHi,rangeFromRates,projected,soFar}
+   * @param {Function} statOf (daily, payout) => stat
+   * @returns {Array<{kind:'paid'|'forecast',date,amount,h,stat?,detail?}>}
+   */
+  function chartBars(daily, series, forecast, statOf) {
+    const paid = (Array.isArray(series) ? series : []).filter((p) =>
+      p && /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) && finite(p.amount) != null && p.amount >= 0);
+    const items = paid.map((p) => ({
+      kind: 'paid', date: String(p.date), amount: Number(p.amount),
+      stat: typeof statOf === 'function' ? statOf(daily, p) : null,
+    }));
+    if (forecast && /^\d{4}-\d{2}-\d{2}$/.test(String(forecast.date || '')) &&
+        finite(forecast.amount) != null && forecast.amount > 0) {
+      items.push({
+        kind: 'forecast', date: String(forecast.date), amount: Number(forecast.amount),
+        detail: {
+          lo: finite(forecast.lo), hi: finite(forecast.hi),
+          from: forecast.from || null, to: forecast.to || null, toDisplay: forecast.toDisplay || null,
+          impV: finite(forecast.impV), projectedImpV: finite(forecast.projectedImpV),
+          covered: finite(forecast.covered), days: finite(forecast.days),
+          rateMid: finite(forecast.rateMid), rateLo: finite(forecast.rateLo), rateHi: finite(forecast.rateHi),
+          rangeFromRates: !!forecast.rangeFromRates, projected: !!forecast.projected,
+          soFar: finite(forecast.soFar),
+        },
+      });
+    }
+    if (!items.length) return [];
+    // 高度用统一最大值，预估柱与实发柱可直接比高低，不各自归一化
+    const max = Math.max.apply(null, items.map((x) => x.amount).concat([1]));
+    return items.map((x) => Object.assign({}, x, { h: Math.max(0.04, x.amount / max) }));
+  }
+
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
-    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, DAY };
+    addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;

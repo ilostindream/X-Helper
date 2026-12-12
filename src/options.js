@@ -2975,7 +2975,15 @@
       hero+='<div class="dash-h"><div class="dash-lab">'+t('累计收益')+'</div><div class="dash-big">'+usd(model.totalPaid||0)+'</div>'+
         '<div class="dash-sub">'+t('共 ')+(model.payoutCount||0)+t(' 期 · 期均 ')+usd(model.avgPayout||0)+'</div></div>';
       hero+='</div>';
-      let h=hero;
+      let h='';
+      /* v1.9.162：算法全透明——只有真正用个人历史实发反推单价时才亮出这个徽章，
+         历史中位数兜底/无依据都不冒充「个人校准」。 */
+      if(ee.method==='rpm'){
+        h+='<div class="dash-transparency"><span class="dash-badge">✓ '+t('个人历史实发校准')+'</span>'+
+          '<div class="dash-trans-t">'+t('每千次蓝V曝光值多少钱，算法全透明')+'</div>'+
+          '<div class="dash-trans-s">'+t('告别写死固定单价，按你自己的历史发放 ÷ 周二截止蓝V曝光反推单价')+'</div></div>';
+      }
+      h+=hero;
       // 本期曝光明细（对齐原扩展「本期曝光 - 计入 X 发放」）
       if(ee.hasWindow){
         h+='<div class="dash-detail"><div class="dash-detail-hd"><b>'+t('本期曝光明细')+'</b><span>'+t('计入 ')+ee.payDate+t(' 发放')+'</span></div>'+
@@ -2993,10 +3001,60 @@
       }
       // v1.9.160：分层预估明细卡 + 三步算式浮层（替代原先一行小条）
       h+=estCardHtml(ee);
+      /* v1.9.162：柱子悬停明细——每根已发放柱给出该期反推单价（金额 / 对应曝光期 /
+         蓝V曝光 / 总曝光 / 每千次蓝V / 每百万总曝光 / 单次折合），预估柱给出校准依据与区间。
+         所有数值来自 EC.payoutStats 与 DC.chartBars，界面不自己算系数。 */
+      let barData=null;
+      function barDetailHtml(b){
+        const row=(lab,val,strong)=>'<div class="dash-bd-row"'+(strong?' data-strong="1"':'')+'><span>'+lab+'</span><b>'+val+'</b></div>';
+        const unit=n=>n==null||!(n>0)?'—':(n<0.00005?'&lt;$0.0001':n<0.01?'$'+n.toFixed(4):n<0.1?'$'+n.toFixed(3):'$'+n.toFixed(2));
+        if(!b)return '<div class="dash-bd-empty">'+t('悬停任意已发放柱子查看当期反推单价')+'</div>';
+        if(b.kind==='forecast'){
+          const d=b.detail||{};
+          return '<div class="dash-bd-hd"><b>'+b.date+' · '+t('下次发放 · 预估')+'</b></div>'+
+            '<div class="dash-bd-rows">'+
+            row(t('预估'),'~'+usd(b.amount),true)+
+            row(t('区间'),(d.lo!=null?usd(d.lo):'—')+' ～ '+(d.hi!=null?usd(d.hi):'—')+' <i>'+t(d.rangeFromRates?'按各期单价最低/最高':'单期样本参考区间')+'</i>')+
+            row(t('对应曝光期'),(d.from||'—')+' ~ '+(d.toDisplay||'—'))+
+            row(t('已记录认证曝光'),compact(d.impV)+(d.covered!=null&&d.days!=null?' <i>'+d.covered+'/'+d.days+t(' 天')+'</i>':''))+
+            (d.projected?row(t('外推整期曝光'),compact(d.projectedImpV)):'')+
+            (d.rateMid!=null?row(t('每千次单价'),'$'+Number(d.rateMid).toFixed(3)):'')+
+            '</div><div class="dash-bd-note">'+
+            (d.covered!=null&&d.days!=null?t('该期已有 ')+d.covered+'/'+d.days+t(' 天数据，按日均外推整期')+' · ':'')+
+            t('悬停下期预估柱查看校准依据与区间')+'</div>';
+        }
+        const s=b.stat, hd='<div class="dash-bd-hd"><b>'+b.date+' · '+t('已发放')+'</b></div>';
+        if(!s||!s.hasRate){
+          return hd+'<div class="dash-bd-rows">'+row(t('金额'),usd(b.amount),true)+
+            (s?row(t('对应曝光期'),s.from+' ~ '+DC.addDays(s.to,-1)):'')+'</div>'+
+            '<div class="dash-bd-note">'+t('暂无该期完整曝光数据')+'；'+t('在「分析」页选 3 个月同步后即可反推每曝光单价')+'</div>';
+        }
+        const perDollar=s.viewsPerDollarV>=1?t('约 ')+Math.round(s.viewsPerDollarV)+t(' 次 ≈ $1'):'';
+        const ap=s.partial?t('约 '):'';
+        return hd+'<div class="dash-bd-rows">'+
+          row(t('金额'),usd(b.amount),true)+
+          row(t('对应曝光期'),s.from+' ~ '+DC.addDays(s.to,-1))+
+          row(t('蓝V曝光'),compact(s.rawImpV))+
+          (s.per1MTotal!=null?row(t('总曝光'),compact(s.rawImp)):'')+
+          row(t('每千次蓝V曝光'),ap+'$'+Number(s.rpmV).toFixed(3))+
+          (s.per1MTotal!=null?row(t('每百万总曝光'),ap+'$'+Number(s.per1MTotal).toFixed(s.per1MTotal>=100?0:2)):'')+
+          row(t('折合每次蓝V曝光'),unit(s.perViewV)+(perDollar?' <i>'+perDollar+'</i>':''))+
+          '</div><div class="dash-bd-note">'+
+          (s.partial?t('目前仅同步到其中 ')+s.covered+'/'+s.days+t(' 天曝光，单价按日均推算整期')+'。':'')+
+          t('X 未公开实际单价，此为按该期曝光反推的参考值')+'</div>';
+      }
       if(model.hasPayouts){
-        const bs=DC.bars(model.series);
-        h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+'</div><div class="dash-bars">'+
-          bs.map(b=>'<div class="dash-bar-col" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+'</div></div>';
+        const forecast=ee.method==='rpm'&&ee.est?{
+          date:ee.payDate,amount:ee.est.mid,lo:ee.est.lo,hi:ee.est.hi,
+          from:ee.from,to:ee.to,toDisplay:ee.toDisplay,
+          impV:ee.impV,projectedImpV:ee.projectedImpV,covered:ee.covered,days:ee.days,
+          rateMid:ee.rateMid,rateLo:ee.rateLo,rateHi:ee.rateHi,
+          rangeFromRates:ee.rangeFromRates,projected:ee.projected,soFar:ee.soFar
+        }:null;
+        barData=DC.chartBars(daily,model.series,forecast,EC.payoutStats);
+        h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+(forecast?' · '+t('虚线为下次预估'):'')+'</div><div class="dash-bars">'+
+          barData.map((b,i)=>'<div class="dash-bar-col'+(b.kind==='forecast'?' is-forecast':'')+'" data-bar="'+i+'" tabindex="0" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+
+          '</div><div class="dash-bardetail" data-bar-detail></div></div>';
       }
       if(model.hasData){
         const t7=model.last7, td=model.today, cv=model.cycleViews;
@@ -3009,6 +3067,20 @@
         h+='<div class="earn-note">'+t('数据来源：本机自动同步的只读响应')+' · '+t('覆盖 ')+model.dayCount+t(' 天')+'（'+model.firstDay+' ~ '+model.lastDay+'）'+t(' · 实发为真实到账，预估为区间推算')+'</div>';
       }
       box.innerHTML=h;
+      if(barData&&barData.length){
+        const det=box.querySelector('[data-bar-detail]');
+        if(det)det.innerHTML='<div class="dash-bd-empty">'+t('悬停任意已发放柱子查看当期反推单价')+
+          (barData.some(b=>b.kind==='forecast')?' · '+t('悬停下期预估柱查看校准依据与区间'):'')+'</div>';
+        const show=(i)=>{
+          const b=barData[i]; if(!det||!b)return;
+          det.innerHTML=barDetailHtml(b);
+          box.querySelectorAll('.dash-bar-col').forEach(el=>el.classList.toggle('is-hover',Number(el.getAttribute('data-bar'))===i));
+        };
+        box.querySelectorAll('.dash-bar-col').forEach(el=>{
+          const i=Number(el.getAttribute('data-bar'));
+          ['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,()=>show(i)));
+        });
+      }
       const q=box.querySelector('[data-est-toggle]');
       if(q)q.addEventListener('click',()=>{
         const c=box.querySelector('.dash-calc'); if(!c)return;

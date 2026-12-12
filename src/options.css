@@ -587,3 +587,30 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
   .dash-calc{background:rgba(255,255,255,.03)}
 }
 @media (prefers-reduced-motion: reduce){ .dash-estbar i{transition:none} }
+
+/* v1.9.162 · 算法全透明：个人历史实发校准徽章 + 柱子悬停反推单价明细 */
+.dash-transparency{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:11px 14px;background:rgba(29,155,240,.07);border:1px solid rgba(29,155,240,.24);border-radius:12px}
+.dash-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#fff;background:var(--grad);padding:3px 10px;border-radius:999px}
+.dash-trans-t{font-size:15px;font-weight:800;color:var(--tx);line-height:1.4}
+.dash-trans-s{font-size:11px;color:var(--tx2);line-height:1.6}
+.dash-bar-col{cursor:pointer;outline:none}
+.dash-bar-col:focus-visible i{box-shadow:0 0 0 2px var(--blue-d)}
+.dash-bar-col.is-forecast i{background:rgba(29,155,240,.10);border:1.5px dashed rgba(29,155,240,.85)}
+.dash-bar-col.is-forecast span{color:var(--blue-d);font-weight:700}
+.dash-bar-col.is-hover i{filter:brightness(1.14)}
+.dash-bardetail{margin-top:10px;padding:11px 13px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.dash-bd-empty{font-size:11px;color:var(--tx2);line-height:1.6}
+.dash-bd-hd{margin-bottom:6px}
+.dash-bd-hd b{font-size:12px;color:var(--tx)}
+.dash-bd-rows{display:flex;flex-direction:column}
+.dash-bd-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:11px}
+.dash-bd-row:last-child{border-bottom:0}
+.dash-bd-row>span{color:var(--tx2)}
+.dash-bd-row>b{color:var(--tx);font-size:13px;font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+.dash-bd-row[data-strong="1"]>b{font-size:17px;color:var(--blue-d);font-weight:800}
+.dash-bd-row i{font-style:normal;font-size:10px;color:var(--tx2);display:block;text-align:right;margin-top:2px}
+.dash-bd-note{margin-top:7px;font-size:10px;color:var(--tx2);line-height:1.6}
+@media (prefers-color-scheme: dark){
+  .dash-transparency{background:rgba(29,155,240,.12)}
+  .dash-bardetail{background:rgba(255,255,255,.03)}
+}
