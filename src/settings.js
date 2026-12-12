@@ -168,6 +168,10 @@
     replyReviewBatchLimit: 5,
     replyReviewIntervalMinutes: 60,
     replyReviewDailyLimit: 4,
+    // AI 小精灵前台常驻与主动搭话（v1.9.171）
+    aiSpriteFront: true,
+    aiSpriteQuotes: true,
+    aiSpritePeekFreq: 'normal',
     // 调试
     debug: false
   };
@@ -272,6 +276,9 @@
     s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 5;
     s.replyReviewIntervalMinutes = [15, 30, 60, 120, 240, 360].indexOf(Number(s.replyReviewIntervalMinutes)) >= 0 ? Number(s.replyReviewIntervalMinutes) : 60;
     s.replyReviewDailyLimit = [1, 2, 4, 6, 12].indexOf(Number(s.replyReviewDailyLimit)) >= 0 ? Number(s.replyReviewDailyLimit) : 4;
+    s.aiSpriteFront = s.aiSpriteFront !== false;
+    s.aiSpriteQuotes = s.aiSpriteQuotes !== false;
+    s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;

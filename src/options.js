@@ -118,6 +118,9 @@
     $('showHeat').checked = s.showHeat;
     if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
     if ($('rvAuto')) $('rvAuto').checked = s.replyReviewAuto !== false;
+    if ($('asFront')) $('asFront').checked = s.aiSpriteFront !== false;
+    if ($('asQuotes')) $('asQuotes').checked = s.aiSpriteQuotes !== false;
+    if ($('asPeekFreq')) $('asPeekFreq').value = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
     $('heatRise').value = String(s.heatRise);
     $('heatHot').value = String(s.heatHot);
     $('badgeStyle').value = s.badgeStyle || 'pill';
@@ -264,6 +267,9 @@
   bindToggle('showHeat', 'showHeat');
   bindToggle('earnBackfill90', 'earnBackfill90');
   bindToggle('rvAuto', 'replyReviewAuto');
+  bindToggle('asFront', 'aiSpriteFront');
+  bindToggle('asQuotes', 'aiSpriteQuotes');
+  bindSelect('asPeekFreq', 'aiSpritePeekFreq');
   bindNum('heatRise', 'heatRise');
   bindNum('heatHot', 'heatHot');
   bindSelect('badgeStyle', 'badgeStyle');

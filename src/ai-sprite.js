@@ -58,7 +58,7 @@
     const b = to.getBoundingClientRect();
     if (!a.width || !b.width) { done(); return; }
     const flyingEl = document.createElement('span');
-    flyingEl.className = 'as-fly';
+    flyingEl.className = 'as-fly is-flying';
     flyingEl.innerHTML = C.SPRITE_SVG;
     flyingEl.style.left = Math.round(a.left + a.width / 2 - 28) + 'px';
     flyingEl.style.top = Math.round(a.top + a.height / 2 - 28) + 'px';

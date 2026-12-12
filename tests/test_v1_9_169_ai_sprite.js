@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 t('版本同步为动态版本', () => {
-  assert.strictEqual(CUR, '1.9.170');
+  assert.strictEqual(CUR, '1.9.171');
   assert.ok(read('README.md').includes('**当前版本 v' + CUR + '**'));
   assert.ok(read('STORE.md').includes('x-helper-store-v' + CUR + '.zip'));
   assert.ok(read('CHANGELOG.md').includes('## v' + CUR));
@@ -50,7 +50,7 @@ t('评论回复只输出回复正文，不替用户发送', () => {
 });
 
 t('飞行动画原创新增，不引用外部图标资源', () => {
-  assert.ok(C.SPRITE_SVG.includes('xamSpriteBody'));
+  assert.ok(C.SPRITE_SVG.includes('xamJesterBody'));
   assert.ok(!C.SPRITE_SVG.includes('http') && !C.SPRITE_SVG.includes('href='));
 });
 

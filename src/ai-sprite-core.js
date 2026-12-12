@@ -10,19 +10,31 @@
   const TASKS = ['write', 'polish', 'rewrite', 'translate', 'summarize', 'reply', 'topics'];
   const MAX_INPUT = 8000;
 
-  // 原创蓝色骑扫把小精灵：几何造型与渐变均为本项目自绘。
-  const SPRITE_SVG = '<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">' +
-    '<defs><linearGradient id="xamSpriteBody" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="#7dd3fc"/><stop offset=".55" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/>' +
+  // 主动语录与频控参考“条件触发、克制出现”的产品逻辑，文案和状态机均为本扩展自写。
+  const QUOTES = ['主人，写一篇吗？', '有灵感，点我写', '这段话，要不要润一下？', '有评论等你回应', '今天试试这个选题？'];
+  const QUOTE_PROFILES = {
+    normal: { intervalMs: 10 * 60000, maxPerDay: 6 },
+    low: { intervalMs: 60 * 60000, maxPerDay: 2 }
+  };
+
+  // 原创“蓝色小丑骑士”：圆云朵身体、铃铛小丑帽、红鼻头与扫把，均为本项目自绘。
+  const SPRITE_SVG = '<svg viewBox="0 0 96 88" aria-hidden="true" focusable="false">' +
+    '<defs><linearGradient id="xamJesterBody" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#bae6fd"/><stop offset=".55" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/>' +
     '</linearGradient></defs>' +
-    '<path d="M16 51 52 22" stroke="#a16207" stroke-width="5" stroke-linecap="round"/>' +
-    '<path d="M14 49 12 63 32 53z" fill="#d97706"/>' +
-    '<path d="M11 60c9-6 18-5 27 2-11 6-20 6-27-2z" fill="#fbbf24"/>' +
-    '<path d="M27 28c-8 1-13 7-12 15 1 9 10 14 19 12 10-2 15-10 13-19-2-8-10-10-20-8z" fill="url(#xamSpriteBody)"/>' +
-    '<path d="M20 44c5-4 11-3 16 2" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" opacity=".9"/>' +
-    '<circle cx="29" cy="37" r="4.2" fill="#fff"/><circle cx="30" cy="37" r="2.1" fill="#0f172a"/>' +
-    '<path d="M23 31c3-5 9-6 13-2" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>' +
-    '<path d="M31 25l4-7 4 8" fill="#60a5fa"/><circle cx="35" cy="17" r="3" fill="#fde68a"/>' +
+    '<g class="xf-broom" style="display:none"><path d="M18 71 74 25" stroke="#a16207" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M8 65 19 82 38 68Z" fill="#d97706"/><path d="M10 78c13-8 26-8 38 2-13 7-27 7-38-2z" fill="#fbbf24"/></g>' +
+    '<path class="xf-body" d="M28 44c-10-2-14 8-8 16 3 4 8 5 12 5 1 7 8 12 17 11 8-1 12-6 13-12 8 1 14-5 13-13-1-7-7-11-13-11-3-10-12-16-21-13-7 2-11 8-13 17z" fill="url(#xamJesterBody)"/>' +
+    '<path d="M31 37c-7-7-15-6-17 1-2 6 4 11 13 12" fill="#7c3aed"/><circle cx="14" cy="39" r="5" fill="#fbbf24"/>' +
+    '<path d="M61 36c8-8 17-7 19 0 2 6-5 11-14 12" fill="#4f46e5"/><circle cx="80" cy="38" r="5" fill="#fbbf24"/>' +
+    '<ellipse class="xf-face" cx="48" cy="51" rx="21" ry="18" fill="#eff6ff"/>' +
+    '<ellipse class="xf-eye" cx="40" cy="47" rx="5" ry="6" fill="#fff"/><ellipse class="xf-eye" cx="57" cy="47" rx="5" ry="6" fill="#fff"/>' +
+    '<circle cx="41" cy="48" r="2.5" fill="#0f172a"/><circle cx="58" cy="48" r="2.5" fill="#0f172a"/>' +
+    '<circle class="xf-nose" cx="49" cy="56" r="5" fill="#f97316"/>' +
+    '<path d="M38 61q11 9 22 0" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>' +
+    '<g class="xf-wand"><path d="M68 61 84 37" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M84 27l2.8 6.2 6.2 2.8-6.2 2.8L84 45l-2.8-6.2L75 36l6.2-2.8z" fill="#fde68a"/></g>' +
+    '<path class="xf-spark" d="M18 22l1.6 3.4 3.4 1.6-3.4 1.6L18 32l-1.6-3.4L13 27l3.4-1.6z" fill="#fde68a"/>' +
     '</svg>';
 
   function normalizeTask(task) {
@@ -66,5 +78,41 @@
 
   function hasInput(input) { return cleanInput(input).length > 0; }
 
-  return { TASKS, MAX_INPUT, SPRITE_SVG, normalizeTask, cleanInput, buildPrompt, getPrompt, hasInput };
+  function dayKey(now) {
+    const d = new Date(Number.isFinite(now) ? now : Date.now());
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function canQuote(state, settings, now) {
+    const s = settings || {}, st = state || {};
+    const ts = Number.isFinite(now) ? now : Date.now();
+    if (s.aiSpriteQuotes === false) return false;
+    if (st.mutedUntil && ts < st.mutedUntil) return false;
+    const prof = QUOTE_PROFILES[s.aiSpritePeekFreq === 'low' ? 'low' : 'normal'];
+    if (st.lastQuoteAt && ts - st.lastQuoteAt < prof.intervalMs) return false;
+    const count = st.quoteDay === dayKey(ts) ? (st.quoteCount || 0) : 0;
+    return count < prof.maxPerDay;
+  }
+
+  function markQuote(state, settings, now) {
+    const st = Object.assign({}, state || {});
+    const ts = Number.isFinite(now) ? now : Date.now();
+    st.quoteDay = dayKey(ts);
+    st.quoteCount = (st.quoteDay === (state || {}).quoteDay ? ((state || {}).quoteCount || 0) : 0) + 1;
+    st.lastQuoteAt = ts;
+    return st;
+  }
+
+  function quoteFor(task, index) {
+    const id = normalizeTask(task);
+    if (id === 'reply') return QUOTES[3];
+    if (id === 'topics') return QUOTES[4];
+    if (id === 'polish' || id === 'rewrite') return QUOTES[2];
+    return QUOTES[(Number(index) || 0) % 2];
+  }
+
+  return {
+    TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, normalizeTask, cleanInput,
+    buildPrompt, getPrompt, hasInput, dayKey, canQuote, markQuote, quoteFor
+  };
 });
