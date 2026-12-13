@@ -50,46 +50,134 @@
   // 每次本页自己发 X 请求时刷新，跨刷新后靠页面自己的请求重新建立。
   let authSnap = null;
 
-  /** 只把时间范围推进/扩到 90 天；单位（秒/毫秒）与 iso 字段原样保持。
-   *  结构对不上就返回 false，绝不构造猜测出来的请求。 */
+  /* 兼容 v1.9.163 的 vm 切片测试（旧实现名）。语义对齐参考：按毫秒处理，
+   * 不做任何单位换算；minSpanDays 通过 opts 传入，默认 90 天。 */
   function expandVars(vars) {
+    return refreshVariablesObj('accountOverviewDailyQuery', vars, Date.now(), { minSpanDays: 90 });
+  }
+
+  /* v1.9.203：逐行照搬参考 XGuru ext/src/core/parse.js:861 refreshVariablesObj。
+   * 参考 DAY=86400000，current_to/current_from 一律按毫秒处理，不做任何单位换算。
+   * 旧实现把 current_to 只推进到「今天 0 点」并强制 90 天、且不动 prev/backfill——
+   * 今天的小时级回填数据 timestamp 都大于今天 0 点，被查询窗口排除，总曝光定格。
+   * 参考推进到「明天 UTC 0 点」（含今天全天），保留原跨度（按需扩窗），
+   * 并同步 ISO / prev_* / backfill_*。 */
+  function refreshVariablesObj(op, vars, now, opts) {
     if (!vars || typeof vars !== 'object') return false;
-    const toKey = typeof vars.current_to === 'number' ? 'current_to'
-      : typeof vars.currentTo === 'number' ? 'currentTo' : null;
-    if (!toKey) return false;
-    const camel = toKey === 'currentTo';
-    const fromKey = camel ? 'currentFrom' : 'current_from';
-    const toIso = camel ? 'currentToIso' : 'current_to_iso';
-    const fromIso = camel ? 'currentFromIso' : 'current_from_iso';
-    const scale = vars[toKey] > 0 && vars[toKey] < 1e12 ? 1000 : 1;
-    const toMs = vars[toKey] * scale;
-    if (!Number.isFinite(toMs) || toMs <= 0) return false;
-    const todayStart = Math.floor(Date.now() / DAY) * DAY;
-    const targetTo = Math.max(toMs, todayStart);
-    vars[toKey] = targetTo / scale;
-    vars[fromKey] = (targetTo - SPAN) / scale;
-    if (toIso in vars) vars[toIso] = new Date(targetTo).toISOString();
-    if (fromIso in vars) vars[fromIso] = new Date(targetTo - SPAN).toISOString();
-    return true;
+    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const minSpanMs = opts && opts.minSpanDays > 0 ? opts.minSpanDays * DAY : 0;
+    let changed = false;
+    if (op === 'accountOverviewDailyQuery') {
+      const nextMidnight = (Math.floor(ts / DAY) + 1) * DAY;
+      const toKey = typeof vars.current_to === 'number' ? 'current_to' : typeof vars.currentTo === 'number' ? 'currentTo' : null;
+      if (toKey) {
+        const camel = toKey === 'currentTo';
+        const fromKey = camel ? 'currentFrom' : 'current_from';
+        const toIsoKey = camel ? 'currentToIso' : 'current_to_iso';
+        const fromIsoKey = camel ? 'currentFromIso' : 'current_from_iso';
+        const prevToKey = camel ? 'prevTo' : 'prev_to';
+        const prevFromKey = camel ? 'prevFrom' : 'prev_from';
+        const prevToIsoKey = camel ? 'prevToIso' : 'prev_to_iso';
+        const prevFromIsoKey = camel ? 'prevFromIso' : 'prev_from_iso';
+        const bfToKey = camel ? 'backfillTo' : 'backfill_to';
+        const bfFromKey = camel ? 'backfillFrom' : 'backfill_from';
+        const origSpan = typeof vars[fromKey] === 'number' && vars[toKey] > vars[fromKey]
+          ? vars[toKey] - vars[fromKey] : 7 * DAY;
+        const needAdvance = nextMidnight > vars[toKey];
+        const needExpand = minSpanMs > origSpan;
+        if (needAdvance || needExpand) {
+          const targetTo = needAdvance ? nextMidnight : vars[toKey];
+          const span = Math.max(origSpan, minSpanMs);
+          vars[toKey] = targetTo;
+          vars[fromKey] = targetTo - span;
+          if (toIsoKey in vars) vars[toIsoKey] = new Date(vars[toKey]).toISOString();
+          if (fromIsoKey in vars) vars[fromIsoKey] = new Date(vars[fromKey]).toISOString();
+          if (typeof vars[prevToKey] === 'number' && typeof vars[prevFromKey] === 'number') {
+            const origPrevSpan = vars[prevToKey] > vars[prevFromKey] ? vars[prevToKey] - vars[prevFromKey] : origSpan;
+            const prevSpan = Math.max(origPrevSpan, span);
+            vars[prevToKey] = vars[fromKey];
+            vars[prevFromKey] = vars[prevToKey] - prevSpan;
+            if (prevToIsoKey in vars) vars[prevToIsoKey] = new Date(vars[prevToKey]).toISOString();
+            if (prevFromIsoKey in vars) vars[prevFromIsoKey] = new Date(vars[prevFromKey]).toISOString();
+          }
+          if (needAdvance && typeof vars[bfToKey] === 'number' && typeof vars[bfFromKey] === 'number') {
+            const bfSpan = vars[bfToKey] > vars[bfFromKey] ? vars[bfToKey] - vars[bfFromKey] : 2 * DAY;
+            vars[bfToKey] = targetTo;
+            vars[bfFromKey] = targetTo - bfSpan;
+          }
+          changed = true;
+        }
+      }
+    } else if (op === 'contentPageQuery') {
+      const todayEnd = (Math.floor(ts / DAY) + 1) * DAY - 1;
+      const toKey = typeof vars.to_time === 'string' ? 'to_time' : typeof vars.toTime === 'string' ? 'toTime' : null;
+      if (toKey) {
+        const fromKey = toKey === 'toTime' ? 'fromTime' : 'from_time';
+        const origTo = Date.parse(vars[toKey]);
+        const origFrom = typeof vars[fromKey] === 'string' ? Date.parse(vars[fromKey]) : NaN;
+        if (Number.isFinite(origTo) && todayEnd > origTo) {
+          const span = Number.isFinite(origFrom) && origTo > origFrom ? origTo - origFrom : 90 * DAY;
+          const newFrom = Math.floor((todayEnd - span) / DAY) * DAY;
+          vars[toKey] = new Date(todayEnd).toISOString();
+          if (fromKey in vars) vars[fromKey] = new Date(newFrom).toISOString();
+          changed = true;
+        }
+      }
+    }
+    return changed;
   }
-  function expandUrl(rawUrl) {
-    try {
-      const u = new URL(rawUrl, location.origin);
-      const raw = u.searchParams.get('variables');
-      if (!raw) return null;
-      const vars = JSON.parse(raw);
-      if (!expandVars(vars)) return null;
-      u.searchParams.set('variables', JSON.stringify(vars));
-      return u.toString();
-    } catch (e) { return null; }
+  // 照搬参考 parse.js:930 refreshTemplateUrl：只改 variables，其他字段不动
+  function refreshTemplateUrl(op, rawUrl, now, opts) {
+    if (!rawUrl || (op !== 'accountOverviewDailyQuery' && op !== 'contentPageQuery')) return rawUrl;
+    const isAbs = /^https?:\/\//i.test(rawUrl);
+    let u;
+    try { u = new URL(rawUrl, location.origin); } catch (e) { return rawUrl; }
+    const rawVars = u.searchParams.get('variables');
+    if (!rawVars) return rawUrl;
+    let vars;
+    try { vars = JSON.parse(rawVars); } catch (e) { return rawUrl; }
+    if (!refreshVariablesObj(op, vars, now, opts)) return rawUrl;
+    u.searchParams.set('variables', JSON.stringify(vars));
+    return isAbs ? u.toString() : u.pathname + u.search + u.hash;
   }
+  // 照搬参考 parse.js:953 refreshTemplate：URL 与 POST body 的 variables 同步刷新
+  function refreshTemplate(op, tpl, now, opts) {
+    if (!tpl || typeof tpl !== 'object') return tpl;
+    const nextUrl = refreshTemplateUrl(op, tpl.url, now, opts);
+    let nextBody = tpl.body;
+    if ((op === 'accountOverviewDailyQuery' || op === 'contentPageQuery') && typeof tpl.body === 'string' && tpl.body) {
+      try {
+        const parsed = JSON.parse(tpl.body);
+        if (parsed && typeof parsed === 'object' && parsed.variables && typeof parsed.variables === 'object') {
+          if (refreshVariablesObj(op, parsed.variables, now, opts)) nextBody = JSON.stringify(parsed);
+        }
+      } catch (e) { /* 非 JSON body 保持原样 */ }
+    }
+    return Object.assign({}, tpl, { url: nextUrl, body: nextBody });
+  }
+  /* 适配到我们的 tpl 结构 { url, init:{method, headers, body} }：
+   * 逻辑与参考 refreshTemplate 完全一致——URL 走 refreshTemplateUrl，
+   * POST body 走 refreshVariablesObj，两者用同一 now/opts。返回 {url, init}。 */
+  function refreshEarnTpl(tpl, op, now, opts) {
+    if (!tpl || !tpl.url) return null;
+    const url = refreshTemplateUrl(op, tpl.url, now, opts);
+    const init = Object.assign({}, tpl.init || {});
+    if ((op === 'accountOverviewDailyQuery' || op === 'contentPageQuery') && typeof init.body === 'string' && init.body) {
+      try {
+        const parsed = JSON.parse(init.body);
+        if (parsed && typeof parsed === 'object' && parsed.variables && typeof parsed.variables === 'object') {
+          if (refreshVariablesObj(op, parsed.variables, now, opts)) init.body = JSON.stringify(parsed);
+        }
+      } catch (e) { /* 非 JSON body 保持原样 */ }
+    }
+    return { url, init };
+  }
+  // 旧接口保留：v1.9.163 的 90 天补齐调用 expandUrl/expandBody（仅 overview）
+  function expandUrl(rawUrl) { return refreshTemplateUrl('accountOverviewDailyQuery', rawUrl, Date.now(), { minSpanDays: 90 }); }
   function expandBody(body) {
     if (typeof body !== 'string' || !body) return body;
-    try {
-      const o = JSON.parse(body);
-      if (o && typeof o.variables === 'object' && expandVars(o.variables)) return JSON.stringify(o);
-    } catch (e) {}
-    return body;
+    const out = refreshEarnTpl({ url: 'https://x.com/', init: { body } }, 'accountOverviewDailyQuery', Date.now(), { minSpanDays: 90 });
+    return out && out.init.body;
   }
   function ack(ok, reason) {
     try { window.postMessage({ source: SRC, type: 'backfill-ack', ok, reason }, location.origin); } catch (e) {}
@@ -294,16 +382,22 @@
   });
   const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data), location.origin); } catch (e) {} };
 
+  // op 名与参考 WATCH_OP_CANONICAL 一致，refreshTemplate 按 op 分派刷新 variables。
+  const REPLAY_OP = { overview: 'accountOverviewDailyQuery', content: 'contentPageQuery' };
   async function replayOne(tpl, kind) {
     if (!tpl) return false;
-    // overview 用文件前面已有的 expandUrl/expandBody 把时间范围推进到 90 天；content 原样重放
-    const url = kind === 'overview' ? expandUrl(tpl.url) : tpl.url;
-    if (!url) return false;
-    const init = Object.assign({}, tpl.init || {});
+    const op = REPLAY_OP[kind];
+    // v1.9.203：照参考 buildReplayTemplates——两类模板都过 refreshTemplate 推进时间窗。
+    // overview 传 { minSpanDays: 90 }（对齐参考 dailyCount<60 时的扩窗，保证往期单价可反推）；
+    // content 不传 opts（对齐参考 undefined，只把 to_time 推进到今天结束）。
+    const opts = kind === 'overview' ? { minSpanDays: 90 } : undefined;
+    const next = refreshEarnTpl(tpl, op, Date.now(), opts);
+    if (!next || !next.url) return false;
+    const url = next.url;
+    const init = next.init;
     delete init.signal;
     // v1.9.202：跨刷新恢复的模板没有 headers，用内存认证快照补齐，否则 X 会 401
     if (!init.headers && authSnap) init.headers = Object.assign({}, authSnap);
-    if (kind === 'overview' && typeof init.body === 'string') init.body = expandBody(init.body);
     try {
       const res = await origFetch(url, init);
       if (!res || !res.ok) return false;

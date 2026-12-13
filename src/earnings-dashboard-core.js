@@ -8,9 +8,19 @@
 (function (root) {
   'use strict';
   const DAY = 86400000;
+  const HOUR = 3600000;
   const finite = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
   const dayTs = (k) => Date.parse(k + 'T00:00:00Z');
   const clamp = (n) => Math.max(0, n);
+
+  /* v1.9.203 今日实时时区工具：优先用注入的 XAM.Timezone，回退 UTC（照参考 tz.js）。 */
+  function TZ() { return (root.XAM && root.XAM.Timezone) || null; }
+  function resolveZone(z) { const T = TZ(); return (z && T && T.isValidTimezone(z)) ? String(z).trim() : 'UTC'; }
+  function tzDayKey(ms, zone) { const T = TZ(); return (zone !== 'UTC' && T) ? T.dayKey(ms, zone) : new Date(ms).toISOString().slice(0, 10); }
+  function tzDayStart(ymd, zone) { const T = TZ(); return (zone !== 'UTC' && T) ? T.dayStartMs(ymd, zone) : Date.parse(ymd + 'T00:00:00Z'); }
+  function tzOffset(ms, zone) { const T = TZ(); return (zone !== 'UTC' && T) ? T.utcOffsetMinutes(ms, zone) : 0; }
+  // addDays(ymd, n) 使用本文件下方 432 行的同名纯函数（dayTs + n*DAY，等价），不重复定义。
+  function isoUtcDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
   /** 归一化 daily → 按日期升序的数组；非法键/值一律丢弃 */
   function dailyRows(daily) {
@@ -103,6 +113,148 @@
       avgPct: Math.round(avg * 100), passed: pctW >= avgX };
   }
 
+  /* v1.9.203：照参考 estimate.js:385 aggregateTodayLive——按用户时区汇总「今日实时曝光」。
+   * 1) 有逐小时回填（backfillHourly / recentHourly）时按当日时区 [00:00,24:00) 求和补零；
+   * 2) UTC 时区：取 recent 最后一日总量；
+   * 3) 非 UTC 且只有单日汇总：按跨 UTC 日的 trace 线性插值扣除零点前的昨天曝光。
+   * meta = { recent, recentHourly, backfillHourly, todayTrace }；返回 { today, todayHourly, todayTrace }。 */
+  function aggregateTodayLive(meta, daily, nowMs, zone) {
+    const ts = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const z = resolveZone(zone);
+    const todayDay = tzDayKey(ts, z);
+    const prevDay = addDays(todayDay, -1);
+    const dayStartMs = tzDayStart(todayDay, z);
+    const dayEndMs = tzDayStart(addDays(todayDay, 1), z);
+    const prevStartMs = tzDayStart(prevDay, z);
+    const recent = (meta && meta.recent && typeof meta.recent === 'object') ? meta.recent : {};
+    const recentHourly = (meta && meta.recentHourly && typeof meta.recentHourly === 'object') ? meta.recentHourly : {};
+    const backfillHourly = (meta && Array.isArray(meta.backfillHourly)) ? meta.backfillHourly : [];
+    const traceMap = (meta && meta.todayTrace && typeof meta.todayTrace === 'object') ? meta.todayTrace : {};
+    const dailyMap = daily && typeof daily === 'object' ? daily : {};
+
+    const hourlyByTs = new Map();
+    const recentHourlyDays = new Set();
+    for (const d of Object.keys(recentHourly)) {
+      recentHourlyDays.add(d);
+      const arr = Array.isArray(recentHourly[d]) ? recentHourly[d] : [];
+      for (const pt of arr) if (pt && Number.isFinite(pt.ts)) hourlyByTs.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
+    }
+    for (const pt of backfillHourly) {
+      if (!pt || !Number.isFinite(pt.ts)) continue;
+      const uDay = isoUtcDay(pt.ts);
+      if (recentHourlyDays.has(uDay) && hourlyByTs.has(pt.ts)) continue;
+      if (!recentHourlyDays.has(uDay)) hourlyByTs.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
+    }
+    const allHourly = [...hourlyByTs.entries()].sort((a, b) => a[0] - b[0]).map(([hTs, imp]) => ({ ts: hTs, imp }));
+    const hasGranularHourly = allHourly.some((pt) => (pt.ts % DAY) !== 0);
+    const hasRecent = Object.keys(recent).some((d) => recent[d] != null);
+    if (!hasRecent && !allHourly.length) return { today: null, todayHourly: [], todayTrace: [] };
+
+    const clampTrace = (arr) => {
+      const sorted = arr.filter((p) => p && Number.isFinite(p.ts))
+        .map((p) => ({ ts: p.ts, total: Math.max(0, Number(p.total) || 0) })).sort((a, b) => a.ts - b.ts);
+      for (let i = 1; i < sorted.length; i++) if (sorted[i].total < sorted[i - 1].total) sorted[i].total = sorted[i - 1].total;
+      return sorted;
+    };
+
+    if (hasGranularHourly) {
+      const dayPts = allHourly.filter((p) => p.ts >= dayStartMs && p.ts < dayEndMs);
+      const recentForDay = Array.isArray(recentHourly[todayDay]) ? recentHourly[todayDay] : null;
+      let todayHourly = [], total = 0;
+      if (tzOffset(ts, z) === 0 && recentForDay) {
+        todayHourly = recentForDay.map((p) => ({ ts: p.ts, imp: Math.max(0, Number(p.imp) || 0) }));
+        total = recent[todayDay] != null ? (Number(recent[todayDay]) || 0) : todayHourly.reduce((s, p) => s + p.imp, 0);
+      } else if (dayPts.length) {
+        const byHour = new Map(dayPts.map((p) => [p.ts, p.imp]));
+        for (let t = dayPts[0].ts; t <= dayPts[dayPts.length - 1].ts; t += HOUR) {
+          const imp = byHour.get(t) || 0;
+          todayHourly.push({ ts: t, imp });
+          total += imp;
+        }
+      }
+      const prevPts = allHourly.filter((p) => p.ts >= prevStartMs && p.ts < dayStartMs);
+      const prevHourlySum = prevPts.reduce((s, p) => s + p.imp, 0);
+      let prevTotal = null;
+      if (prevPts.length >= 20) prevTotal = prevHourlySum;
+      else if (dailyMap[prevDay] != null) prevTotal = Number(dailyMap[prevDay].imp) || 0;
+      else if (prevHourlySum > 0) prevTotal = prevHourlySum;
+      else if (recent[prevDay] != null) prevTotal = Number(recent[prevDay]) || 0;
+      let todayTrace = [];
+      if (tzOffset(ts, z) === 0 && Array.isArray(traceMap[todayDay]) && traceMap[todayDay].length) {
+        todayTrace = clampTrace(traceMap[todayDay]);
+      } else if (dayPts.length > 0) {
+        let acc = 0;
+        todayTrace = dayPts.map((p) => { acc += p.imp; return { ts: p.ts, total: acc }; });
+      }
+      return { today: { date: todayDay, total, prevDate: prevDay, prevTotal, isColdSplitStart: false }, todayHourly, todayTrace };
+    }
+
+    if (tzOffset(ts, z) === 0) {
+      const days = Object.keys(recent).filter((d) => recent[d] != null).sort();
+      const date = days.length ? days[days.length - 1] : todayDay;
+      const total = recent[date] != null ? (Number(recent[date]) || 0) : 0;
+      const pDay = addDays(date, -1);
+      const prevTotal = dailyMap[pDay] ? (Number(dailyMap[pDay].imp) || 0)
+        : (recent[pDay] != null ? (Number(recent[pDay]) || 0) : null);
+      return {
+        today: { date, total, prevDate: pDay, prevTotal, isColdSplitStart: false },
+        todayHourly: [], todayTrace: clampTrace(Array.isArray(traceMap[date]) ? traceMap[date] : []),
+      };
+    }
+
+    // 非 UTC 且只有单日汇总：按跨 UTC 日插值拆分（照参考 estimate.js:508-589）
+    const evalUtc = (uDay) => {
+      const pts = clampTrace(Array.isArray(traceMap[uDay]) ? traceMap[uDay] : []);
+      const lastTrace = pts.length ? pts[pts.length - 1].total : 0;
+      const rVal = recent[uDay] != null ? Math.max(0, Number(recent[uDay]) || 0) : 0;
+      const dVal = dailyMap[uDay] != null ? Math.max(0, Number(dailyMap[uDay].imp) || 0) : 0;
+      const latestVal = Math.max(rVal, dVal, lastTrace);
+      return { pts, latestVal, hasData: recent[uDay] != null || dailyMap[uDay] != null || pts.length > 0 };
+    };
+    const u0 = isoUtcDay(dayStartMs), u1 = isoUtcDay(dayEndMs - 1);
+    const u0Start = Date.parse(u0 + 'T00:00:00Z'), u0End = u0Start + DAY;
+    const u1Start = Date.parse(u1 + 'T00:00:00Z');
+    const c0 = evalUtc(u0);
+    const beforePts = c0.pts.filter((p) => p.ts <= dayStartMs);
+    const seg0Pts = c0.pts.filter((p) => p.ts >= dayStartMs && p.ts <= u0End);
+    let base0 = 0, seg0Gain = 0, isColdSplitStart = false;
+    if (beforePts.length > 0) {
+      const lastBefore = beforePts[beforePts.length - 1];
+      let nextPt = seg0Pts.length ? seg0Pts[0] : null;
+      if (!nextPt) nextPt = { ts: ts >= u0End ? u0End : Math.max(dayStartMs + 1, ts), total: Math.max(lastBefore.total, c0.latestVal) };
+      if (lastBefore.ts === dayStartMs || nextPt.ts <= lastBefore.ts) base0 = lastBefore.total;
+      else {
+        const ratio = Math.max(0, Math.min(1, (dayStartMs - lastBefore.ts) / (nextPt.ts - lastBefore.ts)));
+        base0 = lastBefore.total + (nextPt.total - lastBefore.total) * ratio;
+      }
+      seg0Gain = Math.max(0, Math.round(c0.latestVal - base0));
+    } else if (c0.hasData) {
+      if (ts < u0End && u0 === todayDay) { base0 = 0; seg0Gain = c0.latestVal; }
+      else {
+        base0 = seg0Pts.length ? seg0Pts[0].total : c0.latestVal;
+        seg0Gain = Math.max(0, Math.round(c0.latestVal - base0));
+        if (ts < u0End && u0 !== todayDay) isColdSplitStart = true;
+      }
+    }
+    const seg0Trace = seg0Pts.map((p) => ({ ts: p.ts, total: Math.max(0, Math.round(p.total - base0)) }));
+    let seg1Val = 0;
+    const seg1Trace = [];
+    if (u1 !== u0 && ts >= u0End) {
+      const c1 = evalUtc(u1);
+      seg1Val = c1.latestVal;
+      for (const p of c1.pts) if (p.ts >= u1Start && p.ts < dayEndMs) seg1Trace.push({ ts: p.ts, total: seg0Gain + p.total });
+    }
+    const total = seg0Gain + seg1Val;
+    const todayTrace = clampTrace([...seg0Trace, ...seg1Trace]);
+    let prevTotal = null;
+    if (dailyMap[prevDay] != null) prevTotal = Number(dailyMap[prevDay].imp) || 0;
+    else if (recent[prevDay] != null) prevTotal = Number(recent[prevDay]) || 0;
+    return {
+      today: { date: todayDay, total, prevDate: prevDay, prevTotal, isColdSplitStart },
+      todayHourly: [], todayTrace,
+    };
+  }
+
   /**
    * 主模型：把 daily/payouts 汇成仪表盘展示数据。
    * @param {object} daily
@@ -110,9 +262,10 @@
    * @param {number} nowMs
    * @param {object} cycle cycleInfo() 结果，可为 null
    * @param {object} [recent] 同一 overview 响应里的逐小时回填 { 'yyyy-mm-dd': 总曝光 }
+   * @param {object} [opts] v1.9.203：{ zone, backfillHourly, todayTrace }，今日实时按时区拆分用
    * @returns {object} 见各字段；无 daily 数据时 hasData=false，数值字段为 null
    */
-  function dashboard(daily, payouts, nowMs, cycle, recent) {
+  function dashboard(daily, payouts, nowMs, cycle, recent, opts) {
     const now = finite(nowMs) == null ? Date.now() : nowMs;
     const rows = dailyRows(daily);
     const pays = payoutRows(payouts);
@@ -181,9 +334,35 @@
         .map((r) => ({ key: r.key, value: r.imp }));
     }
 
-    // 今日实时：同一 overview 响应 hourly_backfill 的最近一日总曝光。
-    // 蓝V曝光只能按近期日度蓝V占比估算，明确作为参考，不冒充实时分认证数据。
-    if (recentRows.length) {
+    // 今日实时（v1.9.203 对齐参考 aggregateTodayLive）：按用户时区把逐小时回填
+    // 汇总到当日 [00:00,24:00)，非 UTC 时区对单日汇总做跨 UTC 日插值拆分。
+    // 蓝V曝光按「本期占比优先、近 7 天次之」估算，明确作为参考，不冒充实时分认证数据。
+    if (opts && (opts.backfillHourly || opts.zone)) {
+      const meta = {
+        recent: recent || {},
+        recentHourly: opts.recentHourly || {},
+        backfillHourly: opts.backfillHourly || [],
+        todayTrace: opts.todayTrace || {},
+      };
+      const agg = aggregateTodayLive(meta, daily, now, opts.zone);
+      if (agg && agg.today) {
+        const share = opts.sinceShare != null ? opts.sinceShare
+          : (out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null);
+        const t = agg.today;
+        const todayKey = tzDayKey(now, resolveZone(opts.zone));
+        out.todayLive = {
+          date: t.date, total: t.total, prevTotal: t.prevTotal != null ? t.prevTotal : null,
+          share,
+          estVerified: share != null && share > 0 && t.total != null ? Math.round(t.total * share) : null,
+          changePct: t.prevTotal > 0 ? deltaPct(t.total, t.prevTotal) : null,
+          isToday: t.date === todayKey,
+          isColdSplitStart: !!t.isColdSplitStart,
+        };
+        out.todayTrace = agg.todayTrace;
+        out.todayHourly = agg.todayHourly;
+      }
+    } else if (recentRows.length) {
+      // 兼容未传 opts 的旧调用方：保持 v1.9.202 行为（recent 最后一日总量）。
       const live = recentRows[recentRows.length - 1];
       const prevKey = new Date(live.ts - DAY).toISOString().slice(0, 10);
       const prevDay = rows.find((r) => r.key === prevKey);
@@ -309,7 +488,7 @@
    * @param {number} fallbackPerDay 近 7 天日均认证曝光
    * @param {string} [officialNextPayDate] X 收益页给出的下次发放日（优先于 14 天步进推断）
    */
-  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate) {
+  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate, recent) {
     const rows = dailyRows(daily), pays = payoutRows(payouts);
     const today = new Date(finite(nowMs) == null ? Date.now() : nowMs).toISOString().slice(0, 10);
     const out = { hasWindow: false, payDate: null, from: null, to: null, toDisplay: null,
@@ -330,7 +509,18 @@
     out.hasWindow = true;
     out.payDate = w.payDate; out.from = w.from; out.to = w.to; out.toDisplay = addDays(w.to, -1);
     out.payDateSource = w.source;
-    out.impV = ew.impV; out.imp = ew.imp;
+    // v1.9.203（对齐参考 view.js sincePayout）：本期总曝光 = 日度区间合计 + recent 中
+    // 晚于数据末端（dataTo）的逐小时回填——今日仍在不分认证地累计，这段正是「会增长」的部分。
+    // daily 已有的日期不重复加（与 parseOverview 的 recent 口径一致）。
+    let extra = 0;
+    if (recent && typeof recent === 'object') {
+      const dataTo = out.lastKey || null;
+      for (const [d, v] of Object.entries(recent)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!dataTo || d > dataTo)) extra += Math.max(0, Number(v) || 0);
+      }
+    }
+    out.impV = ew.impV; out.imp = ew.imp + extra;
+    out.recentExtra = extra;
     out.ratio = ew.imp > 0 ? ew.impV / ew.imp : null;
     out.perDay = ew.perDay > 0 ? ew.perDay : null;
     out.covered = ew.covered; out.days = ew.days; out.lastKey = ew.lastKey;
@@ -470,7 +660,7 @@
 
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
     addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars,
-    cycleSegments, sparkline, ratioBar, DAY };
+    cycleSegments, sparkline, ratioBar, aggregateTodayLive, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;

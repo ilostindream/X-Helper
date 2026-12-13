@@ -56,6 +56,7 @@
     // 只补 daily 中尚不存在的日期，避免与日度数据重复累计；不区分认证用户。
     const recent = {};
     const recentHourlyMap = {};
+    const backfillHourlyMap = {};
     const backfill = pick(host, ['hourly_backfill', 'hourlyBackfill']);
     if (Array.isArray(backfill)) {
       for (const p of backfill) {
@@ -64,15 +65,20 @@
         const type = pick(p, ['engagement_type', 'engagementType']);
         if (type && type !== 'Displayed') continue;
         const ts = rawTs < 1e12 ? rawTs * 1000 : rawTs;
+        const c = num(p && p.count) || 0;
+        const hTs = Math.floor(ts / 3600000) * 3600000;
+        // v1.9.203（对齐参考 parse.js:125）：逐小时回填无条件累加到 backfillHourly，
+        // 即使该日已有日度数据——今日实时靠它按本地时区 [00:00,24:00) 求和。
+        backfillHourlyMap[hTs] = (backfillHourlyMap[hTs] || 0) + c;
         const d = dayKey(ts);
         if (daily[d]) continue;
-        const c = num(p && p.count) || 0;
         recent[d] = (recent[d] || 0) + c;
-        const hTs = Math.floor(ts / 3600000) * 3600000;
         const dm = recentHourlyMap[d] || (recentHourlyMap[d] = {});
         dm[hTs] = (dm[hTs] || 0) + c;
       }
     }
+    const backfillHourly = Object.keys(backfillHourlyMap).map(Number).sort((a, b) => a - b)
+      .map((ts) => ({ ts, imp: backfillHourlyMap[ts] }));
     const recentHourly = {};
     for (const d of Object.keys(recentHourlyMap)) {
       const dm = recentHourlyMap[d];
@@ -97,7 +103,7 @@
     const sn = pick(host, ['screen_name', 'screenName']) ||
       pick(host && host.core, ['screen_name', 'screenName']) || pick(host && host.legacy, ['screen_name', 'screenName']);
     const handle = typeof sn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(sn.trim()) ? sn.trim() : null;
-    return { daily, recent, recentHourly, verifiedFollowers: vf, followers, displayName, avatar, handle };
+    return { daily, recent, recentHourly, backfillHourly, verifiedFollowers: vf, followers, displayName, avatar, handle };
   }
 
   function metricMap(list) {

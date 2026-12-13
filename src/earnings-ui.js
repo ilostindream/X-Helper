@@ -34,6 +34,53 @@
     return out;
   }
 
+  /* v1.9.203：照参考 store.js:102 mergeBackfillHourly——逐小时点按 ts 合并去重、保留 4 天。 */
+  function mergeBackfillHourly(oldList, incoming, now) {
+    const ts = Number.isFinite(now) ? now : Date.now();
+    const cutoff = ts - 4 * 86400000;
+    const byHour = new Map();
+    for (const pt of (Array.isArray(oldList) ? oldList : [])) {
+      if (pt && Number.isFinite(pt.ts) && pt.ts >= cutoff) byHour.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
+    }
+    for (const pt of (Array.isArray(incoming) ? incoming : [])) {
+      if (pt && Number.isFinite(pt.ts) && pt.ts >= cutoff) byHour.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
+    }
+    return [...byHour.entries()].sort((a, b) => a[0] - b[0]).map(([h, imp]) => ({ ts: h, imp }));
+  }
+  /* v1.9.203：照参考 store.js:61 recordTodayTrace——逐日累计快照留痕，4 分钟/跨小时采样、保留 3 天。 */
+  function recordTodayTrace(oldTrace, recent, now) {
+    const ts = Number.isFinite(now) ? now : Date.now();
+    const trace = oldTrace && typeof oldTrace === 'object' ? oldTrace : {};
+    for (const d of Object.keys(recent || {})) {
+      if (recent[d] == null) continue;
+      const total = Math.max(0, Number(recent[d]) || 0);
+      const list = Array.isArray(trace[d]) ? trace[d] : (trace[d] = []);
+      const last = list[list.length - 1];
+      if (!last) list.push({ ts, total });
+      else {
+        const val = Math.max(last.total, total);
+        const crossedHour = Math.floor(ts / 3600000) !== Math.floor(last.ts / 3600000);
+        const elapsed = ts - last.ts;
+        if (elapsed >= 4 * 60000 || crossedHour || (list.length === 1 && elapsed >= 30000 && val > last.total)) {
+          list.push({ ts, total: val });
+        } else if (val > last.total) { last.total = val; last.ts = ts; }
+      }
+      if (list.length > 96) {
+        const tailStart = Math.max(1, list.length - 24);
+        const thinned = [list[0]];
+        for (let i = 1; i < tailStart; i++) {
+          const prevKept = thinned[thinned.length - 1];
+          if (Math.floor(list[i].ts / 3600000) !== Math.floor(prevKept.ts / 3600000)) thinned.push(list[i]);
+        }
+        for (let i = tailStart; i < list.length; i++) thinned.push(list[i]);
+        trace[d] = thinned.length > 96 ? thinned.slice(thinned.length - 96) : thinned;
+      }
+    }
+    const trimBefore = new Date(ts - 3 * 86400000).toISOString().slice(0, 10);
+    for (const k of Object.keys(trace)) if (k < trimBefore) delete trace[k];
+    return trace;
+  }
+
   // v1.9.177：写入串行化。原来多个 capture 同时 get→set，后到的旧快照会把先到的
   // Verified 状态覆盖掉；这里排队到同一条链上，保证每次 set 都基于最新存储。
   let writeChain = Promise.resolve();
@@ -67,6 +114,10 @@
           if (meta && Object.prototype.hasOwnProperty.call(meta, 'recent')) {
             m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
             m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
+            // v1.9.203（照参考 store.js mergeBackfillHourly）：逐小时回填按小时合并、保留最近 4 天。
+            m.backfillHourly = mergeBackfillHourly(m.backfillHourly, meta.backfillHourly, Date.now());
+            // 照参考 recordTodayTrace：每次 recent 的累计快照留痕，供非 UTC 单日汇总插值拆分。
+            m.todayTrace = recordTodayTrace(m.todayTrace, m.recent, Date.now());
           }
           chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => resolve());
         });
@@ -163,6 +214,7 @@
       saveProfile({ handle: o.handle, followers: o.followers, name: o.displayName, avatar: o.avatar });
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
       store(patch, { error: null, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
+        backfillHourly: o.backfillHourly || [],
         verifiedRatio: s.verifiedRatio, source: 'overview',
         // null = 页面状态未识别；false = 明确未勾选 Verified。两者都不能当认证曝光。
         verifiedOnly: typeof verifiedOnly === 'boolean' ? verifiedOnly : null });

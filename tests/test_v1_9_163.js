@@ -116,7 +116,10 @@ t('补齐只把时间范围扩到 90 天，其余变量/请求头/请求体原�
   const u = new URL(calls[1][0]);
   const v = JSON.parse(u.searchParams.get('variables'));
   assert.strictEqual(v.current_to - v.current_from, 90 * DAY, '90 天跨度');
-  assert.ok(v.current_to <= Date.now(), '不超前当前时间');
+  // v1.9.203 对齐参考 parse.js:868：推进到「明天 UTC 0 点」（含今天全天），不是今天 0 点。
+  const nextMidnight = (Math.floor(Date.now() / DAY) + 1) * DAY;
+  assert.ok(v.current_to === nextMidnight, 'current_to 推进到明天 UTC 0 点');
+  assert.ok(v.current_to > Date.now(), '覆盖今天剩余时段（参考行为，非超前猜测）');
   assert.strictEqual(v.current_to_iso, new Date(v.current_to).toISOString(), 'iso 字段同步');
   assert.strictEqual(v.current_from_iso, new Date(v.current_from).toISOString(), 'from iso 同步');
   assert.strictEqual(calls[1][1].headers, init.headers, '请求头对象原样复用（不提取、不落盘）');
@@ -127,15 +130,20 @@ t('补齐只把时间范围扩到 90 天，其余变量/请求头/请求体原�
   assert.strictEqual(body.query, 'Q', '其他变量不变');
 });
 
-t('秒级时间戳单位不被写坏', () => {
+t('毫秒时间窗推进到明天 UTC 0 点，保留原跨度（对齐参考，不做单位猜测）', () => {
   const src = tap.slice(tap.indexOf('  function expandVars('), tap.indexOf('  function expandUrl('));
   const ctx = { Date, Math, Number, Object, String, RegExp, DAY, SPAN: 90 * DAY };
   ctx.setInterval = () => 0; ctx.clearInterval = () => {}; ctx.crypto = { randomUUID: () => 'n' }; ctx.document = { visibilityState: 'visible', addEventListener: () => {} };
   vm.createContext(ctx);
   vm.runInContext(src + ';this.expandVars=expandVars;', ctx);
-  const v = { current_from: 1764547200, current_to: 1765065600 };
+  // 参考 XGuru parse.js 用 new Date(vars.current_to).toISOString()，即毫秒时间戳，
+  // 不做任何秒/毫秒换算；旧实现的「秒级探测」是臆造，已移除。
+  const v = { current_from: Date.parse('2026-12-05T00:00:00Z'), current_to: Date.parse('2026-12-11T00:00:00Z') };
   assert.strictEqual(ctx.expandVars(v), true, '可扩窗');
-  assert.strictEqual(v.current_to - v.current_from, 90 * 86400, '仍是秒级 90 天');
+  const nextMidnight = (Math.floor(Date.now() / DAY) + 1) * DAY;
+  assert.strictEqual(v.current_to, nextMidnight, '推进到明天 UTC 0 点');
+  assert.ok(v.current_to - v.current_from >= 90 * DAY, '扩到至少 90 天');
+  assert.strictEqual(v.current_to_iso, undefined, '不臆造 ISO 字段（参考只在字段已存在时同步）');
 });
 
 t('结构不对上就放弃，不构造猜测请求', () => {

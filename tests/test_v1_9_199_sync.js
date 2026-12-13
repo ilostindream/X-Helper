@@ -37,7 +37,8 @@ ok('可重放清单 = 参考 REPLAYABLE_OPS（overview + content）', () => {
 
 ok('重放只读：复用页面请求对象，删 signal，不发写操作', () => {
   const at = tap.indexOf('async function replayOne');
-  const seg = tap.slice(at, at + 600);
+  const end = tap.indexOf('async function runSync', at);
+  const seg = tap.slice(at, end > at ? end : at + 1200);
   assert.ok(seg.includes('delete init.signal'), '不复用失效 signal');
   assert.ok(/origFetch\(url, init\)/.test(seg), '复用原请求对象');
   assert.ok(!/method:\s*'POST'/.test(seg), '无写操作');

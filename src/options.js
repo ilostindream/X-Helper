@@ -2956,7 +2956,10 @@
           calc+'</div>';
       }
       const cyc=EC.cycleInfo(Date.now());
-      const model=DC.dashboard((m&&m.daily)||null,(m&&m.payouts)||null,Date.now(),cyc,m&&m.recent);
+      // v1.9.203：今日实时按参考 aggregateTodayLive 汇总逐小时回填；时区缺省用浏览器系统时区。
+      let zone=''; try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){zone='UTC';}
+      const dashOpts={zone,backfillHourly:(m&&m.backfillHourly)||[],recentHourly:(m&&m.recentHourly)||{},todayTrace:(m&&m.todayTrace)||{}};
+      const model=DC.dashboard((m&&m.daily)||null,(m&&m.payouts)||null,Date.now(),cyc,m&&m.recent,dashOpts);
       if(!model.hasData&&!model.hasPayouts){
         box.innerHTML='<div class="earn-note">'+t('还没有同步到收益数据。打开 X 的数据分析页与收益页，这里会显示累计到账、每期实发与曝光趋势；在此之前不编造任何数字。')+'</div>';return;
       }
@@ -2969,7 +2972,7 @@
       const bands=verifiedOk?EC.rpmBands(daily,pays):null;
       const fb=verifiedOk?EC.historyFallbackEst(pays):null;
       // v1.9.157：按原扩展口径用「本期计曝光窗口」估算，并给出明细
-      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,verifiedOk&&model.last7&&model.last7.perDay,m&&m.nextPayoutDate);
+      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,verifiedOk&&model.last7&&model.last7.perDay,m&&m.nextPayoutDate,m&&m.recent);
       const cv=model.cycleViews;
       const compact=n=>n==null?'—':(n>=10000?(n/10000).toFixed(1)+t('万'):Math.round(n).toLocaleString());
       let hero='<div class="dash-hero3">';

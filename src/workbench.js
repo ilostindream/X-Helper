@@ -448,9 +448,22 @@
     const fb = verifiedOk && EC ? EC.historyFallbackEst(pays) : null;
     // recent 是同一份 overview 响应里的 hourly_backfill：今日实时卡必须吃它，不能传 null。
     const recent = (meta.recent && typeof meta.recent === 'object') ? meta.recent : null;
-    const dmodel = ED.dashboard(daily, pays, Date.now(), EC ? EC.cycleInfo(Date.now()) : null, recent);
+    // v1.9.203：今日实时按参考 aggregateTodayLive 的算法——传逐小时回填 + 时区。
+    // 时区取设置项，缺省用浏览器系统时区（Intl resolvedOptions），与参考 defaultTimezone 一致。
+    let zone = (settings && typeof settings.timezone === 'string') ? settings.timezone : '';
+    const TZ = G.XAM && G.XAM.Timezone;
+    if ((!zone || zone === 'auto' || (TZ && !TZ.isValidTimezone(zone)))) {
+      try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { zone = 'UTC'; }
+    }
+    const opts = {
+      zone,
+      backfillHourly: Array.isArray(meta.backfillHourly) ? meta.backfillHourly : [],
+      recentHourly: (meta.recentHourly && typeof meta.recentHourly === 'object') ? meta.recentHourly : {},
+      todayTrace: (meta.todayTrace && typeof meta.todayTrace === 'object') ? meta.todayTrace : {},
+    };
+    const dmodel = ED.dashboard(daily, pays, Date.now(), EC ? EC.cycleInfo(Date.now()) : null, recent, opts);
     const est = ED.earningsEstimate(daily, pays, Date.now(), bands, fb,
-      verifiedOk && dmodel.last7 ? dmodel.last7.perDay : null, meta.nextPayoutDate);
+      verifiedOk && dmodel.last7 ? dmodel.last7.perDay : null, meta.nextPayoutDate, recent);
     return Object.assign({}, est, {
       verifiedOk,
       payDate: est.payDate || String(meta.nextPayoutDate || '').slice(0, 10),
@@ -1184,6 +1197,36 @@
    * 对齐参考实现：鼠标悬浮 ⓘ 即弹出，不在正文 inline 展开。full=true 时额外摊开曝光/区间明细。
    * 没有 RPM 校准（rateMid 缺失）时不编造单价，显示「—」。
    */
+  /* v1.9.203：「距下次发放内容奖励 ⓘ」悬浮明细——逐行对齐参考 view.js:871 的
+   * 「估算依据」简表（标题 + 行 + 底部说明），不是「下次收益是怎么估出来的」三步算式。
+   * 三步算式 renderEstInfo 只保留给图例「整期预估 ⓘ」，两处互不混用。 */
+  function renderEstBasis() {
+    const cyc = cycle || {};
+    const cnt = (v) => Number.isFinite(v) ? C.count(v, lang()) : '—';
+    const day = (k) => k ? String(k).slice(5).replace(/-/g, '.') : '—';
+    const head = '<div class="xwb-tip-tt">' + t('估算依据') + '</div>';
+    const rows = [];
+    // 下次发放对应区间（ne.from ～ ne.to-1，参考 fmtRange）
+    if (cyc.from && cyc.to) rows.push([t('下次发放对应'), day(cyc.from) + ' ～ ' + day(addDaysStr(cyc.to, -1))]);
+    rows.push([t('本期蓝V曝光'), cnt(cyc.impV), true]);
+    // 每千次认证曝光 = 个人单价 rateMid；没有校准则不编造，显示「—」
+    rows.push([t('每千次认证曝光'), Number.isFinite(cyc.rateMid) ? tipMoney(cyc.rateMid, 2) : '—', true]);
+    if (Number.isFinite(cyc.rateLo) && Number.isFinite(cyc.rateHi)) {
+      rows.push([t('单价区间'), tipMoney(cyc.rateLo, 2) + ' ～ ' + tipMoney(cyc.rateHi, 2)]);
+    }
+    const nS = Array.isArray(cyc.samples) ? cyc.samples.length : 0;
+    if (nS > 0) {
+      const basis = cyc.rateMode === 'partial'
+        ? t('按最近 ') + nS + t(' 期部分数据粗估')
+        : t('最近 ') + nS + t(' 次发放');
+      rows.push([t('校准依据'), basis]);
+    }
+    if (cyc.lastKey) rows.push([t('数据截至'), day(cyc.lastKey)]);
+    return head + rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' +
+      (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
+      '<div class="xwb-tip-tn">' + esc(t('估算仅供参考，以 X 实际发放为准')) + '</div>';
+  }
+
   /** 「整期预估 ⓘ」悬浮明细：逐字段移植参考扩展 renderCalc（公式 + 三步算式） */
   function renderEstInfo() {
     const cyc = cycle || {};
@@ -1390,7 +1433,7 @@
     const cycleHtml = e.daysToNext != null
       ? '<div class="xwb-cycle"><div class="xwb-cyc-row"><span>' + t('距下次发放内容奖励') + '</span><b>' + e.daysToNext + ' ' + t('天') +
         (est ? ' <span class="xwb-info" data-xwb-tip="est" tabindex="0" role="button" aria-label="' + t('估算依据') + '">ⓘ' +
-          '<span class="xwb-tip-src" hidden>' + renderEstInfo() + '</span></span>' : '') + '</b></div>' +
+          '<span class="xwb-tip-src" hidden>' + renderEstBasis() + '</span></span>' : '') + '</b></div>' +
         '<div class="xwb-segs">' + Array.from({ length: 14 }, (_, i) => '<i class="' + (i < (14 - e.daysToNext) ? 'on' : '') + '"></i>').join('') + '</div></div>'
       : '';
 

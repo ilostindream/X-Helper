@@ -24,7 +24,8 @@ ok('版本不低于 1.9.191 + 固定 key 保留', () => {
 
 ok('今日实时卡吃 hourly_backfill（meta.recent）', () => {
   assert.ok(js.includes("const recent = (meta.recent && typeof meta.recent === 'object') ? meta.recent : null"));
-  assert.ok(js.includes('ED.dashboard(daily, pays, Date.now(), EC ? EC.cycleInfo(Date.now()) : null, recent)'));
+  // v1.9.203：dashboard 增加第 6 参数 opts（时区/逐小时回填）；前缀调用仍在。
+  assert.ok(/ED\.dashboard\(daily, pays, Date\.now\(\), EC \? EC\.cycleInfo\(Date\.now\(\)\) : null, recent(, opts)?\)/.test(js));
   assert.ok(js.includes("class=\"xwb-live-card xwb-live-today xwb-live-open\""), '今日实时仍保留第一张卡');
   assert.ok(js.includes("data-v=\"7d\""), '近7天仍保留第二张卡');
 });
