@@ -1011,6 +1011,22 @@
   }
 
   /** 把弹窗 HTML 渲染到一个 fixed portal（避免被工作台卡片 overflow 裁剪） */
+  let expChartState = null;
+  function expChartTip(i) {
+    const st = expChartState; if (!st || i < 0 || i >= st.series.length) return '';
+    const v = st.series[i], prev = i > 0 ? st.series[i - 1] : null;
+    const sum = st.series.reduce((a, b) => a + b, 0);
+    const pct = sum > 0 ? (v / sum * 100).toFixed(1) + '%' : '—';
+    const chg = prev != null && prev > 0 ? ((v - prev) / prev * 100 >= 0 ? '+' : '') + Math.round((v - prev) / prev * 100) + '%' : '—';
+    const isH = st.scope === 'today';
+    const title = isH ? String(i).padStart(2, '0') + ':00 – ' + String(i + 1).padStart(2, '0') + ':00' : st.vals[i].x;
+    const row = (k, val, hl) => '<div class="xexp-tip-r"><span>' + esc(k) + '</span><b' + (hl ? ' class="hl"' : '') + '>' + esc(val) + '</b></div>';
+    return '<div class="xexp-tip-t">' + esc(title) + '</div>' +
+      row(isH ? t('该小时曝光') : t('该日曝光'), C.count(v, lang()), true) +
+      row(isH ? t('占今日实时') : t('占近7天'), pct) +
+      row(isH ? t('较上一小时') : t('较上一日'), chg) +
+      '<div class="xexp-tip-n">' + esc(t('按本地同步记录的相邻点差值推算，仅供参考')) + '</div>';
+  }
   function ensureExpPortal() {
     if (!expPortal) {
       const portal = document.createElement('div');
@@ -1030,6 +1046,26 @@
         else if (a === 'exp-page') { expState.page = C.num(v) || 1; renderExposure(); }
         else if (a === 'exp-share') shareExposure();
       });
+      portal.addEventListener('mousemove', (e) => {
+        const svg = e.target.closest && e.target.closest('.xexp-svg');
+        const tip = portal.querySelector('.xexp-tip');
+        const dot = portal.querySelector('.xexp-hover-dot');
+        if (!svg || !tip || !expChartState) { if (tip) tip.style.display = 'none'; if (dot) dot.style.display = 'none'; return; }
+        const r = svg.getBoundingClientRect();
+        const n = expChartState.series.length;
+        const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+        const i = Math.round(frac * (n - 1));
+        tip.innerHTML = expChartTip(i);
+        tip.style.display = 'block';
+        const chartBox = portal.querySelector('.xexp-chart');
+        const cr = chartBox.getBoundingClientRect();
+        let left = e.clientX - cr.left + 12;
+        if (left + 210 > cr.width) left = e.clientX - cr.left - 222;
+        tip.style.left = Math.max(4, left) + 'px';
+        tip.style.top = '-6px';
+        if (dot) { const pt = expChartState.pts[i]; dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); dot.style.display = ''; }
+      });
+      portal.addEventListener('mouseleave', () => { const tip = portal.querySelector('.xexp-tip'); if (tip) tip.style.display = 'none'; }, true);
     }
   }
 
@@ -1157,7 +1193,7 @@
     expCache = null;
     renderExposureAsync();
   }
-  function closeExposure() { expRenderSeq++; if (expPortal) { expPortal.innerHTML = ''; } }
+  function closeExposure() { expRenderSeq++; expChartState = null; if (expPortal) { expPortal.remove(); expPortal = null; } } // v1.9.228 根治关闭卡死：旧版只清 innerHTML，全屏 fixed portal 空壳仍拦截整页点击
 
   /** 分享图片：canvas 本地绘制 PNG 下载（零依赖、零请求），失败回退复制文本 */
   function shareExposure() {
@@ -1238,11 +1274,13 @@
     const grid = [pad, H / 2, H - pad].map((y) => '<line x1="' + pad + '" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#cfd9de" stroke-width="0.5"/>').join('');
     const labels = vals.map((v, i) => (i % Math.ceil(vals.length / 7) === 0 || i === vals.length - 1)
       ? '<text x="' + pts[i].x.toFixed(1) + '" y="' + (H - 1) + '" text-anchor="middle">' + esc(v.x) + '</text>' : '').join('');
-    return '<div class="xexp-chart"><div class="xexp-chart-h"><span>' + esc(chart.label) + '</span>' +
+    expChartState = { vals, series, pts, scope };
+    return '<div class="xexp-chart"><div class="xexp-tip" style="display:none"></div><div class="xexp-chart-h"><span>' + esc(chart.label) + '</span>' +
       (chart.hasData === false && !isDaily ? '<em>' + esc(t('暂无逐小时数据')) + '</em>' : '') + '</div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" class="xexp-svg">' +
       grid + '<path d="' + area + '" fill="rgba(29,155,240,.12)"/><path d="' + line + '" fill="none" stroke="#1d9bf0" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
       (peak >= 0 && max > 0 ? '<circle cx="' + pts[peak].x.toFixed(1) + '" cy="' + pts[peak].y.toFixed(1) + '" r="3" fill="#1d9bf0"/><text class="xexp-peak" x="' + pts[peak].x.toFixed(1) + '" y="' + Math.max(10, pts[peak].y - 7).toFixed(1) + '" text-anchor="middle">' + C.count(max, lang()) + '</text>' : '') +
+      '<circle class="xexp-hover-dot" r="4" fill="#fff" stroke="#1d9bf0" stroke-width="2" style="display:none"/>' +
       labels + '</svg></div>';
   }
 

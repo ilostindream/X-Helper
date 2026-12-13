@@ -1,0 +1,10 @@
+const fs=require('fs');const assert=require('assert');
+const wb=fs.readFileSync('src/workbench.js','utf8');
+const css=fs.readFileSync('src/workbench.css','utf8');
+assert(wb.includes('expChartTip'),'chart tooltip fn');
+assert(wb.includes("t('该小时曝光')")&&wb.includes("t('占今日实时')")&&wb.includes("t('较上一小时')"),'tooltip rows');
+assert(wb.includes('xexp-hover-dot'),'hover dot');
+assert(css.includes('.xexp-tip{'),'tip css');
+assert(/function closeExposure\(\) \{[^}]*expPortal\.remove\(\); expPortal = null;/.test(wb),'close removes portal shell (freeze root cause)');
+assert(!wb.includes("expPortal.innerHTML = ''; }"),'no empty-shell close left');
+console.log('v1.9.228 chart tip + close freeze ok');
