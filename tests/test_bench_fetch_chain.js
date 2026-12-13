@@ -33,6 +33,14 @@ assert.strictEqual(r.posts.length,2); assert.strictEqual(r.profile.handle,'elonm
 assert.strictEqual(r.posts[1].views,47260000);
 // 拉取链路源码断言：v1.1 秒拿 id + 时间线兜底 + 不再空 features
 const inj=fs.readFileSync(__dirname+'/../src/inject.js','utf8');
-for(const k of ['users/show.json?screen_name=','statuses/user_timeline.json?screen_name=','bmInFlight','mutQidNext(\'UserTweets\''])assert.ok(inj.includes(k),k);
+for(const k of ['users/show.json?screen_name=','statuses/user_timeline.json?','bmInFlight','mutQidNext(\'UserTweets\''])assert.ok(inj.includes(k),k);
 assert.ok(!inj.includes("features=%7B%7D"),'empty features gone');
+
+// 详情头像 + 失败保留 profile + 模板重放/fieldToggles 断言
+const wb=fs.readFileSync(__dirname+'/../src/workbench.js','utf8');
+assert.ok(wb.includes('xwb-bmava lg'),'detail avatar rendered');
+assert.ok(wb.includes('authorFollowers: C.num(tw.fc)'),'passive followers mapped');
+const bui=fs.readFileSync(__dirname+'/../src/benchmarks-ui.js','utf8');
+assert.ok(bui.includes('profile: res.profile || null'),'error path keeps profile');
+for(const k of ['mutUserTpl','usertweets_tpl_http_','fieldToggles','user_by_screen_name_http_'])assert.ok(inj.includes(k),k);
 console.log('bench fetch chain ok');

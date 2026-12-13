@@ -74,9 +74,9 @@
     }, 20000);
     pending[id] = function (res) {
       clearTimeout(timer);
-      if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status }); return; }
+      if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status, profile: res.profile || null }); return; }
       var parsed = parseTimeline(res.body, handle);
-      cb({ ok: true, posts: parsed.posts, profile: parsed.profile || res.profile || null, rateRemaining: res.rateRemaining, rateReset: res.rateReset });
+      cb({ ok: true, posts: parsed.posts, profile: Object.assign({}, res.profile || {}, parsed.profile || {}, { avatar: (parsed.profile && parsed.profile.avatar) || (res.profile && res.profile.avatar) || '', followers: (parsed.profile && parsed.profile.followers) || (res.profile && res.profile.followers) || 0, name: (parsed.profile && parsed.profile.name) || (res.profile && res.profile.name) || '' }), rateRemaining: res.rateRemaining, rateReset: res.rateReset });
     };
     post({ type: 'fetch', reqId: id, handle: handle });
   }

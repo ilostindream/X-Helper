@@ -484,12 +484,14 @@
           // v1.9.202：对齐 XGuru——记住本页自己发出的 HomeTimeline 只读查询，
           // 供「热点」每 15 分钟主动重放（不刷时间线也有热帖）。headers 只在内存，不落盘。
           const op = opName(url);
-          if ((op === 'HomeTimeline' || op === 'HomeLatestTimeline') && init && typeof init === 'object') {
+          if (op === 'HomeTimeline' || op === 'HomeLatestTimeline') {
             if (!hotTpl || op === 'HomeLatestTimeline') {
-              hotTpl = { url: String(url), init: { method: init.method || 'GET' }, op, headers: init.headers };
+              // X 可能用 Request 对象发请求（init 为空），此前模板永远抓不到、15 分钟同步从不发生
+              const method = (init && init.method) || (input && input.method) || 'GET';
+              hotTpl = { url: String(url), init: { method }, op, headers: (init && init.headers) || (input && input.headers) };
               // 脱敏落盘（只 url/method/body，无 headers/凭据），供跨刷新恢复
-              const clean = { url: String(url), init: { method: init.method || 'GET' } };
-              if (typeof init.body === 'string') clean.init.body = init.body;
+              const clean = { url: String(url), init: { method } };
+              if (init && typeof init.body === 'string') clean.init.body = init.body;
               post({ source: SRC, type: 'hot-tpl', op, tpl: clean });
             }
           }
@@ -761,7 +763,7 @@
   };
   const MUT_FALLBACK_BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
-  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutFanTpl = null, mutTwTpl = null, mutRepTpl = null;
+  let mutBearer = null, mutTpl = null, mutFolTpl = null, mutFanTpl = null, mutTwTpl = null, mutRepTpl = null, mutUserTpl = null;
   let mutQid = null, mutRateUntil = 0;
   let mutStop = false, mutScanning = false, mutScanStart = 0;
   // v1.9.82：UserTweetsAndReplies（含回复的时间线）是否可用。0 未探测 / 1 可用 / -1 不可用。
@@ -823,6 +825,7 @@
       // features —— 深度检测优先用它，省掉一份过期的内置 features。
       // v1.9.82：点过主页「回复」标签会产生 UserTweetsAndReplies，单独记模板；
       // 它的编号与 UserTweets 不同，混用必然 400。
+      if (/\/graphql\/[^/?]+\/UserByScreenName(?:\?|$)/i.test(u)) mutUserTpl = u;
       if (/\/graphql\/[^/?]+\/UserTweetsAndReplies(?:\?|$)/i.test(u)) mutRepTpl = u;
       else if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
     } catch (e) {}
@@ -2201,7 +2204,7 @@
         return { res, text };
       } finally { clearTimeout(timer); }
     };
-    let profile = null, userId = '', lastErr = '';
+    let profile = null, userId = '', lastErr = ''; const errs = []; const noteErr = (e) => { if (e && errs.indexOf(e) < 0) errs.push(e); lastErr = errs.join(' / '); };
     // ① v1.1 users/show 秒拿 id+资料：不依赖 GraphQL queryId 发现
     // （UserByScreenName 无兜底编号、首页无模板时反查必然失败，是此前空白主因）
     try {
@@ -2213,11 +2216,63 @@
           profile = { handle: j.screen_name, name: j.name || '', avatar: j.profile_image_url_https || '',
             followers: Number(j.followers_count) || 0, userId };
         }
-      } else lastErr = 'users_show_http_' + (r.res && r.res.status);
-    } catch (e) { lastErr = 'users_show_' + String((e && e.message) || e); }
+      } else noteErr('users_show_http_' + (r.res && r.res.status));
+    } catch (e) { noteErr('users_show_' + String((e && e.message) || e)); }
+    if (!userId) {
+      // users/show 已下线时走页面同款 UserByScreenName：优先原样重放捕获模板（只换 screen_name）
+      try {
+        let tpl = mutUserTpl || mutPerfTpls().UserByScreenName || '';
+        let url = '';
+        if (tpl) {
+          const u = new URL(tpl, location.origin);
+          const vars = JSON.parse(u.searchParams.get('variables') || '{}');
+          vars.screen_name = h; if (vars.withSafetyModeUserFields == null) vars.withSafetyModeUserFields = true;
+          u.searchParams.set('variables', JSON.stringify(vars)); url = u.toString();
+        } else {
+          const qid = await mutDiscoverQidOp('UserByScreenName', false);
+          if (qid) url = location.origin + '/i/api/graphql/' + qid + '/UserByScreenName?variables=' +
+            encodeURIComponent(JSON.stringify({ screen_name: h, withSafetyModeUserFields: true })) +
+            '&features=' + encodeURIComponent(JSON.stringify(mutFeatures())) +
+            '&fieldToggles=' + encodeURIComponent(JSON.stringify({ withAuxiliaryUserLabels: false }));
+        }
+        if (url) {
+          const r = await fetchText(url);
+          if (r.res && r.res.ok) {
+            const j = JSON.parse(r.text);
+            const res0 = j && j.data && j.data.user && j.data.user.result;
+            const u0 = res0 && res0.__typename === 'UserWithVisibilityResults' ? res0.user : res0;
+            if (u0) {
+              const core = u0.core || {}, leg = u0.legacy || {};
+              const sn = core.screen_name || leg.screen_name || '';
+              if (String(sn).toLowerCase() === low) {
+                userId = String(u0.rest_id || leg.id_str || '');
+                profile = { handle: sn, name: core.name || leg.name || '',
+                  avatar: (u0.avatar && u0.avatar.image_url) || leg.profile_image_url_https || '',
+                  followers: Number(leg.followers_count) || 0, userId };
+              }
+            }
+          } else noteErr('user_by_screen_name_http_' + (r.res && r.res.status));
+        }
+      } catch (e) { noteErr('user_by_screen_name_' + String((e && e.message) || e)); }
+    }
     if (!userId) userId = await mutUserIdByHandle(h);
     // ② GraphQL UserTweets（带浏览量）：候选编号逐个试，400/404 换下一个/重发现
     if (userId) {
+      // 优先原样重放页面自己的 UserTweets 模板（features/fieldToggles 全保留，只换 userId/count）
+      if (mutTwTpl) {
+        try {
+          const u = new URL(mutTwTpl, location.origin);
+          const vars = JSON.parse(u.searchParams.get('variables') || '{}');
+          vars.userId = String(userId); vars.count = 40;
+          u.searchParams.set('variables', JSON.stringify(vars));
+          const r = await fetchText(u.toString());
+          if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
+            finish({ ok: true, status: r.res.status, body: r.text, profile }); return;
+          }
+          noteErr('usertweets_tpl_http_' + (r.res && r.res.status));
+          if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
+        } catch (e) { noteErr('usertweets_tpl_' + String((e && e.message) || e)); }
+      }
       const tried = {};
       let qid = await mutDiscoverQidOp('UserTweets', false);
       for (let attempt = 0; attempt < 4 && qid && !tried[qid]; attempt++) {
@@ -2226,30 +2281,33 @@
           withQuickPromoteEligibilityTweetFields: true, withVoice: true };
         const url = location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
           encodeURIComponent(JSON.stringify(vars)) + '&features=' +
-          encodeURIComponent(JSON.stringify(mutTweetFeatures()));
+          encodeURIComponent(JSON.stringify(mutTweetFeatures())) +
+          '&fieldToggles=' + encodeURIComponent(JSON.stringify({ withArticlePlainText: false }));
         try {
           const r = await fetchText(url);
           if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
             finish({ ok: true, status: r.res.status, body: r.text, profile }); return;
           }
-          lastErr = 'usertweets_http_' + (r.res && r.res.status);
+          noteErr('usertweets_http_' + (r.res && r.res.status));
           if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
-        } catch (e) { lastErr = 'usertweets_' + String((e && e.message) || e); }
+        } catch (e) { noteErr('usertweets_' + String((e && e.message) || e)); }
         qid = mutQidNext('UserTweets', qid) || await mutDiscoverQidOp('UserTweets', true);
       }
     }
     // ③ v1.1 时间线兜底：按 screen_name 直拉，不需要 id/编号，保证秒存
+    for (const key of (userId ? ['user_id=' + encodeURIComponent(userId), 'screen_name=' + encodeURIComponent(h)] : ['screen_name=' + encodeURIComponent(h)])) {
     try {
-      const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?screen_name=' +
-        encodeURIComponent(h) + '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';
+      const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?' + key +
+        '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';
       const r = await fetchText(url);
       if (r.res && r.res.ok && r.text.length > 20) {
         const arr = JSON.parse(r.text);
         if (Array.isArray(arr) && arr.length) { finish({ ok: true, status: r.res.status, body: r.text, profile }); return; }
-        lastErr = 'timeline_empty';
-      } else lastErr = 'timeline_http_' + (r.res && r.res.status);
+        noteErr('timeline_empty');
+      } else noteErr('timeline_http_' + (r.res && r.res.status));
       if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
-    } catch (e) { lastErr = 'timeline_' + String((e && e.message) || e); }
+    } catch (e) { noteErr('timeline_' + String((e && e.message) || e)); }
+    }
     finish({ ok: false, status: 0, error: lastErr || 'fetch_failed', profile });
   }
 

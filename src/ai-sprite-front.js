@@ -215,6 +215,15 @@
    * 左侧够宽贴左、否则贴右、再不行右下角；MutationObserver 监听面板
    * style/class 变化（拖拽逐帧改 left/top）+ resize/scroll，rAF 节流重定位。 */
   let followRaf = 0, followObs = null;
+  function restoreAway() {
+    document.querySelectorAll('.xf-away').forEach((el) => el.classList.remove('xf-away'));
+  }
+  function panelVisible() {
+    const panel = $('xfPanel');
+    if (!panel || panel.hidden) return false;
+    const r = panel.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 40 && r.left < window.innerWidth - 40 && r.bottom > 40 && r.top < window.innerHeight - 40;
+  }
   function placeBesideWorkbench() {
     if (!root) return;
     const panel = $('xfPanel');
@@ -226,12 +235,12 @@
     root.classList.remove('xf-beside');
     panel.style.left = ''; panel.style.top = ''; panel.style.right = ''; panel.style.bottom = '';
     if (!wr || !wr.width) return;
-    const top = Math.round(Math.max(56, Math.min(window.innerHeight - height - 16, wr.top + 88)));
+    const top = Math.round(Math.max(12, Math.min(Math.max(12, window.innerHeight - Math.min(height, window.innerHeight - 24) - 12), wr.top + 88)));
     root.classList.add('xf-beside');
     if (wr.left >= width + 20) {
-      panel.style.left = Math.round(wr.left - width - 14) + 'px'; panel.style.top = top + 'px';
+      panel.style.left = Math.max(12, Math.round(wr.left - width - 14)) + 'px'; panel.style.top = top + 'px';
     } else if (window.innerWidth - wr.right >= width + 20) {
-      panel.style.left = Math.round(wr.right + 14) + 'px'; panel.style.top = top + 'px';
+      panel.style.left = Math.min(window.innerWidth - width - 12, Math.round(wr.right + 14)) + 'px'; panel.style.top = top + 'px';
     } else {
       panel.style.right = '16px'; panel.style.bottom = '16px';
     }
@@ -272,7 +281,8 @@
     document.body.appendChild(el);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2);
     const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    const finish = () => { try { el.remove(); } catch (e) {} done(); };
+    let finished=false; const finish = () => { if(finished) return; finished=true; try { el.remove(); } catch (e) {} done(); };
+    setTimeout(finish, 900);
     if (typeof el.animate === 'function') {
       const anim = el.animate([
         { transform: 'translate(0,0) rotate(0deg)', opacity: 1, offset: 0 },
@@ -285,7 +295,9 @@
 
   function openPanel(fromEl) {
     const panel = $('xfPanel');
-    if (!panel || !panel.hidden) return;
+    if (!panel) return;
+    if (root) root.hidden = false;
+    if (!panel.hidden) { startFollow(); requestAnimationFrame(placeBesideWorkbench); return; }
     panel.hidden = false;
     root.classList.add('is-open');
     refreshBench();
@@ -328,6 +340,7 @@
       const wrap = from && from.closest ? from.closest('.xwb-sprite-wrap') : null;
       if (wrap) wrap.classList.remove('xf-away');
       if (dockSprite) dockSprite.classList.remove('xf-hidden');
+      restoreAway();
       if (workbenchSource) {
         workbenchSource.classList.remove('xf-away');
         const sw = workbenchSource.closest ? workbenchSource.closest('.xwb-sprite-wrap') : null;
@@ -795,10 +808,12 @@
     ensureRoot();
     const src = sourceEl && sourceEl.isConnected ? sourceEl : (workbenchSource && workbenchSource.isConnected ? workbenchSource : null);
     if (src && src.isConnected) workbenchSource = src;
-    if ($('xfPanel') && !$('xfPanel').hidden) {
-      // 占位就是「送精灵回来」的入口：再点一次骑扫把飞回原位并关面板。
+    if ($('xfPanel') && !$('xfPanel').hidden && panelVisible()) {
       closePanel();
       return;
+    }
+    if ($('xfPanel') && !$('xfPanel').hidden) { // 面板开着但离屏：重新定位而不是误关
+      startFollow(); requestAnimationFrame(placeBesideWorkbench); return;
     }
     // 工作台模式下 dock 被隐藏，必须把按钮本身作为飞行起点，否则特效会被跳过。
     openPanel(src);

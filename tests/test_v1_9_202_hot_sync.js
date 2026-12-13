@@ -24,7 +24,7 @@ ok('MAIN world 捕获 HomeTimeline 模板，headers 只在内存', () => {
   assert.ok(seg.includes('HomeLatestTimeline'), '两种时间线操作');
   assert.ok(seg.includes('hotTpl ='), '内存模板变量');
   assert.ok(seg.includes('type: \'hot-tpl\''), '脱敏模板发隔离世界');
-  assert.ok(seg.includes('clean.init.method') || seg.includes('method: init.method'), '只存 method');
+  assert.ok(seg.includes('init: { method }'), '只存 method');
   assert.ok(!/chrome\.storage/.test(seg), 'MAIN 不碰 storage');
 });
 
@@ -48,11 +48,11 @@ ok('重放回执带 type done，供隔离世界收口', () => {
   assert.ok(inject.includes("source: HOT_RES, type: 'done'"), '回执 type');
 });
 
-ok('15 分钟间隔 + 仅可见 + 仅热点 Tab 触发', () => {
+ok('15 分钟间隔 + 仅可见触发（不限 Tab）', () => {
   const at = wb.indexOf('function startHotSync');
   const seg = wb.slice(at, at + 700);
   assert.ok(seg.includes("document.visibilityState !== 'visible'"), '仅可见');
-  assert.ok(seg.includes("tab !== 'hot'"), '仅热点 Tab');
+  assert.ok(!seg.includes("tab !== 'hot'"), '不限 Tab，停在其他页也同步');
   assert.ok(seg.includes('setInterval'), '定时器');
   const fn = wb.slice(wb.indexOf('function hotSyncOnce'), wb.indexOf('function startHotSync'));
   assert.ok(fn.includes('hotSyncIntervalMin'), '间隔可配');

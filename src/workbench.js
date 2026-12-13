@@ -85,6 +85,7 @@
   let hitKind = 'short';
   let hitDays = 7;
   let hitSort = 'views';
+  let myFormula = null; // {text,topics,at,days} AI 爆款公式缓存
   let lastSyncAt = 0;
 
   const TWEET_KEYS = ['id', 'id_str', 'text', 'full_text', 'authorHandle', 'authorName', 'avatar',
@@ -149,8 +150,7 @@
       '<div class="xwb-body" id="xwbBody"></div>' +
       '<div class="xwb-foot"><span class="xwb-sync xwb-sync-st" id="xwbSync"><i></i><span>' + esc(t('本地数据')) + '</span></span>' +
         '<span class="xwb-footlinks">' +
-        '<a class="xwb-foot-chip" href="https://github.com/ilostindream/X-Helper" target="_blank" rel="noopener" title="' + esc(t('开源')) + '">⎇ ' + esc(t('开源')) + '</a>' +
-        '<a class="xwb-foot-chip" href="https://x.com/intent/follow" target="_blank" rel="noopener" title="' + esc(t('关注作者')) + '">' + esc(t('关注作者')) + ' ↗</a>' +
+        '<a class="xwb-foot-chip" href="https://x.com/lostindream" target="_blank" rel="noopener" title="' + esc(t('关注作者')) + '">' + esc(t('关注作者')) + ' ↗</a>' +
         '<a class="xwb-foot-chip xwb-foot-rate" href="https://github.com/ilostindream/X-Helper" target="_blank" rel="noopener" title="' + esc(t('好评')) + '">★ ' + esc(t('好评')) + '</a>' +
         '</span>' +
       '</div>' +
@@ -287,7 +287,7 @@
       else if (a === 'bm-range') { bmRange = C.num(v) || 7; render(); }
       else if (a === 'bm-sort') { bmSort = v; render(); }
       else if (a === 'bm-list-sort') { bmListSort = v; render(); }
-      else if (a === 'bench-open') { bmDetail = v; render(); }
+      else if (a === 'bench-open') { bmDetail = v; render(); const BC0 = G.XAM && G.XAM.BenchmarksCore; const bm0 = BC0 && benchState && BC0.findBenchmark(benchState, v); if (bm0 && (!bm0.avatar || !(bm0.posts || []).length || !BC0.isCacheFresh(bm0, Date.now())) && !bmLoading[String(v).toLowerCase()]) bmFetchOne(v, true); }
       else if (a === 'bench-back') { bmDetail = ''; render(); }
       else if (a === 'bench-add') addBenchmark();
       else if (a === 'bench-add-h') addBenchmarkHandle(v);
@@ -317,6 +317,8 @@
       else if (a === 'hit-days') { hitDays = C.num(v) || 7; render(); }
       else if (a === 'hit-sort') { hitSort = v; render(); }
       else if (a === 'hit-draft') draftFromHit(v, act);
+      else if (a === 'my-formula') genMyFormula();
+      else if (a === 'topic-draft') { const W=G.XAM&&G.XAM.workbench; if(W&&W.openWriting) W.openWriting(v, act); }
       else if (a === 'exp-open') openExposure(v);
     });
     $('xwbBody').addEventListener('change', (e) => {
@@ -344,7 +346,7 @@
         if (BC && benchState && BC.ingestPassiveTweets) {
           const mapped = items.map((tw) => ({
             id: String(tw.id || ''), authorHandle: tw.authorHandle || tw.handle || '',
-            authorName: tw.authorName || tw.name || '', authorAvatar: tw.avatar || '',
+            authorName: tw.authorName || tw.name || '', authorAvatar: tw.avatar || '', authorFollowers: C.num(tw.fc), authorUserId: String(tw.uid || ''),
             text: tw.text || tw.txt || '', translatedText: tw.translatedText || '',
             views: C.num(tw.views != null ? tw.views : (tw.counts && tw.counts.view)),
             likes: C.num(tw.likes != null ? tw.likes : (tw.counts && tw.counts.like)),
@@ -503,7 +505,7 @@
       createdAt: C.num(tw.createdAt || tw.ts || metrics.created_at) || Date.now(),
       url: tw.url || (author ? 'https://x.com/' + author + '/status/' + id : '')
     });
-    if (radarItems.length > 300) radarItems = radarItems.slice(-200);
+    if (radarItems.length > 300) radarItems = C.pruneRadar(radarItems, 200, Date.now());
     scheduleHotCache();
   }
 
@@ -514,7 +516,7 @@
       hotCacheTimer = null;
       try {
         const cutoff = Date.now() - 86400000;
-        const items = radarItems.filter((x) => x.createdAt >= cutoff && x.views >= 500).slice(-120);
+        const items = C.pruneRadar(radarItems.filter((x) => x.createdAt >= cutoff && x.views >= 500), 120, Date.now());
         chrome.storage.local.set({ [HOT_CACHE_KEY]: { items, updatedAt: Date.now() } });
       } catch (e) {}
     }, 1500);
@@ -623,11 +625,11 @@
     if (hotTimer) clearInterval(hotTimer);
     hotTimer = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      if (tab !== 'hot') return;   // 只在热点 Tab 打开时同步，避免无谓请求
+      // 不限热点 Tab：停在我的/对标时也按 15 分钟节流同步，否则打开热点时池子是旧的
       hotSyncOnce(false);
     }, 30000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && tab === 'hot') hotSyncOnce(false);
+      if (document.visibilityState === 'visible') hotSyncOnce(false);
     });
   }
 
@@ -666,7 +668,7 @@
   }
 
   function loadData(cb) {
-    const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY];
+    const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, 'xam_my_formula_v1'];
     chrome.storage.local.get(keys, (r) => {
       r = r || {};
       earnings = C.buildEarnings({ data: r[EARN_KEY], meta: r[EARN_META] }, Date.now());
@@ -701,6 +703,7 @@
       } else {
         benchmarks = Array.isArray(r[BM_KEY]) ? r[BM_KEY] : [];
       }
+      myFormula = r.xam_my_formula_v1 && typeof r.xam_my_formula_v1 === 'object' ? r.xam_my_formula_v1 : myFormula;
       postArchive = r[POST_ARCHIVE_KEY] && typeof r[POST_ARCHIVE_KEY] === 'object' ? r[POST_ARCHIVE_KEY] : null;
       snaps = r[SNAP_KEY] && typeof r[SNAP_KEY] === 'object' ? r[SNAP_KEY] : {};
       const data = r[DATA_KEY] || {};
@@ -1473,16 +1476,22 @@
         '<div class="xwb-formula-grid"><div><span>' + t('高频时段') + '</span><b>' + esc(peakTxt) + '</b></div>' +
         '<div><span>' + t('平均字数') + '</span><b>' + r.avgChars + ' ' + t('字') + '</b></div>' +
         '<div><span>' + t('样本') + '</span><b>' + r.items.length + ' ' + t('条') + '</b></div></div>' +
-        '<div class="xwb-formula-note">' + t('基于时间线捕获的本人高浏览帖本地统计，不含 AI 推测') + '</div></div>';
+        (myFormula && myFormula.text ? '<div class="xwb-formula-ai">' + esc(myFormula.text) + '</div>' : '') +
+        '<div class="xwb-formula-note">' + t('基于时间线捕获的本人高浏览帖本地统计，不含 AI 推测') +
+        ' <button type="button" class="xwb-hitgo" data-act="my-formula">✦ ' + (myFormula && myFormula.text ? t('重新解读') : t('AI 解读')) + '</button></div></div>';
     }
-    const list = r.items.length
-      ? '<div class="xwb-topic-hd">' + t('近期建议选题') + '</div><div class="xwb-hitlist">' + r.items.map((x, i) =>
+    const topicsHtml = myFormula && myFormula.topics && myFormula.topics.length
+      ? '<div class="xwb-topic-hd">' + t('近期建议选题') + '</div><div class="xwb-hitlist">' + myFormula.topics.map((tp) =>
+          '<div class="xwb-hitrow"><div class="xwb-hitmain"><span class="xwb-hittext">' + esc(tp) + '</span></div>' +
+          '<button type="button" class="xwb-hitgo" data-act="topic-draft" data-v="' + esc(tp) + '">' + t('一键填入写稿') + '</button></div>').join('') + '</div>' : '';
+    const list = topicsHtml + (r.items.length
+      ? '<div class="xwb-topic-hd">' + t('近期我的爆款') + '</div><div class="xwb-hitlist">' + r.items.map((x, i) =>
           '<div class="xwb-hitrow"><b class="xwb-hitrank">' + (i + 1) + '</b>' +
           '<div class="xwb-hitmain"><a class="xwb-hittext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 56)) + '</a>' +
           '<div class="xwb-hitmeta"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + '</span>' +
           '<span>' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span></div></div>' +
           '<button type="button" class="xwb-hitgo" data-act="hit-draft" data-v="' + esc(x.id) + '">' + t('去写稿') + '</button></div>').join('') + '</div>'
-      : '<div class="xwb-empty">' + t('正常刷 X 时间线，你自己的高浏览帖会自动出现在这里') + '</div>';
+      : '<div class="xwb-empty">' + t('正常刷 X 时间线，你自己的高浏览帖会自动出现在这里') + '</div>');
     return '<div class="xwb-hits"><div class="xwb-hit-toolbar">' +
       '<div class="xwb-hits-hd">' + t('近期我的爆款') + '</div>' +
       bar(kinds, hitKind, 'hit-kind', 'is-kind') +
@@ -1768,23 +1777,21 @@
   }
 
   function renderHot() {
-    const profile = C.buildProfile(myPosts);
+    const profile = C.buildProfile(myPosts.concat(archiveHitPosts()));
     const me = account ? account.handle : '';
     // 自适应门槛：池里有高流速帖就只展示高流速（对齐参考图量级），稀疏时逐级放宽不空屏
+    const filter = settings.workbenchHotFilter || 'all';
     let r = null;
     for (const mv of [50000, 10000, 2000, 0]) {
-      r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: mv ? 10000 : 500, minVelocity: mv, excludeHandle: me });
-      if (r.items.length >= 8 || mv === 0) break;
+      r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: mv ? 10000 : 500, minVelocity: filter === 'match' ? 0 : mv, excludeHandle: me, onlyMatch: filter === 'match' });
+      if (r.items.length >= 8 || mv === 0 || filter === 'match') break;
     }
     let items = r.items;
-    const filter = settings.workbenchHotFilter || 'all';
-    if (filter === 'match') items = items.filter((x) => x.isHighMatch);
-    else if (filter === 'fast') items = items.filter((x) => x.velocity >= 10000);
+    if (filter === 'fast') items = items.filter((x) => x.velocity >= 10000);
     const filt = [['all', t('全部')], ['match', t('高匹配')], ['fast', t('高流速')]];
     const filterHtml = '<div class="xwb-subbar xwb-hotbar">' + filt.map(([k, lb]) =>
       '<button type="button" class="' + (filter === k ? 'on' : '') + '" data-act="hot-filter" data-v="' + k + '">' + esc(lb) + '</button>').join('') +
-      '<button type="button" class="xwb-hotrefresh" data-act="hot-refresh">↻ ' + t('刷新热点') + '</button></div>' +
-      '<div class="xwb-hotnote">' + (lastSyncAt ? C.ago(lastSyncAt, Date.now(), lang()) + t('更新') : t('等待捕获')) + ' · ' + t('每15分钟自动同步') + '</div>';
+      '<button type="button" class="xwb-hotrefresh" data-act="hot-refresh">↻ ' + t('刷新热点') + '</button>' + '<span class="xwb-hotnote">' + (lastSyncAt ? C.ago(lastSyncAt, Date.now(), lang()) + t('更新') : '') + '</span></div>';
     if (!items.length) {
       return filterHtml + '<div class="xwb-empty">' +
         (radarItems.length ? t('当前筛选下暂无热帖，切到「全部」看看') : t('正常刷 X 时间线，热帖会自动出现在这里（零额外请求）')) + '</div>';
@@ -1800,10 +1807,8 @@
         '<b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
         '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener" title="' + esc(x.text.slice(0, 200)) + '">' + esc((useTr ? x.translatedText : x.text).slice(0, 90)) + '</a>' +
         '<div class="xwb-rowmeta">' + ava + '<span class="xwb-rowname">' + esc(x.authorName || ('@' + x.authorHandle)) + '</span>' +
-        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 100000 ? 'hot' : x.velocity >= 10000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.count(Math.round(x.velocity), lang()) + '/h</span></em>' +
-        '<span>· ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span></div>' +
-        (tags ? '<div class="xwb-rowtags">' + tags + '</div>' : '') +
-        '<div class="xwb-rowfoot"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + '</span>' +
+        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 100000 ? 'hot' : x.velocity >= 10000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.velocityText(x.velocity) + ' · ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span></em></div>' +
+        '<div class="xwb-rowfoot"><span class="xwb-rowtags">' + tags + '</span>' +
         '<span class="xwb-rowbtns"><button type="button" class="xwb-rowbench" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '">+ ' + t('对标') + '</button>' +
         '<button type="button" data-act="draft" data-v="' + esc(x.id) + '">+ ' + t('借势写') + '</button></span></div>' +
         '</div>' + thumb + '</div>';
@@ -1848,7 +1853,8 @@
         [['views', t('曝光')], ['velocity', t('流速')]].map(([k, lb]) => '<button type="button" class="' + (bmSort === k ? 'on' : '') + '" data-act="bm-sort" data-v="' + k + '">' + lb + '</button>').join('') + '</span></div>';
       return '<div class="xwb-bmhead"><button type="button" data-act="bench-back">← ' + t('返回') + '</button><b>@' + esc(b.handle) + '</b>' +
         '<button type="button" data-act="bench-remove" data-v="' + esc(b.handle) + '">' + t('移出') + '</button></div>' +
-        '<div class="xwb-bmprofile"><b>' + esc(b.name) + '</b><span>' + esc(trackLabel(b.track)) + ' · ' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span></div>' +
+        '<div class="xwb-bmprofile">' + (b.avatar ? '<img class="xwb-bmava lg" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava lg fb">' + esc(String(b.name || b.handle || '?').slice(0, 1).toUpperCase()) + '</span>') + '<div class="xwb-bmprofile-t"><b>' + esc(b.name) + '</b><span>@' + esc(b.handle) + ' · ' + esc(trackLabel(b.track)) + ' · ' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span>' +
+        (b.lastError ? '<span class="xwb-bmerr">' + t('拉取失败') + ': ' + esc(b.lastError) + ' · ' + t('打开 TA 主页浏览一下会自动归档') + '</span>' : '') + '</div></div>' +
         (b.voiceWriteCount ? '<div class="xwb-bmsum">' + t('用 TA 风格写过') + ' ' + b.voiceWriteCount + ' ' + t('次') + '</div>' : '') + statsHtml +
         '<div class="xwb-bmdetail-h"><b>' + t('对标近期爆款') + '</b><span>' +
           '<button type="button" data-act="bm-write" data-v="' + esc(b.handle) + '">' + t('用 TA 风格写') + '</button>' +
@@ -2053,8 +2059,8 @@
   function bmApplyFetch(handle, res) {
     const BC = G.XAM && G.XAM.BenchmarksCore;
     if (!BC || !benchState) return false;
+    if (res.profile) BC.mergeBenchmarkProfile(benchState, handle, res.profile, Date.now());
     if (res.ok) {
-      if (res.profile) BC.mergeBenchmarkProfile(benchState, handle, res.profile, Date.now());
       BC.mergeBenchmarkTweets(benchState, handle, res.posts, Date.now());
       persistBench();
       return true;
@@ -2266,10 +2272,26 @@
     if (W && W.openWriting) W.openWriting(BC.buildBorrowRecipe(found.post, ins, lang()), sourceEl);
   }
 
+  function genMyFormula() {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    const r = C.buildHitPosts(hitPool(), account ? account.handle : '', Date.now(), { days: hitDays, sortBy: hitSort, kind: hitKind });
+    if (!BC || !r.items.length) { showFlash(t('暂无爆款样本')); return; }
+    const pr = BC.buildFormulaPrompt(r.items, hitDays, lang());
+    showFlash(t('正在解读爆款公式…'));
+    const W = G.XAM && G.XAM.workbench;
+    if (!W || !W.aiChat) { showFlash(t('AI 模块未就绪')); return; }
+    W.aiChat(pr.system + '\n\n' + pr.user, (ok, text) => {
+      if (!ok || !text) { showFlash(t('公式解读失败')); return; }
+      const parsed = BC.parseFormula(text);
+      myFormula = { text: parsed.formula, topics: parsed.topics, at: Date.now(), days: hitDays };
+      try { chrome.storage.local.set({ xam_my_formula_v1: myFormula }); } catch (e) {}
+      render();
+    });
+  }
   function draftFromHit(id, sourceEl) {
     const W = G.XAM && G.XAM.workbench;
     if (!W || !W.openWriting) return;
-    const tw = radarItems.find((x) => x.id === id);
+    const tw = hitPool().find((x) => String(x.id) === String(id));
     const text = tw ? t('参考我这条高浏览帖的写法，写一篇新推文：') + tw.text.slice(0, 160) : t('写一篇新推文');
     W.openWriting(text, sourceEl);
   }

@@ -32,6 +32,24 @@
     return Math.round(n).toLocaleString('zh-CN');
   }
 
+  /** 流速格式对齐参考：930.1k/h、2.2M/h（中文界面也用 k/M，不用万） */
+  function velocityText(v) {
+    const n = num(v);
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M/h';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k/h';
+    return Math.round(n) + '/h';
+  }
+  /** 热点池裁剪：按峰值流速保留头部，不按插入顺序（刷时间线灌入的低流速帖不能挤掉高流速帖） */
+  function pruneRadar(items, limit, now) {
+    const arr = (Array.isArray(items) ? items : []).slice();
+    const cap = num(limit) || 200;
+    if (arr.length <= cap) return arr;
+    const t = num(now) || Date.now();
+    const vel = (x) => Math.max(num(x && x.peakVelocity), num(x && x.views) / Math.max(0.1, (t - num(x && x.createdAt)) / 3600000));
+    arr.sort((a, b) => vel(b) - vel(a));
+    return arr.slice(0, cap);
+  }
+
   /** 相对时间：刚刚 / 3 分钟前 / 2 小时前 */
   function ago(ts, now, lang) {
     const diff = Math.max(0, num(now) - num(ts));
@@ -140,7 +158,7 @@
       const eng = num(t.likes) + num(t.reposts) + num(t.replies) + num(t.bookmarks);
       const engRate = views > 0 ? eng / views : 0;
       const kw = Array.isArray(profile.keywords) ? profile.keywords : [];
-      const text = clean(t.text).toLowerCase();
+      const text = (clean(t.text) + ' ' + clean(t.translatedText)).toLowerCase();
       const matched = kw.filter((k) => text.indexOf(String(k).toLowerCase()) >= 0);
       return Object.assign({}, t, {
         velocity, engRate, ageH,
@@ -149,32 +167,47 @@
         score: velocity + engRate * velocity * 0.1 + (matched.length ? velocity * 0.05 : 0)
       });
     }).filter(Boolean);
-    scored.sort((a, b) => b.velocity - a.velocity || b.score - a.score);
+    const pool = o.onlyMatch ? scored.filter((x) => x.isHighMatch) : scored;
+    pool.sort((a, b) => b.velocity - a.velocity || b.score - a.score);
     const perAuthor = {}, picked = [];
-    for (const x of scored) {
+    for (const x of pool) {
       const h = clean(x.authorHandle).toLowerCase();
       perAuthor[h] = (perAuthor[h] || 0) + 1;
       if (perAuthor[h] > 2) continue;
       picked.push(x);
       if (picked.length >= limit) break;
     }
-    return { items: picked, total: scored.length };
+    return { items: picked, total: pool.length };
   }
 
-  /** 从自己的推文提取主题画像（用于高匹配判定） */
+  /** 从自己的推文提取主题画像（用于高匹配判定）：英文词 + 中文二/三字词组 */
   function buildProfile(myPosts) {
-    const stop = new Set(['这个', '那个', '我们', '就是', '不是', '可以', '一个', 'the', 'and', 'for', 'that', 'with', 'this', 'you', 'are', 'http', 'https', 'com']);
+    const stop = new Set(['这个','那个','我们','你们','他们','就是','不是','可以','一个','没有','什么','怎么','因为','所以','但是','如果','已经','还是','自己','时候','真的','觉得','知道','现在','今天','the','and','for','that','with','this','you','are','http','https','com','www']);
+    const stopChar = '的了是我在和与就都而及或一个没有不也把被让给对从到为以于之这那有要会能可';
     const freq = new Map();
+    const add = (w, weight) => { if (w && !stop.has(w)) freq.set(w, (freq.get(w) || 0) + (weight || 1)); };
     (Array.isArray(myPosts) ? myPosts : []).forEach((p) => {
-      const text = clean(p.text).toLowerCase();
-      const words = text.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2 && !stop.has(w));
-      words.forEach((w) => freq.set(w, (freq.get(w) || 0) + 1));
+      const text = clean(p && (p.text || p.txt)).toLowerCase();
+      if (!text) return;
+      (text.match(/#[^\s#]+/g) || []).forEach((h) => add(h.slice(1), 3));
+      (text.match(/[a-z][a-z0-9_+-]{1,}/g) || []).forEach((w) => add(w));
+      const runs = text.match(/[\u4e00-\u9fff]+/g) || [];
+      runs.forEach((run) => {
+        for (let n = 2; n <= 3; n++) {
+          for (let i = 0; i + n <= run.length; i++) {
+            const w = run.slice(i, i + n);
+            if ([...w].some((c) => stopChar.indexOf(c) >= 0)) continue;
+            add(w, n === 3 ? 1.2 : 1);
+          }
+        }
+      });
     });
-    const keywords = Array.from(freq.entries())
-      .filter((e) => e[1] >= 2)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 20)
-      .map((e) => e[0]);
+    const posts = Array.isArray(myPosts) ? myPosts.length : 0;
+    const minFreq = posts >= 5 ? 2 : 1;
+    let keywords = Array.from(freq.entries()).filter((e) => e[1] >= minFreq)
+      .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 40).map((e) => e[0]);
+    // 去掉被更长词包含的短词，减少误匹配
+    keywords = keywords.filter((k, i) => !keywords.some((o, j) => j !== i && o.length > k.length && o.indexOf(k) >= 0)).slice(0, 30);
     return { keywords, lang: 'zh' };
   }
 
@@ -312,7 +345,7 @@
   }
 
   const api = {
-    num, clean, money, count, ago, dayLabel, buildAccount, buildPayoutBars, buildHitPosts,
+    num, clean, money, count, velocityText, pruneRadar, ago, dayLabel, buildAccount, buildPayoutBars, buildHitPosts,
     buildEarnings, buildRadar, buildProfile, buildBenchmarks, candidatesFromAuthors
   };
   root.XAM = root.XAM || {};

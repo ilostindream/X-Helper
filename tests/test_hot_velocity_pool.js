@@ -1,0 +1,14 @@
+const fs=require('fs');const assert=require('assert');
+const C=require('../src/workbench-core.js');
+assert.strictEqual(C.velocityText(930100),'930.1k/h');
+assert.strictEqual(C.velocityText(2200000),'2.2M/h');
+const now=Date.now();
+const items=Array.from({length:300},(_,i)=>({id:i,views:0,peakVelocity:i,createdAt:now-3600000}));
+const r=C.pruneRadar(items,200,now);
+assert.strictEqual(r.length,200);assert.strictEqual(r[0].peakVelocity,299);assert.strictEqual(r[199].peakVelocity,100);
+const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8'),inj=fs.readFileSync('src/inject.js','utf8');
+assert(wb.includes('C.pruneRadar(radarItems, 200'));assert(wb.includes('C.velocityText(x.velocity)'));
+assert(!wb.includes("if (tab !== 'hot') return;   // 只在热点"));
+assert(css.includes('border-bottom:1px solid #eff3f4'));
+assert(inj.includes('input && input.method'));
+console.log('hot velocity pool ok');
