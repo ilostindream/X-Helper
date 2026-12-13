@@ -1006,9 +1006,10 @@
     if (!qid) return '';
     const lookup = async (queryId) => {
       if (!queryId) return '';
-      const vars = { screen_name: handle };
+      const vars = { screen_name: handle, withSafetyModeUserFields: true };
       const url = location.origin + '/i/api/graphql/' + queryId + '/UserByScreenName?variables=' +
-        encodeURIComponent(JSON.stringify(vars)) + '&features=%7B%7D';
+        encodeURIComponent(JSON.stringify(vars)) + '&features=' +
+        encodeURIComponent(JSON.stringify(mutFeatures()));
       try {
         const r = await origFetch(url, { credentials: 'include', headers: mutHeaders() });
         if (!r.ok) return '';
@@ -2182,52 +2183,74 @@
   });
   const bmPost = (data) => { try { window.postMessage(Object.assign({ source: BM_RES }, data), location.origin); } catch (e) {} };
 
+  const bmInFlight = {};
   async function bmFetchUserTweets(reqId, handle) {
     const done = (data) => bmPost(Object.assign({ type: 'fetchResult', reqId }, data));
     const h = String(handle || '').replace(/^@+/, '').trim();
     if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) { done({ ok: false, error: 'bad_handle' }); return; }
-    const userId = await mutUserIdByHandle(h);
-    if (!userId) { done({ ok: false, error: 'user_lookup_failed' }); return; }
-    const makeUrl = async (force) => {
-      const qid = await mutDiscoverQidOp('UserTweets', !!force);
-      if (!qid) return '';
-      const vars = { userId: String(userId), count: 40, includePromotedContent: true,
-        withQuickPromoteEligibilityTweetFields: true, withVoice: true };
-      return location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
-        encodeURIComponent(JSON.stringify(vars)) + '&features=' +
-        encodeURIComponent(JSON.stringify(mutTweetFeatures()));
-    };
-    let url = await makeUrl(false);
-    if (!url) { done({ ok: false, error: 'query_discovery_failed' }); return; }
-    const fetchOnce = async (target) => {
+    const low = h.toLowerCase();
+    if (bmInFlight[low]) { bmInFlight[low].push(done); return; }
+    const waiters = [done]; bmInFlight[low] = waiters;
+    const finish = (data) => { delete bmInFlight[low]; waiters.forEach((fn) => { try { fn(data); } catch (e) {} }); };
+    const fetchText = async (target) => {
       const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
       try {
         const res = await origFetch(target, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
-        const text = res && res.ok ? await res.text() : '';
+        const text = res ? await res.text() : '';
         return { res, text };
       } finally { clearTimeout(timer); }
     };
+    let profile = null, userId = '', lastErr = '';
+    // ① v1.1 users/show 秒拿 id+资料：不依赖 GraphQL queryId 发现
+    // （UserByScreenName 无兜底编号、首页无模板时反查必然失败，是此前空白主因）
     try {
-      let result = await fetchOnce(url);
-      if (result.res && (result.res.status === 400 || result.res.status === 404)) {
-        url = await makeUrl(true);
-        if (url) result = await fetchOnce(url);
+      const r = await fetchText(location.origin + '/i/api/1.1/users/show.json?screen_name=' + encodeURIComponent(h));
+      if (r.res && r.res.ok) {
+        const j = JSON.parse(r.text);
+        if (j && String(j.screen_name || '').toLowerCase() === low) {
+          userId = String(j.id_str || j.id || '');
+          profile = { handle: j.screen_name, name: j.name || '', avatar: j.profile_image_url_https || '',
+            followers: Number(j.followers_count) || 0, userId };
+        }
+      } else lastErr = 'users_show_http_' + (r.res && r.res.status);
+    } catch (e) { lastErr = 'users_show_' + String((e && e.message) || e); }
+    if (!userId) userId = await mutUserIdByHandle(h);
+    // ② GraphQL UserTweets（带浏览量）：候选编号逐个试，400/404 换下一个/重发现
+    if (userId) {
+      const tried = {};
+      let qid = await mutDiscoverQidOp('UserTweets', false);
+      for (let attempt = 0; attempt < 4 && qid && !tried[qid]; attempt++) {
+        tried[qid] = 1;
+        const vars = { userId: String(userId), count: 40, includePromotedContent: true,
+          withQuickPromoteEligibilityTweetFields: true, withVoice: true };
+        const url = location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
+          encodeURIComponent(JSON.stringify(vars)) + '&features=' +
+          encodeURIComponent(JSON.stringify(mutTweetFeatures()));
+        try {
+          const r = await fetchText(url);
+          if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
+            finish({ ok: true, status: r.res.status, body: r.text, profile }); return;
+          }
+          lastErr = 'usertweets_http_' + (r.res && r.res.status);
+          if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
+        } catch (e) { lastErr = 'usertweets_' + String((e && e.message) || e); }
+        qid = mutQidNext('UserTweets', qid) || await mutDiscoverQidOp('UserTweets', true);
       }
-      const res = result.res;
-      let rateRemaining = null, rateReset = null;
-      try {
-        const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
-        if (Number.isFinite(rr)) rateReset = rr;
-        const rem = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
-        if (Number.isFinite(rem)) rateRemaining = rem;
-      } catch (e) {}
-      const text = result.text || '';
-      done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0,
-        error: res && !res.ok ? ('http_' + res.status) : '', body: text, rateRemaining, rateReset });
-    } catch (e) {
-      done({ ok: false, status: 0, error: String((e && e.message) || e) });
     }
+    // ③ v1.1 时间线兜底：按 screen_name 直拉，不需要 id/编号，保证秒存
+    try {
+      const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?screen_name=' +
+        encodeURIComponent(h) + '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';
+      const r = await fetchText(url);
+      if (r.res && r.res.ok && r.text.length > 20) {
+        const arr = JSON.parse(r.text);
+        if (Array.isArray(arr) && arr.length) { finish({ ok: true, status: r.res.status, body: r.text, profile }); return; }
+        lastErr = 'timeline_empty';
+      } else lastErr = 'timeline_http_' + (r.res && r.res.status);
+      if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
+    } catch (e) { lastErr = 'timeline_' + String((e && e.message) || e); }
+    finish({ ok: false, status: 0, error: lastErr || 'fetch_failed', profile });
   }
 
   // 让 ISOLATED 侧能读到自己的数字 id（用于 Following 查询），由 content.js 检测登录后写入

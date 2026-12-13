@@ -46,6 +46,7 @@
   let muteOpen = false;
   let paramsChanged = false;
   let workbenchSource = null;
+  let draftCache = {}; let generatedKey = '';
   let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
 
   function $(id) { return document.getElementById(id); }
@@ -144,6 +145,7 @@
       '<button type="button" id="xfTempBench" data-xf-avatar="bench">+ ' + t('临时 @账号') + '</button></div>' +
       '<div class="xf-persona-list" id="xfPersonaList">' + personaAvatars() + '</div>' +
       '<div class="xf-bench-info" id="xfBenchInfo" hidden></div>' +
+      '<div class="xf-quick-bench" id="xfQuickBench" hidden><input id="xfQuickHandle" maxlength="40" placeholder="' + t('输入 @handle，临时加为分身') + '"><button type="button" id="xfQuickAdd">' + t('添加并选用') + '</button></div>' +
       '<div class="xf-styles" id="xfStyles">' + styleButtons() + '</div>' +
       '<label class="xf-input-wrap xf-topic"><span>' + t('创作选题') + '<em>' + t('必填') + '</em></span>' +
       '<textarea id="xfInput" rows="2" maxlength="8000" placeholder="' + t('输入你想写的主题，如：GPT-6.3 发布、新产品上线') + '"></textarea></label>' +
@@ -159,6 +161,7 @@
       '<span class="xf-persona-act">' + t(personaOpen ? '收起' : '配置') + '</span></button>' +
       '<div class="xf-persona-drawer" id="xfPersonaDrawer"' + (personaOpen ? '' : ' hidden') + '>' +
       '<textarea id="xfPersona" rows="3" maxlength="600" placeholder="' + t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…') + '"></textarea>' +
+      '<div class="xf-engine-row" aria-hidden="true"><span>' + (C.ENGINE_MASCOT_SVGS.grok || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.pro || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.custom || '') + '</span><span class="xf-mini">' + (C.MASCOT_MINI_SVG || '') + '</span></div>' +
       '<div class="xf-sub-label">' + t('任务类型') + '<span>' + t('结果只写回草稿') + '</span></div>' +
       '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div>' +
       '<div class="xf-persona-foot"><button type="button" id="xfPersonaClear">' + t('清空') + '</button>' +
@@ -208,23 +211,53 @@
     catch (e) { return false; }
   }
 
-  /** v1.9.182：写作面板放到工作台左侧，和参考图一样给精灵留出飞行路径；窄屏回退原位。 */
+  /** v1.9.231：工作台紧靠面板左侧并随面板移动跟随（原版机制自写）：
+   * 左侧够宽贴左、否则贴右、再不行右下角；MutationObserver 监听面板
+   * style/class 变化（拖拽逐帧改 left/top）+ resize/scroll，rAF 节流重定位。 */
+  let followRaf = 0, followObs = null;
   function placeBesideWorkbench() {
     if (!root) return;
     const panel = $('xfPanel');
     const wb = document.getElementById('xam-workbench-root');
+    if (!panel || panel.hidden) return;
+    const width = Math.min(364, Math.max(240, window.innerWidth - 24));
+    const height = panel.offsetHeight || Math.min(panel.scrollHeight || 520, window.innerHeight - 24);
+    const wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null;
     root.classList.remove('xf-beside');
-    if (panel) { panel.style.left = ''; panel.style.top = ''; }
-    if (!panel || !wb || wb.hidden) return;
-    const wr = wb.getBoundingClientRect();
-    const width = panel.offsetWidth || 364;
-    if (wr.left < width + 36) return; // 左侧空间不足，保留原位避免遮挡
-    const height = Math.min(panel.scrollHeight || 520, window.innerHeight - 24);
-    const left = Math.max(8, Math.round(wr.left - width - 14));
-    const top = Math.max(8, Math.round(Math.min(wr.top, window.innerHeight - height - 12)));
+    panel.style.left = ''; panel.style.top = ''; panel.style.right = ''; panel.style.bottom = '';
+    if (!wr || !wr.width) return;
+    const top = Math.round(Math.max(56, Math.min(window.innerHeight - height - 16, wr.top + 88)));
     root.classList.add('xf-beside');
-    panel.style.left = left + 'px';
-    panel.style.top = top + 'px';
+    if (wr.left >= width + 20) {
+      panel.style.left = Math.round(wr.left - width - 14) + 'px'; panel.style.top = top + 'px';
+    } else if (window.innerWidth - wr.right >= width + 20) {
+      panel.style.left = Math.round(wr.right + 14) + 'px'; panel.style.top = top + 'px';
+    } else {
+      panel.style.right = '16px'; panel.style.bottom = '16px';
+    }
+  }
+  function scheduleFollow() {
+    if (followRaf) return;
+    followRaf = requestAnimationFrame(() => { followRaf = 0; placeBesideWorkbench(); });
+  }
+  function startFollow() {
+    stopFollow();
+    const wb = document.getElementById('xam-workbench-root');
+    if (wb && typeof MutationObserver === 'function') {
+      followObs = new MutationObserver(scheduleFollow);
+      followObs.observe(wb, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+      const card = wb.querySelector('.xwb-card');
+      if (card) followObs.observe(card, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    }
+    window.addEventListener('resize', scheduleFollow);
+    window.addEventListener('scroll', scheduleFollow, true);
+    scheduleFollow();
+  }
+  function stopFollow() {
+    if (followObs) { followObs.disconnect(); followObs = null; }
+    window.removeEventListener('resize', scheduleFollow);
+    window.removeEventListener('scroll', scheduleFollow, true);
+    if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
   }
 
   function flyBetween(from, to, done) {
@@ -257,7 +290,7 @@
     root.classList.add('is-open');
     refreshBench();
     const fromWorkbench = !!(fromEl && fromEl.closest && fromEl.closest('#xam-workbench-root, .xwb-root'));
-    if (fromWorkbench) placeBesideWorkbench();
+    if (fromWorkbench) startFollow();
     const dockSprite = $('xfDock') && $('xfDock').querySelector('.xf-dock-sprite');
     const from = fromEl || dockSprite;
     const to = $('xfMascot');
@@ -281,6 +314,7 @@
   function closePanel() {
     const panel = $('xfPanel');
     if (!panel || panel.hidden) return;
+    stopFollow();
     const from = $('xfMascot');
     const dockSprite = $('xfDock') && $('xfDock').querySelector('.xf-dock-sprite');
     const dockVisible = dockSprite && dockSprite.getBoundingClientRect().width > 0;
@@ -328,11 +362,30 @@
     if (drafts.length) markParamsChanged(t(labels[activeTask]));
   }
 
+  function cacheKey() {
+    const voice = benchVoice.mode === 'benchmark' ? benchVoice.handle.toLowerCase() : '';
+    const topic = (($('xfInput') || {}).value || '').replace(/\s+/g, ' ').trim();
+    return activeTask + '|' + voice + '|' + activeStyle + '|' + topic;
+  }
+  function stashDrafts() {
+    if (drafts.length && generatedKey) draftCache[generatedKey] = drafts.slice();
+  }
+  function restoreCached() {
+    const hit = draftCache[cacheKey()];
+    if (hit && hit.length) {
+      drafts = hit.slice(); draftIndex = 0; generatedKey = cacheKey();
+      renderDrafts(); clearParamsChanged();
+      setStatus(t('已恢复该分身/风格的草稿，切换保留不丢失'));
+      return true;
+    }
+    return false;
+  }
   function chooseStyle(id) {
+    stashDrafts();
     activeStyle = STYLE_IDS.indexOf(id) >= 0 ? id : 'default';
     const box = $('xfStyles');
     if (box) box.innerHTML = styleButtons();
-    if (drafts.length) markParamsChanged(t(STYLE_LABELS[activeStyle]));
+    if (drafts.length && !restoreCached()) markParamsChanged(t(STYLE_LABELS[activeStyle]));
   }
 
   function benchInfoHtml() {
@@ -343,6 +396,13 @@
     return '<span>' + t('参考样本') + ' ' + samples + ' ' + t('条') + ' · ' + t(card ? '风格卡已提炼' : '风格卡未提炼') + '</span>' +
       '<button type="button" id="xfStyleCard">' + t(card ? '重新提炼风格卡' : '提炼风格卡') + '</button>';
   }
+  function refreshHeadline() {
+    const h = $('xfHeadline'); if (!h) return;
+    const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+    h.textContent = b
+      ? t('用「') + (b.name || b.handle) + t('」的近期风格直接写一条：')
+      : t('主人想写什么？填个选题，小精灵来起笔：');
+  }
   function refreshBench() {
     const BX = G.XAM && G.XAM.benchmarks;
     if (!BX || !BX.loadState) return;
@@ -351,6 +411,7 @@
       const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
       const info = $('xfBenchInfo');
       if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
+      refreshHeadline();
     });
   }
   function bindStyleCard() {
@@ -379,14 +440,14 @@
       const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
       const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
       const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
-      if (drafts.length) markParamsChanged('@' + handle);
+      refreshHeadline();
+      stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged('@' + handle);
       return;
     }
     if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice); const info = $('xfBenchInfo'); if (info) info.hidden = true; }
     if (id === 'bench') {
-      const wb = document.getElementById('xam-workbench-root');
-      const tab = wb && wb.querySelector('[data-tab="bench"]');
-      if (tab) { tab.click(); if (wb.scrollIntoView) wb.scrollIntoView({ block: 'nearest' }); }
+      const row = $('xfQuickBench');
+      if (row) { row.hidden = !row.hidden; if (!row.hidden) { const inp = $('xfQuickHandle'); if (inp) inp.focus(); } }
       return;
     }
     const preset = Object.prototype.hasOwnProperty.call(PERSONA_PRESETS, id) ? t(PERSONA_PRESETS[id]) : '';
@@ -559,7 +620,9 @@
       setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true);
       return;
     }
+    stashDrafts();
     drafts = C.splitDrafts(res.text, 3);
+    generatedKey = cacheKey(); draftCache[generatedKey] = drafts.slice();
     if (!drafts.length) {
       if (empty) empty.hidden = false;
       setStatus(t('生成结果为空，请再试一次'), true);
@@ -675,6 +738,20 @@
     $('xfPersonaList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-xf-avatar]');
       if (b) chooseAvatar(b.dataset.xfAvatar);
+    });
+    const quickAdd = $('xfQuickAdd');
+    if (quickAdd) quickAdd.addEventListener('click', () => {
+      const inp = $('xfQuickHandle');
+      const handle = String((inp && inp.value) || '').replace(/^@+/, '').trim();
+      if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) { setStatus(t('handle 格式不对'), true); return; }
+      const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
+      if (!BX || !BC || !benchState) { setStatus(t('对标数据未就绪，先打开对标页'), true); return; }
+      if (!benchList.some((b) => String(b.handle).toLowerCase() === handle.toLowerCase())) {
+        BC.addBenchmark(benchState, { handle: handle });
+        BX.saveState(benchState, () => { refreshBench(); chooseAvatar('bm:' + handle); });
+      } else chooseAvatar('bm:' + handle);
+      const row = $('xfQuickBench'); if (row) row.hidden = true;
+      setStatus(t('已加为分身，样本拉取中…'));
     });
     const tempBench = $('xfTempBench');
     if (tempBench) tempBench.addEventListener('click', () => chooseAvatar('bench'));

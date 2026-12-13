@@ -75,15 +75,15 @@
     pending[id] = function (res) {
       clearTimeout(timer);
       if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status }); return; }
-      var parsed = parseTimeline(res.body);
-      cb({ ok: true, posts: parsed.posts, profile: parsed.profile, rateRemaining: res.rateRemaining, rateReset: res.rateReset });
+      var parsed = parseTimeline(res.body, handle);
+      cb({ ok: true, posts: parsed.posts, profile: parsed.profile || res.profile || null, rateRemaining: res.rateRemaining, rateReset: res.rateReset });
     };
     post({ type: 'fetch', reqId: id, handle: handle });
   }
 
   /* 解析 X UserTweets GraphQL 响应：递归找带 full_text + views 的 tweet 节点。
    * 只取原文/计数/时间/媒体类型，不读关系字段、不碰任何凭据。 */
-  function parseTimeline(body) {
+  function parseTimeline(body, wantHandle) {
     var json;
     try { json = JSON.parse(body); } catch (e) { return { posts: [], profile: null }; }
     var out = [];
@@ -109,9 +109,10 @@
           var u = legacy.user || (node.core && node.core.user_results && node.core.user_results.result) || {};
           var uLegacy = u.legacy || u;
           var uCore = u.core || {};
-          if (!profile && (uLegacy.screen_name || uCore.screen_name)) {
+          var sn = String(uLegacy.screen_name || uCore.screen_name || '');
+          if (sn && (!profile || (wantHandle && sn.toLowerCase() === String(wantHandle).toLowerCase() && String(profile.handle).toLowerCase() !== sn.toLowerCase()))) {
             profile = {
-              handle: uLegacy.screen_name || uCore.screen_name || '',
+              handle: sn,
               name: uLegacy.name || uCore.name || '',
               avatar: uLegacy.profile_image_url_https || (u.avatar && u.avatar.image_url) || '',
               followers: Number(uLegacy.followers_count) || 0,
@@ -122,6 +123,7 @@
           var vc = legacy.views && legacy.views.count;
           if (vc == null && node.views && node.views.count != null) vc = node.views.count;
           if (vc == null && node.view_count != null) vc = node.view_count;
+          if (vc == null && legacy.ext_views && legacy.ext_views.count != null) vc = legacy.ext_views.count;
           if (vc != null) views = Number(vc) || 0;
           var ents = legacy.entities || {};
           var media = (ents.media && ents.media.length) ? 'photo' : 'none';
@@ -144,12 +146,17 @@
             bookmarks: Number(legacy.bookmark_count) || 0,
             media: media,
             isReply: isReply,
-            isRetweet: isRt,
+            isRetweet: isRt || !!legacy.retweeted_status,
+            authorHandle: sn,
+            authorName: uLegacy.name || uCore.name || '',
+            authorAvatar: uLegacy.profile_image_url_https || (u.avatar && u.avatar.image_url) || '',
+            authorFollowers: Number(uLegacy.followers_count) || 0,
+            authorUserId: String(u.rest_id || uLegacy.id_str || u.id_str || ''),
           });
         }
       }
       for (var k in node) {
-        if (k === 'legacy' || k === 'user' || k === 'entities') continue;
+        if (k === 'legacy' || k === 'user' || k === 'entities' || k === 'retweeted_status' || k === 'quoted_status') continue;
         walk(node[k], depth + 1);
       }
     }

@@ -2557,6 +2557,19 @@
   (function initLicensePanel() {
     const statusEl = $('licStatus');
     if (!statusEl || !LIC()) return;
+    // v1.9.231：Pro 权益精灵三件套 + Pro Mini 接到注册许可区（此前只定义未生效）
+    try {
+      const SP = window.XAM && window.XAM.aiSpriteCore;
+      if (SP && !document.getElementById('licPerks')) {
+        const row = document.createElement('div');
+        row.id = 'licPerks'; row.className = 'lic-perks';
+        row.innerHTML = '<span class="lic-perk">' + (SP.PERK_MASCOT_SVGS.sync || '') + t('云同步') + '</span>' +
+          '<span class="lic-perk">' + (SP.PERK_MASCOT_SVGS.wand || '') + t('AI 棒') + '</span>' +
+          '<span class="lic-perk">' + (SP.PERK_MASCOT_SVGS.pack || '') + t('分身包') + '</span>' +
+          '<span class="lic-perk">' + (SP.PRO_MASCOT_MINI_SVG || '') + 'Pro</span>';
+        statusEl.parentNode.insertBefore(row, statusEl);
+      }
+    } catch (e) {}
     function renderLic() {
       const st = LIC().state();
       let text, cls = 'is-info';

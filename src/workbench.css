@@ -547,3 +547,5 @@ img.xwb-bmava{object-fit:cover;background:#eff3f4}
 .xwb-bmcard-h{display:flex;justify-content:space-between;align-items:center}
 .xwb-bmcard-h span{display:flex;gap:10px}
 .xwb-bmcard-note{margin-top:7px;font-size:10px;color:#536471}
+.xwb-scholar{display:inline-flex;vertical-align:-6px}
+.xwb-scholar svg{width:26px;height:24px;display:block}

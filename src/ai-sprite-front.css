@@ -222,3 +222,10 @@
 .xf-bench-info{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#536471;padding:6px 2px}
 .xf-bench-info button{border:1px solid #cfd9de;background:#eff6fc;color:#1d9bf0;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer}
 .xf-style-card.xf-st-follow .xf-style-ic{color:#7c3aed}
+.xf-quick-bench{display:flex;gap:6px;margin:6px 0}
+.xf-quick-bench[hidden]{display:none}
+.xf-quick-bench input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--xf-line);border-radius:10px;background:var(--xf-soft);color:var(--xf-fg)}
+.xf-quick-bench button{padding:7px 12px;border:0;border-radius:10px;background:var(--xf-blue);color:#fff;cursor:pointer}
+.xf-engine-row{display:flex;gap:10px;align-items:flex-end;padding:4px 2px}
+.xf-engine-row svg{width:34px;height:32px;display:block}
+.xf-engine-row .xf-mini svg{width:22px;height:20px}

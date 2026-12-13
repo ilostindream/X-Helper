@@ -1469,7 +1469,7 @@
       const peakTxt = r.peakHour != null && r.peakCount > 0
         ? String(r.peakHour).padStart(2, '0') + ':00–' + String((r.peakHour + 1) % 24).padStart(2, '0') + ':00'
         : '—';
-      formula = '<div class="xwb-formula"><div class="xwb-formula-hd">🎯 ' + t('爆款公式解读') + '<span>' + t('本地统计') + '</span></div>' +
+      formula = '<div class="xwb-formula"><div class="xwb-formula-hd"><span class="xwb-scholar" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span> ' + t('爆款公式解读') + '<span>' + t('本地统计') + '</span></div>' +
         '<div class="xwb-formula-grid"><div><span>' + t('高频时段') + '</span><b>' + esc(peakTxt) + '</b></div>' +
         '<div><span>' + t('平均字数') + '</span><b>' + r.avgChars + ' ' + t('字') + '</b></div>' +
         '<div><span>' + t('样本') + '</span><b>' + r.items.length + ' ' + t('条') + '</b></div></div>' +
@@ -1853,7 +1853,7 @@
         '<div class="xwb-bmdetail-h"><b>' + t('对标近期爆款') + '</b><span>' +
           '<button type="button" data-act="bm-write" data-v="' + esc(b.handle) + '">' + t('用 TA 风格写') + '</button>' +
           '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '">✦ ' + (card ? t('重新提炼风格卡') : t('提炼风格卡')) + '</button></span></div>' +
-        '<div class="xwb-bmformula"><div class="xwb-bmformula-h"><b>🎓 ' + t('爆款公式解读') + '</b>' +
+        '<div class="xwb-bmformula"><div class="xwb-bmformula-h"><b><span class="xwb-scholar" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span> ' + t('爆款公式解读') + '</b>' +
           '<button type="button" data-act="bm-formula" data-v="' + esc(b.handle) + '">✦ ' + (b.formula && b.formula.text ? t('重新解读') : t('AI 解读')) + '</button></div>' +
           (summary ? '<p>' + esc(summary) + '</p>' : '') +
           (b.formula && b.formula.text ? '<p class="xwb-bmformula-t">' + esc(b.formula.text) + '</p>' +
