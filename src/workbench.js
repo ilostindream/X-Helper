@@ -36,11 +36,12 @@
     me: svg('<path d="M4 20h16"/><path d="M7 20V11M12 20V5M17 20v-6"/>'),
     hot: svg('<path d="M12 3c1 3.5 4 5.5 4 9a4 4 0 0 1-8 0c0-1.6.6-2.7 1.6-3.7.2 1.6 1 2.3 1.8 2.3C12.6 9.5 11 7 12 3z"/>'),
     bench: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'),
-    share: svg('<path d="M12 15V3M12 3 8 7M12 3l4 4"/><path d="M5 13v7h14v-7"/>'),
-    reply: svg('<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.6-.3-3.7-.9L4 19l1-4.2a7.5 7.5 0 1 1 15-3.3z"/><path d="m9 11.6 2.1 2.1 4-4.2"/>'),
+    share: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    reply: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M9 12l2 2 4-4"/></svg>',
     // 立即同步：对齐参考 ICONS.sync（双弧双箭头循环图标，viewBox 24、stroke 1.9）
     refresh: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
-    setup: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4h-.2a1.7 1.7 0 0 0-1.6 1z"/>'),
+    setup: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+    collapse: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
     // X 官方认证徽标（蓝色勾盾，与 X 页面一致）
     verified: '<svg viewBox="0 0 22 22" aria-hidden="true"><path fill="#1d9bf0" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/><path fill="#fff" d="M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>'
   };
@@ -100,7 +101,7 @@
       '<div class="xwb-head" id="xwbHead">' +
         '<div class="xwb-id"><div class="xwb-ava" id="xwbAva">@</div>' +
         '<div class="xwb-idmeta"><b id="xwbName">…</b>' +
-        '<span class="xwb-nameline" id="xwbVbadge" title="' + t('认证账号') + '" aria-label="' + t('认证账号') + '" hidden>' + IC.verified + t('认证账号') + '</span></div></div>' +
+        '<span class="xwb-nameline" id="xwbVbadge" title="' + t('认证账号') + '" aria-label="' + t('认证账号') + '" hidden>' + IC.verified + '<span>' + t('认证账号') + '</span></span></div></div>' +
         '<div class="xwb-tools">' +
           '<button type="button" class="xwb-ico share" id="xwbShare" title="' + t('复制工作台摘要') + '" aria-label="' + t('复制工作台摘要') + '">' + IC.share + '</button>' +
           '<button type="button" class="xwb-ico xwb-reply-btn" id="xwbReply" data-xwb-tip="1" title="' + t('评论区巡检 · 批量起草回复') + '" aria-label="' + t('评论区巡检 · 批量起草回复') + '">' + IC.reply +
@@ -110,7 +111,7 @@
           '<span class="xwb-probadge" id="xwbPro" title="Pro" role="button" tabindex="0"><img class="xwb-pro-mascot" src="' + esc(chrome.runtime.getURL('src/assets/ai-wizard.svg')) + '" alt="">Pro</span>' +
           '<button type="button" class="xwb-ico" id="xwbSetup" title="' + t('设置') + '" aria-label="' + t('设置') + '">' + IC.setup + '</button>' +
           '<button type="button" class="xwb-ico" id="xwbScribe" title="' + t('打开 AI 小精灵') + '" aria-label="' + t('打开 AI 小精灵') + '">✦</button>' +
-          '<button type="button" class="xwb-ico" id="xwbCollapse" title="' + t('收起') + '" aria-label="' + t('收起') + '">—</button>' +
+          '<button type="button" class="xwb-ico" id="xwbCollapse" title="' + t('收起') + '" aria-label="' + t('收起') + '">' + IC.collapse + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="xwb-acct-bar" id="xwbAcctBar"><span class="xwb-acct-stat"><b id="xwbFollowers">—</b> ' + t('粉丝') + '</span>' +

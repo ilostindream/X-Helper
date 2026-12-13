@@ -29,10 +29,10 @@ t('认证徽标用高优先级选择器压过通用 span 规则', () => {
 });
 
 t('徽标仍是单行胶囊：图标+文字同一 flex 行', () => {
-  assert.ok(css.includes('align-items:center;gap:3px'), '胶囊需 inline-flex + gap');
-  assert.ok(css.includes('height:18px'), '胶囊高度仍为 18px');
-  assert.ok(css.includes('.xwb-idmeta .xwb-nameline svg{width:11px;height:11px'), '图标 11px');
-  assert.ok(workbenchJs.includes('IC.verified + t(\'认证账号\')'), '徽标内容=图标+文字');
+  assert.ok(css.includes('align-items:center;gap:4px'), '胶囊需 inline-flex + gap');
+  assert.ok(css.includes('padding:1px 7px 1px 3px'), '胶囊内距对齐参考版');
+  assert.ok(css.includes('.xwb-idmeta .xwb-nameline svg{width:14px;height:14px'), '图标 14px');
+  assert.ok(workbenchJs.includes("IC.verified + '<span>' + t('认证账号')"), '徽标内容=图标+文字');
 });
 
 t('深色模式徽标背景规则保留', () => {

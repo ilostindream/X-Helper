@@ -16,14 +16,14 @@ t('版本不低于 1.9.179', () => {
 
 t('认证胶囊紧凑，不再撑高账号头', () => {
   const css = read('src/workbench.css');
-  assert.ok(css.includes('.xwb-nameline{display:inline-flex;align-items:center;gap:3px;max-width:100%;height:18px;'), 'badge height');
-  assert.ok(css.includes('.xwb-nameline svg{width:11px;height:11px'), 'badge icon');
-  assert.ok(css.includes('.xwb-idmeta{display:flex;flex-direction:column;align-items:flex-start;gap:1px'), 'meta gap');
+  assert.ok(css.includes('.xwb-nameline{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:1px 7px 1px 3px;'), 'badge metrics');
+  assert.ok(css.includes('.xwb-nameline svg{width:14px;height:14px'), 'badge icon');
+  assert.ok(css.includes('.xwb-idmeta{display:flex;flex-direction:column;align-items:flex-start;gap:3px'), 'meta gap');
 });
 
 t('评论入口图标改为聊天气泡勾选，提示保持审查语义', () => {
   const js = read('src/workbench.js');
-  assert.ok(js.includes('reply: svg(') && js.includes('m9 11.6 2.1 2.1 4-4.2'), 'bubble check icon');
+  assert.ok(js.includes('M21 11.5a8.38 8.38 0 0 1-.9 3.8') && js.includes('M9 12l2 2 4-4'), 'reference reply icon');
   assert.ok(js.includes("t('评论区巡检 · 批量起草回复')"), 'tooltip');
 });
 

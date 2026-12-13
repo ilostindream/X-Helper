@@ -11,7 +11,7 @@ const js = read('src/reply-review.js');
 const css = read('src/reply-review.css');
 const mf = JSON.parse(read('manifest.json'));
 
-t('版本为 1.9.205', () => assert.strictEqual(mf.version, '1.9.205'));
+t('版本不低于 1.9.205', () => assert.ok(Number(String(mf.version).split('.').pop()) >= 205, mf.version));
 
 t('参考弹窗主结构完整移植', () => {
   for (const k of ['exp-backdrop rg-backdrop', 'rg-title-row', 'rg-subbar', 'rg-cards', 'rg-card-main', 'rg-card-foot', 'rg-foot-left']) {
