@@ -6,9 +6,18 @@
   'use strict';
   const G = typeof window !== 'undefined' ? window : globalThis;
   const C = G.XAM && G.XAM.WorkbenchCore;
+  const Sprite = (G.XAM && G.XAM.aiSpriteCore) || { PRO_MASCOT_SVG: '', velocitySvg: function () { return ''; } };
   const EX = G.XAM && G.XAM.ExposureCore;
-  if (!C || !EX) return;
-  if (G.__xamWorkbench) return;
+  if (!C || !EX) {
+    console.error('[X-Helper] Workbench skipped: missing dependency', { workbenchCore: !!C, exposureCore: !!EX });
+    return;
+  }
+  if (G.__xamWorkbench) {
+    // X can replace its shell after document_start and detach injected nodes.
+    // The document_idle pass must reopen the existing instance in that case.
+    try { if (G.XAM.workbench && G.XAM.workbench.open) G.XAM.workbench.open(); } catch (e) {}
+    return;
+  }
   G.__xamWorkbench = true;
 
   const t = (s) => { try { return (G.XAM && G.XAM.t) ? G.XAM.t(s) : s; } catch (e) { return s; } };
@@ -48,6 +57,7 @@
   const exactCount = (v) => { const n = C.num(v); return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—'; };
 
   let root = null;
+  let workbenchStarted = false;
   let tab = 'me';
   let collapsed = false;
   let settings = {};
@@ -78,11 +88,21 @@
   function onSettings(s) { settings = s || {}; applyVisibility(); }
   function applyVisibility() {
     if (!root) return;
-    root.hidden = settings.workbench === false;
+    // v1.9.210：旧版曾写入 workbench=false，但没有任何可见入口能重新打开面板。
+    // 保证时间线工作台不会因残留配置而永久消失。
+    root.hidden = false;
   }
 
   function ensureRoot() {
-    if ($('xam-workbench-root')) return $('xam-workbench-root');
+    const existing = $('xam-workbench-root');
+    if (existing && existing.querySelector('.xwb-card')) {
+      root = existing;
+      applyVisibility();
+      return root;
+    }
+    // A prior partial boot may have left an empty shell. Replace it instead
+    // of adopting a node that can never render the workbench.
+    if (existing) existing.remove();
     const el = document.createElement('div');
     el.id = 'xam-workbench-root';
     el.className = 'xwb-root';
@@ -108,7 +128,7 @@
           '<i class="xwb-reply-dot" hidden aria-hidden="true"></i>' +
           '<span class="xwb-tip-src" hidden>' + t('评论区巡检 · 批量起草回复') + '</span></button>' +
           '<button type="button" class="xwb-ico" id="xwbRefresh" title="' + t('刷新数据') + '" aria-label="' + t('刷新数据') + '">' + IC.refresh + '</button>' +
-          '<span class="xwb-probadge" id="xwbPro" title="Pro" role="button" tabindex="0"><span class="xwb-pro-mascot" aria-hidden="true">' + G.XAM.aiSpriteCore.PRO_MASCOT_SVG + '</span>Pro</span>' +
+          '<span class="xwb-probadge" id="xwbPro" title="Pro" role="button" tabindex="0"><span class="xwb-pro-mascot" aria-hidden="true">' + Sprite.PRO_MASCOT_SVG + '</span>Pro</span>' +
           '<button type="button" class="xwb-ico" id="xwbSetup" title="' + t('设置') + '" aria-label="' + t('设置') + '">' + IC.setup + '</button>' +
           '<button type="button" class="xwb-ico" id="xwbScribe" title="' + t('打开 AI 小精灵') + '" aria-label="' + t('打开 AI 小精灵') + '">✦</button>' +
           '<button type="button" class="xwb-ico" id="xwbCollapse" title="' + t('收起') + '" aria-label="' + t('收起') + '">' + IC.collapse + '</button>' +
@@ -406,8 +426,8 @@
     // 同时认两套字段：本扩展 inject.js 的 {handle,txt,counts,media,ts} 与
     // 通用 GraphQL 结构 {authorHandle,text,metrics,createdAt}。
     // 之前只认后者，导致时间线捕获的推文一条都进不来、热点恒为空。
-    const author = clean(tw.authorHandle || tw.handle || (tw.user && (tw.user.screen_name || tw.user.username)) || '').replace(/^@/, '');
-    const text = clean(tw.text || tw.txt || tw.full_text || (tw.legacy && tw.legacy.full_text) || '');
+    const author = C.clean(tw.authorHandle || tw.handle || (tw.user && (tw.user.screen_name || tw.user.username)) || '').replace(/^@/, '');
+    const text = C.clean(tw.text || tw.txt || tw.full_text || (tw.legacy && tw.legacy.full_text) || '');
     if (!text) return;
     const metrics = tw.metrics || tw.legacy || tw.counts || tw;
     const views = C.num(tw.views != null ? tw.views : (metrics.view != null ? metrics.view :
@@ -415,12 +435,12 @@
     // 缩略图：media 组第一张图的 preview/orig url（只展示 X 已加载的 CDN 图，零额外请求）
     const media = Array.isArray(tw.media) ? tw.media : [];
     const m0 = media[0] || {};
-    const thumb = clean(tw.thumb || m0.preview || m0.thumb || m0.url || m0.orig || '');
+    const thumb = C.clean(tw.thumb || m0.preview || m0.thumb || m0.url || m0.orig || '');
     if (radarItems.some((x) => x.id === id)) return;
     radarItems.push({
       id, text: text.slice(0, 500),
       authorHandle: author,
-      authorName: clean(tw.authorName || tw.name || (tw.user && tw.user.name) || author),
+      authorName: C.clean(tw.authorName || tw.name || (tw.user && tw.user.name) || author),
       avatar: tw.avatar || (tw.user && (tw.user.profile_image_url_https || tw.user.avatar)) || '',
       thumb,
       views,
@@ -1451,7 +1471,7 @@
         '<span class="xwb-money-actions"><span class="xwb-sprite-wrap">' +
         '<button type="button" class="xwb-scribe-hover" data-act="sprite" aria-label="' + t('帮我写稿') + '">+ ' + t('帮我写稿') + '</button>' +
         '<button type="button" class="xwb-scribe-bubble" id="xwbBubble" data-act="bubble" hidden aria-label="' + t('打开 AI 小精灵') + '"><span class="xwb-scribe-bubble-txt">' + t('替我写') + '</span><span class="xwb-bubble-spark" hidden>✦</span></button>' +
-        '<button type="button" class="xwb-sprite-inline" data-act="sprite" aria-label="' + t('打开 AI 小精灵') + '"><img src="' + esc(chrome.runtime.getURL('src/assets/ai-wizard.svg')) + '" alt=""></button>' +
+        '<button type="button" class="xwb-sprite-inline" data-act="sprite" aria-label="' + t('打开 AI 小精灵') + '">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.SPRITE_SVG) + '</button>' +
         '</span></span></div>' +
       barsHtml +
       cycleHtml +
@@ -1494,8 +1514,8 @@
         '<b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
         '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 60)) + '</a>' + thumb +
         '<div class="xwb-rowmeta">' + ava + '<span>@' + esc(x.authorHandle) + '</span>' +
-        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + G.XAM.aiSpriteCore.velocitySvg(x.velocity) + '<span>' + C.count(x.velocity, lang()) + '/h</span></em>' +
-        (x.isHighMatch ? '<i class="xwb-tag">' + t('高匹配') + '</i>' : '') + '</div>' +
+        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.count(x.velocity, lang()) + '/h</span></em>' +
+        (x.isHighMatch ? '<i class="xwb-tag">' + Sprite.SCHOLAR_MASCOT_SVG + t('高匹配') + '</i>' : '') + '</div>' +
         '<div class="xwb-rowfoot"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + ' · ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span>' +
         '<button type="button" class="xwb-rowbench" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '">' + t('对标') + '</button>' +
         '<button type="button" data-act="draft" data-v="' + esc(x.id) + '">+ ' + t('借势写') + '</button></div>' +
@@ -1824,20 +1844,45 @@
   }
 
   function boot() {
-    mountWhenReady(() => {
-      ensureRoot();
+    const start = () => {
+      if (workbenchStarted) return;
+      if (!document.body) { setTimeout(start, 50); return; }
+      try {
+        ensureRoot();
+        workbenchStarted = true;
+      } catch (e) {
+        console.error('[X-Helper] Workbench mount failed; retrying', e);
+        setTimeout(start, 750);
+        return;
+      }
       if (G.XAM && G.XAM.workbench && G.XAM.workbench.hideWritingDock) G.XAM.workbench.hideWritingDock();
       loadData(() => { refreshSnapshots(); render(); });
       startHotSync();
       setInterval(tickBubble, 1000);
       setInterval(() => { loadData(() => { if (tab !== 'hot') render(); }); }, 60000);
-    });
+    };
+    mountWhenReady(start);
+    // Do not let a stale placeholder or delayed settings read keep the whole
+    // workbench off the page. start() is idempotent if appReady wins first.
+    setTimeout(start, 1500);
   }
 
   try {
     G.XAM = G.XAM || {};
     G.XAM.workbench = G.XAM.workbench || {};
-    G.XAM.workbench.open = () => { mountWhenReady(() => { collapsed = false; ensureRoot(); applyCollapse(); render(); }); };
+    G.XAM.workbench.open = () => {
+      // A direct repair path is needed because X can replace its app shell
+      // after appReady has fired, leaving a queued callback with no live root.
+      try {
+        if (!document.body) { setTimeout(G.XAM.workbench.open, 250); return; }
+        collapsed = false;
+        ensureRoot();
+        applyCollapse();
+        render();
+      } catch (e) {
+        console.error('[X-Helper] Workbench reopen failed', e);
+      }
+    };
     // 通用 AI 调用（风格卡生成等）：走与写稿同一条 background 通道，不另造请求
     G.XAM.workbench.aiChat = (prompt, cb) => {
       try {
@@ -1853,7 +1898,9 @@
     } else {
       chrome.storage.local.get(STORE, (r) => { onSettings(r && r[STORE]); boot(); });
     }
+    // Mount immediately; settings only control the initial data, not visibility.
+    boot();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
-  } catch (e) { /* 工作台失败不影响其他功能 */ }
+  } catch (e) { console.error('[X-Helper] Workbench bootstrap failed', e); }
 })();

@@ -124,7 +124,9 @@
     const minViews = num(o.minViews) || 500;
     const limit = num(o.limit) || 15;
     const profile = o.profile || { keywords: [], lang: 'zh' };
+    const maxAgeH = Math.max(1, num(o.maxAgeHours) || 24);
     const scored = (Array.isArray(items) ? items : []).map((t) => {
+      if (!t || typeof t !== 'object') return null;
       const views = num(t.views);
       if (views < minViews) return null;
       const ageMs = now - num(t.createdAt);

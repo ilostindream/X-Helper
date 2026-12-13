@@ -68,7 +68,7 @@
     var id = ++seq;
     var timer = setTimeout(function () {
       if (pending[id]) { delete pending[id]; cb({ ok: false, error: 'timeout' }); }
-    }, 18000);
+    }, 60000);
     pending[id] = function (res) {
       clearTimeout(timer);
       if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status }); return; }

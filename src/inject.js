@@ -887,7 +887,7 @@
   // 兜底编号：取候选表第一个（表里没有的 op 退回 Following 的安全值）
   const mutQidFallback = (op) =>
     (Object.prototype.hasOwnProperty.call(MUT_QID_FALLBACK, op)
-      ? MUT_QID_FALLBACK[op] : MUT_QID_LIST.Following[0]);
+      ? MUT_QID_FALLBACK[op] : '');
   // 某个 op 对应的「本次会话里 X 自己发的真实请求」
   const mutTplOf = (op) => (op === 'Following' ? mutTpl
     : (op === 'Followers' ? mutFanTpl
@@ -991,19 +991,29 @@
     if (!handle) return '';
     let qid = '';
     if (mutTpl) qid = (mutTpl.match(/\/graphql\/([^/?]+)\/UserByScreenName/) || [])[1] || '';
-    if (!qid) { try { qid = localStorage.getItem('xam_mut_qid_UserByScreenName') || ''; } catch (e) {} }
+    if (!qid) qid = mutQidOfTpl(mutPerfTpls().UserByScreenName, 'UserByScreenName');
+    if (!qid) { try { qid = localStorage.getItem('xam_mut_qid_188_UserByScreenName') || localStorage.getItem('xam_mut_qid_UserByScreenName') || ''; } catch (e) {} }
+    if (!qid) qid = await mutDiscoverQidOp('UserByScreenName', false);
     if (!qid) return '';
-    const vars = { screen_name: handle };
-    const url = location.origin + '/i/api/graphql/' + qid + '/UserByScreenName?variables=' +
-      encodeURIComponent(JSON.stringify(vars)) + '&features=%7B%7D';
-    try {
-      const r = await origFetch(url, { credentials: 'include', headers: mutHeaders() });
-      if (!r.ok) return '';
-      const j = await r.json();
-      const u = j && j.data && j.data.user && j.data.user.result;
-      const id = u && (u.rest_id || (u.core && u.core.rest_id));
-      return id ? String(id) : '';
-    } catch (e) { return ''; }
+    const lookup = async (queryId) => {
+      if (!queryId) return '';
+      const vars = { screen_name: handle };
+      const url = location.origin + '/i/api/graphql/' + queryId + '/UserByScreenName?variables=' +
+        encodeURIComponent(JSON.stringify(vars)) + '&features=%7B%7D';
+      try {
+        const r = await origFetch(url, { credentials: 'include', headers: mutHeaders() });
+        if (!r.ok) return '';
+        const j = await r.json();
+        const u = j && j.data && j.data.user && j.data.user.result;
+        const id = u && (u.rest_id || (u.core && u.core.rest_id));
+        return id ? String(id) : '';
+      } catch (e) { return ''; }
+    };
+    let id = await lookup(qid);
+    if (id) return id;
+    const fresh = await mutDiscoverQidOp('UserByScreenName', true);
+    if (fresh && fresh !== qid) id = await lookup(fresh);
+    return id || '';
   }
   // v1.9.86：简介原文。关系列表的 legacy.description 就是简介（X 上限 160 字），
   // 里面若有链接会写成 t.co 短链，用 entities 的 display_url 还原成「域名」，否则卡片上是一串乱码短链。
@@ -2167,20 +2177,35 @@
     const done = (data) => bmPost(Object.assign({ type: 'fetchResult', reqId }, data));
     const h = String(handle || '').replace(/^@+/, '').trim();
     if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) { done({ ok: false, error: 'bad_handle' }); return; }
-    const tpl = mutTwTpl || mutRepTpl;
-    if (!tpl) { done({ ok: false, error: 'no_template' }); return; }
-    let url;
+    const userId = await mutUserIdByHandle(h);
+    if (!userId) { done({ ok: false, error: 'user_lookup_failed' }); return; }
+    const makeUrl = async (force) => {
+      const qid = await mutDiscoverQidOp('UserTweets', !!force);
+      if (!qid) return '';
+      const vars = { userId: String(userId), count: 40, includePromotedContent: true,
+        withQuickPromoteEligibilityTweetFields: true, withVoice: true };
+      return location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
+        encodeURIComponent(JSON.stringify(vars)) + '&features=' +
+        encodeURIComponent(JSON.stringify(mutTweetFeatures()));
+    };
+    let url = await makeUrl(false);
+    if (!url) { done({ ok: false, error: 'query_discovery_failed' }); return; }
+    const fetchOnce = async (target) => {
+      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
+      try {
+        const res = await origFetch(target, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+        const text = res && res.ok ? await res.text() : '';
+        return { res, text };
+      } finally { clearTimeout(timer); }
+    };
     try {
-      const u = new URL(tpl, location.origin);
-      const vars = { screen_name: h, count: 40, includePromotedContent: false,
-        withQuickPromoteEligibilityTweetFields: false, withVoice: true, withV2Timeline: true };
-      u.searchParams.set('variables', JSON.stringify(vars));
-      url = u.toString();
-    } catch (e) { done({ ok: false, error: 'bad_template' }); return; }
-    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
-    try {
-      const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+      let result = await fetchOnce(url);
+      if (result.res && (result.res.status === 400 || result.res.status === 404)) {
+        url = await makeUrl(true);
+        if (url) result = await fetchOnce(url);
+      }
+      const res = result.res;
       let rateRemaining = null, rateReset = null;
       try {
         const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
@@ -2188,12 +2213,12 @@
         const rem = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
         if (Number.isFinite(rem)) rateRemaining = rem;
       } catch (e) {}
-      const text = res && res.ok ? await res.text() : '';
+      const text = result.text || '';
       done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0,
-        body: text, rateRemaining, rateReset });
+        error: res && !res.ok ? ('http_' + res.status) : '', body: text, rateRemaining, rateReset });
     } catch (e) {
       done({ ok: false, status: 0, error: String((e && e.message) || e) });
-    } finally { clearTimeout(timer); }
+    }
   }
 
   // 让 ISOLATED 侧能读到自己的数字 id（用于 Following 查询），由 content.js 检测登录后写入
