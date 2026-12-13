@@ -370,7 +370,7 @@
   function saveBenchmarkStyleCard(st, handle, text, opts) {
     const bm = findBenchmark(st, handle);
     if (!bm) return null;
-    const clean = String(text || '').replace(/\r\n?/g, '\n').trim().slice(0, MAX_STYLE_CARD_LEN);
+    const clean = normalizeStyleCard(text);
     if (!clean) { bm.styleCard = null; return bm; }
     const ts = Number.isFinite(opts && opts.now) ? opts.now : Date.now();
     bm.styleCard = { text: clean, at: ts, edited: !!(opts && opts.isEdited) };
@@ -564,6 +564,52 @@
     return { total: PRESET_CREATORS.length, installed, missing: PRESET_CREATORS.length - installed, allInstalled: installed === PRESET_CREATORS.length };
   }
 
+  // v1.9.230 爆款拆解/公式/借势配方（自写，结构对齐原版 HOOK/WHY/FORMULA/REUSE）
+  function normalizeStyleCard(text){
+    const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n').map(x=>x.replace(/^\s*(?:\d+[.)、]|[-*•])\s*/,'').trim()).filter(Boolean);
+    const labels=['开场：','节奏：','口吻：'];
+    return lines.slice(0,3).map((l,i)=>/^(开场|节奏|口吻|Hook|Rhythm|Tone)[:：]/.test(l)?l:labels[i]+l).join('\n').slice(0,MAX_STYLE_CARD_LEN);
+  }
+  function buildInsightPrompt(post,lang){
+    const views=Math.max(0,Number(post&&post.views)||0);
+    const eng=views>0?(((post.likes||0)+(post.retweets||0)+(post.replies||0))/views*100).toFixed(1):'0.0';
+    const vel=post&&post.velocity?Math.round(post.velocity):0;
+    if(lang==='en')return{system:'Dissect this X post for a creator. Output exactly 4 labeled lines: [HOOK] opening hook, [WHY] why it spread, [FORMULA] reusable structure, [REUSE] concrete angle to reuse. No fluff.',
+      user:'Post:\n'+String(post&&post.text||'')+'\nViews '+views+' | velocity '+vel+'/h | engagement '+eng+'% | likes '+(post.likes||0)+' | reposts '+(post.retweets||0)+' | replies '+(post.replies||0)+' | bookmarks '+(post.bookmarks||0)};
+    return{system:'从 X 创作者视角拆解这条推文。严格输出 4 行带标签：[HOOK] 开头钩子、[WHY] 为什么能爆、[FORMULA] 结构公式、[REUSE] 可复用切入。不要客套空话。',
+      user:'原帖：\n'+String(post&&post.text||'')+'\n曝光 '+views+' | 流速 '+vel+'/h | 互动率 '+eng+'% | 点赞 '+(post.likes||0)+' | 转发 '+(post.retweets||0)+' | 回复 '+(post.replies||0)+' | 收藏 '+(post.bookmarks||0)};
+  }
+  function parseInsight(text){
+    const out={hook:'',why:'',formula:'',reuse:'',raw:String(text||'').trim()};
+    const re=/\[(HOOK|WHY|FORMULA|REUSE)\]\s*([^\[]*)/gi; let m,found=false;
+    while((m=re.exec(out.raw))){found=true;out[m[1].toLowerCase()]=m[2].trim().replace(/\n+/g,' ');}
+    if(!found&&out.raw)out.why=out.raw;
+    return out;
+  }
+  function buildBorrowRecipe(post,insight,lang){
+    const ins=insight||{};
+    const head=lang==='en'?'Follow this viral formula, write my own post (do not copy the topic or sentences):':'按这条爆款套路写我自己的推文（不要照搬原帖主题和原句）：';
+    const lines=[head];
+    if(ins.hook)lines.push((lang==='en'?'Hook: ':'钩子：')+ins.hook);
+    if(ins.formula)lines.push((lang==='en'?'Formula: ':'公式：')+ins.formula);
+    if(ins.reuse)lines.push((lang==='en'?'Angle: ':'切入：')+ins.reuse);
+    if(!ins.hook&&!ins.formula)lines.push(String(post&&post.text||'').slice(0,200));
+    return lines.join('\n');
+  }
+  function buildFormulaPrompt(top,rangeDays,lang){
+    const list=(top||[]).slice(0,8).map((x,i)=>(i+1)+'. ['+(x.views||0)+' views] '+String(x.text||'').slice(0,220)).join('\n');
+    if(lang==='en')return{system:'Distill the shared viral formula of these top posts. Output [FORMULA] one line, then [TOPICS] 3 fresh topic ideas, one per line.',
+      user:'Top posts last '+rangeDays+' days:\n'+list};
+    return{system:'提炼这些高表现帖的共性爆款公式。输出 [FORMULA] 一行公式，再输出 [TOPICS] 3 个新选题，每行一个。',
+      user:'近'+rangeDays+'天高表现帖：\n'+list};
+  }
+  function parseFormula(text){
+    const raw=String(text||'').trim();
+    const fm=raw.match(/\[FORMULA\]\s*([^\[]*)/i), tm=raw.match(/\[TOPICS\]\s*([\s\S]*)/i);
+    return{formula:fm?fm[1].trim().replace(/\n+/g,' '):raw.split('\n')[0]||'',
+      topics:tm?tm[1].split('\n').map(x=>x.replace(/^\s*(?:\d+[.)、]|[-*•])\s*/,'').trim()).filter(Boolean).slice(0,3):[],raw};
+  }
+
   const api = {
     DAY_MS, HOUR_MS, PRESET_TRACKS, PRESET_CREATORS, PACK_PREFIX,
     normalizeHandle, emptyState, ensureState, findBenchmark, addBenchmark, addPresetTrack,
@@ -572,6 +618,7 @@
     markBenchmarkVoiceUsed, saveBenchmarkStyleCard, sortBenchmarksForVoice,
     exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack, buildBenchmarkStats, compareBenchmarks,
     collectCandidates, recordVoiceWrite, computePresetInstallState,
+    normalizeStyleCard, buildInsightPrompt, parseInsight, buildBorrowRecipe, buildFormulaPrompt, parseFormula,
   };
   root.XAM.BenchmarksCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

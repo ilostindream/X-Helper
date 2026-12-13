@@ -2174,7 +2174,7 @@
     const d = ev.data;
     if (!d || d.source !== BM_REQ) return;
     if (d.type === 'arm') {
-      if (!bmNonce && typeof d.nonce === 'string' && d.nonce) bmNonce = d.nonce;
+      if (typeof d.nonce === 'string' && d.nonce) bmNonce = d.nonce; // v230: 每次 arm 更新，防隔离侧先于 MAIN 加载导致 fetch 被静默丢弃
       return;
     }
     if (!bmNonce || d.nonce !== bmNonce) return;

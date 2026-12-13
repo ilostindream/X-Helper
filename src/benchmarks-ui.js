@@ -64,11 +64,14 @@
   }
 
   /* ---------- 抓取对标推文 ---------- */
-  function fetchTweets(handle, cb) {
+  function fetchTweets(handle, cb, retried) {
+    post({ type: 'arm' }); // v230: 拉取前重新握手，秒拉取不空白
     var id = ++seq;
     var timer = setTimeout(function () {
-      if (pending[id]) { delete pending[id]; cb({ ok: false, error: 'timeout' }); }
-    }, 60000);
+      if (pending[id]) { delete pending[id];
+        if (!retried) fetchTweets(handle, cb, true);
+        else cb({ ok: false, error: 'timeout' }); }
+    }, 20000);
     pending[id] = function (res) {
       clearTimeout(timer);
       if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status }); return; }
