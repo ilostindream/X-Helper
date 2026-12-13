@@ -35,11 +35,11 @@ ok('标题与短帖/文章同行靠右，日期与排序第二行左右分列', 
   assert.ok(css.includes('.xwb-hit-filters.is-kind{grid-column:2;grid-row:1;justify-self:end}'));
   assert.ok(css.includes('.xwb-hit-filters.is-days{grid-column:1;grid-row:2}'));
   assert.ok(css.includes('.xwb-hit-filters.is-sort{grid-column:2;grid-row:2;justify-self:end}'));
-  assert.ok(css.includes('.xwb-hits-hd{font-size:13px;font-weight:800;color:#0f1419}'));
+  assert.ok(css.includes('.xwb-hits-hd{font-size:14px;font-weight:800;color:#0f1419}'));
 });
 
 ok('按钮选中态仍为蓝色胶囊', () => {
-  assert.ok(css.includes('.xwb-hit-filters button.on{background:#1d9bf0;color:#fff;border-color:#1d9bf0}'));
+  assert.ok(css.includes('.xwb-hit-filters button.on{background:#1d9bf0;color:#fff;font-weight:700;box-shadow:0 1px 4px rgba(29,155,240,.26)}'));
 });
 
 ok('更新说明 CHANGELOG / popup / README / STORE 同步 190', () => {

@@ -37,8 +37,8 @@ ok('爆款筛选器短帖/文章带图标（参考版）', () => {
   assert.ok(js.includes('const kindIco'), '图标映射');
   assert.ok(js.includes("short: svg('<rect") && js.includes("article: svg('<path"), '两个图标');
   assert.ok(js.includes('class="xwb-hit-ico"'), '图标容器');
-  assert.ok(css.includes('.xwb-hit-ico svg{width:11px;height:11px;display:block}'));
-  assert.ok(css.includes('.xwb-hit-filters.is-kind button{border-radius:7px}'), '小圆角矩形');
+  assert.ok(css.includes('.xwb-hit-ico svg{width:13px;height:13px;display:block}'));
+  assert.ok(css.includes('.xwb-hit-filters{display:inline-flex;flex-wrap:nowrap;background:var(--soft);border-radius:8px;padding:2px}'), '分段控件底（参考 .segs）');
 });
 
 ok('X 官方认证徽标仍生效（194 回归）', () => {
