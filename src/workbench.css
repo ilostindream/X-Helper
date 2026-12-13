@@ -269,8 +269,8 @@
 .xwb-row.r1{border-color:rgba(29,155,240,.4)} .xwb-row.r2{border-color:rgba(29,155,240,.25)} .xwb-row.r3{border-color:rgba(29,155,240,.15)}
 .xwb-rank{font-size:14px;color:#1d9bf0;min-width:16px;text-align:center}
 .xwb-rowmain{flex:1;min-width:0;overflow:hidden}
-.xwb-rowmedia{position:relative;flex:none;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#eff3f4;align-self:flex-start}
-.xwb-rowthumb{display:block;width:64px;height:64px;object-fit:cover}
+.xwb-rowmedia{position:relative;flex:none;width:56px;height:56px;max-width:56px;max-height:56px;border-radius:10px;overflow:hidden;background:#eff3f4;align-self:flex-start}
+.xwb-rowthumb{display:block;width:56px!important;height:56px!important;max-width:56px;max-height:56px;object-fit:cover}
 .xwb-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:14px;font-style:normal;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .xwb-rowname{font-weight:600;color:inherit}
 .xwb-rowtags{display:flex;gap:4px;margin-top:5px}

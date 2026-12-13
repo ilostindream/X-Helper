@@ -267,6 +267,7 @@
       tab = b.getAttribute('data-tab');
       root.querySelectorAll('.xwb-tab').forEach((x) => x.classList.toggle('on', x === b));
       render();
+      if (tab === 'bench') bmAutoSync();
     }));
     $('xwbBody').addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]');
@@ -292,8 +293,8 @@
       else if (a === 'bm-preset') bmImportPreset();
       else if (a === 'bm-drawer') { bmDrawer = !(bmDrawer == null ? !benchmarks.length : bmDrawer); render(); }
       else if (a === 'bm-add-preset') { addBenchmarkHandle(v); }
-      else if (a === 'bm-add-track') { const BC = G.XAM && G.XAM.BenchmarksCore; if (BC && benchState) { BC.addPresetTrack(benchState, v, Date.now()); persistBench(); render(); } }
-      else if (a === 'bm-write') { bmSetVoice(v); openDraft('bench:' + v, act); }
+      else if (a === 'bm-add-track') { const BC = G.XAM && G.XAM.BenchmarksCore; if (BC && benchState) { BC.addPresetTrack(benchState, v, Date.now()); persistBench(); render(); bmSyncBatch(BC.pickNextStaleBenchmarks(benchState, Date.now(), { staleMs: 0, maxCount: 8 })); } }
+      else if (a === 'bm-write') { const BC = G.XAM && G.XAM.BenchmarksCore; const bm = BC && benchState && BC.findBenchmark(benchState, v); if (bm && !BC.isCacheFresh(bm, Date.now())) bmFetchOne(v, true); bmSetVoice(v); openDraft('bench:' + v, act); }
       else if (a === 'bm-fetch') bmFetchOne(v);
       else if (a === 'bm-fetch-all') bmFetchAll();
       else if (a === 'bm-export') bmExportPack();
@@ -331,6 +332,25 @@
       const items = ev.data.items;
       if (!Array.isArray(items)) return;
       items.forEach((tw) => ingestTweet(tw));
+      try {
+        const BC = G.XAM && G.XAM.BenchmarksCore;
+        if (BC && benchState && BC.ingestPassiveTweets) {
+          const mapped = items.map((tw) => ({
+            id: String(tw.id || ''), authorHandle: tw.authorHandle || tw.handle || '',
+            authorName: tw.authorName || tw.name || '', authorAvatar: tw.avatar || '',
+            text: tw.text || tw.txt || '', translatedText: tw.translatedText || '',
+            views: C.num(tw.views != null ? tw.views : (tw.counts && tw.counts.view)),
+            likes: C.num(tw.likes != null ? tw.likes : (tw.counts && tw.counts.like)),
+            retweets: C.num(tw.reposts != null ? tw.reposts : (tw.counts && tw.counts.rt)),
+            replies: C.num(tw.replies != null ? tw.replies : (tw.counts && tw.counts.rep)),
+            bookmarks: C.num(tw.bookmarks != null ? tw.bookmarks : (tw.counts && tw.counts.bm)),
+            media: Array.isArray(tw.media) && tw.media.length ? 'photo' : 'none',
+            isReply: tw.kind === 'reply', isRetweet: tw.kind === 'rt',
+            createdAt: C.num(tw.createdAt || tw.ts) || Date.now(),
+          })).filter((x) => x.id && x.authorHandle && x.text);
+          if (BC.ingestPassiveTweets(benchState, mapped, Date.now())) persistBench();
+        }
+      } catch (e) {}
       lastSyncAt = Date.now();
       if (tab === 'hot') scheduleRender();
     });
@@ -938,7 +958,15 @@
   };
 
   /** 弹窗数据：按 scope 组装 KPI / 图表 / 列表数据，全部来自本地归档与快照 */
+  let expCache = null, expCacheAt = 0, expCacheKey = '';
   function exposureData() {
+    const ck = expState.scope + '|' + expState.mode;
+    if (expCache && expCacheKey === ck && Date.now() - expCacheAt < 2000) return expCache;
+    const result = exposureDataInner();
+    expCache = result; expCacheKey = ck; expCacheAt = Date.now();
+    return result;
+  }
+  function exposureDataInner() {
     const offset = new Date().getTimezoneOffset();
     const tz = offset;
     const now = Date.now();
@@ -1008,7 +1036,7 @@
     const totalPages = Math.max(1, Math.ceil(rows.length / EXP_PAGE));
     const page = Math.max(1, Math.min(totalPages, expState.page));
     const shown = rows.slice((page - 1) * EXP_PAGE, page * EXP_PAGE);
-    const maxVal = Math.max(1, ...rows.map((x) => x.delta), ...shown.map((x) => x.delta));
+    let maxVal = 1; for (const x of rows) if (x.delta > maxVal) maxVal = x.delta;
     const replyRatio = d.rows.reduce((s, x) => s + (EX.kindOf(x.post) === 'reply' ? x.delta : 0), 0) / Math.max(1, d.rows.reduce((s, x) => s + x.delta, 0));
     const kindLb = (k) => k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖');
     const listHtml = !rows.length
@@ -1055,16 +1083,62 @@
   }
   function closeExposure() { if (expPortal) { expPortal.innerHTML = ''; } }
 
-  /** 分享：复制纯文本摘要（零依赖、不发任何请求；图片分享留给系统截图） */
+  /** 分享图片：canvas 本地绘制 PNG 下载（零依赖、零请求），失败回退复制文本 */
   function shareExposure() {
     const d = exposureData();
-    const lines = [d.title, d.note].concat(d.kpis.map((k) => k[0] + ' ' + k[1]));
-    const text = lines.join('\n');
     try {
-      const ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-      showFlash(t('已复制曝光明细摘要'));
-    } catch (e) { showFlash(t('复制失败，请手动截图分享')); }
+      const W = 720, H = 900, cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#1d9bf0'; g.fillRect(0, 0, W, 8);
+      g.fillStyle = '#0f1419'; g.font = '700 34px sans-serif';
+      g.fillText(d.title, 40, 70);
+      g.fillStyle = '#536471'; g.font = '20px sans-serif';
+      g.fillText(d.note.slice(0, 42), 40, 108);
+      d.kpis.forEach((k, i) => {
+        const x = 40 + i * 220;
+        g.fillStyle = '#f7f9f9'; g.fillRect(x, 140, 200, 120);
+        g.fillStyle = '#536471'; g.font = '20px sans-serif'; g.fillText(k[0], x + 16, 180);
+        g.fillStyle = '#0f1419'; g.font = '700 36px sans-serif'; g.fillText(k[1], x + 16, 228);
+      });
+      const vals = (d.chart && d.chart.vals) || [];
+      const series = vals.map((v) => v.v != null ? v.v : (expState.chart === 'blue' ? v.blue : v.total));
+      let max = 1; for (const v of series) if (v > max) max = v;
+      g.strokeStyle = '#1d9bf0'; g.lineWidth = 3; g.beginPath();
+      series.forEach((v, i) => {
+        const x = 40 + (series.length === 1 ? 320 : i / (series.length - 1) * 640);
+        const y = 460 - v / max * 140;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      });
+      g.stroke();
+      g.fillStyle = '#0f1419'; g.font = '700 24px sans-serif';
+      g.fillText(t('帖子排行'), 40, 520);
+      g.font = '20px sans-serif';
+      d.rows.slice(0, 5).forEach((x, i) => {
+        const y = 565 + i * 56;
+        g.fillStyle = '#536471'; g.fillText(String(i + 1), 40, y);
+        g.fillStyle = '#0f1419';
+        g.fillText(String((x.post && x.post.text) || '').replace(/\s+/g, ' ').slice(0, 26), 80, y);
+        g.fillStyle = '#1d9bf0'; g.font = '700 22px sans-serif';
+        g.fillText((d.delta ? '+' : '') + C.count(x.delta, lang()), 600, y);
+        g.font = '20px sans-serif';
+      });
+      g.fillStyle = '#536471'; g.font = '18px sans-serif';
+      g.fillText('𝕏-Helper · ' + t('本地估算，仅供参考'), 40, H - 36);
+      const a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = 'xhelper-exposure.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showFlash(t('分享图片已生成'));
+    } catch (e) {
+      const text = [d.title, d.note].concat(d.kpis.map((k) => k[0] + ' ' + k[1])).join('\n');
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showFlash(t('已复制曝光明细摘要'));
+      } catch (e2) { showFlash(t('复制失败，请手动截图分享')); }
+    }
   }
 
   /** 弹窗内的走势图（纯 SVG，零外部依赖） */
@@ -1076,7 +1150,7 @@
     const series = isDaily
       ? (metric === 'blue' ? vals.map((v) => v.blue) : vals.map((v) => v.total))
       : vals.map((v) => v.v);
-    const max = Math.max(1, ...series);
+    let max = 1; for (const v of series) if (v > max) max = v;
     const pts = series.map((v, i) => ({
       x: pad + (vals.length === 1 ? (W - pad * 2) / 2 : (i / (vals.length - 1)) * (W - pad * 2)),
       y: H - pad - (v / max) * (H - pad * 2)
@@ -1177,9 +1251,11 @@
     const me = account ? String(account.handle || '').replace(/^@/, '').toLowerCase() : '';
     if (!me || !postArchive || typeof postArchive !== 'object') return [];
     const out = [];
+    const cutoff = Date.now() - 31 * 86400000;
     for (const id in postArchive) {
       const p = postArchive[id];
       if (!p || p.kind === 'rt') continue;
+      if (C.num(p.ts || p.t) && C.num(p.ts || p.t) < cutoff) continue;
       const h = String(p.h || p.handle || '').toLowerCase();
       if (h !== me) continue;
       const c = (p.counts && typeof p.counts === 'object') ? p.counts : {};
@@ -1197,7 +1273,8 @@
         url: 'https://x.com/' + h + '/status/' + encodeURIComponent(pid)
       });
     }
-    return out;
+    out.sort((a, b) => b.createdAt - a.createdAt);
+    return out.slice(0, 3000);
   }
 
   /** 本次会话捕获 + 已归档本人帖，按 id 去重（会话数据优先） */
@@ -1772,6 +1849,7 @@
     if (BC && benchState) BC.addBenchmark(benchState, { handle, name: handle, track: 'custom' });
     else if (!benchmarks.some((b) => b.handle.toLowerCase() === handle)) benchmarks.push({ handle, name: handle, group: '自定义', posts: 0, top: [], peakViews: 0 });
     persistBench();
+    bmFetchOne(handle, true);
     inp.value = '';
     bmGroup = 'all';
     render();
@@ -1784,6 +1862,7 @@
     if (BC && benchState) BC.addBenchmark(benchState, { handle: h, name: h, track: 'custom' });
     else if (!benchmarks.some((b) => b.handle.toLowerCase() === h)) benchmarks.push({ handle: h, name: h, group: '自定义', posts: 0, top: [], peakViews: 0 });
     persistBench();
+    bmFetchOne(h, true);
     showFlash(t('已加入对标') + ' @' + h);
     render();
   }
@@ -1797,20 +1876,66 @@
     render();
   }
 
-  function bmFetchOne(handle) {
+  let bmRateLimitedUntil = 0;
+  function bmApplyFetch(handle, res) {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BC || !benchState) return false;
+    if (res.ok) {
+      if (res.profile) BC.mergeBenchmarkProfile(benchState, handle, res.profile, Date.now());
+      BC.mergeBenchmarkTweets(benchState, handle, res.posts, Date.now());
+      persistBench();
+      return true;
+    }
+    const bm = BC.findBenchmark(benchState, handle);
+    if (bm) bm.lastError = res.status === 429 ? 'rate_limited' : (res.error || ('http_' + res.status));
+    if (res.status === 429) bmRateLimitedUntil = Date.now() + 15 * 60000;
+    persistBench();
+    return false;
+  }
+  function bmFetchOne(handle, quiet) {
     const BX = G.XAM && G.XAM.benchmarks;
-    if (!BX) { showFlash(t('分身模块未就绪')); return; }
-    showFlash(t('正在拉取 @') + handle + t(' 的推文…'));
+    if (!BX) { if (!quiet) showFlash(t('分身模块未就绪')); return; }
+    if (Date.now() < bmRateLimitedUntil) { if (!quiet) showFlash(t('已触发限流保护，稍后自动恢复')); return; }
+    if (!quiet) showFlash(t('正在拉取 @') + handle + t(' 的推文…'));
     BX.fetchTweets(handle, (res) => {
-      if (!res.ok) { showFlash(t('拉取失败') + ': ' + (res.error || res.status)); return; }
-      const BC = G.XAM.BenchmarksCore;
-      if (BC && benchState) {
-        BC.mergeBenchmarkTweets(benchState, handle, res.posts, Date.now());
-        persistBench();
-      }
-      showFlash(t('已归档 ') + res.posts.length + t(' 条推文'));
+      const ok = bmApplyFetch(handle, res);
+      if (!quiet) showFlash(ok ? t('已归档 ') + res.posts.length + t(' 条推文') : t('拉取失败') + ': ' + (res.error || res.status));
       render();
     });
+  }
+  // 自动保鲜：进入对标/启动时检查，10 分钟节流，每轮最多 2 个过期(>1h)账号，间隔 2.5s
+  function bmAutoSync() {
+    const BC = G.XAM && G.XAM.BenchmarksCore;
+    const BX = G.XAM && G.XAM.benchmarks;
+    if (!BC || !BX || !benchState || bmSync || document.visibilityState !== 'visible') return;
+    if (Date.now() < bmRateLimitedUntil) return;
+    if (!benchState.list.length) return;
+    const now = Date.now();
+    if (now - (benchState.lastAutoSyncAt || 0) < 10 * 60000) return;
+    const stale = BC.pickNextStaleBenchmarks(benchState, now, { staleMs: 3600000, maxCount: 2 });
+    if (!stale.length) return;
+    benchState.lastAutoSyncAt = now;
+    persistBench();
+    bmSyncBatch(stale);
+  }
+  function bmSyncBatch(list) {
+    if (bmSync || !list.length) return;
+    const BX = G.XAM && G.XAM.benchmarks;
+    if (!BX) return;
+    bmSync = { done: 0, total: list.length };
+    render();
+    const step = (i) => {
+      if (i >= list.length || Date.now() < bmRateLimitedUntil) {
+        bmSync = null; persistBench(); render(); return;
+      }
+      bmSync.done = i; render();
+      BX.fetchTweets(list[i], (res) => {
+        bmApplyFetch(list[i], res);
+        bmSync.done = i + 1; render();
+        setTimeout(() => step(i + 1), 2500);
+      });
+    };
+    step(0);
   }
 
   function bmImportPreset() {
@@ -1818,29 +1943,16 @@
     if (!BC || !benchState) { showFlash(t('分身模块未就绪')); return; }
     const r = BC.addPresetTrack(benchState, null, Date.now());
     persistBench();
+    bmSyncBatch(BC.pickNextStaleBenchmarks(benchState, Date.now(), { staleMs: 0, maxCount: 8 }));
     showFlash(t('已导入 ') + r.total + t(' 位预设创作者'));
     bmGroup = 'all';
     render();
   }
 
   function bmFetchAll() {
-    const list = (benchState && benchState.list || []).map((b) => b.handle);
+    const list = (benchState && benchState.list || []).map((b) => b.handle).slice(0, 8);
     if (!list.length) { showFlash(t('还没有对标账号')); return; }
-    if (bmSync) return;
-    const BX = G.XAM && G.XAM.benchmarks;
-    const BC = G.XAM && G.XAM.BenchmarksCore;
-    bmSync = { done: 0, total: list.length };
-    render();
-    const step = (i) => {
-      if (i >= list.length) { bmSync = null; persistBench(); showFlash(t('已刷新 ') + list.length + t(' 个账号')); render(); return; }
-      bmSync.done = i; render();
-      BX.fetchTweets(list[i], (res) => {
-        if (res.ok && BC && benchState) BC.mergeBenchmarkTweets(benchState, list[i], res.posts, Date.now());
-        bmSync.done = i + 1; persistBench(); render();
-        step(i + 1);
-      });
-    };
-    step(0);
+    bmSyncBatch(list);
   }
 
   function bmSetVoice(handle) {
@@ -1890,6 +2002,7 @@
     if (!parsed.ok) { showFlash(t('分享包无效') + ': ' + parsed.error); return; }
     const r = BC.importBenchmarkPack(benchState, parsed);
     persistBench();
+    if (r.addedHandles.length) bmSyncBatch(r.addedHandles.slice(0, 8));
     showFlash(t('已导入 ') + r.addedHandles.length + t(' 位分身'));
     bmGroup = 'all';
     render();
@@ -1975,7 +2088,7 @@
       loadHotCache();
       startHotSync();
       setInterval(tickBubble, 1000);
-      setInterval(() => { loadData(() => { if (tab !== 'hot') render(); }); }, 60000);
+      setInterval(() => { loadData(() => { if (tab !== 'hot') render(); bmAutoSync(); }); }, 60000);
     };
     mountWhenReady(start);
     // Do not let a stale placeholder or delayed settings read keep the whole

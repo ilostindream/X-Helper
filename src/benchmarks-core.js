@@ -59,7 +59,7 @@
   }
 
   function emptyState() {
-    return { list: [], candidates: [], dismissed: [], updatedAt: 0 };
+    return { list: [], candidates: [], dismissed: [], updatedAt: 0, lastAutoSyncAt: 0 };
   }
 
   function ensureState(st) {
@@ -142,6 +142,35 @@
     return b;
   }
 
+  function mergeBenchmarkProfile(st, handle, profile, now) {
+    const bm = findBenchmark(st, handle);
+    if (!bm || !profile) return null;
+    if (profile.userId) bm.userId = String(profile.userId);
+    if (profile.name) bm.name = String(profile.name);
+    if (profile.avatar) bm.avatar = String(profile.avatar);
+    if (Number(profile.followers) > 0) bm.followers = Number(profile.followers);
+    bm.profileUpdatedAt = Number.isFinite(now) ? now : Date.now();
+    return bm;
+  }
+
+  function ingestPassiveTweets(st, tweets, now) {
+    const b = ensureState(st);
+    if (!b.list.length || !Array.isArray(tweets) || !tweets.length) return 0;
+    const buckets = new Map(b.list.map((bm) => [String(bm.handle).toLowerCase(), []]));
+    for (const t of tweets) {
+      if (!t || !t.authorHandle || t.isRetweet || t.isReply) continue;
+      const bucket = buckets.get(String(t.authorHandle).toLowerCase());
+      if (bucket) bucket.push(t);
+    }
+    let updated = 0;
+    for (const [low, list] of buckets) {
+      if (!list.length) continue;
+      mergeBenchmarkTweets(st, low, list, now, { passive: true });
+      updated++;
+    }
+    return updated;
+  }
+
   function mergeBenchmarkTweets(st, handle, tweets, now, opts) {
     const bm = findBenchmark(st, handle);
     if (!bm) return null;
@@ -156,6 +185,11 @@
     for (const t of (Array.isArray(tweets) ? tweets : [])) {
       if (!t || !t.id) continue;
       if (t.isRetweet || t.isReply) continue;
+      if (t.authorHandle && String(t.authorHandle).toLowerCase() !== String(bm.handle).toLowerCase()) continue;
+      if (!bm.userId && t.authorUserId) bm.userId = String(t.authorUserId);
+      if (t.authorName && (!bm.name || bm.name === bm.handle)) bm.name = t.authorName;
+      if (t.authorAvatar && !bm.avatar) bm.avatar = t.authorAvatar;
+      if (t.authorFollowers && !bm.followers) bm.followers = t.authorFollowers;
       if (!String(t.text || '').trim()) continue;
       const id = String(t.id);
       const prev = byId.get(id);
@@ -170,11 +204,10 @@
     }
     let posts = [...byId.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, MAX_POSTS_PER_BM);
     bm.posts = posts;
-    bm.updatedAt = ts;
-    bm.lastError = null;
+    if (!o.passive) { bm.updatedAt = ts; bm.lastError = null; }
     const week = posts.filter((p) => Number(p.createdAt) >= ts - 7 * DAY_MS);
     bm.maxViews7d = week.reduce((mx, p) => Math.max(mx, Number(p.views) || 0), 0);
-    st.updatedAt = ts;
+    if (!o.passive) st.updatedAt = ts;
     return bm;
   }
 
@@ -186,13 +219,16 @@
   function pickNextStaleBenchmarks(st, now, opts) {
     const b = ensureState(st);
     const ts = Number.isFinite(now) ? now : Date.now();
-    const n = Math.max(1, Number(opts && opts.count) || 2);
-    return b.list.slice().sort((a, z) => {
-      const ua = Number(a.lastUsedAsVoiceAt) || 0;
-      const uz = Number(z.lastUsedAsVoiceAt) || 0;
-      if (ua !== uz) return uz - ua;                       // 越少当分身越优先保鲜
-      return (Number(a.updatedAt) || 0) - (Number(z.updatedAt) || 0);
-    }).slice(0, n).map((x) => x.handle);
+    const staleMs = Number(opts && opts.staleMs) || HOUR_MS;
+    const n = Math.max(1, Number(opts && (opts.maxCount || opts.count)) || 2);
+    return b.list
+      .filter((item) => item && item.handle && (!item.updatedAt || ts - item.updatedAt >= staleMs))
+      .slice().sort((a, z) => {
+        const ua = Number(a.lastUsedAsVoiceAt) || 0, uz = Number(z.lastUsedAsVoiceAt) || 0;
+        if ((ua > 0) !== (uz > 0)) return uz > 0 ? 1 : -1;
+        if (ua > 0 && uz > 0 && ua !== uz) return uz - ua;
+        return (Number(a.updatedAt) || 0) - (Number(z.updatedAt) || 0);
+      }).slice(0, n).map((x) => x.handle);
   }
 
   function buildFeatureSummary(top, lang) {
@@ -486,7 +522,7 @@
   const api = {
     DAY_MS, HOUR_MS, PRESET_TRACKS, PRESET_CREATORS, PACK_PREFIX,
     normalizeHandle, emptyState, ensureState, findBenchmark, addBenchmark, addPresetTrack,
-    removeBenchmark, dismissCandidate, mergeBenchmarkTweets, isCacheFresh, pickNextStaleBenchmarks,
+    removeBenchmark, dismissCandidate, mergeBenchmarkProfile, ingestPassiveTweets, mergeBenchmarkTweets, isCacheFresh, pickNextStaleBenchmarks,
     buildFeatureSummary, getBenchmarkTopPosts, cleanVoiceTweetText, extractBenchmarkVoiceSamples,
     markBenchmarkVoiceUsed, saveBenchmarkStyleCard, sortBenchmarksForVoice,
     exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack, buildBenchmarkStats, compareBenchmarks,

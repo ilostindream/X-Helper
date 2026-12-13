@@ -72,8 +72,8 @@
     pending[id] = function (res) {
       clearTimeout(timer);
       if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status }); return; }
-      var posts = parseTimeline(res.body);
-      cb({ ok: true, posts: posts, rateRemaining: res.rateRemaining, rateReset: res.rateReset });
+      var parsed = parseTimeline(res.body);
+      cb({ ok: true, posts: parsed.posts, profile: parsed.profile, rateRemaining: res.rateRemaining, rateReset: res.rateReset });
     };
     post({ type: 'fetch', reqId: id, handle: handle });
   }
@@ -82,9 +82,10 @@
    * 只取原文/计数/时间/媒体类型，不读关系字段、不碰任何凭据。 */
   function parseTimeline(body) {
     var json;
-    try { json = JSON.parse(body); } catch (e) { return []; }
+    try { json = JSON.parse(body); } catch (e) { return { posts: [], profile: null }; }
     var out = [];
     var seen = {};
+    var profile = null;
     function textOf(t) {
       var s = t && (t.full_text || t.text || t.note_tweet_results && t.note_tweet_results.result && t.note_tweet_results.result.text);
       if (!s && t && t.note_tweet && t.note_tweet.note_tweet_text) s = t.note_tweet.note_tweet_text;
@@ -103,6 +104,17 @@
         if (!seen[id]) {
           seen[id] = 1;
           var u = legacy.user || (node.core && node.core.user_results && node.core.user_results.result) || {};
+          var uLegacy = u.legacy || u;
+          var uCore = u.core || {};
+          if (!profile && (uLegacy.screen_name || uCore.screen_name)) {
+            profile = {
+              handle: uLegacy.screen_name || uCore.screen_name || '',
+              name: uLegacy.name || uCore.name || '',
+              avatar: uLegacy.profile_image_url_https || (u.avatar && u.avatar.image_url) || '',
+              followers: Number(uLegacy.followers_count) || 0,
+              userId: String(u.rest_id || uLegacy.id_str || ''),
+            };
+          }
           var views = 0;
           var vc = legacy.views && legacy.views.count;
           if (vc == null && node.views && node.views.count != null) vc = node.views.count;
@@ -139,7 +151,7 @@
       }
     }
     walk(json, 0);
-    return out;
+    return { posts: out, profile: profile };
   }
 
   /* ---------- 分身 prompt 上下文 ---------- */
