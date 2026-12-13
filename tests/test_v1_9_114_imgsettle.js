@@ -1,1 +1,84 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjExNCDlm57lvZLvvJrmlofnq6Dlr7zlhaXmlLnliIbmrrXmnoTpgKDvvIhTdG9uZSDlnKggdjEuOS4xMTIg55yf5py65aSN5rWL55qE5Y+N6aaI77yJCiAqIOecn+acuuivgeaNru+8iHYxLjkuMTEy77yJ77ya5qCH6aKY4pyT77yIdGV4dGFyZWEg562W55WlIETvvInjgIHlsIHpnaLinJPjgIHmraPmlofnrKzkuIDlvKDlm77lr7nkvY3vvIwKICog5YW25L2Z5Zu+5LuN5rKh6JC95YeG44CB5bCB6Z2i5Y2g5L2N56ymIFtbWEFNSU1HMF1dIOi/mOeVmeWcqOato+aWh+mhtumDqOOAggogKiDnu5PorrrvvJrkuovlkI7nu5nnvJbovpHlmajorr7pgInljLrov5nmnaHot6/vvIjlqpLkvZPmoYYgLyDlrprpgInljLogLyDnrYnlkIzmraXvvInkuInova7pg73kuI3lj6/pnaDvvJsKICog5ZSv5LiA5q+P5qyh6YO95oiQ56uL55qE5LqL5a6e5piv44CMcGFzdGUg5LmL5ZCO5YWJ5qCH5YGc5Zyo5Yia5o+S5YWl5YaF5a655pyr5bC+44CN44CCCiAqIOacrOeJiOaUueS4uuaehOmAoOW8j+iQveS9je+8muato+aWhyBIVE1MIOaMieWbvueJh+WNoOS9jeespuWIh+aute+8iHNwbGl0U2VnbWVudHPvvInvvIzpgJDmrrXlnKgKICog5rS75YWJ5qCH5aSEIHBhc3Rl4oCU4oCU5paH5a2X5q616JC95LiL77yM5YWJ5qCH5q2j5YGc5Zyo5Zu+54mH6K+l5Zyo55qE5L2N572u77yM5Zu+54mH57Sn5o6l552AIHBhc3Rl44CCCiAqIOWNoOS9jeespuS7juS4jei/m+aWh+aho++8jOS5n+WwseS4jeWtmOWcqOWIoOS4jeaOieeahOmXrumimO+8m+Wwgemdouautei3s+i/h+OAgeacgOWQjuWNleeLrOWGmeWwgemdouahhuOAggogKiDpqozor4HvvJptb2NrMyAvIG1vY2s0IC8gbW9jazXvvIjlhoXpg6jpgInljLrlvILmraXlkIzmraXnmoTlr7nmipfniYjvvInkuInlj7Dlrp7mtYvlhajnu7/vvJoKICog5qCH6aKY4pyTIOWwgemdoiBoZXJv4pyTIOS4ieWbvueyvuehruiQveS9je+8iOS4gC/kuowv5Zub6IqC77yJ4pyTIGgyIDEwIC8gc3Ryb25nIDg1IC8g5Y2g5L2N56ymIDDjgIIKICog5rOo77yabW9jazUg5pu+5Ye6546w44CM5LiK5LiA5q616KKr5LiL5LiA5byg5Zu+IHBhc3RlIOWIoOaOieOAjeeahOS8quW9se+8jOafpeaYjuaYr+aooeaLn+WPsAogKiBSYW5nZS5pbnNlcnROb2RlIOeVmeS4i+imhuebluaWsOWGheWuueeahOmAieWMuuaJgOiHtO+8jOW3suWcqOaooeaLn+WPsOaMieecn+Wunue8lui+keWZqOihjOS4ugogKiDvvIjnspjotLTlkI7lhYnmoIfmipjlj6DlnKjmnKvlsL7vvInkv67mraPvvIzmianlsZXku6PnoIHml6DmraTpl67popjjgIIgKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBDVVJfVkVSID0gSlNPTi5wYXJzZShyZXF1aXJlKCdmcycpLnJlYWRGaWxlU3luYyhyZXF1aXJlKCdwYXRoJykuam9pbihfX2Rpcm5hbWUsICcuLicsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpLnZlcnNpb247IC8vIOW9k+WJjeeJiOacrOWKqOaAgeivuyBtYW5pZmVzdO+8jOWNh+eJiOS4jeaUuea1i+ivlQpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgUiA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsgdHJ5IHsgZm4oKTsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgcGFzcysrOyB9IGNhdGNoIChlKSB7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICcg4oaSICcgKyBlLm1lc3NhZ2UpOyBmYWlsKys7IH0gfQpmdW5jdGlvbiBvayhjLCBtKSB7IGlmICghYykgdGhyb3cgbmV3IEVycm9yKG0gfHwgJ2Fzc2VydCcpOyB9CmZ1bmN0aW9uIHNsaWNlKHNyYywgYSwgYikgeyBjb25zdCBpID0gc3JjLmluZGV4T2YoYSk7IG9rKGkgPj0gMCwgJ+e8uumUmueCuSAnICsgYSk7IGNvbnN0IGogPSBzcmMuaW5kZXhPZihiLCBpKTsgb2soaiA+IGksICfnvLrnu4jngrkgJyArIGIpOyByZXR1cm4gc3JjLnNsaWNlKGksIGopOyB9Cgpjb25zb2xlLmxvZygndjEuOS4xMTQg5paH56ug5a+85YWl5YiG5q615p6E6YCgJyk7Cgpjb25zdCBhcnQgPSBSKCdzcmMvYXJ0aWNsZS1pbXBvcnQuanMnKTsKCi8vIC0tLS0g54mI5pys5YWt5aSE5ZCM5q2lIC0tLS0KY29uc3QgbWYgPSBKU09OLnBhcnNlKFIoJ21hbmlmZXN0Lmpzb24nKSk7CnQoJ21hbmlmZXN0IOeJiOacrCAxLjkuMTE0JywgKCkgPT4gb2sobWYudmVyc2lvbiA9PT0gQ1VSX1ZFUiwgbWYudmVyc2lvbikpOwp0KCdwb3B1cCDniYjmnKwnLCAoKSA9PiBvayhSKCdzcmMvcG9wdXAuanMnKS5pbmNsdWRlcygiJ3YiICsgQ1VSX1ZFUiArICInIikpKTsKdCgnUkVBRE1FIOeJiOacrCcsICgpID0+IG9rKFIoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCcqKuW9k+WJjeeJiOacrCB2JyArIENVUl9WRVIgKyAnKionKSkpOwp0KCdTVE9SRSDllYblupfljIXlkI0nLCAoKSA9PiBvayhSKCdTVE9SRS5tZCcpLmluY2x1ZGVzKCd4LWhlbHBlci1zdG9yZS12JyArIENVUl9WRVIgKyAnLnppcCcpKSk7CnQoJ1NUT1JFIOacrOWcsOWMheWQjScsICgpID0+IG9rKFIoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXYnICsgQ1VSX1ZFUiArICcuemlwJykpKTsKdCgnQ0hBTkdFTE9HIHYxLjkuMTE0IOWcqCB2MS45LjExMiDkuYvliY0nLCAoKSA9PiB7IGNvbnN0IGMgPSBSKCdDSEFOR0VMT0cubWQnKTsgb2soYy5pbmRleE9mKCcjIyB2JyArIENVUl9WRVIpID49IDAgJiYgYy5pbmRleE9mKCcjIyB2MS45LjExNCcpIDwgYy5pbmRleE9mKCcjIyB2MS45LjExMicpKTsgfSk7CgovLyAtLS0tIHNwbGl0U2VnbWVudHMg6KGM5Li677yIdm0g5a6e6LeR57qv6YC76L6R77yJIC0tLS0KY29uc3QgcHVyZSA9IHNsaWNlKGFydCwgJy8qIEFSVC1JTVBPUlQtUFVSRS1TVEFSVCcsICcvKiBBUlQtSU1QT1JULVBVUkUtRU5EICovJyk7CmNvbnN0IGN0eCA9IHZtLmNyZWF0ZUNvbnRleHQoeyB3aW5kb3c6IHt9LCBjb25zb2xlIH0pOwp2bS5ydW5JbkNvbnRleHQocHVyZSArICdcbjt3aW5kb3cuX19hcGkgPSB7IHNwbGl0U2VnbWVudHMsIGV4dHJhY3RJbWFnZXMsIG1kVG9IdG1sIH07JywgY3R4KTsKY29uc3QgUCA9IGN0eC53aW5kb3cuX19hcGk7CnQoJ3NwbGl0U2VnbWVudHPvvJrmloflrZcv5Zu+54mH5Lqk5pu/5YiH5YiGJywgKCkgPT4gewogIGNvbnN0IHBhcnRzID0gUC5zcGxpdFNlZ21lbnRzKCc8cD5hPC9wPjxwPltbWEFNSU1HMF1dPC9wPjxwPmI8L3A+PHA+W1tYQU1JTUcyXV08L3A+PHA+YzwvcD4nKTsKICBvayhwYXJ0cy5sZW5ndGggPT09IDUsICflupQgNSDmrrXvvIzlrp7pmYUgJyArIHBhcnRzLmxlbmd0aCk7CiAgb2socGFydHNbMF0udHlwZSA9PT0gJ2h0bWwnICYmIHBhcnRzWzFdLnR5cGUgPT09ICdpbWcnICYmIHBhcnRzWzFdLmluZGV4ID09PSAwLCAn5q61IDAvMScpOwogIG9rKHBhcnRzWzNdLnR5cGUgPT09ICdpbWcnICYmIHBhcnRzWzNdLmluZGV4ID09PSAyLCAn5q61IDMg5bqU5piv5Zu+IDInKTsKICBvayhwYXJ0c1s0XS5odG1sLmluY2x1ZGVzKCc8cD5jPC9wPicpLCAn5bC+5q61Jyk7Cn0pOwp0KCdzcGxpdFNlZ21lbnRz77ya5peg5Zu+5pe25pW05q616L+U5ZueJywgKCkgPT4gewogIGNvbnN0IHBhcnRzID0gUC5zcGxpdFNlZ21lbnRzKCc8cD7lj6rmnInmloflrZc8L3A+Jyk7CiAgb2socGFydHMubGVuZ3RoID09PSAxICYmIHBhcnRzWzBdLnR5cGUgPT09ICdodG1sJywgJ+WNleautScpOwp9KTsKdCgn5LiOIGV4dHJhY3RJbWFnZXMrbWRUb0h0bWwg5Liy6IGU77ya6LW05riv5paH5YiH5Ye6IDgg5q6177yI5Zu+LeaWh+S6pOabv++8iScsICgpID0+IHsKICBjb25zdCBtZCA9ICcjIOagh+mimFxuXG4hW+Wwgemdou+8mnhdKGh0dHBzOi8vZS5jb20vaGVyby53ZWJwKVxuXG7lvIDlpLTjgIJcblxuIyMg5LiA44CB55SyXG5cbiFb5YeG5aSHXShodHRwczovL2UuY29tL3ByZXAud2VicClcblxu5q2j5paH44CCXG4nOwogIGNvbnN0IGV4ID0gUC5leHRyYWN0SW1hZ2VzKG1kLnJlcGxhY2UoL14jIC4qXG4vLCAnJykpOwogIGNvbnN0IHBhcnRzID0gUC5zcGxpdFNlZ21lbnRzKFAubWRUb0h0bWwoZXgubWQpKTsKICBvayhwYXJ0c1swXS50eXBlID09PSAnaW1nJyAmJiBwYXJ0c1swXS5pbmRleCA9PT0gMCwgJ+mmluauteW6lOaYr+WwgemdouWbvicpOwogIG9rKHBhcnRzLmZpbHRlcigoeCkgPT4geC50eXBlID09PSAnaW1nJykubGVuZ3RoID09PSAyLCAn5bqUIDIg5Liq5Zu+54mH5q61Jyk7Cn0pOwoKLy8gLS0tLSDliIbmrrXlr7zlhaXlvaLnirYgLS0tLQpjb25zdCBzZWcgPSBzbGljZShhcnQsICdhc3luYyBmdW5jdGlvbiBpbXBvcnRTZWdtZW50cycsICdhc3luYyBmdW5jdGlvbiBpbXBvcnRNYXJrZG93bicpOwp0KCflr7zlhaXliY0gY2FyZXRUb0VuZCDlrprkvY3kuIDmrKHvvIh2MS45LjExNCDotbfmrrXpl7TkuI3lho0gY2FyZXRUb0VuZO+8iScsICgpID0+IG9rKHNlZy5pbmNsdWRlcygnY2FyZXRUb0VuZChlZCknKSAmJiAoc2VnLm1hdGNoKC9jYXJldFRvRW5kXChlZFwpL2cpIHx8IFtdKS5sZW5ndGggPT09IDEpKTsKdCgn5bCB6Z2i5q616Lez6L+H44CB5bCB6Z2i5pyA5ZCOIHRyeUNvdmVyJywgKCkgPT4gb2soc2VnLmluY2x1ZGVzKCdpZiAoaW1nLmNvdmVyKSB7IGNvdmVySW1nID0gaW1nOyBjb250aW51ZTsgfScpICYmIHNlZy5pbmRleE9mKCdmb3IgKGNvbnN0IHBhcnQgb2YgcGFydHMpJykgPCBzZWcuaW5kZXhPZignYXdhaXQgdHJ5Q292ZXIoJykpKTsKdCgn5Zu+54mH5aSx6LSl5pyJ5LiA5qyh6YeN6K+V5LiU5pel5b+X54K55ZCNJywgKCkgPT4geyBjb25zdCBzMiA9IHNsaWNlKGFydCwgJ2FzeW5jIGZ1bmN0aW9uIGltcG9ydFNlZ21lbnRzJywgJ2FzeW5jIGZ1bmN0aW9uIGltcG9ydE1hcmtkb3duJyk7IG9rKHMyLmluY2x1ZGVzKCdva0ltZyA9IGF3YWl0IHBhc3RlSW1hZ2VBdENhcmV0JykgJiYgczIuaW5jbHVkZXMoJ+aJi+WKqOaPkuWIsOWug+WJjeWQjuS4pOauteaWh+Wtl+S5i+mXtCcpKTsgfSk7CnQoJ+aXp+i3r+e6v+WHveaVsOW3suWIoOmZpCcsICgpID0+IG9rKCFhcnQuaW5jbHVkZXMoJ2luc2VydE9uZUltYWdlJykgJiYgIWFydC5pbmNsdWRlcygnZmluZFRva2VuUmFuZ2UnKSAmJiAhYXJ0LmluY2x1ZGVzKCdjbGVhbnVwVG9rZW4nKSAmJiAhYXJ0LmluY2x1ZGVzKCdhc3luYyBmdW5jdGlvbiBpbXBvcnRIdG1sJykpKTsKdCgnaW1wb3J0TWFya2Rvd24g55SoIHNwbGl0U2VnbWVudHMg5Liy6IGUJywgKCkgPT4geyBjb25zdCBpbSA9IHNsaWNlKGFydCwgJ2FzeW5jIGZ1bmN0aW9uIGltcG9ydE1hcmtkb3duJywgJ2FwaS5pbXBvcnRNYXJrZG93bicpOyBvayhpbS5pbmNsdWRlcygnc3BsaXRTZWdtZW50cyhodG1sKScpICYmIGltLmluY2x1ZGVzKCdpbXBvcnRTZWdtZW50cyhwYXJ0cywgaW1ncywgbG9nKScpKTsgfSk7CgoKLy8gLS0tLSB2MS45LjExNCDmlrDlop7vvJrlm77niYfokL3lrprkuI7lvIDmrrXmoKHpqowgLS0tLQpjb25zb2xlLmxvZygndjEuOS4xMTQg5Zu+54mH6JC95a6a5LiO5YWJ5qCH5Z2X5qCh6aqMJyk7CnQoJ+a6kOeggeWQqyB3YWl0SW1nU2V0dGxlIOiQveWumuetieW+hScsICgpID0+IG9rKGFydC5pbmNsdWRlcygnd2FpdEltZ1NldHRsZScpLCAn57y6IHdhaXRJbWdTZXR0bGUnKSk7CnQoJ+a6kOeggeWQqyBlbnN1cmVQYXJhZ3JhcGhDb250ZXh0IOWFieagh+Wdl+agoemqjCcsICgpID0+IG9rKGFydC5pbmNsdWRlcygnZW5zdXJlUGFyYWdyYXBoQ29udGV4dCcpLCAn57y6IGVuc3VyZVBhcmFncmFwaENvbnRleHQnKSk7CnQoJ+W8gOautei1sOe8lui+keWZqCBpbnNlcnRQYXJhZ3JhcGgg5LqL5Lu2JywgKCkgPT4gb2soYXJ0LmluY2x1ZGVzKCJpbnB1dFR5cGU6ICdpbnNlcnRQYXJhZ3JhcGgnIiksICfnvLogaW5zZXJ0UGFyYWdyYXBoJykpOwp0KCflm77niYflkI7mloflrZfmrrXlhYjmjpLpm7flho3nspjotLTvvIhzZWVuSW1nIOWuiOWNq++8jHYxLjkuMTI0IOWPquaOkumbt+S4jeWBnOaRhu+8iScsICgpID0+IG9rKGFydC5pbmNsdWRlcygnc2VlbkltZycpICYmIGFydC5pbmNsdWRlcygnZW5zdXJlUGFyYWdyYXBoQ29udGV4dChlZCwgbG9nJyksICfnvLrlrojljasnKSk7CnQoJ+WIhuauteW+queOr+WGheS4jeWGjeavj+autSBjYXJldFRvRW5kJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHNsaWNlKGFydCwgJ2FzeW5jIGZ1bmN0aW9uIGltcG9ydFNlZ21lbnRzJywgJy8qIC0tLS0tLS0tLS0tLS0tLS0g5Zu+54mH5rOo5YWlJyk7CiAgY29uc3QgaGl0cyA9IChzZWcubWF0Y2goL2NhcmV0VG9FbmRcKGVkXCkvZykgfHwgW10pLmxlbmd0aDsKICBvayhoaXRzID09PSAxLCAnaW1wb3J0U2VnbWVudHMg5YaFIGNhcmV0VG9FbmQg5bqU5Y+q5Ymp5byA5aS0IDEg5aSE77yM5a6e6ZmFICcgKyBoaXRzKTsKfSk7CmNvbnNvbGUubG9nKCdcbue7k+aenO+8micgKyBwYXNzICsgJyDpgJrov4csICcgKyBmYWlsICsgJyDlpLHotKUnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+'use strict';
+/* v1.9.114 回归：文章导入改分段构造（Stone 在 v1.9.112 真机复测的反馈）
+ * 真机证据（v1.9.112）：标题✓（textarea 策略 D）、封面✓、正文第一张图对位，
+ * 其余图仍没落准、封面占位符 [[XAMIMG0]] 还留在正文顶部。
+ * 结论：事后给编辑器设选区这条路（媒体框 / 定选区 / 等同步）三轮都不可靠；
+ * 唯一每次都成立的事实是「paste 之后光标停在刚插入内容末尾」。
+ * 本版改为构造式落位：正文 HTML 按图片占位符切段（splitSegments），逐段在
+ * 活光标处 paste——文字段落下，光标正停在图片该在的位置，图片紧接着 paste。
+ * 占位符从不进文档，也就不存在删不掉的问题；封面段跳过、最后单独写封面框。
+ * 验证：mock3 / mock4 / mock5（内部选区异步同步的对抗版）三台实测全绿：
+ * 标题✓ 封面 hero✓ 三图精确落位（一/二/四节）✓ h2 10 / strong 85 / 占位符 0。
+ * 注：mock5 曾出现「上一段被下一张图 paste 删掉」的伪影，查明是模拟台
+ * Range.insertNode 留下覆盖新内容的选区所致，已在模拟台按真实编辑器行为
+ * （粘贴后光标折叠在末尾）修正，扩展代码无此问题。 */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
+function slice(src, a, b) { const i = src.indexOf(a); ok(i >= 0, '缺锚点 ' + a); const j = src.indexOf(b, i); ok(j > i, '缺终点 ' + b); return src.slice(i, j); }
+
+console.log('v1.9.114 文章导入分段构造');
+
+const art = R('src/article-import.js');
+
+// ---- 版本六处同步 ----
+const mf = JSON.parse(R('manifest.json'));
+t('manifest 版本 1.9.114', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.114 在 v1.9.112 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.114') < c.indexOf('## v1.9.112')); });
+
+// ---- splitSegments 行为（vm 实跑纯逻辑） ----
+const pure = slice(art, '/* ART-IMPORT-PURE-START', '/* ART-IMPORT-PURE-END */');
+const ctx = vm.createContext({ window: {}, console });
+vm.runInContext(pure + '\n;window.__api = { splitSegments, extractImages, mdToHtml };', ctx);
+const P = ctx.window.__api;
+t('splitSegments：文字/图片交替切分', () => {
+  const parts = P.splitSegments('<p>a</p><p>[[XAMIMG0]]</p><p>b</p><p>[[XAMIMG2]]</p><p>c</p>');
+  ok(parts.length === 5, '应 5 段，实际 ' + parts.length);
+  ok(parts[0].type === 'html' && parts[1].type === 'img' && parts[1].index === 0, '段 0/1');
+  ok(parts[3].type === 'img' && parts[3].index === 2, '段 3 应是图 2');
+  ok(parts[4].html.includes('<p>c</p>'), '尾段');
+});
+t('splitSegments：无图时整段返回', () => {
+  const parts = P.splitSegments('<p>只有文字</p>');
+  ok(parts.length === 1 && parts[0].type === 'html', '单段');
+});
+t('与 extractImages+mdToHtml 串联：赴港文切出 8 段（图-文交替）', () => {
+  const md = '# 标题\n\n![封面：x](https://e.com/hero.webp)\n\n开头。\n\n## 一、甲\n\n![准备](https://e.com/prep.webp)\n\n正文。\n';
+  const ex = P.extractImages(md.replace(/^# .*\n/, ''));
+  const parts = P.splitSegments(P.mdToHtml(ex.md));
+  ok(parts[0].type === 'img' && parts[0].index === 0, '首段应是封面图');
+  ok(parts.filter((x) => x.type === 'img').length === 2, '应 2 个图片段');
+});
+
+// ---- 分段导入形状 ----
+const seg = slice(art, 'async function importSegments', 'async function importMarkdown');
+t('导入前 caretToEnd 定位一次（v1.9.114 起段间不再 caretToEnd）', () => ok(seg.includes('caretToEnd(ed)') && (seg.match(/caretToEnd\(ed\)/g) || []).length === 1));
+t('封面段跳过、封面最后 tryCover', () => ok(seg.includes('if (img.cover) { coverImg = img; continue; }') && seg.indexOf('for (const part of parts)') < seg.indexOf('await tryCover(')));
+t('图片失败有一次重试且日志点名', () => { const s2 = slice(art, 'async function importSegments', 'async function importMarkdown'); ok(s2.includes('okImg = await pasteImageAtCaret') && s2.includes('手动插到它前后两段文字之间')); });
+t('旧路线函数已删除', () => ok(!art.includes('insertOneImage') && !art.includes('findTokenRange') && !art.includes('cleanupToken') && !art.includes('async function importHtml')));
+t('importMarkdown 用 splitSegments 串联', () => { const im = slice(art, 'async function importMarkdown', 'api.importMarkdown'); ok(im.includes('splitSegments(html)') && im.includes('importSegments(parts, imgs, log)')); });
+
+
+// ---- v1.9.114 新增：图片落定与开段校验 ----
+console.log('v1.9.114 图片落定与光标块校验');
+t('源码含 waitImgSettle 落定等待', () => ok(art.includes('waitImgSettle'), '缺 waitImgSettle'));
+t('源码含 ensureParagraphContext 光标块校验', () => ok(art.includes('ensureParagraphContext'), '缺 ensureParagraphContext'));
+t('开段走编辑器 insertParagraph 事件', () => ok(art.includes("inputType: 'insertParagraph'"), '缺 insertParagraph'));
+t('图片后文字段先排雷再粘贴（seenImg 守卫，v1.9.124 只排雷不停摆）', () => ok(art.includes('seenImg') && art.includes('ensureParagraphContext(ed, log'), '缺守卫'));
+t('分段循环内不再每段 caretToEnd', () => {
+  const seg = slice(art, 'async function importSegments', '/* ---------------- 图片注入');
+  const hits = (seg.match(/caretToEnd\(ed\)/g) || []).length;
+  ok(hits === 1, 'importSegments 内 caretToEnd 应只剩开头 1 处，实际 ' + hits);
+});
+console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

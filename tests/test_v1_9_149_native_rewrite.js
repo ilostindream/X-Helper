@@ -1,1 +1,35 @@
-J3VzZSBzdHJpY3QnOwpjb25zdCBmcz1yZXF1aXJlKCdmcycpLHBhdGg9cmVxdWlyZSgncGF0aCcpLGFzc2VydD1yZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgUj1wYXRoLmpvaW4oX19kaXJuYW1lLCcuLicpOwpjb25zdCByZD1wPT5mcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFIscCksJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csJ1xuJyk7CmxldCBuPTA7IGNvbnN0IG9rPShjLG0pPT57YXNzZXJ0KGMsbSk7bisrO307Ci8vIHNldHRpbmdzIGRlZmF1bHRzICsgbm9ybQpjb25zdCBzZXQ9cmQoJ3NyYy9zZXR0aW5ncy5qcycpOwpvaygvdHJXcml0ZU1vZGU6ICdsaXRlcmFsJy8udGVzdChzZXQpLCdkZWZhdWx0IGxpdGVyYWwnKTsKb2soL3RyV3JpdGVUYXJnZXQ6ICdlbicvLnRlc3Qoc2V0KSwnZGVmYXVsdCB0YXJnZXQgZW4nKTsKb2soL3NcLnRyV3JpdGVNb2RlID0gc1wudHJXcml0ZU1vZGUgPT09ICduYXRpdmUnLy50ZXN0KHNldCksJ25vcm0gbW9kZScpOwpvaygvXFsnZW4nLCAnamEnLCAna28nXF1cLmluZGV4T2ZcKHNcLnRyV3JpdGVUYXJnZXRcKS8udGVzdChzZXQpLCdub3JtIHRhcmdldCcpOwovLyB1bmlmaWVkIEFQSSBpbiB0cmFuc2xhdGUuanMKY29uc3QgdHI9cmQoJ3NyYy90cmFuc2xhdGUuanMnKTsKb2soL2Z1bmN0aW9uIHRyYW5zbGF0ZVRleHRcKHRleHQsIHRhcmdldCwgb3B0c1wpLy50ZXN0KHRyKSwndHJhbnNsYXRlVGV4dCBvcHRzJyk7Cm9rKC9vcHRzXC5tb2RlID09PSAnbmF0aXZlJy8udGVzdCh0cikmJi9yZXdyaXRlTmF0aXZlQUkvLnRlc3QodHIpLCduYXRpdmUgYnJhbmNoJyk7Cm9rKC/mlLnlhpnmiJDmr43or63ogIXkvJrlj5HnmoTmjqjmlocvLnRlc3QodHIpJiYv5LiN5piv55u06K+RfOi/meaYr+aUueWGmeS4jeaYr+ebtOivkS8udGVzdCh0ciksJ25hdGl2ZSBwcm9tcHQnKTsKb2soL0DnlKjmiLflkI3jgIEj6K+d6aKY44CB6ZO+5o6l44CBZW1vamkvLnRlc3QodHIpLCdwcm9tcHQga2VlcHMgdG9rZW5zJyk7Ci8vIGNvbnRlbnQ6IHNpbmdsZSBidXR0b24sIGxhYmVsIGJ5IG1vZGUvdGFyZ2V0LCBzaGFyZWQgdGFyZ2V0IHBhc3NlZApjb25zdCBjPXJkKCdzcmMvY29udGVudC5qcycpOwpvaygvYTJlTW9kZVwoXCkvLnRlc3QoYykmJi9hMmVUYXJnZXRcKFwpLy50ZXN0KGMpLCdtb2RlL3RhcmdldCBoZWxwZXJzJyk7Cm9rKC9hcGlcKHNyYywgYTJlVGFyZ2V0XChcKSwgXHsgbW9kZTogYTJlTW9kZVwoXCkgXH1cKS8udGVzdChjKSwnc2hhcmVkIHRhcmdldCArIG1vZGUgcGFzc2VkJyk7Cm9rKChjLm1hdGNoKC94YW0tbmF0aXZlLWJ0bi9nKXx8W10pLmxlbmd0aD09PTAsJ25vIHNlY29uZCBidXR0b24nKTsKb2soL3RcKCfmr43or63ljJYnXCkvLnRlc3QoYykmJi/kuK3or5Hml6UvLnRlc3QoYykmJi/kuK3or5Hpn6kvLnRlc3QoYyksJ2xhYmVscycpOwovLyBvcHRpb25zIFVJCmNvbnN0IGg9cmQoJ3NyYy9vcHRpb25zLmh0bWwnKSxvPXJkKCdzcmMvb3B0aW9ucy5qcycpOwpvaygvaWQ9InRyV3JpdGVNb2RlIi8udGVzdChoKSYmL2lkPSJ0cldyaXRlVGFyZ2V0Ii8udGVzdChoKSwnc2V0dGluZ3Mgc2VsZWN0cycpOwpvaygvYmluZFNlbGVjdFwoJ3RyV3JpdGVNb2RlJy8udGVzdChvKSYmL2JpbmRTZWxlY3RcKCd0cldyaXRlVGFyZ2V0Jy8udGVzdChvKSwnYm91bmQnKTsKLy8gaTE4biBib3RoIGRpY3RzCmNvbnN0IGk9cmQoJ3NyYy9pMThuLWNvcmUuanMnKTsKZm9yKGNvbnN0IGsgb2YgWyci5q+N6K+t5YyWIicsJyLnv7vor5HmqKHlvI8iJywnIuebruagh+ivreiogO+8iOebtOivkSAvIOavjeivreWMluWFseeUqO+8iSInXSkKICBvayhpLnNwbGl0KGspLmxlbmd0aC0xPj0yLCdpMThuICcrayk7Ci8vIHZlcnNpb24gc3luYwpjb25zdCB2PUpTT04ucGFyc2UocmQoJ21hbmlmZXN0Lmpzb24nKSkudmVyc2lvbjsKb2socmQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2Jyt2KSwnY2hhbmdlbG9nIHZlcnNpb24nKTsKY29uc29sZS5sb2coJ3Rlc3RfdjFfOV8xNDlfbmF0aXZlX3Jld3JpdGU6ICcrbisnIHBhc3MnKTsK
+'use strict';
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const R=path.join(__dirname,'..');
+const rd=p=>fs.readFileSync(path.join(R,p),'utf8').replace(/\r\n/g,'\n');
+let n=0; const ok=(c,m)=>{assert(c,m);n++;};
+// settings defaults + norm
+const set=rd('src/settings.js');
+ok(/trWriteMode: 'literal'/.test(set),'default literal');
+ok(/trWriteTarget: 'en'/.test(set),'default target en');
+ok(/s\.trWriteMode = s\.trWriteMode === 'native'/.test(set),'norm mode');
+ok(/\['en', 'ja', 'ko'\]\.indexOf\(s\.trWriteTarget\)/.test(set),'norm target');
+// unified API in translate.js
+const tr=rd('src/translate.js');
+ok(/function translateText\(text, target, opts\)/.test(tr),'translateText opts');
+ok(/opts\.mode === 'native'/.test(tr)&&/rewriteNativeAI/.test(tr),'native branch');
+ok(/改写成母语者会发的推文/.test(tr)&&/不是直译|这是改写不是直译/.test(tr),'native prompt');
+ok(/@用户名、#话题、链接、emoji/.test(tr),'prompt keeps tokens');
+// content: single button, label by mode/target, shared target passed
+const c=rd('src/content.js');
+ok(/a2eMode\(\)/.test(c)&&/a2eTarget\(\)/.test(c),'mode/target helpers');
+ok(/api\(src, a2eTarget\(\), \{ mode: a2eMode\(\) \}\)/.test(c),'shared target + mode passed');
+ok((c.match(/xam-native-btn/g)||[]).length===0,'no second button');
+ok(/t\('母语化'\)/.test(c)&&/中译日/.test(c)&&/中译韩/.test(c),'labels');
+// options UI
+const h=rd('src/options.html'),o=rd('src/options.js');
+ok(/id="trWriteMode"/.test(h)&&/id="trWriteTarget"/.test(h),'settings selects');
+ok(/bindSelect\('trWriteMode'/.test(o)&&/bindSelect\('trWriteTarget'/.test(o),'bound');
+// i18n both dicts
+const i=rd('src/i18n-core.js');
+for(const k of ['"母语化"','"翻译模式"','"目标语言（直译 / 母语化共用）"'])
+  ok(i.split(k).length-1>=2,'i18n '+k);
+// version sync
+const v=JSON.parse(rd('manifest.json')).version;
+ok(rd('CHANGELOG.md').includes('## v'+v),'changelog version');
+console.log('test_v1_9_149_native_rewrite: '+n+' pass');

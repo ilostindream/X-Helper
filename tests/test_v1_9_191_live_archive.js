@@ -1,1 +1,81 @@
-LyogdjEuOS4xOTHvvJrlrp7ml7bljaHmgaLlpI0gKyBzdG9yYWdlIOWunuaXtuWIt+aWsCArIOeIhuasvuamnOivu+acrOWcsOW9kuahoyArIOabneWFieaooeWdl+Wvuem9kCAqLwondXNlIHN0cmljdCc7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCBvayA9IChuYW1lLCBmbikgPT4gewogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDigJQgJyArIGUubWVzc2FnZSk7IH0KfTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCBqcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guanMnKTsKY29uc3QgY3NzID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5jc3MnKTsKY29uc3QgaTE4biA9IHJlYWQoJ3NyYy9pMThuLWNvcmUuanMnKTsKCm9rKCfniYjmnKzkuI3kvY7kuo4gMS45LjE5MSArIOWbuuWumiBrZXkg5L+d55WZJywgKCkgPT4gewogIGNvbnN0IFthLCBiLCBjXSA9IFN0cmluZyhtZi52ZXJzaW9uKS5zcGxpdCgnLicpLm1hcChOdW1iZXIpOwogIGFzc2VydC5vayhhID4gMSB8fCAoYSA9PT0gMSAmJiAoYiA+IDkgfHwgKGIgPT09IDkgJiYgYyA+PSAxOTEpKSksICflrp7pmYUgJyArIG1mLnZlcnNpb24pOwogIGFzc2VydC5vayhtZi5rZXkgJiYgbWYua2V5Lmxlbmd0aCA+IDEwMCwgJ+WbuuWumiBJRCDnmoQga2V5IOS4jeiDveS4oicpOwp9KTsKCm9rKCfku4rml6Xlrp7ml7bljaHlkIMgaG91cmx5X2JhY2tmaWxs77yIbWV0YS5yZWNlbnTvvIknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJjb25zdCByZWNlbnQgPSAobWV0YS5yZWNlbnQgJiYgdHlwZW9mIG1ldGEucmVjZW50ID09PSAnb2JqZWN0JykgPyBtZXRhLnJlY2VudCA6IG51bGwiKSk7CiAgLy8gdjEuOS4yMDPvvJpkYXNoYm9hcmQg5aKe5Yqg56ysIDYg5Y+C5pWwIG9wdHPvvIjml7bljLov6YCQ5bCP5pe25Zue5aGr77yJ77yb5YmN57yA6LCD55So5LuN5Zyo44CCCiAgYXNzZXJ0Lm9rKC9FRFwuZGFzaGJvYXJkXChkYWlseSwgcGF5cywgRGF0ZVwubm93XChcKSwgRUMgXD8gRUNcLmN5Y2xlSW5mb1woRGF0ZVwubm93XChcKVwpIDogbnVsbCwgcmVjZW50KCwgb3B0cyk/XCkvLnRlc3QoanMpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoImNsYXNzPVwieHdiLWxpdmUtY2FyZCB4d2ItbGl2ZS10b2RheSB4d2ItbGl2ZS1vcGVuXCIiKSwgJ+S7iuaXpeWunuaXtuS7jeS/neeVmeesrOS4gOW8oOWNoScpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygiZGF0YS12PVwiN2RcIiIpLCAn6L+RN+WkqeS7jeS/neeVmeesrOS6jOW8oOWNoScpOwp9KTsKCm9rKCfmlLbnm4ov5b2S5qGj6JC95bqT5Y2z6Ieq5Yqo5Yi35pawJywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY2hyb21lLnN0b3JhZ2Uub25DaGFuZ2VkLmFkZExpc3RlbmVyJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY29uc3Qga2V5cyA9IFtFQVJOX0tFWSwgRUFSTl9NRVRBLCBEQVRBX0tFWSwgUE9TVF9BUkNISVZFX0tFWV0nKSk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdzY2hlZHVsZVJlbmRlcigpOycpICYmIGpzLmluY2x1ZGVzKCdsb2FkRGF0YSgoKSA9PiB7JykpOwp9KTsKCm9rKCfniIbmrL7mppzor7vmnKzlnLDmjqjmloflvZLmoaPvvIzkuI3lho3lj6rpnaDmnKzmrKHkvJror53lhoXlrZgnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJjb25zdCBQT1NUX0FSQ0hJVkVfS0VZID0gJ3hhbV9wb3N0X2FyY2hpdmVfdjEnIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnUE9TVF9BUkNISVZFX0tFWSwgU05BUF9LRVksIEJNX0tFWScpLCAnbG9hZERhdGEg5b+F6aG76K+75Y+W5b2S5qGjJyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdmdW5jdGlvbiBhcmNoaXZlSGl0UG9zdHMoKScpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoInAua2luZCA9PT0gJ3J0JyIpLCAn6L2s5o6o5LiN5YWl5Y6f5Yib5b2S5qGjJyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJDLm51bShjLnZpZXcgIT0gbnVsbCA/IGMudmlldyA6IGMudmlld3MpIiksICflvZLmoaPmtY/op4jph4/lrZfmrrXlhbzlrrkgdmlldy92aWV3cycpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnZnVuY3Rpb24gaGl0UG9vbCgpJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnQy5idWlsZEhpdFBvc3RzKGhpdFBvb2woKScpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoInQoJ+i/keacn+W7uuiurumAiemimCcpIikpOwp9KTsKCm9rKCfmm53lhYnmqKHlnZflr7npvZDlj4LogIPlm74nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdjbGFzcz0ieHdiLWV4cG8tdmxhYmVsIicpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ0lDLnZlcmlmaWVkICsgdChcJ+iTnVbmm53lhYlcJyknKSk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJjb25zdCBkYXRhRW5kID0gY3ljLmxhc3RLZXkgPyBTdHJpbmcoY3ljLmxhc3RLZXkpLnNsaWNlKDAsIDEwKSA6ICcnIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY2hhcnRDeWMgPSBjeWMuaGFzV2luZG93ICYmIGRhdGFFbmQgPyBPYmplY3QuYXNzaWduKHt9LCBjeWMsIHsgdG9EaXNwbGF5OiBkYXRhRW5kIH0pIDogY3ljJykpOwogIGNvbnN0IGF0ID0ganMuaW5kZXhPZignY29uc3QgZGF0YUVuZCA9IGN5Yy5sYXN0S2V5Jyk7CiAgY29uc3QgY2FsbCA9IGpzLmluZGV4T2YoIicgKyBzdmdTaGFyZShzZXJpZXMsIHZlcmlmaWVkT2spIiwgYXQpOwogIGFzc2VydC5vayhhdCA+IDAgJiYgY2FsbCA+IGF0LCAnZGF0YUVuZCDlv4XpobvlhYjnrpflho3nlLvmm7Lnur8nKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItcmJhci1hdmctbGFiZWwiIHN0eWxlPSJsZWZ0OicpLCAn6KGM5Lia5Z2H5YC85qCH562+6Lef6ZqP6buR5ri45qCHJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1leHBvLXZsYWJlbCBzdmd7d2lkdGg6MTNweDtoZWlnaHQ6MTNweDtjb2xvcjojMWQ5YmYwO2ZsZXg6bm9uZX0nKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1yYmFyLWF2Zy1sYWJlbHtwb3NpdGlvbjphYnNvbHV0ZTt0b3A6LTE0cHg7dHJhbnNmb3JtOnRyYW5zbGF0ZVgoLTUwJSknKSk7Cn0pOwoKb2soJ+abtOaWsOivtOaYjiBDSEFOR0VMT0cgLyBwb3B1cCAvIFJFQURNRSAvIFNUT1JFIOWQjOatpSAxOTEnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJlYWQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2MS45LjE5MScpKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2MS45LjE5MSciKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCd2JyArIG1mLnZlcnNpb24pKTsKICBhc3NlcnQub2socmVhZCgnU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItc3RvcmUtdicgKyBtZi52ZXJzaW9uICsgJy56aXAnKSk7Cn0pOwoKb2soJ+S4ieivre+8mjE5MSDmlofmoYggRU4vSkEg5bey6KGlJywgKCkgPT4gewogIFsn6L+R5pyf5bu66K6u6YCJ6aKYJywKICAgICfCtyDov5HmnJ/miJHnmoTniIbmrL7or7vlj5bmnKzlnLDmjqjmloflvZLmoaPvvIzkvJror53lhoXmsqHliLfliLDkuZ/og73lh7rlhoXlrrknLAogICAgJ8K3IOaBouWkjeS7iuaXpeWunuaXtuWNoe+8jOaUtuebiuS4juW9kuaho+S4gOiQveW6k+WwseiHquWKqOWIt+aWsOmdouadvycsCiAgICAnwrcg5pys5pyf5pud5YWJ6KGl6JOdVuiupOivgeWbvuagh++8jOaXpeacn+aIquWIsOacrOWRqOacn+acgOWQjuacieaVsOaNrueahOS4gOWkqe+8jOihjOS4muWdh+WAvOagh+etvui3n+maj+a4uOaghyddLmZvckVhY2goKGspID0+IHsKICAgIGNvbnN0IGxpbmVzID0gaTE4bi5zcGxpdCgnXG4nKS5maWx0ZXIoKGwpID0+IGwuaW5kZXhPZignIicgKyBrICsgJyI6JykgPj0gMCk7CiAgICBhc3NlcnQub2sobGluZXMubGVuZ3RoID49IDIsIGsgKyAnIOmcgOaciSBFTi9KQSDkuKTooYwnKTsKICB9KTsKfSk7Cgpjb25zb2xlLmxvZygnXG4nICsgcGFzcyArICcgcGFzc2VkLCAnICsgZmFpbCArICcgZmFpbGVkJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.191：实时卡恢复 + storage 实时刷新 + 爆款榜读本地归档 + 曝光模块对齐 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+ok('版本不低于 1.9.191 + 固定 key 保留', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 191))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+});
+
+ok('今日实时卡吃 hourly_backfill（meta.recent）', () => {
+  assert.ok(js.includes("const recent = (meta.recent && typeof meta.recent === 'object') ? meta.recent : null"));
+  // v1.9.203：dashboard 增加第 6 参数 opts（时区/逐小时回填）；前缀调用仍在。
+  assert.ok(/ED\.dashboard\(daily, pays, Date\.now\(\), EC \? EC\.cycleInfo\(Date\.now\(\)\) : null, recent(, opts)?\)/.test(js));
+  assert.ok(js.includes("class=\"xwb-live-card xwb-live-today xwb-live-open\""), '今日实时仍保留第一张卡');
+  assert.ok(js.includes("data-v=\"7d\""), '近7天仍保留第二张卡');
+});
+
+ok('收益/归档落库即自动刷新', () => {
+  assert.ok(js.includes('chrome.storage.onChanged.addListener'));
+  assert.ok(js.includes('const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY]'));
+  assert.ok(js.includes('scheduleRender();') && js.includes('loadData(() => {'));
+});
+
+ok('爆款榜读本地推文归档，不再只靠本次会话内存', () => {
+  assert.ok(js.includes("const POST_ARCHIVE_KEY = 'xam_post_archive_v1'"));
+  assert.ok(js.includes('POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY'), 'loadData 必须读取归档');
+  assert.ok(js.includes('function archiveHitPosts()'));
+  assert.ok(js.includes("p.kind === 'rt'"), '转推不入原创归档');
+  assert.ok(js.includes("C.num(c.view != null ? c.view : c.views)"), '归档浏览量字段兼容 view/views');
+  assert.ok(js.includes('function hitPool()'));
+  assert.ok(js.includes('C.buildHitPosts(hitPool()'));
+  assert.ok(js.includes("t('近期建议选题')"));
+});
+
+ok('曝光模块对齐参考图', () => {
+  assert.ok(js.includes('class="xwb-expo-vlabel"'));
+  assert.ok(js.includes('IC.verified + t(\'蓝V曝光\')'));
+  assert.ok(js.includes("const dataEnd = cyc.lastKey ? String(cyc.lastKey).slice(0, 10) : ''"));
+  assert.ok(js.includes('chartCyc = cyc.hasWindow && dataEnd ? Object.assign({}, cyc, { toDisplay: dataEnd }) : cyc'));
+  const at = js.indexOf('const dataEnd = cyc.lastKey');
+  const call = js.indexOf("' + svgShare(series, verifiedOk)", at);
+  assert.ok(at > 0 && call > at, 'dataEnd 必须先算再画曲线');
+  assert.ok(js.includes('class="xwb-rbar-avg-label" style="left:'), '行业均值标签跟随黑游标');
+  assert.ok(css.includes('.xwb-expo-vlabel svg{width:13px;height:13px;color:#1d9bf0;flex:none}'));
+  assert.ok(css.includes('.xwb-rbar-avg-label{position:absolute;top:-14px;transform:translateX(-50%)'));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 191', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.191'));
+  assert.ok(read('src/popup.js').includes("'v1.9.191'"));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+ok('三语：191 文案 EN/JA 已补', () => {
+  ['近期建议选题',
+    '· 近期我的爆款读取本地推文归档，会话内没刷到也能出内容',
+    '· 恢复今日实时卡，收益与归档一落库就自动刷新面板',
+    '· 本期曝光补蓝V认证图标，日期截到本周期最后有数据的一天，行业均值标签跟随游标'].forEach((k) => {
+    const lines = i18n.split('\n').filter((l) => l.indexOf('"' + k + '":') >= 0);
+    assert.ok(lines.length >= 2, k + ' 需有 EN/JA 两行');
+  });
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

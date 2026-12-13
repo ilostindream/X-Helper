@@ -1,1 +1,122 @@
-LyogdjEuOS4yMDLvvJrmlLbnm4roh6rliqjlkIzmraXigJTigJTlr7npvZDlj4LogIMgWEd1cnXvvIzorqnmnKzmnJ/mm53lhYnmlbDlrZfoh6rliqjmm7TmlrAgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IG9rID0gKG5hbWUsIGZuKSA9PiB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgZS5tZXNzYWdlKTsgfQp9OwoKY29uc3QgdGFwID0gcmVhZCgnc3JjL2Vhcm5pbmdzLXRhcC5qcycpOwpjb25zdCB1aSA9IHJlYWQoJ3NyYy9lYXJuaW5ncy11aS5qcycpOwpjb25zdCBzZXR0aW5ncyA9IHJlYWQoJ3NyYy9zZXR0aW5ncy5qcycpOwpjb25zdCBvcHRpb25zID0gcmVhZCgnc3JjL29wdGlvbnMuanMnKTsKY29uc3Qgb3B0aW9uc0h0bWwgPSByZWFkKCdzcmMvb3B0aW9ucy5odG1sJyk7CmNvbnN0IGNvcmUgPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7CmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwoKb2soJ+eJiOacrOagvOW8j+WQiOazle+8iOWKqOaAgeivuyBtYW5pZmVzdO+8iScsICgpID0+IHsKICBhc3NlcnQub2soL14xXC45XC5cZCskLy50ZXN0KG1mLnZlcnNpb24pLCBtZi52ZXJzaW9uKTsKfSk7Cgpvaygn6ISx5pWP5qih5p2/6JC955uY77ya5Y+q5bimIHVybC9tZXRob2QvYm9kee+8jOaXoCBoZWFkZXJzJywgKCkgPT4gewogIGNvbnN0IGF0ID0gdGFwLmluZGV4T2YoJ2Z1bmN0aW9uIHBlcnNpc3RUcGwnKTsKICBjb25zdCBzZWcgPSB0YXAuc2xpY2UoYXQsIGF0ICsgNTAwKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCd0eXBlOiBcJ3RwbFwnJyksICflj5EgdHBsIOa2iOaBr+e7memalOemu+S4lueVjCcpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ3VybDogU3RyaW5nKHRwbC51cmwpJyksICflrZggdXJsJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnaW5pdC5ib2R5JyksICflrZggYm9keScpOwogIGFzc2VydC5vayghL2hlYWRlcnMvLnRlc3Qoc2VnKSwgJ+e7neS4jeiQveebmCBoZWFkZXJzL+WHreaNricpOwp9KTsKCm9rKCforqTor4HlpLTlj6rlnKjlhoXlrZjlv6vnhafvvIzkuI3okL3nm5gv5LiNIHBvc3RNZXNzYWdlIOWHuuWOuycsICgpID0+IHsKICBjb25zdCBhdCA9IHRhcC5pbmRleE9mKCdmdW5jdGlvbiBwaWNrQXV0aEhlYWRlcnMnKTsKICBjb25zdCBzZWcgPSB0YXAuc2xpY2UoYXQsIGF0ICsgMTQwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnYXV0aG9yaXphdGlvbicpLCAn5oyR6K6k6K+B5aS0Jyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygneC1jc3JmLXRva2VuJyksICfmjJEgY3NyZicpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ2F1dGhTbmFwID0gaCcpLCAn6L+b5YaF5a2Y5b+r54WnJyk7CiAgYXNzZXJ0Lm9rKCEvY2hyb21lXC5zdG9yYWdlLy50ZXN0KHNlZyksICfpmpTnprvkuJbnlYzmiY3okL3nm5jvvIxNQUlOIOS4jeeisCBzdG9yYWdlJyk7CiAgY29uc3QgcG0gPSBzZWcubWF0Y2goL3Bvc3RNZXNzYWdlW147XSovZykgfHwgW107CiAgYXNzZXJ0Lm9rKHBtLmV2ZXJ5KChzKSA9PiAhL2hlYWRlcnMvLnRlc3QocykpLCAncG9zdE1lc3NhZ2Ug5LiN5bimIGhlYWRlcnMnKTsKfSk7CgpvaygnZmV0Y2gvWEhSIOS4pOadoeaNleiOt+mTvui3r+mDveWIt+aWsOiupOivgeWktCArIOiQveebmOaooeadvycsICgpID0+IHsKICBjb25zdCBmID0gdGFwLmluZGV4T2YoJ3dpbmRvdy5mZXRjaCA9IGZ1bmN0aW9uJyk7CiAgY29uc3QgZnNlZyA9IHRhcC5zbGljZShmLCBmICsgNzAwKTsKICBhc3NlcnQub2soZnNlZy5pbmNsdWRlcygncmVtZW1iZXJBdXRoKHVybCwgaW5pdCknKSwgJ2ZldGNoIOaKk+iupOivgeWktCcpOwogIGFzc2VydC5vayhmc2VnLmluY2x1ZGVzKCJwZXJzaXN0VHBsKCdvdmVydmlldycsIG92ZXJ2aWV3VHBsKSIpLCAnZmV0Y2gg6JC955uYIG92ZXJ2aWV3IOaooeadvycpOwogIGFzc2VydC5vayhmc2VnLmluY2x1ZGVzKCJwZXJzaXN0VHBsKCdjb250ZW50JywgY29udGVudFRwbCkiKSwgJ2ZldGNoIOiQveebmCBjb250ZW50IOaooeadvycpOwogIGFzc2VydC5vayh0YXAuaW5jbHVkZXMoJ1hNTEh0dHBSZXF1ZXN0LnByb3RvdHlwZS5zZXRSZXF1ZXN0SGVhZGVyJyksICdob29rIFhIUiBzZXRSZXF1ZXN0SGVhZGVyJyk7CiAgYXNzZXJ0Lm9rKHRhcC5pbmNsdWRlcygicGVyc2lzdFRwbCgnb3ZlcnZpZXcnLCBvdmVydmlld1RwbCkiKSwgJ1hIUiDkuZ/okL3nm5gnKTsKfSk7Cgpvaygn6YeN5pS+5pe255So5YaF5a2Y6K6k6K+B5b+r54Wn6KGl6b2QIGhlYWRlcnPvvIjot6jliLfmlrDmgaLlpI3lnLrmma/vvIknLCAoKSA9PiB7CiAgY29uc3QgYXQgPSB0YXAuaW5kZXhPZignYXN5bmMgZnVuY3Rpb24gcmVwbGF5T25lJyk7CiAgY29uc3Qgc2VnID0gdGFwLnNsaWNlKGF0LCBhdCArIDgwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnIWluaXQuaGVhZGVycyAmJiBhdXRoU25hcCcpLCAn5pegIGhlYWRlcnMg5pe26KGl5b+r54WnJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnaW5pdC5oZWFkZXJzID0gT2JqZWN0LmFzc2lnbih7fSwgYXV0aFNuYXApJyksICfmt7Hmi7forqTor4HlpLQnKTsKfSk7Cgpvaygn5pSv5oyB6Leo5Yi35paw5oGi5aSN6ISx5pWP5qih5p2/JywgKCkgPT4gewogIGFzc2VydC5vayh0YXAuaW5jbHVkZXMoImQudHlwZSA9PT0gJ3Jlc3RvcmUnIiksICdNQUlOIOaUtiByZXN0b3JlIOWRveS7pCcpOwogIGFzc2VydC5vayh0YXAuaW5jbHVkZXMoJ2lmICghb3ZlcnZpZXdUcGwgJiYgdHBscy5vdmVydmlldycpLCAn5oGi5aSNIG92ZXJ2aWV3Jyk7CiAgYXNzZXJ0Lm9rKHRhcC5pbmNsdWRlcygnaWYgKCFjb250ZW50VHBsICYmIHRwbHMuY29udGVudCcpLCAn5oGi5aSNIGNvbnRlbnQnKTsKICBhc3NlcnQub2sodWkuaW5jbHVkZXMoInN5bmNQb3N0KHsgdHlwZTogJ3Jlc3RvcmUnLCB0cGxzIH0pIiksICdJU09MQVRFRCDlj5HmgaLlpI0nKTsKfSk7Cgpvaygn6Ieq5Yqo5ZCM5q2l5a6a5pe25Zmo77ya6aG16Z2i5Y+v6KeBICsg6Ze06ZqU57qm5p2fICsg5Y+v5YWz6ZetJywgKCkgPT4gewogIGNvbnN0IGF0ID0gdWkuaW5kZXhPZignZnVuY3Rpb24gYXV0b1N5bmNPbmNlJyk7CiAgY29uc3Qgc2VnID0gdWkuc2xpY2UoYXQsIGF0ICsgMTIwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnZWFybkF1dG9TeW5jID09PSBmYWxzZScpLCAn5Y+v5YWz6ZetJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnbm93IC0gbGFzdCA8IGludGVydmFsJyksICfpl7TpmpTnuqbmnZ8nKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdlYXJuU3luY0ludGVydmFsTWluJyksICfpl7TpmpTlj6/phY0nKTsKICBjb25zdCB0aW1lciA9IHVpLnNsaWNlKHVpLmluZGV4T2YoJ2Z1bmN0aW9uIHN0YXJ0QXV0b1N5bmMnKSk7CiAgYXNzZXJ0Lm9rKHRpbWVyLmluY2x1ZGVzKCJkb2N1bWVudC52aXNpYmlsaXR5U3RhdGUgIT09ICd2aXNpYmxlJyIpLCAn5LuF5Y+v6KeB5pe26Kem5Y+RJyk7CiAgYXNzZXJ0Lm9rKHRpbWVyLmluY2x1ZGVzKCdzZXRJbnRlcnZhbCcpLCAn5pyJ5a6a5pe25ZmoJyk7CiAgYXNzZXJ0Lm9rKHRpbWVyLmluY2x1ZGVzKCIndmlzaWJpbGl0eWNoYW5nZSciKSwgJ+WbnuWIsOWJjeWPsOihpeS4gOasoScpOwogIGFzc2VydC5vayh0aW1lci5pbmNsdWRlcygnc2V0VGltZW91dCcpLCAn6L295YWl5ZCO5bu26L+f5bCd6K+VJyk7Cn0pOwoKb2soJ+iHquWKqOWQjOatpeiQveebmOaooeadvyBrZXkg5LiO6ZqU56a75LiW55WM5oGi5aSNIGtleSDkuIDoh7QnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHRhcC5pbmNsdWRlcygidHlwZTogJ3RwbCciKSwgJ01BSU4g5Y+RIHRwbCcpOwogIGFzc2VydC5vayh1aS5pbmNsdWRlcygiZC50eXBlID09PSAndHBsJyIpLCAn6ZqU56a75LiW55WM5pS2IHRwbCcpOwogIGFzc2VydC5vayh1aS5pbmNsdWRlcygiY29uc3QgVFBMID0gJ3hhbV9lYXJuX3RwbF92MSciKSwgJ+iQveebmCBrZXknKTsKICBhc3NlcnQub2sodWkuaW5jbHVkZXMoJ2Nocm9tZS5zdG9yYWdlLmxvY2FsLmdldChUUEwnKSwgJ+aBouWkjeaXtuivuyBUUEwnKTsKfSk7Cgpvaygn5pq06ZyyIGVhcm5pbmdzU3luYy5hdXRv77yM5bel5L2c5Y+w5Y+v5omL5Yqo6Kem5Y+RJywgKCkgPT4gewogIGFzc2VydC5vayh1aS5pbmNsdWRlcygnd2luZG93LlhBTS5lYXJuaW5nc1N5bmMuYXV0byA9IGF1dG9TeW5jT25jZScpKTsKfSk7Cgpvaygn6K6+572u6buY6K6k5byA44CB6Ze06ZqUIDMg5YiG6ZKf77yM5bm25Zyo6K6+572u6aG15Y+v6YWNJywgKCkgPT4gewogIGFzc2VydC5vayhzZXR0aW5ncy5pbmNsdWRlcygnZWFybkF1dG9TeW5jOiB0cnVlJyksICfpu5jorqTlvIAnKTsKICBhc3NlcnQub2soc2V0dGluZ3MuaW5jbHVkZXMoJ2Vhcm5TeW5jSW50ZXJ2YWxNaW46IDMnKSwgJ+m7mOiupCAzIOWIhumSnycpOwogIGFzc2VydC5vayhzZXR0aW5ncy5pbmNsdWRlcygicy5lYXJuQXV0b1N5bmMgIT09IGZhbHNlIiksICflvZLkuIDljJbkv53pu5jorqQnKTsKICBhc3NlcnQub2sob3B0aW9uc0h0bWwuaW5jbHVkZXMoJ2lkPSJlYXJuQXV0b1N5bmMiJyksICforr7nva7pobXlvIDlhbMnKTsKICBhc3NlcnQub2sob3B0aW9uc0h0bWwuaW5jbHVkZXMoJ2lkPSJlYXJuU3luY0ludGVydmFsTWluIicpLCAn6K6+572u6aG16Ze06ZqUJyk7CiAgYXNzZXJ0Lm9rKG9wdGlvbnMuaW5jbHVkZXMoImJpbmRUb2dnbGUoJ2Vhcm5BdXRvU3luYyciKSwgJ+e7keWumuW8gOWFsycpOwogIGFzc2VydC5vayhvcHRpb25zLmluY2x1ZGVzKCJiaW5kTnVtKCdlYXJuU3luY0ludGVydmFsTWluJyIpLCAn57uR5a6a6Ze06ZqUJyk7Cn0pOwoKb2soJ+S4ieivre+8muaWsOaWh+ahiCBlbi9qYSDpg73mnInor5HmlocnLCAoKSA9PiB7CiAgY29uc3QgcHVyZSA9IGNvcmUuc2xpY2UoY29yZS5pbmRleE9mKCcvKiBQVVJFOkJFR0lOICovJyksIGNvcmUuaW5kZXhPZignLyogUFVSRTpFTkQgKi8nKSk7CiAgY29uc3QgY3R4ID0ge307CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChwdXJlICsgJzt0aGlzLkVOPUVOO3RoaXMuSkE9SkE7JywgY3R4KTsKICBmb3IgKGNvbnN0IGsgb2YgWyfoh6rliqjlkIzmraXmnIDmlrDmm53lhYnkuI7mlLbnm4onLCAn5YiG6ZKf6Ieq5Yqo5Yi35pawJ10pIHsKICAgIGFzc2VydC5vayhrIGluIGN0eC5FTiwgJ2VuOiAnICsgayk7CiAgICBhc3NlcnQub2soayBpbiBjdHguSkEsICdqYTogJyArIGspOwogIH0KfSk7Cgpvaygn6ZqQ56eB6ZOB5b6L77yaTUFJTiB3b3JsZCDkuI3lvJXlhaUgY2hyb21lLnN0b3JhZ2XjgIHkuI3lj5HmlrDnvZHnu5zlhpnmk43kvZwnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCEvY2hyb21lXC5zdG9yYWdlLy50ZXN0KHRhcCksICdNQUlOIOS4jeeisCBzdG9yYWdlJyk7CiAgYXNzZXJ0Lm9rKCEvbWV0aG9kOlxzKidQT1NUJy8udGVzdCh0YXAuc2xpY2UodGFwLmluZGV4T2YoJ2FzeW5jIGZ1bmN0aW9uIHJlcGxheU9uZScpKSksICfph43mlL7ml6Dlhpnmk43kvZwnKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PT0gdjEuOS4yMDIg6Ieq5Yqo5ZCM5q2l5LiT6aG577yaJyArIHBhc3MgKyAnIOmAmui/hyAvICcgKyBmYWlsICsgJyDlpLHotKUgPT09Jyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.202：收益自动同步——对齐参考 XGuru，让本期曝光数字自动更新 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const tap = read('src/earnings-tap.js');
+const ui = read('src/earnings-ui.js');
+const settings = read('src/settings.js');
+const options = read('src/options.js');
+const optionsHtml = read('src/options.html');
+const core = read('src/i18n-core.js');
+const mf = JSON.parse(read('manifest.json'));
+
+ok('版本格式合法（动态读 manifest）', () => {
+  assert.ok(/^1\.9\.\d+$/.test(mf.version), mf.version);
+});
+
+ok('脱敏模板落盘：只带 url/method/body，无 headers', () => {
+  const at = tap.indexOf('function persistTpl');
+  const seg = tap.slice(at, at + 500);
+  assert.ok(seg.includes('type: \'tpl\''), '发 tpl 消息给隔离世界');
+  assert.ok(seg.includes('url: String(tpl.url)'), '存 url');
+  assert.ok(seg.includes('init.body'), '存 body');
+  assert.ok(!/headers/.test(seg), '绝不落盘 headers/凭据');
+});
+
+ok('认证头只在内存快照，不落盘/不 postMessage 出去', () => {
+  const at = tap.indexOf('function pickAuthHeaders');
+  const seg = tap.slice(at, at + 1400);
+  assert.ok(seg.includes('authorization'), '挑认证头');
+  assert.ok(seg.includes('x-csrf-token'), '挑 csrf');
+  assert.ok(seg.includes('authSnap = h'), '进内存快照');
+  assert.ok(!/chrome\.storage/.test(seg), '隔离世界才落盘，MAIN 不碰 storage');
+  const pm = seg.match(/postMessage[^;]*/g) || [];
+  assert.ok(pm.every((s) => !/headers/.test(s)), 'postMessage 不带 headers');
+});
+
+ok('fetch/XHR 两条捕获链路都刷新认证头 + 落盘模板', () => {
+  const f = tap.indexOf('window.fetch = function');
+  const fseg = tap.slice(f, f + 700);
+  assert.ok(fseg.includes('rememberAuth(url, init)'), 'fetch 抓认证头');
+  assert.ok(fseg.includes("persistTpl('overview', overviewTpl)"), 'fetch 落盘 overview 模板');
+  assert.ok(fseg.includes("persistTpl('content', contentTpl)"), 'fetch 落盘 content 模板');
+  assert.ok(tap.includes('XMLHttpRequest.prototype.setRequestHeader'), 'hook XHR setRequestHeader');
+  assert.ok(tap.includes("persistTpl('overview', overviewTpl)"), 'XHR 也落盘');
+});
+
+ok('重放时用内存认证快照补齐 headers（跨刷新恢复场景）', () => {
+  const at = tap.indexOf('async function replayOne');
+  const seg = tap.slice(at, at + 800);
+  assert.ok(seg.includes('!init.headers && authSnap'), '无 headers 时补快照');
+  assert.ok(seg.includes('init.headers = Object.assign({}, authSnap)'), '深拷认证头');
+});
+
+ok('支持跨刷新恢复脱敏模板', () => {
+  assert.ok(tap.includes("d.type === 'restore'"), 'MAIN 收 restore 命令');
+  assert.ok(tap.includes('if (!overviewTpl && tpls.overview'), '恢复 overview');
+  assert.ok(tap.includes('if (!contentTpl && tpls.content'), '恢复 content');
+  assert.ok(ui.includes("syncPost({ type: 'restore', tpls })"), 'ISOLATED 发恢复');
+});
+
+ok('自动同步定时器：页面可见 + 间隔约束 + 可关闭', () => {
+  const at = ui.indexOf('function autoSyncOnce');
+  const seg = ui.slice(at, at + 1200);
+  assert.ok(seg.includes('earnAutoSync === false'), '可关闭');
+  assert.ok(seg.includes('now - last < interval'), '间隔约束');
+  assert.ok(seg.includes('earnSyncIntervalMin'), '间隔可配');
+  const timer = ui.slice(ui.indexOf('function startAutoSync'));
+  assert.ok(timer.includes("document.visibilityState !== 'visible'"), '仅可见时触发');
+  assert.ok(timer.includes('setInterval'), '有定时器');
+  assert.ok(timer.includes("'visibilitychange'"), '回到前台补一次');
+  assert.ok(timer.includes('setTimeout'), '载入后延迟尝试');
+});
+
+ok('自动同步落盘模板 key 与隔离世界恢复 key 一致', () => {
+  assert.ok(tap.includes("type: 'tpl'"), 'MAIN 发 tpl');
+  assert.ok(ui.includes("d.type === 'tpl'"), '隔离世界收 tpl');
+  assert.ok(ui.includes("const TPL = 'xam_earn_tpl_v1'"), '落盘 key');
+  assert.ok(ui.includes('chrome.storage.local.get(TPL'), '恢复时读 TPL');
+});
+
+ok('暴露 earningsSync.auto，工作台可手动触发', () => {
+  assert.ok(ui.includes('window.XAM.earningsSync.auto = autoSyncOnce'));
+});
+
+ok('设置默认开、间隔 3 分钟，并在设置页可配', () => {
+  assert.ok(settings.includes('earnAutoSync: true'), '默认开');
+  assert.ok(settings.includes('earnSyncIntervalMin: 3'), '默认 3 分钟');
+  assert.ok(settings.includes("s.earnAutoSync !== false"), '归一化保默认');
+  assert.ok(optionsHtml.includes('id="earnAutoSync"'), '设置页开关');
+  assert.ok(optionsHtml.includes('id="earnSyncIntervalMin"'), '设置页间隔');
+  assert.ok(options.includes("bindToggle('earnAutoSync'"), '绑定开关');
+  assert.ok(options.includes("bindNum('earnSyncIntervalMin'"), '绑定间隔');
+});
+
+ok('三语：新文案 en/ja 都有译文', () => {
+  const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
+  for (const k of ['自动同步最新曝光与收益', '分钟自动刷新']) {
+    assert.ok(k in ctx.EN, 'en: ' + k);
+    assert.ok(k in ctx.JA, 'ja: ' + k);
+  }
+});
+
+ok('隐私铁律：MAIN world 不引入 chrome.storage、不发新网络写操作', () => {
+  assert.ok(!/chrome\.storage/.test(tap), 'MAIN 不碰 storage');
+  assert.ok(!/method:\s*'POST'/.test(tap.slice(tap.indexOf('async function replayOne'))), '重放无写操作');
+});
+
+console.log('\n=== v1.9.202 自动同步专项：' + pass + ' 通过 / ' + fail + ' 失败 ===');
+process.exit(fail ? 1 : 0);

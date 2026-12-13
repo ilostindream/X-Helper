@@ -1,1 +1,63 @@
-LyogdjEuOS4xOTXvvJoyNSUg5Yi75bqm5LiN6KKr6KOBICsg5Zu+5L6L5o2i6KGMICsg54iG5qy+562b6YCJ5Zmo5Zu+5qCH5a+56b2Q5Y+C6ICD5Zu+ICovCid1c2Ugc3RyaWN0JzsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4Jyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IG9rID0gKG5hbWUsIGZuKSA9PiB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgZS5tZXNzYWdlKTsgfQp9OwoKY29uc3QgbWYgPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7CmNvbnN0IGpzID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5qcycpOwpjb25zdCBjc3MgPSByZWFkKCdzcmMvd29ya2JlbmNoLmNzcycpOwpjb25zdCBpMThuID0gcmVhZCgnc3JjL2kxOG4tY29yZS5qcycpOwoKb2soJ+eJiOacrCAxLjkuMTk1ICsg5Zu65a6aIGtleSDkv53nlZknLCAoKSA9PiB7CiAgY29uc3QgW2EsIGIsIGNdID0gU3RyaW5nKG1mLnZlcnNpb24pLnNwbGl0KCcuJykubWFwKE51bWJlcik7CiAgYXNzZXJ0Lm9rKGEgPiAxIHx8IChhID09PSAxICYmIChiID4gOSB8fCAoYiA9PT0gOSAmJiBjID49IDE5NSkpKSwgJ+WunumZhSAnICsgbWYudmVyc2lvbik7CiAgYXNzZXJ0Lm9rKG1mLmtleSAmJiBtZi5rZXkubGVuZ3RoID4gMTAwLCAn5Zu65a6aIElEIOeahCBrZXkg5LiN6IO95LiiJyk7Cn0pOwoKb2soJzI1JSDliLvluqbkuI3otLTovrnvvIh4PTLvvIkrIFNWRyDlhYHorrjmuqLlh7rvvIzpgb/lhY3oo4HliIcnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCc8dGV4dCB4PSIyIiB5PSI2Ij4yNSU8L3RleHQ+JyksICcyNSUg5Yi75bqm5Y+z56e7Jyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCc8dGV4dCB4PSIyIiB5PSI0MyI+MCU8L3RleHQ+JyksICcwJSDliLvluqblkIzmraUnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ3N0eWxlPSJvdmVyZmxvdzp2aXNpYmxlIicpLCAnU1ZHIOa6ouWHuuWPr+ingScpOwp9KTsKCm9rKCflm77kvovlj6/mjaLooYzvvIznqoTljaHniYfkuI3oo4HliIcnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1jaGFydC1sZWdlbmR7ZGlzcGxheTpmbGV4O2ZsZXgtd3JhcDp3cmFwO2dhcDo0cHggMTJweDthbGlnbi1pdGVtczpjZW50ZXI7bWluLXdpZHRoOjA7bWF4LXdpZHRoOjEwMCUnKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1jaGFydC1sZWdlbmQgc3BhbntkaXNwbGF5OmlubGluZS1mbGV4O2FsaWduLWl0ZW1zOmNlbnRlcjtnYXA6NXB4O3doaXRlLXNwYWNlOm5vd3JhcDtmbGV4Om5vbmV9JykpOwp9KTsKCm9rKCfniIbmrL7nrZvpgInlmajnn63luJYv5paH56ug5bim5Zu+5qCH77yI5Y+C6ICD54mI77yJJywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY29uc3Qga2luZEljbycpLCAn5Zu+5qCH5pig5bCEJyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJzaG9ydDogc3ZnKCc8cmVjdCIpICYmIGpzLmluY2x1ZGVzKCJhcnRpY2xlOiBzdmcoJzxwYXRoIiksICfkuKTkuKrlm77moIcnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItaGl0LWljbyInKSwgJ+Wbvuagh+WuueWZqCcpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItaGl0LWljbyBzdmd7d2lkdGg6MTNweDtoZWlnaHQ6MTNweDtkaXNwbGF5OmJsb2NrfScpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLWhpdC1maWx0ZXJze2Rpc3BsYXk6aW5saW5lLWZsZXg7ZmxleC13cmFwOm5vd3JhcDtiYWNrZ3JvdW5kOnZhcigtLXNvZnQpO2JvcmRlci1yYWRpdXM6OHB4O3BhZGRpbmc6MnB4fScpLCAn5YiG5q615o6n5Lu25bqV77yI5Y+C6ICDIC5zZWdz77yJJyk7Cn0pOwoKb2soJ1gg5a6Y5pa56K6k6K+B5b695qCH5LuN55Sf5pWI77yIMTk0IOWbnuW9ku+8iScsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ00yMC4zOTYgMTFjLS4wMTgtLjY0NicpKTsKICBhc3NlcnQub2soIWpzLmluY2x1ZGVzKCJtMTIgMiAyLjQgMiAzLjItLjMiKSk7Cn0pOwoKb2soJ+abtOaWsOivtOaYjiBDSEFOR0VMT0cgLyBwb3B1cCAvIFJFQURNRSAvIFNUT1JFIOWQjOatpSAxOTUnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJlYWQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2MS45LjE5NScpKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2MS45LjE5NSciKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCd2JyArIG1mLnZlcnNpb24pKTsKICBhc3NlcnQub2socmVhZCgnU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItc3RvcmUtdicgKyBtZi52ZXJzaW9uICsgJy56aXAnKSk7Cn0pOwoKb2soJ+S4ieivre+8mjE5NSDmm7TmlrDor7TmmI4gRU4vSkEg5bey6KGlJywgKCkgPT4gewogIGNvbnN0IGxpbmUgPSAnwrcg5Y2g5q+U5Y2h5Zu+5L6L5pS55Li65Y+v5o2i6KGM77yM5L+u5aSN56qE6Z2i5p2/5LiL5Zu+5L6L5pi+56S65LiN5YWoJzsKICBhc3NlcnQub2soaTE4bi5pbmNsdWRlcygnIicgKyBsaW5lICsgJyI6ICLCtyBTaGFyZS1jYXJkIGxlZ2VuZCBub3cgd3JhcHMnKSk7CiAgYXNzZXJ0Lm9rKGkxOG4uaW5jbHVkZXMoJyInICsgbGluZSArICciOiAiwrcg5q+U546H44Kr44O844OJ44Gu5Yeh5L6L44KS5oqY44KK6L+U44GXJykpOwp9KTsKCmNvbnNvbGUubG9nKCdcbicgKyBwYXNzICsgJyBwYXNzZWQsICcgKyBmYWlsICsgJyBmYWlsZWQnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.195：25% 刻度不被裁 + 图例换行 + 爆款筛选器图标对齐参考图 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+ok('版本 1.9.195 + 固定 key 保留', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 195))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+});
+
+ok('25% 刻度不贴边（x=2）+ SVG 允许溢出，避免裁切', () => {
+  assert.ok(js.includes('<text x="2" y="6">25%</text>'), '25% 刻度右移');
+  assert.ok(js.includes('<text x="2" y="43">0%</text>'), '0% 刻度同步');
+  assert.ok(js.includes('style="overflow:visible"'), 'SVG 溢出可见');
+});
+
+ok('图例可换行，窄卡片不裁切', () => {
+  assert.ok(css.includes('.xwb-chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-width:0;max-width:100%'));
+  assert.ok(css.includes('.xwb-chart-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}'));
+});
+
+ok('爆款筛选器短帖/文章带图标（参考版）', () => {
+  assert.ok(js.includes('const kindIco'), '图标映射');
+  assert.ok(js.includes("short: svg('<rect") && js.includes("article: svg('<path"), '两个图标');
+  assert.ok(js.includes('class="xwb-hit-ico"'), '图标容器');
+  assert.ok(css.includes('.xwb-hit-ico svg{width:13px;height:13px;display:block}'));
+  assert.ok(css.includes('.xwb-hit-filters{display:inline-flex;flex-wrap:nowrap;background:var(--soft);border-radius:8px;padding:2px}'), '分段控件底（参考 .segs）');
+});
+
+ok('X 官方认证徽标仍生效（194 回归）', () => {
+  assert.ok(js.includes('M20.396 11c-.018-.646'));
+  assert.ok(!js.includes("m12 2 2.4 2 3.2-.3"));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 195', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.195'));
+  assert.ok(read('src/popup.js').includes("'v1.9.195'"));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+ok('三语：195 更新说明 EN/JA 已补', () => {
+  const line = '· 占比卡图例改为可换行，修复窄面板下图例显示不全';
+  assert.ok(i18n.includes('"' + line + '": "· Share-card legend now wraps'));
+  assert.ok(i18n.includes('"' + line + '": "· 比率カードの凡例を折り返し'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

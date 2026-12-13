@@ -1,1 +1,83 @@
-LyogdjEuOS4xOTnvvJrlpLTpg6jjgIznq4vljbPlkIzmraXjgI3lr7npvZDlj4LogIMgUkVQTEFZQUJMRV9PUFMgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKY29uc3Qgb2sgPSAobmFtZSwgZm4pID0+IHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICcg4oCUICcgKyBlLm1lc3NhZ2UpOyB9Cn07Cgpjb25zdCB0YXAgPSByZWFkKCdzcmMvZWFybmluZ3MtdGFwLmpzJyk7CmNvbnN0IHVpID0gcmVhZCgnc3JjL2Vhcm5pbmdzLXVpLmpzJyk7CmNvbnN0IHdiID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5qcycpOwpjb25zdCBtZiA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKCm9rKCfniYjmnKwgMS45LjE5OSArIOWbuuWumiBrZXknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9eMVwuOVwuXGQrJC8udGVzdChtZi52ZXJzaW9uKSwgJ+eJiOacrOagvOW8j+W6lOS4uiAxLjkueO+8iOWKqOaAgeivuyBtYW5pZmVzdO+8iScpOwogIGFzc2VydC5vayhtZi5rZXkgJiYgbWYua2V5Lmxlbmd0aCA+IDEwMCk7Cn0pOwoKb2soJ+e8k+WtmCBvdmVydmlldyArIGNvbnRlbnQg5Lik57G76aG16Z2i6K+35rGC5qih5p2/JywgKCkgPT4gewogIGFzc2VydC5vayh0YXAuaW5jbHVkZXMoImFjY291bnRvdmVydmlld2RhaWx5cXVlcnk6ICdvdmVydmlldycsIGNvbnRlbnRwYWdlcXVlcnk6ICdjb250ZW50JyIpLCAnT1BTIOWQq+S4pOexuycpOwogIGFzc2VydC5vayh0YXAuaW5jbHVkZXMoJ2xldCBjb250ZW50VHBsID0gbnVsbCcpLCAn5pyJIGNvbnRlbnQg5qih5p2/5Y+Y6YePJyk7CiAgYXNzZXJ0Lm9rKC9pZiBcKGtpbmQgPT09ICdjb250ZW50JyAmJiAhY29udGVudFRwbFwpLy50ZXN0KHRhcCksICfnvJPlrZggY29udGVudCDmqKHmnb8nKTsKfSk7Cgpvaygn5Y+v6YeN5pS+5riF5Y2VID0g5Y+C6ICDIFJFUExBWUFCTEVfT1BT77yIb3ZlcnZpZXcgKyBjb250ZW5077yJJywgKCkgPT4gewogIGNvbnN0IGF0ID0gdGFwLmluZGV4T2YoJ2FzeW5jIGZ1bmN0aW9uIHJ1blN5bmMnKTsKICBjb25zdCBzZWcgPSB0YXAuc2xpY2UoYXQsIGF0ICsgMjUwKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCJyZXBsYXlPbmUob3ZlcnZpZXdUcGwsICdvdmVydmlldycpIiksICfph43mlL7mlLbnm4rmpoLop4gnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCJyZXBsYXlPbmUoY29udGVudFRwbCwgJ2NvbnRlbnQnKSIpLCAn6YeN5pS+5biW5a2Q5pWw5o2uJyk7CiAgYXNzZXJ0Lm9rKCEvb2NyfHJld2FyZHMvaS50ZXN0KHNlZyksICfkuI3ph43mlL4gT0NS77yI5Y+C6ICD5Lmf6LWw54us56uL6Lev5b6E77yJJyk7Cn0pOwoKb2soJ+mHjeaUvuWPquivu++8muWkjeeUqOmhtemdouivt+axguWvueixoe+8jOWIoCBzaWduYWzvvIzkuI3lj5Hlhpnmk43kvZwnLCAoKSA9PiB7CiAgY29uc3QgYXQgPSB0YXAuaW5kZXhPZignYXN5bmMgZnVuY3Rpb24gcmVwbGF5T25lJyk7CiAgY29uc3QgZW5kID0gdGFwLmluZGV4T2YoJ2FzeW5jIGZ1bmN0aW9uIHJ1blN5bmMnLCBhdCk7CiAgY29uc3Qgc2VnID0gdGFwLnNsaWNlKGF0LCBlbmQgPiBhdCA/IGVuZCA6IGF0ICsgMTIwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnZGVsZXRlIGluaXQuc2lnbmFsJyksICfkuI3lpI3nlKjlpLHmlYggc2lnbmFsJyk7CiAgYXNzZXJ0Lm9rKC9vcmlnRmV0Y2hcKHVybCwgaW5pdFwpLy50ZXN0KHNlZyksICflpI3nlKjljp/or7fmsYLlr7nosaEnKTsKICBhc3NlcnQub2soIS9tZXRob2Q6XHMqJ1BPU1QnLy50ZXN0KHNlZyksICfml6Dlhpnmk43kvZwnKTsKfSk7Cgpvaygn54us56uLIG5vbmNlIOWQjOatpemAmumBk++8jOS4jiA5MCDlpKnooaXpvZDpmpTnprsnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHRhcC5pbmNsdWRlcygiY29uc3QgU1lOQ19SRVEgPSAnX19YQU1fU1lOQ19SRVFfXyciKSk7CiAgYXNzZXJ0Lm9rKHRhcC5pbmNsdWRlcygiY29uc3QgU1lOQ19SRVMgPSAnX19YQU1fU1lOQ19SRVNfXyciKSk7CiAgYXNzZXJ0Lm9rKHRhcC5pbmNsdWRlcygnZC50eXBlID09PSBcJ3N5bmNcJycpLCAn5Y+q5o6l5Y+XIHN5bmMg5ZG95LukJyk7CiAgYXNzZXJ0Lm9rKHVpLmluY2x1ZGVzKCdjb25zdCBTWU5DX05PTkNFJyksICdJU09MQVRFRCDkvqfni6znq4sgbm9uY2UnKTsKfSk7CgpvaygnY29udGVudCDnu5PmnpzokL3ni6znq4sga2V577yM5LiN6KaG55uW5bel5L2c5Y+w5b2S5qGjJywgKCkgPT4gewogIGNvbnN0IGF0ID0gdWkuaW5kZXhPZigia2luZCA9PT0gJ2NvbnRlbnQnIik7CiAgY29uc3Qgc2VnID0gdWkuc2xpY2UoYXQsIGF0ICsgNDAwKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdTQy5wYXJzZUNvbnRlbnQoanNvbiknKSwgJ+eUqOeOsOacieino+aekOWZqCcpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ3hhbV9lYXJuaW5nc19jb250ZW50X3YxJyksICfni6znq4vlrZjlgqgga2V5Jyk7CiAgYXNzZXJ0Lm9rKCFzZWcuaW5jbHVkZXMoJ3hhbV9wb3N0X2FyY2hpdmVfdjEnKSwgJ+S4jeeisOW3peS9nOWPsOW9kuahoycpOwp9KTsKCm9rKCdJU09MQVRFRCDmmrTpnLIgZWFybmluZ3NTeW5jLm5vdyDkvpvlt6XkvZzlj7DosIPnlKgnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHVpLmluY2x1ZGVzKCd3aW5kb3cuWEFNLmVhcm5pbmdzU3luYy5ub3cgPSByZXF1ZXN0U3luYycpKTsKICBhc3NlcnQub2sodWkuaW5jbHVkZXMoJ3N5bmNXYWl0ZXJzJyksICfmnInlm57miafnrYnlvoXooagnKTsKfSk7Cgpvaygn5Yi35paw5oyJ6ZKu5o6l5LiK5ZCM5q2l5bm255WZ5pys5Zyw5Yi35paw5YWc5bqVJywgKCkgPT4gewogIGNvbnN0IGF0ID0gd2IuaW5kZXhPZigiJCgneHdiUmVmcmVzaCcpLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJyIpOwogIGNvbnN0IHNlZyA9IHdiLnNsaWNlKGF0LCBhdCArIDkwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnZWFybmluZ3NTeW5jJyksICfosIPnlKjlkIzmraUnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdTLm5vdygpJyksICflj5HlkIzmraXor7fmsYInKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCJ0KCflt7LliLfmlrDmnKzlnLDmlbDmja4nKSIpLCAn5peg5qih5p2/5pe25YWc5bqVJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnaXMtc3luY2luZycpLCAn5ZCM5q2l5Lit5oCBJyk7Cn0pOwoKb2soJ+WQjOatpeS4reaXi+i9rOagt+W8jyArIOS4ieivreaWh+ahiCcsICgpID0+IHsKICBhc3NlcnQub2socmVhZCgnc3JjL3dvcmtiZW5jaC5jc3MnKS5pbmNsdWRlcygnLnh3Yi1pY28uaXMtc3luY2luZyBzdmd7YW5pbWF0aW9uOnh3Yi1zcGluJykpOwogIGFzc2VydC5vayhyZWFkKCdzcmMvaTE4bi1jb3JlLmpzJykuaW5jbHVkZXMoJyLlkIzmraXlrozmiJAiOiAiU3luYyBjb21wbGV0ZSInKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ3NyYy9pMThuLWNvcmUuanMnKS5pbmNsdWRlcygnIuWQjOatpeWujOaIkCI6ICLlkIzmnJ/lrozkuoYiJykpOwp9KTsKCmNvbnNvbGUubG9nKCdcbicgKyBwYXNzICsgJyBwYXNzZWQsICcgKyBmYWlsICsgJyBmYWlsZWQnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.199：头部「立即同步」对齐参考 REPLAYABLE_OPS */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const tap = read('src/earnings-tap.js');
+const ui = read('src/earnings-ui.js');
+const wb = read('src/workbench.js');
+const mf = JSON.parse(read('manifest.json'));
+
+ok('版本 1.9.199 + 固定 key', () => {
+  assert.ok(/^1\.9\.\d+$/.test(mf.version), '版本格式应为 1.9.x（动态读 manifest）');
+  assert.ok(mf.key && mf.key.length > 100);
+});
+
+ok('缓存 overview + content 两类页面请求模板', () => {
+  assert.ok(tap.includes("accountoverviewdailyquery: 'overview', contentpagequery: 'content'"), 'OPS 含两类');
+  assert.ok(tap.includes('let contentTpl = null'), '有 content 模板变量');
+  assert.ok(/if \(kind === 'content' && !contentTpl\)/.test(tap), '缓存 content 模板');
+});
+
+ok('可重放清单 = 参考 REPLAYABLE_OPS（overview + content）', () => {
+  const at = tap.indexOf('async function runSync');
+  const seg = tap.slice(at, at + 250);
+  assert.ok(seg.includes("replayOne(overviewTpl, 'overview')"), '重放收益概览');
+  assert.ok(seg.includes("replayOne(contentTpl, 'content')"), '重放帖子数据');
+  assert.ok(!/ocr|rewards/i.test(seg), '不重放 OCR（参考也走独立路径）');
+});
+
+ok('重放只读：复用页面请求对象，删 signal，不发写操作', () => {
+  const at = tap.indexOf('async function replayOne');
+  const end = tap.indexOf('async function runSync', at);
+  const seg = tap.slice(at, end > at ? end : at + 1200);
+  assert.ok(seg.includes('delete init.signal'), '不复用失效 signal');
+  assert.ok(/origFetch\(url, init\)/.test(seg), '复用原请求对象');
+  assert.ok(!/method:\s*'POST'/.test(seg), '无写操作');
+});
+
+ok('独立 nonce 同步通道，与 90 天补齐隔离', () => {
+  assert.ok(tap.includes("const SYNC_REQ = '__XAM_SYNC_REQ__'"));
+  assert.ok(tap.includes("const SYNC_RES = '__XAM_SYNC_RES__'"));
+  assert.ok(tap.includes('d.type === \'sync\''), '只接受 sync 命令');
+  assert.ok(ui.includes('const SYNC_NONCE'), 'ISOLATED 侧独立 nonce');
+});
+
+ok('content 结果落独立 key，不覆盖工作台归档', () => {
+  const at = ui.indexOf("kind === 'content'");
+  const seg = ui.slice(at, at + 400);
+  assert.ok(seg.includes('SC.parseContent(json)'), '用现有解析器');
+  assert.ok(seg.includes('xam_earnings_content_v1'), '独立存储 key');
+  assert.ok(!seg.includes('xam_post_archive_v1'), '不碰工作台归档');
+});
+
+ok('ISOLATED 暴露 earningsSync.now 供工作台调用', () => {
+  assert.ok(ui.includes('window.XAM.earningsSync.now = requestSync'));
+  assert.ok(ui.includes('syncWaiters'), '有回执等待表');
+});
+
+ok('刷新按钮接上同步并留本地刷新兜底', () => {
+  const at = wb.indexOf("$('xwbRefresh').addEventListener('click'");
+  const seg = wb.slice(at, at + 900);
+  assert.ok(seg.includes('earningsSync'), '调用同步');
+  assert.ok(seg.includes('S.now()'), '发同步请求');
+  assert.ok(seg.includes("t('已刷新本地数据')"), '无模板时兜底');
+  assert.ok(seg.includes('is-syncing'), '同步中态');
+});
+
+ok('同步中旋转样式 + 三语文案', () => {
+  assert.ok(read('src/workbench.css').includes('.xwb-ico.is-syncing svg{animation:xwb-spin'));
+  assert.ok(read('src/i18n-core.js').includes('"同步完成": "Sync complete"'));
+  assert.ok(read('src/i18n-core.js').includes('"同步完成": "同期完了"'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

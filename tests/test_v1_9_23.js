@@ -1,1 +1,144 @@
-LyogdjEuOS4yMyDlm57lvZLvvJrng63mppzotLTovrnkuKTkuKogYnVnCiAqICDikaAg5rKh6Z2g6L+R5bGP5bmV6L6557yY5bCx6LS06L655pS26LW3ICDigJTigJQgc25hcEVkZ2VBdCDpmIjlgLwgMzAg4oaSIDE077yM5LiU5Yy65YiG44CM5oyH6ZKI6LS06L6544CN5LiO44CM6Z2i5p2/6LS06L6544CNCiAqICDikaEg5ouW5Ye65pe25peg6ZmQ6Zeq5bGPICAgICAgICAgICAg4oCU4oCUIOWxleW8gOS9jee9ruW/hemhu+imhuebluaMh+mSiOaJgOWcqCBwZWVrIOadoe+8jOS4jeiDveeerOenu+WbnuaXp+S9jee9rgogKiDot5Hms5XvvJpub2RlIHRlc3RzL3Rlc3RfdjFfOV8yMy5qcwogKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCBzcmMgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKF9fZGlybmFtZSwgJy4uL3NyYy9jb250ZW50LmpzJyksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICcg4oaSICcgKyBlLm1lc3NhZ2UpOyB9Cn0KZnVuY3Rpb24gc2xpY2Uoc3RhcnRNYXJrLCBlbmRNYXJrKSB7CiAgY29uc3QgYSA9IHNyYy5pbmRleE9mKHN0YXJ0TWFyayk7CiAgY29uc3QgYiA9IHNyYy5pbmRleE9mKGVuZE1hcmssIGEpOwogIGFzc2VydC5vayhhID49IDAgJiYgYiA+IGEsICfmib7kuI3liLDliIfniYfovrnnlYzvvJonICsgc3RhcnRNYXJrKTsKICByZXR1cm4gc3JjLnNsaWNlKGEsIGIpOwp9CgovLyAtLS0tIOeUqOacgOWwjyBzdHViIOi3keecn+Wunua6kOeggemHjOeahOS4ieS4quWHveaVsCAtLS0tCmNvbnN0IHNhbmRib3ggPSBgCnZhciByYW5rSG9zdCA9IHsgc3R5bGU6IHt9IH07CnZhciBXID0gMTQ0MCwgSCA9IDkwMCwgUlcgPSAyODYsIFJIID0gMjAwOwp2YXIgcmFua0RvY2sgPSBudWxsLCByYW5rRG9ja0FuY2hvciA9IDIwMCwgcmFua0RvY2tPcGVuID0gZmFsc2UsIHJhbmtFeHBhbmRlZCA9IG51bGw7CnZhciBSQU5LX1BFRUsgPSAzNCwgUkFOS19TTkFQID0gMTQsIFJBTktfUElOX1BUID0gODsKZnVuY3Rpb24gcmFua1JlY3QoKSB7IHJldHVybiB7IHdpZHRoOiBSVywgaGVpZ2h0OiBSSCB9OyB9CmZ1bmN0aW9uIGNsYW1wUmFua1gobCkgeyByZXR1cm4gTWF0aC5tYXgoOCwgTWF0aC5taW4obCwgVyAtIFJXIC0gOCkpOyB9CmZ1bmN0aW9uIGNsYW1wUmFua1kodCkgeyByZXR1cm4gTWF0aC5tYXgoOCwgTWF0aC5taW4odCwgSCAtIFJIIC0gOCkpOyB9CmZ1bmN0aW9uIHBsYWNlUmFuayhsLCB0KSB7IHBsYWNlTG9nID0geyBsZWZ0OiBNYXRoLnJvdW5kKGwpLCB0b3A6IE1hdGgucm91bmQodCkgfTsgfQpmdW5jdGlvbiB1cGRhdGVSYW5rRWRnZUJ0bigpIHt9ICAgLy8gdjEuOS4zMSDotbcgYXBwbHlSYW5rRG9jayDmnKvlsL7kvJrliLfmlrAg4oC6IOaMiemSru+8m+WHoOS9lea1i+ivlemHjOS4uuepuuWunueOsAp2YXIgcGxhY2VMb2cgPSBudWxsOwpgOwpjb25zdCBib2R5ID0KICBzbGljZSgnICBmdW5jdGlvbiByYW5rRG9ja09wZW5Qb3MoZWRnZSkgeycsICcgIGZ1bmN0aW9uIHNldFJhbmtEb2NrT3BlbihvcGVuKSB7JykgKwogIHNsaWNlKCcgIGZ1bmN0aW9uIHNuYXBFZGdlQXQocHgsIHB5LCByKSB7JywgJyAgLy8g5YWo5bGA55uR5ZCs5Y+q5oyC5LiA5qyhJyk7CmNvbnN0IGN0eCA9IHZtLmNyZWF0ZUNvbnRleHQoeyBNYXRoOiBNYXRoLCBjb25zb2xlOiBjb25zb2xlLCB3aW5kb3c6IHsgaW5uZXJXaWR0aDogMTQ0MCwgaW5uZXJIZWlnaHQ6IDkwMCB9IH0pOwp2bS5ydW5JbkNvbnRleHQoc2FuZGJveCArIGJvZHkgKyAnXG50aGlzLkFQSSA9IHsgc25hcEVkZ2VBdDogc25hcEVkZ2VBdCwgcmFua0RvY2tPcGVuUG9zOiByYW5rRG9ja09wZW5Qb3MsIGFwcGx5UmFua0RvY2s6IGFwcGx5UmFua0RvY2sgfTsnLCBjdHgpOwpjb25zdCBBUEkgPSBjdHguQVBJOwoKY29uc29sZS5sb2coJ3YxLjkuMjMg54Ot5qac6LS06L655Zue5b2SJyk7Cgp0KCfmlrDpmIjlgLzluLjph4/kuLogMTQgLyBwZWVrIDM0JywgKCkgPT4gewogIGFzc2VydC5vayhzcmMuaW5jbHVkZXMoJ2NvbnN0IFJBTktfU05BUCA9IDE0OycpLCAnUkFOS19TTkFQIOW6lOS4uiAxNCcpOwogIGFzc2VydC5vayhzcmMuaW5jbHVkZXMoJ2NvbnN0IFJBTktfUEVFSyA9IDM0OycpKTsKICBhc3NlcnQub2soIXNyYy5pbmNsdWRlcygnY29uc3QgUkFOS19TTkFQID0gMzA7JyksICfml6fnmoQgMzBweCDlrr3liKTlupTlt7LliKDpmaQnKTsKfSk7Cgp0KCfot53ovrkgMjBweCDkuI3lho3or6/liKTotLTovrnvvIjml6fniYjkvJrlkb3kuK3vvIknLCAoKSA9PiB7CiAgY29uc3QgciA9IHsgbGVmdDogMjAsIHJpZ2h0OiAzMDYsIHRvcDogMzAwLCBib3R0b206IDUwMCB9OwogIGFzc2VydC5zdHJpY3RFcXVhbChBUEkuc25hcEVkZ2VBdCgyMDAsIDQwMCwgciksIG51bGwpOwp9KTsKCnQoJ+i3nei+uSAxMnB4IOS7jeeul+i0tOi+ue+8iGNsYW1wIOWIsCA4IOaXtuS4gOWumuaYr+i/meS4qumHj+e6p++8iScsICgpID0+IHsKICBjb25zdCByID0geyBsZWZ0OiA4LCByaWdodDogMjk0LCB0b3A6IDMwMCwgYm90dG9tOiA1MDAgfTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoQVBJLnNuYXBFZGdlQXQoMjAwLCA0MDAsIHIpLCAnbGVmdCcpOwp9KTsKCnQoJ+mdouadv+ayoeWIsOi+ue+8jOS9huaMh+mSiOaOqOWIsOWxj+W5leacgOW3piDihpIg5Lmf566X6LS06L655oSP5Zu+JywgKCkgPT4gewogIGNvbnN0IHIgPSB7IGxlZnQ6IDMwMCwgcmlnaHQ6IDU4NiwgdG9wOiAzMDAsIGJvdHRvbTogNTAwIH07CiAgYXNzZXJ0LnN0cmljdEVxdWFsKEFQSS5zbmFwRWRnZUF0KDUsIDQwMCwgciksICdsZWZ0Jyk7Cn0pOwoKdCgn5Y+z5L6n77ya6Z2i5p2/6Led6L65IDQwcHggKyDmjIfpkojlnKjkuK3pl7Qg4oaSIOS4jei0tOi+uScsICgpID0+IHsKICBjb25zdCByID0geyBsZWZ0OiA3MDAsIHJpZ2h0OiAxMTAwLCB0b3A6IDMwMCwgYm90dG9tOiA1MDAgfTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoQVBJLnNuYXBFZGdlQXQoOTAwLCA0MDAsIHIpLCBudWxsKTsKfSk7Cgp0KCflupXpg6jvvJrpnaLmnb/lupXpg6jot53lsY/lupUgOHB4IOKGkiBib3R0b20nLCAoKSA9PiB7CiAgY29uc3QgciA9IHsgbGVmdDogNzAwLCByaWdodDogOTg2LCB0b3A6IDY5MiwgYm90dG9tOiA4OTIgfTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoQVBJLnNuYXBFZGdlQXQoODAwLCA3MDAsIHIpLCAnYm90dG9tJyk7Cn0pOwoKdCgn5bGV5byA5L2N572u5a6M5YWo6KaG55uWIHBlZWsg5p2h77yI5Y+z5L6n77yJ4oaSIOS4jeS8miBtb3VzZWxlYXZlJywgKCkgPT4gewogIGN0eC5yYW5rRG9ja0FuY2hvciA9IDIwMDsKICBjb25zdCBwID0gQVBJLnJhbmtEb2NrT3BlblBvcygncmlnaHQnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocC50b3AsIDIwMCk7CiAgYXNzZXJ0Lm9rKHAubGVmdCArIDI4NiA+PSAxNDQwLCAn5Y+z6L6557yY5b+F6aG76LS05Yiw5bGP5bmV5Y+z6L65Jyk7CiAgYXNzZXJ0Lm9rKHAubGVmdCA8PSAxNDQwIC0gMzQsICflv4Xpobvnm5bkvY8gMzRweCBwZWVrIOadoScpOwp9KTsKCnQoJ+WxleW8gOS9jee9ruWujOWFqOimhuebliBwZWVrIOadoe+8iOW6lemDqCAvIOW3puS+pyAvIOmhtumDqO+8iScsICgpID0+IHsKICBjdHgucmFua0RvY2tBbmNob3IgPSA1MDA7CiAgY29uc3QgYiA9IEFQSS5yYW5rRG9ja09wZW5Qb3MoJ2JvdHRvbScpOwogIGFzc2VydC5vayhiLnRvcCArIDIwMCA+PSA5MDAgJiYgYi50b3AgPD0gOTAwIC0gMzQsICdib3R0b20g5bGV5byA5bqU55uW5L2P5bqV6YOoIHBlZWsnKTsKICBjb25zdCBsID0gQVBJLnJhbmtEb2NrT3BlblBvcygnbGVmdCcpOwogIGFzc2VydC5vayhsLmxlZnQgPT09IDAgJiYgbC5sZWZ0ICsgMjg2ID49IDM0KTsKICBjb25zdCB0cCA9IEFQSS5yYW5rRG9ja09wZW5Qb3MoJ3RvcCcpOwogIGFzc2VydC5vayh0cC50b3AgPT09IDAgJiYgdHAudG9wICsgMjAwID49IDM0KTsKfSk7Cgp0KCfmlLbotbfkvY3nva7lj6rpnLIgMzRweO+8iOWPs+S+p++8iScsICgpID0+IHsKICBjdHgucmFua0RvY2sgPSAncmlnaHQnOyBjdHgucmFua0RvY2tPcGVuID0gZmFsc2U7IGN0eC5yYW5rRG9ja0FuY2hvciA9IDIwMDsKICBBUEkuYXBwbHlSYW5rRG9jaygpOwogIGFzc2VydC5zdHJpY3RFcXVhbChjdHgucGxhY2VMb2cubGVmdCwgMTQ0MCAtIDM0KTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoY3R4LnBsYWNlTG9nLnRvcCwgMjAwKTsKfSk7Cgp0KCflsZXlvIDlkI7kvY3nva4gPSDotLTlj7PovrnvvIzplJrngrnkuI3lj5gnLCAoKSA9PiB7CiAgY3R4LnJhbmtEb2NrID0gJ3JpZ2h0JzsgY3R4LnJhbmtEb2NrT3BlbiA9IHRydWU7IGN0eC5yYW5rRG9ja0FuY2hvciA9IDIwMDsKICBBUEkuYXBwbHlSYW5rRG9jaygpOwogIGFzc2VydC5zdHJpY3RFcXVhbChjdHgucGxhY2VMb2cubGVmdCwgMTQ0MCAtIDI4Nik7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGN0eC5wbGFjZUxvZy50b3AsIDIwMCk7Cn0pOwoKdCgn5qih5ouf5oKs5YGc77ya5oyH6ZKI6JC95ZyoIHBlZWsg5p2h5YaF77yM5bGV5byA5ZCO5LuN5Zyo6Z2i5p2/55+p5b2i5YaF77yI5LiN5YaN5p2l5Zue5oqW77yJJywgKCkgPT4gewogIGN0eC5yYW5rRG9jayA9ICdyaWdodCc7IGN0eC5yYW5rRG9ja09wZW4gPSBmYWxzZTsgY3R4LnJhbmtEb2NrQW5jaG9yID0gMjAwOwogIEFQSS5hcHBseVJhbmtEb2NrKCk7CiAgY29uc3QgY2xvc2VkID0geyBsZWZ0OiBjdHgucGxhY2VMb2cubGVmdCwgdG9wOiBjdHgucGxhY2VMb2cudG9wIH07CiAgY29uc3QgcHQgPSB7IHg6IDE0NDAgLSAxMCwgeTogMjYwIH07ICAgICAgICAgICAgICAvLyDmjIfpkojlnKjpnLLlh7rnmoQgMjRweCDlpIQKICBhc3NlcnQub2socHQueCA+PSBjbG9zZWQubGVmdCAmJiBwdC54IDw9IDE0NDAgJiYgcHQueSA+PSBjbG9zZWQudG9wICYmIHB0LnkgPD0gY2xvc2VkLnRvcCArIDIwMCwgJ+aUtui1t+aXtuaMh+mSiOW6lOWcqCBwZWVrIOadoeWGhScpOwogIGN0eC5yYW5rRG9ja09wZW4gPSB0cnVlOwogIEFQSS5hcHBseVJhbmtEb2NrKCk7CiAgY29uc3Qgb3BlbiA9IHsgbGVmdDogY3R4LnBsYWNlTG9nLmxlZnQsIHRvcDogY3R4LnBsYWNlTG9nLnRvcCB9OwogIGFzc2VydC5vayhwdC54ID49IG9wZW4ubGVmdCAmJiBwdC54IDw9IG9wZW4ubGVmdCArIDI4NiAmJiBwdC55ID49IG9wZW4udG9wICYmIHB0LnkgPD0gb3Blbi50b3AgKyAyMDAsCiAgICAn5bGV5byA5ZCO5oyH6ZKI5b+F6aG75LuN5Zyo6Z2i5p2/5YaF77yM5ZCm5YiZ5Lya56uL5Yi7IG1vdXNlbGVhdmUg5b2i5oiQ6Zeq5bGPJyk7Cn0pOwoKdCgn5rqQ56CB77yabW91c2VsZWF2ZSDmnInkuInpgZPkv53pmanvvIhwaW5uZWQgLyDorr7nva7pnaLmnb/miZPlvIAgLyDmjIfpkojku43lnKjnn6nlvaLlhoXvvIknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHNyYy5pbmNsdWRlcygnaWYgKHJhbmtEb2NrUGlubmVkKSByZXR1cm47JykpOwogIGFzc2VydC5vayhzcmMuaW5jbHVkZXMoJ2lmIChyYW5rU2V0RWwgJiYgIXJhbmtTZXRFbC5oaWRkZW4pIHJldHVybjsnKSk7CiAgYXNzZXJ0Lm9rKHNyYy5pbmNsdWRlcygncmFua1dyYXAubWF0Y2hlcyhcJzpob3ZlclwnKScpKTsKICBhc3NlcnQub2soc3JjLmluY2x1ZGVzKCdpZiAocCAmJiBwLnggPj0gci5sZWZ0ICYmIHAueCA8PSByLnJpZ2h0ICYmIHAueSA+PSByLnRvcCAmJiBwLnkgPD0gci5ib3R0b20pIHJldHVybjsnKSk7Cn0pOwoKdCgn5rqQ56CB77yaZHJvcFJhbmsg5riF56m66LS06L6554q25oCB77yI6YG/5YWN6YeN5bu66Z2i5p2/5ZCO5peg5pWF6LS06L6577yJJywgKCkgPT4gewogIGNvbnN0IHMgPSBzcmMuc2xpY2Uoc3JjLmluZGV4T2YoJ2Z1bmN0aW9uIGRyb3BSYW5rKCknKSwgc3JjLmluZGV4T2YoJy8qIC0tLS0tLS0tLS0g6L+e57q/JykpOwogIGFzc2VydC5vayhzLmluY2x1ZGVzKCdyYW5rRG9jayA9IG51bGw7IHJhbmtEb2NrT3BlbiA9IGZhbHNlOyByYW5rRG9ja1Bpbm5lZCA9IGZhbHNlOyByYW5rRG9ja0FuY2hvciA9IDA7JykpOwp9KTsKCnQoJ+a6kOegge+8muS7jui0tOi+ueaLluWKqOaXtuWFiOWxleW8gOWIsOWxj+WGhe+8jOWGjeaMieWFieagh+aOpeeuoScsICgpID0+IHsKICBjb25zdCBzID0gc3JjLnNsaWNlKHNyYy5pbmRleE9mKCJoZC5hZGRFdmVudExpc3RlbmVyKCdwb2ludGVyZG93biciKSwgc3JjLmluZGV4T2YoImhkLmFkZEV2ZW50TGlzdGVuZXIoJ3BvaW50ZXJtb3ZlJyIpKTsKICBhc3NlcnQub2socy5pbmNsdWRlcygnY29uc3QgcG9zID0gcmFua0RvY2tPcGVuUG9zKHJhbmtEb2NrKTsnKSk7CiAgYXNzZXJ0Lm9rKHMuaW5jbHVkZXMoJ3JhbmtEb2NrID0gbnVsbDsnKSk7CiAgYXNzZXJ0Lm9rKHMuaW5jbHVkZXMoJ3BsYWNlUmFuayhwb3MubGVmdCwgcG9zLnRvcCk7JykpOwp9KTsKCmNvbnNvbGUubG9nKCdcbumAmui/hyAnICsgcGFzcyArICcg6aG5JyArIChmYWlsID8gJ++8jOWksei0pSAnICsgZmFpbCArICcg6aG5JyA6ICcnKSArICcnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.23 回归：热榜贴边两个 bug
+ *  ① 没靠近屏幕边缘就贴边收起  —— snapEdgeAt 阈值 30 → 14，且区分「指针贴边」与「面板贴边」
+ *  ② 拖出时无限闪屏            —— 展开位置必须覆盖指针所在 peek 条，不能瞬移回旧位置
+ * 跑法：node tests/test_v1_9_23.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const src = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' → ' + e.message); }
+}
+function slice(startMark, endMark) {
+  const a = src.indexOf(startMark);
+  const b = src.indexOf(endMark, a);
+  assert.ok(a >= 0 && b > a, '找不到切片边界：' + startMark);
+  return src.slice(a, b);
+}
+
+// ---- 用最小 stub 跑真实源码里的三个函数 ----
+const sandbox = `
+var rankHost = { style: {} };
+var W = 1440, H = 900, RW = 286, RH = 200;
+var rankDock = null, rankDockAnchor = 200, rankDockOpen = false, rankExpanded = null;
+var RANK_PEEK = 34, RANK_SNAP = 14, RANK_PIN_PT = 8;
+function rankRect() { return { width: RW, height: RH }; }
+function clampRankX(l) { return Math.max(8, Math.min(l, W - RW - 8)); }
+function clampRankY(t) { return Math.max(8, Math.min(t, H - RH - 8)); }
+function placeRank(l, t) { placeLog = { left: Math.round(l), top: Math.round(t) }; }
+function updateRankEdgeBtn() {}   // v1.9.31 起 applyRankDock 末尾会刷新 › 按钮；几何测试里为空实现
+var placeLog = null;
+`;
+const body =
+  slice('  function rankDockOpenPos(edge) {', '  function setRankDockOpen(open) {') +
+  slice('  function snapEdgeAt(px, py, r) {', '  // 全局监听只挂一次');
+const ctx = vm.createContext({ Math: Math, console: console, window: { innerWidth: 1440, innerHeight: 900 } });
+vm.runInContext(sandbox + body + '\nthis.API = { snapEdgeAt: snapEdgeAt, rankDockOpenPos: rankDockOpenPos, applyRankDock: applyRankDock };', ctx);
+const API = ctx.API;
+
+console.log('v1.9.23 热榜贴边回归');
+
+t('新阈值常量为 14 / peek 34', () => {
+  assert.ok(src.includes('const RANK_SNAP = 14;'), 'RANK_SNAP 应为 14');
+  assert.ok(src.includes('const RANK_PEEK = 34;'));
+  assert.ok(!src.includes('const RANK_SNAP = 30;'), '旧的 30px 宽判应已删除');
+});
+
+t('距边 20px 不再误判贴边（旧版会命中）', () => {
+  const r = { left: 20, right: 306, top: 300, bottom: 500 };
+  assert.strictEqual(API.snapEdgeAt(200, 400, r), null);
+});
+
+t('距边 12px 仍算贴边（clamp 到 8 时一定是这个量级）', () => {
+  const r = { left: 8, right: 294, top: 300, bottom: 500 };
+  assert.strictEqual(API.snapEdgeAt(200, 400, r), 'left');
+});
+
+t('面板没到边，但指针推到屏幕最左 → 也算贴边意图', () => {
+  const r = { left: 300, right: 586, top: 300, bottom: 500 };
+  assert.strictEqual(API.snapEdgeAt(5, 400, r), 'left');
+});
+
+t('右侧：面板距边 40px + 指针在中间 → 不贴边', () => {
+  const r = { left: 700, right: 1100, top: 300, bottom: 500 };
+  assert.strictEqual(API.snapEdgeAt(900, 400, r), null);
+});
+
+t('底部：面板底部距屏底 8px → bottom', () => {
+  const r = { left: 700, right: 986, top: 692, bottom: 892 };
+  assert.strictEqual(API.snapEdgeAt(800, 700, r), 'bottom');
+});
+
+t('展开位置完全覆盖 peek 条（右侧）→ 不会 mouseleave', () => {
+  ctx.rankDockAnchor = 200;
+  const p = API.rankDockOpenPos('right');
+  assert.strictEqual(p.top, 200);
+  assert.ok(p.left + 286 >= 1440, '右边缘必须贴到屏幕右边');
+  assert.ok(p.left <= 1440 - 34, '必须盖住 34px peek 条');
+});
+
+t('展开位置完全覆盖 peek 条（底部 / 左侧 / 顶部）', () => {
+  ctx.rankDockAnchor = 500;
+  const b = API.rankDockOpenPos('bottom');
+  assert.ok(b.top + 200 >= 900 && b.top <= 900 - 34, 'bottom 展开应盖住底部 peek');
+  const l = API.rankDockOpenPos('left');
+  assert.ok(l.left === 0 && l.left + 286 >= 34);
+  const tp = API.rankDockOpenPos('top');
+  assert.ok(tp.top === 0 && tp.top + 200 >= 34);
+});
+
+t('收起位置只露 34px（右侧）', () => {
+  ctx.rankDock = 'right'; ctx.rankDockOpen = false; ctx.rankDockAnchor = 200;
+  API.applyRankDock();
+  assert.strictEqual(ctx.placeLog.left, 1440 - 34);
+  assert.strictEqual(ctx.placeLog.top, 200);
+});
+
+t('展开后位置 = 贴右边，锚点不变', () => {
+  ctx.rankDock = 'right'; ctx.rankDockOpen = true; ctx.rankDockAnchor = 200;
+  API.applyRankDock();
+  assert.strictEqual(ctx.placeLog.left, 1440 - 286);
+  assert.strictEqual(ctx.placeLog.top, 200);
+});
+
+t('模拟悬停：指针落在 peek 条内，展开后仍在面板矩形内（不再来回抖）', () => {
+  ctx.rankDock = 'right'; ctx.rankDockOpen = false; ctx.rankDockAnchor = 200;
+  API.applyRankDock();
+  const closed = { left: ctx.placeLog.left, top: ctx.placeLog.top };
+  const pt = { x: 1440 - 10, y: 260 };              // 指针在露出的 24px 处
+  assert.ok(pt.x >= closed.left && pt.x <= 1440 && pt.y >= closed.top && pt.y <= closed.top + 200, '收起时指针应在 peek 条内');
+  ctx.rankDockOpen = true;
+  API.applyRankDock();
+  const open = { left: ctx.placeLog.left, top: ctx.placeLog.top };
+  assert.ok(pt.x >= open.left && pt.x <= open.left + 286 && pt.y >= open.top && pt.y <= open.top + 200,
+    '展开后指针必须仍在面板内，否则会立刻 mouseleave 形成闪屏');
+});
+
+t('源码：mouseleave 有三道保险（pinned / 设置面板打开 / 指针仍在矩形内）', () => {
+  assert.ok(src.includes('if (rankDockPinned) return;'));
+  assert.ok(src.includes('if (rankSetEl && !rankSetEl.hidden) return;'));
+  assert.ok(src.includes('rankWrap.matches(\':hover\')'));
+  assert.ok(src.includes('if (p && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) return;'));
+});
+
+t('源码：dropRank 清空贴边状态（避免重建面板后无故贴边）', () => {
+  const s = src.slice(src.indexOf('function dropRank()'), src.indexOf('/* ---------- 连线'));
+  assert.ok(s.includes('rankDock = null; rankDockOpen = false; rankDockPinned = false; rankDockAnchor = 0;'));
+});
+
+t('源码：从贴边拖动时先展开到屏内，再按光标接管', () => {
+  const s = src.slice(src.indexOf("hd.addEventListener('pointerdown'"), src.indexOf("hd.addEventListener('pointermove'"));
+  assert.ok(s.includes('const pos = rankDockOpenPos(rankDock);'));
+  assert.ok(s.includes('rankDock = null;'));
+  assert.ok(s.includes('placeRank(pos.left, pos.top);'));
+});
+
+console.log('\n通过 ' + pass + ' 项' + (fail ? '，失败 ' + fail + ' 项' : '') + '');
+process.exit(fail ? 1 : 0);

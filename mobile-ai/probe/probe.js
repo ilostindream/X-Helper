@@ -1,1 +1,22 @@
-J3VzZSBzdHJpY3QnOwovKiDmnoHnroDms6jlhaXmjqLpkojvvJrkuI3nlLPor7fku7vkvZXmnYPpmZDjgIHkuI3ogZTnvZHjgIHkuI3or7vlhpnmlbDmja7jgIIKICog5Y+q6KaB6aG16Z2i6aG26YOo5Ye6546w57u/6Imy5qiq5bmF77yM5bCx6K+05piO6L+Z5Liq5rWP6KeI5Zmo5YWB6K645YaF5a656ISa5pys5rOo5YWl77ybCiAqIOaoquW5heS4jeWHuueOsCA9IOa1j+iniOWZqOS+p+mXrumimO+8iOermeeCueadg+mZkCAvIOaXoOeXlSAvIOacquWIt+aWsCAvIOWunumqjOaAp+aJqeWxleWkseaViO+8ie+8jAogKiDkuI4gWOWKqeaJiyDnmoTku6PnoIHml6DlhbPjgIIgKi8KKGZ1bmN0aW9uICgpIHsKICB2YXIgSUQgPSAneGFtLXByb2JlLWJhbm5lcic7CiAgZnVuY3Rpb24gc2hvdygpIHsKICAgIGlmIChkb2N1bWVudC5nZXRFbGVtZW50QnlJZChJRCkpIHJldHVybjsKICAgIHZhciBkID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnZGl2Jyk7CiAgICBkLmlkID0gSUQ7CiAgICBkLnRleHRDb250ZW50ID0gJ+KchSDmianlsZXlt7Lms6jlhaUgwrcgJyArIGxvY2F0aW9uLmhvc3RuYW1lICsgJyDCtyDlhoXlrrnohJrmnKzmraPluLjvvIjmjpLplJnlkI7lj6/liKDmjonmnKzmjqLpkojvvIknOwogICAgZC5zdHlsZS5jc3NUZXh0ID0gJ3Bvc2l0aW9uOmZpeGVkO3RvcDowO2xlZnQ6MDtyaWdodDowO3otaW5kZXg6MjE0NzQ4MzY0NzsnICsKICAgICAgJ2JveC1zaXppbmc6Ym9yZGVyLWJveDtwYWRkaW5nOjlweCAxMnB4O2JhY2tncm91bmQ6IzAwYmE3Yztjb2xvcjojZmZmOycgKwogICAgICAnZm9udDo3MDAgMTNweC8xLjUgLWFwcGxlLXN5c3RlbSxSb2JvdG8sc2Fucy1zZXJpZjt0ZXh0LWFsaWduOmNlbnRlcjsnICsKICAgICAgJ3BvaW50ZXItZXZlbnRzOm5vbmU7dGV4dC1zaGFkb3c6MCAxcHggMXB4IHJnYmEoMCwwLDAsLjI1KTsnOwogICAgKGRvY3VtZW50LmJvZHkgfHwgZG9jdW1lbnQuZG9jdW1lbnRFbGVtZW50KS5hcHBlbmRDaGlsZChkKTsKICB9CiAgc2hvdygpOwogIC8vIFNQQSDmjaIgRE9NIOWQjumHjeaWsOaMguWbnu+8jOS/neivgeeUqOaIt+S4gOWumuiDveeci+WIsAogIHNldEludGVydmFsKHNob3csIDE1MDApOwp9KSgpOwo=
+'use strict';
+/* 极简注入探针：不申请任何权限、不联网、不读写数据。
+ * 只要页面顶部出现绿色横幅，就说明这个浏览器允许内容脚本注入；
+ * 横幅不出现 = 浏览器侧问题（站点权限 / 无痕 / 未刷新 / 实验性扩展失效），
+ * 与 X助手 的代码无关。 */
+(function () {
+  var ID = 'xam-probe-banner';
+  function show() {
+    if (document.getElementById(ID)) return;
+    var d = document.createElement('div');
+    d.id = ID;
+    d.textContent = '✅ 扩展已注入 · ' + location.hostname + ' · 内容脚本正常（排错后可删掉本探针）';
+    d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;' +
+      'box-sizing:border-box;padding:9px 12px;background:#00ba7c;color:#fff;' +
+      'font:700 13px/1.5 -apple-system,Roboto,sans-serif;text-align:center;' +
+      'pointer-events:none;text-shadow:0 1px 1px rgba(0,0,0,.25);';
+    (document.body || document.documentElement).appendChild(d);
+  }
+  show();
+  // SPA 换 DOM 后重新挂回，保证用户一定能看到
+  setInterval(show, 1500);
+})();

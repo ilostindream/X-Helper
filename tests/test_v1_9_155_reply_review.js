@@ -1,1 +1,108 @@
-LyogdjEuOS4xNTXvvJror4Torrrlt6Hmo4Dnuq/pgLvovpHmoLjlv4PigJTigJTlgJnpgInnrZvpgIkvcHJvbXB0L+WTjeW6lOino+aekC/lhrPnrZbokL3otKbjgIIKICog5qC45b+D6L6555WM77ya5pys5qih5Z2X5rKh5pyJ5Lu75L2V5Y+R6YCB44CB5rKh5pyJIERPTS/nvZHnu5wv5a2Y5YKo6LCD55So44CCICovCid1c2Ugc3RyaWN0JzsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpLCBwYXRoID0gcmVxdWlyZSgncGF0aCcpLCB2bSA9IHJlcXVpcmUoJ3ZtJyksIGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBSID0gcmVxdWlyZSgnLi4vc3JjL3JlcGx5LXJldmlldy1jb3JlLmpzJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKbGV0IG4gPSAwOyBjb25zdCBvayA9IChjLCBtKSA9PiB7IGFzc2VydChjLCBtKTsgbisrOyB9Owpjb25zdCBlcSA9IChhLCBiLCBtKSA9PiB7IGFzc2VydC5zdHJpY3RFcXVhbChhLCBiLCBtICsgJyAoZ290ICcgKyBhICsgJywgd2FudCAnICsgYiArICcpJyk7IG4rKzsgfTsKCi8vIC0tLS0gZXhwb3J0cyArIFVNRCAtLS0tCmZvciAoY29uc3QgZiBvZiBbJ25vcm1hbGl6ZUNvbW1lbnQnLCAnY29sbGVjdENhbmRpZGF0ZXMnLCAnYnVpbGREcmFmdFByb21wdCcsICdwYXJzZURyYWZ0UmVzcG9uc2UnLCAnYXBwbHlEZWNpc2lvbiddKQogIGVxKHR5cGVvZiBSW2ZdLCAnZnVuY3Rpb24nLCAnZXhwb3J0ICcgKyBmKTsKY29uc3Qgc2FuZGJveCA9IHsgd2luZG93OiB7fSB9Owp2bS5ydW5Jbk5ld0NvbnRleHQoZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL3JlcGx5LXJldmlldy1jb3JlLmpzJyksICd1dGY4JyksIHNhbmRib3gpOwplcSh0eXBlb2Ygc2FuZGJveC53aW5kb3cuWEFNLlJlcGx5UmV2aWV3Q29yZS5jb2xsZWN0Q2FuZGlkYXRlcywgJ2Z1bmN0aW9uJywgJ2Jyb3dzZXIgVU1EIGV4cG9ydCcpOwoKLy8gLS0tLSBub3JtYWxpemVDb21tZW50IC0tLS0KY29uc3QgYzEgPSBSLm5vcm1hbGl6ZUNvbW1lbnQoeyBpZDogJzEyMzQ1Njc4OTAxMjM0NTY3OCcsIGF1dGhvckhhbmRsZTogJ0BBbGljZScsIHRleHQ6ICcgIOS9oOWlvSAg5LiW55WMICcsIGNyZWF0ZWRBdDogRGF0ZS5VVEMoMjAyNiwgMTEsIDEyKSwgdGFyZ2V0c01lOiB0cnVlIH0pOwpvayhjMSAmJiBjMS5hdXRob3IgPT09ICdhbGljZScsICdub3JtYWxpemUgaGFuZGxlIHN0cmlwcyBAIGFuZCBsb3dlcmNhc2VzJyk7CmVxKGMxLnRleHQsICfkvaDlpb0g5LiW55WMJywgJ25vcm1hbGl6ZSBjb2xsYXBzZXMgd2hpdGVzcGFjZScpOwplcShSLm5vcm1hbGl6ZUNvbW1lbnQoeyBpZDogJycsIGF1dGhvcjogJ2EnLCB0ZXh0OiAneCcgfSksIG51bGwsICdubyBpZCAtPiBudWxsJyk7CmVxKFIubm9ybWFsaXplQ29tbWVudCh7IGlkOiAnMScsIGF1dGhvcjogJycsIHRleHQ6ICd4JyB9KSwgbnVsbCwgJ25vIGF1dGhvciAtPiBudWxsJyk7CmVxKFIubm9ybWFsaXplQ29tbWVudCh7IGlkOiAnMScsIGF1dGhvcjogJ2EnLCB0ZXh0OiAnJyB9KSwgbnVsbCwgJ25vIHRleHQgLT4gbnVsbCcpOwpvayhSLm5vcm1hbGl6ZUNvbW1lbnQoeyBpZDogJzEyMzQ1Njc4OTAxMjM0NTY3OCcsIGF1dGhvcjogJ2EnLCB0ZXh0OiAneCcgfSkuY3JlYXRlZEF0ID4gMCwgJ3Nub3dmbGFrZSBmYWxsYmFjayB0aW1lJyk7CgovLyAtLS0tIGNvbGxlY3RDYW5kaWRhdGVz77yaQOaIkSArIOaXtumXtOeqlyArIOm7keWQjeWNlSArIOW3suWkhOeQhiArIOS4iumZkCAtLS0tCmNvbnN0IG5vdyA9IERhdGUuVVRDKDIwMjYsIDExLCAxMiwgMTIpOwpjb25zdCBjb21tZW50cyA9IFsKICB7IGlkOiAnMTAxJywgYXV0aG9yOiAnYWxpY2UnLCB0ZXh0OiAnQG1lIOi/meadoeaAjuS5iOeul+eahO+8nycsIGNyZWF0ZWRBdDogbm93IC0gMiAqIDM2MDAwMDAsIHRhcmdldHNNZTogdHJ1ZSB9LAogIHsgaWQ6ICcxMDInLCBhdXRob3I6ICdib2InLCB0ZXh0OiAnQG1lIOiDveWxleW8gOiusuiusuWQlycsIGNyZWF0ZWRBdDogbm93IC0gNSAqIDM2MDAwMDAsIHRhcmdldHNNZTogdHJ1ZSB9LAogIHsgaWQ6ICcxMDMnLCBhdXRob3I6ICdzcGFtbWVyJywgdGV4dDogJ0BtZSDliqDnvqTpoobnpo/liKknLCBjcmVhdGVkQXQ6IG5vdyAtIDEgKiAzNjAwMDAwLCB0YXJnZXRzTWU6IHRydWUgfSwKICB7IGlkOiAnMTA0JywgYXV0aG9yOiAnY2Fyb2wnLCB0ZXh0OiAnQG1lIOWkquiAgeeahOa2iOaBrycsIGNyZWF0ZWRBdDogbm93IC0gNDggKiAzNjAwMDAwLCB0YXJnZXRzTWU6IHRydWUgfSwKICB7IGlkOiAnMTA1JywgYXV0aG9yOiAnbWUnLCB0ZXh0OiAnQGFsaWNlIOaIkeiHquW3seWbnueahCcsIGNyZWF0ZWRBdDogbm93IC0gMSAqIDM2MDAwMDAsIHRhcmdldHNNZTogdHJ1ZSB9LAogIHsgaWQ6ICcxMDYnLCBhdXRob3I6ICdkYXZlJywgdGV4dDogJ+WSjOaIkeaXoOWFs+eahOivhOiuuicsIGNyZWF0ZWRBdDogbm93IC0gMSAqIDM2MDAwMDAgfSwKICB7IGlkOiAnMTAxJywgYXV0aG9yOiAnYWxpY2UnLCB0ZXh0OiAnQG1lIOmHjeWkjeadoeebricsIGNyZWF0ZWRBdDogbm93IC0gMiAqIDM2MDAwMDAsIHRhcmdldHNNZTogdHJ1ZSB9LApdOwpsZXQgY29sID0gUi5jb2xsZWN0Q2FuZGlkYXRlcyh7IGNvbW1lbnRzLCBteUhhbmRsZTogJ21lJywgbm93TXM6IG5vdywgd2luZG93SG91cnM6IDI0LCBtYXhCYXRjaDogNSwgYmxhY2tsaXN0OiBbXSwgaGFuZGxlZElkczogW10gfSk7Ci8vIHNwYW1tZXIg5pyq5Zyo6buR5ZCN5Y2V5Lmf5Lya5YWl6YCJ4oCU4oCU6aOO6Zmp5YiG57G75ZyoIEFJIOmYtuauteWBmu+8jOetm+mAieWxguWPquaMiem7keWQjeWNlS/ml7bpl7Tnqpcv5bey5aSE55CG6L+H5rukCmVxKGNvbC5jYW5kaWRhdGVzLmxlbmd0aCwgMywgJzMgZWxpZ2libGUgaW5jbCBzcGFtbWVyIGJlZm9yZSBibGFja2xpc3QnKTsKZXEoY29sLmZpbHRlcmVkV2luZG93LCAxLCAnY2Fyb2wgZmlsdGVyZWQgYnkgd2luZG93Jyk7CmVxKGNvbC50b3RhbFVucmVwbGllZCA+PSAzLCB0cnVlLCAndG90YWxVbnJlcGxpZWQgYXQgbGVhc3QgMycpOwpvayhjb2wuY2FuZGlkYXRlcy5ldmVyeShjID0+IGMuYXV0aG9yICE9PSAnbWUnKSwgJ293biBjb21tZW50IGV4Y2x1ZGVkJyk7Cm9rKCFjb2wuY2FuZGlkYXRlcy5zb21lKGMgPT4gYy5pZCA9PT0gJzEwNicpLCAnbm9uLXRhcmdldGluZyBleGNsdWRlZCcpOwpvayghY29sLmNhbmRpZGF0ZXMuc29tZShjID0+IGMuaWQgPT09ICcxMDEnICYmIGMudGV4dC5pbmNsdWRlcygn6YeN5aSNJykpLCAnZGVkdXAgYnkgaWQga2VlcHMgZmlyc3QnKTsKY29sID0gUi5jb2xsZWN0Q2FuZGlkYXRlcyh7IGNvbW1lbnRzLCBteUhhbmRsZTogJ21lJywgbm93TXM6IG5vdywgd2luZG93SG91cnM6IDI0LCBtYXhCYXRjaDogNSwgYmxhY2tsaXN0OiBbJ3NwYW1tZXInXSwgaGFuZGxlZElkczogWycxMDInXSB9KTsKb2soIWNvbC5jYW5kaWRhdGVzLnNvbWUoYyA9PiBjLmF1dGhvciA9PT0gJ3NwYW1tZXInKSwgJ2JsYWNrbGlzdCBmaWx0ZXJzIHNwYW1tZXInKTsKZXEoY29sLmZpbHRlcmVkQmxhY2tsaXN0LCAxLCAnZmlsdGVyZWRCbGFja2xpc3QgY291bnQnKTsKb2soIWNvbC5jYW5kaWRhdGVzLnNvbWUoYyA9PiBjLmlkID09PSAnMTAyJyksICdoYW5kbGVkIGZpbHRlcnMnKTsKZXEoY29sLmZpbHRlcmVkSGFuZGxlZCwgMSwgJ2ZpbHRlcmVkSGFuZGxlZCBjb3VudCcpOwpjb2wgPSBSLmNvbGxlY3RDYW5kaWRhdGVzKHsgY29tbWVudHMsIG15SGFuZGxlOiAnbWUnLCBub3dNczogbm93LCB3aW5kb3dIb3VyczogMjQsIG1heEJhdGNoOiAzIH0pOwplcShjb2wuY2FuZGlkYXRlcy5sZW5ndGgsIDMsICdtYXhCYXRjaCBjYXAgYXQgMyAoYWxsIDMgZWxpZ2libGUpJyk7CmNvbCA9IFIuY29sbGVjdENhbmRpZGF0ZXMoeyBjb21tZW50cywgbXlIYW5kbGU6ICdtZScsIG5vd01zOiBub3csIHdpbmRvd0hvdXJzOiAyNCwgbWF4QmF0Y2g6IDk5IH0pOwplcShjb2wuY2FuZGlkYXRlcy5sZW5ndGgsIDMsICdpbnZhbGlkIG1heEJhdGNoIGZhbGxzIGJhY2sgdG8gZGVmYXVsdCA1IChvbmx5IDMgZWxpZ2libGUpJyk7CmVxKFIuY29sbGVjdENhbmRpZGF0ZXMoeyBjb21tZW50czogW10sIG15SGFuZGxlOiAneCcgfSkuY2FuZGlkYXRlcy5sZW5ndGgsIDAsICdlbXB0eSBzYWZlJyk7CgovLyAtLS0tIGJ1aWxkRHJhZnRQcm9tcHQgLS0tLQpjb25zdCBwcm9tcHQgPSBSLmJ1aWxkRHJhZnRQcm9tcHQoeyBteUhhbmRsZTogJ21lJywgcGVyc29uYTogJ+WPo+ivreWMlicsIGNhbmRpZGF0ZXM6IGNvbC5jYW5kaWRhdGVzIH0pOwpvayhwcm9tcHQuaW5jbHVkZXMoJ0BtZScpLCAncHJvbXB0IGhhcyBoYW5kbGUnKTsKb2socHJvbXB0LmluY2x1ZGVzKCflj6Por63ljJYnKSwgJ3Byb21wdCBoYXMgcGVyc29uYScpOwpvayhwcm9tcHQuaW5jbHVkZXMoJyJyaXNrIicpICYmIHByb21wdC5pbmNsdWRlcygncmV2aWV3JyksICdwcm9tcHQgYXNrcyByaXNrIGZpZWxkJyk7Cm9rKHByb21wdC5pbmNsdWRlcygnYGBganNvbicpLCAncHJvbXB0IGFza3MgZmVuY2VkIGpzb24nKTsKb2soUi5EUkFGVF9TWVNURU0uaW5jbHVkZXMoJ0pTT04nKSwgJ3N5c3RlbSBwcm9tcHQgc2V0Jyk7CgovLyAtLS0tIHBhcnNlRHJhZnRSZXNwb25zZe+8muWvuem9kCBpZOOAgemjjumZqeW9kuS4gOOAgee8uumhuSByZXZpZXcg5YWc5bqVIC0tLS0KY29uc3QgY2FuZHMgPSBbeyBpZDogJ2EnLCBhdXRob3I6ICdhbGljZScsIHRleHQ6ICdoaScgfSwgeyBpZDogJ2InLCBhdXRob3I6ICdib2InLCB0ZXh0OiAneW8nIH0sIHsgaWQ6ICdjJywgYXV0aG9yOiAnY2Fyb2wnLCB0ZXh0OiAnaGV5JyB9XTsKY29uc3QgcmF3ID0gJ2BgYGpzb25cblt7ImlkIjoiYSIsInJlcGx5Ijoi5pS25Yiw77yM5oiR55yL55yLIiwicmlzayI6Im5vbmUiLCJyaXNrTm90ZSI6IiJ9LHsiaWQiOiJiIiwicmVwbHkiOiLliKvkubHlj5Hpk77mjqUiLCJyaXNrIjoic3BhbSIsInJpc2tOb3RlIjoi5bm/5ZGKIn1dYGBgJzsKbGV0IHBhcnNlZCA9IFIucGFyc2VEcmFmdFJlc3BvbnNlKHJhdywgY2FuZHMpOwplcShwYXJzZWQubGVuZ3RoLCAzLCAncGFyc2UgcmV0dXJucyBhbGwgY2FuZGlkYXRlcycpOwplcShwYXJzZWRbMF0uZHJhZnQsICfmlLbliLDvvIzmiJHnnIvnnIsnLCAnZHJhZnQgbWF0Y2hlZCBieSBpZCcpOwplcShwYXJzZWRbMF0ucmlzaywgJ25vbmUnLCAncmlzayBub25lJyk7CmVxKHBhcnNlZFswXS5zdWdnZXN0ZWQsICdyZXBseScsICdzYWZlIC0+IHN1Z2dlc3RlZCByZXBseScpOwplcShwYXJzZWRbMV0ucmlzaywgJ3NwYW0nLCAncmlzayBzcGFtJyk7CmVxKHBhcnNlZFsxXS5zdWdnZXN0ZWQsICdza2lwJywgJ3Vuc2FmZSAtPiBzdWdnZXN0ZWQgc2tpcCcpOwplcShwYXJzZWRbMl0ucmlzaywgJ3JldmlldycsICdtaXNzaW5nIGl0ZW0gLT4gcmV2aWV3IGZhbGxiYWNrJyk7CmVxKHBhcnNlZFsyXS5kcmFmdCwgJycsICdtaXNzaW5nIGl0ZW0gLT4gZW1wdHkgZHJhZnQnKTsKZXEocGFyc2VkWzJdLnN1Z2dlc3RlZCwgJ3NraXAnLCAnbWlzc2luZyBpdGVtIC0+IHNraXAgc3VnZ2VzdGlvbicpOwpwYXJzZWQgPSBSLnBhcnNlRHJhZnRSZXNwb25zZSgnbm90IGpzb24gYXQgYWxsJywgY2FuZHMpOwpvayhwYXJzZWQuZXZlcnkoeCA9PiB4LnJpc2sgPT09ICdyZXZpZXcnKSwgJ21hbGZvcm1lZCByZXNwb25zZSAtPiBhbGwgcmV2aWV3Jyk7CmVxKFIucGFyc2VEcmFmdFJlc3BvbnNlKCcnLCBbXSkubGVuZ3RoLCAwLCAnZW1wdHkgY2FuZGlkYXRlcyBzYWZlJyk7Ci8vIOmjjumZqeWtl+auteWkp+Wwj+WGmS/pnZ7ms5XlgLzlvZLkuIAKcGFyc2VkID0gUi5wYXJzZURyYWZ0UmVzcG9uc2UoSlNPTi5zdHJpbmdpZnkoW3sgaWQ6ICdhJywgcmVwbHk6ICd4JywgcmlzazogJ0JPR1VTJyB9XSksIFtjYW5kc1swXV0pOwplcShwYXJzZWRbMF0ucmlzaywgJ3JldmlldycsICdpbnZhbGlkIHJpc2sgLT4gcmV2aWV3Jyk7CgovLyAtLS0tIGFwcGx5RGVjaXNpb27vvJrkuI3kv67mlLnlhaXlj4LjgIHljrvph43jgIHmi4npu5HjgIHnu5/orqHjgIHkuIrpmZAgLS0tLQpjb25zdCBzdDAgPSB7IGhhbmRsZWRJZHM6IFtdLCBibGFja2xpc3Q6IFtdLCBzdGF0czogeyByZXBseTogMCB9IH07CmNvbnN0IHN0MSA9IFIuYXBwbHlEZWNpc2lvbihzdDAsIHsgaWQ6ICdhJywgYXV0aG9yOiAnYWxpY2UnIH0sICdyZXBseScpOwplcShzdDAuaGFuZGxlZElkcy5sZW5ndGgsIDAsICdpbnB1dCBzdGF0ZSBub3QgbXV0YXRlZCcpOwplcShzdDEuaGFuZGxlZElkcy5pbmRleE9mKCdhJykgPj0gMCwgdHJ1ZSwgJ2hhbmRsZWQgaWQgYWRkZWQnKTsKZXEoc3QxLnN0YXRzLnJlcGx5LCAxLCAncmVwbHkgc3RhdCArKycpOwpjb25zdCBzdDIgPSBSLmFwcGx5RGVjaXNpb24oc3QxLCB7IGlkOiAnYicsIGF1dGhvcjogJ3NwYW1tZXInIH0sICdibG9jaycpOwpvayhzdDIuYmxhY2tsaXN0LnNvbWUoaCA9PiBoLnRvTG93ZXJDYXNlKCkgPT09ICdzcGFtbWVyJyksICdibG9jayAtPiBibGFja2xpc3QnKTsKZXEoc3QyLnN0YXRzLmJsb2NrLCAxLCAnYmxvY2sgc3RhdCArKycpOwpjb25zdCBzdDMgPSBSLmFwcGx5RGVjaXNpb24oc3QyLCB7IGlkOiAnYScsIGF1dGhvcjogJ2FsaWNlJyB9LCAnaWdub3JlJyk7CmVxKHN0My5oYW5kbGVkSWRzLmxlbmd0aCwgMiwgJ2hhbmRsZWQgaWQgZGVkdXAnKTsKZXEoUi5hcHBseURlY2lzaW9uKHN0MCwgbnVsbCwgJ3JlcGx5JykuaGFuZGxlZElkcy5sZW5ndGgsIDAsICdudWxsIGl0ZW0gc2FmZScpOwplcShSLmFwcGx5RGVjaXNpb24oc3QwLCB7IGlkOiAneCcgfSwgJ2JvZ3VzJykuaGFuZGxlZElkcy5sZW5ndGgsIDAsICdpbnZhbGlkIGRlY2lzaW9uIHNhZmUnKTsKY29uc3QgbWFueSA9IEFycmF5LmZyb20oeyBsZW5ndGg6IDYwMCB9LCAoXywgaSkgPT4gU3RyaW5nKGkpKTsKY29uc3QgY2FwcGVkID0gUi5hcHBseURlY2lzaW9uKHsgaGFuZGxlZElkczogbWFueSwgYmxhY2tsaXN0OiBbXSwgc3RhdHM6IHt9IH0sIHsgaWQ6ICdsYXN0JyB9LCAnc2tpcCcpOwplcShjYXBwZWQuaGFuZGxlZElkcy5sZW5ndGgsIDQwMCwgJ2hhbmRsZWRJZHMgY2FwcGVkIDQwMCcpOwoKLy8gLS0tLSDnoazovrnnlYzvvJrmoLjlv4PkuI3lvpflkKvlj5HpgIEv5YaZ5pON5L2cL0RPTSDosIPnlKggLS0tLQpjb25zdCBjb3JlID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL3JlcGx5LXJldmlldy1jb3JlLmpzJyksICd1dGY4Jyk7Cm9rKCEvQ3JlYXRlVHdlZXR8Y3JlYXRlVHdlZXR8ZmV0Y2hcKHxzZW5kTWVzc2FnZXxjaHJvbWVcLnxkb2N1bWVudFwufFwuY2xpY2tcKHxjb250ZW50ZWRpdGFibGV8ZXhlY0NvbW1hbmR8WE1MSHR0cFJlcXVlc3QvaS50ZXN0KGNvcmUpLCAnY29yZSBoYXMgbm8gc2VuZC9uZXR3b3JrL0RPTS93cml0ZSBvcHMnKTsKY29uc3Qgb3B0ID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL29wdGlvbnMuanMnKSwgJ3V0ZjgnKTsKY29uc3Qgc2VnID0gb3B0LnNsaWNlKG9wdC5pbmRleE9mKCdpbml0UmVwbHlSZXZpZXcnKSwgb3B0LmluZGV4T2YoJ2luaXRPbmJvYXJkJykpOwpvayghL0NyZWF0ZVR3ZWV0fFwuY2xpY2tcKFwpfGNvbnRlbnRlZGl0YWJsZXxleGVjQ29tbWFuZFwoJ2luc2VydC9pLnRlc3Qoc2VnKSwgJ1VJIGxvZ2ljIGhhcyBubyBhdXRvLXNlbmQnKTsKCmNvbnNvbGUubG9nKCd0ZXN0X3YxXzlfMTU1X3JlcGx5X3JldmlldzogJyArIG4gKyAnIHBhc3MnKTsK
+/* v1.9.155：评论巡检纯逻辑核心——候选筛选/prompt/响应解析/决策落账。
+ * 核心边界：本模块没有任何发送、没有 DOM/网络/存储调用。 */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const R = require('../src/reply-review-core.js');
+const ROOT = path.join(__dirname, '..');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+const eq = (a, b, m) => { assert.strictEqual(a, b, m + ' (got ' + a + ', want ' + b + ')'); n++; };
+
+// ---- exports + UMD ----
+for (const f of ['normalizeComment', 'collectCandidates', 'buildDraftPrompt', 'parseDraftResponse', 'applyDecision'])
+  eq(typeof R[f], 'function', 'export ' + f);
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reply-review-core.js'), 'utf8'), sandbox);
+eq(typeof sandbox.window.XAM.ReplyReviewCore.collectCandidates, 'function', 'browser UMD export');
+
+// ---- normalizeComment ----
+const c1 = R.normalizeComment({ id: '123456789012345678', authorHandle: '@Alice', text: '  你好  世界 ', createdAt: Date.UTC(2026, 11, 12), targetsMe: true });
+ok(c1 && c1.author === 'alice', 'normalize handle strips @ and lowercases');
+eq(c1.text, '你好 世界', 'normalize collapses whitespace');
+eq(R.normalizeComment({ id: '', author: 'a', text: 'x' }), null, 'no id -> null');
+eq(R.normalizeComment({ id: '1', author: '', text: 'x' }), null, 'no author -> null');
+eq(R.normalizeComment({ id: '1', author: 'a', text: '' }), null, 'no text -> null');
+ok(R.normalizeComment({ id: '123456789012345678', author: 'a', text: 'x' }).createdAt > 0, 'snowflake fallback time');
+
+// ---- collectCandidates：@我 + 时间窗 + 黑名单 + 已处理 + 上限 ----
+const now = Date.UTC(2026, 11, 12, 12);
+const comments = [
+  { id: '101', author: 'alice', text: '@me 这条怎么算的？', createdAt: now - 2 * 3600000, targetsMe: true },
+  { id: '102', author: 'bob', text: '@me 能展开讲讲吗', createdAt: now - 5 * 3600000, targetsMe: true },
+  { id: '103', author: 'spammer', text: '@me 加群领福利', createdAt: now - 1 * 3600000, targetsMe: true },
+  { id: '104', author: 'carol', text: '@me 太老的消息', createdAt: now - 48 * 3600000, targetsMe: true },
+  { id: '105', author: 'me', text: '@alice 我自己回的', createdAt: now - 1 * 3600000, targetsMe: true },
+  { id: '106', author: 'dave', text: '和我无关的评论', createdAt: now - 1 * 3600000 },
+  { id: '101', author: 'alice', text: '@me 重复条目', createdAt: now - 2 * 3600000, targetsMe: true },
+];
+let col = R.collectCandidates({ comments, myHandle: 'me', nowMs: now, windowHours: 24, maxBatch: 5, blacklist: [], handledIds: [] });
+// spammer 未在黑名单也会入选——风险分类在 AI 阶段做，筛选层只按黑名单/时间窗/已处理过滤
+eq(col.candidates.length, 3, '3 eligible incl spammer before blacklist');
+eq(col.filteredWindow, 1, 'carol filtered by window');
+eq(col.totalUnreplied >= 3, true, 'totalUnreplied at least 3');
+ok(col.candidates.every(c => c.author !== 'me'), 'own comment excluded');
+ok(!col.candidates.some(c => c.id === '106'), 'non-targeting excluded');
+ok(!col.candidates.some(c => c.id === '101' && c.text.includes('重复')), 'dedup by id keeps first');
+col = R.collectCandidates({ comments, myHandle: 'me', nowMs: now, windowHours: 24, maxBatch: 5, blacklist: ['spammer'], handledIds: ['102'] });
+ok(!col.candidates.some(c => c.author === 'spammer'), 'blacklist filters spammer');
+eq(col.filteredBlacklist, 1, 'filteredBlacklist count');
+ok(!col.candidates.some(c => c.id === '102'), 'handled filters');
+eq(col.filteredHandled, 1, 'filteredHandled count');
+col = R.collectCandidates({ comments, myHandle: 'me', nowMs: now, windowHours: 24, maxBatch: 3 });
+eq(col.candidates.length, 3, 'maxBatch cap at 3 (all 3 eligible)');
+col = R.collectCandidates({ comments, myHandle: 'me', nowMs: now, windowHours: 24, maxBatch: 99 });
+eq(col.candidates.length, 3, 'invalid maxBatch falls back to default 5 (only 3 eligible)');
+eq(R.collectCandidates({ comments: [], myHandle: 'x' }).candidates.length, 0, 'empty safe');
+
+// ---- buildDraftPrompt ----
+const prompt = R.buildDraftPrompt({ myHandle: 'me', persona: '口语化', candidates: col.candidates });
+ok(prompt.includes('@me'), 'prompt has handle');
+ok(prompt.includes('口语化'), 'prompt has persona');
+ok(prompt.includes('"risk"') && prompt.includes('review'), 'prompt asks risk field');
+ok(prompt.includes('```json'), 'prompt asks fenced json');
+ok(R.DRAFT_SYSTEM.includes('JSON'), 'system prompt set');
+
+// ---- parseDraftResponse：对齐 id、风险归一、缺项 review 兜底 ----
+const cands = [{ id: 'a', author: 'alice', text: 'hi' }, { id: 'b', author: 'bob', text: 'yo' }, { id: 'c', author: 'carol', text: 'hey' }];
+const raw = '```json\n[{"id":"a","reply":"收到，我看看","risk":"none","riskNote":""},{"id":"b","reply":"别乱发链接","risk":"spam","riskNote":"广告"}]```';
+let parsed = R.parseDraftResponse(raw, cands);
+eq(parsed.length, 3, 'parse returns all candidates');
+eq(parsed[0].draft, '收到，我看看', 'draft matched by id');
+eq(parsed[0].risk, 'none', 'risk none');
+eq(parsed[0].suggested, 'reply', 'safe -> suggested reply');
+eq(parsed[1].risk, 'spam', 'risk spam');
+eq(parsed[1].suggested, 'skip', 'unsafe -> suggested skip');
+eq(parsed[2].risk, 'review', 'missing item -> review fallback');
+eq(parsed[2].draft, '', 'missing item -> empty draft');
+eq(parsed[2].suggested, 'skip', 'missing item -> skip suggestion');
+parsed = R.parseDraftResponse('not json at all', cands);
+ok(parsed.every(x => x.risk === 'review'), 'malformed response -> all review');
+eq(R.parseDraftResponse('', []).length, 0, 'empty candidates safe');
+// 风险字段大小写/非法值归一
+parsed = R.parseDraftResponse(JSON.stringify([{ id: 'a', reply: 'x', risk: 'BOGUS' }]), [cands[0]]);
+eq(parsed[0].risk, 'review', 'invalid risk -> review');
+
+// ---- applyDecision：不修改入参、去重、拉黑、统计、上限 ----
+const st0 = { handledIds: [], blacklist: [], stats: { reply: 0 } };
+const st1 = R.applyDecision(st0, { id: 'a', author: 'alice' }, 'reply');
+eq(st0.handledIds.length, 0, 'input state not mutated');
+eq(st1.handledIds.indexOf('a') >= 0, true, 'handled id added');
+eq(st1.stats.reply, 1, 'reply stat ++');
+const st2 = R.applyDecision(st1, { id: 'b', author: 'spammer' }, 'block');
+ok(st2.blacklist.some(h => h.toLowerCase() === 'spammer'), 'block -> blacklist');
+eq(st2.stats.block, 1, 'block stat ++');
+const st3 = R.applyDecision(st2, { id: 'a', author: 'alice' }, 'ignore');
+eq(st3.handledIds.length, 2, 'handled id dedup');
+eq(R.applyDecision(st0, null, 'reply').handledIds.length, 0, 'null item safe');
+eq(R.applyDecision(st0, { id: 'x' }, 'bogus').handledIds.length, 0, 'invalid decision safe');
+const many = Array.from({ length: 600 }, (_, i) => String(i));
+const capped = R.applyDecision({ handledIds: many, blacklist: [], stats: {} }, { id: 'last' }, 'skip');
+eq(capped.handledIds.length, 400, 'handledIds capped 400');
+
+// ---- 硬边界：核心不得含发送/写操作/DOM 调用 ----
+const core = fs.readFileSync(path.join(ROOT, 'src/reply-review-core.js'), 'utf8');
+ok(!/CreateTweet|createTweet|fetch\(|sendMessage|chrome\.|document\.|\.click\(|contenteditable|execCommand|XMLHttpRequest/i.test(core), 'core has no send/network/DOM/write ops');
+const opt = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
+const seg = opt.slice(opt.indexOf('initReplyReview'), opt.indexOf('initOnboard'));
+ok(!/CreateTweet|\.click\(\)|contenteditable|execCommand\('insert/i.test(seg), 'UI logic has no auto-send');
+
+console.log('test_v1_9_155_reply_review: ' + n + ' pass');

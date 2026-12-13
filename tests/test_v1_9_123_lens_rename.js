@@ -1,1 +1,36 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjEyMyDlm57lvZLvvJrjgIznsonkuJ3pgI/plZzjgI3lhajph4/mlLnlkI3kuLrjgIznlKjmiLfpgI/plZzjgI3vvIhTdG9uZSDlrprvvIkKICogc3JjIOS4jumdouWQkeeUqOaIt+eahOaWh+aho+mHjOaXp+WQjeS4jeW+l+WkjeeOsO+8iENIQU5HRUxPRyDnmoTmlLnlkI3orrDlvZXpmaTlpJbvvInvvIwKICog5paw5ZCN6KaB5Zyo6K6+572u6aG1L+W8ueeqly9SRUFETUUg5Ye6546w77yb5YaF6YOo5paH5Lu25ZCN5LiO6K6+572u6ZSu5LiN5Y+Y44CCICovCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgQ1VSX1ZFUiA9IEpTT04ucGFyc2UocmVxdWlyZSgnZnMnKS5yZWFkRmlsZVN5bmMocmVxdWlyZSgncGF0aCcpLmpvaW4oX19kaXJuYW1lLCAnLi4nLCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKS52ZXJzaW9uOyAvLyDlvZPliY3niYjmnKzliqjmgIHor7sgbWFuaWZlc3TvvIzljYfniYjkuI3mlLnmtYvor5UKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCBSID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gdChuYW1lLCBmbikgeyB0cnkgeyBmbigpOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyBwYXNzKys7IH0gY2F0Y2ggKGUpIHsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDihpIgJyArIGUubWVzc2FnZSk7IGZhaWwrKzsgfSB9CmZ1bmN0aW9uIG9rKGMsIG0pIHsgaWYgKCFjKSB0aHJvdyBuZXcgRXJyb3IobSB8fCAnYXNzZXJ0Jyk7IH0KCmNvbnNvbGUubG9nKCd2MS45LjEyMyDpgI/plZzmlLnlkI0nKTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShSKCdtYW5pZmVzdC5qc29uJykpOwp0KCdtYW5pZmVzdCDniYjmnKwgMS45LjEyMycsICgpID0+IG9rKG1mLnZlcnNpb24gPT09IENVUl9WRVIsIG1mLnZlcnNpb24pKTsKdCgncG9wdXAg54mI5pysJywgKCkgPT4gb2soUignc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIENVUl9WRVIgKyAiJyIpKSk7CnQoJ1JFQURNRSDniYjmnKwnLCAoKSA9PiBvayhSKCdSRUFETUUubWQnKS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyBDVVJfVkVSICsgJyoqJykpKTsKdCgnU1RPUkUg54mI5pys77ya5YyF5ZCNJywgKCkgPT4gb2soUignU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItdicgKyBDVVJfVkVSICsgJy56aXAnKSkpOwp0KCdDSEFOR0VMT0cgdjEuOS4xMjMg5ZyoIHYxLjkuMTIyIOS5i+WJjScsICgpID0+IHsgY29uc3QgYyA9IFIoJ0NIQU5HRUxPRy5tZCcpOyBvayhjLmluZGV4T2YoJyMjIHYnICsgQ1VSX1ZFUikgPj0gMCAmJiBjLmluZGV4T2YoJyMjIHYxLjkuMTIzJykgPCBjLmluZGV4T2YoJyMjIHYxLjkuMTIyJykpOyB9KTsKCmNvbnN0IHVzZXJGYWNpbmcgPSBbJ3NyYy9vcHRpb25zLmh0bWwnLCAnc3JjL29wdGlvbnMuanMnLCAnc3JjL3BvcHVwLmpzJywgJ3NyYy9wb3B1cC5odG1sJywgJ3NyYy9jb250ZW50LmpzJywgJ3NyYy9zZXR0aW5ncy5qcycsICdzcmMvZm9sbG93ZXItbGVucy5qcycsICdSRUFETUUubWQnLCAnU1RPUkUubWQnXTsKdCgn55So5oi35Y+v6KeB5paH5Lu25pen5ZCN5riF6Zu2JywgKCkgPT4gewogIGZvciAoY29uc3QgZiBvZiB1c2VyRmFjaW5nKSBvayghUihmKS5pbmNsdWRlcygn57KJ5Lid6YCP6ZWcJyksIGYgKyAnIOS7jeacieaXp+WQjScpOwp9KTsKdCgn5paw5ZCN5bey6JC95Zyw6K6+572u6aG15LiO5by556qXJywgKCkgPT4gewogIG9rKFIoJ3NyYy9vcHRpb25zLmh0bWwnKS5pbmNsdWRlcygn6LSm5Y+35oOF5oqlJyksICforr7nva7pobXnvLrmlrDlkI0nKTsKICBvayhSKCdzcmMvcG9wdXAuanMnKS5pbmNsdWRlcygn6LSm5Y+35oOF5oqlJyksICflvLnnqpfnvLrmlrDlkI0nKTsKfSk7CnQoJ+WGhemDqOaWh+S7tuWQjeS4jeWPmO+8iGZvbGxvd2VyLWxlbnMg5LuN5ZyoIG1hbmlmZXN0IOW8leeUqO+8iScsICgpID0+IHsKICBvayhKU09OLnN0cmluZ2lmeShtZikuaW5jbHVkZXMoJ2ZvbGxvd2VyLWxlbnMnKSwgJ21hbmlmZXN0IOW8leeUqOS4ouS6hicpOwp9KTsKCmNvbnNvbGUubG9nKCdcbue7k+aenDogJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+'use strict';
+/* v1.9.123 回归：「粉丝透镜」全量改名为「用户透镜」（Stone 定）
+ * src 与面向用户的文档里旧名不得复现（CHANGELOG 的改名记录除外），
+ * 新名要在设置页/弹窗/README 出现；内部文件名与设置键不变。 */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
+
+console.log('v1.9.123 透镜改名');
+
+const mf = JSON.parse(R('manifest.json'));
+t('manifest 版本 1.9.123', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.123 在 v1.9.122 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.123') < c.indexOf('## v1.9.122')); });
+
+const userFacing = ['src/options.html', 'src/options.js', 'src/popup.js', 'src/popup.html', 'src/content.js', 'src/settings.js', 'src/follower-lens.js', 'README.md', 'STORE.md'];
+t('用户可见文件旧名清零', () => {
+  for (const f of userFacing) ok(!R(f).includes('粉丝透镜'), f + ' 仍有旧名');
+});
+t('新名已落地设置页与弹窗', () => {
+  ok(R('src/options.html').includes('账号情报'), '设置页缺新名');
+  ok(R('src/popup.js').includes('账号情报'), '弹窗缺新名');
+});
+t('内部文件名不变（follower-lens 仍在 manifest 引用）', () => {
+  ok(JSON.stringify(mf).includes('follower-lens'), 'manifest 引用丢了');
+});
+
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

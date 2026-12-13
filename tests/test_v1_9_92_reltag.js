@@ -1,1 +1,188 @@
-Ly8gdjEuOS45MiDlm57lvZLvvJrkuKTku7bkuosKLy8gICBBLuOAjOWFs+azqCAvIOeyieS4neOAjemhteetvuavj+ihjOeahOWFs+ezu+agh+etvgovLyAgICAgIMK3IOaKpemanO+8mueyieS4neWIl+ihqOmHjOacgOWPs+agj+WFqOaYr+OAjOS6kuWFs+OAje+8jOiAjOOAjOaIkeacquWbnuWFs+WvueaWueOAjemCo+agj+aYjuaYjuaciSA1MTAyIOS6ugovLyAgICAgIMK3IOagueWboO+8mnRhZ0ZvciDnu5PlsL7mmK/ml6DmnaHku7YgYHJldHVybiAn5LqS5YWzJ2DvvIzlhajpm4bpobXnrb7ph4zlj6ropoHkuI3mmK/ok51WL+iupOivgeWwseWFqOiQveWIsOWugwovLyAgICAgIMK3IOi/memHjOeUqCB2bSDnnJ/ot5EgdGFnRm9y77yM5LiN5YaN6Z2g5q2j5YiZ54ycCi8vICAgQi4g5om56YeP5Y+W5YWz55qE5omn6KGM6aG65bqP5rSX54mMCi8vICAgICAgwrcg5oyJ5YiX6KGo6aG65bqP5LuO5LiK5Yiw5LiL5oyo5Liq5Y+W5YWz5aSq5pW06b2Q77yM55yf5Lq65LiN5Lya6L+Z5qC377ybRmlzaGVyLVlhdGVzIOa0l+eJjOWPquaUuemhuuW6jwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBvcHRzID0gcmVhZCgnc3JjL29wdGlvbnMuanMnKTsKY29uc3QgbXV0ID0gcmVhZCgnc3JjL211dHVhbC5qcycpOwoKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gdChuYW1lLCBmbikgewogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAgb2sgICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAgRkFJTCAnICsgbmFtZSArICcgOjogJyArIGUubWVzc2FnZSk7IH0KfQpmdW5jdGlvbiBzbGljZShzcmMsIHN0YXJ0LCBlbmQpIHsKICBjb25zdCBhID0gc3JjLmluZGV4T2Yoc3RhcnQpOwogIGFzc2VydC5vayhhID49IDAsICfmib7kuI3liLDotbfngrk6ICcgKyBzdGFydCk7CiAgY29uc3QgYiA9IGVuZCA/IHNyYy5pbmRleE9mKGVuZCwgYSArIHN0YXJ0Lmxlbmd0aCkgOiBzcmMubGVuZ3RoOwogIGFzc2VydC5vayhiID4gYSwgJ+aJvuS4jeWIsOe7iOeCuTogJyArIGVuZCk7CiAgcmV0dXJuIHNyYy5zbGljZShhLCBiKTsKfQoKY29uc3QgVEFHID0gc2xpY2Uob3B0cywgJ2Z1bmN0aW9uIHRhZ0Zvcih1LCB0LCBjbHMpIHsnLCAnLy8gPT09PT0gdjEuOS44NicpOwpjb25zdCBjdHggPSB7fTsKdm0uY3JlYXRlQ29udGV4dChjdHgpOwovLyB0YWdGb3Ig6YeM55So5YiwIGVzYygp77yI6JOdViDlvr3nq6DnmoQgdGl0bGUg6L2s5LmJ77yJ77yMdm0g5LiK5LiL5paH6KGl5LiA5Liq5pyA5bCP5a6e546wCnZtLnJ1bkluQ29udGV4dCgnZnVuY3Rpb24gZXNjKHMpe3JldHVybiBTdHJpbmcocz09bnVsbD8iIjpzKTt9JywgY3R4KTsKLy8gdjEuOS4xMDDvvJrlvr3nq6Dnp7vliLAgQElEIOWQju+8jHRhZ0ZvciDlj6rov5Tlm57lhbPns7vmoIfnrb7vvJvlvr3nq6DnlLHlkIzkuIDliIfniYfph4znmoQgaWRCYWRnZSgpIOaPkOS+mwp2bS5ydW5JbkNvbnRleHQoVEFHICsgJ1xudGhpcy5fX3QgPSB0YWdGb3I7IHRoaXMuX19iYWRnZSA9IGlkQmFkZ2U7JywgY3R4KTsKY29uc3QgdGFnID0gY3R4Ll9fdDsKY29uc3QgYmFkZ2UgPSBjdHguX19iYWRnZTsKCi8vIOacgOWwjyBjbGFzc2lmeSDnu5PmnpzvvJozIOS4quS6kuWFs+OAgTEg5Liq5a+55pa55pyq5Zue5YWz5oiR44CBMiDkuKrmiJHmnKrlm57lhbMKY29uc3QgQ0xTID0gewogIG11dHVhbDogW3sgaWQ6ICdtMScgfSwgeyBpZDogJ20yJyB9LCB7IGlkOiAnbTMnIH1dLAogIG5vdGJhY2s6IFt7IGlkOiAnbjEnIH1dLAogIGlkb250OiBbeyBpZDogJ2kxJyB9LCB7IGlkOiAnaTInIH1dCn07Cgpjb25zb2xlLmxvZygnXG49PSAxLiDnsonkuJ3pobXnrb7vvJrpgJDooYzmoIfnnJ/lrp7lhbPns7sgPT0nKTsKCnQoJ+eyieS4nemHjOaIkeWFs+azqOS6hueahOS6uuagh+OAjOS6kuWFs+OAjScsICgpID0+IHsKICBhc3NlcnQub2sodGFnKHsgaWQ6ICdtMScgfSwgJ2ZvbGxvd2VycycsIENMUykuaW5kZXhPZign5LqS5YWzJykgPj0gMCwgJ+S6kuWFs+iAheayoeagh+S6kuWFsycpOwp9KTsKdCgn57KJ5Lid6YeM5oiR5pyq5Zue5YWz55qE5Lq65qCH44CM5pyq5Zue5YWz5a+55pa544CNJywgKCkgPT4gewogIGNvbnN0IGggPSB0YWcoeyBpZDogJ2kxJyB9LCAnZm9sbG93ZXJzJywgQ0xTKTsKICBhc3NlcnQub2soaC5pbmRleE9mKCfmnKrlm57lhbPlr7nmlrknKSA+PSAwLCAn5b6X5YiwICcgKyBoKTsKICBhc3NlcnQub2soaC5pbmRleE9mKCfkupLlhbMnKSA8IDAsICfmnKrlm57lhbPnmoTnsonkuJ3ku43ooqvmoIfmiJDkupLlhbPvvIjmiqXpmpzlnLrmma/vvIknKTsKfSk7CnQoJ+eyieS4nemHjOeahOiTnVbvvJrlhbPns7vmoIfnrb4gKyBJROWQjuW+veeroOmDveWcqO+8jOS4jeS6kuebuOmhtuaOiScsICgpID0+IHsKICBjb25zdCB1ID0geyBpZDogJ2kyJywgYmx1ZTogdHJ1ZSB9OwogIGNvbnN0IGggPSB0YWcodSwgJ2ZvbGxvd2VycycsIENMUyk7CiAgYXNzZXJ0Lm9rKGguaW5kZXhPZign5pyq5Zue5YWz5a+55pa5JykgPj0gMCwgJ+iTnVYg5oqK5YWz57O75qCH562+5oyk5o6J5LqGJyk7CiAgYXNzZXJ0Lm9rKGJhZGdlKHUpLmluZGV4T2YoJ211dC12YicpID49IDAsICfok51WIOW+veagh+S4ouS6hu+8iOW6lOWcqCBASUQg5ZCO77yJJyk7CiAgYXNzZXJ0Lm9rKHRhZyh7IGlkOiAnbTInLCBibHVlOiB0cnVlIH0sICdmb2xsb3dlcnMnLCBDTFMpLmluZGV4T2YoJ+S6kuWFsycpID49IDAsICfkupLlhbPnmoTok51W5rKh5qCH5LqS5YWzJyk7Cn0pOwoKdCgn5oql6Zqc5Zy65pmv77ya5YWz5rOo6aG1562+6YeM6JOdViDkuZ/lv4XpobvmoIflh7rlhbPns7snLCAoKSA9PiB7CiAgLy8g55So5oi35oiq5Zu+77ya5YWz5rOo5YiX6KGo6YeM5Y+q5pyJ44CM5LqS5YWz44CN5ZKM44CM6JOdVuOAjeS4pOenjeagh+etvu+8jOeci+S4jeWHuuiTnVYg6YeM6LCB5rKh5Zue5YWz5oiRCiAgY29uc3QgbmJVID0geyBpZDogJ24xJywgYmx1ZTogdHJ1ZSB9OwogIGNvbnN0IG5iID0gdGFnKG5iVSwgJ2ZvbGxvd2luZycsIENMUyk7CiAgYXNzZXJ0Lm9rKG5iLmluZGV4T2YoJ+acquWbnuWFsycpID49IDAsICfok51WIOacquWbnuWFs+aIkeeahOS6uuayoeagh+acquWbnuWFs++8micgKyBuYik7CiAgYXNzZXJ0Lm9rKGJhZGdlKG5iVSkuaW5kZXhPZignbXV0LXZiJykgPj0gMCwgJ+iTnVYg5b695qCH5Lii5LqG77yaJyArIG5iKTsKICBjb25zdCBtdXRVID0geyBpZDogJ20xJywgYmx1ZTogdHJ1ZSB9OwogIGNvbnN0IG11dCA9IHRhZyhtdXRVLCAnZm9sbG93aW5nJywgQ0xTKTsKICBhc3NlcnQub2sobXV0LmluZGV4T2YoJ+S6kuWFsycpID49IDAgJiYgYmFkZ2UobXV0VSkuaW5kZXhPZignbXV0LXZiJykgPj0gMCwgJ+S6kuWFs+eahOiTnVblupTlkIzml7bmnInlvr3nq6DlkozlhbPns7vvvJonICsgbXV0KTsKICBjb25zdCB1bmsgPSB0YWcoeyBpZDogJ3p6JywgYmx1ZTogdHJ1ZSB9LCAnZm9sbG93aW5nJywgQ0xTKTsKICBhc3NlcnQub2sodW5rLmluZGV4T2YoJ+acquefpScpID49IDAsICfnirbmgIHmnKrnn6XnmoTok51WIOiiq+eMnOaIkOS6huS6kuWFs++8micgKyB1bmspOwp9KTsKCnQoJ3YxLjkuMTAwIOaWsOaetuaehO+8muW+veeroOWcqCBASUQg5ZCO44CB5YWz57O75Zyo5pyA5Y+z5qCP77yM5riy5p+T6KGM5Lik6ICF6YO95ZyoJywgKCkgPT4gewogIGNvbnN0IHUgPSB7IGlkOiAnbTEnLCBibHVlOiB0cnVlIH07CiAgY29uc3QgaCA9IHRhZyh1LCAnZm9sbG93aW5nJywgQ0xTKTsKICBhc3NlcnQub2soL148c3BhbiBjbGFzcz0ibXV0LXRhZy8udGVzdChoKSwgJ+WFs+ezu+agh+etvuW6lOWcqOacgOWPs+agj++8micgKyBoKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoaC5pbmRleE9mKCdtdXQtdmInKSwgLTEsICd0YWdGb3Ig6YeM5LiN6K+l5YaN5pyJ5b6956ug77yI5Lya5LiOIElEIOWQjumHjeWkje+8iScpOwogIGFzc2VydC5vayhiYWRnZSh1KS5pbmRleE9mKCdtdXQtaWRiYWRnZScpID49IDAsICflvr3nq6DlupTnlLEgaWRCYWRnZSDmj5DkvpvjgIHmlL7lnKggQElEIOWQjicpOwogIGFzc2VydC5vaygvXC5tdXQtaWRiYWRnZS8udGVzdChyZWFkKCdzcmMvb3B0aW9ucy5jc3MnKSksICdDU1Mg57y6IC5tdXQtaWRiYWRnZSDmoLflvI8nKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSAyLiDlhbPms6jpobXnrb4gPT0nKTsKdCgn5LqS5YWzIC8g5pyq5Zue5YWzIC8g5pyq55+lIOS4ieenjeWIhuaYjicsICgpID0+IHsKICBhc3NlcnQub2sodGFnKHsgaWQ6ICdtMycgfSwgJ2ZvbGxvd2luZycsIENMUykuaW5kZXhPZign5LqS5YWzJykgPj0gMCwgJ+S6kuWFs+ayoeagh+S6kuWFsycpOwogIGFzc2VydC5vayh0YWcoeyBpZDogJ24xJyB9LCAnZm9sbG93aW5nJywgQ0xTKS5pbmRleE9mKCfmnKrlm57lhbMnKSA+PSAwLCAn5pyq5Zue5YWz5oiR55qE5Lq65rKh5qCH5pyq5Zue5YWzJyk7CiAgY29uc3QgdW5rID0gdGFnKHsgaWQ6ICd6eicsIGZvbGxvd2VkQnk6IG51bGwgfSwgJ2ZvbGxvd2luZycsIENMUyk7CiAgYXNzZXJ0Lm9rKHVuay5pbmRleE9mKCfmnKrnn6UnKSA+PSAwLCAnWCDmsqHnu5nnirbmgIHml7blupTmmL7npLrmnKrnn6XvvJonICsgdW5rKTsKICBhc3NlcnQub2sodW5rLmluZGV4T2YoJ+S6kuWFsycpIDwgMCwgJ+acquefpeiiq+eMnOaIkOS6huS6kuWFsycpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDMuIOWFtuWug+mhteetvuS4jeWPmCA9PScpOwp0KCfjgIzmiJHmnKrlm57lhbPlr7nmlrnjgI3pobXnrb7mlofmoYjkv53nlZknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHRhZyh7IGlkOiAnaTEnIH0sICdpZG9udCcsIENMUykuaW5kZXhPZign5pyq5Zue5YWz5a+55pa5JykgPj0gMCwgJ2lkb250IOaWh+ahiOWPmOS6hicpOwp9KTsKdCgn44CM5pyq5Zue5YWz5oiRIC8g5pu+5LqS5YWz44CN5qCH562+5L+d55WZJywgKCkgPT4gewogIGFzc2VydC5vayh0YWcoeyBpZDogJ24xJyB9LCAnbm90YmFjaycsIENMUykuaW5kZXhPZign5pyq5Zue5YWzJykgPj0gMCwgJ25vdGJhY2sg5qCH562+5Lii5LqGJyk7CiAgYXNzZXJ0Lm9rKHRhZyh7IGlkOiAnbjEnIH0sICdldmVyJywgQ0xTKS5pbmRleE9mKCflt7Llj5blhbPmiJEnKSA+PSAwLCAnZXZlciDmoIfnrb7kuKLkuoYnKTsKfSk7CnQoJ+WPl+mZkCAvIOWwgeemgeagh+iusOS+neeEtuacgOS8mOWFiCcsICgpID0+IHsKICBhc3NlcnQub2sodGFnKHsgaWQ6ICdtMScsIGludGVyc3RpdGlhbDogJ3N1c3BlbmRlZCcgfSwgJ2ZvbGxvd2VycycsIENMUykuaW5kZXhPZign55aR5Ly85bCB56aBJykgPj0gMCwKICAgICflj5fpmZDmoIforrDooqvlhbPns7vmoIfnrb7nm5bmjonkuoYnKTsKfSk7CnQoJ+WFnOW6leS4jeWGjeaXoOadoeS7tuivtOOAjOS6kuWFs+OAjScsICgpID0+IHsKICBjb25zdCBoID0gdGFnKHsgaWQ6ICdub2JvZHknIH0sICdhbGwnLCBDTFMpOwogIGFzc2VydC5vayhoLmluZGV4T2YoJ+S6kuWFsycpIDwgMCwgJ+S4jeWcqOS6kuWFs+mbhuWQiOmHjOeahOS6uuiiq+WFnOW6leaIkOS6kuWFs++8micgKyBoKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSA0LiDkvKDlj4IgPT0nKTsKdCgncmVuZGVyIOaKiiBjbGFzc2lmeSDnu5PmnpzkvKDnu5kgdGFnRm9yJywgKCkgPT4gewogIGFzc2VydC5vaygvdGFnRm9yXCh1LCB0YWIsIHJcLmNsc1wpLy50ZXN0KG9wdHMpLCAncmVuZGVyIOacquS8oCBjbHPvvIzmsqHms5XliKTlrprnnJ/lrp7lhbPns7snKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSA1LiDnroDku4vljaHnmoTlhbPns7vmjqrovp7vvIjkuI7ooYzmoIfnrb7lkIzkuIDlj6PlvoTvvIk9PScpOwpjb25zdCBSRUwgPSBzbGljZShvcHRzLCAnZnVuY3Rpb24gcmVsTGFiZWwodSwgY2xzKSB7JywgJ2Z1bmN0aW9uIGhpZGVDYXJkKCkgeycpOwpjb25zdCByY3R4ID0ge307CnZtLmNyZWF0ZUNvbnRleHQocmN0eCk7CnZtLnJ1bkluQ29udGV4dChSRUwgKyAnXG50aGlzLl9fciA9IHJlbExhYmVsOycsIHJjdHgpOwpjb25zdCByZWxMYWJlbCA9IHJjdHguX19yOwoKdCgn5LqS5YWzIC8g5L2g5pyq5Zue5YWzIFRBIC8gVEEg5pyq5Zue5YWz5L2gIC8gVEEg5YWz5rOo5LqG5L2gIOWbm+enjeivtOazleWIhuaYjicsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmVsTGFiZWwoeyBpZDogJ20xJyB9LCBDTFMpLCAn5LqS55u45YWz5rOoJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHJlbExhYmVsKHsgaWQ6ICdpMScgfSwgQ0xTKSwgJ+S9oOacquWbnuWFsyBUQScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyZWxMYWJlbCh7IGlkOiAnbjEnLCBmb2xsb3dlZEJ5OiBmYWxzZSB9LCBDTFMpLCAnVEEg5pyq5Zue5YWz5L2gJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHJlbExhYmVsKHsgaWQ6ICd4JywgZm9sbG93ZWRCeTogdHJ1ZSB9LCBDTFMpLCAnVEEg5YWz5rOo5LqG5L2gJyk7Cn0pOwp0KCfkuI3lho3lh7rnjrDjgIzlt7LlhbPms6jjgI3ov5nnp43kuLvlrqLkuI3liIbnmoTmjqrovp4nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCEvcmV0dXJuICflt7LlhbPms6gnLy50ZXN0KG9wdHMpLCAn566A5LuL5Y2h6L+Y5Zyo55So44CM5bey5YWz5rOo44CN77yM5a655piT6KKr6K+75oiQ44CM5oiR5YWz5rOo5LqG5LuW44CNJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gNi4g5om56YeP5Y+W5YWz6aG65bqP5omT5LmxID09Jyk7Cgpjb25zdCBzaHVmZmxlU3JjID0gc2xpY2UobXV0LCAnZnVuY3Rpb24gc2h1ZmZsZUlkcyhhcnIpIHsnLCAnYXN5bmMgZnVuY3Rpb24gcnVuQnVsayhpZHMpIHsnKTsKY29uc3Qgc2N0eCA9IHt9Owp2bS5jcmVhdGVDb250ZXh0KHNjdHgpOwp2bS5ydW5JbkNvbnRleHQoc2h1ZmZsZVNyYyArICdcbnRoaXMuX19zID0gc2h1ZmZsZUlkczsnLCBzY3R4KTsKY29uc3Qgc2h1ZmZsZUlkcyA9IHNjdHguX19zOwoKdCgn5rSX54mM5LiN5aKe5LiN5YeP77yM5Lmf5LiN5pS55Yqo5Lyg5YWl55qE5pWw57uEJywgKCkgPT4gewogIGNvbnN0IHNyYyA9IFsnYScsICdiJywgJ2MnLCAnZCcsICdlJywgJ2YnLCAnZycsICdoJ107CiAgY29uc3QgY29weSA9IHNyYy5zbGljZSgpOwogIGNvbnN0IG91dCA9IHNodWZmbGVJZHMoc3JjKTsKICBhc3NlcnQuZGVlcFN0cmljdEVxdWFsKG91dC5zbGljZSgpLnNvcnQoKSwgY29weS5zbGljZSgpLnNvcnQoKSwgJ+a0l+eJjOaKiuWFg+e0oOW8hOS4ouaIluW8hOWkmuS6hicpOwogIGFzc2VydC5kZWVwU3RyaWN0RXF1YWwoc3JjLCBjb3B5LCAn5rSX54mM5pS55Yqo5LqG5Y6f5pWw57uEJyk7Cn0pOwoKdCgn5rSX54mM5ZCO6aG65bqP56Gu5a6e5Y+Y5LqG77yI5LiN5piv5Y6f5qC36L+U5Zue77yJJywgKCkgPT4gewogIGNvbnN0IHNyYyA9ICdhYmNkZWZnaGlqa2xtbm9wcXJzdCcuc3BsaXQoJycpOwogIGNvbnN0IHNlZW4gPSBuZXcgU2V0KCk7CiAgZm9yIChsZXQgaSA9IDA7IGkgPCA0MDsgaSsrKSBzZWVuLmFkZChzaHVmZmxlSWRzKHNyYykuam9pbignJykpOwogIGFzc2VydC5vayhzZWVuLnNpemUgPiA1LCAnNDAg5qyh5rSX54mM5Y+q5Ye6546wICcgKyBzZWVuLnNpemUgKyAnIOenjeaOkuWIl++8jOS4jeWkquWDj+ecn+maj+acuicpOwp9KTsKCnQoJ+a0l+eJjOaYr+Wdh+WMgOeahO+8iOavj+S4quS9jee9ruiQveWIsOWQhOWFg+e0oOeahOamgueOh+aOpei/ke+8iScsICgpID0+IHsKICAvLyDlj6rnnIvpppbkvY3liIbluIPvvJozIOS4quWFg+e0oOWQhCAxLzPvvIw1MDAg5qyh6YeM5q+P5Liq5YWD57Sg5b2T6aaW5L2N55qE5qyh5pWw5bqU5ZyoIDExMOKAkzIzMCDkuYvpl7QKICBjb25zdCBzcmMgPSBbJ2EnLCAnYicsICdjJ107CiAgY29uc3QgY250ID0geyBhOiAwLCBiOiAwLCBjOiAwIH07CiAgZm9yIChsZXQgaSA9IDA7IGkgPCA1MDA7IGkrKykgY250W3NodWZmbGVJZHMoc3JjKVswXV0rKzsKICBbJ2EnLCAnYicsICdjJ10uZm9yRWFjaCgoaykgPT4gewogICAgYXNzZXJ0Lm9rKGNudFtrXSA+IDExMCAmJiBjbnRba10gPCAyMzAsICfpppbkvY3liIbluIPkuI3lnYfvvJonICsgSlNPTi5zdHJpbmdpZnkoY250KSk7CiAgfSk7Cn0pOwoKdCgncnVuQnVsayDlj5blhbPliY3lhYjmtJfniYwnLCAoKSA9PiB7CiAgY29uc3QgYm9keSA9IHNsaWNlKG11dCwgJ2FzeW5jIGZ1bmN0aW9uIHJ1bkJ1bGsoaWRzKSB7JywgJ2Z1bmN0aW9uIHN0b3BCdWxrKCknKTsKICBhc3NlcnQub2soL2NvbnN0IGxpc3QgPSBzaHVmZmxlSWRzXCgvLnRlc3QoYm9keSksICdydW5CdWxrIOayoea0l+eJjO+8jOS7jeaMieWLvumAiemhuuW6j+aMqOS4quWPluWFsycpOwp9KTsKCnQoJ+S6jOasoeehruiupOmHjOivtOaYjuS6humhuuW6j+S8muaJk+S5sScsICgpID0+IHsKICBhc3NlcnQub2soL+aJp+ihjOmhuuW6j+S8muaJk+S5sS8udGVzdChvcHRzKSwgJ+ehruiupOahhuayoeivtOaYjumhuuW6j+maj+acuu+8jOeUqOaIt+S8muS7peS4uuaMiemhuuW6j+aJp+ihjCcpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDcuIOeJiOacrCA9PScpOwp0KCfniYjmnKzlt7LljYfliLAgMS45LjkyJywgKCkgPT4gewogIGNvbnN0IG1hbiA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKICBjb25zdCBWID0gbWFuLnZlcnNpb247CiAgYXNzZXJ0Lm9rKC9eMVwuOVwuXGQrJC8udGVzdChWKSwgJ+eJiOacrOWPt+agvOW8j+S4jeWvuScpOwogIGFzc2VydC5vayhyZWFkKCdDSEFOR0VMT0cubWQnKS5pbmNsdWRlcygnIyMgdicgKyBWKSwgJ0NIQU5HRUxPRyDnvLrlvZPliY3niYjmnKwnKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIFYgKyAiJyIpLCAn5by556qX5pu05paw6K+05piO57y65b2T5YmN54mI5pysJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuUEFTUz0nICsgcGFzcyArICcgRkFJTD0nICsgZmFpbCArICdcbicpOwppZiAoZmFpbCkgcHJvY2Vzcy5leGl0KDEpOwo=
+// v1.9.92 回归：两件事
+//   A.「关注 / 粉丝」页签每行的关系标签
+//      · 报障：粉丝列表里最右栏全是「互关」，而「我未回关对方」那栏明明有 5102 人
+//      · 根因：tagFor 结尾是无条件 `return '互关'`，全集页签里只要不是蓝V/认证就全落到它
+//      · 这里用 vm 真跑 tagFor，不再靠正则猜
+//   B. 批量取关的执行顺序洗牌
+//      · 按列表顺序从上到下挨个取关太整齐，真人不会这样；Fisher-Yates 洗牌只改顺序
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const opts = read('src/options.js');
+const mut = read('src/mutual.js');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+
+const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
+const ctx = {};
+vm.createContext(ctx);
+// tagFor 里用到 esc()（蓝V 徽章的 title 转义），vm 上下文补一个最小实现
+vm.runInContext('function esc(s){return String(s==null?"":s);}', ctx);
+// v1.9.100：徽章移到 @ID 后，tagFor 只返回关系标签；徽章由同一切片里的 idBadge() 提供
+vm.runInContext(TAG + '\nthis.__t = tagFor; this.__badge = idBadge;', ctx);
+const tag = ctx.__t;
+const badge = ctx.__badge;
+
+// 最小 classify 结果：3 个互关、1 个对方未回关我、2 个我未回关
+const CLS = {
+  mutual: [{ id: 'm1' }, { id: 'm2' }, { id: 'm3' }],
+  notback: [{ id: 'n1' }],
+  idont: [{ id: 'i1' }, { id: 'i2' }]
+};
+
+console.log('\n== 1. 粉丝页签：逐行标真实关系 ==');
+
+t('粉丝里我关注了的人标「互关」', () => {
+  assert.ok(tag({ id: 'm1' }, 'followers', CLS).indexOf('互关') >= 0, '互关者没标互关');
+});
+t('粉丝里我未回关的人标「未回关对方」', () => {
+  const h = tag({ id: 'i1' }, 'followers', CLS);
+  assert.ok(h.indexOf('未回关对方') >= 0, '得到 ' + h);
+  assert.ok(h.indexOf('互关') < 0, '未回关的粉丝仍被标成互关（报障场景）');
+});
+t('粉丝里的蓝V：关系标签 + ID后徽章都在，不互相顶掉', () => {
+  const u = { id: 'i2', blue: true };
+  const h = tag(u, 'followers', CLS);
+  assert.ok(h.indexOf('未回关对方') >= 0, '蓝V 把关系标签挤掉了');
+  assert.ok(badge(u).indexOf('mut-vb') >= 0, '蓝V 徽标丢了（应在 @ID 后）');
+  assert.ok(tag({ id: 'm2', blue: true }, 'followers', CLS).indexOf('互关') >= 0, '互关的蓝V没标互关');
+});
+
+t('报障场景：关注页签里蓝V 也必须标出关系', () => {
+  // 用户截图：关注列表里只有「互关」和「蓝V」两种标签，看不出蓝V 里谁没回关我
+  const nbU = { id: 'n1', blue: true };
+  const nb = tag(nbU, 'following', CLS);
+  assert.ok(nb.indexOf('未回关') >= 0, '蓝V 未回关我的人没标未回关：' + nb);
+  assert.ok(badge(nbU).indexOf('mut-vb') >= 0, '蓝V 徽标丢了：' + nb);
+  const mutU = { id: 'm1', blue: true };
+  const mut = tag(mutU, 'following', CLS);
+  assert.ok(mut.indexOf('互关') >= 0 && badge(mutU).indexOf('mut-vb') >= 0, '互关的蓝V应同时有徽章和关系：' + mut);
+  const unk = tag({ id: 'zz', blue: true }, 'following', CLS);
+  assert.ok(unk.indexOf('未知') >= 0, '状态未知的蓝V 被猜成了互关：' + unk);
+});
+
+t('v1.9.100 新架构：徽章在 @ID 后、关系在最右栏，渲染行两者都在', () => {
+  const u = { id: 'm1', blue: true };
+  const h = tag(u, 'following', CLS);
+  assert.ok(/^<span class="mut-tag/.test(h), '关系标签应在最右栏：' + h);
+  assert.strictEqual(h.indexOf('mut-vb'), -1, 'tagFor 里不该再有徽章（会与 ID 后重复）');
+  assert.ok(badge(u).indexOf('mut-idbadge') >= 0, '徽章应由 idBadge 提供、放在 @ID 后');
+  assert.ok(/\.mut-idbadge/.test(read('src/options.css')), 'CSS 缺 .mut-idbadge 样式');
+});
+
+console.log('\n== 2. 关注页签 ==');
+t('互关 / 未回关 / 未知 三种分明', () => {
+  assert.ok(tag({ id: 'm3' }, 'following', CLS).indexOf('互关') >= 0, '互关没标互关');
+  assert.ok(tag({ id: 'n1' }, 'following', CLS).indexOf('未回关') >= 0, '未回关我的人没标未回关');
+  const unk = tag({ id: 'zz', followedBy: null }, 'following', CLS);
+  assert.ok(unk.indexOf('未知') >= 0, 'X 没给状态时应显示未知：' + unk);
+  assert.ok(unk.indexOf('互关') < 0, '未知被猜成了互关');
+});
+
+console.log('\n== 3. 其它页签不变 ==');
+t('「我未回关对方」页签文案保留', () => {
+  assert.ok(tag({ id: 'i1' }, 'idont', CLS).indexOf('未回关对方') >= 0, 'idont 文案变了');
+});
+t('「未回关我 / 曾互关」标签保留', () => {
+  assert.ok(tag({ id: 'n1' }, 'notback', CLS).indexOf('未回关') >= 0, 'notback 标签丢了');
+  assert.ok(tag({ id: 'n1' }, 'ever', CLS).indexOf('已取关我') >= 0, 'ever 标签丢了');
+});
+t('受限 / 封禁标记依然最优先', () => {
+  assert.ok(tag({ id: 'm1', interstitial: 'suspended' }, 'followers', CLS).indexOf('疑似封禁') >= 0,
+    '受限标记被关系标签盖掉了');
+});
+t('兜底不再无条件说「互关」', () => {
+  const h = tag({ id: 'nobody' }, 'all', CLS);
+  assert.ok(h.indexOf('互关') < 0, '不在互关集合里的人被兜底成互关：' + h);
+});
+
+console.log('\n== 4. 传参 ==');
+t('render 把 classify 结果传给 tagFor', () => {
+  assert.ok(/tagFor\(u, tab, r\.cls\)/.test(opts), 'render 未传 cls，没法判定真实关系');
+});
+
+console.log('\n== 5. 简介卡的关系措辞（与行标签同一口径）==');
+const REL = slice(opts, 'function relLabel(u, cls) {', 'function hideCard() {');
+const rctx = {};
+vm.createContext(rctx);
+vm.runInContext(REL + '\nthis.__r = relLabel;', rctx);
+const relLabel = rctx.__r;
+
+t('互关 / 你未回关 TA / TA 未回关你 / TA 关注了你 四种说法分明', () => {
+  assert.strictEqual(relLabel({ id: 'm1' }, CLS), '互相关注');
+  assert.strictEqual(relLabel({ id: 'i1' }, CLS), '你未回关 TA');
+  assert.strictEqual(relLabel({ id: 'n1', followedBy: false }, CLS), 'TA 未回关你');
+  assert.strictEqual(relLabel({ id: 'x', followedBy: true }, CLS), 'TA 关注了你');
+});
+t('不再出现「已关注」这种主客不分的措辞', () => {
+  assert.ok(!/return '已关注'/.test(opts), '简介卡还在用「已关注」，容易被读成「我关注了他」');
+});
+
+console.log('\n== 6. 批量取关顺序打乱 ==');
+
+const shuffleSrc = slice(mut, 'function shuffleIds(arr) {', 'async function runBulk(ids) {');
+const sctx = {};
+vm.createContext(sctx);
+vm.runInContext(shuffleSrc + '\nthis.__s = shuffleIds;', sctx);
+const shuffleIds = sctx.__s;
+
+t('洗牌不增不减，也不改动传入的数组', () => {
+  const src = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const copy = src.slice();
+  const out = shuffleIds(src);
+  assert.deepStrictEqual(out.slice().sort(), copy.slice().sort(), '洗牌把元素弄丢或弄多了');
+  assert.deepStrictEqual(src, copy, '洗牌改动了原数组');
+});
+
+t('洗牌后顺序确实变了（不是原样返回）', () => {
+  const src = 'abcdefghijklmnopqrst'.split('');
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) seen.add(shuffleIds(src).join(''));
+  assert.ok(seen.size > 5, '40 次洗牌只出现 ' + seen.size + ' 种排列，不太像真随机');
+});
+
+t('洗牌是均匀的（每个位置落到各元素的概率接近）', () => {
+  // 只看首位分布：3 个元素各 1/3，500 次里每个元素当首位的次数应在 110–230 之间
+  const src = ['a', 'b', 'c'];
+  const cnt = { a: 0, b: 0, c: 0 };
+  for (let i = 0; i < 500; i++) cnt[shuffleIds(src)[0]]++;
+  ['a', 'b', 'c'].forEach((k) => {
+    assert.ok(cnt[k] > 110 && cnt[k] < 230, '首位分布不均：' + JSON.stringify(cnt));
+  });
+});
+
+t('runBulk 取关前先洗牌', () => {
+  const body = slice(mut, 'async function runBulk(ids) {', 'function stopBulk()');
+  assert.ok(/const list = shuffleIds\(/.test(body), 'runBulk 没洗牌，仍按勾选顺序挨个取关');
+});
+
+t('二次确认里说明了顺序会打乱', () => {
+  assert.ok(/执行顺序会打乱/.test(opts), '确认框没说明顺序随机，用户会以为按顺序执行');
+});
+
+console.log('\n== 7. 版本 ==');
+t('版本已升到 1.9.92', () => {
+  const man = JSON.parse(read('manifest.json'));
+  const V = man.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺当前版本');
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), '弹窗更新说明缺当前版本');
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');
+if (fail) process.exit(1);

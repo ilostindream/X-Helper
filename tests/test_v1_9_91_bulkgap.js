@@ -1,1 +1,120 @@
-Ly8gdjEuOS45MSDlm57lvZLvvJrmibnph4/lj5blhbPnmoTpl7TpmpTku47lm7rlrproioLmi43mlLnmiJDpmo/mnLrljLrpl7QKLy8gICDCtyDlm7rlrpogMy41IOenkiAvIDUg56eS6L+Z56eN44CM5LiA56eS5LiN5beu44CN55qE6IqC5aWP5pyA5a655piT6KKr5Yik5oiQ6ISa5pysCi8vICAgwrcg6buY6K6kIDXigJMxNSDnp5Lpmo/mnLrvvIzmuKnlkozmqKHlvI8gOOKAkzIwIOenkumaj+acugovLyAgIMK3IOetieW+heacn+mXtOimgeacieWAkuiuoeaXtu+8jOWQpuWImeWNgeWHoOenkuayoeWPjemmiOW+iOWDj+WNoeatuwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBtdXQgPSByZWFkKCdzcmMvbXV0dWFsLmpzJyk7CmNvbnN0IG9wdHMgPSByZWFkKCdzcmMvb3B0aW9ucy5qcycpOwpjb25zdCBodG1sID0gcmVhZCgnc3JjL29wdGlvbnMuaHRtbCcpOwpjb25zdCBtYW4gPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICBvayAgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICBGQUlMICcgKyBuYW1lICsgJyA6OiAnICsgZS5tZXNzYWdlKTsgfQp9CmZ1bmN0aW9uIHNsaWNlKHNyYywgc3RhcnQsIGVuZCkgewogIGNvbnN0IGEgPSBzcmMuaW5kZXhPZihzdGFydCk7CiAgYXNzZXJ0Lm9rKGEgPj0gMCwgJ+aJvuS4jeWIsOi1t+eCuTogJyArIHN0YXJ0KTsKICBjb25zdCBiID0gZW5kID8gc3JjLmluZGV4T2YoZW5kLCBhICsgc3RhcnQubGVuZ3RoKSA6IHNyYy5sZW5ndGg7CiAgYXNzZXJ0Lm9rKGIgPiBhLCAn5om+5LiN5Yiw57uI54K5OiAnICsgZW5kKTsKICByZXR1cm4gc3JjLnNsaWNlKGEsIGIpOwp9CgovLyDmiorpl7TpmpTpgqPkuIDlsI/mrrXmir3lh7rmnaXnnJ/ot5HvvJrlj6rmnInot5HotbfmnaXmiY3og73noa7orqTjgIznnJ/nmoTmmK/pmo/mnLrnmoTjgI0KZnVuY3Rpb24gbG9hZEdhcCgpIHsKICBjb25zdCBzZWcgPSBzbGljZShtdXQsICdjb25zdCBCVUxLX0dBUF9SQU5HRSA9JywgJ2xldCBTID0gKHdpbmRvdy5YQU0nKTsKICBjb25zdCBjdHggPSB7fTsKICB2bS5jcmVhdGVDb250ZXh0KGN0eCk7CiAgdm0ucnVuSW5Db250ZXh0KHNlZyArICdcbnRoaXMuX19nYXAgPSBidWxrR2FwTXM7IHRoaXMuX19zZXRHZW50bGUgPSAodikgPT4geyBnZW50bGVPbiA9IHY7IH07JywgY3R4KTsKICByZXR1cm4gY3R4Owp9Cgpjb25zb2xlLmxvZygnXG49PSAxLiDpl7TpmpTmmK/pmo/mnLrljLrpl7TvvIzkuI3mmK/lm7rlrprlgLwgPT0nKTsKCnQoJ+m7mOiupOiQveWcqCA14oCTMTUg56eS5LmL6Ze0JywgKCkgPT4gewogIGNvbnN0IGN0eCA9IGxvYWRHYXAoKTsKICBjb25zdCBzZWVuID0gbmV3IFNldCgpOwogIGZvciAobGV0IGkgPSAwOyBpIDwgMzAwOyBpKyspIHsKICAgIGNvbnN0IHYgPSBjdHguX19nYXAoKTsKICAgIGFzc2VydC5vayh2ID49IDUwMDAgJiYgdiA8PSAxNTAwMCwgJ+i2iueVjDogJyArIHYpOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKHYsIE1hdGguZmxvb3IodiksICfkuI3mmK/mlbTmlbDmr6vnp5I6ICcgKyB2KTsKICAgIHNlZW4uYWRkKHYpOwogIH0KICBhc3NlcnQub2soc2Vlbi5zaXplID4gMzAsICflj5blgLzlpKrpm4bkuK3vvIzlg4/lm7rlrprpl7TpmpTvvJonICsgc2Vlbi5zaXplICsgJyDnp40nKTsKfSk7Cgp0KCfpu5jorqTlnYflgLzmjqXov5EgMTAg56eS77yI5LiN5piv5Y6L5Zyo5LiL6ZmQ77yJJywgKCkgPT4gewogIGNvbnN0IGN0eCA9IGxvYWRHYXAoKTsKICBsZXQgc3VtID0gMDsKICBjb25zdCBOID0gMjAwMDsKICBmb3IgKGxldCBpID0gMDsgaSA8IE47IGkrKykgc3VtICs9IGN0eC5fX2dhcCgpOwogIGNvbnN0IGF2ZyA9IHN1bSAvIE47CiAgYXNzZXJ0Lm9rKGF2ZyA+IDkwMDAgJiYgYXZnIDwgMTEwMDAsICflnYflgLzlgY/nprvov4flpKc6ICcgKyBNYXRoLnJvdW5kKGF2ZykpOwp9KTsKCnQoJ+a4qeWSjOaooeW8j+iQveWcqCA44oCTMjAg56eS5LmL6Ze0JywgKCkgPT4gewogIGNvbnN0IGN0eCA9IGxvYWRHYXAoKTsKICBjdHguX19zZXRHZW50bGUodHJ1ZSk7CiAgY29uc3Qgc2VlbiA9IG5ldyBTZXQoKTsKICBmb3IgKGxldCBpID0gMDsgaSA8IDMwMDsgaSsrKSB7CiAgICBjb25zdCB2ID0gY3R4Ll9fZ2FwKCk7CiAgICBhc3NlcnQub2sodiA+PSA4MDAwICYmIHYgPD0gMjAwMDAsICfotornlYw6ICcgKyB2KTsKICAgIHNlZW4uYWRkKHYpOwogIH0KICBhc3NlcnQub2soc2Vlbi5zaXplID4gMzAsICflj5blgLzlpKrpm4bkuK0nKTsKfSk7Cgp0KCfmuKnlkozmqKHlvI/kuIDlrprmr5Tpu5jorqTmm7TmhaLvvIjkuIvpmZDlsLHmm7Tpq5jvvIknLCAoKSA9PiB7CiAgY29uc3QgY3R4ID0gbG9hZEdhcCgpOwogIGNvbnN0IG1pbiA9ICgpID0+IHsgbGV0IG0gPSBJbmZpbml0eTsgZm9yIChsZXQgaSA9IDA7IGkgPCA1MDA7IGkrKykgbSA9IE1hdGgubWluKG0sIGN0eC5fX2dhcCgpKTsgcmV0dXJuIG07IH07CiAgY29uc3QgYSA9IG1pbigpOwogIGN0eC5fX3NldEdlbnRsZSh0cnVlKTsKICBjb25zdCBiID0gbWluKCk7CiAgYXNzZXJ0Lm9rKGEgPj0gNTAwMCAmJiBiID49IDgwMDAsICfkuIvpmZDkuI3lr7k6ICcgKyBhICsgJyAvICcgKyBiKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSAyLiDnrYnlvoXmnJ/pl7TmnInlgJLorqHml7YgPT0nKTsKCnQoJ+WPluWFs+W+queOr+S4jeaYr+S4gOasoeaApyBzZXRUaW1lb3V077yM6ICM5piv6YCQ56eS5Yi35paw54q25oCBJywgKCkgPT4gewogIGNvbnN0IGJvZHkgPSBzbGljZShtdXQsICdhc3luYyBmdW5jdGlvbiBydW5CdWxrKGlkcyknLCAnZnVuY3Rpb24gc3RvcEJ1bGsnKTsKICBhc3NlcnQub2soL2NvbnN0IHVudGlsID0gRGF0ZVwubm93XChcKSBcKyBidWxrR2FwTXNcKFwpOy8udGVzdChib2R5KSwgJ+ayoeacieeul+etieW+heaIquatouaXtumXtCcpOwogIGFzc2VydC5vaygvd2hpbGUgXCghYnVsa1N0b3AgJiYgRGF0ZVwubm93XChcKSA8IHVudGlsXCkvLnRlc3QoYm9keSksICfnrYnlvoXkuI3lj6/kuK3mlq3vvIjngrnlgZzmraLopoHog73nq4vliLvlgZzvvIknKTsKICBhc3NlcnQub2soL+enkuWQjuWPluWFs+S4i+S4gOS4qi8udGVzdChib2R5KSwgJ+e8uuWwkeWAkuiuoeaXtuaWh+ahiCcpOwogIGFzc2VydC5vaygvc2V0VGltZW91dFwocjIsIDIwMDBcKS8udGVzdChib2R5KSwgJ+WAkuiuoeaXtuWIt+aWsOmikeeOh+S4jeWvue+8iDIg56eS5LiA5qyh77yM5Yir5aSq6aKR57mB5YaZ55uY77yJJyk7Cn0pOwoKdCgn562J5b6F5pyf6Ze054K544CM5YGc5q2i5Y+W5YWz44CN6IO956uL5Yi76Lez5Ye6JywgKCkgPT4gewogIGNvbnN0IGJvZHkgPSBzbGljZShtdXQsICdhc3luYyBmdW5jdGlvbiBydW5CdWxrKGlkcyknLCAnZnVuY3Rpb24gc3RvcEJ1bGsnKTsKICBhc3NlcnQub2soL3doaWxlIFwoIWJ1bGtTdG9wICYmIERhdGVcLm5vd1woXCkgPCB1bnRpbFwpW1xzXFNdezAsMzIwfT9hd2FpdCBuZXcgUHJvbWlzZS8udGVzdChib2R5KSwKICAgICflvqrnjq/ph4zmsqHmnInorqnlh7rkuovku7blvqrnjq/vvIzlgZzmraLmjIfku6Tov5vkuI3mnaUnKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSAzLiDnoa7orqTmoYbkuI7mlofmoYggPT0nKTsKCnQoJ+ehruiupOahhuWGmeaYjumaj+acuuWMuumXtOS4jumihOS8sOiAl+aXticsICgpID0+IHsKICBhc3NlcnQub2soL2NvbnN0IGdhcFR4dCA9IHZlcmlmeVwuZ2VudGxlIFw/ICc44oCTMjAnIDogJzXigJMxNSc7Ly50ZXN0KG9wdHMpLCAn5Yy66Ze05paH5qGI5rKh6Lef552A5rip5ZKM5qih5byP6LWwJyk7CiAgYXNzZXJ0Lm9rKC/pooTorqHnuqYgJ1wpIFwrIGVzdE1pbiBcKyB0XCgnIOWIhumSny8udGVzdChvcHRzKSwgJ+ayoee7memihOS8sOiAl+aXticpOwogIGFzc2VydC5vaygv6L+e57ut5aSx6LSlIDMg5qyh5Lya6Ieq5Yqo5YGcLy50ZXN0KG9wdHMpLCAn5rKh6K+05piO6Ieq5Yqo5YGc5q2i5p2h5Lu2Jyk7Cn0pOwoKdCgn6K6+572u6aG16K+05piO5LiN5YaN5YaZ44CM5Zu65a6aIDMuNSDnp5LjgI0nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCEvM1wuNSDnp5IvLnRlc3QoaHRtbCksICfov5jnlZnnnYDml6fnmoTlm7rlrpogMy41IOenkuaWh+ahiCcpOwogIGFzc2VydC5vaygvNeKAkzE1IOenkumaj+acui8udGVzdChodG1sKSwgJ+ivtOaYjumHjOayoeaciemaj+acuuWMuumXtCcpOwogIGFzc2VydC5vaygvOOKAkzIwIOenki8udGVzdChodG1sKSwgJ+ivtOaYjumHjOayoeaPkOa4qeWSjOaooeW8j+eahOWMuumXtCcpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDQuIOeJiOacrCA9PScpOwp0KCdtYW5pZmVzdCDniYjmnKwg4omlIDEuOS45MScsICgpID0+IHsKICBjb25zdCB2ID0gbWFuLnZlcnNpb24uc3BsaXQoJy4nKS5tYXAoTnVtYmVyKTsKICBhc3NlcnQub2sodlsxXSA+IDkgfHwgKHZbMV0gPT09IDkgJiYgdlsyXSA+PSA5MSksICfniYjmnKzlj7fmsqHljYc6ICcgKyBtYW4udmVyc2lvbik7Cn0pOwoKY29uc29sZS5sb2coJ1xuUEFTUz0nICsgcGFzcyArICcgRkFJTD0nICsgZmFpbCk7CmlmIChmYWlsKSBwcm9jZXNzLmV4aXQoMSk7Cg==
+// v1.9.91 回归：批量取关的间隔从固定节拍改成随机区间
+//   · 固定 3.5 秒 / 5 秒这种「一秒不差」的节奏最容易被判成脚本
+//   · 默认 5–15 秒随机，温和模式 8–20 秒随机
+//   · 等待期间要有倒计时，否则十几秒没反馈很像卡死
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const mut = read('src/mutual.js');
+const opts = read('src/options.js');
+const html = read('src/options.html');
+const man = JSON.parse(read('manifest.json'));
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+
+// 把间隔那一小段抽出来真跑：只有跑起来才能确认「真的是随机的」
+function loadGap() {
+  const seg = slice(mut, 'const BULK_GAP_RANGE =', 'let S = (window.XAM');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(seg + '\nthis.__gap = bulkGapMs; this.__setGentle = (v) => { gentleOn = v; };', ctx);
+  return ctx;
+}
+
+console.log('\n== 1. 间隔是随机区间，不是固定值 ==');
+
+t('默认落在 5–15 秒之间', () => {
+  const ctx = loadGap();
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) {
+    const v = ctx.__gap();
+    assert.ok(v >= 5000 && v <= 15000, '越界: ' + v);
+    assert.strictEqual(v, Math.floor(v), '不是整数毫秒: ' + v);
+    seen.add(v);
+  }
+  assert.ok(seen.size > 30, '取值太集中，像固定间隔：' + seen.size + ' 种');
+});
+
+t('默认均值接近 10 秒（不是压在下限）', () => {
+  const ctx = loadGap();
+  let sum = 0;
+  const N = 2000;
+  for (let i = 0; i < N; i++) sum += ctx.__gap();
+  const avg = sum / N;
+  assert.ok(avg > 9000 && avg < 11000, '均值偏离过大: ' + Math.round(avg));
+});
+
+t('温和模式落在 8–20 秒之间', () => {
+  const ctx = loadGap();
+  ctx.__setGentle(true);
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) {
+    const v = ctx.__gap();
+    assert.ok(v >= 8000 && v <= 20000, '越界: ' + v);
+    seen.add(v);
+  }
+  assert.ok(seen.size > 30, '取值太集中');
+});
+
+t('温和模式一定比默认更慢（下限就更高）', () => {
+  const ctx = loadGap();
+  const min = () => { let m = Infinity; for (let i = 0; i < 500; i++) m = Math.min(m, ctx.__gap()); return m; };
+  const a = min();
+  ctx.__setGentle(true);
+  const b = min();
+  assert.ok(a >= 5000 && b >= 8000, '下限不对: ' + a + ' / ' + b);
+});
+
+console.log('\n== 2. 等待期间有倒计时 ==');
+
+t('取关循环不是一次性 setTimeout，而是逐秒刷新状态', () => {
+  const body = slice(mut, 'async function runBulk(ids)', 'function stopBulk');
+  assert.ok(/const until = Date\.now\(\) \+ bulkGapMs\(\);/.test(body), '没有算等待截止时间');
+  assert.ok(/while \(!bulkStop && Date\.now\(\) < until\)/.test(body), '等待不可中断（点停止要能立刻停）');
+  assert.ok(/秒后取关下一个/.test(body), '缺少倒计时文案');
+  assert.ok(/setTimeout\(r2, 2000\)/.test(body), '倒计时刷新频率不对（2 秒一次，别太频繁写盘）');
+});
+
+t('等待期间点「停止取关」能立刻跳出', () => {
+  const body = slice(mut, 'async function runBulk(ids)', 'function stopBulk');
+  assert.ok(/while \(!bulkStop && Date\.now\(\) < until\)[\s\S]{0,320}?await new Promise/.test(body),
+    '循环里没有让出事件循环，停止指令进不来');
+});
+
+console.log('\n== 3. 确认框与文案 ==');
+
+t('确认框写明随机区间与预估耗时', () => {
+  assert.ok(/const gapTxt = verify\.gentle \? '8–20' : '5–15';/.test(opts), '区间文案没跟着温和模式走');
+  assert.ok(/预计约 '\) \+ estMin \+ t\(' 分钟/.test(opts), '没给预估耗时');
+  assert.ok(/连续失败 3 次会自动停/.test(opts), '没说明自动停止条件');
+});
+
+t('设置页说明不再写「固定 3.5 秒」', () => {
+  assert.ok(!/3\.5 秒/.test(html), '还留着旧的固定 3.5 秒文案');
+  assert.ok(/5–15 秒随机/.test(html), '说明里没有随机区间');
+  assert.ok(/8–20 秒/.test(html), '说明里没提温和模式的区间');
+});
+
+console.log('\n== 4. 版本 ==');
+t('manifest 版本 ≥ 1.9.91', () => {
+  const v = man.version.split('.').map(Number);
+  assert.ok(v[1] > 9 || (v[1] === 9 && v[2] >= 91), '版本号没升: ' + man.version);
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail);
+if (fail) process.exit(1);

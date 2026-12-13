@@ -1,1 +1,78 @@
-LyogdjEuOS4xNDEg6LSm5Y+35oOF5oql5LqU5Y2h5pW05ZCI5Li65LiA5byg5aSn5Y2h77yI5bCP6YCJ6aG55Y2h77yJ5Zue5b2S5rWL6K+VCiAqIOS6lOiKgu+8muWfuuacrOaYvuekui/mgqzlgZzljaHkuI7mt6HljJYv5biD5bGA5LiO5pWw6YePL+agh+etvuW8gOWFsy/lhoXlrrnmlrnlkJHor43lhbjvvIwKICog54K55qCH562+5YiH5o2i44CB6buY6K6k56ys5LiA5Liq77yb5byA5YWzIGlkIOS4jeWPmO+8m1BybyDmoIforrDlnKjoioLmoIfpopjvvJtpMThuIOS4ieivreOAggogKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IENVUl9WRVIgPSBKU09OLnBhcnNlKGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nLCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKS52ZXJzaW9uOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiBvayhjb25kLCBuYW1lKSB7CiAgaWYgKGNvbmQpIHsgcGFzcysrOyB9IGVsc2UgeyBmYWlsKys7IGNvbnNvbGUubG9nKCdGQUlMOiAnICsgbmFtZSk7IH0KfQoKb2socmVhZCgnUkVBRE1FLm1kJykuaW5jbHVkZXMoJ3YnICsgQ1VSX1ZFUiksICdSRUFETUUg54mI5pysJyk7Cm9rKHJlYWQoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXN0b3JlLXYnICsgQ1VSX1ZFUiArICcuemlwJyksICdTVE9SRSDljIXlkI0nKTsKb2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIENVUl9WRVIgKyAiJyIpLCAncG9wdXAg5pu05paw6K+05piOJyk7Cm9rKHJlYWQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2JyArIENVUl9WRVIpLCAnQ0hBTkdFTE9HIOadoeebricpOwoKY29uc3QgaHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKY29uc3QgdGwgPSBodG1sLnNsaWNlKGh0bWwuaW5kZXhPZignaWQ9ImctdGwiJyksIGh0bWwuaW5kZXhPZignaWQ9ImctcmFuayInKSk7CgovLyDkuIDlvKDlpKfljaHvvJrml6fkupTljaHmoIfpopjmuIXpm7bvvIzml7bpl7Tnur/nu4TljaHmlbAgPSDmg4XmiqXljaEv5LqS5YWz5qCH6K6wL+i0puWPt+aDheaKpS/lj6rnnIvmnKrlhbPms6gv5rWB6YCf6L+H5rukL+WGheWuueWxj+iUveetiQpvayghaHRtbC5pbmNsdWRlcygn6LSm5Y+35oOF5oql77yaJyksICfml6fkupTljaHmoIfpopjmuIXpm7YnKTsKb2sodGwuaW5jbHVkZXMoJzxiPui0puWPt+aDheaKpTwvYj4nKSwgJ+i0puWPt+aDheaKpeWkp+WNoeagh+mimCcpOwpvaygodGwubWF0Y2goLzxiPui0puWPt+aDheaKpTxcL2I+L2cpIHx8IFtdKS5sZW5ndGggPT09IDEsICfotKblj7fmg4XmiqXlpKfljaHlj6rmnInkuIDlvKAnKTsKCi8vIOWwj+mAiemhueWNoe+8muS6lOS4quagh+etvu+8jOm7mOiupOesrOS4gOS4qiBvbgpjb25zdCB0YWJzID0gWy4uLnRsLm1hdGNoQWxsKC9jbGFzcz0iaW50ZWwtdGFiKCBvbik/IltePl0qZGF0YS1pbnRlbC10YWI9IihcdyspIltePl0qPihbXjxdKyk8L2cpXTsKb2sodGFicy5sZW5ndGggPT09IDUsICfkupTkuKrlsI/pgInpobnljaEnKTsKb2sodGFicy5tYXAoKG0pID0+IG1bMl0pLmpvaW4oJywnKSA9PT0gJ2Jhc2ljLGhvdmVyLGxheW91dCx0YWdzLGRpY3QnLCAn5qCH562+6aG65bqPJyk7Cm9rKHRhYnMubWFwKChtKSA9PiBtWzNdKS5qb2luKCcvJykgPT09ICfln7rmnKzmmL7npLov5oKs5YGc5Y2h5LiO5reh5YyWL+W4g+WxgOS4juaVsOmHjy/moIfnrb7lvIDlhbMv5YaF5a655pa55ZCR6K+N5YW4JywgJ+agh+etvuaWh+ahiCcpOwpvayh0YWJzWzBdWzFdID09PSAnIG9uJyAmJiB0YWJzLnNsaWNlKDEpLmV2ZXJ5KChtKSA9PiAhbVsxXSksICfpu5jorqTpgInkuK3nrKzkuIDkuKonKTsKb2sodGwuaW5jbHVkZXMoJ3JvbGU9InRhYmxpc3QiJyksICd0YWJsaXN0IOinkuiJsicpOwoKLy8g5LqU6IqC6Z2i5p2/77yaaW50ZWwtc3ViIOiDjOaZr+Wdl++8jOm7mOiupOWPquaYvuekuuesrOS4gOiKgu+8jFBybyDmoIforrDlnKjoioLmoIfpopgKY29uc3QgcGFuZWxzID0gWy4uLnRsLm1hdGNoQWxsKC88c2VjdGlvbiBjbGFzcz0iaW50ZWwtc3ViIiByb2xlPSJ0YWJwYW5lbCIgZGF0YS1pbnRlbC1wYW5lbD0iKFx3KykiKCBoaWRkZW4pPz4vZyldOwpvayhwYW5lbHMubGVuZ3RoID09PSA1LCAn5LqU6IqC6Z2i5p2/Jyk7Cm9rKHBhbmVscy5tYXAoKG0pID0+IG1bMV0pLmpvaW4oJywnKSA9PT0gJ2Jhc2ljLGhvdmVyLGxheW91dCx0YWdzLGRpY3QnLCAn6Z2i5p2/6aG65bqP5LiO5qCH562+5a+55bqUJyk7Cm9rKCFwYW5lbHNbMF1bMl0gJiYgcGFuZWxzLnNsaWNlKDEpLmV2ZXJ5KChtKSA9PiBtWzJdID09PSAnIGhpZGRlbicpLCAn6buY6K6k5Y+q5pi+56S656ys5LiA6IqCJyk7CmZvciAoY29uc3QgdCBvZiBbJzxiPuWfuuacrOaYvuekujwvYj4nLCAnPGI+5oKs5YGc5Y2h5LiO5reh5YyW77yI6auY57qnIPCflJJQcm/vvIk8L2I+JywgJzxiPuW4g+WxgOS4juaVsOmHjzwvYj4nLCAnPGI+5qCH562+5byA5YWzPC9iPicsICc8Yj7lhoXlrrnmlrnlkJHor43lhbgg8J+UklBybzwvYj4nXSkgewogIG9rKHRsLmluY2x1ZGVzKHQpLCAn6IqC5qCH6aKYOiAnICsgdCk7Cn0KCi8vIOW8gOWFsyBpZCDkuI3lj5jvvIjkupToioLlhbPplK4gaWQg5ZCE5Ye6546w5LiA5qyh77yJCmZvciAoY29uc3QgaWQgb2YgWydmbEVuYWJsZWQnLCAnZmxGb2xsb3dlckJhZGdlJywgJ2ZsVGllckNvbG9ycycsICdmbFNob3dSYXRpbycsCiAgJ2ZsSG92ZXJDYXJkJywgJ2ZsQ2FyZC1mb2xsb3dlcnMnLCAnZmxDYXJkLWRvbWFpbicsICdmbEhpc3RvcnknLCAnZmxEaW1Mb3dRdWFsaXR5JywKICAnZmxMYXlvdXQnLCAnZmxNYXhUYWdzJywgJ2ZsVGFnLW5ld0FjY3QnLCAnZmxUYWctb2xkQWNjdCcsICdmbFRhZy1kb21haW4nLCAnZmxDdXN0b21Eb21haW5zJ10pIHsKICBvayhodG1sLnNwbGl0KCdpZD0iJyArIGlkICsgJyInKS5sZW5ndGggPT09IDIsICdpZCDllK/kuIDkv53nlZk6ICcgKyBpZCk7Cn0KCi8vIOWIh+aNoumAu+i+keS4juaQnOe0ouiBlOWKqApjb25zdCBqcyA9IHJlYWQoJ3NyYy9vcHRpb25zLmpzJyk7Cm9rKGpzLmluY2x1ZGVzKCJkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCcuaW50ZWwtdGFiJykiKSwgJ+agh+etvue7keWumicpOwpvayhqcy5pbmNsdWRlcygncG4uaGlkZGVuID0gcG4uZGF0YXNldC5pbnRlbFBhbmVsICE9PSBrZXknKSwgJ+WIh+aNouaYvumakCcpOwpvayhqcy5pbmNsdWRlcygicG4uaGlkZGVuID0gZmFsc2U7IH0pOyIpLCAn5pCc57Si5pe25LqU6IqC5YWo5bGV5byAJyk7Cm9rKGpzLmluY2x1ZGVzKCJkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCcuaW50ZWwtdGFiLm9uJykiKSwgJ+a4heepuuaQnOe0ouaBouWkjemAiemhueWNoScpOwoKLy8g5qC35byP5LiOIGNoaXBzIOS4gOiHtApjb25zdCBjc3MgPSByZWFkKCdzcmMvb3B0aW9ucy5jc3MnKTsKb2soY3NzLmluY2x1ZGVzKCcuaW50ZWwtdGFicycpICYmIGNzcy5pbmNsdWRlcygnLmludGVsLXRhYi5vbicpLCAn6YCJ6aG55Y2h5qC35byPJyk7Cm9rKGNzcy5pbmNsdWRlcygnYm9yZGVyLXJhZGl1czogOTk5cHg7IHBhZGRpbmc6IDRweCAxMnB4JyksICfog7blm4rmoLflvI/lkIwgY2hpcHMnKTsKCi8vIGkxOG4g5LiJ6K+t77ya5aSn5Y2h5qCH6aKYL+WJr+agh+mimC/kupToioLkuI7moIfnrb4KY29uc3QgaTE4biA9IHJlYWQoJ3NyYy9pMThuLWNvcmUuanMnKTsKZm9yIChjb25zdCBzIG9mIFsnIui0puWPt+aDheaKpSI6ICJBY2NvdW50IEludGVsIicsICci5Z+65pys5pi+56S6IjogIkJhc2ljIGRpc3BsYXkiJywKICAnIuaCrOWBnOWNoeS4jua3oeWMliI6ICJIb3ZlciBjYXJkICYgZmFkaW5nIicsICci5biD5bGA5LiO5pWw6YePIjogIkxheW91dCAmIGNvdW50cyInLAogICci5qCH562+5byA5YWzIjogIlRhZyBzd2l0Y2hlcyInLCAnIuWGheWuueaWueWQkeivjeWFuCI6ICJDb250ZW50LWRpcmVjdGlvbiBkaWN0aW9uYXJ5IicsCiAgJyLotKblj7fmg4XmiqUiOiAi44Ki44Kr44Km44Oz44OI5oOF5aCxIicsICci5Z+65pys5pi+56S6IjogIuWfuuacrOihqOekuiInLAogICci5oKs5YGc5Y2h5LiO5reh5YyWIjogIuODm+ODkOODvOOCq+ODvOODieOBqOODleOCp+ODvOODiSInLCAnIuW4g+WxgOS4juaVsOmHjyI6ICLjg6zjgqTjgqLjgqbjg4jjgajmlbDph48iJywKICAnIuagh+etvuW8gOWFsyI6ICLjgr/jgrDjga7jgrnjgqTjg4Pjg4EiJywgJyLlhoXlrrnmlrnlkJHor43lhbgiOiAi44Kz44Oz44OG44Oz44OE5pa55ZCR44Gu6L6e5pu4IiddKSB7CiAgb2soaTE4bi5pbmNsdWRlcyhzKSwgJ2kxOG46ICcgKyBzKTsKfQpvayghaTE4bi5pbmNsdWRlcygnIui0puWPt+aDheaKpe+8micpLCAnaTE4biDml6fkupTljaHplK7muIXpm7YnKTsKCmNvbnNvbGUubG9nKCd2MS45LjE0MSDotKblj7fmg4XmiqXlsI/pgInpobnljaE6ICcgKyBwYXNzICsgJyBwYXNzLCAnICsgZmFpbCArICcgZmFpbCcpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+/* v1.9.141 账号情报五卡整合为一张大卡（小选项卡）回归测试
+ * 五节：基本显示/悬停卡与淡化/布局与数量/标签开关/内容方向词典，
+ * 点标签切换、默认第一个；开关 id 不变；Pro 标记在节标题；i18n 三语。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const CUR_VER = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8')).version;
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function ok(cond, name) {
+  if (cond) { pass++; } else { fail++; console.log('FAIL: ' + name); }
+}
+
+ok(read('README.md').includes('v' + CUR_VER), 'README 版本');
+ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包名');
+ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');
+ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
+
+const html = read('src/options.html');
+const tl = html.slice(html.indexOf('id="g-tl"'), html.indexOf('id="g-rank"'));
+
+// 一张大卡：旧五卡标题清零，时间线组卡数 = 情报卡/互关标记/账号情报/只看未关注/流速过滤/内容屏蔽等
+ok(!html.includes('账号情报：'), '旧五卡标题清零');
+ok(tl.includes('<b>账号情报</b>'), '账号情报大卡标题');
+ok((tl.match(/<b>账号情报<\/b>/g) || []).length === 1, '账号情报大卡只有一张');
+
+// 小选项卡：五个标签，默认第一个 on
+const tabs = [...tl.matchAll(/class="intel-tab( on)?"[^>]*data-intel-tab="(\w+)"[^>]*>([^<]+)</g)];
+ok(tabs.length === 5, '五个小选项卡');
+ok(tabs.map((m) => m[2]).join(',') === 'basic,hover,layout,tags,dict', '标签顺序');
+ok(tabs.map((m) => m[3]).join('/') === '基本显示/悬停卡与淡化/布局与数量/标签开关/内容方向词典', '标签文案');
+ok(tabs[0][1] === ' on' && tabs.slice(1).every((m) => !m[1]), '默认选中第一个');
+ok(tl.includes('role="tablist"'), 'tablist 角色');
+
+// 五节面板：intel-sub 背景块，默认只显示第一节，Pro 标记在节标题
+const panels = [...tl.matchAll(/<section class="intel-sub" role="tabpanel" data-intel-panel="(\w+)"( hidden)?>/g)];
+ok(panels.length === 5, '五节面板');
+ok(panels.map((m) => m[1]).join(',') === 'basic,hover,layout,tags,dict', '面板顺序与标签对应');
+ok(!panels[0][2] && panels.slice(1).every((m) => m[2] === ' hidden'), '默认只显示第一节');
+for (const t of ['<b>基本显示</b>', '<b>悬停卡与淡化（高级 🔒Pro）</b>', '<b>布局与数量</b>', '<b>标签开关</b>', '<b>内容方向词典 🔒Pro</b>']) {
+  ok(tl.includes(t), '节标题: ' + t);
+}
+
+// 开关 id 不变（五节关键 id 各出现一次）
+for (const id of ['flEnabled', 'flFollowerBadge', 'flTierColors', 'flShowRatio',
+  'flHoverCard', 'flCard-followers', 'flCard-domain', 'flHistory', 'flDimLowQuality',
+  'flLayout', 'flMaxTags', 'flTag-newAcct', 'flTag-oldAcct', 'flTag-domain', 'flCustomDomains']) {
+  ok(html.split('id="' + id + '"').length === 2, 'id 唯一保留: ' + id);
+}
+
+// 切换逻辑与搜索联动
+const js = read('src/options.js');
+ok(js.includes("document.querySelectorAll('.intel-tab')"), '标签绑定');
+ok(js.includes('pn.hidden = pn.dataset.intelPanel !== key'), '切换显隐');
+ok(js.includes("pn.hidden = false; });"), '搜索时五节全展开');
+ok(js.includes("document.querySelector('.intel-tab.on')"), '清空搜索恢复选项卡');
+
+// 样式与 chips 一致
+const css = read('src/options.css');
+ok(css.includes('.intel-tabs') && css.includes('.intel-tab.on'), '选项卡样式');
+ok(css.includes('border-radius: 999px; padding: 4px 12px'), '胶囊样式同 chips');
+
+// i18n 三语：大卡标题/副标题/五节与标签
+const i18n = read('src/i18n-core.js');
+for (const s of ['"账号情报": "Account Intel"', '"基本显示": "Basic display"',
+  '"悬停卡与淡化": "Hover card & fading"', '"布局与数量": "Layout & counts"',
+  '"标签开关": "Tag switches"', '"内容方向词典": "Content-direction dictionary"',
+  '"账号情报": "アカウント情報"', '"基本显示": "基本表示"',
+  '"悬停卡与淡化": "ホバーカードとフェード"', '"布局与数量": "レイアウトと数量"',
+  '"标签开关": "タグのスイッチ"', '"内容方向词典": "コンテンツ方向の辞書"']) {
+  ok(i18n.includes(s), 'i18n: ' + s);
+}
+ok(!i18n.includes('"账号情报：'), 'i18n 旧五卡键清零');
+
+console.log('v1.9.141 账号情报小选项卡: ' + pass + ' pass, ' + fail + ' fail');
+process.exit(fail ? 1 : 0);

@@ -1,1 +1,66 @@
-J3VzZSBzdHJpY3QnOwovKiDpmpDnp4Ev5p2D6ZmQ5LiA6Ie05oCn77yabWFuaWZlc3QuanNvbiDlo7DmmI7nmoTmr4/kuKrmnYPpmZDpg73lv4XpobvlnKggU1RPUkUubWQg5pyJ55CG55Sx44CBCiAqIOWcqCBkb2NzL3ByaXZhY3kuaHRtbCDmnInlr7nlupTmiqvpnLLvvJvnvZHnq5nogZTliqjnmoTlh7rnq5nnq6/ngrnlv4XpobvkuKTlpITpg73ngrnlkI3jgIIKICogMjAyNi0xMi0wNiDlrqHorqHmlrDlop7jgILliJ3niYjljbPmmrTpnLLnnJ/lrp7nvLrlj6PvvJpwcml2YWN5Lmh0bWwg5pyq5oqr6Zyy5paH56ug5a+85YWl55qECiAqIGhraGVscC94YXJ0aWNsZSDmipPlj5bjgIHmnKrngrnlkI0gdHdpbWcg5LiOIDgg5LiqIEFJIOacjeWKoeWVhuWfn+WQje+8jFNUT1JFLm1kIOeahCBBSQogKiDln5/lkI3lj6rlhpnnu4TlkI3mnKrpgJDkuKrliJflh7rigJTigJTlnYflt7LmnIDlsI/kv67mraPvvIjop4EgZ2l0IOWOhuWPsu+8ieOAgiAqLwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IFIgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHRyeSB7IGZuKCk7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IHBhc3MrKzsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKGkiAnICsgZS5tZXNzYWdlKTsgZmFpbCsrOyB9IH0KCmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShSKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCBzdG9yZSA9IFIoJ1NUT1JFLm1kJyk7CmNvbnN0IHByaXZhY3kgPSBSKCdkb2NzL3ByaXZhY3kuaHRtbCcpOwpjb25zdCBob3N0T2YgPSAocGF0dGVybikgPT4gcGF0dGVybi5yZXBsYWNlKC9eaHR0cHM/OlwvXC8vLCAnJykucmVwbGFjZSgvXC8uKiQvLCAnJyk7Cgpjb25zb2xlLmxvZygn6ZqQ56eBL+adg+mZkOS4gOiHtOaApycpOwoKdCgnQVBJIOadg+mZkOWcqCBTVE9SRS5tZCDmnYPpmZDooajpgJDmnaHmnInnkIbnlLEnLCAoKSA9PiB7CiAgKG1hbmlmZXN0LnBlcm1pc3Npb25zIHx8IFtdKS5mb3JFYWNoKChwKSA9PiBhc3NlcnQub2soc3RvcmUuaW5jbHVkZXMoJ3wgYCcgKyBwICsgJ2AnKSwgJ1NUT1JFIOe8uuadg+mZkOeQhueUse+8micgKyBwKSk7Cn0pOwoKdCgnQVBJIOadg+mZkOWcqCBwcml2YWN5Lmh0bWwg5pyJ5a+55bqU5oqr6ZyyJywgKCkgPT4gewogIGNvbnN0IGRpc2Nsb3N1cmUgPSB7CiAgICBzdG9yYWdlOiAnY2hyb21lLnN0b3JhZ2UubG9jYWwnLAogICAgdW5saW1pdGVkU3RvcmFnZTogJzMwMDAg5Liq6LSm5Y+3JywKICAgIGRvd25sb2FkczogJ+WqkuS9k+S4i+i9vSAvIOaJuemHj+S4i+i9vScKICB9OwogIChtYW5pZmVzdC5wZXJtaXNzaW9ucyB8fCBbXSkuZm9yRWFjaCgocCkgPT4gewogICAgYXNzZXJ0Lm9rKGRpc2Nsb3N1cmVbcF0sICfmtYvor5XmnKropobnm5bmlrDmnYPpmZAgJyArIHAgKyAnIOeahOaKq+mcsuWPo+W+hO+8jOivt+ihpeWFheaYoOWwhCcpOwogICAgYXNzZXJ0Lm9rKHByaXZhY3kuaW5jbHVkZXMoZGlzY2xvc3VyZVtwXSksICdwcml2YWN5Lmh0bWwg57y65oqr6Zyy77yaJyArIHApOwogIH0pOwp9KTsKCnQoJ+avj+S4qiBob3N0X3Blcm1pc3Npb25zIOWfn+WQjeWcqCBTVE9SRS5tZCDkuI4gcHJpdmFjeS5odG1sIOmDveiiq+eCueWQjScsICgpID0+IHsKICAobWFuaWZlc3QuaG9zdF9wZXJtaXNzaW9ucyB8fCBbXSkuZm9yRWFjaCgoaCkgPT4gewogICAgY29uc3QgZCA9IGhvc3RPZihoKTsKICAgIGFzc2VydC5vayhzdG9yZS5pbmNsdWRlcyhkKSwgJ1NUT1JFIOacqueCueWQjeWfn+WQje+8micgKyBkKTsKICAgIGFzc2VydC5vayhwcml2YWN5LmluY2x1ZGVzKGQpLCAncHJpdmFjeS5odG1sIOacqueCueWQjeWfn+WQje+8micgKyBkKTsKICB9KTsKfSk7Cgp0KCdvcHRpb25hbF9ob3N0X3Blcm1pc3Npb25zIOWcqCBTVE9SRS5tZCDmnInnkIbnlLHjgIHlnKggcHJpdmFjeS5odG1sIOacieiHquW7uuS7o+eQhuaKq+mcsicsICgpID0+IHsKICBhc3NlcnQub2soc3RvcmUuaW5jbHVkZXMoJ29wdGlvbmFsX2hvc3RfcGVybWlzc2lvbnMnKSk7CiAgKG1hbmlmZXN0Lm9wdGlvbmFsX2hvc3RfcGVybWlzc2lvbnMgfHwgW10pLmZvckVhY2goKGgpID0+IGFzc2VydC5vayhzdG9yZS5pbmNsdWRlcyhoKSwgJ1NUT1JFIOe8uuWPr+mAieadg+mZkO+8micgKyBoKSk7CiAgYXNzZXJ0Lm9rKHByaXZhY3kuaW5jbHVkZXMoJ+iHquW7uuS7o+eQhicpLCAncHJpdmFjeS5odG1sIOe8uuiHquW7uuS7o+eQhuaKq+mcsicpOwp9KTsKCnQoJ+e9keermeiBlOWKqOWHuuermeerr+eCue+8iGJyaWRnZSBCUklER0VfQkFTRe+8ieWcqCBTVE9SRS5tZCDkuI4gcHJpdmFjeS5odG1sIOmDveaKq+mcsicsICgpID0+IHsKICBjb25zdCBicmlkZ2UgPSBSKCdzcmMvYnJpZGdlLWNvcmUuanMnKSArIFIoJ3NyYy9icmlkZ2UuanMnKTsKICBjb25zdCBtID0gYnJpZGdlLm1hdGNoKC9CUklER0VfQkFTRVxzKj1ccyonaHR0cHM6XC9cLyhbXiddKyknLykgfHwgYnJpZGdlLm1hdGNoKC9odHRwczpcL1wvKHhoZWxwZXJcLnBhZ2VzXC5kZXYpLyk7CiAgYXNzZXJ0Lm9rKG0sICdicmlkZ2Ug5rqQ56CB6YeM5om+5LiN5Yiw5Ye656uZ56uv54K5Jyk7CiAgY29uc3QgaG9zdCA9IG1bMV0ucmVwbGFjZSgvXC8uKiQvLCAnJyk7CiAgYXNzZXJ0Lm9rKHN0b3JlLmluY2x1ZGVzKGhvc3QpLCAnU1RPUkUg5pyq5oqr6Zyy6IGU5Yqo56uv54K5ICcgKyBob3N0KTsKICBhc3NlcnQub2socHJpdmFjeS5pbmNsdWRlcyhob3N0KSwgJ3ByaXZhY3kuaHRtbCDmnKrmiqvpnLLogZTliqjnq6/ngrkgJyArIGhvc3QpOwp9KTsKCnQoJ2NvbnRlbnRfc2NyaXB0cyDms6jlhaXnmoQgeC5jb20vdHdpdHRlci5jb20g5ZyoIHByaXZhY3kuaHRtbCDmnInor7TmmI4nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHByaXZhY3kuaW5jbHVkZXMoJ3guY29tJykgfHwgcHJpdmFjeS5pbmNsdWRlcygnWCDnmoQnKSwgJ3ByaXZhY3kuaHRtbCDmnKrmj5Dlj4rms6jlhaXnq5nngrknKTsKfSk7Cgpjb25zb2xlLmxvZygnXG7lkIjorqHvvJonICsgcGFzcyArICcg6YCa6L+H77yMJyArIGZhaWwgKyAnIOWksei0pScpOwppZiAoZmFpbCkgcHJvY2Vzcy5leGl0Q29kZSA9IDE7Cg==
+'use strict';
+/* 隐私/权限一致性：manifest.json 声明的每个权限都必须在 STORE.md 有理由、
+ * 在 docs/privacy.html 有对应披露；网站联动的出站端点必须两处都点名。
+ * 2026-12-06 审计新增。初版即暴露真实缺口：privacy.html 未披露文章导入的
+ * hkhelp/xarticle 抓取、未点名 twimg 与 8 个 AI 服务商域名，STORE.md 的 AI
+ * 域名只写组名未逐个列出——均已最小修正（见 git 历史）。 */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+
+const manifest = JSON.parse(R('manifest.json'));
+const store = R('STORE.md');
+const privacy = R('docs/privacy.html');
+const hostOf = (pattern) => pattern.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
+console.log('隐私/权限一致性');
+
+t('API 权限在 STORE.md 权限表逐条有理由', () => {
+  (manifest.permissions || []).forEach((p) => assert.ok(store.includes('| `' + p + '`'), 'STORE 缺权限理由：' + p));
+});
+
+t('API 权限在 privacy.html 有对应披露', () => {
+  const disclosure = {
+    storage: 'chrome.storage.local',
+    unlimitedStorage: '3000 个账号',
+    downloads: '媒体下载 / 批量下载'
+  };
+  (manifest.permissions || []).forEach((p) => {
+    assert.ok(disclosure[p], '测试未覆盖新权限 ' + p + ' 的披露口径，请补充映射');
+    assert.ok(privacy.includes(disclosure[p]), 'privacy.html 缺披露：' + p);
+  });
+});
+
+t('每个 host_permissions 域名在 STORE.md 与 privacy.html 都被点名', () => {
+  (manifest.host_permissions || []).forEach((h) => {
+    const d = hostOf(h);
+    assert.ok(store.includes(d), 'STORE 未点名域名：' + d);
+    assert.ok(privacy.includes(d), 'privacy.html 未点名域名：' + d);
+  });
+});
+
+t('optional_host_permissions 在 STORE.md 有理由、在 privacy.html 有自建代理披露', () => {
+  assert.ok(store.includes('optional_host_permissions'));
+  (manifest.optional_host_permissions || []).forEach((h) => assert.ok(store.includes(h), 'STORE 缺可选权限：' + h));
+  assert.ok(privacy.includes('自建代理'), 'privacy.html 缺自建代理披露');
+});
+
+t('网站联动出站端点（bridge BRIDGE_BASE）在 STORE.md 与 privacy.html 都披露', () => {
+  const bridge = R('src/bridge-core.js') + R('src/bridge.js');
+  const m = bridge.match(/BRIDGE_BASE\s*=\s*'https:\/\/([^']+)'/) || bridge.match(/https:\/\/(xhelper\.pages\.dev)/);
+  assert.ok(m, 'bridge 源码里找不到出站端点');
+  const host = m[1].replace(/\/.*$/, '');
+  assert.ok(store.includes(host), 'STORE 未披露联动端点 ' + host);
+  assert.ok(privacy.includes(host), 'privacy.html 未披露联动端点 ' + host);
+});
+
+t('content_scripts 注入的 x.com/twitter.com 在 privacy.html 有说明', () => {
+  assert.ok(privacy.includes('x.com') || privacy.includes('X 的'), 'privacy.html 未提及注入站点');
+});
+
+console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+if (fail) process.exitCode = 1;

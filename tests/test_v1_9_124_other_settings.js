@@ -1,1 +1,54 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjEyNCDlm57lvZLvvJrlr7zlhaXmoKHpqozlj6rmjpLpm7fkuI3lgZzmkYYgKyDlhbbku5borr7nva7nu4QKICog5a+85YWl77yac2VsZWN0aW9uQmxvY2sg5Y+W5pyA6L+R5Z2X57qn56WW5YWI77ybZW5zdXJlUGFyYWdyYXBoQ29udGV4dCDlj6rmi6bmoIfpopgv5byV55SoL+WIl+ihqO+8jAogKiDkuI3lho0gcmV0dXJuIGZhbHNlIOWBnOaRhuaVtOevh+OAggogKiDorr7nva7vvJrlhbbku5borr7nva7nu4TkvY3kuo7mlbDmja7nrqHnkIbkuYvlkI7jgIHlhbPkuo7kuYvliY3vvJvkuabnrb7kuKTpobnlt7Lku47lj5HluJblsI/lt6Xlhbfnp7vlhaXjgIIgKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBDVVJfVkVSID0gSlNPTi5wYXJzZShyZXF1aXJlKCdmcycpLnJlYWRGaWxlU3luYyhyZXF1aXJlKCdwYXRoJykuam9pbihfX2Rpcm5hbWUsICcuLicsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpLnZlcnNpb247IC8vIOW9k+WJjeeJiOacrOWKqOaAgeivuyBtYW5pZmVzdO+8jOWNh+eJiOS4jeaUuea1i+ivlQpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IFIgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHRyeSB7IGZuKCk7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IHBhc3MrKzsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKGkiAnICsgZS5tZXNzYWdlKTsgZmFpbCsrOyB9IH0KZnVuY3Rpb24gb2soYywgbSkgeyBpZiAoIWMpIHRocm93IG5ldyBFcnJvcihtIHx8ICdhc3NlcnQnKTsgfQoKY29uc29sZS5sb2coJ3YxLjkuMTI0IOWFtuS7luiuvue9ruS4juWvvOWFpeaOkumbtycpOwoKY29uc3QgbWYgPSBKU09OLnBhcnNlKFIoJ21hbmlmZXN0Lmpzb24nKSk7CnQoJ21hbmlmZXN0IOeJiOacrCAxLjkuMTI0JywgKCkgPT4gb2sobWYudmVyc2lvbiA9PT0gQ1VSX1ZFUiwgbWYudmVyc2lvbikpOwp0KCdwb3B1cCDniYjmnKwnLCAoKSA9PiBvayhSKCdzcmMvcG9wdXAuanMnKS5pbmNsdWRlcygiJ3YiICsgQ1VSX1ZFUiArICInIikpKTsKdCgnUkVBRE1FIOeJiOacrCcsICgpID0+IG9rKFIoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCcqKuW9k+WJjeeJiOacrCB2JyArIENVUl9WRVIgKyAnKionKSkpOwp0KCdTVE9SRSDniYjmnKzvvJrljIXlkI0nLCAoKSA9PiBvayhSKCdTVE9SRS5tZCcpLmluY2x1ZGVzKCd4LWhlbHBlci12JyArIENVUl9WRVIgKyAnLnppcCcpKSk7CnQoJ0NIQU5HRUxPRyB2MS45LjEyNCDlnKggdjEuOS4xMjMg5LmL5YmNJywgKCkgPT4geyBjb25zdCBjID0gUignQ0hBTkdFTE9HLm1kJyk7IG9rKGMuaW5kZXhPZignIyMgdicgKyBDVVJfVkVSKSA+PSAwICYmIGMuaW5kZXhPZignIyMgdjEuOS4xMjQnKSA8IGMuaW5kZXhPZignIyMgdjEuOS4xMjMnKSk7IH0pOwoKY29uc3QgYXJ0ID0gUignc3JjL2FydGljbGUtaW1wb3J0LmpzJyk7CnQoJ3NlbGVjdGlvbkJsb2NrIOWPluacgOi/keWdl+e6p+elluWFiCcsICgpID0+IG9rKGFydC5pbmNsdWRlcygn5pyA6L+R55qE5Z2X57qn56WW5YWIJykgJiYgYXJ0LmluY2x1ZGVzKCdIMXxIMnxIM3xINHxINXxINnxMSXxCTE9DS1FVT1RFfFBSRXxGSUdVUkUnKSkpOwp0KCdlbnN1cmVQYXJhZ3JhcGhDb250ZXh0IOS4jeWGjeWBnOaRhu+8iOaXoCByZXR1cm4gZmFsc2XvvIknLCAoKSA9PiB7CiAgY29uc3QgaSA9IGFydC5pbmRleE9mKCdhc3luYyBmdW5jdGlvbiBlbnN1cmVQYXJhZ3JhcGhDb250ZXh0Jyk7CiAgY29uc3Qgc2VnID0gYXJ0LnNsaWNlKGksIGFydC5pbmRleE9mKCdhc3luYyBmdW5jdGlvbiBpbXBvcnRTZWdtZW50cycpKTsKICBvayghc2VnLmluY2x1ZGVzKCdyZXR1cm4gZmFsc2UnKSwgJ+S7jeaciSByZXR1cm4gZmFsc2UnKTsKICBvayhzZWcuaW5jbHVkZXMoJ0JMT0NLUVVPVEV8TEl8UFJFJyksICfmjpLpm7flkI3ljZXnvLrlpLEnKTsKfSk7CnQoJ2ltcG9ydFNlZ21lbnRzIOS4jeWGjeWboOagoemqjCByZXR1cm4gZmFsc2UnLCAoKSA9PiBvayghYXJ0LmluY2x1ZGVzKCflt7LlgZzmraLms6jlhaXliankvZnmraPmlocnKSkpOwoKY29uc3QgaHRtbCA9IFIoJ3NyYy9vcHRpb25zLmh0bWwnKTsKdCgn57uE6aG65bqP77ya5pWw5o2u566h55CGIDwg5YW25LuW6K6+572uIDwg5YWz5LqOJywgKCkgPT4gewogIGNvbnN0IGEgPSBodG1sLmluZGV4T2YoJzxoMj7mlbDmja7nrqHnkIY8L2gyPicpLCBiID0gaHRtbC5pbmRleE9mKCc8aDI+5YW25LuW6K6+572uPC9oMj4nKSwgYyA9IGh0bWwuaW5kZXhPZignPGgyPuWFs+S6jjwvaDI+Jyk7CiAgb2soYSA+PSAwICYmIGIgPiBhICYmIGMgPiBiLCBbYSwgYiwgY10uam9pbignLCcpKTsKfSk7CnQoJ+e7n+iuoeS4juWQjOatpeaXp+WQjea4hembtu+8iOiuvue9rumhte+8iScsICgpID0+IG9rKCFodG1sLmluY2x1ZGVzKCfnu5/orqHkuI7lkIzmraUnKSkpOwp0KCfkuabnrb7kuKTpobnlnKjlhbbku5borr7nva7nu4TlhoXjgIHlj5HluJblsI/lt6XlhbflhoXlt7Lml6AnLCAoKSA9PiB7CiAgY29uc3QgZyA9IGh0bWwuc2xpY2UoaHRtbC5pbmRleE9mKCc8aDI+5YW25LuW6K6+572uPC9oMj4nKSwgaHRtbC5pbmRleE9mKCc8aDI+5YWz5LqOPC9oMj4nKSk7CiAgb2soZy5pbmNsdWRlcygnaWQ9ImJvb2ttYXJrRm9sZGVycyInKSAmJiBnLmluY2x1ZGVzKCdpZD0iYm9va21hcmtDb3VudCInKSwgJ+WFtuS7luiuvue9rue8uuS5puetvumhuScpOwogIG9rKGcuaW5jbHVkZXMoJ+S5puetvuWwj+WKn+iDvScpICYmIGcuaW5jbHVkZXMoJ+acrOS6uui0puWPt+ivhuWIqycpICYmIGcuaW5jbHVkZXMoJ+iHquWKqOihpeWFqCcpLCAn5YW25LuW6K6+572u5Y2h5LiN5YWoJyk7CiAgY29uc3QgYXJ0MiA9IGh0bWwuc2xpY2UoaHRtbC5pbmRleE9mKCc8aDI+5Y+R5biW5bel5YW3PC9oMj4nKSwgaHRtbC5pbmRleE9mKCc8aDI+5aqS5L2T5LiL6L29PC9oMj4nKSk7CiAgb2soIWFydDIuaW5jbHVkZXMoJ2lkPSJib29rbWFya0ZvbGRlcnMiJykgJiYgIWFydDIuaW5jbHVkZXMoJ2lkPSJib29rbWFya0NvdW50IicpLCAn5Y+R5biW5bel5YW35LuN5pyJ5Lmm562+6aG5Jyk7Cn0pOwp0KCdHUk9VUF9OQU1FUyDmlrDpobrluo8nLCAoKSA9PiBvayhSKCdzcmMvb3B0aW9ucy5qcycpLmluY2x1ZGVzKCIn5pWw5o2u566h55CGJywgJ+WFtuS7luiuvue9ricsICfliJvkvZzogIXmlLbnm4onLCAn5rOo5YaM6K645Y+vJywgJ+WFs+S6jiciKSkpOwp0KCfkvqfmoI/mlrDlkI3kuI7kvY3nva4nLCAoKSA9PiB7CiAgY29uc3QgbmF2ID0gaHRtbC5zbGljZShodG1sLmluZGV4T2YoJzxuYXYgaWQ9Im5hdiI+JyksIGh0bWwuaW5kZXhPZignPC9uYXY+JykpOwogIG9rKG5hdi5pbmNsdWRlcygnPuWFtuS7luiuvue9rjwvYT4nKSAmJiBuYXYuaW5kZXhPZign5pWw5o2u566h55CGJykgPCBuYXYuaW5kZXhPZign5YW25LuW6K6+572uJykgJiYgbmF2LmluZGV4T2YoJ+WFtuS7luiuvue9ricpIDwgbmF2LmluZGV4T2YoJ+WFs+S6jicpLCAn5L6n5qCP5LiN5a+5Jyk7Cn0pOwoKY29uc29sZS5sb2coJ1xu57uT5p6cOiAnICsgcGFzcyArICcg6YCa6L+HLCAnICsgZmFpbCArICcg5aSx6LSlJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+'use strict';
+/* v1.9.124 回归：导入校验只排雷不停摆 + 其他设置组
+ * 导入：selectionBlock 取最近块级祖先；ensureParagraphContext 只拦标题/引用/列表，
+ * 不再 return false 停摆整篇。
+ * 设置：其他设置组位于数据管理之后、关于之前；书签两项已从发帖小工具移入。 */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
+
+console.log('v1.9.124 其他设置与导入排雷');
+
+const mf = JSON.parse(R('manifest.json'));
+t('manifest 版本 1.9.124', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.124 在 v1.9.123 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.124') < c.indexOf('## v1.9.123')); });
+
+const art = R('src/article-import.js');
+t('selectionBlock 取最近块级祖先', () => ok(art.includes('最近的块级祖先') && art.includes('H1|H2|H3|H4|H5|H6|LI|BLOCKQUOTE|PRE|FIGURE')));
+t('ensureParagraphContext 不再停摆（无 return false）', () => {
+  const i = art.indexOf('async function ensureParagraphContext');
+  const seg = art.slice(i, art.indexOf('async function importSegments'));
+  ok(!seg.includes('return false'), '仍有 return false');
+  ok(seg.includes('BLOCKQUOTE|LI|PRE'), '排雷名单缺失');
+});
+t('importSegments 不再因校验 return false', () => ok(!art.includes('已停止注入剩余正文')));
+
+const html = R('src/options.html');
+t('组顺序：数据管理 < 其他设置 < 关于', () => {
+  const a = html.indexOf('<h2>数据管理</h2>'), b = html.indexOf('<h2>其他设置</h2>'), c = html.indexOf('<h2>关于</h2>');
+  ok(a >= 0 && b > a && c > b, [a, b, c].join(','));
+});
+t('统计与同步旧名清零（设置页）', () => ok(!html.includes('统计与同步')));
+t('书签两项在其他设置组内、发帖小工具内已无', () => {
+  const g = html.slice(html.indexOf('<h2>其他设置</h2>'), html.indexOf('<h2>关于</h2>'));
+  ok(g.includes('id="bookmarkFolders"') && g.includes('id="bookmarkCount"'), '其他设置缺书签项');
+  ok(g.includes('书签小功能') && g.includes('本人账号识别') && g.includes('自动补全'), '其他设置卡不全');
+  const art2 = html.slice(html.indexOf('<h2>发帖工具</h2>'), html.indexOf('<h2>媒体下载</h2>'));
+  ok(!art2.includes('id="bookmarkFolders"') && !art2.includes('id="bookmarkCount"'), '发帖工具仍有书签项');
+});
+t('GROUP_NAMES 新顺序', () => ok(R('src/options.js').includes("'数据管理', '其他设置', '创作者收益', '注册许可', '关于'")));
+t('侧栏新名与位置', () => {
+  const nav = html.slice(html.indexOf('<nav id="nav">'), html.indexOf('</nav>'));
+  ok(nav.includes('>其他设置</a>') && nav.indexOf('数据管理') < nav.indexOf('其他设置') && nav.indexOf('其他设置') < nav.indexOf('关于'), '侧栏不对');
+});
+
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

@@ -1,1 +1,57 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjExNSDlm57lvZLvvJrlr7zlhaXpnaLmnb/nrKzkuIDmrKHngrnlh7vmsqHlj43lupQKICog55yf5py65Y+N6aaI77ya54K544CM8J+TpSDlr7zlhaXmlofnq6DjgI3nrKzkuIDmrKHmsqHlj43lupTjgIHnrKzkuozmrKHmiY3lvLnlh7rjgIIKICog5qC55Zug77yaI3hhbS1hcnQtcGFuZWwg55qEIGRpc3BsYXk6bm9uZSDlj6rlnKjmoLflvI/ooajph4zvvIxpbmxpbmUgc3R5bGUg5Yid5aeL5Li6ICcn77yMCiAqIOW8gOWFs+mAu+i+kSBgcGFuZWwuc3R5bGUuZGlzcGxheSA9PT0gJ25vbmUnID8gJ2Jsb2NrJyA6ICdub25lJ2Ag6K+755qE5pivIGlubGluZSDlgLzvvJoKICog56ys5LiA5qyh54K55Ye7ICcnICE9PSAnbm9uZScg4oaSIOWGmeWbniAnbm9uZSfvvIjml6Dlj5jljJbvvInvvIznrKzkuozmrKHmiY3nv7vmiJAgJ2Jsb2NrJ+OAggogKiDkv67lpI3vvJpidWlsZFVpIOmHjCBhcHBlbmRDaGlsZChwYW5lbCkg5ZCO5pi+5byPIHBhbmVsLnN0eWxlLmRpc3BsYXkgPSAnbm9uZSfjgIIgKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBDVVJfVkVSID0gSlNPTi5wYXJzZShyZXF1aXJlKCdmcycpLnJlYWRGaWxlU3luYyhyZXF1aXJlKCdwYXRoJykuam9pbihfX2Rpcm5hbWUsICcuLicsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpLnZlcnNpb247IC8vIOW9k+WJjeeJiOacrOWKqOaAgeivuyBtYW5pZmVzdO+8jOWNh+eJiOS4jeaUuea1i+ivlQpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IFIgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHRyeSB7IGZuKCk7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IHBhc3MrKzsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKGkiAnICsgZS5tZXNzYWdlKTsgZmFpbCsrOyB9IH0KZnVuY3Rpb24gb2soYywgbSkgeyBpZiAoIWMpIHRocm93IG5ldyBFcnJvcihtIHx8ICdhc3NlcnQnKTsgfQoKY29uc29sZS5sb2coJ3YxLjkuMTE1IOmdouadv+W8gOWFs+WIneWni+WMlicpOwoKLy8gLS0tLSDniYjmnKzlha3lpITlkIzmraUgLS0tLQpjb25zdCBtZiA9IEpTT04ucGFyc2UoUignbWFuaWZlc3QuanNvbicpKTsKdCgnbWFuaWZlc3Qg54mI5pysIDEuOS4xMTUnLCAoKSA9PiBvayhtZi52ZXJzaW9uID09PSBDVVJfVkVSLCBtZi52ZXJzaW9uKSk7CnQoJ3BvcHVwIOeJiOacrCcsICgpID0+IG9rKFIoJ3NyYy9wb3B1cC5qcycpLmluY2x1ZGVzKCIndiIgKyBDVVJfVkVSICsgIiciKSkpOwp0KCdSRUFETUUg54mI5pysJywgKCkgPT4gb2soUignUkVBRE1FLm1kJykuaW5jbHVkZXMoJyoq5b2T5YmN54mI5pysIHYnICsgQ1VSX1ZFUiArICcqKicpKSk7CnQoJ1NUT1JFIOWVhuW6l+WMheWQjScsICgpID0+IG9rKFIoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXN0b3JlLXYnICsgQ1VSX1ZFUiArICcuemlwJykpKTsKdCgnU1RPUkUg5pys5Zyw5YyF5ZCNJywgKCkgPT4gb2soUignU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItdicgKyBDVVJfVkVSICsgJy56aXAnKSkpOwp0KCdDSEFOR0VMT0cgdjEuOS4xMTUg5ZyoIHYxLjkuMTE0IOS5i+WJjScsICgpID0+IHsgY29uc3QgYyA9IFIoJ0NIQU5HRUxPRy5tZCcpOyBvayhjLmluZGV4T2YoJyMjIHYnICsgQ1VSX1ZFUikgPj0gMCAmJiBjLmluZGV4T2YoJyMjIHYxLjkuMTE1JykgPCBjLmluZGV4T2YoJyMjIHYxLjkuMTE0JykpOyB9KTsKCi8vIC0tLS0g5L+u5aSN5pys5L2TIC0tLS0KY29uc3QgYXJ0ID0gUignc3JjL2FydGljbGUtaW1wb3J0LmpzJyk7CnQoJ+mdouadv+WIm+W7uuWQjuaYvuW8j+WIneWni+WMliBpbmxpbmUgZGlzcGxheTpub25lJywgKCkgPT4gewogIGNvbnN0IGkgPSBhcnQuaW5kZXhPZigicGFuZWwuc3R5bGUuZGlzcGxheSA9ICdub25lJzsiKTsKICBvayhpID49IDAsICfnvLrlsJHliJ3lp4vljJbooYwnKTsKICBjb25zdCBqID0gYXJ0LmluZGV4T2YoImJ0bi5hZGRFdmVudExpc3RlbmVyKCdjbGljayciKTsKICBvayhqID4gaSwgJ+WIneWni+WMluW/hemhu+WcqOeCueWHu+WkhOeQhuWZqOazqOWGjOS5i+WJjScpOwp9KTsKdCgn5byA5YWz6YC76L6R5L+d5oyB5LiJ5YWD57+76L2sJywgKCkgPT4gb2soYXJ0LmluY2x1ZGVzKCJwYW5lbC5zdHlsZS5kaXNwbGF5ID09PSAnbm9uZScgPyAnYmxvY2snIDogJ25vbmUnIiksICflvIDlhbPooajovr7lvI/lj5jkuoYnKSk7CgovLyAtLS0tIOihjOS4uuaooeaLn++8muWkjeWIu+W8gOWFs+mAu+i+ke+8jOmqjOivgeesrOS4gOasoeeCueWHu+WNs+aJk+W8gCAtLS0tCmZ1bmN0aW9uIG1ha2VQYW5lbChpbml0aWFsSW5saW5lKSB7IHJldHVybiB7IHN0eWxlOiB7IGRpc3BsYXk6IGluaXRpYWxJbmxpbmUgfSB9OyB9CmZ1bmN0aW9uIGNsaWNrKHBhbmVsKSB7IHBhbmVsLnN0eWxlLmRpc3BsYXkgPSBwYW5lbC5zdHlsZS5kaXNwbGF5ID09PSAnbm9uZScgPyAnYmxvY2snIDogJ25vbmUnOyB9CnQoJ+aXp+ihjOS4uuWkjeeOsO+8mmlubGluZSDliJ3lp4vnqbrkuLLml7bnrKzkuIDmrKHngrnlh7vku43mmK8gbm9uZe+8iGJ1ZyDmnKzkvZPvvIknLCAoKSA9PiB7CiAgY29uc3QgcCA9IG1ha2VQYW5lbCgnJyk7CiAgY2xpY2socCk7CiAgb2socC5zdHlsZS5kaXNwbGF5ID09PSAnbm9uZScsICfnrKzkuIDmrKHngrnlh7vlkI7lupTku43pmpDol4/vvIzlpI3njrAgYnVnJyk7CiAgY2xpY2socCk7CiAgb2socC5zdHlsZS5kaXNwbGF5ID09PSAnYmxvY2snLCAn56ys5LqM5qyh5omN5omT5byAJyk7Cn0pOwp0KCfmlrDooYzkuLrvvJppbmxpbmUg5Yid5aeLIG5vbmUg5pe256ys5LiA5qyh54K55Ye75Y2zIGJsb2NrJywgKCkgPT4gewogIGNvbnN0IHAgPSBtYWtlUGFuZWwoJ25vbmUnKTsKICBjbGljayhwKTsKICBvayhwLnN0eWxlLmRpc3BsYXkgPT09ICdibG9jaycsICfnrKzkuIDmrKHngrnlh7vlupTmiZPlvIAnKTsKICBjbGljayhwKTsKICBvayhwLnN0eWxlLmRpc3BsYXkgPT09ICdub25lJywgJ+esrOS6jOasoeeCueWHu+W6lOWFs+mXrScpOwp9KTsKCmNvbnNvbGUubG9nKCdcbue7k+aenDogJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+'use strict';
+/* v1.9.115 回归：导入面板第一次点击没反应
+ * 真机反馈：点「📥 导入文章」第一次没反应、第二次才弹出。
+ * 根因：#xam-art-panel 的 display:none 只在样式表里，inline style 初始为 ''，
+ * 开关逻辑 `panel.style.display === 'none' ? 'block' : 'none'` 读的是 inline 值：
+ * 第一次点击 '' !== 'none' → 写回 'none'（无变化），第二次才翻成 'block'。
+ * 修复：buildUi 里 appendChild(panel) 后显式 panel.style.display = 'none'。 */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
+
+console.log('v1.9.115 面板开关初始化');
+
+// ---- 版本六处同步 ----
+const mf = JSON.parse(R('manifest.json'));
+t('manifest 版本 1.9.115', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.115 在 v1.9.114 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.115') < c.indexOf('## v1.9.114')); });
+
+// ---- 修复本体 ----
+const art = R('src/article-import.js');
+t('面板创建后显式初始化 inline display:none', () => {
+  const i = art.indexOf("panel.style.display = 'none';");
+  ok(i >= 0, '缺少初始化行');
+  const j = art.indexOf("btn.addEventListener('click'");
+  ok(j > i, '初始化必须在点击处理器注册之前');
+});
+t('开关逻辑保持三元翻转', () => ok(art.includes("panel.style.display === 'none' ? 'block' : 'none'"), '开关表达式变了'));
+
+// ---- 行为模拟：复刻开关逻辑，验证第一次点击即打开 ----
+function makePanel(initialInline) { return { style: { display: initialInline } }; }
+function click(panel) { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; }
+t('旧行为复现：inline 初始空串时第一次点击仍是 none（bug 本体）', () => {
+  const p = makePanel('');
+  click(p);
+  ok(p.style.display === 'none', '第一次点击后应仍隐藏，复现 bug');
+  click(p);
+  ok(p.style.display === 'block', '第二次才打开');
+});
+t('新行为：inline 初始 none 时第一次点击即 block', () => {
+  const p = makePanel('none');
+  click(p);
+  ok(p.style.display === 'block', '第一次点击应打开');
+  click(p);
+  ok(p.style.display === 'none', '第二次点击应关闭');
+});
+
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

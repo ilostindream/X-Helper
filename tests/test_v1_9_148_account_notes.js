@@ -1,1 +1,51 @@
-LyogdjEuOS4xNDgg6LSm5Y+35aSH5rOo5L+u5aSN5Zue5b2SCiAqIOagueWboO+8muWkh+azqOWPquaMguaOqOaWhyBhcnRpY2xlIOS4lOaOkuWcqOiHquWKqOW+veagh+S5i+WQju+8iOWQjeWtl+ihjOaLpeaMpOiiqyBvdmVyZmxvdyDoo4HmjonvvInvvIwKICog5Li76aG15aS06YOoL1VzZXJDZWxsIOS4jea4suafk++8m+aXp+WvvOWFpeeahCAnQEhhbmRsZScv57qv5a2X56ym5Liy5aSH5rOo5LiO5bCP5YaZIHt0LGN9IOafpeihqOWvueS4jeS4iuOAggogKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChmKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIGYpLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IG9rID0gKGMsIG0pID0+IHsgaWYgKGMpIHsgcGFzcysrOyB9IGVsc2UgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbSk7IH0gfTsKCmNvbnN0IGNvbnRlbnQgPSByZWFkKCdzcmMvY29udGVudC5qcycpOwpjb25zdCBvcHRpb25zID0gcmVhZCgnc3JjL29wdGlvbnMuanMnKTsKY29uc3QgbWFuaWZlc3QgPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7Cm9rKC9eMVwuOVwuXGQrJC8udGVzdChtYW5pZmVzdC52ZXJzaW9uKSwgJ21hbmlmZXN0IOeJiOacrOagvOW8jycpOwoKLy8gbm9ybWFsaXplTm90ZXMg6KGM5Li677ya5oq95Ye95pWw5a6e5rWLCmNvbnN0IHNlZyA9IGNvbnRlbnQuc2xpY2UoY29udGVudC5pbmRleE9mKCdmdW5jdGlvbiBub3JtYWxpemVOb3RlcycpLCBjb250ZW50LmluZGV4T2YoJ2xldCBtZXRhU2F2ZVRpbWVyJykpOwpjb25zdCBub3JtYWxpemVOb3RlcyA9IGV2YWwoJygnICsgc2VnLnJlcGxhY2UoJ2Z1bmN0aW9uIG5vcm1hbGl6ZU5vdGVzJywgJ2Z1bmN0aW9uJykgKyAnKScpOwpjb25zdCBub3JtID0gbm9ybWFsaXplTm90ZXMoewogICdAQ2hhaW5lUGljJzogeyB0OiAn5aSn6IOh5a2QJywgYzogJyM3YjYxZmYnIH0sCiAgYWxpY2U6ICfph4/ljJblpKfkvawnLAogIEJPQjogeyB0ZXh0OiAn5pen5qC85byPJywgYzogJ3JlZCcgfSwKICBlbXB0eTogeyB0OiAnICAnIH0sCiAganVuazogNDIsCn0pOwpvayhub3JtLmNoYWluZXBpYyAmJiBub3JtLmNoYWluZXBpYy50ID09PSAn5aSn6IOh5a2QJyAmJiBub3JtLmNoYWluZXBpYy5jID09PSAnIzdiNjFmZicsICdA5aSn5bCP5YaZ6ZSu5b2S5LiA5Yiw5bCP5YaZIGNoYWluZXBpYycpOwpvayhub3JtLmFsaWNlICYmIG5vcm0uYWxpY2UudCA9PT0gJ+mHj+WMluWkp+S9rCcsICfnuq/lrZfnrKbkuLLml6flgLzlvZLkuIDkuLoge3QsY30nKTsKb2sobm9ybS5ib2IgJiYgbm9ybS5ib2IudCA9PT0gJ+aXp+agvOW8jycgJiYgbm9ybS5ib2IuYyA9PT0gJyMxZDliZjAnLCAndGV4dCDlrZfmrrXkuI7pnZ7ms5XpopzoibLlhZzlupUnKTsKb2soIW5vcm0uZW1wdHkgJiYgIW5vcm0uanVuaywgJ+epui/lnoPlnL7mnaHnm67kuKLlvIMnKTsKb2soT2JqZWN0LmtleXMobm9ybWFsaXplTm90ZXMobnVsbCkpLmxlbmd0aCA9PT0gMCwgJ251bGwg6L6T5YWl6L+U5Zue56m65a+56LGhJyk7CgovLyDliqDovb3kuI7lj5jmm7Tpg73otbDlvZLkuIAKb2soY29udGVudC5pbmNsdWRlcygnbm90ZXM6IG5vcm1hbGl6ZU5vdGVzKG52Lm5vdGVzKScpLCAnc3RvcmFnZSBvbkNoYW5nZWQg5b2S5LiA5aSH5rOoJyk7Cm9rKGNvbnRlbnQuaW5jbHVkZXMoJ25vdGVzOiBub3JtYWxpemVOb3RlcyhtLm5vdGVzKScpLCAn6aaW5bGP5Yqg6L295b2S5LiA5aSH5rOoJyk7Cm9rKG9wdGlvbnMuaW5jbHVkZXMoJ21ldGFOb3RlcyA9IG5vcm1hbGl6ZU5vdGVzKG0ubm90ZXMpJyksICforr7nva7pobXliqDovb3lvZLkuIDlpIfms6gnKTsKCi8vIOa4suafk+S8mOWFiOe6p+S4juWuv+S4u+imhueblgpjb25zdCBub3RlU2VnID0gY29udGVudC5zbGljZShjb250ZW50LmluZGV4T2YoJ2Z1bmN0aW9uIG5vdGVNYXJrZXInKSwgY29udGVudC5pbmRleE9mKCcvLyDikaEg5rWB6YCf5YuL56ugJykpOwpvayhub3RlU2VnLmluY2x1ZGVzKCJ1bi5xdWVyeVNlbGVjdG9yKCcueGFtLWJhZGdlLCAueGFtLXJlbCwgLnhhbWZsLWJhZGdlJykiKSAmJiBub3RlU2VnLmluY2x1ZGVzKCdpbnNlcnRCZWZvcmUoZWwsIGZpcnN0QmFkZ2UpJyksCiAgJ+Wkh+azqOaPkuWIsOiHquWKqOW+veagh+S5i+WJje+8jOS4jeiiq+WQjeWtl+ihjOijgeaOiScpOwpvayhub3RlU2VnLmluY2x1ZGVzKCdbZGF0YS10ZXN0aWQ9IlVzZXJOYW1lIl0nKSwgJ+S4u+mhteWktOmDqCBVc2VyTmFtZSDlrr/kuLsnKTsKb2soY29udGVudC5pbmNsdWRlcygnZnVuY3Rpb24gZGVjb3JhdGVOb3RlSG9zdHMoKScpICYmIGNvbnRlbnQuaW5jbHVkZXMoJ1tkYXRhLXRlc3RpZD0iVXNlckNlbGwiXScpLAogICfkuLvpobUvVXNlckNlbGwg5aSH5rOo5riy5p+TIGRlY29yYXRlTm90ZUhvc3RzJyk7Cm9rKGNvbnRlbnQuaW5jbHVkZXMoJ2RlY29yYXRlTm90ZUhvc3RzKCk7JyksICdzY2FuIOiwg+eUqCBkZWNvcmF0ZU5vdGVIb3N0cycpOwpvayghY29udGVudC5pbmNsdWRlcygiaWYgKCF1bikgY29udGludWU7XG4gICAgICAgICAgYmFkZ2UiKSwgJ1VzZXItTmFtZSDnvLrlpLHkuI3lho3mlbTmnaHot7Pov4fmiavmj48nKTsKb2sobm90ZVNlZy5pbmNsdWRlcygnZWwuZGF0YXNldC54YW1Pd25lZCcpLCAn5aSH5rOo5bimIG93bmVkIOagh+iusOmYsuinguWvn+WZqOiHqua/gCcpOwoKY29uc29sZS5sb2coJ3YxLjkuMTQ4IOi0puWPt+Wkh+azqDogJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+/* v1.9.148 账号备注修复回归
+ * 根因：备注只挂推文 article 且排在自动徽标之后（名字行拥挤被 overflow 裁掉），
+ * 主页头部/UserCell 不渲染；旧导入的 '@Handle'/纯字符串备注与小写 {t,c} 查表对不上。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('  ✗ ' + m); } };
+
+const content = read('src/content.js');
+const options = read('src/options.js');
+const manifest = JSON.parse(read('manifest.json'));
+ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式');
+
+// normalizeNotes 行为：抽函数实测
+const seg = content.slice(content.indexOf('function normalizeNotes'), content.indexOf('let metaSaveTimer'));
+const normalizeNotes = eval('(' + seg.replace('function normalizeNotes', 'function') + ')');
+const norm = normalizeNotes({
+  '@ChainePic': { t: '大胡子', c: '#7b61ff' },
+  alice: '量化大佬',
+  BOB: { text: '旧格式', c: 'red' },
+  empty: { t: '  ' },
+  junk: 42,
+});
+ok(norm.chainepic && norm.chainepic.t === '大胡子' && norm.chainepic.c === '#7b61ff', '@大小写键归一到小写 chainepic');
+ok(norm.alice && norm.alice.t === '量化大佬', '纯字符串旧值归一为 {t,c}');
+ok(norm.bob && norm.bob.t === '旧格式' && norm.bob.c === '#1d9bf0', 'text 字段与非法颜色兜底');
+ok(!norm.empty && !norm.junk, '空/垃圾条目丢弃');
+ok(Object.keys(normalizeNotes(null)).length === 0, 'null 输入返回空对象');
+
+// 加载与变更都走归一
+ok(content.includes('notes: normalizeNotes(nv.notes)'), 'storage onChanged 归一备注');
+ok(content.includes('notes: normalizeNotes(m.notes)'), '首屏加载归一备注');
+ok(options.includes('metaNotes = normalizeNotes(m.notes)'), '设置页加载归一备注');
+
+// 渲染优先级与宿主覆盖
+const noteSeg = content.slice(content.indexOf('function noteMarker'), content.indexOf('// ② 流速勋章'));
+ok(noteSeg.includes("un.querySelector('.xam-badge, .xam-rel, .xamfl-badge')") && noteSeg.includes('insertBefore(el, firstBadge)'),
+  '备注插到自动徽标之前，不被名字行裁掉');
+ok(noteSeg.includes('[data-testid="UserName"]'), '主页头部 UserName 宿主');
+ok(content.includes('function decorateNoteHosts()') && content.includes('[data-testid="UserCell"]'),
+  '主页/UserCell 备注渲染 decorateNoteHosts');
+ok(content.includes('decorateNoteHosts();'), 'scan 调用 decorateNoteHosts');
+ok(!content.includes("if (!un) continue;\n          badge"), 'User-Name 缺失不再整条跳过扫描');
+ok(noteSeg.includes('el.dataset.xamOwned'), '备注带 owned 标记防观察器自激');
+
+console.log('v1.9.148 账号备注: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

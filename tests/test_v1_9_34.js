@@ -1,1 +1,56 @@
-LyogdjEuOS4zNCDlm57lvZLmtYvor5XvvJrmtYHpgJ/li4vnq6DvvIgueGFtLWhlYXTvvInmvI/mmL7kv67lpI0KICogIOKRoCBoZWF0TWFya2VyIOWcqCBtZXRhLmhlYXRbaWRdIOe8uuaVsOaNruaXtu+8jOS7jiBET00g5YWc5bqV77yIcmFua0RhdGFGb3JBcnRpY2xl77yJCiAqICDikaEgcmFua0RhdGFGb3JBcnRpY2xlIOeahCBhcnRpY2xlIOWuiOWNq+aUueS4uiBhcnQuY2xvc2VzdCguLi4p77yM5L+u5aSN5L+h5oGv5rWB6YeMCiAqICAgICBET00g5YWc5bqV5oGS6L+U5ZueIG51bGwg55qE5aSx5pWI5YaZ5rOV77yIYXJ0LnBhcmVudEVsZW1lbnQuY2xvc2VzdCDlr7kgYXJ0aWNsZSDmnKzouqvml6DmlYjvvIkKICog6LeR5rOV77yabm9kZSB0ZXN0cy90ZXN0X3YxXzlfMzQuanMKICovCid1c2Ugc3RyaWN0JzsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBDVVJfVkVSID0gSlNPTi5wYXJzZShyZXF1aXJlKCdmcycpLnJlYWRGaWxlU3luYyhyZXF1aXJlKCdwYXRoJykuam9pbihfX2Rpcm5hbWUsICcuLicsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpLnZlcnNpb247IC8vIOW9k+WJjeeJiOacrOWKqOaAgeivuyBtYW5pZmVzdO+8jOWNh+eJiOS4jeaUuea1i+ivlQpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKCmNvbnN0IHJvb3QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgY29udGVudCA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgJ3NyYy9jb250ZW50LmpzJyksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKY29uc3QgbWFuaWZlc3QgPSBKU09OLnBhcnNlKGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgJ21hbmlmZXN0Lmpzb24nKSwgJ3V0ZjgnKSk7CmNvbnN0IHBvcHVwSnMgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsICdzcmMvcG9wdXAuanMnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwoKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKY29uc3QgcXVldWUgPSBbXTsKbGV0IHJ1bm5pbmcgPSBmYWxzZTsKZnVuY3Rpb24gdChuYW1lLCBmbikgewogIHF1ZXVlLnB1c2goW25hbWUsIGZuXSk7CiAgaWYgKCFydW5uaW5nKSB7IHJ1bm5pbmcgPSB0cnVlOyBydW5RdWV1ZSgpOyB9Cn0KZnVuY3Rpb24gcnVuUXVldWUoKSB7CiAgaWYgKCFxdWV1ZS5sZW5ndGgpIHsKICAgIGNvbnNvbGUubG9nKCdcbuWQiOiuoe+8micgKyBwYXNzICsgJyDpgJrov4fvvIwnICsgZmFpbCArICcg5aSx6LSlJyk7CiAgICBpZiAoZmFpbCkgcHJvY2Vzcy5leGl0Q29kZSA9IDE7CiAgICByZXR1cm47CiAgfQogIGNvbnN0IFtuYW1lLCBmbl0gPSBxdWV1ZS5zaGlmdCgpOwogIFByb21pc2UucmVzb2x2ZSgpLnRoZW4oKCkgPT4gZm4oKSkudGhlbigoKSA9PiB7CiAgICBwYXNzKys7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IHJ1blF1ZXVlKCk7CiAgfSkuY2F0Y2goKGUpID0+IHsKICAgIGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJ1xuICAgICcgKyAoZSAmJiBlLm1lc3NhZ2UpKTsgcnVuUXVldWUoKTsKICB9KTsKfQoKdCgnaGVhdE1hcmtlcu+8mm1ldGEuaGVhdCDnvLrmlbDmja7ml7blupTotbAgRE9NIOWFnOW6lSByYW5rRGF0YUZvckFydGljbGUnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoJ3JhbmtEYXRhRm9yQXJ0aWNsZShhcnQsIGlkS2V5KScpLAogICAgJ2hlYXRNYXJrZXIg5pyq6LCD55SoIHJhbmtEYXRhRm9yQXJ0aWNsZSDlgZogRE9NIOWFnOW6le+8jOS4quWIq+aOqOaWh+S8mua8j+aYvuWLi+eroCcpOwogIC8vIOWFnOW6leaIkOeri+eahOWJjeaPkO+8mnJhbmtEYXRhRm9yQXJ0aWNsZSDog73lr7njgIxhcnRpY2xlIOacrOi6q+OAjeeUn+aViO+8iOWuiOWNq+S/ruWkje+8iQogIGFzc2VydC5vayghY29udGVudC5pbmNsdWRlcygiYXJ0LnBhcmVudEVsZW1lbnQuY2xvc2VzdCgnYXJ0aWNsZVtkYXRhLXRlc3RpZD1cInR3ZWV0XCJdJykiKSwKICAgICdyYW5rRGF0YUZvckFydGljbGUg5LuN55So5aSx5pWI55qEIGFydC5wYXJlbnRFbGVtZW50LmNsb3Nlc3Qg5a6I5Y2r77yMRE9NIOWFnOW6leWcqOS/oeaBr+a1geaXoOaViCcpOwogIGFzc2VydC5vayhjb250ZW50LmluY2x1ZGVzKCJhcnQuY2xvc2VzdCgnYXJ0aWNsZVtkYXRhLXRlc3RpZD1cInR3ZWV0XCJdJykiKSwKICAgICdyYW5rRGF0YUZvckFydGljbGUg5bqU5pS55Li6IGFydC5jbG9zZXN0IOWuiOWNq++8jOaOpeWPlyBhcnRpY2xlIOacrOi6qycpOwp9KTsKCnQoJ+eJiOacrO+8mm1hbmlmZXN0IOS4jiBwb3B1cCBDSEFOR0VMT0cg5LiA6Ie077yM5LiU5ZCrIHYxLjkuMzQg5Y6G5Y+y5p2h55uuJywgKCkgPT4gewogIC8vIOWKqOaAgeaWreiogO+8muWNh+eJiOacrOaXtuaXoOmcgOWGjemAkOS4quaUueWOhuWPsua1i+ivlQogIGFzc2VydC5vaygvXjFcLjlcLlxkKyQvLnRlc3QobWFuaWZlc3QudmVyc2lvbiksICdtYW5pZmVzdCDniYjmnKzmoLzlvI/lvILluLgnKTsKICBhc3NlcnQub2socG9wdXBKcy5pbmNsdWRlcygiJ3YiICsgbWFuaWZlc3QudmVyc2lvbiArICInIiksICdDSEFOR0VMT0cg57y65b2T5YmN54mI5pys5p2h55uuJyk7CiAgYXNzZXJ0Lm9rKHBvcHVwSnMuaW5jbHVkZXMoIid2IiArIENVUl9WRVIgKyAiJyIpLCAncG9wdXAgQ0hBTkdFTE9HIOe8uiB2MS45LjM0Jyk7Cn0pOwovLyDpmJ/liJfnlLEgdCgpIOmmluasoeiwg+eUqOiHquWQr+WKqOW5tuS4suihjOaOkuepuu+8m+aWh+S7tuacq+WwvuS4jeWPr+WGjeiwgyBydW5RdWV1ZSgp77yMCi8vIOWQpuWImeS4pOadoemTvuW5tuihjOa2iOi0ueWQjOS4gOmYn+WIl++8jOS8muaJk+WNsOS4pOasoeOAjOWQiOiuoeOAjeS4lOaWreiogOe7n+iuoeiiq+WIhuaRigo=
+/* v1.9.34 回归测试：流速勋章（.xam-heat）漏显修复
+ *  ① heatMarker 在 meta.heat[id] 缺数据时，从 DOM 兜底（rankDataForArticle）
+ *  ② rankDataForArticle 的 article 守卫改为 art.closest(...)，修复信息流里
+ *     DOM 兜底恒返回 null 的失效写法（art.parentElement.closest 对 article 本身无效）
+ * 跑法：node tests/test_v1_9_34.js
+ */
+'use strict';
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const assert = require('assert');
+
+const root = path.join(__dirname, '..');
+const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const popupJs = fs.readFileSync(path.join(root, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
+
+let pass = 0, fail = 0;
+const queue = [];
+let running = false;
+function t(name, fn) {
+  queue.push([name, fn]);
+  if (!running) { running = true; runQueue(); }
+}
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  Promise.resolve().then(() => fn()).then(() => {
+    pass++; console.log('  ✓ ' + name); runQueue();
+  }).catch((e) => {
+    fail++; console.log('  ✗ ' + name + '\n    ' + (e && e.message)); runQueue();
+  });
+}
+
+t('heatMarker：meta.heat 缺数据时应走 DOM 兜底 rankDataForArticle', () => {
+  assert.ok(content.includes('rankDataForArticle(art, idKey)'),
+    'heatMarker 未调用 rankDataForArticle 做 DOM 兜底，个别推文会漏显勋章');
+  // 兜底成立的前提：rankDataForArticle 能对「article 本身」生效（守卫修复）
+  assert.ok(!content.includes("art.parentElement.closest('article[data-testid=\"tweet\"]')"),
+    'rankDataForArticle 仍用失效的 art.parentElement.closest 守卫，DOM 兜底在信息流无效');
+  assert.ok(content.includes("art.closest('article[data-testid=\"tweet\"]')"),
+    'rankDataForArticle 应改为 art.closest 守卫，接受 article 本身');
+});
+
+t('版本：manifest 与 popup CHANGELOG 一致，且含 v1.9.34 历史条目', () => {
+  // 动态断言：升版本时无需再逐个改历史测试
+  assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
+  assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'popup CHANGELOG 缺 v1.9.34');
+});
+// 队列由 t() 首次调用自启动并串行排空；文件末尾不可再调 runQueue()，
+// 否则两条链并行消费同一队列，会打印两次「合计」且断言统计被分摊

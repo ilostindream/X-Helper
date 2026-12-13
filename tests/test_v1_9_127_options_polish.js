@@ -1,1 +1,57 @@
-Ly8gdjEuOS4xMjcg5Zue5b2S77ya6K6+572u6aG156ys5LqM6L2u5omT56Oo77yIaW1wZWNjYWJsZSBjcmFmdC1mbG9vciArIFZlcmNlbCDnlYzpnaLop4TojIPlpI3lrqHvvIkKLy8g6ZKJ5L2P77ya5Y2h54mH5Y675o6J5LiA5L6n6Imy5p2h44CB5omL6aOO55C06ZSu55uY5Y+v6L6+44CB5YWo5bGA54Sm54K5546v44CB5YeP5Yqo5pWI44CB6ZSa54K55YGP56e744CB5pWw5a2X562J5a6944CBCi8vIOS/neWtmOaPkOekuiBhcmlhLWxpdmXjgIHmkJzntKLmoYYgYXJpYS1sYWJlbOOAguWFs+ezu+aJi+W4kOeKtuaAgemdouadv+eahOW3puS+p+iJsuadoeaYryB2MS45LjEwMyDml6Llrprorr7orqHvvIzkuI3lnKjmraTliJfjgIIKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKCmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgY3NzID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL29wdGlvbnMuY3NzJyksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKY29uc3QgaHRtbCA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9vcHRpb25zLmh0bWwnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBqcyA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9vcHRpb25zLmpzJyksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIG9rICAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIEZBSUwgJyArIG5hbWUgKyAnIDo6ICcgKyBlLm1lc3NhZ2UpOyB9Cn0KCmNvbnNvbGUubG9nKCdcbj09IOiuvue9rumhteaJk+ejqOS4jeWPmOmHjyA9PScpOwp0KCfljaHniYfljrvmjonlt6bkvqfok53mnaHvvIzmlLnovbvlvbHvvIjnirbmgIHpnaLmnb/oibLmnaHkv53nlZnvvIknLCAoKSA9PiB7CiAgY29uc3QgYSA9IGNzcy5pbmRleE9mKCcuY2FyZCB7Jyk7CiAgY29uc3Qgc2VnID0gY3NzLnNsaWNlKGEsIGNzcy5pbmRleE9mKCd9JywgYSkpOwogIGFzc2VydC5vayghc2VnLmluY2x1ZGVzKCdib3JkZXItbGVmdCcpLCAnLmNhcmQg6L+Y5pyJ5bem5L6n6Imy5p2hJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnYm94LXNoYWRvdycpLCAnLmNhcmQg57y66L275b2x6KGl5YG/Jyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnYm9yZGVyLWxlZnQ6NHB4IHNvbGlkIHZhcigtLXN0LWFjY2VudCknKSwgJ+eKtuaAgemdouadv+aXouWumuiJsuadoeiiq+ivr+WIoCcpOwp9KTsKdCgn5YWo5bGA54Sm54K5546vICsgY2hpcCDnhKbngrnnjq8gKyDpgInljLov5YWJ5qCHL+a7muWKqOadoScsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCc6Zm9jdXMtdmlzaWJsZSB7IG91dGxpbmU6IDJweCBzb2xpZCByZ2JhKDI5LDE1NSwyNDAsLjU1KTsnKSwgJ+e8uuWFqOWxgOeEpueCueeOrycpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy5jaGlwOmZvY3VzLXdpdGhpbicpLCAnY2hpcCDnvLrnhKbngrnnjq8nKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCc6OnNlbGVjdGlvbiB7IGJhY2tncm91bmQ6IHJnYmEoMjksMTU1LDI0MCwuMjUpOyB9JyksICfnvLrpgInljLroibInKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdjYXJldC1jb2xvcjogdmFyKC0tYmx1ZSknKSwgJ+e8uuWFieagh+iJsicpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ3Njcm9sbGJhci1jb2xvcjogI2MzY2NkNCcpLCAn57y65rua5Yqo5p2h552A6ImyJyk7Cn0pOwp0KCflh4/liqjmlYggKyDplJrngrnlgY/np7sgKyDmlbDlrZfnrYnlrr0nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnQG1lZGlhIChwcmVmZXJzLXJlZHVjZWQtbW90aW9uOiByZWR1Y2UpJyksICfnvLrlh4/liqjmlYgnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcuZ3JvdXAgeyBzY3JvbGwtbWFyZ2luLXRvcDogODRweDsgfScpLCAn57y66ZSa54K55YGP56e7Jyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnb3V0cHV0IHsgY29sb3I6IHZhcigtLWJsdWUtZCk7IGZvbnQtd2VpZ2h0OiA2MDA7IGZvbnQtdmFyaWFudC1udW1lcmljOiB0YWJ1bGFyLW51bXM7IH0nKSwgJ+ivu+aVsOacquetieWuvScpOwp9KTsKdCgn5omL6aOO55C06ZSu55uY5Y+v6L6+77yadGFiaW5kZXgvcm9sZS9hcmlhLWV4cGFuZGVkICsgRW50ZXIv56m65qC8JywgKCkgPT4gewogIGNvbnN0IGEgPSBqcy5pbmRleE9mKCfljaHniYfmiYvpo47nkLTvvJrngrnlh7vmoIfpopjlsZXlvIAnKTsKICBjb25zdCBzZWcgPSBqcy5zbGljZShhLCBhICsgMTUwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnaGQudGFiSW5kZXggPSAwJyksICfmoIfpopjmsqHov5sgVGFiIOW6jycpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoInNldEF0dHJpYnV0ZSgncm9sZScsICdidXR0b24nKSIpLCAn57y6IHJvbGUnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCJzZXRBdHRyaWJ1dGUoJ2FyaWEtZXhwYW5kZWQnIiksICfnvLogYXJpYS1leHBhbmRlZCcpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoImUua2V5ID09PSAnRW50ZXInIHx8IGUua2V5ID09PSAnICciKSwgJ+e8uumUruebmOWIh+aNoicpOwp9KTsKdCgn5peg6Zqc56KN5qCH5rOo77ya5L+d5a2Y5o+Q56S6IGFyaWEtbGl2ZeOAgeaQnOe0ouahhiBhcmlhLWxhYmVsJywgKCkgPT4gewogIGFzc2VydC5vayhodG1sLmluY2x1ZGVzKCdpZD0ic2F2ZUhpbnQiIGNsYXNzPSJzYXZlLWhpbnQiIGFyaWEtbGl2ZT0icG9saXRlIicpLCAnc2F2ZUhpbnQg57y6IGFyaWEtbGl2ZScpOwogIGFzc2VydC5vayhodG1sLmluY2x1ZGVzKCdpZD0iZ2xvYmFsU2VhcmNoIiBwbGFjZWhvbGRlcj0i5pCc57Si5YWo6YOo6K6+572u4oCmIiBhdXRvY29tcGxldGU9Im9mZiIgYXJpYS1sYWJlbD0i5pCc57Si5YWo6YOo6K6+572uIicpLCAn5pCc57Si5qGG57y6IGFyaWEtbGFiZWwnKTsKfSk7CnQoJ0FJIOaOpeWPoy/mqKHlnovovpPlhaXooaUgYXV0b2NvbXBsZXRlPW9mZicsICgpID0+IHsKICBhc3NlcnQub2soaHRtbC5pbmNsdWRlcygnaWQ9ImFpQmFzZSIgcGxhY2Vob2xkZXI9Imh0dHBzOi8vYXBpLmRlZXBzZWVrLmNvbSIgc3BlbGxjaGVjaz0iZmFsc2UiIGF1dG9jb21wbGV0ZT0ib2ZmIicpLCAnYWlCYXNlIOe8uiBhdXRvY29tcGxldGUnKTsKICBhc3NlcnQub2soaHRtbC5pbmNsdWRlcygnaWQ9ImFpTW9kZWwiIHBsYWNlaG9sZGVyPSJkZWVwc2Vlay1mbGFzaCIgc3BlbGxjaGVjaz0iZmFsc2UiIGF1dG9jb21wbGV0ZT0ib2ZmIicpLCAnYWlNb2RlbCDnvLogYXV0b2NvbXBsZXRlJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xu57uT5p6c77yaJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+// v1.9.127 回归：设置页第二轮打磨（impeccable craft-floor + Vercel 界面规范复审）
+// 钉住：卡片去掉一侧色条、手风琴键盘可达、全局焦点环、减动效、锚点偏移、数字等宽、
+// 保存提示 aria-live、搜索框 aria-label。关系手帐状态面板的左侧色条是 v1.9.103 既定设计，不在此列。
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const css = fs.readFileSync(path.join(ROOT, 'src/options.css'), 'utf8').replace(/\r\n/g, '\n');
+const html = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8').replace(/\r\n/g, '\n');
+const js = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8').replace(/\r\n/g, '\n');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+
+console.log('\n== 设置页打磨不变量 ==');
+t('卡片去掉左侧蓝条，改轻影（状态面板色条保留）', () => {
+  const a = css.indexOf('.card {');
+  const seg = css.slice(a, css.indexOf('}', a));
+  assert.ok(!seg.includes('border-left'), '.card 还有左侧色条');
+  assert.ok(seg.includes('box-shadow'), '.card 缺轻影补偿');
+  assert.ok(css.includes('border-left:4px solid var(--st-accent)'), '状态面板既定色条被误删');
+});
+t('全局焦点环 + chip 焦点环 + 选区/光标/滚动条', () => {
+  assert.ok(css.includes(':focus-visible { outline: 2px solid rgba(29,155,240,.55);'), '缺全局焦点环');
+  assert.ok(css.includes('.chip:focus-within'), 'chip 缺焦点环');
+  assert.ok(css.includes('::selection { background: rgba(29,155,240,.25); }'), '缺选区色');
+  assert.ok(css.includes('caret-color: var(--blue)'), '缺光标色');
+  assert.ok(css.includes('scrollbar-color: #c3ccd4'), '缺滚动条着色');
+});
+t('减动效 + 锚点偏移 + 数字等宽', () => {
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), '缺减动效');
+  assert.ok(css.includes('.group { scroll-margin-top: 84px; }'), '缺锚点偏移');
+  assert.ok(css.includes('output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-nums; }'), '读数未等宽');
+});
+t('手风琴键盘可达：tabindex/role/aria-expanded + Enter/空格', () => {
+  const a = js.indexOf('卡片手风琴：点击标题展开');
+  const seg = js.slice(a, a + 1500);
+  assert.ok(seg.includes('hd.tabIndex = 0'), '标题没进 Tab 序');
+  assert.ok(seg.includes("setAttribute('role', 'button')"), '缺 role');
+  assert.ok(seg.includes("setAttribute('aria-expanded'"), '缺 aria-expanded');
+  assert.ok(seg.includes("e.key === 'Enter' || e.key === ' '"), '缺键盘切换');
+});
+t('无障碍标注：保存提示 aria-live、搜索框 aria-label', () => {
+  assert.ok(html.includes('id="saveHint" class="save-hint" aria-live="polite"'), 'saveHint 缺 aria-live');
+  assert.ok(html.includes('id="globalSearch" placeholder="搜索全部设置…" autocomplete="off" aria-label="搜索全部设置"'), '搜索框缺 aria-label');
+});
+t('AI 接口/模型输入补 autocomplete=off', () => {
+  assert.ok(html.includes('id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off"'), 'aiBase 缺 autocomplete');
+  assert.ok(html.includes('id="aiModel" placeholder="deepseek-flash" spellcheck="false" autocomplete="off"'), 'aiModel 缺 autocomplete');
+});
+
+console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

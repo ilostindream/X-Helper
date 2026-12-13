@@ -1,1 +1,128 @@
-LyogdjEuOS4xNzXvvJrlrozmlbTliY3lj7Dlt6XkvZzlj7DvvIjmiJHnmoQv54Ot54K5L+WvueaghyArIOWwj+eyvueBteaMiemSru+8iSAqLwondXNlIHN0cmljdCc7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgYmFzZSA9IChwKSA9PiBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nLCBwKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMoYmFzZShwKSwgJ3V0ZjgnKTsKbGV0IHBhc3MgPSAwOwpmdW5jdGlvbiBvayhuLCBmKSB7IGYoKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICBvayAtICcgKyBuKTsgfQoKY29uc3QgbWYgPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7Cm9rKCfniYjmnKzkuI4gbWFuaWZlc3Qg5LiA6Ie0JywgKCkgPT4gYXNzZXJ0LnN0cmljdEVxdWFsKG1mLnZlcnNpb24sIEpTT04ucGFyc2UocmVxdWlyZSgnZnMnKS5yZWFkRmlsZVN5bmMocmVxdWlyZSgncGF0aCcpLmpvaW4oX19kaXJuYW1lLCAnLi4nLCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKS52ZXJzaW9uKSk7CgovLyDliqDovb3moLjlv4Pnuq/lh73mlbDlsYIKY29uc3Qgc2FuZGJveCA9IHsgd2luZG93OiB7fSwgY29uc29sZSB9OwpzYW5kYm94LndpbmRvdy5YQU0gPSB7fTsKdm0uY3JlYXRlQ29udGV4dChzYW5kYm94KTsKdm0ucnVuSW5Db250ZXh0KHJlYWQoJ3NyYy93b3JrYmVuY2gtY29yZS5qcycpLCBzYW5kYm94KTsKY29uc3QgQyA9IHNhbmRib3gud2luZG93LlhBTS5Xb3JrYmVuY2hDb3JlOwoKb2soJ+aguOW/gyBBUEkg6b2Q5aSHJywgKCkgPT4gewogIFsnbW9uZXknLCAnY291bnQnLCAnYWdvJywgJ2J1aWxkRWFybmluZ3MnLCAnYnVpbGRSYWRhcicsICdidWlsZFByb2ZpbGUnLCAnYnVpbGRCZW5jaG1hcmtzJywgJ2NhbmRpZGF0ZXNGcm9tQXV0aG9ycyddCiAgICAuZm9yRWFjaCgoaykgPT4gYXNzZXJ0LnN0cmljdEVxdWFsKHR5cGVvZiBDW2tdLCAnZnVuY3Rpb24nLCBrKSk7Cn0pOwoKb2soJ+mHkemineS4juaVsOWtl+agvOW8j+WMlicsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwoQy5tb25leSgzMjEuOTYpLCAnJDMyMS45NicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChDLm1vbmV5KDE2KSwgJyQxNicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChDLmNvdW50KDM0MjAwMCwgJ3poJyksICczNC4y5LiHJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKEMuY291bnQoMzQwMDAsICd6aCcpLCAnMy405LiHJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKEMuY291bnQoMTIzMDAsICdlbicpLCAnMTIuM2snKTsKfSk7Cgpvaygn5pS255uK6IGa5ZCI77ya6K+755yf5a6e57yT5a2Y5a2X5q61JywgKCkgPT4gewogIGNvbnN0IG5vdyA9IERhdGUucGFyc2UoJzIwMjYtMTItMTJUMTI6MDA6MDBaJyk7CiAgY29uc3QgbSA9IEMuYnVpbGRFYXJuaW5ncyh7CiAgICBkYXRhOiB7IGVhcm5Ub3RhbDogMzIxLjk2LCBlYXJuQ3VyVmlld3M6IDM0MDAwLCBlYXJuVmk6IDUwMDAwMCwgZWFyblZmOiA2MDY4IH0sCiAgICBtZXRhOiB7IGRhaWx5OiB7ICcyMDI2LTEyLTExJzogeyBpbXBWOiAzNDAwMCB9IH0sIHBheW91dHM6IFt7IGRhdGU6ICcyMDI2LTExLTIwJywgYW1vdW50OiA2OCB9LCB7IGRhdGU6ICcyMDI2LTEwLTIwJywgYW1vdW50OiAyNTQgfV0sIHVwZGF0ZWRBdDogbm93IH0KICB9LCBub3cpOwogIGFzc2VydC5zdHJpY3RFcXVhbChtLnRvdGFsLCAzMjEuOTYpOwogIGFzc2VydC5zdHJpY3RFcXVhbChtLnBheW91dHMubGVuZ3RoLCAyKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwobS5zZXJpZXMubGVuZ3RoLCAxNCk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG0udmVyaWZpZWRGb2xsb3dlcnMsIDYwNjgpOwogIGFzc2VydC5zdHJpY3RFcXVhbChtLmhhc0RhdGEsIHRydWUpOwp9KTsKCm9rKCfmlLbnm4rogZrlkIjvvJrnqbrmlbDmja7kuI3nvJbpgKAnLCAoKSA9PiB7CiAgY29uc3QgbSA9IEMuYnVpbGRFYXJuaW5ncyh7fSwgRGF0ZS5ub3coKSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG0udG90YWwsIDApOwogIGFzc2VydC5zdHJpY3RFcXVhbChtLmhhc0RhdGEsIGZhbHNlKTsKfSk7Cgpvaygn54Ot54K55rWB6YCf5qac77ya5oyJ5rWB6YCfK+S6kuWKqOaOkuW6j++8jOi/h+a7pOS9jua1j+iniCcsICgpID0+IHsKICBjb25zdCBub3cgPSBEYXRlLnBhcnNlKCcyMDI2LTEyLTEyVDEyOjAwOjAwWicpOwogIGNvbnN0IGl0ZW1zID0gWwogICAgeyBpZDogJzEnLCB0ZXh0OiAnQUkgdG9vbCBsYXVuY2ggdG9kYXknLCB2aWV3czogMTAwMDAsIGxpa2VzOiA1MDAsIGNyZWF0ZWRBdDogbm93IC0gMzYwMDAwMCwgYXV0aG9ySGFuZGxlOiAnYScgfSwKICAgIHsgaWQ6ICcyJywgdGV4dDogJ2Fub3RoZXIgcG9zdCcsIHZpZXdzOiAxMDAsIGxpa2VzOiA1LCBjcmVhdGVkQXQ6IG5vdyAtIDM2MDAwMDAsIGF1dGhvckhhbmRsZTogJ2InIH0sCiAgICB7IGlkOiAnMycsIHRleHQ6ICdBSSB3ZWVrbHkgZGlnZXN0Jywgdmlld3M6IDgwMDAsIGxpa2VzOiA4MDAsIGNyZWF0ZWRBdDogbm93IC0gNzIwMDAwMCwgYXV0aG9ySGFuZGxlOiAnYycgfSwKICBdOwogIGNvbnN0IHIgPSBDLmJ1aWxkUmFkYXIoaXRlbXMsIG5vdywgeyBwcm9maWxlOiB7IGtleXdvcmRzOiBbJ2FpJ10sIGxhbmc6ICdlbicgfSwgbWluVmlld3M6IDUwMCB9KTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoci50b3RhbCwgMik7CiAgYXNzZXJ0Lm9rKHIuaXRlbXNbMF0uaXNIaWdoTWF0Y2gpOwogIGFzc2VydC5vayhyLml0ZW1zWzBdLnZlbG9jaXR5ID4gMCk7Cn0pOwoKb2soJ+S4u+mimOeUu+WDj+S7juiHqui6q+aOqOaWh+aKveWPluWFs+mUruivjScsICgpID0+IHsKICBjb25zdCBwID0gQy5idWlsZFByb2ZpbGUoW3sgdGV4dDogJ0FJIEFJIGNyZWF0b3IgdG9vbHMgZ3Jvd3RoJyB9LCB7IHRleHQ6ICdBSSBjcmVhdG9yIGdyb3d0aCB0aXBzJyB9XSk7CiAgYXNzZXJ0Lm9rKHAua2V5d29yZHMuaW5jbHVkZXMoJ2FpJykpOwogIGFzc2VydC5vayhwLmtleXdvcmRzLmluY2x1ZGVzKCdjcmVhdG9yJykpOwp9KTsKCm9rKCflr7nmoIflvZLkuIDljJYgKyDlgJnpgInmj5Dlj5YnLCAoKSA9PiB7CiAgY29uc3QgYiA9IEMuYnVpbGRCZW5jaG1hcmtzKFt7IGhhbmRsZTogJ0BSb2xhbmQnLCBuYW1lOiAnUm9sYW5kJywgZ3JvdXA6ICdBSeW3peWFtycgfV0sIHsgcm9sYW5kOiBbeyBpZDogJ3gnLCB2aWV3czogNTAwMCwgdGV4dDogJ2hpJyB9XSB9LCBEYXRlLm5vdygpKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYlswXS5oYW5kbGUsICdSb2xhbmQnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYlswXS5wZWFrVmlld3MsIDUwMDApOwogIGNvbnN0IGMgPSBDLmNhbmRpZGF0ZXNGcm9tQXV0aG9ycyh7ICdhbGljZSc6IHsgcG9zdHM6IDUsIGZvbGxvd2VyczogMTAwMCB9LCAnbWUnOiB7IHBvc3RzOiA5IH0gfSwgJ21lJywgOCk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGMubGVuZ3RoLCAxKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoY1swXS5oYW5kbGUsICdhbGljZScpOwp9KTsKCi8vIOe7k+aehOaWreiogApjb25zdCBqcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guanMnKTsKY29uc3QgY3NzID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5jc3MnKTsKY29uc3QgZnJvbnQgPSByZWFkKCdzcmMvYWktc3ByaXRlLWZyb250LmpzJyk7Cgpvaygn5LiJIFRhYiDlt6XkvZzlj7Dnu5PmnoQnLCAoKSA9PiB7CiAgWydkYXRhLXRhYj0ibWUiJywgJ2RhdGEtdGFiPSJob3QiJywgJ2RhdGEtdGFiPSJiZW5jaCInLCAncmVuZGVyTWUnLCAncmVuZGVySG90JywgJ3JlbmRlckJlbmNoJ10uZm9yRWFjaCgoaykgPT4gYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKGspLCBrKSk7Cn0pOwoKb2soJ+Wwj+eyvueBteWPquaYr+mdouadv+S4iueahOS4gOS4quaMiemSricsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2lkPSJ4d2JTY3JpYmUiJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnVy5vcGVuV3JpdGluZycpKTsKICBhc3NlcnQub2soZnJvbnQuaW5jbHVkZXMoJ0cuWEFNLndvcmtiZW5jaC5vcGVuV3JpdGluZyA9IG9wZW5Gcm9tV29ya2JlbmNoJykpOwogIGFzc2VydC5vayhmcm9udC5pbmNsdWRlcygnaGlkZVdyaXRpbmdEb2NrJykpOwp9KTsKCm9rKCfng63ngrnooqvliqjnm5HlkKzml7bpl7Tnur/vvIzpm7bpop3lpJbor7fmsYInLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJjb25zdCBUV0VFVF9TUkMgPSAnX19YQU1fVFdFRVRTX18nIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygiZXYuZGF0YS5zb3VyY2UgIT09IFRXRUVUX1NSQyIpKTsKICBhc3NlcnQub2soIS9mZXRjaFwoLy50ZXN0KGpzKSk7Cn0pOwoKb2soJ+W3peS9nOWPsOazqOWFpSBtYW5pZmVzdCDkuJTpobrluo/mraPnoa4nLCAoKSA9PiB7CiAgY29uc3QgY3MgPSBtZi5jb250ZW50X3NjcmlwdHMuZmluZCgoYykgPT4gKGMuanMgfHwgW10pLmluY2x1ZGVzKCdzcmMvd29ya2JlbmNoLmpzJykpOwogIGFzc2VydC5vayhjcywgJ3dvcmtiZW5jaCBpbmplY3RlZCcpOwogIGNvbnN0IGlkeENvcmUgPSBjcy5qcy5pbmRleE9mKCdzcmMvd29ya2JlbmNoLWNvcmUuanMnKTsKICBjb25zdCBpZHhVSSA9IGNzLmpzLmluZGV4T2YoJ3NyYy93b3JrYmVuY2guanMnKTsKICBjb25zdCBpZHhGcm9udCA9IGNzLmpzLmluZGV4T2YoJ3NyYy9haS1zcHJpdGUtZnJvbnQuanMnKTsKICBhc3NlcnQub2soaWR4Q29yZSA8IGlkeFVJKTsKICBhc3NlcnQub2soaWR4RnJvbnQgPCBpZHhVSSwgJ2Zyb250IGV4cG9zZXMgQVBJIGJlZm9yZSB3b3JrYmVuY2ggYm9vdHMnKTsKICBhc3NlcnQub2soY3MuY3NzLmluY2x1ZGVzKCdzcmMvd29ya2JlbmNoLmNzcycpKTsKfSk7Cgpvaygn5qC35byP5ZCr5rWF6ImyL+a3seiJsi/nqoTlsY8nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1jYXJkeycpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdAbWVkaWEgKHByZWZlcnMtY29sb3Itc2NoZW1lOmRhcmspJykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ0BtZWRpYSAobWF4LXdpZHRoOjUyMHB4KScpKTsKfSk7Cgpvaygn5LiJ6K+t6K+N5p2h6b2Q5aSHJywgKCkgPT4gewogIGNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7CiAgWyfliJvkvZzlt6XkvZzlj7AnLCAn5Yib5L2c6ICF5Lit5b+DJywgJ+KcpiDlgJ/lir/lhpnkuIDnr4cnLCAn5q+P5pel6JOdVuWNoOavlCcsICfmraPluLjliLcgWCDml7bpl7Tnur/vvIzng63luJbkvJroh6rliqjlh7rnjrDlnKjov5nph4zvvIjpm7bpop3lpJbor7fmsYLvvIknXS5mb3JFYWNoKChrKSA9PiB7CiAgICBhc3NlcnQub2soaTE4bi5pbmNsdWRlcygnIicgKyBrICsgJyI6JyksIGspOwogIH0pOwp9KTsKCmNvbnNvbGUubG9nKHBhc3MgKyAnIHBhc3MsIDAgZmFpbCcpOwo=
+/* v1.9.175：完整前台工作台（我的/热点/对标 + 小精灵按钮） */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const base = (p) => path.join(__dirname, '..', p);
+const read = (p) => fs.readFileSync(base(p), 'utf8');
+let pass = 0;
+function ok(n, f) { f(); pass++; console.log('  ok - ' + n); }
+
+const mf = JSON.parse(read('manifest.json'));
+ok('版本与 manifest 一致', () => assert.strictEqual(mf.version, JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version));
+
+// 加载核心纯函数层
+const sandbox = { window: {}, console };
+sandbox.window.XAM = {};
+vm.createContext(sandbox);
+vm.runInContext(read('src/workbench-core.js'), sandbox);
+const C = sandbox.window.XAM.WorkbenchCore;
+
+ok('核心 API 齐备', () => {
+  ['money', 'count', 'ago', 'buildEarnings', 'buildRadar', 'buildProfile', 'buildBenchmarks', 'candidatesFromAuthors']
+    .forEach((k) => assert.strictEqual(typeof C[k], 'function', k));
+});
+
+ok('金额与数字格式化', () => {
+  assert.strictEqual(C.money(321.96), '$321.96');
+  assert.strictEqual(C.money(16), '$16');
+  assert.strictEqual(C.count(342000, 'zh'), '34.2万');
+  assert.strictEqual(C.count(34000, 'zh'), '3.4万');
+  assert.strictEqual(C.count(12300, 'en'), '12.3k');
+});
+
+ok('收益聚合：读真实缓存字段', () => {
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  const m = C.buildEarnings({
+    data: { earnTotal: 321.96, earnCurViews: 34000, earnVi: 500000, earnVf: 6068 },
+    meta: { daily: { '2026-12-11': { impV: 34000 } }, payouts: [{ date: '2026-11-20', amount: 68 }, { date: '2026-10-20', amount: 254 }], updatedAt: now }
+  }, now);
+  assert.strictEqual(m.total, 321.96);
+  assert.strictEqual(m.payouts.length, 2);
+  assert.strictEqual(m.series.length, 14);
+  assert.strictEqual(m.verifiedFollowers, 6068);
+  assert.strictEqual(m.hasData, true);
+});
+
+ok('收益聚合：空数据不编造', () => {
+  const m = C.buildEarnings({}, Date.now());
+  assert.strictEqual(m.total, 0);
+  assert.strictEqual(m.hasData, false);
+});
+
+ok('热点流速榜：按流速+互动排序，过滤低浏览', () => {
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  const items = [
+    { id: '1', text: 'AI tool launch today', views: 10000, likes: 500, createdAt: now - 3600000, authorHandle: 'a' },
+    { id: '2', text: 'another post', views: 100, likes: 5, createdAt: now - 3600000, authorHandle: 'b' },
+    { id: '3', text: 'AI weekly digest', views: 8000, likes: 800, createdAt: now - 7200000, authorHandle: 'c' },
+  ];
+  const r = C.buildRadar(items, now, { profile: { keywords: ['ai'], lang: 'en' }, minViews: 500 });
+  assert.strictEqual(r.total, 2);
+  assert.ok(r.items[0].isHighMatch);
+  assert.ok(r.items[0].velocity > 0);
+});
+
+ok('主题画像从自身推文抽取关键词', () => {
+  const p = C.buildProfile([{ text: 'AI AI creator tools growth' }, { text: 'AI creator growth tips' }]);
+  assert.ok(p.keywords.includes('ai'));
+  assert.ok(p.keywords.includes('creator'));
+});
+
+ok('对标归一化 + 候选提取', () => {
+  const b = C.buildBenchmarks([{ handle: '@Roland', name: 'Roland', group: 'AI工具' }], { roland: [{ id: 'x', views: 5000, text: 'hi' }] }, Date.now());
+  assert.strictEqual(b[0].handle, 'Roland');
+  assert.strictEqual(b[0].peakViews, 5000);
+  const c = C.candidatesFromAuthors({ 'alice': { posts: 5, followers: 1000 }, 'me': { posts: 9 } }, 'me', 8);
+  assert.strictEqual(c.length, 1);
+  assert.strictEqual(c[0].handle, 'alice');
+});
+
+// 结构断言
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const front = read('src/ai-sprite-front.js');
+
+ok('三 Tab 工作台结构', () => {
+  ['data-tab="me"', 'data-tab="hot"', 'data-tab="bench"', 'renderMe', 'renderHot', 'renderBench'].forEach((k) => assert.ok(js.includes(k), k));
+});
+
+ok('小精灵只是面板上的一个按钮', () => {
+  assert.ok(js.includes('id="xwbScribe"'));
+  assert.ok(js.includes('W.openWriting'));
+  assert.ok(front.includes('G.XAM.workbench.openWriting = openFromWorkbench'));
+  assert.ok(front.includes('hideWritingDock'));
+});
+
+ok('热点被动监听时间线，零额外请求', () => {
+  assert.ok(js.includes("const TWEET_SRC = '__XAM_TWEETS__'"));
+  assert.ok(js.includes("ev.data.source !== TWEET_SRC"));
+  assert.ok(!/fetch\(/.test(js));
+});
+
+ok('工作台注入 manifest 且顺序正确', () => {
+  const cs = mf.content_scripts.find((c) => (c.js || []).includes('src/workbench.js'));
+  assert.ok(cs, 'workbench injected');
+  const idxCore = cs.js.indexOf('src/workbench-core.js');
+  const idxUI = cs.js.indexOf('src/workbench.js');
+  const idxFront = cs.js.indexOf('src/ai-sprite-front.js');
+  assert.ok(idxCore < idxUI);
+  assert.ok(idxFront < idxUI, 'front exposes API before workbench boots');
+  assert.ok(cs.css.includes('src/workbench.css'));
+});
+
+ok('样式含浅色/深色/窄屏', () => {
+  assert.ok(css.includes('.xwb-card{'));
+  assert.ok(css.includes('@media (prefers-color-scheme:dark)'));
+  assert.ok(css.includes('@media (max-width:520px)'));
+});
+
+ok('三语词条齐备', () => {
+  const i18n = read('src/i18n-core.js');
+  ['创作工作台', '创作者中心', '✦ 借势写一篇', '每日蓝V占比', '正常刷 X 时间线，热帖会自动出现在这里（零额外请求）'].forEach((k) => {
+    assert.ok(i18n.includes('"' + k + '":'), k);
+  });
+});
+
+console.log(pass + ' pass, 0 fail');

@@ -1,1 +1,228 @@
-Ly8gdjEuOS44NSDlm57lvZLvvJrnsonkuJ3liJfooajmiKrmlq3igJTigJTmm7Tplb/pgIDpgb8gKyDor7TmuIXjgIzkuLrku4DkuYjlgZzjgI0rIOS4gOmUruaJk+W8gOeyieS4nemhteiuqea7muWKqOWFnOW6leWPr+eUqApjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7Cgpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBpbmogPSByZWFkKCdzcmMvaW5qZWN0LmpzJyk7CmNvbnN0IG11dCA9IHJlYWQoJ3NyYy9tdXR1YWwuanMnKTsKY29uc3Qgb3B0cyA9IHJlYWQoJ3NyYy9vcHRpb25zLmpzJyk7CmNvbnN0IGh0bWwgPSByZWFkKCdzcmMvb3B0aW9ucy5odG1sJyk7CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICBvayAgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICBGQUlMICcgKyBuYW1lICsgJyA6OiAnICsgZS5tZXNzYWdlKTsgfQp9CmFzeW5jIGZ1bmN0aW9uIHRhKG5hbWUsIGZuKSB7CiAgdHJ5IHsgYXdhaXQgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICBvayAgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICBGQUlMICcgKyBuYW1lICsgJyA6OiAnICsgZS5tZXNzYWdlKTsgfQp9CmZ1bmN0aW9uIHNsaWNlKHNyYywgc3RhcnQsIGVuZCkgewogIGNvbnN0IGEgPSBzcmMuaW5kZXhPZihzdGFydCk7CiAgYXNzZXJ0Lm9rKGEgPj0gMCwgJ+aJvuS4jeWIsOi1t+eCuTogJyArIHN0YXJ0KTsKICBjb25zdCBiID0gZW5kID8gc3JjLmluZGV4T2YoZW5kLCBhICsgc3RhcnQubGVuZ3RoKSA6IHNyYy5sZW5ndGg7CiAgYXNzZXJ0Lm9rKGIgPiBhLCAn5om+5LiN5Yiw57uI54K5OiAnICsgZW5kKTsKICByZXR1cm4gc3JjLnNsaWNlKGEsIGIpOwp9Cgpjb25zdCBGRVRDSCA9IHNsaWNlKGluaiwgJ2FzeW5jIGZ1bmN0aW9uIG11dEZldGNoTGlzdFBhZ2UnLCAnYXN5bmMgZnVuY3Rpb24gbXV0U2Nyb2xsRmFsbGJhY2snKTsKCihhc3luYyAoKSA9PiB7CmNvbnNvbGUubG9nKCdcbj09IDEuIOepuumhtemAgOmBv++8mjFzIOKGkiA0cyDihpIgMTJzID09Jyk7Cgp0KCfnqbrpobXmnIDlpJrph43or5UgMyDmrKHvvIzkuI3mmK/ljp/mnaXnmoQgMiDmrKEnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9lbXB0eVJldHJ5IDwgMy8udGVzdChGRVRDSCksICfph43or5XmrKHmlbDmsqHmj5DliLAgMycpOwogIGFzc2VydC5vayghL2VtcHR5UmV0cnkgPCAyLy50ZXN0KEZFVENIKSwgJ+i/mOeVmeedgOaXp+eahCAyIOasoScpOwp9KTsKCnQoJ+mAgOmBv+mXtOmalOmAkuWinu+8jOiAjOS4jeaYr+WbuuWumiA4MDBtcycsICgpID0+IHsKICBhc3NlcnQub2soL1xbMTAwMCwgNDAwMCwgMTIwMDBcXS8udGVzdChGRVRDSCksICfnvLrlsJHpgJLlop7pgIDpgb/ooagnKTsKICBhc3NlcnQub2soL2F3YWl0IG11dE5hcFwod2FpdFwpLy50ZXN0KEZFVENIKSwgJ+acquaMiSB3YWl0IOetieW+hScpOwp9KTsKCnQoJ+etieW+heacn+mXtOaKpeWHuuOAjOesrOWHoOmhtei/lOWbnuepuiArIOi/mOimgeetieWHoOenkiArIOesrOWHoOasoeOAje+8jOS4jeaYr+mdmem7mOWNoeS9jycsICgpID0+IHsKICBhc3NlcnQub2soL+mhtei/lOWbnuepuu+8jC8udGVzdChGRVRDSCksICfmj5DnpLrph4zmsqHmnInpobXnoIEv56m66aG16K+05piOJyk7CiAgYXNzZXJ0Lm9rKC/np5LlkI7ph43or5UvLnRlc3QoRkVUQ0gpLCAn5o+Q56S66YeM5rKh5pyJ5YCS6K6h5pe2Jyk7CiAgYXNzZXJ0Lm9rKC9NYXRoXC5yb3VuZFwod2FpdCBcLyAxMDAwXCkvLnRlc3QoRkVUQ0gpLCAn56eS5pWw5pyq5o2i566XJyk7Cn0pOwoKdCgn5YGc5q2i6IO96KKr6ZW/6YCA6YG/5omT5pat77yI5LiN5Lya562J5ruhIDEyIOenkuaJjeWTjeW6lO+8iScsICgpID0+IHsKICBhc3NlcnQub2soL2F3YWl0IG11dE5hcFwod2FpdFwpO1xzKlxuXHMqaWYgXChtdXRTdG9wXCkgYnJlYWs7Ly50ZXN0KEZFVENIKSwgJ+mAgOmBv+WQjuacquajgOafpeWBnOatoicpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDIuIOe7k+adn+WOn+WboOimgeiDveWIhui+qCA9PScpOwoKdCgn5q+P5p2h6YCA5Ye66Lev5b6E6YO95qCH5LqGIGVuZFJlYXNvbicsICgpID0+IHsKICBbJ25vLWN1cnNvcicsICdjdXJzb3Itc2FtZScsICdlbXB0eScsICdyYXRlJywgJ2VycicsICdwYXJzZScsICdxaWQnLCAnc3RvcCddLmZvckVhY2goKHIpID0+IHsKICAgIGFzc2VydC5vayhGRVRDSC5pbmRleE9mKCInIiArIHIgKyAiJyIpID49IDAsICfnvLrlsJEgZW5kUmVhc29uOiAnICsgcik7CiAgfSk7Cn0pOwoKdCgn6L+U5Zue5YC85bimIGVuZFJlYXNvbiDkuI4gZW1wdHlBdCcsICgpID0+IHsKICBjb25zdCB0YWlsID0gc2xpY2UoRkVUQ0gsICdyZXR1cm4ge1xuICAgICAgbGlzdDogb3JkZXIubWFwJywgJ307XG4gIH1cblxuICAvLyB2MS45LjczJyk7CiAgYXNzZXJ0Lm9rKC9lbmRSZWFzb246IG11dFN0b3AgXD8gJ3N0b3AnLy50ZXN0KHRhaWwpLCAn5pyq6L+U5ZueIGVuZFJlYXNvbicpOwogIGFzc2VydC5vaygvZW1wdHlBdDogZW1wdHlBdC8udGVzdCh0YWlsKSwgJ+acqui/lOWbniBlbXB0eUF0Jyk7Cn0pOwoKdCgn56m66aG15YGc5LiL55qE6aG156CB6KKr6K6w5LiL5p2l77yI55So5LqO44CM56ysIE4g6aG16LW36L+U5Zue56m644CN77yJJywgKCkgPT4gewogIGFzc2VydC5vaygvZW1wdHlBdCA9IHBhZ2U7Ly50ZXN0KEZFVENIKSwgJ+acquiusOW9leepuumhtemhteeggScpOwp9KTsKCnQoJ3NjYW5Eb25lIOaKiuS4pOS7veWIl+ihqOeahOe7k+adn+WOn+WboOW4pue7meS4iuWxgicsICgpID0+IHsKICBjb25zdCBzZWcgPSBzbGljZShpbmosICJ0eXBlOiAnc2NhbkRvbmUnIiwgJ2VycjogZmF0YWwgfHwgZm9sbG93aW5nLmVycicpOwogIGFzc2VydC5vaygvZm9sRW5kOi8udGVzdChzZWcpICYmIC9mYW5FbmQ6Ly50ZXN0KHNlZyksICfnvLrlsJEgZm9sRW5kL2ZhbkVuZCcpOwogIGFzc2VydC5vaygvZmFuRW1wdHlBdDovLnRlc3Qoc2VnKSAmJiAvZm9sRW1wdHlBdDovLnRlc3Qoc2VnKSwgJ+e8uuWwkeepuumhtemhteeggScpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDMuIOihjOS4uumqjOivge+8muepuumhtemHjeivleWQjuS7jeepuu+8jOagh+iusOS4uuaIquaWrSA9PScpOwoKYXdhaXQgdGEoJ+i/nue7reepuumhtSDihpIgdHJ1bmNhdGVkPXRydWXjgIFlbmRSZWFzb249ZW1wdHnjgIFlbXB0eUF0IOato+ehricsIGFzeW5jICgpID0+IHsKICBjb25zdCBjYWxscyA9IHsgbmFwczogW10gfTsKICBjb25zdCBjdHggPSB7CiAgICBtdXRTdG9wOiBmYWxzZSwgbXV0UmF0ZVVudGlsOiAwLAogICAgbXV0RmVhdHVyZXM6ICgpID0+ICh7fSksCiAgICBtdXREaXNjb3ZlclFpZE9wOiBhc3luYyAoKSA9PiAncScsCiAgICBtdXRQb3N0OiAoKSA9PiB7fSwKICAgIG11dE5hcDogYXN5bmMgKG1zKSA9PiB7IGNhbGxzLm5hcHMucHVzaChtcyk7IH0sCiAgICBtdXRHYXBMaXN0OiAoKSA9PiAwLCAgIC8vIHYxLjkuODnvvJrnv7vpobXpl7TpmpTvvIjnnJ/lrp7lgLwgMzAwLzgwMO+8ie+8jOa1i+ivlemHjOW9kumbtgogICAgbXV0TGlzdFRvdGFsOiAoKSA9PiAxMDAwLAogICAgLy8g56ysIDEg6aG157uZIDEwMCDkuKogKyDmuLjmoIfvvJvkuYvlkI7kuIDnm7TnqbrkvYbmuLjmoIfkuIDnm7TlnKjlj5jvvIjlhbjlnovnmoTova/pmZDmtYHooajnjrDvvIkKICAgIG11dEZvbGxvd1BhZ2U6ICgoKSA9PiB7CiAgICAgIGxldCBuID0gMDsKICAgICAgcmV0dXJuIGFzeW5jICgpID0+IHsKICAgICAgICBuKys7CiAgICAgICAgaWYgKG4gPT09IDEpIHsKICAgICAgICAgIGNvbnN0IHVzZXJzID0gW107CiAgICAgICAgICBmb3IgKGxldCBpID0gMDsgaSA8IDEwMDsgaSsrKSB1c2Vycy5wdXNoKHsgaWQ6ICd1JyArIGkgfSk7CiAgICAgICAgICByZXR1cm4geyB1c2VyczogdXNlcnMsIGN1cnNvcjogJ2MxJywgcmF3OiAxMDAgfTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHsgdXNlcnM6IFtdLCBjdXJzb3I6ICdjJyArIG4sIHJhdzogMCB9OwogICAgICB9OwogICAgfSkoKQogIH07CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChGRVRDSCArICdcbnRoaXMuX19ydW4gPSBtdXRGZXRjaExpc3RQYWdlOycsIGN0eCk7CiAgY29uc3QgciA9IGF3YWl0IGN0eC5fX3J1bignRm9sbG93ZXJzJywgJ+ivu+WPlueyieS4neWIl+ihqOS4reKApicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLmxpc3QubGVuZ3RoLCAxMDAsICflupTkv53nlZnnrKwgMSDpobXnmoQgMTAwIOS6uicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLnRydW5jYXRlZCwgdHJ1ZSwgJ+W6lOagh+iusOS4uuaIquaWrScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLmVuZFJlYXNvbiwgJ2VtcHR5JywgJ+e7k+adn+WOn+WboOW6lOS4uiBlbXB0eScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLmVtcHR5QXQsIDIsICfnqbrpobXlupTku47nrKwgMiDpobXlvIDlp4snKTsKICAvLyB2MS45Ljg577ya57+76aG15LmL6Ze05paw5aKe5LqG5Zu65a6a6Ze06ZqU77yI5rWL6K+V6YeM5b2S6Zu277yJ77yM5Y+q5q+U5a+56YCA6YG/6YKj5LiJ5q61CiAgYXNzZXJ0LmRlZXBTdHJpY3RFcXVhbChjYWxscy5uYXBzLmZpbHRlcigobikgPT4gbiA+IDApLCBbMTAwMCwgNDAwMCwgMTIwMDBdLCAn6YCA6YG/5bqP5YiX5LiN5a+577yaJyArIEpTT04uc3RyaW5naWZ5KGNhbGxzLm5hcHMpKTsKfSk7Cgphd2FpdCB0YSgn55yf55qE5Yiw5bqV77yI5pegIGN1cnNvcu+8ieS4jeagh+aIquaWre+8jOS5n+S4jeS8mueZveetiScsIGFzeW5jICgpID0+IHsKICBjb25zdCBjYWxscyA9IHsgbmFwczogMCB9OwogIGNvbnN0IGN0eCA9IHsKICAgIG11dFN0b3A6IGZhbHNlLCBtdXRSYXRlVW50aWw6IDAsCiAgICBtdXRGZWF0dXJlczogKCkgPT4gKHt9KSwKICAgIG11dERpc2NvdmVyUWlkT3A6IGFzeW5jICgpID0+ICdxJywKICAgIG11dFBvc3Q6ICgpID0+IHt9LAogICAgbXV0TmFwOiBhc3luYyAoKSA9PiB7IGNhbGxzLm5hcHMrKzsgfSwKICAgIG11dEdhcExpc3Q6ICgpID0+IDAsCiAgICBtdXRMaXN0VG90YWw6ICgpID0+IDEwMCwKICAgIG11dEZvbGxvd1BhZ2U6IGFzeW5jICgpID0+ICh7IHVzZXJzOiBbeyBpZDogJ2ExJyB9LCB7IGlkOiAnYTInIH1dLCBjdXJzb3I6IG51bGwsIHJhdzogMiB9KQogIH07CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChGRVRDSCArICdcbnRoaXMuX19ydW4gPSBtdXRGZXRjaExpc3RQYWdlOycsIGN0eCk7CiAgY29uc3QgciA9IGF3YWl0IGN0eC5fX3J1bignRm9sbG93ZXJzJywgJ+ivu+WPlueyieS4neWIl+ihqOS4reKApicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLmxpc3QubGVuZ3RoLCAyLCAn5Lq65pWw5LiN5a+5Jyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHIudHJ1bmNhdGVkLCBmYWxzZSwgJ+WIsOW6leS6huS4jeivpeagh+aIquaWrScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLmVuZFJlYXNvbiwgJ25vLWN1cnNvcicsICfnu5PmnZ/ljp/lm6DlupTkuLogbm8tY3Vyc29yJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGNhbGxzLm5hcHMsIDAsICfliLDlupXkuI3or6XnrYnlvoUnKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSA0LiDorr7nva7pobXvvJror4rmlq3or7TmuIXljp/lm6AgPT0nKTsKCnQoJ+iviuaWreihjOaKiiBlbmRSZWFzb24g57+75oiQ5Lq66K+dJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHNsaWNlKG9wdHMsICdjb25zdCB3aHlUeHQgPSAoZW5kLCBlbXB0eUF0KSA9PicsICdsZXQgbGluZSA9Jyk7CiAgWydlbXB0eScsICdjdXJzb3Itc2FtZScsICduby1jdXJzb3InLCAnc2Nyb2xsJywgJ3JhdGUnLCAncWlkJywgJ3BhcnNlJ10uZm9yRWFjaCgoaykgPT4gewogICAgYXNzZXJ0Lm9rKHNlZy5pbmRleE9mKCJjYXNlICciICsgayArICInIikgPj0gMCwgJ+e8uuWwkeaIkOWboOaWh+ahiDogJyArIGspOwogIH0pOwogIGFzc2VydC5vaygv55aR5Ly86KKrIFgg6ZmQ5rWBLy50ZXN0KHNlZyksICfnqbrpobXmiJDlm6DmnKrngrnmmI7pmZDmtYEnKTsKfSk7Cgp0KCfor4rmlq3ooYzku43nhLbmmL7npLrlha3nsbvorqHmlbDvvIjkuI3og73lj6rlianmiJDlm6DvvIknLCAoKSA9PiB7CiAgY29uc3Qgc2VnID0gc2xpY2Uob3B0cywgJ2xldCBsaW5lID0nLCAnZGcudGV4dENvbnRlbnQgPSBsaW5lJyk7CiAgWyfkupLlhbMnLCAn5pyq5Zue5YWz5oiRJywgJ+aIkeacquWbnuWFsycsICfmm77kupLlhbMnXS5mb3JFYWNoKChrKSA9PiB7CiAgICBhc3NlcnQub2soc2VnLmluZGV4T2YoaykgPj0gMCwgJ+iviuaWree8uiAnICsgayk7CiAgfSk7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gNS4g5LiA6ZSu5omT5byA57KJ5Lid6aG177yI6K6p5rua5Yqo5YWc5bqV5Y+v55So77yJID09Jyk7Cgp0KCforr7nva7pobXmnInjgIzmiZPlvIDmiJHnmoTnsonkuJ3pobXjgI3lhaXlj6MnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9pZD0ibXV0T3BlbkZhbiIvLnRlc3QoaHRtbCksICfnvLrlsJHmjInpkq4nKTsKICBhc3NlcnQub2soL+aJk+W8gOaIkeeahOeyieS4nemhtS8udGVzdChodG1sKSwgJ+e8uuWwkeaWh+ahiCcpOwogIGFzc2VydC5vaygvaWQ9Im11dE9wZW5GYW5XcmFwIltePl0qaGlkZGVuLy50ZXN0KGh0bWwpLCAn6buY6K6k5bqU6ZqQ6JePJyk7Cn0pOwoKdCgn5Y+q5Zyo44CM5YiX6KGo5rKh6K+75YWo44CN5pe25Ye6546w77yM6K+75YWo5LqG5LiN5omT5omwJywgKCkgPT4gewogIC8vIHYxLjkuODfvvJrmnaHku7bmianlsZXliLAgZmFuVHJ1bmMgLyBmYW5TY3JvbGw9PT0nb2ZmcGFnZSfvvIjnsonkuJ3liJfooajkuI3lj6/kv6HkuZ/opoHnu5nlhaXlj6PvvIkKICBhc3NlcnQub2soL29md1wuaGlkZGVuID0gIVwoU1QgJiYgU1RcLm1lICYmIFwoIWQwXC5jb21wbGV0ZSBcfFx8IGQwXC5mYW5UcnVuYyBcfFx8IGQwXC5mYW5TY3JvbGwgPT09ICdvZmZwYWdlJ1wpXCkvLnRlc3Qob3B0cyksCiAgICAn5pi+6ZqQ5p2h5Lu25LiN5a+5Jyk7Cn0pOwoKdCgn54K55a6D5oyJ6Ieq5bex55qEIGhhbmRsZSDmiZPlvIAgL2ZvbGxvd2Vyc++8jOW5tua4heaOieagh+etvumhtee8k+WtmCcsICgpID0+IHsKICBjb25zdCBzZWcgPSBzbGljZShvcHRzLCAibXV0KCdtdXRPcGVuRmFuJykuYWRkRXZlbnRMaXN0ZW5lciIsICJtdXQoJ211dEJ1bGsnKS5hZGRFdmVudExpc3RlbmVyIik7CiAgYXNzZXJ0Lm9rKC9cL2ZvbGxvd2VycycvLnRlc3Qoc2VnKSwgJ+acquaJk+W8gOeyieS4nemhtScpOwogIGFzc2VydC5vaygvU1RcLm1lLy50ZXN0KHNlZyksICfmnKrnlKjoh6rlt7EgaGFuZGxlJyk7CiAgYXNzZXJ0Lm9rKC94VGFiSWQgPSBudWxsLy50ZXN0KHNlZyksICfmnKrmuIXnvJPlrZjvvIjkuIvmrKHlj6/og73ov5jmjJHliLDml6fmoIfnrb7pobXvvIknKTsKICBhc3NlcnQub2soL2Nocm9tZVwudGFic1wuY3JlYXRlLy50ZXN0KHNlZyksICfmnKrmlrDlvIDmoIfnrb7pobUnKTsKfSk7Cgp0KCfmsqHmnIkgaGFuZGxlIOaXtue7meWHuuWPr+aTjeS9nOeahOaPkOekuu+8jOiAjOS4jeaYr+mdmem7mOaXoOWPjeW6lCcsICgpID0+IHsKICBjb25zdCBzZWcgPSBzbGljZShvcHRzLCAibXV0KCdtdXRPcGVuRmFuJykuYWRkRXZlbnRMaXN0ZW5lciIsICJtdXQoJ211dEJ1bGsnKS5hZGRFdmVudExpc3RlbmVyIik7CiAgYXNzZXJ0Lm9rKC/ov5jkuI3nn6XpgZPkvaDnmoTotKblj7cvLnRlc3Qoc2VnKSwgJ+e8uuWwkeaPkOekuicpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDYuIOWkmuS4qiBYIOagh+etvumhteaXtuS8mOWFiOmAieWIl+ihqOmhtSA9PScpOwoKdCgncGluZyDlm57ljIXluKbkuIrlvZPliY3ot6/lvoQnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9jbWQgPT09ICdwaW5nJ1wpW1xzXFNdezAsMTYwfT9wYXRoOiBTdHJpbmdcKGxvY2F0aW9uXC5wYXRobmFtZS8udGVzdChtdXQpLCAncGluZyDmnKrluKYgcGF0aCcpOwp9KTsKCnQoJ2ZpbmRYVGFiIOS8mOWFiOmAiSAvZm9sbG93aW5nIOaIliAvZm9sbG93ZXJzIOeahOmCo+S4quagh+etvumhtScsICgpID0+IHsKICBjb25zdCBzZWcgPSBzbGljZShvcHRzLCAnZnVuY3Rpb24gZmluZFhUYWInLCAnZnVuY3Rpb24gY21kKHBheWxvYWQnKTsKICBhc3NlcnQub2soL2lzTGlzdFBhdGgvLnRlc3Qoc2VnKSwgJ+e8uuWwkeWIl+ihqOmhteWIpOWumicpOwogIGFzc2VydC5vaygvXChmb2xsb3dpbmdcfGZvbGxvd2Vyc1wpLy50ZXN0KHNlZyksICfot6/lvoTmraPliJnkuI3lr7knKTsKICBhc3NlcnQub2soL29uTGlzdCAhPSBudWxsIFw/IG9uTGlzdCA6IGZvdW5kLy50ZXN0KHNlZyksICfmnKrkvJjlhYjlj5bliJfooajpobUnKTsKfSk7Cgp0KCfmsqHmnInliJfooajpobXml7bku43lm57pgIDliLDku7vmhI8gWCDmoIfnrb7pobXvvIjkuI3kvJrmib7kuI3liLDvvIknLCAoKSA9PiB7CiAgY29uc3Qgc2VnID0gc2xpY2Uob3B0cywgJ2Z1bmN0aW9uIGZpbmRYVGFiJywgJ2Z1bmN0aW9uIGNtZChwYXlsb2FkJyk7CiAgYXNzZXJ0Lm9rKC9jYlwocGlja1wpLy50ZXN0KHNlZyksICfmnKrlm57ljIUnKTsKICBhc3NlcnQub2soL2lmIFwocGljayAhPSBudWxsXCkgeFRhYklkID0gcGljazsvLnRlc3Qoc2VnKSwgJ+acque8k+WtmCcpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDcuIOiHquW3seeahCBoYW5kbGUg5Lya6KKr6K6w5L2PID09Jyk7Cgp0KCdzY2FuRG9uZSDml7bmioogaGFuZGxlIOWtmOi/m+eKtuaAge+8iOayoeacieWwseayv+eUqOaXp+WAvO+8iScsICgpID0+IHsKICBhc3NlcnQub2soL2NvbnN0IG1lID0gc2VsZkhhbmRsZVwoXCk7Ly50ZXN0KG11dCksICfmnKrlj5YgaGFuZGxlJyk7CiAgYXNzZXJ0Lm9rKC9pZiBcKG1lXCkgU1RcLm1lID0gbWU7Ly50ZXN0KG11dCksICfmnKrlhpnlhaUgU1QubWUnKTsKfSk7Cgp0KCdkaWFnIOW4puS4iuS4pOS7veWIl+ihqOeahCBlbmRSZWFzb24g5LiO56m66aG16aG156CBJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHNsaWNlKG11dCwgJ2NvbnN0IGMgPSBjbGFzc2lmeSgnLCAnU1QuZGlhZyA9IHsnKTsKICBjb25zdCBibGsgPSBzbGljZShtdXQsICdTVC5kaWFnID0geycsICdjb25zdCBtaXNzID0gKGdvdCwgdG90Jyk7CiAgYXNzZXJ0Lm9rKC9mb2xFbmQ6Ly50ZXN0KGJsaykgJiYgL2ZhbkVuZDovLnRlc3QoYmxrKSwgJ2RpYWcg57y6IGVuZFJlYXNvbicpOwogIGFzc2VydC5vaygvZmFuRW1wdHlBdDovLnRlc3QoYmxrKSwgJ2RpYWcg57y656m66aG16aG156CBJyk7CiAgdm9pZCBzZWc7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gOC4g54mI5pysID09Jyk7Cgp0KCfniYjmnKzlj7foh7PlsJEgMS45Ljg1JywgKCkgPT4gewogIGNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwogIGFzc2VydC5vayhOdW1iZXIoU3RyaW5nKG1mLnZlcnNpb24pLnNwbGl0KCcuJylbMl0pID49IDg1LCAn54mI5pys5bqU5LiN5L2O5LqOIDEuOS44NScpOwogIGFzc2VydC5vayhyZWFkKCdSRUFETUUubWQnKS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyBtZi52ZXJzaW9uICsgJyoqJyksICdSRUFETUUg5pyq5ZCM5q2lJyk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2JyArIG1mLnZlcnNpb24pLCAnQ0hBTkdFTE9HIOe8uuW9k+WJjeeJiOacrCcpOwogIGFzc2VydC5vayhyZWFkKCdzcmMvcG9wdXAuanMnKS5pbmNsdWRlcygiJ3YiICsgbWYudmVyc2lvbiArICInIiksICflvLnnqpfor7TmmI7nvLrlvZPliY3niYjmnKwnKTsKfSk7Cgpjb25zb2xlLmxvZygnXG5QQVNTPScgKyBwYXNzICsgJyBGQUlMPScgKyBmYWlsKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cn0pKCk7Cg==
+// v1.9.85 回归：粉丝列表截断——更长退避 + 说清「为什么停」+ 一键打开粉丝页让滚动兜底可用
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const inj = read('src/inject.js');
+const mut = read('src/mutual.js');
+const opts = read('src/options.js');
+const html = read('src/options.html');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+async function ta(name, fn) {
+  try { await fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+
+const FETCH = slice(inj, 'async function mutFetchListPage', 'async function mutScrollFallback');
+
+(async () => {
+console.log('\n== 1. 空页退避：1s → 4s → 12s ==');
+
+t('空页最多重试 3 次，不是原来的 2 次', () => {
+  assert.ok(/emptyRetry < 3/.test(FETCH), '重试次数没提到 3');
+  assert.ok(!/emptyRetry < 2/.test(FETCH), '还留着旧的 2 次');
+});
+
+t('退避间隔递增，而不是固定 800ms', () => {
+  assert.ok(/\[1000, 4000, 12000\]/.test(FETCH), '缺少递增退避表');
+  assert.ok(/await mutNap\(wait\)/.test(FETCH), '未按 wait 等待');
+});
+
+t('等待期间报出「第几页返回空 + 还要等几秒 + 第几次」，不是静默卡住', () => {
+  assert.ok(/页返回空，/.test(FETCH), '提示里没有页码/空页说明');
+  assert.ok(/秒后重试/.test(FETCH), '提示里没有倒计时');
+  assert.ok(/Math\.round\(wait \/ 1000\)/.test(FETCH), '秒数未换算');
+});
+
+t('停止能被长退避打断（不会等满 12 秒才响应）', () => {
+  assert.ok(/await mutNap\(wait\);\s*\n\s*if \(mutStop\) break;/.test(FETCH), '退避后未检查停止');
+});
+
+console.log('\n== 2. 结束原因要能分辨 ==');
+
+t('每条退出路径都标了 endReason', () => {
+  ['no-cursor', 'cursor-same', 'empty', 'rate', 'err', 'parse', 'qid', 'stop'].forEach((r) => {
+    assert.ok(FETCH.indexOf("'" + r + "'") >= 0, '缺少 endReason: ' + r);
+  });
+});
+
+t('返回值带 endReason 与 emptyAt', () => {
+  const tail = slice(FETCH, 'return {\n      list: order.map', '};\n  }\n\n  // v1.9.73');
+  assert.ok(/endReason: mutStop \? 'stop'/.test(tail), '未返回 endReason');
+  assert.ok(/emptyAt: emptyAt/.test(tail), '未返回 emptyAt');
+});
+
+t('空页停下的页码被记下来（用于「第 N 页起返回空」）', () => {
+  assert.ok(/emptyAt = page;/.test(FETCH), '未记录空页页码');
+});
+
+t('scanDone 把两份列表的结束原因带给上层', () => {
+  const seg = slice(inj, "type: 'scanDone'", 'err: fatal || following.err');
+  assert.ok(/folEnd:/.test(seg) && /fanEnd:/.test(seg), '缺少 folEnd/fanEnd');
+  assert.ok(/fanEmptyAt:/.test(seg) && /folEmptyAt:/.test(seg), '缺少空页页码');
+});
+
+console.log('\n== 3. 行为验证：空页重试后仍空，标记为截断 ==');
+
+await ta('连续空页 → truncated=true、endReason=empty、emptyAt 正确', async () => {
+  const calls = { naps: [] };
+  const ctx = {
+    mutStop: false, mutRateUntil: 0,
+    mutFeatures: () => ({}),
+    mutDiscoverQidOp: async () => 'q',
+    mutPost: () => {},
+    mutNap: async (ms) => { calls.naps.push(ms); },
+    mutGapList: () => 0,   // v1.9.89：翻页间隔（真实值 300/800），测试里归零
+    mutListTotal: () => 1000,
+    // 第 1 页给 100 个 + 游标；之后一直空但游标一直在变（典型的软限流表现）
+    mutFollowPage: (() => {
+      let n = 0;
+      return async () => {
+        n++;
+        if (n === 1) {
+          const users = [];
+          for (let i = 0; i < 100; i++) users.push({ id: 'u' + i });
+          return { users: users, cursor: 'c1', raw: 100 };
+        }
+        return { users: [], cursor: 'c' + n, raw: 0 };
+      };
+    })()
+  };
+  vm.createContext(ctx);
+  vm.runInContext(FETCH + '\nthis.__run = mutFetchListPage;', ctx);
+  const r = await ctx.__run('Followers', '读取粉丝列表中…');
+  assert.strictEqual(r.list.length, 100, '应保留第 1 页的 100 人');
+  assert.strictEqual(r.truncated, true, '应标记为截断');
+  assert.strictEqual(r.endReason, 'empty', '结束原因应为 empty');
+  assert.strictEqual(r.emptyAt, 2, '空页应从第 2 页开始');
+  // v1.9.89：翻页之间新增了固定间隔（测试里归零），只比对退避那三段
+  assert.deepStrictEqual(calls.naps.filter((n) => n > 0), [1000, 4000, 12000], '退避序列不对：' + JSON.stringify(calls.naps));
+});
+
+await ta('真的到底（无 cursor）不标截断，也不会白等', async () => {
+  const calls = { naps: 0 };
+  const ctx = {
+    mutStop: false, mutRateUntil: 0,
+    mutFeatures: () => ({}),
+    mutDiscoverQidOp: async () => 'q',
+    mutPost: () => {},
+    mutNap: async () => { calls.naps++; },
+    mutGapList: () => 0,
+    mutListTotal: () => 100,
+    mutFollowPage: async () => ({ users: [{ id: 'a1' }, { id: 'a2' }], cursor: null, raw: 2 })
+  };
+  vm.createContext(ctx);
+  vm.runInContext(FETCH + '\nthis.__run = mutFetchListPage;', ctx);
+  const r = await ctx.__run('Followers', '读取粉丝列表中…');
+  assert.strictEqual(r.list.length, 2, '人数不对');
+  assert.strictEqual(r.truncated, false, '到底了不该标截断');
+  assert.strictEqual(r.endReason, 'no-cursor', '结束原因应为 no-cursor');
+  assert.strictEqual(calls.naps, 0, '到底不该等待');
+});
+
+console.log('\n== 4. 设置页：诊断说清原因 ==');
+
+t('诊断行把 endReason 翻成人话', () => {
+  const seg = slice(opts, 'const whyTxt = (end, emptyAt) =>', 'let line =');
+  ['empty', 'cursor-same', 'no-cursor', 'scroll', 'rate', 'qid', 'parse'].forEach((k) => {
+    assert.ok(seg.indexOf("case '" + k + "'") >= 0, '缺少成因文案: ' + k);
+  });
+  assert.ok(/疑似被 X 限流/.test(seg), '空页成因未点明限流');
+});
+
+t('诊断行仍然显示六类计数（不能只剩成因）', () => {
+  const seg = slice(opts, 'let line =', 'dg.textContent = line');
+  ['互关', '未回关我', '我未回关', '曾互关'].forEach((k) => {
+    assert.ok(seg.indexOf(k) >= 0, '诊断缺 ' + k);
+  });
+});
+
+console.log('\n== 5. 一键打开粉丝页（让滚动兜底可用） ==');
+
+t('设置页有「打开我的粉丝页」入口', () => {
+  assert.ok(/id="mutOpenFan"/.test(html), '缺少按钮');
+  assert.ok(/打开我的粉丝页/.test(html), '缺少文案');
+  assert.ok(/id="mutOpenFanWrap"[^>]*hidden/.test(html), '默认应隐藏');
+});
+
+t('只在「列表没读全」时出现，读全了不打扰', () => {
+  // v1.9.87：条件扩展到 fanTrunc / fanScroll==='offpage'（粉丝列表不可信也要给入口）
+  assert.ok(/ofw\.hidden = !\(ST && ST\.me && \(!d0\.complete \|\| d0\.fanTrunc \|\| d0\.fanScroll === 'offpage'\)\)/.test(opts),
+    '显隐条件不对');
+});
+
+t('点它按自己的 handle 打开 /followers，并清掉标签页缓存', () => {
+  const seg = slice(opts, "mut('mutOpenFan').addEventListener", "mut('mutBulk').addEventListener");
+  assert.ok(/\/followers'/.test(seg), '未打开粉丝页');
+  assert.ok(/ST\.me/.test(seg), '未用自己 handle');
+  assert.ok(/xTabId = null/.test(seg), '未清缓存（下次可能还挑到旧标签页）');
+  assert.ok(/chrome\.tabs\.create/.test(seg), '未新开标签页');
+});
+
+t('没有 handle 时给出可操作的提示，而不是静默无反应', () => {
+  const seg = slice(opts, "mut('mutOpenFan').addEventListener", "mut('mutBulk').addEventListener");
+  assert.ok(/还不知道你的账号/.test(seg), '缺少提示');
+});
+
+console.log('\n== 6. 多个 X 标签页时优先选列表页 ==');
+
+t('ping 回包带上当前路径', () => {
+  assert.ok(/cmd === 'ping'\)[\s\S]{0,160}?path: String\(location\.pathname/.test(mut), 'ping 未带 path');
+});
+
+t('findXTab 优先选 /following 或 /followers 的那个标签页', () => {
+  const seg = slice(opts, 'function findXTab', 'function cmd(payload');
+  assert.ok(/isListPath/.test(seg), '缺少列表页判定');
+  assert.ok(/\(following\|followers\)/.test(seg), '路径正则不对');
+  assert.ok(/onList != null \? onList : found/.test(seg), '未优先取列表页');
+});
+
+t('没有列表页时仍回退到任意 X 标签页（不会找不到）', () => {
+  const seg = slice(opts, 'function findXTab', 'function cmd(payload');
+  assert.ok(/cb\(pick\)/.test(seg), '未回包');
+  assert.ok(/if \(pick != null\) xTabId = pick;/.test(seg), '未缓存');
+});
+
+console.log('\n== 7. 自己的 handle 会被记住 ==');
+
+t('scanDone 时把 handle 存进状态（没有就沿用旧值）', () => {
+  assert.ok(/const me = selfHandle\(\);/.test(mut), '未取 handle');
+  assert.ok(/if \(me\) ST\.me = me;/.test(mut), '未写入 ST.me');
+});
+
+t('diag 带上两份列表的 endReason 与空页页码', () => {
+  const seg = slice(mut, 'const c = classify(', 'ST.diag = {');
+  const blk = slice(mut, 'ST.diag = {', 'const miss = (got, tot');
+  assert.ok(/folEnd:/.test(blk) && /fanEnd:/.test(blk), 'diag 缺 endReason');
+  assert.ok(/fanEmptyAt:/.test(blk), 'diag 缺空页页码');
+  void seg;
+});
+
+console.log('\n== 8. 版本 ==');
+
+t('版本号至少 1.9.85', () => {
+  const mf = JSON.parse(read('manifest.json'));
+  assert.ok(Number(String(mf.version).split('.')[2]) >= 85, '版本应不低于 1.9.85');
+  assert.ok(read('README.md').includes('**当前版本 v' + mf.version + '**'), 'README 未同步');
+  assert.ok(read('CHANGELOG.md').includes('## v' + mf.version), 'CHANGELOG 缺当前版本');
+  assert.ok(read('src/popup.js').includes("'v" + mf.version + "'"), '弹窗说明缺当前版本');
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail);
+process.exit(fail ? 1 : 0);
+})();

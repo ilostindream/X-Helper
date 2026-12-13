@@ -1,1 +1,95 @@
-LyogdjEuOS4yMDLvvJrjgIzmlbTmnJ/pooTkvLAg4pOY44CN5oKs5rWu5o+Q56S656e75qSN5Y+C6ICD5omp5bGVIHJlbmRlckNhbGPvvIjlhazlvI8gKyDkuInmraXnrpflvI/vvIkgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IG9rID0gKG5hbWUsIGZuKSA9PiB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgZS5tZXNzYWdlKTsgfQp9OwoKY29uc3Qgd2IgPSByZWFkKCdzcmMvd29ya2JlbmNoLmpzJyk7CmNvbnN0IGNzcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guY3NzJyk7CmNvbnN0IGNvcmUgPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7CgpvaygncmVuZGVyQ2FsYyDnu5PmnoTvvJrmoIfpopggKyDlhazlvI8gKyDkuInmraUgKyDor7TmmI4nLCAoKSA9PiB7CiAgY29uc3QgYXQgPSB3Yi5pbmRleE9mKCdmdW5jdGlvbiByZW5kZXJFc3RJbmZvJyk7CiAgY29uc3Qgc2VnID0gd2Iuc2xpY2UoYXQsIGF0ICsgNTIwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn5LiL5qyh5pS255uK5piv5oCO5LmI5Lyw5Ye65p2l55qEJyksICflj4LogIPniYjmoIfpopgnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCfpooTkvLDmlLbnm4ogPSDmnKzmnJ/ok51W5pud5YWJIMOXIOavj+WNg+asoeWNleS7tyDDtyAxMDAwJyksICflhazlvI/ooYwnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCfnrpfljZXku7fvvJrmnIDov5EnKSwgJ+esrCAxIOatpScpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ+acrOacn+iTnVbmm53lhYknKSwgJ+esrCAyIOatpScpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ+ebuOS5mOW+l+WHuumihOS8sCcpLCAn56ysIDMg5q2lJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn5oyJ5ZCE5pyf5Y2V5Lu35pyA5L2OL+acgOmrmOeul+eahOWMuumXtCcpLCAn5Yy66Ze06KGMJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn5LulIFgg5a6e6ZmF5Y+R5pS+5Li65YeGJyksICflj4LogIPniYjor7TmmI4nKTsKfSk7Cgpvaygn5Y6G5Y+y57KX5Lyw6ZmN57qn5YiG5pSv77yIbWV0aG9kPWhpc3RvcnkgLyDml6DljZXku7fvvIknLCAoKSA9PiB7CiAgY29uc3QgYXQgPSB3Yi5pbmRleE9mKCdmdW5jdGlvbiByZW5kZXJFc3RJbmZvJyk7CiAgY29uc3Qgc2VnID0gd2Iuc2xpY2UoYXQsIGF0ICsgNTIwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygiY3ljLm1ldGhvZCA9PT0gJ2hpc3RvcnknIiksICfor4bliKvljoblj7LnspfkvLAnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCfpooTkvLAg4omIIOacgOi/keWHoOasoeWPkeaUvumHkemineeahOS4remXtOWAvCcpLCAn57KX5Lyw5paH5qGIJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn6L+Y57y65bCR5pWw5o2u77yM5pqC5pe25Lyw5LiN5Ye65p2lJyksICfnvLrmlbDmja7nqbrmgIEnKTsKfSk7CgpvaygnU3RlcDEg6YCQ5pyf5qC35pys6KGM77ya5Y+R5pS+5pelICsg5Yy66Ze0ICsg6YeR6aKdIMO3IOabneWFiScsICgpID0+IHsKICBjb25zdCBhdCA9IHdiLmluZGV4T2YoJ2Z1bmN0aW9uIHJlbmRlckVzdEluZm8nKTsKICBjb25zdCBzZWcgPSB3Yi5zbGljZShhdCwgYXQgKyA1MjAwKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdzYW1wbGVzLm1hcCcpLCAn6YGN5Y6G5qC35pysJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn77yI5oyJ5bey5ZCM5q2lICcpICYmIHNlZy5pbmNsdWRlcygnIOWkqeaOqOeul++8iScpLCAn6KaG55uW5LiN6Laz5qCH5rOoJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn5ZCI6K6hICcpICYmIHNlZy5pbmNsdWRlcygnIMOXIDEwMDAnKSwgJ+WQiOiuoeaNoueulycpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ+avj+WNg+asoScpLCAn5Y2V5Lu357uT5p6cJyk7Cn0pOwoKb2soJ1N0ZXAyIOacrOacn+abneWFie+8muWFqOacnyAvIOaXpeWdh+WkluaOqOS4pOenjeWPo+W+hCcsICgpID0+IHsKICBjb25zdCBhdCA9IHdiLmluZGV4T2YoJ2Z1bmN0aW9uIHJlbmRlckVzdEluZm8nKTsKICBjb25zdCBzZWcgPSB3Yi5zbGljZShhdCwgYXQgKyA1MjAwKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdjeWMucHJvamVjdGVkJyksICfmjIkgcHJvamVjdGVkIOWIhuaUrycpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ+acrOacn+W3sue7n+iuoScpICYmIHNlZy5pbmNsdWRlcygnIOWkqScpLCAn5bey57uf6K6h5aSp5pWwJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn5pel5Z2HJykgJiYgc2VnLmluY2x1ZGVzKCflpKnvvIzpooTorqHmlbTmnJ8nKSwgJ+aXpeWdh+WkluaOqCcpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ+WkqeWQiOiuoScpLCAn6Z2e5aSW5o6o5pe25pW05pyf5ZCI6K6hJyk7Cn0pOwoKb2soJ1N0ZXAzIOebuOS5mCArIOW3sui1miArIOWMuumXtCcsICgpID0+IHsKICBjb25zdCBhdCA9IHdiLmluZGV4T2YoJ2Z1bmN0aW9uIHJlbmRlckVzdEluZm8nKTsKICBjb25zdCBzZWcgPSB3Yi5zbGljZShhdCwgYXQgKyA1MjAwKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCfDtyAxMDAwJykgJiYgc2VnLmluY2x1ZGVzKCfiiYggJyksICfnm7jkuZjnu5PmnpwnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCflhbbkuK3nm67liY3lt7LotZonKSwgJ+W3sui1muihjCcpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ+aMieWQhOacn+WNleS7t+acgOS9ji/mnIDpq5jnrpfnmoTljLrpl7QnKSwgJ+WMuumXtOihjCcpOwp9KTsKCm9rKCfik5gg5Lik5aSE5YWl5Y+j6YO95o6l5paw5o+Q56S677yM5LiU5rWu5bGC55SoIHdpZGUg5a695bqmJywgKCkgPT4gewogIGFzc2VydC5vayh3Yi5pbmNsdWRlcygncmVuZGVyRXN0SW5mbygpJyksICfmnInosIPnlKgnKTsKICBhc3NlcnQub2sod2IuaW5jbHVkZXMoIlsnZXN0JywgJ2VzdC1mdWxsJyIpLCAnd2lkZSDliKTmlq3lkKsgZXN0Jyk7Cn0pOwoKb2soJ+enu+akjeWPguiAgyBjYWxjLSog5qC35byP77yI5ZCr6JOd6Imy5ZyG5bqP5Y+344CB6Jma57q/5YiG6ZqU44CB5rex6Imy5qih5byP77yJJywgKCkgPT4gewogIGZvciAoY29uc3QgYyBvZiBbJy54d2ItY2FsYy1mJywgJy54d2ItY2FsYy1zJywgJy54d2ItY2FsYy10IGVtJywgJy54d2ItY2FsYy1yLnN1bSddKSB7CiAgICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKGMpLCAn57y65qC35byPICcgKyBjKTsKICB9CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnYmFja2dyb3VuZDojMWQ5YmYwJyksICfok53oibLlnIbluo/lj7cnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdib3JkZXItdG9wOjFweCBkYXNoZWQnKSwgJ+iZmue6v+WIhumalCcpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItdGlwLWxheWVyIC54d2ItY2FsYy1yLnN1bSBie2NvbG9yOiMxZDliZjB9JyksICfmt7HoibLmqKHlvI/pgILphY0nKTsKfSk7Cgpvaygn5paw5paH5qGI5LiJ6K+t6b2Q5YWo77yIRU4vSkEg6K+N5p2h5pWw5LiA6Ie077yJJywgKCkgPT4gewogIGNvbnN0IHB1cmUgPSBjb3JlLnNsaWNlKGNvcmUuaW5kZXhPZignLyogUFVSRTpCRUdJTiAqLycpLCBjb3JlLmluZGV4T2YoJy8qIFBVUkU6RU5EICovJykpOwogIGNvbnN0IGN0eCA9IHt9OwogIHZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKICB2bS5ydW5JbkNvbnRleHQocHVyZSArICc7dGhpcy5FTj1FTjt0aGlzLkpBPUpBOycsIGN0eCk7CiAgY29uc3Qga2V5cyA9IFsn5LiL5qyh5pS255uK5piv5oCO5LmI5Lyw5Ye65p2l55qEJywgJ+WRqOS6jOaIquatoicsICfmnKzmnJ/ok51W5pud5YWJJywgJ+avj+WNg+asoScsCiAgICAn566X5Y2V5Lu377ya5pyA6L+RJywgJ+ebuOS5mOW+l+WHuumihOS8sCcsICflhbbkuK3nm67liY3lt7LotZonLCAn5oyJ5ZCE5pyf5Y2V5Lu35pyA5L2OL+acgOmrmOeul+eahOWMuumXtCcsCiAgICAn6aKE5Lyw5pS255uKID0g5pys5pyf6JOdVuabneWFiSDDlyDmr4/ljYPmrKHljZXku7cgw7cgMTAwMCddOwogIGFzc2VydC5zdHJpY3RFcXVhbChPYmplY3Qua2V5cyhjdHguRU4pLmxlbmd0aCwgT2JqZWN0LmtleXMoY3R4LkpBKS5sZW5ndGgsICfor43mnaHmlbDkuIDoh7QnKTsKICBmb3IgKGNvbnN0IGsgb2Yga2V5cykgewogICAgYXNzZXJ0Lm9rKGsgaW4gY3R4LkVOLCAnRU4g57y6ICcgKyBrKTsKICAgIGFzc2VydC5vayhrIGluIGN0eC5KQSwgJ0pBIOe8uiAnICsgayk7CiAgfQp9KTsKCmNvbnNvbGUubG9nKCdcbicgKyBwYXNzICsgJyDpgJrov4cgLyAnICsgZmFpbCArICcg5aSx6LSlJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.202：「整期预估 ⓘ」悬浮提示移植参考扩展 renderCalc（公式 + 三步算式） */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const wb = read('src/workbench.js');
+const css = read('src/workbench.css');
+const core = read('src/i18n-core.js');
+
+ok('renderCalc 结构：标题 + 公式 + 三步 + 说明', () => {
+  const at = wb.indexOf('function renderEstInfo');
+  const seg = wb.slice(at, at + 5200);
+  assert.ok(seg.includes('下次收益是怎么估出来的'), '参考版标题');
+  assert.ok(seg.includes('预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000'), '公式行');
+  assert.ok(seg.includes('算单价：最近'), '第 1 步');
+  assert.ok(seg.includes('本期蓝V曝光'), '第 2 步');
+  assert.ok(seg.includes('相乘得出预估'), '第 3 步');
+  assert.ok(seg.includes('按各期单价最低/最高算的区间'), '区间行');
+  assert.ok(seg.includes('以 X 实际发放为准'), '参考版说明');
+});
+
+ok('历史粗估降级分支（method=history / 无单价）', () => {
+  const at = wb.indexOf('function renderEstInfo');
+  const seg = wb.slice(at, at + 5200);
+  assert.ok(seg.includes("cyc.method === 'history'"), '识别历史粗估');
+  assert.ok(seg.includes('预估 ≈ 最近几次发放金额的中间值'), '粗估文案');
+  assert.ok(seg.includes('还缺少数据，暂时估不出来'), '缺数据空态');
+});
+
+ok('Step1 逐期样本行：发放日 + 区间 + 金额 ÷ 曝光', () => {
+  const at = wb.indexOf('function renderEstInfo');
+  const seg = wb.slice(at, at + 5200);
+  assert.ok(seg.includes('samples.map'), '遍历样本');
+  assert.ok(seg.includes('（按已同步 ') && seg.includes(' 天推算）'), '覆盖不足标注');
+  assert.ok(seg.includes('合计 ') && seg.includes(' × 1000'), '合计换算');
+  assert.ok(seg.includes('每千次'), '单价结果');
+});
+
+ok('Step2 本期曝光：全期 / 日均外推两种口径', () => {
+  const at = wb.indexOf('function renderEstInfo');
+  const seg = wb.slice(at, at + 5200);
+  assert.ok(seg.includes('cyc.projected'), '按 projected 分支');
+  assert.ok(seg.includes('本期已统计') && seg.includes(' 天'), '已统计天数');
+  assert.ok(seg.includes('日均') && seg.includes('天，预计整期'), '日均外推');
+  assert.ok(seg.includes('天合计'), '非外推时整期合计');
+});
+
+ok('Step3 相乘 + 已赚 + 区间', () => {
+  const at = wb.indexOf('function renderEstInfo');
+  const seg = wb.slice(at, at + 5200);
+  assert.ok(seg.includes('÷ 1000') && seg.includes('≈ '), '相乘结果');
+  assert.ok(seg.includes('其中目前已赚'), '已赚行');
+  assert.ok(seg.includes('按各期单价最低/最高算的区间'), '区间行');
+});
+
+ok('ⓘ 两处入口都接新提示，且浮层用 wide 宽度', () => {
+  assert.ok(wb.includes('renderEstInfo()'), '有调用');
+  assert.ok(wb.includes("['est', 'est-full'"), 'wide 判断含 est');
+});
+
+ok('移植参考 calc-* 样式（含蓝色圆序号、虚线分隔、深色模式）', () => {
+  for (const c of ['.xwb-calc-f', '.xwb-calc-s', '.xwb-calc-t em', '.xwb-calc-r.sum']) {
+    assert.ok(css.includes(c), '缺样式 ' + c);
+  }
+  assert.ok(css.includes('background:#1d9bf0'), '蓝色圆序号');
+  assert.ok(css.includes('border-top:1px dashed'), '虚线分隔');
+  assert.ok(css.includes('.xwb-tip-layer .xwb-calc-r.sum b{color:#1d9bf0}'), '深色模式适配');
+});
+
+ok('新文案三语齐全（EN/JA 词条数一致）', () => {
+  const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
+  const keys = ['下次收益是怎么估出来的', '周二截止', '本期蓝V曝光', '每千次',
+    '算单价：最近', '相乘得出预估', '其中目前已赚', '按各期单价最低/最高算的区间',
+    '预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000'];
+  assert.strictEqual(Object.keys(ctx.EN).length, Object.keys(ctx.JA).length, '词条数一致');
+  for (const k of keys) {
+    assert.ok(k in ctx.EN, 'EN 缺 ' + k);
+    assert.ok(k in ctx.JA, 'JA 缺 ' + k);
+  }
+});
+
+console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

@@ -1,1 +1,115 @@
-LyogdjEuOS4yOCDlm57lvZLmtYvor5XvvJrmtYHpgJ/li4vnq6DlubblhaXmtYHpgJ/mppzpobXnrb4rIOWbm+i+ueaLieS8uCArIOW6lemDqOWwj+adoQogKiAxKSDlvLnnqpfvvJrljZXpobXnrb7lj4zljaHniYfjgIHlm77kvovmoYbjgIHkv53lrZjmjInpkq7jgIHml6fpobXnrb7orrDlv4bov4Hnp7sKICogMikg5qGj5L2N5Zu+5qCH77ya8J+MsSDmraPluLggLyDwn5qAIOmjmeWNhyAvIPCflKUg54iG5qy+CiAqIDMpIOmdouadv+aLieS8uO+8mnJhbmtXL3JhbmtIIOiuvue9ruOAgeWbm+i+ueeDreWMuuOAgeW6lemDqOWwj+adoeOAgeWwuuWvuOiusOW/hgogKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBDVVJfVkVSID0gSlNPTi5wYXJzZShyZXF1aXJlKCdmcycpLnJlYWRGaWxlU3luYyhyZXF1aXJlKCdwYXRoJykuam9pbihfX2Rpcm5hbWUsICcuLicsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpLnZlcnNpb247IC8vIOW9k+WJjeeJiOacrOWKqOaAgeivuyBtYW5pZmVzdO+8jOWNh+eJiOS4jeaUuea1i+ivlQpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKCmNvbnN0IFJPT1QgPSBwYXRoLnJlc29sdmUoX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgY29udGVudCA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9jb250ZW50LmpzJyksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKY29uc3Qgc2V0dGluZ3MgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzcmMvc2V0dGluZ3MuanMnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBwb3B1cEh0bWwgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzcmMvcG9wdXAuaHRtbCcpLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmNvbnN0IHBvcHVwSnMgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzcmMvcG9wdXAuanMnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBwb3B1cENzcyA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9wb3B1cC5jc3MnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBvcHRpb25zSHRtbCA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9vcHRpb25zLmh0bWwnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBtYW5pZmVzdCA9IEpTT04ucGFyc2UoZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICdcbiAgICAgICcgKyBlLm1lc3NhZ2UpOyB9Cn0KCi8qIC0tLS0tLS0tLS0tLS0tLS0gMS4g5by556qX5ZCI5bm26aG1562+IC0tLS0tLS0tLS0tLS0tLS0gKi8KY29uc29sZS5sb2coJ1xuWzFdIOa1gemAn+amnOmhteetvuWPjOWNoeeJhycpOwoKdCgncmFuayDpnaLmnb/lkKvjgIzmg4XmiqXljaHpmIjlgLzkuI7moLflvI/jgI3jgIzmtYHpgJ/mppzor6bmg4XjgI3kuKTlvKDljaHniYcnLCAoKSA9PiB7CiAgY29uc3QgbSA9IHBvcHVwSHRtbC5tYXRjaCgvZGF0YS10YWItcGFuZWw9InJhbmsiW1xzXFNdKj88XC9zZWN0aW9uPi8pOwogIGFzc2VydC5vayhtLCAn5om+5LiN5YiwIHJhbmsg6Z2i5p2/Jyk7CiAgY29uc3QgcGFuZWwgPSBtWzBdOwogIGFzc2VydC5vayhwYW5lbC5pbmNsdWRlcygn5oOF5oql5Y2h6ZiI5YC85LiO5qC35byPJyksICfnvLrljaHniYfkuIDmoIfpopgnKTsKICBhc3NlcnQub2socGFuZWwuaW5jbHVkZXMoJ+a1gemAn+amnOivpuaDhScpLCAn57y65Y2h54mH5LqM5qCH6aKYJyk7CiAgYXNzZXJ0Lm9rKHBhbmVsLmluY2x1ZGVzKCdjbGFzcz0ibGVnZW5kIicpLCAn57y65qGj5L2N5Zu+5L6L5qGGJyk7CiAgWydsZ05vcm1hbCcsICdsZ1Jpc2UnLCAnbGdIb3QnXS5mb3JFYWNoKChpZCkgPT4gYXNzZXJ0Lm9rKHBhbmVsLmluY2x1ZGVzKCdpZD0iJyArIGlkICsgJyInKSwgJ+e8uuWbvuS+iyAnICsgaWQpKTsKICAvLyDmtYHpgJ/li4vnq6DkuI7mtYHpgJ/mppznmoTmjqfku7bpg73mlLbov5vov5nkuIDkuKrpnaLmnb8KICBbJ3FTaG93SGVhdCcsICdxSGVhdFJpc2UnLCAncUhlYXRIb3QnLCAncUJhZGdlU3R5bGUnLCAncUhlYXRSZXNldCcsICdxSGVhdFNhdmUnLAogICAncVNob3dSYW5rJywgJ3FSYW5rTGltaXQnLCAncVJhbmtFZGdlSGlkZScsICdxQ29sTGlzdCcsICdxUmFua1Jlc2V0UG9zJ10uZm9yRWFjaCgoaWQpID0+IHsKICAgIGFzc2VydC5vayhwYW5lbC5pbmNsdWRlcygnaWQ9IicgKyBpZCArICciJyksICdyYW5rIOmdouadv+e8uiAnICsgaWQpOwogIH0pOwp9KTsKCnQoJ+S/neWtmOaMiemSriArIOWbvuS+i+WKqOaAgemYiOWAvOmAu+i+kScsICgpID0+IHsKICBhc3NlcnQub2socG9wdXBKcy5pbmNsdWRlcygiJCgnI3FIZWF0U2F2ZScpIiksICfnvLrkv53lrZjmjInpkq7nu5HlrponKTsKICBhc3NlcnQub2socG9wdXBKcy5pbmNsdWRlcygnZnVuY3Rpb24gcmVuZGVySGVhdExlZ2VuZCcpLCAn57y65Zu+5L6L5riy5p+TJyk7CiAgYXNzZXJ0Lm9rKHBvcHVwSnMuaW5jbHVkZXMoIiQoJyNsZ05vcm1hbCcpLnRleHRDb250ZW50ID0gJzwgJyArIGZtdFRoKHJpc2UpICsgJy9oJyIpLCAn5Zu+5L6L5paH5qGI5qC85byP5LiN5a+5Jyk7CiAgYXNzZXJ0Lm9rKHBvcHVwSnMuaW5jbHVkZXMoImlmICh0ID09PSAnaGVhdCcpIHQgPSAncmFuayc7IiksICfml6fpobXnrb7orrDlv4bmnKrov4Hnp7snKTsKfSk7Cgp0KCfljaHniYfmoLflvI/kuI7lrp7lv4Pkv53lrZjmjInpkq7vvIjmtYXoibIgKyDmt7HoibLvvIknLCAoKSA9PiB7CiAgWycuY2FyZCcsICcuY2FyZC10JywgJy5sZWdlbmQnLCAnLmxnLXJvdycsICcuYnRuLnByaW1hcnknXS5mb3JFYWNoKChjKSA9PiB7CiAgICBhc3NlcnQub2socG9wdXBDc3MuaW5jbHVkZXMoYyksICfnvLrmoLflvI8gJyArIGMpOwogIH0pOwogIGFzc2VydC5vayhwb3B1cENzcy5pbmNsdWRlcygnYm9keVtkYXRhLXRoZW1lPSJkYXJrIl0gLmNhcmQnKSwgJ+a3seiJsuS4u+mimOe8uuWNoeeJh+mAgumFjScpOwp9KTsKCi8qIC0tLS0tLS0tLS0tLS0tLS0gMi4g5qGj5L2N5Zu+5qCHIC0tLS0tLS0tLS0tLS0tLS0gKi8KY29uc29sZS5sb2coJ1xuWzJdIOaho+S9jeWbvuagh++8iPCfjLEg5q2j5bi4IC8g8J+agCDpo5nljYcgLyDwn5SlIOeIhuasvu+8iScpOwoKdCgnaGVhdFRpZXLvvJrniIbmrL4g8J+UpSDnuqIgLyDpo5nljYcg8J+agCDmqZkgLyDmraPluLgg8J+MsSDngbAnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoInJldHVybiB7IGljb246ICfwn5SlJywgY29sb3I6ICcjZjQyMTJlJywgbmFtZTogJ+eIhuasvicgfSIpLCAn54iG5qy+5qGj5bqU5Li6IPCflKUnKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygicmV0dXJuIHsgaWNvbjogJ/CfmoAnLCBjb2xvcjogJyNmNzkzMWEnLCBuYW1lOiAn6aOZ5Y2HJyB9IiksICfpo5nljYfmoaPlupTkuLog8J+agCcpOwogIGFzc2VydC5vayhjb250ZW50LmluY2x1ZGVzKCJyZXR1cm4geyBpY29uOiAn8J+MsScsIGNvbG9yOiAnIzUzNjQ3MScsIG5hbWU6ICfmraPluLgnIH0iKSwgJ+ato+W4uOaho+W6lOS4uiDwn4yxJyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoInRpZXIubmFtZSA9PT0gJ+mjmeWNhycgPyAndDInIiksICcudmVsIOminOiJsuaYoOWwhOacquWQjOatpScpOwogIGFzc2VydC5vayghY29udGVudC5pbmNsdWRlcygiJ+S4iuWNhyciKSAmJiAhY29udGVudC5pbmNsdWRlcygiJ+W5s+eosyciKSwgJ+aXp+aho+S9jeWQjeaui+eVmScpOwp9KTsKCnQoJ+W8ueeql+S4juiuvue9rumhteivtOaYjuWQjOatpeaWsOWbvuaghycsICgpID0+IHsKICBhc3NlcnQub2socG9wdXBIdG1sLmluY2x1ZGVzKCfwn5qAIOmjmeWNh+mYiOWAvCcpICYmIHBvcHVwSHRtbC5pbmNsdWRlcygn8J+UpSDniIbmrL7pmIjlgLwnKSwgJ+W8ueeql+mYiOWAvOagh+etvuacquaNouWbvuaghycpOwogIGFzc2VydC5vayhvcHRpb25zSHRtbC5pbmNsdWRlcygn8J+agDxiPjIzMDwvYj4vaCDpo5nljYfvvIjmqZnvvIknKSwgJ+iuvue9rumhtemihOiniOacquWQjOatpScpOwogIGFzc2VydC5vayhvcHRpb25zSHRtbC5pbmNsdWRlcygn6aOZ5Y2H6ZiI5YC8JyksICforr7nva7pobXpmIjlgLzlkI3mnKrmlLknKTsKfSk7CgovKiAtLS0tLS0tLS0tLS0tLS0tIDMuIOmdouadv+Wbm+i+ueaLieS8uCArIOW6lemDqOWwj+adoSAtLS0tLS0tLS0tLS0tLS0tICovCmNvbnNvbGUubG9nKCdcblszXSDpnaLmnb/mi4nkvLgnKTsKCnQoJ+iuvue9ru+8mnJhbmtXL3JhbmtIIOm7mOiupCBudWxs77yM6LaK55WM5aS557SnJywgKCkgPT4gewogIGFzc2VydC5vayhzZXR0aW5ncy5pbmNsdWRlcygncmFua1c6IG51bGwnKSAmJiBzZXR0aW5ncy5pbmNsdWRlcygncmFua0g6IG51bGwnKSwgJ+e8uum7mOiupOWAvCcpOwogIGFzc2VydC5vayhzZXR0aW5ncy5pbmNsdWRlcygiTWF0aC5taW4oNTYwLCBNYXRoLm1heCgyNDAsIE1hdGgucm91bmQocmF3LnJhbmtXKSkpIiksICflrr3luqblpLnntKfnvLrlpLEnKTsKICBhc3NlcnQub2soc2V0dGluZ3MuaW5jbHVkZXMoIk1hdGgubWluKDgwMCwgTWF0aC5tYXgoMTcwLCBNYXRoLnJvdW5kKHJhdy5yYW5rSCkpKSIpLCAn6auY5bqm5aS557Sn57y65aSxJyk7Cn0pOwoKdCgnY29udGVudC5qc++8muaLieS8uOaJi+afhO+8iHYxLjkuMzHvvJrlj7PnvJjnq5bmnaEgKyDlupXnvJjmqKrmnaHlnKjpnaLmnb/lhoXvvIzlt6Yv5LiK6ZqQ5b2i54Ot5Yy677yJKyDlsLrlr7jlupTnlKgnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoIlsnbCcsICdyJywgJ3QnLCAnYiddLmZvckVhY2giKSwgJ+e8uuWbm+i+ueeDreWMuicpOwogIGFzc2VydC5vayhjb250ZW50LmluY2x1ZGVzKCdmdW5jdGlvbiBpbnN0YWxsUmFua1Jlc2l6ZScpLCAn57y65ouJ5Ly45a6J6KOFJyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoJ2Z1bmN0aW9uIGFwcGx5UmFua1NpemUnKSwgJ+e8uuWwuuWvuOW6lOeUqCcpOwogIGFzc2VydC5vayhjb250ZW50LmluY2x1ZGVzKCdyYW5rV3JhcC5zdHlsZS53aWR0aCA9IFMucmFua1cgPyBTLnJhbmtXICsgXCdweFwnIDogXCdcJycpLCAn5a695bqm5pyq5L2c55So5Yiw6Z2i5p2/Jyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoJ3JhbmtMaXN0RWwuc3R5bGUuaGVpZ2h0ID0gbGlzdEggKyBcJ3B4XCc7JyksICfliJfooajlm7rlrprpq5jluqbmnKrlpZfnlKgnKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygnU0VULnNhdmVTZXR0aW5ncyh7IHJhbmtXOiBTLnJhbmtXLCByYW5rSDogUy5yYW5rSCB9KScpLCAn5ouJ5Ly457uT5p2f5pyq5L+d5a2Y5bC65a+4Jyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoInJhbmtSZXNpemUgPSBudWxsOyIpLCAnZHJvcFJhbmsg5pyq5riF55CG5ouJ5Ly454q25oCBJyk7CiAgYXNzZXJ0Lm9rKCFjb250ZW50LmluY2x1ZGVzKCJjbGFzc05hbWUgPSAncmJhciciKSwgJ+aXp+eahOaCrOa1ruWwj+adoeW6lOW3suenu+mZpCcpOwp9KTsKCnQoJ0NTU++8muaJi+afhOWkluingu+8iDPDlzI4IOerluadoSAvIDI4w5czIOaoquadoe+8jOaCrOWBnOmdouadv+a1ruapme+8iScsICgpID0+IHsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygnLnJzei1sIHsgbGVmdDogMDsgdG9wOiAxMHB4OyBib3R0b206IDEwcHg7IHdpZHRoOiA2cHg7IGN1cnNvcjogZXctcmVzaXplOyB9JyksICflt6bng63ljLrnvLrlpLEnKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygnLnJzei10IHsgdG9wOiAwOyBsZWZ0OiAxMHB4OyByaWdodDogMTBweDsgaGVpZ2h0OiA2cHg7IGN1cnNvcjogbnMtcmVzaXplOyB9JyksICfkuIrng63ljLrnvLrlpLEnKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygnd2lkdGg6IDNweDsgaGVpZ2h0OiAyOHB4OycpLCAn5Y+z5L6n56uW5p2h5omL5p+E57y65aSxJyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoJ3dpZHRoOiAyOHB4OyBoZWlnaHQ6IDNweDsnKSwgJ+W6lemDqOaoquadoeaJi+afhOe8uuWksScpOwogIGFzc2VydC5vayhjb250ZW50LmluY2x1ZGVzKCdiYWNrZ3JvdW5kOiByZ2JhKDExMCw5MSw3NywuMjIpOycpLCAn5omL5p+E6buY6K6k6Imy57y65aSxJyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoJy5yazpob3ZlciAucnN6LWI6OmJlZm9yZScpLCAn5oKs5YGc5rWu546w5qmZ6Imy57y65aSxJyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoJy5yay5kb2NrZWQgLnJzeiB7IGRpc3BsYXk6IG5vbmU7IH0nKSwgJ+i0tOi+ueaAgeeDreWMuuacqumakOiXjycpOwp9KTsKCi8qIC0tLS0tLS0tLS0tLS0tLS0gNC4g54mI5pysIC0tLS0tLS0tLS0tLS0tLS0gKi8KY29uc29sZS5sb2coJ1xuWzRdIOeJiOacrCcpOwoKdCgnbWFuaWZlc3Qg54mI5pys5LiN5L2O5LqOIDEuOS4yOO+8jOW8ueeqlyBDSEFOR0VMT0cg5pyJ5p2h55uuJywgKCkgPT4gewogIGNvbnN0IGNtcCA9IChhLCBiKSA9PiB7IGNvbnN0IHggPSBhLnNwbGl0KCcuJykubWFwKE51bWJlciksIHkgPSBiLnNwbGl0KCcuJykubWFwKE51bWJlcik7IGZvciAobGV0IGkgPSAwOyBpIDwgMzsgaSsrKSB7IGlmICh4W2ldICE9PSB5W2ldKSByZXR1cm4geFtpXSAtIHlbaV07IH0gcmV0dXJuIDA7IH07CiAgYXNzZXJ0Lm9rKGNtcChtYW5pZmVzdC52ZXJzaW9uLCAnMS45LjI4JykgPj0gMCwgJ+WunumZhSAnICsgbWFuaWZlc3QudmVyc2lvbik7CiAgYXNzZXJ0Lm9rKHBvcHVwSnMuaW5jbHVkZXMoIid2IiArIENVUl9WRVIgKyAiJyIpLCAnQ0hBTkdFTE9HIOe8uiB2MS45LjI4Jyk7Cn0pOwoKY29uc29sZS5sb2coJ1xu5ZCI6K6h77yaJyArIHBhc3MgKyAnIOmAmui/h++8jCcgKyBmYWlsICsgJyDlpLHotKUnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.28 回归测试：流速勋章并入流速榜页签+ 四边拉伸 + 底部小条
+ * 1) 弹窗：单页签双卡片、图例框、保存按钮、旧页签记忆迁移
+ * 2) 档位图标：🌱 正常 / 🚀 飙升 / 🔥 爆款
+ * 3) 面板拉伸：rankW/rankH 设置、四边热区、底部小条、尺寸记忆
+ */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '..');
+const content = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+const settings = fs.readFileSync(path.join(ROOT, 'src/settings.js'), 'utf8').replace(/\r\n/g, '\n');
+const popupHtml = fs.readFileSync(path.join(ROOT, 'src/popup.html'), 'utf8').replace(/\r\n/g, '\n');
+const popupJs = fs.readFileSync(path.join(ROOT, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
+const popupCss = fs.readFileSync(path.join(ROOT, 'src/popup.css'), 'utf8').replace(/\r\n/g, '\n');
+const optionsHtml = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8').replace(/\r\n/g, '\n');
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); }
+}
+
+/* ---------------- 1. 弹窗合并页签 ---------------- */
+console.log('\n[1] 流速榜页签双卡片');
+
+t('rank 面板含「情报卡阈值与样式」「流速榜详情」两张卡片', () => {
+  const m = popupHtml.match(/data-tab-panel="rank"[\s\S]*?<\/section>/);
+  assert.ok(m, '找不到 rank 面板');
+  const panel = m[0];
+  assert.ok(panel.includes('情报卡阈值与样式'), '缺卡片一标题');
+  assert.ok(panel.includes('流速榜详情'), '缺卡片二标题');
+  assert.ok(panel.includes('class="legend"'), '缺档位图例框');
+  ['lgNormal', 'lgRise', 'lgHot'].forEach((id) => assert.ok(panel.includes('id="' + id + '"'), '缺图例 ' + id));
+  // 流速勋章与流速榜的控件都收进这一个面板
+  ['qShowHeat', 'qHeatRise', 'qHeatHot', 'qBadgeStyle', 'qHeatReset', 'qHeatSave',
+   'qShowRank', 'qRankLimit', 'qRankEdgeHide', 'qColList', 'qRankResetPos'].forEach((id) => {
+    assert.ok(panel.includes('id="' + id + '"'), 'rank 面板缺 ' + id);
+  });
+});
+
+t('保存按钮 + 图例动态阈值逻辑', () => {
+  assert.ok(popupJs.includes("$('#qHeatSave')"), '缺保存按钮绑定');
+  assert.ok(popupJs.includes('function renderHeatLegend'), '缺图例渲染');
+  assert.ok(popupJs.includes("$('#lgNormal').textContent = '< ' + fmtTh(rise) + '/h'"), '图例文案格式不对');
+  assert.ok(popupJs.includes("if (t === 'heat') t = 'rank';"), '旧页签记忆未迁移');
+});
+
+t('卡片样式与实心保存按钮（浅色 + 深色）', () => {
+  ['.card', '.card-t', '.legend', '.lg-row', '.btn.primary'].forEach((c) => {
+    assert.ok(popupCss.includes(c), '缺样式 ' + c);
+  });
+  assert.ok(popupCss.includes('body[data-theme="dark"] .card'), '深色主题缺卡片适配');
+});
+
+/* ---------------- 2. 档位图标 ---------------- */
+console.log('\n[2] 档位图标（🌱 正常 / 🚀 飙升 / 🔥 爆款）');
+
+t('heatTier：爆款 🔥 红 / 飙升 🚀 橙 / 正常 🌱 灰', () => {
+  assert.ok(content.includes("return { icon: '🔥', color: '#f4212e', name: '爆款' }"), '爆款档应为 🔥');
+  assert.ok(content.includes("return { icon: '🚀', color: '#f7931a', name: '飙升' }"), '飙升档应为 🚀');
+  assert.ok(content.includes("return { icon: '🌱', color: '#536471', name: '正常' }"), '正常档应为 🌱');
+  assert.ok(content.includes("tier.name === '飙升' ? 't2'"), '.vel 颜色映射未同步');
+  assert.ok(!content.includes("'上升'") && !content.includes("'平稳'"), '旧档位名残留');
+});
+
+t('弹窗与设置页说明同步新图标', () => {
+  assert.ok(popupHtml.includes('🚀 飙升阈值') && popupHtml.includes('🔥 爆款阈值'), '弹窗阈值标签未换图标');
+  assert.ok(optionsHtml.includes('🚀<b>230</b>/h 飙升（橙）'), '设置页预览未同步');
+  assert.ok(optionsHtml.includes('飙升阈值'), '设置页阈值名未改');
+});
+
+/* ---------------- 3. 面板四边拉伸 + 底部小条 ---------------- */
+console.log('\n[3] 面板拉伸');
+
+t('设置：rankW/rankH 默认 null，越界夹紧', () => {
+  assert.ok(settings.includes('rankW: null') && settings.includes('rankH: null'), '缺默认值');
+  assert.ok(settings.includes("Math.min(560, Math.max(240, Math.round(raw.rankW)))"), '宽度夹紧缺失');
+  assert.ok(settings.includes("Math.min(800, Math.max(170, Math.round(raw.rankH)))"), '高度夹紧缺失');
+});
+
+t('content.js：拉伸手柄（v1.9.31：右缘竖条 + 底缘横条在面板内，左/上隐形热区）+ 尺寸应用', () => {
+  assert.ok(content.includes("['l', 'r', 't', 'b'].forEach"), '缺四边热区');
+  assert.ok(content.includes('function installRankResize'), '缺拉伸安装');
+  assert.ok(content.includes('function applyRankSize'), '缺尺寸应用');
+  assert.ok(content.includes('rankWrap.style.width = S.rankW ? S.rankW + \'px\' : \'\''), '宽度未作用到面板');
+  assert.ok(content.includes('rankListEl.style.height = listH + \'px\';'), '列表固定高度未套用');
+  assert.ok(content.includes('SET.saveSettings({ rankW: S.rankW, rankH: S.rankH })'), '拉伸结束未保存尺寸');
+  assert.ok(content.includes("rankResize = null;"), 'dropRank 未清理拉伸状态');
+  assert.ok(!content.includes("className = 'rbar'"), '旧的悬浮小条应已移除');
+});
+
+t('CSS：手柄外观（3×28 竖条 / 28×3 横条，悬停面板浮橙）', () => {
+  assert.ok(content.includes('.rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }'), '左热区缺失');
+  assert.ok(content.includes('.rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }'), '上热区缺失');
+  assert.ok(content.includes('width: 3px; height: 28px;'), '右侧竖条手柄缺失');
+  assert.ok(content.includes('width: 28px; height: 3px;'), '底部横条手柄缺失');
+  assert.ok(content.includes('background: rgba(110,91,77,.22);'), '手柄默认色缺失');
+  assert.ok(content.includes('.rk:hover .rsz-b::before'), '悬停浮现橙色缺失');
+  assert.ok(content.includes('.rk.docked .rsz { display: none; }'), '贴边态热区未隐藏');
+});
+
+/* ---------------- 4. 版本 ---------------- */
+console.log('\n[4] 版本');
+
+t('manifest 版本不低于 1.9.28，弹窗 CHANGELOG 有条目', () => {
+  const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] - y[i]; } return 0; };
+  assert.ok(cmp(manifest.version, '1.9.28') >= 0, '实际 ' + manifest.version);
+  assert.ok(popupJs.includes("'v" + CUR_VER + "'"), 'CHANGELOG 缺 v1.9.28');
+});
+
+console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

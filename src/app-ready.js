@@ -1,1 +1,54 @@
-LyogWOWKqeaJiyDCtyBYIOS4u+WGheWuueWwsee7qumXqOaOpwogKiDlkK/liqjpobXvvIjpu5HlupUgWCArICNwbGFjZWhvbGRlcu+8ieacn+mXtOS4jeaMgui9veWJjeWPsOmdouadv++8jOetieecn+ato+eahOS4u+agj+WHuueOsOWQjuWGjeaYvuekuuOAggogKiDliKTmja7lr7npvZDlj4LogIPmianlsZXvvJrljaDkvY3pobXkuI3nrpflsLHnu6rvvJtwcmltYXJ5Q29sdW1uIC8gbWFpbiDlh7rnjrDljbPlsLHnu6rvvJvmnIDlpJrnrYkgMTAg56eS5YWc5bqV44CCCiAqIOe6r+acrOWcsCBET00g6KeC5a+f77yM6Zu26aKd5aSW6K+35rGC44CCICovCihmdW5jdGlvbiAoKSB7CiAgJ3VzZSBzdHJpY3QnOwogIGNvbnN0IEcgPSB0eXBlb2Ygd2luZG93ICE9PSAndW5kZWZpbmVkJyA/IHdpbmRvdyA6IGdsb2JhbFRoaXM7CiAgRy5YQU0gPSBHLlhBTSB8fCB7fTsKICBpZiAoRy5YQU0uYXBwUmVhZHkpIHJldHVybjsKCiAgY29uc3Qgc3RhcnRlZEF0ID0gRGF0ZS5ub3coKTsKICBjb25zdCBNQVhfV0FJVCA9IDEwMDAwOwogIGNvbnN0IFNFTEVDVE9SID0gJ1tkYXRhLXRlc3RpZD0icHJpbWFyeUNvbHVtbiJdLCBtYWluW3JvbGU9Im1haW4iXSwgbWFpbic7CiAgY29uc3QgY2FsbGJhY2tzID0gW107CiAgbGV0IG9ic2VydmVyID0gbnVsbDsKICBsZXQgZmFsbGJhY2tUaW1lciA9IG51bGw7CiAgbGV0IGZpcmVkID0gZmFsc2U7CgogIGZ1bmN0aW9uIGlzUmVhZHkoKSB7CiAgICB0cnkgewogICAgICBpZiAoZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3BsYWNlaG9sZGVyJykpIHJldHVybiBmYWxzZTsKICAgICAgaWYgKGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoU0VMRUNUT1IpKSByZXR1cm4gdHJ1ZTsKICAgICAgcmV0dXJuIERhdGUubm93KCkgLSBzdGFydGVkQXQgPiBNQVhfV0FJVDsKICAgIH0gY2F0Y2ggKGUpIHsgcmV0dXJuIHRydWU7IH0KICB9CgogIGZ1bmN0aW9uIGZsdXNoKCkgewogICAgaWYgKGZpcmVkKSByZXR1cm47CiAgICBmaXJlZCA9IHRydWU7CiAgICBpZiAob2JzZXJ2ZXIpIHsgdHJ5IHsgb2JzZXJ2ZXIuZGlzY29ubmVjdCgpOyB9IGNhdGNoIChlKSB7fSBvYnNlcnZlciA9IG51bGw7IH0KICAgIGlmIChmYWxsYmFja1RpbWVyKSB7IGNsZWFyVGltZW91dChmYWxsYmFja1RpbWVyKTsgZmFsbGJhY2tUaW1lciA9IG51bGw7IH0KICAgIGNvbnN0IGxpc3QgPSBjYWxsYmFja3Muc3BsaWNlKDApOwogICAgZm9yIChjb25zdCBjYiBvZiBsaXN0KSB7IHRyeSB7IGNiKCk7IH0gY2F0Y2ggKGUpIHt9IH0KICB9CgogIGZ1bmN0aW9uIHdhdGNoKCkgewogICAgaWYgKGZpcmVkIHx8IG9ic2VydmVyKSByZXR1cm47CiAgICBpZiAoIWRvY3VtZW50LmRvY3VtZW50RWxlbWVudCkgeyBzZXRUaW1lb3V0KHdhdGNoLCA1MCk7IHJldHVybjsgfQogICAgdHJ5IHsKICAgICAgb2JzZXJ2ZXIgPSBuZXcgTXV0YXRpb25PYnNlcnZlcigoKSA9PiB7IGlmIChpc1JlYWR5KCkpIGZsdXNoKCk7IH0pOwogICAgICBvYnNlcnZlci5vYnNlcnZlKGRvY3VtZW50LmRvY3VtZW50RWxlbWVudCwgeyBjaGlsZExpc3Q6IHRydWUsIHN1YnRyZWU6IHRydWUgfSk7CiAgICB9IGNhdGNoIChlKSB7IG9ic2VydmVyID0gbnVsbDsgfQogICAgZmFsbGJhY2tUaW1lciA9IHNldFRpbWVvdXQoZmx1c2gsIE1hdGgubWF4KDAsIE1BWF9XQUlUIC0gKERhdGUubm93KCkgLSBzdGFydGVkQXQpKSk7CiAgfQoKICBmdW5jdGlvbiB3aGVuUmVhZHkoY2IpIHsKICAgIGlmICh0eXBlb2YgY2IgIT09ICdmdW5jdGlvbicpIHJldHVybjsKICAgIGlmIChmaXJlZCB8fCBpc1JlYWR5KCkpIHsgaWYgKCFmaXJlZCkgZmx1c2goKTsgY2IoKTsgcmV0dXJuOyB9CiAgICBjYWxsYmFja3MucHVzaChjYik7CiAgICB3YXRjaCgpOwogIH0KCiAgRy5YQU0uYXBwUmVhZHkgPSB7IGlzUmVhZHksIHdoZW5SZWFkeSwgc3RhcnRlZEF0LCBtYXhXYWl0OiBNQVhfV0FJVCwgc2VsZWN0b3I6IFNFTEVDVE9SIH07Cn0pKCk7Cg==
+/* X助手 · X 主内容就绪门控
+ * 启动页（黑底 X + #placeholder）期间不挂载前台面板，等真正的主栏出现后再显示。
+ * 判据对齐参考扩展：占位页不算就绪；primaryColumn / main 出现即就绪；最多等 10 秒兜底。
+ * 纯本地 DOM 观察，零额外请求。 */
+(function () {
+  'use strict';
+  const G = typeof window !== 'undefined' ? window : globalThis;
+  G.XAM = G.XAM || {};
+  if (G.XAM.appReady) return;
+
+  const startedAt = Date.now();
+  const MAX_WAIT = 10000;
+  const SELECTOR = '[data-testid="primaryColumn"], main[role="main"], main';
+  const callbacks = [];
+  let observer = null;
+  let fallbackTimer = null;
+  let fired = false;
+
+  function isReady() {
+    try {
+      if (document.getElementById('placeholder')) return false;
+      if (document.querySelector(SELECTOR)) return true;
+      return Date.now() - startedAt > MAX_WAIT;
+    } catch (e) { return true; }
+  }
+
+  function flush() {
+    if (fired) return;
+    fired = true;
+    if (observer) { try { observer.disconnect(); } catch (e) {} observer = null; }
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+    const list = callbacks.splice(0);
+    for (const cb of list) { try { cb(); } catch (e) {} }
+  }
+
+  function watch() {
+    if (fired || observer) return;
+    if (!document.documentElement) { setTimeout(watch, 50); return; }
+    try {
+      observer = new MutationObserver(() => { if (isReady()) flush(); });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) { observer = null; }
+    fallbackTimer = setTimeout(flush, Math.max(0, MAX_WAIT - (Date.now() - startedAt)));
+  }
+
+  function whenReady(cb) {
+    if (typeof cb !== 'function') return;
+    if (fired || isReady()) { if (!fired) flush(); cb(); return; }
+    callbacks.push(cb);
+    watch();
+  }
+
+  G.XAM.appReady = { isReady, whenReady, startedAt, maxWait: MAX_WAIT, selector: SELECTOR };
+})();

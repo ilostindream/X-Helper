@@ -1,1 +1,122 @@
-LyogdjEuOS41MCDlm57lvZLmtYvor5XvvJrpobXohJrniYjmnYPpk77mjqXliLDkvZzogIUgWCDkuLvpobUKICogIOmcgOaxgu+8muaKiuOAjMKpIEBsb3N0aW5kcmVhbeOAjeWBmuaIkOWPr+eCueWHu+mTvuaOpe+8jOaMh+WQkeeUqOaIt+eahCBYIOS4u+mhtQogKiAg5a6e546w77yaPHNwYW4gY2xhc3M9ImNwIj4g4oaSIDxhIGNsYXNzPSJjcCIgaHJlZj0iaHR0cHM6Ly94LmNvbS9sb3N0aW5kcmVhbSIgdGFyZ2V0PSJfYmxhbmsiPu+8jAogKiAgICAgICAg5LiOIFJFQURNRSDniYjmnYPor7TmmI7jgIHorr7nva7pobXlhbPkuo7ljaHniYfph4znmoTlnLDlnYDkv53mjIHkuIDoh7TvvJvngbDlrZcgKyBob3ZlciDlj5jok50KICogIOi3keazle+8mm5vZGUgdGVzdHMvdGVzdF92MV85XzUwLmpzCiAqLwondXNlIHN0cmljdCc7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCByb290ID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBwb3B1cEh0bWwgPSByZWFkKCdzcmMvcG9wdXAuaHRtbCcpOwpjb25zdCBwb3B1cENzcyA9IHJlYWQoJ3NyYy9wb3B1cC5jc3MnKTsKY29uc3QgcG9wdXBKcyA9IHJlYWQoJ3NyYy9wb3B1cC5qcycpOwpjb25zdCBvcHRpb25zSHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKY29uc3QgUkVBRE1FID0gcmVhZCgnUkVBRE1FLm1kJyk7CmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCBYX1VSTCA9ICdodHRwczovL3guY29tL2xvc3RpbmRyZWFtJzsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IHF1ZXVlID0gW107CmxldCBydW5uaW5nID0gZmFsc2U7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICBxdWV1ZS5wdXNoKFtuYW1lLCBmbl0pOwogIGlmICghcnVubmluZykgeyBydW5uaW5nID0gdHJ1ZTsgcnVuUXVldWUoKTsgfQp9CmZ1bmN0aW9uIHJ1blF1ZXVlKCkgewogIGlmICghcXVldWUubGVuZ3RoKSB7CiAgICBjb25zb2xlLmxvZygnXG7lkIjorqHvvJonICsgcGFzcyArICcg6YCa6L+H77yMJyArIGZhaWwgKyAnIOWksei0pScpOwogICAgaWYgKGZhaWwpIHByb2Nlc3MuZXhpdENvZGUgPSAxOwogICAgcmV0dXJuOwogIH0KICBjb25zdCBbbmFtZSwgZm5dID0gcXVldWUuc2hpZnQoKTsKICBQcm9taXNlLnJlc29sdmUoKS50aGVuKCgpID0+IGZuKCkpLnRoZW4oKCkgPT4gewogICAgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyBydW5RdWV1ZSgpOwogIH0pLmNhdGNoKChlKSA9PiB7CiAgICBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICdcbiAgICAnICsgKGUgJiYgZS5tZXNzYWdlKSk7IHJ1blF1ZXVlKCk7CiAgfSk7Cn0KCmZ1bmN0aW9uIHNsaWNlKHNyYywgZnJvbSwgdG8pIHsKICBjb25zdCBhID0gc3JjLmluZGV4T2YoZnJvbSk7CiAgYXNzZXJ0Lm9rKGEgPj0gMCwgJ+a6kOeggemHjOaJvuS4jeWIsOeJh+autei1t+eCue+8micgKyBmcm9tKTsKICBjb25zdCBiID0gc3JjLmluZGV4T2YodG8sIGEpOwogIGFzc2VydC5vayhiID4gYSwgJ+a6kOeggemHjOaJvuS4jeWIsOeJh+autee7iOeCue+8micgKyB0byk7CiAgcmV0dXJuIHNyYy5zbGljZShhLCBiKTsKfQoKZnVuY3Rpb24gdmVyTnVtcyh2KSB7IHJldHVybiB2LnNwbGl0KCcuJykubWFwKE51bWJlcik7IH0KZnVuY3Rpb24gdmVyQXRMZWFzdCh2LCBtaW4pIHsKICBjb25zdCBhID0gdmVyTnVtcyh2KSwgYiA9IHZlck51bXMobWluKTsKICBmb3IgKGxldCBpID0gMDsgaSA8IGIubGVuZ3RoOyBpKyspIHsKICAgIGlmICgoYVtpXSB8fCAwKSA+IGJbaV0pIHJldHVybiB0cnVlOwogICAgaWYgKChhW2ldIHx8IDApIDwgYltpXSkgcmV0dXJuIGZhbHNlOwogIH0KICByZXR1cm4gdHJ1ZTsKfQoKLyogLS0tLS0tLS0tLS0tLS0tLSAxLiDniYjmnYPpk77mjqUgLS0tLS0tLS0tLS0tLS0tLSAqLwpjb25zb2xlLmxvZygnXG5bMV0g6aG16ISa54mI5p2D6ZO+5o6lJyk7Cgp0KCfniYjmnYPlj5jmiJDpk77mjqXvvIzmjIflkJEgWCDkuLvpobXlubblnKjmlrDmoIfnrb7miZPlvIAnLCAoKSA9PiB7CiAgY29uc3QgZnQgPSBzbGljZShwb3B1cEh0bWwsICc8Zm9vdGVyIGNsYXNzPSJmdCI+JywgJzwvZm9vdGVyPicpOwogIGNvbnN0IG0gPSBmdC5tYXRjaCgvPGEgY2xhc3M9ImNwIiBocmVmPSIoW14iXSspIihbXj5dKik+wqkgQGxvc3RpbmRyZWFtPFwvYT4vKTsKICBhc3NlcnQub2sobSwgJ+mhteiEmuS4jeaYr+WPr+eCueWHu+eahOeJiOadg+mTvuaOpScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChtWzFdLCBYX1VSTCwgJ1gg5Li76aG15Zyw5Z2A5LiN5a+5Jyk7CiAgYXNzZXJ0Lm9rKG1bMl0uaW5jbHVkZXMoJ3RhcmdldD0iX2JsYW5rIicpLCAn5pyq5Zyo5paw5qCH562+5omT5byAJyk7CiAgYXNzZXJ0Lm9rKG1bMl0uaW5jbHVkZXMoJ3JlbD0ibm9vcGVuZXIgbm9yZWZlcnJlciInKSwgJ+e8uiBvcGVuZXIg6Ziy5oqkJyk7CiAgYXNzZXJ0Lm9rKCFmdC5pbmNsdWRlcygnPHNwYW4gY2xhc3M9ImNwIj4nKSwgJ+aXp+eahOe6r+aWh+acrOeJiOadg+S7jeWcqCcpOwp9KTsKCnQoJ+mTvuaOpeWcsOWdgOS4jiBSRUFETUUgLyDorr7nva7pobXlhbPkuo7ljaHniYfkuIDoh7QnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmNsdWRlcygnW0Bsb3N0aW5kcmVhbV0oJyArIFhfVVJMICsgJyknKSwgJ1JFQURNRSDph4znmoTlnLDlnYDkuI3kuIDoh7QnKTsKICBhc3NlcnQub2sob3B0aW9uc0h0bWwuaW5jbHVkZXMoJ2hyZWY9IicgKyBYX1VSTCArICciJyksICforr7nva7pobXph4znmoTlnLDlnYDkuI3kuIDoh7QnKTsKfSk7Cgp0KCfngbDlrZfmoLflvI/kv53nlZnvvIxob3ZlciDlj5jok53kuJTmt7HoibLkuLvpopjlj6/or7snLCAoKSA9PiB7CiAgLy8gdjEuOS4xMjcg5a+55q+U5bqm5L+u6K6i77ya5rWF6Imy5Li76aKY54Gw5a2X55SxICM4Yjk4YTUo4omIMi45OjEpIOWKoOa3seS4uiAjNTM2NDcxKOKJiDUuNzoxKe+8jOa3seiJsuS4u+mimOS7jSAjOGI5OGE1CiAgYXNzZXJ0Lm9rKHBvcHVwQ3NzLmluY2x1ZGVzKCcuZnQgLmNwIHsgZm9udC1zaXplOiAxMXB4OyBjb2xvcjogIzUzNjQ3MTsgdGV4dC1kZWNvcmF0aW9uOiBub25lOyB9JyksCiAgICAn54mI5p2D5Z+656GA5qC35byP6KKr5pS55Z2PJyk7CiAgYXNzZXJ0Lm9rKHBvcHVwQ3NzLmluY2x1ZGVzKCcuZnQgLmNwOmhvdmVyJyksICfnvLrmgqzlgZzlj43ppognKTsKICBhc3NlcnQub2socG9wdXBDc3MuaW5jbHVkZXMoJ2JvZHlbZGF0YS10aGVtZT0iZGFyayJdIC5mdCAuY3A6aG92ZXInKSwgJ+a3seiJsuS4u+mimOacqumAgumFjScpOwp9KTsKCnQoJ+S4iuS4gOeJiOOAjOWFqOmDqOiuvue9ruOAjeS7jeWcqOWktOmDqO+8jOmhteiEmuWFtuS7luWFg+e0oOacquiiq+azouWPiicsICgpID0+IHsKICBjb25zdCBoZCA9IHNsaWNlKHBvcHVwSHRtbCwgJzxoZWFkZXIgY2xhc3M9ImhkIj4nLCAnPC9oZWFkZXI+Jyk7CiAgYXNzZXJ0Lm9rKGhkLmluY2x1ZGVzKCdpZD0ib3Blbk9wdGlvbnMiJyksICflj7PkuIrop5LlhaXlj6Pooqvor6/liKAnKTsKICBjb25zdCBmdCA9IHNsaWNlKHBvcHVwSHRtbCwgJzxmb290ZXIgY2xhc3M9ImZ0Ij4nLCAnPC9mb290ZXI+Jyk7CiAgYXNzZXJ0Lm9rKGZ0LmluY2x1ZGVzKCdpZD0ic2F2ZVRvYXN0IicpLCAn5L+d5a2Y5o+Q56S66KKr6K+v5YigJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKChwb3B1cEh0bWwubWF0Y2goL2lkPSJvcGVuT3B0aW9ucyIvZykgfHwgW10pLmxlbmd0aCwgMSk7Cn0pOwoKdCgn6aG1562+6aG65bqP5LiO6L+H5ruk6aG1562+572u6aG257uT5p6c5pyq5Y+X5b2x5ZONJywgKCkgPT4gewogIGNvbnN0IGJhciA9IHNsaWNlKHBvcHVwSHRtbCwgJzxkaXYgY2xhc3M9InRhYmJhciInLCAnPC9kaXY+Jyk7CiAgY29uc3QgdGFicyA9IChiYXIubWF0Y2goL2RhdGEtdGFiPSIoW2Etel0rKSIvZykgfHwgW10pCiAgICAubWFwKChzKSA9PiBzLm1hdGNoKC9kYXRhLXRhYj0iKFthLXpdKykiLylbMV0pOwogIGFzc2VydC5kZWVwU3RyaWN0RXF1YWwodGFicywgWydmaWx0ZXInLCAncmFuaycsICdyZWwnLCAnYWJvdXQnXSk7CiAgY29uc3QgcCA9IHBvcHVwSHRtbC5zbGljZShwb3B1cEh0bWwuaW5kZXhPZignZGF0YS10YWItcGFuZWw9ImZpbHRlciInKSk7CiAgYXNzZXJ0Lm9rKHAuaW5kZXhPZigncU9ubHlVbmZvbGxvd2VkJykgPCBwLmluZGV4T2YoJ3FSYXRlRmlsdGVyJykpOwp9KTsKCi8qIC0tLS0tLS0tLS0tLS0tLS0gMi4g54mI5pys5LiO5paH5qGjIC0tLS0tLS0tLS0tLS0tLS0gKi8KY29uc29sZS5sb2coJ1xuWzJdIOeJiOacrOS4juaWh+ahoycpOwoKdCgnbWFuaWZlc3QgLyBSRUFETUUgLyBDSEFOR0VMT0cg5ZCM5q2l5Yiw5b2T5YmN54mI5pysJywgKCkgPT4gewogIGFzc2VydC5vayh2ZXJBdExlYXN0KG1hbmlmZXN0LnZlcnNpb24sICcxLjkuNTAnKSwgJ+W9k+WJjeeJiOacrCAnICsgbWFuaWZlc3QudmVyc2lvbik7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyBtYW5pZmVzdC52ZXJzaW9uICsgJyoqJyksICdSRUFETUUg54mI5pys6KGM5pyq5ZCM5q2lJyk7CiAgY29uc3QgaGVhZCA9IHNsaWNlKHBvcHVwSnMsICcgIGNvbnN0IENIQU5HRUxPRyA9IFsnLCAiICAgICd2MS45LjQ5JywiKTsKICBjb25zdCBmaXJzdCA9IGhlYWQubWF0Y2goLyd2KFxkK1wuXGQrXC5cZCspJy8pOwogIGFzc2VydC5vayhmaXJzdCwgJ0NIQU5HRUxPRyDph4zmib7kuI3liLDniYjmnKzlj7cnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoZmlyc3RbMV0sIG1hbmlmZXN0LnZlcnNpb24sICdDSEFOR0VMT0cg6aaW6aG55LiN5piv5b2T5YmN54mI5pysJyk7CiAgYXNzZXJ0Lm9rKGhlYWQuaW5jbHVkZXMoJ+WcqOaWsOagh+etvuaJk+W8gCBYIOS4u+mhtScpLCAnQ0hBTkdFTE9HIOe8uuacrOi9ruivtOaYjicpOwp9KTsKCnQoJ1JFQURNRSDlhpnmmI7mnKzova7mlLnliqjvvIzljoblj7Lor7TmmI7kv53nlZknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmNsdWRlcygndjEuOS41MCDpobXohJrniYjmnYPlj6/ngrnlh7snKSwgJ1JFQURNRSDnvLrmnKzova7or7TmmI4nKTsKICBhc3NlcnQub2soUkVBRE1FLmluY2x1ZGVzKCd2MS45LjQ5IOaKiuOAjOWFqOmDqOiuvue9ruOAjScpLCAnUkVBRE1FIOS4ouS6huWOhuWPsuivtOaYjicpOwogIGFzc2VydC5vayhSRUFETUUuaW5jbHVkZXMoJ3YxLjkuNDgg5oqK44CM5Y+q55yL5pyq5YWz5rOo44CNJyksICdSRUFETUUg5Lii5LqG5Y6G5Y+y6K+05piOJyk7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmNsdWRlcygndjEuOS40NyDmiorjgIzov4fmu6TjgI3osIPliLDpppbkvY0nKSwgJ1JFQURNRSDkuKLkuobljoblj7Lor7TmmI4nKTsKfSk7Cg==
+/* v1.9.50 回归测试：页脚版权链接到作者 X 主页
+ *  需求：把「© @lostindream」做成可点击链接，指向用户的 X 主页
+ *  实现：<span class="cp"> → <a class="cp" href="https://x.com/lostindream" target="_blank">，
+ *        与 README 版权说明、设置页关于卡片里的地址保持一致；灰字 + hover 变蓝
+ *  跑法：node tests/test_v1_9_50.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const popupHtml = read('src/popup.html');
+const popupCss = read('src/popup.css');
+const popupJs = read('src/popup.js');
+const optionsHtml = read('src/options.html');
+const README = read('README.md');
+const manifest = JSON.parse(read('manifest.json'));
+const X_URL = 'https://x.com/lostindream';
+
+let pass = 0, fail = 0;
+const queue = [];
+let running = false;
+function t(name, fn) {
+  queue.push([name, fn]);
+  if (!running) { running = true; runQueue(); }
+}
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  Promise.resolve().then(() => fn()).then(() => {
+    pass++; console.log('  ✓ ' + name); runQueue();
+  }).catch((e) => {
+    fail++; console.log('  ✗ ' + name + '\n    ' + (e && e.message)); runQueue();
+  });
+}
+
+function slice(src, from, to) {
+  const a = src.indexOf(from);
+  assert.ok(a >= 0, '源码里找不到片段起点：' + from);
+  const b = src.indexOf(to, a);
+  assert.ok(b > a, '源码里找不到片段终点：' + to);
+  return src.slice(a, b);
+}
+
+function verNums(v) { return v.split('.').map(Number); }
+function verAtLeast(v, min) {
+  const a = verNums(v), b = verNums(min);
+  for (let i = 0; i < b.length; i++) {
+    if ((a[i] || 0) > b[i]) return true;
+    if ((a[i] || 0) < b[i]) return false;
+  }
+  return true;
+}
+
+/* ---------------- 1. 版权链接 ---------------- */
+console.log('\n[1] 页脚版权链接');
+
+t('版权变成链接，指向 X 主页并在新标签打开', () => {
+  const ft = slice(popupHtml, '<footer class="ft">', '</footer>');
+  const m = ft.match(/<a class="cp" href="([^"]+)"([^>]*)>© @lostindream<\/a>/);
+  assert.ok(m, '页脚不是可点击的版权链接');
+  assert.strictEqual(m[1], X_URL, 'X 主页地址不对');
+  assert.ok(m[2].includes('target="_blank"'), '未在新标签打开');
+  assert.ok(m[2].includes('rel="noopener noreferrer"'), '缺 opener 防护');
+  assert.ok(!ft.includes('<span class="cp">'), '旧的纯文本版权仍在');
+});
+
+t('链接地址与 README / 设置页关于卡片一致', () => {
+  assert.ok(README.includes('[@lostindream](' + X_URL + ')'), 'README 里的地址不一致');
+  assert.ok(optionsHtml.includes('href="' + X_URL + '"'), '设置页里的地址不一致');
+});
+
+t('灰字样式保留，hover 变蓝且深色主题可读', () => {
+  // v1.9.127 对比度修订：浅色主题灰字由 #8b98a5(≈2.9:1) 加深为 #536471(≈5.7:1)，深色主题仍 #8b98a5
+  assert.ok(popupCss.includes('.ft .cp { font-size: 11px; color: #536471; text-decoration: none; }'),
+    '版权基础样式被改坏');
+  assert.ok(popupCss.includes('.ft .cp:hover'), '缺悬停反馈');
+  assert.ok(popupCss.includes('body[data-theme="dark"] .ft .cp:hover'), '深色主题未适配');
+});
+
+t('上一版「全部设置」仍在头部，页脚其他元素未被波及', () => {
+  const hd = slice(popupHtml, '<header class="hd">', '</header>');
+  assert.ok(hd.includes('id="openOptions"'), '右上角入口被误删');
+  const ft = slice(popupHtml, '<footer class="ft">', '</footer>');
+  assert.ok(ft.includes('id="saveToast"'), '保存提示被误删');
+  assert.strictEqual((popupHtml.match(/id="openOptions"/g) || []).length, 1);
+});
+
+t('页签顺序与过滤页签置顶结果未受影响', () => {
+  const bar = slice(popupHtml, '<div class="tabbar"', '</div>');
+  const tabs = (bar.match(/data-tab="([a-z]+)"/g) || [])
+    .map((s) => s.match(/data-tab="([a-z]+)"/)[1]);
+  assert.deepStrictEqual(tabs, ['filter', 'rank', 'rel', 'about']);
+  const p = popupHtml.slice(popupHtml.indexOf('data-tab-panel="filter"'));
+  assert.ok(p.indexOf('qOnlyUnfollowed') < p.indexOf('qRateFilter'));
+});
+
+/* ---------------- 2. 版本与文档 ---------------- */
+console.log('\n[2] 版本与文档');
+
+t('manifest / README / CHANGELOG 同步到当前版本', () => {
+  assert.ok(verAtLeast(manifest.version, '1.9.50'), '当前版本 ' + manifest.version);
+  assert.ok(README.includes('**当前版本 v' + manifest.version + '**'), 'README 版本行未同步');
+  const head = slice(popupJs, '  const CHANGELOG = [', "    'v1.9.49',");
+  const first = head.match(/'v(\d+\.\d+\.\d+)'/);
+  assert.ok(first, 'CHANGELOG 里找不到版本号');
+  assert.strictEqual(first[1], manifest.version, 'CHANGELOG 首项不是当前版本');
+  assert.ok(head.includes('在新标签打开 X 主页'), 'CHANGELOG 缺本轮说明');
+});
+
+t('README 写明本轮改动，历史说明保留', () => {
+  assert.ok(README.includes('v1.9.50 页脚版权可点击'), 'README 缺本轮说明');
+  assert.ok(README.includes('v1.9.49 把「全部设置」'), 'README 丢了历史说明');
+  assert.ok(README.includes('v1.9.48 把「只看未关注」'), 'README 丢了历史说明');
+  assert.ok(README.includes('v1.9.47 把「过滤」调到首位'), 'README 丢了历史说明');
+});

@@ -1,1 +1,157 @@
-LyogdjEuOS4xMDjvvJrmlofnq6Dlr7zlhaXvvIhNYXJrZG93biDihpIgWCDmlofnq6DnvJbovpHlmajvvInlm57lvZLmtYvor5UKICog6Z2Z5oCB5pat6KiAICsgdm0g5YiH54mH5omn6KGM57qv5Ye95pWw77yI6L2s5o2i5ZmoIC8g5Zu+54mH5o+Q5Y+WIC8g5p2D6ZmQ5Yik5pat77yJ77yM6aqM6K+B55yf5a6e6L2s5o2i57uT5p6cCiAqLwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IENVUl9WRVIgPSBKU09OLnBhcnNlKHJlcXVpcmUoJ2ZzJykucmVhZEZpbGVTeW5jKHJlcXVpcmUoJ3BhdGgnKS5qb2luKF9fZGlybmFtZSwgJy4uJywgJ21hbmlmZXN0Lmpzb24nKSwgJ3V0ZjgnKSkudmVyc2lvbjsgLy8g5b2T5YmN54mI5pys5Yqo5oCB6K+7IG1hbmlmZXN077yM5Y2H54mI5LiN5pS55rWL6K+VCmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7Cgpjb25zdCByb290ID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBzbGljZSA9IChzcmMsIHN0YXJ0LCBlbmQpID0+IHsKICBjb25zdCBpID0gc3JjLmluZGV4T2Yoc3RhcnQpOwogIGNvbnN0IGogPSBlbmQgPyBzcmMuaW5kZXhPZihlbmQsIGkpIDogc3JjLmxlbmd0aDsKICBpZiAoaSA8IDAgfHwgaiA8IDAgfHwgaiA8PSBpKSB0aHJvdyBuZXcgRXJyb3IoJ+WIh+eJh+agh+iusOe8uuWksTogJyArIHN0YXJ0ICsgJyAvICcgKyBlbmQpOwogIHJldHVybiBzcmMuc2xpY2UoaSwgaik7Cn07CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgKGUgJiYgZS5tZXNzYWdlKSk7IH0KfQoKY29uc3QgViA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKS52ZXJzaW9uOwpjb25zdCBtYW5pZmVzdCA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKY29uc3QgbW9kID0gcmVhZCgnc3JjL2FydGljbGUtaW1wb3J0LmpzJyk7CmNvbnN0IHNldHRpbmdzID0gcmVhZCgnc3JjL3NldHRpbmdzLmpzJyk7CmNvbnN0IGh0bWwgPSByZWFkKCdzcmMvb3B0aW9ucy5odG1sJyk7CmNvbnN0IG9wdHMgPSByZWFkKCdzcmMvb3B0aW9ucy5qcycpOwoKdCgn54mI5pys5Y2H5YiwIDEuOS4xMDgg5LiU5ZCE5paH5qGj5ZCM5q2lJywgKCkgPT4gewogIGFzc2VydC5zdHJpY3RFcXVhbChWLCBDVVJfVkVSKTsKICBhc3NlcnQub2socmVhZCgnQ0hBTkdFTE9HLm1kJykuaW5jbHVkZXMoJyMjIHYnICsgViksICdDSEFOR0VMT0cg57y654mI5pys5p2h55uuJyk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ3NyYy9wb3B1cC5qcycpLmluY2x1ZGVzKCIndiIgKyBWICsgIiciKSwgJ3BvcHVwIOe8uueJiOacrCcpOwogIGFzc2VydC5vayhyZWFkKCdSRUFETUUubWQnKS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyBWICsgJyoqJyksICdSRUFETUUg5pyq5ZCM5q2lJyk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXN0b3JlLXYnICsgViArICcuemlwJyksICdTVE9SRSDmnKrlkIzmraUnKTsKfSk7Cgp0KCdtYW5pZmVzdCDms6jlhozmqKHlnZfkuI7nq5nngrnmnYPpmZAnLCAoKSA9PiB7CiAgY29uc3QgaXNvID0gbWFuaWZlc3QuY29udGVudF9zY3JpcHRzLmZpbmQoKGNzKSA9PiBjcy5qcyAmJiBjcy5qcy5pbmNsdWRlcygnc3JjL3NldHRpbmdzLmpzJykpOwogIGFzc2VydC5vayhpc28sICfnvLogSVNPTEFURUQg5YaF5a656ISa5pys57uEJyk7CiAgYXNzZXJ0Lm9rKGlzby5qcy5pbmNsdWRlcygnc3JjL2FydGljbGUtaW1wb3J0LmpzJyksICdhcnRpY2xlLWltcG9ydC5qcyDmnKrms6jlhownKTsKICBhc3NlcnQub2soaXNvLmpzLmluZGV4T2YoJ3NyYy9hcnRpY2xlLWltcG9ydC5qcycpID4gaXNvLmpzLmluZGV4T2YoJ3NyYy9zZXR0aW5ncy5qcycpLCAn5b+F6aG75ZyoIHNldHRpbmdzLmpzIOS5i+WQjuWKoOi9vScpOwogIGFzc2VydC5vayhtYW5pZmVzdC5ob3N0X3Blcm1pc3Npb25zLmluY2x1ZGVzKCdodHRwczovL2hraGVscC5wYWdlcy5kZXYvKicpLCAn57y6IGhraGVscCDnq5nngrnmnYPpmZAnKTsKfSk7Cgp0KCdzZXR0aW5ncyDmnIkgYXJ0KiDpu5jorqTlgLzkuI7op4TojIPljJYnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHNldHRpbmdzLmluY2x1ZGVzKCJhcnRVcmw6ICdodHRwczovL3hhcnRpY2xlLnBhZ2VzLmRldi8xL2FydGljbGUubWQnIiksICfnvLrpu5jorqTmlofnq6DlnLDlnYAnKTsgLy8gdjEuOS4xMTYg6buY6K6k5Zyw5Z2A5o2i5paw56uZCiAgYXNzZXJ0Lm9rKHNldHRpbmdzLmluY2x1ZGVzKCdzLmFydEVuYWJsZWQgPSBzLmFydEVuYWJsZWQgIT09IGZhbHNlJyksICfnvLogYXJ0RW5hYmxlZCDop4TojIPljJYnKTsKICBhc3NlcnQub2soc2V0dGluZ3MuaW5jbHVkZXMoJ3MuYXJ0SW1hZ2VzID0gcy5hcnRJbWFnZXMgIT09IGZhbHNlJyksICfnvLogYXJ0SW1hZ2VzIOinhOiMg+WMlicpOwogIGFzc2VydC5vayhzZXR0aW5ncy5pbmNsdWRlcygncy5hcnRDb3ZlciA9IHMuYXJ0Q292ZXIgIT09IGZhbHNlJyksICfnvLogYXJ0Q292ZXIg6KeE6IyD5YyWJyk7Cn0pOwoKdCgn6K6+572u6aG15pyJ5paH56ug5a+85YWl5Y2h54mH5LiO57uR5a6aJywgKCkgPT4gewogIFsnYXJ0RW5hYmxlZCcsICdhcnRVcmwnLCAnYXJ0SW1hZ2VzJywgJ2FydENvdmVyJ10uZm9yRWFjaCgoaWQpID0+IHsKICAgIGFzc2VydC5vayhodG1sLmluY2x1ZGVzKCdpZD0iJyArIGlkICsgJyInKSwgJ29wdGlvbnMuaHRtbCDnvLogIycgKyBpZCk7CiAgICBhc3NlcnQub2sob3B0cy5pbmNsdWRlcygiJCgnIiArIGlkICsgIicpIiksICdvcHRpb25zLmpzIOacquW8leeUqCAjJyArIGlkKTsKICB9KTsKICBhc3NlcnQub2sob3B0cy5pbmNsdWRlcygiYmluZFRvZ2dsZSgnYXJ0RW5hYmxlZCcsICdhcnRFbmFibGVkJykiKSwgJ+e8uiBhcnRFbmFibGVkIOe7keWumicpOwogIGFzc2VydC5vayhvcHRzLmluY2x1ZGVzKCJiaW5kVG9nZ2xlKCdhcnRJbWFnZXMnLCAnYXJ0SW1hZ2VzJykiKSwgJ+e8uiBhcnRJbWFnZXMg57uR5a6aJyk7CiAgYXNzZXJ0Lm9rKG9wdHMuaW5jbHVkZXMoImJpbmRUb2dnbGUoJ2FydENvdmVyJywgJ2FydENvdmVyJykiKSwgJ+e8uiBhcnRDb3ZlciDnu5HlrponKTsKICBhc3NlcnQub2sob3B0cy5pbmNsdWRlcygncmVxdWVzdEFydE9yaWdpbicpLCAn57y65paH56ug56uZ54K55o6I5p2D5Ye95pWwJyk7Cn0pOwoKLyogLS0tLSB2bSDliIfniYfvvJrovazmjaLlmajnuq/lh73mlbAgLS0tLSAqLwpmdW5jdGlvbiBsb2FkUHVyZSgpIHsKICBjb25zdCBzZWcgPSBzbGljZShtb2QsICcvKiBBUlQtSU1QT1JULVBVUkUtU1RBUlQnLCAnLyogQVJULUlNUE9SVC1QVVJFLUVORCAqLycpOwogIGNvbnN0IGN0eCA9IHsgY29uc29sZSB9OwogIHZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKICB2bS5ydW5JbkNvbnRleHQoc2VnICsgJ1xuO3RoaXMuX19hcGkgPSB7IG1kVG9IdG1sLCBleHRyYWN0SW1hZ2VzIH07JywgY3R4KTsKICByZXR1cm4gY3R4Ll9fYXBpOwp9CmNvbnN0IFNBTVBMRSA9IFsKICAnIyDmlofnq6DmoIfpopgnLAogICcnLAogICchW+Wwgemdou+8mue7tOWkmuWIqeS6mua4r10oaHR0cHM6Ly9oa2hlbHAucGFnZXMuZGV2L2ltZy9oZXJvLndlYnApJywKICAnJywKICAn5byA5aS05LiA5q6177yM5bimKirliqDnspcqKuWSjCrmlpzkvZMq44CCJywKICAnJywKICAnIyMg56ys5LiA6IqCJywKICAnJywKICAnLSAqKumXqOanm++8mioq5peg5a2Y5qy+6KaB5rGCJywKICAnLSDmnZDmlpnvvJrouqvku73or4EgKyDpgJrooYzor4EnLAogICcnLAogICcxLiDlhYjlip7muK/ljaEnLAogICcyLiDlho3lip7miYvmnLrlj7cnLAogICcnLAogICc+IOKaoO+4jyDlvJXnlKjkuIDooYwnLAogICcnLAogICchW+ihjOWJjeWHhuWkh10oaHR0cHM6Ly9oa2hlbHAucGFnZXMuZGV2L2ltZy9wcmVwLndlYnApJywKICAnJywKICAn5pyA5ZCO5LiA5Y+l44CCJwpdLmpvaW4oJ1xuJyk7Cgp0KCdleHRyYWN0SW1hZ2Vz77ya5oq95Zu+44CB5Y2g5L2N56ym5LiO5bCB6Z2i5qCH6K6wJywgKCkgPT4gewogIGNvbnN0IGFwaSA9IGxvYWRQdXJlKCk7CiAgY29uc3QgZXggPSBhcGkuZXh0cmFjdEltYWdlcyhTQU1QTEUpOwogIGFzc2VydC5zdHJpY3RFcXVhbChleC5pbWFnZXMubGVuZ3RoLCAyKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoZXguaW1hZ2VzWzBdLmNvdmVyLCB0cnVlLCAnYWx0IOS7peWwgemdouW8gOWktOW6lOagh+iusCBjb3ZlcicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChleC5pbWFnZXNbMV0uY292ZXIsIGZhbHNlKTsKICBhc3NlcnQub2soZXgubWQuaW5jbHVkZXMoZXguaW1hZ2VzWzBdLnRva2VuKSwgJ+WNoOS9jeespuW6lOWGmeWbnuato+aWhycpOwogIGFzc2VydC5vayghLyFcWy8udGVzdChleC5tZCksICflm77niYfor63ms5XlupTooqvlhajpg6jmm7/mjaInKTsKfSk7Cgp0KCdtZFRvSHRtbO+8muagh+mimOi3s+i/h+OAgee7k+aehOaIkOWei+OAgeaXoOaui+eVmeivreazlScsICgpID0+IHsKICBjb25zdCBhcGkgPSBsb2FkUHVyZSgpOwogIGNvbnN0IGV4ID0gYXBpLmV4dHJhY3RJbWFnZXMoU0FNUExFKTsKICBjb25zdCBvdXQgPSBhcGkubWRUb0h0bWwoZXgubWQpOwogIGFzc2VydC5vayghb3V0LmluY2x1ZGVzKCfmlofnq6DmoIfpopgnKSwgJ+S4gOe6p+agh+mimO+8iOaWh+eroOagh+mimO+8ieW6lOi3s+i/hycpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzxoMj7nrKzkuIDoioI8L2gyPicpLCAnIyMg5bqU6L2sIGgyJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKChvdXQubWF0Y2goLzxzdHJvbmc+L2cpIHx8IFtdKS5sZW5ndGgsIDIsICfliqDnspfmlbDph4/kuI3lr7knKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCc8ZW0+5pac5L2TPC9lbT4nKSwgJ+aWnOS9k+W6lOaIkOWeiycpOwogIGFzc2VydC5zdHJpY3RFcXVhbCgob3V0Lm1hdGNoKC88bGk+L2cpIHx8IFtdKS5sZW5ndGgsIDQsICfml6Dluo8r5pyJ5bqP5YiX6KGo5YWxIDQg6aG5Jyk7CiAgYXNzZXJ0Lm9rKG91dC5pbmNsdWRlcygnPGJsb2NrcXVvdGU+JyksICflvJXnlKjlupTmiJDlnosnKTsKICBhc3NlcnQub2soIW91dC5pbmNsdWRlcygnKionKSAmJiAhb3V0LmluY2x1ZGVzKCcjIycpLCAn5LiN5bqU5q6L55WZIE1hcmtkb3duIOivreazlScpOwogIGFzc2VydC5vayghLzxpbWcvLnRlc3Qob3V0KSwgJ+WbvueJh+acrOS9k+S4jeW6lOi/myBIVE1MIOi9veiNtycpOwp9KTsKCnQoJ21kVG9IdG1s77ya6KGo5qC85Y6L5bmz44CB5Luj56CB5Z2X6L2s5LmJJywgKCkgPT4gewogIGNvbnN0IGFwaSA9IGxvYWRQdXJlKCk7CiAgY29uc3Qgb3V0ID0gYXBpLm1kVG9IdG1sKCd8IGEgfCBiIHxcbnwtLS18LS0tfFxufCAxIHwgMiB8XG5cbmBgYFxuPHg+XG5gYGAnKTsKICBhc3NlcnQub2soIW91dC5pbmNsdWRlcygnPHRhYmxlJyksICfooajmoLzkuI3lupTnlJ/miJAgdGFibGUnKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCdhIO+9nCBiJyksICfooajmoLzlupTljovlubPmiJDmrrXokL0nKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCc8cHJlPiZsdDt4Jmd0OzwvcHJlPicpLCAn5Luj56CB5Z2X5bqU6L2s5LmJJyk7Cn0pOwoKLyogLS0tLSB2bSDliIfniYfvvJpvcHRpb25zIOeahOadg+mZkOe6r+WHveaVsCAtLS0tICovCnQoJ2FydFBlcm3vvJrlhoXnva7nq5nngrnlhY3mjojmnYPjgIHlpJbpg6jnq5nngrnopoHmjojmnYMnLCAoKSA9PiB7CiAgY29uc3Qgc2VnID0gc2xpY2Uob3B0cywgJy8qIEFSVC1QRVJNLVBVUkUtU1RBUlQnLCAnLyogQVJULVBFUk0tUFVSRS1FTkQgKi8nKTsKICBjb25zdCBjdHggPSB7IGNvbnNvbGUsIFVSTDogVVJMIH07CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChzZWcgKyAnXG47dGhpcy5fX2FwaSA9IHsgYXJ0T3JpZ2luT2YsIGFydE5lZWRzRXh0cmFQZXJtLCBhcnRQZXJtUGF0dGVybiB9OycsIGN0eCk7CiAgY29uc3QgYSA9IGN0eC5fX2FwaTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYS5hcnROZWVkc0V4dHJhUGVybSgnaHR0cHM6Ly9oa2hlbHAucGFnZXMuZGV2L2FydGljbGUubWQnKSwgZmFsc2UpOwogIGFzc2VydC5zdHJpY3RFcXVhbChhLmFydE5lZWRzRXh0cmFQZXJtKCdodHRwczovL2V4YW1wbGUuY29tL2EubWQnKSwgdHJ1ZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGEuYXJ0UGVybVBhdHRlcm4oJ2h0dHBzOi8vZXhhbXBsZS5jb20vYS5tZCcpLCAnaHR0cHM6Ly9leGFtcGxlLmNvbS8qJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGEuYXJ0TmVlZHNFeHRyYVBlcm0oJ+S4jeaYr+WcsOWdgCcpLCBmYWxzZSwgJ+mdnuazleWcsOWdgOS4jeeUs+ivtycpOwp9KTsKCnQoJ+WwgemdouWGmeWFpeaOkumZpOmdouadv+iHquW3seeahOaWh+S7tuahhu+8iOmYsuivr+inpuWPkeaWh+S7tuWvvOWFpe+8iScsICgpID0+IHsKICBjb25zdCBzZWcgPSBzbGljZShtb2QsICdhc3luYyBmdW5jdGlvbiB0cnlDb3ZlcicsICdhc3luYyBmdW5jdGlvbiBpbXBvcnRNYXJrZG93bicpIC8vIHYxLjkuMTEz77yaaW5zZXJ0SW1hZ2VzIOW3suWIoOmZpO+8jHRyeUNvdmVyIOWQjue0p+i3nyBpbXBvcnRNYXJrZG93bu+8jOWIh+eJh+e7iOeCuemaj+S5i+abtOaWsO+8m+aWreiogOaEj+WbvuS4jeWPmDsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCIhaW5wLmNsb3Nlc3QoJyN4YW0tYXJ0LXBhbmVsJykiKSwgJ3RyeUNvdmVyIOacquaOkumZpOmdouadv+aWh+S7tuahhicpOwp9KTsKCi8qIC0tLS0g5pW05paH5Lu25Zyo5pegIERPTSDnjq/looPkuIvliqDovb3kuI3ngrjjgIHnuq8gQVBJIOWPr+eUqCAtLS0tICovCnQoJ+aooeWdl+aVtOaWh+S7tuWPr+WcqCBOb2RlIOeOr+Wig+WKoOi9ve+8iOmpseWKqOiHquWKqOi3s+i/h++8iScsICgpID0+IHsKICBjb25zdCBjdHggPSB7IGNvbnNvbGUgfTsKICB2bS5jcmVhdGVDb250ZXh0KGN0eCk7CiAgdm0ucnVuSW5Db250ZXh0KG1vZCwgY3R4KTsKICBhc3NlcnQub2soY3R4LlhBTSAmJiBjdHguWEFNLkFydGljbGVJbXBvcnQsICflupTmjILovb0gWEFNLkFydGljbGVJbXBvcnQnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodHlwZW9mIGN0eC5YQU0uQXJ0aWNsZUltcG9ydC5tZFRvSHRtbCwgJ2Z1bmN0aW9uJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGN0eC5YQU0uQXJ0aWNsZUltcG9ydC5pbXBvcnRNYXJrZG93biwgbnVsbCwgJ+aXoCBET00g5pe26amx5Yqo5LiN5ZCv55SoJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuJyArIHBhc3MgKyAnIHBhc3NlZCwgJyArIGZhaWwgKyAnIGZhaWxlZCcpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+/* v1.9.108：文章导入（Markdown → X 文章编辑器）回归测试
+ * 静态断言 + vm 切片执行纯函数（转换器 / 图片提取 / 权限判断），验证真实转换结果
+ */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const slice = (src, start, end) => {
+  const i = src.indexOf(start);
+  const j = end ? src.indexOf(end, i) : src.length;
+  if (i < 0 || j < 0 || j <= i) throw new Error('切片标记缺失: ' + start + ' / ' + end);
+  return src.slice(i, j);
+};
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + (e && e.message)); }
+}
+
+const V = JSON.parse(read('manifest.json')).version;
+const manifest = JSON.parse(read('manifest.json'));
+const mod = read('src/article-import.js');
+const settings = read('src/settings.js');
+const html = read('src/options.html');
+const opts = read('src/options.js');
+
+t('版本升到 1.9.108 且各文档同步', () => {
+  assert.strictEqual(V, CUR_VER);
+  assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺版本条目');
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), 'popup 缺版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 未同步');
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + V + '.zip'), 'STORE 未同步');
+});
+
+t('manifest 注册模块与站点权限', () => {
+  const iso = manifest.content_scripts.find((cs) => cs.js && cs.js.includes('src/settings.js'));
+  assert.ok(iso, '缺 ISOLATED 内容脚本组');
+  assert.ok(iso.js.includes('src/article-import.js'), 'article-import.js 未注册');
+  assert.ok(iso.js.indexOf('src/article-import.js') > iso.js.indexOf('src/settings.js'), '必须在 settings.js 之后加载');
+  assert.ok(manifest.host_permissions.includes('https://hkhelp.pages.dev/*'), '缺 hkhelp 站点权限');
+});
+
+t('settings 有 art* 默认值与规范化', () => {
+  assert.ok(settings.includes("artUrl: 'https://xarticle.pages.dev/1/article.md'"), '缺默认文章地址'); // v1.9.116 默认地址换新站
+  assert.ok(settings.includes('s.artEnabled = s.artEnabled !== false'), '缺 artEnabled 规范化');
+  assert.ok(settings.includes('s.artImages = s.artImages !== false'), '缺 artImages 规范化');
+  assert.ok(settings.includes('s.artCover = s.artCover !== false'), '缺 artCover 规范化');
+});
+
+t('设置页有文章导入卡片与绑定', () => {
+  ['artEnabled', 'artUrl', 'artImages', 'artCover'].forEach((id) => {
+    assert.ok(html.includes('id="' + id + '"'), 'options.html 缺 #' + id);
+    assert.ok(opts.includes("$('" + id + "')"), 'options.js 未引用 #' + id);
+  });
+  assert.ok(opts.includes("bindToggle('artEnabled', 'artEnabled')"), '缺 artEnabled 绑定');
+  assert.ok(opts.includes("bindToggle('artImages', 'artImages')"), '缺 artImages 绑定');
+  assert.ok(opts.includes("bindToggle('artCover', 'artCover')"), '缺 artCover 绑定');
+  assert.ok(opts.includes('requestArtOrigin'), '缺文章站点授权函数');
+});
+
+/* ---- vm 切片：转换器纯函数 ---- */
+function loadPure() {
+  const seg = slice(mod, '/* ART-IMPORT-PURE-START', '/* ART-IMPORT-PURE-END */');
+  const ctx = { console };
+  vm.createContext(ctx);
+  vm.runInContext(seg + '\n;this.__api = { mdToHtml, extractImages };', ctx);
+  return ctx.__api;
+}
+const SAMPLE = [
+  '# 文章标题',
+  '',
+  '![封面：维多利亚港](https://hkhelp.pages.dev/img/hero.webp)',
+  '',
+  '开头一段，带**加粗**和*斜体*。',
+  '',
+  '## 第一节',
+  '',
+  '- **门槛：**无存款要求',
+  '- 材料：身份证 + 通行证',
+  '',
+  '1. 先办港卡',
+  '2. 再办手机号',
+  '',
+  '> ⚠️ 引用一行',
+  '',
+  '![行前准备](https://hkhelp.pages.dev/img/prep.webp)',
+  '',
+  '最后一句。'
+].join('\n');
+
+t('extractImages：抽图、占位符与封面标记', () => {
+  const api = loadPure();
+  const ex = api.extractImages(SAMPLE);
+  assert.strictEqual(ex.images.length, 2);
+  assert.strictEqual(ex.images[0].cover, true, 'alt 以封面开头应标记 cover');
+  assert.strictEqual(ex.images[1].cover, false);
+  assert.ok(ex.md.includes(ex.images[0].token), '占位符应写回正文');
+  assert.ok(!/!\[/.test(ex.md), '图片语法应被全部替换');
+});
+
+t('mdToHtml：标题跳过、结构成型、无残留语法', () => {
+  const api = loadPure();
+  const ex = api.extractImages(SAMPLE);
+  const out = api.mdToHtml(ex.md);
+  assert.ok(!out.includes('文章标题'), '一级标题（文章标题）应跳过');
+  assert.ok(out.includes('<h2>第一节</h2>'), '## 应转 h2');
+  assert.strictEqual((out.match(/<strong>/g) || []).length, 2, '加粗数量不对');
+  assert.ok(out.includes('<em>斜体</em>'), '斜体应成型');
+  assert.strictEqual((out.match(/<li>/g) || []).length, 4, '无序+有序列表共 4 项');
+  assert.ok(out.includes('<blockquote>'), '引用应成型');
+  assert.ok(!out.includes('**') && !out.includes('##'), '不应残留 Markdown 语法');
+  assert.ok(!/<img/.test(out), '图片本体不应进 HTML 载荷');
+});
+
+t('mdToHtml：表格压平、代码块转义', () => {
+  const api = loadPure();
+  const out = api.mdToHtml('| a | b |\n|---|---|\n| 1 | 2 |\n\n```\n<x>\n```');
+  assert.ok(!out.includes('<table'), '表格不应生成 table');
+  assert.ok(out.includes('a ｜ b'), '表格应压平成段落');
+  assert.ok(out.includes('<pre>&lt;x&gt;</pre>'), '代码块应转义');
+});
+
+/* ---- vm 切片：options 的权限纯函数 ---- */
+t('artPerm：内置站点免授权、外部站点要授权', () => {
+  const seg = slice(opts, '/* ART-PERM-PURE-START', '/* ART-PERM-PURE-END */');
+  const ctx = { console, URL: URL };
+  vm.createContext(ctx);
+  vm.runInContext(seg + '\n;this.__api = { artOriginOf, artNeedsExtraPerm, artPermPattern };', ctx);
+  const a = ctx.__api;
+  assert.strictEqual(a.artNeedsExtraPerm('https://hkhelp.pages.dev/article.md'), false);
+  assert.strictEqual(a.artNeedsExtraPerm('https://example.com/a.md'), true);
+  assert.strictEqual(a.artPermPattern('https://example.com/a.md'), 'https://example.com/*');
+  assert.strictEqual(a.artNeedsExtraPerm('不是地址'), false, '非法地址不申请');
+});
+
+t('封面写入排除面板自己的文件框（防误触发文件导入）', () => {
+  const seg = slice(mod, 'async function tryCover', 'async function importMarkdown') // v1.9.113：insertImages 已删除，tryCover 后紧跟 importMarkdown，切片终点随之更新；断言意图不变;
+  assert.ok(seg.includes("!inp.closest('#xam-art-panel')"), 'tryCover 未排除面板文件框');
+});
+
+/* ---- 整文件在无 DOM 环境下加载不炸、纯 API 可用 ---- */
+t('模块整文件可在 Node 环境加载（驱动自动跳过）', () => {
+  const ctx = { console };
+  vm.createContext(ctx);
+  vm.runInContext(mod, ctx);
+  assert.ok(ctx.XAM && ctx.XAM.ArticleImport, '应挂载 XAM.ArticleImport');
+  assert.strictEqual(typeof ctx.XAM.ArticleImport.mdToHtml, 'function');
+  assert.strictEqual(ctx.XAM.ArticleImport.importMarkdown, null, '无 DOM 时驱动不启用');
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

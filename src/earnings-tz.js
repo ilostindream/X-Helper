@@ -1,1 +1,72 @@
-Lyog5pe25Yy65bel5YW3IMK3IOmAkOihjOeFp+aQrOWPguiAgyBYR3VydSBleHQvc3JjL2NvcmUvdHouanPvvIhEU1Qg5a6J5YWo55qE5pel5pyfL+aXtumXtOaNoueul++8ieOAggogKiB2MS45LjIwM++8muS4uuOAjOS7iuaXpeWunuaXtuabneWFieOAjeaMieeUqOaIt+aXtuWMuuaLhuWIhiBVVEMg5Zue5aGr5pWw5o2u5o+Q5L6b57qv5Ye95pWw44CCCiAqIOWPquWBmuaXpeacny/ml7bpl7TmjaLnrpfvvIzkuI3ogZTnvZHjgIHkuI3or7vlh63mja7jgIHkuI3lhpkgRE9N44CCICovCihmdW5jdGlvbiAocm9vdCkgewogICd1c2Ugc3RyaWN0JzsKICBjb25zdCBEQVkgPSA4NjQwMDAwMDsKICBjb25zdCBWQUxJRF9DQUNIRSA9IG5ldyBNYXAoKTsKICBjb25zdCBGTVRfQ0FDSEUgPSBuZXcgTWFwKCk7CgogIGZ1bmN0aW9uIGlzVmFsaWRUaW1lem9uZSh0eikgewogICAgaWYgKHR5cGVvZiB0eiAhPT0gJ3N0cmluZycpIHJldHVybiBmYWxzZTsKICAgIGNvbnN0IHMgPSB0ei50cmltKCk7CiAgICBpZiAoIXMgfHwgcyA9PT0gJ2F1dG8nKSByZXR1cm4gZmFsc2U7CiAgICBpZiAoVkFMSURfQ0FDSEUuaGFzKHMpKSByZXR1cm4gVkFMSURfQ0FDSEUuZ2V0KHMpOwogICAgbGV0IG9rID0gZmFsc2U7CiAgICB0cnkgeyBuZXcgSW50bC5EYXRlVGltZUZvcm1hdCgnZW4tVVMnLCB7IHRpbWVab25lOiBzIH0pOyBvayA9IHRydWU7IH0gY2F0Y2ggKGUpIHsgb2sgPSBmYWxzZTsgfQogICAgVkFMSURfQ0FDSEUuc2V0KHMsIG9rKTsKICAgIHJldHVybiBvazsKICB9CiAgZnVuY3Rpb24gZ2V0Rm9ybWF0dGVyKHR6KSB7CiAgICBjb25zdCBrZXkgPSBpc1ZhbGlkVGltZXpvbmUodHopID8gdHoudHJpbSgpIDogJ1VUQyc7CiAgICBpZiAoRk1UX0NBQ0hFLmhhcyhrZXkpKSByZXR1cm4gRk1UX0NBQ0hFLmdldChrZXkpOwogICAgY29uc3QgZm10ID0gbmV3IEludGwuRGF0ZVRpbWVGb3JtYXQoJ2VuLUNBJywgewogICAgICB0aW1lWm9uZToga2V5LCB5ZWFyOiAnbnVtZXJpYycsIG1vbnRoOiAnMi1kaWdpdCcsIGRheTogJzItZGlnaXQnLAogICAgICBob3VyOiAnMi1kaWdpdCcsIG1pbnV0ZTogJzItZGlnaXQnLCBzZWNvbmQ6ICcyLWRpZ2l0JywgaG91ckN5Y2xlOiAnaDIzJywKICAgIH0pOwogICAgRk1UX0NBQ0hFLnNldChrZXksIGZtdCk7CiAgICByZXR1cm4gZm10OwogIH0KICBmdW5jdGlvbiBwYWQyKG4pIHsgcmV0dXJuIFN0cmluZyhuKS5wYWRTdGFydCgyLCAnMCcpOyB9CiAgZnVuY3Rpb24gcGFydHNJblR6KG1zLCB0eikgewogICAgY29uc3QgdHMgPSB0eXBlb2YgbXMgPT09ICdudW1iZXInICYmIE51bWJlci5pc0Zpbml0ZShtcykgPyBtcyA6IERhdGUubm93KCk7CiAgICBjb25zdCBmbXQgPSBnZXRGb3JtYXR0ZXIodHopOwogICAgY29uc3QgcGFydHMgPSBmbXQuZm9ybWF0VG9QYXJ0cyhuZXcgRGF0ZSh0cykpOwogICAgY29uc3QgbWFwID0ge307CiAgICBmb3IgKGNvbnN0IHAgb2YgcGFydHMpIGlmIChwLnR5cGUgIT09ICdsaXRlcmFsJykgbWFwW3AudHlwZV0gPSBwLnZhbHVlOwogICAgY29uc3QgeWVhciA9IE51bWJlcihtYXAueWVhciksIG1vbnRoID0gTnVtYmVyKG1hcC5tb250aCksIGRheSA9IE51bWJlcihtYXAuZGF5KTsKICAgIGxldCBob3VyID0gTnVtYmVyKG1hcC5ob3VyKTsKICAgIGlmIChob3VyID09PSAyNCkgaG91ciA9IDA7CiAgICBjb25zdCBtaW51dGUgPSBOdW1iZXIobWFwLm1pbnV0ZSksIHNlY29uZCA9IE51bWJlcihtYXAuc2Vjb25kKTsKICAgIGNvbnN0IHltZCA9IGAke1N0cmluZyh5ZWFyKS5wYWRTdGFydCg0LCAnMCcpfS0ke3BhZDIobW9udGgpfS0ke3BhZDIoZGF5KX1gOwogICAgcmV0dXJuIHsgeWVhciwgbW9udGgsIGRheSwgaG91ciwgbWludXRlLCBzZWNvbmQsIHltZCB9OwogIH0KICBmdW5jdGlvbiBkYXlLZXkobXMsIHR6KSB7IHJldHVybiBwYXJ0c0luVHoobXMsIHR6KS55bWQ7IH0KICBmdW5jdGlvbiB1dGNPZmZzZXRNaW51dGVzKG1zLCB0eikgewogICAgY29uc3QgdHMgPSB0eXBlb2YgbXMgPT09ICdudW1iZXInICYmIE51bWJlci5pc0Zpbml0ZShtcykgPyBtcyA6IERhdGUubm93KCk7CiAgICBjb25zdCBwID0gcGFydHNJblR6KHRzLCB0eik7CiAgICBjb25zdCBhc1V0YyA9IERhdGUuVVRDKHAueWVhciwgcC5tb250aCAtIDEsIHAuZGF5LCBwLmhvdXIsIHAubWludXRlLCBwLnNlY29uZCk7CiAgICBjb25zdCBmbG9vcmVkU2VjID0gTWF0aC5mbG9vcih0cyAvIDEwMDApICogMTAwMDsKICAgIHJldHVybiBNYXRoLnJvdW5kKChhc1V0YyAtIGZsb29yZWRTZWMpIC8gNjAwMDApOwogIH0KICBmdW5jdGlvbiBkYXlTdGFydE1zKHltZCwgdHopIHsKICAgIGNvbnN0IG0gPSAvXihcZHs0fSktKFxkezJ9KS0oXGR7Mn0pJC8uZXhlYyhTdHJpbmcoeW1kIHx8ICcnKS50cmltKCkpOwogICAgaWYgKCFtKSByZXR1cm4gTmFOOwogICAgY29uc3QgdGFyZ2V0VXRjID0gRGF0ZS5VVEMoTnVtYmVyKG1bMV0pLCBOdW1iZXIobVsyXSkgLSAxLCBOdW1iZXIobVszXSksIDAsIDAsIDApOwogICAgaWYgKCF0eiB8fCB0eiA9PT0gJ1VUQycpIHJldHVybiB0YXJnZXRVdGM7CiAgICBjb25zdCBvZmYxID0gdXRjT2Zmc2V0TWludXRlcyh0YXJnZXRVdGMsIHR6KTsKICAgIGxldCBjYW5kID0gdGFyZ2V0VXRjIC0gb2ZmMSAqIDYwMDAwOwogICAgY29uc3Qgb2ZmMiA9IHV0Y09mZnNldE1pbnV0ZXMoY2FuZCwgdHopOwogICAgaWYgKG9mZjIgIT09IG9mZjEpIGNhbmQgPSB0YXJnZXRVdGMgLSBvZmYyICogNjAwMDA7CiAgICByZXR1cm4gY2FuZDsKICB9CiAgZnVuY3Rpb24gYWRkQ2FsZW5kYXJEYXlzKHltZCwgbikgewogICAgY29uc3QgbXMgPSBEYXRlLnBhcnNlKFN0cmluZyh5bWQgfHwgJycpICsgJ1QwMDowMDowMFonKTsKICAgIGlmICghTnVtYmVyLmlzRmluaXRlKG1zKSkgcmV0dXJuICcnOwogICAgcmV0dXJuIG5ldyBEYXRlKG1zICsgbiAqIERBWSkudG9JU09TdHJpbmcoKS5zbGljZSgwLCAxMCk7CiAgfQogIGNvbnN0IGFwaSA9IHsgaXNWYWxpZFRpbWV6b25lLCBkYXlLZXksIHV0Y09mZnNldE1pbnV0ZXMsIGRheVN0YXJ0TXMsIGFkZENhbGVuZGFyRGF5cywgREFZIH07CiAgaWYgKHR5cGVvZiBtb2R1bGUgIT09ICd1bmRlZmluZWQnICYmIG1vZHVsZS5leHBvcnRzKSBtb2R1bGUuZXhwb3J0cyA9IGFwaTsKICByb290LlhBTSA9IHJvb3QuWEFNIHx8IHt9OwogIHJvb3QuWEFNLlRpbWV6b25lID0gYXBpOwp9KSh0eXBlb2Ygd2luZG93ICE9PSAndW5kZWZpbmVkJyA/IHdpbmRvdyA6IGdsb2JhbFRoaXMpOwo=
+/* 时区工具 · 逐行照搬参考 XGuru ext/src/core/tz.js（DST 安全的日期/时间换算）。
+ * v1.9.203：为「今日实时曝光」按用户时区拆分 UTC 回填数据提供纯函数。
+ * 只做日期/时间换算，不联网、不读凭据、不写 DOM。 */
+(function (root) {
+  'use strict';
+  const DAY = 86400000;
+  const VALID_CACHE = new Map();
+  const FMT_CACHE = new Map();
+
+  function isValidTimezone(tz) {
+    if (typeof tz !== 'string') return false;
+    const s = tz.trim();
+    if (!s || s === 'auto') return false;
+    if (VALID_CACHE.has(s)) return VALID_CACHE.get(s);
+    let ok = false;
+    try { new Intl.DateTimeFormat('en-US', { timeZone: s }); ok = true; } catch (e) { ok = false; }
+    VALID_CACHE.set(s, ok);
+    return ok;
+  }
+  function getFormatter(tz) {
+    const key = isValidTimezone(tz) ? tz.trim() : 'UTC';
+    if (FMT_CACHE.has(key)) return FMT_CACHE.get(key);
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: key, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    });
+    FMT_CACHE.set(key, fmt);
+    return fmt;
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function partsInTz(ms, tz) {
+    const ts = typeof ms === 'number' && Number.isFinite(ms) ? ms : Date.now();
+    const fmt = getFormatter(tz);
+    const parts = fmt.formatToParts(new Date(ts));
+    const map = {};
+    for (const p of parts) if (p.type !== 'literal') map[p.type] = p.value;
+    const year = Number(map.year), month = Number(map.month), day = Number(map.day);
+    let hour = Number(map.hour);
+    if (hour === 24) hour = 0;
+    const minute = Number(map.minute), second = Number(map.second);
+    const ymd = `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)}`;
+    return { year, month, day, hour, minute, second, ymd };
+  }
+  function dayKey(ms, tz) { return partsInTz(ms, tz).ymd; }
+  function utcOffsetMinutes(ms, tz) {
+    const ts = typeof ms === 'number' && Number.isFinite(ms) ? ms : Date.now();
+    const p = partsInTz(ts, tz);
+    const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const flooredSec = Math.floor(ts / 1000) * 1000;
+    return Math.round((asUtc - flooredSec) / 60000);
+  }
+  function dayStartMs(ymd, tz) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
+    if (!m) return NaN;
+    const targetUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0);
+    if (!tz || tz === 'UTC') return targetUtc;
+    const off1 = utcOffsetMinutes(targetUtc, tz);
+    let cand = targetUtc - off1 * 60000;
+    const off2 = utcOffsetMinutes(cand, tz);
+    if (off2 !== off1) cand = targetUtc - off2 * 60000;
+    return cand;
+  }
+  function addCalendarDays(ymd, n) {
+    const ms = Date.parse(String(ymd || '') + 'T00:00:00Z');
+    if (!Number.isFinite(ms)) return '';
+    return new Date(ms + n * DAY).toISOString().slice(0, 10);
+  }
+  const api = { isValidTimezone, dayKey, utcOffsetMinutes, dayStartMs, addCalendarDays, DAY };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.XAM = root.XAM || {};
+  root.XAM.Timezone = api;
+})(typeof window !== 'undefined' ? window : globalThis);

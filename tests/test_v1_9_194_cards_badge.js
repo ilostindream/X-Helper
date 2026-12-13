@@ -1,1 +1,76 @@
-LyogdjEuOS4xOTTvvJrlj4zljaHlg4/ntKDnuqflr7npvZAgKyDmiYDmnInorqTor4Hlm77moIfnu5/kuIAgWCDlrpjmlrnlvr3moIcgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKY29uc3Qgb2sgPSAobmFtZSwgZm4pID0+IHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICcg4oCUICcgKyBlLm1lc3NhZ2UpOyB9Cn07Cgpjb25zdCBtZiA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKY29uc3QganMgPSByZWFkKCdzcmMvd29ya2JlbmNoLmpzJyk7CmNvbnN0IGNzcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guY3NzJyk7CmNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7Cgpvaygn54mI5pysIDEuOS4xOTQgKyDlm7rlrpoga2V5IOS/neeVmScsICgpID0+IHsKICBjb25zdCBbYSwgYiwgY10gPSBTdHJpbmcobWYudmVyc2lvbikuc3BsaXQoJy4nKS5tYXAoTnVtYmVyKTsKICBhc3NlcnQub2soYSA+IDEgfHwgKGEgPT09IDEgJiYgKGIgPiA5IHx8IChiID09PSA5ICYmIGMgPj0gMTk0KSkpLCAn5a6e6ZmFICcgKyBtZi52ZXJzaW9uKTsKICBhc3NlcnQub2sobWYua2V5ICYmIG1mLmtleS5sZW5ndGggPiAxMDAsICflm7rlrpogSUQg55qEIGtleSDkuI3og73kuKInKTsKfSk7Cgpvaygn5Y+M5Y2h6YCa5qCP5rWF54Gw5bqVICsg6IO25ZuK6LeM5bmF77yI5Y+C6ICDIENTUyDlgLzvvIknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLWdyaWR7ZGlzcGxheTpncmlkO2dyaWQtdGVtcGxhdGUtY29sdW1uczptaW5tYXgoMCwxZnIpIG1pbm1heCgwLDEuMTJmciknKSwgJ+WPguiAg+eJiOmAmuagj+avlOS+iycpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ2JhY2tncm91bmQ6dmFyKC0tc29mdCknKSwgJ+a1heeBsOW6lei1sOS4u+mimOWPmOmHjycpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbGl2ZS12YWwgZW0uZG93bntjb2xvcjp2YXIoLS1iYWQpO2JhY2tncm91bmQ6cmdiYSgyNDQsMzMsNDYsLjEpfScpLCAn57qi5bqV6IO25ZuK6LeM5bmFJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLXZhbCBlbS51cHtjb2xvcjp2YXIoLS1vayk7YmFja2dyb3VuZDpyZ2JhKDAsMTg2LDEyNCwuMTIpfScpKTsKfSk7Cgpvaygn6JOdVuS8sOeul+WJr+aWh+ahiOW4puWbvuagh+S4lOWtl+WPt+Wvuem9kOWPguiAg+eJiCcsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItbGl2ZS1zdWIiPicpLCAn5Ymv5paH5qGI57uT5p6EJyk7CiAgY29uc3QgcG9zID0ganMuaW5kZXhPZignY2xhc3M9Inh3Yi1saXZlLXN1YiI+Jyk7CiAgYXNzZXJ0Lm9rKGpzLmluZGV4T2YoJ0lDLnZlcmlmaWVkJywgcG9zKSA8IGpzLmluZGV4T2YoJzwvc3Bhbj48L3NwYW4+JywgcG9zKSwgJ+WJr+aWh+ahiOWGheWQq+iupOivgeWbvuaghycpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbGl2ZS1zdWJ7ZGlzcGxheTppbmxpbmUtZmxleDthbGlnbi1pdGVtczpjZW50ZXI7Z2FwOjNweDttYXJnaW4tdG9wOjNweDtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo3MDA7Y29sb3I6dmFyKC0tYmx1ZSknKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLXN1YiBzdmd7d2lkdGg6MTFweDtoZWlnaHQ6MTFweCcpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItbGl2ZS1zdWItcGN0IicpKTsKfSk7Cgpvaygn6L+35L2g5puy57q/6auY5bqmL+e6v+WuveWvuem9kOWPguiAg+eJiCcsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLW1pbml7d2lkdGg6MTAwJTtoZWlnaHQ6MjJweDttYXJnaW4tdG9wOjNweDtkaXNwbGF5OmJsb2NrfScpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLW1pbmkgcG9seWxpbmV7ZmlsbDpub25lO3N0cm9rZTp2YXIoLS1ibHVlKTtzdHJva2Utd2lkdGg6MS42JykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbWluaSBwb2x5Z29ue2ZpbGw6cmdiYSgyOSwxNTUsMjQwLC4xMil9JykpOwp9KTsKCm9rKCfmiYDmnInlt6XkvZzlj7DorqTor4Hlm77moIfnu5/kuIDkuLogWCDlrpjmlrnlvr3moIcgcGF0aCcsICgpID0+IHsKICBjb25zdCBvZmZpY2lhbCA9ICdNMjAuMzk2IDExYy0uMDE4LS42NDYnOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcyhvZmZpY2lhbCksICdJQy52ZXJpZmllZCDnlKjlrpjmlrkgcGF0aCcpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnZmlsbD0iI2ZmZiIgZD0iTTkuNjYyIDE0Ljg1JyksICflrpjmlrnnmb3li74gcGF0aCcpOwogIGFzc2VydC5vayghanMuaW5jbHVkZXMoJ20xMiAyIDIuNCAyIDMuMi0uMycpLCAn6Ieq55S76b2/6L2u5Yu+5bey56e76ZmkJyk7CiAgY29uc3QgdXNlcyA9IGpzLnNwbGl0KCdJQy52ZXJpZmllZCcpLmxlbmd0aCAtIDE7CiAgYXNzZXJ0Lm9rKHVzZXMgPj0gNCwgJ+W3peS9nOWPsOiupOivgeWbvuagh+iHs+WwkSA0IOWkhO+8jOWFqOmDqOi1sOWQjOS4gOWumOaWueW4uOmHj++8micgKyB1c2VzKTsKICAvLyBvcHRpb25zLmpzIOS5n+W3suaYr+WumOaWuSBwYXRoCiAgYXNzZXJ0Lm9rKHJlYWQoJ3NyYy9vcHRpb25zLmpzJykuaW5jbHVkZXMob2ZmaWNpYWwpLCAn6K6+572u6aG15a6Y5pa55b695qCHJyk7Cn0pOwoKb2soJ+a3seiJsuaooeW8j+WQjOatpea1heeBsOW6leaUuea3seeBsCcsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLWxpdmUtZ3JpZHtiYWNrZ3JvdW5kOiMyMDIzMjd9JykpOwp9KTsKCm9rKCfmm7TmlrDor7TmmI4gQ0hBTkdFTE9HIC8gcG9wdXAgLyBSRUFETUUgLyBTVE9SRSDlkIzmraUgMTk0JywgKCkgPT4gewogIGFzc2VydC5vayhyZWFkKCdDSEFOR0VMT0cubWQnKS5pbmNsdWRlcygnIyMgdjEuOS4xOTQnKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ3NyYy9wb3B1cC5qcycpLmluY2x1ZGVzKCIndjEuOS4xOTQnIikpOwogIGFzc2VydC5vayhyZWFkKCdSRUFETUUubWQnKS5pbmNsdWRlcygndicgKyBtZi52ZXJzaW9uKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXN0b3JlLXYnICsgbWYudmVyc2lvbiArICcuemlwJykpOwp9KTsKCm9rKCfkuInor63vvJoxOTQg5pu05paw6K+05piOIEVOL0pBIOW3suihpScsICgpID0+IHsKICBjb25zdCBsaW5lID0gJ8K3IOS7iuaXpeWunuaXti/ov5E35aSp5Y+M5Y2h5YOP57Sg57qn5a+56b2Q5Y+C6ICD5Zu+77yM6K6k6K+B5Zu+5qCH57uf5LiA55SoIFgg5a6Y5pa55b695qCHJzsKICBhc3NlcnQub2soaTE4bi5pbmNsdWRlcygnIicgKyBsaW5lICsgJyI6ICLCtyBUb2RheSBMaXZlJykpOwogIGFzc2VydC5vayhpMThuLmluY2x1ZGVzKCciJyArIGxpbmUgKyAnIjogIsK3IOS7iuaXpeODquOCouODq+OCv+OCpOODoCcpKTsKfSk7Cgpjb25zb2xlLmxvZygnXG4nICsgcGFzcyArICcgcGFzc2VkLCAnICsgZmFpbCArICcgZmFpbGVkJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.194：双卡像素级对齐 + 所有认证图标统一 X 官方徽标 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+ok('版本 1.9.194 + 固定 key 保留', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 194))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+});
+
+ok('双卡通栏浅灰底 + 胶囊跌幅（参考 CSS 值）', () => {
+  assert.ok(css.includes('.xwb-live-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)'), '参考版通栏比例');
+  assert.ok(css.includes('background:var(--soft)'), '浅灰底走主题变量');
+  assert.ok(css.includes('.xwb-live-val em.down{color:var(--bad);background:rgba(244,33,46,.1)}'), '红底胶囊跌幅');
+  assert.ok(css.includes('.xwb-live-val em.up{color:var(--ok);background:rgba(0,186,124,.12)}'));
+});
+
+ok('蓝V估算副文案带图标且字号对齐参考版', () => {
+  assert.ok(js.includes('class="xwb-live-sub">'), '副文案结构');
+  const pos = js.indexOf('class="xwb-live-sub">');
+  assert.ok(js.indexOf('IC.verified', pos) < js.indexOf('</span></span>', pos), '副文案内含认证图标');
+  assert.ok(css.includes('.xwb-live-sub{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--blue)'));
+  assert.ok(css.includes('.xwb-live-sub svg{width:11px;height:11px'));
+  assert.ok(js.includes('class="xwb-live-sub-pct"'));
+});
+
+ok('迷你曲线高度/线宽对齐参考版', () => {
+  assert.ok(css.includes('.xwb-mini{width:100%;height:22px;margin-top:3px;display:block}'));
+  assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.6'));
+  assert.ok(css.includes('.xwb-mini polygon{fill:rgba(29,155,240,.12)}'));
+});
+
+ok('所有工作台认证图标统一为 X 官方徽标 path', () => {
+  const official = 'M20.396 11c-.018-.646';
+  assert.ok(js.includes(official), 'IC.verified 用官方 path');
+  assert.ok(js.includes('fill="#fff" d="M9.662 14.85'), '官方白勾 path');
+  assert.ok(!js.includes('m12 2 2.4 2 3.2-.3'), '自画齿轮勾已移除');
+  const uses = js.split('IC.verified').length - 1;
+  assert.ok(uses >= 4, '工作台认证图标至少 4 处，全部走同一官方常量：' + uses);
+  // options.js 也已是官方 path
+  assert.ok(read('src/options.js').includes(official), '设置页官方徽标');
+});
+
+ok('深色模式同步浅灰底改深灰', () => {
+  assert.ok(css.includes('.xwb-live-grid{background:#202327}'));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 194', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.194'));
+  assert.ok(read('src/popup.js').includes("'v1.9.194'"));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+ok('三语：194 更新说明 EN/JA 已补', () => {
+  const line = '· 今日实时/近7天双卡像素级对齐参考图，认证图标统一用 X 官方徽标';
+  assert.ok(i18n.includes('"' + line + '": "· Today Live'));
+  assert.ok(i18n.includes('"' + line + '": "· 今日リアルタイム'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

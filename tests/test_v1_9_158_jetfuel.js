@@ -1,1 +1,132 @@
-LyogdjEuOS4xNTgg5pS255uK6aG1IEpldGZ1ZWwg5LqM6L+b5Yi26Kej56CBICsg5o2V6I636YCa6Lev5rWL6K+VICovCid1c2Ugc3RyaWN0JzsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHNhbmRib3ggPSB7CiAgbW9kdWxlOiB7IGV4cG9ydHM6IHt9IH0sIGNvbnNvbGUsIERhdGUsIE1hdGgsIE51bWJlciwgT2JqZWN0LCBBcnJheSwgU3RyaW5nLCBKU09OLCBTZXQsIE1hcCwKICBVaW50OEFycmF5LCBBcnJheUJ1ZmZlciwgRGF0YVZpZXcsIFRleHREZWNvZGVyLCBCdWZmZXIsCiAgYXRvYjogKHMpID0+IEJ1ZmZlci5mcm9tKHMsICdiYXNlNjQnKS50b1N0cmluZygnYmluYXJ5JyksCiAgYnRvYTogKHMpID0+IEJ1ZmZlci5mcm9tKHMsICdiaW5hcnknKS50b1N0cmluZygnYmFzZTY0JyksCn07CnNhbmRib3guZ2xvYmFsVGhpcyA9IHNhbmRib3g7CnZtLmNyZWF0ZUNvbnRleHQoc2FuZGJveCk7CnZtLnJ1bkluQ29udGV4dChmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzcmMvZWFybmluZ3MtamV0ZnVlbC1jb3JlLmpzJyksICd1dGY4JyksIHNhbmRib3gpOwpjb25zdCBKID0gc2FuZGJveC5tb2R1bGUuZXhwb3J0czsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IHQgPSAobmFtZSwgZm4pID0+IHsgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9IGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDigJQgJyArIGUubWVzc2FnZSk7IH0gfTsKY29uc3QgZXEgPSAoYSwgYiwgbSkgPT4gYXNzZXJ0LnN0cmljdEVxdWFsKGEsIGIsIG0gKyAnIChnb3QgJyArIEpTT04uc3RyaW5naWZ5KGEpICsgJyknKTsKCi8vIOaehOmAoCBYIEpldGZ1ZWwg5bin77yaMHgwMCArIExFQjEyOCDplb/luqYgKyBVVEYtOCDlrZfoioIKZnVuY3Rpb24gZnJhbWVzKGxpbmVzKSB7CiAgY29uc3QgcGFydHMgPSBbXTsKICBmb3IgKGNvbnN0IHMgb2YgbGluZXMpIHsKICAgIGNvbnN0IGIgPSBCdWZmZXIuZnJvbShzLCAndXRmOCcpOwogICAgbGV0IGxlbiA9IGIubGVuZ3RoLCB2ID0gW107CiAgICBkbyB7IGxldCB4ID0gbGVuICYgMHg3ZjsgbGVuID4+Pj0gNzsgaWYgKGxlbikgeCB8PSAweDgwOyB2LnB1c2goeCk7IH0gd2hpbGUgKGxlbik7CiAgICBwYXJ0cy5wdXNoKEJ1ZmZlci5mcm9tKFsweDAwXSksIEJ1ZmZlci5mcm9tKHYpLCBiKTsKICB9CiAgcmV0dXJuIEJ1ZmZlci5jb25jYXQocGFydHMpOwp9CmNvbnN0IGI2NCA9IChidWYpID0+IGJ1Zi50b1N0cmluZygnYmFzZTY0Jyk7CmNvbnN0IExJTkVTID0gWwogICfljp/liJvlhoXlrrnlpZblirEnLCAnJDMyMS45NicsICfntK/orqHmlLbnm4rlj5HmlL4nLCAn5LuY5qy+JywKICAn5LiL5qyh5Y+R5pS+5pel5pyfJywgJ0RlYyAxOCwgMjAyNicsCiAgJyQ2OC4wMicsICdEZWMgNCwgMjAyNicsICckMjUzLjk0JywgJ05vdiAyMCwgMjAyNicsCl07Cgp0KCflr7zlh7rpvZDlhagnLCAoKSA9PiB7CiAgZm9yIChjb25zdCBmIG9mIFsncGFyc2VNb25leScsICdwYXJzZURhdGUnLCAnZGVjb2RlQmFzZTY0Qnl0ZXMnLCAnZXh0cmFjdEpldGZ1ZWxTdHJpbmdzJywgJ3BhcnNlT2NyTGluZXMnLCAncGFyc2VPY3JKZXRmdWVsJ10pCiAgICBlcSh0eXBlb2YgSltmXSwgJ2Z1bmN0aW9uJywgJ2V4cG9ydCAnICsgZik7Cn0pOwp0KCdwYXJzZU1vbmV5IOmHkeminScsICgpID0+IHsKICBlcShKLnBhcnNlTW9uZXkoJyQzMjEuOTYnKSwgMzIxLjk2LCAnZGVjaW1hbCcpOwogIGVxKEoucGFyc2VNb25leSgnJDEsMjM0LjUnKSwgMTIzNC41LCAnY29tbWEnKTsKICBlcShKLnBhcnNlTW9uZXkoJzMyMS45NicpLCBudWxsLCAnbm8gZG9sbGFyJyk7Cn0pOwp0KCdwYXJzZURhdGUg5LiJ56eN5qC85byPJywgKCkgPT4gewogIGVxKEoucGFyc2VEYXRlKCdEZWMgMTgsIDIwMjYnKSwgJzIwMjYtMTItMTgnLCAnZW4nKTsKICBlcShKLnBhcnNlRGF0ZSgnTm92IDIwLCAyMDI2JyksICcyMDI2LTExLTIwJywgJ2VuMicpOwogIGVxKEoucGFyc2VEYXRlKCcyMDI25bm0MTLmnIgxOOaXpScpLCAnMjAyNi0xMi0xOCcsICd6aCcpOwogIGVxKEoucGFyc2VEYXRlKCcyMDI2LTEyLTE4JyksICcyMDI2LTEyLTE4JywgJ2lzbycpOwogIGVxKEoucGFyc2VEYXRlKCfku5jmrL4nKSwgbnVsbCwgJ25vbi1kYXRlJyk7Cn0pOwp0KCdleHRyYWN0SmV0ZnVlbFN0cmluZ3Mg5oq95Ye65YWo6YOo6KGM77yI5ZCr5Lit5paH77yJJywgKCkgPT4gewogIGNvbnN0IGdvdCA9IEouZXh0cmFjdEpldGZ1ZWxTdHJpbmdzKG5ldyBVaW50OEFycmF5KGZyYW1lcyhMSU5FUykpKTsKICBlcShnb3QubGVuZ3RoLCBMSU5FUy5sZW5ndGgsICdsaW5lIGNvdW50Jyk7CiAgZXEoZ290WzBdLCAn5Y6f5Yib5YaF5a655aWW5YqxJywgJ2ZpcnN0Jyk7CiAgZXEoZ290WzFdLCAnJDMyMS45NicsICdtb25leScpOwogIGVxKGdvdFs1XSwgJ0RlYyAxOCwgMjAyNicsICdkYXRlJyk7Cn0pOwp0KCdIVE1MIOWjs+mhteS4jeivr+WIpCcsICgpID0+IHsKICBlcShKLmV4dHJhY3RKZXRmdWVsU3RyaW5ncyhuZXcgVWludDhBcnJheShCdWZmZXIuZnJvbSgnPCFET0NUWVBFIGh0bWw+PGh0bWw+Li4uJykpKS5sZW5ndGgsIDAsICdodG1sJyk7Cn0pOwp0KCdwYXJzZU9jckxpbmVzIOe0r+iuoS/kuIvmrKEv5Y+R5pS+6K6w5b2VJywgKCkgPT4gewogIGNvbnN0IG8gPSBKLnBhcnNlT2NyTGluZXMoTElORVMpOwogIGVxKG8uc3RhdHVzLCAnZW5yb2xsZWQnLCAnc3RhdHVzJyk7CiAgZXEoby50b3RhbCwgMzIxLjk2LCAndG90YWwnKTsKICBlcShvLm5leHRQYXlvdXREYXRlLCAnMjAyNi0xMi0xOCcsICduZXh0Jyk7CiAgZXEoby5wYXlvdXRzLmxlbmd0aCwgMiwgJ3BheW91dCBjb3VudCcpOwogIGVxKG8ucGF5b3V0c1swXS5kYXRlLCAnMjAyNi0xMi0wNCcsICdwYXlvdXQxIGRhdGUnKTsKICBlcShvLnBheW91dHNbMF0uYW1vdW50LCA2OC4wMiwgJ3BheW91dDEgYW1vdW50Jyk7CiAgZXEoby5wYXlvdXRzWzFdLmRhdGUsICcyMDI2LTExLTIwJywgJ3BheW91dDIgZGF0ZScpOwogIGVxKG8ucGF5b3V0c1sxXS5hbW91bnQsIDI1My45NCwgJ3BheW91dDIgYW1vdW50Jyk7Cn0pOwp0KCdwYXJzZU9jckxpbmVzIOaXoOe0r+iuoeagh+etvuaXtueUqOWPkeaUvuiusOW9leaxguWSjCcsICgpID0+IHsKICBjb25zdCBvID0gSi5wYXJzZU9jckxpbmVzKFsn5LuY5qy+JywgJ+S4i+asoeWPkeaUvuaXpeacnycsICdEZWMgMTgsIDIwMjYnLCAnJDEwLjAwJywgJ0RlYyA0LCAyMDI2JywgJyQ1LjUwJywgJ05vdiAyMCwgMjAyNiddKTsKICBlcShvLnRvdGFsLCAxNS41LCAnc3VtJyk7Cn0pOwp0KCdwYXJzZU9jckpldGZ1ZWwg56uv5Yiw56uv77yIYmFzZTY077yJJywgKCkgPT4gewogIGNvbnN0IG8gPSBKLnBhcnNlT2NySmV0ZnVlbChiNjQoZnJhbWVzKExJTkVTKSkpOwogIGVxKG8uc3RhdHVzLCAnZW5yb2xsZWQnLCAnc3RhdHVzJyk7CiAgZXEoby50b3RhbCwgMzIxLjk2LCAndG90YWwnKTsKICBlcShvLnBheW91dHMubGVuZ3RoLCAyLCAncGF5b3V0cycpOwogIGVxKG8ucGF5b3V0c1swXS5hbW91bnQsIDY4LjAyLCAnYW1vdW50Jyk7Cn0pOwp0KCdwYXJzZU9jckpldGZ1ZWwg5pSv5oyBIFVpbnQ4QXJyYXknLCAoKSA9PiB7CiAgY29uc3QgbyA9IEoucGFyc2VPY3JKZXRmdWVsKG5ldyBVaW50OEFycmF5KGZyYW1lcyhMSU5FUykpKTsKICBlcShvLnBheW91dHMubGVuZ3RoLCAyLCAncGF5b3V0cycpOwp9KTsKdCgn6Z2e5rOV6L6T5YWl6L+U5Zue56m657uT5p6c77yM5LiN54yc5pWwJywgKCkgPT4gewogIGZvciAoY29uc3QgeCBvZiBbJycsICdub3QtYmFzZTY0ISEhJywgbnVsbF0pIHsKICAgIGNvbnN0IG8gPSBKLnBhcnNlT2NySmV0ZnVlbCh4KTsKICAgIGVxKG8uc3RhdHVzLCAndW5rbm93bicsICdzdGF0dXMgJyArIFN0cmluZyh4KSk7CiAgICBlcShvLnBheW91dHMubGVuZ3RoLCAwLCAncGF5b3V0cyAnICsgU3RyaW5nKHgpKTsKICB9CiAgZXEoSi5wYXJzZU9jckpldGZ1ZWwoYjY0KGZyYW1lcyhbJ+aXoOmHkeminScsICfpmo/kvr/kuIDooYwnXSkpKS5wYXlvdXRzLmxlbmd0aCwgMCwgJ25vIG1vbmV5Jyk7Cn0pOwp0KCfplb/luKfvvIg+MTI3IOWtl+iKgu+8iUxFQjEyOCDplb/luqbmraPnoa4nLCAoKSA9PiB7CiAgY29uc3QgbG9uZyA9ICdBJy5yZXBlYXQoMzAwKTsKICBjb25zdCBnb3QgPSBKLmV4dHJhY3RKZXRmdWVsU3RyaW5ncyhuZXcgVWludDhBcnJheShmcmFtZXMoW2xvbmcsICckMS4wMCcsICdKYW4gMSwgMjAyNiddKSkpOwogIGVxKGdvdC5sZW5ndGgsIDMsICczIGxpbmVzJyk7CiAgZXEoZ290WzBdLmxlbmd0aCwgMzAwLCAnbG9uZyBsaW5lIGludGFjdCcpOwp9KTsKdCgn5o2V6I635bGC5a+55pS255uK5o6l5Y+j5pS555SoIGFycmF5QnVmZmVyL2Jhc2U2NCcsICgpID0+IHsKICBjb25zdCB0YXAgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzcmMvZWFybmluZ3MtdGFwLmpzJyksICd1dGY4Jyk7CiAgYXNzZXJ0Lm9rKC9hcnJheUJ1ZmZlclwoXCkvLnRlc3QodGFwKSwgJ2FycmF5QnVmZmVyJyk7CiAgYXNzZXJ0Lm9rKC8nYmFzZTY0Jy8udGVzdCh0YXApLCAnYmFzZTY0IGVuY29kaW5nJyk7CiAgYXNzZXJ0Lm9rKC9lbmNvZGluZzpccyplbmNvZGluZy8udGVzdCh0YXApLCAnZW1pdCBjYXJyaWVzIGVuY29kaW5nJyk7CiAgYXNzZXJ0Lm9rKC9KRkFQSV9SRS8udGVzdCh0YXApLCAnamZhcGkgcGF0aCBtYXRjaCcpOwogIGFzc2VydC5vayghL3R5cGU6ICdzeW5jJ3xzeW5jLWRvbmUvLnRlc3QodGFwKSwgJ25vIHJlcGxheScpOwp9KTsKdCgn5o6l5pS25bGC5oyJIGVuY29kaW5nIOWIhua0viBKZXRmdWVsIOino+aekCcsICgpID0+IHsKICBjb25zdCB1aSA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9lYXJuaW5ncy11aS5qcycpLCAndXRmOCcpOwogIGFzc2VydC5vaygvZW5jb2RpbmcgPT09ICdiYXNlNjQnLy50ZXN0KHVpKSwgJ2Jhc2U2NCBicmFuY2gnKTsKICBhc3NlcnQub2soL0pldGZ1ZWxDb3JlLy50ZXN0KHVpKSAmJiAvcGFyc2VPY3JKZXRmdWVsLy50ZXN0KHVpKSwgJ2pldGZ1ZWwgcGFyc2UnKTsKICBhc3NlcnQub2soL29uQ2FwdHVyZVwoZFwua2luZCwgZFwudGV4dCwgZFwuZW5jb2RpbmcoPzosIGRcLnZlcmlmaWVkT25seSk/XCkvLnRlc3QodWkpLCAncGFzcyBlbmNvZGluZycpOwogIGFzc2VydC5vaygvd3JpdGVIaXN0b3J5XChyXC5wYXlvdXRzXCkvLnRlc3QodWkpLCAnaGlzdG9yeSB3aXJpbmcnKTsKfSk7CnQoJ21hbmlmZXN0IOWKoOi9vemhuuW6j++8mmpldGZ1ZWwtY29yZSDlnKggZWFybmluZ3MtdWkg5LmL5YmNJywgKCkgPT4gewogIGNvbnN0IG1mID0gSlNPTi5wYXJzZShmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpOwogIGNvbnN0IGlzbyA9IG1mLmNvbnRlbnRfc2NyaXB0cy5maW5kKChjKSA9PiBjLndvcmxkID09PSAnSVNPTEFURUQnICYmIGMuanMuaW5jbHVkZXMoJ3NyYy9lYXJuaW5ncy11aS5qcycpKTsKICBhc3NlcnQub2soaXNvLCAnaXNvbGF0ZWQgZ3JvdXAnKTsKICBjb25zdCBpID0gaXNvLmpzLmluZGV4T2YoJ3NyYy9lYXJuaW5ncy1qZXRmdWVsLWNvcmUuanMnKTsKICBhc3NlcnQub2soaSA+PSAwLCAnamV0ZnVlbCBjb3JlIGxvYWRlZCcpOwogIGFzc2VydC5vayhpIDwgaXNvLmpzLmluZGV4T2YoJ3NyYy9lYXJuaW5ncy11aS5qcycpLCAnbG9hZGVkIGJlZm9yZSB1aScpOwp9KTsKCmNvbnNvbGUubG9nKCdcbicgKyBwYXNzICsgJyBwYXNzZWQsICcgKyBmYWlsICsgJyBmYWlsZWQnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.158 收益页 Jetfuel 二进制解码 + 捕获通路测试 */
+'use strict';
+const assert = require('assert');
+const path = require('path');
+const vm = require('vm');
+const fs = require('fs');
+const ROOT = path.join(__dirname, '..');
+const sandbox = {
+  module: { exports: {} }, console, Date, Math, Number, Object, Array, String, JSON, Set, Map,
+  Uint8Array, ArrayBuffer, DataView, TextDecoder, Buffer,
+  atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+  btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
+};
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/earnings-jetfuel-core.js'), 'utf8'), sandbox);
+const J = sandbox.module.exports;
+
+let pass = 0, fail = 0;
+const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
+const eq = (a, b, m) => assert.strictEqual(a, b, m + ' (got ' + JSON.stringify(a) + ')');
+
+// 构造 X Jetfuel 帧：0x00 + LEB128 长度 + UTF-8 字节
+function frames(lines) {
+  const parts = [];
+  for (const s of lines) {
+    const b = Buffer.from(s, 'utf8');
+    let len = b.length, v = [];
+    do { let x = len & 0x7f; len >>>= 7; if (len) x |= 0x80; v.push(x); } while (len);
+    parts.push(Buffer.from([0x00]), Buffer.from(v), b);
+  }
+  return Buffer.concat(parts);
+}
+const b64 = (buf) => buf.toString('base64');
+const LINES = [
+  '原创内容奖励', '$321.96', '累计收益发放', '付款',
+  '下次发放日期', 'Dec 18, 2026',
+  '$68.02', 'Dec 4, 2026', '$253.94', 'Nov 20, 2026',
+];
+
+t('导出齐全', () => {
+  for (const f of ['parseMoney', 'parseDate', 'decodeBase64Bytes', 'extractJetfuelStrings', 'parseOcrLines', 'parseOcrJetfuel'])
+    eq(typeof J[f], 'function', 'export ' + f);
+});
+t('parseMoney 金额', () => {
+  eq(J.parseMoney('$321.96'), 321.96, 'decimal');
+  eq(J.parseMoney('$1,234.5'), 1234.5, 'comma');
+  eq(J.parseMoney('321.96'), null, 'no dollar');
+});
+t('parseDate 三种格式', () => {
+  eq(J.parseDate('Dec 18, 2026'), '2026-12-18', 'en');
+  eq(J.parseDate('Nov 20, 2026'), '2026-11-20', 'en2');
+  eq(J.parseDate('2026年12月18日'), '2026-12-18', 'zh');
+  eq(J.parseDate('2026-12-18'), '2026-12-18', 'iso');
+  eq(J.parseDate('付款'), null, 'non-date');
+});
+t('extractJetfuelStrings 抽出全部行（含中文）', () => {
+  const got = J.extractJetfuelStrings(new Uint8Array(frames(LINES)));
+  eq(got.length, LINES.length, 'line count');
+  eq(got[0], '原创内容奖励', 'first');
+  eq(got[1], '$321.96', 'money');
+  eq(got[5], 'Dec 18, 2026', 'date');
+});
+t('HTML 壳页不误判', () => {
+  eq(J.extractJetfuelStrings(new Uint8Array(Buffer.from('<!DOCTYPE html><html>...'))).length, 0, 'html');
+});
+t('parseOcrLines 累计/下次/发放记录', () => {
+  const o = J.parseOcrLines(LINES);
+  eq(o.status, 'enrolled', 'status');
+  eq(o.total, 321.96, 'total');
+  eq(o.nextPayoutDate, '2026-12-18', 'next');
+  eq(o.payouts.length, 2, 'payout count');
+  eq(o.payouts[0].date, '2026-12-04', 'payout1 date');
+  eq(o.payouts[0].amount, 68.02, 'payout1 amount');
+  eq(o.payouts[1].date, '2026-11-20', 'payout2 date');
+  eq(o.payouts[1].amount, 253.94, 'payout2 amount');
+});
+t('parseOcrLines 无累计标签时用发放记录求和', () => {
+  const o = J.parseOcrLines(['付款', '下次发放日期', 'Dec 18, 2026', '$10.00', 'Dec 4, 2026', '$5.50', 'Nov 20, 2026']);
+  eq(o.total, 15.5, 'sum');
+});
+t('parseOcrJetfuel 端到端（base64）', () => {
+  const o = J.parseOcrJetfuel(b64(frames(LINES)));
+  eq(o.status, 'enrolled', 'status');
+  eq(o.total, 321.96, 'total');
+  eq(o.payouts.length, 2, 'payouts');
+  eq(o.payouts[0].amount, 68.02, 'amount');
+});
+t('parseOcrJetfuel 支持 Uint8Array', () => {
+  const o = J.parseOcrJetfuel(new Uint8Array(frames(LINES)));
+  eq(o.payouts.length, 2, 'payouts');
+});
+t('非法输入返回空结果，不猜数', () => {
+  for (const x of ['', 'not-base64!!!', null]) {
+    const o = J.parseOcrJetfuel(x);
+    eq(o.status, 'unknown', 'status ' + String(x));
+    eq(o.payouts.length, 0, 'payouts ' + String(x));
+  }
+  eq(J.parseOcrJetfuel(b64(frames(['无金额', '随便一行']))).payouts.length, 0, 'no money');
+});
+t('长帧（>127 字节）LEB128 长度正确', () => {
+  const long = 'A'.repeat(300);
+  const got = J.extractJetfuelStrings(new Uint8Array(frames([long, '$1.00', 'Jan 1, 2026'])));
+  eq(got.length, 3, '3 lines');
+  eq(got[0].length, 300, 'long line intact');
+});
+t('捕获层对收益接口改用 arrayBuffer/base64', () => {
+  const tap = fs.readFileSync(path.join(ROOT, 'src/earnings-tap.js'), 'utf8');
+  assert.ok(/arrayBuffer\(\)/.test(tap), 'arrayBuffer');
+  assert.ok(/'base64'/.test(tap), 'base64 encoding');
+  assert.ok(/encoding:\s*encoding/.test(tap), 'emit carries encoding');
+  assert.ok(/JFAPI_RE/.test(tap), 'jfapi path match');
+  assert.ok(!/type: 'sync'|sync-done/.test(tap), 'no replay');
+});
+t('接收层按 encoding 分派 Jetfuel 解析', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8');
+  assert.ok(/encoding === 'base64'/.test(ui), 'base64 branch');
+  assert.ok(/JetfuelCore/.test(ui) && /parseOcrJetfuel/.test(ui), 'jetfuel parse');
+  assert.ok(/onCapture\(d\.kind, d\.text, d\.encoding(?:, d\.verifiedOnly)?\)/.test(ui), 'pass encoding');
+  assert.ok(/writeHistory\(r\.payouts\)/.test(ui), 'history wiring');
+});
+t('manifest 加载顺序：jetfuel-core 在 earnings-ui 之前', () => {
+  const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const iso = mf.content_scripts.find((c) => c.world === 'ISOLATED' && c.js.includes('src/earnings-ui.js'));
+  assert.ok(iso, 'isolated group');
+  const i = iso.js.indexOf('src/earnings-jetfuel-core.js');
+  assert.ok(i >= 0, 'jetfuel core loaded');
+  assert.ok(i < iso.js.indexOf('src/earnings-ui.js'), 'loaded before ui');
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

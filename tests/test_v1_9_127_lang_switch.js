@@ -1,1 +1,86 @@
-Ly8gdjEuOS4xMjcg5Zue5b2S77ya6K+t6KiA6K6+572u5b2S5L2NICsg5Lik5aSE5Y+z5LiK6KeS6K+t6KiA5YiH5o2i5oyJ6ZKuCi8vIOeUqOaIt+ijgeWumu+8muivreiogOaYr+WFqOWxgOiuvue9ru+8jOS4jeWxnuS6juOAjOS7iuaXpea0u+i3g+mdouadv+OAjeWNoSDihpIg56e75Yiw44CM5YW25LuW6K6+572u44CN57uE77ybCi8vIOiuvue9rumhtemhteWktOS4juW8ueeql+WPs+S4iuinkuWQhOWKoOS4gOS4quWIhuauteiDtuWbiuWIh+aNouaMiemSru+8iOS4reaWhy9FTi/ml6XmnKzoqp7vvInvvIwKLy8g5LiO5LiL5ouJ5qGG5YaZ5ZCM5LiA5LiqIHNldHRpbmdzLmxhbmfvvIzliIfmjaLlkI7liLfmlrDnlJ/mlYjjgIIKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKCmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmNvbnN0IG9wdEh0bWwgPSByZWFkKCdzcmMvb3B0aW9ucy5odG1sJyk7CmNvbnN0IG9wdEpzID0gcmVhZCgnc3JjL29wdGlvbnMuanMnKTsKY29uc3Qgb3B0Q3NzID0gcmVhZCgnc3JjL29wdGlvbnMuY3NzJyk7CmNvbnN0IHBvcEh0bWwgPSByZWFkKCdzcmMvcG9wdXAuaHRtbCcpOwpjb25zdCBwb3BKcyA9IHJlYWQoJ3NyYy9wb3B1cC5qcycpOwpjb25zdCBwb3BDc3MgPSByZWFkKCdzcmMvcG9wdXAuY3NzJyk7CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICBvayAgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICBGQUlMICcgKyBuYW1lICsgJyA6OiAnICsgZS5tZXNzYWdlKTsgfQp9CmZ1bmN0aW9uIHNsaWNlKHNyYywgc3RhcnQsIGVuZCkgewogIGNvbnN0IGEgPSBzcmMuaW5kZXhPZihzdGFydCk7CiAgYXNzZXJ0Lm9rKGEgPj0gMCwgJ+aJvuS4jeWIsOi1t+eCuTogJyArIHN0YXJ0KTsKICBjb25zdCBiID0gZW5kID8gc3JjLmluZGV4T2YoZW5kLCBhICsgc3RhcnQubGVuZ3RoKSA6IHNyYy5sZW5ndGg7CiAgYXNzZXJ0Lm9rKGIgPiBhLCAn5om+5LiN5Yiw57uI54K5OiAnICsgZW5kKTsKICByZXR1cm4gc3JjLnNsaWNlKGEsIGIpOwp9Cgpjb25zb2xlLmxvZygnXG49PSDor63oqIDorr7nva7lvZLkvY0gPT0nKTsKdCgnbGFuZ1NlbCDlnKjjgIzlhbbku5borr7nva7jgI3nu4TlhoXvvIjor63oqIDljaHvvIknLCAoKSA9PiB7CiAgY29uc3Qgc2VnID0gc2xpY2Uob3B0SHRtbCwgJ+e7hO+8muWFtuS7luiuvue9ricsICdpZD0ic2VsZkhhbmRsZSInKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdpZD0ibGFuZ1NlbCInKSwgJ+WFtuS7luiuvue9rue7hOmHjOayoeaciSBsYW5nU2VsJyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn6K+t6KiAIC8gTGFuZ3VhZ2UnKSwgJ+ivreiogOWNoeagh+mimOe8uuWksScpOwp9KTsKdCgn5LuK5pel5rS76LeD6Z2i5p2/5Y2h6YeM5LiN5YaN5pyJIGxhbmdTZWwnLCAoKSA9PiB7CiAgY29uc3QgYSA9IG9wdEh0bWwuaW5kZXhPZign5LuK5pel5rS76LeD6Z2i5p2/Jyk7CiAgYXNzZXJ0Lm9rKGEgPj0gMCwgJ+aJvuS4jeWIsOS7iuaXpea0u+i3g+mdouadv+WNoScpOwogIGNvbnN0IHNlZyA9IG9wdEh0bWwuc2xpY2UoYSwgYSArIDMwMDApOwogIGFzc2VydC5vayghc2VnLmluY2x1ZGVzKCdpZD0ibGFuZ1NlbCInKSwgJ2xhbmdTZWwg6L+Y55WZ5Zyo5LuK5pel5rS76LeD6Z2i5p2/5Y2h6YeMJyk7Cn0pOwp0KCdsYW5nU2VsIOWFqOmhteWPquacieS4gOS4qu+8iGlkIOS4jemHjeWkje+8iScsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwob3B0SHRtbC5zcGxpdCgnaWQ9ImxhbmdTZWwiJykubGVuZ3RoIC0gMSwgMSwgJ2xhbmdTZWwg5Ye6546w5qyh5pWwICE9IDEnKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSDliIfmjaLmjInpkq4gPT0nKTsKdCgn6K6+572u6aG16aG15aS05pyJIGxhbmdTd2l0Y2gg5LiJ5q615oyJ6ZKuJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHNsaWNlKG9wdEh0bWwsICdpZD0ibGFuZ1N3aXRjaCInLCAnPC9oZWFkZXI+Jyk7CiAgWyd6aCcsICdlbicsICdqYSddLmZvckVhY2goKHYpID0+IGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ2RhdGEtbGFuZz0iJyArIHYgKyAnIicpLCAn57y6ICcgKyB2ICsgJyDmjInpkq4nKSk7Cn0pOwp0KCflvLnnqpfmnIkgbGFuZ1N3aXRjaCDkuInmrrXmjInpkq4nLCAoKSA9PiB7CiAgY29uc3Qgc2VnID0gc2xpY2UocG9wSHRtbCwgJ2lkPSJsYW5nU3dpdGNoIicsICd0YWJiYXInKTsKICBbJ3poJywgJ2VuJywgJ2phJ10uZm9yRWFjaCgodikgPT4gYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygnZGF0YS1sYW5nPSInICsgdiArICciJyksICfnvLogJyArIHYgKyAnIOaMiemSricpKTsKfSk7CnQoJ+S4pOWkhOagt+W8j+mDveaciSAubGFuZy1zd2l0Y2gg55qE6YCJ5Lit5oCBJywgKCkgPT4gewogIGFzc2VydC5vaygvXC5sYW5nLXN3aXRjaCBidXR0b25cLm9uLy50ZXN0KG9wdENzcyksICdvcHRpb25zLmNzcyDnvLrpgInkuK3mgIEnKTsKICBhc3NlcnQub2soL1wubGFuZy1zd2l0Y2ggYnV0dG9uXC5vbi8udGVzdChwb3BDc3MpLCAncG9wdXAuY3NzIOe8uumAieS4reaAgScpOwp9KTsKdCgn6K6+572u6aG15o6l57q/77ya54K55Ye75YaZIHNldHRpbmdzLmxhbmcg5bm25Yi35pawJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHNsaWNlKG9wdEpzLCAnY29uc3QgbGFuZ1N3aXRjaEVsJywgJ2JpbmRUb2dnbGUnKTsKICBhc3NlcnQub2soL3NhdmVTZXR0aW5nc1woXHsgbGFuZzogYlwuZGF0YXNldFwubGFuZyBcfS8udGVzdChzZWcpLCAn5rKh5YaZIHNldHRpbmdzLmxhbmcnKTsKICBhc3NlcnQub2soL3BhaW50TGFuZy8udGVzdChzZWcpLCAn5rKh5pyJ6auY5Lqu57uY5Yi2Jyk7Cn0pOwp0KCflvLnnqpfmjqXnur/vvJrngrnlh7vlhpkgc2V0dGluZ3MubGFuZyDlubbph43ovb0nLCAoKSA9PiB7CiAgY29uc3Qgc2VnID0gc2xpY2UocG9wSnMsICdjb25zdCBsYW5nU3dpdGNoRWwnLCAnZmxhc2hTYXZlZCcpOwogIGFzc2VydC5vaygvc2F2ZVNldHRpbmdzXChceyBsYW5nOiBiXC5kYXRhc2V0XC5sYW5nIFx9Ly50ZXN0KHNlZyksICfmsqHlhpkgc2V0dGluZ3MubGFuZycpOwogIGFzc2VydC5vaygvZ2V0U2V0dGluZ3MvLnRlc3Qoc2VnKSwgJ+ayoeacieivu+iuvue9rue7mOmrmOS6ricpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IOmhteWktOW/q+aNt+W8gOWFs+W3suenu+mZpO+8iOeUqOaIt+ijgeWumueqgeWFgO+8iT09Jyk7CnQoJ+mhteWktOS4jeWGjeaciSBwYW5lbEVuYWJsZWRRdWlja++8jOWNoeeJh+WGheW8gOWFs+S7jeWcqCcsICgpID0+IHsKICBhc3NlcnQub2soIW9wdEh0bWwuaW5jbHVkZXMoJ3BhbmVsRW5hYmxlZFF1aWNrJyksICdodG1sIOi/mOeVmeedgOW/q+aNt+W8gOWFsycpOwogIGFzc2VydC5vayghb3B0SnMuaW5jbHVkZXMoJ3BhbmVsRW5hYmxlZFF1aWNrJyksICdqcyDov5jnlZnnnYDlv6vmjbflvIDlhbPmjqXnur8nKTsKICBhc3NlcnQub2sob3B0SHRtbC5pbmNsdWRlcygnaWQ9InBhbmVsRW5hYmxlZCInKSwgJ+WNoeeJh+WGheaAu+W8gOWFs+iiq+ivr+WIoCcpOwogIGFzc2VydC5vayghb3B0Q3NzLmluY2x1ZGVzKCcucXVpY2stc3cnKSwgJ29wdGlvbnMuY3NzIOi/mOeVmeedgCAucXVpY2stc3cg5q275qC35byPJyk7CiAgYXNzZXJ0Lm9rKC9cLmxhbmctc3dpdGNoIFx7XG4gIG1hcmdpbi1sZWZ0OiBhdXRvOy8udGVzdChvcHRDc3MpLCAn6K+t6KiA6IO25ZuK5rKh6Z2g5Y+zJyk7Cn0pOwp0KCfjgIzmmL7npLrpnaLmnb/jgI3or7TmmI7kuI3lho3mj5DpobXlpLTlv6vmjbflvIDlhbPvvIjoi7Hml6Xor43lhbjlkIzmraXvvIknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCFvcHRIdG1sLmluY2x1ZGVzKCfpobXlpLTkuZ/mnInlv6vmjbflvIDlhbMnKSwgJ2h0bWwg6K+05piO5pyq5pu05pawJyk7CiAgY29uc3QgY29yZSA9IHJlYWQoJ3NyYy9pMThuLWNvcmUuanMnKTsKICBhc3NlcnQub2soIWNvcmUuaW5jbHVkZXMoJ+mhteWktOS5n+acieW/q+aNt+W8gOWFsycpLCAn6K+N5YW45pen6ZSu5pyq5riFJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xu57uT5p6c77yaJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+// v1.9.127 回归：语言设置归位 + 两处右上角语言切换按钮
+// 用户裁定：语言是全局设置，不属于「今日活跃面板」卡 → 移到「其他设置」组；
+// 设置页页头与弹窗右上角各加一个分段胶囊切换按钮（中文/EN/日本語），
+// 与下拉框写同一个 settings.lang，切换后刷新生效。
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const optHtml = read('src/options.html');
+const optJs = read('src/options.js');
+const optCss = read('src/options.css');
+const popHtml = read('src/popup.html');
+const popJs = read('src/popup.js');
+const popCss = read('src/popup.css');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+
+console.log('\n== 语言设置归位 ==');
+t('langSel 在「其他设置」组内（语言卡）', () => {
+  const seg = slice(optHtml, '组：其他设置', 'id="selfHandle"');
+  assert.ok(seg.includes('id="langSel"'), '其他设置组里没有 langSel');
+  assert.ok(seg.includes('语言 / Language'), '语言卡标题缺失');
+});
+t('今日活跃面板卡里不再有 langSel', () => {
+  const a = optHtml.indexOf('今日活跃面板');
+  assert.ok(a >= 0, '找不到今日活跃面板卡');
+  const seg = optHtml.slice(a, a + 3000);
+  assert.ok(!seg.includes('id="langSel"'), 'langSel 还留在今日活跃面板卡里');
+});
+t('langSel 全页只有一个（id 不重复）', () => {
+  assert.strictEqual(optHtml.split('id="langSel"').length - 1, 1, 'langSel 出现次数 != 1');
+});
+
+console.log('\n== 切换按钮 ==');
+t('设置页页头有 langSwitch 三段按钮', () => {
+  const seg = slice(optHtml, 'id="langSwitch"', '</header>');
+  ['zh', 'en', 'ja'].forEach((v) => assert.ok(seg.includes('data-lang="' + v + '"'), '缺 ' + v + ' 按钮'));
+});
+t('弹窗有 langSwitch 三段按钮', () => {
+  const seg = slice(popHtml, 'id="langSwitch"', 'tabbar');
+  ['zh', 'en', 'ja'].forEach((v) => assert.ok(seg.includes('data-lang="' + v + '"'), '缺 ' + v + ' 按钮'));
+});
+t('两处样式都有 .lang-switch 的选中态', () => {
+  assert.ok(/\.lang-switch button\.on/.test(optCss), 'options.css 缺选中态');
+  assert.ok(/\.lang-switch button\.on/.test(popCss), 'popup.css 缺选中态');
+});
+t('设置页接线：点击写 settings.lang 并刷新', () => {
+  const seg = slice(optJs, 'const langSwitchEl', 'bindToggle');
+  assert.ok(/saveSettings\(\{ lang: b\.dataset\.lang \}/.test(seg), '没写 settings.lang');
+  assert.ok(/paintLang/.test(seg), '没有高亮绘制');
+});
+t('弹窗接线：点击写 settings.lang 并重载', () => {
+  const seg = slice(popJs, 'const langSwitchEl', 'flashSaved');
+  assert.ok(/saveSettings\(\{ lang: b\.dataset\.lang \}/.test(seg), '没写 settings.lang');
+  assert.ok(/getSettings/.test(seg), '没有读设置绘高亮');
+});
+
+console.log('\n== 页头快捷开关已移除（用户裁定突兀）==');
+t('页头不再有 panelEnabledQuick，卡片内开关仍在', () => {
+  assert.ok(!optHtml.includes('panelEnabledQuick'), 'html 还留着快捷开关');
+  assert.ok(!optJs.includes('panelEnabledQuick'), 'js 还留着快捷开关接线');
+  assert.ok(optHtml.includes('id="panelEnabled"'), '卡片内总开关被误删');
+  assert.ok(!optCss.includes('.quick-sw'), 'options.css 还留着 .quick-sw 死样式');
+  assert.ok(/\.lang-switch \{\n  margin-left: auto;/.test(optCss), '语言胶囊没靠右');
+});
+t('「显示面板」说明不再提页头快捷开关（英日词典同步）', () => {
+  assert.ok(!optHtml.includes('页头也有快捷开关'), 'html 说明未更新');
+  const core = read('src/i18n-core.js');
+  assert.ok(!core.includes('页头也有快捷开关'), '词典旧键未清');
+});
+
+console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

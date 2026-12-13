@@ -1,1 +1,156 @@
-LyogdjEuOS4xOTfvvJrmlLbnm4rmn7EgLyDkuIvmrKHlj5HmlL7pooTkvLDmn7EgLyDmnKzmnJ/mm53lhYnljaHmgqzmta7mmI7nu4YgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCBvayA9IChuYW1lLCBmbikgPT4gewogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDigJQgJyArIGUubWVzc2FnZSk7IH0KfTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCBqcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guanMnKTsKY29uc3QgY3NzID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5jc3MnKTsKY29uc3QgaTE4biA9IHJlYWQoJ3NyYy9pMThuLWNvcmUuanMnKTsKCmZ1bmN0aW9uIGxvYWRUaXBzKG9wdGlvbnMpIHsKICBjb25zdCBvcHQgPSBvcHRpb25zIHx8IHt9OwogIGNvbnN0IHN0YXJ0ID0ganMuaW5kZXhPZignLy8g6YeR6aKdL+WNleasoeabneWFieagvOW8j+WMlicpOwogIGNvbnN0IGVuZCA9IGpzLmluZGV4T2YoJyAgZnVuY3Rpb24gcmVuZGVyTWUoKScsIHN0YXJ0KTsKICBhc3NlcnQub2soc3RhcnQgPiAwICYmIGVuZCA+IHN0YXJ0LCAn5om+5LiN5YiwIHRvb2x0aXAg57qv5Ye95pWw5YiH54mHJyk7CiAgY29uc3Qgc25pcHBldCA9IGpzLnNsaWNlKHN0YXJ0LCBlbmQpOwogIGNvbnN0IGN0eCA9IHsgY29uc29sZSB9OwogIHZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKICBjb25zdCBmYWN0b3J5ID0gdm0ucnVuSW5Db250ZXh0KAogICAgJyhmdW5jdGlvbihHLEMsY3ljbGUsdCxlc2MsbGFuZyl7JyArIHNuaXBwZXQgKwogICAgJ1xucmV0dXJuIHt0aXBNb25leTp0aXBNb25leSx0aXBVbml0TW9uZXk6dGlwVW5pdE1vbmV5LGFkZERheXNTdHI6YWRkRGF5c1N0ciwnICsKICAgICdyZW5kZXJQYXlvdXRUaXA6cmVuZGVyUGF5b3V0VGlwLHJlbmRlck5leHRQYXlvdXRUaXA6cmVuZGVyTmV4dFBheW91dFRpcCxyZW5kZXJFeHBvVGlwOnJlbmRlckV4cG9UaXB9O30pJywKICAgIGN0eCwKICAgIHsgZmlsZW5hbWU6ICd2MV85XzE5N190aXBfc2xpY2UuanMnIH0KICApOwogIHJldHVybiBmYWN0b3J5KAogICAgeyBYQU06IHsgRWFybmluZ3NDb3JlOiBvcHQuZWMgfHwgbnVsbCB9IH0sCiAgICB7IGNvdW50OiAodikgPT4gKHYgPT0gbnVsbCB8fCAhTnVtYmVyLmlzRmluaXRlKE51bWJlcih2KSkgPyAn4oCUJyA6IFN0cmluZyh2KSkgfSwKICAgIG9wdC5jeWNsZSB8fCB7fSwKICAgIChrKSA9PiBrLAogICAgKHMpID0+IFN0cmluZyhzKSwKICAgICgpID0+ICd6aCcKICApOwp9Cgpvaygn54mI5pysIDEuOS4xOTcgKyDlm7rlrpoga2V5IOS/neeVme+8jOiEmuacrOmhuuW6j+ato+ehricsICgpID0+IHsKICBjb25zdCBbYSwgYiwgY10gPSBTdHJpbmcobWYudmVyc2lvbikuc3BsaXQoJy4nKS5tYXAoTnVtYmVyKTsKICBhc3NlcnQub2soYSA+IDEgfHwgKGEgPT09IDEgJiYgKGIgPiA5IHx8IChiID09PSA5ICYmIGMgPj0gMTk3KSkpLCAn5a6e6ZmFICcgKyBtZi52ZXJzaW9uKTsKICBhc3NlcnQub2sobWYua2V5ICYmIG1mLmtleS5sZW5ndGggPiAxMDAsICflm7rlrpogSUQg55qEIGtleSDkuI3og73kuKInKTsKICBjb25zdCBmaWxlcyA9IG1mLmNvbnRlbnRfc2NyaXB0c1sxXS5qczsKICBhc3NlcnQub2soZmlsZXMuaW5kZXhPZignc3JjL2V4cG9zdXJlLWNvcmUuanMnKSA8IGZpbGVzLmluZGV4T2YoJ3NyYy93b3JrYmVuY2guanMnKSwgJ+abneWFieaguOW/g+mhu+WFiOWKoOi9vScpOwp9KTsKCm9rKCd0b29sdGlwIOe6r+WHveaVsOWtmOWcqO+8jOWPguiAg+a6kOeggeWPo+W+hOeahOmHkemineagvOW8j+WMluato+ehricsICgpID0+IHsKICBjb25zdCB0aXBzID0gbG9hZFRpcHMoKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodGlwcy50aXBNb25leSgxMjM0LjUsIDIpLCAnJDEsMjM0LjUwJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHRpcHMudGlwTW9uZXkoMTIzNCwgMCksICckMSwyMzQnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodGlwcy50aXBNb25leShudWxsKSwgJ+KAlCcpOwogIGFzc2VydC5zdHJpY3RFcXVhbCh0aXBzLnRpcFVuaXRNb25leSgwLjAwMDA0KSwgJzwkMC4wMDAxJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHRpcHMudGlwVW5pdE1vbmV5KDAuMDAwMTIzNCksICckMC4wMDAxJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHRpcHMudGlwVW5pdE1vbmV5KDAuMDEyMyksICckMC4wMTInKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodGlwcy50aXBVbml0TW9uZXkoMS4yMzQpLCAnJDEuMjMnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodGlwcy5hZGREYXlzU3RyKCcyMDI2LTEyLTAxJywgLTEpLCAnMjAyNi0xMS0zMCcpOwp9KTsKCm9rKCflt7Llj5HmlL7mn7HvvJrmlbDmja7kuI3otrPml7bnu5nph5Hpop0v5pud5YWJ5pyf5ZKM5piO56Gu5o+Q56S6JywgKCkgPT4gewogIGNvbnN0IHRpcHMgPSBsb2FkVGlwcygpOwogIGNvbnN0IG91dCA9IHRpcHMucmVuZGVyUGF5b3V0VGlwKHsgZGF0ZTogJzIwMjYtMTItMDEnLCBhbW91bnQ6IDEyLjMgfSk7CiAgYXNzZXJ0Lm9rKG91dC5pbmNsdWRlcygnMTIuMDEg5bey5Y+R5pS+JykpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJyQxMi4zMCcpKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCfmmoLml6Dor6XmnJ/lrozmlbTmm53lhYnmlbDmja4nKSk7Cn0pOwoKb2soJ+W3suWPkeaUvuafse+8muWujOaVtOaVsOaNruWPjeaOqOWNleS7t+OAgeWMuumXtOS4juW6lemDqOivtOaYjicsICgpID0+IHsKICBjb25zdCBzdCA9IHsKICAgIGZyb206ICcyMDI2LTExLTE4JywgdG86ICcyMDI2LTEyLTAxJywgaGFzUmF0ZTogdHJ1ZSwgcGFydGlhbDogZmFsc2UsCiAgICByYXdJbXBWOiAxMDAwMCwgcmF3SW1wOiAxMDAwMDAsIHJwbVY6IDEuMjMsIHBlclZpZXdWOiAwLjAwMDEyMywKICAgIHZpZXdzUGVyRG9sbGFyVjogODEwMywgcGVyMU1Ub3RhbDogMTIzNAogIH07CiAgY29uc3QgdGlwcyA9IGxvYWRUaXBzKHsgZWM6IHsgcGF5b3V0U3RhdHM6ICgpID0+IHN0IH0sIGN5Y2xlOiB7IGRhaWx5OiBbXSB9IH0pOwogIGNvbnN0IG91dCA9IHRpcHMucmVuZGVyUGF5b3V0VGlwKHsgZGF0ZTogJzIwMjYtMTItMDEnLCBhbW91bnQ6IDEyLjM0IH0pOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzExLjE4IO+9niAxMS4zMCcpLCAn5a+55bqU5pud5YWJ5pyf5oyJIHRvIOWJjeS4gOWkqeaUtuWwvicpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJyQxMi4zNCcpKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCfok51W5pud5YWJJykgJiYgb3V0LmluY2x1ZGVzKCfmgLvmm53lhYknKSk7CiAgYXNzZXJ0Lm9rKG91dC5pbmNsdWRlcygnJDEuMjMnKSwgJ+avj+WNg+asoeiTnVbmm53lhYknKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCckMSwyMzQnKSwgJ+avj+eZvuS4h+aAu+abneWFiScpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzgxMDMg5qyhIOKJiCAkMScpLCAn5Y2V5qyh5pud5YWJ5oqY566X6K+05piOJyk7Cn0pOwoKb2soJ+mihOS8sOafse+8muS4i+asoeWPkeaUvi/pooTkvLAv5Yy66Ze0L+abneWFieacny/pooTorqHmlbTmnJ/mm53lhYknLCAoKSA9PiB7CiAgY29uc3QgdGlwcyA9IGxvYWRUaXBzKHsgY3ljbGU6IHsKICAgIHBheURhdGU6ICcyMDI2LTEyLTIyJywgZnJvbTogJzIwMjYtMTItMDInLCB0b0Rpc3BsYXk6ICcyMDI2LTEyLTE1JywKICAgIGVzdDogeyBtaWQ6IDEwMCwgbG86IDgwLCBoaTogMTMwIH0sIHNvRmFyOiA0MCwgaW1wVjogMTIzNDU2LCBwcm9qZWN0ZWRJbXBWOiAyMDAwMDAKICB9IH0pOwogIGNvbnN0IG91dCA9IHRpcHMucmVuZGVyTmV4dFBheW91dFRpcCgpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzEyLjIyIOS4i+asoeWPkeaUviDCtyDpooTkvLAnKSk7CiAgYXNzZXJ0Lm9rKG91dC5pbmNsdWRlcygn5pW05pyf6aKE5LywJykgJiYgb3V0LmluY2x1ZGVzKCd+JDEwMCcpKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCfnm67liY3lt7LotZonKSAmJiBvdXQuaW5jbHVkZXMoJ34kNDAnKSk7CiAgYXNzZXJ0Lm9rKG91dC5pbmNsdWRlcygnJDgwIO+9niAkMTMwJykpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzEyLjAyIO+9niAxMi4xNScpKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCcxMjM0NTYnKSAmJiBvdXQuaW5jbHVkZXMoJ+mihOiuoeaVtOacn+abneWFiScpKTsKfSk7Cgpvaygn5pys5pyf5pud5YWJ5Y2h77ya5Yy66Ze0L+W3sue7n+iuoeWIsC/ljaDmr5Qv6KGM5Lia5Z2H5YC85piO57uGJywgKCkgPT4gewogIGNvbnN0IHRpcHMgPSBsb2FkVGlwcyh7IGN5Y2xlOiB7CiAgICBwYXlEYXRlOiAnMjAyNi0xMi0yMicsIGZyb206ICcyMDI2LTEyLTAyJywgdG9EaXNwbGF5OiAnMjAyNi0xMi0xNScsCiAgICBsYXN0S2V5OiAnMjAyNi0xMi0xMicsIHJhdGlvOiAwLjExLCBpbXBWOiAxMjM0NQogIH0gfSk7CiAgY29uc3Qgb3V0ID0gdGlwcy5yZW5kZXJFeHBvVGlwKDEwMDAwMCwgMTIzNDUpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJ+acrOacn+abneWFiSDCtyDorqHlhaUgMTIuMjIg5Y+R5pS+JykpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzEyLjAyIO+9niAxMi4xNe+8iOWRqOS6jOaIquatou+8iScpKTsKICBhc3NlcnQub2sob3V0LmluY2x1ZGVzKCcxMi4xMicpICYmIG91dC5pbmNsdWRlcygn5bey57uf6K6h5YiwJykpOwogIGFzc2VydC5vayhvdXQuaW5jbHVkZXMoJzExJScpICYmIG91dC5pbmNsdWRlcygnMS4xw5cnKSk7CiAgYXNzZXJ0Lm9rKG91dC5pbmNsdWRlcygn6KGM5Lia5Z2H5YC8JykpOwp9KTsKCm9rKCfmlLbnm4rmn7HkuI7mnKzmnJ/mm53lhYnljaHlt7LmjIIgdG9vbHRpcCDlrr/kuLsnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdjb25zdCB0aXBIdG1sID0gcC5raW5kID09PSBcJ2VzdGltYXRlXCcgPyByZW5kZXJOZXh0UGF5b3V0VGlwKCkgOiByZW5kZXJQYXlvdXRUaXAocCk7JykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnZGF0YS14d2ItdGlwPSJwYXlvdXQiIHRhYmluZGV4PSIwIiByb2xlPSJidXR0b24iJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnPGRpdiBjbGFzcz0ieHdiLWV4cG8iIGRhdGEteHdiLXRpcD0iZXhwbyI+PHNwYW4gY2xhc3M9Inh3Yi10aXAtc3JjIiBoaWRkZW4+JykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygncmVuZGVyRXhwb1RpcCh0b3RhbFZpZXdzLCB2ZXJpZmllZFZpZXdzKScpKTsKfSk7Cgpvaygnd2lkZSB0b29sdGlwIOWIpOaWreWMheWQqyBwYXlvdXQg5LiOIGV4cG8nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC8ncGF5b3V0JywgJ2V4cG8nLy50ZXN0KGpzKSAmJiBqcy5pbmNsdWRlcygiaW5kZXhPZihob3N0LmdldEF0dHJpYnV0ZSgnZGF0YS14d2ItdGlwJykpID49IDAiKSwgJ3dpZGUg5ZCrIHBheW91dC9leHBvJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi10aXAtbGF5ZXIud2lkZScpKTsKfSk7Cgpvaygn5LiJ6K+t77ya5paw5ou85o6l6ZSu5LiOIDE5NyDmm7TmlrDor7TmmI7lnYflt7Lnv7vor5EnLCAoKSA9PiB7CiAgY29uc3QgcHVyZSA9IGkxOG4uc2xpY2UoaTE4bi5pbmRleE9mKCcvKiBQVVJFOkJFR0lOICovJyksIGkxOG4uaW5kZXhPZignLyogUFVSRTpFTkQgKi8nKSk7CiAgY29uc3QgY3R4ID0ge307CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChwdXJlICsgJzt0aGlzLkVOPUVOO3RoaXMuSkE9SkE7JywgY3R4KTsKICBjb25zdCBFTiA9IGN0eC5FTiwgSkEgPSBjdHguSkE7CiAgY29uc3Qga2V5cyA9IFsKICAgICfvvIznuqYgJywgJ++8iOe6piAnLCAnIOasoSDiiYggJDHvvIknLAogICAgJ8K3IOaUtuebiuafseS4juacrOacn+abneWFieWNoeaCrOa1ruaYjue7huWvuem9kOWPguiAg+eJiO+8jOecn+WunuaVsOaNruWPjeaOqOWNleS7t++8jOmbtumineWkluivt+axgicKICBdOwogIGZvciAoY29uc3QgayBvZiBrZXlzKSB7CiAgICBhc3NlcnQub2soRU5ba10gJiYgRU5ba10gIT09IGssICdFTiDnvLror5Hmloc6ICcgKyBrKTsKICAgIGFzc2VydC5vayhKQVtrXSAmJiBKQVtrXSAhPT0gaywgJ0pBIOe8uuivkeaWhzogJyArIGspOwogIH0KICBhc3NlcnQub2soIWpzLmluY2x1ZGVzKCdwZXJEb2xsYXJJbmxpbmVaaCcpLCAn5LiN6IO95YaZ5q275Lit5paH5ou85o6lJyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJ0KCfvvIznuqYgJykgKyBwZXJEb2xsYXIgKyB0KCcg5qyhIOKJiCAkMScpIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygidCgn77yI57qmICcpICsgcGVyRG9sbGFyICsgdCgnIOasoSDiiYggJDHvvIknKSIpKTsKfSk7Cgpvaygn5pu05paw6K+05piOIENIQU5HRUxPRyAvIHBvcHVwIC8gUkVBRE1FIC8gU1RPUkUg5ZCM5q2lIDE5NycsICgpID0+IHsKICBhc3NlcnQub2socmVhZCgnQ0hBTkdFTE9HLm1kJykuaW5jbHVkZXMoJyMjIHYxLjkuMTk3JykpOwogIGFzc2VydC5vayhyZWFkKCdzcmMvcG9wdXAuanMnKS5pbmNsdWRlcygiJ3YxLjkuMTk3JyIpKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoJ8K3IOaUtuebiuafseS4juacrOacn+abneWFieWNoeaCrOa1ruaYjue7huWvuem9kOWPguiAg+eJiO+8jOecn+WunuaVsOaNruWPjeaOqOWNleS7t++8jOmbtumineWkluivt+axgicpKTsKICBhc3NlcnQub2socmVhZCgnUkVBRE1FLm1kJykuaW5jbHVkZXMoJ3YnICsgbWYudmVyc2lvbikpOwogIGFzc2VydC5vayhyZWFkKCdTVE9SRS5tZCcpLmluY2x1ZGVzKCd4LWhlbHBlci1zdG9yZS12JyArIG1mLnZlcnNpb24gKyAnLnppcCcpKTsKfSk7Cgpjb25zb2xlLmxvZygnXG4nICsgcGFzcyArICcgcGFzc2VkLCAnICsgZmFpbCArICcgZmFpbGVkJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.197：收益柱 / 下次发放预估柱 / 本期曝光卡悬浮明细 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+function loadTips(options) {
+  const opt = options || {};
+  const start = js.indexOf('// 金额/单次曝光格式化');
+  const end = js.indexOf('  function renderMe()', start);
+  assert.ok(start > 0 && end > start, '找不到 tooltip 纯函数切片');
+  const snippet = js.slice(start, end);
+  const ctx = { console };
+  vm.createContext(ctx);
+  const factory = vm.runInContext(
+    '(function(G,C,cycle,t,esc,lang){' + snippet +
+    '\nreturn {tipMoney:tipMoney,tipUnitMoney:tipUnitMoney,addDaysStr:addDaysStr,' +
+    'renderPayoutTip:renderPayoutTip,renderNextPayoutTip:renderNextPayoutTip,renderExpoTip:renderExpoTip};})',
+    ctx,
+    { filename: 'v1_9_197_tip_slice.js' }
+  );
+  return factory(
+    { XAM: { EarningsCore: opt.ec || null } },
+    { count: (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : String(v)) },
+    opt.cycle || {},
+    (k) => k,
+    (s) => String(s),
+    () => 'zh'
+  );
+}
+
+ok('版本 1.9.197 + 固定 key 保留，脚本顺序正确', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 197))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+  const files = mf.content_scripts[1].js;
+  assert.ok(files.indexOf('src/exposure-core.js') < files.indexOf('src/workbench.js'), '曝光核心须先加载');
+});
+
+ok('tooltip 纯函数存在，参考源码口径的金额格式化正确', () => {
+  const tips = loadTips();
+  assert.strictEqual(tips.tipMoney(1234.5, 2), '$1,234.50');
+  assert.strictEqual(tips.tipMoney(1234, 0), '$1,234');
+  assert.strictEqual(tips.tipMoney(null), '—');
+  assert.strictEqual(tips.tipUnitMoney(0.00004), '<$0.0001');
+  assert.strictEqual(tips.tipUnitMoney(0.0001234), '$0.0001');
+  assert.strictEqual(tips.tipUnitMoney(0.0123), '$0.012');
+  assert.strictEqual(tips.tipUnitMoney(1.234), '$1.23');
+  assert.strictEqual(tips.addDaysStr('2026-12-01', -1), '2026-11-30');
+});
+
+ok('已发放柱：数据不足时给金额/曝光期和明确提示', () => {
+  const tips = loadTips();
+  const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.3 });
+  assert.ok(out.includes('12.01 已发放'));
+  assert.ok(out.includes('$12.30'));
+  assert.ok(out.includes('暂无该期完整曝光数据'));
+});
+
+ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
+  const st = {
+    from: '2026-11-18', to: '2026-12-01', hasRate: true, partial: false,
+    rawImpV: 10000, rawImp: 100000, rpmV: 1.23, perViewV: 0.000123,
+    viewsPerDollarV: 8103, per1MTotal: 1234
+  };
+  const tips = loadTips({ ec: { payoutStats: () => st }, cycle: { daily: [] } });
+  const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.34 });
+  assert.ok(out.includes('11.18 ～ 11.30'), '对应曝光期按 to 前一天收尾');
+  assert.ok(out.includes('$12.34'));
+  assert.ok(out.includes('蓝V曝光') && out.includes('总曝光'));
+  assert.ok(out.includes('$1.23'), '每千次蓝V曝光');
+  assert.ok(out.includes('$1,234'), '每百万总曝光');
+  assert.ok(out.includes('8103 次 ≈ $1'), '单次曝光折算说明');
+});
+
+ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => {
+  const tips = loadTips({ cycle: {
+    payDate: '2026-12-22', from: '2026-12-02', toDisplay: '2026-12-15',
+    est: { mid: 100, lo: 80, hi: 130 }, soFar: 40, impV: 123456, projectedImpV: 200000
+  } });
+  const out = tips.renderNextPayoutTip();
+  assert.ok(out.includes('12.22 下次发放 · 预估'));
+  assert.ok(out.includes('整期预估') && out.includes('~$100'));
+  assert.ok(out.includes('目前已赚') && out.includes('~$40'));
+  assert.ok(out.includes('$80 ～ $130'));
+  assert.ok(out.includes('12.02 ～ 12.15'));
+  assert.ok(out.includes('123456') && out.includes('预计整期曝光'));
+});
+
+ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
+  const tips = loadTips({ cycle: {
+    payDate: '2026-12-22', from: '2026-12-02', toDisplay: '2026-12-15',
+    lastKey: '2026-12-12', ratio: 0.11, impV: 12345
+  } });
+  const out = tips.renderExpoTip(100000, 12345);
+  assert.ok(out.includes('本期曝光 · 计入 12.22 发放'));
+  assert.ok(out.includes('12.02 ～ 12.15（周二截止）'));
+  assert.ok(out.includes('12.12') && out.includes('已统计到'));
+  assert.ok(out.includes('11%') && out.includes('1.1×'));
+  assert.ok(out.includes('行业均值'));
+});
+
+ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
+  assert.ok(js.includes('const tipHtml = p.kind === \'estimate\' ? renderNextPayoutTip() : renderPayoutTip(p);'));
+  assert.ok(js.includes('data-xwb-tip="payout" tabindex="0" role="button"'));
+  assert.ok(js.includes('<div class="xwb-expo" data-xwb-tip="expo"><span class="xwb-tip-src" hidden>'));
+  assert.ok(js.includes('renderExpoTip(totalViews, verifiedViews)'));
+});
+
+ok('wide tooltip 判断包含 payout 与 expo', () => {
+  assert.ok(/'payout', 'expo'/.test(js) && js.includes("indexOf(host.getAttribute('data-xwb-tip')) >= 0"), 'wide 含 payout/expo');
+  assert.ok(css.includes('.xwb-tip-layer.wide'));
+});
+
+ok('三语：新拼接键与 197 更新说明均已翻译', () => {
+  const pure = i18n.slice(i18n.indexOf('/* PURE:BEGIN */'), i18n.indexOf('/* PURE:END */'));
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
+  const EN = ctx.EN, JA = ctx.JA;
+  const keys = [
+    '，约 ', '（约 ', ' 次 ≈ $1）',
+    '· 收益柱与本期曝光卡悬浮明细对齐参考版，真实数据反推单价，零额外请求'
+  ];
+  for (const k of keys) {
+    assert.ok(EN[k] && EN[k] !== k, 'EN 缺译文: ' + k);
+    assert.ok(JA[k] && JA[k] !== k, 'JA 缺译文: ' + k);
+  }
+  assert.ok(!js.includes('perDollarInlineZh'), '不能写死中文拼接');
+  assert.ok(js.includes("t('，约 ') + perDollar + t(' 次 ≈ $1')"));
+  assert.ok(js.includes("t('（约 ') + perDollar + t(' 次 ≈ $1）')"));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 197', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.197'));
+  assert.ok(read('src/popup.js').includes("'v1.9.197'"));
+  assert.ok(read('src/popup.js').includes('· 收益柱与本期曝光卡悬浮明细对齐参考版，真实数据反推单价，零额外请求'));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

@@ -1,1 +1,103 @@
-LyogdjEuOS4xOTjvvJrlj4zljaEgQ1NTIOWvuem9kOWPguiAg+aJqeWxlSArIOWktOWDjyBAIOWNoOS9jeespua4heeQhiAqLwondXNlIHN0cmljdCc7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4Jyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IG9rID0gKG5hbWUsIGZuKSA9PiB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgZS5tZXNzYWdlKTsgfQp9OwoKY29uc3QgbWYgPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7CmNvbnN0IGpzID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5qcycpOwpjb25zdCBjc3MgPSByZWFkKCdzcmMvd29ya2JlbmNoLmNzcycpOwpjb25zdCBpMThuID0gcmVhZCgnc3JjL2kxOG4tY29yZS5qcycpOwoKb2soJ+eJiOacrCAxLjkuMTk4ICsg5Zu65a6aIGtleSDkv53nlZknLCAoKSA9PiB7CiAgY29uc3QgW2EsIGIsIGNdID0gU3RyaW5nKG1mLnZlcnNpb24pLnNwbGl0KCcuJykubWFwKE51bWJlcik7CiAgYXNzZXJ0Lm9rKGEgPiAxIHx8IChhID09PSAxICYmIChiID4gOSB8fCAoYiA9PT0gOSAmJiBjID49IDE5OCkpKSwgJ+WunumZhSAnICsgbWYudmVyc2lvbik7CiAgYXNzZXJ0Lm9rKG1mLmtleSAmJiBtZi5rZXkubGVuZ3RoID4gMTAwLCAn5Zu65a6aIElEIOeahCBrZXkg5LiN6IO95LiiJyk7Cn0pOwoKb2soJ+WktOWDj++8muacieWbvueJh+aXtua4heaOieWIneWniyBA77yM5peg5Zu+54mH5pe25Zue6YCA6aaW5a2X5q+NJywgKCkgPT4gewogIGNvbnN0IGF0ID0ganMuaW5kZXhPZigiYXZhLnN0eWxlLmJhY2tncm91bmRJbWFnZSA9ICd1cmwoJyArIGFjY291bnQuYXZhdGFyICsgJyknOyIpOwogIGFzc2VydC5vayhhdCA+IDAsICfmib7liLDlpLTlg4/otYvlgLwnKTsKICBjb25zdCBjbGVhckF0ID0ganMuaW5kZXhPZigiYXZhLnRleHRDb250ZW50ID0gJyc7IiwgYXQpOwogIGFzc2VydC5vayhjbGVhckF0ID4gYXQgJiYgY2xlYXJBdCAtIGF0IDwgMTYwLCAn5Yqg6L295Zu+54mH5ZCO5b+F6aG75riF56m6IEAg5Y2g5L2N56ymJyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJhdmEuc3R5bGUuYmFja2dyb3VuZEltYWdlID0gJyc7IiksICfml6DlpLTlg4/ml7bmuIXmjonml6fog4zmma8nKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoImF2YS50ZXh0Q29udGVudCA9IChhY2NvdW50Lm5hbWUgfHwgJ0AnKS5zbGljZSgwLCAxKS50b1VwcGVyQ2FzZSgpOyIpLCAn5peg5aS05YOP5pe25Zue6YCA6aaW5a2X5q+NJyk7Cn0pOwoKb2soJ+WPjOWNoeW4g+WxgO+8muWPguiAg+eJiCAxOjEuMTIg6YCa5qCPICsg5Lit6Ze05YiG6ZqU57q/JywgKCkgPT4gewogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbGl2ZS1ncmlke2Rpc3BsYXk6Z3JpZDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6bWlubWF4KDAsMWZyKSBtaW5tYXgoMCwxLjEyZnIpJykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ3BhZGRpbmc6OHB4IDEwcHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JhY2tncm91bmQ6dmFyKC0tc29mdCknKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLTdke21pbi13aWR0aDowO2JvcmRlci1sZWZ0OjFweCBzb2xpZCB2YXIoLS1saW5lKTtwYWRkaW5nLWxlZnQ6MTBweH0nKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLWNhcmQueHdiLWxpdmUtb3BlbnttYXJnaW46LTRweCAtNXB4O3BhZGRpbmc6NHB4IDVweDtib3JkZXItcmFkaXVzOjhweCcpKTsKfSk7Cgpvaygn5Y+M5Y2h5a2X5Y+36aKc6Imy77ya5qCH6aKYIDExcHgg54Gw44CB5pWw5a2XIDE1cHgg6buR44CB6LeM5bmFIDExcHgg57qiJywgKCkgPT4gewogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbGl2ZS1oZHtkaXNwbGF5OmZsZXg7YWxpZ24taXRlbXM6Y2VudGVyO2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVuO2dhcDo0cHg7Y29sb3I6dmFyKC0tbXV0ZSk7Zm9udC1zaXplOjExcHg7d2hpdGUtc3BhY2U6bm93cmFwfScpKTsKICBhc3NlcnQub2soIWNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLWhke2Rpc3BsYXk6ZmxleDthbGlnbi1pdGVtczpjZW50ZXI7Z2FwOjVweDtjb2xvcjojNTM2NDcxO2ZvbnQtc2l6ZToxMC41cHg7Zm9udC13ZWlnaHQ6NjAwfScpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLWxpdmUtbnVte2ZvbnQtc2l6ZToxNXB4O2ZvbnQtd2VpZ2h0OjgwMDtmb250LXZhcmlhbnQtbnVtZXJpYzp0YWJ1bGFyLW51bXM7Y29sb3I6dmFyKC0tZmcpfScpKTsKICBhc3NlcnQub2soIWNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLW51bS5ibHVlJyksICfov5E35aSp5pWw5a2X5LiN5YaN5p+T6JOdJyk7CiAgYXNzZXJ0Lm9rKCFqcy5pbmNsdWRlcygnY2xhc3M9Inh3Yi1saXZlLW51bSBibHVlIicpLCAnSFRNTCDkuI3mjIIgYmx1ZSDnsbsnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLWxpdmUtdmFsIGVtLmRvd257Y29sb3I6dmFyKC0tYmFkKTtiYWNrZ3JvdW5kOnJnYmEoMjQ0LDMzLDQ2LC4xKX0nKSk7Cn0pOwoKb2soJ+WJr+aWh+ahiOS4juabsue6v++8mjExcHgg6JOd5a2X44CB55m+5YiG5q+U5byx5YyW44CBMS42cHgg5puy57q/ICsg5rWF6JOd5aGr5YWFJywgKCkgPT4gewogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbGl2ZS1zdWJ7ZGlzcGxheTppbmxpbmUtZmxleDthbGlnbi1pdGVtczpjZW50ZXI7Z2FwOjNweDttYXJnaW4tdG9wOjNweDtmb250LXNpemU6MTFweDtmb250LXdlaWdodDo3MDA7Y29sb3I6dmFyKC0tYmx1ZSknKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1saXZlLXN1Yi1wY3R7Zm9udC13ZWlnaHQ6NTAwO29wYWNpdHk6LjgyfScpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItbGl2ZS1zdWItcGN0IicpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLW1pbml7d2lkdGg6MTAwJTtoZWlnaHQ6MjJweDttYXJnaW4tdG9wOjNweDtkaXNwbGF5OmJsb2NrfScpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLW1pbmkgcG9seWxpbmV7ZmlsbDpub25lO3N0cm9rZTp2YXIoLS1ibHVlKTtzdHJva2Utd2lkdGg6MS42JykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItbWluaSBwb2x5Z29ue2ZpbGw6cmdiYSgyOSwxNTUsMjQwLC4xMil9JykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnPHBvbHlnb24gcG9pbnRzPSIyLDMwIFwnICsgcHRzICsgXCcgMjk4LDMwIi8+JykpOwp9KTsKCm9rKCflj4zljaEgRE9NIOe7k+aehO+8muS7iuaXpS/ov5E35aSp5YiG5Yir5bimIHRvZGF5LzdkIOexuycsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItbGl2ZS1jYXJkIHh3Yi1saXZlLXRvZGF5IHh3Yi1saXZlLW9wZW4iJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY2xhc3M9Inh3Yi1saXZlLWNhcmQgeHdiLWxpdmUtN2QgeHdiLWxpdmUtb3BlbiInKSk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCc8ZGl2IGNsYXNzPSJ4d2ItbGl2ZS1oZCI+PHNwYW4+PGkgY2xhc3M9Inh3Yi1saXZlLWRvdCI+PC9pPicpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItbGl2ZS1oZCB4d2ItbGl2ZS03ZC1oIicpKTsKfSk7Cgpvaygn5bqV5qCP77ya57u/54K55ZCM5q2l54q25oCB44CB5Y675o6J5byA5rqQ44CB5YWz5rOo5L2c6ICFL+WlveivhOWchuinkuWwj+ahhicsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2Itc3luYyB4d2Itc3luYy1zdCIgaWQ9Inh3YlN5bmMiPjxpPjwvaT4nKSwgJ+WQjOatpeeKtuaAgeeUqCBpIOWwj+WchueCuScpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygic3luYy5jbGFzc05hbWUgPSAneHdiLXN5bmMgeHdiLXN5bmMtc3QnICsgKG9rID8gJyBzdC1vaycgOiAnJykiKSwgJ+acieWQjOatpeaVsOaNruaXtueCueS6rue7v+eCuScpOwogIGFzc2VydC5vayghanMuaW5jbHVkZXMoInQoJ+W8gOa6kCcpIiksICflupXmoI/kuI3lho3lh7rnjrDlvIDmupAnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItZm9vdC1jaGlwIicpLCAn5YWz5rOo5L2c6ICF5ZyG6KeS5qGGJyk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdjbGFzcz0ieHdiLWZvb3QtY2hpcCB4d2ItZm9vdC1yYXRlIicpLCAn5aW96K+E5ZyG6KeS5qGGJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1zeW5jLXN0LnN0LW9rIGl7YmFja2dyb3VuZDojMDBiYTdjO2JveC1zaGFkb3c6MCAwIDAgM3B4IHJnYmEoMCwxODYsMTI0LC4xNil9JykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItZm9vdC1jaGlwe2Rpc3BsYXk6aW5saW5lLWZsZXg7YWxpZ24taXRlbXM6Y2VudGVyO2dhcDozcHg7aGVpZ2h0OjI0cHg7cGFkZGluZzowIDdweDtib3JkZXItcmFkaXVzOjEycHgnKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1mb290LWNoaXAueHdiLWZvb3QtcmF0ZXtjb2xvcjp2YXIoLS1ibHVlKTtiYWNrZ3JvdW5kOnJnYmEoMjksMTU1LDI0MCwuMSknKSk7Cn0pOwoKb2soJ+S4ieivre+8mjE5OCDmm7TmlrDor7TmmI4gRU4vSkEg5bey6KGlJywgKCkgPT4gewogIGNvbnN0IHB1cmUgPSBpMThuLnNsaWNlKGkxOG4uaW5kZXhPZignLyogUFVSRTpCRUdJTiAqLycpLCBpMThuLmluZGV4T2YoJy8qIFBVUkU6RU5EICovJykpOwogIGNvbnN0IGN0eCA9IHt9OwogIHZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKICB2bS5ydW5JbkNvbnRleHQocHVyZSArICc7dGhpcy5FTj1FTjt0aGlzLkpBPUpBOycsIGN0eCk7CiAgY29uc3Qga2V5cyA9IFsKICAgICfCtyDlj4zljaHlrZflj7cv6aKc6Imy5pS555So5Y+C6ICD5omp5bGVIENTUyDmlbDlgLzvvIzlubbkv67mjonlpLTlg4/kuIrmrovnlZnnmoQgQCDljaDkvY3nrKYnLAogICAgJ8K3IOW6leagj+WQjOatpeaUueWwj+e7v+eCueOAgeWOu+aOieW8gOa6kO+8jOWFs+azqOS9nOiAhS/lpb3or4TmlLnlnIbop5LlsI/moYYnCiAgXTsKICBmb3IgKGNvbnN0IGtleSBvZiBrZXlzKSB7CiAgICBhc3NlcnQub2soY3R4LkVOW2tleV0gJiYgY3R4LkVOW2tleV0gIT09IGtleSwgJ0VOIOe8uuivkeaWhzogJyArIGtleSk7CiAgICBhc3NlcnQub2soY3R4LkpBW2tleV0gJiYgY3R4LkpBW2tleV0gIT09IGtleSwgJ0pBIOe8uuivkeaWhzogJyArIGtleSk7CiAgfQp9KTsKCm9rKCfmm7TmlrDor7TmmI4gQ0hBTkdFTE9HIC8gcG9wdXAgLyBSRUFETUUgLyBTVE9SRSDlkIzmraUgMTk4JywgKCkgPT4gewogIGFzc2VydC5vayhyZWFkKCdDSEFOR0VMT0cubWQnKS5pbmNsdWRlcygnIyMgdjEuOS4xOTgnKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ3NyYy9wb3B1cC5qcycpLmluY2x1ZGVzKCIndjEuOS4xOTgnIikpOwogIGFzc2VydC5vayhyZWFkKCdzcmMvcG9wdXAuanMnKS5pbmNsdWRlcygnwrcg5Y+M5Y2h5a2X5Y+3L+minOiJsuaUueeUqOWPguiAg+aJqeWxlSBDU1Mg5pWw5YC877yM5bm25L+u5o6J5aS05YOP5LiK5q6L55WZ55qEIEAg5Y2g5L2N56ymJykpOwogIGFzc2VydC5vayhyZWFkKCdSRUFETUUubWQnKS5pbmNsdWRlcygndicgKyBtZi52ZXJzaW9uKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXN0b3JlLXYnICsgbWYudmVyc2lvbiArICcuemlwJykpOwp9KTsKCmNvbnNvbGUubG9nKCdcbicgKyBwYXNzICsgJyBwYXNzZWQsICcgKyBmYWlsICsgJyBmYWlsZWQnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.198：双卡 CSS 对齐参考扩展 + 头像 @ 占位符清理 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+ok('版本 1.9.198 + 固定 key 保留', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 198))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+});
+
+ok('头像：有图片时清掉初始 @，无图片时回退首字母', () => {
+  const at = js.indexOf("ava.style.backgroundImage = 'url(' + account.avatar + ')';");
+  assert.ok(at > 0, '找到头像赋值');
+  const clearAt = js.indexOf("ava.textContent = '';", at);
+  assert.ok(clearAt > at && clearAt - at < 160, '加载图片后必须清空 @ 占位符');
+  assert.ok(js.includes("ava.style.backgroundImage = '';"), '无头像时清掉旧背景');
+  assert.ok(js.includes("ava.textContent = (account.name || '@').slice(0, 1).toUpperCase();"), '无头像时回退首字母');
+});
+
+ok('双卡布局：参考版 1:1.12 通栏 + 中间分隔线', () => {
+  assert.ok(css.includes('.xwb-live-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)'));
+  assert.ok(css.includes('padding:8px 10px;border-radius:10px;background:var(--soft)'));
+  assert.ok(css.includes('.xwb-live-7d{min-width:0;border-left:1px solid var(--line);padding-left:10px}'));
+  assert.ok(css.includes('.xwb-live-card.xwb-live-open{margin:-4px -5px;padding:4px 5px;border-radius:8px'));
+});
+
+ok('双卡字号颜色：标题 11px 灰、数字 15px 黑、跌幅 11px 红', () => {
+  assert.ok(css.includes('.xwb-live-hd{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--mute);font-size:11px;white-space:nowrap}'));
+  assert.ok(!css.includes('.xwb-live-hd{display:flex;align-items:center;gap:5px;color:#536471;font-size:10.5px;font-weight:600}'));
+  assert.ok(css.includes('.xwb-live-num{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg)}'));
+  assert.ok(!css.includes('.xwb-live-num.blue'), '近7天数字不再染蓝');
+  assert.ok(!js.includes('class="xwb-live-num blue"'), 'HTML 不挂 blue 类');
+  assert.ok(css.includes('.xwb-live-val em.down{color:var(--bad);background:rgba(244,33,46,.1)}'));
+});
+
+ok('副文案与曲线：11px 蓝字、百分比弱化、1.6px 曲线 + 浅蓝填充', () => {
+  assert.ok(css.includes('.xwb-live-sub{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--blue)'));
+  assert.ok(css.includes('.xwb-live-sub-pct{font-weight:500;opacity:.82}'));
+  assert.ok(js.includes('class="xwb-live-sub-pct"'));
+  assert.ok(css.includes('.xwb-mini{width:100%;height:22px;margin-top:3px;display:block}'));
+  assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.6'));
+  assert.ok(css.includes('.xwb-mini polygon{fill:rgba(29,155,240,.12)}'));
+  assert.ok(js.includes('<polygon points="2,30 \' + pts + \' 298,30"/>'));
+});
+
+ok('双卡 DOM 结构：今日/近7天分别带 today/7d 类', () => {
+  assert.ok(js.includes('class="xwb-live-card xwb-live-today xwb-live-open"'));
+  assert.ok(js.includes('class="xwb-live-card xwb-live-7d xwb-live-open"'));
+  assert.ok(js.includes('<div class="xwb-live-hd"><span><i class="xwb-live-dot"></i>'));
+  assert.ok(js.includes('class="xwb-live-hd xwb-live-7d-h"'));
+});
+
+ok('底栏：绿点同步状态、去掉开源、关注作者/好评圆角小框', () => {
+  assert.ok(js.includes('class="xwb-sync xwb-sync-st" id="xwbSync"><i></i>'), '同步状态用 i 小圆点');
+  assert.ok(js.includes("sync.className = 'xwb-sync xwb-sync-st' + (ok ? ' st-ok' : '')"), '有同步数据时点亮绿点');
+  assert.ok(!js.includes("t('开源')"), '底栏不再出现开源');
+  assert.ok(js.includes('class="xwb-foot-chip"'), '关注作者圆角框');
+  assert.ok(js.includes('class="xwb-foot-chip xwb-foot-rate"'), '好评圆角框');
+  assert.ok(css.includes('.xwb-sync-st.st-ok i{background:#00ba7c;box-shadow:0 0 0 3px rgba(0,186,124,.16)}'));
+  assert.ok(css.includes('.xwb-foot-chip{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 7px;border-radius:12px'));
+  assert.ok(css.includes('.xwb-foot-chip.xwb-foot-rate{color:var(--blue);background:rgba(29,155,240,.1)'));
+});
+
+ok('三语：198 更新说明 EN/JA 已补', () => {
+  const pure = i18n.slice(i18n.indexOf('/* PURE:BEGIN */'), i18n.indexOf('/* PURE:END */'));
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
+  const keys = [
+    '· 双卡字号/颜色改用参考扩展 CSS 数值，并修掉头像上残留的 @ 占位符',
+    '· 底栏同步改小绿点、去掉开源，关注作者/好评改圆角小框'
+  ];
+  for (const key of keys) {
+    assert.ok(ctx.EN[key] && ctx.EN[key] !== key, 'EN 缺译文: ' + key);
+    assert.ok(ctx.JA[key] && ctx.JA[key] !== key, 'JA 缺译文: ' + key);
+  }
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 198', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.198'));
+  assert.ok(read('src/popup.js').includes("'v1.9.198'"));
+  assert.ok(read('src/popup.js').includes('· 双卡字号/颜色改用参考扩展 CSS 数值，并修掉头像上残留的 @ 占位符'));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

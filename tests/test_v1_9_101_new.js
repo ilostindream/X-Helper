@@ -1,1 +1,136 @@
-Ly8gdjEuOS4xMDEg5Zue5b2S77yaNDgg5bCP5pe25L+d5oqkIC8g5p+l6K+i5pe25q6155qE5pe26Ze05Y+j5b6EICsg5Y+X6ZmQ5qCH6K6w6YeH6ZuG5YWc5bqVCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKCmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmNvbnN0IG11dCA9IHJlYWQoJ3NyYy9tdXR1YWwuanMnKTsKY29uc3QgaW5qID0gcmVhZCgnc3JjL2luamVjdC5qcycpOwpjb25zdCBvcHRzID0gcmVhZCgnc3JjL29wdGlvbnMuanMnKTsKY29uc3QgaHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIG9rICAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIEZBSUwgJyArIG5hbWUgKyAnIDo6ICcgKyBlLm1lc3NhZ2UpOyB9Cn0KZnVuY3Rpb24gc2xpY2Uoc3JjLCBzdGFydCwgZW5kKSB7CiAgY29uc3QgYSA9IHNyYy5pbmRleE9mKHN0YXJ0KTsKICBhc3NlcnQub2soYSA+PSAwLCAn5om+5LiN5Yiw6LW354K5OiAnICsgc3RhcnQpOwogIGNvbnN0IGIgPSBlbmQgPyBzcmMuaW5kZXhPZihlbmQsIGEgKyBzdGFydC5sZW5ndGgpIDogc3JjLmxlbmd0aDsKICBhc3NlcnQub2soYiA+IGEsICfmib7kuI3liLDnu4jngrk6ICcgKyBlbmQpOwogIHJldHVybiBzcmMuc2xpY2UoYSwgYik7Cn0KY29uc3QgaWRzID0gKGwpID0+IGwubWFwKCh1KSA9PiB1LmlkKS5qb2luKCcsJyk7Cgpjb25zb2xlLmxvZygnXG49PSAxLiA0OCDlsI/ml7bkv53miqTvvJpmaXJzdFNlZW4g5LyY5YWI77yMZGV0ZWN0ZWRBdCDkuI3lho3or6/kvKQgPT0nKTsKCmNvbnN0IFBVUkUgPSBzbGljZShtdXQsICcvKiBQVVJFOkJFR0lOICovJywgJy8qIFBVUkU6RU5EICovJykgKwogICdcbnRoaXMuX19mID0gZmlsdGVyVmVyaWZ5Oyc7CmNvbnN0IGN0eCA9IHsgRGF0ZSwgT2JqZWN0LCBBcnJheSwgU3RyaW5nLCBOdW1iZXIsIGlzRmluaXRlLCBjb25zb2xlIH07CnZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKdm0ucnVuSW5Db250ZXh0KFBVUkUsIGN0eCk7CmNvbnN0IGZpbHRlclZlcmlmeSA9IGN0eC5fX2Y7CmNvbnN0IE5PVyA9IERhdGUucGFyc2UoJzIwMjYtMTEtMjFUMDA6MDA6MDAuMDAwWicpOwpjb25zdCBEQVkgPSA4NjQwMDAwMDsKCi8vIOaguOW/gyBidWcg5Zy65pmv77ya5omr5o+P5q+P6L2u6YO95oqKIGRldGVjdGVkQXQg6KaG5YaZ5oiQIG5vd++8jOiAgei0puWPt+S4jeiDveWboOatpOiiq+WIpOaIkOOAjDQ4IOWwj+aXtuWGheaWsOiusOW9leOAjQpjb25zdCBsaXN0ID0gWwogIHsgaWQ6ICdvbGQnLCBmaXJzdFNlZW46IE5PVyAtIDIwICogREFZLCBkZXRlY3RlZEF0OiBOT1cgfSwKICB7IGlkOiAnbmV3JywgZmlyc3RTZWVuOiBOT1cgLSAxICogREFZLCBkZXRlY3RlZEF0OiBOT1cgfSwKICB7IGlkOiAnbGVnYWN5T2xkJywgZGV0ZWN0ZWRBdDogTk9XIC0gMTAgKiBEQVkgfSwKICB7IGlkOiAnbGVnYWN5TmV3JywgZGV0ZWN0ZWRBdDogTk9XIC0gMSAqIERBWSB9LAogIHsgaWQ6ICdub1RpbWUnIH0KXTsKCnQoJ+WLvuS/neaKpOWQjuiAgei0puWPt+S/neeVmeOAgTQ4aCDlhoXmlrDotKblj7fmjpLpmaQnLCAoKSA9PiB7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGlkcyhmaWx0ZXJWZXJpZnkobGlzdCwgeyBwcm90ZWN0NDg6IHRydWUgfSwgTk9XKSksICdvbGQsbGVnYWN5T2xkLG5vVGltZScpOwp9KTsKCnQoJ+S4jeWLvuS/neaKpOaXtuWFqOmDqOS/neeVmScsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwoaWRzKGZpbHRlclZlcmlmeShsaXN0LCB7fSwgTk9XKSksICdvbGQsbmV3LGxlZ2FjeU9sZCxsZWdhY3lOZXcsbm9UaW1lJyk7Cn0pOwoKdCgn5rOo5YaM5LiN6LazIDMg5bm05LiO5L+d5oqkIDQ4aCDlj6/lj6DliqDvvIjkuI7lhbPns7vvvIknLCAoKSA9PiB7CiAgY29uc3QgbWl4ID0gWwogICAgeyBpZDogJ2EnLCBjcmVhdGVkQXQ6IE5PVyAtIDMwICogREFZLCBmaXJzdFNlZW46IE5PVyAtIDIwICogREFZIH0sCiAgICB7IGlkOiAnYicsIGNyZWF0ZWRBdDogTk9XIC0gMzAgKiBEQVksIGZpcnN0U2VlbjogTk9XIC0gMSAqIERBWSB9LAogICAgeyBpZDogJ2MnLCBjcmVhdGVkQXQ6IE5PVyAtIDUgKiAzNjUgKiBEQVksIGZpcnN0U2VlbjogTk9XIC0gMjAgKiBEQVkgfQogIF07CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGlkcyhmaWx0ZXJWZXJpZnkobWl4LCB7IGFjYzN5OiB0cnVlLCBwcm90ZWN0NDg6IHRydWUgfSwgTk9XKSksICdhJyk7Cn0pOwoKdCgnbXV0dWFsLmpzIOS4jeWGjeavj+i9ruimhuWGmSBkZXRlY3RlZEF0JywgKCkgPT4gewogIGFzc2VydC5vaygvaWYgXCghdVwuZGV0ZWN0ZWRBdFwpIHVcLmRldGVjdGVkQXQgPSB1XC5maXJzdFNlZW47Ly50ZXN0KG11dCksICdkZXRlY3RlZEF0IOacquaUueaIkOWPquWGmeS4gOasoScpOwogIGFzc2VydC5vayghL3VcLmRldGVjdGVkQXQgPSBub3c7Ly50ZXN0KG11dCksICfku43mnInmr4/ova7opoblhpkgZGV0ZWN0ZWRBdCDnmoTku6PnoIEnKTsKfSk7Cgp0KCdvcHRpb25zLmpzIOeahOaXtuautSAvIOS/neaKpCAvIOaOkuW6j+e7n+S4gOeUqCBzZWVuQXQnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9jb25zdCBzZWVuQXQgPSBcKHVcKSA9Pi8udGVzdChvcHRzKSwgJ+iuvue9rumhtee8uuWwkSBzZWVuQXQnKTsKICBhc3NlcnQub2soL2xpc3RcLmZpbHRlclwoXCh1XCkgPT4gc2VlbkF0XCh1XCkgPj0gc2luY2VcKS8udGVzdChvcHRzKSwgJ+afpeivouaXtuauteS7jeeUqOaXp+WPo+W+hCcpOwogIGFzc2VydC5vaygvaWYgXChvXC5wcm90ZWN0NDggJiYgc2VlbkF0XCh1XCkgPiBEYXRlXC5ub3dcKFwpIC0gMiBcKiBEQVlcKS8udGVzdChvcHRzKSwgJzQ4aCDkv53miqTku43nlKjml6flj6PlvoQnKTsKICBhc3NlcnQub2soL2xpc3RcLnNvcnRcKFwoYSwgYlwpID0+IHNlZW5BdFwoYlwpIC0gc2VlbkF0XChhXClcKS8udGVzdChvcHRzKSwgJ+aOkuW6j+S7jeeUqOaXp+WPo+W+hCcpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDIuIOeWkeS8vOWwgeWPt++8mumHh+mbhumTvui3r+ihpeS4ieWkhCA9PScpOwoKY29uc3QgTk9STSA9IHNsaWNlKGluaiwgJ2Z1bmN0aW9uIG11dEJpbyhMKSB7JywgJ2FzeW5jIGZ1bmN0aW9uIG11dEZvbGxvd1BhZ2VSZXN0KG9wLCBjdXJzb3IpIHsnKTsKY29uc3QgbmN0eCA9IHsgRGF0ZSwgT2JqZWN0LCBBcnJheSwgU3RyaW5nLCBOdW1iZXIsIGlzRmluaXRlLCBjb25zb2xlIH07CnZtLmNyZWF0ZUNvbnRleHQobmN0eCk7CnZtLnJ1bkluQ29udGV4dChOT1JNICsgJ1xudGhpcy5fX24gPSBtdXROb3JtOyB0aGlzLl9fdjExID0gbXV0Tm9ybVYxMTsnLCBuY3R4KTsKY29uc3QgbXV0Tm9ybSA9IG5jdHguX19uLCBtdXROb3JtVjExID0gbmN0eC5fX3YxMTsKCnQoJ211dE5vcm3vvJpwcm9maWxlX21ldGFkYXRhLnByb2ZpbGVfaW50ZXJzdGl0aWFsX3R5cGUnLCAoKSA9PiB7CiAgY29uc3QgdSA9IG11dE5vcm0oeyByZXN0X2lkOiAnMScsIHByb2ZpbGVfbWV0YWRhdGE6IHsgcHJvZmlsZV9pbnRlcnN0aXRpYWxfdHlwZTogJ3N1c3BlbmRlZCcgfSB9KTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodS5pbnRlcnN0aXRpYWwsICdzdXNwZW5kZWQnKTsKfSk7Cgp0KCdtdXROb3Jt77ya6aG25bGCIHByb2ZpbGVfaW50ZXJzdGl0aWFsX3R5cGXvvIh2MS4xIC8g6YOo5YiGIEdyYXBoUUzvvIknLCAoKSA9PiB7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG11dE5vcm0oeyByZXN0X2lkOiAnMicsIHByb2ZpbGVfaW50ZXJzdGl0aWFsX3R5cGU6ICdmYWtlX2FjY291bnQnIH0pLmludGVyc3RpdGlhbCwgJ2Zha2VfYWNjb3VudCcpOwp9KTsKCnQoJ211dE5vcm3vvJpsZWdhY3kucHJvZmlsZV9pbnRlcnN0aXRpYWxfdHlwZScsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwobXV0Tm9ybSh7IHJlc3RfaWQ6ICczJywgbGVnYWN5OiB7IHByb2ZpbGVfaW50ZXJzdGl0aWFsX3R5cGU6ICd0aW1lb3V0JyB9IH0pLmludGVyc3RpdGlhbCwgJ3RpbWVvdXQnKTsKfSk7Cgp0KCd2MS4xIOmAmumBk+mAj+S8oCBwcm9maWxlX21ldGFkYXRhJywgKCkgPT4gewogIGNvbnN0IHUgPSBtdXROb3JtVjExKHsgaWRfc3RyOiAnNCcsIHByb2ZpbGVfbWV0YWRhdGE6IHsgcHJvZmlsZV9pbnRlcnN0aXRpYWxfdHlwZTogJ3N1c3BlbmRlZCcgfSB9KTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodS5pbnRlcnN0aXRpYWwsICdzdXNwZW5kZWQnKTsKfSk7Cgp0KCd2MS4xIOmAmumBk+ebtOaOpeivu+mhtuWxguagh+iusCcsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwobXV0Tm9ybVYxMSh7IGlkX3N0cjogJzUnLCBwcm9maWxlX2ludGVyc3RpdGlhbF90eXBlOiAndGltZW91dCcgfSkuaW50ZXJzdGl0aWFsLCAndGltZW91dCcpOwp9KTsKCnQoJ+ayoeacieagh+iusOaXtuS7jeS4uuepuuS4su+8jOS4jeiHhua1iycsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwobXV0Tm9ybSh7IHJlc3RfaWQ6ICc2JyB9KS5pbnRlcnN0aXRpYWwsICcnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwobXV0Tm9ybVYxMSh7IGlkX3N0cjogJzcnIH0pLmludGVyc3RpdGlhbCwgJycpOwp9KTsKCnQoJ+epuuaAgeivtOaYjiBYIOWIl+ihqOmAmuW4uOS4jei/lOWbnuivpeWtl+aute+8iDAg5ZG95Lit5LiN562J5LqO5rKh5pyJ5Y+X6ZmQ6LSm5Y+377yJJywgKCkgPT4gewogIGFzc2VydC5vaygvWCDnmoTlhbPms6hcL+eyieS4neWIl+ihqOmAmuW4uOS4jei/lOWbnuivpeWtl+autS8udGVzdChvcHRzKSwgJ+e8uuWwkSAwIOWRveS4reeahOino+mHiicpOwp9KTsKCnQoJ+WFs+azqOaVsCAwIOS+neaXp+S4jeeul+WwgeWPtycsICgpID0+IHsKICBhc3NlcnQub2soL2lmIFwodVwuZm9sbG93aW5nQ291bnQgPT09IDBcKSByZXR1cm4gJ2NsZWFyZWQnOy8udGVzdChtdXQpKTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSAzLiBVSSDkuI7niYjmnKwgPT0nKTsKCnQoJ+etm+mAieaWh+ahiOW3suaYr+OAjOazqOWGjOS4jei2syAzIOW5tOOAjScsICgpID0+IHsKICBhc3NlcnQub2soL2lkPSJtdXRGQWNjM3kiW14+XSo+XHMq5rOo5YaM5LiN6LazIDMg5bm0Ly50ZXN0KGh0bWwpKTsKICBhc3NlcnQub2soIS/ms6jlhozotoXov4cgMTAg5bm0Ly50ZXN0KGh0bWwpKTsKfSk7Cgp0KCfniYjmnKzlt7LljYfliLAgMS45LjEwMScsICgpID0+IHsKICBjb25zdCBWID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpLnZlcnNpb247CiAgYXNzZXJ0Lm9rKC9eMVwuOVwuXGQrJC8udGVzdChWKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2JyArIFYpKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIFYgKyAiJyIpKTsKICBhc3NlcnQub2socmVhZCgnUkVBRE1FLm1kJykuaW5jbHVkZXMoJyoq5b2T5YmN54mI5pysIHYnICsgViArICcqKicpKTsKfSk7Cgpjb25zb2xlLmxvZygnXG5QQVNTPScgKyBwYXNzICsgJyBGQUlMPScgKyBmYWlsICsgJ1xuJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+// v1.9.101 回归：48 小时保护 / 查询时段的时间口径 + 受限标记采集兜底
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const mut = read('src/mutual.js');
+const inj = read('src/inject.js');
+const opts = read('src/options.js');
+const html = read('src/options.html');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+const ids = (l) => l.map((u) => u.id).join(',');
+
+console.log('\n== 1. 48 小时保护：firstSeen 优先，detectedAt 不再误伤 ==');
+
+const PURE = slice(mut, '/* PURE:BEGIN */', '/* PURE:END */') +
+  '\nthis.__f = filterVerify;';
+const ctx = { Date, Object, Array, String, Number, isFinite, console };
+vm.createContext(ctx);
+vm.runInContext(PURE, ctx);
+const filterVerify = ctx.__f;
+const NOW = Date.parse('2026-11-21T00:00:00.000Z');
+const DAY = 86400000;
+
+// 核心 bug 场景：扫描每轮都把 detectedAt 覆写成 now，老账号不能因此被判成「48 小时内新记录」
+const list = [
+  { id: 'old', firstSeen: NOW - 20 * DAY, detectedAt: NOW },
+  { id: 'new', firstSeen: NOW - 1 * DAY, detectedAt: NOW },
+  { id: 'legacyOld', detectedAt: NOW - 10 * DAY },
+  { id: 'legacyNew', detectedAt: NOW - 1 * DAY },
+  { id: 'noTime' }
+];
+
+t('勾保护后老账号保留、48h 内新账号排除', () => {
+  assert.strictEqual(ids(filterVerify(list, { protect48: true }, NOW)), 'old,legacyOld,noTime');
+});
+
+t('不勾保护时全部保留', () => {
+  assert.strictEqual(ids(filterVerify(list, {}, NOW)), 'old,new,legacyOld,legacyNew,noTime');
+});
+
+t('注册不足 3 年与保护 48h 可叠加（与关系）', () => {
+  const mix = [
+    { id: 'a', createdAt: NOW - 30 * DAY, firstSeen: NOW - 20 * DAY },
+    { id: 'b', createdAt: NOW - 30 * DAY, firstSeen: NOW - 1 * DAY },
+    { id: 'c', createdAt: NOW - 5 * 365 * DAY, firstSeen: NOW - 20 * DAY }
+  ];
+  assert.strictEqual(ids(filterVerify(mix, { acc3y: true, protect48: true }, NOW)), 'a');
+});
+
+t('mutual.js 不再每轮覆写 detectedAt', () => {
+  assert.ok(/if \(!u\.detectedAt\) u\.detectedAt = u\.firstSeen;/.test(mut), 'detectedAt 未改成只写一次');
+  assert.ok(!/u\.detectedAt = now;/.test(mut), '仍有每轮覆写 detectedAt 的代码');
+});
+
+t('options.js 的时段 / 保护 / 排序统一用 seenAt', () => {
+  assert.ok(/const seenAt = \(u\) =>/.test(opts), '设置页缺少 seenAt');
+  assert.ok(/list\.filter\(\(u\) => seenAt\(u\) >= since\)/.test(opts), '查询时段仍用旧口径');
+  assert.ok(/if \(o\.protect48 && seenAt\(u\) > Date\.now\(\) - 2 \* DAY\)/.test(opts), '48h 保护仍用旧口径');
+  assert.ok(/list\.sort\(\(a, b\) => seenAt\(b\) - seenAt\(a\)\)/.test(opts), '排序仍用旧口径');
+});
+
+console.log('\n== 2. 疑似封号：采集链路补三处 ==');
+
+const NORM = slice(inj, 'function mutBio(L) {', 'async function mutFollowPageRest(op, cursor) {');
+const nctx = { Date, Object, Array, String, Number, isFinite, console };
+vm.createContext(nctx);
+vm.runInContext(NORM + '\nthis.__n = mutNorm; this.__v11 = mutNormV11;', nctx);
+const mutNorm = nctx.__n, mutNormV11 = nctx.__v11;
+
+t('mutNorm：profile_metadata.profile_interstitial_type', () => {
+  const u = mutNorm({ rest_id: '1', profile_metadata: { profile_interstitial_type: 'suspended' } });
+  assert.strictEqual(u.interstitial, 'suspended');
+});
+
+t('mutNorm：顶层 profile_interstitial_type（v1.1 / 部分 GraphQL）', () => {
+  assert.strictEqual(mutNorm({ rest_id: '2', profile_interstitial_type: 'fake_account' }).interstitial, 'fake_account');
+});
+
+t('mutNorm：legacy.profile_interstitial_type', () => {
+  assert.strictEqual(mutNorm({ rest_id: '3', legacy: { profile_interstitial_type: 'timeout' } }).interstitial, 'timeout');
+});
+
+t('v1.1 通道透传 profile_metadata', () => {
+  const u = mutNormV11({ id_str: '4', profile_metadata: { profile_interstitial_type: 'suspended' } });
+  assert.strictEqual(u.interstitial, 'suspended');
+});
+
+t('v1.1 通道直接读顶层标记', () => {
+  assert.strictEqual(mutNormV11({ id_str: '5', profile_interstitial_type: 'timeout' }).interstitial, 'timeout');
+});
+
+t('没有标记时仍为空串，不臆测', () => {
+  assert.strictEqual(mutNorm({ rest_id: '6' }).interstitial, '');
+  assert.strictEqual(mutNormV11({ id_str: '7' }).interstitial, '');
+});
+
+t('空态说明 X 列表通常不返回该字段（0 命中不等于没有受限账号）', () => {
+  assert.ok(/X 的关注\/粉丝列表通常不返回该字段/.test(opts), '缺少 0 命中的解释');
+});
+
+t('关注数 0 依旧不算封号', () => {
+  assert.ok(/if \(u\.followingCount === 0\) return 'cleared';/.test(mut));
+});
+
+console.log('\n== 3. UI 与版本 ==');
+
+t('筛选文案已是「注册不足 3 年」', () => {
+  assert.ok(/id="mutFAcc3y"[^>]*>\s*注册不足 3 年/.test(html));
+  assert.ok(!/注册超过 10 年/.test(html));
+});
+
+t('版本已升到 1.9.101', () => {
+  const V = JSON.parse(read('manifest.json')).version;
+  assert.ok(/^1\.9\.\d+$/.test(V));
+  assert.ok(read('CHANGELOG.md').includes('## v' + V));
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"));
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');
+process.exit(fail ? 1 : 0);

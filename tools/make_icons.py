@@ -1,1 +1,312 @@
-IiIi44CQ5bey5YGc55SoIMK3IDIwMjYtMTEtMDfjgJHnlJ/miJDml6fniYjnkKXnj4DmqZnnqIvluo/ljJblm77moIfvvIjnuq/moIflh4blupPvvIzml6DpnIAgUGlsbG9377yJ44CCCgrlvZPliY3mianlsZXlm77moIfmlLnkuLrnlKjmiLfmj5DkvpvnmoTngavmmJ/mqZnnuqLnhafniYflm77moIfvvIznlLEKYHRvb2xzL21ha2VfaWNvbnNfZnJvbV9waG90by5weWAg5LuOIGBhc3NldHMvaWNvbi1tYXN0ZXIucG5nYCDnlJ/miJDjgIIK5pys5paH5Lu25LuF5L2c5Y6G5Y+y55WZ5qGj77yMKirkuI3opoHlho3ov5DooYwqKu+8jOWQpuWImeS8muaKiiBpY29ucy8qLnBuZyDopobnm5blm57ml6forr7orqHjgIIKCuS7peS4i+S4uuaXp+eJiOivtOaYju+8mgp2MiDorr7orqHnm67moIfvvJrlnKjmianlsZXmoI/lsI/lsLrlr7jvvIgxNnB477yJ5LiL5LiA55y86K6k5Ye644CCCuWkmuaWueahiOa4suafkyDihpIg6aKE6KeI5a+55q+U5Zu+IOKGkiDpgInlrprlkI7lhpkgaWNvbjE2LzQ4LzEyOC5wbmfjgIIKCuaWueahiO+8mgogIG1pbnQtb2xkICDml6fniYjvvJrok53ntKvmuJDlj5jlupUgKyDnmb0gWCArIOiWhOiNt+e7v+afse+8iOWvueavlOWfuuWHhu+8iQogIGJpZ21pbnQgICDok53ntKvmuJDlj5jlupXvvIxYIOaUvuWkp+WIsCAwLjYyIOWuveOAgeS4iuenu++8jOWKoOeyl+e7v+afseWOi+inkgogIGFtYmVyICAgICDnkKXnj4DmqZnmuJDlj5jlupUgKyDov5Hpu5HnspcgWCArIOeZveafse+8iOaJqeWxleagj+mHjOapmeiJsuaegeWwke+8jOacgOaYk+aJvu+8iQogIG5lb24gICAgICDmt7HpnZvlupUgKyDojaflhYnpnZLihpLnu7/muJDlj5ggWCArIOS6rueZveafse+8iOa3seW6leWcqOa1heiJsuW3peWFt+agj+acgOeqgeWHuu+8iQoK55So5rOV77yaCiAgICBweXRob24gdG9vbHMvbWFrZV9pY29ucy5weSAgICAgICAgICAgICAgIyDnlKjpgInlrprmlrnmoYjnlJ/miJAgaWNvbnMvaWNvbjE2fDQ4fDEyOC5wbmcKICAgIHB5dGhvbiB0b29scy9tYWtlX2ljb25zLnB5IC0tcHJldmlldyAgICAjIOmineWklueUn+aIkCB0b29scy9pY29uLXByZXZpZXcucG5nIOWvueavlOWbvgoiIiIKCmltcG9ydCBvcwppbXBvcnQgc3RydWN0CmltcG9ydCBzeXMKaW1wb3J0IHpsaWIKCkhFUkUgPSBvcy5wYXRoLmRpcm5hbWUob3MucGF0aC5hYnNwYXRoKF9fZmlsZV9fKSkKT1VUX0RJUiA9IG9zLnBhdGguYWJzcGF0aChvcy5wYXRoLmpvaW4oSEVSRSwgIi4uIiwgImljb25zIikpClBSRVZJRVcgPSBvcy5wYXRoLmpvaW4oSEVSRSwgImljb24tcHJldmlldy5wbmciKQoKV0hJVEUgPSAoMjU1LCAyNTUsIDI1NSkKSU5LID0gKDI0LCAyNCwgMzApICAgICAgICAgICMg6L+R6buRCk1JTlQgPSAoMTEwLCAyNDAsIDE5OCkgICAgICAjIOiWhOiNt+e7vwpORU9OX0EgPSAoMCwgMjQwLCAyNTUpICAgICAgIyDojaflhYnpnZIKTkVPTl9CID0gKDEyNCwgMjU1LCA3OSkgICAgICMg6I2n5YWJ57u/CgojIFgg5a6Y5pa55a2X5b2i55qE5Lik5Liq5a2Q6Lev5b6E77yIMjTDlzI0IOinhuWbvuebku+8ie+8jOWlh+WBtuWhq+WFhSDihpIg5Lit6Ze055WZ5Ye66ZWC56m657y65Y+jClhfUEFUSCA9IFsKICAgIFsoMTguMjQ0LCAyLjI1KSwgKDIxLjU1MiwgMi4yNSksICgxNC4zMjUsIDEwLjUxKSwgKDIyLjgyNywgMjEuNzUpLAogICAgICgxNi4xNywgMjEuNzUpLCAoMTAuOTU2LCAxNC45MzMpLCAoNC45OSwgMjEuNzUpLCAoMS42OCwgMjEuNzUpLAogICAgICg5LjQxLCAxMi45MTUpLCAoMS4yNTQsIDIuMjUpLCAoOC4wOCwgMi4yNSksICgxMi43OTMsIDguNDgxKV0sCiAgICBbKDE3LjA4MywgMTkuNzcpLCAoMTguOTE2LCAxOS43NyksICg3LjA4NCwgNC4xMjYpLCAoNS4xMTcsIDQuMTI2KV0sCl0KClhfTUlOWCwgWF9XLCBYX01JTlksIFhfSCA9IDEuMjU0LCAyMS41NzMsIDIuMjUsIDE5LjUKCkNBUkRfUiA9IDAuMjM1ICAgICAgICAgICAgICAjIOWchuinkuWNiuW+hAoKCmRlZiBpbl9yb3VuZF9yZWN0KHgsIHksIHgwLCB5MCwgeDEsIHkxLCByKToKICAgIGlmIHggPCB4MCBvciB4ID4geDEgb3IgeSA8IHkwIG9yIHkgPiB5MToKICAgICAgICByZXR1cm4gRmFsc2UKICAgIGN4ID0gbWluKG1heCh4LCB4MCArIHIpLCB4MSAtIHIpCiAgICBjeSA9IG1pbihtYXgoeSwgeTAgKyByKSwgeTEgLSByKQogICAgcmV0dXJuICh4IC0gY3gpICoqIDIgKyAoeSAtIGN5KSAqKiAyIDw9IHIgKiByCgoKZGVmIF9taXgoYzAsIGMxLCB0KToKICAgIHJldHVybiAoCiAgICAgICAgYzBbMF0gKyAoYzFbMF0gLSBjMFswXSkgKiB0LAogICAgICAgIGMwWzFdICsgKGMxWzFdIC0gYzBbMV0pICogdCwKICAgICAgICBjMFsyXSArIChjMVsyXSAtIGMwWzJdKSAqIHQsCiAgICApCgoKY2xhc3MgRGVzaWduKG9iamVjdCk6CiAgICAiIiLkuIDkuKrlm77moIfmlrnmoYjnmoTlh6DkvZXkuI7phY3oibLlj4LmlbDjgIIiIiIKCiAgICBkZWYgX19pbml0X18oc2VsZiwgYmdfYSwgYmdfYiwgeF9tb2RlLCB4X2NvbG9yX2EsIHhfY29sb3JfYiwKICAgICAgICAgICAgICAgICB4X3RhcmdldF93LCB4X2N5LCBiYXJzLCBiYXJfY29sb3IsIGJhcl9hbHBoYT0xLjApOgogICAgICAgIHNlbGYuYmdfYSA9IGJnX2EKICAgICAgICBzZWxmLmJnX2IgPSBiZ19iCiAgICAgICAgc2VsZi54X21vZGUgPSB4X21vZGUgICAgICAgICAgICAjIGZsYXQgfCBncmFkCiAgICAgICAgc2VsZi54X2EgPSB4X2NvbG9yX2EKICAgICAgICBzZWxmLnhfYiA9IHhfY29sb3JfYgogICAgICAgIHNlbGYueF93ID0geF90YXJnZXRfdwogICAgICAgIHNlbGYueF9jeSA9IHhfY3kKICAgICAgICBzZWxmLmJhcnMgPSBiYXJzICAgICAgICAgICAgICAgICMgWyh4MCwgaCksIC4uLl0g5b2S5LiA5YyWCiAgICAgICAgc2VsZi5iYXJfY29sb3IgPSBiYXJfY29sb3IKICAgICAgICBzZWxmLmJhcl9hbHBoYSA9IGJhcl9hbHBoYQogICAgICAgIHNlbGYuYmFyX3IgPSAwLjAzCiAgICAgICAgIyBYIOWtl+W9ouWkmui+ueW9ogogICAgICAgIGsgPSBzZWxmLnhfdyAvIFhfVwogICAgICAgIHgwID0gMC41IC0gc2VsZi54X3cgLyAyLjAKICAgICAgICB5MCA9IHNlbGYueF9jeSAtIChYX0ggKiBrKSAvIDIuMAogICAgICAgIHNlbGYueF9wb2x5cyA9IFsKICAgICAgICAgICAgWyh4MCArIChweCAtIFhfTUlOWCkgKiBrLCB5MCArIChweSAtIFhfTUlOWSkgKiBrKSBmb3IgcHgsIHB5IGluIHNwXQogICAgICAgICAgICBmb3Igc3AgaW4gWF9QQVRICiAgICAgICAgXQogICAgICAgIHNlbGYueF9ib3ggPSAoCiAgICAgICAgICAgIG1pbihwWzBdIGZvciBzcCBpbiBzZWxmLnhfcG9seXMgZm9yIHAgaW4gc3ApLAogICAgICAgICAgICBtaW4ocFsxXSBmb3Igc3AgaW4gc2VsZi54X3BvbHlzIGZvciBwIGluIHNwKSwKICAgICAgICAgICAgbWF4KHBbMF0gZm9yIHNwIGluIHNlbGYueF9wb2x5cyBmb3IgcCBpbiBzcCksCiAgICAgICAgICAgIG1heChwWzFdIGZvciBzcCBpbiBzZWxmLnhfcG9seXMgZm9yIHAgaW4gc3ApLAogICAgICAgICkKICAgICAgICAjIOafseWtkOefqeW9ogogICAgICAgIGJhc2UgPSAwLjg4OAogICAgICAgIGJ3ID0gMC4xMjUKICAgICAgICBzZWxmLmJhcl9yZWN0cyA9IFsoYngsIGJhc2UgLSBoLCBieCArIGJ3LCBiYXNlKSBmb3IgYngsIGggaW4gc2VsZi5iYXJzXQoKICAgIGRlZiBpbl94KHNlbGYsIHgsIHkpOgogICAgICAgIGJ4ID0gc2VsZi54X2JveAogICAgICAgIGlmIHggPCBieFswXSBvciB4ID4gYnhbMl0gb3IgeSA8IGJ4WzFdIG9yIHkgPiBieFszXToKICAgICAgICAgICAgcmV0dXJuIEZhbHNlCiAgICAgICAgY3Jvc3MgPSAwCiAgICAgICAgZm9yIHNwIGluIHNlbGYueF9wb2x5czoKICAgICAgICAgICAgbiA9IGxlbihzcCkKICAgICAgICAgICAgZm9yIGkgaW4gcmFuZ2Uobik6CiAgICAgICAgICAgICAgICBheCwgYXkgPSBzcFtpXQogICAgICAgICAgICAgICAgYngyLCBieTIgPSBzcFsoaSArIDEpICUgbl0KICAgICAgICAgICAgICAgIGlmIChheSA+IHkpICE9IChieTIgPiB5KToKICAgICAgICAgICAgICAgICAgICB0ID0gKHkgLSBheSkgLyAoYnkyIC0gYXkpCiAgICAgICAgICAgICAgICAgICAgaWYgeCA8IGF4ICsgdCAqIChieDIgLSBheCk6CiAgICAgICAgICAgICAgICAgICAgICAgIGNyb3NzICs9IDEKICAgICAgICByZXR1cm4gY3Jvc3MgJSAyID09IDEKCiAgICBkZWYgcGl4ZWwoc2VsZiwgdSwgdik6CiAgICAgICAgaWYgbm90IGluX3JvdW5kX3JlY3QodSwgdiwgMC4wLCAwLjAsIDEuMCwgMS4wLCBDQVJEX1IpOgogICAgICAgICAgICByZXR1cm4gTm9uZQogICAgICAgIHQgPSAodSArIHYpIC8gMi4wCiAgICAgICAgYmFzZSA9IF9taXgoc2VsZi5iZ19hLCBzZWxmLmJnX2IsIHQpCiAgICAgICAgaWYgc2VsZi5pbl94KHUsIHYpOgogICAgICAgICAgICBpZiBzZWxmLnhfbW9kZSA9PSAiZ3JhZCI6CiAgICAgICAgICAgICAgICBieCA9IHNlbGYueF9ib3gKICAgICAgICAgICAgICAgIGd0ID0gKHUgLSBieFswXSkgLyBtYXgoMWUtNiwgYnhbMl0gLSBieFswXSkKICAgICAgICAgICAgICAgIGd0ID0gKGd0ICsgKDEgLSBndCkgKiAoKHYgLSBieFsxXSkgLyBtYXgoMWUtNiwgYnhbM10gLSBieFsxXSkpKSAvIDEuMAogICAgICAgICAgICAgICAgZ3QgPSBtYXgoMC4wLCBtaW4oMS4wLCAoZ3QgKyAoKHYgLSBieFsxXSkgLyBtYXgoMWUtNiwgYnhbM10gLSBieFsxXSkpKSAvIDIuMCkpCiAgICAgICAgICAgICAgICByZXR1cm4gX21peChzZWxmLnhfYSwgc2VsZi54X2IsIGd0KQogICAgICAgICAgICByZXR1cm4gc2VsZi54X2EKICAgICAgICBmb3IgKHgwLCB5MCwgeDEsIHkxKSBpbiBzZWxmLmJhcl9yZWN0czoKICAgICAgICAgICAgaWYgaW5fcm91bmRfcmVjdCh1LCB2LCB4MCwgeTAsIHgxLCB5MSwgc2VsZi5iYXJfcik6CiAgICAgICAgICAgICAgICByZXR1cm4gdHVwbGUoYmFzZVtpXSArIChzZWxmLmJhcl9jb2xvcltpXSAtIGJhc2VbaV0pICogc2VsZi5iYXJfYWxwaGEKICAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb3IgaSBpbiByYW5nZSgzKSkKICAgICAgICByZXR1cm4gYmFzZQoKCkRFU0lHTlMgPSB7CiAgICAjIOaXp+eJiO+8iOWvueavlOWfuuWHhu+8ie+8muiTnee0q+a4kOWPmCArIOeZvSBYICsg6JaE6I2357u/5p+xCiAgICAibWludC1vbGQiOiBEZXNpZ24oCiAgICAgICAgYmdfYT0oMjksIDE1NSwgMjQwKSwgYmdfYj0oMTA0LCA3NCwgMjU1KSwKICAgICAgICB4X21vZGU9ImZsYXQiLCB4X2NvbG9yX2E9V0hJVEUsIHhfY29sb3JfYj1XSElURSwKICAgICAgICB4X3RhcmdldF93PTAuNDQwLCB4X2N5PTAuMzc4LAogICAgICAgIGJhcnM9WygwLjI3NzUsIDAuMTA1KSwgKDAuNDQyNSwgMC4xNjUpLCAoMC42MDc1LCAwLjIyNSldLAogICAgICAgIGJhcl9jb2xvcj1NSU5ULAogICAgKSwKICAgICMg5aSnIFjvvJrok53ntKvlupXkuI3lj5jvvIxYIOaUvuWkp+S4iuenu++8jOeyl+e7v+eZveafseWOi+W6lQogICAgImJpZ21pbnQiOiBEZXNpZ24oCiAgICAgICAgYmdfYT0oMzcsIDk5LCAyMzUpLCBiZ19iPSgxNDcsIDUxLCAyMzQpLAogICAgICAgIHhfbW9kZT0iZmxhdCIsIHhfY29sb3JfYT1XSElURSwgeF9jb2xvcl9iPVdISVRFLAogICAgICAgIHhfdGFyZ2V0X3c9MC42MCwgeF9jeT0wLjQwLAogICAgICAgIGJhcnM9WygwLjE2LCAwLjE0KSwgKDAuMzQ1LCAwLjIyKSwgKDAuNTMsIDAuMzApXSwKICAgICAgICBiYXJfY29sb3I9KDE5MCwgMjU1LCAxMjApLAogICAgKSwKICAgICMg55Cl54+A77ya5qmZ6YeR5riQ5Y+Y5bqVICsg6L+R6buRIFggKyDnmb3mn7Eg4oCU4oCUIOaJqeWxleagj+mHjOapmeiJsuaegeWwke+8jOi+qOivhuW6puacgOmrmAogICAgImFtYmVyIjogRGVzaWduKAogICAgICAgIGJnX2E9KDI1NSwgMTc2LCA3KSwgYmdfYj0oMjU1LCA4MCwgMCksCiAgICAgICAgeF9tb2RlPSJmbGF0IiwgeF9jb2xvcl9hPUlOSywgeF9jb2xvcl9iPUlOSywKICAgICAgICB4X3RhcmdldF93PTAuNTIsIHhfY3k9MC40MiwKICAgICAgICBiYXJzPVsoMC4yMzUsIDAuMTIpLCAoMC40MDUsIDAuMTkpLCAoMC41NzUsIDAuMjYpXSwKICAgICAgICBiYXJfY29sb3I9V0hJVEUsCiAgICApLAogICAgIyDojaflhYnvvJrmt7HpnZvlupUgKyDojaflhYnpnZLnu7/muJDlj5ggWCArIOS6rueZveafsSDigJTigJQg5rWF6Imy5bel5YW35qCP6YeM5rex5bqV5pyA6LezCiAgICAibmVvbiI6IERlc2lnbigKICAgICAgICBiZ19hPSgxNywgMTksIDQ2KSwgYmdfYj0oNDcsIDIyLCA4NiksCiAgICAgICAgeF9tb2RlPSJncmFkIiwgeF9jb2xvcl9hPU5FT05fQSwgeF9jb2xvcl9iPU5FT05fQiwKICAgICAgICB4X3RhcmdldF93PTAuNTYsIHhfY3k9MC40MiwKICAgICAgICBiYXJzPVsoMC4yMCwgMC4xMyksICgwLjM3NSwgMC4yMCksICgwLjU1LCAwLjI3KV0sCiAgICAgICAgYmFyX2NvbG9yPSgyNDAsIDI1NSwgMjUwKSwKICAgICksCn0KCkNIT1NFTiA9ICJhbWJlciIKCgpkZWYgcmVuZGVyX21hc3RlcihkZXNpZ24sIG1hc3Rlcj0zODQsIHNzPTIpOgogICAgbiA9IG1hc3RlciAqIHNzCiAgICBidWYgPSBieXRlYXJyYXkobiAqIG4gKiA0KQogICAgc3RlcCA9IDEuMCAvIG4KICAgIGZvciBweSBpbiByYW5nZShuKToKICAgICAgICB2ID0gKHB5ICsgMC41KSAqIHN0ZXAKICAgICAgICByb3cgPSBweSAqIG4gKiA0CiAgICAgICAgZm9yIHB4IGluIHJhbmdlKG4pOgogICAgICAgICAgICB1ID0gKHB4ICsgMC41KSAqIHN0ZXAKICAgICAgICAgICAgYyA9IGRlc2lnbi5waXhlbCh1LCB2KQogICAgICAgICAgICBpID0gcm93ICsgcHggKiA0CiAgICAgICAgICAgIGlmIGMgaXMgTm9uZToKICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgICAgIGJ1ZltpXSA9IGludChjWzBdICsgMC41KQogICAgICAgICAgICBidWZbaSArIDFdID0gaW50KGNbMV0gKyAwLjUpCiAgICAgICAgICAgIGJ1ZltpICsgMl0gPSBpbnQoY1syXSArIDAuNSkKICAgICAgICAgICAgYnVmW2kgKyAzXSA9IDI1NQogICAgcmV0dXJuIGJ1ZiwgbgoKCmRlZiBkb3duc2FtcGxlKGJ1Ziwgbiwgc2l6ZSk6CiAgICAiIiLpooTkuZggYWxwaGEg55qE6Z2i56ev5bmz5Z2H77yM6YG/5YWN6YCP5piO6L6557yY5Y+R6buR44CCIiIiCiAgICBvdXQgPSBieXRlYXJyYXkoc2l6ZSAqIHNpemUgKiA0KQogICAgZm9yIHkgaW4gcmFuZ2Uoc2l6ZSk6CiAgICAgICAgeTAgPSB5ICogbiAvLyBzaXplCiAgICAgICAgeTEgPSBtYXgoeTAgKyAxLCAoeSArIDEpICogbiAvLyBzaXplKQogICAgICAgIGZvciB4IGluIHJhbmdlKHNpemUpOgogICAgICAgICAgICB4MCA9IHggKiBuIC8vIHNpemUKICAgICAgICAgICAgeDEgPSBtYXgoeDAgKyAxLCAoeCArIDEpICogbiAvLyBzaXplKQogICAgICAgICAgICBzciA9IHNnID0gc2IgPSBzYSA9IDAKICAgICAgICAgICAgY250ID0gMAogICAgICAgICAgICBmb3IgeXkgaW4gcmFuZ2UoeTAsIHkxKToKICAgICAgICAgICAgICAgIGJhc2UgPSB5eSAqIG4gKiA0CiAgICAgICAgICAgICAgICBmb3IgeHggaW4gcmFuZ2UoeDAsIHgxKToKICAgICAgICAgICAgICAgICAgICBpID0gYmFzZSArIHh4ICogNAogICAgICAgICAgICAgICAgICAgIGEgPSBidWZbaSArIDNdCiAgICAgICAgICAgICAgICAgICAgaWYgYToKICAgICAgICAgICAgICAgICAgICAgICAgc3IgKz0gYnVmW2ldICogYQogICAgICAgICAgICAgICAgICAgICAgICBzZyArPSBidWZbaSArIDFdICogYQogICAgICAgICAgICAgICAgICAgICAgICBzYiArPSBidWZbaSArIDJdICogYQogICAgICAgICAgICAgICAgICAgICAgICBzYSArPSBhCiAgICAgICAgICAgICAgICAgICAgY250ICs9IDEKICAgICAgICAgICAgbyA9ICh5ICogc2l6ZSArIHgpICogNAogICAgICAgICAgICBpZiBzYToKICAgICAgICAgICAgICAgIG91dFtvXSA9IG1pbigyNTUsIChzciAvLyBzYSkpCiAgICAgICAgICAgICAgICBvdXRbbyArIDFdID0gbWluKDI1NSwgKHNnIC8vIHNhKSkKICAgICAgICAgICAgICAgIG91dFtvICsgMl0gPSBtaW4oMjU1LCAoc2IgLy8gc2EpKQogICAgICAgICAgICBvdXRbbyArIDNdID0gc2EgLy8gY250CiAgICByZXR1cm4gb3V0CgoKZGVmIHdyaXRlX3BuZyhwYXRoLCB3LCBoLCByZ2JhKToKICAgIHJhdyA9IGJ5dGVhcnJheSgpCiAgICBmb3IgeSBpbiByYW5nZShoKToKICAgICAgICByYXcuYXBwZW5kKDApCiAgICAgICAgcmF3ICs9IHJnYmFbeSAqIHcgKiA0Oih5ICsgMSkgKiB3ICogNF0KCiAgICBkZWYgY2h1bmsodGFnLCBkYXRhKToKICAgICAgICByZXR1cm4gKHN0cnVjdC5wYWNrKCI+SSIsIGxlbihkYXRhKSkgKyB0YWcgKyBkYXRhCiAgICAgICAgICAgICAgICArIHN0cnVjdC5wYWNrKCI+SSIsIHpsaWIuY3JjMzIodGFnICsgZGF0YSkgJiAweEZGRkZGRkZGKSkKCiAgICBpaGRyID0gc3RydWN0LnBhY2soIj5JSUJCQkJCIiwgdywgaCwgOCwgNiwgMCwgMCwgMCkKICAgIHBuZyA9IChiIlx4ODlQTkdcclxuXHgxYVxuIiArIGNodW5rKGIiSUhEUiIsIGloZHIpCiAgICAgICAgICAgKyBjaHVuayhiIklEQVQiLCB6bGliLmNvbXByZXNzKGJ5dGVzKHJhdyksIDkpKSArIGNodW5rKGIiSUVORCIsIGIiIikpCiAgICB3aXRoIG9wZW4ocGF0aCwgIndiIikgYXMgZjoKICAgICAgICBmLndyaXRlKHBuZykKCgojIC0tLS0tLS0tLS0g6aKE6KeI5Zu+IC0tLS0tLS0tLS0KCmRlZiBibGl0KGRzdCwgZHcsIGRoLCBkeCwgZHksIHNyYywgc3csIHNoKToKICAgIGZvciB5IGluIHJhbmdlKHNoKToKICAgICAgICBmb3IgeCBpbiByYW5nZShzdyk6CiAgICAgICAgICAgIGlmIGR4ICsgeCA8IDAgb3IgZHkgKyB5IDwgMCBvciBkeCArIHggPj0gZHcgb3IgZHkgKyB5ID49IGRoOgogICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgaSA9ICh5ICogc3cgKyB4KSAqIDQKICAgICAgICAgICAgYSA9IHNyY1tpICsgM10gLyAyNTUuMAogICAgICAgICAgICBpZiBhIDw9IDA6CiAgICAgICAgICAgICAgICBjb250aW51ZQogICAgICAgICAgICBvID0gKChkeSArIHkpICogZHcgKyBkeCArIHgpICogNAogICAgICAgICAgICBmb3IgYyBpbiByYW5nZSgzKToKICAgICAgICAgICAgICAgIGRzdFtvICsgY10gPSBpbnQoc3JjW2kgKyBjXSAqIGEgKyBkc3RbbyArIGNdICogKDEgLSBhKSArIDAuNSkKICAgICAgICAgICAgZHN0W28gKyAzXSA9IDI1NQoKCmRlZiBuZWFyZXN0KHJnYmEsIHNpemUsIHNjYWxlKToKICAgIG91dCA9IGJ5dGVhcnJheShzaXplICogc2NhbGUgKiBzaXplICogc2NhbGUgKiA0KQogICAgZm9yIHkgaW4gcmFuZ2Uoc2l6ZSAqIHNjYWxlKToKICAgICAgICBmb3IgeCBpbiByYW5nZShzaXplICogc2NhbGUpOgogICAgICAgICAgICBpID0gKCh5IC8vIHNjYWxlKSAqIHNpemUgKyAoeCAvLyBzY2FsZSkpICogNAogICAgICAgICAgICBvID0gKHkgKiBzaXplICogc2NhbGUgKyB4KSAqIDQKICAgICAgICAgICAgb3V0W286byArIDRdID0gcmdiYVtpOmkgKyA0XQogICAgcmV0dXJuIG91dAoKCmRlZiBtYWtlX3ByZXZpZXcoc2hlZXRzKToKICAgIHBhZCA9IDIwCiAgICBjdyA9IDEyOCAqIGxlbihzaGVldHMpICsgcGFkICogKGxlbihzaGVldHMpICsgMSkKICAgIGNoID0gcGFkICogNCArIDEyOCArIDMyICsgMTI4CiAgICBjYW52YXMgPSBieXRlYXJyYXkoY3cgKiBjaCAqIDQpCiAgICBmb3IgaSBpbiByYW5nZShjdyAqIGNoKToKICAgICAgICBjYW52YXNbaSAqIDRdID0gMjQyCiAgICAgICAgY2FudmFzW2kgKiA0ICsgMV0gPSAyNDQKICAgICAgICBjYW52YXNbaSAqIDQgKyAyXSA9IDI0NwogICAgICAgIGNhbnZhc1tpICogNCArIDNdID0gMjU1CiAgICB4ID0gcGFkCiAgICBmb3IgbmFtZSBpbiBzaGVldHM6CiAgICAgICAgYmxpdChjYW52YXMsIGN3LCBjaCwgeCwgcGFkLCBzaGVldHNbbmFtZV1bMTI4XSwgMTI4LCAxMjgpCiAgICAgICAgYmxpdChjYW52YXMsIGN3LCBjaCwgeCArIDQ4LCBwYWQgKyAxMjggKyAxNiwgc2hlZXRzW25hbWVdWzMyXSwgMzIsIDMyKQogICAgICAgIGJsaXQoY2FudmFzLCBjdywgY2gsIHgsIHBhZCArIDEyOCArIDE2ICsgMzIgKyAxNiwKICAgICAgICAgICAgIG5lYXJlc3Qoc2hlZXRzW25hbWVdWzE2XSwgMTYsIDgpLCAxMjgsIDEyOCkKICAgICAgICB4ICs9IDEyOCArIHBhZAogICAgd3JpdGVfcG5nKFBSRVZJRVcsIGN3LCBjaCwgY2FudmFzKQoKCmRlZiBtYWluKCk6CiAgICBvcy5tYWtlZGlycyhPVVRfRElSLCBleGlzdF9vaz1UcnVlKQogICAgZG9fcHJldmlldyA9ICItLXByZXZpZXciIGluIHN5cy5hcmd2CiAgICAjIOWFgeiuuCBweXRob24gdG9vbHMvbWFrZV9pY29ucy5weSBhbWJlciDkuLTml7bliIfmjaLmlrnmoYgKICAgIGNob3NlbiA9IHN5cy5hcmd2WzFdIGlmIGxlbihzeXMuYXJndikgPiAxIGFuZCBzeXMuYXJndlsxXSBpbiBERVNJR05TIGVsc2UgQ0hPU0VOCiAgICBzaGVldHMgPSB7fQogICAgZm9yIG5hbWUgaW4gREVTSUdOUzoKICAgICAgICBidWYsIG4gPSByZW5kZXJfbWFzdGVyKERFU0lHTlNbbmFtZV0pCiAgICAgICAgc2hlZXRzW25hbWVdID0ge3M6IGRvd25zYW1wbGUoYnVmLCBuLCBzKSBmb3IgcyBpbiAoMTYsIDMyLCA0OCwgMTI4KX0KICAgICAgICBwcmludCgicmVuZGVyZWQiLCBuYW1lKQoKICAgIGlmIGRvX3ByZXZpZXc6CiAgICAgICAgbWFrZV9wcmV2aWV3KHNoZWV0cykKICAgICAgICBwcmludChQUkVWSUVXKQoKICAgIGZvciBzIGluICgxNiwgNDgsIDEyOCk6CiAgICAgICAgcCA9IG9zLnBhdGguam9pbihPVVRfRElSLCAiaWNvbiVkLnBuZyIgJSBzKQogICAgICAgIHdyaXRlX3BuZyhwLCBzLCBzLCBzaGVldHNbY2hvc2VuXVtzXSkKICAgICAgICBwcmludChwLCAiLT4iLCBjaG9zZW4pCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1haW4oKQo=
+"""【已停用 · 2026-11-07】生成旧版琥珀橙程序化图标（纯标准库，无需 Pillow）。
+
+当前扩展图标改为用户提供的火星橙红照片图标，由
+`tools/make_icons_from_photo.py` 从 `assets/icon-master.png` 生成。
+本文件仅作历史留档，**不要再运行**，否则会把 icons/*.png 覆盖回旧设计。
+
+以下为旧版说明：
+v2 设计目标：在扩展栏小尺寸（16px）下一眼认出。
+多方案渲染 → 预览对比图 → 选定后写 icon16/48/128.png。
+
+方案：
+  mint-old  旧版：蓝紫渐变底 + 白 X + 薄荷绿柱（对比基准）
+  bigmint   蓝紫渐变底，X 放大到 0.62 宽、上移，加粗绿柱压角
+  amber     琥珀橙渐变底 + 近黑粗 X + 白柱（扩展栏里橙色极少，最易找）
+  neon      深靛底 + 荧光青→绿渐变 X + 亮白柱（深底在浅色工具栏最突出）
+
+用法：
+    python tools/make_icons.py              # 用选定方案生成 icons/icon16|48|128.png
+    python tools/make_icons.py --preview    # 额外生成 tools/icon-preview.png 对比图
+"""
+
+import os
+import struct
+import sys
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.abspath(os.path.join(HERE, "..", "icons"))
+PREVIEW = os.path.join(HERE, "icon-preview.png")
+
+WHITE = (255, 255, 255)
+INK = (24, 24, 30)          # 近黑
+MINT = (110, 240, 198)      # 薄荷绿
+NEON_A = (0, 240, 255)      # 荧光青
+NEON_B = (124, 255, 79)     # 荧光绿
+
+# X 官方字形的两个子路径（24×24 视图盒），奇偶填充 → 中间留出镂空缺口
+X_PATH = [
+    [(18.244, 2.25), (21.552, 2.25), (14.325, 10.51), (22.827, 21.75),
+     (16.17, 21.75), (10.956, 14.933), (4.99, 21.75), (1.68, 21.75),
+     (9.41, 12.915), (1.254, 2.25), (8.08, 2.25), (12.793, 8.481)],
+    [(17.083, 19.77), (18.916, 19.77), (7.084, 4.126), (5.117, 4.126)],
+]
+
+X_MINX, X_W, X_MINY, X_H = 1.254, 21.573, 2.25, 19.5
+
+CARD_R = 0.235              # 圆角半径
+
+
+def in_round_rect(x, y, x0, y0, x1, y1, r):
+    if x < x0 or x > x1 or y < y0 or y > y1:
+        return False
+    cx = min(max(x, x0 + r), x1 - r)
+    cy = min(max(y, y0 + r), y1 - r)
+    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+
+
+def _mix(c0, c1, t):
+    return (
+        c0[0] + (c1[0] - c0[0]) * t,
+        c0[1] + (c1[1] - c0[1]) * t,
+        c0[2] + (c1[2] - c0[2]) * t,
+    )
+
+
+class Design(object):
+    """一个图标方案的几何与配色参数。"""
+
+    def __init__(self, bg_a, bg_b, x_mode, x_color_a, x_color_b,
+                 x_target_w, x_cy, bars, bar_color, bar_alpha=1.0):
+        self.bg_a = bg_a
+        self.bg_b = bg_b
+        self.x_mode = x_mode            # flat | grad
+        self.x_a = x_color_a
+        self.x_b = x_color_b
+        self.x_w = x_target_w
+        self.x_cy = x_cy
+        self.bars = bars                # [(x0, h), ...] 归一化
+        self.bar_color = bar_color
+        self.bar_alpha = bar_alpha
+        self.bar_r = 0.03
+        # X 字形多边形
+        k = self.x_w / X_W
+        x0 = 0.5 - self.x_w / 2.0
+        y0 = self.x_cy - (X_H * k) / 2.0
+        self.x_polys = [
+            [(x0 + (px - X_MINX) * k, y0 + (py - X_MINY) * k) for px, py in sp]
+            for sp in X_PATH
+        ]
+        self.x_box = (
+            min(p[0] for sp in self.x_polys for p in sp),
+            min(p[1] for sp in self.x_polys for p in sp),
+            max(p[0] for sp in self.x_polys for p in sp),
+            max(p[1] for sp in self.x_polys for p in sp),
+        )
+        # 柱子矩形
+        base = 0.888
+        bw = 0.125
+        self.bar_rects = [(bx, base - h, bx + bw, base) for bx, h in self.bars]
+
+    def in_x(self, x, y):
+        bx = self.x_box
+        if x < bx[0] or x > bx[2] or y < bx[1] or y > bx[3]:
+            return False
+        cross = 0
+        for sp in self.x_polys:
+            n = len(sp)
+            for i in range(n):
+                ax, ay = sp[i]
+                bx2, by2 = sp[(i + 1) % n]
+                if (ay > y) != (by2 > y):
+                    t = (y - ay) / (by2 - ay)
+                    if x < ax + t * (bx2 - ax):
+                        cross += 1
+        return cross % 2 == 1
+
+    def pixel(self, u, v):
+        if not in_round_rect(u, v, 0.0, 0.0, 1.0, 1.0, CARD_R):
+            return None
+        t = (u + v) / 2.0
+        base = _mix(self.bg_a, self.bg_b, t)
+        if self.in_x(u, v):
+            if self.x_mode == "grad":
+                bx = self.x_box
+                gt = (u - bx[0]) / max(1e-6, bx[2] - bx[0])
+                gt = (gt + (1 - gt) * ((v - bx[1]) / max(1e-6, bx[3] - bx[1]))) / 1.0
+                gt = max(0.0, min(1.0, (gt + ((v - bx[1]) / max(1e-6, bx[3] - bx[1]))) / 2.0))
+                return _mix(self.x_a, self.x_b, gt)
+            return self.x_a
+        for (x0, y0, x1, y1) in self.bar_rects:
+            if in_round_rect(u, v, x0, y0, x1, y1, self.bar_r):
+                return tuple(base[i] + (self.bar_color[i] - base[i]) * self.bar_alpha
+                             for i in range(3))
+        return base
+
+
+DESIGNS = {
+    # 旧版（对比基准）：蓝紫渐变 + 白 X + 薄荷绿柱
+    "mint-old": Design(
+        bg_a=(29, 155, 240), bg_b=(104, 74, 255),
+        x_mode="flat", x_color_a=WHITE, x_color_b=WHITE,
+        x_target_w=0.440, x_cy=0.378,
+        bars=[(0.2775, 0.105), (0.4425, 0.165), (0.6075, 0.225)],
+        bar_color=MINT,
+    ),
+    # 大 X：蓝紫底不变，X 放大上移，粗绿白柱压底
+    "bigmint": Design(
+        bg_a=(37, 99, 235), bg_b=(147, 51, 234),
+        x_mode="flat", x_color_a=WHITE, x_color_b=WHITE,
+        x_target_w=0.60, x_cy=0.40,
+        bars=[(0.16, 0.14), (0.345, 0.22), (0.53, 0.30)],
+        bar_color=(190, 255, 120),
+    ),
+    # 琥珀：橙金渐变底 + 近黑 X + 白柱 —— 扩展栏里橙色极少，辨识度最高
+    "amber": Design(
+        bg_a=(255, 176, 7), bg_b=(255, 80, 0),
+        x_mode="flat", x_color_a=INK, x_color_b=INK,
+        x_target_w=0.52, x_cy=0.42,
+        bars=[(0.235, 0.12), (0.405, 0.19), (0.575, 0.26)],
+        bar_color=WHITE,
+    ),
+    # 荧光：深靛底 + 荧光青绿渐变 X + 亮白柱 —— 浅色工具栏里深底最跳
+    "neon": Design(
+        bg_a=(17, 19, 46), bg_b=(47, 22, 86),
+        x_mode="grad", x_color_a=NEON_A, x_color_b=NEON_B,
+        x_target_w=0.56, x_cy=0.42,
+        bars=[(0.20, 0.13), (0.375, 0.20), (0.55, 0.27)],
+        bar_color=(240, 255, 250),
+    ),
+}
+
+CHOSEN = "amber"
+
+
+def render_master(design, master=384, ss=2):
+    n = master * ss
+    buf = bytearray(n * n * 4)
+    step = 1.0 / n
+    for py in range(n):
+        v = (py + 0.5) * step
+        row = py * n * 4
+        for px in range(n):
+            u = (px + 0.5) * step
+            c = design.pixel(u, v)
+            i = row + px * 4
+            if c is None:
+                continue
+            buf[i] = int(c[0] + 0.5)
+            buf[i + 1] = int(c[1] + 0.5)
+            buf[i + 2] = int(c[2] + 0.5)
+            buf[i + 3] = 255
+    return buf, n
+
+
+def downsample(buf, n, size):
+    """预乘 alpha 的面积平均，避免透明边缘发黑。"""
+    out = bytearray(size * size * 4)
+    for y in range(size):
+        y0 = y * n // size
+        y1 = max(y0 + 1, (y + 1) * n // size)
+        for x in range(size):
+            x0 = x * n // size
+            x1 = max(x0 + 1, (x + 1) * n // size)
+            sr = sg = sb = sa = 0
+            cnt = 0
+            for yy in range(y0, y1):
+                base = yy * n * 4
+                for xx in range(x0, x1):
+                    i = base + xx * 4
+                    a = buf[i + 3]
+                    if a:
+                        sr += buf[i] * a
+                        sg += buf[i + 1] * a
+                        sb += buf[i + 2] * a
+                        sa += a
+                    cnt += 1
+            o = (y * size + x) * 4
+            if sa:
+                out[o] = min(255, (sr // sa))
+                out[o + 1] = min(255, (sg // sa))
+                out[o + 2] = min(255, (sb // sa))
+            out[o + 3] = sa // cnt
+    return out
+
+
+def write_png(path, w, h, rgba):
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        raw += rgba[y * w * 4:(y + 1) * w * 4]
+
+    def chunk(tag, data):
+        return (struct.pack(">I", len(data)) + tag + data
+                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
+
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+           + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+    with open(path, "wb") as f:
+        f.write(png)
+
+
+# ---------- 预览图 ----------
+
+def blit(dst, dw, dh, dx, dy, src, sw, sh):
+    for y in range(sh):
+        for x in range(sw):
+            if dx + x < 0 or dy + y < 0 or dx + x >= dw or dy + y >= dh:
+                continue
+            i = (y * sw + x) * 4
+            a = src[i + 3] / 255.0
+            if a <= 0:
+                continue
+            o = ((dy + y) * dw + dx + x) * 4
+            for c in range(3):
+                dst[o + c] = int(src[i + c] * a + dst[o + c] * (1 - a) + 0.5)
+            dst[o + 3] = 255
+
+
+def nearest(rgba, size, scale):
+    out = bytearray(size * scale * size * scale * 4)
+    for y in range(size * scale):
+        for x in range(size * scale):
+            i = ((y // scale) * size + (x // scale)) * 4
+            o = (y * size * scale + x) * 4
+            out[o:o + 4] = rgba[i:i + 4]
+    return out
+
+
+def make_preview(sheets):
+    pad = 20
+    cw = 128 * len(sheets) + pad * (len(sheets) + 1)
+    ch = pad * 4 + 128 + 32 + 128
+    canvas = bytearray(cw * ch * 4)
+    for i in range(cw * ch):
+        canvas[i * 4] = 242
+        canvas[i * 4 + 1] = 244
+        canvas[i * 4 + 2] = 247
+        canvas[i * 4 + 3] = 255
+    x = pad
+    for name in sheets:
+        blit(canvas, cw, ch, x, pad, sheets[name][128], 128, 128)
+        blit(canvas, cw, ch, x + 48, pad + 128 + 16, sheets[name][32], 32, 32)
+        blit(canvas, cw, ch, x, pad + 128 + 16 + 32 + 16,
+             nearest(sheets[name][16], 16, 8), 128, 128)
+        x += 128 + pad
+    write_png(PREVIEW, cw, ch, canvas)
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    do_preview = "--preview" in sys.argv
+    # 允许 python tools/make_icons.py amber 临时切换方案
+    chosen = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in DESIGNS else CHOSEN
+    sheets = {}
+    for name in DESIGNS:
+        buf, n = render_master(DESIGNS[name])
+        sheets[name] = {s: downsample(buf, n, s) for s in (16, 32, 48, 128)}
+        print("rendered", name)
+
+    if do_preview:
+        make_preview(sheets)
+        print(PREVIEW)
+
+    for s in (16, 48, 128):
+        p = os.path.join(OUT_DIR, "icon%d.png" % s)
+        write_png(p, s, s, sheets[chosen][s])
+        print(p, "->", chosen)
+
+
+if __name__ == "__main__":
+    main()

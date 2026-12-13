@@ -1,1 +1,139 @@
-J3VzZSBzdHJpY3QnOwovKiBY5Yqp5omLIMK3IOWPkeW4g+WQjOatpeagoemqjCArIOWVhuW6lyBaSVAg5p6E5bu6L+mqjOivge+8iOmbtuS+nei1lu+8iQogKgogKiDnlKjms5XvvJpub2RlIHRvb2xzL3JlbGVhc2Utc3luYy5qcyBbLS1vdXQgPHppcOi3r+W+hD5dCiAqIOWBmueahOS6i++8mgogKiAgMS4g6K+7IG1hbmlmZXN0Lmpzb24g54mI5pys77ybCiAqICAyLiDmlq3oqIAgQ0hBTkdFTE9HLm1kIOmmluS4quadoeebruWwseaYr+ivpeeJiOacrO+8mwogKiAgMy4g5pat6KiAIFNUT1JFLm1kIOmHjOaJgOaciSB4LWhlbHBlciotdjzniYjmnKw+LnppcCDljIXlkI3kuLLnmoTniYjmnKzkuI4gbWFuaWZlc3Qg5LiA6Ie077ybCiAqICA0LiDmjInku5PlupPml6LlrprmlrnlvI/miZPljIXllYblupcgWklQ77yIbWFuaWZlc3QuanNvbiDlnKjmoLkgKyBzcmMvICsgaWNvbnMv77yJ5Yiw5Li05pe26Lev5b6ECiAqICAgICDvvIjmiJYgLS1vdXQg5oyH5a6a6Lev5b6E77yJ77ybCiAqICA1LiDpqozor4EgWklQ77yabWFuaWZlc3QuanNvbiDlnKjmoLnjgIFtYW5pZmVzdCDlvJXnlKjnmoTlhajpg6jmlofku7bpg73lnKjljIXlhoXjgIHlm77moIflnKjljIXlhoXjgIIKICog5Lu75LiA5ryC56e7IOKGkiDmiZPljbDmmI7noa7ljp/lm6Dlubbku6XpnZ7pm7bnoIHpgIDlh7rjgILkuI3ljYfniYjjgIHkuI3mlLnku7vkvZXmlofku7bvvIjpmaQgLS1vdXQg55qEIFpJUO+8ieOAggogKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBvcyA9IHJlcXVpcmUoJ29zJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHsgZXhlY0ZpbGVTeW5jIH0gPSByZXF1aXJlKCdjaGlsZF9wcm9jZXNzJyk7CgpmdW5jdGlvbiBjaGVja0NoYW5nZWxvZyh0ZXh0LCB2ZXJzaW9uKSB7CiAgY29uc3QgbSA9IHRleHQubWF0Y2goL14jIyB2KFtcZC5dKykvbSk7CiAgaWYgKCFtKSByZXR1cm4gJ0NIQU5HRUxPRy5tZCDmib7kuI3liLDku7vkvZUgIyMgdjzniYjmnKw+IOadoeebric7CiAgaWYgKG1bMV0gIT09IHZlcnNpb24pIHJldHVybiAnQ0hBTkdFTE9HLm1kIOmmluS4quadoeebruaYryB2JyArIG1bMV0gKyAn77yMbWFuaWZlc3Qg54mI5pys5pivICcgKyB2ZXJzaW9uOwogIHJldHVybiBudWxsOwp9CgpmdW5jdGlvbiBjaGVja1N0b3JlKHRleHQsIHZlcnNpb24pIHsKICBjb25zdCBuYW1lcyA9IHRleHQubWF0Y2goL3gtaGVscGVyKD86LXN0b3JlKT8tdltcZC5dK1wuemlwL2cpIHx8IFtdOwogIGlmICghbmFtZXMubGVuZ3RoKSByZXR1cm4gJ1NUT1JFLm1kIOaJvuS4jeWIsOS7u+S9lSB4LWhlbHBlciotdjzniYjmnKw+LnppcCDljIXlkI3kuLInOwogIGNvbnN0IGJhZCA9IG5hbWVzLmZpbHRlcigobikgPT4gIW4uZW5kc1dpdGgoJy12JyArIHZlcnNpb24gKyAnLnppcCcpKTsKICBpZiAoYmFkLmxlbmd0aCkgcmV0dXJuICdTVE9SRS5tZCDljIXlkI3niYjmnKzmvILnp7vvvJonICsgYmFkLmpvaW4oJywgJykgKyAn77yIbWFuaWZlc3Qg54mI5pys5pivICcgKyB2ZXJzaW9uICsgJ++8iSc7CiAgaWYgKCFuYW1lcy5zb21lKChuKSA9PiBuLnN0YXJ0c1dpdGgoJ3gtaGVscGVyLXN0b3JlLScpKSkgcmV0dXJuICdTVE9SRS5tZCDnvLrllYblupfljIXlkI0geC1oZWxwZXItc3RvcmUtdicgKyB2ZXJzaW9uICsgJy56aXAnOwogIHJldHVybiBudWxsOwp9CgpmdW5jdGlvbiBjb2xsZWN0TWFuaWZlc3RSZWZzKG1hbmlmZXN0KSB7CiAgY29uc3QgcmVmcyA9IG5ldyBTZXQoKTsKICBpZiAobWFuaWZlc3QuYmFja2dyb3VuZCAmJiBtYW5pZmVzdC5iYWNrZ3JvdW5kLnNlcnZpY2Vfd29ya2VyKSByZWZzLmFkZChtYW5pZmVzdC5iYWNrZ3JvdW5kLnNlcnZpY2Vfd29ya2VyKTsKICBpZiAobWFuaWZlc3Qub3B0aW9uc19wYWdlKSByZWZzLmFkZChtYW5pZmVzdC5vcHRpb25zX3BhZ2UpOwogIGlmIChtYW5pZmVzdC5hY3Rpb24gJiYgbWFuaWZlc3QuYWN0aW9uLmRlZmF1bHRfcG9wdXApIHJlZnMuYWRkKG1hbmlmZXN0LmFjdGlvbi5kZWZhdWx0X3BvcHVwKTsKICBPYmplY3QudmFsdWVzKG1hbmlmZXN0Lmljb25zIHx8IHt9KS5mb3JFYWNoKChwKSA9PiByZWZzLmFkZChwKSk7CiAgKG1hbmlmZXN0LmNvbnRlbnRfc2NyaXB0cyB8fCBbXSkuZm9yRWFjaCgoY3MpID0+IHsKICAgIChjcy5qcyB8fCBbXSkuZm9yRWFjaCgocCkgPT4gcmVmcy5hZGQocCkpOwogICAgKGNzLmNzcyB8fCBbXSkuZm9yRWFjaCgocCkgPT4gcmVmcy5hZGQocCkpOwogIH0pOwogIChtYW5pZmVzdC53ZWJfYWNjZXNzaWJsZV9yZXNvdXJjZXMgfHwgW10pLmZvckVhY2goKHcpID0+ICh3LnJlc291cmNlcyB8fCBbXSkuZm9yRWFjaCgocCkgPT4gcmVmcy5hZGQocCkpKTsKICByZXR1cm4gWy4uLnJlZnNdOwp9CgpmdW5jdGlvbiBsaXN0UGFja2FnZUZpbGVzKHJvb3QpIHsKICBjb25zdCBmaWxlcyA9IFsnbWFuaWZlc3QuanNvbiddOwogIGNvbnN0IHdhbGsgPSAoZGlyLCByZWwpID0+IHsKICAgIGNvbnN0IGFicyA9IHBhdGguam9pbihyb290LCBkaXIpOwogICAgaWYgKCFmcy5leGlzdHNTeW5jKGFicykpIHJldHVybjsKICAgIGZvciAoY29uc3QgbmFtZSBvZiBmcy5yZWFkZGlyU3luYyhhYnMpLnNvcnQoKSkgewogICAgICBjb25zdCBzdWIgPSBkaXIgPyBkaXIgKyAnLycgKyBuYW1lIDogbmFtZTsKICAgICAgY29uc3QgY2hpbGQgPSBwYXRoLmpvaW4ocm9vdCwgc3ViKTsKICAgICAgaWYgKGZzLnN0YXRTeW5jKGNoaWxkKS5pc0RpcmVjdG9yeSgpKSB3YWxrKHN1YiwgcmVsKTsKICAgICAgZWxzZSBmaWxlcy5wdXNoKHN1Yik7CiAgICB9CiAgfTsKICBmb3IgKGNvbnN0IGRpciBvZiBbJ3NyYycsICdpY29ucyddKSB3YWxrKGRpciwgdHJ1ZSk7CiAgcmV0dXJuIGZpbGVzOwp9CgpmdW5jdGlvbiBidWlsZFppcChyb290LCBvdXRQYXRoKSB7CiAgY29uc3QgZmlsZXMgPSBsaXN0UGFja2FnZUZpbGVzKHJvb3QpOwogIGlmIChmcy5leGlzdHNTeW5jKG91dFBhdGgpKSBmcy51bmxpbmtTeW5jKG91dFBhdGgpOwogIC8vIOS7k+W6k+aXouWumuaWueW8j++8mnppcCAtcu+8jG1hbmlmZXN0Lmpzb24g5Zyo5qC577yM5YW25ZCOIHNyYy8g5LiOIGljb25zLyDlhajpg6jmlofku7bjgIIKICAvLyBXaW5kb3dzL0dpdCBCYXNoIOeOr+Wig+W4uOayoeaciSB6aXAvdW56aXDvvIzmlLnnlKggUHl0aG9uIOagh+WHhuW6k+eUn+aIkOWQjOagt+eahOaJgeW5s+WMheOAggogIHRyeSB7CiAgICBleGVjRmlsZVN5bmMoJ3ppcCcsIFsnLXEnLCBvdXRQYXRoLCAuLi5maWxlc10sIHsgY3dkOiByb290LCBzdGRpbzogJ2lnbm9yZScgfSk7CiAgfSBjYXRjaCAoZSkgewogICAgY29uc3QgcHkgPSBbCiAgICAgICdpbXBvcnQgc3lzLCB6aXBmaWxlJywKICAgICAgJ291dCA9IHN5cy5hcmd2WzFdJywKICAgICAgJ2ZpbGVzID0gc3lzLmFyZ3ZbMjpdJywKICAgICAgJ3dpdGggemlwZmlsZS5aaXBGaWxlKG91dCwgInciLCB6aXBmaWxlLlpJUF9ERUZMQVRFRCkgYXMgejonLAogICAgICAnICAgIGZvciBmIGluIGZpbGVzOiB6LndyaXRlKGYsIGYpJwogICAgXS5qb2luKCdcbicpOwogICAgZXhlY0ZpbGVTeW5jKCdweXRob24nLCBbJy1jJywgcHksIG91dFBhdGgsIC4uLmZpbGVzXSwgeyBjd2Q6IHJvb3QsIHN0ZGlvOiAnaWdub3JlJyB9KTsKICB9CiAgcmV0dXJuIGZpbGVzOwp9CgpmdW5jdGlvbiByZWFkWmlwTmFtZXMoemlwUGF0aCkgewogIHRyeSB7CiAgICBjb25zdCBvdXQgPSBleGVjRmlsZVN5bmMoJ3VuemlwJywgWyctWjEnLCB6aXBQYXRoXSwgeyBlbmNvZGluZzogJ3V0ZjgnLCBzdGRpbzogWydpZ25vcmUnLCAncGlwZScsICdpZ25vcmUnXSB9KTsKICAgIHJldHVybiBvdXQuc3BsaXQoJ1xuJykubWFwKChzKSA9PiBzLnRyaW0oKSkuZmlsdGVyKEJvb2xlYW4pOwogIH0gY2F0Y2ggKGUpIHsKICAgIGNvbnN0IHB5ID0gJ2ltcG9ydCBzeXMsIHppcGZpbGU7IHByaW50KCJcXG4iLmpvaW4oemlwZmlsZS5aaXBGaWxlKHN5cy5hcmd2WzFdKS5uYW1lbGlzdCgpKSknOwogICAgY29uc3Qgb3V0ID0gZXhlY0ZpbGVTeW5jKCdweXRob24nLCBbJy1jJywgcHksIHppcFBhdGhdLCB7IGVuY29kaW5nOiAndXRmOCcsIHN0ZGlvOiBbJ2lnbm9yZScsICdwaXBlJywgJ2lnbm9yZSddIH0pOwogICAgcmV0dXJuIG91dC5zcGxpdCgnXG4nKS5tYXAoKHMpID0+IHMudHJpbSgpKS5maWx0ZXIoQm9vbGVhbik7CiAgfQp9CgpmdW5jdGlvbiB2ZXJpZnlaaXAoemlwUGF0aCwgbWFuaWZlc3QpIHsKICBjb25zdCBlcnJvcnMgPSBbXTsKICBjb25zdCBuYW1lcyA9IHJlYWRaaXBOYW1lcyh6aXBQYXRoKTsKICBpZiAoIW5hbWVzLmluY2x1ZGVzKCdtYW5pZmVzdC5qc29uJykpIGVycm9ycy5wdXNoKCdaSVAg5qC555uu5b2V57y6IG1hbmlmZXN0Lmpzb24nKTsKICBmb3IgKGNvbnN0IHJlZiBvZiBjb2xsZWN0TWFuaWZlc3RSZWZzKG1hbmlmZXN0KSkgewogICAgaWYgKCFuYW1lcy5pbmNsdWRlcyhyZWYpKSBlcnJvcnMucHVzaCgnWklQIOe8uiBtYW5pZmVzdCDlvJXnlKjnmoTmlofku7bvvJonICsgcmVmKTsKICB9CiAgY29uc3QgaWNvbnMgPSBPYmplY3QudmFsdWVzKG1hbmlmZXN0Lmljb25zIHx8IHt9KTsKICBpZiAoIWljb25zLmxlbmd0aCB8fCAhaWNvbnMuc29tZSgocCkgPT4gbmFtZXMuaW5jbHVkZXMocCkpKSBlcnJvcnMucHVzaCgnWklQIOe8uuWbvuagh+aWh+S7ticpOwogIHJldHVybiBlcnJvcnM7Cn0KCmZ1bmN0aW9uIHZlcmlmeShyb290LCBvdXRQYXRoKSB7CiAgY29uc3QgZXJyb3JzID0gW107CiAgY29uc3QgbWFuaWZlc3QgPSBKU09OLnBhcnNlKGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgJ21hbmlmZXN0Lmpzb24nKSwgJ3V0ZjgnKSk7CiAgY29uc3QgdmVyc2lvbiA9IG1hbmlmZXN0LnZlcnNpb247CiAgY29uc3QgZTEgPSBjaGVja0NoYW5nZWxvZyhmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsICdDSEFOR0VMT0cubWQnKSwgJ3V0ZjgnKSwgdmVyc2lvbik7CiAgaWYgKGUxKSBlcnJvcnMucHVzaChlMSk7CiAgY29uc3QgZTIgPSBjaGVja1N0b3JlKGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgJ1NUT1JFLm1kJyksICd1dGY4JyksIHZlcnNpb24pOwogIGlmIChlMikgZXJyb3JzLnB1c2goZTIpOwogIGxldCB6aXBQYXRoID0gb3V0UGF0aCB8fCBudWxsOwogIGlmICghZXJyb3JzLmxlbmd0aCkgewogICAgemlwUGF0aCA9IHppcFBhdGggfHwgcGF0aC5qb2luKG9zLnRtcGRpcigpLCAneC1oZWxwZXItc3RvcmUtdicgKyB2ZXJzaW9uICsgJy12ZXJpZnkuemlwJyk7CiAgICBidWlsZFppcChyb290LCB6aXBQYXRoKTsKICAgIGVycm9ycy5wdXNoKC4uLnZlcmlmeVppcCh6aXBQYXRoLCBtYW5pZmVzdCkpOwogIH0KICByZXR1cm4geyBvazogZXJyb3JzLmxlbmd0aCA9PT0gMCwgZXJyb3JzLCB2ZXJzaW9uLCB6aXBQYXRoIH07Cn0KCmlmIChyZXF1aXJlLm1haW4gPT09IG1vZHVsZSkgewogIGNvbnN0IGFyZ3YgPSBwcm9jZXNzLmFyZ3Yuc2xpY2UoMik7CiAgY29uc3Qgb3V0SWR4ID0gYXJndi5pbmRleE9mKCctLW91dCcpOwogIGNvbnN0IG91dFBhdGggPSBvdXRJZHggPj0gMCA/IHBhdGgucmVzb2x2ZShhcmd2W291dElkeCArIDFdKSA6IG51bGw7CiAgY29uc3Qgcm9vdCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwogIGNvbnN0IHIgPSB2ZXJpZnkocm9vdCwgb3V0UGF0aCk7CiAgaWYgKCFyLm9rKSB7CiAgICBjb25zb2xlLmVycm9yKCdyZWxlYXNlLXN5bmMg5aSx6LSl77yI54mI5pysICcgKyByLnZlcnNpb24gKyAn77yJ77yaJyk7CiAgICByLmVycm9ycy5mb3JFYWNoKChlKSA9PiBjb25zb2xlLmVycm9yKCcgIOKclyAnICsgZSkpOwogICAgcHJvY2Vzcy5leGl0KDEpOwogIH0KICBjb25zb2xlLmxvZygncmVsZWFzZS1zeW5jIOmAmui/h++8mueJiOacrCAnICsgci52ZXJzaW9uICsgJ++8jENIQU5HRUxPRy9TVE9SRSDlkIzmraXvvIxaSVAg5bey5p6E5bu65bm26aqM6K+BIOKGkiAnICsgci56aXBQYXRoKTsKfQoKbW9kdWxlLmV4cG9ydHMgPSB7IGNoZWNrQ2hhbmdlbG9nLCBjaGVja1N0b3JlLCBjb2xsZWN0TWFuaWZlc3RSZWZzLCBsaXN0UGFja2FnZUZpbGVzLCBidWlsZFppcCwgdmVyaWZ5WmlwLCB2ZXJpZnkgfTsK
+'use strict';
+/* X助手 · 发布同步校验 + 商店 ZIP 构建/验证（零依赖）
+ *
+ * 用法：node tools/release-sync.js [--out <zip路径>]
+ * 做的事：
+ *  1. 读 manifest.json 版本；
+ *  2. 断言 CHANGELOG.md 首个条目就是该版本；
+ *  3. 断言 STORE.md 里所有 x-helper*-v<版本>.zip 包名串的版本与 manifest 一致；
+ *  4. 按仓库既定方式打包商店 ZIP（manifest.json 在根 + src/ + icons/）到临时路径
+ *     （或 --out 指定路径）；
+ *  5. 验证 ZIP：manifest.json 在根、manifest 引用的全部文件都在包内、图标在包内。
+ * 任一漂移 → 打印明确原因并以非零码退出。不升版、不改任何文件（除 --out 的 ZIP）。
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+function checkChangelog(text, version) {
+  const m = text.match(/^## v([\d.]+)/m);
+  if (!m) return 'CHANGELOG.md 找不到任何 ## v<版本> 条目';
+  if (m[1] !== version) return 'CHANGELOG.md 首个条目是 v' + m[1] + '，manifest 版本是 ' + version;
+  return null;
+}
+
+function checkStore(text, version) {
+  const names = text.match(/x-helper(?:-store)?-v[\d.]+\.zip/g) || [];
+  if (!names.length) return 'STORE.md 找不到任何 x-helper*-v<版本>.zip 包名串';
+  const bad = names.filter((n) => !n.endsWith('-v' + version + '.zip'));
+  if (bad.length) return 'STORE.md 包名版本漂移：' + bad.join(', ') + '（manifest 版本是 ' + version + '）';
+  if (!names.some((n) => n.startsWith('x-helper-store-'))) return 'STORE.md 缺商店包名 x-helper-store-v' + version + '.zip';
+  return null;
+}
+
+function collectManifestRefs(manifest) {
+  const refs = new Set();
+  if (manifest.background && manifest.background.service_worker) refs.add(manifest.background.service_worker);
+  if (manifest.options_page) refs.add(manifest.options_page);
+  if (manifest.action && manifest.action.default_popup) refs.add(manifest.action.default_popup);
+  Object.values(manifest.icons || {}).forEach((p) => refs.add(p));
+  (manifest.content_scripts || []).forEach((cs) => {
+    (cs.js || []).forEach((p) => refs.add(p));
+    (cs.css || []).forEach((p) => refs.add(p));
+  });
+  (manifest.web_accessible_resources || []).forEach((w) => (w.resources || []).forEach((p) => refs.add(p)));
+  return [...refs];
+}
+
+function listPackageFiles(root) {
+  const files = ['manifest.json'];
+  const walk = (dir, rel) => {
+    const abs = path.join(root, dir);
+    if (!fs.existsSync(abs)) return;
+    for (const name of fs.readdirSync(abs).sort()) {
+      const sub = dir ? dir + '/' + name : name;
+      const child = path.join(root, sub);
+      if (fs.statSync(child).isDirectory()) walk(sub, rel);
+      else files.push(sub);
+    }
+  };
+  for (const dir of ['src', 'icons']) walk(dir, true);
+  return files;
+}
+
+function buildZip(root, outPath) {
+  const files = listPackageFiles(root);
+  if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+  // 仓库既定方式：zip -r，manifest.json 在根，其后 src/ 与 icons/ 全部文件。
+  // Windows/Git Bash 环境常没有 zip/unzip，改用 Python 标准库生成同样的扁平包。
+  try {
+    execFileSync('zip', ['-q', outPath, ...files], { cwd: root, stdio: 'ignore' });
+  } catch (e) {
+    const py = [
+      'import sys, zipfile',
+      'out = sys.argv[1]',
+      'files = sys.argv[2:]',
+      'with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:',
+      '    for f in files: z.write(f, f)'
+    ].join('\n');
+    execFileSync('python', ['-c', py, outPath, ...files], { cwd: root, stdio: 'ignore' });
+  }
+  return files;
+}
+
+function readZipNames(zipPath) {
+  try {
+    const out = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  } catch (e) {
+    const py = 'import sys, zipfile; print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))';
+    const out = execFileSync('python', ['-c', py, zipPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  }
+}
+
+function verifyZip(zipPath, manifest) {
+  const errors = [];
+  const names = readZipNames(zipPath);
+  if (!names.includes('manifest.json')) errors.push('ZIP 根目录缺 manifest.json');
+  for (const ref of collectManifestRefs(manifest)) {
+    if (!names.includes(ref)) errors.push('ZIP 缺 manifest 引用的文件：' + ref);
+  }
+  const icons = Object.values(manifest.icons || {});
+  if (!icons.length || !icons.some((p) => names.includes(p))) errors.push('ZIP 缺图标文件');
+  return errors;
+}
+
+function verify(root, outPath) {
+  const errors = [];
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+  const version = manifest.version;
+  const e1 = checkChangelog(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), version);
+  if (e1) errors.push(e1);
+  const e2 = checkStore(fs.readFileSync(path.join(root, 'STORE.md'), 'utf8'), version);
+  if (e2) errors.push(e2);
+  let zipPath = outPath || null;
+  if (!errors.length) {
+    zipPath = zipPath || path.join(os.tmpdir(), 'x-helper-store-v' + version + '-verify.zip');
+    buildZip(root, zipPath);
+    errors.push(...verifyZip(zipPath, manifest));
+  }
+  return { ok: errors.length === 0, errors, version, zipPath };
+}
+
+if (require.main === module) {
+  const argv = process.argv.slice(2);
+  const outIdx = argv.indexOf('--out');
+  const outPath = outIdx >= 0 ? path.resolve(argv[outIdx + 1]) : null;
+  const root = path.join(__dirname, '..');
+  const r = verify(root, outPath);
+  if (!r.ok) {
+    console.error('release-sync 失败（版本 ' + r.version + '）：');
+    r.errors.forEach((e) => console.error('  ✗ ' + e));
+    process.exit(1);
+  }
+  console.log('release-sync 通过：版本 ' + r.version + '，CHANGELOG/STORE 同步，ZIP 已构建并验证 → ' + r.zipPath);
+}
+
+module.exports = { checkChangelog, checkStore, collectManifestRefs, listPackageFiles, buildZip, verifyZip, verify };

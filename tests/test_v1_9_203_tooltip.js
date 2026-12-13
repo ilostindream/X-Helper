@@ -1,1 +1,56 @@
-LyogdjEuOS4yMDPvvJrkuKTlpIQgdG9vbHRpcCDkuKXmoLzliIblt6UgKyBOIOWkqeaWh+Wtl+minOiJsuOAggogKiAtIOi3neS4i+asoeWPkeaUviDik5gg4oaSIOS8sOeul+S+neaNrueugOihqO+8iHJlbmRlckVzdEJhc2lz77yJCiAqIC0g5pW05pyf6aKE5LywIOKTmCDihpIg5LiJ5q2l566X5byP77yIcmVuZGVyRXN0SW5mb++8ieS/neaMgeS4jeWPmAogKiAtIOOAjE4g5aSp44CN55So6buY6K6k5paH5a2X6Imy77yM5LiN5piv6JOd6Imy6ZO+5o6l6ImyICovCid1c2Ugc3RyaWN0JzsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCB3YiA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy93b3JrYmVuY2guanMnKSwgJ3V0ZjgnKTsKY29uc3QgY3NzID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL3dvcmtiZW5jaC5jc3MnKSwgJ3V0ZjgnKTsKY29uc3QgcGFzcyA9IFtdOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHRyeSB7IGZuKCk7IHBhc3MucHVzaChuYW1lKTsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgZS5tZXNzYWdlKTsgcHJvY2Vzcy5leGl0Q29kZSA9IDE7IH0gfQpjb25zb2xlLmxvZygnPT09IHYxLjkuMjAzIHRvb2x0aXAg5YiG5bel5LiOIE4g5aSp6aKc6ImyID09PScpOwoKLy8g5o+Q5Y+WIGN5Y2xlSHRtbCDljLrlnZfvvIjot53kuIvmrKHlj5HmlL7pgqPooYzvvIkKY29uc3QgY3ljQXQgPSB3Yi5pbmRleE9mKCInPGRpdiBjbGFzcz1cInh3Yi1jeWNsZVwiIik7CmNvbnN0IGN5Y1NlZyA9IHdiLnNsaWNlKGN5Y0F0LCBjeWNBdCArIDcwMCk7Cgp0KCfot53kuIvmrKHlj5HmlL4g4pOYIOeUqCByZW5kZXJFc3RCYXNpc++8iOS8sOeul+S+neaNru+8ie+8jOS4jeWGjeeUqOS4ieatpeeul+W8jycsICgpID0+IHsKICBhc3NlcnQub2soY3ljU2VnLmluY2x1ZGVzKCdyZW5kZXJFc3RCYXNpcygpJyksICfot53kuIvmrKHlj5HmlL7nlKjnroDooagnKTsKICBhc3NlcnQub2soIWN5Y1NlZy5pbmNsdWRlcygncmVuZGVyRXN0SW5mbygpJyksICfot53kuIvmrKHlj5HmlL7kuI3lho3mjIflkJHkuInmraXnrpflvI8nKTsKfSk7Cgp0KCflm77kvovjgIzmlbTmnJ/pooTkvLAg4pOY44CN5LuN55SoIHJlbmRlckVzdEluZm8g5LiJ5q2l566X5byP77yI5pyq5pS577yJJywgKCkgPT4gewogIGNvbnN0IGxlZ2VuZEF0ID0gd2IuaW5kZXhPZigiJzxkaXYgY2xhc3M9XCJ4d2ItYmFybGVnZW5kXCIiKTsKICBjb25zdCBsZWdlbmRTZWcgPSB3Yi5zbGljZShsZWdlbmRBdCwgbGVnZW5kQXQgKyA1MDApOwogIGFzc2VydC5vayhsZWdlbmRTZWcuaW5jbHVkZXMoJ3JlbmRlckVzdEluZm8oKScpLCAn5pW05pyf6aKE5Lyw5L+d55WZ5LiJ5q2l566X5byPJyk7CiAgYXNzZXJ0Lm9rKCFsZWdlbmRTZWcuaW5jbHVkZXMoJ3JlbmRlckVzdEJhc2lzKCknKSwgJ+aVtOacn+mihOS8sOacquaNouaIkOeugOihqCcpOwp9KTsKCnQoJ3JlbmRlckVzdEJhc2lzIOmAkOihjOWvuem9kOWPguiAg++8mjYg5Liq5a2X5q61ICsg5bqV6YOo6K+05piOJywgKCkgPT4gewogIGNvbnN0IGF0ID0gd2IuaW5kZXhPZignZnVuY3Rpb24gcmVuZGVyRXN0QmFzaXMoKScpOwogIGNvbnN0IGVuZCA9IHdiLmluZGV4T2YoJ2Z1bmN0aW9uIHJlbmRlckVzdEluZm8oKScsIGF0KTsKICBjb25zdCBzZWcgPSB3Yi5zbGljZShhdCwgZW5kKTsKICBbJ+S8sOeul+S+neaNricsICfkuIvmrKHlj5HmlL7lr7nlupQnLCAn5pys5pyf6JOdVuabneWFiScsICfmr4/ljYPmrKHorqTor4Hmm53lhYknLCAn5Y2V5Lu35Yy66Ze0JywgJ+agoeWHhuS+neaNricsICfmlbDmja7miKroh7MnLCAn5Lyw566X5LuF5L6b5Y+C6ICD77yM5LulIFgg5a6e6ZmF5Y+R5pS+5Li65YeGJ10KICAgIC5mb3JFYWNoKChrKSA9PiBhc3NlcnQub2soc2VnLmluY2x1ZGVzKGspLCAn5ZCrICcgKyBrKSk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygneHdiLXRpcC10dCcpICYmIHNlZy5pbmNsdWRlcygneHdiLXRpcC10cicpICYmIHNlZy5pbmNsdWRlcygneHdiLXRpcC10bicpLCAn5qCH6aKYL+ihjC/or7TmmI7kuInmrrXnu5PmnoQnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCdjbGFzcz0iaGwiJyksICfok51W5pud5YWJ5LiO5Y2V5Lu355SoIGhsIOmrmOS6ricpOwp9KTsKCnQoJ3JlbmRlckVzdEluZm8g5LiJ5q2l566X5byP5LuN5Zyo77yI5YWs5byPICsg4pGg4pGh4pGi77yJJywgKCkgPT4gewogIGNvbnN0IGF0ID0gd2IuaW5kZXhPZignZnVuY3Rpb24gcmVuZGVyRXN0SW5mbygpJyk7CiAgY29uc3Qgc2VnID0gd2Iuc2xpY2UoYXQsIGF0ICsgNDAwMCk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmNsdWRlcygn5LiL5qyh5pS255uK5piv5oCO5LmI5Lyw5Ye65p2l55qEJyksICfmoIfpopgnKTsKICBhc3NlcnQub2soc2VnLmluY2x1ZGVzKCd4d2ItY2FsYy1mJykgJiYgc2VnLmluY2x1ZGVzKCd4d2ItY2FsYy1yJyksICfnrpflvI/moLflvI8nKTsKfSk7Cgp0KCfjgIxOIOWkqeOAjeeUqCB2YXIoLS1mZynvvIjmtYXoibLpu5Ev5rex6Imy55m977yJ77yM5LiN5piv6JOd6ImyICMxZDliZjAnLCAoKSA9PiB7CiAgY29uc3QgbSA9IGNzcy5tYXRjaCgvXC54d2ItY3ljLXJvdyBiXHtjb2xvcjooW159XSspXH0vKTsKICBhc3NlcnQub2sobSwgJ+WtmOWcqCAueHdiLWN5Yy1yb3cgYiDop4TliJknKTsKICBhc3NlcnQub2sobVsxXS5pbmNsdWRlcygndmFyKC0tZmcpJyksICfnlKjpu5jorqTmloflrZfoibInKTsKICBhc3NlcnQub2soIW1bMV0uaW5jbHVkZXMoJyMxZDliZjAnKSwgJ+S4jeaYr+iTneiJsicpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09PSB2MS45LjIwMyB0b29sdGlwIOS4k+mhue+8micgKyBwYXNzLmxlbmd0aCArICcg6YCa6L+HIC8gMCDlpLHotKUgPT09Jyk7Cg==
+/* v1.9.203：两处 tooltip 严格分工 + N 天文字颜色。
+ * - 距下次发放 ⓘ → 估算依据简表（renderEstBasis）
+ * - 整期预估 ⓘ → 三步算式（renderEstInfo）保持不变
+ * - 「N 天」用默认文字色，不是蓝色链接色 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const wb = fs.readFileSync(path.join(ROOT, 'src/workbench.js'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'src/workbench.css'), 'utf8');
+const pass = [];
+function t(name, fn) { try { fn(); pass.push(name); console.log('  ✓ ' + name); } catch (e) { console.log('  ✗ ' + name + ' — ' + e.message); process.exitCode = 1; } }
+console.log('=== v1.9.203 tooltip 分工与 N 天颜色 ===');
+
+// 提取 cycleHtml 区块（距下次发放那行）
+const cycAt = wb.indexOf("'<div class=\"xwb-cycle\"");
+const cycSeg = wb.slice(cycAt, cycAt + 700);
+
+t('距下次发放 ⓘ 用 renderEstBasis（估算依据），不再用三步算式', () => {
+  assert.ok(cycSeg.includes('renderEstBasis()'), '距下次发放用简表');
+  assert.ok(!cycSeg.includes('renderEstInfo()'), '距下次发放不再指向三步算式');
+});
+
+t('图例「整期预估 ⓘ」仍用 renderEstInfo 三步算式（未改）', () => {
+  const legendAt = wb.indexOf("'<div class=\"xwb-barlegend\"");
+  const legendSeg = wb.slice(legendAt, legendAt + 500);
+  assert.ok(legendSeg.includes('renderEstInfo()'), '整期预估保留三步算式');
+  assert.ok(!legendSeg.includes('renderEstBasis()'), '整期预估未换成简表');
+});
+
+t('renderEstBasis 逐行对齐参考：6 个字段 + 底部说明', () => {
+  const at = wb.indexOf('function renderEstBasis()');
+  const end = wb.indexOf('function renderEstInfo()', at);
+  const seg = wb.slice(at, end);
+  ['估算依据', '下次发放对应', '本期蓝V曝光', '每千次认证曝光', '单价区间', '校准依据', '数据截至', '估算仅供参考，以 X 实际发放为准']
+    .forEach((k) => assert.ok(seg.includes(k), '含 ' + k));
+  assert.ok(seg.includes('xwb-tip-tt') && seg.includes('xwb-tip-tr') && seg.includes('xwb-tip-tn'), '标题/行/说明三段结构');
+  assert.ok(seg.includes('class="hl"'), '蓝V曝光与单价用 hl 高亮');
+});
+
+t('renderEstInfo 三步算式仍在（公式 + ①②③）', () => {
+  const at = wb.indexOf('function renderEstInfo()');
+  const seg = wb.slice(at, at + 4000);
+  assert.ok(seg.includes('下次收益是怎么估出来的'), '标题');
+  assert.ok(seg.includes('xwb-calc-f') && seg.includes('xwb-calc-r'), '算式样式');
+});
+
+t('「N 天」用 var(--fg)（浅色黑/深色白），不是蓝色 #1d9bf0', () => {
+  const m = css.match(/\.xwb-cyc-row b\{color:([^}]+)\}/);
+  assert.ok(m, '存在 .xwb-cyc-row b 规则');
+  assert.ok(m[1].includes('var(--fg)'), '用默认文字色');
+  assert.ok(!m[1].includes('#1d9bf0'), '不是蓝色');
+});
+
+console.log('\n=== v1.9.203 tooltip 专项：' + pass.length + ' 通过 / 0 失败 ===');

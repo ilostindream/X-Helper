@@ -1,1 +1,30 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjEyMiDlm57lvZLvvJrorr7nva7pobXliIbnu4TmlLnlkI3vvIhTdG9uZSDlrprvvIkKICog44CM57+76K+R44CN4oaS44CM5o6o5paH57+76K+R44CN44CB44CM5pWw5o2u44CN4oaS44CM5pWw5o2u566h55CG44CN77ya5L6n5qCP44CB57uE5qCH6aKYIGgy44CBb3B0aW9ucy5qcwogKiBHUk9VUF9OQU1FUyDkuInlpITlv4XpobvlkIzlkI3lkIzluo/vvIzml6flkI3kuI3lvpflnKjkvqfmoI8v5qCH6aKY5aSN546w44CCICovCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgQ1VSX1ZFUiA9IEpTT04ucGFyc2UocmVxdWlyZSgnZnMnKS5yZWFkRmlsZVN5bmMocmVxdWlyZSgncGF0aCcpLmpvaW4oX19kaXJuYW1lLCAnLi4nLCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKS52ZXJzaW9uOyAvLyDlvZPliY3niYjmnKzliqjmgIHor7sgbWFuaWZlc3TvvIzljYfniYjkuI3mlLnmtYvor5UKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCBSID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gdChuYW1lLCBmbikgeyB0cnkgeyBmbigpOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyBwYXNzKys7IH0gY2F0Y2ggKGUpIHsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDihpIgJyArIGUubWVzc2FnZSk7IGZhaWwrKzsgfSB9CmZ1bmN0aW9uIG9rKGMsIG0pIHsgaWYgKCFjKSB0aHJvdyBuZXcgRXJyb3IobSB8fCAnYXNzZXJ0Jyk7IH0KCmNvbnNvbGUubG9nKCd2MS45LjEyMiDliIbnu4TmlLnlkI0nKTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShSKCdtYW5pZmVzdC5qc29uJykpOwp0KCdtYW5pZmVzdCDniYjmnKwgMS45LjEyMicsICgpID0+IG9rKG1mLnZlcnNpb24gPT09IENVUl9WRVIsIG1mLnZlcnNpb24pKTsKdCgncG9wdXAg54mI5pysJywgKCkgPT4gb2soUignc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIENVUl9WRVIgKyAiJyIpKSk7CnQoJ1JFQURNRSDniYjmnKwnLCAoKSA9PiBvayhSKCdSRUFETUUubWQnKS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyBDVVJfVkVSICsgJyoqJykpKTsKdCgnU1RPUkUg5YyF5ZCNJywgKCkgPT4gb2soUignU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItdicgKyBDVVJfVkVSICsgJy56aXAnKSkpOwp0KCdDSEFOR0VMT0cgdjEuOS4xMjIg5ZyoIHYxLjkuMTIxIOS5i+WJjScsICgpID0+IHsgY29uc3QgYyA9IFIoJ0NIQU5HRUxPRy5tZCcpOyBvayhjLmluZGV4T2YoJyMjIHYnICsgQ1VSX1ZFUikgPj0gMCAmJiBjLmluZGV4T2YoJyMjIHYxLjkuMTIyJykgPCBjLmluZGV4T2YoJyMjIHYxLjkuMTIxJykpOyB9KTsKCmNvbnN0IGh0bWwgPSBSKCdzcmMvb3B0aW9ucy5odG1sJyk7CnQoJ+S+p+agj+aWsOWQjScsICgpID0+IG9rKGh0bWwuaW5jbHVkZXMoJz7mjqjmlofnv7vor5E8L2E+JykgJiYgaHRtbC5pbmNsdWRlcygnPuaVsOaNrueuoeeQhjwvYT4nKSkpOwp0KCfnu4TmoIfpopjmlrDlkI0nLCAoKSA9PiBvayhodG1sLmluY2x1ZGVzKCc8aDI+5o6o5paH57+76K+RPC9oMj4nKSAmJiBodG1sLmluY2x1ZGVzKCc8aDI+5pWw5o2u566h55CGPC9oMj4nKSkpOwp0KCfkvqfmoI8v5qCH6aKY5pen5ZCN5bey5raI5aSxJywgKCkgPT4gb2soIWh0bWwuaW5jbHVkZXMoJz7nv7vor5E8L2E+JykgJiYgIWh0bWwuaW5jbHVkZXMoJz7mlbDmja48L2E+JykgJiYgIWh0bWwuaW5jbHVkZXMoJzxoMj7nv7vor5E8L2gyPicpICYmICFodG1sLmluY2x1ZGVzKCc8aDI+5pWw5o2uPC9oMj4nKSkpOwp0KCdHUk9VUF9OQU1FUyDlkIzmraXmlrDlkI0nLCAoKSA9PiBvayhSKCdzcmMvb3B0aW9ucy5qcycpLmluY2x1ZGVzKCIn5o6o5paH57+76K+RJywgJ+aVsOaNrueuoeeQhicsICflhbbku5borr7nva4nLCAn5Yib5L2c6ICF5pS255uKJywgJ+azqOWGjOiuuOWPrycsICflhbPkuo4nIikpKTsKCmNvbnNvbGUubG9nKCdcbue7k+aenDogJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+'use strict';
+/* v1.9.122 回归：设置页分组改名（Stone 定）
+ * 「翻译」→「推文翻译」、「数据」→「数据管理」：侧栏、组标题 h2、options.js
+ * GROUP_NAMES 三处必须同名同序，旧名不得在侧栏/标题复现。 */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
+
+console.log('v1.9.122 分组改名');
+
+const mf = JSON.parse(R('manifest.json'));
+t('manifest 版本 1.9.122', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.122 在 v1.9.121 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.122') < c.indexOf('## v1.9.121')); });
+
+const html = R('src/options.html');
+t('侧栏新名', () => ok(html.includes('>推文翻译</a>') && html.includes('>数据管理</a>')));
+t('组标题新名', () => ok(html.includes('<h2>推文翻译</h2>') && html.includes('<h2>数据管理</h2>')));
+t('侧栏/标题旧名已消失', () => ok(!html.includes('>翻译</a>') && !html.includes('>数据</a>') && !html.includes('<h2>翻译</h2>') && !html.includes('<h2>数据</h2>')));
+t('GROUP_NAMES 同步新名', () => ok(R('src/options.js').includes("'推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'")));
+
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

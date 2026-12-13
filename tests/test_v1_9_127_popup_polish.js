@@ -1,1 +1,49 @@
-Ly8gdjEuOS4xMjcg5Zue5b2S77ya5by556qX56ys5LqM6L2u5omT56Oo77yI5oyJIGltcGVjY2FibGUgY3JpdGlxdWUgKyBWZXJjZWwgV2ViIEludGVyZmFjZSBHdWlkZWxpbmVzIOWkjeWuoe+8iQovLyDpkonkvY/vvJrml6fkuLvpopjoibLmuIXpm7bjgIHmrKHnuqfmloflrZflr7nmr5TluqbjgIHlhajlsYDnhKbngrnnjq/jgIHlh4/liqjmlYjjgIHmt7HoibIgY29sb3Itc2NoZW1l44CB6Ze06Led5a+56b2Q44CCCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7Ci8vIOacrOWcsCBXaW5kb3dzIOajgOWHuu+8iGNvcmUuYXV0b2NybGY9dHJ1Ze+8ieS8muaKiuaWh+S7tui9rOaIkCBDUkxG77yM5a2Q5Liy5pat6KiA5LiA5b6L5YWI5b2S5LiA5oiQIExGCmNvbnN0IGNzcyA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9wb3B1cC5jc3MnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBodG1sID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL3BvcHVwLmh0bWwnKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwoKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gdChuYW1lLCBmbikgewogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAgb2sgICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAgRkFJTCAnICsgbmFtZSArICcgOjogJyArIGUubWVzc2FnZSk7IH0KfQoKY29uc29sZS5sb2coJ1xuPT0g5by556qX5omT56Oo5LiN5Y+Y6YePID09Jyk7CnQoJ+aXp+ajleapmeS4u+mimOiJsiAjYmY1YTJhIOWcqOW8ueeql+agt+W8j+S4jue7k+aehOS4rea4hembticsICgpID0+IHsKICBhc3NlcnQub2soIWNzcy5pbmNsdWRlcygnI2JmNWEyYScpLCAncG9wdXAuY3NzIOi/mOacieaXp+iJsicpOwogIGFzc2VydC5vayghaHRtbC5pbmNsdWRlcygnI2JmNWEyYScpLCAncG9wdXAuaHRtbCDov5jmnInml6foibInKTsKICBhc3NlcnQub2soIWNzcy5pbmNsdWRlcygnODYsNjAsMzQnKSwgJ3BvcHVwLmNzcyDov5jmnInmo5XoibLovrnmoYYnKTsKICBhc3NlcnQub2soIWNzcy5pbmNsdWRlcygnI2ZhZjdmMScpICYmICFjc3MuaW5jbHVkZXMoJyNmZmZjZjYnKSwgJ+i/mOacieexs+iJsuW6lScpOwp9KTsKdCgn5qyh57qn5bCP5a2X55SoICM1MzY0NzHvvIjlr7nmr5TluqYg4omINS43OjHvvInvvIzkuI3lho3nlKggIzhiOThhNSDlgZrmtYXoibLmraPmlofngbAnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLmluZm8gc3BhbiB7IGZvbnQtc2l6ZTogMTFweDsgY29sb3I6ICM1MzY0NzE7IH0nKSwgJ2luZm8g5qyh57qn5a2X5pyq5Yqg5rexJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLmhkIC50dCBzcGFuIHtcbiAgZGlzcGxheTogYmxvY2s7XG4gIGZvbnQtc2l6ZTogMTFweDtcbiAgY29sb3I6ICM1MzY0NzE7JyksICflpLTpg6jlia/moIfpopjmnKrliqDmt7EnKTsKfSk7CnQoJ+WFqOWxgOeEpueCueeOr++8mjpmb2N1cy12aXNpYmxlICsg5byA5YWz54Sm54K5546vJywgKCkgPT4gewogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJzpmb2N1cy12aXNpYmxlIHsgb3V0bGluZTogMnB4IHNvbGlkICMxZDliZjA7JyksICfnvLrlhajlsYDnhKbngrnnjq8nKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcuc3cgaW5wdXQ6Zm9jdXMtdmlzaWJsZSArIGknKSwgJ+W8gOWFs+e8uueEpueCueeOrycpOwp9KTsKdCgn5YeP5Yqo5pWI5LiO54K55oyJ5LyY5YyW6b2Q5aSHJywgKCkgPT4gewogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ0BtZWRpYSAocHJlZmVycy1yZWR1Y2VkLW1vdGlvbjogcmVkdWNlKScpLCAn57y65YeP5Yqo5pWIJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLXdlYmtpdC10YXAtaGlnaGxpZ2h0LWNvbG9yOiB0cmFuc3BhcmVudCcpLCAn57y654K55oyJ6auY5Lqu5aSE55CGJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygndG91Y2gtYWN0aW9uOiBtYW5pcHVsYXRpb24nKSwgJ+e8uiB0b3VjaC1hY3Rpb24nKTsKfSk7CnQoJ+a3seiJsuS4u+mimCBjb2xvci1zY2hlbWUg5LiO6YCJ5Yy6L+WFieagh+edgOiJsicsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdjb2xvci1zY2hlbWU6IGRhcmsnKSwgJ+e8uiBjb2xvci1zY2hlbWUnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCc6OnNlbGVjdGlvbiB7IGJhY2tncm91bmQ6IHJnYmEoMjksMTU1LDI0MCwuMjUpOyB9JyksICfnvLrpgInljLroibInKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdjYXJldC1jb2xvcjogIzFkOWJmMCcpLCAn57y65YWJ5qCH6ImyJyk7Cn0pOwp0KCfpl7Tot53lr7npvZDvvJrooYzlhoXovrnot50gMTRweOOAgeWIhuWMuuagh+etviAyNHB4IOWGhee8qScsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdwYWRkaW5nOiAxMHB4IDE0cHg7JyksICfooYzlhoXovrnot53mnKrnu5/kuIAnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcuc2VjLXQge1xuICBwYWRkaW5nOiAxNHB4IDI0cHggNHB4OycpLCAn5YiG5Yy65qCH562+5pyq5a+56b2QJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xu57uT5p6c77yaJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+// v1.9.127 回归：弹窗第二轮打磨（按 impeccable critique + Vercel Web Interface Guidelines 复审）
+// 钉住：旧主题色清零、次级文字对比度、全局焦点环、减动效、深色 color-scheme、间距对齐。
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+// 本地 Windows 检出（core.autocrlf=true）会把文件转成 CRLF，子串断言一律先归一成 LF
+const css = fs.readFileSync(path.join(ROOT, 'src/popup.css'), 'utf8').replace(/\r\n/g, '\n');
+const html = fs.readFileSync(path.join(ROOT, 'src/popup.html'), 'utf8').replace(/\r\n/g, '\n');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+
+console.log('\n== 弹窗打磨不变量 ==');
+t('旧棕橙主题色 #bf5a2a 在弹窗样式与结构中清零', () => {
+  assert.ok(!css.includes('#bf5a2a'), 'popup.css 还有旧色');
+  assert.ok(!html.includes('#bf5a2a'), 'popup.html 还有旧色');
+  assert.ok(!css.includes('86,60,34'), 'popup.css 还有棕色边框');
+  assert.ok(!css.includes('#faf7f1') && !css.includes('#fffcf6'), '还有米色底');
+});
+t('次级小字用 #536471（对比度 ≈5.7:1），不再用 #8b98a5 做浅色正文灰', () => {
+  assert.ok(css.includes('.info span { font-size: 11px; color: #536471; }'), 'info 次级字未加深');
+  assert.ok(css.includes('.hd .tt span {\n  display: block;\n  font-size: 11px;\n  color: #536471;'), '头部副标题未加深');
+});
+t('全局焦点环：:focus-visible + 开关焦点环', () => {
+  assert.ok(css.includes(':focus-visible { outline: 2px solid #1d9bf0;'), '缺全局焦点环');
+  assert.ok(css.includes('.sw input:focus-visible + i'), '开关缺焦点环');
+});
+t('减动效与点按优化齐备', () => {
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), '缺减动效');
+  assert.ok(css.includes('-webkit-tap-highlight-color: transparent'), '缺点按高亮处理');
+  assert.ok(css.includes('touch-action: manipulation'), '缺 touch-action');
+});
+t('深色主题 color-scheme 与选区/光标着色', () => {
+  assert.ok(css.includes('color-scheme: dark'), '缺 color-scheme');
+  assert.ok(css.includes('::selection { background: rgba(29,155,240,.25); }'), '缺选区色');
+  assert.ok(css.includes('caret-color: #1d9bf0'), '缺光标色');
+});
+t('间距对齐：行内边距 14px、分区标签 24px 内缩', () => {
+  assert.ok(css.includes('padding: 10px 14px;'), '行内边距未统一');
+  assert.ok(css.includes('.sec-t {\n  padding: 14px 24px 4px;'), '分区标签未对齐');
+});
+
+console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

@@ -1,1 +1,154 @@
-LyogdjEuOS41OCDlm57lvZLmtYvor5XvvJpwcm9maWxlIOmhtSBiaW8g57+76K+RCiAqICDpnIDmsYLvvJrkuKrkurogcHJvZmlsZSDpobUgYmlv77yIZGF0YS10ZXN0aWQ9IlVzZXJEZXNjcmlwdGlvbiLvvInkuIvliqDjgIzwn4yQIOivkeOAjeaMiemSru+8jAogKiAgICAgICAg5aSN55So5o6o5paH57+76K+R55qE5byV5pOOIC8g57yT5a2YIC8g6K+R5paH5Z2X77yM5LiN6YeN5aSN6YCg6L2u5a2Q44CCCiAqICDopobnm5bvvJpiaW8g5oyC6L295LiO5YiH5o2i55So5oi36YeN5bu644CB57yT5a2YIGtleeOAgWRvVHJhbnNsYXRlIOmHjeaehO+8iF9feGFtR2V0VGV4dCDop6PogKbvvInjgIEKICogICAgICAgIGJpb0hhbmRsZSDot6/lvoTliKTlrprvvIjnnJ/miafooYzvvInjgIFzY2FuIOaOpeWFpeOAgeeJiOacrOWQjOatpeOAggogKiAg6LeR5rOV77yabm9kZSB0ZXN0cy90ZXN0X3YxXzlfNTguanMKICovCid1c2Ugc3RyaWN0JzsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3Qgdm0gPSByZXF1aXJlKCd2bScpOwoKY29uc3Qgcm9vdCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKCmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCB0ciA9IHJlYWQoJ3NyYy90cmFuc2xhdGUuanMnKTsKY29uc3QgUkVBRE1FID0gcmVhZCgnUkVBRE1FLm1kJyk7CmNvbnN0IENIQU5HRUxPRyA9IHJlYWQoJ0NIQU5HRUxPRy5tZCcpOwpjb25zdCBTVE9SRSA9IHJlYWQoJ1NUT1JFLm1kJyk7CmNvbnN0IHBvcHVwSnMgPSByZWFkKCdzcmMvcG9wdXAuanMnKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IHF1ZXVlID0gW107CmxldCBydW5uaW5nID0gZmFsc2U7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsgcXVldWUucHVzaChbbmFtZSwgZm5dKTsgaWYgKCFydW5uaW5nKSB7IHJ1bm5pbmcgPSB0cnVlOyBydW5RdWV1ZSgpOyB9IH0KZnVuY3Rpb24gcnVuUXVldWUoKSB7CiAgaWYgKCFxdWV1ZS5sZW5ndGgpIHsKICAgIGNvbnNvbGUubG9nKCdcbuWQiOiuoe+8micgKyBwYXNzICsgJyDpgJrov4fvvIwnICsgZmFpbCArICcg5aSx6LSlJyk7CiAgICBpZiAoZmFpbCkgcHJvY2Vzcy5leGl0Q29kZSA9IDE7CiAgICByZXR1cm47CiAgfQogIGNvbnN0IFtuYW1lLCBmbl0gPSBxdWV1ZS5zaGlmdCgpOwogIFByb21pc2UucmVzb2x2ZSgpLnRoZW4oZm4pLnRoZW4oCiAgICAoKSA9PiB7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfSwKICAgIChlKSA9PiB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJ1xuICAgICcgKyAoZSAmJiBlLm1lc3NhZ2UgPyBlLm1lc3NhZ2UgOiBlKSk7IH0KICApLnRoZW4ocnVuUXVldWUpOwp9CgovKiAtLS0tLS0tLS0tIOKRoCBiaW8g5oyC6L295Z2XIC0tLS0tLS0tLS0gKi8KCnQoJ2JpbyDmjILovb3lnZfpvZDlhajvvJpVc2VyRGVzY3JpcHRpb24g5a6a5L2NICsgZW5zdXJlQmlvV3JhcCArIGJpb0hhbmRsZSArIGJpb1RleHRPZicsICgpID0+IHsKICBmb3IgKGNvbnN0IGsgb2YgWydmdW5jdGlvbiBlbnN1cmVCaW9XcmFwKCknLCAnZnVuY3Rpb24gYmlvSGFuZGxlKCknLCAnZnVuY3Rpb24gYmlvVGV4dE9mKCcsCiAgICAnZGF0YS10ZXN0aWQ9IlVzZXJEZXNjcmlwdGlvbiInXSkgewogICAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoaykgPj0gMCwgJ+e8uu+8micgKyBrKTsKICB9Cn0pOwoKdCgnYmlvIOe8k+WtmCBrZXkg5Li6IGJpbzo8aGFuZGxlPu+8jOivkeaWh+Wdl+W4piBkYXRhLXRyLXR5cGU9ImJpbyInLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoIidiaW86JyArIGhhbmRsZSIpID49IDAsICfnvJPlrZgga2V5IOe8uiBiaW86IOWJjee8gCcpOwogIGFzc2VydC5vayh0ci5pbmRleE9mKCdkYXRhLXRyLXR5cGUnLCApID49IDAsICfnvLogYmlvIOexu+Wei+agh+iusCcpOwogIGFzc2VydC5vayh0ci5pbmRleE9mKCJzZXRBdHRyaWJ1dGUoJ2RhdGEtdHItdHlwZScsICdiaW8nKSIpID49IDApOwp9KTsKCnQoJ+WIh+aNoueUqOaIt+iHquWKqOmHjeW7uu+8mmRhdGEtdHItaWQg5a+55LiN5LiK5bCxIHJlbW92ZScsICgpID0+IHsKICBjb25zdCBzZWcgPSB0ci5zbGljZSh0ci5pbmRleE9mKCdmdW5jdGlvbiBlbnN1cmVCaW9XcmFwKCknKSwgdHIuaW5kZXhPZignLyogLS0tLS0tLS0tLSDmiavmj4/lvqrnjq8nKSk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmRleE9mKCJleGlzdGluZy5nZXRBdHRyaWJ1dGUoJ2RhdGEtdHItaWQnKSA9PT0gaWQiKSA+PSAwLCAn57y6IGlkIOagoemqjCcpOwogIGFzc2VydC5vayhzZWcuaW5kZXhPZignZXhpc3RpbmcucmVtb3ZlKCknKSA+PSAwLCAn57y66YeN5bu6Jyk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmRleE9mKCJuZXh0RWxlbWVudFNpYmxpbmciKSA+PSAwLCAnYmlvIOWdl+W6lOaMguWcqCBiaW8g5YWD57Sg5ZCO6Z2iJyk7Cn0pOwoKdCgn5pegIGJpbyDnmoQgcHJvZmlsZSDmuIXmjonmrovnlZkgYmlvIOWdlycsICgpID0+IHsKICBjb25zdCBzZWcgPSB0ci5zbGljZSh0ci5pbmRleE9mKCdmdW5jdGlvbiBlbnN1cmVCaW9XcmFwKCknKSwgdHIuaW5kZXhPZignLyogLS0tLS0tLS0tLSDmiavmj4/lvqrnjq8nKSk7CiAgYXNzZXJ0Lm9rKHNlZy5pbmRleE9mKCJkYXRhLXRyLXR5cGU9XCJiaW9cIiciKSA+PSAwIHx8IHNlZy5pbmRleE9mKCJkYXRhLXRyLXR5cGU9J2JpbyciKSA+PSAwIHx8CiAgICAvcXVlcnlTZWxlY3RvclwoJ1wueGFtLXRyLXdyYXBcW2RhdGEtdHItdHlwZT0iYmlvIlxdJ1wpLy50ZXN0KHNlZyksICfnvLrmrovnlZnmuIXnkIYnKTsKICBhc3NlcnQub2soc2VnLmluZGV4T2YoJ2lmICghZWwpJykgPj0gMCwgJ+e8uuaXoCBiaW8g5YiG5pSvJyk7Cn0pOwoKdCgnYmlvIOmihOWIpOeUqCB0ZXh0Q29udGVudO+8iOmbtiByZWZsb3fvvInvvIzngrnlh7vml7bmiY3or7sgaW5uZXJUZXh0JywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHRyLnNsaWNlKHRyLmluZGV4T2YoJ2Z1bmN0aW9uIGVuc3VyZUJpb1dyYXAoKScpLCB0ci5pbmRleE9mKCcvKiAtLS0tLS0tLS0tIOaJq+aPj+W+queOrycpKTsKICBhc3NlcnQub2soc2VnLmluZGV4T2YoJ2VsLnRleHRDb250ZW50JykgPj0gMCwgJ+aMgui9vemihOWIpOacqueUqCB0ZXh0Q29udGVudCcpOwogIGNvbnN0IHRzZWcgPSB0ci5zbGljZSh0ci5pbmRleE9mKCdmdW5jdGlvbiBiaW9UZXh0T2YoJyksIHRyLmluZGV4T2YoJ2Z1bmN0aW9uIGVuc3VyZUJpb1dyYXAoKScpKTsKICBhc3NlcnQub2sodHNlZy5pbmRleE9mKCdpbm5lclRleHQnKSA+PSAwLCAnYmlvVGV4dE9mIOW6lOivuyBpbm5lclRleHQnKTsKfSk7CgovKiAtLS0tLS0tLS0tIOKRoSBiaW9IYW5kbGUg6Lev5b6E5Yik5a6a77yI55yf5omn6KGM77yJIC0tLS0tLS0tLS0gKi8KCmNvbnN0IHNlZ1N0YXJ0ID0gdHIuaW5kZXhPZignZnVuY3Rpb24gYmlvSGFuZGxlKCknKTsKY29uc3Qgc2VnRW5kID0gdHIuaW5kZXhPZignZnVuY3Rpb24gYmlvVGV4dE9mKCcpOwpjb25zdCBjdHggPSB7IGxvY2F0aW9uOiB7IHBhdGhuYW1lOiAnLycgfSB9Owp2bS5jcmVhdGVDb250ZXh0KGN0eCk7CnZtLnJ1bkluQ29udGV4dCh0ci5zbGljZShzZWdTdGFydCwgc2VnRW5kKSArICdcbjtnbG9iYWxUaGlzLl9fYmggPSBiaW9IYW5kbGU7JywgY3R4KTsKCnQoJ2Jpb0hhbmRsZe+8muato+W4uOeUqOaIt+mhtei/lOWbniBoYW5kbGUnLCAoKSA9PiB7CiAgY3R4LmxvY2F0aW9uLnBhdGhuYW1lID0gJy92aWV3c29sZic7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGN0eC5fX2JoKCksICd2aWV3c29sZicpOwogIGN0eC5sb2NhdGlvbi5wYXRobmFtZSA9ICcvdmlld3NvbGYvd2l0aF9yZXBsaWVzJzsKICBhc3NlcnQuc3RyaWN0RXF1YWwoY3R4Ll9fYmgoKSwgJ3ZpZXdzb2xmJyk7Cn0pOwoKdCgnYmlvSGFuZGxl77ya6Z2eIHByb2ZpbGUg6Lev5b6E6L+U5ZueIG51bGzvvIjkuI3or6/mjILvvIknLCAoKSA9PiB7CiAgZm9yIChjb25zdCBwIG9mIFsnL2hvbWUnLCAnL2kvZmxvdycsICcvY29tcG9zZS9wb3N0JywgJy9leHBsb3JlJywgJy9ub3RpZmljYXRpb25zJywKICAgICcvbWVzc2FnZXMnLCAnL3NldHRpbmdzJywgJy9zZWFyY2gnLCAnL2ludGVudC91c2VyJywgJy9zdGF0dXMvMTIzNDU2JywgJy8nLCAnLyddKSB7CiAgICBjdHgubG9jYXRpb24ucGF0aG5hbWUgPSBwOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKGN0eC5fX2JoKCksIG51bGwsICfot6/lvoQgJyArIHAgKyAnIOS4jeW6lOWIpOS4uiBwcm9maWxlJyk7CiAgfQp9KTsKCi8qIC0tLS0tLS0tLS0g4pGiIGRvVHJhbnNsYXRlIOmHjeaehO+8muS4juWuueWZqOino+iApiAtLS0tLS0tLS0tICovCgp0KCdidWlsZFdyYXAoaWQpIOS4jeWGjeS+nei1liBhcnRpY2xl77yM5paH5pys6K+75Y+W6Zet5YyF5YyW5Li6IF9feGFtR2V0VGV4dCcsICgpID0+IHsKICBhc3NlcnQub2sodHIuaW5kZXhPZignZnVuY3Rpb24gYnVpbGRXcmFwKGlkKScpID49IDAsICdidWlsZFdyYXAg562+5ZCN5bqU5Y+q5pyJIGlkJyk7CiAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoJ3dyYXAuX194YW1HZXRUZXh0ID0gKCkgPT4gdGV4dE9mKGFydCknKSA+PSAwLCAn5o6o5paH5L6n57y6IGdldFRleHQg6Zet5YyFJyk7CiAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoJ3dyYXAuX194YW1HZXRUZXh0ID0gKCkgPT4gYmlvVGV4dE9mKGVsKScpID49IDAsICdiaW8g5L6n57y6IGdldFRleHQg6Zet5YyFJyk7CiAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoJ2Z1bmN0aW9uIGRvVHJhbnNsYXRlKHdyYXApJykgPj0gMCwgJ2RvVHJhbnNsYXRlIOW6lOWPquaUtiB3cmFwJyk7CiAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoJ2Z1bmN0aW9uIGJpbmRCb2R5T3BzKHdyYXApJykgPj0gMCwgJ2JpbmRCb2R5T3BzIOW6lOWPquaUtiB3cmFwJyk7CiAgYXNzZXJ0Lm9rKHRyLmluZGV4T2YoJ2RvVHJhbnNsYXRlKGFydCwgd3JhcCknKSA9PT0gLTEsICfml6fnmoTlj4zlj4LosIPnlKjmrovnlZknKTsKICBhc3NlcnQub2sodHIuaW5kZXhPZignYmluZEJvZHlPcHMod3JhcCwgYXJ0KScpID09PSAtMSwgJ+aXp+eahOWPjOWPgue7keWumuaui+eVmScpOwp9KTsKCnQoJ+mHjeivkei1sCBfX3hhbUdldFRleHTvvIhiaW8g5LiO5o6o5paH6YO96IO95q2j56Gu6YeN6K+R77yJJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHRyLnNsaWNlKHRyLmluZGV4T2YoJ2Z1bmN0aW9uIGJpbmRCb2R5T3BzKHdyYXApJyksIHRyLmluZGV4T2YoJ2Z1bmN0aW9uIGVuc3VyZVdyYXAoYXJ0KScpKTsKICBhc3NlcnQub2soc2VnLmluZGV4T2YoJ2RvVHJhbnNsYXRlKHdyYXApJykgPj0gMCwgJ+mHjeivkeacqui1sOe7n+S4gOWFpeWPoycpOwp9KTsKCnQoJ+epuuaWh+acrOaPkOekuuWMuuWIhiBiaW8g5LiO5o6o5paHJywgKCkgPT4gewogIGFzc2VydC5vayh0ci5pbmRleE9mKCfmsqHlj5bliLAgYmlvIOWGheWuuScpID49IDAsICfnvLogYmlvIOepuuaWh+ahiCcpOwogIGFzc2VydC5vayh0ci5pbmRleE9mKCfmsqHlj5bliLDmraPmlofvvIzlj6/og73ov5nmnaHmjqjmloflj6rmnInlm77niYcv6KeG6aKRJykgPj0gMCwgJ+aOqOaWh+aWh+ahiOS4ouWksScpOwp9KTsKCi8qIC0tLS0tLS0tLS0g4pGjIOaJq+aPj+aOpeWFpSAtLS0tLS0tLS0tICovCgp0KCdzY2FuKCkg5bey5o6l5YWlIGVuc3VyZUJpb1dyYXDvvIhiaW8g6ZqP5pei5pyJ5omr5o+P5b6q546v6Ieq5Yqo5oyC6L2977yJJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHRyLnNsaWNlKHRyLmluZGV4T2YoJ2Z1bmN0aW9uIHNjYW4oKScpLCB0ci5pbmRleE9mKCdmdW5jdGlvbiBzY2hlZHVsZVNjYW4oZGVsYXkpJykpOwogIGFzc2VydC5vayhzZWcuaW5kZXhPZignZW5zdXJlQmlvV3JhcCgpJykgPj0gMCwgJ3NjYW4g5pyq6LCD55SoIGVuc3VyZUJpb1dyYXAnKTsKfSk7Cgp0KCdyZW1vdmVBbGwgLyDlhbPlvIDlhbPku43opobnm5YgYmlvIOWdl++8iOWFseeUqCAueGFtLXRyLXdyYXAg57G75ZCN77yJJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHRyLnNsaWNlKHRyLmluZGV4T2YoJ2Z1bmN0aW9uIHJlbW92ZUFsbCgpJyksIHRyLmluZGV4T2YoJy8qIC0tLS0tLS0tLS0g5Yid5aeL5YyWJykpOwogIGFzc2VydC5vayhzZWcuaW5kZXhPZigiJy54YW0tdHItd3JhcCciKSA+PSAwLCAncmVtb3ZlQWxsIOacquaMieexu+WQjea4heeQhicpOwogIGFzc2VydC5vayh0ci5pbmRleE9mKCJ3cmFwLmNsYXNzTmFtZSA9ICd4YW0tdHItd3JhcCciKSA+PSAwKTsKfSk7CgovKiAtLS0tLS0tLS0tIOKRpCDniYjmnKzkuI7mlofmoaPlkIzmraUgLS0tLS0tLS0tLSAqLwoKdCgn54mI5pysIHYxLjkuNzHvvJptYW5pZmVzdCAvIENIQU5HRUxPRyAvIOW8ueeqlyAvIFJFQURNRSAvIFNUT1JFIOWFqOmDqOWQjOatpScsICgpID0+IHsKICBjb25zdCBWID0gbWFuaWZlc3QudmVyc2lvbjsKICBhc3NlcnQub2soL14xXC45XC5cZCskLy50ZXN0KFYpLCAn54mI5pys5Y+35qC85byP5LiN5a+5Jyk7CiAgY29uc3QgaGVhZHMgPSBDSEFOR0VMT0cubWF0Y2goL14jIyB2XGQrXC5cZCtcLlxkKy9nbSkgfHwgW107CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGhlYWRzWzBdLCAnIyMgdicgKyBWKTsKICBhc3NlcnQub2soQ0hBTkdFTE9HLmluZGV4T2YoJ2JpbyDmlK/mjIHnv7vor5EnKSA+PSAwLCAnQ0hBTkdFTE9HIOe8uiBiaW8g6K+05piOJyk7CiAgYXNzZXJ0Lm9rKHBvcHVwSnMuaW5kZXhPZigiJ3YiICsgViArICInIikgPj0gMCwgJ+W8ueeql+abtOaWsOivtOaYjue8uuWwkeW9k+WJjeeJiOacrCcpOwogIGFzc2VydC5vayhwb3B1cEpzLmluZGV4T2YoIid2IiArIFYgKyAiJyIpID49IDAsICflvLnnqpfmm7TmlrDor7TmmI7nvLrlsJHlvZPliY3niYjmnKwnKTsKICBhc3NlcnQub2soUkVBRE1FLmluZGV4T2YoJyoq5b2T5YmN54mI5pysIHYnICsgViArICcqKicpID49IDApOwogIGFzc2VydC5vayhSRUFETUUuaW5kZXhPZignYmlvIOe/u+ivke+8iHYxLjkuNTjvvIknKSA+PSAwLCAnUkVBRE1FIOe8uiBiaW8g5p2h55uuJyk7CiAgYXNzZXJ0Lm9rKFNUT1JFLmluZGV4T2YoJ3gtaGVscGVyLXN0b3JlLXYnICsgViArICcuemlwJykgPj0gMCk7CiAgYXNzZXJ0Lm9rKFNUT1JFLmluZGV4T2YoJ3gtaGVscGVyLXYnICsgViArICcuemlwJykgPj0gMCk7Cn0pOwoKdCgn5pyq6LaK55WM77ya5p2D6ZmQ5LiO5YaF5a656ISa5pys5q615pWw5LiN5Y+YJywgKCkgPT4gewogIGFzc2VydC5zdHJpY3RFcXVhbChtYW5pZmVzdC5jb250ZW50X3NjcmlwdHMubGVuZ3RoLCA0KTsKICBhc3NlcnQuZGVlcFN0cmljdEVxdWFsKG1hbmlmZXN0LnBlcm1pc3Npb25zLCBbJ3N0b3JhZ2UnLCAndW5saW1pdGVkU3RvcmFnZScsICdkb3dubG9hZHMnXSk7Cn0pOwo=
+/* v1.9.58 回归测试：profile 页 bio 翻译
+ *  需求：个人 profile 页 bio（data-testid="UserDescription"）下加「🌐 译」按钮，
+ *        复用推文翻译的引擎 / 缓存 / 译文块，不重复造轮子。
+ *  覆盖：bio 挂载与切换用户重建、缓存 key、doTranslate 重构（__xamGetText 解耦）、
+ *        bioHandle 路径判定（真执行）、scan 接入、版本同步。
+ *  跑法：node tests/test_v1_9_58.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+
+const manifest = JSON.parse(read('manifest.json'));
+const tr = read('src/translate.js');
+const README = read('README.md');
+const CHANGELOG = read('CHANGELOG.md');
+const STORE = read('STORE.md');
+const popupJs = read('src/popup.js');
+
+let pass = 0, fail = 0;
+const queue = [];
+let running = false;
+function t(name, fn) { queue.push([name, fn]); if (!running) { running = true; runQueue(); } }
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  Promise.resolve().then(fn).then(
+    () => { pass++; console.log('  ✓ ' + name); },
+    (e) => { fail++; console.log('  ✗ ' + name + '\n    ' + (e && e.message ? e.message : e)); }
+  ).then(runQueue);
+}
+
+/* ---------- ① bio 挂载块 ---------- */
+
+t('bio 挂载块齐全：UserDescription 定位 + ensureBioWrap + bioHandle + bioTextOf', () => {
+  for (const k of ['function ensureBioWrap()', 'function bioHandle()', 'function bioTextOf(',
+    'data-testid="UserDescription"']) {
+    assert.ok(tr.indexOf(k) >= 0, '缺：' + k);
+  }
+});
+
+t('bio 缓存 key 为 bio:<handle>，译文块带 data-tr-type="bio"', () => {
+  assert.ok(tr.indexOf("'bio:' + handle") >= 0, '缓存 key 缺 bio: 前缀');
+  assert.ok(tr.indexOf('data-tr-type', ) >= 0, '缺 bio 类型标记');
+  assert.ok(tr.indexOf("setAttribute('data-tr-type', 'bio')") >= 0);
+});
+
+t('切换用户自动重建：data-tr-id 对不上就 remove', () => {
+  const seg = tr.slice(tr.indexOf('function ensureBioWrap()'), tr.indexOf('/* ---------- 扫描循环'));
+  assert.ok(seg.indexOf("existing.getAttribute('data-tr-id') === id") >= 0, '缺 id 校验');
+  assert.ok(seg.indexOf('existing.remove()') >= 0, '缺重建');
+  assert.ok(seg.indexOf("nextElementSibling") >= 0, 'bio 块应挂在 bio 元素后面');
+});
+
+t('无 bio 的 profile 清掉残留 bio 块', () => {
+  const seg = tr.slice(tr.indexOf('function ensureBioWrap()'), tr.indexOf('/* ---------- 扫描循环'));
+  assert.ok(seg.indexOf("data-tr-type=\"bio\"'") >= 0 || seg.indexOf("data-tr-type='bio'") >= 0 ||
+    /querySelector\('\.xam-tr-wrap\[data-tr-type="bio"\]'\)/.test(seg), '缺残留清理');
+  assert.ok(seg.indexOf('if (!el)') >= 0, '缺无 bio 分支');
+});
+
+t('bio 预判用 textContent（零 reflow），点击时才读 innerText', () => {
+  const seg = tr.slice(tr.indexOf('function ensureBioWrap()'), tr.indexOf('/* ---------- 扫描循环'));
+  assert.ok(seg.indexOf('el.textContent') >= 0, '挂载预判未用 textContent');
+  const tseg = tr.slice(tr.indexOf('function bioTextOf('), tr.indexOf('function ensureBioWrap()'));
+  assert.ok(tseg.indexOf('innerText') >= 0, 'bioTextOf 应读 innerText');
+});
+
+/* ---------- ② bioHandle 路径判定（真执行） ---------- */
+
+const segStart = tr.indexOf('function bioHandle()');
+const segEnd = tr.indexOf('function bioTextOf(');
+const ctx = { location: { pathname: '/' } };
+vm.createContext(ctx);
+vm.runInContext(tr.slice(segStart, segEnd) + '\n;globalThis.__bh = bioHandle;', ctx);
+
+t('bioHandle：正常用户页返回 handle', () => {
+  ctx.location.pathname = '/viewsolf';
+  assert.strictEqual(ctx.__bh(), 'viewsolf');
+  ctx.location.pathname = '/viewsolf/with_replies';
+  assert.strictEqual(ctx.__bh(), 'viewsolf');
+});
+
+t('bioHandle：非 profile 路径返回 null（不误挂）', () => {
+  for (const p of ['/home', '/i/flow', '/compose/post', '/explore', '/notifications',
+    '/messages', '/settings', '/search', '/intent/user', '/status/123456', '/', '/']) {
+    ctx.location.pathname = p;
+    assert.strictEqual(ctx.__bh(), null, '路径 ' + p + ' 不应判为 profile');
+  }
+});
+
+/* ---------- ③ doTranslate 重构：与容器解耦 ---------- */
+
+t('buildWrap(id) 不再依赖 article，文本读取闭包化为 __xamGetText', () => {
+  assert.ok(tr.indexOf('function buildWrap(id)') >= 0, 'buildWrap 签名应只有 id');
+  assert.ok(tr.indexOf('wrap.__xamGetText = () => textOf(art)') >= 0, '推文侧缺 getText 闭包');
+  assert.ok(tr.indexOf('wrap.__xamGetText = () => bioTextOf(el)') >= 0, 'bio 侧缺 getText 闭包');
+  assert.ok(tr.indexOf('function doTranslate(wrap)') >= 0, 'doTranslate 应只收 wrap');
+  assert.ok(tr.indexOf('function bindBodyOps(wrap)') >= 0, 'bindBodyOps 应只收 wrap');
+  assert.ok(tr.indexOf('doTranslate(art, wrap)') === -1, '旧的双参调用残留');
+  assert.ok(tr.indexOf('bindBodyOps(wrap, art)') === -1, '旧的双参绑定残留');
+});
+
+t('重译走 __xamGetText（bio 与推文都能正确重译）', () => {
+  const seg = tr.slice(tr.indexOf('function bindBodyOps(wrap)'), tr.indexOf('function ensureWrap(art)'));
+  assert.ok(seg.indexOf('doTranslate(wrap)') >= 0, '重译未走统一入口');
+});
+
+t('空文本提示区分 bio 与推文', () => {
+  assert.ok(tr.indexOf('没取到 bio 内容') >= 0, '缺 bio 空文案');
+  assert.ok(tr.indexOf('没取到正文，可能这条推文只有图片/视频') >= 0, '推文文案丢失');
+});
+
+/* ---------- ④ 扫描接入 ---------- */
+
+t('scan() 已接入 ensureBioWrap（bio 随既有扫描循环自动挂载）', () => {
+  const seg = tr.slice(tr.indexOf('function scan()'), tr.indexOf('function scheduleScan(delay)'));
+  assert.ok(seg.indexOf('ensureBioWrap()') >= 0, 'scan 未调用 ensureBioWrap');
+});
+
+t('removeAll / 关开关仍覆盖 bio 块（共用 .xam-tr-wrap 类名）', () => {
+  const seg = tr.slice(tr.indexOf('function removeAll()'), tr.indexOf('/* ---------- 初始化'));
+  assert.ok(seg.indexOf("'.xam-tr-wrap'") >= 0, 'removeAll 未按类名清理');
+  assert.ok(tr.indexOf("wrap.className = 'xam-tr-wrap'") >= 0);
+});
+
+/* ---------- ⑤ 版本与文档同步 ---------- */
+
+t('版本 v1.9.71：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步', () => {
+  const V = manifest.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
+  assert.strictEqual(heads[0], '## v' + V);
+  assert.ok(CHANGELOG.indexOf('bio 支持翻译') >= 0, 'CHANGELOG 缺 bio 说明');
+  assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
+  assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
+  assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
+  assert.ok(README.indexOf('bio 翻译（v1.9.58）') >= 0, 'README 缺 bio 条目');
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+});
+
+t('未越界：权限与内容脚本段数不变', () => {
+  assert.strictEqual(manifest.content_scripts.length, 4);
+  assert.deepStrictEqual(manifest.permissions, ['storage', 'unlimitedStorage', 'downloads']);
+});

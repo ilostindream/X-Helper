@@ -1,1 +1,72 @@
-LyogdjEuOS4xOTLvvJrljaDmr5TljaHlg4/ntKDnuqflr7npvZDlj4LogIPlm74g4oCU4oCUIOi/m+W6puadoemAmuagjy/ml6XmnJ/kuKTkvqcvMTAl5Zyo5aGr5YWF5YaFL+WbvuS+i+eLrOeri+ihjC/mm7Lnur/ovoPnn64gKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKY29uc3Qgb2sgPSAobmFtZSwgZm4pID0+IHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICcg4oCUICcgKyBlLm1lc3NhZ2UpOyB9Cn07Cgpjb25zdCBtZiA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKY29uc3QganMgPSByZWFkKCdzcmMvd29ya2JlbmNoLmpzJyk7CmNvbnN0IGNzcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guY3NzJyk7CmNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7Cgpvaygn54mI5pysIDEuOS4xOTIgKyDlm7rlrpoga2V5IOS/neeVmScsICgpID0+IHsKICBjb25zdCBbYSwgYiwgY10gPSBTdHJpbmcobWYudmVyc2lvbikuc3BsaXQoJy4nKS5tYXAoTnVtYmVyKTsKICBhc3NlcnQub2soYSA+IDEgfHwgKGEgPT09IDEgJiYgKGIgPiA5IHx8IChiID09PSA5ICYmIGMgPj0gMTkyKSkpLCAn5a6e6ZmFICcgKyBtZi52ZXJzaW9uKTsKICBhc3NlcnQub2sobWYua2V5ICYmIG1mLmtleS5sZW5ndGggPiAxMDAsICflm7rlrpogSUQg55qEIGtleSDkuI3og73kuKInKTsKfSk7Cgpvaygn6L+b5bqm5p2h6YCa5qCP77ya5Y675o6JIG1hcmdpbi1sZWZ0IOe8qei/m++8jOaXpeacn+i1sOS4pOS+p+WQjOS4gOihjCcsICgpID0+IHsKICBhc3NlcnQub2soIS9cLnh3Yi1yYmFyLXRyYWNrXHtbXn1dKm1hcmdpbi1sZWZ0Ly50ZXN0KGNzcyksICfov5vluqbmnaHkuI3og73lho3nvKnov5snKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLXJiYXItdHJhY2std3JhcHtkaXNwbGF5OmZsZXg7YWxpZ24taXRlbXM6Y2VudGVyO2dhcDo3cHh9JyksICfov5vluqbmnaHkuI7ml6XmnJ/lkIzkuIDooYwnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2NsYXNzPSJ4d2ItcmJhci10cmFjay13cmFwIicpICYmIGpzLmluY2x1ZGVzKCdjbGFzcz0ieHdiLXJiYXItZGF0ZSInKSwgJ+S4pOS+p+aXpeacn+e7k+aehCcpOwogIGFzc2VydC5vayghanMuaW5jbHVkZXMoJ3h3Yi1yYXRpby1kYXRlcycpLCAn5pen55qE54us56uL5pel5pyf6KGM5bqU56e76ZmkJyk7Cn0pOwoKb2soJzEwJSDnmb3oibLmlpzkvZPmlbDlgLzlhpnlnKjok53oibLloavlhYXlhoXvvIzpu5HmuLjmoIfokL3ooYzkuJrlnYflgLwnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCInPGkgc3R5bGU9XCJ3aWR0aDonICsgcGN0Vy50b0ZpeGVkKDEpICsgJyVcIj4nIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY2xhc3M9Inh3Yi1yYmFyLXZhbCInKSwgJ+aVsOWAvOWcqOWhq+WFhSBpIOagh+etvuWGhScpOwogIGNvbnN0IGlBdCA9IGpzLmluZGV4T2YoJzxpIHN0eWxlPSJ3aWR0aDonKTsKICBjb25zdCB2YWxBdCA9IGpzLmluZGV4T2YoJ2NsYXNzPSJ4d2ItcmJhci12YWwiJywgaUF0KTsKICBhc3NlcnQub2soaUF0ID4gMCAmJiB2YWxBdCA+IGlBdCAmJiB2YWxBdCAtIGlBdCA8IDEyMCwgJ+aVsOWAvOmhu+e0p+i3n+Whq+WFheWdlycpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItcmJhci12YWx7cG9zaXRpb246YWJzb2x1dGU7cmlnaHQ6NnB4O3RvcDowO2NvbG9yOiNmZmYnKSwgJ+eZveiJsuaVsOWAvCcpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ2ZvbnQtc3R5bGU6aXRhbGljJyksICflj4LogIPniYjmlpzkvZMnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLXJiYXItYXZne3Bvc2l0aW9uOmFic29sdXRlO3RvcDotM3B4O3dpZHRoOjJweDtoZWlnaHQ6MjFweDtiYWNrZ3JvdW5kOiMwZjE0MTknKSk7Cn0pOwoKb2soJ+WbvuS+i+eLrOeri+S4gOihjOWcqOabsue6v+S4iuaWue+8jHN2Z1NoYXJlIOS4jeWGjeWGhee9ruWbvuS+i+aWh+WtlycsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJzxkaXYgY2xhc3M9Inh3Yi1jaGFydC1sZWdlbmQiPjxzcGFuIGNsYXNzPSJsZy1ibHVlIj4nKSwgJ+WbvuS+i+eLrOeri+ihjCcpOwogIGNvbnN0IGxlZ2VuZEF0ID0ganMuaW5kZXhPZignY2xhc3M9Inh3Yi1jaGFydC1sZWdlbmQiJyk7CiAgY29uc3QgY2hhcnRBdCA9IGpzLmluZGV4T2YoJ2NsYXNzPSJ4d2ItY2hhcnQiJywgbGVnZW5kQXQpOwogIGFzc2VydC5vayhsZWdlbmRBdCA+IDAgJiYgY2hhcnRBdCA+IGxlZ2VuZEF0LCAn5Zu+5L6L5Zyo5puy57q/5LmL5YmNJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1jaGFydC1sZWdlbmR7ZGlzcGxheTpmbGV4O2ZsZXgtd3JhcDp3cmFwJykpOwogIGFzc2VydC5vayghanMuaW5jbHVkZXMoJzxnIGNsYXNzPSJ4d2ItY2hhcnQtbGVnZW5kIj4nKSwgJ+absue6v+WGheS4jeWGjeeUu+WbvuS+iycpOwp9KTsKCm9rKCfmm7Lnur/ljLrln5/osIPkvY7vvJpoPTQ244CB5a655ZmoIDQ2cHjvvIxZIOi9tOWIu+W6puWQjOatpeWIsCA2LzQzJywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY29uc3QgdyA9IDMwMCwgaCA9IDQ2LCBwYWQgPSAzLCBheGlzVyA9IDI2JykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJy54d2ItY2hhcnR7cG9zaXRpb246cmVsYXRpdmU7aGVpZ2h0OjQ2cHgnKSk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCc8dGV4dCB4PSIyIiB5PSI2Ij4yNSU8L3RleHQ+JykgJiYganMuaW5jbHVkZXMoJzx0ZXh0IHg9IjIiIHk9IjQzIj4wJTwvdGV4dD4nKSk7Cn0pOwoKb2soJ+abtOaWsOivtOaYjiBDSEFOR0VMT0cgLyBwb3B1cCAvIFJFQURNRSAvIFNUT1JFIOWQjOatpSAxOTInLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJlYWQoJ0NIQU5HRUxPRy5tZCcpLmluY2x1ZGVzKCcjIyB2MS45LjE5MicpKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2MS45LjE5MiciKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCd2JyArIG1mLnZlcnNpb24pKTsKICBhc3NlcnQub2socmVhZCgnU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItc3RvcmUtdicgKyBtZi52ZXJzaW9uICsgJy56aXAnKSk7Cn0pOwoKb2soJ+S4ieivre+8mjE5MiDmm7TmlrDor7TmmI4gRU4vSkEg5bey6KGlJywgKCkgPT4gewogIGNvbnN0IGxpbmUgPSAnwrcg5Y2g5q+U5Y2h5YOP57Sg57qn5a+56b2Q77ya6L+b5bqm5p2h6YCa5qCP44CB5pel5pyf5Zue5Lik5L6n44CBMTAlIOWGmeWbnuWhq+WFheWGhe+8m+WbvuS+i+eLrOeri+S4gOihjOOAgeabsue6v+iwg+S9jic7CiAgYXNzZXJ0Lm9rKGkxOG4uaW5jbHVkZXMoJyInICsgbGluZSArICciOiAiwrcgU2hhcmUgY2FyZCBwaXhlbC1tYXRjaGVkJykpOwogIGFzc2VydC5vayhpMThuLmluY2x1ZGVzKCciJyArIGxpbmUgKyAnIjogIsK3IOavlOeOh+OCq+ODvOODieOCkuODlOOCr+OCu+ODq+WNmOS9jeOBp+iqv+aVtCcpKTsKfSk7Cgpjb25zb2xlLmxvZygnXG4nICsgcGFzcyArICcgcGFzc2VkLCAnICsgZmFpbCArICcgZmFpbGVkJyk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.192：占比卡像素级对齐参考图 —— 进度条通栏/日期两侧/10%在填充内/图例独立行/曲线较矮 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const mf = JSON.parse(read('manifest.json'));
+const js = read('src/workbench.js');
+const css = read('src/workbench.css');
+const i18n = read('src/i18n-core.js');
+
+ok('版本 1.9.192 + 固定 key 保留', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 192))), '实际 ' + mf.version);
+  assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
+});
+
+ok('进度条通栏：去掉 margin-left 缩进，日期走两侧同一行', () => {
+  assert.ok(!/\.xwb-rbar-track\{[^}]*margin-left/.test(css), '进度条不能再缩进');
+  assert.ok(css.includes('.xwb-rbar-track-wrap{display:flex;align-items:center;gap:7px}'), '进度条与日期同一行');
+  assert.ok(js.includes('class="xwb-rbar-track-wrap"') && js.includes('class="xwb-rbar-date"'), '两侧日期结构');
+  assert.ok(!js.includes('xwb-ratio-dates'), '旧的独立日期行应移除');
+});
+
+ok('10% 白色斜体数值写在蓝色填充内，黑游标落行业均值', () => {
+  assert.ok(js.includes("'<i style=\"width:' + pctW.toFixed(1) + '%\">'"));
+  assert.ok(js.includes('class="xwb-rbar-val"'), '数值在填充 i 标签内');
+  const iAt = js.indexOf('<i style="width:');
+  const valAt = js.indexOf('class="xwb-rbar-val"', iAt);
+  assert.ok(iAt > 0 && valAt > iAt && valAt - iAt < 120, '数值须紧跟填充块');
+  assert.ok(css.includes('.xwb-rbar-val{position:absolute;right:6px;top:0;color:#fff'), '白色数值');
+  assert.ok(css.includes('font-style:italic'), '参考版斜体');
+  assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:-3px;width:2px;height:21px;background:#0f1419'));
+});
+
+ok('图例独立一行在曲线上方，svgShare 不再内置图例文字', () => {
+  assert.ok(js.includes('<div class="xwb-chart-legend"><span class="lg-blue">'), '图例独立行');
+  const legendAt = js.indexOf('class="xwb-chart-legend"');
+  const chartAt = js.indexOf('class="xwb-chart"', legendAt);
+  assert.ok(legendAt > 0 && chartAt > legendAt, '图例在曲线之前');
+  assert.ok(css.includes('.xwb-chart-legend{display:flex;flex-wrap:wrap'));
+  assert.ok(!js.includes('<g class="xwb-chart-legend">'), '曲线内不再画图例');
+});
+
+ok('曲线区域调低：h=46、容器 46px，Y 轴刻度同步到 6/43', () => {
+  assert.ok(js.includes('const w = 300, h = 46, pad = 3, axisW = 26'));
+  assert.ok(css.includes('.xwb-chart{position:relative;height:46px'));
+  assert.ok(js.includes('<text x="2" y="6">25%</text>') && js.includes('<text x="2" y="43">0%</text>'));
+});
+
+ok('更新说明 CHANGELOG / popup / README / STORE 同步 192', () => {
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.192'));
+  assert.ok(read('src/popup.js').includes("'v1.9.192'"));
+  assert.ok(read('README.md').includes('v' + mf.version));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'));
+});
+
+ok('三语：192 更新说明 EN/JA 已补', () => {
+  const line = '· 占比卡像素级对齐：进度条通栏、日期回两侧、10% 写回填充内；图例独立一行、曲线调低';
+  assert.ok(i18n.includes('"' + line + '": "· Share card pixel-matched'));
+  assert.ok(i18n.includes('"' + line + '": "· 比率カードをピクセル単位で調整'));
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

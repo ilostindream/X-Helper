@@ -1,1 +1,185 @@
-LyogdjEuOS41NCDlm57lvZLmtYvor5XvvJpYIOamnOWNleWbm+S4qumhteetvuWbvuagh+e7n+S4gCArIOOAjOa1t+WkluOAjeaUueWQjeOAjOa1t+WkluamnOOAjQogKiAg6KaG55uW77ya55yf5omn6KGMIHRhYnNOb2RlIOa4suafk++8iOWbvuaghyBzcGFuIC8g5ZCN56ewIC8g6YCJ5Lit5oCBIC8g5YWz6Zet5rW35aSW6aG1562+77yJ44CBCiAqICAgICAgICDphY3nva7mlbDnu4TmsYLlgLzjgIFDU1Mg5Zu+5qCH5qC35byP5LiO56qE5qCP6YCC6YWN44CB5YWo5bqT5paH5qGI5LiO54mI5pys5paH5qGj5ZCM5q2l44CCCiAqICDot5Hms5XvvJpub2RlIHRlc3RzL3Rlc3RfdjFfOV81NC5qcwogKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7Cgpjb25zdCByb290ID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwoKY29uc3QgbWFuaWZlc3QgPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7CmNvbnN0IHJhbmtKcyA9IHJlYWQoJ3NyYy94LXJhbmsuanMnKTsKY29uc3QgcmFua0NzcyA9IHJlYWQoJ3NyYy94LXJhbmsuY3NzJyk7CmNvbnN0IHBvcHVwSnMgPSByZWFkKCdzcmMvcG9wdXAuanMnKTsKY29uc3QgcG9wdXBIdG1sID0gcmVhZCgnc3JjL3BvcHVwLmh0bWwnKTsKY29uc3Qgb3B0aW9uc0h0bWwgPSByZWFkKCdzcmMvb3B0aW9ucy5odG1sJyk7CmNvbnN0IFJFQURNRSA9IHJlYWQoJ1JFQURNRS5tZCcpOwpjb25zdCBDSEFOR0VMT0cgPSByZWFkKCdDSEFOR0VMT0cubWQnKTsKY29uc3QgU1RPUkUgPSByZWFkKCdTVE9SRS5tZCcpOwoKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKY29uc3QgcXVldWUgPSBbXTsKbGV0IHJ1bm5pbmcgPSBmYWxzZTsKZnVuY3Rpb24gdChuYW1lLCBmbikgewogIHF1ZXVlLnB1c2goW25hbWUsIGZuXSk7CiAgaWYgKCFydW5uaW5nKSB7IHJ1bm5pbmcgPSB0cnVlOyBydW5RdWV1ZSgpOyB9Cn0KZnVuY3Rpb24gcnVuUXVldWUoKSB7CiAgaWYgKCFxdWV1ZS5sZW5ndGgpIHsKICAgIGNvbnNvbGUubG9nKCdcbuWQiOiuoe+8micgKyBwYXNzICsgJyDpgJrov4fvvIwnICsgZmFpbCArICcg5aSx6LSlJyk7CiAgICBpZiAoZmFpbCkgcHJvY2Vzcy5leGl0Q29kZSA9IDE7CiAgICByZXR1cm47CiAgfQogIGNvbnN0IFtuYW1lLCBmbl0gPSBxdWV1ZS5zaGlmdCgpOwogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJ1xuICAgICcgKyAoZSAmJiBlLm1lc3NhZ2UpKTsgfQogIHNldEltbWVkaWF0ZShydW5RdWV1ZSk7Cn0KZnVuY3Rpb24gdDIobmFtZSwgZm4pIHsgcmV0dXJuIHQobmFtZSwgZm4pOyB9CgovKiAtLS0tLS0tLS0tIDEuIOmhteetvumFjee9ruaVsOe7hO+8iOS7jua6kOeggeaKveWHuuecn+axguWAvO+8iSAtLS0tLS0tLS0tICovCmZ1bmN0aW9uIHRhYkNvbmZpZygpIHsKICBjb25zdCBtID0gcmFua0pzLm1hdGNoKC92YXIgdGFiTGlzdCA9IChcW1tcc1xTXSo/XF0pO1xzKmlmIFwoc2hvd0dsb2JhbFwpIHRhYkxpc3RcLnB1c2hcKChcW1teXF1dKlxdKVwpOy8pOwogIGFzc2VydC5vayhtLCAn5om+5LiN5YiwIHRhYkxpc3Qg5a6a5LmJJyk7CiAgY29uc3QgY3R4ID0ge307CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dCgndmFyIHRhYkxpc3QgPSAnICsgbVsxXSArICc7IHRhYkxpc3QucHVzaCgnICsgbVsyXSArICcpOyBnbG9iYWxUaGlzLl9fbGlzdCA9IHRhYkxpc3Q7JywgY3R4KTsKICByZXR1cm4gY3R4Ll9fbGlzdDsKfQoKdDIoJ+Wbm+S4qumhteetvumDveW4pueLrOeriyBlbW9qaSDlm77moIfkuI7jgIzmppzjgI3lrZfnu5PlsL4nLCAoKSA9PiB7CiAgY29uc3QgbGlzdCA9IHRhYkNvbmZpZygpOwogIGFzc2VydC5zdHJpY3RFcXVhbChsaXN0Lmxlbmd0aCwgNCk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKEpTT04uc3RyaW5naWZ5KGxpc3QubWFwKChyKSA9PiByWzBdKSksCiAgICBKU09OLnN0cmluZ2lmeShbJ3dvcmRzJywgJ3JhdGUnLCAndmlld3MnLCAnZ2xvYmFsJ10pKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoSlNPTi5zdHJpbmdpZnkobGlzdC5tYXAoKHIpID0+IHJbMl0pKSwKICAgIEpTT04uc3RyaW5naWZ5KFsn6K+d6aKY5qacJywgJ+WinumAn+amnCcsICfng63otLTmppwnLCAn5rW35aSW5qacJ10pKTsKICBsaXN0LmZvckVhY2goKHIpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChyLmxlbmd0aCwgMywgJ+mhteetvumFjee9ruW/hemhu+aYryBba2V5LCBpY29uLCBsYWJlbF0nKTsKICAgIGFzc2VydC5vaygvW15cdTAwMDAtXHUwMDdGXS8udGVzdChyWzFdKSwgJ+Wbvuagh+S4jeaYryBlbW9qae+8micgKyByWzFdKTsKICAgIGFzc2VydC5vaygv5qacJC8udGVzdChyWzJdKSwgJ+WQjeensOacquS7peOAjOamnOOAjee7k+Wwvu+8micgKyByWzJdKTsKICB9KTsKICBhc3NlcnQuc3RyaWN0RXF1YWwobmV3IFNldChsaXN0Lm1hcCgocikgPT4gclsxXSkpLnNpemUsIDQsICflm5vkuKrlm77moIflupTlkITkuI3nm7jlkIwnKTsKfSk7Cgp0Mign5Zu+5qCH5rK/55So5rW35aSW6aG1562+55qEIPCfjI3vvIzliY3kuInmppznlKjlkIznsbvor63kuYnlm77moIcnLCAoKSA9PiB7CiAgY29uc3QgbGlzdCA9IHRhYkNvbmZpZygpOwogIGFzc2VydC5zdHJpY3RFcXVhbChsaXN0WzNdWzFdLCAn8J+MjScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChsaXN0WzBdWzFdLCAn8J+SrCcpOwogIGFzc2VydC5zdHJpY3RFcXVhbChsaXN0WzFdWzFdLCAn8J+TiCcpOwogIGFzc2VydC5zdHJpY3RFcXVhbChsaXN0WzJdWzFdLCAn8J+UpScpOwp9KTsKCi8qIC0tLS0tLS0tLS0gMi4g55yf5omn6KGMIHRhYnNOb2Rl77yabW9jayBET00g5riy5p+TIC0tLS0tLS0tLS0gKi8KZnVuY3Rpb24gbW9ja05vZGUodGFnLCBjbHMsIHRleHQpIHsKICBjb25zdCBuID0gewogICAgdGFnTmFtZTogdGFnLCBjbGFzc05hbWU6IGNscyB8fCAnJywgdGV4dENvbnRlbnQ6IHRleHQgPT0gbnVsbCA/ICcnIDogU3RyaW5nKHRleHQpLAogICAgY2hpbGRyZW46IFtdLCBhdHRyczoge30sCiAgICBzZXRBdHRyaWJ1dGUoaywgdikgeyB0aGlzLmF0dHJzW2tdID0gU3RyaW5nKHYpOyB9LAogICAgYXBwZW5kKCkgewogICAgICBmb3IgKGxldCBpID0gMDsgaSA8IGFyZ3VtZW50cy5sZW5ndGg7IGkrKykgewogICAgICAgIGNvbnN0IGMgPSBhcmd1bWVudHNbaV07CiAgICAgICAgdGhpcy5jaGlsZHJlbi5wdXNoKGMpOwogICAgICAgIHRoaXMudGV4dENvbnRlbnQgKz0gYy50ZXh0Q29udGVudCB8fCAnJzsKICAgICAgfQogICAgfQogIH07CiAgcmV0dXJuIG47Cn0KZnVuY3Rpb24gcmVuZGVyVGFicyh0YWIsIHNob3dHbG9iYWwpIHsKICBjb25zdCBzZWcgPSByYW5rSnMuc2xpY2UocmFua0pzLmluZGV4T2YoJyAgZnVuY3Rpb24gdGFic05vZGUoKScpLCByYW5rSnMuaW5kZXhPZignICBmdW5jdGlvbiBmaWx0ZXJzTm9kZSgpJykpOwogIGFzc2VydC5vayhzZWcuaW5kZXhPZigndGFiTGlzdC5wdXNoJykgPiAwLCAn5pyq5YiH5Ye6IHRhYnNOb2RlIOWujOaVtOWHveaVsOS9kycpOwogIGNvbnN0IGN0eCA9IHsKICAgIHRhYiwgc2hvd0dsb2JhbCwKICAgIGVsOiAodGFnLCBjbHMsIHRleHQpID0+IG1vY2tOb2RlKHRhZywgY2xzLCB0ZXh0KSwKICAgIGJ1dHRvbjogKGNscywgYWN0aW9uLCB0ZXh0LCBhdHRycykgPT4gewogICAgICBjb25zdCBiID0gbW9ja05vZGUoJ2J1dHRvbicsIGNscywgdGV4dCk7CiAgICAgIGIudHlwZSA9ICdidXR0b24nOwogICAgICBiLnNldEF0dHJpYnV0ZSgnZGF0YS14ci1hY3Rpb24nLCBhY3Rpb24pOwogICAgICBPYmplY3Qua2V5cyhhdHRycyB8fCB7fSkuZm9yRWFjaCgoaykgPT4gYi5zZXRBdHRyaWJ1dGUoJ2RhdGEteHItJyArIGssIFN0cmluZyhhdHRyc1trXSkpKTsKICAgICAgcmV0dXJuIGI7CiAgICB9LAogICAgY29uc29sZQogIH07CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChzZWcgKyAnXG5nbG9iYWxUaGlzLl9fd3JhcCA9IHRhYnNOb2RlKCk7JywgY3R4KTsKICByZXR1cm4gY3R4Ll9fd3JhcDsKfQoKdDIoJ+ecn+a4suafk++8muavj+S4qumhteetvuaMiemSruWQq+WbvuaghyBzcGFuICsg5ZCN56ewIHNwYW7vvIzmlofmnKzkuLrlm77moIfkuI7lkI3np7Dmi7zmjqUnLCAoKSA9PiB7CiAgY29uc3Qgd3JhcCA9IHJlbmRlclRhYnMoJ3dvcmRzJywgdHJ1ZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHdyYXAuY2xhc3NOYW1lLCAneHJrLXRhYnMnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwod3JhcC5jaGlsZHJlbi5sZW5ndGgsIDQpOwogIGNvbnN0IGxhYmVscyA9IFsn6K+d6aKY5qacJywgJ+WinumAn+amnCcsICfng63otLTmppwnLCAn5rW35aSW5qacJ107CiAgY29uc3QgaWNvbnMgPSBbJ/CfkqwnLCAn8J+TiCcsICfwn5SlJywgJ/CfjI0nXTsKICB3cmFwLmNoaWxkcmVuLmZvckVhY2goKGIsIGkpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChiLnRhZ05hbWUsICdidXR0b24nKTsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChiLmF0dHJzWydkYXRhLXhyLWFjdGlvbiddLCAndGFiJyk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoYi5hdHRyc1snZGF0YS14ci10YWInXSwgWyd3b3JkcycsICdyYXRlJywgJ3ZpZXdzJywgJ2dsb2JhbCddW2ldKTsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChiLmNoaWxkcmVuLmxlbmd0aCwgMiwgJ+aMiemSruW6lOWPquacieWbvuagh+S4juWQjeensOS4pOS4qiBzcGFuJyk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoYi5jaGlsZHJlblswXS5jbGFzc05hbWUsICd4cmstdGFiLWljJyk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoYi5jaGlsZHJlblswXS50ZXh0Q29udGVudCwgaWNvbnNbaV0pOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKGIuY2hpbGRyZW5bMV0udGV4dENvbnRlbnQsIGxhYmVsc1tpXSk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoYi50ZXh0Q29udGVudCwgaWNvbnNbaV0gKyBsYWJlbHNbaV0pOwogIH0pOwp9KTsKCnQyKCfnnJ/muLLmn5PvvJrpgInkuK3mgIHkuI4gYXJpYS1zZWxlY3RlZCDmraPnoa7vvIzlhbPpl63mtbflpJbpobXnrb7lkI7lj6rliankuInmppwnLCAoKSA9PiB7CiAgY29uc3Qgd3JhcCA9IHJlbmRlclRhYnMoJ2dsb2JhbCcsIHRydWUpOwogIGFzc2VydC5vayh3cmFwLmNoaWxkcmVuWzNdLmNsYXNzTmFtZS5pbmRleE9mKCdpcy1hY3RpdmUnKSA+PSAwKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwod3JhcC5jaGlsZHJlblszXS5hdHRyc1snYXJpYS1zZWxlY3RlZCddLCAndHJ1ZScpOwogIGFzc2VydC5zdHJpY3RFcXVhbCh3cmFwLmNoaWxkcmVuWzBdLmF0dHJzWydhcmlhLXNlbGVjdGVkJ10sICdmYWxzZScpOwogIGNvbnN0IG5vR2xvYmFsID0gcmVuZGVyVGFicygnd29yZHMnLCBmYWxzZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG5vR2xvYmFsLmNoaWxkcmVuLmxlbmd0aCwgMyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG5vR2xvYmFsLmNoaWxkcmVuWzJdLnRleHRDb250ZW50LCAn8J+UpeeDrei0tOamnCcpOwp9KTsKCnQyKCfmjInpkq7mlofmnKzlj4LmlbDkuLrnqbrvvIzlm77moIfkuI3kvJrooqvnspfkvZPpobXnrb7moLflvI/nm7TmjqXljIXoo7knLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJhbmtKcy5pbmRleE9mKCIndGFiJywgJycsIHsgdGFiOiByb3dbMF0gfSIpID49IDAsCiAgICAn6aG1562+5oyJ6ZKu5bqU5oqK5Zu+5qCH5LiO5ZCN56ew5L2c5Li65a2Q6IqC54K56L+95Yqg77yM6ICM5LiN5piv5LiA5pW05Liq5a2X56ym5LiyJyk7Cn0pOwoKLyogLS0tLS0tLS0tLSAzLiDmoLflvI/vvJrlm77moIfni6znq4vmjqfliLYgKyDnqoTmoI/kuI3mjKTljosgLS0tLS0tLS0tLSAqLwp0MignQ1NT77ya5Zu+5qCHIHNwYW4g54us56uL5a2X5Y+3L+Wtl+mHjS/pl7Tot53vvIzpobXnrb7ljLrmlLbnqoTpmLLmjaLooYwnLCAoKSA9PiB7CiAgWycueHJrLXRhYi1pYycsICdmb250LXNpemU6IDEycHgnLCAnZm9udC13ZWlnaHQ6IDQwMCcsICdtYXJnaW4tcmlnaHQ6IDNweCddCiAgICAuZm9yRWFjaCgoaykgPT4gYXNzZXJ0Lm9rKHJhbmtDc3MuaW5kZXhPZihrKSA+PSAwLCAnQ1NTIOe8uiAnICsgaykpOwogIGFzc2VydC5vaygvXC54cmstdGFic1xzKlx7W159XSpwYWRkaW5nOlxzKjAgNnB4IDhweC8udGVzdChyYW5rQ3NzKSwgJ+mhteetvuW3puWPs+WGhei+uei3neacquaUtueqhCcpOwogIGFzc2VydC5vaygvXC54cmstdGFiXHMqXHtbXn1dKmZvbnQtc2l6ZTpccyoxMnB4Ly50ZXN0KHJhbmtDc3MpLCAn6aG1562+5a2X5Y+35pyq5pS256qEJyk7CiAgYXNzZXJ0Lm9rKC9cLnhyay10YWJccypce1tefV0qd2hpdGUtc3BhY2U6XHMqbm93cmFwLy50ZXN0KHJhbmtDc3MpLCAn6aG1562+5b+F6aG756aB5q2i5o2i6KGMJyk7Cn0pOwoKLyogLS0tLS0tLS0tLSA0LiDmlofmoYjnu5/kuIDkuI7niYjmnKzlkIzmraUgLS0tLS0tLS0tLSAqLwp0Mign5YWo5bqT5LiN5YaN5Ye6546w5pen5paH5qGI44CM8J+MjSDmtbflpJbjgI3vvIzmlrDmlofmoYjjgIzwn4yNIOa1t+WkluamnOOAjeWIsOS9jScsICgpID0+IHsKICBjb25zdCBzY2FubmVkID0gWydzcmMveC1yYW5rLmpzJywgJ3NyYy9vcHRpb25zLmh0bWwnLCAnc3JjL3BvcHVwLmpzJywgJ3NyYy9zZXR0aW5ncy5qcycsCiAgICAnUkVBRE1FLm1kJywgJ0NIQU5HRUxPRy5tZCcsICdTVE9SRS5tZCddLm1hcCgoZikgPT4gW2YsIHJlYWQoZildKTsKICBzY2FubmVkLmZvckVhY2goKFtmLCB0eHRdKSA9PiBhc3NlcnQub2sodHh0LmluZGV4T2YoJ+OAjPCfjI0g5rW35aSW44CNJykgPCAwLCBmICsgJyDku43mnInml6fmlofmoYgnKSk7CiAgYXNzZXJ0Lm9rKHJhbmtKcy5pbmRleE9mKCIn5rW35aSW5qacJyIpID49IDApOwogIGFzc2VydC5vayhvcHRpb25zSHRtbC5pbmRleE9mKCfjgIzwn4yNIOa1t+WkluamnOOAjemhteetvicpID49IDApOwogIGFzc2VydC5vayhTVE9SRS5pbmRleE9mKCfjgIzwn4yNIOa1t+WkluamnOOAjScpID49IDApOwogIGFzc2VydC5vayhwb3B1cEh0bWwuaW5kZXhPZign8J+MjSDmtbflpJbmppwnKSA+PSAwLCAn5by556qX5b+r5o235byA5YWz6K+05piO5pyq5ZCM5q2lJyk7Cn0pOwoKdDIoJ+eJiOacrCB2MS45Ljcx77yabWFuaWZlc3QgLyBDSEFOR0VMT0cg6aaW6aG5IC8g5by556qX5pu05paw6K+05piOIC8gUkVBRE1FIC8gU1RPUkUg5YyF5ZCNJywgKCkgPT4gewogIGNvbnN0IFYgPSBtYW5pZmVzdC52ZXJzaW9uOwogIGFzc2VydC5vaygvXjFcLjlcLlxkKyQvLnRlc3QoViksICfniYjmnKzlj7fmoLzlvI/kuI3lr7knKTsKICBjb25zdCBoZWFkcyA9IENIQU5HRUxPRy5tYXRjaCgvXiMjIHZcZCtcLlxkK1wuXGQrL2dtKSB8fCBbXTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoaGVhZHNbMF0sICcjIyB2JyArIFYpOwogIGFzc2VydC5vayhwb3B1cEpzLmluZGV4T2YoIid2IiArIFYgKyAiJyIpID49IDAsICflvLnnqpfmm7TmlrDor7TmmI7nvLrlsJHlvZPliY3niYjmnKwnKTsKICBhc3NlcnQub2socG9wdXBKcy5pbmRleE9mKCIndiIgKyBWICsgIiciKSA+PSAwLCAn5by556qX5pu05paw6K+05piO57y65bCR5b2T5YmN54mI5pysJyk7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmRleE9mKCcqKuW9k+WJjeeJiOacrCB2JyArIFYgKyAnKionKSA+PSAwKTsKICBhc3NlcnQub2soUkVBRE1FLmluZGV4T2YoJ+mhteetvuWbvuagh+e7n+S4gO+8iHYxLjkuNTTvvIknKSA+PSAwKTsKICBhc3NlcnQub2soU1RPUkUuaW5kZXhPZigneC1oZWxwZXItc3RvcmUtdicgKyBWICsgJy56aXAnKSA+PSAwKTsKICBhc3NlcnQub2soU1RPUkUuaW5kZXhPZigneC1oZWxwZXItdicgKyBWICsgJy56aXAnKSA+PSAwKTsKfSk7Cgp0Mign57qvIFVJIOaUueWKqO+8muaVsOaNrua6kOS4juadg+mZkOS4jeWKqO+8iHYxLjkuNTYg6LW35YaF5a656ISa5pys5aKe6IezIDQg5q6177yM5paw5aKe5o6o5paH57+76K+R77yJJywgKCkgPT4gewogIGFzc2VydC5zdHJpY3RFcXVhbChtYW5pZmVzdC5jb250ZW50X3NjcmlwdHMubGVuZ3RoLCA0KTsKICBhc3NlcnQub2socmFua0pzLmluZGV4T2YoImdsb2JhbDogJ2h0dHBzOi8veGJhbmdkYW4uY29tL2dsb2JhbC8nIikgPj0gMCk7CiAgYXNzZXJ0Lm9rKHJhbmtKcy5pbmRleE9mKCfwn4yNIOa1t+WklicpIDwgMCwgJ+e7hOS7tumHjOS7jeacieaXp+eahOaLvOaOpeaWh+ahiCcpOwogIGFzc2VydC5vayhyYW5rQ3NzLmluZGV4T2YoJy54cmstZ2xvYmFsLXpoJykgPj0gMCwgJ+a1t+WkluamnOacuue/u+agt+W8j+iiq+ivr+WIoCcpOwp9KTsK
+/* v1.9.54 回归测试：X 榜单四个页签图标统一 + 「海外」改名「海外榜」
+ *  覆盖：真执行 tabsNode 渲染（图标 span / 名称 / 选中态 / 关闭海外页签）、
+ *        配置数组求值、CSS 图标样式与窄栏适配、全库文案与版本文档同步。
+ *  跑法：node tests/test_v1_9_54.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+
+const manifest = JSON.parse(read('manifest.json'));
+const rankJs = read('src/x-rank.js');
+const rankCss = read('src/x-rank.css');
+const popupJs = read('src/popup.js');
+const popupHtml = read('src/popup.html');
+const optionsHtml = read('src/options.html');
+const README = read('README.md');
+const CHANGELOG = read('CHANGELOG.md');
+const STORE = read('STORE.md');
+
+let pass = 0, fail = 0;
+const queue = [];
+let running = false;
+function t(name, fn) {
+  queue.push([name, fn]);
+  if (!running) { running = true; runQueue(); }
+}
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + '\n    ' + (e && e.message)); }
+  setImmediate(runQueue);
+}
+function t2(name, fn) { return t(name, fn); }
+
+/* ---------- 1. 页签配置数组（从源码抽出真求值） ---------- */
+function tabConfig() {
+  const m = rankJs.match(/var tabList = (\[[\s\S]*?\]);\s*if \(showGlobal\) tabList\.push\((\[[^\]]*\])\);/);
+  assert.ok(m, '找不到 tabList 定义');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext('var tabList = ' + m[1] + '; tabList.push(' + m[2] + '); globalThis.__list = tabList;', ctx);
+  return ctx.__list;
+}
+
+t2('四个页签都带独立 emoji 图标与「榜」字结尾', () => {
+  const list = tabConfig();
+  assert.strictEqual(list.length, 4);
+  assert.strictEqual(JSON.stringify(list.map((r) => r[0])),
+    JSON.stringify(['words', 'rate', 'views', 'global']));
+  assert.strictEqual(JSON.stringify(list.map((r) => r[2])),
+    JSON.stringify(['话题榜', '增速榜', '热贴榜', '海外榜']));
+  list.forEach((r) => {
+    assert.strictEqual(r.length, 3, '页签配置必须是 [key, icon, label]');
+    assert.ok(/[^\u0000-\u007F]/.test(r[1]), '图标不是 emoji：' + r[1]);
+    assert.ok(/榜$/.test(r[2]), '名称未以「榜」结尾：' + r[2]);
+  });
+  assert.strictEqual(new Set(list.map((r) => r[1])).size, 4, '四个图标应各不相同');
+});
+
+t2('图标沿用海外页签的 🌍，前三榜用同类语义图标', () => {
+  const list = tabConfig();
+  assert.strictEqual(list[3][1], '🌍');
+  assert.strictEqual(list[0][1], '💬');
+  assert.strictEqual(list[1][1], '📈');
+  assert.strictEqual(list[2][1], '🔥');
+});
+
+/* ---------- 2. 真执行 tabsNode：mock DOM 渲染 ---------- */
+function mockNode(tag, cls, text) {
+  const n = {
+    tagName: tag, className: cls || '', textContent: text == null ? '' : String(text),
+    children: [], attrs: {},
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    append() {
+      for (let i = 0; i < arguments.length; i++) {
+        const c = arguments[i];
+        this.children.push(c);
+        this.textContent += c.textContent || '';
+      }
+    }
+  };
+  return n;
+}
+function renderTabs(tab, showGlobal) {
+  const seg = rankJs.slice(rankJs.indexOf('  function tabsNode()'), rankJs.indexOf('  function filtersNode()'));
+  assert.ok(seg.indexOf('tabList.push') > 0, '未切出 tabsNode 完整函数体');
+  const ctx = {
+    tab, showGlobal,
+    el: (tag, cls, text) => mockNode(tag, cls, text),
+    button: (cls, action, text, attrs) => {
+      const b = mockNode('button', cls, text);
+      b.type = 'button';
+      b.setAttribute('data-xr-action', action);
+      Object.keys(attrs || {}).forEach((k) => b.setAttribute('data-xr-' + k, String(attrs[k])));
+      return b;
+    },
+    console
+  };
+  vm.createContext(ctx);
+  vm.runInContext(seg + '\nglobalThis.__wrap = tabsNode();', ctx);
+  return ctx.__wrap;
+}
+
+t2('真渲染：每个页签按钮含图标 span + 名称 span，文本为图标与名称拼接', () => {
+  const wrap = renderTabs('words', true);
+  assert.strictEqual(wrap.className, 'xrk-tabs');
+  assert.strictEqual(wrap.children.length, 4);
+  const labels = ['话题榜', '增速榜', '热贴榜', '海外榜'];
+  const icons = ['💬', '📈', '🔥', '🌍'];
+  wrap.children.forEach((b, i) => {
+    assert.strictEqual(b.tagName, 'button');
+    assert.strictEqual(b.attrs['data-xr-action'], 'tab');
+    assert.strictEqual(b.attrs['data-xr-tab'], ['words', 'rate', 'views', 'global'][i]);
+    assert.strictEqual(b.children.length, 2, '按钮应只有图标与名称两个 span');
+    assert.strictEqual(b.children[0].className, 'xrk-tab-ic');
+    assert.strictEqual(b.children[0].textContent, icons[i]);
+    assert.strictEqual(b.children[1].textContent, labels[i]);
+    assert.strictEqual(b.textContent, icons[i] + labels[i]);
+  });
+});
+
+t2('真渲染：选中态与 aria-selected 正确，关闭海外页签后只剩三榜', () => {
+  const wrap = renderTabs('global', true);
+  assert.ok(wrap.children[3].className.indexOf('is-active') >= 0);
+  assert.strictEqual(wrap.children[3].attrs['aria-selected'], 'true');
+  assert.strictEqual(wrap.children[0].attrs['aria-selected'], 'false');
+  const noGlobal = renderTabs('words', false);
+  assert.strictEqual(noGlobal.children.length, 3);
+  assert.strictEqual(noGlobal.children[2].textContent, '🔥热贴榜');
+});
+
+t2('按钮文本参数为空，图标不会被粗体页签样式直接包裹', () => {
+  assert.ok(rankJs.indexOf("'tab', '', { tab: row[0] }") >= 0,
+    '页签按钮应把图标与名称作为子节点追加，而不是一整个字符串');
+});
+
+/* ---------- 3. 样式：图标独立控制 + 窄栏不挤压 ---------- */
+t2('CSS：图标 span 独立字号/字重/间距，页签区收窄防换行', () => {
+  ['.xrk-tab-ic', 'font-size: 12px', 'font-weight: 400', 'margin-right: 3px']
+    .forEach((k) => assert.ok(rankCss.indexOf(k) >= 0, 'CSS 缺 ' + k));
+  assert.ok(/\.xrk-tabs\s*\{[^}]*padding:\s*0 6px 8px/.test(rankCss), '页签左右内边距未收窄');
+  assert.ok(/\.xrk-tab\s*\{[^}]*font-size:\s*12px/.test(rankCss), '页签字号未收窄');
+  assert.ok(/\.xrk-tab\s*\{[^}]*white-space:\s*nowrap/.test(rankCss), '页签必须禁止换行');
+});
+
+/* ---------- 4. 文案统一与版本同步 ---------- */
+t2('全库不再出现旧文案「🌍 海外」，新文案「🌍 海外榜」到位', () => {
+  const scanned = ['src/x-rank.js', 'src/options.html', 'src/popup.js', 'src/settings.js',
+    'README.md', 'CHANGELOG.md', 'STORE.md'].map((f) => [f, read(f)]);
+  scanned.forEach(([f, txt]) => assert.ok(txt.indexOf('「🌍 海外」') < 0, f + ' 仍有旧文案'));
+  assert.ok(rankJs.indexOf("'海外榜'") >= 0);
+  assert.ok(optionsHtml.indexOf('「🌍 海外榜」页签') >= 0);
+  assert.ok(STORE.indexOf('「🌍 海外榜」') >= 0);
+  assert.ok(popupHtml.indexOf('🌍 海外榜') >= 0, '弹窗快捷开关说明未同步');
+});
+
+t2('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗更新说明 / README / STORE 包名', () => {
+  const V = manifest.version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式不对');
+  const heads = CHANGELOG.match(/^## v\d+\.\d+\.\d+/gm) || [];
+  assert.strictEqual(heads[0], '## v' + V);
+  assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
+  assert.ok(popupJs.indexOf("'v" + V + "'") >= 0, '弹窗更新说明缺少当前版本');
+  assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
+  assert.ok(README.indexOf('页签图标统一（v1.9.54）') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+});
+
+t2('纯 UI 改动：数据源与权限不动（v1.9.56 起内容脚本增至 4 段，新增推文翻译）', () => {
+  assert.strictEqual(manifest.content_scripts.length, 4);
+  assert.ok(rankJs.indexOf("global: 'https://xbangdan.com/global/'") >= 0);
+  assert.ok(rankJs.indexOf('🌍 海外') < 0, '组件里仍有旧的拼接文案');
+  assert.ok(rankCss.indexOf('.xrk-global-zh') >= 0, '海外榜机翻样式被误删');
+});

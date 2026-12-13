@@ -1,1 +1,187 @@
-Ly8gdjEuOS45NSDlm57lvZLvvJrljp/nlJ8gdGl0bGUg5oKs5rWu6K+05piO5pS55oiQ6Z2i5p2/5byP5rWu5bGCCi8vICAgwrcg55So5oi35Y+N6aaI77ya6K6+572u6aG16ZW/6K+05piO55qE5Y6f55SfIHRvb2x0aXAg5aSq6Zq+55yL77yM6KaB57uf5LiA5pS55oiQ6Z2i5p2/5byPCi8vICAgwrcg5Y+q5L2c55So5LqO5omp5bGV6Ieq6Lqr6aG16Z2i77yIb3B0aW9ucyAvIHBvcHVw77yJ77yM5LiN56KwIFgg6aG16Z2i5rOo5YWl55qE5Zu+5qCH5o+Q56S6Ci8vICAgwrcg5Y6f55SfIHRpdGxlIOW/hemhu+enu+mZpO+8jOWQpuWImeS8muWSjOiHquWumuS5iemdouadv+S4gOi1t+W8ue+8iOWPjOmHjeaYvuekuu+8iQpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCB0aXBKcyA9IHJlYWQoJ3NyYy90aXAuanMnKTsKY29uc3QgdGlwQ3NzID0gcmVhZCgnc3JjL3RpcC5jc3MnKTsKY29uc3Qgb3B0SHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKY29uc3QgcG9wSHRtbCA9IHJlYWQoJ3NyYy9wb3B1cC5odG1sJyk7CmNvbnN0IGNvbnRlbnRKcyA9IHJlYWQoJ3NyYy9jb250ZW50LmpzJyk7CmNvbnN0IG1hbiA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIG9rICAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIEZBSUwgJyArIG5hbWUgKyAnIDo6ICcgKyBlLm1lc3NhZ2UpOyB9Cn0KCi8qIC0tLS0g5p6B566AIERPTSBzdHVi77yM5aSf6LeRIHRpcC5qcyDnmoQgY29udmVydCAvIHBsYWNlIC0tLS0gKi8KZnVuY3Rpb24gRWwodGFnKSB7CiAgcmV0dXJuIHsKICAgIG5vZGVUeXBlOiAxLCB0YWdOYW1lOiAodGFnIHx8ICdkaXYnKS50b1VwcGVyQ2FzZSgpLAogICAgYXR0cnM6IHt9LCBjaGlsZHJlbjogW10sIHN0eWxlOiB7IHNldFByb3BlcnR5OiBmdW5jdGlvbiAoaywgdikgeyB0aGlzW2tdID0gdjsgfSB9LAogICAgY2xhc3NMaXN0OiB7IF9zOiB7fSwgYWRkKGMpIHsgdGhpcy5fc1tjXSA9IDE7IH0sIHJlbW92ZShjKSB7IGRlbGV0ZSB0aGlzLl9zW2NdOyB9LCBjb250YWlucyhjKSB7IHJldHVybiAhIXRoaXMuX3NbY107IH0gfSwKICAgIGdldEF0dHJpYnV0ZShrKSB7IHJldHVybiBPYmplY3QucHJvdG90eXBlLmhhc093blByb3BlcnR5LmNhbGwodGhpcy5hdHRycywgaykgPyB0aGlzLmF0dHJzW2tdIDogbnVsbDsgfSwKICAgIHNldEF0dHJpYnV0ZShrLCB2KSB7IHRoaXMuYXR0cnNba10gPSBTdHJpbmcodik7IH0sCiAgICByZW1vdmVBdHRyaWJ1dGUoaykgeyBkZWxldGUgdGhpcy5hdHRyc1trXTsgfSwKICAgIGFwcGVuZENoaWxkKGMpIHsgdGhpcy5jaGlsZHJlbi5wdXNoKGMpOyByZXR1cm4gYzsgfSwKICAgIHF1ZXJ5U2VsZWN0b3Ioc2VsKSB7IHJldHVybiB0aGlzLmNoaWxkcmVuLmZpbmQoKHgpID0+IHguY2xhc3NOYW1lID09PSBzZWwuc2xpY2UoMSkpIHx8IG51bGw7IH0sCiAgICBxdWVyeVNlbGVjdG9yQWxsKCkgeyByZXR1cm4gW107IH0sCiAgICBhZGRFdmVudExpc3RlbmVyKCkge30sCiAgICBnZXRCb3VuZGluZ0NsaWVudFJlY3QoKSB7IHJldHVybiB0aGlzLl9yIHx8IHsgbGVmdDogMTAwLCB0b3A6IDEwMCwgd2lkdGg6IDQwLCBoZWlnaHQ6IDIwLCBib3R0b206IDEyMCwgcmlnaHQ6IDE0MCB9OyB9LAogICAgY29udGFpbnMoKSB7IHJldHVybiBmYWxzZTsgfSwKICAgIGNsb3Nlc3QoKSB7IHJldHVybiBudWxsOyB9LAogICAgc2V0IGNsYXNzTmFtZSh2KSB7IHRoaXMuX2NuID0gdjsgfSwgZ2V0IGNsYXNzTmFtZSgpIHsgcmV0dXJuIHRoaXMuX2NuIHx8ICcnOyB9LAogICAgc2V0IHRleHRDb250ZW50KHYpIHsgdGhpcy5fdHggPSB2OyB9LCBnZXQgdGV4dENvbnRlbnQoKSB7IHJldHVybiB0aGlzLl90eCB8fCAnJzsgfQogIH07Cn0KZnVuY3Rpb24gbWFrZUN0eChvcHRzKSB7CiAgY29uc3QgbyA9IG9wdHMgfHwge307CiAgY29uc3QgYm9keSA9IEVsKCdib2R5Jyk7CiAgY29uc3QgZG9jID0gewogICAgYm9keTogYm9keSwgZG9jdW1lbnRFbGVtZW50OiBib2R5LCByZWFkeVN0YXRlOiAnY29tcGxldGUnLAogICAgYWRkRXZlbnRMaXN0ZW5lcjogZnVuY3Rpb24gKG5hbWUsIGZuKSB7ICh0aGlzLl9ldiB8fCAodGhpcy5fZXYgPSB7fSkpW25hbWVdID0gZm47IH0sCiAgICBjcmVhdGVFbGVtZW50OiBmdW5jdGlvbiAodGFnKSB7CiAgICAgIGNvbnN0IGUgPSBFbCh0YWcpOwogICAgICBpZiAoIWUucXVlcnlTZWxlY3RvcikgZS5xdWVyeVNlbGVjdG9yID0gZnVuY3Rpb24gKHMpIHsgcmV0dXJuIGUuY2hpbGRyZW4uZmluZCgoeCkgPT4geC5jbGFzc05hbWUgPT09IHMuc2xpY2UoMSkpIHx8IG51bGw7IH07CiAgICAgIHJldHVybiBlOwogICAgfQogIH07CiAgY29uc3Qgd2luID0geyBpbm5lcldpZHRoOiBvLncgfHwgMTAwMCwgaW5uZXJIZWlnaHQ6IG8uaCB8fCA3MDAsIGFkZEV2ZW50TGlzdGVuZXI6IGZ1bmN0aW9uICgpIHt9IH07CiAgY29uc3QgY3R4ID0geyB3aW5kb3c6IHdpbiwgZG9jdW1lbnQ6IGRvYywgc2V0VGltZW91dDogKCkgPT4gMCwgY2xlYXJUaW1lb3V0OiAoKSA9PiB7fSwKICAgIE11dGF0aW9uT2JzZXJ2ZXI6IGZ1bmN0aW9uICgpIHsgdGhpcy5vYnNlcnZlID0gZnVuY3Rpb24gKCkge307IH0gfTsKICB2bS5jcmVhdGVDb250ZXh0KGN0eCk7CiAgdm0ucnVuSW5Db250ZXh0KHRpcEpzLCBjdHgpOwogIHJldHVybiB7IGN0eDogY3R4LCB3aW46IHdpbiwgZG9jOiBkb2MsIGJvZHk6IGJvZHkgfTsKfQoKY29uc29sZS5sb2coJ1xuPT0gMS4gdGl0bGUg6L2s5o2i77yI6Ziy5Y+M6YeN5pi+56S677yJID09Jyk7Cgp0KCdjb252ZXJ0T25lIOaKiiB0aXRsZSDovazlrZjliLAgZGF0YS14YW0tdGlwIOW5tuenu+mZpOWOn+eUnyB0aXRsZScsICgpID0+IHsKICBjb25zdCBtID0gbWFrZUN0eCgpOwogIGNvbnN0IGUgPSBFbCgnbGFiZWwnKTsKICBlLnNldEF0dHJpYnV0ZSgndGl0bGUnLCAn6L+Z5piv5LiA5q615b6I6ZW/55qE6K+05piO5paH5a2XJyk7CiAgbS53aW4uWGFtVGlwLmNvbnZlcnRPbmUoZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGUuZ2V0QXR0cmlidXRlKCd0aXRsZScpLCBudWxsLCAn5Y6f55SfIHRpdGxlIOayoeenu+mZpO+8jOS8muWSjOmdouadv+S4gOi1t+W8uScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChlLmdldEF0dHJpYnV0ZSgnZGF0YS14YW0tdGlwJyksICfov5nmmK/kuIDmrrXlvojplb/nmoTor7TmmI7mloflrZcnLCAn6K+05piO5paH5a2X5rKh6L2s5a2YJyk7Cn0pOwoKdCgn56m6IHRpdGxlIC8g5pegIHRpdGxlIOS4jeWkhOeQhu+8jOS4jeeVmeepuuWxnuaApycsICgpID0+IHsKICBjb25zdCBtID0gbWFrZUN0eCgpOwogIGNvbnN0IGEgPSBFbCgnbGFiZWwnKTsgYS5zZXRBdHRyaWJ1dGUoJ3RpdGxlJywgJyAgICcpOwogIGNvbnN0IGIgPSBFbCgnbGFiZWwnKTsKICBtLndpbi5YYW1UaXAuY29udmVydE9uZShhKTsgbS53aW4uWGFtVGlwLmNvbnZlcnRPbmUoYik7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGEuZ2V0QXR0cmlidXRlKCdkYXRhLXhhbS10aXAnKSwgbnVsbCwgJ+epuueZvSB0aXRsZSDkuI3or6XnlJ/miJDmj5DnpLonKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYi5nZXRBdHRyaWJ1dGUoJ2RhdGEteGFtLXRpcCcpLCBudWxsLCAn5pegIHRpdGxlIOS4jeivpeeUn+aIkOaPkOekuicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChhLmdldEF0dHJpYnV0ZSgndGl0bGUnKSwgJyAgICcsICfnqbrnmb0gdGl0bGUg5LiN55So5YqoJyk7Cn0pOwoKdCgn5YaF5a655pyq5Y+Y5pe25LiN6YeN5aSN6KaG55uW77yISlMg5Y+N5aSN5YaZ5ZCM5LiA5LiqIHRpdGxlIOeahOWcuuaZr++8iScsICgpID0+IHsKICBjb25zdCBtID0gbWFrZUN0eCgpOwogIGNvbnN0IGUgPSBFbCgnbGFiZWwnKTsKICBlLnNldEF0dHJpYnV0ZSgnZGF0YS14YW0tdGlwJywgJ+ebuOWQjOWGheWuuScpOwogIGUuc2V0QXR0cmlidXRlKCd0aXRsZScsICfnm7jlkIzlhoXlrrknKTsKICBtLndpbi5YYW1UaXAuY29udmVydE9uZShlKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoZS5nZXRBdHRyaWJ1dGUoJ3RpdGxlJyksIG51bGwsICfph43lpI3lnLrmma/kuIvljp/nlJ8gdGl0bGUg5Lmf6KaB5riF5o6JJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGUuZ2V0QXR0cmlidXRlKCdkYXRhLXhhbS10aXAnKSwgJ+ebuOWQjOWGheWuuScpOwp9KTsKCmNvbnNvbGUubG9nKCdcbj09IDIuIOWumuS9jeWkueWPliA9PScpOwoKdCgn56m66Ze05aSf5pe25pS+5YWD57Sg5LiL5pa577yM5rC05bmz5bGF5LitJywgKCkgPT4gewogIGNvbnN0IG0gPSBtYWtlQ3R4KHsgdzogMTAwMCwgaDogNzAwIH0pOwogIGNvbnN0IGVsID0gRWwoJ2xhYmVsJyk7IGVsLl9yID0geyBsZWZ0OiAxMDAsIHRvcDogMTAwLCB3aWR0aDogNDAsIGhlaWdodDogMjAsIGJvdHRvbTogMTIwLCByaWdodDogMTQwIH07CiAgY29uc3QgcGFuZWwgPSBFbCgnZGl2Jyk7IHBhbmVsLm9mZnNldFdpZHRoID0gMjAwOyBwYW5lbC5vZmZzZXRIZWlnaHQgPSA2MDsKICBjb25zdCBwID0gbS53aW4uWGFtVGlwLnBsYWNlKGVsLCBwYW5lbCwgMTAwMCwgNzAwKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocC50b3AsIDEzMCwgJ+W6lOWcqOS4i+aWuSAxMHB4Jyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHAuYXJyb3csICd0b3AnLCAn566t5aS05bqU5pyd5LiK5oyH5ZCR5YWD57SgJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHAubGVmdCwgMjAsICfmsLTlubPlsYXkuK3vvJoxMjAtMTAwPTIwJyk7Cn0pOwoKdCgn5LiL5pa556m66Ze05LiN5aSf5pe257+75Yiw5LiK5pa577yM566t5aS05pyd5LiLJywgKCkgPT4gewogIGNvbnN0IG0gPSBtYWtlQ3R4KCk7CiAgY29uc3QgZWwgPSBFbCgnbGFiZWwnKTsgZWwuX3IgPSB7IGxlZnQ6IDEwMCwgdG9wOiA2NjAsIHdpZHRoOiA0MCwgaGVpZ2h0OiAyMCwgYm90dG9tOiA2ODAsIHJpZ2h0OiAxNDAgfTsKICBjb25zdCBwYW5lbCA9IEVsKCdkaXYnKTsgcGFuZWwub2Zmc2V0V2lkdGggPSAyMDA7IHBhbmVsLm9mZnNldEhlaWdodCA9IDYwOwogIGNvbnN0IHAgPSBtLndpbi5YYW1UaXAucGxhY2UoZWwsIHBhbmVsLCAxMDAwLCA3MDApOwogIGFzc2VydC5zdHJpY3RFcXVhbChwLnRvcCwgNTkwLCAn5bqU57+75Yiw5LiK5pa577yaNjYwLTYwLTEwJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHAuYXJyb3csICdib3R0b20nLCAn566t5aS05bqU5pyd5LiLJyk7Cn0pOwoKdCgn5bem5Y+z6LaK55WM5pe25aS55Zyo6KeG5Y+j5YaF77yM566t5aS05Lmf6Lef552A5aS55L2PJywgKCkgPT4gewogIGNvbnN0IG0gPSBtYWtlQ3R4KHsgdzogMTAwMCwgaDogNzAwIH0pOwogIGNvbnN0IGVsID0gRWwoJ2xhYmVsJyk7IGVsLl9yID0geyBsZWZ0OiA1LCB0b3A6IDEwMCwgd2lkdGg6IDIwLCBoZWlnaHQ6IDIwLCBib3R0b206IDEyMCwgcmlnaHQ6IDI1IH07CiAgY29uc3QgcGFuZWwgPSBFbCgnZGl2Jyk7IHBhbmVsLm9mZnNldFdpZHRoID0gMjAwOyBwYW5lbC5vZmZzZXRIZWlnaHQgPSA2MDsKICBjb25zdCBwID0gbS53aW4uWGFtVGlwLnBsYWNlKGVsLCBwYW5lbCwgMTAwMCwgNzAwKTsKICBhc3NlcnQub2socC5sZWZ0ID49IDgsICflt6bovrnnlYzooqvlkIPmjonvvJonICsgcC5sZWZ0KTsKICBhc3NlcnQub2socC5heCA+PSAxNiwgJ+eureWktOi3keWIsOWchuinkuWklu+8micgKyBwLmF4KTsKfSk7Cgp0KCfmnoHnqoTop4blj6PvvIjlvLnnqpcgMzgwcHjvvInkuZ/kuI3muqLlh7onLCAoKSA9PiB7CiAgY29uc3QgbSA9IG1ha2VDdHgoKTsKICBjb25zdCBlbCA9IEVsKCdsYWJlbCcpOyBlbC5fciA9IHsgbGVmdDogMzYwLCB0b3A6IDEwMCwgd2lkdGg6IDE4LCBoZWlnaHQ6IDE4LCBib3R0b206IDExOCwgcmlnaHQ6IDM3OCB9OwogIGNvbnN0IHBhbmVsID0gRWwoJ2RpdicpOyBwYW5lbC5vZmZzZXRXaWR0aCA9IDM0MDsgcGFuZWwub2Zmc2V0SGVpZ2h0ID0gODA7CiAgY29uc3QgcCA9IG0ud2luLlhhbVRpcC5wbGFjZShlbCwgcGFuZWwsIDM4MCwgNTYwKTsKICBhc3NlcnQub2socC5sZWZ0ID49IDggJiYgcC5sZWZ0ICsgMzQwIDw9IDM4MCAtIDgsICflvLnnqpflhoXotornlYzvvJonICsgcC5sZWZ0KTsKfSk7Cgpjb25zb2xlLmxvZygnXG49PSAzLiDkuovku7blp5TmiZjkuI7liqjmgIHlhYPntKAgPT0nKTsKCnQoJ+eUqCBtb3VzZW92ZXIvbW91c2VvdXQg5LqL5Lu25aeU5omY77yM5LiN6YCQ5YWD57Sg57uR5a6aJywgKCkgPT4gewogIGFzc2VydC5vaygvYWRkRXZlbnRMaXN0ZW5lclwoJ21vdXNlb3ZlcicsIG9uT3ZlciwgdHJ1ZVwpLy50ZXN0KHRpcEpzKSwgJ+e8uiBtb3VzZW92ZXIg5aeU5omYJyk7CiAgYXNzZXJ0Lm9rKC9hZGRFdmVudExpc3RlbmVyXCgnbW91c2VvdXQnLCBvbk91dCwgdHJ1ZVwpLy50ZXN0KHRpcEpzKSwgJ+e8uiBtb3VzZW91dCDlp5TmiZgnKTsKICBhc3NlcnQub2soL3RhcmdldFwuY2xvc2VzdFwoU0VMXCkvLnRlc3QodGlwSnMpLCAn5rKh55SoIGNsb3Nlc3Qg5om+5o+Q56S65YWD57SgJyk7Cn0pOwoKdCgnTXV0YXRpb25PYnNlcnZlciDopobnm5bliqjmgIHlhpnlhaXnmoQgdGl0bGXvvIhyZW5kZXIg5ZCO6YeN5bu655qE5YiX6KGo77yJJywgKCkgPT4gewogIGFzc2VydC5vaygvY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlLCBhdHRyaWJ1dGVzOiB0cnVlLCBhdHRyaWJ1dGVGaWx0ZXI6IFxbJ3RpdGxlJ1xdLy50ZXN0KHRpcEpzKSwKICAgICfmsqHnm5HlkKwgdGl0bGUg5bGe5oCn5LiO5a2Q6IqC54K5Jyk7CiAgYXNzZXJ0Lm9rKC9yXC5hdHRyaWJ1dGVOYW1lID09PSAndGl0bGUnLy50ZXN0KHRpcEpzKSwgJ+WxnuaAp+Wbnuiwg+ayoeiupCB0aXRsZScpOwogIGFzc2VydC5vaygvY29udmVydFwoclwuYWRkZWROb2Rlc1xbalxdXCkvLnRlc3QodGlwSnMpLCAn5paw5aKe6IqC54K55rKh6L2s5o2iJyk7Cn0pOwoKdCgn6ZSu55uYIGZvY3VzIOS5n+iDveeci+WIsOivtOaYju+8iOWPr+iuv+mXruaAp++8iScsICgpID0+IHsKICBhc3NlcnQub2soL2FkZEV2ZW50TGlzdGVuZXJcKCdmb2N1c2luJy8udGVzdCh0aXBKcyksICfnvLogZm9jdXNpbicpOwogIGFzc2VydC5vaygvYWRkRXZlbnRMaXN0ZW5lclwoJ3Njcm9sbCcsIGhpZGUsIHRydWVcKS8udGVzdCh0aXBKcyksICfmu5rliqjml7bmsqHpmpDol4/vvIzmta7lsYLkvJrpo5gnKTsKfSk7Cgp0KCfmta7lsYIgcG9pbnRlci1ldmVudHM6bm9uZe+8jOS4jeaMoem8oOaghycsICgpID0+IHsKICBhc3NlcnQub2soL3BvaW50ZXItZXZlbnRzOiBub25lLy50ZXN0KHRpcENzcyksICfmta7lsYLkvJrmjKHkvY/kuIvpnaLnmoTlhYPntKAnKTsKICBhc3NlcnQub2soL3Bvc2l0aW9uOiBmaXhlZC8udGVzdCh0aXBDc3MpLCAn5rWu5bGC5b+F6aG7IGZpeGVkJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gNC4g6aG16Z2i5o6l5YWlID09Jyk7Cgp0KCfkuKTkuKrpobXpnaLpg73lvJXlhaXkuoYgdGlwLmpzIOS4jiB0aXAuY3NzJywgKCkgPT4gewogIFtbJ+iuvue9rumhtScsIG9wdEh0bWxdLCBbJ+W8ueeqlycsIHBvcEh0bWxdXS5mb3JFYWNoKGZ1bmN0aW9uIChwYWlyKSB7CiAgICBhc3NlcnQub2soL2hyZWY9InRpcFwuY3NzIi8udGVzdChwYWlyWzFdKSwgcGFpclswXSArICcg57y6IHRpcC5jc3MnKTsKICAgIGFzc2VydC5vaygvc3JjPSJ0aXBcLmpzIi8udGVzdChwYWlyWzFdKSwgcGFpclswXSArICcg57y6IHRpcC5qcycpOwogIH0pOwp9KTsKCnQoJ3RpcC5qcyDlnKjkuLvohJrmnKzkuYvliY3liqDovb3vvIjliqjmgIEgdGl0bGUg5omN6IO96KKr5o6l5L2P77yJJywgKCkgPT4gewogIFtbJ+iuvue9rumhtScsIG9wdEh0bWwsICdvcHRpb25zLmpzJ10sIFsn5by556qXJywgcG9wSHRtbCwgJ3BvcHVwLmpzJ11dLmZvckVhY2goZnVuY3Rpb24gKHBhaXIpIHsKICAgIGFzc2VydC5vayhwYWlyWzFdLmluZGV4T2YoJ3NyYz0idGlwLmpzIicpIDwgcGFpclsxXS5pbmRleE9mKCdzcmM9IicgKyBwYWlyWzJdICsgJyInKSwKICAgICAgcGFpclswXSArICcg55qEIHRpcC5qcyDliqDovb3lpKrmmZonKTsKICB9KTsKfSk7Cgp0KCdYIOmhtemdouazqOWFpeiEmuacrOacquiiq+aUueWKqO+8iOS4jei/neWPjembtiBVSSDms6jlhaXvvIknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCEveGFtLXRpcHxYYW1UaXAvLnRlc3QoY29udGVudEpzKSwgJ2NvbnRlbnQuanMg6KKr6K+v5o6l5YWl6Z2i5p2/5o+Q56S6Jyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gNS4g54mI5pysID09Jyk7Cgp0KCfniYjmnKzlt7LljYfliLAgMS45Ljk1JywgKCkgPT4gewogIGNvbnN0IHZuID0gbWFuLnZlcnNpb24uc3BsaXQoJy4nKS5tYXAoTnVtYmVyKTsKICBhc3NlcnQub2sodm5bMF0gPiAxIHx8ICh2blswXSA9PT0gMSAmJiB2blsxXSA+IDkpIHx8ICh2blswXSA9PT0gMSAmJiB2blsxXSA9PT0gOSAmJiB2blsyXSA+PSA5NSksICfniYjmnKzmnKrljYc6ICcgKyBtYW4udmVyc2lvbik7Cn0pOwoKY29uc29sZS5sb2coJ1xuUEFTUz0nICsgcGFzcyArICcgRkFJTD0nICsgZmFpbCk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+// v1.9.95 回归：原生 title 悬浮说明改成面板式浮层
+//   · 用户反馈：设置页长说明的原生 tooltip 太难看，要统一改成面板式
+//   · 只作用于扩展自身页面（options / popup），不碰 X 页面注入的图标提示
+//   · 原生 title 必须移除，否则会和自定义面板一起弹（双重显示）
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const tipJs = read('src/tip.js');
+const tipCss = read('src/tip.css');
+const optHtml = read('src/options.html');
+const popHtml = read('src/popup.html');
+const contentJs = read('src/content.js');
+const man = JSON.parse(read('manifest.json'));
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+
+/* ---- 极简 DOM stub，够跑 tip.js 的 convert / place ---- */
+function El(tag) {
+  return {
+    nodeType: 1, tagName: (tag || 'div').toUpperCase(),
+    attrs: {}, children: [], style: { setProperty: function (k, v) { this[k] = v; } },
+    classList: { _s: {}, add(c) { this._s[c] = 1; }, remove(c) { delete this._s[c]; }, contains(c) { return !!this._s[c]; } },
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    removeAttribute(k) { delete this.attrs[k]; },
+    appendChild(c) { this.children.push(c); return c; },
+    querySelector(sel) { return this.children.find((x) => x.className === sel.slice(1)) || null; },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+    getBoundingClientRect() { return this._r || { left: 100, top: 100, width: 40, height: 20, bottom: 120, right: 140 }; },
+    contains() { return false; },
+    closest() { return null; },
+    set className(v) { this._cn = v; }, get className() { return this._cn || ''; },
+    set textContent(v) { this._tx = v; }, get textContent() { return this._tx || ''; }
+  };
+}
+function makeCtx(opts) {
+  const o = opts || {};
+  const body = El('body');
+  const doc = {
+    body: body, documentElement: body, readyState: 'complete',
+    addEventListener: function (name, fn) { (this._ev || (this._ev = {}))[name] = fn; },
+    createElement: function (tag) {
+      const e = El(tag);
+      if (!e.querySelector) e.querySelector = function (s) { return e.children.find((x) => x.className === s.slice(1)) || null; };
+      return e;
+    }
+  };
+  const win = { innerWidth: o.w || 1000, innerHeight: o.h || 700, addEventListener: function () {} };
+  const ctx = { window: win, document: doc, setTimeout: () => 0, clearTimeout: () => {},
+    MutationObserver: function () { this.observe = function () {}; } };
+  vm.createContext(ctx);
+  vm.runInContext(tipJs, ctx);
+  return { ctx: ctx, win: win, doc: doc, body: body };
+}
+
+console.log('\n== 1. title 转换（防双重显示） ==');
+
+t('convertOne 把 title 转存到 data-xam-tip 并移除原生 title', () => {
+  const m = makeCtx();
+  const e = El('label');
+  e.setAttribute('title', '这是一段很长的说明文字');
+  m.win.XamTip.convertOne(e);
+  assert.strictEqual(e.getAttribute('title'), null, '原生 title 没移除，会和面板一起弹');
+  assert.strictEqual(e.getAttribute('data-xam-tip'), '这是一段很长的说明文字', '说明文字没转存');
+});
+
+t('空 title / 无 title 不处理，不留空属性', () => {
+  const m = makeCtx();
+  const a = El('label'); a.setAttribute('title', '   ');
+  const b = El('label');
+  m.win.XamTip.convertOne(a); m.win.XamTip.convertOne(b);
+  assert.strictEqual(a.getAttribute('data-xam-tip'), null, '空白 title 不该生成提示');
+  assert.strictEqual(b.getAttribute('data-xam-tip'), null, '无 title 不该生成提示');
+  assert.strictEqual(a.getAttribute('title'), '   ', '空白 title 不用动');
+});
+
+t('内容未变时不重复覆盖（JS 反复写同一个 title 的场景）', () => {
+  const m = makeCtx();
+  const e = El('label');
+  e.setAttribute('data-xam-tip', '相同内容');
+  e.setAttribute('title', '相同内容');
+  m.win.XamTip.convertOne(e);
+  assert.strictEqual(e.getAttribute('title'), null, '重复场景下原生 title 也要清掉');
+  assert.strictEqual(e.getAttribute('data-xam-tip'), '相同内容');
+});
+
+console.log('\n== 2. 定位夹取 ==');
+
+t('空间够时放元素下方，水平居中', () => {
+  const m = makeCtx({ w: 1000, h: 700 });
+  const el = El('label'); el._r = { left: 100, top: 100, width: 40, height: 20, bottom: 120, right: 140 };
+  const panel = El('div'); panel.offsetWidth = 200; panel.offsetHeight = 60;
+  const p = m.win.XamTip.place(el, panel, 1000, 700);
+  assert.strictEqual(p.top, 130, '应在下方 10px');
+  assert.strictEqual(p.arrow, 'top', '箭头应朝上指向元素');
+  assert.strictEqual(p.left, 20, '水平居中：120-100=20');
+});
+
+t('下方空间不够时翻到上方，箭头朝下', () => {
+  const m = makeCtx();
+  const el = El('label'); el._r = { left: 100, top: 660, width: 40, height: 20, bottom: 680, right: 140 };
+  const panel = El('div'); panel.offsetWidth = 200; panel.offsetHeight = 60;
+  const p = m.win.XamTip.place(el, panel, 1000, 700);
+  assert.strictEqual(p.top, 590, '应翻到上方：660-60-10');
+  assert.strictEqual(p.arrow, 'bottom', '箭头应朝下');
+});
+
+t('左右越界时夹在视口内，箭头也跟着夹住', () => {
+  const m = makeCtx({ w: 1000, h: 700 });
+  const el = El('label'); el._r = { left: 5, top: 100, width: 20, height: 20, bottom: 120, right: 25 };
+  const panel = El('div'); panel.offsetWidth = 200; panel.offsetHeight = 60;
+  const p = m.win.XamTip.place(el, panel, 1000, 700);
+  assert.ok(p.left >= 8, '左边界被吃掉：' + p.left);
+  assert.ok(p.ax >= 16, '箭头跑到圆角外：' + p.ax);
+});
+
+t('极窄视口（弹窗 380px）也不溢出', () => {
+  const m = makeCtx();
+  const el = El('label'); el._r = { left: 360, top: 100, width: 18, height: 18, bottom: 118, right: 378 };
+  const panel = El('div'); panel.offsetWidth = 340; panel.offsetHeight = 80;
+  const p = m.win.XamTip.place(el, panel, 380, 560);
+  assert.ok(p.left >= 8 && p.left + 340 <= 380 - 8, '弹窗内越界：' + p.left);
+});
+
+console.log('\n== 3. 事件委托与动态元素 ==');
+
+t('用 mouseover/mouseout 事件委托，不逐元素绑定', () => {
+  assert.ok(/addEventListener\('mouseover', onOver, true\)/.test(tipJs), '缺 mouseover 委托');
+  assert.ok(/addEventListener\('mouseout', onOut, true\)/.test(tipJs), '缺 mouseout 委托');
+  assert.ok(/target\.closest\(SEL\)/.test(tipJs), '没用 closest 找提示元素');
+});
+
+t('MutationObserver 覆盖动态写入的 title（render 后重建的列表）', () => {
+  assert.ok(/childList: true, subtree: true, attributes: true, attributeFilter: \['title'\]/.test(tipJs),
+    '没监听 title 属性与子节点');
+  assert.ok(/r\.attributeName === 'title'/.test(tipJs), '属性回调没认 title');
+  assert.ok(/convert\(r\.addedNodes\[j\]\)/.test(tipJs), '新增节点没转换');
+});
+
+t('键盘 focus 也能看到说明（可访问性）', () => {
+  assert.ok(/addEventListener\('focusin'/.test(tipJs), '缺 focusin');
+  assert.ok(/addEventListener\('scroll', hide, true\)/.test(tipJs), '滚动时没隐藏，浮层会飘');
+});
+
+t('浮层 pointer-events:none，不挡鼠标', () => {
+  assert.ok(/pointer-events: none/.test(tipCss), '浮层会挡住下面的元素');
+  assert.ok(/position: fixed/.test(tipCss), '浮层必须 fixed');
+});
+
+console.log('\n== 4. 页面接入 ==');
+
+t('两个页面都引入了 tip.js 与 tip.css', () => {
+  [['设置页', optHtml], ['弹窗', popHtml]].forEach(function (pair) {
+    assert.ok(/href="tip\.css"/.test(pair[1]), pair[0] + ' 缺 tip.css');
+    assert.ok(/src="tip\.js"/.test(pair[1]), pair[0] + ' 缺 tip.js');
+  });
+});
+
+t('tip.js 在主脚本之前加载（动态 title 才能被接住）', () => {
+  [['设置页', optHtml, 'options.js'], ['弹窗', popHtml, 'popup.js']].forEach(function (pair) {
+    assert.ok(pair[1].indexOf('src="tip.js"') < pair[1].indexOf('src="' + pair[2] + '"'),
+      pair[0] + ' 的 tip.js 加载太晚');
+  });
+});
+
+t('X 页面注入脚本未被改动（不违反零 UI 注入）', () => {
+  assert.ok(!/xam-tip|XamTip/.test(contentJs), 'content.js 被误接入面板提示');
+});
+
+console.log('\n== 5. 版本 ==');
+
+t('版本已升到 1.9.95', () => {
+  const vn = man.version.split('.').map(Number);
+  assert.ok(vn[0] > 1 || (vn[0] === 1 && vn[1] > 9) || (vn[0] === 1 && vn[1] === 9 && vn[2] >= 95), '版本未升: ' + man.version);
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail);
+process.exit(fail ? 1 : 0);

@@ -1,1 +1,49 @@
-LyogdjEuOS4xNTTvvJrmlLbnm4roh6rliqjlkIzmraXop6PmnpDlsYIgKyDmjqXnur/mlq3oqIDjgIIgKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBTID0gcmVxdWlyZSgnLi4vc3JjL2Vhcm5pbmdzLXN5bmMtY29yZS5qcycpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCBvayA9IChjLCBuYW1lKSA9PiB7IGlmIChjKSBwYXNzKys7IGVsc2UgeyBmYWlsKys7IGNvbnNvbGUubG9nKCdGQUlMJywgbmFtZSk7IH0gfTsKCmNvbnN0IG92ZXJ2aWV3ID0geyBkYXRhOiB7IHZpZXdlcjogeyByZXN1bHQ6IHsKICB2ZXJpZmllZF9mb2xsb3dlcl9jb3VudDogNjEyLAogIGN1cnJlbnRfdGltZV9zZXJpZXM6IFsKICAgIHsgdGltZXN0YW1wOiBEYXRlLlVUQygyMDI2LCAxMSwgMTApIC8gMTAwMCwgZW5nYWdlbWVudF90eXBlOiAnRGlzcGxheWVkJywgY291bnQ6IDEwMDAsIGlzX2VuZ2FnaW5nX3VzZXJfdmVyaWZpZWQ6IHRydWUgfSwKICAgIHsgdGltZXN0YW1wOiBEYXRlLlVUQygyMDI2LCAxMSwgMTApIC8gMTAwMCwgZW5nYWdlbWVudF90eXBlOiAnRGlzcGxheWVkJywgY291bnQ6IDkwMDAsIGlzX2VuZ2FnaW5nX3VzZXJfdmVyaWZpZWQ6IGZhbHNlIH0sCiAgICB7IHRpbWVzdGFtcDogRGF0ZS5VVEMoMjAyNiwgMTEsIDExKSAvIDEwMDAsIGVuZ2FnZW1lbnRfdHlwZTogJ0Rpc3BsYXllZCcsIGNvdW50OiAyMDAwLCBpc19lbmdhZ2luZ191c2VyX3ZlcmlmaWVkOiB0cnVlIH0sCiAgICB7IHRpbWVzdGFtcDogRGF0ZS5VVEMoMjAyNiwgMTEsIDExKSAvIDEwMDAsIGVuZ2FnZW1lbnRfdHlwZTogJ0VuZ2FnZWQnLCBjb3VudDogNTAsIGlzX2VuZ2FnaW5nX3VzZXJfdmVyaWZpZWQ6IHRydWUgfSwKICBdLAp9IH0gfSB9Owpjb25zdCBvID0gUy5wYXJzZU92ZXJ2aWV3KG92ZXJ2aWV3KTsKb2sobyAmJiBvLnZlcmlmaWVkRm9sbG93ZXJzID09PSA2MTIsICdvdmVydmlldyB2ZicpOwpvayhvLmRhaWx5WycyMDI2LTEyLTEwJ10uaW1wID09PSAxMDAwMCAmJiBvLmRhaWx5WycyMDI2LTEyLTEwJ10uaW1wViA9PT0gMTAwMCwgJ292ZXJ2aWV3IGRhaWx5IHNwbGl0Jyk7Cm9rKFMucGFyc2VPdmVydmlldyh7fSkgPT09IG51bGwsICdvdmVydmlldyBiYWQgc2hhcGUgbnVsbCcpOwpjb25zdCBzdW0gPSBTLnN1bW1hcml6ZShvLmRhaWx5LCBEYXRlLlVUQygyMDI2LCAxMSwgMTIpLCBEYXRlLlVUQygyMDI2LCAxMSwgOSkpOwpvayhzdW0udmVyaWZpZWRJbXByZXNzaW9uczkwZCA9PT0gMzAwMCAmJiBzdW0uY3ljbGVWZXJpZmllZFZpZXdzID09PSAzMDAwICYmIHN1bS5jeWNsZVRvdGFsVmlld3MgPT09IDEyMDAwLCAnc3VtbWFyaXplJyk7Cm9rKE1hdGguYWJzKHN1bS52ZXJpZmllZFJhdGlvIC0gMC4yNSkgPCAxZS05LCAncmF0aW8nKTsKCmNvbnN0IGNvbnRlbnQgPSB7IGRhdGE6IHsgeDogeyB0d2VldHNfcmVzdWx0czogW3sgcmVzdWx0OiB7CiAgbGVnYWN5OiB7IGZ1bGxfdGV4dDogJ2hlbGxvIHdvcmxkJywgY3JlYXRlZF9hdDogJ1dlZCBEZWMgMTAgMTA6MDA6MDAgKzAwMDAgMjAyNicgfSwKICBvcmdhbmljX21ldHJpY3NfdG90YWw6IFsKICAgIHsgbWV0cmljX3R5cGU6ICdJbXByZXNzaW9ucycsIG1ldHJpY192YWx1ZTogNTIwMDAgfSwKICAgIHsgbWV0cmljX3R5cGU6ICdMaWtlcycsIG1ldHJpY192YWx1ZTogODAwIH0sCiAgXSwKfSB9XSB9IH0gfTsKY29uc3QgcG9zdHMgPSBTLnBhcnNlQ29udGVudChjb250ZW50KTsKb2socG9zdHMgJiYgcG9zdHMubGVuZ3RoID09PSAxICYmIHBvc3RzWzBdLnZpZXdzID09PSA1MjAwMCAmJiBwb3N0c1swXS5saWtlcyA9PT0gODAwLCAnY29udGVudCBwYXJzZScpOwpvayhTLnBhcnNlQ29udGVudCh7fSkgPT09IG51bGwsICdjb250ZW50IGJhZCBudWxsJyk7Cgpjb25zdCByZXdhcmRzID0geyBwYXlvdXRzOiBbeyBwYXlvdXRfZGF0ZTogJzIwMjYtMTEtMjUnLCBhbW91bnQ6IDQyLjUgfSwgeyBwYXlvdXRfZGF0ZTogJzIwMjYtMTEtMTEnLCBhbW91bnQ6IDMwIH1dLCBlbnJvbGxtZW50X3N0YXR1czogJ2Vucm9sbGVkJyB9Owpjb25zdCByID0gUy5wYXJzZVJld2FyZHMocmV3YXJkcyk7Cm9rKHIgJiYgci5zdGF0dXMgPT09ICdlbnJvbGxlZCcgJiYgci5wYXlvdXRzLmxlbmd0aCA9PT0gMiAmJiByLnBheW91dHNbMF0uZGF0ZSA9PT0gJzIwMjYtMTEtMjUnLCAncmV3YXJkcyBwYXJzZScpOwpvayhTLnBhcnNlUmV3YXJkcyh7fSkgPT09IG51bGwsICdyZXdhcmRzIGJhZCBudWxsJyk7Cgpjb25zdCByb290ID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpOwpjb25zdCBhbGxKcyA9IG1hbmlmZXN0LmNvbnRlbnRfc2NyaXB0cy5mbGF0TWFwKChjKSA9PiBjLmpzKTsKb2soYWxsSnMuaW5jbHVkZXMoJ3NyYy9lYXJuaW5ncy10YXAuanMnKSAmJiBhbGxKcy5pbmNsdWRlcygnc3JjL2Vhcm5pbmdzLXN5bmMtY29yZS5qcycpICYmIGFsbEpzLmluY2x1ZGVzKCdzcmMvZWFybmluZ3MtdWkuanMnKSwgJ21hbmlmZXN0IHdpcmVkJyk7CmNvbnN0IHRhcCA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgJ3NyYy9lYXJuaW5ncy10YXAuanMnKSwgJ3V0ZjgnKTsKb2soL2FjY291bnRvdmVydmlld2RhaWx5cXVlcnkvLnRlc3QodGFwKSAmJiAvb3JpZ2luYWxfY29udGVudF9yZXdhcmRzLy50ZXN0KHRhcCksICd0YXAgb3BzJyk7Cm9rKGZzLmV4aXN0c1N5bmMocGF0aC5qb2luKHJvb3QsICdkb2NzL1hHVVJVLVNUVURZLm1kJykpLCAnc3R1ZHkgZG9jJyk7CmNvbnNvbGUubG9nKGB0ZXN0X3YxXzlfMTU0X2Vhcm5pbmdzX3N5bmM6ICR7cGFzc30gcGFzcywgJHtmYWlsfSBmYWlsYCk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.154：收益自动同步解析层 + 接线断言。 */
+const fs = require('fs');
+const path = require('path');
+const S = require('../src/earnings-sync-core.js');
+let pass = 0, fail = 0;
+const ok = (c, name) => { if (c) pass++; else { fail++; console.log('FAIL', name); } };
+
+const overview = { data: { viewer: { result: {
+  verified_follower_count: 612,
+  current_time_series: [
+    { timestamp: Date.UTC(2026, 11, 10) / 1000, engagement_type: 'Displayed', count: 1000, is_engaging_user_verified: true },
+    { timestamp: Date.UTC(2026, 11, 10) / 1000, engagement_type: 'Displayed', count: 9000, is_engaging_user_verified: false },
+    { timestamp: Date.UTC(2026, 11, 11) / 1000, engagement_type: 'Displayed', count: 2000, is_engaging_user_verified: true },
+    { timestamp: Date.UTC(2026, 11, 11) / 1000, engagement_type: 'Engaged', count: 50, is_engaging_user_verified: true },
+  ],
+} } } };
+const o = S.parseOverview(overview);
+ok(o && o.verifiedFollowers === 612, 'overview vf');
+ok(o.daily['2026-12-10'].imp === 10000 && o.daily['2026-12-10'].impV === 1000, 'overview daily split');
+ok(S.parseOverview({}) === null, 'overview bad shape null');
+const sum = S.summarize(o.daily, Date.UTC(2026, 11, 12), Date.UTC(2026, 11, 9));
+ok(sum.verifiedImpressions90d === 3000 && sum.cycleVerifiedViews === 3000 && sum.cycleTotalViews === 12000, 'summarize');
+ok(Math.abs(sum.verifiedRatio - 0.25) < 1e-9, 'ratio');
+
+const content = { data: { x: { tweets_results: [{ result: {
+  legacy: { full_text: 'hello world', created_at: 'Wed Dec 10 10:00:00 +0000 2026' },
+  organic_metrics_total: [
+    { metric_type: 'Impressions', metric_value: 52000 },
+    { metric_type: 'Likes', metric_value: 800 },
+  ],
+} }] } } };
+const posts = S.parseContent(content);
+ok(posts && posts.length === 1 && posts[0].views === 52000 && posts[0].likes === 800, 'content parse');
+ok(S.parseContent({}) === null, 'content bad null');
+
+const rewards = { payouts: [{ payout_date: '2026-11-25', amount: 42.5 }, { payout_date: '2026-11-11', amount: 30 }], enrollment_status: 'enrolled' };
+const r = S.parseRewards(rewards);
+ok(r && r.status === 'enrolled' && r.payouts.length === 2 && r.payouts[0].date === '2026-11-25', 'rewards parse');
+ok(S.parseRewards({}) === null, 'rewards bad null');
+
+const root = path.join(__dirname, '..');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const allJs = manifest.content_scripts.flatMap((c) => c.js);
+ok(allJs.includes('src/earnings-tap.js') && allJs.includes('src/earnings-sync-core.js') && allJs.includes('src/earnings-ui.js'), 'manifest wired');
+const tap = fs.readFileSync(path.join(root, 'src/earnings-tap.js'), 'utf8');
+ok(/accountoverviewdailyquery/.test(tap) && /original_content_rewards/.test(tap), 'tap ops');
+ok(fs.existsSync(path.join(root, 'docs/XGURU-STUDY.md')), 'study doc');
+console.log(`test_v1_9_154_earnings_sync: ${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);

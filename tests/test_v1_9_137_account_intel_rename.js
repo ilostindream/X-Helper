@@ -1,1 +1,93 @@
-LyogdjEuOS4xMzcg44CM55So5oi36YCP6ZWc44CN5pS55ZCN44CM6LSm5Y+35oOF5oql44CNKyDotKjph4/moIfnrb7liKTlrpror7TmmI7lm57lvZLmtYvor5UKICog6K6+572u6aG1L+W8ueeqly90b29sdGlwL2kxOG4g5LiJ6K+tL1JFQURNRS9TVE9SRS9tb25ldGl6YXRpb24g5Yqf6IO95ZCN5YWo6YeP5pS55ZCN77ybCiAqIOWGhemDqOaWh+S7tuWQjSBmb2xsb3dlci1sZW5z44CB5Yqf6IO9IGlkIGxlbnMtKiDkuI3lj5jvvJvotKjph4/moIfnrb7liqDmlrDlj7cv6ICB5Y+35Y+j5b6E6K+05piO44CCCiAqLwondXNlIHN0cmljdCc7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgQ1VSX1ZFUiA9IEpTT04ucGFyc2UocmVxdWlyZSgnZnMnKS5yZWFkRmlsZVN5bmMocmVxdWlyZSgncGF0aCcpLmpvaW4oX19kaXJuYW1lLCAnLi4nLCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKS52ZXJzaW9uOyAvLyDlvZPliY3niYjmnKzliqjmgIHor7sgbWFuaWZlc3TvvIzljYfniYjkuI3mlLnmtYvor5UKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gb2soY29uZCwgbmFtZSkgewogIGlmIChjb25kKSB7IHBhc3MrKzsgfSBlbHNlIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnRkFJTDogJyArIG5hbWUpOyB9Cn0KCmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpvayhtYW5pZmVzdC52ZXJzaW9uID09PSBDVVJfVkVSLCAnbWFuaWZlc3Qg54mI5pysJyk7Cm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCd2JyArIENVUl9WRVIpLCAnUkVBRE1FIOeJiOacrCcpOwpvayhyZWFkKCdTVE9SRS5tZCcpLmluY2x1ZGVzKCd4LWhlbHBlci1zdG9yZS12JyArIENVUl9WRVIgKyAnLnppcCcpLCAnU1RPUkUg5YyF5ZCNJyk7Cm9rKHJlYWQoJ3NyYy9wb3B1cC5qcycpLmluY2x1ZGVzKCIndiIgKyBDVVJfVkVSICsgIiciKSwgJ3BvcHVwIOabtOaWsOivtOaYjicpOwpvayhyZWFkKCdDSEFOR0VMT0cubWQnKS5pbmNsdWRlcygnIyMgdicgKyBDVVJfVkVSKSwgJ0NIQU5HRUxPRyDmnaHnm64nKTsKCi8vIOeUqOaIt+WPr+ingemdouaXp+WQjea4hemZpOOAgeaWsOWQjeWwseS9jQpjb25zdCB1c2VyRmFjaW5nID0gWydzcmMvb3B0aW9ucy5odG1sJywgJ3NyYy9vcHRpb25zLmpzJywgJ3NyYy9wb3B1cC5qcycsICdzcmMvcG9wdXAuaHRtbCcsCiAgJ3NyYy9jb250ZW50LmpzJywgJ3NyYy9zZXR0aW5ncy5qcycsICdzcmMvZm9sbG93ZXItbGVucy5qcycsICdzcmMvZm9sbG93ZXItbGVucy1wYXJzZS5qcycsCiAgJ3NyYy90b29sdGlwLWNvcmUuanMnLCAnc3JjL21vbmV0aXphdGlvbi1jb25maWcuanMnLCAnc3JjL2kxOG4tY29yZS5qcycsCiAgJ1JFQURNRS5tZCcsICdTVE9SRS5tZCcsICdkb2NzL3ByaXZhY3kuaHRtbCddOwpmb3IgKGNvbnN0IGYgb2YgdXNlckZhY2luZykgb2soIXJlYWQoZikuaW5jbHVkZXMoJ+eUqOaIt+mAj+mVnCcpLCBmICsgJyDml6Dml6flkI0nKTsKZm9yIChjb25zdCBmIG9mIFsnc3JjL29wdGlvbnMuaHRtbCcsICdzcmMvcG9wdXAuanMnLCAnUkVBRE1FLm1kJywgJ1NUT1JFLm1kJ10pCiAgb2socmVhZChmKS5pbmNsdWRlcygn6LSm5Y+35oOF5oqlJyksIGYgKyAnIOacieaWsOWQjScpOwpvayhyZWFkKCdzcmMvb3B0aW9ucy5odG1sJykuaW5jbHVkZXMoJzxiPui0puWPt+aDheaKpTwvYj4nKSwgJ+iuvue9rumhteWNoeagh+mimOaWsOWQjScpOwpvayhyZWFkKCdzcmMvb3B0aW9ucy5odG1sJykuaW5jbHVkZXMoJ+WQr+eUqOi0puWPt+aDheaKpScpLCAn5oC75byA5YWz5paw5ZCNJyk7Cm9rKHJlYWQoJ3NyYy9tb25ldGl6YXRpb24tY29uZmlnLmpzJykuaW5jbHVkZXMoIm5hbWU6ICfotKblj7fmg4XmiqUgwrcg5Z+656GAJyIpLCAnbW9uZXRpemF0aW9uIOWfuuehgOWQjScpOwpvayhyZWFkKCdzcmMvbW9uZXRpemF0aW9uLWNvbmZpZy5qcycpLmluY2x1ZGVzKCJuYW1lOiAn6LSm5Y+35oOF5oqlIMK3IOmrmOe6pyciKSwgJ21vbmV0aXphdGlvbiDpq5jnuqflkI0nKTsKCi8vIGkxOG4g5LiJ6K+tCmNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7Cm9rKGkxOG4uaW5jbHVkZXMoJyLlkK/nlKjotKblj7fmg4XmiqUiOiAiRW5hYmxlIEFjY291bnQgSW50ZWwiJyksICdlbiDlkK/nlKjotKblj7fmg4XmiqUnKTsKb2soaTE4bi5pbmNsdWRlcygnIuWQr+eUqOi0puWPt+aDheaKpSI6ICLjgqLjgqvjgqbjg7Pjg4jmg4XloLHjgpLmnInlirnljJYiJyksICdqYSDlkK/nlKjotKblj7fmg4XmiqUnKTsKb2soIWkxOG4uaW5jbHVkZXMoJ1VzZXIgTGVucycpICYmICFpMThuLmluY2x1ZGVzKCfjg6bjg7zjgrbjg7zjg6zjg7PjgronKSwgJ2kxOG4g5peg5pen6K+R5ZCNJyk7CgovLyDlhoXpg6jmoIfor4bkuI3lj5jvvIjooYzkuLov5pWw5o2u5LiN5Y+X5b2x5ZON77yJCm9rKEpTT04uc3RyaW5naWZ5KG1hbmlmZXN0KS5pbmNsdWRlcygnZm9sbG93ZXItbGVucycpLCAnbWFuaWZlc3Qg5YaF6YOo5paH5Lu25ZCN5LiN5Y+YJyk7Cm9rKHJlYWQoJ3NyYy9tb25ldGl6YXRpb24tY29uZmlnLmpzJykuaW5jbHVkZXMoImlkOiAnbGVucy1hZHZhbmNlZCciKSwgJ+WKn+iDvSBpZCDkuI3lj5gnKTsKb2socmVhZCgnc3JjL29wdGlvbnMuaHRtbCcpLmluY2x1ZGVzKCdpZD0iZmxUYWctbmV3QWNjdCInKSwgJ+W8gOWFsyBpZCDkuI3lj5gnKTsKCi8vIOi0qOmHj+agh+etvuWIpOWumuivtOaYju+8iOS4ieivrSArIOS4juWIpOWumumYiOWAvOS4gOiHtO+8iQpvayhyZWFkKCdzcmMvb3B0aW9ucy5odG1sJykuaW5jbHVkZXMoJzxzcGFuPuazqOWGjOS4jei2syA5MCDlpKk8L3NwYW4+JyksICforr7nva7pobXmlrDlj7fliKTlrpror7TmmI4nKTsKb2socmVhZCgnc3JjL29wdGlvbnMuaHRtbCcpLmluY2x1ZGVzKCc8c3Bhbj7ms6jlhozotoXov4cgOCDlubQ8L3NwYW4+JyksICforr7nva7pobXogIHlj7fliKTlrpror7TmmI4nKTsKb2soaTE4bi5pbmNsdWRlcygnIuazqOWGjOS4jei2syA5MCDlpKkiOiAiQWNjb3VudCBjcmVhdGVkIGxlc3MgdGhhbiA5MCBkYXlzIGFnbyInKSwgJ2VuIOaWsOWPt+WIpOWumuivtOaYjicpOwpvayhpMThuLmluY2x1ZGVzKCci5rOo5YaM6LaF6L+HIDgg5bm0IjogIueZu+mMsuOBi+OCiTjlubTotoUiJyksICdqYSDogIHlj7fliKTlrpror7TmmI4nKTsKY29uc3QgcGFyc2UgPSByZWFkKCdzcmMvZm9sbG93ZXItbGVucy1wYXJzZS5qcycpOwpvayhwYXJzZS5pbmNsdWRlcygnZGF5cyA8IDkwJyksICfmlrDlj7fpmIjlgLwgOTAg5aSpJyk7Cm9rKHBhcnNlLmluY2x1ZGVzKCdkYXlzID4gMzY1ICogOCcpLCAn6ICB5Y+36ZiI5YC8IDgg5bm0Jyk7CgovLyDljaHniYflrZfmrrXlvIDlhbPvvJrorr7nva7pobUgY2hpcHMgKyDmuLLmn5Pov4fmu6QgKyDkuInor60KY29uc3QgS0VZUyA9IFsnZm9sbG93ZXJzJywgJ2ZvbGxvd2luZycsICdyYXRpbycsICd0d2VldHMnLCAnY3JlYXRlZCcsICdlbmdhZ2VtZW50JywgJ2RlbHRhJywgJ2RvbWFpbiddOwpmb3IgKGNvbnN0IGsgb2YgS0VZUykgb2socmVhZCgnc3JjL29wdGlvbnMuaHRtbCcpLmluY2x1ZGVzKCdpZD0iZmxDYXJkLScgKyBrICsgJyInKSwgJ2NoaXAgZmxDYXJkLScgKyBrKTsKb2socmVhZCgnc3JjL29wdGlvbnMuaHRtbCcpLmluY2x1ZGVzKCc8Yj7ljaHniYfmmL7npLrlrZfmrrU8L2I+JyksICflrZfmrrXlvIDlhbPmoIfpopgnKTsKb2soaTE4bi5pbmNsdWRlcygnIuWNoeeJh+aYvuekuuWtl+autSI6ICJDYXJkIGZpZWxkcyInKSwgJ2VuIOWNoeeJh+aYvuekuuWtl+autScpOwpvayhpMThuLmluY2x1ZGVzKCci5Y2h54mH5pi+56S65a2X5q61IjogIuOCq+ODvOODieihqOekuumgheebriInKSwgJ2phIOWNoeeJh+aYvuekuuWtl+autScpOwpvayhpMThuLmluY2x1ZGVzKCci6L+RMeWkqe+8iOeyieS4neWPmOWMlu+8iSI6ICJMYXN0IDEgZGF5IChmb2xsb3dlciBjaGFuZ2UpIicpLCAnZW4g6L+RMeWkqScpOwpvayhpMThuLmluY2x1ZGVzKCci6L+RMeWkqe+8iOeyieS4neWPmOWMlu+8iSI6ICLpgY7ljrsx5pel77yI44OV44Kp44Ot44Ov44O85aSJ5YyW77yJIicpLCAnamEg6L+RMeWkqScpOwpjb25zdCBsZW5zID0gcmVhZCgnc3JjL2ZvbGxvd2VyLWxlbnMuanMnKTsKZm9yIChjb25zdCBrIG9mIEtFWVMpIG9rKGxlbnMuaW5jbHVkZXMoIm9uKCciICsgayArICInKSIpLCAn5riy5p+T6L+H5rukICcgKyBrKTsKb2socmVhZCgnc3JjL29wdGlvbnMuanMnKS5pbmNsdWRlcygiZmxDYXJkRmllbGRzOiB7IFtrXTogZS50YXJnZXQuY2hlY2tlZCB9IiksICdvcHRpb25zIOS/neWtmOWtl+auteW8gOWFsycpOwpvayhyZWFkKCdzcmMvc2V0dGluZ3MuanMnKS5pbmNsdWRlcygiJ2ZsQ2FyZEZpZWxkcyciKSwgJ3NldHRpbmdzIOa3seWQiOW5tuWQqyBmbENhcmRGaWVsZHMnKTsKCi8vIOihjOS4uue6p++8mum7mOiupOWFqOW8gOOAgeWFs+aOieeahOaMgeS5heWMluS4lOS4jea0l+aOieWFtuS7luWtl+autQpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmZ1bmN0aW9uIG1rQ3R4KCkgewogIGNvbnN0IHN0b3JlID0ge307IGNvbnN0IGxpc3RlbmVycyA9IFtdOwogIGNvbnN0IGN0eCA9IHsgd2luZG93OiB7fSwgY29uc29sZSwgc2V0VGltZW91dCwgY2xlYXJUaW1lb3V0LAogICAgY2hyb21lOiB7IHN0b3JhZ2U6IHsgbG9jYWw6IHsKICAgICAgZ2V0KGtleXMsIGNiKSB7IGNvbnN0IG91dCA9IHt9OyAoQXJyYXkuaXNBcnJheShrZXlzKSA/IGtleXMgOiBba2V5c10pLmZvckVhY2goKGspID0+IHsgaWYgKGsgaW4gc3RvcmUpIG91dFtrXSA9IEpTT04ucGFyc2UoSlNPTi5zdHJpbmdpZnkoc3RvcmVba10pKTsgfSk7IHNldFRpbWVvdXQoKCkgPT4gY2Iob3V0KSwgMCk7IH0sCiAgICAgIHNldChvYmosIGNiKSB7IE9iamVjdC5hc3NpZ24oc3RvcmUsIEpTT04ucGFyc2UoSlNPTi5zdHJpbmdpZnkob2JqKSkpOyBjb25zdCBjaCA9IHt9OyBmb3IgKGNvbnN0IGsgaW4gb2JqKSBjaFtrXSA9IHsgbmV3VmFsdWU6IG9ialtrXSB9OyBzZXRUaW1lb3V0KCgpID0+IHsgbGlzdGVuZXJzLmZvckVhY2goKGZuKSA9PiBmbihjaCwgJ2xvY2FsJykpOyBpZiAoY2IpIGNiKCk7IH0sIDApOyB9LAogICAgfSwgb25DaGFuZ2VkOiB7IGFkZExpc3RlbmVyKGZuKSB7IGxpc3RlbmVycy5wdXNoKGZuKTsgfSB9IH0gfSB9OwogIHZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKICB2bS5ydW5JbkNvbnRleHQocmVhZCgnc3JjL3NldHRpbmdzLmpzJyksIGN0eCk7CiAgcmV0dXJuIHsgU0VUOiBjdHgud2luZG93LlhBTS5zZXR0aW5ncywgc3RvcmUgfTsKfQooYXN5bmMgKCkgPT4gewogIGNvbnN0IHsgU0VUIH0gPSBta0N0eCgpOwogIGNvbnN0IGdldCA9ICgpID0+IG5ldyBQcm9taXNlKChyKSA9PiBTRVQuZ2V0U2V0dGluZ3MocikpOwogIGxldCBzID0gYXdhaXQgZ2V0KCk7CiAgb2soS0VZUy5ldmVyeSgoaykgPT4gcy5mbENhcmRGaWVsZHNba10gPT09IHRydWUpLCAn6buY6K6k5YWo5byAJyk7CiAgYXdhaXQgbmV3IFByb21pc2UoKHIpID0+IFNFVC5zYXZlU2V0dGluZ3MoeyBmbENhcmRGaWVsZHM6IHsgcmF0aW86IGZhbHNlLCBkZWx0YTogZmFsc2UgfSB9LCByKSk7CiAgcyA9IGF3YWl0IGdldCgpOwogIG9rKHMuZmxDYXJkRmllbGRzLnJhdGlvID09PSBmYWxzZSAmJiBzLmZsQ2FyZEZpZWxkcy5kZWx0YSA9PT0gZmFsc2UsICflhbPmjonnmoTmjIHkuYXljJYnKTsKICBvayhLRVlTLmZpbHRlcigoaykgPT4gayAhPT0gJ3JhdGlvJyAmJiBrICE9PSAnZGVsdGEnKS5ldmVyeSgoaykgPT4gcy5mbENhcmRGaWVsZHNba10gPT09IHRydWUpLCAn5YW25LuW5a2X5q615LiN6KKr5rSX5o6JJyk7CiAgY29uc29sZS5sb2coJ3YxLjkuMTM3IOi0puWPt+aDheaKpeaUueWQjTogJyArIHBhc3MgKyAnIHBhc3MsICcgKyBmYWlsICsgJyBmYWlsJyk7CiAgcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cn0pKCk7Cg==
+/* v1.9.137 「用户透镜」改名「账号情报」+ 质量标签判定说明回归测试
+ * 设置页/弹窗/tooltip/i18n 三语/README/STORE/monetization 功能名全量改名；
+ * 内部文件名 follower-lens、功能 id lens-* 不变；质量标签加新号/老号口径说明。
+ */
+'use strict';
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function ok(cond, name) {
+  if (cond) { pass++; } else { fail++; console.log('FAIL: ' + name); }
+}
+
+const manifest = JSON.parse(read('manifest.json'));
+ok(manifest.version === CUR_VER, 'manifest 版本');
+ok(read('README.md').includes('v' + CUR_VER), 'README 版本');
+ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包名');
+ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');
+ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
+
+// 用户可见面旧名清除、新名就位
+const userFacing = ['src/options.html', 'src/options.js', 'src/popup.js', 'src/popup.html',
+  'src/content.js', 'src/settings.js', 'src/follower-lens.js', 'src/follower-lens-parse.js',
+  'src/tooltip-core.js', 'src/monetization-config.js', 'src/i18n-core.js',
+  'README.md', 'STORE.md', 'docs/privacy.html'];
+for (const f of userFacing) ok(!read(f).includes('用户透镜'), f + ' 无旧名');
+for (const f of ['src/options.html', 'src/popup.js', 'README.md', 'STORE.md'])
+  ok(read(f).includes('账号情报'), f + ' 有新名');
+ok(read('src/options.html').includes('<b>账号情报</b>'), '设置页卡标题新名');
+ok(read('src/options.html').includes('启用账号情报'), '总开关新名');
+ok(read('src/monetization-config.js').includes("name: '账号情报 · 基础'"), 'monetization 基础名');
+ok(read('src/monetization-config.js').includes("name: '账号情报 · 高级'"), 'monetization 高级名');
+
+// i18n 三语
+const i18n = read('src/i18n-core.js');
+ok(i18n.includes('"启用账号情报": "Enable Account Intel"'), 'en 启用账号情报');
+ok(i18n.includes('"启用账号情报": "アカウント情報を有効化"'), 'ja 启用账号情报');
+ok(!i18n.includes('User Lens') && !i18n.includes('ユーザーレンズ'), 'i18n 无旧译名');
+
+// 内部标识不变（行为/数据不受影响）
+ok(JSON.stringify(manifest).includes('follower-lens'), 'manifest 内部文件名不变');
+ok(read('src/monetization-config.js').includes("id: 'lens-advanced'"), '功能 id 不变');
+ok(read('src/options.html').includes('id="flTag-newAcct"'), '开关 id 不变');
+
+// 质量标签判定说明（三语 + 与判定阈值一致）
+ok(read('src/options.html').includes('<span>注册不足 90 天</span>'), '设置页新号判定说明');
+ok(read('src/options.html').includes('<span>注册超过 8 年</span>'), '设置页老号判定说明');
+ok(i18n.includes('"注册不足 90 天": "Account created less than 90 days ago"'), 'en 新号判定说明');
+ok(i18n.includes('"注册超过 8 年": "登録から8年超"'), 'ja 老号判定说明');
+const parse = read('src/follower-lens-parse.js');
+ok(parse.includes('days < 90'), '新号阈值 90 天');
+ok(parse.includes('days > 365 * 8'), '老号阈值 8 年');
+
+// 卡片字段开关：设置页 chips + 渲染过滤 + 三语
+const KEYS = ['followers', 'following', 'ratio', 'tweets', 'created', 'engagement', 'delta', 'domain'];
+for (const k of KEYS) ok(read('src/options.html').includes('id="flCard-' + k + '"'), 'chip flCard-' + k);
+ok(read('src/options.html').includes('<b>卡片显示字段</b>'), '字段开关标题');
+ok(i18n.includes('"卡片显示字段": "Card fields"'), 'en 卡片显示字段');
+ok(i18n.includes('"卡片显示字段": "カード表示項目"'), 'ja 卡片显示字段');
+ok(i18n.includes('"近1天（粉丝变化）": "Last 1 day (follower change)"'), 'en 近1天');
+ok(i18n.includes('"近1天（粉丝变化）": "過去1日（フォロワー変化）"'), 'ja 近1天');
+const lens = read('src/follower-lens.js');
+for (const k of KEYS) ok(lens.includes("on('" + k + "')"), '渲染过滤 ' + k);
+ok(read('src/options.js').includes("flCardFields: { [k]: e.target.checked }"), 'options 保存字段开关');
+ok(read('src/settings.js').includes("'flCardFields'"), 'settings 深合并含 flCardFields');
+
+// 行为级：默认全开、关掉的持久化且不洗掉其他字段
+const vm = require('vm');
+function mkCtx() {
+  const store = {}; const listeners = [];
+  const ctx = { window: {}, console, setTimeout, clearTimeout,
+    chrome: { storage: { local: {
+      get(keys, cb) { const out = {}; (Array.isArray(keys) ? keys : [keys]).forEach((k) => { if (k in store) out[k] = JSON.parse(JSON.stringify(store[k])); }); setTimeout(() => cb(out), 0); },
+      set(obj, cb) { Object.assign(store, JSON.parse(JSON.stringify(obj))); const ch = {}; for (const k in obj) ch[k] = { newValue: obj[k] }; setTimeout(() => { listeners.forEach((fn) => fn(ch, 'local')); if (cb) cb(); }, 0); },
+    }, onChanged: { addListener(fn) { listeners.push(fn); } } } } };
+  vm.createContext(ctx);
+  vm.runInContext(read('src/settings.js'), ctx);
+  return { SET: ctx.window.XAM.settings, store };
+}
+(async () => {
+  const { SET } = mkCtx();
+  const get = () => new Promise((r) => SET.getSettings(r));
+  let s = await get();
+  ok(KEYS.every((k) => s.flCardFields[k] === true), '默认全开');
+  await new Promise((r) => SET.saveSettings({ flCardFields: { ratio: false, delta: false } }, r));
+  s = await get();
+  ok(s.flCardFields.ratio === false && s.flCardFields.delta === false, '关掉的持久化');
+  ok(KEYS.filter((k) => k !== 'ratio' && k !== 'delta').every((k) => s.flCardFields[k] === true), '其他字段不被洗掉');
+  console.log('v1.9.137 账号情报改名: ' + pass + ' pass, ' + fail + ' fail');
+  process.exit(fail ? 1 : 0);
+})();

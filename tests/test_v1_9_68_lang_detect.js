@@ -1,1 +1,164 @@
-LyogdjEuOS42OCDkv67orqIgMyDigJTigJQg5pel5paH6K+t6KiA6K+G5Yir5Zue5b2SCiAqCiAqIEJVR++8iOeUqOaIt+WPjemmiO+8ie+8mueCueaXtumXtOe6v+aOqOaWh+OAjPCfjJAg6K+R44CN5ZCO5o+Q56S644CM5Y6f5paH55yL6LW35p2l5bey5piv566A5L2T5Lit5paH77yM5peg6ZyA57+76K+R44CN77yMCiAqIOaXpeaWh+aOqOaWh+WujOWFqOS4jee/u+ivkeOAguagueWboOaYryBsb29rc1RhcmdldCgpIOeahCB6aCDliIbmlK/lj6rmn6XmsYnlrZcgXHUzNDAwLVx1OWZmZu+8jAogKiDogIzml6XmlofmsYnlrZfkuI7kuK3mlofmsYnlrZflhbHnlKggQ0pLIOe7n+S4gOihqOaEj+aWh+Wtl+WMuumXtO+8jOS6juaYr+aVtOadoeaXpeaWh+iiq+W9k+aIkOS4reaWh+aXqemAgOOAggogKiDlkIzmlofku7bnmoQgZGV0ZWN0TGFuZygpIOacrOadpeWwseiDvemdoOWBh+WQjeato+ehrui/lOWbniAnamEn77yM5Lik5aWX5ZCv5Y+R5byP5rKh5omT6YCa44CCCiAqCiAqIOS/ruazle+8muivreiogOeJueW+geaUtuaIkCBSRV9LQU5BIC8gUkVfSEFOR1VMIC8gUkVfSEFOIOS4gOS7veecn+a6kO+8jAogKiBsb29rc1RhcmdldCDnmoQgemggLyBqYSAvIGtvIOWIhuaUr+e7n+S4gOWkjeeUqCBkZXRlY3RMYW5n77ybZW4g5YiG5pSv5L+d55WZ5L+d5a6I5Yik5a6aCiAqIO+8iGRldGVjdExhbmcg5Lya5oqK5rOVL+W+ty/opb/nrYnlvZLkuLogZW7vvIzlpI3nlKjlj43ogIzkvJror6/liKTjgIzlt7LmmK/oi7HmlofjgI3vvInjgIIKICoKICog5pys5rWL6K+V5oqK5Lik5Lu9IHRyYW5zbGF0ZS5qcyDnmoTjgIzor63oqIDliKTmlq3jgI3ljLrlnZfliIfov5sgdm0g55yf5omn6KGM77yM5pat6KiA55qE5piv6KGM5Li677yMCiAqIOS4jeaYr+a6kOeggeWtl+espuS4siDigJTigJQg6YG/5YWN44CM5pS55LqG5rqQ56CB5Y205rKh5L+u5aW944CN5oiW44CM5Y+q5L+u5LqG5qGM6Z2i5b+Y5LqG5omL5py644CN44CCCiAqLwondXNlIHN0cmljdCc7Cgpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7Cgpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBkZXNrdG9wU3JjID0gcmVhZCgnc3JjL3RyYW5zbGF0ZS5qcycpOwpjb25zdCBtb2JpbGVTcmMgPSByZWFkKCdtb2JpbGUtYWkvc3JjL3RyYW5zbGF0ZS5qcycpOwoKY29uc3QgcXVldWUgPSBbXTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMCwgcnVubmluZyA9IGZhbHNlOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHF1ZXVlLnB1c2goW25hbWUsIGZuXSk7IGlmICghcnVubmluZykgeyBydW5uaW5nID0gdHJ1ZTsgcnVuUXVldWUoKTsgfSB9CmZ1bmN0aW9uIHJ1blF1ZXVlKCkgewogIGlmICghcXVldWUubGVuZ3RoKSB7CiAgICBjb25zb2xlLmxvZygnXG7lkIjorqHvvJonICsgcGFzcyArICcg6YCa6L+H77yMJyArIGZhaWwgKyAnIOWksei0pScpOwogICAgaWYgKGZhaWwpIHByb2Nlc3MuZXhpdENvZGUgPSAxOwogICAgcmV0dXJuOwogIH0KICBjb25zdCBbbmFtZSwgZm5dID0gcXVldWUuc2hpZnQoKTsKICBQcm9taXNlLnJlc29sdmUoKS50aGVuKCgpID0+IGZuKCkpLnRoZW4oKCkgPT4gewogICAgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyBydW5RdWV1ZSgpOwogIH0sIChlKSA9PiB7CiAgICBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICdcbiAgICAgICcgKyBlLm1lc3NhZ2UpOyBydW5RdWV1ZSgpOwogIH0pOwp9CgovKiDliIflh7rjgIzor63oqIDliKTmlq3jgI3ljLrlnZfvvIjlkKsgaGFzT25seUxhdG7vvInvvIzlnKggdm0g6YeM55yf6LeR5bm25a+85Ye65Ye95pWwICovCmZ1bmN0aW9uIGxvYWRMYW5nKHNyYywgbGFiZWwpIHsKICBjb25zdCBhID0gc3JjLmluZGV4T2YoJy8qIC0tLS0tLS0tLS0g6K+t6KiA5Yik5patJyk7CiAgY29uc3QgYiA9IHNyYy5pbmRleE9mKCcvKiAtLS0tLS0tLS0tIOW8leaTjiAxJywgYSk7CiAgYXNzZXJ0Lm9rKGEgPj0gMCAmJiBiID4gYSwgbGFiZWwgKyAnIOaJvuS4jeWIsOivreiogOWIpOaWreWMuuWdlycpOwogIGNvbnN0IGN0eCA9IHsgY29uc29sZSB9OwogIHZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKICB2bS5ydW5JbkNvbnRleHQoCiAgICBzcmMuc2xpY2UoYSwgYikgKyAnXG50aGlzLl9fTCA9IHsgZGV0ZWN0TGFuZzogZGV0ZWN0TGFuZywgbG9va3NUYXJnZXQ6IGxvb2tzVGFyZ2V0IH07JywKICAgIGN0eCwgeyBmaWxlbmFtZTogbGFiZWwgfQogICk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHR5cGVvZiBjdHguX19MLmRldGVjdExhbmcsICdmdW5jdGlvbicsIGxhYmVsICsgJyDmnKrlr7zlh7ogZGV0ZWN0TGFuZycpOwogIGFzc2VydC5zdHJpY3RFcXVhbCh0eXBlb2YgY3R4Ll9fTC5sb29rc1RhcmdldCwgJ2Z1bmN0aW9uJywgbGFiZWwgKyAnIOacquWvvOWHuiBsb29rc1RhcmdldCcpOwogIHJldHVybiBjdHguX19MOwp9Cgpjb25zdCB0YXJnZXRzID0gWwogIFsn5qGM6Z2iIHRyYW5zbGF0ZS5qcycsIGxvYWRMYW5nKGRlc2t0b3BTcmMsICdkZXNrdG9wL3RyYW5zbGF0ZS5qcycpLCBkZXNrdG9wU3JjXSwKICBbJ+aJi+acuiB0cmFuc2xhdGUuanMnLCBsb2FkTGFuZyhtb2JpbGVTcmMsICdtb2JpbGUvdHJhbnNsYXRlLmpzJyksIG1vYmlsZVNyY10KXTsKCi8qIOeUqOaIt+WPjemmiOaIquWbvumHjOeahOWOn+aWh++8mk11c2UgQUkg5oub5b6F56CB5pel5paH5o6o5paH77yI5ZCr5aSn6YeP5rGJ5a2XICsg5YGH5ZCN77yJICovCmNvbnN0IEpQX1RXRUVUID0KICAn8J+OgSBNdXNlIEFJIOaLm+W+heOCs+ODvOODieOCkuaOouOBl+OBpuOBhOOCi+aWueOAgeOBnOOBsuOBk+OBruaKleeov+OCkuODgeOCp+ODg+OCr++8gVxuJyArCiAgJ+S9v+OCj+OBmuOBq+aui+OBo+OBpuOBhOOCi+OCs+ODvOODieOBjOOBguOCjOOBsOOAgeOBnOOBsuOCs+ODoeODs+ODiOashOOBp+OCt+OCp+OCouOBl+OBpuOBj+OBoOOBleOBhO+8gVxuJyArCiAgJ+OBk+OCjOOBi+OCiU11c2UgQUnjgpLoqabjgZfjgabjgb/jgZ/jgYTmlrnjgavjgajjgaPjgabjgIHjgY3jgaPjgajlrInjgZfjgYTjg4Hjg6Pjg7Pjgrnjgavjgarjgovjga/jgZrjgafjgZninKhcbicgKwogICfjgrPjg7zjg4njgpLorbLjgorjgZ/jgYTmlrnjgoLjgIHlj5fjgZHlj5bjgorjgZ/jgYTmlrnjgoLlpKfmrZPov47vvIFcbicgKwogICcx44Gk44GL44KJ44Gn44KC5rCX6Lu944Gr5Y+C5Yqg44GX44Gm44GP44Gg44GV44GE8J+ZjFxuJyArCiAgJ+OBv+OCk+OBquOBp+aDheWgseOCkuWFseacieOBl+OBpuOAgU11c2UgQUnjga7ovKrjgpLluoPjgZLjgabjgYTjgY3jgb7jgZfjgofjgYbvvIHwn5qA8J+Rj1xuJyArCiAgJyNNdXNlQUkgI011c2UgI0FJICPmi5vlvoXjgrPjg7zjg4kgI+eUn+aIkEFJICNBSeODhOODvOODqyc7Cgpjb25zdCBaSF9UV0VFVCA9ICfku4rlpKnlpKnmsJTnnJ/lpb3vvIzov5nkuKogQUkg5bel5YW355qE6YKA6K+356CB5b6I5aW955SoICNNdXNlQUknOwpjb25zdCBLT19URVhUID0gJ+yViOuFle2VmOyEuOyalCDrsJjqsJHsirXri4jri6Qg7Jik656Y6rCE66eM7J207JeQ7JqUJzsKCi8qIC0tLS0tLS0tLS0g4pGgIOaguOW/g+WbnuW9ku+8muaXpeaWh+S4jeiDveWGjeiiq+WIpOaIkOOAjOW3suaYr+S4reaWh+OAjSAtLS0tLS0tLS0tICovCgp0YXJnZXRzLmZvckVhY2goKFtsYWJlbCwgTF0pID0+IHsKICB0KGxhYmVsICsgJ++8muaVtOadoeaXpeaWh+aOqOaWh+ivhuWIq+S4uiBqYScsICgpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmRldGVjdExhbmcoSlBfVFdFRVQpLCAnamEnKTsKICB9KTsKCiAgdChsYWJlbCArICfvvJrpu5jorqTnm67moIcgemgtSGFucyDkuIvml6XmlofkuI3lho3op6blj5HjgIzml6DpnIDnv7vor5HjgI3ml6npgIDvvIhCVUcg5Li75pat6KiA77yJJywgKCkgPT4gewogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQoSlBfVFdFRVQsICd6aC1IYW5zJyksIGZhbHNlLAogICAgICAn5pel5paH5ZCr5rGJ5a2X5LiN562J5LqO5Lit5paH77yM5b+F6aG76L+b5YWl57+76K+R5rWB56iLJyk7CiAgfSk7CgogIHQobGFiZWwgKyAn77ya5pel5paH5a+55YWo6YOo6Z2e5pel5paH55uu5qCH6YO95LiN5pep6YCAJywgKCkgPT4gewogICAgWyd6aC1IYW5zJywgJ3poLUhhbnQnLCAnZW4nLCAna28nXS5mb3JFYWNoKChsYW5nKSA9PiB7CiAgICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmxvb2tzVGFyZ2V0KEpQX1RXRUVULCBsYW5nKSwgZmFsc2UsICfnm67moIcgJyArIGxhbmcgKyAnIOiiq+ivr+aLpicpOwogICAgfSk7CiAgfSk7CgogIHQobGFiZWwgKyAn77ya55uu5qCH5pys6Lqr5pivIGphIOaXtu+8jOaXpeaWh+S7jeWQiOeQhuaXqemAgCcsICgpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmxvb2tzVGFyZ2V0KEpQX1RXRUVULCAnamEnKSwgdHJ1ZSk7CiAgfSk7CgogIHQobGFiZWwgKyAn77ya55+t5pel5paHIC8g54mH5YGH5ZCNIC8g5Y2K6KeS54mH5YGH5ZCNIC8g5Y+g5a2X5Z2H6K+G5Yir5Li6IGphJywgKCkgPT4gewogICAgWyfjgYLjgorjgYzjgajjgYYnLCAn5oub5b6F44Kz44O844OJJywgJ++9uu+9sO++hO++nicsICfkurrjgIUnLCAn5pmC44CFJ10uZm9yRWFjaCgocykgPT4gewogICAgICBhc3NlcnQuc3RyaWN0RXF1YWwoTC5kZXRlY3RMYW5nKHMpLCAnamEnLCBzICsgJyDmnKror4bliKvkuLrml6XmlocnKTsKICAgICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQocywgJ3poLUhhbnMnKSwgZmFsc2UsIHMgKyAnIOiiq+ivr+WIpOS4reaWhycpOwogICAgfSk7CiAgfSk7Cn0pOwoKLyogLS0tLS0tLS0tLSDikaEg5Lit5paH5Zue5b2S77ya5LiN6IO96K+v5Lyk5Y6f5pyJ44CM5bey5piv5Lit5paH44CN5pep6YCAIC0tLS0tLS0tLS0gKi8KCnRhcmdldHMuZm9yRWFjaCgoW2xhYmVsLCBMXSkgPT4gewogIHQobGFiZWwgKyAn77ya5Lit5paH6K+G5Yir5Li6IHpo77yM6buY6K6k55uu5qCH5LiL5q2j5bi45pep6YCAJywgKCkgPT4gewogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwuZGV0ZWN0TGFuZyhaSF9UV0VFVCksICd6aCcpOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQoWkhfVFdFRVQsICd6aC1IYW5zJyksIHRydWUsCiAgICAgICfkuK3mlofmjqjmlofku43lupTot7Pov4fnv7vor5HvvIjnvJPlrZjkvZzlup/pk77ot6/kvp3otZbov5nmnaHml6npgIDvvIknKTsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmxvb2tzVGFyZ2V0KCfov5nmmK/kuIDmnaHnuq/kuK3mlofmjqjmlocnLCAnemgtSGFudCcpLCB0cnVlKTsKICB9KTsKCiAgdChsYWJlbCArICfvvJrkuK3mloflpLnoi7Hmloflk4HniYzlkI3ku43nrpfkuK3mlofvvIhoYXNPbmx5TGF0biDlrr3mnb7or63kuYnkuI3lj5jvvIknLCAoKSA9PiB7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoTC5sb29rc1RhcmdldCgnTXVzZSBBSSDnmoTpgoDor7fnoIHnnJ/lpb3nlKgnLCAnemgtSGFucycpLCB0cnVlKTsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmxvb2tzVGFyZ2V0KCfov5nmmK/kuIDmnaHkuK3mlofmjqjmlocnLCAnZW4nKSwgZmFsc2UpOwogIH0pOwoKICB0KGxhYmVsICsgJ++8mue6r+iLseaWhyAvIOepuuS4suWIpOWumuS4jeWPmCcsICgpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmRldGVjdExhbmcoJ0hlbGxvIHdvcmxkLCB0aGlzIGlzIGEgdHdlZXQnKSwgJ2VuJyk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoTC5sb29rc1RhcmdldCgnSGVsbG8gd29ybGQnLCAnZW4nKSwgdHJ1ZSk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoTC5sb29rc1RhcmdldCgnSGVsbG8gd29ybGQnLCAnemgtSGFucycpLCBmYWxzZSk7CiAgICBhc3NlcnQuc3RyaWN0RXF1YWwoTC5sb29rc1RhcmdldCgnJywgJ3poLUhhbnMnKSwgZmFsc2UpOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQoJ0FJIE11c2UgQ29kZSBBQkNERUZHJywgJ3poLUhhbnMnKSwgZmFsc2UpOwogIH0pOwoKICB0KGxhYmVsICsgJ++8mumfqeaWh+S4jeiiq+ivr+WIpOS4reaWhycsICgpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmRldGVjdExhbmcoS09fVEVYVCksICdrbycpOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQoS09fVEVYVCwgJ3poLUhhbnMnKSwgZmFsc2UpOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQoS09fVEVYVCwgJ2tvJyksIHRydWUpOwogIH0pOwoKICB0KGxhYmVsICsgJ++8muS/hOaWhyAvIOmYv+aLieS8r+aWh+etiemdnuaxieWtl+ivreiogOS4jeiiq+ivr+WIpOS4reaWhycsICgpID0+IHsKICAgIGFzc2VydC5zdHJpY3RFcXVhbChMLmxvb2tzVGFyZ2V0KCfQn9GA0LjQstC10YIg0LzQuNGAJywgJ3poLUhhbnMnKSwgZmFsc2UpOwogICAgYXNzZXJ0LnN0cmljdEVxdWFsKEwubG9va3NUYXJnZXQoJ9mF2LHYrdio2Kcg2KjYp9mE2LnYp9mE2YUnLCAnemgtSGFucycpLCBmYWxzZSk7CiAgfSk7Cn0pOwoKLyogLS0tLS0tLS0tLSDikaIg6ZO+6Lev5a6M5pW05oCn77ya5Lik5Lu95paH5Lu26YO95pS55LqG77yM5LiU5pep6YCA6ZO+6Lev5rKh6KKr5ouG5o6JIC0tLS0tLS0tLS0gKi8KCnRhcmdldHMuZm9yRWFjaCgoW2xhYmVsLCAsIHNyY10pID0+IHsKICB0KGxhYmVsICsgJ++8muivreiogOWIpOWumue7n+S4gOi1sCBkZXRlY3RMYW5nIOecn+a6kCcsICgpID0+IHsKICAgIGFzc2VydC5vayhzcmMuaW5kZXhPZigicmV0dXJuIGRldGVjdExhbmcodCkgPT09ICd6aCcgJiYgIWhhc09ubHlMYXRuKHQpOyIpID49IDAsCiAgICAgICd6aCDliIbmlK/mnKrlpI3nlKggZGV0ZWN0TGFuZycpOwogICAgYXNzZXJ0Lm9rKHNyYy5pbmRleE9mKCJpZiAobGFuZyA9PT0gJ2phJykgcmV0dXJuIGRldGVjdExhbmcodCkgPT09ICdqYSc7IikgPj0gMCk7CiAgICBhc3NlcnQub2soc3JjLmluZGV4T2YoImlmIChsYW5nID09PSAna28nKSByZXR1cm4gZGV0ZWN0TGFuZyh0KSA9PT0gJ2tvJzsiKSA+PSAwKTsKICAgIGFzc2VydC5vayhzcmMuaW5kZXhPZignY29uc3QgUkVfS0FOQSA9JykgPj0gMCwgJ+e8uuaXpeaWh+WBh+WQjeeJueW+geW4uOmHjycpOwogIH0pOwoKICB0KGxhYmVsICsgJ++8muaXp+eahOmUmeivr+WGmeazle+8iOWPquafpeaxieWtl++8ieW3suenu+mZpCcsICgpID0+IHsKICAgIGFzc2VydC5vayhzcmMuaW5kZXhPZigiaWYgKGxhbmcuaW5kZXhPZignemgnKSA9PT0gMCkgcmV0dXJuIC9bIikgPCAwLAogICAgICAn5LuN5q6L55WZ44CM5pyJ5rGJ5a2X5bCx566X5Lit5paH44CN55qE5pen5Yik5a6aJyk7CiAgfSk7CgogIHQobGFiZWwgKyAn77yaZG9UcmFuc2xhdGUg55qE5pep6YCA5LiO57yT5a2Y5L2c5bqf6ZO+6Lev5LuN5a6M5pW0JywgKCkgPT4gewogICAgYXNzZXJ0Lm9rKHNyYy5pbmRleE9mKCdpZiAobG9va3NUYXJnZXQodGV4dCwgdGFyZ2V0KSknKSA+PSAwLCAn5pep6YCA5Yik5pat5Lii5LqGJyk7CiAgICBhc3NlcnQub2soc3JjLmluZGV4T2YoJ2NhY2hlSW52YWxpZGF0ZShrZXkpOycpID49IDAsICfml6npgIDmnKrmuIXpmYjml6fnvJPlrZgnKTsKICAgIGFzc2VydC5vayhzcmMuaW5kZXhPZigic2hvd05vdGUod3JhcCwgdCgn5Y6f5paH55yL6LW35p2l5bey5pivJykiKSA+PSAwIHx8IHNyYy5pbmRleE9mKCJzaG93Tm90ZSh3cmFwLCAn5Y6f5paH55yL6LW35p2l5bey5pivJyIpID49IDAsICfmj5DnpLrmlofmoYjkuKLkuoYnKTsKICB9KTsKfSk7Cg==
+/* v1.9.68 修订 3 —— 日文语言识别回归
+ *
+ * BUG（用户反馈）：点时间线推文「🌐 译」后提示「原文看起来已是简体中文，无需翻译」，
+ * 日文推文完全不翻译。根因是 looksTarget() 的 zh 分支只查汉字 \u3400-\u9fff，
+ * 而日文汉字与中文汉字共用 CJK 统一表意文字区间，于是整条日文被当成中文早退。
+ * 同文件的 detectLang() 本来就能靠假名正确返回 'ja'，两套启发式没打通。
+ *
+ * 修法：语言特征收成 RE_KANA / RE_HANGUL / RE_HAN 一份真源，
+ * looksTarget 的 zh / ja / ko 分支统一复用 detectLang；en 分支保留保守判定
+ * （detectLang 会把法/德/西等归为 en，复用反而会误判「已是英文」）。
+ *
+ * 本测试把两份 translate.js 的「语言判断」区块切进 vm 真执行，断言的是行为，
+ * 不是源码字符串 —— 避免「改了源码却没修好」或「只修了桌面忘了手机」。
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const desktopSrc = read('src/translate.js');
+const mobileSrc = read('mobile-ai/src/translate.js');
+
+const queue = [];
+let pass = 0, fail = 0, running = false;
+function t(name, fn) { queue.push([name, fn]); if (!running) { running = true; runQueue(); } }
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  Promise.resolve().then(() => fn()).then(() => {
+    pass++; console.log('  ✓ ' + name); runQueue();
+  }, (e) => {
+    fail++; console.log('  ✗ ' + name + '\n      ' + e.message); runQueue();
+  });
+}
+
+/* 切出「语言判断」区块（含 hasOnlyLatn），在 vm 里真跑并导出函数 */
+function loadLang(src, label) {
+  const a = src.indexOf('/* ---------- 语言判断');
+  const b = src.indexOf('/* ---------- 引擎 1', a);
+  assert.ok(a >= 0 && b > a, label + ' 找不到语言判断区块');
+  const ctx = { console };
+  vm.createContext(ctx);
+  vm.runInContext(
+    src.slice(a, b) + '\nthis.__L = { detectLang: detectLang, looksTarget: looksTarget };',
+    ctx, { filename: label }
+  );
+  assert.strictEqual(typeof ctx.__L.detectLang, 'function', label + ' 未导出 detectLang');
+  assert.strictEqual(typeof ctx.__L.looksTarget, 'function', label + ' 未导出 looksTarget');
+  return ctx.__L;
+}
+
+const targets = [
+  ['桌面 translate.js', loadLang(desktopSrc, 'desktop/translate.js'), desktopSrc],
+  ['手机 translate.js', loadLang(mobileSrc, 'mobile/translate.js'), mobileSrc]
+];
+
+/* 用户反馈截图里的原文：Muse AI 招待码日文推文（含大量汉字 + 假名） */
+const JP_TWEET =
+  '🎁 Muse AI 招待コードを探している方、ぜひこの投稿をチェック！\n' +
+  '使わずに残っているコードがあれば、ぜひコメント欄でシェアしてください！\n' +
+  'これからMuse AIを試してみたい方にとって、きっと嬉しいチャンスになるはずです✨\n' +
+  'コードを譲りたい方も、受け取りたい方も大歓迎！\n' +
+  '1つからでも気軽に参加してください🙌\n' +
+  'みんなで情報を共有して、Muse AIの輪を広げていきましょう！🚀👏\n' +
+  '#MuseAI #Muse #AI #招待コード #生成AI #AIツール';
+
+const ZH_TWEET = '今天天气真好，这个 AI 工具的邀请码很好用 #MuseAI';
+const KO_TEXT = '안녕하세요 반갑습니다 오래간만이에요';
+
+/* ---------- ① 核心回归：日文不能再被判成「已是中文」 ---------- */
+
+targets.forEach(([label, L]) => {
+  t(label + '：整条日文推文识别为 ja', () => {
+    assert.strictEqual(L.detectLang(JP_TWEET), 'ja');
+  });
+
+  t(label + '：默认目标 zh-Hans 下日文不再触发「无需翻译」早退（BUG 主断言）', () => {
+    assert.strictEqual(L.looksTarget(JP_TWEET, 'zh-Hans'), false,
+      '日文含汉字不等于中文，必须进入翻译流程');
+  });
+
+  t(label + '：日文对全部非日文目标都不早退', () => {
+    ['zh-Hans', 'zh-Hant', 'en', 'ko'].forEach((lang) => {
+      assert.strictEqual(L.looksTarget(JP_TWEET, lang), false, '目标 ' + lang + ' 被误拦');
+    });
+  });
+
+  t(label + '：目标本身是 ja 时，日文仍合理早退', () => {
+    assert.strictEqual(L.looksTarget(JP_TWEET, 'ja'), true);
+  });
+
+  t(label + '：短日文 / 片假名 / 半角片假名 / 叠字均识别为 ja', () => {
+    ['ありがとう', '招待コード', 'ｺｰﾄﾞ', '人々', '時々'].forEach((s) => {
+      assert.strictEqual(L.detectLang(s), 'ja', s + ' 未识别为日文');
+      assert.strictEqual(L.looksTarget(s, 'zh-Hans'), false, s + ' 被误判中文');
+    });
+  });
+});
+
+/* ---------- ② 中文回归：不能误伤原有「已是中文」早退 ---------- */
+
+targets.forEach(([label, L]) => {
+  t(label + '：中文识别为 zh，默认目标下正常早退', () => {
+    assert.strictEqual(L.detectLang(ZH_TWEET), 'zh');
+    assert.strictEqual(L.looksTarget(ZH_TWEET, 'zh-Hans'), true,
+      '中文推文仍应跳过翻译（缓存作废链路依赖这条早退）');
+    assert.strictEqual(L.looksTarget('这是一条纯中文推文', 'zh-Hant'), true);
+  });
+
+  t(label + '：中文夹英文品牌名仍算中文（hasOnlyLatn 宽松语义不变）', () => {
+    assert.strictEqual(L.looksTarget('Muse AI 的邀请码真好用', 'zh-Hans'), true);
+    assert.strictEqual(L.looksTarget('这是一条中文推文', 'en'), false);
+  });
+
+  t(label + '：纯英文 / 空串判定不变', () => {
+    assert.strictEqual(L.detectLang('Hello world, this is a tweet'), 'en');
+    assert.strictEqual(L.looksTarget('Hello world', 'en'), true);
+    assert.strictEqual(L.looksTarget('Hello world', 'zh-Hans'), false);
+    assert.strictEqual(L.looksTarget('', 'zh-Hans'), false);
+    assert.strictEqual(L.looksTarget('AI Muse Code ABCDEFG', 'zh-Hans'), false);
+  });
+
+  t(label + '：韩文不被误判中文', () => {
+    assert.strictEqual(L.detectLang(KO_TEXT), 'ko');
+    assert.strictEqual(L.looksTarget(KO_TEXT, 'zh-Hans'), false);
+    assert.strictEqual(L.looksTarget(KO_TEXT, 'ko'), true);
+  });
+
+  t(label + '：俄文 / 阿拉伯文等非汉字语言不被误判中文', () => {
+    assert.strictEqual(L.looksTarget('Привет мир', 'zh-Hans'), false);
+    assert.strictEqual(L.looksTarget('مرحبا بالعالم', 'zh-Hans'), false);
+  });
+});
+
+/* ---------- ③ 链路完整性：两份文件都改了，且早退链路没被拆掉 ---------- */
+
+targets.forEach(([label, , src]) => {
+  t(label + '：语言判定统一走 detectLang 真源', () => {
+    assert.ok(src.indexOf("return detectLang(t) === 'zh' && !hasOnlyLatn(t);") >= 0,
+      'zh 分支未复用 detectLang');
+    assert.ok(src.indexOf("if (lang === 'ja') return detectLang(t) === 'ja';") >= 0);
+    assert.ok(src.indexOf("if (lang === 'ko') return detectLang(t) === 'ko';") >= 0);
+    assert.ok(src.indexOf('const RE_KANA =') >= 0, '缺日文假名特征常量');
+  });
+
+  t(label + '：旧的错误写法（只查汉字）已移除', () => {
+    assert.ok(src.indexOf("if (lang.indexOf('zh') === 0) return /[") < 0,
+      '仍残留「有汉字就算中文」的旧判定');
+  });
+
+  t(label + '：doTranslate 的早退与缓存作废链路仍完整', () => {
+    assert.ok(src.indexOf('if (looksTarget(text, target))') >= 0, '早退判断丢了');
+    assert.ok(src.indexOf('cacheInvalidate(key);') >= 0, '早退未清陈旧缓存');
+    assert.ok(src.indexOf("showNote(wrap, t('原文看起来已是')") >= 0 || src.indexOf("showNote(wrap, '原文看起来已是'") >= 0, '提示文案丢了');
+  });
+});

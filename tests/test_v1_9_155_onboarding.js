@@ -1,1 +1,77 @@
-LyogdjEuOS4xNTXvvJrpppbmrKHlvJXlr7znuq/pgLvovpHigJTigJTmlbDmja7nirbmgIHpqbHliqjnmoTkuInmrrXmjqjov5sgKyDlhbzlrrnjgIIKICog56Gs6L6555WM77ya5LiN5ZyoIFgg6aG16Z2i5Yqg5Lu75L2V5rWu5bGC77yb5pys5rWL6K+V5qCh6aqM5qC45b+D5pegIERPTS/nvZHnu5zosIPnlKjjgIIgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyksIHBhdGggPSByZXF1aXJlKCdwYXRoJyksIHZtID0gcmVxdWlyZSgndm0nKSwgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IE8gPSByZXF1aXJlKCcuLi9zcmMvb25ib2FyZGluZy1jb3JlLmpzJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKbGV0IG4gPSAwOyBjb25zdCBvayA9IChjLCBtKSA9PiB7IGFzc2VydChjLCBtKTsgbisrOyB9Owpjb25zdCBlcSA9IChhLCBiLCBtKSA9PiB7IGFzc2VydC5zdHJpY3RFcXVhbChhLCBiLCBtICsgJyAoZ290ICcgKyBhICsgJywgd2FudCAnICsgYiArICcpJyk7IG4rKzsgfTsKCi8vIGV4cG9ydHMgKyBVTUQKZm9yIChjb25zdCBmIG9mIFsnZGF0YU1pbGVzdG9uZXMnLCAnbmV4dFN0YWdlJywgJ21hcmtTZWVuJywgJ2NlbGVicmF0aW9uJywgJ25vcm1hbGl6ZVN0eWxlcycsICdidWlsZFBlcnNvbmEnXSkKICBlcSh0eXBlb2YgT1tmXSwgJ2Z1bmN0aW9uJywgJ2V4cG9ydCAnICsgZik7CmNvbnN0IHNhbmRib3ggPSB7IHdpbmRvdzoge30gfTsKdm0ucnVuSW5OZXdDb250ZXh0KGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9vbmJvYXJkaW5nLWNvcmUuanMnKSwgJ3V0ZjgnKSwgc2FuZGJveCk7CmVxKHR5cGVvZiBzYW5kYm94LndpbmRvdy5YQU0uT25ib2FyZGluZ0NvcmUubmV4dFN0YWdlLCAnZnVuY3Rpb24nLCAnYnJvd3NlciBVTUQgZXhwb3J0Jyk7CgovLyBkYXRhTWlsZXN0b25lcwpsZXQgbSA9IE8uZGF0YU1pbGVzdG9uZXMoeyBlYXJuOiB7IHVwZGF0ZWRBdDogMTIzIH0sIHBvc3RDb3VudDogNSwgcmVsYXRpb25Db3VudDogMCB9KTsKZXEobS5lYXJuRG9uZSwgdHJ1ZSwgJ2Vhcm4gZG9uZScpOyBlcShtLnBvc3RzRG9uZSwgdHJ1ZSwgJ3Bvc3RzIGRvbmUnKTsgZXEobS5yZWxEb25lLCBmYWxzZSwgJ3JlbCBub3QgZG9uZScpOwplcShtLmRvbmUsIDIsICdkb25lIGNvdW50IDInKTsgZXEobS5hbGxEb25lLCBmYWxzZSwgJ25vdCBhbGwnKTsKbSA9IE8uZGF0YU1pbGVzdG9uZXMoeyBlYXJuOiB7fSwgcG9zdENvdW50OiAwLCByZWxhdGlvbkNvdW50OiA5IH0pOwplcShtLmRvbmUsIDEsICdvbmx5IHJlbCcpOwplcShPLmRhdGFNaWxlc3RvbmVzKG51bGwpLmRvbmUsIDAsICdudWxsIHNhZmUnKTsKbSA9IE8uZGF0YU1pbGVzdG9uZXMoeyBlYXJuOiB7IHVwZGF0ZWRBdDogMSB9LCBwb3N0Q291bnQ6IDEsIHJlbGF0aW9uQ291bnQ6IDEgfSk7CmVxKG0uYWxsRG9uZSwgdHJ1ZSwgJ2FsbCBkb25lJyk7CgovLyBuZXh0U3RhZ2XvvJrpppbmrKEg4oaSIHdlbGNvbWXvvIzlho0gZ3VpZGXvvIzlho0gcGVyc29uYe+8jOacgOWQjiBudWxsCmxldCBzdCA9IHt9OwplcShPLm5leHRTdGFnZShzdCkuc3RhZ2UsICd3ZWxjb21lJywgJ2ZpcnN0IHN0YWdlIHdlbGNvbWUnKTsKc3QgPSBPLm1hcmtTZWVuKHN0LCAnd2VsY29tZScpOwplcShzdC5zZWVuV2VsY29tZSwgdHJ1ZSwgJ3dlbGNvbWUgbWFya2VkJyk7CmVxKE8ubmV4dFN0YWdlKHN0KS5zdGFnZSwgJ2d1aWRlJywgJ3RoZW4gZ3VpZGUnKTsKc3QgPSBPLm1hcmtTZWVuKHN0LCAnZ3VpZGUnKTsKZXEoTy5uZXh0U3RhZ2Uoc3QpLnN0YWdlLCAncGVyc29uYScsICd0aGVuIHBlcnNvbmEnKTsKc3QgPSBPLm1hcmtTZWVuKHN0LCAncGVyc29uYScpOwplcShPLm5leHRTdGFnZShzdCkuc3RhZ2UsIG51bGwsICd0aGVuIGRvbmUnKTsKZXEoc3QuY29tcGxldGVkLCB0cnVlLCAnY29tcGxldGVkIHRydWUnKTsKCi8vIOaVsOaNrum9kOWkh+S4lOacquW6huelnSDihpIg5bqG56Wd5LyY5YWICnN0ID0geyBzZWVuV2VsY29tZTogdHJ1ZSwgc2Vlbkd1aWRlOiB0cnVlLCBwZXJzb25hRG9uZTogZmFsc2UsCiAgbWlsZXN0b25lczogeyBlYXJuOiB7IHVwZGF0ZWRBdDogMSB9LCBwb3N0Q291bnQ6IDEsIHJlbGF0aW9uQ291bnQ6IDEgfSB9OwplcShPLm5leHRTdGFnZShzdCkuc3RhZ2UsICdyZXdhcmQnLCAnY2VsZWJyYXRpb24gd2hlbiBtaWxlc3RvbmVzIGRvbmUnKTsKZXEoTy5uZXh0U3RhZ2Uoc3QpLnJlYXNvbiwgJ21pbGVzdG9uZXMtZG9uZScsICdyZWFzb24gbWlsZXN0b25lcy1kb25lJyk7CnN0ID0gTy5tYXJrU2VlbihzdCwgJ3Jld2FyZCcpOwplcShzdC5jZWxlYnJhdGVkLCB0cnVlLCAnY2VsZWJyYXRlZCBtYXJrZWQnKTsKZXEoTy5uZXh0U3RhZ2Uoc3QpLnN0YWdlLCAncGVyc29uYScsICd0aGVuIHBlcnNvbmEnKTsKCi8vIGNvbXBsZXRlZCDmsLjov5wgbnVsbAplcShPLm5leHRTdGFnZSh7IGNvbXBsZXRlZDogdHJ1ZSwgc2VlbldlbGNvbWU6IHRydWUsIHNlZW5HdWlkZTogdHJ1ZSwgcGVyc29uYURvbmU6IHRydWUgfSkuc3RhZ2UsIG51bGwsICdjb21wbGV0ZWQgLT4gbnVsbCcpOwovLyBtYXJrU2VlbiDkuI3mlLnlhaXlj4IKY29uc3Qgb3JpZyA9IHt9OyBPLm1hcmtTZWVuKG9yaWcsICd3ZWxjb21lJyk7CmVxKE9iamVjdC5rZXlzKG9yaWcpLmxlbmd0aCwgMCwgJ21hcmtTZWVuIG5vIG11dGF0aW9uJyk7CmVxKE8ubWFya1NlZW4oe30sICdib2d1cycpLmNvbXBsZXRlZCwgdW5kZWZpbmVkLCAnaW52YWxpZCBzdGFnZSBubyBjb21wbGV0ZScpOwoKLy8gc3R5bGVzCmVxKE8uU1RZTEVTLmxlbmd0aCwgNCwgJzQgc3R5bGVzJyk7CmxldCBzZWwgPSBPLm5vcm1hbGl6ZVN0eWxlcyhbJ+WPo+ivreefreWPpScsICflj6Por63nn63lj6UnLCAn5Lmx5LiD5YWr57OfJywgJ+W5sui0p+a4heWNlSddKTsKZXEoc2VsLmxlbmd0aCwgMiwgJ2RlZHVwICsgZmlsdGVyJyk7CmVxKHNlbFswXSwgJ+WPo+ivreefreWPpScsICdrZWVwcyB2YWxpZCBvcmRlcicpOwplcShPLm5vcm1hbGl6ZVN0eWxlcyhudWxsKS5sZW5ndGgsIDAsICdudWxsIHNhZmUnKTsKZXEoTy5ub3JtYWxpemVTdHlsZXMoTy5TVFlMRVMuY29uY2F0KFsn5Y+j6K+t55+t5Y+lJ10pKS5sZW5ndGgsIDQsICdsaW1pdGVkIHRvIDQgdW5pcXVlIHZhbGlkIHN0eWxlcycpOwoKLy8gYnVpbGRQZXJzb25hIC8gYnVpbGRQZXJzb25hVGV4dApsZXQgcCA9IE8uYnVpbGRQZXJzb25hKFsn5Y+j6K+t55+t5Y+lJywn5bmy6LSn5riF5Y2VJ10sICcgIOWwkeeUqCBlbW9qaSAgJyk7Cm9rKHAuaW5jbHVkZXMoJ+WPo+ivreefreWPpScpICYmIHAuaW5jbHVkZXMoJ+WwkeeUqCBlbW9qaScpLCAncGVyc29uYSBoYXMgc3R5bGVzICsgbm90ZXMnKTsKZXEoTy5idWlsZFBlcnNvbmEoW10sICcnKS5sZW5ndGgsIDAsICdlbXB0eSBwZXJzb25hJyk7Cm9rKE8uYnVpbGRQZXJzb25hKFsn54qA5Yip6KeC54K5J10sICcnKS5pbmNsdWRlcygn54qA5Yip6KeC54K5JyksICdwZXJzb25hIGluY2x1ZGVzIHNlbGVjdGVkIHN0eWxlJyk7CgovLyBjZWxlYnJhdGlvbiBkYXRhCmNvbnN0IGNlbCA9IE8uY2VsZWJyYXRpb24oeyBlYXJuOiB7IHVwZGF0ZWRBdDogMSB9LCBwb3N0Q291bnQ6IDEsIHJlbGF0aW9uQ291bnQ6IDAgfSk7CmVxKGNlbC5kb25lLCAyLCAnY2VsZWJyYXRpb24gZG9uZScpOyBlcShjZWwudG90YWwsIDMsICdjZWxlYnJhdGlvbiB0b3RhbCcpOyBlcShjZWwuYWxsRG9uZSwgZmFsc2UsICdjZWxlYnJhdGlvbiBhbGxEb25lIGZhbHNlJyk7CgovLyDnoazovrnnlYzvvJrmoLjlv4Pml6AgRE9NL+e9kee7nC9YIOmhtemdoua1ruWxguazqOWFpQpjb25zdCBjb3JlID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL29uYm9hcmRpbmctY29yZS5qcycpLCAndXRmOCcpOwpvayghL2RvY3VtZW50XC58d2luZG93XC5wb3N0TWVzc2FnZXxmZXRjaFwofGNocm9tZVwufHhcLmNvbXxjcmVhdGVFbGVtZW50fHpJbmRleHwyMTQ3NDgzL2kudGVzdChjb3JlKSwgJ2NvcmUgaGFzIG5vIERPTS9uZXR3b3JrL1gtcGFnZSBVSScpOwoKY29uc29sZS5sb2coJ3Rlc3RfdjFfOV8xNTVfb25ib2FyZGluZzogJyArIG4gKyAnIHBhc3MnKTsK
+/* v1.9.155：首次引导纯逻辑——数据状态驱动的三段推进 + 兼容。
+ * 硬边界：不在 X 页面加任何浮层；本测试校验核心无 DOM/网络调用。 */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const O = require('../src/onboarding-core.js');
+const ROOT = path.join(__dirname, '..');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+const eq = (a, b, m) => { assert.strictEqual(a, b, m + ' (got ' + a + ', want ' + b + ')'); n++; };
+
+// exports + UMD
+for (const f of ['dataMilestones', 'nextStage', 'markSeen', 'celebration', 'normalizeStyles', 'buildPersona'])
+  eq(typeof O[f], 'function', 'export ' + f);
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/onboarding-core.js'), 'utf8'), sandbox);
+eq(typeof sandbox.window.XAM.OnboardingCore.nextStage, 'function', 'browser UMD export');
+
+// dataMilestones
+let m = O.dataMilestones({ earn: { updatedAt: 123 }, postCount: 5, relationCount: 0 });
+eq(m.earnDone, true, 'earn done'); eq(m.postsDone, true, 'posts done'); eq(m.relDone, false, 'rel not done');
+eq(m.done, 2, 'done count 2'); eq(m.allDone, false, 'not all');
+m = O.dataMilestones({ earn: {}, postCount: 0, relationCount: 9 });
+eq(m.done, 1, 'only rel');
+eq(O.dataMilestones(null).done, 0, 'null safe');
+m = O.dataMilestones({ earn: { updatedAt: 1 }, postCount: 1, relationCount: 1 });
+eq(m.allDone, true, 'all done');
+
+// nextStage：首次 → welcome，再 guide，再 persona，最后 null
+let st = {};
+eq(O.nextStage(st).stage, 'welcome', 'first stage welcome');
+st = O.markSeen(st, 'welcome');
+eq(st.seenWelcome, true, 'welcome marked');
+eq(O.nextStage(st).stage, 'guide', 'then guide');
+st = O.markSeen(st, 'guide');
+eq(O.nextStage(st).stage, 'persona', 'then persona');
+st = O.markSeen(st, 'persona');
+eq(O.nextStage(st).stage, null, 'then done');
+eq(st.completed, true, 'completed true');
+
+// 数据齐备且未庆祝 → 庆祝优先
+st = { seenWelcome: true, seenGuide: true, personaDone: false,
+  milestones: { earn: { updatedAt: 1 }, postCount: 1, relationCount: 1 } };
+eq(O.nextStage(st).stage, 'reward', 'celebration when milestones done');
+eq(O.nextStage(st).reason, 'milestones-done', 'reason milestones-done');
+st = O.markSeen(st, 'reward');
+eq(st.celebrated, true, 'celebrated marked');
+eq(O.nextStage(st).stage, 'persona', 'then persona');
+
+// completed 永远 null
+eq(O.nextStage({ completed: true, seenWelcome: true, seenGuide: true, personaDone: true }).stage, null, 'completed -> null');
+// markSeen 不改入参
+const orig = {}; O.markSeen(orig, 'welcome');
+eq(Object.keys(orig).length, 0, 'markSeen no mutation');
+eq(O.markSeen({}, 'bogus').completed, undefined, 'invalid stage no complete');
+
+// styles
+eq(O.STYLES.length, 4, '4 styles');
+let sel = O.normalizeStyles(['口语短句', '口语短句', '乱七八糟', '干货清单']);
+eq(sel.length, 2, 'dedup + filter');
+eq(sel[0], '口语短句', 'keeps valid order');
+eq(O.normalizeStyles(null).length, 0, 'null safe');
+eq(O.normalizeStyles(O.STYLES.concat(['口语短句'])).length, 4, 'limited to 4 unique valid styles');
+
+// buildPersona / buildPersonaText
+let p = O.buildPersona(['口语短句','干货清单'], '  少用 emoji  ');
+ok(p.includes('口语短句') && p.includes('少用 emoji'), 'persona has styles + notes');
+eq(O.buildPersona([], '').length, 0, 'empty persona');
+ok(O.buildPersona(['犀利观点'], '').includes('犀利观点'), 'persona includes selected style');
+
+// celebration data
+const cel = O.celebration({ earn: { updatedAt: 1 }, postCount: 1, relationCount: 0 });
+eq(cel.done, 2, 'celebration done'); eq(cel.total, 3, 'celebration total'); eq(cel.allDone, false, 'celebration allDone false');
+
+// 硬边界：核心无 DOM/网络/X 页面浮层注入
+const core = fs.readFileSync(path.join(ROOT, 'src/onboarding-core.js'), 'utf8');
+ok(!/document\.|window\.postMessage|fetch\(|chrome\.|x\.com|createElement|zIndex|2147483/i.test(core), 'core has no DOM/network/X-page UI');
+
+console.log('test_v1_9_155_onboarding: ' + n + ' pass');

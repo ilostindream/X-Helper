@@ -1,1 +1,184 @@
-IyAtKi0gY29kaW5nOiB1dGYtOCAtKi0KIiIi5LuO5oiq5Zu+5o+Q5Y+W5omp5bGV5Zu+5qCH77yM5bm255Sf5oiQIENocm9tZSDmianlsZXmiYDpnIDnmoTkuInmoaMgUE5H44CCCgrog4zmma/vvJoyMDI2LTExLTA3IOeUqOaIt+aPkOS+m+S4gOW8oCAyNDd4MjIxIOeahOaIquWbvu+8iOiTneiJsua4kOWPmOahjOmdouiDjOaZryArIOS4gOW8oArmqZnnuqLngavmmJ/nurnnkIbjgIHnmb3oibIgWCDnmoTlnIbop5LmlrnlvaIgQXBwIOWbvuagh++8jOW6lemDqOi/mOmcsuWHuuS4gOaIqueZveiJsuW6lOeUqOWQje+8ieOAggrmnKzohJrmnKzmiorlm77moIfku47og4zmma/ph4zmiqDlh7rmnaXvvIzlm5vop5LlgZrmiJDpgI/mmI7vvIzkvZzkuLrmianlsZXnmoTmlrDlm77moIfjgIIKCueUqOazle+8mgogICAgIyDnrKzkuIDmraXvvJrku47ljp/lp4vmiKrlm77mj5Dlj5bkuLvlm77vvIjlj6rlnKjmjaLmlrDntKDmnZDml7bpnIDopoHot5HkuIDmrKHvvIkKICAgIHB5dGhvbiB0b29scy9tYWtlX2ljb25zX2Zyb21fcGhvdG8ucHkgLS1leHRyYWN0IC9wYXRoL3RvL3NvdXJjZS5qcGcKCiAgICAjIOesrOS6jOatpe+8muS7juS4u+WbvueUn+aIkCBpY29ucy9pY29uMTZ8NDh8MTI4LnBuZyDlkowgdG9vbHMvaWNvbi1wcmV2aWV3LnBuZwogICAgcHl0aG9uIHRvb2xzL21ha2VfaWNvbnNfZnJvbV9waG90by5weQoK5Li75Zu+IGFzc2V0cy9pY29uLW1hc3Rlci5wbmcg5piv5o+Q5Y+W57uT5p6c77yINTEyeDUxMiBSR0JB77yM5Zub6KeS6YCP5piO77yJ77yM5bey5YWl5bqT77yMCuaJgOS7peaXpeW4uOmHjeeUn+aIkOWbvuagh+S4jemcgOimgeWOn+Wni+aIquWbvuOAggoK5L6d6LWWIFBpbGxvd++8m+S4jiB0b29scy9tYWtlX3NvY2lhbF9wcmV2aWV3LnB5IOS4gOiHtOOAggrml6fohJrmnKwgdG9vbHMvbWFrZV9pY29ucy5weSDmmK/kuIrkuIDku6Pnuq/moIflh4blupPnqIvluo/ljJblm77moIfvvIzlt7LlgZznlKjvvIzliIfli7/lho3ot5HvvIwK5ZCm5YiZ5Lya5oqK5Zu+5qCH6KaG55uW5Zue55Cl54+A5qmZ5pa55Z2X44CCCiIiIgoKaW1wb3J0IGFyZ3BhcnNlCmltcG9ydCBvcwpmcm9tIGNvbGxlY3Rpb25zIGltcG9ydCBkZXF1ZQoKZnJvbSBQSUwgaW1wb3J0IEltYWdlLCBJbWFnZURyYXcsIEltYWdlRmlsdGVyCgpIRVJFID0gb3MucGF0aC5kaXJuYW1lKG9zLnBhdGguYWJzcGF0aChfX2ZpbGVfXykpClJPT1QgPSBvcy5wYXRoLmFic3BhdGgob3MucGF0aC5qb2luKEhFUkUsICIuLiIpKQpBU1NFVFMgPSBvcy5wYXRoLmpvaW4oUk9PVCwgImFzc2V0cyIpCklDT05TID0gb3MucGF0aC5qb2luKFJPT1QsICJpY29ucyIpCk1BU1RFUiA9IG9zLnBhdGguam9pbihBU1NFVFMsICJpY29uLW1hc3Rlci5wbmciKQpQUkVWSUVXID0gb3MucGF0aC5qb2luKEhFUkUsICJpY29uLXByZXZpZXcucG5nIikKCiMgMjQ3eDIyMSDmiKrlm77ph4zmqZnnuqLlnIbop5LmlrnlvaLnmoTlpJbmjqXmoYbvvIjlt6YsIOS4iiwg5Y+zLCDkuIvvvInvvIzlj7Mv5LiL5Li65byA5Yy66Ze044CCCiMg55Sx6YCQ5YOP57Sg5omr5o+P5pqW6Imy5Yy65Z+f5b6X5Ye677yaeCAzNS4uMjEz44CBeSAxOC4uMTk277yM5q2j5aW9IDE3OXgxNzkg5q2j5pa55b2i44CCClNPVVJDRV9TSVpFID0gKDI0NywgMjIxKQpTT1VSQ0VfQk9YID0gKDM1LCAxOCwgMjE0LCAxOTcpCk1BU1RFUl9TSVpFID0gNTEyClNJWkVTID0gKDE2LCA0OCwgMTI4KQoKCmRlZiBfc2NhbGVkX2JveChzaXplKToKICAgICIiIua6kOWbvuiLpeiiq+e8qeaUvui/h++8jOaMieavlOS+i+aNoueul+ijgeWIh+ahhuOAgiIiIgogICAgc3gsIHN5ID0gc2l6ZVswXSAvIFNPVVJDRV9TSVpFWzBdLCBzaXplWzFdIC8gU09VUkNFX1NJWkVbMV0KICAgIHJldHVybiB0dXBsZShpbnQocm91bmQodiAqIChzeCBpZiBpICUgMiA9PSAwIGVsc2Ugc3kpKSkKICAgICAgICAgICAgICAgICBmb3IgaSwgdiBpbiBlbnVtZXJhdGUoU09VUkNFX0JPWCkpCgoKZGVmIGV4dHJhY3Qoc3JjX3BhdGgpOgogICAgc3JjID0gSW1hZ2Uub3BlbihzcmNfcGF0aCkuY29udmVydCgiUkdCIikKICAgIGJveCA9IFNPVVJDRV9CT1ggaWYgc3JjLnNpemUgPT0gU09VUkNFX1NJWkUgZWxzZSBfc2NhbGVkX2JveChzcmMuc2l6ZSkKICAgIGNyb3AgPSBzcmMuY3JvcChib3gpCiAgICB3LCBoID0gY3JvcC5zaXplCiAgICBweCA9IGNyb3AubG9hZCgpCgogICAgIyDlm77moIfmmK/mmpboibLvvIhSID49IELvvInvvIzok53oibLog4zmma8gQiDmmI7mmL7lpKfkuo4gUuOAgueUqCBCLVIg55qE5beu5YC85YGaIGFscGhh77yMCiAgICAjIOi/h+a4oeW4pue6v+aAp+a4kOmakO+8jOavlOWHoOS9leWchuinkuefqeW9ouabtOi0tOWQiOWOn+WbvueahCBzcXVpcmNsZSDova7lu5PjgIIKICAgIHJhdyA9IGJ5dGVhcnJheSh3ICogaCkKICAgIGZvciB5IGluIHJhbmdlKGgpOgogICAgICAgIGZvciB4IGluIHJhbmdlKHcpOgogICAgICAgICAgICByLCBnLCBiID0gcHhbeCwgeV0KICAgICAgICAgICAgZCA9IGIgLSByCiAgICAgICAgICAgIGlmIGQgPD0gMjoKICAgICAgICAgICAgICAgIGEgPSAyNTUKICAgICAgICAgICAgZWxpZiBkID49IDE0OgogICAgICAgICAgICAgICAgYSA9IDAKICAgICAgICAgICAgZWxzZToKICAgICAgICAgICAgICAgIGEgPSBpbnQoMjU1ICogKDE0IC0gZCkgLyAxMikKICAgICAgICAgICAgcmF3W3kgKiB3ICsgeF0gPSBhCiAgICAgICAgICAgICMg6L6557yY5oqX6ZSv6b2/5YOP57Sg5re36L+b5LqG6JOd6Imy77yM5Y6L5Zue5Lit5oCn77yM6YG/5YWN5pS+5aSn5ZCO5Ye6546w6JOd6L65CiAgICAgICAgICAgIGlmIGIgPiByICsgMjoKICAgICAgICAgICAgICAgIHB4W3gsIHldID0gKHIsIGcsIHIgKyAyKQoKICAgICMg55m96ImyIFggLyDpq5jlhYnph4zlgbbmnInlgY/ok53nmoQgSlBFRyDlmarlo7DvvIzkvJrooqvkuIrpnaLliKTmiJDljYrpgI/mmI7jgIIKICAgICMg5LuO55S75biD5Zub6L65IGZsb29kIGZpbGwg5Ye644CM5aSW6YOo5Yy65Z+f44CN77yM5Y+q5pyJ5aSW6YOo5omN5YWB6K646YCP5piO77ybCiAgICAjIOiiq+Wbvuagh+WMheWcqOWGhemDqOeahOS9jiBhbHBoYSDlg4/ntKDkuIDlvovooaXlm54gMjU177yM6Ziy5q2iIFgg5LiK5Ye6546w5a2U5rSe44CCCiAgICBleHRlcmlvciA9IGJ5dGVhcnJheSh3ICogaCkKICAgIHEgPSBkZXF1ZSgpCiAgICBmb3IgeCBpbiByYW5nZSh3KToKICAgICAgICBmb3IgeSBpbiAoMCwgaCAtIDEpOgogICAgICAgICAgICBpID0geSAqIHcgKyB4CiAgICAgICAgICAgIGlmIHJhd1tpXSA8IDIwMCBhbmQgbm90IGV4dGVyaW9yW2ldOgogICAgICAgICAgICAgICAgZXh0ZXJpb3JbaV0gPSAxCiAgICAgICAgICAgICAgICBxLmFwcGVuZChpKQogICAgZm9yIHkgaW4gcmFuZ2UoaCk6CiAgICAgICAgZm9yIHggaW4gKDAsIHcgLSAxKToKICAgICAgICAgICAgaSA9IHkgKiB3ICsgeAogICAgICAgICAgICBpZiByYXdbaV0gPCAyMDAgYW5kIG5vdCBleHRlcmlvcltpXToKICAgICAgICAgICAgICAgIGV4dGVyaW9yW2ldID0gMQogICAgICAgICAgICAgICAgcS5hcHBlbmQoaSkKICAgIHdoaWxlIHE6CiAgICAgICAgaSA9IHEucG9wbGVmdCgpCiAgICAgICAgeSwgeCA9IGRpdm1vZChpLCB3KQogICAgICAgIGZvciBueCwgbnkgaW4gKCh4IC0gMSwgeSksICh4ICsgMSwgeSksICh4LCB5IC0gMSksICh4LCB5ICsgMSkpOgogICAgICAgICAgICBpZiAwIDw9IG54IDwgdyBhbmQgMCA8PSBueSA8IGg6CiAgICAgICAgICAgICAgICBqID0gbnkgKiB3ICsgbngKICAgICAgICAgICAgICAgIGlmIG5vdCBleHRlcmlvcltqXSBhbmQgcmF3W2pdIDwgMjAwOgogICAgICAgICAgICAgICAgICAgIGV4dGVyaW9yW2pdID0gMQogICAgICAgICAgICAgICAgICAgIHEuYXBwZW5kKGopCgogICAgYWxwaGEgPSBJbWFnZS5uZXcoIkwiLCAodywgaCkpCiAgICBhcCA9IGFscGhhLmxvYWQoKQogICAgZm9yIHkgaW4gcmFuZ2UoaCk6CiAgICAgICAgZm9yIHggaW4gcmFuZ2Uodyk6CiAgICAgICAgICAgIGkgPSB5ICogdyArIHgKICAgICAgICAgICAgYXBbeCwgeV0gPSByYXdbaV0gaWYgZXh0ZXJpb3JbaV0gZWxzZSAyNTUKCiAgICAjIOi9u+W+rue+veWMlu+8jOaKtea2iCAxNzlweCDljp/lp4vliIbovqjnjofluKbmnaXnmoTpmLbmoq8KICAgIGFscGhhID0gYWxwaGEuZmlsdGVyKEltYWdlRmlsdGVyLkdhdXNzaWFuQmx1cigwLjYpKQogICAgcmdiYSA9IGNyb3AuY29udmVydCgiUkdCQSIpCiAgICByZ2JhLnB1dGFscGhhKGFscGhhKQogICAgbWFzdGVyID0gcmdiYS5yZXNpemUoKE1BU1RFUl9TSVpFLCBNQVNURVJfU0laRSksIF9yZXNhbXBsZSgpKQogICAgb3MubWFrZWRpcnMoQVNTRVRTLCBleGlzdF9vaz1UcnVlKQogICAgbWFzdGVyLnNhdmUoTUFTVEVSKQogICAgcHJpbnQoIuaPkOWPluWujOaIkDoiLCBNQVNURVIsIG1hc3Rlci5zaXplLCAi5aSW5o6l5qGGIiwgYm94KQogICAgcmV0dXJuIG1hc3RlcgoKCmRlZiBfcmVzYW1wbGUoKToKICAgIHJldHVybiBnZXRhdHRyKGdldGF0dHIoSW1hZ2UsICJSZXNhbXBsaW5nIiwgSW1hZ2UpLCAiTEFOQ1pPUyIpCgoKZGVmIF9zaGFycGVuX3NtYWxsKGltLCBzaXplKToKICAgICIiIjE2cHgg5LiL55m96ImyIFgg56yU55S75Y+q5YmpIDF+MiDlg4/ntKDvvIzlgZrkuIDmrKHmuKnlkozplJDljJbkv53kvY/ovqjor4bluqbjgIIKICAgIOWPqumUkOWMliBSR0LvvIxhbHBoYSDljp/moLfkv53nlZnvvIzpgb/lhY3lnIbop5LovrnnvJjlh7rnjrDov4flhrLnmb3ovrnjgIIiIiIKICAgIGlmIHNpemUgPiAzMjoKICAgICAgICByZXR1cm4gaW0KICAgIHIsIGcsIGIsIGEgPSBpbS5zcGxpdCgpCiAgICByZ2IgPSBJbWFnZS5tZXJnZSgiUkdCIiwgKHIsIGcsIGIpKS5maWx0ZXIoCiAgICAgICAgSW1hZ2VGaWx0ZXIuVW5zaGFycE1hc2socmFkaXVzPTAuNiwgcGVyY2VudD02NSwgdGhyZXNob2xkPTIpKQogICAgb3V0ID0gcmdiLmNvbnZlcnQoIlJHQkEiKQogICAgb3V0LnB1dGFscGhhKGEpCiAgICByZXR1cm4gb3V0CgoKZGVmIGJ1aWxkKG1hc3Rlcj1Ob25lKToKICAgIG1hc3RlciA9IG1hc3RlciBvciBJbWFnZS5vcGVuKE1BU1RFUikuY29udmVydCgiUkdCQSIpCiAgICBvcy5tYWtlZGlycyhJQ09OUywgZXhpc3Rfb2s9VHJ1ZSkKICAgIG1hZGUgPSB7fQogICAgZm9yIHNpemUgaW4gU0laRVM6CiAgICAgICAgaW0gPSBfc2hhcnBlbl9zbWFsbChtYXN0ZXIucmVzaXplKChzaXplLCBzaXplKSwgX3Jlc2FtcGxlKCkpLCBzaXplKQogICAgICAgIHBhdGggPSBvcy5wYXRoLmpvaW4oSUNPTlMsICJpY29uJWQucG5nIiAlIHNpemUpCiAgICAgICAgaW0uc2F2ZShwYXRoKQogICAgICAgIG1hZGVbc2l6ZV0gPSBpbQogICAgICAgIHByaW50KCLnlJ/miJA6IiwgcGF0aCwgaW0uc2l6ZSwgb3MucGF0aC5nZXRzaXplKHBhdGgpLCAiYnl0ZXMiKQogICAgX3ByZXZpZXcobWFkZSkKICAgIHJldHVybiBtYWRlCgoKZGVmIF9wcmV2aWV3KG1hZGUpOgogICAgIiIi5rexL+a1heS4pOenjeW3peWFt+agj+W6leiJsuS4i+eahOS4ieaho+WunumZheWwuuWvuOWvueeFp++8jOaWueS+v+iCieecvOmqjOaUtuOAgiIiIgogICAgVywgSCA9IDY2MCwgMzAwCiAgICBpbWcgPSBJbWFnZS5uZXcoIlJHQiIsIChXLCBIKSwgKDE4LCAyMiwgMjgpKQogICAgZCA9IEltYWdlRHJhdy5EcmF3KGltZykKICAgIGQucmVjdGFuZ2xlKCgwLCAwLCBXLCBIIC8vIDIpLCBmaWxsPSgyMzgsIDI0MCwgMjQzKSkKICAgIHJvd3MgPSAoKEggLy8gNCwgKDIzOCwgMjQwLCAyNDMpKSwgKEggKiAzIC8vIDQsICgxOCwgMjIsIDI4KSkpCiAgICB4ID0gNjAKICAgIGZvciBzaXplIGluICgxMjgsIDQ4LCAxNik6CiAgICAgICAgZm9yIGN5LCBfIGluIHJvd3M6CiAgICAgICAgICAgIGltZy5wYXN0ZShtYWRlW3NpemVdLCAoeCwgY3kgLSBzaXplIC8vIDIpLCBtYWRlW3NpemVdKQogICAgICAgIGxhYmVsID0gIiVkIHB4IiAlIHNpemUKICAgICAgICBkLnRleHQoKHgsIDgpLCBsYWJlbCwgZmlsbD0oNjAsIDcwLCA4MCkpCiAgICAgICAgZC50ZXh0KCh4LCBIIC8vIDIgKyA4KSwgbGFiZWwsIGZpbGw9KDE5MCwgMTk4LCAyMDgpKQogICAgICAgIHggKz0gMTkwCiAgICBkLnRleHQoKDYwLCBIIC0gMjYpLCAiaWNvbi1tYXN0ZXIucG5nIC0+IDEyOCAvIDQ4IC8gMTYiLCBmaWxsPSgxNTAsIDE2MCwgMTcyKSkKICAgIGltZy5jb252ZXJ0KCJSR0IiKS5zYXZlKFBSRVZJRVcpCiAgICBwcmludCgi55Sf5oiQ6aKE6KeIOiIsIFBSRVZJRVcpCgoKZGVmIG1haW4oKToKICAgIGFwID0gYXJncGFyc2UuQXJndW1lbnRQYXJzZXIoZGVzY3JpcHRpb249IuS7juaIquWbvuaPkOWPluW5tueUn+aIkOaJqeWxleWbvuaghyIpCiAgICBhcC5hZGRfYXJndW1lbnQoIi0tZXh0cmFjdCIsIG1ldGF2YXI9IklNQUdFIiwKICAgICAgICAgICAgICAgICAgICBoZWxwPSLljp/lp4vmiKrlm77ot6/lvoTvvJvmj5Dkvpvml7blhYjph43mlrDmj5Dlj5YgYXNzZXRzL2ljb24tbWFzdGVyLnBuZyIpCiAgICBhcmdzID0gYXAucGFyc2VfYXJncygpCiAgICBtYXN0ZXIgPSBleHRyYWN0KGFyZ3MuZXh0cmFjdCkgaWYgYXJncy5leHRyYWN0IGVsc2UgTm9uZQogICAgaWYgbWFzdGVyIGlzIE5vbmUgYW5kIG5vdCBvcy5wYXRoLmV4aXN0cyhNQVNURVIpOgogICAgICAgIHJhaXNlIFN5c3RlbUV4aXQoIue8uuWwkSAlc++8jOivt+WFiOeUqCAtLWV4dHJhY3Qg5o+Q5L6b5Y6f5aeL5oiq5Zu+IiAlIE1BU1RFUikKICAgIGJ1aWxkKG1hc3RlcikKCgppZiBfX25hbWVfXyA9PSAiX19tYWluX18iOgogICAgbWFpbigpCg==
+# -*- coding: utf-8 -*-
+"""从截图提取扩展图标，并生成 Chrome 扩展所需的三档 PNG。
+
+背景：2026-11-07 用户提供一张 247x221 的截图（蓝色渐变桌面背景 + 一张
+橙红火星纹理、白色 X 的圆角方形 App 图标，底部还露出一截白色应用名）。
+本脚本把图标从背景里抠出来，四角做成透明，作为扩展的新图标。
+
+用法：
+    # 第一步：从原始截图提取主图（只在换新素材时需要跑一次）
+    python tools/make_icons_from_photo.py --extract /path/to/source.jpg
+
+    # 第二步：从主图生成 icons/icon16|48|128.png 和 tools/icon-preview.png
+    python tools/make_icons_from_photo.py
+
+主图 assets/icon-master.png 是提取结果（512x512 RGBA，四角透明），已入库，
+所以日常重生成图标不需要原始截图。
+
+依赖 Pillow；与 tools/make_social_preview.py 一致。
+旧脚本 tools/make_icons.py 是上一代纯标准库程序化图标，已停用，切勿再跑，
+否则会把图标覆盖回琥珀橙方块。
+"""
+
+import argparse
+import os
+from collections import deque
+
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, ".."))
+ASSETS = os.path.join(ROOT, "assets")
+ICONS = os.path.join(ROOT, "icons")
+MASTER = os.path.join(ASSETS, "icon-master.png")
+PREVIEW = os.path.join(HERE, "icon-preview.png")
+
+# 247x221 截图里橙红圆角方形的外接框（左, 上, 右, 下），右/下为开区间。
+# 由逐像素扫描暖色区域得出：x 35..213、y 18..196，正好 179x179 正方形。
+SOURCE_SIZE = (247, 221)
+SOURCE_BOX = (35, 18, 214, 197)
+MASTER_SIZE = 512
+SIZES = (16, 48, 128)
+
+
+def _scaled_box(size):
+    """源图若被缩放过，按比例换算裁切框。"""
+    sx, sy = size[0] / SOURCE_SIZE[0], size[1] / SOURCE_SIZE[1]
+    return tuple(int(round(v * (sx if i % 2 == 0 else sy)))
+                 for i, v in enumerate(SOURCE_BOX))
+
+
+def extract(src_path):
+    src = Image.open(src_path).convert("RGB")
+    box = SOURCE_BOX if src.size == SOURCE_SIZE else _scaled_box(src.size)
+    crop = src.crop(box)
+    w, h = crop.size
+    px = crop.load()
+
+    # 图标是暖色（R >= B），蓝色背景 B 明显大于 R。用 B-R 的差值做 alpha，
+    # 过渡带线性渐隐，比几何圆角矩形更贴合原图的 squircle 轮廓。
+    raw = bytearray(w * h)
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y]
+            d = b - r
+            if d <= 2:
+                a = 255
+            elif d >= 14:
+                a = 0
+            else:
+                a = int(255 * (14 - d) / 12)
+            raw[y * w + x] = a
+            # 边缘抗锯齿像素混进了蓝色，压回中性，避免放大后出现蓝边
+            if b > r + 2:
+                px[x, y] = (r, g, r + 2)
+
+    # 白色 X / 高光里偶有偏蓝的 JPEG 噪声，会被上面判成半透明。
+    # 从画布四边 flood fill 出「外部区域」，只有外部才允许透明；
+    # 被图标包在内部的低 alpha 像素一律补回 255，防止 X 上出现孔洞。
+    exterior = bytearray(w * h)
+    q = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            i = y * w + x
+            if raw[i] < 200 and not exterior[i]:
+                exterior[i] = 1
+                q.append(i)
+    for y in range(h):
+        for x in (0, w - 1):
+            i = y * w + x
+            if raw[i] < 200 and not exterior[i]:
+                exterior[i] = 1
+                q.append(i)
+    while q:
+        i = q.popleft()
+        y, x = divmod(i, w)
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                j = ny * w + nx
+                if not exterior[j] and raw[j] < 200:
+                    exterior[j] = 1
+                    q.append(j)
+
+    alpha = Image.new("L", (w, h))
+    ap = alpha.load()
+    for y in range(h):
+        for x in range(w):
+            i = y * w + x
+            ap[x, y] = raw[i] if exterior[i] else 255
+
+    # 轻微羽化，抵消 179px 原始分辨率带来的阶梯
+    alpha = alpha.filter(ImageFilter.GaussianBlur(0.6))
+    rgba = crop.convert("RGBA")
+    rgba.putalpha(alpha)
+    master = rgba.resize((MASTER_SIZE, MASTER_SIZE), _resample())
+    os.makedirs(ASSETS, exist_ok=True)
+    master.save(MASTER)
+    print("提取完成:", MASTER, master.size, "外接框", box)
+    return master
+
+
+def _resample():
+    return getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+
+
+def _sharpen_small(im, size):
+    """16px 下白色 X 笔画只剩 1~2 像素，做一次温和锐化保住辨识度。
+    只锐化 RGB，alpha 原样保留，避免圆角边缘出现过冲白边。"""
+    if size > 32:
+        return im
+    r, g, b, a = im.split()
+    rgb = Image.merge("RGB", (r, g, b)).filter(
+        ImageFilter.UnsharpMask(radius=0.6, percent=65, threshold=2))
+    out = rgb.convert("RGBA")
+    out.putalpha(a)
+    return out
+
+
+def build(master=None):
+    master = master or Image.open(MASTER).convert("RGBA")
+    os.makedirs(ICONS, exist_ok=True)
+    made = {}
+    for size in SIZES:
+        im = _sharpen_small(master.resize((size, size), _resample()), size)
+        path = os.path.join(ICONS, "icon%d.png" % size)
+        im.save(path)
+        made[size] = im
+        print("生成:", path, im.size, os.path.getsize(path), "bytes")
+    _preview(made)
+    return made
+
+
+def _preview(made):
+    """深/浅两种工具栏底色下的三档实际尺寸对照，方便肉眼验收。"""
+    W, H = 660, 300
+    img = Image.new("RGB", (W, H), (18, 22, 28))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W, H // 2), fill=(238, 240, 243))
+    rows = ((H // 4, (238, 240, 243)), (H * 3 // 4, (18, 22, 28)))
+    x = 60
+    for size in (128, 48, 16):
+        for cy, _ in rows:
+            img.paste(made[size], (x, cy - size // 2), made[size])
+        label = "%d px" % size
+        d.text((x, 8), label, fill=(60, 70, 80))
+        d.text((x, H // 2 + 8), label, fill=(190, 198, 208))
+        x += 190
+    d.text((60, H - 26), "icon-master.png -> 128 / 48 / 16", fill=(150, 160, 172))
+    img.convert("RGB").save(PREVIEW)
+    print("生成预览:", PREVIEW)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="从截图提取并生成扩展图标")
+    ap.add_argument("--extract", metavar="IMAGE",
+                    help="原始截图路径；提供时先重新提取 assets/icon-master.png")
+    args = ap.parse_args()
+    master = extract(args.extract) if args.extract else None
+    if master is None and not os.path.exists(MASTER):
+        raise SystemExit("缺少 %s，请先用 --extract 提供原始截图" % MASTER)
+    build(master)
+
+
+if __name__ == "__main__":
+    main()

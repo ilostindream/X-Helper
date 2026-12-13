@@ -1,1 +1,89 @@
-LyogdjEuOS4xNzTvvJror4Torrrlt6Hmo4DmiYvliqjjgIznjrDlnKjlt6Hmo4DjgI3mjInpkq4gKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmNvbnN0IHQgPSAocykgPT4gczsKCmNvbnN0IGJhc2UgPSAocCkgPT4gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJywgcCk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKGJhc2UocCksICd1dGY4Jyk7CgpsZXQgcGFzcyA9IDA7CmZ1bmN0aW9uIG9rKG5hbWUsIGZuKSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAgb2sgLSAnICsgbmFtZSk7IH0KCmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpvaygn54mI5pys5Y+35LiOIG1hbmlmZXN0IOS4gOiHtCcsICgpID0+IGFzc2VydC5zdHJpY3RFcXVhbChtZi52ZXJzaW9uLCBKU09OLnBhcnNlKHJlcXVpcmUoJ2ZzJykucmVhZEZpbGVTeW5jKHJlcXVpcmUoJ3BhdGgnKS5qb2luKF9fZGlybmFtZSwgJy4uJywgJ21hbmlmZXN0Lmpzb24nKSwgJ3V0ZjgnKSkudmVyc2lvbikpOwoKY29uc3QganMgPSByZWFkKCdzcmMvcmVwbHktcmV2aWV3LmpzJyk7CmNvbnN0IGNzcyA9IHJlYWQoJ3NyYy9yZXBseS1yZXZpZXcuY3NzJyk7CmNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7Cgpvaygnc2NhbiDmlK/mjIEgZm9yY2Ug5Y+C5pWw77yM5omL5Yqo57uV6L+H6aKR5o6nJywgKCkgPT4gewogIC8vIHYxLjkuMTk5IOi1t+aWsOWinuesrOS6jOWPguaVsCBleHRlcm5hbENvbW1lbnRz77yI6aG16Z2i5YaF5oqT5Y+W55qE5YCZ6YCJ77yJ77yMZm9yY2Ug6K+t5LmJ5LiN5Y+YCiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdhc3luYyBmdW5jdGlvbiBzY2FuKGZvcmNlLCBleHRlcm5hbENvbW1lbnRzKScpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2lmICghZm9yY2UgJiYgIWNhblBlZWsoRGF0ZS5ub3coKSkpIHJldHVybjsnKSk7Cn0pOwoKb2soJ+aXoOWAmemAieaXtuaJi+WKqOW3oeajgOe7meWHuuaPkOekuu+8jOiHquWKqOW3oeajgOmdmem7mCcsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoImlmIChmb3JjZSkgc2hvd1RvYXN0KHQoJ+aaguaXoOWPr+W3oeajgOeahOivhOiuuu+8jOivt+WFiOaJk+W8gOmAmuefpemhteeojeWAmScpKTsiKSk7Cn0pOwoKb2soJ+aJi+WKqOW3oeajgOS4jeWNoOeUqOiHquWKqOmFjemine+8iOS4jeWGmSBsYXN0UGVla0F0L3BlZWtDb3VudO+8iScsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2Z1bmN0aW9uIG1hcmtQZWVrKG5vdywgZm9yY2UpJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnaWYgKGZvcmNlKSByZXR1cm47JykpOwogIGFzc2VydC5vaygoanMubWF0Y2goL21hcmtQZWVrXChEYXRlXC5ub3dcKFwpLCBmb3JjZVwpL2cpIHx8IFtdKS5sZW5ndGggPj0gMyk7Cn0pOwoKb2soJ+eOsOWcqOW3oeajgOaMiemSrueLrOeri+aMgui9ve+8jOmBv+WFjeiiq+W8ueeqlyBpbm5lckhUTUwg5riF5o6JJywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygibm93QnRuLmNsYXNzTmFtZSA9ICd4YW0tcnYtbm93JyIpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2RvY3VtZW50LmRvY3VtZW50RWxlbWVudC5hcHBlbmRDaGlsZChub3dCdG4pJykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnbm93QnRuLmFkZEV2ZW50TGlzdGVuZXIoXCdjbGlja1wnLCAoKSA9PiB7JykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnc2Nhbih0cnVlKScpKTsKfSk7Cgpvaygn5oyJ6ZKu5LuF5Zyo6YCa55+l6aG15pi+56S677yM6ZqP6Lev55Sx6L2u6K+i5ZCM5q2lJywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnY29uc3Qgc2hvdyA9IG9uTm90aWZpY2F0aW9uc1JvdXRlKCk7JykpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnYnRuLmhpZGRlbiA9ICFzaG93OycpKTsKICBhc3NlcnQub2soKGpzLm1hdGNoKC9zeW5jTm93QnRuXChcKTsvZykgfHwgW10pLmxlbmd0aCA+PSAyKTsKfSk7Cgpvaygn5b+Z56KM5pe254K55oyJ6ZKu57uZ5Ye656iN5YCZ5o+Q56S6JywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygiaWYgKHNjYW5uaW5nKSB7IHNob3dUb2FzdCh0KCfmraPlnKjlt6Hmo4DvvIzor7fnqI3lgJknKSk7IHJldHVybjsgfSIpKTsKfSk7Cgpvaygn5oyJ6ZKu5LiO5o+Q56S654us56uLIERPTSDoioLngrnvvIzluKYgaWQg5L6/5LqO5a6a5L2NJywgKCkgPT4gewogIGFzc2VydC5vayhqcy5pbmNsdWRlcygibm93QnRuLmlkID0gJ3hhbS1ydi1ub3cnIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygiZWwuaWQgPSAneGFtLXJ2LXRvYXN0JyIpKTsKfSk7Cgpvaygn5qC35byP5a2Y5Zyo5LiU5oyJ6ZKu5L2N5LqOIEFJIOeyvueBteWFpeWPo+S4iuaWuScsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueGFtLXJ2LW5vd3snKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnYm90dG9tOjc0cHgnKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnhhbS1ydi1ub3dbaGlkZGVuXXtkaXNwbGF5Om5vbmV9JykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJyN4YW0tcnYtdG9hc3R7JykpOwp9KTsKCm9rKCfkuInor63or43mnaHpvZDlpIfvvIjkuK3plK4gKyDoi7EgKyDml6XvvIknLCAoKSA9PiB7CiAgZm9yIChjb25zdCBrIG9mIFsn546w5Zyo5beh5qOAJywgJ+aaguaXoOWPr+W3oeajgOeahOivhOiuuu+8jOivt+WFiOaJk+W8gOmAmuefpemhteeojeWAmScsICfmraPlnKjlt6Hmo4DvvIzor7fnqI3lgJknXSkgewogICAgYXNzZXJ0Lm9rKGkxOG4uaW5jbHVkZXMoJyInICsgayArICciOicpLCBrKTsKICB9CiAgYXNzZXJ0Lm9rKGkxOG4uaW5jbHVkZXMoJyLnjrDlnKjlt6Hmo4AiOiAiU2NhbiBub3ciJykpOwogIGFzc2VydC5vayhpMThuLmluY2x1ZGVzKCci546w5Zyo5beh5qOAIjogIuS7iuOBmeOBkOOCueOCreODo+ODsyInKSk7Cn0pOwoKLy8g57qv5Ye95pWw5bGC5Y+v5Yqg6L2977yM56Gu6K6k5pyq56C05Z2P5Y6f5o6l5Y+jCm9rKCdSZXBseVJldmlld0NvcmUg57qv5Ye95pWw5bGC5LuN5Y+v5Yqg6L29JywgKCkgPT4gewogIGNvbnN0IHNhbmRib3ggPSB7IHdpbmRvdzoge30sIGNvbnNvbGUgfTsKICBzYW5kYm94LndpbmRvdy5YQU0gPSB7fTsKICB2bS5jcmVhdGVDb250ZXh0KHNhbmRib3gpOwogIHZtLnJ1bkluQ29udGV4dChyZWFkKCdzcmMvcmVwbHktcmV2aWV3LWNvcmUuanMnKSwgc2FuZGJveCk7CiAgY29uc3QgUiA9IHNhbmRib3gud2luZG93LlhBTS5SZXBseVJldmlld0NvcmU7CiAgYXNzZXJ0Lm9rKFIgJiYgdHlwZW9mIFIuY2FuUGVlayA9PT0gJ2Z1bmN0aW9uJyk7CiAgY29uc3Qgbm93ID0gRGF0ZS5ub3coKTsKICBjb25zdCBzdGF0ZSA9IHsgcGVla0RheTogJycsIHBlZWtDb3VudDogMCwgbGFzdFBlZWtBdDogMCwgbXV0ZWRVbnRpbDogMCB9OwogIGNvbnN0IHNldHRpbmdzID0geyByZXBseVJldmlld0F1dG86IHRydWUsIHJlcGx5UmV2aWV3SW50ZXJ2YWxNaW51dGVzOiA2MCwgcmVwbHlSZXZpZXdEYWlseUxpbWl0OiA0IH07CiAgYXNzZXJ0LnN0cmljdEVxdWFsKFIuY2FuUGVlayhzdGF0ZSwgc2V0dGluZ3MsIG5vdywgJzIwMjYtMTItMTInKSwgdHJ1ZSk7Cn0pOwoKY29uc29sZS5sb2cocGFzcyArICcgcGFzcywgMCBmYWlsJyk7Cg==
+/* v1.9.174：评论巡检手动「现在巡检」按钮 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const t = (s) => s;
+
+const base = (p) => path.join(__dirname, '..', p);
+const read = (p) => fs.readFileSync(base(p), 'utf8');
+
+let pass = 0;
+function ok(name, fn) { fn(); pass++; console.log('  ok - ' + name); }
+
+const mf = JSON.parse(read('manifest.json'));
+ok('版本号与 manifest 一致', () => assert.strictEqual(mf.version, JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version));
+
+const js = read('src/reply-review.js');
+const css = read('src/reply-review.css');
+const i18n = read('src/i18n-core.js');
+
+ok('scan 支持 force 参数，手动绕过频控', () => {
+  // v1.9.199 起新增第二参数 externalComments（页面内抓取的候选），force 语义不变
+  assert.ok(js.includes('async function scan(force, externalComments)'));
+  assert.ok(js.includes('if (!force && !canPeek(Date.now())) return;'));
+});
+
+ok('无候选时手动巡检给出提示，自动巡检静默', () => {
+  assert.ok(js.includes("if (force) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));"));
+});
+
+ok('手动巡检不占用自动配额（不写 lastPeekAt/peekCount）', () => {
+  assert.ok(js.includes('function markPeek(now, force)'));
+  assert.ok(js.includes('if (force) return;'));
+  assert.ok((js.match(/markPeek\(Date\.now\(\), force\)/g) || []).length >= 3);
+});
+
+ok('现在巡检按钮独立挂载，避免被弹窗 innerHTML 清掉', () => {
+  assert.ok(js.includes("nowBtn.className = 'xam-rv-now'"));
+  assert.ok(js.includes('document.documentElement.appendChild(nowBtn)'));
+  assert.ok(js.includes('nowBtn.addEventListener(\'click\', () => {'));
+  assert.ok(js.includes('scan(true)'));
+});
+
+ok('按钮仅在通知页显示，随路由轮询同步', () => {
+  assert.ok(js.includes('const show = onNotificationsRoute();'));
+  assert.ok(js.includes('btn.hidden = !show;'));
+  assert.ok((js.match(/syncNowBtn\(\);/g) || []).length >= 2);
+});
+
+ok('忙碌时点按钮给出稍候提示', () => {
+  assert.ok(js.includes("if (scanning) { showToast(t('正在巡检，请稍候')); return; }"));
+});
+
+ok('按钮与提示独立 DOM 节点，带 id 便于定位', () => {
+  assert.ok(js.includes("nowBtn.id = 'xam-rv-now'"));
+  assert.ok(js.includes("el.id = 'xam-rv-toast'"));
+});
+
+ok('样式存在且按钮位于 AI 精灵入口上方', () => {
+  assert.ok(css.includes('.xam-rv-now{'));
+  assert.ok(css.includes('bottom:74px'));
+  assert.ok(css.includes('.xam-rv-now[hidden]{display:none}'));
+  assert.ok(css.includes('#xam-rv-toast{'));
+});
+
+ok('三语词条齐备（中键 + 英 + 日）', () => {
+  for (const k of ['现在巡检', '暂无可巡检的评论，请先打开通知页稍候', '正在巡检，请稍候']) {
+    assert.ok(i18n.includes('"' + k + '":'), k);
+  }
+  assert.ok(i18n.includes('"现在巡检": "Scan now"'));
+  assert.ok(i18n.includes('"现在巡检": "今すぐスキャン"'));
+});
+
+// 纯函数层可加载，确认未破坏原接口
+ok('ReplyReviewCore 纯函数层仍可加载', () => {
+  const sandbox = { window: {}, console };
+  sandbox.window.XAM = {};
+  vm.createContext(sandbox);
+  vm.runInContext(read('src/reply-review-core.js'), sandbox);
+  const R = sandbox.window.XAM.ReplyReviewCore;
+  assert.ok(R && typeof R.canPeek === 'function');
+  const now = Date.now();
+  const state = { peekDay: '', peekCount: 0, lastPeekAt: 0, mutedUntil: 0 };
+  const settings = { replyReviewAuto: true, replyReviewIntervalMinutes: 60, replyReviewDailyLimit: 4 };
+  assert.strictEqual(R.canPeek(state, settings, now, '2026-12-12'), true);
+});
+
+console.log(pass + ' pass, 0 fail');

@@ -1,1 +1,146 @@
-LyogdjEuOS4xMDbvvJrlj5HluJbmoYbjgIzmkqTplIDkuIrkuIDmraXjgI3mjInpkq7lm57lvZLmtYvor5UKICog6Z2Z5oCB5pat6KiAICsgdm0g5YiH54mH5omn6KGM5b+r54Wn5qCI77yM6aqM6K+B55yf5a6e5Zue6YCA6KGM5Li66ICM6Z2e5LuF5Yy56YWN5a2X56ym5LiyCiAqLwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IENVUl9WRVIgPSBKU09OLnBhcnNlKHJlcXVpcmUoJ2ZzJykucmVhZEZpbGVTeW5jKHJlcXVpcmUoJ3BhdGgnKS5qb2luKF9fZGlybmFtZSwgJy4uJywgJ21hbmlmZXN0Lmpzb24nKSwgJ3V0ZjgnKSkudmVyc2lvbjsgLy8g5b2T5YmN54mI5pys5Yqo5oCB6K+7IG1hbmlmZXN077yM5Y2H54mI5LiN5pS55rWL6K+VCmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7Cgpjb25zdCByb290ID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IHJlYWQgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpjb25zdCBzbGljZSA9IChzcmMsIHN0YXJ0LCBlbmQpID0+IHsKICBjb25zdCBpID0gc3JjLmluZGV4T2Yoc3RhcnQpOwogIGNvbnN0IGogPSBlbmQgPyBzcmMuaW5kZXhPZihlbmQsIGkpIDogc3JjLmxlbmd0aDsKICBpZiAoaSA8IDAgfHwgaiA8IDAgfHwgaiA8PSBpKSB0aHJvdyBuZXcgRXJyb3IoJ+WIh+eJh+agh+iusOe8uuWksTogJyArIHN0YXJ0ICsgJyAvICcgKyBlbmQpOwogIHJldHVybiBzcmMuc2xpY2UoaSwgaik7Cn07CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7CiAgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9CiAgY2F0Y2ggKGUpIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKAlCAnICsgKGUgJiYgZS5tZXNzYWdlKSk7IH0KfQoKY29uc3QgViA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKS52ZXJzaW9uOwpjb25zdCBjb250ZW50ID0gcmVhZCgnc3JjL2NvbnRlbnQuanMnKTsKY29uc3Qgc2V0dGluZ3MgPSByZWFkKCdzcmMvc2V0dGluZ3MuanMnKTsKY29uc3QgaHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKY29uc3Qgb3B0cyA9IHJlYWQoJ3NyYy9vcHRpb25zLmpzJyk7Cgp0KCfniYjmnKzljYfliLAgMS45LjEwNyDkuJTlkITmlofmoaPlkIzmraUnLCAoKSA9PiB7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKFYsIENVUl9WRVIpOwogIGFzc2VydC5vayhyZWFkKCdDSEFOR0VMT0cubWQnKS5pbmNsdWRlcygnIyMgdicgKyBWKSwgJ0NIQU5HRUxPRyDnvLrniYjmnKzmnaHnm64nKTsKICBhc3NlcnQub2socmVhZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIFYgKyAiJyIpLCAncG9wdXAg57y654mI5pysJyk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCcqKuW9k+WJjeeJiOacrCB2JyArIFYgKyAnKionKSwgJ1JFQURNRSDmnKrlkIzmraUnKTsKICBhc3NlcnQub2socmVhZCgnU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItc3RvcmUtdicgKyBWICsgJy56aXAnKSwgJ1NUT1JFIOacquWQjOatpScpOwp9KTsKCnQoJ+aSpOmUgOaMiemSruaMguWIsOiNieeov+agh+etvuaXge+8jOW5tuacieW3peWFt+agj+mZjee6pycsICgpID0+IHsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygiYnRuLmNsYXNzTmFtZSA9ICd4YW0tdW5kby1idG4nIiksICfnvLrmjInpkq7nsbsnKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygidHh0ICE9PSAn6I2J56i/JyIpLCAn5pyq5a6a5L2N5Lit5paH6I2J56i/5qCH562+Jyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoInR4dCAhPT0gJ0RyYWZ0JyIpLCAn5pyq5a6a5L2N6Iux5paHIERyYWZ0IOagh+etvicpOwogIGFzc2VydC5vayhjb250ZW50LmluY2x1ZGVzKCdsYWJlbC5wYXJlbnROb2RlLmluc2VydEJlZm9yZShidG4sIGxhYmVsKScpLCAn5pyq5o+S5Yiw6I2J56i/5qCH562+5YmNJyk7CiAgYXNzZXJ0Lm9rKGNvbnRlbnQuaW5jbHVkZXMoImJhci5xdWVyeVNlbGVjdG9yKCdbZGF0YS10ZXN0aWQ9XCJ0d2VldEJ1dHRvblwiXSIpLCAn57y65bel5YW35qCP6ZmN57qn6ZSa54K5Jyk7Cn0pOwoKdCgn5LqL5Lu25aeU5omY57uR5ZyoIGRvY3VtZW5077yMUmVhY3Qg5o2i6IqC54K55ZCO5LuN5Y+v55SoJywgKCkgPT4gewogIGNvbnN0IHNlZyA9IHNsaWNlKGNvbnRlbnQsICIgIC8vIFJlYWN0IOaNouiKgueCueWQjuaMiemSruS8muiiq+enu+mZpCIsICcgIGZ1bmN0aW9uIGRlY29yYXRlVG9vbGJhcnMoKSB7Jyk7CiAgYXNzZXJ0Lm9rKC9kb2N1bWVudFwuYWRkRXZlbnRMaXN0ZW5lclwoJ2NsaWNrJy8udGVzdChzZWcpKTsKICBhc3NlcnQub2soL1wuY2xvc2VzdFwoJ1wueGFtLXVuZG8tYnRuJ1wpLy50ZXN0KHNlZykpOwp9KTsKCnQoJ+S4gOasoeeCueWHu+WPquWbnumAgOS4gOS4quW/q+eFp+iKgueCue+8jEN0cmwrWiDku4XlnKjml6Dljoblj7Lml7blhZzlupUnLCAoKSA9PiB7CiAgY29uc3QgZm4gPSBzbGljZShjb250ZW50LCAnICBmdW5jdGlvbiBydW5VbmRvKGJ0bikgeycsICcgIGNvbnN0IFVORE9fQlROX0NTUycpOwogIGNvbnN0IGlQcmV2ID0gZm4uaW5kZXhPZignY29uc3QgcHJldiA9IHByZXZpb3VzVW5kb1NuYXBzaG90KGJlZm9yZSknKTsKICBjb25zdCBpUmVzdG9yZWQgPSBmbi5pbmRleE9mKCdjb25zdCByZXN0b3JlZCA9IFN0cmluZyhwcmV2KScpOwogIGNvbnN0IGlSZXBsYWNlID0gZm4uaW5kZXhPZigncmVwbGFjZUVkaXRvclRleHQocHJvYmUsIHJlc3RvcmVkJyk7CiAgY29uc3QgaUtleSA9IGZuLmluZGV4T2YoInVuZG9LZXlFdmVudCgna2V5ZG93bicsIG1hYykiKTsKICBhc3NlcnQub2soaVByZXYgPiAwLCAn5pyq5LuO5b+r54Wn5qCI5Y+W5LiK5LiA5q2lJyk7CiAgYXNzZXJ0Lm9rKGlSZXN0b3JlZCA+IGlQcmV2ICYmIGlSZXBsYWNlID4gaVJlc3RvcmVkLCAn5b+r54Wn5oGi5aSN5pyq5Zyo5Y+W5Y6G5Y+y5LmL5ZCOJyk7CiAgYXNzZXJ0Lm9rKGlLZXkgPiBpUmVwbGFjZSwgJ0N0cmwrWiDkuI3lvpflhYjkuo7lv6vnhafmgaLlpI3miafooYwnKTsKICBhc3NlcnQub2soIS9leGVjQ29tbWFuZC8udGVzdChmbiksICfkuI3lupTkvb/nlKggZXhlY0NvbW1hbmQnKTsKfSk7Cgp0KCfmgaLlpI3lpLHotKXml7bmjIfpkojlpI3ljp/vvIzkuJTlhajnqIvkuI3lhpkgc3RvcmFnZeOAgeS4jeWPkeivt+axgicsICgpID0+IHsKICBjb25zdCBmbiA9IHNsaWNlKGNvbnRlbnQsICcgIGZ1bmN0aW9uIHJ1blVuZG8oYnRuKSB7JywgJyAgY29uc3QgVU5ET19CVE5fQ1NTJyk7CiAgYXNzZXJ0Lm9rKC91bmRvSWR4ID0gb2xkSWR4OyB1bmRvU3RhY2tcW29sZElkeFxdID0gb2xkVGFpbC8udGVzdChmbiksICflpLHotKXmnKrlpI3ljp/lv6vnhafmjIfpkognKTsKICBhc3NlcnQub2soIS9zdG9yYWdlXC5sb2NhbFwuc2V0Ly50ZXN0KGZuKSwgJ+S4jeW6lOWGmeacrOWcsOWtmOWCqCcpOwogIGFzc2VydC5vayghL2ZldGNoXCh8WE1MSHR0cFJlcXVlc3QvLnRlc3QoZm4pLCAn5LiN5bqU5Y+R6K+35rGCJyk7Cn0pOwoKdCgn6ZSu55uY5YWc5bqV5LuN5pi+5byP6KGlIGtleUNvZGUgOTAg5LiO5bmz5Y+w5L+u6aWw6ZSuJywgKCkgPT4gewogIGNvbnN0IGZuID0gc2xpY2UoY29udGVudCwgJyAgZnVuY3Rpb24gdW5kb0tleUV2ZW50KHR5cGUsIG1hYykgeycsICcgIGZ1bmN0aW9uIHJ1blVuZG8oYnRuKSB7Jyk7CiAgYXNzZXJ0Lm9rKC9rZXk6ICd6Jy8udGVzdChmbiksICfmnKrmtL7lj5EgeicpOwogIGFzc2VydC5vaygvY3RybEtleTogIW1hYywgbWV0YUtleTogbWFjLy50ZXN0KGZuKSwgJ+acquWMuuWIhuW5s+WPsOS/rumlsOmUricpOwogIGFzc2VydC5vaygva2V5Q29kZS4qOTAvLnRlc3QoZm4pLCAn5pyq6KGlIGtleUNvZGUnKTsKfSk7Cgp0KCflvLnnqpflh7rnjrDml7booaXliJ3lp4vlv6vnhafvvIzpgb/lhY3mianlsZXmmZrliqDovb3lr7zoh7Tml6Dljoblj7InLCAoKSA9PiB7CiAgY29uc3QgZm4gPSBzbGljZShjb250ZW50LCAnICBmdW5jdGlvbiBkZWNvcmF0ZVVuZG9CdG4oYmFyKSB7JywgJyAgICBsZXQgYnRuID0gcm9vdCA/Jyk7CiAgYXNzZXJ0Lm9rKC9pZiBcKCF1bmRvU3RhY2tcLmxlbmd0aFwpLy50ZXN0KGZuKSwgJ+acquWcqOaXoOWOhuWPsuaXtuihpeW/q+eFpycpOwogIGFzc2VydC5vaygvY29tbWl0VW5kb1NuYXBzaG90XChzZWVkVHh0XCkvLnRlc3QoZm4pLCAn5pyq5o+Q5Lqk56eN5a2Q5paH5pysJyk7Cn0pOwoKdCgn5oGi5aSN5paH5pys5Y675o6J6aaW5bC+56m66KGM77yM5q616JC95LmL6Ze055qE56m66KGM5L+d55WZJywgKCkgPT4gewogIGNvbnN0IGZuID0gc2xpY2UoY29udGVudCwgJyAgICAgIGNvbnN0IHJlc3RvcmVkID0gU3RyaW5nKHByZXYpJywgJyAgICAgIHJlcGxhY2VFZGl0b3JUZXh0KHByb2JlLCByZXN0b3JlZCcpOwogIGFzc2VydC5vayhmbi5pbmRleE9mKCJyZXBsYWNlKC9eXFxuK3xcXG4rJC9nLCAnJykiKSA+PSAwLCAn5pyq5Y675o6J6aaW5bC+5o2i6KGMJyk7CiAgYXNzZXJ0Lm9rKC9yZXBsYWNlXChcL1xcclxcblw/XC9nLCAnXFxuJ1wpLy50ZXN0KGZuKSwgJ+acque7n+S4gOaNouihjOespicpOwp9KTsKCnQoJ+a4heepuue8lui+keWZqOaXtuWIoOmZpOWkmuS9meepuuauteiQve+8jOmBv+WFjeaBouWkjeWQjuWFieagh+S4i+enuycsICgpID0+IHsKICBjb25zdCBmbiA9IHNsaWNlKHJlYWQoJ3NyYy9pbmplY3QuanMnKSwKICAgICIgICAgICBpZiAodHlwZW9mIHJvb3QuZ2V0Q2hpbGRyZW4gPT09ICdmdW5jdGlvbicpIHsiLAogICAgIiAgICAgIGlmICghdG91Y2hlZCAmJiB0eXBlb2Ygcm9vdC5jbGVhciA9PT0gJ2Z1bmN0aW9uJykiKTsKICBhc3NlcnQub2soL2tpZHMgPSByb290XC5nZXRDaGlsZHJlblwoXClcLnNsaWNlXChcKS8udGVzdChmbiksICfmnKrlpI3liLblrZDoioLngrnlv6vnhacnKTsKICBhc3NlcnQub2soL2kgPiAwICYmIHR5cGVvZiBrXC5yZW1vdmUgPT09ICdmdW5jdGlvbicvLnRlc3QoZm4pLCAn5pyq5Yig6Zmk5aSa5L2Z5q616JC9Jyk7CiAgYXNzZXJ0Lm9rKC9rXC5jbGVhclwoXCkvLnRlc3QoZm4pLCAn5pyq5riF56m65L+d55WZ55qE5q616JC9Jyk7Cn0pOwoKdCgn5b+r54Wn5qCI77ya6L+e57ut5aSa5q2l5Zue6YCA77yM5LiU5Zue6YCA5ZCO55qE5paw6L6T5YWl5Lii5byD5pyq5p2l5YiG5pSvJywgKCkgPT4gewogIGNvbnN0IGZuID0gc2xpY2UoY29udGVudCwgJyAgZnVuY3Rpb24gY29tbWl0VW5kb1NuYXBzaG90KHRleHQpIHsnLCAnICAvLyDnhKbngrnov5vlhaXml7blu7rnq4vliJ3lp4vlv6vnhacnKTsKICBjb25zdCBjdHggPSB7IFVORE9fU1RBQ0tfTUFYOiAyMCwgdW5kb1N0YWNrOiBbXSwgdW5kb0lkeDogLTEgfTsKICB2bS5jcmVhdGVDb250ZXh0KGN0eCk7CiAgdm0ucnVuSW5Db250ZXh0KGZuICsgJ1xudGhpcy5fX2FwaSA9IHsgY29tbWl0VW5kb1NuYXBzaG90LCBwcmV2aW91c1VuZG9TbmFwc2hvdCwgZ2V0IHN0YWNrKCl7cmV0dXJuIHVuZG9TdGFja30sIGdldCBpZHgoKXtyZXR1cm4gdW5kb0lkeH0gfTsnLCBjdHgpOwogIGNvbnN0IGFwaSA9IGN0eC5fX2FwaTsKICBhcGkuY29tbWl0VW5kb1NuYXBzaG90KCdBJyk7CiAgYXBpLmNvbW1pdFVuZG9TbmFwc2hvdCgnQScpOyAgICAgICAgICAgLy8g6YeN5aSN5YaF5a655LiN5bqU5Lqn55Sf5paw6IqC54K5CiAgYXBpLmNvbW1pdFVuZG9TbmFwc2hvdCgnQicpOwogIGFwaS5jb21taXRVbmRvU25hcHNob3QoJ0MnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYXBpLnN0YWNrLmxlbmd0aCwgMywgJ+mHjeWkjeW/q+eFp+acquWOu+mHjScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChhcGkucHJldmlvdXNVbmRvU25hcHNob3QoJ0MnKSwgJ0InLCAn56ys5LiA5q2l5bqU5Zue5YiwIEInKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYXBpLnByZXZpb3VzVW5kb1NuYXBzaG90KCdCJyksICdBJywgJ+esrOS6jOatpeW6lOWbnuWIsCBBJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGFwaS5wcmV2aW91c1VuZG9TbmFwc2hvdCgnQScpLCBudWxsLCAn5rKh5pyJ5pu05pep6K6w5b2V5bqU6L+U5ZueIG51bGwnKTsKICBhcGkuY29tbWl0VW5kb1NuYXBzaG90KCdYJyk7ICAgICAgICAgICAvLyDlm57pgIDlkI7ovpPlhaXmlrDlhoXlrrkKICBhc3NlcnQuc3RyaWN0RXF1YWwoYXBpLnN0YWNrLmxlbmd0aCwgMiwgJ+acquaIquaWreiiq+aSpOmUgOeahOacquadpeWIhuaUrycpOwogIGFzc2VydC5zdHJpY3RFcXVhbChhcGkuc3RhY2tbMV0sICdYJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGFwaS5pZHgsIDEpOwp9KTsKCnQoJ+W8ueeql+S4juWGheiBlOWPkeW4luahhuWOhuWPsumalOemuycsICgpID0+IHsKICBjb25zdCBmbiA9IHNsaWNlKGNvbnRlbnQsICcgIGZ1bmN0aW9uIHVuZG9Pd25lck9mKGVkKSB7JywgJyAgZnVuY3Rpb24gY29tbWl0VW5kb1NuYXBzaG90KHRleHQpIHsnKTsKICBhc3NlcnQub2soL3JvbGU9ImRpYWxvZyJ8YXJpYS1tb2RhbD0idHJ1ZSIvLnRlc3QoZm4pLCAn5pyq6K+G5Yir5by556qXJyk7CiAgY29uc3QgY3R4ID0ge307CiAgdm0uY3JlYXRlQ29udGV4dChjdHgpOwogIHZtLnJ1bkluQ29udGV4dChmbiArICdcbnRoaXMuX19vd25lciA9IHVuZG9Pd25lck9mOycsIGN0eCk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGN0eC5fX293bmVyKHsgY2xvc2VzdDogKCkgPT4gKHt9KSB9KSwgJ21vZGFsJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGN0eC5fX293bmVyKHsgY2xvc2VzdDogKCkgPT4gbnVsbCB9KSwgJ2lubGluZScpOwp9KTsKCnQoJ+WPquWcqOaciemZkOelluWFiOWGheaJvuiNieeov+agh+etvu+8jOmBv+WFjeivr+aMguW3puS+p+WvvOiIqicsICgpID0+IHsKICBhc3NlcnQub2soL2lmIFwobW9kYWxSb290T2ZcKGJhcnNcW2lcXVwpXCkgXHsgdW5kb1RhcmdldCA9IGJhcnNcW2lcXTsgYnJlYWs7IFx9Ly50ZXN0KGNvbnRlbnQpLCAn5pyq5LyY5YWI6YCJ5by556qX5bel5YW35qCPJyk7CiAgY29uc3QgZm4gPSBzbGljZShjb250ZW50LCAnICBmdW5jdGlvbiBjb21wb3NlclNjb3BlT2YoYmFyKSB7JywgJyAgZnVuY3Rpb24gZGVjb3JhdGVVbmRvQnRuKGJhcikgeycpOwogIGFzc2VydC5vaygvdXAgPCA2Ly50ZXN0KGZuKSwgJ+WQkeS4iuWxguaVsOacquWPl+mZkCcpOwogIGFzc2VydC5vaygvbiAhPT0gZG9jdW1lbnRcLmJvZHkvLnRlc3QoZm4pLCAn5pyq5o6S6ZmkIGJvZHknKTsKfSk7Cgp0KCforr7nva7pu5jorqTlvIDvvIzkuJTorr7nva7pobXkuInlpITnu5HlrprpvZDlhagnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC91bmRvQnRuOiB0cnVlLC8udGVzdChzZXR0aW5ncyksICfpu5jorqTlgLznvLrlpLEnKTsKICBhc3NlcnQub2soL3NcLnVuZG9CdG4gPSBzXC51bmRvQnRuICE9PSBmYWxzZTsvLnRlc3Qoc2V0dGluZ3MpLCAn5b2S5LiA5YyW57y65aSxJyk7CiAgYXNzZXJ0Lm9rKC9pZD0idW5kb0J0biIvLnRlc3QoaHRtbCksICflvIDlhbMgVUkg57y65aSxJyk7CiAgYXNzZXJ0Lm9rKC9cJFwoJ3VuZG9CdG4nXClcLmNoZWNrZWQgPSBzXC51bmRvQnRuICE9PSBmYWxzZTsvLnRlc3Qob3B0cyksICfloavlhYXnvLrlpLEnKTsKICBhc3NlcnQub2soL2JpbmRUb2dnbGVcKCd1bmRvQnRuJywgJ3VuZG9CdG4nXCkvLnRlc3Qob3B0cyksICfnu5HlrprnvLrlpLEnKTsKfSk7Cgpjb25zb2xlLmxvZygnUEFTUz0nICsgcGFzcyArICcgRkFJTD0nICsgZmFpbCk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* v1.9.106：发帖框「撤销上一步」按钮回归测试
+ * 静态断言 + vm 切片执行快照栈，验证真实回退行为而非仅匹配字符串
+ */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const slice = (src, start, end) => {
+  const i = src.indexOf(start);
+  const j = end ? src.indexOf(end, i) : src.length;
+  if (i < 0 || j < 0 || j <= i) throw new Error('切片标记缺失: ' + start + ' / ' + end);
+  return src.slice(i, j);
+};
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + (e && e.message)); }
+}
+
+const V = JSON.parse(read('manifest.json')).version;
+const content = read('src/content.js');
+const settings = read('src/settings.js');
+const html = read('src/options.html');
+const opts = read('src/options.js');
+
+t('版本升到 1.9.107 且各文档同步', () => {
+  assert.strictEqual(V, CUR_VER);
+  assert.ok(read('CHANGELOG.md').includes('## v' + V), 'CHANGELOG 缺版本条目');
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"), 'popup 缺版本');
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 未同步');
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + V + '.zip'), 'STORE 未同步');
+});
+
+t('撤销按钮挂到草稿标签旁，并有工具栏降级', () => {
+  assert.ok(content.includes("btn.className = 'xam-undo-btn'"), '缺按钮类');
+  assert.ok(content.includes("txt !== '草稿'"), '未定位中文草稿标签');
+  assert.ok(content.includes("txt !== 'Draft'"), '未定位英文 Draft 标签');
+  assert.ok(content.includes('label.parentNode.insertBefore(btn, label)'), '未插到草稿标签前');
+  assert.ok(content.includes("bar.querySelector('[data-testid=\"tweetButton\"]"), '缺工具栏降级锚点');
+});
+
+t('事件委托绑在 document，React 换节点后仍可用', () => {
+  const seg = slice(content, "  // React 换节点后按钮会被移除", '  function decorateToolbars() {');
+  assert.ok(/document\.addEventListener\('click'/.test(seg));
+  assert.ok(/\.closest\('\.xam-undo-btn'\)/.test(seg));
+});
+
+t('一次点击只回退一个快照节点，Ctrl+Z 仅在无历史时兜底', () => {
+  const fn = slice(content, '  function runUndo(btn) {', '  const UNDO_BTN_CSS');
+  const iPrev = fn.indexOf('const prev = previousUndoSnapshot(before)');
+  const iRestored = fn.indexOf('const restored = String(prev)');
+  const iReplace = fn.indexOf('replaceEditorText(probe, restored');
+  const iKey = fn.indexOf("undoKeyEvent('keydown', mac)");
+  assert.ok(iPrev > 0, '未从快照栈取上一步');
+  assert.ok(iRestored > iPrev && iReplace > iRestored, '快照恢复未在取历史之后');
+  assert.ok(iKey > iReplace, 'Ctrl+Z 不得先于快照恢复执行');
+  assert.ok(!/execCommand/.test(fn), '不应使用 execCommand');
+});
+
+t('恢复失败时指针复原，且全程不写 storage、不发请求', () => {
+  const fn = slice(content, '  function runUndo(btn) {', '  const UNDO_BTN_CSS');
+  assert.ok(/undoIdx = oldIdx; undoStack\[oldIdx\] = oldTail/.test(fn), '失败未复原快照指针');
+  assert.ok(!/storage\.local\.set/.test(fn), '不应写本地存储');
+  assert.ok(!/fetch\(|XMLHttpRequest/.test(fn), '不应发请求');
+});
+
+t('键盘兜底仍显式补 keyCode 90 与平台修饰键', () => {
+  const fn = slice(content, '  function undoKeyEvent(type, mac) {', '  function runUndo(btn) {');
+  assert.ok(/key: 'z'/.test(fn), '未派发 z');
+  assert.ok(/ctrlKey: !mac, metaKey: mac/.test(fn), '未区分平台修饰键');
+  assert.ok(/keyCode.*90/.test(fn), '未补 keyCode');
+});
+
+t('弹窗出现时补初始快照，避免扩展晚加载导致无历史', () => {
+  const fn = slice(content, '  function decorateUndoBtn(bar) {', '    let btn = root ?');
+  assert.ok(/if \(!undoStack\.length\)/.test(fn), '未在无历史时补快照');
+  assert.ok(/commitUndoSnapshot\(seedTxt\)/.test(fn), '未提交种子文本');
+});
+
+t('恢复文本去掉首尾空行，段落之间的空行保留', () => {
+  const fn = slice(content, '      const restored = String(prev)', '      replaceEditorText(probe, restored');
+  assert.ok(fn.indexOf("replace(/^\\n+|\\n+$/g, '')") >= 0, '未去掉首尾换行');
+  assert.ok(/replace\(\/\\r\\n\?\/g, '\\n'\)/.test(fn), '未统一换行符');
+});
+
+t('清空编辑器时删除多余空段落，避免恢复后光标下移', () => {
+  const fn = slice(read('src/inject.js'),
+    "      if (typeof root.getChildren === 'function') {",
+    "      if (!touched && typeof root.clear === 'function')");
+  assert.ok(/kids = root\.getChildren\(\)\.slice\(\)/.test(fn), '未复制子节点快照');
+  assert.ok(/i > 0 && typeof k\.remove === 'function'/.test(fn), '未删除多余段落');
+  assert.ok(/k\.clear\(\)/.test(fn), '未清空保留的段落');
+});
+
+t('快照栈：连续多步回退，且回退后的新输入丢弃未来分支', () => {
+  const fn = slice(content, '  function commitUndoSnapshot(text) {', '  // 焦点进入时建立初始快照');
+  const ctx = { UNDO_STACK_MAX: 20, undoStack: [], undoIdx: -1 };
+  vm.createContext(ctx);
+  vm.runInContext(fn + '\nthis.__api = { commitUndoSnapshot, previousUndoSnapshot, get stack(){return undoStack}, get idx(){return undoIdx} };', ctx);
+  const api = ctx.__api;
+  api.commitUndoSnapshot('A');
+  api.commitUndoSnapshot('A');           // 重复内容不应产生新节点
+  api.commitUndoSnapshot('B');
+  api.commitUndoSnapshot('C');
+  assert.strictEqual(api.stack.length, 3, '重复快照未去重');
+  assert.strictEqual(api.previousUndoSnapshot('C'), 'B', '第一步应回到 B');
+  assert.strictEqual(api.previousUndoSnapshot('B'), 'A', '第二步应回到 A');
+  assert.strictEqual(api.previousUndoSnapshot('A'), null, '没有更早记录应返回 null');
+  api.commitUndoSnapshot('X');           // 回退后输入新内容
+  assert.strictEqual(api.stack.length, 2, '未截断被撤销的未来分支');
+  assert.strictEqual(api.stack[1], 'X');
+  assert.strictEqual(api.idx, 1);
+});
+
+t('弹窗与内联发帖框历史隔离', () => {
+  const fn = slice(content, '  function undoOwnerOf(ed) {', '  function commitUndoSnapshot(text) {');
+  assert.ok(/role="dialog"|aria-modal="true"/.test(fn), '未识别弹窗');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(fn + '\nthis.__owner = undoOwnerOf;', ctx);
+  assert.strictEqual(ctx.__owner({ closest: () => ({}) }), 'modal');
+  assert.strictEqual(ctx.__owner({ closest: () => null }), 'inline');
+});
+
+t('只在有限祖先内找草稿标签，避免误挂左侧导航', () => {
+  assert.ok(/if \(modalRootOf\(bars\[i\]\)\) \{ undoTarget = bars\[i\]; break; \}/.test(content), '未优先选弹窗工具栏');
+  const fn = slice(content, '  function composerScopeOf(bar) {', '  function decorateUndoBtn(bar) {');
+  assert.ok(/up < 6/.test(fn), '向上层数未受限');
+  assert.ok(/n !== document\.body/.test(fn), '未排除 body');
+});
+
+t('设置默认开，且设置页三处绑定齐全', () => {
+  assert.ok(/undoBtn: true,/.test(settings), '默认值缺失');
+  assert.ok(/s\.undoBtn = s\.undoBtn !== false;/.test(settings), '归一化缺失');
+  assert.ok(/id="undoBtn"/.test(html), '开关 UI 缺失');
+  assert.ok(/\$\('undoBtn'\)\.checked = s\.undoBtn !== false;/.test(opts), '填充缺失');
+  assert.ok(/bindToggle\('undoBtn', 'undoBtn'\)/.test(opts), '绑定缺失');
+});
+
+console.log('PASS=' + pass + ' FAIL=' + fail);
+process.exit(fail ? 1 : 0);

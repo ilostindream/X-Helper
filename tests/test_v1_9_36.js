@@ -1,1 +1,152 @@
-LyogdjEuOS4zNiDlm57lvZLmtYvor5XvvJrmnKzpobXng63ngrnpppbmnaHmt7flhaXjgIzlub3ngbXmjqjmlofjgI3kv67lpI0KICogIOeOsOixoe+8muamnOmmluaOqOaWh+S4jeWcqOW9k+WJjeaXtumXtOe6v+OAgeeCueWHu+i3s+S4jei/h+WOu+OAgei/nue6v+eUu+WIsOWxj+W5leW3puS4iuinku+8iOWDj+aMh+WQkea1j+iniOWZqOWklu+8iQogKiAg5qC55Zug77yaY29sbGVjdFJhbmtlZCDpgY3ljoblhajmlofmoaMgYXJ0aWNsZe+8jOaKiumakOiXjy/pm7blsLrlr7jljaDkvY3oioLngrnkuZ/mlLbov5vmppzvvJsKICogICAgICAgIHVwZGF0ZVJhbmtMaW5rR2VvIOeUqCByZWN0IOWFqCAwIOeul+WHuuerr+eCuSAoMCw4Ke+8m3Njcm9sbEludG9WaWV3IOWvuemakOiXj+iKgueCueaXoOaViAogKiAg5L+u5rOV77ya5paw5aKeIHJhbmtBcnRpY2xlVmlzaWJsZe+8jOi/m+amnCAvIOi3s+i9rCAvIOi/nue6v+S4ieWkhOe7n+S4gOi/h+a7pAogKiDot5Hms5XvvJpub2RlIHRlc3RzL3Rlc3RfdjFfOV8zNi5qcwogKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7Cgpjb25zdCByb290ID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IGNvbnRlbnQgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsICdzcmMvY29udGVudC5qcycpLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsICdtYW5pZmVzdC5qc29uJyksICd1dGY4JykpOwpjb25zdCBwb3B1cEpzID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihyb290LCAnc3JjL3BvcHVwLmpzJyksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IHF1ZXVlID0gW107CmxldCBydW5uaW5nID0gZmFsc2U7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICBxdWV1ZS5wdXNoKFtuYW1lLCBmbl0pOwogIGlmICghcnVubmluZykgeyBydW5uaW5nID0gdHJ1ZTsgcnVuUXVldWUoKTsgfQp9CmZ1bmN0aW9uIHJ1blF1ZXVlKCkgewogIGlmICghcXVldWUubGVuZ3RoKSB7CiAgICBjb25zb2xlLmxvZygnXG7lkIjorqHvvJonICsgcGFzcyArICcg6YCa6L+H77yMJyArIGZhaWwgKyAnIOWksei0pScpOwogICAgaWYgKGZhaWwpIHByb2Nlc3MuZXhpdENvZGUgPSAxOwogICAgcmV0dXJuOwogIH0KICBjb25zdCBbbmFtZSwgZm5dID0gcXVldWUuc2hpZnQoKTsKICBQcm9taXNlLnJlc29sdmUoKS50aGVuKCgpID0+IGZuKCkpLnRoZW4oKCkgPT4gewogICAgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyBydW5RdWV1ZSgpOwogIH0pLmNhdGNoKChlKSA9PiB7CiAgICBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICdcbiAgICAnICsgKGUgJiYgZS5tZXNzYWdlKSk7IHJ1blF1ZXVlKCk7CiAgfSk7Cn0KCi8qIC0tLS0tLS0tLS0g5bel5YW377ya5YiH5Ye6IHJhbmtBcnRpY2xlVmlzaWJsZe+8jOWcqCB2bSDph4znnJ/lrp7miafooYwgLS0tLS0tLS0tLSAqLwpmdW5jdGlvbiBzbGljZShzcmMsIGZyb20sIHRvKSB7CiAgY29uc3QgYSA9IHNyYy5pbmRleE9mKGZyb20pOwogIGFzc2VydC5vayhhID49IDAsICfmupDnoIHph4zmib7kuI3liLDniYfmrrXotbfngrnvvJonICsgZnJvbSk7CiAgY29uc3QgYiA9IHNyYy5pbmRleE9mKHRvLCBhKTsKICBhc3NlcnQub2soYiA+IGEsICfmupDnoIHph4zmib7kuI3liLDniYfmrrXnu4jngrnvvJonICsgdG8pOwogIHJldHVybiBzcmMuc2xpY2UoYSwgYik7Cn0KCmNvbnN0IHZpc2libGVCbG9jayA9IHNsaWNlKGNvbnRlbnQsICcgIGZ1bmN0aW9uIHJhbmtBcnRpY2xlVmlzaWJsZShhcnQpIHsnLAogICcgIC8vIERPTSDlhZzlupUnKTsKY29uc3QgQk9EWSA9IHt9Owpjb25zdCBjdHggPSB7CiAgY29uc29sZSwKICBkb2N1bWVudDogeyBib2R5OiBCT0RZIH0sCiAgZ2V0Q29tcHV0ZWRTdHlsZTogKG4pID0+IG4uX19jcyB8fCB7IGRpc3BsYXk6ICdibG9jaycsIHZpc2liaWxpdHk6ICd2aXNpYmxlJywgb3BhY2l0eTogMSB9Cn07CnZtLmNyZWF0ZUNvbnRleHQoY3R4KTsKdm0ucnVuSW5Db250ZXh0KHZpc2libGVCbG9jayArICdcbmdsb2JhbFRoaXMuX19vdXQgPSByYW5rQXJ0aWNsZVZpc2libGU7JywgY3R4KTsKY29uc3QgcmFua0FydGljbGVWaXNpYmxlID0gY3R4Ll9fb3V0OwoKY29uc3QgT0tfUkVDVCA9IHsgd2lkdGg6IDYwMCwgaGVpZ2h0OiAyMDAsIGxlZnQ6IDAsIHRvcDogMzAwLCByaWdodDogNjAwLCBib3R0b206IDUwMCB9OwpmdW5jdGlvbiBta05vZGUobykgewogIHJldHVybiBPYmplY3QuYXNzaWduKHsKICAgIGhpZGRlbjogZmFsc2UsCiAgICBpc0Nvbm5lY3RlZDogdHJ1ZSwKICAgIHBhcmVudEVsZW1lbnQ6IG51bGwsCiAgICBfX2F0dHJzOiB7fSwKICAgIF9fY3M6IHsgZGlzcGxheTogJ2Jsb2NrJywgdmlzaWJpbGl0eTogJ3Zpc2libGUnLCBvcGFjaXR5OiAxIH0sCiAgICBfX3JlY3Q6IE9LX1JFQ1QsCiAgICBnZXRBdHRyaWJ1dGU6IGZ1bmN0aW9uIChrKSB7CiAgICAgIHJldHVybiBPYmplY3QucHJvdG90eXBlLmhhc093blByb3BlcnR5LmNhbGwodGhpcy5fX2F0dHJzLCBrKSA/IHRoaXMuX19hdHRyc1trXSA6IG51bGw7CiAgICB9LAogICAgZ2V0Qm91bmRpbmdDbGllbnRSZWN0OiBmdW5jdGlvbiAoKSB7IHJldHVybiB0aGlzLl9fcmVjdDsgfQogIH0sIG8gfHwge30pOwp9CgovKiAtLS0tLS0tLS0tIOKRoCByYW5rQXJ0aWNsZVZpc2libGUg6KGM5Li657qnIC0tLS0tLS0tLS0gKi8KdCgn5q2j5bi45Y+v6KeB5o6o5paH5bqU6YCa6L+HJywgKCkgPT4gewogIGFzc2VydC5zdHJpY3RFcXVhbChyYW5rQXJ0aWNsZVZpc2libGUobWtOb2RlKCkpLCB0cnVlKTsKfSk7Cgp0KCdyZWN0IOWFqCAwIC8g5p6B5bCP5Y2g5L2N77yI5bm954G1IGFydGljbGXvvInlupTliZTpmaQnLCAoKSA9PiB7CiAgY29uc3QgemVybyA9IHsgd2lkdGg6IDAsIGhlaWdodDogMCwgbGVmdDogMCwgdG9wOiAwLCByaWdodDogMCwgYm90dG9tOiAwIH07CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHJhbmtBcnRpY2xlVmlzaWJsZShta05vZGUoeyBfX3JlY3Q6IHplcm8gfSkpLCBmYWxzZSwKICAgICdyZWN0IOWFqCAwIOS8muiuqei/nue6v+err+eCueeul+aIkCAoMCw4KSDnlLvliLDlsY/luZXlpJYnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmFua0FydGljbGVWaXNpYmxlKG1rTm9kZSh7IF9fcmVjdDogeyB3aWR0aDogMSwgaGVpZ2h0OiAxIH0gfSkpLCBmYWxzZSk7Cn0pOwoKdCgnaHJlZi9yZWN0IOato+W4uOS9hua7muWHuuinhuWPo+eahOaOqOaWh+S4jeW6lOiiq+ivr+S8pCcsICgpID0+IHsKICAvLyDmnKzpobXng63ngrnmnKzlsLHnu5/orqHjgIzlt7LliqDovb3jgI3nmoTmjqjmlofvvIzlj6rliZTpmaTmipjlj6Av6ZqQ6JeP77yM5LiN5YmU6Zmk5rua5Ye66KeG5Y+jCiAgY29uc3Qgb2ZmID0geyB3aWR0aDogNjAwLCBoZWlnaHQ6IDIwMCwgbGVmdDogMCwgdG9wOiAtNTAwMCwgcmlnaHQ6IDYwMCwgYm90dG9tOiAtNDgwMCB9OwogIGFzc2VydC5zdHJpY3RFcXVhbChyYW5rQXJ0aWNsZVZpc2libGUobWtOb2RlKHsgX19yZWN0OiBvZmYgfSkpLCB0cnVlKTsKfSk7Cgp0KCdoaWRkZW4gLyBhcmlhLWhpZGRlbiAvIGRpc3BsYXk6bm9uZSAvIHZpc2liaWxpdHk6aGlkZGVuIC8gb3BhY2l0eTowIOWFqOmDqOWJlOmZpCcsICgpID0+IHsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmFua0FydGljbGVWaXNpYmxlKG1rTm9kZSh7IGhpZGRlbjogdHJ1ZSB9KSksIGZhbHNlKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmFua0FydGljbGVWaXNpYmxlKG1rTm9kZSh7IF9fYXR0cnM6IHsgJ2FyaWEtaGlkZGVuJzogJ3RydWUnIH0gfSkpLCBmYWxzZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHJhbmtBcnRpY2xlVmlzaWJsZShta05vZGUoewogICAgX19jczogeyBkaXNwbGF5OiAnbm9uZScsIHZpc2liaWxpdHk6ICd2aXNpYmxlJywgb3BhY2l0eTogMSB9CiAgfSkpLCBmYWxzZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHJhbmtBcnRpY2xlVmlzaWJsZShta05vZGUoewogICAgX19jczogeyBkaXNwbGF5OiAnYmxvY2snLCB2aXNpYmlsaXR5OiAnaGlkZGVuJywgb3BhY2l0eTogMSB9CiAgfSkpLCBmYWxzZSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHJhbmtBcnRpY2xlVmlzaWJsZShta05vZGUoewogICAgX19jczogeyBkaXNwbGF5OiAnYmxvY2snLCB2aXNpYmlsaXR5OiAndmlzaWJsZScsIG9wYWNpdHk6IDAgfQogIH0pKSwgZmFsc2UpOwp9KTsKCnQoJ+elluWFiOmakOiXjyAvIOiKgueCueW3suiEseemuyBET00g5Lmf5bqU5YmU6ZmkJywgKCkgPT4gewogIGNvbnN0IGhpZGRlblBhcmVudCA9IG1rTm9kZSh7IF9fY3M6IHsgZGlzcGxheTogJ25vbmUnLCB2aXNpYmlsaXR5OiAndmlzaWJsZScsIG9wYWNpdHk6IDEgfSB9KTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmFua0FydGljbGVWaXNpYmxlKG1rTm9kZSh7IHBhcmVudEVsZW1lbnQ6IGhpZGRlblBhcmVudCB9KSksIGZhbHNlKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmFua0FydGljbGVWaXNpYmxlKG1rTm9kZSh7IGlzQ29ubmVjdGVkOiBmYWxzZSB9KSksIGZhbHNlKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocmFua0FydGljbGVWaXNpYmxlKG51bGwpLCBmYWxzZSk7Cn0pOwoKLyogLS0tLS0tLS0tLSDikaEg5LiJ5aSE6LCD55So54K56YO95Zyo5L2NIC0tLS0tLS0tLS0gKi8KdCgnY29sbGVjdFJhbmtlZO+8mui/m+amnOWJjei/h+a7pOW5veeBtSBhcnRpY2xlJywgKCkgPT4gewogIGNvbnN0IGNyID0gY29udGVudC5zbGljZShjb250ZW50LmluZGV4T2YoJyAgZnVuY3Rpb24gY29sbGVjdFJhbmtlZCgpIHsnKSwKICAgIGNvbnRlbnQuaW5kZXhPZignICBmdW5jdGlvbiByZW5kZXJSYW5rKCkgeycpKTsKICBhc3NlcnQub2soY3IuaW5jbHVkZXMoJ2lmICghcmFua0FydGljbGVWaXNpYmxlKGFydCkpIGNvbnRpbnVlOycpLAogICAgJ2NvbGxlY3RSYW5rZWQg5pyq6L+H5ruk6ZqQ6JePL+mbtuWwuuWvuCBhcnRpY2xl77yM5bm954G15o6o5paH5LuN5Lya5o6S6L+b5qac6aaWJyk7Cn0pOwoKdCgnanVtcFRvVHdlZXTvvJrkuI3lj6/op4Hnm67moIfkuI0gc2Nyb2xsSW50b1ZpZXfvvIzmlLnotbDlnZDmoIflhZzlupUnLCAoKSA9PiB7CiAgY29uc3QganQgPSBjb250ZW50LnNsaWNlKGNvbnRlbnQuaW5kZXhPZignICBmdW5jdGlvbiBqdW1wVG9Ud2VldChpZCwgcm93RWwpIHsnKSwKICAgIGNvbnRlbnQuaW5kZXhPZignICBsZXQgcmFua1BlbmRpbmdKdW1wID0gbnVsbDsnKSk7CiAgYXNzZXJ0Lm9rKGp0LmluY2x1ZGVzKCdpZiAoYXJ0ICYmICFyYW5rQXJ0aWNsZVZpc2libGUoYXJ0KSkgYXJ0ID0gbnVsbDsnKSwKICAgICfmnKrmiorpmpDol4/oioLngrnop4bkuLrmib7kuI3liLDvvIxzY3JvbGxJbnRvVmlldyDkvJrpnZnpu5jlpLHotKUnKTsKfSk7Cgp0KCd1cGRhdGVSYW5rTGlua0dlb++8mnJlY3Qg5YWoIDAg5pe26ZqQ6JeP6L+e57q/77yM5LiN55S75YiwICgwLDgpJywgKCkgPT4gewogIGNvbnN0IHVnID0gY29udGVudC5zbGljZShjb250ZW50LmluZGV4T2YoJyAgZnVuY3Rpb24gdXBkYXRlUmFua0xpbmtHZW8oKSB7JyksCiAgICBjb250ZW50LmluZGV4T2YoJyAgZnVuY3Rpb24gc2NoZWR1bGVSYW5rTGluaygpIHsnKSk7CiAgYXNzZXJ0Lm9rKHVnLmluY2x1ZGVzKCdhci53aWR0aCA8IDQwIHx8IGFyLmhlaWdodCA8IDIwJyksICfnvLrnm67moIcgcmVjdCDlh6DkvZXlrojljasnKTsKICBhc3NlcnQub2sodWcuaW5jbHVkZXMoInN2Zy5zdHlsZS5kaXNwbGF5ID0gJ25vbmUnIiksICflh6DkvZXlvILluLjml7blupTpmpDol4/ov57nur8nKTsKICAvLyDlrojljavlv4XpobvlnKjnrpfnq6/ngrnkuYvliY0KICBhc3NlcnQub2sodWcuaW5kZXhPZignYXIud2lkdGggPCA0MCcpIDwgdWcuaW5kZXhPZignY29uc3Qgc3RhcnRSaWdodCcpLAogICAgJ+WHoOS9leWuiOWNq+W/hemhu+aUvuWcqOerr+eCueiuoeeul+S5i+WJjScpOwp9KTsKCnQoJ3JhbmtBcnRpY2xlVmlzaWJsZSDkuI3lvJXnlKjop4blj6PovrnnlYzliKTlrprvvIjpgb/lhY3or6/kvKTmu5rlh7rop4blj6PnmoTmraPluLjmjqjmlofvvIknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCF2aXNpYmxlQmxvY2suaW5jbHVkZXMoJ3dpbmRvdy5pbm5lckhlaWdodCcpICYmICF2aXNpYmxlQmxvY2suaW5jbHVkZXMoJ3dpbmRvdy5pbm5lcldpZHRoJyksCiAgICAn5Y+v6KeB5oCn5Yik5a6a5LiN5bqU5Yqg6KeG5Y+j6L6555WM6ZmQ5Yi2Jyk7Cn0pOwoKLyogLS0tLS0tLS0tLSDikaIg54mI5pysIC0tLS0tLS0tLS0gKi8KdCgn54mI5pys77yabWFuaWZlc3Qg5LiOIHBvcHVwIENIQU5HRUxPRyDkuIDoh7QnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9eMVwuOVwuXGQrJC8udGVzdChtYW5pZmVzdC52ZXJzaW9uKSwgJ21hbmlmZXN0IOeJiOacrOagvOW8j+W8guW4uCcpOwogIGFzc2VydC5vayhwb3B1cEpzLmluY2x1ZGVzKCIndiIgKyBtYW5pZmVzdC52ZXJzaW9uICsgIiciKSwgJ0NIQU5HRUxPRyDnvLrlvZPliY3niYjmnKzmnaHnm64nKTsKfSk7Ci8vIOmYn+WIl+eUsSB0KCkg6aaW5qyh6LCD55So6Ieq5ZCv5Yqo5bm25Liy6KGM5o6S56m677yb5paH5Lu25pyr5bC+5LiN5Y+v5YaN6LCDIHJ1blF1ZXVlKCnvvIwKLy8g5ZCm5YiZ5Lik5p2h6ZO+5bm26KGM5raI6LS55ZCM5LiA6Zif5YiX77yM5Lya5omT5Y2w5Lik5qyh44CM5ZCI6K6h44CN5LiU5pat6KiA57uf6K6h6KKr5YiG5pGKCg==
+/* v1.9.36 回归测试：本页热点首条混入「幽灵推文」修复
+ *  现象：榜首推文不在当前时间线、点击跳不过去、连线画到屏幕左上角（像指向浏览器外）
+ *  根因：collectRanked 遍历全文档 article，把隐藏/零尺寸占位节点也收进榜；
+ *        updateRankLinkGeo 用 rect 全 0 算出端点 (0,8)；scrollIntoView 对隐藏节点无效
+ *  修法：新增 rankArticleVisible，进榜 / 跳转 / 连线三处统一过滤
+ * 跑法：node tests/test_v1_9_36.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8').replace(/\r\n/g, '\n');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const popupJs = fs.readFileSync(path.join(root, 'src/popup.js'), 'utf8').replace(/\r\n/g, '\n');
+
+let pass = 0, fail = 0;
+const queue = [];
+let running = false;
+function t(name, fn) {
+  queue.push([name, fn]);
+  if (!running) { running = true; runQueue(); }
+}
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  Promise.resolve().then(() => fn()).then(() => {
+    pass++; console.log('  ✓ ' + name); runQueue();
+  }).catch((e) => {
+    fail++; console.log('  ✗ ' + name + '\n    ' + (e && e.message)); runQueue();
+  });
+}
+
+/* ---------- 工具：切出 rankArticleVisible，在 vm 里真实执行 ---------- */
+function slice(src, from, to) {
+  const a = src.indexOf(from);
+  assert.ok(a >= 0, '源码里找不到片段起点：' + from);
+  const b = src.indexOf(to, a);
+  assert.ok(b > a, '源码里找不到片段终点：' + to);
+  return src.slice(a, b);
+}
+
+const visibleBlock = slice(content, '  function rankArticleVisible(art) {',
+  '  // DOM 兜底');
+const BODY = {};
+const ctx = {
+  console,
+  document: { body: BODY },
+  getComputedStyle: (n) => n.__cs || { display: 'block', visibility: 'visible', opacity: 1 }
+};
+vm.createContext(ctx);
+vm.runInContext(visibleBlock + '\nglobalThis.__out = rankArticleVisible;', ctx);
+const rankArticleVisible = ctx.__out;
+
+const OK_RECT = { width: 600, height: 200, left: 0, top: 300, right: 600, bottom: 500 };
+function mkNode(o) {
+  return Object.assign({
+    hidden: false,
+    isConnected: true,
+    parentElement: null,
+    __attrs: {},
+    __cs: { display: 'block', visibility: 'visible', opacity: 1 },
+    __rect: OK_RECT,
+    getAttribute: function (k) {
+      return Object.prototype.hasOwnProperty.call(this.__attrs, k) ? this.__attrs[k] : null;
+    },
+    getBoundingClientRect: function () { return this.__rect; }
+  }, o || {});
+}
+
+/* ---------- ① rankArticleVisible 行为级 ---------- */
+t('正常可见推文应通过', () => {
+  assert.strictEqual(rankArticleVisible(mkNode()), true);
+});
+
+t('rect 全 0 / 极小占位（幽灵 article）应剔除', () => {
+  const zero = { width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
+  assert.strictEqual(rankArticleVisible(mkNode({ __rect: zero })), false,
+    'rect 全 0 会让连线端点算成 (0,8) 画到屏幕外');
+  assert.strictEqual(rankArticleVisible(mkNode({ __rect: { width: 1, height: 1 } })), false);
+});
+
+t('href/rect 正常但滚出视口的推文不应被误伤', () => {
+  // 本页热点本就统计「已加载」的推文，只剔除折叠/隐藏，不剔除滚出视口
+  const off = { width: 600, height: 200, left: 0, top: -5000, right: 600, bottom: -4800 };
+  assert.strictEqual(rankArticleVisible(mkNode({ __rect: off })), true);
+});
+
+t('hidden / aria-hidden / display:none / visibility:hidden / opacity:0 全部剔除', () => {
+  assert.strictEqual(rankArticleVisible(mkNode({ hidden: true })), false);
+  assert.strictEqual(rankArticleVisible(mkNode({ __attrs: { 'aria-hidden': 'true' } })), false);
+  assert.strictEqual(rankArticleVisible(mkNode({
+    __cs: { display: 'none', visibility: 'visible', opacity: 1 }
+  })), false);
+  assert.strictEqual(rankArticleVisible(mkNode({
+    __cs: { display: 'block', visibility: 'hidden', opacity: 1 }
+  })), false);
+  assert.strictEqual(rankArticleVisible(mkNode({
+    __cs: { display: 'block', visibility: 'visible', opacity: 0 }
+  })), false);
+});
+
+t('祖先隐藏 / 节点已脱离 DOM 也应剔除', () => {
+  const hiddenParent = mkNode({ __cs: { display: 'none', visibility: 'visible', opacity: 1 } });
+  assert.strictEqual(rankArticleVisible(mkNode({ parentElement: hiddenParent })), false);
+  assert.strictEqual(rankArticleVisible(mkNode({ isConnected: false })), false);
+  assert.strictEqual(rankArticleVisible(null), false);
+});
+
+/* ---------- ② 三处调用点都在位 ---------- */
+t('collectRanked：进榜前过滤幽灵 article', () => {
+  const cr = content.slice(content.indexOf('  function collectRanked() {'),
+    content.indexOf('  function renderRank() {'));
+  assert.ok(cr.includes('if (!rankArticleVisible(art)) continue;'),
+    'collectRanked 未过滤隐藏/零尺寸 article，幽灵推文仍会排进榜首');
+});
+
+t('jumpToTweet：不可见目标不 scrollIntoView，改走坐标兜底', () => {
+  const jt = content.slice(content.indexOf('  function jumpToTweet(id, rowEl) {'),
+    content.indexOf('  let rankPendingJump = null;'));
+  assert.ok(jt.includes('if (art && !rankArticleVisible(art)) art = null;'),
+    '未把隐藏节点视为找不到，scrollIntoView 会静默失败');
+});
+
+t('updateRankLinkGeo：rect 全 0 时隐藏连线，不画到 (0,8)', () => {
+  const ug = content.slice(content.indexOf('  function updateRankLinkGeo() {'),
+    content.indexOf('  function scheduleRankLink() {'));
+  assert.ok(ug.includes('ar.width < 40 || ar.height < 20'), '缺目标 rect 几何守卫');
+  assert.ok(ug.includes("svg.style.display = 'none'"), '几何异常时应隐藏连线');
+  // 守卫必须在算端点之前
+  assert.ok(ug.indexOf('ar.width < 40') < ug.indexOf('const startRight'),
+    '几何守卫必须放在端点计算之前');
+});
+
+t('rankArticleVisible 不引用视口边界判定（避免误伤滚出视口的正常推文）', () => {
+  assert.ok(!visibleBlock.includes('window.innerHeight') && !visibleBlock.includes('window.innerWidth'),
+    '可见性判定不应加视口边界限制');
+});
+
+/* ---------- ③ 版本 ---------- */
+t('版本：manifest 与 popup CHANGELOG 一致', () => {
+  assert.ok(/^1\.9\.\d+$/.test(manifest.version), 'manifest 版本格式异常');
+  assert.ok(popupJs.includes("'v" + manifest.version + "'"), 'CHANGELOG 缺当前版本条目');
+});
+// 队列由 t() 首次调用自启动并串行排空；文件末尾不可再调 runQueue()，
+// 否则两条链并行消费同一队列，会打印两次「合计」且断言统计被分摊

@@ -1,1 +1,120 @@
-Ly8gdjEuOS4xMDMg5Zue5b2S77ya5YWz5rOo6aG144CM5a+55pa55pyq5Zue5YWz44CN5paH5qGIICsg5pON5L2c6YCa55+l5qCP6YaS55uu5YyWCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IHZtID0gcmVxdWlyZSgndm0nKTsKCmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CmNvbnN0IG9wdHMgPSByZWFkKCdzcmMvb3B0aW9ucy5qcycpOwpjb25zdCBjc3MgPSByZWFkKCdzcmMvb3B0aW9ucy5jc3MnKTsKY29uc3QgaHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKCmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIHQobmFtZSwgZm4pIHsKICB0cnkgeyBmbigpOyBwYXNzKys7IGNvbnNvbGUubG9nKCcgIG9rICAnICsgbmFtZSk7IH0KICBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIEZBSUwgJyArIG5hbWUgKyAnIDo6ICcgKyBlLm1lc3NhZ2UpOyB9Cn0KZnVuY3Rpb24gc2xpY2Uoc3JjLCBzdGFydCwgZW5kKSB7CiAgY29uc3QgYSA9IHNyYy5pbmRleE9mKHN0YXJ0KTsKICBhc3NlcnQub2soYSA+PSAwLCAn5om+5LiN5Yiw6LW354K5OiAnICsgc3RhcnQpOwogIGNvbnN0IGIgPSBlbmQgPyBzcmMuaW5kZXhPZihlbmQsIGEgKyBzdGFydC5sZW5ndGgpIDogc3JjLmxlbmd0aDsKICBhc3NlcnQub2soYiA+IGEsICfmib7kuI3liLDnu4jngrk6ICcgKyBlbmQpOwogIHJldHVybiBzcmMuc2xpY2UoYSwgYik7Cn0KCmNvbnNvbGUubG9nKCdcbj09IDEuIOS4pOS4quaWueWQkeeahOacquS6kuWFs+agh+etviA9PScpOwpjb25zdCBUQUcgPSBzbGljZShvcHRzLCAnZnVuY3Rpb24gdGFnRm9yKHUsIHQsIGNscykgeycsICcvLyA9PT09PSB2MS45Ljg2Jyk7CmNvbnN0IHRhZ0N0eCA9IHsgU3RyaW5nLCBPYmplY3QsIEFycmF5LCBjb25zb2xlIH07CnZtLmNyZWF0ZUNvbnRleHQodGFnQ3R4KTsKdm0ucnVuSW5Db250ZXh0KFRBRyArICdcbnRoaXMuX190ID0gdGFnRm9yOycsIHRhZ0N0eCk7CmNvbnN0IHRhZyA9IHRhZ0N0eC5fX3Q7CmNvbnN0IENMUyA9IHsgbXV0dWFsOiBbeyBpZDogJ20xJyB9XSwgbm90YmFjazogW3sgaWQ6ICduMScgfV0sIGlkb250OiBbeyBpZDogJ2kxJyB9XSB9OwoKdCgn5YWz5rOo6aG177ya5pyq5Zue5YWz5pi+56S644CM5a+55pa55pyq5Zue5YWz44CN77yM5LuN5piv57qi5bqVJywgKCkgPT4gewogIGNvbnN0IHMgPSB0YWcoeyBpZDogJ24xJyB9LCAnZm9sbG93aW5nJywgQ0xTKTsKICBhc3NlcnQub2soL211dC10YWcgcmVhbFtePl0qPuWvueaWueacquWbnuWFszwvLnRlc3QocyksICflhbPms6jpobXmlofmoYjkuI3lr7k6ICcgKyBzKTsKICBhc3NlcnQub2socy5pbmRleE9mKCc+5pyq5Zue5YWzPCcpIDwgMCwgJ+aXp+aWh+ahiOS7jeWtmOWcqDogJyArIHMpOwp9KTsKCnQoJ+WvueaWueacquWbnuWFs+aIkemhteetvu+8muS4juWFs+azqOmhteaWh+ahiOS4gOiHtCcsICgpID0+IHsKICBjb25zdCBzID0gdGFnKHsgaWQ6ICduMScgfSwgJ25vdGJhY2snLCBDTFMpOwogIGFzc2VydC5vaygvbXV0LXRhZyByZWFsW14+XSo+5a+55pa55pyq5Zue5YWzPC8udGVzdChzKSwgJ+mhteetvuaWh+ahiOS4jeWvuTogJyArIHMpOwp9KTsKCnQoJ+eyieS4nemhteS7jeaYr+OAjOacquWbnuWFs+WvueaWueOAje+8jOS4pOaWueWQkeS4jea3t+a3hicsICgpID0+IHsKICBjb25zdCBzID0gdGFnKHsgaWQ6ICdpMScgfSwgJ2ZvbGxvd2VycycsIENMUyk7CiAgYXNzZXJ0Lm9rKC9tdXQtdGFnIHJlYWxbXj5dKj7mnKrlm57lhbPlr7nmlrk8Ly50ZXN0KHMpLCAn57KJ5Lid6aG15paH5qGI6KKr5pS55Z2POiAnICsgcyk7CiAgY29uc3Qgb3duID0gdGFnKHsgaWQ6ICdpMScgfSwgJ2lkb250JywgQ0xTKTsKICBhc3NlcnQub2soL211dC10YWcgcmVhbFtePl0qPuacquWbnuWFs+WvueaWuTwvLnRlc3Qob3duKSwgJ+aIkeacquWbnuWFs+mhteetvuiiq+aUueWdjzogJyArIG93bik7Cn0pOwoKdCgn5LqS5YWz5LuN5piv57u/5bqV77yM5pyq55+l5LuN5piv6buY6K6k54GwJywgKCkgPT4gewogIGFzc2VydC5vaygvbXV0LXRhZyBva1tePl0qPuS6kuWFszwvLnRlc3QodGFnKHsgaWQ6ICdtMScgfSwgJ2ZvbGxvd2luZycsIENMUykpKTsKICBhc3NlcnQub2soL2NsYXNzPSJtdXQtdGFnIi8udGVzdCh0YWcoeyBpZDogJ3gnLCBmb2xsb3dlZEJ5OiBudWxsIH0sICdmb2xsb3dpbmcnLCBDTFMpKSk7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gMi4g5pON5L2c6YCa55+l5qCPID09Jyk7Cgp0KCfpgJrnn6XmoI/mmK/luKbmoIfnrb7jgIHoibLmnaHkuI7nirbmgIHliIboibLnmoTpnaLmnb8nLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9cLm11dC1zdGF0dXNccypce1tefV0qYm9yZGVyLWxlZnQ6NHB4IHNvbGlkLy50ZXN0KGNzcyksICfnvLrlt6bkvqfoibLmnaEnKTsKICBhc3NlcnQub2soL1wubXV0LXN0YXR1czo6YmVmb3JlXHMqXHtbXn1dKmNvbnRlbnQ6YXR0clwoZGF0YS1ub3RpY2UtbGFiZWxcKS8udGVzdChjc3MpLCAn57y65pON5L2c6YCa55+l5qCH562+Jyk7CiAgWydpcy1lcnJvcicsICdpcy13YXJuJywgJ2lzLWJ1c3knLCAnaXMtb2snXS5mb3JFYWNoKChjKSA9PgogICAgYXNzZXJ0Lm9rKGNzcy5pbmRleE9mKCcubXV0LXN0YXR1cy4nICsgYykgPj0gMCwgJ+e8uueKtuaAgeagt+W8jyAnICsgYykpOwp9KTsKCnQoJ+mAmuefpeagj+WPr+iuv+mXruaAp++8mnJvbGU9c3RhdHVzIC8gYXJpYS1saXZlIC8g6K+05piOIHRpdGxlJywgKCkgPT4gewogIGNvbnN0IG0gPSAvPGRpdiBpZD0ibXV0U3RhdHVzIltePl0qPi8uZXhlYyhodG1sKTsKICBhc3NlcnQub2sobSwgJ+mAmuefpeagj+WFg+e0oOe8uuWksScpOwogIGFzc2VydC5vaygvcm9sZT0ic3RhdHVzIi8udGVzdChtWzBdKSAmJiAvYXJpYS1saXZlPSJwb2xpdGUiLy50ZXN0KG1bMF0pLCAn57y65pKt5oql5bGe5oCnJyk7CiAgYXNzZXJ0Lm9rKC90aXRsZT0iW14iXSsiLy50ZXN0KG1bMF0pLCAn57y66byg5qCH5oKs5YGc6K+05piOJyk7Cn0pOwoKLy8g55yf6LeRIHNldFN0YXR1c1RleHTvvIzpqozor4HmjInmtojmga/liIboibIKY29uc3QgRk4gPSBzbGljZShvcHRzLCAnZnVuY3Rpb24gc2V0U3RhdHVzVGV4dChtc2cpIHsnLCAnZnVuY3Rpb24gaW5kZXhVc2VycycpOwpjb25zdCBzY3R4ID0geyBTdHJpbmcsIGNvbnNvbGUsIHQ6ICh4KSA9PiB4IH07CnNjdHguX19lbCA9IHsgdGV4dENvbnRlbnQ6ICcnLCBjbGFzc05hbWU6ICcnLCBzZXRBdHRyaWJ1dGUoaywgdikgeyB0aGlzW2tdID0gdjsgfSB9OwpzY3R4Lm11dCA9IChpZCkgPT4gKGlkID09PSAnbXV0U3RhdHVzJyA/IHNjdHguX19lbCA6IG51bGwpOwp2bS5jcmVhdGVDb250ZXh0KHNjdHgpOwp2bS5ydW5JbkNvbnRleHQoRk4gKyAnXG50aGlzLl9fc2V0ID0gc2V0U3RhdHVzVGV4dDsnLCBzY3R4KTsKY29uc3Qgc2V0ID0gc2N0eC5fX3NldDsKCnQoJ+mUmeivr+exu+a2iOaBr++8iOaJvuS4jeWIsCBYIOagh+etvumhte+8ieKGkiDnuqLoibLlubbpl6rng4EnLCAoKSA9PiB7CiAgc2V0KCfmsqHmnInmib7liLDlt7LliqDovb3liqnmiYvnmoQgWCDmoIfnrb7pobXvvIzor7fmiZPlvIAgeC5jb20g5bm25Yi35paw6aG16Z2i5ZCO6YeN6K+VJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHNjdHguX19lbC5jbGFzc05hbWUsICdtdXQtc3RhdHVzIGlzLWVycm9yJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHNjdHguX19lbFsnZGF0YS1zdGF0ZSddLCAnZXJyb3InKTsKICBhc3NlcnQub2soL1wubXV0LXN0YXR1c1wuaXMtZXJyb3JbXn1dKmFuaW1hdGlvbi8udGVzdChjc3MpLCAn6ZSZ6K+v5oCB5rKh5pyJ6Zeq54OB5o+Q56S6Jyk7Cn0pOwoKdCgn57uT5p6c57G75raI5oGv77yI5pys5qyh6K+75Yiw77yJ4oaSIOe7v+iJsicsICgpID0+IHsKICBzZXQoJ+acrOasoeivu+WIsO+8muWFs+azqCA3NDQwIOeyieS4nSA2OTk0IOS6kuWFsyAzOTE4Jyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHNjdHguX19lbC5jbGFzc05hbWUsICdtdXQtc3RhdHVzIGlzLW9rJyk7Cn0pOwoKdCgn6L+b6KGM5LitIC8g5o+Q6YaSIC8g5Lit5oCn5raI5oGv5YiG6Imy5q2j56GuJywgKCkgPT4gewogIHNldCgn5q2j5Zyo6KGl5p+l5pys6aG1IDIwIOS4qui0puWPt+KApicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChzY3R4Ll9fZWwuY2xhc3NOYW1lLCAnbXV0LXN0YXR1cyBpcy1idXN5Jyk7CiAgc2V0KCfnsonkuJ3liJfooajooqvmiKrmlq3vvIzlu7rorq7lhYjmiZPlvIDnsonkuJ3pobUnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoc2N0eC5fX2VsLmNsYXNzTmFtZSwgJ211dC1zdGF0dXMgaXMtd2FybicpOwogIHNldCgn5bCa5pyq5qOA5rWLJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHNjdHguX19lbC5jbGFzc05hbWUsICdtdXQtc3RhdHVzIGlzLWluZm8nKTsKfSk7Cgp0KCfpgJrnn6Xlj6rlhpnnuq/mlofmnKzvvIzkuI3miormtojmga/lvZMgSFRNTCDmiafooYwnLCAoKSA9PiB7CiAgc2V0KCc8aW1nIHNyYz14IG9uZXJyb3I9YWxlcnQoMSk+Jyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHNjdHguX19lbC50ZXh0Q29udGVudCwgJzxpbWcgc3JjPXggb25lcnJvcj1hbGVydCgxKT4nKTsKICBhc3NlcnQub2soRk4uaW5kZXhPZignaW5uZXJIVE1MJykgPCAwLCAnc2V0U3RhdHVzVGV4dCDkuI3lupTkvb/nlKggaW5uZXJIVE1MJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuPT0gMy4g54mI5pysID09Jyk7CnQoJ+eJiOacrOWcqOWQhOaWh+aho+WQjOatpScsICgpID0+IHsKICBjb25zdCBWID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpLnZlcnNpb247CiAgYXNzZXJ0Lm9rKC9eMVwuOVwuXGQrJC8udGVzdChWKSwgJ+eJiOacrOWPt+agvOW8j+W8guW4uDogJyArIFYpOwogIGFzc2VydC5vayhyZWFkKCdDSEFOR0VMT0cubWQnKS5pbmNsdWRlcygnIyMgdicgKyBWKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ3NyYy9wb3B1cC5qcycpLmluY2x1ZGVzKCIndiIgKyBWICsgIiciKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCcqKuW9k+WJjeeJiOacrCB2JyArIFYgKyAnKionKSk7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1NUT1JFLm1kJykuaW5jbHVkZXMoJ3gtaGVscGVyLXN0b3JlLXYnICsgViArICcuemlwJykpOwp9KTsKCmNvbnNvbGUubG9nKCdcblBBU1M9JyArIHBhc3MgKyAnIEZBSUw9JyArIGZhaWwgKyAnXG4nKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+// v1.9.103 回归：关注页「对方未回关」文案 + 操作通知栏醒目化
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const opts = read('src/options.js');
+const css = read('src/options.css');
+const html = read('src/options.html');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ok  ' + name); }
+  catch (e) { fail++; console.log('  FAIL ' + name + ' :: ' + e.message); }
+}
+function slice(src, start, end) {
+  const a = src.indexOf(start);
+  assert.ok(a >= 0, '找不到起点: ' + start);
+  const b = end ? src.indexOf(end, a + start.length) : src.length;
+  assert.ok(b > a, '找不到终点: ' + end);
+  return src.slice(a, b);
+}
+
+console.log('\n== 1. 两个方向的未互关标签 ==');
+const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
+const tagCtx = { String, Object, Array, console };
+vm.createContext(tagCtx);
+vm.runInContext(TAG + '\nthis.__t = tagFor;', tagCtx);
+const tag = tagCtx.__t;
+const CLS = { mutual: [{ id: 'm1' }], notback: [{ id: 'n1' }], idont: [{ id: 'i1' }] };
+
+t('关注页：未回关显示「对方未回关」，仍是红底', () => {
+  const s = tag({ id: 'n1' }, 'following', CLS);
+  assert.ok(/mut-tag real[^>]*>对方未回关</.test(s), '关注页文案不对: ' + s);
+  assert.ok(s.indexOf('>未回关<') < 0, '旧文案仍存在: ' + s);
+});
+
+t('对方未回关我页签：与关注页文案一致', () => {
+  const s = tag({ id: 'n1' }, 'notback', CLS);
+  assert.ok(/mut-tag real[^>]*>对方未回关</.test(s), '页签文案不对: ' + s);
+});
+
+t('粉丝页仍是「未回关对方」，两方向不混淆', () => {
+  const s = tag({ id: 'i1' }, 'followers', CLS);
+  assert.ok(/mut-tag real[^>]*>未回关对方</.test(s), '粉丝页文案被改坏: ' + s);
+  const own = tag({ id: 'i1' }, 'idont', CLS);
+  assert.ok(/mut-tag real[^>]*>未回关对方</.test(own), '我未回关页签被改坏: ' + own);
+});
+
+t('互关仍是绿底，未知仍是默认灰', () => {
+  assert.ok(/mut-tag ok[^>]*>互关</.test(tag({ id: 'm1' }, 'following', CLS)));
+  assert.ok(/class="mut-tag"/.test(tag({ id: 'x', followedBy: null }, 'following', CLS)));
+});
+
+console.log('\n== 2. 操作通知栏 ==');
+
+t('通知栏是带标签、色条与状态分色的面板', () => {
+  assert.ok(/\.mut-status\s*\{[^}]*border-left:4px solid/.test(css), '缺左侧色条');
+  assert.ok(/\.mut-status::before\s*\{[^}]*content:attr\(data-notice-label\)/.test(css), '缺操作通知标签');
+  ['is-error', 'is-warn', 'is-busy', 'is-ok'].forEach((c) =>
+    assert.ok(css.indexOf('.mut-status.' + c) >= 0, '缺状态样式 ' + c));
+});
+
+t('通知栏可访问性：role=status / aria-live / 说明 title', () => {
+  const m = /<div id="mutStatus"[^>]*>/.exec(html);
+  assert.ok(m, '通知栏元素缺失');
+  assert.ok(/role="status"/.test(m[0]) && /aria-live="polite"/.test(m[0]), '缺播报属性');
+  assert.ok(/title="[^"]+"/.test(m[0]), '缺鼠标悬停说明');
+});
+
+// 真跑 setStatusText，验证按消息分色
+const FN = slice(opts, 'function setStatusText(msg) {', 'function indexUsers');
+const sctx = { String, console, t: (x) => x };
+sctx.__el = { textContent: '', className: '', setAttribute(k, v) { this[k] = v; } };
+sctx.mut = (id) => (id === 'mutStatus' ? sctx.__el : null);
+vm.createContext(sctx);
+vm.runInContext(FN + '\nthis.__set = setStatusText;', sctx);
+const set = sctx.__set;
+
+t('错误类消息（找不到 X 标签页）→ 红色并闪烁', () => {
+  set('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试');
+  assert.strictEqual(sctx.__el.className, 'mut-status is-error');
+  assert.strictEqual(sctx.__el['data-state'], 'error');
+  assert.ok(/\.mut-status\.is-error[^}]*animation/.test(css), '错误态没有闪烁提示');
+});
+
+t('结果类消息（本次读到）→ 绿色', () => {
+  set('本次读到：关注 7440 粉丝 6994 互关 3918');
+  assert.strictEqual(sctx.__el.className, 'mut-status is-ok');
+});
+
+t('进行中 / 提醒 / 中性消息分色正确', () => {
+  set('正在补查本页 20 个账号…');
+  assert.strictEqual(sctx.__el.className, 'mut-status is-busy');
+  set('粉丝列表被截断，建议先打开粉丝页');
+  assert.strictEqual(sctx.__el.className, 'mut-status is-warn');
+  set('尚未检测');
+  assert.strictEqual(sctx.__el.className, 'mut-status is-info');
+});
+
+t('通知只写纯文本，不把消息当 HTML 执行', () => {
+  set('<img src=x onerror=alert(1)>');
+  assert.strictEqual(sctx.__el.textContent, '<img src=x onerror=alert(1)>');
+  assert.ok(FN.indexOf('innerHTML') < 0, 'setStatusText 不应使用 innerHTML');
+});
+
+console.log('\n== 3. 版本 ==');
+t('版本在各文档同步', () => {
+  const V = JSON.parse(read('manifest.json')).version;
+  assert.ok(/^1\.9\.\d+$/.test(V), '版本号格式异常: ' + V);
+  assert.ok(read('CHANGELOG.md').includes('## v' + V));
+  assert.ok(read('src/popup.js').includes("'v" + V + "'"));
+  assert.ok(read('README.md').includes('**当前版本 v' + V + '**'));
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + V + '.zip'));
+});
+
+console.log('\nPASS=' + pass + ' FAIL=' + fail + '\n');
+process.exit(fail ? 1 : 0);

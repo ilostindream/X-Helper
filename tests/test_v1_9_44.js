@@ -1,1 +1,221 @@
-LyogdjEuOS40NCDlm57lvZLmtYvor5XvvJpBSSDlpLHotKXmj5DnpLrmjInnirbmgIHnoIHliIbnsbsgKyA1eHgg5pyJ6ZmQ6Ieq5Yqo6YeN6K+VCiAqICDog4zmma/vvJrnlKjmiLfngrnjgIxBSSDnlJ/miJDor4TorrrjgI3mlLbliLAgSFRUUCA1MDAgLyBpbnRlcm5hbF9lcnJvcu+8jOaXp+aPkOekuuWNtOaKiueUqOaItwogKiAgICAgICAg5byV5ZCR44CMS2V5IOaXoOaViCAvIOS9memineS4jei2syAvIOaooeWei+WQjeS4jeWvuSAvIOe9kee7nOS7o+eQhuS4jemAmuOAjeOAgkRlZXBTZWVrIOWumOaWuQogKiAgICAgICAg6ZSZ6K+v56CB5paH5qGj5oqKIDUwMCDlrprkuYnkuLrmnI3liqHlmajlhoXpg6jmlYXpmpzvvIzkuI7kuIrov7Dlm5vpobnpg73ml6DlhbPjgIIKICogIOWunueOsO+8mmJhY2tncm91bmQuanMg5Zue5LygIHN0YXR1cy9yZXRyaWVk77yMNTAwLzUwMi81MDMvNTA0LzUyOSDnu5/kuIDpgIDpgb/ph43or5UKICogICAgICAgIOacgOWkmiAyIOasoe+8m2NvbnRlbnQuanMg55SoIGFpRXJyb3JIaW50IOaMieeKtuaAgeeggee7meWHuuWvueeXh+aPkOekugogKiAg6LeR5rOV77yabm9kZSB0ZXN0cy90ZXN0X3YxXzlfNDQuanMKICovCid1c2Ugc3RyaWN0JzsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3Qgdm0gPSByZXF1aXJlKCd2bScpOwoKY29uc3Qgcm9vdCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKY29uc3QgY29udGVudCA9IHJlYWQoJ3NyYy9jb250ZW50LmpzJyk7CmNvbnN0IGJnID0gcmVhZCgnc3JjL2JhY2tncm91bmQuanMnKTsKY29uc3QgcG9wdXBKcyA9IHJlYWQoJ3NyYy9wb3B1cC5qcycpOwpjb25zdCBSRUFETUUgPSByZWFkKCdSRUFETUUubWQnKTsKY29uc3QgbWFuaWZlc3QgPSBKU09OLnBhcnNlKHJlYWQoJ21hbmlmZXN0Lmpzb24nKSk7CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCBxdWV1ZSA9IFtdOwpsZXQgcnVubmluZyA9IGZhbHNlOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7CiAgcXVldWUucHVzaChbbmFtZSwgZm5dKTsKICBpZiAoIXJ1bm5pbmcpIHsgcnVubmluZyA9IHRydWU7IHJ1blF1ZXVlKCk7IH0KfQpmdW5jdGlvbiBydW5RdWV1ZSgpIHsKICBpZiAoIXF1ZXVlLmxlbmd0aCkgewogICAgY29uc29sZS5sb2coJ1xu5ZCI6K6h77yaJyArIHBhc3MgKyAnIOmAmui/h++8jCcgKyBmYWlsICsgJyDlpLHotKUnKTsKICAgIGlmIChmYWlsKSBwcm9jZXNzLmV4aXRDb2RlID0gMTsKICAgIHJldHVybjsKICB9CiAgY29uc3QgW25hbWUsIGZuXSA9IHF1ZXVlLnNoaWZ0KCk7CiAgUHJvbWlzZS5yZXNvbHZlKCkudGhlbigoKSA9PiBmbigpKS50aGVuKCgpID0+IHsKICAgIHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgcnVuUXVldWUoKTsKICB9KS5jYXRjaCgoZSkgPT4gewogICAgZmFpbCsrOyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnXG4gICAgJyArIChlICYmIGUubWVzc2FnZSkpOyBydW5RdWV1ZSgpOwogIH0pOwp9CgpmdW5jdGlvbiBzbGljZShzcmMsIGZyb20sIHRvKSB7CiAgY29uc3QgYSA9IHNyYy5pbmRleE9mKGZyb20pOwogIGFzc2VydC5vayhhID49IDAsICfmupDnoIHph4zmib7kuI3liLDniYfmrrXotbfngrnvvJonICsgZnJvbSk7CiAgY29uc3QgYiA9IHNyYy5pbmRleE9mKHRvLCBhKTsKICBhc3NlcnQub2soYiA+IGEsICfmupDnoIHph4zmib7kuI3liLDniYfmrrXnu4jngrnvvJonICsgdG8pOwogIHJldHVybiBzcmMuc2xpY2UoYSwgYik7Cn0KCi8qIC0tLS0tLS0tLS0g4pGgIHZtIOWIh+eJh++8muecn+WunuaJp+ihjCBhaUVycm9ySGludCAtLS0tLS0tLS0tICovCmNvbnN0IGhpbnRCbG9jayA9IHNsaWNlKGNvbnRlbnQsCiAgJyAgLyogLS0tLS0tLS0tLSBBSSDplJnor6/mj5DnpLrvvIh2MS45LjQ077yJIC0tLS0tLS0tLS0gKi8nLAogICcgIC8qIC0tLS0tLS0tLS0gQUkg6ZSZ6K+v5o+Q56S657uT5p2fIC0tLS0tLS0tLS0gKi8nKTsKY29uc3QgaGludEN0eCA9IHsgY29uc29sZSB9Owp2bS5jcmVhdGVDb250ZXh0KGhpbnRDdHgpOwp2bS5ydW5JbkNvbnRleHQoaGludEJsb2NrICsgJ1xuIGdsb2JhbFRoaXMuX19oaW50ID0geyBhaUVycm9ySGludCwgaXNBaVNlcnZlckVycm9yIH07JywgaGludEN0eCk7CmNvbnN0IEggPSBoaW50Q3R4Ll9faGludDsKCi8qIC0tLS0tLS0tLS0g4pGhIHZtIOWIh+eJh++8muecn+WunuaJp+ihjCBjYWxsTExNIOWPiuWFtumHjeivleW+queOryAtLS0tLS0tLS0tICovCmNvbnN0IGFpSGVhZCA9IHNsaWNlKGJnLCAiY29uc3QgQUlfQ0ZHX0tFWSA9ICd4YW1fYWlfY2ZnX3YxJzsiLCAnYXN5bmMgZnVuY3Rpb24gY2FsbExMTShwKSB7Jyk7CmNvbnN0IGxsbUJsb2NrID0gc2xpY2UoYmcsICdhc3luYyBmdW5jdGlvbiBjYWxsTExNKHApIHsnLCAnLyog5qCh6aqMIEtlee+8mkdFVCAvbW9kZWxzJyk7CgpmdW5jdGlvbiBtYWtlTExNKHNlcXVlbmNlLCBjZmdQYXRjaCkgewogIGNvbnN0IGNmZyA9IE9iamVjdC5hc3NpZ24oCiAgICB7IGtleTogJ3NrLXRlc3QnLCBiYXNlOiAnaHR0cHM6Ly9hcGkuZGVlcHNlZWsuY29tJywgbW9kZWw6ICdkZWVwc2Vlay1mbGFzaCcgfSwKICAgIGNmZ1BhdGNoIHx8IHt9KTsKICBjb25zdCByZXNwb25zZXMgPSBzZXF1ZW5jZS5zbGljZSgpOwogIGxldCBjYWxscyA9IDA7CiAgY29uc3QgYyA9IHsKICAgIGNvbnNvbGUsCiAgICBjaHJvbWU6IHsgc3RvcmFnZTogeyBsb2NhbDogeyBnZXQ6IGFzeW5jICgpID0+ICh7IHhhbV9haV9jZmdfdjE6IGNmZyB9KSB9IH0gfSwKICAgIEFib3J0Q29udHJvbGxlcjogY2xhc3MgeyBjb25zdHJ1Y3RvcigpIHsgdGhpcy5zaWduYWwgPSB7fTsgfSBhYm9ydCgpIHt9IH0sCiAgICBzZXRUaW1lb3V0OiAoZm4pID0+IHsgZm4oKTsgcmV0dXJuIDA7IH0sICAgICAgLy8g6YCA6YG/562J5b6F5Zyo5rWL6K+V6YeM56uL5Y2z5a6M5oiQCiAgICBjbGVhclRpbWVvdXQ6ICgpID0+IHt9LAogICAgZmV0Y2g6IGFzeW5jICgpID0+IHsKICAgICAgY29uc3QgciA9IHJlc3BvbnNlc1tNYXRoLm1pbihjYWxscywgcmVzcG9uc2VzLmxlbmd0aCAtIDEpXTsKICAgICAgY2FsbHMrKzsKICAgICAgaWYgKHIudGhyb3cpIHRocm93IG5ldyBFcnJvcihyLnRocm93KTsKICAgICAgcmV0dXJuIHsgb2s6ICEhci5vaywgc3RhdHVzOiByLnN0YXR1cyB8fCAyMDAsIHRleHQ6IGFzeW5jICgpID0+IHIuYm9keSB8fCAnJyB9OwogICAgfQogIH07CiAgdm0uY3JlYXRlQ29udGV4dChjKTsKICB2bS5ydW5JbkNvbnRleHQoYWlIZWFkICsgJ1xuJyArIGxsbUJsb2NrICsKICAgICdcbiBnbG9iYWxUaGlzLl9fbGxtID0geyBjYWxsTExNLCBpc1JldHJ5YWJsZVN0YXR1cywgQUlfUkVUUllfTUFYLCBERUZBVUxUX01PREVMIH07JywgYyk7CiAgcmV0dXJuIHsgYXBpOiBjLl9fbGxtLCBjYWxsczogKCkgPT4gY2FsbHMgfTsKfQpjb25zdCBQID0geyBzeXN0ZW06ICdzJywgdXNlcjogJ3UnLCB1c2VTdHlsZTogZmFsc2UgfTsKY29uc3Qgb2tCb2R5ID0gSlNPTi5zdHJpbmdpZnkoeyBjaG9pY2VzOiBbeyBtZXNzYWdlOiB7IGNvbnRlbnQ6ICcgIOS4gOadoeWbnuWkjSAgJyB9IH1dIH0pOwpjb25zdCBlcnI1MDAgPSB7IHN0YXR1czogNTAwLCBib2R5OiAneyJlcnJvciI6eyJtZXNzYWdlIjoiSW50ZXJuYWwgU2VydmVyIEVycm9yIChyZXF1ZXN0X2lkOiBhYmMpIn19JyB9OwoKY29uc29sZS5sb2coJ1xuWzFdIOmUmeivr+aPkOekuuaMieeKtuaAgeeggeWIhuexuycpOwoKdCgnNTAwIOaYjuehruW9kuWboOS4uuacjeWKoeerr+aVhemanO+8jOS4jeWGjeivr+aKpSBLZXkgLyDkvZnpop0gLyDmqKHlnovlkI0nLCAoKSA9PiB7CiAgY29uc3QgaCA9IEguYWlFcnJvckhpbnQoeyBzdGF0dXM6IDUwMCwgZXJyb3I6ICdIVFRQIDUwMCDCtyAnICsgZXJyNTAwLmJvZHksIHJldHJpZWQ6IDAgfSk7CiAgYXNzZXJ0Lm9rKGguaW5jbHVkZXMoJ+acjeWKoeerryAvIOe9keWFs+S4tOaXtuaVhemanCcpLCAn57y65pyN5Yqh56uv5pWF6Zqc5a6a5oCnJyk7CiAgYXNzZXJ0Lm9rKGguaW5jbHVkZXMoJ+S4jiBLZXnjgIHkvZnpop3jgIHmqKHlnovlkI3ml6DlhbMnKSwgJ+acqua+hOa4heS4jumFjee9ruaXoOWFsycpOwogIGFzc2VydC5vayhoLmluY2x1ZGVzKCdyZXF1ZXN0X2lkJyksICfmnKrmj5DnpLrkv53nlZkgcmVxdWVzdF9pZCcpOwogIGFzc2VydC5vayghaC5pbmNsdWRlcygn5rWL6K+V6L+e5o6lJyksICc1MDAg5LiN6K+l6K6p55So5oi35Y675rWLIC9tb2RlbHMnKTsKICBhc3NlcnQub2soIWguaW5jbHVkZXMoJ0tleSDml6DmlYgnKSAmJiAhaC5pbmNsdWRlcygn5L2Z6aKd5LiN6LazJyksICfku43luKbor6/lr7zmgKfphY3nva7mj5DnpLonKTsKfSk7Cgp0KCc1MDAg5LiU5bey6YeN6K+V5pe25pi+56S66YeN6K+V5qyh5pWw77ybNTAyLzUwMy81MDQvNTI5IOWQjOagt+aMieacjeWKoeerr+aVhemanOWkhOeQhicsICgpID0+IHsKICBjb25zdCBoID0gSC5haUVycm9ySGludCh7IHN0YXR1czogNTAwLCBlcnJvcjogJ0hUVFAgNTAwJywgcmV0cmllZDogMiB9KTsKICBhc3NlcnQub2soaC5pbmNsdWRlcygn5bey6Ieq5Yqo6YeN6K+VIDIg5qyh5LuN5aSx6LSlJykpOwogIFs1MDIsIDUwMywgNTA0LCA1MjldLmZvckVhY2goKHMpID0+IHsKICAgIGFzc2VydC5vayhILmFpRXJyb3JIaW50KHsgc3RhdHVzOiBzLCBlcnJvcjogJ0hUVFAgJyArIHMgfSkuaW5jbHVkZXMoJ+acjeWKoeerryAvIOe9keWFs+S4tOaXtuaVhemanCcpLAogICAgICBzICsgJyDmnKrlvZLnsbvkuLrmnI3liqHnq6/mlYXpmpwnKTsKICB9KTsKfSk7Cgp0KCc0MDEvNDAzIOaMh+WQkSBLZXnvvIw0MDIg5oyH5ZCR5L2Z6aKd77yMNDI5IOaMh+WQkemZkOa1gScsICgpID0+IHsKICBhc3NlcnQub2soSC5haUVycm9ySGludCh7IHN0YXR1czogNDAxLCBlcnJvcjogJycgfSkuaW5jbHVkZXMoJ0tleSDml6DmlYgnKSk7CiAgYXNzZXJ0Lm9rKEguYWlFcnJvckhpbnQoeyBzdGF0dXM6IDQwMywgZXJyb3I6ICcnIH0pLmluY2x1ZGVzKCfmsqHmnInmnYPpmZAnKSk7CiAgYXNzZXJ0Lm9rKEguYWlFcnJvckhpbnQoeyBzdGF0dXM6IDQwMiwgZXJyb3I6ICcnIH0pLmluY2x1ZGVzKCfkvZnpop3kuI3otrMnKSk7CiAgYXNzZXJ0Lm9rKEguYWlFcnJvckhpbnQoeyBzdGF0dXM6IDQyOSwgZXJyb3I6ICcnIH0pLmluY2x1ZGVzKCfpopHnjofotoXpmZAnKSk7Cn0pOwoKdCgnNDAwLzQwNC80MjIg5omN5o+Q56S65qC45a+55qih5Z6L5ZCN77yM5LiU57uZ5Ye65b2T5YmN5q2j56Gu55qEIGRlZXBzZWVrLWZsYXNoJywgKCkgPT4gewogIFs0MDAsIDQwNCwgNDIyXS5mb3JFYWNoKChzKSA9PiB7CiAgICBjb25zdCBoID0gSC5haUVycm9ySGludCh7IHN0YXR1czogcywgZXJyb3I6ICdtb2RlbCBub3QgZm91bmQnIH0pOwogICAgYXNzZXJ0Lm9rKGguaW5jbHVkZXMoJ+aooeWei+WQjScpLCBzICsgJyDmnKrmj5DnpLrmqKHlnovlkI0nKTsKICAgIGFzc2VydC5vayhoLmluY2x1ZGVzKCdkZWVwc2Vlay1mbGFzaCcpLCBzICsgJyDmnKrnu5nlh7rlvZPliY3mqKHlnovlkI0nKTsKICB9KTsKfSk7Cgp0KCfml6DnirbmgIHnoIHnmoTotoXml7YgLyDnvZHnu5zlvILluLjotbDku6PnkIbliIbmlK/vvJvmnKrnn6XplJnor6/lm57liLDpgJrnlKjlhZzlupUnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKEguYWlFcnJvckhpbnQoeyBlcnJvcjogJ+ivt+axgiAzMCDnp5Lml6Dlk43lupTvvIjotoXml7bvvInigJTigJTlpJrkuLrnvZHnu5zmiJbku6PnkIbkuI3pgJonIH0pLmluY2x1ZGVzKCfnvZHnu5zmiJbku6PnkIbkuI3pgJonKSk7CiAgYXNzZXJ0Lm9rKEguYWlFcnJvckhpbnQoeyBlcnJvcjogJ0ZhaWxlZCB0byBmZXRjaCcgfSkuaW5jbHVkZXMoJ+e9kee7nOaIluS7o+eQhuS4jemAmicpKTsKICBhc3NlcnQub2soSC5haUVycm9ySGludCh7IGVycm9yOiAn5pyq55+lJyB9KS5pbmNsdWRlcygn5rWL6K+V6L+e5o6lJykpOwogIGFzc2VydC5vayghSC5haUVycm9ySGludCh7IGVycm9yOiAn5pyq55+lJyB9KS5pbmNsdWRlcygn5pyN5Yqh56uvJyksICfmnKrnn6XplJnor6/kuI3or6Xmrabmlq3lvZLlm6DkuLrmnI3liqHnq68nKTsKfSk7Cgp0KCfliY3nq6/liKTlrprkuI7lkI7lj7Dph43or5XnirbmgIHnoIHpm4blkIjlrozlhajkuIDoh7QnLCAoKSA9PiB7CiAgWzUwMCwgNTAyLCA1MDMsIDUwNCwgNTI5XS5mb3JFYWNoKChzKSA9PiBhc3NlcnQub2soSC5pc0FpU2VydmVyRXJyb3IocyksIHMgKyAnIOW6lOWPr+mHjeivlScpKTsKICBbMCwgNDAwLCA0MDEsIDQwMiwgNDA0LCA0MjIsIDQyOV0uZm9yRWFjaCgocykgPT4gYXNzZXJ0Lm9rKCFILmlzQWlTZXJ2ZXJFcnJvcihzKSwgcyArICcg5LiN6K+l6YeN6K+VJykpOwogIGFzc2VydC5kZWVwU3RyaWN0RXF1YWwoCiAgICBbNTAwLCA1MDIsIDUwMywgNTA0LCA1MjldLmZpbHRlcigocykgPT4gSC5pc0FpU2VydmVyRXJyb3IocykpLAogICAgWzUwMCwgNTAyLCA1MDMsIDUwNCwgNTI5XSk7Cn0pOwoKY29uc29sZS5sb2coJ1xuWzJdIOWQjuWPsOmHjeivleetlueVpe+8iOecn+WunuaJp+ihjCBjYWxsTExN77yJJyk7Cgp0KCdpc1JldHJ5YWJsZVN0YXR1cyDliKTlrprkuI7kuIrpmZDvvJrlj6rlr7kgNXh4IOmHjeivle+8jOacgOWkmumineWkliAyIOasoScsICgpID0+IHsKICBjb25zdCBtID0gbWFrZUxMTShbZXJyNTAwXSk7CiAgWzUwMCwgNTAyLCA1MDMsIDUwNCwgNTI5XS5mb3JFYWNoKChzKSA9PiBhc3NlcnQuc3RyaWN0RXF1YWwobS5hcGkuaXNSZXRyeWFibGVTdGF0dXMocyksIHRydWUpKTsKICBbMCwgNDAwLCA0MDEsIDQwMiwgNDA0LCA0MjIsIDQyOSwgMjAwXS5mb3JFYWNoKChzKSA9PiBhc3NlcnQuc3RyaWN0RXF1YWwobS5hcGkuaXNSZXRyeWFibGVTdGF0dXMocyksIGZhbHNlKSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG0uYXBpLkFJX1JFVFJZX01BWCwgMik7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG0uYXBpLkRFRkFVTFRfTU9ERUwsICdkZWVwc2Vlay1mbGFzaCcpOwp9KTsKCnQoJ+aMgee7rSA1MDDvvJrlhbHor7fmsYIgMyDmrKHlkI7mipvlh7rvvIxlcnJvciDluKYgc3RhdHVzIOS4jiByZXRyaWVkPTLvvIzkv53nlZkgcmVxdWVzdF9pZCcsIGFzeW5jICgpID0+IHsKICBjb25zdCBtID0gbWFrZUxMTShbZXJyNTAwXSk7CiAgbGV0IGUgPSBudWxsOwogIHRyeSB7IGF3YWl0IG0uYXBpLmNhbGxMTE0oUCk7IH0gY2F0Y2ggKGVycikgeyBlID0gZXJyOyB9CiAgYXNzZXJ0Lm9rKGUsICflupTlvZPmipvlh7rplJnor68nKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwobS5jYWxscygpLCAzLCAn5bqU5Li6IDEg5qyh5Y6f5aeL6K+35rGCICsgMiDmrKHph43or5UnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoZS5zdGF0dXMsIDUwMCk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGUucmV0cmllZCwgMik7CiAgYXNzZXJ0Lm9rKFN0cmluZyhlLm1lc3NhZ2UpLmluY2x1ZGVzKCdyZXF1ZXN0X2lkJyksICfplJnor6/kv6Hmga/lupTkv53nlZkgcmVxdWVzdF9pZCcpOwp9KTsKCnQoJ+WJjeS4pOasoSA1MDDjgIHnrKzkuInmrKHmiJDlip/vvJrov5Tlm57mqKHlnovmlofmnKzkuJTljrvmjonpppblsL7nqbrnmb0nLCBhc3luYyAoKSA9PiB7CiAgY29uc3QgbSA9IG1ha2VMTE0oW2VycjUwMCwgZXJyNTAwLCB7IG9rOiB0cnVlLCBzdGF0dXM6IDIwMCwgYm9keTogb2tCb2R5IH1dKTsKICBjb25zdCB0ZXh0ID0gYXdhaXQgbS5hcGkuY2FsbExMTShQKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwodGV4dCwgJ+S4gOadoeWbnuWkjScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChtLmNhbGxzKCksIDMpOwp9KTsKCnQoJzQwMSAvIOe9kee7nOW8guW4uOS4jemHjeivle+8jOmBv+WFjeaKiuWuouaIt+err+mUmeivr+WPjeWkjeaJk+e7meacjeWKoeerrycsIGFzeW5jICgpID0+IHsKICBjb25zdCBhID0gbWFrZUxMTShbeyBzdGF0dXM6IDQwMSwgYm9keTogJ3siZXJyb3IiOiJpbnZhbGlkIGtleSJ9JyB9XSk7CiAgbGV0IGVhID0gbnVsbDsKICB0cnkgeyBhd2FpdCBhLmFwaS5jYWxsTExNKFApOyB9IGNhdGNoIChlcnIpIHsgZWEgPSBlcnI7IH0KICBhc3NlcnQuc3RyaWN0RXF1YWwoYS5jYWxscygpLCAxLCAnNDAxIOS4jeW6lOmHjeivlScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChlYS5zdGF0dXMsIDQwMSk7CgogIGNvbnN0IGIgPSBtYWtlTExNKFt7IHRocm93OiAnRmFpbGVkIHRvIGZldGNoJyB9XSk7CiAgbGV0IGViID0gbnVsbDsKICB0cnkgeyBhd2FpdCBiLmFwaS5jYWxsTExNKFApOyB9IGNhdGNoIChlcnIpIHsgZWIgPSBlcnI7IH0KICBhc3NlcnQuc3RyaWN0RXF1YWwoYi5jYWxscygpLCAxLCAn572R57uc5byC5bi45LiN5bqU6YeN6K+VJyk7CiAgYXNzZXJ0Lm9rKCFlYi5zdGF0dXMsICfnvZHnu5zlvILluLjmsqHmnIkgSFRUUCBzdGF0dXMnKTsKfSk7Cgp0KCc0MDAg5LiU5ZON5bqU5o+Q5YiwIG1vZGVsIOaXtuS7jei1sOaXp+aooeWei+WQjemZjee6p++8jOmAu+i+keayoeiiq+mHjeivleaUuemAoOaMpOaOiScsIGFzeW5jICgpID0+IHsKICBjb25zdCBtID0gbWFrZUxMTSgKICAgIFt7IHN0YXR1czogNDAwLCBib2R5OiAneyJlcnJvciI6eyJtZXNzYWdlIjoiTW9kZWwgTm90IEZvdW5kIn19JyB9LCB7IG9rOiB0cnVlLCBzdGF0dXM6IDIwMCwgYm9keTogb2tCb2R5IH1dLAogICAgeyBtb2RlbDogJ2RlZXBzZWVrLWNoYXQnIH0pOwogIGNvbnN0IHRleHQgPSBhd2FpdCBtLmFwaS5jYWxsTExNKFApOwogIGFzc2VydC5zdHJpY3RFcXVhbCh0ZXh0LCAn5LiA5p2h5Zue5aSNJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG0uY2FsbHMoKSwgMiwgJ+W6lOmZjee6p+WIsCBkZWVwc2Vlay1mbGFzaCDlho3or7fmsYLkuIDmrKEnKTsKICBhc3NlcnQub2sobGxtQmxvY2suaW5jbHVkZXMoJ2lzRFMgJiYgbW9kZWxFcnIgJiYgbW9kZWwgIT09IERFRkFVTFRfTU9ERUwnKSwgJ+mZjee6p+WuiOWNq+iiq+aUueWdjycpOwp9KTsKCnQoJ+ivt+axguS9k+S7jeaYr+WumOaWueWQiOinhOWPguaVsO+8jOacquWboOaOkumUmeaUueWKqOS4u+mTvui3rycsICgpID0+IHsKICBhc3NlcnQub2sobGxtQmxvY2suaW5jbHVkZXMoJ3RoaW5raW5nID0geyB0eXBlOiBcJ2Rpc2FibGVkXCcgfScpIHx8IGxsbUJsb2NrLmluY2x1ZGVzKCJ0aGlua2luZzogeyB0eXBlOiAnZGlzYWJsZWQnIH0iKSwKICAgICfnvLogdGhpbmtpbmcgZGlzYWJsZWQnKTsKICBhc3NlcnQub2sobGxtQmxvY2suaW5jbHVkZXMoJ21heF90b2tlbnM6IHAubWF4VG9rZW5zIHx8IDQwMCcpICYmIGxsbUJsb2NrLmluY2x1ZGVzKCd0ZW1wZXJhdHVyZSA9IDAuOScpKTsKICBhc3NlcnQub2sobGxtQmxvY2suaW5jbHVkZXMoIicvY2hhdC9jb21wbGV0aW9ucyciKSwgJ+aOpeWPo+i3r+W+hOiiq+aUuScpOwp9KTsKCmNvbnNvbGUubG9nKCdcblszXSDmtojmga/ljY/orq4gLyDosIPnlKjngrkgLyDmlofmoaMnKTsKCnQoJ+WQjuWPsOWbnuS8oCBzdGF0dXMg5LiOIHJldHJpZWTvvJvkuKTlpITlpLHotKXlsZXnpLrngrnpg73mlLnnlKggYWlFcnJvckhpbnQnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGJnLmluY2x1ZGVzKCdzdGF0dXM6IChlICYmIGUuc3RhdHVzKSB8fCAwJyksICfnvLogc3RhdHVzIOWbnuS8oCcpOwogIGFzc2VydC5vayhiZy5pbmNsdWRlcygncmV0cmllZDogKGUgJiYgZS5yZXRyaWVkKSB8fCAwJyksICfnvLogcmV0cmllZCDlm57kvKAnKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygicmVzLmVycm9yICsgJ1xcblxcbicgKyBhaUVycm9ySGludChyZXMpIiksICdBSSDlm57lpI3ljaHniYfmnKrnlKjliIbnsbvmj5DnpLonKTsKICBhc3NlcnQub2soY29udGVudC5pbmNsdWRlcygicmVzLmVycm9yICsgJ1xcbicgKyBhaUVycm9ySGludChyZXMpIiksICdBSSDlt6XlhbcgaGVscGVyIOacqueUqOWIhuexu+aPkOekuicpOwogIGFzc2VydC5vayghY29udGVudC5pbmNsdWRlcygn5bi46KeB5Y6f5Zug77yaS2V5IOaXoOaViCAvIOS9memineS4jei2sycpLCAn5pen6K+v5a+85paH5qGI5LuN5pyJ5q6L55WZJyk7Cn0pOwoKdCgn54mI5pys5LiJ5aSE5LiA6Ie077yMUkVBRE1FIC8g5by556qX5YaZ5piOIHYxLjkuNDQg55qE6ZSZ6K+v56CB5YiG57G75LiO6YeN6K+VJywgKCkgPT4gewogIGNvbnN0IHYgPSBtYW5pZmVzdC52ZXJzaW9uOwogIGFzc2VydC5vaygvXjFcLjlcLlxkKyQvLnRlc3QodiksICdtYW5pZmVzdCDniYjmnKzmoLzlvI/lvILluLgnKTsKICBhc3NlcnQub2soTnVtYmVyKHYuc3BsaXQoJy4nKVsyXSkgPj0gNDQsICfniYjmnKzkuI3lupTlm57pgIDliLDmnKzova7kuYvliY0nKTsKICBhc3NlcnQub2socG9wdXBKcy5pbmNsdWRlcygiJ3YiICsgdiArICInIiksICdDSEFOR0VMT0cg57y65b2T5YmN54mI5pys5p2h55uuJyk7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyB2ICsgJyoqJyksICdSRUFETUUg54mI5pys6KGM5pyq5ZCM5q2lJyk7CiAgYXNzZXJ0Lm9rKFJFQURNRS5pbmNsdWRlcygnQUkg5oql6ZSZ5o+Q56S677yIdjEuOS40NO+8iScpLCAnUkVBRE1FIOe8uuacrOi9ruivtOaYjicpOwogIGFzc2VydC5vayhSRUFETUUuaW5jbHVkZXMoJ+iHquWKqOmAgOmBv+mHjeivleacgOWkmiAyIOasoScpLCAnUkVBRE1FIOe8uumHjeivleivtOaYjicpOwogIGFzc2VydC5vayhSRUFETUUuaW5jbHVkZXMoJ+WPquagoemqjCBgL21vZGVsc2AnKSwgJ1JFQURNRSDnvLrmtYvor5Xov57mjqXnmoTpgILnlKjojIPlm7Tmj5DphpInKTsKfSk7Cg==
+/* v1.9.44 回归测试：AI 失败提示按状态码分类 + 5xx 有限自动重试
+ *  背景：用户点「AI 生成评论」收到 HTTP 500 / internal_error，旧提示却把用户
+ *        引向「Key 无效 / 余额不足 / 模型名不对 / 网络代理不通」。DeepSeek 官方
+ *        错误码文档把 500 定义为服务器内部故障，与上述四项都无关。
+ *  实现：background.js 回传 status/retried，500/502/503/504/529 统一退避重试
+ *        最多 2 次；content.js 用 aiErrorHint 按状态码给出对症提示
+ *  跑法：node tests/test_v1_9_44.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const content = read('src/content.js');
+const bg = read('src/background.js');
+const popupJs = read('src/popup.js');
+const README = read('README.md');
+const manifest = JSON.parse(read('manifest.json'));
+
+let pass = 0, fail = 0;
+const queue = [];
+let running = false;
+function t(name, fn) {
+  queue.push([name, fn]);
+  if (!running) { running = true; runQueue(); }
+}
+function runQueue() {
+  if (!queue.length) {
+    console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+    if (fail) process.exitCode = 1;
+    return;
+  }
+  const [name, fn] = queue.shift();
+  Promise.resolve().then(() => fn()).then(() => {
+    pass++; console.log('  ✓ ' + name); runQueue();
+  }).catch((e) => {
+    fail++; console.log('  ✗ ' + name + '\n    ' + (e && e.message)); runQueue();
+  });
+}
+
+function slice(src, from, to) {
+  const a = src.indexOf(from);
+  assert.ok(a >= 0, '源码里找不到片段起点：' + from);
+  const b = src.indexOf(to, a);
+  assert.ok(b > a, '源码里找不到片段终点：' + to);
+  return src.slice(a, b);
+}
+
+/* ---------- ① vm 切片：真实执行 aiErrorHint ---------- */
+const hintBlock = slice(content,
+  '  /* ---------- AI 错误提示（v1.9.44） ---------- */',
+  '  /* ---------- AI 错误提示结束 ---------- */');
+const hintCtx = { console };
+vm.createContext(hintCtx);
+vm.runInContext(hintBlock + '\n globalThis.__hint = { aiErrorHint, isAiServerError };', hintCtx);
+const H = hintCtx.__hint;
+
+/* ---------- ② vm 切片：真实执行 callLLM 及其重试循环 ---------- */
+const aiHead = slice(bg, "const AI_CFG_KEY = 'xam_ai_cfg_v1';", 'async function callLLM(p) {');
+const llmBlock = slice(bg, 'async function callLLM(p) {', '/* 校验 Key：GET /models');
+
+function makeLLM(sequence, cfgPatch) {
+  const cfg = Object.assign(
+    { key: 'sk-test', base: 'https://api.deepseek.com', model: 'deepseek-flash' },
+    cfgPatch || {});
+  const responses = sequence.slice();
+  let calls = 0;
+  const c = {
+    console,
+    chrome: { storage: { local: { get: async () => ({ xam_ai_cfg_v1: cfg }) } } },
+    AbortController: class { constructor() { this.signal = {}; } abort() {} },
+    setTimeout: (fn) => { fn(); return 0; },      // 退避等待在测试里立即完成
+    clearTimeout: () => {},
+    fetch: async () => {
+      const r = responses[Math.min(calls, responses.length - 1)];
+      calls++;
+      if (r.throw) throw new Error(r.throw);
+      return { ok: !!r.ok, status: r.status || 200, text: async () => r.body || '' };
+    }
+  };
+  vm.createContext(c);
+  vm.runInContext(aiHead + '\n' + llmBlock +
+    '\n globalThis.__llm = { callLLM, isRetryableStatus, AI_RETRY_MAX, DEFAULT_MODEL };', c);
+  return { api: c.__llm, calls: () => calls };
+}
+const P = { system: 's', user: 'u', useStyle: false };
+const okBody = JSON.stringify({ choices: [{ message: { content: '  一条回复  ' } }] });
+const err500 = { status: 500, body: '{"error":{"message":"Internal Server Error (request_id: abc)"}}' };
+
+console.log('\n[1] 错误提示按状态码分类');
+
+t('500 明确归因为服务端故障，不再误报 Key / 余额 / 模型名', () => {
+  const h = H.aiErrorHint({ status: 500, error: 'HTTP 500 · ' + err500.body, retried: 0 });
+  assert.ok(h.includes('服务端 / 网关临时故障'), '缺服务端故障定性');
+  assert.ok(h.includes('与 Key、余额、模型名无关'), '未澄清与配置无关');
+  assert.ok(h.includes('request_id'), '未提示保留 request_id');
+  assert.ok(!h.includes('测试连接'), '500 不该让用户去测 /models');
+  assert.ok(!h.includes('Key 无效') && !h.includes('余额不足'), '仍带误导性配置提示');
+});
+
+t('500 且已重试时显示重试次数；502/503/504/529 同样按服务端故障处理', () => {
+  const h = H.aiErrorHint({ status: 500, error: 'HTTP 500', retried: 2 });
+  assert.ok(h.includes('已自动重试 2 次仍失败'));
+  [502, 503, 504, 529].forEach((s) => {
+    assert.ok(H.aiErrorHint({ status: s, error: 'HTTP ' + s }).includes('服务端 / 网关临时故障'),
+      s + ' 未归类为服务端故障');
+  });
+});
+
+t('401/403 指向 Key，402 指向余额，429 指向限流', () => {
+  assert.ok(H.aiErrorHint({ status: 401, error: '' }).includes('Key 无效'));
+  assert.ok(H.aiErrorHint({ status: 403, error: '' }).includes('没有权限'));
+  assert.ok(H.aiErrorHint({ status: 402, error: '' }).includes('余额不足'));
+  assert.ok(H.aiErrorHint({ status: 429, error: '' }).includes('频率超限'));
+});
+
+t('400/404/422 才提示核对模型名，且给出当前正确的 deepseek-flash', () => {
+  [400, 404, 422].forEach((s) => {
+    const h = H.aiErrorHint({ status: s, error: 'model not found' });
+    assert.ok(h.includes('模型名'), s + ' 未提示模型名');
+    assert.ok(h.includes('deepseek-flash'), s + ' 未给出当前模型名');
+  });
+});
+
+t('无状态码的超时 / 网络异常走代理分支；未知错误回到通用兜底', () => {
+  assert.ok(H.aiErrorHint({ error: '请求 30 秒无响应（超时）——多为网络或代理不通' }).includes('网络或代理不通'));
+  assert.ok(H.aiErrorHint({ error: 'Failed to fetch' }).includes('网络或代理不通'));
+  assert.ok(H.aiErrorHint({ error: '未知' }).includes('测试连接'));
+  assert.ok(!H.aiErrorHint({ error: '未知' }).includes('服务端'), '未知错误不该武断归因为服务端');
+});
+
+t('前端判定与后台重试状态码集合完全一致', () => {
+  [500, 502, 503, 504, 529].forEach((s) => assert.ok(H.isAiServerError(s), s + ' 应可重试'));
+  [0, 400, 401, 402, 404, 422, 429].forEach((s) => assert.ok(!H.isAiServerError(s), s + ' 不该重试'));
+  assert.deepStrictEqual(
+    [500, 502, 503, 504, 529].filter((s) => H.isAiServerError(s)),
+    [500, 502, 503, 504, 529]);
+});
+
+console.log('\n[2] 后台重试策略（真实执行 callLLM）');
+
+t('isRetryableStatus 判定与上限：只对 5xx 重试，最多额外 2 次', () => {
+  const m = makeLLM([err500]);
+  [500, 502, 503, 504, 529].forEach((s) => assert.strictEqual(m.api.isRetryableStatus(s), true));
+  [0, 400, 401, 402, 404, 422, 429, 200].forEach((s) => assert.strictEqual(m.api.isRetryableStatus(s), false));
+  assert.strictEqual(m.api.AI_RETRY_MAX, 2);
+  assert.strictEqual(m.api.DEFAULT_MODEL, 'deepseek-flash');
+});
+
+t('持续 500：共请求 3 次后抛出，error 带 status 与 retried=2，保留 request_id', async () => {
+  const m = makeLLM([err500]);
+  let e = null;
+  try { await m.api.callLLM(P); } catch (err) { e = err; }
+  assert.ok(e, '应当抛出错误');
+  assert.strictEqual(m.calls(), 3, '应为 1 次原始请求 + 2 次重试');
+  assert.strictEqual(e.status, 500);
+  assert.strictEqual(e.retried, 2);
+  assert.ok(String(e.message).includes('request_id'), '错误信息应保留 request_id');
+});
+
+t('前两次 500、第三次成功：返回模型文本且去掉首尾空白', async () => {
+  const m = makeLLM([err500, err500, { ok: true, status: 200, body: okBody }]);
+  const text = await m.api.callLLM(P);
+  assert.strictEqual(text, '一条回复');
+  assert.strictEqual(m.calls(), 3);
+});
+
+t('401 / 网络异常不重试，避免把客户端错误反复打给服务端', async () => {
+  const a = makeLLM([{ status: 401, body: '{"error":"invalid key"}' }]);
+  let ea = null;
+  try { await a.api.callLLM(P); } catch (err) { ea = err; }
+  assert.strictEqual(a.calls(), 1, '401 不应重试');
+  assert.strictEqual(ea.status, 401);
+
+  const b = makeLLM([{ throw: 'Failed to fetch' }]);
+  let eb = null;
+  try { await b.api.callLLM(P); } catch (err) { eb = err; }
+  assert.strictEqual(b.calls(), 1, '网络异常不应重试');
+  assert.ok(!eb.status, '网络异常没有 HTTP status');
+});
+
+t('400 且响应提到 model 时仍走旧模型名降级，逻辑没被重试改造挤掉', async () => {
+  const m = makeLLM(
+    [{ status: 400, body: '{"error":{"message":"Model Not Found"}}' }, { ok: true, status: 200, body: okBody }],
+    { model: 'deepseek-chat' });
+  const text = await m.api.callLLM(P);
+  assert.strictEqual(text, '一条回复');
+  assert.strictEqual(m.calls(), 2, '应降级到 deepseek-flash 再请求一次');
+  assert.ok(llmBlock.includes('isDS && modelErr && model !== DEFAULT_MODEL'), '降级守卫被改坏');
+});
+
+t('请求体仍是官方合规参数，未因排错改动主链路', () => {
+  assert.ok(llmBlock.includes('thinking = { type: \'disabled\' }') || llmBlock.includes("thinking: { type: 'disabled' }"),
+    '缺 thinking disabled');
+  assert.ok(llmBlock.includes('max_tokens: p.maxTokens || 400') && llmBlock.includes('temperature = 0.9'));
+  assert.ok(llmBlock.includes("'/chat/completions'"), '接口路径被改');
+});
+
+console.log('\n[3] 消息协议 / 调用点 / 文档');
+
+t('后台回传 status 与 retried；两处失败展示点都改用 aiErrorHint', () => {
+  assert.ok(bg.includes('status: (e && e.status) || 0'), '缺 status 回传');
+  assert.ok(bg.includes('retried: (e && e.retried) || 0'), '缺 retried 回传');
+  assert.ok(content.includes("res.error + '\\n\\n' + aiErrorHint(res)"), 'AI 回复卡片未用分类提示');
+  assert.ok(content.includes("res.error + '\\n' + aiErrorHint(res)"), 'AI 工具 helper 未用分类提示');
+  assert.ok(!content.includes('常见原因：Key 无效 / 余额不足'), '旧误导文案仍有残留');
+});
+
+t('版本三处一致，README / 弹窗写明 v1.9.44 的错误码分类与重试', () => {
+  const v = manifest.version;
+  assert.ok(/^1\.9\.\d+$/.test(v), 'manifest 版本格式异常');
+  assert.ok(Number(v.split('.')[2]) >= 44, '版本不应回退到本轮之前');
+  assert.ok(popupJs.includes("'v" + v + "'"), 'CHANGELOG 缺当前版本条目');
+  assert.ok(README.includes('**当前版本 v' + v + '**'), 'README 版本行未同步');
+  assert.ok(README.includes('AI 报错提示（v1.9.44）'), 'README 缺本轮说明');
+  assert.ok(README.includes('自动退避重试最多 2 次'), 'README 缺重试说明');
+  assert.ok(README.includes('只校验 `/models`'), 'README 缺测试连接的适用范围提醒');
+});

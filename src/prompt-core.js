@@ -1,1 +1,115 @@
-LyogWOWKqeaJiyDigJTigJQgQUkg5o+Q56S66K+N5qih5p2/5bqT77yIdjEuOS4xNTDvvIkKKgoqIOavjeivreWMluaUueWGmSAvIOavjeivreWMluS7v+WGmSAvIOaWh+ahiOS8mOWMluWFseeUqOWQjOS4gOS7veaooeadv+ecn+a6kO+8mgoqIC0g6K+t5rCU6aKE6K6+77yI6Ieq54S2L+eKgOWIqS/lub3pu5gv5LiT5Lia77yJ77ya5q+N6K+t5YyW5qGj55qE6K+t5rCU77yM5LiO55So5oi36K+06K+d6aOO5qC85aSH5rOo5Y+g5YqgCiog77yI5aSH5rOo5LuN5piv5pyA6auY5LyY5YWI57qn77yM5Y+R6YCB5pe255SxIGNvbnRlbnQvYmFja2dyb3VuZCDpmYTkuIrvvInvvJsKKiAtIOWPkeaOqOWcuuaZr+mihOiuvu+8iOWcsOmBk+avjeivreaOqOaWhy/plb/mlocv6KeC54K55biWL+aXpeW4uOmaj+iusO+8ie+8muavjeivreWMluS4juaWh+ahiOS8mOWMluWFseeUqO+8jAoqIOWIh+aNouWcuuaZr+WNs+WIh+aNouaooeadv+aMh+S7pO+8mwoqIC0g6K6+572u6aG144CM5o+Q56S66K+N5Y+q6K+75Y+v6KeB44CN5bGV56S655qE5q2j5piv6L+Z6YeM5ou85Ye655qE5YWo5paH77yI5YWN6LS577yM5LiN6ZSBIFByb++8ie+8jAoqIOaJgOingeWNs+aJgOWPke+8jOS4jeWPpuWGmeS4gOS7veWxleekuuaWh+ahiOOAggoqIOe6r+WHveaVsOOAgeaXoCBET00g5L6d6LWW77yMdGVzdHMg5Y+v55u05o6lIHZtIOWIh+eJh+aJp+ihjOOAggoqLwooZnVuY3Rpb24gKCkgewondXNlIHN0cmljdCc7CnZhciBHID0gKHR5cGVvZiB3aW5kb3chPT0gJ3VuZGVmaW5lZCcgJiYgd2luZG93KSB8fCAodHlwZW9mIGdsb2JhbFRoaXMhPT0gJ3VuZGVmaW5lZCcgJiYgZ2xvYmFsVGhpcykgfHwgdGhpczsKaWYgKCFHLlhBTSkgRy5YQU0gPSB7fTsKaWYgKEcuWEFNLnByb21wdCkgcmV0dXJuOyAvLyDluYLnrYnvvJrlpJrkuKrohJrmnKznu4Tph43lpI3ms6jlhaXml7blj6rkv53nlZnnrKzkuIDku70KCnZhciBMQU5HX05BTUUgPSB7IGVuOiAnRW5nbGlzaCcsIGphOiAn5pel5pys6KqeJywga286ICftlZzqta3slrQnfTsKCnZhciBUT05FUyA9IFsnbmF0dXJhbCcsICdzaGFycCcsICdodW1vcicsICdwcm8nXTsKdmFyIFNDRU5FUyA9IFsnbmF0aXZlJywgJ2xvbmcnLCAnb3BpbmlvbicsICdkYWlseSddOwoKZnVuY3Rpb24gbm9ybVRvbmUodikgeyByZXR1cm4gVE9ORVMuaW5kZXhPZih2KSA+PSAwPyB2OiAnbmF0dXJhbCc7fQpmdW5jdGlvbiBub3JtU2NlbmUodikgeyByZXR1cm4gU0NFTkVTLmluZGV4T2YodikgPj0gMD8gdjogJ25hdGl2ZSc7fQoKLy8g6K+t5rCU5oyH5Luk77ya5Y+q5a6a6K+t5rCU6LWw5ZCR77yM5LiN6KaG55uW6aOO5qC85aSH5rOo77yI5aSH5rOo5Z2X5qCH5LqG5pyA6auY5LyY5YWI57qn77yM5o6S5Zyo5ZCO6Z2i77yJCmZ1bmN0aW9uIHRvbmVJbnN0cnVjdGlvbih0b25lKSB7CnN3aXRjaCAobm9ybVRvbmUodG9uZSkpIHsKY2FzZSAnc2hhcnAnOiByZXR1cm4gJ+ivreawlOeKgOWIqe+8muingueCuemynOaYjuOAgeWPpeWtkOefreS/g+acieWKm++8jOaVouS4i+WIpOaWre+8jOS4jee7leW8r+WtkOOAgeS4jeWuouWll++8jOS9huS4jeS6uui6q+aUu+WHu+OAgic7CmNhc2UgJ2h1bW9yJzogcmV0dXJuICfor63msJTlub3pu5jvvJrluKbkuIDngrnoh6rlmLLmiJbmnLrngbXnmoTosIPkvoPvvIzlg4/nnJ/kurrlj5HliqjmgIHml7bpobrmiYvmipbnmoTmnLrngbXvvIzkuI3opoHnoazlh5HmrrXlrZDjgIHkuI3opoHloIYgZW1vamnjgIInOwpjYXNlICdwcm8nOiByZXR1cm4gJ+ivreawlOS4k+S4mu+8muWFi+WItuOAgeWHhuehruOAgeeUqOivjeiusueptu+8jOWDj+ihjOS4mumHjOeahOS6uuWcqOWIhuS6q+WIpOaWre+8jOS4jeWPo+ivreWMluOAgeS4jeWNluW8hOacr+ivreOAgic7CmRlZmF1bHQ6IHJldHVybiAn6K+t5rCU6Ieq54S277ya5YOP55yf5Lq66ZqP5omL5Y+R55qE5Yqo5oCB77yM5Y+j6K+t5YyW44CB566A57uD77yM5LiN56uv552A44CB5LiN5YOP5YWs5ZGK5oiW5a6i5pyN5paH5qGI44CCJzsKfQp9CgovLyDlnLrmma/mjIfku6TvvJpraW5kPSduYXRpdmUn77yI5q+N6K+t5YyW5pS55YaZL+S7v+WGme+8iXwgJ29wdGltaXplJ++8iOaWh+ahiOS8mOWMlu+8iQpmdW5jdGlvbiBzY2VuZUluc3RydWN0aW9uKHNjZW5lLCBraW5kKSB7CnZhciBzYyA9IG5vcm1TY2VuZShzY2VuZSk7CmlmIChraW5kID09PSAnb3B0aW1pemUnKSB7CnN3aXRjaCAoc2MpIHsKY2FzZSAnbG9uZyc6IHJldHVybiAn5Y+R5o6o5Zy65pmv77ya6ZW/5paH44CC5L+d55WZ6ZW/5paH55qE5YiG5q615LiO5L+h5oGv5a+G5bqm77yM5LiN6KaB5by65Y6L5YiwIDI4MCDlrZfvvIzlj6/ku6XlsZXlvIDmiJDnu5PmnoTmuIXmpZrnmoTplb/mlofvvIjlvIDlpLTkuIDlj6XpkqnlrZAgKyDliIbmrrXlsZXlvIAgKyDnu5PlsL7kuIDlj6XmlLbmnZ/vvInjgIInOwpjYXNlICdvcGluaW9uJzogcmV0dXJuICflj5HmjqjlnLrmma/vvJrop4LngrnluJbjgILop4LngrnlhYjooYzvvJrnrKzkuIDlj6XlsLHmiorliKTmlq3kuq7lh7rmnaXvvIzlkI7pnaLlho3nu5nnkIbnlLHvvJvlkozlpIfpgInpg73opoHmnInmmI7noa7nq4vlnLrvvIzkuI3opoHkuKTovrnpg73kuI3lvpfnvarjgIInOwpjYXNlICdkYWlseSc6IHJldHVybiAn5Y+R5o6o5Zy65pmv77ya5pel5bi46ZqP6K6w44CC5L+d55WZ55Sf5rS75rCU5ZKM5YW35L2T57uG6IqC77yM5YOP6ZqP5omL6K6w55qE5LiA5Lu25bCP5LqL77yM5LiN6KaB5Y2H5Y2O5oiQ5aSn6YGT55CG77yM5LiN6KaB6JCl6ZSA6IWU44CCJzsKZGVmYXVsdDogcmV0dXJuICflj5HmjqjlnLrmma/vvJrlnLDpgZPmr43or63mjqjmlofjgILlg4/mr43or63ogIXpmo/miYvlj5HnmoTmjqjmlofvvJrlj6Por63jgIHnroDnu4PjgIHmnInlkbzlkLjmhJ/vvIzkuI3opoHnv7vor5HohZTlkozkuabpnaLohZTjgIInOwp9Cn0Kc3dpdGNoIChzYykgewpjYXNlICdsb25nJzogcmV0dXJuICflj5HmjqjlnLrmma/vvJrplb/mlofjgILlj6/ku6XlsZXlvIDmiJDnu5PmnoTmuIXmpZrnmoTplb/mlofvvJrlvIDlpLTkuIDlj6XpkqnlrZDmipPkvY/kurrvvIzliIbmrrXlsZXlvIDvvIjmrrXpl7TnqbrooYzvvInvvIznu5PlsL7kuIDlj6XmlLbmnZ/vvJvkuI3opoHkuLrkuoblh5Hplb/mlofms6jmsLTjgIInOwpjYXNlICdvcGluaW9uJzogcmV0dXJuICflj5HmjqjlnLrmma/vvJrop4LngrnluJbjgILop4LngrnlhYjooYzvvJrnrKzkuIDlj6XlsLHmiorliKTmlq3kuq7lh7rmnaXvvIzlkI7pnaLlho3nu5nnkIbnlLHvvJvnq4vlnLrmmI7noa7vvIzkuI3opoHkuKTovrnpg73kuI3lvpfnvarjgIInOwpjYXNlICdkYWlseSc6IHJldHVybiAn5Y+R5o6o5Zy65pmv77ya5pel5bi46ZqP6K6w44CC5L+d55WZ55Sf5rS75rCU5ZKM5YW35L2T57uG6IqC77yM5YOP6ZqP5omL6K6w55qE5LiA5Lu25bCP5LqL77yM5LiN6KaB5Y2H5Y2O5oiQ5aSn6YGT55CG77yM5LiN6KaB6JCl6ZSA6IWU44CCJzsKZGVmYXVsdDogcmV0dXJuICflj5HmjqjlnLrmma/vvJrlnLDpgZPmr43or63mjqjmlofjgILlg4/mr43or63ogIXpmo/miYvlj5HnmoTmjqjmlofvvJrlj6Por63jgIHnroDnu4PjgIHmnInlkbzlkLjmhJ/vvIzkuI3opoHnv7vor5HohZTlkozkuabpnaLohZTjgIInOwp9Cn0KCi8vIOivtOivnemjjuagvOWkh+azqOWdl++8iOS4jiBjb250ZW50LmpzIHN0eWxlTm90ZXMg5ZCM5LiA55yf5rqQ77ybYmFja2dyb3VuZCDmnInkuIDku73lhZzlupXlia/mnKzvvIkKdmFyIFNUWUxFX01BUksgPSAnJzsKZnVuY3Rpb24gc3R5bGVCbG9jayhub3RlcykgewppZiAoIW5vdGVzKSByZXR1cm4gJyc7CnJldHVybiAnXG5cbicgKyBTVFlMRV9NQVJLICsgJ1xu55So5oi355qE6K+06K+d6aOO5qC86K6+5a6a77yaJyArIG5vdGVzICsgJ1xuJyArCifov5nmmK/mnIDpq5jkvJjlhYjnuqfnuqbmnZ/vvIzovpPlh7rlv4XpobvmmI7mmL7kvZPnjrDvvJror63msJTjgIHlj6Xplb/jgIHnlKjor43kuaDmg6/pg73opoHot5/nnYDlroPotbDvvIzkuI3opoHovpPlh7rkuK3mgKfjgIHkuabpnaLljJbmiJblrqLmnI3ohZTnmoTpu5jorqTmlofmoYjjgIInICsKJ+iLpeiuvuWumuS4reWMheWQq+eyl+WPo+WBj+Wlve+8jOWFgeiuuOS9v+eUqOi9u+W6puWPo+ivreeyl+WPo+adpeihqOi+vuaDhee7qu+8jOS9huS4jeW+l+WHuueOsOi+semqguOAgeatp+inhuaIluS6uui6q+aUu+WHu+OAgicgKwon6Iul5LiO44CM5Y+q6L6T5Ye65YaF5a655pys6Lqr44CN562J5qC85byP6KaB5rGC5Yay56qB77yM5qC85byP6KaB5rGC5LuN5LyY5YWI44CCJzsKfQoKLyog5q+N6K+t5YyW57O757uf5o+Q56S66K+N44CCb3B0czogeyB0YXJnZXQsIHRvbmUsIHNjZW5lLCB2YXJpYW50LCBub3Rlc30KKiB2YXJpYW50PSdyZXdyaXRlJ++8iOm7mOiupO+8jOaUueWGmeiHquW3seeahOiNieeov++8iXwgJ2ltaXRhdGUn77yI5Lu/5YaZ5Yir5Lq655qE5o6o5paH77yaCiog5qih5Lu/6YCJ6aKYL+e7k+aehC/ooajovr7lr4bluqbvvIznlKjoh6rlt7HnmoTlj6PlkLvlhpnkuIDmnaHlhajmlrDnmoTmr43or63mjqjmlofvvInjgIIgKi8KZnVuY3Rpb24gbmF0aXZlU3lzdGVtKG9wdHMpIHsKb3B0cyA9IG9wdHMgfHwge307CnZhciBsYW5nTmFtZSA9IExBTkdfTkFNRVtvcHRzLnRhcmdldF0gfHwgJ0VuZ2xpc2gnOwp2YXIgaW1pdGF0ZSA9IG9wdHMudmFyaWFudCA9PT0gJ2ltaXRhdGUnOwp2YXIgaGVhZCA9IGltaXRhdGUKPyAn5L2g5piv5q+N6K+t5Li6JyArIGxhbmdOYW1lICsgJ+eahCBY77yIVHdpdHRlcu+8ieWIm+S9nOiAheOAgueUqOaIt+WPkeadpeS4gOadoeWIq+S6uueahOaOqOaWh++8jOivt+OAjOavjeivreWMluS7v+WGmeOAje+8muaooeS7v+Wug+eahOmAiemimOOAgee7k+aehOWSjOihqOi+vuWvhuW6pu+8jOeUqOS9oOiHquW3seeahOWPo+WQu+WGmeS4gOadoeWFqOaWsOeahOaOqOaWh++8jOebruagh+ivreiogO+8micgKyBsYW5nTmFtZSArICfjgIInICsKJ+S4jeaYr+e/u+ivkeWOn+aOqO+8jOS5n+S4jeaYr+WbnuWkjeWug++8muS/neeVmeWOn+aOqOeahOaguOW/g+S/oeaBr+eCue+8jOS9huWPpeW8j+WSjOS+i+WtkOW/hemhu+mHjeaWsOe7hOe7h++8jOS4jeimgemAkOWtl+WkjeWIu+WOn+WPpe+8m+S4jeimgea3u+WKoOWOn+aWh+ayoeacieeahOS6i+WunuOAgeaVsOWtl+aIlue7k+iuuuOAgicKOiAn5L2g5piv5q+N6K+t5Li6JyArIGxhbmdOYW1lICsgJ+eahCBY77yIVHdpdHRlcu+8ieWIm+S9nOiAheOAguaKiueUqOaIt+e7meWHuueahOiNieeov+aUueWGmeaIkOavjeivreiAheS8muWPkeeahOaOqOaWh++8jOebruagh+ivreiogO+8micgKyBsYW5nTmFtZSArICfjgIInICsKJ+i/meaYr+aUueWGmeS4jeaYr+ebtOivke+8mueUqOavjeivreiAheiHqueEtueahOihqOi+vuOAgeivreW6j+WSjOWPo+ivreS5oOaDr+mHjeWGme+8jOivu+i1t+adpeS4jeiDveaciee/u+ivkeiFlO+8mycgKwon5L2G5a6M5pW05L+d55WZ5Y6f5oSP44CB6K+t5rCU5ZKM56uL5Zy677yM5LiN5aKe5Yig6KeC54K544CB5LiN5re75Yqg5Y6f5paH5rKh5pyJ55qE5L+h5oGv44CCJzsKdmFyIHN5cyA9IGhlYWQgKwon5a6M5pW05L+d55WZ5Y6f5paH5Lit55qEIEDnlKjmiLflkI3jgIEj6K+d6aKY44CB6ZO+5o6l44CBZW1vamkg5ZKM5o2i6KGM57uT5p6E77ybJyArCihub3JtU2NlbmUob3B0cy5zY2VuZSkgPT09ICdsb25nJz8gJ+evh+W5heaMiemVv+aWh+WcuuaZr+WxleW8gO+8jOS4jeimgeehrOWOi+aIkOefreaOqOOAgic6ICfnr4fluYXkuI7ljp/mlofmjqXov5HvvIzkuI3opoHmianlhpnmiJDplb/mlofjgIInKSArCnRvbmVJbnN0cnVjdGlvbihvcHRzLnRvbmUpICsKc2NlbmVJbnN0cnVjdGlvbihvcHRzLnNjZW5lLCAnbmF0aXZlJykgKwon5Y+q6L6T5Ye65pS55YaZ57uT5p6c5pys6Lqr77ya5LiN6KaB6Kej6YeK44CB5LiN6KaB5Yqg5byV5Y+344CB5LiN6KaB5L+d55WZ5Y6f5paH44CB5LiN6KaB6L6T5Ye65Lu75L2V5qCH562+5oiW5oCd6ICD6L+H56iL44CCJzsKaWYgKG9wdHMubm90ZXMpIHN5cyArPSBzdHlsZUJsb2NrKG9wdHMubm90ZXMpOwpyZXR1cm4gc3lzOwp9CgovKiDmlofmoYjkvJjljJbns7vnu5/mj5DnpLror43jgIJvcHRzOiB7IHNjZW5lLCBub3Rlc33jgILlnLrmma/kuI7mr43or63ljJblhbHnlKjlkIzkuIDpooTorr7jgIIgKi8KZnVuY3Rpb24gb3B0aW1pemVTeXN0ZW0ob3B0cykgewpvcHRzID0gb3B0cyB8fCB7fTsKdmFyIGxvbmcgPSBub3JtU2NlbmUob3B0cy5zY2VuZSkgPT09ICdsb25nJzsKdmFyIHN5cyA9ICfkvaDmmK/otYTmt7HmjqjmlofmlofmoYjkvJjljJbluIjjgILnlKjmiLflj5HmnaXkuIDmnaHku5boh6rlt7Hlhpnlpb3nmoQgWO+8iOaOqOeJue+8ieWPkeW4luiNieeov++8jOivt+WujOaIkO+8mlxuJyArCictIOeUqCAyfjMg5p2h6KaB54K55oyH5Ye65Li76KaB6Zeu6aKY77yI6ZKp5a2Q5piv5ZCm5oqT5Lq644CB57uT5p6E44CB5Y+j6K+t5oSf44CB6ZW/5bqm77yJ77yM55u05o6l6K+06Zeu6aKY77yM5LiN5a6i5aWXXG4nICsKJy0g5Zyo5L+d55WZ5Y6f5oSP55qE5YmN5o+Q5LiL5pS55YaZ5oiQ5pu05oqT5Lq655qE54mI5pys77yMJyArIChsb25nPyAn5oyJ6ZW/5paH5bGV5byA44CB57uT5p6E5riF5qWaJzogJzI4MCDlrZfku6XlhoUnKSArICfvvIzlg4/nnJ/kurrpmo/miYvmiZPnmoTlj6Por61cbicgKwonLSDmjaLkuIDkuKrliIflhaXop5LluqbmiJbnu5PmnoTnmoTniYjmnKxcbicgKwonLSDmjaLkuIDnp43po47moLznmoTniYjmnKzvvIjmm7TnioDliKnmiJbmm7Tlub3pu5jvvIzpgInkuI7lhoXlrrnmm7TmkK3nmoTvvIlcbicgKwonLSDkuKXmoLzkvb/nlKjlm5vkuKrliIboioLmoIforrDvvIzoioLlhoXkuI3opoHlho3liqDlsI/moIfpopjmiJbnvJblj7dcbicgKwonLSDkuI3opoEgaGFzaHRhZyDloIbnoIzvvIzkuI3opoHop6Pph4rmlLnms5XvvIzkuI3opoHku7vkvZXliY3lkI7nvIBcbicgKwonLSAnICsgc2NlbmVJbnN0cnVjdGlvbihvcHRzLnNjZW5lLCAnb3B0aW1pemUnKTsKaWYgKG9wdHMubm90ZXMpIHN5cyArPSBzdHlsZUJsb2NrKG9wdHMubm90ZXMpOwpyZXR1cm4gc3lzOwp9CgpHLlhBTS5wcm9tcHQgPSB7ClRPTkVTOiBUT05FUywKU0NFTkVTOiBTQ0VORVMsCm5vcm1Ub25lOiBub3JtVG9uZSwKbm9ybVNjZW5lOiBub3JtU2NlbmUsCnRvbmVJbnN0cnVjdGlvbjogdG9uZUluc3RydWN0aW9uLApzY2VuZUluc3RydWN0aW9uOiBzY2VuZUluc3RydWN0aW9uLApzdHlsZUJsb2NrOiBzdHlsZUJsb2NrLApuYXRpdmVTeXN0ZW06IG5hdGl2ZVN5c3RlbSwKb3B0aW1pemVTeXN0ZW06IG9wdGltaXplU3lzdGVtCn07Cn0pKCk7Cg==
+/* X助手 —— AI 提示词模板库（v1.9.150）
+*
+* 母语化改写 / 母语化仿写 / 文案优化共用同一份模板真源：
+* - 语气预设（自然/犀利/幽默/专业）：母语化档的语气，与用户说话风格备注叠加
+* （备注仍是最高优先级，发送时由 content/background 附上）；
+* - 发推场景预设（地道母语推文/长文/观点帖/日常随记）：母语化与文案优化共用，
+* 切换场景即切换模板指令；
+* - 设置页「提示词只读可见」展示的正是这里拼出的全文（免费，不锁 Pro），
+* 所见即所发，不另写一份展示文案。
+* 纯函数、无 DOM 依赖，tests 可直接 vm 切片执行。
+*/
+(function () {
+'use strict';
+var G = (typeof window!== 'undefined' && window) || (typeof globalThis!== 'undefined' && globalThis) || this;
+if (!G.XAM) G.XAM = {};
+if (G.XAM.prompt) return; // 幂等：多个脚本组重复注入时只保留第一份
+
+var LANG_NAME = { en: 'English', ja: '日本語', ko: '한국어'};
+
+var TONES = ['natural', 'sharp', 'humor', 'pro'];
+var SCENES = ['native', 'long', 'opinion', 'daily'];
+
+function normTone(v) { return TONES.indexOf(v) >= 0? v: 'natural';}
+function normScene(v) { return SCENES.indexOf(v) >= 0? v: 'native';}
+
+// 语气指令：只定语气走向，不覆盖风格备注（备注块标了最高优先级，排在后面）
+function toneInstruction(tone) {
+switch (normTone(tone)) {
+case 'sharp': return '语气犀利：观点鲜明、句子短促有力，敢下判断，不绕弯子、不客套，但不人身攻击。';
+case 'humor': return '语气幽默：带一点自嘲或机灵的调侃，像真人发动态时顺手抖的机灵，不要硬凑段子、不要堆 emoji。';
+case 'pro': return '语气专业：克制、准确、用词讲究，像行业里的人在分享判断，不口语化、不卖弄术语。';
+default: return '语气自然：像真人随手发的动态，口语化、简练，不端着、不像公告或客服文案。';
+}
+}
+
+// 场景指令：kind='native'（母语化改写/仿写）| 'optimize'（文案优化）
+function sceneInstruction(scene, kind) {
+var sc = normScene(scene);
+if (kind === 'optimize') {
+switch (sc) {
+case 'long': return '发推场景：长文。保留长文的分段与信息密度，不要强压到 280 字，可以展开成结构清楚的长文（开头一句钩子 + 分段展开 + 结尾一句收束）。';
+case 'opinion': return '发推场景：观点帖。观点先行：第一句就把判断亮出来，后面再给理由；和备选都要有明确立场，不要两边都不得罪。';
+case 'daily': return '发推场景：日常随记。保留生活气和具体细节，像随手记的一件小事，不要升华成大道理，不要营销腔。';
+default: return '发推场景：地道母语推文。像母语者随手发的推文：口语、简练、有呼吸感，不要翻译腔和书面腔。';
+}
+}
+switch (sc) {
+case 'long': return '发推场景：长文。可以展开成结构清楚的长文：开头一句钩子抓住人，分段展开（段间空行），结尾一句收束；不要为了凑长文注水。';
+case 'opinion': return '发推场景：观点帖。观点先行：第一句就把判断亮出来，后面再给理由；立场明确，不要两边都不得罪。';
+case 'daily': return '发推场景：日常随记。保留生活气和具体细节，像随手记的一件小事，不要升华成大道理，不要营销腔。';
+default: return '发推场景：地道母语推文。像母语者随手发的推文：口语、简练、有呼吸感，不要翻译腔和书面腔。';
+}
+}
+
+// 说话风格备注块（与 content.js styleNotes 同一真源；background 有一份兜底副本）
+var STYLE_MARK = '';
+function styleBlock(notes) {
+if (!notes) return '';
+return '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + notes + '\n' +
+'这是最高优先级约束，输出必须明显体现：语气、句长、用词习惯都要跟着它走，不要输出中性、书面化或客服腔的默认文案。' +
+'若设定中包含粗口偏好，允许使用轻度口语粗口来表达情绪，但不得出现辱骂、歧视或人身攻击。' +
+'若与「只输出内容本身」等格式要求冲突，格式要求仍优先。';
+}
+
+/* 母语化系统提示词。opts: { target, tone, scene, variant, notes}
+* variant='rewrite'（默认，改写自己的草稿）| 'imitate'（仿写别人的推文：
+* 模仿选题/结构/表达密度，用自己的口吻写一条全新的母语推文）。 */
+function nativeSystem(opts) {
+opts = opts || {};
+var langName = LANG_NAME[opts.target] || 'English';
+var imitate = opts.variant === 'imitate';
+var head = imitate
+? '你是母语为' + langName + '的 X（Twitter）创作者。用户发来一条别人的推文，请「母语化仿写」：模仿它的选题、结构和表达密度，用你自己的口吻写一条全新的推文，目标语言：' + langName + '。' +
+'不是翻译原推，也不是回复它：保留原推的核心信息点，但句式和例子必须重新组织，不要逐字复刻原句；不要添加原文没有的事实、数字或结论。'
+: '你是母语为' + langName + '的 X（Twitter）创作者。把用户给出的草稿改写成母语者会发的推文，目标语言：' + langName + '。' +
+'这是改写不是直译：用母语者自然的表达、语序和口语习惯重写，读起来不能有翻译腔；' +
+'但完整保留原意、语气和立场，不增删观点、不添加原文没有的信息。';
+var sys = head +
+'完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构；' +
+(normScene(opts.scene) === 'long'? '篇幅按长文场景展开，不要硬压成短推。': '篇幅与原文接近，不要扩写成长文。') +
+toneInstruction(opts.tone) +
+sceneInstruction(opts.scene, 'native') +
+'只输出改写结果本身：不要解释、不要加引号、不要保留原文、不要输出任何标签或思考过程。';
+if (opts.notes) sys += styleBlock(opts.notes);
+return sys;
+}
+
+/* 文案优化系统提示词。opts: { scene, notes}。场景与母语化共用同一预设。 */
+function optimizeSystem(opts) {
+opts = opts || {};
+var long = normScene(opts.scene) === 'long';
+var sys = '你是资深推文文案优化师。用户发来一条他自己写好的 X（推特）发帖草稿，请完成：\n' +
+'- 用 2~3 条要点指出主要问题（钩子是否抓人、结构、口语感、长度），直接说问题，不客套\n' +
+'- 在保留原意的前提下改写成更抓人的版本，' + (long? '按长文展开、结构清楚': '280 字以内') + '，像真人随手打的口语\n' +
+'- 换一个切入角度或结构的版本\n' +
+'- 换一种风格的版本（更犀利或更幽默，选与内容更搭的）\n' +
+'- 严格使用四个分节标记，节内不要再加小标题或编号\n' +
+'- 不要 hashtag 堆砌，不要解释改法，不要任何前后缀\n' +
+'- ' + sceneInstruction(opts.scene, 'optimize');
+if (opts.notes) sys += styleBlock(opts.notes);
+return sys;
+}
+
+G.XAM.prompt = {
+TONES: TONES,
+SCENES: SCENES,
+normTone: normTone,
+normScene: normScene,
+toneInstruction: toneInstruction,
+sceneInstruction: sceneInstruction,
+styleBlock: styleBlock,
+nativeSystem: nativeSystem,
+optimizeSystem: optimizeSystem
+};
+})();

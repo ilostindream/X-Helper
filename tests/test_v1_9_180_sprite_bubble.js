@@ -1,1 +1,67 @@
-LyogdjEuOS4xODAg5Zue5b2S77ya5Y6f5Yqo5Zu+5omL5Yq/5a+56b2QICsg5pu/5oiR5YaZ5rCU5rOh5YyWICovCid1c2Ugc3RyaWN0JzsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4Jyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IHQgPSAobmFtZSwgZm4pID0+IHsgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9IGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDigJQgJyArIGUubWVzc2FnZSk7IH0gfTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwoKdCgn54mI5pys5LiN5L2O5LqOIDEuOS4xODAnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKE51bWJlcihTdHJpbmcobWYudmVyc2lvbikuc3BsaXQoJy4nKS5wb3AoKSkgPj0gMTgwLCAnbWFuaWZlc3QgJyArIG1mLnZlcnNpb24pOwp9KTsKCnQoJ+Wwj+eyvueBteWKqOS9nOWvuem9kOWOnyBBUE5H77ya5Y+z5omL5oub5omL44CB5bem5omL5pGH56yUJywgKCkgPT4gewogIGNvbnN0IHN2ZyA9IHJlYWQoJ3NyYy9hc3NldHMvYWktd2l6YXJkLnN2ZycpOwogIGFzc2VydC5vayhmcy5zdGF0U3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYy9hc3NldHMvYWktd2l6YXJkLnN2ZycpKS5zaXplIDwgMjAwMDApOwogIGFzc2VydC5vayhzdmcuaW5jbHVkZXMoJ2NsYXNzPSJhcm0td2F2ZSInKSwgJ+WPs+aJi+aLm+aJi+e7hCcpOwogIGFzc2VydC5vayhzdmcuaW5jbHVkZXMoJ2NsYXNzPSJhcm0tcGVuIicpLCAn5bem5omL5o+h56yU57uEJyk7CiAgYXNzZXJ0Lm9rKHN2Zy5pbmNsdWRlcygnY2xhc3M9IndhbmQiJyksICfnrJTlr7nosaEnKTsKICBhc3NlcnQub2soc3ZnLmluY2x1ZGVzKCdhbmltYXRpb246eHdXYXZlUiAyLjhzJyksICflj7PmiYvov57nu63mi5vmiYvoioLlpY8nKTsKICBhc3NlcnQub2soc3ZnLmluY2x1ZGVzKCdhbmltYXRpb246eHdXYW5kIC45cycpLCAn56yU5bCW5b+r6YCf5pGH5Yqo6IqC5aWPJyk7CiAgYXNzZXJ0Lm9rKHN2Zy5pbmNsdWRlcygndHJhbnNmb3JtLW9yaWdpbjozN3B4IDc4cHgnKSwgJ+WPs+aJi+iCqemDqOi9tOW/gycpOwogIGFzc2VydC5vayhzdmcuaW5jbHVkZXMoJ3RyYW5zZm9ybS1vcmlnaW46MTA0cHggNzBweCcpLCAn56yU5bCW5o+h5oyB6L205b+DJyk7CiAgYXNzZXJ0Lm9rKHN2Zy5pbmNsdWRlcygnQG1lZGlhIChwcmVmZXJzLXJlZHVjZWQtbW90aW9uOnJlZHVjZSknKSwgJ+WwiumHjeWHj+WwkeWKqOaAgeaViOaenCcpOwogIGFzc2VydC5vayhzdmcuaW5jbHVkZXMoJy5hcm0td2F2ZSwuYXJtLXBlbiwud2FuZCcpLCAn5paw5omL6YOo5Yqo55S75Lmf6KKr5YeP5bCR5Yqo5oCB5pWI5p6c6KaG55uWJyk7Cn0pOwoKdCgn5pS255uK6KGM5LiN5YaN5Zu65a6aICvmm7/miJHlhpnvvIzmlLnkuLrnsr7ngbXmsJTms6EnLCAoKSA9PiB7CiAgY29uc3QganMgPSByZWFkKCdzcmMvd29ya2JlbmNoLmpzJyk7CiAgYXNzZXJ0Lm9rKCFqcy5pbmNsdWRlcygnY2xhc3M9Inh3Yi13cml0ZS1pbmxpbmUiJyksICflm7rlrprmjInpkq7lt7Lnp7vpmaQnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2lkPSJ4d2JCdWJibGUiJyksICfmsJTms6HoioLngrknKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2RhdGEtYWN0PSJzcHJpdGUiJyksICfnsr7ngbXlhaXlj6MnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2RhdGEtYWN0PSJidWJibGUiJyksICfmsJTms6HlhaXlj6MnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2Z1bmN0aW9uIGJ1YmJsZUlkZWFzKCknKSwgJ+i9ruaNouaWh+ahiCcpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnZnVuY3Rpb24gdGlja0J1YmJsZSgpJyksICflrprml7blvLnlh7onKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ3NldEludGVydmFsKHRpY2tCdWJibGUsIDEwMDApJyksICfmsJTms6HorqHml7blmagnKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ2Z1bmN0aW9uIG9wZW5CdWJibGUoc291cmNlRWwpJyksICfngrnlh7vmsJTms6HluKbmj5DnpLrmiZPlvIDlhpnkvZzlj7AnKTsKfSk7Cgp0KCfnsr7ngbXmlL7lpKfkuJTljrvmjonlnIblvaLlupXmoYYnLCAoKSA9PiB7CiAgY29uc3QgY3NzID0gcmVhZCgnc3JjL3dvcmtiZW5jaC5jc3MnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueHdiLXNwcml0ZS1pbmxpbmV7d2lkdGg6NTJweDtoZWlnaHQ6NTJweCcpLCAn5bC65a+45pS+5aSn5YiwIDUycHgnKTsKICBhc3NlcnQub2soL1wueHdiLXNwcml0ZS1pbmxpbmVce1tefV0qYmFja2dyb3VuZDp0cmFuc3BhcmVudC8udGVzdChjc3MpLCAn5peg5bqV6Imy5ZyG5qGGJyk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnLnh3Yi1zY3JpYmUtYnViYmxlLmlzLW9uJyksICfmsJTms6HmmL7npLrmgIEnKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdyaWdodDo1MHB4O3RvcDotMTRweCcpLCAn5rCU5rOh6ZSa5Zyo57K+54G15peBJyk7Cn0pOwoKdCgn5LiJ6K+t6LWE5paZ5LiO5pu05paw6K+05piO5ZCM5q2lJywgKCkgPT4gewogIGNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7CiAgY29uc3QgcG9wdXAgPSByZWFkKCdzcmMvcG9wdXAuanMnKTsKICBhc3NlcnQub2socG9wdXAuaW5jbHVkZXMoIid2MS45LjE4MCciKSk7CiAgYXNzZXJ0Lm9rKHBvcHVwLmluY2x1ZGVzKCfCtyDlsI/nsr7ngbXmjInljp/liqjlm77mlLnmiJDlj7PmiYvmi5vmiYvjgIHlt6bmiYvmkYfnrJQnKSk7CiAgYXNzZXJ0Lm9rKHBvcHVwLmluY2x1ZGVzKCfCtyDmm7/miJHlhpnmlLnkuLrnsr7ngbXmsJTms6HvvIzmlofmoYjova7mjaLkuI3luLjpqbsnKSk7CiAgZm9yIChjb25zdCBrIG9mIFsKICAgICflhpnmnaHng63ngrnnn63or4TvvJ8nLCAn57uZ5pWw5o2u6LW35Liq5qCH6aKY77yfJywgJ+a2puiJsuS4gOWPpeW8gOWcuueZve+8nycsICfmjaLkuKrlj6PlkLvor5Xor5XvvJ8nLAogICAgJ+WAn+S4gOS4quW9k+WJjeeDreeCue+8jOWGmeS4gOadoeefreivhOaOqOaWhycsICfnu5nov5nnu4TliJvkvZzmlbDmja7otbfkuIDkuKrlkLjlvJXkurrnmoTmoIfpopgnLAogICAgJ+W4ruaIkea2puiJsuS4gOWPpemAguWQiOWPkeWcqCBYIOS4iueahOW8gOWcuueZvScsICfnlKjmm7Tovbvmnb7nmoTlj6PlkLvvvIzluK7miJHlhpnkuIDnr4fmlrDmjqjmlocnCiAgXSkgewogICAgYXNzZXJ0Lm9rKGkxOG4uaW5jbHVkZXMoJyInICsgayArICciOicpLCBrKTsKICB9Cn0pOwoKY29uc29sZS5sb2coJ1xuJyArIHBhc3MgKyAnIHBhc3NlZCwgJyArIGZhaWwgKyAnIGZhaWxlZCcpOwppZiAoZmFpbCkgcHJvY2Vzcy5leGl0KDEpOwo=
+/* v1.9.180 回归：原动图手势对齐 + 替我写气泡化 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
+
+const mf = JSON.parse(read('manifest.json'));
+
+t('版本不低于 1.9.180', () => {
+  assert.ok(Number(String(mf.version).split('.').pop()) >= 180, 'manifest ' + mf.version);
+});
+
+t('小精灵动作对齐原 APNG：右手招手、左手摇笔', () => {
+  const svg = read('src/assets/ai-wizard.svg');
+  assert.ok(fs.statSync(path.join(ROOT, 'src/assets/ai-wizard.svg')).size < 20000);
+  assert.ok(svg.includes('class="arm-wave"'), '右手招手组');
+  assert.ok(svg.includes('class="arm-pen"'), '左手握笔组');
+  assert.ok(svg.includes('class="wand"'), '笔对象');
+  assert.ok(svg.includes('animation:xwWaveR 2.8s'), '右手连续招手节奏');
+  assert.ok(svg.includes('animation:xwWand .9s'), '笔尖快速摇动节奏');
+  assert.ok(svg.includes('transform-origin:37px 78px'), '右手肩部轴心');
+  assert.ok(svg.includes('transform-origin:104px 70px'), '笔尖握持轴心');
+  assert.ok(svg.includes('@media (prefers-reduced-motion:reduce)'), '尊重减少动态效果');
+  assert.ok(svg.includes('.arm-wave,.arm-pen,.wand'), '新手部动画也被减少动态效果覆盖');
+});
+
+t('收益行不再固定 +替我写，改为精灵气泡', () => {
+  const js = read('src/workbench.js');
+  assert.ok(!js.includes('class="xwb-write-inline"'), '固定按钮已移除');
+  assert.ok(js.includes('id="xwbBubble"'), '气泡节点');
+  assert.ok(js.includes('data-act="sprite"'), '精灵入口');
+  assert.ok(js.includes('data-act="bubble"'), '气泡入口');
+  assert.ok(js.includes('function bubbleIdeas()'), '轮换文案');
+  assert.ok(js.includes('function tickBubble()'), '定时弹出');
+  assert.ok(js.includes('setInterval(tickBubble, 1000)'), '气泡计时器');
+  assert.ok(js.includes('function openBubble(sourceEl)'), '点击气泡带提示打开写作台');
+});
+
+t('精灵放大且去掉圆形底框', () => {
+  const css = read('src/workbench.css');
+  assert.ok(css.includes('.xwb-sprite-inline{width:52px;height:52px'), '尺寸放大到 52px');
+  assert.ok(/\.xwb-sprite-inline\{[^}]*background:transparent/.test(css), '无底色圆框');
+  assert.ok(css.includes('.xwb-scribe-bubble.is-on'), '气泡显示态');
+  assert.ok(css.includes('right:50px;top:-14px'), '气泡锚在精灵旁');
+});
+
+t('三语资料与更新说明同步', () => {
+  const i18n = read('src/i18n-core.js');
+  const popup = read('src/popup.js');
+  assert.ok(popup.includes("'v1.9.180'"));
+  assert.ok(popup.includes('· 小精灵按原动图改成右手招手、左手摇笔'));
+  assert.ok(popup.includes('· 替我写改为精灵气泡，文案轮换不常驻'));
+  for (const k of [
+    '写条热点短评？', '给数据起个标题？', '润色一句开场白？', '换个口吻试试？',
+    '借一个当前热点，写一条短评推文', '给这组创作数据起一个吸引人的标题',
+    '帮我润色一句适合发在 X 上的开场白', '用更轻松的口吻，帮我写一篇新推文'
+  ]) {
+    assert.ok(i18n.includes('"' + k + '":'), k);
+  }
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+if (fail) process.exit(1);

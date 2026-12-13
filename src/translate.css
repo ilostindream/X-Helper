@@ -1,1 +1,70 @@
-LyogWOWKqeaJiyDigJTigJQg5o6o5paH5YaF6IGU57+76K+R5qC35byP77yIdjEuOS41Nu+8iQogKiDnlKjljYrpgI/mmI7ok53lupUgKyBjb2xvcjogaW5oZXJpdO+8jOa1heiJsiAvIOa3seiJsuS4u+mimOS4i+mDveWPr+ivu++8jOS4jeS+nei1liBYIOeahCBDU1Mg5Y+Y6YeP5ZCN44CCCiAqLwoueGFtLXRyLXdyYXAgeyBtYXJnaW46IDJweCAwIDZweDsgfQoKLnhhbS10ci1idG4gewogIGRpc3BsYXk6IGlubGluZS1mbGV4OwogIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgZ2FwOiA0cHg7CiAgbWFyZ2luOiAycHggMCAwOwogIHBhZGRpbmc6IDJweCA5cHg7CiAgYm9yZGVyOiAxcHggc29saWQgcmdiYSgxMTMsIDExOCwgMTIzLCAuMzUpOwogIGJvcmRlci1yYWRpdXM6IDk5OTlweDsKICBiYWNrZ3JvdW5kOiB0cmFuc3BhcmVudDsKICBjb2xvcjogcmdiKDExMywgMTE4LCAxMjMpOwogIGZvbnQ6IDEycHgvMS42IC1hcHBsZS1zeXN0ZW0sIEJsaW5rTWFjU3lzdGVtRm9udCwgIlBpbmdGYW5nIFNDIiwgIk1pY3Jvc29mdCBZYUhlaSIsIHNhbnMtc2VyaWY7CiAgY3Vyc29yOiBwb2ludGVyOwogIHVzZXItc2VsZWN0OiBub25lOwogIC13ZWJraXQtdGFwLWhpZ2hsaWdodC1jb2xvcjogdHJhbnNwYXJlbnQ7CiAgdHJhbnNpdGlvbjogY29sb3IgLjE1cywgYm9yZGVyLWNvbG9yIC4xNXMsIGJhY2tncm91bmQgLjE1czsKfQoueGFtLXRyLWJ0bjpob3ZlciB7CiAgY29sb3I6IHJnYigyOSwgMTU1LCAyNDApOwogIGJvcmRlci1jb2xvcjogcmdiYSgyOSwgMTU1LCAyNDAsIC40NSk7CiAgYmFja2dyb3VuZDogcmdiYSgyOSwgMTU1LCAyNDAsIC4wOCk7Cn0KLnhhbS10ci1idG46ZGlzYWJsZWQgeyBvcGFjaXR5OiAuNjsgY3Vyc29yOiBkZWZhdWx0OyB9CgoueGFtLXRyLWJvZHkgewogIG1hcmdpbi10b3A6IDZweDsKICBwYWRkaW5nOiA4cHggMTFweDsKICBib3JkZXItbGVmdDogM3B4IHNvbGlkIHJnYmEoMjksIDE1NSwgMjQwLCAuNik7CiAgYm9yZGVyLXJhZGl1czogNnB4OwogIGJhY2tncm91bmQ6IHJnYmEoMjksIDE1NSwgMjQwLCAuMDcpOwogIGNvbG9yOiBpbmhlcml0OwogIGZvbnQ6IDE1cHgvMS41NSAtYXBwbGUtc3lzdGVtLCBCbGlua01hY1N5c3RlbUZvbnQsICJQaW5nRmFuZyBTQyIsICJNaWNyb3NvZnQgWWFIZWkiLCBzYW5zLXNlcmlmOwogIHdoaXRlLXNwYWNlOiBwcmUtd3JhcDsKICB3b3JkLWJyZWFrOiBicmVhay13b3JkOwp9CgoueGFtLXRyLXRleHQgeyBjb2xvcjogaW5oZXJpdDsgfQoKLnhhbS10ci1tZXRhIHsKICBkaXNwbGF5OiBmbGV4OwogIGZsZXgtd3JhcDogd3JhcDsKICBhbGlnbi1pdGVtczogY2VudGVyOwogIGdhcDogMTBweDsKICBtYXJnaW4tdG9wOiA2cHg7CiAgZm9udC1zaXplOiAxMnB4OwogIGNvbG9yOiByZ2IoMTEzLCAxMTgsIDEyMyk7Cn0KLnhhbS10ci1ieSB7IG1hcmdpbi1yaWdodDogYXV0bzsgfQoKLnhhbS10ci1vcCB7CiAgYm9yZGVyOiBub25lOwogIGJhY2tncm91bmQ6IG5vbmU7CiAgcGFkZGluZzogMDsKICBjb2xvcjogcmdiKDI5LCAxNTUsIDI0MCk7CiAgZm9udC1zaXplOiAxMnB4OwogIGZvbnQtZmFtaWx5OiBpbmhlcml0OwogIGN1cnNvcjogcG9pbnRlcjsKfQoueGFtLXRyLW9wOmhvdmVyIHsgdGV4dC1kZWNvcmF0aW9uOiB1bmRlcmxpbmU7IH0KCi54YW0tdHItbm90ZSB7CiAgbWFyZ2luLXRvcDogNHB4OwogIGZvbnQtc2l6ZTogMTJweDsKICBsaW5lLWhlaWdodDogMS41OwogIGNvbG9yOiByZ2IoMjQ0LCAzMywgNDYpOwp9Cg==
+/* X助手 —— 推文内联翻译样式（v1.9.56）
+ * 用半透明蓝底 + color: inherit，浅色 / 深色主题下都可读，不依赖 X 的 CSS 变量名。
+ */
+.xam-tr-wrap { margin: 2px 0 6px; }
+
+.xam-tr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 2px 9px;
+  border: 1px solid rgba(113, 118, 123, .35);
+  border-radius: 9999px;
+  background: transparent;
+  color: rgb(113, 118, 123);
+  font: 12px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.xam-tr-btn:hover {
+  color: rgb(29, 155, 240);
+  border-color: rgba(29, 155, 240, .45);
+  background: rgba(29, 155, 240, .08);
+}
+.xam-tr-btn:disabled { opacity: .6; cursor: default; }
+
+.xam-tr-body {
+  margin-top: 6px;
+  padding: 8px 11px;
+  border-left: 3px solid rgba(29, 155, 240, .6);
+  border-radius: 6px;
+  background: rgba(29, 155, 240, .07);
+  color: inherit;
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.xam-tr-text { color: inherit; }
+
+.xam-tr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgb(113, 118, 123);
+}
+.xam-tr-by { margin-right: auto; }
+
+.xam-tr-op {
+  border: none;
+  background: none;
+  padding: 0;
+  color: rgb(29, 155, 240);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.xam-tr-op:hover { text-decoration: underline; }
+
+.xam-tr-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(244, 33, 46);
+}

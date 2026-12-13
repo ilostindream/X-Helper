@@ -1,1 +1,192 @@
-Lyog5pud5YWJ5piO57uGIMK3IOe6r+iuoeeul+Wxgu+8iOWOn+WIm+WunueOsO+8jOWPguiAg+eJiOW4g+WxgOaAnei3r++8jOS4jeeFp+aKhOa6kOegge+8iQogKgogKiDlj6rlgZrml6AgRE9N44CB5peg572R57uc44CB5peg5a2Y5YKo55qE57qv5Ye95pWw44CC6L6T5YWl5piv6KKr5Yqo5ZCM5q2l5Yiw5pys5py655qE5pys5Lq65o6o5paH5b2S5qGj5LiO5q+P5pel5byA55uY5b+r54Wn77yMCiAqIOi+k+WHuuS7iuaXpSAvIOi/kSA3IOWkqeeahOW9kuWboOaYjue7huOAguaVsOaNruS4jei2s+aXtue7meepuuaVsOe7hOS4jiAwIOiuoeaVsO+8jOS4jee8luaVsOWtl+OAggogKiAgIHBvc3RzOiAgW3sgaWQsIHRleHQsIGtpbmQsIHZpZXdzLCBsaWtlcywgcmVwb3N0cywgcmVwbGllcywgYm9va21hcmtzLCBjcmVhdGVkQXQsIHVybCB9XQogKiAgIHNuYXBzOiAgeyAneXl5eS1tbS1kZCc6IHsgb3Blbjp7aWQ6dmlld3N9LCBvcGVuQXQ6bXMsIG9wZW5Tb3VyY2U6J2ZpcnN0J3wncHJldicsIGxhc3Q6e2lkOnZpZXdzfSwgbGFzdEF0Om1zIH0gfQogKiDmmrTpnLLlnKggd2luZG93LlhBTS5FeHBvc3VyZUNvcmXvvJtOb2RlIOS4iyBtb2R1bGUuZXhwb3J0c++8iOS+m+a1i+ivle+8ieOAggogKi8KKGZ1bmN0aW9uIChyb290KSB7CiAgJ3VzZSBzdHJpY3QnOwogIGNvbnN0IERBWSA9IDg2NDAwMDAwOwoKICBjb25zdCBudW0gPSAodikgPT4geyBjb25zdCBuID0gTnVtYmVyKHYpOyByZXR1cm4gTnVtYmVyLmlzRmluaXRlKG4pICYmIG4gPj0gMCA/IG4gOiAwOyB9OwogIC8vIOeUqCBVVEMgKyDnlKjmiLfml7bljLrlgY/np7vmi7zmnKzlnLDml6XplK7vvIzpgb/lhY3mtY/op4jlmajml7bljLrkuI3noa7lrpoKICBmdW5jdGlvbiBudW1PZmZzZXQodikgeyBjb25zdCBuID0gTnVtYmVyKHYpOyByZXR1cm4gTnVtYmVyLmlzRmluaXRlKG4pID8gbiA6IDA7IH0KICBmdW5jdGlvbiBrZXlPZihtcywgdHpPZmZzZXRNaW4pIHsKICAgIGNvbnN0IG4gPSBudW0obXMpIHx8IERhdGUubm93KCk7CiAgICBjb25zdCBvZmYgPSBudW1PZmZzZXQodHpPZmZzZXRNaW4pICogNjAwMDA7CiAgICBjb25zdCBkID0gbmV3IERhdGUobiArIG9mZik7CiAgICBjb25zdCBwID0gKHgpID0+IFN0cmluZyh4KS5wYWRTdGFydCgyLCAnMCcpOwogICAgcmV0dXJuIGQuZ2V0VVRDRnVsbFllYXIoKSArICctJyArIHAoZC5nZXRVVENNb250aCgpICsgMSkgKyAnLScgKyBwKGQuZ2V0VVRDRGF0ZSgpKTsKICB9CiAgZnVuY3Rpb24gdHNPZihrZXkpIHsKICAgIHJldHVybiAvXlxkezR9LVxkezJ9LVxkezJ9JC8udGVzdChTdHJpbmcoa2V5IHx8ICcnKSkgPyBEYXRlLnBhcnNlKGtleSArICdUMDA6MDA6MDBaJykgOiBOYU47CiAgfQogIGZ1bmN0aW9uIHNoaWZ0RGF5KGtleSwgZGVsdGEpIHsKICAgIGNvbnN0IHQgPSB0c09mKGtleSk7CiAgICByZXR1cm4gTnVtYmVyLmlzRmluaXRlKHQpID8ga2V5T2YodCArIGRlbHRhICogREFZLCAwKSA6ICcnOwogIH0KCiAgZnVuY3Rpb24ga2luZE9mKHBvc3QpIHsKICAgIGNvbnN0IGsgPSBTdHJpbmcoKHBvc3QgJiYgcG9zdC5raW5kKSB8fCAnJykudG9Mb3dlckNhc2UoKTsKICAgIGlmIChrID09PSAnYXJ0aWNsZScgfHwgayA9PT0gJ2xvbmdmb3JtJykgcmV0dXJuICdhcnRpY2xlJzsKICAgIGlmIChrID09PSAncmVwbHknKSByZXR1cm4gJ3JlcGx5JzsKICAgIHJldHVybiAncG9zdCc7CiAgfQogIGZ1bmN0aW9uIGNvdW50S2luZHMoaXRlbXMpIHsKICAgIGNvbnN0IGMgPSB7IGFsbDogaXRlbXMubGVuZ3RoLCBwb3N0OiAwLCBhcnRpY2xlOiAwLCByZXBseTogMCB9OwogICAgaXRlbXMuZm9yRWFjaCgoeCkgPT4geyBjW2tpbmRPZih4LnBvc3QgfHwgeCldKys7IH0pOwogICAgcmV0dXJuIGM7CiAgfQogIGZ1bmN0aW9uIHZpZXdzT2YocG9zdCkgewogICAgY29uc3QgdiA9IHBvc3QgJiYgcG9zdC5jb3VudHMgJiYgdHlwZW9mIHBvc3QuY291bnRzID09PSAnb2JqZWN0JwogICAgICA/IChwb3N0LmNvdW50cy52aWV3ICE9IG51bGwgPyBwb3N0LmNvdW50cy52aWV3IDogcG9zdC5jb3VudHMudmlld3MpCiAgICAgIDogKHBvc3QgJiYgcG9zdC52aWV3cyk7CiAgICByZXR1cm4gbnVtKHYpOwogIH0KCiAgLyoqCiAgICog55So5b2T5YmN5b2S5qGj5pu05paw5p+Q5LiA5aSp55qE5b+r54Wn44CC6aaW5qyh5YaZIG9wZW7vvIjlvIDnm5jln7rlh4bvvInvvIzkuYvlkI7lj6rmm7TmlrAgbGFzdOOAggogICAqIOW9kuaho+WvueixoeaMiSBpZCDlrZggeyB0cywgY291bnRzOnt2aWV3fHZpZXdzfSwga2luZCB944CCCiAgICovCiAgZnVuY3Rpb24gZW5zdXJlU25hcHNob3Qoc25hcHMsIHBvc3RzQnlJZCwgZGF5LCBub3csIHR6T2Zmc2V0TWluKSB7CiAgICBjb25zdCB0ID0gbnVtKG5vdykgfHwgRGF0ZS5ub3coKTsKICAgIGNvbnN0IG91dCA9IHNuYXBzICYmIHR5cGVvZiBzbmFwcyA9PT0gJ29iamVjdCcgPyBPYmplY3QuYXNzaWduKHt9LCBzbmFwcykgOiB7fTsKICAgIGNvbnN0IGN1ciA9IG91dFtkYXldICYmIHR5cGVvZiBvdXRbZGF5XSA9PT0gJ29iamVjdCcgPyBvdXRbZGF5XSA6IG51bGw7CiAgICBjb25zdCBvcGVuID0ge307CiAgICBjb25zdCBsYXN0ID0ge307CiAgICBjb25zdCBpZHMgPSBPYmplY3Qua2V5cyhwb3N0c0J5SWQgfHwge30pOwogICAgZm9yIChjb25zdCBpZCBvZiBpZHMpIHsKICAgICAgY29uc3QgcCA9IHBvc3RzQnlJZFtpZF07CiAgICAgIGlmICghcCB8fCAhcC5pZCB8fCBwLmtpbmQgPT09ICdydCcpIGNvbnRpbnVlOwogICAgICBjb25zdCB2ID0gdmlld3NPZihwKTsKICAgICAgbGFzdFtpZF0gPSB2OwogICAgICBpZiAoY3VyICYmIGN1ci5vcGVuICYmIE9iamVjdC5wcm90b3R5cGUuaGFzT3duUHJvcGVydHkuY2FsbChjdXIub3BlbiwgaWQpKSBvcGVuW2lkXSA9IGN1ci5vcGVuW2lkXTsKICAgICAgZWxzZSBpZiAoIWN1cikgb3BlbltpZF0gPSB2OyAvLyDpppbmrKHop4HliLDvvJrku6XlvZPliY3mm53lhYnkvZzln7rlh4bvvIzku4rml6XmlrDlop7ku44gMCDlvIDlp4sKICAgICAgZWxzZSBvcGVuW2lkXSA9IHY7ICAgICAgICAgICAvLyDlt7LmnInlvZPlpKnln7rlh4bkvYbmnKrorrDlvZXor6XluJbvvJrku6XmraTliLvkvZzln7rlh4YKICAgIH0KICAgIGlmIChjdXIgJiYgY3VyLm9wZW4pIHsKICAgICAgLy8g5L+d55WZ5bey5reY5rGw5biW5a2Q55qE5pen5Z+65YeG77yM6YG/5YWN6ICB5biW5b2T5pel5aKe6YeP6KKr5riF6Zu2CiAgICAgIGZvciAoY29uc3QgaWQgaW4gY3VyLm9wZW4pIGlmICghT2JqZWN0LnByb3RvdHlwZS5oYXNPd25Qcm9wZXJ0eS5jYWxsKG9wZW4sIGlkKSkgb3BlbltpZF0gPSBjdXIub3BlbltpZF07CiAgICB9CiAgICBvdXRbZGF5XSA9IHsKICAgICAgb3BlbiwKICAgICAgb3BlbkF0OiBjdXIgJiYgY3VyLm9wZW5BdCA/IGN1ci5vcGVuQXQgOiB0LAogICAgICBvcGVuU291cmNlOiBjdXIgJiYgY3VyLm9wZW5Tb3VyY2UgPT09ICdwcmV2JyA/ICdwcmV2JyA6ICdmaXJzdCcsCiAgICAgIGxhc3QsCiAgICAgIGxhc3RBdDogdAogICAgfTsKICAgIHJldHVybiBvdXQ7CiAgfQoKICAvKiog5Y+WIE4g5aSp56qX5Y+j5YaF55qE5b+r54Wn5pel6ZSu77yI5Y2H5bqP44CB57y65pel6Lez6L+H77yJICovCiAgZnVuY3Rpb24gc25hcEtleXMoc25hcHMsIGRheXMsIHRvZGF5LCB0ek9mZnNldE1pbikgewogICAgY29uc3QgYmFzZSA9IHNoaWZ0RGF5KHRvZGF5LCAtKE1hdGgubWF4KDEsIGRheXMpIC0gMSkpOwogICAgcmV0dXJuIE9iamVjdC5rZXlzKHNuYXBzIHx8IHt9KS5maWx0ZXIoKGspID0+IC9eXGR7NH0tXGR7Mn0tXGR7Mn0kLy50ZXN0KGspICYmIGsgPj0gYmFzZSAmJiBrIDw9IHRvZGF5KS5zb3J0KCk7CiAgfQoKICAvKioKICAgKiDku4rml6XlvZLlm6DvvJrmlrDluJbln7rlh4YgMO+8jOiAgeW4luaMieW9k+WkqSBvcGVuIOS9nOW3ru+8m+WPquWIl+ato+WinumHj+OAggogICAqIGJhc2VsaW5lOiAnZnVsbF9kYXknIHwgJ3NpbmNlX2ZpcnN0JyB8ICdub19zbmFwJwogICAqLwogIGZ1bmN0aW9uIHRvZGF5QnJlYWtkb3duKHBvc3RzLCBzbmFwcywgdG9kYXksIHR6T2Zmc2V0TWluKSB7CiAgICBjb25zdCBpdGVtcyA9IFtdOwogICAgbGV0IHRyYWNrZWRTdW0gPSAwLCByZXBseVN1bSA9IDA7CiAgICBjb25zdCBzbmFwID0gc25hcHMgJiYgc25hcHNbdG9kYXldOwogICAgY29uc3Qgb3BlbiA9IChzbmFwICYmIHNuYXAub3BlbikgfHwge307CiAgICBmb3IgKGNvbnN0IHBvc3Qgb2YgcG9zdHMgfHwgW10pIHsKICAgICAgaWYgKCFwb3N0IHx8ICFwb3N0LmlkKSBjb250aW51ZTsKICAgICAgY29uc3QgY3JlYXRlZCA9IGtleU9mKHBvc3QuY3JlYXRlZEF0LCB0ek9mZnNldE1pbik7CiAgICAgIGNvbnN0IGlzTmV3ID0gISFjcmVhdGVkICYmIGNyZWF0ZWQgPj0gdG9kYXk7CiAgICAgIGNvbnN0IGN1ciA9IHZpZXdzT2YocG9zdCk7CiAgICAgIGNvbnN0IGJhc2UgPSBPYmplY3QucHJvdG90eXBlLmhhc093blByb3BlcnR5LmNhbGwob3BlbiwgcG9zdC5pZCkgPyBvcGVuW3Bvc3QuaWRdIDogKGlzTmV3ID8gMCA6IGN1cik7CiAgICAgIGNvbnN0IGRlbHRhID0gTWF0aC5tYXgoMCwgY3VyIC0gYmFzZSk7CiAgICAgIGlmICghZGVsdGEpIGNvbnRpbnVlOwogICAgICBpdGVtcy5wdXNoKHsgcG9zdCwgZGVsdGEsIGJhc2UsIGlzTmV3VG9kYXk6IGlzTmV3IH0pOwogICAgICB0cmFja2VkU3VtICs9IGRlbHRhOwogICAgICBpZiAoa2luZE9mKHBvc3QpID09PSAncmVwbHknKSByZXBseVN1bSArPSBkZWx0YTsKICAgIH0KICAgIGl0ZW1zLnNvcnQoKGEsIGIpID0+IGIuZGVsdGEgLSBhLmRlbHRhIHx8IHZpZXdzT2YoYi5wb3N0KSAtIHZpZXdzT2YoYS5wb3N0KSB8fCBudW0oYi5wb3N0LmNyZWF0ZWRBdCkgLSBudW0oYS5wb3N0LmNyZWF0ZWRBdCkpOwogICAgY29uc3QgYmFzZWxpbmUgPSAhc25hcCA/ICdub19zbmFwJyA6IChzbmFwLm9wZW5Tb3VyY2UgPT09ICdwcmV2JyA/ICdmdWxsX2RheScgOiAnc2luY2VfZmlyc3QnKTsKICAgIHJldHVybiB7IGRheTogdG9kYXksIGl0ZW1zLCB0cmFja2VkU3VtLCByZXBseVN1bSwgY291bnRzOiBjb3VudEtpbmRzKGl0ZW1zKSwgYmFzZWxpbmUsIHNpbmNlQXQ6IHNuYXAgPyBzbmFwLm9wZW5BdCA6IG51bGwsIGhhc1NuYXA6ICEhc25hcCB9OwogIH0KCiAgLyoqIOi/kSBOIOWkqeWPkeW4g++8muaMiSBjcmVhdGVkQXQg5b2S5bGe56qX5Y+j77yM5pud5YWJ5Y+W5b2T5YmN5YC8ICovCiAgZnVuY3Rpb24gcHVibGlzaGVkQnJlYWtkb3duKHBvc3RzLCBkYXlzLCBub3csIHR6T2Zmc2V0TWluKSB7CiAgICBjb25zdCB0ID0gbnVtKG5vdykgfHwgRGF0ZS5ub3coKTsKICAgIGNvbnN0IHRvZGF5ID0ga2V5T2YodCwgdHpPZmZzZXRNaW4pOwogICAgY29uc3Qgc2luY2UgPSB0IC0gTWF0aC5tYXgoMSwgZGF5cykgKiBEQVk7CiAgICBjb25zdCBpdGVtcyA9IFtdOwogICAgbGV0IHN1bSA9IDAsIHJlcGx5U3VtID0gMDsKICAgIGZvciAoY29uc3QgcG9zdCBvZiBwb3N0cyB8fCBbXSkgewogICAgICBpZiAoIXBvc3QgfHwgIXBvc3QuaWQpIGNvbnRpbnVlOwogICAgICBjb25zdCB0cyA9IG51bShwb3N0LmNyZWF0ZWRBdCk7CiAgICAgIGlmICghdHMgfHwgdHMgPCBzaW5jZSB8fCB0cyA+IHQgKyBEQVkpIGNvbnRpbnVlOwogICAgICBjb25zdCB2ID0gdmlld3NPZihwb3N0KTsKICAgICAgaXRlbXMucHVzaCh7IHBvc3QsIGRlbHRhOiB2LCBiYXNlOiAwLCBpc09sZGVyOiBmYWxzZSB9KTsKICAgICAgc3VtICs9IHY7CiAgICAgIGlmIChraW5kT2YocG9zdCkgPT09ICdyZXBseScpIHJlcGx5U3VtICs9IHY7CiAgICB9CiAgICBpdGVtcy5zb3J0KChhLCBiKSA9PiBiLmRlbHRhIC0gYS5kZWx0YSB8fCBudW0oYi5wb3N0LmNyZWF0ZWRBdCkgLSBudW0oYS5wb3N0LmNyZWF0ZWRBdCkpOwogICAgcmV0dXJuIHsgaXRlbXMsIHN1bSwgcmVwbHlTdW0sIGNvdW50czogY291bnRLaW5kcyhpdGVtcyksIHRvZGF5IH07CiAgfQoKICAvKioKICAgKiDov5EgTiDlpKnmlrDlop7vvJrnqpflj6PlhoXpppbkuKrlv6vnhafnmoQgb3BlbiDkvZzln7rlh4bvvIzmlrDluJbln7rlh4YgMO+8jOWPquWIl+ato+WinumHj+OAggogICAqLwogIGZ1bmN0aW9uIGRlbHRhQnJlYWtkb3duKHBvc3RzLCBzbmFwcywgZGF5cywgbm93LCB0ek9mZnNldE1pbikgewogICAgY29uc3QgdG9kYXkgPSBrZXlPZihudW0obm93KSB8fCBEYXRlLm5vdygpLCB0ek9mZnNldE1pbik7CiAgICBjb25zdCBrZXlzID0gc25hcEtleXMoc25hcHMsIGRheXMsIHRvZGF5LCB0ek9mZnNldE1pbik7CiAgICBpZiAoIWtleXMubGVuZ3RoKSB7CiAgICAgIHJldHVybiB7IGl0ZW1zOiBbXSwgc3VtOiAwLCByZXBseVN1bTogMCwgY292ZXJlZERheXM6IDAsIGNvdW50czogY291bnRLaW5kcyhbXSksIGJhc2VEYXk6IG51bGwgfTsKICAgIH0KICAgIGNvbnN0IGJhc2VEYXkgPSBrZXlzWzBdOwogICAgLy8g56qX5Y+j5YaF5q+P5Liq5biW56ys5LiA5qyh5Ye6546w55qEIG9wZW4g5YC8CiAgICBjb25zdCBmaXJzdE9wZW4gPSB7fTsKICAgIGZvciAoY29uc3QgayBvZiBrZXlzKSB7CiAgICAgIGNvbnN0IG9wZW4gPSAoc25hcHNba10gJiYgc25hcHNba10ub3BlbikgfHwge307CiAgICAgIGZvciAoY29uc3QgaWQgaW4gb3BlbikgaWYgKCFPYmplY3QucHJvdG90eXBlLmhhc093blByb3BlcnR5LmNhbGwoZmlyc3RPcGVuLCBpZCkpIGZpcnN0T3BlbltpZF0gPSBvcGVuW2lkXTsKICAgIH0KICAgIGNvbnN0IGl0ZW1zID0gW107CiAgICBsZXQgc3VtID0gMCwgcmVwbHlTdW0gPSAwOwogICAgZm9yIChjb25zdCBwb3N0IG9mIHBvc3RzIHx8IFtdKSB7CiAgICAgIGlmICghcG9zdCB8fCAhcG9zdC5pZCkgY29udGludWU7CiAgICAgIGNvbnN0IGNyZWF0ZWQgPSBrZXlPZihwb3N0LmNyZWF0ZWRBdCwgdHpPZmZzZXRNaW4pOwogICAgICBjb25zdCBjdXIgPSB2aWV3c09mKHBvc3QpOwogICAgICBjb25zdCBiYXNlID0gY3JlYXRlZCAmJiBjcmVhdGVkID49IGJhc2VEYXkgPyAwCiAgICAgICAgOiBPYmplY3QucHJvdG90eXBlLmhhc093blByb3BlcnR5LmNhbGwoZmlyc3RPcGVuLCBwb3N0LmlkKSA/IGZpcnN0T3Blbltwb3N0LmlkXSA6IGN1cjsKICAgICAgY29uc3QgZ2FpbiA9IE1hdGgubWF4KDAsIGN1ciAtIGJhc2UpOwogICAgICBpZiAoIWdhaW4pIGNvbnRpbnVlOwogICAgICBpdGVtcy5wdXNoKHsgcG9zdCwgZGVsdGE6IGdhaW4sIGJhc2UsIGlzT2xkZXI6ICEhKGNyZWF0ZWQgJiYgY3JlYXRlZCA8IHNoaWZ0RGF5KHRvZGF5LCAtKE1hdGgubWF4KDEsIGRheXMpIC0gMSkpKSB9KTsKICAgICAgc3VtICs9IGdhaW47CiAgICAgIGlmIChraW5kT2YocG9zdCkgPT09ICdyZXBseScpIHJlcGx5U3VtICs9IGdhaW47CiAgICB9CiAgICBpdGVtcy5zb3J0KChhLCBiKSA9PiBiLmRlbHRhIC0gYS5kZWx0YSB8fCB2aWV3c09mKGIucG9zdCkgLSB2aWV3c09mKGEucG9zdCkgfHwgbnVtKGIucG9zdC5jcmVhdGVkQXQpIC0gbnVtKGEucG9zdC5jcmVhdGVkQXQpKTsKICAgIGNvbnN0IGNvdmVyZWREYXlzID0gTWF0aC5taW4oZGF5cywgTWF0aC5tYXgoMSwgTWF0aC5yb3VuZCgodHNPZih0b2RheSkgLSB0c09mKGJhc2VEYXkpKSAvIERBWSkgKyAxKSk7CiAgICByZXR1cm4geyBpdGVtcywgc3VtLCByZXBseVN1bSwgY292ZXJlZERheXMsIGNvdW50czogY291bnRLaW5kcyhpdGVtcyksIGJhc2VEYXkgfTsKICB9CgogIC8qKiDpgJDlsI/ml7bms6LlvaLvvJrmioogcG9zdHMg55qEIGNyZWF0ZWRBdCDml6Dnm7TmjqXlsI/ml7bmm53lhYnml7bnlKggZWFybmluZ3MubWV0YS5yZWNlbnQg55qE5bCP5pe25qG277yb6L+Z6YeM5Y+q5b2S5LiA5YyW6L6T5YWlICovCiAgZnVuY3Rpb24gaG91cmx5U2VyaWVzKHJlY2VudCwgZGF5LCB0ek9mZnNldE1pbikgewogICAgY29uc3QgYnVja2V0cyA9IFtdOwogICAgY29uc3Qgcm93cyA9IEFycmF5LmlzQXJyYXkocmVjZW50KSA/IHJlY2VudCA6IFtdOwogICAgZm9yIChjb25zdCByIG9mIHJvd3MpIHsKICAgICAgY29uc3QgdHMgPSBudW0ociAmJiAoci50cyB8fCByLnRpbWUgfHwgci5kYXRlKSk7CiAgICAgIGlmICghdHMgfHwga2V5T2YodHMsIHR6T2Zmc2V0TWluKSAhPT0gZGF5KSBjb250aW51ZTsKICAgICAgY29uc3QgZCA9IG5ldyBEYXRlKHRzICsgbnVtT2Zmc2V0KHR6T2Zmc2V0TWluKSAqIDYwMDAwKTsKICAgICAgYnVja2V0cy5wdXNoKHsgaG91cjogZC5nZXRVVENIb3VycygpLCBpbXA6IG51bShyICYmIChyLmltcCAhPSBudWxsID8gci5pbXAgOiByLnZpZXdzKSkgfSk7CiAgICB9CiAgICBjb25zdCBieUhvdXIgPSBuZXcgQXJyYXkoMjQpLmZpbGwoMCk7CiAgICBidWNrZXRzLmZvckVhY2goKGIpID0+IHsgYnlIb3VyW2IuaG91cl0gKz0gYi5pbXA7IH0pOwogICAgcmV0dXJuIGJ5SG91cjsKICB9CgogIGNvbnN0IGFwaSA9IHsKICAgIGtleU9mLCB0c09mLCBzaGlmdERheSwga2luZE9mLCB2aWV3c09mLCBjb3VudEtpbmRzLAogICAgZW5zdXJlU25hcHNob3QsIHNuYXBLZXlzLCB0b2RheUJyZWFrZG93biwgcHVibGlzaGVkQnJlYWtkb3duLCBkZWx0YUJyZWFrZG93biwgaG91cmx5U2VyaWVzCiAgfTsKICByb290LlhBTSA9IHJvb3QuWEFNIHx8IHt9OwogIHJvb3QuWEFNLkV4cG9zdXJlQ29yZSA9IGFwaTsKICBpZiAodHlwZW9mIG1vZHVsZSAhPT0gJ3VuZGVmaW5lZCcgJiYgbW9kdWxlLmV4cG9ydHMpIG1vZHVsZS5leHBvcnRzID0gYXBpOwp9KSh0eXBlb2Ygd2luZG93ICE9PSAndW5kZWZpbmVkJyA/IHdpbmRvdyA6IGdsb2JhbFRoaXMpOwo=
+/* 曝光明细 · 纯计算层（原创实现，参考版布局思路，不照抄源码）
+ *
+ * 只做无 DOM、无网络、无存储的纯函数。输入是被动同步到本机的本人推文归档与每日开盘快照，
+ * 输出今日 / 近 7 天的归因明细。数据不足时给空数组与 0 计数，不编数字。
+ *   posts:  [{ id, text, kind, views, likes, reposts, replies, bookmarks, createdAt, url }]
+ *   snaps:  { 'yyyy-mm-dd': { open:{id:views}, openAt:ms, openSource:'first'|'prev', last:{id:views}, lastAt:ms } }
+ * 暴露在 window.XAM.ExposureCore；Node 下 module.exports（供测试）。
+ */
+(function (root) {
+  'use strict';
+  const DAY = 86400000;
+
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+  // 用 UTC + 用户时区偏移拼本地日键，避免浏览器时区不确定
+  function numOffset(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function keyOf(ms, tzOffsetMin) {
+    const n = num(ms) || Date.now();
+    const off = numOffset(tzOffsetMin) * 60000;
+    const d = new Date(n + off);
+    const p = (x) => String(x).padStart(2, '0');
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+  }
+  function tsOf(key) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(key || '')) ? Date.parse(key + 'T00:00:00Z') : NaN;
+  }
+  function shiftDay(key, delta) {
+    const t = tsOf(key);
+    return Number.isFinite(t) ? keyOf(t + delta * DAY, 0) : '';
+  }
+
+  function kindOf(post) {
+    const k = String((post && post.kind) || '').toLowerCase();
+    if (k === 'article' || k === 'longform') return 'article';
+    if (k === 'reply') return 'reply';
+    return 'post';
+  }
+  function countKinds(items) {
+    const c = { all: items.length, post: 0, article: 0, reply: 0 };
+    items.forEach((x) => { c[kindOf(x.post || x)]++; });
+    return c;
+  }
+  function viewsOf(post) {
+    const v = post && post.counts && typeof post.counts === 'object'
+      ? (post.counts.view != null ? post.counts.view : post.counts.views)
+      : (post && post.views);
+    return num(v);
+  }
+
+  /**
+   * 用当前归档更新某一天的快照。首次写 open（开盘基准），之后只更新 last。
+   * 归档对象按 id 存 { ts, counts:{view|views}, kind }。
+   */
+  function ensureSnapshot(snaps, postsById, day, now, tzOffsetMin) {
+    const t = num(now) || Date.now();
+    const out = snaps && typeof snaps === 'object' ? Object.assign({}, snaps) : {};
+    const cur = out[day] && typeof out[day] === 'object' ? out[day] : null;
+    const open = {};
+    const last = {};
+    const ids = Object.keys(postsById || {});
+    for (const id of ids) {
+      const p = postsById[id];
+      if (!p || !p.id || p.kind === 'rt') continue;
+      const v = viewsOf(p);
+      last[id] = v;
+      if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
+      else if (!cur) open[id] = v; // 首次见到：以当前曝光作基准，今日新增从 0 开始
+      else open[id] = v;           // 已有当天基准但未记录该帖：以此刻作基准
+    }
+    if (cur && cur.open) {
+      // 保留已淘汰帖子的旧基准，避免老帖当日增量被清零
+      for (const id in cur.open) if (!Object.prototype.hasOwnProperty.call(open, id)) open[id] = cur.open[id];
+    }
+    out[day] = {
+      open,
+      openAt: cur && cur.openAt ? cur.openAt : t,
+      openSource: cur && cur.openSource === 'prev' ? 'prev' : 'first',
+      last,
+      lastAt: t
+    };
+    return out;
+  }
+
+  /** 取 N 天窗口内的快照日键（升序、缺日跳过） */
+  function snapKeys(snaps, days, today, tzOffsetMin) {
+    const base = shiftDay(today, -(Math.max(1, days) - 1));
+    return Object.keys(snaps || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= base && k <= today).sort();
+  }
+
+  /**
+   * 今日归因：新帖基准 0，老帖按当天 open 作差；只列正增量。
+   * baseline: 'full_day' | 'since_first' | 'no_snap'
+   */
+  function todayBreakdown(posts, snaps, today, tzOffsetMin) {
+    const items = [];
+    let trackedSum = 0, replySum = 0;
+    const snap = snaps && snaps[today];
+    const open = (snap && snap.open) || {};
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      const created = keyOf(post.createdAt, tzOffsetMin);
+      const isNew = !!created && created >= today;
+      const cur = viewsOf(post);
+      const base = Object.prototype.hasOwnProperty.call(open, post.id) ? open[post.id] : (isNew ? 0 : cur);
+      const delta = Math.max(0, cur - base);
+      if (!delta) continue;
+      items.push({ post, delta, base, isNewToday: isNew });
+      trackedSum += delta;
+      if (kindOf(post) === 'reply') replySum += delta;
+    }
+    items.sort((a, b) => b.delta - a.delta || viewsOf(b.post) - viewsOf(a.post) || num(b.post.createdAt) - num(a.post.createdAt));
+    const baseline = !snap ? 'no_snap' : (snap.openSource === 'prev' ? 'full_day' : 'since_first');
+    return { day: today, items, trackedSum, replySum, counts: countKinds(items), baseline, sinceAt: snap ? snap.openAt : null, hasSnap: !!snap };
+  }
+
+  /** 近 N 天发布：按 createdAt 归属窗口，曝光取当前值 */
+  function publishedBreakdown(posts, days, now, tzOffsetMin) {
+    const t = num(now) || Date.now();
+    const today = keyOf(t, tzOffsetMin);
+    const since = t - Math.max(1, days) * DAY;
+    const items = [];
+    let sum = 0, replySum = 0;
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      const ts = num(post.createdAt);
+      if (!ts || ts < since || ts > t + DAY) continue;
+      const v = viewsOf(post);
+      items.push({ post, delta: v, base: 0, isOlder: false });
+      sum += v;
+      if (kindOf(post) === 'reply') replySum += v;
+    }
+    items.sort((a, b) => b.delta - a.delta || num(b.post.createdAt) - num(a.post.createdAt));
+    return { items, sum, replySum, counts: countKinds(items), today };
+  }
+
+  /**
+   * 近 N 天新增：窗口内首个快照的 open 作基准，新帖基准 0，只列正增量。
+   */
+  function deltaBreakdown(posts, snaps, days, now, tzOffsetMin) {
+    const today = keyOf(num(now) || Date.now(), tzOffsetMin);
+    const keys = snapKeys(snaps, days, today, tzOffsetMin);
+    if (!keys.length) {
+      return { items: [], sum: 0, replySum: 0, coveredDays: 0, counts: countKinds([]), baseDay: null };
+    }
+    const baseDay = keys[0];
+    // 窗口内每个帖第一次出现的 open 值
+    const firstOpen = {};
+    for (const k of keys) {
+      const open = (snaps[k] && snaps[k].open) || {};
+      for (const id in open) if (!Object.prototype.hasOwnProperty.call(firstOpen, id)) firstOpen[id] = open[id];
+    }
+    const items = [];
+    let sum = 0, replySum = 0;
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      const created = keyOf(post.createdAt, tzOffsetMin);
+      const cur = viewsOf(post);
+      const base = created && created >= baseDay ? 0
+        : Object.prototype.hasOwnProperty.call(firstOpen, post.id) ? firstOpen[post.id] : cur;
+      const gain = Math.max(0, cur - base);
+      if (!gain) continue;
+      items.push({ post, delta: gain, base, isOlder: !!(created && created < shiftDay(today, -(Math.max(1, days) - 1))) });
+      sum += gain;
+      if (kindOf(post) === 'reply') replySum += gain;
+    }
+    items.sort((a, b) => b.delta - a.delta || viewsOf(b.post) - viewsOf(a.post) || num(b.post.createdAt) - num(a.post.createdAt));
+    const coveredDays = Math.min(days, Math.max(1, Math.round((tsOf(today) - tsOf(baseDay)) / DAY) + 1));
+    return { items, sum, replySum, coveredDays, counts: countKinds(items), baseDay };
+  }
+
+  /** 逐小时波形：把 posts 的 createdAt 无直接小时曝光时用 earnings.meta.recent 的小时桶；这里只归一化输入 */
+  function hourlySeries(recent, day, tzOffsetMin) {
+    const buckets = [];
+    const rows = Array.isArray(recent) ? recent : [];
+    for (const r of rows) {
+      const ts = num(r && (r.ts || r.time || r.date));
+      if (!ts || keyOf(ts, tzOffsetMin) !== day) continue;
+      const d = new Date(ts + numOffset(tzOffsetMin) * 60000);
+      buckets.push({ hour: d.getUTCHours(), imp: num(r && (r.imp != null ? r.imp : r.views)) });
+    }
+    const byHour = new Array(24).fill(0);
+    buckets.forEach((b) => { byHour[b.hour] += b.imp; });
+    return byHour;
+  }
+
+  const api = {
+    keyOf, tsOf, shiftDay, kindOf, viewsOf, countKinds,
+    ensureSnapshot, snapKeys, todayBreakdown, publishedBreakdown, deltaBreakdown, hourlySeries
+  };
+  root.XAM = root.XAM || {};
+  root.XAM.ExposureCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

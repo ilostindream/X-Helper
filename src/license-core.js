@@ -1,1 +1,334 @@
-LyogWOWKqeaJiyDigJTigJQg5rOo5YaM6K645Y+v5qC45b+D77yIdjEuOS4xMjnvvIkKICoKICog56a757q/562+5ZCN5a+G6ZKl77yM6aqM6K+B5YWo56iL5pys5Zyw5a6M5oiQ77yM6Zu2572R57uc6K+35rGC44CB6Zu25pWw5o2u5LiK5Lyg77yI6KeBIGRvY3MvTU9ORVRJWkFUSU9OLm1kIMKnM++8ieOAggogKiDlr4bpkqXmoLzlvI/vvJpYSDEuPGJhc2U2NHVybChwYXlsb2FkIEpTT04pPi48YmFzZTY0dXJsKEVkMjU1MTkg562+5ZCNKT4KICogICBwYXlsb2FkID0geyB2OjEsIHBsYW46J3BybycsIGtpbmQ6J21vbnRobHknfCdxdWFydGVybHknfCdhbm51YWwnfCdsaWZldGltZScsIGlhdCwgZXhwLCBpZCB9CiAqICAgaWF0L2V4cCDmr6vnp5Lml7bpl7TmiLPvvJtsaWZldGltZe+8iOW3suWBnOWUru+8jOS7heS9nOiAheiHqueUqOmSpe+8ieeahCBleHAg5Li6IG51bGzjgILnrb7lkI3lr7nosaHmmK8gQVNDSUkg5LiyICJYSDEuPHBheWxvYWTmrrU+IuOAggogKiDnp4HpkqXlj6rlnKjlvIDlj5HogIXmnKzmnLrnrb7lj5Hlt6Xlhbfph4zvvIjku5PlupPlpJbvvInvvIzmianlsZXlj6rlhoXnva7lhazpkqXjgIIKICoKICog6aqM562+55So57qvIEpTIEJpZ0ludCDlrp7njrAgRWQyNTUxOe+8iFdlYkNyeXB0byDnmoQgRWQyNTUxOSDopoEgQ2hyb21lIDEzNyvvvIwKICog5pys5omp5bGV5pyA5L2O5pSv5oyBIDExMe+8jOS4jeiDveS+nei1lu+8ie+8m1NIQS01MTIg6LWwIGNyeXB0by5zdWJ0bGXvvIjlronlhajkuIrkuIvmloflnYfmnInvvInjgIIKICog6aqM562+5aSx6LSlL+aXoOWvhumSpS/lt7Lov4fmnJ/kuIDlvovpmY3nuqfkuLrlhY3otLnlsYLvvIznu53kuI3lvbHlk43lhY3otLnlip/og73jgIIKICoKICog6Zeo5o6n5Y+j5b6E77yI5Y2V5LiA5LqL5a6e5rqQIHNyYy9tb25ldGl6YXRpb24tY29uZmlnLmpzIOeahOmineW6puWcqOatpOmVnOWDj+S4uuW4uOmHj++8jAogKiDnlLEgdGVzdHMvdGVzdF92MV85XzEyOV9saWNlbnNlLmpzIOaWreiogOS4pOWkhOS4gOiHtO+8jOmYsua8guenu++8ie+8mgogKiAgIOWFs+ezu+ais+eQhue7k+aenOavj+exu+WJjSAxMCDmnaHjgIHmibnph4/lj5blhbMgMTAv5aSp44CB5aqS5L2T5om56YeP5q+P5om5IDIwIOadoeOAggogKi8KKGZ1bmN0aW9uICgpIHsKICAndXNlIHN0cmljdCc7CgogIHZhciBQVUJMSUNfS0VZID0gJ1VMc2RuNlYtTWc2YW5XY0dSSnFsbk16anBoRS1tVS1iNEYtMTN3NkQzZm8nOyAvLyBFZDI1NTE5IOWOn+Wni+WFrOmSpSBiYXNlNjR1cmwKICB2YXIgU1RPUkFHRV9LRVkgPSAneGFtX2xpY2Vuc2VfdjEnOwogIHZhciBRVU9UQVMgPSB7CiAgICBsZWRnZXJSZXN1bHRzUGVyQ2F0ZWdvcnk6IDEwLAogICAgYnVsa1VuZm9sbG93UGVyRGF5OiAxMCwKICAgIG1lZGlhQmF0Y2hNYXg6IDIwCiAgfTsKICAvLyDnuq8gUHJvIOWKn+iDvSBpZO+8iOS4jiBtb25ldGl6YXRpb24tY29uZmlnLmpzIHRpZXI6J3Bybycg5a+56b2Q77yM5rWL6K+V5pat6KiA77yJCiAgdmFyIFBST19GRUFUVVJFUyA9IFsnbGVucy1hZHZhbmNlZCcsICdzcGVlZC1maWx0ZXInLCAnY29udGVudC1ibG9jaycsCiAgICAnYXJjaGl2ZS1jc3YtZXhwb3J0JywgJ2FydGljbGUtaW1wb3J0JywgJ2JyaWRnZS1zeW5jJywgJ2Vhcm5pbmdzLXJwbScsICdlYXJuaW5ncy10b3AnXTsKCiAgZnVuY3Rpb24gdHQocykgewogICAgdHJ5IHsKICAgICAgdmFyIGcgPSAodHlwZW9mIHdpbmRvdyAhPT0gJ3VuZGVmaW5lZCcgJiYgd2luZG93KSB8fCAodHlwZW9mIGdsb2JhbFRoaXMgIT09ICd1bmRlZmluZWQnICYmIGdsb2JhbFRoaXMpOwogICAgICB2YXIgZiA9IGcgJiYgZy5YQU0gJiYgZy5YQU0udDsKICAgICAgcmV0dXJuIGYgPyBmKHMpIDogczsKICAgIH0gY2F0Y2ggKGUpIHsgcmV0dXJuIHM7IH0KICB9CiAgLy8g6ZSB5qCH5byV5a+85paH5qGI5LiA5aSE5a6e546w44CB5ZCE6Zeo5o6n54K55aSN55So77ya6K+05piO5piv5LuA5LmI44CB5Y675ZOq6Kej6ZSB77yM5LiN6Z2Z6buY5aSx5pWI44CCCiAgZnVuY3Rpb24gbG9ja1RleHQoZmVhdHVyZU5hbWUpIHsKICAgIHJldHVybiB0dCgn8J+UkiDjgIwnKSArIGZlYXR1cmVOYW1lICsgdHQoJ+OAjeaYryBQcm8g5Yqf6IO944CC5Zyo6K6+572u6aG144CM5rOo5YaM6K645Y+v44CN6YeM6L6T5YWl5a+G6ZKl5Y2z5Y+v6Kej6ZSB77yI5pyI5LuYIMKlMTgvJDMuOSDCtyDlraPku5ggwqU0NS8kOS45IMK3IOW5tOS7mCDCpTEyOC8kMjnvvInjgIInKTsKICB9CgogIC8qIC0tLS0tLS0tLS0gYmFzZTY0dXJsIC8g5a2X6IqC5bel5YW3IC0tLS0tLS0tLS0gKi8KICBmdW5jdGlvbiBiNjR1cmxEZWNvZGUoc3RyKSB7CiAgICB2YXIgcyA9IFN0cmluZyhzdHIpLnJlcGxhY2UoLy0vZywgJysnKS5yZXBsYWNlKC9fL2csICcvJyk7CiAgICB3aGlsZSAocy5sZW5ndGggJSA0KSBzICs9ICc9JzsKICAgIHZhciBiaW47CiAgICBpZiAodHlwZW9mIGF0b2IgPT09ICdmdW5jdGlvbicpIGJpbiA9IGF0b2Iocyk7CiAgICBlbHNlIGJpbiA9IEJ1ZmZlci5mcm9tKHMsICdiYXNlNjQnKS50b1N0cmluZygnYmluYXJ5Jyk7CiAgICB2YXIgb3V0ID0gbmV3IFVpbnQ4QXJyYXkoYmluLmxlbmd0aCk7CiAgICBmb3IgKHZhciBpID0gMDsgaSA8IGJpbi5sZW5ndGg7IGkrKykgb3V0W2ldID0gYmluLmNoYXJDb2RlQXQoaSkgJiAweGZmOwogICAgcmV0dXJuIG91dDsKICB9CiAgZnVuY3Rpb24gdXRmOERlY29kZShieXRlcykgewogICAgaWYgKHR5cGVvZiBUZXh0RGVjb2RlciAhPT0gJ3VuZGVmaW5lZCcpIHJldHVybiBuZXcgVGV4dERlY29kZXIoKS5kZWNvZGUoYnl0ZXMpOwogICAgcmV0dXJuIEJ1ZmZlci5mcm9tKGJ5dGVzKS50b1N0cmluZygndXRmOCcpOwogIH0KICBmdW5jdGlvbiBhc2NpaUJ5dGVzKHN0cikgewogICAgdmFyIG91dCA9IG5ldyBVaW50OEFycmF5KHN0ci5sZW5ndGgpOwogICAgZm9yICh2YXIgaSA9IDA7IGkgPCBzdHIubGVuZ3RoOyBpKyspIG91dFtpXSA9IHN0ci5jaGFyQ29kZUF0KGkpICYgMHg3ZjsKICAgIHJldHVybiBvdXQ7CiAgfQoKICAvKiAtLS0tLS0tLS0tIEVkMjU1MTkg6aqM562+77yI57qvIEpT77yM5omp5bGV5Z2Q5qCH77yJIC0tLS0tLS0tLS0gKi8KICB2YXIgUCA9ICgxbiA8PCAyNTVuKSAtIDE5bjsKICB2YXIgTCA9ICgxbiA8PCAyNTJuKSArIDI3NzQyMzE3Nzc3MzcyMzUzNTM1ODUxOTM3NzkwODgzNjQ4NDkzbjsKICBmdW5jdGlvbiBtb2QoYSkgeyB2YXIgciA9IGEgJSBQOyByZXR1cm4gciA8IDBuID8gciArIFAgOiByOyB9CiAgZnVuY3Rpb24gcG93bW9kKGEsIGUpIHsKICAgIHZhciByID0gMW4sIGIgPSBtb2QoYSk7CiAgICB3aGlsZSAoZSA+IDBuKSB7IGlmIChlICYgMW4pIHIgPSBtb2QociAqIGIpOyBiID0gbW9kKGIgKiBiKTsgZSA+Pj0gMW47IH0KICAgIHJldHVybiByOwogIH0KICBmdW5jdGlvbiBpbnYoYSkgeyByZXR1cm4gcG93bW9kKGEsIFAgLSAybik7IH0KICB2YXIgRCA9IG1vZCgtMTIxNjY1biAqIGludigxMjE2NjZuKSk7CiAgdmFyIEQyID0gbW9kKDJuICogRCk7CiAgdmFyIFNRUlRfTTEgPSBwb3dtb2QoMm4sIChQIC0gMW4pIC8gNG4pOwoKICBmdW5jdGlvbiB4UmVjb3Zlcih5KSB7CiAgICB2YXIgeXkgPSBtb2QoeSAqIHkpOwogICAgdmFyIHh4ID0gbW9kKCh5eSAtIDFuKSAqIGludihtb2QoRCAqIHl5ICsgMW4pKSk7CiAgICB2YXIgeCA9IHBvd21vZCh4eCwgKFAgKyAzbikgLyA4bik7CiAgICBpZiAobW9kKHggKiB4IC0geHgpICE9PSAwbikgeCA9IG1vZCh4ICogU1FSVF9NMSk7CiAgICBpZiAobW9kKHggKiB4IC0geHgpICE9PSAwbikgcmV0dXJuIG51bGw7CiAgICByZXR1cm4geDsKICB9CiAgdmFyIEJZID0gbW9kKDRuICogaW52KDVuKSk7CiAgdmFyIEJYID0geFJlY292ZXIoQlkpOwogIGlmIChCWCAmIDFuKSBCWCA9IFAgLSBCWDsgLy8g5Z+654K5IHgg5Li65YG25pWwCiAgdmFyIEJBU0UgPSBbQlgsIEJZLCAxbiwgbW9kKEJYICogQlkpXTsKICB2YXIgSURFTlRJVFkgPSBbMG4sIDFuLCAxbiwgMG5dOwoKICBmdW5jdGlvbiBwb2ludEFkZChwMSwgcDIpIHsKICAgIHZhciBhID0gbW9kKChwMVsxXSAtIHAxWzBdKSAqIChwMlsxXSAtIHAyWzBdKSk7CiAgICB2YXIgYiA9IG1vZCgocDFbMV0gKyBwMVswXSkgKiAocDJbMV0gKyBwMlswXSkpOwogICAgdmFyIGMgPSBtb2QoRDIgKiBwMVszXSAqIHAyWzNdKTsKICAgIHZhciBkID0gbW9kKDJuICogcDFbMl0gKiBwMlsyXSk7CiAgICB2YXIgZSA9IG1vZChiIC0gYSksIGYgPSBtb2QoZCAtIGMpLCBnID0gbW9kKGQgKyBjKSwgaCA9IG1vZChiICsgYSk7CiAgICByZXR1cm4gW21vZChlICogZiksIG1vZChnICogaCksIG1vZChmICogZyksIG1vZChlICogaCldOwogIH0KICBmdW5jdGlvbiBwb2ludERvdWJsZShwMSkgewogICAgdmFyIGEgPSBtb2QocDFbMF0gKiBwMVswXSk7CiAgICB2YXIgYiA9IG1vZChwMVsxXSAqIHAxWzFdKTsKICAgIHZhciBjID0gbW9kKDJuICogcDFbMl0gKiBwMVsyXSk7CiAgICB2YXIgZCA9IG1vZCgtYSk7CiAgICB2YXIgZSA9IG1vZChtb2QoKHAxWzBdICsgcDFbMV0pICogKHAxWzBdICsgcDFbMV0pKSAtIGEgLSBiKTsKICAgIHZhciBnID0gbW9kKGQgKyBiKSwgZiA9IG1vZChnIC0gYyksIGggPSBtb2QoZCAtIGIpOwogICAgcmV0dXJuIFttb2QoZSAqIGYpLCBtb2QoZyAqIGgpLCBtb2QoZiAqIGcpLCBtb2QoZSAqIGgpXTsKICB9CiAgZnVuY3Rpb24gc2NhbGFyTXVsdChzLCBwb2ludCkgewogICAgdmFyIHIgPSBJREVOVElUWSwgcSA9IHBvaW50OwogICAgd2hpbGUgKHMgPiAwbikgewogICAgICBpZiAocyAmIDFuKSByID0gcG9pbnRBZGQociwgcSk7CiAgICAgIHEgPSBwb2ludERvdWJsZShxKTsKICAgICAgcyA+Pj0gMW47CiAgICB9CiAgICByZXR1cm4gcjsKICB9CiAgZnVuY3Rpb24gbGVUb0JpZ0ludChieXRlcykgewogICAgdmFyIHIgPSAwbjsKICAgIGZvciAodmFyIGkgPSBieXRlcy5sZW5ndGggLSAxOyBpID49IDA7IGktLSkgciA9IChyIDw8IDhuKSB8IEJpZ0ludChieXRlc1tpXSk7CiAgICByZXR1cm4gcjsKICB9CiAgZnVuY3Rpb24gZGVjb21wcmVzcyhieXRlcykgewogICAgaWYgKCFieXRlcyB8fCBieXRlcy5sZW5ndGggIT09IDMyKSByZXR1cm4gbnVsbDsKICAgIHZhciBzaWduID0gKGJ5dGVzWzMxXSAmIDB4ODApID8gMW4gOiAwbjsKICAgIHZhciB5Qnl0ZXMgPSBVaW50OEFycmF5LmZyb20oYnl0ZXMpOwogICAgeUJ5dGVzWzMxXSAmPSAweDdmOwogICAgdmFyIHkgPSBsZVRvQmlnSW50KHlCeXRlcyk7CiAgICBpZiAoeSA+PSBQKSByZXR1cm4gbnVsbDsKICAgIHZhciB4ID0geFJlY292ZXIoeSk7CiAgICBpZiAoeCA9PT0gbnVsbCkgcmV0dXJuIG51bGw7CiAgICBpZiAoKHggJiAxbikgIT09IHNpZ24pIHggPSBQIC0geDsKICAgIHJldHVybiBbeCwgeSwgMW4sIG1vZCh4ICogeSldOwogIH0KICBmdW5jdGlvbiBwb2ludEVxdWFsKHAxLCBwMikgewogICAgcmV0dXJuIG1vZChwMVswXSAqIHAyWzJdIC0gcDJbMF0gKiBwMVsyXSkgPT09IDBuICYmCiAgICAgICAgICAgbW9kKHAxWzFdICogcDJbMl0gLSBwMlsxXSAqIHAxWzJdKSA9PT0gMG47CiAgfQogIGZ1bmN0aW9uIHNoYTUxMihieXRlcykgewogICAgdmFyIHN1YnRsZSA9ICh0eXBlb2YgY3J5cHRvICE9PSAndW5kZWZpbmVkJyAmJiBjcnlwdG8uc3VidGxlKSB8fCBudWxsOwogICAgaWYgKCFzdWJ0bGUpIHJldHVybiBQcm9taXNlLnJlamVjdChuZXcgRXJyb3IoJ25vLXN1YnRsZScpKTsKICAgIHJldHVybiBzdWJ0bGUuZGlnZXN0KCdTSEEtNTEyJywgYnl0ZXMpLnRoZW4oZnVuY3Rpb24gKGJ1ZikgeyByZXR1cm4gbmV3IFVpbnQ4QXJyYXkoYnVmKTsgfSk7CiAgfQogIC8vIOi/lOWbniBQcm9taXNlPGJvb2xlYW4+77yb5Lu75L2V5byC5bi46YO95oyJ6aqM562+5aSx6LSl5aSE55CG77yI6ZmN57qn5YWN6LS577yM5LiN5oqb57uZ6LCD55So5pa577yJCiAgZnVuY3Rpb24gZWQyNTUxOVZlcmlmeShwdWJCeXRlcywgbXNnQnl0ZXMsIHNpZ0J5dGVzKSB7CiAgICB0cnkgewogICAgICBpZiAoIXB1YkJ5dGVzIHx8IHB1YkJ5dGVzLmxlbmd0aCAhPT0gMzIgfHwgIXNpZ0J5dGVzIHx8IHNpZ0J5dGVzLmxlbmd0aCAhPT0gNjQpIHsKICAgICAgICByZXR1cm4gUHJvbWlzZS5yZXNvbHZlKGZhbHNlKTsKICAgICAgfQogICAgICB2YXIgckJ5dGVzID0gc2lnQnl0ZXMuc2xpY2UoMCwgMzIpOwogICAgICB2YXIgcyA9IGxlVG9CaWdJbnQoc2lnQnl0ZXMuc2xpY2UoMzIsIDY0KSk7CiAgICAgIGlmIChzID49IEwpIHJldHVybiBQcm9taXNlLnJlc29sdmUoZmFsc2UpOwogICAgICB2YXIgYVBvaW50ID0gZGVjb21wcmVzcyhwdWJCeXRlcyk7CiAgICAgIHZhciByUG9pbnQgPSBkZWNvbXByZXNzKHJCeXRlcyk7CiAgICAgIGlmICghYVBvaW50IHx8ICFyUG9pbnQpIHJldHVybiBQcm9taXNlLnJlc29sdmUoZmFsc2UpOwogICAgICB2YXIgam9pbmVkID0gbmV3IFVpbnQ4QXJyYXkoNjQgKyBtc2dCeXRlcy5sZW5ndGgpOwogICAgICBqb2luZWQuc2V0KHJCeXRlcywgMCk7CiAgICAgIGpvaW5lZC5zZXQocHViQnl0ZXMsIDMyKTsKICAgICAgam9pbmVkLnNldChtc2dCeXRlcywgNjQpOwogICAgICByZXR1cm4gc2hhNTEyKGpvaW5lZCkudGhlbihmdW5jdGlvbiAoaCkgewogICAgICAgIHZhciBrID0gbGVUb0JpZ0ludChoKSAlIEw7CiAgICAgICAgdmFyIGxlZnQgPSBzY2FsYXJNdWx0KHMsIEJBU0UpOwogICAgICAgIHZhciByaWdodCA9IHBvaW50QWRkKHJQb2ludCwgc2NhbGFyTXVsdChrLCBhUG9pbnQpKTsKICAgICAgICByZXR1cm4gcG9pbnRFcXVhbChsZWZ0LCByaWdodCk7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsgcmV0dXJuIGZhbHNlOyB9KTsKICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgcmV0dXJuIFByb21pc2UucmVzb2x2ZShmYWxzZSk7CiAgICB9CiAgfQoKICAvKiAtLS0tLS0tLS0tIOWvhumSpeino+aekOS4juagoemqjCAtLS0tLS0tLS0tICovCiAgZnVuY3Rpb24gcGFyc2VMaWNlbnNlS2V5KGtleSkgewogICAgdmFyIHMgPSBTdHJpbmcoa2V5IHx8ICcnKS50cmltKCk7CiAgICB2YXIgcGFydHMgPSBzLnNwbGl0KCcuJyk7CiAgICBpZiAocGFydHMubGVuZ3RoICE9PSAzIHx8IHBhcnRzWzBdICE9PSAnWEgxJyB8fCAhcGFydHNbMV0gfHwgIXBhcnRzWzJdKSByZXR1cm4gbnVsbDsKICAgIHZhciBwYXlsb2FkOwogICAgdHJ5IHsgcGF5bG9hZCA9IEpTT04ucGFyc2UodXRmOERlY29kZShiNjR1cmxEZWNvZGUocGFydHNbMV0pKSk7IH0KICAgIGNhdGNoIChlKSB7IHJldHVybiBudWxsOyB9CiAgICBpZiAoIXBheWxvYWQgfHwgcGF5bG9hZC52ICE9PSAxIHx8IHBheWxvYWQucGxhbiAhPT0gJ3BybycpIHJldHVybiBudWxsOwogICAgaWYgKFsnbW9udGhseScsJ3F1YXJ0ZXJseScsJ2FubnVhbCcsJ2xpZmV0aW1lJ10uaW5kZXhPZihwYXlsb2FkLmtpbmQpIDwgMCkgcmV0dXJuIG51bGw7CiAgICBpZiAodHlwZW9mIHBheWxvYWQuaWF0ICE9PSAnbnVtYmVyJykgcmV0dXJuIG51bGw7CiAgICBpZiAocGF5bG9hZC5raW5kICE9PSAnbGlmZXRpbWUnICYmIHR5cGVvZiBwYXlsb2FkLmV4cCAhPT0gJ251bWJlcicpIHJldHVybiBudWxsOwogICAgaWYgKHBheWxvYWQua2luZCA9PT0gJ2xpZmV0aW1lJyAmJiBwYXlsb2FkLmV4cCAhPT0gbnVsbCkgcmV0dXJuIG51bGw7CiAgICByZXR1cm4geyBwYXlsb2FkOiBwYXlsb2FkLCBoZWFkOiBwYXJ0c1swXSArICcuJyArIHBhcnRzWzFdLCBzaWdQYXJ0OiBwYXJ0c1syXSB9OwogIH0KCiAgLy8gb3B0czogeyBub3csIHB1YmxpY0tleSB9IOKAlOKAlCDmtYvor5Xlj6/ms6jlhaXlhazpkqUv5pe26Ze077yb55Sf5Lqn55So5YaF572u5YWs6ZKl5LiO5b2T5YmN5pe26Ze044CCCiAgLy8g6L+U5ZueIHsgb2ssIHJlYXNvbjogJ29rJ3wnZm9ybWF0J3wnc2lnbmF0dXJlJ3wnZXhwaXJlZCcsIHBheWxvYWQgfQogIGZ1bmN0aW9uIHZlcmlmeUxpY2Vuc2VLZXkoa2V5LCBvcHRzKSB7CiAgICBvcHRzID0gb3B0cyB8fCB7fTsKICAgIHZhciBub3cgPSB0eXBlb2Ygb3B0cy5ub3cgPT09ICdudW1iZXInID8gb3B0cy5ub3cgOiBEYXRlLm5vdygpOwogICAgdmFyIHBhcnNlZCA9IHBhcnNlTGljZW5zZUtleShrZXkpOwogICAgaWYgKCFwYXJzZWQpIHJldHVybiBQcm9taXNlLnJlc29sdmUoeyBvazogZmFsc2UsIHJlYXNvbjogJ2Zvcm1hdCcsIHBheWxvYWQ6IG51bGwgfSk7CiAgICB2YXIgcHViLCBzaWc7CiAgICB0cnkgewogICAgICBwdWIgPSBiNjR1cmxEZWNvZGUob3B0cy5wdWJsaWNLZXkgfHwgUFVCTElDX0tFWSk7CiAgICAgIHNpZyA9IGI2NHVybERlY29kZShwYXJzZWQuc2lnUGFydCk7CiAgICB9IGNhdGNoIChlKSB7CiAgICAgIHJldHVybiBQcm9taXNlLnJlc29sdmUoeyBvazogZmFsc2UsIHJlYXNvbjogJ2Zvcm1hdCcsIHBheWxvYWQ6IG51bGwgfSk7CiAgICB9CiAgICByZXR1cm4gZWQyNTUxOVZlcmlmeShwdWIsIGFzY2lpQnl0ZXMocGFyc2VkLmhlYWQpLCBzaWcpLnRoZW4oZnVuY3Rpb24gKHZhbGlkKSB7CiAgICAgIGlmICghdmFsaWQpIHJldHVybiB7IG9rOiBmYWxzZSwgcmVhc29uOiAnc2lnbmF0dXJlJywgcGF5bG9hZDogbnVsbCB9OwogICAgICB2YXIgcGwgPSBwYXJzZWQucGF5bG9hZDsKICAgICAgaWYgKHBsLmV4cCAhPT0gbnVsbCAmJiBwbC5leHAgPD0gbm93KSByZXR1cm4geyBvazogZmFsc2UsIHJlYXNvbjogJ2V4cGlyZWQnLCBwYXlsb2FkOiBwbCB9OwogICAgICByZXR1cm4geyBvazogdHJ1ZSwgcmVhc29uOiAnb2snLCBwYXlsb2FkOiBwbCB9OwogICAgfSk7CiAgfQoKICAvKiAtLS0tLS0tLS0tIOmineW6puWIpOWumu+8iOe6r+WHveaVsO+8jOmXqOaOp+eCueWFseeUqO+8iSAtLS0tLS0tLS0tICovCiAgZnVuY3Rpb24gbGVkZ2VyTGltaXQocHJvKSB7IHJldHVybiBwcm8gPyBJbmZpbml0eSA6IFFVT1RBUy5sZWRnZXJSZXN1bHRzUGVyQ2F0ZWdvcnk7IH0KICBmdW5jdGlvbiBtZWRpYUJhdGNoTGltaXQocHJvKSB7IHJldHVybiBwcm8gPyBJbmZpbml0eSA6IFFVT1RBUy5tZWRpYUJhdGNoTWF4OyB9CiAgZnVuY3Rpb24gdW5mb2xsb3dSZW1haW5pbmcocHJvLCB1c2VkVG9kYXkpIHsKICAgIGlmIChwcm8pIHJldHVybiBJbmZpbml0eTsKICAgIHJldHVybiBNYXRoLm1heCgwLCBRVU9UQVMuYnVsa1VuZm9sbG93UGVyRGF5IC0gKE51bWJlcih1c2VkVG9kYXkpIHx8IDApKTsKICB9CiAgZnVuY3Rpb24gaXNQcm9GZWF0dXJlKGlkKSB7IHJldHVybiBQUk9fRkVBVFVSRVMuaW5kZXhPZihpZCkgPj0gMDsgfQoKICAvKiAtLS0tLS0tLS0tIOi/kOihjOaXtueKtuaAge+8iOa1j+iniOWZqOS4iuS4i+aWh++8iSAtLS0tLS0tLS0tCiAgICog5a+G6ZKl5Y2V54us5a2YIGNocm9tZS5zdG9yYWdlLmxvY2FsIOeahCB4YW1fbGljZW5zZV92Me+8jOS4jei/myBzZXR0aW5nc++8jAogICAqIOmBv+WFjeOAjOaVsOaNrueuoeeQhuOAjeWvvOWHuiBKU09OIOaXtuaKiuazqOWGjOiuuOWPr+S4gOW5tuWvvOWHuuWIhuS6q+WHuuWOu+OAggogICAqIOWQr+WKqOaXtuW8guatpemqjOetvuW5tue8k+WtmOe7k+aenO+8m2lzUHJvKCkg5ZCM5q2l6K+757yT5a2Y77yM5pyq6aqM5a6M5YmN5Li6IGZhbHNl77yI5YWN6LS55bGC77yJ77yMCiAgICog6aqM5a6M6YCa6L+HICd4YW0tbGljZW5zZS1jaGFuZ2UnIOS6i+S7tumAmuefpeWQhOaooeWdl+mHjee7mOOAgiAqLwogIHZhciBzdGF0ZSA9IHsgc3RhdHVzOiAnbm9uZScsIGtpbmQ6IG51bGwsIGV4cDogbnVsbCwgaWQ6IG51bGwgfTsKICB2YXIgbGlzdGVuZXJzID0gW107CiAgdmFyIHJlYWR5UHJvbWlzZSA9IG51bGw7CgogIGZ1bmN0aW9uIG5vdGlmeSgpIHsKICAgIGxpc3RlbmVycy5zbGljZSgpLmZvckVhY2goZnVuY3Rpb24gKGZuKSB7IHRyeSB7IGZuKHN0YXRlKTsgfSBjYXRjaCAoZSkge30gfSk7CiAgICB0cnkgewogICAgICBpZiAodHlwZW9mIHdpbmRvdyAhPT0gJ3VuZGVmaW5lZCcgJiYgdHlwZW9mIEN1c3RvbUV2ZW50ICE9PSAndW5kZWZpbmVkJykgewogICAgICAgIHdpbmRvdy5kaXNwYXRjaEV2ZW50KG5ldyBDdXN0b21FdmVudCgneGFtLWxpY2Vuc2UtY2hhbmdlJywgeyBkZXRhaWw6IHN0YXRlIH0pKTsKICAgICAgfQogICAgfSBjYXRjaCAoZSkge30KICB9CiAgZnVuY3Rpb24gYXBwbHlSZXN1bHQocmVzLCBoYXNLZXkpIHsKICAgIGlmICghaGFzS2V5KSBzdGF0ZSA9IHsgc3RhdHVzOiAnbm9uZScsIGtpbmQ6IG51bGwsIGV4cDogbnVsbCwgaWQ6IG51bGwgfTsKICAgIGVsc2UgaWYgKHJlcyAmJiByZXMub2spIHsKICAgICAgc3RhdGUgPSB7IHN0YXR1czogJ3BybycsIGtpbmQ6IHJlcy5wYXlsb2FkLmtpbmQsIGV4cDogcmVzLnBheWxvYWQuZXhwLCBpZDogcmVzLnBheWxvYWQuaWQgfTsKICAgIH0gZWxzZSBpZiAocmVzICYmIHJlcy5yZWFzb24gPT09ICdleHBpcmVkJykgewogICAgICBzdGF0ZSA9IHsgc3RhdHVzOiAnZXhwaXJlZCcsIGtpbmQ6IHJlcy5wYXlsb2FkLmtpbmQsIGV4cDogcmVzLnBheWxvYWQuZXhwLCBpZDogcmVzLnBheWxvYWQuaWQgfTsKICAgIH0gZWxzZSB7CiAgICAgIHN0YXRlID0geyBzdGF0dXM6ICdpbnZhbGlkJywga2luZDogbnVsbCwgZXhwOiBudWxsLCBpZDogbnVsbCB9OwogICAgfQogICAgbm90aWZ5KCk7CiAgICByZXR1cm4gc3RhdGU7CiAgfQogIGZ1bmN0aW9uIHN0b3JhZ2VMb2NhbCgpIHsKICAgIHRyeSB7CiAgICAgIGlmICh0eXBlb2YgY2hyb21lICE9PSAndW5kZWZpbmVkJyAmJiBjaHJvbWUuc3RvcmFnZSAmJiBjaHJvbWUuc3RvcmFnZS5sb2NhbCkgcmV0dXJuIGNocm9tZS5zdG9yYWdlLmxvY2FsOwogICAgfSBjYXRjaCAoZSkge30KICAgIHJldHVybiBudWxsOwogIH0KICBmdW5jdGlvbiByZWZyZXNoKCkgewogICAgdmFyIHN0b3JlID0gc3RvcmFnZUxvY2FsKCk7CiAgICBpZiAoIXN0b3JlKSB7IHJlYWR5UHJvbWlzZSA9IFByb21pc2UucmVzb2x2ZShzdGF0ZSk7IHJldHVybiByZWFkeVByb21pc2U7IH0KICAgIHJlYWR5UHJvbWlzZSA9IG5ldyBQcm9taXNlKGZ1bmN0aW9uIChyZXNvbHZlKSB7CiAgICAgIHRyeSB7CiAgICAgICAgc3RvcmUuZ2V0KFtTVE9SQUdFX0tFWV0sIGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICAgIHZhciByZWMgPSByZXMgJiYgcmVzW1NUT1JBR0VfS0VZXTsKICAgICAgICAgIHZhciBrZXkgPSByZWMgJiYgdHlwZW9mIHJlYy5rZXkgPT09ICdzdHJpbmcnID8gcmVjLmtleSA6ICcnOwogICAgICAgICAgaWYgKCFrZXkpIHsgcmVzb2x2ZShhcHBseVJlc3VsdChudWxsLCBmYWxzZSkpOyByZXR1cm47IH0KICAgICAgICAgIHZlcmlmeUxpY2Vuc2VLZXkoa2V5KS50aGVuKGZ1bmN0aW9uIChyKSB7IHJlc29sdmUoYXBwbHlSZXN1bHQociwgdHJ1ZSkpOyB9KTsKICAgICAgICB9KTsKICAgICAgfSBjYXRjaCAoZSkgeyByZXNvbHZlKHN0YXRlKTsgfQogICAgfSk7CiAgICByZXR1cm4gcmVhZHlQcm9taXNlOwogIH0KICBmdW5jdGlvbiBzYXZlKGtleSkgewogICAgdmFyIHN0b3JlID0gc3RvcmFnZUxvY2FsKCk7CiAgICB2YXIgY2xlYW4gPSBTdHJpbmcoa2V5IHx8ICcnKS50cmltKCk7CiAgICByZXR1cm4gdmVyaWZ5TGljZW5zZUtleShjbGVhbikudGhlbihmdW5jdGlvbiAocikgewogICAgICBpZiAoIXIub2spIHsgYXBwbHlSZXN1bHQociwgISFjbGVhbik7IHJldHVybiByOyB9CiAgICAgIHJldHVybiBuZXcgUHJvbWlzZShmdW5jdGlvbiAocmVzb2x2ZSkgewogICAgICAgIGlmICghc3RvcmUpIHsgYXBwbHlSZXN1bHQociwgdHJ1ZSk7IHJlc29sdmUocik7IHJldHVybjsgfQogICAgICAgIHZhciBvYmogPSB7fTsKICAgICAgICBvYmpbU1RPUkFHRV9LRVldID0geyBrZXk6IGNsZWFuLCBzYXZlZEF0OiBEYXRlLm5vdygpIH07CiAgICAgICAgdHJ5IHsKICAgICAgICAgIHN0b3JlLnNldChvYmosIGZ1bmN0aW9uICgpIHsgYXBwbHlSZXN1bHQociwgdHJ1ZSk7IHJlc29sdmUocik7IH0pOwogICAgICAgIH0gY2F0Y2ggKGUpIHsgYXBwbHlSZXN1bHQociwgdHJ1ZSk7IHJlc29sdmUocik7IH0KICAgICAgfSk7CiAgICB9KTsKICB9CiAgZnVuY3Rpb24gY2xlYXIoKSB7CiAgICB2YXIgc3RvcmUgPSBzdG9yYWdlTG9jYWwoKTsKICAgIHJldHVybiBuZXcgUHJvbWlzZShmdW5jdGlvbiAocmVzb2x2ZSkgewogICAgICBpZiAoIXN0b3JlKSB7IHJlc29sdmUoYXBwbHlSZXN1bHQobnVsbCwgZmFsc2UpKTsgcmV0dXJuOyB9CiAgICAgIHRyeSB7CiAgICAgICAgc3RvcmUucmVtb3ZlKFtTVE9SQUdFX0tFWV0sIGZ1bmN0aW9uICgpIHsgcmVzb2x2ZShhcHBseVJlc3VsdChudWxsLCBmYWxzZSkpOyB9KTsKICAgICAgfSBjYXRjaCAoZSkgeyByZXNvbHZlKGFwcGx5UmVzdWx0KG51bGwsIGZhbHNlKSk7IH0KICAgIH0pOwogIH0KICBmdW5jdGlvbiBpc1BybygpIHsKICAgIGlmIChzdGF0ZS5zdGF0dXMgIT09ICdwcm8nKSByZXR1cm4gZmFsc2U7CiAgICBpZiAoc3RhdGUuZXhwICE9PSBudWxsICYmIHN0YXRlLmV4cCA8PSBEYXRlLm5vdygpKSByZXR1cm4gZmFsc2U7IC8vIOmhtemdouW8gOedgOi3qOi/h+WIsOacn+eCueS5n+mZjee6pwogICAgcmV0dXJuIHRydWU7CiAgfQoKICB2YXIgYXBpID0gewogICAgUFVCTElDX0tFWTogUFVCTElDX0tFWSwKICAgIFNUT1JBR0VfS0VZOiBTVE9SQUdFX0tFWSwKICAgIFFVT1RBUzogUVVPVEFTLAogICAgUFJPX0ZFQVRVUkVTOiBQUk9fRkVBVFVSRVMsCiAgICBsb2NrVGV4dDogbG9ja1RleHQsCiAgICBwYXJzZUxpY2Vuc2VLZXk6IHBhcnNlTGljZW5zZUtleSwKICAgIHZlcmlmeUxpY2Vuc2VLZXk6IHZlcmlmeUxpY2Vuc2VLZXksCiAgICBsZWRnZXJMaW1pdDogbGVkZ2VyTGltaXQsCiAgICBtZWRpYUJhdGNoTGltaXQ6IG1lZGlhQmF0Y2hMaW1pdCwKICAgIHVuZm9sbG93UmVtYWluaW5nOiB1bmZvbGxvd1JlbWFpbmluZywKICAgIGlzUHJvRmVhdHVyZTogaXNQcm9GZWF0dXJlLAogICAgaXNQcm86IGlzUHJvLAogICAgc3RhdGU6IGZ1bmN0aW9uICgpIHsgcmV0dXJuIHN0YXRlOyB9LAogICAgcmVhZHk6IGZ1bmN0aW9uICgpIHsgcmV0dXJuIHJlYWR5UHJvbWlzZSB8fCByZWZyZXNoKCk7IH0sCiAgICByZWZyZXNoOiByZWZyZXNoLAogICAgc2F2ZTogc2F2ZSwKICAgIGNsZWFyOiBjbGVhciwKICAgIG9uQ2hhbmdlOiBmdW5jdGlvbiAoZm4pIHsgaWYgKHR5cGVvZiBmbiA9PT0gJ2Z1bmN0aW9uJykgbGlzdGVuZXJzLnB1c2goZm4pOyB9CiAgfTsKCiAgaWYgKHR5cGVvZiBtb2R1bGUgIT09ICd1bmRlZmluZWQnICYmIG1vZHVsZS5leHBvcnRzKSBtb2R1bGUuZXhwb3J0cyA9IGFwaTsKICBpZiAodHlwZW9mIHdpbmRvdyAhPT0gJ3VuZGVmaW5lZCcpIHsKICAgIHdpbmRvdy5YQU0gPSB3aW5kb3cuWEFNIHx8IHt9OwogICAgaWYgKCF3aW5kb3cuWEFNLkxpY2Vuc2UpIHsKICAgICAgd2luZG93LlhBTS5MaWNlbnNlID0gYXBpOwogICAgICByZWZyZXNoKCk7CiAgICAgIHRyeSB7CiAgICAgICAgaWYgKHR5cGVvZiBjaHJvbWUgIT09ICd1bmRlZmluZWQnICYmIGNocm9tZS5zdG9yYWdlICYmIGNocm9tZS5zdG9yYWdlLm9uQ2hhbmdlZCkgewogICAgICAgICAgY2hyb21lLnN0b3JhZ2Uub25DaGFuZ2VkLmFkZExpc3RlbmVyKGZ1bmN0aW9uIChjaGFuZ2VzLCBhcmVhKSB7CiAgICAgICAgICAgIGlmIChhcmVhID09PSAnbG9jYWwnICYmIGNoYW5nZXNbU1RPUkFHRV9LRVldKSByZWZyZXNoKCk7CiAgICAgICAgICB9KTsKICAgICAgICB9CiAgICAgIH0gY2F0Y2ggKGUpIHt9CiAgICB9CiAgfQp9KSgpOwo=
+/* X助手 —— 注册许可核心（v1.9.129）
+ *
+ * 离线签名密钥，验证全程本地完成，零网络请求、零数据上传（见 docs/MONETIZATION.md §3）。
+ * 密钥格式：XH1.<base64url(payload JSON)>.<base64url(Ed25519 签名)>
+ *   payload = { v:1, plan:'pro', kind:'monthly'|'quarterly'|'annual'|'lifetime', iat, exp, id }
+ *   iat/exp 毫秒时间戳；lifetime（已停售，仅作者自用钥）的 exp 为 null。签名对象是 ASCII 串 "XH1.<payload段>"。
+ * 私钥只在开发者本机签发工具里（仓库外），扩展只内置公钥。
+ *
+ * 验签用纯 JS BigInt 实现 Ed25519（WebCrypto 的 Ed25519 要 Chrome 137+，
+ * 本扩展最低支持 111，不能依赖）；SHA-512 走 crypto.subtle（安全上下文均有）。
+ * 验签失败/无密钥/已过期一律降级为免费层，绝不影响免费功能。
+ *
+ * 门控口径（单一事实源 src/monetization-config.js 的额度在此镜像为常量，
+ * 由 tests/test_v1_9_129_license.js 断言两处一致，防漂移）：
+ *   关系梳理结果每类前 10 条、批量取关 10/天、媒体批量每批 20 条。
+ */
+(function () {
+  'use strict';
+
+  var PUBLIC_KEY = 'ULsdn6V-Mg6anWcGRJqlnMzjphE-mU-b4F-13w6D3fo'; // Ed25519 原始公钥 base64url
+  var STORAGE_KEY = 'xam_license_v1';
+  var QUOTAS = {
+    ledgerResultsPerCategory: 10,
+    bulkUnfollowPerDay: 10,
+    mediaBatchMax: 20
+  };
+  // 纯 Pro 功能 id（与 monetization-config.js tier:'pro' 对齐，测试断言）
+  var PRO_FEATURES = ['lens-advanced', 'speed-filter', 'content-block',
+    'archive-csv-export', 'article-import', 'bridge-sync', 'earnings-rpm', 'earnings-top'];
+
+  function tt(s) {
+    try {
+      var g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis);
+      var f = g && g.XAM && g.XAM.t;
+      return f ? f(s) : s;
+    } catch (e) { return s; }
+  }
+  // 锁标引导文案一处实现、各门控点复用：说明是什么、去哪解锁，不静默失效。
+  function lockText(featureName) {
+    return tt('🔒 「') + featureName + tt('」是 Pro 功能。在设置页「注册许可」里输入密钥即可解锁（月付 ¥18/$3.9 · 季付 ¥45/$9.9 · 年付 ¥128/$29）。');
+  }
+
+  /* ---------- base64url / 字节工具 ---------- */
+  function b64urlDecode(str) {
+    var s = String(str).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin;
+    if (typeof atob === 'function') bin = atob(s);
+    else bin = Buffer.from(s, 'base64').toString('binary');
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 0xff;
+    return out;
+  }
+  function utf8Decode(bytes) {
+    if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+    return Buffer.from(bytes).toString('utf8');
+  }
+  function asciiBytes(str) {
+    var out = new Uint8Array(str.length);
+    for (var i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0x7f;
+    return out;
+  }
+
+  /* ---------- Ed25519 验签（纯 JS，扩展坐标） ---------- */
+  var P = (1n << 255n) - 19n;
+  var L = (1n << 252n) + 27742317777372353535851937790883648493n;
+  function mod(a) { var r = a % P; return r < 0n ? r + P : r; }
+  function powmod(a, e) {
+    var r = 1n, b = mod(a);
+    while (e > 0n) { if (e & 1n) r = mod(r * b); b = mod(b * b); e >>= 1n; }
+    return r;
+  }
+  function inv(a) { return powmod(a, P - 2n); }
+  var D = mod(-121665n * inv(121666n));
+  var D2 = mod(2n * D);
+  var SQRT_M1 = powmod(2n, (P - 1n) / 4n);
+
+  function xRecover(y) {
+    var yy = mod(y * y);
+    var xx = mod((yy - 1n) * inv(mod(D * yy + 1n)));
+    var x = powmod(xx, (P + 3n) / 8n);
+    if (mod(x * x - xx) !== 0n) x = mod(x * SQRT_M1);
+    if (mod(x * x - xx) !== 0n) return null;
+    return x;
+  }
+  var BY = mod(4n * inv(5n));
+  var BX = xRecover(BY);
+  if (BX & 1n) BX = P - BX; // 基点 x 为偶数
+  var BASE = [BX, BY, 1n, mod(BX * BY)];
+  var IDENTITY = [0n, 1n, 1n, 0n];
+
+  function pointAdd(p1, p2) {
+    var a = mod((p1[1] - p1[0]) * (p2[1] - p2[0]));
+    var b = mod((p1[1] + p1[0]) * (p2[1] + p2[0]));
+    var c = mod(D2 * p1[3] * p2[3]);
+    var d = mod(2n * p1[2] * p2[2]);
+    var e = mod(b - a), f = mod(d - c), g = mod(d + c), h = mod(b + a);
+    return [mod(e * f), mod(g * h), mod(f * g), mod(e * h)];
+  }
+  function pointDouble(p1) {
+    var a = mod(p1[0] * p1[0]);
+    var b = mod(p1[1] * p1[1]);
+    var c = mod(2n * p1[2] * p1[2]);
+    var d = mod(-a);
+    var e = mod(mod((p1[0] + p1[1]) * (p1[0] + p1[1])) - a - b);
+    var g = mod(d + b), f = mod(g - c), h = mod(d - b);
+    return [mod(e * f), mod(g * h), mod(f * g), mod(e * h)];
+  }
+  function scalarMult(s, point) {
+    var r = IDENTITY, q = point;
+    while (s > 0n) {
+      if (s & 1n) r = pointAdd(r, q);
+      q = pointDouble(q);
+      s >>= 1n;
+    }
+    return r;
+  }
+  function leToBigInt(bytes) {
+    var r = 0n;
+    for (var i = bytes.length - 1; i >= 0; i--) r = (r << 8n) | BigInt(bytes[i]);
+    return r;
+  }
+  function decompress(bytes) {
+    if (!bytes || bytes.length !== 32) return null;
+    var sign = (bytes[31] & 0x80) ? 1n : 0n;
+    var yBytes = Uint8Array.from(bytes);
+    yBytes[31] &= 0x7f;
+    var y = leToBigInt(yBytes);
+    if (y >= P) return null;
+    var x = xRecover(y);
+    if (x === null) return null;
+    if ((x & 1n) !== sign) x = P - x;
+    return [x, y, 1n, mod(x * y)];
+  }
+  function pointEqual(p1, p2) {
+    return mod(p1[0] * p2[2] - p2[0] * p1[2]) === 0n &&
+           mod(p1[1] * p2[2] - p2[1] * p1[2]) === 0n;
+  }
+  function sha512(bytes) {
+    var subtle = (typeof crypto !== 'undefined' && crypto.subtle) || null;
+    if (!subtle) return Promise.reject(new Error('no-subtle'));
+    return subtle.digest('SHA-512', bytes).then(function (buf) { return new Uint8Array(buf); });
+  }
+  // 返回 Promise<boolean>；任何异常都按验签失败处理（降级免费，不抛给调用方）
+  function ed25519Verify(pubBytes, msgBytes, sigBytes) {
+    try {
+      if (!pubBytes || pubBytes.length !== 32 || !sigBytes || sigBytes.length !== 64) {
+        return Promise.resolve(false);
+      }
+      var rBytes = sigBytes.slice(0, 32);
+      var s = leToBigInt(sigBytes.slice(32, 64));
+      if (s >= L) return Promise.resolve(false);
+      var aPoint = decompress(pubBytes);
+      var rPoint = decompress(rBytes);
+      if (!aPoint || !rPoint) return Promise.resolve(false);
+      var joined = new Uint8Array(64 + msgBytes.length);
+      joined.set(rBytes, 0);
+      joined.set(pubBytes, 32);
+      joined.set(msgBytes, 64);
+      return sha512(joined).then(function (h) {
+        var k = leToBigInt(h) % L;
+        var left = scalarMult(s, BASE);
+        var right = pointAdd(rPoint, scalarMult(k, aPoint));
+        return pointEqual(left, right);
+      }).catch(function () { return false; });
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+
+  /* ---------- 密钥解析与校验 ---------- */
+  function parseLicenseKey(key) {
+    var s = String(key || '').trim();
+    var parts = s.split('.');
+    if (parts.length !== 3 || parts[0] !== 'XH1' || !parts[1] || !parts[2]) return null;
+    var payload;
+    try { payload = JSON.parse(utf8Decode(b64urlDecode(parts[1]))); }
+    catch (e) { return null; }
+    if (!payload || payload.v !== 1 || payload.plan !== 'pro') return null;
+    if (['monthly','quarterly','annual','lifetime'].indexOf(payload.kind) < 0) return null;
+    if (typeof payload.iat !== 'number') return null;
+    if (payload.kind !== 'lifetime' && typeof payload.exp !== 'number') return null;
+    if (payload.kind === 'lifetime' && payload.exp !== null) return null;
+    return { payload: payload, head: parts[0] + '.' + parts[1], sigPart: parts[2] };
+  }
+
+  // opts: { now, publicKey } —— 测试可注入公钥/时间；生产用内置公钥与当前时间。
+  // 返回 { ok, reason: 'ok'|'format'|'signature'|'expired', payload }
+  function verifyLicenseKey(key, opts) {
+    opts = opts || {};
+    var now = typeof opts.now === 'number' ? opts.now : Date.now();
+    var parsed = parseLicenseKey(key);
+    if (!parsed) return Promise.resolve({ ok: false, reason: 'format', payload: null });
+    var pub, sig;
+    try {
+      pub = b64urlDecode(opts.publicKey || PUBLIC_KEY);
+      sig = b64urlDecode(parsed.sigPart);
+    } catch (e) {
+      return Promise.resolve({ ok: false, reason: 'format', payload: null });
+    }
+    return ed25519Verify(pub, asciiBytes(parsed.head), sig).then(function (valid) {
+      if (!valid) return { ok: false, reason: 'signature', payload: null };
+      var pl = parsed.payload;
+      if (pl.exp !== null && pl.exp <= now) return { ok: false, reason: 'expired', payload: pl };
+      return { ok: true, reason: 'ok', payload: pl };
+    });
+  }
+
+  /* ---------- 额度判定（纯函数，门控点共用） ---------- */
+  function ledgerLimit(pro) { return pro ? Infinity : QUOTAS.ledgerResultsPerCategory; }
+  function mediaBatchLimit(pro) { return pro ? Infinity : QUOTAS.mediaBatchMax; }
+  function unfollowRemaining(pro, usedToday) {
+    if (pro) return Infinity;
+    return Math.max(0, QUOTAS.bulkUnfollowPerDay - (Number(usedToday) || 0));
+  }
+  function isProFeature(id) { return PRO_FEATURES.indexOf(id) >= 0; }
+
+  /* ---------- 运行时状态（浏览器上下文） ----------
+   * 密钥单独存 chrome.storage.local 的 xam_license_v1，不进 settings，
+   * 避免「数据管理」导出 JSON 时把注册许可一并导出分享出去。
+   * 启动时异步验签并缓存结果；isPro() 同步读缓存，未验完前为 false（免费层），
+   * 验完通过 'xam-license-change' 事件通知各模块重绘。 */
+  var state = { status: 'none', kind: null, exp: null, id: null };
+  var listeners = [];
+  var readyPromise = null;
+
+  function notify() {
+    listeners.slice().forEach(function (fn) { try { fn(state); } catch (e) {} });
+    try {
+      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('xam-license-change', { detail: state }));
+      }
+    } catch (e) {}
+  }
+  function applyResult(res, hasKey) {
+    if (!hasKey) state = { status: 'none', kind: null, exp: null, id: null };
+    else if (res && res.ok) {
+      state = { status: 'pro', kind: res.payload.kind, exp: res.payload.exp, id: res.payload.id };
+    } else if (res && res.reason === 'expired') {
+      state = { status: 'expired', kind: res.payload.kind, exp: res.payload.exp, id: res.payload.id };
+    } else {
+      state = { status: 'invalid', kind: null, exp: null, id: null };
+    }
+    notify();
+    return state;
+  }
+  function storageLocal() {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) return chrome.storage.local;
+    } catch (e) {}
+    return null;
+  }
+  function refresh() {
+    var store = storageLocal();
+    if (!store) { readyPromise = Promise.resolve(state); return readyPromise; }
+    readyPromise = new Promise(function (resolve) {
+      try {
+        store.get([STORAGE_KEY], function (res) {
+          var rec = res && res[STORAGE_KEY];
+          var key = rec && typeof rec.key === 'string' ? rec.key : '';
+          if (!key) { resolve(applyResult(null, false)); return; }
+          verifyLicenseKey(key).then(function (r) { resolve(applyResult(r, true)); });
+        });
+      } catch (e) { resolve(state); }
+    });
+    return readyPromise;
+  }
+  function save(key) {
+    var store = storageLocal();
+    var clean = String(key || '').trim();
+    return verifyLicenseKey(clean).then(function (r) {
+      if (!r.ok) { applyResult(r, !!clean); return r; }
+      return new Promise(function (resolve) {
+        if (!store) { applyResult(r, true); resolve(r); return; }
+        var obj = {};
+        obj[STORAGE_KEY] = { key: clean, savedAt: Date.now() };
+        try {
+          store.set(obj, function () { applyResult(r, true); resolve(r); });
+        } catch (e) { applyResult(r, true); resolve(r); }
+      });
+    });
+  }
+  function clear() {
+    var store = storageLocal();
+    return new Promise(function (resolve) {
+      if (!store) { resolve(applyResult(null, false)); return; }
+      try {
+        store.remove([STORAGE_KEY], function () { resolve(applyResult(null, false)); });
+      } catch (e) { resolve(applyResult(null, false)); }
+    });
+  }
+  function isPro() {
+    if (state.status !== 'pro') return false;
+    if (state.exp !== null && state.exp <= Date.now()) return false; // 页面开着跨过到期点也降级
+    return true;
+  }
+
+  var api = {
+    PUBLIC_KEY: PUBLIC_KEY,
+    STORAGE_KEY: STORAGE_KEY,
+    QUOTAS: QUOTAS,
+    PRO_FEATURES: PRO_FEATURES,
+    lockText: lockText,
+    parseLicenseKey: parseLicenseKey,
+    verifyLicenseKey: verifyLicenseKey,
+    ledgerLimit: ledgerLimit,
+    mediaBatchLimit: mediaBatchLimit,
+    unfollowRemaining: unfollowRemaining,
+    isProFeature: isProFeature,
+    isPro: isPro,
+    state: function () { return state; },
+    ready: function () { return readyPromise || refresh(); },
+    refresh: refresh,
+    save: save,
+    clear: clear,
+    onChange: function (fn) { if (typeof fn === 'function') listeners.push(fn); }
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') {
+    window.XAM = window.XAM || {};
+    if (!window.XAM.License) {
+      window.XAM.License = api;
+      refresh();
+      try {
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+          chrome.storage.onChanged.addListener(function (changes, area) {
+            if (area === 'local' && changes[STORAGE_KEY]) refresh();
+          });
+        }
+      } catch (e) {}
+    }
+  }
+})();

@@ -1,1 +1,54 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjIwMiDCtyDkuIrkuIvmloflrqHorqEgUjQg6JC95Zyw77ya5paH5qGj6YeM55qE54mI5pys5Y+3L+S9k+enr+S4jeW+l+WGmeatu++8jOW/hemhu+S4jiBtYW5pZmVzdCDkuIDoh7TjgIIKICog6IOM5pmv77yac3RvcmUtYXNzZXRzL1NVQk1JU1NJT04tQ0hFQ0tMSVNULm1kIOabvumVv+acn+WGmeatuyB2MS45LjEyNyDkuI7jgIwzMCDkuKrmlofku7bjgIEzNjkgS0LjgI3vvIwKICog5Y2H5YiwIDEuOS54IOWQjuWFqOmDqOWkseaViO+8iOWuoeiuoeaKpeWRiiAwMS1pbnZlbnRvcnkgwqc1IC8gMDMtYWJsYXRpb24tcmVwb3J0IMKnNe+8ieOAggogKiDmnKzmtYvor5XmiorjgIzmlofmoaPniYjmnKzlj7cgPT0gbWFuaWZlc3QudmVyc2lvbuOAjeS7juaWh+Wtl+e6puadn+i9rOS4uuacuuWZqOW8uuWItu+8jAogKiDpmLLmraLlho3pnaDkurrlt6XorrDjgIzmlLnnmoTml7blgJnliKvlv5jkuobmlLnov5nph4zjgI3jgIIKICoKICog6KeE5YiZ77yaCiAqICAxLiBTVUJNSVNTSU9OLUNIRUNLTElTVC5tZCDlhYHorrgge+eJiOacrH0g5Y2g5L2N77yb6Iul5Ye6546w5YW35L2TIHgtaGVscGVyLXN0b3JlLXZYLlkuWi56aXDvvIzlv4XpobvnrYnkuo4gbWFuaWZlc3TjgIIKICogIDIuIFNVQk1JU1NJT04tQ0hFQ0tMSVNULm1kIOS4jeW+l+WGjeWHuueOsOWGmeatu+eahOWMheS9k+enry/mlofku7bmlbDvvIjlpoLjgIwzMCDkuKrmlofku7bjgI3jgIwzNjkgS0LjgI3vvInjgIIKICogIDMuIFNUT1JFLm1kIOeahOWMheWQjeeJiOacrOeUsSByZWxlYXNlLXN5bmMuY2hlY2tTdG9yZSDlrojmiqTvvIjmraTlpITkuqTlj4npqozor4HkuIDmrKHvvInjgIIKICovCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgYXNzZXJ0ID0gcmVxdWlyZSgnYXNzZXJ0Jyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgUiA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CgpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHRyeSB7IGZuKCk7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IHBhc3MrKzsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKGkiAnICsgZS5tZXNzYWdlKTsgZmFpbCsrOyB9IH0KCmNvbnN0IG1hbmlmZXN0ID0gSlNPTi5wYXJzZShSKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCBWID0gbWFuaWZlc3QudmVyc2lvbjsKCmNvbnNvbGUubG9nKCfmlofmoaPniYjmnKzkuIDoh7TmgKfvvIh2MS45LjIwMiBSNCDokL3lnLDvvIknKTsKCnQoJ0NIRUNLTElTVCDph4zlhbfkvZPljIXlkI3niYjmnKwgPT0gbWFuaWZlc3QudmVyc2lvbicsICgpID0+IHsKICBjb25zdCB0ZXh0ID0gUignc3RvcmUtYXNzZXRzL1NVQk1JU1NJT04tQ0hFQ0tMSVNULm1kJyk7CiAgY29uc3QgbmFtZXMgPSB0ZXh0Lm1hdGNoKC94LWhlbHBlci1zdG9yZS12KFxkK1wuXGQrXC5cZCspXC56aXAvZykgfHwgW107CiAgY29uc3QgYmFkID0gbmFtZXMuZmlsdGVyKChuKSA9PiAhbi5pbmNsdWRlcygndicgKyBWICsgJy56aXAnKSk7CiAgYXNzZXJ0LmRlZXBTdHJpY3RFcXVhbChiYWQsIFtdLCAn5YyF5ZCN54mI5pys5ryC56e777yaJyArIGJhZC5qb2luKCcsICcpKTsKfSk7Cgp0KCdDSEVDS0xJU1Qg5YWB6K64IHvniYjmnKx9IOWNoOS9je+8iOS4jeW8uuWItuWGmeatu+eJiOacrO+8iScsICgpID0+IHsKICBjb25zdCB0ZXh0ID0gUignc3RvcmUtYXNzZXRzL1NVQk1JU1NJT04tQ0hFQ0tMSVNULm1kJyk7CiAgLy8g6Iez5bCR5bqU5pyJ5LiA5aSE5Y2g5L2N5oiW5q2j56Gu54mI5pys77yM5LqM6ICF5YW25LiA5Y2z5Y+v77yb5q2k5pat6KiA6Ziy44CM5YWo5Yig5oiQ56m644CNCiAgYXNzZXJ0Lm9rKC9ce+eJiOacrFx9Ly50ZXN0KHRleHQpIHx8IHRleHQuaW5jbHVkZXMoJ3YnICsgViArICcuemlwJyksICdDSEVDS0xJU1Qg5pei5peg5Y2g5L2N5Lmf5peg5q2j56Gu54mI5pys5LiyJyk7Cn0pOwoKdCgnQ0hFQ0tMSVNUIOS4jeWQq+WGmeatu+eahOWMheS9k+enry/mlofku7bmlbAnLCAoKSA9PiB7CiAgY29uc3QgdGV4dCA9IFIoJ3N0b3JlLWFzc2V0cy9TVUJNSVNTSU9OLUNIRUNLTElTVC5tZCcpOwogIGNvbnN0IGhpdHMgPSB0ZXh0Lm1hdGNoKC9cZCtccyrkuKrmlofku7Z8XGQrXHMqS0JcYnxcZCtccypNQlxiL2dpKSB8fCBbXTsKICAvLyDlj6rlhYHorrjmj4/ov7DmgKfmloflrZfvvIjlpoLjgIzmlofku7bmlbDkuI7kvZPnp6/ku6Xlrp7pmYXmiZPljIXkuLrlh4bjgI3vvInvvIzkuI3lhYHorrjlhbfkvZPmlbDlrZcKICBhc3NlcnQuZGVlcFN0cmljdEVxdWFsKGhpdHMsIFtdLCAn5q6L55WZ5YaZ5q275L2T56evL+aWh+S7tuaVsO+8micgKyBoaXRzLmpvaW4oJywgJykpOwp9KTsKCnQoJ1NUT1JFLm1kIOWMheWQjeeJiOacrOS4jiBtYW5pZmVzdCDkuIDoh7TvvIjkuqTlj4npqozor4EgY2hlY2tTdG9yZe+8iScsICgpID0+IHsKICBjb25zdCBycyA9IHJlcXVpcmUocGF0aC5qb2luKFJPT1QsICd0b29scycsICdyZWxlYXNlLXN5bmMuanMnKSk7CiAgY29uc3QgZXJyID0gcnMuY2hlY2tTdG9yZShSKCdTVE9SRS5tZCcpLCBWKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoZXJyLCBudWxsLCBlcnIgfHwgJycpOwp9KTsKCmNvbnNvbGUubG9nKCdcbuWQiOiuoe+8micgKyBwYXNzICsgJyDpgJrov4fvvIwnICsgZmFpbCArICcg5aSx6LSlJyk7CmlmIChmYWlsKSBwcm9jZXNzLmV4aXRDb2RlID0gMTsK
+'use strict';
+/* v1.9.202 · 上下文审计 R4 落地：文档里的版本号/体积不得写死，必须与 manifest 一致。
+ * 背景：store-assets/SUBMISSION-CHECKLIST.md 曾长期写死 v1.9.127 与「30 个文件、369 KB」，
+ * 升到 1.9.x 后全部失效（审计报告 01-inventory §5 / 03-ablation-report §5）。
+ * 本测试把「文档版本号 == manifest.version」从文字约束转为机器强制，
+ * 防止再靠人工记「改的时候别忘了改这里」。
+ *
+ * 规则：
+ *  1. SUBMISSION-CHECKLIST.md 允许 {版本} 占位；若出现具体 x-helper-store-vX.Y.Z.zip，必须等于 manifest。
+ *  2. SUBMISSION-CHECKLIST.md 不得再出现写死的包体积/文件数（如「30 个文件」「369 KB」）。
+ *  3. STORE.md 的包名版本由 release-sync.checkStore 守护（此处交叉验证一次）。
+ */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+
+const manifest = JSON.parse(R('manifest.json'));
+const V = manifest.version;
+
+console.log('文档版本一致性（v1.9.202 R4 落地）');
+
+t('CHECKLIST 里具体包名版本 == manifest.version', () => {
+  const text = R('store-assets/SUBMISSION-CHECKLIST.md');
+  const names = text.match(/x-helper-store-v(\d+\.\d+\.\d+)\.zip/g) || [];
+  const bad = names.filter((n) => !n.includes('v' + V + '.zip'));
+  assert.deepStrictEqual(bad, [], '包名版本漂移：' + bad.join(', '));
+});
+
+t('CHECKLIST 允许 {版本} 占位（不强制写死版本）', () => {
+  const text = R('store-assets/SUBMISSION-CHECKLIST.md');
+  // 至少应有一处占位或正确版本，二者其一即可；此断言防「全删成空」
+  assert.ok(/\{版本\}/.test(text) || text.includes('v' + V + '.zip'), 'CHECKLIST 既无占位也无正确版本串');
+});
+
+t('CHECKLIST 不含写死的包体积/文件数', () => {
+  const text = R('store-assets/SUBMISSION-CHECKLIST.md');
+  const hits = text.match(/\d+\s*个文件|\d+\s*KB\b|\d+\s*MB\b/gi) || [];
+  // 只允许描述性文字（如「文件数与体积以实际打包为准」），不允许具体数字
+  assert.deepStrictEqual(hits, [], '残留写死体积/文件数：' + hits.join(', '));
+});
+
+t('STORE.md 包名版本与 manifest 一致（交叉验证 checkStore）', () => {
+  const rs = require(path.join(ROOT, 'tools', 'release-sync.js'));
+  const err = rs.checkStore(R('STORE.md'), V);
+  assert.strictEqual(err, null, err || '');
+});
+
+console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+if (fail) process.exitCode = 1;

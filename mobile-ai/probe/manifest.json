@@ -1,1 +1,15 @@
-ewogICJtYW5pZmVzdF92ZXJzaW9uIjogMywKICAibmFtZSI6ICLms6jlhaXmjqLpkoggwrcg5o6S6ZSZ55SoIiwKICAic2hvcnRfbmFtZSI6ICLmjqLpkogiLAogICJ2ZXJzaW9uIjogIjEuMC4wIiwKICAiZGVzY3JpcHRpb24iOiAi5Y+q55So5LqO56Gu6K6k5omL5py65rWP6KeI5Zmo5piv5ZCm55yf55qE5rOo5YWl5LqG5YaF5a656ISa5pys44CC5Lu75L2V5pmu6YCa572R6aG16aG26YOo5Ye6546w57u/6Imy5qiq5bmF5Y2z5Luj6KGo5rOo5YWl5q2j5bi477yM6aqM6K+B5a6M5Y+v5Yig6Zmk44CCIiwKICAiY29udGVudF9zY3JpcHRzIjogWwogICAgewogICAgICAibWF0Y2hlcyI6IFsiPGFsbF91cmxzPiJdLAogICAgICAianMiOiBbInByb2JlLmpzIl0sCiAgICAgICJydW5fYXQiOiAiZG9jdW1lbnRfaWRsZSIsCiAgICAgICJhbGxfZnJhbWVzIjogZmFsc2UKICAgIH0KICBdCn0K
+{
+  "manifest_version": 3,
+  "name": "注入探针 · 排错用",
+  "short_name": "探针",
+  "version": "1.0.0",
+  "description": "只用于确认手机浏览器是否真的注入了内容脚本。任何普通网页顶部出现绿色横幅即代表注入正常，验证完可删除。",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["probe.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

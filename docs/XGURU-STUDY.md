@@ -1,1 +1,37 @@
-IyBYR3VydSDnoJTor7vnu5PorrrkuI7nu5PlkIjlnLDlm77vvIgyMDI2LTEyLTEy77yJCgrmnaXmupDvvJpnaXRodWIuY29tL21pbGVzb24veGd1cnXvvIjok51W5aSn56WeIMK3IFhHdXJ177yMdjAuMS4xMu+8ie+8jENocm9tZSDllYblupcgcGJuZ2djZW9kZWFra21vYm9ia2tnaG1jZGNqY2RvbGLjgIIK56CU6K+75pa55byP77ya5LiL6L295rqQ56CB5Y+q6K+75paH5pys56CU6K+777yM5pyq6L+Q6KGM5YW25Luj56CB44CCCgojIyDorrjlj6/or4HvvIjph43opoHvvIkKLSAqKkFHUEwtMy4wLW9ubHkqKu+8muS7u+S9leS/ruaUuS/liIblj5Ev5Zyo57q/5omY566h55qE6KGN55Sf54mI5pys5b+F6aG75ZCM5Y2P6K6u5a6M5pW05byA5rqQ77yM56aB5q2i6Zet5rqQ5aWX5aOz77yb5ZWG5Lia6Zet5rqQ6ZyA6IGU57O75L2c6ICF5o6I5p2D44CCCi0g5ZOB54mM77yI6JOdVuWkp+elni9YR3VydSDlkI3np7DjgIHlm77moIfjgIHllYblupfnianmlpnvvInlvZLkvZzogIXvvIzkuI3lvpflhpLnlKjjgIIKLSAqKuaIkeS7rOeahOWkhOeQhu+8muW5suWHgOWupOWAn+mJtOaWueazleS4juS6p+WTgeaAnei3r++8jOS7o+eggeWFqOmDqOiHquWGme+8jOS4jeWkjeWItuWFtua6kOeggS/mlofmoYgv6LWE5Lqn44CCKiog5o6l5Y+j5ZCN44CB6aG16Z2i6Lev5b6E5bGe5LqL5a6e5L+h5oGv77yM5byV55So5peg56KN44CCCgojIyDlroPmgI7kuYjor7vmlbDmja7vvIjkuLrku4DkuYjkuI3nlKjloavvvIkKMS4gTUFJTiB3b3JsZCDms6jlhaXmi6bmiKrlsYLvvIzljIXoo7npobXpnaLoh6rlt7HnmoQgZmV0Y2gvWEhS77yM5Y+q6K+76KeC5a+f5ZON5bqU5Ymv5pys44CCCjIuIOebr+S4pOS4qiBHcmFwaFFMIOWPquivu+afpeivou+8mkFuYWx5dGljcyBPdmVydmlld++8iOavj+aXpeabneWFie+8jOWQqyBpc19lbmdhZ2luZ191c2VyX3ZlcmlmaWVkIOaLhuWIhuiupOivgea1j+iniOOAgXZlcmlmaWVkX2ZvbGxvd2VyX2NvdW5077yJ44CBQW5hbHl0aWNzIENvbnRlbnTvvIjluJblrZAgb3JnYW5pY19tZXRyaWNz77yJ77yb5pS255uK6aG16LWwIC9pL2pmYXBpL2NyZWF0b3JzL29yaWdpbmFsX2NvbnRlbnRfcmV3YXJkc+OAggozLiDmjZXojrfor7fmsYLmqKHmnb/lkI7lj6/lkIzmupDph43mlL7lj6ror7vmn6Xor6LliLfmlrDvvIjnmbvlvZXmgIEgY29va2ll77yJ77yM5omA5Lul5omT5byA5LiJ5Liq6aG16Z2i5Yid5aeL5YyW5LiA5qyh77yM5LmL5ZCO5L6n5qCP6ZqP5pe255yL44CCCjQuIOaUtuebiumhtei/mOaciSBET00g5paH5pys6Kej5p6Q5YWc5bqV77yI5omT5qy+L+i/m+W6pi/nirbmgIHvvInjgIIKNS4gUlBN77ya5Y6G5Y+y5Yiw6LSm5a+56b2Q5ZGo5LqM5oiq54K555qEIDE0IOWkqeWRqOacn+iupOivgea1j+iniOWPjeeul+S4quS6uuWNleS7t++8m+iTnVbljaDmr5TpmYQgMTAlIOihjOS4muWfuuWHhuWIu+W6pu+8m+WIhuS6q+WNoeWQq+WOhuWPsuafseeKtuWbvivlv4Pmg4XmqKHmnb/vvJvpnaLmnb/lj6rlnKjnmb3lkI3ljZXot6/nlLHmmL7npLrjgIIKNi4g5LuT5bqT6YeM6L+Y5pyJ5ZWG5bqX5pyq5a6j5Lyg55qE5qih5Z2X77ya5Liq5Lq65ZyI5bGC54Ot54K56Zu36L6+44CB5a+55qCH6LSm5Y+35bqT44CB5Yib5L2c5Ymv6am+77yI6aOO5qC8IEROQe+8ieOAgeivhOiuuuWMuuW3oeajgOaJuemHj+WbnuWkjeOAgUFJIOWkp+iEke+8iOWFjei0uSBHcm9rL0JZT0sv5omY566h5LiJ5byV5pOO77yJ44CCCgojIyDnu5PlkIjlnLDlm77vvIjpgJDpobnokL3kvY3vvIkKfCBYR3VydSDlip/og70gfCDmiJHku6znjrDnirYgfCDokL3kvY0gfCDnirbmgIEgfAp8LS0tfC0tLXwtLS18LS0tfAp8IOiHquWKqOivu+aVsOaNruS4jeeUqOWhqyB8IHYxLjkuMTUzIOaJi+WhqyB8IOaPkuS7tiBlYXJuaW5ncy10YXAgKyBzeW5jLWNvcmUgKyB1aSB8IOKchSB2MS45LjE1NCB8Cnwg5L6n5qCP5Luq6KGo55uYIHwg5pyJ5rWu5Yqo6Z2i5p2/5L2T57O7IHwg5Li76aG1L+aOoue0oi/pgJrnn6Xov7fkvaDmlLbnm4rljaEgfCDinIUgdjEuOS4xNTQgfAp8IOaJk+asvuaXtumXtOe6vyB8IOaXoCB8IOiuvue9rumhteaUtuebiue7hCB8IOKchSB2MS45LjE1NCB8Cnwg6JOdVuWNoOavlCsxMCXln7rlh4YgfCDml6AgfCDlkIzmraXnirbmgIHooYwr5L6n5qCP5Y2hIHwg4pyFIHYxLjkuMTU0IHwKfCDliIbkuqvljaHlv4Pmg4XmqKHmnb8gfCDmnInmlbDmja7ljaEgfCA4IOWll+iHquWGmeaooeadvyvljaHpnaLmlofmoYggfCDinIUgdjEuOS4xNTQgfAp8IOi1hOagvOWAkuiuoeaXti9SUE0vVG9w5rSe5a+fIHwgdjEuOS4xNTMg5bey5pyJIHwg6Ieq5Yqo5pWw5o2u5ZaC5YWlIHwg4pyFIHwKfCDng63ngrnpm7fovr4gfCDmnKzpobXng63ngrkv54iG5paH6Zu36L6+5bey5pyJIHwg5LiN6YeN5aSNIHwg4oCUIHwKfCDlr7nmoIfotKblj7flupMgfCDnvZHnq5nlr7nmoIfnm5Hmjqflt7LmnIkgfCDnvZHnq5nnq6/mm7TlvLogfCDigJQgfAp8IOWIm+S9nOWJr+mpvumjjuagvEROQSB8IEFJ5Lu/5YaZK+mjjuagvOWkh+azqOWNiuaciSB8IOS4i+S4gOacn++8muWOhuWPsumrmOihqOeOsOaPkOWPlumjjuagvCB8IOW+heaOkiB8Cnwg6K+E6K665Yy65beh5qOA5om56YeP5Zue5aSNIHwg5pegIHwg5LiL5LiA5pyf77yIUHJvIOWAmemAie+8iSB8IOW+heaOkiB8Cnwg5YWN6LS5IEdyb2sg5byV5pOOIHwgQllPSyB8IOS4i+S4gOacn+ivhOS8sO+8iOS+nei1liBYIOWGhSBHcm9rIOaOpeWPo+eos+WumuaAp++8iSB8IOW+heaOkiB8Cnwg5omY566hIEFJL+S6keWQjOatpSBQcm8gfCDlt7LlrprkuI3lgZrvvIhQYWRkbGUg56uL6K6677yJIHwg5LiN5YGaIHwg4oCUIHwKfCDnvZHnq5nnq6/plb/mnJ/mlLbnm4rmm7Lnur8gfCBicmlkZ2Ug5bey5pyJIHwg5LiL5LiA5pyf77ya5pS255uK5pWw5o2u57uPIGJyaWRnZSDkuIrnq5kgfCDlvoXmjpIgfAoKIyMgVUkv5byV5a+85YCf6Ym0CuW5suWHgOS7quihqOebmOOAgeWkp+WchuinkuOAgeatpemqpOWNoeOAgemmluasoeS4ieatpeW8leWvvO+8iHYxLjkuMTUzIOW3suiQveWcsO+8ie+8m+mdouadv+eZveWQjeWNlei3r+eUseS4jemBruaMoeengeS/oS/lhpnkvZzpobXvvIh2MS45LjE1NCDkvqfmoI/ljaHlkIzljp/liJnvvInjgIIK
+# XGuru 研读结论与结合地图（2026-12-12）
+
+来源：github.com/mileson/xguru（蓝V大神 · XGuru，v0.1.12），Chrome 商店 pbnggceodeakkmobobkkghmcdcjcdolb。
+研读方式：下载源码只读文本研读，未运行其代码。
+
+## 许可证（重要）
+- **AGPL-3.0-only**：任何修改/分发/在线托管的衍生版本必须同协议完整开源，禁止闭源套壳；商业闭源需联系作者授权。
+- 品牌（蓝V大神/XGuru 名称、图标、商店物料）归作者，不得冒用。
+- **我们的处理：干净室借鉴方法与产品思路，代码全部自写，不复制其源码/文案/资产。** 接口名、页面路径属事实信息，引用无碍。
+
+## 它怎么读数据（为什么不用填）
+1. MAIN world 注入拦截层，包裹页面自己的 fetch/XHR，只读观察响应副本。
+2. 盯两个 GraphQL 只读查询：Analytics Overview（每日曝光，含 is_engaging_user_verified 拆分认证浏览、verified_follower_count）、Analytics Content（帖子 organic_metrics）；收益页走 /i/jfapi/creators/original_content_rewards。
+3. 捕获请求模板后可同源重放只读查询刷新（登录态 cookie），所以打开三个页面初始化一次，之后侧栏随时看。
+4. 收益页还有 DOM 文本解析兜底（打款/进度/状态）。
+5. RPM：历史到账对齐周二截点的 14 天周期认证浏览反算个人单价；蓝V占比附 10% 行业基准刻度；分享卡含历史柱状图+心情模板；面板只在白名单路由显示。
+6. 仓库里还有商店未宣传的模块：个人圈层热点雷达、对标账号库、创作副驾（风格 DNA）、评论区巡检批量回复、AI 大脑（免费 Grok/BYOK/托管三引擎）。
+
+## 结合地图（逐项落位）
+| XGuru 功能 | 我们现状 | 落位 | 状态 |
+|---|---|---|---|
+| 自动读数据不用填 | v1.9.153 手填 | 插件 earnings-tap + sync-core + ui | ✅ v1.9.154 |
+| 侧栏仪表盘 | 有浮动面板体系 | 主页/探索/通知迷你收益卡 | ✅ v1.9.154 |
+| 打款时间线 | 无 | 设置页收益组 | ✅ v1.9.154 |
+| 蓝V占比+10%基准 | 无 | 同步状态行+侧栏卡 | ✅ v1.9.154 |
+| 分享卡心情模板 | 有数据卡 | 8 套自写模板+卡面文案 | ✅ v1.9.154 |
+| 资格倒计时/RPM/Top洞察 | v1.9.153 已有 | 自动数据喂入 | ✅ |
+| 热点雷达 | 本页热点/爆文雷达已有 | 不重复 | — |
+| 对标账号库 | 网站对标监控已有 | 网站端更强 | — |
+| 创作副驾风格DNA | AI仿写+风格备注半有 | 下一期：历史高表现提取风格 | 待排 |
+| 评论区巡检批量回复 | 无 | 下一期（Pro 候选） | 待排 |
+| 免费 Grok 引擎 | BYOK | 下一期评估（依赖 X 内 Grok 接口稳定性） | 待排 |
+| 托管 AI/云同步 Pro | 已定不做（Paddle 立论） | 不做 | — |
+| 网站端长期收益曲线 | bridge 已有 | 下一期：收益数据经 bridge 上站 | 待排 |
+
+## UI/引导借鉴
+干净仪表盘、大圆角、步骤卡、首次三步引导（v1.9.153 已落地）；面板白名单路由不遮挡私信/写作页（v1.9.154 侧栏卡同原则）。

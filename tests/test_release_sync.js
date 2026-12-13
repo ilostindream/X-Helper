@@ -1,1 +1,44 @@
-J3VzZSBzdHJpY3QnOwovKiDlj5HluIPlkIzmraXmoKHpqozlm57lvZLvvJp0b29scy9yZWxlYXNlLXN5bmMuanMg5a+55b2T5YmN5qCR5b+F6aG76YCa6L+H77ybCiAqIOWvueS6uuS4uuWItumAoOeahOeJiOacrOa8guenu++8iENIQU5HRUxPRyDpppbpobkgLyBTVE9SRSDljIXlkI3vvInlv4XpobvmiqXplJnjgIIgKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBvcyA9IHJlcXVpcmUoJ29zJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IFIgPSAocCkgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpmdW5jdGlvbiB0KG5hbWUsIGZuKSB7IHRyeSB7IGZuKCk7IGNvbnNvbGUubG9nKCcgIOKckyAnICsgbmFtZSk7IHBhc3MrKzsgfSBjYXRjaCAoZSkgeyBjb25zb2xlLmxvZygnICDinJcgJyArIG5hbWUgKyAnIOKGkiAnICsgZS5tZXNzYWdlKTsgZmFpbCsrOyB9IH0KCmNvbnN0IHJzID0gcmVxdWlyZShwYXRoLmpvaW4oUk9PVCwgJ3Rvb2xzJywgJ3JlbGVhc2Utc3luYy5qcycpKTsKY29uc3QgbWFuaWZlc3QgPSBKU09OLnBhcnNlKFIoJ21hbmlmZXN0Lmpzb24nKSk7Cgpjb25zb2xlLmxvZygn5Y+R5biD5ZCM5q2l5qCh6aqM77yIcmVsZWFzZS1zeW5j77yJJyk7Cgp0KCflvZPliY3moJHlhajph4/moKHpqozpgJrov4fvvIjniYjmnKwvQ0hBTkdFTE9HL1NUT1JFL1pJUO+8iScsICgpID0+IHsKICBjb25zdCByID0gcnMudmVyaWZ5KFJPT1QsIHBhdGguam9pbihvcy50bXBkaXIoKSwgJ3gtaGVscGVyLXJlbGVhc2Utc3luYy10ZXN0LnppcCcpKTsKICBhc3NlcnQuZGVlcFN0cmljdEVxdWFsKHIuZXJyb3JzLCBbXSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKHIub2ssIHRydWUpOwogIGFzc2VydC5zdHJpY3RFcXVhbChyLnZlcnNpb24sIG1hbmlmZXN0LnZlcnNpb24pOwp9KTsKCnQoJ0NIQU5HRUxPRyDpppbpobnmvILnp7vkvJrooqvmo4Dlh7onLCAoKSA9PiB7CiAgY29uc3QgZXJyID0gcnMuY2hlY2tDaGFuZ2Vsb2coJyMjIHYwLjAuMCDigJQg5YGH5p2h55uuXG4nLCBtYW5pZmVzdC52ZXJzaW9uKTsKICBhc3NlcnQub2soZXJyICYmIGVyci5pbmNsdWRlcygnQ0hBTkdFTE9HJyksICfmnKrmo4Dlh7rmvILnp7snKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwocnMuY2hlY2tDaGFuZ2Vsb2coUignQ0hBTkdFTE9HLm1kJyksIG1hbmlmZXN0LnZlcnNpb24pLCBudWxsKTsKfSk7Cgp0KCdTVE9SRSDljIXlkI3mvILnp7vkvJrooqvmo4Dlh7onLCAoKSA9PiB7CiAgY29uc3QgZXJyID0gcnMuY2hlY2tTdG9yZSgn5LiK5LygIHgtaGVscGVyLXN0b3JlLXYwLjAuMC56aXAnLCBtYW5pZmVzdC52ZXJzaW9uKTsKICBhc3NlcnQub2soZXJyICYmIGVyci5pbmNsdWRlcygnU1RPUkUnKSwgJ+acquajgOWHuua8guenuycpOwogIGFzc2VydC5zdHJpY3RFcXVhbChycy5jaGVja1N0b3JlKFIoJ1NUT1JFLm1kJyksIG1hbmlmZXN0LnZlcnNpb24pLCBudWxsKTsKfSk7Cgp0KCdtYW5pZmVzdCDlvJXnlKjmlofku7bmuIXljZXpnZ7nqbrkuJTlkKsgc2VydmljZSB3b3JrZXIg5LiO5Zu+5qCHJywgKCkgPT4gewogIGNvbnN0IHJlZnMgPSBycy5jb2xsZWN0TWFuaWZlc3RSZWZzKG1hbmlmZXN0KTsKICBhc3NlcnQub2socmVmcy5pbmNsdWRlcyhtYW5pZmVzdC5iYWNrZ3JvdW5kLnNlcnZpY2Vfd29ya2VyKSk7CiAgYXNzZXJ0Lm9rKHJlZnMuc29tZSgocCkgPT4gcC5zdGFydHNXaXRoKCdpY29ucy8nKSkpOwp9KTsKCmNvbnNvbGUubG9nKCdcbuWQiOiuoe+8micgKyBwYXNzICsgJyDpgJrov4fvvIwnICsgZmFpbCArICcg5aSx6LSlJyk7CmlmIChmYWlsKSBwcm9jZXNzLmV4aXRDb2RlID0gMTsK
+'use strict';
+/* 发布同步校验回归：tools/release-sync.js 对当前树必须通过；
+ * 对人为制造的版本漂移（CHANGELOG 首项 / STORE 包名）必须报错。 */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+
+const rs = require(path.join(ROOT, 'tools', 'release-sync.js'));
+const manifest = JSON.parse(R('manifest.json'));
+
+console.log('发布同步校验（release-sync）');
+
+t('当前树全量校验通过（版本/CHANGELOG/STORE/ZIP）', () => {
+  const r = rs.verify(ROOT, path.join(os.tmpdir(), 'x-helper-release-sync-test.zip'));
+  assert.deepStrictEqual(r.errors, []);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.version, manifest.version);
+});
+
+t('CHANGELOG 首项漂移会被检出', () => {
+  const err = rs.checkChangelog('## v0.0.0 — 假条目\n', manifest.version);
+  assert.ok(err && err.includes('CHANGELOG'), '未检出漂移');
+  assert.strictEqual(rs.checkChangelog(R('CHANGELOG.md'), manifest.version), null);
+});
+
+t('STORE 包名漂移会被检出', () => {
+  const err = rs.checkStore('上传 x-helper-store-v0.0.0.zip', manifest.version);
+  assert.ok(err && err.includes('STORE'), '未检出漂移');
+  assert.strictEqual(rs.checkStore(R('STORE.md'), manifest.version), null);
+});
+
+t('manifest 引用文件清单非空且含 service worker 与图标', () => {
+  const refs = rs.collectManifestRefs(manifest);
+  assert.ok(refs.includes(manifest.background.service_worker));
+  assert.ok(refs.some((p) => p.startsWith('icons/')));
+});
+
+console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');
+if (fail) process.exitCode = 1;

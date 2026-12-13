@@ -1,1 +1,30 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjE1Me+8muW3puS4iuinkuaui+eVmea1ruWxguS/ruWkjeKAlOKAlOmUmueCueWkseaViOeahOS5puetvuiPnOWNlS90b29sdGlwIOS4jeWGjeWkueWIsCAoOCw4Ke+8jAogKiDpnaLmnb8gaG9zdCDlhYjlrprkvY3lkI7mjILovb3vvIzkuI3lnKjmlofmoaPmtYHlt6bkuIrop5LpnLLmloflrZfmrovlvbHjgIIgKi8KY29uc3QgZnMgPSByZXF1aXJlKCdmcycpLCBwYXRoID0gcmVxdWlyZSgncGF0aCcpLCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgUiA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZCA9IHAgPT4gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihSLCBwKSwgJ3V0ZjgnKS5yZXBsYWNlKC9cclxuL2csICdcbicpOwpsZXQgbiA9IDA7IGNvbnN0IG9rID0gKGMsIG0pID0+IHsgYXNzZXJ0KGMsIG0pOyBuKys7IH07CmNvbnN0IGMgPSByZCgnc3JjL2NvbnRlbnQuanMnKTsKLy8g5Lmm562+6I+c5Y2V77ya6ZSa54K55pat5byAL+mbtuWwuuWvuC/nprvlsY8g4oaSIOaUtui1t+iAjOmdnuWkueWIsOW3puS4iuinkgpvaygvaWYgXCghYmtBbmNob3JcLmlzQ29ubmVjdGVkXCkgXHsgYmtIaWRlTm93XChcKTsgcmV0dXJuOyBcfS8udGVzdChjKSwgJ2JrIOmUmueCueaWreW8gOaUtui1tycpOwpvaygvaWYgXCghclwud2lkdGggJiYgIXJcLmhlaWdodFwpIFx7IGJrSGlkZU5vd1woXCk7IHJldHVybjsgXH0vLnRlc3QoYyksICdiayDpm7blsLrlr7jmlLbotbcnKTsKb2soL3JcLmJvdHRvbSA8IDAgXHxcfCByXC50b3AgPiB3aW5kb3dcLmlubmVySGVpZ2h0Ly50ZXN0KGMpLCAnYmsg56a75bGP5pS26LW3Jyk7Cm9rKC9pZiBcKCFia0FuY2hvciBcfFx8ICFia0FuY2hvclwuaXNDb25uZWN0ZWRcKSBceyBia0hpZGVOb3dcKFwpOyByZXR1cm47IFx9IFwvXC8g5peg6ZSa54K55LiN5riy5p+TLy50ZXN0KGMpLCAnYmtSZW5kZXIg5peg6ZSa54K55LiN5riy5p+TJyk7Ci8vIOmdouadvyBob3N0IOWFiOWumuS9jeWQjuaMgui9vQpvaygvcmFua0hvc3RcLnN0eWxlXC5jc3NUZXh0ID0gUkFOS19CQVNFX0NTUyBcKyAnbGVmdDotOTk5OXB4O3RvcDotOTk5OXB4O3Zpc2liaWxpdHk6aGlkZGVuOyc7XHMqXG5ccypkb2N1bWVudFwuZG9jdW1lbnRFbGVtZW50XC5hcHBlbmRDaGlsZFwocmFua0hvc3RcKTsvLnRlc3QoYyksICdyYW5rIGhvc3Qg5YWI5a6a5L2N5ZCO5oyC6L29Jyk7Cm9rKC9ob3N0XC5zdHlsZVwuY3NzVGV4dCA9ICdhbGw6aW5pdGlhbDtwb3NpdGlvbjpmaXhlZDtsZWZ0Oi05OTk5cHg7dG9wOi05OTk5cHg7dmlzaWJpbGl0eTpoaWRkZW47Ly50ZXN0KGMpLCAncGFuZWwgaG9zdCDlhYjlrprkvY0nKTsKY29uc3QgaG9zdElkeCA9IGMuaW5kZXhPZigiaG9zdC5pZCA9ICd4YW0taG9zdCc7Iik7Cm9rKGMuaW5kZXhPZignbGVmdDotOTk5OXB4JywgaG9zdElkeCkgPCBjLmluZGV4T2YoJ2RvY3VtZW50LmRvY3VtZW50RWxlbWVudC5hcHBlbmRDaGlsZChob3N0KTsnLCBob3N0SWR4KSwgJ3BhbmVsIGhvc3Qg5a6a5L2N5Zyo5oyC6L295YmNJyk7Ci8vIHRvb2x0aXAg6ZSa54K55aSx5pWI5LiN5pi+56S6CmNvbnN0IHR0ID0gcmQoJ3NyYy90b29sdGlwLWNvcmUuanMnKTsKb2soL2lmIFwoYVwuaXNDb25uZWN0ZWQgPT09IGZhbHNlXCkgXHsgaGlkZVwoXCk7IHJldHVybjsgXH0vLnRlc3QodHQpLCAndG9vbHRpcCDplJrngrnmlq3lvIDkuI3mmL7npLonKTsKb2soL2lmIFwoYXJcLndpZHRoID09PSAwICYmIGFyXC5oZWlnaHQgPT09IDBcKSBceyBoaWRlXChcKTsgcmV0dXJuOyBcfS8udGVzdCh0dCksICd0b29sdGlwIOmbtuWwuuWvuOS4jeaYvuekuicpOwovLyDotLTovrnmlLbotbcgcGVlayDmnaHkuI3pnLLoo4HliarmrovlrZfvvIh2MS45LjE1Mu+8iQpvaygvXC5ya1wuZG9ja2VkOm5vdFwoXC5kb2NrZWQtb3BlblwpID4gXCogXHsgdmlzaWJpbGl0eTogaGlkZGVuOyBcfS8udGVzdChjKSwgJ3JhbmsgcGVlayDmnaHlhoXlrrnpmpDlvaInKTsKb2soL1wud3JhcFwuZG9ja2VkOm5vdFwoXC5kb2NrZWQtb3BlblwpID4gXCogXHsgdmlzaWJpbGl0eTogaGlkZGVuOyBcfS8udGVzdChjKSwgJ3BhbmVsIHBlZWsg5p2h5YaF5a656ZqQ5b2iJyk7Ci8vIOeJiOacrOWQjOatpQpjb25zdCB2ID0gSlNPTi5wYXJzZShyZCgnbWFuaWZlc3QuanNvbicpKS52ZXJzaW9uOwpvayhyZCgnQ0hBTkdFTE9HLm1kJykuaW5jbHVkZXMoJyMjIHYnICsgdiksICdjaGFuZ2Vsb2cgdmVyc2lvbicpOwpvayhyZCgnc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIHYgKyAiJyIpLCAncG9wdXAgdmVyc2lvbicpOwpjb25zb2xlLmxvZygndGVzdF92MV85XzE1MV9zdHJheV9vdmVybGF5OiAnICsgbiArICcgcGFzcycpOwo=
+'use strict';
+/* v1.9.151：左上角残留浮层修复——锚点失效的书签菜单/tooltip 不再夹到 (8,8)，
+ * 面板 host 先定位后挂载，不在文档流左上角露文字残影。 */
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const R = path.join(__dirname, '..');
+const rd = p => fs.readFileSync(path.join(R, p), 'utf8').replace(/\r\n/g, '\n');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+const c = rd('src/content.js');
+// 书签菜单：锚点断开/零尺寸/离屏 → 收起而非夹到左上角
+ok(/if \(!bkAnchor\.isConnected\) \{ bkHideNow\(\); return; \}/.test(c), 'bk 锚点断开收起');
+ok(/if \(!r\.width && !r\.height\) \{ bkHideNow\(\); return; \}/.test(c), 'bk 零尺寸收起');
+ok(/r\.bottom < 0 \|\| r\.top > window\.innerHeight/.test(c), 'bk 离屏收起');
+ok(/if \(!bkAnchor \|\| !bkAnchor\.isConnected\) \{ bkHideNow\(\); return; \} \/\/ 无锚点不渲染/.test(c), 'bkRender 无锚点不渲染');
+// 面板 host 先定位后挂载
+ok(/rankHost\.style\.cssText = RANK_BASE_CSS \+ 'left:-9999px;top:-9999px;visibility:hidden;';\s*\n\s*document\.documentElement\.appendChild\(rankHost\);/.test(c), 'rank host 先定位后挂载');
+ok(/host\.style\.cssText = 'all:initial;position:fixed;left:-9999px;top:-9999px;visibility:hidden;/.test(c), 'panel host 先定位');
+const hostIdx = c.indexOf("host.id = 'xam-host';");
+ok(c.indexOf('left:-9999px', hostIdx) < c.indexOf('document.documentElement.appendChild(host);', hostIdx), 'panel host 定位在挂载前');
+// tooltip 锚点失效不显示
+const tt = rd('src/tooltip-core.js');
+ok(/if \(a\.isConnected === false\) \{ hide\(\); return; \}/.test(tt), 'tooltip 锚点断开不显示');
+ok(/if \(ar\.width === 0 && ar\.height === 0\) \{ hide\(\); return; \}/.test(tt), 'tooltip 零尺寸不显示');
+// 贴边收起 peek 条不露裁剪残字（v1.9.152）
+ok(/\.rk\.docked:not\(\.docked-open\) > \* \{ visibility: hidden; \}/.test(c), 'rank peek 条内容隐形');
+ok(/\.wrap\.docked:not\(\.docked-open\) > \* \{ visibility: hidden; \}/.test(c), 'panel peek 条内容隐形');
+// 版本同步
+const v = JSON.parse(rd('manifest.json')).version;
+ok(rd('CHANGELOG.md').includes('## v' + v), 'changelog version');
+ok(rd('src/popup.js').includes("'v" + v + "'"), 'popup version');
+console.log('test_v1_9_151_stray_overlay: ' + n + ' pass');

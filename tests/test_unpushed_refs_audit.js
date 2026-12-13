@@ -1,1 +1,53 @@
-Lyog5pyq5YWl5LuT5paH5Lu25byV55So5a6h6K6h77ya6Ziy44CM5rWL6K+V5byV55So5LiN5o6o5LuT5bqT55qE5paH5Lu277yM55So5oi35pys5Zyw5ZCM5q2l5ZCO5aSx6LSl44CN5YaN54qv44CCCiAqIOiDjOaZr++8mmRvY3MvTU9ORVRJWkFUSU9OLm1k77yI5YaF6YOo5paH5qGj77yJ44CBc3RvcmUtYXNzZXRzLyoucG5n44CBKi56aXAg5LiN6L+b5LuT5bqT77ybCiAqIHRlc3RfbW9uZXRpemF0aW9uX2NvbmZpZyDlhYjouKnlnZHliqDkuoYgZXhpc3RzIOWuiOWNq++8jHYxLjkuMTQzIOa1i+ivleWPiOi4qeWQjOS4gOWdkeOAggogKiDop4TliJnvvJp0ZXN0cy8g5LiOIG1vYmlsZS1haS90ZXN0cy8g5Lu75L2V5paH5Lu25Y+q6KaB5byV55So5pyq5YWl5LuT6Lev5b6E77yMCiAqIOW/hemhu+WQjOaXtuaciSBleGlzdHNTeW5jIOWuiOWNq+S4jiBza2lwIOaJk+WNsO+8iOe8uuWkseaXtui3s+i/h+iAjOmdnuaKm+mUme+8ieOAggogKiDmlrDlop7mnKrlhaXku5Pmlofku7bml7bvvIzmiorot6/lvoTniYfmrrXliqDov5sgVU5QVVNIRUTjgIIKICovCid1c2Ugc3RyaWN0JzsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmZ1bmN0aW9uIG9rKGNvbmQsIG5hbWUpIHsKICBpZiAoY29uZCkgeyBwYXNzKys7IH0gZWxzZSB7IGZhaWwrKzsgY29uc29sZS5sb2coJ0ZBSUw6ICcgKyBuYW1lKTsgfQp9CgovKiDkuI3ov5vku5PlupPnmoTot6/lvoTniYfmrrXvvIjlvJXnlKjljbPpobvlrojljavvvIkgKi8KY29uc3QgVU5QVVNIRUQgPSBbCiAgJ2RvY3MvTU9ORVRJWkFUSU9OLm1kJywKICAnTU9ORVRJWkFUSU9OLm1kJywKICAnc3RvcmUtYXNzZXRzLycsCl07CgpmdW5jdGlvbiBjb2xsZWN0KGRpcikgewogIGNvbnN0IGFicyA9IHBhdGguam9pbihST09ULCBkaXIpOwogIGlmICghZnMuZXhpc3RzU3luYyhhYnMpKSByZXR1cm4gW107CiAgcmV0dXJuIGZzLnJlYWRkaXJTeW5jKGFicykKICAgIC5maWx0ZXIoKGYpID0+IGYuZW5kc1dpdGgoJy5qcycpKQogICAgLm1hcCgoZikgPT4gcGF0aC5qb2luKGRpciwgZikpOwp9Cgpjb25zdCBzZWxmID0gJ3Rlc3RzL3Rlc3RfdW5wdXNoZWRfcmVmc19hdWRpdC5qcyc7CmNvbnN0IGZpbGVzID0gY29sbGVjdCgndGVzdHMnKS5jb25jYXQoY29sbGVjdCgnbW9iaWxlLWFpL3Rlc3RzJykpCiAgLmZpbHRlcigoZikgPT4gZiAhPT0gc2VsZik7CgpsZXQgcmVmcyA9IDA7CmZvciAoY29uc3QgZiBvZiBmaWxlcykgewogIGNvbnN0IGJvZHkgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIGYpLCAndXRmOCcpLnJlcGxhY2UoL1xyXG4vZywgJ1xuJyk7CiAgLyog5Y675o6J5rOo6YeK6KGM77ya5rOo6YeK6YeM5o+Q5Y+K6Lev5b6E77yI5aaC6K+05piO5paH5qGj5p2l5rqQ77yJ5LiN566X5byV55SoICovCiAgY29uc3QgY29kZSA9IGJvZHkuc3BsaXQoJ1xuJykKICAgIC5maWx0ZXIoKGwpID0+ICEvXlxzKihcL1wvfFwvXCp8XCopLy50ZXN0KGwpKQogICAgLmpvaW4oJ1xuJyk7CiAgZm9yIChjb25zdCBmcmFnIG9mIFVOUFVTSEVEKSB7CiAgICBpZiAoIWNvZGUuaW5jbHVkZXMoZnJhZykpIGNvbnRpbnVlOwogICAgcmVmcysrOwogICAgb2soY29kZS5pbmNsdWRlcygnZXhpc3RzU3luYycpLCBmICsgJyDlvJXnlKggJyArIGZyYWcgKyAnIOmhu+aciSBleGlzdHNTeW5jIOWuiOWNqycpOwogICAgb2soL3NraXAvLnRlc3QoY29kZSksIGYgKyAnIOW8leeUqCAnICsgZnJhZyArICcg57y65aSx5pe26aG75omT5Y2wIHNraXAnKTsKICB9Cn0Kb2socmVmcyA+IDAsICflrqHorqHnoa7lrp7miavliLDmnKrlhaXku5PlvJXnlKjvvIjpmLLmiavmj4/lpLHmlYjlgYfnu7/vvIk6ICcgKyByZWZzICsgJyDlpIQnKTsKCmNvbnNvbGUubG9nKGBcbuacquWFpeS7k+W8leeUqOWuoeiuoTogJHtwYXNzfSDpgJrov4csICR7ZmFpbH0g5aSx6LSl77yI5byV55SoICR7cmVmc30g5aSE77yJYCk7CnByb2Nlc3MuZXhpdChmYWlsID8gMSA6IDApOwo=
+/* 未入仓文件引用审计：防「测试引用不推仓库的文件，用户本地同步后失败」再犯。
+ * 背景：docs/MONETIZATION.md（内部文档）、store-assets/*.png、*.zip 不进仓库；
+ * test_monetization_config 先踩坑加了 exists 守卫，v1.9.143 测试又踩同一坑。
+ * 规则：tests/ 与 mobile-ai/tests/ 任何文件只要引用未入仓路径，
+ * 必须同时有 existsSync 守卫与 skip 打印（缺失时跳过而非抛错）。
+ * 新增未入仓文件时，把路径片段加进 UNPUSHED。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+function ok(cond, name) {
+  if (cond) { pass++; } else { fail++; console.log('FAIL: ' + name); }
+}
+
+/* 不进仓库的路径片段（引用即须守卫） */
+const UNPUSHED = [
+  'docs/MONETIZATION.md',
+  'MONETIZATION.md',
+  'store-assets/',
+];
+
+function collect(dir) {
+  const abs = path.join(ROOT, dir);
+  if (!fs.existsSync(abs)) return [];
+  return fs.readdirSync(abs)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => path.join(dir, f));
+}
+
+const self = 'tests/test_unpushed_refs_audit.js';
+const files = collect('tests').concat(collect('mobile-ai/tests'))
+  .filter((f) => f !== self);
+
+let refs = 0;
+for (const f of files) {
+  const body = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+  /* 去掉注释行：注释里提及路径（如说明文档来源）不算引用 */
+  const code = body.split('\n')
+    .filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l))
+    .join('\n');
+  for (const frag of UNPUSHED) {
+    if (!code.includes(frag)) continue;
+    refs++;
+    ok(code.includes('existsSync'), f + ' 引用 ' + frag + ' 须有 existsSync 守卫');
+    ok(/skip/.test(code), f + ' 引用 ' + frag + ' 缺失时须打印 skip');
+  }
+}
+ok(refs > 0, '审计确实扫到未入仓引用（防扫描失效假绿）: ' + refs + ' 处');
+
+console.log(`\n未入仓引用审计: ${pass} 通过, ${fail} 失败（引用 ${refs} 处）`);
+process.exit(fail ? 1 : 0);

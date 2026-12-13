@@ -1,1 +1,127 @@
-LyogdjEuOS4xOTnvvJror4TorrrljLrlt6Hmo4DkuInmrrXlvI/mtYHnqIsgKyDpobXpnaLlhoXlj6ror7vmipPlj5bvvIzkuI3lho3ot7PpgJrnn6XpobUgKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCB2bSA9IHJlcXVpcmUoJ3ZtJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCBvayA9IChuYW1lLCBmbikgPT4gewogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDigJQgJyArIGUubWVzc2FnZSk7IH0KfTsKCmNvbnN0IHJ2ID0gcmVhZCgnc3JjL3JlcGx5LXJldmlldy5qcycpOwpjb25zdCBpbmogPSByZWFkKCdzcmMvaW5qZWN0LmpzJyk7CmNvbnN0IGNzcyA9IHJlYWQoJ3NyYy9yZXBseS1yZXZpZXcuY3NzJyk7CmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwoKb2soJ+eJiOacrCAxLjkuMTk5ICsg5Zu65a6aIGtleSDkv53nlZknLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKC9eMVwuOVwuXGQrJC8udGVzdChtZi52ZXJzaW9uKSwgJ+eJiOacrOagvOW8j+W6lOS4uiAxLjkueO+8iOWKqOaAgeivuyBtYW5pZmVzdO+8iScpOwogIGFzc2VydC5vayhtZi5rZXkgJiYgbWYua2V5Lmxlbmd0aCA+IDEwMCk7Cn0pOwoKb2soJ+S4jeWGjei3s+i9rOmAmuefpemhte+8muaXoCBsb2NhdGlvbi5ocmVmIC8gbm90aWZpY2F0aW9ucyDlvJXlr7wnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKCEvbG9jYXRpb25cLmhyZWZccyo9Ly50ZXN0KHJ2KSwgJ+S4jeW+l+aciemhtemdoui3s+i9rCcpOwogIGFzc2VydC5vayghL3hcLmNvbVwvbm90aWZpY2F0aW9ucy8udGVzdChydiksICfkuI3lvpflh7rnjrDpgJrnn6XpobUgVVJMJyk7Cn0pOwoKb2soJ+S4ieauteW8jyBVSSDlh73mlbDpvZDlhajvvJrlj6zllKQgLyDmiavmj48gLyDnu5PmnpwnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCdmdW5jdGlvbiBzaG93UmV2aWV3SW50cm8oKScpLCAn5Y+s5ZSk56m65oCBJyk7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCdmdW5jdGlvbiBzaG93U2NhblNjYW5uaW5nKCcpLCAn5omr5o+P5Lit6Iie5Y+wJyk7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCdmdW5jdGlvbiBzaG93U2NhblJlc3VsdCgnKSwgJ+e7k+aenOepuuaAgS/lrqHmn6UnKTsKICBhc3NlcnQub2socnYuaW5jbHVkZXMoJ2RhdGEtcnY9ImludHJvLXN0YXJ0IicpLCAn5Y+s5ZSk5oyJ6ZKuJyk7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCdkYXRhLXJ2PSJyZXNjYW4iJyksICfph43mlrDlt6Hmo4DmjInpkq4nKTsKfSk7Cgpvaygn5Y+s5ZSk5oyJ6ZKu55u05o6l5ZCv5Yqo6aG16Z2i5YaF5omr5o+P77yM5LiN6Lez6aG1JywgKCkgPT4gewogIGNvbnN0IGF0ID0gcnYuaW5kZXhPZigiYWN0ID09PSAnaW50cm8tc3RhcnQnIik7CiAgYXNzZXJ0Lm9rKGF0ID4gMCk7CiAgYXNzZXJ0Lm9rKHJ2LnNsaWNlKGF0LCBhdCArIDYwKS5pbmNsdWRlcygnc3RhcnRTdW1tb25TY2FuKCknKSk7Cn0pOwoKb2soJ3N0YXJ0U3VtbW9uU2Nhbu+8muWFiOaYvuekuuaJq+aPj+iInuWPsOWGjeaKk+WPlicsICgpID0+IHsKICBjb25zdCBhdCA9IHJ2LmluZGV4T2YoJ2Z1bmN0aW9uIHN0YXJ0U3VtbW9uU2NhbigpJyk7CiAgY29uc3Qgc2VnID0gcnYuc2xpY2UoYXQsIGF0ICsgMjAwKTsKICBhc3NlcnQub2soc2VnLmluZGV4T2YoJ3Nob3dTY2FuU2Nhbm5pbmcnKSA8IHNlZy5pbmRleE9mKCdzY2FuTWVudGlvbnMnKSwgJ+WFiOiInuWPsOWQjuaKk+WPlicpOwp9KTsKCm9rKCfmiavmj4/oiJ7lj7AgQ1NT77ya6a2U5rOV6Iie5Y+wICsg5o+P6L65ICsg5peL6L2sL+azoua1quWKqOeUuycsICgpID0+IHsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCcueGFtLXJ2LXNjYW4tc3RhZ2V7JykpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ3JnYmEoMTM5LDkyLDI0NiwuNyknKSwgJ+e0q+iJsuaPj+i+uScpOwogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ0BrZXlmcmFtZXMgeGFtLXJ2LXNwaW4nKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygnQGtleWZyYW1lcyB4YW0tcnYtd2F2ZScpKTsKfSk7Cgpvaygn57uT5p6c56m65oCB5paH5qGI77ya5b2T5YmN5pe26Ze056qX5YaF5pqC5peg5pyq5Zue5aSN55qE5paw6K+E6K66JywgKCkgPT4gewogIGFzc2VydC5vayhydi5pbmNsdWRlcygidCgn5b2T5YmN5pe26Ze056qX5YaF5pqC5peg5pyq5Zue5aSN55qE5paw6K+E6K6644CCJykiKSk7Cn0pOwoKb2soJ3NjYW4g5pSv5oyB5aSW6YOo5YCZ6YCJ77yM5LiN5YaN6KaB5rGC5YGc55WZ5Zyo6YCa55+l6aG1JywgKCkgPT4gewogIGFzc2VydC5vayhydi5pbmNsdWRlcygnYXN5bmMgZnVuY3Rpb24gc2Nhbihmb3JjZSwgZXh0ZXJuYWxDb21tZW50cyknKSk7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCcoIW9uTm90aWZpY2F0aW9uc1JvdXRlKCkgJiYgIWV4dGVybmFsKScpLCAn6Z2e6YCa55+l6aG15pe25aSW6YOo5YCZ6YCJ5LuN5pS+6KGMJyk7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCdpZiAoZXh0ZXJuYWwpIHNob3dTY2FuUmVzdWx0KHsgZW1wdHk6IHRydWUgfSknKSwgJ+epuue7k+aenOi/m+S4ieauteW8j+epuuaAgScpOwp9KTsKCm9rKCfni6znq4vmipPlj5bpgJrpgZPvvJpSRVEvUkVTIOa2iOaBr+a6kCArIOeLrOeriyBub25jZScsICgpID0+IHsKICBhc3NlcnQub2socnYuaW5jbHVkZXMoImNvbnN0IFJWX1JFUSA9ICdfX1hBTV9SRVZJRVdfUkVRX18nIiksICdJU09MQVRFRCDor7fmsYLmupAnKTsKICBhc3NlcnQub2socnYuaW5jbHVkZXMoImNvbnN0IFJWX1JFUyA9ICdfX1hBTV9SRVZJRVdfUkVTX18nIiksICdJU09MQVRFRCDlk43lupTmupAnKTsKICBhc3NlcnQub2socnYuaW5jbHVkZXMoJ3R5cGU6IFwnYXJtXCcsIG5vbmNlOiBSVl9OT05DRScpLCAn54us56uLIGFybSDlj6Pku6QnKTsKICBhc3NlcnQub2soaW5qLmluY2x1ZGVzKCJjb25zdCBSVl9SRVEgPSAnX19YQU1fUkVWSUVXX1JFUV9fJyIpLCAnTUFJTiDkvqflkIzlkI3or7fmsYLmupAnKTsKICBhc3NlcnQub2soaW5qLmluY2x1ZGVzKCJjb25zdCBSVl9SRVMgPSAnX19YQU1fUkVWSUVXX1JFU19fJyIpKTsKfSk7Cgpvaygn5oqT5Y+W5LiO5YWz57O75omL5biQ5YaZ6YCa6YGT6ZqU56a777yaaW5qZWN0IOS+p+eLrOeri+ebkeWQrCcsICgpID0+IHsKICBjb25zdCBhcm1BdCA9IGluai5pbmRleE9mKCJjb25zdCBSVl9SRVEgPSAnX19YQU1fUkVWSUVXX1JFUV9fJyIpOwogIGFzc2VydC5vayhhcm1BdCA+IDApOwogIGNvbnN0IHNlZyA9IGluai5zbGljZShhcm1BdCwgYXJtQXQgKyA3MDApOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoImQudHlwZSA9PT0gJ21lbnRpb25zJyIpLCAn5Y+q5o6l5Y+XIG1lbnRpb25zIOWPquivu+WRveS7pCcpOwogIGFzc2VydC5vayghL3VuZm9sbG93fGRlc3Ryb3l8UE9TVC8udGVzdChzZWcpLCAn5oqT5Y+W5q615LiN5ZCr5YaZ5pON5L2cJyk7Cn0pOwoKb2soJ21lbnRpb25zIOWPqueUqOWPquivuyBHRVQgUkVTVCDnq6/ngrknLCAoKSA9PiB7CiAgY29uc3QgYXQgPSBpbmouaW5kZXhPZignYXN5bmMgZnVuY3Rpb24gcnZGZXRjaE1lbnRpb25zJyk7CiAgYXNzZXJ0Lm9rKGF0ID4gMCk7CiAgY29uc3Qgc2VnID0gaW5qLnNsaWNlKGF0LCBhdCArIDEyMDApOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJy9pL2FwaS8yL25vdGlmaWNhdGlvbnMvbWVudGlvbnMuanNvbicpLCAnUkVTVCBtZW50aW9ucyDnq6/ngrknKTsKICBhc3NlcnQub2soL2NyZWRlbnRpYWxzOlxzKidpbmNsdWRlJy8udGVzdChzZWcpIHx8IHNlZy5pbmNsdWRlcygnbXV0SGVhZGVycygpJyksICflpI3nlKjnmbvlvZXmgIEgaGVhZGVycycpOwogIGFzc2VydC5vayghc2VnLmluY2x1ZGVzKCJtZXRob2Q6ICdQT1NUJyIpLCAn5LiN5b6X5Y+R5YaZ5pON5L2cJyk7Cn0pOwoKb2soJ+ino+aekCBtZW50aW9uc++8muWPqueVmSBA5oiRIC8g5Zue5aSN5oiR55qE6K+E6K6677yM6Lez6L+H6Ieq5bexJywgKCkgPT4gewogIGFzc2VydC5vayhydi5pbmNsdWRlcygnZnVuY3Rpb24gcGFyc2VNZW50aW9uc0pzb24oJykpOwogIGFzc2VydC5vayhydi5pbmNsdWRlcygnaW5fcmVwbHlfdG9fc3RhdHVzX2lkX3N0cicpLCAn6K+G5Yir5Zue5aSN55uu5qCHJyk7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCdpZiAobXlMb3cgJiYgYXV0aG9yID09PSBteUxvdykgY29udGludWUnKSwgJ+i3s+i/h+iHquW3sScpOwogIGFzc2VydC5vayhydi5pbmNsdWRlcygndGFyZ2V0c01lOiB0cnVlJykpOwp9KTsKCm9rKCfmipPlj5botoXml7blhZzlupUnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJ2LmluY2x1ZGVzKCJ0KCfmipPlj5botoXml7bvvIzor7fph43or5UnKSIpKTsKICBhc3NlcnQub2socnYuaW5jbHVkZXMoJzE0MDAwJyksICcxNCDnp5LotoXml7YnKTsKfSk7Cgpvaygn6I2J56i/5LuN55Sx55So5oi356Gu6K6k77yM5LiN6Ieq5Yqo5Y+R6YCBJywgKCkgPT4gewogIGFzc2VydC5vayhydi5pbmNsdWRlcygn6aOO6Zmp5o+Q56S65LuF5L6b5Y+C6ICD77yM5pyA57uI5Yaz5a6a5Zyo5L2g44CCJykpOwp9KTsKCm9rKCfku4rml6Xlrp7ml7YgdG9vbHRpcCDnlKjmt7HlupXmtYXlrZfphY3oibLvvIjkuI3lho3nlKjmtYXoibLlvLnnqpfnsbvvvIknLCAoKSA9PiB7CiAgY29uc3Qgd2IgPSByZWFkKCdzcmMvd29ya2JlbmNoLmpzJyk7CiAgY29uc3QgYXQgPSB3Yi5pbmRleE9mKCdmdW5jdGlvbiByZW5kZXJMaXZlVGlwKCcpOwogIGNvbnN0IHJldCA9IHdiLmluZGV4T2YoJ3JldHVybiAnLCBhdCk7CiAgY29uc3Qgc2VnID0gd2Iuc2xpY2UocmV0LCB3Yi5pbmRleE9mKCdcbiAgfScsIHJldCkpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ3h3Yi10aXAtdHQnKSwgJ+agh+mimOeUqOa3seiJsiB0b29sdGlwIOexuycpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ3h3Yi10aXAtdHInKSwgJ+ihjOeUqOa3seiJsiB0b29sdGlwIOexuycpOwogIGFzc2VydC5vayhzZWcuaW5jbHVkZXMoJ3h3Yi10aXAtdG4nKSwgJ+ivtOaYjueUqOa3seiJsiB0b29sdGlwIOexuycpOwogIGFzc2VydC5vayghL2NsYXNzPSJ4d2ItdGlwLXIiLy50ZXN0KHNlZyksICfkuI3lvpflho3nlKjmtYXoibLlvLnnqpfnsbsgeHdiLXRpcC1yJyk7Cn0pOwoKb2soJ+W3peS9nOWPsOato+aWh+WPr+a7muWKqOS9huS4jeaYvuekuua7muWKqOadoe+8iOWvuem9kOWPguiAg+aJqeWxle+8iScsICgpID0+IHsKICBjb25zdCB3YkNzcyA9IHJlYWQoJ3NyYy93b3JrYmVuY2guY3NzJyk7CiAgYXNzZXJ0Lm9rKHdiQ3NzLmluY2x1ZGVzKCcueHdiLWJvZHl7ZmxleDoxO292ZXJmbG93OmF1dG8nKSwgJ+ato+aWh+S7jeWPr+a7muWKqCcpOwogIGFzc2VydC5vayh3YkNzcy5pbmNsdWRlcygnc2Nyb2xsYmFyLXdpZHRoOm5vbmUnKSwgJ0ZpcmVmb3gg6ZqQ6JeP5rua5Yqo5p2hJyk7CiAgYXNzZXJ0Lm9rKHdiQ3NzLmluY2x1ZGVzKCcueHdiLWJvZHk6Oi13ZWJraXQtc2Nyb2xsYmFye3dpZHRoOjA7aGVpZ2h0OjA7ZGlzcGxheTpub25lfScpLCAnQ2hyb21pdW0g6ZqQ6JeP5rua5Yqo5p2hJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuJyArIHBhc3MgKyAnIHBhc3NlZCwgJyArIGZhaWwgKyAnIGZhaWxlZCcpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+/* v1.9.199：评论区巡检三段式流程 + 页面内只读抓取，不再跳通知页 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); }
+};
+
+const rv = read('src/reply-review.js');
+const inj = read('src/inject.js');
+const css = read('src/reply-review.css');
+const mf = JSON.parse(read('manifest.json'));
+
+ok('版本 1.9.199 + 固定 key 保留', () => {
+  assert.ok(/^1\.9\.\d+$/.test(mf.version), '版本格式应为 1.9.x（动态读 manifest）');
+  assert.ok(mf.key && mf.key.length > 100);
+});
+
+ok('不再跳转通知页：无 location.href / notifications 引导', () => {
+  assert.ok(!/location\.href\s*=/.test(rv), '不得有页面跳转');
+  assert.ok(!/x\.com\/notifications/.test(rv), '不得出现通知页 URL');
+});
+
+ok('三段式 UI 函数齐全：召唤 / 扫描 / 结果', () => {
+  assert.ok(rv.includes('function showReviewIntro()'), '召唤空态');
+  assert.ok(rv.includes('function showScanScanning('), '扫描中舞台');
+  assert.ok(rv.includes('function showScanResult('), '结果空态/审查');
+  assert.ok(rv.includes('data-rv="intro-start"'), '召唤按钮');
+  assert.ok(rv.includes('data-rv="rescan"'), '重新巡检按钮');
+});
+
+ok('召唤按钮直接启动页面内扫描，不跳页', () => {
+  const at = rv.indexOf("act === 'intro-start'");
+  assert.ok(at > 0);
+  assert.ok(rv.slice(at, at + 60).includes('startSummonScan()'));
+});
+
+ok('startSummonScan：先显示扫描舞台再抓取', () => {
+  const at = rv.indexOf('function startSummonScan()');
+  const seg = rv.slice(at, at + 200);
+  assert.ok(seg.indexOf('showScanScanning') < seg.indexOf('scanMentions'), '先舞台后抓取');
+});
+
+ok('扫描舞台 CSS：魔法舞台 + 描边 + 旋转/波浪动画', () => {
+  assert.ok(css.includes('.xam-rv-scan-stage{'));
+  assert.ok(css.includes('rgba(139,92,246,.7)'), '紫色描边');
+  assert.ok(css.includes('@keyframes xam-rv-spin'));
+  assert.ok(css.includes('@keyframes xam-rv-wave'));
+});
+
+ok('结果空态文案：当前时间窗内暂无未回复的新评论', () => {
+  assert.ok(rv.includes("t('当前时间窗内暂无未回复的新评论。')"));
+});
+
+ok('scan 支持外部候选，不再要求停留在通知页', () => {
+  assert.ok(rv.includes('async function scan(force, externalComments)'));
+  assert.ok(rv.includes('(!onNotificationsRoute() && !external)'), '非通知页时外部候选仍放行');
+  assert.ok(rv.includes('if (external) showScanResult({ empty: true })'), '空结果进三段式空态');
+});
+
+ok('独立抓取通道：REQ/RES 消息源 + 独立 nonce', () => {
+  assert.ok(rv.includes("const RV_REQ = '__XAM_REVIEW_REQ__'"), 'ISOLATED 请求源');
+  assert.ok(rv.includes("const RV_RES = '__XAM_REVIEW_RES__'"), 'ISOLATED 响应源');
+  assert.ok(rv.includes('type: \'arm\', nonce: RV_NONCE'), '独立 arm 口令');
+  assert.ok(inj.includes("const RV_REQ = '__XAM_REVIEW_REQ__'"), 'MAIN 侧同名请求源');
+  assert.ok(inj.includes("const RV_RES = '__XAM_REVIEW_RES__'"));
+});
+
+ok('抓取与关系手帐写通道隔离：inject 侧独立监听', () => {
+  const armAt = inj.indexOf("const RV_REQ = '__XAM_REVIEW_REQ__'");
+  assert.ok(armAt > 0);
+  const seg = inj.slice(armAt, armAt + 700);
+  assert.ok(seg.includes("d.type === 'mentions'"), '只接受 mentions 只读命令');
+  assert.ok(!/unfollow|destroy|POST/.test(seg), '抓取段不含写操作');
+});
+
+ok('mentions 只用只读 GET REST 端点', () => {
+  const at = inj.indexOf('async function rvFetchMentions');
+  assert.ok(at > 0);
+  const seg = inj.slice(at, at + 1200);
+  assert.ok(seg.includes('/i/api/2/notifications/mentions.json'), 'REST mentions 端点');
+  assert.ok(/credentials:\s*'include'/.test(seg) || seg.includes('mutHeaders()'), '复用登录态 headers');
+  assert.ok(!seg.includes("method: 'POST'"), '不得发写操作');
+});
+
+ok('解析 mentions：只留 @我 / 回复我的评论，跳过自己', () => {
+  assert.ok(rv.includes('function parseMentionsJson('));
+  assert.ok(rv.includes('in_reply_to_status_id_str'), '识别回复目标');
+  assert.ok(rv.includes('if (myLow && author === myLow) continue'), '跳过自己');
+  assert.ok(rv.includes('targetsMe: true'));
+});
+
+ok('抓取超时兜底', () => {
+  assert.ok(rv.includes("t('抓取超时，请重试')"));
+  assert.ok(rv.includes('14000'), '14 秒超时');
+});
+
+ok('草稿仍由用户确认，不自动发送', () => {
+  assert.ok(rv.includes('风险提示仅供参考，最终决定在你。'));
+});
+
+ok('今日实时 tooltip 用深底浅字配色（不再用浅色弹窗类）', () => {
+  const wb = read('src/workbench.js');
+  const at = wb.indexOf('function renderLiveTip(');
+  const ret = wb.indexOf('return ', at);
+  const seg = wb.slice(ret, wb.indexOf('\n  }', ret));
+  assert.ok(seg.includes('xwb-tip-tt'), '标题用深色 tooltip 类');
+  assert.ok(seg.includes('xwb-tip-tr'), '行用深色 tooltip 类');
+  assert.ok(seg.includes('xwb-tip-tn'), '说明用深色 tooltip 类');
+  assert.ok(!/class="xwb-tip-r"/.test(seg), '不得再用浅色弹窗类 xwb-tip-r');
+});
+
+ok('工作台正文可滚动但不显示滚动条（对齐参考扩展）', () => {
+  const wbCss = read('src/workbench.css');
+  assert.ok(wbCss.includes('.xwb-body{flex:1;overflow:auto'), '正文仍可滚动');
+  assert.ok(wbCss.includes('scrollbar-width:none'), 'Firefox 隐藏滚动条');
+  assert.ok(wbCss.includes('.xwb-body::-webkit-scrollbar{width:0;height:0;display:none}'), 'Chromium 隐藏滚动条');
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

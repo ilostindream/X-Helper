@@ -1,1 +1,42 @@
-J3VzZSBzdHJpY3QnOwovKiB2MS45LjEyNSDlm57lvZLvvJrngrnlh7vpkonlhYnmoIcgKyDkuIrkvKDmlLblsL7nrYnlvoUgKyDmrrXokL3lrZjmtLvmoKHpqozvvIjmib8gdjEuOS4xMjQg5a6M5YWo6ZSZ5Lmx77yJICovCmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgQ1VSX1ZFUiA9IEpTT04ucGFyc2UocmVxdWlyZSgnZnMnKS5yZWFkRmlsZVN5bmMocmVxdWlyZSgncGF0aCcpLmpvaW4oX19kaXJuYW1lLCAnLi4nLCAnbWFuaWZlc3QuanNvbicpLCAndXRmOCcpKS52ZXJzaW9uOyAvLyDlvZPliY3niYjmnKzliqjmgIHor7sgbWFuaWZlc3TvvIzljYfniYjkuI3mlLnmtYvor5UKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCBSID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gdChuYW1lLCBmbikgeyB0cnkgeyBmbigpOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyBwYXNzKys7IH0gY2F0Y2ggKGUpIHsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDihpIgJyArIGUubWVzc2FnZSk7IGZhaWwrKzsgfSB9CmZ1bmN0aW9uIG9rKGMsIG0pIHsgaWYgKCFjKSB0aHJvdyBuZXcgRXJyb3IobSB8fCAnYXNzZXJ0Jyk7IH0KCmNvbnNvbGUubG9nKCd2MS45LjEyNSDngrnlh7vpkonlhYnmoIcnKTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShSKCdtYW5pZmVzdC5qc29uJykpOwp0KCdtYW5pZmVzdCDniYjmnKwgMS45LjEyNScsICgpID0+IG9rKG1mLnZlcnNpb24gPT09IENVUl9WRVIsIG1mLnZlcnNpb24pKTsKdCgncG9wdXAg54mI5pysJywgKCkgPT4gb2soUignc3JjL3BvcHVwLmpzJykuaW5jbHVkZXMoIid2IiArIENVUl9WRVIgKyAiJyIpKSk7CnQoJ1JFQURNRSDniYjmnKwnLCAoKSA9PiBvayhSKCdSRUFETUUubWQnKS5pbmNsdWRlcygnKirlvZPliY3niYjmnKwgdicgKyBDVVJfVkVSICsgJyoqJykpKTsKdCgnU1RPUkUg54mI5pys77ya5YyF5ZCNJywgKCkgPT4gb2soUignU1RPUkUubWQnKS5pbmNsdWRlcygneC1oZWxwZXItdicgKyBDVVJfVkVSICsgJy56aXAnKSkpOwp0KCdDSEFOR0VMT0cgdjEuOS4xMjUg5ZyoIHYxLjkuMTI0IOS5i+WJjScsICgpID0+IHsgY29uc3QgYyA9IFIoJ0NIQU5HRUxPRy5tZCcpOyBvayhjLmluZGV4T2YoJyMjIHYnICsgQ1VSX1ZFUikgPj0gMCAmJiBjLmluZGV4T2YoJyMjIHYxLjkuMTI1JykgPCBjLmluZGV4T2YoJyMjIHYxLjkuMTI0JykpOyB9KTsKCmNvbnN0IGFydCA9IFIoJ3NyYy9hcnRpY2xlLWltcG9ydC5qcycpOwp0KCfpkonlhYnmoIflhajlrrbmobblrZjlnKgnLCAoKSA9PiB7CiAgZm9yIChjb25zdCBzIG9mIFsnZnVuY3Rpb24gbmVhcmVzdEJsb2NrT2YnLCAnZnVuY3Rpb24gbGFzdE1lZGlhQmxvY2snLCAnZnVuY3Rpb24gYmxvY2tBZnRlcicsICdmdW5jdGlvbiBjbGlja0ludG8nLCAnYXN5bmMgZnVuY3Rpb24gcGluQ2FyZXRBZnRlckltYWdlJywgJ2FzeW5jIGZ1bmN0aW9uIHdhaXRVcGxvYWREb25lJ10pCiAgICBvayhhcnQuaW5jbHVkZXMocyksICfnvLogJyArIHMpOwp9KTsKdCgnY2xpY2tJbnRvIOa0vuWPkeWujOaVtOm8oOagh+W6j+WIlycsICgpID0+IHsKICBjb25zdCBzZWcgPSBhcnQuc2xpY2UoYXJ0LmluZGV4T2YoJ2Z1bmN0aW9uIGNsaWNrSW50bycpLCBhcnQuaW5kZXhPZignYXN5bmMgZnVuY3Rpb24gcGluQ2FyZXRBZnRlckltYWdlJykpOwogIGZvciAoY29uc3QgZXYgb2YgWydwb2ludGVyZG93bicsICdtb3VzZWRvd24nLCAncG9pbnRlcnVwJywgJ21vdXNldXAnLCAnY2xpY2snXSkgb2soc2VnLmluY2x1ZGVzKCInIiArIGV2ICsgIiciKSwgJ+e8uiAnICsgZXYpOwp9KTsKdCgnd2FpdFVwbG9hZERvbmUg55yLIGJsb2Ig5LiO6L+b5bqm5p2hJywgKCkgPT4gb2soYXJ0LmluY2x1ZGVzKCJzdGFydHNXaXRoKCdibG9iOicpIikgJiYgYXJ0LmluY2x1ZGVzKCdwcm9ncmVzc2JhcicpKSk7CnQoJ+WbvueJh+iQveWumuWQjuetieS4iuS8oOaUtuWwvicsICgpID0+IG9rKGFydC5pbmNsdWRlcygnYXdhaXQgd2FpdFVwbG9hZERvbmUoZWQsIGxvZyknKSkpOwp0KCfmloflrZfmrrXnspjliY3lhYjpkonlhYnmoIfjgIHpkonkuI3kvY/lsLHlgZwnLCAoKSA9PiB7CiAgb2soYXJ0LmluY2x1ZGVzKCdjb25zdCBwaW5uZWQgPSBhd2FpdCBwaW5DYXJldEFmdGVySW1hZ2UoZWQsIGxvZyknKSwgJ+e8uumSieWFieagh+iwg+eUqCcpOwogIG9rKGFydC5pbmNsdWRlcygn5Zu+54mH5ZCO5YWJ5qCH6ZKJ5LiN5L2P77yM5bey5YGc5q2i5rOo5YWlJyksICfnvLrlgZzmraLliIbmlK8nKTsKfSk7CnQoJ+auteiQveWtmOa0u+agoemqjO+8iOeJueW+geaWh+acrCArIDkwMG1zIOWQjuWkjeafpe+8iScsICgpID0+IHsKICBvayhhcnQuaW5jbHVkZXMoJ+ayoeWtmOa0u++8iOeWkeS8vOiiq+WbvueJh+iKgueCuemHjea4suafk+WQnuaOie+8iScpLCAn57y65a2Y5rS75pel5b+XJyk7CiAgb2soYXJ0LmluY2x1ZGVzKCfmrrXokL3ph43or5XlkI7ku43mnKrlrZjmtLvvvIzlt7LlgZzmraLms6jlhaUnKSwgJ+e8uuWtmOa0u+WBnOatouWIhuaUrycpOwp9KTsKCmNvbnNvbGUubG9nKCdcbue7k+aenDogJyArIHBhc3MgKyAnIOmAmui/hywgJyArIGZhaWwgKyAnIOWksei0pScpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+'use strict';
+/* v1.9.125 回归：点击钉光标 + 上传收尾等待 + 段落存活校验（承 v1.9.124 完全错乱） */
+const fs = require('fs');
+const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
+function ok(c, m) { if (!c) throw new Error(m || 'assert'); }
+
+console.log('v1.9.125 点击钉光标');
+
+const mf = JSON.parse(R('manifest.json'));
+t('manifest 版本 1.9.125', () => ok(mf.version === CUR_VER, mf.version));
+t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
+t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
+t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('CHANGELOG v1.9.125 在 v1.9.124 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.125') < c.indexOf('## v1.9.124')); });
+
+const art = R('src/article-import.js');
+t('钉光标全家桶存在', () => {
+  for (const s of ['function nearestBlockOf', 'function lastMediaBlock', 'function blockAfter', 'function clickInto', 'async function pinCaretAfterImage', 'async function waitUploadDone'])
+    ok(art.includes(s), '缺 ' + s);
+});
+t('clickInto 派发完整鼠标序列', () => {
+  const seg = art.slice(art.indexOf('function clickInto'), art.indexOf('async function pinCaretAfterImage'));
+  for (const ev of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) ok(seg.includes("'" + ev + "'"), '缺 ' + ev);
+});
+t('waitUploadDone 看 blob 与进度条', () => ok(art.includes("startsWith('blob:')") && art.includes('progressbar')));
+t('图片落定后等上传收尾', () => ok(art.includes('await waitUploadDone(ed, log)')));
+t('文字段粘前先钉光标、钉不住就停', () => {
+  ok(art.includes('const pinned = await pinCaretAfterImage(ed, log)'), '缺钉光标调用');
+  ok(art.includes('图片后光标钉不住，已停止注入'), '缺停止分支');
+});
+t('段落存活校验（特征文本 + 900ms 后复查）', () => {
+  ok(art.includes('没存活（疑似被图片节点重渲染吞掉）'), '缺存活日志');
+  ok(art.includes('段落重试后仍未存活，已停止注入'), '缺存活停止分支');
+});
+
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

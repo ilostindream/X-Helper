@@ -1,1 +1,56 @@
-LyogdjEuOS4yMDUg5Zue5b2S77ya6K+E6K665Yy65b6F5Zue5aSN5a6h5p+l5oyJ5Y+C6ICD5omp5bGVIERPTSAvIENTUyAvIOS6pOS6kumHjeWGmSAqLwondXNlIHN0cmljdCc7CmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ2Fzc2VydCcpOwpjb25zdCBmcyA9IHJlcXVpcmUoJ2ZzJyk7CmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKY29uc3QgcmVhZCA9IChwKSA9PiBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsIHApLCAndXRmOCcpOwpsZXQgcGFzcyA9IDAsIGZhaWwgPSAwOwpjb25zdCB0ID0gKG5hbWUsIGZuKSA9PiB7IHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfSBjYXRjaCAoZSkgeyBmYWlsKys7IGNvbnNvbGUubG9nKCcgIOKclyAnICsgbmFtZSArICcg4oCUICcgKyBlLm1lc3NhZ2UpOyB9IH07CmNvbnN0IGpzID0gcmVhZCgnc3JjL3JlcGx5LXJldmlldy5qcycpOwpjb25zdCBjc3MgPSByZWFkKCdzcmMvcmVwbHktcmV2aWV3LmNzcycpOwpjb25zdCBtZiA9IEpTT04ucGFyc2UocmVhZCgnbWFuaWZlc3QuanNvbicpKTsKCnQoJ+eJiOacrOS4uiAxLjkuMjA1JywgKCkgPT4gYXNzZXJ0LnN0cmljdEVxdWFsKG1mLnZlcnNpb24sICcxLjkuMjA1JykpOwoKdCgn5Y+C6ICD5by556qX5Li757uT5p6E5a6M5pW056e75qSNJywgKCkgPT4gewogIGZvciAoY29uc3QgayBvZiBbJ2V4cC1iYWNrZHJvcCByZy1iYWNrZHJvcCcsICdyZy10aXRsZS1yb3cnLCAncmctc3ViYmFyJywgJ3JnLWNhcmRzJywgJ3JnLWNhcmQtbWFpbicsICdyZy1jYXJkLWZvb3QnLCAncmctZm9vdC1sZWZ0J10pIHsKICAgIGFzc2VydC5vayhqcy5pbmNsdWRlcyhrKSwgayk7CiAgfQp9KTsKCnQoJ+WNoeeJh+WMheWQq+WPguiAg+WktOWDj+OAgemjjumZqeOAgeWOn+W4luOAgeivhOiuuuOAgee8lui+keWSjOWGs+etluWMuicsICgpID0+IHsKICBmb3IgKGNvbnN0IGsgb2YgWydyZy1hdmEnLCAncmctcmlzay1jaGlwJywgJ3JnLXBhcmVudC10eHQnLCAncmctY29tbWVudCcsICdyZy1kcmFmdC1pbnAnLCAncmctcmVnZW4tYnRuJywgJ3JnLWRlYy1iYXInLCAncmctYmwtcmVhc29ucycsICdyZy1leHQnXSkgewogICAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKGspLCBrKTsKICB9Cn0pOwoKdCgn5Y+C6ICD572R5qC85LiO5YWz6ZSu5bC65a+455u05o6l5L+d55WZJywgKCkgPT4gewogIGFzc2VydC5vayhjc3MuaW5jbHVkZXMoJ2dyaWQtdGVtcGxhdGUtY29sdW1uczogcmVwZWF0KDUsIG1pbm1heCgwLCAxZnIpKScpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCd3aWR0aDogbWluKDEzNjBweCwgY2FsYygxMDB2dyAtIDQwcHgpKScpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdoZWlnaHQ6IDg0cHg7IGJveC1zaXppbmc6IGJvcmRlci1ib3g7IHBhZGRpbmc6IDhweCAxMHB4IDI4cHgnKSk7CiAgYXNzZXJ0Lm9rKGNzcy5pbmNsdWRlcygncGFkZGluZzogNHB4IDhweDsgYm9yZGVyLXJhZGl1czogOTk5cHg7IGZvbnQtc2l6ZTogMTFweCcpKTsKICBhc3NlcnQub2soY3NzLmluY2x1ZGVzKCdoZWlnaHQ6IDM0cHg7IHBhZGRpbmc6IDAgMTZweDsgYm9yZGVyLXJhZGl1czogMTdweCcpKTsKfSk7Cgp0KCfmibnph4/mk43kvZzkuI7lgZzmraLlj5HpgIHmjqXlhaXlsLHlnLDlm57lpI3mjqXlj6MnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCdhc3luYyBmdW5jdGlvbiBzZW5kQmF0Y2goKScpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoJ3dpbmRvdy5YQU0ucmVwbHlSZXZpZXcuaW5saW5lUmVwbHknKSk7CiAgYXNzZXJ0Lm9rKGpzLmluY2x1ZGVzKCJkYXRhLXJ2PVwic3RvcFwiIikpOwogIGFzc2VydC5vayhqcy5pbmNsdWRlcygnc2V0VGltZW91dChyZXNvbHZlLCAyMjAwKScpKTsKICBhc3NlcnQub2soanMuaW5jbHVkZXMoIml0ZW0uc2VuZFN0YXR1cyA9IG9rID8gJ3NlbnQnIDogJ2Vycm9yJyIpKTsKfSk7Cgp0KCflv6vmjbfnrZvpgInlkozlhY3miZPmibDoj5zljZXlj6/mk43kvZwnLCAoKSA9PiB7CiAgZm9yIChjb25zdCBrIG9mIFsnc2VsZWN0LW5vcm1hbCcsICdza2lwLWFsbCcsICdtdXRlLXRvZ2dsZScsICdhdXRvLW9mZicsICdyZXBseVJldmlld0F1dG86IGZhbHNlJ10pIGFzc2VydC5vayhqcy5pbmNsdWRlcyhrKSwgayk7Cn0pOwoKdCgn5LiJ6K+t6K+N5p2h6KaG55uW5paw55WM6Z2iJywgKCkgPT4gewogIGNvbnN0IGkxOG4gPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7CiAgZm9yIChjb25zdCBrIG9mIFsn6K+E6K665Yy65b6F5Zue5aSN5a6h5p+lJywgJ+S7hemAieato+W4uOivhOiuuicsICflhajot7Pov4cnLCAn5LiA6ZSu5om56YeP5Zue5aSNICgnLCAn5a6M5oiQ5bm25YWz6ZetJywgJ+Wuoeafpee7k+aenOW3suS/neWtmCddKSB7CiAgICBhc3NlcnQub2soaTE4bi5zcGxpdChrKS5sZW5ndGggLSAxID49IDIsIGspOwogIH0KfSk7Cgpjb25zb2xlLmxvZygnXG4nICsgcGFzcyArICcgcGFzc2VkLCAnICsgZmFpbCArICcgZmFpbGVkJyk7CmlmIChmYWlsKSBwcm9jZXNzLmV4aXQoMSk7Cg==
+/* v1.9.205 回归：评论区待回复审查按参考扩展 DOM / CSS / 交互重写 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
+const js = read('src/reply-review.js');
+const css = read('src/reply-review.css');
+const mf = JSON.parse(read('manifest.json'));
+
+t('版本为 1.9.205', () => assert.strictEqual(mf.version, '1.9.205'));
+
+t('参考弹窗主结构完整移植', () => {
+  for (const k of ['exp-backdrop rg-backdrop', 'rg-title-row', 'rg-subbar', 'rg-cards', 'rg-card-main', 'rg-card-foot', 'rg-foot-left']) {
+    assert.ok(js.includes(k), k);
+  }
+});
+
+t('卡片包含参考头像、风险、原帖、评论、编辑和决策区', () => {
+  for (const k of ['rg-ava', 'rg-risk-chip', 'rg-parent-txt', 'rg-comment', 'rg-draft-inp', 'rg-regen-btn', 'rg-dec-bar', 'rg-bl-reasons', 'rg-ext']) {
+    assert.ok(js.includes(k), k);
+  }
+});
+
+t('参考网格与关键尺寸直接保留', () => {
+  assert.ok(css.includes('grid-template-columns: repeat(5, minmax(0, 1fr))'));
+  assert.ok(css.includes('width: min(1360px, calc(100vw - 40px))'));
+  assert.ok(css.includes('height: 84px; box-sizing: border-box; padding: 8px 10px 28px'));
+  assert.ok(css.includes('padding: 4px 8px; border-radius: 999px; font-size: 11px'));
+  assert.ok(css.includes('height: 34px; padding: 0 16px; border-radius: 17px'));
+});
+
+t('批量操作与停止发送接入就地回复接口', () => {
+  assert.ok(js.includes('async function sendBatch()'));
+  assert.ok(js.includes('window.XAM.replyReview.inlineReply'));
+  assert.ok(js.includes("data-rv=\"stop\""));
+  assert.ok(js.includes('setTimeout(resolve, 2200)'));
+  assert.ok(js.includes("item.sendStatus = ok ? 'sent' : 'error'"));
+});
+
+t('快捷筛选和免打扰菜单可操作', () => {
+  for (const k of ['select-normal', 'skip-all', 'mute-toggle', 'auto-off', 'replyReviewAuto: false']) assert.ok(js.includes(k), k);
+});
+
+t('三语词条覆盖新界面', () => {
+  const i18n = read('src/i18n-core.js');
+  for (const k of ['评论区待回复审查', '仅选正常评论', '全跳过', '一键批量回复 (', '完成并关闭', '审查结果已保存']) {
+    assert.ok(i18n.split(k).length - 1 >= 2, k);
+  }
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+if (fail) process.exit(1);

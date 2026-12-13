@@ -1,1 +1,64 @@
-LyogdjEuOS4xODYg5Zue5b2S77ya5Zu65a6a5omp5bGVIElE77yIbWFuaWZlc3Qga2V577yJKyDphY3nva7ov4Hnp7sgKyDkuInor63mm7TmlrDor7TmmI4gKi8KJ3VzZSBzdHJpY3QnOwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwpjb25zdCBjcnlwdG8gPSByZXF1aXJlKCdjcnlwdG8nKTsKY29uc3QgUk9PVCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgcCksICd1dGY4Jyk7CmxldCBwYXNzID0gMCwgZmFpbCA9IDA7CmNvbnN0IHQgPSAobmFtZSwgZm4pID0+IHsgdHJ5IHsgZm4oKTsgcGFzcysrOyBjb25zb2xlLmxvZygnICDinJMgJyArIG5hbWUpOyB9IGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJyDigJQgJyArIGUubWVzc2FnZSk7IH0gfTsKCmNvbnN0IG1mID0gSlNPTi5wYXJzZShyZWFkKCdtYW5pZmVzdC5qc29uJykpOwpjb25zdCBFWFBFQ1RfSUQgPSAnYWllZGtsaWJpZ2tnZm9jaGZiamVvaXBobmFuZW1maGcnOwoKdCgn54mI5pys5LiN5L2O5LqOIDEuOS4xODYnLCAoKSA9PiB7CiAgY29uc3QgW2EsIGIsIGNdID0gU3RyaW5nKG1mLnZlcnNpb24pLnNwbGl0KCcuJykubWFwKE51bWJlcik7CiAgYXNzZXJ0Lm9rKGEgPiAxIHx8IChhID09PSAxICYmIChiID4gOSB8fCAoYiA9PT0gOSAmJiBjID49IDE4NikpKSwgJ+WunumZhSAnICsgbWYudmVyc2lvbik7Cn0pOwoKdCgnbWFuaWZlc3Qg5ZCr5Zu65a6aIGtleSDlrZfmrrUnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKG1mLmtleSAmJiB0eXBlb2YgbWYua2V5ID09PSAnc3RyaW5nJywgJ2tleSDlv4XpobvmmK/lrZfnrKbkuLInKTsKICBhc3NlcnQub2sobWYua2V5Lmxlbmd0aCA+IDEwMCwgJ2tleSDlupTmmK/lrozmlbQgUlNBIOWFrOmSpSBiYXNlNjQnKTsKfSk7Cgp0KCdrZXkg5Y+v5o6o5a+85Ye65Zu65a6a5omp5bGVIElE77yIQ2hyb21lIOinhOWIme+8iScsICgpID0+IHsKICBjb25zdCBkZXIgPSBCdWZmZXIuZnJvbShtZi5rZXksICdiYXNlNjQnKTsKICBjb25zdCBoZXggPSBjcnlwdG8uY3JlYXRlSGFzaCgnc2hhMjU2JykudXBkYXRlKGRlcikuZGlnZXN0KCdoZXgnKS5zbGljZSgwLCAzMik7CiAgY29uc3QgaWQgPSBbLi4uaGV4XS5tYXAoYyA9PiBTdHJpbmcuZnJvbUNoYXJDb2RlKCdhJy5jaGFyQ29kZUF0KDApICsgcGFyc2VJbnQoYywgMTYpKSkuam9pbignJyk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKGlkLCBFWFBFQ1RfSUQsICdrZXkg5o6o5a+8IElEIOW6lOetieS6juWbuuWumiBJRCcpOwp9KTsKCnQoJ+engemSpeaWh+S7tuWtmOWcqOS4lOS4jeWcqOi/kOihjOaXtuebruW9lScsICgpID0+IHsKICBhc3NlcnQub2soZnMuZXhpc3RzU3luYyhwYXRoLmpvaW4oUk9PVCwgJ2tleXMnLCAnZXh0ZW5zaW9uLnBlbScpKSwgJ+engemSpeW6lOS/neWtmOWcqCBrZXlzLycpOwogIGFzc2VydC5vayghZnMuZXhpc3RzU3luYyhwYXRoLmpvaW4oUk9PVCwgJ3NyYycsICdleHRlbnNpb24ucGVtJykpLCAn56eB6ZKl5LiN5b6X6L+bIHNyYy8nKTsKfSk7Cgp0KCdDSEFOR0VMT0cg5ZCrIHYxLjkuMTg2IOadoeebruS4juWbuuWumiBJRCDor7TmmI4nLCAoKSA9PiB7CiAgY29uc3QgYyA9IHJlYWQoJ0NIQU5HRUxPRy5tZCcpOwogIGFzc2VydC5vayhjLmluY2x1ZGVzKCcjIyB2MS45LjE4NicpLCAnQ0hBTkdFTE9HIOaciSAxODYg5p2h55uuJyk7CiAgYXNzZXJ0Lm9rKGMuaW5jbHVkZXMoRVhQRUNUX0lEKSwgJ+WGmeaYjuWbuuWumiBJRCDlgLwnKTsKICBhc3NlcnQub2soYy5pbmNsdWRlcygn6L+B56e7JyksICflhpnmmI7phY3nva7ov4Hnp7snKTsKfSk7Cgp0KCdwb3B1cCDmm7TmlrDor7TmmI7lkKsgdjEuOS4xODYnLCAoKSA9PiB7CiAgY29uc3QgcCA9IHJlYWQoJ3NyYy9wb3B1cC5qcycpOwogIGFzc2VydC5vayhwLmluY2x1ZGVzKCIndjEuOS4xODYnIiksICdwb3B1cCBDSEFOR0VMT0cg5pyJIDE4NicpOwogIGFzc2VydC5vayhwLmluY2x1ZGVzKCflm7rlrprmianlsZUgSUQnKSwgJ+WQq+WbuuWumiBJRCDmlofmoYgnKTsKfSk7Cgp0KCfkuInor63mm7TmlrDor7TmmI7pvZDlhajvvIjkuK0v6IuxL+aXpe+8iScsICgpID0+IHsKICBjb25zdCB6aCA9ICfCtyDlm7rlrprmianlsZUgSUTvvJrku6XlkI7mjaLliqDovb3nm67lvZXkuZ/kuI3kvJrkuKLphY3nva7vvIzml6fphY3nva7lt7Loh6rliqjov4Hnp7snOwogIGNvbnN0IGkgPSByZWFkKCdzcmMvaTE4bi1jb3JlLmpzJyk7CiAgYXNzZXJ0Lm9rKGkuaW5jbHVkZXMoJyInICsgemggKyAnIicpLCAn5Lit5paH6ZSu5a2Y5ZyoJyk7CiAgYXNzZXJ0Lm9rKGkuaW5jbHVkZXMoJ0ZpeGVkIGV4dGVuc2lvbiBJRCcpLCAn6Iux5paH6K+R5paH5a2Y5ZyoJyk7CiAgYXNzZXJ0Lm9rKGkuaW5jbHVkZXMoJ+aLoeW8teapn+iDvUlE44KS5Zu65a6aJyksICfml6Xmlofor5HmloflrZjlnKgnKTsKfSk7Cgp0KCdSRUFETUUvU1RPUkUg54mI5pys5Y+35bey5ZCM5q2lIDEuOS4xODYnLCAoKSA9PiB7CiAgYXNzZXJ0Lm9rKHJlYWQoJ1JFQURNRS5tZCcpLmluY2x1ZGVzKCd2JyArIG1mLnZlcnNpb24pLCAnUkVBRE1FIOeJiOacrCcpOwogIGFzc2VydC5vayhyZWFkKCdTVE9SRS5tZCcpLmluY2x1ZGVzKCd4LWhlbHBlci1zdG9yZS12JyArIG1mLnZlcnNpb24gKyAnLnppcCcpLCAnU1RPUkUg54mI5pysJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xuJyArIHBhc3MgKyAnIHBhc3NlZCwgJyArIGZhaWwgKyAnIGZhaWxlZCcpOwpwcm9jZXNzLmV4aXQoZmFpbCA/IDEgOiAwKTsK
+/* v1.9.186 回归：固定扩展 ID（manifest key）+ 配置迁移 + 三语更新说明 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
+
+const mf = JSON.parse(read('manifest.json'));
+const EXPECT_ID = 'aiedklibigkgfochfbjeoiphnanemfhg';
+
+t('版本不低于 1.9.186', () => {
+  const [a, b, c] = String(mf.version).split('.').map(Number);
+  assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 186))), '实际 ' + mf.version);
+});
+
+t('manifest 含固定 key 字段', () => {
+  assert.ok(mf.key && typeof mf.key === 'string', 'key 必须是字符串');
+  assert.ok(mf.key.length > 100, 'key 应是完整 RSA 公钥 base64');
+});
+
+t('key 可推导出固定扩展 ID（Chrome 规则）', () => {
+  const der = Buffer.from(mf.key, 'base64');
+  const hex = crypto.createHash('sha256').update(der).digest('hex').slice(0, 32);
+  const id = [...hex].map(c => String.fromCharCode('a'.charCodeAt(0) + parseInt(c, 16))).join('');
+  assert.strictEqual(id, EXPECT_ID, 'key 推导 ID 应等于固定 ID');
+});
+
+t('私钥文件存在且不在运行时目录', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, 'keys', 'extension.pem')), '私钥应保存在 keys/');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'extension.pem')), '私钥不得进 src/');
+});
+
+t('CHANGELOG 含 v1.9.186 条目与固定 ID 说明', () => {
+  const c = read('CHANGELOG.md');
+  assert.ok(c.includes('## v1.9.186'), 'CHANGELOG 有 186 条目');
+  assert.ok(c.includes(EXPECT_ID), '写明固定 ID 值');
+  assert.ok(c.includes('迁移'), '写明配置迁移');
+});
+
+t('popup 更新说明含 v1.9.186', () => {
+  const p = read('src/popup.js');
+  assert.ok(p.includes("'v1.9.186'"), 'popup CHANGELOG 有 186');
+  assert.ok(p.includes('固定扩展 ID'), '含固定 ID 文案');
+});
+
+t('三语更新说明齐全（中/英/日）', () => {
+  const zh = '· 固定扩展 ID：以后换加载目录也不会丢配置，旧配置已自动迁移';
+  const i = read('src/i18n-core.js');
+  assert.ok(i.includes('"' + zh + '"'), '中文键存在');
+  assert.ok(i.includes('Fixed extension ID'), '英文译文存在');
+  assert.ok(i.includes('拡張機能IDを固定'), '日文译文存在');
+});
+
+t('README/STORE 版本号已同步 1.9.186', () => {
+  assert.ok(read('README.md').includes('v' + mf.version), 'README 版本');
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + mf.version + '.zip'), 'STORE 版本');
+});
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

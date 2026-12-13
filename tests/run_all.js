@@ -1,1 +1,83 @@
-LyogWOWKqeaJiyDCtyDlhajlpZfmtYvor5XkuIDplK7ov5DooYzvvIh2MS45LjExMCDmlrDlop7vvIzpm7bkvp3otZbvvIkKICog55So5rOV77yabm9kZSB0ZXN0cy9ydW5fYWxsLmpzIFstLXZlcmJvc2VdCiAqCiAqIOmAkOS4qui3kSB0ZXN0cy90ZXN0XyouanMg5LiOIHNtb2tlX2Rlc2t0b3AuanPvvIjlpJbliqAgbW9iaWxlLWFpIOeahOS4pOS4qua1i+ivle+8ie+8jAogKiDmjInpgIDlh7rnoIHkuI7ovpPlh7rmsYfmgLvjgILljoblj7LmtYvor5Xph4zmnInkuI3lsJHjgIznoazmlq3oqIDlvZPml7bniYjmnKzlj7fjgI3nmoTnlKjkvovvvIzljYfniYjlkI4KICog5a6D5Lus5b+F54S25aSx6LSl4oCU4oCU6L+Z57G75aSx6LSl5Y2V54us5b2S5Li644CM54mI5pys5Ya757uT44CN77yM5LiN5LiO55yf5a6e5aSx6LSl5re35oql77yMCiAqIOWFjeW+l+ecn+mXrumimOiiq+WNgeWHoOS4qumihOacn+Wksei0peebluS9j++8iHYxLjkuMTA5IOaXtiBTVE9SRSDmvI/lkIzmraXlsLHlt67ngrnooqvnm5bkvY/vvInjgIIKICog5Yik5a6a5Y+j5b6E77ya6YCA5Ye656CB6Z2eIDDjgIHlpLHotKXmlq3oqIDmlbAg4omlMSDkuJTmr4/mnaHlpLHotKXmlq3oqIDpg73lj6rmj5DliLDniYjmnKwg4oaSIOeJiOacrOWGu+e7kwogKiDvvIh2MS45LjExMSDotbfmlL7lrr3vvJrml6fniYjmtYvor5Xmlofku7blj6/og73mnInlpJrmnaHniYjmnKzmlq3oqIDvvIzlpoIgMTEwIOeJiOeahOWFreWkhOWQjOatpeajgOafpe+8ieOAggogKiDpgIDlh7rnoIHvvJrmnInnnJ/lrp7lpLHotKXml7bkuLogMe+8jOWQpuWImSAw77yI54mI5pys5Ya757uT5Y+q6K2m5ZGK77yJ44CCCiAqLwondXNlIHN0cmljdCc7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKTsKY29uc3QgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKTsKY29uc3QgeyBzcGF3blN5bmMgfSA9IHJlcXVpcmUoJ2NoaWxkX3Byb2Nlc3MnKTsKCmNvbnN0IFZFUkJPU0UgPSBwcm9jZXNzLmFyZ3YuaW5jbHVkZXMoJy0tdmVyYm9zZScpOwpjb25zdCBST09UID0gcGF0aC5qb2luKF9fZGlybmFtZSwgJy4uJyk7CmNvbnN0IFRJTUVPVVQgPSA2MDAwMDsKCmZ1bmN0aW9uIGNvbGxlY3QoKSB7CiAgY29uc3QgZmlsZXMgPSBbXTsKICBjb25zdCB0ZGlyID0gcGF0aC5qb2luKFJPT1QsICd0ZXN0cycpOwogIGZvciAoY29uc3QgZiBvZiBmcy5yZWFkZGlyU3luYyh0ZGlyKS5zb3J0KCkpIHsKICAgIGlmICgvXnRlc3RfLipcLmpzJC8udGVzdChmKSB8fCBmID09PSAnc21va2VfZGVza3RvcC5qcycpIGZpbGVzLnB1c2gocGF0aC5qb2luKCd0ZXN0cycsIGYpKTsKICB9CiAgY29uc3QgbWRpciA9IHBhdGguam9pbihST09ULCAnbW9iaWxlLWFpJywgJ3Rlc3RzJyk7CiAgaWYgKGZzLmV4aXN0c1N5bmMobWRpcikpIHsKICAgIGZvciAoY29uc3QgZiBvZiBmcy5yZWFkZGlyU3luYyhtZGlyKS5zb3J0KCkpIHsKICAgICAgaWYgKC9edGVzdF8uKlwuanMkLy50ZXN0KGYpIHx8IC9ec21va2UuKlwuanMkLy50ZXN0KGYpKSBmaWxlcy5wdXNoKHBhdGguam9pbignbW9iaWxlLWFpJywgJ3Rlc3RzJywgZikpOwogICAgfQogIH0KICByZXR1cm4gZmlsZXM7Cn0KCmZ1bmN0aW9uIGZhaWxDb3VudChvdXQpIHsKICBjb25zdCBwYXRzID0gWwogICAgLyhcZCspXHMqcGFzc2VkLFxzKihcZCspXHMqZmFpbGVkL2ksCiAgICAvUEFTUz0oXGQrKVxzK0ZBSUw9KFxkKykvLAogICAgLyhcZCspXHMq6YCa6L+HW++8jCxdXHMqKFxkKylccyrlpLHotKUvLAogICAgL+e7k+aenFs677yaXVxzKihcZCspXHMq6YCa6L+HW++8jCxdP1xzKihcZCspP1xzKuWksei0pT8vLAogICAgLyhcZCspXHMqXC9ccyooXGQrKVxzKig/OnBhc3N86YCa6L+HKS9pLAogICAgL3Bhc3NccysoXGQrKVxzKlwvXHMqZmFpbFxzKyhcZCspL2ksCiAgXTsKICBmb3IgKGNvbnN0IHJlIG9mIHBhdHMpIHsKICAgIGNvbnN0IG0gPSBvdXQubWF0Y2gocmUpOwogICAgaWYgKG0pIHsKICAgICAgaWYgKHJlID09PSBwYXRzWzNdICYmIG1bMl0gPT09IHVuZGVmaW5lZCkgcmV0dXJuIG51bGw7CiAgICAgIGlmIChyZSA9PT0gcGF0c1s0XSkgcmV0dXJuIHBhcnNlSW50KG1bMl0sIDEwKSAtIHBhcnNlSW50KG1bMV0sIDEwKTsKICAgICAgcmV0dXJuIHBhcnNlSW50KG1bMl0sIDEwKTsKICAgIH0KICB9CiAgcmV0dXJuIG51bGw7Cn0KCmZ1bmN0aW9uIG1haW4oKSB7CiAgY29uc3QgZmlsZXMgPSBjb2xsZWN0KCk7CiAgY29uc3QgcGFzcyA9IFtdLCBmcm96ZW4gPSBbXSwgcmVhbCA9IFtdOwogIGZvciAoY29uc3QgcmVsIG9mIGZpbGVzKSB7CiAgICBjb25zdCByID0gc3Bhd25TeW5jKHByb2Nlc3MuZXhlY1BhdGgsIFtwYXRoLmpvaW4oUk9PVCwgcmVsKV0sIHsgY3dkOiBST09ULCB0aW1lb3V0OiBUSU1FT1VULCBlbmNvZGluZzogJ3V0ZjgnIH0pOwogICAgY29uc3Qgb3V0ID0gKChyLnN0ZG91dCB8fCAnJykgKyAnXG4nICsgKHIuc3RkZXJyIHx8ICcnKSkudHJpbSgpOwogICAgaWYgKFZFUkJPU0UpIGNvbnNvbGUubG9nKCctLS0gJyArIHJlbCArICdcbicgKyBvdXQpOwogICAgaWYgKHIuc3RhdHVzID09PSAwKSB7IHBhc3MucHVzaChyZWwpOyBjb250aW51ZTsgfQogICAgY29uc3QgZmMgPSBmYWlsQ291bnQob3V0KTsKICAgIGNvbnN0IGFzc2VydEZhaWxzID0gb3V0LnNwbGl0KCdcbicpLmZpbHRlcigobCkgPT4gbC5pbmNsdWRlcygn4pyXJykgfHwgL15ccypGQUlMXGIvLnRlc3QobCkpOwogICAgY29uc3QgdmVyc2lvbk9ubHkgPSBmYyAhPSBudWxsICYmIGZjID49IDEgJiYgYXNzZXJ0RmFpbHMubGVuZ3RoID09PSBmYyAmJgogICAgICBhc3NlcnRGYWlscy5ldmVyeSgobCkgPT4gL+eJiOacrHx2ZXJzaW9ufOWMheWQjXx2PzFcLjlcLlxkKy9pLnRlc3QobCkpOwogICAgaWYgKHZlcnNpb25Pbmx5KSBmcm96ZW4ucHVzaChyZWwpOwogICAgZWxzZSByZWFsLnB1c2goeyByZWwsIGZjLCB0YWlsOiBvdXQuc3BsaXQoJ1xuJykuc2xpY2UoLTMpLmpvaW4oJyB8ICcpIH0pOwogIH0KICBjb25zb2xlLmxvZygnPT09IFjliqnmiYvmtYvor5XmsYfmgLsgPT09Jyk7CiAgY29uc29sZS5sb2coJ+aAu+aVsCAnICsgZmlsZXMubGVuZ3RoICsgJyDCtyDpgJrov4cgJyArIHBhc3MubGVuZ3RoICsgJyDCtyDniYjmnKzlhrvnu5MgJyArIGZyb3plbi5sZW5ndGggKyAnIMK3IOecn+WunuWksei0pSAnICsgcmVhbC5sZW5ndGgpOwogIGlmIChmcm96ZW4ubGVuZ3RoKSB7CiAgICBjb25zb2xlLmxvZygnXG5b54mI5pys5Ya757uTXe+8iOS7heeJiOacrOWPt+aWreiogOi/h+acn++8jOmdnuWKn+iDvemXrumimO+8ie+8micpOwogICAgZnJvemVuLmZvckVhY2goKGYpID0+IGNvbnNvbGUubG9nKCcgIC0gJyArIGYpKTsKICB9CiAgaWYgKHJlYWwubGVuZ3RoKSB7CiAgICBjb25zb2xlLmxvZygnXG5b55yf5a6e5aSx6LSlXe+8micpOwogICAgcmVhbC5mb3JFYWNoKChmKSA9PiBjb25zb2xlLmxvZygnICAtICcgKyBmLnJlbCArIChmLmZjICE9IG51bGwgPyAn77yI5aSx6LSlICcgKyBmLmZjICsgJyDmnaHvvIknIDogJ++8iOmAgOWHuueggemdniAw77yJJykgKyAnXG4gICAgICAnICsgZi50YWlsKSk7CiAgfQogIHByb2Nlc3MuZXhpdChyZWFsLmxlbmd0aCA/IDEgOiAwKTsKfQptYWluKCk7Cg==
+/* X助手 · 全套测试一键运行（v1.9.110 新增，零依赖）
+ * 用法：node tests/run_all.js [--verbose]
+ *
+ * 逐个跑 tests/test_*.js 与 smoke_desktop.js（外加 mobile-ai 的两个测试），
+ * 按退出码与输出汇总。历史测试里有不少「硬断言当时版本号」的用例，升版后
+ * 它们必然失败——这类失败单独归为「版本冻结」，不与真实失败混报，
+ * 免得真问题被十几个预期失败盖住（v1.9.109 时 STORE 漏同步就差点被盖住）。
+ * 判定口径：退出码非 0、失败断言数 ≥1 且每条失败断言都只提到版本 → 版本冻结
+ * （v1.9.111 起放宽：旧版测试文件可能有多条版本断言，如 110 版的六处同步检查）。
+ * 退出码：有真实失败时为 1，否则 0（版本冻结只警告）。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const VERBOSE = process.argv.includes('--verbose');
+const ROOT = path.join(__dirname, '..');
+const TIMEOUT = 60000;
+
+function collect() {
+  const files = [];
+  const tdir = path.join(ROOT, 'tests');
+  for (const f of fs.readdirSync(tdir).sort()) {
+    if (/^test_.*\.js$/.test(f) || f === 'smoke_desktop.js') files.push(path.join('tests', f));
+  }
+  const mdir = path.join(ROOT, 'mobile-ai', 'tests');
+  if (fs.existsSync(mdir)) {
+    for (const f of fs.readdirSync(mdir).sort()) {
+      if (/^test_.*\.js$/.test(f) || /^smoke.*\.js$/.test(f)) files.push(path.join('mobile-ai', 'tests', f));
+    }
+  }
+  return files;
+}
+
+function failCount(out) {
+  const pats = [
+    /(\d+)\s*passed,\s*(\d+)\s*failed/i,
+    /PASS=(\d+)\s+FAIL=(\d+)/,
+    /(\d+)\s*通过[，,]\s*(\d+)\s*失败/,
+    /结果[:：]\s*(\d+)\s*通过[，,]?\s*(\d+)?\s*失败?/,
+    /(\d+)\s*\/\s*(\d+)\s*(?:pass|通过)/i,
+    /pass\s+(\d+)\s*\/\s*fail\s+(\d+)/i,
+  ];
+  for (const re of pats) {
+    const m = out.match(re);
+    if (m) {
+      if (re === pats[3] && m[2] === undefined) return null;
+      if (re === pats[4]) return parseInt(m[2], 10) - parseInt(m[1], 10);
+      return parseInt(m[2], 10);
+    }
+  }
+  return null;
+}
+
+function main() {
+  const files = collect();
+  const pass = [], frozen = [], real = [];
+  for (const rel of files) {
+    const r = spawnSync(process.execPath, [path.join(ROOT, rel)], { cwd: ROOT, timeout: TIMEOUT, encoding: 'utf8' });
+    const out = ((r.stdout || '') + '\n' + (r.stderr || '')).trim();
+    if (VERBOSE) console.log('--- ' + rel + '\n' + out);
+    if (r.status === 0) { pass.push(rel); continue; }
+    const fc = failCount(out);
+    const assertFails = out.split('\n').filter((l) => l.includes('✗') || /^\s*FAIL\b/.test(l));
+    const versionOnly = fc != null && fc >= 1 && assertFails.length === fc &&
+      assertFails.every((l) => /版本|version|包名|v?1\.9\.\d+/i.test(l));
+    if (versionOnly) frozen.push(rel);
+    else real.push({ rel, fc, tail: out.split('\n').slice(-3).join(' | ') });
+  }
+  console.log('=== X助手测试汇总 ===');
+  console.log('总数 ' + files.length + ' · 通过 ' + pass.length + ' · 版本冻结 ' + frozen.length + ' · 真实失败 ' + real.length);
+  if (frozen.length) {
+    console.log('\n[版本冻结]（仅版本号断言过期，非功能问题）：');
+    frozen.forEach((f) => console.log('  - ' + f));
+  }
+  if (real.length) {
+    console.log('\n[真实失败]：');
+    real.forEach((f) => console.log('  - ' + f.rel + (f.fc != null ? '（失败 ' + f.fc + ' 条）' : '（退出码非 0）') + '\n      ' + f.tail));
+  }
+  process.exit(real.length ? 1 : 0);
+}
+main();

@@ -1,1 +1,121 @@
-LyogdjEuOS4xNTXvvJrmlLbnm4rmqKHlnZflop7lvLrigJTigJTljLrpl7TmoKHlh4Yv5rua5Yqo5omj5YeP6L6+5qCHL+WNleacn+aKmOeuly/ljoblj7LlhZzlupUv5b+r54Wn5beu5YiG77yMCiAqIOS7peWPiiBlYXJuaW5ncy10YXAg57qv6KKr5Yqo5YyW77yI5pegIHJlcGxheS9zeW5jL+aooeadv+S/neWtmO+8ieS4juihjOS4muWfuuWHhuenu+mZpOOAgiAqLwondXNlIHN0cmljdCc7CmNvbnN0IGZzID0gcmVxdWlyZSgnZnMnKSwgcGF0aCA9IHJlcXVpcmUoJ3BhdGgnKSwgdm0gPSByZXF1aXJlKCd2bScpLCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgRSA9IHJlcXVpcmUoJy4uL3NyYy9lYXJuaW5ncy1jb3JlLmpzJyk7CmNvbnN0IFMgPSByZXF1aXJlKCcuLi9zcmMvZWFybmluZ3Mtc3luYy1jb3JlLmpzJyk7CmNvbnN0IFJPT1QgPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnLi4nKTsKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKY29uc3Qgb2sgPSAoYywgbSkgPT4geyBpZiAoYykgcGFzcysrOyBlbHNlIHsgZmFpbCsrOyBjb25zb2xlLmxvZygnRkFJTCcsIG0pOyB9IH07CmNvbnN0IGVxID0gKGEsIGIsIG0pID0+IG9rKGEgPT09IGIsIG0gKyAnIChnb3QgJyArIGEgKyAnLCB3YW50ICcgKyBiICsgJyknKTsKY29uc3QgbmVhciA9IChhLCBiLCBtKSA9PiBvayh0eXBlb2YgYSA9PT0gJ251bWJlcicgJiYgTWF0aC5hYnMoYSAtIGIpIDwgMWUtNiwgbSArICcgKGdvdCAnICsgYSArICcsIHdhbnQgJyArIGIgKyAnKScpOwpjb25zdCBEID0gODY0MDAwMDA7CmNvbnN0IGRheSA9IChtcykgPT4gbmV3IERhdGUobXMpLnRvSVNPU3RyaW5nKCkuc2xpY2UoMCwgMTApOwoKLy8gLS0tLSDnuq/lh73mlbDlr7zlh7rpvZDlhaggLS0tLQpmb3IgKGNvbnN0IGYgb2YgWydyb2xsaW5nOTAnLCAndHJlbmQ3JywgJ2V0YURheXNSb2xsaW5nJywgJ3JwbUJhbmRzJywgJ3BheW91dFN0YXRzJywKICAnaGlzdG9yeUZhbGxiYWNrRXN0JywgJ2VzdGltYXRlQmFuZHMnLCAnc25hcHNob3REaWZmJywgJ3N1bURhaWx5UmFuZ2UnLCAnY3ljbGVXaW5kb3dLZXlzJ10pCiAgZXEodHlwZW9mIEVbZl0sICdmdW5jdGlvbicsICdleHBvcnQgJyArIGYpOwoKLy8gLS0tLSDmnoTpgKAgZGFpbHnvvJrov5EgOTAg5aSp77yM5q+P5aSpIGltcFY9MTAwMOOAgWltcD00MDAw77yM5pyA6L+RIDcg5aSp5rao5YiwIDIwMDAv5aSpIC0tLS0KY29uc3QgZW5kID0gRGF0ZS5VVEMoMjAyNiwgMTEsIDEyKTsKY29uc3QgZGFpbHkgPSB7fTsKZm9yIChsZXQgaSA9IDg5OyBpID49IDA7IGktLSkgewogIGNvbnN0IHYgPSBpIDwgNyA/IDIwMDAgOiAxMDAwOyAvLyDmnIDov5EgNyDlpKnml6XlnYcgMjAwMAogIGRhaWx5W2RheShlbmQgLSBpICogRCldID0geyBpbXA6IHYgKiA0LCBpbXBWOiB2IH07Cn0KY29uc3QgcjkwID0gRS5yb2xsaW5nOTAoZGFpbHkpOwplcShyOTAudmFsdWUsIDgzICogMTAwMCArIDcgKiAyMDAwLCAncm9sbGluZzkwIHN1bXMgbGFzdCA5MCBkYXlzIGJ5IGltcFYnKTsKZXEocjkwLmNvdmVyZWREYXlzLCA5MCwgJ3JvbGxpbmc5MCBjb3ZlcmVkIDkwJyk7CmNvbnN0IHQ3ID0gRS50cmVuZDcoZGFpbHkpOwpuZWFyKHQ3LnBlckRheSwgMjAwMCwgJ3RyZW5kNyBwZXJEYXkgMjAwMCcpOwpuZWFyKHQ3LnByZXYsIDcgKiAxMDAwLCAndHJlbmQ3IHByZXYgN2Qgc3VtIDcwMDAnKTsKb2sodDcuY2hhbmdlUGN0ID4gMC45LCAndHJlbmQ3IGNoYW5nZVBjdCBwb3NpdGl2ZScpOwoKLy8gLS0tLSBldGFEYXlzUm9sbGluZ++8mua7muWKqOaJo+WHj++8jOacquadpeWHgOWiniA9IOaXpeWdhygyMDAwKSAtIOa7muWHuumCo+WkqSjpgJDmuJAgMTAwMC8yMDAwKSAtLS0tCi8vIOebruagh+iuvuS4uuW9k+WJjeWAvCArIOWwkemHj++8jOW/heacieato+aVsOWkqeaVsO+8m+ebruagh+i/nOWkp+S6juW9k+WJjeWImSAxODAg5aSp5YaFIG51bGwKY29uc3QgZXRhID0gRS5ldGFEYXlzUm9sbGluZyhkYWlseSwgcjkwLnZhbHVlICsgMTEwMDApOwpvayhldGEgJiYgZXRhLmRheXMgPiAwLCAnZXRhRGF5c1JvbGxpbmcgcmV0dXJucyBwb3NpdGl2ZSBkYXlzJyk7CmVxKGV0YS5yb3VnaCwgZmFsc2UsICdldGFEYXlzUm9sbGluZyBub3Qgcm91Z2ggd2hlbiA5MGQgY292ZXJlZCcpOwplcShFLmV0YURheXNSb2xsaW5nKGRhaWx5LCAxKS5kYXlzLCAwLCAnYWxyZWFkeSBhYm92ZSB0YXJnZXQgLT4gMCBkYXlzJyk7CmVxKEUuZXRhRGF5c1JvbGxpbmcoZGFpbHksIDFlMTIpLCBudWxsLCAndW5yZWFjaGFibGUgdGFyZ2V0IC0+IG51bGwnKTsKZXEoRS5ldGFEYXlzUm9sbGluZyh7fSwgNTAwMDAwKSwgbnVsbCwgJ2VtcHR5IGRhaWx5IC0+IG51bGwnKTsKZXEoRS5ldGFEYXlzUm9sbGluZyhkYWlseSwgMCksIG51bGwsICdpbnZhbGlkIHRhcmdldCAtPiBudWxsJyk7Ci8vIOaXoOWinumVv++8iOWFqCAw77yJ5LiN5LywCmNvbnN0IGZsYXQgPSB7fTsgZm9yIChsZXQgaSA9IDA7IGkgPCA5MDsgaSsrKSBmbGF0W2RheShlbmQgLSBpICogRCldID0geyBpbXA6IDAsIGltcFY6IDAgfTsKZXEoRS5ldGFEYXlzUm9sbGluZyhmbGF0LCA1MDAwMDApLCBudWxsLCAnbm8gZ3Jvd3RoIC0+IG51bGwnKTsKCi8vIC0tLS0gcnBtQmFuZHPvvJrkuKTmnJ/ljZXku7fkuI3lkIwgLT4g5Yy66Ze0IGxvL2hp77yb5Y+MIHBhc3MgZXhhY3QgLS0tLQovLyBwYXlvdXQg5pel5pyf5Y+W56qX5Y+j6IO96KaG55uW5Yiw55qE5pel5a2Q77ybZGFpbHkg56qX5Y+jIFAtMTYuLlAtMyDlhajmnInmlbDmja4KY29uc3QgcGF5b3V0cyA9IFsKICB7IGRhdGU6IGRheShEYXRlLlVUQygyMDI2LCAxMSwgOCkpLCBhbW91bnQ6IDIwIH0sCiAgeyBkYXRlOiBkYXkoRGF0ZS5VVEMoMjAyNiwgMTAsIDI1KSksIGFtb3VudDogMzAgfSwKXTsKY29uc3QgYmFuZHMgPSBFLnJwbUJhbmRzKGRhaWx5LCBwYXlvdXRzKTsKb2soYmFuZHMgJiYgYmFuZHMubWlkID4gMCwgJ3JwbUJhbmRzIG1pZCBwb3NpdGl2ZScpOwpvayhiYW5kcy5sbyA8PSBiYW5kcy5taWQgJiYgYmFuZHMubWlkIDw9IGJhbmRzLmhpLCAncnBtQmFuZHMgbG88PW1pZDw9aGknKTsKZXEoYmFuZHMubW9kZSwgJ2V4YWN0JywgJ3JwbUJhbmRzIG1vZGUgZXhhY3QgKDE0ZCBjb3ZlcmVkKScpOwplcShiYW5kcy5zYW1wbGVzLmxlbmd0aCwgMiwgJ3JwbUJhbmRzIDIgc2FtcGxlcycpOwpuZWFyKGJhbmRzLnRvdGFsQW1vdW50LCA1MCwgJ3JwbUJhbmRzIHRvdGFsIGFtb3VudCcpOwplcShFLnJwbUJhbmRzKGRhaWx5LCBbXSksIG51bGwsICdubyBwYXlvdXRzIC0+IG51bGwnKTsKZXEoRS5ycG1CYW5kcyh7fSwgcGF5b3V0cyksIG51bGwsICdubyBkYWlseSAtPiBudWxsJyk7Ci8vIOWNleacnyAtPiDCsTI1JSDljLrpl7QKY29uc3Qgb25lID0gRS5ycG1CYW5kcyhkYWlseSwgW3BheW91dHNbMF1dKTsKbmVhcihvbmUuaGksIG9uZS5taWQgKiAxLjI1LCAnc2luZ2xlIHNhbXBsZSBoaSA9IG1pZCoxLjI1Jyk7Cm5lYXIob25lLmxvLCBvbmUubWlkICogMC43NSwgJ3NpbmdsZSBzYW1wbGUgbG8gPSBtaWQqMC43NScpOwoKLy8gLS0tLSBwYXlvdXRTdGF0c++8muWQqyBwZXIxTVRvdGFsIC0tLS0KY29uc3Qgc3QgPSBFLnBheW91dFN0YXRzKGRhaWx5LCBwYXlvdXRzWzBdKTsKb2soc3QgJiYgc3QuaGFzUmF0ZSwgJ3BheW91dFN0YXRzIGhhc1JhdGUnKTsKb2soc3QucnBtViA+IDAgJiYgc3QucGVyMU1Ub3RhbCA+IDAsICdwYXlvdXRTdGF0cyBycG1WICYgcGVyMU1Ub3RhbCBwb3NpdGl2ZScpOwplcShFLnBheW91dFN0YXRzKGRhaWx5LCBudWxsKSwgbnVsbCwgJ3BheW91dFN0YXRzIG51bGwgcGF5b3V0Jyk7CmVxKEUucGF5b3V0U3RhdHMoZGFpbHksIHsgZGF0ZTogJ2JhZC1kYXRlJywgYW1vdW50OiA1IH0pLCBudWxsLCAncGF5b3V0U3RhdHMgYmFkIGRhdGUnKTsKCi8vIC0tLS0gaGlzdG9yeUZhbGxiYWNrRXN077ya6L+RIDMg5pyf5Lit5L2N5pWwIC0tLS0KY29uc3QgZmIgPSBFLmhpc3RvcnlGYWxsYmFja0VzdChbeyBhbW91bnQ6IDEwIH0sIHsgYW1vdW50OiAyMCB9LCB7IGFtb3VudDogMzAgfV0pOwplcShmYi5taWQsIDIwLCAnaGlzdG9yeUZhbGxiYWNrIG1lZGlhbiAyMCcpOwplcShmYi5tb2RlLCAnaGlzdG9yeScsICdoaXN0b3J5RmFsbGJhY2sgbW9kZScpOwplcShFLmhpc3RvcnlGYWxsYmFja0VzdChbXSksIG51bGwsICdubyBoaXN0b3J5IC0+IG51bGwnKTsKZXEoRS5oaXN0b3J5RmFsbGJhY2tFc3QoW3sgYW1vdW50OiAwIH0sIHsgYW1vdW50OiAtMSB9XSksIG51bGwsICdpbnZhbGlkIGFtb3VudHMgLT4gbnVsbCcpOwoKLy8gLS0tLSBlc3RpbWF0ZUJhbmRzIC0tLS0KY29uc3QgZWIgPSBFLmVzdGltYXRlQmFuZHMoeyBtaWQ6IDEwLCBsbzogOCwgaGk6IDEyLCBjdXJyZW50VmVyaWZpZWRWaWV3czogMTAwMCB9KTsKZXEoZWIubWlkLCAxMCwgJ2VzdGltYXRlQmFuZHMgbWlkJyk7IGVxKGViLmxvLCA4LCAnZXN0aW1hdGVCYW5kcyBsbycpOyBlcShlYi5oaSwgMTIsICdlc3RpbWF0ZUJhbmRzIGhpJyk7CmVxKEUuZXN0aW1hdGVCYW5kcyh7IG1pZDogMTAsIGxvOiA4LCBoaTogMTIgfSksIG51bGwsICdlc3RpbWF0ZUJhbmRzIG1pc3Npbmcgdmlld3MgLT4gbnVsbCcpOwplcShFLmVzdGltYXRlQmFuZHMoeyBtaWQ6IC0xLCBsbzogOCwgaGk6IDEyLCBjdXJyZW50VmVyaWZpZWRWaWV3czogMTAgfSksIG51bGwsICduZWdhdGl2ZSBycG0gLT4gbnVsbCcpOwoKLy8gLS0tLSBzbmFwc2hvdERpZmbvvJrlj6rnnIvkuKTmnJ/pg73lrZjlnKjvvIzotJ/lt67lgLzorrAgMCAtLS0tCmNvbnN0IHByZXYgPSBbeyBpZDogJ2EnLCB2aWV3czogMTAwIH0sIHsgaWQ6ICdiJywgdmlld3M6IDUwIH0sIHsgaWQ6ICdnb25lJywgdmlld3M6IDk5OSB9XTsKY29uc3QgbmV4dCA9IFt7IGlkOiAnYScsIHZpZXdzOiAxNTAgfSwgeyBpZDogJ2InLCB2aWV3czogMzAgfSwgeyBpZDogJ25ldycsIHZpZXdzOiAxMCB9XTsKY29uc3QgZGlmZiA9IEUuc25hcHNob3REaWZmKHByZXYsIG5leHQpOwplcShkaWZmLmxlbmd0aCwgMiwgJ3NuYXBzaG90RGlmZiBvbmx5IGNvbW1vbiBwb3N0cycpOwplcShkaWZmWzBdLmlkLCAnYScsICdzbmFwc2hvdERpZmYgc29ydGVkIGJ5IGRlbHRhJyk7CmVxKGRpZmZbMF0udmlld3NEZWx0YSwgNTAsICdzbmFwc2hvdERpZmYgZGVsdGEnKTsKZXEoZGlmZlsxXS52aWV3c0RlbHRhLCAwLCAnc25hcHNob3REaWZmIG5lZ2F0aXZlIGNsYW1wZWQgdG8gMCcpOwplcShFLnNuYXBzaG90RGlmZihudWxsLCBuZXh0KSwgbnVsbCwgJ3NuYXBzaG90RGlmZiBudWxsIHNhZmUnKTsKCi8vIC0tLS0gY3ljbGVXaW5kb3dLZXlz77yaUC0xNi4uUC0zIOWFsSAxNCDlpKkgLS0tLQpjb25zdCB3ID0gRS5jeWNsZVdpbmRvd0tleXMoJzIwMjYtMTItMDgnKTsKLy8g5Y2K5byA5Yy66Ze0IFtQLTE2LCBQLTIp77yM5a6e6ZmF6KaG55uWIFAtMTYuLlAtMyDlhbEgMTQg5aSpCmVxKHcuZnJvbSwgZGF5KERhdGUuVVRDKDIwMjYsIDExLCA4KSAtIDE2ICogRCksICdjeWNsZVdpbmRvdyBmcm9tIFAtMTYnKTsKZXEody50bywgZGF5KERhdGUuVVRDKDIwMjYsIDExLCA4KSAtIDIgKiBEKSwgJ2N5Y2xlV2luZG93IHRvIFAtMiAoZXhjbHVzaXZlKScpOwplcShFLmN5Y2xlV2luZG93S2V5cygnbm9wZScpLCBudWxsLCAnY3ljbGVXaW5kb3cgYmFkIGRhdGUgbnVsbCcpOwoKLy8gLS0tLSBlYXJuaW5ncy10YXAg57qv6KKr5Yqo5YyW77ya5LiN5b6X5Ye6546w6YeN5pS+L+aooeadvy/mjIfku6TlpITnkIYgLS0tLQpjb25zdCB0YXAgPSBmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKFJPT1QsICdzcmMvZWFybmluZ3MtdGFwLmpzJyksICd1dGY4Jyk7Ci8vIHYxLjkuMTYzIOi1t+WFgeiuuOWPl+aOp+eahCA5MCDlpKnooaXpvZDvvJt2MS45LjE5OSDotbflhYHorrjjgIznq4vljbPlkIzmraXjgI3lj6ror7vph43mlL4gb3ZlcnZpZXcvY29udGVudOOAggovLyDlupXnur/ku43mmK/nuq/lj6ror7vvvJrkuI3lvpflj5Hlhpnmk43kvZzjgIHkuI3lvpfmipMv5Lyg5Yet5o2u44CB5LiN5b6X5pyJ6YCa55So5qih5p2/5aSW5rOE44CCCm9rKCEvbWV0aG9kOlxzKidQT1NUJ3xmcmllbmRzaGlwc1wvZGVzdHJveXx0eXBlOlxzKid1bmZvbGxvdyd8eGFtX2Vhcm5fdHBsLy50ZXN0KHRhcCksICd0YXAg5peg5YaZ5pON5L2cL+aXoOWHreaNruWkluazhCcpOwpvaygvdHlwZTogJ2NhcHR1cmUnLy50ZXN0KHRhcCkgJiYgL3R5cGU6ICdiYWNrZmlsbC1hY2snLy50ZXN0KHRhcCksICd0YXAg5L+d55WZ6KKr5Yqo5o2V6I63ICsg6KGl6b2Q5Zue5omnJyk7Cm9rKC9zb3VyY2U6IFNSQy8udGVzdCh0YXApICYmIC90eXBlOiAnY2FwdHVyZScvLnRlc3QodGFwKSAmJiAvd2luZG93XC5wb3N0TWVzc2FnZVwoLy50ZXN0KHRhcCksICd0YXAgc3RpbGwgY2FwdHVyZXMgcGFzc2l2ZWx5Jyk7CmNvbnN0IHVpID0gZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbihST09ULCAnc3JjL2Vhcm5pbmdzLXVpLmpzJyksICd1dGY4Jyk7Cm9rKCEvcG9zdE1lc3NhZ2VcKFx7IHNvdXJjZTogJ19fWEFNX0VBUk5fXycsIHR5cGU6ICdzeW5jJyBcfXxzZXRUaW1lb3V0XChcKFwpID0+W1xzXFNdezAsMTIwfXR5cGU6ICdzeW5jJy8udGVzdCh1aSksICd1aSBubyBhdXRvIHN5bmMnKTsKLy8gLS0tLSDooYzkuJrln7rlh4blvbvlupXnp7vpmaTvvIhpMThuIOaui+eVmemUruWFgeiuuO+8jOS9hui/kOihjOaXtuS4jeW+l+W8leeUqO+8iS0tLS0KZm9yIChjb25zdCBmIG9mIFsnc3JjL2Vhcm5pbmdzLXVpLmpzJywgJ3NyYy9vcHRpb25zLmpzJywgJ3NyYy9lYXJuaW5ncy1zeW5jLWNvcmUuanMnXSkgewogIGNvbnN0IHNyYyA9IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4oUk9PVCwgZiksICd1dGY4Jyk7CiAgb2soIS/ooYzkuJrln7rlh4YvLnRlc3Qoc3JjKSwgJ25vIGJlbmNobWFyayB0ZXh0IGluICcgKyBmKTsKfQpvayhTLkJFTkNITUFSS19WRVJJRklFRF9SQVRJTyA9PT0gdW5kZWZpbmVkLCAnc3luYy1jb3JlIGJlbmNobWFyayBjb25zdGFudCByZW1vdmVkJyk7Cgpjb25zb2xlLmxvZygndGVzdF92MV85XzE1NV9lYXJuaW5nc19lbmhhbmNlOiAnICsgcGFzcyArICcgcGFzcywgJyArIGZhaWwgKyAnIGZhaWwnKTsKcHJvY2Vzcy5leGl0KGZhaWwgPyAxIDogMCk7Cg==
+/* v1.9.155：收益模块增强——区间校准/滚动扣减达标/单期折算/历史兜底/快照差分，
+ * 以及 earnings-tap 纯被动化（无 replay/sync/模板保存）与行业基准移除。 */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const E = require('../src/earnings-core.js');
+const S = require('../src/earnings-sync-core.js');
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const eq = (a, b, m) => ok(a === b, m + ' (got ' + a + ', want ' + b + ')');
+const near = (a, b, m) => ok(typeof a === 'number' && Math.abs(a - b) < 1e-6, m + ' (got ' + a + ', want ' + b + ')');
+const D = 86400000;
+const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+// ---- 纯函数导出齐全 ----
+for (const f of ['rolling90', 'trend7', 'etaDaysRolling', 'rpmBands', 'payoutStats',
+  'historyFallbackEst', 'estimateBands', 'snapshotDiff', 'sumDailyRange', 'cycleWindowKeys'])
+  eq(typeof E[f], 'function', 'export ' + f);
+
+// ---- 构造 daily：近 90 天，每天 impV=1000、imp=4000，最近 7 天涨到 2000/天 ----
+const end = Date.UTC(2026, 11, 12);
+const daily = {};
+for (let i = 89; i >= 0; i--) {
+  const v = i < 7 ? 2000 : 1000; // 最近 7 天日均 2000
+  daily[day(end - i * D)] = { imp: v * 4, impV: v };
+}
+const r90 = E.rolling90(daily);
+eq(r90.value, 83 * 1000 + 7 * 2000, 'rolling90 sums last 90 days by impV');
+eq(r90.coveredDays, 90, 'rolling90 covered 90');
+const t7 = E.trend7(daily);
+near(t7.perDay, 2000, 'trend7 perDay 2000');
+near(t7.prev, 7 * 1000, 'trend7 prev 7d sum 7000');
+ok(t7.changePct > 0.9, 'trend7 changePct positive');
+
+// ---- etaDaysRolling：滚动扣减，未来净增 = 日均(2000) - 滚出那天(逐渐 1000/2000) ----
+// 目标设为当前值 + 少量，必有正数天数；目标远大于当前则 180 天内 null
+const eta = E.etaDaysRolling(daily, r90.value + 11000);
+ok(eta && eta.days > 0, 'etaDaysRolling returns positive days');
+eq(eta.rough, false, 'etaDaysRolling not rough when 90d covered');
+eq(E.etaDaysRolling(daily, 1).days, 0, 'already above target -> 0 days');
+eq(E.etaDaysRolling(daily, 1e12), null, 'unreachable target -> null');
+eq(E.etaDaysRolling({}, 500000), null, 'empty daily -> null');
+eq(E.etaDaysRolling(daily, 0), null, 'invalid target -> null');
+// 无增长（全 0）不估
+const flat = {}; for (let i = 0; i < 90; i++) flat[day(end - i * D)] = { imp: 0, impV: 0 };
+eq(E.etaDaysRolling(flat, 500000), null, 'no growth -> null');
+
+// ---- rpmBands：两期单价不同 -> 区间 lo/hi；双 pass exact ----
+// payout 日期取窗口能覆盖到的日子；daily 窗口 P-16..P-3 全有数据
+const payouts = [
+  { date: day(Date.UTC(2026, 11, 8)), amount: 20 },
+  { date: day(Date.UTC(2026, 10, 25)), amount: 30 },
+];
+const bands = E.rpmBands(daily, payouts);
+ok(bands && bands.mid > 0, 'rpmBands mid positive');
+ok(bands.lo <= bands.mid && bands.mid <= bands.hi, 'rpmBands lo<=mid<=hi');
+eq(bands.mode, 'exact', 'rpmBands mode exact (14d covered)');
+eq(bands.samples.length, 2, 'rpmBands 2 samples');
+near(bands.totalAmount, 50, 'rpmBands total amount');
+eq(E.rpmBands(daily, []), null, 'no payouts -> null');
+eq(E.rpmBands({}, payouts), null, 'no daily -> null');
+// 单期 -> ±25% 区间
+const one = E.rpmBands(daily, [payouts[0]]);
+near(one.hi, one.mid * 1.25, 'single sample hi = mid*1.25');
+near(one.lo, one.mid * 0.75, 'single sample lo = mid*0.75');
+
+// ---- payoutStats：含 per1MTotal ----
+const st = E.payoutStats(daily, payouts[0]);
+ok(st && st.hasRate, 'payoutStats hasRate');
+ok(st.rpmV > 0 && st.per1MTotal > 0, 'payoutStats rpmV & per1MTotal positive');
+eq(E.payoutStats(daily, null), null, 'payoutStats null payout');
+eq(E.payoutStats(daily, { date: 'bad-date', amount: 5 }), null, 'payoutStats bad date');
+
+// ---- historyFallbackEst：近 3 期中位数 ----
+const fb = E.historyFallbackEst([{ amount: 10 }, { amount: 20 }, { amount: 30 }]);
+eq(fb.mid, 20, 'historyFallback median 20');
+eq(fb.mode, 'history', 'historyFallback mode');
+eq(E.historyFallbackEst([]), null, 'no history -> null');
+eq(E.historyFallbackEst([{ amount: 0 }, { amount: -1 }]), null, 'invalid amounts -> null');
+
+// ---- estimateBands ----
+const eb = E.estimateBands({ mid: 10, lo: 8, hi: 12, currentVerifiedViews: 1000 });
+eq(eb.mid, 10, 'estimateBands mid'); eq(eb.lo, 8, 'estimateBands lo'); eq(eb.hi, 12, 'estimateBands hi');
+eq(E.estimateBands({ mid: 10, lo: 8, hi: 12 }), null, 'estimateBands missing views -> null');
+eq(E.estimateBands({ mid: -1, lo: 8, hi: 12, currentVerifiedViews: 10 }), null, 'negative rpm -> null');
+
+// ---- snapshotDiff：只看两期都存在，负差值记 0 ----
+const prev = [{ id: 'a', views: 100 }, { id: 'b', views: 50 }, { id: 'gone', views: 999 }];
+const next = [{ id: 'a', views: 150 }, { id: 'b', views: 30 }, { id: 'new', views: 10 }];
+const diff = E.snapshotDiff(prev, next);
+eq(diff.length, 2, 'snapshotDiff only common posts');
+eq(diff[0].id, 'a', 'snapshotDiff sorted by delta');
+eq(diff[0].viewsDelta, 50, 'snapshotDiff delta');
+eq(diff[1].viewsDelta, 0, 'snapshotDiff negative clamped to 0');
+eq(E.snapshotDiff(null, next), null, 'snapshotDiff null safe');
+
+// ---- cycleWindowKeys：P-16..P-3 共 14 天 ----
+const w = E.cycleWindowKeys('2026-12-08');
+// 半开区间 [P-16, P-2)，实际覆盖 P-16..P-3 共 14 天
+eq(w.from, day(Date.UTC(2026, 11, 8) - 16 * D), 'cycleWindow from P-16');
+eq(w.to, day(Date.UTC(2026, 11, 8) - 2 * D), 'cycleWindow to P-2 (exclusive)');
+eq(E.cycleWindowKeys('nope'), null, 'cycleWindow bad date null');
+
+// ---- earnings-tap 纯被动化：不得出现重放/模板/指令处理 ----
+const tap = fs.readFileSync(path.join(ROOT, 'src/earnings-tap.js'), 'utf8');
+// v1.9.163 起允许受控的 90 天补齐；v1.9.199 起允许「立即同步」只读重放 overview/content。
+// 底线仍是纯只读：不得发写操作、不得抓/传凭据、不得有通用模板外泄。
+ok(!/method:\s*'POST'|friendships\/destroy|type:\s*'unfollow'|xam_earn_tpl/.test(tap), 'tap 无写操作/无凭据外泄');
+ok(/type: 'capture'/.test(tap) && /type: 'backfill-ack'/.test(tap), 'tap 保留被动捕获 + 补齐回执');
+ok(/source: SRC/.test(tap) && /type: 'capture'/.test(tap) && /window\.postMessage\(/.test(tap), 'tap still captures passively');
+const ui = fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8');
+ok(!/postMessage\(\{ source: '__XAM_EARN__', type: 'sync' \}|setTimeout\(\(\) =>[\s\S]{0,120}type: 'sync'/.test(ui), 'ui no auto sync');
+// ---- 行业基准彻底移除（i18n 残留键允许，但运行时不得引用）----
+for (const f of ['src/earnings-ui.js', 'src/options.js', 'src/earnings-sync-core.js']) {
+  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  ok(!/行业基准/.test(src), 'no benchmark text in ' + f);
+}
+ok(S.BENCHMARK_VERIFIED_RATIO === undefined, 'sync-core benchmark constant removed');
+
+console.log('test_v1_9_155_earnings_enhance: ' + pass + ' pass, ' + fail + ' fail');
+process.exit(fail ? 1 : 0);

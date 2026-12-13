@@ -1,1 +1,88 @@
-LyoqCiAqIHYxLjkuOTkg5Zue5b2S77ya5Y6f5Yib5o6o5paH5b2S5qGj5LuO44CM5aqS5L2T5LiL6L2944CN57uE54us56uL5oiQ44CM5o6o5paH5b2S5qGj44CN5YiG5Yy6CiAqIOe6r+aWh+acrOe7k+aehOaWreiogO+8jOS4jeS+nei1liBET00g6L+Q6KGM5pe244CCCiAqLwpjb25zdCBhc3NlcnQgPSByZXF1aXJlKCdhc3NlcnQnKTsKY29uc3QgZnMgPSByZXF1aXJlKCdmcycpOwpjb25zdCBwYXRoID0gcmVxdWlyZSgncGF0aCcpOwoKY29uc3Qgcm9vdCA9IHBhdGguam9pbihfX2Rpcm5hbWUsICcuLicpOwpjb25zdCByZWFkID0gKHApID0+IGZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4ocm9vdCwgcCksICd1dGY4JykucmVwbGFjZSgvXHJcbi9nLCAnXG4nKTsKY29uc3QgaHRtbCA9IHJlYWQoJ3NyYy9vcHRpb25zLmh0bWwnKTsKY29uc3QganMgPSByZWFkKCdzcmMvb3B0aW9ucy5qcycpOwoKbGV0IHBhc3MgPSAwLCBmYWlsID0gMDsKZnVuY3Rpb24gdChuYW1lLCBmbikgewogIHRyeSB7IGZuKCk7IHBhc3MrKzsgY29uc29sZS5sb2coJyAg4pyTICcgKyBuYW1lKTsgfQogIGNhdGNoIChlKSB7IGZhaWwrKzsgY29uc29sZS5sb2coJyAg4pyXICcgKyBuYW1lICsgJ1xuICAgICAgJyArIGUubWVzc2FnZSk7IH0KfQoKY29uc29sZS5sb2coJ1xuW3YxLjkuOTldIOaOqOaWh+W9kuaho+eLrOeri+WIhuWMuicpOwoKLy8g55So5YiG57uEIGlkIOWIh+WHuuWQhCBncm91cCDljLrlnZfvvIjliLDkuIvkuIDkuKogPGRpdiBjbGFzcz0iZ3JvdXAiIOaIluazqOmHiuS4uuatou+8iQpmdW5jdGlvbiBncm91cEJsb2NrKGlkKSB7CiAgY29uc3Qgc3RhcnQgPSBodG1sLmluZGV4T2YoJ2lkPSInICsgaWQgKyAnIicpOwogIGlmIChzdGFydCA8IDApIHJldHVybiAnJzsKICBjb25zdCBuZXh0ID0gaHRtbC5pbmRleE9mKCc8ZGl2IGNsYXNzPSJncm91cCInLCBzdGFydCArIDUpOwogIHJldHVybiBodG1sLnNsaWNlKHN0YXJ0LCBuZXh0IDwgMCA/IGh0bWwubGVuZ3RoIDogbmV4dCk7Cn0KCnQoJ+S+p+agj+aWsOWinuOAjOaOqOaWh+W9kuaho+OAjeWvvOiIqumhue+8jOe0p+i3n+WqkuS9k+S4i+i9veS5i+WQjicsICgpID0+IHsKICBjb25zdCBuYXYgPSBBcnJheS5mcm9tKGh0bWwubWF0Y2hBbGwoLzxhIGhyZWY9IiMoZy1bYS16XSspIi9nKSkubWFwKChtKSA9PiBtWzFdKTsKICBjb25zdCBpQmsgPSBuYXYuaW5kZXhPZignZy1iaycpOwogIGFzc2VydC5vayhpQmsgPj0gMCwgJ+e8uuWqkuS9k+S4i+i9veWvvOiIqicpOwogIGFzc2VydC5zdHJpY3RFcXVhbChuYXZbaUJrICsgMV0sICdnLWFyYycsICfmjqjmloflvZLmoaPlupTntKfot5/lqpLkvZPkuIvovb0nKTsKICBhc3NlcnQub2soL2hyZWY9IiNnLWFyYyJbXj5dKj5ccyo8aT5bXjxdKjxcL2k+XHMq5o6o5paH5b2S5qGjLy50ZXN0KGh0bWwpLCAn5a+86Iiq5paH5a2X5LiN5piv44CM5o6o5paH5b2S5qGj44CNJyk7Cn0pOwoKdCgn5a2Y5Zyo54us56uL55qEICNnLWFyYyDliIbnu4TvvIzkuJTmnInkuJPlsZ7moIfpopjkuI7or7TmmI4nLCAoKSA9PiB7CiAgY29uc3QgYXJjID0gZ3JvdXBCbG9jaygnZy1hcmMnKTsKICBhc3NlcnQub2soYXJjLCAn57y6ICNnLWFyYyDliIbnu4QnKTsKICBhc3NlcnQub2soLzxoMj7mjqjmloflvZLmoaM8XC9oMj4vLnRlc3QoYXJjKSwgJ+e8uueLrOeri+agh+mimCcpOwogIGFzc2VydC5vayhhcmMuaW5kZXhPZignZ2Rlc2MnKSA+PSAwLCAn57y65YiG57uE6K+05piOJyk7CiAgYXNzZXJ0Lm9rKGFyYy5pbmRleE9mKCfkuI7jgIzlqpLkvZPkuIvovb3jgI3kuI3lkIwnKSA+PSAwLCAn6K+05piO5pyq54K55piO5LiO5aqS5L2T5LiL6L2955qE5Yy65YirJyk7Cn0pOwoKdCgn5b2S5qGj5o6n5Lu25YWo6YOo5L2N5LqOICNnLWFyYyDliIbnu4TlhoUnLCAoKSA9PiB7CiAgY29uc3QgYXJjID0gZ3JvdXBCbG9jaygnZy1hcmMnKTsKICBbJ2FyY0gnLCAnYXJjRm10JywgJ2FyY0Zyb20nLCAnYXJjVG8nLCAnYXJjUmVwbHknLCAnYXJjU3RhdCcsICdhcmNDb2xsZWN0JywgJ2FyY1N0b3AnLCAnYXJjRXhwb3J0JywgJ2FyY01zZyddCiAgICAuZm9yRWFjaCgoaWQpID0+IGFzc2VydC5vayhhcmMuaW5kZXhPZignaWQ9IicgKyBpZCArICciJykgPj0gMCwgJ+W9kuaho+e7hOe8uuaOp+S7tiAnICsgaWQpKTsKfSk7Cgp0KCflqpLkvZPkuIvovb3nu4TkuI3lho3lkKvku7vkvZXlvZLmoaPmjqfku7YnLCAoKSA9PiB7CiAgY29uc3QgYmsgPSBncm91cEJsb2NrKCdnLWJrJyk7CiAgWydhcmNIJywgJ2FyY0ZtdCcsICdhcmNDb2xsZWN0JywgJ2FyY0V4cG9ydCddLmZvckVhY2goKGlkKSA9PgogICAgYXNzZXJ0LnN0cmljdEVxdWFsKGJrLmluZGV4T2YoJ2lkPSInICsgaWQgKyAnIicpLCAtMSwgJ+WqkuS9k+S4i+i9vee7hOS7jeaui+eVmeW9kuaho+aOp+S7tiAnICsgaWQpKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwoYmsuaW5kZXhPZign5Y6f5Yib5o6o5paH5b2S5qGjJyksIC0xLCAn5aqS5L2T5LiL6L2957uE5LuN5q6L55WZ5b2S5qGj5Y2h54mH5qCH6aKYJyk7Cn0pOwoKdCgn5q+P5Liq5b2S5qGj5o6n5Lu2IGlkIOWcqOaVtOmhteWPquWHuueOsOS4gOasoe+8iOaXoOmHjeWkje+8iScsICgpID0+IHsKICBbJ2FyY0gnLCAnYXJjRm10JywgJ2FyY0Zyb20nLCAnYXJjVG8nLCAnYXJjUmVwbHknLCAnYXJjU3RhdCcsICdhcmNDb2xsZWN0JywgJ2FyY1N0b3AnLCAnYXJjRXhwb3J0JywgJ2FyY01zZyddCiAgICAuZm9yRWFjaCgoaWQpID0+IHsKICAgICAgY29uc3QgbiA9IChodG1sLm1hdGNoKG5ldyBSZWdFeHAoJ2lkPSInICsgaWQgKyAnIicsICdnJykpIHx8IFtdKS5sZW5ndGg7CiAgICAgIGFzc2VydC5zdHJpY3RFcXVhbChuLCAxLCBpZCArICcg5Ye6546wICcgKyBuICsgJyDmrKEnKTsKICAgIH0pOwp9KTsKCnQoJ+WvvOiIqumhueOAgeWIhue7hOWumuS5ieOAgUdST1VQX05BTUVTIOS4ieiAheaVsOmHj+S4gOiHtOS4lOmhuuW6j+WvueW6lCcsICgpID0+IHsKICBjb25zdCBuYXYgPSBBcnJheS5mcm9tKGh0bWwubWF0Y2hBbGwoLzxhIGhyZWY9IiMoZy1bYS16XSspIi9nKSkubWFwKChtKSA9PiBtWzFdKTsKICBjb25zdCBncm91cHMgPSBBcnJheS5mcm9tKGh0bWwubWF0Y2hBbGwoLzxkaXYgY2xhc3M9Imdyb3VwIiBpZD0iKGctW2Etel0rKSIvZykpLm1hcCgobSkgPT4gbVsxXSk7CiAgY29uc3QgZ20gPSAvR1JPVVBfTkFNRVMgPSBcWyhbXlxdXSspXF0vLmV4ZWMoanMpOwogIGFzc2VydC5vayhnbSwgJ+e8uiBHUk9VUF9OQU1FUycpOwogIGNvbnN0IG5hbWVzID0gZ21bMV0uc3BsaXQoJywnKS5tYXAoKHMpID0+IHMudHJpbSgpLnJlcGxhY2UoL14nfCckL2csICcnKSk7CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG5hdi5sZW5ndGgsIGdyb3Vwcy5sZW5ndGgsICflr7zoiKrpobnmlbDkuI7liIbnu4TmlbDkuI3kuIDoh7QnKTsKICBhc3NlcnQuc3RyaWN0RXF1YWwobmF2Lmxlbmd0aCwgbmFtZXMubGVuZ3RoLCAn5a+86Iiq6aG55pWw5LiO5YiG57uE5ZCN5pWw5LiN5LiA6Ie0Jyk7CiAgLy8g5a+86Iiq6aG65bqP5LiOIG5hbWVzIOS4gOS4gOWvueW6lO+8muesrCBpIOmhueWvvOiIqiBpZCDlupTkuI4gbmFtZXNbaV0g6K+t5LmJ5Yy56YWN77yM6YeN54K55qCh6aqM5paw5aKe6aG5CiAgYXNzZXJ0LnN0cmljdEVxdWFsKG5hdls1XSwgJ2ctYXJjJywgJ+WvvOiIquesrCA2IOmhueW6lOS4uiBnLWFyY++8iHYxLjkuMTE5IOmHjee7hOWQju+8iScpOwogIGFzc2VydC5zdHJpY3RFcXVhbChuYW1lc1s1XSwgJ+aOqOaWh+W9kuahoycsICdHUk9VUF9OQU1FUyDnrKwgNiDpobnlupTkuLrmjqjmloflvZLmoaMnKTsKICAvLyDmr4/kuKrlr7zoiKogaHJlZiDpg73mnInlr7nlupTliIbnu4QKICBuYXYuZm9yRWFjaCgoaWQpID0+IGFzc2VydC5vayhncm91cHMuaW5kZXhPZihpZCkgPj0gMCwgJ+WvvOiIqiAnICsgaWQgKyAnIOaXoOWvueW6lOWIhue7hCcpKTsKfSk7Cgp0KCfliIbnu4TliIfmjaLpgLvovpHmjInlr7zoiKrpobrluo/lj5blhYPntKDvvIjkuI3kvp3otZYgRE9NIOeJqeeQhumhuuW6j++8iScsICgpID0+IHsKICBhc3NlcnQub2soanMuaW5kZXhPZigibGlua3MubWFwKChhKSA9PiBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKGEuZ2V0QXR0cmlidXRlKCdocmVmJykpKSIpID49IDAsCiAgICAnYWN0aXZhdGUg5LuN5oyJ5a+86Iiq6aG65bqP5a6a5L2N5YiG57uE77yMZy1hcmMg55qE54mp55CG5L2N572u5LiN5b2x5ZON5YiH5o2iJyk7Cn0pOwoKY29uc29sZS5sb2coJ1xu5ZCI6K6h77yaJyArIHBhc3MgKyAnIOmAmui/h++8jCcgKyBmYWlsICsgJyDlpLHotKVcbicpOwppZiAoZmFpbCkgcHJvY2Vzcy5leGl0KDEpOwo=
+/**
+ * v1.9.99 回归：原创推文归档从「媒体下载」组独立成「推文归档」分区
+ * 纯文本结构断言，不依赖 DOM 运行时。
+ */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const html = read('src/options.html');
+const js = read('src/options.js');
+
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); }
+}
+
+console.log('\n[v1.9.99] 推文归档独立分区');
+
+// 用分组 id 切出各 group 区块（到下一个 <div class="group" 或注释为止）
+function groupBlock(id) {
+  const start = html.indexOf('id="' + id + '"');
+  if (start < 0) return '';
+  const next = html.indexOf('<div class="group"', start + 5);
+  return html.slice(start, next < 0 ? html.length : next);
+}
+
+t('侧栏新增「推文归档」导航项，紧跟媒体下载之后', () => {
+  const nav = Array.from(html.matchAll(/<a href="#(g-[a-z]+)"/g)).map((m) => m[1]);
+  const iBk = nav.indexOf('g-bk');
+  assert.ok(iBk >= 0, '缺媒体下载导航');
+  assert.strictEqual(nav[iBk + 1], 'g-arc', '推文归档应紧跟媒体下载');
+  assert.ok(/href="#g-arc"[^>]*>\s*<i>[^<]*<\/i>\s*推文归档/.test(html), '导航文字不是「推文归档」');
+});
+
+t('存在独立的 #g-arc 分组，且有专属标题与说明', () => {
+  const arc = groupBlock('g-arc');
+  assert.ok(arc, '缺 #g-arc 分组');
+  assert.ok(/<h2>推文归档<\/h2>/.test(arc), '缺独立标题');
+  assert.ok(arc.indexOf('gdesc') >= 0, '缺分组说明');
+  assert.ok(arc.indexOf('与「媒体下载」不同') >= 0, '说明未点明与媒体下载的区别');
+});
+
+t('归档控件全部位于 #g-arc 分组内', () => {
+  const arc = groupBlock('g-arc');
+  ['arcH', 'arcFmt', 'arcFrom', 'arcTo', 'arcReply', 'arcStat', 'arcCollect', 'arcStop', 'arcExport', 'arcMsg']
+    .forEach((id) => assert.ok(arc.indexOf('id="' + id + '"') >= 0, '归档组缺控件 ' + id));
+});
+
+t('媒体下载组不再含任何归档控件', () => {
+  const bk = groupBlock('g-bk');
+  ['arcH', 'arcFmt', 'arcCollect', 'arcExport'].forEach((id) =>
+    assert.strictEqual(bk.indexOf('id="' + id + '"'), -1, '媒体下载组仍残留归档控件 ' + id));
+  assert.strictEqual(bk.indexOf('原创推文归档'), -1, '媒体下载组仍残留归档卡片标题');
+});
+
+t('每个归档控件 id 在整页只出现一次（无重复）', () => {
+  ['arcH', 'arcFmt', 'arcFrom', 'arcTo', 'arcReply', 'arcStat', 'arcCollect', 'arcStop', 'arcExport', 'arcMsg']
+    .forEach((id) => {
+      const n = (html.match(new RegExp('id="' + id + '"', 'g')) || []).length;
+      assert.strictEqual(n, 1, id + ' 出现 ' + n + ' 次');
+    });
+});
+
+t('导航项、分组定义、GROUP_NAMES 三者数量一致且顺序对应', () => {
+  const nav = Array.from(html.matchAll(/<a href="#(g-[a-z]+)"/g)).map((m) => m[1]);
+  const groups = Array.from(html.matchAll(/<div class="group" id="(g-[a-z]+)"/g)).map((m) => m[1]);
+  const gm = /GROUP_NAMES = \[([^\]]+)\]/.exec(js);
+  assert.ok(gm, '缺 GROUP_NAMES');
+  const names = gm[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
+  assert.strictEqual(nav.length, groups.length, '导航项数与分组数不一致');
+  assert.strictEqual(nav.length, names.length, '导航项数与分组名数不一致');
+  // 导航顺序与 names 一一对应：第 i 项导航 id 应与 names[i] 语义匹配，重点校验新增项
+  assert.strictEqual(nav[5], 'g-arc', '导航第 6 项应为 g-arc（v1.9.119 重组后）');
+  assert.strictEqual(names[5], '推文归档', 'GROUP_NAMES 第 6 项应为推文归档');
+  // 每个导航 href 都有对应分组
+  nav.forEach((id) => assert.ok(groups.indexOf(id) >= 0, '导航 ' + id + ' 无对应分组'));
+});
+
+t('分组切换逻辑按导航顺序取元素（不依赖 DOM 物理顺序）', () => {
+  assert.ok(js.indexOf("links.map((a) => document.querySelector(a.getAttribute('href')))") >= 0,
+    'activate 仍按导航顺序定位分组，g-arc 的物理位置不影响切换');
+});
+
+console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败\n');
+if (fail) process.exit(1);
