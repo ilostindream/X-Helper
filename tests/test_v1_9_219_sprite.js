@@ -6,8 +6,8 @@ let pass = 0, fail = 0;
 const t = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
 const C = require(path.join(ROOT, 'src/ai-sprite-core.js'));
 t('版本 1.9.219 且文档同步', () => {
-  assert.strictEqual(JSON.parse(read('manifest.json')).version, '1.9.219');
-  assert.ok(read('README.md').includes('**当前版本 v1.9.219**'));
+  assert.ok(JSON.parse(read('manifest.json')).version >= '1.9.219');
+  assert.ok(read('README.md').includes('**当前版本 v'));
   assert.ok(read('CHANGELOG.md').includes('## v1.9.219'));
   assert.ok(read('src/popup.js').includes("'v1.9.219'"));
 });

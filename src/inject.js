@@ -132,6 +132,12 @@
     else if (typeof L.full_text === 'string' && L.full_text.lastIndexOf('RT @', 0) === 0) kind = 'rt';
 
     const avatar = (ur && ur.avatar && ur.avatar.image_url) || ul.profile_image_url_https || '';
+    // X 内置自动翻译（页面响应已带，零额外请求）：两种字段命名都认
+    const trBox = t.grok_translated_post_with_availability || t.grokTranslatedPostWithAvailability || null;
+    const trData = trBox && typeof trBox === 'object' ? (trBox.data && typeof trBox.data === 'object' ? trBox.data : trBox) : null;
+    const trAvail = trBox && (trBox.is_available !== undefined ? trBox.is_available : trBox.isAvailable);
+    const translatedText = trData && trAvail !== false ? String(trData.translation || trData.preview_translation || trData.previewTranslation || '') : '';
+    const noteText = t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
 
     return {
       id: String(t.rest_id),
@@ -145,7 +151,10 @@
       // —— 媒体下载 ——
       media: mediaOf(L),
       counts: countsOf(L, t),
-      txt: typeof L.full_text === 'string' ? L.full_text : '',
+      txt: typeof noteText === 'string' && noteText ? noteText : (typeof L.full_text === 'string' ? L.full_text : ''),
+      translatedText: translatedText && translatedText !== L.full_text ? translatedText : '',
+      translatedLang: trData ? String(trData.destination_language || trData.destinationLanguage || '') : '',
+      sourceLang: trData ? String(trData.source_language || trData.sourceLanguage || '') : '',
       // 评论巡检需要判断“是否回复我的推文 / 我是否已回复这条评论”。
       // 只带页面响应里已有的公开字段，不额外请求。
       parentId: rep.id,

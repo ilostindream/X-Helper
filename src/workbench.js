@@ -33,6 +33,7 @@
   const PROFILE_KEY = 'xam_account_profile_v1';  // v1.9.202：账号头像/昵称/粉丝快照，跨天缺数据时兜底
   const HOT_TPL_KEY = 'xam_hot_tpl_v1';           // v1.9.202：HomeTimeline 脱敏查询模板（无凭据）
   const HOT_AUTO_KEY = 'xam_hot_auto_v1';         // 热点自动同步时间戳
+  const HOT_CACHE_KEY = 'xam_hot_cache_v1';       // 24h 热点池持久缓存，打开即有
   const BM_KEY = 'xam_workbench_bm_v1';
   const BM_STATE_KEY = 'xam_benchmarks_v1';
   const VOICE_KEY = 'xam_voice_v1';
@@ -441,9 +442,18 @@
     const media = Array.isArray(tw.media) ? tw.media : [];
     const m0 = media[0] || {};
     const thumb = C.clean(tw.thumb || m0.preview || m0.thumb || m0.url || m0.orig || '');
-    if (radarItems.some((x) => x.id === id)) return;
+    const exist = radarItems.find((x) => x.id === id);
+    if (exist) {
+      if (views > exist.views) exist.views = views;
+      exist.likes = Math.max(exist.likes || 0, C.num(metrics.favorite_count != null ? metrics.favorite_count : metrics.like));
+      if (tw.translatedText) { exist.translatedText = C.clean(tw.translatedText).slice(0, 500); exist.translatedLang = tw.translatedLang || ''; }
+      if (thumb && !exist.thumb) exist.thumb = thumb;
+      scheduleHotCache();
+      return;
+    }
     radarItems.push({
       id, text: text.slice(0, 500),
+      translatedText: C.clean(tw.translatedText || '').slice(0, 500), translatedLang: tw.translatedLang || '', sourceLang: tw.sourceLang || tw.lang || '',
       authorHandle: author,
       authorName: C.clean(tw.authorName || tw.name || (tw.user && tw.user.name) || author),
       avatar: tw.avatar || (tw.user && (tw.user.profile_image_url_https || tw.user.avatar)) || '',
@@ -457,6 +467,32 @@
       url: tw.url || (author ? 'https://x.com/' + author + '/status/' + id : '')
     });
     if (radarItems.length > 300) radarItems = radarItems.slice(-200);
+    scheduleHotCache();
+  }
+
+  let hotCacheTimer = null;
+  function scheduleHotCache() {
+    if (hotCacheTimer) return;
+    hotCacheTimer = setTimeout(() => {
+      hotCacheTimer = null;
+      try {
+        const cutoff = Date.now() - 86400000;
+        const items = radarItems.filter((x) => x.createdAt >= cutoff && x.views >= 500).slice(-120);
+        chrome.storage.local.set({ [HOT_CACHE_KEY]: { items, updatedAt: Date.now() } });
+      } catch (e) {}
+    }, 1500);
+  }
+  function loadHotCache() {
+    try {
+      chrome.storage.local.get([HOT_CACHE_KEY], (r) => {
+        const rec = r && r[HOT_CACHE_KEY];
+        if (!rec || !Array.isArray(rec.items)) return;
+        const cutoff = Date.now() - 86400000;
+        rec.items.forEach((x) => { if (x && x.createdAt >= cutoff && !radarItems.some((y) => y.id === x.id)) radarItems.push(x); });
+        if (rec.updatedAt) lastSyncAt = rec.updatedAt;
+        if (tab === 'hot') scheduleRender();
+      });
+    } catch (e) {}
   }
 
   /**
@@ -1500,7 +1536,7 @@
 
   function renderHot() {
     const profile = C.buildProfile(myPosts);
-    const r = C.buildRadar(radarItems, Date.now(), { profile, limit: 15, minViews: 500 });
+    const r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: 500 });
     let items = r.items;
     const filter = settings.workbenchHotFilter || 'all';
     if (filter === 'match') items = items.filter((x) => x.isHighMatch);
@@ -1509,7 +1545,7 @@
     const filterHtml = '<div class="xwb-subbar xwb-hotbar">' + filt.map(([k, lb]) =>
       '<button type="button" class="' + (filter === k ? 'on' : '') + '" data-act="hot-filter" data-v="' + k + '">' + esc(lb) + '</button>').join('') +
       '<button type="button" class="xwb-hotrefresh" data-act="hot-refresh">↻ ' + t('刷新热点') + '</button></div>' +
-      '<div class="xwb-hotnote">' + t('刚刚更新') + ' · ' + radarItems.length + ' ' + t('条已捕获') + '</div>';
+      '<div class="xwb-hotnote">' + (lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + ' ' + t('更新') : t('等待捕获')) + ' · 24h ' + radarItems.length + ' ' + t('条已捕获') + ' · ' + t('每15分钟自动同步') + '</div>';
     if (!items.length) {
       return filterHtml + '<div class="xwb-empty">' +
         (radarItems.length ? t('当前筛选下暂无热帖，切到「全部」看看') : t('正常刷 X 时间线，热帖会自动出现在这里（零额外请求）')) + '</div>';
@@ -1519,7 +1555,7 @@
       const thumb = x.thumb ? '<span class="xwb-rowmedia"><img class="xwb-rowthumb" src="' + esc(x.thumb) + '" alt="" loading="lazy"></span>' : '';
       return '<div class="xwb-row' + (i < 3 ? ' r' + (i + 1) : '') + '">' +
         '<b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
-        '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 60)) + '</a>' + thumb +
+        '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener" title="' + esc(x.text.slice(0, 200)) + '">' + esc((x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0) ? x.translatedText : x.text).slice(0, 80)) + '</a>' + (x.translatedText ? '<i class="xwb-tag">' + t('已译') + '</i>' : '') + thumb +
         '<div class="xwb-rowmeta">' + ava + '<span>@' + esc(x.authorHandle) + '</span>' +
         '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.count(x.velocity, lang()) + '/h</span></em>' +
         (x.isHighMatch ? '<i class="xwb-tag">' + Sprite.SCHOLAR_MASCOT_SVG + t('高匹配') + '</i>' : '') + '</div>' +
@@ -1893,6 +1929,7 @@
       }
       if (G.XAM && G.XAM.workbench && G.XAM.workbench.hideWritingDock) G.XAM.workbench.hideWritingDock();
       loadData(() => { refreshSnapshots(); render(); });
+      loadHotCache();
       startHotSync();
       setInterval(tickBubble, 1000);
       setInterval(() => { loadData(() => { if (tab !== 'hot') render(); }); }, 60000);
