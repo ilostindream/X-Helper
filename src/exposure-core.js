@@ -68,8 +68,9 @@
       else open[id] = v;           // 已有当天基准但未记录该帖：以此刻作基准
     }
     if (cur && cur.open) {
-      // 保留已淘汰帖子的旧基准，避免老帖当日增量被清零
-      for (const id in cur.open) if (!Object.prototype.hasOwnProperty.call(open, id)) open[id] = cur.open[id];
+      // 保留已淘汰帖子的旧基准（硬上限，防快照无限膨胀堵主线程/存储序列化）
+      let kept = Object.keys(open).length;
+      for (const id in cur.open) { if (kept >= 6000) break; if (!Object.prototype.hasOwnProperty.call(open, id)) { open[id] = cur.open[id]; kept++; } }
     }
     out[day] = {
       open,
@@ -147,13 +148,14 @@
     const firstOpen = {};
     const wantIds = new Set();
     for (const post of posts || []) if (post && post.id) wantIds.add(String(post.id));
+    let found = 0;
     for (const k of keys) {
       const open = (snaps[k] && snaps[k].open) || {};
       for (const id of wantIds) {
         if (!Object.prototype.hasOwnProperty.call(firstOpen, id) &&
-            Object.prototype.hasOwnProperty.call(open, id)) firstOpen[id] = open[id];
+            Object.prototype.hasOwnProperty.call(open, id)) { firstOpen[id] = open[id]; found++; }
       }
-      if (Object.keys(firstOpen).length >= wantIds.size) break;
+      if (found >= wantIds.size) break;
     }
     const items = [];
     let sum = 0, replySum = 0;

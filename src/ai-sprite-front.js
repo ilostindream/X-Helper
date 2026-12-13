@@ -10,10 +10,10 @@
   const STATE_KEY = 'xam_ai_sprite_state_v1';
   const SETTINGS_KEY = 'xam_settings_v1';
   // v1.9.182：写作面板改为参考版式。四张主卡片是常用风格，其余风格保留在人格抽屉里。
-  const STYLE_IDS = ['sharp', 'concise', 'question', 'story', 'default', 'humor'];
-  const STYLE_CARD_IDS = ['sharp', 'concise', 'question', 'story'];
+  const STYLE_IDS = ['follow', 'sharp', 'concise', 'question', 'story', 'default', 'humor'];
+  const STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story'];
   const STYLE_LABELS = {
-    sharp: '反常识', concise: '干脆清单', question: '引用短评', story: '实操对比',
+    follow: '跟随分身', sharp: '反常识', concise: '干脆清单', question: '引用短评', story: '实操对比',
     default: '我的风格', humor: '轻松幽默'
   };
   const STYLE_ICONS = {
@@ -45,7 +45,8 @@
   let personaOpen = false;
   let muteOpen = false;
   let paramsChanged = false;
-  let workbenchSource = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
+  let workbenchSource = null;
+  let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
 
   function $(id) { return document.getElementById(id); }
   function saveState() { try { chrome.storage.local.set({ [STATE_KEY]: state }); } catch (e) {} }
@@ -98,9 +99,10 @@
       '<span>' + escapeHtml(label) + '</span>';
     return '<button type="button" class="xf-persona-ava' + (mine ? ' on' : '') + '" data-xf-avatar="mine" title="' + t('我的风格') + '">' +
       avatar('mine', t('我的风格'), '⌁') + '</button>' +
-      Object.keys(PERSONA_PRESETS).map((name) => '<button type="button" class="xf-persona-ava' +
-      (p === t(PERSONA_PRESETS[name]) ? ' on' : '') + '" data-xf-avatar="' + name + '" title="' + escapeHtml(name) + '">' +
-      avatar(name.toLowerCase(), name, name.slice(0, 1)) + '</button>').join('') +
+      benchList.slice(0, 12).map((b) => '<button type="button" class="xf-persona-ava' +
+      (benchVoice.mode === 'benchmark' && String(benchVoice.handle).toLowerCase() === String(b.handle).toLowerCase() ? ' on' : '') +
+      '" data-xf-avatar="bm:' + escapeHtml(b.handle) + '" title="@' + escapeHtml(b.handle) + '">' +
+      avatar('bm', b.name || b.handle, String(b.name || b.handle).slice(0, 1)) + '</button>').join('') +
       '<button type="button" class="xf-persona-ava xf-persona-add" data-xf-avatar="bench" title="' + t('对标账号') + '">+ ' + t('对标') + '</button>';
   }
 
@@ -141,6 +143,7 @@
       '<div class="xf-persona-head"><span>' + t('写作分身') + '</span>' +
       '<button type="button" id="xfTempBench" data-xf-avatar="bench">+ ' + t('临时 @账号') + '</button></div>' +
       '<div class="xf-persona-list" id="xfPersonaList">' + personaAvatars() + '</div>' +
+      '<div class="xf-bench-info" id="xfBenchInfo" hidden></div>' +
       '<div class="xf-styles" id="xfStyles">' + styleButtons() + '</div>' +
       '<label class="xf-input-wrap xf-topic"><span>' + t('创作选题') + '<em>' + t('必填') + '</em></span>' +
       '<textarea id="xfInput" rows="2" maxlength="8000" placeholder="' + t('输入你想写的主题，如：GPT-6.3 发布、新产品上线') + '"></textarea></label>' +
@@ -252,6 +255,7 @@
     if (!panel || !panel.hidden) return;
     panel.hidden = false;
     root.classList.add('is-open');
+    refreshBench();
     const fromWorkbench = !!(fromEl && fromEl.closest && fromEl.closest('#xam-workbench-root, .xwb-root'));
     if (fromWorkbench) placeBesideWorkbench();
     const dockSprite = $('xfDock') && $('xfDock').querySelector('.xf-dock-sprite');
@@ -331,8 +335,54 @@
     if (drafts.length) markParamsChanged(t(STYLE_LABELS[activeStyle]));
   }
 
-  /** 写作分身：我的风格＝清空人格；Dam/Roland＝内置语气预设；对标＝跳到工作台对标页。 */
+  function benchInfoHtml() {
+    const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+    if (!b) return '';
+    const samples = Array.isArray(b.posts) ? b.posts.length : 0;
+    const card = b.styleCard && String(b.styleCard.text || '').trim();
+    return '<span>' + t('参考样本') + ' ' + samples + ' ' + t('条') + ' · ' + t(card ? '风格卡已提炼' : '风格卡未提炼') + '</span>' +
+      '<button type="button" id="xfStyleCard">' + t(card ? '重新提炼风格卡' : '提炼风格卡') + '</button>';
+  }
+  function refreshBench() {
+    const BX = G.XAM && G.XAM.benchmarks;
+    if (!BX || !BX.loadState) return;
+    BX.loadState((r) => {
+      benchState = r.state; benchList = (r.state && r.state.list) || []; benchVoice = r.voice || benchVoice;
+      const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
+      const info = $('xfBenchInfo');
+      if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
+    });
+  }
+  function bindStyleCard() {
+    const btn = $('xfStyleCard'); if (!btn || btn.dataset.bound) return; btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
+      const b = benchList.find((x) => String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+      if (!BX || !b) return;
+      btn.disabled = true; setStatus(t('正在提炼风格卡…'));
+      const pr = BX.buildStyleCardPrompt(b, 'zh');
+      const res = await callAI({ system: pr.system, user: pr.user, maxTokens: 300 });
+      btn.disabled = false;
+      if (!res || !res.ok || !String(res.text || '').trim()) { setStatus(t('风格卡生成失败'), true); return; }
+      if (BC && BC.saveBenchmarkStyleCard && benchState) { BC.saveBenchmarkStyleCard(benchState, b.handle, res.text); BX.saveState(benchState, () => refreshBench()); }
+      setStatus(t('风格卡已生成'));
+    });
+  }
+  /** 写作分身：我的风格＝清空人格；对标分身＝真实样本+风格卡注入写稿。 */
   function chooseAvatar(id) {
+    if (id && id.indexOf('bm:') === 0) {
+      const handle = id.slice(3);
+      benchVoice = { mode: 'benchmark', handle };
+      const BX = G.XAM && G.XAM.benchmarks;
+      if (BX && BX.saveVoice) BX.saveVoice(benchVoice);
+      activeStyle = 'follow';
+      const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
+      const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
+      const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
+      if (drafts.length) markParamsChanged('@' + handle);
+      return;
+    }
+    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice); const info = $('xfBenchInfo'); if (info) info.hidden = true; }
     if (id === 'bench') {
       const wb = document.getElementById('xam-workbench-root');
       const tab = wb && wb.querySelector('[data-tab="bench"]');
@@ -491,7 +541,14 @@
     const style = t(STYLE_LABELS[activeStyle]);
     const direction = (($('xfDirection') || {}).value || '').trim();
     const p = C.buildVariantsPrompt(activeTask, text, ($('xfLang') || {}).value, t, style, direction, 3);
-    const res = await callAI({ system: p.system, user: p.user, useStyle: true, maxTokens: 1100 });
+    let sys = p.system;
+    if (activeStyle === 'follow') {
+      const BX = G.XAM && G.XAM.benchmarks;
+      const voice = BX && BX.currentVoice ? await new Promise((r) => BX.currentVoice(r)) : null;
+      if (voice) sys += '\n\n' + BX.buildVoiceLines(voice, 'zh', activeTask === 'reply');
+      else setStatus(t('先在对标里选一位分身，再用跟随分身'), true);
+    }
+    const res = await callAI({ system: sys, user: p.user, useStyle: true, maxTokens: 1100 });
     busy = false;
     if (root) root.classList.remove('is-casting');
     castFlyBack();

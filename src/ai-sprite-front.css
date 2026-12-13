@@ -218,3 +218,7 @@
   .xh-cast-gear{transition:none}
   .xf-mascot{transition:none}.xf-mascot:hover{transform:none}
 }
+
+.xf-bench-info{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#536471;padding:6px 2px}
+.xf-bench-info button{border:1px solid #cfd9de;background:#eff6fc;color:#1d9bf0;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.xf-style-card.xf-st-follow .xf-style-ic{color:#7c3aed}

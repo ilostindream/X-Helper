@@ -964,11 +964,10 @@
   /** 弹窗数据：按 scope 组装 KPI / 图表 / 列表数据，全部来自本地归档与快照 */
   let expCache = null, expCacheAt = 0, expCacheKey = '';
   function exposureData() {
+    // 防卡死：渲染路径绝不同步重算（曾因 2 秒缓存过期触发全量扫描堵死主线程）。
+    // 只返回已有缓存；无缓存返回 null，由调用方走异步骨架流程。
     const ck = expState.scope + '|' + expState.mode;
-    if (expCache && expCacheKey === ck && Date.now() - expCacheAt < 2000) return expCache;
-    const result = exposureDataInner();
-    expCache = result; expCacheKey = ck; expCacheAt = Date.now();
-    return result;
+    return (expCache && expCacheKey === ck) ? expCache : null;
   }
   function exposureDataInner(mineArg) {
     const offset = new Date().getTimezoneOffset();
@@ -976,22 +975,22 @@
     const now = Date.now();
     const today = EX.keyOf(now, tz);
     const me = account ? String(account.handle || '').replace(/^@/, '').toLowerCase() : '';
-    const mine = Array.isArray(mineArg) ? mineArg : hitPool().filter((p) => p && String(p.authorHandle || '').toLowerCase() === me);
+    const mine = (Array.isArray(mineArg) ? mineArg : []).slice(0, 3000);
     const dm = (cycle && cycle.dmodel) || {};
     const live = dm.todayLive || null;
     const verifiedOk = !!(cycle && cycle.verifiedOk);
     if (expState.scope === 'today') {
-      const t = EX.todayBreakdown(mine, snaps, today, tz);
-      const untracked = live && Number.isFinite(live.total) ? Math.max(0, Math.round(live.total) - t.trackedSum) : 0;
+      const tb = EX.todayBreakdown(mine, snaps, today, tz);
+      const untracked = live && Number.isFinite(live.total) ? Math.max(0, Math.round(live.total) - tb.trackedSum) : 0;
       const kpis = [
         [t('今日实时总曝光'), live ? C.count(live.total, lang()) : '—', verifiedOk && live && live.estVerified != null ? t('蓝V 约 ') + C.count(live.estVerified, lang()) : '', ''],
-        [t('已归因到帖子'), '+' + C.count(t.trackedSum, lang()), t('共 ') + t.counts.all + ' ' + t('篇'), 'hl'],
-        [t('未归因曝光'), C.count(untracked, lang()), t.baseline === 'no_snap' ? t('待同步老帖基准') : t('旧帖或同步时差'), 'warn']
+        [t('已归因到帖子'), '+' + C.count(tb.trackedSum, lang()), t('共 ') + tb.counts.all + ' ' + t('篇'), 'hl'],
+        [t('未归因曝光'), C.count(untracked, lang()), tb.baseline === 'no_snap' ? t('待同步老帖基准') : t('旧帖或同步时差'), 'warn']
       ];
-      const note = t.baseline === 'no_snap'
+      const note = tb.baseline === 'no_snap'
         ? t('本列表为本地预估数据（尚未建立老帖基准，需先同步一次内容页），仅供参考')
         : t('本列表为本地预估数据（老帖自开盘基准起追踪，新帖按全天计），仅供参考');
-      return { title: t('今日曝光明细 · ') + expDayLabel(today), note, kpis, rows: t.items, counts: t.counts, delta: true, live, today, chart: hourlyChart(dm, today, tz), untracked, baseline: t.baseline };
+      return { title: t('今日曝光明细 · ') + expDayLabel(today), note, kpis, rows: tb.items, counts: tb.counts, delta: true, live, today, chart: hourlyChart(dm, today, tz), untracked, baseline: tb.baseline };
     }
     const pub = EX.publishedBreakdown(mine, 7, now, tz);
     const dlt = EX.deltaBreakdown(mine, snaps, 7, now, tz);
@@ -1039,11 +1038,11 @@
   function archiveMineChunked(done) {
     const me = account ? String(account.handle || '').replace(/^@/, '').toLowerCase() : '';
     if (!me || !postArchive || typeof postArchive !== 'object') { done([]); return; }
-    const keys = Object.keys(postArchive);
+    const keys = Object.keys(postArchive); const scanCap = Math.min(keys.length, 120000); const scanStart = Date.now();
     const cutoff = Date.now() - 31 * 86400000;
     const out = []; let i = 0;
     const step = () => {
-      const end = Math.min(keys.length, i + 4000);
+      const end = Math.min(scanCap, i + 2000);
       for (; i < end; i++) {
         const id = keys[i], p = postArchive[id];
         if (!p || p.kind === 'rt') continue;
@@ -1058,7 +1057,7 @@
           reposts: C.num(c.rt), replies: C.num(c.rep), bookmarks: C.num(c.bm),
           createdAt: ts, url: 'https://x.com/' + h + '/status/' + encodeURIComponent(pid) });
       }
-      if (i < keys.length) { setTimeout(step, 0); return; }
+      if (i < scanCap && Date.now() - scanStart < 4000) { setTimeout(step, 0); return; }
       const seen = new Set(); const merged = [];
       (Array.isArray(radarItems) ? radarItems : []).concat(out).forEach((tw) => {
         const id = tw && String(tw.id || '');
@@ -1078,8 +1077,14 @@
     expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div>' +
       '<div class="xexp-modal" role="dialog" aria-modal="true"><div class="xexp-empty">' +
       esc(t('正在计算曝光明细…')) + '</div></div>';
+    let settled = false;
+    const watchdog = setTimeout(() => {
+      if (settled || seq !== expRenderSeq) return; settled = true;
+      try { const r = exposureDataInner([]); expCache = r; expCacheKey = expState.scope + '|' + expState.mode; expCacheAt = Date.now(); renderExposure(); }
+      catch (e) { if (expPortal) expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div><div class="xexp-modal" role="dialog"><div class="xexp-empty">' + esc(t('曝光明细计算超时，请稍后重试')) + '</div></div>'; }
+    }, 6000);
     archiveMineChunked((mine) => {
-      if (seq !== expRenderSeq) return;
+      if (settled || seq !== expRenderSeq) return; settled = true; clearTimeout(watchdog);
       try {
         const result = exposureDataInner(mine);
         expCache = result; expCacheKey = expState.scope + '|' + expState.mode; expCacheAt = Date.now();
@@ -1094,6 +1099,7 @@
   function renderExposure() {
     ensureExpPortal();
     const d = exposureData();
+    if (!d) { renderExposureAsync(); return; }
     const isToday = expState.scope === 'today';
     const kinds = [['all', t('全部')], ['post', t('短帖')], ['article', t('文章')], ['reply', t('回复')]];
     const kindBtn = (k, lb) => '<button type="button" class="xexp-seg' + (expState.kind === k ? ' on' : '') + '" data-act="exp-kind" data-v="' + k + '">' + esc(lb) + '<em>' + (d.counts[k] || 0) + '</em></button>';
@@ -1152,6 +1158,7 @@
   /** 分享图片：canvas 本地绘制 PNG 下载（零依赖、零请求），失败回退复制文本 */
   function shareExposure() {
     const d = exposureData();
+    if (!d) { renderExposureAsync(); return; }
     try {
       const W = 720, H = 900, cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
