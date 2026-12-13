@@ -39,7 +39,7 @@ t('独立 SVG 资源同步且轻量', () => {
 t('热点媒体不溢出：容器限宽限高+object-fit', () => {
   const css = read('src/workbench.css'), js = read('src/workbench.js');
   assert.ok(js.includes('xwb-rowmedia'), '媒体容器');
-  for (const k of ['.xwb-rowmedia{','.xwb-rowthumb{','max-width:100%','max-height:140px','object-fit:cover','overflow:hidden']) assert.ok(css.includes(k), k);
+  for (const k of ['.xwb-rowmedia{','.xwb-rowthumb{','max-width:100%','width:64px;height:64px','object-fit:cover','overflow:hidden']) assert.ok(css.includes(k), k);
 });
 t('对标统计/对比/趋势纯函数', () => {
   global.window = global; delete global.XAM; require(path.join(ROOT, 'src/benchmarks-core.js'));

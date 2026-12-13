@@ -124,15 +124,19 @@
     const minViews = num(o.minViews) || 500;
     const limit = num(o.limit) || 15;
     const profile = o.profile || { keywords: [], lang: 'zh' };
+    const exclude = clean(o.excludeHandle).replace(/^@/, '').toLowerCase();
+    const minVelocity = num(o.minVelocity);
     const maxAgeH = Math.max(1, num(o.maxAgeHours) || 24);
     const scored = (Array.isArray(items) ? items : []).map((t) => {
       if (!t || typeof t !== 'object') return null;
       const views = num(t.views);
       if (views < minViews) return null;
+      if (exclude && clean(t.authorHandle).replace(/^@/, '').toLowerCase() === exclude) return null;
       const ageMs = now - num(t.createdAt);
       if (!num(t.createdAt) || ageMs < 0 || ageMs > maxAgeH * 3600000) return null;
       const ageH = Math.max(0.2, ageMs / 3600000);
       const velocity = views / ageH;
+      if (velocity < minVelocity) return null;
       const eng = num(t.likes) + num(t.reposts) + num(t.replies) + num(t.bookmarks);
       const engRate = views > 0 ? eng / views : 0;
       const kw = Array.isArray(profile.keywords) ? profile.keywords : [];
@@ -142,11 +146,19 @@
         velocity, engRate, ageH,
         isHighMatch: matched.length > 0,
         matchedTerms: matched,
-        score: velocity * 0.6 + engRate * 1000 * 0.4 + (matched.length ? 500 : 0)
+        score: velocity + engRate * velocity * 0.1 + (matched.length ? velocity * 0.05 : 0)
       });
     }).filter(Boolean);
-    scored.sort((a, b) => b.score - a.score);
-    return { items: scored.slice(0, limit), total: scored.length };
+    scored.sort((a, b) => b.velocity - a.velocity || b.score - a.score);
+    const perAuthor = {}, picked = [];
+    for (const x of scored) {
+      const h = clean(x.authorHandle).toLowerCase();
+      perAuthor[h] = (perAuthor[h] || 0) + 1;
+      if (perAuthor[h] > 2) continue;
+      picked.push(x);
+      if (picked.length >= limit) break;
+    }
+    return { items: picked, total: scored.length };
   }
 
   /** 从自己的推文提取主题画像（用于高匹配判定） */

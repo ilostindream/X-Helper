@@ -1,0 +1,15 @@
+const fs=require('fs');const assert=require('assert');
+const C=require('../src/workbench-core.js');
+const now=Date.now();
+const mk=(id,h,views,ageH)=>({id,authorHandle:h,text:'t'+id,views,likes:views/100,createdAt:now-ageH*3600000,url:'u'});
+const items=[mk('1','lostindream',9000000,1),mk('2','elon',2400000,1),mk('3','melody',729100,1),mk('4','low',15000,1),mk('5','elon',2000000,1),mk('6','elon',1900000,1)];
+const r=C.buildRadar(items,now,{limit:40,minViews:10000,minVelocity:50000,excludeHandle:'lostindream'});
+assert(!r.items.some(x=>x.authorHandle==='lostindream'),'exclude self');
+assert(!r.items.some(x=>x.id==='4'),'velocity gate');
+assert(r.items[0].id==='2','velocity sort');
+assert(r.items.filter(x=>x.authorHandle==='elon').length<=2,'per author cap');
+const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
+assert(wb.includes('excludeHandle: me')&&wb.includes('minVelocity: mv'));
+assert(css.includes('width:64px;height:64px'));
+assert(JSON.parse(fs.readFileSync('manifest.json','utf8')).version==='1.9.221');
+console.log('v1.9.221 hot align ok');

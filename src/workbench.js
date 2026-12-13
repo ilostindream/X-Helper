@@ -457,7 +457,7 @@
       authorHandle: author,
       authorName: C.clean(tw.authorName || tw.name || (tw.user && tw.user.name) || author),
       avatar: tw.avatar || (tw.user && (tw.user.profile_image_url_https || tw.user.avatar)) || '',
-      thumb,
+      thumb, capturedAt: Date.now(), hasVideo: !!(tw.hasVideo || m0.type === 'video' || m0.video),
       views,
       likes: C.num(metrics.favorite_count != null ? metrics.favorite_count : (metrics.like != null ? metrics.like : metrics.likes)),
       reposts: C.num(metrics.retweet_count != null ? metrics.retweet_count : (metrics.rt != null ? metrics.rt : metrics.reposts)),
@@ -1536,33 +1536,44 @@
 
   function renderHot() {
     const profile = C.buildProfile(myPosts);
-    const r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: 500 });
+    const me = account ? account.handle : '';
+    // 自适应门槛：池里有高流速帖就只展示高流速（对齐参考图量级），稀疏时逐级放宽不空屏
+    let r = null;
+    for (const mv of [50000, 10000, 2000, 0]) {
+      r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: mv ? 10000 : 500, minVelocity: mv, excludeHandle: me });
+      if (r.items.length >= 8 || mv === 0) break;
+    }
     let items = r.items;
     const filter = settings.workbenchHotFilter || 'all';
     if (filter === 'match') items = items.filter((x) => x.isHighMatch);
-    else if (filter === 'fast') items = items.filter((x) => x.velocity >= 2000);
+    else if (filter === 'fast') items = items.filter((x) => x.velocity >= 10000);
     const filt = [['all', t('全部')], ['match', t('高匹配')], ['fast', t('高流速')]];
     const filterHtml = '<div class="xwb-subbar xwb-hotbar">' + filt.map(([k, lb]) =>
       '<button type="button" class="' + (filter === k ? 'on' : '') + '" data-act="hot-filter" data-v="' + k + '">' + esc(lb) + '</button>').join('') +
       '<button type="button" class="xwb-hotrefresh" data-act="hot-refresh">↻ ' + t('刷新热点') + '</button></div>' +
-      '<div class="xwb-hotnote">' + (lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + ' ' + t('更新') : t('等待捕获')) + ' · 24h ' + radarItems.length + ' ' + t('条已捕获') + ' · ' + t('每15分钟自动同步') + '</div>';
+      '<div class="xwb-hotnote">' + (lastSyncAt ? C.ago(lastSyncAt, Date.now(), lang()) + t('更新') : t('等待捕获')) + ' · ' + t('每15分钟自动同步') + '</div>';
     if (!items.length) {
       return filterHtml + '<div class="xwb-empty">' +
         (radarItems.length ? t('当前筛选下暂无热帖，切到「全部」看看') : t('正常刷 X 时间线，热帖会自动出现在这里（零额外请求）')) + '</div>';
     }
     return filterHtml + '<div class="xwb-list">' + items.map((x, i) => {
       const ava = x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span>' + esc((x.authorName || x.authorHandle || '?').slice(0, 1)) + '</span>';
-      const thumb = x.thumb ? '<span class="xwb-rowmedia"><img class="xwb-rowthumb" src="' + esc(x.thumb) + '" alt="" loading="lazy"></span>' : '';
+      const thumb = x.thumb ? '<span class="xwb-rowmedia"><img class="xwb-rowthumb" src="' + esc(x.thumb) + '" alt="" loading="lazy">' + (x.hasVideo ? '<i class="xwb-play">▶</i>' : '') + '</span>' : '';
+      const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
+      const tags = (x.isHighMatch ? '<i class="xwb-tag">' + t('高匹配') + '</i>' : '') +
+        (x.capturedAt && Date.now() - x.capturedAt < 1800000 ? '<i class="xwb-tag xwb-tag-new">' + t('新捕获') + '</i>' : '') +
+        (useTr ? '<i class="xwb-tag">' + t('已译') + '</i>' : '');
       return '<div class="xwb-row' + (i < 3 ? ' r' + (i + 1) : '') + '">' +
         '<b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
-        '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener" title="' + esc(x.text.slice(0, 200)) + '">' + esc((x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0) ? x.translatedText : x.text).slice(0, 80)) + '</a>' + (x.translatedText ? '<i class="xwb-tag">' + t('已译') + '</i>' : '') + thumb +
-        '<div class="xwb-rowmeta">' + ava + '<span>@' + esc(x.authorHandle) + '</span>' +
-        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.count(x.velocity, lang()) + '/h</span></em>' +
-        (x.isHighMatch ? '<i class="xwb-tag">' + Sprite.SCHOLAR_MASCOT_SVG + t('高匹配') + '</i>' : '') + '</div>' +
-        '<div class="xwb-rowfoot"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + ' · ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span>' +
-        '<button type="button" class="xwb-rowbench" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '">' + t('对标') + '</button>' +
-        '<button type="button" data-act="draft" data-v="' + esc(x.id) + '">+ ' + t('借势写') + '</button></div>' +
-        '</div></div>';
+        '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener" title="' + esc(x.text.slice(0, 200)) + '">' + esc((useTr ? x.translatedText : x.text).slice(0, 90)) + '</a>' +
+        '<div class="xwb-rowmeta">' + ava + '<span class="xwb-rowname">' + esc(x.authorName || ('@' + x.authorHandle)) + '</span>' +
+        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 100000 ? 'hot' : x.velocity >= 10000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.count(Math.round(x.velocity), lang()) + '/h</span></em>' +
+        '<span>· ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span></div>' +
+        (tags ? '<div class="xwb-rowtags">' + tags + '</div>' : '') +
+        '<div class="xwb-rowfoot"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + '</span>' +
+        '<span class="xwb-rowbtns"><button type="button" class="xwb-rowbench" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '">+ ' + t('对标') + '</button>' +
+        '<button type="button" data-act="draft" data-v="' + esc(x.id) + '">+ ' + t('借势写') + '</button></span></div>' +
+        '</div>' + thumb + '</div>';
     }).join('') + '</div>';
   }
 
