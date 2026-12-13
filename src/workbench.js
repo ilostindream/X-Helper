@@ -951,7 +951,7 @@
 
   /** 今日实时 / 近 7 天认证曝光双卡：复用 dashboard 的 todayLive / last7 / spark */
   // ===== 曝光明细弹窗（今日 / 近7天）=====
-  const EXP_PAGE = 15;
+  const EXP_PAGE = 5; // v1.9.227 对齐原版：每页 5 条，页脚常驻分页
   const expDayLabel = (key) => {
     const k = String(key || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
@@ -992,10 +992,10 @@
         : t('本列表为本地预估数据（老帖自开盘基准起追踪，新帖按全天计），仅供参考');
       return { title: t('今日曝光明细 · ') + expDayLabel(today), note, kpis, rows: tb.items, counts: tb.counts, delta: true, live, today, chart: hourlyChart(dm, today, tz), untracked, baseline: tb.baseline };
     }
-    const pub = EX.publishedBreakdown(mine, 7, now, tz);
-    const dlt = EX.deltaBreakdown(mine, snaps, 7, now, tz);
     const isDelta = expState.mode === 'delta';
-    const active = isDelta ? dlt : pub;
+    // v1.9.227 防卡死：只算当前模式，不再 published+delta 双算堵主线程
+    const active = isDelta ? EX.deltaBreakdown(mine, snaps, 7, now, tz) : EX.publishedBreakdown(mine, 7, now, tz);
+    if (active.items.length > 500) active.items = active.items.slice(0, 500);
     const total7d = dm.trendTotal && Number.isFinite(dm.trendTotal.sum) ? dm.trendTotal.sum : (dm.trend ? dm.trend.sum : null);
     const kpis = [
       [t('近 7 天总曝光'), total7d != null ? C.count(total7d, lang()) : (dm.trend ? '+' + C.count(dm.trend.sum, lang()) : '—'), dm.trend ? t('蓝V ') + C.count(dm.trend.sum, lang()) : '', ''],
@@ -1042,8 +1042,10 @@
     const cutoff = Date.now() - 31 * 86400000;
     const out = []; let i = 0;
     const step = () => {
+      const sliceStart = Date.now();
       const end = Math.min(scanCap, i + 2000);
       for (; i < end; i++) {
+        if ((i & 255) === 0 && Date.now() - sliceStart > 8) break; // 时间切片，单片不堵主线程
         const id = keys[i], p = postArchive[id];
         if (!p || p.kind === 'rt') continue;
         const ts = C.num(p.ts || p.t);
@@ -1085,6 +1087,8 @@
     }, 6000);
     archiveMineChunked((mine) => {
       if (settled || seq !== expRenderSeq) return; settled = true; clearTimeout(watchdog);
+      // 让出主线程一帧再计算，骨架先绘制，避免点击后整页假死
+      setTimeout(() => { if (seq !== expRenderSeq) return;
       try {
         const result = exposureDataInner(mine);
         expCache = result; expCacheKey = expState.scope + '|' + expState.mode; expCacheAt = Date.now();
@@ -1093,7 +1097,7 @@
         if (expPortal) expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div>' +
           '<div class="xexp-modal" role="dialog"><div class="xexp-empty">' +
           esc(t('曝光明细计算失败，请稍后重试')) + '</div></div>';
-      }
+      } }, 0);
     });
   }
   function renderExposure() {
@@ -1143,7 +1147,7 @@
       '<div class="xexp-toolbar"><span class="xexp-segs">' + kinds.map(([k, lb]) => kindBtn(k, lb)).join('') + '</span>' + modeHtml + '</div>' +
       '<div class="xexp-list">' + listHtml + '</div>' +
       '<div class="xexp-foot"><span>' + esc(replyRatio >= 0.1 ? t('其中回复占 ') + Math.round(replyRatio * 100) + '%，' + t('回复不计入收益') : t('点击条目可直达原帖')) + '</span>' +
-      (totalPages > 1 ? '<span class="xexp-pager"><button type="button" data-act="exp-page" data-v="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>' + t('上一页') + '</button><em>' + page + ' / ' + totalPages + '</em><button type="button" data-act="exp-page" data-v="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>' + t('下一页') + '</button></span>' : '') +
+      ('<span class="xexp-pager"><button type="button" data-act="exp-page" data-v="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>' + t('上一页') + '</button><em>' + page + ' / ' + totalPages + '</em><button type="button" data-act="exp-page" data-v="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>' + t('下一页') + '</button></span>') +
       '</div></div>';
     hideTip();
   }
