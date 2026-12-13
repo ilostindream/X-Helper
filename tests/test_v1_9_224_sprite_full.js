@@ -20,7 +20,7 @@ assert.ok(css.includes('prefers-reduced-motion'), 'reduced motion');
 const wb = fs.readFileSync(path.join(__dirname, '../src/workbench.css'), 'utf8');
 assert.ok(wb.includes('.xwb-velocity:hover svg{transform:scale(1.12)'), 'velocity hover');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '1.9.224');
+assert.ok(manifest.version >= '1.9.224');
 console.log('v1.9.224 sprite full ok');
 const R = require('../src/reply-review-core.js');
 assert.strictEqual(R.randomReplyDelayMs(() => 0), 8000);

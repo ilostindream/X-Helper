@@ -294,7 +294,7 @@
       else if (a === 'bm-drawer') { bmDrawer = !(bmDrawer == null ? !benchmarks.length : bmDrawer); render(); }
       else if (a === 'bm-add-preset') { addBenchmarkHandle(v); }
       else if (a === 'bm-add-track') { const BC = G.XAM && G.XAM.BenchmarksCore; if (BC && benchState) { BC.addPresetTrack(benchState, v, Date.now()); persistBench(); render(); bmSyncBatch(BC.pickNextStaleBenchmarks(benchState, Date.now(), { staleMs: 0, maxCount: 8 })); } }
-      else if (a === 'bm-write') { const BC = G.XAM && G.XAM.BenchmarksCore; const bm = BC && benchState && BC.findBenchmark(benchState, v); if (bm && !BC.isCacheFresh(bm, Date.now())) bmFetchOne(v, true); bmSetVoice(v); openDraft('bench:' + v, act); }
+      else if (a === 'bm-write') { const BC = G.XAM && G.XAM.BenchmarksCore; const bm = BC && benchState && BC.findBenchmark(benchState, v); if (bm && !BC.isCacheFresh(bm, Date.now())) bmFetchOne(v, true); if (BC && benchState && BC.recordVoiceWrite) { BC.recordVoiceWrite(benchState, v, Date.now()); persistBench(); } bmSetVoice(v); openDraft('bench:' + v, act); }
       else if (a === 'bm-fetch') bmFetchOne(v);
       else if (a === 'bm-fetch-all') bmFetchAll();
       else if (a === 'bm-export') bmExportPack();
@@ -303,6 +303,8 @@
       else if (a === 'bm-voice-clear') bmClearVoice();
       else if (a === 'bm-card') bmGenStyleCard(v);
       else if (a === 'bm-card-edit') bmEditStyleCard(v);
+      else if (a === 'bm-cand-add') addBenchmarkHandle(v);
+      else if (a === 'bm-cand-dismiss') { const BC = G.XAM && G.XAM.BenchmarksCore; if (BC && benchState) { BC.dismissCandidate(benchState, v); persistBench(); render(); } }
       else if (a === 'draft') openDraft(v, act);
       else if (a === 'sprite') openSprite(act);
       else if (a === 'bubble') openBubble(act);
@@ -348,7 +350,9 @@
             isReply: tw.kind === 'reply', isRetweet: tw.kind === 'rt',
             createdAt: C.num(tw.createdAt || tw.ts) || Date.now(),
           })).filter((x) => x.id && x.authorHandle && x.text);
-          if (BC.ingestPassiveTweets(benchState, mapped, Date.now())) persistBench();
+          let dirty = BC.ingestPassiveTweets(benchState, mapped, Date.now());
+          if (BC.collectCandidates) dirty += BC.collectCandidates(benchState, mapped, account ? account.handle : '', Date.now());
+          if (dirty) persistBench();
         }
       } catch (e) {}
       lastSyncAt = Date.now();
@@ -1777,7 +1781,7 @@
       return '<div class="xwb-bmhead"><button type="button" data-act="bench-back">← ' + t('返回') + '</button><b>@' + esc(b.handle) + '</b>' +
         '<button type="button" data-act="bench-remove" data-v="' + esc(b.handle) + '">' + t('移出') + '</button></div>' +
         '<div class="xwb-bmprofile"><b>' + esc(b.name) + '</b><span>' + esc(trackLabel(b.track)) + ' · ' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span></div>' +
-        statsHtml +
+        (b.voiceWriteCount ? '<div class="xwb-bmsum">' + t('用 TA 风格写过') + ' ' + b.voiceWriteCount + ' ' + t('次') + '</div>' : '') + statsHtml +
         (summary ? '<div class="xwb-bmsum">' + esc(summary) + '</div>' : '') + rangeHtml +
         '<div class="xwb-bmtools">' +
           '<button type="button" data-act="bm-fetch" data-v="' + esc(b.handle) + '">↻ ' + t('刷新归档') + '</button>' +
@@ -1839,6 +1843,12 @@
           '<span class="xwb-bmsaved">' + (b.posts ? t('已存') + ' ' + b.posts + ' ' + t('条') : t('待拉取')) + '</span>' +
           '<button type="button" class="xwb-bmwrite" data-act="bm-write" data-v="' + esc(b.handle) + '">+ ' + t('写') + '</button></div>';
       }).join('') + '</div>' : '<div class="xwb-empty">' + t('还没有对标账号，导入预设包或输入 @handle 添加') + '</div>') +
+      ((benchState && benchState.candidates && benchState.candidates.length) ? '<div class="xwb-bmcands"><div class="xwb-bmdrawer-h"><span>' + t('刷推发现的候选博主') + '</span></div>' +
+        benchState.candidates.slice(0, 6).map((c) => '<div class="xwb-bmrow">' +
+          (c.avatar ? '<img class="xwb-bmava" src="' + esc(c.avatar) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>') +
+          '<div class="xwb-bminfo"><b>' + esc(c.name || c.handle) + '</b><span>@' + esc(c.handle) + ' · ' + t('峰值') + ' ' + C.count(c.peakViews || 0, lang()) + '</span></div>' +
+          '<button type="button" class="xwb-bmwrite" data-act="bm-cand-add" data-v="' + esc(c.handle) + '">+ ' + t('对标') + '</button>' +
+          '<button type="button" data-act="bm-cand-dismiss" data-v="' + esc(c.handle) + '">' + t('忽略') + '</button></div>').join('') + '</div>' : '') +
       syncHtml;
   }
 

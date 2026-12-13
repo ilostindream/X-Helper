@@ -519,6 +519,51 @@
       withDataCount: withData.length, totalCount: rows.length };
   }
 
+
+  // 刷推顺手收录候选博主：时间线高浏览原创作者，未在对标/未忽略，累计出现与峰值
+  function collectCandidates(st, tweets, ownHandle, now) {
+    const b = ensureState(st);
+    const ts = Number.isFinite(now) ? now : Date.now();
+    const own = String(ownHandle || '').toLowerCase();
+    const inList = new Set(b.list.map((x) => String(x.handle).toLowerCase()));
+    const dismissed = new Set(b.dismissed.map((x) => String(x).toLowerCase()));
+    let changed = 0;
+    for (const t of Array.isArray(tweets) ? tweets : []) {
+      if (!t || t.isReply || t.isRetweet) continue;
+      const h = normalizeHandle(t.authorHandle);
+      if (!h) continue;
+      const low = h.toLowerCase();
+      const views = Number(t.views) || 0;
+      if (low === own || inList.has(low) || dismissed.has(low) || views < 50000) continue;
+      let c = b.candidates.find((x) => String(x.handle).toLowerCase() === low);
+      if (!c) { c = { handle: h, name: t.authorName || h, avatar: t.authorAvatar || '', seen: 0, peakViews: 0, firstSeenAt: ts }; b.candidates.push(c); }
+      if (t.authorName) c.name = t.authorName;
+      if (t.authorAvatar) c.avatar = t.authorAvatar;
+      c.seen = (c.seen || 0) + 1;
+      c.peakViews = Math.max(c.peakViews || 0, views);
+      c.lastSeenAt = ts;
+      changed++;
+    }
+    b.candidates.sort((a, z) => (z.peakViews || 0) - (a.peakViews || 0));
+    b.candidates = b.candidates.slice(0, 12);
+    return changed;
+  }
+
+  function recordVoiceWrite(st, handle, now) {
+    const bm = findBenchmark(st, handle);
+    if (!bm) return null;
+    bm.voiceWriteCount = (Number(bm.voiceWriteCount) || 0) + 1;
+    bm.lastUsedAsVoiceAt = Number.isFinite(now) ? now : Date.now();
+    return bm;
+  }
+
+  function computePresetInstallState(st) {
+    const b = ensureState(st);
+    const have = new Set(b.list.map((x) => String(x.handle).toLowerCase()));
+    const installed = PRESET_CREATORS.filter((c) => have.has(c.handle.toLowerCase())).length;
+    return { total: PRESET_CREATORS.length, installed, missing: PRESET_CREATORS.length - installed, allInstalled: installed === PRESET_CREATORS.length };
+  }
+
   const api = {
     DAY_MS, HOUR_MS, PRESET_TRACKS, PRESET_CREATORS, PACK_PREFIX,
     normalizeHandle, emptyState, ensureState, findBenchmark, addBenchmark, addPresetTrack,
@@ -526,6 +571,7 @@
     buildFeatureSummary, getBenchmarkTopPosts, cleanVoiceTweetText, extractBenchmarkVoiceSamples,
     markBenchmarkVoiceUsed, saveBenchmarkStyleCard, sortBenchmarksForVoice,
     exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack, buildBenchmarkStats, compareBenchmarks,
+    collectCandidates, recordVoiceWrite, computePresetInstallState,
   };
   root.XAM.BenchmarksCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
