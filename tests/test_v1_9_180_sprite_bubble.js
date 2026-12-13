@@ -14,13 +14,13 @@ t('版本不低于 1.9.180', () => {
   assert.ok(Number(String(mf.version).split('.').pop()) >= 180, 'manifest ' + mf.version);
 });
 
-t('小精灵动作对齐原 APNG：右手招手、左手摇笔', () => {
+t('小精灵极简动作：挥手 + 小星', () => {
   const svg = read('src/assets/ai-wizard.svg');
   assert.ok(fs.statSync(path.join(ROOT, 'src/assets/ai-wizard.svg')).size < 20000);
   assert.ok(svg.includes('xh-arm-l'), '招手组');
-  assert.ok(svg.includes('xh-arm-r'), '握笔组');
-  assert.ok(svg.includes('xh-wand'), '星羽笔对象');
-  assert.ok(svg.includes('animation:xhWave 2.8s'), '连续招手节奏');
+  assert.ok(svg.includes('xh-star'), '小星点缀');
+  assert.ok(!svg.includes('xh-wand') && !svg.includes('xh-wing'), '无道具堆砌');
+  assert.ok(svg.includes('animation:xhWave 7s'), '偶尔挥手节奏');
   assert.ok(svg.includes('@media (prefers-reduced-motion:reduce)'), '尊重减少动态效果');
 });
 

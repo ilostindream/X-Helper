@@ -20,7 +20,7 @@ t('版本与文档同步', () => {
 
 t('形象使用本地轻量 SVG，扫把只在飞行显示', () => {
   assert.ok(C.SPRITE_SVG.includes('xh-mascot-svg'));
-  assert.ok(C.SPRITE_SVG.includes('xh-wing'));
+  assert.ok(C.SPRITE_SVG.includes('xh-body'));
   const css = read('src/ai-sprite-front.css');
   assert.ok(css.includes('.xf-fly.is-flying .xf-broom{display:block!important}'));
   assert.ok(css.includes('.as-fly.is-flying .xf-broom{display:block!important}'));

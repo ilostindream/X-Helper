@@ -76,6 +76,7 @@
   let voiceSel = { mode: 'self', handle: '' };
   let bmGroup = 'all';
   let bmDetail = '';
+  let bmRange = 7, bmSort = 'views', bmListSort = 'avg', bmQuery = '';
   let tipEl = null, tipFor = null;
   let hitKind = 'short';
   let hitDays = 7;
@@ -277,6 +278,9 @@
         showFlash(t('已从时间线重新拉取热点'));
       }
       else if (a === 'bench-group') { bmGroup = v; render(); }
+      else if (a === 'bm-range') { bmRange = C.num(v) || 7; render(); }
+      else if (a === 'bm-sort') { bmSort = v; render(); }
+      else if (a === 'bm-list-sort') { bmListSort = v; render(); }
       else if (a === 'bench-open') { bmDetail = v; render(); }
       else if (a === 'bench-back') { bmDetail = ''; render(); }
       else if (a === 'bench-add') addBenchmark();
@@ -305,6 +309,7 @@
     });
     $('xwbBody').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.id === 'xwbBenchInput') addBenchmark();
+      if (e.key === 'Enter' && e.target.id === 'xwbBenchSearch') { bmQuery = e.target.value.trim().toLowerCase(); render(); }
       if (e.key === 'Escape') closeExposure();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && expPortal && expPortal.innerHTML) closeExposure(); });
@@ -653,6 +658,8 @@
         benchmarks = benchState.list.map((b) => Object.assign({}, b, {
           group: (b.track && trackLabel(b.track)) || '自定义',
           posts: (b.posts || []).length,
+          rawPosts: b.posts || [],
+          stats: BC.buildBenchmarkStats(b, Date.now()),
           peakViews: b.maxViews7d || 0,
           top: (BC.getBenchmarkTopPosts(b, { now: Date.now(), rangeDays: 7, limit: 5, lang: lang() }) || {}).top || [],
         }));
@@ -1509,7 +1516,7 @@
     }
     return filterHtml + '<div class="xwb-list">' + items.map((x, i) => {
       const ava = x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span>' + esc((x.authorName || x.authorHandle || '?').slice(0, 1)) + '</span>';
-      const thumb = x.thumb ? '<img class="xwb-rowthumb" src="' + esc(x.thumb) + '" alt="" loading="lazy">' : '';
+      const thumb = x.thumb ? '<span class="xwb-rowmedia"><img class="xwb-rowthumb" src="' + esc(x.thumb) + '" alt="" loading="lazy"></span>' : '';
       return '<div class="xwb-row' + (i < 3 ? ' r' + (i + 1) : '') + '">' +
         '<b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
         '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 60)) + '</a>' + thumb +
@@ -1530,12 +1537,29 @@
       if (!b) { bmDetail = ''; return renderBench(); }
       const isVoice = voiceSel && voiceSel.mode === 'benchmark' && String(voiceSel.handle).toLowerCase() === String(b.handle).toLowerCase();
       const card = b.styleCard && String(b.styleCard.text || '').trim();
-      const top = b.top || [];
+      const top = BC ? (BC.getBenchmarkTopPosts({ posts: b.rawPosts || [] }, { now: Date.now(), rangeDays: bmRange, sortBy: bmSort, limit: 5, lang: lang() }) || {}).top || [] : (b.top || []);
       const summary = BC ? BC.buildFeatureSummary(top, lang()) : '';
+      const st = b.stats || (BC ? BC.buildBenchmarkStats({ posts: b.rawPosts || [], followers: b.followers }, Date.now()) : null);
+      const trendMax = st ? Math.max(1, ...st.trend14.map((d) => d.views)) : 1;
+      const trendSvg = st && st.hasData ? '<svg class="xwb-bmtrend" viewBox="0 0 280 56" preserveAspectRatio="none" aria-hidden="true"><polyline points="' +
+        st.trend14.map((d, i) => (8 + i * 20.3).toFixed(1) + ',' + (50 - (d.views / trendMax) * 42).toFixed(1)).join(' ') +
+        '" fill="none" stroke="#1d9bf0" stroke-width="2" stroke-linejoin="round"/></svg>' : '';
+      const statsHtml = st ? '<div class="xwb-bmstats">' +
+        '<div><b>' + (st.followers ? C.count(st.followers, lang()) : '—') + '</b><span>' + t('粉丝') + '</span></div>' +
+        '<div><b>' + st.d7.count + '</b><span>' + t('7天发帖') + '</span></div>' +
+        '<div><b>' + (st.hasData ? C.count(st.d7.avgViews, lang()) : '—') + '</b><span>' + t('7天均浏览') + '</span></div>' +
+        '<div><b>' + (st.hasData ? (st.d7.engRate * 100).toFixed(1) + '%' : '—') + '</b><span>' + t('互动率') + '</span></div>' +
+        '<div><b>' + (st.hasData ? Math.round(st.d7.mediaRate * 100) + '%' : '—') + '</b><span>' + t('带媒体') + '</span></div></div>' +
+        (st.hasData ? '<div class="xwb-bmtrendwrap"><span>' + t('近14天浏览趋势') + '</span>' + trendSvg + '</div>'
+          : '<div class="xwb-empty">' + t('暂无归档数据，刷新归档后显示统计与趋势') + '</div>') : '';
+      const rangeHtml = '<div class="xwb-subbar xwb-bmrange">' +
+        [7, 30].map((d) => '<button type="button" class="' + (bmRange === d ? 'on' : '') + '" data-act="bm-range" data-v="' + d + '">' + d + t('天爆款') + '</button>').join('') +
+        [['views', t('按浏览')], ['velocity', t('按流速')]].map(([k, lb]) => '<button type="button" class="' + (bmSort === k ? 'on' : '') + '" data-act="bm-sort" data-v="' + k + '">' + lb + '</button>').join('') + '</div>';
       return '<div class="xwb-bmhead"><button type="button" data-act="bench-back">← ' + t('返回') + '</button><b>@' + esc(b.handle) + '</b>' +
         '<button type="button" data-act="bench-remove" data-v="' + esc(b.handle) + '">' + t('移出') + '</button></div>' +
         '<div class="xwb-bmprofile"><b>' + esc(b.name) + '</b><span>' + esc(trackLabel(b.track)) + ' · ' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span></div>' +
-        (summary ? '<div class="xwb-bmsum">' + esc(summary) + '</div>' : '') +
+        statsHtml +
+        (summary ? '<div class="xwb-bmsum">' + esc(summary) + '</div>' : '') + rangeHtml +
         '<div class="xwb-bmtools">' +
           '<button type="button" data-act="bm-fetch" data-v="' + esc(b.handle) + '">↻ ' + t('刷新归档') + '</button>' +
           '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '">✦ ' + (card ? t('重生成风格卡') : t('生成风格卡')) + '</button>' +
@@ -1553,10 +1577,21 @@
     }
     const BC2 = G.XAM && G.XAM.BenchmarksCore;
     const groups = [{ id: 'all', label: t('全部') }].concat((BC2 ? BC2.PRESET_TRACKS : []).map((tr) => ({ id: tr.id, label: lang() === 'en' ? tr.en : tr.zh })));
-    const list = benchmarks.filter((b) => bmGroup === 'all' || b.track === bmGroup || b.group === bmGroup);
+    let list = benchmarks.filter((b) => bmGroup === 'all' || b.track === bmGroup || b.group === bmGroup);
+    if (bmQuery) list = list.filter((b) => (String(b.handle) + ' ' + String(b.name || '')).toLowerCase().includes(bmQuery));
+    const statOf = (b) => b.stats || { d7: { avgViews: 0, peakViews: b.peakViews || 0, count: 0 }, hasData: false };
+    if (bmListSort === 'avg') list = list.slice().sort((a, z) => statOf(z).d7.avgViews - statOf(a).d7.avgViews);
+    else if (bmListSort === 'peak') list = list.slice().sort((a, z) => statOf(z).d7.peakViews - statOf(a).d7.peakViews);
+    const cmp = BC2 ? BC2.compareBenchmarks(benchmarks.map((b) => ({ handle: b.handle, name: b.name, followers: b.followers, posts: b.rawPosts || [] })), Date.now()) : null;
+    const cmpHtml = cmp && cmp.withDataCount ? '<div class="xwb-bmcompare"><b>' + t('数据对比') + '</b><span>' + t('7天均浏览 · 中位') + ' ' + C.count(cmp.medianAvgViews, lang()) + '</span>' +
+      cmp.rows.filter((r) => r.hasData).slice(0, 8).map((r) => '<div class="xwb-bmcmprow"><i>' + r.rank + '</i><span>@' + esc(r.handle) + '</span><b>' + C.count(r.d7.avgViews, lang()) + '</b><em>' + (r.vsMedian ? r.vsMedian.toFixed(1) + '×' : '—') + '</em><em>' + (r.d7.engRate * 100).toFixed(1) + '%</em></div>').join('') +
+      (cmp.totalCount > cmp.withDataCount ? '<div class="xwb-bmcmpnote">' + (cmp.totalCount - cmp.withDataCount) + ' ' + t('个账号暂无归档数据，未参与对比') + '</div>' : '') + '</div>'
+      : '<div class="xwb-empty">' + t('暂无可对比数据，刷新归档后显示数据对比') + '</div>';
     const voiceHandle = voiceSel && voiceSel.mode === 'benchmark' ? voiceSel.handle : '';
     return '<div class="xwb-subbar xwb-bmgroups">' + groups.map((g) =>
       '<button type="button" class="' + (bmGroup === g.id ? 'on' : '') + '" data-act="bench-group" data-v="' + esc(g.id) + '">' + esc(g.label) + '</button>').join('') + '</div>' +
+      '<div class="xwb-bmadd"><input type="text" id="xwbBenchSearch" maxlength="30" placeholder="' + t('搜索对标账号，回车确认') + '" value="' + esc(bmQuery) + '"></div>' +
+      '<div class="xwb-subbar xwb-bmlistsort">' + [['avg', t('按均浏览')], ['peak', t('按峰值')], ['default', t('默认')]].map(([k, lb]) => '<button type="button" class="' + (bmListSort === k ? 'on' : '') + '" data-act="bm-list-sort" data-v="' + k + '">' + lb + '</button>').join('') + '</div>' + cmpHtml +
       '<div class="xwb-bmadd"><input type="text" id="xwbBenchInput" maxlength="30" placeholder="' + t('输入 @handle 加入对标') + '">' +
       '<button type="button" data-act="bench-add">' + t('添加') + '</button></div>' +
       '<div class="xwb-bmops">' +
@@ -1572,7 +1607,8 @@
         const initial = String((b.name || b.handle || '?')).slice(0, 1).toUpperCase();
         const ava = b.avatar ? '<img class="xwb-bmava" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(initial) + '</span>';
         return '<div class="xwb-bmcard">' + ava +
-          '<div class="xwb-bminfo"><b>' + esc(b.name || b.handle) + '</b><span>@' + esc(b.handle) + ' · ' + esc(trackLabel(b.track)) + (isVoice ? ' · ' + t('分身') : '') + '</span></div>' +
+          '<div class="xwb-bminfo"><b>' + esc(b.name || b.handle) + '</b><span>@' + esc(b.handle) + ' · ' + esc(trackLabel(b.track)) + (isVoice ? ' · ' + t('分身') : '') + '</span>' +
+          '<span class="xwb-bmcardstat">' + (statOf(b).hasData ? t('7天') + ' ' + statOf(b).d7.count + ' ' + t('帖') + ' · ' + t('均') + ' ' + C.count(statOf(b).d7.avgViews, lang()) + ' · ' + t('峰值') + ' ' + C.count(statOf(b).d7.peakViews, lang()) : t('暂无归档数据')) + '</span></div>' +
           '<button type="button" data-act="bench-open" data-v="' + esc(b.handle) + '">' + t('查看') + ' →</button></div>';
       }).join('') + '</div>' : '<div class="xwb-empty">' + t('还没有对标账号，导入预设包或输入 @handle 添加') + '</div>');
   }

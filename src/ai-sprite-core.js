@@ -17,86 +17,48 @@
     low: { intervalMs: 60 * 60000, maxPerDay: 2 }
   };
 
-  // 角色形象（v1.9.218 自有设计「星尘信使」）：墨滴身形 + 月牙触角 + 半透明翅膀
-  // + 星羽笔 + 围巾，全部路径与动画自写。inline SVG 零网络请求；同一生成器
-  // 产出主形象与学者/流速/Pro 变体，保证家族一致。动画在 ai-sprite-front.css。
+  // 角色形象（v1.9.219 自绘云朵版）：圆润云朵身形 + 小巫师帽 + 骑扫把 + 柔和渐变 + 腮红 +
+  // 高光眼 + 小手 + 一颗小星 + 轻光晕，全部路径自写。inline SVG 零网络
+  // 请求；同一生成器产出变体，变体只换配色（学者多一副眼镜）。
   let xhUid = 0;
-  function xhStar(cx, cy, r, fill, cls) {
-    const q = (r * 0.22).toFixed(1);
-    return '<path class="' + cls + '" fill="' + fill + '" d="M' + cx + ' ' + (cy - r) +
-      'Q' + (cx + q) + ' ' + (cy - q) + ' ' + (cx + r) + ' ' + cy +
-      'Q' + (cx + q) + ' ' + (cy + q) + ' ' + cx + ' ' + (cy + r) +
-      'Q' + (cx - q) + ' ' + (cy + q) + ' ' + (cx - r) + ' ' + cy +
-      'Q' + (cx - q) + ' ' + (cy - q) + ' ' + cx + ' ' + (cy - r) + 'Z"/>';
-  }
   function xhMascot(o) {
     const id = 'xh' + (++xhUid);
-    const c1 = o.c1, c2 = o.c2, c3 = o.c3, ink = o.ink || '#172554';
+    const c1 = o.c1, c2 = o.c2;
     return '<svg class="xh-mascot-svg ' + (o.cls || '') + '" viewBox="0 0 96 88" width="' + o.w + '" height="' + o.h + '" aria-hidden="true">' +
-      '<defs>' +
-      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0.7" y2="1">' +
-      '<stop offset="0" stop-color="' + c1 + '"/><stop offset=".55" stop-color="' + c2 + '"/><stop offset="1" stop-color="' + c3 + '"/></linearGradient>' +
-      '<radialGradient id="' + id + 'g" cx=".5" cy=".5" r=".5">' +
-      '<stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#e0f2fe" stop-opacity=".95"/><stop offset="1" stop-color="#a5b4fc" stop-opacity=".45"/></linearGradient>' +
-      '</defs>' +
-      '<ellipse class="xh-aura" cx="48" cy="79" rx="24" ry="5" fill="' + c2 + '"/>' +
-      '<g class="xh-sparks">' + xhStar(14, 16, 6, '#fbbf24', 'xh-sp sp1') + xhStar(84, 12, 5, '#c084fc', 'xh-sp sp2') +
-      xhStar(88, 36, 4, '#38bdf8', 'xh-sp sp3') + xhStar(8, 42, 4, '#fbbf24', 'xh-sp sp4') + '</g>' +
-      (o.prop || '') +
+      '<defs><linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+      '<ellipse class="xh-halo" cx="48" cy="80" rx="22" ry="4.5" fill="' + c2 + '"/>' +
       '<g class="xh-body">' +
-      // 翅膀（身后，悬停/施法扇动）
-      '<path class="xh-wing xh-wing-l" fill="url(#' + id + 'w)" d="M30 44C16 34 8 36 6 44c6 2 9 6 10 11 4-5 9-8 15-9Z"/>' +
-      '<path class="xh-wing xh-wing-r" fill="url(#' + id + 'w)" d="M66 44c14-10 22-8 24 0-6 2-9 6-10 11-4-5-9-8-15-9Z"/>' +
-      // 墨滴身形：头顶小尖角 + 圆润下摆
-      '<path fill="url(#' + id + 'b)" d="M48 14c3 5 8 7 12 11 9 8 13 18 11 29-2 13-12 21-23 21S27 67 25 54c-2-11 2-21 11-29 4-4 9-6 12-11Z"/>' +
-      '<ellipse cx="38" cy="34" rx="12" ry="16" fill="url(#' + id + 'g)" opacity=".55" transform="rotate(-18 38 34)"/>' +
-      // 月牙触角
-      '<path class="xh-antenna" d="M48 15c1-6 5-10 11-11-3 3-4 7-3 11" fill="none" stroke="' + c3 + '" stroke-width="3" stroke-linecap="round"/>' +
-      xhStar(61, 6, 5.5, '#fbbf24', 'xh-star') +
-      // 围巾
-      '<path d="M32 58q16 8 32 0l-2 7q-14 6-28 0Z" fill="' + (o.scarf || '#f472b6') + '"/>' +
-      '<path class="xh-scarf-tail" d="M60 63l8 9-6 2-6-7Z" fill="' + (o.scarf || '#f472b6') + '" opacity=".85"/>' +
-      // 腮红与眼睛（高光 + 眨眼）
-      '<ellipse cx="33" cy="52" rx="5.5" ry="3.4" fill="#fda4af" opacity=".75"/>' +
-      '<ellipse cx="63" cy="52" rx="5.5" ry="3.4" fill="#fda4af" opacity=".75"/>' +
+      '<g class="xh-broom"><path d="M14 78L72 62" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M72 62l14-6-3 8 8 1-9 4 3 7-8-6-6 5 1-9Z" fill="#d97706"/></g>' +
+      '<path class="xh-arm-l" d="M26 54c-6-1-9-5-10-11" fill="none" stroke="' + c2 + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M70 54c6-1 9-4 10-9" fill="none" stroke="' + c2 + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<path fill="url(#' + id + 'b)" d="M30 68c-8 0-14-6-14-13 0-6 4-11 10-13 1-9 8-16 17-17 3-6 10-9 16-7 8 2 13 8 14 15 6 2 9 7 9 12 0 8-6 14-14 15-2 5-7 8-13 8Z"/>' +
+      '<path class="xh-star" fill="#f5b301" d="M78 8l1.8 4.6L84.5 14l-4.7 1.4L78 20l-1.8-4.6L71.5 14l4.7-1.4Z"/>' +
+      '<g class="xh-hat"><path d="M28 26c6-3 10-9 12-17 4 6 10 10 16 12-8 4-19 6-28 5Z" fill="#334155"/>' +
+      '<ellipse cx="42" cy="27" rx="17" ry="4.5" fill="#1e293b" transform="rotate(-8 42 27)"/>' +
+      '<path d="M33 23q9 3 18 1l1 4q-10 2-20-1Z" fill="#f5b301"/></g>' +
+      '<ellipse cx="33" cy="52" rx="4.6" ry="2.8" fill="#fda4af" opacity=".65"/>' +
+      '<ellipse cx="63" cy="52" rx="4.6" ry="2.8" fill="#fda4af" opacity=".65"/>' +
       '<g class="xh-eyes">' +
-      '<ellipse cx="40" cy="43" rx="4.6" ry="6.4" fill="' + ink + '"/><ellipse cx="56" cy="43" rx="4.6" ry="6.4" fill="' + ink + '"/>' +
-      '<circle cx="38.4" cy="40.4" r="1.7" fill="#fff"/><circle cx="54.4" cy="40.4" r="1.7" fill="#fff"/>' +
-      '<circle cx="41.6" cy="46" r=".9" fill="#bae6fd"/><circle cx="57.6" cy="46" r=".9" fill="#bae6fd"/></g>' +
-      '<path d="M43.5 53.5q4.5 4 9 0" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
-      // 左手挥手 / 右手握星羽笔
-      '<path class="xh-arm-l" d="M27 56c-6-1-10-6-10-12" fill="none" stroke="' + c2 + '" stroke-width="7" stroke-linecap="round"/>' +
-      '<g class="xh-arm-r"><path d="M69 56c6 0 10-3 12-8" fill="none" stroke="' + c2 + '" stroke-width="7" stroke-linecap="round"/>' +
-      '<g class="xh-wand"><path d="M80 50L90 28" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>' +
-      xhStar(91, 24, 6, '#fde047', 'xh-wand-star') + '</g></g>' +
-      // 小脚
-      '<ellipse cx="39" cy="76" rx="7" ry="3.6" fill="' + c3 + '"/><ellipse cx="57" cy="76" rx="7" ry="3.6" fill="' + c3 + '"/>' +
+      '<ellipse cx="41" cy="44" rx="3.6" ry="4.8" fill="#172554"/><ellipse cx="55" cy="44" rx="3.6" ry="4.8" fill="#172554"/>' +
+      '<circle cx="39.8" cy="42.2" r="1.3" fill="#fff"/><circle cx="53.8" cy="42.2" r="1.3" fill="#fff"/></g>' +
+      (o.mouth || '<path d="M43.5 54q4.5 3.5 9 0" fill="none" stroke="#172554" stroke-width="2.6" stroke-linecap="round"/>') +
       (o.face || '') +
       '</g></svg>';
   }
-  const XH_MAIN = { c1: '#7dd3fc', c2: '#38bdf8', c3: '#6366f1' };
+  const XH_MAIN = { c1: '#7dd3fc', c2: '#1d9bf0' };
   const MASCOT_CLOUD_SVG = xhMascot(Object.assign({ w: 72, h: 66 }, XH_MAIN));
-  const SCHOLAR_MASCOT_SVG = xhMascot(Object.assign({ w: 26, h: 24, scarf: '#34d399',
-    face: '<circle cx="40" cy="43" r="8.6" fill="#e0f2fe" fill-opacity=".25" stroke="#0f172a" stroke-width="2.4"/>' +
-      '<circle cx="56" cy="43" r="8.6" fill="#e0f2fe" fill-opacity=".25" stroke="#0f172a" stroke-width="2.4"/>' +
-      '<path d="M48.6 43h-1.2" stroke="#0f172a" stroke-width="2.4"/>',
-    prop: '<path d="M34 82q14-6 28 0v-9q-14-6-28 0Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/><path d="M48 73v9" stroke="#d97706" stroke-width="1.4"/>' }, XH_MAIN));
+  const SCHOLAR_MASCOT_SVG = xhMascot(Object.assign({ w: 26, h: 24,
+    face: '<circle cx="41" cy="44" r="8" fill="none" stroke="#0f172a" stroke-width="2.4"/>' +
+      '<circle cx="55" cy="44" r="8" fill="none" stroke="#0f172a" stroke-width="2.4"/>' }, XH_MAIN));
   const VELOCITY_MASCOT_SVGS = {
-    sprout: xhMascot({ w: 20, h: 18, c1: '#bbf7d0', c2: '#4ade80', c3: '#16a34a', scarf: '#fbbf24', ink: '#14532d',
-      prop: '<path d="M48 12V4M48 8c-5-6-13-6-15-1 3 4 10 5 15 1Zm0 0c5-6 13-6 15-1-3 4-10 5-15 1Z" fill="#86efac" stroke="#16a34a" stroke-width="2"/>' }),
-    surging: xhMascot({ w: 20, h: 18, c1: '#fecaca', c2: '#f87171', c3: '#dc2626', scarf: '#38bdf8', ink: '#450a0a',
-      prop: '<path class="xh-jet" d="M24 62c-9 3-16 10-17 20 9-1 17-6 21-14Z" fill="#f97316"/><path class="xh-jet" d="M24 65c-6 2-11 7-12 13 6-1 12-4 15-10Z" fill="#fde047"/>' }),
-    viral: xhMascot({ w: 20, h: 18, c1: '#fed7aa', c2: '#fb923c', c3: '#ea580c', scarf: '#fde047', ink: '#431407',
-      prop: '<path class="xh-flame" d="M48 0c6 6 9 11 6 17 3-2 5-5 6-8 5 5 7 11 4 17-7-4-25-4-32 0-3-6 0-13 6-17 0 3 1 5 3 7-1-6 2-11 7-16Z" fill="#f97316"/>' })
+    sprout: xhMascot({ w: 20, h: 18, c1: '#86efac', c2: '#22c55e', mouth: '<path d="M44 53.5q4 3 8 0" fill="none" stroke="#14532d" stroke-width="2.6" stroke-linecap="round"/>' }),
+    surging: xhMascot({ w: 20, h: 18, c1: '#fdba74', c2: '#fb923c', mouth: '<ellipse cx="48" cy="55" rx="3.4" ry="4" fill="#7c2d12"/>' }),
+    viral: xhMascot({ w: 20, h: 18, c1: '#fca5a5', c2: '#ef4444', mouth: '<path d="M42.5 53q5.5 5 11 0q-1 5-5.5 5t-5.5-5Z" fill="#7f1d1d"/>' })
   };
-  const PRO_MASCOT_SVG = xhMascot({ w: 58, h: 54, c1: '#fde68a', c2: '#fbbf24', c3: '#d97706', scarf: '#6366f1', ink: '#451a03',
-    prop: '<path d="M34 16l-3-11 9 6 8-9 8 9 9-6-3 11Z" fill="#fde047" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>' +
-      '<circle cx="76" cy="70" r="10" fill="#fde047" stroke="#92400e" stroke-width="2"/>' +
-      '<path d="M76 64v12M79 67c0-1.4-1.3-2.2-3-2.2s-3 .8-3 2.2c0 1.4 1.3 2 3 2.5 1.7.5 3 1.1 3 2.6 0 1.4-1.3 2.3-3 2.3s-3-.9-3-2.3" fill="none" stroke="#92400e" stroke-width="1.7" stroke-linecap="round"/>' });
-  const PRO_MASCOT_MINI_SVG = xhMascot({ w: 20, h: 18, c1: '#fde68a', c2: '#fbbf24', c3: '#d97706', scarf: '#6366f1', ink: '#451a03',
-    prop: '<path d="M34 16l-3-11 9 6 8-9 8 9 9-6-3 11Z" fill="#fde047" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>' });
+  const PRO_MASCOT_SVG = xhMascot({ w: 58, h: 54, c1: '#fde68a', c2: '#f59e0b', mouth: '<path d="M43 53.5q5 4.5 10 0" fill="none" stroke="#451a03" stroke-width="2.8" stroke-linecap="round"/>' });
+  const PRO_MASCOT_MINI_SVG = xhMascot({ w: 20, h: 18, c1: '#fde68a', c2: '#f59e0b' });
   const SPRITE_ASSET = 'src/assets/ai-wizard.svg';
   const SPRITE_SVG = MASCOT_CLOUD_SVG;
 

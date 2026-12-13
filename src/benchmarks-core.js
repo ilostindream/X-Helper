@@ -448,13 +448,48 @@
     return { addedHandles: added, updatedHandles: updated, skippedHandles: skipped };
   }
 
+
+  function buildBenchmarkStats(bm, now) {
+    const ts = Number.isFinite(now) ? now : Date.now();
+    const posts = (bm && Array.isArray(bm.posts) ? bm.posts : [])
+      .filter((x) => x && !x.isRetweet && !x.isReply && Number(x.createdAt) <= ts);
+    const inRange = (days) => posts.filter((x) => Number(x.createdAt) >= ts - days * DAY_MS);
+    const agg = (arr) => {
+      const views = arr.reduce((sum, x) => sum + (Number(x.views) || 0), 0);
+      const eng = arr.reduce((sum, x) => sum + (Number(x.likes) || 0) + (Number(x.retweets) || 0) + (Number(x.replies) || 0), 0);
+      return { count: arr.length, views, avgViews: arr.length ? Math.round(views / arr.length) : 0,
+        peakViews: arr.reduce((mx, x) => Math.max(mx, Number(x.views) || 0), 0),
+        engRate: views > 0 ? eng / views : 0,
+        mediaRate: arr.length ? arr.filter((x) => x.media && x.media !== 'none').length / arr.length : 0 };
+    };
+    const trend14 = [];
+    for (let i = 13; i >= 0; i--) {
+      const start = ts - (i + 1) * DAY_MS, end = ts - i * DAY_MS;
+      const day = posts.filter((x) => Number(x.createdAt) >= start && Number(x.createdAt) < end);
+      trend14.push({ daysAgo: i, posts: day.length, views: day.reduce((sum, x) => sum + (Number(x.views) || 0), 0) });
+    }
+    return { d7: agg(inRange(7)), d30: agg(inRange(30)), total: posts.length, trend14,
+      followers: Number(bm && bm.followers) || 0, hasData: posts.length > 0 };
+  }
+
+  function compareBenchmarks(list, now) {
+    const rows = (Array.isArray(list) ? list : []).map((bm) => Object.assign(
+      { handle: bm && bm.handle, name: (bm && bm.name) || (bm && bm.handle) }, buildBenchmarkStats(bm, now)));
+    const withData = rows.filter((r) => r.hasData).sort((a, b) => b.d7.avgViews - a.d7.avgViews);
+    const avgs = withData.map((r) => r.d7.avgViews).sort((a, b) => a - b);
+    const medianAvgViews = avgs.length ? avgs[Math.floor(avgs.length / 2)] : 0;
+    withData.forEach((r, i) => { r.rank = i + 1; r.vsMedian = medianAvgViews > 0 ? r.d7.avgViews / medianAvgViews : 0; });
+    return { rows: withData.concat(rows.filter((r) => !r.hasData)), medianAvgViews,
+      withDataCount: withData.length, totalCount: rows.length };
+  }
+
   const api = {
     DAY_MS, HOUR_MS, PRESET_TRACKS, PRESET_CREATORS, PACK_PREFIX,
     normalizeHandle, emptyState, ensureState, findBenchmark, addBenchmark, addPresetTrack,
     removeBenchmark, dismissCandidate, mergeBenchmarkTweets, isCacheFresh, pickNextStaleBenchmarks,
     buildFeatureSummary, getBenchmarkTopPosts, cleanVoiceTweetText, extractBenchmarkVoiceSamples,
     markBenchmarkVoiceUsed, saveBenchmarkStyleCard, sortBenchmarksForVoice,
-    exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack,
+    exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack, buildBenchmarkStats, compareBenchmarks,
   };
   root.XAM.BenchmarksCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
