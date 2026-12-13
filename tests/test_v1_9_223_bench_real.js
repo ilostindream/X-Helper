@@ -20,7 +20,7 @@ BC.findBenchmark(st,'carol').updatedAt=now;
 assert.deepStrictEqual(BC.pickNextStaleBenchmarks(st,now,{staleMs:3600000,maxCount:2}),['alice']);
 const wb=fs.readFileSync('src/workbench.js','utf8');
 for(const k of ['bmAutoSync','ingestPassiveTweets','mergeBenchmarkProfile','lastAutoSyncAt','bmRateLimitedUntil'])assert(wb.includes(k),k);
-assert.strictEqual(JSON.parse(fs.readFileSync('manifest.json','utf8')).version,'1.9.223');
+assert.strictEqual(JSON.parse(fs.readFileSync('manifest.json','utf8')).version,'1.9.224');
 const css=fs.readFileSync('src/workbench.css','utf8');assert(css.includes('width:56px!important'));console.log('v1.9.223 bench real ok');
 // 防卡死: 大数据量曝光计算 + 无 spread Math.max
 global.window=global; require('../src/exposure-core.js');

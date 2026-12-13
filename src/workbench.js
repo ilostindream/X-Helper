@@ -966,13 +966,13 @@
     expCache = result; expCacheKey = ck; expCacheAt = Date.now();
     return result;
   }
-  function exposureDataInner() {
+  function exposureDataInner(mineArg) {
     const offset = new Date().getTimezoneOffset();
     const tz = offset;
     const now = Date.now();
     const today = EX.keyOf(now, tz);
     const me = account ? String(account.handle || '').replace(/^@/, '').toLowerCase() : '';
-    const mine = hitPool().filter((p) => p && String(p.authorHandle || '').toLowerCase() === me);
+    const mine = Array.isArray(mineArg) ? mineArg : hitPool().filter((p) => p && String(p.authorHandle || '').toLowerCase() === me);
     const dm = (cycle && cycle.dmodel) || {};
     const live = dm.todayLive || null;
     const verifiedOk = !!(cycle && cycle.verifiedOk);
@@ -1008,7 +1008,7 @@
   }
 
   /** 把弹窗 HTML 渲染到一个 fixed portal（避免被工作台卡片 overflow 裁剪） */
-  function renderExposure() {
+  function ensureExpPortal() {
     if (!expPortal) {
       const portal = document.createElement('div');
       portal.id = 'xam-exposure-portal';
@@ -1022,12 +1022,73 @@
         const v = el.getAttribute('data-v') || '';
         if (a === 'exp-close') closeExposure();
         else if (a === 'exp-kind') { expState.kind = v; expState.page = 1; renderExposure(); }
-        else if (a === 'exp-mode') { expState.mode = v; expState.page = 1; renderExposure(); }
+        else if (a === 'exp-mode') { expState.mode = v; expState.page = 1; expCache = null; renderExposureAsync(); }
         else if (a === 'exp-chart') { expState.chart = v; renderExposure(); }
         else if (a === 'exp-page') { expState.page = C.num(v) || 1; renderExposure(); }
         else if (a === 'exp-share') shareExposure();
       });
     }
+  }
+
+  // v1.9.224 防卡死：归档可能数万条，同步全扫会阻塞主线程。分片扫描（每片让出
+  // 主线程），先弹加载态，算完再填内容；异常也给可见提示，不再无弹窗假死。
+  function archiveMineChunked(done) {
+    const me = account ? String(account.handle || '').replace(/^@/, '').toLowerCase() : '';
+    if (!me || !postArchive || typeof postArchive !== 'object') { done([]); return; }
+    const keys = Object.keys(postArchive);
+    const cutoff = Date.now() - 31 * 86400000;
+    const out = []; let i = 0;
+    const step = () => {
+      const end = Math.min(keys.length, i + 4000);
+      for (; i < end; i++) {
+        const id = keys[i], p = postArchive[id];
+        if (!p || p.kind === 'rt') continue;
+        const ts = C.num(p.ts || p.t);
+        if (ts && ts < cutoff) continue;
+        const h = String(p.h || p.handle || '').toLowerCase();
+        if (h !== me) continue;
+        const c = (p.counts && typeof p.counts === 'object') ? p.counts : {};
+        const pid = String(p.id || id);
+        out.push({ id: pid, authorHandle: h, text: String(p.txt || ''),
+          views: C.num(c.view != null ? c.view : c.views), likes: C.num(c.like),
+          reposts: C.num(c.rt), replies: C.num(c.rep), bookmarks: C.num(c.bm),
+          createdAt: ts, url: 'https://x.com/' + h + '/status/' + encodeURIComponent(pid) });
+      }
+      if (i < keys.length) { setTimeout(step, 0); return; }
+      const seen = new Set(); const merged = [];
+      (Array.isArray(radarItems) ? radarItems : []).concat(out).forEach((tw) => {
+        const id = tw && String(tw.id || '');
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        if (String(tw.authorHandle || '').toLowerCase() === me) merged.push(tw);
+      });
+      merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      done(merged.slice(0, 3000));
+    };
+    setTimeout(step, 0);
+  }
+  let expRenderSeq = 0;
+  function renderExposureAsync() {
+    const seq = ++expRenderSeq;
+    ensureExpPortal();
+    expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div>' +
+      '<div class="xexp-modal" role="dialog" aria-modal="true"><div class="xexp-empty">' +
+      esc(t('正在计算曝光明细…')) + '</div></div>';
+    archiveMineChunked((mine) => {
+      if (seq !== expRenderSeq) return;
+      try {
+        const result = exposureDataInner(mine);
+        expCache = result; expCacheKey = expState.scope + '|' + expState.mode; expCacheAt = Date.now();
+        renderExposure();
+      } catch (e) {
+        if (expPortal) expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div>' +
+          '<div class="xexp-modal" role="dialog"><div class="xexp-empty">' +
+          esc(t('曝光明细计算失败，请稍后重试')) + '</div></div>';
+      }
+    });
+  }
+  function renderExposure() {
+    ensureExpPortal();
     const d = exposureData();
     const isToday = expState.scope === 'today';
     const kinds = [['all', t('全部')], ['post', t('短帖')], ['article', t('文章')], ['reply', t('回复')]];
@@ -1079,9 +1140,10 @@
 
   function openExposure(scope) {
     expState = { scope, kind: 'all', mode: expState.mode || 'published', chart: 'blue', page: 1 };
-    renderExposure();
+    expCache = null;
+    renderExposureAsync();
   }
-  function closeExposure() { if (expPortal) { expPortal.innerHTML = ''; } }
+  function closeExposure() { expRenderSeq++; if (expPortal) { expPortal.innerHTML = ''; } }
 
   /** 分享图片：canvas 本地绘制 PNG 下载（零依赖、零请求），失败回退复制文本 */
   function shareExposure() {
@@ -1247,9 +1309,11 @@
   }
 
   /** 归档里的本人原帖：会话内没刷到也能出图，不额外请求，只来自已落库的 xam_post_archive_v1 */
+  let archiveCacheRef = null, archiveCacheMe = '', archiveCacheOut = null;
   function archiveHitPosts() {
     const me = account ? String(account.handle || '').replace(/^@/, '').toLowerCase() : '';
     if (!me || !postArchive || typeof postArchive !== 'object') return [];
+    if (archiveCacheRef === postArchive && archiveCacheMe === me && archiveCacheOut) return archiveCacheOut;
     const out = [];
     const cutoff = Date.now() - 31 * 86400000;
     for (const id in postArchive) {
@@ -1274,7 +1338,9 @@
       });
     }
     out.sort((a, b) => b.createdAt - a.createdAt);
-    return out.slice(0, 3000);
+    archiveCacheRef = postArchive; archiveCacheMe = me;
+    archiveCacheOut = out.slice(0, 3000);
+    return archiveCacheOut;
   }
 
   /** 本次会话捕获 + 已归档本人帖，按 id 去重（会话数据优先） */
@@ -1291,13 +1357,24 @@
   }
 
   /** 归档一落库就刷新今日开盘快照（只写本机 storage，零额外请求） */
+  let lastSnapRefreshAt = 0;
   function refreshSnapshots() {
     if (!postArchive || typeof postArchive !== 'object') return;
-    const day = EX.keyOf(Date.now(), new Date().getTimezoneOffset());
-    const next = EX.ensureSnapshot(snaps, postArchive, day, Date.now(), new Date().getTimezoneOffset());
-    // 无变化则不写，避免 storage.onChanged 回环
-    if (JSON.stringify(next[day]) === JSON.stringify(snaps[day])) return;
+    // 防卡死：归档在时间线滚动时高频落库，逐次全量快照+JSON 对比会堵死主线程。
+    // 节流到 60 秒一次，且只做廉价变化判断，不再 stringify 整个快照。
+    const nowMs = Date.now();
+    if (nowMs - lastSnapRefreshAt < 60000) return;
+    lastSnapRefreshAt = nowMs;
+    const day = EX.keyOf(nowMs, new Date().getTimezoneOffset());
+    const next = EX.ensureSnapshot(snaps, postArchive, day, nowMs, new Date().getTimezoneOffset());
+    // 修剪 14 天前快照，防止 snaps 无限膨胀
+    const cutoffDay = EX.keyOf(nowMs - 14 * 86400000, new Date().getTimezoneOffset());
+    for (const k of Object.keys(next)) if (k < cutoffDay) delete next[k];
+    const prev = snaps[day], cur = next[day];
+    const changed = !prev || Object.keys(cur.open).length !== Object.keys(prev.open || {}).length ||
+      Object.keys(next).length !== Object.keys(snaps).length;
     snaps = next;
+    if (!changed) return;
     try { chrome.storage.local.set({ [SNAP_KEY]: snaps }); } catch (e) {}
   }
 

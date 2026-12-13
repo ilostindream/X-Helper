@@ -456,7 +456,9 @@ img.xwb-bmava{object-fit:cover;background:#eff3f4}
 
 .xwb-probadge .xwb-pro-mascot svg{width:17px;height:16px;display:block;overflow:visible}
 .xwb-velocity{display:inline-flex;align-items:center;gap:3px}
-.xwb-velocity svg{width:15px;height:13px;display:block;overflow:visible;flex:none}
+.xwb-velocity svg{width:15px;height:13px;display:block;overflow:visible;flex:none;transition:transform .18s ease}
+.xwb-velocity:hover svg{transform:scale(1.12) rotate(-4deg)}
+@media (prefers-reduced-motion:reduce){.xwb-velocity svg{transition:none}.xwb-velocity:hover svg{transform:none}}
 .xwb-tag{display:inline-flex;align-items:center;gap:2px}
 .xwb-tag .xguru-scholar-mascot{width:15px;height:14px;display:block;flex:none}
 .xwb-probadge .xguru-pro-mascot svg{filter:drop-shadow(0 2px 4px rgba(180,83,9,.2))}

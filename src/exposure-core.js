@@ -60,6 +60,7 @@
     for (const id of ids) {
       const p = postsById[id];
       if (!p || !p.id || p.kind === 'rt') continue;
+      const pts = num(p.ts || p.t); if (pts && pts < t - 31 * 86400000) continue; // 只追踪近31天，防超大归档堵主线程
       const v = viewsOf(p);
       last[id] = v;
       if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
@@ -144,9 +145,15 @@
     const baseDay = keys[0];
     // 窗口内每个帖第一次出现的 open 值
     const firstOpen = {};
+    const wantIds = new Set();
+    for (const post of posts || []) if (post && post.id) wantIds.add(String(post.id));
     for (const k of keys) {
       const open = (snaps[k] && snaps[k].open) || {};
-      for (const id in open) if (!Object.prototype.hasOwnProperty.call(firstOpen, id)) firstOpen[id] = open[id];
+      for (const id of wantIds) {
+        if (!Object.prototype.hasOwnProperty.call(firstOpen, id) &&
+            Object.prototype.hasOwnProperty.call(open, id)) firstOpen[id] = open[id];
+      }
+      if (Object.keys(firstOpen).length >= wantIds.size) break;
     }
     const items = [];
     let sum = 0, replySum = 0;

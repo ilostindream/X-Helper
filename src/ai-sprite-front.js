@@ -432,6 +432,46 @@
     renderDrafts();
   }
 
+  // 施法飞行（v1.9.224）：精灵从气泡角落飞到加载区中央，魔法棒/火花/光晕显现，
+  // 生成结束飞回原位。reduced-motion 时原地施法不飞行。
+  let castEl = null;
+  function castFlyTo(loading) {
+    const mascot = $('xfMascot');
+    if (!mascot || !loading || castEl) return;
+    const a = mascot.getBoundingClientRect(), b = loading.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    castEl = document.createElement('span');
+    castEl.className = 'xf-cast-fly is-casting';
+    castEl.innerHTML = C.SPRITE_SVG;
+    const tx = Math.round(b.left + b.width / 2 - 42), ty = Math.round(b.top + b.height / 2 - 52);
+    castEl.style.left = tx + 'px'; castEl.style.top = ty + 'px';
+    document.body.appendChild(castEl);
+    mascot.classList.add('xf-hidden');
+    if (!reducedMotion() && typeof castEl.animate === 'function') {
+      const dx = (a.left + a.width / 2) - (tx + 42), dy = (a.top + a.height / 2) - (ty + 38);
+      castEl.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(6deg) scale(.82)', offset: 0 },
+        { transform: 'translate(' + (dx * .45) + 'px,' + (dy * .45 - 34) + 'px) rotate(-7deg) scale(1.05)', offset: .55 },
+        { transform: 'translate(0,0) rotate(0deg) scale(1)', offset: 1 }
+      ], { duration: 620, easing: 'cubic-bezier(.22,.9,.3,1.25)' });
+    }
+  }
+  function castFlyBack() {
+    const mascot = $('xfMascot');
+    if (!castEl) { if (mascot) mascot.classList.remove('xf-hidden'); return; }
+    const el = castEl; castEl = null;
+    const done = () => { try { el.remove(); } catch (e) {} if (mascot) mascot.classList.remove('xf-hidden'); };
+    if (!mascot || reducedMotion() || typeof el.animate !== 'function') { done(); return; }
+    const a = mascot.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const dx = (a.left + a.width / 2) - (r.left + r.width / 2), dy = (a.top + a.height / 2) - (r.top + r.height / 2);
+    const anim = el.animate([
+      { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1, offset: 0 },
+      { transform: 'translate(' + (dx * .5) + 'px,' + (dy * .5 - 30) + 'px) rotate(7deg) scale(.95)', opacity: 1, offset: .55 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(.82)', opacity: .9, offset: 1 }
+    ], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
+    anim.onfinish = done; anim.oncancel = done;
+  }
+
   async function run() {
     if (busy) return;
     const text = C.cleanInput(($('xfInput') || {}).value);
@@ -444,6 +484,7 @@
     const empty = $('xfEmpty'), loading = $('xfLoading'), box = $('xfDrafts'), dots = $('xfDots');
     if (empty) empty.hidden = true;
     if (loading) loading.hidden = false;
+    castFlyTo(loading);
     if (box) box.hidden = true;
     if (dots) dots.hidden = true;
     setStatus(t('小精灵正在处理…'));
@@ -453,6 +494,7 @@
     const res = await callAI({ system: p.system, user: p.user, useStyle: true, maxTokens: 1100 });
     busy = false;
     if (root) root.classList.remove('is-casting');
+    castFlyBack();
     if (runBtn) runBtn.disabled = false;
     if (loading) loading.hidden = true;
     if (!res || !res.ok) {

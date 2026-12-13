@@ -17,6 +17,15 @@
   // 巡检间隔（分钟）与每日上限；默认保持旧版 60 分钟 / 4 次。
   const INTERVAL_OPTIONS = [15, 30, 60, 120, 240, 360];
   const DAILY_LIMIT_OPTIONS = [1, 2, 4, 6, 12];
+  // 批量回复间隔（v1.9.224）：逐条随机 8–25 秒替代固定秒回，模拟真人节奏；
+  // 仅用于用户人工审查确认后的逐条发送，随时可停，单批上限仍由 BATCH_LIMIT 约束。
+  const REPLY_DELAY_MIN_MS = 8000;
+  const REPLY_DELAY_MAX_MS = 25000;
+  function randomReplyDelayMs(rand) {
+    const r = typeof rand === 'function' ? Number(rand()) : Math.random();
+    const x = Number.isFinite(r) ? Math.min(0.999999, Math.max(0, r)) : 0.5;
+    return Math.round(REPLY_DELAY_MIN_MS + x * (REPLY_DELAY_MAX_MS - REPLY_DELAY_MIN_MS));
+  }
 
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   const low = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase();
@@ -186,6 +195,7 @@
     RISKS, DECISIONS, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
     normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision, canPeek,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, snowflakeMs,
+    REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};

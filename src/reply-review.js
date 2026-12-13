@@ -574,7 +574,17 @@
             state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
           }
           renderModal();
-          if (!reviewStopRequested) await new Promise((resolve) => setTimeout(resolve, 2200));
+          if (!reviewStopRequested) {
+            // 随机间隔 8–25 秒（替代固定秒回），等待中可随时停止
+            const waitMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 12000;
+            reviewNotice = t('已发送，随机间隔约') + ' ' + Math.round(waitMs / 1000) + ' ' + t('秒后继续，可随时停止');
+            renderModal();
+            const until = Date.now() + waitMs;
+            while (!reviewStopRequested && Date.now() < until) {
+              await new Promise((resolve) => setTimeout(resolve, Math.min(250, until - Date.now())));
+            }
+            reviewNotice = '';
+          }
         } else {
           state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), item.decision === 'blacklist' ? 'block' : 'skip');
           item.reviewApplied = true; saveState(); renderModal();

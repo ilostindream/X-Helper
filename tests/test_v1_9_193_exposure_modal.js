@@ -57,7 +57,7 @@ ok('快照链路：归档变更时落盘，零额外请求', () => {
   assert.ok(js.includes('EX.ensureSnapshot(snaps, postArchive, day'));
   assert.ok(js.includes('chrome.storage.local.set({ [SNAP_KEY]: snaps })'));
   assert.ok(js.includes('archiveChanged) refreshSnapshots()'), '归档变更才刷新快照');
-  assert.ok(js.includes('JSON.stringify(next[day]) === JSON.stringify(snaps[day])'), '无变化不写，避免回环');
+  assert.ok(js.includes('lastSnapRefreshAt') && !js.includes('JSON.stringify(next[day])'), '节流防卡死');
 });
 
 ok('数据诚实：无快照不编老帖增量', () => {

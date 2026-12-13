@@ -41,7 +41,7 @@ t('reply-review.js 批量回复逐条调就地接口', () => {
   assert.ok(review.includes('window.XAM.replyReview.inlineReply'), '需调用就地接口');
   assert.ok(review.includes('inline(item.id, String(item.draft || \'\').trim(), true, done)'), 'autoSend=true');
   assert.ok(review.includes('async function sendBatch()'), '需有批量发送入口');
-  assert.ok(review.includes('await new Promise((resolve) => setTimeout(resolve, 2200))'), '逐条发送需自然间隔');
+  assert.ok(review.includes('randomReplyDelayMs'), '逐条发送需随机间隔');
 });
 
 t('不再用旧 intent/post 端点发主帖', () => {

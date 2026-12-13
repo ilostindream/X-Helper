@@ -13,7 +13,7 @@ t('版本 1.9.219 且文档同步', () => {
 });
 t('主形象极简：云朵身形+小星，无翅膀围巾道具', () => {
   for (const k of ['xh-mascot-svg','xh-body','xh-eyes','xh-arm-l','xh-star','xh-hat','xh-broom']) assert.ok(C.SPRITE_SVG.includes(k), k);
-  for (const k of ['xh-wing','xh-wand','xh-scarf','xh-sparks','xh-aura']) assert.ok(!C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-wing','xh-scarf','xh-sparks','xh-aura']) assert.ok(!C.SPRITE_SVG.includes(k), k);
   assert.ok(!/https?:|href=/.test(C.SPRITE_SVG));
   assert.ok(C.SPRITE_SVG.length < 2600, '轻量');
   assert.ok(C.SPRITE_SVG.includes('linearGradient') && C.SPRITE_SVG.includes('xh-halo'), '渐变+轻光晕');
@@ -39,7 +39,7 @@ t('独立 SVG 资源同步且轻量', () => {
 t('热点媒体不溢出：容器限宽限高+object-fit', () => {
   const css = read('src/workbench.css'), js = read('src/workbench.js');
   assert.ok(js.includes('xwb-rowmedia'), '媒体容器');
-  for (const k of ['.xwb-rowmedia{','.xwb-rowthumb{','max-width:100%','width:64px;height:64px','object-fit:cover','overflow:hidden']) assert.ok(css.includes(k), k);
+  for (const k of ['.xwb-rowmedia{','.xwb-rowthumb{','max-width:100%','width:56px;height:56px','object-fit:cover','overflow:hidden']) assert.ok(css.includes(k), k);
 });
 t('对标统计/对比/趋势纯函数', () => {
   global.window = global; delete global.XAM; require(path.join(ROOT, 'src/benchmarks-core.js'));

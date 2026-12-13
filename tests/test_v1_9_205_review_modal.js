@@ -37,7 +37,7 @@ t('批量操作与停止发送接入就地回复接口', () => {
   assert.ok(js.includes('async function sendBatch()'));
   assert.ok(js.includes('window.XAM.replyReview.inlineReply'));
   assert.ok(js.includes("data-rv=\"stop\""));
-  assert.ok(js.includes('setTimeout(resolve, 2200)'));
+  assert.ok(js.includes('randomReplyDelayMs'));
   assert.ok(js.includes("item.sendStatus = ok ? 'sent' : 'error'"));
 });
 
