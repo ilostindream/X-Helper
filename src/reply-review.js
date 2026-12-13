@@ -389,14 +389,15 @@
     const items = currentItems || [];
     if (!items.length) { host.innerHTML = ''; return; }
     const handles = items.slice(0, 3).map((c) => '@' + esc(c.authorHandle || c.author)).join(' · ');
-    host.innerHTML = '<div class="xam-rv-peek" role="dialog" aria-label="' + t('评论巡检提醒') + '">' +
-      '<div class="xam-rv-peek-hd"><span class="xam-rv-spark">💬</span><b>' +
+    host.innerHTML = '<div class="xam-rv-peek-wrap"><img class="xam-rv-peek-sprite" src="' + esc(spriteUrl()) + '" alt="" draggable="false" aria-hidden="true">' +
+      '<div class="xam-rv-peek" role="dialog" aria-label="' + t('评论巡检提醒') + '">' +
+      '<div class="xam-rv-peek-hd"><b>' +
       (o.error ? t('巡检到未回复评论，草稿未完成') : t('巡检到 ') + items.length + t(' 条未回复评论，已批量草拟好回复')) +
       '</b><button type="button" class="xam-rv-x" data-rv="close-peek" aria-label="' + t('关闭') + '">✕</button></div>' +
       '<div class="xam-rv-peek-sub">' + handles + (items.length > 3 ? ' …' : '') + '</div>' +
       (o.error ? '<div class="xam-rv-error">' + esc(o.error) + '</div>' : '') +
-      '<div class="xam-rv-peek-foot"><button type="button" class="xam-rv-mute" data-rv="mute">' + t('今日免打扰') + '</button>' +
-      '<button type="button" class="xam-rv-primary" data-rv="open">' + t('审查并回复 →') + '</button></div></div>';
+      '<div class="xam-rv-peek-foot"><button type="button" class="xam-rv-mute" data-rv="mute"><span aria-hidden="true">🔕</span> ' + t('今日免打扰') + '</button>' +
+      '<button type="button" class="xam-rv-primary" data-rv="open">' + t('审查并批量回复') + '</button></div></div></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => {
       const act = b.getAttribute('data-rv');
       if (act === 'close-peek') host.innerHTML = '';

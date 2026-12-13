@@ -1,0 +1,13 @@
+const fs=require('fs');const assert=require('assert');
+const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
+assert(css.includes('.xwb-bmpresetgrid{display:flex')&&css.includes('overflow-x:auto'),'horizontal scroll drawer');
+assert(css.includes('flex:0 0 118px'),'fixed card width');
+assert(css.includes('.xwb-bmpresetava{width:44px;height:44px'),'44px avatar');
+assert(wb.includes('xwb-bmpresetpeak')&&wb.includes('🔥'),'peak flame line');
+assert(wb.includes("drawerOpen ? ' ▴' : ' ▾'"),'arrow flips when open');
+console.log('bm drawer align ok');
+assert(wb.includes('bm-share-chip')&&wb.includes('bm-share-cards')&&wb.includes('bm-share-copy'),'share pack chips/cards/copy');
+assert(wb.includes('includeStyleCards: bmShareCards'),'export respects style card toggle');
+console.log('bm share pack ok');
+assert(wb.includes('xwbBmImportText')&&wb.includes('bm-import-confirm'),'import pack textarea');
+console.log('bm import pack ok');

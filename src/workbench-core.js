@@ -237,6 +237,15 @@
       });
     });
     rows.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
+    // 回复曝光占比：同期本人全部帖（不分短帖/文章）里回复帖浏览占总浏览
+    let replyViews = 0, totalViews = 0;
+    (Array.isArray(items) ? items : []).forEach((t) => {
+      if (clean(t.authorHandle).replace(/^@/, '').toLowerCase() !== me) return;
+      if (num(t.createdAt) < cutoff || t.kind === 'rt') return;
+      totalViews += num(t.views);
+      if (t.kind === 'reply' || t.isReply) replyViews += num(t.views);
+    });
+    const replyShare = totalViews > 0 ? replyViews / totalViews : null;
 
     // 统计：只在有样本时给事实，不猜平均
     const top = rows.slice(0, 8);
@@ -251,6 +260,7 @@
       avgChars,
       peakHour: peakHour != null ? num(peakHour) : null,
       peakCount: peakHour != null ? peaks[peakHour] : 0,
+      replyShare,
     };
   }
 

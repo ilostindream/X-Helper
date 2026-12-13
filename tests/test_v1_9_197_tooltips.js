@@ -103,14 +103,23 @@ ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => 
 ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
   const tips = loadTips({ cycle: {
     payDate: '2026-12-22', from: '2026-12-02', toDisplay: '2026-12-15',
-    lastKey: '2026-12-12', ratio: 0.11, impV: 12345
+    lastKey: '2026-12-12', ratio: 0.11, impV: 35434, covered: 11, perDay: 35434 / 11,
+    recentExtra: 16000, recentExtraFrom: '2026-12-13', recentExtraTo: '2026-12-13'
   } });
-  const out = tips.renderExpoTip(100000, 12345);
+  const out = tips.renderExpoTip(364000, 35434);
   assert.ok(out.includes('本期曝光 · 计入 12.22 发放'));
   assert.ok(out.includes('12.02 ～ 12.15（周二截止）'));
   assert.ok(out.includes('12.12') && out.includes('已统计到'));
   assert.ok(out.includes('11%') && out.includes('1.1×'));
   assert.ok(out.includes('行业均值'));
+  // 其中最近未分认证行（总曝光之后、蓝V曝光之前，带日期）
+  assert.ok(out.includes('其中最近未分认证') && out.includes('16000 (12.13)'), '未分认证行');
+  assert.ok(out.indexOf('总曝光') < out.indexOf('其中最近未分认证')
+    && out.indexOf('其中最近未分认证') < out.indexOf('蓝V曝光'), '未分认证行位置');
+  // 日均按已统计 11 天算（35434/11=3221），不是整期 14 天（2531）
+  assert.ok(out.includes('日均蓝V曝光') && out.includes('3221') && !out.includes('2531'), '日均口径');
+  const bare = loadTips({ cycle: { payDate: '2026-12-22', impV: 100, covered: 2 } }).renderExpoTip(1000, 100);
+  assert.ok(!bare.includes('其中最近未分认证'), '无未分认证回填时不显示该行');
 });
 
 ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {

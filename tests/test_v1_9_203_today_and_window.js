@@ -133,6 +133,13 @@ t('本期总曝光 = 日度区间合计 + recent 晚于 dataTo 的回填（会�
   assert.strictEqual(withRecent.recentExtra, 14000, 'recent 两个晚于 dataTo 的日期合计');
   assert.strictEqual(withRecent.imp, base.imp + 14000, '总曝光含今日回填增量');
   assert.strictEqual(withRecent.impV, base.impV, '蓝V曝光不混入未分认证回填');
+  assert.strictEqual(withRecent.recentExtraFrom, '2026-12-12', '未分认证起始日');
+  assert.strictEqual(withRecent.recentExtraTo, '2026-12-13', '未分认证末日');
+  assert.strictEqual(base.recentExtraFrom, null, '无回填时日期为空');
+  // recent 含 daily 已有日期时不重复计入（dataTo 取 ew.lastKey）
+  const dup = ED.earningsEstimate(daily, pays, Date.parse('2026-12-13T01:30:00Z'), null, null, null, '2026-12-18',
+    { '2026-12-11': 7777, '2026-12-13': 9000 });
+  assert.strictEqual(dup.recentExtra, 9000, 'daily 已有日期不重复加');
 });
 
 t('manifest 与 options.html 都加载 earnings-tz.js', () => {

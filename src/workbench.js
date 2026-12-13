@@ -81,7 +81,9 @@
   let wbAiBusy = 0; // AI 生成中：学者/主精灵进入施法态
   let bmInsight = {}; // postId -> insight | 'loading'
   let bmLoading = {}; // handle(lower) -> true 拉取中
-  let bmDrawer = null, bmSync = null; // 推荐抽屉开关(null=无分身时默认展开) / 同步进度{done,total}
+  let bmDrawer = null, bmSync = null;
+  let bmImportOpen = false;
+  let bmShareOpen = false, bmShareSel = null, bmShareCards = true; // 分享包:开关/已选handle集合(null=全选)/附带风格卡 // 推荐抽屉开关(null=无分身时默认展开) / 同步进度{done,total}
   let tipEl = null, tipFor = null;
   let hitKind = 'short';
   let hitDays = 7;
@@ -313,8 +315,12 @@
       else if (a === 'bm-write') { const BC = G.XAM && G.XAM.BenchmarksCore; const bm = BC && benchState && BC.findBenchmark(benchState, v); if (bm && !BC.isCacheFresh(bm, Date.now())) bmFetchOne(v, true); if (BC && benchState && BC.recordVoiceWrite) { BC.recordVoiceWrite(benchState, v, Date.now()); persistBench(); } bmSetVoice(v); openDraft('bench:' + v, act); }
       else if (a === 'bm-fetch') bmFetchOne(v);
       else if (a === 'bm-fetch-all') bmFetchAll();
-      else if (a === 'bm-export') bmExportPack();
-      else if (a === 'bm-import') bmImportPack();
+      else if (a === 'bm-export') { bmShareOpen = !bmShareOpen; if (bmShareOpen && !bmShareSel) bmShareSel = new Set(benchmarks.map((b) => String(b.handle).toLowerCase())); render(); }
+      else if (a === 'bm-share-chip') { if (!bmShareSel) bmShareSel = new Set(benchmarks.map((b) => String(b.handle).toLowerCase())); const k = String(v).toLowerCase(); if (bmShareSel.has(k)) bmShareSel.delete(k); else bmShareSel.add(k); render(); }
+      else if (a === 'bm-share-cards') { bmShareCards = !bmShareCards; render(); }
+      else if (a === 'bm-share-copy') bmExportPack();
+      else if (a === 'bm-import') { bmImportOpen = !bmImportOpen; render(); }
+      else if (a === 'bm-import-confirm') bmImportPack();
       else if (a === 'bm-voice') bmSetVoice(v);
       else if (a === 'bm-voice-clear') bmClearVoice();
       else if (a === 'bm-card') bmGenStyleCard(v);
@@ -986,8 +992,11 @@
         '<span class="xwb-set-engmascot" aria-hidden="true">' + mascot + '</span><b>' + esc(t(title)) + '</b><span>' + esc(t(desc)) + '</span></button>';
       const eng = Sprite.ENGINE_MASCOT_SVGS || {};
       body =
-        '<div class="xwb-set-label">' + esc(t('小精灵设定')) + '</div>' +
-        '<textarea id="xwbSetPersona" class="xwb-set-style" rows="3" maxlength="600" placeholder="' + esc(t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…')) + '">' + esc(d.persona || '') + '</textarea>' +
+        '<div class="xwb-set-persona-card">' +
+          '<div class="xwb-set-persona-hd"><span class="xwb-set-persona-icon" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+          '<span class="xwb-set-persona-meta"><b>' + esc(t('小精灵设定')) + '</b><span>' + esc(t('创作小精灵将严格遵循自定义的创作设定要求')) + '</span></span></div>' +
+          '<textarea id="xwbSetPersona" class="xwb-set-style" rows="3" maxlength="600" placeholder="' + esc(t('例如：口语化短句、每段不超过 2 句、少用破折号、多讲实操细节、结尾加一句开放提问…')) + '">' + esc(d.persona || '') + '</textarea>' +
+        '</div>' +
         setToggle('aiSpriteQuotes', '自动弹出', '小精灵偶尔冒泡提醒与建议') +
         setToggle('aiSpriteTweetEntry', '推文旁快捷入口', '在推文流速徽章旁显示小精灵入口，点开借势写稿') +
         setToggle('replyReviewAuto', '评论区自动巡检', '自动巡检未回复评论并起草回复，发送前由你确认') +
@@ -1670,6 +1679,8 @@
         reposts: C.num(c.rt),
         replies: C.num(c.rep),
         bookmarks: C.num(c.bm),
+        kind: p.kind || '',
+        hasImage: !!(p.hasImage || p.img), hasVideo: !!p.hasVideo, thumb: p.thumb || '',
         createdAt: C.num(p.ts || p.t),
         url: 'https://x.com/' + h + '/status/' + encodeURIComponent(pid)
       });
@@ -1716,6 +1727,15 @@
   }
 
   /** 近期我的爆款：从时间线捕获 + 本地归档的本人推文算，附本地可解释的爆款公式统计 */
+  /** 爆款公式 bullet：对齐参考图，前缀（开头/选题：等）加粗 */
+  function formulaBulletsHtml(list) {
+    return '<ul class="xwb-formula-bullets">' + (list || []).map((b) => {
+      const s = String(b || '');
+      const m = s.match(/^([^：:]{2,16}[：:])([\s\S]*)$/);
+      return '<li>' + (m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2]) : esc(s)) + '</li>';
+    }).join('') + '</ul>';
+  }
+
   function renderHits() {
     const r = C.buildHitPosts(hitPool(), account ? account.handle : '', Date.now(),
       { days: hitDays, sortBy: hitSort, kind: hitKind });
@@ -1740,6 +1760,14 @@
       formulaAutoTried = sliceKey;
       setTimeout(() => genMyFormula(false), 0);
     }
+    const mfTopics = mfEntry && mfEntry.topics && mfEntry.topics.length ? mfEntry.topics
+      : (myFormula && myFormula.topics ? myFormula.topics : []);
+    const topicsHtml = mfTopics.length
+      ? '<div class="xwb-topic-hd xwb-topic-hd2"><span>✦ ' + t('近期建议选题') + '</span><span class="xwb-topic-hint">' + t('一键填入去写稿') + '</span></div>' +
+        mfTopics.map((tp) =>
+          '<div class="xwb-topicrow"><span class="xwb-topictext">' + esc(tp) + '</span>' +
+          '<button type="button" class="xwb-hitgo" data-act="topic-draft" data-v="' + esc(tp) + '">' + t('去写稿') + '</button></div>').join('')
+      : '';
     let formula = '';
     if (r.items.length && r.avgChars != null) {
       const bullets = mfEntry && mfEntry.bullets && mfEntry.bullets.length ? mfEntry.bullets
@@ -1748,27 +1776,27 @@
         ' <span class="xwb-formula-badge">AI</span></span>' +
         '<button type="button" class="xwb-formula-ref" data-act="my-formula" title="' + t('重新解读') + '" aria-label="' + t('重新解读') + '">⟳</button></div>' +
         (bullets.length
-          ? '<ul class="xwb-formula-bullets">' + bullets.map((b) => '<li>' + esc(b) + '</li>').join('') + '</ul>'
+          ? formulaBulletsHtml(bullets)
           : '<div class="xwb-formula-note">' + (wbAiBusy ? t('正在解读爆款公式…') : t('点 AI 解读提炼共性公式与新选题')) +
             ' <button type="button" class="xwb-hitgo" data-act="my-formula">✦ ' + t('AI 解读') + '</button></div>') +
-        '</div>';
+        topicsHtml +
+        '<div class="xwb-formula-avg">' + t('平均') + ' ' + r.avgChars + ' ' + t('字') + '</div></div>';
     }
-    const mfTopics = mfEntry && mfEntry.topics && mfEntry.topics.length ? mfEntry.topics
-      : (myFormula && myFormula.topics ? myFormula.topics : []);
-    const topicsHtml = mfTopics.length
-      ? '<div class="xwb-topic-hd xwb-topic-hd2"><span>✦ ' + t('近期建议选题') + '</span><span class="xwb-topic-hint">' + t('一键填入去写稿') + '</span></div>' +
-        mfTopics.map((tp) =>
-          '<div class="xwb-topicrow"><span class="xwb-topictext">' + esc(tp) + '</span>' +
-          '<button type="button" class="xwb-hitgo" data-act="topic-draft" data-v="' + esc(tp) + '">' + t('去写稿') + '</button></div>').join('') +
-        (r.avgChars != null ? '<div class="xwb-formula-avg">' + t('平均') + ' ' + r.avgChars + ' ' + t('字') + '</div>' : '')
-      : '';
-    const list = topicsHtml + (r.items.length
-      ? '<div class="xwb-topic-hd">' + t('近期我的爆款') + '</div><div class="xwb-hitlist">' + r.items.map((x, i) =>
-          '<div class="xwb-hitrow"><b class="xwb-hitrank">' + (i + 1) + '</b>' +
-          '<div class="xwb-hitmain"><a class="xwb-hittext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 56)) + '</a>' +
-          '<div class="xwb-hitmeta"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + '</span>' +
-          '<span>' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span></div></div>' +
-          '<button type="button" class="xwb-hitgo" data-act="hit-draft" data-v="' + esc(x.id) + '">' + t('去写稿') + '</button></div>').join('') + '</div>'
+    const maxViews = r.items.reduce((m, x) => Math.max(m, C.num(x.views)), 0);
+    const list = (r.items.length
+      ? '<div class="xwb-hitlist">' + r.items.map((x, i) => {
+          const pct = maxViews > 0 ? Math.max(4, Math.round(C.num(x.views) / maxViews * 100)) : 0;
+          const media = x.hasVideo ? ' · ' + t('视频') : ((x.hasImage || x.thumb) ? ' · ' + t('图') : '');
+          return '<div class="xwb-hitrow"><b class="xwb-hitrank r' + Math.min(i + 1, 4) + '">' + (i + 1) + '</b>' +
+          '<div class="xwb-hitmain"><a class="xwb-hittext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 80)) + '</a>' +
+          '<div class="xwb-hitmeta"><span class="xwb-hitbar"><i class="' + (i === 0 ? 'top' : '') + '" style="width:' + pct + '%"></i></span>' +
+          '<b>' + C.count(x.views, lang()) + '</b>' +
+          '<span>' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%' +
+          (C.num(x.bookmarks) ? ' · ' + t('藏') + ' ' + C.count(x.bookmarks, lang()) : '') + media + '</span></div></div>' +
+          '<button type="button" class="xwb-hitgo" data-act="hit-draft" data-v="' + esc(x.id) + '">' + t('去写稿') + '</button></div>';
+        }).join('') + '</div>' +
+        (r.replyShare != null ? '<div class="xwb-hitreply">' + t('最近') + ' ' + hitDays + ' ' + t('天') + ' ' +
+          Math.round(r.replyShare * 100) + '% ' + t('的曝光来自回复，回复不计入奖励。') + '</div>' : '')
       : '<div class="xwb-empty">' + t('正常刷 X 时间线，你自己的高浏览帖会自动出现在这里') + '</div>');
     return '<div class="xwb-hits"><div class="xwb-hit-toolbar">' +
       '<div class="xwb-hits-hd">' + t('近期我的爆款') + '</div>' +
@@ -1948,18 +1976,28 @@
     const dataTo = cyc.lastKey ? fmtDayStr(cyc.lastKey) : '';
     const share = Number.isFinite(cyc.ratio) ? Math.round(cyc.ratio * 100) : null;
     const avg = 10;
-    const days = 14;
     const verified = cyc.impV;
+    // 日均按已统计天数（covered）算，与参考版一致；此前写死整期 14 天，数值偏低约两成
+    const perDay = Number.isFinite(cyc.perDay) && cyc.perDay > 0 ? cyc.perDay
+      : (Number.isFinite(verified) && cyc.covered > 0 ? verified / cyc.covered : null);
+    // 其中最近未分认证：数据末端之后逐小时回填、尚未拆分认证的部分（recentExtra）
+    const unsplit = Number.isFinite(cyc.recentExtra) && cyc.recentExtra > 0 ? cyc.recentExtra : null;
+    const unsplitDate = unsplit
+      ? (cyc.recentExtraFrom && cyc.recentExtraTo && cyc.recentExtraFrom !== cyc.recentExtraTo
+        ? fmtDayStr(cyc.recentExtraFrom) + '～' + fmtDayStr(cyc.recentExtraTo)
+        : fmtDayStr(cyc.recentExtraTo || cyc.recentExtraFrom))
+      : '';
     const rows = [
       [t('总曝光'), cnt(totalViews), true],
+      unsplit != null ? [t('其中最近未分认证'), cnt(unsplit) + (unsplitDate && unsplitDate !== '—' ? ' (' + unsplitDate + ')' : '')] : null,
       [t('蓝V曝光'), cnt(verifiedViews), true],
       [from ? t('本期计曝光区间') : null, from && cutoff ? from + ' ～ ' + cutoff + t('（周二截止）') : null],
       [dataTo ? t('已统计到') : null, dataTo],
       share != null ? [t('同期蓝V占比'), share + '%'] : null,
       share != null ? [t('与行业均值相比'), (cyc.ratio / 0.1).toFixed(1) + '×'] : null,
-      [t('日均蓝V曝光'), cnt(Number.isFinite(verified) ? verified / days : null)],
+      [t('日均蓝V曝光'), cnt(perDay != null ? Math.round(perDay) : null)],
       [t('行业均值'), t('约 ') + avg + '%']
-    ].filter((r) => r[0] && r[1] != null);
+    ].filter((r) => r && r[0] && r[1] != null);
     return '<div class="xwb-tip-tt">' + t('本期曝光 · 计入 ') + payDate + ' ' + t('发放') + '</div>' +
       rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
       '<div class="xwb-tip-tn">' + esc(t('蓝V曝光即认证用户带来的曝光，与收益直接相关。行业均值为第三方与创作者的常见估计，X 未公布官方数据。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新')) + '</div>';
@@ -2128,18 +2166,27 @@
         [7, 30].map((d) => '<button type="button" class="' + (bmRange === d ? 'on' : '') + '" data-act="bm-range" data-v="' + d + '">' + t('近') + d + t('天') + '</button>').join('') +
         '</span><span class="xwb-bmseg xwb-bmseg-r">' +
         [['views', t('曝光')], ['velocity', t('流速')]].map(([k, lb]) => '<button type="button" class="' + (bmSort === k ? 'on' : '') + '" data-act="bm-sort" data-v="' + k + '">' + lb + '</button>').join('') + '</span></div>';
-      return '<div class="xwb-bmhead"><button type="button" data-act="bench-back">← ' + t('返回') + '</button><b>@' + esc(b.handle) + '</b>' +
-        '<button type="button" data-act="bench-remove" data-v="' + esc(b.handle) + '">' + t('移出') + '</button></div>' +
-        '<div class="xwb-bmprofile">' + (b.avatar ? '<img class="xwb-bmava lg" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava lg fb">' + esc(String(b.name || b.handle || '?').slice(0, 1).toUpperCase()) + '</span>') + '<div class="xwb-bmprofile-t"><b>' + esc(b.name) + '</b><span>@' + esc(b.handle) + ' · ' + esc(trackLabel(b.track)) + ' · ' + b.posts + ' ' + t('条归档') + ' · ' + t('峰值') + ' ' + C.count(b.peakViews, lang()) + '</span>' +
+      const updAgo = (() => {
+        if (!b.updatedAt) return '';
+        const mins = Math.max(0, Math.floor((Date.now() - b.updatedAt) / 60000));
+        if (mins < 1) return t('刚刚更新');
+        if (mins < 60) return mins + ' ' + t('分钟前更新');
+        if (mins < 1440) return Math.floor(mins / 60) + ' ' + t('小时前更新');
+        return Math.floor(mins / 1440) + ' ' + t('天前更新');
+      })();
+      return '<div class="xwb-bmhead"><button type="button" class="xwb-bmback" data-act="bench-back" aria-label="' + t('返回') + '">‹</button><b>' + t('对标近期爆款') + '</b>' +
+        '<span class="xwb-bmhead-acts"><button type="button" class="xwb-bmicon" data-act="bm-fetch" data-v="' + esc(b.handle) + '" title="' + t('刷新归档') + '" aria-label="' + t('刷新归档') + '">⟳</button>' +
+        '<button type="button" class="xwb-bmicon" data-act="bench-remove" data-v="' + esc(b.handle) + '" title="' + t('移出') + '" aria-label="' + t('移出') + '">🗑</button>' +
+        '<button type="button" class="xwb-bmhead-write" data-act="bm-write" data-v="' + esc(b.handle) + '">+ ' + t('用 TA 风格写') + '</button></span></div>' +
+        '<div class="xwb-bmprofile">' + (b.avatar ? '<img class="xwb-bmava lg" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava lg fb">' + esc(String(b.name || b.handle || '?').slice(0, 1).toUpperCase()) + '</span>') + '<div class="xwb-bmprofile-t"><b>' + esc(b.name) + '</b><span>@' + esc(b.handle) + ' · ' + t('近30天已存') + ' ' + b.posts + ' ' + t('条') + (updAgo ? ' · ' + updAgo : '') + '</span>' +
         (b.lastError ? '<span class="xwb-bmerr">' + t('拉取失败') + ': ' + esc(b.lastError) + ' · ' + t('打开 TA 主页浏览一下会自动归档') + '</span>' : '') + '</div></div>' +
         (b.voiceWriteCount ? '<div class="xwb-bmsum">' + t('用 TA 风格写过') + ' ' + b.voiceWriteCount + ' ' + t('次') + '</div>' : '') + statsHtml +
-        '<div class="xwb-bmdetail-h"><b>' + t('对标近期爆款') + '</b><span>' +
-          '<button type="button" data-act="bm-write" data-v="' + esc(b.handle) + '">' + t('用 TA 风格写') + '</button>' +
-          '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '">✦ ' + (card ? t('重新提炼风格卡') : t('提炼风格卡')) + '</button></span></div>' +
+        (card ? '' : '<div class="xwb-bmstylehint"><span>' + t('提炼 3 条风格特征，与近期推文一起稳定复刻 TA 的写法') + '</span>' +
+          '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '">+ ' + t('提炼风格卡') + '</button></div>') +
         '<div class="xwb-bmformula"><div class="xwb-bmformula-h"><b><span class="xwb-scholar" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span> ' + t('爆款公式解读') + '</b>' +
           '<button type="button" data-act="bm-formula" data-v="' + esc(b.handle) + '">✦ ' + (b.formula && b.formula.text ? t('重新解读') : t('AI 解读')) + '</button></div>' +
           (summary ? '<p>' + esc(summary) + '</p>' : '') +
-          (b.formula && b.formula.text ? '<ul class="xwb-formula-bullets">' + (b.formula.bullets && b.formula.bullets.length ? b.formula.bullets : String(b.formula.text).split('\n').filter(Boolean)).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+          (b.formula && b.formula.text ? formulaBulletsHtml(b.formula.bullets && b.formula.bullets.length ? b.formula.bullets : String(b.formula.text).split('\n').filter(Boolean)) +
             (b.formula.topics && b.formula.topics.length ? '<div class="xwb-bmtopics">' + b.formula.topics.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '')
             : '<p class="xwb-bmformula-empty">' + t('点 AI 解读提炼共性公式与新选题') + '</p>') + '</div>' + rangeHtml +
         '<div class="xwb-bmtools">' +
@@ -2152,16 +2199,23 @@
           '<button type="button" data-act="bm-card-edit" data-v="' + esc(b.handle) + '">' + t('编辑') + '</button></span></div>' +
           card.split('\n').map((ln) => { const i = ln.indexOf('：'); return i > 0 ? '<p><b>' + esc(ln.slice(0, i)) + '</b>' + esc(ln.slice(i + 1)) + '</p>' : '<p>' + esc(ln) + '</p>'; }).join('') +
           '<div class="xwb-bmcard-note">' + t('写稿时与 TA 近期推文共同生效，稳定复刻 TA 的写法') + '</div></div>' : '') +
-        (top.length ? '<div class="xwb-list">' + top.map((p, i) =>
-          '<div class="xwb-row"><b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
-          '<div class="xwb-rowtext">' + esc(String(p.text || '').slice(0, 80)) + '</div>' +
-          '<div class="xwb-rowmeta"><em>' + C.count(p.views, lang()) + ' ' + t('浏览') + '</em>' +
-          (p.velocity ? '<em>' + C.count(Math.round(p.velocity), lang()) + '/h</em>' : '') + '</div></div>' +
+        (top.length ? '<div class="xwb-hitlist">' + top.map((p, i) => {
+          const useTr = p.translatedText && (!p.translatedLang || String(p.translatedLang).toLowerCase().indexOf(lang()) === 0);
+          const maxV = top.reduce((m, x) => Math.max(m, C.num(x.views)), 0);
+          const pct = maxV > 0 ? Math.max(4, Math.round(C.num(p.views) / maxV * 100)) : 0;
+          const media = p.hasVideo ? ' · ' + t('视频') : ((p.hasImage || p.thumb) ? ' · ' + t('图') : '');
+          return '<div class="xwb-hitrow"><b class="xwb-hitrank r' + Math.min(i + 1, 4) + '">' + (i + 1) + '</b><div class="xwb-hitmain">' +
+          '<div class="xwb-hittext" title="' + esc(String(p.text || '').slice(0, 200)) + '">' + esc(String(useTr ? p.translatedText : (p.text || '')).slice(0, 90)) + (useTr ? ' <i class="xwb-tag">' + t('已译') + '</i>' : '') + '</div>' +
+          '<div class="xwb-hitmeta"><span class="xwb-hitbar"><i class="' + (i === 0 ? 'top' : '') + '" style="width:' + pct + '%"></i></span>' +
+          '<b>' + C.count(p.views, lang()) + '</b>' +
+          '<span>' + t('互动') + ' ' + ((p.engRate || 0) * 100).toFixed(1) + '%' +
+          (C.num(p.bookmarks) ? ' · ' + t('藏') + ' ' + C.count(p.bookmarks, lang()) : '') + media +
+          (p.velocity ? ' · ' + C.count(Math.round(p.velocity), lang()) + '/h' : '') + '</span></div></div>' +
           '<span class="xwb-bmpostbtns"><button type="button" class="xwb-bminsightbtn" data-act="bm-insight" data-v="' + esc(b.handle + ':' + p.id) + '">' + (bmInsight[p.id] === 'loading' ? t('拆解中…') : t('拆解')) + '</button>' +
           '<button type="button" class="xwb-bmwrite" data-act="bm-borrow" data-v="' + esc(b.handle + ':' + p.id) + '">+ ' + t('借势写') + '</button></span></div>' +
           (bmInsight[p.id] && bmInsight[p.id] !== 'loading' ? '<div class="xwb-bminsight">' +
             [['hook', t('钩子')], ['why', t('为什么能爆')], ['formula', t('结构公式')], ['reuse', t('可复用切入')]]
-              .filter(([k]) => bmInsight[p.id][k]).map(([k, lb]) => '<p><b>' + lb + '</b> ' + esc(bmInsight[p.id][k]) + '</p>').join('') + '</div>' : '')).join('') + '</div>'
+              .filter(([k]) => bmInsight[p.id][k]).map(([k, lb]) => '<p><b>' + lb + '</b> ' + esc(bmInsight[p.id][k]) + '</p>').join('') + '</div>' : ''); }).join('') + '</div>'
           : '<div class="xwb-empty">' + t('该账号暂无归档爆款，点「刷新归档」拉取') + '</div>') +
         '<div class="xwb-cta"><button type="button" data-act="bm-write" data-v="' + esc(b.handle) + '">✦ ' + t('用 TA 风格写') + '</button></div>';
     }
@@ -2180,9 +2234,13 @@
         '<div class="xwb-bmpresetgrid">' + presets.map((c) => {
           const added = bmSet.has(c.handle.toLowerCase());
           const known = benchmarks.find((b) => String(b.handle).toLowerCase() === c.handle.toLowerCase());
-          const ava = known && known.avatar ? '<img src="' + esc(known.avatar) + '" alt="">' : '<span>' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>';
-          return '<button type="button" class="xwb-bmpreset' + (added ? ' added' : '') + '" data-act="bm-add-preset" data-v="' + esc(c.handle) + '"' + (added ? ' disabled' : '') + '>' +
-            '<i>' + (added ? '✓' : '+') + '</i><span class="xwb-bmpresetava">' + ava + '</span><b>' + esc(c.name) + '</b><span>@' + esc(c.handle) + '</span></button>';
+          const cand = benchState && benchState.candidates ? benchState.candidates.find((x) => String(x.handle).toLowerCase() === c.handle.toLowerCase()) : null;
+          const avaSrc = (known && known.avatar) || (cand && cand.avatar) || c.avatar || '';
+          const ava = avaSrc ? '<img src="' + esc(avaSrc) + '" alt="">' : '<span>' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>';
+          const peak = (known && known.stats && known.stats.d7 ? known.stats.d7.peakViews : 0) || (known && known.peakViews) || (cand && cand.peakViews) || c.peakViews || 0;
+          return '<button type="button" class="xwb-bmpreset' + (added ? ' added' : '') + '" data-act="bm-add-preset" data-v="' + esc(c.handle) + '"' + (added ? ' disabled' : '') + ' title="' + esc(c.name + ' @' + c.handle) + '">' +
+            '<i>' + (added ? '✓' : '+') + '</i><span class="xwb-bmpresetava">' + ava + '</span><b>' + esc(c.name) + '</b><span class="xwb-bmpresethandle">@' + esc(c.handle) + '</span>' +
+            (peak ? '<span class="xwb-bmpresetpeak">🔥 ' + C.count(peak, lang()) + '</span>' : '<span class="xwb-bmpresetpeak dim">' + esc(trackLabel(c.track)) + '</span>') + '</button>';
         }).join('') + '</div></div>';
     }
     const syncHtml = '<div class="xwb-bmsync"><span>' + (bmSync ? t('同步中') + ' ' + bmSync.done + '/' + bmSync.total
@@ -2192,12 +2250,21 @@
       '<button type="button" class="' + (bmGroup === g.id ? 'on' : '') + '" data-act="bench-group" data-v="' + esc(g.id) + '">' + esc(g.label) + '</button>').join('') + '</div>' +
       '<div class="xwb-bmadd"><input type="text" id="xwbBenchInput" maxlength="60" placeholder="' + t('输入 @handle 或主页链接') + '">' +
       '<button type="button" data-act="bench-add">' + t('添加') + '</button>' +
-      '<button type="button" class="xwb-bmdrawerbtn' + (drawerOpen ? ' on' : '') + '" data-act="bm-drawer">' + t('推荐博主') + ' ▾</button></div>' +
+      '<button type="button" class="xwb-bmdrawerbtn' + (drawerOpen ? ' on' : '') + '" data-act="bm-drawer">' + t('推荐博主') + (drawerOpen ? ' ▴' : ' ▾') + '</button></div>' +
       drawerHtml +
       '<div class="xwb-bmutil"><span>' + (benchmarks.length ? t('已关注') + ' ' + benchmarks.length + ' ' + t('位分身') + ' · ' + t('自动保鲜') : t('添加或导入分身包即可使用')) + '</span>' +
       '<span class="xwb-bmutilacts"><button type="button" data-act="bm-preset">✦ ' + t('官方精选包') + '</button>' +
       '<button type="button" data-act="bm-import">' + t('导入') + '</button>' +
       (benchmarks.length ? '<button type="button" data-act="bm-export">' + t('分享分身包') + '</button>' : '') + '</span></div>' +
+      (bmImportOpen ? '<div class="xwb-bmshare"><div class="xwb-bmdrawer-h"><span>' + t('导入分身分享包') + '</span></div>' +
+        '<textarea id="xwbBmImportText" class="xwb-bmimporttext" rows="4" placeholder="' + t('粘贴分享码或整段分享文本') + '"></textarea>' +
+        '<div class="xwb-bmsharefoot"><span></span><button type="button" class="xwb-bmsharecopy" data-act="bm-import-confirm">' + t('导入') + '</button></div></div>' : '') +
+      (bmShareOpen && benchmarks.length ? (() => { const sel = bmShareSel || new Set(benchmarks.map((b) => String(b.handle).toLowerCase())); const n = benchmarks.filter((b) => sel.has(String(b.handle).toLowerCase())).length;
+        return '<div class="xwb-bmshare"><div class="xwb-bmdrawer-h"><span>' + t('分享分身包') + '</span><span>' + t('已选') + ' ' + n + ' ' + t('位') + '</span></div>' +
+        '<div class="xwb-bmsharechips">' + benchmarks.map((b) => { const on = sel.has(String(b.handle).toLowerCase());
+          return '<button type="button" class="xwb-bmsharechip' + (on ? ' on' : '') + '" data-act="bm-share-chip" data-v="' + esc(b.handle) + '">' + (on ? '✓ ' : '') + esc(b.name || b.handle) + ' @' + esc(b.handle) + '</button>'; }).join('') + '</div>' +
+        '<div class="xwb-bmsharefoot"><button type="button" class="xwb-bmsharecheck' + (bmShareCards ? ' on' : '') + '" data-act="bm-share-cards">' + (bmShareCards ? '✓ ' : '') + t('附带风格卡') + '</button>' +
+        '<button type="button" class="xwb-bmsharecopy" data-act="bm-share-copy"' + (n ? '' : ' disabled') + '>' + t('复制分享包') + '</button></div></div>'; })() : '') +
       (voiceHandle ? '<div class="xwb-bmvoicebar">' + t('当前分身') + ' <b>@' + esc(voiceHandle) + '</b>' +
         '<button type="button" data-act="bm-voice-clear">' + t('切回自己') + '</button></div>' : '') +
       (list.length ? '<div class="xwb-bmlist">' + list.map((b) => {
@@ -2439,7 +2506,9 @@
   function bmExportPack() {
     const BC = G.XAM && G.XAM.BenchmarksCore;
     if (!BC || !benchState) return;
-    const r = BC.exportBenchmarkPack(benchState.list, { lang: lang() });
+    const selList = bmShareSel ? benchState.list.filter((b) => bmShareSel.has(String(b.handle).toLowerCase())) : benchState.list;
+    if (!selList.length) { showFlash(t('先勾选要分享的分身')); return; }
+    const r = BC.exportBenchmarkPack(selList, { lang: lang(), includeStyleCards: bmShareCards });
     showFlash(t('分身包已生成（') + r.count + t(' 位），请到设置页复制分享文本'));
     try {
       const ta = document.createElement('textarea');
@@ -2452,7 +2521,8 @@
   }
 
   function bmImportPack() {
-    const inp = window.prompt(t('粘贴分身分享包（XAM-PERSONA:v1:... 或 JSON）'));
+    const ta = document.getElementById('xwbBmImportText');
+    const inp = ta ? ta.value : window.prompt(t('粘贴分身分享包（XAM-PERSONA:v1:... 或 JSON）'));
     if (!inp || !inp.trim()) return;
     const BC = G.XAM && G.XAM.BenchmarksCore;
     if (!BC || !benchState) return;
@@ -2462,7 +2532,7 @@
     persistBench();
     if (r.addedHandles.length) bmSyncBatch(r.addedHandles.slice(0, 8));
     showFlash(t('已导入 ') + r.addedHandles.length + t(' 位分身'));
-    bmGroup = 'all';
+    bmGroup = 'all'; bmImportOpen = false;
     render();
   }
 

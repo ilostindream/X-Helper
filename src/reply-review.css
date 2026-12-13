@@ -10,14 +10,16 @@
 #xam-rv-root{position:fixed;right:18px;bottom:18px;z-index:2147483646;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#0f1419}
 #xam-rv-root *{box-sizing:border-box}
 #xam-rv-root button{font:inherit;cursor:pointer;border:0;background:transparent;padding:0;color:inherit}
+#xam-rv-root .xam-rv-peek-wrap{position:relative;margin-top:36px}
+#xam-rv-root .xam-rv-peek-sprite{position:absolute;top:-38px;right:22px;width:56px;height:auto;pointer-events:none;animation:xam-rv-peek-float 3.2s ease-in-out infinite}
+@keyframes xam-rv-peek-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 #xam-rv-root .xam-rv-peek{width:340px;max-width:calc(100vw - 36px);padding:14px;border:1px solid rgba(113,118,123,.3);border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.18);animation:xam-rv-in .22s ease-out}
-#xam-rv-root .xam-rv-peek-hd{display:flex;align-items:flex-start;gap:9px}
+#xam-rv-root .xam-rv-peek-hd{display:flex;align-items:flex-start;gap:9px;padding-right:52px}
 #xam-rv-root .xam-rv-peek-hd b{flex:1;font-size:14px;line-height:1.45;color:#0f1419}
-#xam-rv-root .xam-rv-spark{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:rgba(29,155,240,.12);font-size:16px}
 #xam-rv-root .xam-rv-x{width:26px;height:26px;flex:none;border:0;border-radius:999px;background:transparent;color:#536471;font-size:14px;line-height:1}
 #xam-rv-root .xam-rv-x:hover{background:rgba(15,20,25,.08)}
-#xam-rv-root .xam-rv-peek-sub{margin:8px 0 0 39px;color:#536471;font-size:12px}
-#xam-rv-root .xam-rv-error{margin:10px 0 0 39px;padding:7px 9px;border-radius:8px;background:rgba(244,33,46,.08);color:#b91c1c;font-size:11px}
+#xam-rv-root .xam-rv-peek-sub{margin:8px 0 0;color:#536471;font-size:12px}
+#xam-rv-root .xam-rv-error{margin:10px 0 0;padding:7px 9px;border-radius:8px;background:rgba(244,33,46,.08);color:#b91c1c;font-size:11px}
 #xam-rv-root .xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:11px;border-top:1px solid #eff3f4}
 #xam-rv-root .xam-rv-mute{border:0;background:transparent;color:#536471;padding:5px 0;font-size:11px}
 #xam-rv-root .xam-rv-mute:hover{color:#0f1419}
@@ -104,7 +106,7 @@
   #xam-rv-root .xam-rv-result-body{color:#9ca3af}
   #xam-rv-root .xam-rv-modal.is-scan header,#xam-rv-root .xam-rv-modal.is-scan footer{border-color:#333639}
 }
-@media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal{animation:none}}
+@media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal,#xam-rv-root .xam-rv-peek-sprite{animation:none}}
 
 
 /* v1.9.205 审查弹窗：以下选择器与参数直接提取自参考扩展 styles.js */

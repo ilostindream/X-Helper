@@ -281,9 +281,20 @@
       panel.style.right = '16px'; panel.style.bottom = '16px';
     }
   }
+  let followTimer = 0;
   function scheduleFollow() {
-    if (followRaf) return;
-    followRaf = requestAnimationFrame(() => { followRaf = 0; placeBesideWorkbench(); });
+    // 原版机制：主面板拖动中写作面板不动，移动到位（静默 180ms）后
+    // 才平滑跟过来贴左侧，非逐帧实时跟随。
+    if (followTimer) clearTimeout(followTimer);
+    followTimer = setTimeout(() => {
+      followTimer = 0;
+      const panel = $('xfPanel');
+      if (panel && !reducedMotion()) {
+        panel.style.transition = 'left .38s cubic-bezier(.22,.8,.24,1),top .38s cubic-bezier(.22,.8,.24,1),right .38s ease,bottom .38s ease';
+        setTimeout(() => { panel.style.transition = ''; }, 420);
+      }
+      placeBesideWorkbench();
+    }, 180);
   }
   function bindFollowCard(wb) {
     if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
@@ -326,6 +337,7 @@
     window.removeEventListener('resize', scheduleFollow);
     window.removeEventListener('scroll', scheduleFollow, true);
     if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
+    if (followTimer) { clearTimeout(followTimer); followTimer = 0; }
   }
 
   function flyBetween(from, to, done) {

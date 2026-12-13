@@ -495,6 +495,7 @@
       impV: null, imp: null, ratio: null, perDay: null, covered: 0, days: 0,
       remainingDays: 0, projectedImpV: null, usedImpV: null,
       lastKey: null, projected: false, est: null, soFar: null, method: 'none',
+      recentExtra: 0, recentExtraFrom: null, recentExtraTo: null,
       rateMid: null, rateLo: null, rateHi: null, rateSamples: 0, rateMode: null,
       rangeFromRates: false, totalAmount: null, totalImpV: null,
       samples: [], confidence: 'none', payDateSource: null };
@@ -513,14 +514,20 @@
     // 晚于数据末端（dataTo）的逐小时回填——今日仍在不分认证地累计，这段正是「会增长」的部分。
     // daily 已有的日期不重复加（与 parseOverview 的 recent 口径一致）。
     let extra = 0;
+    const extraDates = [];
     if (recent && typeof recent === 'object') {
-      const dataTo = out.lastKey || null;
+      const dataTo = ew.lastKey || null;
       for (const [d, v] of Object.entries(recent)) {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!dataTo || d > dataTo)) extra += Math.max(0, Number(v) || 0);
+        const n = Math.max(0, Number(v) || 0);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!dataTo || d > dataTo) && n > 0) { extra += n; extraDates.push(d); }
       }
     }
+    extraDates.sort();
     out.impV = ew.impV; out.imp = ew.imp + extra;
     out.recentExtra = extra;
+    // 「其中最近未分认证」明细行用：未分认证回填覆盖的日期范围
+    out.recentExtraFrom = extraDates.length ? extraDates[0] : null;
+    out.recentExtraTo = extraDates.length ? extraDates[extraDates.length - 1] : null;
     out.ratio = ew.imp > 0 ? ew.impV / ew.imp : null;
     out.perDay = ew.perDay > 0 ? ew.perDay : null;
     out.covered = ew.covered; out.days = ew.days; out.lastKey = ew.lastKey;

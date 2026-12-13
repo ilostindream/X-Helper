@@ -1499,25 +1499,40 @@
       if (un) un.appendChild(el);
       else if (el.parentElement !== art) art.appendChild(el);
     }
-    // 推文旁小精灵快捷入口（面板小精灵设置可关）：点开借势写稿
+    // 推文旁小精灵快捷入口（面板小精灵设置可关）：悬停推文浮现「帮我评价 / 帮我写稿」双胶囊
     const oldEntry = art.querySelector('.xam-sprite-entry');
     if (oldEntry) oldEntry.remove();
     if (S.aiSpriteTweetEntry !== false && el.parentElement) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'xam-sprite-entry';
-      btn.textContent = '✦';
-      btn.setAttribute('title', t('小精灵借势写稿'));
-      btn.setAttribute('aria-label', t('小精灵借势写稿'));
-      btn.style.cssText = 'margin-left:4px;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:rgba(29,155,240,.12);color:#1d9bf0;font-size:11px;line-height:18px;cursor:pointer;flex:0 0 auto;';
-      btn.addEventListener('click', (ev) => {
-        ev.preventDefault(); ev.stopPropagation();
-        const txtEl = art.querySelector('[data-testid="tweetText"]');
-        const idea = txtEl ? txtEl.innerText.trim().slice(0, 500) : '';
-        const W = window.XAM && window.XAM.workbench;
-        if (W && W.openWriting) W.openWriting(idea, btn);
-      });
-      el.parentElement.appendChild(btn);
+      const wrap = document.createElement('span');
+      wrap.className = 'xam-sprite-entry';
+      wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-left:6px;flex:0 0 auto;opacity:0;pointer-events:none;transition:opacity .15s ease;';
+      const mkPill = (label, solid, onClick) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.setAttribute('aria-label', label);
+        b.style.cssText = 'padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;line-height:16px;cursor:pointer;white-space:nowrap;font-family:inherit;' +
+          (solid
+            ? 'border:0;background:#1d9bf0;color:#fff;'
+            : 'border:1px solid rgba(29,155,240,.55);background:rgba(29,155,240,.08);color:#1d9bf0;');
+        b.addEventListener('click', (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          const txtEl = art.querySelector('[data-testid="tweetText"]');
+          const txt = txtEl ? txtEl.innerText.trim().slice(0, 500) : '';
+          const W = window.XAM && window.XAM.workbench;
+          if (W && W.openWriting) W.openWriting(onClick(txt), b);
+        });
+        return b;
+      };
+      wrap.appendChild(mkPill(t('帮我评价'), false, (txt) => t('评价这条推文的钩子、结构和可借鉴点：') + txt));
+      wrap.appendChild(mkPill('✦ ' + t('帮我写稿'), true, (txt) => txt));
+      const show = () => { wrap.style.opacity = '1'; wrap.style.pointerEvents = 'auto'; };
+      const hide = () => { if (!wrap.contains(document.activeElement)) { wrap.style.opacity = '0'; wrap.style.pointerEvents = 'none'; } };
+      art.addEventListener('mouseenter', show);
+      art.addEventListener('mouseleave', hide);
+      wrap.addEventListener('focusin', show);
+      wrap.addEventListener('focusout', hide);
+      el.parentElement.appendChild(wrap);
     }
   }
 
