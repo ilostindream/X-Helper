@@ -108,7 +108,7 @@
           '<i class="xwb-reply-dot" hidden aria-hidden="true"></i>' +
           '<span class="xwb-tip-src" hidden>' + t('评论区巡检 · 批量起草回复') + '</span></button>' +
           '<button type="button" class="xwb-ico" id="xwbRefresh" title="' + t('刷新数据') + '" aria-label="' + t('刷新数据') + '">' + IC.refresh + '</button>' +
-          '<span class="xwb-probadge" id="xwbPro" title="Pro" role="button" tabindex="0"><img class="xwb-pro-mascot" src="' + esc(chrome.runtime.getURL('src/assets/ai-wizard.svg')) + '" alt="">Pro</span>' +
+          '<span class="xwb-probadge" id="xwbPro" title="Pro" role="button" tabindex="0"><span class="xwb-pro-mascot" aria-hidden="true">' + G.XAM.aiSpriteCore.PRO_MASCOT_SVG + '</span>Pro</span>' +
           '<button type="button" class="xwb-ico" id="xwbSetup" title="' + t('设置') + '" aria-label="' + t('设置') + '">' + IC.setup + '</button>' +
           '<button type="button" class="xwb-ico" id="xwbScribe" title="' + t('打开 AI 小精灵') + '" aria-label="' + t('打开 AI 小精灵') + '">✦</button>' +
           '<button type="button" class="xwb-ico" id="xwbCollapse" title="' + t('收起') + '" aria-label="' + t('收起') + '">' + IC.collapse + '</button>' +
@@ -1494,7 +1494,7 @@
         '<b class="xwb-rank">' + (i + 1) + '</b><div class="xwb-rowmain">' +
         '<a class="xwb-rowtext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text.slice(0, 60)) + '</a>' + thumb +
         '<div class="xwb-rowmeta">' + ava + '<span>@' + esc(x.authorHandle) + '</span>' +
-        '<em class="xwb-velocity">' + C.count(x.velocity, lang()) + '/h</em>' +
+        '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + G.XAM.aiSpriteCore.velocitySvg(x.velocity) + '<span>' + C.count(x.velocity, lang()) + '/h</span></em>' +
         (x.isHighMatch ? '<i class="xwb-tag">' + t('高匹配') + '</i>' : '') + '</div>' +
         '<div class="xwb-rowfoot"><span>' + C.count(x.views, lang()) + ' ' + t('浏览') + ' · ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span>' +
         '<button type="button" class="xwb-rowbench" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '">' + t('对标') + '</button>' +
