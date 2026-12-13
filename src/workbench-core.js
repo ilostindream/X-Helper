@@ -134,8 +134,8 @@
       if (exclude && clean(t.authorHandle).replace(/^@/, '').toLowerCase() === exclude) return null;
       const ageMs = now - num(t.createdAt);
       if (!num(t.createdAt) || ageMs < 0 || ageMs > maxAgeH * 3600000) return null;
-      const ageH = Math.max(0.2, ageMs / 3600000);
-      const velocity = views / ageH;
+      const ageH = Math.max(0.1, ageMs / 3600000);
+      const velocity = Math.max(views / ageH, num(t.peakVelocity)); // 峰值流速冻结：与参考一致，池内不随时间衰减
       if (velocity < minVelocity) return null;
       const eng = num(t.likes) + num(t.reposts) + num(t.replies) + num(t.bookmarks);
       const engRate = views > 0 ? eng / views : 0;

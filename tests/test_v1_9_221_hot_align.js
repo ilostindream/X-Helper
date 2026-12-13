@@ -11,5 +11,5 @@ assert(r.items.filter(x=>x.authorHandle==='elon').length<=2,'per author cap');
 const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
 assert(wb.includes('excludeHandle: me')&&wb.includes('minVelocity: mv'));
 assert(css.includes('width:64px;height:64px'));
-assert(JSON.parse(fs.readFileSync('manifest.json','utf8')).version==='1.9.221');
+assert(JSON.parse(fs.readFileSync('manifest.json','utf8')).version==='1.9.222');
 console.log('v1.9.221 hot align ok');

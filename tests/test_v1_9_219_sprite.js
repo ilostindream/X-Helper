@@ -54,6 +54,6 @@ t('对标统计/对比/趋势纯函数', () => {
   assert.strictEqual(cmp.withDataCount, 1); assert.strictEqual(cmp.rows[0].rank, 1);
   assert.strictEqual(cmp.rows[1].hasData, false);
   const js = read('src/workbench.js');
-  for (const k of ['xwb-bmcompare','xwb-bmtrend','bm-range','bm-list-sort','xwbBenchSearch']) assert.ok(js.includes(k), k);
+  for (const k of ['xwb-bmtrend','bm-range','xwb-bmrow','bm-drawer']) assert.ok(js.includes(k), k);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) process.exit(1);
