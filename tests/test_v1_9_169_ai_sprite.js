@@ -49,8 +49,8 @@ t('评论回复只输出回复正文，不替用户发送', () => {
 });
 
 t('形象使用本地轻量 SVG，扫把只在飞行显示', () => {
-  assert.ok(C.SPRITE_SVG.includes('ai-wizard.svg'));
-  assert.ok(C.SPRITE_SVG.includes('class="xf-broom"'));
+  assert.ok(C.SPRITE_SVG.includes('xh-mascot-svg'));
+  assert.ok(C.SPRITE_SVG.includes('xh-wing'));
   assert.ok(!C.SPRITE_SVG.includes('http') && !C.SPRITE_SVG.includes('href='));
   const mf = JSON.parse(read('manifest.json'));
   assert.ok(mf.web_accessible_resources[0].resources.includes('src/assets/ai-wizard.svg'));

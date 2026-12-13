@@ -21,16 +21,16 @@ t('旧 5MB APNG 已移除，改为轻量 SVG', () => {
   assert.ok(!fs.existsSync(png), 'APNG 已删除');
   assert.ok(fs.statSync(svg).size < 20000, 'SVG 应小于 20KB');
   const body = read('src/assets/ai-wizard.svg');
-  for (const k of ['xwFloat', 'xwBlink', 'xwWaveL', 'xwWaveR', 'xwWand', 'xwSparkle']) {
+  for (const k of ['xhFloat', 'xhBlink', 'xhWave', 'xhTwinkle', 'xhWing']) {
     assert.ok(body.includes(k), k);
   }
 });
 
 t('资源引用与 web_accessible_resources 同步到 SVG', () => {
   const core = read('src/ai-sprite-core.js');
-  const workbench = read('src/workbench.js');
+  const reply = read('src/reply-review.js');
   assert.ok(core.includes("SPRITE_ASSET = 'src/assets/ai-wizard.svg'"));
-  assert.ok(workbench.includes("chrome.runtime.getURL('src/assets/ai-wizard.svg')"));
+  assert.ok(reply.includes("'src/assets/ai-wizard.svg'"));
   assert.ok(mf.web_accessible_resources.some((w) => (w.resources || []).includes('src/assets/ai-wizard.svg')));
   assert.ok(!mf.web_accessible_resources.some((w) => (w.resources || []).includes('src/assets/ai-wizard.png')));
 });

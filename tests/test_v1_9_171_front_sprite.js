@@ -19,8 +19,8 @@ t('版本与文档同步', () => {
 });
 
 t('形象使用本地轻量 SVG，扫把只在飞行显示', () => {
-  assert.ok(C.SPRITE_SVG.includes('ai-wizard.svg'));
-  assert.ok(C.SPRITE_SVG.includes('class="xf-broom"'));
+  assert.ok(C.SPRITE_SVG.includes('xh-mascot-svg'));
+  assert.ok(C.SPRITE_SVG.includes('xh-wing'));
   const css = read('src/ai-sprite-front.css');
   assert.ok(css.includes('.xf-fly.is-flying .xf-broom{display:block!important}'));
   assert.ok(css.includes('.as-fly.is-flying .xf-broom{display:block!important}'));
@@ -85,7 +85,7 @@ t('前台精灵伏在面板边缘，待命与施法动画独立', () => {
 
 t('本地形象资源和飞行层接线完整', () => {
   assert.strictEqual(C.SPRITE_ASSET, 'src/assets/ai-wizard.svg');
-  assert.ok(C.SPRITE_SVG.includes('class="xf-face-img"'));
+  assert.ok(C.SPRITE_SVG.includes('xh-eyes'));
   assert.ok(read('src/ai-sprite.js').includes("className = 'as-fly is-flying'"));
 });
 

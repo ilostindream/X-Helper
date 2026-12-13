@@ -23,11 +23,11 @@
 .xwb-vbadge[hidden]{display:none}
 .xwb-probadge{flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 7px 0 4px;border-radius:999px;background:rgba(245,179,1,.14);color:#925800;border:1px solid rgba(245,179,1,.36);font-size:10.5px;font-weight:800;line-height:1;letter-spacing:.01em;white-space:nowrap}
 .xwb-probadge .xwb-pro-mascot{width:17px;height:16px;flex:none;display:block}
-.xwb-probadge .xwb-pro-mascot svg{animation:xguru-pro-float 3.2s ease-in-out infinite}
-.xwb-probadge .xwb-pro-mascot .xguru-pm-star,.xwb-probadge .xwb-pro-mascot .xguru-pm-star2{transform-box:fill-box;transform-origin:center;animation:xguru-pro-twinkle 2.4s ease-in-out infinite}
-.xwb-probadge .xwb-pro-mascot .xguru-pm-star2{animation-delay:1.2s}
-@keyframes xguru-pro-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes xguru-pro-twinkle{0%,100%{opacity:.65;transform:scale(.88)}50%{opacity:1;transform:scale(1.12)}}
+.xwb-probadge .xwb-pro-mascot svg{animation:xh-pro-float 3.2s ease-in-out infinite}
+.xwb-probadge .xwb-pro-mascot .xh-star{transform-box:fill-box;transform-origin:center;animation:xh-pro-twinkle 2.4s ease-in-out infinite}
+.xwb-probadge .xwb-pro-mascot .xh-sp{animation-delay:.6s}
+@keyframes xh-pro-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes xh-pro-twinkle{0%,100%{opacity:.65;transform:scale(.88)}50%{opacity:1;transform:scale(1.12)}}
 .xwb-probadge:hover{background:rgba(245,179,1,.24)}
 .xwb-probadge:active{transform:scale(.94)}
 .xwb-probadge[hidden]{display:none}
@@ -454,6 +454,5 @@ img.xwb-bmava{object-fit:cover;background:#eff3f4}
 .xwb-tag{display:inline-flex;align-items:center;gap:2px}
 .xwb-tag .xguru-scholar-mascot{width:15px;height:14px;display:block;flex:none}
 .xwb-probadge .xguru-pro-mascot svg{filter:drop-shadow(0 2px 4px rgba(180,83,9,.2))}
-.xwb-vel-rising .xguru-vm-jet{transform-box:fill-box;transform-origin:85% 15%;animation:vel-flicker 1.1s ease-in-out infinite}
-.xwb-vel-hot .xguru-vm-flame{transform-box:fill-box;transform-origin:50% 90%;animation:vel-flicker 1.2s ease-in-out infinite}
-.xwb-vel-hot .xguru-vm-star,.xwb-vel-hot .xguru-vm-star2{transform-box:fill-box;transform-origin:center;animation:vel-twinkle 1.6s ease-in-out infinite}
+.xwb-vel-rising .xh-jet,.xwb-vel-hot .xh-flame{transform-box:fill-box;transform-origin:50% 90%;animation:xh-flicker 1.1s ease-in-out infinite}
+.xwb-vel-hot .xh-star{transform-box:fill-box;transform-origin:center;animation:xh-twinkle 1.4s ease-in-out infinite}

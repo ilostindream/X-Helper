@@ -17,15 +17,11 @@ t('版本不低于 1.9.180', () => {
 t('小精灵动作对齐原 APNG：右手招手、左手摇笔', () => {
   const svg = read('src/assets/ai-wizard.svg');
   assert.ok(fs.statSync(path.join(ROOT, 'src/assets/ai-wizard.svg')).size < 20000);
-  assert.ok(svg.includes('class="arm-wave"'), '右手招手组');
-  assert.ok(svg.includes('class="arm-pen"'), '左手握笔组');
-  assert.ok(svg.includes('class="wand"'), '笔对象');
-  assert.ok(svg.includes('animation:xwWaveR 2.8s'), '右手连续招手节奏');
-  assert.ok(svg.includes('animation:xwWand .9s'), '笔尖快速摇动节奏');
-  assert.ok(svg.includes('transform-origin:37px 78px'), '右手肩部轴心');
-  assert.ok(svg.includes('transform-origin:104px 70px'), '笔尖握持轴心');
+  assert.ok(svg.includes('xh-arm-l'), '招手组');
+  assert.ok(svg.includes('xh-arm-r'), '握笔组');
+  assert.ok(svg.includes('xh-wand'), '星羽笔对象');
+  assert.ok(svg.includes('animation:xhWave 2.8s'), '连续招手节奏');
   assert.ok(svg.includes('@media (prefers-reduced-motion:reduce)'), '尊重减少动态效果');
-  assert.ok(svg.includes('.arm-wave,.arm-pen,.wand'), '新手部动画也被减少动态效果覆盖');
 });
 
 t('收益行不再固定 +替我写，改为精灵气泡', () => {

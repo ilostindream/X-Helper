@@ -307,9 +307,9 @@
   display: inline-flex; align-items: center; justify-content: center; margin-left: -4px;
 }
 #xam-rv-root .rg-magic-mascot.cp-mascot{ width: 76px; height: 68px; }
-#xam-rv-root .rg-magic-mascot .cp-mascot-svg{ width: 76px; height: 68px; }
+#xam-rv-root .rg-magic-mascot .xh-mascot-svg{ width: 76px; height: 68px; }
 #xam-rv-root .rg-mini-cast-mascot.cp-mascot{ width: 42px; height: 38px; }
-#xam-rv-root .rg-mini-cast-mascot .cp-mascot-svg{ width: 42px; height: 38px; }
+#xam-rv-root .rg-mini-cast-mascot .xh-mascot-svg{ width: 42px; height: 38px; }
 #xam-rv-root .rg-mini-ld-copy{
   padding: 3px 9px; font-size: 10.5px; gap: 5px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
