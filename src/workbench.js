@@ -500,18 +500,18 @@
         if (st.hotAutoSync === false && !force) { hotSyncing = false; return; }
         const rec = r && r[HOT_TPL_KEY];
         const now = Date.now();
-        const last = (r && r[HOT_RES] && r[HOT_RES].at) || 0;
+        const last = (r && r[HOT_RES] && r[HOT_RES].successAt) || 0;
         const interval = Math.max(5, Number(st.hotSyncIntervalMin) || 15) * 60000;
         if (!force && now - last < interval) { hotSyncing = false; return; }
         // 有模板才重放；把存储模板恢复到 MAIN world（跨刷新场景）
         if (rec && rec.tpl) hotPost({ type: 'restore', tpl: rec.tpl });
-        try { chrome.storage.local.set({ [HOT_RES]: { at: now } }); } catch (e) {}
         const done = () => { hotSyncing = false; };
         let settled = false;
         const finish = () => { if (!settled) { settled = true; done(); } };
         const waiter = (ev) => {
-          if (ev.source !== window || !ev.data || ev.data.source !== HOT_RES || ev.data.type !== 'done') return;
+          if (ev.source !== window || !ev.data || ev.data.source !== HOT_RES || ev.data.type !== 'done' || ev.data.reqId !== now) return;
           window.removeEventListener('message', waiter);
+          if (ev.data.ok) { try { chrome.storage.local.set({ [HOT_RES]: { successAt: Date.now(), status: Number(ev.data.status) || 200 } }); } catch (e) {} }
           finish();
         };
         window.addEventListener('message', waiter);

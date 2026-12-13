@@ -86,7 +86,7 @@
     var out = [];
     var seen = {};
     function textOf(t) {
-      var s = t && (t.full_text || t.text);
+      var s = t && (t.full_text || t.text || t.note_tweet_results && t.note_tweet_results.result && t.note_tweet_results.result.text);
       if (!s && t && t.note_tweet && t.note_tweet.note_tweet_text) s = t.note_tweet.note_tweet_text;
       return String(s || '');
     }
@@ -96,25 +96,31 @@
       if (typeof node !== 'object') return;
       var legacy = node.legacy || node;
       var txt = textOf(legacy);
-      if (txt && legacy.created_at && (legacy.id_str || legacy.rest_id || node.rest_id)) {
-        var id = String(legacy.id_str || node.rest_id || legacy.rest_id);
+      var createdRaw = legacy.created_at || node.created_at;
+      var nodeId = legacy.id_str || legacy.rest_id || node.rest_id;
+      if (txt && createdRaw && nodeId) {
+        var id = String(nodeId);
         if (!seen[id]) {
           seen[id] = 1;
           var u = legacy.user || (node.core && node.core.user_results && node.core.user_results.result) || {};
           var views = 0;
           var vc = legacy.views && legacy.views.count;
-          if (vc == null && node.views && node.views.count) vc = node.views.count;
+          if (vc == null && node.views && node.views.count != null) vc = node.views.count;
+          if (vc == null && node.view_count != null) vc = node.view_count;
           if (vc != null) views = Number(vc) || 0;
           var ents = legacy.entities || {};
           var media = (ents.media && ents.media.length) ? 'photo' : 'none';
           var extended = legacy.extended_entities && legacy.extended_entities.media;
           if (extended && extended.length && (extended[0].video_info || extended[0].type === 'video' || extended[0].type === 'animated_gif')) media = 'video';
-          var created = Date.parse(legacy.created_at);
-          var isReply = !!(legacy.in_reply_to_status_id_str || legacy.in_reply_to_screen_name);
+          var created = Date.parse(createdRaw);
+          var isReply = !!(legacy.in_reply_to_status_id_str || legacy.in_reply_to_screen_name || legacy.in_reply_to_status_id);
+          var note = node.note_tweet_results && node.note_tweet_results.result;
+          if (note && note.text) txt = String(note.text);
           var isRt = /^RT @/i.test(txt);
           out.push({
             id: id,
             text: txt,
+            url: 'https://x.com/i/status/' + encodeURIComponent(id),
             createdAt: Number.isFinite(created) ? created : 0,
             views: views,
             likes: Number(legacy.favorite_count) || 0,

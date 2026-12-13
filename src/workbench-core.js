@@ -127,7 +127,9 @@
     const scored = (Array.isArray(items) ? items : []).map((t) => {
       const views = num(t.views);
       if (views < minViews) return null;
-      const ageH = Math.max(0.2, (now - num(t.createdAt)) / 3600000);
+      const ageMs = now - num(t.createdAt);
+      if (!num(t.createdAt) || ageMs < 0 || ageMs > maxAgeH * 3600000) return null;
+      const ageH = Math.max(0.2, ageMs / 3600000);
       const velocity = views / ageH;
       const eng = num(t.likes) + num(t.reposts) + num(t.replies) + num(t.bookmarks);
       const engRate = views > 0 ? eng / views : 0;

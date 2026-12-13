@@ -218,7 +218,7 @@
     const lang = o.lang === 'en' ? 'en' : 'zh';
     const cutoff = now - rangeDays * DAY_MS;
     const pool = (bm && Array.isArray(bm.posts) ? bm.posts : [])
-      .filter((p) => p && Number(p.createdAt) >= cutoff && !p.isRetweet && !p.isReply)
+      .filter((p) => p && Number(p.createdAt) >= cutoff && Number(p.createdAt) <= now && !p.isRetweet && !p.isReply)
       .map((p) => {
         const hours = Math.max((now - p.createdAt) / HOUR_MS, 0.1);
         const views = Math.max(0, Number(p.views) || 0);
