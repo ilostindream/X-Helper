@@ -96,3 +96,6 @@ body.as-modal-open{overflow:hidden}
   .xh-cast-gear{transition:none}
   .xf-mascot{transition:none}.xf-mascot:hover{transform:none}
 }
+.lic-perk svg{transition:transform .2s ease}
+.lic-perk:hover svg{transform:translateY(-2px) scale(1.1) rotate(-3deg)}
+@media (prefers-reduced-motion:reduce){.lic-perk svg{transition:none}.lic-perk:hover svg{transform:none}}

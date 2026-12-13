@@ -255,7 +255,7 @@
           persona = await new Promise((resolve) => chrome.storage.local.get(OC.STYLE_KEY, (r) => resolve((r && r[OC.STYLE_KEY]) || '')));
         }
       } catch (e) {}
-      const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona });
+      const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona, template: settings.aiSpriteReplyStyle || '' });
       const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 900 });
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));

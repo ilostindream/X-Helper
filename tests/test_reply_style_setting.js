@@ -1,0 +1,13 @@
+const assert=require('assert');const fs=require('fs');
+const R=require('../src/reply-review-core.js');
+assert.ok(R.DEFAULT_REPLY_STYLE.includes('@创作者handle'));
+assert.ok(R.DEFAULT_REPLY_STYLE.includes('riskNote'));
+const out=R.buildDraftPrompt({myHandle:'me',persona:'直接',candidates:[{id:'1',author:'a',text:'hi'}]});
+assert.ok(out.includes('@me')&&out.includes('直接')&&!out.includes('xxx'));
+const custom=R.buildDraftPrompt({myHandle:'me',template:'我的模板 @创作者handle\n待处理评论：\n示例',candidates:[{id:'2',author:'b',text:'yo'}]});
+assert.ok(custom.startsWith('我的模板 @me')&&custom.includes('id=\"2\"')&&!custom.includes('示例'));
+const html=fs.readFileSync('src/options.html','utf8');
+assert.ok(html.includes('asReplyStyle')&&html.includes('小精灵回复风格设置'));
+assert.ok(fs.readFileSync('src/settings.js','utf8').includes('aiSpriteReplyStyle'));
+assert.ok(fs.readFileSync('src/reply-review.js','utf8').includes('aiSpriteReplyStyle'));
+console.log('reply style setting ok');

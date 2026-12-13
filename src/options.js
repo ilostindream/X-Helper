@@ -123,6 +123,7 @@
     if ($('asFront')) $('asFront').checked = s.aiSpriteFront !== false;
     if ($('asQuotes')) $('asQuotes').checked = s.aiSpriteQuotes !== false;
     if ($('asPeekFreq')) $('asPeekFreq').value = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
+    if ($('asReplyStyle') && document.activeElement !== $('asReplyStyle')) $('asReplyStyle').value = s.aiSpriteReplyStyle || ((window.XAM && window.XAM.ReplyReviewCore && window.XAM.ReplyReviewCore.DEFAULT_REPLY_STYLE) || '');
     $('heatRise').value = String(s.heatRise);
     $('heatHot').value = String(s.heatHot);
     $('badgeStyle').value = s.badgeStyle || 'pill';
@@ -274,6 +275,12 @@
   bindToggle('asFront', 'aiSpriteFront');
   bindToggle('asQuotes', 'aiSpriteQuotes');
   bindSelect('asPeekFreq', 'aiSpritePeekFreq');
+  bindText('asReplyStyle', 'aiSpriteReplyStyle');
+  if ($('asReplyStyleReset')) $('asReplyStyleReset').addEventListener('click', () => {
+    const d = (window.XAM && window.XAM.ReplyReviewCore && window.XAM.ReplyReviewCore.DEFAULT_REPLY_STYLE) || '';
+    if ($('asReplyStyle')) $('asReplyStyle').value = d;
+    SET.saveSettings({ aiSpriteReplyStyle: d }, savedFlash);
+  });
   bindNum('heatRise', 'heatRise');
   bindNum('heatHot', 'heatHot');
   bindSelect('badgeStyle', 'badgeStyle');
@@ -3265,7 +3272,7 @@
       status(t('正在用你的 AI 接口起草 ') + col.candidates.length + t(' 条草稿…'));
       $('rvDraft').disabled=true;
       try{
-        const prompt=R.buildDraftPrompt({candidates:col.candidates,myHandle:me,persona:persona});
+        const tpl=($('asReplyStyle')&&$('asReplyStyle').value)||'';const prompt=R.buildDraftPrompt({candidates:col.candidates,myHandle:me,persona:persona,template:tpl});
         const res=await new Promise(resolve=>chrome.runtime.sendMessage({type:'xam_ai',payload:{system:R.DRAFT_SYSTEM,user:prompt,useStyle:false,maxTokens:900}},(r)=>resolve(r&&chrome.runtime.lastError?{ok:false,error:chrome.runtime.lastError.message}:r)));
         if(!res||!res.ok){status(t('AI 起草失败：')+((res&&res.error)||t('未知错误')));$('rvDraft').disabled=false;return;}
         queue=R.parseDraftResponse(res.text,col.candidates).map(c=>{

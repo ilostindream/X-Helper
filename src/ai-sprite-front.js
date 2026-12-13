@@ -13,7 +13,7 @@
   const STYLE_IDS = ['follow', 'sharp', 'concise', 'question', 'story', 'default', 'humor'];
   const STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story'];
   const STYLE_LABELS = {
-    follow: '跟随分身', sharp: '反常识', concise: '干脆清单', question: '引用短评', story: '实操对比',
+    follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比',
     default: '我的风格', humor: '轻松幽默'
   };
   const STYLE_ICONS = {
@@ -21,6 +21,21 @@
     concise: '<path d="M4 6h16M4 11h12M4 16h14"/>',
     question: '<path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/><path d="M9 9h6M9 12h4"/>',
     story: '<path d="M4 5h16v12H8l-4 3Z"/><path d="M8 9h8M8 12h5"/>'
+  };
+  // 模式卡规则（自写）：选中后注入写稿 system，不只是换个标签名。
+  const STYLE_RULES = {
+    follow: '严格按上方分身样本与风格卡的开场、段落节奏、信息密度和收尾习惯写，不套固定模板，不照搬原句。',
+    sharp: '开头先点破一个常见误区或表面结论，中间给一两句实操观察或对比，结尾落一句克制、有记忆点的判断。',
+    concise: '第一行先给结论或收益，接着用 3 条短编号列具体做法或避坑点，每条不超过一句话。',
+    question: '按引用原帖来写：不复述原帖，用 2–3 句口语短评补自己的经历、判断或延伸结论，控制在 90–140 字。',
+    story: '第一人称对比：先写旧做法卡在哪，再写换思路/工具后的具体变化，不夸大数字，保持真实克制。'
+  };
+  const STYLE_TIPS = {
+    follow: '保留该分身近期的行文结构与节奏，不强套固定模板',
+    sharp: '先破除常见误区，再给一句可落地的反直觉判断',
+    concise: '结论先行 + 3 个可照做的要点，适合高收藏',
+    question: '用 2–3 句话接住原帖亮点并补上一手视角',
+    story: '旧做法 vs 新做法的真实切面对比'
   };
   const PERSONA_PRESETS = {
     Dam: '简洁犀利，先给结论，再给三个理由',
@@ -47,6 +62,7 @@
   let paramsChanged = false;
   let workbenchSource = null;
   let draftCache = {}; let generatedKey = '';
+  let benchFetching = false;
   let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
 
   function $(id) { return document.getElementById(id); }
@@ -85,26 +101,43 @@
   }
 
   function styleButtons() {
-    // 参考版式：四张彩色卡片，图标 + 名称；彩色只作区分，选中态仍走 .on。
-    return STYLE_CARD_IDS.map((id) => '<button type="button" class="xf-style xf-style-card xf-st-' + id + (id === activeStyle ? ' on' : '') +
-      '" data-xf-style="' + id + '" aria-pressed="' + (id === activeStyle) + '">' +
-      '<span class="xf-style-ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + STYLE_ICONS[id] + '</svg><i>✦</i></span>' +
-      '<span>' + t(STYLE_LABELS[id]) + '</span></button>').join('');
+    // 对齐原版：跟随分身卡显示分身头像，其余四卡是彩色精灵脸 + 名称，悬停出说明。
+    const V = C.VELOCITY_MASCOT_SVGS || {};
+    const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging };
+    const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+    return STYLE_CARD_IDS.map((id) => {
+      let ic;
+      if (id === 'follow') {
+        ic = b && /^https?:\/\//i.test(b.avatar || '')
+          ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"><i>✦</i></span>'
+          : '<span class="xf-style-ic xf-style-ava fb">' + (b ? escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) : '✦') + '<i>✦</i></span>';
+      } else {
+        ic = '<span class="xf-style-ic xf-style-face" aria-hidden="true">' + (faces[id] || '') + '</span>';
+      }
+      return '<button type="button" class="xf-style xf-style-card xf-st-' + id + (id === activeStyle ? ' on' : '') +
+        '" data-xf-style="' + id + '" aria-pressed="' + (id === activeStyle) + '" title="' + escapeHtml(t(STYLE_TIPS[id] || STYLE_LABELS[id])) + '">' +
+        ic + '<span>' + t(STYLE_LABELS[id]) + '</span></button>';
+    }).join('');
   }
 
   function personaAvatars() {
     const p = C.normalizePersona ? C.normalizePersona(state.persona) : (state.persona || '');
     const custom = p && p !== (PERSONA_PRESETS.Dam && t(PERSONA_PRESETS.Dam)) && p !== t(PERSONA_PRESETS.Roland);
     const mine = !p || custom;
-    const avatar = (cls, label, mark) => '<span class="xf-avatar ' + cls + '"><i aria-hidden="true">' + mark + '</i></span>' +
-      '<span>' + escapeHtml(label) + '</span>';
-    return '<button type="button" class="xf-persona-ava' + (mine ? ' on' : '') + '" data-xf-avatar="mine" title="' + t('我的风格') + '">' +
-      avatar('mine', t('我的风格'), '⌁') + '</button>' +
-      benchList.slice(0, 12).map((b) => '<button type="button" class="xf-persona-ava' +
-      (benchVoice.mode === 'benchmark' && String(benchVoice.handle).toLowerCase() === String(b.handle).toLowerCase() ? ' on' : '') +
-      '" data-xf-avatar="bm:' + escapeHtml(b.handle) + '" title="@' + escapeHtml(b.handle) + '">' +
-      avatar('bm', b.name || b.handle, String(b.name || b.handle).slice(0, 1)) + '</button>').join('') +
-      '<button type="button" class="xf-persona-ava xf-persona-add" data-xf-avatar="bench" title="' + t('对标账号') + '">+ ' + t('对标') + '</button>';
+    const cached = new Set(Object.keys(draftCache).map((k) => (k.split('|')[1] || '').toLowerCase()));
+    const chip = (avaHtml, label, hasDot) => '<span class="xf-ava-wrap">' + avaHtml + (hasDot ? '<i class="xf-ava-dot" aria-hidden="true"></i>' : '') + '</span><span>' + escapeHtml(label) + '</span>';
+    return '<button type="button" class="xf-persona-ava' + (mine && benchVoice.mode !== 'benchmark' ? ' on' : '') + '" data-xf-avatar="mine" title="' + t('我的风格') + '" aria-pressed="' + (mine && benchVoice.mode !== 'benchmark') + '">' +
+      chip('<span class="xf-avatar mine"><i aria-hidden="true">⌁</i></span>', t('我的风格'), cached.has('')) + '</button>' +
+      benchList.slice(0, 12).map((b) => {
+        const on = benchVoice.mode === 'benchmark' && String(benchVoice.handle).toLowerCase() === String(b.handle).toLowerCase();
+        const ava = /^https?:\/\//i.test(b.avatar || '')
+          ? '<span class="xf-avatar"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"></span>'
+          : '<span class="xf-avatar bm"><i aria-hidden="true">' + escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) + '</i></span>';
+        return '<button type="button" class="xf-persona-ava' + (on ? ' on' : '') +
+          '" data-xf-avatar="bm:' + escapeHtml(b.handle) + '" title="@' + escapeHtml(b.handle) + '" aria-pressed="' + on + '">' +
+          chip(ava, b.name || b.handle, cached.has(String(b.handle).toLowerCase())) + '</button>';
+      }).join('') +
+      '<button type="button" class="xf-persona-ava xf-persona-add" data-xf-avatar="bench" title="' + t('去对标库管理更多分身') + '">+ ' + t('对标') + '</button>';
   }
 
   function taskButtons() {
@@ -145,37 +178,40 @@
       '<button type="button" id="xfTempBench" data-xf-avatar="bench">+ ' + t('临时 @账号') + '</button></div>' +
       '<div class="xf-persona-list" id="xfPersonaList">' + personaAvatars() + '</div>' +
       '<div class="xf-bench-info" id="xfBenchInfo" hidden></div>' +
-      '<div class="xf-quick-bench" id="xfQuickBench" hidden><input id="xfQuickHandle" maxlength="40" placeholder="' + t('输入 @handle，临时加为分身') + '"><button type="button" id="xfQuickAdd">' + t('添加并选用') + '</button></div>' +
+      '<div class="xf-quick-bench" id="xfQuickBench" hidden><input id="xfQuickHandle" maxlength="40" placeholder="' + t('输入 @handle 设为分身并加入对标') + '"><button type="button" id="xfQuickAdd">' + t('设为分身') + '</button></div>' +
       '<div class="xf-styles" id="xfStyles">' + styleButtons() + '</div>' +
-      '<label class="xf-input-wrap xf-topic"><span>' + t('创作选题') + '<em>' + t('必填') + '</em></span>' +
-      '<textarea id="xfInput" rows="2" maxlength="8000" placeholder="' + t('输入你想写的主题，如：GPT-6.3 发布、新产品上线') + '"></textarea></label>' +
+      '<div class="xf-input-wrap xf-topic"><div class="xf-idea-head"><span>' + t('创作选题') + '<em>' + t('必填') + '</em></span>' +
+      '<button type="button" id="xfTopicClear" hidden>' + t('清空') + '</button></div>' +
+      '<textarea id="xfInput" rows="2" maxlength="8000" placeholder="' + t('输入你想写的主题，如：GPT-6.3 发布、新产品上线') + '"></textarea></div>' +
       '<label class="xf-input-wrap xf-lang-wrap" id="xfLangRow" hidden><span>' + t('目标语言') + '</span>' +
       '<select id="xfLang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select></label>' +
       '<div class="xf-direction"><div class="xf-idea-head"><span>' + t('创作思路方向') + '<em>' + t('选填') + '</em></span>' +
-      '<button type="button" id="xfDirectionClear">' + t('清空') + '</button></div>' +
+      '<button type="button" id="xfDirectionClear" hidden>' + t('清空') + '</button></div>' +
       '<textarea id="xfDirection" rows="3" maxlength="500" placeholder="' + t('补充切入角度、亲身经历或重点观点；留空则按默认直接生成 3 个版本…') + '"></textarea></div>' +
       '<div class="xf-pending" id="xfPending" hidden><span id="xfPendingText"></span>' +
       '<button type="button" id="xfPendingRegen">' + t('重新生成') + '</button></div>' +
       '<button type="button" class="xf-persona-bar' + (personaOpen ? ' open' : '') + '" id="xfPersonaToggle" aria-expanded="' + personaOpen + '">' +
       '<span class="xf-persona-label">' + t('小精灵设定') + '</span><span class="xf-persona-badge" id="xfPersonaBadge">' + t('默认') + '</span>' +
-      '<span class="xf-persona-act">' + t(personaOpen ? '收起' : '配置') + '</span></button>' +
+      '<span class="xf-persona-act">' + t(personaOpen ? '收起 ▴' : '配置 ▾') + '</span></button>' +
       '<div class="xf-persona-drawer" id="xfPersonaDrawer"' + (personaOpen ? '' : ' hidden') + '>' +
-      '<textarea id="xfPersona" rows="3" maxlength="600" placeholder="' + t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…') + '"></textarea>' +
+      '<div class="xf-persona-hint">' + t('创作小精灵将严格遵循自定义的创作设定要求') + '</div>' +
+      '<textarea id="xfPersona" rows="4" maxlength="600" placeholder="' + t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…') + '"></textarea>' +
+      '<div class="xf-persona-count"><span id="xfPersonaCount"></span></div>' +
       '<div class="xf-engine-row" aria-hidden="true"><span>' + (C.ENGINE_MASCOT_SVGS.grok || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.pro || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.custom || '') + '</span><span class="xf-mini">' + (C.MASCOT_MINI_SVG || '') + '</span></div>' +
       '<div class="xf-sub-label">' + t('任务类型') + '<span>' + t('结果只写回草稿') + '</span></div>' +
       '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div>' +
       '<div class="xf-persona-foot"><button type="button" id="xfPersonaClear">' + t('清空') + '</button>' +
       '<button type="button" id="xfPersonaSave">' + t('仅保存') + '</button>' +
       '<button type="button" class="xf-primary" id="xfPersonaApply">' + t('保存并生成') + '</button></div></div>' +
-      '<div class="xf-main" id="xfMain"><div class="xf-empty" id="xfEmpty">' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
+      '<div class="xf-main" id="xfMain"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
       '<div class="xf-loading" id="xfLoading" hidden><span class="xf-spin" aria-hidden="true"></span>' + t('小精灵正在施法…') + '</div>' +
       '<div class="xf-carousel" id="xfDrafts" hidden></div>' +
       '<div class="xf-carousel-meta" id="xfDots" hidden></div>' +
       '<textarea id="xfOutput" hidden></textarea></div>' +
       '<p class="xf-status" id="xfStatus" role="status" aria-live="polite"></p>' +
       '<div class="xf-foot"><div class="xf-mute-wrap"><button type="button" class="xf-mute' + (muteOpen ? ' open' : '') + '" id="xfMuteToggle" aria-haspopup="menu" aria-expanded="' + muteOpen + '">' +
-      '<span aria-hidden="true">✕</span> ' + t('今日免打扰') + '<span aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>' +
-      '<button type="button" class="xf-primary" id="xfRun">' + t('开始写稿') + '</button></div>' +
+      '<span aria-hidden="true">🔕</span> ' + t('今日免打扰') + '<span aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>' +
+      '<button type="button" class="xf-primary" id="xfRun" disabled>✨ ' + t('开始写稿') + '</button></div>' +
       '<button type="button" id="xfRead" class="xf-read-link">' + t('读取输入框') + '</button>' +
       '<div class="xf-foot-sub" id="xfAfter" hidden><button type="button" id="xfCopy">' + t('复制选中') + '</button>' +
       '<button type="button" id="xfFill">' + t('填入输入框') + '</button>' +
@@ -214,7 +250,7 @@
   /** v1.9.231：工作台紧靠面板左侧并随面板移动跟随（原版机制自写）：
    * 左侧够宽贴左、否则贴右、再不行右下角；MutationObserver 监听面板
    * style/class 变化（拖拽逐帧改 left/top）+ resize/scroll，rAF 节流重定位。 */
-  let followRaf = 0, followObs = null;
+  let followRaf = 0, followObs = null, followCardObs = null, followResizeObs = null, followWb = null;
   function restoreAway() {
     document.querySelectorAll('.xf-away').forEach((el) => el.classList.remove('xf-away'));
   }
@@ -249,14 +285,34 @@
     if (followRaf) return;
     followRaf = requestAnimationFrame(() => { followRaf = 0; placeBesideWorkbench(); });
   }
+  function bindFollowCard(wb) {
+    if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
+    const card = wb && wb.querySelector('.xwb-card');
+    if (card && typeof MutationObserver === 'function') {
+      followCardObs = new MutationObserver(scheduleFollow);
+      followCardObs.observe(card, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    }
+    if (typeof ResizeObserver === 'function') {
+      if (followResizeObs) followResizeObs.disconnect();
+      followResizeObs = new ResizeObserver(scheduleFollow);
+      const panel = $('xfPanel');
+      if (panel) followResizeObs.observe(panel);
+      if (card) followResizeObs.observe(card);
+      if (wb) followResizeObs.observe(wb);
+    }
+  }
   function startFollow() {
     stopFollow();
     const wb = document.getElementById('xam-workbench-root');
+    followWb = wb || null;
     if (wb && typeof MutationObserver === 'function') {
-      followObs = new MutationObserver(scheduleFollow);
-      followObs.observe(wb, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
-      const card = wb.querySelector('.xwb-card');
-      if (card) followObs.observe(card, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+      followObs = new MutationObserver(() => {
+        // 主面板整壳重绘（语言切换/设置页）后卡片节点被换掉，重新绑定
+        bindFollowCard(wb);
+        scheduleFollow();
+      });
+      followObs.observe(wb, { attributes: true, attributeFilter: ['style', 'class', 'hidden'], childList: true });
+      bindFollowCard(wb);
     }
     window.addEventListener('resize', scheduleFollow);
     window.addEventListener('scroll', scheduleFollow, true);
@@ -264,6 +320,9 @@
   }
   function stopFollow() {
     if (followObs) { followObs.disconnect(); followObs = null; }
+    if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
+    if (followResizeObs) { followResizeObs.disconnect(); followResizeObs = null; }
+    followWb = null;
     window.removeEventListener('resize', scheduleFollow);
     window.removeEventListener('scroll', scheduleFollow, true);
     if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
@@ -302,7 +361,8 @@
     root.classList.add('is-open');
     refreshBench();
     const fromWorkbench = !!(fromEl && fromEl.closest && fromEl.closest('#xam-workbench-root, .xwb-root'));
-    if (fromWorkbench) startFollow();
+    // 原版机制：只要主面板在场，写作面板就紧靠其左侧并跟随移动（不限入口）
+    if (document.getElementById('xam-workbench-root')) startFollow();
     const dockSprite = $('xfDock') && $('xfDock').querySelector('.xf-dock-sprite');
     const from = fromEl || dockSprite;
     const to = $('xfMascot');
@@ -401,19 +461,39 @@
     if (drafts.length && !restoreCached()) markParamsChanged(t(STYLE_LABELS[activeStyle]));
   }
 
+  function fmtAgo(ts) {
+    const diff = Date.now() - (Number(ts) || 0);
+    if (!ts || diff < 0) return t('刚刚');
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return t('刚刚');
+    if (m < 60) return m + t(' 分钟前');
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + t(' 小时前');
+    return Math.floor(h / 24) + t(' 天前');
+  }
   function benchInfoHtml() {
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
     if (!b) return '';
-    const samples = Array.isArray(b.posts) ? b.posts.length : 0;
+    const posts = Array.isArray(b.posts) ? b.posts : [];
+    const name = b.name || b.handle;
+    const r7 = posts.filter((x) => Number(x.createdAt) >= Date.now() - 7 * 86400000).length;
+    let status;
+    if (benchFetching) status = t('正在拉取 ') + name + t(' 近期推文…');
+    else if (posts.length >= 5) status = r7 > 0
+      ? t('参考 ') + name + t(' 近7天 ') + r7 + t('条') + ' · ' + fmtAgo(b.updatedAt)
+      : t('参考 ') + name + ' ' + posts.length + t('条') + ' · ' + fmtAgo(b.updatedAt);
+    else if (posts.length > 0) status = name + t(' 样本偏少（') + posts.length + t(' 条），可点右侧刷新补齐');
+    else status = t('尚未缓存 ') + name + t(' 近期推文，写稿时自动拉取');
     const card = b.styleCard && String(b.styleCard.text || '').trim();
-    return '<span>' + t('参考样本') + ' ' + samples + ' ' + t('条') + ' · ' + t(card ? '风格卡已提炼' : '风格卡未提炼') + '</span>' +
-      '<button type="button" id="xfStyleCard">' + t(card ? '重新提炼风格卡' : '提炼风格卡') + '</button>';
+    return '<span class="xf-bench-txt" title="' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' +
+      '<span class="xf-bench-acts"><button type="button" id="xfStyleCard" class="xf-bench-pill' + (card ? ' on' : '') + '">' + t(card ? '风格卡已启用' : '提炼风格卡') + '</button>' +
+      '<button type="button" id="xfBenchRefresh" class="xf-bench-ref' + (benchFetching ? ' spinning' : '') + '" title="' + t('刷新该分身近期推文') + '"' + (benchFetching ? ' disabled' : '') + '>⟳</button></span>';
   }
   function refreshHeadline() {
     const h = $('xfHeadline'); if (!h) return;
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
     h.textContent = b
-      ? t('用「') + (b.name || b.handle) + t('」的近期风格直接写一条：')
+      ? t('小精灵就位！用「') + (b.name || b.handle) + t('」的风格写一条：')
       : t('主人想写什么？填个选题，小精灵来起笔：');
   }
   function refreshBench() {
@@ -424,6 +504,7 @@
       const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
       const info = $('xfBenchInfo');
       if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
+      const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
       refreshHeadline();
     });
   }
@@ -441,6 +522,23 @@
       if (BC && BC.saveBenchmarkStyleCard && benchState) { BC.saveBenchmarkStyleCard(benchState, b.handle, res.text); BX.saveState(benchState, () => refreshBench()); }
       setStatus(t('风格卡已生成'));
     });
+    const ref = $('xfBenchRefresh');
+    if (ref && !ref.dataset.bound) {
+      ref.dataset.bound = '1';
+      ref.addEventListener('click', () => {
+        const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
+        const b = benchList.find((x) => String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+        if (!BX || !BC || !b || benchFetching) return;
+        benchFetching = true;
+        const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); bindStyleCard(); }
+        BX.fetchTweets(b.handle, (res) => {
+          benchFetching = false;
+          if (res && res.profile) BC.mergeBenchmarkProfile(benchState, b.handle, res.profile, Date.now());
+          if (res && res.ok) { BC.mergeBenchmarkTweets(benchState, b.handle, res.posts, Date.now()); BX.saveState(benchState, () => refreshBench()); setStatus(t('已归档 ') + res.posts.length + t(' 条推文')); }
+          else { refreshBench(); setStatus(t('拉取失败') + ': ' + ((res && (res.error || res.status)) || ''), true); }
+        });
+      });
+    }
   }
   /** 写作分身：我的风格＝清空人格；对标分身＝真实样本+风格卡注入写稿。 */
   function chooseAvatar(id) {
@@ -457,7 +555,7 @@
       stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged('@' + handle);
       return;
     }
-    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice); const info = $('xfBenchInfo'); if (info) info.hidden = true; }
+    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice); const info = $('xfBenchInfo'); if (info) info.hidden = true; refreshHeadline(); const sb2 = $('xfStyles'); if (sb2) sb2.innerHTML = styleButtons(); stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged(t('我的风格')); return; }
     if (id === 'bench') {
       const row = $('xfQuickBench');
       if (row) { row.hidden = !row.hidden; if (!row.hidden) { const inp = $('xfQuickHandle'); if (inp) inp.focus(); } }
@@ -485,6 +583,8 @@
     const text = (ed.innerText || ed.textContent || '').trim();
     if (!text) { if (!silent) setStatus(t('当前输入框是空的'), true); return false; }
     $('xfInput').value = text.slice(0, C.MAX_INPUT);
+    const rb0 = $('xfRun'); if (rb0) rb0.disabled = false;
+    const tc0 = $('xfTopicClear'); if (tc0) tc0.hidden = false;
     const src = $('xfSource'), srcText = $('xfSourceText');
     if (src && srcText) {
       srcText.textContent = text.replace(/\s+/g, ' ').slice(0, 160);
@@ -616,6 +716,7 @@
     const direction = (($('xfDirection') || {}).value || '').trim();
     const p = C.buildVariantsPrompt(activeTask, text, ($('xfLang') || {}).value, t, style, direction, 3);
     let sys = p.system;
+    if (STYLE_RULES[activeStyle]) sys += '\n\n【模式规则】' + STYLE_RULES[activeStyle];
     if (activeStyle === 'follow') {
       const BX = G.XAM && G.XAM.benchmarks;
       const voice = BX && BX.currentVoice ? await new Promise((r) => BX.currentVoice(r)) : null;
@@ -629,7 +730,7 @@
     if (runBtn) runBtn.disabled = false;
     if (loading) loading.hidden = true;
     if (!res || !res.ok) {
-      if (empty) empty.hidden = false;
+      if (empty) empty.hidden = true;
       setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true);
       return;
     }
@@ -637,7 +738,7 @@
     drafts = C.splitDrafts(res.text, 3);
     generatedKey = cacheKey(); draftCache[generatedKey] = drafts.slice();
     if (!drafts.length) {
-      if (empty) empty.hidden = false;
+      if (empty) empty.hidden = true;
       setStatus(t('生成结果为空，请再试一次'), true);
       return;
     }
@@ -669,10 +770,14 @@
     }
     if (drawer) drawer.hidden = !personaOpen;
     const act = bar && bar.querySelector('.xf-persona-act');
-    if (act) act.textContent = t(personaOpen ? '收起' : '配置');
+    if (act) act.textContent = t(personaOpen ? '收起 ▴' : ((state.persona || settings.aiNotes) ? '编辑 ▾' : '配置 ▾'));
     if (personaOpen) $('xfPersona').focus();
   }
 
+  function refreshPersonaCount() {
+    const el = $('xfPersonaCount'); const ta = $('xfPersona');
+    if (el && ta) el.textContent = ta.value.length + '/600';
+  }
   function refreshPersonaBadge() {
     const badge = $('xfPersonaBadge');
     if (!badge) return;
@@ -781,8 +886,18 @@
     $('xfDrafts').addEventListener('click', (e) => { const card = e.target.closest('[data-xf-pick]'); if (card && !e.target.closest('textarea')) pickDraft(card.dataset.xfPick); });
     $('xfDrafts').addEventListener('input', (e) => { if (e.target.matches('[data-xf-draft]')) { drafts[Number(e.target.dataset.xfDraft)] = e.target.value; const out = $('xfOutput'); if (out) out.value = collectSelected(); } });
     $('xfDots').addEventListener('click', (e) => { const dot = e.target.closest('[data-xf-pick]'); if (dot) pickDraft(dot.dataset.xfPick); });
-    $('xfDirection').addEventListener('input', (e) => { state.direction = e.target.value; saveState(); if (drafts.length) markParamsChanged(t('创作方向（选填）')); });
-    $('xfDirectionClear').addEventListener('click', () => { $('xfDirection').value = ''; state.direction = ''; saveState(); if (drafts.length) markParamsChanged(t('创作方向（选填）')); });
+    const syncClears = () => {
+      const tc = $('xfTopicClear'); if (tc) tc.hidden = !$('xfInput').value.trim();
+      const dc = $('xfDirectionClear'); if (dc) dc.hidden = !$('xfDirection').value.trim();
+      const rb = $('xfRun'); if (rb && !busy) rb.disabled = !$('xfInput').value.trim();
+    };
+    $('xfInput').addEventListener('input', () => { syncClears(); if (drafts.length) markParamsChanged(t('创作选题')); });
+    const topicClear = $('xfTopicClear');
+    if (topicClear) topicClear.addEventListener('click', () => { $('xfInput').value = ''; syncClears(); $('xfInput').focus(); });
+    $('xfPersona').addEventListener('input', refreshPersonaCount);
+    refreshPersonaCount(); syncClears();
+    $('xfDirection').addEventListener('input', (e) => { state.direction = e.target.value; saveState(); syncClears(); if (drafts.length) markParamsChanged(t('创作方向（选填）')); });
+    $('xfDirectionClear').addEventListener('click', () => { $('xfDirection').value = ''; state.direction = ''; saveState(); syncClears(); if (drafts.length) markParamsChanged(t('创作方向（选填）')); });
     $('xfPersonaToggle').addEventListener('click', togglePersona);
     $('xfPersonaClear').addEventListener('click', () => { $('xfPersona').value = ''; });
     $('xfPersonaSave').addEventListener('click', () => savePersona(false));
@@ -819,6 +934,8 @@
     openPanel(src);
     if (text && $('xfInput')) {
       $('xfInput').value = String(text).slice(0, 8000);
+      const rb1 = $('xfRun'); if (rb1) rb1.disabled = !$('xfInput').value.trim();
+      const tc1 = $('xfTopicClear'); if (tc1) tc1.hidden = !$('xfInput').value.trim();
       state.direction = state.direction || '';
     }
   }

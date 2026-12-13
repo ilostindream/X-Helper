@@ -1468,7 +1468,7 @@
     const tier = heatTier(vph);
     const txt = fmtVph(vph);
     // 互动数/档位/徽章样式也进 key：设置变化后要刷新已渲染的徽章
-    const key = id + '|' + tier.icon + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '') + '|' + (S.badgeStyle || 'pill');
+    const key = id + '|' + tier.icon + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '') + '|' + (S.badgeStyle || 'pill') + '|' + (S.aiSpriteTweetEntry === false ? 0 : 1);
     if (el && el.dataset.k === key) return;
     if (el) el.remove();
     el = document.createElement('span');
@@ -1498,6 +1498,26 @@
       const un = art.querySelector('[data-testid="User-Name"]');
       if (un) un.appendChild(el);
       else if (el.parentElement !== art) art.appendChild(el);
+    }
+    // 推文旁小精灵快捷入口（面板小精灵设置可关）：点开借势写稿
+    const oldEntry = art.querySelector('.xam-sprite-entry');
+    if (oldEntry) oldEntry.remove();
+    if (S.aiSpriteTweetEntry !== false && el.parentElement) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'xam-sprite-entry';
+      btn.textContent = '✦';
+      btn.setAttribute('title', t('小精灵借势写稿'));
+      btn.setAttribute('aria-label', t('小精灵借势写稿'));
+      btn.style.cssText = 'margin-left:4px;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:rgba(29,155,240,.12);color:#1d9bf0;font-size:11px;line-height:18px;cursor:pointer;flex:0 0 auto;';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const txtEl = art.querySelector('[data-testid="tweetText"]');
+        const idea = txtEl ? txtEl.innerText.trim().slice(0, 500) : '';
+        const W = window.XAM && window.XAM.workbench;
+        if (W && W.openWriting) W.openWriting(idea, btn);
+      });
+      el.parentElement.appendChild(btn);
     }
   }
 

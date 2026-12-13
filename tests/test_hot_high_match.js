@@ -18,7 +18,7 @@ assert.ok(src.includes('archiveHitPosts()'),'画像含归档本人帖');
 assert.ok(src.includes('onlyMatch'),'筛选在截断前');
 console.log('hot high match ok',p.keywords.slice(0,10).join(','));
 const wb=fs.readFileSync('src/workbench.js','utf8');
-assert.ok(wb.includes('genMyFormula')&&wb.includes('topic-draft')&&wb.includes('一键填入写稿'),'我的爆款AI解读+选题填入');
+assert.ok(wb.includes('genMyFormula')&&wb.includes('topic-draft')&&wb.includes('一键填入去写稿'),'我的爆款AI解读+选题填入');
 assert.ok(!wb.includes("esc(t('开源'))"),'底栏去掉开源');
 assert.ok(wb.includes('https://x.com/lostindream'),'关注作者链接');
 console.log('my hits + footer ok');

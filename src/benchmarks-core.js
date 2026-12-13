@@ -596,18 +596,74 @@
     if(!ins.hook&&!ins.formula)lines.push(String(post&&post.text||'').slice(0,200));
     return lines.join('\n');
   }
-  function buildFormulaPrompt(top,rangeDays,lang){
-    const list=(top||[]).slice(0,8).map((x,i)=>(i+1)+'. ['+(x.views||0)+' views] '+String(x.text||'').slice(0,220)).join('\n');
-    if(lang==='en')return{system:'Distill the shared viral formula of these top posts. Output [FORMULA] one line, then [TOPICS] 3 fresh topic ideas, one per line.',
-      user:'Top posts last '+rangeDays+' days:\n'+list};
-    return{system:'提炼这些高表现帖的共性爆款公式。输出 [FORMULA] 一行公式，再输出 [TOPICS] 3 个新选题，每行一个。',
-      user:'近'+rangeDays+'天高表现帖：\n'+list};
+  // 爆款公式（对齐原版逻辑自写）：Top5 样本 + 客观统计 -> 三段 bullet + 3 选题；
+  // 按 kind:天数:排序:语言 切片缓存，24h 过期，Top 变化 6h 冷却后才刷新，样本<3 不生成。
+  const FORMULA_MIN_POSTS = 3, FORMULA_TTL_MS = 24 * 3600000, FORMULA_COOLDOWN_MS = 6 * 3600000;
+  function formulaSliceKey(o) {
+    o = o || {};
+    return (o.kind === 'article' ? 'article' : 'post') + ':' + (Number(o.rangeDays) === 30 ? 30 : 7) + ':' +
+      (o.sortBy === 'eng' || o.sortBy === 'engagementRate' ? 'eng' : 'views') + ':' +
+      (String(o.lang || 'zh').toLowerCase().startsWith('en') ? 'en' : String(o.lang || 'zh').toLowerCase().startsWith('ja') ? 'ja' : 'zh');
   }
-  function parseFormula(text){
-    const raw=String(text||'').trim();
-    const fm=raw.match(/\[FORMULA\]\s*([^\[]*)/i), tm=raw.match(/\[TOPICS\]\s*([\s\S]*)/i);
-    return{formula:fm?fm[1].trim().replace(/\n+/g,' '):raw.split('\n')[0]||'',
-      topics:tm?tm[1].split('\n').map(x=>x.replace(/^\s*(?:\d+[.)、]|[-*•])\s*/,'').trim()).filter(Boolean).slice(0,3):[],raw};
+  function topSignature(posts) {
+    return (Array.isArray(posts) ? posts : []).slice(0, 5).map((x) => String((x && x.id) || '')).filter(Boolean).join(',');
+  }
+  function shouldRefreshFormula(o) {
+    o = o || {};
+    if ((Number(o.topCount) || 0) < FORMULA_MIN_POSTS) return { refresh: false, reason: 'too_few' };
+    if (o.force) return { refresh: true, reason: 'manual' };
+    const e = o.entry && typeof o.entry === 'object' ? o.entry : null;
+    if (!e || !Array.isArray(e.bullets) || !e.bullets.length || !Array.isArray(e.topics) || !e.topics.length)
+      return { refresh: true, reason: 'missing' };
+    const age = (Number(o.now) || Date.now()) - (Number(e.at) || 0);
+    if (age >= FORMULA_TTL_MS) return { refresh: true, reason: 'expired' };
+    if (o.topSig && o.topSig !== String(e.topSig || '') && age >= FORMULA_COOLDOWN_MS)
+      return { refresh: true, reason: 'top_changed' };
+    return { refresh: false, reason: 'fresh' };
+  }
+  function buildFormulaPrompt(top, rangeDays, lang, opts) {
+    const o = opts || {};
+    const isEn = String(lang || '').toLowerCase().startsWith('en');
+    const list = (top || []).slice(0, 5).map((x, i) => {
+      const rate = x.engRate != null ? (x.engRate * 100).toFixed(1) : (x.views ? (((x.likes || 0) + (x.reposts || 0) + (x.replies || 0) + (x.bookmarks || 0)) / x.views * 100).toFixed(1) : '0.0');
+      const hh = x.createdAt ? String(new Date(x.createdAt).getHours()).padStart(2, '0') + ':' + String(new Date(x.createdAt).getMinutes()).padStart(2, '0') : '';
+      const media = x.hasVideo ? (isEn ? 'video' : '视频') : (x.hasImage || x.thumb ? (isEn ? 'image' : '图片') : (isEn ? 'text' : '纯文字'));
+      return '[' + (i + 1) + '] ' + (isEn ? 'Views ' : '曝光 ') + (x.views || 0) + ' | ' + (isEn ? 'Eng ' : '互动率 ') + rate + '%' +
+        (x.bookmarks ? ' | ' + (isEn ? 'Saves ' : '收藏 ') + x.bookmarks : '') + ' | ' + media + (hh ? ' | ' + hh : '') +
+        '\n' + String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+    }).join('\n\n');
+    const facts = (o.statsFacts || []).filter(Boolean).join(' · ') || (isEn ? '(none)' : '（暂无）');
+    const slice = (o.kind === 'article' ? (isEn ? 'Articles' : '文章') : (isEn ? 'Posts' : '短帖')) +
+      (isEn ? ', last ' + rangeDays + 'd, by ' + (o.sortBy === 'eng' ? 'engagement rate' : 'views')
+            : ' · 近' + rangeDays + '天 · 按' + (o.sortBy === 'eng' ? '互动率' : '曝光') + '排序');
+    if (isEn) return { system: 'Distill the shared viral formula of these top posts (' + slice + ') and propose 3 concrete next topics. ' +
+      'Output ONLY: [FORMULA] then 3 bullets "- Hook & Topic: ...", "- Structure & Angle: ...", "- Execution Signal: ..." (each <=110 chars), ' +
+      'then [TOPICS] then 3 topics, one per line, ready to draft. No intro, no fences.',
+      user: '[Stats] ' + facts + '\n\n[Top posts]\n' + list };
+    return { system: '提炼这些高表现内容（' + slice + '）的共性爆款公式，并给出 3 个近期可写选题。' +
+      '严格只输出：[FORMULA] 后 3 条「- 开头/选题：…」「- 结构/表达：…」「- 动作建议：…」（每条不超过 42 字），' +
+      '再 [TOPICS] 后 3 个选题，每行一个，10–26 字、能直接填入创作选题开写。不要前后总结，不要代码块。',
+      user: '【客观统计】' + facts + '\n\n【Top 样本】\n' + list };
+  }
+  function parseFormula(text) {
+    let raw = String(text || '').trim();
+    const fenced = raw.match(/```(?:[\w-]+)?\s*([\s\S]*?)```/);
+    if (fenced && fenced[1]) raw = fenced[1].trim();
+    const bullets = [], topics = [];
+    let section = 'none';
+    for (const line0 of raw.replace(/\r\n?/g, '\n').split('\n')) {
+      const bare = line0.replace(/\*\*/g, '').trim();
+      if (!bare) continue;
+      const fh = bare.match(/^\[?\s*FORMULA\s*\]?\s*[:：]?\s*(.*)$/i);
+      if (fh || /^【?\s*爆款公式(解读)?\s*】?\s*[:：]?$/.test(bare)) { section = 'formula'; if (fh && fh[1] && fh[1].length >= 4) bullets.push(fh[1].slice(0, 160)); continue; }
+      if (/^\[?\s*TOPICS?\s*\]?\s*[:：]?$/i.test(bare) || /^【?\s*(近期建议选题|建议选题|推荐选题)\s*】?\s*[:：]?$/.test(bare)) { section = 'topics'; continue; }
+      const clean = bare.replace(/^(?:[-*•]+|\d+[.)、])\s*/, '').trim();
+      if (clean.length < (section === 'topics' ? 2 : 4)) continue;
+      if (section === 'topics') { const tp = clean.replace(/^["'“「【]+|["'”」】]+$/g, '').slice(0, 80); if (tp) topics.push(tp); }
+      else if (clean.length >= 6) bullets.push(clean.slice(0, 160));
+    }
+    const b3 = bullets.slice(0, 3), t3 = topics.slice(0, 3);
+    return { bullets: b3, formula: b3.join('\n'), topics: t3, raw };
   }
 
   const api = {
@@ -619,6 +675,7 @@
     exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack, buildBenchmarkStats, compareBenchmarks,
     collectCandidates, recordVoiceWrite, computePresetInstallState,
     normalizeStyleCard, buildInsightPrompt, parseInsight, buildBorrowRecipe, buildFormulaPrompt, parseFormula,
+    formulaSliceKey, topSignature, shouldRefreshFormula, FORMULA_MIN_POSTS,
   };
   root.XAM.BenchmarksCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

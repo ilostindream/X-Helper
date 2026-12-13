@@ -265,7 +265,7 @@
 .xwb-subbar button{border:1px solid #eff3f4;border-radius:999px;background:#fff;color:#536471;padding:5px 11px;font-size:11px;cursor:pointer}
 .xwb-subbar button.on{background:#1d9bf0;color:#fff;border-color:#1d9bf0}
 .xwb-list{display:flex;flex-direction:column;gap:0}
-.xwb-row{display:flex;gap:8px;padding:10px 2px;border-bottom:1px solid #eff3f4}
+.xwb-row{display:flex;flex-wrap:wrap;gap:4px 8px;padding:10px 2px;border-bottom:1px solid #eff3f4}
 
 .xwb-rank{font-size:13px;font-weight:600;color:#0f1419;min-width:18px;text-align:center;padding-top:1px}
 .xwb-rowmain{flex:1;min-width:0;overflow:hidden}
@@ -283,7 +283,7 @@
 .xwb-rowmeta img,.xwb-rowmeta>span:first-child{width:18px;height:18px;border-radius:50%;background:#1d9bf0;color:#fff;display:inline-grid;place-items:center;font-size:9px}
 .xwb-rowmeta em{font-style:normal}
 .xwb-tag{font-style:normal;padding:1px 6px;border-radius:999px;background:#fff;border:1px solid #f0d9c8;color:#b45309;font-size:9.5px}
-.xwb-rowfoot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;color:#536471;font-size:9.5px;min-height:22px}
+.xwb-rowfoot{flex:1 0 100%;box-sizing:border-box;padding-left:26px;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;color:#536471;font-size:9.5px;min-height:22px}
 .xwb-rowfoot button{border:1px solid #bfe3fb;border-radius:999px;background:#e8f4fd;color:#1d9bf0;padding:3px 10px;font-size:10.5px;cursor:pointer;white-space:nowrap}
 .xwb-cta{display:flex;gap:8px;align-items:center;margin-top:12px}
 .xwb-cta button{flex:1;border:0;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;padding:9px;font-weight:700;font-size:11.5px;cursor:pointer}
@@ -553,3 +553,93 @@ img.xwb-bmava{object-fit:cover;background:#eff3f4}
 .xwb-hotnote{margin-left:auto;color:#8296a6;font-size:9.5px;align-self:center}
 .xwb-hotbar{align-items:center}
 @media (prefers-color-scheme:dark){.xwb-row{border-bottom-color:#2f3336}.xwb-rank{color:#e7e9ea}.xwb-tag{background:transparent}}
+/* 面板内设置（通用/小精灵）+ 嵌入右侧栏模式 */
+.xwb-root.xwb-dock{right:0;top:0;height:100vh}
+.xwb-root.xwb-dock .xwb-card{width:360px;height:100vh;max-height:100vh;border-radius:0}
+.xwb-root.xwb-dock .xwb-head{cursor:default}
+.xwb-root.xwb-settings-open .xwb-tabs,.xwb-root.xwb-settings-open .xwb-acct-bar{display:none}
+.xwb-set{display:flex;flex-direction:column;gap:10px;padding-top:2px}
+.xwb-set-back{align-self:flex-start;border:0;background:transparent;color:var(--fg);font-size:13px;font-weight:600;cursor:pointer;padding:2px 0}
+.xwb-set-tabs{display:flex;gap:6px}
+.xwb-set-tab{flex:1;padding:8px 6px;border:0;border-radius:10px;background:var(--soft);color:var(--mute);font-size:13px;font-weight:600;cursor:pointer}
+.xwb-set-tab.on{background:var(--blue);color:#fff}
+.xwb-set-label{font-size:13px;font-weight:700;margin-top:4px}
+.xwb-set-modes{display:flex;gap:10px}
+.xwb-set-mode{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;font:inherit}
+.xwb-set-mode.on{border-color:var(--blue);background:rgba(29,155,240,.06)}
+.xwb-set-mode b{font-size:13px}
+.xwb-set-mode>span:last-child{font-size:11px;color:var(--mute)}
+.xwb-set-mock{position:relative;width:104px;height:64px;border:1.5px solid #cfd9de;border-radius:8px;background:#fff;overflow:hidden}
+.xwb-set-mock i{display:block;height:6px;margin:7px 8px;border-radius:3px;background:#e7edf0}
+.xwb-set-mock i:nth-child(2){width:60%}
+.xwb-set-mock em{position:absolute;right:6px;bottom:6px;width:34px;height:40px;border:1.5px solid var(--blue);border-radius:6px;background:rgba(29,155,240,.12)}
+.xwb-set-mock.dock em{right:0;bottom:0;top:0;height:auto;border-radius:0;border-right:0}
+.xwb-set-segs{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.xwb-set-seg{flex:1;border:0;border-radius:8px;background:transparent;color:var(--mute);padding:6px 2px;font-size:12px;cursor:pointer;white-space:nowrap}
+.xwb-set-seg.on{background:var(--blue);color:#fff;font-weight:700}
+.xwb-set-tz{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.xwb-set-tz select{flex:1;border:0;background:transparent;color:var(--fg);font:inherit;font-size:13px;outline:none}
+.xwb-set-note{font-size:11.5px;color:var(--mute)}
+.xwb-set-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.xwb-set-rowmeta{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.xwb-set-rowmeta b{font-size:13px}
+.xwb-set-rowmeta span{font-size:11.5px;color:var(--mute)}
+.xwb-switch{flex:none;width:44px;height:26px;border:0;border-radius:999px;background:#cfd9de;cursor:pointer;padding:3px;transition:background .15s}
+.xwb-switch i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.xwb-switch.on{background:var(--blue)}
+.xwb-switch.on i{transform:translateX(18px)}
+.xwb-set-style{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:12.5px;color:var(--fg);background:var(--bg);resize:vertical}
+.xwb-set-engines{display:flex;gap:8px}
+.xwb-set-engine{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;font:inherit}
+.xwb-set-engine.on{border-color:var(--blue);background:rgba(29,155,240,.06)}
+.xwb-set-engine b{font-size:12.5px}
+.xwb-set-engine>span:last-child{font-size:10.5px;color:var(--mute);text-align:center}
+.xwb-set-engmascot{width:40px;height:37px;display:block}
+.xwb-set-engmascot svg{width:100%;height:100%}
+.xwb-set-full{align-self:flex-start;border:0;background:transparent;color:var(--blue);font-size:12.5px;font-weight:600;cursor:pointer;padding:2px 0}
+.xwb-set-foot{position:sticky;bottom:-12px;display:flex;align-items:center;gap:8px;padding:12px 0 4px;margin-top:6px;border-top:1px solid var(--line);background:var(--bg)}
+.xwb-set-clear{border:0;background:transparent;color:var(--bad);font-size:13px;cursor:pointer;padding:8px 4px}
+.xwb-set-clear.arm{font-weight:800}
+.xwb-set-footsp{flex:1}
+.xwb-set-cancel{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:8px 18px;font-size:13px;cursor:pointer}
+.xwb-set-save{border:0;background:var(--blue);color:#fff;border-radius:999px;padding:8px 22px;font-size:13px;font-weight:700;cursor:pointer}
+/* 会员页 */
+.xwb-mem-hero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(245,179,1,.18),rgba(29,155,240,.1));border:1px solid rgba(245,179,1,.4)}
+.xwb-mem-mascot{width:54px;height:50px;flex:none}
+.xwb-mem-mascot svg{width:100%;height:100%}
+.xwb-mem-hero b{display:block;font-size:16px}
+.xwb-mem-hero span{font-size:12px;color:var(--mute)}
+.xwb-mem-plans{display:flex;gap:8px}
+.xwb-mem-plan{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 4px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);cursor:pointer;font:inherit}
+.xwb-mem-plan.on{border-color:var(--gold);background:rgba(245,179,1,.08)}
+.xwb-mem-hot{position:absolute;top:-8px;right:8px;padding:1px 7px;border-radius:999px;background:var(--gold);color:#fff;font-size:10px;font-style:normal;font-weight:800}
+.xwb-mem-price{font-size:19px;font-weight:800}
+.xwb-mem-price small{font-size:11px;color:var(--mute);font-weight:400}
+.xwb-mem-plan>span:last-child{font-size:10.5px;color:var(--mute)}
+.xwb-mem-buy{border:0;border-radius:999px;padding:11px;background:linear-gradient(135deg,#f5b301,#f7931a);color:#fff;font-size:14px;font-weight:800;cursor:pointer}
+.xwb-mem-perk{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.xwb-mem-perkmascot{width:34px;height:32px;flex:none}
+.xwb-mem-perkmascot svg{width:100%;height:100%}
+.xwb-mem-perk b{display:block;font-size:13px}
+.xwb-mem-perk div span{font-size:11.5px;color:var(--mute)}
+.xwb-mem-licrow{display:flex;gap:8px}
+.xwb-mem-licinput{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:12.5px;color:var(--fg);background:var(--bg);outline:none}
+.xwb-mem-licinput:focus{border-color:var(--blue)}
+
+/* 变装状态：悬停探头放大 / 点击回弹 / 施法（学者+主精灵） */
+.xwb-scholar,.xwb-mem-mascot,.xwb-mem-perkmascot,.xwb-set-engmascot,.xwb-pro-mascot{display:inline-flex;transition:transform .2s ease}
+.xwb-scholar:hover,.xwb-mem-perk:hover .xwb-mem-perkmascot,.xwb-set-engine:hover .xwb-set-engmascot,.xwb-probadge:hover .xwb-pro-mascot{transform:translateY(-2px) scale(1.08) rotate(-3deg)}
+.xwb-sprite-inline:active{transform:scale(.94)}
+.xwb-probadge:active .xwb-pro-mascot{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.xwb-scholar,.xwb-mem-mascot,.xwb-mem-perkmascot,.xwb-set-engmascot,.xwb-pro-mascot{transition:none}.xwb-scholar:hover,.xwb-mem-perk:hover .xwb-mem-perkmascot,.xwb-set-engine:hover .xwb-set-engmascot,.xwb-probadge:hover .xwb-pro-mascot{transform:none}}
+.xwb-formula-ttl{display:inline-flex;align-items:center;gap:5px}
+.xwb-formula-badge{padding:1px 7px;border-radius:999px;background:#e8f5fd;color:#1d9bf0;font-size:9.5px;font-weight:800}
+.xwb-formula-ref{border:0;background:transparent;color:#536471;font-size:15px;cursor:pointer;padding:2px 4px}
+.xwb-formula-ref:hover{color:#1d9bf0}
+.xwb-formula-bullets{margin:8px 0 2px;padding-left:16px;color:#0f1419;font-size:11.5px;line-height:1.65}
+.xwb-formula-bullets li{margin:3px 0}
+.xwb-topic-hd2{display:flex;align-items:center;justify-content:space-between}
+.xwb-topic-hint{color:#8296a6;font-size:9.5px;font-weight:600}
+.xwb-topicrow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eff3f4}
+.xwb-topictext{flex:1;min-width:0;font-size:12px;color:#0f1419;line-height:1.5}
+.xwb-formula-avg{padding:7px 2px;color:#8296a6;font-size:10px}

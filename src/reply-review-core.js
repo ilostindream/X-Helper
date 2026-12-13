@@ -111,7 +111,9 @@
     };
   }
 
-  /** 构造批量起草 prompt。persona/voice 由调用方提供，本层只拼串不请求。 */
+  const DEFAULT_REPLY_STYLE = "你是 X 创作者的回复草稿助手。只输出 JSON 数组，不写解释、不加代码块以外文字。判断风险时宁可谨慎：拿不准标 review。\n你正在帮 X 创作者 @创作者handle 巡检尚未回复的评论，请为每条评论批量起草克制、自然的回复草稿，并标注潜在风险。\n\n最高优先级 · 创作者自定义口吻：\n{这里填你的说话风格备注，没有就删掉这段}\n\n请对每条评论完成两件事：\n1. 结合原帖语境与对方评论，用与评论相同的语言起草 1–2 句自然、像真人聊天的回复；不空洞客套、不说教。\n2. 给出 risk 字段：none（正常真人互动）/ bot（疑似 AI 刷评、套话泛赞）/ spam（广告引流、拉群推广）/ review（授权、收益、争议或事实未核实，需本人先看）。风险未知时一律标 review，不要猜 none。\n\n严格只输出一个 ```json ... ``` 代码块内的 JSON 数组，每项格式：\n[{\"id\":\"原样保留id\",\"reply\":\"回复草稿\",\"risk\":\"none|bot|spam|review\",\"riskNote\":\"非 none 时一句简短原因，none 时留空\"}]\n\n待处理评论：\n[1] id=\"xxx\" 作者=@某人\n  原帖：……\n  评论：……";
+
+  /** 构造批量起草 prompt。template 为用户在设置里编辑的回复风格模板（缺省用默认）。 */
   function buildDraftPrompt(o) {
     const opt = o || {};
     const myHandle = normHandle(opt.myHandle) || 'creator';
@@ -122,16 +124,17 @@
       return '[' + (i + 1) + '] id="' + c.id + '" 作者=@' + c.author + parent +
         '\n  评论：' + String(c.translatedText || c.text).replace(/\s+/g, ' ').slice(0, 280);
     }).join('\n\n');
-    return [
-      '你正在帮 X 创作者 @' + myHandle + ' 巡检尚未回复的评论，请为每条评论批量起草克制、自然的回复草稿，并标注潜在风险。',
-      persona ? '最高优先级 · 创作者自定义口吻：\n' + persona : '',
-      '请对每条评论完成两件事：',
-      '1. 结合原帖语境与对方评论，用与评论相同的语言起草 1–2 句自然、像真人聊天的回复；不空洞客套、不说教。',
-      '2. 给出 risk 字段：none（正常真人互动）/ bot（疑似 AI 刷评、套话泛赞）/ spam（广告引流、拉群推广）/ review（授权、收益、争议或事实未核实，需本人先看）。风险未知时一律标 review，不要猜 none。',
-      '严格只输出一个 ```json ... ``` 代码块内的 JSON 数组，每项格式：',
-      '[{"id":"原样保留id","reply":"回复草稿","risk":"none|bot|spam|review","riskNote":"非 none 时一句简短原因，none 时留空"}]',
-      '待处理评论：\n' + itemsBlock,
-    ].filter(Boolean).join('\n\n');
+    let tpl = String(opt.template || '').trim().slice(0, 6000) || DEFAULT_REPLY_STYLE;
+    tpl = tpl.split('@创作者handle').join('@' + myHandle).split('{创作者handle}').join(myHandle);
+    if (tpl.indexOf('{这里填你的说话风格备注') >= 0) {
+      tpl = tpl.replace(/\{这里填你的说话风格备注[^}]*\}/, persona || '');
+      if (!persona) tpl = tpl.replace(/最高优先级 · 创作者自定义口吻：\s*\n?/, '');
+    } else if (persona) {
+      tpl += '\n\n最高优先级 · 创作者自定义口吻：\n' + persona;
+    }
+    const cut = tpl.indexOf('待处理评论：');
+    const head = (cut >= 0 ? tpl.slice(0, cut) : tpl).trim();
+    return head + '\n\n待处理评论：\n' + itemsBlock;
   }
 
   const DRAFT_SYSTEM = '你是 X 创作者的回复草稿助手。只输出 JSON 数组，不写解释、不加代码块以外文字。判断风险时宁可谨慎：拿不准标 review。';
@@ -192,7 +195,7 @@
   }
 
   const api = {
-    RISKS, DECISIONS, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
+    RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
     normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision, canPeek,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, snowflakeMs,
     REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs,

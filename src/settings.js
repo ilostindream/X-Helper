@@ -178,6 +178,11 @@
     aiSpriteFront: true,
     aiSpriteQuotes: true,
     aiSpritePeekFreq: 'normal',
+    aiSpriteReplyStyle: '',   // 小精灵回复风格模板（空=用 reply-review-core 默认模板，设置页可编辑）
+    aiSpriteTweetEntry: true, // 推文旁小精灵快捷入口
+    aiEngineMode: 'custom',   // AI 模型：grok | pro | custom（当前实际生成走自定义 API）
+    wbDisplayMode: 'float',   // 工作台面板显示方式：float 悬浮弹窗 | dock 嵌入右侧栏
+    timezone: 'Asia/Shanghai', // 统计时区（今日实时/发帖时段/每日重置）
     // 调试
     debug: false
   };
@@ -289,6 +294,11 @@
     s.aiSpriteFront = s.aiSpriteFront !== false;
     s.aiSpriteQuotes = s.aiSpriteQuotes !== false;
     s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
+    s.aiSpriteReplyStyle = String(s.aiSpriteReplyStyle || '').slice(0, 6000);
+    s.aiSpriteTweetEntry = s.aiSpriteTweetEntry !== false;
+    s.aiEngineMode = ['grok', 'pro', 'custom'].indexOf(s.aiEngineMode) >= 0 ? s.aiEngineMode : 'custom';
+    s.wbDisplayMode = s.wbDisplayMode === 'dock' ? 'dock' : 'float';
+    s.timezone = /^[A-Za-z_]+\/[A-Za-z_+-]+$/.test(String(s.timezone || '')) || s.timezone === 'UTC' ? String(s.timezone) : 'Asia/Shanghai';
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;
