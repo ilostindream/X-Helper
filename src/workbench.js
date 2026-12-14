@@ -95,6 +95,10 @@
   let wbSetOpen = false, wbSetTab = 'general', wbDraft = null, wbClearArm = false;
   let wbMemberOpen = false, wbPlan = 'annual', wbLicMsg = '';
   let patrolOpen = false, patrolDraft = null, patrolBlacklist = [], patrolPortal = null;
+  const earnHidden = () => !!(settings && settings.earningsHidden);
+  const moneyText = (v) => earnHidden() ? '****' : C.money(v);
+  const EYE_OPEN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+  const EYE_CLOSED = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5c2.4 2.8 5.4 4.2 9 4.2s6.6-1.4 9-4.2"/><path d="M5.5 12.6 4.4 15"/><path d="M9.2 13.9 8.7 16.5"/><path d="M12.8 14.1l.4 2.6"/><path d="M16.4 13.3l1.1 2.4"/><path d="M19.6 11.4l1.7 1.9"/></svg>';
 
   const TWEET_KEYS = ['id', 'id_str', 'text', 'full_text', 'authorHandle', 'authorName', 'avatar',
     'views', 'favorite_count', 'retweet_count', 'reply_count', 'bookmark_count', 'createdAt', 'url'];
@@ -145,15 +149,15 @@
         '<div class="xwb-idmeta"><b id="xwbName">…</b>' +
         '<span class="xwb-nameline" id="xwbVbadge" title="' + t('认证账号') + '" aria-label="' + t('认证账号') + '" hidden>' + IC.verified + '<span>' + t('认证账号') + '</span></span></div></div>' +
         '<div class="xwb-tools">' +
-          '<button type="button" class="xwb-ico share" id="xwbShare" title="' + t('复制工作台摘要') + '" aria-label="' + t('复制工作台摘要') + '">' + IC.share + '</button>' +
-          '<button type="button" class="xwb-ico xwb-reply-btn" id="xwbReply" data-xwb-tip="1" title="' + t('评论区巡检 · 批量起草回复') + '" aria-label="' + t('评论区巡检 · 批量起草回复') + '">' + IC.reply +
+          '<button type="button" class="xwb-ico share" id="xwbShare" data-xwb-tip="icon" aria-label="' + t('复制工作台摘要') + '">' + IC.share + '<span class="xwb-tip-src" hidden>' + t('复制工作台摘要') + '</span></button>' +
+          '<button type="button" class="xwb-ico xwb-reply-btn" id="xwbReply" data-xwb-tip="icon" aria-label="' + t('评论区巡检 · 批量起草回复') + '">' + IC.reply +
           '<i class="xwb-reply-dot" hidden aria-hidden="true"></i>' +
           '<span class="xwb-tip-src" hidden>' + t('评论区巡检 · 批量起草回复') + '</span></button>' +
-          '<button type="button" class="xwb-ico" id="xwbRefresh" title="' + t('刷新数据') + '" aria-label="' + t('刷新数据') + '">' + IC.refresh + '</button>' +
-          '<span class="xwb-probadge" id="xwbPro" title="Pro" role="button" tabindex="0"><span class="xwb-pro-mascot" aria-hidden="true">' + Sprite.PRO_MASCOT_SVG + '</span>Pro</span>' +
-          '<button type="button" class="xwb-ico" id="xwbSetup" title="' + t('设置') + '" aria-label="' + t('设置') + '">' + IC.setup + '</button>' +
-          '<button type="button" class="xwb-ico" id="xwbScribe" title="' + t('打开 AI 小精灵') + '" aria-label="' + t('打开 AI 小精灵') + '">✦</button>' +
-          '<button type="button" class="xwb-ico" id="xwbCollapse" title="' + t('收起') + '" aria-label="' + t('收起') + '">' + IC.collapse + '</button>' +
+          '<button type="button" class="xwb-ico" id="xwbRefresh" data-xwb-tip="icon" aria-label="' + t('刷新数据') + '">' + IC.refresh + '<span class="xwb-tip-src" hidden>' + t('刷新数据') + '</span></button>' +
+          '<span class="xwb-probadge" id="xwbPro" data-xwb-tip="icon" role="button" tabindex="0" aria-label="Pro"><span class="xwb-pro-mascot" aria-hidden="true">' + Sprite.PRO_MASCOT_SVG + '</span>Pro<span class="xwb-tip-src" hidden>Pro</span></span>' +
+          '<button type="button" class="xwb-ico" id="xwbSetup" data-xwb-tip="icon" aria-label="' + t('设置') + '">' + IC.setup + '<span class="xwb-tip-src" hidden>' + t('设置') + '</span></button>' +
+          '<button type="button" class="xwb-ico" id="xwbScribe" data-xwb-tip="icon" aria-label="' + t('打开 AI 小精灵') + '">✦<span class="xwb-tip-src" hidden>' + t('打开 AI 小精灵') + '</span></button>' +
+          '<button type="button" class="xwb-ico" id="xwbCollapse" data-xwb-tip="icon" aria-label="' + t('收起') + '">' + IC.collapse + '<span class="xwb-tip-src" hidden>' + t('收起') + '</span></button>' +
         '</div>' +
       '</div>' +
       '<div class="xwb-acct-bar" id="xwbAcctBar"><span class="xwb-acct-stat"><b id="xwbFollowers">—</b> ' + t('粉丝') + '</span>' +
@@ -336,6 +340,7 @@
       else if (a === 'draft') openDraft(v, act);
       else if (a === 'sprite') openSprite(act);
       else if (a === 'bubble') openBubble(act);
+      else if (a === 'earn-eye') { settings = Object.assign({}, settings, { earningsHidden: !earnHidden() }); saveSettings(); render(); }
       else if (a === 'hit-kind') { hitKind = v; render(); }
       else if (a === 'hit-days') { hitDays = C.num(v) || 7; render(); }
       else if (a === 'hit-sort') { hitSort = v; render(); }
@@ -352,7 +357,13 @@
       else if (a === 'set-save') savePanelSettings();
       else if (a === 'patrol-more') openPatrolSettings();
       else if (a === 'set-clear') clearPanelData();
-      else if (a === 'set-full') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
+      else if (a === 'set-full') {
+        // 内容脚本没有 chrome.runtime.openOptionsPage（直调抛错被吞=点了没反应），
+        // 必须经后台 xam_open_options 打开 options 页（与 content.js 设置按钮同路）
+        try {
+          chrome.runtime.sendMessage({ type: 'xam_open_options' }, () => void chrome.runtime.lastError);
+        } catch (e) {}
+      }
       else if (a === 'mem-back') { wbMemberOpen = false; wbLicMsg = ''; render(); }
       else if (a === 'mem-plan') { wbPlan = v; render(); }
       else if (a === 'mem-buy') { try { window.open('https://xhelper.yoxp.com/pricing', '_blank', 'noopener'); } catch (e) {} }
@@ -2082,11 +2093,13 @@
 
   // 金额/单次曝光格式化（口径取参考扩展：整数不带小数、单次曝光按量级自适应）
   const tipMoney = (v, d) => {
+    if (typeof earnHidden === 'function' && earnHidden()) return '****';
     if (v == null || !Number.isFinite(Number(v))) return '—';
     const dd = d == null ? 2 : d;
     return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: dd, maximumFractionDigits: dd });
   };
   const tipUnitMoney = (v) => {
+    if (typeof earnHidden === 'function' && earnHidden()) return '****';
     if (v == null || !Number.isFinite(Number(v)) || Number(v) <= 0) return '—';
     const n = Number(v);
     if (n < 0.00005) return '<$0.0001';
@@ -2226,7 +2239,7 @@
               : '') + '</i>'
           : '<i style="height:' + pct + '%"></i>';
         // 参考逻辑：预估柱金额显示整期预估 est.mid（蓝字），已赚只在图例/柱内显示。
-        const val = C.money(amt);
+        const val = moneyText(amt);
         const tipHtml = p.kind === 'estimate' ? renderNextPayoutTip() : renderPayoutTip(p);
         return '<div class="xwb-barcol' + estCls + '" data-xwb-tip="payout" tabindex="0" role="button">' +
           '<span class="xwb-tip-src" hidden>' + tipHtml + '</span>' +
@@ -2235,7 +2248,7 @@
           '<span class="xwb-bardate">' + esc(String(p.date || '').slice(5).replace('-', '.')) + '</span></div>';
       }).join('') + '</div>' +
         '<div class="xwb-barlegend"><span><i class="paid"></i>' + t('已发放') + '</span>' +
-        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('已赚') + ' <b class="xwb-lg-val">' + C.money(cyc.soFar) + '</b></span>' : '') +
+        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('已赚') + ' <b class="xwb-lg-val">' + moneyText(cyc.soFar) + '</b></span>' : '') +
         (est ? '<span><i class="est"></i>' + t('整期预估') +
           '<button type="button" class="xwb-qbtn" data-xwb-tip="est" aria-label="' + t('估算依据') + '">?' +
           '<span class="xwb-tip-src" hidden>' + renderEstInfo() + '</span></button></span>' : '') +
@@ -2257,7 +2270,8 @@
     const toLabel = series.length ? String(series[series.length - 1].key).slice(5).replace(/-/g, '.') : '';
 
     return '' +
-      '<div class="xwb-money"><b>' + C.money(e.total) + '<span class="xwb-money-cap">' + t('累计收益') + '</span></b>' +
+      '<div class="xwb-money"><b>' + moneyText(e.total) + '<span class="xwb-money-cap">' + t('累计收益') + '</span>' +
+        '<button type="button" class="xwb-eye" data-act="earn-eye" aria-pressed="' + earnHidden() + '" aria-label="' + t(earnHidden() ? '显示收益' : '隐藏收益') + '">' + (earnHidden() ? EYE_CLOSED : EYE_OPEN) + '</button></b>' +
         '<span class="xwb-money-actions"><span class="xwb-sprite-wrap">' +
         '<button type="button" class="xwb-scribe-hover" data-act="sprite" aria-label="' + t('帮我写稿') + '">+ ' + t('帮我写稿') + '</button>' +
         '<button type="button" class="xwb-scribe-bubble" id="xwbBubble" data-act="bubble" hidden aria-label="' + t('打开 AI 小精灵') + '"><span class="xwb-scribe-bubble-txt">' + t('替我写') + '</span><span class="xwb-bubble-spark" hidden>✦</span></button>' +
@@ -2623,6 +2637,7 @@
     layer.innerHTML = src.innerHTML;
     layer.classList.remove('show');
     layer.classList.toggle('wide', ['est', 'est-full', 'share-day', 'live-today', 'payout', 'expo'].indexOf(host.getAttribute('data-xwb-tip')) >= 0);
+    layer.classList.toggle('narrow', host.getAttribute('data-xwb-tip') === 'icon');
     // 先显示再量尺寸，保证 offsetWidth 有效
     layer.style.visibility = 'hidden';
     layer.classList.add('show');

@@ -26,6 +26,7 @@
   let replied = new Set();
   let scanTimer = null;
   let scanning = false;
+  let summoning = false;
   let currentItems = [];
   let reviewSending = false;
   let reviewStopRequested = false;
@@ -101,7 +102,7 @@
   function fetchMentions() {
     return new Promise((resolve) => {
       const reqId = ++rvSeq;
-      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: t('抓取超时，请重试') }); }, 14000);
+      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: 'timeout' }); }, 45000);
       rvWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ok: false }); });
       rvPost({ type: 'mentions', reqId });
     });
@@ -123,6 +124,23 @@
       for (const k in node) { if (k !== 'user' && k !== 'entities') visit(node[k]); }
     };
     visit(json);
+    // /i/api/2/notifications/mentions.json 实际返回 globalObjects{tweets,users}：
+    // tweet 只有 user_id_str、作者在 users 表里，旧解析只认 node.user 对象会全丢。
+    const go = json && json.globalObjects;
+    if (go && go.tweets && typeof go.tweets === 'object') {
+      const users = (go.users && typeof go.users === 'object') ? go.users : {};
+      for (const tid of Object.keys(go.tweets)) {
+        const tw = go.tweets[tid];
+        if (!tw || typeof tw !== 'object') continue;
+        const u = users[String(tw.user_id_str || tw.user_id || '')] || {};
+        byId.set(String(tw.id_str || tid), Object.assign({}, tw, {
+          id_str: String(tw.id_str || tid),
+          text: tw.full_text || tw.text || '',
+          user: { screen_name: u.screen_name || '', name: u.name || '',
+            profile_image_url_https: u.profile_image_url_https || u.profile_image_url || '' },
+        }));
+      }
+    }
     const myLow = low(selfHandle);
     for (const tw of byId.values()) {
       const author = low(tw.user && (tw.user.screen_name || tw.user.screenName));
@@ -145,19 +163,33 @@
     return out;
   }
 
+  function scanErrorText(code) {
+    const c = String(code || '');
+    if (c === 'timeout' || /abort/i.test(c)) return t('扫描超时，X 响应太慢，请稍后重新扫描');
+    if (/^http_429/.test(c)) return t('X 暂时限流，请过几分钟再扫描');
+    if (/^http_/.test(c)) return t('X 返回异常，暂时扫描不到，请稍后重新扫描');
+    if (c && !/^[a-z_]+$/i.test(c)) return c;
+    return t('巡检失败，请重试');
+  }
+
   async function scanMentions() {
-    const res = await fetchMentions();
-    if (!res || !res.ok || !res.body) {
-      showScanResult({ error: (res && res.error) || t('巡检失败，请重试') });
-      return;
-    }
-    const parsed = parseMentionsJson(res.body);
-    await scan(true, parsed);
+    try {
+      const res = await fetchMentions();
+      if (!res || !res.ok || !res.body) {
+        // 抓取失败时回退到页面已捕获的候选，明明有未回复评论不该直接报失败。
+        if (candidates.size) { await scan(true, Array.from(candidates.values())); return; }
+        showScanResult({ error: scanErrorText(res && res.error) });
+        return;
+      }
+      const parsed = parseMentionsJson(res.body);
+      await scan(true, parsed.concat(Array.from(candidates.values())));
+    } finally { summoning = false; }
   }
 
   /** 工作台召唤：显示扫描中舞台 → 只读抓取 mentions → 三段式结果。全程不跳页。 */
   function startSummonScan() {
-    if (scanning) { showToast(t('正在巡检，请稍候')); return; }
+    if (scanning || summoning) { showToast(t('正在巡检，请稍候')); return; }
+    summoning = true;
     showScanScanning(0);
     scanMentions();
   }
@@ -261,7 +293,7 @@
       handledIds: state.handledIds.concat(Array.from(replied)),
     });
     if (!col.candidates.length) {
-      if (external) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist });
+      if (external) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
       return;
     }
     scanning = true;
@@ -393,7 +425,10 @@
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-result-body">' +
       (empty
-        ? '<p>' + t('当前时间窗内暂无未回复的新评论。') + '</p>'
+        ? '<p>' + t('当前时间窗内暂无未回复的新评论。') +
+          (opt.filteredWindow > 0 ? '<br>' + t('有 ') + opt.filteredWindow + t(' 条在时间窗外，可在巡检设置里扩大未回复时间范围。') : '') +
+          (opt.filteredHandled > 0 ? '<br>' + t('另有 ') + opt.filteredHandled + t(' 条已回复或已处理，已自动跳过。') : '') +
+          (opt.filteredBlacklist > 0 ? '<br>' + t('另有 ') + opt.filteredBlacklist + t(' 条黑名单留言已过滤。') : '') + '</p>'
         : '<p class="xam-rv-err">' + esc(opt.error || t('巡检失败，请重试')) + '</p>') +
       '<button type="button" class="xam-rv-primary" data-rv="rescan">' + t('重新扫描') + '</button>' +
       '</div>' +
@@ -664,6 +699,7 @@
   function friendlyAIError(err) {
     const msg = String(err && err.message || err || '');
     if (/extension context invalidated|context invalidated/i.test(msg)) return t('扩展已更新，请刷新页面后重试。');
+    if (/abort/i.test(msg)) return t('请求超时，请稍后重新扫描');
     return msg || t('AI 起草失败');
   }
 

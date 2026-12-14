@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+let pass=0,fail=0;const ok=(c,n)=>{if(c){pass++;console.log('✓ '+n);}else{fail++;console.log('✗ '+n);}};
+const wb=read('src/workbench.js'),css=read('src/workbench.css'),st=read('src/settings.js'),i18n=read('src/i18n-core.js');
+ok(st.includes('earningsHidden: false')&&st.includes('s.earningsHidden = s.earningsHidden === true'),'设置默认值与归一化');
+ok(wb.includes('data-act="earn-eye"')&&wb.includes('EYE_OPEN')&&wb.includes('EYE_CLOSED'),'小眼睛按钮与睁眼/闭眼图标');
+ok(wb.includes('aria-pressed=')&&wb.includes("t(earnHidden() ? '显示收益' : '隐藏收益')"),'aria-pressed与三语aria-label');
+ok(wb.includes("const moneyText = (v) => earnHidden() ? '****' : C.money(v)"),'金额遮罩****');
+ok(wb.includes('moneyText(e.total)')&&wb.includes('const val = moneyText(amt)')&&wb.includes('moneyText(cyc.soFar)'),'覆盖累计收益/分期柱金额/已赚图例');
+ok(wb.includes("earnHidden()) return '****'"),'悬浮明细金额同步遮罩');
+ok(wb.includes("a === 'earn-eye'")&&wb.includes('earningsHidden: !earnHidden()')&&wb.includes('saveSettings(); render();'),'点击切换并持久化');
+ok(css.includes('.xwb-eye{')&&css.includes('color:var(--mute)')&&css.includes('.xwb-eye:hover{color:var(--fg)'),'眼睛深色适配（变量色）');
+for(const s of ['显示收益','隐藏收益']) ok(i18n.split('"'+s+'"').length>=3,'三语词条 '+s);
+console.log(pass+' passed, '+fail+' failed');process.exit(fail?1:0);

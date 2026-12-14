@@ -17,7 +17,7 @@ ok('版本号格式正确（动态读 manifest）', () => {
 });
 
 ok('预估柱金额显示整期预估（amt），不再显示 soFar', () => {
-  const at = js.indexOf('const val = C.money(amt);');
+  const at = js.indexOf('const val = moneyText(amt);');
   assert.ok(at > 0, '金额用 amt');
   assert.ok(!/const val = [^\n]*soFar/.test(js), '不得再用 soFar 当柱顶金额');
 });

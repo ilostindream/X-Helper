@@ -2149,22 +2149,31 @@
       '&include_ext_verified_type=1&include_ext_profile_image_shape=1&skip_status=1&cards_platform=Web-12' +
       '&include_cards=1&include_ext_alt_text=true&include_ext_limited_action_results=true' +
       '&include_quote_count=true&include_reply_count=1&tweet_mode=extended&include_ext_views=true&count=40';
-    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 12000);
-    try {
-      const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
-      let rateRemaining = null, rateReset = null;
+    // X mentions 偶发慢响应/连接被重置：单次 20s 超时，abort/网络错误自动重试一次，
+    // 只回传错误码给隔离世界做三语人话提示，绝不把原始 AbortError 文案抛给用户。
+    let lastErr = 'network';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 20000);
       try {
-        const r = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
-        if (Number.isFinite(r)) rateRemaining = r;
-        const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
-        if (Number.isFinite(rr)) rateReset = rr;
-      } catch (e) {}
-      const text = res && res.ok ? await res.text() : '';
-      done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0, body: text, rateRemaining, rateReset });
-    } catch (e) {
-      done({ ok: false, status: 0, error: String((e && e.message) || e) });
-    } finally { clearTimeout(timer); }
+        const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+        let rateRemaining = null, rateReset = null;
+        try {
+          const r = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
+          if (Number.isFinite(r)) rateRemaining = r;
+          const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
+          if (Number.isFinite(rr)) rateReset = rr;
+        } catch (e) {}
+        const text = res && res.ok ? await res.text() : '';
+        done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0, body: text, rateRemaining, rateReset,
+          error: res && res.ok ? '' : 'http_' + (res && res.status || 0) });
+        return;
+      } catch (e) {
+        lastErr = (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network';
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+      } finally { clearTimeout(timer); }
+    }
+    done({ ok: false, status: 0, error: lastErr });
   }
   /* v1.9.201 写作分身：按 handle 拉取对标账号近期推文，用本页自己发出的 UserTweets
    * 查询模板原样重放（只换 screen_name / count），登录态 headers 复用 mutHeaders()。

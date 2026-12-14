@@ -83,7 +83,7 @@ ok('抓取与关系手帐写通道隔离：inject 侧独立监听', () => {
 ok('mentions 只用只读 GET REST 端点', () => {
   const at = inj.indexOf('async function rvFetchMentions');
   assert.ok(at > 0);
-  const seg = inj.slice(at, at + 1200);
+  const seg = inj.slice(at, at + 2600);
   assert.ok(seg.includes('/i/api/2/notifications/mentions.json'), 'REST mentions 端点');
   assert.ok(/credentials:\s*'include'/.test(seg) || seg.includes('mutHeaders()'), '复用登录态 headers');
   assert.ok(!seg.includes("method: 'POST'"), '不得发写操作');
@@ -97,8 +97,8 @@ ok('解析 mentions：只留 @我 / 回复我的评论，跳过自己', () => {
 });
 
 ok('抓取超时兜底', () => {
-  assert.ok(rv.includes("t('抓取超时，请重试')"));
-  assert.ok(rv.includes('14000'), '14 秒超时');
+  assert.ok(rv.includes("error: 'timeout'"));
+  assert.ok(rv.includes('45000'), '45 秒等待（含重试）');
 });
 
 ok('草稿仍由用户确认，不自动发送', () => {

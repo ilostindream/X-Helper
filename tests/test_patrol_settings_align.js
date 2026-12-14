@@ -35,6 +35,21 @@ ok(rr.includes('loadVoicePersona') && rr.includes('replyReviewVoiceHandle') && r
 ok(rr.includes('windowHours: settings.replyReviewWindowHours') && rr.includes('maxBatch: settings.replyReviewBatchLimit'), '时间窗/批量真实生效');
 ok(rr.includes('blacklist: state.blacklist'), '黑名单真实过滤');
 
+// 对齐原扩展：原宽度/间距、等宽分段文字居中、chips 单行横滑
+ok(/\.xwb-patrol-modal\{width:560px/.test(css), '弹窗恢复原宽度560');
+ok(/\.xwb-patrol-segs\{display:flex;/.test(css) && !/\.xwb-patrol-segs\{[^}]*inline-flex/.test(css), '分段轨道恢复整行');
+ok(/\.xwb-patrol-seg\{flex:1[^}]*padding:8px 12px[^}]*text-align:center/.test(css), '分段等宽、文字居中（含选中蓝框）');
+ok(/\.xwb-patrol-voices\{display:flex;flex-wrap:nowrap[^}]*overflow-x:auto/.test(css) && /\.xwb-patrol-voice\{flex:none/.test(css), '分身 chips 单行横滑');
+ok(/\.xwb-patrol-voice\{[^}]*border:1\.5px solid var\(--line\)/.test(css) && /\.xwb-patrol-voice img,\.xwb-patrol-voice i\{width:26px;height:26px/.test(css), '分身 chips 恢复原规格');
+ok(/\.xwb-patrol-blbox\{[^}]*margin-top:8px[^}]*border-radius:14px[^}]*padding:14px 16px/.test(css) && /\.xwb-patrol-blrow input\{[^}]*height:40px/.test(css), '黑名单区恢复原间距');
+ok(/\.xwb-patrol-modal footer\{[^}]*padding:14px 24px 18px/.test(css) && /\.xwb-patrol-done\{[^}]*padding:10px 34px/.test(css), '底部恢复原排版');
+ok(css.includes('@media (prefers-color-scheme:dark){.xwb-patrol-modal{--bg:#16181c') && css.includes('--soft:#202327'), '深色适配变量');
+ok(css.includes('.xwb-patrol-modal button:focus-visible'), '键盘焦点可见');
+const toolsRow = wb.slice(wb.indexOf('xwb-tools'), wb.indexOf('xwb-acct-bar'));
+ok(!toolsRow.includes(' title='), '顶部同排图标无原生title白底提示');
+for (const id of ['xwbShare','xwbReply','xwbRefresh','xwbPro','xwbSetup','xwbScribe','xwbCollapse'])
+  ok(new RegExp('id="' + id + '" data-xwb-tip="icon"').test(toolsRow), '顶部图标黑底自定义tooltip ' + id);
+ok((toolsRow.match(/xwb-tip-src/g) || []).length >= 7 && css.includes('.xwb-tip-layer.narrow'), '顶部图标tooltip文案源与窄版黑底样式');
 // 三语
 for (const s of ['评论区巡检设置', '低打扰（每日最多 1 批）', '免回复黑名单', '立即巡检']) {
   ok(i18n.split('"' + s + '"').length >= 3, '三语词条 ' + s);

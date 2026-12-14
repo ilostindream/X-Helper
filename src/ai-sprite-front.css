@@ -20,7 +20,7 @@
 .xf-root.is-casting .xf-mascot{animation:xf-cast-body .7s ease-in-out infinite}
 
 .xf-hidden .xf-portrait{visibility:hidden}
-.xf-quote{position:absolute;right:88px;top:-44px;max-width:210px;padding:7px 11px;border:1px solid rgba(59,130,246,.36);border-radius:14px 14px 4px 14px;background:#eff6ff;color:#1d4ed8;font-size:12px;line-height:1.45;box-shadow:0 10px 22px rgba(37,99,235,.16);animation:xf-quote-in .25s ease;z-index:4}
+.xf-quote{position:absolute;right:88px;top:-44px;max-width:168px;padding:5px 8px;border:1px solid rgba(59,130,246,.36);border-radius:12px 12px 4px 12px;background:#eff6ff;color:#1d4ed8;font-size:11px;line-height:1.35;box-shadow:0 10px 22px rgba(37,99,235,.16);animation:xf-quote-in .25s ease;z-index:4}
 .xf-quote[hidden]{display:none}
 .xf-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:2px 0 3px}
 .xf-kicker{display:block;margin-bottom:3px;color:var(--xf-blue);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}

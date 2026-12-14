@@ -176,6 +176,7 @@
     replyReviewDailyLimit: 4,
     replyReviewFreq: 'normal', // 巡检提醒频率：normal 正常 | low 低打扰（每日最多 1 批）
     replyReviewVoiceHandle: '', // 回复风格分身 handle（空=我的风格）
+    earningsHidden: false, // 收益金额隐藏（小眼睛切换，持久化）
     // AI 小精灵前台常驻与主动搭话（v1.9.172）
     aiSpriteFront: true,
     aiSpriteQuotes: true,
@@ -296,6 +297,7 @@
     s.replyReviewIntervalMinutes = [15, 30, 60, 120, 240, 360].indexOf(Number(s.replyReviewIntervalMinutes)) >= 0 ? Number(s.replyReviewIntervalMinutes) : 60;
     s.replyReviewDailyLimit = [1, 2, 4, 6, 12].indexOf(Number(s.replyReviewDailyLimit)) >= 0 ? Number(s.replyReviewDailyLimit) : 4;
     s.replyReviewFreq = s.replyReviewFreq === 'low' ? 'low' : 'normal';
+    s.earningsHidden = s.earningsHidden === true;
     s.replyReviewVoiceHandle = String(s.replyReviewVoiceHandle || '').replace(/^@+/, '').trim().toLowerCase().slice(0, 15);
     if (!/^[a-z0-9_]{0,15}$/.test(s.replyReviewVoiceHandle)) s.replyReviewVoiceHandle = '';
     s.aiSpriteFront = s.aiSpriteFront !== false;
