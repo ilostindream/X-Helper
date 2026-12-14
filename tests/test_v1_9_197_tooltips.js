@@ -94,7 +94,7 @@ ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => 
   const out = tips.renderNextPayoutTip();
   assert.ok(out.includes('12.22 下次发放 · 预估'));
   assert.ok(out.includes('整期预估') && out.includes('~$100'));
-  assert.ok(out.includes('目前已赚') && out.includes('~$40'));
+  assert.ok(out.includes('当前估算') && out.includes('~$40'));
   assert.ok(out.includes('$80 ～ $130'));
   assert.ok(out.includes('12.02 ～ 12.15'));
   assert.ok(out.includes('123456') && out.includes('预计整期曝光'));

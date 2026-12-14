@@ -2085,7 +2085,7 @@
       '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>2</em>' + t('本期蓝V曝光') + '（' + spanStr(cyc.from, cyc.toDisplay) + '，' + t('周二截止') + '）</div>' + step2 + '</div>' +
       '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>3</em>' + t('相乘得出预估') + '</div>' +
       '<div class="xwb-calc-r sum"><span>' + C.count(usedImpV, lang()) + ' × ' + perK + ' ÷ 1000</span><b>≈ ' + tipMoney(est.mid, 0) + '</b></div>' +
-      (cyc.projected && Number.isFinite(cyc.soFar) ? '<div class="xwb-calc-r"><span>' + t('其中目前已赚') + '</span><b>≈ ' + tipMoney(cyc.soFar, 0) + '</b></div>' : '') +
+      (cyc.projected && Number.isFinite(cyc.soFar) ? '<div class="xwb-calc-r"><span>' + t('其中当前估算') + '</span><b>≈ ' + tipMoney(cyc.soFar, 0) + '</b></div>' : '') +
       (n > 1 ? '<div class="xwb-calc-r"><span>' + t('按各期单价最低/最高算的区间') + '</span><b>' + lo + ' ～ ' + hi + '</b></div>' : '') +
       '</div>' +
       '<div class="xwb-tip-tn">' + t('每期只算发放日前那个周二截止的 14 天蓝V曝光；X 的数据通常晚 1–2 天更新。估算仅供参考，以 X 实际发放为准。') + '</div>';
@@ -2155,7 +2155,7 @@
     const to = cyc.toDisplay ? String(cyc.toDisplay).slice(5).replace(/-/g, '.') : '';
     const rows = [
       [hasEarned ? t('整期预估') : t('预估'), '~' + tipMoney(est.mid, 0), true],
-      hasEarned && [t('目前已赚'), '~' + tipMoney(cyc.soFar, 0), true],
+      hasEarned && [t('当前估算'), '~' + tipMoney(cyc.soFar, 0), true],
       [t('区间'), Number.isFinite(est.lo) && Number.isFinite(est.hi) ? tipMoney(est.lo, 0) + ' ～ ' + tipMoney(est.hi, 0) : '—'],
       from && [t('对应曝光期'), from + (to && to !== from ? ' ～ ' + to : '')],
       [t('本期蓝V曝光'), cnt(cyc.impV)],
@@ -2231,14 +2231,14 @@
         const amt = C.num(p.amount);
         const pct = Math.max(6, Math.round(amt / max * 100));
         const estCls = p.kind === 'estimate' ? ' is-est' : '';
-        // 对齐参考：预估柱＝浅蓝整期虚线框 + 底部实心蓝「已赚」叠加段；已发放柱＝实心灰。
+        // 对齐参考：预估柱＝浅蓝整期虚线框 + 底部实心蓝「当前估算」叠加段；已发放柱＝柔和蓝灰。
         const fill = p.kind === 'estimate'
           ? '<i class="xwb-bar-full" style="height:' + pct + '%">' +
             (p.soFar != null && p.soFarRatio > 0
               ? '<i class="xwb-bar-earned" style="height:' + Math.max(4, Math.min(100, Math.round(p.soFarRatio * 100))) + '%"></i>'
               : '') + '</i>'
           : '<i style="height:' + pct + '%"></i>';
-        // 参考逻辑：预估柱金额显示整期预估 est.mid（蓝字），已赚只在图例/柱内显示。
+        // 参考逻辑：预估柱金额显示整期预估 est.mid（蓝字），当前估算只在图例/柱内显示。
         const val = moneyText(amt);
         const tipHtml = p.kind === 'estimate' ? renderNextPayoutTip() : renderPayoutTip(p);
         return '<div class="xwb-barcol' + estCls + '" data-xwb-tip="payout" tabindex="0" role="button">' +
@@ -2247,11 +2247,14 @@
           '<div class="xwb-bartrack">' + fill + '</div>' +
           '<span class="xwb-bardate">' + esc(String(p.date || '').slice(5).replace('-', '.')) + '</span></div>';
       }).join('') + '</div>' +
-        '<div class="xwb-barlegend"><span><i class="paid"></i>' + t('已发放') + '</span>' +
-        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('已赚') + ' <b class="xwb-lg-val">' + moneyText(cyc.soFar) + '</b></span>' : '') +
+        // 图例顺序与柱子左右对应：最左预估柱（整期虚线框、其中当前估算实心段）→ 右侧已发放历史柱，
+        // 眼睛从柱子扫到图例不用反着找；整期在前、当前在后也符合「总量→其中已累计」的包含关系。
+        '<div class="xwb-barlegend">' +
         (est ? '<span><i class="est"></i>' + t('整期预估') +
           '<button type="button" class="xwb-qbtn" data-xwb-tip="est" aria-label="' + t('估算依据') + '">?' +
           '<span class="xwb-tip-src" hidden>' + renderEstInfo() + '</span></button></span>' : '') +
+        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('当前估算') + ' <b class="xwb-lg-val">' + moneyText(cyc.soFar) + '</b></span>' : '') +
+        '<span><i class="paid"></i>' + t('已发放') + '</span>' +
         '</div>';
     }
 

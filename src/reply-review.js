@@ -35,6 +35,8 @@
   let reviewNoticeKind = '';
   let muteMenuOpen = false;
   let filteredBlacklistCount = 0;
+  let lastReplySentAt = 0; // 单条连发也走随机间隔，防机器人识别
+  let nextReplyDelayMs = 0;
   // 待审查草稿数变化 → 通知工作台巡检按钮显示/隐藏小蓝点（零额外请求）
   function notifyPending() {
     try {
@@ -506,13 +508,13 @@
     const showDraft = dec === 'reply' || c.sendStatus === 'sent';
     const draftArea = !showDraft ? '' : c.busy
       ? '<div class="rg-draft-wrap"><div class="rg-draft-casting"><span class="rg-cast-spin"></span><span>' + t('小精灵重写中…') + '</span></div></div>'
-      : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button></div>';
+      : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-i="' + i + '" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button></div>';
     return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + '" data-rg-card="' + esc(c.id) + '">' +
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml + '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle) + '</b><span>@' + esc(c.authorHandle) + (timeStr ? ' · ' + esc(timeStr) : '') + '</span></div></div>' +
       '<div class="rg-top-right">' + (c.url ? '<a class="rg-ext" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
       draftArea + '<div class="rg-card-foot"><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
-      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + '>✓ ' + t('回复') + '</button>' +
+      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + ' title="' + t('点击发送这一条回复') + '">✓ ' + (dec === 'reply' ? t('发送此条') : t('回复')) + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'skip' ? ' on is-skip' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="skip"' + (disabled ? ' disabled' : '') + '>' + t('跳过') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' + sendBadge + reasonBar + '</div></div>';
   }
@@ -582,7 +584,10 @@
       const item = items[i];
       if (!item || item.sendStatus === 'sent' || item.reviewApplied) return;
       if (act === 'decide') {
-        item.decision = b.getAttribute('data-v'); item.sendStatus = ''; item.sendError = ''; renderModal(); return;
+        const v = b.getAttribute('data-v');
+        // 已选中「回复」时再点 = 人工确认发送这一条（此前只是重复选中，看起来像按钮失效）
+        if (v === 'reply' && item.decision === 'reply') { await sendSingle(item); return; }
+        item.decision = v; item.sendStatus = ''; item.sendError = ''; renderModal(); return;
       }
       if (act === 'reason') { item.blacklistReason = b.getAttribute('data-v'); renderModal(); return; }
       if (act === 'regen') {
@@ -613,6 +618,40 @@
     });
   }
 
+  async function sendSingle(item) {
+    if (reviewSending || !item || item.sendStatus === 'sent' || item.reviewApplied) return;
+    const text = String(item.draft || '').trim();
+    if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); return; }
+    reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = ''; reviewNoticeKind = '';
+    try {
+      // 连发间隔：上一条发出后随机 8–25 秒内再点，先等满间隔（可停止取消）
+      const waitMs = lastReplySentAt ? lastReplySentAt + nextReplyDelayMs - Date.now() : 0;
+      if (waitMs > 0) {
+        reviewNotice = t('已发送，随机间隔约') + ' ' + Math.ceil(waitMs / 1000) + ' ' + t('秒后继续，可随时停止');
+        renderModal();
+        const until = Date.now() + waitMs;
+        while (!reviewStopRequested && Date.now() < until) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(250, until - Date.now())));
+        }
+        if (reviewStopRequested) { reviewNotice = t('已停止发送'); return; }
+      }
+      item.sendStatus = 'sending'; item.sendError = ''; reviewNotice = ''; renderModal();
+      const ok = await inlineSend(item);
+      item.sendStatus = ok ? 'sent' : 'error';
+      item.sendError = ok ? '' : t('发送失败');
+      if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
+      else {
+        item.replyText = text; replied.add(String(item.id));
+        state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
+        lastReplySentAt = Date.now();
+        nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 12000;
+        reviewNotice = t('已发送这一条回复');
+      }
+    } finally {
+      reviewSending = false; renderModal();
+    }
+  }
+
   async function sendBatch() {
     if (reviewSending) return;
     reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = '';
@@ -630,7 +669,7 @@
           item.sendError = ok ? '' : t('发送失败');
           if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
           else {
-            item.replyText = text; replied.add(String(item.id));
+            item.replyText = text; replied.add(String(item.id)); lastReplySentAt = Date.now(); nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 12000;
             state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
           }
           renderModal();

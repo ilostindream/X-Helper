@@ -58,7 +58,7 @@ ok('Step3 相乘 + 已赚 + 区间', () => {
   const at = wb.indexOf('function renderEstInfo');
   const seg = wb.slice(at, at + 5200);
   assert.ok(seg.includes('÷ 1000') && seg.includes('≈ '), '相乘结果');
-  assert.ok(seg.includes('其中目前已赚'), '已赚行');
+  assert.ok(seg.includes('其中当前估算'), '已赚行');
   assert.ok(seg.includes('按各期单价最低/最高算的区间'), '区间行');
 });
 
@@ -82,7 +82,7 @@ ok('新文案三语齐全（EN/JA 词条数一致）', () => {
   vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
   const keys = ['下次收益是怎么估出来的', '周二截止', '本期蓝V曝光', '每千次',
-    '算单价：最近', '相乘得出预估', '其中目前已赚', '按各期单价最低/最高算的区间',
+    '算单价：最近', '相乘得出预估', '其中当前估算', '按各期单价最低/最高算的区间',
     '预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000'];
   assert.strictEqual(Object.keys(ctx.EN).length, Object.keys(ctx.JA).length, '词条数一致');
   for (const k of keys) {

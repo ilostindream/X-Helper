@@ -107,7 +107,7 @@
 .xwb-barcol{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
 .xwb-barval{font-size:12px;font-weight:700;color:#0f1419;margin-bottom:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .xwb-bartrack{width:100%;max-width:48px;flex:1;display:flex;align-items:flex-end;background:transparent;border-radius:6px 6px 2px 2px}
-.xwb-bartrack i{width:100%;display:block;background:#cfd9de;border-radius:6px 6px 2px 2px}
+.xwb-bartrack i{width:100%;display:block;background:#9fc3dd;border-radius:6px 6px 2px 2px}
 .xwb-bardate{margin-top:4px;color:#536471;font-size:11px;font-variant-numeric:tabular-nums}
 .xwb-barcol.is-est .xwb-barval{color:#1d9bf0;font-size:13px}
 .xwb-barcol.is-est .xwb-bardate{color:#0f1419;font-weight:700}
@@ -116,7 +116,7 @@
 .xwb-barlegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin-top:6px;color:var(--mute);font-size:11px}
 .xwb-barlegend span{display:flex;align-items:center;gap:4px}
 .xwb-barlegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
-.xwb-barlegend i.paid{background:#cfd9de}
+.xwb-barlegend i.paid{background:#9fc3dd}
 .xwb-barlegend i.earned{background:#1d9bf0}
 .xwb-barlegend i.est{box-sizing:border-box;background:rgba(29,155,240,.14);border:1.5px dashed #1d9bf0}
 .xwb-barlegend .xwb-lg-val{color:var(--fg);font-weight:700;font-variant-numeric:tabular-nums}
@@ -443,11 +443,11 @@ img.xwb-bmava{object-fit:cover;background:#eff3f4}
   .xwb-foot-chip.xwb-foot-rate{background:rgba(29,155,240,.16)}
   .xwb-expo{background:#1b1d21;border-color:#333639}
   .xwb-segs i{background:#202327}
-  .xwb-bartrack i{background:#3e4144}
+  .xwb-bartrack i{background:#3d5a73}
   .xwb-bartrack .xwb-bar-full{background:rgba(29,155,240,.18);border-color:#1d9bf0}
   .xwb-barcol.is-est .xwb-barval{color:#5cb8f5}
   .xwb-barcol.is-est .xwb-bardate{color:#e7e9ea}
-  .xwb-barlegend i.paid{background:#3e4144}
+  .xwb-barlegend i.paid{background:#3d5a73}
   .xwb-mini-grid>div,.xwb-bmcard,.xwb-bmprofile,.xwb-bmcardtext{border-color:#333639;background:#1b1d21}
   .xwb-bmops button{background:#202327;border-color:#333639;color:#9ca3af}
   .xwb-bmtools button{background:#202327;border-color:#3b3f43;color:#5cb8f5}

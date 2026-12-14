@@ -132,7 +132,7 @@ ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且�
   assert.ok(css.includes('.xwb-tip-layer') && css.includes('backdrop-filter'), '浮层需毛玻璃');
   assert.ok(css.includes('.xwb-tip-tr') && css.includes('::after'), '浮层需行布局+小箭头');
   // v1.9.202：旧键值列表文案已换成参考版三步算式的文案
-  ['其中目前已赚', '每千次', '本期蓝V曝光', '本期已统计', '按各期单价最低/最高算的区间'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
+  ['其中当前估算', '每千次', '本期蓝V曝光', '本期已统计', '按各期单价最低/最高算的区间'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
 });
 
 ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () => {

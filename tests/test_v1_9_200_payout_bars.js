@@ -29,8 +29,8 @@ ok('预估柱＝浅蓝底 + 虚线框 + 底部实心已赚段', () => {
   assert.ok(seg.includes('xwb-bar-full') && seg.includes('xwb-bar-earned'), '预估柱渲染含两层');
 });
 
-ok('已发放柱实心灰，不再用蓝色渐变', () => {
-  assert.ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#cfd9de'), '实心灰 #cfd9de');
+ok('已发放柱柔和蓝灰，不再用蓝色渐变', () => {
+  assert.ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#9fc3dd'), '柔和蓝灰 #9fc3dd');
   assert.ok(!/\.xwb-bartrack i\{[^}]*linear-gradient/.test(css), '默认柱体无渐变');
 });
 
@@ -39,14 +39,14 @@ ok('预估柱金额蓝色且字号 13px、日期加粗深色', () => {
   assert.ok(css.includes('.xwb-barcol.is-est .xwb-bardate{color:#0f1419;font-weight:700}'));
 });
 
-ok('图例三色块：已发放灰 / 已赚蓝 / 预估虚线框', () => {
-  assert.ok(css.includes('.xwb-barlegend i.paid{background:#cfd9de}'));
+ok('图例三色块：已发放蓝灰 / 当前估算蓝 / 预估虚线框', () => {
+  assert.ok(css.includes('.xwb-barlegend i.paid{background:#9fc3dd}'));
   assert.ok(css.includes('.xwb-barlegend i.earned{background:#1d9bf0}'));
   assert.ok(css.includes('.xwb-barlegend i.est{box-sizing:border-box;background:rgba(29,155,240,.14);border:1.5px dashed #1d9bf0}'));
 });
 
-ok('深色模式同步：已发放 #3e4144、预估半透明蓝', () => {
-  assert.ok(css.includes('.xwb-bartrack i{background:#3e4144}'));
+ok('深色模式同步：已发放钢蓝 #3d5a73、预估半透明蓝', () => {
+  assert.ok(css.includes('.xwb-bartrack i{background:#3d5a73}'));
   assert.ok(css.includes('.xwb-bartrack .xwb-bar-full{background:rgba(29,155,240,.18);border-color:#1d9bf0}'));
 });
 
@@ -60,6 +60,22 @@ ok('三语：200 更新说明 EN/JA 已补', () => {
   const key = '· 收益柱改整期预估金额，已发放实心灰、预估虚线框，对齐参考配色';
   assert.ok(ctx.EN[key] && ctx.EN[key] !== key, 'EN 缺译文');
   assert.ok(ctx.JA[key] && ctx.JA[key] !== key, 'JA 缺译文');
+});
+
+ok('措辞准确：图例当前估算而非已赚（soFar 是曝光×单价估算、未发放）', () => {
+  assert.ok(js.includes("t('当前估算')"), '图例用当前估算');
+  assert.ok(!js.includes("t('已赚')"), '不得再称已赚');
+  assert.ok(js.includes("t('当前估算')") && js.includes("t('其中当前估算')"));
+  assert.ok(css.includes('.xwb-barlegend i.paid{background:#3d5a73}'), '深色图例钢蓝同步');
+});
+
+ok('图例顺序与柱子左右对应：整期预估→当前估算→已发放', () => {
+  const at = js.indexOf('xwb-barlegend');
+  const seg = js.slice(at, at + 900);
+  const iEst = seg.indexOf("t('整期预估')");
+  const iCur = seg.indexOf("t('当前估算')");
+  const iPaid = seg.indexOf("t('已发放')");
+  assert.ok(iEst >= 0 && iCur > iEst && iPaid > iCur, '顺序应为整期预估<当前估算<已发放');
 });
 
 console.log(`  ${pass}/${pass} 通过`);

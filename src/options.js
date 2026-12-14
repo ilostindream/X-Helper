@@ -2955,7 +2955,7 @@
           '</div>'+
           '<div class="dash-calc-s"><div class="dash-calc-t">3 · '+t('相乘得出预估')+'</div>'+
             '<div class="dash-calc-r sum"><span>'+fmt(c.usedImpV)+' × '+rate(c.rateMid)+' ÷ 1000</span><b>≈ '+usd(c.est.mid)+'</b></div>'+
-            (c.soFar!=null?'<div class="dash-calc-r"><span>'+t('其中目前已赚')+'</span><b>≈ '+usd(c.soFar)+'</b></div>':'')+
+            (c.soFar!=null?'<div class="dash-calc-r"><span>'+t('其中当前估算')+'</span><b>≈ '+usd(c.soFar)+'</b></div>':'')+
             (c.rangeFromRates?'<div class="dash-calc-r"><span>'+t('按各期单价最低/最高算的区间')+'</span><b>'+usd(c.est.lo)+' ～ '+usd(c.est.hi)+'</b></div>':'')+
           '</div>'+
           '<div class="dash-calc-n">'+t('每期只算发放日前那个周二截止的 14 天蓝V曝光；X 的数据通常晚 1–2 天更新。估算仅供参考，以 X 实际发放为准。')+'</div>'+
@@ -2966,7 +2966,7 @@
             (c?'<button type="button" class="dash-q" data-est-toggle aria-expanded="false">'+t('预估怎么算的')+' ?</button>':'')+'</div>'+
           '<div class="dash-estcard-rows">'+
             row(t('整期预估'),'~'+usd(ee.est.mid),true)+
-            (ee.soFar!=null&&ee.projected?row(t('目前已赚'),'~'+usd(ee.soFar),true):'')+
+            (ee.soFar!=null&&ee.projected?row(t('当前估算'),'~'+usd(ee.soFar),true):'')+
             row(t('区间'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi)+' <i>'+(c&&c.rangeFromRates?t('按各期单价最低/最高'):t('单期样本参考区间'))+'</i>')+
             row(t('对应曝光期'),ee.from+' ~ '+ee.toDisplay)+
             row(t('本期蓝V曝光'),compact(ee.impV))+

@@ -56,7 +56,7 @@ t('estimateWindow 输出算式基数与未统计天数', () => {
   eq(e.usedImpV, 14000, '算式基数=预计整期曝光');
   eq(e.projectedImpV, 14000, '预计整期曝光');
   close(e.est.mid, 28, '整期预估');
-  close(e.soFar, 22, '目前已赚');
+  close(e.soFar, 22, '当前估算');
 });
 
 t('earningsEstimate 精细字段：预计曝光/RPM 样本/区间依据/置信度', () => {
@@ -83,7 +83,7 @@ t('earningsEstimate 精细字段：预计曝光/RPM 样本/区间依据/置信�
   close(e.est.mid, 28, '整期预估');
   close(e.est.lo, 21, '区间下限');
   close(e.est.hi, 35, '区间上限');
-  close(e.soFar, 22, '目前已赚');
+  close(e.soFar, 22, '当前估算');
 });
 
 t('单期样本：区间不冒充各期单价 min/max', () => {
@@ -161,12 +161,12 @@ const estCardHtml = cardCtx.estCardHtml;
 const ee = D.earningsEstimate(mkDaily(12, () => 1000, () => 10000), PAYS, NOW, bands2, null, 1000, '2026-12-18');
 const html = estCardHtml(ee);
 
-t('明细卡分层列出整期预估/目前已赚/区间/曝光期/预计整期曝光', () => {
-  for (const s of ['整期预估', '目前已赚', '区间', '对应曝光期', '本期蓝V曝光', '预计整期曝光', '本期日均蓝V曝光']) {
+t('明细卡分层列出整期预估/当前估算/区间/曝光期/预计整期曝光', () => {
+  for (const s of ['整期预估', '当前估算', '区间', '对应曝光期', '本期蓝V曝光', '预计整期曝光', '本期日均蓝V曝光']) {
     assert.ok(html.includes(s), '缺行: ' + s);
   }
   assert.ok(html.includes('~$28.00'), '整期预估数值');
-  assert.ok(html.includes('~$22.00'), '目前已赚数值');
+  assert.ok(html.includes('~$22.00'), '当前估算数值');
   assert.ok(html.includes('$21.00 ～ $35.00'), '区间数值');
   assert.ok(html.includes('2026-12-02 ~ 2026-12-15'), '对应曝光期');
   assert.ok(html.includes('按各期单价最低/最高'), '区间依据');
@@ -181,7 +181,7 @@ t('明细卡含可展开的三步算式浮层', () => {
   assert.ok(html.includes('class="dash-calc" hidden'), '默认收起');
   for (const s of ['预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000', '算单价：最近 ', ' 期发放 ÷ 对应蓝V曝光',
     '合计 $49.00 ÷ 28,000 × 1000', '每千次 $2.000', '本期已统计 11', '日均 1,000 × 14',
-    '相乘得出预估', '其中目前已赚', '按各期单价最低/最高算的区间']) {
+    '相乘得出预估', '其中当前估算', '按各期单价最低/最高算的区间']) {
     assert.ok(html.includes(s), '算式缺: ' + s);
   }
   assert.ok(html.includes('14,000 × $2.000 ÷ 1000'), '相乘算式');
