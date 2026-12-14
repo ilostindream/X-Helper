@@ -29,9 +29,19 @@ t('key 可推导出固定扩展 ID（Chrome 规则）', () => {
   assert.strictEqual(id, EXPECT_ID, 'key 推导 ID 应等于固定 ID');
 });
 
-t('私钥不在仓库内（仓库外保管）', () => {
-  assert.ok(!fs.existsSync(path.join(ROOT, 'keys', 'extension.pem')), '私钥不得进仓库');
-  assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'extension.pem')), '私钥不得进 src/');
+t('私钥不进 git（本地 keys/ 允许存在，须被 .gitignore 覆盖且未跟踪）', () => {
+  // 本地打包需要 keys/extension.pem 存在于工作区，这本身不算进仓库；
+  // 真正要守的是：.gitignore 覆盖 keys/ 与 *.pem，且 git 跟踪清单里没有任何私钥。
+  const gi = read('.gitignore');
+  assert.ok(/^keys\//m.test(gi), '.gitignore 须覆盖 keys/');
+  const { spawnSync } = require('child_process');
+  const r = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' });
+  if (r.status === 0) {
+    const tracked = r.stdout.split('\n').filter(Boolean);
+    const bad = tracked.filter((f) => /(^|\/)keys\//.test(f) || /\.pem$/i.test(f));
+    assert.deepStrictEqual(bad, [], 'git 跟踪了私钥文件: ' + bad.join(','));
+  }
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'extension.pem')), '私钥不得进 src/（会随扩展打包）');
 });
 
 t('CHANGELOG 含 v1.9.186 条目与固定 ID 说明', () => {

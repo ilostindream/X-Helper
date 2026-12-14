@@ -1,18 +1,22 @@
-/* v1.9.218 回归：小精灵自有形象「星尘信使」 */
+/* v1.9.218 回归：小精灵自有形象（断言已更新到现行云朵版，v1.9.219 起 xh-broom/xh-halo，
+ * 旧 xh-wing/xh-cast-aura 已退役；版本号改动态下限，不再硬编码当版） */
 'use strict';
 const assert = require('assert'); const fs = require('fs'); const path = require('path');
 const ROOT = path.join(__dirname, '..'); const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let pass = 0, fail = 0;
 const t = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
 const C = require(path.join(ROOT, 'src/ai-sprite-core.js'));
-t('版本 1.9.218 且文档同步', () => {
-  assert.strictEqual(JSON.parse(read('manifest.json')).version, '1.9.218');
-  assert.ok(read('README.md').includes('**当前版本 v1.9.218**'));
-  assert.ok(read('CHANGELOG.md').includes('## v1.9.218'));
-  assert.ok(read('src/popup.js').includes("'v1.9.218'"));
+const verCmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+t('版本不低于 1.9.218 且文档同步当前版', () => {
+  const v = JSON.parse(read('manifest.json')).version;
+  assert.ok(verCmp(v, '1.9.218') >= 0, '实际 ' + v);
+  assert.ok(read('README.md').includes('**当前版本 v' + v + '**'), 'README 当前版本');
+  assert.ok(read('CHANGELOG.md').includes('## v1.9.218'), 'CHANGELOG 有 218 条目');
+  assert.ok(read('src/popup.js').includes("'v1.9.218'"), 'popup 有 218');
 });
-t('主形象为自有 inline SVG，无外部引用', () => {
-  for (const k of ['xh-mascot-svg','xh-body','xh-eyes','xh-arm-l','xh-wing','xh-star','xh-wand','xh-aura']) assert.ok(C.SPRITE_SVG.includes(k), k);
+t('主形象为自有 inline SVG，现行标识齐全、无外部引用', () => {
+  for (const k of ['xh-mascot-svg', 'xh-body', 'xh-eyes', 'xh-arm-l', 'xh-star', 'xh-hat', 'xh-broom', 'xh-halo']) assert.ok(C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-wing', 'xh-cast-aura']) assert.ok(!C.SPRITE_SVG.includes(k), '旧标识已退役 ' + k);
   assert.ok(!/https?:|href=/.test(C.SPRITE_SVG));
 });
 t('变体同源生成且互不相同', () => {
@@ -21,14 +25,14 @@ t('变体同源生成且互不相同', () => {
   assert.strictEqual(new Set(all).size, all.length);
   assert.strictEqual(C.velocitySvg(20000), C.VELOCITY_MASCOT_SVGS.viral);
 });
-t('动画齐全：漂浮/眨眼/挥手/星光/悬停/施法/reduced-motion', () => {
+t('动画齐全：漂浮/眨眼/挥手/悬停/施法/reduced-motion', () => {
   const css = read('src/ai-sprite-front.css');
-  for (const k of ['xh-float','xh-blink','xh-wave','xh-twinkle','xh-peek','xh-cast-aura','xh-cast-spark','prefers-reduced-motion','.xf-mascot:hover']) assert.ok(css.includes(k), k);
+  for (const k of ['xh-float', 'xh-blink', 'xh-wave', 'xh-peek', 'xh-cast', 'prefers-reduced-motion', '.xf-mascot:hover']) assert.ok(css.includes(k), k);
   assert.ok(read('src/ai-sprite.css').includes('xh-float'), '设置页同步动画');
 });
 t('独立 SVG 资源同步新形象且轻量', () => {
   const svg = read('src/assets/ai-wizard.svg');
-  assert.ok(svg.includes('xh-mascot-svg') && svg.includes('星尘信使'));
+  assert.ok(svg.includes('xh-mascot-svg') && svg.includes('xh-star') && !svg.includes('xh-wing'));
   assert.ok(Buffer.byteLength(svg) < 20000);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) process.exit(1);
