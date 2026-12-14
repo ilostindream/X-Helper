@@ -1,0 +1,16 @@
+const assert=require('assert');const fs=require('fs');const path=require('path');
+const core=require(path.join(__dirname,'..','src','workbench-core.js'));
+const now=new Date('2026-12-14T20:00:00').getTime();
+const mk=(i,hour,chars,views,media)=>({id:String(i),authorHandle:'me',text:'x'.repeat(chars),views,likes:0,reposts:0,replies:0,bookmarks:0,createdAt:new Date('2026-12-14T'+String(hour).padStart(2,'0')+':00:00').getTime(),hasImage:!!media});
+const items=[mk(1,9,100,500),mk(2,10,120,400),mk(3,11,116,300),mk(4,15,90,200,1),mk(5,18,134,100,1),mk(6,8,77,50),mk(7,8,77,40)];
+const r=core.buildHitPosts(items,'me',now,{days:7});
+assert.strictEqual(r.formulaStats.sampleCount,5);
+assert.strictEqual(r.formulaStats.textOnlyCount,3);
+assert.strictEqual(r.formulaStats.windowStart,9);
+assert.strictEqual(r.formulaStats.windowCount,3);
+assert.strictEqual(r.formulaStats.avgChars,112);
+assert.strictEqual(r.formulaStats.restAvgChars,77);
+const js=fs.readFileSync(path.join(__dirname,'..','src','workbench.js'),'utf8');
+assert.ok(js.includes('formulaStatsLine(r)'));
+assert.ok(js.includes("t('篇是纯文字')")&&js.includes("t('比其余帖子长')"));
+console.log('formula stats line ok');

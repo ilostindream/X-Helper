@@ -254,10 +254,30 @@
     const peaks = {};
     hours.forEach((h) => { peaks[h] = (peaks[h] || 0) + 1; });
     const peakHour = Object.keys(peaks).sort((a, b) => peaks[b] - peaks[a])[0];
+    // 爆款公式底行分析（对齐参考版）：以公式样本 Top5 为准——
+    // 纯文字篇数、集中发布的 3 小时时段、平均字数与同期其余帖对比，全部真实计算。
+    const sample = rows.slice(0, 5);
+    const rest = rows.slice(5);
+    const hasMedia = (r) => !!(r.hasImage || r.hasVideo || r.thumb || r.img ||
+      (Array.isArray(r.media) && r.media.length));
+    let winStart = null, winCount = 0;
+    for (let h = 0; h <= 21; h++) {
+      const c = sample.filter((r) => r.hour >= h && r.hour < h + 3).length;
+      if (c > winCount) { winCount = c; winStart = h; }
+    }
+    const formulaStats = sample.length ? {
+      sampleCount: sample.length,
+      textOnlyCount: sample.filter((r) => !hasMedia(r)).length,
+      windowStart: winCount >= 2 ? winStart : null,
+      windowCount: winCount >= 2 ? winCount : 0,
+      avgChars: Math.round(sample.reduce((s, r) => s + r.chars, 0) / sample.length),
+      restAvgChars: rest.length ? Math.round(rest.reduce((s, r) => s + r.chars, 0) / rest.length) : null,
+    } : null;
     return {
       items: top,
       total: rows.length,
       avgChars,
+      formulaStats,
       peakHour: peakHour != null ? num(peakHour) : null,
       peakCount: peakHour != null ? peaks[peakHour] : 0,
       replyShare,
@@ -354,9 +374,65 @@
     return bars; // 最新（预估）在最左，不再 reverse
   }
 
+
+  /* 小精灵探头递稿（对齐参考 shouldAutoPeek）：克制触发——
+   * normal 冷却45分钟/每天最多5次/曝光≥3000/流速≥1000；low 冷却3小时/每天1次/曝光≥10000/流速≥3000。
+   * 候选须未看过，高匹配优先、再按流速降序。items 为 buildRadar 打分结果。 */
+  const PEEK_PROFILES = {
+    normal: { cooldownMs: 45 * 60000, maxPerDay: 5, minViews: 3000, minVelocity: 1000 },
+    low: { cooldownMs: 3 * 3600000, maxPerDay: 1, minViews: 10000, minVelocity: 3000 }
+  };
+  function peekDayKey(now) {
+    const d = new Date(num(now) || Date.now());
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function peekCandidates(items, state, settings, now) {
+    const st = state || {}, set = settings || {};
+    const ts = num(now) || Date.now();
+    if (set.aiSpriteQuotes === false) return [];
+    const base = PEEK_PROFILES[set.aiSpritePeekFreq === 'low' ? 'low' : 'normal'];
+    // 用户自定义冷却/每日上限（默认 45 分钟/5 次）；低频档仍保持更克制：
+    // 冷却至少 3 小时、每天至多 1 次，自定义只会让它更克制、不会更频繁。
+    const cdMin = Math.min(1440, Math.max(5, Math.round(num(set.aiSpritePeekCooldownMin)) || 45));
+    const dMax = Math.min(50, Math.max(1, Math.round(num(set.aiSpritePeekDailyMax)) || 5));
+    const prof = set.aiSpritePeekFreq === 'low'
+      ? Object.assign({}, base, { cooldownMs: Math.max(base.cooldownMs, cdMin * 60000), maxPerDay: Math.min(base.maxPerDay, dMax) })
+      : Object.assign({}, base, { cooldownMs: cdMin * 60000, maxPerDay: dMax });
+    if (st.mutedUntil && ts < num(st.mutedUntil)) return [];
+    if (st.lastPeekAt && ts - num(st.lastPeekAt) < prof.cooldownMs) return [];
+    const todayCount = st.peekDay === peekDayKey(ts) ? num(st.peekCount) : 0;
+    if (todayCount >= prof.maxPerDay) return [];
+    const seen = new Set((Array.isArray(st.seenIds) ? st.seenIds : []).map(String));
+    return (Array.isArray(items) ? items : [])
+      .filter((x) => x && x.id && !seen.has(String(x.id)) && num(x.views) >= prof.minViews && num(x.velocity) >= prof.minVelocity)
+      .slice()
+      .sort((a, b) => (b.isHighMatch ? 1 : 0) - (a.isHighMatch ? 1 : 0) || num(b.velocity) - num(a.velocity));
+  }
+  function markPeekShown(state, id, now, countIt) {
+    const st = Object.assign({ peekDay: '', peekCount: 0, lastPeekAt: 0, mutedUntil: 0, seenIds: [] }, state || {});
+    const ts = num(now) || Date.now();
+    if (countIt !== false) {
+      st.peekCount = st.peekDay === peekDayKey(ts) ? num(st.peekCount) + 1 : 1;
+      st.peekDay = peekDayKey(ts);
+      st.lastPeekAt = ts;
+    }
+    if (id && !st.seenIds.map(String).includes(String(id))) {
+      st.seenIds = st.seenIds.concat([String(id)]).slice(-100);
+    }
+    return st;
+  }
+  function peekSnoozeUntil(kind, now) {
+    const ts = num(now) || Date.now();
+    if (kind === '2h') return ts + 2 * 3600000;
+    const d = new Date(ts);
+    const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
+    return Math.max(nextMidnight, ts + 4 * 3600000);
+  }
+
   const api = {
     num, clean, money, count, velocityText, pruneRadar, ago, dayLabel, buildAccount, buildPayoutBars, buildHitPosts,
-    buildEarnings, buildRadar, buildProfile, buildBenchmarks, candidatesFromAuthors
+    buildEarnings, buildRadar, buildProfile, buildBenchmarks, candidatesFromAuthors,
+    PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey
   };
   root.XAM = root.XAM || {};
   root.XAM.WorkbenchCore = api;

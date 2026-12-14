@@ -34,6 +34,7 @@
   const HOT_TPL_KEY = 'xam_hot_tpl_v1';           // v1.9.202：HomeTimeline 脱敏查询模板（无凭据）
   const HOT_AUTO_KEY = 'xam_hot_auto_v1';         // 热点自动同步时间戳
   const HOT_CACHE_KEY = 'xam_hot_cache_v1';       // 24h 热点池持久缓存，打开即有
+  const HOT_PEEK_KEY = 'xam_hot_peek_v1';        // 小精灵探头递稿频控/已看/免打扰账本
   const BM_KEY = 'xam_workbench_bm_v1';
   const BM_STATE_KEY = 'xam_benchmarks_v1';
   const VOICE_KEY = 'xam_voice_v1';
@@ -93,6 +94,7 @@
   let lastSyncAt = 0;
   let wbSetOpen = false, wbSetTab = 'general', wbDraft = null, wbClearArm = false;
   let wbMemberOpen = false, wbPlan = 'annual', wbLicMsg = '';
+  let patrolOpen = false, patrolDraft = null, patrolBlacklist = [], patrolPortal = null;
 
   const TWEET_KEYS = ['id', 'id_str', 'text', 'full_text', 'authorHandle', 'authorName', 'avatar',
     'views', 'favorite_count', 'retweet_count', 'reply_count', 'bookmark_count', 'createdAt', 'url'];
@@ -254,6 +256,7 @@
       const RV0 = window.XAM && window.XAM.replyReview;
       if (RV0 && typeof RV0.pendingCount === 'function') setReplyDot(RV0.pendingCount() > 0);
     } catch (e) {}
+    window.addEventListener('xam_open_patrol_settings', () => { openPanelSettings(); wbSetTab = 'sprite'; render(); openPatrolSettings(); });
     $('xwbReply').addEventListener('click', () => {
       setReplyDot(false); // 已打开审查页，视为已查看
       // 评论区巡检入口：模块就绪则直接跑（非通知页会引导过去），否则回退打开通知页。
@@ -347,6 +350,7 @@
       else if (a === 'set-peek') { wbDraft.aiSpritePeekFreq = v; render(); }
       else if (a === 'set-engine') { wbDraft.aiEngineMode = v; render(); }
       else if (a === 'set-save') savePanelSettings();
+      else if (a === 'patrol-more') openPatrolSettings();
       else if (a === 'set-clear') clearPanelData();
       else if (a === 'set-full') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
       else if (a === 'mem-back') { wbMemberOpen = false; wbLicMsg = ''; render(); }
@@ -361,6 +365,8 @@
       if (wbDraft && e.target.id === 'xwbSetTz') { wbDraft.timezone = e.target.value; render(); }
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
       if (wbDraft && e.target.id === 'xwbSetPersona') wbDraft.persona = e.target.value;
+      if (wbDraft && e.target.id === 'xwbSetPeekCooldown') wbDraft.aiSpritePeekCooldownMin = Math.min(1440, Math.max(5, Math.round(Number(e.target.value)) || 45));
+      if (wbDraft && e.target.id === 'xwbSetPeekDailyMax') wbDraft.aiSpritePeekDailyMax = Math.min(50, Math.max(1, Math.round(Number(e.target.value)) || 5));
     });
     $('xwbBody').addEventListener('input', (e) => {
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
@@ -529,7 +535,7 @@
       exist.likes = Math.max(exist.likes || 0, C.num(metrics.favorite_count != null ? metrics.favorite_count : metrics.like));
       if (tw.translatedText) { exist.translatedText = C.clean(tw.translatedText).slice(0, 500); exist.translatedLang = tw.translatedLang || ''; }
       if (thumb && !exist.thumb) exist.thumb = thumb;
-      scheduleHotCache();
+      scheduleHotCache(); scheduleHotPeek();
       return;
     }
     radarItems.push({
@@ -548,7 +554,7 @@
       url: tw.url || (author ? 'https://x.com/' + author + '/status/' + id : '')
     });
     if (radarItems.length > 300) radarItems = C.pruneRadar(radarItems, 200, Date.now());
-    scheduleHotCache();
+    scheduleHotCache(); scheduleHotPeek();
   }
 
   let hotCacheTimer = null;
@@ -826,9 +832,15 @@
       aiSpriteFront: settings.aiSpriteFront !== false,
       aiSpriteQuotes: settings.aiSpriteQuotes !== false,
       aiSpritePeekFreq: settings.aiSpritePeekFreq === 'low' ? 'low' : 'normal',
+      aiSpritePeekCooldownMin: Math.min(1440, Math.max(5, Math.round(Number(settings.aiSpritePeekCooldownMin)) || 45)),
+      aiSpritePeekDailyMax: Math.min(50, Math.max(1, Math.round(Number(settings.aiSpritePeekDailyMax)) || 5)),
       aiSpriteReplyStyle: String(settings.aiSpriteReplyStyle || ''),
       aiSpriteTweetEntry: settings.aiSpriteTweetEntry !== false,
       replyReviewAuto: settings.replyReviewAuto !== false,
+      replyReviewWindowHours: [12, 24, 48, 168].indexOf(Number(settings.replyReviewWindowHours)) >= 0 ? Number(settings.replyReviewWindowHours) : 24,
+      replyReviewBatchLimit: [3, 5, 8, 10].indexOf(Number(settings.replyReviewBatchLimit)) >= 0 ? Number(settings.replyReviewBatchLimit) : 5,
+      replyReviewFreq: settings.replyReviewFreq === 'low' ? 'low' : 'normal',
+      replyReviewVoiceHandle: String(settings.replyReviewVoiceHandle || '').replace(/^@+/, '').toLowerCase(),
       aiEngineMode: ['grok', 'pro', 'custom'].indexOf(settings.aiEngineMode) >= 0 ? settings.aiEngineMode : 'custom',
       persona: ''
     };
@@ -867,7 +879,7 @@
     if (!wbClearArm) { wbClearArm = true; render(); return; }
     wbClearArm = false;
     const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, HOT_CACHE_KEY,
-      BM_KEY, VOICE_KEY, PROFILE_KEY, 'xam_my_formula_v1'];
+      BM_KEY, VOICE_KEY, PROFILE_KEY, HOT_PEEK_KEY, 'xam_my_formula_v1'];
     try { localStorage.removeItem(POS_KEY); } catch (e) {}
     radarItems = []; myPosts = []; postArchive = null; snaps = {}; myFormula = null;
     benchState = null; benchmarks = [];
@@ -961,6 +973,155 @@
       '</div>';
   }
 
+  /* 评论区巡检设置弹窗（对齐原版：时间范围/卡片数/提醒频率/回复分身/免回复黑名单）。
+   * 完成即落盘（设置 + 黑名单账本），立即巡检先落盘再召唤巡检。 */
+  function patrolSeg(key, opts) {
+    return '<div class="xwb-patrol-segs">' + opts.map(([v, label]) =>
+      '<button type="button" class="xwb-patrol-seg' + (String(patrolDraft[key]) === String(v) ? ' on' : '') +
+      '" data-patrol="' + key + '" data-v="' + v + '">' + esc(t(label)) + '</button>').join('') + '</div>';
+  }
+  function openPatrolSettings() {
+    const src = wbDraft || settings;
+    patrolDraft = {
+      replyReviewWindowHours: [12, 24, 48, 168].indexOf(Number(src.replyReviewWindowHours)) >= 0 ? Number(src.replyReviewWindowHours) : 24,
+      replyReviewBatchLimit: [3, 5, 8, 10].indexOf(Number(src.replyReviewBatchLimit)) >= 0 ? Number(src.replyReviewBatchLimit) : 5,
+      replyReviewFreq: src.replyReviewFreq === 'low' ? 'low' : 'normal',
+      replyReviewVoiceHandle: String(src.replyReviewVoiceHandle || '').replace(/^@+/, '').toLowerCase(),
+    };
+    patrolOpen = true;
+    try {
+      chrome.storage.local.get('xam_reply_review_v1', (r) => {
+        const st = (r && r.xam_reply_review_v1) || {};
+        patrolBlacklist = Array.isArray(st.blacklist) ? st.blacklist.slice() : [];
+        if (patrolOpen) renderPatrolSettings();
+      });
+    } catch (e) {}
+    renderPatrolSettings();
+  }
+  function closePatrolSettings() {
+    patrolOpen = false; patrolDraft = null;
+    if (patrolPortal) { patrolPortal.remove(); patrolPortal = null; }
+  }
+  function savePatrolSettings(done) {
+    if (!patrolDraft) { if (done) done(); return; }
+    const patch = Object.assign({}, patrolDraft);
+    if (wbDraft) Object.assign(wbDraft, patch);
+    settings = Object.assign({}, settings, patch);
+    const finish = () => {
+      try {
+        chrome.storage.local.get('xam_reply_review_v1', (r) => {
+          const st = Object.assign({}, (r && r.xam_reply_review_v1) || {}, { blacklist: patrolBlacklist.slice(-500) });
+          chrome.storage.local.set({ xam_reply_review_v1: st }, () => { if (done) done(); });
+        });
+      } catch (e) { if (done) done(); }
+    };
+    if (G.XAM.settings && G.XAM.settings.saveSettings) G.XAM.settings.saveSettings(patch, finish);
+    else { saveSettings(); finish(); }
+  }
+  function renderPatrolSettings() {
+    if (!patrolOpen || !patrolDraft || !root) return;
+    if (!patrolPortal || !patrolPortal.isConnected) {
+      patrolPortal = document.createElement('div');
+      patrolPortal.className = 'xwb-patrol-portal';
+      root.appendChild(patrolPortal);
+    }
+    const d = patrolDraft;
+    const voiceChip = (handle, name, avatar) => {
+      const on = String(d.replyReviewVoiceHandle || '') === String(handle || '');
+      const ava = avatar && /^https?:\/\//i.test(avatar)
+        ? '<img src="' + esc(avatar) + '" alt="">'
+        : '<i>' + esc(String(name || handle || t('我')).slice(0, 1).toUpperCase()) + '</i>';
+      return '<button type="button" class="xwb-patrol-voice' + (on ? ' on' : '') + '" data-patrol="voice" data-v="' + esc(handle) + '">' +
+        ava + '<span>' + esc(name || ('@' + handle)) + '</span></button>';
+    };
+    const benchList = (benchState && Array.isArray(benchState.list) && benchState.list.length)
+      ? benchState.list : benchmarks;
+    let voices = voiceChip('', t('我的风格'), account && account.avatar);
+    const seen = new Set();
+    for (const b of benchList || []) {
+      const h = String(b && b.handle || '').replace(/^@+/, '').toLowerCase();
+      if (!h || seen.has(h)) continue;
+      seen.add(h);
+      voices += voiceChip(h, b.name || h, b.avatar);
+      if (seen.size >= 8) break;
+    }
+    if (d.replyReviewVoiceHandle && !seen.has(d.replyReviewVoiceHandle)) {
+      voices += voiceChip(d.replyReviewVoiceHandle, d.replyReviewVoiceHandle, '');
+    }
+    const blChips = patrolBlacklist.length
+      ? '<div class="xwb-patrol-blchips">' + patrolBlacklist.map((h) =>
+          '<span>@' + esc(h) + '<button type="button" data-patrol="bl-remove" data-v="' + esc(h) + '" aria-label="' + esc(t('移除')) + '">×</button></span>').join('') + '</div>'
+      : '';
+    patrolPortal.innerHTML =
+      '<div class="xwb-patrol-backdrop" data-patrol="backdrop">' +
+      '<section class="xwb-patrol-modal" role="dialog" aria-modal="true" aria-label="' + esc(t('评论区巡检设置')) + '">' +
+      '<header><span class="xwb-patrol-mascot" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+      '<div><b>' + esc(t('评论区巡检设置')) + '</b><span>' + esc(t('调整未回复回看时间、单批起草数与免回复黑名单')) + '</span></div>' +
+      '<button type="button" class="xwb-patrol-x" data-patrol="close" aria-label="' + esc(t('关闭')) + '">×</button></header>' +
+      '<div class="xwb-patrol-body">' +
+      '<div class="xwb-patrol-label">' + esc(t('未回复时间范围')) + '</div>' +
+      patrolSeg('replyReviewWindowHours', [[12, '12 小时'], [24, '24 小时'], [48, '48 小时'], [168, '7 天']]) +
+      '<div class="xwb-patrol-label">' + esc(t('每次生成卡片数')) + '</div>' +
+      patrolSeg('replyReviewBatchLimit', [[3, '3 条'], [5, '5 条'], [8, '8 条'], [10, '10 条']]) +
+      '<div class="xwb-patrol-label">' + esc(t('巡检提醒频率')) + '</div>' +
+      patrolSeg('replyReviewFreq', [['normal', '正常频率'], ['low', '低打扰（每日最多 1 批）']]) +
+      '<div class="xwb-patrol-label xwb-patrol-label-row"><span>' + esc(t('回复风格分身')) + '</span>' +
+      '<button type="button" class="xwb-patrol-temp" data-patrol="voice-temp">+ ' + esc(t('临时 @账号')) + '</button></div>' +
+      '<div class="xwb-patrol-voices">' + voices + '</div>' +
+      '<div class="xwb-patrol-blbox"><b>' + esc(t('免回复黑名单')) + ' (' + patrolBlacklist.length + ')</b>' +
+      '<span>' + esc(t('暂无拉黑账号；审查卡片点「不再回复」或下方添加都会自动过滤')) + '</span>' + blChips +
+      '<div class="xwb-patrol-blrow"><input id="xwbPatrolBlInput" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(t('输入 @handle 加入不再回复名单')) + '">' +
+      '<button type="button" data-patrol="bl-add">' + esc(t('拉黑')) + '</button></div></div>' +
+      '</div>' +
+      '<footer><button type="button" class="xwb-patrol-run" data-patrol="run">' + esc(t('立即巡检')) + ' →</button>' +
+      '<span></span><button type="button" class="xwb-patrol-done" data-patrol="done">' + esc(t('完成')) + '</button></footer>' +
+      '</section></div>';
+    patrolPortal.querySelectorAll('[data-patrol]').forEach((el) => el.addEventListener('click', (ev) => {
+      const act = el.getAttribute('data-patrol');
+      const v = el.getAttribute('data-v') || '';
+      if (act === 'backdrop') { if (ev.target === el) closePatrolSettings(); return; }
+      if (act === 'close') { closePatrolSettings(); return; }
+      if (act === 'replyReviewWindowHours' || act === 'replyReviewBatchLimit') { patrolDraft[act] = Number(v); renderPatrolSettings(); return; }
+      if (act === 'replyReviewFreq') { patrolDraft.replyReviewFreq = v === 'low' ? 'low' : 'normal'; renderPatrolSettings(); return; }
+      if (act === 'voice') { patrolDraft.replyReviewVoiceHandle = v; renderPatrolSettings(); return; }
+      if (act === 'voice-temp') {
+        const raw = window.prompt(t('输入临时分身 @handle'));
+        const h = String(raw || '').trim().replace(/^@+/, '').toLowerCase();
+        if (!/^[a-z0-9_]{1,15}$/.test(h)) { if (raw) showFlash(t('账号格式不对')); return; }
+        patrolDraft.replyReviewVoiceHandle = h;
+        addBenchmarkHandle(h);
+        renderPatrolSettings();
+        return;
+      }
+      if (act === 'bl-add') {
+        const inp = patrolPortal.querySelector('#xwbPatrolBlInput');
+        const h = String(inp && inp.value || '').trim().replace(/^@+/, '').toLowerCase();
+        if (!/^[a-z0-9_]{1,15}$/.test(h)) { showFlash(t('账号格式不对')); return; }
+        if (patrolBlacklist.indexOf(h) < 0) patrolBlacklist.push(h);
+        renderPatrolSettings();
+        return;
+      }
+      if (act === 'bl-remove') { patrolBlacklist = patrolBlacklist.filter((x) => x !== v); renderPatrolSettings(); return; }
+      if (act === 'done') { savePatrolSettings(() => { closePatrolSettings(); showFlash(t('设置已保存')); }); return; }
+      if (act === 'run') {
+        savePatrolSettings(() => {
+          closePatrolSettings();
+          wbSetOpen = false; wbDraft = null; render();
+          const RV = G.XAM && G.XAM.replyReview;
+          if (RV && typeof RV.scanNow === 'function') RV.scanNow();
+          else if (RV && typeof RV.run === 'function') RV.run();
+        });
+      }
+    }));
+    const blInput = patrolPortal.querySelector('#xwbPatrolBlInput');
+    if (blInput) blInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const btn = patrolPortal.querySelector('[data-patrol="bl-add"]');
+        if (btn) btn.click();
+      }
+    });
+  }
+
   function renderPanelSettings() {
     const d = wbDraft || {};
     const modeCard = (v, title, desc, dock) =>
@@ -997,9 +1158,16 @@
           '<span class="xwb-set-persona-meta"><b>' + esc(t('小精灵设定')) + '</b><span>' + esc(t('创作小精灵将严格遵循自定义的创作设定要求')) + '</span></span></div>' +
           '<textarea id="xwbSetPersona" class="xwb-set-style" rows="3" maxlength="600" placeholder="' + esc(t('例如：口语化短句、每段不超过 2 句、少用破折号、多讲实操细节、结尾加一句开放提问…')) + '">' + esc(d.persona || '') + '</textarea>' +
         '</div>' +
-        setToggle('aiSpriteQuotes', '自动弹出', '小精灵偶尔冒泡提醒与建议') +
+        setToggle('aiSpriteQuotes', '小精灵自动弹出', '发现高匹配热点时主动探头递稿') +
+        '<div class="xwb-set-peeknums">' +
+          '<label><span>' + esc(t('弹出冷却（分钟）')) + '</span><input id="xwbSetPeekCooldown" type="number" min="5" max="1440" step="5" value="' + (d.aiSpritePeekCooldownMin || 45) + '"></label>' +
+          '<label><span>' + esc(t('每天最多弹出（次）')) + '</span><input id="xwbSetPeekDailyMax" type="number" min="1" max="50" step="1" value="' + (d.aiSpritePeekDailyMax || 5) + '"></label>' +
+        '</div>' +
+        '<div class="xwb-set-note">' + esc(t('默认冷却 45 分钟、每天最多 5 次；低频档仍至少冷却 3 小时、每天至多 1 次')) + '</div>' +
         setToggle('aiSpriteTweetEntry', '推文旁快捷入口', '在推文流速徽章旁显示小精灵入口，点开借势写稿') +
-        setToggle('replyReviewAuto', '评论区自动巡检', '自动巡检未回复评论并起草回复，发送前由你确认') +
+        '<div class="xwb-set-row"><div class="xwb-set-rowmeta"><b>' + esc(t('评论区自动巡检')) + ' <button type="button" class="xwb-patrol-more" data-act="patrol-more">' + esc(t('更多设置')) + '</button></b>' +
+        '<span>' + esc(t('发现未回复新评论时批量起草并提醒审查')) + '</span></div>' +
+        '<button type="button" class="xwb-switch' + (d.replyReviewAuto ? ' on' : '') + '" data-act="set-toggle" data-v="replyReviewAuto" role="switch" aria-checked="' + !!d.replyReviewAuto + '" aria-label="' + esc(t('评论区自动巡检')) + '"><i></i></button></div>' +
         '<div class="xwb-set-label">' + esc(t('AI 模型')) + '</div>' +
         '<div class="xwb-set-engines">' +
           engCard('grok', 'X Grok', '免费 · 暂未开通', eng.grok || '') +
@@ -1736,6 +1904,27 @@
     }).join('') + '</ul>';
   }
 
+  /** 公式卡底行：纯文字篇数 · 集中时段 · 平均字数与余帖对比（真实统计） */
+  function formulaStatsLine(r) {
+    const s = r && r.formulaStats;
+    if (!s) return t('平均') + ' ' + r.avgChars + ' ' + t('字');
+    const pad = (h) => String(h).padStart(2, '0') + ':00';
+    const parts = [s.sampleCount + ' ' + t('篇里') + ' ' + s.textOnlyCount + ' ' + t('篇是纯文字')];
+    if (s.windowStart != null) {
+      parts.push(s.windowCount + ' ' + t('篇发在') + ' ' + pad(s.windowStart) + '-' + pad(s.windowStart + 3));
+    }
+    let avg = t('平均') + ' ' + s.avgChars + ' ' + t('字');
+    if (s.restAvgChars != null) {
+      avg += s.avgChars > s.restAvgChars
+        ? '，' + t('比其余帖子长') + '（' + s.restAvgChars + ' ' + t('字') + '）'
+        : s.avgChars < s.restAvgChars
+          ? '，' + t('比其余帖子短') + '（' + s.restAvgChars + ' ' + t('字') + '）'
+          : '，' + t('与其余帖子接近');
+    }
+    parts.push(avg);
+    return parts.join(' · ');
+  }
+
   function renderHits() {
     const r = C.buildHitPosts(hitPool(), account ? account.handle : '', Date.now(),
       { days: hitDays, sortBy: hitSort, kind: hitKind });
@@ -1780,7 +1969,7 @@
           : '<div class="xwb-formula-note">' + (wbAiBusy ? t('正在解读爆款公式…') : t('点 AI 解读提炼共性公式与新选题')) +
             ' <button type="button" class="xwb-hitgo" data-act="my-formula">✦ ' + t('AI 解读') + '</button></div>') +
         topicsHtml +
-        '<div class="xwb-formula-avg">' + t('平均') + ' ' + r.avgChars + ' ' + t('字') + '</div></div>';
+        '<div class="xwb-formula-avg">' + formulaStatsLine(r) + '</div></div>';
     }
     const maxViews = r.items.reduce((m, x) => Math.max(m, C.num(x.views)), 0);
     const list = (r.items.length
@@ -2090,6 +2279,126 @@
       (e.hasData ? '' : '<div class="xwb-empty">' + t('打开 X 的创作者收益与分析页一次，数据会自动同步到这里') + '</div>') +
       '<div class="xwb-cta"><button type="button" data-act="draft" data-v="me">' + t('✦ 借势写一篇') + '</button>' +
         '<a href="https://grow.twitter.com/creator/rewards" target="_blank" rel="noopener">' + t('收益页 →') + '</a></div>';
+  }
+
+
+  /* 小精灵探头递稿（对齐参考 auto-peek）：时间线新帖入池后防抖检查，
+   * 仅首页、页面可见、面板未收起/未开设置时；频控/门槛/排序在 core.peekCandidates。
+   * 数据全来自本地热点池真实帖；免打扰与主动搭话共用 xam_ai_sprite_state_v1.mutedUntil。 */
+  let hotPeekTimer = null, hotPeekEl = null, hotPeekQueue = [], hotPeekMuteOpen = false;
+  function scheduleHotPeek() {
+    if (hotPeekTimer) clearTimeout(hotPeekTimer);
+    hotPeekTimer = setTimeout(() => { hotPeekTimer = null; maybeHotPeek(); }, 2500);
+  }
+  function maybeHotPeek() {
+    if (!/^\/home\/?$/.test(location.pathname)) return;
+    if (document.visibilityState !== 'visible' || collapsed || wbSetOpen || hotPeekEl) return;
+    if (settings.aiSpriteQuotes === false) return;
+    const panel = document.getElementById('xfPanel');
+    if (panel && !panel.hidden) return;
+    try {
+      chrome.storage.local.get([HOT_PEEK_KEY, 'xam_ai_sprite_state_v1', STORE], (r) => {
+        const fresh = (r && r[STORE]) || {};
+        if (fresh.aiSpriteQuotes === false) return;
+        const set = Object.assign({}, settings, fresh);
+        const state = Object.assign({}, (r && r[HOT_PEEK_KEY]) || {});
+        const spriteState = (r && r.xam_ai_sprite_state_v1) || {};
+        if (spriteState.mutedUntil) state.mutedUntil = Math.max(Number(state.mutedUntil) || 0, Number(spriteState.mutedUntil) || 0);
+        const profile = C.buildProfile(myPosts.concat(archiveHitPosts()));
+        const scored = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: 500, excludeHandle: account ? account.handle : '' }).items;
+        const cands = C.peekCandidates(scored, state, set, Date.now());
+        if (!cands.length) return;
+        hotPeekQueue = cands;
+        const next = C.markPeekShown(state, cands[0].id, Date.now(), true);
+        try { chrome.storage.local.set({ [HOT_PEEK_KEY]: next }); } catch (e) {}
+        showHotPeek(cands[0]);
+      });
+    } catch (e) {}
+  }
+  function closeHotPeek() {
+    if (hotPeekEl) hotPeekEl.remove();
+    hotPeekEl = null; hotPeekQueue = []; hotPeekMuteOpen = false;
+  }
+  function hotPeekNext() {
+    const cur = hotPeekQueue.shift();
+    try {
+      chrome.storage.local.get([HOT_PEEK_KEY], (r) => {
+        const state = C.markPeekShown((r && r[HOT_PEEK_KEY]) || {}, cur && cur.id, Date.now(), false);
+        try { chrome.storage.local.set({ [HOT_PEEK_KEY]: state }); } catch (e) {}
+      });
+    } catch (e) {}
+    if (!hotPeekQueue.length) { closeHotPeek(); return; }
+    showHotPeek(hotPeekQueue[0]);
+  }
+  function hotPeekMute(kind) {
+    const now = Date.now();
+    if (kind === 'today' || kind === '2h') {
+      const until = C.peekSnoozeUntil(kind, now);
+      try {
+        chrome.storage.local.get([HOT_PEEK_KEY, 'xam_ai_sprite_state_v1'], (r) => {
+          const state = Object.assign({}, (r && r[HOT_PEEK_KEY]) || {}, { mutedUntil: until });
+          const spriteState = Object.assign({}, (r && r.xam_ai_sprite_state_v1) || {}, { mutedUntil: until });
+          chrome.storage.local.set({ [HOT_PEEK_KEY]: state, xam_ai_sprite_state_v1: spriteState });
+        });
+      } catch (e) {}
+      closeHotPeek();
+    } else if (kind === 'freq') {
+      settings.aiSpritePeekFreq = settings.aiSpritePeekFreq === 'low' ? 'normal' : 'low';
+      saveSettings(); closeHotPeek();
+    } else if (kind === 'off') {
+      settings.aiSpriteQuotes = false;
+      saveSettings(); closeHotPeek();
+    }
+  }
+  function showHotPeek(x) {
+    closeHotPeekKeepQueue();
+    const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
+    const matched = (x.matchedTerms || [])[0] || '';
+    const ava = x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span>' + esc((x.authorName || x.authorHandle || '?').slice(0, 1)) + '</span>';
+    const low = settings.aiSpritePeekFreq === 'low';
+    const el = document.createElement('div');
+    el.className = 'xwb-hotpeek-wrap';
+    el.innerHTML =
+      '<span class="xwb-hotpeek-sprite" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+      '<section class="xwb-hotpeek" role="dialog" aria-label="' + esc(t('起势热帖')) + '">' +
+      '<div class="xwb-hotpeek-hd"><b>' + esc(t('起势热帖')) + ' · ' + esc(C.count(x.views, lang())) + (lang() === 'zh' ? '' : ' ') + esc(t('曝光')) + '</b>' +
+      '<em>' + esc(C.velocityText(x.velocity)) + '</em>' +
+      '<button type="button" class="xwb-hotpeek-x" data-peek="close" aria-label="' + esc(t('关闭')) + '">×</button></div>' +
+      '<div class="xwb-hotpeek-sub">' +
+      (matched ? '<span class="xwb-hotpeek-match">✦ ' + esc(t('与你相关')) + '：' + esc(matched) + '</span>' : '<span></span>') +
+      '<span>' + esc(t('互动率')) + ' ' + (x.engRate * 100).toFixed(1) + '%</span></div>' +
+      '<div class="xwb-hotpeek-src"><div class="xwb-hotpeek-who">' + ava +
+      '<span class="xwb-hotpeek-name">' + esc(x.authorName || ('@' + x.authorHandle)) + '</span>' +
+      '<span class="xwb-hotpeek-meta">@' + esc(x.authorHandle) + ' · ' + esc(C.ago(x.createdAt, Date.now(), lang())) + '</span>' +
+      '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(t('原帖')) + ' ↗</a></div>' +
+      '<p>' + esc(useTr ? x.translatedText : x.text) + (useTr ? ' <i class="xwb-tag">' + esc(t('已译')) + '</i>' : '') + '</p></div>' +
+      '<div class="xwb-hotpeek-foot"><span class="xwb-hotpeek-mutewrap">' +
+      '<button type="button" class="xwb-hotpeek-mute" data-peek="mute-toggle" aria-haspopup="menu" aria-expanded="' + hotPeekMuteOpen + '">🔕 ' + esc(t('今日免打扰')) + ' ▾</button>' +
+      (hotPeekMuteOpen ?
+        '<span class="xwb-hotpeek-menu" role="menu">' +
+        '<button type="button" role="menuitem" data-peek="mute" data-v="today"><b>' + esc(t('今日暂时不需要')) + '</b><span>' + esc(t('今天不再主动弹出，明天自动恢复')) + '</span></button>' +
+        '<button type="button" role="menuitem" data-peek="mute" data-v="2h"><b>' + esc(t('2 小时内别打扰')) + '</b><span>' + esc(t('先专注刷推，2 小时后再提醒')) + '</span></button>' +
+        '<button type="button" role="menuitem" data-peek="mute" data-v="freq"><b>' + esc(t(low ? '恢复正常频率' : '减少出现频率')) + '</b><span>' + esc(t(low ? '当前已调低 · 恢复后及时提醒热帖' : '每天最多 1 次，仅大爆点提醒')) + '</span></button>' +
+        '<button type="button" role="menuitem" data-peek="mute" data-v="off"><b>' + esc(t('关闭自动弹出')) + '</b><span>' + esc(t('之后仍可从热点或推文旁打开')) + '</span></button></span>' : '') +
+      '</span><span class="xwb-hotpeek-acts">' +
+      '<button type="button" class="xwb-hotpeek-swap" data-peek="next"' + (hotPeekQueue.length > 1 ? '' : ' disabled') + '>' + esc(t('换一条')) + '</button>' +
+      '<button type="button" class="xwb-hotpeek-go" data-peek="draft">+ ' + esc(t('借势写一条')) + '</button></span></div></section>';
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-peek]');
+      if (!b) return;
+      const act = b.getAttribute('data-peek');
+      if (act === 'close') closeHotPeek();
+      else if (act === 'next') hotPeekNext();
+      else if (act === 'mute-toggle') { hotPeekMuteOpen = !hotPeekMuteOpen; showHotPeek(x); }
+      else if (act === 'mute') hotPeekMute(b.getAttribute('data-v'));
+      else if (act === 'draft') { const id = x.id; closeHotPeek(); openDraft(id, b); }
+    });
+    document.body.appendChild(el);
+    hotPeekEl = el;
+  }
+  function closeHotPeekKeepQueue() {
+    if (hotPeekEl) hotPeekEl.remove();
+    hotPeekEl = null;
   }
 
   function renderHot() {

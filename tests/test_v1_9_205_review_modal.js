@@ -54,7 +54,7 @@ t('三语词条覆盖新界面', () => {
 
 t('巡检弹出提示：精灵探头气泡卡/今日免打扰/审查并批量回复', () => {
   for (const k of ['xam-rv-peek-wrap', 'xam-rv-peek-sprite', "t('审查并批量回复')", '🔕']) assert.ok(js.includes(k), k);
-  assert.ok(css.includes('.xam-rv-peek-sprite{position:absolute;top:-38px'), '精灵探头定位');
+  assert.ok(css.includes('.xam-rv-peek-sprite{position:absolute;top:-40px'), '精灵探头定位');
   const i18n = read('src/i18n-core.js');
   assert.ok(i18n.split('审查并批量回复').length - 1 >= 2, '三语词条');
 });

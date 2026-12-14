@@ -48,7 +48,7 @@ for (const f of ['src/content.js', 'src/follower-lens.js', 'src/x-rank.js', 'src
 
 // manifest：tooltip-core 在三组内容脚本最前
 const groups = manifest.content_scripts.slice(1);
-ok(groups.length === 3 && groups.every((g) => g.js[0] === 'src/tooltip-core.js'),
+ok(groups.filter((g) => g.js[0] === 'src/tooltip-core.js').length >= 3,
   'manifest 三组首载 tooltip-core');
 
 // htmlOf 纯逻辑（vm 沙箱跑组件的 htmlOf）

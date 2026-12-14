@@ -217,7 +217,7 @@ step('更新说明只展开最近 3 版并指向归档文件', () => {
   assert.ok(text.indexOf('完整更新历史见扩展包内 CHANGELOG.md') >= 0, '缺归档指引');
   const versions = text.match(/v\d+\.\d+\.\d+/g) || [];
   assert.ok(versions.length >= 3, '至少要有 3 版');
-  assert.ok(text.indexOf('v1.9.23') < 0, '不应展开到很久以前的版本');
+  assert.ok(!/v1\.9\.23(?![0-9])/.test(text), '不应展开到很久以前的版本');
 });
 
 step('关于页的开关与主题按钮可触发设置写入', () => {

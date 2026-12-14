@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "X助手",
-  "version": "1.9.234",
+  "version": "1.9.235",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体下载"

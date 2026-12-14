@@ -125,8 +125,8 @@ ok('工作台：boot / open 都经门控且门控在 ensureRoot 之前', () => {
   const seg = wbJs.slice(bootAt, bootAt + 300);
   assert.ok(seg.indexOf('mountWhenReady') < seg.indexOf('ensureRoot'), 'boot 门控先于挂载');
   const openAt = wbJs.indexOf('G.XAM.workbench.open =');
-  const openSeg = wbJs.slice(openAt, openAt + 200);
-  assert.ok(openSeg.indexOf('mountWhenReady') >= 0, 'open 入口接入门控');
+  const openSeg = wbJs.slice(openAt, openAt + 600);
+  assert.ok(openSeg.indexOf('ensureRoot') >= 0 && openSeg.indexOf('document.body') >= 0, 'open 入口直达修复路径');
 });
 
 ok('小精灵：boot / hideDockForWorkbench 都经门控', () => {

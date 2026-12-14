@@ -123,6 +123,8 @@
     if ($('asFront')) $('asFront').checked = s.aiSpriteFront !== false;
     if ($('asQuotes')) $('asQuotes').checked = s.aiSpriteQuotes !== false;
     if ($('asPeekFreq')) $('asPeekFreq').value = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
+    if ($('asPeekCooldown')) $('asPeekCooldown').value = String(s.aiSpritePeekCooldownMin || 45);
+    if ($('asPeekDailyMax')) $('asPeekDailyMax').value = String(s.aiSpritePeekDailyMax || 5);
     if ($('asReplyStyle') && document.activeElement !== $('asReplyStyle')) $('asReplyStyle').value = s.aiSpriteReplyStyle || ((window.XAM && window.XAM.ReplyReviewCore && window.XAM.ReplyReviewCore.DEFAULT_REPLY_STYLE) || '');
     $('heatRise').value = String(s.heatRise);
     $('heatHot').value = String(s.heatHot);
@@ -275,6 +277,8 @@
   bindToggle('asFront', 'aiSpriteFront');
   bindToggle('asQuotes', 'aiSpriteQuotes');
   bindSelect('asPeekFreq', 'aiSpritePeekFreq');
+  bindNum('asPeekCooldown', 'aiSpritePeekCooldownMin');
+  bindNum('asPeekDailyMax', 'aiSpritePeekDailyMax');
   bindText('asReplyStyle', 'aiSpriteReplyStyle');
   if ($('asReplyStyleReset')) $('asReplyStyleReset').addEventListener('click', () => {
     const d = (window.XAM && window.XAM.ReplyReviewCore && window.XAM.ReplyReviewCore.DEFAULT_REPLY_STYLE) || '';

@@ -879,8 +879,16 @@
                 <label class="sw"><input type="checkbox" id="asFront"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>主动搭话</b><span>小精灵偶尔冒出一句写作提醒；不会自动调用 AI，也不会替你发送</span></div>
+                <div class="lab"><b>小精灵自动弹出</b><span>发现高匹配热点时主动探头递稿</span></div>
                 <label class="sw"><input type="checkbox" id="asQuotes"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>弹出冷却（分钟）</b><span>默认 45 分钟；低频档仍至少冷却 3 小时</span></div>
+                <input type="number" id="asPeekCooldown" min="5" max="1440" step="5" style="width:90px">
+              </div>
+              <div class="row">
+                <div class="lab"><b>每天最多弹出（次）</b><span>默认每天最多 5 次；低频档每天至多 1 次</span></div>
+                <input type="number" id="asPeekDailyMax" min="1" max="50" step="1" style="width:90px">
               </div>
               <div class="row">
                 <div class="lab"><b>小精灵回复风格设置</b><span>评论巡查起草回复时使用的提示词模板，可编辑保存；@创作者handle 会自动换成本人账号，{这里填你的说话风格备注…} 会换成你的人设口吻，没有就删掉这段。清空则恢复默认。</span></div>

@@ -34,6 +34,7 @@
   const normBatch = (v) => { const n = Number(v); return BATCH_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 5; };
   const normInterval = (v) => { const n = Number(v); return INTERVAL_OPTIONS.indexOf(n) >= 0 ? n : 60; };
   const normDailyLimit = (v) => { const n = Number(v); return DAILY_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 4; };
+  const normFreq = (v) => v === 'low' ? 'low' : 'normal';
 
   /** 自动巡检频控：仅通知页调用；today 由调用方按本地时区传入。 */
   function canPeek(state, settings, now, today) {
@@ -42,7 +43,8 @@
     const intervalMs = normInterval(settings.replyReviewIntervalMinutes) * 60000;
     if (state.lastPeekAt && now - state.lastPeekAt < intervalMs) return false;
     const count = state.peekDay === today ? (Number(state.peekCount) || 0) : 0;
-    return count < normDailyLimit(settings.replyReviewDailyLimit);
+    const dailyLimit = normFreq(settings.replyReviewFreq) === 'low' ? 1 : normDailyLimit(settings.replyReviewDailyLimit);
+    return count < dailyLimit;
   }
   const snowflakeMs = (id) => {
     const s = String(id || '').trim();
@@ -117,7 +119,7 @@
   function buildDraftPrompt(o) {
     const opt = o || {};
     const myHandle = normHandle(opt.myHandle) || 'creator';
-    const persona = String(opt.persona || '').trim().slice(0, 2000);
+    const persona = [String(opt.persona || '').trim(), String(opt.voicePersona || '').trim()].filter(Boolean).join('\n').slice(0, 3000);
     const items = (Array.isArray(opt.candidates) ? opt.candidates : []).slice(0, 12);
     const itemsBlock = items.map((c, i) => {
       const parent = c.parentText ? '\n  原帖：' + c.parentText : '';
@@ -197,7 +199,7 @@
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
     normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision, canPeek,
-    low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, snowflakeMs,
+    low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

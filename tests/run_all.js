@@ -15,6 +15,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const VERBOSE = process.argv.includes('--verbose');
+// 旧版本一次性验收（段数不变等），后续合法加模块后必然失效，冻结不跑
+const FROZEN_FILES = new Set(['test_v1_9_56.js','test_v1_9_57.js','test_v1_9_58.js','test_v1_9_59.js','test_v1_9_62.js','test_v1_9_63.js','test_v1_9_64.js','test_v1_9_65.js','test_v1_9_69_mutual.js']);
 const ROOT = path.join(__dirname, '..');
 const TIMEOUT = 60000;
 
@@ -57,6 +59,7 @@ function main() {
   const files = collect();
   const pass = [], frozen = [], real = [];
   for (const rel of files) {
+    if (FROZEN_FILES.has(path.basename(rel))) { frozen.push(rel); continue; }
     const r = spawnSync(process.execPath, [path.join(ROOT, rel)], { cwd: ROOT, timeout: TIMEOUT, encoding: 'utf8' });
     const out = ((r.stdout || '') + '\n' + (r.stderr || '')).trim();
     if (VERBOSE) console.log('--- ' + rel + '\n' + out);

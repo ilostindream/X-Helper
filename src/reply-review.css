@@ -10,20 +10,22 @@
 #xam-rv-root{position:fixed;right:18px;bottom:18px;z-index:2147483646;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#0f1419}
 #xam-rv-root *{box-sizing:border-box}
 #xam-rv-root button{font:inherit;cursor:pointer;border:0;background:transparent;padding:0;color:inherit}
-#xam-rv-root .xam-rv-peek-wrap{position:relative;margin-top:36px}
-#xam-rv-root .xam-rv-peek-sprite{position:absolute;top:-38px;right:22px;width:56px;height:auto;pointer-events:none;animation:xam-rv-peek-float 3.2s ease-in-out infinite}
+/* 巡检提示对齐原版：页面上部居中偏右（提及区附近），精灵探头在卡片上方，不再右下角 */
+#xam-rv-root .xam-rv-peek-wrap{position:fixed;top:104px;left:50%;transform:translateX(-36%);z-index:2147483646}
+#xam-rv-root .xam-rv-peek-sprite{position:absolute;top:-40px;right:58px;width:64px;height:auto;pointer-events:none;animation:xam-rv-peek-float 3.2s ease-in-out infinite}
 @keyframes xam-rv-peek-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-#xam-rv-root .xam-rv-peek{width:340px;max-width:calc(100vw - 36px);padding:14px;border:1px solid rgba(113,118,123,.3);border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.18);animation:xam-rv-in .22s ease-out}
-#xam-rv-root .xam-rv-peek-hd{display:flex;align-items:flex-start;gap:9px;padding-right:52px}
-#xam-rv-root .xam-rv-peek-hd b{flex:1;font-size:14px;line-height:1.45;color:#0f1419}
+#xam-rv-root .xam-rv-peek{position:relative;width:460px;max-width:calc(100vw - 32px);padding:15px 17px 14px;border:1px solid rgba(113,118,123,.25);border-radius:18px;background:#fff;box-shadow:0 14px 44px rgba(0,0,0,.20);animation:xam-rv-in .22s ease-out}
+#xam-rv-root .xam-rv-peek-hd{display:flex;align-items:center;gap:9px;padding-right:30px}
+#xam-rv-root .xam-rv-peek-hd b{flex:1;min-width:0;font-size:15px;line-height:1.4;color:#0f1419;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xam-rv-root .xam-rv-peek-hd .xam-rv-x{position:absolute;top:10px;right:10px}
 #xam-rv-root .xam-rv-x{width:26px;height:26px;flex:none;border:0;border-radius:999px;background:transparent;color:#536471;font-size:14px;line-height:1}
 #xam-rv-root .xam-rv-x:hover{background:rgba(15,20,25,.08)}
-#xam-rv-root .xam-rv-peek-sub{margin:8px 0 0;color:#536471;font-size:12px}
+#xam-rv-root .xam-rv-peek-sub{margin:7px 0 0;color:#536471;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #xam-rv-root .xam-rv-error{margin:10px 0 0;padding:7px 9px;border-radius:8px;background:rgba(244,33,46,.08);color:#b91c1c;font-size:11px}
-#xam-rv-root .xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:11px;border-top:1px solid #eff3f4}
-#xam-rv-root .xam-rv-mute{border:0;background:transparent;color:#536471;padding:5px 0;font-size:11px}
+#xam-rv-root .xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px}
+#xam-rv-root .xam-rv-mute{border:0;background:transparent;color:#536471;padding:5px 0;font-size:12px;white-space:nowrap}
 #xam-rv-root .xam-rv-mute:hover{color:#0f1419}
-#xam-rv-root .xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;padding:8px 15px;font-weight:700;font-size:12px}
+#xam-rv-root .xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;padding:9px 17px;font-weight:700;font-size:12.5px;white-space:nowrap}
 #xam-rv-root .xam-rv-primary:hover{background:#1a8cd8}
 #xam-rv-root .xam-rv-primary:disabled{opacity:.45;cursor:not-allowed}
 #xam-rv-root .xam-rv-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
@@ -57,7 +59,7 @@
 #xam-rv-root .xam-rv-modal.is-intro header{text-align:left}
 #xam-rv-root .xam-rv-intro-body{padding:30px 24px 24px}
 #xam-rv-root .xam-rv-intro-icon{width:92px;height:92px;margin:0 auto 18px}
-#xam-rv-root .xam-rv-intro-icon img{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .xam-rv-intro-icon img,#xam-rv-root .xam-rv-intro-icon svg{display:block;width:100%;height:100%;object-fit:contain}
 #xam-rv-root .xam-rv-intro-body>b{display:block;color:#0f1419;font-size:17px;line-height:1.45}
 #xam-rv-root .xam-rv-intro-body p{margin:9px 0 20px;color:#536471;font-size:12px;line-height:1.6}
 #xam-rv-root .xam-rv-intro-cta{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 24px;border:0;border-radius:999px;background:linear-gradient(135deg,#3b9dff,#1d9bf0);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(29,155,240,.28)}
@@ -74,7 +76,7 @@
   repeating-linear-gradient(90deg,transparent 0 15px,rgba(148,163,184,.09) 15px 16px),#0b1020}
 #xam-rv-root .xam-rv-scan-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(168,85,247,.18) 50%,transparent 80%);background-size:200% 100%;animation:xam-rv-wave 2.4s linear infinite;pointer-events:none}
 #xam-rv-root .xam-rv-scan-magic{width:96px;height:96px;filter:drop-shadow(0 0 16px rgba(96,165,250,.7));animation:xam-rv-float 2.6s ease-in-out infinite}
-#xam-rv-root .xam-rv-scan-magic img{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .xam-rv-scan-magic img,#xam-rv-root .xam-rv-scan-magic svg{display:block;width:100%;height:100%;object-fit:contain}
 #xam-rv-root .xam-rv-scan-copy{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;max-width:90%;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,.86);color:#e7e9ea;font-size:11.5px;font-weight:600;white-space:nowrap}
 #xam-rv-root .xam-rv-scan-copy i{width:13px;height:13px;flex:none;border:2px solid rgba(255,255,255,.3);border-top-color:#60a5fa;border-radius:50%;animation:xam-rv-spin .8s linear infinite}
 #xam-rv-root .xam-rv-result-body{padding:44px 24px;text-align:center;color:#536471;font-size:13px}
@@ -106,6 +108,7 @@
   #xam-rv-root .xam-rv-result-body{color:#9ca3af}
   #xam-rv-root .xam-rv-modal.is-scan header,#xam-rv-root .xam-rv-modal.is-scan footer{border-color:#333639}
 }
+@media (max-width:720px){#xam-rv-root .xam-rv-peek-wrap{top:76px;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal,#xam-rv-root .xam-rv-peek-sprite{animation:none}}
 
 
@@ -592,3 +595,5 @@
 #xam-rv-root .rg-send-tag a{color:inherit;text-decoration:underline}
 #xam-rv-root .cp-mute-bell>span[aria-hidden]{font-size:15px;line-height:1}
 @media(prefers-color-scheme:dark){#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327;--blue:#1d9bf0}#xam-rv-root .exp-backdrop{background:rgba(0,0,0,.66)}#xam-rv-root .rg-chip.is-voice,#xam-rv-root .rg-risk-chip.is-review{color:#c4b5fd}#xam-rv-root .rg-chip.is-bl{color:#34d399}#xam-rv-root .rg-risk-chip.is-spam{color:#fbbf24}#xam-rv-root .rg-card.dec-reply .rg-draft-inp:focus{border-color:#7dd3fc;box-shadow:0 0 0 2.5px rgba(91,192,255,.32)}}
+
+#xam-rv-root .xam-rv-peek-sprite svg{display:block;width:100%;height:auto}

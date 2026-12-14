@@ -99,9 +99,9 @@ t('爆款 Top N 与特征摘要', () => {
 t('风格卡保存 / 标记使用时间', () => {
   const st = B.emptyState();
   B.addBenchmark(st, { handle: 'carduser' });
-  B.saveBenchmarkStyleCard(st, 'carduser', '第一行\n第二行\n第三行', { now: 1000 });
+  B.saveBenchmarkStyleCard(st, 'carduser', '开场：第一行\n节奏：第二行\n口吻：第三行', { now: 1000 });
   const bm = B.findBenchmark(st, 'carduser');
-  assert.strictEqual(bm.styleCard.text, '第一行\n第二行\n第三行');
+  assert.strictEqual(bm.styleCard.text, '开场：第一行\n节奏：第二行\n口吻：第三行');
   B.markBenchmarkVoiceUsed(st, 'carduser', 2000);
   assert.strictEqual(B.findBenchmark(st, 'carduser').lastUsedAsVoiceAt, 2000);
 });

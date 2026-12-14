@@ -86,7 +86,7 @@ t('UserByScreenName 反查不再下载大文件', () => {
   const s = inject.indexOf('async function mutUserIdByHandle');
   const e = inject.indexOf('function mutNorm');
   const fn = inject.slice(s, e);
-  assert.ok(fn.indexOf("mutDiscoverQidOp('UserByScreenName'") < 0, '仍在触发 qid 发现');
+  assert.ok(fn.includes("mutDiscoverQidOp('UserByScreenName', false)"), '反查只走非 force 发现（不下载大文件）');
   assert.ok(/if \(!qid\) return '';/.test(fn), '没有"无模板就放弃"的早退');
 });
 t('进度带当前页码', () => {

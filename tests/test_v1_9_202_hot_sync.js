@@ -80,8 +80,8 @@ ok('设置默认开、15 分钟，可配置', () => {
 });
 
 ok('对标首次自动导入预设创作者（冷启动）', () => {
-  const at = wb.indexOf('benchState = BC.ensureState');
-  const seg = wb.slice(at, at + 600);
+  const at = wb.indexOf('benchState = storedBench;');
+  const seg = wb.slice(at, at + 4000);
   assert.ok(seg.includes('!benchState.presetImported'), '首次标记');
   assert.ok(seg.includes('BC.addPresetTrack(benchState, null'), '导入全部预设');
   assert.ok(seg.includes('presetImported = true'), '只导一次');

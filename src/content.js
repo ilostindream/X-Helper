@@ -1499,13 +1499,15 @@
       if (un) un.appendChild(el);
       else if (el.parentElement !== art) art.appendChild(el);
     }
-    // 推文旁小精灵快捷入口（面板小精灵设置可关）：悬停推文浮现「帮我评价 / 帮我写稿」双胶囊
+    // 推文旁小精灵快捷入口（面板小精灵设置可关）：悬停推文时在右上角「…」下方
+    // 绝对定位浮现「帮我评价 / 帮我写稿」双胶囊。绝不进头部 flex 流——旧版
+    // inline-flex + opacity:0 仍占 150px+ 不可压缩宽度，把用户名挤成「S...」。
     const oldEntry = art.querySelector('.xam-sprite-entry');
     if (oldEntry) oldEntry.remove();
-    if (S.aiSpriteTweetEntry !== false && el.parentElement) {
+    if (S.aiSpriteTweetEntry !== false) {
       const wrap = document.createElement('span');
       wrap.className = 'xam-sprite-entry';
-      wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-left:6px;flex:0 0 auto;opacity:0;pointer-events:none;transition:opacity .15s ease;';
+      wrap.style.cssText = 'position:absolute;right:8px;top:40px;z-index:5;display:inline-flex;align-items:center;gap:4px;opacity:0;pointer-events:none;transition:opacity .15s ease;filter:drop-shadow(0 1px 4px rgba(0,0,0,.18));';
       const mkPill = (label, solid, onClick) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1526,13 +1528,25 @@
       };
       wrap.appendChild(mkPill(t('帮我评价'), false, (txt) => t('评价这条推文的钩子、结构和可借鉴点：') + txt));
       wrap.appendChild(mkPill('✦ ' + t('帮我写稿'), true, (txt) => txt));
-      const show = () => { wrap.style.opacity = '1'; wrap.style.pointerEvents = 'auto'; };
+      // 每次显示前按「…」按钮的实时位置对齐：贴其正下方、右边缘对齐，
+      // 虚拟列表复用/窗口缩放后也不会漂。找不到「…」时用默认 top:40px。
+      const place = () => {
+        const caret = art.querySelector('[data-testid="caret"]');
+        if (!caret) return;
+        const ar = art.getBoundingClientRect(), cr = caret.getBoundingClientRect();
+        if (!ar.height || !cr.height) return;
+        wrap.style.top = Math.round(cr.bottom - ar.top + 2) + 'px';
+        wrap.style.right = Math.max(4, Math.round(ar.right - cr.right)) + 'px';
+      };
+      const show = () => { if (!wrap.isConnected) return; place(); wrap.style.opacity = '1'; wrap.style.pointerEvents = 'auto'; };
       const hide = () => { if (!wrap.contains(document.activeElement)) { wrap.style.opacity = '0'; wrap.style.pointerEvents = 'none'; } };
       art.addEventListener('mouseenter', show);
       art.addEventListener('mouseleave', hide);
       wrap.addEventListener('focusin', show);
       wrap.addEventListener('focusout', hide);
-      el.parentElement.appendChild(wrap);
+      // 挂 article 本身做绝对定位容器，不进头部行、不占任何布局宽度
+      if (getComputedStyle(art).position === 'static') art.style.position = 'relative';
+      art.appendChild(wrap);
     }
   }
 

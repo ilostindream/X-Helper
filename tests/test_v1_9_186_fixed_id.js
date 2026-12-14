@@ -29,8 +29,8 @@ t('key 可推导出固定扩展 ID（Chrome 规则）', () => {
   assert.strictEqual(id, EXPECT_ID, 'key 推导 ID 应等于固定 ID');
 });
 
-t('私钥文件存在且不在运行时目录', () => {
-  assert.ok(fs.existsSync(path.join(ROOT, 'keys', 'extension.pem')), '私钥应保存在 keys/');
+t('私钥不在仓库内（仓库外保管）', () => {
+  assert.ok(!fs.existsSync(path.join(ROOT, 'keys', 'extension.pem')), '私钥不得进仓库');
   assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'extension.pem')), '私钥不得进 src/');
 });
 

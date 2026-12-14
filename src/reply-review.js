@@ -218,6 +218,28 @@
     saveState();
   }
 
+  /** 回复风格分身：从对标账本取风格卡/近期样本，拼成 prompt 口吻段。无数据不造。 */
+  function loadVoicePersona() {
+    const handle = low(settings.replyReviewVoiceHandle);
+    if (!handle) return Promise.resolve('');
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get('xam_benchmarks_v1', (r) => {
+          const list = r && r.xam_benchmarks_v1 && Array.isArray(r.xam_benchmarks_v1.list) ? r.xam_benchmarks_v1.list : [];
+          const bm = list.find((b) => low(b && b.handle) === handle);
+          if (!bm) { resolve(t('回复风格分身 @') + handle + t('：模仿其公开表达风格起草，但不要冒充本人。')); return; }
+          const card = bm.styleCard && String(bm.styleCard.text || '').trim();
+          const samples = (Array.isArray(bm.posts) ? bm.posts : []).slice(0, 5)
+            .map((x) => String(x && (x.text || x.txt) || '').replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean);
+          const parts = [t('回复风格分身 @') + handle + t('：按以下风格起草回复，不要冒充本人。')];
+          if (card) parts.push(card.slice(0, 800));
+          if (samples.length) parts.push(t('参考样本：') + '\n' + samples.map((x) => '- ' + x).join('\n'));
+          resolve(parts.join('\n').slice(0, 2000));
+        });
+      } catch (e) { resolve(''); }
+    });
+  }
+
   async function scan(force, externalComments) {
     // v1.9.199：主动抓取来的候选走 external，不再要求停留在通知页；被动入口仍限通知页。
     const external = Array.isArray(externalComments);
@@ -255,7 +277,8 @@
           persona = await new Promise((resolve) => chrome.storage.local.get(OC.STYLE_KEY, (r) => resolve((r && r[OC.STYLE_KEY]) || '')));
         }
       } catch (e) {}
-      const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona, template: settings.aiSpriteReplyStyle || '' });
+      const voicePersona = await loadVoicePersona();
+      const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '' });
       const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 900 });
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
@@ -347,7 +370,7 @@
       '<span class="xam-rv-chip">' + windowText() + '</span>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-scan-stage">' +
-      '<div class="xam-rv-scan-magic"><img src="' + esc(spriteUrl()) + '" alt="" draggable="false"></div>' +
+      '<div class="xam-rv-scan-magic">' + spriteHtml() + '</div>' +
       '<div class="xam-rv-scan-copy"><i></i><span>' + t('正在扫描 ') + windowText() + t(' 未回复评论并过滤黑名单…') + '</span></div>' +
       '</div>' +
       '<footer><span>' + t('可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
@@ -389,7 +412,7 @@
     const items = currentItems || [];
     if (!items.length) { host.innerHTML = ''; return; }
     const handles = items.slice(0, 3).map((c) => '@' + esc(c.authorHandle || c.author)).join(' · ');
-    host.innerHTML = '<div class="xam-rv-peek-wrap"><img class="xam-rv-peek-sprite" src="' + esc(spriteUrl()) + '" alt="" draggable="false" aria-hidden="true">' +
+    host.innerHTML = '<div class="xam-rv-peek-wrap"><span class="xam-rv-peek-sprite" aria-hidden="true">' + spriteHtml() + '</span>' +
       '<div class="xam-rv-peek" role="dialog" aria-label="' + t('评论巡检提醒') + '">' +
       '<div class="xam-rv-peek-hd"><b>' +
       (o.error ? t('巡检到未回复评论，草稿未完成') : t('巡检到 ') + items.length + t(' 条未回复评论，已批量草拟好回复')) +
@@ -397,7 +420,7 @@
       '<div class="xam-rv-peek-sub">' + handles + (items.length > 3 ? ' …' : '') + '</div>' +
       (o.error ? '<div class="xam-rv-error">' + esc(o.error) + '</div>' : '') +
       '<div class="xam-rv-peek-foot"><button type="button" class="xam-rv-mute" data-rv="mute"><span aria-hidden="true">🔕</span> ' + t('今日免打扰') + '</button>' +
-      '<button type="button" class="xam-rv-primary" data-rv="open">' + t('审查并批量回复') + '</button></div></div></div>';
+      '<button type="button" class="xam-rv-primary" data-rv="open">' + t('审查并批量回复') + ' <span aria-hidden="true">→</span></button></div></div></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => {
       const act = b.getAttribute('data-rv');
       if (act === 'close-peek') host.innerHTML = '';
@@ -486,7 +509,7 @@
     else if (reviewFinished) primaryBtn = '<button type="button" class="rg-send-btn" data-rv="close-modal">' + t('完成并关闭') + '</button>';
     else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch" title="' + t('风险提示仅供参考，最终决定在你。') + '"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
     host.innerHTML = '<div class="exp-backdrop rg-backdrop" data-rv="close-overlay"><section class="rg-modal" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
-      '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true"><img src="' + esc(spriteUrl()) + '" alt=""></span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
+      '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
       '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + t('X Grok') + '</span>' + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
@@ -531,7 +554,8 @@
         if (item.busy) return;
         item.busy = true; item.draftError = ''; renderModal();
         try {
-          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '' });
+          await loadState(); const voicePersona = await loadVoicePersona();
+          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '', voicePersona, template: settings.aiSpriteReplyStyle || '' });
           const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 500 });
           if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
           const next = R.parseDraftResponse(res.text, [item]);
@@ -602,6 +626,14 @@
     try { return chrome.runtime.getURL(SPRITE); } catch (e) { return SPRITE; }
   }
 
+  // 精灵用内联 SVG（带施法动画）：外部 .svg 作 <img> 时缺 xmlns 会破图，
+  // 且依赖 web_accessible_resources；内联零请求、永不破图。核心未就绪才回退图片。
+  function spriteHtml() {
+    const core = window.XAM && window.XAM.aiSpriteCore;
+    if (core && core.MASCOT_CLOUD_SVG) return core.MASCOT_CLOUD_SVG;
+    return '<img src="' + esc(spriteUrl()) + '" alt="" draggable="false">';
+  }
+
   /** 工作台小按钮直达的「待回复审查」空态：先说明规则，再一键召唤精灵巡检。 */
   function showReviewIntro() {
     const host = ensureRoot();
@@ -610,7 +642,7 @@
       '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-intro-body">' +
-      '<div class="xam-rv-intro-icon"><img src="' + esc(spriteUrl()) + '" alt="" draggable="false"></div>' +
+      '<div class="xam-rv-intro-icon">' + spriteHtml() + '</div>' +
       '<b>' + t('你可以召唤精灵帮你自动巡查评论区，并编写回复文案') + '</b>' +
       '<p>' + t('自动筛查近 24h 未回复评论，单批最多 5 条；自动跳过 AI 机器人和黑名单') + '</p>' +
       '<button type="button" class="xam-rv-intro-cta" data-rv="intro-start">✦ ' + t('立即召唤精灵') + '</button>' +
@@ -622,7 +654,7 @@
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { host.innerHTML = ''; return; }
-      if (act === 'intro-settings') { try { chrome.runtime.openOptionsPage(); } catch (e) {} return; }
+      if (act === 'intro-settings') { host.innerHTML = ''; try { window.dispatchEvent(new CustomEvent('xam_open_patrol_settings')); } catch (e) {} return; }
       if (act === 'intro-start') { startSummonScan(); }
     }));
   }
@@ -683,6 +715,7 @@
     window.XAM.replyReview = window.XAM.replyReview || {};
     window.XAM.replyReview.run = runFromWorkbench;
     window.XAM.replyReview.pendingCount = () => (currentItems || []).length;
+    window.XAM.replyReview.scanNow = startSummonScan;
   } catch (e) {}
 
   loadState().then(() => {

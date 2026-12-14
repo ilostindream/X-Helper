@@ -23,8 +23,8 @@ t('参考版式：标题 / 写作分身 / 四卡 / 必填选填 / 设定 / 开�
     '主人想写什么？填个选题，小精灵来起笔：', '写作分身', '临时 @账号',
     '创作选题', '创作思路方向', '必填', '选填', '开始写稿', '小精灵设定'
   ]) assert.ok(front.includes(k), k);
-  assert.ok(front.includes('STYLE_CARD_IDS = [\'sharp\', \'concise\', \'question\', \'story\']'));
-  assert.ok(front.includes("sharp: '反常识', concise: '干脆清单', question: '引用短评', story: '实操对比'"));
+  assert.ok(front.includes("STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story']"));
+  assert.ok(front.includes("follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比'"));
 });
 
 t('所有功能 ID 保留，未因改版丢失接线', () => {
@@ -40,17 +40,17 @@ t('写作分身头像可切人格 / 对标跳转', () => {
   assert.ok(front.includes('function personaAvatars()'));
   assert.ok(front.includes('function chooseAvatar(id)'));
   assert.ok(front.includes("id === 'bench'"));
-  assert.ok(front.includes('querySelector(\'[data-tab="bench"]\')'));
+  assert.ok(front.includes("$('xfQuickBench')"));
   assert.ok(front.includes('$(\'xfPersonaList\').addEventListener'));
 });
 
 t('面板定位到工作台左侧，窄屏回退且不清飞行', () => {
   assert.ok(front.includes('function placeBesideWorkbench()'));
   assert.ok(front.includes("getElementById('xam-workbench-root')"));
-  assert.ok(front.includes('wr.left < width + 36'));
+  assert.ok(front.includes('wr.left >= width + 20'));
   assert.ok(front.includes('wr.left - width - 14'));
   assert.ok(css.includes('.xf-root.xf-beside .xf-panel{position:fixed;right:auto;bottom:auto}'));
-  assert.ok(front.includes('if (fromWorkbench) placeBesideWorkbench();'));
+  assert.ok(front.includes("if (document.getElementById('xam-workbench-root')) startFollow();"));
 });
 
 t('精灵原位虚线圆 + 小星占位，点占位飞回关闭', () => {

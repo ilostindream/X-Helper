@@ -174,10 +174,14 @@
     replyReviewBatchLimit: 5,
     replyReviewIntervalMinutes: 60,
     replyReviewDailyLimit: 4,
+    replyReviewFreq: 'normal', // 巡检提醒频率：normal 正常 | low 低打扰（每日最多 1 批）
+    replyReviewVoiceHandle: '', // 回复风格分身 handle（空=我的风格）
     // AI 小精灵前台常驻与主动搭话（v1.9.172）
     aiSpriteFront: true,
     aiSpriteQuotes: true,
     aiSpritePeekFreq: 'normal',
+    aiSpritePeekCooldownMin: 45, // 趋势热帖自动弹出冷却（分钟，可自定义）
+    aiSpritePeekDailyMax: 5,     // 趋势热帖自动弹出每天最多次数（可自定义）
     aiSpriteReplyStyle: '',   // 小精灵回复风格模板（空=用 reply-review-core 默认模板，设置页可编辑）
     aiSpriteTweetEntry: true, // 推文旁小精灵快捷入口
     aiEngineMode: 'custom',   // AI 模型：grok | pro | custom（当前实际生成走自定义 API）
@@ -291,9 +295,14 @@
     s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 5;
     s.replyReviewIntervalMinutes = [15, 30, 60, 120, 240, 360].indexOf(Number(s.replyReviewIntervalMinutes)) >= 0 ? Number(s.replyReviewIntervalMinutes) : 60;
     s.replyReviewDailyLimit = [1, 2, 4, 6, 12].indexOf(Number(s.replyReviewDailyLimit)) >= 0 ? Number(s.replyReviewDailyLimit) : 4;
+    s.replyReviewFreq = s.replyReviewFreq === 'low' ? 'low' : 'normal';
+    s.replyReviewVoiceHandle = String(s.replyReviewVoiceHandle || '').replace(/^@+/, '').trim().toLowerCase().slice(0, 15);
+    if (!/^[a-z0-9_]{0,15}$/.test(s.replyReviewVoiceHandle)) s.replyReviewVoiceHandle = '';
     s.aiSpriteFront = s.aiSpriteFront !== false;
     s.aiSpriteQuotes = s.aiSpriteQuotes !== false;
     s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
+    s.aiSpritePeekCooldownMin = clampInt(s.aiSpritePeekCooldownMin, 5, 1440, 45);
+    s.aiSpritePeekDailyMax = clampInt(s.aiSpritePeekDailyMax, 1, 50, 5);
     s.aiSpriteReplyStyle = String(s.aiSpriteReplyStyle || '').slice(0, 6000);
     s.aiSpriteTweetEntry = s.aiSpriteTweetEntry !== false;
     s.aiEngineMode = ['grok', 'pro', 'custom'].indexOf(s.aiEngineMode) >= 0 ? s.aiEngineMode : 'custom';
