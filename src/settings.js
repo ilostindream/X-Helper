@@ -566,6 +566,10 @@
       busObs.observe(document.documentElement, { childList: true, subtree: true });
     }
     busSubs.add(fn);
-    return function () { busSubs.delete(fn); };
+    return function () { busSubs.delete(fn); if(!busSubs.size&&busObs){busObs.disconnect();busObs=null;busSubs=null;} };
   };
+  window.XAM.storageSet=function(obj,cb){try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
+  window.XAM.storageUsage=function(cb){try{if(chrome.storage.local.getBytesInUse)chrome.storage.local.getBytesInUse(null,function(n){cb(chrome.runtime.lastError?-1:(Number(n)||0));});else cb(-1);}catch(e){cb(-1);}};
+  window.XAM.everyVisible=function(fn,ms){const id=setInterval(function(){if(document.visibilityState==='visible')fn();},ms);const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
+  window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttlMs||90000},function(r){void(chrome.runtime&&chrome.runtime.lastError);cb(!!(r&&r.ok),rid);});}catch(e){cb(false,rid);}};
 })();

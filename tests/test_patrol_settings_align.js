@@ -43,7 +43,7 @@ ok(/\.xwb-patrol-voices\{display:flex;flex-wrap:nowrap[^}]*overflow-x:auto/.test
 ok(/\.xwb-patrol-voice\{[^}]*border:1\.5px solid var\(--line\)/.test(css) && /\.xwb-patrol-voice img,\.xwb-patrol-voice i\{width:26px;height:26px/.test(css), '分身 chips 恢复原规格');
 ok(/\.xwb-patrol-blbox\{[^}]*margin-top:8px[^}]*border-radius:14px[^}]*padding:14px 16px/.test(css) && /\.xwb-patrol-blrow input\{[^}]*height:40px/.test(css), '黑名单区恢复原间距');
 ok(/\.xwb-patrol-modal footer\{[^}]*padding:14px 24px 18px/.test(css) && /\.xwb-patrol-done\{[^}]*padding:10px 34px/.test(css), '底部恢复原排版');
-ok(css.includes('@media (prefers-color-scheme:dark){.xwb-patrol-modal{--bg:#16181c') && css.includes('--soft:#202327'), '深色适配变量');
+ok(css.includes('html[data-xam-theme="dark"]{.xwb-patrol-modal{--bg:#16181c') && css.includes('--soft:#202327'), '深色适配变量');
 ok(css.includes('.xwb-patrol-modal button:focus-visible'), '键盘焦点可见');
 const toolsRow = wb.slice(wb.indexOf('xwb-tools'), wb.indexOf('xwb-acct-bar'));
 ok(!toolsRow.includes(' title='), '顶部同排图标无原生title白底提示');

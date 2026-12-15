@@ -114,7 +114,7 @@ ok('工作台注入 manifest 且顺序正确', () => {
 
 ok('样式含浅色/深色/窄屏', () => {
   assert.ok(css.includes('.xwb-card{'));
-  assert.ok(css.includes('@media (prefers-color-scheme:dark)'));
+  assert.ok(css.includes('data-xam-theme'));
   assert.ok(css.includes('@media (max-width:520px)'));
 });
 

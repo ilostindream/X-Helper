@@ -57,7 +57,7 @@ t('translate 走总线', tr.includes('window.XAM.observeMutations(trCb)'));
 
 console.log('== background：meta 上限与手帐合并（形状） ==');
 t('REL_CAP / NOTES_CAP', background.includes('const REL_CAP = 20000') && background.includes('const NOTES_CAP = 5000'));
-t('mergeMeta 用 capRelMap/capKeyOrder', background.includes('rel: capRelMap(mergeRelMap(') && background.includes('notes: capKeyOrder('));
+t('mergeMeta 用 capRelMap/capKeyOrder', background.includes('[REL_KEY]: capRelMap(mergeRelMap(') && background.includes('notes: capKeyOrder('));
 t('mergeMutualIntoStorage 存在且接进 xam_mutual_set', background.includes('async function mergeMutualIntoStorage') && background.includes('mergeMutualIntoStorage(msg.data, msg.base)'));
 t('chainWrite 透传返回值', background.includes('({ ok: true, value: value })'));
 t('rel 空条目优先淘汰', background.includes("v.f === null && v.fb === null"));

@@ -237,6 +237,7 @@
   }
 
   window.addEventListener('message', (ev) => {
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin)) return;
     const d = ev.data;
     if (!d || d.source !== '__XAM_EARN__') return;
     if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding, d.verifiedOnly);

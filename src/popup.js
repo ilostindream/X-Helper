@@ -384,6 +384,12 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.240',
+    '· 创作台上线：选题库/草稿箱/已发布、写作技能、写文章与对比试写',
+    '· 多账号隔离：切号数据整批换仓不再串号，备份导入白名单更安全',
+    '· 界面截图对齐：探头递稿、精灵菜单、分析弹窗、曝光明细与公式黑卡',
+    '· 计数修正：今日蓝V估算改本期占比，时区与近7天对比口径修正',
+    '· 深度排查补齐：深色跟X主题、防重复扣费、撤销恢复、离线与焦点陷阱',
     'v1.9.239',
     '· AI 润色四模板：保留原味/精简表达/突出重点/调整语气',
     '· 数据提醒：曝光里程碑/蓝V占比/预估/涨粉变化主动提醒',
@@ -1258,12 +1264,12 @@
 
   function renderStats() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     try {
-      chrome.storage.local.get(['xam_meta_v1', DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      chrome.storage.local.get(['xam_meta_v1', 'xam_rel_v1', DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         const d = res && res[DATA_KEY];
         const relMap = Object.assign(
           {},
           (d && d.authors) ? authorsRel(d.authors) : {},
-          (res && res.xam_meta_v1 && res.xam_meta_v1.rel) || {}
+          (res && (res.xam_rel_v1 || (res.xam_meta_v1 && res.xam_meta_v1.rel))) || {}
         );
         const c = { mutual: 0, nofb: 0, followme: 0, none: 0, partial: 0 };
         let known = 0;

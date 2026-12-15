@@ -69,7 +69,7 @@ t('风格卡片四色与深色模式已对齐', () => {
     assert.ok(css.includes(k), k);
   }
   assert.ok(css.includes('.xf-foot button.xf-primary'));
-  assert.ok(css.includes('prefers-color-scheme:dark'));
+  assert.ok(css.includes('data-xam-theme'));
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

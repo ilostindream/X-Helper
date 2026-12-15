@@ -12,9 +12,11 @@
   // v1.9.182：写作面板改为参考版式。四张主卡片是常用风格，其余风格保留在人格抽屉里。
   const STYLE_IDS = ['follow', 'sharp', 'concise', 'question', 'story', 'default', 'humor'];
   const STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story'];
+  // 回复场景专属风格（对齐参考 REPLY_TEMPLATES，自写规则）
+  const REPLY_STYLE_IDS = ['follow', 'witty', 'warm', 'engage', 'value'];
   const STYLE_LABELS = {
     follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比',
-    default: '我的风格', humor: '轻松幽默'
+    default: '我的风格', humor: '轻松幽默', witty: '幽默接梗', warm: '真诚致谢', engage: '走心互动', value: '干货补刀'
   };
   const STYLE_ICONS = {
     sharp: '<path d="M12 2c3 0 5 2 5 5 0 2-1 3-2 4l2 3H7l2-3c-1-1-2-2-2-4 0-3 2-5 5-5Z"/><path d="M9 21h6"/>',
@@ -28,14 +30,22 @@
     sharp: '开头先点破一个常见误区或表面结论，中间给一两句实操观察或对比，结尾落一句克制、有记忆点的判断。',
     concise: '第一行先给结论或收益，接着用 3 条短编号列具体做法或避坑点，每条不超过一句话。',
     question: '按引用原帖来写：不复述原帖，用 2–3 句口语短评补自己的经历、判断或延伸结论，控制在 90–140 字。',
-    story: '第一人称对比：先写旧做法卡在哪，再写换思路/工具后的具体变化，不夸大数字，保持真实克制。'
+    story: '第一人称对比：先写旧做法卡在哪，再写换思路/工具后的具体变化，不夸大数字，保持真实克制。',
+    witty: '顺着对方的情绪或关键词接一个轻快的梗，15-50 字，像熟人闲聊，不说教。',
+    warm: '先自然回应对方提到的具体点，不用客服腔，再补半句真实想法或欢迎继续提意见。',
+    engage: '先简短接住对方的话，再抛一个具体、低门槛的小问题把互动接下去。',
+    value: '针对对方内容直接补一个立刻能用的小细节、踩坑或隐藏用法，开门见山，不写空泛总结。'
   };
   const STYLE_TIPS = {
     follow: '保留该分身近期的行文结构与节奏，不强套固定模板',
     sharp: '先破除常见误区，再给一句可落地的反直觉判断',
     concise: '结论先行 + 3 个可照做的要点，适合高收藏',
     question: '用 2–3 句话接住原帖亮点并补上一手视角',
-    story: '旧做法 vs 新做法的真实切面对比'
+    story: '旧做法 vs 新做法的真实切面对比',
+    witty: '顺着梗轻快接一句，拉近距离',
+    warm: '真实不客套地回应夸奖与反馈',
+    engage: '接住话题再抛回一个好接的问题',
+    value: '顺手补一个实操细节或避坑点'
   };
   const PERSONA_PRESETS = {
     Dam: '简洁犀利，先给结论，再给三个理由',
@@ -103,9 +113,9 @@
   function styleButtons() {
     // 对齐原版：跟随分身卡显示分身头像，其余四卡是彩色精灵脸 + 名称，悬停出说明。
     const V = C.VELOCITY_MASCOT_SVGS || {};
-    const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging };
+    const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging, witty: V.viral, warm: V.sprout, engage: C.MASCOT_MINI_SVG, value: V.surging };
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
-    return STYLE_CARD_IDS.map((id) => {
+    return (activeTask === 'reply' ? REPLY_STYLE_IDS : STYLE_CARD_IDS).map((id) => {
       let ic;
       if (id === 'follow') {
         ic = b && /^https?:\/\//i.test(b.avatar || '')
@@ -215,7 +225,8 @@
       '<button type="button" id="xfRead" class="xf-read-link">' + t('读取输入框') + '</button>' +
       '<div class="xf-foot-sub" id="xfAfter" hidden><button type="button" id="xfCopy">' + t('复制选中') + '</button>' +
       '<button type="button" id="xfFill">' + t('填入输入框') + '</button>' +
-      '<button type="button" id="xfRegen">' + t('换个角度') + '</button></div>' +
+      '<button type="button" id="xfRegen">' + t('换个角度') + '</button>' +
+      '<button type="button" id="xfSaveDraft">' + t('存草稿箱') + '</button></div>' +
       '<p class="xf-note">' + t('只生成草稿，不会自动发送') + '</p>' +
       '</div></section>';
   }
@@ -298,7 +309,7 @@
   }
   function bindFollowCard(wb) {
     if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
-    const card = wb && wb.querySelector('.xwb-card');
+    const card = wb && wb.querySelector('.xwb-pcard');
     if (card && typeof MutationObserver === 'function') {
       followCardObs = new MutationObserver(scheduleFollow);
       followCardObs.observe(card, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
@@ -444,16 +455,23 @@
     const row = $('xfLangRow');
     if (row) row.hidden = activeTask !== 'translate';
     const labels = { write: '写作', polish: '润色', rewrite: '改写', translate: '翻译', summarize: '总结', reply: '评论回复', topics: '选题' };
+    // 回复/写作风格卡随任务切换；当前风格不在新集合时落到该场景默认
+    if (activeTask === 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) < 0) activeStyle = 'witty';
+    if (activeTask !== 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) >= 0 && STYLE_CARD_IDS.indexOf(activeStyle) < 0) activeStyle = 'default';
+    const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
+    const runBtn = $('xfRun');
+    if (runBtn) runBtn.innerHTML = '✨ ' + t(activeTask === 'reply' ? '生成回复' : '开始写稿');
     if (drafts.length) markParamsChanged(t(labels[activeTask]));
   }
 
   function cacheKey() {
     const voice = benchVoice.mode === 'benchmark' ? benchVoice.handle.toLowerCase() : '';
     const topic = (($('xfInput') || {}).value || '').replace(/\s+/g, ' ').trim();
-    return activeTask + '|' + voice + '|' + activeStyle + '|' + topic;
+    const langV = (($('xfLang') || {}).value || ''); const dirV = (($('xfDirection') || {}).value || '').trim(); const perV = String(state.persona || '').slice(0, 120);
+    return activeTask + '|' + voice + '|' + activeStyle + '|' + langV + '|' + dirV + '|' + perV + '|' + topic.slice(0, 500);
   }
   function stashDrafts() {
-    if (drafts.length && generatedKey) draftCache[generatedKey] = drafts.slice();
+    if (drafts.length && generatedKey) { draftCache[generatedKey] = drafts.slice(); const dk = Object.keys(draftCache); while (dk.length > 24) delete draftCache[dk.shift()]; }
   }
   function restoreCached() {
     const hit = draftCache[cacheKey()];
@@ -467,7 +485,7 @@
   }
   function chooseStyle(id) {
     stashDrafts();
-    activeStyle = STYLE_IDS.indexOf(id) >= 0 ? id : 'default';
+    activeStyle = (STYLE_IDS.concat(REPLY_STYLE_IDS).indexOf(id) >= 0) ? id : 'default';
     const box = $('xfStyles');
     if (box) box.innerHTML = styleButtons();
     if (drafts.length && !restoreCached()) markParamsChanged(t(STYLE_LABELS[activeStyle]));
@@ -631,11 +649,15 @@
     });
   }
 
+  function weightedOf(text) {
+    const WC = G.XAM && G.XAM.WorkbenchCore;
+    return WC && WC.weightedChars ? WC.weightedChars(text) : String(text || '').length;
+  }
   function renderDrafts() {
     const box = $('xfDrafts'), dots = $('xfDots'), out = $('xfOutput'), after = $('xfAfter');
     if (!box || !drafts.length) return;
     box.innerHTML = drafts.map((text, i) => '<div class="xf-draft' + (i === draftIndex ? ' on' : '') + '" data-xf-pick="' + i + '">' +
-      '<div class="xf-dc-head"><span>' + t('方向') + ' ' + (i + 1) + '</span><span>' + (i === draftIndex ? t('已选方向') : t('点选')) + '</span></div>' +
+      '<div class="xf-dc-head"><span>' + t('方向') + ' ' + (i + 1) + '</span><span class="xf-dc-count' + (weightedOf(text) > 280 ? ' over' : '') + '">' + weightedOf(text) + ' ' + t('加权字符') + (weightedOf(text) > 280 ? ' · ' + t('已超 280（非蓝V上限）') : '') + '</span><span>' + (i === draftIndex ? t('已选方向') : t('点选')) + '</span></div>' +
       '<textarea class="xf-dc-text" data-xf-draft="' + i + '" rows="5">' + escapeHtml(text) + '</textarea></div>').join('');
     dots.innerHTML = drafts.map((_, i) => '<button type="button" class="xf-dot' + (i === draftIndex ? ' on' : '') +
       '" data-xf-pick="' + i + '" aria-label="' + t('切换到方向') + ' ' + (i + 1) + '"></button>').join('') +
@@ -727,7 +749,7 @@
     const style = t(STYLE_LABELS[activeStyle]);
     const direction = (($('xfDirection') || {}).value || '').trim();
     const p = C.buildVariantsPrompt(activeTask, text, ($('xfLang') || {}).value, t, style, direction, 3);
-    let sys = p.system;
+    let sys = p.system; if (state.persona) sys += '\n\n【小精灵设定】' + String(state.persona).slice(0, 2000);
     if (STYLE_RULES[activeStyle]) sys += '\n\n【模式规则】' + STYLE_RULES[activeStyle];
     if (activeStyle === 'follow') {
       const BX = G.XAM && G.XAM.benchmarks;
@@ -735,7 +757,7 @@
       if (voice) sys += '\n\n' + BX.buildVoiceLines(voice, 'zh', activeTask === 'reply');
       else setStatus(t('先在对标里选一位分身，再用跟随分身'), true);
     }
-    const res = await callAI({ system: sys, user: p.user, useStyle: true, maxTokens: 1100 });
+    const res = await callAI({ system: sys, user: p.user, useStyle: true, useVoice: false, maxTokens: 1100 });
     busy = false;
     if (root) root.classList.remove('is-casting');
     castFlyBack();
@@ -887,6 +909,21 @@
     if (tempBench) tempBench.addEventListener('click', () => chooseAvatar('bench'));
     $('xfRun').addEventListener('click', run);
     $('xfRegen').addEventListener('click', run);
+    const saveDraftBtn = $('xfSaveDraft');
+    if (saveDraftBtn) saveDraftBtn.addEventListener('click', () => {
+      const text = collectSelected().trim();
+      if (!text) { setStatus(t('还没有可保存的草稿'), true); return; }
+      const WC = G.XAM && G.XAM.WorkbenchCore;
+      try {
+        chrome.storage.local.get('xam_studio_v1', (r) => {
+          const lib = WC ? WC.normalizeLibrary(r && r.xam_studio_v1) : null;
+          if (!lib) { setStatus(t('创作台未就绪'), true); return; }
+          const topic = (($('xfInput') || {}).value || '').trim();
+          const res = WC.libraryAdd(lib, 'draft', { title: topic || text.slice(0, 60), text, source: 'sprite' }, Date.now());
+          chrome.storage.local.set({ xam_studio_v1: res.lib }, () => setStatus(t(res.added ? '已存入草稿箱' : '草稿箱里已经有了')));
+        });
+      } catch (e) { setStatus(t('保存失败，请检查剩余空间或移除旧草稿'), true); }
+    });
     $('xfPendingRegen').addEventListener('click', run);
     $('xfRead').addEventListener('click', () => readComposer(false));
     $('xfReadShort').addEventListener('click', () => readComposer(false));

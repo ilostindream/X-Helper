@@ -63,7 +63,8 @@ t('heatTier：爆款 🔥 红 / 飙升 🚀 橙 / 正常 🌱 灰', () => {
   assert.ok(content.includes("return { icon: '🚀', color: '#f7931a', name: '飙升' }"), '飙升档应为 🚀');
   assert.ok(content.includes("return { icon: '🌱', color: '#536471', name: '正常' }"), '正常档应为 🌱');
   assert.ok(content.includes("tier.name === '飙升' ? 't2'"), '.vel 颜色映射未同步');
-  assert.ok(!content.includes("'上升'") && !content.includes("'平稳'"), '旧档位名残留');
+  assert.ok(content.includes("vph >= 250") && content.includes("color: '#00ba7c', name: '上升'"), '250/h 绿色档');
+  assert.ok(!content.includes("'平稳'"), '旧档位名残留');
 });
 
 t('弹窗与设置页说明同步新图标', () => {

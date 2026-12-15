@@ -77,6 +77,6 @@ const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 assert.ok(rr.includes('rg-just-sent') && rr.includes('justSentIds'));
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-assert.strictEqual(manifest.version, '1.9.239');
+assert.strictEqual(manifest.version, '1.9.240');
 assert.ok(JSON.stringify(manifest).includes('src/qr-core.js'));
 console.log('xguru021 gapfill ok');

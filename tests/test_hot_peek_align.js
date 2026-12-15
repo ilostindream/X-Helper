@@ -32,14 +32,17 @@ assert.ok(C.peekSnoozeUntil('today', now) >= now + 4 * 3600000, 'today snooze at
 const js = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 for (const s of ['scheduleHotPeek', 'maybeHotPeek', 'showHotPeek', 'hotPeekNext', 'hotPeekMute',
-  "t('起势热帖')", "t('与你相关')", "t('换一条')", "t('借势写一条')", "t('今日免打扰')",
+  "t('起势热帖')", "t('热度推荐')", "t('平均每小时')", "t('换一条')", "t('引用写一条')", "t('借势写一条')", "t('今日免打扰')",
+  'xwb-hotpeek-media', 'xwb-hotpeek-play', 'xwb-hotpeek-dur', 'data-peek="quote"', 'data-peek="expand"',
   "setToggle('aiSpriteQuotes', '小精灵自动弹出', '发现高匹配热点时主动探头递稿')",
   'xam_hot_peek_v1', 'xam_ai_sprite_state_v1']) assert(js.includes(s), 'workbench wires ' + s);
 assert(/\.xwb-hotpeek-wrap\{position:fixed;top:104px;left:50%;transform:translateX\(-36%\)/.test(css), 'card top center-right');
-assert(/\.xwb-hotpeek-sprite\{position:absolute;top:-40px;right:58px/.test(css), 'sprite peeks above card');
+assert(/\.xwb-hotpeek-sprite\{position:absolute;top:-42px;right:52px/.test(css), 'sprite peeks above card');
+assert(css.includes('.xwb-hotpeek-sub{display:flex;justify-content:space-between') && css.includes('background:#e8f5fe'), 'heat pill blue bar');
+assert(css.includes('.xwb-hotpeek-media img{display:block;width:100%;aspect-ratio:16/9'), 'media 16/9 thumb');
 assert(css.includes('.xwb-hotpeek{position:relative;width:460px'), 'card 460 wide');
 const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
-for (const k of ['起势热帖', '与你相关', '换一条', '借势写一条', '小精灵自动弹出',
+for (const k of ['起势热帖', '热度推荐', '平均每小时', '换一条', '引用写一条', '借势写一条', '小精灵自动弹出',
   '发现高匹配热点时主动探头递稿', '减少出现频率', '关闭自动弹出'])
   assert(i18n.split('"' + k + '"').length - 1 >= 2, k + ' trilingual');
 
@@ -62,4 +65,7 @@ assert(js.includes('xwbSetPeekCooldown') && js.includes('xwbSetPeekDailyMax'), '
 for (const k of ['弹出冷却（分钟）', '每天最多弹出（次）'])
   assert(i18n.split('"' + k + '"').length - 1 >= 2, k + ' trilingual');
 
+const inj = fs.readFileSync('src/inject.js', 'utf8');
+assert(inj.includes('duration_millis'), 'inject captures video duration');
+assert(js.includes('videoDur'), 'workbench stores videoDur');
 console.log('hot peek align ok');

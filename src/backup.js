@@ -937,14 +937,16 @@
   }
 
   // 忽略我们自己插入的节点引起的变更，避免扫描自激
-  new MutationObserver((muts) => {
+  const bkObsCb = (muts) => {
     for (let i = 0; i < muts.length; i++) {
       const t = muts[i].target;
       if (t && t.nodeType === 1 && t.closest && t.closest('.xam-bk-btn, .xam-bk-fab, #xam-bk-panel')) continue;
       scheduleScan();
       return;
     }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  };
+  if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(bkObsCb);
+  else new MutationObserver(bkObsCb).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---------- 设置热更新 + hash 自动启动 ---------- */
 

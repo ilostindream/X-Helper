@@ -33,7 +33,7 @@ ok(Object.keys(normalizeNotes(null)).length === 0, 'null 输入返回空对象')
 
 // 加载与变更都走归一
 ok(content.includes('notes: normalizeNotes(nv.notes)'), 'storage onChanged 归一备注');
-ok(content.includes('notes: normalizeNotes(m.notes)'), '首屏加载归一备注');
+ok(content.includes('notes: normalizeNotes(m && m.notes)'), '首屏加载归一备注');
 ok(options.includes('metaNotes = normalizeNotes(m.notes)'), '设置页加载归一备注');
 
 // 渲染优先级与宿主覆盖

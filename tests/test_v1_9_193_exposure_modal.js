@@ -46,7 +46,7 @@ ok('今日弹窗：三卡 + 走势 + 筛选 + 排行 + 分页', () => {
 ok('近7天弹窗：三卡 + 每日走势切换 + 发布/新增模式', () => {
   assert.ok(js.includes('publishedBreakdown(mine, 7, now, tz)'));
   assert.ok(js.includes('deltaBreakdown(mine, snaps, 7, now, tz)'));
-  ['近 7 天总曝光', '近 7 天发布总曝光', '老帖贡献（估算）', '快照进度'].forEach((k) => assert.ok(js.includes(k), k));
+  ['近7天蓝V曝光', '近7天新帖累计', '老帖贡献（估算）', '快照进度', '计算过程：每日蓝V曝光相加'].forEach((k) => assert.ok(js.includes(k), k));
   assert.ok(js.includes("data-act=\"exp-chart\"") && js.includes("data-v=\"blue\"") && js.includes("data-v=\"total\""));
   assert.ok(js.includes('近7天发布') && js.includes('近7天新增'));
 });

@@ -14,7 +14,8 @@
   // 用 UTC + 用户时区偏移拼本地日键，避免浏览器时区不确定
   function numOffset(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
   function keyOf(ms, tzOffsetMin) {
-    const n = num(ms) || Date.now();
+    const n = num(ms);
+    if (!n || n > 4102444800000) return ''; // 无效/缺失时间不冒充今天（防历史曝光全算今日新增）
     const off = numOffset(tzOffsetMin) * 60000;
     const d = new Date(n + off);
     const p = (x) => String(x).padStart(2, '0');
@@ -114,24 +115,42 @@
     return { day: today, items, trackedSum, replySum, counts: countKinds(items), baseline, sinceAt: snap ? snap.openAt : null, hasSnap: !!snap };
   }
 
-  /** 近 N 天发布：按 createdAt 归属窗口，曝光取当前值 */
+  /** 近 N 天发布：按本地日历日归属 [today-(N-1), today]，曝光取当前累计值。
+   *  不是滚动 N×24 小时——昨天下午发的帖在「今日发布」里不能算进来。 */
   function publishedBreakdown(posts, days, now, tzOffsetMin) {
     const t = num(now) || Date.now();
     const today = keyOf(t, tzOffsetMin);
-    const since = t - Math.max(1, days) * DAY;
+    const fromKey = shiftDay(today, -(Math.max(1, days) - 1));
     const items = [];
     let sum = 0, replySum = 0;
     for (const post of posts || []) {
       if (!post || !post.id) continue;
       const ts = num(post.createdAt);
-      if (!ts || ts < since || ts > t + DAY) continue;
+      const created = keyOf(ts, tzOffsetMin);
+      if (!ts || !created || created < fromKey || created > today) continue;
       const v = viewsOf(post);
       items.push({ post, delta: v, base: 0, isOlder: false });
       sum += v;
       if (kindOf(post) === 'reply') replySum += v;
     }
     items.sort((a, b) => b.delta - a.delta || num(b.post.createdAt) - num(a.post.createdAt));
-    return { items, sum, replySum, counts: countKinds(items), today };
+    return { items, sum, replySum, counts: countKinds(items), today, fromKey };
+  }
+
+  /** 今日发布：只算本地日历日今天新发的内容，曝光取当前累计（不含老帖今日新增） */
+  function todayPublishedBreakdown(posts, today, tzOffsetMin) {
+    const items = [];
+    let sum = 0, replySum = 0;
+    for (const post of posts || []) {
+      if (!post || !post.id) continue;
+      if (keyOf(post.createdAt, tzOffsetMin) !== today) continue;
+      const v = viewsOf(post);
+      items.push({ post, delta: v, base: 0, isNewToday: true });
+      sum += v;
+      if (kindOf(post) === 'reply') replySum += v;
+    }
+    items.sort((a, b) => b.delta - a.delta || num(b.post.createdAt) - num(a.post.createdAt));
+    return { day: today, items, sum, replySum, counts: countKinds(items) };
   }
 
   /**
@@ -193,7 +212,7 @@
 
   const api = {
     keyOf, tsOf, shiftDay, kindOf, viewsOf, countKinds,
-    ensureSnapshot, snapKeys, todayBreakdown, publishedBreakdown, deltaBreakdown, hourlySeries
+    ensureSnapshot, snapKeys, todayBreakdown, publishedBreakdown, todayPublishedBreakdown, deltaBreakdown, hourlySeries
   };
   root.XAM = root.XAM || {};
   root.XAM.ExposureCore = api;

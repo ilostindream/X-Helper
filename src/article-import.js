@@ -865,7 +865,7 @@
     }
     buildUi();
   }
-  setInterval(tick, 1200);
+  if (window.XAM && window.XAM.everyVisible) window.XAM.everyVisible(tick, 1200); else setInterval(() => { if (document.visibilityState==='visible') tick(); }, 1200);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);
   else tick();
 })();

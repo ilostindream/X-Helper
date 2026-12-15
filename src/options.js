@@ -703,12 +703,12 @@
 
   // 已识别计数：meta.rel 为权威源（跨天累计），authors[].rel 兜底
   function renderRelStats() {
-    chrome.storage.local.get([META_KEY, DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    chrome.storage.local.get([META_KEY, 'xam_rel_v1', DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
       const d = res && res[DATA_KEY];
       const relMap = Object.assign(
         {},
         (d && d.authors) ? authorsRel(d.authors) : {},
-        (res && res[META_KEY] && res[META_KEY].rel) || {}
+        (res && (res.xam_rel_v1 || (res[META_KEY] && res[META_KEY].rel))) || {}
       );
       const c = { mutual: 0, nofb: 0, followme: 0, none: 0, partial: 0 };
       let known = 0;
@@ -991,7 +991,13 @@
 
   /* ---------- 本地数据：导出 / 导入 ---------- */
   /* EXPORT-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
-  const EXPORT_HISTORY_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1'];
+  // 导出完整性：账号数据/创作/对标/收益/巡检/关系/保险库全带（许可与网站配对令牌永不导出）
+  const EXPORT_HISTORY_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
+    'xam_rel_v1', 'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1', 'xam_earnings_content_v1',
+    'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1', 'xam_benchmarks_v1', 'xam_workbench_bm_v1',
+    'xam_voice_v1', 'xam_voice_looks_v1', 'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
+    'xam_bk_folders', 'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xam_onboard_style_v1'];
   const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1'];
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
 
@@ -1038,12 +1044,21 @@
       };
     }
     if (j._export !== 'xam') throw new Error(t('不是本扩展导出的文件'));
+    if (Number(j._ver) > 2) throw new Error(t('备份版本过新，请先升级扩展'));
     const patch = {};
     if (j.data && typeof j.data === 'object') patch.xam_data_v1 = j.data;
     if (j.settings && typeof j.settings === 'object') patch.xam_settings_v1 = j.settings;
+    const extra = {};
+    const allowed = EXPORT_HISTORY_KEYS.concat(EXPORT_UI_KEYS);
+    if (j.extra && typeof j.extra === 'object') {
+      allowed.forEach((k) => {
+        if (j.extra[k] === undefined) return;
+        try { if (JSON.stringify(j.extra[k]).length <= 2000000) extra[k] = j.extra[k]; } catch (e) {}
+      });
+    }
     return {
       kind: 'xam', patch: patch,
-      extra: (j.extra && typeof j.extra === 'object') ? j.extra : {},
+      extra: extra,
       notes: (j.notes && typeof j.notes === 'object') ? j.notes : null,
       ai: (j.ai && typeof j.ai === 'object') ? j.ai : {},
       message: t('导入完成，刷新 x.com 生效')
@@ -1064,7 +1079,7 @@
       patch[AI_KEY] = mergeAiConfig(c[AI_KEY], parsed.ai || {});
       if (parsed.notes) {
         patch[META_KEY] = Object.assign({}, c[META_KEY] || {}, {
-          notes: Object.assign({}, (c[META_KEY] || {}).notes || {}, parsed.notes)
+          notes: Object.fromEntries(Object.entries(Object.assign({}, (c[META_KEY] || {}).notes || {}, parsed.notes)).slice(-5000))
         });
       }
       chrome.storage.local.set(patch, () => {
@@ -1074,6 +1089,7 @@
     });
   }
 
+  try { if (chrome.storage.local.getBytesInUse) chrome.storage.local.getBytesInUse(null, (n) => { if (!chrome.runtime.lastError && $('dataStats')) $('dataStats').textContent += ' · ' + t('本地占用约 ') + (Math.round((Number(n)||0)/104857.6)/10) + ' MB'; }); } catch (e) {}
   $('expBtn').addEventListener('click', () => {
     const incHistory = $('expIncludeHistory').checked;
     const incUi = $('expIncludeUi').checked;
@@ -3309,7 +3325,7 @@
       if($('rvBlockHandle'))$('rvBlockHandle').value='';
       saveState();renderState();status(t('已加入不再回复名单：')+'@'+h);
     });
-    if($('rvUnblock'))$('rvUnblock').addEventListener('click',()=>{state.blacklist=[];saveState();renderState();status(t('不再回复名单已清空。'));});
+    if($('rvUnblock'))$('rvUnblock').addEventListener('click',()=>{if(state.blacklist.length&&!confirm(t('确定清空不再回复名单？共 ')+state.blacklist.length+t(' 条，清空后不可恢复。')))return;state.blacklist=[];saveState();renderState();status(t('不再回复名单已清空。'));});
     ['rvWindow','rvBatch','rvInterval','rvDailyLimit'].forEach(id=>{
       const el=$(id); if(!el)return;
       const key={rvWindow:'replyReviewWindowHours',rvBatch:'replyReviewBatchLimit',rvInterval:'replyReviewIntervalMinutes',rvDailyLimit:'replyReviewDailyLimit'}[id];

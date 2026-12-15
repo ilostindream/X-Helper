@@ -6,7 +6,7 @@ const assert = require('assert');
 const js = fs.readFileSync('src/content.js', 'utf8');
 const i = js.indexOf("wrap.className = 'xam-sprite-entry'");
 assert(i > 0, 'sprite entry exists');
-const seg = js.slice(i, i + 2600);
+const seg = js.slice(i, i + 4600);
 assert(seg.includes('position:absolute'), 'entry is absolutely positioned');
 assert(!seg.includes('flex:0 0 auto'), 'entry must not be an incompressible flex item');
 assert(!seg.includes('margin-left:6px;flex'), 'entry must not sit in header flow');

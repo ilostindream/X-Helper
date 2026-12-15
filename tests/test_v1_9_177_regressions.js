@@ -22,6 +22,7 @@ function loadPickTweet() {
     followersOf: () => null, relOf: () => null, viewsOf: () => 0,
     mediaOf: () => [], countsOf: () => ({})
   };
+  ctx.location = { origin: 'https://x.com' };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(src.slice(a, b), ctx);
@@ -77,6 +78,7 @@ function loadAddRec() {
     stats: { fixed: 0, stored: 0 }
   };
   ctx.ensureAuthor = (h) => ctx.state.authors[h];
+  ctx.location = { origin: 'https://x.com' };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(src.slice(a, b), ctx);
@@ -123,6 +125,7 @@ async function loadEarningsUi() {
       } }
     }
   };
+  ctx.location = { origin: 'https://x.com' };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8'), ctx);
@@ -130,7 +133,7 @@ async function loadEarningsUi() {
     const text = JSON.stringify({ data: { accountOverviewDailyQuery: {
       current_time_series: [{ timestamp: Math.floor(Date.now() / 1000), count: 100, is_engaging_user_verified: true }]
     } } });
-    listeners.forEach((fn) => fn({ data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text, verifiedOnly } }));
+    listeners.forEach((fn) => fn({ source: ctx.window, data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text, verifiedOnly } }));
   };
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   return { storage, emit, flush };

@@ -99,3 +99,6 @@ body.as-modal-open{overflow:hidden}
 .lic-perk svg{transition:transform .2s ease}
 .lic-perk:hover svg{transform:translateY(-2px) scale(1.1) rotate(-3deg)}
 @media (prefers-reduced-motion:reduce){.lic-perk svg{transition:none}.lic-perk:hover svg{transform:none}}
+
+/* xam-reduced-global */
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

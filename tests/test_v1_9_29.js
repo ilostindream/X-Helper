@@ -103,7 +103,7 @@ t('滚动 250ms 节流重渲染（capture 捕获内层滚动容器）', () => {
 });
 
 t('每 2s 兜底重渲染（速度/排名随时间前进）', () => {
-  const m = content.match(/setInterval\(\(\) => \{\s*\n\s*if \(!booted \|\| !S\.showRank \|\| rankClosed[\s\S]{0,120}\}, 2000\);/);
+  const m = content.match(/setInterval\(\(\) => \{\s*\n\s*if \(document\.hidden \|\| !booted \|\| !S\.showRank \|\| rankClosed[\s\S]{0,120}\}, 2000\);/);
   assert.ok(m, '应存在 2s 定时兜底');
 });
 

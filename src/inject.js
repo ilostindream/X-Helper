@@ -16,6 +16,9 @@
   const DIAG = '__XAM_DIAG__';
   // graphql + v1.1 + v2 全覆盖（时间线上实测有效）
   const API_RE = /\/i\/api\/(graphql|1\.1|2)\//i;
+  // 前置过滤：遥测/日志/私信计数等端点不含推文数据，直接放过不克隆响应体
+  const SKIP_RE = /\/(log|client_event|jot|metrics|analytics_event|live_pipeline|dm_|notifications\/all|badge_count|settings|mute|block|report|feedback)/i;
+  const worth = (u) => { const s = String(u || ''); return API_RE.test(s) && !SKIP_RE.test(s); };
   const MAX_DEPTH = 20;
   const SEEN_CAP = 40000;
 
@@ -224,7 +227,8 @@
         t: type,
         thumb: m.media_url_https,
         w: num(m.sizes && m.sizes.large && m.sizes.large.w) || 0,
-        h: num(m.sizes && m.sizes.large && m.sizes.large.h) || 0
+        h: num(m.sizes && m.sizes.large && m.sizes.large.h) || 0,
+        dur: type === 'video' ? Math.round(num(m.video_info && m.video_info.duration_millis) / 1000) : 0
       };
       const base = m.media_url_https;
       if (type === 'photo') {
@@ -479,7 +483,7 @@
         const url = typeof input === 'string' ? input : (input && input.url) || '';
         // v1.9.73：在页面真实请求上观测 bearer / Following 模板，供关系梳理解析
         // queryId + features。原 mutObserve 只定义未调用，是死代码，导致 features 传空 {}。
-        if (url && API_RE.test(url)) {
+        if (url && worth(url)) {
           mutObserve(url, (init && init.headers) || (input && input.headers));
           // v1.9.202：对齐 XGuru——记住本页自己发出的 HomeTimeline 只读查询，
           // 供「热点」每 15 分钟主动重放（不刷时间线也有热帖）。headers 只在内存，不落盘。
@@ -498,7 +502,7 @@
         }
         // v1.9.70：关系梳理与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
         // bearer / queryId 全部在用户点「开始检测」后由 mutScan 自主发现。
-        if (API_RE.test(url)) {
+        if (worth(url)) {
           p.then((res) => {
             try {
               // 读文本再判定，比直接 clone().json() 更耐操，也不会因非 JSON 抛错
@@ -532,7 +536,7 @@
       try {
         this.__xamUrl = url;
         // v1.9.73：XHR 路径也观测 Following 模板（部分 X 版本走 XHR）
-        if (url && API_RE.test(String(url))) mutObserve(String(url), null);
+        if (url && worth(url)) mutObserve(String(url), null);
       } catch (e) {
         /* ignore */
       }
@@ -541,7 +545,7 @@
 
     XHR.prototype.send = function () {
       try {
-        if (API_RE.test(String(this.__xamUrl || ''))) {
+        if (worth(this.__xamUrl)) {
           this.addEventListener('load', () => {
             try {
               handleText(this.responseText || '', this.__xamUrl);

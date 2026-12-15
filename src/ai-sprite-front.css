@@ -154,7 +154,7 @@
 @keyframes xf-quote-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @keyframes xf-spin{to{transform:rotate(360deg)}}
 @keyframes xf-pop{from{opacity:0;transform:scale(.96) translateY(4px)}to{opacity:1;transform:scale(1) translateY(0)}}
-@media (prefers-color-scheme:dark){
+html[data-xam-theme="dark"]{
   .xf-panel{--xf-bg:#111827;--xf-fg:#e5e7eb;--xf-muted:#94a3b8;--xf-soft:#1e293b;--xf-line:#334155;--xf-blue:#60a5fa}
   .xf-persona-ava.on{color:#7dd3fc;background:rgba(56,189,248,.14)}
   .xf-foot button.xf-primary{background:linear-gradient(135deg,#38bdf8,#0ea5e9);color:#082f49}
@@ -260,3 +260,8 @@
 .xf-foot button.xf-primary:disabled{background:#a5d8f5;box-shadow:none;opacity:1}
 .xf-mute{font-size:11px}
 @media (prefers-reduced-motion:reduce){.xf-bench-ref.spinning{animation:none}}
+
+/* xam-reduced-global */
+@media (prefers-reduced-motion:reduce){[class*="xam-"],[class*="rg-"],[class*="xf-"],[class*="xwb-"],[class*="xexp-"],[class*="as-"],[class*="xam-"] *,[class*="rg-"] *,[class*="xf-"] *,[class*="xwb-"] *,[class*="xexp-"] *,[class*="as-"] *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}

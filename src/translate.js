@@ -25,7 +25,9 @@
   const SET = window.XAM && window.XAM.settings;
   if (!SET) return;                        // settings.js 未就绪则整体不工作（不影响其它功能）
 
-  const CACHE_KEY = 'xam_tr_cache_v1';
+  const CACHE_KEY = 'xam_tr_cache_v2'; const CACHE_VER = 2; const PROMPT_VER = 3;
+  function srcHash(t){let h=5381;const s=String(t||'');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)+':'+s.length;}
+  function engineFp(){return ((s&&s.trEngine)||'auto')+'|p'+PROMPT_VER;}
   const CACHE_MAX = 600;
   const LANG_NAME = { 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', en: 'English', ja: '日本語', ko: '한국어' };
 
@@ -40,7 +42,7 @@
     try {
       chrome.storage.local.get([CACHE_KEY], (res) => {
         const obj = (res && res[CACHE_KEY]) || {};
-        Object.keys(obj).forEach((k) => memCache.set(k, obj[k]));
+        Object.keys(obj).forEach((k) => { const r=obj[k]; if(r&&r.ver===CACHE_VER&&typeof r.src==='string'&&r.dst) memCache.set(k,r); });
         cacheLoaded = true;
         cb();
       });
@@ -90,7 +92,8 @@
   function cacheHit(key, text, strict) {
     const rec = memCache.get(key);
     if (!rec || !rec.dst) return null;
-    if (typeof rec.src === 'string' && normSrc(rec.src) !== normSrc(text)) {
+    if (rec.ver !== CACHE_VER || rec.fp !== engineFp()) { if (strict) cacheInvalidate(key); return null; }
+    if (rec.hash ? rec.hash !== srcHash(text) : (typeof rec.src === 'string' && normSrc(rec.src) !== normSrc(text))) {
       if (strict) cacheInvalidate(key);
       return null;
     }
@@ -294,7 +297,7 @@
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage(
-          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget } },
+          { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget, useStyle: false, useVoice: false, temperature: 0.2 } },
           (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
             void chrome.runtime.lastError;
             if (!r) { reject(new Error(t('后台无响应（请重载扩展后重试）'))); return; }
@@ -457,7 +460,7 @@
       // onNote 用于「语言包下载中」这类需要提前告知的进度，不自动消失
       const out = await runEngine(text, target, (msg) => showNote(wrap, msg, 0));
       if (!out || !out.text) throw new Error(t('翻译结果为空'));
-      const rec = { src: text.slice(0, 400), dst: out.text, by: out.by, ms: Date.now() - t0, ts: Date.now() };
+      const rec = { ver: CACHE_VER, fp: engineFp(), hash: srcHash(text), src: text.slice(0, 400), dst: out.text, by: out.by, ms: Date.now() - t0, ts: Date.now() };
       cachePut(key, rec);
       renderWrap(wrap, rec);
     } catch (e) {
@@ -682,7 +685,7 @@
   } catch (e) {}
 
   // X 是 SPA，整棵 DOM 可能被替换；定时补扫
-  setInterval(() => { if (s && s.trEnabled !== false) scheduleScan(300); }, 4000);
+  if (window.XAM.everyVisible) window.XAM.everyVisible(() => { if (s && s.trEnabled !== false) scheduleScan(300); }, 4000); else setInterval(() => { if (s && s.trEnabled !== false && document.visibilityState==='visible') scheduleScan(300); }, 4000);
 
   scheduleScan(600);
 })();

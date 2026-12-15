@@ -31,7 +31,7 @@ t('高保真视觉类齐全', () => {
   for (const cls of ['.xf-card', '.xf-styles', '.xf-task-ic', '.xf-persona-drawer', '.xf-carousel', '.xf-draft.on', '.xf-mute-menu', '.xf-foot-sub']) {
     assert.ok(css.includes(cls), cls);
   }
-  assert.ok(css.includes('prefers-color-scheme:dark') && css.includes('prefers-reduced-motion:reduce'));
+  assert.ok(css.includes('data-xam-theme') && css.includes('prefers-reduced-motion:reduce'));
 });
 
 t('三方向提示词与结果拆分', () => {

@@ -29,7 +29,7 @@ ok('头像：有图片时清掉初始 @，无图片时回退首字母', () => {
   const clearAt = js.indexOf("ava.textContent = '';", at);
   assert.ok(clearAt > at && clearAt - at < 160, '加载图片后必须清空 @ 占位符');
   assert.ok(js.includes("ava.style.backgroundImage = '';"), '无头像时清掉旧背景');
-  assert.ok(js.includes("ava.textContent = (account.name || '@').slice(0, 1).toUpperCase();"), '无头像时回退首字母');
+  assert.ok(js.includes("ava.textContent = C.firstGrapheme(account.name || '@').toUpperCase();"), '无头像时回退首字母');
 });
 
 ok('双卡布局：参考版 1:1.12 通栏 + 中间分隔线', () => {
@@ -66,7 +66,7 @@ ok('双卡 DOM 结构：今日/近7天分别带 today/7d 类', () => {
 });
 
 ok('底栏：绿点同步状态、去掉开源、关注作者/好评圆角小框', () => {
-  assert.ok(js.includes('class="xwb-sync xwb-sync-st" id="xwbSync"><i></i>'), '同步状态用 i 小圆点');
+  assert.ok(js.includes('id="xwbSync" role="status" aria-live="polite"><i></i>'), '同步状态用 i 小圆点');
   assert.ok(js.includes("sync.className = 'xwb-sync xwb-sync-st' + (ok ? ' st-ok' : '')"), '有同步数据时点亮绿点');
   assert.ok(!js.includes("t('开源')"), '底栏不再出现开源');
   assert.ok(js.includes('class="xwb-foot-chip"'), '关注作者圆角框');

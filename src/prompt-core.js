@@ -53,7 +53,7 @@ default: return '发推场景：地道母语推文。像母语者随手发的推
 }
 
 // 说话风格备注块（与 content.js styleNotes 同一真源；background 有一份兜底副本）
-var STYLE_MARK = '';
+var STYLE_MARK = '【说话风格·最高优先级】';
 function styleBlock(notes) {
 if (!notes) return '';
 return '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + notes + '\n' +
@@ -94,7 +94,7 @@ var sys = '你是资深推文文案优化师。用户发来一条他自己写好
 '- 在保留原意的前提下改写成更抓人的版本，' + (long? '按长文展开、结构清楚': '280 字以内') + '，像真人随手打的口语\n' +
 '- 换一个切入角度或结构的版本\n' +
 '- 换一种风格的版本（更犀利或更幽默，选与内容更搭的）\n' +
-'- 严格使用四个分节标记，节内不要再加小标题或编号\n' +
+'- 严格使用四个分节标记，顺序与写法一字不差：【诊断】【优化版】【备选 A】【备选 B】，每节以标记开头，节内不要再加小标题或编号\n' +
 '- 不要 hashtag 堆砌，不要解释改法，不要任何前后缀\n' +
 '- ' + sceneInstruction(opts.scene, 'optimize');
 if (opts.notes) sys += styleBlock(opts.notes);

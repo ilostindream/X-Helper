@@ -27,13 +27,16 @@
     const list = pick(host, ['current_time_series', 'currentTimeSeries']);
     const daily = {};
     let minTs = Infinity, maxTs = -Infinity;
+    const nowMs = Date.now();
     for (const p of list) {
       const ts = num(p && p.timestamp);
       if (ts == null) continue;
-      if (ts < minTs) minTs = ts;
-      if (ts > maxTs) maxTs = ts;
       const type = pick(p, ['engagement_type', 'engagementType']);
       if (type && type !== 'Displayed') continue;
+      const tsMs = ts < 1e12 ? ts * 1000 : ts;
+      if (tsMs < nowMs - 400 * DAY || tsMs > nowMs + 2 * DAY) continue; // 异常时间戳不扩范围防冻结
+      if (ts < minTs) minTs = ts;
+      if (ts > maxTs) maxTs = ts;
       const d = dayKey(ts < 1e12 ? ts * 1000 : ts);
       const day = daily[d] || (daily[d] = { imp: 0, impV: 0 });
       const c = num(p.count) || 0;
@@ -47,7 +50,7 @@
     if (Number.isFinite(minTs) && Number.isFinite(maxTs)) {
       const from = minTs < 1e12 ? minTs * 1000 : minTs;
       const to = maxTs < 1e12 ? maxTs * 1000 : maxTs;
-      for (let t = from; t <= to; t += DAY) {
+      for (let t = from, i = 0; t <= to && i < 400; t += DAY, i++) {
         const d = dayKey(t);
         if (!daily[d]) daily[d] = { imp: 0, impV: 0 };
       }

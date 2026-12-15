@@ -299,7 +299,8 @@
       if (external) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
       return;
     }
-    scanning = true;
+    if (window.XAM && window.XAM.claim) { const ok = await new Promise((r) => window.XAM.claim('patrol:' + selfHandle, 90000, r)); if (!ok) return; }
+    scanning = true; markPeek(Date.now(), force);
     filteredBlacklistCount = Number(col.filteredBlacklist) || 0;
     reviewFinished = false;
     reviewNotice = '';
@@ -325,7 +326,7 @@
       }
       const byId = new Map(col.candidates.map((c) => [c.id, c]));
       currentItems = R.parseDraftResponse(res.text, col.candidates).map((c) => Object.assign({}, byId.get(c.id) || {}, c));
-      currentItems.forEach((it) => { it.decision = String(it.draft || '').trim() ? 'reply' : 'skip'; it.sendStatus = ''; });
+      currentItems.forEach((it) => { it.decision = (it.risk === 'none' && String(it.draft || '').trim()) ? 'reply' : 'skip'; it.sendStatus = ''; });
       notifyPending();
       if (external) showScanResult({ items: currentItems });
       else showPeek();
@@ -534,13 +535,14 @@
     const items = currentItems || [];
     let replyCount = 0, skipCount = 0, blCount = 0, sentCount = 0, pendingReplyCount = 0;
     for (const it of items) {
-      if (!it.decision) it.decision = String(it.draft || '').trim() ? 'reply' : 'skip';
+      if (!it.decision) it.decision = (it.risk === 'none' && String(it.draft || '').trim()) ? 'reply' : 'skip';
       if (it.sendStatus === 'sent') sentCount++;
       if (it.decision === 'reply') { replyCount++; if (it.sendStatus !== 'sent') pendingReplyCount++; }
       else if (it.decision === 'blacklist') blCount++;
       else skipCount++;
     }
     const winText = windowText();
+    const uncertainCount = items.filter((it) => it.risk === 'review').length;
     const summary = items.length ? t('回复 ') + replyCount + t(' · 跳过 ') + skipCount + t(' · 拉黑 ') + blCount : t('可随时在设置关闭自动巡检或调整范围');
     const body = !items.length ? '<div class="rg-empty"><p>' + t('当前时间窗内暂无未回复的新评论。') + '</p><button type="button" class="exp-cta" data-rv="rescan">' + t('重新扫描') + '</button></div>' : '<div class="rg-cards">' + items.map(itemHtml).join('') + '</div>';
     let primaryBtn;
@@ -552,7 +554,7 @@
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
       '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + t('X Grok') + '</span>' + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
-      '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
+      '' + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', async (ev) => {
       const act = b.getAttribute('data-rv');
@@ -616,12 +618,12 @@
       let settled = false;
       const done = (ok) => { if (settled) return; settled = true; resolve(!!ok); };
       try { inline(item.id, String(item.draft || '').trim(), true, done); } catch (e) { done(false); }
-      setTimeout(() => done(false), 12000);
+      setTimeout(() => { if (!settled) { settled = true; resolve('unknown'); } }, 45000); // 超时=状态未知，禁止直接重试防重复发送
     });
   }
 
   async function sendSingle(item) {
-    if (reviewSending || !item || item.sendStatus === 'sent' || item.reviewApplied) return;
+    if (reviewSending || !item || item.sendStatus === 'sent' || item.sendStatus === 'unknown' || item.reviewApplied) return;
     const text = String(item.draft || '').trim();
     if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); return; }
     reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = ''; reviewNoticeKind = '';
@@ -639,6 +641,7 @@
       }
       item.sendStatus = 'sending'; item.sendError = ''; reviewNotice = ''; renderModal();
       const ok = await inlineSend(item);
+      if (ok === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
       item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
       item.sendError = ok ? '' : t('发送失败');
       if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
@@ -803,9 +806,10 @@
       setTimeout(() => scan(true), 2600);
     }
     // 通知页可能是 SPA 内切换；轮询路径变化比监听整页导航更轻。
-    setInterval(() => {
+    const tick=() => {
       syncNowBtn();
       if (onNotificationsRoute() && candidates.size && !scanning) scheduleScan();
-    }, 5000);
+    };
+    if(window.XAM&&window.XAM.everyVisible)window.XAM.everyVisible(tick,5000);else setInterval(()=>{if(document.visibilityState==='visible')tick();},5000);
   });
 })();

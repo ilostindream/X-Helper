@@ -29,15 +29,13 @@ t('轮换气泡使用用户截图的 5 句原文', () => {
   assert.ok(js.includes(".xwb-bubble-spark"), '星点节点存在');
 });
 
-t('悬停精灵弹出蓝色「+ 帮我写稿」胶囊', () => {
+t('悬停精灵弹出两行气泡菜单（帮我写稿/帮我分析）', () => {
   const js = read('src/workbench.js');
   const css = read('src/workbench.css');
-  assert.ok(js.includes('class="xwb-scribe-hover"'), '悬停胶囊节点');
-  assert.ok(js.includes("\">+ ' + t('"), '悬停胶囊带 + 前缀');
-  assert.ok(js.includes("t('帮我写稿')"), '悬停文案走三语');
-  assert.ok(css.includes('.xwb-scribe-hover{'), '悬停胶囊样式');
-  assert.ok(css.includes('background:#1d9bf0'), '蓝色胶囊底色');
-  assert.ok(css.includes('.xwb-sprite-wrap:hover .xwb-scribe-hover'), '悬停显示');
+  assert.ok(js.includes('class="xwb-spirit-menu"'), '菜单节点');
+  assert.ok(js.includes("t('帮我写稿')") && js.includes("t('帮我分析')"), '两项文案走三语');
+  assert.ok(css.includes('.xwb-spirit-menu{'), '菜单样式');
+  assert.ok(css.includes('.xwb-sprite-wrap:hover .xwb-spirit-menu'), '悬停显示');
   assert.ok(css.includes('.xwb-sprite-wrap:hover .xwb-scribe-bubble'), '悬停时让位轮换气泡');
 });
 

@@ -256,6 +256,26 @@
   }
 
   /**
+   * 本期蓝V占比（今日估算的参考占比来源）：窗口锚点取数据末端 dataTo，
+   * 即 currentWindow(最近发放日, dataTo) 的 [from, dataTo] 已同步日合计，
+   * 分母只算已分认证的总曝光（不含 recent 未分认证回填）。
+   * 无发放记录 / dataTo 还没进本期窗口 / 分母为 0 时返回 null。
+   */
+  function sinceShare(daily, payouts) {
+    const rows = dailyRows(daily), pays = payoutRows(payouts);
+    if (!rows.length || !pays.length) return null;
+    const dataTo = rows[rows.length - 1].key;
+    const w = currentWindow(pays[0].date, dataTo);
+    if (!w || dataTo < w.from) return null;
+    const end = dayTs(dataTo) + DAY;
+    const ver = sumRange(rows, dayTs(w.from), end, 'impV');
+    const tot = sumRange(rows, dayTs(w.from), end, 'imp');
+    if (!(tot.sum > 0)) return null;
+    return { share: ver.sum / tot.sum, from: w.from, to: dataTo, payDate: w.payDate,
+      impV: ver.sum, imp: tot.sum, days: tot.days };
+  }
+
+  /**
    * 主模型：把 daily/payouts 汇成仪表盘展示数据。
    * @param {object} daily
    * @param {Array} payouts
@@ -318,11 +338,17 @@
       const b = sumRange(rows, d - 14 * DAY, d - 7 * DAY, 'impV');
       const at = sumRange(rows, d - 7 * DAY, d, 'imp');
       const bt = sumRange(rows, d - 14 * DAY, d - 7 * DAY, 'imp');
+      // 对比基准：近7天与前7天都须满 7 天才给百分比，按两段合计直接比
+      // （不再用日均归一化掩盖缺天；缺天时 deltaPct=null，界面显示暂无可比数据）
+      const full7 = a.days === 7 && b.days === 7;
       out.last7 = {
         impV: a.sum, imp: at.sum, days: a.days,
+        prevImpV: b.sum, prevImp: bt.sum, prevDays: b.days,
+        from: new Date(d - 7 * DAY).toISOString().slice(0, 10),
+        to: new Date(d - DAY).toISOString().slice(0, 10),
         perDay: a.days ? a.sum / a.days : null,
-        deltaPct: b.days ? deltaPct(a.sum / a.days, b.sum / b.days) : null,
-        impDeltaPct: bt.days ? deltaPct(at.sum / at.days, bt.sum / bt.days) : null,
+        deltaPct: full7 ? deltaPct(a.sum, b.sum) : null,
+        impDeltaPct: full7 ? deltaPct(at.sum, bt.sum) : null,
       };
       out.last90 = {
         impV: sumRange(rows, d - 90 * DAY, d, 'impV').sum,
@@ -346,13 +372,17 @@
       };
       const agg = aggregateTodayLive(meta, daily, now, opts.zone);
       if (agg && agg.today) {
-        const share = opts.sinceShare != null ? opts.sinceShare
+        const since = opts.sinceShare != null ? { share: opts.sinceShare, from: null, to: null }
+          : sinceShare(daily, payouts);
+        const share = since && since.share != null ? since.share
           : (out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null);
+        const shareSource = since && since.share != null ? 'cycle' : (share != null ? 'last7' : null);
         const t = agg.today;
         const todayKey = tzDayKey(now, resolveZone(opts.zone));
         out.todayLive = {
           date: t.date, total: t.total, prevTotal: t.prevTotal != null ? t.prevTotal : null,
-          share,
+          share, shareSource, shareFrom: since ? since.from : null, shareTo: since ? since.to : null,
+          shareImpV: since ? since.impV : null, shareImp: since ? since.imp : null,
           estVerified: share != null && share > 0 && t.total != null ? Math.round(t.total * share) : null,
           changePct: t.prevTotal > 0 ? deltaPct(t.total, t.prevTotal) : null,
           isToday: t.date === todayKey,
@@ -368,10 +398,15 @@
       const prevDay = rows.find((r) => r.key === prevKey);
       const prevRecent = recentRows.find((r) => r.key === prevKey);
       const prevTotal = prevDay ? prevDay.imp : (prevRecent ? prevRecent.total : null);
-      const share = out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null;
+      const since = sinceShare(daily, payouts);
+      const share = since && since.share != null ? since.share
+        : (out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null);
       const todayKey = new Date(now).toISOString().slice(0, 10);
       out.todayLive = {
         date: live.key, total: live.total, prevTotal, share,
+        shareSource: since && since.share != null ? 'cycle' : (share != null ? 'last7' : null),
+        shareFrom: since ? since.from : null, shareTo: since ? since.to : null,
+        shareImpV: since ? since.impV : null, shareImp: since ? since.imp : null,
         estVerified: share != null && share > 0 ? Math.round(live.total * share) : null,
         changePct: prevTotal > 0 ? deltaPct(live.total, prevTotal) : null,
         isToday: live.key === todayKey,
@@ -529,6 +564,8 @@
     out.recentExtraFrom = extraDates.length ? extraDates[0] : null;
     out.recentExtraTo = extraDates.length ? extraDates[extraDates.length - 1] : null;
     out.ratio = ew.imp > 0 ? ew.impV / ew.imp : null;
+    // 占比公式条的分子/分母：只算已分认证部分（不含 recentExtra 未分认证）
+    out.shareImpV = ew.impV; out.shareImp = ew.imp; out.dataTo = ew.lastKey;
     out.perDay = ew.perDay > 0 ? ew.perDay : null;
     out.covered = ew.covered; out.days = ew.days; out.lastKey = ew.lastKey;
     out.remainingDays = ew.remainingDays;
@@ -667,7 +704,7 @@
 
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
     addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars,
-    cycleSegments, sparkline, ratioBar, aggregateTodayLive, DAY };
+    cycleSegments, sparkline, ratioBar, aggregateTodayLive, sinceShare, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;

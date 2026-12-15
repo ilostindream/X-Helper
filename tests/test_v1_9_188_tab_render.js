@@ -58,7 +58,7 @@ ok('areaPath 遇缺数据点断开，不产生假数据', () => {
 
 ok('Tab 点击仍会重绘正文', () => {
   assert.ok(js.includes("tab = b.getAttribute('data-tab');"));
-  assert.ok(js.indexOf("if (tab === 'me') body.innerHTML = renderMe();") > 0);
+  assert.ok(js.indexOf("tab === 'me' ? renderMe()") > 0 && js.indexOf('body.innerHTML = html') > 0);
   const tabAt = js.indexOf("root.querySelectorAll('.xwb-tab')");
   const renderAt = js.indexOf('render();', tabAt);
   assert.ok(tabAt > 0 && renderAt > tabAt && renderAt - tabAt < 250, 'Tab 点击后应调用 render()');

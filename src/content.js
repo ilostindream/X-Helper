@@ -49,6 +49,7 @@
   const PROFILE_KEY = 'xam_account_profile_v1';  // v1.9.202：本人头像/昵称/粉丝持久快照（工作台跨天兜底）
   const UI_KEY = 'xam_ui_v1';
   const META_KEY = 'xam_meta_v1';
+  const REL_KEY = 'xam_rel_v1';
   const KINDS = ['post', 'reply', 'rt'];
 
   /* ---------- 附加元数据：流速热度 / 账号备注 ----------
@@ -152,10 +153,10 @@
   // 设置页/其他标签页改了备注等 → 合并进来并重扫
   try {
     chrome.storage.onChanged.addListener((ch, area) => {
-      if (area !== 'local' || !ch[META_KEY]) return;
-      const nv = ch[META_KEY].newValue;
-      if (!nv) return;
-      meta = { heat: nv.heat || {}, notes: normalizeNotes(nv.notes), media: nv.media || {}, rel: nv.rel || {} };
+      if (area !== 'local' || (!ch[META_KEY] && !ch[REL_KEY])) return;
+      const nv = (ch[META_KEY] && ch[META_KEY].newValue) || meta;
+      const relNv = ch[REL_KEY] ? (ch[REL_KEY].newValue || {}) : (meta.rel || nv.rel || {});
+      meta = { heat: nv.heat || {}, notes: normalizeNotes(nv.notes), media: nv.media || {}, rel: relNv };
       scheduleScan(0);
     });
   } catch (e) {}
@@ -595,7 +596,7 @@
     // 一次 IPC 读齐 UI + 当日统计 + meta：此前拆成两次 get（loadMeta 单独一次），
     // 各自带一次回调往返与两次 scheduleScan；合并后首屏链路少一跳。
     try {
-      chrome.storage.local.get([KEY, UI_KEY, META_KEY, REL_CLEAN_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      chrome.storage.local.get([KEY, UI_KEY, META_KEY, REL_KEY, REL_CLEAN_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
         try {
           if (res && res[UI_KEY]) {
             state.ui.collapsed = !!res[UI_KEY].collapsed;
@@ -634,7 +635,7 @@
             setYesterdaySnapshot(d.date, countsFromAuthors(d.authors));
           }
           const m = res && res[META_KEY];
-          if (m) meta = { heat: m.heat || {}, notes: normalizeNotes(m.notes), media: m.media || {}, rel: m.rel || {} };
+          if (m || (res && res[REL_KEY])) meta = { heat: (m && m.heat) || {}, notes: normalizeNotes(m && m.notes), media: (m && m.media) || {}, rel: (res && res[REL_KEY]) || (m && m.rel) || {} };
           // 升级后的第一次加载：把旧版推断出来的 false 一次性清干净
           if (!res || !res[REL_CLEAN_KEY]) cleanRelLegacy();
         } catch (e) {
@@ -1314,6 +1315,7 @@
     let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 1000;
     if (hot <= rise) hot = rise * 10;
     if (vph >= hot) return { icon: '🔥', color: '#f4212e', name: '爆款' };
+    if (vph >= 250) return { icon: '🚀', color: '#00ba7c', name: '上升' }; // 绿色档：≥250/h
     if (vph >= rise) return { icon: '🚀', color: '#f7931a', name: '飙升' };
     return { icon: '🌱', color: '#536471', name: '正常' };
   }
@@ -1526,8 +1528,23 @@
         });
         return b;
       };
-      wrap.appendChild(mkPill(t('帮我评价'), false, (txt) => t('评价这条推文的钩子、结构和可借鉴点：') + txt));
-      wrap.appendChild(mkPill('✦ ' + t('帮我写稿'), true, (txt) => txt));
+      const detailM = /^\/[^/]+\/status\/(\d+)/.exec(location.pathname || '');
+      const isDetailMain = !!(detailM && id && String(detailM[1]) === String(id));
+      if (isDetailMain) {
+        // 帖子详情主帖：常驻双钮（不靠悬停），带原帖 URL 进写作上下文
+        const tmA = art.querySelector('time[datetime]');
+        const href = tmA && tmA.closest('a') ? tmA.closest('a').getAttribute('href') : '';
+        const postUrl = href ? 'https://x.com' + href.split('?')[0] : location.href.split('?')[0];
+        wrap.style.opacity = '1'; wrap.style.pointerEvents = 'auto';
+        wrap.classList.add('xam-detail-actions');
+        wrap.appendChild(mkPill(t('基于本文创作'), false,
+          (txt) => t('基于这条帖子创作一条新帖，借它的角度但不要复述原文。原帖：') + postUrl + '\n' + txt));
+        wrap.appendChild(mkPill('✦ ' + t('帮我写引用贴'), true,
+          (txt) => t('帮我写一条引用这条帖子的引用贴，观点鲜明、能引发讨论。原帖：') + postUrl + '\n' + txt));
+      } else {
+        wrap.appendChild(mkPill(t('帮我评价'), false, (txt) => t('评价这条推文的钩子、结构和可借鉴点：') + txt));
+        wrap.appendChild(mkPill('✦ ' + t('帮我写稿'), true, (txt) => txt));
+      }
       // 每次显示前按「…」按钮的实时位置对齐：贴其正下方、右边缘对齐，
       // 虚拟列表复用/窗口缩放后也不会漂。找不到「…」时用默认 top:40px。
       const place = () => {
@@ -1539,7 +1556,8 @@
         wrap.style.right = Math.max(4, Math.round(ar.right - cr.right)) + 'px';
       };
       const show = () => { if (!wrap.isConnected) return; place(); wrap.style.opacity = '1'; wrap.style.pointerEvents = 'auto'; };
-      const hide = () => { if (!wrap.contains(document.activeElement)) { wrap.style.opacity = '0'; wrap.style.pointerEvents = 'none'; } };
+      const hide = () => { if (wrap.classList.contains('xam-detail-actions')) return;
+        if (!wrap.contains(document.activeElement)) { wrap.style.opacity = '0'; wrap.style.pointerEvents = 'none'; } };
       art.addEventListener('mouseenter', show);
       art.addEventListener('mouseleave', hide);
       wrap.addEventListener('focusin', show);
@@ -3161,7 +3179,7 @@ button.act[hidden] { display: none; }
     setTimeout(() => { rankLbTick = false; scheduleRank(); }, 250);
   }, { capture: true, passive: true });
   setInterval(() => {
-    if (!booted || !S.showRank || rankClosed || !rankScopeOn()) return;
+    if (document.hidden || !booted || !S.showRank || rankClosed || !rankScopeOn()) return;
     scheduleRank();
   }, 2000);
 
@@ -4483,6 +4501,7 @@ button.act[hidden] { display: none; }
     for (let i = 0; i < bars.length; i++) {
       const bar = bars[i];
       const needAi = !bar.querySelector('.xam-ai-btn');
+      const needExtra = !bar.querySelector('.xam-polish-btn');
       let a2e = bar.querySelector('.xam-a2e-btn');
       // 开关关掉时摘掉已挂的按钮（不需要判定模式）
       if (a2e && !wantA2e) { a2e.remove(); a2e = null; }
@@ -4490,11 +4509,39 @@ button.act[hidden] { display: none; }
       // 不用挂也不用手摘的常态（绝大多数扫描走这条），直接跳过 ——
       // composerModeOf 要向上走 8 层 DOM，每次扫描都跑会拖慢滚动
       const a2eStale = a2e && a2e.dataset.xamSig !== a2eMode() + '|' + a2eTarget();
-      if (!needAi && (!wantA2e || (a2e && !a2eStale))) continue;
+      if (!needAi && !needExtra && (!wantA2e || (a2e && !a2eStale))) continue;
       // 到这里才需要知道这是回复框还是发帖框（React 换节点后 dataset 会丢，故每次重算）
       const mode = composerModeOf(bar);
       if (needAi) decorateAiBtn(bar, mode);
+      if (needExtra) decorateExtraBtns(bar, mode);
       if (!a2e || a2eStale) decorateA2eBtn(bar, mode);
+    }
+  }
+
+  // 常驻钮：回复框「润色 Pro / 评价」，发帖框「润色文案 Pro」。
+  // Pro 只是对齐截图的标识——按「AI 全免费」决策不查 license、点击直接可用。
+  function decorateExtraBtns(bar, mode) {
+    if (bar.querySelector('.xam-polish-btn')) return;
+    const mk = (cls, label, tip) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.dataset.xamMode = mode;
+      b.innerHTML = '<span></span>';
+      b.querySelector('span').textContent = label;
+      b.setAttribute('aria-label', label);
+      b.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:0 12px;height:30px;' +
+        'border-radius:999px;border:1px solid rgba(29,155,240,.5);background:transparent;color:#1d9bf0;' +
+        'font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;align-self:center;';
+      if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM.tooltip.setText(b, tip);
+      return b;
+    };
+    const polish = mk('xam-polish-btn',
+      mode === 'post' ? t('润色文案') + ' Pro' : t('润色') + ' Pro',
+      t('润色当前草稿（免费可用，生成后由你审核发布）'));
+    const anchor = bar.querySelector('.xam-ai-btn');
+    if (anchor) bar.insertBefore(polish, anchor); else bar.appendChild(polish);
+    if (mode !== 'post') {
+      const ev = mk('xam-eval-btn', t('评价'), t('评价正在回复的这条帖子'));
+      bar.insertBefore(ev, polish);
     }
   }
 
@@ -5605,6 +5652,19 @@ button.act[hidden] { display: none; }
    * 文案优化会给诊断 + 改写版 + 两个不同角度的备选，且可一键替换发帖框内容。
    */
 
+  function aiEvaluateParent(toolbar) {
+    if (!aiCfg || !aiCfg.key) { aiSetup(); return; }
+    const ctx = aiContext(toolbar);
+    const text = (ctx && ctx.text) || aiParentText(toolbar) || composerTyped(toolbar);
+    if (!text) { renderToast(t('没找到要评价的帖子')); return; }
+    renderToast(t('评价中…'));
+    aiCall(t('评价这条推文的钩子、结构和可借鉴点，简洁分条，不要客套。'),
+      text.slice(0, 800), (out, err) => {
+        if (err) { showAiCard(t('评价失败'), err, null, null); return; }
+        showAiCard(t('帖子评价'), out.trim(), null, null);
+      });
+  }
+
   function aiOptimizeDraft(toolbar) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
     if (!aiCfg || !aiCfg.key) { aiSetup(); return; }
     const text = composerTyped(toolbar);
@@ -5921,6 +5981,14 @@ button.act[hidden] { display: none; }
 
   // 事件委托：document 捕获阶段统一接管所有 AI 按钮点击（按钮节点可被 React 随意替换）
   document.addEventListener('click', (e) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const extraEl = e.target && e.target.closest ? e.target.closest('.xam-polish-btn, .xam-eval-btn') : null;
+    if (extraEl) {
+      e.preventDefault(); e.stopPropagation();
+      const bar2 = extraEl.closest('div[data-testid="toolBar"]');
+      if (extraEl.classList.contains('xam-polish-btn')) aiOptimizeDraft(bar2);
+      else aiEvaluateParent(bar2);
+      return;
+    }
     const btnEl = e.target && e.target.closest ? e.target.closest('.xam-ai-btn') : null;
     if (!btnEl) return;
     e.preventDefault();
@@ -6602,7 +6670,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   // 面板尺寸应用：宽度作用在 .wrap；panelH 换算成列表固定高度（null=自适应 40vh）
   function applyPanelSize() {
     if (!wrap || !listEl) return;
-    wrap.style.width = (S.panelWidth || 306) + 'px';
+    wrap.style.width = Math.min(S.panelWidth || 306, Math.max(240, window.innerWidth - 16)) + 'px';
     const others = [];
     for (let i = 0; i < wrap.children.length; i++) {
       const ch = wrap.children[i];
@@ -6781,7 +6849,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     applyCollapsed();
     refreshAutoLink();
     setInterval(() => {
-      if (!wrap) return;
+      if (document.hidden || !wrap) return;
       const th = detectTheme();
       if (wrap.getAttribute('data-theme') !== th) wrap.setAttribute('data-theme', th);
     }, 4000);
@@ -6906,17 +6974,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   /* ---------- 自我识别 ---------- */
 
   function detectSelf() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-    // 设置页手动指定优先（识别错时用）
-    const manual = (S.selfHandle || '').toLowerCase();
-    if (manual) {
-      if (manual !== (state.self || '').toLowerCase()) {
-        state.self = manual;
-        log(t('本人账号（手动指定）'), manual);
-        scheduleRender();
-        scheduleSave();
-      }
-      return;
-    }
+    // DOM 识别为准；手动指定只在 DOM 识别不到时兜底（否则填过一次切号永久串号）
     let h = '';
     const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
     if (a) h = handleFromHref(a.getAttribute('href'));
@@ -6928,6 +6986,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
         if (txt.charAt(0) === '@') h = txt.slice(1);
       }
     }
+    if (!h) h = (S.selfHandle || '').toLowerCase();
     if (h && h.toLowerCase() !== (state.self || '').toLowerCase()) {
       state.self = h;
       log(t('识别到本人账号'), h);
@@ -7209,7 +7268,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     });
   } catch (e) {}
 
-  setInterval(asTick, 5000);
+  setInterval(() => { if (!document.hidden) asTick(); }, 5000);
 
   /* ---------- 启动 ---------- */
 

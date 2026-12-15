@@ -183,7 +183,7 @@ const uiSb = {
 uiSb.window.window = uiSb.window;
 vm.createContext(uiSb);
 vm.runInContext(ui, uiSb);
-const capture = () => (uiListeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text' } }));
+const capture = () => (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text' } }));
 const sent = () => uiMsgs.filter((m) => m.source === '__XAM_EARN_CTRL' && m.type === 'backfill90').length;
 
 t('曝光不足 60 天、开关默认开 → 触发一次 90 天补齐', () => {
@@ -207,7 +207,7 @@ t('开关关闭 / 覆盖够 60 天 / 12 小时内补过 → 都不发', () => {
 });
 
 t('回执写独立 key，不污染 daily 合并链路', () => {
-  (uiListeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN__', type: 'backfill-ack', ok: true } }));
+  (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'backfill-ack', ok: true } }));
   assert.strictEqual(store['xam_earnings_backfill_v1'].status, 'ok', '回执落地');
   assert.ok(!('daily' in store['xam_earnings_backfill_v1']), '不含 daily');
 });

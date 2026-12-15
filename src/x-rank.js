@@ -220,7 +220,8 @@
       clearTimeout(scanTimer); scanTimer = null;
       scheduleScan(400);
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(function(muts){ if(!enabled)return; for(var i=0;i<muts.length;i++){if(muts[i].type==='childList'){clearTimeout(scanTimer);scanTimer=null;scheduleScan(400);break;}} }); observer = true; }
+    else observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   /* ---------- 数据 ---------- */
@@ -664,7 +665,7 @@
       if (!document.hidden && enabled) { syncTheme(); scheduleScan(0); }
     });
     syncTheme();
-    themeTimer = setInterval(syncTheme, 5000);
+    themeTimer = (window.XAM&&window.XAM.everyVisible)?window.XAM.everyVisible(syncTheme,5000):setInterval(function(){if(document.visibilityState==='visible')syncTheme();},5000);
     scheduleScan(0);
   });
 })();

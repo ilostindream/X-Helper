@@ -351,10 +351,10 @@ const J = (o) => JSON.stringify(o);
     const REPL_SEG = slice(background, 'async function replaceMetaInStorage', 'chrome.runtime.onMessage.addListener');
     let store = { notes: { a: 1, b: 2 }, rel: { x: { f: true } }, heat: { h: 1 } };
     const ctx = {
-      console, Object, Promise, META_KEY: 'xam_meta_v1',
+      console, Object, Promise, META_KEY: 'xam_meta_v1', REL_KEY: 'xam_rel_v1', capRelMap: (r) => r, mergeRelMap: (a, b) => Object.assign({}, a, b),
       chrome: { storage: { local: {
         get: async () => ({ xam_meta_v1: store }),
-        set: async (o) => { store = o.xam_meta_v1; },
+        set: async (o) => { if (o.xam_meta_v1) store = o.xam_meta_v1; if (o.xam_rel_v1) store.rel = o.xam_rel_v1; },
       } } },
     };
     vm.createContext(ctx);
