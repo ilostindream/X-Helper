@@ -12,6 +12,15 @@ for (const f of SURFACES) {
   const t = read(f);
   for (const o of OLD) ok(!t.includes(o), f + ' 无旧名 ' + o);
 }
+// 设置页「下载」→「备份」口径（gapfill55）：功能文案旧名在设置页相关面 0 残留。
+// 事实性例外不入清单：浏览器下载目录（真实落点）、下载语言包、多文件下载浏览器提示。
+const SETTINGS_OLD = ['下载勾选项', '下载行为', '下载历史', '并发下载数', '下载间隔',
+  '视频同时下载缩略图', '跳过历史已下载', '下载这条推文的媒体', '开始搜索并下载', '下载子文件夹'];
+for (const f of ['src/options.html', 'src/options.js', 'src/backup.js', 'src/settings.js']) {
+  const t = read(f);
+  for (const o of SETTINGS_OLD) ok(!t.includes(o), f + ' 无设置页旧名 ' + o);
+}
+ok(read('src/options.html').includes('备份勾选项') && read('src/options.html').includes('备份历史'), '设置页备份新名');
 // 新名存在
 ok(read('src/options.html').includes('时间线情报卡'), '情报卡');
 ok(read('src/options.html').includes('账号情报'), '账号情报');

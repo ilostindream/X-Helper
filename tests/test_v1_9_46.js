@@ -347,7 +347,7 @@ t('content.js：分享菜单新增「复制原文（保留排版）」，双 MIM
   assert.ok(content.includes("'text/plain': new Blob("), '未写 text/plain');
   assert.ok(content.includes('PF.toHtml(text)'), '未复用共用逻辑生成分段');
   assert.ok(content.includes('navigator.clipboard.writeText(text)'), '缺纯文本降级');
-  assert.ok(content.includes('📋 复制为 Markdown'), '原 Markdown 入口不能丢');
+  assert.ok(!content.includes('📋 复制为 Markdown'), 'Markdown复制已移除');
   assert.ok(content.includes('data-testid="tweetText"'), '应从推文 DOM 取原文');
 });
 

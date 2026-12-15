@@ -23,7 +23,7 @@ ok(wb.includes('chart: null,'), 'today published no chart');
 ok(wb.includes('(d.chart ? \'<div class="xexp-sec-h">'), 'chart conditional');
 // 弹窗内不再有发帖文案模板条/预览（原版只有分享图片按钮）
 ok(!wb.includes('xexp-sharebar') && !wb.includes('xexp-shareprev'), 'no share template bar in modal');
-ok(wb.includes("title=\"' + esc(t('分享曝光卡片'))"), 'share button title');
+ok(wb.includes("tipAttr(t('分享曝光卡片'))"), 'share button black bubble');
 ok(wb.includes('IC.share'), 'share button icon');
 // 排行行：收藏、老帖标记、今日发布时间、空文案按类型
 ok(wb.includes("t('藏 ') + C.count(p.bookmarks"), 'row bookmarks');
@@ -39,13 +39,9 @@ ok(wb.includes('xexp-cta') && wb.includes('account_analytics'), 'empty state CTA
 ok(wb.includes("expState.todayMode === 'published' && expState.kind !== 'all'"), 'reply ratio suppressed on kind filter');
 // 模式标签与原版一致（空格口径）
 ok(wb.includes("t('今日新增曝光')") && wb.includes("t('近 7 天发布')") && wb.includes("t('近 7 天新增')"), 'mode labels');
-// 详情页 Markdown 行：复制分裂按钮 + 箭头导出菜单，仅详情本体
-ok(ct.includes('function mdDetailRow(art, id)'), 'md detail row');
-ok(ct.includes('mdDetailRow(art, tid);'), 'md row in scan');
-ok(ct.includes("t('导出为 Markdown 文件')") && ct.includes('xam-md-popup'), 'md export popup');
-ok(ct.includes('detailM[1]) !== String(id)'), 'md row detail only');
-// 三语：新增文案 en/ja 齐全（每键至少出现两次：en+ja）
-for (const k of ['今日发布内容的累计曝光', '分享曝光卡片', '其他未归因曝光', '导出为 Markdown 文件', '已复制为 Markdown', '近 7 天发布']) {
+// 详情页 Markdown 行已移除（用户要求彻底去掉）
+ok(!ct.includes('function mdDetailRow'), 'md detail row removed');
+for (const k of ['今日发布内容的累计曝光', '分享曝光卡片', '其他未归因曝光', '近 7 天发布']) {
   ok(i18n.split('"' + k + '":').length - 1 >= 2, 'i18n en+ja: ' + k);
 }
 // 商店包新鲜度守卫

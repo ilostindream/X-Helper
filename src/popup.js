@@ -30,17 +30,19 @@
     };
     XAM.settings.getSettings((s) => paintLang((s && s.lang) || 'auto'));
     langSwitchEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      XAM.settings.saveSettings({ lang: b.dataset.lang }, () => location.reload());
+      XAM.settings.saveSettings({ lang: b.dataset.lang }, (now, err) => { if (err) flashSaved(now, err); else location.reload(); });
     }));
   }
 
-  function flashSaved() {
+  function flashSaved(now, err) {
     const toastEl = document.getElementById('saveToast');
-    if (!toastEl || toastEl.dataset.on) return;
+    if (!toastEl) return;
+    // 失败提示不被成功提示的防重入吞掉：err 时强制覆盖显示
+    if (toastEl.dataset.on && !err) return;
     toastEl.dataset.on = '1';
-    toastEl.textContent = t('已保存 ✓');
+    toastEl.textContent = err ? t('保存失败，请重试') : t('已保存 ✓');
     toastEl.style.opacity = '1';
-    setTimeout(() => { toastEl.style.opacity = '0'; delete toastEl.dataset.on; }, 1200);
+    setTimeout(() => { toastEl.style.opacity = '0'; delete toastEl.dataset.on; }, err ? 2600 : 1200);
   }
 
   /* ---------- 标签页（aria-selected + data-active） ---------- */
@@ -135,7 +137,7 @@
     XAM.settings.saveSettings({ badgeStyle: e.target.value }, flashSaved);
   });
   $('#qHeatReset').addEventListener('click', () => {
-    XAM.settings.saveSettings(Object.assign({}, HEAT_DEFAULTS), (s) => { renderHeat(s); flashSaved(); });
+    XAM.settings.saveSettings(Object.assign({}, HEAT_DEFAULTS), (s, err) => { if (!err) renderHeat(s); flashSaved(s, err); });
   });
   // 「保存」按钮：改动本就即时生效，这里兜底再存一次并给出反馈
   $('#qHeatSave').addEventListener('click', () => {
@@ -220,7 +222,7 @@
         arr.splice(arr.indexOf(from), 1);
         arr.splice(arr.indexOf(k), 0, from);
         colOrder = arr;
-        XAM.settings.saveSettings({ rankColOrder: arr }, (ns) => { renderColList(ns); flashSaved(); });
+        XAM.settings.saveSettings({ rankColOrder: arr }, (ns, err) => { if (!err) renderColList(ns); flashSaved(ns, err); });
       });
       ul.appendChild(li);
     });
@@ -294,7 +296,7 @@
       });
     });
   $('#qRfReset').addEventListener('click', () => {
-    XAM.settings.saveSettings({ rateFilter: Object.assign({}, RF_DEFAULTS) }, (s) => { lastS = s; renderRf(s); flashSaved(); });
+    XAM.settings.saveSettings({ rateFilter: Object.assign({}, RF_DEFAULTS) }, (s, err) => { if (!err) { lastS = s; renderRf(s); } flashSaved(s, err); });
   });
 
   /* ---------- 内容屏蔽：强度 / 白名单 / 黑名单 / 自定义规则 ---------- */
@@ -331,7 +333,7 @@
       del.title = t('删除这条规则');
       del.addEventListener('click', () => {
         const next = rules.filter((_, idx) => idx !== i);
-        XAM.settings.saveSettings({ contentFilter: { customRules: next } }, (ns) => { renderCf(ns); flashSaved(); });
+        XAM.settings.saveSettings({ contentFilter: { customRules: next } }, (ns, err) => { if (!err) renderCf(ns); flashSaved(ns, err); });
       });
       li.appendChild(sp);
       li.appendChild(del);
@@ -373,10 +375,9 @@
       const list = ((s.contentFilter && s.contentFilter.customRules) || []).slice();
       if (list.length >= 100) return;
       list.push({ type: type, field: field, severity: severity, value: value });
-      XAM.settings.saveSettings({ contentFilter: { customRules: list } }, (ns) => {
-        renderCf(ns);
-        $('#qCfValue').value = '';
-        flashSaved();
+      XAM.settings.saveSettings({ contentFilter: { customRules: list } }, (ns, err) => {
+        if (!err) { renderCf(ns); $('#qCfValue').value = ''; }
+        flashSaved(ns, err);
       });
     });
   });
@@ -384,6 +385,12 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.250',
+    '· 明细弹窗与爆款公式解读对齐，图标补齐',
+    '· 趋势解读加载动态与自动更新对齐，热帖按钮像素对齐',
+    '· 时间线主页详情页补浏览量，官方位置官方样式',
+    '· 精灵菜单补生成海报，回复框占位竖排修复',
+    '· 巡检探头账号识别兜底，Markdown复制导出移除',
     'v1.9.249',
     '· 面板头部字号对齐：名字粉丝数字与三按钮高度锁定',
     '· 收益区逐像素：柱高比例、字号柱色与精灵气泡对齐',
@@ -1234,7 +1241,6 @@
     applyPopupTheme(s.popupTheme);
     $('#qMutual').checked = !!s.mutualTracker;
     $('#qBkFolders').checked = s.bookmarkFolders !== false;
-    $('#qCopyMd').checked = !!s.copyMd;
     $('#qPasteFormat').checked = s.pasteKeepFormat !== false;
     $('#qBmCount').checked = !!s.bookmarkCount;
     $('#qEnterReply').checked = !!s.enterReply;
@@ -1247,8 +1253,7 @@
       XAM.settings.saveSettings({ popupTheme: b.dataset.v }, flashSaved);
     });
   });
-  [['qMutual', 'mutualTracker'], ['qBkFolders', 'bookmarkFolders'], ['qCopyMd', 'copyMd'], ['qPasteFormat', 'pasteKeepFormat'],
-   ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply'], ['qWeiboFwd', 'weiboForward']].forEach(([id, key]) => {
+  [['qMutual', 'mutualTracker'], ['qBkFolders', 'bookmarkFolders'], ['qPasteFormat', 'pasteKeepFormat'], ['qBmCount', 'bookmarkCount'], ['qEnterReply', 'enterReply'], ['qWeiboFwd', 'weiboForward']].forEach(([id, key]) => {
     document.getElementById(id).addEventListener('change', (e) => {
       XAM.settings.saveSettings({ [key]: e.target.checked }, flashSaved);
     });

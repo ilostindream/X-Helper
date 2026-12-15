@@ -279,13 +279,20 @@
     const known = rows.filter((r) => typeof r.views === 'number' && r.views > 0);
     const pool = sortBy === 'eng' ? known.filter((r) => num(r.views) >= 1000) : known;
     pool.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
-    // 回复曝光占比：同期本人全部帖（不分短帖/文章）里回复帖浏览占总浏览
+    // 回复曝光占比：同期本人全部帖（不分短帖/文章）里回复帖浏览占总浏览。
+    // 同 id 去重（归档与实时池合并时同一帖可能出现两次，重复计会扭曲占比）；
+    // 窗口上界与爆款池一致（未来帖不计）；kind 归一小写；负浏览按 0。
     let replyViews = 0, totalViews = 0;
+    const seenIds = new Set();
     (Array.isArray(items) ? items : []).filter((t) => t && typeof t === 'object').forEach((t) => {
       if (clean(t.authorHandle).replace(/^@/, '').toLowerCase() !== me) return;
-      if (num(t.createdAt) < cutoff || t.kind === 'rt') return;
-      totalViews += num(t.views);
-      if (t.kind === 'reply' || t.isReply) replyViews += num(t.views);
+      const tk2 = clean(t.kind).toLowerCase();
+      if (num(t.createdAt) < cutoff || num(t.createdAt) > num(now) + 3600000 || tk2 === 'rt') return;
+      const idKey = t.id != null && String(t.id) ? String(t.id) : '';
+      if (idKey) { if (seenIds.has(idKey)) return; seenIds.add(idKey); }
+      const v = Math.max(0, num(t.views));
+      totalViews += v;
+      if (tk2 === 'reply' || t.isReply) replyViews += v;
     });
     const replyShare = totalViews > 0 ? replyViews / totalViews : null;
 
@@ -1763,6 +1770,41 @@
     if (likes >= 5 && rts / likes >= 0.2) return { kind: 'spread', pct: Math.round(rts / likes * 100) };
     return { kind: 'engage', pct: views > 0 ? Math.round((likes + rts + replies) / views * 1000) / 10 : 0 };
   }
+  /** 爆款拆解头部指标（干净室自写）：流速=曝光/帖龄小时（与对标爆款列表同口径，
+   * 归档帖无峰值流速字段，故为全程平均、非峰值）；势能分沿用时间线流速卡既有口径
+   * （速度40+互动率25+转赞比20+藏赞比15）；类型判定只按真实计数、样本太小不贴，
+   * 干货收藏型阈值藏赞比≥35%（截图 42% 即属此型）。数据缺失返回 null，UI 不显示、不编造。 */
+  function breakdownMeta(x, now) {
+    const p = x || {};
+    const views = num(p.views), likes = num(p.likes);
+    const rts = num(p.reposts != null ? p.reposts : p.retweets);
+    const replies = num(p.replies), marks = num(p.bookmarks);
+    const ts = num(now) || Date.now();
+    const created = num(p.createdAt != null ? p.createdAt : p.postedAt);
+    let velocity = null;
+    if (views > 0 && created > 0 && created <= ts + 3600000)
+      velocity = views / Math.max(0.1, (ts - created) / 3600000);
+    else if (num(p.velocity) > 0) velocity = num(p.velocity);
+    else if (num(p.peakVelocity) > 0) velocity = num(p.peakVelocity);
+    let score = null;
+    if (views > 0 && velocity != null) {
+      let sc = Math.min(velocity / 50000, 1) * 40;
+      sc += Math.min(((likes + rts + replies) / views) / 0.1, 1) * 25;
+      sc += Math.min((likes > 0 ? rts / likes : 0) / 0.5, 1) * 20;
+      sc += Math.min((likes > 0 ? marks / likes : 0) / 0.3, 1) * 15;
+      score = Math.max(0, Math.min(100, Math.round(sc)));
+    }
+    let kind = null;
+    if (likes >= 10 && marks / likes >= 0.35) kind = { id: 'save', label: '干货收藏型', ratioLabel: '藏赞比', ratioPct: Math.round(marks / likes * 100) };
+    else if (likes >= 10 && rts / likes >= 0.5) kind = { id: 'spread', label: '裂变传播型', ratioLabel: '转赞比', ratioPct: Math.round(rts / likes * 100) };
+    else if (views >= 1000 && replies / views >= 0.005) kind = { id: 'discuss', label: '强讨论型', ratioLabel: '回复率', ratioPct: Math.round(replies / views * 1000) / 10 };
+    else if (views >= 1000 && (likes + rts + replies) / views >= 0.03) kind = { id: 'engage', label: '高互动拉动', ratioLabel: '互动率', ratioPct: Math.round((likes + rts + replies) / views * 1000) / 10 };
+    let stage = null;
+    if (velocity != null && velocity >= 20000) stage = { id: 'mega', label: '超级大爆款', takeoff: true };
+    else if (velocity != null && velocity >= 10000) stage = { id: 'big', label: '大爆款', takeoff: true };
+    else if (velocity != null && velocity >= 1000) stage = { id: 'rising', label: '起量中', takeoff: false };
+    return { velocity, score, kind, stage };
+  }
   /** 流速胶囊格式：<1000 整数/h；k/M，<100k 一位小数去尾零，≥100k 取整；三档色。 */
   function capsuleText(v) {
     const n = Math.max(0, num(v));
@@ -1791,7 +1833,7 @@
     waveSlots, waveMean, dualDayCompare, buildHitPosts,
     buildEarnings, buildRadar, buildProfile, candidatesFromAuthors,
     PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey,
-    tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick,
+    tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick, breakdownMeta,
     POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
     rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,

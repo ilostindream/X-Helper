@@ -19,7 +19,7 @@
 
   // 角色形象（v1.9.224 自绘云朵家族）：同一圆润云朵身形换装出 13 个变体——
   // 主/Mini/学者/流速三档/Pro/Pro Mini/权益三件/AI 引擎三件，全部路径自写。
-  // 主精灵带隐藏的魔法棒+火花+光晕，施法态（.is-casting）才显现。
+  // 主精灵：博士帽+常驻魔法棒、无扫把（与 13 变体取向一致）；施法态火花+光晕显现、棒挥动。
   let xhUid = 0;
   function xhMascot(o) {
     const id = 'xh' + (++xhUid);
@@ -50,7 +50,7 @@
     const prop = o.prop === 'sync'
       ? '<g class="xh-prop"><path d="M74 58a10 10 0 1 1-3-7" fill="none" stroke="#1d9bf0" stroke-width="4" stroke-linecap="round"/><path d="M71 44v8h-8" fill="none" stroke="#1d9bf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'
       : o.prop === 'wand'
-      ? '<g class="xh-prop"><path d="M70 66L86 44" stroke="#92400e" stroke-width="4" stroke-linecap="round"/><path fill="#f5b301" d="M86 32l2.4 6 6.4.8-5 4 1.6 6.2-5.4-3.6-5.4 3.6 1.6-6.2-5-4 6.4-.8Z"/></g>'
+      ? '<g class="xh-prop' + (o.cast ? ' xh-wand' : '') + '"><path d="M70 66L86 44" stroke="#92400e" stroke-width="4" stroke-linecap="round"/><path fill="#f5b301" d="M86 32l2.4 6 6.4.8-5 4 1.6 6.2-5.4-3.6-5.4 3.6 1.6-6.2-5-4 6.4-.8Z"/></g>'
       : o.prop === 'pack'
       ? '<g class="xh-prop"><rect x="66" y="52" width="22" height="17" rx="3" fill="#fff" stroke="#1d9bf0" stroke-width="2.6"/><path d="M66 58h22M77 52v17" stroke="#1d9bf0" stroke-width="2.2"/></g>'
       : o.prop === 'coin'
@@ -61,7 +61,7 @@
       ? '<g class="xh-prop"><circle cx="76" cy="60" r="6" fill="none" stroke="#475569" stroke-width="4"/><path d="M76 48v5M76 67v5M64 60h5M83 60h5M68 52l3.5 3.5M80.5 64.5L84 68M84 52l-3.5 3.5M71.5 64.5L68 68" stroke="#475569" stroke-width="3.4" stroke-linecap="round"/></g>'
       : '';
     const castGear = o.cast
-      ? '<g class="xh-cast-gear"><path class="xh-wand" d="M72 58L90 34" stroke="#92400e" stroke-width="4.4" stroke-linecap="round"/>' +
+      ? '<g class="xh-cast-gear">' +
         '<path class="xh-spark" fill="#f5b301" d="M90 20l2.2 5.6 5.8.7-4.6 3.7 1.5 5.7-4.9-3.3-4.9 3.3 1.5-5.7-4.6-3.7 5.8-.7Z"/>' +
         '<path class="xh-spark xh-spark2" fill="#38bdf8" d="M12 30l1.6 4 4.2.5-3.3 2.7 1 4.1-3.5-2.4-3.5 2.4 1-4.1-3.3-2.7 4.2-.5Z"/>' +
         '<path class="xh-spark xh-spark3" fill="#f472b6" d="M84 66l1.4 3.6 3.8.5-3 2.4.9 3.7-3.1-2.1-3.1 2.1.9-3.7-3-2.4 3.8-.5Z"/>' +
@@ -88,7 +88,7 @@
       '</g></svg>';
   }
   const XH_MAIN = { c1: '#7dd3fc', c2: '#1d9bf0' };
-  const MASCOT_CLOUD_SVG = xhMascot(Object.assign({ w: 72, h: 66, cast: true }, XH_MAIN));
+  const MASCOT_CLOUD_SVG = xhMascot(Object.assign({ w: 72, h: 66, hat: 'scholar', broom: false, prop: 'wand', cast: true }, XH_MAIN));
   const MASCOT_MINI_SVG = xhMascot(Object.assign({ w: 24, h: 22, hat: 'none', broom: false, arms: false }, XH_MAIN));
   const SCHOLAR_MASCOT_SVG = xhMascot(Object.assign({ w: 26, h: 24, hat: 'scholar', broom: false,
     face: '<circle cx="41" cy="44" r="8" fill="none" stroke="#0f172a" stroke-width="2.4"/>' +

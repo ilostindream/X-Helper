@@ -15,8 +15,8 @@ t('版本不低于 1.9.218 且文档同步当前版', () => {
   assert.ok(read('src/popup.js').includes("'v1.9.218'"), 'popup 有 218');
 });
 t('主形象为自有 inline SVG，现行标识齐全、无外部引用', () => {
-  for (const k of ['xh-mascot-svg', 'xh-body', 'xh-eyes', 'xh-arm-l', 'xh-star', 'xh-hat', 'xh-broom', 'xh-halo']) assert.ok(C.SPRITE_SVG.includes(k), k);
-  for (const k of ['xh-wing', 'xh-cast-aura']) assert.ok(!C.SPRITE_SVG.includes(k), '旧标识已退役 ' + k);
+  for (const k of ['xh-mascot-svg', 'xh-body', 'xh-eyes', 'xh-arm-l', 'xh-star', 'xh-hat', 'xh-wand', 'xh-halo']) assert.ok(C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-wing', 'xh-cast-aura', 'xh-broom']) assert.ok(!C.SPRITE_SVG.includes(k), '旧标识已退役 ' + k);
   assert.ok(!/https?:|href=/.test(C.SPRITE_SVG));
 });
 t('变体同源生成且互不相同', () => {

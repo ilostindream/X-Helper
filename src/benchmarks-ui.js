@@ -47,6 +47,8 @@
   function loadState(cb) {
     try {
       chrome.storage.local.get([STORE_KEY, VOICE_KEY], function (r) {
+        const err = chrome.runtime && chrome.runtime.lastError;
+        if (err) { cb({ state: core() ? core().ensureState(null) : { list: [] }, voice: { mode: 'self', handle: '' }, error: String(err.message || err) }); return; }
         r = r || {};
         var st = core() ? core().ensureState(r[STORE_KEY]) : { list: [], candidates: [], dismissed: [] };
         var voice = r[VOICE_KEY] && typeof r[VOICE_KEY] === 'object' ? r[VOICE_KEY] : { mode: 'self', handle: '' };
@@ -54,13 +56,18 @@
       });
     } catch (e) { cb({ state: core() ? core().ensureState(null) : { list: [] }, voice: { mode: 'self', handle: '' } }); }
   }
+  // 回真实结果：cb(ok, errMsg)。lastError 不查会把配额/上下文失效报成已保存。
   function saveState(st, cb) {
-    try { chrome.storage.local.set({ [STORE_KEY]: st }, function () { cb && cb(true); }); }
-    catch (e) { cb && cb(false); }
+    try { chrome.storage.local.set({ [STORE_KEY]: st }, function () {
+      const err = chrome.runtime && chrome.runtime.lastError;
+      if (cb) cb(!err, err ? String(err.message || err) : null);
+    }); } catch (e) { if (cb) cb(false, String((e && e.message) || e)); }
   }
   function saveVoice(voice, cb) {
-    try { chrome.storage.local.set({ [VOICE_KEY]: voice }, function () { cb && cb(true); }); }
-    catch (e) { cb && cb(false); }
+    try { chrome.storage.local.set({ [VOICE_KEY]: voice }, function () {
+      const err = chrome.runtime && chrome.runtime.lastError;
+      if (cb) cb(!err, err ? String(err.message || err) : null);
+    }); } catch (e) { if (cb) cb(false, String((e && e.message) || e)); }
   }
 
   /* ---------- 抓取对标推文 ---------- */

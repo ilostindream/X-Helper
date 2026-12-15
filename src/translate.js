@@ -369,9 +369,9 @@
         '<div class="xam-tr-text"></div>' +
         '<div class="xam-tr-meta">' +
         '<span class="xam-tr-by"></span>' +
-        t('<button class="xam-tr-op xam-tr-copy" type="button">复制</button>') +
-        t('<button class="xam-tr-op xam-tr-retry" type="button">重译</button>') +
-        t('<button class="xam-tr-op xam-tr-hide" type="button">收起</button>') +
+        '<button class="xam-tr-op xam-tr-copy" type="button">' + t('复制') + '</button>' +
+        '<button class="xam-tr-op xam-tr-retry" type="button">' + t('重译') + '</button>' +
+        '<button class="xam-tr-op xam-tr-hide" type="button">' + t('收起') + '</button>' +
         '</div>';
       wrap.appendChild(body);
     }

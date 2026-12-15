@@ -78,11 +78,20 @@
   let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
 
   function $(id) { return document.getElementById(id); }
-  function saveState() { try { chrome.storage.local.set({ [STATE_KEY]: state }); } catch (e) {} }
+  function saveState(cb) {
+    try { chrome.storage.local.set({ [STATE_KEY]: state }, () => {
+      const err = chrome.runtime && chrome.runtime.lastError;
+      if (cb) cb(!err, err ? String(err.message || err) : null);
+    }); } catch (e) { if (cb) cb(false, String((e && e.message) || e)); }
+  }
 
   function loadState(cb) {
     try {
-      chrome.storage.local.get(STATE_KEY, (r) => { state = (r && r[STATE_KEY]) || {}; cb(); });
+      chrome.storage.local.get(STATE_KEY, (r) => {
+        // 读失败保留内存态，禁止按空状态重置后整包覆盖存量
+        if (!(chrome.runtime && chrome.runtime.lastError)) state = (r && r[STATE_KEY]) || {};
+        cb();
+      });
     } catch (e) { cb(); }
   }
 
@@ -93,10 +102,15 @@
         return;
       }
       chrome.storage.local.get(SETTINGS_KEY, (r) => {
+        const getErr = chrome.runtime && chrome.runtime.lastError;
+        if (getErr) { if (cb) cb(null, String(getErr.message || getErr)); return; } // 读失败禁止整包写回
         const next = Object.assign({}, (r && r[SETTINGS_KEY]) || {}, patch);
-        chrome.storage.local.set({ [SETTINGS_KEY]: next }, cb);
+        chrome.storage.local.set({ [SETTINGS_KEY]: next }, () => {
+          const setErr = chrome.runtime && chrome.runtime.lastError;
+          if (cb) cb(setErr ? null : next, setErr ? String(setErr.message || setErr) : null);
+        });
       });
-    } catch (e) { if (cb) cb(); }
+    } catch (e) { if (cb) cb(null, String((e && e.message) || e)); }
   }
 
   function applySettings(s) {
@@ -556,8 +570,10 @@
       const res = await callAI({ system: pr.system, user: pr.user, maxTokens: 300 });
       btn.disabled = false;
       if (!res || !res.ok || !String(res.text || '').trim()) { setStatus(t('风格卡生成失败'), true); return; }
-      if (BC && BC.saveBenchmarkStyleCard && benchState) { BC.saveBenchmarkStyleCard(benchState, b.handle, res.text); BX.saveState(benchState, () => refreshBench()); }
-      setStatus(t('风格卡已生成'));
+      if (BC && BC.saveBenchmarkStyleCard && benchState) {
+        BC.saveBenchmarkStyleCard(benchState, b.handle, res.text);
+        BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('风格卡已生成') : t('对标数据保存失败') + ': ' + (err || ''), !ok); });
+      } else setStatus(t('风格卡已生成'));
     });
     const ref = $('xfBenchRefresh');
     if (ref && !ref.dataset.bound) {
@@ -571,7 +587,8 @@
         BX.fetchTweets(b.handle, (res) => {
           benchFetching = false;
           if (res && res.profile) BC.mergeBenchmarkProfile(benchState, b.handle, res.profile, Date.now());
-          if (res && res.ok) { BC.mergeBenchmarkTweets(benchState, b.handle, res.posts, Date.now()); BX.saveState(benchState, () => refreshBench()); setStatus(t('已归档 ') + res.posts.length + t(' 条推文')); }
+          if (res && res.ok) { BC.mergeBenchmarkTweets(benchState, b.handle, res.posts, Date.now());
+            BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('已归档 ') + res.posts.length + t(' 条推文') : t('对标数据保存失败') + ': ' + (err || ''), !ok); }); }
           else { refreshBench(); setStatus(t('拉取失败') + ': ' + ((res && (res.error || res.status)) || ''), true); }
         });
       });
@@ -583,7 +600,7 @@
       const handle = id.slice(3);
       benchVoice = { mode: 'benchmark', handle };
       const BX = G.XAM && G.XAM.benchmarks;
-      if (BX && BX.saveVoice) BX.saveVoice(benchVoice);
+      if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); });
       activeStyle = 'follow';
       const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
       const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
@@ -592,7 +609,7 @@
       stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged('@' + handle);
       return;
     }
-    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice); const info = $('xfBenchInfo'); if (info) info.hidden = true; refreshHeadline(); const sb2 = $('xfStyles'); if (sb2) sb2.innerHTML = styleButtons(); stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged(t('我的风格')); return; }
+    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); }); const info = $('xfBenchInfo'); if (info) info.hidden = true; refreshHeadline(); const sb2 = $('xfStyles'); if (sb2) sb2.innerHTML = styleButtons(); stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged(t('我的风格')); return; }
     if (id === 'bench') {
       const row = $('xfQuickBench');
       if (row) { row.hidden = !row.hidden; if (!row.hidden) { const inp = $('xfQuickHandle'); if (inp) inp.focus(); } }
@@ -913,7 +930,7 @@
       if (!BX || !BC || !benchState) { setStatus(t('对标数据未就绪，先打开对标页'), true); return; }
       if (!benchList.some((b) => String(b.handle).toLowerCase() === handle.toLowerCase())) {
         BC.addBenchmark(benchState, { handle: handle });
-        BX.saveState(benchState, () => { refreshBench(); chooseAvatar('bm:' + handle); });
+        BX.saveState(benchState, (ok, err) => { refreshBench(); if (ok) chooseAvatar('bm:' + handle); else setStatus(t('对标数据保存失败') + ': ' + (err || ''), true); });
       } else chooseAvatar('bm:' + handle);
       const row = $('xfQuickBench'); if (row) row.hidden = true;
       setStatus(t('已加为分身，样本拉取中…'));
@@ -929,11 +946,15 @@
       const WC = G.XAM && G.XAM.WorkbenchCore;
       try {
         chrome.storage.local.get('xam_studio_v1', (r) => {
+          if (chrome.runtime && chrome.runtime.lastError) { setStatus(t('保存失败，请检查剩余空间或移除旧草稿'), true); return; } // 读失败禁止整包写回创作台
           const lib = WC ? WC.normalizeLibrary(r && r.xam_studio_v1) : null;
           if (!lib) { setStatus(t('创作台未就绪'), true); return; }
           const topic = (($('xfInput') || {}).value || '').trim();
           const res = WC.libraryAdd(lib, 'draft', { title: topic || text.slice(0, 60), text, source: 'sprite' }, Date.now());
-          chrome.storage.local.set({ xam_studio_v1: res.lib }, () => setStatus(t(res.added ? '已存入草稿箱' : '草稿箱里已经有了')));
+          chrome.storage.local.set({ xam_studio_v1: res.lib }, () => {
+            const err = chrome.runtime && chrome.runtime.lastError;
+            setStatus(err ? t('保存失败，请检查剩余空间或移除旧草稿') : t(res.added ? '已存入草稿箱' : '草稿箱里已经有了'), !!err);
+          });
         });
       } catch (e) { setStatus(t('保存失败，请检查剩余空间或移除旧草稿'), true); }
     });
@@ -1034,12 +1055,13 @@
     G.XAM = G.XAM || {};
     G.XAM.workbench = G.XAM.workbench || {};
     G.XAM.workbench.openWriting = openFromWorkbench;
+    G.XAM.workbench.closeWriting = closePanel; // 大精灵 away 悬浮菜单「写稿中 · 点此收回」
     G.XAM.workbench.hideWritingDock = hideDockForWorkbench;
     if (G.XAM.settings && G.XAM.settings.getSettings) {
       G.XAM.settings.getSettings((s) => { settings = s || {}; boot(); });
       G.XAM.settings.onSettings(applySettings);
     } else {
-      chrome.storage.local.get(SETTINGS_KEY, (r) => { settings = (r && r[SETTINGS_KEY]) || {}; boot(); });
+      chrome.storage.local.get(SETTINGS_KEY, (r) => { if (!(chrome.runtime && chrome.runtime.lastError)) settings = (r && r[SETTINGS_KEY]) || {}; boot(); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();

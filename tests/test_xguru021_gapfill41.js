@@ -24,7 +24,7 @@ t('文章逐图失败继续', ai.includes('下载失败，已跳过继续后面�
 t('封面失败不影响正文', ai.includes('封面图下载失败，已跳过（正文不受影响）'));
 t('图片后钉光标只一次', ai.includes('seenImg = false;\n        if (okSeg) bodyOk = true;'));
 t('后台开标签查lastError', bg.includes("'tab-create-failed'"));
-t('后台mutual读失败回失败', bg.includes("if (err) sendResponse({ ok: false, error: String(err.message || err) });\n      else sendResponse({ ok: true, data:"));
+t('后台mutual读失败回失败', bg.includes("if (err) sendResponse({ ok: false, error: String(err.message || err) });\n        else sendResponse({ ok: true, data:"));
 t('claim释放回真实结果', bg.includes("'xam_claim_release').then((r) => sendResponse(r.ok"));
 t('bridge状态失败有catch', bg.includes('bridgeGetRecord()') && bg.includes('}).catch((e) => sendResponse({ ok: false'));
 t('许可证保存查lastError', lic.includes("reason: 'storage'") && lic.includes('persisted: true'));

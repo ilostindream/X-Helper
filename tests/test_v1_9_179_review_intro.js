@@ -30,7 +30,7 @@ t('评论入口图标改为聊天气泡勾选，提示保持审查语义', () =>
 t('工作台按钮直达待回复审查空态弹窗', () => {
   const js = read('src/reply-review.js');
   const css = read('src/reply-review.css');
-  for (const k of ['function showReviewIntro()', '评论区待回复审查', '立即召唤精灵', '当前大脑：X Grok', '调整巡检设置', 'intro-start', 'intro-settings']) {
+  for (const k of ['function showReviewIntro()', '评论区待回复审查', '立即召唤精灵', '当前大脑：AI（自备 Key）', '调整巡检设置', 'intro-start', 'intro-settings']) {
     assert.ok(js.includes(k), k);
   }
   assert.ok(/if \(currentItems\.length\) openModal\(\);\s*else showReviewIntro\(\);/.test(js), 'workbench entry');

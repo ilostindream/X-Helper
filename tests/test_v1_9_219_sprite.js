@@ -12,8 +12,8 @@ t('版本 1.9.219 且文档同步', () => {
   assert.ok(read('src/popup.js').includes("'v1.9.219'"));
 });
 t('主形象极简：云朵身形+小星，无翅膀围巾道具', () => {
-  for (const k of ['xh-mascot-svg','xh-body','xh-eyes','xh-arm-l','xh-star','xh-hat','xh-broom']) assert.ok(C.SPRITE_SVG.includes(k), k);
-  for (const k of ['xh-wing','xh-scarf','xh-sparks','xh-aura']) assert.ok(!C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-mascot-svg','xh-body','xh-eyes','xh-arm-l','xh-star','xh-hat','xh-wand']) assert.ok(C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-wing','xh-scarf','xh-sparks','xh-aura','xh-broom']) assert.ok(!C.SPRITE_SVG.includes(k), k);
   assert.ok(!/https?:|href=/.test(C.SPRITE_SVG));
   assert.ok(C.SPRITE_SVG.length < 2600, '轻量');
   assert.ok(C.SPRITE_SVG.includes('linearGradient') && C.SPRITE_SVG.includes('xh-halo'), '渐变+轻光晕');

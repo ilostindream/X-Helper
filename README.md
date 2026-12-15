@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体备份与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.249** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.250** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -385,6 +385,7 @@ src/
 tests/
   run_all.js
   smoke_desktop.js
+  test_audit_align_round.js
   test_bench_fetch_chain.js
   test_bench_hot_composer_b.js
   test_bm_drawer_align.js
@@ -668,6 +669,10 @@ tests/
   test_xguru021_gapfill50.js
   test_xguru021_gapfill51.js
   test_xguru021_gapfill52.js
+  test_xguru021_gapfill53.js
+  test_xguru021_gapfill54.js
+  test_xguru021_gapfill55.js
+  test_xguru021_gapfill56.js
   test_xguru021_gapfill6.js
   test_xguru021_gapfill7.js
   test_xguru021_gapfill8.js

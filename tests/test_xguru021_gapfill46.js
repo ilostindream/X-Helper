@@ -9,7 +9,7 @@ ok(wb.includes('xwb-scribe-bubble is-on')&&wb.includes("t('今天发一条？')"
 const seg=wb.slice(wb.indexOf('xwb-scribe-bubble is-on'));ok(seg.indexOf('xwb-bubble-spark')<seg.indexOf('xwb-scribe-bubble-txt'),'spark before bubble text');
 ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#cfd9de;border-radius:6px 6px 2px 2px}'),'paid bar pale rounded top');
 ok(css.includes('.xwb-bardate{margin-top:4px;color:var(--mute);font-size:11px;font-weight:400'),'bar dates bold');
-ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'),'sticker overlaps expo corner');
+ok(css.includes('.xwb-paycal{position:absolute;top:-16px;right:8px'),'sticker overlaps expo corner');
 ok(css.includes('transform:rotate(15deg) skewX(-2deg)'),'sticker tilt direction');
 ok(css.includes('.xwb-expo-h b{font-size:14px;font-weight:800'),'expo title bold');
 ok(css.includes('font-size:11px;color:#536471')&&css.includes('.lg-prev:before{background:repeating-linear-gradient(90deg,#8b5cf6'),'legend 11px purple prev');

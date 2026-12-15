@@ -18,7 +18,7 @@
   // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
-  // 小精灵小图标（自绘，对齐原版润色/评价入口：蓝云朵+巫师帽+星光）。
+  // 小精灵小图标（自绘，对齐原版润色/评价入口：蓝云朵+博士帽+魔法棒，无扫把）。
   // 全站同类入口共用这一套，不再用 ✦ 字符或纯文字冒充图标。
   let xamSpriteIconUid = 0;
   function spriteIconSvg(size) {
@@ -26,9 +26,10 @@
     const px = size || 20;
     return '<svg class="xam-sprite-ic" width="' + px + '" height="' + Math.round(px * 0.92) + '" viewBox="0 0 48 44" aria-hidden="true" style="flex:none;display:block;overflow:visible">' +
       '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#1d9bf0"/></linearGradient></defs>' +
-      '<path d="M15 13c3-1.5 5-4.5 6-8.5 2 3 5 5 8 6-4 2-9.5 3-14 2.5Z" fill="#334155"/>' +
-      '<ellipse cx="22" cy="13.5" rx="8.5" ry="2.3" fill="#1e293b" transform="rotate(-8 22 13.5)"/>' +
-      '<path d="M17.5 11.5q4.5 1.5 9 .5l.5 2q-5 1-9.5-.5Z" fill="#f5b301"/>' +
+      '<path d="M12 12l12-4 12 4-12 4Z" fill="#1e293b"/>' +
+      '<path d="M18 14.5v4c0 1.5 12 1.5 12 0v-4l-6 2Z" fill="#334155"/>' +
+      '<path d="M36 12v6" stroke="#f5b301" stroke-width="1.6" stroke-linecap="round"/><circle cx="36" cy="19.5" r="1.7" fill="#f5b301"/>' +
+      '<path d="M35 33L43 22" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>' +
       '<path fill="url(#' + id + ')" d="M15 34c-4 0-7-3-7-6.5 0-3 2-5.5 5-6.5.5-4.5 4-8 8.5-8.5 1.5-3 5-4.5 8-3.5 4 1 6.5 4 7 7.5 3 1 4.5 3.5 4.5 6 0 4-3 7-7 7.5-1 2.5-3.5 4-6.5 4Z"/>' +
       '<ellipse cx="20.5" cy="22" rx="1.8" ry="2.4" fill="#172554"/><ellipse cx="27.5" cy="22" rx="1.8" ry="2.4" fill="#172554"/>' +
       '<circle cx="19.9" cy="21.1" r=".65" fill="#fff"/><circle cx="26.9" cy="21.1" r=".65" fill="#fff"/>' +
@@ -380,6 +381,7 @@
           (u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
         try {
           chrome.storage.local.get(PROFILE_KEY, (res) => {
+            if (chrome.runtime && chrome.runtime.lastError) return; // 读失败禁止按空资料整包写回
             const p = (res && res[PROFILE_KEY]) || {};
             const next = {
               handle: p.handle || h,
@@ -630,6 +632,7 @@
       }
       // 读-合并-写：与后台服务/其他标签页的写入共存
       chrome.storage.local.get([KEY], (res) => {
+        if (chrome.runtime && chrome.runtime.lastError) return; // 读失败禁止整包写回冲掉其他页签数据
         const cur = res && res[KEY];
         // 跨天时扩展没开着：存储里还留着昨天完整的当日统计，就地冻结成「昨发」快照
         if (!state.yesterday && cur && cur.authors && cur.date === yesterdayStr()) {
@@ -656,6 +659,14 @@
     // 各自带一次回调往返与两次 scheduleScan；合并后首屏链路少一跳。
     try {
       chrome.storage.local.get([KEY, UI_KEY, META_KEY, REL_KEY, REL_CLEAN_KEY], (res) => {
+        // 读失败：不按空数据初始化后写回（cleanRelLegacy/persist 会冲存量），保留内存态继续
+        if (chrome.runtime && chrome.runtime.lastError) {
+          storageAt = performance.now(); loaded = true;
+          const p0 = pending; pending = [];
+          if (p0.length) ingest(p0);
+          applyCollapsed(); render(); scheduleScan(0);
+          return;
+        }
         try {
           if (res && res[UI_KEY]) {
             state.ui.collapsed = !!res[UI_KEY].collapsed;
@@ -1259,8 +1270,8 @@
       relMarker(art, hl);
       noteMarker(art, hl);
       heatMarker(art, tid);
+      viewsMark(art, tid, hl);
       feedWriteBtn(art, tid);
-      mdDetailRow(art, tid);
       bookmarkCountMark(art, tid);
       adFilter(art);
       rateFilter(art, tid);
@@ -1269,7 +1280,7 @@
     }
     decorateNoteHosts();   // 主页头部 / 关注粉丝列表同样显示备注（此前只挂推文，查主页会以为没生效）
     decorateToolbars();
-    markdownMenuHook();    // 分享菜单里追加「复制为 Markdown」（开关关闭时直接返回）
+    markdownMenuHook();    // 分享菜单追加海报/复制原文
     probeProfileRel();     // 资料页上读关注状态（含同步标签页）
     cfApply();             // 内容屏蔽（详情页评论区）
     scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
@@ -1441,9 +1452,10 @@
     return Math.max(0, Math.min(100, Math.round(s)));
   }
 
-  // 悬停详情卡：统一走 tooltip-core。结构对齐原版流速卡（干净室自写）：
+  // 悬停详情卡：统一走 tooltip-core。原版功能与我们原有数据合并（干净室自写）：
   // 精灵图标+流速+分档胶囊+势头句 / 曝光÷小时公式蓝框+来源行 /
-  // 爆款势能+类型行（藏赞比等）/ 互动率拆解（收藏不计入）/ 相对时间+拆解这条。
+  // 爆款势能+类型行（藏赞比等）/ 原有六格（浏览/点赞/转推/回复/书签/互动率）/
+  // 互动率拆解（收藏不计入，六格互动率同口径）/ 相对时间+拆解这条。
   function hideHeatTip() { if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.hide(); }
   // 类型判定只按真实计数，样本太小不贴标签（防 1 赞 1 藏=100% 误报）
   function heatKind(d) {
@@ -1498,6 +1510,11 @@
       formula: d.v.toLocaleString() + ' ' + t('次曝光') + ' ÷ ' + ageH.toFixed(2) + ' ' + t('小时'),
       source: t('来源 X 原始的曝光和互动数据估算'),
       score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: 'hot', tag: heatKind(d) },
+      // 我们原有六格保留：移植原版功能不删自有数据；互动率与下方拆解同口径（不含收藏）
+      rows: [
+        [t('浏览'), num(d.v)], [t('点赞'), num(d.l)], [t('转推'), num(d.rt)],
+        [t('回复'), num(d.rp)], [t('书签'), num(d.bm)], [t('互动率'), engRate]
+      ],
       eng: { label: t('互动率'), value: engRate, lines: engLines },
       footLeft: heatAgo(d.ts),
       action: { label: t('拆解这条'), onClick: () => {
@@ -1717,86 +1734,6 @@
   }
 
 
-  /* 详情页 Markdown 行（对齐原版 post-markdown）：复制主按钮 + 箭头悬浮导出菜单。
-   * 只在帖子详情页本体出现；文章页插在正文前，普通帖插在正文前一行。 */
-  let mdPopup = null, mdPopupTimer = 0;
-  function mdClosePopup() { clearTimeout(mdPopupTimer); if (mdPopup) { mdPopup.remove(); mdPopup = null; } }
-  function mdExportFile(art, id) {
-    const md = tweetMarkdown(art);
-    if (!md) { renderToast(t('未读到完整正文，请打开原文后重试')); return; }
-    try {
-      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'x-post-' + (id || 'markdown') + '.md';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    } catch (e) { renderToast(t('复制失败，请重试或导出文件')); }
-  }
-  function mdDetailRow(art, id) {
-    const detailM = /^\/[^/]+\/status\/(\d+)/.exec(location.pathname || '');
-    const existing = art.querySelector('.xam-md-row');
-    if (!detailM || !id || String(detailM[1]) !== String(id)) { if (existing) existing.remove(); return; }
-    if (existing && existing.dataset.xamId === String(id)) return;
-    if (existing) existing.remove();
-    const rich = art.querySelector('[data-testid="twitterArticleRichTextView"]');
-    const textEl = art.querySelector('[data-testid="tweetText"]');
-    const slot = rich ? rich.parentElement : (textEl && textEl.parentElement);
-    if (!slot) return;
-    const row = document.createElement('div');
-    row.className = 'xam-md-row'; row.dataset.xamId = String(id);
-    row.style.cssText = 'display:flex;align-items:center;gap:2px;padding:4px 0 2px;font-family:inherit;';
-    const mkBtn = (label, withLabel) => {
-      const b = document.createElement('button'); b.type = 'button';
-      b.style.cssText = 'display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 6px;border:0;border-radius:999px;' +
-        'background:transparent;color:var(--xam-icon,#536471);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;';
-      b.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>' +
-        (withLabel ? '<span></span>' : '');
-      if (withLabel) b.querySelector('span').textContent = label;
-      b.setAttribute('aria-label', label);
-      return b;
-    };
-    const copyBtn = mkBtn(t('复制为 Markdown'), true);
-    copyBtn.classList.add('xam-md-copy');
-    copyBtn.addEventListener('click', (ev) => {
-      ev.preventDefault(); ev.stopPropagation(); mdClosePopup();
-      const md = tweetMarkdown(art);
-      if (!md) { renderToast(t('未读到完整正文，请打开原文后重试')); return; }
-      try { navigator.clipboard.writeText(md).then(() => renderToast(t('已复制为 Markdown')),
-        () => renderToast(t('复制失败，请重试或导出文件'))); }
-      catch (e) { renderToast(t('复制失败，请重试或导出文件')); }
-    });
-    const arrow = mkBtn(t('导出为 Markdown 文件'), false);
-    arrow.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    arrow.setAttribute('aria-expanded', 'false');
-    const openMenu = () => {
-      clearTimeout(mdPopupTimer);
-      if (mdPopup) return;
-      mdPopup = document.createElement('div');
-      mdPopup.className = 'xam-md-popup';
-      mdPopup.style.cssText = 'position:fixed;z-index:2147483355;padding:4px;border-radius:12px;background:var(--xam-pill-bg,#fff);' +
-        'border:1px solid rgba(83,100,113,.25);box-shadow:0 8px 24px rgba(0,0,0,.16);';
-      const item = mkBtn(t('导出为 Markdown 文件'), true);
-      item.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); mdClosePopup(); mdExportFile(art, id); });
-      mdPopup.appendChild(item);
-      mdPopup.addEventListener('mouseenter', () => clearTimeout(mdPopupTimer));
-      mdPopup.addEventListener('mouseleave', () => { mdPopupTimer = setTimeout(mdClosePopup, 180); });
-      document.body.appendChild(mdPopup);
-      arrow.setAttribute('aria-expanded', 'true');
-      const r = arrow.getBoundingClientRect();
-      mdPopup.style.left = Math.max(6, Math.min(window.innerWidth - mdPopup.offsetWidth - 6, Math.round(r.right - mdPopup.offsetWidth))) + 'px';
-      const y = r.bottom + 5;
-      mdPopup.style.top = (y + mdPopup.offsetHeight < window.innerHeight ? y : r.top - mdPopup.offsetHeight - 5) + 'px';
-    };
-    for (const part of [copyBtn, arrow]) {
-      part.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openMenu(); });
-    }
-    row.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') mdPopupTimer = setTimeout(mdClosePopup, 180); });
-    arrow.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (mdPopup) mdClosePopup(); else openMenu(); });
-    row.append(copyBtn, arrow);
-    slot.insertBefore(row, rich || textEl || null);
-  }
-
   function heatMarker(art, id) {
     let el = art.querySelector('.xam-heat');
     if (!S.showHeat) {
@@ -1896,7 +1833,7 @@
     }
   }
 
-  /* ---------- 附加功能：复制为 Markdown / 显示书签数 / 回车发送回复 ----------
+  /* ---------- 附加功能：显示书签数 / 回车发送回复 ----------
    * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份、海报等功能完全独立，
    * 不接管任何现有按钮的点击，只做「新增」。
    */
@@ -1926,6 +1863,63 @@
       e.preventDefault();
       btn.click();
     }, true);
+  }
+
+  // 浏览量补显（时间线/主页/详情页）：官方操作栏位置（点赞后、书签前）图标+数字。
+  // 官方 analytics 入口已存在时不重复挂；数据只用已截获的 views，零额外请求。
+  const VIEWS_ICON = '<svg viewBox="0 0 24 24" width="18.75" height="18.75" fill="currentColor" aria-hidden="true"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"/></svg>';
+  function fmtViewsOfficial(n) {
+    try {
+      return new Intl.NumberFormat(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+    } catch (e) { return fmtViews(n); }
+  }
+  function viewsMark(art, id, hl) {
+    let el = art.querySelector('.xam-views');
+    if (!S || S.showViews === false || !id) { if (el) el.remove(); return; }
+    // 官方已显示（本体 analytics 链接，排除引用卡内）→ 不重复
+    const links = art.querySelectorAll('a[href*="/status/"][href*="/analytics"]');
+    for (let i = 0; i < links.length; i++) {
+      if (links[i].closest('article[data-testid="tweet"]') === art && !links[i].classList.contains('xam-views')) {
+        if (el) el.remove();
+        return;
+      }
+    }
+    const d = meta.heat[id];
+    const stored = tweetDataStore.get(String(id));
+    const views = d && typeof d.v === 'number' && d.v > 0 ? d.v
+      : stored && typeof stored.views === 'number' && stored.views > 0 ? stored.views : 0;
+    if (!views) { if (el) el.remove(); return; }
+    const reply = art.querySelector('[data-testid="reply"]');
+    const group = reply && (reply.closest('[role="group"]') || (reply.parentElement && reply.parentElement.parentElement));
+    if (!group) { if (el) el.remove(); return; }
+    const key = id + '|' + views + '|' + detectTheme();
+    const dark = detectTheme() === 'dark';
+    if (!el) {
+      el = document.createElement('a');
+      el.className = 'xam-views';
+      el.innerHTML = '<span class="xam-views-ico">' + VIEWS_ICON + '</span><span class="xam-views-num"></span>';
+      el.addEventListener('click', (e) => e.stopPropagation());
+    }
+    if (el.dataset.k !== key) {
+      el.dataset.k = key;
+      const isSelf = state.self && hl === String(state.self).toLowerCase();
+      el.href = hl ? 'https://x.com/' + hl + '/status/' + id + (isSelf ? '/analytics' : '') : '#';
+      el.setAttribute('aria-label', views.toLocaleString(uiLocale()) + t('次浏览'));
+      el.querySelector('.xam-views-num').textContent = fmtViewsOfficial(views);
+      el.style.cssText = 'display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;' +
+        'color:' + (dark ? '#71767b' : '#536471') + ';font-size:13px;line-height:16px;' +
+        'font-variant-numeric:tabular-nums;text-decoration:none;font-family:inherit;cursor:pointer;' +
+        'padding:0 4px;border-radius:999px;transition:color .15s ease,background .15s ease;';
+      el.onmouseenter = () => { el.style.color = '#1d9bf0'; el.style.background = 'rgba(29,155,240,.1)'; };
+      el.onmouseleave = () => { el.style.color = dark ? '#71767b' : '#536471'; el.style.background = 'transparent'; };
+    }
+    // 官方位置：书签按钮之前（点赞/浏览/书签/分享顺序）；无书签则操作栏末尾
+    const bm = group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
+    let anchor = null;
+    if (bm) { anchor = bm; while (anchor.parentElement && anchor.parentElement !== group) anchor = anchor.parentElement; }
+    if (anchor && anchor.parentElement === group) {
+      if (el.parentElement !== group || el.nextElementSibling !== anchor) group.insertBefore(el, anchor);
+    } else if (el.parentElement !== group) group.appendChild(el);
   }
 
   // 书签数：meta.heat 里已有 bm（GraphQL 抓到的 counts.bookmark_count），挂在书签按钮图标后
@@ -2256,6 +2250,7 @@
   function bkLoadCache() {
     try {
       chrome.storage.local.get([BK_STORE], (res) => {
+        if (chrome.runtime && chrome.runtime.lastError) return;
         const c = res && res[BK_STORE];
         if (c && Array.isArray(c.folders)) { bkFolders = c.folders; bkFoldersAt = c.at || 0; }
       });
@@ -2419,13 +2414,15 @@
     bkWrap.dataset.theme = bkTheme();
     bkWrap.style.display = 'block';
     if (state === 'loading') {
-      bkWrap.innerHTML = t('<div class="empty">正在读取书签文件夹…</div>');
+      bkWrap.innerHTML = '<div class="empty">' + bkEsc(t('正在读取书签文件夹…')) + '</div>';
       bkPosition();
       return;
     }
     if (state === 'error') {
-      bkWrap.innerHTML = t('<div class="hdr err">读取失败</div><div class="empty">书签文件夹是 X Premium 功能；<br>可能是没有权限、登录状态失效，或 X 接口变更。<br>可在设置页关闭本功能，不影响其他统计。</div>') +
-        t('<div class="new"><input class="in" placeholder="重试请直接悬停书签按钮"></div>');
+      bkWrap.innerHTML = '<div class="hdr err">' + bkEsc(t('读取失败')) + '</div><div class="empty">' +
+        bkEsc(t('书签文件夹是 X Premium 功能；')) + '<br>' + bkEsc(t('可能是没有权限、登录状态失效，或 X 接口变更。')) + '<br>' +
+        bkEsc(t('可在设置页关闭本功能，不影响其他统计。')) + '</div>' +
+        '<div class="new"><input class="in" placeholder="' + bkEsc(t('重试请直接悬停书签按钮')) + '"></div>';
       bkPosition();
       return;
     }
@@ -2437,20 +2434,20 @@
     let hdr;
     if (has && has.size) {
       const names = bkFolders.filter((f) => has.has(f.id)).map((f) => bkEsc(f.name)).join('、');
-      hdr = t('<div class="hdr">已保存到：<b>') + names + '</b></div>';
+      hdr = '<div class="hdr">' + bkEsc(t('已保存到：')) + '<b>' + names + '</b></div>';
     } else if (has) {
       // 已收藏但不在任何文件夹 / 根本没收藏，两种状态要说清，别让用户以为已经存进「全部书签」
       hdr = bookmarked
-        ? t('<div class="hdr muted">不在任何文件夹（已加入全部书签）</div>')
-        : t('<div class="hdr muted">还没收藏 · 点下面任一文件夹即收藏并放入</div>');
+        ? '<div class="hdr muted">' + bkEsc(t('不在任何文件夹（已加入全部书签）')) + '</div>'
+        : '<div class="hdr muted">' + bkEsc(t('还没收藏 · 点下面任一文件夹即收藏并放入')) + '</div>';
     } else if (failed) {
-      hdr = t('<div class="hdr err">当前所在文件夹没查到，点文件夹会重新确认</div>');
+      hdr = '<div class="hdr err">' + bkEsc(t('当前所在文件夹没查到，点文件夹会重新确认')) + '</div>';
     } else {
-      hdr = t('<div class="hdr muted">正在确认当前所在文件夹…</div>');
+      hdr = '<div class="hdr muted">' + bkEsc(t('正在确认当前所在文件夹…')) + '</div>';
     }
     let list;
     if (!bkFolders.length) {
-      list = t('<div class="empty">还没有书签文件夹<br>在下面输入名字即可新建</div>');
+      list = '<div class="empty">' + bkEsc(t('还没有书签文件夹')) + '<br>' + bkEsc(t('在下面输入名字即可新建')) + '</div>';
     } else {
       list = bkFolders.map((f) => {
         const on = has && has.has(f.id);
@@ -2659,39 +2656,10 @@
     if (bkHost) { bkHost.remove(); bkHost = null; bkRoot = null; bkWrap = null; }
   }
 
-  function tweetMarkdown(art) {
-    if (!art) return '';
-    const te = art.querySelector('[data-testid="tweetText"]');
-    const text = te ? (te.innerText || '').trim() : '';
-    const id = tweetIdOf(art);
-    const handle = (detectHandle(art) || '').toLowerCase();
-    const t = art.querySelector('time[datetime]');
-    let date = '';
-    if (t) {
-      const dt = new Date(t.getAttribute('datetime'));
-      if (!isNaN(dt.getTime())) date = dt.toLocaleString(uiLocale());
-    }
-    const url = (handle && id) ? ('https://x.com/' + handle + '/status/' + id) : '';
-    const media = [];
-    art.querySelectorAll('img[src*="pbs.twimg.com/media"]').forEach((im) => {
-      const src = (im.getAttribute('src') || '').split('&')[0];
-      if (src && media.indexOf(src) < 0) media.push(src);
-    });
-    const parts = [];
-    if (text) parts.push(text);
-    if (media.length) parts.push(media.map((u) => '![](' + u + ')').join('\n'));
-    const meta = [];
-    if (handle) meta.push('@' + handle);
-    if (date) meta.push(date);
-    if (url) meta.push(url);
-    if (meta.length) parts.push('— ' + meta.join(' · '));
-    return parts.join('\n\n');
-  }
-
   // 分享菜单（⋯ → 分享）底部追加复制项；只加一次，菜单关闭后自动随 DOM 消失
   function markdownMenuHook() {
     // v1.9.129：海报入口显性化——推文 ··· 菜单里常驻「生成海报」（此前只藏在 AI 浮动菜单底部）。
-    // 因此本钩子不再因 copyMd/copyPlainRich 全关而早退。
+    // 因此本钩子不再因 copyPlainRich 全关而早退。
     const menus = document.querySelectorAll('[role="menu"]');
     for (let i = 0; i < menus.length; i++) {
       const m = menus[i];
@@ -2724,13 +2692,6 @@
       };
 
       addItem(t('🖼 生成海报'), () => { makePoster(null, art); });
-      if (S.copyMd) addItem(t('📋 复制为 Markdown'), () => {
-        const md = tweetMarkdown(art);
-        if (!md) { toast(t('没找到推文内容')); return; }
-        try {
-          navigator.clipboard.writeText(md).then(() => toast(t('已复制 Markdown'))).catch(failed);
-        } catch (err) { failed(); }
-      });
 
       // v1.9.46：只复制正文原文，不附加图片 / 作者 / 链接；剪贴板同时写 text/html
       // （逐行 <div>）与 text/plain，让 Lexical 粘贴时能还原段落。双 MIME 不可用时
@@ -4841,6 +4802,22 @@ button.act[hidden] { display: none; }
         if (anchor) bar.insertBefore(row, anchor); else bar.appendChild(row);
       } else target.appendChild(row);
     }
+    // 自愈：挂载后编辑框被挤窄（占位竖排）则立即搬回工具栏，并给编辑框保底宽。
+    // 权限行与编辑框同处 flex 行时，max-content 按钮行会把编辑框压到一字宽，
+    // placedOk 的包含检查查不出这种兄弟挤压，只能实测宽度兜底。
+    if (editorEl) {
+      try {
+        editorEl.style.minWidth = '180px';
+        if (editorEl.parentElement) { editorEl.parentElement.style.flex = '1 1 auto'; editorEl.parentElement.style.minWidth = '180px'; }
+      } catch (e) {}
+      if (target !== bar && editorEl.offsetWidth > 0 && editorEl.offsetWidth < 160) {
+        const send2 = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+        let anchor2 = send2;
+        while (anchor2 && anchor2.parentElement && anchor2.parentElement !== bar) anchor2 = anchor2.parentElement;
+        if (anchor2) bar.insertBefore(row, anchor2); else bar.appendChild(row);
+        row.style.marginLeft = 'auto';
+      }
+    }
     // 工具栏本身禁止换行/纵排把按钮逐个挤到下一行（只设一次，防扫描期 DOM 抖动）
     if (!bar.dataset.xamActionsRow) {
       bar.dataset.xamActionsRow = '1';
@@ -6336,6 +6313,7 @@ button.act[hidden] { display: none; }
     return out;
   }
 
+  document.addEventListener('xam-make-poster', () => { try { makePoster(null, null); } catch (e) {} });
   function makePoster(toolbar, artOverride) {
     // 找当前推文卡片（与 aiContext 同逻辑，但要完整正文与头像）
     const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
@@ -6643,6 +6621,7 @@ button.act[hidden] { display: none; }
 
   try {
     chrome.storage.local.get([AI_CFG_KEY], (res) => {
+      if (chrome.runtime && chrome.runtime.lastError) return; // 读失败保留现有配置，防空配置写回
       aiCfg = (res && res[AI_CFG_KEY]) || {};
     });
   } catch (e) {}
@@ -7702,6 +7681,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     };
     try {
       chrome.storage.local.get([AS_LOCK_KEY], (res) => {
+        if (chrome.runtime && chrome.runtime.lastError) return; // 读不到锁不抢锁，防多页签同时补全
         const cur = res && res[AS_LOCK_KEY];
         const now = Date.now();
         // 锁被其他标签页持有且 10 秒内有心跳 → 让它跑，本页只旁观
@@ -7762,6 +7742,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
 
   try {
     chrome.storage.local.get([AS_KEY], (res) => {
+      if (chrome.runtime && chrome.runtime.lastError) return;
       asMap = (res && res[AS_KEY]) || {};
     });
   } catch (e) {}
@@ -8157,7 +8138,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
                 // 点发送≠已发送：轮询编辑器清空确认，确认不到报 unknown 不记已回复
                 waitForFn(() => {
                   const ed = toolbar.querySelector('[role="textbox"], [data-testid^="tweetTextarea_"]');
-                  if (!ed || !ed.isConnected) return true;
+                  // 编辑器断开/消失无法证明已发送（也可能是页面重渲染/弹窗被关），
+                  // 绝不判 sent：继续等到超时报 unknown，调用方停批防重复发送。
+                  if (!ed || !ed.isConnected || !toolbar.isConnected) return null;
                   return !(ed.innerText || '').trim() ? true : null;
                 }, 4000, (cleared) => done(!!cleared, cleared ? 'sent' : 'unknown'));
               });

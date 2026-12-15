@@ -630,7 +630,7 @@
     if(lang==='ja')return{system:'Xクリエイターの視点でこの投稿を分解する。必ず日本語で、[HOOK][WHY][FORMULA][REUSE] の4行だけ出力する。',user:wrapUntrusted('POST',String(post&&post.text||''))+'\n閲覧 '+views+' | 速度 '+vel+'/h'};
     if(lang==='en')return{system:'Dissect this X post for a creator. Output exactly 4 labeled lines: [HOOK] opening hook, [WHY] why it spread, [FORMULA] reusable structure, [REUSE] concrete angle to reuse. No fluff.',
       user:wrapUntrusted('POST',String(post&&post.text||''))+'\nViews '+views+' | velocity '+vel+'/h | engagement '+eng+'% | likes '+(post.likes||0)+' | reposts '+(post.retweets||0)+' | replies '+(post.replies||0)+' | bookmarks '+(post.bookmarks||0)};
-    return{system:'从 X 创作者视角拆解这条推文。严格输出 4 行带标签：[HOOK] 开头钩子、[WHY] 为什么能爆、[FORMULA] 结构公式、[REUSE] 可复用切入。不要客套空话。',
+    return{system:'从 X 创作者视角拆解这条推文。严格输出 4 行带标签：[HOOK] 开头钩子、[WHY] 爆点归因、[FORMULA] 结构公式、[REUSE] 可复用切入。不要客套空话。',
       user:wrapUntrusted('POST',String(post&&post.text||''))+'\n曝光 '+views+' | 流速 '+vel+'/h | 互动率 '+eng+'% | 点赞 '+(post.likes||0)+' | 转发 '+(post.retweets||0)+' | 回复 '+(post.replies||0)+' | 收藏 '+(post.bookmarks||0)};
   }
   function parseInsight(text){

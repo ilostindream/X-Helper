@@ -418,6 +418,47 @@ async function bridgePush(kind, payload) {
   return { ok: false, status: r.status, error: r.error || '' };
 }
 
+/* 换仓事务标记（gapfill55）：此前换仓失败后调用方照常读账号域键，
+ * 新身份读到旧账号数据串号；SW 在 set 与 remove 之间被杀还会留下新旧混合键且无从恢复。
+ * 现流程：写 pending 标记 → 数据+active+vault+committed 标记同一次 set（原子提交点）
+ * → remove 待删键 → 清标记。任一步失败写 failed 标记（带 committed 与待删清单）：
+ * committed 的恢复=重试 remove，绝不重新 plan（那会把混合键 stash 进新账号）；
+ * 未 committed 的恢复=清标记后重新 plan。标记未清期间账号域合并/读取一律阻断。 */
+const SWAP_STATE_KEY = 'xam_acct_swap_v1';
+async function swapMarker() {
+  const r = await chrome.storage.local.get([SWAP_STATE_KEY]);
+  const m = r && r[SWAP_STATE_KEY];
+  return m && typeof m === 'object' ? m : null;
+}
+function swapBlockedError(marker) {
+  const e = new Error('account swap blocked: ' + ((marker && marker.state) || 'unknown'));
+  e.code = 'swap-blocked'; e.blocked = true;
+  return e;
+}
+async function assertSwapClear() {
+  const m = await swapMarker();
+  if (m && (m.state === 'pending' || m.state === 'committed' || m.state === 'failed')) throw swapBlockedError(m);
+}
+// 恢复残留标记。返回 true=已处理 committed 的待删清单（数据已是新账号）。
+async function recoverSwapMarker() {
+  const m = await swapMarker();
+  if (!m) return false;
+  if (m.state === 'committed' || (m.state === 'failed' && m.committed)) {
+    const rm = Array.isArray(m.remove) ? m.remove.filter((k) => typeof k === 'string') : [];
+    if (rm.length) await chrome.storage.local.remove(rm); // 失败抛错，标记保留待下次恢复
+    await chrome.storage.local.remove([SWAP_STATE_KEY]);
+    return true;
+  }
+  if (m.state === 'pending' || m.state === 'failed') {
+    await chrome.storage.local.remove([SWAP_STATE_KEY]); // 未提交：数据未动，清标记后可重新 plan
+    return false;
+  }
+  await chrome.storage.local.remove([SWAP_STATE_KEY]); // 未知状态标记不长期阻断
+  return false;
+}
+// SW 重启对账：上次换仓若死在提交后，先补完 remove 再处理后续写入（同 writeChain 串行）
+try { chainWrite(() => recoverSwapMarker(), 'xam_acct_swap_recover'); } catch (e) {}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return;
 
@@ -497,18 +538,36 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chainWrite(async () => {
       const WC = globalThis.XAM && globalThis.XAM.WorkbenchCore;
       if (!WC || !WC.planAccountSwitch) throw new Error('workbench-core unavailable');
+      await recoverSwapMarker(); // 先补完上次残留（committed 补删/未提交清标记），再 plan
       const probe = await chrome.storage.local.get([KEY, 'xam_active_account_v1']);
       const detected = probe && probe[KEY] && probe[KEY].self;
       const plan0 = WC.planAccountSwitch(probe && probe.xam_active_account_v1, detected, {}, {});
       if (plan0.action === 'none') return { action: 'none', active: plan0.active };
       if (plan0.action === 'adopt') { await chrome.storage.local.set({ xam_active_account_v1: plan0.active }); return { action: 'adopt', active: plan0.active }; }
-      const full = await chrome.storage.local.get(WC.ACCOUNT_SCOPED_KEYS.concat(['xam_acct_vault_v1']));
-      const plan = WC.planAccountSwitch(probe.xam_active_account_v1, detected, full || {}, full && full.xam_acct_vault_v1);
-      const set = Object.assign({}, plan.set, { xam_active_account_v1: plan.active, xam_acct_vault_v1: plan.vault });
-      await chrome.storage.local.set(set); // 先写后删：写失败抛错，旧键原样保留
-      if (plan.remove.length) await chrome.storage.local.remove(plan.remove);
-      return { action: plan.action, active: plan.active };
-    }, 'xam_account_swap').then((r) => sendResponse(r.ok ? Object.assign({ ok: true }, r.value) : { ok: false, error: r.error }));
+      const from = probe.xam_active_account_v1, to = plan0.active;
+      let committed = false, removeList = [];
+      try {
+        await chrome.storage.local.set({ [SWAP_STATE_KEY]: { state: 'pending', from: from, to: to, at: Date.now() } });
+        const full = await chrome.storage.local.get(WC.ACCOUNT_SCOPED_KEYS.concat(['xam_acct_vault_v1']));
+        const plan = WC.planAccountSwitch(from, detected, full || {}, full && full.xam_acct_vault_v1);
+        removeList = plan.remove.slice();
+        const set = Object.assign({}, plan.set, {
+          xam_active_account_v1: plan.active, xam_acct_vault_v1: plan.vault,
+          [SWAP_STATE_KEY]: { state: 'committed', from: from, to: plan.active, remove: removeList, at: Date.now() }
+        });
+        await chrome.storage.local.set(set); // 原子提交点：数据与 committed 标记同写
+        committed = true;
+        if (removeList.length) await chrome.storage.local.remove(removeList);
+        await chrome.storage.local.remove([SWAP_STATE_KEY]);
+        return { action: plan.action, active: plan.active };
+      } catch (e) {
+        // 失败必须留 failed 标记阻断后续账号域读写，防串号；恢复路径见 recoverSwapMarker。
+        try {
+          await chrome.storage.local.set({ [SWAP_STATE_KEY]: { state: 'failed', committed: committed, from: from, to: to, remove: removeList, at: Date.now() } });
+        } catch (e2) { /* 标记也写不进时保留 pending/committed 原标记，同样阻断 */ }
+        throw swapBlockedError({ state: 'failed' });
+      }
+    }, 'xam_account_swap').then((r) => sendResponse(r.ok ? Object.assign({ ok: true }, r.value) : { ok: false, error: r.error, blocked: true }));
     return true;
   }
   if (msg.type === 'xam_claim_release' && typeof msg.key === 'string') {
@@ -632,7 +691,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'xam_bk_archive' && msg.posts && typeof msg.posts === 'object') {
     // 原创推文归档入库（含纯文字，串行合并，LRU 5000，供 HTML/MD/CSV 导出）
-    chainWrite(() => mergePostArchive(msg.posts), 'xam_bk_archive')
+    // 账号域键：换仓标记未清时阻断合并，防新账号归档写进旧账号（调用方保留脏集重试）
+    chainWrite(async () => { await assertSwapClear(); return mergePostArchive(msg.posts); }, 'xam_bk_archive')
       .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
@@ -660,15 +720,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
    * 避免与统计页在存储层交错（虽然不同 key，统一排队更稳）。
    * 读取用 chrome.storage.local.get 直接回，写入走串行链。 */
   if (msg.type === 'xam_mutual_get') {
-    chrome.storage.local.get([MUTUAL_KEY], (res) => {
-      const err = chrome.runtime && chrome.runtime.lastError;
-      if (err) sendResponse({ ok: false, error: String(err.message || err) });
-      else sendResponse({ ok: true, data: (res && res[MUTUAL_KEY]) || null });
-    });
+    // 账号域键：换仓未清时不回旧账号数据，调用方保留内存态（与读失败同路径）
+    swapMarker().then((m) => {
+      if (m && (m.state === 'pending' || m.state === 'committed' || m.state === 'failed')) {
+        sendResponse({ ok: false, error: 'account swap blocked', blocked: true }); return;
+      }
+      chrome.storage.local.get([MUTUAL_KEY], (res) => {
+        const err = chrome.runtime && chrome.runtime.lastError;
+        if (err) sendResponse({ ok: false, error: String(err.message || err) });
+        else sendResponse({ ok: true, data: (res && res[MUTUAL_KEY]) || null });
+      });
+    }).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e), blocked: true }));
     return true;
   }
   if (msg.type === 'xam_mutual_set' && msg.data && typeof msg.data === 'object') {
-    chainWrite(() => mergeMutualIntoStorage(msg.data, msg.base), 'xam_mutual_set')
+    chainWrite(async () => { await assertSwapClear(); return mergeMutualIntoStorage(msg.data, msg.base); }, 'xam_mutual_set')
       .then((r) => sendResponse(r.ok ? { ok: true, conflict: !!r.value } : { ok: false, error: r.error }));
     return true;
   }
@@ -981,7 +1047,9 @@ async function voiceSystemBlock(p) {
   const want = !!(p && p.useVoice === true); // 显式 opt-in：翻译/校对/风格卡默认不带分身，防污染
   if (!want) return '';
   try {
-    const r = await chrome.storage.local.get([VOICE_KEY, BM_STATE_KEY]);
+    const r = await chrome.storage.local.get([VOICE_KEY, BM_STATE_KEY, SWAP_STATE_KEY]);
+    const sm = r && r[SWAP_STATE_KEY];
+    if (sm && (sm.state === 'pending' || sm.state === 'committed' || sm.state === 'failed')) return ''; // 换仓未清：不拿可能串号的分身样本
     const voice = r && r[VOICE_KEY];
     if (!voice || voice.mode !== 'benchmark' || !voice.handle) return '';
     const st = (r && r[BM_STATE_KEY]) || {};

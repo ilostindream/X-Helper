@@ -83,6 +83,10 @@
                           <div class="lab"><b>显示流速热度</b><span>浏览量来自页面自己的数据，不发额外请求</span></div>
                           <label class="sw"><input type="checkbox" id="showHeat"><i></i></label>
                         </div>
+                        <div class="row">
+                          <div class="lab"><b>显示浏览量</b><span>时间线/主页/详情页操作栏官方位置显示浏览量，官方已显示时不重复</span></div>
+                          <label class="sw"><input type="checkbox" id="showViews"><i></i></label>
+                        </div>
                         <div class="preview">
                           🌱<b>42</b>/h 正常（灰） &nbsp;·&nbsp; 🚀<b>230</b>/h 飙升（橙） &nbsp;·&nbsp; 🔥<b>1.2k</b>/h 爆款（红）
                         </div>
@@ -625,12 +629,9 @@
                               </div>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>发帖小工具</b><span>粘贴保留排版、复制为 Markdown / 原文、转发到微博、回车发送回复</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🧩</span><div class="tt"><b>发帖小工具</b><span>粘贴保留排版、复制原文、转发到微博、回车发送回复</span></div><i class="chev"></i></div>
                       <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>复制为 Markdown</b><span>X 分享菜单底部加一项，复制正文 / 图片 / 链接，默认关</span></div>
-                          <label class="sw"><input type="checkbox" id="copyMd"><i></i></label>
-                        </div>
+
                         <div class="row">
                           <div class="lab"><b>粘贴长文保留排版</b><span>把复制的 X 长文粘进发布框时自动补回换行分段；只在「纯文本 + 含换行 + 无图片文件」时介入，若 X 没接受会自动退回原行为。默认开</span></div>
                           <label class="sw"><input type="checkbox" id="pasteKeepFormat"><i></i></label>
@@ -651,8 +652,7 @@
                           <div class="lab"><b>回车发送回复</b><span>回复框里单独按 Enter 直接发送；Shift+Enter 仍换行，默认关</span></div>
                           <label class="sw"><input type="checkbox" id="enterReply"><i></i></label>
                         </div>
-                      </div>
-                    </div>
+                                          </div>
         </div>
 
         <!-- ============ 组：媒体备份 ============ -->
@@ -661,32 +661,32 @@
           <p class="gdesc">全功能媒体备份：单推一键备份、批量备份（自动滚动收集 + 条件筛选）、zip 打包、数据表格导出。无登录、无次数限制，全部本地。</p>
 
           <div class="card">
-                      <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选下载）</span></div><i class="chev"></i></div>
+                      <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选备份）</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>收集媒体地址</b><span>只记地址不下载，不产生额外流量</span></div>
+                          <div class="lab"><b>收集媒体地址</b><span>只记地址不备份，不产生额外流量</span></div>
                           <label class="sw"><input type="checkbox" id="collectMedia"><i></i></label>
                         </div>
                         <p class="note" id="mediaStats">读取中…</p>
                         <div class="btns">
                           <button class="btn" id="mediaAll">全选</button>
                           <button class="btn" id="mediaNone">全不选</button>
-                          <button class="btn primary" id="mediaDl">下载勾选项</button>
+                          <button class="btn primary" id="mediaDl">备份勾选项</button>
                         </div>
                         <div class="media-list" id="mediaList"></div>
-                        <p class="note">图片为原图（orig），视频取最高码率 mp4。逐个下载，浏览器可能询问是否允许多文件下载，选「允许」。上限 400 条，超出自动淘汰最旧的。</p>
+                        <p class="note">图片为原图（orig），视频取最高码率 mp4。逐个备份，浏览器可能询问是否允许多文件下载，选「允许」。上限 400 条，超出自动淘汰最旧的。</p>
                       </div>
                     </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">⬇</span><div class="tt"><b>入口与界面</b><span>在哪里触发下载</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">⬇</span><div class="tt"><b>入口与界面</b><span>在哪里触发备份</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
-                <div class="lab"><b>推文工具栏「⬇」按钮</b><span>点一下下载该推文的全部图片原图 + 最高码率视频</span></div>
+                <div class="lab"><b>推文工具栏「⬇」按钮</b><span>点一下备份该推文的全部图片原图 + 最高码率视频</span></div>
                 <label class="sw"><input type="checkbox" id="bkBtn"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>批量备份悬浮窗</b><span>页面右下角的紫色 ⬇ 悬浮球，打开批量面板（自动滚动收集 + 筛选下载）</span></div>
+                <div class="lab"><b>批量备份悬浮窗</b><span>页面右下角的紫色 ⬇ 悬浮球，打开批量面板（自动滚动收集 + 筛选备份）</span></div>
                 <label class="sw"><input type="checkbox" id="bkFab"><i></i></label>
               </div>
               <div class="row">
@@ -697,18 +697,18 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">📁</span><div class="tt"><b>保存位置与文件名</b><span>下载目录内的相对路径</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">📁</span><div class="tt"><b>保存位置与文件名</b><span>备份目录内的相对路径</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
                 <div class="lab"><b>子文件夹</b><span>留空 = 直接进浏览器下载目录；用 / 分多层</span></div>
-                <input type="text" id="bkFolder" class="txt" style="width:180px" aria-label="下载子文件夹">
+                <input type="text" id="bkFolder" class="txt" style="width:180px" aria-label="备份子文件夹">
               </div>
               <div class="row">
                 <div class="lab"><b>按作者分文件夹</b><span>子文件夹下再按作者 handle 分一层</span></div>
                 <label class="sw"><input type="checkbox" id="bkByUser"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>文件名模板</b><span>可用 token：{account} 账号 · {tweetid} 推文ID · {serial} 序号 · {hash} 文件哈希 · {tweetdate} 推文日期 · {tweetdatetime} 推文日期时间 · {date}/{datetime} 下载日期</span></div>
+                <div class="lab"><b>文件名模板</b><span>可用 token：{account} 账号 · {tweetid} 推文ID · {serial} 序号 · {hash} 文件哈希 · {tweetdate} 推文日期 · {tweetdatetime} 推文日期时间 · {date}/{datetime} 备份日期</span></div>
                 <input type="text" id="bkPattern" class="txt" style="width:260px" aria-label="文件命名模板">
               </div>
               <p class="note">示例：{account}_{tweetid}_{serial} → elonmusk_1234567890_1.jpg。文件名非法字符会自动替换为 _。</p>
@@ -716,18 +716,18 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">📦</span><div class="tt"><b>下载行为</b><span>打包、历史去重与限速</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">📦</span><div class="tt"><b>备份行为</b><span>打包、历史去重与限速</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row">
-                <div class="lab"><b>打包为 zip</b><span>批量任务改存 zip（每 120 个文件一卷，防止内存过大）；浏览器内勾选项仍逐个下载</span></div>
+                <div class="lab"><b>打包为 zip</b><span>批量任务改存 zip（每 120 个文件一卷，防止内存过大）；浏览器内勾选项仍逐个备份</span></div>
                 <label class="sw"><input type="checkbox" id="bkZip"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>视频同时下载缩略图</b><span>视频文件旁附带 _thumb.jpg</span></div>
+                <div class="lab"><b>视频同时备份缩略图</b><span>视频文件旁附带 _thumb.jpg</span></div>
                 <label class="sw"><input type="checkbox" id="bkThumb"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>跳过历史已下载</b><span>按媒体地址去重，重复下载不会重复下载</span></div>
+                <div class="lab"><b>跳过历史已备份</b><span>按媒体地址去重，重复备份不会重复备份</span></div>
                 <label class="sw"><input type="checkbox" id="bkSkipDl"><i></i></label>
               </div>
               <div class="row">
@@ -735,11 +735,11 @@
                 <label class="sw"><input type="checkbox" id="bkCsv"><i></i></label>
               </div>
               <div class="row">
-                <div class="lab"><b>并发下载数</b><span>1–5，过高容易触发 X 限流</span></div>
+                <div class="lab"><b>并发备份数</b><span>1–5，过高容易触发 X 限流</span></div>
                 <input type="number" id="bkConcurrent" min="1" max="5" class="txt" style="width:80px">
               </div>
               <div class="row">
-                <div class="lab"><b>下载间隔（毫秒）</b><span>两次下载之间的随机化基础间隔</span></div>
+                <div class="lab"><b>备份间隔（毫秒）</b><span>两次备份之间的随机化基础间隔</span></div>
                 <input type="number" id="bkDelay" min="100" max="10000" step="100" class="txt" style="width:100px">
               </div>
               <div class="row">
@@ -754,7 +754,7 @@
           </div>
 
           <div class="card">
-            <div class="card-hd"><span class="ic">🕘</span><div class="tt"><b>下载历史</b><span>已下载的媒体记录，支持筛选与导出</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🕘</span><div class="tt"><b>备份历史</b><span>已备份的媒体记录，支持筛选与导出</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="btns" style="margin-bottom:8px;">
                 <input type="text" id="bkHistQ" class="txt" placeholder="按用户/文件/推文ID筛选" style="width:200px">

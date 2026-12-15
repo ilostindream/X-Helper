@@ -440,7 +440,7 @@
     if (on('ratio') && typeof u.followers === 'number' && typeof u.following === 'number') rows.push([t('粉丝/关注比'), P.fmtRatio(P.ratioOf(u))]);
     if (on('tweets') && u.tweets !== null && u.tweets !== undefined) rows.push([t('推文数'), Number(u.tweets).toLocaleString()]);
     if (on('created') && u.createdAt) rows.push([t('注册'), accountAge(u.createdAt, now)]);
-    if (on('engagement')) rows.push([t('互动率'), er === null ? t('<span class="dim">样本不足(需浏览量合计 ≥ 2000)</span>') : `${(er * 100).toFixed(2)}%`]);
+    if (on('engagement')) rows.push([t('互动率'), er === null ? '<span class="dim">' + t('样本不足(需浏览量合计 ≥ 2000)') + '</span>' : `${(er * 100).toFixed(2)}%`]);
     if (on('delta') && S.flHistory && licPro()) {
       const d = P.deltaFrom(hist[handle], (typeof u.followers === 'number' ? u.followers : 0), now);
       if (d) {
@@ -449,12 +449,12 @@
         const pct = d.base > 0 ? ` (${sign}${((d.diff / d.base) * 100).toFixed(1)}%)` : '';
         rows.push([`${t('近 ')}${d.days}${t(' 天')}`, `<span class="${cls}">${sign}${d.diff.toLocaleString()}${pct}</span>`]);
       } else if (typeof u.followers === 'number') {
-        rows.push([t('变化'), t('<span class="dim">已开始记录，明日显示</span>')]);
+        rows.push([t('变化'), '<span class="dim">' + t('已开始记录，明日显示') + '</span>']);
       }
     }
     if (on('domain') && S.flTags && S.flTags.domain) {
       const doms = P.pickDomains(u.bio, (domScores.get(handle) || {}).s, licPro() ? S.flCustomDomains : '').slice(0, 2);
-      rows.push([t('内容方向'), doms.length ? doms.map((x) => esc(x.name)).join(' · ') : t('<span class="dim">还看不出(多刷几条 TA 的推文)</span>')]);
+      rows.push([t('内容方向'), doms.length ? doms.map((x) => esc(x.name)).join(' · ') : '<span class="dim">' + t('还看不出(多刷几条 TA 的推文)') + '</span>']);
     }
     const rel = (u.followedBy && u.iFollow) ? t('互相关注') : u.followedBy ? t('TA 关注了你') : u.iFollow ? t('你关注了 TA') : '';
     if (rel) rows.push([t('关系'), rel]);

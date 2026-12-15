@@ -48,7 +48,7 @@ const J = (o) => JSON.stringify(o);
 (async () => {
   /* ---------------- [1] bkGql 网络加固（行为级） ---------------- */
   console.log('\n[1] bkGql 网络加固（vm 切片 + 假 fetch）');
-  const BK_SEG = slice(content, '/* ---------- 书签文件夹菜单', 'function tweetMarkdown(art)');
+  const BK_SEG = slice(content, '/* ---------- 书签文件夹菜单', 'function markdownMenuHook()');
 
   function resp(obj, status, headers) {
     const st = status || 200;
@@ -375,7 +375,7 @@ const J = (o) => JSON.stringify(o);
     assert.ok(seg.includes("type: 'xam_meta_replace'"));
     assert.ok(seg.includes('chrome.runtime.sendMessage'), '未走后台消息');
     assert.ok(seg.indexOf('chrome.runtime.sendMessage') < seg.indexOf('catch (e)'), '兜底不应在主路径之前');
-    assert.ok(seg.includes('void chrome.runtime.lastError'), '未处理消息通道错误');
+    assert.ok(seg.includes('chrome.runtime.lastError') && seg.includes('done(err ?'), '消息通道错误透传回调');
   });
 
   await at('updateMeta 行为：发出替换消息并回填最新 meta', async () => {

@@ -794,14 +794,14 @@
     const panel = document.createElement('div');
     panel.id = 'xam-art-panel';
     panel.innerHTML =
-      t('<h3>X 文章导入（X助手）</h3>') +
+      '<h3>' + t('X 文章导入（X助手）') + '</h3>' +
       t('<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>') +
       '<input type="text" id="xam-art-url">' +
-      t('<button class="act" id="xam-art-go-url">从链接导入</button>') +
-      t('<button class="act" id="xam-art-go-file">选 .md 文件导入</button>') +
-      t('<button class="act" id="xam-art-copy-log">复制日志</button>') +
+      '<button class="act" id="xam-art-go-url">' + t('从链接导入') + '</button>' +
+      '<button class="act" id="xam-art-go-file">' + t('选 .md 文件导入') + '</button>' +
+      '<button class="act" id="xam-art-copy-log">' + t('复制日志') + '</button>' +
       '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
-      t('<div class="xam-art-log" id="xam-art-log">等待导入…</div>');
+      '<div class="xam-art-log" id="xam-art-log">' + t('等待导入…') + '</div>';
     document.body.appendChild(panel);
     // v1.9.115：面板的 display:none 只写在样式表里，元素 inline style 初始是空串；
     // 开关逻辑读的是 inline style，第一次点击会把空串误判成「已打开」而写回 none，

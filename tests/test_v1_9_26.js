@@ -67,7 +67,6 @@ t('脏值（字符串/数字/null）回落到关闭', () => {
 });
 t('其它附加功能默认值未被影响', () => {
   const s = norm({});
-  assert.strictEqual(s.copyMd, false);
   assert.strictEqual(s.bookmarkCount, false);
   assert.strictEqual(s.enterReply, false);
 });
@@ -75,7 +74,7 @@ t('其它附加功能默认值未被影响', () => {
 /* ---------------- 2. content.js 静态契约 ---------------- */
 console.log('\n[2] content.js 契约');
 
-const bk = slice('/* ---------- 书签文件夹菜单', 'function tweetMarkdown(art)');
+const bk = slice('/* ---------- 书签文件夹菜单', 'function markdownMenuHook()');
 
 t('五个 GraphQL 操作齐备且 queryId 一致', () => {
   const ids = {
@@ -229,7 +228,7 @@ const api = (() => {
   };
   vm.createContext(ctx2);
   vm.runInContext(
-    slice('/* ---------- 书签文件夹菜单', 'function tweetMarkdown(art)') +
+    slice('/* ---------- 书签文件夹菜单', 'function markdownMenuHook()') +
     '\n;this.API = { bkGql, bkFetchFolders, bkFetchContains, bkContainsOf, bkSetContains, bkFolders: () => bkFolders, bkSameFolders };',
     ctx2
   );

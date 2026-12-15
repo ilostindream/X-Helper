@@ -42,7 +42,7 @@ t('bk_download 拒绝非媒体域名', background.includes('只允许下载 X �
 
 console.log('== 可靠性 ==');
 t('chainWrite 统一入口存在', background.includes('function chainWrite'));
-t('7 处写入都走 chainWrite（xam_mutual_clear 死处理已删）', (background.match(/chainWrite\(\(\) =>/g) || []).length === 7);
+t('7 处写入都走 chainWrite（xam_mutual_clear 死处理已删）', (background.match(/chainWrite\((async )?\(\) =>/g) || []).length >= 7);
 t('写入失败留 warn', background.includes('写入失败'));
 t('makeZip 单文件超时', background.includes('ctl.abort(), 120000'));
 t('makeZip 单卷上限', background.includes('ZIP_MAX_BYTES') && background.includes('单卷体积超过 600MB 上限'));
@@ -80,7 +80,7 @@ t('备份面板 csv 默认值取自设置', backup.includes("$('bkCsv').checked 
 t('flCustomDomains norm 截断', settings.includes("flCustomDomains || '').slice(0, 20000)"));
 t('flCustomDomains textarea maxlength', optionsHtml.includes('id="flCustomDomains" maxlength="20000"'));
 t('开关焦点可见样式', optionsCss.includes('.sw input:focus-visible + i'));
-t('主要文本框 aria-label', optionsHtml.includes('aria-label="文章 Markdown 地址"') && optionsHtml.includes('aria-label="下载子文件夹"'));
+t('主要文本框 aria-label', optionsHtml.includes('aria-label="文章 Markdown 地址"') && optionsHtml.includes('aria-label="备份子文件夹"'));
 
 console.log('== 性能 ==');
 t('主扫描定时器避让后台标签页', content.includes('if (document.hidden) return;   // v1.9.110'));

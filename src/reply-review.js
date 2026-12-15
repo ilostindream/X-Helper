@@ -297,9 +297,13 @@
     try {
       const loaded = await loadState();
       if (!loaded) { nextAutoCheckAt = Date.now() + 2 * 60000; return; }
-      if (!selfHandle) { nextAutoCheckAt = Date.now() + 60000; return; }
-      if (settings.replyReviewAuto === false) { nextAutoCheckAt = Date.now() + 5 * 60000; return; }
-      if (!canPeek(Date.now())) { nextAutoCheckAt = Date.now() + 5 * 60000; return; }
+      if (!selfHandle) {
+        // 兜底：从侧栏个人资料链接识别本人 handle（xam_data_v1.self 未写入时探头永不触发）
+        try { const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]'); const m = a && /\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/.exec(a.getAttribute('href') || ''); if (m) selfHandle = low(m[1]); } catch (e) {}
+      }
+      if (!selfHandle) { autoDiag('no-self'); nextAutoCheckAt = Date.now() + 60000; return; }
+      if (settings.replyReviewAuto === false) { autoDiag('auto-off'); nextAutoCheckAt = Date.now() + 5 * 60000; return; }
+      if (!canPeek(Date.now())) { autoDiag('peek-gated', { lastPeekAt: state.lastPeekAt || 0, peekCount: state.peekCount || 0, mutedUntil: state.mutedUntil || 0 }); nextAutoCheckAt = Date.now() + 5 * 60000; return; }
       // 检查 cadence 与探头冷却分离：最多 15 分钟查一次（原版口径），
       // 探头本身仍受 canPeek 的间隔/每日上限/免打扰约束。
       const intervalMs = Math.min(R.normInterval ? R.normInterval(settings.replyReviewIntervalMinutes) : 60, 15) * 60000;
@@ -454,11 +458,12 @@
       handledIds: state.handledIds.concat(Array.from(replied), state.unknownIds || []),
     });
     if (!col.candidates.length) {
+      if (auto) autoDiag('no-candidates', { total: comments.length, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, filteredBlacklist: col.filteredBlacklist });
       if (manual) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
       return;
     }
     let claimRid = '';
-    if (window.XAM && window.XAM.claim) { const ok = await new Promise((r) => window.XAM.claim('patrol:' + selfHandle, 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!ok) { if (manual) showScanResult({ error: t('另一页签正在巡检，请稍候再试') }); else if (!auto) showToast(t('另一页签正在巡检，请稍候再试')); return; } }
+    if (window.XAM && window.XAM.claim) { const ok = await new Promise((r) => window.XAM.claim('patrol:' + selfHandle, 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!ok) { if (auto) { autoDiag('claim-blocked'); nextAutoCheckAt = Date.now() + 2 * 60000; } if (manual) showScanResult({ error: t('另一页签正在巡检，请稍候再试') }); else if (!auto) showToast(t('另一页签正在巡检，请稍候再试')); return; } }
     scanning = true;
     filteredBlacklistCount = Number(col.filteredBlacklist) || 0;
     reviewFinished = false;
@@ -718,7 +723,7 @@
     host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
       '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
-      '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + t('X Grok') + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') + '</div>' +
+      '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + t('AI 引擎') + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
       '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
@@ -782,12 +787,34 @@
     }));
   }
 
+  // 发送前回读 storage 复查：另一标签页可能已回复/已标 unknown，
+  // 本页内存态过期时直接发会重复回复。读失败 fail-closed 不发送。
+  // 返回 'ok' | 'replied' | 'unknown' | 'unverified'
+  async function recheckBeforeSend(item) {
+    const id = String(item && item.id || '');
+    if (!id) return 'unverified';
+    const localReplied = new Set(replied);
+    const localUnknown = new Set((state.unknownIds || []).map(String));
+    const loaded = await loadState();
+    if (!loaded) return 'unverified';
+    // 与本地并集：本页刚发送尚未落盘的记录不能被回读旧快照冲掉
+    localReplied.forEach((x) => replied.add(x));
+    const mergedUnknown = new Set((state.unknownIds || []).map(String));
+    localUnknown.forEach((x) => mergedUnknown.add(x));
+    state.unknownIds = Array.from(mergedUnknown).slice(-400);
+    if (replied.has(id)) return 'replied';
+    if (mergedUnknown.has(id)) return 'unknown';
+    return 'ok';
+  }
+
   function inlineSend(item) {
     return new Promise((resolve) => {
       const inline = window.XAM && window.XAM.replyReview && window.XAM.replyReview.inlineReply;
       if (typeof inline !== 'function') { resolve(false); return; }
       let settled = false;
-      const done = (ok) => { if (settled) return; settled = true; resolve(!!ok); };
+      // content.js 以 done(false,'unknown') 表示「点了发送但无法确认」：必须透传，
+      // 布尔化吞掉会让上层当普通失败可重试，重复回复同一条评论。
+      const done = (ok, reason) => { if (settled) return; settled = true; resolve(reason === 'unknown' ? 'unknown' : !!ok); };
       try { inline(item.id, (R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim()), true, done); } catch (e) { done(false); }
       setTimeout(() => { if (!settled) { settled = true; resolve('unknown'); } }, 45000); // 超时=状态未知，禁止直接重试防重复发送
     });
@@ -810,6 +837,10 @@
         }
         if (reviewStopRequested) { reviewNotice = t('已停止发送'); return; }
       }
+      const recheck = await recheckBeforeSend(item);
+      if (recheck === 'replied') { item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); return; }
+      if (recheck === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
+      if (recheck !== 'ok') { item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
       item.sendStatus = 'sending'; item.sendError = ''; reviewNotice = ''; renderModal();
       const ok = await inlineSend(item);
       if (ok === 'unknown') { item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
@@ -840,6 +871,10 @@
         if (item.decision === 'reply') {
           const text = R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim();
           if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); continue; }
+          const recheck = await recheckBeforeSend(item);
+          if (recheck === 'replied') { item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); renderModal(); continue; }
+          if (recheck === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
+          if (recheck !== 'ok') { item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
           item.sendStatus = 'sending'; item.sendError = ''; renderModal();
           const ok = await inlineSend(item);
           if (ok === 'unknown') { // 超时状态未知：绝不记已发送，停批防重复
@@ -917,7 +952,7 @@
       '<p>' + t('自动筛查近 24h 未回复评论，单批最多 5 条；自动跳过 AI 机器人和黑名单') + '</p>' +
       '<button type="button" class="xam-rv-intro-cta" data-rv="intro-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/><path d="M19 15l.8 2.7L22.5 18.5l-2.7.8L19 22l-.8-2.7-2.7-.8 2.7-.8z"/></svg> ' + t('立即召唤精灵') + '</button>' +
       '</div>' +
-      '<footer><span>' + t('当前大脑：X Grok') + '</span>' +
+      '<footer><span>' + t('当前大脑：AI（自备 Key）') + '</span>' +
       '<button type="button" data-rv="intro-settings">' + t('调整巡检设置') + '</button></footer>' +
       '</section></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {

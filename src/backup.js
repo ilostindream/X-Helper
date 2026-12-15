@@ -1,11 +1,11 @@
 /* X助手 —— 媒体备份模块
  *
  * 全功能集（无登录、无每日次数限制，全部本地）：
- *  · 单推下载按钮：下载该推文全部图片原图 + 最高码率视频（+缩略图）
+ *  · 单推备份按钮：备份该推文全部图片原图 + 最高码率视频（+缩略图）
  *  · 批量备份悬浮窗：自动滚动收集 → 按条件筛选（日期/点赞/浏览/转发/评论/关键词/前 N 条）
- *    → 下载队列（并发+间隔防 429）→ 可选 zip 分卷打包 → 推文数据表格 CSV
+ *    → 备份队列（并发+间隔防 429）→ 可选 zip 分卷打包 → 推文数据表格 CSV
  *  · 搜索页模式：按日期范围构造 from:user since:until: 搜索页收集更早的帖子
- *  · 下载历史（跳过已下载）、文件名模板、子文件夹/按用户分组
+ *  · 备份历史（跳过已备份）、文件名模板、子文件夹/按用户分组
  *  · 自动显示敏感内容
  *
  * 数据源：inject.js 截获的 GraphQL 推文对象（含 media/counts），经 background 串行合并入
@@ -18,7 +18,7 @@
   window.__xamBackup = true;
 
   // v1.9.129 注册许可门控：免费版媒体批量备份每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
-  // 单推下载（免费）不受影响。判定全在 license-core.js。
+  // 单推备份（免费）不受影响。判定全在 license-core.js。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
   const SRC = '__XAM_TWEETS__';
@@ -104,7 +104,7 @@
     return sanitizeName(out) + '.' + extOf(m);
   }
 
-  // 下载相对路径：子文件夹 / 用户文件夹 / 文件名
+  // 备份相对路径：子文件夹 / 用户文件夹 / 文件名
   function pathFor(tw, m, serial) {
     const parts = [];
     if (S.bkFolder) parts.push(S.bkFolder);
@@ -208,6 +208,13 @@
   async function flushArchive() {
     clearTimeout(archiveFlushTimer); archiveFlushTimer = null;
     if (!archiveDirty.size) { archiveDirtySince = 0; return true; }
+    // 归档是账号域键：换仓进行中/失败时不刷盘（脏集留内存，5 秒后重试），
+    // 防新账号原创归档合并进旧账号；正常换仓标记毫秒级清除，不受影响。
+    const gate = window.XAM && window.XAM.accountGate;
+    if (gate && gate.whenClear) {
+      const clear = await new Promise((res) => gate.whenClear(res, 3000));
+      if (!clear) { archiveFlushTimer = setTimeout(() => { flushArchive(); }, 5000); return false; }
+    }
     const ok = await flushDirty(archiveDirty, 'xam_bk_archive', 'posts');
     if (!archiveDirty.size) archiveDirtySince = 0;
     else { archiveDirtySince = Date.now(); archiveFlushTimer = setTimeout(()=>{flushArchive();}, ok ? 0 : 5000); }
@@ -260,7 +267,7 @@
     } catch (e) {}
   })();
 
-  /* ---------- 下载历史 ---------- */
+  /* ---------- 备份历史 ---------- */
 
   let histMap = null;             // url → rec（启动时加载）
   (async () => {
@@ -283,12 +290,12 @@
     return !!(histMap && histMap[url]);
   }
 
-  /* ---------- 下载引擎（单推与批量共用）---------- */
+  /* ---------- 备份引擎（单推与批量共用）---------- */
 
   const engine = {
     queue: [], running: 0, concurrency: 2, delay: 600,
     onDone: null, onItem: null, stopped: false,
-    busy: false,                   // v1.9.110：单条下载与批量下载共用引擎，占用标记防互相冲掉队列/回调
+    busy: false,                   // v1.9.110：单条备份与批量备份共用引擎，占用标记防互相冲掉队列/回调
     results: []                    // {ok, rec} 供历史落库
   };
 
@@ -329,7 +336,7 @@
     }
   }
 
-  /* ---------- 单推下载按钮 ---------- */
+  /* ---------- 单推备份按钮 ---------- */
 
   function tweetIdOf(art) {
     const links = art.querySelectorAll('a[href*="/status/"]');
@@ -369,8 +376,8 @@
     const btn = document.createElement('button');
     btn.className = 'xam-bk-btn'; btn.dataset.bkId = id;
     btn.type = 'button';
-    btn.setAttribute('aria-label', t('下载这条推文的媒体'));
-    globalThis.XAM?.tooltip?.setText(btn, t('下载这条推文的媒体（原图/视频）'));
+    btn.setAttribute('aria-label', t('备份这条推文的媒体'));
+    globalThis.XAM?.tooltip?.setText(btn, t('备份这条推文的媒体（原图/视频）'));
     btn.textContent = '⬇';
     btn.style.cssText = 'background:none;border:none;cursor:pointer;color:rgb(113,118,123);' +
       'font-size:13px;line-height:1;padding:8px;border-radius:9999px;user-select:none;';
@@ -411,7 +418,7 @@
       if (!items.length) { toast(t('这条推文的媒体还没加载到缓存，请滚动到它出现后再试（视频数据只能来自接口截获）')); return; }
     }
     if (!items.length) { toast(t('这条推文没有图片或视频')); return; }
-    if (engine.busy) { toast(t('有下载任务正在进行，等它完成再下载单条')); return; }
+    if (engine.busy) { toast(t('有备份任务正在进行，等它完成再备份单条')); return; }
     engine.busy = true;
     engine.results = []; engine.stopped = false; engine.onDone = null;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
@@ -421,13 +428,13 @@
     let okN = 0, failN = 0, skipN = 0;
     engine.onItem = (item, st) => {
       if (st === 'ok') okN++; else if (st === 'skip') skipN++; else failN++;
-      toast(t('下载中 ') + (okN + skipN + failN) + '/' + total + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''), 1500);
+      toast(t('备份中 ') + (okN + skipN + failN) + '/' + total + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''), 1500);
     };
     engine.onDone = () => {
       engine.busy = false;
       const recs = engine.results.filter((r) => r.ok).map((r) => r.rec);
       saveHistory(recs);
-      toast(t('下载完成：成功 ') + okN + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''));
+      toast(t('备份完成：成功 ') + okN + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''));
     };
     pump();
   }
@@ -490,12 +497,12 @@
       t('    <label><input id="bkCsv" type="checkbox" checked> 数据表格</label>'),
       '  </div>',
       '  <div style="display:flex;grid-gap:8px;margin-top:2px;">',
-      t('    <button id="bkStart" style="flex:2;padding:8px 0;border:none;border-radius:9999px;background:rgb(29,155,240);color:#fff;font-weight:700;cursor:pointer;">开始搜索并下载</button>'),
+      t('    <button id="bkStart" style="flex:2;padding:8px 0;border:none;border-radius:9999px;background:rgb(29,155,240);color:#fff;font-weight:700;cursor:pointer;">开始搜索并备份</button>'),
       t('    <button id="bkPause" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">暂停</button>'),
       t('    <button id="bkStop" style="flex:1;padding:8px 0;border:1px solid rgba(127,127,127,.4);border-radius:9999px;background:transparent;color:inherit;cursor:pointer;">停止</button>'),
       '  </div>',
-      t('  <div id="bkStat" style="margin-top:4px;line-height:1.7;opacity:.85;">已发现推文 0 · 已入队 0 · 已下载 0 · 已跳过 0</div>'),
-      t('  <div style="opacity:.55;font-size:11px;line-height:1.6;">先用日期范围可走搜索页下载更早的帖子；填了开始+结束日期时自动切搜索页模式。</div>'),
+      t('  <div id="bkStat" style="margin-top:4px;line-height:1.7;opacity:.85;">已发现推文 0 · 已入队 0 · 已备份 0 · 已跳过 0</div>'),
+      t('  <div style="opacity:.55;font-size:11px;line-height:1.6;">先用日期范围可走搜索页备份更早的帖子；填了开始+结束日期时自动切搜索页模式。</div>'),
       '</div>',
       // v1.9.97：原创归档的 UI 全部移到扩展设置页（后台），X 页面前台零归档按钮。
       // 数据仍在后台被动截获落库；收集/导出由设置页通过消息驱动本脚本。
@@ -538,7 +545,7 @@
     $('bkPause').addEventListener('click', () => {
       run.paused = !run.paused;
       $('bkPause').textContent = run.paused ? t('继续') : t('暂停');
-      if (!run.paused) pump(); // 暂停对下载阶段同样生效，继续时恢复 pump
+      if (!run.paused) pump(); // 暂停对备份阶段同样生效，继续时恢复 pump
     });
     $('bkStop').addEventListener('click', stopBatch);
     // v1.9.97：原创归档事件绑定已移除，改由设置页通过 xam_arc_collect 消息驱动。
@@ -606,7 +613,7 @@
   function stat() {
     if (!panel) return;
     $('bkStat').textContent = t('已发现推文 ') + (run.foundN || 0) + t(' · 已入队 ') + run.enqueued +
-      t(' · 已下载 ') + run.doneN + (run.skipN ? t(' · 已跳过 ') + run.skipN : '') +
+      t(' · 已备份 ') + run.doneN + (run.skipN ? t(' · 已跳过 ') + run.skipN : '') +
       (run.failN ? t(' · 失败 ') + run.failN : '') + (run.phase ? ' · ' + run.phase : '');
   }
 
@@ -635,7 +642,7 @@
     if (!licPro() && (o.zip || o.csv)) {
       const L = window.XAM && window.XAM.License;
       toast(L ? L.lockText(t('zip 分卷 / 数据表格 CSV')) : t('🔒 zip 分卷与 CSV 为 Pro 功能'));
-      o.zip = false; o.csv = false; // 本批降级为逐个下载，不静默失效：上方已明说
+      o.zip = false; o.csv = false; // 本批降级为逐个备份，不静默失效：上方已明说
     }
     run.on = true; run.paused = false;
     run.opts = o;
@@ -665,7 +672,7 @@
     clearTimeout(run.timer);
     const o = run.opts;
     const pool = run.pool;
-    run.phase = stalled ? t('已到无新数据边界') : t('准备下载');
+    run.phase = stalled ? t('已到无新数据边界') : t('准备备份');
     stat();
     if (!pool.size) { toast('@' + o.h + t(' 没有匹配条件的媒体推文')); run.phase = ''; stat(); return; }
     // 组任务
@@ -685,18 +692,18 @@
         tasks.push({ tw: tw, m: m, serial: i + 1 });
       });
     }
-    if (!tasks.length) { toast(t('没有可下载的媒体文件')); return; }
+    if (!tasks.length) { toast(t('没有可备份的媒体文件')); return; }
     run.enqueued = tasks.length; run.batchPool = pool; run.batchTotal = tasks.length;
-    run.phase = o.zip ? t('zip 打包中') : t('下载中');
+    run.phase = o.zip ? t('zip 打包中') : t('备份中');
     stat();
     // v1.9.110：占用检查必须在重置 engine.results 之前——否则批量一启动就先把
-    // 正在跑的单条下载已积累的结果清掉，它的历史会缺记录。
-    if (engine.busy) { toast(t('有单条下载正在进行，请稍候再开始批量下载')); run.phase = ''; stat(); return; }
+    // 正在跑的单条备份已积累的结果清掉，它的历史会缺记录。
+    if (engine.busy) { toast(t('有单条备份正在进行，请稍候再开始批量备份')); run.phase = ''; stat(); return; }
     engine.results = []; engine.stopped = false;
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
 
-    if (o.zip && S.bkSkipDl !== false) { const before = tasks.length; for (let i = tasks.length - 1; i >= 0; i--) if (alreadyDl(tasks[i].m.u)) tasks.splice(i, 1); run.skipN += before - tasks.length; if (!tasks.length) { toast(t('没有可下载的媒体文件')); run.phase=''; stat(); return; } run.enqueued = tasks.length; }
+    if (o.zip && S.bkSkipDl !== false) { const before = tasks.length; for (let i = tasks.length - 1; i >= 0; i--) if (alreadyDl(tasks[i].m.u)) tasks.splice(i, 1); run.skipN += before - tasks.length; if (!tasks.length) { toast(t('没有可备份的媒体文件')); run.phase=''; stat(); return; } run.enqueued = tasks.length; }
     if (o.zip) {
       engine.busy = true;
       // zip：分卷（每 ZIP_PER_VOL 卷），文件名卷内全路径
@@ -769,7 +776,7 @@
     if (o.csv) {
       exportCsv(Array.from((run.batchPool || run.pool).values())); // 用启动时快照，防串批
     }
-    toast(t('下载完成：') + total + t(' 个文件') + (run.skipN ? t('（跳过 ') + run.skipN + '）' : '') + (run.failN ? t('，失败 ') + run.failN : ''));
+    toast(t('备份完成：') + total + t(' 个文件') + (run.skipN ? t('（跳过 ') + run.skipN + '）' : '') + (run.failN ? t('，失败 ') + run.failN : ''));
     setTimeout(() => { run.phase = ''; if (panel) stat(); }, 4000);
   }
 
@@ -980,15 +987,24 @@
 
   /* ---------- 设置热更新 + hash 自动启动 ---------- */
 
+  // 开关显隐统一入口：初值回填与热更新都走这里。此前 getSettings 只回填 S 不应用显隐，
+  // 而 buildUI 已按默认值（bkFab=true）同步建好悬浮球，关掉开关刷新页面仍显示。
+  function applyBkSettingsUi() {
+    if (S.bkFab === false) {
+      if (fab) fab.style.display = 'none';
+      if (panel) panel.style.display = 'none';
+    } else {
+      if (!fab && document.body) buildUI(); // 初次双关未建 UI 时，热开启也要能出现
+      if (fab) fab.style.display = 'block';
+    }
+    if (S.bkBtn === false) document.querySelectorAll('.xam-bk-btn').forEach((b) => b.remove());
+  }
   if (window.XAM && window.XAM.settings) {
-    window.XAM.settings.getSettings((s) => { S = s; });
+    window.XAM.settings.getSettings((s) => { S = s; applyBkSettingsUi(); });
     window.XAM.settings.onSettings((s) => {
       S = s;
-      if (fab) fab.style.display = S.bkFab === false ? 'none' : 'block';
-      if (S.bkBtn === false) {
-        document.querySelectorAll('.xam-bk-btn').forEach((b) => b.remove());
-        scheduleScan();
-      }
+      applyBkSettingsUi();
+      if (S.bkBtn === false) scheduleScan();
     });
   }
 

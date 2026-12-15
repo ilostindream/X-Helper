@@ -78,12 +78,13 @@
     flCustomDomains: '',     // 自定义内容方向词典（每行 名称=词1,词2）
     // 时间线增强
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
+    showViews: true,          // 操作栏官方位置补浏览量（官方已显示时不重复）
     heatRise: 100,            // 「上升」档阈值（views/h ≥ 此值）
     heatHot: 1000,            // 「爆款」档阈值（views/h ≥ 此值，须大于 heatRise）
     badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字
     hideAds: false,           // 隐藏带广告标记的推文（默认关）
     showNotes: true,          // 时间线上显示账号备注色标
-    collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量下载
+    collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量备份
     // 本页热门排行榜
     showRank: true,           // 当前页面推文按流速排行
     rankPos: 'bl',            // bl | br | tl | tr（默认左下，与右上「今日活跃」错开；被自由拖动位置覆盖）
@@ -107,7 +108,6 @@
     // 弹窗与附加功能
     popupTheme: 'light',      // 弹窗主题 light | dark
     lang: 'auto',             // 界面语言 auto | zh | en | ja（v1.9.127，auto=跟随浏览器）
-    copyMd: false,            // X 分享菜单加「复制为 Markdown」
     pasteKeepFormat: true,    // v1.9.46 粘贴长文到发布框时保留换行分段（默认开）
     undoBtn: true,            // v1.9.106 发帖框「草稿」旁显示「撤销上一步」按钮（默认开）
     artEnabled: true,         // v1.9.108 文章导入：文章编辑页显示「📥 导入文章」按钮（默认开）
@@ -139,16 +139,16 @@
       customRules: []           // {id,type,field,severity,value}
     },
     // 媒体备份
-    bkFab: true,              // 时间线右侧悬浮批量下载按钮
-    bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
+    bkFab: true,              // 时间线右侧悬浮批量备份按钮
+    bkBtn: true,              // 推文工具栏「备份」按钮（备份该推文全部媒体）
     bkFolder: 'XAM-Media',    // 子文件夹（空 = 直接进浏览器下载目录）
     bkByUser: true,           // 再按作者 handle 分一层子文件夹
     bkPattern: '{account}_{tweetid}_{serial}',   // 文件名模板
     bkZip: false,             // 打包为 zip（大任务自动分卷）
-    bkThumb: false,           // 视频同时下载缩略图
-    bkSkipDl: true,           // 跳过下载历史里已有的文件
-    bkConcurrent: 2,          // 并发下载数
-    bkDelay: 600,             // 两次下载间隔 ms（防 429）
+    bkThumb: false,           // 视频同时备份缩略图
+    bkSkipDl: true,           // 跳过备份历史里已有的文件
+    bkConcurrent: 2,          // 并发备份数
+    bkDelay: 600,             // 两次备份间隔 ms（防 429）
     bkCsv: true,              // 批量完成后导出推文数据表格 CSV
     bkNsfw: false,            // 自动显示敏感内容（移除模糊遮罩）
     bkScrollMin: 900,         // 自动滚动间隔下限 ms
@@ -281,6 +281,7 @@
     s.flMaxTags = clampInt(s.flMaxTags, 0, 3, 3);
     s.flCustomDomains = String(s.flCustomDomains || '').slice(0, 20000);   // v1.9.110：长度封顶（与同文件其他文本字段同规矩，此前唯独它无上限）
     s.showHeat = s.showHeat !== false;
+    s.showViews = s.showViews !== false;
     s.heatRise = clampInt(s.heatRise, 1, 100000000, 100);
     s.heatHot = clampInt(s.heatHot, 1, 100000000, 1000);
     if (s.heatHot <= s.heatRise) s.heatHot = s.heatRise * 10;   // 爆款档必须高于上升档
@@ -360,7 +361,6 @@
       ? Math.min(800, Math.max(170, Math.round(raw.rankH))) : null;
     s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
     s.lang = ['auto', 'zh', 'en', 'ja'].indexOf(s.lang) >= 0 ? s.lang : 'auto';
-    s.copyMd = s.copyMd === true;
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
@@ -464,7 +464,7 @@
           cb(normSettings(res && res[KEY]), err ? String(err.message || err) : null);
         });
       } catch (e) {
-        cb(normSettings(null));
+        cb(normSettings(null), String((e && e.message) || e));
       }
     },
 
@@ -546,12 +546,13 @@
                   }
                 }
                 if (clobbered && attempt < 3) { attempt++; trySave(); return; }
-                finish(now, next);
+                // 重试耗尽仍被覆盖：patch 未落盘，必须带 err，禁止 UI 报已保存
+                finish(now, next, clobbered ? 'save-conflict' : null);
               });
             });
           });
         } catch (e) {
-          if (cb) cb(normSettings(patch));
+          if (cb) cb(normSettings(patch), String((e && e.message) || e));
         }
       };
       trySave();
@@ -627,6 +628,94 @@
   };
   window.XAM.storageSet=function(obj,cb){try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
   window.XAM.storageUsage=function(cb){try{if(chrome.storage.local.getBytesInUse)chrome.storage.local.getBytesInUse(null,function(n){cb(chrome.runtime.lastError?-1:(Number(n)||0));});else cb(-1);}catch(e){cb(-1);}};
+  /* gapfill55-pure:start 存储键单一来源 + 换仓门控判定（测试切片抽取）
+   * 此前三份手抄清单（workbench-core 账号域 / options 导出 / options 导入保险库）
+   * 已漂移：导出顶层漏 8 个账号域键（收益模板/自动同步/热点池/热点模板/热点记录/
+   * 精灵状态/对标限流闸/趋势缓存），活跃账号导出即丢。现以本表为单一来源：
+   * options 导出与导入均派生自此；workbench-core 那份不在本轮分区内，
+   * 由 gapfill55 三方集合相等测试锁死，漂移即测试失败。 */
+  const ACCOUNT_SCOPED_KEYS = [
+    'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
+    'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
+    'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
+    'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
+    'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
+    'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
+    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'
+  ];
+  // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
+  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
+    'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1'];
+  const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
+  const SWAP_STATE_KEY = 'xam_acct_swap_v1'; // 换仓事务标记：pending/committed/failed，见 background
+  const normAcctHandle = (h) => String(h == null ? '' : h).trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15);
+  function exportHistoryKeys() {
+    return EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
+  }
+  // 换仓门控判定：标记未清（进行中/已提交未删完/失败）或活跃账号与页面账号不一致时，
+  // 账号域键一律视为不可读/不可写，防新身份读到旧账号数据串号。
+  function swapGateDecision(marker, active, detected) {
+    const m = marker && typeof marker === 'object' ? marker : null;
+    if (m && (m.state === 'pending' || m.state === 'committed' || m.state === 'failed')) {
+      return { blocked: true, reason: m.state, from: normAcctHandle(m.from), to: normAcctHandle(m.to) };
+    }
+    const a = normAcctHandle(active), d = normAcctHandle(detected);
+    if (a && d && a !== d) return { blocked: true, reason: 'mismatch', from: a, to: d };
+    return { blocked: false, reason: 'clear', from: a, to: d };
+  }
+  /* gapfill55-pure:end */
+  window.XAM.storageKeys = {
+    ACCOUNT_SCOPED_KEYS: ACCOUNT_SCOPED_KEYS.slice(),
+    EXPORT_EXTRA_KEYS: EXPORT_EXTRA_KEYS.slice(),
+    EXPORT_UI_KEYS: EXPORT_UI_KEYS.slice(),
+    EXPORT_BASE_KEYS: EXPORT_BASE_KEYS.slice(),
+    SWAP_STATE_KEY: SWAP_STATE_KEY,
+    exportHistoryKeys: exportHistoryKeys,
+    swapGateDecision: swapGateDecision,
+    normAcctHandle: normAcctHandle
+  };
+  /* 换仓门控（运行时）：跟踪 SW 写的换仓标记。未探明前按阻断处理，
+   * whenClear 先刷新标记、等标记清除（正常换仓毫秒级）或超时回 false，
+   * 调用方据此推迟账号域读写，绝不穿透读盘。 */
+  let gateMarker; // undefined=未探，null=无标记
+  const gateWaiters = new Set();
+  const gateDecision = () => gateMarker === undefined
+    ? { blocked: true, reason: 'unknown', from: '', to: '' }
+    : swapGateDecision(gateMarker, '', '');
+  function gateFlush() {
+    if (gateDecision().blocked) return;
+    const ws = Array.from(gateWaiters); gateWaiters.clear();
+    ws.forEach((w) => { clearTimeout(w.timer); try { w.cb(true); } catch (e) {} });
+  }
+  function gateRefresh(cb) {
+    try {
+      chrome.storage.local.get([SWAP_STATE_KEY], function (res) {
+        const err = chrome.runtime && chrome.runtime.lastError;
+        if (!err) { gateMarker = (res && res[SWAP_STATE_KEY]) || null; gateFlush(); }
+        if (cb) cb(gateDecision());
+      });
+    } catch (e) { if (cb) cb(gateDecision()); }
+  }
+  try {
+    chrome.storage.onChanged.addListener(function (ch, area) {
+      if (area === 'local' && ch[SWAP_STATE_KEY]) { gateMarker = ch[SWAP_STATE_KEY].newValue || null; gateFlush(); }
+    });
+  } catch (e) {}
+  window.XAM.accountGate = {
+    decision: gateDecision,
+    isBlocked: function () { return gateDecision().blocked; },
+    refresh: gateRefresh,
+    whenClear: function (cb, timeoutMs) {
+      gateRefresh(function () {
+        if (!gateDecision().blocked) { cb(true); return; }
+        const w = { cb: cb, timer: setTimeout(function () { gateWaiters.delete(w); cb(false); }, Math.max(0, Number(timeoutMs) || 0)) };
+        gateWaiters.add(w);
+      });
+    }
+  };
   window.XAM.everyVisible=function(fn,ms){const id=setInterval(function(){if(document.visibilityState==='visible')fn();},ms);const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
   const claimTimers=new Map();
   window.XAM.releaseClaim=function(key,rid){const tk=String(key)+'|'+String(rid||'');const iv=claimTimers.get(tk);if(iv){clearInterval(iv);claimTimers.delete(tk);}try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};

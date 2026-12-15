@@ -15,11 +15,14 @@
 
   /* ---------- 即时保存反馈 ---------- */
   let hintTimer = null;
-  function savedFlash() {
+  function savedFlash(now, err) {
     const el = $('saveHint');
+    if (!el) return;
+    el.textContent = err ? t('保存失败，请重试') : t('已保存 ✓');
+    el.classList.toggle('err', !!err);
     el.classList.add('on');
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => el.classList.remove('on'), 1200);
+    hintTimer = setTimeout(() => el.classList.remove('on'), err ? 2600 : 1200);
   }
 
   /* v1.9.53：把「当前生效状态」显式写在开关旁，避免只靠开关颜色判断 */
@@ -116,6 +119,7 @@
     $('autoTTL').value = s.autoTTL; $('autoTTLV').textContent = s.autoTTL;
     $('autoMax').value = s.autoMax; $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat;
+    if ($('showViews')) $('showViews').checked = s.showViews !== false;
     if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
     if ($('earnAutoSync')) $('earnAutoSync').checked = s.earnAutoSync !== false;
     if ($('earnSyncIntervalMin')) $('earnSyncIntervalMin').value = String(s.earnSyncIntervalMin || 3);
@@ -170,7 +174,6 @@
     $('collectMedia').checked = s.collectMedia;
     $('mutualTracker').checked = !!s.mutualTracker;
     $('bookmarkFolders').checked = s.bookmarkFolders !== false;
-    $('copyMd').checked = !!s.copyMd;
     $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
     $('undoBtn').checked = s.undoBtn !== false;
     $('artEnabled').checked = s.artEnabled !== false;
@@ -242,7 +245,7 @@
   const langSelEl = $('langSel');
   if (langSelEl) {
     SET.getSettings((s) => { langSelEl.value = s.lang || 'auto'; });
-    langSelEl.addEventListener('change', () => SET.saveSettings({ lang: langSelEl.value }, () => location.reload()));
+    langSelEl.addEventListener('change', () => SET.saveSettings({ lang: langSelEl.value }, (now, err) => { if (err) savedFlash(now, err); else location.reload(); }));
   }
   // 页头语言切换按钮（v1.9.127）：与「其他设置 · 语言」写同一 settings.lang，切换后刷新生效；
   // auto 时高亮按浏览器语言解析出的实际语言
@@ -258,7 +261,7 @@
     };
     SET.getSettings((s) => paintLang(s.lang || 'auto'));
     langSwitchEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      SET.saveSettings({ lang: b.dataset.lang }, () => location.reload());
+      SET.saveSettings({ lang: b.dataset.lang }, (now, err) => { if (err) savedFlash(now, err); else location.reload(); });
     }));
   }
 
@@ -270,6 +273,7 @@
   bindToggle('panelEnabled', 'panelEnabled');
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
+  if ($('showViews')) bindToggle('showViews', 'showViews');
   bindToggle('earnBackfill90', 'earnBackfill90');
   bindToggle('earnAutoSync', 'earnAutoSync');
   bindNum('earnSyncIntervalMin', 'earnSyncIntervalMin');
@@ -325,9 +329,9 @@
   $('xRankEnabled').addEventListener('change', (e) => {
     const on = e.target.checked;
     setXRankState(on);
-    SET.saveSettings({ xRankEnabled: on }, () => {
-      savedFlash();
-      forceXRankReload();
+    SET.saveSettings({ xRankEnabled: on }, (now, err) => {
+      savedFlash(now, err);
+      if (!err) forceXRankReload(); else setXRankState(!on);
     });
   });
   bindSelect('xRankSource', 'xRankSource');
@@ -341,7 +345,9 @@
     chrome.runtime.sendMessage({ type: 'xam_xrank_clear_cache' }, () => {
       void chrome.runtime.lastError;
       chrome.storage.local.set({ xam_xrank_bust: Date.now() }, () => {
+        const err = chrome.runtime && chrome.runtime.lastError;
         b.disabled = false;
+        if (err) { savedFlash(null, err.message || err); return; }
         b.textContent = t('已清空 ✓');
         savedFlash();
         setTimeout(() => { b.textContent = t('清空并重载'); }, 1600);
@@ -356,7 +362,6 @@
   bindToggle('collectMedia', 'collectMedia');
   bindToggle('mutualTracker', 'mutualTracker');
   bindToggle('bookmarkFolders', 'bookmarkFolders');
-  bindToggle('copyMd', 'copyMd');
   bindToggle('pasteKeepFormat', 'pasteKeepFormat');
   bindToggle('undoBtn', 'undoBtn');   // v1.9.106：发帖框「撤销上一步」按钮
   bindToggle('artEnabled', 'artEnabled');   // v1.9.108：文章导入
@@ -516,9 +521,9 @@
   const selfInput = $('selfHandle');
   const saveSelf = () => {
     const v = selfInput.value.trim().replace(/^@+/, '');
-    SET.saveSettings({ selfHandle: v }, () => {
-      selfInput.value = v;
-      savedFlash();
+    SET.saveSettings({ selfHandle: v }, (now, err) => {
+      if (!err) selfInput.value = v;
+      savedFlash(now, err);
     });
   };
   selfInput.addEventListener('blur', saveSelf);
@@ -557,7 +562,7 @@
   const saveArtUrl = (askPerm) => {
     const v = artUrlInput.value.trim();
     if (v && !/^https:\/\//i.test(v) && !/^http:\/\/(localhost|127\.0\.0\.1)([:\/]|$)/i.test(v)) { artUrlInput.value = v; if (typeof toast === 'function') toast(t('文章地址须为 https（本地调试可用 localhost）')); return; }
-    const doSave = () => SET.saveSettings({ artUrl: v }, () => { artUrlInput.value = v; savedFlash(); });
+    const doSave = () => SET.saveSettings({ artUrl: v }, (now, err) => { if (!err) artUrlInput.value = v; savedFlash(now, err); });
     if (!askPerm) { doSave(); return; }
     requestArtOrigin(v, (granted) => { doSave(); if (!granted && typeof toast === 'function') toast(t('未授予该域名权限，导入时会失败；可在扩展详情的「站点访问」里补开')); });
   };
@@ -758,23 +763,31 @@
     // 旧实现在设置页本地 get→set 整包覆盖，与内容脚本 xam_meta_merge 并发时会吞掉
     // 同步页/其他标签页刚写入的 rel/heat/media。删除备注依赖「整包替换」语义，
     // 不能直接用并集合并的 xam_meta_merge，后台另开一条同样排队的替换通道。
-    const done = () => {
+    const done = (err) => {
+      if (err) { if (cb) cb(null, err); return; }
       chrome.storage.local.get([META_KEY], (res) => {
+        const getErr = chrome.runtime && chrome.runtime.lastError;
+        if (getErr) { if (cb) cb(null, String(getErr.message || getErr)); return; }
         const next = (res && res[META_KEY]) || {};
-        if (cb) cb(next);
+        if (cb) cb(next, null);
       });
     };
     try {
-      chrome.runtime.sendMessage({ type: 'xam_meta_replace', meta: patch || {}, reviveNotes: reviveNotes || [] }, () => {
-        void chrome.runtime.lastError;
-        done();
+      chrome.runtime.sendMessage({ type: 'xam_meta_replace', meta: patch || {}, reviveNotes: reviveNotes || [] }, (res) => {
+        const err = chrome.runtime && chrome.runtime.lastError;
+        done(err ? String(err.message || err) : (res && res.ok === false ? String(res.error || 'meta-save-failed') : null));
       });
     } catch (e) {
-      // 兜底：消息通道不可用时退回本地写，保证设置页仍可用
+      // 兜底：消息通道不可用时退回本地写，保证设置页仍可用；读失败禁止整包写回
       chrome.storage.local.get([META_KEY], (res) => {
+        const getErr = chrome.runtime && chrome.runtime.lastError;
+        if (getErr) { if (cb) cb(null, String(getErr.message || getErr)); return; }
         const cur = res && res[META_KEY] || {};
         const next = Object.assign({}, cur, patch || {});
-        chrome.storage.local.set({ [META_KEY]: next }, () => { if (cb) cb(next); });
+        chrome.storage.local.set({ [META_KEY]: next }, () => {
+          const setErr = chrome.runtime && chrome.runtime.lastError;
+          if (cb) cb(setErr ? null : next, setErr ? String(setErr.message || setErr) : null);
+        });
       });
     }
   }
@@ -807,7 +820,8 @@
         const removed = metaNotes[h];
         const next = Object.assign({}, metaNotes);
         delete next[h];
-        updateMeta({ notes: next }, () => {
+        updateMeta({ notes: next }, (saved, err) => {
+          if (err) { savedFlash(null, err); return; }
           metaNotes = next;
           renderNotes();
           savedFlash();
@@ -824,7 +838,7 @@
             clearTimeout(timer);
             const restore = Object.assign({}, metaNotes);
             restore[h] = removed;
-            updateMeta({ notes: restore }, () => { metaNotes = restore; renderNotes(); savedFlash(); }, [h]);
+            updateMeta({ notes: restore }, (saved, err) => { if (err) { savedFlash(null, err); return; } metaNotes = restore; renderNotes(); savedFlash(); }, [h]);
             bar.remove();
           });
           bar.appendChild(msg); bar.appendChild(undo);
@@ -853,7 +867,8 @@
     if (!h || !noteTxt) { $('noteHandle').placeholder = t('请先填账号和备注内容'); return; }
     const next = Object.assign({}, metaNotes);
     next[h] = { t: noteTxt, c: c };
-    updateMeta({ notes: next }, () => {
+    updateMeta({ notes: next }, (saved, err) => {
+      if (err) { savedFlash(null, err); return; }
       metaNotes = next;
       renderNotes();
       savedFlash();
@@ -862,7 +877,7 @@
     }, [h]);
   });
 
-  /* ---------- 媒体收集与下载 ---------- */
+  /* ---------- 媒体收集与备份 ---------- */
   const mediaChecked = new Set();
 
   function fileExt(u, t) {
@@ -875,7 +890,7 @@
     const box = $('mediaList');
     const urls = Object.keys(metaMedia);
     $('mediaStats').textContent = urls.length
-      ? t('已收集 ') + urls.length + t(' 个媒体文件（图片为原图，视频为最高码率 mp4）。勾选后点击「下载勾选项」。')
+      ? t('已收集 ') + urls.length + t(' 个媒体文件（图片为原图，视频为最高码率 mp4）。勾选后点击「备份勾选项」。')
       : t('还没有收集到媒体。在 x.com 刷包含图片/视频的时间线，地址会自动出现在这里。');
     if (!urls.length) {
       box.innerHTML = t('<div class="empty-list">空 — 去 x.com 刷一刷带图/带视频的时间线</div>');
@@ -945,10 +960,10 @@
   $('mediaDl').addEventListener('click', async () => {
     if (dlBusy) return;
     const urls = Object.keys(metaMedia).filter((u) => mediaChecked.has(u));
-    if (!urls.length) { $('mediaStats').textContent = t('先勾选要下载的文件'); return; }
+    if (!urls.length) { $('mediaStats').textContent = t('先勾选要备份的文件'); return; }
     dlBusy = true;
     let done = 0, fail = 0;
-    $('mediaStats').textContent = t('下载中 0/') + urls.length + ' …';
+    $('mediaStats').textContent = t('备份中 0/') + urls.length + ' …';
     for (const u of urls) {
       const md = metaMedia[u] || {};
       try {
@@ -977,10 +992,10 @@
       } catch (e) {
         fail++;
       }
-      $('mediaStats').textContent = t('下载中 ') + done + '/' + urls.length + (fail ? t(' · 失败 ') + fail : '') + ' …';
+      $('mediaStats').textContent = t('备份中 ') + done + '/' + urls.length + (fail ? t(' · 失败 ') + fail : '') + ' …';
       await new Promise((r) => setTimeout(r, 350));   // 温和节流
     }
-    $('mediaStats').textContent = t('完成：成功 ') + done + (fail ? t(' · 失败 ') + fail : '') + t('。若浏览器拦截了多文件下载，请在地址栏右侧选择「允许」。');
+    $('mediaStats').textContent = t('完成：成功 ') + done + (fail ? t(' · 失败 ') + fail : '') + t('。若浏览器拦截了多文件备份，请在地址栏右侧选择「允许」。');
     dlBusy = false;
   });
 
@@ -1019,14 +1034,29 @@
   /* ---------- 本地数据：导出 / 导入 ---------- */
   /* EXPORT-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
   // 导出完整性：账号数据/创作/对标/收益/巡检/关系/保险库全带（许可与网站配对令牌永不导出）
-  const EXPORT_HISTORY_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
-    'xam_rel_v1', 'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1', 'xam_earnings_content_v1',
-    'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1', 'xam_benchmarks_v1', 'xam_workbench_bm_v1',
-    'xam_voice_v1', 'xam_voice_looks_v1', 'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
-    'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
-    'xam_bk_folders', 'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xam_onboard_style_v1'];
-  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1'];
-  const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
+  // 单一来源：settings.js 的 XAM.storageKeys（本页先加载 settings）。
+  // 旧手抄清单漏了 8 个账号域键（收益模板/自动同步/热点池/热点模板/热点记录/
+  // 精灵状态/对标限流闸/趋势缓存），活跃账号导出会丢、只剩保险库里的非活跃账号有。
+  // 下方回退表仅供纯函数切片单测/settings 未加载时使用，与单一来源由 gapfill55 锁死一致。
+  const __SK = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.storageKeys) || null;
+  const ACCOUNT_SCOPED_KEYS = __SK ? __SK.ACCOUNT_SCOPED_KEYS.slice() : [
+    'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
+    'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
+    'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
+    'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
+    'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
+    'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
+    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'
+  ];
+  const EXPORT_EXTRA_KEYS = __SK ? __SK.EXPORT_EXTRA_KEYS.slice()
+    : ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
+      'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+  const EXPORT_HISTORY_KEYS = __SK ? __SK.exportHistoryKeys()
+    : EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
+  const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1'];
+  const EXPORT_BASE_KEYS = __SK ? __SK.EXPORT_BASE_KEYS.slice() : ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
 
   function exportKeyList(includeHistory, includeUi) {
     return [].concat(includeHistory ? EXPORT_HISTORY_KEYS : [], includeUi ? EXPORT_UI_KEYS : []);
@@ -1118,45 +1148,38 @@
       savedAt: impNum(raw.savedAt) || 0
     };
   }
-  // 与 workbench-core ACCOUNT_SCOPED_KEYS 同步：保险库只收账号域键，其余丢弃
-  const IMPORT_SCOPED_KEYS = [
-    'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
-    'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
-    'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
-    'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
-    'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
-    'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
-    'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
-    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'
-  ];
-  function sanitizeImportValue(v, depth) {
+  // 保险库只收账号域键，其余丢弃。与导出共用同一份 ACCOUNT_SCOPED_KEYS，不再手抄第二份。
+  const IMPORT_SCOPED_KEYS = ACCOUNT_SCOPED_KEYS.slice();
+  // lim 仅顶层导入放宽（长草稿/热点池不截断，单键总量仍受 parseImport 的 2MB 上限）；
+  // 保险库内保持原有紧上限，旧备份行为不变。
+  function sanitizeImportValue(v, depth, lim) {
+    const strCap = (lim && lim.str) || 20000, arrCap = (lim && lim.arr) || 5000;
     if (depth > 8) return null;
-    if (typeof v === 'string') return v.slice(0, 20000);
+    if (typeof v === 'string') return v.slice(0, strCap);
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
     if (typeof v === 'boolean' || v === null) return v;
-    if (Array.isArray(v)) return v.slice(-5000).map((x) => sanitizeImportValue(x, depth + 1));
+    if (Array.isArray(v)) return v.slice(-arrCap).map((x) => sanitizeImportValue(x, depth + 1, lim));
     if (plainObj(v)) {
       const out = new Map();
-      for (const k of Object.keys(v).slice(-5000)) {
+      for (const k of Object.keys(v).slice(-arrCap)) {
         if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-        out.set(k.slice(0, 200), sanitizeImportValue(v[k], depth + 1));
+        out.set(k.slice(0, 200), sanitizeImportValue(v[k], depth + 1, lim));
       }
       return Object.fromEntries(out);
     }
     return null;
   }
-  function normalizeImportScoped(key, value, depth) {
+  function normalizeImportScoped(key, value, depth, lim) {
     if (key === 'xam_rel_v1') return normalizeImportRel(value);
     if (key === 'xam_acct_vault_v1') return normalizeImportVault(value, (depth || 0) + 1);
     if (key === 'xam_reply_review_v1' && plainObj(value)) {
-      const out = sanitizeImportValue(value, 0) || {};
+      const out = sanitizeImportValue(value, 0, lim) || {};
       ['handledIds', 'repliedIds', 'unknownIds'].forEach((k) => {
         out[k] = Array.isArray(value[k]) ? Array.from(new Set(value[k].map(String))).slice(-400) : [];
       });
       return out;
     }
-    return sanitizeImportValue(value, 0);
+    return sanitizeImportValue(value, 0, lim);
   }
   function normalizeImportVault(raw, depth) {
     const out = new Map();
@@ -1238,7 +1261,9 @@
           if (k === 'xam_rel_v1') extra[k] = normalizeImportRel(j.extra[k]);
           else if (k === 'xam_acct_vault_v1') extra[k] = normalizeImportVault(j.extra[k], 0);
           else if (k === 'xam_active_account_v1') extra[k] = impHandle(j.extra[k]);
-          else if (k === 'xam_reply_review_v1') extra[k] = normalizeImportScoped(k, j.extra[k], 0);
+          // 账号域键（含本轮补齐的 8 个）顶层导入与保险库同口径归一，不再原样落盘；
+          // 旧备份没有这些键时 extra 里就没有，导入不清空现有值（兼容不变）。
+          else if (IMPORT_SCOPED_KEYS.indexOf(k) >= 0) extra[k] = normalizeImportScoped(k, j.extra[k], 0, { str: 200000, arr: 20000 });
           else extra[k] = j.extra[k];
         } catch (e) {}
       });
@@ -1281,7 +1306,18 @@
   }
 
   try { if (chrome.storage.local.getBytesInUse) chrome.storage.local.getBytesInUse(null, (n) => { if (!chrome.runtime.lastError && $('dataStats')) $('dataStats').textContent += ' · ' + t('本地占用约 ') + (Math.round((Number(n)||0)/104857.6)/10) + ' MB'; }); } catch (e) {}
-  $('expBtn').addEventListener('click', () => {
+  // 换仓未完成/失败时阻断导出导入：此时顶层账号域键可能新旧混合，
+  // 导出会把混合数据当备份、导入会写进错误账号。等标记清除（正常换仓毫秒级），
+  // 超时仍阻断则中止并提示重试。文案复用已有三语片段（i18n-core 不在本轮分区）。
+  function withSwapGate(fn) {
+    const gate = window.XAM && window.XAM.accountGate;
+    if (!gate || !gate.whenClear) { fn(); return; }
+    gate.whenClear((clear) => {
+      if (!clear) { $('dataStats').textContent = t('导入失败：') + t('保存失败，请重试'); return; }
+      fn();
+    }, 3000);
+  }
+  $('expBtn').addEventListener('click', () => withSwapGate(() => {
     const incHistory = $('expIncludeHistory').checked;
     const incUi = $('expIncludeUi').checked;
     const keys = EXPORT_BASE_KEYS.concat(exportKeyList(incHistory, incUi));
@@ -1299,7 +1335,7 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     });
-  });
+  }));
 
   $('impBtn').addEventListener('click', () => $('impFile').click());
   $('impFile').addEventListener('change', (e) => {
@@ -1318,7 +1354,7 @@
           $('dataStats').textContent = t('已取消导入');
           return;
         }
-        applyImport(parsed);
+        withSwapGate(() => applyImport(parsed));
       }
       catch (err) { $('dataStats').textContent = t('导入失败：') + (err && err.message ? err.message : t('文件解析失败')); }
     };
@@ -1335,7 +1371,7 @@
     });
   });
 
-  /* ---------- 媒体备份：下载历史 ---------- */
+  /* ---------- 媒体备份：备份历史 ---------- */
 
   const BK_HISTORY_KEY = 'xam_bk_history_v1';
   let bkHist = {};                       // url → rec
@@ -1381,7 +1417,7 @@
         '<div style="min-width:0;flex:1;line-height:1.5;">' +
         '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;">@' + esc(r.h || '?') + ' · ' + esc(r.t || 'photo') + '</div>' +
         '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.65;font-size:11px;">' + esc(r.f || r.u) + '</div>' +
-        t('<div style="opacity:.5;font-size:11px;">推文 ') + esc(r.id || '?') + t(' · 下载于 ') + fmtTs(r.ts) + '</div>' +
+        t('<div style="opacity:.5;font-size:11px;">推文 ') + esc(r.id || '?') + t(' · 备份于 ') + fmtTs(r.ts) + '</div>' +
         '</div>' +
         '<a class="btn" href="' + esc(r.u) + t('" target="_blank" referrerpolicy="no-referrer" style="flex:none;font-size:11px;padding:4px 8px;">打开</a>') +
         '</div>';
@@ -1396,7 +1432,7 @@
       .sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!recs.length) { $('bkHistStats').textContent = t('没有可导出的记录'); return; }
     const csvCell = (s) => { let v = String(s == null ? '' : s); if (/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    const rows = [[t('用户'), t('推文ID'), t('类型'), t('保存路径'), t('媒体地址'), t('下载时间')]];
+    const rows = [[t('用户'), t('推文ID'), t('类型'), t('保存路径'), t('媒体地址'), t('备份时间')]];
     recs.forEach((r) => rows.push([r.h, r.id, r.t, r.f, r.u, fmtTs(r.ts)]));
     const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -1409,11 +1445,13 @@
   });
   $('bkHistClear').addEventListener('click', () => {
     if (!Object.keys(bkHist).length) return;
-    if (!confirm(t('确定清空全部 ') + Object.keys(bkHist).length + t(' 条下载历史？此操作不可恢复。'))) return;
+    if (!confirm(t('确定清空全部 ') + Object.keys(bkHist).length + t(' 条备份历史？此操作不可恢复。'))) return;
     bkHistDirty = true;
     chrome.storage.local.remove(BK_HISTORY_KEY, () => {
-      bkHist = {};
+      const err = chrome.runtime && chrome.runtime.lastError;
       bkHistDirty = false;
+      if (err) { savedFlash(null, err.message || err); return; }
+      bkHist = {};
       renderBkHist();
       savedFlash();
     });

@@ -19,7 +19,7 @@ t('小精灵极简动作：挥手 + 小星', () => {
   assert.ok(fs.statSync(path.join(ROOT, 'src/assets/ai-wizard.svg')).size < 20000);
   assert.ok(svg.includes('xh-arm-l'), '招手组');
   assert.ok(svg.includes('xh-star'), '小星点缀');
-  assert.ok(!svg.includes('xh-wand') && !svg.includes('xh-wing'), '无道具堆砌');
+  assert.ok(svg.includes('xh-wand') && !svg.includes('xh-broom') && !svg.includes('xh-wing'), '博士帽+魔法棒无扫把');
   assert.ok(svg.includes('animation:xhWave 7s'), '偶尔挥手节奏');
   assert.ok(svg.includes('@media (prefers-reduced-motion:reduce)'), '尊重减少动态效果');
 });

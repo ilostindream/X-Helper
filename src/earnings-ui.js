@@ -20,6 +20,8 @@
   const PROFILE = 'xam_account_profile_v1';// v1.9.202：本人头像/昵称/粉丝快照（对齐 XGuru 按账号持久保存）
   const AUTO = 'xam_earn_auto_v1';         // 自动同步时间戳
   const CTRL = '__XAM_EARN_CTRL';
+  // 读失败守卫：get 出 lastError 时 r 为空，按空数据整包写回会冲掉存量收益/模板/资料
+  const readFailed = () => !!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError);
 
   /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 180 天。
    *  分析页每次只给当前所选时间范围，覆盖式写入会让历史期窗口永远凑不满 14 天。 */
@@ -102,6 +104,7 @@
     writeChain = writeChain.then(() => new Promise((resolve) => {
       try {
         chrome.storage.local.get([KEY, META], (r) => {
+          if (readFailed()) { resolve(); return; }
           const cur = (r && r[KEY]) || {};
           const prev = (r && r[META]) || {};
           const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
@@ -149,6 +152,7 @@
     // 历史到账 + 对应周期认证浏览 → RPM 校准行（有 daily 才拼，不编造）
     try {
       chrome.storage.local.get(META, (res) => {
+        if (readFailed()) return;
         const daily = res && res[META] && res[META].daily;
         if (!daily || !payouts.length) return;
         const lines = payouts.map((p) => {
@@ -170,6 +174,7 @@
   function maybeBackfill() {
     try {
       chrome.storage.local.get(['xam_settings_v1', META, BF], (r) => {
+        if (readFailed()) return;
         const st = (r && r['xam_settings_v1']) || {};
         if (st.earnBackfill90 === false) return;
         const b = (r && r[BF]) || {};
@@ -190,6 +195,7 @@
     if (!patch) return;
     try {
       chrome.storage.local.get(PROFILE, (r) => {
+        if (readFailed()) return;
         const cur = (r && r[PROFILE]) || {};
         const next = Object.assign({}, cur);
         let changed = false;
@@ -252,6 +258,7 @@
       // 今日发布在切到旧范围后清空；同 id 以新响应为准。
       try {
         chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+          if (readFailed()) return;
           const prev = (r && r.xam_earnings_content_v1) || {};
           const byId = new Map();
           for (const p of (Array.isArray(prev.posts) ? prev.posts : [])) if (p && p.id) byId.set(String(p.id), p);
@@ -285,6 +292,7 @@
       // v1.9.202：MAIN world 转来的脱敏模板，落盘供跨刷新恢复；绝不含 headers/凭据
       try {
         chrome.storage.local.get(TPL, (r) => {
+          if (readFailed()) return;
           const cur = (r && r[TPL]) || {};
           const next = Object.assign({}, cur);
           // 模板只接受 X 官方域名上对应只读查询，防存储被污染后带认证头重放到外站
@@ -336,8 +344,9 @@
       // 历史不足 60 天才扩窗到 90 天；已够时保留页面原跨度，不改查询口径
       try {
         chrome.storage.local.get(META, (r) => {
-          const daily = (r && r[META] && r[META].daily) || {};
-          syncPost({ type: 'sync', reqId, expand90: Object.keys(daily).length < 60 });
+          // 读失败不扩窗（宁可少同步，不按空历史误判）
+          const daily = (!readFailed() && r && r[META] && r[META].daily) || {};
+          syncPost({ type: 'sync', reqId, expand90: !readFailed() && Object.keys(daily).length < 60 });
         });
       } catch (e) { syncPost({ type: 'sync', reqId, expand90: false }); }
     });
@@ -357,6 +366,7 @@
   function restoreTpl() {
     try {
       chrome.storage.local.get(TPL, (r) => {
+        if (readFailed()) return;
         const tpls = (r && r[TPL]) || {};
         if (tpls.overview || tpls.content) syncPost({ type: 'restore', tpls });
       });
@@ -368,6 +378,7 @@
     const done = () => { autoSyncing = false; };
     try {
       chrome.storage.local.get(['xam_settings_v1', TPL, AUTO], (r) => {
+        if (readFailed()) { done(); return; }
         const st = (r && r['xam_settings_v1']) || {};
         if (st.earnAutoSync === false && !force) { done(); return; }
         const tpls = (r && r[TPL]) || {};
@@ -404,6 +415,7 @@
   // 一次性清存量逐小时桶：旧模板/旧合并保留的头部桶会让今日实时长期偏高，
   // 清掉后由常规同步按现行模板重新采。模板保留，避免同步链断掉。
   try { chrome.storage.local.get([META, 'xam_earn_purge_v2'], (r) => {
+    if (readFailed()) return;
     if (r && r['xam_earn_purge_v2']) return;
     const m = Object.assign({}, (r && r[META]) || {}, { recent: {}, recentHourly: {}, backfillHourly: [], todayTrace: {} });
     chrome.storage.local.set({ [META]: m, xam_earn_purge_v2: Date.now() });

@@ -5,7 +5,7 @@ const wb=rd('src/workbench.js'),bg=rd('src/background.js'),pc=rd('src/prompt-cor
 ok(wb.includes("querySelector('.xwb-card')")&&wb.includes('class="xwb-card"'),'shell uses width-clamped card class');
 ok(sf.includes("querySelector('.xwb-card')"),'sprite follow selector');
 ok(wb.includes('xam_account_swap'),'swap delegated to SW');
-ok(bg.includes('先写后删'),'swap set checked in SW');
+ok(bg.includes('原子提交点'),'swap set checked in SW');
 const C=require('../src/workbench-core.js');
 const vault={}; for(let i=0;i<7;i++)vault['a'+i]={x:i};
 const plan=C.planAccountSwitch('me','other',{xam_earnings_v1:1},vault);

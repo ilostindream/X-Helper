@@ -21,7 +21,7 @@ t('旧 5MB APNG 已移除，改为轻量 SVG', () => {
   assert.ok(!fs.existsSync(png), 'APNG 已删除');
   assert.ok(fs.statSync(svg).size < 20000, 'SVG 应小于 20KB');
   const body = read('src/assets/ai-wizard.svg');
-  for (const k of ['xhFloat', 'xhBlink', 'xhWave', 'xhTwinkle', 'xhBroom', 'xhHat']) {
+  for (const k of ['xhFloat', 'xhBlink', 'xhWave', 'xhTwinkle', 'xhHat', 'xh-wand']) {
     assert.ok(body.includes(k), k);
   }
 });

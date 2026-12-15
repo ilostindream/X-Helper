@@ -184,7 +184,7 @@ t('过滤页签：内容屏蔽强度 / 白名单 / 黑名单 / 自定义规则',
 });
 
 t('关于页签：主题 / 三个附加功能 / 更新说明 / 版本号', () => {
-  ['qThemeSeg', 'qCopyMd', 'qBmCount', 'qEnterReply', 'qChangelogBtn', 'qChangelog', 'qVer'].forEach((id) => {
+  ['qThemeSeg', 'qBmCount', 'qEnterReply', 'qChangelogBtn', 'qChangelog', 'qVer'].forEach((id) => {
     assert.ok(popupHtml.includes('id="' + id + '"'), '缺 ' + id);
   });
   assert.ok(popupJs.includes('chrome.runtime.getManifest().version'), '未填版本号');
@@ -195,11 +195,10 @@ t('关于页签：主题 / 三个附加功能 / 更新说明 / 版本号', () =>
 console.log('\n[5] 附加功能页面实现');
 
 t('复制为 Markdown：挂到分享菜单并复制正文/图片/链接', () => {
-  assert.ok(src.includes('function markdownMenuHook()'), '缺 markdownMenuHook');
-  assert.ok(src.includes('📋 复制为 Markdown'), '缺菜单项文案');
+  assert.ok(src.includes('function markdownMenuHook()'), '缺分享菜单钩子');
+  assert.ok(!src.includes('📋 复制为 Markdown'), 'Markdown复制已移除');
   assert.ok(src.includes("document.querySelectorAll('[role=\"menu\"]')"), '未定位分享菜单');
-  assert.ok(src.includes('function tweetMarkdown(art)'), '缺 markdown 生成');
-  assert.ok(src.includes("'![](' + u + ')'"), '图片未按 markdown 输出');
+  assert.ok(!src.includes('function tweetMarkdown(art)'), 'Markdown复制已移除');
 });
 
 t('显示书签数：挂在书签按钮上，数据取自 meta.heat.bm', () => {
@@ -216,7 +215,6 @@ t('回车发送回复：仅无修饰键、仅回复框内、点原生发送按�
 
 t('附加功能默认全关，且在 boot 里只绑一次', () => {
   const s = normSettings({});
-  assert.strictEqual(s.copyMd, false);
   assert.strictEqual(s.bookmarkCount, false);
   assert.strictEqual(s.enterReply, false);
   assert.ok(src.includes('if (extraBound) return;'), '缺防重入');
@@ -242,7 +240,7 @@ t('贴边模型、连线、拖动仍在', () => {
 });
 
 t('设置页仍保留流速勋章 / 速度榜 / 内容屏蔽 / 流速过滤卡片', () => {
-  ['showHeat', 'heatRise', 'heatHot', 'badgeStyle', 'showRank', 'copyMd', 'bookmarkCount', 'enterReply'].forEach((id) => {
+  ['showHeat', 'heatRise', 'heatHot', 'badgeStyle', 'showRank', 'bookmarkCount', 'enterReply'].forEach((id) => {
     assert.ok(optionsHtml.includes('id="' + id + '"'), '设置页缺 ' + id);
   });
 });

@@ -63,7 +63,7 @@ assert.ok(Q.toSvg('https://xhelper.yoxp.com/', 44).includes('<svg'));
 
 // UI 接线存在（防死代码）
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
-['gallery-open', 'post-md', 'trend-run', 'ask-run', 'insight-range', 'voice-look', 'diag-export',
+['gallery-open', 'trend-run', 'ask-run', 'insight-range', 'voice-look', 'diag-export',
  'QrCore.toSvg', 'xwb-row-enter', 'keepScroll', 'loadVoiceLooks'].forEach((s) => assert.ok(wb.includes(s), s));
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 assert.ok(rr.includes('rg-just-sent') && rr.includes('justSentIds'));

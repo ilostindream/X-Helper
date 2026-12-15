@@ -1,0 +1,13 @@
+const fs=require('fs');const assert=require('assert');
+const wb=fs.readFileSync('src/workbench.js','utf8'),ct=fs.readFileSync('src/content.js','utf8'),rr=fs.readFileSync('src/reply-review.js','utf8'),i18n=fs.readFileSync('src/i18n-core.js','utf8');
+let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+ok(wb.includes("data-act=\"sprite-poster\"")&&wb.includes('MENU_POSTER_ICON'),'精灵菜单生成海报项+图标');
+ok(wb.includes("xam-make-poster")&&ct.includes("addEventListener('xam-make-poster'"),'海报事件接线');
+ok(i18n.includes('"生成海报": "Generate poster"')&&i18n.includes('"生成海报": "ポスターを生成"'),'海报三语');
+ok(!rr.includes("t('X Grok')")&&rr.includes('当前大脑：AI（自备 Key）'),'审查弹窗不冒充Grok');
+ok(wb.includes("pricing?plan=")&&wb.includes('aria-pressed'),'会员选档带参+aria');
+ok(ct.includes("editorEl.offsetWidth < 160")&&ct.includes("minWidth = '180px'"),'回复框挤压自愈+保底宽');
+console.log('gapfill56 '+n+'/'+n);
+const allSrc=['src/content.js','src/workbench.js','src/settings.js','src/options.html','src/popup.html','src/options.js','src/popup.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
+ok(!/copyMd|post-md|mdDetailRow|tweetMarkdown/.test(allSrc),'Markdown复制导出及设置项已彻底移除');
+console.log('gapfill56-md ok');
