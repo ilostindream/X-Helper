@@ -34,7 +34,8 @@
   width: 10px; height: 10px;
   background: rgba(15, 20, 25, .92);
   border-radius: 2px;
-  transform: translateX(-50%) rotate(45deg);
+  margin-left: -5px;
+  transform: rotate(45deg);
 }
-.xam-tip[data-arrow="top"] .xam-tip-arrow { top: -4px; }
-.xam-tip[data-arrow="bottom"] .xam-tip-arrow { bottom: -4px; }
+.xam-tip[data-side="bottom"] .xam-tip-arrow { top: -4px; }
+.xam-tip[data-side="top"] .xam-tip-arrow { bottom: -4px; }

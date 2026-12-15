@@ -95,13 +95,14 @@ t('内容未变时不重复覆盖（JS 反复写同一个 title 的场景）', (
 
 console.log('\n== 2. 定位夹取 ==');
 
-t('空间够时放元素下方，水平居中', () => {
+t('统一规格：优先放元素上方，水平居中', () => {
   const m = makeCtx({ w: 1000, h: 700 });
   const el = El('label'); el._r = { left: 100, top: 100, width: 40, height: 20, bottom: 120, right: 140 };
   const panel = El('div'); panel.offsetWidth = 200; panel.offsetHeight = 60;
   const p = m.win.XamTip.place(el, panel, 1000, 700);
-  assert.strictEqual(p.top, 130, '应在下方 10px');
-  assert.strictEqual(p.arrow, 'top', '箭头应朝上指向元素');
+  assert.strictEqual(p.top, 30, '应在上方 10px：100-60-10');
+  assert.strictEqual(p.side, 'top', '气泡在上方');
+  assert.strictEqual(p.arrow, 'bottom', '箭头朝下指向元素');
   assert.strictEqual(p.left, 20, '水平居中：120-100=20');
 });
 
@@ -120,7 +121,7 @@ t('左右越界时夹在视口内，箭头也跟着夹住', () => {
   const panel = El('div'); panel.offsetWidth = 200; panel.offsetHeight = 60;
   const p = m.win.XamTip.place(el, panel, 1000, 700);
   assert.ok(p.left >= 8, '左边界被吃掉：' + p.left);
-  assert.ok(p.ax >= 16, '箭头跑到圆角外：' + p.ax);
+  assert.ok(p.ax >= 14, '箭头跑到圆角外：' + p.ax);
 });
 
 t('极窄视口（弹窗 380px）也不溢出', () => {

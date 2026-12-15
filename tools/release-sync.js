@@ -44,6 +44,7 @@ function collectManifestRefs(manifest) {
     (cs.css || []).forEach((p) => refs.add(p));
   });
   (manifest.web_accessible_resources || []).forEach((w) => (w.resources || []).forEach((p) => refs.add(p)));
+  if (manifest.default_locale) refs.add('_locales/' + manifest.default_locale + '/messages.json');
   return [...refs];
 }
 
@@ -77,7 +78,7 @@ function listPackageFiles(root) {
       else if (!isForbiddenPackagePath(sub)) files.push(sub);
     }
   };
-  for (const dir of ['src', 'icons']) walk(dir, true);
+  for (const dir of ['src', 'icons', '_locales']) walk(dir, true);
   return files;
 }
 

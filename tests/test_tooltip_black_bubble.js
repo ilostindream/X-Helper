@@ -31,7 +31,7 @@ ok(/\.xam-tt-bubble \{[^}]*width:max-content/.test(core) && core.includes('max-w
 ok(core.includes('.xam-tt-bubble::after') && core.includes('[data-side="top"]::after') && core.includes('[data-side="bottom"]::after'), '气泡箭头双向');
 ok(core.indexOf('.xam-tt-bubble {') > core.indexOf('#xam-tt[data-theme="dark"]'), '气泡规则在深色卡规则之后，深浅色同黑底');
 // 数据卡规格保留
-ok(core.includes('width:274px') && core.includes('border-radius:14px'), '数据卡宽/圆角保留');
+ok(core.includes('max-width:min(284px') && core.includes('border-radius:12px'), '数据卡统一黑底宽/圆角12');
 
 // ---- isBubble / convertTitle 行为（vm 跑组件）----
 const sandbox = {

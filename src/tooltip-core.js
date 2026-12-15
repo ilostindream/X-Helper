@@ -41,9 +41,9 @@
   window.__xamTooltipCore = true;
 
   const CSS = `
-#xam-tt { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:340px; width:274px; padding:12px; border-radius:14px; font:12.5px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 12px 32px rgba(0,0,0,.20), 0 0 0 1px rgba(0,0,0,.04); background:#fff; color:#0f1419; border:1px solid #eff3f4; box-sizing:border-box; animation:xam-tt-in .14s cubic-bezier(.2,.8,.2,1); }
+#xam-tt { position:fixed; z-index:2147483647; display:none; min-width:min(224px,calc(100vw - 16px)); max-width:min(284px,calc(100vw - 16px)); width:max-content; padding:10px 12px 9px; border-radius:12px; font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.06) inset; background:rgba(15,20,25,.92); color:#e7e9ea; border:0; box-sizing:border-box; animation:xam-tt-in .14s ease; }
 @keyframes xam-tt-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
-#xam-tt[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:#2f3336; box-shadow:0 14px 36px rgba(0,0,0,.55); }
+#xam-tt[data-theme="dark"] { background:rgba(15,20,25,.92); color:#e7e9ea; }
 /* 黑底小气泡（纯文本/标题+说明）：规格对齐工作台 .xwb-tip-layer.narrow，深浅色同黑底 */
 #xam-tt.xam-tt-bubble { min-width:0; width:max-content; max-width:min(280px,calc(100vw - 16px)); padding:6px 10px; border:0; border-radius:8px; background:rgba(15,20,25,.92); color:#e7e9ea; font-size:12px; line-height:1.45; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.25); }
 #xam-tt.xam-tt-bubble::after { content:""; position:absolute; left:var(--ax,50%); width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg); border-radius:2px; }
@@ -52,7 +52,7 @@
 #xam-tt.xam-tt-bubble .xam-tt-h { justify-content:center; margin-bottom:0; font-weight:600; word-break:normal; overflow-wrap:break-word; }
 #xam-tt.xam-tt-bubble .xam-tt-note { margin-top:2px; color:rgba(231,233,234,.75); font-size:11.5px; }
 #xam-tt .xam-tt-head { display:flex; align-items:center; gap:9px; margin-bottom:10px; }
-#xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:#eff3f4; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#8b98a5; }
+#xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:rgba(255,255,255,.10); position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#8b98a5; }
 #xam-tt[data-theme="dark"] .xam-tt-mark { background:#202327; color:#71767b; }
 #xam-tt .xam-tt-mark svg { width:20px; height:20px; flex:none; display:block; }
 /* v1.9.184：流速档位 emoji 图标（🌱/🚀/🔥）居中，尺寸对齐原 SVG */
@@ -60,11 +60,11 @@
 #xam-tt .xam-tt-main { flex:1; min-width:0; }
 #xam-tt .xam-tt-vel-row { display:flex; align-items:center; gap:6px; }
 #xam-tt .xam-tt-vel { font-size:18px; font-weight:800; letter-spacing:-.3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#xam-tt .xam-tt-pill { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:#eff3f4; color:#536471; flex:none; }
+#xam-tt .xam-tt-pill { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:rgba(255,255,255,.12); color:#cfe4f7; flex:none; }
 #xam-tt[data-theme="dark"] .xam-tt-pill { background:#202327; color:#8b98a5; }
-#xam-tt .xam-tt-mood { font-size:11.5px; color:#536471; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#xam-tt .xam-tt-mood { font-size:11.5px; color:#8fa3b5; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #xam-tt[data-theme="dark"] .xam-tt-mood { color:#8b98a5; }
-#xam-tt .xam-tt-score { padding:8px 9px; border-radius:10px; background:#f7f9f9; border:1px solid #eff3f4; margin-bottom:9px; }
+#xam-tt .xam-tt-score { padding:8px 9px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); margin-bottom:9px; }
 #xam-tt[data-theme="dark"] .xam-tt-score { background:#202327; border-color:#2f3336; }
 #xam-tt .xam-tt-score-top { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:5px; }
 #xam-tt .xam-tt-score-top span { color:#536471; font-weight:600; }
@@ -75,40 +75,40 @@
 #xam-tt .xam-tt-bar i.xam-tt-bar-hot { background:linear-gradient(90deg,#f59e0b,#f97316); }
 #xam-tt .xam-tt-score-tag { margin-top:6px; font-size:11.5px; font-weight:700; color:#ea580c; }
 #xam-tt[data-theme="dark"] .xam-tt-score-tag { color:#fb923c; }
-#xam-tt .xam-tt-formula { padding:7px 9px; border-radius:9px; background:#e8f5fe; color:#0f4c81; font-weight:700; font-size:12.5px; text-align:center; font-variant-numeric:tabular-nums; margin-bottom:5px; }
+#xam-tt .xam-tt-formula { padding:7px 9px; border-radius:9px; background:rgba(29,155,240,.16); color:#6cc4ff; font-weight:700; font-size:12.5px; text-align:center; font-variant-numeric:tabular-nums; margin-bottom:5px; }
 #xam-tt[data-theme="dark"] .xam-tt-formula { background:#0d2f4a; color:#7dd3fc; }
-#xam-tt .xam-tt-source { font-size:10.5px; color:#8b98a5; text-align:center; margin-bottom:9px; }
-#xam-tt .xam-tt-eng { padding:8px 9px; border-radius:10px; background:#f7f9f9; border:1px solid #eff3f4; margin-bottom:9px; font-size:11.5px; color:#536471; line-height:1.55; }
+#xam-tt .xam-tt-source { font-size:10.5px; color:#8fa3b5; text-align:center; margin-bottom:9px; }
+#xam-tt .xam-tt-eng { padding:8px 9px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); margin-bottom:9px; font-size:11.5px; color:#8fa3b5; line-height:1.55; }
 #xam-tt[data-theme="dark"] .xam-tt-eng { background:#202327; border-color:#2f3336; color:#8b98a5; }
 #xam-tt .xam-tt-eng-top { display:flex; justify-content:space-between; align-items:center; }
 #xam-tt .xam-tt-eng-top span { font-weight:600; }
-#xam-tt .xam-tt-eng-top b { color:#0f1419; font-size:12.5px; font-variant-numeric:tabular-nums; }
+#xam-tt .xam-tt-eng-top b { color:#e7e9ea; font-size:12.5px; font-variant-numeric:tabular-nums; }
 #xam-tt[data-theme="dark"] .xam-tt-eng-top b { color:#e7e9ea; }
 #xam-tt .xam-tt-mark .xam-sprite-ic { width:30px; height:28px; }
 #xam-tt .xam-tt-actrow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; }
 #xam-tt .xam-tt-actrow .xam-tt-action { width:auto; margin-top:0; padding:7px 16px; flex:none; }
 #xam-tt .xam-tt-ago { font-size:11px; color:#8b98a5; white-space:nowrap; }
 #xam-tt .xam-tt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:9px; }
-#xam-tt .xam-tt-cell { padding:5px 6px; border-radius:8px; background:#f7f9f9; border:1px solid #eff3f4; display:flex; flex-direction:column; gap:1px; min-width:0; }
+#xam-tt .xam-tt-cell { padding:5px 6px; border-radius:8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); display:flex; flex-direction:column; gap:1px; min-width:0; }
 #xam-tt[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
-#xam-tt .xam-tt-k { font-size:10px; color:#536471; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#xam-tt .xam-tt-k { font-size:10px; color:#8fa3b5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #xam-tt .xam-tt-v { font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #xam-tt .xam-tt-extra { margin-bottom:8px; }
-#xam-tt .xam-tt-foot { padding-top:8px; border-top:1px solid #eff3f4; font-size:10.5px; color:#536471; line-height:1.4; overflow-wrap:break-word; }
+#xam-tt .xam-tt-foot { padding-top:8px; border-top:1px solid rgba(255,255,255,.09); font-size:10.5px; color:#8fa3b5; line-height:1.4; overflow-wrap:break-word; }
 #xam-tt[data-theme="dark"] .xam-tt-foot { border-color:#2f3336; color:#8b98a5; }
 #xam-tt .xam-tt-h { display:flex; justify-content:space-between; gap:16px; font-weight:700; margin-bottom:4px; word-break:break-all; }
 #xam-tt .xam-tt-h .xam-tt-accent { font-variant-numeric:tabular-nums; }
 #xam-tt .xam-tt-r { display:flex; justify-content:space-between; gap:16px; }
-#xam-tt .xam-tt-r > span { color:rgb(113,118,123); }
+#xam-tt .xam-tt-r > span { color:rgba(231,233,234,.65); }
 #xam-tt .xam-tt-r > b { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
-#xam-tt .xam-tt-note { margin-top:6px; color:rgb(113,118,123); font-size:12px; line-height:1.4; word-break:normal; overflow-wrap:break-word; line-break:strict; }
+#xam-tt .xam-tt-note { margin-top:6px; color:rgba(231,233,234,.75); font-size:12px; line-height:1.4; word-break:normal; overflow-wrap:break-word; line-break:strict; }
 #xam-tt .xam-tt-h + .xam-tt-note { margin-top:2px; }
 #xam-tt .xam-tt-note-sep { margin-top:8px; padding-top:7px; border-top:1px solid rgba(113,118,123,.22); }
 .xam-badge, .xam-badge *, .xam-heat, .xam-heat *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }
 #xam-tt .xam-tt-text { white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; line-break:strict; }
 #xam-tt .xam-tt-action { display:block;width:100%;margin-top:9px;padding:7px 10px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font:700 12.5px/1.2 inherit;cursor:pointer; }
 #xam-tt .xam-tt-action:hover { background:#1a8cd8; }
-#xam-tt .dim { color:rgb(113,118,123); font-weight:400; }
+#xam-tt .dim { color:#8fa3b5; font-weight:400; }
 #xam-tt .up { color:rgb(0,160,108); }
 #xam-tt .down { color:rgb(226,22,116); }
 `;
@@ -247,7 +247,15 @@
     if (c.text != null) return true;
     return !(c.rows && c.rows.length);
   }
+  // 统一黑气泡规格（三套实现一致）：优先上方、gap10/pad8、箭头10x10偏移-4、
+  // 显示延迟160/隐藏120（聚焦立即）、窄气泡12px/1.45圆角8、富卡12px/1.5圆角12黑底。
+  const SPEC = { showDelay: 160, hideDelay: 120, gap: 10, pad: 8, arrow: 10, axClamp: 14 };
+  let showTimer = null;
   function show(a, content) {
+    clearTimeout(showTimer); clearTimeout(hideTimer);
+    showTimer = setTimeout(() => { showTimer = null; showNow(a, content); }, SPEC.showDelay);
+  }
+  function showNow(a, content) {
     if (!a || !content) return;
     // v1.9.151：锚点被虚拟列表回收/零尺寸时 rect 归零，旧逻辑把提示夹到
     // 左上角残留。失效锚点直接不显示。
@@ -293,8 +301,8 @@
     tip.style.top = top + 'px';
   }
   let hideTimer = null;
-  function hideDelayed(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms || 350); }
-  function hide() { clearTimeout(hideTimer);
+  function hideDelayed(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms || SPEC.hideDelay); }
+  function hide() { clearTimeout(hideTimer); clearTimeout(showTimer); showTimer = null;
     if (anchor) anchor.removeAttribute('aria-describedby');
     anchor = null;
     if (el) el.style.display !== 'none' && (el.style.display = 'none');
@@ -368,12 +376,12 @@
     const n = targetOf(e);
     if (n && n === anchor) {
       const to = e.relatedTarget;
-      if (!(to && n.contains && n.contains(to))) hide();
-    }
+      if (!(to && n.contains && n.contains(to))) hideDelayed(SPEC.hideDelay);
+    } else if (!n) { clearTimeout(showTimer); showTimer = null; }
   }, true);
   document.addEventListener('focusin', (e) => {
     const n = targetOrTitle(e);
-    if (n) show(n, contentOf(n));
+    if (n) showNow(n, contentOf(n)); // 聚焦立即显示，与 tip/workbench 一致
   }, true);
   document.addEventListener('focusout', (e) => {
     const n = targetOf(e);
@@ -381,5 +389,5 @@
   }, true);
 
   window.XAM = window.XAM || {};
-  window.XAM.tooltip = { show: show, hide: hide, hideDelayed: hideDelayed, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, convertTitle: convertTitle, CSS: CSS };
+  window.XAM.tooltip = { show: show, showNow: showNow, hide: hide, hideDelayed: hideDelayed, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, convertTitle: convertTitle, CSS: CSS, SPEC: SPEC };
 })();

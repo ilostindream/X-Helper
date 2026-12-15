@@ -32,8 +32,9 @@ for (const f of userFacing) {
 ok(read('src/options.html').includes('<h2>媒体备份</h2>'), '设置组名新名');
 ok(read('src/options.html').includes('>媒体备份</a>'), '侧栏新名');
 ok(read('src/options.js').includes("'媒体备份'"), 'GROUP_NAMES 新名');
-ok(manifest.action.default_title.includes('媒体备份'), 'manifest 标题新名');
-ok(manifest.description.includes('媒体批量备份'), 'manifest 描述新名');
+const zhMsgs = JSON.parse(read('_locales/zh_CN/messages.json'));
+ok(zhMsgs.actionTitle.message.includes('媒体备份'), 'manifest 标题新名');
+ok(zhMsgs.appDesc.message.includes('媒体批量备份'), 'manifest 描述新名');
 ok(read('src/monetization-config.js').includes("name: '单推媒体备份'"), 'monetization 功能名');
 ok(read('src/backup.js').includes('媒体批量备份'), '批量面板新名');
 

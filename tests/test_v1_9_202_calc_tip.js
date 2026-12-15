@@ -68,7 +68,7 @@ ok('移植参考 calc-* 样式（含蓝色圆序号、虚线分隔、深色模�
   }
   assert.ok(css.includes('background:#1d9bf0'), '蓝色圆序号');
   assert.ok(css.includes('border-top:1px dashed'), '虚线分隔');
-  assert.ok(css.includes('.xwb-tip-layer .xwb-calc-r.sum b{color:#1d9bf0}'), '深色模式适配');
+  assert.ok(css.includes('.xwb-tip-layer .xwb-calc-r.sum b{color:#6cc4ff;'), '黑底统一适配');
 });
 
 ok('新文案三语齐全（EN/JA 词条数一致）', () => {

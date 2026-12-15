@@ -50,8 +50,9 @@ t('过期绝对表述清零', () => {
   for (const [name, text] of docs) {
     for (const kw of stale) assert.ok(!text.includes(kw), name + ' 残留过期表述：' + kw);
   }
-  assert.ok(!manifest.description.includes('默认全部本地'), 'manifest description 残留默认全部本地');
-  assert.ok(manifest.description.length <= 132, 'manifest description 超 132 字：' + manifest.description.length);
+  const appDesc = JSON.parse(R('_locales/zh_CN/messages.json')).appDesc.message;
+  assert.ok(!appDesc.includes('默认全部本地'), 'manifest description 残留默认全部本地');
+  assert.ok(appDesc.length <= 132, 'manifest description 超 132 字：' + appDesc.length);
 });
 
 t('最低版本与注入段数与 manifest 一致', () => {

@@ -42,7 +42,7 @@ ok('双卡布局：参考版 1:1.12 通栏 + 中间分隔线', () => {
 ok('双卡字号颜色：标题 11px 灰、数字 15px 黑、跌幅 11px 红', () => {
   assert.ok(css.includes('.xwb-live-hd{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--mute);font-size:11px;white-space:nowrap}'));
   assert.ok(!css.includes('.xwb-live-hd{display:flex;align-items:center;gap:5px;color:#536471;font-size:10.5px;font-weight:600}'));
-  assert.ok(css.includes('.xwb-live-num{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg)}'));
+  assert.ok(css.includes('.xwb-live-num{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg);display:inline-block}'));
   assert.ok(!css.includes('.xwb-live-num.blue'), '近7天数字不再染蓝');
   assert.ok(!js.includes('class="xwb-live-num blue"'), 'HTML 不挂 blue 类');
   assert.ok(css.includes('.xwb-live-val em.down{color:var(--bad);background:rgba(244,33,46,.1)}'));

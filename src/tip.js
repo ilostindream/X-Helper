@@ -50,24 +50,27 @@
     return tip;
   }
 
-  // 定位：优先贴元素下方，空间不够翻到上方；水平居中并夹在视口内。
-  // 箭头水平位置跟随元素中心（同样夹住，避免跑到圆角外面）。
+  // 统一黑气泡规格（三套实现一致）：优先上方、空间不够翻下方；gap10/pad8；
+  // 箭头 10x10、偏移 -4、ax 夹 [14,w-14]；显示延迟160/隐藏120（聚焦立即）。
+  const SPEC = { showDelay: 160, hideDelay: 120, gap: 10, pad: 8, arrow: 10, axClamp: 14 };
   function place(el, t, vw, vh) {
     const r = el.getBoundingClientRect();
     const tw = t.offsetWidth || 220, th = t.offsetHeight || 64;
     const W = vw || window.innerWidth || 1024, H = vh || window.innerHeight || 768;
     let left = r.left + r.width / 2 - tw / 2;
-    left = Math.max(8, Math.min(left, W - tw - 8));
-    const below = r.bottom + 10;
-    let top = below, arrow = 'top';
-    if (top + th > H - 8) { top = r.top - th - 10; arrow = 'bottom'; }
-    if (top < 8) { top = Math.max(8, Math.min(below, H - th - 8)); arrow = 'top'; }
-    const ax = Math.max(16, Math.min(r.left + r.width / 2 - left, tw - 16));
+    left = Math.max(SPEC.pad, Math.min(left, W - tw - SPEC.pad));
+    const above = (r.top - th - SPEC.gap) >= SPEC.pad ||
+      (r.top - th - SPEC.gap) > (H - r.bottom - th - SPEC.gap);
+    let top = above ? r.top - th - SPEC.gap : r.bottom + SPEC.gap;
+    top = Math.max(SPEC.pad, Math.min(top, H - th - SPEC.pad));
+    const side = above ? 'top' : 'bottom';
+    const ax = Math.max(SPEC.axClamp, Math.min(r.left + r.width / 2 - left, tw - SPEC.axClamp));
     t.style.left = Math.round(left) + 'px';
     t.style.top = Math.round(top) + 'px';
     t.style.setProperty('--ax', Math.round(ax) + 'px');
-    t.setAttribute('data-arrow', arrow);
-    return { left: Math.round(left), top: Math.round(top), arrow: arrow, ax: Math.round(ax) };
+    t.setAttribute('data-side', side);
+    t.setAttribute('data-arrow', side === 'top' ? 'bottom' : 'top'); // 兼容旧属性
+    return { left: Math.round(left), top: Math.round(top), side: side, arrow: side === 'top' ? 'bottom' : 'top', ax: Math.round(ax) };
   }
 
   function clearTimers() { clearTimeout(showTimer); clearTimeout(hideTimer); }
@@ -133,7 +136,7 @@
 
   window.XamTip = {
     convert: convert, convertOne: convertOne, place: place,
-    show: show, hide: hide, init: init
+    show: show, hide: hide, init: init, SPEC: SPEC
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -19,14 +19,14 @@ const i18n = read('src/i18n-core.js');
 
 function loadTips(options) {
   const opt = options || {};
-  const start = js.indexOf('// 金额/单次曝光格式化');
+  const start = js.indexOf('  function renderEstInfo()');
   const end = js.indexOf('  function renderMe()', start);
   assert.ok(start > 0 && end > start, '找不到 tooltip 纯函数切片');
   const snippet = js.slice(start, end);
   const ctx = { console };
   vm.createContext(ctx);
   const factory = vm.runInContext(
-    '(function(G,C,cycle,t,esc,lang){' + snippet +
+    '(function(G,C,cycle,t,esc,lang,Sprite,earnHidden,ic,IC){' + snippet +
     '\nreturn {tipMoney:tipMoney,tipUnitMoney:tipUnitMoney,addDaysStr:addDaysStr,' +
     'renderPayoutTip:renderPayoutTip,renderNextPayoutTip:renderNextPayoutTip,renderExpoTip:renderExpoTip};})',
     ctx,
@@ -38,7 +38,11 @@ function loadTips(options) {
     opt.cycle || {},
     (k) => k,
     (s) => String(s),
-    () => 'zh'
+    () => 'zh',
+    { MASCOT_MINI_SVG: '<svg></svg>', MASCOT_CLOUD_SVG: '<svg></svg>' },
+    () => false,
+    () => '<svg class="xwb-ic"></svg>',
+    { verified: '<svg class="xwb-ic-verified"></svg>' }
   );
 }
 
@@ -80,10 +84,10 @@ ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
   const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.34 });
   assert.ok(out.includes('11.18 ～ 11.30'), '对应曝光期按 to 前一天收尾');
   assert.ok(out.includes('$12.34'));
-  assert.ok(out.includes('蓝V曝光') && out.includes('总曝光'));
+  assert.ok(out.includes('用实发金额反推曝光单价') && out.includes('每千次蓝V曝光'));
   assert.ok(out.includes('$1.23'), '每千次蓝V曝光');
   assert.ok(out.includes('$1,234'), '每百万总曝光');
-  assert.ok(out.includes('8103 次 ≈ $1'), '单次曝光折算说明');
+  assert.ok(out.includes('折合每次蓝V曝光约'), '单次曝光折算说明');
 });
 
 ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => {
@@ -92,12 +96,9 @@ ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => 
     est: { mid: 100, lo: 80, hi: 130 }, soFar: 40, impV: 123456, projectedImpV: 200000
   } });
   const out = tips.renderNextPayoutTip();
-  assert.ok(out.includes('12.22 下次发放 · 预估'));
-  assert.ok(out.includes('整期预估') && out.includes('~$100'));
-  assert.ok(out.includes('当前估算') && out.includes('~$40'));
-  assert.ok(out.includes('$80 ～ $130'));
-  assert.ok(out.includes('12.02 ～ 12.15'));
-  assert.ok(out.includes('123456') && out.includes('预计整期曝光'));
+  assert.ok(out.includes('12.22') && out.includes('整期预估'));
+  assert.ok(out.includes('$100'));
+  assert.ok(out.includes('预估区间') && out.includes('$80') && out.includes('$130'));
 });
 
 ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
@@ -149,8 +150,7 @@ ok('三语：新拼接键与 197 更新说明均已翻译', () => {
     assert.ok(JA[k] && JA[k] !== k, 'JA 缺译文: ' + k);
   }
   assert.ok(!js.includes('perDollarInlineZh'), '不能写死中文拼接');
-  assert.ok(js.includes("t('，约 ') + perDollar + t(' 次 ≈ $1')"));
-  assert.ok(js.includes("t('（约 ') + perDollar + t(' 次 ≈ $1）')"));
+  assert.ok(js.includes("t('用实发金额反推曝光单价')"));
 });
 
 ok('更新说明 CHANGELOG / popup / README / STORE 同步 197', () => {

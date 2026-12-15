@@ -18,7 +18,11 @@
 #xam-rv-root .xam-rv-mute{display:inline-flex;align-items:center;gap:5px}
 #xam-rv-root .xam-rv-mute-ico{width:15px;height:15px;flex:none}
 @keyframes xam-rv-peek-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-#xam-rv-root .xam-rv-peek{position:relative;width:460px;max-width:calc(100vw - 32px);padding:15px 17px 14px;border:1px solid rgba(113,118,123,.25);border-radius:18px;background:#fff;box-shadow:0 14px 44px rgba(0,0,0,.20);animation:xam-rv-in .22s ease-out}
+#xam-rv-root .xam-rv-peek{position:relative;width:460px;max-width:calc(100vw - 32px);padding:16px 18px 14px;border:1px solid rgba(113,118,123,.25);border-radius:16px;background:#fff;box-shadow:0 14px 44px rgba(0,0,0,.20);animation:xam-rv-in .22s ease-out}
+#xam-rv-root .xam-rv-peek-badge{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#1d9bf0;color:#fff;font-size:12px;font-weight:800;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}
+#xam-rv-root .xam-rv-peek-who{display:inline-flex;align-items:center;gap:5px;margin-right:10px;vertical-align:middle}
+#xam-rv-root .xam-rv-peek-who img,#xam-rv-root .xam-rv-peek-who i{width:18px;height:18px;border-radius:50%;object-fit:cover;flex:none}
+#xam-rv-root .xam-rv-peek-who i{display:inline-flex;align-items:center;justify-content:center;background:#1d9bf0;color:#fff;font-size:10px;font-style:normal;font-weight:700}
 #xam-rv-root .xam-rv-peek-hd{display:flex;align-items:center;gap:9px;padding-right:30px}
 #xam-rv-root .xam-rv-peek-hd b{flex:1;min-width:0;font-size:15px;line-height:1.4;color:#0f1419;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #xam-rv-root .xam-rv-peek-hd .xam-rv-x{position:absolute;top:10px;right:10px}
@@ -26,10 +30,10 @@
 #xam-rv-root .xam-rv-x:hover{background:rgba(15,20,25,.08)}
 #xam-rv-root .xam-rv-peek-sub{margin:7px 0 0;color:#536471;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #xam-rv-root .xam-rv-error{margin:10px 0 0;padding:7px 9px;border-radius:8px;background:rgba(244,33,46,.08);color:#b91c1c;font-size:11px}
-#xam-rv-root .xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px}
-#xam-rv-root .xam-rv-mute{border:0;background:transparent;color:#536471;padding:5px 0;font-size:12px;white-space:nowrap}
+#xam-rv-root .xam-rv-peek-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #eff3f4}
+#xam-rv-root .xam-rv-mute{border:0;background:transparent;color:#536471;height:32px;padding:0 2px;font-size:12px;white-space:nowrap}
 #xam-rv-root .xam-rv-mute:hover{color:#0f1419}
-#xam-rv-root .xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;padding:9px 17px;font-weight:700;font-size:12.5px;white-space:nowrap}
+#xam-rv-root .xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;height:34px;padding:0 16px;font-weight:700;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 #xam-rv-root .xam-rv-primary:hover{background:#1a8cd8}
 #xam-rv-root .xam-rv-primary:disabled{opacity:.45;cursor:not-allowed}
 #xam-rv-root .xam-rv-overlay{position:fixed;inset:0;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}

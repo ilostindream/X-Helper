@@ -61,7 +61,7 @@ const fakeDocument = {
   createElement(tag) { const el = makeEl(tag); created.push(el); return el; }
 };
 const sandbox = {
-  console,
+  console, setTimeout: (fn) => { fn(); return 1; }, clearTimeout() {},
   document: fakeDocument,
   innerWidth: 1400, innerHeight: 900,
   addEventListener() {},

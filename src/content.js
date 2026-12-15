@@ -473,7 +473,7 @@
       const prev = meta.heat[idKey] || null;
       const pick = (k) => (c && typeof c[k] === 'number' ? c[k] : (prev ? prev[k] : undefined));
       const rec = { h: h, ts: it.ts };
-      if (hasViews) rec.v = it.views;
+      if (hasViews) rec.v = (prev && typeof prev.v === 'number') ? Math.max(prev.v, it.views) : it.views; // 浏览量单调，旧响应不回退
       else if (prev && typeof prev.v === 'number') rec.v = prev.v;
       const l = pick('like'), rt = pick('rt'), rp = pick('rep'), bm = pick('bm');
       if (typeof l === 'number') rec.l = l;
@@ -483,7 +483,7 @@
       if (JSON.stringify(prev||null)!==JSON.stringify(rec)) { meta.heat[idKey] = rec; markMetaDirty('heat',idKey); }
       if (hasViews) {
         // 同时喂内存库（热榜主数据源）；容量兜底，删最早写入的
-        tweetDataStore.set(idKey, { id: idKey, handle: h, views: it.views, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : '') });
+        tweetDataStore.set(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : '') });
         if (tweetDataStore.size > 6000) {
           const k0 = tweetDataStore.keys().next().value;
           if (k0) tweetDataStore.delete(k0);
@@ -1905,8 +1905,9 @@
       const isSelf = state.self && hl === String(state.self).toLowerCase();
       el.href = hl ? 'https://x.com/' + hl + '/status/' + id + (isSelf ? '/analytics' : '') : '#';
       el.setAttribute('aria-label', views.toLocaleString(uiLocale()) + t('次浏览'));
+      el.setAttribute('data-xam-tt', views.toLocaleString(uiLocale()) + t('次浏览'));
       el.querySelector('.xam-views-num').textContent = fmtViewsOfficial(views);
-      el.style.cssText = 'display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;' +
+      el.style.cssText = 'display:inline-flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;' +
         'color:' + (dark ? '#71767b' : '#536471') + ';font-size:13px;line-height:16px;' +
         'font-variant-numeric:tabular-nums;text-decoration:none;font-family:inherit;cursor:pointer;' +
         'padding:0 4px;border-radius:999px;transition:color .15s ease,background .15s ease;';
@@ -5081,6 +5082,17 @@ button.act[hidden] { display: none; }
       aiCfg.base || AI_DEFAULT_BASE
     );
     if (base === null) return;
+    // 空地址/非法地址直接拒绝且不保存（旧逻辑空串落盘后每次调用才失败）
+    const baseTrim = String(base || '').trim().replace(/\/+$/, '');
+    let baseOk = false;
+    try {
+      const u = new URL(baseTrim);
+      const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+      baseOk = !!baseTrim && !u.username && !u.password && !u.search && !u.hash &&
+        (u.protocol === 'https:' || (u.protocol === 'http:' && loopback));
+    } catch (e) { baseOk = false; }
+    if (!baseOk) { renderToast(t('接口地址不合法：须为 https 地址（本机调试可用 localhost），未保存')); return; }
     const key = window.prompt(
       t('第 2/4 步：API Key\n在 platform.deepseek.com → API keys 创建，形如 sk-xxxxxxxx\n只保存在你浏览器本地，不会上传到任何服务器'),
       aiCfg.key || ''
@@ -5097,7 +5109,7 @@ button.act[hidden] { display: none; }
     );
     if (notes === null) return;
 
-    const b = base.trim().replace(/\/+$/, '');
+    const b = baseTrim;
     const k = key.trim();
     aiCfg = { base: b, model: model.trim() || AI_DEFAULT_MODEL, key: k, notes: notes.trim() };
     saveAiCfg();

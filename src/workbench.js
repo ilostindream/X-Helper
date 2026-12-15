@@ -112,7 +112,7 @@
   let workbenchStarted = false;
   let tab = 'me';
   let collapsed = false;
-  let settings = {}; let settingsLoaded = false;
+  let settings = {}; let settingsLoaded = false; let aiCfg = {};
   let earnings = null;
   let account = null;
   let cycle = null;   // earningsEstimate 结果（真实计算，含 payDate/est/ratio/window）
@@ -170,7 +170,7 @@
   let lastSyncAt = 0;
   let wbSetOpen = false, wbSetTab = 'general', wbDraft = null, wbClearArm = false;
   let wbMemberOpen = false, wbPlan = 'annual', wbLicMsg = '';
-  let patrolOpen = false, patrolDraft = null, patrolBlacklist = [], patrolPortal = null;
+  let patrolOpen = false, patrolDraft = null, patrolBlacklist = [], patrolPortal = null, patrolBlacklistLoaded = false;
   let analysisOpen = false, analysisPortal = null, analysisTopic = 'verified', analysisQ = '', analysisHistOpen = false, analysisOut = '', analysisBusy = false;
   let analysisHistAll = false, analysisHistSel = -1, analysisHistTimer = null; // 历史悬浮菜单：最近5条/全部展开/当前条
   let acctMenuOpen = false; // 面板头 Pro 账号下拉（已开通时点徽章展开，未开通直达会员页）
@@ -268,7 +268,7 @@
         '</span>' +
       '</div>' +
       '</section>' +
-      '<button type="button" class="xwb-fab" id="xwbFab" aria-label="' + t('展开工作台') + '" hidden>' + ic('sparkle') + '</button>';
+      '<button type="button" class="xwb-fab" id="xwbFab" data-xwb-tip="icon" aria-label="' + t('展开工作台') + '" hidden><span class="xwb-fab-ava" id="xwbFabAva">@</span><span class="xwb-fab-name" id="xwbFabName">…</span><span class="xwb-fab-live" id="xwbFabLive"></span><span class="xwb-fab-est" id="xwbFabEst"></span><span class="xwb-fab-mascot" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || ic('sparkle')) + '</span><span class="xwb-tip-src" hidden>' + t('展开工作台') + '</span></button>';
   }
 
   /** 面板拖拽：按住标题栏移动，位置存本地；窄屏不启用，避免遮挡整屏。 */
@@ -508,7 +508,7 @@
           const a2 = Object.assign({}, (r && r[HOT_PEEK_KEY]) || {}, { mutedUntil: 0 });
           chrome.storage.local.set({ xam_ai_sprite_state_v1: a1, [HOT_PEEK_KEY]: a2 }, () => render());
         }); } catch (e) { render(); } }
-      else if (a === 'set-engine') { wbDraft.aiEngineMode = v; render(); }
+      else if (a === 'set-engine') { if (v !== 'custom') { showFlash(t('暂未开通')); return; } wbDraft.aiEngineMode = v; render(); }
       else if (a === 'set-syncmin') { wbDraft.earnSyncIntervalMin = C.num(v) || 3; render(); }
       else if (a === 'set-save') savePanelSettings();
       else if (a === 'patrol-more') openPatrolSettings();
@@ -595,13 +595,13 @@
       if (e.target.id === 'xwbSkillFile' && e.target.files && e.target.files[0]) importSkillFile(e.target.files[0]);
       if (wbDraft && e.target.id === 'xwbSetTz') { wbDraft.timezone = e.target.value; render(); }
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
-      if (wbDraft && e.target.id === 'xwbSetPersona') wbDraft.persona = e.target.value;
+      if (wbDraft && e.target.id === 'xwbSetPersona') { wbDraft.persona = e.target.value; wbDraft.personaDirty = true; }
       if (wbDraft && e.target.id === 'xwbSetPeekCooldown') wbDraft.aiSpritePeekCooldownMin = Math.min(1440, Math.max(5, Math.round(Number(e.target.value)) || 45));
       if (wbDraft && e.target.id === 'xwbSetPeekDailyMax') wbDraft.aiSpritePeekDailyMax = Math.min(50, Math.max(1, Math.round(Number(e.target.value)) || 5));
     });
     ($('xwbBody') || { addEventListener() {} }).addEventListener('input', (e) => {
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
-      if (wbDraft && e.target.id === 'xwbSetPersona') wbDraft.persona = e.target.value;
+      if (wbDraft && e.target.id === 'xwbSetPersona') { wbDraft.persona = e.target.value; wbDraft.personaDirty = true; }
       if (e.target.id === 'xwbTzQuery') { tzQuery = e.target.value; const sel = $('xwbSetTz'); if (sel) sel.innerHTML = tzOptionsHtml(); }
       if (e.target.id === 'xwbBmImportText') bmImportText = e.target.value; // 重绘不丢导入文本
       if (e.target.id === 'xwbBmCardEdit' && bmCardEdit) bmCardEdit.draft = e.target.value;
@@ -900,12 +900,35 @@
     }
   }
 
+  function paintFabIdentity() {
+    if (!account) return;
+    const fabName = $('xwbFabName'), fabAva = $('xwbFabAva');
+    if (fabName) fabName.textContent = account.name;
+    const fabLive = $('xwbFabLive');
+    if (fabLive) {
+      const live = cycle && cycle.dmodel && cycle.dmodel.todayLive;
+      fabLive.textContent = live ? t('今日实时') + ' ' + C.count(live.total, lang()) : '';
+      fabLive.hidden = !live;
+    }
+    const fabEst = $('xwbFabEst');
+    if (fabEst) {
+      const est = cycle && cycle.est;
+      fabEst.textContent = est && Number.isFinite(est.mid) ? t('本期预估') + ' ' + (earnHidden() ? '****' : C.money(est.mid, 0)) : '';
+      fabEst.hidden = !(est && Number.isFinite(est.mid));
+    }
+    if (fabAva) {
+      if (account.avatar) { fabAva.style.backgroundImage = 'url(' + account.avatar + ')'; fabAva.textContent = ''; }
+      else { fabAva.style.backgroundImage = ''; fabAva.textContent = C.firstGrapheme(account.name || '@').toUpperCase(); }
+    }
+  }
   function applyCollapse() {
     if (!root) return;
     const card = root.querySelector('.xwb-card');
     const fab = $('xwbFab');
     if (card) card.hidden = collapsed;
     if (fab) fab.hidden = !collapsed;
+    root.classList.toggle('xwb-collapsed', collapsed);
+    if (collapsed) paintFabIdentity();
     if (!collapsed) { try { if (metricQueue.length) showMetricNext(); } catch (e) {} }
   }
 
@@ -1224,7 +1247,7 @@
       } catch (e) { done(); }
       return;
     }
-    const ALL_KEYS = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, STUDIO_KEY, ASK_KEY, TREND_KEY, 'xam_my_formula_v1', 'xam_earnings_content_v1'];
+    const ALL_KEYS = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, STUDIO_KEY, ASK_KEY, TREND_KEY, 'xam_my_formula_v1', 'xam_earnings_content_v1', 'xam_ai_cfg_v1'];
     const keys = onlyKeys && onlyKeys.length ? ALL_KEYS.filter((k) => onlyKeys.indexOf(k) >= 0) : ALL_KEYS;
     const has = (k) => keys.indexOf(k) >= 0;
     chrome.storage.local.get(keys, (r) => {
@@ -1233,6 +1256,7 @@
       if (has(EARN_KEY) || has(EARN_META)) { earnings = C.buildEarnings({ data: r[EARN_KEY], meta: r[EARN_META] }, Date.now()); earnLoaded = true; earnMeta = r[EARN_META] && typeof r[EARN_META] === 'object' ? r[EARN_META] : earnMeta; }
       if (has('xam_earnings_content_v1')) contentSync = r.xam_earnings_content_v1 && typeof r.xam_earnings_content_v1 === 'object' ? r.xam_earnings_content_v1 : null;
       if (has(STORE)) { settings = r[STORE] || settings; settingsLoaded = true; }
+      if (has('xam_ai_cfg_v1')) aiCfg = (r.xam_ai_cfg_v1 && typeof r.xam_ai_cfg_v1 === 'object') ? r.xam_ai_cfg_v1 : aiCfg;
       if (has(VOICE_KEY)) voiceSel = r[VOICE_KEY] && typeof r[VOICE_KEY] === 'object' ? r[VOICE_KEY] : { mode: 'self', handle: '' };
       if (has(STUDIO_KEY)) { studioLib = C.normalizeLibrary(r[STUDIO_KEY]); studioSnapIds = studioIdSets(studioLib); } // 部分加载未读该键时绝不置空
       if (!askHistory.length && Array.isArray(r[ASK_KEY])) askHistory = r[ASK_KEY].filter((h) => h && h.q).slice(0, 10);
@@ -1303,12 +1327,14 @@
           ava.style.backgroundImage = '';
           ava.textContent = C.firstGrapheme(account.name || '@').toUpperCase();
         }
+        paintFabIdentity();
         const vbadge = $('xwbVbadge');
         if (vbadge) vbadge.hidden = !account.verified;
         paintProBadge();
 
         // 复用已注入的收益计算核心，算出本期窗口/预估/行业占比（只读本地缓存，零请求）
         cycle = computeCycle(has(EARN_META) ? r[EARN_META] : earnMeta, data);
+        paintFabIdentity();
 
         // 我的推文：authors[handle].post 只是推文 ID 数组，不能当帖子对象用（曲线排行/洞察恒空的根因）。
         // 改用数据分析「内容」同步库 + 本人归档合并，按 id 去重。
@@ -1371,25 +1397,26 @@
       aiSpriteReplyStyle: String(settings.aiSpriteReplyStyle || ''),
       aiSpriteTweetEntry: settings.aiSpriteTweetEntry !== false,
       replyReviewAuto: settings.replyReviewAuto !== false,
-      replyReviewWindowHours: [12, 24, 48, 168].indexOf(Number(settings.replyReviewWindowHours)) >= 0 ? Number(settings.replyReviewWindowHours) : 24,
+      replyReviewWindowHours: [12, 24, 48, 72, 168].indexOf(Number(settings.replyReviewWindowHours)) >= 0 ? Number(settings.replyReviewWindowHours) : 24,
       replyReviewBatchLimit: [3, 5, 8, 10].indexOf(Number(settings.replyReviewBatchLimit)) >= 0 ? Number(settings.replyReviewBatchLimit) : 5,
       replyReviewFreq: settings.replyReviewFreq === 'low' ? 'low' : 'normal',
       replyReviewVoiceHandle: String(settings.replyReviewVoiceHandle || '').replace(/^@+/, '').toLowerCase(),
-      aiEngineMode: ['grok', 'pro', 'custom'].indexOf(settings.aiEngineMode) >= 0 ? settings.aiEngineMode : 'custom',
-      persona: ''
+      aiEngineMode: 'custom', // Grok/Pro 云端未开通禁用，草稿恒自定义 API（存量 grok/pro 不显示为已选）
+      persona: '', personaLoaded: false, personaDirty: false
     };
     wbSetOpen = true; wbSetTab = 'general'; wbClearArm = false;
     try { chrome.storage.local.get('xam_ai_sprite_state_v1', (r) => {
       const st = (r && r.xam_ai_sprite_state_v1) || {};
-      if (wbDraft) { wbDraft.persona = String(st.persona || ''); wbDraft.mutedUntil = Number(st.mutedUntil) || 0; if (wbSetOpen && wbSetTab === 'sprite') render(); }
+      if (wbDraft) { if (!wbDraft.personaDirty) wbDraft.persona = String(st.persona || ''); wbDraft.personaLoaded = true; wbDraft.mutedUntil = Number(st.mutedUntil) || 0; if (wbSetOpen && wbSetTab === 'sprite') render(); }
     }); } catch (e) {}
     render();
   }
   function closePanelSettings() { wbSetOpen = false; wbDraft = null; wbClearArm = false; render(); }
   function savePanelSettings() {
     if (!wbDraft) return;
+    if (!wbDraft.personaLoaded && !wbDraft.personaDirty) { showFlash(t('保存失败，请重试')); return; }
     const patch = Object.assign({}, wbDraft);
-    const persona = String(patch.persona || '').slice(0, 2000); delete patch.persona; delete patch.mutedUntil;
+    const persona = String(patch.persona || '').slice(0, 2000); delete patch.persona; delete patch.mutedUntil; delete patch.personaLoaded; delete patch.personaDirty;
     const langChanged = patch.lang !== settings.lang;
     const fail = (err) => { showFlash(t('保存失败，请重试') + (err ? ': ' + err : '')); render(); };
     const done = (now, err) => {
@@ -1473,7 +1500,7 @@
       '<span class="xwb-acct-info"><span class="xwb-acct-row"><b>' + ic('crown') + L3('Pro 会员', 'Pro member', 'Pro 会員') + '</b><small>' + esc(planLabel) + '</small></span>' +
       '<span class="xwb-acct-end">' + esc(endLine) + '</span></span>' +
       '<button type="button" role="menuitem" data-acct="member">' + ic('crown') + L3('会员中心', 'Membership', '会員センター') + '<i aria-hidden="true">›</i></button>' +
-      '<button type="button" role="menuitem" data-acct="sync">' + ic('refresh') + L3('云端备份', 'Cloud backup', 'クラウドバックアップ') + '<small>' + esc(syncLine) + '</small></button>' +
+      '<button type="button" role="menuitem" data-acct="sync">' + ic('refresh') + L3('立即同步', 'Sync now', '今すぐ同期') + '<small>' + esc(syncLine) + '</small></button>' +
       '<button type="button" role="menuitem" class="xwb-acct-exit" data-acct="exit">' + ic('back') + esc(t('清除注册许可')) + '</button>';
     pop.setAttribute('role', 'menu');
     pop.setAttribute('aria-label', L3('我的账号', 'My account', 'マイアカウント'));
@@ -1594,11 +1621,11 @@
       replyReviewFreq: src.replyReviewFreq === 'low' ? 'low' : 'normal',
       replyReviewVoiceHandle: String(src.replyReviewVoiceHandle || '').replace(/^@+/, '').toLowerCase(),
     };
-    patrolOpen = true;
+    patrolOpen = true; patrolBlacklistLoaded = false;
     try {
       chrome.storage.local.get('xam_reply_review_v1', (r) => {
         const st = (r && r.xam_reply_review_v1) || {};
-        patrolBlacklist = Array.isArray(st.blacklist) ? st.blacklist.slice() : [];
+        if (!patrolBlacklistLoaded) { patrolBlacklist = Array.isArray(st.blacklist) ? st.blacklist.slice() : []; patrolBlacklistLoaded = true; }
         if (patrolOpen) renderPatrolSettings();
       });
     } catch (e) {}
@@ -1609,17 +1636,31 @@
     if (patrolPortal) { patrolPortal.remove(); patrolPortal = null; }
   }
   function savePatrolSettings(done) {
+    const fail = (err) => { showFlash(t('保存失败，请重试') + (err ? ': ' + err : '')); if (done) done(err || 'save-failed'); };
     if (!patrolDraft) { if (done) done(); return; }
+    if (!patrolBlacklistLoaded) { fail(); return; }
     const patch = Object.assign({}, patrolDraft);
-    if (wbDraft) Object.assign(wbDraft, patch);
-    settings = Object.assign({}, settings, patch);
-    const finish = () => {
+    const finish = (now, err) => {
+      if (err) { fail(err); return; } // 设置保存失败不报成功、不关弹窗
       try {
         chrome.storage.local.get('xam_reply_review_v1', (r) => {
-          const st = Object.assign({}, (r && r.xam_reply_review_v1) || {}, { blacklist: patrolBlacklist.slice(-500) });
-          chrome.storage.local.set({ xam_reply_review_v1: st }, () => { if (done) done(); });
+          const getErr = chrome.runtime && chrome.runtime.lastError;
+          if (getErr) { fail(String(getErr.message || getErr)); return; } // 读失败禁止整包写回
+          const disk = (r && r.xam_reply_review_v1) || {};
+          const RC = G.XAM && G.XAM.ReplyReviewCore;
+          // 写前合并三写者账本；黑名单以本弹窗编辑为准（可删）
+          const st = RC && RC.mergePatrolState
+            ? RC.mergePatrolState(disk, Object.assign({}, disk, { blacklist: patrolBlacklist.slice(-500) }), { blacklistAuthoritative: true })
+            : Object.assign({}, disk, { blacklist: patrolBlacklist.slice(-500) });
+          chrome.storage.local.set({ xam_reply_review_v1: st }, () => {
+            const setErr = chrome.runtime && chrome.runtime.lastError;
+            if (setErr) { fail(String(setErr.message || setErr)); return; }
+            if (wbDraft) Object.assign(wbDraft, patch);
+            settings = Object.assign({}, settings, patch);
+            if (done) done();
+          });
         });
-      } catch (e) { if (done) done(); }
+      } catch (e) { fail(String((e && e.message) || e)); }
     };
     if (G.XAM.settings && G.XAM.settings.saveSettings) G.XAM.settings.saveSettings(patch, finish);
     else { saveSettings(); finish(); }
@@ -1634,8 +1675,8 @@
     const d = patrolDraft;
     const voiceChip = (handle, name, avatar) => {
       const on = String(d.replyReviewVoiceHandle || '') === String(handle || '');
-      const ava = avatar && /^https?:\/\//i.test(avatar)
-        ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(avatar) + '" alt="">'
+      const ava = avatar && C.safeHttpsUrl(avatar)
+        ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(avatar)) + '" alt="">'
         : '<i>' + esc(C.firstGrapheme(String(name || handle || t('我'))).toUpperCase()) + '</i>';
       return '<button type="button" class="xwb-patrol-voice' + (on ? ' on' : '') + '" data-patrol="voice" data-v="' + esc(handle) + '">' +
         ava + '<span>' + esc(name || ('@' + handle)) + '</span></button>';
@@ -1708,9 +1749,9 @@
         return;
       }
       if (act === 'bl-remove') { patrolBlacklist = patrolBlacklist.filter((x) => x !== v); renderPatrolSettings(); return; }
-      if (act === 'done') { savePatrolSettings(() => { closePatrolSettings(); showFlash(t('设置已保存')); }); return; }
+      if (act === 'done') { savePatrolSettings((err) => { if (err) return; closePatrolSettings(); showFlash(t('设置已保存')); }); return; }
       if (act === 'run') {
-        savePatrolSettings(() => {
+        savePatrolSettings((err) => { if (err) return;
           closePatrolSettings();
           wbSetOpen = false; wbDraft = null; render();
           const RV = G.XAM && G.XAM.replyReview;
@@ -1759,9 +1800,10 @@
         '<div class="xwb-set-note">' + esc(t('每隔一段时间自动同步曝光与收益，默认 3 分钟')) + '</div>' +
         '<button type="button" class="xwb-set-full" data-act="set-full">' + esc(t('打开完整设置')) + ' ↗</button>';
     } else {
-      const engCard = (v, title, desc, mascot) =>
-        '<button type="button" class="xwb-set-engine' + (d.aiEngineMode === v ? ' on' : '') + '" data-act="set-engine" data-v="' + v + '">' +
-        '<span class="xwb-set-engmascot" aria-hidden="true">' + mascot + '</span><b>' + esc(t(title)) + '</b><span>' + esc(t(desc)) + '</span></button>';
+      const engCard = (v, title, desc, mascot) => {
+        const locked = v !== 'custom'; // Grok/Pro 云端未开通：禁用态不可选，实际生成走自定义 API
+        return '<button type="button" class="xwb-set-engine' + (!locked && d.aiEngineMode === v ? ' on' : '') + (locked ? ' is-locked' : '') + '" data-act="set-engine" data-v="' + v + '"' + (locked ? ' disabled aria-disabled="true"' : '') + tipAttr(t(desc)) + '>' +
+        '<span class="xwb-set-engmascot" aria-hidden="true">' + mascot + '</span><b>' + esc(t(title)) + '</b><span>' + esc(t(desc)) + '</span>' + tipSrc(t(desc)) + '</button>'; };
       const eng = Sprite.ENGINE_MASCOT_SVGS || {};
       body =
         '<div class="xwb-set-persona-card">' +
@@ -2422,7 +2464,7 @@
           : p.createdAt ? expDayLabel(EX.keyOf(p.createdAt, tzOffsetMin(p.createdAt))) : '',
           rate != null ? t('互动') + ' ' + rate + '%' : '',
           p.bookmarks ? t('藏 ') + C.count(p.bookmarks, lang()) : ''].filter(Boolean).join(' · ');
-        return '<a class="xexp-row' + (rank <= 3 ? ' r' + rank : '') + '" href="' + esc(p.url || '') + '" target="_blank" rel="noopener">' +
+        return '<a class="xexp-row' + (rank <= 3 ? ' r' + rank : '') + '" href="' + esc(C.safeHttpsUrl(p.url) || '#') + '" target="_blank" rel="noopener">' +
           '<span class="xexp-rank">' + rank + '</span><span class="xexp-body"><span class="xexp-txt">' + esc(p.text || (EX.kindOf(p) === 'article' ? t('（文章）') : EX.kindOf(p) === 'reply' ? t('（回复）') : t('（无文字）'))) + '</span>' +
           '<span class="xexp-meta"><i class="xexp-chip' + (EX.kindOf(p) === 'reply' ? ' reply' : '') + '">' + esc(kindLb(EX.kindOf(p))) + '</i>' +
           (x.isOlder && !isToday && d.delta ? '<i class="xexp-chip older">' + esc(t('老帖')) + '</i>' : '') +
@@ -2707,9 +2749,18 @@
         : t('X 实时回填按小时更新曝光，暂不直接区分蓝V用户；估算蓝V曝光按近7天蓝V占比推算，仅供参考。')) + '</div>';
   }
 
+  let prevLiveTotal = null, prevLiveDate = '';
   function renderLiveCards() {
     const dm = (cycle && cycle.dmodel) || {};
     const live = dm.todayLive, l7 = dm.last7;
+    // 今日实时数字变化动效：同日数值变化才播（首渲染/跨日不播），增绿升、减红降
+    let liveTickCls = '';
+    if (live && Number.isFinite(live.total)) {
+      if (prevLiveTotal != null && prevLiveDate === String(live.date || '') && live.total !== prevLiveTotal) {
+        liveTickCls = live.total > prevLiveTotal ? ' is-tick-up' : ' is-tick-down';
+      }
+      prevLiveTotal = live.total; prevLiveDate = String(live.date || '');
+    }
     const spark = (dm.spark || []).map((x) => C.num(x.value));
     const verifiedOk = !!(cycle && cycle.verifiedOk);
     if (!live && !l7) return '<div class="xwb-live-grid"><div class="xwb-live-card xwb-live-empty">' +
@@ -2730,7 +2781,7 @@
     return '<div class="xwb-live-grid">' +
       (live ? '<div class="xwb-live-card xwb-live-today xwb-live-open" role="button" tabindex="0" data-act="exp-open" data-v="today" data-xwb-tip="live-today">' + todayTip +
         '<div class="xwb-live-hd"><span><i class="xwb-live-dot"></i><span>' + t('今日实时') + '</span></span>' + chevron + '</div>' +
-        '<div class="xwb-live-val"><b class="xwb-live-num">' + C.count(live.total, lang()) + '</b>' + (Number.isFinite(live.changePct) ? delta(live.changePct) : '<em class="xwb-live-nocmp">' + t('暂无可比数据') + '</em>') + '</div>' +
+        '<div class="xwb-live-val"><b class="xwb-live-num' + liveTickCls + '" data-live-total="' + Math.round(live.total) + '">' + C.count(live.total, lang()) + '</b>' + (Number.isFinite(live.changePct) ? delta(live.changePct) : '<em class="xwb-live-nocmp">' + t('暂无可比数据') + '</em>') + '</div>' +
         (verifiedOk && live.estVerified != null ? '<span class="xwb-live-sub" data-xwb-tip="live-verified">' +
           '<span class="xwb-tip-src" hidden>' + renderLiveVerifiedTip(live) + '</span>' + IC.verified +
           '<span>' + t('约 ') + C.count(live.estVerified, lang()) + '<span class="xwb-live-sub-pct">(' + Math.round((live.share || 0) * 100) + '%)</span></span></span>' : '') +
@@ -2832,7 +2883,7 @@
   }
   // 引擎徽章：图标+文字（Grok 引擎用 Grok 分身图，自定义用齿轮分身图）
   function engineBadgeHtml() {
-    const isGrok = /grok|x\.ai/i.test(String((settings && (settings.aiModel || settings.aiBase)) || ''));
+    const isGrok = /grok|x\.ai/i.test(String((aiCfg && (aiCfg.model || aiCfg.base)) || ''));
     const mascot = Sprite.ENGINE_MASCOT_SVGS ? (isGrok ? Sprite.ENGINE_MASCOT_SVGS.grok : Sprite.ENGINE_MASCOT_SVGS.custom) : '';
     return '<span class="xwb-formula-badge">' + (mascot ? '<span class="xwb-engine-ico" aria-hidden="true">' + mascot + '</span>' : ic('sparkle')) +
       (isGrok ? 'Grok' : 'AI') + '</span>';
@@ -2911,14 +2962,14 @@
     }
     const maxViews = r.items.reduce((m, x) => Math.max(m, C.num(x.views)), 0);
     const replyRow = (r.replyShare != null && r.replyShare >= 0.15
-      ? '<div class="xwb-hitreply"><span>' + t('最近') + ' ' + hitDays + ' ' + t('天') + ' ' +
+      ? '<div class="xwb-hitreply" data-days="' + hitDays + '"><span>' + t('最近') + ' ' + hitDays + ' ' + t('天') + ' ' +
         Math.round(r.replyShare * 100) + '% ' + t('的曝光来自回复，回复不计入奖励。') + '</span></div>' : '');
     const list = (r.items.length
       ? '<div class="xwb-hitlist">' + r.items.map((x, i) => {
           const pct = maxViews > 0 ? Math.max(4, Math.round(C.num(x.views) / maxViews * 100)) : 0;
           const media = x.hasVideo ? ' · ' + t('视频') : ((x.hasImage || x.thumb) ? ' · ' + t('图') : '');
           return '<div class="xwb-hitrow"><b class="xwb-hitrank r' + Math.min(i + 1, 4) + '">' + (i + 1) + '</b>' +
-          '<div class="xwb-hitmain"><a class="xwb-hittext" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(C.truncateText(x.text, 40)) + '</a>' +
+          '<div class="xwb-hitmain"><a class="xwb-hittext" href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener">' + esc(C.truncateText(x.text, 40)) + '</a>' +
           '<div class="xwb-hitmeta"><span class="xwb-hitbar"><i class="' + (i === 0 ? 'top' : '') + '" style="width:' + pct + '%"></i></span>' +
           '<b>' + C.count(x.views, lang()) + '</b>' +
           '<span>' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%' +
@@ -3053,54 +3104,29 @@
         '<div class="xwb-tip-tn">' + esc(t('暂无该期完整曝光数据；在「分析」页选 3 个月同步后即可反推每曝光单价')) + '</div>';
     }
     const unitStr = tipUnitMoney(st.perViewV);
-    const perDollar = Number.isFinite(st.viewsPerDollarV) && st.viewsPerDollarV >= 1 ? Math.round(st.viewsPerDollarV) : null;
-    const perDollarInline = perDollar ? t('，约 ') + perDollar + t(' 次 ≈ $1') : '';
-    const perDollarTail = perDollar ? t('（约 ') + perDollar + t(' 次 ≈ $1）') : '';
-    const rpmVal = st.partial ? t('约 ') + tipMoney(st.rpmV) : tipMoney(st.rpmV);
-    const per1M = Number.isFinite(st.per1MTotal) ? tipMoney(st.per1MTotal, st.per1MTotal >= 100 ? 0 : 2) : null;
-    const per1MVal = per1M ? (st.partial ? t('约 ') + per1M : per1M) : null;
+    const exact = (v) => Number.isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
+    const coin = '<svg class="xwb-est-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f7b731"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#d9930d" stroke-width="1.6"/><path d="M12 6.4v11.2M14.6 8.6c-.7-1-1.6-1.4-2.6-1.4-1.5 0-2.7.9-2.7 2.1 0 2.9 5.4 1.5 5.4 4 0 1.2-1.2 2.1-2.7 2.1-1.1 0-2.1-.5-2.7-1.5" fill="none" stroke="#8a5a00" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    const head = '<div class="xwb-est-head"><div class="xwb-est-amt">' + tipMoney(p.amount, 0) +
+      ' <span class="xwb-est-meta">' + esc(day) + ' ' + t('已发放') + '</span></div>' +
+      '<span class="xwb-est-mascot" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || '') + coin + '</span></div>' +
+      '<div class="xwb-est-range">' + tipMoney(p.amount, 2) + (win ? ' · ' + esc(win) : '') + '</div>';
+    const per1M = Number.isFinite(st.per1MTotal) ? tipMoney(st.per1MTotal, st.per1MTotal >= 100 ? 0 : 2) : '—';
     const note = st.partial
-      ? t('目前仅同步到其中 ') + st.covered + t(' 天曝光，单价按日均推算整期（折合每次蓝V曝光约 ') + unitStr + perDollarInline + t('）。在「分析」页选 3 个月可补齐完整数据。')
-      : t('折合每次蓝V曝光约 ') + unitStr + perDollarTail + t('；X 未公开实际单价，此为参考值');
-    const rows = [
-      [t('金额'), tipMoney(p.amount), true],
-      [t('对应曝光期'), win],
-      [t('蓝V曝光'), cnt(st.rawImpV)],
-      per1M && [t('总曝光'), cnt(st.rawImp)],
-      [t('每千次蓝V曝光'), rpmVal, true],
-      per1MVal && [t('每百万总曝光'), per1MVal]
-    ].filter(Boolean);
-    return '<div class="xwb-tip-tt">' + TIP_WALLET + day + ' ' + t('已发放') + '</div>' +
-      rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
+      ? t('目前仅同步到其中 ') + st.covered + t(' 天曝光，单价按日均推算整期（折合每次蓝V曝光约 ') + unitStr + t('）。在「分析」页选 3 个月可补齐完整数据。')
+      : t('来源 X 收益页的发放记录和 X 数据分析的曝光量，折合每次蓝V曝光约 ') + unitStr + t('，仅供参考。');
+    return head +
+      '<div class="xwb-calc-f">' + t('用实发金额反推曝光单价') + '</div>' +
+      '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>1</em><span>' + t('每千次蓝V曝光') +
+      '<small>' + esc(tipMoney(p.amount, 2) + ' ÷ ' + exact(st.rawImpV) + ' × 1,000') + '</small></span><b>' + esc(st.partial ? t('约 ') + tipMoney(st.rpmV) : tipMoney(st.rpmV)) + '</b></div></div>' +
+      '<div class="xwb-calc-s"><div class="xwb-calc-t"><em>2</em><span>' + t('每百万总曝光') +
+      '<small>' + esc(tipMoney(p.amount, 2) + ' ÷ ' + exact(st.rawImp) + ' × 1,000,000') + '</small></span><b>' + esc(st.partial ? t('约 ') + per1M : per1M) + '</b></div></div>' +
       '<div class="xwb-tip-tn">' + esc(note) + '</div>';
   }
 
   /** 预估柱悬浮明细（自写悬浮明细.tip） */
   function renderNextPayoutTip() {
-    const cyc = cycle || {};
-    const cnt = (v) => Number.isFinite(v) ? C.count(v, lang()) : '—';
-    const exactCount = (v) => Number.isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
-    const est = cyc.est || {};
-    const hasEarned = Number.isFinite(cyc.soFar);
-    const from = cyc.from ? String(cyc.from).slice(5).replace(/-/g, '.') : '';
-    const to = cyc.toDisplay ? String(cyc.toDisplay).slice(5).replace(/-/g, '.') : '';
-    const rows = [
-      [hasEarned ? t('整期预估') : t('预估'), '~' + tipMoney(est.mid, 0), true],
-      hasEarned && [t('当前估算'), '~' + tipMoney(cyc.soFar, 0), true],
-      [t('区间'), Number.isFinite(est.lo) && Number.isFinite(est.hi) ? tipMoney(est.lo, 0) + ' ～ ' + tipMoney(est.hi, 0) : '—'],
-      from && [t('对应曝光期'), from + (to && to !== from ? ' ～ ' + to : '')],
-      [t('本期蓝V曝光'), cnt(cyc.impV)],
-      Number.isFinite(cyc.projectedImpV) && [t('预计整期曝光'), exactCount(cyc.projectedImpV)],
-      Number.isFinite(cyc.rateMid) && [t('每千次单价'), '$' + Number(cyc.rateMid).toFixed(4)],
-      Number.isFinite(cyc.projectedImpV) && Number.isFinite(cyc.rateMid) &&
-        [t('计算公式'), exactCount(cyc.projectedImpV) + ' × $' + Number(cyc.rateMid).toFixed(4) + ' ÷ 1000'],
-      Array.isArray(cyc.samples) && cyc.samples.length &&
-        [t('单价来源'), t('近') + cyc.samples.length + t('期发放金额 ÷ 对应蓝V曝光反推')]
-    ].filter(Boolean);
-    const payDay = cyc.payDate ? String(cyc.payDate).slice(5).replace(/-/g, '.') : '';
-    return '<div class="xwb-tip-tt">' + TIP_CAL + (payDay ? payDay + ' ' : '') + t('下次发放 · 预估') + '</div>' +
-      rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
-      '<div class="xwb-tip-tn">' + esc(t('按本期目前日均曝光推算整期，估算仅供参考。')) + '</div>';
+    // 预估柱悬浮与整期预估问号同文案（图一）：金额头+预估区间+公式+两步算式+来源
+    return renderEstInfo();
   }
 
   /** 本期曝光卡悬浮明细（自写悬浮明细） */
@@ -3126,9 +3152,9 @@
         : fmtDayStr(cyc.recentExtraTo || cyc.recentExtraFrom))
       : '';
     const rows = [
-      [t('总曝光'), cnt(totalViews), true],
+      [ic('me') + t('总曝光'), cnt(totalViews), true],
       unsplit != null ? [t('其中最近未分认证'), cnt(unsplit) + (unsplitDate && unsplitDate !== '—' ? ' (' + unsplitDate + ')' : '')] : null,
-      [t('蓝V曝光'), cnt(verifiedViews), true],
+      ['<span class="xwb-expo-vlabel">' + IC.verified + t('蓝V曝光') + '</span>', cnt(verifiedViews), true],
       [from ? t('本期计曝光区间') : null, from && cutoff ? from + ' ～ ' + cutoff + t('（周二截止）') : null],
       [dataTo ? t('已统计到') : null, dataTo],
       share != null ? [t('同期蓝V占比'), share + '%'] : null,
@@ -3137,7 +3163,7 @@
       [t('行业均值'), t('约 ') + avg + '%']
     ].filter((r) => r && r[0] && r[1] != null);
     return '<div class="xwb-tip-tt">' + t('本期曝光 · 计入 ') + payDate + ' ' + t('发放') + '</div>' +
-      rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
+      rows.map((r) => '<div class="xwb-tip-tr"><span class="xwb-tip-lab">' + (String(r[0]).includes('<') ? r[0] : esc(r[0])) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
       '<div class="xwb-tip-tn">' + esc(t('蓝V曝光即认证用户带来的曝光，与收益直接相关。行业均值为第三方与创作者的常见估计，X 未公布官方数据。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新')) + '</div>';
   }
 
@@ -3234,7 +3260,7 @@
     const ar = visibleRect(anchor);
     // 锚点对齐原版：面板旁精灵处。精灵行可见就对齐精灵，
     // 否则对齐数据行，再否则面板顶部区（气泡贴面板上沿、精灵探头在气泡上方）。
-    const sr = visibleRect(root.querySelector('.xwb-sprite-wrap'));
+    const sr = visibleRect(root.querySelector('.xwb-sprite-inline')) || visibleRect(root.querySelector('.xwb-sprite-wrap')); // 贴面板旁精灵本体处
     const y = sr ? (sr.top + sr.bottom) / 2
       : ar ? (ar.top + ar.bottom) / 2
       : pr.top + 96;
@@ -3499,7 +3525,7 @@
     if (celebrateSeen[String(account.handle).toLowerCase()]) return '';
     const items = ['收益与整期预估', '蓝V占比与行业均值对比', '今日实时与近7天明细', '热点借势写', '对标账号学习', '小精灵帮我写稿'];
     const ava = account.avatar
-      ? '<img class="xwb-cele-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(account.avatar) + '" alt="">'
+      ? '<img class="xwb-cele-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(account.avatar)) + '" alt="">'
       : '<span class="xwb-cele-ava fb">' + esc(C.firstGrapheme(account.name || account.handle || '?')) + '</span>';
     return '<div class="xwb-cele" role="dialog" aria-modal="false" aria-label="' + esc(t('恭喜成为蓝V大神')) + '">' +
       ava + '<b>' + t('恭喜成为蓝V大神') + ' 🎉</b>' +
@@ -3868,13 +3894,13 @@
     hotPeekCur = x;
     const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
     const body = useTr ? x.translatedText : x.text;
-    const ava = x.avatar ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.avatar) + '" alt="">' : '<span>' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
+    const ava = x.avatar && C.safeHttpsUrl(x.avatar) ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span>' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
     const low = settings.aiSpritePeekFreq === 'low';
     const dur = Math.round(C.num(x.videoDur));
     const durText = dur > 0 ? String(Math.floor(dur / 60)).padStart(2, '0') + ':' + String(dur % 60).padStart(2, '0') : '';
     const media = x.thumb
-      ? '<a class="xwb-hotpeek-media" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' +
-        '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(String(x.thumb).replace(/name=[a-z0-9]+/i, 'name=medium')) + '" alt="">' +
+      ? '<a class="xwb-hotpeek-media" href=\"' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer">' +
+        '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(String(C.safeHttpsUrl(x.thumb)).replace(/name=[a-z0-9]+/i, 'name=medium')) + '" alt="">' +
         (x.hasVideo ? '<i class="xwb-hotpeek-play" aria-hidden="true">' + ic('play') + '</i>' : '') +
         (x.hasVideo && durText ? '<em class="xwb-hotpeek-dur">' + durText + '</em>' : '') + '</a>'
       : '';
@@ -3891,7 +3917,7 @@
       '<div class="xwb-hotpeek-src"><div class="xwb-hotpeek-who">' + ava +
       '<span class="xwb-hotpeek-id"><span class="xwb-hotpeek-name">' + esc(x.authorName || ('@' + x.authorHandle)) + '</span>' +
       '<span class="xwb-hotpeek-meta">@' + esc(x.authorHandle) + ' · ' + esc(C.ago(x.createdAt, Date.now(), lang())) + '</span></span>' +
-      '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t('原帖')) + ' ↗</a></div>' +
+      '<a href=\"' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(t('原帖')) + ' ↗</a></div>' +
       '<p>' + esc(body) + (useTr ? ' <i class="xwb-tag">' + esc(t('已译')) + '</i>' : '') + '</p>' +
       (String(body || '').length > 90 ? '<button type="button" class="xwb-hotpeek-expand" data-peek="expand">' + esc(t('展开')) + '</button>' : '') +
       media + '</div>' +
@@ -3935,11 +3961,11 @@
   // 写前合并：小精灵/其他页签刚存的条目不在本地快照里，整包写会冲掉。
   // 合并规则：本地条目为准；盘上多出且不在上次快照里的（外部新增）保留；
   // 快照里有、本地已删的尊重删除不复活。
-  function persistStudio() {
+  function persistStudio(cb) {
     const local = studioLib;
     try {
       chrome.storage.local.get([STUDIO_KEY], (r) => {
-        if (chrome.runtime && chrome.runtime.lastError) { showFlash(t('保存失败，请重试')); return; }
+        if (chrome.runtime && chrome.runtime.lastError) { showFlash(t('保存失败，请重试')); if (cb) cb(false); return; }
         const disk = C.normalizeLibrary(r && r[STUDIO_KEY]);
         const merged = C.normalizeLibrary(local);
         let added = 0;
@@ -3955,12 +3981,13 @@
         });
         studioLib = merged;
         chrome.storage.local.set({ [STUDIO_KEY]: merged }, () => {
-          if (chrome.runtime && chrome.runtime.lastError) { showFlash(t('保存失败，请重试')); return; }
+          if (chrome.runtime && chrome.runtime.lastError) { showFlash(t('保存失败，请重试')); if (cb) cb(false); return; }
           studioSnapIds = studioIdSets(merged);
           if (added) render();
+          if (cb) cb(true);
         });
       });
-    } catch (e) {}
+    } catch (e) { showFlash(t('保存失败，请重试')); if (cb) cb(false); }
   }
   function persistAsk() { try { chrome.storage.local.set({ [ASK_KEY]: askHistory.slice(0, 10) }); } catch (e) {} }
   function toggleHotTopic(id) {
@@ -4024,7 +4051,7 @@
     if (allOn) { // 整包已装配：点击卸下整包
       studioLib.skills = studioLib.skills.filter((x) => bundle.indexOf(x) < 0);
       skillPreview = null;
-      persistStudio(); showFlash(t('已卸下文章创作技能')); render(); return;
+      persistStudio((ok) => { if (ok) showFlash(t('已卸下文章创作技能')); }); render(); return;
     }
     openSkillPreview('bundle', t('X 文章创作技能'), bundle);
   }
@@ -4045,7 +4072,7 @@
       tone: (($('xwbProfTone') || {}).value || '').trim().slice(0, 120),
       method: (($('xwbProfMethod') || {}).value || '').trim().slice(0, 200)
     };
-    persistStudio(); showFlash(t('分身设定已保存')); render();
+    persistStudio((ok) => { if (ok) showFlash(t('分身设定已保存')); }); render();
   }
   function runArticle() {
     const topic = (($('xwbArticleTopic') || {}).value || '').trim();
@@ -4070,10 +4097,15 @@
   function savePersonaPreset(val) {
     try {
       chrome.storage.local.get('xam_ai_sprite_state_v1', (r) => {
+        const getErr = chrome.runtime && chrome.runtime.lastError;
+        if (getErr) { showFlash(t('保存失败，请重试')); return; } // 读失败禁止整包写回
         const st = Object.assign({}, (r && r.xam_ai_sprite_state_v1) || {}, { persona: val });
-        chrome.storage.local.set({ xam_ai_sprite_state_v1: st }, () => showFlash(t('已保存为默认写法')));
+        chrome.storage.local.set({ xam_ai_sprite_state_v1: st }, () => {
+          const setErr = chrome.runtime && chrome.runtime.lastError;
+          showFlash(setErr ? t('保存失败，请重试') : t('已保存为默认写法'));
+        });
       });
-    } catch (e) {}
+    } catch (e) { showFlash(t('保存失败，请重试')); }
   }
   function copyInsight(v) {
     const at = String(v).lastIndexOf(':');
@@ -4145,7 +4177,7 @@
     if (!compareOut || !compareOut[which]) return;
     if (!studioLib) studioLib = C.normalizeLibrary(null);
     const r = C.libraryAdd(studioLib, 'draft', { title: compareOut[which].slice(0, 60), text: compareOut[which], source: 'compare-' + which }, Date.now());
-    studioLib = r.lib; persistStudio(); showFlash(t('文章已存入草稿箱')); render();
+    studioLib = r.lib; persistStudio((ok) => { if (ok) showFlash(t('文章已存入草稿箱')); }); render();
   }
   function runContrast() {
     const pair = C.pickContrastPair(myPosts);
@@ -4163,7 +4195,7 @@
     const name = (($('xwbPersonaName') || {}).value || '').trim();
     if (!name) { showFlash(t('先给分身起个名字')); return; }
     const r = C.saveNamedPersona(studioLib, name, personaLookSel, studioLib ? studioLib.profile : null);
-    studioLib = r.lib; persistStudio(); showFlash(t('命名分身已保存')); render();
+    studioLib = r.lib; persistStudio((ok) => { if (ok) showFlash(t('命名分身已保存')); }); render();
   }
   function applyNamedPersona(name) {
     const per = studioLib && studioLib.personas.find((x) => x.name === name);
@@ -4175,13 +4207,13 @@
     const inp = $('xwbLinkUrl'); const url = inp ? inp.value.trim() : '';
     const r = C.linkPublished(studioLib, studioKind, id, url);
     if (!r.ok) { showFlash(t(r.error === 'already-linked' ? '这条帖子已关联过' : '请粘贴已发布帖子的链接')); return; }
-    studioLib = r.lib; persistStudio(); showFlash(t('已关联发帖')); render();
+    studioLib = r.lib; persistStudio((ok) => { if (ok) showFlash(t('已关联发帖')); }); render();
   }
   function recordAdoptionUi(id) {
     const it = (studioLib && studioLib[studioKind] || []).find((x) => x.id === id);
     if (!it) return;
     const r = C.recordAdoption(studioLib, { text: it.text || it.title, voiceHandle: it.voiceHandle || '', mediaKind: it.mediaKind || '', linkedUrl: it.linkedUrl || '' }, Date.now());
-    studioLib = r.lib; persistStudio(); showFlash(t('已记录采纳，曝光回流后统计')); render();
+    studioLib = r.lib; persistStudio((ok) => { if (ok) showFlash(t('已记录采纳，曝光回流后统计')); }); render();
   }
   function renderStudio() {
     if (!studioLib) studioLib = C.normalizeLibrary(null);
@@ -4231,7 +4263,7 @@
         .map(([v, lb]) => '<span><b>' + C.count(v, lang()) + '</b> ' + esc(lb) + '</span>').join('');
       const thumb = it.thumb && C.safeHttpsUrl(it.thumb)
         ? '<a class="xwb-topic-media" href="' + esc(C.safeHttpsUrl(it.url) || C.safeHttpsUrl(it.thumb)) + '" target="_blank" rel="noopener noreferrer">' +
-          '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(thumbUrl(it.thumb)) + '" alt="">' +
+          '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(thumbUrl(C.safeHttpsUrl(it.thumb))) + '" alt="">' +
           (it.hasVideo ? '<em class="xwb-media-badge">' + t('视频') + '</em>' : (it.mediaCount > 1 ? '<em class="xwb-media-badge">' + it.mediaCount + '</em>' : '')) + '</a>'
         : '';
       const when = it.postedAt ? C.ago(it.postedAt, Date.now(), lang()) : C.ago(it.at, Date.now(), lang());
@@ -4354,12 +4386,12 @@
       const title = x.translatedText && x.text && x.translatedText !== x.text ? shown + '\n' + x.text : shown;
       const vel = C.num(x.peakVelocity || x.velocity);
       return '<div class="xwb-reading-src"><span class="xwb-reading-src-main">' +
-        '<span class="xwb-reading-src-meta">' + (x.avatar ? '<img class="xwb-reading-src-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.avatar) + '" alt="">' : '') +
+        '<span class="xwb-reading-src-meta">' + (x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-reading-src-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '') +
         '<b>@' + esc(x.authorHandle || '') + '</b>' +
         (vel > 0 ? '<em class="xwb-velocity xwb-vel-' + (vel >= 10000 ? 'hot' : vel >= 1000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(vel) + '<span>' + C.velocityText(vel) + '</span></em>' : '') +
         (x.hasVideo ? '<span class="xwb-reading-src-media">' + ic('play') + t('视频') + '</span>' : (x.thumb || x.mediaCount ? '<span class="xwb-reading-src-media">' + ic('grid') + t('图') + '</span>' : '')) +
         '</span>' +
-        '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(title) + '">' + esc(shown) + '</a></span>' +
+        '<a href=\"' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer" title="' + esc(title) + '">' + esc(shown) + '</a></span>' +
         '<button type="button" class="xwb-chip-xs pri" data-act="draft" data-v="' + esc(x.id) + '">' + ic('sparkle') + t('借势写') + '</button></div>';
     }).join('') : '';
     const heading = ready
@@ -4449,10 +4481,10 @@
     const myAvg = myPosts.length ? myPosts.reduce((a, x) => a + C.num(x.views), 0) / myPosts.length : 0;
     const topicTerms = studioLib ? studioLib.topic.flatMap((it) => String(it.title || '').split(/\s+/).filter((w) => w.length >= 2)) : [];
     const listHtml = '<div class="xwb-list">' + items.map((x, i) => {
-      const ava = x.avatar ? '<img class="xwb-pick-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.avatar) + '" alt="">' : '<span class="xwb-pick-ava fb">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
+      const ava = x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-pick-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span class="xwb-pick-ava fb">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
       const durBadge = x.hasVideo && x.videoDur ? '<em class="xwb-media-badge">' + Math.floor(Math.round(x.videoDur) / 60) + ':' + String(Math.round(x.videoDur) % 60).padStart(2, '0') + '</em>' : (x.mediaCount > 1 ? '<em class="xwb-media-badge">' + x.mediaCount + '</em>' : '');
-      const thumb = x.thumb ? '<a class="xwb-rowmedia" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + t('查看原帖') + '"><img class="xwb-rowthumb" src="' + esc(thumbUrl(x.thumb)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (x.hasVideo ? '<i class="xwb-play">' + ic('play') + '</i>' : '') + durBadge + '</a>' : '';
-      const quotedHtml = x.quoted && x.quoted.text ? '<a class="xwb-quoted" href="' + esc(x.quoted.id && x.quoted.handle ? 'https://x.com/' + x.quoted.handle + '/status/' + x.quoted.id : x.url) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x.quoted.name || ('@' + x.quoted.handle)) + '</b><span>@' + esc(x.quoted.handle) + '</span><p>' + esc(x.quoted.text) + '</p></a>' : '';
+      const thumb = x.thumb && C.safeHttpsUrl(x.thumb) ? '<a class="xwb-rowmedia" href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer" aria-label="' + t('查看原帖') + '"><img class="xwb-rowthumb" src="' + esc(thumbUrl(C.safeHttpsUrl(x.thumb))) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (x.hasVideo ? '<i class="xwb-play">' + ic('play') + '</i>' : '') + durBadge + '</a>' : '';
+      const quotedHtml = x.quoted && x.quoted.text ? '<a class="xwb-quoted" href="' + esc(C.safeHttpsUrl(x.quoted.id && /^[A-Za-z0-9_]{1,15}$/.test(x.quoted.handle || '') && /^\d+$/.test(String(x.quoted.id)) ? 'https://x.com/' + x.quoted.handle + '/status/' + x.quoted.id : x.url) || '#') + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x.quoted.name || ('@' + x.quoted.handle)) + '</b><span>@' + esc(x.quoted.handle) + '</span><p>' + esc(x.quoted.text) + '</p></a>' : '';
       const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
       const why = C.radarWhy(x, { topicTerms, myAvgViews: myAvg });
       const whyIcon = { topic: ic('bench'), learn: ic('interest'), result: ic('me'), hot: ic('hot') }[why.kind];
@@ -4467,16 +4499,16 @@
         '<b>' + esc(x.authorName || ('@' + x.authorHandle)) + '</b><span class="xwb-pick-handle">@' + esc(x.authorHandle) + '</span></span>' + badge + '</div>' +
         '<div class="xwb-pick-split"><div class="xwb-pick-txt"><span title="' + esc(useTr && x.text && x.translatedText !== x.text ? x.translatedText + '\n' + x.text : (x.text || '')) + '">' + esc(useTr ? x.translatedText : x.text) + '</span>' +
         '' +
-        quotedHtml + '<a class="xwb-post-original" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a></div>' + thumb + '</div>' +
+        quotedHtml + '<a class="xwb-post-original" href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a></div>' + thumb + '</div>' +
         '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.velocityText(x.velocity) + '</span></em>' +
         '<span>· ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span>' +
         '<time title="' + esc(new Date(x.createdAt).toLocaleString(lang() === 'zh' ? 'zh-CN' : lang())) + '">' + C.ago(x.createdAt, Date.now(), lang()) + '</time></div>' +
         '<footer class="xwb-rowfoot">' +
         '<button type="button" class="xwb-chip-xs" data-act="hot-less" data-v="' + esc(x.id) + '"' + tipAttr(t('只隐藏这一条，不影响该作者其他帖子')) + '>' + ic('less') + t('少看') + tipSrc(t('只隐藏这一条，不影响该作者其他帖子')) + '</button>' +
-        '<button type="button" class="xwb-chip-xs' + (isWatched ? ' is-watched' : '') + '" data-act="' + (isWatched ? 'bench-remove' : 'bench-add-h') + '" data-v="' + esc(x.authorHandle) + '" aria-pressed="' + isWatched + '"' + tipAttr(t(isWatched ? '移出对标' : '加入对标账号')) + '>' + ic(isWatched ? 'check' : 'bench') + t(isWatched ? '取消对标' : '对标') + tipSrc(t(isWatched ? '移出对标' : '加入对标账号')) + '</button>' +
+        '<button type="button" class="xwb-chip-xs' + (isWatched ? ' is-watched' : '') + '" data-act="' + (isWatched ? 'bench-remove' : 'bench-add-h') + '" data-v="' + esc(x.authorHandle) + '" aria-pressed="' + isWatched + '"' + tipAttr(t(isWatched ? '移出对标' : '加入对标账号')) + '>' + ic(isWatched ? 'check' : 'bench') + t(isWatched ? '取消对标' : '+ 对标') + tipSrc(t(isWatched ? '移出对标' : '加入对标账号')) + '</button>' +
         '<button type="button" class="xwb-chip-xs' + (saved ? ' is-saved' : '') + '" data-act="topic-toggle" data-v="' + esc(x.id) + '" aria-pressed="' + saved + '"' + tipAttr(t(saved ? '已加入选题库' : '加入选题')) + '>' + ic(saved ? 'check' : 'bookmark') + t(saved ? '已加入' : '加入选题') + tipSrc(t(saved ? '已加入选题库' : '加入选题')) + '</button>' +
-        '<span class="xwb-radar-write"><button type="button" class="xwb-chip-xs pri" data-act="draft" data-v="' + esc(x.id) + '">' + ic('studio') + '<span>' + t('借势写') + '</span><i aria-hidden="true"></i></button>' +
-        '<span class="xwb-radar-quote"><button type="button" class="xwb-chip-xs" data-act="hot-quote" data-v="' + esc(x.id) + '">' + ic('quote') + t('写引用贴') + '</button></span></span>' +
+        '<span class="xwb-radar-write"><button type="button" class="xwb-chip-xs pri" data-act="draft" data-v="' + esc(x.id) + '"' + tipAttr(t('借势写一条')) + '>' + ic('studio') + '<span>' + t('借势写') + '</span><i aria-hidden="true"></i>' + tipSrc(t('借势写一条')) + '</button>' +
+        '<span class="xwb-radar-quote"><button type="button" class="xwb-chip-xs" data-act="hot-quote" data-v="' + esc(x.id) + '"' + tipAttr(t('写引用贴')) + '>' + ic('quote') + t('写引用贴') + tipSrc(t('写引用贴')) + '</button></span></span>' +
         '</footer></div>';
     }).join('') + '</div>';
     hotSeenIds = new Set(items.map((x) => String(x.id)));
@@ -4550,7 +4582,7 @@
         '<span class="xwb-bmhead-acts"><button type="button" class="xwb-bmicon" data-act="bm-fetch" data-v="' + esc(b.handle) + '" title="' + t('刷新归档') + '" aria-label="' + t('刷新归档') + '">' + ic('refresh') + '</button>' +
         '<button type="button" class="xwb-bmicon" data-act="bench-remove" data-v="' + esc(b.handle) + '" title="' + t('移出') + '" aria-label="' + t('移出') + '">' + ic('trash') + '</button>' +
         '<button type="button" class="xwb-bmhead-write" data-act="bm-write" data-v="' + esc(b.handle) + '">+ ' + t('用 TA 风格写') + '</button></span></div>' +
-        '<div class="xwb-bmprofile">' + (b.avatar ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="xwb-bmava lg" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava lg fb">' + esc(String(b.name || b.handle || '?').slice(0, 1).toUpperCase()) + '</span>') + '<div class="xwb-bmprofile-t"><b>' + esc(b.name) + '</b><span>@' + esc(b.handle) + ' · ' + t('近30天已存') + ' ' + b.posts + ' ' + t('条') + (updAgo ? ' · ' + updAgo : '') + '</span>' +
+        '<div class="xwb-bmprofile">' + (b.avatar && C.safeHttpsUrl(b.avatar) ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="xwb-bmava lg" src="' + esc(C.safeHttpsUrl(b.avatar)) + '" alt="">' : '<span class="xwb-bmava lg fb">' + esc(String(b.name || b.handle || '?').slice(0, 1).toUpperCase()) + '</span>') + '<div class="xwb-bmprofile-t"><b>' + esc(b.name) + '</b><span>@' + esc(b.handle) + ' · ' + t('近30天已存') + ' ' + b.posts + ' ' + t('条') + (updAgo ? ' · ' + updAgo : '') + '</span>' +
         (b.lastError ? '<span class="xwb-bmerr">' + t('拉取失败') + ': ' + esc(b.lastError) + ' · ' + t('打开 TA 主页浏览一下会自动归档') + '</span>' : '') + '</div></div>' +
         (b.voiceWriteCount ? '<div class="xwb-bmsum">' + t('用 TA 风格写过') + ' ' + (Number(b.voiceWriteCount) || 0) + ' ' + t('次') + '</div>' : '') +
         '<div class="xwb-lookrow"><span>' + t('分身形象') + '</span>' + C.VOICE_LOOKS.map((lk) =>
@@ -4611,7 +4643,7 @@
           const known = benchmarks.find((b) => String(b.handle).toLowerCase() === c.handle.toLowerCase());
           const cand = benchState && benchState.candidates ? benchState.candidates.find((x) => String(x.handle).toLowerCase() === c.handle.toLowerCase()) : null;
           const avaSrc = (known && known.avatar) || (cand && cand.avatar) || c.avatar || '';
-          const ava = avaSrc ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(avaSrc) + '" alt="">' : '<span>' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>';
+          const ava = avaSrc && C.safeHttpsUrl(avaSrc) ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(avaSrc)) + '" alt="">' : '<span>' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>';
           const peak = (known && known.stats && known.stats.d7 ? known.stats.d7.peakViews : 0) || (known && known.peakViews) || (cand && cand.peakViews) || c.peakViews || 0;
           return '<button type="button" class="xwb-bmpreset' + (added ? ' added' : '') + '" data-act="bm-add-preset" data-v="' + esc(c.handle) + '"' + (added ? ' disabled' : '') + ' title="' + esc(c.name + ' @' + c.handle) + '">' +
             '<i>' + (added ? '✓' : '+') + '</i><span class="xwb-bmpresetava">' + ava + '</span><b>' + esc(c.name) + '</b><span class="xwb-bmpresethandle">@' + esc(c.handle) + '</span>' +
@@ -4673,7 +4705,7 @@
         '<button type="button" data-act="bm-voice-clear">' + t('切回自己') + '</button></div>' : '') +
       (list.length ? '<div class="xwb-bmlist">' + list.map((b) => {
         const initial = String((b.name || b.handle || '?')).slice(0, 1).toUpperCase();
-        const ava = b.avatar ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="xwb-bmava" src="' + esc(b.avatar) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(initial) + '</span>';
+        const ava = b.avatar && C.safeHttpsUrl(b.avatar) ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="xwb-bmava" src="' + esc(C.safeHttpsUrl(b.avatar)) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(initial) + '</span>';
         const peak = statOf(b).hasData ? statOf(b).d7.peakViews : (b.peakViews || 0);
         return '<div class="xwb-bmrow">' + ava +
           '<div class="xwb-bminfo" data-act="bench-open" data-v="' + esc(b.handle) + '" role="button" tabindex="0"><b>' + esc(b.name || b.handle) + ' <em>' + esc(b.track && b.track !== 'custom' ? trackLabel(b.track) : t('自定义')) + '</em></b>' +
@@ -4683,7 +4715,7 @@
       }).join('') + '</div>' : '<div class="xwb-empty">' + t('还没有对标账号，导入预设包或输入 @handle 添加') + '</div>') +
       ((benchState && benchState.candidates && benchState.candidates.length) ? '<div class="xwb-bmcands"><div class="xwb-bmdrawer-h"><span>' + t('刷推发现的候选博主') + '</span></div>' +
         benchState.candidates.slice(0, 6).map((c) => '<div class="xwb-bmrow">' +
-          (c.avatar ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="xwb-bmava" src="' + esc(c.avatar) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>') +
+          (c.avatar && C.safeHttpsUrl(c.avatar) ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="xwb-bmava" src="' + esc(C.safeHttpsUrl(c.avatar)) + '" alt="">' : '<span class="xwb-bmava fb">' + esc(String(c.name || c.handle).slice(0, 1).toUpperCase()) + '</span>') +
           '<div class="xwb-bminfo"><b>' + esc(c.name || c.handle) + '</b><span>@' + esc(c.handle) + ' · ' + t('峰值') + ' ' + C.count(c.peakViews || 0, lang()) + '</span></div>' +
           '<button type="button" class="xwb-bmwrite" data-act="bm-cand-add" data-v="' + esc(c.handle) + '">+ ' + t('对标') + '</button>' +
           '<button type="button" data-act="bm-cand-dismiss" data-v="' + esc(c.handle) + '">' + t('忽略') + '</button></div>').join('') + '</div>' : '') +
@@ -4703,14 +4735,26 @@
     return tipEl;
   }
 
+  // 统一黑气泡规格（三套实现一致）：优先上方、gap10/pad8、箭头10x10偏移-4、
+  // 显示延迟160/隐藏120（聚焦立即）、窄12px/1.45圆角8、富卡12px/1.5圆角12黑底。
+  const TIP_SPEC = { showDelay: 160, hideDelay: 120, gap: 10, pad: 8 };
+  let tipShowTimer = null, tipHideTimer = null, tipPending = null;
   function hideTip() {
+    clearTimeout(tipShowTimer); clearTimeout(tipHideTimer); tipShowTimer = tipHideTimer = null; tipPending = null;
     tipFor = null;
     if (tipEl) tipEl.classList.remove('show');
   }
 
   function onTipOver(ev) {
     const host = ev.target && ev.target.closest ? ev.target.closest('[data-xwb-tip]') : null;
-    if (!host || host === tipFor) return;
+    if (!host) { clearTimeout(tipShowTimer); tipShowTimer = null; tipPending = null; return; }
+    if (host === tipFor) { clearTimeout(tipHideTimer); tipHideTimer = null; return; }
+    if (ev.type === 'mouseover' && host !== tipPending) {
+      clearTimeout(tipShowTimer); tipPending = host;
+      tipShowTimer = setTimeout(() => { tipShowTimer = null; tipPending = null; onTipOver({ type: 'focusin', target: host }); }, TIP_SPEC.showDelay);
+      return;
+    }
+    clearTimeout(tipShowTimer); clearTimeout(tipHideTimer); tipShowTimer = tipHideTimer = null; tipPending = null;
     const src = host.querySelector(':scope > .xwb-tip-src');
     if (!src) return;
     tipFor = host;
@@ -4724,7 +4768,7 @@
     layer.classList.add('show');
     const r = host.getBoundingClientRect();
     const w = layer.offsetWidth, h = layer.offsetHeight;
-    const gap = 10, pad = 8;
+    const gap = TIP_SPEC.gap, pad = TIP_SPEC.pad;
     const left = Math.max(pad, Math.min(window.innerWidth - w - pad, r.left + r.width / 2 - w / 2));
     const above = (r.top - h - gap) >= pad || (r.top - h - gap) > (window.innerHeight - r.bottom - h - gap);
     const top = Math.max(pad, Math.min(window.innerHeight - h - pad, above ? r.top - h - gap : r.bottom + gap));
@@ -4736,9 +4780,17 @@
   }
 
   function onTipOut(ev) {
-    if (!tipFor) return;
     const to = ev.relatedTarget;
+    if (tipPending && !(to && tipPending.contains && tipPending.contains(to))) {
+      clearTimeout(tipShowTimer); tipShowTimer = null; tipPending = null;
+    }
+    if (!tipFor) return;
     if (to && tipFor.contains && tipFor.contains(to)) return;
+    if (ev.type === 'mouseout') {
+      clearTimeout(tipHideTimer);
+      tipHideTimer = setTimeout(hideTip, TIP_SPEC.hideDelay);
+      return;
+    }
     hideTip();
   }
 

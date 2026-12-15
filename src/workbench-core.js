@@ -279,7 +279,9 @@
     const known = rows.filter((r) => typeof r.views === 'number' && r.views > 0);
     const pool = sortBy === 'eng' ? known.filter((r) => num(r.views) >= 1000) : known;
     pool.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
-    // 回复曝光占比：同期本人全部帖（不分短帖/文章）里回复帖浏览占总浏览。
+    // 回复曝光占比：分子=窗口内本人回复帖曝光，分母=同期本人全部帖曝光
+    // （短帖+文章+回复，不含转推；窗口随近7/30天切换，cutoff=now-days）。
+    // 显示阈值 >=15% 为本项目既定口径，无法核实原版阈值，诚实保留不冒充对齐。
     // 同 id 去重（归档与实时池合并时同一帖可能出现两次，重复计会扭曲占比）；
     // 窗口上界与爆款池一致（未来帖不计）；kind 归一小写；负浏览按 0。
     let replyViews = 0, totalViews = 0;
@@ -329,7 +331,7 @@
       formulaStats,
       peakHour: peakHour != null ? num(peakHour) : null,
       peakCount: peakHour != null ? peaks[peakHour] : 0,
-      replyShare,
+      replyShare, replyViews, totalViews, replyDays: days,
     };
   }
 
@@ -1617,7 +1619,7 @@
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
-    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'
+    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1'
   ];
   function normHandle(h) { return typeof h === 'string' ? clean(h).replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '') : ''; }
   // active=上次记录的账号, detected=当前页面账号, values=当前这批键的值, vault=保险库对象

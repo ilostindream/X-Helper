@@ -457,8 +457,8 @@
   function startScan(opts) {
     // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
     // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
-    if (scanning && Date.now() - scanStartedAt < 90000) { setStatus(t('检测进行中…')); return; }
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」开关')); return; }
+    if (scanning && Date.now() - scanStartedAt < 90000) { setStatus(t('检测进行中…')); return { ok: false, busy: true, error: t('检测进行中…') }; }
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」开关')); return { ok: false, error: t('请先在设置页开启「关系梳理」开关') }; }
     deepOpts = (opts && typeof opts === 'object') ? opts : null;
     // v1.9.89：温和模式开关随本轮检测走，改节奏不改范围
     gentleOn = !!(deepOpts && deepOpts.gentle);
@@ -472,6 +472,7 @@
       : (wantDeep ? t('准备检测（读完列表后会补查发推时间与回复往来，稍慢）…') : t('准备检测…')) +
         (gentleOn ? t('（温和模式：放慢请求节奏）') : ''));
     post({ type: 'scan', selfHandle: selfHandle(), deep: wantDeep, onlyFollowers: onlyFan, gentle: gentleOn });
+    return { ok: true, started: true };
   }
   // v1.9.75：原来这里是 if (!scanning) return —— 一旦 storage 里残留 scanning=true
   // 而内存中并不在扫（扩展重载 / 页面未刷新 / 上次卡死），点「停止」会静默返回、
@@ -481,7 +482,8 @@
     scanStop = true;
     scanning = false;
     post({ type: 'stopScan' });
-    return setStatus(t('已停止检测（可重新开始）'));
+    setStatus(t('已停止检测（可重新开始）'));
+    return { ok: true, stopped: true };
   }
 
   /* ============ 批量取关（写操作，确认在设置页完成） ============ */
@@ -511,14 +513,16 @@
     return a;
   }
   async function runBulk(ids) {
-    if (bulking) return;
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return; }
+    if (bulking) return { ok: false, busy: true, error: t('取关中…') };
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return { ok: false, error: t('请先在设置页开启「关系梳理」') }; }
     if (!ST) await loadState();
     const list = shuffleIds((ids || []).filter((id) => ST.following[id] || ST.followers[id]));
-    if (!list.length) { setStatus(t('请先勾选要取关的账号')); return; }
+    if (!list.length) { setStatus(t('请先勾选要取关的账号')); return { ok: false, error: t('请先勾选要取关的账号') }; }
     let claimRid = '';
-    if (window.XAM && window.XAM.claim) { const cok = await new Promise((r) => window.XAM.claim('bulk-unfollow', 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!cok) { setStatus(t('另一页签正在批量取关，请稍候再试')); return; } }
+    if (window.XAM && window.XAM.claim) { const cok = await new Promise((r) => window.XAM.claim('bulk-unfollow', 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!cok) { setStatus(t('另一页签正在批量取关，请稍候再试')); return { ok: false, busy: true, error: t('另一页签正在批量取关，请稍候再试') }; } }
     bulking = true; bulkStop = false;
+    // 先回执已启动（设置页据此确认配额预扣不退），长循环后台跑，进度走运行态
+    const task = (async () => {
     let ok = 0, fail = 0, streak = 0;
     for (let i = 0; i < list.length; i++) {
       try { if (!chrome.runtime.id) { setStatus(t('扩展已更新，请刷新页面后继续')); break; } } catch (e) { break; } // 孤儿脚本停写
@@ -541,6 +545,9 @@
     bulking = false; bulkStop = false;
     if (claimRid && window.XAM && window.XAM.releaseClaim) window.XAM.releaseClaim('bulk-unfollow', claimRid);
     setStatus(t('取关结束：成功 ') + ok + t('，失败 ') + fail + t('（设置页点「刷新」更新名单）'));
+    })();
+    task.catch(() => { bulking = false; });
+    return { ok: true, started: true, count: list.length };
   }
   // v1.9.104：停止必须幂等。页面重载 / 扩展更新 / 浏览器退出后，bulking 这个内存变量
   // 已经随页面消失，但 storage 里还留着 bulking=true 和「取关中 20/25」。
@@ -563,24 +570,27 @@
     return { ok: true, stopped: wasRunning };
   }
   async function unfollowSingle(id) {
-    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return; }
+    if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return { ok: false, error: t('请先在设置页开启「关系梳理」') }; }
     if (!ST) await loadState();
     setStatus(t('取关中…'));
     const r = await unfollowOne(id);
-    if (r.ok) { delete ST.following[id]; await saveState(); setStatus(t('已取关 @') + id); }
-    else setStatus(t('取关失败：') + (r.error || t('未知错误')));
+    if (r.ok) { delete ST.following[id]; const sv = await saveState(); setStatus(t('已取关 @') + id); return { ok: !sv || sv.ok !== false, error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined }; }
+    setStatus(t('取关失败：') + (r.error || t('未知错误')));
+    return { ok: false, error: r.error || t('未知错误') };
   }
   async function ignoreUser(id) {
     if (!ST) await loadState();
     ST.ignored[id] = 1;
-    await saveState();
+    const sv = await saveState();
+    return { ok: !sv || sv.ok !== false, error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined };
   }
   async function toggleStar(id) {
     // v1.9.129：星标为 Pro（关系梳理全量 + 筛选/星标）
-    if (!(window.XAM && window.XAM.License && window.XAM.License.isPro())) return;
+    if (!(window.XAM && window.XAM.License && window.XAM.License.isPro())) return { ok: false, error: t('暂未开通') };
     if (!ST) await loadState();
     if (ST.stars[id]) delete ST.stars[id]; else ST.stars[id] = 1;
-    await saveState();
+    const sv = await saveState();
+    return { ok: !sv || sv.ok !== false, starred: !!ST.stars[id], error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined };
   }
 
   /* ============ 设置接线（页面上不再有任何 UI） ============ */
@@ -622,18 +632,19 @@
       if (!msg || msg.type !== 'xam_mutual_cmd') return;
       const cmd = msg.cmd;
       if (['scan', 'deepPage', 'bulk', 'unfollow', 'ignore', 'star'].indexOf(cmd) >= 0 && !accountOk(msg, reply)) return true;
-      if (cmd === 'scan') startScan(msg.verify);
+      const replyResult = (p) => { Promise.resolve(p).then((r) => { if (reply) reply(r && typeof r === 'object' ? r : { ok: true }); }).catch((e) => { if (reply) reply({ ok: false, error: String((e && e.message) || e) }); }); };
+      if (cmd === 'scan') replyResult(startScan(msg.verify));
       // v1.9.83：只补查设置页当前这一页（不等整轮检测，按需看「最后更新」）
       else if (cmd === 'deepPage') {
         const started = startDeepPage(msg.items || []);
         if (reply) reply({ ok: started === true, busy: started === false && scanning === true });
       }
-      else if (cmd === 'stop') stopScan();
+      else if (cmd === 'stop') replyResult(stopScan());
       else if (cmd === 'bulk') {
         // v1.9.89：取关也吃温和模式（间隔 3.5s → 5s）。设置页每次都会带当前值，
         // 不再依赖「上一次扫描时留下的状态」。
         if (typeof msg.gentle === 'boolean') gentleOn = msg.gentle;
-        runBulk(msg.ids || []);
+        replyResult(runBulk(msg.ids || []));
       }
       else if (cmd === 'stopBulk') {
         // v1.9.104：必须回执。原来同步调用后什么都不回，设置页把 undefined 当成功，
@@ -641,15 +652,16 @@
         stopBulk().then((r) => { if (reply) reply(r); })
           .catch((e) => { if (reply) reply({ ok: false, error: String(e) }); });
       }
-      else if (cmd === 'unfollow') unfollowSingle(msg.id);
-      else if (cmd === 'ignore') ignoreUser(msg.id);
-      else if (cmd === 'star') toggleStar(msg.id);
+      else if (cmd === 'unfollow') replyResult(unfollowSingle(msg.id));
+      else if (cmd === 'ignore') replyResult(ignoreUser(msg.id));
+      else if (cmd === 'star') replyResult(toggleStar(msg.id));
       else if (cmd === 'state') loadState().then((st) => { if (reply) reply({ ok: true, data: st }); return undefined; });
       else if (cmd === 'ping') {
         if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, path: String(location.pathname || ''), handle: normAcct(selfHandle()) });
       }
       // v1.9.75：设置页用它校正僵尸状态——以页面里真实运行态为准，而不是只信 storage
       else if (cmd === 'stat') { if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, progress: lastProgress }); }
+      else if (reply) reply({ ok: false, error: t('未知指令') });
       return true;
     });
   } catch (e) {}

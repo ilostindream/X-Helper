@@ -23,7 +23,7 @@ ok('账号下拉：Pro 点徽章展开菜单，未开通直达会员页', () => 
 ok('账号下拉内容：会员档位/到期/会员中心/同步状态/清除许可，全部真实状态不编造邮箱', () => {
   assert.ok(js.includes("L3('Pro 会员', 'Pro member', 'Pro 会員')"));
   assert.ok(js.includes("L3('会员中心', 'Membership', '会員センター')"));
-  assert.ok(js.includes("L3('云端备份', 'Cloud backup', 'クラウドバックアップ')"));
+  assert.ok(js.includes("L3('立即同步', 'Sync now', '今すぐ同期')"));
   assert.ok(js.includes("data-acct=\"exit\"") && js.includes("esc(t('清除注册许可'))"));
   assert.ok(js.includes('LIC.state()') && js.includes('st.kind') && js.includes('st.exp'));
   assert.ok(!js.includes('maskedEmail') && !js.includes('proEmail'), 'no fabricated cloud account email');

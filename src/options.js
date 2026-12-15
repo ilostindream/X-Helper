@@ -1048,14 +1048,14 @@
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
-    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'
+    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1'
   ];
   const EXPORT_EXTRA_KEYS = __SK ? __SK.EXPORT_EXTRA_KEYS.slice()
     : ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
       'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
   const EXPORT_HISTORY_KEYS = __SK ? __SK.exportHistoryKeys()
     : EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
-  const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1'];
+  const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1'];
   const EXPORT_BASE_KEYS = __SK ? __SK.EXPORT_BASE_KEYS.slice() : ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
 
   function exportKeyList(includeHistory, includeUi) {
@@ -1264,7 +1264,7 @@
           // 账号域键（含本轮补齐的 8 个）顶层导入与保险库同口径归一，不再原样落盘；
           // 旧备份没有这些键时 extra 里就没有，导入不清空现有值（兼容不变）。
           else if (IMPORT_SCOPED_KEYS.indexOf(k) >= 0) extra[k] = normalizeImportScoped(k, j.extra[k], 0, { str: 200000, arr: 20000 });
-          else extra[k] = j.extra[k];
+          else extra[k] = sanitizeImportValue(j.extra[k], 0, { str: 200000, arr: 20000 }); // 非账号域键同样 sanitize，不原样落盘
         } catch (e) {}
       });
     }
@@ -1654,7 +1654,7 @@
             cmd === 'start' ? { handle: handleOf() } : {}), (r) => {
             const err = chrome.runtime.lastError; void err;
             if (err) { xTabId = null; if (cb) cb({ ok: false, error: t('X 标签页已失效，请刷新后重试') }); return; }
-            if (cb) cb(r || { ok: true });
+            if (cb) cb(r && typeof r === 'object' ? r : { ok: false, error: t('指令发送失败') }); // 无回执不算成功
           });
         } catch (e) { xTabId = null; if (cb) cb({ ok: false, error: String(e) }); }
       });
@@ -2350,7 +2350,7 @@
         mut('mutBulk').disabled = !selected.size;
       }));
       box.querySelectorAll('[data-ignore]').forEach((b) => b.addEventListener('click', () => {
-        cmd({ cmd: 'ignore', id: b.dataset.ignore }, () => setTimeout(loadAndRender, 120));
+        cmd({ cmd: 'ignore', id: b.dataset.ignore }, (r) => { if (r && r.ok === false) setStatusText(r.error || t('指令发送失败')); setTimeout(loadAndRender, 120); });
       }));
       mut('mutSelCount').textContent = t('已选 ') + selected.size + t(' 人');
       mut('mutBulk').disabled = !selected.size;
@@ -2556,19 +2556,39 @@
     mut('mutBulk').addEventListener('click', async () => {
       let ids = Array.from(selected);
       if (!ids.length) return;
-      // v1.9.129 注册许可门控：免费版批量取关 10 个/天（本地按自然日计数，发出指令即计），Pro 不限量
+      // v1.9.129 注册许可门控：免费版批量取关 10 个/天/账号（本地按自然日+账号分桶计数），Pro 不限量。
+      // 配额先扣后发：发送前预扣并落盘，指令回执失败则退回，防失败也吃额度/成功漏计。
       const QUOTA_KEY = 'xam_unfollow_quota_v1';
       const today = new Date().toDateString();
+      const quotaAcct = String((ST && ST.me) || '').trim().replace(/^@+/, '').toLowerCase() || '_unknown';
+      const quotaOf = (q) => {
+        if (!q || q.date !== today) return 0;
+        if (q.accounts && typeof q.accounts === 'object') return Number(q.accounts[quotaAcct]) || 0;
+        return Number(q.count) || 0; // 旧版全局计数迁移：保守归到当前账号
+      };
+      const quotaWrite = (delta) => new Promise((resolve) => {
+        try {
+          chrome.storage.local.get([QUOTA_KEY], (r) => {
+            if (chrome.runtime && chrome.runtime.lastError) { resolve(false); return; }
+            const q = (r && r[QUOTA_KEY]) || {};
+            const accounts = q.date === today && q.accounts && typeof q.accounts === 'object' ? Object.assign({}, q.accounts) : {};
+            if (q.date === today && !q.accounts && Number(q.count)) accounts[quotaAcct] = Number(q.count) || 0;
+            accounts[quotaAcct] = Math.max(0, (Number(accounts[quotaAcct]) || 0) + delta);
+            chrome.storage.local.set({ [QUOTA_KEY]: { date: today, accounts: accounts } },
+              () => resolve(!(chrome.runtime && chrome.runtime.lastError)));
+          });
+        } catch (e) { resolve(false); }
+      });
       let quotaUsed = 0;
       if (LIC()) await LIC().ready();
       if (!licPro()) {
         quotaUsed = await new Promise((resolve) => {
           try {
             chrome.storage.local.get([QUOTA_KEY], (r) => {
-              const q = r && r[QUOTA_KEY];
-              resolve(q && q.date === today ? (Number(q.count) || 0) : 0);
+              if (chrome.runtime && chrome.runtime.lastError) { resolve(10); return; } // 读失败按额度已满 fail-closed
+              resolve(quotaOf(r && r[QUOTA_KEY]));
             });
-          } catch (e) { resolve(0); }
+          } catch (e) { resolve(10); }
         });
         const remaining = LIC() ? LIC().unfollowRemaining(false, quotaUsed) : Math.max(0, 10 - quotaUsed);
         if (remaining <= 0) {
@@ -2596,15 +2616,16 @@
         t('执行顺序会打乱（不按列表顺序挨个来，更像手动操作），取关的人就是你勾选的这些。\n') +
         t('过程中可点「停止取关」，连续失败 3 次会自动停。\n') +
         t('这是会修改你关注关系的写操作。'))) return;
-      cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, (r) => {
-        if (r && r.ok === false) setStatusText(r.error || t('指令发送失败'));
-        else {
+      if (!licPro()) {
+        const reserved = await quotaWrite(ids.length); // 先扣
+        if (!reserved) { setStatusText(t('保存失败，请重试')); return; }
+      }
+      cmd({ cmd: 'bulk', ids: ids, gentle: verify.gentle === true }, async (r) => {
+        if (!r || r.ok === false) {
+          if (!licPro()) await quotaWrite(-ids.length); // 失败退回预扣
+          setStatusText((r && r.error) || t('指令发送失败'));
+        } else {
           setStatusText(t('已发出取关指令…')); setTimeout(loadAndRender, 300);
-          if (!licPro()) {
-            try {
-              chrome.storage.local.set({ [QUOTA_KEY]: { date: today, count: quotaUsed + ids.length } });
-            } catch (e) {}
-          }
         }
       });
     });
@@ -3384,7 +3405,7 @@
     let state={handledIds:[],blacklist:[],stats:{reply:0,ignore:0,skip:0,block:0}};
     let queue=[];
     const status=(msg)=>{if($('rvStatus'))$('rvStatus').textContent=msg||'';};
-    function saveState(){try{chrome.storage.local.set({[KEY]:state});}catch(e){}}
+    function saveState(opts){const snap=JSON.parse(JSON.stringify(state));try{chrome.storage.local.get([KEY],(r)=>{if(chrome.runtime&&chrome.runtime.lastError){status(t('保存失败，请重试'));return;}const merged=R.mergePatrolState?R.mergePatrolState(r&&r[KEY],snap,Object.assign({blacklistAuthoritative:true},opts||{})):snap;chrome.storage.local.set({[KEY]:merged},()=>{if(chrome.runtime&&chrome.runtime.lastError)status(t('保存失败，请重试'));});});}catch(e){status(t('保存失败，请重试'));}}
     function renderState(){
       renderStats();
       if($('rvBlocklist'))$('rvBlocklist').textContent=state.blacklist.length
@@ -3488,7 +3509,7 @@
     if($('rvMuteToday'))$('rvMuteToday').addEventListener('click',()=>{
       const muted=Number(state.mutedUntil)>Date.now();
       state.mutedUntil=muted?0:(()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime();})();
-      saveState();renderState();
+      saveState({mutedAuthoritative:true});renderState();
       status(muted?t('已恢复自动巡检。'):t('今日暂不巡检已开启，次日自动恢复。'));
     });
     if($('rvBlockAdd'))$('rvBlockAdd').addEventListener('click',()=>{

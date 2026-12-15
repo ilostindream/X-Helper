@@ -19,7 +19,7 @@
   const nextMidnight = (ms) => { const d = new Date(ms); d.setHours(24, 0, 0, 0); return d.getTime(); };
 
   let selfHandle = '';
-  let settings = {};
+  let settings = {}; let aiCfg = {};
   let state = { handledIds: [], blacklist: [], stats: { reply: 0, ignore: 0, skip: 0, block: 0 }, repliedIds: [], repliedLog: [], unknownIds: [], mutedUntil: 0, lastPeekAt: 0, peekDay: '', peekCount: 0 };
   let candidates = new Map();
   let pendingIngest = []; // selfHandle 未识别前到达的被动数据先暂存，识别后回放（否则 mentionsMe 全丢）
@@ -76,7 +76,7 @@
   function loadState() {
     return new Promise((resolve) => {
       try {
-        chrome.storage.local.get([KEY, SETTINGS_KEY, 'xam_data_v1'], (r) => {
+        chrome.storage.local.get([KEY, SETTINGS_KEY, 'xam_data_v1', 'xam_ai_cfg_v1'], (r) => {
           let lastErr = null;
           try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}
           if (lastErr || !r) { resolve(false); return; } // 读失败保留内存态，禁止按空数据重置后整包覆盖
@@ -89,7 +89,7 @@
           state.unknownIds = Array.isArray(saved.unknownIds) ? Array.from(new Set(saved.unknownIds.map(String))).slice(-400) : [];
           state.stats = Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, saved.stats || {});
           replied = new Set(state.repliedIds.map(String));
-          settings = (r && r[SETTINGS_KEY]) || {};
+          settings = (r && r[SETTINGS_KEY]) || {}; aiCfg = (r && r.xam_ai_cfg_v1 && typeof r.xam_ai_cfg_v1 === 'object') ? r.xam_ai_cfg_v1 : aiCfg;
           const data = r && r.xam_data_v1;
           const nextSelf = data && data.self ? low(data.self) : '';
           if (nextSelf && nextSelf !== selfHandle) {
@@ -135,11 +135,23 @@
     state.unknownIds = state.unknownIds.slice(-400);
     saveState();
   }
-  function saveState() {
+  let saveChain = Promise.resolve();
+  function saveState(opts) {
     state.repliedIds = Array.from(replied).slice(-400);
     if (Array.isArray(state.unknownIds)) state.unknownIds = Array.from(new Set(state.unknownIds.map(String))).slice(-400);
     if (Array.isArray(state.repliedLog)) state.repliedLog = state.repliedLog.slice(-100);
-    try { chrome.storage.local.set({ [KEY]: state }); } catch (e) {}
+    const snapshot = JSON.parse(JSON.stringify(state));
+    // 写前合并：与 options/workbench 三写者竞态时并集账本，不整包覆盖对方新写入
+    saveChain = saveChain.then(() => new Promise((resolve) => {
+      try {
+        chrome.storage.local.get([KEY], (r) => {
+          if (chrome.runtime && chrome.runtime.lastError) { resolve(false); return; } // 读失败不整包写回
+          const merged = R.mergePatrolState ? R.mergePatrolState(r && r[KEY], snapshot, opts || {}) : snapshot;
+          chrome.storage.local.set({ [KEY]: merged }, () => resolve(!(chrome.runtime && chrome.runtime.lastError)));
+        });
+      } catch (e) { resolve(false); }
+    }));
+    return saveChain;
   }
 
   function onNotificationsRoute() {
@@ -658,7 +670,7 @@
 
   // 引擎标签：配置确为 Grok/xAI 才显示 X Grok，否则 AI 引擎，不冒充
   function brainLabel() {
-    return /grok|x\.ai/i.test(String((settings && (settings.aiModel || settings.aiBase)) || '')) ? 'X Grok' : t('AI 引擎');
+    return /grok|x\.ai/i.test(String((aiCfg && (aiCfg.model || aiCfg.base)) || '')) ? 'X Grok' : t('AI 引擎');
   }
   function scanCopyText(phase) {
     return phase === 'drafting'
@@ -738,10 +750,14 @@
     const o = opts || {};
     const items = currentItems || [];
     if (!items.length) { host.innerHTML = ''; return; }
-    const handles = items.slice(0, 3).map((c) => '@' + esc(c.authorHandle || c.author)).join(' · ');
+    const handles = items.slice(0, 3).map((c) => {
+      const av = String(c.authorAvatar || c.avatar || '');
+      const img = /^https:\/\//.test(av) ? '<img src="' + esc(av) + '" alt="" loading="lazy">' : '<i>' + esc(String(c.authorHandle || c.author || '?').slice(0, 1).toUpperCase()) + '</i>';
+      return '<span class="xam-rv-peek-who">' + img + '@' + esc(c.authorHandle || c.author) + '</span>';
+    }).join('');
     host.innerHTML = '<div class="xam-rv-peek-wrap"><span class="xam-rv-peek-sprite" aria-hidden="true">' + peekSpriteHtml() + '</span>' +
       '<div class="xam-rv-peek" role="dialog" aria-label="' + t('评论巡检提醒') + '">' +
-      '<div class="xam-rv-peek-hd"><b>' +
+      '<div class="xam-rv-peek-hd"><span class="xam-rv-peek-badge" aria-hidden="true">' + items.length + '</span><b>' +
       (o.error ? t('巡检到未回复评论，草稿未完成') : t('巡检到 ') + items.length + t(' 条未回复评论，已批量草拟好回复')) +
       '</b><button type="button" class="xam-rv-x" data-rv="close-peek" aria-label="' + t('关闭') + '">✕</button></div>' +
       '<div class="xam-rv-peek-sub">' + handles + (items.length > 3 ? ' …' : '') + '</div>' +
@@ -751,7 +767,7 @@
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => {
       const act = b.getAttribute('data-rv');
       if (act === 'close-peek') host.innerHTML = '';
-      else if (act === 'mute') { state.mutedUntil = nextMidnight(Date.now()); saveState(); host.innerHTML = ''; }
+      else if (act === 'mute') { state.mutedUntil = nextMidnight(Date.now()); saveState({ mutedAuthoritative: true }); host.innerHTML = ''; }
       else if (act === 'open') openModal();
     }));
   }
@@ -860,10 +876,10 @@
       if (act === 'mute-toggle') { muteMenuOpen = !muteMenuOpen; renderModal(); return; }
       if (act === 'snooze') {
         state.mutedUntil = b.getAttribute('data-v') === 'today' ? nextMidnight(Date.now()) : Date.now() + 2 * 3600000;
-        saveState(); muteMenuOpen = false; renderModal(); return;
+        saveState({ mutedAuthoritative: true }); muteMenuOpen = false; renderModal(); return;
       }
       if (act === 'auto-off') {
-        try { chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewAuto: false }) }); } catch (e) {}
+        try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewAuto: false }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewAuto: false }) }); } catch (e) {}
         muteMenuOpen = false; reviewNotice = t('已关闭自动巡检，仍可手动巡检'); renderModal(); return;
       }
       if (act === 'select-normal' || act === 'skip-all') {

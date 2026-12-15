@@ -34,7 +34,8 @@ ok(options.includes('<b>作者动态</b>') && options.includes('<b>流速热度<
 ok((options.match(/时间线情报卡/g) || []).length >= 2, '情报卡多处引用');
 ok(!options.includes('时间线徽章') && !options.includes('流速勋章'), '设置页旧名清除');
 ok(!popup.includes('流速勋章'), '弹窗旧名清除');
-ok(!manifest.description.includes('流速勋章') && manifest.description.includes('时间线情报卡'), 'manifest 描述新名');
+const appDesc = JSON.parse(read('_locales/zh_CN/messages.json')).appDesc.message;
+ok(!appDesc.includes('流速勋章') && appDesc.includes('时间线情报卡'), 'manifest 描述新名');
 
 // 原有开关 id 齐全（行为不变）
 for (const id of ['showBadge', 'badgeShowYesterday', 'badgeShowReply', 'badgeShowRt',

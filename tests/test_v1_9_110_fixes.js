@@ -21,7 +21,7 @@ const manifest = R('manifest.json'), popup = R('src/popup.js'), readme = R('READ
 
 console.log('== 版本同步（六处，含 STORE 本地包名） ==');
 t('manifest 版本 1.9.110', JSON.parse(manifest).version === CUR_VER);
-t('manifest 描述含文章导入', JSON.parse(manifest).description.includes('文章 Markdown 一键导入'));
+t('manifest 描述含文章导入', JSON.parse(R('_locales/zh_CN/messages.json')).appDesc.message.includes('文章 Markdown 一键导入'));
 t('popup 版本', popup.includes("'v" + CUR_VER + "'"));
 t('README 版本', readme.includes('**当前版本 v' + CUR_VER + '**'));
 t('README 功能总览含文章导入行', readme.includes('| 文章导入 |'));

@@ -10,5 +10,5 @@ ok(!menu.includes('生成海报') && !wb.includes('makePoster') && !wb.includes(
 ok(css.includes('.xwb-spirit-menu{position:absolute;right:58px') && css.includes('border-radius:14px') && css.includes('font-size:13px'), '菜单尺寸圆角');
 ok(css.includes('justify-content:flex-start') && css.includes('.xwb-spirit-menu svg{width:16px'), '菜单左对齐图标');
 ok(wb.includes('TIP_WALLET') && wb.includes('TIP_CAL'), '柱悬浮图标定义');
-ok((wb.match(/xwb-tip-tt">.*TIP_/g) || []).length >= 2, '柱悬浮标题带图标');
+ok(wb.includes('xwb-est-mascot') && wb.includes('renderEstInfo()'), '柱悬浮精灵金币图标');
 console.log('gapfill60 ' + n + '/' + n);

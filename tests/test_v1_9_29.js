@@ -84,7 +84,7 @@ t('collectRanked：广告剔除 + 去重 + 速度排序 + pageY 记忆', () => {
 });
 
 t('API 主通道：record() 把截获数据喂进 tweetDataStore', () => {
-  assert.ok(content.includes('tweetDataStore.set(idKey, { id: idKey, handle: h, views: it.views, ts: it.ts'));
+  assert.ok(content.includes('tweetDataStore.set(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts'));
   assert.ok(content.includes('tweetDataStore.size > 6000'), '应有容量兜底');
 });
 

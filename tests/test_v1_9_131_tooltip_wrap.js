@@ -35,7 +35,7 @@ ok(core.includes('show(n, contentOf(n))'), '事件委托走 contentOf');
 ok(core.includes("removeAttribute('data-xam-tt-note')"), 'setText 清 note');
 
 // 宽度与断行策略
-ok(core.includes('max-width:340px'), 'max-width 340px');
+ok(core.includes('max-width:min(284px'), 'max-width 284 统一');
 ok(core.includes('.xam-tt-text { white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; line-break:strict; }'),
   '纯文本断行策略');
 ok(core.includes('.xam-tt-h + .xam-tt-note { margin-top:2px; }'), '标题+脚注间距收紧');

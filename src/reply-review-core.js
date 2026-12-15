@@ -239,9 +239,47 @@
     return out;
   }
 
+  /** 巡检状态三写者（reply-review/options/workbench）写前合并，防整包竞态互相覆盖：
+   *  id 类账本取并集、统计取逐项最大值、repliedLog 按 id 合并（本地优先）、
+   *  黑名单默认并集，opts.blacklistAuthoritative 时以本地为准（编辑/清空场景）；
+   *  mutedUntil 默认取大，opts.mutedAuthoritative 时以本地为准（恢复巡检场景）。 */
+  function mergePatrolState(disk, local, opts) {
+    const o = opts || {};
+    const d = disk && typeof disk === 'object' ? disk : {};
+    const l = local && typeof local === 'object' ? local : {};
+    const out = Object.assign({}, d, l);
+    const union = (a, b, cap) => Array.from(new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).map(String))).slice(-cap);
+    out.handledIds = union(d.handledIds, l.handledIds, 400);
+    out.repliedIds = union(d.repliedIds, l.repliedIds, 400);
+    out.unknownIds = union(d.unknownIds, l.unknownIds, 400);
+    out.blacklist = o.blacklistAuthoritative
+      ? (Array.isArray(l.blacklist) ? l.blacklist.map(String).slice(-500) : [])
+      : union(d.blacklist, l.blacklist, 500);
+    const byId = new Map();
+    [].concat(Array.isArray(d.repliedLog) ? d.repliedLog : [], Array.isArray(l.repliedLog) ? l.repliedLog : [])
+      .forEach((x) => { if (x && x.id != null) byId.set(String(x.id), x); });
+    out.repliedLog = Array.from(byId.values()).slice(-100);
+    out.stats = {};
+    for (const k of ['reply', 'ignore', 'skip', 'block']) {
+      out.stats[k] = Math.max(Number(d.stats && d.stats[k]) || 0, Number(l.stats && l.stats[k]) || 0);
+    }
+    out.mutedUntil = o.mutedAuthoritative ? (Number(l.mutedUntil) || 0)
+      : Math.max(Number(d.mutedUntil) || 0, Number(l.mutedUntil) || 0);
+    out.lastPeekAt = Math.max(Number(d.lastPeekAt) || 0, Number(l.lastPeekAt) || 0);
+    const dDay = String(d.peekDay || ''), lDay = String(l.peekDay || '');
+    if (dDay && lDay && dDay !== lDay) {
+      const later = dDay > lDay ? d : l;
+      out.peekDay = String(later.peekDay || ''); out.peekCount = Number(later.peekCount) || 0;
+    } else {
+      out.peekDay = lDay || dDay;
+      out.peekCount = Math.max(Number(d.peekCount) || 0, Number(l.peekCount) || 0);
+    }
+    return out;
+  }
+
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek,
+    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs,
   };
