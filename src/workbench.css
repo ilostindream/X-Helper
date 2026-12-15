@@ -789,3 +789,55 @@ img.xwb-bmava{object-fit:cover;background:#eff3f4}
 .xwb-patrol-modal button:focus-visible,.xwb-patrol-blrow input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (prefers-color-scheme:dark){.xwb-patrol-modal{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327}}
 @media (prefers-reduced-motion:reduce){.xwb-patrol-modal *{transition:none}}
+
+.xwb-pcard{margin:10px 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.xwb-pcard-h{font-size:14px;margin-bottom:8px}
+.xwb-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.xwb-chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font-size:12px;cursor:pointer;font-family:inherit}
+.xwb-chip.on{background:#1d9bf0;border-color:#1d9bf0;color:#fff;font-weight:700}
+.xwb-polish-ta{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px;background:transparent;color:inherit;resize:vertical}
+.xwb-pcard-btns{display:flex;gap:8px;margin-top:8px}
+.xwb-pcard-btns button{padding:6px 14px;border-radius:999px;border:0;background:#1d9bf0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.xwb-ai-out{margin-top:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.xwb-alerts{position:relative;margin:10px 14px;padding:10px 30px 10px 12px;border-radius:12px;background:rgba(29,155,240,.12);font-size:13px}
+.xwb-alert-x{position:absolute;right:6px;top:6px;border:0;background:transparent;cursor:pointer;color:inherit;font-size:15px}
+
+.xwb-ob{margin:10px 14px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.xwb-ob-banner{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;background:linear-gradient(90deg,rgba(29,155,240,.16),rgba(245,179,1,.16));font-size:13px;font-weight:700;margin-bottom:10px}
+.xwb-ob-banner button{border:0;border-radius:999px;padding:5px 12px;background:#1d9bf0;color:#fff;font-weight:700;cursor:pointer;font-family:inherit}
+.xwb-ob-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.xwb-ob-top small{display:block;opacity:.65;margin-top:2px;line-height:1.4}
+.xwb-ob-prog{font-weight:800;color:#1d9bf0}
+.xwb-ob-step,.xwb-ob-final{display:flex;gap:10px;align-items:center;padding:9px;border-radius:10px;text-decoration:none;color:inherit}
+.xwb-ob-step:hover{background:rgba(29,155,240,.08)}
+.xwb-ob-num{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#1d9bf0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.xwb-ob-step.done .xwb-ob-num,.xwb-ob-num.ok{background:#00ba7c}
+.xwb-ob-info{flex:1;min-width:0}.xwb-ob-info small{display:block;opacity:.65;margin-top:1px;line-height:1.4}
+.xwb-ob-cta{color:#1d9bf0;font-size:12px;font-weight:700;white-space:nowrap}
+.xwb-ob-foot{display:flex;gap:14px;justify-content:center;padding-top:9px;margin-top:6px;border-top:1px solid var(--line);font-size:12px;opacity:.8}
+.xwb-ob-foot a{color:inherit;text-decoration:none}
+
+/* v0.1.21 复查补齐：图库灯箱/热点入场/区间与提问/分身形象/二维码 */
+.xwb-rowmedia{border:0;padding:0;background:transparent;cursor:zoom-in}
+@keyframes xwb-row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.xwb-row-enter{animation:xwb-row-in .35s ease-out}
+.xwb-gallery{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;outline:none}
+.xwb-gallery-bar{display:flex;gap:16px;align-items:center}
+.xwb-gallery-bar a{color:#fff;font-size:13px;text-decoration:none}
+.xwb-gallery-bar button{border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer}
+.xwb-gallery-stage img{max-width:min(92vw,900px);max-height:76vh;border-radius:10px;display:block}
+.xwb-gallery-nav{display:flex;gap:14px;align-items:center;color:#fff}
+.xwb-gallery-nav button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.xwb-gallery-nav button:disabled{opacity:.35;cursor:default}
+.xwb-range-line{font-size:12px;color:var(--mute);margin:2px 0 8px}
+.xwb-ask-row{display:flex;gap:8px;margin-top:10px}
+.xwb-ask-input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12.5px}
+.xwb-ask-row button{padding:6px 14px;border-radius:999px;border:0;background:#1d9bf0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.xwb-ask-hist{margin-top:8px;font-size:12.5px}
+.xwb-ask-hist p{margin:3px 0 0;color:var(--mute);white-space:pre-wrap}
+.xwb-trend-out{margin:10px 14px}
+.xwb-lookrow{display:flex;align-items:center;gap:6px;margin:8px 14px;font-size:12px;color:var(--mute)}
+.xwb-look{border:1px solid transparent;background:transparent;border-radius:50%;padding:2px;cursor:pointer;line-height:0}
+.xwb-look.on{border-color:#1d9bf0}
+.xwb-ob-qr{line-height:0;border-radius:6px;overflow:hidden;flex:none}
+@media (prefers-reduced-motion:reduce){.xwb-row-enter{animation:none}}

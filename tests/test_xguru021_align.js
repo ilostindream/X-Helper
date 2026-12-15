@@ -1,0 +1,14 @@
+const fs=require('fs');const assert=require('assert');
+const C=require('../src/workbench-core.js');
+assert.strictEqual(C.POLISH_TEMPLATES.length,4);
+assert.ok(C.buildPolishPrompt('草稿','concise','zh').includes('精简表达'));
+assert.ok(C.buildPolishPrompt('draft','tone','en').includes('Polish only'));
+const alerts=C.metricAlerts({today:9000,ratio:.18,estimate:10,followers:100},{today:12000,ratio:.24,estimate:12,followers:150});
+assert.deepStrictEqual(alerts.map(a=>a.kind),['today-milestone','verified-ratio','estimate','followers']);
+assert.strictEqual(C.metricAlerts(null,{today:1}).length,0);
+assert.strictEqual(C.INSIGHT_TOPICS.length,4);
+assert.ok(C.buildInsightPrompt('verified','facts','zh').includes('蓝V'));
+const wb=fs.readFileSync('src/workbench.js','utf8');
+['renderPolishInsight','renderOnboardingGuide','3 步开启自动数据看板','关注作者','x.com/lostindream','checkMetricAlerts'].forEach(s=>assert.ok(wb.includes(s),s));
+assert.ok(!wb.includes('分享赚会员'),'no share-for-pro promise');
+console.log('xguru021 align ok');

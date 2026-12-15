@@ -597,3 +597,13 @@
 @media(prefers-color-scheme:dark){#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327;--blue:#1d9bf0}#xam-rv-root .exp-backdrop{background:rgba(0,0,0,.66)}#xam-rv-root .rg-chip.is-voice,#xam-rv-root .rg-risk-chip.is-review{color:#c4b5fd}#xam-rv-root .rg-chip.is-bl{color:#34d399}#xam-rv-root .rg-risk-chip.is-spam{color:#fbbf24}#xam-rv-root .rg-card.dec-reply .rg-draft-inp:focus{border-color:#7dd3fc;box-shadow:0 0 0 2.5px rgba(91,192,255,.32)}}
 
 #xam-rv-root .xam-rv-peek-sprite svg{display:block;width:100%;height:auto}
+
+/* 回复飞行动画（自写）：发送成功卡片轻抬 + 纸飞机飞出 + 已回复徽章弹出；不阻断发送 */
+#xam-rv-root .rg-card{position:relative}
+@keyframes rg-card-lift{0%{transform:none}35%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes rg-plane-fly{0%{opacity:0;transform:translate(0,6px) rotate(0)}25%{opacity:1}100%{opacity:0;transform:translate(46px,-34px) rotate(18deg)}}
+@keyframes rg-badge-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+#xam-rv-root .rg-just-sent{animation:rg-card-lift .55s ease-out}
+#xam-rv-root .rg-plane{position:absolute;right:14px;bottom:12px;font-size:17px;color:#1d9bf0;pointer-events:none;animation:rg-plane-fly .9s ease-out forwards}
+#xam-rv-root .rg-just-sent .rg-send-tag.is-sent{display:inline-block;animation:rg-badge-pop .45s ease-out}
+@media (prefers-reduced-motion:reduce){#xam-rv-root .rg-just-sent,#xam-rv-root .rg-plane,#xam-rv-root .rg-just-sent .rg-send-tag.is-sent{animation:none}}

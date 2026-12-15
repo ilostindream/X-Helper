@@ -29,6 +29,7 @@
   let summoning = false;
   let currentItems = [];
   let reviewSending = false;
+  const justSentIds = new Set(); // 回复飞行动画：仅刚发送成功的卡片播一次，不 gate 发送
   let reviewStopRequested = false;
   let reviewFinished = false;
   let reviewNotice = '';
@@ -509,7 +510,8 @@
     const draftArea = !showDraft ? '' : c.busy
       ? '<div class="rg-draft-wrap"><div class="rg-draft-casting"><span class="rg-cast-spin"></span><span>' + t('小精灵重写中…') + '</span></div></div>'
       : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-i="' + i + '" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button></div>';
-    return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + '" data-rg-card="' + esc(c.id) + '">' +
+    return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + (justSentIds.has(String(c.id)) ? ' rg-just-sent' : '') + '" data-rg-card="' + esc(c.id) + '">' +
+      (justSentIds.has(String(c.id)) ? '<span class="rg-plane" aria-hidden="true">✈</span>' : '') +
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml + '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle) + '</b><span>@' + esc(c.authorHandle) + (timeStr ? ' · ' + esc(timeStr) : '') + '</span></div></div>' +
       '<div class="rg-top-right">' + (c.url ? '<a class="rg-ext" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
@@ -637,7 +639,7 @@
       }
       item.sendStatus = 'sending'; item.sendError = ''; reviewNotice = ''; renderModal();
       const ok = await inlineSend(item);
-      item.sendStatus = ok ? 'sent' : 'error';
+      item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
       item.sendError = ok ? '' : t('发送失败');
       if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
       else {
@@ -665,7 +667,7 @@
           if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); continue; }
           item.sendStatus = 'sending'; item.sendError = ''; renderModal();
           const ok = await inlineSend(item);
-          item.sendStatus = ok ? 'sent' : 'error';
+          item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
           item.sendError = ok ? '' : t('发送失败');
           if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
           else {

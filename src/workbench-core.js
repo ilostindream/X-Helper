@@ -119,6 +119,7 @@
       total,
       payouts,
       series,
+      dailyRows: Object.keys(daily).sort().map((k) => ({ key: k, views: num(daily[k] && (daily[k].imp != null ? daily[k].imp : daily[k].views)), verified: num(daily[k] && daily[k].impV) })),
       curViews,
       totalViews,
       verified90,
@@ -429,10 +430,270 @@
     return Math.max(nextMidnight, ts + 4 * 3600000);
   }
 
+  /* v0.1.21 对齐（干净室自写）：AI 润色四模板 / 数据提醒 / 蓝V洞察 */
+  const POLISH_TEMPLATES = [
+    { id: 'natural', label: '保留原味', desc: '保留用词和节奏，只顺病句、错字和标点' },
+    { id: 'concise', label: '精简表达', desc: '删掉重复和多余铺垫，保留关键细节' },
+    { id: 'focus', label: '突出重点', desc: '把核心观点提前，让段落更清楚' },
+    { id: 'tone', label: '调整语气', desc: '语气更自然得体，尊重原有立场' }
+  ];
+  function buildPolishPrompt(text, templateId, lang) {
+    const tpl = POLISH_TEMPLATES.find((x) => x.id === templateId) || POLISH_TEMPLATES[0];
+    const en = lang === 'en';
+    const head = en
+      ? 'Polish only this X draft. Keep its language, meaning, stance, facts, numbers, links, @mentions and hashtags. Never add facts. Output only the polished text, no explanation.'
+      : '只润色这条 X 草稿。沿用原文语言，保留原意、立场、事实、数字、链接、@提及和话题标签，不补写事实。只输出润色后的正文，不要解释。';
+    return head + '\n' + (en ? 'Style: ' : '润色方式：') + tpl.label + '（' + tpl.desc + '）\n' + readabilityGuide(lang, 'post') + '\n\n' + String(text || '').slice(0, 2000);
+  }
+  const MILESTONES = [1000, 5000, 10000, 50000, 100000, 500000, 1000000, 5000000, 10000000];
+  function metricAlerts(prev, cur) {
+    const out = [];
+    if (!prev || !cur) return out;
+    const crossed = MILESTONES.filter((m) => num(prev.today) < m && num(cur.today) >= m);
+    if (crossed.length) out.push({ kind: 'today-milestone', before: num(prev.today), after: num(cur.today), milestone: crossed[crossed.length - 1] });
+    if (Number.isFinite(prev.ratio) && Number.isFinite(cur.ratio) && Math.abs(cur.ratio - prev.ratio) >= 0.02) {
+      out.push({ kind: 'verified-ratio', before: prev.ratio, after: cur.ratio });
+    }
+    if (num(prev.estimate) > 0 && num(cur.estimate) > 0 && Math.abs(cur.estimate - prev.estimate) >= Math.max(1, prev.estimate * 0.05)) {
+      out.push({ kind: 'estimate', before: num(prev.estimate), after: num(cur.estimate) });
+    }
+    if (num(prev.followers) > 0 && num(cur.followers) > num(prev.followers)) {
+      const gain = num(cur.followers) - num(prev.followers);
+      if (gain >= 10) out.push({ kind: 'followers', before: num(prev.followers), after: num(cur.followers), gain });
+    }
+    return out;
+  }
+  const INSIGHT_TOPICS = [
+    { id: 'followers', label: '涨粉', q: '哪些帖子带来的关注最多？怎么提高转粉率？' },
+    { id: 'traffic', label: '流量', q: '哪天曝光最高？流量比上期怎么样？' },
+    { id: 'verified', label: '蓝V', q: '蓝V占比怎么变？哪天降得最多？' },
+    { id: 'earnings', label: '收益', q: '最近收益变化和下期预估如何？' }
+  ];
+  function buildInsightPrompt(topicId, facts, lang) {
+    const topic = INSIGHT_TOPICS.find((x) => x.id === topicId) || INSIGHT_TOPICS[0];
+    const en = lang === 'en';
+    const head = en
+      ? 'You are an X creator analyst. Use only the local data below, never invent numbers. Compare posts when data allows, explain why, give 3 concrete next actions.'
+      : '你是 X 创作者数据分析师。只用下面本地数据，不编造数字。能对比帖子就对比并解释原因，最后给 3 条具体下一步。';
+    return head + '\n' + (en ? 'Topic: ' : '主题：') + topic.label + ' ' + topic.q + '\n\n' + String(facts || '').slice(0, 3000);
+  }
+
+
+  /* v0.1.21 复查补齐（干净室自写）：可读性排版 / 单帖 Markdown / 区间汇总 /
+   * 趋势解读提示 / 自由提问 / 诊断报告 / 分身形象 / 图库导航。纯函数，不碰 DOM/网络。 */
+
+  /** 排版指南：给写作类提示词的手机可读性约束，三语自写。mode: post|reply|article */
+  function readabilityGuide(lang, mode) {
+    const m = mode === 'reply' || mode === 'article' ? mode : 'post';
+    const L = {
+      zh: {
+        post: '排版：按意思分段，段与段之间空一行；一件事说完再换段，不要一句一段，也不要整篇挤成一坨。列举时每条单独一行，条目之间空一行，做法和说明写在同一条里。',
+        reply: '排版：短回复一段写完；内容较长且有几个独立意思时，段间空一行；步骤和解释不要拆开。',
+        article: '排版：按主题分节，必要时加小标题；段间空一行；列举逐条成行，条目间空一行。',
+        claim: '经历边界：只有作者在本次素材里明确说是自己的事，才能写成亲身经历；引用、样本、模板都不是依据。没有依据时改写成观点、建议或假设，不编造时间、客户、数据和结果。'
+      },
+      en: {
+        post: 'Layout: break paragraphs by meaning with a blank line between them; finish one point before starting the next. No sentence-per-line, no wall of text. Lists: one item per line, blank line between items, keep each step with its explanation.',
+        reply: 'Layout: short replies stay in one paragraph; longer ones separate independent points with a blank line; keep steps with their explanations.',
+        article: 'Layout: group by topic with subheadings when helpful; blank line between paragraphs; list items on their own lines with blank lines between.',
+        claim: 'Experience boundary: only events the author explicitly supplied as their own may be written as personal experience; quotes, samples and templates are not evidence. Otherwise use opinion, advice or a clearly hypothetical example; never invent dates, clients, numbers or results.'
+      },
+      ja: {
+        post: 'レイアウト：意味ごとに段落を分け、段落の間に空行を入れる。一つの要点を終えてから次へ。一文ごとの改行も、詰め込みすぎも避ける。列挙は1項目1行、項目間に空行、手順と説明は同じ項目に。',
+        reply: 'レイアウト：短い返信は一段落で。長く独立した要点が複数あるときは段落間に空行。手順と説明は離さない。',
+        article: 'レイアウト：テーマごとに分け、必要なら小見出し。段落間に空行。列挙は1項目1行で項目間に空行。',
+        claim: '経験の境界：作者が今回の素材で自分のことと明示したものだけを実体験として書く。引用・サンプル・テンプレートは根拠にならない。根拠がなければ意見・提案・仮定として書き、日付・顧客・数字・結果を捏造しない。'
+      }
+    };
+    const d = L[lang] || L.zh;
+    return d[m] + '\n' + d.claim;
+  }
+
+  /** 把挤在一起的连续编号清单拆成逐条空行；不是规整清单时原样返回，绝不猜边界。 */
+  function spaceChecklist(text) {
+    const s = String(text || '');
+    const marks = [];
+    const re = /(?:^|(?<=[\s。！？；:：]))([1-9]\d?)([.、)）])(?=[ \t]|[^0-9\s.])/g;
+    let m;
+    while ((m = re.exec(s))) marks.push({ n: Number(m[1]), sep: m[2], at: m.index });
+    if (marks.length < 2) return s;
+    for (let i = 0; i < marks.length; i++) {
+      if (marks[i].n !== i + 1 || marks[i].sep !== marks[0].sep) return s;
+    }
+    const head = s.slice(0, marks[0].at).trimEnd();
+    if (head && !/[\n。！？；:：]$/.test(head)) return s;
+    const parts = marks.map((mk, i) => s.slice(mk.at, i + 1 < marks.length ? marks[i + 1].at : s.length).trim());
+    return (head ? [head].concat(parts) : parts).join('\n\n');
+  }
+
+  /** 检测无依据的第一人称亲历断言（素材里没出现过同一句时才算）。 */
+  function hasUnsupportedClaim(text, evidence) {
+    const squash = (v) => String(v || '').toLowerCase().replace(/\s+/g, '');
+    const ev = squash(evidence);
+    const zh = /^(?:最近|上周|昨天|之前|刚刚)?我(?:自己|亲自|曾经|已经|也)?(?:实测|亲测|试过|用过|用了|试了|做过|遇到过|踩过|经历过|复盘了|坚持了|花了)/;
+    const en = /^i(?:'ve| have)? (?:personally |recently |already |just )?(?:tried|used|tested|spent|ran|built|earned|switched|worked)\b/i;
+    return String(text || '').split(/[\n。！；!;]/).some((raw) => {
+      const seg = raw.trim().replace(/^(?:[-*]|\d+[、)])\s*/, '').split(/[，,]/)[0].trim();
+      if (!seg || /[？?]$/.test(seg)) return false;
+      return (zh.test(seg) || en.test(seg)) && !ev.includes(squash(seg));
+    });
+  }
+
+  const mdEsc = (v) => String(v == null ? '' : v).replace(/([\\`*_{}[\]()#+\-.!|>])/g, '\\$1');
+  /** 单帖转 Markdown：作者/时间/正文/媒体/指标/原帖链接。post 字段兼容热点与对标行。 */
+  function postToMarkdown(post, lang) {
+    const p = post || {};
+    const name = clean(p.authorName || p.name || '');
+    const handle = clean(p.authorHandle || p.handle || '').replace(/^@/, '');
+    const text = String(p.text || p.txt || '').trim();
+    const url = clean(p.url || (handle && p.id ? 'https://x.com/' + handle + '/status/' + p.id : ''));
+    const when = num(p.createdAt || p.ts) ? new Date(num(p.createdAt || p.ts)).toISOString().slice(0, 16).replace('T', ' ') : '';
+    const lines = [];
+    if (name || handle) lines.push('> ' + mdEsc(name) + (handle ? ' (@' + handle + ')' : '') + (when ? ' · ' + when : ''), '');
+    if (text) lines.push(text, '');
+    const media = Array.isArray(p.media) ? p.media : (p.thumb ? [{ url: p.thumb, type: p.hasVideo ? 'video' : 'photo' }] : []);
+    media.forEach((mm, i) => {
+      const u = clean(mm && (mm.url || mm.u || mm.orig || mm.preview));
+      if (!u) return;
+      const isVideo = mm && (mm.type === 'video' || mm.t === 'video');
+      lines.push(isVideo ? '[' + (lang === 'en' ? 'Video' : lang === 'ja' ? '動画' : '视频') + ' ' + (i + 1) + '](' + u + ')' : '![' + (lang === 'en' ? 'Image' : lang === 'ja' ? '画像' : '图') + ' ' + (i + 1) + '](' + u + ')', '');
+    });
+    const stats = [];
+    if (num(p.views)) stats.push((lang === 'en' ? 'Views' : lang === 'ja' ? '表示' : '曝光') + ' ' + Math.round(num(p.views)));
+    if (num(p.likes)) stats.push((lang === 'en' ? 'Likes' : lang === 'ja' ? 'いいね' : '赞') + ' ' + Math.round(num(p.likes)));
+    if (num(p.reposts || p.retweets)) stats.push((lang === 'en' ? 'Reposts' : lang === 'ja' ? 'リポスト' : '转') + ' ' + Math.round(num(p.reposts || p.retweets)));
+    if (stats.length) lines.push('> ' + stats.join(' · '), '');
+    if (url) lines.push('[' + (lang === 'en' ? 'Original post' : lang === 'ja' ? '元の投稿' : '原帖') + '](' + url + ')');
+    return lines.join('\n').trim() + '\n';
+  }
+
+  /** 文章块转 Markdown：blocks=[{type:heading|text|quote|code|list|image|link, text, level, items, url, alt}] */
+  function blocksToMarkdown(blocks) {
+    const out = [];
+    (Array.isArray(blocks) ? blocks : []).forEach((b) => {
+      if (!b) return;
+      const text = String(b.text || '').trim();
+      if (b.type === 'heading' && text) out.push('#'.repeat(Math.min(6, Math.max(1, num(b.level) || 2))) + ' ' + text);
+      else if (b.type === 'quote' && text) out.push(text.split('\n').map((ln) => '> ' + ln).join('\n'));
+      else if (b.type === 'code' && text) out.push('```\n' + text + '\n```');
+      else if (b.type === 'list' && Array.isArray(b.items)) out.push(b.items.map((it, i) => (b.ordered ? (i + 1) + '. ' : '- ') + String(it || '').trim()).filter((x) => x.length > 2).join('\n'));
+      else if (b.type === 'image' && b.url) out.push('![' + mdEsc(b.alt || '') + '](' + clean(b.url) + ')');
+      else if (b.type === 'link' && b.url) out.push('[' + mdEsc(text || b.url) + '](' + clean(b.url) + ')');
+      else if (text) out.push(text);
+    });
+    return out.join('\n\n') + (out.length ? '\n' : '');
+  }
+
+  function mdFilename(post) {
+    const p = post || {};
+    const handle = clean(p.authorHandle || p.handle || 'post').replace(/[^A-Za-z0-9_]/g, '') || 'post';
+    return 'x-' + handle + (p.id ? '-' + String(p.id).replace(/[^0-9]/g, '') : '') + '.md';
+  }
+
+  /** 区间汇总：rows=[{key,views,verified}] 取最近 days 天（含峰值日与蓝V占比）。 */
+  function rangeSummary(rows, days) {
+    const all = (Array.isArray(rows) ? rows : []).filter((r) => r && r.key).slice().sort((a, b) => String(a.key).localeCompare(String(b.key)));
+    const n = Math.max(1, num(days) || 7);
+    const sel = all.slice(-n);
+    const views = sel.reduce((s, r) => s + num(r.views), 0);
+    const verified = sel.reduce((s, r) => s + num(r.verified), 0);
+    let peak = null;
+    sel.forEach((r) => { if (!peak || num(r.views) > num(peak.views)) peak = r; });
+    const prev = all.slice(-2 * n, -n);
+    const prevViews = prev.reduce((s, r) => s + num(r.views), 0);
+    return {
+      days: n, covered: sel.length, views, verified,
+      ratio: views > 0 ? verified / views : null,
+      avgPerDay: sel.length ? views / sel.length : 0,
+      peakKey: peak ? peak.key : '', peakViews: peak ? num(peak.views) : 0,
+      deltaPct: prevViews > 0 ? (views - prevViews) / prevViews : null,
+      fromKey: sel.length ? sel[0].key : '', toKey: sel.length ? sel[sel.length - 1].key : ''
+    };
+  }
+
+  /** 热点趋势解读提示：只喂本地池子的标题级事实，不编造。 */
+  function buildTrendPrompt(items, lang) {
+    const rows = (Array.isArray(items) ? items : []).slice(0, 15).map((x, i) =>
+      (i + 1) + '. @' + clean(x.authorHandle || x.handle) + ' ' + Math.round(num(x.velocity)) + '/h ' + clean(x.text || x.txt).slice(0, 100));
+    const head = lang === 'en'
+      ? 'Read these rising posts from the local pool. Group them into 2-4 themes, say what is heating up and why, then give 3 concrete angles I can post today. Use only the lines below; never invent numbers or events.'
+      : lang === 'ja'
+        ? 'ローカルプールの上昇中投稿を読み、2〜4のテーマに分けて、何が伸びているかと理由、今日投稿できる具体的な切り口を3つ出す。下の行だけを使い、数字や出来事を捏造しない。'
+        : '读下面本地池子里正在起势的帖子：归成 2-4 个主题，说清什么在热、为什么热，再给 3 个我今天就能发的具体角度。只用下面这些行，不编造数字和事件。';
+    return head + '\n\n' + rows.join('\n');
+  }
+
+  /** 数据自由提问提示（analysis-dialog 等价：问题 + 本地事实）。 */
+  function buildAskPrompt(question, facts, lang) {
+    const head = lang === 'en'
+      ? 'Answer using only the local data below. If the data cannot answer, say so plainly and name what is missing. Never invent numbers.'
+      : lang === 'ja'
+        ? '下のローカルデータだけを使って答える。答えられない場合はその旨と不足しているものを明示する。数字を捏造しない。'
+        : '只用下面本地数据回答。数据答不了就直说，并指出缺什么。绝不编造数字。';
+    return head + '\n' + (lang === 'en' ? 'Question: ' : lang === 'ja' ? '質問：' : '问题：') + clean(question).slice(0, 300) + '\n\n' + String(facts || '').slice(0, 3000);
+  }
+
+  /** 诊断报告：递归剔除疑似凭证键与长文本，只留排查所需的结构信息。 */
+  function buildDiagnostic(info) {
+    const SENSITIVE = /(token|secret|password|passwd|cookie|api[_-]?key|authorization|credential|license[_-]?key)/i;
+    const scrub = (v, depth) => {
+      if (depth > 4) return '[depth]';
+      if (Array.isArray(v)) return { __array: v.length, sample: v.length ? scrub(v[0], depth + 1) : null };
+      if (v && typeof v === 'object') {
+        const out = {};
+        Object.keys(v).slice(0, 60).forEach((k) => { out[k] = SENSITIVE.test(k) ? '[redacted]' : scrub(v[k], depth + 1); });
+        return out;
+      }
+      if (typeof v === 'string') return v.length > 120 ? v.slice(0, 120) + '…(' + v.length + ')' : v;
+      return v;
+    };
+    return scrub(info || {}, 0);
+  }
+
+  /** 分身形象预设：只存 key，图形自写（形状+配色），不复制任何资产。 */
+  const VOICE_LOOKS = [
+    { id: 'star-blue', shape: 'star', color: '#1d9bf0' },
+    { id: 'moon-violet', shape: 'moon', color: '#7856ff' },
+    { id: 'bolt-amber', shape: 'bolt', color: '#f5b301' },
+    { id: 'leaf-green', shape: 'leaf', color: '#00ba7c' },
+    { id: 'wave-teal', shape: 'wave', color: '#0ea5a4' },
+    { id: 'heart-rose', shape: 'heart', color: '#f91880' },
+    { id: 'sun-orange', shape: 'sun', color: '#ff7a00' },
+    { id: 'gem-slate', shape: 'gem', color: '#536471' }
+  ];
+  function voiceLook(id) { return VOICE_LOOKS.find((x) => x.id === id) || VOICE_LOOKS[0]; }
+  function voiceLookSvg(id, size) {
+    const look = voiceLook(id);
+    const s = num(size) || 28;
+    const paths = {
+      star: 'M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z',
+      moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
+      bolt: 'M13 2L4 14h6l-1 8 9-12h-6z',
+      leaf: 'M5 19C5 10 12 4 20 4c0 8-6 15-15 15zm0 0c3-6 7-10 11-12',
+      wave: 'M2 15c3-4 6-4 9 0s6 4 9 0M2 9c3-4 6-4 9 0s6 4 9 0',
+      heart: 'M12 20s-7-4.6-9.3-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.3 5C19 15.4 12 20 12 20z',
+      sun: 'M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-15v3m0 14v3M2 12h3m14 0h3M4.5 4.5l2 2m11 11l2 2m0-15l-2 2m-11 11l-2 2',
+      gem: 'M7 3h10l4 6-9 12L3 9zM3 9h18M12 21L8 9l2.5-6M12 21l4-12-2.5-6'
+    };
+    const strokeOnly = look.shape === 'wave' || look.shape === 'sun' || look.shape === 'gem' || look.shape === 'leaf';
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="' + look.color + '22"/><path d="' + paths[look.shape] + '" ' +
+      (strokeOnly ? 'fill="none" stroke="' + look.color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' : 'fill="' + look.color + '"') + '/></svg>';
+  }
+
+  /** 图库导航：钳制在 [0,len-1]，不循环（与参考一致的边界行为，自写）。 */
+  function galleryStep(index, delta, len) {
+    const n = Math.max(0, num(len));
+    if (!n) return -1;
+    return Math.min(n - 1, Math.max(0, num(index) + num(delta)));
+  }
+
   const api = {
     num, clean, money, count, velocityText, pruneRadar, ago, dayLabel, buildAccount, buildPayoutBars, buildHitPosts,
     buildEarnings, buildRadar, buildProfile, buildBenchmarks, candidatesFromAuthors,
-    PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey
+    PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey,
+    POLISH_TEMPLATES, buildPolishPrompt, metricAlerts, INSIGHT_TOPICS, buildInsightPrompt,
+    readabilityGuide, spaceChecklist, hasUnsupportedClaim, postToMarkdown, blocksToMarkdown, mdFilename,
+    rangeSummary, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep
   };
   root.XAM = root.XAM || {};
   root.XAM.WorkbenchCore = api;
