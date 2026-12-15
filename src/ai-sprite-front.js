@@ -27,8 +27,8 @@
     question: '按引用原帖来写：不复述原帖，用 2–3 句口语短评补自己的经历、判断或延伸结论，控制在 90–140 字。',
     story: '第一人称对比：先写旧做法卡在哪，再写换思路/工具后的具体变化，不夸大数字，保持真实克制。',
     witty: '顺着对方的情绪或关键词接一个轻快的梗，15-50 字，像熟人闲聊，不说教。',
-    warm: '先自然回应对方提到的具体点，不用客服腔，再补半句真实想法或欢迎继续提意见。',
-    engage: '先简短接住对方的话，再抛一个具体、低门槛的小问题把互动接下去。',
+    warm: '一句真心感谢即可：点到对方提到的具体点就收，不用客服腔、不凑字数、不硬加欢迎继续提意见之类的尾巴。',
+    engage: '先简短接住对方的话；真对某个具体细节好奇才问一个低门槛小问题，没什么可问就自然收尾，不硬凑追问、不抛泛泛的「你怎么看」。',
     value: '针对对方内容直接补一个立刻能用的小细节、踩坑或隐藏用法，开门见山，不写空泛总结。'
   };
   const STYLE_TIPS = {
@@ -38,8 +38,8 @@
     question: '用 2–3 句话接住原帖亮点并补上一手视角',
     story: '旧做法 vs 新做法的真实切面对比',
     witty: '顺着梗轻快接一句，拉近距离',
-    warm: '真实不客套地回应夸奖与反馈',
-    engage: '接住话题再抛回一个好接的问题',
+    warm: '一句真心感谢就够，不凑字数',
+    engage: '真好奇才问，不硬凑追问',
     value: '顺手补一个实操细节或避坑点'
   };
   const PERSONA_PRESETS = {
@@ -626,9 +626,62 @@
     if (drafts.length) markParamsChanged(preset ? t(PERSONA_PRESETS[id]) : t('我的风格'));
   }
 
-  function findComposer() {
-    return document.querySelector('[data-testid="tweetTextarea_0"][contenteditable="true"]') ||
-      document.querySelector('[role="textbox"][contenteditable="true"][aria-label]');
+  // 发帖框定位（健壮版）：弹窗（dialog / role=dialog / aria-modal）从后往前找
+  // 最上层那个；候选只认可编辑根（Lexical / plaintext-only / contenteditable），
+  // 可见优先；填入时空框优先、读取时有内容优先。排除小精灵自己的面板。
+  function composerVisible(el) {
+    try {
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 16) return false;
+      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return false;
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.getAttribute && n.getAttribute('aria-hidden') === 'true') return false;
+        const cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false;
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function composerCandidates(scope) {
+    const sel = '[data-testid^="tweetTextarea_"], [role="textbox"][contenteditable], ' +
+      '[data-lexical-editor="true"], [contenteditable="plaintext-only"], [contenteditable="true"]';
+    const out = [];
+    scope.querySelectorAll(sel).forEach((el) => {
+      if (root && root.contains(el)) return; // 自己的面板不算发帖框
+      const ce = el.getAttribute('contenteditable');
+      const editable = el.isContentEditable === true || ce === 'true' || ce === 'plaintext-only' ||
+        el.getAttribute('data-lexical-editor') === 'true';
+      if (!editable) return;
+      // 只留可编辑根：子段落 isContentEditable 也为 true，派发给它会静默失败
+      const host = el.closest ? el.closest('[contenteditable="true"], [contenteditable="plaintext-only"], [data-lexical-editor="true"]') : null;
+      const node = host || el;
+      if (out.indexOf(node) < 0) out.push(node);
+    });
+    return out;
+  }
+  function pickComposer(list, preferEmpty) {
+    let best = null, bestScore = -Infinity;
+    list.forEach((el, i) => {
+      let score = i; // 同分取靠后的（后渲染的通常是当前弹窗的框）
+      if (composerVisible(el)) score += 100;
+      if (el.getAttribute('data-lexical-editor') === 'true' ||
+          el.getAttribute('contenteditable') === 'plaintext-only') score += 20;
+      if (/^tweetTextarea_/.test(el.getAttribute('data-testid') || '')) score += 10;
+      const empty = !(el.textContent || '').replace(/[​-‍﻿\s]/g, '');
+      if (preferEmpty ? empty : !empty) score += 5;
+      if (score > bestScore) { bestScore = score; best = el; }
+    });
+    return bestScore >= 100 ? best : null; // 不可见的一律不用，宁可报没找到
+  }
+  function findComposer(opts) {
+    const preferEmpty = !!(opts && opts.preferEmpty);
+    const dialogs = document.querySelectorAll('dialog, [role="dialog"], [aria-modal="true"]');
+    for (let d = dialogs.length - 1; d >= 0; d--) {
+      if (root && (dialogs[d] === root || root.contains(dialogs[d]))) continue;
+      const hit = pickComposer(composerCandidates(dialogs[d]), preferEmpty);
+      if (hit) return hit;
+    }
+    return pickComposer(composerCandidates(document), preferEmpty);
   }
 
   function readComposer(silent) {
@@ -650,20 +703,65 @@
     return true;
   }
 
-  function pasteIntoComposer(text0) {
+  // 填入发帖框：粘贴 → beforeinput → execCommand 三级兜底，每级都校验文字
+  // 真的落进框里才停（防双份）；opts.requireEmpty 时框里已有内容直接失败不继续，
+  // opts.withImage / opts.requireFilled 时文字未填入返回 false，调用方不得继续
+  // 带图或后续步骤。只填入、绝不模拟发布，发送永远由用户本人点。
+  async function pasteIntoComposer(text0, opts) {
+    const o = opts || {};
     const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(text0):String(text0||'').trim());
-    if (!text) { setStatus(t('还没有可填入的内容'), true); return; }
-    const ed = findComposer();
-    if (!ed) { setStatus(t('没找到 X 输入框，请先打开发帖或回复框'), true); return; }
-    try {
-      const dt = new DataTransfer();
-      dt.setData('text/plain', text);
-      ed.focus();
-      ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-      setStatus(t('已填入输入框，发送前请自行确认'));
-    } catch (e) {
-      setStatus(t('填入失败，请点复制后手动粘贴'), true);
+    if (!text) { setStatus(t('还没有可填入的内容'), true); return false; }
+    const ed = findComposer({ preferEmpty: true });
+    if (!ed) { setStatus(t('没找到 X 输入框，请先打开发帖或回复框'), true); return false; }
+    const norm = (s) => String(s || '').replace(/[​-‍﻿]/g, '').replace(/\s+/g, ' ').trim();
+    if (o.requireEmpty && norm(ed.textContent)) {
+      setStatus(t('输入框已有内容，未填入，请先清空'), true);
+      return false;
     }
+    const head = norm(text).slice(0, 24);
+    const landed = () => !!head && norm(ed.textContent).indexOf(head) >= 0;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const caretToEnd = () => {
+      try {
+        ed.focus();
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(ed);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+    };
+    const steps = [
+      () => { // 1) 粘贴事件，交给 Lexical/Draft 自己接管插入
+        const dt = new DataTransfer();
+        dt.setData('text/plain', text);
+        ed.focus();
+        ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      },
+      () => { // 2) beforeinput insertText
+        caretToEnd();
+        ed.dispatchEvent(new InputEvent('beforeinput', {
+          inputType: 'insertText', data: text, bubbles: true, cancelable: true, composed: true,
+        }));
+      },
+      () => { // 3) execCommand 兜底（前两级都确认没落点才用）
+        caretToEnd();
+        document.execCommand('insertText', false, text);
+      },
+    ];
+    for (const step of steps) {
+      if (landed()) break;
+      try { step(); } catch (e) {}
+      await wait(80); // 等框架 reconcile 后再判定，避免误判没落点而重复插入
+      if (landed()) break;
+    }
+    if (landed()) {
+      setStatus(t('已填入输入框，发送前请自行确认'));
+      return true;
+    }
+    setStatus(t('填入失败，请点复制后手动粘贴'), true);
+    return false; // 带图/空框要求场景：文字没进去就停在这里，不继续后续步骤
   }
 
   function callAI(payload) {

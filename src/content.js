@@ -5013,7 +5013,27 @@ button.act[hidden] { display: none; }
     const te = best.querySelector('[data-testid="tweetText"]');
     let text = te ? (te.textContent || '').trim() : '';
     if (text.length > 600) text = text.slice(0, 600) + '…';
-    return { handle: detectHandle(best) || t('对方'), text: text, parentText: aiParentText(toolbar) };
+    // 引用帖背景：外层卡片内的嵌套引用卡（作者+正文），仅作背景注入，不当回复对象
+    let quoted = null;
+    try {
+      const inner = best.querySelector('article[data-testid="tweet"], article[role="article"]');
+      if (inner) {
+        const qte = inner.querySelector('[data-testid="tweetText"]');
+        const qText = qte ? (qte.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        if (qText) quoted = { handle: detectHandle(inner) || '', text: qText };
+      }
+    } catch (e) {}
+    // 回复对象：弹窗「回复 @x」上下文里的 handle（有才带，没有不编造）
+    const replyToHandles = [];
+    try {
+      const scope = modalRootOf(toolbar) || document;
+      const node = scope.querySelector('[data-testid="replying-to"], [data-testid="replyContext"]');
+      if (node) node.querySelectorAll('a[href^="/"]').forEach((a) => {
+        const m = /^\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/.exec(a.getAttribute('href') || '');
+        if (m && replyToHandles.indexOf(m[1].toLowerCase()) < 0 && replyToHandles.length < 5) replyToHandles.push(m[1].toLowerCase());
+      });
+    } catch (e) {}
+    return { handle: detectHandle(best) || t('对方'), text: text, parentText: aiParentText(toolbar), quoted: quoted, replyToHandles: replyToHandles };
   }
 
   /* ---------- AI 错误提示（v1.9.44） ---------- */
@@ -5054,6 +5074,8 @@ button.act[hidden] { display: none; }
     let s = '你在帮用户起草一条发在 X（推特）上的回复。像接对方刚说的话，不要像另起一段发帖。硬性要求：\n' +
       '- 结合原帖语境与对方这条内容，用与对方相同的语言，起草 1~2 句自然、像真人聊天的回复\n' +
       '- 不空洞客套、不说教、不复述对方原话、不泛泛而谈；必须具体到对方说的这件事\n' +
+      '- 视角站我方：只接眼前这条外层内容，引用帖/原帖仅作背景，不要对着引用帖作者说话；禁止 CTA（不引导关注/点赞/转发），不硬凑追问\n' +
+      '- 感谢或夸奖类一句真心感谢即可，不凑字数；提问真对具体细节好奇才问，没什么可问就自然收尾\n' +
       '- 像真人随手打的口语，自然、有个性，不要客套话\n' +
       '- ' + (tight ? '本条字数极紧，以文末的字数上限为准' : '长度 1~2 句') +
       '，最多 1 个 emoji，不要 hashtag，不要 @ 对方\n' +
@@ -5200,7 +5222,7 @@ button.act[hidden] { display: none; }
   // 编辑器候选选择器：只做粗筛，真正的判定靠 isRealEditor()
   // （testid 同前缀的派生节点太多：_label 占位层、RichTextInputContainer 容器层，
   //   都不是可编辑元素，paste 发给它们全部静默失败）
-  const EDITOR_SEL = '[role="textbox"], [data-testid^="tweetTextarea_"]';
+  const EDITOR_SEL = '[role="textbox"], [data-testid^="tweetTextarea_"], [contenteditable="plaintext-only"], [data-lexical-editor="true"]';
 
   // 唯一可靠的判定：元素本身真的可编辑（contenteditable 生效）
   function isRealEditor(el) {
@@ -5221,7 +5243,20 @@ button.act[hidden] { display: none; }
 
   function findReplyEditor(toolbar) {
     if (!toolbar) toolbar = document.querySelector('div[data-testid="toolBar"]');
-    if (!toolbar) return firstEditorIn(document);
+    if (!toolbar) {
+      // 无工具栏锚点：弹窗从后往前找（最上层弹窗才是用户正看着的），
+      // 弹窗内取最后一个可见编辑器；都没有再退回全页第一个。
+      const dialogs = document.querySelectorAll('dialog, [role="dialog"], [aria-modal="true"]');
+      for (let d = dialogs.length - 1; d >= 0; d--) {
+        const list = dialogs[d].querySelectorAll(EDITOR_SEL);
+        let cand = null;
+        for (let i = 0; i < list.length; i++) {
+          if (isRealEditor(list[i]) && edVisible(list[i])) cand = list[i];
+        }
+        if (cand) return cand;
+      }
+      return firstEditorIn(document);
+    }
     // 弹窗场景优先在弹窗容器内部找可见编辑框——X 会保留屏幕外的幽灵克隆，
     // 弹窗内的才是用户看到的那个
     const root = modalRootOf(toolbar);
@@ -5632,6 +5667,19 @@ button.act[hidden] { display: none; }
     // v1.9.183：把父级原帖也喂进去，和审查链路一样给模型完整对话回合。
     let userMsg = '';
     if (ctx.parentText) userMsg += t('原帖语境：') + '\n' + wrapU('PARENT', ctx.parentText) + '\n';
+    // 引用帖背景注入：作者+正文压缩截断 650 字、仅背景、区分本人帖（core 中英两版）
+    if (ctx.quoted && ctx.quoted.text) {
+      const RC = window.XAM && window.XAM.ReplyReviewCore;
+      const selfH = (window.XAM && window.XAM.selfHandle) || '';
+      const block = RC && RC.quotedContextBlock
+        ? RC.quotedContextBlock(ctx.quoted, { myHandle: selfH })
+        : '引用帖（仅作背景，不要直接回复引用帖作者）：@' + (ctx.quoted.handle || '') + '：' +
+          String(ctx.quoted.text).replace(/\s+/g, ' ').trim().slice(0, 650);
+      if (block) userMsg += wrapU('QUOTED', block) + '\n';
+    }
+    if (ctx.replyToHandles && ctx.replyToHandles.length) {
+      userMsg += t('回复对象：') + ctx.replyToHandles.map((h) => '@' + h).join(' ') + t('（只接外层内容，不要逐个点名）') + '\n';
+    }
     userMsg += t('推文作者：@') + ctx.handle + '\n' + t('对方刚说：') + '\n' + wrapU('POST', ctx.text);
     if (avoid && avoid.length) {
       userMsg += '\n\n你已经为这条推文生成过以下回复，用户不满意。新回复必须在观点、切入角度或句式上明显不同，禁止只做同义改写：\n- ' + avoid.join('\n- ');

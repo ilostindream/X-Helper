@@ -240,12 +240,28 @@
       const mentionsMeFlag = myLow ? new RegExp('(?:^|[^A-Za-z0-9_])@' + myLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^A-Za-z0-9_])', 'i').test(txt) : false;
       if (!mentionsMeFlag && !parentId) continue; // 只留 @我 或回复我的
       const ts = Date.parse(tw.created_at || '') || R.snowflakeMs(String(tw.id_str));
+      // 引用帖背景：quoted_status_id_str 指向同批 tweets 表里的被引用帖（取不到不编造）
+      let quoted = null;
+      const quotedId = String(tw.quoted_status_id_str || tw.quoted_status_id || '');
+      if (quotedId && byId.has(quotedId)) {
+        const q = byId.get(quotedId);
+        const qHandle = low(q.user && (q.user.screen_name || q.user.screenName));
+        const qText = String(q.full_text || q.text || '');
+        if (qText) quoted = { handle: qHandle, text: qText };
+      }
+      // 回复对象：in_reply_to_screen_name + entities 里的 @提及（去掉作者本人）
+      const replyToHandles = [];
+      const pushHandle = (h) => { const x = low(h); if (x && x !== author && replyToHandles.indexOf(x) < 0 && replyToHandles.length < 5) replyToHandles.push(x); };
+      pushHandle(tw.in_reply_to_screen_name);
+      const mentions = tw.entities && Array.isArray(tw.entities.user_mentions) ? tw.entities.user_mentions : [];
+      mentions.forEach((m) => pushHandle(m && m.screen_name));
       out.push({
         id: String(tw.id_str), authorHandle: author,
         authorName: String((tw.user && tw.user.name) || author).slice(0, 80),
         authorAvatar: String((tw.user && (tw.user.profile_image_url_https || tw.user.profile_image_url)) || '').replace(/_normal(\.(?:png|jpe?g|webp))$/i, '_big$1'),
         text: txt, targetsMe: true, createdAt: ts,
-        parentId,
+        parentId, parentHandle: low(tw.in_reply_to_screen_name || ''),
+        replyToHandles, quoted,
         url: 'https://x.com/' + author + '/status/' + tw.id_str,
       });
     }
@@ -371,6 +387,7 @@
         candidates.set(id, {
           id, authorHandle: author, authorName: it.name || author, authorAvatar: it.avatar || it.authorAvatar || '',
           text: it.txt || '', parentText: it.parentText || '', parentId: it.parentId || '', parentHandle: it.parentHandle || '',
+          replyToHandles: it.replyToHandles || [], quoted: it.quoted || null,
           targetsMe: true, createdAt: it.ts || 0,
         });
       }
@@ -485,10 +502,21 @@
         }
       } catch (e) {}
       const voicePersona = await loadVoicePersona();
-      const prompt = R.buildDraftPrompt({ candidates: col.candidates, myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '' });
+      // AI 官方账号（如 @grok）不进批量起草：强制 risk='ai'、默认跳过；
+      // 候选全为 AI 账号时不调 AI、自动巡检不弹探头（混真人时照常），手动仍可审查。
+      const draftable = R.draftableCandidates ? R.draftableCandidates(col.candidates) : col.candidates;
+      if (!draftable.length) {
+        currentItems = col.candidates.map((c) => Object.assign({}, R.applyAiRisk ? R.applyAiRisk(c) : c,
+          { draft: '', risk: 'ai', riskNote: '', decision: 'skip', sendStatus: '' }));
+        notifyPending();
+        if (manual) showScanResult({ items: currentItems });
+        markPeek(Date.now(), force);
+        return;
+      }
+      const prompt = R.buildDraftPrompt({ candidates: draftable, myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '' });
       const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 900 });
       if (!res || !res.ok) {
-        currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
+        currentItems = col.candidates.map((c) => (R.applyAiRisk ? R.applyAiRisk(Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })) : Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })));
         notifyPending();
         if (manual) showScanResult({ error: (res && res.error) || t('AI 起草失败') });
         else showPeek({ error: (res && res.error) || t('AI 起草失败') });
@@ -496,14 +524,19 @@
         return;
       }
       const byId = new Map(col.candidates.map((c) => [c.id, c]));
-      currentItems = R.parseDraftResponse(res.text, col.candidates).map((c) => Object.assign({}, byId.get(c.id) || {}, c));
+      const drafted = new Map(R.parseDraftResponse(res.text, draftable).map((c) => [c.id, c]));
+      currentItems = col.candidates.map((c) => {
+        const d = drafted.get(c.id);
+        return d ? Object.assign({}, byId.get(c.id) || {}, d)
+          : Object.assign({}, c, { draft: '', risk: 'ai', riskNote: '' });
+      });
       currentItems.forEach((it) => { it.decision = (it.risk === 'none' && String(it.draft || '').trim()) ? 'reply' : 'skip'; it.sendStatus = ''; });
       notifyPending();
       if (manual) showScanResult({ items: currentItems });
       else showPeek();
       markPeek(Date.now(), force);
     } catch (e) {
-      currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
+      currentItems = col.candidates.map((c) => (R.applyAiRisk ? R.applyAiRisk(Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })) : Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })));
       notifyPending();
       if (manual) showScanResult({ error: friendlyAIError(e) });
       else showPeek({ error: friendlyAIError(e) });
@@ -523,7 +556,7 @@
   }
 
   function riskLabel(c) {
-    return c.risk === 'bot' ? t('疑似机器人') : c.risk === 'spam' ? t('广告引流') : c.risk === 'review' ? t('需你确认') : t('正常');
+    return c.risk === 'ai' ? t('AI 账号') : c.risk === 'bot' ? t('疑似机器人') : c.risk === 'spam' ? t('广告引流') : c.risk === 'review' ? t('需你确认') : t('正常');
   }
 
   function showToast(msg) {
@@ -781,6 +814,8 @@
     const o = opts || {};
     const items = currentItems || [];
     if (!items.length) { stopPeekPos(); host.innerHTML = ''; return; }
+    // 候选全为 AI 官方账号时探头不触发（混真人照常）
+    if (R.allAiCandidates && R.allAiCandidates(items)) { stopPeekPos(); host.innerHTML = ''; return; }
     const handles = items.slice(0, 3).map((c) => '@' + esc(c.authorHandle || c.author)).join(' · ');
     host.innerHTML = '<div class="xam-rv-peek-wrap"><span class="xam-rv-peek-sprite" aria-hidden="true">' + peekSpriteHtml() + '</span>' +
       '<div class="xam-rv-peek" role="dialog" aria-label="' + t('评论巡检提醒') + '">' +
@@ -833,8 +868,9 @@
    * 仅把数据源、三语和发送接口换成本扩展既有实现。 */
   function itemHtml(c, i) {
     const dec = c.decision === 'reply' || c.decision === 'blacklist' ? c.decision : 'skip';
-    const risk = c.risk === 'bot' || c.risk === 'spam' || c.risk === 'review' ? c.risk : 'none';
-    const riskLabelText = risk === 'bot' ? t('🤖 疑似 AI 机器人')
+    const risk = c.risk === 'bot' || c.risk === 'spam' || c.risk === 'review' || c.risk === 'ai' ? c.risk : 'none';
+    const riskLabelText = risk === 'ai' ? t('🤖 AI 账号 · 默认跳过')
+      : risk === 'bot' ? t('🤖 疑似 AI 机器人')
       : risk === 'spam' ? t('⚠️ 广告/引流') : risk === 'review' ? t('❓ 需人工核实') : '';
     const riskTag = riskLabelText
       ? '<span class="rg-risk-chip is-' + esc(risk) + '" title="' + esc(c.riskNote || '') + '">' + esc(riskLabelText) + (c.riskNote ? ' · ' + esc(c.riskNote) : '') + '</span>'
@@ -961,7 +997,7 @@
         item.busy = true; item.draftError = ''; renderModal();
         try {
           await loadState(); const voicePersona = await loadVoicePersona();
-          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '', voicePersona, template: settings.aiSpriteReplyStyle || '' });
+          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '', voicePersona, template: settings.aiSpriteReplyStyle || '', includeAi: true });
           const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 500 });
           if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
           const next = R.parseDraftResponse(res.text, [item]);

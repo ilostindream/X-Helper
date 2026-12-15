@@ -3,6 +3,9 @@
   --bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--gold:#f5b301;--ok:#00ba7c;--bad:#f4212e;
   font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--fg)}
 .xwb-root[hidden]{display:none}
+/* 悬浮源只供浮层读取，永不占版面：祖先的 span{display:flex} 等作者规则会覆盖
+   UA 的 [hidden]{display:none}，把整段悬浮文案挤进面板（图例/本期曝光错乱根因） */
+.xwb-root .xwb-tip-src{display:none!important}
 .xwb-card{width:340px;max-width:calc(100vw - 16px);max-height:min(640px,calc(100vh - 16px));box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18),0 0 0 1px var(--line);animation:xwb-in .22s ease-out}
 .xwb-card[hidden]{display:none}
 @keyframes xwb-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}

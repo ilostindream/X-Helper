@@ -401,6 +401,7 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .rg-risk-chip.is-bot{ background: rgba(244, 33, 46, .12); color: var(--bad); }
 #xam-rv-root .rg-risk-chip.is-spam{ background: rgba(245, 158, 11, .16); color: #b45309; }
 #xam-rv-root .rg-risk-chip.is-review{ background: rgba(139, 92, 246, .14); color: #7c3aed; }
+#xam-rv-root .rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .13); color: #0369a1; }
 #xam-rv-root .rg-ext{ font-size: 12px; color: var(--mute); padding: 2px 4px; border-radius: 6px; }
 #xam-rv-root .rg-ext:hover{ background: var(--line); color: var(--blue); text-decoration: none; }
 #xam-rv-root .rg-parent{
@@ -629,7 +630,7 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .rg-cast-spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:xam-rv-spin .8s linear infinite}
 #xam-rv-root .rg-send-tag a{color:inherit;text-decoration:underline}
 #xam-rv-root .cp-mute-bell>span[aria-hidden]{font-size:15px;line-height:1}
-html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327;--blue:#1d9bf0}#xam-rv-root .exp-backdrop{background:rgba(0,0,0,.66)}#xam-rv-root .rg-chip.is-voice,#xam-rv-root .rg-risk-chip.is-review{color:#c4b5fd}#xam-rv-root .rg-chip.is-bl{color:#34d399}#xam-rv-root .rg-risk-chip.is-spam{color:#fbbf24}#xam-rv-root .rg-card.dec-reply .rg-draft-inp:focus{border-color:#7dd3fc;box-shadow:0 0 0 2.5px rgba(91,192,255,.32)}}
+html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327;--blue:#1d9bf0}#xam-rv-root .exp-backdrop{background:rgba(0,0,0,.66)}#xam-rv-root .rg-chip.is-voice,#xam-rv-root .rg-risk-chip.is-review{color:#c4b5fd}#xam-rv-root .rg-chip.is-bl{color:#34d399}#xam-rv-root .rg-risk-chip.is-spam{color:#fbbf24}#xam-rv-root .rg-risk-chip.is-ai{color:#7dd3fc}#xam-rv-root .rg-card.dec-reply .rg-draft-inp:focus{border-color:#7dd3fc;box-shadow:0 0 0 2.5px rgba(91,192,255,.32)}}
 
 #xam-rv-root .xam-rv-peek-sprite svg{display:block;width:100%;height:auto}
 

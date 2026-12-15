@@ -19,7 +19,7 @@ t('自动开关/频控守卫', rr.includes('settings.replyReviewAuto === false')
 t('弹窗打开时不抢', rr.includes("root.querySelector('[aria-modal=\"true\"]')"));
 t('自动模式不弹扫描舞台', rr.includes("if (!auto) showScanScanning('drafting');"));
 t('自动空结果静默', rr.includes('if (manual) showScanResult({ empty: true });'));
-t('探头配额只记一次', (rr.match(/markPeek\(Date\.now\(\), force\)/g) || []).length === 3 &&
+t('探头配额只记一次', (rr.match(/markPeek\(Date\.now\(\), force\)/g) || []).length === 4 && // 含全 AI 账号不弹探头分支，每条执行路径仍只记一次
   !rr.includes('scanning = true; markPeek'));
 t('selfHandle 未识别暂存回放', rr.includes('pendingIngest') && rr.includes('buf.forEach(ingest)'));
 t('切号清候选', rr.includes('candidates = new Map(); myPosts = new Set(); currentItems = [];'));
