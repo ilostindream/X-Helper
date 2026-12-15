@@ -53,9 +53,8 @@ assert.strictEqual(slots[2].prevShare, null, '前日 pending 则前日占比 nul
 assert.ok(Math.abs(slots[2].avgShare - 0.15) < 1e-9);
 assert.strictEqual(C.waveMean([{ key: '2026-12-05', pending: true, share: null }]), null, '无真实日不画均值线');
 assert.ok(wb.includes('C.waveSlots(series') && wb.includes('xwb-chart-pending'), '待更新槽渲染');
-assert.ok(wb.includes('C.waveMean(series)') && wb.includes('xwb-chart-avg'), '均值线渲染');
-assert.ok(wb.includes("t('均值线')") && wb.includes("t('待更新')"), '图例均值线/待更新');
-assert.ok(css.includes('.lg-avg:before') && css.includes('.lg-pending:before'), '图例样式');
+assert.ok(!wb.includes('pendingSlots + meanLine'), '均值线不再绘制（对齐原版三线）');
+assert.ok(!wb.includes('lg-avg') && !wb.includes('lg-pending'), '图例去均值线/待更新，只剩每日蓝V占比/7天前/总曝光');
 
 // 3) 双日对比：数值差与两日排行都用真实数据，pending 不编差值
 const cmp = C.dualDayCompare(slots[2], slots[0],

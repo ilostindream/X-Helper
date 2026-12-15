@@ -2159,7 +2159,7 @@
     const d = ev.data;
     if (!d || d.source !== RV_REQ) return;
     if (d.type === 'arm') {
-      if (!rvNonce && typeof d.nonce === 'string' && d.nonce) rvNonce = d.nonce;
+      if (typeof d.nonce === 'string' && d.nonce) rvNonce = d.nonce; // 每次 arm 更新：隔离侧先于 MAIN 加载时首个 arm 会丢，只认首个 nonce 会让巡检抓取被静默丢弃
       return;
     }
     if (!rvNonce || d.nonce !== rvNonce) return;
@@ -2390,9 +2390,11 @@
         const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const killT = ac ? setTimeout(() => { try { ac.abort(); } catch (e) {} }, 15000) : 0;
         if (ac) init.signal = ac.signal;
-        let res;
-        try { res = await origFetch(hotTpl.url, init); } finally { if (killT) clearTimeout(killT); }
-        const text = res && res.ok ? await res.text() : '';
+        let res, text = '';
+        try {
+          res = await origFetch(hotTpl.url, init);
+          text = res && res.ok ? await res.text() : ''; // 定时器覆盖 body，防挂起永不回 done
+        } finally { if (killT) clearTimeout(killT); }
         if (text) handleText(text, hotTpl.url);  // 与被动捕获同一条解析/投递链路
         let rateResetSec = 0;
         try { const h = res && res.headers && res.headers.get && (res.headers.get('x-rate-limit-reset') || res.headers.get('retry-after')); rateResetSec = Number(h) || 0; } catch (e) {}

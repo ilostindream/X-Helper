@@ -15,6 +15,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const crypto = require('crypto');
 
 function checkChangelog(text, version) {
   const m = text.match(/^## v([\d.]+)/m);
@@ -127,6 +128,29 @@ function verifyZip(zipPath, manifest) {
   return errors;
 }
 
+function readZipHashes(zipPath) {
+  const py = 'import sys,zipfile,hashlib,json;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps({n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if not n.endswith("/")} ))';
+  const out = execFileSync('python3', ['-c', py, zipPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  return JSON.parse(out);
+}
+/** 商店包新鲜度：包内每个文件须与当前源码逐字节一致，防同名旧包冒充新源码提交。 */
+function checkZipFreshness(root, zipPath) {
+  const errors = [];
+  if (!fs.existsSync(zipPath)) return ['商店包不存在：' + zipPath];
+  let hashes;
+  try { hashes = readZipHashes(zipPath); } catch (e) { return ['商店包无法读取：' + zipPath]; }
+  const files = listPackageFiles(root);
+  for (const f of files) {
+    if (!hashes[f]) { errors.push('商店包缺文件（已过期）：' + f); continue; }
+    const h = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex');
+    if (h !== hashes[f]) errors.push('商店包内容已过期：' + f);
+  }
+  for (const name of Object.keys(hashes)) {
+    if (!files.includes(name)) errors.push('商店包混入非打包文件：' + name);
+  }
+  return errors;
+}
+
 function verify(root, outPath) {
   const errors = [];
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
@@ -149,6 +173,18 @@ if (require.main === module) {
   const outIdx = argv.indexOf('--out');
   const outPath = outIdx >= 0 ? path.resolve(argv[outIdx + 1]) : null;
   const root = path.join(__dirname, '..');
+  const chkIdx = argv.indexOf('--check');
+  if (chkIdx >= 0) {
+    const zipPath = path.resolve(argv[chkIdx + 1]);
+    const errs = checkZipFreshness(root, zipPath);
+    if (errs.length) {
+      console.error('release-sync 新鲜度失败：' + zipPath);
+      errs.forEach((e) => console.error('  ✗ ' + e));
+      process.exit(1);
+    }
+    console.log('release-sync 新鲜度通过：' + zipPath + ' 与当前源码一致');
+    process.exit(0);
+  }
   const r = verify(root, outPath);
   if (!r.ok) {
     console.error('release-sync 失败（版本 ' + r.version + '）：');
@@ -158,4 +194,4 @@ if (require.main === module) {
   console.log('release-sync 通过：版本 ' + r.version + '，CHANGELOG/STORE 同步，ZIP 已构建并验证 → ' + r.zipPath);
 }
 
-module.exports = { checkChangelog, checkStore, collectManifestRefs, listPackageFiles, buildZip, verifyZip, verify, isForbiddenPackagePath };
+module.exports = { checkChangelog, checkStore, collectManifestRefs, listPackageFiles, buildZip, verifyZip, verify, isForbiddenPackagePath, checkZipFreshness };

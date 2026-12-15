@@ -1,0 +1,35 @@
+/* 本轮回归：巡检桥 arm、回复框快通道、审查弹窗动效、文章短段/逐图、后台假成功、许可证落盘、fetch body 超时 */
+const fs = require('fs'); const path = require('path');
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const rr = read('src/reply-review.js'), inj = read('src/inject.js'), ct = read('src/content.js');
+const ai = read('src/article-import.js'), bg = read('src/background.js'), lic = read('src/license-core.js');
+const css = read('src/reply-review.css');
+let pass = 0, fail = 0;
+const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('FAIL', name); } };
+
+t('巡检桥每次发送前重新arm', rr.includes("window.postMessage({ source: RV_REQ, type: 'arm', nonce: RV_NONCE }") && !rr.includes('rvArmed'));
+t('inject arm每次更新nonce', inj.includes('if (typeof d.nonce') && inj.includes('rvNonce = d.nonce; // 每次 arm 更新'));
+t('巡检读失败不重置状态', rr.includes('if (lastErr || !r) { resolve(false); return; }'));
+t('扫描守卫首个await前置位', rr.indexOf('scanning = true; // 首个 await 前') < rr.indexOf('await scanInner'));
+t('回复框快通道rAF挂载', ct.includes('scheduleComposerDecorate') && ct.includes('composerHit'));
+t('回复框focusin快通道', ct.includes("addEventListener('focusin'"));
+t('boot先挂按钮再全量扫描', ct.indexOf('decorateToolbars(); } catch (e) {}') < ct.indexOf('scan();\n    loadSettings();'));
+t('审查弹窗入场只播一次', rr.includes('firstOpen') && css.includes('.rg-modal.is-entering'));
+t('审查弹窗重渲染保留滚动', rr.includes('prevScroll'));
+t('审查弹窗关闭动画', css.includes('.rg-backdrop.is-closing') && rr.includes("classList.add('is-closing')"));
+t('卡片错峰入场', css.includes('rg-card-in') && css.includes('nth-child(5)'));
+t('文章短段探针判定无固定+30', !ai.includes('before + 30') && ai.includes('countProbe'));
+t('文章逐图失败继续', ai.includes('下载失败，已跳过继续后面的内容'));
+t('封面失败不影响正文', ai.includes('封面图下载失败，已跳过（正文不受影响）'));
+t('图片后钉光标只一次', ai.includes('seenImg = false;\n        if (okSeg) bodyOk = true;'));
+t('后台开标签查lastError', bg.includes("'tab-create-failed'"));
+t('后台mutual读失败回失败', bg.includes("if (err) sendResponse({ ok: false, error: String(err.message || err) });\n      else sendResponse({ ok: true, data:"));
+t('claim释放回真实结果', bg.includes("'xam_claim_release').then((r) => sendResponse(r.ok"));
+t('bridge状态失败有catch', bg.includes('bridgeGetRecord()') && bg.includes('}).catch((e) => sendResponse({ ok: false'));
+t('许可证保存查lastError', lic.includes("reason: 'storage'") && lic.includes('persisted: true'));
+t('许可证旧代次不写盘', lic.includes('if (gen !== generation) { resolve(r); return; }'));
+t('书签fetch定时器覆盖body', ct.includes('定时器保留到 body 读完'));
+t('热点重放定时器覆盖body', inj.includes('定时器覆盖 body，防挂起永不回 done'));
+console.log(`test_xguru021_gapfill41: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

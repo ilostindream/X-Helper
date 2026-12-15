@@ -9,11 +9,13 @@ const t = (name, cond) => { if (cond) { pass++; } else { fail++; console.log('FA
 
 // 触发链：定时 tick 调用 autoCheck，首页与通知页都允许
 t('tick 调用 autoCheck', rr.includes('autoCheck();'));
-t('首页/通知页路由', rr.includes('function onAutoRoute()') && rr.includes('onNotificationsRoute()'));
+t('任意可见页可弹（不限首页/通知页）', !rr.includes('function onAutoRoute()') && rr.includes("document.visibilityState !== 'visible'"));
 t('自动抓 mentions', rr.includes('const res = await fetchMentions();') && rr.includes("{ auto: true }"));
-t('抓前落账防重复抓', rr.includes('state.lastAutoCheckAt = Date.now(); saveState();'));
+t('抓取成功后才落账', rr.indexOf('state.lastAutoCheckAt = Date.now();') > rr.indexOf('const res = await fetchMentions();'));
+t('抓取失败2分钟重试不烧间隔', rr.includes("autoDiag('fetch-failed'") && rr.includes('nextAutoCheckAt = Date.now() + 2 * 60000'));
+t('检查cadence最多15分钟', rr.includes('Math.min(R.normInterval ? R.normInterval(settings.replyReviewIntervalMinutes) : 60, 15)'));
 t('间隔用设置值', rr.includes('normInterval(settings.replyReviewIntervalMinutes)'));
-t('自动开关/频控守卫', rr.includes('settings.replyReviewAuto === false || !canPeek(Date.now())'));
+t('自动开关/频控守卫', rr.includes('settings.replyReviewAuto === false') && rr.includes('!canPeek(Date.now())'));
 t('弹窗打开时不抢', rr.includes("root.querySelector('[aria-modal=\"true\"]')"));
 t('自动模式不弹扫描舞台', rr.includes('if (!auto) showScanScanning(col.candidates.length);'));
 t('自动空结果静默', rr.includes('if (manual) showScanResult({ empty: true });'));

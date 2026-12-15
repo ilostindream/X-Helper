@@ -263,6 +263,9 @@
     readyPromise = new Promise(function (resolve) {
       try {
         store.get([STORAGE_KEY], function (res) {
+          var err = null;
+          try { err = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError; } catch (e) {}
+          if (err) { resolve(state); return; } // 读失败保留现状态，不伪装无注册许可
           var rec = res && res[STORAGE_KEY];
           var key = rec && typeof rec.key === 'string' ? rec.key : '';
           if (!key) { resolve(gen === generation ? applyResult(null, false) : state); return; }
@@ -283,9 +286,16 @@
         if (!store) { if (gen === generation) applyResult(r, true); resolve(r); return; }
         var obj = {};
         obj[STORAGE_KEY] = { key: clean, savedAt: Date.now() };
+        if (gen !== generation) { resolve(r); return; } // 旧代次不写盘，防覆盖清除/新保存
         try {
-          store.set(obj, function () { if (gen === generation) applyResult(r, true); resolve(r); });
-        } catch (e) { if (gen === generation) applyResult(r, true); resolve(r); }
+          store.set(obj, function () {
+            var err = null;
+            try { err = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError; } catch (e) {}
+            if (err) { resolve(Object.assign({}, r, { ok: false, persisted: false, reason: 'storage', error: String(err.message || err) })); return; }
+            if (gen === generation) applyResult(r, true);
+            resolve(Object.assign({}, r, { persisted: true }));
+          });
+        } catch (e) { resolve(Object.assign({}, r, { ok: false, persisted: false, reason: 'storage', error: String((e && e.message) || e) })); }
       });
     });
   }
@@ -295,8 +305,13 @@
     return new Promise(function (resolve) {
       if (!store) { resolve(gen === generation ? applyResult(null, false) : state); return; }
       try {
-        store.remove([STORAGE_KEY], function () { resolve(gen === generation ? applyResult(null, false) : state); });
-      } catch (e) { resolve(gen === generation ? applyResult(null, false) : state); }
+        store.remove([STORAGE_KEY], function () {
+          var err = null;
+          try { err = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError; } catch (e) {}
+          if (err) { resolve(Object.assign({}, state, { persisted: false, error: String(err.message || err) })); return; }
+          resolve(gen === generation ? applyResult(null, false) : state);
+        });
+      } catch (e) { resolve(Object.assign({}, state, { persisted: false, error: String((e && e.message) || e) })); }
     });
   }
   function isPro() {

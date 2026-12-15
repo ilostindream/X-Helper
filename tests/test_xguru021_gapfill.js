@@ -33,7 +33,7 @@ assert.ok(Math.abs(rs.ratio - 0.1) < 1e-9 && rs.deltaPct > 0);
 assert.strictEqual(C.rangeSummary([], 28).covered, 0);
 
 // 趋势 / 提问提示不编造约束
-assert.ok(C.buildTrendPrompt([{ authorHandle: 'a', velocity: 5000, text: '热帖' }], 'zh').includes('@a'));
+assert.ok(!C.buildTrendPrompt([{ authorHandle: 'a', velocity: 5000, text: '热帖' }], 'zh').includes('@a'), 'trend prompt no handle');
 assert.ok(C.buildAskPrompt('哪天最高？', '事实', 'en').includes('Never invent'));
 
 // 诊断脱敏

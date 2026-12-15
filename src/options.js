@@ -625,14 +625,17 @@
   }
 
   $('aiSave').addEventListener('click', () => {
+    const nb = normalizeAiBase($('aiBase').value);
+    if (!nb || !nb.base) { $('aiTestOut').textContent = t('AI 接口地址不能为空，请填写 https 地址后再保存'); return; } // 空地址会把 Key 发给默认厂商，拒绝保存
     const cfg = {
-      base: $('aiBase').value.trim().replace(/\/+$/, ''),
+      base: nb.base,
       key: $('aiKey').value.trim(),
       model: $('aiModel').value.trim() || 'deepseek-flash',
       notes: $('aiNotes').value.trim()
     };
     requestAiOrigin(cfg.base, (granted) => {
       chrome.storage.local.set({ [AI_KEY]: cfg }, () => {
+        if (chrome.runtime.lastError) { $('aiTestOut').textContent = t('保存失败，请重试'); return; }
         savedFlash();
         $('aiTestOut').textContent = t('已保存 ✓') +
           (cfg.key ? '' : t('（尚未填 Key，AI 草稿不可用）')) +

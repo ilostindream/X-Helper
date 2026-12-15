@@ -426,7 +426,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 手动同步（active:true）必须前台：Chrome 节流后台页，无限滚动不加载第二页；
     // 自动补全（active:false）只取第一页，不受影响
     chrome.tabs.create({ url: msg.url, active: msg.active !== false }, (tab) => {
-      sendResponse({ ok: true, tabId: tab ? tab.id : null });
+      const err = chrome.runtime && chrome.runtime.lastError;
+      if (err || !tab) sendResponse({ ok: false, error: String((err && err.message) || 'tab-create-failed') });
+      else sendResponse({ ok: true, tabId: tab.id });
     });
     return true;   // 异步响应
   }
@@ -435,13 +437,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 设置页必须由扩展上下文打开：内容脚本的 window.open(chrome-extension://…) 会被拦截
     try {
       if (typeof chrome.runtime.openOptionsPage === 'function') {
-        chrome.runtime.openOptionsPage(() => void chrome.runtime.lastError);
-      } else {
-        chrome.tabs.create({ url: chrome.runtime.getURL('src/options.html') });
+        chrome.runtime.openOptionsPage(() => {
+          const err = chrome.runtime && chrome.runtime.lastError;
+          sendResponse(err ? { ok: false, error: String(err.message || err) } : { ok: true });
+        });
+        return true;
       }
-    } catch (e) {}
-    sendResponse({ ok: true });
-    return;
+      chrome.tabs.create({ url: chrome.runtime.getURL('src/options.html') }, (tab) => {
+        const err = chrome.runtime && chrome.runtime.lastError;
+        sendResponse(err || !tab ? { ok: false, error: String((err && err.message) || 'tab-create-failed') } : { ok: true });
+      });
+      return true;
+    } catch (e) { sendResponse({ ok: false, error: String((e && e.message) || e) }); return; }
   }
 
   if (msg.type === 'xam_close_self' && sender && sender.tab && Number.isInteger(sender.tab.id)) {
@@ -509,7 +516,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const k = 'xam_claim_v1'; const r = await chrome.storage.local.get([k]); const all = (r && r[k]) || {};
       if (all[msg.key] && all[msg.key].rid === msg.rid) delete all[msg.key];
       await chrome.storage.local.set({ [k]: all }); return true;
-    }, 'xam_claim_release').then(() => sendResponse({ ok: true }));
+    }, 'xam_claim_release').then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
   if ((msg.type === 'xam_claim' || msg.type === 'xam_claim_renew') && typeof msg.key === 'string') {
@@ -641,7 +648,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'xam_xrank_clear_cache') {
-    chrome.storage.local.remove([XR_CACHE_KEY], () => sendResponse({ ok: true }));
+    chrome.storage.local.remove([XR_CACHE_KEY], () => {
+      const err = chrome.runtime && chrome.runtime.lastError;
+      sendResponse(err ? { ok: false, error: String(err.message || err) } : { ok: true });
+    });
     return true;
   }
 
@@ -651,7 +661,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
    * 读取用 chrome.storage.local.get 直接回，写入走串行链。 */
   if (msg.type === 'xam_mutual_get') {
     chrome.storage.local.get([MUTUAL_KEY], (res) => {
-      sendResponse({ ok: true, data: (res && res[MUTUAL_KEY]) || null });
+      const err = chrome.runtime && chrome.runtime.lastError;
+      if (err) sendResponse({ ok: false, error: String(err.message || err) });
+      else sendResponse({ ok: true, data: (res && res[MUTUAL_KEY]) || null });
     });
     return true;
   }
@@ -680,11 +692,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse(rec
         ? { ok: true, paired: true, site_id: rec.site_id || '', paired_at: rec.paired_at || 0 }
         : { ok: true, paired: false });
-    });
+    }).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
     return true;
   }
   if (msg.type === 'xam_bridge_unpair') {
-    bridgeSerial(() => chrome.storage.local.remove([BRIDGE_KEY])).then(() => sendResponse({ ok: true }));
+    bridgeSerial(() => chrome.storage.local.remove([BRIDGE_KEY])).then(() => sendResponse({ ok: true })).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
     return true;
   }
   if (msg.type === 'xam_bridge_push' && BRIDGE_KINDS.indexOf(msg.kind) >= 0 &&

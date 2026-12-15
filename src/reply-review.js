@@ -60,7 +60,12 @@
   }
   function closeModal(host) {
     modalClosed = true; unlockScroll();
-    if (host) host.innerHTML = '';
+    if (host && host.querySelector('.rg-modal, .xam-rv-modal')) {
+      const bd = host.firstElementChild;
+      if (bd) bd.classList.add('is-closing');
+      const snapshot = bd;
+      setTimeout(() => { if (host.firstElementChild === snapshot) host.innerHTML = ''; }, 170);
+    } else if (host) host.innerHTML = '';
     muteMenuOpen = false;
     const back = modalReturnFocus; modalReturnFocus = null;
     if (back && back.isConnected && typeof back.focus === 'function') { try { back.focus({ preventScroll: true }); } catch (e) {} }
@@ -77,6 +82,9 @@
     return new Promise((resolve) => {
       try {
         chrome.storage.local.get([KEY, SETTINGS_KEY, 'xam_data_v1'], (r) => {
+          let lastErr = null;
+          try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}
+          if (lastErr || !r) { resolve(false); return; } // 读失败保留内存态，禁止按空数据重置后整包覆盖
           const saved = (r && r[KEY]) || {};
           state = Object.assign({}, state, saved);
           state.handledIds = Array.isArray(saved.handledIds) ? saved.handledIds : [];
@@ -95,9 +103,9 @@
             selfHandle = nextSelf;
             if (pendingIngest.length) { const buf = pendingIngest; pendingIngest = []; buf.forEach(ingest); }
           }
-          resolve();
+          resolve(true);
         });
-      } catch (e) { resolve(); }
+      } catch (e) { resolve(false); }
     });
   }
 
@@ -151,10 +159,11 @@
     try { return crypto.randomUUID(); } catch (e) {}
     return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2);
   })();
-  let rvArmed = false;
   const rvPost = (data) => {
     try {
-      if (!rvArmed) { rvArmed = true; window.postMessage({ source: RV_REQ, type: 'arm', nonce: RV_NONCE }, location.origin); }
+      // 每次发送前重新 arm：首个 arm 可能在 MAIN 侧监听器就绪前发出而丢失，
+      // 只 arm 一次会让之后所有 mentions 请求因 nonce 不符被静默丢弃（探头永不弹）。
+      window.postMessage({ source: RV_REQ, type: 'arm', nonce: RV_NONCE }, location.origin);
       window.postMessage(Object.assign({ source: RV_REQ, nonce: RV_NONCE }, data), location.origin);
     } catch (e) {}
   };
@@ -273,37 +282,46 @@
    * 受自动开关/免打扰/间隔/每日上限约束，有未回复才弹探头。 */
   let nextAutoCheckAt = Date.now() + 6000; // 页面加载后稍等再首查，不与首屏请求抢
   let autoChecking = false;
-  function onAutoRoute() {
-    return /^\/(?:home)?(?:[/?#]|$)/.test(location.pathname) || onNotificationsRoute();
+  function autoDiag(stage, extra) {
+    try {
+      state.lastAutoDiag = Object.assign({ at: Date.now(), stage: String(stage || '') }, extra || {});
+      saveState();
+    } catch (e) {}
   }
   async function autoCheck() {
     const now = Date.now();
     if (autoChecking || scanning || summoning || now < nextAutoCheckAt) return;
-    if (document.visibilityState !== 'visible' || !onAutoRoute()) { nextAutoCheckAt = now + 30000; return; }
+    if (document.visibilityState !== 'visible') { nextAutoCheckAt = now + 30000; return; }
     if (root && root.querySelector('[aria-modal="true"]')) { nextAutoCheckAt = now + 60000; return; }
     autoChecking = true;
     try {
-      await loadState();
-      if (!selfHandle || settings.replyReviewAuto === false || !canPeek(Date.now())) {
-        nextAutoCheckAt = Date.now() + 5 * 60000; return;
-      }
-      const intervalMs = (R.normInterval ? R.normInterval(settings.replyReviewIntervalMinutes) : 60) * 60000;
+      const loaded = await loadState();
+      if (!loaded) { nextAutoCheckAt = Date.now() + 2 * 60000; return; }
+      if (!selfHandle) { nextAutoCheckAt = Date.now() + 60000; return; }
+      if (settings.replyReviewAuto === false) { nextAutoCheckAt = Date.now() + 5 * 60000; return; }
+      if (!canPeek(Date.now())) { nextAutoCheckAt = Date.now() + 5 * 60000; return; }
+      // 检查 cadence 与探头冷却分离：最多 15 分钟查一次（原版口径），
+      // 探头本身仍受 canPeek 的间隔/每日上限/免打扰约束。
+      const intervalMs = Math.min(R.normInterval ? R.normInterval(settings.replyReviewIntervalMinutes) : 60, 15) * 60000;
       const lastCheck = Number(state.lastAutoCheckAt) || 0;
       if (lastCheck && Date.now() - lastCheck < intervalMs) {
         nextAutoCheckAt = lastCheck + intervalMs; return;
       }
-      // 先落账再抓：多页签/刷新不重复抓，空结果也按间隔等下一轮
-      state.lastAutoCheckAt = Date.now(); saveState();
-      nextAutoCheckAt = Date.now() + intervalMs;
       const res = await fetchMentions();
       if (!res || !res.ok || !res.body) {
+        // 抓取失败不落账等满间隔：2 分钟后重试，否则首查失败就静默一小时
+        autoDiag('fetch-failed', { error: String((res && res.error) || 'empty') });
+        nextAutoCheckAt = Date.now() + 2 * 60000;
         if (candidates.size) await scan(false, Array.from(candidates.values()), { auto: true });
         return;
       }
+      state.lastAutoCheckAt = Date.now();
+      nextAutoCheckAt = Date.now() + intervalMs;
       const parsed = parseMentionsJson(res.body);
+      autoDiag('fetched', { parsed: parsed.length, passive: candidates.size });
       await scan(false, parsed.concat(Array.from(candidates.values())), { auto: true });
     } catch (e) {
-      nextAutoCheckAt = Date.now() + 5 * 60000;
+      nextAutoCheckAt = Date.now() + 2 * 60000;
     } finally { autoChecking = false; }
   }
 
@@ -401,7 +419,15 @@
     const auto = !!(opts && opts.auto);
     const manual = external && !auto;
     if (scanning || (!onNotificationsRoute() && !external) || !selfHandle) return;
-    await loadState();
+    scanning = true; // 首个 await 前同步置位，防手动与自动并发双跑
+    try { await scanInner(force, externalComments, opts); } finally { scanning = false; }
+  }
+  async function scanInner(force, externalComments, opts) {
+    const external = Array.isArray(externalComments);
+    const auto = !!(opts && opts.auto);
+    const manual = external && !auto;
+    const loaded = await loadState();
+    if (!loaded) { if (manual) showScanResult({ error: t('巡检失败，请重试') }); return; }
     // 手动「现在巡检」绕过自动频率限制（间隔/每日上限/今日免打扰），但仍需候选。
     if (!force && !canPeek(Date.now())) return;
     const comments = external ? externalComments : Array.from(candidates.values());
@@ -669,6 +695,9 @@
   function renderModal() {
     rememberFocus(); modalClosed = false;
     const host = ensureRoot();
+    const prevList = host.querySelector('.rg-list');
+    const prevScroll = prevList ? prevList.scrollTop : 0;
+    const firstOpen = !host.querySelector('.rg-modal');
     const items = currentItems || [];
     let replyCount = 0, skipCount = 0, blCount = 0, sentCount = 0, pendingReplyCount = 0;
     for (const it of items) {
@@ -686,13 +715,14 @@
     if (reviewSending) primaryBtn = '<button type="button" class="rg-send-btn is-stop" data-rv="stop"' + (reviewStopRequested ? ' disabled' : '') + '>' + (reviewStopRequested ? t('正在停止…') : t('停止发送 (') + sentCount + '/' + replyCount + ')') + '</button>';
     else if (reviewFinished) primaryBtn = '<button type="button" class="rg-send-btn" data-rv="close-modal">' + t('完成并关闭') + '</button>';
     else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch" title="' + t('风险提示仅供参考，最终决定在你。') + '"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
-    host.innerHTML = '<div class="exp-backdrop rg-backdrop" data-rv="close-overlay"><section class="rg-modal" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+    host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
       '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
       '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + t('X Grok') + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
       '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
+    if (prevScroll) { const nl = host.querySelector('.rg-list'); if (nl) nl.scrollTop = prevScroll; }
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', async (ev) => {
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;

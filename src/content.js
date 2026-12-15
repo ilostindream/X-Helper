@@ -1260,6 +1260,7 @@
       noteMarker(art, hl);
       heatMarker(art, tid);
       feedWriteBtn(art, tid);
+      mdDetailRow(art, tid);
       bookmarkCountMark(art, tid);
       adFilter(art);
       rateFilter(art, tid);
@@ -1715,6 +1716,87 @@
     }
   }
 
+
+  /* 详情页 Markdown 行（对齐原版 post-markdown）：复制主按钮 + 箭头悬浮导出菜单。
+   * 只在帖子详情页本体出现；文章页插在正文前，普通帖插在正文前一行。 */
+  let mdPopup = null, mdPopupTimer = 0;
+  function mdClosePopup() { clearTimeout(mdPopupTimer); if (mdPopup) { mdPopup.remove(); mdPopup = null; } }
+  function mdExportFile(art, id) {
+    const md = tweetMarkdown(art);
+    if (!md) { renderToast(t('未读到完整正文，请打开原文后重试')); return; }
+    try {
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'x-post-' + (id || 'markdown') + '.md';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (e) { renderToast(t('复制失败，请重试或导出文件')); }
+  }
+  function mdDetailRow(art, id) {
+    const detailM = /^\/[^/]+\/status\/(\d+)/.exec(location.pathname || '');
+    const existing = art.querySelector('.xam-md-row');
+    if (!detailM || !id || String(detailM[1]) !== String(id)) { if (existing) existing.remove(); return; }
+    if (existing && existing.dataset.xamId === String(id)) return;
+    if (existing) existing.remove();
+    const rich = art.querySelector('[data-testid="twitterArticleRichTextView"]');
+    const textEl = art.querySelector('[data-testid="tweetText"]');
+    const slot = rich ? rich.parentElement : (textEl && textEl.parentElement);
+    if (!slot) return;
+    const row = document.createElement('div');
+    row.className = 'xam-md-row'; row.dataset.xamId = String(id);
+    row.style.cssText = 'display:flex;align-items:center;gap:2px;padding:4px 0 2px;font-family:inherit;';
+    const mkBtn = (label, withLabel) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.style.cssText = 'display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 6px;border:0;border-radius:999px;' +
+        'background:transparent;color:var(--xam-icon,#536471);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;';
+      b.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>' +
+        (withLabel ? '<span></span>' : '');
+      if (withLabel) b.querySelector('span').textContent = label;
+      b.setAttribute('aria-label', label);
+      return b;
+    };
+    const copyBtn = mkBtn(t('复制为 Markdown'), true);
+    copyBtn.classList.add('xam-md-copy');
+    copyBtn.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation(); mdClosePopup();
+      const md = tweetMarkdown(art);
+      if (!md) { renderToast(t('未读到完整正文，请打开原文后重试')); return; }
+      try { navigator.clipboard.writeText(md).then(() => renderToast(t('已复制为 Markdown')),
+        () => renderToast(t('复制失败，请重试或导出文件'))); }
+      catch (e) { renderToast(t('复制失败，请重试或导出文件')); }
+    });
+    const arrow = mkBtn(t('导出为 Markdown 文件'), false);
+    arrow.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="m2 5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    arrow.setAttribute('aria-expanded', 'false');
+    const openMenu = () => {
+      clearTimeout(mdPopupTimer);
+      if (mdPopup) return;
+      mdPopup = document.createElement('div');
+      mdPopup.className = 'xam-md-popup';
+      mdPopup.style.cssText = 'position:fixed;z-index:2147483355;padding:4px;border-radius:12px;background:var(--xam-pill-bg,#fff);' +
+        'border:1px solid rgba(83,100,113,.25);box-shadow:0 8px 24px rgba(0,0,0,.16);';
+      const item = mkBtn(t('导出为 Markdown 文件'), true);
+      item.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); mdClosePopup(); mdExportFile(art, id); });
+      mdPopup.appendChild(item);
+      mdPopup.addEventListener('mouseenter', () => clearTimeout(mdPopupTimer));
+      mdPopup.addEventListener('mouseleave', () => { mdPopupTimer = setTimeout(mdClosePopup, 180); });
+      document.body.appendChild(mdPopup);
+      arrow.setAttribute('aria-expanded', 'true');
+      const r = arrow.getBoundingClientRect();
+      mdPopup.style.left = Math.max(6, Math.min(window.innerWidth - mdPopup.offsetWidth - 6, Math.round(r.right - mdPopup.offsetWidth))) + 'px';
+      const y = r.bottom + 5;
+      mdPopup.style.top = (y + mdPopup.offsetHeight < window.innerHeight ? y : r.top - mdPopup.offsetHeight - 5) + 'px';
+    };
+    for (const part of [copyBtn, arrow]) {
+      part.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openMenu(); });
+    }
+    row.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') mdPopupTimer = setTimeout(mdClosePopup, 180); });
+    arrow.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (mdPopup) mdClosePopup(); else openMenu(); });
+    row.append(copyBtn, arrow);
+    slot.insertBefore(row, rich || textEl || null);
+  }
+
   function heatMarker(art, id) {
     let el = art.querySelector('.xam-heat');
     if (!S.showHeat) {
@@ -2106,16 +2188,17 @@
     try {
       r = await fetch(url, init);
     } catch (err) {
+      if (timer) clearTimeout(timer);
       const aborted = !!(ctrl && ctrl.signal && ctrl.signal.aborted);
       const e = new Error(aborted ? (t('请求超时（') + BK_TIMEOUT_MS + 'ms）') : (t('网络错误：') + ((err && err.message) || err)));
       e.status = 0;
       e.retryable = true;
       throw e;
-    } finally {
-      if (timer) clearTimeout(timer);
     }
-    if (r.status === 403) { const e = new Error('NO_PREMIUM'); e.status = 403; throw e; }
+    // 定时器保留到 body 读完：只覆盖响应头时 body 挂起会毒化 inflight 永不 settle
+    if (r.status === 403) { if (timer) clearTimeout(timer); const e = new Error('NO_PREMIUM'); e.status = 403; throw e; }
     if (!r.ok) {
+      if (timer) clearTimeout(timer);
       const e = new Error('HTTP ' + r.status);
       e.status = r.status;
       e.retryable = BK_RETRY_STATUS.indexOf(r.status) >= 0;
@@ -2124,7 +2207,12 @@
       } catch (err) {}
       throw e;
     }
-    const d = await r.json();
+    let d;
+    try { d = await r.json(); } catch (err) {
+      const aborted = !!(ctrl && ctrl.signal && ctrl.signal.aborted);
+      const e = new Error(aborted ? (t('请求超时（') + BK_TIMEOUT_MS + 'ms）') : (t('网络错误：') + ((err && err.message) || err)));
+      e.status = 0; e.retryable = true; throw e;
+    } finally { if (timer) clearTimeout(timer); }
     if (Array.isArray(d && d.errors) && d.errors.length) {
       const e = new Error((d.errors[0] && d.errors[0].message) || 'graphql error');
       e.status = 400;
@@ -4791,6 +4879,13 @@ button.act[hidden] { display: none; }
     return row;
   }
 
+  let composerDecorateQueued = false;
+  function scheduleComposerDecorate() {
+    if (composerDecorateQueued) return;
+    composerDecorateQueued = true;
+    const run = () => { composerDecorateQueued = false; try { decorateToolbars(); } catch (e) {} };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
+  }
   function decorateToolbars() {
     const bars = toolbars();
     const wantA2e = !!(S && S.trReplyBtn !== false);
@@ -7892,6 +7987,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     applyPanelLayout();
     detectSelf();
     bindExtraFeatures();
+    try { decorateToolbars(); } catch (e) {}
     scan();
     loadSettings();
     syncPasteCfg();
@@ -7923,6 +8019,20 @@ button.act svg { display: block; width: 16px; height: 16px; }
           }
           if (allOwned) continue;
         }
+        // 回复框快通道：工具栏一出现就下一帧挂按钮，不等全量扫描/滚动守卫
+        // （原版秒加载；此前按钮排在整页推文扫描之后，顶部保护区还会延迟数秒）
+        try {
+          let composerHit = false;
+          for (const mm of muts) {
+            const nodes = mm.addedNodes || [];
+            for (const n of nodes) {
+              if (n && n.nodeType === 1 && ((n.matches && n.matches('div[data-testid="toolBar"], [contenteditable="true"]')) ||
+                  (n.querySelector && n.querySelector('div[data-testid="toolBar"]')))) { composerHit = true; break; }
+            }
+            if (composerHit) break;
+          }
+          if (composerHit) scheduleComposerDecorate();
+        } catch (e) {}
         scheduleScan(150, (typeof window !== 'undefined' && window.XAM && window.XAM.dirtyArticles) ? window.XAM.dirtyArticles(muts) : null);
         return;
       }
@@ -7947,6 +8057,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
       if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ['style', 'class'] });
     } catch (e) {}
 
+    document.addEventListener('focusin', (e) => {
+      try { if (e.target && e.target.closest && e.target.closest('[contenteditable="true"]')) scheduleComposerDecorate(); } catch (err) {}
+    }, true);
     setInterval(() => {
       if (document.hidden) return;   // v1.9.110：后台标签页不空转全量扫描
       detectSelf();

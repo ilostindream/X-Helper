@@ -182,12 +182,29 @@
     }
     return s;
   }
+  // 围栏残留：模型把 JSON 协议的开围栏写进 reply 尾部（正文后跟 ```json、
+  // 或围栏+未闭合的 id/reply/risk 碎片）。只剥尾部残留，正文中间提及不误删；
+  // 围栏后跟的是带协议键的 JSON 碎片才整段剥，合法代码块内容保留。
+  function stripFenceResidue(s) {
+    let out = s;
+    for (let i = 0; i < 4; i++) {
+      const before = out;
+      out = out.replace(/\n[ \t]*(?:`{3,}|~{3,})[ \t]*json[ \t]*\n[ \t]*[\[{][\s\S]*$/i,
+        (m) => /"(?:risk|riskNote|risk_note|reply|id)"/.test(m) ? '' : m);
+      out = out.replace(/(?:^|\n)[ \t]*(?:`{3,}|~{3,})[ \t]*[\w+-]*[ \t]*$/, '');
+      out = out.replace(/[ \t]*(?:`{3,}|~{3,})[ \t]*json[ \t]*$/i, '');
+      out = out.trim();
+      if (out === before) break;
+    }
+    return out;
+  }
   function sanitizeDraft(raw, opts) {
     const o = opts || {};
     let s = cleanAiText(raw);
     const fenced = s.match(/^```(?:[\w-]+)?\s*\n?([\s\S]*?)\n?```\s*$/);
     if (fenced) s = fenced[1].trim();
     s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    s = stripFenceResidue(s);
     s = extractDraftField(s).trim();
     // 客套前言行：仅首行且明确指向草稿/回复本身
     s = s.replace(/^(?:好的[，,。]?\s*)?(?:以下是|这是|下面是|Here(?:'s| is)|以下が|こちらが)?[^\n]{0,30}(?:草稿|回复|推文|文案|draft|reply|post|下書き|返信)[^\n]{0,10}[:：]\s*\n+/i, '');
@@ -197,11 +214,13 @@
     while (lines.length && (META_LINE.test(lines[lines.length - 1]) || SYS_TAIL.test(lines[lines.length - 1]) || !lines[lines.length - 1].trim())) lines.pop();
     s = lines.join('\n').trim();
     s = s.replace(/[\n,;；]+(?:risk|riskNote|risk_note|风险)\s*[:：=]\s*(?:none|bot|spam|review)(?:\s+[^\n]{0,6})?\s*$/i, '').trim();
+    s = s.replace(/[ \t]+(?:risk|riskNote|risk_note|风险)\s*[:：=]\s*(?:none|bot|spam|review)[ \t]*$/i, '').trim();
     s = s.replace(/[\s,;；]*[（(]\s*(?:risk|风险)\s*[:：=]\s*(?:none|bot|spam|review)\s*[）)]\s*$/i, '').trim();
     s = s.replace(/\n\s*\{[^}]*"(?:risk|riskNote|id)"[^}]*\}\s*$/i, '').trim();
     if (/^["'“「].*["'”」]$/.test(s) && s.length > 2 && !/\n/.test(s)) s = s.slice(1, -1).trim();
     s = s.replace(/\n\s*\{?\s*"(?:risk|riskNote|id)"\s*:\s*"[^"]*"\s*,?\s*\}?\s*$/i, '').trim();
     s = s.replace(/\s*[（(](?:生成中断|生成被长度上限截断)[^）)]*[）)]\s*$/i, '').trim();
+    s = stripFenceResidue(s); // 元数据剥完后露出的围栏行再清一遍
     const max = Number(o.maxLen) || 0;
     if (!(max > 0) || s.length <= max) return s;
     // 按字素簇截断到 max 码元内，不切开代理对/ZWJ 序列留乱码尾

@@ -162,6 +162,10 @@
     if (T && T.sanitizeDraft) return T.sanitizeDraft(raw, { maxLen: 500 });
     let txt = String(raw == null ? '' : raw).trim();
     txt = txt.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    txt = txt.replace(/\n[ \t]*(?:`{3,}|~{3,})[ \t]*json[ \t]*\n[ \t]*[\[{][\s\S]*$/i,
+      (m) => /"(?:risk|riskNote|risk_note|reply|id)"/.test(m) ? '' : m);
+    txt = txt.replace(/(?:^|\n)[ \t]*(?:`{3,}|~{3,})[ \t]*[\w+-]*[ \t]*$/, '')
+      .replace(/[ \t]*(?:`{3,}|~{3,})[ \t]*json[ \t]*$/i, '').trim();
     // reply 本身是 JSON 对象/数组碎片时尝试取 reply 字段
     if (/^[{[]/.test(txt)) {
       try { const j = JSON.parse(txt); const row = Array.isArray(j) ? j[0] : j; if (row && typeof row.reply === 'string') txt = row.reply.trim(); } catch (e) {}
@@ -172,6 +176,8 @@
     txt = lines.join('\n').trim();
     txt = txt.replace(/[\s,;；]+(?:risk|riskNote|risk_note)\s*[:：]\s*(?:none|bot|spam|review)\s*$/i, '').trim();
     txt = txt.replace(/\n\s*\{?\s*"(?:risk|riskNote)"\s*:\s*"[^"]*"\s*,?\s*\}?\s*$/i, '').trim();
+    txt = txt.replace(/(?:^|\n)[ \t]*(?:`{3,}|~{3,})[ \t]*[\w+-]*[ \t]*$/, '')
+      .replace(/[ \t]*(?:`{3,}|~{3,})[ \t]*json[ \t]*$/i, '').trim();
     return txt.slice(0, 500);
   }
 

@@ -69,9 +69,9 @@ assert.ok(C.buildTrendPrompt([{ authorHandle: 'a', text: 'hi', velocity: 1 }], '
 assert.ok(lic.includes('generation') && lic.includes('maxSpan'), 'license generation + span cap');
 assert.ok(bg.includes('bridgeSenderOk') && bg.includes('bridgeSerial') && bg.includes('forbidden-sender'), 'bridge sender + serial');
 console.log('gapfill28 ok');
-// 四页盘点本轮落地：引用卡/媒体徽标/趋势全来源/对标8条/回复占比阈值
+// 四页盘点本轮落地：引用卡/媒体徽标/趋势来源2-3条/对标8条/回复占比阈值
 assert.ok(wb.includes('xwb-quoted') && wb.includes('mediaCount'), 'hot quoted+media badge');
-assert.ok(!wb.includes("filter(Boolean).slice(0, 3)"), 'trend sources all');
+assert.ok(wb.includes('slice(0, 3)'), 'trend sources capped 2-3 like original');
 assert.ok(wb.includes('limit: 8, lang: lang() }) || {}).top || [] : (b.top || [])'), 'bench detail 8');
 assert.ok(wb.includes('r.replyShare >= 0.15'), 'reply share threshold');
 assert.ok(fs.readFileSync('src/inject.js','utf8').includes('quoted_status_result'), 'inject quoted');

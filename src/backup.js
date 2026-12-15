@@ -293,7 +293,7 @@
   };
 
   function pump() {
-    while (engine.running < engine.concurrency && engine.queue.length && !engine.stopped) {
+    while (engine.running < engine.concurrency && engine.queue.length && !engine.stopped && !run.paused) {
       engine.running++;
       runTask(engine.queue.shift()).catch(() => { engine.results.push({ ok: false, rec: null }); }).finally(() => {
         engine.running--;
@@ -301,7 +301,7 @@
         else pump();
       });
     }
-    if (!engine.queue.length && engine.running === 0 && engine.onDone) {
+    if (!engine.queue.length && engine.running === 0 && engine.onDone && !run.paused) {
       const cb = engine.onDone;
       engine.onItem = null;
       engine.onDone = null;      // 只触发一次
@@ -538,6 +538,7 @@
     $('bkPause').addEventListener('click', () => {
       run.paused = !run.paused;
       $('bkPause').textContent = run.paused ? t('继续') : t('暂停');
+      if (!run.paused) pump(); // 暂停对下载阶段同样生效，继续时恢复 pump
     });
     $('bkStop').addEventListener('click', stopBatch);
     // v1.9.97：原创归档事件绑定已移除，改由设置页通过 xam_arc_collect 消息驱动。
@@ -630,7 +631,7 @@
       run.on = false;
       return;
     }
-    if (run.on) { toast(t('批量任务进行中')); return; }
+    if (run.on || engine.busy) { toast(t('批量任务进行中')); return; } // 停止后旧批次未收尾不许重开，防串批
     if (!licPro() && (o.zip || o.csv)) {
       const L = window.XAM && window.XAM.License;
       toast(L ? L.lockText(t('zip 分卷 / 数据表格 CSV')) : t('🔒 zip 分卷与 CSV 为 Pro 功能'));
@@ -685,7 +686,7 @@
       });
     }
     if (!tasks.length) { toast(t('没有可下载的媒体文件')); return; }
-    run.enqueued = tasks.length;
+    run.enqueued = tasks.length; run.batchPool = pool; run.batchTotal = tasks.length;
     run.phase = o.zip ? t('zip 打包中') : t('下载中');
     stat();
     // v1.9.110：占用检查必须在重置 engine.results 之前——否则批量一启动就先把
@@ -695,6 +696,7 @@
     engine.concurrency = cap(S.bkConcurrent || 2, 1, 5);
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
 
+    if (o.zip && S.bkSkipDl !== false) { const before = tasks.length; for (let i = tasks.length - 1; i >= 0; i--) if (alreadyDl(tasks[i].m.u)) tasks.splice(i, 1); run.skipN += before - tasks.length; if (!tasks.length) { toast(t('没有可下载的媒体文件')); run.phase=''; stat(); return; } run.enqueued = tasks.length; }
     if (o.zip) {
       engine.busy = true;
       // zip：分卷（每 ZIP_PER_VOL 卷），文件名卷内全路径
@@ -705,8 +707,8 @@
         if (engine.stopped || volI >= vols.length) { engine.busy = false; finishBatch(o, tasks.length); return; }
         const vol = vols[volI];
         const files = vol.map((t) => {
-          const name = (S.bkByUser ? (t.tw.h + '/') : '') + makeName(t.tw, t.m, t.serial);
-          return { url: t.m.u, name: name };
+          t.zipName = (S.bkByUser ? (t.tw.h + '/') : '') + makeName(t.tw, t.m, t.serial); // 组卷时定名，回包复用不重算
+          return { url: t.m.u, name: t.zipName };
         });
         const outBase = 'xam-backup-' + o.h + '-' + fmtDate(Date.now()) + (vols.length > 1 ? '-part' + (volI + 1) : '') + '.zip';
         const total = files.length;
@@ -720,16 +722,17 @@
         try { chrome.runtime.onMessage.addListener(progHandler); } catch (e) {}
         sendBG({ type: 'xam_bk_zip', files: files, out: outBase }).then((r) => {
           try { chrome.runtime.onMessage.removeListener(progHandler); } catch (e) {}
+          if (engine.stopped) r = { ok: false, stopped: true }; // 已停止：当前卷回包不触发保存/不记历史
           if (r && r.ok && r.b64) { try { const bin = atob(r.b64); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); const u = URL.createObjectURL(new Blob([buf], { type: 'application/zip' })); const a = document.createElement('a'); a.href = u; a.download = r.out || outBase; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { r = { ok: false }; } }
           if (r && r.ok) {
             // 卷内单文件失败有占位 .failed.txt：计数与历史只记真成功的，失败件下次可重下
             const failedSet = new Set(Array.isArray(r.failedNames) ? r.failedNames : []);
-            const okTasks = vol.filter((t) => !failedSet.has((S.bkByUser ? (t.tw.h + '/') : '') + makeName(t.tw, t.m, t.serial)));
+            const okTasks = vol.filter((t) => !failedSet.has(t.zipName));
             run.doneN += okTasks.length;
             run.failN += total - okTasks.length;
-            const recs = okTasks.map((t) => ({ u: t.m.u, f: outBase + '!' + ((S.bkByUser ? t.tw.h + '/' : '') + makeName(t.tw, t.m, t.serial)), h: t.tw.h, id: t.tw.id, t: t.m.t, ts: t.tw.ts }));
+            const recs = okTasks.map((t) => ({ u: t.m.u, f: outBase + '!' + t.zipName, h: t.tw.h, id: t.tw.id, t: t.m.t, ts: t.tw.ts }));
             saveHistory(recs);
-          } else run.failN += total;
+          } else if (!r.stopped) run.failN += total;
           volI++;
           nextVol();
         });
@@ -748,6 +751,13 @@
   }
 
   function finishBatch(o, total) {
+    if (engine.stopped) {
+      run.phase = t('已停止'); stat();
+      if (!o.zip) saveHistory(engine.results.filter((r) => r.ok).map((r) => r.rec));
+      toast(t('已停止') + '：' + run.doneN + '/' + total);
+      setTimeout(() => { run.phase = ''; if (panel) stat(); }, 4000);
+      return;
+    }
     run.phase = t('完成');
     stat();
     // 历史落库（zip 已逐卷落过）
@@ -757,8 +767,7 @@
     }
     // CSV 数据表格
     if (o.csv) {
-      const pool = run.pool;
-      exportCsv(Array.from(pool.values()));
+      exportCsv(Array.from((run.batchPool || run.pool).values())); // 用启动时快照，防串批
     }
     toast(t('下载完成：') + total + t(' 个文件') + (run.skipN ? t('（跳过 ') + run.skipN + '）' : '') + (run.failN ? t('，失败 ') + run.failN : ''));
     setTimeout(() => { run.phase = ''; if (panel) stat(); }, 4000);

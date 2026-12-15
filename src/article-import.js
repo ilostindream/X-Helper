@@ -260,28 +260,35 @@
    * 位置由构造保证，不需要任何选区定位。 */
   async function pasteHtmlInto(ed, html, log) {
     const text = htmlToText(html);
-    const before = (ed.innerText || '').length;
-    try {
-      const dt = new DataTransfer();
-      dt.setData('text/html', html);
-      dt.setData('text/plain', text);
-      ed.dispatchEvent(markOwnPaste(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true })));
-      await wait(500);
-      if ((ed.innerText || '').length > before + 30) return true;
-    } catch (e) { log(t('paste 段异常：') + e.message); }
-    try {
-      const dt2 = new DataTransfer();
-      dt2.setData('text/html', html);
-      dt2.setData('text/plain', text);
-      ed.dispatchEvent(markOwnPaste(new InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt2, bubbles: true, cancelable: true, composed: true })));
-      await wait(500);
-      if ((ed.innerText || '').length > before + 30) return true;
-    } catch (e) { log(t('beforeinput 段异常：') + e.message); }
-    try {
-      document.execCommand('insertHTML', false, html);
-      await wait(500);
-      if ((ed.innerText || '').length > before + 30) return true;
-    } catch (e) { log(t('insertHTML 段异常：') + e.message); }
+    const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+    const probe = norm(text).slice(0, 24);
+    const countProbe = () => {
+      if (!probe) return 0;
+      const hay = norm(ed.innerText || '');
+      let n = 0, i = 0;
+      while ((i = hay.indexOf(probe, i)) >= 0) { n++; i += probe.length; }
+      return n;
+    };
+    const beforeLen = (ed.innerText || '').length;
+    const beforeCount = countProbe();
+    // 成功判定：探针出现次数增加，或正文有正增量（短段不再因固定 +30 误判而重复粘贴）
+    const landed = () => countProbe() > beforeCount || (ed.innerText || '').length > beforeLen;
+    const waitLanded = async () => {
+      for (let k = 0; k < 6; k++) { await wait(300); if (landed()) return true; }
+      return landed();
+    };
+    const attempts = [
+      () => { const dt = new DataTransfer(); dt.setData('text/html', html); dt.setData('text/plain', text);
+        ed.dispatchEvent(markOwnPaste(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true }))); },
+      () => { const dt2 = new DataTransfer(); dt2.setData('text/html', html); dt2.setData('text/plain', text);
+        ed.dispatchEvent(markOwnPaste(new InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt2, bubbles: true, cancelable: true, composed: true }))); },
+      () => { document.execCommand('insertHTML', false, html); },
+    ];
+    for (const attempt of attempts) {
+      try { attempt(); } catch (e) { log(t('paste 段异常：') + e.message); continue; }
+      if (await waitLanded()) return true;
+      if ((ed.innerText || '').length > beforeLen) return true; // 部分落入也停，禁止整段重粘
+    }
     return false;
   }
 
@@ -487,7 +494,7 @@
     caretToEnd(ed);
     let coverImg = null;
     let bodyOk = false;
-    let seenImg = false;
+    let seenImg = false; // 仅紧跟成功图片的下一文字段需要钉光标，处理后清除
     for (const part of parts) {
       if (part.type === 'html') {
         const segText = htmlToText(part.html);
@@ -518,6 +525,7 @@
             }
           }
         }
+        seenImg = false;
         if (okSeg) bodyOk = true;
         else log(t('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）'));
       } else {
@@ -525,7 +533,11 @@
         if (!img) continue;
         if (img.cover) { coverImg = img; continue; }   // 封面不进正文，最后单独写
         if (!cfg.artImages) continue;
-        const file = await fetchAsFile(img.url);
+        let file;
+        try { file = await fetchAsFile(img.url); } catch (e) {
+          log(t('✗ 图片「') + (img.alt || img.url) + t('」下载失败，已跳过继续后面的内容：') + (e && e.message || e));
+          continue;
+        }
         log(t('图片「') + (img.alt || img.url) + t('」已下载（') + Math.round(file.size / 1024) + t(' KB），在光标处插入…'));
         const beforeCount = countImgs(ed);
         let okImg = await pasteImageAtCaret(ed, file);
@@ -546,8 +558,10 @@
     if (coverImg && cfg.artImages && cfg.artCover) {
       const inputs = listFileInputs();
       log(t('页面文件输入框共 ') + inputs.length + t(' 个：') + inputs.map(describeInput).join(' '));
-      const coverFile = await fetchAsFile(coverImg.url);
-      await tryCover(coverFile, log);
+      try {
+        const coverFile = await fetchAsFile(coverImg.url);
+        await tryCover(coverFile, log);
+      } catch (e) { log(t('✗ 封面图下载失败，已跳过（正文不受影响）：') + (e && e.message || e)); }
     }
     log(t('图片阶段结束。'));
     return bodyOk;

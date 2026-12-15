@@ -629,3 +629,28 @@ html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a
 @media (pointer:coarse){#xam-rv-root button{min-height:40px}#xam-rv-root input,#xam-rv-root select,#xam-rv-root textarea{font-size:16px}}
 
 #xam-rv-root .xam-rv-modal-body,#xam-rv-root .rg-list{overscroll-behavior:contain}
+
+/* 审查弹窗动态：入场只播一次（重渲染不重播）、卡片错峰、关闭淡出 */
+#xam-rv-root .rg-backdrop.is-entering{animation:xp-fade-in .18s ease-out}
+#xam-rv-root .rg-modal.is-entering{animation:rg-modal-in .26s cubic-bezier(.2,.9,.25,1.12)}
+@keyframes rg-modal-in{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+#xam-rv-root .rg-modal.is-entering .rg-card{animation:rg-card-in .34s cubic-bezier(.2,.8,.2,1) both}
+#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(2){animation-delay:.04s}
+#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(3){animation-delay:.08s}
+#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(4){animation-delay:.12s}
+#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(5){animation-delay:.16s}
+#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(n+6){animation-delay:.2s}
+@keyframes rg-card-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+#xam-rv-root .rg-backdrop.is-closing{animation:rg-fade-out .17s ease-in both}
+#xam-rv-root .rg-backdrop.is-closing .rg-modal{animation:rg-modal-out .17s ease-in both}
+@keyframes rg-fade-out{to{opacity:0}}
+@keyframes rg-modal-out{to{opacity:0;transform:translateY(8px) scale(.98)}}
+#xam-rv-root .rg-dec-btn{transition:background .15s ease,color .15s ease,transform .12s ease}
+#xam-rv-root .rg-dec-btn:active:not(:disabled){transform:scale(.96)}
+#xam-rv-root .rg-card{transition:border-color .18s ease,opacity .18s ease,background .18s ease,box-shadow .18s ease}
+#xam-rv-root .rg-card:hover{box-shadow:0 4px 16px rgba(15,20,25,.08)}
+@media (prefers-reduced-motion:reduce){
+  #xam-rv-root .rg-backdrop.is-entering,#xam-rv-root .rg-modal.is-entering,
+  #xam-rv-root .rg-modal.is-entering .rg-card,#xam-rv-root .rg-backdrop.is-closing,
+  #xam-rv-root .rg-backdrop.is-closing .rg-modal{animation:none}
+}
