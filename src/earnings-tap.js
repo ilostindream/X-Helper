@@ -21,7 +21,6 @@
   // 只读查询模板，手动同步时原样重放（只推进时间范围），不再只依赖被动捕获。
   const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content' };
   const JFAPI_RE = /\/i\/jfapi\/creators\/original_content_rewards\b/;
-  const OCR_URL_RE = /\/i\/(?:api|jf|jfapi)\/creators\/original_content_rewards\b/;
   const OCR_API_RE = /\/i\/(api|jf|jfapi)\//;
   const OCR_PAGE_RE = /^\/i\/jf\/creators\/original_content_rewards/;
 

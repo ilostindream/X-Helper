@@ -42,7 +42,7 @@ t('hkhelp 的其他路径不误伤', () => ok(SET.normSettings({ artUrl: 'https:
 const html = R('src/options.html');
 const js = R('src/options.js');
 t('地址栏旁有保存按钮', () => ok(html.includes('id="artUrlSave"') && html.includes('>保存</button>')));
-t('保存按钮已绑定到 saveArtUrl', () => ok(js.includes("artUrlSave") && js.includes('saveArtUrl()')));
+t('保存按钮已绑定到 saveArtUrl', () => ok(js.includes("artUrlSave") && js.includes('saveArtUrl(true)')));
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

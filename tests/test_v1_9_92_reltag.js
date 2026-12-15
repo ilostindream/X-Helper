@@ -13,7 +13,7 @@ const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const opts = read('src/options.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -31,6 +31,7 @@ function slice(src, start, end) {
 const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
 const ctx = {};
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 // tagFor 里用到 esc()（蓝V 徽章的 title 转义），vm 上下文补一个最小实现
 vm.runInContext('function esc(s){return String(s==null?"":s);}', ctx);
 // v1.9.100：徽章移到 @ID 后，tagFor 只返回关系标签；徽章由同一切片里的 idBadge() 提供
@@ -120,6 +121,7 @@ console.log('\n== 5. 简介卡的关系措辞（与行标签同一口径）==');
 const REL = slice(opts, 'function relLabel(u, cls) {', 'function hideCard() {');
 const rctx = {};
 vm.createContext(rctx);
+rctx.t = rctx.t || ((s) => s); rctx.MC = rctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(REL + '\nthis.__r = relLabel;', rctx);
 const relLabel = rctx.__r;
 
@@ -138,6 +140,7 @@ console.log('\n== 6. 批量取关顺序打乱 ==');
 const shuffleSrc = slice(mut, 'function shuffleIds(arr) {', 'async function runBulk(ids) {');
 const sctx = {};
 vm.createContext(sctx);
+sctx.t = sctx.t || ((s) => s); sctx.MC = sctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(shuffleSrc + '\nthis.__s = shuffleIds;', sctx);
 const shuffleIds = sctx.__s;
 

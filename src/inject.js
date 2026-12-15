@@ -114,17 +114,23 @@
 
   function pickTweet(t) {
     if (t && t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
-    const L = t && t.legacy;
-    if (!L || !t.rest_id || typeof L.full_text !== 'string') return null;
+    const L = (t && t.legacy && typeof t.legacy === 'object') ? t.legacy : {};
+    const tweetId = firstText(t && t.rest_id, t && t.id_str, t && t.id, L.id_str, L.id);
+    const noteEarly = t && t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
+    const bodyText = typeof L.full_text === 'string' ? L.full_text
+      : typeof t.text === 'string' ? t.text
+      : typeof noteEarly === 'string' ? noteEarly : null;
+    if (!tweetId || bodyText === null) return null;
 
-    const ur = (t.core && t.core.user_results && t.core.user_results.result) || null;
+    const ur = (t.core && t.core.user_results && t.core.user_results.result) || t.user || L.user || null;
     const uc = (ur && ur.core) || {};
     const ul = (ur && ur.legacy) || {};
-    const handle = uc.screen_name || ul.screen_name;
+    const handle = uc.screen_name || ul.screen_name || (ur && ur.screen_name) || t.screen_name || L.screen_name;
     if (!handle) return null;
 
-    const ts = Date.parse(L.created_at || '');
-    if (!isFinite(ts)) return null;
+    const tsRaw = L.created_at || t.created_at || t.createdAt;
+    const ts = typeof tsRaw === 'number' ? tsRaw : Date.parse(tsRaw || '');
+    if (!isFinite(ts) || ts <= 0) return null;
 
     const rep = replyInfo(t, L);
     let kind = 'post';
@@ -143,7 +149,7 @@
     const noteText = t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
 
     return {
-      id: String(t.rest_id),
+      id: String(tweetId),
       handle: String(handle),
       name: uc.name || ul.name || String(handle),
       avatar,
@@ -154,8 +160,8 @@
       // —— 媒体下载 ——
       media: mediaOf(L),
       counts: countsOf(L, t),
-      txt: typeof noteText === 'string' && noteText ? noteText : (typeof L.full_text === 'string' ? L.full_text : ''),
-      translatedText: translatedText && translatedText !== L.full_text ? translatedText : '',
+      txt: typeof noteText === 'string' && noteText ? noteText : bodyText,
+      translatedText: translatedText && translatedText !== bodyText ? translatedText : '',
       translatedLang: trData ? String(trData.destination_language || trData.destinationLanguage || '') : '',
       sourceLang: trData ? String(trData.source_language || trData.sourceLanguage || '') : '',
       // 评论巡检需要判断“是否回复我的推文 / 我是否已回复这条评论”。
@@ -215,8 +221,9 @@
 
   // 媒体组：photo → 原图(name=orig)；video/gif → 最高码率 mp4。附带缩略图与尺寸
   function mediaOf(L) {
-    const arr = (L.extended_entities && L.extended_entities.media) ||
-      (L.entities && L.entities.media);
+    const arr = [L.extended_entities && L.extended_entities.media,
+      L.entities && L.entities.media,
+      L.extendedEntities && L.extendedEntities.media].find(Array.isArray);
     if (!Array.isArray(arr)) return null;
     const out = [];
     for (let i = 0; i < arr.length; i++) {
@@ -251,16 +258,14 @@
 
   // 浏览量：新版推文对象放在 views.count，旧版在 legacy.ext_views.count（字符串数字）
   function viewsOf(t) {
-    if (!t) return null;
-    const v = t.views;
-    if (v && v.count != null) {
-      const n = parseInt(v.count, 10);
-      if (isFinite(n)) return n;
-    }
-    const ev = t.legacy && t.legacy.ext_views;
-    if (ev && ev.count != null) {
-      const n = parseInt(ev.count, 10);
-      if (isFinite(n)) return n;
+    if (!t || typeof t !== 'object') return null;
+    const L = (t.legacy && typeof t.legacy === 'object') ? t.legacy : {};
+    const cands = [t.views && t.views.count, t.view_count, t.views_count, t.impression_count,
+      typeof t.views === 'number' || typeof t.views === 'string' ? t.views : null,
+      L.ext_views && L.ext_views.count, L.views && L.views.count, L.view_count];
+    for (let i = 0; i < cands.length; i++) {
+      const n = numLoose(cands[i]);
+      if (n !== null && n >= 0) return n;
     }
     return null;
   }
@@ -269,9 +274,11 @@
   function followersOf(u) {
     if (!u) return null;
     const rc = u.relationship_counts;
-    if (rc && typeof rc.followers === 'number') return rc.followers;
+    const parse = (v) => (typeof v === 'number' && isFinite(v) ? v
+      : typeof v === 'string' && /^\d+$/.test(v.trim()) ? parseInt(v, 10) : null);
+    const a = parse(rc && rc.followers); if (a !== null) return a;
     const l = u.legacy;
-    if (l && typeof l.followers_count === 'number') return l.followers_count;
+    const b = parse(l && l.followers_count); if (b !== null) return b;
     return null;
   }
 
@@ -350,10 +357,12 @@
       return;
     }
 
-    const L = node.legacy;
-    // full_text 是推文独有的判别标志；用户节点也有 legacy 和 created_at，但没有 full_text
-    if (node.rest_id && L && typeof L.full_text === 'string') {
-      const it = pickTweet(node);
+    const L = (node.legacy && typeof node.legacy === 'object') ? node.legacy : {};
+    const hasBody = typeof L.full_text === 'string' || typeof node.text === 'string' ||
+      !!(node.note_tweet && node.note_tweet.note_tweet_results);
+    if ((node.rest_id || node.id_str || node.id) && hasBody) {
+      let it = null;
+      try { it = pickTweet(node); } catch (e) { it = null; }
       if (it) out.push(it);
       // 命中后继续下沉（全量递归）：引用推文在
       // quoted_status_result 里、转推原文在 legacy.retweeted_status_result 里、
@@ -440,7 +449,8 @@
     respCount++;
     if (text.length > 12 * 1024 * 1024) return;   // v1.9.111：超大响应不解析（时间线响应远小于此）
     const op = opName(url);
-    const hasTweet = text.indexOf('"full_text"') !== -1;
+    const hasTweet = text.indexOf('"full_text"') !== -1 || text.indexOf('"note_tweet"') !== -1 ||
+      (text.indexOf('"rest_id"') !== -1 && text.indexOf('"user_results"') !== -1);
     const hasUser = text.indexOf('"followers_count"') !== -1 ||
       text.indexOf('"relationship_counts"') !== -1 ||
       text.indexOf('"relationship_perspectives"') !== -1 ||
@@ -735,7 +745,6 @@
    */
   const MUT_REQ = '__XAM_MUTUAL_REQ__';
   const MUT_RES = '__XAM_MUTUAL_RES__';
-  const MUT_FOLLOW_RE = /\/graphql\/[^/]+\/Following(?:\?|$)/i;
   // v1.9.88：X 在 2026-11 把网页前端从 client-web（webpack）换成了 x-web（Vite，
   // abs.twimg.com/x-web/x-web/assets/*.js）。旧的「发现编号」只扫 document.scripts 里
   // src 含 client-web 的文件，换前端后一个都扫不到 —— 自动发现彻底失效，

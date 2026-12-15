@@ -247,7 +247,7 @@
     return p;
   }
 
-  async function translateBuiltin(text, target, onNote) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function translateBuiltin(text, target, onNote) {
     const T = builtinTranslator();
     if (!T || typeof T.create !== 'function') throw new Error(t('当前浏览器不支持内置翻译'));
     const sourceLanguage = detectLang(text);
@@ -260,18 +260,18 @@
     const needDownload = st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download';
     if (needDownload) {
       if (onNote) onNote(t('本地语言包尚未下载（首次约几十 MB），正在下载…'));
-    } else if (!st.ok && st.state !== 'unknown') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    } else if (!st.ok && st.state !== 'unknown') {
       throw new Error(t('该语言对的本地翻译不可用（') + st.state + '）');
     }
 
     let timer = null;
     const limit = needDownload ? 120000 : 12000;
-    const timeout = new Promise((_, rej) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const timeout = new Promise((_, rej) => {
       timer = setTimeout(() => rej(new Error(needDownload ? t('本地语言包下载超时') : t('本地翻译超时'))), limit);
     });
     try {
       // 超时也不销毁实例：它已在 trPool 里，下次点击可直接复用，不用重新下载/初始化
-      const job = (async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      const job = (async () => {
         const tr = await getTranslator(sourceLanguage, targetLanguage);
         const out = await tr.translate(text);
         return { text: String(out || '').trim(), by: t('Chrome 本地') };
@@ -284,7 +284,7 @@
 
   /* ---------- 引擎 2：已配置的 AI（复用 xam_ai 通道） ---------- */
 
-  function translateAI(text, target) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function translateAI(text, target) {
     const langName = LANG_NAME[target] || t('简体中文');
     const system =
       '你是专业翻译。把用户给出的推文原文翻译成' + langName + '。' +
@@ -298,11 +298,11 @@
       try {
         chrome.runtime.sendMessage(
           { type: 'xam_ai', payload: { system: system, user: text, maxTokens: budget, useStyle: false, useVoice: false, temperature: 0.2 } },
-          (r) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+          (r) => {
             void chrome.runtime.lastError;
             if (!r) { reject(new Error(t('后台无响应（请重载扩展后重试）'))); return; }
             if (!r.ok) { reject(new Error(String(r.error || t('AI 翻译失败')))); return; }
-            const out = String(r.text || '').trim();
+            const out = (window.XAM&&window.XAM.Text?window.XAM.Text.sanitizeDraft(r.text):String(r.text||'').trim());
             if (!out) { reject(new Error(t('AI 返回空内容'))); }
             else resolve({ text: out, by: 'AI' });
           }
@@ -311,7 +311,7 @@
     });
   }
 
-  async function runEngine(text, target, onNote) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function runEngine(text, target, onNote) {
     const engine = (s && s.trEngine) || 'auto';
     if (engine === 'builtin') return await translateBuiltin(text, target, onNote);
     if (engine === 'ai') return await translateAI(text, target);
@@ -342,7 +342,7 @@
 
   // 扩展在页面开着时被重载/更新后，旧页面 content script 里的 chrome.* 调用
   // 一律抛 "Extension context invalidated"。刷新页面才能恢复，提示要讲清楚。
-  function friendlyErr(e) { if (typeof t !== 'function') { try { t = (s) => s; } catch (e) {} }
+  function friendlyErr(e) {
     const msg = String((e && e.message) || e || '');
     if (/Extension context invalidated|Extension context/i.test(msg)) {
       return new Error(t('扩展刚重载或更新过，本页已失效 —— 请刷新页面（F5）后重试'));
@@ -352,7 +352,7 @@
 
   /* ---------- 译文块渲染 ---------- */
 
-  function setBtnBusy(btn, busy) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function setBtnBusy(btn, busy) {
     if (!btn) return;
     btn.disabled = !!busy;
     btn.textContent = busy ? t('翻译中…') : t('🌐 译');
@@ -360,7 +360,7 @@
     globalThis.XAM?.tooltip?.setText(btn, t('翻译成') + lang + t('（点一下才翻译，结果会缓存）'));
   }
 
-  function renderWrap(wrap, rec) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function renderWrap(wrap, rec) {
     let body = wrap.querySelector('.xam-tr-body');
     if (!body) {
       body = document.createElement('div');
@@ -430,7 +430,7 @@
     return wrap;
   }
 
-  async function doTranslate(wrap) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function doTranslate(wrap) {
     const id = wrap.getAttribute('data-tr-id');
     const getText = wrap.__xamGetText || (() => '');
     const text = String(getText() || '');
@@ -474,7 +474,7 @@
 
   function bindBodyOps(wrap) {
     // 事件委托：译文块内的三个按钮（复制 / 重译 / 收起）
-    wrap.addEventListener('click', (ev) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    wrap.addEventListener('click', (ev) => {
       const tgtEl = ev.target;
       if (!tgtEl || !tgtEl.classList) return;
       if (tgtEl.classList.contains('xam-tr-copy')) {
@@ -576,12 +576,12 @@
   let scanScheduled = false;
   let lastScrollAt = 0;
 
-  function scan() {
+  function scan(dirty) {
     scanScheduled = false;
     if (!s || s.trEnabled === false) return;
     if (Date.now() - lastScrollAt < 350) { scheduleScan(500); return; }
     let arts;
-    try { arts = document.querySelectorAll('article[data-testid="tweet"]'); } catch (e) { return; }
+    try { arts = dirty ? Array.from(dirty).filter((a)=>a&&a.isConnected) : document.querySelectorAll('article[data-testid="tweet"]'); } catch (e) { return; }
     for (let i = 0; i < arts.length; i++) {
       try { ensureWrap(arts[i]); } catch (e) {}
     }
@@ -589,10 +589,11 @@
     try { ensureBioWrap(); } catch (e) {}
   }
 
-  function scheduleScan(delay) {
+  function scheduleScan(delay, dirty) {
+    if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('translate', scan, delay || 400, dirty === undefined ? null : dirty); return; }
     if (scanScheduled) return;
     scanScheduled = true;
-    setTimeout(scan, delay || 400);
+    setTimeout(() => scan(dirty || null), delay || 400);
   }
 
   function removeAll() {
@@ -635,7 +636,7 @@
             void chrome.runtime.lastError;
             if (!r) { reject(new Error(tt('后台无响应（请重载扩展后重试）'))); return; }
             if (!r.ok) { reject(new Error(String(r.error || tt('AI 翻译失败')))); return; }
-            const out = String(r.text || '').trim();
+            const out = (window.XAM&&window.XAM.Text?window.XAM.Text.sanitizeDraft(r.text):String(r.text||'').trim());
             if (!out) reject(new Error(tt('AI 返回空内容')));
             else resolve({ text: out, by: 'AI' });
           }
@@ -679,7 +680,7 @@
 
   try {
     // v1.9.111：走共享总线（全页一个观察器），不可用时自建
-    const trCb = () => { if (s && s.trEnabled !== false) scheduleScan(500); };
+    const trCb = (muts) => { if (s && s.trEnabled !== false) scheduleScan(500, window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null); };
     if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(trCb);
     else new MutationObserver(trCb).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}

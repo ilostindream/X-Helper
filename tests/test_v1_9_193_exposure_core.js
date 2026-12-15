@@ -32,9 +32,9 @@ ok('日键与时区偏移', () => {
 });
 
 let snaps = {};
-ok('首次快照：以当前曝光作开盘基准，转发不入库', () => {
+ok('首次快照：今日新帖基准0、老帖以当前曝光作开盘基准，转发不入库', () => {
   snaps = E.ensureSnapshot({}, posts, '2026-12-12', TODAY, 0);
-  assert.strictEqual(snaps['2026-12-12'].open.p1, 1200);
+  assert.strictEqual(snaps['2026-12-12'].open.p1, 0); // p1 今日新发，基准 0
   assert.strictEqual(snaps['2026-12-12'].open.p2, 3400);
   assert.ok(!Object.prototype.hasOwnProperty.call(snaps['2026-12-12'].open, 'p4'), 'rt 不进快照');
   assert.strictEqual(snaps['2026-12-12'].openSource, 'first');
@@ -43,12 +43,12 @@ ok('首次快照：以当前曝光作开盘基准，转发不入库', () => {
 ok('再次快照：open 不变，last 更新', () => {
   const posts2 = Object.assign({}, posts, { p1: { id: 'p1', kind: 'post', ts: posts.p1.ts, counts: { view: 1500 } } });
   const next = E.ensureSnapshot(snaps, posts2, '2026-12-12', TODAY + 3600000, 0);
-  assert.strictEqual(next['2026-12-12'].open.p1, 1200, '开盘基准不能被覆盖');
+  assert.strictEqual(next['2026-12-12'].open.p1, 0, '开盘基准不能被覆盖');
   assert.strictEqual(next['2026-12-12'].last.p1, 1500);
 });
 
 ok('今日归因：新帖基准 0、老帖按 open 作差', () => {
-  // p1 在今日快照里已有 open=1200，视为老帖 +300；p5 是快照后新发，基准 0 全算
+  // p1 今日新发 open=0 全算 1500；p5 快照后新发基准 0 全算
   const posts2 = [
     { id: 'p1', kind: 'post', createdAt: TODAY - 3600000, views: 1500 }, // 老帖 +300
     { id: 'p2', kind: 'reply', createdAt: weekAgo, views: 3600 },        // 老帖 +200
@@ -57,11 +57,11 @@ ok('今日归因：新帖基准 0、老帖按 open 作差', () => {
   ];
   const d = E.todayBreakdown(posts2, snaps, '2026-12-12', 0);
   assert.strictEqual(d.items.length, 3);
-  assert.strictEqual(d.trackedSum, 300 + 200 + 800);
+  assert.strictEqual(d.trackedSum, 1500 + 200 + 800);
   assert.strictEqual(d.replySum, 200);
   assert.strictEqual(d.counts.reply, 1);
   assert.strictEqual(d.baseline, 'since_first');
-  assert.deepStrictEqual(d.items.map((x) => x.post.id), ['p5', 'p1', 'p2']);
+  assert.deepStrictEqual(d.items.map((x) => x.post.id), ['p1', 'p5', 'p2']);
 });
 
 ok('无快照时不编老帖新增', () => {

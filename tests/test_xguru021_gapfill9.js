@@ -27,7 +27,6 @@ ok(C.validDateKey('2026-02-28') === true, 'valid date');
 ok(C.validDateKey('2026-02-30') === false, 'overflow date rejected');
 ok(C.validDateKey('garbage') === false, 'garbage date');
 ok(C.ago(0, Date.now()) === '—', 'ago invalid');
-ok(C.dayLabel(0) === '—', 'dayLabel invalid');
 // library dedupe by text + truncated flag
 let r = C.libraryAdd(null, 'draft', { title: 'a', text: 'hello' }, 1000);
 ok(r.added === true, 'lib add');

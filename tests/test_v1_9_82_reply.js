@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const html = read('src/options.html');
 const opts = read('src/options.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 const inj = read('src/inject.js');
 const manifest = JSON.parse(read('manifest.json'));
 

@@ -175,14 +175,16 @@
   }
 
   function splitDrafts(text, count) {
-    const raw = String(text == null ? '' : text).trim();
+    const _T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text;
+    const _clean = (x) => _T && _T.sanitizeDraft ? _T.sanitizeDraft(x) : String(x||'').trim();
+    const raw = _clean(text);
     if (!raw) return [];
     const max = Math.max(2, Math.min(4, Number(count) || 3));
     const dashed = raw.split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
-    if (dashed.length >= 2) return dashed.slice(0, max);
+    if (dashed.length >= 2) return dashed.map(_clean).filter(Boolean).slice(0, max);
     const numbered = raw.split(/\n\s*(?:[1-9][\.、)]|方向\s*[1-9]\s*[:：·]?)\s*/i)
       .map((s) => s.replace(/^\s*(?:[1-9][\.、)]|方向\s*[1-9]\s*[:：·]?)\s*/i, '').trim()).filter(Boolean);
-    if (numbered.length >= 2) return numbered.slice(0, max);
+    if (numbered.length >= 2) return numbered.map(_clean).filter(Boolean).slice(0, max);
     return [raw];
   }
 

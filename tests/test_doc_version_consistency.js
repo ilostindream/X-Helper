@@ -19,12 +19,16 @@ const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); console.log('  ✓ ' + name); pass++; } catch (e) { console.log('  ✗ ' + name + ' → ' + e.message); fail++; } }
 
+const CHECKLIST = 'store-assets/SUBMISSION-CHECKLIST.md';
+const hasChecklist = fs.existsSync(path.join(ROOT, CHECKLIST));
+if (!hasChecklist) console.log('  skip: store-assets/ 未入仓，跳过 CHECKLIST 断言');
 const manifest = JSON.parse(R('manifest.json'));
 const V = manifest.version;
 
 console.log('文档版本一致性（v1.9.202 R4 落地）');
 
 t('CHECKLIST 里具体包名版本 == manifest.version', () => {
+  if (!hasChecklist) { console.log('  skip: ' + CHECKLIST); return; }
   const text = R('store-assets/SUBMISSION-CHECKLIST.md');
   const names = text.match(/x-helper-store-v(\d+\.\d+\.\d+)\.zip/g) || [];
   const bad = names.filter((n) => !n.includes('v' + V + '.zip'));
@@ -32,12 +36,14 @@ t('CHECKLIST 里具体包名版本 == manifest.version', () => {
 });
 
 t('CHECKLIST 允许 {版本} 占位（不强制写死版本）', () => {
+  if (!hasChecklist) { console.log('  skip: ' + CHECKLIST); return; }
   const text = R('store-assets/SUBMISSION-CHECKLIST.md');
   // 至少应有一处占位或正确版本，二者其一即可；此断言防「全删成空」
   assert.ok(/\{版本\}/.test(text) || text.includes('v' + V + '.zip'), 'CHECKLIST 既无占位也无正确版本串');
 });
 
 t('CHECKLIST 不含写死的包体积/文件数', () => {
+  if (!hasChecklist) { console.log('  skip: ' + CHECKLIST); return; }
   const text = R('store-assets/SUBMISSION-CHECKLIST.md');
   const hits = text.match(/\d+\s*个文件|\d+\s*KB\b|\d+\s*MB\b/gi) || [];
   // 只允许描述性文字（如「文件数与体积以实际打包为准」），不允许具体数字

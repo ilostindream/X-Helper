@@ -1,0 +1,73 @@
+/* gapfill14：esc/计数/mergeAuthors 统一口径（text-core）+ 巡检探头信封图标
+ * 守卫：各文件 esc 委托 text-core 且回退同口径；计数 ja 万/億、进位边界；
+ * mergeAuthors content/background 同语义（去重+字符串过滤）；探头自绘信封绿勾。 */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0;
+const ok = (c, n) => { assert.ok(c, n); pass++; };
+
+const T = require(path.join(ROOT, 'src/text-core.js'));
+// esc 五字符 + null 安全
+assert.strictEqual(T.esc(`<&"'>`), '&lt;&amp;&quot;&#39;&gt;'); pass++;
+assert.strictEqual(T.esc(null), ''); assert.strictEqual(T.esc(undefined), ''); pass += 2;
+// count 口径
+assert.strictEqual(T.count(342000, 'zh'), '34.2万');
+assert.strictEqual(T.count(12300, 'en'), '12.3k');
+assert.strictEqual(T.count(150000000, 'ja'), '1.50億');
+assert.strictEqual(T.count(15000, 'ja'), '1.5万');
+assert.strictEqual(T.count(999950, 'zh'), '100.0万');
+assert.strictEqual(T.count(99995000, 'zh'), '1.00亿');
+assert.strictEqual(T.count(-12345, 'zh'), '-1.2万');
+assert.strictEqual(T.count(392788, 'en', { trim: true, upperK: true }), '392.8K');
+assert.strictEqual(T.count(15000, 'en', { precise: true, upperK: true }), '15K');
+assert.strictEqual(T.count(123456, 'zh', { precise: true }), '12.3万');
+pass += 10;
+// velocity
+assert.strictEqual(T.velocity(930100), '930.1k/h');
+assert.strictEqual(T.velocity(1000, { suffix: false }), '1k');
+pass += 2;
+// mergeAuthors：去重、非字符串过滤、rel 逐字段、fc 不被 -1 覆盖
+const merged = T.mergeAuthors(
+  { a: { name: 'A', fc: 10, rel: { f: true, fb: null }, post: ['1', '1', 2], reply: [], rt: [] } },
+  { a: { fc: -1, rel: { f: null, fb: false }, post: ['1', '3'] }, b: { post: ['9'] } });
+assert.deepStrictEqual(merged.a.post, ['1', '3']);
+assert.deepStrictEqual(merged.a.rel, { f: true, fb: false });
+assert.strictEqual(merged.a.fc, 10);
+assert.deepStrictEqual(merged.b.post, ['9']);
+pass += 4;
+
+// 各文件委托 text-core（运行时单一口径）
+for (const f of ['src/workbench.js', 'src/reply-review.js', 'src/follower-lens.js',
+  'src/tooltip-core.js', 'src/mutual-core.js', 'src/options.js', 'src/content.js',
+  'src/ai-sprite-front.js', 'src/post-export.js', 'src/article-import.js']) {
+  ok(read(f).includes('XAM.Text'), f + ' esc 委托 text-core');
+}
+for (const f of ['src/background.js', 'src/content.js']) {
+  ok(read(f).includes('T.mergeAuthors(base, add)'), f + ' mergeAuthors 委托');
+}
+ok(read('src/workbench-core.js').includes('T.count(v, lang)'), 'workbench count 委托');
+ok(read('src/follower-lens-parse.js').includes('precise: true'), 'follower fmt 委托');
+ok(read('src/x-rank-parse.js').includes('trim: true, upperK: true'), 'x-rank formatCount 委托');
+// 加载顺序：text-core 在各上下文最先
+const manifest = JSON.parse(read('manifest.json'));
+const groups = manifest.content_scripts.map((cs) => cs.js || []);
+ok(groups.some((js) => js[0] === 'src/text-core.js' && js.includes('src/tooltip-core.js')), '隔离世界 text-core 首载');
+ok(groups.some((js) => js[0] === 'src/text-core.js' && js.includes('src/x-rank-parse.js')), 'x-rank 组 text-core 首载');
+ok(read('src/background.js').includes("importScripts('text-core.js'"), 'SW 加载 text-core');
+ok(read('src/options.html').indexOf('text-core.js') < read('src/options.html').indexOf('options.js'), 'options text-core 先于 options.js');
+ok(read('src/popup.html').indexOf('text-core.js') < read('src/popup.html').indexOf('popup.js'), 'popup text-core 先于 popup.js');
+// workbench-core 未接线导出分类标注 + pctOf 接线
+ok(!read('src/workbench-core.js').includes('已弃用待删'), '弃用导出已删除');
+ok(read('src/workbench.js').includes('C.pctOf(v, sum)'), 'pctOf 已接线');
+// 巡检探头：抱绿勾信封 + 自绘免打扰图标
+const rv = read('src/reply-review.js');
+ok(rv.includes('peekSpriteHtml') && rv.includes('xam-rv-peek-env'), '探头信封精灵');
+ok(rv.includes('#00ba7c'), '信封绿勾');
+ok(rv.includes('muteIconHtml'), '免打扰自绘图标');
+ok(read('src/reply-review.css').includes('.xam-rv-peek-env'), '信封定位样式');
+
+console.log('gapfill14: ' + pass + ' passed, 0 failed');

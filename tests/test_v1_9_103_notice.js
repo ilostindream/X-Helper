@@ -27,6 +27,7 @@ console.log('\n== 1. 两个方向的未互关标签 ==');
 const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
 const tagCtx = { String, Object, Array, console };
 vm.createContext(tagCtx);
+tagCtx.t = tagCtx.t || ((s) => s); tagCtx.MC = tagCtx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(TAG + '\nthis.__t = tagFor;', tagCtx);
 const tag = tagCtx.__t;
 const CLS = { mutual: [{ id: 'm1' }], notback: [{ id: 'n1' }], idont: [{ id: 'i1' }] };
@@ -71,11 +72,12 @@ t('通知栏可访问性：role=status / aria-live / 说明 title', () => {
 });
 
 // 真跑 setStatusText，验证按消息分色
-const FN = slice(opts, 'function setStatusText(msg) {', 'function indexUsers');
+const FN = slice(opts, 'function setStatusText(msg) {', 'function filtered()');
 const sctx = { String, console, t: (x) => x };
 sctx.__el = { textContent: '', className: '', setAttribute(k, v) { this[k] = v; } };
 sctx.mut = (id) => (id === 'mutStatus' ? sctx.__el : null);
 vm.createContext(sctx);
+sctx.t = sctx.t || ((s) => s); sctx.MC = sctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(FN + '\nthis.__set = setStatusText;', sctx);
 const set = sctx.__set;
 

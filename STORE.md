@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.240.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.240.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
+> 商店上传请用 `x-helper-store-v1.9.241.zip`（manifest 在 zip 根目录）；`x-helper-v1.9.241.zip` 的 manifest 在 `x-helper/` 子目录，只能用于本地「加载解压缩的扩展」。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -41,12 +41,12 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 | `storage` | 在本机保存设置、今日/昨日统计、账号备注、AI 配置、账号情报近 7 天采样、面板位置与媒体收集清单。 |
 | `unlimitedStorage` | 账号情报最多记录 3000 个账号 ×24 个采样点、媒体池上限 400 条，普通 `storage.local` 的 10MB 配额会被撑满；仅用于放宽本机配额，不联网。 |
 | `downloads` | 「媒体下载」把推文原图 / 视频 / zip 分卷 / CSV 保存到你指定的下载目录。全部由你点击触发。 |
-| `host_permissions: 8 个 AI 服务商域名`（`api.deepseek.com`、`api.openai.com`、`api.moonshot.cn`、`api.moonshot.ai`、`open.bigmodel.cn`、`api.siliconflow.cn`、`dashscope.aliyuncs.com`、`api.lkeap.cloud.tencent.com`） | 直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
+| `optional_host_permissions: 8 个 AI 服务商域名`（`https://api.deepseek.com/*`、`https://api.openai.com/*`、`https://api.moonshot.cn/*`、`https://api.moonshot.ai/*`、`https://open.bigmodel.cn/*`、`https://api.siliconflow.cn/*`、`https://dashscope.aliyuncs.com/*`、`https://api.lkeap.cloud.tencent.com/*`） | **默认不授予**，用户在设置页点「保存/测试」时只申请当前配置的那一个域名。直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
 | `host_permissions: pbs.twimg.com / video.twimg.com` | 备份媒体时读取图片与视频文件；不读取 Cookie 或登录凭据。 |
 | `host_permissions: raw.githubusercontent.com / xbangdan.com` | 仅用于「X 榜单」：GET 拉取第三方公开只读榜单文件（AI 汇总 JSON / 官网话题页、热贴 JSON，以及 `/global/` 海外英文榜页面）。请求不带 Cookie、不带任何本机或账号数据，缓存只存本机、10 分钟过期；在设置页关闭 X 榜单后不再发起请求。两个域名都不接收用户数据。 |
-| `host_permissions: xhelper.pages.dev` | 仅用于**默认关闭**的「网站联动」：用户在设置页粘贴工作台生成的配对码后，background 才向该域名（开发者自己的工作台网站）POST `/api/bridge/pair/approve` 完成配对，并在此后用户手动点「同步」时 POST `/api/bridge/push` 发送回关结果 / 限流自查 / 账号快照三类数据（配对成功时自动同步一次账号快照，此后均为手动触发）。配对令牌只存本机 `chrome.storage.local`，只在 background 的 Authorization 头中使用，不写入日志、不下发到页面。未配对时对该域名零请求。 |
-| `host_permissions: hkhelp.pages.dev / xarticle.pages.dev` | 「文章导入」功能的预填文章地址：xarticle 为现行默认示例文章（Markdown），hkhelp 为旧默认地址（存量设置迁移前的来源）；仅在用户打开文章导入并确认抓取时 GET 该地址，不带 Cookie、不上传数据。 |
-| `optional_host_permissions: https://*/*`、`http://localhost/*`、`http://127.0.0.1/*` | **默认不授予**。仅当用户填自建代理、OpenRouter 或本地 Ollama 并在设置页点「保存」时，才对该**具体域名**申请一次站点访问权；可在扩展详情里随时撤销。`https://*/*` 只是候选池——运行时按 `aiPermPattern()` 收窄到用户填写的那一个域名，扩展不会因此获得「访问所有网站」的实际授权。 |
+| `optional_host_permissions: https://xhelper.pages.dev/*` | **默认不授予**，用户点「配对/同步」时申请。 仅用于**默认关闭**的「网站联动」：用户在设置页粘贴工作台生成的配对码后，background 才向该域名（开发者自己的工作台网站）POST `/api/bridge/pair/approve` 完成配对，并在此后用户手动点「同步」时 POST `/api/bridge/push` 发送回关结果 / 限流自查 / 账号快照三类数据（配对成功时自动同步一次账号快照，此后均为手动触发）。配对令牌只存本机 `chrome.storage.local`，只在 background 的 Authorization 头中使用，不写入日志、不下发到页面。未配对时对该域名零请求。 |
+| `optional_host_permissions: https://xarticle.pages.dev/*` | 「文章导入」功能的预填文章地址（现行默认示例文章 Markdown）；**默认不授予**，用户在设置页保存该地址时申请；仅在用户打开文章导入并确认抓取时 GET 该地址，不带 Cookie、不上传数据。 |
+| `optional_host_permissions: https://*/*`、`http://localhost/*`、`http://127.0.0.1/*` | **默认不授予**。仅当用户填 AI 接口（含预置服务商、自建代理、OpenRouter 或本地 Ollama）并在设置页点「保存」时，才对该**具体域名**申请一次站点访问权；可在扩展详情里随时撤销。`https://*/*` 只是候选池——运行时按 `aiPermPattern()` 收窄到用户填写的那一个域名，扩展不会因此获得「访问所有网站」的实际授权。 |
 | `content_scripts`（四段，`x.com` / `twitter.com` 及子域；早期材料误记为「三段」，与 manifest 不符，v1.9.68 修订校准） | ① MAIN world 注入 `inject.js`，被动读取页面自身已加载的 GraphQL 响应、接管 Lexical 编辑器的粘贴与清空；并为**默认关闭**的「关系梳理」提供按需主动通道（仅用户点「开始检测 / 取关」后触发）。`earnings-tap.js` 同在 MAIN world，被动捕获收益/分析响应，并可为**默认开启、可关闭**的「90 天曝光补齐」复用本页自己的分析请求对象、仅扩时间范围再取一次（只读）。② ISOLATED world 注入设置、统计、渲染、备份与关系梳理脚本；③ document_idle 注入独立的 X 榜单右栏组件（Shadow DOM）；④ 注入独立翻译模块。统计与关系标记只读页面已加载的响应、不构造 X 请求；但**默认关闭**的「书签文件夹菜单」开启后会带页面会话向 X 同源 GraphQL 发 GET/POST（含写入），**默认关闭**的「关系梳理」开启并手动检测后会带登录态 GET X 的 Following / Followers 接口翻页（一次扫描同时读取关注列表与粉丝列表）、手动取关时 POST `friendships/destroy.json`（写）。两者都用 X 网页端公开的 Bearer 与 `ct0`。不读取私信、不上传登录凭据。 |
 | `background.service_worker` | 接收页面消息、代理 AI 请求、执行下载与 zip 分卷；无持久化后台常驻。 |
 | `action`（工具栏弹窗） / `options_page`（设置页） | 提供快捷开关与完整设置界面，均为扩展包内本地 HTML。 |
@@ -159,7 +159,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.240.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.241.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图（1280×800）：`store-assets/promo-workbench-1280x800.png` 是宣传图（由 `assets/social-preview.png` 置于品牌底色画布拼成，**不是真实界面**，只能作宣传图用）；真实界面截图按 `store-assets/SUBMISSION-CHECKLIST.md` 里的截图清单自备（至少时间线情报卡、互关标记、设置页三张）。Edge 另需在商品详情里上传 `store-assets/edge-logo-300x300.png` 作为商店 logo。
@@ -184,5 +184,5 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 
 - 未注册开发者账号、未真正提交审核（需要你本人操作与身份验证）。逐步操作清单见 `store-assets/SUBMISSION-CHECKLIST.md`（Edge 优先）。
 - 隐私政策正文已备好 HTML 版（`docs/privacy.html`），尚未发布为公开 URL：在仓库 Settings → Pages 启用 GitHub Pages 后即有公开地址（具体点击步骤见提交清单）。
-- 商店包 `x-helper-store-v1.9.240.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
+- 商店包 `x-helper-store-v1.9.241.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
 - 桌面版与手机精简版是**两个独立包**，本材料只覆盖桌面版。

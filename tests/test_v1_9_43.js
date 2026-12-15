@@ -64,6 +64,7 @@ const ctx = {
   detectTheme: () => theme
 };
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(coreBlock + '\n' + ensureBlock + '\n' + badgeBlock + `
   globalThis.__api = {
     get state() { return state; },

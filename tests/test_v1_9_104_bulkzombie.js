@@ -6,7 +6,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-const mutSrc = read('src/mutual.js');
+const mutSrc = read('src/mutual-core.js') + read('src/mutual.js');
 const optSrc = read('src/options.js');
 
 let pass = 0, fail = 0;
@@ -33,6 +33,7 @@ async function runStopCase(bulking, bulkStop, state) {
   ctx.loadState = async () => ctx.ST;
   ctx.writeRun = (patch) => { ctx.runCalls++; ctx.runPatch = patch; };
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(STOP_FN + '\nthis.__stop = stopBulk;', ctx);
   const r = await ctx.__stop();
   return { r, ctx };

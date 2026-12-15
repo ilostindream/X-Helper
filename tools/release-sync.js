@@ -46,6 +46,25 @@ function collectManifestRefs(manifest) {
   return [...refs];
 }
 
+// 商店包只装运行时文件：mobile-ai 是独立嵌套扩展、assets/tests/tools/docs/store-assets
+// 都是仓库素材，混进商店包只会增大体积并可能触发审核对嵌套 manifest 的疑问。
+// src 下三个纯逻辑镜像文件（insight/poster/monetization-config）无任何运行时引用
+// （仅 tests 引用作口径镜像），同样不进包；引用关系变化时同步改这里。
+const PACKAGE_EXCLUDE = new Set([
+  'src/insight-core.js',
+  'src/poster-core.js',
+  'src/monetization-config.js',
+]);
+const PACKAGE_FORBIDDEN = [
+  /^mobile-ai\//, /^assets\//, /^tests\//, /^tools\//, /^docs\//, /^store-assets\//,
+  /(^|\/)manifest\.json$/, /\.zip$/,
+];
+function isForbiddenPackagePath(name) {
+  if (name === 'manifest.json') return false;
+  if (PACKAGE_EXCLUDE.has(name)) return true;
+  return PACKAGE_FORBIDDEN.some((re) => re.test(name));
+}
+
 function listPackageFiles(root) {
   const files = ['manifest.json'];
   const walk = (dir, rel) => {
@@ -55,7 +74,7 @@ function listPackageFiles(root) {
       const sub = dir ? dir + '/' + name : name;
       const child = path.join(root, sub);
       if (fs.statSync(child).isDirectory()) walk(sub, rel);
-      else files.push(sub);
+      else if (!isForbiddenPackagePath(sub)) files.push(sub);
     }
   };
   for (const dir of ['src', 'icons']) walk(dir, true);
@@ -100,6 +119,9 @@ function verifyZip(zipPath, manifest) {
   for (const ref of collectManifestRefs(manifest)) {
     if (!names.includes(ref)) errors.push('ZIP 缺 manifest 引用的文件：' + ref);
   }
+  for (const name of names) {
+    if (isForbiddenPackagePath(name)) errors.push('ZIP 混入不应打包的文件：' + name);
+  }
   const icons = Object.values(manifest.icons || {});
   if (!icons.length || !icons.some((p) => names.includes(p))) errors.push('ZIP 缺图标文件');
   return errors;
@@ -136,4 +158,4 @@ if (require.main === module) {
   console.log('release-sync 通过：版本 ' + r.version + '，CHANGELOG/STORE 同步，ZIP 已构建并验证 → ' + r.zipPath);
 }
 
-module.exports = { checkChangelog, checkStore, collectManifestRefs, listPackageFiles, buildZip, verifyZip, verify };
+module.exports = { checkChangelog, checkStore, collectManifestRefs, listPackageFiles, buildZip, verifyZip, verify, isForbiddenPackagePath };

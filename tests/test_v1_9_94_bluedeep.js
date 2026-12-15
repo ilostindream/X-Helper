@@ -10,7 +10,7 @@ const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const inj = read('src/inject.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 const opts = read('src/options.js');
 const html = read('src/options.html');
 const man = JSON.parse(read('manifest.json'));
@@ -88,8 +88,7 @@ t('mutual.js 的 classify 用同一 id 的关注记录补粉丝', () => {
 
 t('设置页的 classify 也补（两处口径必须一致）', () => {
   const body = slice(opts, 'function classify() {', 'function filtered() {');
-  assert.ok(/if \(f\.blue === true\) u\.blue = true;/.test(body), '设置页 classify 没补蓝V');
-  assert.ok(/if \(f\.verified === true\) u\.verified = true;/.test(body), '设置页 classify 没补认证');
+  assert.ok(/MC\.classify\(fol, fan, ST\.everMutual, ST\.stars\)/.test(body), '设置页 classify 未委托 mutual-core');
 });
 
 t('补全不发请求：只读本地两份列表', () => {

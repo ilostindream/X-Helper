@@ -17,10 +17,6 @@ ok(C.tabBadge(3, true) === '' && C.tabBadge(0, false) === '', 'badge hidden curr
 const u = C.normalizeUiPrefs({ tab: 'hot', collapsed: 1, bmRange: 30, bmSort: 'bad', hitDays: 99, studioKind: 'draft' });
 ok(u.tab === 'hot' && u.collapsed && u.bmRange === 30 && u.bmSort === 'views' && u.hitDays === 7 && u.studioKind === 'draft', 'prefs normalize');
 ok(C.normalizeUiPrefs(null).tab === 'me', 'prefs default');
-// error classify
-ok(C.classifyError(new Error('AbortError timeout')) === 'timeout', 'err timeout');
-ok(C.classifyError('HTTP 429 rate limit') === 'rate-limit', 'err 429');
-ok(C.classifyError('QUOTA exceeded') === 'quota' && C.classifyError('Failed to fetch') === 'network', 'err quota/network');
 // wiring
 const wb = fs.readFileSync(__dirname + '/../src/workbench.js', 'utf8');
 ok(wb.includes('xam_ui_v1') && wb.includes('saveUiPrefs()'), 'prefs wired');

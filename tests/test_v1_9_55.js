@@ -58,6 +58,7 @@ const ctx = {
   document: { getElementById: () => null, createElement: () => ({ style: {}, dataset: {}, setAttribute() {}, appendChild() {} }) }
 };
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(badgeBlock + `
   globalThis.__api = {
     get state() { return state; },

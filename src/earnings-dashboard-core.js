@@ -23,11 +23,12 @@
   function isoUtcDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
   /** 归一化 daily → 按日期升序的数组；非法键/值一律丢弃 */
-  function dailyRows(daily) {
+  function dailyRows(daily, maxKey) {
     if (!daily || typeof daily !== 'object') return [];
     const rows = [];
     for (const [k, v] of Object.entries(daily)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      if (maxKey && k > maxKey) continue; // 未来 daily（时区/脏数据）不进任何统计
       const ts = dayTs(k);
       if (!Number.isFinite(ts)) continue;
       const imp = finite(v && v.imp), impV = finite(v && v.impV);
@@ -173,6 +174,15 @@
         }
       }
       const prevPts = allHourly.filter((p) => p.ts >= prevStartMs && p.ts < dayStartMs);
+      // 昨日同一已过时长：今日已过 elapsed 毫秒，昨日只算 [prevStart, prevStart+elapsed)
+      const lastTodayTs = dayPts.length ? dayPts[dayPts.length - 1].ts + HOUR : dayStartMs;
+      const elapsedMs = Math.max(0, Math.min(ts, lastTodayTs, dayEndMs) - dayStartMs);
+      const needBuckets = Math.ceil(elapsedMs / HOUR);
+      const prevSamePts = prevPts.filter((p) => p.ts < prevStartMs + elapsedMs);
+      let prevSameTotal = (needBuckets > 0 && prevSamePts.length >= needBuckets)
+        ? prevSamePts.reduce((s2, p) => s2 + p.imp, 0) : null;
+      let prevSameEstimated = false;
+      const partialToday = dayPts.length > 0 && dayPts[0].ts > dayStartMs; // 首桶晚于零点：覆盖不完整不对比
       const prevHourlySum = prevPts.reduce((s, p) => s + p.imp, 0);
       let prevTotal = null;
       if (prevPts.length >= 20) prevTotal = prevHourlySum;
@@ -186,7 +196,12 @@
         let acc = 0;
         todayTrace = dayPts.map((p) => { acc += p.imp; return { ts: p.ts, total: acc }; });
       }
-      return { today: { date: todayDay, total, prevDate: prevDay, prevTotal, isColdSplitStart: false }, todayHourly, todayTrace };
+      if (prevSameTotal == null && !partialToday && prevTotal > 0 && elapsedMs > 0) {
+        prevSameTotal = prevTotal * Math.min(1, elapsedMs / DAY); // 整日按已过时长比例折算兜底
+        prevSameEstimated = true;
+      }
+      if (partialToday) prevSameTotal = null;
+      return { today: { date: todayDay, total, prevDate: prevDay, prevTotal, prevSameTotal, prevSameEstimated, partialToday, isColdSplitStart: false }, todayHourly, todayTrace };
     }
 
     if (tzOffset(ts, z) === 0) {
@@ -261,8 +276,8 @@
    * 分母只算已分认证的总曝光（不含 recent 未分认证回填）。
    * 无发放记录 / dataTo 还没进本期窗口 / 分母为 0 时返回 null。
    */
-  function sinceShare(daily, payouts) {
-    const rows = dailyRows(daily), pays = payoutRows(payouts);
+  function sinceShare(daily, payouts, maxKey) {
+    const rows = dailyRows(daily, maxKey), pays = payoutRows(payouts);
     if (!rows.length || !pays.length) return null;
     const dataTo = rows[rows.length - 1].key;
     const w = currentWindow(pays[0].date, dataTo);
@@ -287,7 +302,9 @@
    */
   function dashboard(daily, payouts, nowMs, cycle, recent, opts) {
     const now = finite(nowMs) == null ? Date.now() : nowMs;
-    const rows = dailyRows(daily);
+    const zone0 = resolveZone(opts && opts.zone);
+    const todayKey0 = tzDayKey(now, zone0);
+    const rows = dailyRows(daily, isoUtcDay(now)); // daily 是 UTC 日口径，未来过滤用 UTC 今日
     const pays = payoutRows(payouts);
     const out = {
       hasData: rows.length > 0,
@@ -373,7 +390,7 @@
       const agg = aggregateTodayLive(meta, daily, now, opts.zone);
       if (agg && agg.today) {
         const since = opts.sinceShare != null ? { share: opts.sinceShare, from: null, to: null }
-          : sinceShare(daily, payouts);
+          : sinceShare(daily, payouts, isoUtcDay(now));
         const share = since && since.share != null ? since.share
           : (out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null);
         const shareSource = since && since.share != null ? 'cycle' : (share != null ? 'last7' : null);
@@ -381,10 +398,11 @@
         const todayKey = tzDayKey(now, resolveZone(opts.zone));
         out.todayLive = {
           date: t.date, total: t.total, prevTotal: t.prevTotal != null ? t.prevTotal : null,
+          prevSameTotal: t.prevSameTotal != null ? t.prevSameTotal : null,
           share, shareSource, shareFrom: since ? since.from : null, shareTo: since ? since.to : null,
           shareImpV: since ? since.impV : null, shareImp: since ? since.imp : null,
           estVerified: share != null && share > 0 && t.total != null ? Math.round(t.total * share) : null,
-          changePct: t.prevTotal > 0 ? deltaPct(t.total, t.prevTotal) : null,
+          changePct: t.prevSameTotal > 0 ? deltaPct(t.total, t.prevSameTotal) : (t.prevTotal > 0 && t.date !== todayKey ? deltaPct(t.total, t.prevTotal) : null),
           isToday: t.date === todayKey,
           isColdSplitStart: !!t.isColdSplitStart,
         };
@@ -398,7 +416,7 @@
       const prevDay = rows.find((r) => r.key === prevKey);
       const prevRecent = recentRows.find((r) => r.key === prevKey);
       const prevTotal = prevDay ? prevDay.imp : (prevRecent ? prevRecent.total : null);
-      const since = sinceShare(daily, payouts);
+      const since = sinceShare(daily, payouts, isoUtcDay(now));
       const share = since && since.share != null ? since.share
         : (out.last7 && out.last7.imp > 0 ? out.last7.impV / out.last7.imp : null);
       const todayKey = new Date(now).toISOString().slice(0, 10);
@@ -523,9 +541,10 @@
    * @param {number} fallbackPerDay 近 7 天日均认证曝光
    * @param {string} [officialNextPayDate] X 收益页给出的下次发放日（优先于 14 天步进推断）
    */
-  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate, recent) {
-    const rows = dailyRows(daily), pays = payoutRows(payouts);
-    const today = new Date(finite(nowMs) == null ? Date.now() : nowMs).toISOString().slice(0, 10);
+  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate, recent, zone) {
+    const nowV = finite(nowMs) == null ? Date.now() : nowMs;
+    const today = isoUtcDay(nowV); // daily/窗口是 UTC 日口径；设置时区只管小时级今日实时
+    const rows = dailyRows(daily, today), pays = payoutRows(payouts);
     const out = { hasWindow: false, payDate: null, from: null, to: null, toDisplay: null,
       impV: null, imp: null, ratio: null, perDay: null, covered: 0, days: 0,
       remainingDays: 0, projectedImpV: null, usedImpV: null,
@@ -537,10 +556,21 @@
     if (!pays.length) return out;
     // 优先采用 X 收益页给出的官方下次发放日；它过期/异常时才退回「最近发放日 + 14 天步进」推断
     const off = String(officialNextPayDate || '');
-    const w = /^\d{4}-\d{2}-\d{2}$/.test(off) && off > pays[0].date && off >= today
+    let w = /^\d{4}-\d{2}-\d{2}$/.test(off) && off > pays[0].date && off >= today
       ? Object.assign({}, cycleWindow(off), { payDate: off, source: 'official' })
       : (function () { const cw = currentWindow(pays[0].date, today); return cw ? Object.assign({}, cw, { source: 'inferred' }) : null; })();
     if (!w) return out;
+    // 截止后、发放前：主预估留在待发放期，截止后曝光独立进「累计中」下一期，不混算。
+    let accumulatingWindow = null;
+    if (w.source === 'inferred') {
+      const prevPay = addDays(w.payDate, -14);
+      if (prevPay > pays[0].date && today >= w.from && today < prevPay) {
+        accumulatingWindow = w;
+        w = Object.assign({}, cycleWindow(prevPay), { payDate: prevPay, source: 'inferred' });
+      }
+    } else if (today >= w.to && today < w.payDate) {
+      accumulatingWindow = Object.assign({}, cycleWindow(addDays(w.payDate, 14)), { payDate: addDays(w.payDate, 14) });
+    }
     const ew = estimateWindow(rows, w, bands, fallbackPerDay, true);
     out.hasWindow = true;
     out.payDate = w.payDate; out.from = w.from; out.to = w.to; out.toDisplay = addDays(w.to, -1);
@@ -554,7 +584,7 @@
       const dataTo = ew.lastKey || null;
       for (const [d, v] of Object.entries(recent)) {
         const n = Math.max(0, Number(v) || 0);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!dataTo || d > dataTo) && n > 0) { extra += n; extraDates.push(d); }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today && d < w.to && (!dataTo || d > dataTo) && n > 0) { extra += n; extraDates.push(d); }
       }
     }
     extraDates.sort();
@@ -572,6 +602,18 @@
     out.projectedImpV = ew.projectedImpV; out.usedImpV = ew.usedImpV;
     out.projected = ew.projected; out.soFar = ew.soFar;
     // 数据置信度只描述「本期已统计天数」，不冒充精度、不编造误差范围
+    // 截止后独立「累计中」期：本期窗口已截止（today>=to）但还没发放时，
+    // 截止后的曝光已在为下一期累计，单独给出，不混进本期预估。
+    out.accumulating = null;
+    if (accumulatingWindow) {
+      const nw = accumulatingWindow;
+      const nr = rangeStats(rows, nw.from, addDays(today, 1), 'impV');
+      const nrt = rangeStats(rows, nw.from, addDays(today, 1), 'imp');
+      out.accumulating = { from: nw.from, to: nw.to, payDate: nw.payDate,
+        impV: nr.sum, imp: nrt.sum + (recent && typeof recent === 'object'
+          ? Object.entries(recent).reduce((s2, [d, v]) => s2 + (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= nw.from && d <= today && !(daily && daily[d]) ? Math.max(0, Number(v) || 0) : 0), 0) : 0),
+        covered: nr.covered, days: Math.round((dayTs(nw.to) - dayTs(nw.from)) / DAY) };
+    }
     out.confidence = ew.covered >= ew.days && ew.days > 0 ? 'full'
       : ew.covered >= 4 ? 'ok' : ew.covered > 0 ? 'low' : 'none';
     if (bands && finite(bands.mid) != null) {

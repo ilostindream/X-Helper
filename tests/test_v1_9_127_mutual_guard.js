@@ -10,7 +10,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-const mutSrc = read('src/mutual.js');
+const mutSrc = read('src/mutual-core.js') + read('src/mutual.js');
 const optSrc = read('src/options.js');
 const mfSrc = read('manifest.json');
 
@@ -45,6 +45,7 @@ function makeCtx(stOverride) {
   ctx.saveState = async () => ({ ok: true });
   ctx.setStatus = (msg) => { ctx.status = String(msg); };
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   // PURE 区真源切片：classify/indexUsers 用真实实现
   vm.runInContext(slice(mutSrc, '  const DAY = 86400000;', '  /* PURE:END */'), ctx);
   vm.runInContext(slice(mutSrc, '  async function onScanDone(d) {', '  function startDeepPage') +
@@ -118,7 +119,7 @@ t('blankState 不再有从未读写的 unfollowers 字段', () => {
 t('批量取关确认框：选中含异常账号时单独提示（受限/清空关注）', () => {
   const seg = slice(optSrc, "mut('mutBulk').addEventListener('click'", "mut('mutBulkStop').addEventListener");
   assert.ok(/异常账号/.test(seg) && /不是主动取关/.test(seg), '确认框没有异常账号提示');
-  assert.ok(/followingCount === 0/.test(seg) && /suspended/.test(seg), '异常判定口径不完整');
+  assert.ok(/followingCount === 0/.test(seg) && /MC\.RESTRICTED/.test(seg), '异常判定口径不完整');
 });
 t('诊断行：曾互关里拆出「账号异常，非主动取关」', () => {
   const seg = slice(optSrc, "let line = '本次读到：关注 '", 'dg.textContent = line;');

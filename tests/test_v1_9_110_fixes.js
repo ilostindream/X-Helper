@@ -15,7 +15,7 @@ function t(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } els
 
 const manifest = R('manifest.json'), popup = R('src/popup.js'), readme = R('README.md'),
   store = R('STORE.md'), changelog = R('CHANGELOG.md'), content = R('src/content.js'),
-  inject = R('src/inject.js'), mutual = R('src/mutual.js'), background = R('src/background.js'),
+  inject = R('src/inject.js'), mutual = R('src/mutual-core.js') + R('src/mutual.js'), background = R('src/background.js'),
   backup = R('src/backup.js'), optionsJs = R('src/options.js'), optionsHtml = R('src/options.html'),
   optionsCss = R('src/options.css'), settings = R('src/settings.js'), fl = R('src/follower-lens.js');
 
@@ -42,7 +42,7 @@ t('bk_download 拒绝非媒体域名', background.includes('只允许下载 X �
 
 console.log('== 可靠性 ==');
 t('chainWrite 统一入口存在', background.includes('function chainWrite'));
-t('8 处写入都走 chainWrite', (background.match(/chainWrite\(\(\) =>/g) || []).length === 8);
+t('7 处写入都走 chainWrite（xam_mutual_clear 死处理已删）', (background.match(/chainWrite\(\(\) =>/g) || []).length === 7);
 t('写入失败留 warn', background.includes('写入失败'));
 t('makeZip 单文件超时', background.includes('ctl.abort(), 120000'));
 t('makeZip 单卷上限', background.includes('ZIP_MAX_BYTES') && background.includes('单卷体积超过 600MB 上限'));
@@ -50,32 +50,27 @@ t('testLLM 15 秒超时', background.includes('ctl.abort(), 15000') && backgroun
 t('backup 引擎占用标记', backup.includes('busy: false') && backup.includes('if (engine.busy)'));
 t('占用检查在重置 results 之前', backup.indexOf('if (engine.busy) { toast(\'有单条下载正在进行') < backup.indexOf('engine.results = []; engine.stopped = false;\n    engine.concurrency'));
 
-console.log('== 刷盘轮转（vm 实跑） ==');
+console.log('== 脏集刷盘（vm 实跑） ==');
 (function () {
-  // 从 backup.js 切出 flushCache（含游标声明）真跑：1200 条分 3 次刷完、一条不漏
-  const start = backup.indexOf('let cacheFlushCursor');
-  const fnStart = backup.indexOf('function flushCache()', start);
-  let depth = 0, end = -1;
-  for (let i = backup.indexOf('{', fnStart); i < backup.length; i++) {
-    if (backup[i] === '{') depth++;
-    else if (backup[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
-  }
+  const start = backup.indexOf('const cache = new Map()');
+  const end = backup.indexOf('/* ---------- 原创推文归档', start);
   const slice = backup.slice(start, end);
   const sentIds = [];
-  const sandbox = {
-    cache: new Map(),
-    sendBG: (m) => { Object.keys(m.tweets).forEach((id) => sentIds.push(id)); return Promise.resolve({ ok: true }); },
-  };
-  for (let i = 0; i < 1200; i++) sandbox.cache.set('tw' + i, { id: 'tw' + i, media: [1], counts: null });
+  const sandbox = { console, setTimeout, clearTimeout, archiveFlushTimer: null, archive: new Map(), putArchive: () => {},
+    sendBG: (m) => { Object.keys(m.tweets).forEach((id) => sentIds.push(id)); return Promise.resolve({ ok: true }); } };
   vm.createContext(sandbox);
-  vm.runInContext(slice + '\nthis.__flush = flushCache;', sandbox);
-  sandbox.__flush(); sandbox.__flush(); sandbox.__flush();
-  const uniq = new Set(sentIds);
-  t('1200 条分批刷盘全覆盖（旧版永远只有前 500）', uniq.size === 1200);
-  t('首批恰 500 条', new Set(sentIds.slice(0, 500)).size === 500 && sentIds[0] === 'tw0');
-  t('第二批从第 501 条接续（不重发头部）', sentIds[500] === 'tw500');
+  vm.runInContext(slice + ';this.__api={cache,cacheDirty,flushCache,putTweet};', sandbox);
+  for (let i = 0; i < 1200; i++) sandbox.__api.putTweet({ id:'tw'+i, handle:'a', ts:1, txt:'x', media:[1], counts:{like:1} });
+  sandbox.__api.flushCache().then(() => {
+    const uniq = new Set(sentIds);
+    t('1200 脏条目分批全覆盖', uniq.size === 1200);
+    t('首批恰 500 条', new Set(sentIds.slice(0,500)).size === 500);
+    t('ack 后脏集清空', sandbox.__api.cacheDirty.size === 0);
+    const before = sentIds.length;
+    sandbox.__api.putTweet({ id:'tw0', handle:'a', ts:1, txt:'x', media:[1], counts:{like:1} });
+    return sandbox.__api.flushCache().then(() => t('同值重复截获零重发', sentIds.length === before));
+  });
 })();
-
 console.log('== 设置一致性 ==');
 t('bindRange 有 scale 参数', optionsJs.includes('function bindRange(id, key, outId, fmt, scale)'));
 t('autoGap 保存 ×1000', optionsJs.includes("bindRange('autoGap', 'autoGap', 'autoGapV', null, 1000)"));
@@ -93,7 +88,7 @@ t('评论屏蔽缓存封顶', content.includes('cfDecisions.size > 6000') && con
 t('用户透镜内存封顶', fl.includes('function pruneMem()') && fl.includes('[tweetSeen, 20000]'));
 t('用户透镜防抖 250 且避让滚动', fl.includes('Math.max(250, 350 - (Date.now() - lastScrollAt))'));
 t('用户透镜关闭时观察器歇停', fl.includes('if (S && !S.flEnabled) return;   // v1.9.110'));
-t('归档刷盘整表分批', backup.includes('i += 500') && backup.includes('async function flushArchive()'));
+t('归档脏集分批刷盘', backup.includes('archiveDirty') && backup.includes('async function flushArchive()'));
 
 console.log('== 仓库 ==');
 t('tests/run_all.js 存在', fs.existsSync(path.join(__dirname, 'run_all.js')));

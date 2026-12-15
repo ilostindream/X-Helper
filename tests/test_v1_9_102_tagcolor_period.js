@@ -29,6 +29,7 @@ console.log('\n== 1. 互关绿底 / 未回关红底（粉丝页与关注页统�
 const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
 const ctx = { String, Object, Array, console };
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(TAG + '\nthis.__t = tagFor;', ctx);
 const tag = ctx.__t;
 const CLS = { mutual: [{ id: 'm1' }, { id: 'm2' }], notback: [{ id: 'n1' }], idont: [{ id: 'i1' }] };

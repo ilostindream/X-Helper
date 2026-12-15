@@ -86,7 +86,7 @@
     return out;
   }
 
-  function normalizeHot(data) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function normalizeHot(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.rate) || !Array.isArray(data.views)) {
       throw new Error(t('榜单数据格式不对（缺少 rate / views）'));
     }
@@ -155,7 +155,7 @@
   }
 
   /* 默认数据源：AI 汇总 JSON（同时含话题榜 + 两类热贴榜） */
-  function normalizeSummary(raw) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function normalizeSummary(raw) {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.topics)) {
       throw new Error(t('汇总榜单格式不对（缺少 topics）'));
     }
@@ -244,9 +244,12 @@
 
   /* 中文量级：1.2亿 / 39.3万 / 8348 */
   function formatCount(n) {
-    var v = num(n);
     var lang = 'zh';
     try { var g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); lang = (g && g.XAM && g.XAM.I18n && g.XAM.I18n.getLang()) || 'zh'; } catch (e) {}
+    var T = null;
+    try { var g2 = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); T = g2 && g2.XAM && g2.XAM.Text; } catch (e) {}
+    if (T) return T.count(n, lang, { trim: true, upperK: true });
+    var v = num(n);
     if (lang === 'en') {
       if (v >= 1e9) return trimZero(v / 1e9) + 'B';
       if (v >= 1e6) return trimZero(v / 1e6) + 'M';
@@ -308,7 +311,7 @@
     return '';
   }
 
-  function parseGlobalHtml(html) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function parseGlobalHtml(html) {
     var txt = extractGlobalJson(html);
     if (!txt) throw new Error(t('海外榜页面结构已变化（找不到 GLOBAL_D）'));
     var d;

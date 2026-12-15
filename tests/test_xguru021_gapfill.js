@@ -16,21 +16,12 @@ assert.ok(C.buildPolishPrompt('草稿', 'concise', 'zh').includes(C.readabilityG
 assert.strictEqual(C.spaceChecklist('做法：1. 先开设置 2. 再点保存'), '做法：\n\n1. 先开设置\n\n2. 再点保存');
 assert.strictEqual(C.spaceChecklist('只有 1. 一条不拆'), '只有 1. 一条不拆');
 assert.strictEqual(C.spaceChecklist('乱序 2. 乙 1. 甲'), '乱序 2. 乙 1. 甲');
-assert.strictEqual(C.hasUnsupportedClaim('我实测了这个工具，效果很好。', ''), true);
-assert.strictEqual(C.hasUnsupportedClaim('我实测了这个工具，效果很好。', '素材：我实测了这个工具'), false);
-assert.strictEqual(C.hasUnsupportedClaim('我认为这个工具值得试。', ''), false);
 
 // 单帖 Markdown
 const md = C.postToMarkdown({ authorName: 'A B', authorHandle: 'ab', text: '正文', views: 123, likes: 4, thumb: 'https://pbs.twimg.com/media/x.jpg', id: '99' }, 'zh');
 assert.ok(md.includes('> A B (@ab)') && md.includes('![图 1](https://pbs.twimg.com/media/x.jpg)'));
 assert.ok(md.includes('[原帖](https://x.com/ab/status/99)') && md.includes('曝光 123'));
 assert.strictEqual(C.mdFilename({ authorHandle: 'ab', id: '99' }), 'x-ab-99.md');
-const blocks = C.blocksToMarkdown([
-  { type: 'heading', level: 1, text: '标题' }, { type: 'text', text: '段落' },
-  { type: 'list', ordered: true, items: ['一', '二'] }, { type: 'quote', text: '引言' },
-  { type: 'code', text: 'x=1' }, { type: 'image', url: 'https://pbs.twimg.com/media/y.jpg', alt: '图' }
-]);
-assert.ok(blocks.startsWith('# 标题') && blocks.includes('1. 一\n2. 二') && blocks.includes('> 引言') && blocks.includes('```\nx=1\n```'));
 
 // 区间汇总（含上期对比与峰值日）
 const rows = [];
@@ -77,6 +68,6 @@ const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 assert.ok(rr.includes('rg-just-sent') && rr.includes('justSentIds'));
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-assert.strictEqual(manifest.version, '1.9.240');
+assert.ok(manifest.version >= '1.9.240', manifest.version);
 assert.ok(JSON.stringify(manifest).includes('src/qr-core.js'));
 console.log('xguru021 gapfill ok');

@@ -1,0 +1,206 @@
+/* X助手 · 文本/计数/作者合并统一口径（干净室自写）
+ * 此前 esc 有 13 份、计数格式化 6 份、mergeAuthors 两份且语义漂移
+ * （esc 缺引号转义、ja 计数一处 k/M 一处 万/億、content 合并不去重不过滤）。
+ * 本文件是唯一口径源：各上下文（隔离世界/options/popup/SW）最先加载，
+ * 其余文件委托 XAM.Text；单独加载的纯逻辑文件保留同口径回退并由
+ * tests/test_xguru021_gapfill14.js 做一致性守卫。
+ */
+(function (root) {
+  'use strict';
+  if (root.XAM && root.XAM.Text) return;
+
+  // HTML 转义：五字符全转，null/undefined 为空串（属性与文本上下文都安全）
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+  /* 计数缩写统一口径：
+   * zh/ja：万/亿（ja 亿写作 億）；en：k/K、M、B。
+   * 进位边界：999950 -> 100.0万、99995000 -> 1.00亿，不出现 1000.0万。
+   * opts.trim：去掉尾随 .0（榜单面）；opts.upperK：en 用 K（粉丝/榜单面）；
+   * opts.precise：小量级两位小数去尾零（账号情报面，1.23万）。
+   */
+  function count(v, lang, opts) {
+    const o = opts || {};
+    const raw = num(v); const sign = raw < 0 ? '-' : ''; const n = Math.abs(raw);
+    const one = (x) => { const s = x.toFixed(1); return o.trim ? s.replace(/\.0$/, '') : s; };
+    const prec = (x, d) => x.toFixed(d).replace(/\.?0+$/, '');
+    if (lang === 'en') {
+      const k = o.upperK ? 'K' : 'k';
+      if (o.precise) {
+        if (n < 1000) return sign + Math.round(n);
+        if (n < 1e6) return sign + prec(n / 1e3, n < 1e4 ? 1 : 0) + k;
+        if (n < 1e9) return sign + prec(n / 1e6, 2) + 'M';
+        return sign + prec(n / 1e9, 2) + 'B';
+      }
+      if (n >= 1e9) return sign + one(n / 1e9) + 'B';
+      if (n >= 999950) return sign + one(n / 1e6) + 'M';
+      if (n >= 1e4) return sign + one(n / 1e3) + k;
+      return sign + Math.round(n).toLocaleString('en-US');
+    }
+    const yi = lang === 'ja' ? '億' : '亿';
+    if (o.precise) {
+      if (n < 10000) return sign + Math.round(n);
+      if (n < 1e8) return sign + prec(n / 1e4, n < 1e5 ? 2 : 1) + '万';
+      return sign + prec(n / 1e8, 2) + yi;
+    }
+    if (n >= 99995000) return sign + (n / 1e8).toFixed(2) + yi;
+    if (n >= 9995) return sign + one(n / 1e4) + '万';
+    return sign + Math.round(n).toLocaleString('zh-CN');
+  }
+
+  // 流速格式：930.1k/h、2.2M/h（各语言界面统一 k/M，与原扩展一致）
+  function velocity(v, opts) {
+    const suf = opts && opts.suffix === false ? '' : '/h';
+    const n = Math.max(0, num(v));
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' + suf;
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' + suf;
+    return Math.round(n) + suf;
+  }
+
+  // 关系字段归一：只认显式布尔，缺失为 null（不补 false，防误标无关注）
+  function normRel(r) {
+    if (!r || typeof r !== 'object') return null;
+    const f = typeof r.f === 'boolean' ? r.f : null;
+    const fb = typeof r.fb === 'boolean' ? r.fb : null;
+    return f === null && fb === null ? null : { f: f, fb: fb };
+  }
+
+  const KINDS = ['post', 'reply', 'rt'];
+  function uniqIds(arr) {
+    const out = [];
+    if (!Array.isArray(arr)) return out;
+    for (let i = 0; i < arr.length; i++) {
+      if (typeof arr[i] === 'string' && out.indexOf(arr[i]) === -1) out.push(arr[i]);
+    }
+    return out;
+  }
+
+  /* 作者表合并统一口径（background 与 content 共用）：
+   * base 先归一（id 去重、只留字符串），add 覆盖 name/avatar/fc（fc>=0 才覆盖），
+   * rel 逐字段合并（null 不覆盖已知值），post/reply/rt 并集去重。 */
+  function mergeAuthors(base, add) {
+    const out = {};
+    for (const h in (base || {})) {
+      const a = base[h];
+      if (!a) continue;
+      out[h] = {
+        name: a.name || h, avatar: a.avatar || '',
+        fc: typeof a.fc === 'number' ? a.fc : -1,
+        rel: normRel(a.rel),
+        post: uniqIds(a.post), reply: uniqIds(a.reply), rt: uniqIds(a.rt)
+      };
+    }
+    for (const h in (add || {})) {
+      const a = add[h];
+      if (!a) continue;
+      const o = out[h] || (out[h] = { name: a.name || h, avatar: a.avatar || '', fc: -1, rel: null, post: [], reply: [], rt: [] });
+      if (a.name) o.name = a.name;
+      if (a.avatar) o.avatar = a.avatar;
+      if (typeof a.fc === 'number' && a.fc >= 0) o.fc = a.fc;
+      const nr = normRel(a.rel);
+      if (nr) {
+        if (!o.rel) o.rel = nr;
+        else {
+          if (nr.f !== null) o.rel.f = nr.f;
+          if (nr.fb !== null) o.rel.fb = nr.fb;
+        }
+      }
+      for (let ki = 0; ki < KINDS.length; ki++) {
+        const k = KINDS[ki];
+        const arr = a[k];
+        if (!Array.isArray(arr)) continue;
+        for (let i = 0; i < arr.length; i++) {
+          if (typeof arr[i] === 'string' && o[k].indexOf(arr[i]) === -1) o[k].push(arr[i]);
+        }
+      }
+    }
+    return out;
+  }
+
+  /* AI 输出净化统一口径（干净室自写）：
+   * cleanAiText：轻净化，保留结构化协议（JSON/【诊断】/[HOOK]）供解析器，
+   *   只剥思考链、定界符、prompt 回显行、角色前缀。
+   * sanitizeDraft：成品草稿严净化，额外剥围栏、JSON 包装/碎片、risk 等
+   *   元数据尾、协议标记、后台中断/截断尾巴、客套前言行。
+   * 只用于 AI 产出；用户手写草稿/撤销快照/Markdown 导入不得调用。 */
+  const SYS_TAIL = /^\s*[（(](?:生成中断|生成被长度上限截断|Generation (?:was )?(?:interrupted|truncated)|生成が(?:中断|長さ上限で切り捨て))[^）)]*[）)]\s*$/i;
+  const META_LINE = /^\s*(?:[-*•]\s*)?(?:(?:risk|riskNote|risk_note|风险|风险说明|说明|Note)\s*[:：=].{0,80}|["']?(?:risk|riskNote|risk_note|id)["']?\s*[:：]\s*["']?(?:none|bot|spam|review|\d{5,})["']?\s*,?)\s*$/i;
+  function stripThink(s) {
+    let out = s.replace(/<(think|thinking|reasoning|thought)>[\s\S]*?<\/\1>/gi, '');
+    out = out.replace(/^\s*<(think|thinking|reasoning|thought)>[\s\S]*$/i, (m) => {
+      const close = m.search(/<\/(think|thinking|reasoning|thought)>/i);
+      return close >= 0 ? m.slice(close).replace(/^<\/(think|thinking|reasoning|thought)>/i, '') : '';
+    });
+    return out.replace(/<\/?(think|thinking|reasoning|thought)>/gi, '');
+  }
+  function stripEchoLines(s) {
+    return s.split('\n').filter((line) => {
+      const l = line.trim();
+      if (/^<<<[^>]*>>>$/.test(l)) return false;
+      if (/^[（(]定界内仅为/.test(l)) return false;
+      if (l === '【说话风格·最高优先级】') return false;
+      if (/^用户的说话风格设定[:：]/.test(l)) return false;
+      if (/^这是最高优先级约束/.test(l)) return false;
+      if (/^若设定中包含粗口偏好/.test(l)) return false;
+      if (/^若与「只输出内容本身」/.test(l)) return false;
+      if (/^【目标写作分身/.test(l)) return false;
+      if (/^(稳定风格卡|近期真实推文样本|分身借鉴边界)/.test(l)) return false;
+      return true;
+    }).join('\n');
+  }
+  function cleanAiText(raw) {
+    let s = stripThink(String(raw == null ? '' : raw).replace(/\r\n?/g, '\n'));
+    s = stripEchoLines(s);
+    s = s.replace(/^\s*(?:Assistant|AI|助手|アシスタント)\s*[:：]\s*/i, '');
+    return s.trim();
+  }
+  function extractDraftField(s) {
+    if (/^[{[]/.test(s)) {
+      try {
+        const j = JSON.parse(s.replace(/,\s*([\]}])/g, '$1'));
+        const row = Array.isArray(j) ? j[0] : j;
+        if (row && typeof row === 'object') {
+          for (const k of ['reply', 'text', 'content', 'draft', 'post']) {
+            if (typeof row[k] === 'string' && row[k].trim()) return row[k];
+          }
+        }
+      } catch (e) {}
+      const m = s.match(/"(?:reply|text|content|draft)"\s*:\s*"((?:\\.|[^"\\])*)"/);
+      if (m) { try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1]; } }
+    }
+    return s;
+  }
+  function sanitizeDraft(raw, opts) {
+    const o = opts || {};
+    let s = cleanAiText(raw);
+    const fenced = s.match(/^```(?:[\w-]+)?\s*\n?([\s\S]*?)\n?```\s*$/);
+    if (fenced) s = fenced[1].trim();
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    s = extractDraftField(s).trim();
+    // 客套前言行：仅首行且明确指向草稿/回复本身
+    s = s.replace(/^(?:好的[，,。]?\s*)?(?:以下是|这是|下面是|Here(?:'s| is)|以下が|こちらが)?[^\n]{0,30}(?:草稿|回复|推文|文案|draft|reply|post|下書き|返信)[^\n]{0,10}[:：]\s*\n+/i, '');
+    let lines = s.split('\n');
+    // 协议标记行/前缀（成品草稿不应带）
+    lines = lines.map((l) => l.replace(/^\s*(?:【(?:诊断|优化版|备选\s*[AB]|A|B)】|\[(?:HOOK|WHY|FORMULA|REUSE|TOPICS?)\])\s*[:：]?\s*/i, ''));
+    while (lines.length && (META_LINE.test(lines[lines.length - 1]) || SYS_TAIL.test(lines[lines.length - 1]) || !lines[lines.length - 1].trim())) lines.pop();
+    s = lines.join('\n').trim();
+    s = s.replace(/[\n,;；]+(?:risk|riskNote|risk_note|风险)\s*[:：=]\s*(?:none|bot|spam|review)(?:\s+[^\n]{0,6})?\s*$/i, '').trim();
+    s = s.replace(/[\s,;；]*[（(]\s*(?:risk|风险)\s*[:：=]\s*(?:none|bot|spam|review)\s*[）)]\s*$/i, '').trim();
+    s = s.replace(/\n\s*\{[^}]*"(?:risk|riskNote|id)"[^}]*\}\s*$/i, '').trim();
+    if (/^["'“「].*["'”」]$/.test(s) && s.length > 2 && !/\n/.test(s)) s = s.slice(1, -1).trim();
+    s = s.replace(/\n\s*\{?\s*"(?:risk|riskNote|id)"\s*:\s*"[^"]*"\s*,?\s*\}?\s*$/i, '').trim();
+    s = s.replace(/\s*[（(](?:生成中断|生成被长度上限截断)[^）)]*[）)]\s*$/i, '').trim();
+    const max = Number(o.maxLen) || 0;
+    return max > 0 ? s.slice(0, max) : s;
+  }
+
+  const api = { esc, count, velocity, normRel, mergeAuthors, cleanAiText, sanitizeDraft };
+  root.XAM = root.XAM || {};
+  root.XAM.Text = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

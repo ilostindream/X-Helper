@@ -14,6 +14,7 @@ function t(name, fn) {
 console.log('[1] settings 归一化');
 const sctx = { chrome: undefined, window: {} };
 vm.createContext(sctx);
+sctx.t = sctx.t || ((s) => s); sctx.MC = sctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/settings.js'), 'utf8'), sctx);
 const norm = (raw) => vm.runInContext('window.XAM.settings.normSettings(' + JSON.stringify(raw) + ')', sctx);
 
@@ -126,6 +127,7 @@ function buildCtx(S) {
     S: S || { weiboForward: true }
   };
   vm.createContext(c);
+  c.t = c.t || ((s) => s); c.MC = c.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(block + '\nthis.API={weiboForwardBtn,forwardToWeibo,dropWeiboForward};', c);
   return c;
 }

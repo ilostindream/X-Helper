@@ -66,6 +66,7 @@ const ctx = {
   isModalArticle: (art) => !!art.__modal
 };
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(ufBlock + `
   function getRel(h) { return META[h] || null; }
   globalThis.__api = { ufHomeScope, shouldHideUnfollowed, unfollowedUnhide, unfollowedFilter };
@@ -174,6 +175,7 @@ t('两套过滤协同：关流速过滤时不能误还原「只看未关注」�
   const rateBlock = slice(content, '  function rateUnhide(art) {', '  function unhideAllRate() {');
   const rctx = { console };
   vm.createContext(rctx);
+  rctx.t = rctx.t || ((s) => s); rctx.MC = rctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(rateBlock + '\nglobalThis.__rateUnhide = rateUnhide;', rctx);
   const rateUnhide = rctx.__rateUnhide;
 
@@ -212,6 +214,7 @@ t('settings：onlyUnfollowed 默认关、严格布尔化', () => {
     }
   };
   vm.createContext(sctx);
+  sctx.t = sctx.t || ((s) => s); sctx.MC = sctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(settingsJs, sctx);
   const SET = sctx.window.XAM.settings;
   assert.strictEqual(SET.DEFAULTS.onlyUnfollowed, false, '默认必须关');

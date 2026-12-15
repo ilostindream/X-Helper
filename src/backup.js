@@ -117,7 +117,40 @@
 
   const cache = new Map();          // id → tweet
   let cacheFlushTimer = null;
+  // 脏集增量刷盘：只发变化条目，ack 后且 seq 未变才清脏；启动载入为干净基线
+  const cacheDirty = new Map(); const archiveDirty = new Map();
+  let dirtySeq = 0, cacheDirtySince = 0, archiveDirtySince = 0;
+  const sameTw = (a,b)=>!!a&&!!b&&a.h===b.h&&a.n===b.n&&a.uid===b.uid&&a.ts===b.ts&&a.kind===b.kind&&a.txt===b.txt&&a.lang===b.lang&&a.sens===b.sens&&JSON.stringify(a.counts||null)===JSON.stringify(b.counts||null)&&JSON.stringify(a.media||null)===JSON.stringify(b.media||null);
+  function markDirty(map,id,tw){ map.set(id,{tw:tw,seq:++dirtySeq}); }
+  function scheduleDirtyFlush(kind){
+    const now=Date.now();
+    if(kind==='cache'){ if(!cacheDirtySince)cacheDirtySince=now; clearTimeout(cacheFlushTimer); const wait=Math.max(0,Math.min(2000,10000-(now-cacheDirtySince))); cacheFlushTimer=setTimeout(flushCache, cacheDirty.size>=500?0:wait); }
+    else { if(!archiveDirtySince)archiveDirtySince=now; clearTimeout(archiveFlushTimer); const wait=Math.max(0,Math.min(2500,10000-(now-archiveDirtySince))); archiveFlushTimer=setTimeout(()=>{flushArchive();}, archiveDirty.size>=500?0:wait); }
+  }
+  async function flushDirty(map,type,field){
+    let okAll=true;
+    while(map.size){
+      const batch=Array.from(map.entries()).slice(0,500); const out={};
+      batch.forEach(([id,e])=>{out[id]=e.tw;});
+      const r=await sendBG({type:type,[field]:out});
+      if(!r||!r.ok){ okAll=false; break; }
+      batch.forEach(([id,e])=>{ const cur=map.get(id); if(cur&&cur.seq===e.seq)map.delete(id); });
+    }
+    return okAll;
+  }
 
+  // 计数逐字段只增合并：未知(null)/占位0 不覆盖已有正数，轻量响应不清零归档
+  function mergeCounts(oldC, newC) {
+    if (!newC || typeof newC !== 'object') return oldC || null;
+    if (!oldC || typeof oldC !== 'object') return newC;
+    const out = Object.assign({}, oldC);
+    for (const k of ['like', 'rt', 'rep', 'quote', 'bm', 'view', 'views']) {
+      const a = typeof oldC[k] === 'number' ? oldC[k] : null;
+      const b = typeof newC[k] === 'number' ? newC[k] : null;
+      out[k] = a === null ? b : b === null ? a : Math.max(a, b);
+    }
+    return out;
+  }
   function putTweet(it) {
     if (!it || !it.id || !it.handle) return;
     const h = String(it.handle).toLowerCase();
@@ -126,51 +159,32 @@
       handle: h,
       ts: it.ts, kind: it.kind === 'reply' ? 'reply' : it.kind === 'rt' ? 'rt' : 'post',
       txt: it.txt || '', lang: it.lang || '', sens: it.sens === true,
-      counts: it.counts || null, media: it.media || null,
+      counts: mergeCounts((cache.get(String(it.id)) || archive.get(String(it.id)) || {}).counts, it.counts || null),
+      media: it.media || (cache.get(String(it.id)) || {}).media || null,
       t: it.ts
     };
+    const prevTw = cache.get(tw.id);
+    const changed = !sameTw(prevTw, tw);
     cache.delete(tw.id);          // Map 顺序 = 新鲜度
     cache.set(tw.id, tw);
     if (cache.size > 6000) {
       const ks = Array.from(cache.keys()).slice(0, cache.size - 6000);
       ks.forEach((k) => cache.delete(k));
     }
-    if (tw.media || tw.counts) {
-      clearTimeout(cacheFlushTimer);
-      cacheFlushTimer = setTimeout(flushCache, 2000);
-    }
+    if (changed && (tw.media || tw.counts)) { markDirty(cacheDirty, tw.id, tw); scheduleDirtyFlush('cache'); }
     // 原创归档：主贴与回复都收（都是本人所写），转推不收。纯文字同样留档。
     // 导出时再用面板「包含我的回复」复选框决定是否输出回复，避免双重开关。
     // 归档在内存常驻，落库独立 key，不占用媒体缓存的容量判断。
     if (tw.kind === 'post' || tw.kind === 'reply') putArchive(tw);
   }
 
-  let cacheFlushCursor = null;   // v1.9.110：刷盘游标（上次发到的推文 id）
-  function flushCache() {
-    if (!cache.size) return;
-    /* v1.9.110：轮转刷盘。旧写法每次都从 Map 头部取 500 条——头部条目不淘汰就永远
-     * 重发同一批，第 501 条以后的条目在持续滚动时永远轮不到落库、关页即丢。
-     * 改为从游标后接着发、绕回头部补齐，每条最终都能落库；被更新的条目因
-     * putTweet 的 delete+set 已移到末尾，会在后续轮转里自然重发（后台按 id 合并，幂等）。 */
-    const out = {};
-    let n = 0, lastId = null, started = cacheFlushCursor === null;
-    const take = (id, tw) => {
-      if (!tw.media && !tw.counts) return;
-      out[id] = tw; lastId = id; n++;
-    };
-    for (const [id, tw] of cache) {
-      if (n >= 500) break;
-      if (!started) { if (id === cacheFlushCursor) started = true; continue; }
-      take(id, tw);
-    }
-    if (n < 500 && cacheFlushCursor !== null) {
-      for (const [id, tw] of cache) {
-        if (n >= 500 || id === cacheFlushCursor) break;
-        take(id, tw);
-      }
-    }
-    if (lastId !== null) cacheFlushCursor = lastId;
-    if (n) sendBG({ type: 'xam_bk_cache', tweets: out });
+  async function flushCache() {
+    cacheFlushTimer = null;
+    if (!cacheDirty.size) { cacheDirtySince = 0; return true; }
+    const ok = await flushDirty(cacheDirty, 'xam_bk_cache', 'tweets');
+    if (!cacheDirty.size) cacheDirtySince = 0;
+    else { cacheDirtySince = Date.now(); cacheFlushTimer = setTimeout(flushCache, ok ? 0 : 5000); }
+    return ok;
   }
 
   /* ---------- 原创推文归档（含纯文字，供 HTML/MD/CSV 导出） ---------- */
@@ -181,28 +195,23 @@
 
   function putArchive(tw) {
     if (!tw || !tw.id || !tw.handle) return;
+    const changed = !sameTw(archive.get(tw.id), tw);
     archive.delete(tw.id);
     archive.set(tw.id, tw);
     if (archive.size > ARCHIVE_MEM_CAP) {
       const ks = Array.from(archive.keys()).slice(0, archive.size - ARCHIVE_MEM_CAP);
       ks.forEach((k) => archive.delete(k));
     }
-    clearTimeout(archiveFlushTimer);
-    archiveFlushTimer = setTimeout(flushArchive, 2500);
+    if (changed) { markDirty(archiveDirty, tw.id, tw); scheduleDirtyFlush('archive'); }
   }
 
   async function flushArchive() {
-    if (!archive.size) return;
-    /* v1.9.110：整表分批落库。旧写法每次只发 Map 前 500 条，归档超过 500 条后
-     * 后段推文永远进不了存储（导出缺尾）。改为按 500 一批把全表发完；
-     * v1.9.97 的语义不变：返回的 Promise 在全部批次落库后才 resolve，
-     * 停止收集时等待它再回报，后台导出不会读到旧数据。 */
-    const all = Array.from(archive.values());
-    for (let i = 0; i < all.length; i += 500) {
-      const out = {};
-      all.slice(i, i + 500).forEach((tw) => { out[tw.id] = tw; });
-      await sendBG({ type: 'xam_bk_archive', posts: out });
-    }
+    clearTimeout(archiveFlushTimer); archiveFlushTimer = null;
+    if (!archiveDirty.size) { archiveDirtySince = 0; return true; }
+    const ok = await flushDirty(archiveDirty, 'xam_bk_archive', 'posts');
+    if (!archiveDirty.size) archiveDirtySince = 0;
+    else { archiveDirtySince = Date.now(); archiveFlushTimer = setTimeout(()=>{flushArchive();}, ok ? 0 : 5000); }
+    return ok;
   }
 
   // 导出取数：按 handle 过滤（空=不过滤）、可选含回复、日期范围；按时间倒序。
@@ -262,6 +271,7 @@
   })();
 
   function saveHistory(recs) {
+    recs = recs.filter((r) => r && r.u && !(histMap && histMap[r.u]));
     if (!recs.length) return;
     const items = recs.map((r) => ({ u: r.u, f: r.f, h: r.h, id: r.id, t: r.t, ts: r.ts }));
     sendBG({ type: 'xam_bk_history', items: items });
@@ -338,7 +348,7 @@
     return false;
   }
 
-  function decorate(art) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function decorate(art) {
     if (S.bkBtn === false) return;
     // 锚定工具栏的「回复」按钮：不能拿第一个 div[role="group"]——
     // 视频推文里播放器控件（播放/静音）也包在 role=group 里且排在前面，
@@ -353,9 +363,11 @@
     const reply = art.querySelector('[data-testid="reply"]');
     const group = reply ? reply.closest('div[role="group"]') : art.querySelector('div[role="group"]');
     if (!group) return;
-    if (group.querySelector('.xam-bk-btn')) return;
+    const existBtn = group.querySelector('.xam-bk-btn');
+    if (existBtn && existBtn.dataset.bkId === id) return;
+    if (existBtn) existBtn.remove(); // article 复用换推文：旧按钮闭包 id 已过期，必须重绑
     const btn = document.createElement('button');
-    btn.className = 'xam-bk-btn';
+    btn.className = 'xam-bk-btn'; btn.dataset.bkId = id;
     btn.type = 'button';
     btn.setAttribute('aria-label', t('下载这条推文的媒体'));
     globalThis.XAM?.tooltip?.setText(btn, t('下载这条推文的媒体（原图/视频）'));
@@ -372,7 +384,7 @@
     group.appendChild(btn);
   }
 
-  async function backupOne(id) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function backupOne(id) {
     const tw = cache.get(id);
     const items = [];
     if (tw && Array.isArray(tw.media)) {
@@ -407,11 +419,11 @@
     engine.queue = items.slice();
     const total = engine.queue.length;
     let okN = 0, failN = 0, skipN = 0;
-    engine.onItem = (item, st) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    engine.onItem = (item, st) => {
       if (st === 'ok') okN++; else if (st === 'skip') skipN++; else failN++;
       toast(t('下载中 ') + (okN + skipN + failN) + '/' + total + (skipN ? t(' · 跳过 ') + skipN : '') + (failN ? t(' · 失败 ') + failN : ''), 1500);
     };
-    engine.onDone = () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    engine.onDone = () => {
       engine.busy = false;
       const recs = engine.results.filter((r) => r.ok).map((r) => r.rec);
       saveHistory(recs);
@@ -443,12 +455,12 @@
 
   function $(id) { return panel ? panel.querySelector('#' + id) : null; }
 
-  function buildUI() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function buildUI() {
     if (panel) return;
     panel = document.createElement('div');
     panel.className = 'xam-bk-panel';
-    panel.style.cssText = 'position:fixed;right:76px;bottom:112px;z-index:2147483646;width:330px;' +
-      'max-height:66vh;overflow-y:auto;display:none;background:var(--background, #fff);color:var(--theme-color, #0f1419);' +
+    panel.style.cssText = 'position:fixed;right:76px;bottom:112px;z-index:2147483010;width:330px;' +
+      'max-height:66vh;overflow-y:auto;overscroll-behavior:contain;display:none;background:' + (document.documentElement.dataset.xamTheme === 'dark' ? '#16181c' : '#fff') + ';color:' + (document.documentElement.dataset.xamTheme === 'dark' ? '#e7e9ea' : '#0f1419') + ';' +
       'border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.28);border:1px solid rgba(0,0,0,.08);' +
       'font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;';
     panel.innerHTML = [
@@ -507,10 +519,10 @@
     globalThis.XAM?.tooltip?.setText(fab, t('X 媒体批量下载'));
     fab.textContent = '⬇';
     // 右侧垂直居中：右下角被「今日活跃」排行面板占用，放底部会被完全盖住
-    fab.style.cssText = 'position:fixed;right:20px;bottom:112px;z-index:2147483646;width:44px;height:44px;' +
+    fab.style.cssText = 'position:fixed;right:20px;bottom:112px;z-index:2147483010;width:44px;height:44px;' +
       'border:none;border-radius:50%;background:linear-gradient(135deg,#1d9bf0,#8b5cf6);color:#fff;font-size:19px;' +
       'cursor:pointer;box-shadow:0 4px 14px rgba(29,155,240,.45);display:' + (S.bkFab === false ? 'none' : 'block') + ';';
-    fab.addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    fab.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
       if (panel.style.display === 'block') {
         if (!$('bkH').value) {
@@ -523,7 +535,7 @@
 
     $('bkClose').addEventListener('click', () => { panel.style.display = 'none'; });
     $('bkStart').addEventListener('click', startBatch);
-    $('bkPause').addEventListener('click', () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    $('bkPause').addEventListener('click', () => {
       run.paused = !run.paused;
       $('bkPause').textContent = run.paused ? t('继续') : t('暂停');
     });
@@ -590,14 +602,14 @@
     else if (Date.now() - run.lastNew > STALL_MS) finishCollect(true);
   }
 
-  function stat() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function stat() {
     if (!panel) return;
     $('bkStat').textContent = t('已发现推文 ') + (run.foundN || 0) + t(' · 已入队 ') + run.enqueued +
       t(' · 已下载 ') + run.doneN + (run.skipN ? t(' · 已跳过 ') + run.skipN : '') +
       (run.failN ? t(' · 失败 ') + run.failN : '') + (run.phase ? ' · ' + run.phase : '');
   }
 
-  function startBatch() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function startBatch() {
     const o = collectOpts();
     if (!o.h) { toast(t('没有识别到作者 handle，请在面板里手动填写')); return; }
     // 搜索页模式：同时填了日期范围 → 打开搜索页收集更早的帖子
@@ -646,7 +658,7 @@
     step();
   }
 
-  function finishCollect(stalled) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function finishCollect(stalled) {
     if (!run.on) return;
     run.on = false;
     clearTimeout(run.timer);
@@ -697,7 +709,7 @@
         });
         const outBase = 'xam-backup-' + o.h + '-' + fmtDate(Date.now()) + (vols.length > 1 ? '-part' + (volI + 1) : '') + '.zip';
         const total = files.length;
-        const progHandler = (msg) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+        const progHandler = (msg) => {
           if (msg && msg.type === 'xam_bk_zip_prog') {
             run.doneN += 0;
             run.phase = t('zip 第') + (volI + 1) + '/' + vols.length + t('卷 ') + msg.done + '/' + msg.total;
@@ -707,9 +719,14 @@
         try { chrome.runtime.onMessage.addListener(progHandler); } catch (e) {}
         sendBG({ type: 'xam_bk_zip', files: files, out: outBase }).then((r) => {
           try { chrome.runtime.onMessage.removeListener(progHandler); } catch (e) {}
+          if (r && r.ok && r.b64) { try { const bin = atob(r.b64); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); const u = URL.createObjectURL(new Blob([buf], { type: 'application/zip' })); const a = document.createElement('a'); a.href = u; a.download = r.out || outBase; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { r = { ok: false }; } }
           if (r && r.ok) {
-            run.doneN += total;
-            const recs = vol.map((t) => ({ u: t.m.u, f: outBase + '!' + ((S.bkByUser ? t.tw.h + '/' : '') + makeName(t.tw, t.m, t.serial)), h: t.tw.h, id: t.tw.id, t: t.m.t, ts: t.tw.ts }));
+            // 卷内单文件失败有占位 .failed.txt：计数与历史只记真成功的，失败件下次可重下
+            const failedSet = new Set(Array.isArray(r.failedNames) ? r.failedNames : []);
+            const okTasks = vol.filter((t) => !failedSet.has((S.bkByUser ? (t.tw.h + '/') : '') + makeName(t.tw, t.m, t.serial)));
+            run.doneN += okTasks.length;
+            run.failN += total - okTasks.length;
+            const recs = okTasks.map((t) => ({ u: t.m.u, f: outBase + '!' + ((S.bkByUser ? t.tw.h + '/' : '') + makeName(t.tw, t.m, t.serial)), h: t.tw.h, id: t.tw.id, t: t.m.t, ts: t.tw.ts }));
             saveHistory(recs);
           } else run.failN += total;
           volI++;
@@ -729,7 +746,7 @@
     }
   }
 
-  function finishBatch(o, total) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function finishBatch(o, total) {
     run.phase = t('完成');
     stat();
     // 历史落库（zip 已逐卷落过）
@@ -746,7 +763,7 @@
     setTimeout(() => { run.phase = ''; if (panel) stat(); }, 4000);
   }
 
-  function stopBatch() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function stopBatch() {
     run.on = false;
     clearTimeout(run.timer);
     engine.stopped = true;
@@ -834,12 +851,12 @@
   // v1.9.97：原创归档导出已移到设置页（后台）执行；本脚本只负责滚动截获与落库。
   // post-export.js 仍保留在 content script 供后台无关路径复用；导出函数在 options.js。
 
-  function exportCsv(tweets) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function exportCsv(tweets) {
     const header = [t('推文ID'), t('推文链接'), t('用户名'), t('用户昵称'), t('用户ID'), t('推文内容'), t('发布时间'),
       t('点赞数'), t('转发数'), t('评论数'), t('浏览量'), t('书签数'), t('媒体类型'), t('媒体数量'), t('媒体链接'),
       t('是否敏感内容'), t('语言'), t('话题标签'), t('提及用户')];
     const rows = [header];
-    tweets.sort((a, b) => b.ts - a.ts).forEach((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    tweets.sort((a, b) => b.ts - a.ts).forEach((tw) => {
       const c = tw.counts || {};
       const tags = [];
       const mens = [];
@@ -911,7 +928,7 @@
   let lastScrollAt = 0;
   window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
 
-  function scan() {
+  function scan(dirty) {
     sched = false;
     // 顶部保护区（由 content.js 在「返回顶部」跳转后置位）：停在顶部期间不写任何 DOM，
     // 否则会打断 X 虚拟列表的位置校正，出现「下拉一点被弹回顶部」
@@ -919,12 +936,13 @@
       const se = document.scrollingElement;
       if (window.__XAM_TOPGUARD && se && se.scrollTop < 160) { scheduleScan(600); return; }
     } catch (e) {}
-    const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
+    const arts = dirty ? Array.from(dirty).filter((a)=>a&&a.isConnected) : document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
     for (let i = 0; i < arts.length; i++) decorate(arts[i]);
-    revealNsfw();
+    if (!dirty || !dirty.size) revealNsfw();
   }
 
-  function scheduleScan() {
+  function scheduleScan(dirty) {
+    if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('backup', scan, 300, dirty === undefined ? null : dirty, () => (Date.now() - lastScrollAt < 400 ? 400 - (Date.now() - lastScrollAt) : 0)); return; }
     if (sched) return;
     sched = true;
     // 节流：原来每帧都扫，X 的时间线（视频进度、计数刷新）会持续触发，
@@ -941,7 +959,7 @@
     for (let i = 0; i < muts.length; i++) {
       const t = muts[i].target;
       if (t && t.nodeType === 1 && t.closest && t.closest('.xam-bk-btn, .xam-bk-fab, #xam-bk-panel')) continue;
-      scheduleScan();
+      scheduleScan(window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null);
       return;
     }
   };

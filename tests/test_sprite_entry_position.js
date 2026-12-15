@@ -10,7 +10,7 @@ const seg = js.slice(i, i + 4600);
 assert(seg.includes('position:absolute'), 'entry is absolutely positioned');
 assert(!seg.includes('flex:0 0 auto'), 'entry must not be an incompressible flex item');
 assert(!seg.includes('margin-left:6px;flex'), 'entry must not sit in header flow');
-assert(seg.includes("art.querySelector('[data-testid=\"caret\"]')"), 'placed relative to caret (...) button');
+assert(seg.includes('caretOf(art)'), 'placed relative to caret (...) button via fallback helper');
 assert(seg.includes('cr.bottom - ar.top'), 'placed below the caret button');
 assert(seg.includes('art.appendChild(wrap)'), 'mounted on article, not header row');
 assert(!seg.includes('el.parentElement.appendChild(wrap)'), 'not appended to header row');

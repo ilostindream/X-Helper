@@ -18,12 +18,6 @@
     follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比',
     default: '我的风格', humor: '轻松幽默', witty: '幽默接梗', warm: '真诚致谢', engage: '走心互动', value: '干货补刀'
   };
-  const STYLE_ICONS = {
-    sharp: '<path d="M12 2c3 0 5 2 5 5 0 2-1 3-2 4l2 3H7l2-3c-1-1-2-2-2-4 0-3 2-5 5-5Z"/><path d="M9 21h6"/>',
-    concise: '<path d="M4 6h16M4 11h12M4 16h14"/>',
-    question: '<path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/><path d="M9 9h6M9 12h4"/>',
-    story: '<path d="M4 5h16v12H8l-4 3Z"/><path d="M8 9h8M8 12h5"/>'
-  };
   // 模式卡规则（自写）：选中后注入写稿 system，不只是换个标签名。
   const STYLE_RULES = {
     follow: '严格按上方分身样本与风格卡的开场、段落节奏、信息密度和收尾习惯写，不套固定模板，不照搬原句。',
@@ -52,9 +46,15 @@
     Roland: '轻松幽默，多用生活类比，结尾抛个问题'
   };
   const TASK_ICONS = {
-    write: 'W', polish: 'P', rewrite: 'R', translate: 'T',
-    summarize: 'S', reply: 'C', topics: 'I'
+    write: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    polish: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/></svg>',
+    rewrite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>',
+    translate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M4 12h16M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/></svg>',
+    summarize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h9M5 18h12"/></svg>',
+    reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v9H9l-5 4z"/></svg>',
+    topics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/></svg>'
   };
+  const BELL_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>';
   const t = (s) => (typeof G.XAM.t === 'function' ? G.XAM.t(s) : s);
   let settings = {};
   let state = {};
@@ -220,7 +220,7 @@
       '<textarea id="xfOutput" hidden></textarea></div>' +
       '<p class="xf-status" id="xfStatus" role="status" aria-live="polite"></p>' +
       '<div class="xf-foot"><div class="xf-mute-wrap"><button type="button" class="xf-mute' + (muteOpen ? ' open' : '') + '" id="xfMuteToggle" aria-haspopup="menu" aria-expanded="' + muteOpen + '">' +
-      '<span aria-hidden="true">🔕</span> ' + t('今日免打扰') + '<span aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>' +
+      '<span class="xf-bell-ic" aria-hidden="true">' + BELL_OFF_SVG + '</span> ' + t('今日免打扰') + '<span aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>' +
       '<button type="button" class="xf-primary" id="xfRun" disabled>✨ ' + t('开始写稿') + '</button></div>' +
       '<button type="button" id="xfRead" class="xf-read-link">' + t('读取输入框') + '</button>' +
       '<div class="xf-foot-sub" id="xfAfter" hidden><button type="button" id="xfCopy">' + t('复制选中') + '</button>' +
@@ -235,7 +235,7 @@
     if ($('xam-ai-sprite-root')) return $('xam-ai-sprite-root');
     const el = document.createElement('div');
     el.id = 'xam-ai-sprite-root';
-    el.className = 'xf-root';
+    el.className = 'xf-root'; el.setAttribute('data-xam-owned','1');
     el.innerHTML = markup();
     (document.body || document.documentElement).appendChild(el);
     root = el;
@@ -517,7 +517,7 @@
     const card = b.styleCard && String(b.styleCard.text || '').trim();
     return '<span class="xf-bench-txt" title="' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' +
       '<span class="xf-bench-acts"><button type="button" id="xfStyleCard" class="xf-bench-pill' + (card ? ' on' : '') + '">' + t(card ? '风格卡已启用' : '提炼风格卡') + '</button>' +
-      '<button type="button" id="xfBenchRefresh" class="xf-bench-ref' + (benchFetching ? ' spinning' : '') + '" title="' + t('刷新该分身近期推文') + '"' + (benchFetching ? ' disabled' : '') + '>⟳</button></span>';
+      '<button type="button" id="xfBenchRefresh" class="xf-bench-ref' + (benchFetching ? ' spinning' : '') + '" title="' + t('刷新该分身近期推文') + '"' + (benchFetching ? ' disabled' : '') + '>' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>' + '</button></span>';
   }
   function refreshHeadline() {
     const h = $('xfHeadline'); if (!h) return;
@@ -624,7 +624,9 @@
     return true;
   }
 
-  function pasteIntoComposer(text) {
+  function pasteIntoComposer(text0) {
+    const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(text0):String(text0||'').trim());
+    if (!text) { setStatus(t('还没有可填入的内容'), true); return; }
     const ed = findComposer();
     if (!ed) { setStatus(t('没找到 X 输入框，请先打开发帖或回复框'), true); return; }
     try {
@@ -669,10 +671,7 @@
     if (empty) empty.hidden = true;
   }
 
-  function escapeHtml(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
+  const escapeHtml = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   function collectSelected() {
     const areas = document.querySelectorAll('[data-xf-draft]');
@@ -782,14 +781,15 @@
   }
 
   async function copyResult() {
-    const text = collectSelected().trim();
+    const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
     if (!text) { setStatus(t('还没有可复制的内容'), true); return; }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
       else {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        document.body.appendChild(ta); ta.select(); const okCopy = document.execCommand('copy'); ta.remove();
+        if (!okCopy) throw new Error('copy failed');
       }
       setStatus(t('已复制，可粘贴到 X 的编辑框；不会自动发送'));
     } catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }
@@ -911,7 +911,7 @@
     $('xfRegen').addEventListener('click', run);
     const saveDraftBtn = $('xfSaveDraft');
     if (saveDraftBtn) saveDraftBtn.addEventListener('click', () => {
-      const text = collectSelected().trim();
+      const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
       if (!text) { setStatus(t('还没有可保存的草稿'), true); return; }
       const WC = G.XAM && G.XAM.WorkbenchCore;
       try {
@@ -929,7 +929,7 @@
     $('xfReadShort').addEventListener('click', () => readComposer(false));
     $('xfCopy').addEventListener('click', copyResult);
     $('xfFill').addEventListener('click', () => {
-      const text = collectSelected().trim();
+      const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
       if (text) pasteIntoComposer(text); else setStatus(t('还没有可填入的内容'), true);
     });
     $('xfDrafts').addEventListener('click', (e) => { const card = e.target.closest('[data-xf-pick]'); if (card && !e.target.closest('textarea')) pickDraft(card.dataset.xfPick); });

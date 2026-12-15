@@ -70,7 +70,7 @@ ok('措辞准确：图例当前估算而非已赚（soFar 是曝光×单价估�
 });
 
 ok('图例顺序与柱子左右对应：整期预估→当前估算→已发放', () => {
-  const at = js.indexOf('xwb-barlegend');
+  const at = js.indexOf('<div class="xwb-barlegend">');
   const seg = js.slice(at, at + 900);
   const iEst = seg.indexOf("t('整期预估')");
   const iCur = seg.indexOf("t('当前估算')");

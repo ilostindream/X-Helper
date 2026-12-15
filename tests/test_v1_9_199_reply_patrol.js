@@ -92,7 +92,7 @@ ok('mentions 只用只读 GET REST 端点', () => {
 ok('解析 mentions：只留 @我 / 回复我的评论，跳过自己', () => {
   assert.ok(rv.includes('function parseMentionsJson('));
   assert.ok(rv.includes('in_reply_to_status_id_str'), '识别回复目标');
-  assert.ok(rv.includes('if (myLow && author === myLow) continue'), '跳过自己');
+  assert.ok(rv.includes('if (myLow && author === myLow)') && rv.includes('ownReplyByParent.set(parentId'), '跳过自己但留档本人回复');
   assert.ok(rv.includes('targetsMe: true'));
 });
 

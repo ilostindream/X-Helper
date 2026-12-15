@@ -32,7 +32,7 @@
   function kindOf(post) {
     const k = String((post && post.kind) || '').toLowerCase();
     if (k === 'article' || k === 'longform') return 'article';
-    if (k === 'reply') return 'reply';
+    if (k === 'reply' || (post && post.isReply)) return 'reply';
     return 'post';
   }
   function countKinds(items) {
@@ -41,10 +41,12 @@
     return c;
   }
   function viewsOf(post) {
-    const v = post && post.counts && typeof post.counts === 'object'
-      ? (post.counts.view != null ? post.counts.view : post.counts.views)
-      : (post && post.views);
-    return num(v);
+    // 未知浏览量保留 null，绝不压成 0：0 基准会把历史累计虚报成今日新增。
+    const c = post && post.counts && typeof post.counts === 'object' ? post.counts : null;
+    const v = c && c.view != null ? c.view : c && c.views != null ? c.views : (post && post.views);
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) return parseInt(v, 10);
+    return null;
   }
 
   /**
@@ -55,6 +57,11 @@
     const t = num(now) || Date.now();
     const out = snaps && typeof snaps === 'object' ? Object.assign({}, snaps) : {};
     const cur = out[day] && typeof out[day] === 'object' ? out[day] : null;
+    const prevDay = shiftDay(day, -1);
+    const prev = prevDay && out[prevDay] && typeof out[prevDay] === 'object' ? out[prevDay] : null;
+    const prevLast = (prev && prev.last) || {};
+    const prevOpen = (prev && prev.open) || {};
+    let carried = false;
     const open = {};
     const last = {};
     const ids = Object.keys(postsById || {});
@@ -63,10 +70,17 @@
       if (!p || !p.id || p.kind === 'rt') continue;
       const pts = num(p.ts || p.t); if (pts && pts < t - 31 * 86400000) continue; // 只追踪近31天，防超大归档堵主线程
       const v = viewsOf(p);
+      if (v === null) {
+        // 未知不写基准；保留已有 open，last 不更新，恢复后以首次已知值作基准
+        if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
+        if (cur && cur.last && Object.prototype.hasOwnProperty.call(cur.last, id)) last[id] = cur.last[id];
+        continue;
+      }
       last[id] = v;
-      if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
-      else if (!cur) open[id] = v; // 首次见到：以当前曝光作基准，今日新增从 0 开始
-      else open[id] = v;           // 已有当天基准但未记录该帖：以此刻作基准
+      if (keyOf(pts, tzOffsetMin) === day) open[id] = 0; // 今日新帖基准 0（优先于旧快照，纠正修复前写入的当前值基准）
+      else if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
+      else if (Object.prototype.hasOwnProperty.call(prevLast, id)) { open[id] = num(prevLast[id]); carried = true; } // 昨日结转：昨日 last 作今日开盘
+      else open[id] = v;           // 无昨日记录的老帖：以此刻作基准，不虚构今日新增
     }
     if (cur && cur.open) {
       // 保留已淘汰帖子的旧基准（硬上限，防快照无限膨胀堵主线程/存储序列化）
@@ -76,7 +90,7 @@
     out[day] = {
       open,
       openAt: cur && cur.openAt ? cur.openAt : t,
-      openSource: cur && cur.openSource === 'prev' ? 'prev' : 'first',
+      openSource: (cur && cur.openSource === 'prev') || carried ? 'prev' : 'first',
       last,
       lastAt: t
     };
@@ -101,16 +115,18 @@
     for (const post of posts || []) {
       if (!post || !post.id) continue;
       const created = keyOf(post.createdAt, tzOffsetMin);
-      const isNew = !!created && created >= today;
+      if (created && created > today) continue; // 未来日期帖不归因
+      const isNew = created === today;
       const cur = viewsOf(post);
-      const base = Object.prototype.hasOwnProperty.call(open, post.id) ? open[post.id] : (isNew ? 0 : cur);
+      if (cur === null) continue;
+      const base = isNew ? 0 : (Object.prototype.hasOwnProperty.call(open, post.id) ? open[post.id] : cur);
       const delta = Math.max(0, cur - base);
       if (!delta) continue;
       items.push({ post, delta, base, isNewToday: isNew });
       trackedSum += delta;
       if (kindOf(post) === 'reply') replySum += delta;
     }
-    items.sort((a, b) => b.delta - a.delta || viewsOf(b.post) - viewsOf(a.post) || num(b.post.createdAt) - num(a.post.createdAt));
+    items.sort((a, b) => b.delta - a.delta || (viewsOf(b.post) || 0) - (viewsOf(a.post) || 0) || num(b.post.createdAt) - num(a.post.createdAt));
     const baseline = !snap ? 'no_snap' : (snap.openSource === 'prev' ? 'full_day' : 'since_first');
     return { day: today, items, trackedSum, replySum, counts: countKinds(items), baseline, sinceAt: snap ? snap.openAt : null, hasSnap: !!snap };
   }
@@ -129,6 +145,7 @@
       const created = keyOf(ts, tzOffsetMin);
       if (!ts || !created || created < fromKey || created > today) continue;
       const v = viewsOf(post);
+      if (v === null) continue;
       items.push({ post, delta: v, base: 0, isOlder: false });
       sum += v;
       if (kindOf(post) === 'reply') replySum += v;
@@ -145,6 +162,7 @@
       if (!post || !post.id) continue;
       if (keyOf(post.createdAt, tzOffsetMin) !== today) continue;
       const v = viewsOf(post);
+      if (v === null) continue;
       items.push({ post, delta: v, base: 0, isNewToday: true });
       sum += v;
       if (kindOf(post) === 'reply') replySum += v;
@@ -182,6 +200,7 @@
       if (!post || !post.id) continue;
       const created = keyOf(post.createdAt, tzOffsetMin);
       const cur = viewsOf(post);
+      if (cur === null) continue;
       const base = created && created >= baseDay ? 0
         : Object.prototype.hasOwnProperty.call(firstOpen, post.id) ? firstOpen[post.id] : cur;
       const gain = Math.max(0, cur - base);
@@ -190,7 +209,7 @@
       sum += gain;
       if (kindOf(post) === 'reply') replySum += gain;
     }
-    items.sort((a, b) => b.delta - a.delta || viewsOf(b.post) - viewsOf(a.post) || num(b.post.createdAt) - num(a.post.createdAt));
+    items.sort((a, b) => b.delta - a.delta || (viewsOf(b.post) || 0) - (viewsOf(a.post) || 0) || num(b.post.createdAt) - num(a.post.createdAt));
     const coveredDays = Math.min(days, Math.max(1, Math.round((tsOf(today) - tsOf(baseDay)) / DAY) + 1));
     return { items, sum, replySum, coveredDays, counts: countKinds(items), baseDay };
   }

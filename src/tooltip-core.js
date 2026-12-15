@@ -77,12 +77,13 @@
 #xam-tt .xam-tt-note-sep { margin-top:8px; padding-top:7px; border-top:1px solid rgba(113,118,123,.22); }
 .xam-badge, .xam-badge *, .xam-heat, .xam-heat *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }
 #xam-tt .xam-tt-text { white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; line-break:strict; }
+#xam-tt .xam-tt-action { display:block;width:100%;margin-top:9px;padding:7px 10px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font:700 12.5px/1.2 inherit;cursor:pointer; }
+#xam-tt .xam-tt-action:hover { background:#1a8cd8; }
 #xam-tt .dim { color:rgb(113,118,123); font-weight:400; }
 #xam-tt .up { color:rgb(0,160,108); }
 #xam-tt .down { color:rgb(226,22,116); }
 `;
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   let el = null, anchor = null;
   function ensureStyle() {
@@ -102,14 +103,16 @@
       el = document.createElement('div');
       el.id = 'xam-tt';
       el.setAttribute('role', 'tooltip');
-      el.style.display = 'none';
+      el.style.display !== 'none' && (el.style.display = 'none');
       document.documentElement.appendChild(el);
       window.addEventListener('scroll', hide, { passive: true, capture: true });
+      if (el.addEventListener) { el.addEventListener('mouseleave', hide); el.addEventListener('mouseenter', () => clearTimeout(hideTimer)); }
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }, true);
     }
     return el;
   }
   function theme() {
+    try { const f = document.documentElement.dataset.xamTheme; if (f === 'dark' || f === 'light') return f; } catch (e) {}
     try {
       const m = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]);
       return (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 ? 'dark' : 'light';
@@ -167,6 +170,7 @@
         '<div class="xam-tt-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>';
     }
     if (c.note) h += '<div class="xam-tt-foot">' + esc(c.note) + '</div>';
+    if (c.action && c.action.label) h += '<button type="button" class="xam-tt-action">' + esc(c.action.label) + '</button>';
     return h;
   }
 
@@ -201,6 +205,11 @@
     if (anchor && anchor !== a) anchor.removeAttribute('aria-describedby');
     anchor = a;
     tip.innerHTML = html;
+    tip.style.pointerEvents = content.action ? 'auto' : 'none';
+    const actBtn = tip.querySelector ? tip.querySelector('.xam-tt-action') : null;
+    if (actBtn && content.action && typeof content.action.onClick === 'function') {
+      actBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const fn = content.action.onClick; hide(); fn(); });
+    }
     tip.dataset.theme = theme();
     tip.style.display = 'block';
     a.setAttribute('aria-describedby', 'xam-tt');
@@ -212,10 +221,12 @@
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }
-  function hide() {
+  let hideTimer = null;
+  function hideDelayed(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms || 350); }
+  function hide() { clearTimeout(hideTimer);
     if (anchor) anchor.removeAttribute('aria-describedby');
     anchor = null;
-    if (el) el.style.display = 'none';
+    if (el) el.style.display !== 'none' && (el.style.display = 'none');
   }
   function setText(node, text) {
     if (!node) return;
@@ -268,5 +279,5 @@
   }, true);
 
   window.XAM = window.XAM || {};
-  window.XAM.tooltip = { show: show, hide: hide, setText: setText, htmlOf: htmlOf, contentOf: contentOf, CSS: CSS };
+  window.XAM.tooltip = { show: show, hide: hide, hideDelayed: hideDelayed, setText: setText, htmlOf: htmlOf, contentOf: contentOf, CSS: CSS };
 })();

@@ -169,13 +169,14 @@
       const id = String(t.id);
       if (tweetSeen.has(id)) continue;
       tweetSeen.add(id);
-      const views = typeof t.views === 'number' ? t.views : 0;
+      const viewsKnown = typeof t.views === 'number';
+      const views = viewsKnown ? t.views : 0;
       const counts = (t.counts && typeof t.counts === 'object') ? t.counts : null;
       const interactions = counts
         ? (numOr0(counts.like) + numOr0(counts.rt) + numOr0(counts.rep) + numOr0(counts.quote))
         : 0;
       const st = stats.get(h) || { views: 0, interactions: 0 };
-      st.views += views; st.interactions += interactions; stats.set(h, st);
+      st.views += views; if (viewsKnown) st.interactions += interactions; stats.set(h, st); // 未知浏览量不进互动率分子防虚高
       let ai = authorTweets.get(h);
       if (!ai) authorTweets.set(h, (ai = new Map()));
       ai.set(id, { views, createdAt: t.ts ? new Date(t.ts).toISOString() : null, text: (typeof t.txt === 'string' ? t.txt : '') });
@@ -202,7 +203,7 @@
     return null;
   }
 
-  function buildBadge(handle, compact) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function buildBadge(handle, compact) {
     const u = users.get(handle);
     if (!u) return null;
     const stat = stats.get(handle);
@@ -256,7 +257,7 @@
   function sigOf(handle, compact) {
     const u = users.get(handle), s = stats.get(handle);
     const d = domScores.get(handle);
-    return [u.followers, u.following, s ? s.views : 0, u.followedBy, u.iFollow,
+    return [handle, u.followers, u.following, s ? s.views : 0, u.followedBy, u.iFollow,
       settingsVer, compact ? 1 : 0, S.flMaxTags, S.flLayout, d ? d.n : 0,
       S.flFollowerBadge ? 1 : 0, S.flShowRatio ? 1 : 0, S.flTierColors ? 1 : 0,
       (licPro() ? S.flCustomDomains : '') || ''].join('|');
@@ -349,13 +350,13 @@
     });
   }
 
-  function decorateAll() {
+  function decorateAll(dirty) {
     if (!S || !S.flEnabled) { cleanup(); return; }
     pruneMem();
     pruneOrphans();
     // 推文作者（信息流）
     const arts = [];
-    for (const a of document.querySelectorAll('article[data-testid="tweet"]')) {
+    for (const a of (dirty ? Array.from(dirty).filter((x)=>x&&x.isConnected) : document.querySelectorAll('article[data-testid="tweet"]'))) {
       const r = a.getBoundingClientRect();
       if (r.bottom < -600 || r.top > window.innerHeight + 600) continue;   // 视口外很远的不装饰
       arts.push(a);
@@ -364,10 +365,10 @@
       const un = a.querySelector('[data-testid="User-Name"]');
       if (un) decorateTweet(un);
     }
-    // 关注 / 粉丝列表
-    document.querySelectorAll('[data-testid="UserCell"]').forEach(decorateCell);
-    // 个人主页头部
-    document.querySelectorAll('[data-testid="UserName"]').forEach(decorateTweet);
+    if (!dirty || !dirty.size) {
+      document.querySelectorAll('[data-testid="UserCell"]').forEach(decorateCell);
+      document.querySelectorAll('[data-testid="UserName"]').forEach(decorateTweet);
+    }
   }
 
   function cleanup() {
@@ -379,12 +380,13 @@
   let timer = null;
   let lastScrollAt = 0;
   window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
-  function scheduleRender() {
+  function scheduleRender(dirty) {
+    if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('follower', decorateAll, 250, dirty === undefined ? null : dirty, () => (Date.now() - lastScrollAt < 350 ? 350 - (Date.now() - lastScrollAt) : 0)); return; }
     if (timer) return;
     // v1.9.110：防抖 60ms -> 250ms 且滚动后 350ms 内不扫（与 translate.js 同口径）。
     // 旧版快速滚动时每秒可触发十余次全文档扫描，正好在滚动最需要主线程时抢占。
     const wait = Math.max(250, 350 - (Date.now() - lastScrollAt));
-    timer = setTimeout(() => { timer = null; decorateAll(); }, wait);
+    timer = setTimeout(() => { timer = null; if (Date.now() - lastScrollAt < 350) { scheduleRender(); return; } decorateAll(); }, wait);
   }
 
   // 只关心推文 / 用户行 / 个人主页头部的变动；我们自己插入的元素变动一律忽略
@@ -407,13 +409,13 @@
       }
       if (!hit) for (const n of m.removedNodes) { if (isOurs(n) && t.isConnected) { hit = true; break; } }
       if (!hit && t.nodeType === 1 && t.closest && t.closest(REL) && [...m.addedNodes].some((n) => n.nodeType === 1 && !isOurs(n))) hit = true;
-      if (hit) { scheduleRender(); return; }
+      if (hit) { scheduleRender(window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null); return; }
     }
   });
 
   /* ---------- 悬停详情卡 ---------- */
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function accountAge(createdAt, now) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  function accountAge(createdAt, now) {
     const d = new Date(createdAt);
     if (isNaN(d)) return '';
     const months = Math.floor((now - d.getTime()) / (30.44 * 86400e3));
@@ -421,7 +423,7 @@
     const span = y > 0 ? `${y}${t(' 年')}${m ? ` ${m}${t(' 个月')}` : ''}` : `${m}${t(' 个月')}`;
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')} · ${span}`;
   }
-  function tipHtml(handle) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function tipHtml(handle) {
     const u = users.get(handle);
     if (!u) return '';
     const now = Date.now();
@@ -443,7 +445,7 @@
         const cls = d.diff > 0 ? 'up' : d.diff < 0 ? 'down' : '';
         const pct = d.base > 0 ? ` (${sign}${((d.diff / d.base) * 100).toFixed(1)}%)` : '';
         rows.push([`${t('近 ')}${d.days}${t(' 天')}`, `<span class="${cls}">${sign}${d.diff.toLocaleString()}${pct}</span>`]);
-      } else if (typeof u.followers === 'number') { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      } else if (typeof u.followers === 'number') {
         rows.push([t('变化'), t('<span class="dim">已开始记录，明日显示</span>')]);
       }
     }

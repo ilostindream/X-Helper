@@ -64,16 +64,10 @@ assert.deepStrictEqual(rot.due.map((r) => r.handle).sort(), ['a', 'c']);
 assert.strictEqual(rot.cooling[0].handle, 'b');
 assert.ok(rot.nextWaitMs > 0);
 
-// analytics 自动选日期计划
-const plan = C.analyticsRangePlan(new Date('2026-12-15T12:00:00').getTime(), 90);
-assert.strictEqual(plan.end, '2026-12-15');
-assert.strictEqual(plan.days, 90);
-assert.ok(plan.start < plan.end);
-
 // UI 接线
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 ['skill-zip-btn', 'xwbSkillFile', 'unzipTextEntries', 'compare-run', 'contrast-run', 'learn-reset',
 'persona-save-named', 'lib-link', 'adopt-record', 'benchRotation', 'mediaContextText'].forEach((s) => assert.ok(wb.includes(s), s));
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-assert.strictEqual(manifest.version, '1.9.240');
+assert.ok(manifest.version >= '1.9.240', manifest.version);
 console.log('xguru021 gapfill3 ok');

@@ -5,7 +5,7 @@
  * 3. AI 草稿：代调 OpenAI 兼容接口（服务进程无跨域限制，密钥存本地）
  */
 
-importScripts('i18n-core.js'); // i18n v1.9.127：SW 里先加载词典与语言状态
+importScripts('text-core.js', 'i18n-core.js'); // i18n v1.9.127：SW 里先加载词典与语言状态
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const KEY = 'xam_data_v1';
 const META_KEY = 'xam_meta_v1';
@@ -14,11 +14,16 @@ const MUTUAL_KEY = 'xam_mutual_v1';   // 关系梳理：互关基线 / 快照 / 
 const BRIDGE_KEY = 'xam_bridge_v1';   // 网站联动：配对令牌（只存本地，永不打印/外传给页面）
 let writeChain = Promise.resolve();
 const SCHEMA_KEY = 'xam_schema_v1';
-const DEAD_KEYS = ['xam_hot_auto_v1', 'xam_xrank_bust', 'xam:audit', 'xam_as_lock_v1', 'xam_rel_clean_v2'];
-try { chrome.runtime.onInstalled.addListener(() => {
+const DEAD_KEYS = ['xam_hot_auto_v1']; // 只删真死键：其余曾误删活标记致升级丢关系数据
+try { chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.remove(DEAD_KEYS, () => void chrome.runtime.lastError);
   chrome.storage.local.set({ [SCHEMA_KEY]: 1 }, () => void chrome.runtime.lastError);
+  if (details && details.reason === 'install') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
 }); } catch (e) {}
+// SW 保活：长任务期间周期调用扩展 API 重置空闲计时，防休眠杀掉流式/打包
+const _dlPending = new Map();
+try { chrome.downloads.onChanged.addListener((d) => { const f = d && _dlPending.get(d.id); if (f && d.state) { if (d.state.current === 'complete') f(true); else if (d.state.current === 'interrupted') f(false, (d.error && d.error.current) || 'download interrupted'); } }); } catch (e) {}
+function swKeepAlive() { const iv = setInterval(() => { try { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); } catch (e) {} }, 20000); return () => clearInterval(iv); }
 
 /* v1.9.110：串行写入的统一入口。链条本身永不中断（失败被内部吞掉以便后续写入继续），
  * 但调用方能拿到真实成败——旧写法把写失败也回 {ok:true}，配额/IO 出错时数据静默丢失。 */
@@ -41,6 +46,7 @@ function isMediaUrl(u) {
 }
 
 const KINDS = ['post', 'reply', 'rt'];
+const sameJson = (a,b)=>{ try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return false;} };
 
 function uniq(arr) {
   const out = [];
@@ -59,6 +65,9 @@ function normRel(r) {
 }
 
 function mergeAuthors(base, add) {
+  // 统一口径 text-core（importScripts 已加载）；回退为同口径实现
+  const T = typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.Text;
+  if (T) return T.mergeAuthors(base, add);
   const out = {};
   for (const h in base) {
     const a = base[h];
@@ -203,17 +212,28 @@ function capKeyOrder(obj, cap) {
 }
 
 async function mergeMetaIntoStorage(delta) {
+  const d = delta || {};
+  const hasHeatMedia = !!(d.heat && Object.keys(d.heat).length) || !!(d.media && Object.keys(d.media).length);
+  const hasRel = !!(d.rel && Object.keys(d.rel).length);
+  if (!hasHeatMedia && !hasRel) return;
   const res = await chrome.storage.local.get([META_KEY, REL_KEY]);
   const base = (res && res[META_KEY]) || {};
-  const d = delta || {};
-  // 迁移：旧 meta.rel 与新键合并（新键优先），之后 meta 不再存 rel
-  const relBase = mergeRelMap(base.rel || {}, (res && res[REL_KEY]) || {});
-  const out = {
-    heat: capByTs(Object.assign({}, base.heat, d.heat || {}), HEAT_CAP),
-    media: capByTs(Object.assign({}, base.media, d.media || {}), MEDIA_CAP),
-    notes: capKeyOrder(Object.assign({}, base.notes, d.notes || {}), NOTES_CAP)
-  };
-  await chrome.storage.local.set({ [META_KEY]: out, [REL_KEY]: capRelMap(mergeRelMap(relBase, d.rel || {})) });
+  const write = {};
+  if (hasHeatMedia) {
+    const out = {
+      heat: capByTs(Object.assign({}, base.heat, d.heat || {}), HEAT_CAP),
+      media: capByTs(Object.assign({}, base.media, d.media || {}), MEDIA_CAP),
+      notes: capKeyOrder(Object.assign({}, base.notes), NOTES_CAP)
+    };
+    if (!sameJson(out, {heat:base.heat||{},media:base.media||{},notes:base.notes||{}})) write[META_KEY]=out;
+  }
+  if (hasRel || (base.rel && Object.keys(base.rel).length)) {
+    const relBase = mergeRelMap(base.rel || {}, (res && res[REL_KEY]) || {});
+    const relOut = capRelMap(mergeRelMap(relBase, d.rel || {}));
+    if (!sameJson(relOut, (res && res[REL_KEY]) || {})) write[REL_KEY]=relOut;
+    if (base.rel && !write[META_KEY]) { const out2={heat:base.heat||{},media:base.media||{},notes:base.notes||{}}; write[META_KEY]=out2; }
+  }
+  if (Object.keys(write).length) await chrome.storage.local.set(write);
 }
 
 /* v1.9.111：关系梳理写入的乐观锁合并。旧版整包替换：两个标签页各持一份旧快照时，
@@ -276,16 +296,29 @@ async function replaceMetaInStorage(patch) {
  * 任何回包、日志都不带令牌。网站侧接口与形状已冻结（xhelper.pages.dev）。
  * 设置页只拿到 {ok, status, site_id} 这类结果，文案映射在 bridge-core.js。 */
 const BRIDGE_BASE = 'https://xhelper.pages.dev';
+function permDeniedError(url) {
+  let host = '';
+  try { host = new URL(String(url || '')).host; } catch (e) {}
+  const err = new Error(t('尚未授权访问 ') + host + t('：请到扩展设置页点一次「保存」（网站联动点「配对/同步」）并允许站点访问'));
+  err.code = 'permission-denied';
+  return err;
+}
 const BRIDGE_KINDS = ['followback', 'shadowban', 'analytics'];
 
 async function bridgeFetchJson(path, opts) {
+  if (!(await hasHostPerm(BRIDGE_BASE))) return { status: 0, json: null, error: 'permission' };
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), 30000);
   try {
     const r = await fetch(BRIDGE_BASE + path, Object.assign({ signal: ctl.signal }, opts || {}));
     let json = null;
-    try { json = await r.json(); } catch (e) { /* 非 JSON 回包按状态码处理 */ }
+    // 超时须覆盖读 body：旧版拿到响应头就清定时器，body 挂起会永久转圈
+    try { json = await r.json(); } catch (e) { if (e && e.name === 'AbortError') throw e; }
     return { status: r.status, json: json };
+  } catch (e) {
+    // 配对/推送都是非幂等 POST，超时后不自动重试（可能已在服务端生效），只给明确状态
+    if (e && e.name === 'AbortError') return { status: 0, json: null, error: 'timeout' };
+    return { status: 0, json: null, error: 'network' };
   } finally { clearTimeout(to); }
 }
 async function bridgeGetRecord() {
@@ -305,7 +338,7 @@ async function bridgePair(state) {
     await chrome.storage.local.set({ [BRIDGE_KEY]: rec });
     return { ok: true, site_id: rec.site_id };
   }
-  return { ok: false, status: r.status };
+  return { ok: false, status: r.status, error: r.error || '' };
 }
 // 推送：401 = 令牌已在网站侧失效，立即清掉本地令牌，免得反复拿死令牌去撞。
 async function bridgePush(kind, payload) {
@@ -321,10 +354,10 @@ async function bridgePush(kind, payload) {
     return { ok: false, status: 401, dead: true };
   }
   if (r.status >= 200 && r.status < 300) return { ok: true };
-  return { ok: false, status: r.status };
+  return { ok: false, status: r.status, error: r.error || '' };
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return;
 
   if (msg.type === 'xam_open_tab' && typeof msg.url === 'string' &&
@@ -390,6 +423,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
     return true;
   }
 
+  if (msg.type === 'xam_claim_release' && typeof msg.key === 'string') {
+    chainWrite(async () => {
+      const k = 'xam_claim_v1'; const r = await chrome.storage.local.get([k]); const all = (r && r[k]) || {};
+      if (all[msg.key] && all[msg.key].rid === msg.rid) delete all[msg.key];
+      await chrome.storage.local.set({ [k]: all }); return true;
+    }, 'xam_claim_release').then(() => sendResponse({ ok: true }));
+    return true;
+  }
   if (msg.type === 'xam_claim' && typeof msg.key === 'string') {
     chainWrite(async () => {
       const k = 'xam_claim_v1'; const r = await chrome.storage.local.get([k]); const all = (r && r[k]) || {};
@@ -408,7 +449,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
         ok: false,
         error: String((e && e.message) || e),
         status: (e && e.status) || 0,
-        retried: (e && e.retried) || 0
+        retried: (e && e.retried) || 0,
+        code: (e && e.code) || ''
       }));
     return true;
   }
@@ -434,25 +476,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
     }, (id) => {
       if (chrome.runtime.lastError || !id) {
         sendResponse({ ok: false, error: String(chrome.runtime.lastError && chrome.runtime.lastError.message || 'download failed') });
-      } else {
-        sendResponse({ ok: true, id: id });
+        return;
       }
+      // download() 回调只代表已入队，网络中断发生在之后；等终态再回包，
+      // 否则历史会把中断的文件记成已下载、跳过重下。超时未终态按已入队放行防队列卡死。
+      let settled = false;
+      const finish = (ok, err) => {
+        if (settled) return; settled = true; _dlPending.delete(id); clearTimeout(guard);
+        sendResponse(ok ? { ok: true, id: id } : { ok: false, id: id, error: err || 'download interrupted' });
+      };
+      _dlPending.set(id, finish);
+      const guard = setTimeout(() => finish(true), 4 * 60 * 1000);
     });
     return true;
   }
 
   if (msg.type === 'xam_bk_zip' && Array.isArray(msg.files) && msg.files.length && typeof msg.out === 'string') {
     // zip 打包：后台逐个 fetch（pbs.twimg.com / video.twimg.com 已在 host_permissions）
-    makeZip(msg.files)
-      .then((blob) => new Promise((resolve, reject) => {
-        const u = URL.createObjectURL(blob);
-        chrome.downloads.download({ url: u, filename: msg.out, saveAs: false, conflictAction: 'uniquify' }, (id) => {
-          setTimeout(() => URL.revokeObjectURL(u), 60000);
-          if (chrome.runtime.lastError || !id) reject(new Error(chrome.runtime.lastError && chrome.runtime.lastError.message || 'zip download failed'));
-          else resolve(id);
-        });
-      }))
-      .then((id) => sendResponse({ ok: true, id: id }))
+    makeZip(msg.files, sender && sender.tab && sender.tab.id)
+      .then(async (zr) => {
+        // SW 无 URL.createObjectURL：回传 base64，由 content script mint blob 下载
+        const buf = new Uint8Array(await zr.blob.arrayBuffer());
+        let bin = ''; for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+        return { b64: btoa(bin), failed: zr.failed, failedNames: zr.failedNames };
+      })
+      .then((r) => sendResponse({ ok: true, b64: r.b64, out: msg.out, failed: r.failed, failedNames: r.failedNames }))
       .catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
     return true;
   }
@@ -508,11 +556,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => { try { if (
       .then((r) => sendResponse(r.ok ? { ok: true, conflict: !!r.value } : { ok: false, error: r.error }));
     return true;
   }
-  if (msg.type === 'xam_mutual_clear') {
-    chainWrite(() => chrome.storage.local.remove([MUTUAL_KEY]), 'xam_mutual_clear')
-      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
-    return true;
-  }
 
   /* ---------- 网站联动：配对 / 状态 / 断开 / 推送（v1.9.126）---------- */
   if (msg.type === 'xam_bridge_pair' && typeof msg.state === 'string') {
@@ -566,35 +609,49 @@ function capObjByTs(obj, cap) {
 async function mergeBkHistory(items) {
   const res = await chrome.storage.local.get([BK_HISTORY_KEY]);
   const cur = (res && res[BK_HISTORY_KEY]) || {};
+  let changed = Object.keys(cur).length > BK_HISTORY_CAP;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     if (!it || typeof it.u !== 'string') continue;
-    cur[it.u] = {
-      u: it.u, f: it.f || '', h: it.h || '', id: it.id || '',
-      t: it.t || 'photo', ts: it.ts || Date.now()
-    };
+    const rec = { u: it.u, f: it.f || '', h: it.h || '', id: it.id || '', t: it.t || 'photo', ts: it.ts || Date.now() };
+    if (cur[it.u]) continue; // 已下载历史不因 ts 更新重写整表
+    cur[it.u] = rec; changed = true;
   }
-  await chrome.storage.local.set({ [BK_HISTORY_KEY]: capObjByTs(cur, BK_HISTORY_CAP) });
+  if (changed) await chrome.storage.local.set({ [BK_HISTORY_KEY]: capObjByTs(cur, BK_HISTORY_CAP) });
 }
 
+function mergeCountsBg(oldC, newC) {
+  if (!newC || typeof newC !== 'object') return oldC || null;
+  if (!oldC || typeof oldC !== 'object') return newC;
+  const out = Object.assign({}, oldC);
+  for (const k of ['like', 'rt', 'rep', 'quote', 'bm', 'view', 'views']) {
+    const a = typeof oldC[k] === 'number' ? oldC[k] : null;
+    const b = typeof newC[k] === 'number' ? newC[k] : null;
+    out[k] = a === null ? b : b === null ? a : Math.max(a, b);
+  }
+  return out;
+}
 async function mergeBkCache(tweets) {
   const res = await chrome.storage.local.get([BK_CACHE_KEY]);
   const cur = (res && res[BK_CACHE_KEY]) || {};
+  let changed = Object.keys(cur).length > BK_CACHE_CAP;
   for (const id in tweets) {
     const t = tweets[id];
     if (!t || typeof t !== 'object') continue;
     // 新值覆盖旧值，但 media 缺失时保留旧 media（分批截获可能只有一条含 extended_entities）
     const old = cur[id];
     if (old && old.media && !(t.media && t.media.length)) t.media = old.media;
-    cur[id] = t;
+    if (old) t.counts = mergeCountsBg(old.counts, t.counts);
+    if (!sameJson(old, t)) { cur[id] = t; changed = true; }
   }
-  await chrome.storage.local.set({ [BK_CACHE_KEY]: capObjByTs(cur, BK_CACHE_CAP) });
+  if (changed) await chrome.storage.local.set({ [BK_CACHE_KEY]: capObjByTs(cur, BK_CACHE_CAP) });
 }
 
 // 原创归档：按 id 合并，正文优先（后到的空正文不覆盖已有正文），LRU 5000
 async function mergePostArchive(posts) {
   const res = await chrome.storage.local.get([POST_ARCHIVE_KEY]);
   const cur = (res && res[POST_ARCHIVE_KEY]) || {};
+  let changed = Object.keys(cur).length > POST_ARCHIVE_CAP;
   for (const id in posts) {
     const t = posts[id];
     if (!t || typeof t !== 'object' || !t.id) continue;
@@ -602,11 +659,11 @@ async function mergePostArchive(posts) {
     if (old) {
       if (!(t.txt && t.txt.length) && old.txt) t.txt = old.txt;
       if (!(t.media && t.media.length) && old.media) t.media = old.media;
-      if (!(t.counts) && old.counts) t.counts = old.counts;
+      t.counts = mergeCountsBg(old.counts, t.counts);
     }
-    cur[id] = t;
+    if (!sameJson(old, t)) { cur[id] = t; changed = true; }
   }
-  await chrome.storage.local.set({ [POST_ARCHIVE_KEY]: capObjByTs(cur, POST_ARCHIVE_CAP) });
+  if (changed) await chrome.storage.local.set({ [POST_ARCHIVE_KEY]: capObjByTs(cur, POST_ARCHIVE_CAP) });
 }
 
 /* STORE（不压缩）zip writer：图片/视频本身已是压缩格式，STORE 零损耗且实现简单。
@@ -628,39 +685,74 @@ function crc32(u8) {
 }
 
 const ZIP_MAX_BYTES = 600 * 1024 * 1024;   // v1.9.110：单卷总字节上限，防整卷在 SW 内存里无界累积
-async function makeZip(files) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+async function fetchMediaBytes(url) {
+  // 单文件：超时覆盖读 body（旧版拿到响应头就清定时器，body 挂起整卷卡死）；
+  // 网络/429/5xx 重试一次，4xx 不重试；Content-Length 预检防单文件吃爆内存。
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 120000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) {
+        const err = new Error('HTTP ' + r.status); err.status = r.status; throw err;
+      }
+      const len = Number(r.headers && r.headers.get && r.headers.get('content-length')) || 0;
+      if (len > ZIP_MAX_BYTES) throw new Error('file too large');
+      return new Uint8Array(await r.arrayBuffer());
+    } catch (e) {
+      lastErr = e;
+      const st = Number(e && e.status) || 0;
+      const retryable = !st || st === 429 || st >= 500;
+      if (!retryable || attempt === 1) throw e;
+      await new Promise((r2) => setTimeout(r2, 1500));
+    } finally { clearTimeout(to); }
+  }
+  throw lastErr || new Error('download failed');
+}
+
+async function makeZip(files, tabId) { const _ka = (typeof swKeepAlive==='function'?swKeepAlive():()=>{}); try { return await makeZipInner(files, tabId); } finally { _ka(); } }
+async function makeZipInner(files, tabId) {
   const chunks = [];
   const central = [];
   let offset = 0;
   let totalBytes = 0;
+  let failed = 0;
+  const failedNames = [];
+  const usedNames = new Set();
   const enc = new TextEncoder();
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
-    const nameBytes = enc.encode(f.name);
+    // 卷内重名会互相覆盖/解压冲突：同名自动加序号；路径穿越段剥掉
+    let rawName = String(f.name || ('file-' + (i + 1))).replace(/\\/g, '/').split('/').filter((seg) => seg && seg !== '.' && seg !== '..').join('/') || ('file-' + (i + 1));
+    let name = rawName, dup = 2;
+    while (usedNames.has(name)) {
+      const dot = rawName.lastIndexOf('.');
+      name = dot > 0 ? rawName.slice(0, dot) + '-' + dup + rawName.slice(dot) : rawName + '-' + dup;
+      dup++;
+    }
+    usedNames.add(name);
     let data;
     try {
       if (!isMediaUrl(f.url)) throw new Error('blocked host');
-      // v1.9.110：单文件 120 秒超时——旧版无超时，任一请求挂死会让整卷永远不回包
-      const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 120000);
-      let r;
-      try { r = await fetch(f.url, { signal: ctl.signal }); } finally { clearTimeout(to); }
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      data = new Uint8Array(await r.arrayBuffer());
+      data = await fetchMediaBytes(f.url);
     } catch (e) {
-      // 单个失败不影响整卷，记录占位便于排查
-      data = enc.encode('XAM-DOWNLOAD-FAILED: ' + f.url);
+      // 单个失败不影响整卷；占位改 .txt 后缀并计数回传，旧版顶着 .mp4 名塞文本且不告知
+      failed++; failedNames.push(String(f.name || ''));
+      data = enc.encode('XAM-DOWNLOAD-FAILED: ' + f.url + '\n' + String((e && e.message) || e));
+      if (!/\.txt$/i.test(name)) { usedNames.delete(name); name = name + '.failed.txt'; usedNames.add(name); }
     }
+    const nameBytes = enc.encode(name);
     totalBytes += data.length;
     if (totalBytes > ZIP_MAX_BYTES) throw new Error(t('单卷体积超过 600MB 上限，请减少每卷文件数或改用逐个下载'));
     const crc = crc32(data);
     const lh = new DataView(new ArrayBuffer(30));
     lh.setUint32(0, 0x04034b50, true);
-    lh.setUint16(4, 20, true);          // version
-    lh.setUint16(6, 0x0800, true);      // UTF-8 flag
-    lh.setUint16(8, 0, true);           // STORE
-    lh.setUint16(10, 0, true);          // time
-    lh.setUint16(12, 0x21, true);       // date (1980-1-1, 无关紧要)
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true);
+    lh.setUint16(12, 0x21, true);
     lh.setUint32(14, crc, true);
     lh.setUint32(18, data.length, true);
     lh.setUint32(22, data.length, true);
@@ -670,7 +762,7 @@ async function makeZip(files) { try { if (typeof t !== 'function') t = function 
     central.push({ nameBytes, crc, size: data.length, offset: offset });
     offset += 30 + nameBytes.length + data.length;
     if (i % 5 === 0 || i === files.length - 1) {
-      try { chrome.runtime.sendMessage({ type: 'xam_bk_zip_prog', done: i + 1, total: files.length }); } catch (e) {}
+      try { if (tabId) chrome.tabs.sendMessage(tabId, { type: 'xam_bk_zip_prog', done: i + 1, total: files.length }, () => void chrome.runtime.lastError); } catch (e) {}
     }
   }
   const cdStart = offset;
@@ -699,7 +791,7 @@ async function makeZip(files) { try { if (typeof t !== 'function') t = function 
   eocd.setUint32(12, offset - cdStart, true);
   eocd.setUint32(16, cdStart, true);
   chunks.push(eocd.buffer);
-  return new Blob(chunks, { type: 'application/zip' });
+  return { blob: new Blob(chunks, { type: 'application/zip' }), failed: failed, failedNames: failedNames };
 }
 
 /* ---------- AI 草稿：OpenAI 兼容接口 ---------- */
@@ -710,9 +802,51 @@ const DEFAULT_MODEL = 'deepseek-flash';
 // v1.9.44：DeepSeek 官方错误码文档把 500 定义为「服务器内部故障，请等待后重试」、
 // 503 为「服务器负载过高」；502/504 是网关层临时故障，529 是部分服务商的过载码。
 // 这些都发生在服务端，与 Key / 余额 / 模型名无关，重试才有意义。
-const AI_RETRY_STATUS = [500, 502, 503, 504, 529];
+const AI_RETRY_STATUS = [408, 429, 500, 502, 503, 504, 529];
 const AI_RETRY_MAX = 2;                 // 最多额外重试 2 次，合计 3 次请求，不无限重试
 function isRetryableStatus(s) { return AI_RETRY_STATUS.indexOf(Number(s)) >= 0; }
+
+/* gapfill11-pure:start 网络/AI 纯逻辑（测试切片抽取） */
+function parseRetryAfterMs(v, nowMs) {
+  if (v == null || v === '') return 0;
+  const sec = Number(v);
+  if (Number.isFinite(sec) && sec >= 0) return Math.min(15000, Math.round(sec * 1000));
+  const at = Date.parse(String(v));
+  if (Number.isFinite(at)) return Math.max(0, Math.min(15000, at - (nowMs || Date.now())));
+  return 0;
+}
+function aiRetryDelayMs(attempt, retryAfterMs) {
+  const backoff = 1200 * (attempt + 1);
+  return Math.min(15000, Math.max(backoff, Number(retryAfterMs) || 0));
+}
+// SSE 增量解析：跨 chunk 的半行留 buffer；只取 delta.content，finish_reason 透出
+function createSseParser() {
+  let buf = '', text = '', finish = '', done = false;
+  function feed(chunk) {
+    buf += String(chunk || '');
+    let idx;
+    while ((idx = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, idx).replace(/\r$/, '');
+      buf = buf.slice(idx + 1);
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload) continue;
+      if (payload === '[DONE]') { done = true; continue; }
+      let j = null;
+      try { j = JSON.parse(payload); } catch (e) { continue; }
+      const ch = j && j.choices && j.choices[0];
+      if (!ch) continue;
+      const d = ch.delta || ch.message || {};
+      const c = d.content;
+      if (typeof c === 'string') text += c;
+      else if (Array.isArray(c)) text += c.map((x) => (x && (!x.type || x.type === 'text') ? (x.text || x.content) : '') || '').join('');
+      if (ch.finish_reason) finish = String(ch.finish_reason);
+    }
+  }
+  return { feed: feed, result: () => ({ text: text, finish: finish, done: done }) };
+}
+/* gapfill11-pure:end */
+
 
 /* v1.9.201 写作分身：从本地对标归档现算风格样本，注入 system。
  * 与「说话风格」同一开关（useStyle）——翻译/校对等 useStyle:false 的任务不套分身。
@@ -772,11 +906,23 @@ async function voiceSystemBlock(p) {
   } catch (e) { return ''; }
 }
 
-async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+// 可选域名权限预检：AI/桥接域名已降为 optional，未授权时 fetch 只会抛 Failed to fetch，
+// 提前查 contains 给结构化错误，引导用户去设置页点保存/配对授权（存量升级同理）。
+async function hasHostPerm(url) {
+  try {
+    const o = new URL(String(url || '')).origin;
+    if (!o || o === 'null') return true;
+    return await chrome.permissions.contains({ origins: [o + '/*'] });
+  } catch (e) { return true; }
+}
+
+async function callLLM(p) { const _ka = (typeof swKeepAlive==='function'?swKeepAlive():()=>{}); try { return await callLLMInner(p); } finally { _ka(); } }
+async function callLLMInner(p) {
   const res = await chrome.storage.local.get([AI_CFG_KEY]);
   const cfg = (res && res[AI_CFG_KEY]) || {};
   if (!cfg.key) throw new Error(t('未设置 API Key'));
   const base = String(cfg.base || 'https://api.deepseek.com').replace(/\/+$/, '');
+  if (!(await hasHostPerm(base))) throw permDeniedError(base);
   const model = cfg.model || DEFAULT_MODEL;
   // v1.9.57：中转站/代理常用自己的域名转发 DeepSeek，只匹配域名会漏判 ——
   // 一旦漏判，thinking 不关闭，模型先「想」几百 token 才吐译文，翻译慢好几倍。
@@ -785,7 +931,7 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
   // 风格备注统一兜底：后台每次调用都从 storage 读最新配置，
   // 内容脚本里的 aiCfg 可能过期（X 是 SPA，页面长期不刷新），以此处为准。
   // 仅对 useStyle 任务生效（翻译/校对不带，避免把口语粗口带进译文）。
-  const STYLE_MARK = t('【说话风格·最高优先级】');
+  const STYLE_MARK = '【说话风格·最高优先级】'; // 协议标记不翻译，en/ja 空译文会让注入失效
   let system = String(p.system || '').slice(0, 20000); p = Object.assign({}, p, { user: String(p.user || '').slice(0, 30000) });
   if (p.useStyle && cfg.notes && system.indexOf(STYLE_MARK) === -1) {
     system += '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + String(cfg.notes).slice(0, 2000) + '\n' +
@@ -797,7 +943,7 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
   const voiceBlock = await voiceSystemBlock(p);
   if (voiceBlock) system += voiceBlock;
 
-  function buildBody(m) {
+  function buildBody(m, stream) {
     const b = {
       model: m,
       messages: [
@@ -806,6 +952,7 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
       ],
       max_tokens: Math.min(4096, Math.max(64, Math.round(Number(p.maxTokens)) || 400))
     };
+    if (stream) b.stream = true;
     if (isDS) {
       // DeepSeek-V4 默认开启思考模式：思维链会吃掉 max_tokens 预算，导致 content 为空。
       // 短回复不需要推理，显式关闭；关闭后才支持 temperature。
@@ -817,42 +964,92 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
     return b;
   }
 
-  async function once(m) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
-    let r;
-    try {
-      r = await fetch(base + '/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + cfg.key
-        },
-        body: JSON.stringify(buildBody(m)),
-        signal: ctrl.signal
-      });
-    } catch (e) {
-      // 无超时的话，网络/代理挂起会让「生成中…」永远转圈
-      if (e && e.name === 'AbortError') throw new Error(t('请求 30 秒无响应（超时）——多为网络或代理不通'));
-      throw e;
-    } finally {
-      clearTimeout(timer);
+  async function once(m) {
+    // 流式读取：首字节/空闲 30 秒超时、总时长 180 秒封顶。旧版非流式固定 30 秒，
+    // 长文生成必超时且已生成部分全丢；流式中断时抢救已收到的部分并标注不完整。
+    // 个别自定义接口不支持 stream（回 JSON 或 400 提 stream）时自动回退非流式一次。
+    for (let streamTry = 0; streamTry < 2; streamTry++) {
+      const useStream = streamTry === 0;
+      const ctrl = new AbortController();
+      let idleTimer = null, totalTimer = null, timedOut = '';
+      const armIdle = () => {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => { timedOut = 'idle'; try { ctrl.abort(); } catch (e) {} }, 30000);
+      };
+      armIdle();
+      totalTimer = setTimeout(() => { timedOut = 'total'; try { ctrl.abort(); } catch (e) {} }, 180000);
+      const parser = createSseParser();
+      try {
+        const r = await fetch(base + '/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + cfg.key,
+            'Accept': useStream ? 'text/event-stream' : 'application/json'
+          },
+          body: JSON.stringify(buildBody(m, useStream)),
+          signal: ctrl.signal
+        });
+        const ctype = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
+        if (!r.ok) {
+          const raw = await r.text().catch(() => '');
+          if (useStream && r.status === 400 && /stream/i.test(raw)) continue;
+          const err = new Error('HTTP ' + r.status + (raw ? ' · ' + raw.slice(0, 200) : ''));
+          err.status = r.status;
+          err.body = raw;
+          err.retryAfterMs = parseRetryAfterMs(r.headers && r.headers.get && r.headers.get('retry-after'));
+          throw err;
+        }
+        if (useStream && /text\/event-stream/i.test(ctype) && r.body && r.body.getReader) {
+          const reader = r.body.getReader();
+          const dec = new TextDecoder();
+          try {
+            for (;;) {
+              const part = await reader.read();
+              if (part.done) break;
+              armIdle();
+              parser.feed(dec.decode(part.value, { stream: true }));
+            }
+            parser.feed(dec.decode());
+          } catch (e) {
+            const got = parser.result();
+            if (got.text.trim()) {
+              return got.text.trim() + '\n\n' + t('（生成中断，以上为已收到的部分，可能不完整）');
+            }
+            throw e;
+          }
+          const got = parser.result();
+          if (got.finish === 'length' && got.text.trim()) return got.text.trim() + '\n\n' + t('（生成被长度上限截断，结果可能不完整）');
+          return got.text.trim();
+        }
+        // 非流式回包（接口忽略 stream 或回退轮）：读 body 仍在超时覆盖内
+        const raw = await r.text().catch((e) => { if (e && e.name === 'AbortError') throw e; return ''; });
+        let j = null;
+        try { j = JSON.parse(raw); } catch (e) {}
+        if (j && j.error) { const ee = new Error(String((j.error && (j.error.message || j.error.code)) || 'AI 接口返回错误')); ee.status = r.status; throw ee; }
+        const ch = j && j.choices && j.choices[0];
+        const c = ch && ch.message && ch.message.content;
+        const txt = typeof c === 'string' ? c : (Array.isArray(c) ? c.map((x) => (x && (!x.type || x.type === 'text') ? (x.text || x.content) : '') || '').join('') : '');
+        if (ch && ch.finish_reason === 'length' && txt.trim()) return txt.trim() + '\n\n' + t('（生成被长度上限截断，结果可能不完整）');
+        return txt.trim();
+      } catch (e) {
+        if (e && e.name === 'AbortError') {
+          const got = parser.result();
+          if (got.text.trim()) return got.text.trim() + '\n\n' + t('（生成中断，以上为已收到的部分，可能不完整）');
+          // 超时不自动重试：服务端可能已生成并计费，盲重试会重复扣费
+          const err = new Error(timedOut === 'total'
+            ? t('请求超过 180 秒未完成（超时）——可缩短输入后重试')
+            : t('请求 30 秒无响应（超时）——多为网络或代理不通'));
+          err.timeout = true;
+          throw err;
+        }
+        throw e;
+      } finally {
+        clearTimeout(idleTimer);
+        clearTimeout(totalTimer);
+      }
     }
-    const raw = await r.text().catch(() => '');
-    if (!r.ok) {
-      const err = new Error('HTTP ' + r.status + (raw ? ' · ' + raw.slice(0, 200) : ''));
-      err.status = r.status;
-      err.body = raw;
-      throw err;
-    }
-    let j = null;
-    try { j = JSON.parse(raw); } catch (e) {}
-    if (j && j.error) { const ee = new Error(String((j.error && (j.error.message || j.error.code)) || 'AI 接口返回错误')); ee.status = r.status; throw ee; }
-    const ch = j && j.choices && j.choices[0];
-    const c = ch && ch.message && ch.message.content;
-    const txt = typeof c === 'string' ? c : (Array.isArray(c) ? c.map((x) => (x && (x.text || x.content)) || '').join('') : '');
-    if (ch && ch.finish_reason === 'length' && txt.trim()) return txt.trim() + '\n\n' + t('（生成被长度上限截断，结果可能不完整）');
-    return txt.trim();
+    return '';
   }
 
   let text = '';
@@ -866,10 +1063,11 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
     } else if (isRetryableStatus(e && e.status)) {
       // v1.9.44：服务端 / 网关临时故障。此前只对 503/529 重试一次，官方 500
       // 会直接失败；改为统一的有限退避重试，失败时把重试次数挂在 error 上带回去。
-      // 网络异常（fetch 抛错、30s 超时）没有 status，不在这里重试。
+      // 429/408 与 5xx 同为服务端明确拒绝、未计费，可安全重试（尊重 Retry-After，上限 15 秒）；
+      // 网络异常/超时没有 status 且可能已计费，不在这里重试。
       let last = e, attempts = 0;
       for (let i = 0; i < AI_RETRY_MAX; i++) {
-        await new Promise((r2) => setTimeout(r2, 1200 * (i + 1)));
+        await new Promise((r2) => setTimeout(r2, aiRetryDelayMs(i, last && last.retryAfterMs)));
         attempts++;
         try {
           text = await once(model);
@@ -888,25 +1086,29 @@ async function callLLM(p) { try { if (typeof t !== 'function') t = function (s) 
       throw e;
     }
   }
+  text = (typeof XAM !== 'undefined' && XAM.Text && XAM.Text.cleanAiText) ? XAM.Text.cleanAiText(text) : text;
   if (!text) throw new Error(t('响应里没有内容（可能是模型名不存在或余额不足）'));
   return text;
 }
 
 /* 校验 Key：GET /models。返回可用模型名，供设置界面选择 */
-async function testLLM(baseRaw, key) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+async function testLLM(baseRaw, key) {
   const base = String(baseRaw || 'https://api.deepseek.com').replace(/\/+$/, '');
+  if (!(await hasHostPerm(base))) throw permDeniedError(base);
   let r;
   try {
     // v1.9.110：15 秒超时——旧版无超时，填错端点时设置页会无限转圈
     const ctl = new AbortController();
     const to = setTimeout(() => ctl.abort(), 15000);
-    try { r = await fetch(base + '/models', { headers: { 'Authorization': 'Bearer ' + key }, signal: ctl.signal }); }
-    finally { clearTimeout(to); }
+    try {
+      r = await fetch(base + '/models', { headers: { 'Authorization': 'Bearer ' + key }, signal: ctl.signal });
+      r._raw = await r.text().catch((e2) => { if (e2 && e2.name === 'AbortError') throw e2; return ''; });
+    } finally { clearTimeout(to); }
   } catch (e) {
     if (e && e.name === 'AbortError') throw new Error(t('校验超时（15 秒无响应）：接口地址可能不对，或对方服务没有响应'));
-    throw new Error(t('网络不可达（自定义接口/自建代理请先在设置页点「保存」并允许该域名的站点访问）'));
+    throw new Error(t('网络不可达（请先在设置页点「保存」并允许该域名的站点访问）'));
   }
-  const raw = await r.text().catch(() => '');
+  const raw = r._raw || '';
   if (!r.ok) {
     const hint = r.status === 401 ? t('Key 无效或已被删除') :
       r.status === 403 ? t('Key 没有权限') :
@@ -971,7 +1173,7 @@ function xrWrite(key, entry) {
   return job;
 }
 
-async function xrFetch(url, origin, type) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+async function xrFetch(url, origin, type) {
   let allowed = true;
   try { allowed = await chrome.permissions.contains({ origins: [origin] }); } catch (e) {}
   if (!allowed) throw new Error(t('缺少站点访问权限，请在设置页重新开启 X 榜单'));
@@ -1012,7 +1214,7 @@ async function xrGet(sourceRaw, kindRaw, force) {
     const r = await xrInflight.get(key);
     return Object.assign({ kind: kind, source: source }, r);
   }
-  const promise = (async () => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  const promise = (async () => {
     try {
       const type = kind === 'global' ? 'global'
         : ((source === 'website' && kind === 'words') ? 'html' : 'json');

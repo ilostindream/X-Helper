@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const html = read('src/options.html');
 const opts = read('src/options.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -122,10 +122,9 @@ t('字符串型粉丝数不被误判为数字', () => {
 
 console.log('\n== 4. 设置页与核心库口径一致 ==');
 
-t('options.js 用 Math.min 取最严格阈值', () => {
-  assert.ok(/const fanCap = caps\.length \? Math\.min\.apply\(null, caps\) : 0/.test(opts), '设置页缺少 fanCap 逻辑');
-  assert.ok(/if \(o\.ff10000\) caps\.push\(10000\)/.test(opts), '设置页没有 1 万阈值');
-  assert.ok(/typeof u\.followers === 'number' && u\.followers < fanCap/.test(opts), '设置页没有排除未知粉丝数');
+t('options.js 委托 mutual-core 筛选（阈值口径只此一处）', () => {
+  assert.ok(/MC\.filterVerify\(list, verify\)/.test(opts), '设置页未委托 filterVerify');
+  assert.ok(!/fanCap/.test(opts), '设置页仍有 fanCap 复制逻辑');
 });
 
 t('mutual.js 与设置页同样先套粉丝筛选再套认证筛选', () => {

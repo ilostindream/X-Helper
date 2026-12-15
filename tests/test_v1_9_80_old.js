@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const html = read('src/options.html');
 const opts = read('src/options.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -185,12 +185,13 @@ t(' detectedAt 每轮被覆写也不影响时段（firstSeen 优先）', () => {
 
 console.log('\n== 4. 设置页口径与提示 ==');
 
-t('options.js 用日历法减年，不足 1/3 年取较宽松的 3 年', () => {
+t('mutual-core 用日历法减年，不足 1/3 年取较宽松的 3 年（设置页委托）', () => {
+  const opts = read('src/mutual-core.js');
   assert.ok(/if \(o\.acc1y\) newYears = Math\.max\(newYears, 1\)/.test(opts), '设置页没有 1 年阈值');
   assert.ok(/if \(o\.acc3y\) newYears = Math\.max\(newYears, 3\)/.test(opts), '设置页没有 3 年阈值');
-  assert.ok(/od\.setFullYear\(od\.getFullYear\(\) - 15\)/.test(opts), '设置页没有 15 年阈值');
-  assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt > accCut/.test(opts), '不足 N 年口径不一致');
-  assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt < oldCut/.test(opts), '超过 15 年口径不一致');
+  assert.ok(/d\.setFullYear\(d\.getFullYear\(\) - 15\)/.test(opts), '没有 15 年阈值');
+  assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt > c\.accCut/.test(opts), '不足 N 年口径不一致');
+  assert.ok(/typeof u\.createdAt === 'number' && u\.createdAt < c\.oldCut/.test(opts), '超过 15 年口径不一致');
 });
 
 t('互斥条件给出提示，而不是静默空白', () => {

@@ -13,6 +13,7 @@ function t(name, fn) {
 console.log('[1] settings 归一化（流速过滤 + 内容屏蔽）');
 const ctx = { chrome: undefined, window: {} };
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/settings.js'), 'utf8'), ctx);
 const norm = (raw) => vm.runInContext('window.XAM.settings.normSettings(' + JSON.stringify(raw) + ')', ctx);
 const jeq = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
@@ -70,6 +71,7 @@ const sandbox = `
 let CF = {};
 const ctx2 = {};
 vm.createContext(ctx2);
+ctx2.t = ctx2.t || ((s) => s); ctx2.MC = ctx2.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(sandbox + slice + '\n;globalThis.CF = { cfClassify, cfMatchRule, cfNormRule, cfActiveRules, cfTelegramFunnel, cfShortSymbolSpam, cfWhitelisted, setS: (s) => { S = s; } };', ctx2);
 CF = ctx2.CF;
 

@@ -115,20 +115,20 @@
               handle: sn,
               name: uLegacy.name || uCore.name || '',
               avatar: uLegacy.profile_image_url_https || (u.avatar && u.avatar.image_url) || '',
-              followers: Number(uLegacy.followers_count) || 0,
+              followers: Number(uLegacy.followers_count != null ? uLegacy.followers_count : (u.relationship_counts && u.relationship_counts.followers)) || 0,
               userId: String(u.rest_id || uLegacy.id_str || ''),
             };
           }
-          var views = 0;
+          var views = null; // 未知保留 null，不持久化成 0
           var vc = legacy.views && legacy.views.count;
           if (vc == null && node.views && node.views.count != null) vc = node.views.count;
           if (vc == null && node.view_count != null) vc = node.view_count;
           if (vc == null && legacy.ext_views && legacy.ext_views.count != null) vc = legacy.ext_views.count;
-          if (vc != null) views = Number(vc) || 0;
+          if (vc != null && /^\d+$/.test(String(vc).trim())) views = parseInt(vc, 10);
           var ents = legacy.entities || {};
           var media = (ents.media && ents.media.length) ? 'photo' : 'none';
           var extended = legacy.extended_entities && legacy.extended_entities.media;
-          if (extended && extended.length && (extended[0].video_info || extended[0].type === 'video' || extended[0].type === 'animated_gif')) media = 'video';
+          if (Array.isArray(extended) && extended.length && extended[0] && (extended[0].video_info || extended[0].type === 'video' || extended[0].type === 'animated_gif')) media = 'video';
           var created = Date.parse(createdRaw);
           var isReply = !!(legacy.in_reply_to_status_id_str || legacy.in_reply_to_screen_name || legacy.in_reply_to_status_id);
           var note = node.note_tweet_results && node.note_tweet_results.result;
@@ -150,7 +150,7 @@
             authorHandle: sn,
             authorName: uLegacy.name || uCore.name || '',
             authorAvatar: uLegacy.profile_image_url_https || (u.avatar && u.avatar.image_url) || '',
-            authorFollowers: Number(uLegacy.followers_count) || 0,
+            authorFollowers: Number(uLegacy.followers_count != null ? uLegacy.followers_count : (u.relationship_counts && u.relationship_counts.followers)) || 0,
             authorUserId: String(u.rest_id || uLegacy.id_str || u.id_str || ''),
           });
         }

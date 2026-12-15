@@ -27,15 +27,15 @@ t('CHANGELOG v1.9.116 在 v1.9.115 之前', () => { const c = R('CHANGELOG.md');
 const NEW = 'https://xarticle.pages.dev/1/article.md';
 t('settings 默认 artUrl 指向新站', () => ok(R('src/settings.js').includes("artUrl: '" + NEW + "'")));
 t('article-import DEF 默认 artUrl 指向新站', () => ok(R('src/article-import.js').includes("artUrl: '" + NEW + "'")));
-t('manifest host_permissions 含 xarticle', () => ok((mf.host_permissions || []).includes('https://xarticle.pages.dev/*')));
-t('manifest host_permissions 保留 hkhelp', () => ok((mf.host_permissions || []).includes('https://hkhelp.pages.dev/*')));
+t('manifest optional_host_permissions 含 xarticle', () => ok((mf.optional_host_permissions || []).includes('https://xarticle.pages.dev/*')));
+t('manifest host_permissions 移除 hkhelp', () => ok(!(mf.host_permissions || []).includes('https://hkhelp.pages.dev/*')));
 
 const pure = slice(R('src/options.js'), '/* ART-PERM-PURE-START', '/* ART-PERM-PURE-END */');
 const ctx = vm.createContext({ console, URL });
 vm.runInContext(pure + '\n;globalThis.__api = { artNeedsExtraPerm, artPermPattern };', ctx);
 const P = ctx.__api;
-t('xarticle 地址免额外权限申请', () => ok(P.artNeedsExtraPerm(NEW) === false));
-t('hkhelp 地址仍免申请', () => ok(P.artNeedsExtraPerm('https://hkhelp.pages.dev/article.md') === false));
+t('xarticle 地址保存时申请可选权限', () => ok(P.artNeedsExtraPerm(NEW) === true));
+t('hkhelp 地址需申请', () => ok(P.artNeedsExtraPerm('https://hkhelp.pages.dev/article.md') === true));
 t('其他站点仍需申请', () => ok(P.artNeedsExtraPerm('https://example.com/a.md') === true));
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');

@@ -34,7 +34,7 @@
 .as-return:hover{background:rgba(56,189,248,.24)}
 body.as-modal-open{overflow:hidden}
 @media (prefers-color-scheme: dark){
-  .as-panel-hd,.as-panel-bd{background:#151e2b}
+  .as-panel-hd,.as-panel-bd{background:#151e2b;color:#e7e9ea}.as-panel-hd b,.as-field textarea,.as-lang select{color:#e7e9ea}.as-panel-hd span,.as-field>span,.as-lang,.as-invite p{color:#9ca3af}.as-field textarea,.as-lang select,.as-task{background:#1e293b}.as-task{color:#cbd5e1}
   .as-panel{background:rgba(2,6,23,.7)}
   .as-close{background:#1e293b}
 }

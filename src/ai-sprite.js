@@ -151,19 +151,20 @@
       setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true);
       return;
     }
-    if (output) output.value = String(res.text || '').trim();
+    if (output) output.value = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(res.text):String(res.text||'').trim());
     setStatus(t('完成，内容可编辑；发送前请自行确认'));
   }
 
   async function copyOutput() {
-    const text = (($('asOutput') || {}).value || '').trim();
+    const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(($('asOutput')||{}).value):(($('asOutput')||{}).value||'').trim());
     if (!text) { setStatus(t('还没有可复制的内容'), true); return; }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
       else {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        document.body.appendChild(ta); ta.select(); const okCopy = document.execCommand('copy'); ta.remove();
+        if (!okCopy) throw new Error('copy failed');
       }
       setStatus(t('已复制，可粘贴到 X 的编辑框；不会自动发送'));
     } catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }

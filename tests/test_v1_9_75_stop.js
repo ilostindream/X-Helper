@@ -8,7 +8,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const opts = read('src/options.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 const inj = read('src/inject.js');
 
 let pass = 0, fail = 0;
@@ -126,6 +126,7 @@ t('scanning=false 时调用 stopScan 仍会写状态并转发指令', () => {
     setStatus: (s) => { calls.status.push(s); return Promise.resolve(); }
   };
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(fnSrc + '\nthis.__stop = stopScan;', ctx);
   ctx.__stop();
   assert.strictEqual(calls.posted.length, 1, '应转发一次 stopScan');

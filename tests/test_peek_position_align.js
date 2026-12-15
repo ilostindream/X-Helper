@@ -7,9 +7,9 @@ assert(css.includes('.xam-rv-peek-wrap{position:fixed;top:104px;left:50%;transfo
 assert(!/\.xam-rv-peek-wrap\{[^}]*bottom/.test(css),'peek wrap not bottom anchored');
 assert(css.includes('.xam-rv-peek{position:relative;width:460px'),'card wide enough for one-line title');
 assert(/\.xam-rv-peek-hd b\{[^}]*white-space:nowrap/.test(css),'title one line');
-assert(/\.xam-rv-peek-sprite\{position:absolute;top:-40px;right:58px/.test(css),'sprite peeks above card');
+assert(/\.xam-rv-peek-sprite\{position:absolute;top:-44px;right:52px/.test(css),'sprite peeks above card');
 assert(js.includes('→</span></button>'),'primary button has arrow');
-assert(js.includes('🔕')&&js.includes("t('今日免打扰')"),'mute kept');
+assert(js.includes('muteIconHtml')&&js.includes("t('今日免打扰')"),'mute kept');
 const i18n=fs.readFileSync('src/i18n-core.js','utf8');
 for(const k of ['审查并批量回复','今日免打扰','巡检到 ']) assert(i18n.split(k).length-1>=2,k+' trilingual');
 console.log('peek position align ok');

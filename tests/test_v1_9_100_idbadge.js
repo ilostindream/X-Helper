@@ -27,7 +27,7 @@ function slice(src, start, end) {
 }
 
 // 把 esc + VB_PATH + vbIcon + idBadge 切进同一个 vm 上下文真跑
-const ESC = slice(opts, 'function esc(s) {', 'function fmtTs(ts)');
+const ESC = slice(opts, 'const esc =', 'function fmtTs(ts)');
 const VB = slice(opts, "const VB_PATH = 'M20.396", '// ===== v1.9.86');
 const ctx = {};
 vm.createContext(ctx);

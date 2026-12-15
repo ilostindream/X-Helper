@@ -839,7 +839,7 @@
               <div class="row col">
                 <div class="lab">接口地址</div>
                 <input type="text" id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off">
-                <p class="note">填自建代理 / OpenRouter / 本地 Ollama 时，点「保存」会弹出一次该域名的站点访问授权，允许后即可直连；不授权则请求会被浏览器拦截。推荐把真 Key 放云端代理、本机只存令牌。</p>
+                <p class="note">AI 接口域名（含预置服务商与自建代理）为可选权限：点「保存」会弹出一次该域名的站点访问授权，允许后即可直连；不授权则请求会被浏览器拦截。推荐把真 Key 放云端代理、本机只存令牌。</p>
               </div>
               <div class="row col">
                 <div class="lab">API Key<span>仅存本地，不经过任何第三方服务器</span></div>
@@ -1308,6 +1308,7 @@
     </main>
   </div>
 
+  <script src="text-core.js"></script>
   <script src="settings.js"></script>
   <script src="i18n-core.js"></script>
   <script src="tip.js"></script>
@@ -1322,6 +1323,7 @@
   <script src="onboarding-core.js"></script>
   <script src="ai-sprite-core.js"></script>
   <script src="ai-sprite.js"></script>
+  <script src="mutual-core.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

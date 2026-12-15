@@ -9,7 +9,7 @@ const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const inj = read('src/inject.js');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 const opts = read('src/options.js');
 const html = read('src/options.html');
 const man = JSON.parse(read('manifest.json'));
@@ -108,10 +108,12 @@ t('TABS 与默认页签同步', () => {
 
 t('classify 输出 following / followers 两个全集', () => {
   const body = slice(opts, 'function classify() {', 'function filtered() {');
-  assert.ok(/out\.following\.push\(u\)/.test(body), '关注全集没收集');
-  assert.ok(/out\.followers\.push\(u\)/.test(body), '粉丝全集没收集');
+  assert.ok(/MC\.classify\(fol, fan/.test(body), '设置页 classify 未委托 mutual-core');
+  const core = read('src/mutual-core.js');
+  assert.ok(/out\.following\.push\(u\)/.test(core), '关注全集没收集');
+  assert.ok(/out\.followers\.push\(u\)/.test(core), '粉丝全集没收集');
   // 粉丝全集必须包含互关的人（它就是「关注我的人」总数），不能只留单向的
-  assert.ok(!/if \(!fol\[id\]\) out\.followers\.push/.test(body), '粉丝全集被过滤成单向关注者');
+  assert.ok(!/if \(!fol\[id\]\) out\.followers\.push/.test(core), '粉丝全集被过滤成单向关注者');
 });
 
 t('关注/粉丝两栏不允许批量取关（避免误伤互关）', () => {

@@ -15,18 +15,15 @@
   const root = typeof window !== 'undefined' ? window : globalThis;
   if (root.XAMPostExport) return;
 
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  function esc(s) { // 统一口径 text-core（五字符全转）
+    const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
+    if (T) return T.esc(s);
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-  function dateOf(ts) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function dateOf(ts) {
     const d = new Date(ts);
     if (isNaN(d.getTime())) return t('未知日期');
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
@@ -55,7 +52,7 @@
   function mediaHtml(tw) {
     if (!Array.isArray(tw.media) || !tw.media.length) return '';
     const imgs = [], links = [];
-    tw.media.forEach((m, i) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    tw.media.forEach((m, i) => {
       const u = m && m.u;
       if (!u) return;
       if (m.t === 'photo' || m.t === 'gif') {
@@ -93,7 +90,7 @@
 
   /* ---------- HTML ---------- */
 
-  function buildHtml(posts, meta) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function buildHtml(posts, meta) {
     const list = sortPosts(posts);
     const m = meta || {};
     const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || t('我');
@@ -109,8 +106,8 @@
     });
     if (curDate != null) groups.push({ date: curDate, items: curItems });
 
-    const body = groups.map((g) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
-      const cards = g.items.map((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const body = groups.map((g) => {
+      const cards = g.items.map((tw) => {
         const st = statsText(tw);
         return '<article class="post">' +
           '<div class="ph"><time>' + esc(timeOf(validTs(tw.ts))) + '</time>' +
@@ -162,7 +159,7 @@
 
   /* ---------- Markdown ---------- */
 
-  function buildMd(posts, meta) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function buildMd(posts, meta) {
     const list = sortPosts(posts);
     const m = meta || {};
     const handle = m.handle || (list[0] && (list[0].handle || list[0].h)) || t('我');
@@ -173,7 +170,7 @@
       ''
     ];
     let curDate = null;
-    list.forEach((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    list.forEach((tw) => {
       const d = dateOf(validTs(tw.ts));
       if (d !== curDate) { lines.push('## ' + d, ''); curDate = d; }
       lines.push('### ' + timeOf(validTs(tw.ts)) + (tw.kind === 'reply' ? t('（回复）') : ''), '');
@@ -196,12 +193,12 @@
     return '"' + v.replace(/"/g, '""') + '"';
   }
 
-  function buildCsv(posts) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function buildCsv(posts) {
     const list = sortPosts(posts);
     const header = [t('推文ID'), t('推文链接'), t('用户名'), t('发布时间'), t('内容'), t('类型'),
       t('点赞数'), t('转发数'), t('评论数'), t('浏览量'), t('媒体类型'), t('媒体链接')];
     const rows = [header];
-    list.forEach((tw) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    list.forEach((tw) => {
       const c = tw.counts || {};
       const types = Array.isArray(tw.media)
         ? Array.from(new Set(tw.media.map((m) => (m && m.t === 'photo' ? t('图片') : t('视频'))))).join('/') : '';

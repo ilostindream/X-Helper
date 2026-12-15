@@ -6,7 +6,7 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-const mut = read('src/mutual.js');
+const mut = read('src/mutual-core.js') + read('src/mutual.js');
 const inj = read('src/inject.js');
 const opts = read('src/options.js');
 const html = read('src/options.html');
@@ -68,10 +68,10 @@ t('mutual.js 不再每轮覆写 detectedAt', () => {
 });
 
 t('options.js 的时段 / 保护 / 排序统一用 seenAt', () => {
-  assert.ok(/const seenAt = \(u\) =>/.test(opts), '设置页缺少 seenAt');
-  assert.ok(/list\.filter\(\(u\) => seenAt\(u\) >= since\)/.test(opts), '查询时段仍用旧口径');
-  assert.ok(/if \(o\.protect48 && seenAt\(u\) > Date\.now\(\) - 2 \* DAY\)/.test(opts), '48h 保护仍用旧口径');
-  assert.ok(/list\.sort\(\(a, b\) => seenAt\(b\) - seenAt\(a\)\)/.test(opts), '排序仍用旧口径');
+  assert.ok(/const seenAt = MC\.seenAt/.test(opts), '设置页 seenAt 未委托 mutual-core');
+  assert.ok(/MC\.filterPeriod\(list, period\)/.test(opts), '查询时段未委托 filterPeriod');
+  assert.ok(/MC\.filterVerify\(list, verify\)/.test(opts), '48h 保护未委托 filterVerify');
+  assert.ok(/MC\.filterSort\(list, query, \{\}\)/.test(opts), '排序未委托 filterSort');
 });
 
 console.log('\n== 2. 疑似封号：采集链路补三处 ==');

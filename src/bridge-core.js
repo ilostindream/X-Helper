@@ -191,7 +191,8 @@
 
   // 配对接口的 HTTP 状态 → 给用户看的话。配对码只能用一次、15 分钟过期，
   // 网站侧语义：410 过期、409 已被用过、404 不存在。
-  function pairErrorFor(status) {
+  function pairErrorFor(status, error) {
+    if (error === 'permission') return t('尚未授权访问 xhelper.pages.dev：请再点一次「配对」并允许站点访问');
     if (status === 410) return t('配对码已过期（15 分钟有效），请回网站重新生成一个');
     if (status === 409) return t('这个配对码已经被用过了，请回网站重新生成一个');
     if (status === 404) return t('配对码不对，请核对后重试');
@@ -202,7 +203,8 @@
 
   // 推送接口的 HTTP 状态 → 结果。401 = 令牌已失效（网站侧断开/令牌作废），
   // 调用方必须清掉本地令牌并提示重新配对。
-  function pushErrorFor(status) {
+  function pushErrorFor(status, error) {
+    if (error === 'permission') return { dead: false, error: t('尚未授权访问 xhelper.pages.dev：请再点一次同步并允许站点访问') };
     if (status === 401) return { dead: true, error: t('配对已失效，请重新配对') };
     if (status === 400) return { dead: false, error: t('网站拒绝了这份数据（格式校验没过），请刷新页面后重试') };
     if (!status) return { dead: false, error: t('连不上网站，请检查网络后重试') };

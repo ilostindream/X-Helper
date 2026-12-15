@@ -55,6 +55,7 @@ function loadFriendlyErr(src, marker) {
   const b = src.indexOf('/* ----------', a + 10);
   const ctx = { console };
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(src.slice(a, b) + '\nthis.friendlyErr = friendlyErr;', ctx);
   return ctx.friendlyErr;
 }

@@ -30,6 +30,7 @@ function slice(src, start, end) {
 const NORM = slice(inj, 'function mutBio(L) {', 'function mutCollect(o, out, depth) {');
 const ctx = {};
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(NORM + '\nthis.__n = mutNorm;', ctx);
 const norm = ctx.__n;
 
@@ -73,6 +74,7 @@ console.log('\n== 3. 粉丝页签真的会把蓝V 渲染出来 ==');
 const TAG = slice(opts, 'function tagFor(u, t, cls) {', '// ===== v1.9.86');
 const tctx = {};
 vm.createContext(tctx);
+tctx.t = tctx.t || ((s) => s); tctx.MC = tctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 // tagFor 里用到 esc()（蓝V 徽章的 title 转义），vm 上下文补一个最小实现
 vm.runInContext('function esc(s){return String(s==null?"":s);}', tctx);
 // v1.9.100：徽章移到 @ID 后，tagFor 只返回关系标签；徽章由同一切片里的 idBadge() 提供

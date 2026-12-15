@@ -151,6 +151,26 @@
     return a >= 0 ? (b > a ? s.slice(a, b + 1) : s.slice(a)) : ''; // 截断无闭合括号也交逐对象抢救
   }
 
+  // 草稿净化：模型偶尔把 risk/riskNote 元数据写进 reply 字符串（或尾随其后），
+  // 若不剥离会原样进回复框被发出。只剥尾部元数据行/后缀，不动正文中间的正常词句。
+  function sanitizeDraft(raw) {
+    const T = root.XAM && root.XAM.Text;
+    if (T && T.sanitizeDraft) return T.sanitizeDraft(raw, { maxLen: 500 });
+    let txt = String(raw == null ? '' : raw).trim();
+    txt = txt.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    // reply 本身是 JSON 对象/数组碎片时尝试取 reply 字段
+    if (/^[{[]/.test(txt)) {
+      try { const j = JSON.parse(txt); const row = Array.isArray(j) ? j[0] : j; if (row && typeof row.reply === 'string') txt = row.reply.trim(); } catch (e) {}
+    }
+    const metaLine = /^\s*(?:[-*•]\s*)?(?:(?:risk|风险)\s*[:：]\s*(?:none|bot|spam|review)?|(?:riskNote|risk_note|风险说明)\s*[:：].{0,60})\s*$/i;
+    let lines = txt.split(/\r?\n/);
+    while (lines.length && metaLine.test(lines[lines.length - 1])) lines.pop();
+    txt = lines.join('\n').trim();
+    txt = txt.replace(/[\s,;；]+(?:risk|riskNote|risk_note)\s*[:：]\s*(?:none|bot|spam|review)\s*$/i, '').trim();
+    txt = txt.replace(/\n\s*\{?\s*"(?:risk|riskNote)"\s*:\s*"[^"]*"\s*,?\s*\}?\s*$/i, '').trim();
+    return txt.slice(0, 500);
+  }
+
   /** 解析 AI 返回，按候选 id 对齐；缺项/风险未知按 review 兜底，不猜成可回复 */
   function parseDraftResponse(rawText, candidates) {
     const list = Array.isArray(candidates) ? candidates : [];
@@ -163,13 +183,21 @@
       } catch (e) {
         const objs = String(rawText).match(/\{[^{}]*\}/g) || [];
         for (const o of objs) { try { const row = JSON.parse(o); if (row && row.id != null) byId.set(String(row.id), row); } catch (e2) {} }
+        // 流式截断抢救：对象未闭合时按字段正则取 id/reply/risk（reply 含转义引号也可）
+        if (!byId.size) {
+          const re = /"id"\s*:\s*"([^"]+)"[\s\S]*?"reply"\s*:\s*"((?:\\.|[^"\\])*)"(?:[\s\S]*?"risk"\s*:\s*"(none|bot|spam|review)")?/g;
+          let m; while ((m = re.exec(String(rawText)))) {
+            let reply = m[2]; try { reply = JSON.parse('"' + m[2] + '"'); } catch (e3) {}
+            byId.set(String(m[1]), { id: m[1], reply: reply, risk: m[3] || 'review' });
+          }
+        }
       }
     }
     return list.map((c) => {
       const hit = byId.get(String(c.id)) || null;
       const rawRisk = hit && typeof hit.risk === 'string' ? hit.risk.trim().toLowerCase() : '';
       const risk = RISKS.indexOf(rawRisk) >= 0 ? rawRisk : 'review';
-      const reply = hit && typeof hit.reply === 'string' ? hit.reply.trim().slice(0, 500) : '';
+      const reply = hit && typeof hit.reply === 'string' ? sanitizeDraft(hit.reply) : '';
       const note = hit && typeof hit.riskNote === 'string' ? hit.riskNote.trim().slice(0, 60) : '';
       const risky = /https?:\/\/|www\.|t\.me\//i.test(reply); const safe = risk === 'none' && reply && !risky;
       return Object.assign({}, c, {
@@ -202,7 +230,7 @@
 
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, applyDecision, canPeek,
+    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs,
   };

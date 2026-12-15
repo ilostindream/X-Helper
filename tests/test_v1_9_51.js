@@ -53,6 +53,7 @@ function pureCtx(src, marker, names) {
   const c = { URL: URL, JSON: JSON, Date: Date, Object: Object, Array: Array,
     String: String, Number: Number, RegExp: RegExp, console: console };
   vm.createContext(c);
+  c.t = c.t || ((s) => s); c.MC = c.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(body + '\n globalThis.__x = { ' + names.join(', ') + ' };', c);
   return c.__x;
 }
@@ -78,10 +79,10 @@ t('matches 扩到 x.com / twitter.com 子域，所有 content_scripts 同步', (
   });
 });
 
-t('8 家固定服务商不申请额外权限，自定义端点/代理/Ollama 才申请', () => {
+t('8 家固定服务商与自定义端点同为可选权限，保存时都申请', () => {
   assert.strictEqual(ai.AI_FIXED_ORIGINS.length, 8);
-  assert.strictEqual(ai.aiNeedsExtraPerm('https://api.deepseek.com'), false);
-  assert.strictEqual(ai.aiNeedsExtraPerm('https://api.openai.com/v1'), false);
+  assert.strictEqual(ai.aiNeedsExtraPerm('https://api.deepseek.com'), true);
+  assert.strictEqual(ai.aiNeedsExtraPerm('https://api.openai.com/v1'), true);
   assert.strictEqual(ai.aiNeedsExtraPerm('https://openrouter.ai/api/v1'), true);
   assert.strictEqual(ai.aiNeedsExtraPerm('https://my-proxy.example.com'), true);
   assert.strictEqual(ai.aiNeedsExtraPerm('http://localhost:11434/v1'), true);

@@ -88,7 +88,7 @@
     if (!fan) fan = countTextFromAnchor(document.querySelector('a[href="/' + handle + '/verified_followers"]'));
     return { following: fol, followers: fan };
   }
-  async function doAnalytics() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function doAnalytics() {
     const handle = selfHandle();
     if (!handle) return { ok: false, error: t('没认出当前登录账号，请确认 X 已登录后重试') };
     const seg = String(location.pathname || '').split('/').filter(Boolean)[0] || '';
@@ -117,7 +117,7 @@
   }
 
   /* ---------- 限流自查：只查本人，会话内推断 ---------- */
-  async function doShadowban() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function doShadowban() {
     const handle = selfHandle();
     if (!handle) return { ok: false, error: t('没认出当前登录账号，请确认 X 已登录后重试') };
     let suggestion, search;

@@ -20,7 +20,7 @@ vm.runInContext(read('src/workbench-core.js'), sandbox);
 const C = sandbox.window.XAM.WorkbenchCore;
 
 ok('核心 API 齐备', () => {
-  ['money', 'count', 'ago', 'buildEarnings', 'buildRadar', 'buildProfile', 'buildBenchmarks', 'candidatesFromAuthors']
+  ['money', 'count', 'ago', 'buildEarnings', 'buildRadar', 'buildProfile', 'candidatesFromAuthors']
     .forEach((k) => assert.strictEqual(typeof C[k], 'function', k));
 });
 
@@ -70,10 +70,7 @@ ok('主题画像从自身推文抽取关键词', () => {
   assert.ok(p.keywords.includes('creator'));
 });
 
-ok('对标归一化 + 候选提取', () => {
-  const b = C.buildBenchmarks([{ handle: '@Roland', name: 'Roland', group: 'AI工具' }], { roland: [{ id: 'x', views: 5000, text: 'hi' }] }, Date.now());
-  assert.strictEqual(b[0].handle, 'Roland');
-  assert.strictEqual(b[0].peakViews, 5000);
+ok('候选提取', () => {
   const c = C.candidatesFromAuthors({ 'alice': { posts: 5, followers: 1000 }, 'me': { posts: 9 } }, 'me', 8);
   assert.strictEqual(c.length, 1);
   assert.strictEqual(c[0].handle, 'alice');

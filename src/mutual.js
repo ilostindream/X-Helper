@@ -65,215 +65,10 @@
   const pendingUnfollow = new Map();
 
   /* ============ 纯逻辑真源（可被测试 vm 切片加载） ============ */
-  /* PURE:BEGIN */
-  const DAY = 86400000;
-  const RESTRICTED = ['fake_account', 'timeout', 'suspended'];
-  function accountState(u) {
-    if (!u) return 'unknown';
-    if (RESTRICTED.indexOf(u.interstitial) >= 0) return 'restricted';
-    if (u.followingCount === 0) return 'cleared';
-    return 'real';
-  }
-  function isRealUnfollow(u) { return accountState(u) === 'real'; }
-
-  function indexUsers(list) {
-    const out = {};
-    for (let i = 0; i < (list || []).length; i++) {
-      const u = list[i];
-      if (u && u.id) out[String(u.id)] = u;
-    }
-    return out;
-  }
-
-  // 一次扫描直接分成 6 类。following=我关注的人（带 followedBy），followers=关注我的人，
-  // everMutual={id:ts} 以前互关过的时间，stars={id:1} 本地特别关注标记。
-  function classify(following, followers, everMutual, stars) {
-    const fol = indexUsers(following), fan = indexUsers(followers);
-    const out = { all: [], mutual: [], notback: [], idont: [], ever: [], star: [] };
-    const seen = {};
-    for (const id in fol) {
-      if (!Object.prototype.hasOwnProperty.call(fol, id)) continue;
-      const u = Object.assign({}, fol[id], { id, side: 'following' });
-      seen[id] = 1;
-      out.all.push(u);
-      if (u.followedBy === true) out.mutual.push(u);
-      else if (u.followedBy === false) out.notback.push(u);   // 明确未回关才算；null(读不到)不猜
-      if (everMutual && everMutual[id] && u.followedBy === false) out.ever.push(u);
-      if (stars && stars[id]) out.star.push(u);
-    }
-    for (const id in fan) {
-      if (!Object.prototype.hasOwnProperty.call(fan, id)) continue;
-      const u = Object.assign({}, fan[id], { id, side: 'follower' });
-      // v1.9.94：关注列表与粉丝列表走的不是同一条通道（关注通常走 GraphQL，粉丝在编号
-      // 失效时走 v1.1），字段覆盖不一样。同一个账号的认证状态只有一个真值，
-      // 所以任一来源为真即真；缺的注册时间/粉丝数也能顺手补上。零请求。
-      const f = fol[id];
-      if (f) {
-        if (f.blue === true) u.blue = true;
-        if (f.verified === true) u.verified = true;
-        if (typeof u.createdAt !== 'number' && typeof f.createdAt === 'number') u.createdAt = f.createdAt;
-        if (typeof u.followers !== 'number' && typeof f.followers === 'number') u.followers = f.followers;
-      }
-      if (!seen[id]) out.all.push(u);
-      if (!fol[id]) out.idont.push(u);                // TA 关注我，我没关注 TA
-      if (stars && stars[id]) {
-        const hit = out.star.some((x) => x.id === id);
-        if (!hit) out.star.push(u);
-      }
-    }
-    return out;
-  }
-
-  // 查询时段：days<=0 表示全部；自定义由 UI 传入具体天数
-  function filterPeriod(list, days, now) {
-    const d = Number(days);
-    if (!isFinite(d) || d <= 0) return list.slice();
-    const since = (now || Date.now()) - d * DAY;
-    // v1.9.101：统一走「firstSeen 优先」。这里内联而不调 seenAt()——本函数会被
-    // 测试单独切片加载，调用切片外的函数会 ReferenceError；口径与 seenAt 保持一致。
-    return list.filter((u) => {
-      const f = u && u.firstSeen, d = u && u.detectedAt;
-      const at = (typeof f === 'number' && f > 0) ? f
-        : (typeof d === 'number' && d > 0 ? d : 0);
-      return at >= since;
-    });
-  }
-
-  // 一次算好所有切点（每个账号只比大小，不重复算日期）
-  function verifyCtx(opts, now) {
-    const o = opts || {};
-    const t = now || Date.now();
-    // 粉丝数上限：勾多个取最严格（最小）阈值；粉丝数未知的记录排除
-    const caps = [];
-    if (o.ff10000) caps.push(10000);
-    // v1.9.98：5000/2000 阈值下调为 1000/500（内部 key 沿用历史名，不改）。
-    if (o.ff5000) caps.push(1000);
-    if (o.ff2000) caps.push(500);
-    // v1.9.78 注册时间筛选：只留注册不足 N 年的新号；注册时间读不到（null）的排除，
-    // 否则「小于 N 年」会把老号也算进来。
-    // v1.9.101 原「注册超过 10 年」改为「注册不足 3 年」，与「不足 1 年」合并计算，
-    // 同时勾选取更宽松的 3 年。按日历减年，避免用 365 天近似累积出几天误差。
-    let newYears = 0;
-    if (o.acc1y) newYears = Math.max(newYears, 1);
-    if (o.acc3y) newYears = Math.max(newYears, 3);
-    let accCut = 0;
-    if (newYears) {
-      const d = new Date(t);
-      d.setFullYear(d.getFullYear() - newYears);
-      accCut = d.getTime();
-    }
-    // 老号档只剩「超过 15 年」
-    let oldCut = 0;
-    if (o.old15y) {
-      const d = new Date(t);
-      d.setFullYear(d.getFullYear() - 15);
-      oldCut = d.getTime();
-    }
-    // v1.9.81「超过 1 年未更新」：靠深度检测拿到的 lastActive（最后一条推文时间）。
-    // lastActive === 0 表示查过、确实一条推文都没有 —— 同样算「未更新」。
-    return {
-      o, t,
-      cap: caps.length ? Math.min.apply(null, caps) : 0,
-      accCut,
-      oldCut,
-      idleCut: o.inactive1y ? t - 365 * DAY : 0,
-      // v1.9.82「回复互动」：次数 = 对方主动（回复/@我）+ 我主动（我回复/@他）。
-      // 只认深度检测补查到的数字；没查过的账号不参与筛选（不猜成 0）。
-      reply10: !!o.reply10,
-      reply0: !!o.reply0,
-      // v1.9.79 疑似封号：只认 X 自己给出的受限标记（suspended/fake_account/timeout）。
-      // 不把「关注数 0」算进来——新注册的正常号也可能是 0，会误伤。
-      suspect: !!o.suspect,
-      all: !o.blue && !o.other && !o.none
-    };
-  }
-  // v1.9.101：关系首次进入结果集的时间。优先 firstSeen（本地历史首次出现时间），
-  // detectedAt 只作旧数据兜底——旧版每轮扫描都把它覆写成 now，拿它判「近 48 小时」
-  // 会把所有账号都过滤掉，查询时段 1/3/7 天也因此全部失真。
-  function seenAt(u) {
-    const f = u && u.firstSeen, d = u && u.detectedAt;
-    if (typeof f === 'number' && f > 0) return f;
-    if (typeof d === 'number' && d > 0) return d;
-    return 0;
-  }
-  // 单账号判定。skipDeep=true 时跳过「最后发推」「互动次数」这两条——深度检测还在
-  // 排队查它，此时字段必然未知，若照常判会把它全排除掉，导致永远没有候选。
-  function verifyMatch(u, c, skipDeep) {
-    if (c.cap && !(typeof u.followers === 'number' && u.followers < c.cap)) return false;
-    if (c.accCut && !(typeof u.createdAt === 'number' && u.createdAt > c.accCut)) return false;
-    if (c.oldCut && !(typeof u.createdAt === 'number' && u.createdAt < c.oldCut)) return false;
-    if (c.suspect && RESTRICTED.indexOf(u.interstitial) < 0) return false;
-    if (c.o.protect48 && seenAt(u) > c.t - 2 * DAY) return false;
-    if (c.idleCut && !skipDeep) {
-      const ts = typeof u.lastActive === 'number' ? u.lastActive : null;
-      if (ts === null) return false;                 // 没查过的一律排除，不猜
-      if (ts !== 0 && ts >= c.idleCut) return false; // 一年内发过推 → 不算停更
-    }
-    if ((c.reply10 || c.reply0) && !skipDeep) {
-      const n = typeof u.replyN === 'number' ? u.replyN : null;
-      if (n === null) return false;                  // 没查过的一律排除，不猜
-      if (c.reply10 && !(n > 10)) return false;
-      if (c.reply0 && n !== 0) return false;
-    }
-    if (c.all) return true;
-    const blue = !!u.blue, verified = !!u.verified;
-    if (c.o.blue && blue) return true;
-    if (c.o.other && verified && !blue) return true;
-    if (c.o.none && !blue && !verified) return true;
-    return false;
-  }
-  function filterVerify(list, opts, now) {
-    const c = verifyCtx(opts, now);
-    return list.filter((u) => verifyMatch(u, c, false));
-  }
-  // v1.9.81 深度检测候选：除「最后发推」外的条件全部生效（用同一份 verifyMatch，
-  // 不另写一套，避免两处口径走偏），TTL 内刚查过的跳过，少粉丝的排前面
-  // （停更号通常粉丝也少，先查更可能命中的，撞上限时优先拿到有用结果）。
-  function deepCandidates(list, opts, activity, now, ttl) {
-    const c = verifyCtx(opts, now);
-    const act = activity || {};
-    const keep = typeof ttl === 'number' ? ttl : 7 * DAY;
-    // 勾了互动筛选时，旧记录若没有互动字段（以前只查过发推时间）不能当「查过了」跳过，
-    // 否则会永远凑不出候选
-    const needRep = c.reply10 || c.reply0;
-    const out = (list || []).filter((u) => {
-      if (!u || !u.id) return false;
-      if (!verifyMatch(u, c, true)) return false;
-      const a = act[u.id];
-      if (a && typeof a.at === 'number' && c.t - a.at < keep && (!needRep || a.hasRep)) return false;
-      return true;
-    });
-    const fan = (u) => (typeof u.followers === 'number' ? u.followers : Infinity);
-    out.sort((a, b) => fan(a) - fan(b));
-    return out;
-  }
-
-  function filterSort(list, query, ignored) {
-    const q = String(query || '').trim().toLowerCase();
-    const ig = ignored || {};
-    let out = list.filter((u) => u && u.id && !ig[u.id]);
-    if (q) out = out.filter((u) =>
-      String(u.handle || '').toLowerCase().indexOf(q) >= 0 ||
-      String(u.name || '').toLowerCase().indexOf(q) >= 0);
-    out.sort((a, b) => seenAt(b) - seenAt(a));
-    return out;
-  }
-
-  function paginate(list, page, size) {
-    const n = Math.max(1, parseInt(size, 10) || PAGE);
-    const total = Math.ceil(list.length / n) || 1;
-    const p = Math.min(Math.max(0, parseInt(page, 10) || 0), total - 1);
-    return { rows: list.slice(p * n, p * n + n), page: p, total: total };
-  }
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
-  /* PURE:END */
-  window.XAM.MutualCore = { accountState, isRealUnfollow, classify, filterPeriod, filterVerify,
-    verifyCtx, verifyMatch, deepCandidates, filterSort, paginate, esc, indexUsers, RESTRICTED };
+  /* 纯逻辑真源在 mutual-core.js（与设置页共用），此处只委托不复制 */
+  const MC = window.XAM.MutualCore;
+  const { accountState, isRealUnfollow, classify, filterPeriod, filterVerify, verifyCtx,
+    verifyMatch, seenAt, deepCandidates, filterSort, paginate, esc, indexUsers, RESTRICTED, DAY } = MC;
 
   /* ============ 存储（走 background 串行） ============ */
   function sendBG(msg) {
@@ -358,7 +153,7 @@
     } catch (e) {}
   };
   const trStatus = (s) => { try { return (typeof window !== 'undefined' && window.XAM && XAM.I18n && XAM.I18n.translateFragments) ? XAM.I18n.translateFragments(s) : s; } catch (e) { return s; } };
-  window.addEventListener('message', (e) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  window.addEventListener('message', (e) => {
     if (e.source !== window) return;
     const d = e.data;
     if (!d || d.source !== RES) return;
@@ -381,7 +176,7 @@
 
   // v1.9.81 深度检测（补查「最后发推时间」）的两条回执。
   // 进度必须每次落盘：设置页靠 savedAt 判断「是否僵尸」，长时间不写会被当成中断。
-  function onDeepProgress(d) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function onDeepProgress(d) {
     // done 为 null 表示「只更新提示」（如限流倒计时），不能把已查计数打回 0
     if (d.done == null) {
       setStatus((lastDeep ? lastDeep + ' · ' : '') + (trStatus(d.note) || t('等待中…')));
@@ -390,7 +185,7 @@
     lastDeep = t('补查发推时间与回复往来 ') + Number(d.done || 0) + (d.total ? ' / ' + d.total : '');
     setStatus(lastDeep + (d.note ? ' · ' + trStatus(d.note) : ''));
   }
-  async function onDeepDone(d) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function onDeepDone(d) {
     scanning = false;
     await loadState();    const map = (d && d.map) || {};
     const now = Date.now();
@@ -464,7 +259,7 @@
     return '';
   }
 
-  async function onScanDone(d) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function onScanDone(d) {
     // v1.9.75：busy 只是「已经在扫」的回执，不能把 scanning 置 false，
     // 否则真实扫描还在跑，界面却显示已停止。
     if (d.error && d.busy) { setStatus(trStatus(d.error)); return; }
@@ -582,7 +377,7 @@
     const me = selfHandle();
     if (me) ST.me = me;
     // 读到的明显少于页面显示的总数 → 大概率被限流/接口截断，必须说清楚，不能让人以为「就这么点」
-    const miss = (got, tot, label, trunc) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    const miss = (got, tot, label, trunc) => {
       if (got > 0 && tot > 0 && got < tot * 0.9) {
         return t('；注意：') + label + t('只读到 ') + got + '/' + tot +
           (trunc ? t('（翻页被截断，') : '（') + t('建议稍后重试）');
@@ -638,7 +433,7 @@
   // v1.9.83：只补查「设置页当前这一页」的账号。
   // 列表接口本身不返回最后发推时间，只能逐个查；整轮检测为了控限流只补 150 个，
   // 而用户往往只想先看清楚眼前这 20 个人有没有停更——那就按页按需补，几秒就好。
-  function startDeepPage(items) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function startDeepPage(items) {
     const list = (items || [])
       .filter((x) => x && x.id)
       .map((x) => ({ id: String(x.id), handle: String(x.handle || '').replace(/^@/, '') }));
@@ -657,7 +452,7 @@
     return true;
   }
 
-  function startScan(opts) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function startScan(opts) {
     // v1.9.75：上次检测若因页面刷新/扩展重载彻底没回包，scanning 会永久为 true，
     // 之后点「开始检测」只会静默返回。超过 90 秒无进展即视为僵尸，强制复位后重启。
     if (scanning && Date.now() - scanStartedAt < 90000) { setStatus(t('检测进行中…')); return; }
@@ -680,7 +475,7 @@
   // 而内存中并不在扫（扩展重载 / 页面未刷新 / 上次卡死），点「停止」会静默返回、
   // 一个字都不写，设置页重新读到的还是旧状态，表现就是「点停止没有任何反应」。
   // 现在无条件停：既真的停当前扫描，也顺手把僵尸状态清掉。
-  function stopScan() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function stopScan() {
     scanStop = true;
     scanning = false;
     post({ type: 'stopScan' });
@@ -697,7 +492,7 @@
       const reqId = 'u' + (++reqSeq);
       pendingUnfollow.set(reqId, resolve);
       post({ type: 'unfollow', id, reqId });
-      setTimeout(() => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      setTimeout(() => {
         if (pendingUnfollow.has(reqId)) { pendingUnfollow.delete(reqId); resolve({ ok: false, error: t('响应超时') }); }
       }, 15000);
     });
@@ -713,7 +508,7 @@
     }
     return a;
   }
-  async function runBulk(ids) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function runBulk(ids) {
     if (bulking) return;
     if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return; }
     if (!ST) await loadState();
@@ -745,7 +540,7 @@
   // 已经随页面消失，但 storage 里还留着 bulking=true 和「取关中 20/25」。
   // 原实现 !bulking 直接 return，设置页点停止自然毫无反应。
   // 现在无论有没有任务在跑，都清掉持久状态并给明确回执；已执行的取关不回滚。
-  async function stopBulk() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function stopBulk() {
     const wasRunning = !!bulking;
     if (wasRunning) bulkStop = true;
     if (!ST) await loadState();
@@ -761,7 +556,7 @@
     }
     return { ok: true, stopped: wasRunning };
   }
-  async function unfollowSingle(id) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  async function unfollowSingle(id) {
     if (!enabled) { setStatus(t('请先在设置页开启「关系梳理」')); return; }
     if (!ST) await loadState();
     setStatus(t('取关中…'));

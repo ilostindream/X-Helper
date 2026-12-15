@@ -8,7 +8,16 @@
  */
 (function (root) {
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
-  const num = (v) => (typeof v === 'number' ? v : Number(v) || 0);
+  const num = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : 0;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) return parseInt(v, 10);
+    return 0;
+  };
+  const numOrNull = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) return parseInt(v, 10);
+    return null;
+  };
 
   function readUser(u) {
     const legacy = u.legacy || {};
@@ -18,7 +27,7 @@
     const rc = u.relationship_counts || {};
     const followers = rc.followers ?? legacy.followers_count ?? u.followers_count;
     const following = rc.following ?? legacy.friends_count ?? u.friends_count;
-    if (followers === undefined) return null;
+    // 粉丝字段缺失不再连带丢弃整条推文；未知按 0 展示但作者仍可识别
     const rp = u.relationship_perspectives || {};
     const tc = u.tweet_counts || {};
     const bio = (u.profile_bio && u.profile_bio.description) || legacy.description || '';
@@ -38,10 +47,13 @@
 
   function readTweet(t, author) {
     const legacy = t.legacy || {};
-    if (!t.rest_id || legacy.favorite_count === undefined) return null;
-    const views = t.views && t.views.count !== undefined ? num(t.views.count) : 0;
+    const tid = t.rest_id || t.id_str || t.id;
+    if (!tid) return null;
+    const views = numOrNull(t.views && t.views.count != null ? t.views.count
+      : t.view_count != null ? t.view_count
+      : legacy.ext_views && legacy.ext_views.count != null ? legacy.ext_views.count : null);
     return {
-      id: t.rest_id,
+      id: tid,
       author,
       views,
       createdAt: legacy.created_at || null,
@@ -56,13 +68,14 @@
   function extract(json) {
     const users = [];
     const tweets = [];
-    (function walk(node) {
-      if (!node || typeof node !== 'object') return;
-      if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) walk(node[i]); return; }
+    (function walk(node, depth) {
+      if (!node || typeof node !== 'object' || depth > 24) return;
+      if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) walk(node[i], depth + 1); return; }
+      if (node.__typename === 'TweetWithVisibilityResults' && node.tweet) node = node.tweet;
       if (node.__typename === 'User') {
         const u = readUser(node);
         if (u) users.push(u);
-      } else if (node.__typename === 'Tweet' && node.core && node.core.user_results) {
+      } else if ((node.__typename === 'Tweet' || node.rest_id || node.id_str) && node.core && node.core.user_results) {
         const au = node.core.user_results.result;
         const author = au && readUser(au);
         if (author) {
@@ -70,8 +83,8 @@
           if (t) tweets.push(t);
         }
       }
-      for (const k in node) walk(node[k]);
-    })(json);
+      for (const k in node) walk(node[k], depth + 1);
+    })(json, 0);
     return { users, tweets };
   }
 
@@ -113,28 +126,6 @@
   }
 
   // ---- 粉丝质量指数(0-100)：名片上的大数字。纯启发式、全部来自公开数字，只是参考，不是判决 ----
-  function qualityScore(user, stat, now) {
-    const ratio = ratioOf(user);
-    const rScore = ratio >= 10 ? 35 : ratio >= 3 ? 28 : ratio >= 1 ? 20 : ratio >= 0.5 ? 12 : 5;
-    const days = user.createdAt ? (now - new Date(user.createdAt).getTime()) / 86400000 : null;
-    const aScore = days === null ? 8 : days >= 1825 ? 20 : days >= 730 ? 15 : days >= 365 ? 10 : days >= 90 ? 6 : 2;
-    const er = engagementOf(stat);
-    const eScore = er === null ? 15 : er >= 0.03 ? 30 : er >= 0.01 ? 24 : er >= 0.003 ? 16 : er >= 0.001 ? 9 : 3;
-    const tw = user.tweets;
-    const pScore = tw === null || tw === undefined ? 7 : tw >= 3000 ? 15 : tw >= 500 ? 11 : tw >= 100 ? 7 : 3;
-    const farm = user.following >= 1000 && ratio > 0.8 && ratio < 1.25 && user.followers < 5000;
-    const score = Math.max(0, Math.min(100, rScore + aScore + eScore + pScore - (farm ? 15 : 0)));
-    const label = score >= 80 ? t('优质') : score >= 60 ? t('良好') : score >= 40 ? t('一般') : t('存疑');
-    return {
-      score, label, farm, er,
-      parts: [
-        { name: t('粉丝关注比'), got: rScore, max: 35, note: fmtRatio(ratio) },
-        { name: t('互动率'), got: eScore, max: 30, note: er === null ? t('样本不足') : (er * 100).toFixed(2) + '%' },
-        { name: t('账号年龄'), got: aScore, max: 20, note: days === null ? t('未知') : days >= 365 ? (days / 365).toFixed(1).replace(/\.0$/, '') + t(' 年') : Math.max(1, Math.round(days / 30.44)) + t(' 个月') },
-        { name: t('内容产出'), got: pScore, max: 15, note: tw === null || tw === undefined ? t('未知') : Number(tw).toLocaleString() + t(' 条') },
-      ],
-    };
-  }
 
   // 粉丝量分级 0..4，用于徽标配色
   function tier(followers) {
@@ -148,6 +139,8 @@
   // 1 万以内显示精确值，以上用 "万"、"亿"
   function uiLang() { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); return (g && g.XAM && g.XAM.I18n && g.XAM.I18n.getLang()) || 'zh'; } catch (e) { return 'zh'; } }
   function fmt(n) {
+    const T = (typeof window !== 'undefined' && window.XAM && window.XAM.Text) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.Text);
+    if (T) return T.count(n, uiLang(), { precise: true, upperK: true });
     const lang = uiLang();
     if (lang === 'en') {
       if (n < 1000) return String(n);
@@ -268,7 +261,7 @@
 
   const api = {
     readUser, readTweet, extract,
-    tags, qualityScore, tier, fmt, fmtRatio, ratioOf, engagementOf, shouldDim, deltaFrom,
+    tags, tier, fmt, fmtRatio, ratioOf, engagementOf, shouldDim, deltaFrom,
     pickDomains, tweetDomains, parseCustomDomains, DOMAINS, DEFAULTS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

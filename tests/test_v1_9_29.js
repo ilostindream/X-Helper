@@ -96,10 +96,10 @@ t('显示名优先', () => {
 /* ---------------- 3. 刷新节奏 ---------------- */
 console.log('\n[3] 刷新节奏');
 
-t('滚动 250ms 节流重渲染（capture 捕获内层滚动容器）', () => {
-  const m = content.match(/window\.addEventListener\('scroll', \(\) => \{[\s\S]{0,220}rankLbTick[\s\S]{0,220}\}, \{ capture: true, passive: true \}\);/);
+t('滚动停稳 400ms 重渲染（capture 捕获内层滚动容器）', () => {
+  const m = content.match(/window\.addEventListener\('scroll', \(\) => \{[\s\S]{0,320}rankLbTick[\s\S]{0,320}\}, \{ capture: true, passive: true \}\);/);
   assert.ok(m, '应存在 rankLbTick 滚动监听');
-  assert.ok(m[0].includes('250'), '节流应为 250ms');
+  assert.ok(m[0].includes('400'), '停稳应为 400ms');
 });
 
 t('每 2s 兜底重渲染（速度/排名随时间前进）', () => {

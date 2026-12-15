@@ -48,6 +48,7 @@ function tabConfig() {
   assert.ok(m, '找不到 tabList 定义');
   const ctx = {};
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext('var tabList = ' + m[1] + '; tabList.push(' + m[2] + '); globalThis.__list = tabList;', ctx);
   return ctx.__list;
 }
@@ -107,6 +108,7 @@ function renderTabs(tab, showGlobal) {
     console
   };
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(seg + '\nglobalThis.__wrap = tabsNode();', ctx);
   return ctx.__wrap;
 }
@@ -178,7 +180,7 @@ t2('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗更新说明 / README /
 });
 
 t2('纯 UI 改动：数据源与权限不动（v1.9.56 起内容脚本增至 4 段，新增推文翻译）', () => {
-  assert.strictEqual(manifest.content_scripts.length, 4);
+  assert.strictEqual(manifest.content_scripts.length, 5); // 现行 5 段（mutual-core 并入既有段，不新增）
   assert.ok(rankJs.indexOf("global: 'https://xbangdan.com/global/'") >= 0);
   assert.ok(rankJs.indexOf('🌍 海外') < 0, '组件里仍有旧的拼接文案');
   assert.ok(rankCss.indexOf('.xrk-global-zh') >= 0, '海外榜机翻样式被误删');

@@ -39,7 +39,7 @@ t('就地回复复用 insertReply 填入 + publishReply 自动发送', () => {
 
 t('reply-review.js 批量回复逐条调就地接口', () => {
   assert.ok(review.includes('window.XAM.replyReview.inlineReply'), '需调用就地接口');
-  assert.ok(review.includes('inline(item.id, String(item.draft || \'\').trim(), true, done)'), 'autoSend=true');
+  assert.ok(review.includes('R.sanitizeDraft(item.draft)') && review.includes('true, done)'), 'autoSend=true');
   assert.ok(review.includes('async function sendBatch()'), '需有批量发送入口');
   assert.ok(review.includes('randomReplyDelayMs'), '逐条发送需随机间隔');
 });

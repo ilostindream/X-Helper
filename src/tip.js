@@ -36,7 +36,7 @@
     }
   }
 
-  function ensure() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function ensure() {
     if (tip) return tip;
     tip = document.createElement('div');
     tip.className = 'xam-tip';

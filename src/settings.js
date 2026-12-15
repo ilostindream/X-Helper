@@ -309,7 +309,7 @@
     s.aiSpriteTweetEntry = s.aiSpriteTweetEntry !== false;
     s.aiEngineMode = ['grok', 'pro', 'custom'].indexOf(s.aiEngineMode) >= 0 ? s.aiEngineMode : 'custom';
     s.wbDisplayMode = s.wbDisplayMode === 'dock' ? 'dock' : 'float';
-    s.timezone = /^[A-Za-z_]+\/[A-Za-z_+-]+$/.test(String(s.timezone || '')) || s.timezone === 'UTC' ? String(s.timezone) : 'Asia/Shanghai';
+    s.timezone = (function(z){ try{ new Intl.DateTimeFormat('en-US',{timeZone:z}); return z; }catch(e){ return 'Asia/Shanghai'; } })(String(s.timezone || ''));
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;
@@ -568,8 +568,47 @@
     busSubs.add(fn);
     return function () { busSubs.delete(fn); if(!busSubs.size&&busObs){busObs.disconnect();busObs=null;busSubs=null;} };
   };
+  /* 四路 article 扫描单调度器：content/follower/translate/backup 共用合并计时，
+   * Mutation 只传脏 article 集（null=全量）。同任务多次调度合并脏集、只跑一次，
+   * 避免同一批推文被四路各自全量 querySelectorAll+装饰。 */
+  const scanTasks = new Map();
+  window.XAM.dirtyArticles = function (muts) {
+    const out = new Set();
+    try {
+      for (const m of muts || []) {
+        const nodes = [];
+        if (m.target && m.target.nodeType === 1) nodes.push(m.target);
+        if (m.addedNodes) for (const n of m.addedNodes) if (n.nodeType === 1) nodes.push(n);
+        for (const n of nodes) {
+          if (n.closest && n.closest('[data-xam-owned]')) continue;
+          const art = n.matches && n.matches('article') ? n : (n.closest ? n.closest('article') : null);
+          if (art) out.add(art);
+          else if (n.querySelectorAll) n.querySelectorAll('article').forEach((a) => out.add(a));
+        }
+      }
+    } catch (e) {}
+    return out;
+  };
+  window.XAM.scanTask = function (name, fn, delay, dirty, guard) {
+    let t = scanTasks.get(name);
+    if (!t) { t = { fn: fn, dirty: new Set(), full: false, timer: null, guard: guard }; scanTasks.set(name, t); }
+    t.fn = fn; if (guard) t.guard = guard;
+    if (dirty == null) t.full = true;
+    else dirty.forEach((a) => t.dirty.add(a));
+    if (t.timer) return;
+    t.timer = setTimeout(function run() {
+      t.timer = null;
+      const wait = t.guard ? t.guard() : 0;
+      if (wait > 0) { t.timer = setTimeout(run, wait); return; }
+      const arts = t.full ? null : new Set(t.dirty);
+      t.dirty.clear(); t.full = false;
+      const exec = () => { try { t.fn(arts); } catch (e) {} };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(exec); else exec();
+    }, Math.max(0, Number(delay) || 0));
+  };
   window.XAM.storageSet=function(obj,cb){try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
   window.XAM.storageUsage=function(cb){try{if(chrome.storage.local.getBytesInUse)chrome.storage.local.getBytesInUse(null,function(n){cb(chrome.runtime.lastError?-1:(Number(n)||0));});else cb(-1);}catch(e){cb(-1);}};
   window.XAM.everyVisible=function(fn,ms){const id=setInterval(function(){if(document.visibilityState==='visible')fn();},ms);const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
+  window.XAM.releaseClaim=function(key,rid){try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};
   window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttlMs||90000},function(r){void(chrome.runtime&&chrome.runtime.lastError);cb(!!(r&&r.ok),rid);});}catch(e){cb(false,rid);}};
 })();

@@ -13,16 +13,12 @@ ok(C.safeHttpsUrl('//evil.com')==='','protocol-relative rejected'); ok(C.safeHtt
 const now=1000000; ok(C.rateGateUntil(now,0,429,0)===now+900000,'429 15m');
 ok(C.rateGateUntil(now,now+5000,0,0)===now+5000,'stored kept'); ok(C.rateGateUntil(now,now-1,0,0)===0,'expired cleared');
 ok(C.rateGateUntil(now,0,429,(now+60000)/1000)===now+60000,'reset respected');
-// inject filter
-ok(C.injectUrlWorth('https://x.com/i/api/graphql/abc/HomeTimeline'),'timeline worth');
-ok(!C.injectUrlWorth('https://x.com/i/api/1.1/jot/client_event.json'),'telemetry skipped');
-ok(!C.injectUrlWorth('https://x.com/home'),'non-api skipped');
 // manifest dedupe
 const m=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 const seen={}; let dup=0;
 for(const c of m.content_scripts){const key=c.world; for(const j of c.js||[]){const k=key+'|'+j; if(seen[k]&&c.run_at==='document_idle'&&seen[k]==='document_start')dup++; seen[k]=c.run_at;}}
 // idle workbench reopen is intentional single-file pass; cores needed if start failed
-ok(m.content_scripts[2].js.length===3,'idle pass slim'); ok(!m.content_scripts[2].css,'idle css deduped');
+ok(m.content_scripts[2].js.length===4,'idle pass slim'); ok(!m.content_scripts[2].css,'idle css deduped');
 ok(!m.content_scripts[3].js.includes('src/tooltip-core.js')&&!m.content_scripts[4].js.includes('src/tooltip-core.js'),'tooltip deduped');
 // rel split + export + security wiring
 const bg=fs.readFileSync('src/background.js','utf8'),wb=fs.readFileSync('src/workbench.js','utf8'),

@@ -28,18 +28,21 @@
     const daily = {};
     let minTs = Infinity, maxTs = -Infinity;
     const nowMs = Date.now();
+    const hasTypeField = list.some((p) => pick(p, ['engagement_type', 'engagementType']) != null);
     for (const p of list) {
       const ts = num(p && p.timestamp);
       if (ts == null) continue;
       const type = pick(p, ['engagement_type', 'engagementType']);
-      if (type && type !== 'Displayed') continue;
+      // 字段改名/部分缺失时 fail-closed：有类型字段的响应只认 Displayed，缺失不默认计入防重复累加
+      if (hasTypeField && type !== 'Displayed') continue;
       const tsMs = ts < 1e12 ? ts * 1000 : ts;
       if (tsMs < nowMs - 400 * DAY || tsMs > nowMs + 2 * DAY) continue; // 异常时间戳不扩范围防冻结
       if (ts < minTs) minTs = ts;
       if (ts > maxTs) maxTs = ts;
       const d = dayKey(ts < 1e12 ? ts * 1000 : ts);
       const day = daily[d] || (daily[d] = { imp: 0, impV: 0 });
-      const c = num(p.count) || 0;
+      const cRaw = num(p.count);
+      const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
       day.imp += c;
       const v = pick(p, ['is_engaging_user_verified', 'isEngagingUserVerified']);
       if (v === true || String(v) === 'true') day.impV += c;
@@ -62,13 +65,15 @@
     const backfillHourlyMap = {};
     const backfill = pick(host, ['hourly_backfill', 'hourlyBackfill']);
     if (Array.isArray(backfill)) {
+      const bfHasType = backfill.some((p) => pick(p, ['engagement_type', 'engagementType']) != null);
       for (const p of backfill) {
         const rawTs = num(p && p.timestamp);
         if (rawTs == null) continue;
         const type = pick(p, ['engagement_type', 'engagementType']);
-        if (type && type !== 'Displayed') continue;
+        if (bfHasType && type !== 'Displayed') continue;
         const ts = rawTs < 1e12 ? rawTs * 1000 : rawTs;
-        const c = num(p && p.count) || 0;
+        const cRaw = num(p && p.count);
+        const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
         const hTs = Math.floor(ts / 3600000) * 3600000;
         // v1.9.203（对齐参考 parse.js:125）：逐小时回填无条件累加到 backfillHourly，
         // 即使该日已有日度数据——今日实时靠它按本地时区 [00:00,24:00) 求和。
@@ -111,9 +116,14 @@
 
   function metricMap(list) {
     const out = {};
-    for (const m of list || []) {
+    if (!Array.isArray(list)) return out; // 对象化/字符串漂移不抛错
+    for (const m of list) {
       const k = m && pick(m, ['metric_type', 'metricType']);
-      if (k) out[k] = num(pick(m, ['metric_value', 'metricValue'])) || 0;
+      if (k) {
+        const v = num(pick(m, ['metric_value', 'metricValue']));
+        const canon = String(k).charAt(0).toUpperCase() + String(k).slice(1);
+        out[canon] = v != null && v >= 0 ? v : 0;
+      }
     }
     return out;
   }
@@ -132,17 +142,25 @@
         ?? Date.parse(legacy.created_at || '');
       const createdAt = num(createdRaw);
       const metrics = metricMap(pick(t, ['organic_metrics_total', 'organicMetricsTotal']));
-      if (createdAt == null || !metrics.Impressions) continue;
+      if (createdAt == null || !Object.keys(metrics).length) continue;
       const media = legacy.extended_entities && legacy.extended_entities.media;
+      const isReply = !!(legacy.in_reply_to_status_id_str || details.in_reply_to || details.in_reply_to_status_id);
+      const urlArr = legacy.entities && Array.isArray(legacy.entities.urls) ? legacy.entities.urls : [];
+      const urls = urlArr.map((u) => String((u && (u.expanded_url || u.url)) || ''));
+      const isArticle = !isReply && (urls.some((u) => /x\.com\/i\/article\//.test(u)) || !!(t.article && (t.article.id || t.article.title)));
       posts.push({
+        id: String(t.rest_id || legacy.id_str || details.id || ''),
         createdAt,
-        views: metrics.Impressions || 0,
+        views: metrics.Impressions != null ? metrics.Impressions : null, // 缺失保留未知，不冒充真零曝光
         likes: metrics.Likes || 0,
         replies: metrics.Replies || 0,
         reposts: metrics.Retweets || 0,
+        bookmarks: metrics.Bookmarks || metrics.Bookmark || 0,
+        engagements: metrics.Engagements || 0,
         hasMedia: Array.isArray(media) && media.length > 0,
-        isReply: !!(legacy.in_reply_to_status_id_str || details.in_reply_to),
-        text: String(legacy.full_text || details.text || '').replace(/\s+/g, ' ').slice(0, 80),
+        isReply,
+        kind: isReply ? 'reply' : isArticle ? 'article' : 'post',
+        text: String(legacy.full_text || details.text || (t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text) || '').replace(/\s+/g, ' ').slice(0, 280),
       });
     }
     // v1.9.202（对齐 XGuru）：contentPageQuery 的 viewer 节点带本人头像/昵称，

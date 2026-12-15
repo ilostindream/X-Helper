@@ -11,6 +11,7 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root { color-scheme: light; }
+@media (prefers-color-scheme: dark){:root{color-scheme:dark;--bg:#0f1419;--side:#16181c;--card:#16181c;--line:#2f3336;--tx:#e7e9ea;--tx2:#8b98a5;--blue-d:#5cb8f5}body{scrollbar-color:#38444d transparent}body::-webkit-scrollbar-thumb{background:#38444d}#nav a:hover{background:#202327}}
 ::selection { background: rgba(29,155,240,.25); }
 * { -webkit-tap-highlight-color: transparent; }
 button, a, .btn, .chip, .card-hd { touch-action: manipulation; }
@@ -336,7 +337,7 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .mut-status.is-ok    { --st-bg:#e8f8f0; --st-fg:#0b6b49; --st-line:#b9e6d0; --st-accent:#0f9d68; --st-chip:#0f9d68; }
 .mut-status:empty { display:none; }
 .mut-tabs, .mut-bar, .mut-filters { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:8px 0; }
-.mut-tabs button, .mut-bar button { font:inherit; font-size:12px; padding:4px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
+.mut-tabs button, .mut-bar button { font:inherit; font-size:12px; padding:4px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx); cursor:pointer; }
 .mut-tabs button.on, .mut-bar button.on { background:rgba(29,155,240,.12); border-color:var(--blue); color:var(--blue); font-weight:600; }
 .mut-bar > span { font-size:12px; color:var(--tx2); }
 .mut-bar input[type=text] { font:inherit; font-size:12px; padding:5px 9px; border:1px solid var(--line); border-radius:8px; background:transparent; color:inherit; }
@@ -394,7 +395,7 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .mut-tag.star { border-color:#e6b800; color:#a87800; }
 .mut-empty { padding:24px 0; text-align:center; color:var(--tx2); font-size:12px; }
 .mut-pg { display:flex; gap:8px; align-items:center; justify-content:center; padding:10px 0; font-size:12px; flex-wrap:wrap; }
-.mut-pg button { font:inherit; font-size:12px; padding:3px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx1); cursor:pointer; }
+.mut-pg button { font:inherit; font-size:12px; padding:3px 10px; border-radius:9999px; border:1px solid var(--line); background:transparent; color:var(--tx); cursor:pointer; }
 .mut-pg button:disabled { opacity:.45; cursor:not-allowed; }
 /* v1.9.81：全选本页靠左，翻页控件仍居中 */
 .mut-pg .mut-pgall { margin-right:auto; }
@@ -679,3 +680,6 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 @media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+
+.note-undo-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#0f1419;color:#fff;padding:10px 16px;border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:9999;font-size:13px}
+.note-undo-bar button{background:none;border:0;color:#1d9bf0;font-weight:700;cursor:pointer;font-size:13px}

@@ -18,6 +18,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g,
 const settingsSrc = read('src/settings.js');
 const popupSrc = read('src/popup.js');
 const optionsSrc = read('src/options.js');
+const mutualCoreSrc = read('src/mutual-core.js');
 const popupHtml = read('src/popup.html');
 const optionsHtml = read('src/options.html');
 const manifest = JSON.parse(read('manifest.json'));
@@ -186,6 +187,7 @@ function buildCtx(html, opts) {
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
+  ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   return { ctx, document, chrome, store, writes, permRequests, blobs, sent, stub, fire, tabs, flush };
 }
 
@@ -252,6 +254,7 @@ const o = buildCtx(optionsHtml, { store: {
 
 step('settings.js + options.js 顶层与启动逻辑完整执行', () => {
   vm.runInContext(settingsSrc, o.ctx);
+  vm.runInContext(mutualCoreSrc, o.ctx);
   vm.runInContext(optionsSrc, o.ctx);
   o.flush();
 });
@@ -316,7 +319,7 @@ step('非法导入文件给出可读错误且不抛异常', () => {
   assert.ok(String(o.stub('dataStats').textContent).indexOf('导入失败') >= 0);
 });
 
-step('自定义接口点「保存」会申请域名权限；固定白名单不申请', () => {
+step('自定义接口与预置服务商点「保存」都申请可选域名权限', () => {
   o.stub('aiBase').value = 'https://my-proxy.example.com';
   o.stub('aiKey').value = 'sk-proxy';
   o.stub('aiModel').value = 'deepseek-flash';
@@ -328,7 +331,8 @@ step('自定义接口点「保存」会申请域名权限；固定白名单不�
   o.stub('aiBase').value = 'https://api.deepseek.com';
   fire(o.stub('aiSave'), 'click');
   o.flush();
-  assert.strictEqual(o.permRequests.length, 1, '白名单域名不应重复申请');
+  assert.strictEqual(o.permRequests.length, 2, '预置服务商域名也应申请可选权限');
+  assert.strictEqual(o.permRequests[1].origins[0], 'https://api.deepseek.com/*');
 });
 
 step('「测试连接」在自定义域名下先申请权限再发消息', () => {

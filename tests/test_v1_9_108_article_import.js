@@ -42,7 +42,7 @@ t('manifest 注册模块与站点权限', () => {
   assert.ok(iso, '缺 ISOLATED 内容脚本组');
   assert.ok(iso.js.includes('src/article-import.js'), 'article-import.js 未注册');
   assert.ok(iso.js.indexOf('src/article-import.js') > iso.js.indexOf('src/settings.js'), '必须在 settings.js 之后加载');
-  assert.ok(manifest.host_permissions.includes('https://hkhelp.pages.dev/*'), '缺 hkhelp 站点权限');
+  assert.ok(!manifest.host_permissions.includes('https://hkhelp.pages.dev/*'), 'hkhelp 死域名应移除');
 });
 
 t('settings 有 art* 默认值与规范化', () => {
@@ -132,7 +132,7 @@ t('artPerm：内置站点免授权、外部站点要授权', () => {
   vm.createContext(ctx);
   vm.runInContext(seg + '\n;this.__api = { artOriginOf, artNeedsExtraPerm, artPermPattern };', ctx);
   const a = ctx.__api;
-  assert.strictEqual(a.artNeedsExtraPerm('https://hkhelp.pages.dev/article.md'), false);
+  assert.strictEqual(a.artNeedsExtraPerm('https://hkhelp.pages.dev/article.md'), true);
   assert.strictEqual(a.artNeedsExtraPerm('https://example.com/a.md'), true);
   assert.strictEqual(a.artPermPattern('https://example.com/a.md'), 'https://example.com/*');
   assert.strictEqual(a.artNeedsExtraPerm('不是地址'), false, '非法地址不申请');

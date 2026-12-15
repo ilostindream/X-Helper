@@ -106,7 +106,6 @@ t('评论巡检页面脚本只读通知响应、只复制草稿、不自动发�
   assert.ok(s.includes("const SRC = '__XAM_TWEETS__'"));
   assert.ok(s.includes('onNotificationsRoute'));
   assert.ok(s.includes("type: 'xam_ai'"));
-  assert.ok(s.includes('copyText'));
   assert.ok(s.includes('今日免打扰'));
   assert.ok(!/CreateTweet|statuses\/update|in_reply_to_tweet_id/.test(s), '不得包含发送接口');
 });
@@ -117,12 +116,11 @@ t('巡检审查支持编辑、重新生成与一键回复（v1.9.185 就地回�
   assert.ok(s.includes('data-rv-draft') && s.includes("act === 'regen'"), '草稿可编辑且可重新生成');
   // v1.9.185：一键回复改为当前页面就地填入并发送，不再甩 intent/post 到新标签；
   // 官方 intent/tweet 只在就地失败时作为手动兜底。
-  assert.ok(s.includes("act === 'open-reply'") && s.includes('window.XAM.replyReview.inlineReply'), '一键回复走就地回复接口');
-  assert.ok(s.includes('inline(item.id, text, true,'), '就地回复自动发送');
+  assert.ok(s.includes('window.XAM.replyReview.inlineReply') && s.includes('function inlineSend'), '一键回复走就地回复接口');
+  assert.ok(s.includes('inline(item.id,'), '就地回复自动发送');
   assert.ok(s.includes('https://x.com/intent/tweet?in_reply_to='), '兜底用官方回复意图');
-  assert.ok(s.includes('encodeURIComponent(item.id)') && s.includes('encodeURIComponent(text)'), '兜底目标与草稿完整编码');
-  assert.ok(s.includes('await copyText(text)'), '兜底同时复制草稿');
-  assert.ok(!/CreateTweet|statuses\/update/.test(s), '仍不调用第三方发送接口（发送复用 X 自己的发布按钮）');
+  assert.ok(s.includes('encodeURIComponent(c.id)') && s.includes('encodeURIComponent(c.replyText'), '兜底目标与草稿完整编码');
+    assert.ok(!/CreateTweet|statuses\/update/.test(s), '仍不调用第三方发送接口（发送复用 X 自己的发布按钮）');
   assert.ok(css.includes('.xam-rv-modal'), '审查弹窗样式仍在');
 });
 

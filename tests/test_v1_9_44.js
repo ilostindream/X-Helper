@@ -55,6 +55,7 @@ const hintBlock = slice(content,
   '  /* ---------- AI 错误提示结束 ---------- */');
 const hintCtx = { console };
 vm.createContext(hintCtx);
+hintCtx.t = hintCtx.t || ((s) => s); hintCtx.MC = hintCtx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(hintBlock + '\n globalThis.__hint = { aiErrorHint, isAiServerError };', hintCtx);
 const H = hintCtx.__hint;
 
@@ -82,6 +83,7 @@ function makeLLM(sequence, cfgPatch) {
     }
   };
   vm.createContext(c);
+  c.t = c.t || ((s) => s); c.MC = c.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
   vm.runInContext(aiHead + '\n' + llmBlock +
     '\n globalThis.__llm = { callLLM, isRetryableStatus, AI_RETRY_MAX, DEFAULT_MODEL };', c);
   return { api: c.__llm, calls: () => calls };
@@ -133,8 +135,8 @@ t('无状态码的超时 / 网络异常走代理分支；未知错误回到通�
 });
 
 t('前端判定与后台重试状态码集合完全一致', () => {
-  [500, 502, 503, 504, 529].forEach((s) => assert.ok(H.isAiServerError(s), s + ' 应可重试'));
-  [0, 400, 401, 402, 404, 422, 429].forEach((s) => assert.ok(!H.isAiServerError(s), s + ' 不该重试'));
+  [408, 429, 500, 502, 503, 504, 529].forEach((s) => assert.ok(H.isAiServerError(s), s + ' 应可重试'));
+  [0, 400, 401, 402, 404, 422].forEach((s) => assert.ok(!H.isAiServerError(s), s + ' 不该重试'));
   assert.deepStrictEqual(
     [500, 502, 503, 504, 529].filter((s) => H.isAiServerError(s)),
     [500, 502, 503, 504, 529]);
@@ -142,10 +144,10 @@ t('前端判定与后台重试状态码集合完全一致', () => {
 
 console.log('\n[2] 后台重试策略（真实执行 callLLM）');
 
-t('isRetryableStatus 判定与上限：只对 5xx 重试，最多额外 2 次', () => {
+t('isRetryableStatus 判定与上限：408/429/5xx 重试，最多额外 2 次', () => {
   const m = makeLLM([err500]);
-  [500, 502, 503, 504, 529].forEach((s) => assert.strictEqual(m.api.isRetryableStatus(s), true));
-  [0, 400, 401, 402, 404, 422, 429, 200].forEach((s) => assert.strictEqual(m.api.isRetryableStatus(s), false));
+  [408, 429, 500, 502, 503, 504, 529].forEach((s) => assert.strictEqual(m.api.isRetryableStatus(s), true));
+  [0, 400, 401, 402, 404, 422, 200].forEach((s) => assert.strictEqual(m.api.isRetryableStatus(s), false));
   assert.strictEqual(m.api.AI_RETRY_MAX, 2);
   assert.strictEqual(m.api.DEFAULT_MODEL, 'deepseek-flash');
 });

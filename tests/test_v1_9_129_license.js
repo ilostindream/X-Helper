@@ -134,7 +134,7 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
   });
   await t('门控接入点齐全', () => {
     const opt = R('src/options.js'), con = R('src/content.js'), bak = R('src/backup.js');
-    const lens = R('src/follower-lens.js'), art = R('src/article-import.js'), mut = R('src/mutual.js');
+    const lens = R('src/follower-lens.js'), art = R('src/article-import.js'), mut = R('src/mutual-core.js') + R('src/mutual.js');
     ok(opt.includes('ledgerLimit(false)'), '关系手帐截断');
     ok(opt.includes('unfollowRemaining(false, quotaUsed)'), '批量取关日额度');
     ok(opt.includes("lockMsg(t('CSV 导出'))"), 'CSV 导出锁定');

@@ -60,12 +60,7 @@
     if (off2 !== off1) cand = targetUtc - off2 * 60000;
     return cand;
   }
-  function addCalendarDays(ymd, n) {
-    const ms = Date.parse(String(ymd || '') + 'T00:00:00Z');
-    if (!Number.isFinite(ms)) return '';
-    return new Date(ms + n * DAY).toISOString().slice(0, 10);
-  }
-  const api = { isValidTimezone, dayKey, utcOffsetMinutes, dayStartMs, addCalendarDays, DAY };
+  const api = { isValidTimezone, dayKey, utcOffsetMinutes, dayStartMs, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.Timezone = api;

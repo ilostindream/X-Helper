@@ -90,6 +90,7 @@ const J = (o) => JSON.stringify(o);
       };
     }
     vm.createContext(ctx);
+    ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(BK_SEG + '\n;this.API = { bkGql };', ctx);
     return { api: ctx.API, calls, ctx };
   }
@@ -208,6 +209,7 @@ const J = (o) => JSON.stringify(o);
       detectTheme: () => theme,
     };
     vm.createContext(ctx);
+    ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(THEME_SEG + '\n;this.API={injectXamThemeStyle, syncXamTheme};', ctx);
     return { api: ctx.API, styles, root, setTheme: (v) => { theme = v; }, writes: () => writes };
   }
@@ -243,6 +245,7 @@ const J = (o) => JSON.stringify(o);
       '\n;this.API={aiBtnColors,a2eBtnColors};';
     const ctx = { String, Object };
     vm.createContext(ctx);
+    ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(seg, ctx);
     for (const name of ['aiBtnColors', 'a2eBtnColors']) {
       const out = ctx.API[name]('dark');
@@ -290,6 +293,7 @@ const J = (o) => JSON.stringify(o);
       scheduleScan: (d) => scans.push(d),
     };
     vm.createContext(ctx);
+    ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(OBS_SEG + '\n;this.API={isXamOwned, XAM_OWNED_SELECTOR, obsCb: (typeof obsCb !== "undefined" ? obsCb : null)};', ctx);
     // v1.9.111：主观察器改走共享总线，段内不再直接 new MutationObserver；captured 为空时用 obsCb
     return { api: ctx.API, scans, fire: (muts) => (captured || ctx.API.obsCb)(muts) };
@@ -358,6 +362,7 @@ const J = (o) => JSON.stringify(o);
       } } },
     };
     vm.createContext(ctx);
+    ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(REPL_SEG + '\n;this.API={replaceMetaInStorage};', ctx);
     await ctx.API.replaceMetaInStorage({ notes: { a: 1 } });   // 删掉 b
     assert.strictEqual(J(store.notes), J({ a: 1 }), '删除备注必须生效（并集合并会做不到）');
@@ -387,6 +392,7 @@ const J = (o) => JSON.stringify(o);
       },
     };
     vm.createContext(ctx);
+    ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(UPD_SEG + '\n;this.API={updateMeta};', ctx);
     ctx.API.updateMeta({ notes: { a: 1 } }, (next) => { got = next; });
     assert.strictEqual(sent && sent.type, 'xam_meta_replace');

@@ -66,7 +66,7 @@ for (const lang of ['en', 'ja']) {
     ok(lang === 'ja' ? !/(粉丝|检测|接口|限流|账号|列表页|请先)/.test(out) : !/[\u4e00-\u9fff]/.test(out), lang + ' inject 状态无中文残留: ' + s.slice(0, 20) + ' -> ' + out.slice(0, 60));
   }
 }
-ok(read('src/mutual.js').includes('trStatus(d.note)'), 'mutual 接收侧重译 inject note');
+ok(read('src/mutual-core.js') + read('src/mutual.js').includes('trStatus(d.note)'), 'mutual 接收侧重译 inject note');
 ok(read('src/options.js').includes('translateFragments(t(s))'), '设置页落盘状态重译');
 
 // 4) 渲染时翻译（非常量加载时）：互关标记/面板表头/榜单标签/领域名

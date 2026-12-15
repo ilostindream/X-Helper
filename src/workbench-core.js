@@ -47,21 +47,25 @@
   }
   /** 数字缩写：34.2万 / 3.4万 / 12.3k */
   function count(v, lang) {
+    const T = root.XAM && root.XAM.Text;
+    if (T) return T.count(v, lang);
     const raw = num(v); const sign = raw < 0 ? '-' : ''; const n = Math.abs(raw);
     const fmt = (x, unit) => sign + x + unit;
-    if (lang === 'en' || lang === 'ja') {
+    if (lang === 'en') {
       if (n >= 1e9) return fmt((n / 1e9).toFixed(1), 'B');
       if (n >= 999950) return fmt((n / 1e6).toFixed(1), 'M');
       if (n >= 1e4) return fmt((n / 1e3).toFixed(1), 'k');
       return sign + Math.round(n).toLocaleString('en-US');
     }
-    if (n >= 99995000) return fmt((n / 1e8).toFixed(2), '亿');
+    if (n >= 99995000) return fmt((n / 1e8).toFixed(2), lang === 'ja' ? '億' : '亿');
     if (n >= 9995) return fmt((n / 1e4).toFixed(1), '万');
     return sign + Math.round(n).toLocaleString('zh-CN');
   }
 
   /** 流速格式对齐参考：930.1k/h、2.2M/h（中文界面也用 k/M，不用万） */
   function velocityText(v) {
+    const T = root.XAM && root.XAM.Text;
+    if (T) return T.velocity(v);
     const n = Math.max(0, num(v));
     if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M/h';
     if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k/h';
@@ -73,7 +77,11 @@
     const cap = num(limit) || 200;
     if (arr.length <= cap) return arr;
     const t = num(now) || Date.now();
-    const vel = (x) => Math.max(num(x && x.peakVelocity), num(x && x.views) / Math.max(0.1, (t - num(x && x.createdAt)) / 3600000));
+    const vel = (x) => {
+      const ca = num(x && x.createdAt);
+      if (!ca || ca > t + 3600000) return 0; // 时间未知/未来不放大流速
+      return Math.max(num(x && x.peakVelocity), num(x && x.views) / Math.max(0.1, (t - ca) / 3600000));
+    };
     arr.sort((a, b) => vel(b) - vel(a));
     return arr.slice(0, cap);
   }
@@ -91,14 +99,6 @@
     return lang === 'ja' ? d + '日前' : lang === 'en' ? d + 'd ago' : d + ' 天前';
   }
 
-  function dayLabel(ts, lang) {
-    if (!(num(ts) > 0)) return '—';
-    const d = new Date(num(ts)); if (isNaN(d.getTime())) return '—';
-    const mm = d.getMonth() + 1, dd = d.getDate();
-    if (lang === 'en') return mm + '/' + dd;
-    if (lang === 'ja') return mm + '/' + dd;
-    return mm + '.' + String(dd).padStart(2, '0');
-  }
 
   /**
    * 收益聚合：把 earnings-ui 的 storage 结构整理成工作台需要的 model。
@@ -187,15 +187,17 @@
       const ageH = Math.max(0.1, ageMs / 3600000);
       const velocity = Math.max(views / ageH, num(t.peakVelocity)); // 峰值流速冻结：与参考一致，池内不随时间衰减
       if (velocity < minVelocity) return null;
-      const eng = num(t.likes) + num(t.reposts) + num(t.replies) + num(t.bookmarks);
+      const eng = num(t.likes) + num(t.reposts) + num(t.replies);
       const engRate = views > 0 ? eng / views : 0;
       const kw = Array.isArray(profile.keywords) ? profile.keywords : [];
       const text = (clean(t.text) + ' ' + clean(t.translatedText)).toLowerCase();
-      const matched = kw.filter((k) => text.indexOf(String(k).toLowerCase()) >= 0);
+      const ms = profile.weights ? matchScoreFor(t, profile) : null;
+      const matched = ms ? ms.hits : kw.filter((k) => text.indexOf(String(k).toLowerCase()) >= 0);
       return Object.assign({}, t, {
         velocity, engRate, ageH,
-        isHighMatch: matched.length > 0,
+        isHighMatch: ms ? ms.isHigh : matched.length > 0,
         matchedTerms: matched,
+        matchScore: ms ? ms.score : 0,
         score: velocity + engRate * velocity * 0.1 + (matched.length ? velocity * 0.05 : 0)
       });
     }).filter(Boolean);
@@ -257,7 +259,9 @@
     const rows = (Array.isArray(items) ? items : []).filter((t) => t && typeof t === 'object').filter((t) => {
       if (clean(t.authorHandle).replace(/^@/, '').toLowerCase() !== me) return false;
       if (num(t.createdAt) < cutoff) return false;
-      const isLong = clean(t.text).length > 280;
+      const tk = clean(t.kind).toLowerCase();
+      if (tk === 'reply' || tk === 'rt' || t.isReply) return false; // 爆款池按真实 kind 排除回复/转推
+      const isLong = tk === 'article' || tk === 'longform' || clean(t.text).length > 280;
       return kind === 'article' ? isLong : !isLong;
     }).map((t) => {
       const views = num(t.views);
@@ -265,10 +269,14 @@
       const d = new Date(num(t.createdAt));
       return Object.assign({}, t, {
         eng, engRate: views > 0 ? eng / views : 0,
-        hour: d.getHours(), chars: clean(t.text).length,
+        hour: typeof o.hourOf === 'function' ? o.hourOf(num(t.createdAt)) : d.getHours(), chars: clean(t.text).length,
       });
     });
-    rows.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
+    // 互动率排序加 1000 曝光门槛：小曝光帖子 1 个赞就是高互动率，不能霸占爆款池
+    // 浏览量未知(null)不进爆款池：全缺失时给空样本，不按原顺序编公式
+    const known = rows.filter((r) => typeof r.views === 'number' && r.views > 0);
+    const pool = sortBy === 'eng' ? known.filter((r) => num(r.views) >= 1000) : known;
+    pool.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
     // 回复曝光占比：同期本人全部帖（不分短帖/文章）里回复帖浏览占总浏览
     let replyViews = 0, totalViews = 0;
     (Array.isArray(items) ? items : []).filter((t) => t && typeof t === 'object').forEach((t) => {
@@ -280,7 +288,7 @@
     const replyShare = totalViews > 0 ? replyViews / totalViews : null;
 
     // 统计：只在有样本时给事实，不猜平均
-    const top = rows.slice(0, 8);
+    const top = pool.slice(0, 5);
     const hours = top.map((r) => r.hour);
     const avgChars = top.length ? Math.round(top.reduce((s, r) => s + r.chars, 0) / top.length) : null;
     const peaks = {};
@@ -288,8 +296,8 @@
     const peakHour = Object.keys(peaks).sort((a, b) => peaks[b] - peaks[a])[0];
     // 爆款公式底行分析（对齐参考版）：以公式样本 Top5 为准——
     // 纯文字篇数、集中发布的 3 小时时段、平均字数与同期其余帖对比，全部真实计算。
-    const sample = rows.slice(0, 5);
-    const rest = rows.slice(5);
+    const sample = pool.slice(0, 5);
+    const rest = pool.slice(5);
     const hasMedia = (r) => !!(r.hasImage || r.hasVideo || r.thumb || r.img ||
       (Array.isArray(r.media) && r.media.length));
     let winStart = null, winCount = 0;
@@ -307,7 +315,7 @@
     } : null;
     return {
       items: top,
-      total: rows.length,
+      total: pool.length,
       avgChars,
       formulaStats,
       peakHour: peakHour != null ? num(peakHour) : null,
@@ -317,32 +325,6 @@
   }
 
   /** 对标账号归一化：从账号库/关注表整理 */
-  function buildBenchmarks(accounts, postsByHandle, now) {
-    now = num(now) || Date.now();
-    return (Array.isArray(accounts) ? accounts : []).filter((a) => a && typeof a === 'object').map((a) => {
-      const handle = clean(a.handle || a.screen_name || '').replace(/^@/, '');
-      const byHandle = postsByHandle || {};
-      const postKey = Object.keys(byHandle).find((k) => String(k).toLowerCase() === handle.toLowerCase());
-      const posts = postKey && Array.isArray(byHandle[postKey]) ? byHandle[postKey] : [];
-      const sorted = posts.slice().sort((x, y) => num(y.views || y.favorite_count) - num(x.views || x.favorite_count));
-      const top = sorted.slice(0, 5).map((p) => ({
-        id: p.id || p.id_str,
-        text: clean(p.text),
-        views: num(p.views),
-        createdAt: num(p.createdAt),
-        url: p.url || (handle ? 'https://x.com/' + handle + '/status/' + (p.id || p.id_str) : '')
-      }));
-      return {
-        handle,
-        name: clean(a.name || a.displayName || handle),
-        avatar: a.avatar || a.profile_image_url || '',
-        group: clean(a.group || a.track || '自定义'),
-        posts: posts.length,
-        top,
-        peakViews: top.length ? top[0].views : 0
-      };
-    }).filter((b) => b.handle);
-  }
 
   /** 从 xam_data_v1 的 authors 提取候选对标（高发布量账号） */
   function candidatesFromAuthors(authors, myHandle, limit) {
@@ -494,6 +476,74 @@
     }
     return out;
   }
+
+  /* 数据提醒（干净室自写，逻辑对齐参考实现）：同步后快照对比六类事件。
+   * estimate/earned 同发放期、period/share 同本期窗口、today 同日同源、
+   * week 滚动窗变化才比周环比。打开/重绘不触发，只认数据变化。 */
+  function metricSnapshot(m) {
+    m = m || {};
+    const r = (v) => Number.isFinite(Number(v)) && v != null && v !== '' ? Math.round(Number(v)) : null;
+    return {
+      account: String(m.account || '').toLowerCase(), at: num(m.at) || 0,
+      due: m.due || null, estimate: r(m.estimate), earned: r(m.earned),
+      from: m.from || null, total: r(m.total), verified: r(m.verified), extra: r(m.extra),
+      share: Number.isFinite(m.share) ? Math.round(m.share * 100) : null,
+      date: m.date || null, source: m.source || null, today: r(m.today),
+      week: r(m.week), weekEnd: m.weekEnd || null, prior: r(m.prior),
+      rate: Number.isFinite(m.rate) ? m.rate : null,
+      followers: r(m.followers)
+    };
+  }
+  function metricCompare(a, b) {
+    if (!a || !b || !a.account || a.account !== b.account) return [];
+    const ch = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x !== y;
+    const out = [];
+    const add = (kind, before, after, extra) => out.push(Object.assign({ kind, before, after, down: after < before }, extra || {}));
+    if (b.due && a.due === b.due) {
+      const kind = ch(a.estimate, b.estimate) ? 'estimate' : 'earned';
+      if (ch(a[kind], b[kind])) add(kind, a[kind], b[kind]);
+    }
+    const live = a.date && a.date === b.date && a.source === b.source && ch(a.today, b.today);
+    if (b.from && a.from === b.from) {
+      const total = ch(a.total, b.total), ver = ch(a.verified, b.verified);
+      const liveOnly = live && !ver && ch(a.extra, b.extra) &&
+        b.total - a.total === b.extra - a.extra && b.total - a.total === b.today - a.today;
+      if (!liveOnly && (total || ver)) {
+        const key = total ? 'total' : 'verified';
+        add('period', a[key], b[key], { key, blueDelta: total && ver ? b.verified - a.verified : 0 });
+      }
+      if (ch(a.share, b.share)) add('share', a.share, b.share);
+    }
+    if (live) {
+      const step = b.today >= 100000 ? 100000 : b.today >= 10000 ? 10000 : 1000;
+      const th = Math.floor(b.today / step) * step;
+      add('today', a.today, b.today, { milestone: th > a.today ? th : null });
+    }
+    if (ch(a.week, b.week)) {
+      if (a.weekEnd !== b.weekEnd && b.prior > 0 && Number.isFinite(b.rate) && b.rate !== 0) {
+        add('week', b.prior, b.week, { rate: b.rate, down: b.rate < 0 });
+      } else add('week', a.week, b.week);
+    }
+    if (ch(a.followers, b.followers) && b.followers - a.followers >= 10) {
+      add('followers', a.followers, b.followers, { gain: b.followers - a.followers });
+    }
+    return out;
+  }
+  /* 气泡锚定面板侧边：左有位放左、否则右、再否则面板内上下；全钳进视口。 */
+  function metricPlacement(panel, y, w, h, vw, vh) {
+    const gap = 12;
+    const leftRoom = panel.left >= w + gap + 8;
+    const rightRoom = vw - panel.right >= w + gap + 8;
+    let top = y - h / 2, left = panel.left - w - gap, side = 'left';
+    if (!leftRoom) {
+      side = rightRoom ? 'right' : 'inside';
+      left = rightRoom ? panel.right + gap : (panel.left + panel.right - w) / 2;
+      if (!rightRoom) top = y >= h + 96 ? y - h - 38 : y + 88;
+    }
+    const cl = (v, lo, hi) => Math.max(lo, Math.min(Math.round(v), Math.max(lo, hi)));
+    top = cl(top, 55, vh - h - 8);
+    return { left: cl(left, 8, vw - w - 8), top, side, tip: cl(y - top, 14, h - 14) };
+  }
   const INSIGHT_TOPICS = [
     { id: 'followers', label: '涨粉', q: '哪些帖子带来的关注最多？怎么提高转粉率？' },
     { id: 'traffic', label: '流量', q: '哪天曝光最高？流量比上期怎么样？' },
@@ -558,17 +608,6 @@
   }
 
   /** 检测无依据的第一人称亲历断言（素材里没出现过同一句时才算）。 */
-  function hasUnsupportedClaim(text, evidence) {
-    const squash = (v) => String(v || '').toLowerCase().replace(/\s+/g, '');
-    const ev = squash(evidence);
-    const zh = /^(?:最近|上周|昨天|之前|刚刚)?我(?:自己|亲自|曾经|已经|也)?(?:实测|亲测|试过|用过|用了|试了|做过|遇到过|踩过|经历过|复盘了|坚持了|花了)/;
-    const en = /^i(?:'ve| have)? (?:personally |recently |already |just )?(?:tried|used|tested|spent|ran|built|earned|switched|worked)\b/i;
-    return String(text || '').split(/[\n。！；!;]/).some((raw) => {
-      const seg = raw.trim().replace(/^(?:[-*]|\d+[、)])\s*/, '').split(/[，,]/)[0].trim();
-      if (!seg || /[？?]$/.test(seg)) return false;
-      return (zh.test(seg) || en.test(seg)) && !ev.includes(squash(seg));
-    });
-  }
 
   const mdEsc = (v) => String(v == null ? '' : v).replace(/([\\`*_{}[\]()#+\-.!|>])/g, '\\$1');
   /** 单帖转 Markdown：作者/时间/正文/媒体/指标/原帖链接。post 字段兼容热点与对标行。 */
@@ -599,21 +638,6 @@
   }
 
   /** 文章块转 Markdown：blocks=[{type:heading|text|quote|code|list|image|link, text, level, items, url, alt}] */
-  function blocksToMarkdown(blocks) {
-    const out = [];
-    (Array.isArray(blocks) ? blocks : []).forEach((b) => {
-      if (!b) return;
-      const text = String(b.text || '').trim();
-      if (b.type === 'heading' && text) out.push('#'.repeat(Math.min(6, Math.max(1, num(b.level) || 2))) + ' ' + text);
-      else if (b.type === 'quote' && text) out.push(text.split('\n').map((ln) => '> ' + ln).join('\n'));
-      else if (b.type === 'code' && text) out.push('```\n' + text + '\n```');
-      else if (b.type === 'list' && Array.isArray(b.items)) out.push(b.items.map((it, i) => (b.ordered ? (i + 1) + '. ' : '- ') + String(it || '').trim()).filter((x) => x.length > 2).join('\n'));
-      else if (b.type === 'image' && b.url) out.push('![' + mdEsc(b.alt || '') + '](' + clean(b.url) + ')');
-      else if (b.type === 'link' && b.url) out.push('[' + mdEsc(text || b.url) + '](' + clean(b.url) + ')');
-      else if (text) out.push(text);
-    });
-    return out.join('\n\n') + (out.length ? '\n' : '');
-  }
 
   function mdFilename(post) {
     const p = post || {};
@@ -772,6 +796,7 @@
 
   /* 创作台资料库：选题 / 草稿 / 作品三类，统一条目结构，全部本地。 */
   const LIBRARY_KINDS = ['topic', 'draft', 'work'];
+  function cleanLibText(k, text) { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (!T) return String(text || '').slice(0, 8000); return k === 'draft' ? T.sanitizeDraft(text, { maxLen: 8000 }) : T.cleanAiText(text).slice(0, 8000); }
   function normalizeLibrary(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const out = { topic: [], draft: [], work: [], skills: [], profile: { audience: '', tone: '', method: '' }, signals: [], dismissed: [], personas: [], adoptions: [], updatedAt: num(src.updatedAt) };
@@ -779,7 +804,7 @@
       const seen = new Set();
       out[k] = (Array.isArray(src[k]) ? src[k] : []).filter((it) => it && typeof it === 'object').map((it) => ({
         id: String(it.id || '').slice(0, 80), title: clean(it.title).slice(0, 160),
-        text: String(it.text || '').slice(0, 8000), authorHandle: clean(it.authorHandle).replace(/^@/, '').slice(0, 30),
+        text: cleanLibText(k, it.text),
         url: clean(it.url).slice(0, 300), views: num(it.views), at: num(it.at), source: clean(it.source).slice(0, 24), linkedUrl: clean(it.linkedUrl).slice(0, 300), linkedId: clean(it.linkedId).slice(0, 32), voiceHandle: clean(it.voiceHandle).replace(/^@/, '').slice(0, 30), mediaKind: clean(it.mediaKind).slice(0, 16)
       })).filter((it) => {
         const key = it.id || it.url || it.title;
@@ -802,7 +827,7 @@
     const it = item || {};
     const entry = {
       id: String(it.id || (k + '-' + (num(now) || Date.now()))).slice(0, 80),
-      title: truncateText(clean(it.title || it.text), 160), text: graphemes(String(it.text || '')).slice(0, 8000).join(''),
+      title: truncateText(clean(it.title || it.text), 160), text: graphemes(cleanLibText(k, it.text)).slice(0, 8000).join(''),
       authorHandle: clean(it.authorHandle).replace(/^@/, '').slice(0, 30), url: clean(it.url).slice(0, 300),
       views: num(it.views), at: num(now) || Date.now(), source: clean(it.source).slice(0, 24)
     };
@@ -1002,8 +1027,9 @@
   function parseCompareTrial(raw) {
     const s = String(raw || '');
     const m = s.match(/【A】([\s\S]*?)【B】([\s\S]*)/);
-    if (!m) return { a: s.trim(), b: '' };
-    return { a: m[1].trim(), b: m[2].trim() };
+    const _T=(typeof window!=='undefined'?window:globalThis).XAM&&(typeof window!=='undefined'?window:globalThis).XAM.Text; const _c=(x)=>_T&&_T.sanitizeDraft?_T.sanitizeDraft(x):String(x||'').trim();
+    if (!m) return { a: _c(s), b: '' };
+    return { a: _c(m[1]), b: _c(m[2]) };
   }
   function statusIdFromUrl(url) { const m = String(url || '').match(/status\/(\d{5,})/); return m ? m[1] : ''; }
   function linkPublished(lib, kind, id, url) {
@@ -1078,13 +1104,6 @@
     }).filter((r) => r.handle).sort((a, b) => a.waitMs - b.waitMs);
     return { due: rows.filter((r) => r.due), cooling: rows.filter((r) => !r.due), nextWaitMs: rows.filter((r) => !r.due).length ? Math.min.apply(null, rows.filter((r) => !r.due).map((r) => r.waitMs)) : 0 };
   }
-  function analyticsRangePlan(now, days) {
-    const end = new Date(num(now) || Date.now()); end.setHours(0, 0, 0, 0);
-    const span = Math.min(366, Math.max(1, num(days) || 90));
-    const start = new Date(end.getTime() - (span - 1) * DAY);
-    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    return { start: iso(start), end: iso(end), days: span, segments: Math.ceil(span / 366) };
-  }
 
   // 深度排查补齐：路由范围 / IME / 徽章语义 / UI 偏好 / 错误分类（纯逻辑）
   function panelRouteAllowed(pathname) {
@@ -1115,16 +1134,6 @@
       insightTopic: clean(r.insightTopic) || 'followers',
       studioKind: pick(r.studioKind, ['topic','draft','work'], 'topic')
     };
-  }
-  function classifyError(err) {
-    const s = String((err && (err.message || err.code)) || err || '').toLowerCase();
-    if (/abort|timeout|timed out/.test(s)) return 'timeout';
-    if (/429|rate.?limit|too many/.test(s)) return 'rate-limit';
-    if (/401|403|unauthor|forbidden|login|auth/.test(s)) return 'auth';
-    if (/quota|storage|exceeded/.test(s)) return 'quota';
-    if (/network|fetch|offline|failed to fetch/.test(s)) return 'network';
-    if (/parse|json|syntax/.test(s)) return 'parse';
-    return 'unknown';
   }
 
   // 多账号隔离：账号相关键清单（全局共享的设置/许可/AI配置/热点池不在内）。
@@ -1203,30 +1212,135 @@
     }
     return until;
   }
-  // inject 前置过滤：只处理 X API 且可能含推文/用户的端点，静态/遥测直接放过不克隆
-  function injectUrlWorth(url) {
-    const s = String(url || '');
-    if (!/\/i\/api\/(graphql|1\.1|2)\//i.test(s)) return false;
-    if (/\/(log|client_event|jot|metrics|analytics_event|live_pipeline|dm_|notifications\/all|badge_count|settings|mute|block|report|feedback)/i.test(s)) return false;
-    return true;
-  }
 
+  /* 起势热帖探头理由（干净室自写）：整词分词交集 + 权重分，理由真实计算不编造。
+   * 画像语料：本人非回复帖按曝光降序取前 15，名次权重 15→1；词表前 48。
+   * 高匹配：命中 ≥2 词或匹配分 ≥24（权重和×1.4，同语言 +12，封顶 100）。 */
+  const PEEK_STOP = new Set(['这个', '那个', '我们', '你们', '他们', '就是', '不是', '可以', '一个', '没有', '什么', '怎么', '因为', '所以', '但是', '如果', '已经', '还是', '自己', '时候', '真的', '觉得', '知道', '今天', '现在', 'the', 'and', 'for', 'that', 'with', 'this', 'you', 'are', 'http', 'https', 'com', 'www']);
+  function tokenizeWords(text) {
+    const s = clean(text).toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@[\w_]+/g, ' ');
+    const out = [];
+    (s.match(/#[^\s#]+/g) || []).forEach((h) => out.push(h.slice(1)));
+    (s.match(/[a-z][a-z0-9_+-]{1,23}/g) || []).forEach((w) => out.push(w));
+    const runs = s.match(/[\u4e00-\u9fff]+/g) || [];
+    let seg = null;
+    try { if (typeof Intl !== 'undefined' && Intl.Segmenter) seg = new Intl.Segmenter('zh', { granularity: 'word' }); } catch (e) {}
+    runs.forEach((run) => {
+      if (seg) {
+        for (const part of seg.segment(run)) {
+          const w = part.segment;
+          if (part.isWordLike && w.length >= 2 && w.length <= 24) out.push(w);
+        }
+      } else {
+        for (let i = 0; i + 2 <= run.length; i++) out.push(run.slice(i, i + 2));
+      }
+    });
+    return out.filter((w) => w && w.length >= 2 && w.length <= 24 && !PEEK_STOP.has(w));
+  }
+  function peekProfile(myPosts) {
+    const posts = (Array.isArray(myPosts) ? myPosts : [])
+      .filter((p) => p && clean(p.text || p.txt).length >= 8 && clean(p.kind).toLowerCase() !== 'reply' && !p.isReply)
+      .slice().sort((a, b) => num(b.verifiedViews || b.views) - num(a.verifiedViews || a.views)).slice(0, 15);
+    const weights = {};
+    let zh = 0;
+    posts.forEach((p, i) => {
+      const w = 15 - i;
+      const text = clean(p.text || p.txt);
+      if (/[\u4e00-\u9fff]/.test(text)) zh++;
+      new Set(tokenizeWords(text)).forEach((tok) => { weights[tok] = (weights[tok] || 0) + w; });
+    });
+    const keywords = Object.keys(weights).sort((a, b) => weights[b] - weights[a] || b.length - a.length).slice(0, 48);
+    const kept = {};
+    keywords.forEach((k) => { kept[k] = weights[k]; });
+    return { keywords, weights: kept, lang: posts.length && zh * 2 >= posts.length ? 'zh' : 'en', postCount: posts.length };
+  }
+  function matchScoreFor(x, profile) {
+    const prof = profile || {};
+    const weights = prof.weights || {};
+    const text = clean(x && x.text) + ' ' + clean(x && x.translatedText);
+    const toks = new Set(tokenizeWords(text));
+    const hits = Object.keys(weights).filter((k) => toks.has(k.toLowerCase()))
+      .sort((a, b) => weights[b] - weights[a] || b.length - a.length).slice(0, 4);
+    const sum = hits.reduce((a, k) => a + num(weights[k]), 0);
+    const sameLang = (prof.lang === 'zh') === /[\u4e00-\u9fff]/.test(text);
+    const score = Math.min(100, sum * 1.4 + (hits.length && sameLang ? 12 : 0));
+    return { hits, score, isHigh: hits.length >= 2 || score >= 24 };
+  }
+  /** 探头理由：证明词 > 高匹配 > 偏好词（选题/草稿/发布）；无真实命中返回 null（退化热度推荐）。 */
+  function peekReason(x, profile, sources) {
+    const s = sources || {};
+    const text = clean(x && x.text) + ' ' + clean(x && x.translatedText);
+    const toks = new Set(tokenizeWords(text));
+    const hitIn = (list) => (Array.isArray(list) ? list : []).find((w) => w && toks.has(String(w).toLowerCase()));
+    const proof = hitIn(s.proofTerms);
+    if (proof) return { kind: 'proof', term: proof };
+    const m = matchScoreFor(x, profile);
+    if (m.isHigh && m.hits.length) return { kind: 'mine', term: m.hits[0], hits: m.hits, score: m.score };
+    const topic = hitIn(s.topicTerms);
+    if (topic) return { kind: 'topic', term: topic };
+    const draft = hitIn(s.draftTerms);
+    if (draft) return { kind: 'draft', term: draft };
+    if (m.hits.length) return { kind: 'mine-weak', term: m.hits[0], hits: m.hits, score: m.score };
+    return null;
+  }
+  /** 证明词：本人已发布帖曝光高于均值 1.15 倍（90 天内）的分词，真实计算。 */
+  function proofTerms(myPosts, now) {
+    const ts = num(now) || Date.now();
+    const posts = (Array.isArray(myPosts) ? myPosts : []).filter((p) => p && num(p.views) > 0 && ts - num(p.createdAt) <= 90 * DAY);
+    if (posts.length < 3) return [];
+    const avg = posts.reduce((a, p) => a + num(p.views), 0) / posts.length;
+    const set = new Set();
+    posts.filter((p) => num(p.views) >= avg * 1.15).forEach((p) => tokenizeWords(p.text || p.txt).forEach((w) => set.add(w)));
+    return Array.from(set).slice(0, 80);
+  }
+  /** 理由行右侧统计：藏赞比 → 转赞比 → 互动率（不含收藏）。 */
+  function ratioStat(x) {
+    const likes = num(x && x.likes), rts = num(x && x.reposts), marks = num(x && x.bookmarks);
+    const replies = num(x && x.replies), views = num(x && x.views);
+    if (likes >= 5 && marks / likes >= 0.2) return { kind: 'save', pct: Math.round(marks / likes * 100) };
+    if (likes >= 5 && rts / likes >= 0.2) return { kind: 'spread', pct: Math.round(rts / likes * 100) };
+    return { kind: 'engage', pct: views > 0 ? Math.round((likes + rts + replies) / views * 1000) / 10 : 0 };
+  }
+  /** 流速胶囊格式：<1000 整数/h；k/M，<100k 一位小数去尾零，≥100k 取整；三档色。 */
+  function capsuleText(v) {
+    const n = Math.max(0, num(v));
+    const fmt = (x) => x >= 100 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace(/\.0$/, '');
+    const text = n >= 1e6 ? fmt(n / 1e6) + 'M/h' : n >= 1e3 ? fmt(n / 1e3) + 'k/h' : Math.round(n) + '/h';
+    return { text, tier: n >= 10000 ? 'hot' : n >= 1000 ? 'warm' : 'calm' };
+  }
+  /** 换一条三级降级：达标未看 → 任意未看 → 看过但本轮未跳过。items 已打分排序。 */
+  function swapPick(items, state, settings, skippedIds, now) {
+    const st = state || {}, set = settings || {};
+    const base = PEEK_PROFILES[set.aiSpritePeekFreq === 'low' ? 'low' : 'normal'];
+    const seen = new Set((Array.isArray(st.seenIds) ? st.seenIds : []).map(String));
+    const skipped = new Set((Array.isArray(skippedIds) ? skippedIds : []).map(String));
+    const pool = (Array.isArray(items) ? items : []).filter((x) => x && x.id && !skipped.has(String(x.id))
+      && clean(x.kind).toLowerCase() !== 'reply' && clean(x.kind).toLowerCase() !== 'rt' && !x.isReply);
+    const sorted = pool.slice().sort((a, b) => (b.isHighMatch ? 1 : 0) - (a.isHighMatch ? 1 : 0) || num(b.velocity) - num(a.velocity));
+    return sorted.find((x) => !seen.has(String(x.id)) && num(x.views) >= base.minViews && num(x.velocity) >= base.minVelocity)
+      || sorted.find((x) => !seen.has(String(x.id)))
+      || sorted[0] || null;
+  }
+  // 导出分类：UI 接线项由 workbench.js 调用；仅内部/测试项（PEEK_PROFILES、peekDayKey、
+  // readabilityGuide、voiceLook、LIBRARY_KINDS、profileText、skillRules、TZ_ALIASES、
+  // statusIdFromUrl、graphemes、validDateKey）供内部组合与回归测试，不单独接 UI；
   const api = {
-    num, clean, money, count, velocityText, pruneRadar, ago, dayLabel, buildAccount, buildPayoutBars, buildHitPosts,
-    buildEarnings, buildRadar, buildProfile, buildBenchmarks, candidatesFromAuthors,
+    num, clean, money, count, velocityText, pruneRadar, ago, buildAccount, buildPayoutBars, buildHitPosts,
+    buildEarnings, buildRadar, buildProfile, candidatesFromAuthors,
     PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey,
-    POLISH_TEMPLATES, buildPolishPrompt, metricAlerts, INSIGHT_TOPICS, buildInsightPrompt,
-    readabilityGuide, spaceChecklist, hasUnsupportedClaim, postToMarkdown, blocksToMarkdown, mdFilename,
+    tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick,
+    POLISH_TEMPLATES, buildPolishPrompt, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
+    readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
     rangeSummary, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     learningWeek, profileText, WRITING_SKILLS, skillRules, parseSkillText, buildArticlePrompt,
     SHARE_MOODS, shareCopy, ASK_SUGGESTIONS, TZ_ALIASES, matchTimezones,
     parseSkillZipEntries, buildCompareTrialPrompt, parseCompareTrial, statusIdFromUrl, linkPublished,
     saveNamedPersona, resetLearning, pickContrastPair, buildContrastPrompt, mediaContextText,
-    recordAdoption, adoptionStats, benchRotation, analyticsRangePlan,
+    recordAdoption, adoptionStats, benchRotation,
     graphemes, firstGrapheme, truncateText, pctOf, validDateKey,
-    panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs, classifyError,
-    ACCOUNT_SCOPED_KEYS, normHandle, planAccountSwitch, listWindow, netState, trapFocusIndex, safeHttpsUrl, rateGateUntil, injectUrlWorth
+    panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs,
+    ACCOUNT_SCOPED_KEYS, normHandle, planAccountSwitch, listWindow, netState, trapFocusIndex, safeHttpsUrl, rateGateUntil
   };
   root.XAM = root.XAM || {};
   root.XAM.WorkbenchCore = api;

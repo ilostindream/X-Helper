@@ -34,7 +34,7 @@
     }));
   }
 
-  function flashSaved() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function flashSaved() {
     const toastEl = document.getElementById('saveToast');
     if (!toastEl || toastEl.dataset.on) return;
     toastEl.dataset.on = '1';
@@ -173,7 +173,7 @@
     colOrder = (s.rankColOrder && s.rankColOrder.length) ? s.rankColOrder.slice() : ['rank', 'icon', 'user', 'preview', 'views', 'vel'];
     const ul = $('#qColList');
     ul.textContent = '';
-    colOrder.forEach((k) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    colOrder.forEach((k) => {
       const li = document.createElement('li');
       li.className = 'col-item';
       li.dataset.col = k;
@@ -310,7 +310,7 @@
     renderCfRules(cf.customRules || []);
   }
 
-  function renderCfRules(rules) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function renderCfRules(rules) {
     const ul = $('#qCfRules');
     ul.textContent = '';
     if (!rules.length) {
@@ -320,7 +320,7 @@
       ul.appendChild(li);
       return;
     }
-    rules.forEach((r, i) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+    rules.forEach((r, i) => {
       const li = document.createElement('li');
       const sp = document.createElement('span');
       sp.textContent = (r.type || 'keyword') + '/' + (r.field || 'content') + '/' +
@@ -384,6 +384,14 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.241',
+    '· 深度排查多轮：升级不删数据、zip打包修复、后台保活与移动适配',
+    '· 权限最小化：AI与网站域名改按需授权，必需权限只剩4条',
+    '· 图标与界面对齐：27个小图标、巡检探头、审查已回复区',
+    '· 起势热帖探头：匹配理由与转赞比真实计算，换一条三级降级',
+    '· 今日实时黑卡与数据提醒气泡锚定数据行，计数口径再修正',
+    '· DOM容错与性能：浏览量未知不污染、增量刷盘、扫描脏集调度',
+    '· AI净化全入口：思考链与risk元数据不再漏进草稿，流速卡跟进',
     'v1.9.240',
     '· 创作台上线：选题库/草稿箱/已发布、写作技能、写文章与对比试写',
     '· 多账号隔离：切号数据整批换仓不再串号，备份导入白名单更安全',
@@ -1147,7 +1155,7 @@
 
   /* CHANGELOG-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
   // 完整历史保留在 CHANGELOG.md；弹窗只展开最近 N 版，避免几百行滚动
-  function recentChangelog(text, n) { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function recentChangelog(text, n) {
     const lines = String(text || '').split('\n');
     const out = [];
     let sections = 0;
@@ -1262,9 +1270,9 @@
 
   /* ---------- 已识别计数（meta.rel 权威源，authors 兜底） ---------- */
 
-  function renderStats() { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+  function renderStats() {
     try {
-      chrome.storage.local.get(['xam_meta_v1', 'xam_rel_v1', DATA_KEY], (res) => { try { if (typeof t !== 'function') t = function (s) { try { var f = (typeof window !== 'undefined' && window.XAM && window.XAM.t) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; } catch (e) {}
+      chrome.storage.local.get(['xam_meta_v1', 'xam_rel_v1', DATA_KEY], (res) => {
         const d = res && res[DATA_KEY];
         const relMap = Object.assign(
           {},

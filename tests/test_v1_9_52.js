@@ -122,8 +122,8 @@ t('版本号与四份文档同步（动态读 manifest）', () => {
 });
 
 t('manifest 注册第三段独立内容脚本与 Shadow 样式资源（v1.9.56 起再增第四段翻译）', () => {
-  assert.strictEqual(manifest.content_scripts.length, 4);
-  const cs = manifest.content_scripts[2];
+  assert.strictEqual(manifest.content_scripts.length, 5);
+  const cs = manifest.content_scripts.find((c) => (c.js || []).indexOf('src/x-rank.js') >= 0);
   assert.strictEqual(cs.run_at, 'document_idle');
   assert.strictEqual(cs.world, 'ISOLATED');
   assert.ok(cs.js.indexOf('src/x-rank-parse.js') >= 0);
@@ -135,11 +135,12 @@ t('manifest 注册第三段独立内容脚本与 Shadow 样式资源（v1.9.56 �
     'x-rank.css 未暴露给页面');
 });
 
-t('只新增两个公开只读域名，且不改动原有 AI / 媒体权限', () => {
+t('公开只读与媒体域名为必需权限，AI 域名为可选权限', () => {
   const h = manifest.host_permissions || [];
   ['https://raw.githubusercontent.com/*', 'https://xbangdan.com/*',
-    'https://api.deepseek.com/*', 'https://pbs.twimg.com/*']
+    'https://pbs.twimg.com/*']
     .forEach((p) => assert.ok(h.indexOf(p) >= 0, '缺 ' + p));
+  assert.ok((manifest.optional_host_permissions || []).indexOf('https://api.deepseek.com/*') >= 0, 'AI 域名应为可选');
   assert.ok((manifest.optional_host_permissions || []).indexOf('https://*/*') >= 0);
 });
 

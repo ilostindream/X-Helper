@@ -66,6 +66,7 @@ const ctx = {
   detectTheme: () => theme
 };
 vm.createContext(ctx);
+ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
 vm.runInContext(coreBlock + '\n' + ensureBlock + '\n' + badgeBlock + `
   globalThis.__api = {
     get state() { return state; },
@@ -281,7 +282,7 @@ t('设置页预览与 options.css 同步新图标与双色', () => {
 t('源码保留幂等签名、转义函数与主题复用', () => {
   assert.ok(content.includes('const sig = html +'), '签名必须包含 html，否则配色变化不刷新');
   assert.ok(content.includes('if (el.dataset.sig !== sig || el.textContent !== flat)'), '缺幂等 + 自愈双条件守卫');
-  assert.ok(content.includes('function escBadge('), '缺转义函数');
+  assert.ok(content.includes('const escBadge ='), '缺转义函数');
   assert.ok(content.includes("typeof detectTheme === 'function'"), '未复用现成主题判定');
 });
 

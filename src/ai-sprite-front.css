@@ -41,7 +41,7 @@
 .xf-avatar.dam i{color:#cbd5e1}
 .xf-avatar.roland{background:linear-gradient(135deg,#64748b,#1e293b)}
 .xf-avatar.roland i{color:#f1f5f9}
-.xf-persona-add{color:var(--mute);border-style:dashed}
+.xf-persona-add{color:var(--xf-muted);border-style:dashed}
 .xf-persona-add:hover{color:var(--xf-blue)}
 .xf-close{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:var(--xf-soft);color:var(--xf-muted);font-size:18px;line-height:1;cursor:pointer}
 .xf-close:hover{color:var(--xf-fg)}
@@ -262,6 +262,10 @@ html[data-xam-theme="dark"]{
 @media (prefers-reduced-motion:reduce){.xf-bench-ref.spinning{animation:none}}
 
 /* xam-reduced-global */
-@media (prefers-reduced-motion:reduce){[class*="xam-"],[class*="rg-"],[class*="xf-"],[class*="xwb-"],[class*="xexp-"],[class*="as-"],[class*="xam-"] *,[class*="rg-"] *,[class*="xf-"] *,[class*="xwb-"] *,[class*="xexp-"] *,[class*="as-"] *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media (prefers-reduced-motion:reduce){.xf-root *,.xf-root{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}}
 
-:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+.xf-root :focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+.xf-task-ic svg{width:14px;height:14px;display:block}
+.xf-bell-ic{display:inline-flex;vertical-align:-2.5px}
+.xf-bell-ic svg{width:14px;height:14px;display:block}
+.xf-bench-ref svg{width:14px;height:14px;display:block;margin:auto}
