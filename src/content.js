@@ -1865,7 +1865,7 @@
     }, true);
   }
 
-  // 浏览量补显（时间线/主页/详情页）：官方操作栏位置（点赞后、书签前）图标+数字。
+  // 浏览量补显（时间线/主页/详情页）：操作栏内解释帖子（Grok）图标左侧图标+数字，无解释图标时书签前。
   // 官方 analytics 入口已存在时不重复挂；数据只用已截获的 views，零额外请求。
   const VIEWS_ICON = '<svg viewBox="0 0 24 24" width="18.75" height="18.75" fill="currentColor" aria-hidden="true"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"/></svg>';
   function fmtViewsOfficial(n) {
@@ -1914,10 +1914,18 @@
       el.onmouseenter = () => { el.style.color = '#1d9bf0'; el.style.background = 'rgba(29,155,240,.1)'; };
       el.onmouseleave = () => { el.style.color = dark ? '#71767b' : '#536471'; el.style.background = 'transparent'; };
     }
-    // 官方位置：书签按钮之前（点赞/浏览/书签/分享顺序）；无书签则操作栏末尾
-    const bm = group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
+    // 位置：解释帖子（Grok）图标左侧（与它左右互换、紧贴其左）；无解释图标则书签按钮之前；
+    // 都没有则操作栏末尾。解释图标在操作栏里时优先锚它，避免浏览量被 append 到它右边。
     let anchor = null;
-    if (bm) { anchor = bm; while (anchor.parentElement && anchor.parentElement !== group) anchor = anchor.parentElement; }
+    const cands = group.querySelectorAll('button, a, [role="button"]');
+    for (let i = 0; i < cands.length && !anchor; i++) {
+      const c = cands[i];
+      if (c === el || c.classList.contains('xam-views')) continue;
+      const label = (c.getAttribute('aria-label') || '') + ' ' + (c.getAttribute('title') || '') + ' ' + (c.getAttribute('data-testid') || '');
+      if (/grok|explain|解释|説明|解説/i.test(label)) anchor = c;
+    }
+    if (!anchor) anchor = group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
+    if (anchor) { while (anchor.parentElement && anchor.parentElement !== group) anchor = anchor.parentElement; }
     if (anchor && anchor.parentElement === group) {
       if (el.parentElement !== group || el.nextElementSibling !== anchor) group.insertBefore(el, anchor);
     } else if (el.parentElement !== group) group.appendChild(el);

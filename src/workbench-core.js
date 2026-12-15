@@ -282,11 +282,9 @@
     const known = rows.filter((r) => typeof r.views === 'number' && r.views > 0);
     const pool = sortBy === 'eng' ? known.filter((r) => num(r.views) >= 1000) : known;
     pool.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
-    // 回复曝光占比：分子=窗口内本人回复帖曝光，分母=同期本人全部帖曝光
-    // （短帖+文章+回复，不含转推；窗口随近7/30天切换，cutoff=now-days）。
-    // 显示阈值 >=15% 为本项目既定口径，无法核实原版阈值，诚实保留不冒充对齐。
-    // 同 id 去重（归档与实时池合并时同一帖可能出现两次，重复计会扭曲占比）；
-    // 窗口上界与爆款池一致（未来帖不计）；kind 归一小写；负浏览按 0。
+    // 回复曝光占比（对齐原版 replyShare）：窗口 createdAt >= now-days*DAY，
+    // 分子=kind 回复帖曝光，分母=同期全部帖曝光（不按短帖/文章筛选；转推非本人原创不计）；
+    // 显示阈值 >=15%（原版同值）。同 id 去重防归档/实时池重复计；负浏览按 0。
     let replyViews = 0, totalViews = 0;
     const seenIds = new Set();
     (Array.isArray(items) ? items : []).filter((t) => t && typeof t === 'object').forEach((t) => {
@@ -913,10 +911,10 @@
       rows.join('\n').replace(/<<<[^>]*>>>/g, '') + '\n<<<END_POSTS>>>';
   }
 
-  /** 趋势解读加载动效最短展示 3 秒（对齐原版）：结果/失败秒回（缓存、快接口、
-   *  未配置引擎同步失败）也不许一闪而过，须等满 3 秒才落结果；慢于 3 秒不额外等。
+  /** 趋势解读加载动效最短展示 5 秒（用户指定下限）：结果/失败秒回（缓存、快接口、
+   *  未配置引擎同步失败）也不许一闪而过，须等满 5 秒才落结果；慢于 5 秒不额外等。
    *  返回还需等待的毫秒数；时间戳非法按未等待处理（等满全程）。 */
-  const TREND_MIN_LOADING_MS = 3000;
+  const TREND_MIN_LOADING_MS = 5000;
   function trendLoadingWaitMs(startedAt, now) {
     const start = num(startedAt), at = num(now);
     if (!start || !at || at < start) return TREND_MIN_LOADING_MS;
@@ -1630,6 +1628,19 @@
     }
     return now + HOT_RETRY_MS;
   }
+  // 最小化摘要卡 14 段进度：距发放天数 -> 已走段数（原版 elapsed=14-daysToNext 钳制 0..14）
+  function miniSegElapsed(daysToNext) {
+    if (daysToNext == null || daysToNext === '') return null;
+    const d = Number(daysToNext);
+    if (!Number.isFinite(d) || d < 0) return null;
+    return Math.min(14, Math.max(0, 14 - Math.round(d)));
+  }
+  // 悬浮面板位置钳制：四边留 margin（原版 8px），面板比视口大时贴左上 margin
+  function clampPanelPos(x, y, w, h, vw, vh, margin) {
+    const m = Number.isFinite(num(margin)) && margin != null ? num(margin) : 8;
+    const cl = (v, size, view) => Math.max(m, Math.min(Math.max(m, view - size - m), num(v)));
+    return { x: cl(x, Math.max(0, num(w)), Math.max(0, num(vw))), y: cl(y, Math.max(0, num(h)), Math.max(0, num(vh))) };
+  }
   function normalizeUiPrefs(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const pick = (v, list, def) => list.indexOf(v) >= 0 ? v : def;
@@ -1890,7 +1901,7 @@
     saveNamedPersona, resetLearning, pickContrastPair, buildContrastPrompt, mediaContextText,
     recordAdoption, adoptionStats, benchRotation,
     graphemes, firstGrapheme, truncateText, pctOf, validDateKey,
-    panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs,
+    panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs, miniSegElapsed, clampPanelPos,
     dataPageState, eligibilityBars, ELIGIBILITY_THRESHOLDS, hotSyncState, HOT_AUTO_INTERVAL_MS, HOT_AUTO_CHECK_MS, HOT_SYNC_TIMEOUT_MS, HOT_RETRY_MS, hotAutoDue, hotRetryAt,
     ACCOUNT_SCOPED_KEYS, normHandle, planAccountSwitch, listWindow, netState, trapFocusIndex, safeHttpsUrl, rateGateUntil
   };

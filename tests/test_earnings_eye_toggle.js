@@ -9,7 +9,7 @@ ok(wb.includes('aria-pressed=')&&wb.includes("t(earnHidden() ? '显示收益' : 
 ok(wb.includes("const moneyText = (v) => earnHidden() ? '****' : C.money(v)"),'金额遮罩****');
 ok(wb.includes('moneyText(e.total)')&&wb.includes('C.money(amt, 0)')&&wb.includes('C.money(cyc.soFar, 0)'),'覆盖累计收益/分期柱金额/已赚图例');
 ok(wb.includes("earnHidden()) return '****'"),'悬浮明细金额同步遮罩');
-ok(wb.includes("a === 'earn-eye'")&&wb.includes('earningsHidden: !earnHidden()')&&wb.includes('saveSettings(); render();'),'点击切换并持久化');
+ok(wb.includes("a === 'earn-eye'")&&wb.includes('const nv = !earnHidden()')&&wb.includes('saveSettings({ earningsHidden: nv }); render();'),'点击切换并持久化');
 ok(css.includes('.xwb-eye{')&&css.includes('color:var(--mute)')&&css.includes('.xwb-eye:hover{color:var(--fg)'),'眼睛深色适配（变量色）');
 for(const s of ['显示收益','隐藏收益']) ok(i18n.split('"'+s+'"').length>=3,'三语词条 '+s);
 console.log(pass+' passed, '+fail+' failed');process.exit(fail?1:0);

@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('FAIL', name); } };
 
 t('巡检桥每次发送前重新arm', rr.includes("window.postMessage({ source: RV_REQ, type: 'arm', nonce: RV_NONCE }") && !rr.includes('rvArmed'));
-t('inject arm每次更新nonce', inj.includes('if (typeof d.nonce') && inj.includes('rvNonce = d.nonce; // 每次 arm 更新'));
+t('inject arm首个nonce胜出', inj.includes('if (!rvNonce && typeof d.nonce'));
 t('巡检读失败不重置状态', rr.includes('if (lastErr || !r) { resolve(false); return; }'));
 t('扫描守卫首个await前置位', rr.indexOf('scanning = true; // 首个 await 前') < rr.indexOf('await scanInner'));
 t('回复框快通道rAF挂载', ct.includes('scheduleComposerDecorate') && ct.includes('composerHit'));

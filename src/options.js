@@ -3244,7 +3244,7 @@
             : t('尚未确认 Analytics 的 Verified 筛选状态。请勾选 Verified 后刷新，认证曝光与收益预估才会启用。'))+'</span></div>';
       }
       // v1.9.164：距下次发放内容奖励 + 14 格周期进度（优先使用官方下次发放日）
-      const todayKey=new Date(Date.now()).toISOString().slice(0,10);
+      const todayKey=(window.XAM&&window.XAM.Timezone&&window.XAM.Timezone.isValidTimezone(zone))?window.XAM.Timezone.dayKey(Date.now(),zone):new Date(Date.now()).toISOString().slice(0,10);
       const daysToPay=ee.hasWindow?Math.max(0,Math.ceil((Date.parse(ee.payDate+'T00:00:00Z')-Date.parse(todayKey+'T00:00:00Z'))/86400000)):(cv?cv.remainingDays:null);
       if(daysToPay!=null){
         const cp=DC.cycleSegments(daysToPay,14);

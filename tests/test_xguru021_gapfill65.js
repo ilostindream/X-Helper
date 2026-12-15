@@ -3,18 +3,18 @@ const C = require('../src/workbench-core.js');
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-// 最短展示下限 = 3 秒（对齐原版）
-ok(C.TREND_MIN_LOADING_MS === 3000, 'trend min loading 3000ms');
+// 最短展示下限 = 5 秒（用户指定）
+ok(C.TREND_MIN_LOADING_MS === 5000, 'trend min loading 5000ms');
 // 秒回（缓存/快接口）：等满剩余
-ok(C.trendLoadingWaitMs(10000, 10000) === 3000, 'instant return waits full 3s');
-ok(C.trendLoadingWaitMs(10000, 10500) === 2500, '0.5s return waits 2.5s more');
-ok(C.trendLoadingWaitMs(10000, 12999) === 1, 'just under 3s waits remainder');
-// 恰好/慢于 3 秒：不额外等
-ok(C.trendLoadingWaitMs(10000, 13000) === 0, 'exactly 3s no extra wait');
+ok(C.trendLoadingWaitMs(10000, 10000) === 5000, 'instant return waits full 5s');
+ok(C.trendLoadingWaitMs(10000, 10500) === 4500, '0.5s return waits 4.5s more');
+ok(C.trendLoadingWaitMs(10000, 14999) === 1, 'just under 5s waits remainder');
+// 恰好/慢于 5 秒：不额外等
+ok(C.trendLoadingWaitMs(10000, 15000) === 0, 'exactly 5s no extra wait');
 ok(C.trendLoadingWaitMs(10000, 45000) === 0, 'slow return no extra wait');
 // 时间戳非法/时钟回拨：按未等待处理，等满全程不闪退
-ok(C.trendLoadingWaitMs(0, 10000) === 3000, 'missing start waits full');
-ok(C.trendLoadingWaitMs(10000, 9000) === 3000, 'clock skew waits full');
+ok(C.trendLoadingWaitMs(0, 10000) === 5000, 'missing start waits full');
+ok(C.trendLoadingWaitMs(10000, 9000) === 5000, 'clock skew waits full');
 
 // 接线：计时从动效上屏起，三条落点（成功/失败回调、45s超时、未启动同步失败）
 // 全部经 finishTrend 压住，trendBusy 只在等满后的 done 里清

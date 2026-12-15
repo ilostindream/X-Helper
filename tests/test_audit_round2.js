@@ -33,8 +33,8 @@ const r30 = C.buildHitPosts(items, 'me', now, { days: 30 });
 ok(r7.replyViews === 100 && r7.totalViews === 200 && r7.replyShare === 0.5 && r7.replyDays === 7, '2 近7分子分母');
 ok(r30.replyViews === 400 && r30.totalViews === 600 && r30.replyDays === 30, '2 近30窗口随切换');
 ok(wb.includes('r.replyShare >= 0.15') && wb.includes('data-days="'), '2 阈值>=15%保留');
-ok(wbCss.includes('.xwb-card .xwb-hitreply{margin-top:8px;padding:9px 10px'), '2 纯文字灰盒');
-ok(read('src/workbench-core.js').includes('无法核实原版阈值'), '2 阈值诚实说明');
+ok(wbCss.includes('.xwb-card .xwb-hitreply{margin-top:6px;padding:6px 8px'), '2 纯文字灰盒');
+ok(read('src/workbench-core.js').includes('显示阈值 >=15%（原版同值）'), '2 阈值原版同值');
 
 // 3 总曝光/蓝V悬浮双列 + 当日排行
 ok(wb.includes('xwb-tip-cmp2') && wb.includes("t('蓝V曝光')") && wb.includes("t('总曝光')"), '3 曲线悬浮双列');
@@ -88,7 +88,7 @@ ok(ctx.EN['上升'] === ' up', '上升冲突修复为后缀 up');
 ok(ctx.EN['+ 对标'] && ctx.JA['+ 对标'] && ctx.EN['未知指令'] && ctx.JA['未知指令'], '新键三语');
 
 // AI 引擎未开通禁用
-ok(wb.includes("const locked = v !== 'custom'") && wb.includes('disabled aria-disabled="true"'), '引擎禁用态');
+ok(wb.includes("const locked = v !== 'custom'") && wb.includes('aria-disabled="true"') && !wb.includes('disabled aria-disabled'), '引擎禁用态悬浮可达');
 ok(wbCss.includes('.xwb-set-engine.is-locked'), '引擎禁用样式');
 ok(wb.includes("if (v !== 'custom') { showFlash(t('暂未开通')); return; }"), '引擎禁用守卫');
 
@@ -133,6 +133,6 @@ ok(C.metricPlacement({ left: 1000, right: 1340 }, 300, 258, 90, 1400, 900).side 
 ok(wb.includes('is-tick-up') && wb.includes('prevLiveTotal'), '今日实时动效接线');
 ok(wbCss.includes('@keyframes xwb-live-tick-up') && wbCss.includes('prefers-reduced-motion'), '今日实时动效样式+减动效');
 
-ok(read('src/reply-review.js').includes('xam-rv-peek-badge') && read('src/reply-review.css').includes('.xam-rv-peek-who img'), '巡检探头徽标+头像');
+ok(read('src/reply-review.js').includes('xam-rv-peek-why') && read('src/reply-review.css').includes('.xam-rv-peek-sub>span'), '巡检探头标题+纯文本 handles');
 console.log('audit-round2: ' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

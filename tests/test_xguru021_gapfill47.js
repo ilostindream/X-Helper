@@ -4,9 +4,9 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const wb=fs.readFileSync(path.join(__dirname,'..','src','workbench.js'),'utf8');
 const inj=fs.readFileSync(path.join(__dirname,'..','src','inject.js'),'utf8');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
-// 桥：每次发送前重新 arm，inject 每次更新 nonce
+// 桥：每次发送前重新 arm 同一 nonce，inject 首 arm 胜出
 ok(wb.includes("hotArmed = true;\n      window.postMessage({ source: HOT_REQ, type: 'arm'"),'re-arm every hot send');
-ok(!inj.includes("if (!hotNonce && typeof d.nonce"),'inject arm always updates nonce');
+ok(inj.includes("if (!hotNonce && typeof d.nonce"),'inject arm first nonce wins');
 // 模板捕获 fetch+XHR 共用、去游标
 ok(inj.includes('function captureHotTpl('),'shared capture helper');
 ok((inj.match(/captureHotTpl\(/g)||[]).length>=4,'fetch+request+xhr capture sites');

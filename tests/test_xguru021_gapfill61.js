@@ -19,7 +19,7 @@ for (const k of ['预估区间', '预计整期蓝V曝光', '近 N 期参考单�
   ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, '三语 ' + k);
 }
 ok(css.includes('.xwb-est-amt{font-size:21px;font-weight:800'), '金额字号');
-ok(css.includes('.xwb-est-coin{position:absolute;right:-2px;bottom:-2px;width:17px'), '金币定位');
+ok(css.includes('.xwb-est-coin,.xwb-tip-layer .xwb-est-chart{position:absolute;right:-2px;bottom:-2px;width:17px'), '金币定位');
 ok(css.includes('.xwb-calc-t small{display:block'), '步行小字算式');
 ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'), '贴纸压角');
 ok(css.includes('box-sizing:border-box;width:max-content;height:42px'), '贴纸尺寸盒模型');

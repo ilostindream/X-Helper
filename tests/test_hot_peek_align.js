@@ -36,11 +36,12 @@ for (const s of ['scheduleHotPeek', 'maybeHotPeek', 'showHotPeek', 'hotPeekNext'
   'xwb-hotpeek-media', 'xwb-hotpeek-play', 'xwb-hotpeek-dur', 'data-peek="quote"', 'data-peek="expand"',
   "setToggle('aiSpriteQuotes', '小精灵自动弹出', '发现高匹配热点时主动探头递稿')",
   'xam_hot_peek_v1', 'xam_ai_sprite_state_v1']) assert(js.includes(s), 'workbench wires ' + s);
-assert(/\.xwb-hotpeek-wrap\{position:fixed;top:104px;left:50%;transform:translateX\(-36%\)/.test(css), 'card top center-right');
-assert(/\.xwb-hotpeek-sprite\{position:absolute;top:-42px;right:52px/.test(css), 'sprite peeks above card');
+assert(css.includes('.xwb-hotpeek-wrap{position:fixed;z-index:2147483646;transition:top .2s'), 'card anchored placement');
+assert(js.includes('positionHotPeek') && js.includes('peekPlacement'), 'peek placement formula');
+assert(/\.xwb-hotpeek-sprite\{position:absolute;top:-44px;right:40px;width:66px;height:60px/.test(css), 'sprite peeks above card');
 assert(css.includes('.xwb-hotpeek-sub{display:flex;justify-content:space-between') && css.includes('background:#e8f5fe'), 'heat pill blue bar');
 assert(css.includes('.xwb-hotpeek-media img{display:block;width:100%;aspect-ratio:16/9'), 'media 16/9 thumb');
-assert(css.includes('.xwb-hotpeek{position:relative;width:460px'), 'card 460 wide');
+assert(css.includes('.xwb-hotpeek{position:relative;width:328px;max-width:calc(100vw - 24px)'), 'card 328 wide');
 const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
 for (const k of ['起势热帖', '热度推荐', '平均每小时', '换一条', '引用写一条', '借势写一条', '小精灵自动弹出',
   '发现高匹配热点时主动探头递稿', '减少出现频率', '关闭自动弹出'])

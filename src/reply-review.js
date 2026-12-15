@@ -745,30 +745,77 @@
     }));
   }
 
+  let peekPosTimer = null;
+  function stopPeekPos() { if (peekPosTimer) { clearInterval(peekPosTimer); peekPosTimer = null; } }
+  /* 探头坐标对齐参考：贴工作台面板左/右侧 14px、top=面板顶+88（钳制见 core.peekPlacement）；
+   * 面板拖动/窗口变化时跟随重算，top 过渡 .2s（positioned 类），两侧放不下右下 16/16。 */
+  function positionPeek(host) {
+    const wrap = host && host.querySelector ? host.querySelector('.xam-rv-peek-wrap') : null;
+    if (!wrap) { stopPeekPos(); return; }
+    const panelRoot = document.getElementById ? document.getElementById('xam-workbench-root') : null;
+    const card = panelRoot && !panelRoot.hidden && !panelRoot.classList.contains('xwb-collapsed')
+      ? panelRoot.querySelector('.xwb-card') : null;
+    const rect = card && !card.hidden ? card.getBoundingClientRect() : null;
+    const panel = rect && rect.width >= 40 && rect.height >= 40 ? rect : null;
+    const pos = R.peekPlacement(panel, wrap.offsetHeight || 280, window.innerWidth, window.innerHeight);
+    if (pos.right != null) {
+      wrap.style.left = 'auto'; wrap.style.top = 'auto';
+      wrap.style.right = pos.right + 'px'; wrap.style.bottom = pos.bottom + 'px';
+    } else {
+      wrap.style.left = pos.left + 'px'; wrap.style.top = pos.top + 'px';
+      wrap.style.right = 'auto'; wrap.style.bottom = 'auto';
+    }
+  }
+  function peekMuteMenuHtml() {
+    const isLow = settings.replyReviewFreq === 'low';
+    return '<span class="cp-mute-wrap"><button type="button" class="cp-mute cp-mute-bell' + (muteMenuOpen ? ' open' : '') + '" data-rv="peek-mute-toggle" aria-haspopup="menu" aria-expanded="' + (muteMenuOpen ? 'true' : 'false') + '">' + muteIconHtml() + '<span>' + t('今日免打扰') + '</span><span class="cp-mute-chev" aria-hidden="true">▾</span></button>' +
+      (muteMenuOpen ? '<span class="cp-mute-menu" role="menu">' +
+      '<button type="button" class="cp-mm-item" role="menuitem" data-rv="peek-snooze" data-v="today"><b>' + t('今日暂不巡检') + '</b><span>' + t('今天不再自动弹出，明天恢复') + '</span></button>' +
+      '<button type="button" class="cp-mm-item" role="menuitem" data-rv="peek-snooze" data-v="2h"><b>' + t('2 小时后再查') + '</b><span>' + t('先专注其他事，2 小时后再提醒') + '</span></button>' +
+      '<button type="button" class="cp-mm-item" role="menuitem" data-rv="peek-freq" data-v="' + (isLow ? 'normal' : 'low') + '"><b>' + t(isLow ? '恢复正常频率' : '减少巡检频率') + '</b><span>' + t(isLow ? '恢复后按设置频率提醒' : '低打扰：每日最多提醒 1 批') + '</span></button>' +
+      '<span class="cp-mm-sep" aria-hidden="true"></span>' +
+      '<button type="button" class="cp-mm-item is-off" role="menuitem" data-rv="peek-auto-off"><b>' + t('关闭自动巡检') + '</b><span>' + t('仍可点工作台图标随时手动巡检') + '</span></button></span>' : '') + '</span>';
+  }
   function showPeek(opts) {
     const host = ensureRoot();
     const o = opts || {};
     const items = currentItems || [];
-    if (!items.length) { host.innerHTML = ''; return; }
-    const handles = items.slice(0, 3).map((c) => {
-      const av = String(c.authorAvatar || c.avatar || '');
-      const img = /^https:\/\//.test(av) ? '<img src="' + esc(av) + '" alt="" loading="lazy">' : '<i>' + esc(String(c.authorHandle || c.author || '?').slice(0, 1).toUpperCase()) + '</i>';
-      return '<span class="xam-rv-peek-who">' + img + '@' + esc(c.authorHandle || c.author) + '</span>';
-    }).join('');
+    if (!items.length) { stopPeekPos(); host.innerHTML = ''; return; }
+    const handles = items.slice(0, 3).map((c) => '@' + esc(c.authorHandle || c.author)).join(' · ');
     host.innerHTML = '<div class="xam-rv-peek-wrap"><span class="xam-rv-peek-sprite" aria-hidden="true">' + peekSpriteHtml() + '</span>' +
       '<div class="xam-rv-peek" role="dialog" aria-label="' + t('评论巡检提醒') + '">' +
-      '<div class="xam-rv-peek-hd"><span class="xam-rv-peek-badge" aria-hidden="true">' + items.length + '</span><b>' +
+      '<div class="xam-rv-peek-hd"><span class="xam-rv-peek-why">' +
       (o.error ? t('巡检到未回复评论，草稿未完成') : t('巡检到 ') + items.length + t(' 条未回复评论，已批量草拟好回复')) +
-      '</b><button type="button" class="xam-rv-x" data-rv="close-peek" aria-label="' + t('关闭') + '">✕</button></div>' +
-      '<div class="xam-rv-peek-sub">' + handles + (items.length > 3 ? ' …' : '') + '</div>' +
+      '</span><button type="button" class="xam-rv-x" data-rv="close-peek" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div>' +
+      '<div class="xam-rv-peek-sub"><span>' + handles + (items.length > 3 ? ' …' : '') + '</span>' +
+      (filteredBlacklistCount > 0 ? '<em>' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</em>' : '') + '</div>' +
       (o.error ? '<div class="xam-rv-error">' + esc(o.error) + '</div>' : '') +
-      '<div class="xam-rv-peek-foot"><button type="button" class="xam-rv-mute" data-rv="mute">' + muteIconHtml() + t('今日免打扰') + '</button>' +
+      '<div class="xam-rv-peek-foot">' + peekMuteMenuHtml() +
       '<button type="button" class="xam-rv-primary" data-rv="open">' + t('审查并批量回复') + ' <span aria-hidden="true">→</span></button></div></div></div>';
+    positionPeek(host);
+    const wrap = host.querySelector ? host.querySelector('.xam-rv-peek-wrap') : null;
+    if (wrap && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => wrap.classList.add('positioned'));
+    stopPeekPos();
+    peekPosTimer = setInterval(() => positionPeek(host), 250);
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => {
       const act = b.getAttribute('data-rv');
-      if (act === 'close-peek') host.innerHTML = '';
-      else if (act === 'mute') { state.mutedUntil = nextMidnight(Date.now()); saveState({ mutedAuthoritative: true }); host.innerHTML = ''; }
-      else if (act === 'open') openModal();
+      if (act === 'close-peek') { stopPeekPos(); muteMenuOpen = false; host.innerHTML = ''; }
+      else if (act === 'peek-mute-toggle') { muteMenuOpen = !muteMenuOpen; showPeek(o); }
+      else if (act === 'peek-snooze') {
+        state.mutedUntil = b.getAttribute('data-v') === 'today' ? nextMidnight(Date.now()) : Date.now() + 2 * 3600000;
+        saveState({ mutedAuthoritative: true }); stopPeekPos(); muteMenuOpen = false; host.innerHTML = '';
+      }
+      else if (act === 'peek-freq') {
+        const v = b.getAttribute('data-v') === 'low' ? 'low' : 'normal';
+        settings.replyReviewFreq = v;
+        try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewFreq: v }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewFreq: v }) }); } catch (e) {}
+        stopPeekPos(); muteMenuOpen = false; host.innerHTML = '';
+      }
+      else if (act === 'peek-auto-off') {
+        try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewAuto: false }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewAuto: false }) }); } catch (e) {}
+        stopPeekPos(); muteMenuOpen = false; host.innerHTML = '';
+      }
+      else if (act === 'open') { stopPeekPos(); muteMenuOpen = false; openModal(); }
     }));
   }
 

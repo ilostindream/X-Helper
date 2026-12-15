@@ -2202,7 +2202,7 @@
     const d = ev.data;
     if (!d || d.source !== RV_REQ) return;
     if (d.type === 'arm') {
-      if (typeof d.nonce === 'string' && d.nonce) rvNonce = d.nonce; // 每次 arm 更新：隔离侧先于 MAIN 加载时首个 arm 会丢，只认首个 nonce 会让巡检抓取被静默丢弃
+      if (!rvNonce && typeof d.nonce === 'string' && d.nonce) rvNonce = d.nonce; // 首 arm 胜出防页面脚本换 nonce；隔离侧发送前重 arm 同一 nonce，首 arm 丢失也能恢复
       return;
     }
     if (!rvNonce || d.nonce !== rvNonce) return;
@@ -2257,7 +2257,7 @@
     const d = ev.data;
     if (!d || d.source !== BM_REQ) return;
     if (d.type === 'arm') {
-      if (typeof d.nonce === 'string' && d.nonce) bmNonce = d.nonce; // v230: 每次 arm 更新，防隔离侧先于 MAIN 加载导致 fetch 被静默丢弃
+      if (!bmNonce && typeof d.nonce === 'string' && d.nonce) bmNonce = d.nonce; // 首 arm 胜出防页面脚本换 nonce；拉取前重 arm 同一 nonce，首 arm 丢失也能恢复
       return;
     }
     if (!bmNonce || d.nonce !== bmNonce) return;
@@ -2406,7 +2406,7 @@
     const d = ev.data;
     if (!d || d.source !== HOT_REQ) return;
     if (d.type === 'arm') {
-      if (typeof d.nonce === 'string' && d.nonce) hotNonce = d.nonce; // 每次 arm 更新，首个 arm 丢失也能恢复
+      if (!hotNonce && typeof d.nonce === 'string' && d.nonce) hotNonce = d.nonce; // 首 arm 胜出；发送前重 arm 同一 nonce，首 arm 丢失也能恢复
       return;
     }
     if (!hotNonce || d.nonce !== hotNonce) return;

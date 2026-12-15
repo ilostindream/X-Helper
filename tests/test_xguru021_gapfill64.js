@@ -5,12 +5,12 @@ const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-// 最小化：精灵形象、透明底、黑气泡、跟随面板位置（absolute）、折叠时 root 收窄不挡点击
-ok(wb.includes('Sprite.MASCOT_CLOUD_SVG') && wb.includes('id="xwbFab" data-xwb-tip="icon"'), '最小化精灵+黑气泡');
-ok(css.includes('.xwb-root.xwb-collapsed{width:auto;max-width:430px}'), '折叠 root 收窄');
-ok(css.includes('.xwb-fab{position:absolute;right:0;top:0;height:44px'), 'FAB 跟随面板');
+// 最小化摘要卡（gapfill69 细测）：300px 卡、头像+用户名、黑气泡、整卡可拖
+ok(wb.includes('class="xwb-minicard" id="xwbFab" data-drag="1" data-xwb-tip="icon"'), '最小化摘要卡+黑气泡');
+ok(css.includes('.xwb-root.xwb-collapsed{width:300px;max-width:calc(100vw - 16px)}'), '折叠 root 300px');
+ok(css.includes('.xwb-minicard{width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 14px 11px;border-radius:16px'), '摘要卡数值');
 ok(wb.includes('xwbFabAva') && wb.includes('xwbFabName'), '最小化左头像用户名');
-ok(!css.includes('.xwb-fab{position:fixed'), '非蓝圆钮');
+ok(!css.includes('.xwb-fab'), '旧胶囊已移除');
 // 72 小时不被工作台设置偷改
 ok(wb.includes('replyReviewWindowHours: [12, 24, 48, 72, 168]'), '72h 白名单');
 // 云端备份假入口已改名立即同步

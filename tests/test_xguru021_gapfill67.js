@@ -52,4 +52,9 @@ ok(C.buildEarnings({data:{},meta:{nextPayoutDate:'2026-12-18'}}, Date.parse('202
 ok(tt.includes('#xam-tt.xam-tt-card { width:274px'), 'velocity card 274');
 ok(tt.includes('background:rgba(255,255,255,.94); color:#0f1419'), 'tt dark invert');
 ok(tt.includes("tip.classList.toggle('xam-tt-card'"), 'card class toggle');
+// 右上角图标可见性：三类 detail 悬浮都有精灵+道具，不透明不裁切
+ok((wb.match(/xwb-est-mascot/g) || []).length >= 3, 'est/payout/expo mascot heads');
+ok(wb.includes('xwb-est-chart'), 'expo chart prop');
+ok(css.includes('.xwb-est-mascot{position:relative;flex:none;width:32px;height:29px;margin:-2px 0;line-height:0;opacity:1;visibility:visible;overflow:visible}'), 'mascot visible no clip');
+ok(css.includes('.xwb-est-coin,.xwb-tip-layer .xwb-est-chart{position:absolute;right:-2px;bottom:-2px;width:17px;height:17px;opacity:1;z-index:2'), 'prop icon visible');
 console.log('gapfill67', n, 'ok');

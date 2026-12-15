@@ -21,5 +21,5 @@ ok(css.includes('.xwb-card .xwb-hitbar{width:70px'),'hit bar 70');
 // 底部收尾：无借势大按钮/收益页行，回复占比行收尾
 ok(!wb.includes("t('借势写一篇')")&&!wb.includes("t('收益页 →')"),'no bottom CTA / rewards link');
 ok(wb.includes('r.replyShare >= 0.15')&&wb.includes('xwb-hitreply'),'reply share row kept');
-ok(css.includes('.xwb-card .xwb-hitreply{margin-top:8px;padding:9px 10px'),'reply share closing box');
+ok(css.includes('.xwb-card .xwb-hitreply{margin-top:6px;padding:6px 8px'),'reply share closing box');
 console.log('gapfill45 ok '+n);

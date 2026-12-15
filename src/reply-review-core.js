@@ -277,9 +277,28 @@
     return out;
   }
 
+  /** 巡检探头坐标（对齐参考数值，自写）：宽 328 贴面板左/右侧 14px，
+   *  top=面板顶+88，钳制 [56, vh-高-16]；两侧都放不下则右下 16/16。
+   *  panel 为面板卡片矩形（null/零宽走右下兜底），返回 {left,top} 或 {right,bottom}。 */
+  function peekPlacement(panel, bubbleH, vw, vh) {
+    const W = Number(vw) || 0, H = Number(vh) || 0;
+    const bubbleW = Math.min(328, Math.max(240, W - 24));
+    const h = Number(bubbleH) > 0 ? Number(bubbleH) : 280;
+    const r = panel && Number(panel.width) > 0 ? panel : null;
+    if (r && Number(r.left) >= bubbleW + 20) {
+      return { left: Math.round(Number(r.left) - bubbleW - 14),
+        top: Math.round(Math.max(56, Math.min(H - h - 16, Number(r.top) + 88))) };
+    }
+    if (r && W - Number(r.right) >= bubbleW + 20) {
+      return { left: Math.round(Number(r.right) + 14),
+        top: Math.round(Math.max(56, Math.min(H - h - 16, Number(r.top) + 88))) };
+    }
+    return { right: 16, bottom: 16 };
+  }
+
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, collectCandidates, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
+    normalizeComment, collectCandidates, peekPlacement, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs,
   };
