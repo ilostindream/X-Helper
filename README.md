@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体备份与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.255** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.256** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -550,6 +550,7 @@ tests/
   test_v1_9_231_sprite_workbench.js
   test_v1_9_24.js
   test_v1_9_25.js
+  test_v1_9_256_sprite_port.js
   test_v1_9_26.js
   test_v1_9_27.js
   test_v1_9_28.js
@@ -708,6 +709,10 @@ icons/
   icon128.png
   icon16.png
   icon48.png
+  tpl-checklist.png
+  tpl-contrarian.png
+  tpl-quote.png
+  tpl-story.png
 assets/
   banner.png
   banner.svg
@@ -747,3 +752,9 @@ x-helper-plugin/
 ├── icons/                   # 16 / 48 / 128 图标（由主图缩放生成）
 └── tools/                   # make_icons_from_photo.py 为图标源；make_social_preview.py 同时生成两张配图
 ```
+
+## 开源与致谢
+
+本项目以 **AGPL-3.0-only** 发布，协议全文见根目录 `LICENSE`。
+
+AI 小精灵的形象（14 个 SVG 变体）、动效、风格模板图标（`icons/tpl-*.png`）与铃铛图标移植自开源扩展 **XGuru（蓝V大神）**（https://github.com/mileson/xguru，作者 mileson / 超级峰，AGPL-3.0-only），在此致谢。移植部分保留原部件类名，命名仅对齐本扩展既有导出。

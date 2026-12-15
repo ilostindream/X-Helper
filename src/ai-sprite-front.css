@@ -173,51 +173,86 @@ html[data-xam-theme="dark"]{
   .xf-dock{transition:none}
 }
 
-/* 小精灵云朵家族（v1.9.224）：静默探头四层动画 + 施法显现魔法棒/火花/光晕 */
+/* 小精灵形象与动效（v1.9.256 移植自开源扩展 XGuru，AGPL-3.0，见 LICENSE）：
+   待机漂浮/眨眼/星星闪烁/双臂摆动 + 施法态光晕/火花/魔法棒/双臂高举，
+   流速火焰抖动、Pro 星星闪烁、学者探头。施法开关沿用本扩展 .is-casting。 */
 .xh-mascot-svg{display:block;overflow:visible}
-.xh-halo{opacity:.14;transform-box:fill-box;transform-origin:center;animation:xh-halo 3.6s ease-in-out infinite}
-.xh-body{transform-box:fill-box;transform-origin:50% 85%;animation:xh-float 3.2s ease-in-out infinite}
-.xh-eyes{transform-box:fill-box;transform-origin:center;animation:xh-blink 4.4s ease-in-out infinite}
-.xh-star{transform-box:fill-box;transform-origin:center;animation:xh-twinkle 3.2s ease-in-out infinite}
-.xh-broom{transform-box:fill-box;transform-origin:20% 60%;animation:xh-broom 3.4s ease-in-out infinite}
-.xh-hat{transform-box:fill-box;transform-origin:50% 90%;animation:xh-hat 3.4s ease-in-out infinite}
-.xh-arm-l{transform-box:fill-box;transform-origin:90% 90%;animation:xh-wave 7s ease-in-out infinite}
-.xh-arm-r{transform-box:fill-box;transform-origin:10% 90%;animation:xh-arm-sway 3.4s ease-in-out infinite}
-.xh-flame,.xh-tail,.xh-top{transform-box:fill-box;transform-origin:50% 100%;animation:xh-flame 1.1s ease-in-out infinite}
-.xh-cast-gear{opacity:0;transform-box:fill-box;transform-origin:60% 60%;transform:scale(.6);transition:opacity .25s ease,transform .35s cubic-bezier(.22,.9,.3,1.4);pointer-events:none}
-.is-casting .xh-cast-gear{opacity:1;transform:scale(1)}
-.is-casting .xh-body{animation:xh-cast .62s ease-in-out infinite}
-.is-casting .xh-arm-l{animation:xh-cast-arm-l .45s ease-in-out infinite}
-.is-casting .xh-arm-r{animation:xh-cast-arm-r .45s ease-in-out infinite}
-.is-casting .xh-halo{opacity:.34;animation:xh-halo .9s ease-in-out infinite}
-.is-casting .xh-spark{transform-box:fill-box;transform-origin:center;animation:xh-spark .8s ease-in-out infinite}
-.is-casting .xh-spark2{animation-delay:.18s}.is-casting .xh-spark3{animation-delay:.36s}.is-casting .xh-spark4{animation-delay:.54s}
-.is-casting .xh-wand{transform-box:fill-box;transform-origin:10% 90%;animation:xh-wand .45s ease-in-out infinite}
+.cp-m-aura{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .35s ease;filter:blur(3px)}
+.cp-m-sparks{opacity:0;transition:opacity .3s ease}
+.cp-m-sp{transform-box:fill-box;transform-origin:center}
+.cp-m-wand{opacity:0;transform-box:fill-box;transform-origin:15% 85%;transition:opacity .3s ease}
+.cp-m-body{transform-box:fill-box;transform-origin:center;animation:cp-m-float 3.4s ease-in-out infinite}
+.cp-m-eyes{transform-box:fill-box;transform-origin:center;animation:cp-m-blink 4.4s ease-in-out infinite}
+.cp-m-star{transform-box:fill-box;transform-origin:center;animation:cp-m-sparkle 2.6s ease-in-out infinite}
+.cp-m-arm-l{transform-box:fill-box;transform-origin:90% 15%;animation:cp-m-wave-l 3.4s ease-in-out infinite}
+.cp-m-arm-r{transform-box:fill-box;transform-origin:10% 15%;animation:cp-m-wave-r 3.4s ease-in-out infinite}
+.is-casting .cp-m-aura{opacity:.48;animation:cp-cast-aura 1.4s ease-in-out infinite}
+.is-casting .cp-m-sparks{opacity:1}
+.is-casting .cp-m-wand{opacity:1;animation:cp-cast-wand .78s ease-in-out infinite}
+.is-casting .cp-m-sp.sp1{animation:cp-cast-spark 1.15s ease-in-out infinite}
+.is-casting .cp-m-sp.sp2{animation:cp-cast-spark 1.15s ease-in-out .38s infinite}
+.is-casting .cp-m-sp.sp3{animation:cp-cast-spark 1.15s ease-in-out .72s infinite}
+.is-casting .cp-m-sp.sp4{animation:cp-cast-spark 1.15s ease-in-out .56s infinite}
+.is-casting .cp-m-body{animation:cp-cast-body 1.4s ease-in-out infinite}
+.is-casting .cp-m-arm-l{animation:cp-cast-arm-l .78s ease-in-out infinite}
+.is-casting .cp-m-arm-r{animation:cp-cast-arm-r .78s ease-in-out infinite}
+.is-casting .cp-m-star{animation:cp-cast-star 1.2s ease-in-out infinite}
+.is-casting .xguru-scholar-mascot{animation:cp-peek 1.6s ease-in-out infinite}
+.xguru-vm-jet{transform-box:fill-box;transform-origin:85% 15%;animation:vel-flicker 1.1s ease-in-out infinite}
+.xguru-vm-flame{transform-box:fill-box;transform-origin:50% 90%;animation:vel-flicker 1.2s ease-in-out infinite}
+.xguru-vm-star,.xguru-vm-star2{transform-box:fill-box;transform-origin:center;animation:vel-twinkle 1.6s ease-in-out infinite}
+.xguru-pro-mascot{animation:xp-pro-float 3.2s ease-in-out infinite}
+.xguru-pm-star{transform-origin:13px 28.5px;animation:xp-pro-twinkle 2.4s ease-in-out infinite}
+.xguru-pm-star2{transform-origin:83px 20px;animation:xp-pro-twinkle 2.4s ease-in-out 1.2s infinite}
 .xf-cast-fly{position:fixed;z-index:2147483001;width:84px;height:77px;pointer-events:none;filter:drop-shadow(0 12px 16px rgba(29,155,240,.45))}
 .xf-mascot{transition:transform .25s ease}
 .xf-mascot:hover{transform:scale(1.04)}
-.xf-dock:hover .xh-body,.xf-mascot:hover .xh-body{animation:xh-peek 1.6s ease-in-out infinite}
+.xf-dock:hover .cp-m-body,.xf-mascot:hover .cp-m-body{animation:cp-peek 1.6s ease-in-out infinite}
 .xf-mascot:active{transform:scale(.96)}
-@keyframes xh-twinkle{0%,100%{transform:scale(.9);opacity:.8}50%{transform:scale(1.08);opacity:1}}
-@keyframes xh-halo{0%,100%{transform:scaleX(.9)}50%{transform:scaleX(1.06)}}
-@keyframes xh-broom{0%,100%{transform:rotate(0)}50%{transform:rotate(-2deg) translateY(-1px)}}
-@keyframes xh-hat{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
-@keyframes xh-peek{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3.5px) rotate(2deg)}}
-@keyframes xh-cast{0%,100%{transform:translateY(0) rotate(-3deg) scale(1.02,.97)}50%{transform:translateY(-6px) rotate(3deg) scale(.98,1.04)}}
-@keyframes xh-cast-arm-l{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(-52deg)}}
-@keyframes xh-cast-arm-r{0%,100%{transform:rotate(24deg)}50%{transform:rotate(52deg)}}
-@keyframes xh-wand{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(14deg)}}
-@keyframes xh-spark{0%,100%{transform:scale(.55) rotate(0);opacity:.45}50%{transform:scale(1.25) rotate(24deg);opacity:1}}
-@keyframes xh-flame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.06,1.12) rotate(2deg)}}
-@keyframes xh-float{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-3px) rotate(1.2deg)}}
-@keyframes xh-blink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.12)}97%{transform:scaleY(1)}}
-@keyframes xh-wave{0%,68%,100%{transform:rotate(0)}76%{transform:rotate(-18deg)}83%{transform:rotate(-4deg)}90%{transform:rotate(-16deg)}}
-@keyframes xh-arm-sway{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
+@keyframes cp-peek{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes cp-m-float{0%,100%{transform:translateY(0) rotate(0deg)}35%{transform:translateY(-2.4px) rotate(-2deg)}70%{transform:translateY(-1px) rotate(1.8deg)}}
+@keyframes cp-cast-body{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.05,.96) translateY(-2px)}}
+@keyframes cp-m-blink{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.1)}97%{transform:scaleY(1)}}
+@keyframes cp-m-sparkle{0%,100%{transform:scale(.86) rotate(0deg);opacity:.72}50%{transform:scale(1.1) rotate(12deg);opacity:1}}
+@keyframes cp-cast-star{0%,100%{transform:scale(1) rotate(0deg);opacity:.88}50%{transform:scale(1.38) rotate(36deg);opacity:1}}
+@keyframes cp-m-wave-l{0%,100%{transform:rotate(0deg)}45%{transform:rotate(8deg)}}
+@keyframes cp-m-wave-r{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-8deg)}}
+@keyframes cp-cast-arm-l{0%,100%{transform:translate(-6px,-5px) rotate(52deg)}50%{transform:translate(-7px,-9px) rotate(80deg)}}
+@keyframes cp-cast-arm-r{0%,100%{transform:translate(6px,-5px) rotate(-52deg)}50%{transform:translate(7px,-9px) rotate(-80deg)}}
+@keyframes cp-cast-wand{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(14deg) translateY(-3px)}}
+@keyframes cp-cast-aura{0%,100%{transform:scale(.85);opacity:.34}50%{transform:scale(1.18);opacity:.62}}
+@keyframes cp-cast-spark{0%,100%{opacity:.68;transform:translateY(2px) scale(.85) rotate(0deg)}50%{opacity:1;transform:translateY(-6px) scale(1.22) rotate(22deg)}}
+@keyframes vel-twinkle{0%,100%{transform:scale(.9) rotate(0deg);opacity:.78}50%{transform:scale(1.16) rotate(10deg);opacity:1}}
+@keyframes vel-flicker{0%,100%{transform:scaleY(1) rotate(-2deg)}50%{transform:scaleY(1.1) rotate(2deg)}}
+@keyframes xp-pro-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes xp-pro-twinkle{0%,100%{opacity:.65;transform:scale(.88)}50%{opacity:1;transform:scale(1.12)}}
+.is-casting .cp-mascot-svg{animation:cp-cast-hover 1.7s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(29,155,240,.38))}
+@keyframes cp-cast-hover{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+.cp-bell-body{transform-box:fill-box;transform-origin:50% 0}
+.cp-bell-slash{stroke-dasharray:28;stroke-dashoffset:0}
+.xf-mute:hover .cp-bell-body{animation:cp-bell-shake .5s cubic-bezier(.36,.07,.19,.97)}
+.xf-mute:hover .cp-bell-slash{animation:cp-bell-slash .36s ease-out}
+@keyframes cp-bell-shake{0%,100%{transform:rotate(0deg)}20%{transform:rotate(-15deg)}45%{transform:rotate(12deg)}70%{transform:rotate(-7deg)}}
+@keyframes cp-bell-slash{0%{stroke-dashoffset:28;opacity:.45}100%{stroke-dashoffset:0;opacity:1}}
+.xf-tpl-ic{width:30px;height:30px;display:block;object-fit:contain}
+/* 施法手持分身卡（原版 cp-cast-card 适配面板精灵位） */
+.xf-cast-card{position:absolute;left:-46px;bottom:2px;width:44px;height:55px;pointer-events:none;z-index:4;opacity:0;transform:translate(14px,10px) scale(.52) rotate(0deg);transition:transform .62s cubic-bezier(.34,1.28,.64,1),opacity .36s ease;will-change:transform,opacity}
+.xf-root.is-casting .xf-cast-card{opacity:1;transform:translate(0,0) scale(1) rotate(-9deg)}
+.xf-cc-inner{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:10px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(238,247,255,.95));border:1.5px solid rgba(29,155,240,.65);box-shadow:0 8px 20px rgba(29,155,240,.28),0 0 0 1px rgba(192,132,252,.22),inset 0 1px 0 rgba(255,255,255,.85);overflow:hidden}
+.xf-root.is-casting .xf-cc-inner{animation:cp-cast-card-float 1.7s ease-in-out .18s infinite}
+@keyframes cp-cast-card-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+.xf-cc-spark{position:absolute;top:3px;right:4px;font-size:9px;line-height:1;color:#f5b301;text-shadow:0 0 6px rgba(245,179,1,.75);z-index:2}
+.xf-cc-ava{position:relative;z-index:2;width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.xf-cc-ava svg{width:26px;height:24px;display:block}
+.xf-cc-badge{position:relative;z-index:2;padding:1px 5px;border-radius:999px;font-size:8.5px;font-weight:800;line-height:11px;background:rgba(29,155,240,.14);color:#1d9bf0;letter-spacing:.2px}
+.xf-cc-foil{position:absolute;inset:-40%;pointer-events:none;z-index:1;background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.32) 48%,rgba(192,132,252,.22) 53%,transparent 64%);transform:translateX(-60%)}
+.xf-root.is-casting .xf-cc-foil{animation:cp-cc-foil 2.4s ease-in-out infinite}
+@keyframes cp-cc-foil{0%{transform:translateX(-70%)}55%,100%{transform:translateX(70%)}}
+@media (prefers-reduced-motion:reduce){.xf-cast-card,.xf-cc-inner,.xf-cc-foil,.cp-bell-body,.cp-bell-slash,.is-casting .cp-mascot-svg{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion:reduce){
-  .xh-body,.xh-eyes,.xh-arm-l,.xh-arm-r,.xh-star,.xh-halo,.xh-broom,.xh-hat,.xh-flame,.xh-tail,.xh-top,
-  .is-casting .xh-body,.is-casting .xh-arm-l,.is-casting .xh-arm-r,.is-casting .xh-spark,.is-casting .xh-wand,
-  .xf-dock:hover .xh-body,.xf-mascot:hover .xh-body{animation:none!important}
-  .xh-cast-gear{transition:none}
+  .cp-m-aura,.cp-m-sp,.cp-m-wand,.cp-m-body,.cp-m-eyes,.cp-m-star,.cp-m-arm-l,.cp-m-arm-r,
+  .xguru-vm-jet,.xguru-vm-flame,.xguru-vm-star,.xguru-vm-star2,.xguru-pro-mascot,.xguru-pm-star,.xguru-pm-star2,
+  .is-casting .xguru-scholar-mascot,.xf-dock:hover .cp-m-body,.xf-mascot:hover .cp-m-body{animation:none!important;transition:none!important}
   .xf-mascot{transition:none}.xf-mascot:hover{transform:none}
 }
 

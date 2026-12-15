@@ -17,11 +17,11 @@ t('版本不低于 1.9.180', () => {
 t('小精灵极简动作：挥手 + 小星', () => {
   const svg = read('src/assets/ai-wizard.svg');
   assert.ok(fs.statSync(path.join(ROOT, 'src/assets/ai-wizard.svg')).size < 20000);
-  assert.ok(svg.includes('xh-arm-l'), '招手组');
-  assert.ok(svg.includes('xh-star'), '小星点缀');
-  assert.ok(svg.includes('xh-wand') && !svg.includes('xh-broom') && !svg.includes('xh-wing'), '博士帽+魔法棒无扫把');
-  assert.ok(svg.includes('animation:xhWave 7s'), '偶尔挥手节奏');
-  assert.ok(svg.includes('@media (prefers-reduced-motion:reduce)'), '尊重减少动态效果');
+  assert.ok(svg.includes('cp-m-arm-l'), '招手组');
+  assert.ok(svg.includes('cp-m-star'), '小星点缀');
+  assert.ok(svg.includes('cp-m-wand') && !svg.includes('xh-broom') && !svg.includes('xh-wing'), '博士帽+魔法棒无扫把');
+  assert.ok(read('src/ai-sprite-front.css').includes('cp-m-wave-l 3.4s'), '偶尔挥手节奏');
+  assert.ok(read('src/ai-sprite-front.css').includes('@media (prefers-reduced-motion:reduce)'), '尊重减少动态效果');
 });
 
 t('收益行不再固定 +替我写，改为精灵气泡', () => {

@@ -12,11 +12,11 @@ t('版本 1.9.219 且文档同步', () => {
   assert.ok(read('src/popup.js').includes("'v1.9.219'"));
 });
 t('主形象极简：云朵身形+小星，无翅膀围巾道具', () => {
-  for (const k of ['xh-mascot-svg','xh-body','xh-eyes','xh-arm-l','xh-star','xh-hat','xh-wand']) assert.ok(C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-mascot-svg','cp-m-body','cp-m-eyes','cp-m-arm-l','cp-m-star','cp-m-wand']) assert.ok(C.SPRITE_SVG.includes(k), k);
   for (const k of ['xh-wing','xh-scarf','xh-sparks','xh-aura','xh-broom']) assert.ok(!C.SPRITE_SVG.includes(k), k);
   assert.ok(!/https?:|href=/.test(C.SPRITE_SVG));
-  assert.ok(C.SPRITE_SVG.length < 2600, '轻量');
-  assert.ok(C.SPRITE_SVG.includes('linearGradient') && C.SPRITE_SVG.includes('xh-halo'), '渐变+轻光晕');
+  assert.ok(C.SPRITE_SVG.length < 4000, '轻量');
+  assert.ok(C.SPRITE_SVG.includes('#1d9bf0') && C.SPRITE_SVG.includes('cp-m-aura'), '纯色+光晕');
 });
 t('变体同源且互不相同', () => {
   const all = [C.SCHOLAR_MASCOT_SVG, C.VELOCITY_MASCOT_SVGS.sprout, C.VELOCITY_MASCOT_SVGS.surging, C.VELOCITY_MASCOT_SVGS.viral, C.PRO_MASCOT_SVG, C.PRO_MASCOT_MINI_SVG];
@@ -26,14 +26,14 @@ t('变体同源且互不相同', () => {
 });
 t('动画克制：漂浮/眨眼/偶尔挥手/悬停微放大/reduced-motion', () => {
   const css = read('src/ai-sprite-front.css');
-  for (const k of ['xh-float','xh-blink','xh-wave 7s','prefers-reduced-motion','.xf-mascot:hover{transform:scale(1.04)}']) assert.ok(css.includes(k), k);
+  for (const k of ['cp-m-float','cp-m-blink','cp-m-wave-l','prefers-reduced-motion','.xf-mascot:hover{transform:scale(1.04)}']) assert.ok(css.includes(k), k);
   for (const k of ['xh-cast-aura','xh-cast-spark','xh-scarf']) assert.ok(!css.includes(k), k);
-  for (const k of ['xh-peek','xh-cast','xh-cast-arm','.xf-mascot:active','xh-broom','xh-hat','xh-halo']) assert.ok(css.includes(k), k);
-  assert.ok(read('src/ai-sprite.css').includes('xh-float'), '设置页同步动画');
+  for (const k of ['cp-peek','cp-cast-body','cp-cast-arm-l','.xf-mascot:active','cp-m-wand','cp-m-aura']) assert.ok(css.includes(k), k);
+  assert.ok(read('src/ai-sprite.css').includes('cp-m-float'), '设置页同步动画');
 });
 t('独立 SVG 资源同步且轻量', () => {
   const svg = read('src/assets/ai-wizard.svg');
-  assert.ok(svg.includes('xh-mascot-svg') && svg.includes('xh-star') && !svg.includes('xh-wing'));
+  assert.ok(svg.includes('cp-mascot-svg') && svg.includes('cp-m-star') && !svg.includes('xh-wing'));
   assert.ok(Buffer.byteLength(svg) < 5000);
 });
 t('热点媒体不溢出：容器限宽限高+object-fit', () => {

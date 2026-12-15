@@ -42,7 +42,7 @@ ok(wb.includes("showFlash(t('清空失败，请重试')"), 'F clearPanelData 真
 // H
 const Sprite = require(path.join(ROOT, 'src/ai-sprite-core.js'));
 ok(!Sprite.MASCOT_CLOUD_SVG.includes('xh-broom'), 'H 主精灵无扫把');
-ok(Sprite.MASCOT_CLOUD_SVG.includes('xh-wand') && Sprite.MASCOT_CLOUD_SVG.includes('M72 24v12'), 'H 博士帽+魔法棒');
+ok(Sprite.MASCOT_CLOUD_SVG.includes('cp-m-wand') && Sprite.MASCOT_CLOUD_SVG.includes('cp-m-star'), 'H 博士帽+魔法棒');
 ok(!read('src/assets/ai-wizard.svg').includes('xh-broom'), 'H 资产图无扫把');
 // 追加1 明细弹窗图标+黑气泡
 ok(wb.includes("['all', t('全部'), 'grid']") && wb.includes("modeBtn('exp-today-mode', 'published'"), '1 筛选/模式图标');

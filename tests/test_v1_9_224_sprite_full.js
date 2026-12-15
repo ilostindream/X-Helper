@@ -5,17 +5,17 @@ const C = require('../src/ai-sprite-core.js');
 const variants = [C.MASCOT_CLOUD_SVG, C.MASCOT_MINI_SVG, C.SCHOLAR_MASCOT_SVG,
   ...Object.values(C.VELOCITY_MASCOT_SVGS), C.PRO_MASCOT_SVG,
   ...Object.values(C.PERK_MASCOT_SVGS), ...Object.values(C.ENGINE_MASCOT_SVGS)];
-assert.strictEqual(variants.length, 13, '13 variants');
-variants.forEach((v) => { assert.ok(v.startsWith('<svg') && v.includes('xh-body')); });
-assert.ok(C.MASCOT_CLOUD_SVG.includes('xh-cast-gear') && C.MASCOT_CLOUD_SVG.includes('xh-wand'), 'cast gear hidden in main');
-assert.ok(C.SCHOLAR_MASCOT_SVG.includes('xh-hat'), 'scholar hat');
-assert.ok(C.VELOCITY_MASCOT_SVGS.sprout.includes('xh-top'));
-assert.ok(C.VELOCITY_MASCOT_SVGS.surging.includes('xh-tail'));
-assert.ok(C.VELOCITY_MASCOT_SVGS.viral.includes('xh-flame'));
+assert.strictEqual(variants.length, 13, '13 variants'); // 主/Mini/学者/流速3/Pro/权益3/引擎3（Pro Mini 另计共 14）
+variants.forEach((v) => { assert.ok(v.startsWith('<svg') && v.includes('xh-mascot-svg')); });
+assert.ok(C.MASCOT_CLOUD_SVG.includes('cp-m-sparks') && C.MASCOT_CLOUD_SVG.includes('cp-m-wand'), 'cast gear hidden in main');
+assert.ok(C.SCHOLAR_MASCOT_SVG.includes('xguru-sm-cap'), 'scholar hat');
+assert.ok(C.VELOCITY_MASCOT_SVGS.sprout.includes('xguru-vm-sprout'));
+assert.ok(C.VELOCITY_MASCOT_SVGS.surging.includes('xguru-vm-jet'));
+assert.ok(C.VELOCITY_MASCOT_SVGS.viral.includes('xguru-vm-flame'));
 const front = fs.readFileSync(path.join(__dirname, '../src/ai-sprite-front.js'), 'utf8');
 assert.ok(front.includes('castFlyTo') && front.includes('castFlyBack'), 'casting flight wired');
 const css = fs.readFileSync(path.join(__dirname, '../src/ai-sprite-front.css'), 'utf8');
-assert.ok(css.includes('.is-casting .xh-cast-gear{opacity:1'), 'cast gear shows');
+assert.ok(css.includes('.is-casting .cp-m-sparks{opacity:1}'), 'cast gear shows');
 assert.ok(css.includes('prefers-reduced-motion'), 'reduced motion');
 const wb = fs.readFileSync(path.join(__dirname, '../src/workbench.css'), 'utf8');
 assert.ok(wb.includes('.xwb-velocity:hover svg{transform:scale(1.12)'), 'velocity hover');

@@ -15,8 +15,8 @@ t('版本不低于 1.9.218 且文档同步当前版', () => {
   assert.ok(read('src/popup.js').includes("'v1.9.218'"), 'popup 有 218');
 });
 t('主形象为自有 inline SVG，现行标识齐全、无外部引用', () => {
-  for (const k of ['xh-mascot-svg', 'xh-body', 'xh-eyes', 'xh-arm-l', 'xh-star', 'xh-hat', 'xh-wand', 'xh-halo']) assert.ok(C.SPRITE_SVG.includes(k), k);
-  for (const k of ['xh-wing', 'xh-cast-aura', 'xh-broom']) assert.ok(!C.SPRITE_SVG.includes(k), '旧标识已退役 ' + k);
+  for (const k of ['xh-mascot-svg', 'cp-m-body', 'cp-m-eyes', 'cp-m-arm-l', 'cp-m-star', 'cp-m-wand', 'cp-m-aura']) assert.ok(C.SPRITE_SVG.includes(k), k);
+  for (const k of ['xh-wing', 'xh-broom', 'linearGradient']) assert.ok(!C.SPRITE_SVG.includes(k), '旧标识已退役 ' + k);
   assert.ok(!/https?:|href=/.test(C.SPRITE_SVG));
 });
 t('变体同源生成且互不相同', () => {
@@ -27,12 +27,12 @@ t('变体同源生成且互不相同', () => {
 });
 t('动画齐全：漂浮/眨眼/挥手/悬停/施法/reduced-motion', () => {
   const css = read('src/ai-sprite-front.css');
-  for (const k of ['xh-float', 'xh-blink', 'xh-wave', 'xh-peek', 'xh-cast', 'prefers-reduced-motion', '.xf-mascot:hover']) assert.ok(css.includes(k), k);
-  assert.ok(read('src/ai-sprite.css').includes('xh-float'), '设置页同步动画');
+  for (const k of ['cp-m-float', 'cp-m-blink', 'cp-m-wave-l', 'cp-peek', 'cp-cast-body', 'prefers-reduced-motion', '.xf-mascot:hover']) assert.ok(css.includes(k), k);
+  assert.ok(read('src/ai-sprite.css').includes('cp-m-float'), '设置页同步动画');
 });
 t('独立 SVG 资源同步新形象且轻量', () => {
   const svg = read('src/assets/ai-wizard.svg');
-  assert.ok(svg.includes('xh-mascot-svg') && svg.includes('xh-star') && !svg.includes('xh-wing'));
+  assert.ok(svg.includes('xh-mascot-svg') && svg.includes('cp-m-star') && !svg.includes('xh-wing'));
   assert.ok(Buffer.byteLength(svg) < 20000);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) process.exit(1);

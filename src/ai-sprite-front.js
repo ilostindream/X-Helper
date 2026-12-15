@@ -55,7 +55,7 @@
     reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v9H9l-5 4z"/></svg>',
     topics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/></svg>'
   };
-  const BELL_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>';
+  const BELL_OFF_SVG = '<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="cp-bell-body"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H4a1 1 0 0 1-.8-1.6A5.4 5.4 0 0 0 6 11V8c0-.7.1-1.4.4-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><path class="cp-bell-slash" d="M3 3l18 18"/></svg>'; // v1.9.256 原版铃铛（XGuru，AGPL-3.0）
   const t = (s) => (typeof G.XAM.t === 'function' ? G.XAM.t(s) : s);
   let settings = {};
   let state = {};
@@ -138,7 +138,10 @@
           ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"><i><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></i></span>'
           : '<span class="xf-style-ic xf-style-ava fb">' + (b ? escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg>') + '<i><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></i></span>';
       } else {
-        ic = '<span class="xf-style-ic xf-style-face" aria-hidden="true">' + (faces[id] || '') + '</span>';
+        const tpl = C.TPL_ICONS && C.TPL_ICONS[id];
+        ic = tpl
+          ? '<span class="xf-style-ic xf-style-face" aria-hidden="true"><img class="xf-tpl-ic" src="' + tpl + '" alt=""></span>'
+          : '<span class="xf-style-ic xf-style-face" aria-hidden="true">' + (faces[id] || '') + '</span>';
       }
       return '<button type="button" class="xf-style xf-style-card xf-st-' + id + (id === activeStyle ? ' on' : '') +
         '" data-xf-style="' + id + '" aria-pressed="' + (id === activeStyle) + '" title="' + escapeHtml(t(STYLE_TIPS[id] || STYLE_LABELS[id])) + '">' +
@@ -193,7 +196,10 @@
     return '<div class="xf-dock" id="xfDock" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-controls="xfPanel" aria-label="' + t('打开 AI 小精灵') + '">' +
       '<span class="xf-dock-sprite">' + C.SPRITE_SVG + '</span><span>' + t('AI 小精灵') + '</span></div>' +
       '<section class="xf-panel" id="xfPanel" role="dialog" aria-label="' + t('AI 写作小精灵') + '" hidden>' +
-      '<div class="xf-mascot" id="xfMascot" aria-hidden="true">' + C.SPRITE_SVG + '</div>' +
+      '<div class="xf-mascot" id="xfMascot" aria-hidden="true">' + C.SPRITE_SVG +
+      '<span class="xf-cast-card" aria-hidden="true"><span class="xf-cc-inner"><span class="xf-cc-spark">✦</span>' +
+      '<span class="xf-cc-ava">' + (C.MASCOT_MINI_SVG || '') + '</span><span class="xf-cc-badge">' + t('分身') + '</span>' +
+      '<span class="xf-cc-foil"></span></span></span></div>' +
       '<div class="xf-quote" id="xfQuote" aria-hidden="true" hidden></div>' +
       '<div class="xf-card">' +
       '<div class="xf-top"><b id="xfHeadline">' + t('主人想写什么？填个选题，小精灵来起笔：') + '</b>' +

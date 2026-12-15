@@ -24,9 +24,9 @@ t('13变装定义齐全',()=>{
   ['MASCOT_CLOUD_SVG','MASCOT_MINI_SVG','SCHOLAR_MASCOT_SVG','PRO_MASCOT_SVG','PRO_MASCOT_MINI_SVG'].forEach(k=>assert(core.includes(k),k));
   ['sprout','surging','viral','sync','wand','pack','grok','pro','custom'].forEach(k=>assert(core.includes(k+':')||core.includes(k+' '),k));});
 t('静默四层动画+悬停探头+点击回弹+施法',()=>{
-  ['xh-float','xh-blink','xh-wave','xh-twinkle'].forEach(k=>assert(css.includes(k),k));
-  assert(css.includes('.xf-mascot:hover'));assert(css.includes('xh-peek'));assert(css.includes('.xf-mascot:active'));
-  assert(css.includes('.is-casting .xh-cast-gear'));assert(front.includes('castFlyTo'));});
+  ['cp-m-float','cp-m-blink','cp-m-wave-l','cp-m-sparkle'].forEach(k=>assert(css.includes(k),k));
+  assert(css.includes('.xf-mascot:hover'));assert(css.includes('cp-peek'));assert(css.includes('.xf-mascot:active'));
+  assert(css.includes('.is-casting .cp-m-sparks'));assert(front.includes('castFlyTo'));});
 t('流速徽章悬停放大+工作台施法态+变装悬停',()=>{
   assert(wbcss.includes('.xwb-velocity:hover svg'));assert(wb.includes('wbAiBusy'));
   assert(wb.includes('aiCast'));assert(wbcss.includes('.xwb-scholar:hover'));assert(wbcss.includes('.xwb-sprite-inline:active'));});
