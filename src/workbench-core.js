@@ -42,7 +42,7 @@
   function money(v, decimals) {
     const n = num(v);
     const d = decimals == null ? (n % 1 !== 0 ? 2 : 0) : decimals;
-    const sign = n < 0 ? '-' : '';
+    const sign = n <= -0.005 ? '-' : '';
     return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
   /** 数字缩写：34.2万 / 3.4万 / 12.3k */
@@ -88,7 +88,7 @@
 
   /** 相对时间：刚刚 / 3 分钟前 / 2 小时前 */
   function ago(ts, now, lang) {
-    if (!(num(ts) > 0)) return lang === 'en' ? '—' : '—';
+    if (!(num(ts) > 0) || num(ts) > num(now) + 5 * 60000) return '—'; // 未来脏值不装刚刚
     const diff = Math.max(0, num(now) - num(ts));
     const min = Math.floor(diff / 60000);
     if (min < 1) return lang === 'zh' || !lang ? '刚刚' : lang === 'ja' ? 'たった今' : 'just now';
@@ -122,7 +122,7 @@
     const series = [];
     for (let i = 13; i >= 0; i--) {
       const d = new Date(now - i * DAY);
-      const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const key = d.toISOString().slice(0, 10); // daily 是 UTC 日桶，本地日键凌晨会查未来桶
       const row = daily[key] || {};
       const imp = num(row.imp != null ? row.imp : (row.views != null ? row.views : row.impV));
       const impV = num(row.impV);
@@ -860,6 +860,21 @@
       return num(old.views) > 0 ? Math.min(1, num(old.verified) / num(old.views)) : null;
     });
   }
+  /** 7 天前整行数据（悬浮卡双列：占比/蓝V曝光/总曝光），缺失=null 不编造。 */
+  function weekAgoRows(series, all) {
+    const byKey = new Map((Array.isArray(all) ? all : []).map((r) => [String(r && r.key), r]));
+    return (Array.isArray(series) ? series : []).map((r) => {
+      const d = new Date(String(r && r.key) + 'T00:00:00Z');
+      if (isNaN(d)) return null;
+      d.setUTCDate(d.getUTCDate() - 7);
+      const key = d.toISOString().slice(0, 10);
+      const old = byKey.get(key);
+      if (!old) return null;
+      const views = num(old.views), verified = num(old.verified);
+      const share = Number.isFinite(old.share) ? old.share : (views > 0 ? Math.min(1, verified / views) : null);
+      return { key, views, verified, share };
+    });
+  }
 
   /** 热点趋势解读提示：只喂本地池子的标题级事实，不编造。 */
   function buildTrendPrompt(items, lang) {
@@ -1112,12 +1127,13 @@
     base.setHours(0, 0, 0, 0);
     const days = [];
     for (let i = 6; i >= 0; i--) {
-      const start = base.getTime() - i * DAY;
-      const d = new Date(start);
-      const signalCount = out.signals.filter((s) => s.at >= start && s.at < start + DAY).length;
-      // 旧条目可能没有 signal：计数取动作数与现存条目数的较大者，与点开的明细对得上
+      const d = new Date(base); d.setDate(d.getDate() - i); // 日历加减，DST 不跳日
+      const start = d.getTime();
+      const endD = new Date(d); endD.setDate(endD.getDate() + 1);
+      const end = endD.getTime();
+      const signalCount = out.signals.filter((s) => s.at >= start && s.at < end).length;
       const itemCount = LIBRARY_KINDS.reduce((n, k) =>
-        n + out[k].filter((it) => it.at >= start && it.at < start + DAY).length, 0);
+        n + out[k].filter((it) => it.at >= start && it.at < end).length, 0);
       days.push({
         key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'),
         weekday: d.getDay(), today: i === 0,
@@ -1135,9 +1151,11 @@
     const key = String(dayKey || '').slice(0, 10);
     const empty = { key, topic: [], draft: [], work: [], counts: { topic: 0, draft: 0, work: 0 }, total: 0, signalCount: 0 };
     if (!validDateKey(key)) return empty;
-    const start = new Date(key + 'T00:00:00').getTime();
+    const startD = new Date(key + 'T00:00:00');
+    const start = startD.getTime();
     if (!Number.isFinite(start)) return empty;
-    const inDay = (at) => num(at) >= start && num(at) < start + DAY;
+    const endD = new Date(startD); endD.setDate(endD.getDate() + 1);
+    const inDay = (at) => num(at) >= start && num(at) < endD.getTime();
     LIBRARY_KINDS.forEach((k) => {
       empty[k] = out[k].filter((it) => inDay(it.at)).slice()
         .sort((a, b) => num(b.at) - num(a.at));
@@ -1691,7 +1709,7 @@
     tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick,
     POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
-    rangeSummary, periodDelta, share7Ago, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
+    rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, radarWhy, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     dismissHotPost, undismissHotPost, filterDismissedHotPosts,
     learningWeek, learningDayDetail, profileText, WRITING_SKILLS, ARTICLE_SKILL_BUNDLE, skillRules, skillEquipPreview, parseSkillText, buildArticlePrompt,

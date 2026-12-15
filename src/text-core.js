@@ -27,18 +27,18 @@
    */
   function count(v, lang, opts) {
     const o = opts || {};
-    const raw = num(v); const sign = raw < 0 ? '-' : ''; const n = Math.abs(raw);
+    const raw = num(v); const sign = raw <= -0.5 ? '-' : ''; const n = Math.abs(raw);
     const one = (x) => { const s = x.toFixed(1); return o.trim ? s.replace(/\.0$/, '') : s; };
-    const prec = (x, d) => x.toFixed(d).replace(/\.?0+$/, '');
+    const prec = (x, d) => { const t = x.toFixed(d); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
     if (lang === 'en') {
       const k = o.upperK ? 'K' : 'k';
       if (o.precise) {
         if (n < 1000) return sign + Math.round(n);
-        if (n < 1e6) return sign + prec(n / 1e3, n < 1e4 ? 1 : 0) + k;
-        if (n < 1e9) return sign + prec(n / 1e6, 2) + 'M';
+        if (n < 999500) return sign + prec(n / 1e3, n < 1e4 ? 1 : 0) + k;
+        if (n < 999995000) return sign + prec(n / 1e6, 2) + 'M';
         return sign + prec(n / 1e9, 2) + 'B';
       }
-      if (n >= 1e9) return sign + one(n / 1e9) + 'B';
+      if (n >= 999950000) return sign + one(n / 1e9) + 'B';
       if (n >= 999950) return sign + one(n / 1e6) + 'M';
       if (n >= 1e4) return sign + one(n / 1e3) + k;
       return sign + Math.round(n).toLocaleString('en-US');
@@ -46,7 +46,7 @@
     const yi = lang === 'ja' ? '億' : '亿';
     if (o.precise) {
       if (n < 10000) return sign + Math.round(n);
-      if (n < 1e8) return sign + prec(n / 1e4, n < 1e5 ? 2 : 1) + '万';
+      if (n < 99995000) return sign + prec(n / 1e4, n < 1e5 ? 2 : 1) + '万';
       return sign + prec(n / 1e8, 2) + yi;
     }
     if (n >= 99995000) return sign + (n / 1e8).toFixed(2) + yi;
@@ -58,6 +58,7 @@
   function velocity(v, opts) {
     const suf = opts && opts.suffix === false ? '' : '/h';
     const n = Math.max(0, num(v));
+    if (n >= 999950000) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B' + suf;
     if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' + suf;
     if (n >= 999950) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' + suf;
     if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' + suf;

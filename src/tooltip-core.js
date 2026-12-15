@@ -3,11 +3,14 @@
  * 说明提示（原原生 title）全部走这里，禁止再各自建浮层或写原生 title。
  *
  * 统一规范（改样式只改这里）：
- *   字体 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif；正文 13px/1.5
- *   内边距 10px 12px；圆角 12px；阴影 0 4px 18px rgba(0,0,0,.22)
- *   边框 1px rgba(113,118,123,.3)（深色 .5）；底色 #fff / 深色 #16181c
- *   标题 13px 700；行 = 标签左（灰 rgb(113,118,123)）/ 数值右（600，等宽数字）
- *   脚注 12px/1.4 灰；纯文本提示同字号同内边距，无标题无图标
+ *   纯文本 / 标题+说明（无数据行）：黑底小气泡，与工作台图标提示同一规格——
+ *     rgba(15,20,25,.92) 底、#e7e9ea 字、内边距 6px 10px、圆角 8px、12px 字、
+ *     宽随内容（上限 280px）、水平居中于锚点、带指向锚点的小箭头，
+ *     深浅色页面都是黑底（用户 2026-12-15 定版，图二「开通Pro」样式）。
+ *   数据卡（rows / layout:'card'）：保持卡片布局，
+ *     字体 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif；正文 12.5px/1.4
+ *     内边距 12px；圆角 14px；底色 #fff / 深色 #16181c
+ *     行 = 标签左（灰 rgb(113,118,123)）/ 数值右（600，等宽数字）；脚注 12px/1.4 灰
  *   脚注分隔：数据行之后的脚注（今发卡口径 / 数据卡「发布于…」）上方加
  *         细分隔线 + 上边距，与正文过渡；仅标题+说明两行结构不加线
  *   光标规范（v1.9.132）：纯信息徽章/标记（今发昨发、流速、账号情报、互关、
@@ -26,6 +29,9 @@
  *   长说明拆两行：data-xam-tt="标题行" + data-xam-tt-note="说明行"（脚注样式），
  *   不要把标题和长说明拼成一整句靠自动断行（会在词中间断，如「同/步」）
  *   XAM.tooltip.setText(el, text)               动态改说明（替代 el.title =）
+ *   自家注入元素（xam-/xwb-/xf-/rg-/xrk-/xexp- 前缀类名或其后代）上残留的
+ *   原生 title 会在悬停/聚焦时自动转成 data-xam-tt 并移除 title，全站统一黑气泡；
+ *   X 自身元素的 title 不碰，data-xwb-tip 富卡宿主不碰（工作台浮层自理）。
  * 可访问性：role=tooltip + aria-describedby 指向浮层；focus 显示、Esc/滚动收起；
  * pointer-events:none 不挡鼠标与点击。
  */
@@ -38,6 +44,13 @@
 #xam-tt { position:fixed; z-index:2147483647; display:none; min-width:178px; max-width:340px; width:274px; padding:12px; border-radius:14px; font:12.5px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 12px 32px rgba(0,0,0,.20), 0 0 0 1px rgba(0,0,0,.04); background:#fff; color:#0f1419; border:1px solid #eff3f4; box-sizing:border-box; animation:xam-tt-in .14s cubic-bezier(.2,.8,.2,1); }
 @keyframes xam-tt-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
 #xam-tt[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:#2f3336; box-shadow:0 14px 36px rgba(0,0,0,.55); }
+/* 黑底小气泡（纯文本/标题+说明）：规格对齐工作台 .xwb-tip-layer.narrow，深浅色同黑底 */
+#xam-tt.xam-tt-bubble { min-width:0; width:max-content; max-width:min(280px,calc(100vw - 16px)); padding:6px 10px; border:0; border-radius:8px; background:rgba(15,20,25,.92); color:#e7e9ea; font-size:12px; line-height:1.45; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+#xam-tt.xam-tt-bubble::after { content:""; position:absolute; left:var(--ax,50%); width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg); border-radius:2px; }
+#xam-tt.xam-tt-bubble[data-side="top"]::after { bottom:-4px; }
+#xam-tt.xam-tt-bubble[data-side="bottom"]::after { top:-4px; }
+#xam-tt.xam-tt-bubble .xam-tt-h { justify-content:center; margin-bottom:0; font-weight:600; word-break:normal; overflow-wrap:break-word; }
+#xam-tt.xam-tt-bubble .xam-tt-note { margin-top:2px; color:rgba(231,233,234,.75); font-size:11.5px; }
 #xam-tt .xam-tt-head { display:flex; align-items:center; gap:9px; margin-bottom:10px; }
 #xam-tt .xam-tt-mark { width:38px; height:34px; border-radius:10px; flex:none; background:#eff3f4; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#8b98a5; }
 #xam-tt[data-theme="dark"] .xam-tt-mark { background:#202327; color:#71767b; }
@@ -228,6 +241,12 @@
     if (c.note) h += '<div class="xam-tt-note' + (c.rows && c.rows.length ? ' xam-tt-note-sep' : '') + '">' + esc(c.note) + '</div>';
     return h;
   }
+  // 纯文本 / 标题+说明走黑底小气泡；带数据行、卡片布局或动作按钮的是数据卡，不进气泡
+  function isBubble(c) {
+    if (!c || c.layout === 'card' || c.action) return false;
+    if (c.text != null) return true;
+    return !(c.rows && c.rows.length);
+  }
   function show(a, content) {
     if (!a || !content) return;
     // v1.9.151：锚点被虚拟列表回收/零尺寸时 rect 归零，旧逻辑把提示夹到
@@ -247,10 +266,26 @@
       actBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const fn = content.action.onClick; hide(); fn(); });
     }
     tip.dataset.theme = theme();
+    const bubble = isBubble(content);
+    if (tip.classList) tip.classList.toggle('xam-tt-bubble', bubble);
+    if (bubble) { tip.style.left = '0px'; tip.style.top = '0px'; } // max-content 先归零再量，防旧位置挤窄
     tip.style.display = 'block';
     a.setAttribute('aria-describedby', 'xam-tt');
     const r = a.getBoundingClientRect();
     const tw = tip.offsetWidth, th = tip.offsetHeight;
+    if (bubble) {
+      // 与工作台窄提示同定位：水平居中于锚点，优先上方、空间不够翻下方，箭头跟随锚点中心
+      const gap = 10, pad = 8;
+      const left = Math.max(pad, Math.min(window.innerWidth - tw - pad, r.left + r.width / 2 - tw / 2));
+      const above = (r.top - th - gap) >= pad || (r.top - th - gap) > (window.innerHeight - r.bottom - th - gap);
+      const top = Math.max(pad, Math.min(window.innerHeight - th - pad, above ? r.top - th - gap : r.bottom + gap));
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+      tip.dataset.side = above ? 'top' : 'bottom';
+      if (tip.style.setProperty) tip.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - left)) + 'px');
+      return;
+    }
+    if (tip.dataset) delete tip.dataset.side;
     const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - tw - 8));
     let top = r.bottom + 6;
     if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 6);
@@ -293,8 +328,39 @@
     }
     return null;
   }
-  document.addEventListener('mouseover', (e) => {
+  // 自家注入元素残留的原生 title（工作台/精灵/审查弹窗等）统一转黑气泡：
+  // 只认自家前缀类名/id 的元素或其后代，X 自身 title 不碰；
+  // data-xwb-tip 富卡宿主自有浮层，跳过防双弹。转换后移除 title 防原生提示叠加。
+  const OWN_RE = /(?:^|\s)(?:xam|xwb|xf|rg|xrk|xexp|exp)-/;
+  function isOwnNode(n) {
+    if (!n || n.nodeType !== 1) return false;
+    const cn = typeof n.className === 'string' ? n.className : '';
+    return OWN_RE.test(cn) || /^(?:xam|xwb|xf)-/.test(n.id || '');
+  }
+  function convertTitle(path) {
+    let node = null, nodeAt = -1, ownAt = -1, i = 0;
+    for (const n of path || []) {
+      i++;
+      if (!n || n.nodeType !== 1) continue;
+      if (n.hasAttribute && n.hasAttribute('data-xwb-tip')) return null;
+      if (!node && n.hasAttribute && n.hasAttribute('title') &&
+          String(n.getAttribute('title') || '').trim()) { node = n; nodeAt = i; }
+      if (ownAt < 0 && isOwnNode(n)) ownAt = i;
+      if (n === document) break;
+    }
+    // 自家标记须在 title 元素本身或其祖先上；仅后代是自家元素时是 X 的 title，不碰
+    if (!node || ownAt < nodeAt) return null;
+    node.setAttribute('data-xam-tt', String(node.getAttribute('title')));
+    node.removeAttribute('title');
+    return node;
+  }
+  function targetOrTitle(e) {
     const n = targetOf(e);
+    if (n) return n;
+    return convertTitle(e.composedPath ? e.composedPath() : [e.target]);
+  }
+  document.addEventListener('mouseover', (e) => {
+    const n = targetOrTitle(e);
     if (n) { if (n !== anchor) show(n, contentOf(n)); }
     else if (anchor && anchor.hasAttribute && anchor.hasAttribute('data-xam-tt')) hide();
   }, true);
@@ -306,7 +372,7 @@
     }
   }, true);
   document.addEventListener('focusin', (e) => {
-    const n = targetOf(e);
+    const n = targetOrTitle(e);
     if (n) show(n, contentOf(n));
   }, true);
   document.addEventListener('focusout', (e) => {
@@ -315,5 +381,5 @@
   }, true);
 
   window.XAM = window.XAM || {};
-  window.XAM.tooltip = { show: show, hide: hide, hideDelayed: hideDelayed, setText: setText, htmlOf: htmlOf, contentOf: contentOf, CSS: CSS };
+  window.XAM.tooltip = { show: show, hide: hide, hideDelayed: hideDelayed, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, convertTitle: convertTitle, CSS: CSS };
 })();

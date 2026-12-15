@@ -31,8 +31,8 @@ assert.ok(!css.includes('.xwb-barcol{flex:1'), '旧挤压布局已退役');
 {
   const at = wb.indexOf('<div class="xwb-barlegend">');
   const seg = wb.slice(at, at + 900);
-  assert.ok(seg.indexOf("t('已发放')") < seg.indexOf("t('当前估算')")
-    && seg.indexOf("t('当前估算')") < seg.indexOf("t('整期预估')"), '图例顺序已发放→当前估算→整期预估');
+  assert.ok(seg.indexOf("t('已发放')") < seg.indexOf("t('已赚')")
+    && seg.indexOf("t('已赚')") < seg.indexOf("t('整期预估')"), '图例顺序已发放→已赚→整期预估');
 }
 
 // 2) 波形槽位：补齐窗口、未来/未更新 pending 且数值 null、均值只算真实日
@@ -71,9 +71,9 @@ assert.strictEqual(cmpPending.dayPending, true);
 assert.strictEqual(cmpPending.shareDelta, null, 'pending 不显示估算差');
 assert.deepStrictEqual(cmpPending.dayRank, []);
 assert.strictEqual(cmpPending.prevRank.length, 1, '前日真实排行仍可看');
-assert.ok(wb.includes('C.dualDayCompare(day, prevDay') && wb.includes("t('双日对比')")
-  && wb.includes("t('前日发帖曝光排行')"), '双日悬停接线');
-assert.ok(wb.includes('renderShareDayTip(s, verifiedOk, i > 0 ? series[i - 1] : null, prevVals[i])'), '悬停传前一日');
+assert.ok(wb.includes('C.dualDayCompare(day, prevDay') && wb.includes("t('相比 7 天前')")
+  && wb.includes("t('当日发帖曝光排行')"), '曲线悬停接线');
+assert.ok(wb.includes('weekRows[i]'), '悬停传7天前整行');
 
 // 4) 选题完整帖子卡：全字段存取、https 媒体、指标不编造
 let r = C.libraryAdd(null, 'topic', {
@@ -131,7 +131,7 @@ assert.ok(wb.includes('已装配：点击直接卸下') || wb.includes('点击�
 assert.ok(css.includes('.xwb-skill-preview{'), '预览面板样式');
 
 // 7) 三语：新文案 EN/JA 各一份
-for (const k of ['左右滑动查看更多期', '待更新', '均值线', '双日对比', '前日发帖曝光排行',
+for (const k of ['左右滑动查看更多期', '待更新', '均值线', '相比 7 天前', '来源 X 数据分析 · 概览',
   '指标待同步', '当天明细', '这一天还没有记录', '装配预览', '确认装配', '导入并预览',
   '装配后将用于下一次创作，不会改动已保存的草稿。']) {
   assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);

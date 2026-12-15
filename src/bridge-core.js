@@ -87,12 +87,18 @@
   // X 页面上的计数文本 → 整数：「1,234」「1.2万」「3.4K」「1.5M」「2亿」。
   // 读不懂返回 null，调用方据此报「没读到」，绝不猜成 0。
   function parseXCount(text) {
-    let s = String(text == null ? '' : text).trim().replace(/[,，\s]/g, '');
+    let s = String(text == null ? '' : text).trim().replace(/[\s\u00a0\u202f]/g, '');
+    // locale：12.345 千分位点、1,2万 小数逗号、1,234 千分位逗号
+    const core = s.replace(/[万亿億KkMmBb]$/, '');
+    if (/^\d{1,3}(\.\d{3})+$/.test(core)) s = s.replace(/\./g, '');
+    else if (/^\d{1,3}(,\d{3})+$/.test(core)) s = s.replace(/,/g, '');
+    else if (/^\d+,\d+$/.test(core)) s = s.replace(',', '.');
+    else s = s.replace(/[,，]/g, '');
     if (!s) return null;
     let mult = 1;
     const last = s.charAt(s.length - 1);
     if (last === '万') { mult = 1e4; s = s.slice(0, -1); }
-    else if (last === '亿') { mult = 1e8; s = s.slice(0, -1); }
+    else if (last === '亿' || last === '億') { mult = 1e8; s = s.slice(0, -1); }
     else if (last === 'K' || last === 'k') { mult = 1e3; s = s.slice(0, -1); }
     else if (last === 'M' || last === 'm') { mult = 1e6; s = s.slice(0, -1); }
     else if (last === 'B' || last === 'b') { mult = 1e9; s = s.slice(0, -1); }
@@ -106,7 +112,7 @@
   // 快照兜底读 DOM 时命中缩写必须拒绝生成，而不是 parseXCount 硬转。
   function isAbbreviatedCount(text) {
     const s = String(text == null ? '' : text).trim().replace(/[,，\s]/g, '');
-    return /[万亿KkMmBb]$/.test(s);
+    return /[万亿億KkMmBb]$/.test(s);
   }
 
   // 接口用户对象 → 精确粉丝/关注数。认三种形状，口径与 inject.js followersOf 一致：

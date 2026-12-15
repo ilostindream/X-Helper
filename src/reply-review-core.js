@@ -40,8 +40,8 @@
   function canPeek(state, settings, now, today) {
     if (!state || !settings || settings.replyReviewAuto === false) return false;
     const ts = Number.isFinite(now) ? now : Date.now();
-    const sane = (v) => Number.isFinite(v) && v > 0 && v <= ts + 86400000 ? v : 0; // 未来脏时间戳忽略，不让巡检静默停摆
-    if (sane(state.mutedUntil) > ts) return false;
+    const sane = (v) => Number.isFinite(v) && v > 0 && v <= ts + 300000 ? v : 0; // 未来脏时间戳忽略，不让巡检静默停摆
+    if (Number.isFinite(state.mutedUntil) && state.mutedUntil > ts && state.mutedUntil <= ts + 7 * 86400000) return false; // 免打扰本就是未来时刻
     const intervalMs = normInterval(settings.replyReviewIntervalMinutes) * 60000;
     if (sane(state.lastPeekAt) && ts - sane(state.lastPeekAt) < intervalMs) return false;
     const count = state.peekDay === today ? (Number(state.peekCount) || 0) : 0;

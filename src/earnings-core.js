@@ -357,7 +357,7 @@
 
   function validDailyKeys(daily) {
     if (!daily || typeof daily !== 'object' || Array.isArray(daily)) return null;
-    const keys = Object.keys(daily).filter((k) => Number.isFinite(dayToMs(k)));
+    const keys = Object.keys(daily).filter((k) => Number.isFinite(dayToMs(k)) && msToDay(dayToMs(k)) === k);
     return keys.length ? keys : null;
   }
 

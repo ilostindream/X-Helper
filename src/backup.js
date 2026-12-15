@@ -295,9 +295,9 @@
   function pump() {
     while (engine.running < engine.concurrency && engine.queue.length && !engine.stopped) {
       engine.running++;
-      runTask(engine.queue.shift()).then(() => {
+      runTask(engine.queue.shift()).catch(() => { engine.results.push({ ok: false, rec: null }); }).finally(() => {
         engine.running--;
-        if (engine.queue.length) setTimeout(pump, engine.delay);
+        if (engine.queue.length && !engine.stopped) setTimeout(pump, engine.delay);
         else pump();
       });
     }
@@ -696,12 +696,13 @@
     engine.delay = cap(S.bkDelay || 600, 100, 10000);
 
     if (o.zip) {
+      engine.busy = true;
       // zip：分卷（每 ZIP_PER_VOL 卷），文件名卷内全路径
       const vols = [];
       for (let i = 0; i < tasks.length; i += ZIP_PER_VOL) vols.push(tasks.slice(i, i + ZIP_PER_VOL));
       let volI = 0;
       const nextVol = () => {
-        if (volI >= vols.length) { finishBatch(o, tasks.length); return; }
+        if (engine.stopped || volI >= vols.length) { engine.busy = false; finishBatch(o, tasks.length); return; }
         const vol = vols[volI];
         const files = vol.map((t) => {
           const name = (S.bkByUser ? (t.tw.h + '/') : '') + makeName(t.tw, t.m, t.serial);
@@ -869,7 +870,7 @@
         tw.id,
         'https://x.com/' + tw.h + '/status/' + tw.id,
         tw.h, tw.n, tw.uid,
-        tw.txt, new Date(tw.ts).toISOString(),
+        tw.txt, (Number(tw.ts) > 0 && Number(tw.ts) <= 8640000000000000 ? new Date(tw.ts).toISOString() : ''),
         c.like != null ? c.like : '', c.rt != null ? c.rt : '', c.rep != null ? c.rep : '',
         c.view != null ? c.view : '', c.bm != null ? c.bm : '',
         tw.media ? Array.from(new Set(tw.media.map((m) => m.t === 'gif' ? t('视频') : m.t === 'video' ? t('视频') : t('图片')))).join('/') : '',

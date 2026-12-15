@@ -55,7 +55,7 @@
   function formatVelocity(v) {
     const n = Math.max(0, finite(v) ? v : 0);
     if (n < 1000) return Math.round(n) + '/h';
-    if (n < 1000000) {
+    if (n < 999500) {
       const k = n / 1000;
       return (k >= 100 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '')) + 'k/h';
     }

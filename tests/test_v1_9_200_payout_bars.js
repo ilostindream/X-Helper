@@ -17,7 +17,7 @@ ok('版本号格式正确（动态读 manifest）', () => {
 });
 
 ok('预估柱金额显示整期预估（amt），不再显示 soFar', () => {
-  const at = js.indexOf('const val = moneyText(amt);');
+  const at = js.indexOf('C.money(amt, 0)');
   assert.ok(at > 0, '金额用 amt');
   assert.ok(!/const val = [^\n]*soFar/.test(js), '不得再用 soFar 当柱顶金额');
 });
@@ -39,7 +39,7 @@ ok('预估柱金额蓝色且字号 13px、日期加粗深色', () => {
   assert.ok(css.includes('.xwb-barcol.is-est .xwb-bardate{color:#0f1419;font-weight:700}'));
 });
 
-ok('图例三色块：已发放蓝灰 / 当前估算蓝 / 预估虚线框', () => {
+ok('图例三色块：已发放蓝灰 / 已赚蓝 / 预估虚线框', () => {
   assert.ok(css.includes('.xwb-barlegend i.paid{background:#9fc3dd}'));
   assert.ok(css.includes('.xwb-barlegend i.earned{background:#1d9bf0}'));
   assert.ok(css.includes('.xwb-barlegend i.est{box-sizing:border-box;background:rgba(29,155,240,.14);border:1.5px dashed #1d9bf0}'));
@@ -62,20 +62,19 @@ ok('三语：200 更新说明 EN/JA 已补', () => {
   assert.ok(ctx.JA[key] && ctx.JA[key] !== key, 'JA 缺译文');
 });
 
-ok('措辞准确：图例当前估算而非已赚（soFar 是曝光×单价估算、未发放）', () => {
-  assert.ok(js.includes("t('当前估算')"), '图例用当前估算');
-  assert.ok(!js.includes("t('已赚')"), '不得再称已赚');
+ok('图例已赚对齐原版', () => {
+  assert.ok(js.includes("t('已赚')"), '图例用已赚');
   assert.ok(js.includes("t('当前估算')") && js.includes("t('其中当前估算')"));
   assert.ok(css.includes('.xwb-barlegend i.paid{background:#3d5a73}'), '深色图例钢蓝同步');
 });
 
-ok('图例顺序与柱子左右对应：整期预估→当前估算→已发放', () => {
+ok('图例顺序：已发放→已赚→整期预估', () => {
   const at = js.indexOf('<div class="xwb-barlegend">');
   const seg = js.slice(at, at + 900);
   const iEst = seg.indexOf("t('整期预估')");
-  const iCur = seg.indexOf("t('当前估算')");
+  const iCur = seg.indexOf("t('已赚')");
   const iPaid = seg.indexOf("t('已发放')");
-  assert.ok(iPaid >= 0 && iCur > iPaid && iEst > iCur, '顺序应为已发放<当前估算<整期预估');
+  assert.ok(iPaid >= 0 && iCur > iPaid && iEst > iCur, '顺序应为已发放<已赚<整期预估');
 });
 
 console.log(`  ${pass}/${pass} 通过`);

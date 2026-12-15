@@ -206,7 +206,7 @@
       '<div class="xwb-head" id="xwbHead">' +
         '<div class="xwb-id"><div class="xwb-ava" id="xwbAva">@</div>' +
         '<div class="xwb-idmeta"><div class="xwb-namerow"><b id="xwbName">…</b>' +
-        '<span class="xwb-nameline" id="xwbVbadge" aria-label="' + t('蓝V大神') + '" hidden>' + IC.verified + '<span>' + t('蓝V大神') + '</span></span></div>' +
+        '<span class="xwb-nameline" id="xwbVbadge" aria-label="' + t('认证账号') + '" hidden>' + IC.verified + '<span>' + t('认证账号') + '</span></span></div>' +
         '<div class="xwb-acct-bar" id="xwbAcctBar"><span class="xwb-acct-stat"><b id="xwbFollowers">—</b> ' + t('粉丝') + '</span>' +
         '<span class="xwb-acct-dot">·</span><span class="xwb-acct-stat xwb-acct-ver">' + IC.verified + '<b id="xwbVf">—</b> ' + t('蓝V粉丝') + '</span></div>' +
         '</div></div>' +
@@ -1084,6 +1084,7 @@
     const keys = onlyKeys && onlyKeys.length ? ALL_KEYS.filter((k) => onlyKeys.indexOf(k) >= 0) : ALL_KEYS;
     const has = (k) => keys.indexOf(k) >= 0;
     chrome.storage.local.get(keys, (r) => {
+      if (chrome.runtime && chrome.runtime.lastError) { if (cb) cb(); return; } // 读失败保留内存态，禁止空库写回/自动预设
       r = r || {};
       if (has(EARN_KEY) || has(EARN_META)) { earnings = C.buildEarnings({ data: r[EARN_KEY], meta: r[EARN_META] }, Date.now()); earnLoaded = true; earnMeta = r[EARN_META] && typeof r[EARN_META] === 'object' ? r[EARN_META] : earnMeta; }
       if (has('xam_earnings_content_v1')) contentSync = r.xam_earnings_content_v1 && typeof r.xam_earnings_content_v1 === 'object' ? r.xam_earnings_content_v1 : null;
@@ -1714,7 +1715,7 @@
     }).join(' ');
   }
 
-  function svgShare(series, verifiedOk, prevShareVals) {
+  function svgShare(series, verifiedOk, prevShareVals, weekRows) {
     if (!series.length) return '';
     const w = 300, h = 46, pad = 3, axisW = 26; // 曲线区较矮，与参考图一致
     const plotW = w - axisW - 2;
@@ -1764,7 +1765,7 @@
       return '<span class="xwb-chart-hit' + (s.pending ? ' is-pending' : '') + '" data-xwb-tip="share-day" tabindex="0" role="button"' +
         ' style="left:' + xPct.toFixed(2) + '%;width:' + (half * 2).toFixed(2) + '%" aria-label="' +
         esc(String(s.key).slice(5).replace(/-/g, '.') + (s.pending ? ' · ' + t('待更新') : '')) + '"><span class="xwb-tip-src" hidden>' +
-        renderShareDayTip(s, verifiedOk, i > 0 ? series[i - 1] : null, prevVals[i]) + '</span></span>';
+        renderShareDayTip(s, verifiedOk, i > 0 ? series[i - 1] : null, prevVals[i], Array.isArray(weekRows) ? weekRows[i] : null) + '</span></span>';
     }).join('');
     return '<svg class="xwb-spark xwb-dual" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="overflow:visible" aria-hidden="true">' +
       grid + yAxis + gray + pendingSlots + meanLine +
@@ -1772,62 +1773,47 @@
       blue + legend + '</svg><div class="xwb-chart-hits">' + hits + '</div>';
   }
 
-  /** 某一天的悬停明细：蓝V占比 / 蓝V·总曝光 / 双日对比（当日 vs 前日数值+排行）/ 均值 */
-  function renderShareDayTip(day, verifiedOk, prevDay, weekAgoShare) {
+  /** 某一天的悬停明细：对齐原版——大字百分点差 + 当日/7天前双列三行 + 来源 + 当日 Top5 */
+  function renderShareDayTip(day, verifiedOk, prevDay, weekAgoShare, weekRow) {
     const d = String(day.key || '');
-    // 标题：参考版「12月3日 · 周四」。中文按 M月D日，英文 Month D，日文 M月D日(曜)
-    let title = d;
-    try {
-      const dt = new Date(d.replace(/-/g, '/'));
-      const wIdx = dt.getDay();
-      const zhW = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][wIdx];
-      const enW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wIdx];
-      const jaW = ['日', '月', '火', '水', '木', '金', '土'][wIdx] + '曜日';
-      const wd = lang() === 'en' ? enW : (lang() === 'ja' ? jaW : zhW);
-      title = lang() === 'en'
-        ? dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + ' · ' + wd
-        : (dt.getMonth() + 1) + '月' + dt.getDate() + '日 · ' + wd;
-    } catch (e) {}
-
+    const md = (key) => {
+      const dt = new Date(String(key || '').replace(/-/g, '/'));
+      if (isNaN(dt)) return String(key || '');
+      return lang() === 'en'
+        ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        : (dt.getMonth() + 1) + '月' + dt.getDate() + '日';
+    };
     const fmtShare = (v) => Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : '—';
-    // 双日对比：当日 vs 日历前一日，排行/数值全是本地真实数据；pending 日不显示估算
-    const cmp = C.dualDayCompare(day, prevDay, postsOfDay(d),
-      prevDay ? postsOfDay(String(prevDay.key || '')) : []);
-    const rows = [];
-    if (prevDay && !day.pending) {
-      const delta = cmp.shareDelta == null ? ''
-        : ' · ' + t('较前日') + ' ' + (cmp.shareDelta >= 0 ? '+' : '') + (cmp.shareDelta * 100).toFixed(1) + 'pt';
-      rows.push([t('双日对比'), t('前日') + ' ' + (cmp.prevPending ? t('待更新') : fmtShare(cmp.prevShare)) + delta]);
-    }
-    rows.push([t('对比参考'), t('均值') + ' ' + fmtShare(day.avgShare)]);
-    // 对比 7 天前双列：左当日、右 7 天前（黄虚线同口径），无数据明示不编造
     const curShare = !day.pending && verifiedOk ? shareRatio(day) : null;
-    const wkShare = verifiedOk && Number.isFinite(weekAgoShare) ? weekAgoShare : null;
-    const wkDelta = curShare != null && wkShare != null
-      ? t('较7天前') + ' ' + (curShare - wkShare >= 0 ? '+' : '') + ((curShare - wkShare) * 100).toFixed(1) + 'pt' : '';
-    const compareHtml = day.pending
-      ? '<div class="xwb-tip-tr"><span>' + esc(t('待更新')) + '</span><b class="hl">' + esc(t('数据待更新，不显示估算值')) + '</b></div>'
-      : '<div class="xwb-tip-cmp">' +
-        '<div class="xwb-tip-col"><span>' + esc(t('当日')) + ' · ' + esc(t('蓝V占比')) + '</span><b class="hl">' + fmtShare(curShare) + '</b>' +
-        '<i>' + esc(t('蓝V / 总曝光')) + ' ' + (verifiedOk ? C.count(day.verified, lang()) + ' / ' + C.count(day.views, lang()) : '—') + '</i></div>' +
-        '<div class="xwb-tip-col prev"><span>' + esc(t('7天前')) + ' · ' + esc(t('蓝V占比')) + '</span><b>' + fmtShare(wkShare) + '</b>' +
-        '<i>' + esc(wkDelta || t('暂无可比数据')) + '</i></div></div>';
-
-    const rankHtml = (titleText, rank, count) =>
-      '<div class="xwb-tip-sec">' + esc(titleText + (count > 5 ? ' · ' + t('前5') + ' / ' + t('共') + ' ' + count + ' ' + t('篇') : '')) + '</div>' +
+    const wkShare = verifiedOk && Number.isFinite(weekAgoShare) ? weekAgoShare
+      : (weekRow && Number.isFinite(weekRow.share) ? weekRow.share : null);
+    const delta = curShare != null && wkShare != null ? (curShare - wkShare) * 100 : null;
+    const head = day.pending
+      ? '<div class="xwb-tip-tt">' + esc(md(d)) + ' · ' + esc(t('待更新')) + '</div>' +
+        '<div class="xwb-tip-tr"><span>' + esc(t('待更新')) + '</span><b class="hl">' + esc(t('数据待更新，不显示估算值')) + '</b></div>'
+      : '<div class="xwb-tip-delta"><b>' + (delta == null ? '—' : (delta >= 0 ? '+' : '') + delta.toFixed(1)) + '</b><span>' +
+        esc(t('个百分点')) + ' · ' + esc(t('相比 7 天前')) + '</span></div>' +
+        '<div class="xwb-tip-cmp2">' +
+        '<div class="xwb-tip-cmp2-h"><span></span><span><i class="dash blue"></i>' + esc(md(d)) + '</span><span><i class="dash amber"></i>' +
+        esc(weekRow ? md(weekRow.key) : t('7天前')) + '</span></div>' +
+        [[t('蓝V占比'), fmtShare(curShare), fmtShare(wkShare), true],
+         [t('蓝V曝光'), verifiedOk ? C.count(day.verified, lang()) : '—', weekRow ? C.count(weekRow.verified, lang()) : '—', false],
+         [t('总曝光'), C.count(day.views, lang()), weekRow ? C.count(weekRow.views, lang()) : '—', false]]
+          .map((r) => '<div class="xwb-tip-cmp2-r"><span>' + esc(r[0]) + '</span><b' + (r[3] ? ' class="hl"' : '') + '>' + esc(r[1]) +
+            '</b><b' + (r[3] ? ' class="amber"' : '') + '>' + esc(r[2]) + '</b></div>').join('') +
+        '</div>' +
+        '<div class="xwb-tip-tn">' + esc(t('来源 X 数据分析 · 概览')) + '</div>';
+    if (day.pending) return head;
+    const cmp = C.dualDayCompare(day, prevDay, postsOfDay(d), []);
+    const rank = cmp.dayRank || [];
+    const rankHtml = '<div class="xwb-tip-sec">' + esc(md(d) + ' · ' + t('当日发帖曝光排行')) +
+      (cmp.dayPostCount > 5 ? '<span>' + esc(t('前5') + ' / ' + t('共') + ' ' + cmp.dayPostCount + ' ' + t('篇')) + '</span>' : '') + '</div>' +
       (rank.length
-        ? '<div class="xwb-tip-rank">' + rank.map((p) =>
-          '<div class="xwb-tip-rankrow"><em>' + p.rank + '</em><span>' + esc(p.text) + '</span><b>' + C.count(p.views, lang()) + '</b></div>').join('') + '</div>'
+        ? '<div class="xwb-tip-rank">' + rank.map((x) =>
+          '<div class="xwb-tip-rankrow"><em>' + x.rank + '</em><span>' + esc(x.text) + '</span><b>' + C.count(x.views, lang()) + '</b></div>').join('') + '</div>'
         : '<div class="xwb-tip-empty">' + t('当日无新发内容，曝光来自旧帖子长尾') + '</div>');
-    // 双日排行 Top5 双列并排（当日 | 前日），来源行收尾
-    const rankCols = day.pending ? '' :
-      '<div class="xwb-tip-rankcols"><div>' + rankHtml(t('当日发帖曝光排行'), cmp.dayRank, cmp.dayPostCount) + '</div>' +
-      (prevDay && !cmp.prevPending ? '<div>' + rankHtml(t('前日发帖曝光排行'), cmp.prevRank, cmp.prevPostCount) + '</div>' : '<div></div>') + '</div>';
-    return '<div class="xwb-tip-tt">' + esc(title) + (day.pending ? ' · ' + esc(t('待更新')) : '') + '</div>' +
-      compareHtml +
-      rows.map((r) => '<div class="xwb-tip-tr"><span>' + esc(r[0]) + '</span><b' + (r[2] ? ' class="hl"' : '') + '>' + esc(r[1]) + '</b></div>').join('') +
-      rankCols +
-      '<div class="xwb-tip-tn xwb-tip-srcrow">' + esc(t('来源：X 数据分析 · 每日曝光与蓝V占比；单帖排行来自本地捕获')) + '</div>';
+    return head + rankHtml +
+      '<div class="xwb-tip-tn xwb-tip-srcrow">' + esc(t('各日帖子按累计曝光排序，数据来自 X 数据分析「内容」。')) + '</div>';
   }
 
   /** 按天聚合本人原创帖的曝光排行（本地已捕获数据，零请求） */
@@ -1915,7 +1901,7 @@
     if (expState.scope === 'today' && expState.todayMode === 'published') {
       // 今日发布：只认内容页同步的本人帖子（与悬浮黑卡同口径），不含老帖今日新增
       const contentMine = contentPostsToday().rows.map((p) => Object.assign({}, p, { views: p.views }));
-      const pb = EX.todayPublishedBreakdown(contentMine, today, tz);
+      const pb = EX.todayPublishedBreakdown(contentMine, today, tzOffsetMin);
       const kpis = [
         [t('今日发布总曝光'), C.count(pb.sum, lang()), t('共 ') + pb.counts.all + ' ' + t('篇'), 'hl'],
         [t('今日实时总曝光'), live ? C.count(live.total, lang()) : '—', verifiedOk && live && live.estVerified != null ? t('蓝V 约 ') + C.count(live.estVerified, lang()) : '', ''],
@@ -1927,7 +1913,7 @@
         kpis, rows: pb.items, counts: pb.counts, delta: false, live, today, chart: hourlyChart(dm, today, tz) };
     }
     if (expState.scope === 'today') {
-      const tb = EX.todayBreakdown(mine, snaps, today, tz);
+      const tb = EX.todayBreakdown(mine, snaps, today, tzOffsetMin);
       const untracked = live && Number.isFinite(live.total) ? Math.max(0, Math.round(live.total) - tb.trackedSum) : 0;
       const kpis = [
         [t('今日实时总曝光'), live ? C.count(live.total, lang()) : '—', verifiedOk && live && live.estVerified != null ? t('蓝V 约 ') + C.count(live.estVerified, lang()) : '', ''],
@@ -1941,7 +1927,7 @@
     }
     const isDelta = expState.mode === 'delta';
     // v1.9.227 防卡死：只算当前模式，不再 published+delta 双算堵主线程
-    const active = isDelta ? EX.deltaBreakdown(mine, snaps, 7, now, tz) : EX.publishedBreakdown(mine, 7, now, tz);
+    const active = isDelta ? EX.deltaBreakdown(mine, snaps, 7, now, tz) : EX.publishedBreakdown(mine, 7, now, tzOffsetMin);
     if (active.items.length > 500) active.items = active.items.slice(0, 500);
     const l7 = dm.last7 || null;
     const chg = l7 && Number.isFinite(l7.deltaPct)
@@ -2312,7 +2298,7 @@
     const byId = new Map();
     for (const p of ((contentSync && contentSync.posts) || [])) {
       if (!p || !p.id || !C.num(p.createdAt) || C.num(p.createdAt) > Date.now()) continue;
-      if (EX.keyOf(C.num(p.createdAt), tz) !== todayKey) continue;
+      if (EX.keyOf(C.num(p.createdAt), tzOffsetMin) !== todayKey) continue;
       byId.set(String(p.id), p);
     }
     const rows = Array.from(byId.values())
@@ -2489,7 +2475,7 @@
     lastSnapRefreshAt = nowMs;
     const tzOff = tzOffsetMin(nowMs);
     const day = EX.keyOf(nowMs, tzOff);
-    const next = EX.ensureSnapshot(snaps, postArchive, day, nowMs, tzOff);
+    const next = EX.ensureSnapshot(snaps, postArchive, day, nowMs, tzOffsetMin);
     // 修剪 14 天前快照，防止 snaps 无限膨胀
     const cutoffDay = EX.keyOf(nowMs - 14 * 86400000, tzOff);
     for (const k of Object.keys(next)) if (k < cutoffDay) delete next[k];
@@ -3256,10 +3242,11 @@
     if (bars.length) {
       const max = Math.max(1, ...bars.map((p) => C.num(p.amount)));
       const layout = C.payoutBarLayout(bars.length);
-      barsHtml = '<div class="xwb-bars-scroll" tabindex="0" role="region" aria-label="' + esc(t('左右滑动查看更多期')) + '">' +
+      barsHtml = '<button type="button" class="xwb-bars-sprite" data-act="sprite" aria-label="' + esc(t('今天发一条？')) + '"><span class="xwb-bars-sprite-ava">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.SPRITE_SVG) + '</span><span class="xwb-bars-sprite-bubble">' + esc(t('今天发一条？')) + '</span></button>' +
+        '<div class="xwb-bars-scroll" tabindex="0" role="region" aria-label="' + esc(t('左右滑动查看更多期')) + '">' +
         '<div class="xwb-bars" style="width:' + layout.innerWidth + 'px">' + bars.map((p) => {
         const amt = C.num(p.amount);
-        const pct = Math.max(6, Math.round(amt / max * 100));
+        const pct = Math.max(3, amt / max * 100); // 柱高严格按金额比例
         const estCls = p.kind === 'estimate' ? ' is-est' : '';
         // 对齐参考：预估柱＝浅蓝整期虚线框 + 底部实心蓝「当前估算」叠加段；已发放柱＝柔和蓝灰。
         const fill = p.kind === 'estimate'
@@ -3269,7 +3256,7 @@
               : '') + '</i>'
           : '<i style="height:' + pct + '%"></i>';
         // 参考逻辑：预估柱金额显示整期预估 est.mid（蓝字），当前估算只在图例/柱内显示。
-        const val = moneyText(amt);
+        const val = earnHidden() ? '****' : C.money(amt, 0); // 金额取整
         const tipHtml = p.kind === 'estimate' ? renderNextPayoutTip() : renderPayoutTip(p);
         return '<div class="xwb-barcol' + estCls + '" data-xwb-tip="payout" tabindex="0" role="button">' +
           '<span class="xwb-tip-src" hidden>' + tipHtml + '</span>' +
@@ -3281,7 +3268,7 @@
         // 图例顺序对齐参考：已发放 → 当前估算 → 整期预估。
         '<div class="xwb-barlegend">' +
         '<span><i class="paid"></i>' + t('已发放') + '</span>' +
-        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('当前估算') + ' <b class="xwb-lg-val">' + moneyText(cyc.soFar) + '</b></span>' : '') +
+        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('已赚') + ' <b class="xwb-lg-val">' + (earnHidden() ? '****' : C.money(cyc.soFar, 0)) + '</b></span>' : '') +
         (est ? '<span><i class="est"></i>' + t('整期预估') +
           '<button type="button" class="xwb-qbtn" data-xwb-tip="est" aria-label="' + t('估算依据') + '">?' +
           '<span class="xwb-tip-src" hidden>' + renderEstInfo() + '</span></button></span>' : '') +
@@ -3336,7 +3323,7 @@
       ? '<div class="xwb-chart-empty">' + t('暂无曝光曲线，打开 X 数据分析页同步后显示') + '</div>'
       : '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-prev">' + t('7天前') + '</span><span class="lg-gray">' + t('总曝光') + '</span><span class="lg-avg">' + t('均值线') + '</span>' +
         (series.some((x) => x.pending) ? '<span class="lg-pending">' + t('待更新') + '</span>' : '') + '</div>' +
-        '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div>';
+        '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries)), C.weekAgoRows(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div>';
     return '' + renderOnboardingGuide('full') +
       '<div class="xwb-money"><b>' + moneyText(e.total) + '<span class="xwb-money-cap">' + t('累计收益') + '</span>' +
         '<button type="button" class="xwb-eye" data-act="earn-eye" aria-pressed="' + earnHidden() + '" aria-label="' + t(earnHidden() ? '显示收益' : '隐藏收益') + '">' + (earnHidden() ? EYE_CLOSED : EYE_OPEN) + '</button></b>' +
@@ -3482,7 +3469,7 @@
     const body = useTr ? x.translatedText : x.text;
     const ava = x.avatar ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.avatar) + '" alt="">' : '<span>' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
     const low = settings.aiSpritePeekFreq === 'low';
-    const dur = C.num(x.videoDur);
+    const dur = Math.round(C.num(x.videoDur));
     const durText = dur > 0 ? String(Math.floor(dur / 60)).padStart(2, '0') + ':' + String(dur % 60).padStart(2, '0') : '';
     const media = x.thumb
       ? '<a class="xwb-hotpeek-media" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' +
@@ -3991,7 +3978,7 @@
     const topicTerms = studioLib ? studioLib.topic.flatMap((it) => String(it.title || '').split(/\s+/).filter((w) => w.length >= 2)) : [];
     const listHtml = '<div class="xwb-list">' + items.map((x, i) => {
       const ava = x.avatar ? '<img class="xwb-pick-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.avatar) + '" alt="">' : '<span class="xwb-pick-ava fb">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
-      const durBadge = x.hasVideo && x.videoDur ? '<em class="xwb-media-badge">' + Math.floor(x.videoDur / 60) + ':' + String(Math.round(x.videoDur % 60)).padStart(2, '0') + '</em>' : (x.mediaCount > 1 ? '<em class="xwb-media-badge">' + x.mediaCount + '</em>' : '');
+      const durBadge = x.hasVideo && x.videoDur ? '<em class="xwb-media-badge">' + Math.floor(Math.round(x.videoDur) / 60) + ':' + String(Math.round(x.videoDur) % 60).padStart(2, '0') + '</em>' : (x.mediaCount > 1 ? '<em class="xwb-media-badge">' + x.mediaCount + '</em>' : '');
       const thumb = x.thumb ? '<button type="button" class="xwb-rowmedia" data-act="gallery-open" data-v="' + esc(x.id) + '" aria-label="' + t('原图预览') + '"><img class="xwb-rowthumb" src="' + esc(thumbUrl(x.thumb)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (x.hasVideo ? '<i class="xwb-play">' + ic('play') + '</i>' : '') + durBadge + '</button>' : '';
       const quotedHtml = x.quoted && x.quoted.text ? '<a class="xwb-quoted" href="' + esc(x.quoted.id && x.quoted.handle ? 'https://x.com/' + x.quoted.handle + '/status/' + x.quoted.id : x.url) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x.quoted.name || ('@' + x.quoted.handle)) + '</b><span>@' + esc(x.quoted.handle) + '</span><p>' + esc(x.quoted.text) + '</p></a>' : '';
       const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);

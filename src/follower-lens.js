@@ -419,7 +419,9 @@
   function accountAge(createdAt, now) {
     const d = new Date(createdAt);
     if (isNaN(d)) return '';
-    const months = Math.floor((now - d.getTime()) / (30.44 * 86400e3));
+    const nd = new Date(now);
+    let months = (nd.getFullYear() - d.getFullYear()) * 12 + nd.getMonth() - d.getMonth() - (nd.getDate() < d.getDate() ? 1 : 0);
+    months = Math.max(0, months);
     const y = Math.floor(months / 12), m = months % 12;
     const span = y > 0 ? `${y}${t(' 年')}${m ? ` ${m}${t(' 个月')}` : ''}` : `${m}${t(' 个月')}`;
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')} · ${span}`;

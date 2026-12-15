@@ -101,13 +101,13 @@ ok('风格卡内编接线：卡上编辑/保存/取消还原/空不删卡/手动
 });
 
 /* ---------- 四按钮归位权限行 ---------- */
-ok('四按钮一排：撤销/润色/中译英/AI写稿，图标+文案同款，Pro 仅润色', () => {
+ok('四按钮一排：撤销/润色/中译英/AI写稿，图标+文案同款，润色无 Pro 徽章', () => {
   assert.ok(content.includes("COMPOSER_ROW_ORDER = ['.xam-undo-btn', '.xam-polish-btn', '.xam-a2e-btn', '.xam-ai-btn']"), '顺序');
   for (const k of ['undo', 'translate', 'aiWrite']) assert.ok(content.includes("composerActionIcon('" + k + "')"), '图标 ' + k);
   assert.ok(content.includes("t('AI写稿')"), 'AI写稿文案');
   assert.ok(content.includes('xam-act-label'), '统一文案 span');
   const seg = content.slice(content.indexOf('function decorateExtraBtns'), content.indexOf('function decorateAiBtn'));
-  assert.ok(seg.includes('proBadgeHtml()') && seg.includes("t('润色文案')"), '润色 Pro 徽章');
+  assert.ok(!seg.includes('proBadge') && seg.includes("t('润色')") && !content.includes('润色文案'), '润色无文案二字无 Pro 徽章');
   assert.ok(!content.includes("btn.textContent = t('↶ 撤销')"), '撤销不用字符图标');
 });
 

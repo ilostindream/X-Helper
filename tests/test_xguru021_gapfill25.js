@@ -162,7 +162,7 @@ const wbSrc = fs.readFileSync(path.join(ROOT, 'src/workbench.js'), 'utf8');
 const wbCss = fs.readFileSync(path.join(ROOT, 'src/workbench.css'), 'utf8');
 ok(wbSrc.includes("'<section class=\"xwb-card\"") && /\.xwb-root\{[^}]*width:340px/.test(wbCss), '面板外壳 340px 钳制（变形根因）');
 const legendSeg = wbSrc.slice(wbSrc.lastIndexOf('xwb-barlegend'), wbSrc.lastIndexOf('xwb-barlegend') + 700);
-ok(legendSeg.indexOf('已发放') < legendSeg.indexOf('当前估算') && legendSeg.indexOf('当前估算') < legendSeg.indexOf('整期预估'), '收益图例顺序 已发放/当前估算/整期预估');
+ok(legendSeg.indexOf('已发放') < legendSeg.indexOf('已赚') && legendSeg.indexOf('已赚') < legendSeg.indexOf('整期预估'), '收益图例顺序 已发放/已赚/整期预估');
 require('../src/workbench-core.js');
 const WC = global.XAM.WorkbenchCore || global.XAM.workbenchCore;
 const rows = Array.from({ length: 28 }, (_, i) => ({ key: '2026-11-' + String(i + 1).padStart(2, '0'), views: i < 14 ? 100 : 129, verified: i < 14 ? 10 : 15.56 }));

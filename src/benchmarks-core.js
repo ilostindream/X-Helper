@@ -250,7 +250,8 @@
 
   function isCacheFresh(bm, now) {
     if (!bm || !bm.updatedAt) return false;
-    return (Number(now) || Date.now()) - bm.updatedAt < CACHE_TTL_MS;
+    const age = (Number(now) || Date.now()) - bm.updatedAt;
+    return age >= -300000 && age < CACHE_TTL_MS; // 未来脏值不永鲜
   }
 
   function pickNextStaleBenchmarks(st, now, opts) {
@@ -259,7 +260,7 @@
     const staleMs = (opts && opts.staleMs != null && Number.isFinite(Number(opts.staleMs))) ? Math.max(0, Number(opts.staleMs)) : HOUR_MS;
     const n = Math.max(1, Number(opts && (opts.maxCount || opts.count)) || 2);
     return b.list
-      .filter((item) => item && item.handle && (!item.updatedAt || ts - item.updatedAt >= staleMs))
+      .filter((item) => item && item.handle && (!item.updatedAt || item.updatedAt > ts + 300000 || ts - item.updatedAt >= staleMs))
       .slice().sort((a, z) => {
         const ua = Number(a.lastUsedAsVoiceAt) || 0, uz = Number(z.lastUsedAsVoiceAt) || 0;
         if ((ua > 0) !== (uz > 0)) return uz > 0 ? 1 : -1;

@@ -16,7 +16,7 @@
   function keyOf(ms, tzOffsetMin) {
     const n = num(ms);
     if (!n || n > 4102444800000) return ''; // 无效/缺失时间不冒充今天（防历史曝光全算今日新增）
-    const off = numOffset(tzOffsetMin) * 60000;
+    const off = numOffset(typeof tzOffsetMin === 'function' ? tzOffsetMin(n) : tzOffsetMin) * 60000; // 函数=逐帖偏移，DST 不错日
     const d = new Date(n + off);
     const p = (x) => String(x).padStart(2, '0');
     return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());

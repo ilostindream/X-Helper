@@ -22,7 +22,7 @@ t('姓名与认证标签使用参考字号和间距', () => {
 t('认证标签图标为参考 14px 且文字继承蓝色', () => {
   assert.ok(css.includes('.xwb-nameline svg{width:14px;height:14px'));
   assert.ok(css.includes('.xwb-nameline span{display:inline;color:inherit;font:inherit}'));
-  assert.ok(js.includes("IC.verified + '<span>' + t('蓝V大神')"));
+  assert.ok(js.includes("IC.verified + '<span>' + t('认证账号')"));
 });
 
 t('工具图标路径与参考一致', () => {

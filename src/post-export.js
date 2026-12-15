@@ -37,7 +37,7 @@
 
   function validTs(ts) {
     const n = Number(ts);
-    return isFinite(n) && n > 0 ? n : Date.now();
+    return isFinite(n) && n > 0 && n <= 8640000000000000 ? n : NaN; // 无效不冒充导出时刻
   }
 
   // 先转义，再把 URL 变成可点链接；纯文本安全。
@@ -80,7 +80,7 @@
   function sortPosts(posts) {
     return (Array.isArray(posts) ? posts.slice() : [])
       .filter((p) => p && p.txt != null)
-      .sort((a, b) => validTs(b.ts) - validTs(a.ts));
+      .sort((a, b) => (validTs(b.ts) || 0) - (validTs(a.ts) || 0));
   }
 
   function postUrl(tw) {
@@ -206,7 +206,7 @@
         ? Array.from(new Set(tw.media.map((m) => (m && m.t === 'photo' ? t('图片') : t('视频'))))).join('/') : '';
       rows.push([
         tw.id, postUrl(tw), tw.handle || tw.h || '',
-        new Date(validTs(tw.ts)).toISOString(), tw.txt,
+        (isFinite(validTs(tw.ts)) ? new Date(validTs(tw.ts)).toISOString() : ''), tw.txt,
         tw.kind === 'reply' ? t('回复') : t('原创'),
         c.like != null ? c.like : '', c.rt != null ? c.rt : '',
         c.rep != null ? c.rep : '', c.view != null ? c.view : '',

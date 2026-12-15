@@ -1225,13 +1225,13 @@
     const patch = {};
     if (plainObj(j.data)) patch.xam_data_v1 = normalizeImportData(j.data);
     if (plainObj(j.settings)) patch.xam_settings_v1 = j.settings;
-    const extra = {};
+    const extra = {}; const skipped = [];
     const allowed = EXPORT_HISTORY_KEYS.concat(EXPORT_UI_KEYS);
     if (plainObj(j.extra)) {
       allowed.forEach((k) => {
         if (j.extra[k] === undefined) return;
         try {
-          if (JSON.stringify(j.extra[k]).length > 2000000) return;
+          if (JSON.stringify(j.extra[k]).length > 2000000) { skipped.push(k); return; }
           if (k === 'xam_rel_v1') extra[k] = normalizeImportRel(j.extra[k]);
           else if (k === 'xam_acct_vault_v1') extra[k] = normalizeImportVault(j.extra[k], 0);
           else if (k === 'xam_active_account_v1') extra[k] = impHandle(j.extra[k]);
@@ -1246,7 +1246,8 @@
       extra: extra,
       notes: plainObj(j.notes) ? normalizeImportNotes(j.notes) : null,
       ai: normAi.ai, aiHost: normAi.aiHost,
-      message: t('导入完成，刷新 x.com 生效')
+      skipped: skipped,
+      message: t('导入完成，刷新 x.com 生效') + (skipped.length ? ' · ' + t('跳过超大键') + ' ' + skipped.length + ': ' + skipped.join(', ') : '')
     };
   }
   /* EXPORT-PURE-END */

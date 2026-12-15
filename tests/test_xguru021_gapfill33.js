@@ -10,8 +10,8 @@ const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } c
 const wb = read('workbench.js'), wcss = read('workbench.css'), content = read('content.js');
 const i18n = read('i18n-core.js'), bg = read('background.js'), options = read('options.js');
 
-ok('面板头部：蓝V大神徽章在名字旁，粉丝行在名字下', () => {
-  assert.ok(wb.includes('xwb-namerow') && wb.includes("t('蓝V大神')"), 'badge');
+ok('面板头部：认证账号徽章在名字旁，粉丝行在名字下', () => {
+  assert.ok(wb.includes('xwb-namerow') && wb.includes("t('认证账号')"), 'badge');
   const shell = wb.slice(wb.indexOf('function shell()'), wb.indexOf('function applySavedPos'));
   assert.ok(shell.indexOf('xwbName') < shell.indexOf('xwbVbadge'), 'name before badge');
   assert.ok(shell.indexOf('xwbVbadge') < shell.indexOf('xwbFollowers'), 'stats below name row');
@@ -23,7 +23,7 @@ ok('面板头部：分享数据/评论巡检/立即同步文字行，开通Pro�
   assert.ok(wb.includes('function paintProBadge()'), 'paint pro');
   assert.ok(wb.includes("txt.textContent = isPro ? 'Pro' : t('开通Pro')"), 'pro text by license');
   assert.ok(!wb.includes('probadge.hidden = !account.verified'), 'pro not gated by verified');
-  for (const k of ['分享数据', '立即同步', '开通Pro', '蓝V大神']) {
+  for (const k of ['分享数据', '立即同步', '开通Pro', '认证账号']) {
     assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
   }
 });
@@ -92,13 +92,13 @@ ok('无障碍 P0：免打扰菜单可点、Esc 分层、工作台 tab 键盘与 
   assert.ok(wb.includes("tablist.addEventListener('keydown'"), 'tab arrow keys');
 });
 
-ok('曲线悬浮卡：对比7天前双列、双日排行Top5双列、来源行', () => {
-  assert.ok(wb.includes('renderShareDayTip(s, verifiedOk, i > 0 ? series[i - 1] : null, prevVals[i])'), 'week-ago passed');
-  assert.ok(wb.includes('xwb-tip-cmp') && wb.includes("t('较7天前')"), 'compare columns');
-  assert.ok(wb.includes('xwb-tip-rankcols'), 'dual rank columns');
+ok('曲线悬浮卡：百分点差+双列三行+Top5+来源行', () => {
+  assert.ok(wb.includes('weekRows[i]'), 'week-ago row passed');
+  assert.ok(wb.includes('xwb-tip-cmp2') && wb.includes("t('相比 7 天前')"), 'compare columns');
+  assert.ok(wb.includes('xwb-tip-delta'), 'delta header');
   assert.ok(wb.includes('xwb-tip-srcrow'), 'source row');
-  assert.ok(wcss.includes('.xwb-tip-cmp{display:grid;grid-template-columns:1fr 1fr'), 'cmp css');
-  for (const k of ['当日', '较7天前']) assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
+  assert.ok(wcss.includes('.xwb-tip-cmp2-r{display:grid'), 'cmp css');
+  for (const k of ['相比 7 天前', '来源 X 数据分析 · 概览']) assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
 });
 
 ok('收益资格进度条只给没开通用户：enrolled/有发放/累计>0 隐藏', () => {

@@ -1,15 +1,14 @@
-/* X助手 · 面板式悬浮说明（v1.9.95）
+/* X助手 · 黑底小气泡悬浮说明（v1.9.95 面板式，2026-12-15 改黑气泡与全站统一）
  * 只作用于扩展自身页面（设置页 options / 弹窗 popup），不注入 X 页面。
  *
- * 为什么需要它：浏览器原生 title 提示无法用 CSS 改样式，长说明挤成一条细框，
- * 截图里那种几十字的要求说明读起来很吃力。这里把 [title] 转成 [data-xam-tip]
- * 并移除原生 title（不移除会两个一起弹），用事件委托 + 一个单例浮层显示统一面板。
+ * 为什么需要它：浏览器原生 title 提示无法用 CSS 改样式。这里把 [title] 转成
+ * [data-xam-tip] 并移除原生 title（不移除会两个一起弹），用事件委托 + 一个
+ * 单例浮层显示与 X 页面 tooltip-core 相同规格的黑底小气泡（无面板标题头）。
  *
  * 动态生成的元素（设置的 render() 用 innerHTML 重建列表）靠 MutationObserver 增量转换。
  */
 (function () {
   'use strict';
-  const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const ATTR = 'data-xam-tip';
   const SEL = '[' + ATTR + ']';
   const SHOW_DELAY = 160, HIDE_DELAY = 120;
@@ -42,14 +41,11 @@
     tip.className = 'xam-tip';
     tip.id = 'xamTip';
     tip.setAttribute('role', 'tooltip');
-    const hd = document.createElement('div');
-    hd.className = 'xam-tip-hd';
-    hd.textContent = t('说明');
     const bd = document.createElement('div');
     bd.className = 'xam-tip-bd';
     const ar = document.createElement('span');
     ar.className = 'xam-tip-arrow';
-    tip.appendChild(hd); tip.appendChild(bd); tip.appendChild(ar);
+    tip.appendChild(bd); tip.appendChild(ar);
     (document.body || document.documentElement).appendChild(tip);
     return tip;
   }

@@ -30,7 +30,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
       if (maxKey && k > maxKey) continue; // 未来 daily（时区/脏数据）不进任何统计
       const ts = dayTs(k);
-      if (!Number.isFinite(ts)) continue;
+      if (!Number.isFinite(ts) || isoUtcDay(ts) !== k) continue; // 02-31 不溢出双计
       const imp = finite(v && v.imp), impV = finite(v && v.impV);
       if (imp == null && impV == null) continue;
       rows.push({ key: k, ts, imp: clamp(imp || 0), impV: clamp(impV || 0) });
@@ -43,7 +43,7 @@
     if (!Array.isArray(payouts)) return [];
     const seen = new Set(), rows = [];
     for (const p of payouts) {
-      if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ''))) continue;
+      if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) || isoUtcDay(dayTs(String(p.date))) !== String(p.date)) continue;
       const amount = finite(p.amount);
       if (amount == null || amount < 0) continue;
       const key = p.date + '|' + amount;

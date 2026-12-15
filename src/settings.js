@@ -460,7 +460,8 @@
     getSettings: function (cb) {
       try {
         chrome.storage.local.get([KEY], function (res) {
-          cb(normSettings(res && res[KEY]));
+          const err = chrome.runtime && chrome.runtime.lastError;
+          cb(normSettings(res && res[KEY]), err ? String(err.message || err) : null);
         });
       } catch (e) {
         cb(normSettings(null));
@@ -480,8 +481,9 @@
       let attempt = 0;
       let firstBase = null;
       let reconciled = false;
-      const finish = (now, myNext) => {
-        if (cb) cb(now);
+      const finish = (now, myNext, err) => {
+        if (cb) cb(now, err || null);
+        if (err) return; // 写失败不做对账重试，防持续写盘循环
         if (reconciled || typeof setTimeout !== 'function') return;
         reconciled = true;
         setTimeout(() => {
@@ -503,6 +505,8 @@
       const trySave = () => {
         try {
           chrome.storage.local.get([KEY], function (res) {
+            const getErr = chrome.runtime && chrome.runtime.lastError;
+            if (getErr) { finish(normSettings(null), null, String(getErr.message || getErr)); return; } // 读失败禁止整包写回
             const rawStored = res && res[KEY];
             const baseRev = (rawStored && isFinite(rawStored._rev)) ? Math.floor(rawStored._rev) : 0;
             let p = Object.assign({}, patch || {});
@@ -527,9 +531,12 @@
             const next = normSettings(mergedAll);
             next._rev = baseRev + 1;
             chrome.storage.local.set({ [KEY]: next }, function () {
-              try { void chrome.runtime.lastError; } catch (e) {}   // 个别宿主没有 runtime 对象
+              const setErr = chrome.runtime && chrome.runtime.lastError;
+              if (setErr) { finish(cur, next, String(setErr.message || setErr)); return; }
               // 回读校验：rev 不对、或 patch 的键被随后的写入改掉，都说明被插队
               chrome.storage.local.get([KEY], function (res2) {
+                const reErr = chrome.runtime && chrome.runtime.lastError;
+                if (reErr) { finish(next, next, String(reErr.message || reErr)); return; }
                 const nowRaw = res2 && res2[KEY];
                 const now = normSettings(nowRaw);
                 let clobbered = !nowRaw || nowRaw._rev !== next._rev;

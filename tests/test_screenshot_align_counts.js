@@ -77,12 +77,12 @@ ok('UI 标记齐全（工作台 1-8/11 + 内容脚本 9/10/12/13）', () => {
     '下一步：设置写作偏好', '先跳过', '今日发布', '今日新增', '计算过程：每日蓝V曝光相加',
     '行业均值 10% 为第三方估计', '单价来源', '博士精灵提炼中…', 'AI趋势解读', '为你推荐',
     'xwb-paycal', '当前估算']) assert.ok(wb.includes(k), 'workbench 缺 ' + k);
-  for (const k of ['xam-polish-btn', 'xam-eval-btn', '润色文案', '基于本文创作', '帮我写引用贴',
+  for (const k of ['xam-polish-btn', 'xam-eval-btn', "t('润色')", '基于本文创作', '帮我写引用贴',
     'xam-feed-write-btn', 'vph >= 250', '#00ba7c']) assert.ok(ct.includes(k), 'content 缺 ' + k);
-  assert.ok(!wb.includes("t('已赚')"), '图例不得改回已赚');
+  assert.ok(wb.includes("t('已赚')"), '图例已赚对齐原版');
   // Pro 只标不锁：常驻钮路径不得查 license
   const seg = ct.slice(ct.indexOf('decorateExtraBtns'), ct.indexOf('function decorateAiBtn'));
-  assert.ok(!/licPro\s*\(|proLock/.test(seg), '润色Pro 不得锁 license');
+  assert.ok(!/licPro\s*\(|proLock/.test(seg), '润色不得锁 license');
   for (const k of ['暂无可比数据', '恭喜成为蓝V大神', '博士精灵提炼中…', '基于本文创作'])
     assert.ok(i18n.split('"' + k + '"').length >= 3, '三语缺 ' + k);
 });

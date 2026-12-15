@@ -18,7 +18,7 @@
   // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
-  // 小精灵小图标（自绘，对齐原版润色/评价入口：蓝云朵+巫师帽+星光）与 Pro 徽章。
+  // 小精灵小图标（自绘，对齐原版润色/评价入口：蓝云朵+巫师帽+星光）。
   // 全站同类入口共用这一套，不再用 ✦ 字符或纯文字冒充图标。
   let xamSpriteIconUid = 0;
   function spriteIconSvg(size) {
@@ -37,12 +37,6 @@
       '<path fill="#f5b301" d="M39 4l1.1 2.8 2.9.4-2.3 1.9.7 2.9-2.4-1.7-2.4 1.7.7-2.9-2.3-1.9 2.9-.4Z"/>' +
       '<path fill="#38bdf8" d="M43 15l.8 2 2.1.3-1.7 1.3.5 2.1-1.7-1.2-1.7 1.2.5-2.1-1.7-1.3 2.1-.3Z"/></svg>';
   }
-  function proBadgeHtml() {
-    return '<span class="xam-pro-badge" aria-hidden="true" style="display:inline-block;margin-left:1px;padding:1px 5px;border-radius:5px;' +
-      'background:linear-gradient(135deg,#fde047,#f59e0b 55%,#f97316);color:#451a03;font-size:10px;font-weight:800;font-style:italic;' +
-      'line-height:13px;letter-spacing:.2px;transform:rotate(-8deg) translateY(-6px);box-shadow:0 1px 3px rgba(249,115,22,.45)">Pro</span>';
-  }
-
   // 发帖/回复框四按钮（撤销/润色/中译英/AI写稿）自绘小图标：16px 线描、currentColor，
   // 与润色/评价的精灵图标同排时风格一致（同高、同字号、同透明底，见 AI_BTN_CSS）。
   function composerActionIcon(kind) {
@@ -1521,7 +1515,12 @@
     if (!t) return null;
     const m = t.match(/(\d[\d,.\s\u00a0\u202f]*)\s*([万亿億KkMB])?/);
     if (!m) return null;
-    const n = parseFloat(m[1].replace(/[,\s\u00a0\u202f]/g, ''));
+    let numStr = m[1].replace(/[\s\u00a0\u202f]/g, '');
+    if (/^\d{1,3}(\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, '');
+    else if (/^\d{1,3}(,\d{3})+$/.test(numStr)) numStr = numStr.replace(/,/g, '');
+    else if (/^\d+,\d+$/.test(numStr)) numStr = numStr.replace(',', '.');
+    else numStr = numStr.replace(/,/g, '');
+    const n = parseFloat(numStr);
     if (!isFinite(n)) return null;
     const u = m[2];
     const mul = u === '万' ? 1e4 : (u === '亿' || u === '億') ? 1e8
@@ -4358,7 +4357,7 @@ button.act[hidden] { display: none; }
   } catch (e) {}
 
   // 四按钮统一样式（撤销/润色/中译英/AI写稿，评价同款）：小图标+文案、透明底、
-  // 13px 粗体、30px 高，随 X 明暗主题换色；Pro 徽章仅润色（现有口径）。
+  // 13px 粗体、30px 高，随 X 明暗主题换色；无 Pro 徽章。
   const SPARK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
     '<path d="M12 2l1.9 5.6c.3.9 1 1.6 1.9 1.9L21.4 12l-5.6 1.9c-.9.3-1.6 1-1.9 1.9L12 21.4l-1.9-5.6c-.3-.9-1-1.6-1.9-1.9L2.6 12l5.6-1.9c.9-.3 1.6-1 1.9-1.9L12 2z"/></svg>';
   const AI_BTN_CSS = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:8px;padding:0 6px;height:30px;' +
@@ -4700,7 +4699,7 @@ button.act[hidden] { display: none; }
   }, true);
 
 
-  // 四按钮归位：撤销 / 润色文案 / 中译英 / AI写稿 收进一个 nowrap 横排容器，
+  // 四按钮归位：撤销 / 润色 / 中译英 / AI写稿 收进一个 nowrap 横排容器，
   // 优先挂到「所有人可以回复」权限行右端（润色原位置）；找不到权限行才退回
   // 工具栏容器（发送按钮左侧）。工具栏内不再重复出现这四个；评价保持在
   // 发送按钮左侧不动。已归位且顺序正确时零 DOM 操作（每轮扫描都会走到）。
@@ -4820,8 +4819,8 @@ button.act[hidden] { display: none; }
     }
   }
 
-  // 常驻钮：回复框「润色 Pro / 评价」，发帖框「润色文案 Pro」。
-  // Pro 只是对齐截图的标识——按「AI 全免费」决策不查 license、点击直接可用。
+  // 常驻钮：回复框「润色 / 评价」，发帖框「润色」（无 Pro 徽章）。
+  // 按「AI 全免费」决策不查 license、点击直接可用。
 
   // composer 容器：同时含编辑框与发送按钮的最小祖先（工具栏/权限行都在里面）
   function composerBoxOf(bar) {
@@ -4859,21 +4858,20 @@ button.act[hidden] { display: none; }
 
   function decorateExtraBtns(bar, mode) {
     const box = composerBoxOf(bar);
-    const mk = (cls, label, tip, pro) => {
+    const mk = (cls, label, tip) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.dataset.xamMode = mode;
-      // 精灵小图标 + 文案（随主题 token）+ 倾斜橙黄 Pro 徽章，与四按钮同款无描边
-      b.innerHTML = spriteIconSvg(20) + '<span class="xam-act-label"></span>' + (pro ? proBadgeHtml() : '');
+      // 精灵小图标 + 文案（随主题 token），与四按钮同款无描边、无 Pro 徽章
+      b.innerHTML = spriteIconSvg(20) + '<span class="xam-act-label"></span>';
       b.querySelector('.xam-act-label').textContent = label;
-      b.setAttribute('aria-label', label + (pro ? ' Pro' : ''));
+      b.setAttribute('aria-label', label);
       b.style.cssText = A2E_BTN_CSS;
       if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM.tooltip.setText(b, tip);
       return b;
     };
     if (!box.querySelector('.xam-polish-btn')) {
-      bar.appendChild(mk('xam-polish-btn',
-        mode === 'post' ? t('润色文案') : t('润色'),
-        t('润色当前草稿（免费可用，生成后由你审核发布）'), true));
+      bar.appendChild(mk('xam-polish-btn', t('润色'),
+        t('润色当前草稿（免费可用，生成后由你审核发布）')));
     }
     // 评价仅回复框，位置保持发送左侧（ensureComposerActions 收口，不进四按钮行）
     if (mode !== 'post' && !box.querySelector('.xam-eval-btn')) {
@@ -8034,7 +8032,12 @@ button.act svg { display: block; width: 16px; height: 16px; }
               }, 2500, (pb) => {
                 if (!pb) { done(false, 'send-button-not-ready'); return; }
                 try { pb.click(); } catch (e) { done(false, 'send-click-failed'); return; }
-                done(true, 'sent');
+                // 点发送≠已发送：轮询编辑器清空确认，确认不到报 unknown 不记已回复
+                waitForFn(() => {
+                  const ed = toolbar.querySelector('[role="textbox"], [data-testid^="tweetTextarea_"]');
+                  if (!ed || !ed.isConnected) return true;
+                  return !(ed.innerText || '').trim() ? true : null;
+                }, 4000, (cleared) => done(!!cleared, cleared ? 'sent' : 'unknown'));
               });
             } else {
               done(true, 'filled');

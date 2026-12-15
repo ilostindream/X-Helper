@@ -15,7 +15,7 @@
 
   function fmt(n) {
     const v = count(n);
-    if (v >= 1e8) return (v / 1e8).toFixed(1).replace(/\.0$/, '') + '亿';
+    if (v >= 99995000) return (v / 1e8).toFixed(1).replace(/\.0$/, '') + '亿';
     if (v >= 1e4) return (v / 1e4).toFixed(1).replace(/\.0$/, '') + '万';
     return String(Math.round(v));
   }

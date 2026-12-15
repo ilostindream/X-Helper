@@ -1,55 +1,39 @@
-/* X助手 · 面板式悬浮说明样式（v1.9.95）
- * 配套 tip.js。浅色主题（light），与设置页/弹窗的蓝灰配色一致。
+/* X助手 · 黑底小气泡悬浮说明样式
+ * 配套 tip.js，只作用于扩展自身页面（设置页 options / 弹窗 popup）。
+ * 规格与 X 页面 tooltip-core 黑气泡、工作台 .xwb-tip-layer.narrow 统一：
+ * rgba(15,20,25,.92) 底、#e7e9ea 字、圆角 8px、带指向元素的小箭头。
  * 浮层用 fixed 定位挂在 body 上，不跟随页面滚动；pointer-events:none 保证不挡鼠标。
  */
 .xam-tip {
   position: fixed;
   left: -9999px; top: -9999px;
   z-index: 2147483647;
-  max-width: 360px;
-  min-width: 168px;
-  background: #fff;
-  color: #1a1f26;
-  border: 1px solid #dfe5ec;
-  border-radius: 11px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, .14), 0 2px 8px rgba(15, 23, 42, .06);
+  max-width: min(320px, calc(100vw - 16px));
+  background: rgba(15, 20, 25, .92);
+  color: #e7e9ea;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12.5px;
-  line-height: 1.75;
+  line-height: 1.55;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: opacity .14s ease, visibility .14s ease;
 }
 .xam-tip.on { opacity: 1; visibility: visible; }
-.xam-tip-hd {
-  display: flex; align-items: center; gap: 6px;
-  padding: 9px 13px 7px;
-  font-size: 11px; font-weight: 600; letter-spacing: .4px;
-  color: #1d9bf0;
-  border-bottom: 1px solid #eef1f5;
-}
-.xam-tip-hd::before {
-  content: ''; width: 6px; height: 6px; border-radius: 50%;
-  background: #1d9bf0; flex: none;
-}
 .xam-tip-bd {
-  padding: 9px 13px 12px;
+  padding: 6px 10px;
   white-space: pre-wrap;      /* 保留换行，长句自动折行 */
   word-break: break-word;
-  color: #303945;
 }
 .xam-tip-arrow {
   position: absolute;
   left: var(--ax, 50%);
   width: 10px; height: 10px;
-  background: #fff;
-  border: 1px solid #dfe5ec;
+  background: rgba(15, 20, 25, .92);
+  border-radius: 2px;
   transform: translateX(-50%) rotate(45deg);
 }
-.xam-tip[data-arrow="top"] .xam-tip-arrow {
-  top: -6px; border-right: 0; border-bottom: 0;
-}
-.xam-tip[data-arrow="bottom"] .xam-tip-arrow {
-  bottom: -6px; border-left: 0; border-top: 0;
-}
+.xam-tip[data-arrow="top"] .xam-tip-arrow { top: -4px; }
+.xam-tip[data-arrow="bottom"] .xam-tip-arrow { bottom: -4px; }

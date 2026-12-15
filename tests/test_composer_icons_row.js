@@ -1,4 +1,4 @@
-/* 回归：润色文案Pro/帮我评价小图标对齐原版 + 回复框按钮横排不竖排 */
+/* 回归：润色（无文案二字、无 Pro 徽章）/帮我评价小图标 + 回复框按钮横排不竖排 */
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -13,19 +13,21 @@ const rv = read('reply-review.js');
 const front = read('ai-sprite-front.js');
 const i18n = read('i18n-core.js');
 
-ok('精灵小图标 helper：自绘蓝云朵+巫师帽+星光，Pro 徽章倾斜橙黄', () => {
+ok('精灵小图标 helper：自绘蓝云朵+巫师帽+星光，无 Pro 徽章', () => {
   assert.ok(content.includes('function spriteIconSvg(size)'), 'spriteIconSvg');
   assert.ok(content.includes('xam-sprite-ic'), 'icon class');
-  assert.ok(content.includes('function proBadgeHtml()'), 'proBadgeHtml');
-  assert.ok(content.includes('xam-pro-badge') && content.includes('rotate(-8deg)'), 'tilted badge');
-  assert.ok(content.includes('linear-gradient(135deg,#fde047,#f59e0b'), 'orange gradient');
+  assert.ok(!content.includes('proBadgeHtml'), 'no pro badge helper');
+  assert.ok(!content.includes('xam-pro-badge'), 'no pro badge element');
 });
 
-ok('润色/评价常驻钮：精灵图标+文案+Pro徽章，无描边胶囊、无纯文字 Pro', () => {
+ok('润色/评价常驻钮：精灵图标+润色二字，无描边胶囊、无 Pro 徽章', () => {
   const seg = content.slice(content.indexOf('function decorateExtraBtns'), content.indexOf('function decorateAiBtn'));
   assert.ok(seg.includes('spriteIconSvg(20)'), 'sprite icon 20px');
-  assert.ok(seg.includes('proBadgeHtml()'), 'pro badge');
-  assert.ok(seg.includes("t('润色文案')") && seg.includes("t('润色')") && seg.includes("t('评价')"), 'labels i18n');
+  assert.ok(!seg.includes('proBadge') && !seg.includes('xam-pro-badge'), 'no pro badge');
+  assert.ok(seg.includes("t('润色')") && seg.includes("t('评价')"), 'labels i18n');
+  assert.ok(!content.includes('润色文案'), 'no 润色文案 label anywhere in content');
+  assert.ok(!i18n.includes('"润色文案"'), 'orphan trilingual entries removed');
+  assert.ok(i18n.includes('"润色": "Polish"') && i18n.includes('"润色": "推敲"'), '润色 en/ja');
   assert.ok(!seg.includes("+ ' Pro'"), 'no plain-text Pro suffix in label');
   assert.ok(seg.includes('b.style.cssText = A2E_BTN_CSS'), 'unified four-button css');
   assert.ok(content.includes('border-radius:999px;border:0;background:transparent;color:var(--xam-pill-fg'), 'no outline pill, theme token');

@@ -61,6 +61,9 @@
     let cand = targetUtc - off1 * 60000;
     const off2 = utcOffsetMinutes(cand, tz);
     if (off2 !== off1) cand = targetUtc - off2 * 60000;
+    // 午夜不存在的时区（Havana/Santiago 跳 00:00）：逐时推进到首个属于该日的时刻
+    for (let i = 0; i < 48 && dayKey(cand, tz) < ymd; i++) cand += 3600000;
+    for (let i = 0; i < 48 && dayKey(cand - 3600000, tz) === ymd; i++) cand -= 3600000;
     return cand;
   }
   const api = { isValidTimezone, dayKey, utcOffsetMinutes, dayStartMs, DAY };
