@@ -211,14 +211,11 @@ t('回复框与发帖框都挂，且受 trReplyBtn 控制（v1.9.61）', () => {
   assert.ok(seg.indexOf('.xam-a2e-btn\').remove()') >= 0 || seg.indexOf("has.remove()") >= 0, '关掉开关时没有移除按钮');
 });
 
-t('位置紧贴 AI 按钮左侧（先找 .xam-ai-btn 作为锚点）', () => {
+t('位置在四按钮行内：润色之后、AI写稿之前', () => {
+  assert.ok(content.includes("COMPOSER_ROW_ORDER = ['.xam-undo-btn', '.xam-polish-btn', '.xam-a2e-btn', '.xam-ai-btn']"), '四按钮顺序不对');
   const i = content.indexOf('function decorateA2eBtn(');
-  const seg = content.slice(i, i + 1400);
-  const iAi = seg.indexOf("bar.querySelector('.xam-ai-btn')");
-  const iSend = seg.indexOf('tweetButton');
-  assert.ok(iAi >= 0, '没有以 AI 按钮为锚点');
-  assert.ok(iSend > iAi, '应优先锚定 AI 按钮，找不到才退到发送按钮');
-  assert.ok(seg.indexOf('bar.insertBefore(btn, anchor)') >= 0, '没有插入到锚点之前（会跑到 AI 右边）');
+  const seg = content.slice(i, i + 900);
+  assert.ok(seg.indexOf('composerBoxOf(bar)') >= 0, '未按 composer 范围查重');
 });
 
 t('decorateToolbars 不再因 AI 按钮已存在就跳过整条工具栏', () => {
@@ -236,7 +233,7 @@ t('按钮配色随主题切换，且与 AI 按钮同款（v1.9.68 修订：CSS �
   const seg = content.slice(i, i + 400);
   // 旧断言查写死的具体颜色值；现在颜色交给 --xam-* token，
   // 这样 X 切主题只需改 <html data-xam-theme>，已挂载按钮无需重建即可跟随。
-  assert.ok(seg.indexOf('var(--xam-pill-bg)') >= 0, '背景色应走 pill token');
+  assert.ok(seg.indexOf('background:transparent') >= 0, '四按钮透明底');
   assert.ok(seg.indexOf('var(--xam-pill-fg)') >= 0, '文字色应走 pill token');
   assert.ok(seg.indexOf('border:1px solid') === -1, '不应再是描边样式（已与 AI 按钮统一为实心）');
   assert.ok(content.indexOf('html[data-xam-theme="dark"]') >= 0, '缺深色主题 token 定义');

@@ -1,18 +1,24 @@
 const fs = require('fs');
 const assert = require('assert');
-// 回归：时间线「帮我评价/帮我写稿」双胶囊曾以 inline-flex 进头部 flex 流，
-// opacity:0 仍占宽不可压缩，把用户名挤成「S...」。现必须绝对定位在
-// 右上角「…」(data-testid=caret) 下方，挂 article，不占布局宽度。
+// 回归（对齐原版 v0.1.21）：信息流创作入口是头部右侧行内常驻单按钮，
+// 插在 … 按钮组之前（margin-left:auto），不是悬停绝对定位双胶囊、
+// 也不是详情页双钮。模式：回复→帮我评价 / 带引用→帮我写引用贴 /
+// 普通→基于本文创作，普通模式悬停出「帮我写引用贴」菜单。
+// 空间不足只显图标，防长用户名被挤成省略号。
 const js = fs.readFileSync('src/content.js', 'utf8');
-const i = js.indexOf("wrap.className = 'xam-sprite-entry'");
-assert(i > 0, 'sprite entry exists');
-const seg = js.slice(i, i + 4600);
-assert(seg.includes('position:absolute'), 'entry is absolutely positioned');
-assert(!seg.includes('flex:0 0 auto'), 'entry must not be an incompressible flex item');
-assert(!seg.includes('margin-left:6px;flex'), 'entry must not sit in header flow');
-assert(seg.includes('caretOf(art)'), 'placed relative to caret (...) button via fallback helper');
-assert(seg.includes('cr.bottom - ar.top'), 'placed below the caret button');
-assert(seg.includes('art.appendChild(wrap)'), 'mounted on article, not header row');
-assert(!seg.includes('el.parentElement.appendChild(wrap)'), 'not appended to header row');
-assert(seg.includes("t('帮我评价')") && seg.includes("t('帮我写稿')"), 'both pills kept (i18n keys)');
+assert(js.includes('function feedHeaderTarget(art)'), 'header target finder');
+assert(js.includes('function feedWriteBtn(art, id)'), 'feed write btn');
+assert(js.includes("btn.className = 'xam-sprite-entry xam-feed-write-btn'"), 'single resident button');
+assert(js.includes('margin-left:auto;margin-right:6px'), 'right-aligned in header row');
+assert(js.includes('target.insertParent.insertBefore(btn, target.insertBefore'), 'inserted before caret group');
+assert(!js.includes('xam-detail-actions'), 'no detail-page dual buttons');
+assert(!js.includes("mkPill(t('帮我写稿')"), 'no hover dual pills');
+for (const k of ["t('帮我评价')", "t('帮我写引用贴')", "t('基于本文创作')"])
+  assert(js.includes(k), 'mode label ' + k);
+assert(js.includes('showFeedQuoteMenu'), 'hover quote menu in post mode');
+assert(js.includes("span.style.display = compact ? 'none'"), 'compact icon-only when tight');
+// 流速徽章在创作按钮左侧
+assert(js.includes("feedBtn.parentElement.insertBefore(el, feedBtn)"), 'velocity badge left of write btn');
+// 入口不依赖浏览量数据（heatMarker 之外独立调用）
+assert(js.includes('feedWriteBtn(art, tid);'), 'called from scan independently');
 console.log('sprite entry position ok');

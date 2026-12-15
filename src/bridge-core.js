@@ -34,11 +34,12 @@
     const fol = st.following && typeof st.following === 'object' ? Object.keys(st.following).map((k) => st.following[k]) : [];
     const fan = st.followers && typeof st.followers === 'object' ? Object.keys(st.followers).map((k) => st.followers[k]) : [];
     if (!fol.length && !fan.length) return null;
-    const handle = String(st.me || fallbackHandle || '').replace(/^@/, '');
+    const handle = (typeof st.me === 'string' ? st.me : typeof fallbackHandle === 'string' ? fallbackHandle : '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 15);
     if (!handle) return null;
     const diag = st.diag && typeof st.diag === 'object' ? st.diag : {};
-    const folTotal = Number(diag.folTotal) || 0;
-    const fanTotal = Number(diag.fanTotal) || 0;
+    const finC = (v) => Number.isFinite(Number(v)) ? Math.min(1e9, Math.max(0, Math.round(Number(v)))) : 0;
+    const folTotal = finC(diag.folTotal);
+    const fanTotal = finC(diag.fanTotal);
     let mutual = 0;
     const notback = [];
     for (let i = 0; i < fol.length; i++) {
@@ -47,14 +48,14 @@
       if (u.followedBy === true) mutual++;
       else if (u.followedBy === false) {
         // 明确未回关才算；followedBy 读不到（null）不猜，与关系梳理分类口径一致
-        const h = String(u.handle || '').replace(/^@/, '');
+        const h = (typeof u.handle === 'string' ? u.handle : '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 15);
         if (!h) continue;
-        notback.push({ handle: h, name: String(u.name || ''), avatar_url: String(u.avatar || '') });
+        if (notback.length < NOTBACK_CAP) notback.push({ handle: h, name: (typeof u.name === 'string' ? u.name : '').slice(0, 80), avatar_url: (typeof u.avatar === 'string' ? u.avatar : '').slice(0, 500) });
       }
     }
     return {
       handle: handle,
-      checked_at: Number(st.lastScanAt) || 0,
+      checked_at: Number.isFinite(Number(st.lastScanAt)) ? Number(st.lastScanAt) : 0,
       following_count: folTotal > 0 ? folTotal : fol.length,
       followers_count: fanTotal > 0 ? fanTotal : fan.length,
       mutual_count: mutual,
@@ -72,11 +73,14 @@
 
   // analytics payload：数字必须是有限非负数，否则返回 null（不许拿猜的数冒充快照）
   function buildAnalyticsPayload(handle, dateStr, followers, following) {
-    const h = String(handle || '').replace(/^@/, '');
+    const h = (typeof handle === 'string' ? handle : '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 15);
     if (!h) return null;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return null;
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+    if (!dm) return null;
+    const dt = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3]));
+    if (dt.getUTCFullYear() !== +dm[1] || dt.getUTCMonth() !== +dm[2] - 1 || dt.getUTCDate() !== +dm[3]) return null;
     const f1 = Number(followers), f2 = Number(following);
-    if (!isFinite(f1) || !isFinite(f2) || f1 < 0 || f2 < 0) return null;
+    if (!isFinite(f1) || !isFinite(f2) || f1 < 0 || f2 < 0 || f1 > 1e9 || f2 > 1e9) return null;
     return { handle: h, date: String(dateStr), followers: Math.round(f1), following: Math.round(f2) };
   }
 
@@ -169,18 +173,18 @@
   }
 
   function buildShadowbanPayload(handle, tests, now) {
-    const h = String(handle || '').replace(/^@/, '');
+    const h = (typeof handle === 'string' ? handle : '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 15);
     if (!h || !tests || typeof tests !== 'object') return null;
     const norm = (t) => {
       const s = t && typeof t === 'object' ? String(t.status || '') : '';
       return {
         status: ['ok', 'ban', 'warn', 'unknown'].indexOf(s) >= 0 ? s : 'unknown',
-        msg: String((t && t.msg) || '')
+        msg: (t && typeof t.msg === 'string' ? t.msg : '').slice(0, 200)
       };
     };
     return {
       handle: h,
-      checked_at: Number(now) || Date.now(),
+      checked_at: Number.isFinite(Number(now)) && Number(now) > 0 ? Number(now) : Date.now(),
       tests: {
         search: norm(tests.search),
         ghost: norm(tests.ghost),

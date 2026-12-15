@@ -341,6 +341,8 @@ async function bridgePair(state) {
   return { ok: false, status: r.status, error: r.error || '' };
 }
 // 推送：401 = 令牌已在网站侧失效，立即清掉本地令牌，免得反复拿死令牌去撞。
+let bridgeChain = Promise.resolve();
+function bridgeSerial(fn) { const run = bridgeChain.then(fn, fn); bridgeChain = run.catch(() => {}); return run; }
 async function bridgePush(kind, payload) {
   const rec = await bridgeGetRecord();
   if (!rec) return { ok: false, status: 0, error: 'not-paired' };
@@ -350,7 +352,8 @@ async function bridgePush(kind, payload) {
     body: JSON.stringify({ kind: kind, payload: payload })
   });
   if (r.status === 401) {
-    await chrome.storage.local.remove([BRIDGE_KEY]);
+    const cur = await bridgeGetRecord();
+    if (cur && cur.token === rec.token) await chrome.storage.local.remove([BRIDGE_KEY]); // 只清推送用的那枚，不误删新配对
     return { ok: false, status: 401, dead: true };
   }
   if (r.status >= 200 && r.status < 300) return { ok: true };
@@ -558,8 +561,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   /* ---------- 网站联动：配对 / 状态 / 断开 / 推送（v1.9.126）---------- */
-  if (msg.type === 'xam_bridge_pair' && typeof msg.state === 'string') {
-    bridgePair(msg.state.trim())
+  // 只认扩展设置页：content script（含 X 页面）不得配对/推送/断开。
+  const bridgeSenderOk = sender && sender.id === chrome.runtime.id &&
+    typeof sender.url === 'string' && sender.url.indexOf(chrome.runtime.getURL('src/options.html')) === 0;
+  if (typeof msg.type === 'string' && msg.type.indexOf('xam_bridge_') === 0 && !bridgeSenderOk) {
+    sendResponse({ ok: false, status: 0, error: 'forbidden-sender' });
+    return true;
+  }
+  if (msg.type === 'xam_bridge_pair' && typeof msg.state === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(msg.state.trim())) {
+    bridgeSerial(() => bridgePair(msg.state.trim()))
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, status: 0, error: String((e && e.message) || e) }));
     return true;
@@ -573,12 +583,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'xam_bridge_unpair') {
-    chrome.storage.local.remove([BRIDGE_KEY], () => sendResponse({ ok: true }));
+    bridgeSerial(() => chrome.storage.local.remove([BRIDGE_KEY])).then(() => sendResponse({ ok: true }));
     return true;
   }
   if (msg.type === 'xam_bridge_push' && BRIDGE_KINDS.indexOf(msg.kind) >= 0 &&
-      msg.payload && typeof msg.payload === 'object') {
-    bridgePush(msg.kind, msg.payload)
+      msg.payload && typeof msg.payload === 'object' && JSON.stringify(msg.payload).length <= 2000000) {
+    bridgeSerial(() => bridgePush(msg.kind, msg.payload))
       .then((r) => sendResponse(r))
       .catch((e) => sendResponse({ ok: false, status: 0, error: String((e && e.message) || e) }));
     return true;

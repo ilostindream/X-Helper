@@ -79,8 +79,13 @@
     if (!Array.isArray(s.candidates)) s.candidates = [];
     if (!Array.isArray(s.dismissed)) s.dismissed = [];
     const seen=new Set(); s.list=s.list.filter((b)=>{const h=String(b&&b.handle||'').toLowerCase();if(!h||seen.has(h))return false;seen.add(h);return true;}).slice(0,MAX_BENCHMARKS);
-    const ds=new Set(); s.dismissed=s.dismissed.map((d)=>String(d||'').replace(/^@/,'').toLowerCase()).filter((d)=>d&&!ds.has(d)&&ds.add(d)).slice(-MAX_DISMISSED);
-    if(s.candidates.length>MAX_CANDIDATES)s.candidates=s.candidates.slice(0,MAX_CANDIDATES);
+    const ds=new Set(); s.dismissed=s.dismissed.map((d)=>typeof d==='string'?d.replace(/^@/,'').toLowerCase():'').filter((d)=>d&&!ds.has(d)&&ds.add(d)).slice(-MAX_DISMISSED);
+    const fin=(v)=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
+    const sstr=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+    s.list.forEach((b)=>{ b.name=sstr(b.name,80)||b.handle; b.avatar=sstr(b.avatar,500); b.track=sstr(b.track,60);
+      b.followers=fin(b.followers); b.following=fin(b.following); b.updatedAt=Number.isFinite(Number(b.updatedAt))?Number(b.updatedAt):0;
+      if(!Array.isArray(b.posts))b.posts=[]; if(b.styleCard&&typeof b.styleCard!=='object')b.styleCard=null; });
+    s.candidates=s.candidates.filter((c)=>c&&typeof c==='object'&&normalizeHandle(c.handle)).map((c)=>Object.assign({},c,{handle:normalizeHandle(c.handle),name:sstr(c.name,80),avatar:sstr(c.avatar,500),followers:fin(c.followers)})).slice(0,MAX_CANDIDATES);
     return s;
   }
 
@@ -131,13 +136,17 @@
 
   function addPresetTrack(st, trackId, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
-    const added = [];
+    const b = ensureState(st);
+    const before = new Set(b.list.map((x) => String(x.handle).toLowerCase()));
+    const added = [], existing = [], skipped = [];
     for (const c of PRESET_CREATORS) {
       if (trackId && c.track !== trackId) continue;
+      if (before.has(c.handle.toLowerCase())) { existing.push(c.handle); continue; }
       const entry = addBenchmark(st, c, ts);
-      if (entry) added.push(entry.handle);
+      if (entry) added.push(entry.handle); else skipped.push(c.handle);
     }
-    return { added, total: added.length };
+    // total 只报真新增，已在库/库满跳过分开报，不撒谎
+    return { added, existing, skipped, total: added.length };
   }
 
   function removeBenchmark(st, handle) {
@@ -193,9 +202,11 @@
     const ts = Number.isFinite(now) ? now : Date.now();
     const cutoff = ts - KEEP_BENCH_DAYS * DAY_MS;
     const byId = new Map();
+    const fin = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
+    const validAt = (v) => { const n = Number(v); return Number.isFinite(n) && n >= cutoff && n <= ts + 3600000 ? n : 0; };
     for (const p of (Array.isArray(bm.posts) ? bm.posts : [])) {
-      if (!p || !p.id || Number(p.createdAt) < cutoff) continue;
-      byId.set(String(p.id), Object.assign({}, p));
+      if (!p || !p.id || !validAt(p.createdAt)) continue;
+      byId.set(String(p.id), Object.assign({}, p, { createdAt: validAt(p.createdAt), views: fin(p.views), likes: fin(p.likes), retweets: fin(p.retweets), replies: fin(p.replies), bookmarks: fin(p.bookmarks) }));
     }
     for (const t of (Array.isArray(tweets) ? tweets : [])) {
       if (!t || !t.id) continue;
@@ -205,16 +216,18 @@
       if (t.authorName && (!bm.name || bm.name === bm.handle)) bm.name = t.authorName;
       if (t.authorAvatar && !bm.avatar) bm.avatar = t.authorAvatar;
       if (t.authorFollowers && !bm.followers) bm.followers = t.authorFollowers;
+      if (!validAt(t.createdAt)) continue;
       if (!String(t.text || '').trim()) continue;
       const id = String(t.id);
       const prev = byId.get(id);
       byId.set(id, Object.assign({}, prev || {}, t, {
         id,
-        views: Math.max((prev && prev.views) || 0, Number(t.views) || 0),
-        likes: Math.max((prev && prev.likes) || 0, Number(t.likes) || 0),
-        retweets: Math.max((prev && prev.retweets) || 0, Number(t.retweets) || 0),
-        replies: Math.max((prev && prev.replies) || 0, Number(t.replies) || 0),
-        bookmarks: Math.max((prev && prev.bookmarks) || 0, Number(t.bookmarks) || 0),
+        createdAt: validAt(t.createdAt),
+        views: Math.max(fin(prev && prev.views), fin(t.views)),
+        likes: Math.max(fin(prev && prev.likes), fin(t.likes)),
+        retweets: Math.max(fin(prev && prev.retweets), fin(t.retweets)),
+        replies: Math.max(fin(prev && prev.replies), fin(t.replies)),
+        bookmarks: Math.max(fin(prev && prev.bookmarks), fin(t.bookmarks)),
       }));
     }
     let posts = [...byId.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, MAX_POSTS_PER_BM);
@@ -273,7 +286,7 @@
       .map((p) => {
         const hours = Math.max((now - p.createdAt) / HOUR_MS, 0.1);
         const views = Math.max(0, Number(p.views) || 0);
-        const eng = (p.likes || 0) + (p.retweets || 0) + (p.replies || 0);
+        const eng = Math.max(0, Number(p.likes) || 0) + Math.max(0, Number(p.retweets) || 0) + Math.max(0, Number(p.replies) || 0);
         return Object.assign({}, p, { velocity: views / hours, engRate: views > 0 ? eng / views : 0 });
       });
     pool.sort((a, b) => (sortBy === 'velocity' ? b.velocity - a.velocity : b.views - a.views) || b.createdAt - a.createdAt);
@@ -672,11 +685,11 @@
     if (isEn) return { system: 'Distill the shared viral formula of these top posts (' + slice + ') and propose 3 concrete next topics. ' +
       'Output ONLY: [FORMULA] then 3 bullets "- Hook & Topic: ...", "- Structure & Angle: ...", "- Execution Signal: ..." (each <=110 chars), ' +
       'then [TOPICS] then 3 topics, one per line, ready to draft. No intro, no fences.',
-      user: '[Stats] ' + facts + '\n\n[Top posts]\n' + list };
+      user: '[Stats] ' + facts + '\n\n[Top posts]\n' + wrapUntrusted('TOP_POSTS', list) };
     return { system: '提炼这些高表现内容（' + slice + '）的共性爆款公式，并给出 3 个近期可写选题。' +
       '严格只输出：[FORMULA] 后 3 条「- 开头/选题：…」「- 结构/表达：…」「- 动作建议：…」（每条不超过 42 字），' +
       '再 [TOPICS] 后 3 个选题，每行一个，10–26 字、能直接填入创作选题开写。不要前后总结，不要代码块。',
-      user: '【客观统计】' + facts + '\n\n【Top 样本】\n' + list };
+      user: '【客观统计】' + facts + '\n\n【Top 样本】\n' + wrapUntrusted('TOP_POSTS', list) };
   }
   function parseFormula(text) {
     let raw = String(text || '').trim();

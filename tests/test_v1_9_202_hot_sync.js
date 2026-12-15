@@ -70,7 +70,7 @@ ok('刷新热点按钮改为主动重拉', () => {
   const at = wb.indexOf("a === 'hot-refresh'");
   const seg = wb.slice(at, at + 200);
   assert.ok(seg.includes('hotSyncOnce(true)'), '强制同步');
-  assert.ok(seg.includes('已从时间线重新拉取热点'), '新提示');
+  assert.ok(seg.includes('hotSyncing'), 'busy 态（对齐参考刷新中）');
 });
 
 ok('设置默认开、15 分钟，可配置', () => {

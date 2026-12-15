@@ -815,7 +815,7 @@
       '<div class="xam-rv-intro-icon">' + spriteHtml() + '</div>' +
       '<b>' + t('你可以召唤精灵帮你自动巡查评论区，并编写回复文案') + '</b>' +
       '<p>' + t('自动筛查近 24h 未回复评论，单批最多 5 条；自动跳过 AI 机器人和黑名单') + '</p>' +
-      '<button type="button" class="xam-rv-intro-cta" data-rv="intro-start">✦ ' + t('立即召唤精灵') + '</button>' +
+      '<button type="button" class="xam-rv-intro-cta" data-rv="intro-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/><path d="M19 15l.8 2.7L22.5 18.5l-2.7.8L19 22l-.8-2.7-2.7-.8 2.7-.8z"/></svg> ' + t('立即召唤精灵') + '</button>' +
       '</div>' +
       '<footer><span>' + t('当前大脑：X Grok') + '</span>' +
       '<button type="button" data-rv="intro-settings">' + t('调整巡检设置') + '</button></footer>' +

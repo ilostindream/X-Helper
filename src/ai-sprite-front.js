@@ -120,8 +120,8 @@
       let ic;
       if (id === 'follow') {
         ic = b && /^https?:\/\//i.test(b.avatar || '')
-          ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"><i>✦</i></span>'
-          : '<span class="xf-style-ic xf-style-ava fb">' + (b ? escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) : '✦') + '<i>✦</i></span>';
+          ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"><i><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></i></span>'
+          : '<span class="xf-style-ic xf-style-ava fb">' + (b ? escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg>') + '<i><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></i></span>';
       } else {
         ic = '<span class="xf-style-ic xf-style-face" aria-hidden="true">' + (faces[id] || '') + '</span>';
       }
@@ -222,7 +222,7 @@
       '<p class="xf-status" id="xfStatus" role="status" aria-live="polite"></p>' +
       '<div class="xf-foot"><div class="xf-mute-wrap"><button type="button" class="xf-mute' + (muteOpen ? ' open' : '') + '" id="xfMuteToggle" aria-haspopup="menu" aria-expanded="' + muteOpen + '">' +
       '<span class="xf-bell-ic" aria-hidden="true">' + BELL_OFF_SVG + '</span> ' + t('今日免打扰') + '<span aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>' +
-      '<button type="button" class="xf-primary" id="xfRun" disabled>✨ ' + t('开始写稿') + '</button></div>' +
+      '<button type="button" class="xf-primary" id="xfRun" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg> ' + t('开始写稿') + '</button></div>' +
       '<button type="button" id="xfRead" class="xf-read-link">' + t('读取输入框') + '</button>' +
       '<div class="xf-foot-sub" id="xfAfter" hidden><button type="button" id="xfCopy">' + t('复制选中') + '</button>' +
       '<button type="button" id="xfFill">' + t('填入输入框') + '</button>' +
@@ -461,7 +461,7 @@
     if (activeTask !== 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) >= 0 && STYLE_CARD_IDS.indexOf(activeStyle) < 0) activeStyle = 'default';
     const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
     const runBtn = $('xfRun');
-    if (runBtn) runBtn.innerHTML = '✨ ' + t(activeTask === 'reply' ? '生成回复' : '开始写稿');
+    if (runBtn) runBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg> ' + t(activeTask === 'reply' ? '生成回复' : '开始写稿');
     if (drafts.length) markParamsChanged(t(labels[activeTask]));
   }
 

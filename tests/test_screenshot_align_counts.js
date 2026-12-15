@@ -78,7 +78,7 @@ ok('UI 标记齐全（工作台 1-8/11 + 内容脚本 9/10/12/13）', () => {
     '行业均值 10% 为第三方估计', '单价来源', '博士精灵提炼中…', 'AI趋势解读', '为你推荐',
     'xwb-cal-sticker', '当前估算']) assert.ok(wb.includes(k), 'workbench 缺 ' + k);
   for (const k of ['xam-polish-btn', 'xam-eval-btn', '润色文案', '基于本文创作', '帮我写引用贴',
-    'xam-detail-actions', 'vph >= 250', '#00ba7c']) assert.ok(ct.includes(k), 'content 缺 ' + k);
+    'xam-feed-write-btn', 'vph >= 250', '#00ba7c']) assert.ok(ct.includes(k), 'content 缺 ' + k);
   assert.ok(!wb.includes("t('已赚')"), '图例不得改回已赚');
   // Pro 只标不锁：常驻钮路径不得查 license
   const seg = ct.slice(ct.indexOf('decorateExtraBtns'), ct.indexOf('function decorateAiBtn'));

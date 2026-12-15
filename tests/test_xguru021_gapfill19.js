@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const content = read('src/content.js');
-ok(content.includes('__xamEntryBound'), 'heat entry listener bound once per article');
+ok(content.includes('xam-feed-write-btn') && content.includes('btn.dataset.xamMode'), 'feed entry single resident btn, mode-guarded rebuild');
 ok(!content.includes("art.addEventListener('mouseenter', show)"), 'no per-rebuild mouseenter leak');
 ok(content.includes('adCache = new WeakMap()'), 'isAd cached');
 ok(content.includes('themeCache'), 'detectTheme cached');

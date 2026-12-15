@@ -64,7 +64,7 @@ const H = 3600000, base = Math.floor(now / H) * H;
 const merged = ctx.mergeBackfillHourly(
   [{ ts: base + 600000, imp: 10 }, { ts: base + 50 * H, imp: 99 }],
   [{ ts: base + 1800000, imp: 25 }, { ts: base - 5 * 86400000, imp: 7 }], now);
-ok(merged.length === 1 && merged[0].ts === base && merged[0].imp === 25, '回填同小时合并/未来与过期点过滤');
+ok(merged.length === 2 && merged[1].ts === base && merged[1].imp === 25, '回填同小时覆盖/15天保留/未来点过滤（原版口径）');
 const trace = ctx.recordTodayTrace({ '2026-06-15': [null, { ts: now - H, total: 80 }] },
   { '2026-06-15': 100, 'bad-key': 5, '2027-01-01': 5 }, now);
 ok(trace['2026-06-15'].length === 2 && trace['2026-06-15'][1].total === 100 && !trace['bad-key'] && !trace['2027-01-01'], 'trace 脏条目与非法/未来日过滤');

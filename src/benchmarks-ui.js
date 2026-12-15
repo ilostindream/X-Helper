@@ -221,16 +221,17 @@
     var samples = core() ? core().extractBenchmarkVoiceSamples(bm, { maxCount: 8 }) : null;
     var list = samples && samples.samples ? samples.samples.map(function (s, i) { return (i + 1) + '. ' + s.text; }).join('\n') : '';
     var handle = String((bm && bm.handle) || '').replace(/^@+/, '');
-    var name = String((bm && bm.name) || handle);
+    var name = String((bm && bm.name) || handle).replace(/\s+/g, ' ').slice(0, 80);
+    var wrapped = core() && core().wrapUntrusted ? core().wrapUntrusted('POSTS', list) : list;
     if (lang === 'en') {
       return {
         system: 'You analyze an X creator\'s writing style and distill an actionable Style Card. Output exactly 3 short lines: (1) opening hook pattern, (2) line-break and length rhythm, (3) framing and tone. No intro, no numbering, no explanation.',
-        user: 'Creator @' + handle + ' (' + name + ') real posts:\n\n' + list
+        user: 'Creator @' + handle + ' (' + name + ') real posts:\n\n' + wrapped
       };
     }
     return {
       system: '你分析 X 创作者的写作风格，提炼一张可执行的风格卡。严格输出 3 行短句：第1行开场切入方式，第2行断句与篇幅节奏，第3行视角与口吻。不要开场白、不要编号、不要解释。',
-      user: '创作者 @' + handle + '（' + name + '）的真实推文：\n\n' + list
+      user: '创作者 @' + handle + '（' + name + '）的真实推文：\n\n' + wrapped
     };
   }
 

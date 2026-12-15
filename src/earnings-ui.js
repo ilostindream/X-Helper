@@ -39,15 +39,15 @@
     return out;
   }
 
-  /* v1.9.203：照参考 store.js:102 mergeBackfillHourly——逐小时点按 ts 合并去重、保留 4 天。 */
+  /* 照参考 store.js mergeBackfillHourly——逐小时点按 ts 合并、新值覆盖、保留 15 天。 */
   function mergeBackfillHourly(oldList, incoming, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
-    const cutoff = ts - 4 * 86400000;
+    const cutoff = ts - 15 * 86400000;
     const byHour = new Map();
     const put = (pt) => { if (!pt || !Number.isFinite(pt.ts) || pt.ts < cutoff || pt.ts > ts + 3600000) return;
       const hour = Math.floor(pt.ts / 3600000) * 3600000; // 同小时多点只留最新入参，避免走势双点
       const imp = Number(pt.imp); if (!Number.isFinite(imp)) return;
-      byHour.set(hour, Math.max(byHour.get(hour) || 0, imp, 0)); }; // 同小时曝光单调，取大防部分窗口倒退
+      byHour.set(hour, Math.max(0, imp)); }; // 与参考一致：新响应覆盖同小时，不取历史最大值
     for (const pt of (Array.isArray(oldList) ? oldList : [])) put(pt);
     for (const pt of (Array.isArray(incoming) ? incoming : [])) put(pt);
     return [...byHour.entries()].sort((a, b) => a[0] - b[0]).map(([h, imp]) => ({ ts: h, imp }));
@@ -128,7 +128,7 @@
           if (meta && Object.prototype.hasOwnProperty.call(meta, 'recent')) {
             m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
             m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
-            // v1.9.203（照参考 store.js mergeBackfillHourly）：逐小时回填按小时合并、保留最近 4 天。
+            // 照参考 store.js mergeBackfillHourly：逐小时回填按小时合并覆盖、保留最近 15 天。
             m.backfillHourly = mergeBackfillHourly(prev.backfillHourly, meta.backfillHourly, Date.now());
             // 照参考 recordTodayTrace：每次 recent 的累计快照留痕，供非 UTC 单日汇总插值拆分。
             m.todayTrace = recordTodayTrace(m.todayTrace, m.recent, Date.now());

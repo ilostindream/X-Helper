@@ -222,7 +222,7 @@ const J = (o) => JSON.stringify(o);
     const css = m.styles[0].textContent;
     for (const s of [
       ':root{', 'html[data-xam-theme="dark"]', '--xam-icon', '--xam-pill-bg', '--xam-pill-fg',
-      '--xam-focus', '.xam-ai-btn,.xam-a2e-btn{background:var(--xam-pill-bg)', ':focus-visible', 'touch-action:manipulation',
+      '--xam-focus', '.xam-ai-btn,.xam-a2e-btn,.xam-undo-btn,.xam-polish-btn,.xam-eval-btn{background:transparent!important', ':focus-visible', 'touch-action:manipulation',
       '.xam-ai-btn::before', 'prefers-reduced-motion',
     ]) assert.ok(css.includes(s), 'token 样式缺 ' + s);
   });
@@ -249,7 +249,7 @@ const J = (o) => JSON.stringify(o);
     vm.runInContext(seg, ctx);
     for (const name of ['aiBtnColors', 'a2eBtnColors']) {
       const out = ctx.API[name]('dark');
-      assert.ok(out.includes('var(--xam-pill-bg)'), name + ' 未走 token');
+      assert.ok(out.includes('background:transparent'), name + ' 四按钮应透明底');
       assert.ok(out.includes('var(--xam-pill-fg)'), name + ' 未走 token');
       assert.ok(!out.includes('#eff3f4') && !out.includes('#0f1419'), name + ' 仍写死浅色值');
       assert.ok(!out.includes('rgba(255,255,255,.14)'), name + ' 仍写死深色值');

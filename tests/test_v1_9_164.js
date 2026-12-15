@@ -57,8 +57,8 @@ t('dashboard 近 7 天 spark 只含有数据日期', () => {
   const daily = {};
   for (let i = 0; i < 7; i++) daily[key(D0 + i * DAY)] = { imp: 1000, impV: 100 + i };
   const m = D.dashboard(daily, [], D0 + 7 * DAY, null, {});
-  eq(m.spark.length, 7, '七天');
-  eq(m.spark[6].value, 106, '末日值');
+  eq(m.spark.length, 14, '十四天零填充（原版口径）');
+  eq(m.spark[13].value, 106, '末日值');
 });
 
 t('cycleSegments 14 格进度与剩余 6 天一致', () => {
@@ -119,7 +119,7 @@ t('巡检审查支持编辑、重新生成与一键回复（v1.9.185 就地回�
   assert.ok(s.includes('window.XAM.replyReview.inlineReply') && s.includes('function inlineSend'), '一键回复走就地回复接口');
   assert.ok(s.includes('inline(item.id,'), '就地回复自动发送');
   assert.ok(s.includes('https://x.com/intent/tweet?in_reply_to='), '兜底用官方回复意图');
-  assert.ok(s.includes('encodeURIComponent(c.id)') && s.includes('encodeURIComponent(c.replyText'), '兜底目标与草稿完整编码');
+  assert.ok(s.includes('encodeURIComponent(c.id)') && s.includes('encodeURIComponent(R.sanitizeDraft'), '兜底目标与草稿完整编码');
     assert.ok(!/CreateTweet|statuses\/update/.test(s), '仍不调用第三方发送接口（发送复用 X 自己的发布按钮）');
   assert.ok(css.includes('.xam-rv-modal'), '审查弹窗样式仍在');
 });

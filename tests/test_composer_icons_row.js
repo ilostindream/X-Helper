@@ -1,0 +1,85 @@
+/* 回归：润色文案Pro/帮我评价小图标对齐原版 + 回复框按钮横排不竖排 */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
+
+const content = read('content.js');
+const wb = read('workbench.js');
+const rv = read('reply-review.js');
+const front = read('ai-sprite-front.js');
+const i18n = read('i18n-core.js');
+
+ok('精灵小图标 helper：自绘蓝云朵+巫师帽+星光，Pro 徽章倾斜橙黄', () => {
+  assert.ok(content.includes('function spriteIconSvg(size)'), 'spriteIconSvg');
+  assert.ok(content.includes('xam-sprite-ic'), 'icon class');
+  assert.ok(content.includes('function proBadgeHtml()'), 'proBadgeHtml');
+  assert.ok(content.includes('xam-pro-badge') && content.includes('rotate(-8deg)'), 'tilted badge');
+  assert.ok(content.includes('linear-gradient(135deg,#fde047,#f59e0b'), 'orange gradient');
+});
+
+ok('润色/评价常驻钮：精灵图标+文案+Pro徽章，无描边胶囊、无纯文字 Pro', () => {
+  const seg = content.slice(content.indexOf('function decorateExtraBtns'), content.indexOf('function decorateAiBtn'));
+  assert.ok(seg.includes('spriteIconSvg(20)'), 'sprite icon 20px');
+  assert.ok(seg.includes('proBadgeHtml()'), 'pro badge');
+  assert.ok(seg.includes("t('润色文案')") && seg.includes("t('润色')") && seg.includes("t('评价')"), 'labels i18n');
+  assert.ok(!seg.includes("+ ' Pro'"), 'no plain-text Pro suffix in label');
+  assert.ok(seg.includes('b.style.cssText = A2E_BTN_CSS'), 'unified four-button css');
+  assert.ok(content.includes('border-radius:999px;border:0;background:transparent;color:var(--xam-pill-fg'), 'no outline pill, theme token');
+});
+
+ok('头部创作按钮带精灵图标，不再用 ✦ 字符', () => {
+  assert.ok(content.includes('spriteIconSvg(22)'), 'feed btn icon 22px');
+  assert.ok(!content.includes("mkPill('✦ '"), 'no ✦ pill prefix');
+  assert.ok(content.includes("t('帮我评价')") && content.includes("t('基于本文创作')"), 'mode labels kept');
+});
+
+ok('全站同类 ✦/✨ 字符图标清零（工作台/巡检/精灵面板改 SVG）', () => {
+  assert.ok(wb.includes("ic('sparkle') + ' ' + t('借势写一篇')"), 'wb draft sparkle svg');
+  assert.ok(wb.includes("ic('sparkle') + ' ' + t('官方精选包')"), 'wb preset sparkle svg');
+  assert.ok(!wb.includes("t('✦ 借势写一篇')") && !wb.includes('>✦ '), 'wb no ✦ char button');
+  assert.ok(!rv.includes('>✦ '), 'reply-review no ✦ char button');
+  assert.ok(!front.includes('<i>✦</i>') && !front.includes('✨'), 'front no ✦/✨ char icon');
+});
+
+ok('借势写一篇三语齐全', () => {
+  assert.ok(i18n.includes('"借势写一篇": "Draft a post"'), 'en');
+  assert.ok(i18n.includes('"借势写一篇": "記事を書く"'), 'ja');
+});
+
+ok('四按钮横排收口：nowrap 行按撤销/润色/中译英/AI写稿顺序，评价留发送左侧', () => {
+  assert.ok(content.includes('function ensureComposerActions(bar)'), 'helper');
+  assert.ok(content.includes('xam-composer-row'), 'row class');
+  assert.ok(content.includes('xam-composer-actions'), 'eval container class');
+  assert.ok(content.includes('flex-direction:row;flex-wrap:nowrap'), 'row nowrap');
+  const seg = content.slice(content.indexOf('COMPOSER_ROW_ORDER'), content.indexOf('function decorateToolbars'));
+  const order = ['.xam-undo-btn', '.xam-polish-btn', '.xam-a2e-btn', '.xam-ai-btn'];
+  let last = -1;
+  for (const sel of order) { const i = seg.indexOf(sel); assert.ok(i > last, 'order ' + sel); last = i; }
+  assert.ok(seg.includes("bar.style.flexWrap = 'nowrap'"), 'toolbar no wrap');
+  assert.ok(seg.includes('btns.every'), 'idempotent zero-DOM when already collected');
+});
+
+ok('decorateToolbars 每轮都收口（存量竖排按钮也会被收集）', () => {
+  const seg = content.slice(content.indexOf('function decorateToolbars'), content.indexOf('function decorateExtraBtns'));
+  assert.ok((seg.match(/ensureComposerActions\(bar\)/g) || []).length >= 2, 'both paths collect');
+});
+
+ok('注入位置：四按钮在权限行右端一排，找不到退工具栏，窄宽只显图标', () => {
+  assert.ok(content.includes('function permissionSlotOf(bar, box)'), 'permission slot finder');
+  assert.ok(content.includes("margin-left:auto;white-space:nowrap"), 'row right end of permission row');
+  assert.ok(content.includes('const target = slot || bar'), 'fallback to toolbar container');
+  assert.ok(content.includes('box.clientWidth < 560'), 'narrow compact threshold');
+});
+
+ok('注入位置核原版：头部单按钮模式切换+悬停引用菜单', () => {
+  assert.ok(content.includes('function feedWriteBtn(art, id)'), 'feed btn');
+  assert.ok(content.includes('showFeedQuoteMenu'), 'hover quote menu');
+  assert.ok(!content.includes('xam-detail-actions'), 'no detail dual buttons');
+});
+
+console.log('composer icons row: ' + pass + ' pass, ' + fail + ' fail');
+process.exit(fail ? 1 : 0);

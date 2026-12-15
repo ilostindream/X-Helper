@@ -147,6 +147,19 @@
     const trAvail = trBox && (trBox.is_available !== undefined ? trBox.is_available : trBox.isAvailable);
     const translatedText = trData && trAvail !== false ? String(trData.translation || trData.preview_translation || trData.previewTranslation || '') : '';
     const noteText = t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
+    // 引用帖迷你卡数据（只取一层摘要，不递归）：热点卡展示被引用上下文
+    let quoted = null;
+    try {
+      let q = t.quoted_status_result && t.quoted_status_result.result;
+      if (q && q.__typename === 'TweetWithVisibilityResults' && q.tweet) q = q.tweet;
+      const qL = (q && q.legacy && typeof q.legacy === 'object') ? q.legacy : {};
+      const qUr = (q && q.core && q.core.user_results && q.core.user_results.result) || (q && q.user) || qL.user || null;
+      const qUc = (qUr && qUr.core) || {}; const qUl = (qUr && qUr.legacy) || {};
+      const qHandle = qUc.screen_name || qUl.screen_name || (qUr && qUr.screen_name) || '';
+      const qText = typeof qL.full_text === 'string' ? qL.full_text : (q && typeof q.text === 'string' ? q.text : '');
+      const qId = q && (q.rest_id || q.id_str || qL.id_str) || '';
+      if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: qText.slice(0, 300) };
+    } catch (e) { quoted = null; }
 
     return {
       id: String(tweetId),
@@ -169,6 +182,7 @@
       parentId: rep.id,
       parentUserId: rep.uid,
       parentHandle: rep.handle,
+      quoted,
       lang: typeof L.lang === 'string' ? L.lang : '',
       sens: L.possibly_sensitive === true,
       ts,
@@ -2368,10 +2382,16 @@
         const init = Object.assign({}, hotTpl.init || {});
         delete init.signal;
         if (!init.headers && hotTpl.headers) init.headers = hotTpl.headers;
-        const res = await origFetch(hotTpl.url, init);
+        const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const killT = ac ? setTimeout(() => { try { ac.abort(); } catch (e) {} }, 15000) : 0;
+        if (ac) init.signal = ac.signal;
+        let res;
+        try { res = await origFetch(hotTpl.url, init); } finally { if (killT) clearTimeout(killT); }
         const text = res && res.ok ? await res.text() : '';
         if (text) handleText(text, hotTpl.url);  // 与被动捕获同一条解析/投递链路
-        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: !!(res && res.ok), status: res && res.status || 0 }, location.origin); } catch (e) {}
+        let rateResetSec = 0;
+        try { const h = res && res.headers && res.headers.get && (res.headers.get('x-rate-limit-reset') || res.headers.get('retry-after')); rateResetSec = Number(h) || 0; } catch (e) {}
+        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: !!(res && res.ok), status: res && res.status || 0, rateResetSec }, location.origin); } catch (e) {}
       } catch (e) {
         try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, error: String((e && e.message) || e) }, location.origin); } catch (e2) {}
       }

@@ -57,7 +57,7 @@ t('精灵原位虚线圆 + 小星占位，点占位飞回关闭', () => {
   assert.ok(wcss.includes('.xwb-sprite-wrap.xf-away .xwb-sprite-inline::before'));
   assert.ok(wcss.includes('border:1.5px dashed #8ed4ff'));
   assert.ok(wcss.includes('.xwb-sprite-wrap.xf-away .xwb-sprite-inline::after'));
-  assert.ok(wcss.includes('content:"✦"'));
+  assert.ok(wcss.includes('.xwb-sprite-wrap.xf-away .xwb-sprite-inline::after') && wcss.includes('data:image/svg+xml'));
   assert.ok(front.includes("wrap.classList.add('xf-away')"));
   assert.ok(front.includes("wrap.classList.remove('xf-away')"));
   assert.ok(front.includes('closePanel();'));

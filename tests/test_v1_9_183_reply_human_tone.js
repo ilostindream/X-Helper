@@ -40,7 +40,7 @@ t('父级原帖从已渲染 DOM 读取，不新增请求', () => {
 });
 
 t('user 消息带原帖语境与对方原话，且保留换一条去重', () => {
-  assert.ok(content.includes("if (ctx.parentText) userMsg += t('原帖语境：') + ctx.parentText"));
+  assert.ok(content.includes("wrapU('PARENT', ctx.parentText)"));
   assert.ok(content.includes("t('对方刚说：')"));
   assert.ok(content.includes('新回复必须在观点、切入角度或句式上明显不同'));
 });

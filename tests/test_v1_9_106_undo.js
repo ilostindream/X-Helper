@@ -36,12 +36,11 @@ t('版本升到 1.9.107 且各文档同步', () => {
   assert.ok(read('STORE.md').includes('x-helper-store-v' + V + '.zip'), 'STORE 未同步');
 });
 
-t('撤销按钮挂到草稿标签旁，并有工具栏降级', () => {
+t('撤销按钮进四按钮行（权限行优先，找不到退工具栏）', () => {
   assert.ok(content.includes("btn.className = 'xam-undo-btn'"), '缺按钮类');
-  assert.ok(content.includes("txt !== '草稿'"), '未定位中文草稿标签');
-  assert.ok(content.includes("txt !== 'Draft'"), '未定位英文 Draft 标签');
-  assert.ok(content.includes('label.parentNode.insertBefore(btn, label)'), '未插到草稿标签前');
-  assert.ok(content.includes("bar.querySelector('[data-testid=\"tweetButton\"]"), '缺工具栏降级锚点');
+  assert.ok(content.includes("composerActionIcon('undo')"), '缺自绘撤销图标');
+  assert.ok(content.includes("COMPOSER_ROW_ORDER = ['.xam-undo-btn'"), '撤销不在四按钮行首位');
+  assert.ok(content.includes('const target = slot || bar'), '缺工具栏降级');
 });
 
 t('事件委托绑在 document，React 换节点后仍可用', () => {
@@ -77,7 +76,7 @@ t('键盘兜底仍显式补 keyCode 90 与平台修饰键', () => {
 });
 
 t('弹窗出现时补初始快照，避免扩展晚加载导致无历史', () => {
-  const fn = slice(content, '  function decorateUndoBtn(bar) {', '    let btn = root ?');
+  const fn = slice(content, '  function decorateUndoBtn(bar) {', '    let btn = box.querySelector');
   assert.ok(/if \(!undoStack\.length\)/.test(fn), '未在无历史时补快照');
   assert.ok(/commitUndoSnapshot\(seedTxt\)/.test(fn), '未提交种子文本');
 });
@@ -127,11 +126,10 @@ t('弹窗与内联发帖框历史隔离', () => {
   assert.strictEqual(ctx.__owner({ closest: () => null }), 'inline');
 });
 
-t('只在有限祖先内找草稿标签，避免误挂左侧导航', () => {
-  assert.ok(/if \(modalRootOf\(bars\[i\]\)\) \{ undoTarget = bars\[i\]; break; \}/.test(content), '未优先选弹窗工具栏');
-  const fn = slice(content, '  function composerScopeOf(bar) {', '  function decorateUndoBtn(bar) {');
-  assert.ok(/up < 6/.test(fn), '向上层数未受限');
-  assert.ok(/n !== document\.body/.test(fn), '未排除 body');
+t('撤销按 composer 范围挂载，不误挂其他框/导航', () => {
+  assert.ok(content.includes('const needUndo = wantUndo && !box0.querySelector'), '未按 composer 范围判定');
+  const fn = slice(content, '  function composerBoxOf(bar) {', '  // 权限行定位');
+  assert.ok(/i < 6/.test(fn), '向上层数未受限');
 });
 
 t('设置默认开，且设置页三处绑定齐全', () => {

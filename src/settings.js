@@ -213,7 +213,7 @@
 
   // 规范化：补齐缺省字段 + 纠正越界值 + 清洗类型
   function normSettings(raw) {
-    const s = Object.assign({}, DEFAULTS, raw && typeof raw === 'object' ? raw : {});
+    const rawObj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}; const s = Object.assign({}, DEFAULTS); for (const k of Object.keys(DEFAULTS)) if (k in rawObj) s[k] = rawObj[k]; if (Number.isFinite(rawObj._rev)) s._rev = rawObj._rev;
     s.showBadge = s.showBadge !== false;
     s.badgeShowReply = s.badgeShowReply !== false;
     s.badgeShowRt = !!s.badgeShowRt;
@@ -229,7 +229,7 @@
     // 贴边隐藏 + 自由位置 + 高度记忆（v1.9.32，与 rank 系列同构）
     s.panelEdgeHide = s.panelEdgeHide !== false;
     s.panelPosFree = (s.panelPosFree && isFinite(s.panelPosFree.left) && isFinite(s.panelPosFree.top))
-      ? { left: Math.max(0, Math.round(s.panelPosFree.left)), top: Math.max(0, Math.round(s.panelPosFree.top)) }
+      ? { left: Math.min(4000, Math.max(0, Math.round(s.panelPosFree.left))), top: Math.min(4000, Math.max(0, Math.round(s.panelPosFree.top))) }
       : null;
     s.panelHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.panelHiddenEdge) >= 0 ? s.panelHiddenEdge : null;
     s.panelH = (raw && typeof raw.panelH === 'number' && isFinite(raw.panelH))
@@ -242,7 +242,7 @@
     s.autoParallel = clampInt(s.autoParallel, 1, 5, 3);
     s.autoTTL = clampInt(s.autoTTL, 2, 720, 15);
     s.autoMax = clampInt(s.autoMax, 0, 500, 60);
-    s.selfHandle = String(s.selfHandle || '').replace(/^@+/, '').trim().toLowerCase();
+    s.selfHandle = (typeof s.selfHandle === 'string' ? s.selfHandle : '').replace(/^@+/, '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15);
     s.relEnabled = s.relEnabled !== false;
     s.relPos = ['avatar', 'name'].indexOf(s.relPos) >= 0 ? s.relPos : 'name';
     const hex = (v, def) => (/^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : def);
@@ -334,7 +334,7 @@
     s.rankPos = ['bl', 'br', 'tl', 'tr'].indexOf(s.rankPos) >= 0 ? s.rankPos : 'bl';
     s.rankLimit = clampInt(s.rankLimit, 3, 20, 8);
     s.rankPosFree = (s.rankPosFree && isFinite(s.rankPosFree.left) && isFinite(s.rankPosFree.top))
-      ? { left: Math.max(0, Math.round(s.rankPosFree.left)), top: Math.max(0, Math.round(s.rankPosFree.top)) }
+      ? { left: Math.min(4000, Math.max(0, Math.round(s.rankPosFree.left))), top: Math.min(4000, Math.max(0, Math.round(s.rankPosFree.top))) }
       : null;
     s.rankHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.rankHiddenEdge) >= 0 ? s.rankHiddenEdge : null;
     s.rankEdgeHide = s.rankEdgeHide !== false;
@@ -363,7 +363,7 @@
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
-    s.artUrl = /^https?:\/\//.test(String(s.artUrl || '').trim()) ? String(s.artUrl).trim() : DEFAULTS.artUrl;
+    s.artUrl = typeof s.artUrl === 'string' && s.artUrl.length <= 500 && /^https?:\/\//.test(s.artUrl.trim()) ? s.artUrl.trim() : DEFAULTS.artUrl;
     // v1.9.118：存量值若恰好等于旧内置默认（hkhelp），视为「从没自定义过」，自动迁移到新默认
     // （xarticle 文章站）；用户自己改成的任何其他地址一律保留不动。
     if (s.artUrl === 'https://hkhelp.pages.dev/article.md') s.artUrl = DEFAULTS.artUrl;
@@ -385,7 +385,7 @@
     const rfDef = DEFAULTS.rateFilter;
     const rfInt = (k, def) => {
       const n = parseInt(rfRaw[k], 10);
-      return (isFinite(n) && n >= 0) ? Math.round(n) : def;
+      return (isFinite(n) && n >= 0) ? Math.min(1000000, Math.round(n)) : def;
     };
     s.rateFilter = {
       on: rfRaw.on === true,
@@ -408,7 +408,16 @@
       whitelistFollowing: cfRaw.whitelistFollowing !== false,
       whitelistHandles: cfList(cfRaw.whitelistHandles).slice(0, 200),
       blacklistHandles: cfList(cfRaw.blacklistHandles).slice(0, 200),
-      customRules: Array.isArray(cfRaw.customRules) ? cfRaw.customRules.slice(0, 100) : []
+      customRules: (Array.isArray(cfRaw.customRules) ? cfRaw.customRules : []).map((r) => {
+        if (!r || typeof r !== 'object' || typeof r.value !== 'string') return null;
+        const type = ['keyword', 'regex', 'domain', 'short-symbol'].indexOf(r.type) >= 0 ? r.type : 'keyword';
+        const value = r.value.trim().slice(0, 200);
+        if (!value) return null;
+        if (type === 'regex' && (/\([^)]*[+*]\)[+*]/.test(value) || /\(\?[:=!]/.test(value) && value.length > 120)) return null; // 粗筛嵌套量词，防回溯卡死
+        return { id: (typeof r.id === 'string' ? r.id : 'custom-' + type).slice(0, 96), type,
+          field: ['content', 'name', 'screen_name', 'bio', 'url'].indexOf(r.field) >= 0 ? r.field : 'content',
+          severity: ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium', value };
+      }).filter(Boolean).slice(0, 100)
     };
     // 媒体下载
     s.bkFab = s.bkFab !== false;

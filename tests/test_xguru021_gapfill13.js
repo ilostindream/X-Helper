@@ -62,10 +62,10 @@ t('商店 zip 排除嵌套包与素材，verifyZip 拦截混入', () => {
   assert.ok(!rs.isForbiddenPackagePath('src/workbench.js'));
 });
 
-t('悬停入口触屏常显：推文双胶囊 + 精灵菜单', () => {
+t('入口触屏常显：头部常驻单按钮（原版） + 精灵菜单', () => {
   const c = R('src/content.js');
-  assert.ok(c.includes("matchMedia('(hover: none), (pointer: coarse)')"));
-  assert.ok(c.includes('if (coarsePointer) show();'));
+  assert.ok(c.includes('xam-feed-write-btn') && !c.includes('opacity:0;pointer-events:none;transition:opacity .15s ease;filter:drop-shadow'));
+  assert.ok(c.includes('function feedWriteBtn(art, id)'));
   const css = R('src/workbench.css');
   assert.ok(css.includes('@media (hover:none),(pointer:coarse){.xwb-spirit-menu{opacity:1'));
 });

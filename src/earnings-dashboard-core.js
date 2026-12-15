@@ -147,9 +147,9 @@
       if (!recentHourlyDays.has(uDay)) hourlyByTs.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
     }
     const allHourly = [...hourlyByTs.entries()].sort((a, b) => a[0] - b[0]).map(([hTs, imp]) => ({ ts: hTs, imp }));
-    const hasGranularHourly = allHourly.some((pt) => (pt.ts % DAY) !== 0);
+    const hasGranularHourly = allHourly.some((pt) => pt.ts >= dayStartMs && pt.ts < dayEndMs && (pt.ts % DAY) !== 0);
     const hasRecent = Object.keys(recent).some((d) => recent[d] != null);
-    if (!hasRecent && !allHourly.length) return { today: null, todayHourly: [], todayTrace: [] };
+    if (!hasRecent && !hasGranularHourly) return { today: null, todayHourly: [], todayTrace: [] };
 
     const clampTrace = (arr) => {
       const sorted = arr.filter((p) => p && Number.isFinite(p.ts))
@@ -358,23 +358,38 @@
       // 对比基准：近7天与前7天都须满 7 天才给百分比，按两段合计直接比
       // （不再用日均归一化掩盖缺天；缺天时 deltaPct=null，界面显示暂无可比数据）
       const full7 = a.days === 7 && b.days === 7;
+      // 参考 trend7/compareDays：尾日未走完时，前 7 天基准只折算到同一已过时长，
+      // 不拿完整上周和半截本周比。dataTo 已是完整日时 fraction=1。
+      const dataToTs = d - DAY;
+      const tailFrac = dataToTs + DAY > now ? Math.max(0, Math.min(1, (now - dataToTs) / DAY)) : 1;
+      const prevTailV = (rows.find((r) => r.ts === d - 8 * DAY) || {}).impV || 0;
+      const prevTail = (rows.find((r) => r.ts === d - 8 * DAY) || {}).imp || 0;
+      const prevMatchedV = b.sum - prevTailV + prevTailV * tailFrac;
+      const prevMatched = bt.sum - prevTail + prevTail * tailFrac;
       out.last7 = {
         impV: a.sum, imp: at.sum, days: a.days,
         prevImpV: b.sum, prevImp: bt.sum, prevDays: b.days,
+        prevMatchedImpV: Math.round(prevMatchedV), prevMatchedImp: Math.round(prevMatched),
+        matchedEstimated: tailFrac < 1,
         from: new Date(d - 7 * DAY).toISOString().slice(0, 10),
         to: new Date(d - DAY).toISOString().slice(0, 10),
         perDay: a.days ? a.sum / a.days : null,
-        deltaPct: full7 ? deltaPct(a.sum, b.sum) : null,
-        impDeltaPct: full7 ? deltaPct(at.sum, bt.sum) : null,
+        deltaPct: full7 ? deltaPct(a.sum, prevMatchedV) : null,
+        impDeltaPct: full7 ? deltaPct(at.sum, prevMatched) : null,
       };
       out.last90 = {
         impV: sumRange(rows, d - 90 * DAY, d, 'impV').sum,
         imp: sumRange(rows, d - 90 * DAY, d, 'imp').sum,
       };
-      out.spark = rows.filter((r) => r.ts >= d - 7 * DAY && r.ts < d)
-        .map((r) => ({ key: r.key, value: r.impV }));
-      out.sparkTotal = rows.filter((r) => r.ts >= d - 7 * DAY && r.ts < d)
-        .map((r) => ({ key: r.key, value: r.imp }));
+      const byKey = new Map(rows.map((r) => [r.key, r]));
+      out.spark = Array.from({ length: 14 }, (_, i) => {
+        const key = new Date(d - (14 - i) * DAY).toISOString().slice(0, 10);
+        return { key, value: (byKey.get(key) || {}).impV || 0 };
+      });
+      out.sparkTotal = Array.from({ length: 14 }, (_, i) => {
+        const key = new Date(d - (14 - i) * DAY).toISOString().slice(0, 10);
+        return { key, value: (byKey.get(key) || {}).imp || 0 };
+      });
     }
 
     // 今日实时（v1.9.203 对齐参考 aggregateTodayLive）：按用户时区把逐小时回填

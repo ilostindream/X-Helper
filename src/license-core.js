@@ -170,7 +170,7 @@
 
   /* ---------- 密钥解析与校验 ---------- */
   function parseLicenseKey(key) {
-    var s = String(key || '').trim();
+    var s = typeof key === 'string' ? key.trim() : ''; if (!s || s.length > 4096) return null;
     var parts = s.split('.');
     if (parts.length !== 3 || parts[0] !== 'XH1' || !parts[1] || !parts[2]) return null;
     var payload;
@@ -178,7 +178,8 @@
     catch (e) { return null; }
     if (!payload || payload.v !== 1 || payload.plan !== 'pro') return null;
     if (['monthly','quarterly','annual','lifetime'].indexOf(payload.kind) < 0) return null;
-    if (typeof payload.iat !== 'number') return null;
+    if (typeof payload.iat !== 'number' || !isFinite(payload.iat)) return null;
+    if (payload.id != null && (typeof payload.id !== 'string' || payload.id.length > 64)) return null;
     if (payload.kind !== 'lifetime' && typeof payload.exp !== 'number') return null;
     if (payload.kind === 'lifetime' && payload.exp !== null) return null;
     return { payload: payload, head: parts[0] + '.' + parts[1], sigPart: parts[2] };
@@ -201,6 +202,10 @@
     return ed25519Verify(pub, asciiBytes(parsed.head), sig).then(function (valid) {
       if (!valid) return { ok: false, reason: 'signature', payload: null };
       var pl = parsed.payload;
+      var DAYMS = 86400000;
+      var maxSpan = { monthly: 62, quarterly: 186, annual: 731 }[pl.kind];
+      if (pl.iat > now + DAYMS) return { ok: false, reason: 'format', payload: null };
+      if (maxSpan && pl.exp - pl.iat > maxSpan * DAYMS) return { ok: false, reason: 'format', payload: null };
       if (pl.exp !== null && pl.exp <= now) return { ok: false, reason: 'expired', payload: pl };
       return { ok: true, reason: 'ok', payload: pl };
     });
@@ -211,7 +216,7 @@
   function mediaBatchLimit(pro) { return pro ? Infinity : QUOTAS.mediaBatchMax; }
   function unfollowRemaining(pro, usedToday) {
     if (pro) return Infinity;
-    return Math.max(0, QUOTAS.bulkUnfollowPerDay - (Number(usedToday) || 0));
+    var used = Number(usedToday); return Math.max(0, QUOTAS.bulkUnfollowPerDay - (isFinite(used) ? Math.max(0, used) : 0));
   }
   function isProFeature(id) { return PRO_FEATURES.indexOf(id) >= 0; }
 
@@ -223,6 +228,7 @@
   var state = { status: 'none', kind: null, exp: null, id: null };
   var listeners = [];
   var readyPromise = null;
+  var generation = 0; // refresh/save/clear 代次守卫，旧异步结果不复活状态
 
   function notify() {
     listeners.slice().forEach(function (fn) { try { fn(state); } catch (e) {} });
@@ -251,6 +257,7 @@
     return null;
   }
   function refresh() {
+    var gen = ++generation;
     var store = storageLocal();
     if (!store) { readyPromise = Promise.resolve(state); return readyPromise; }
     readyPromise = new Promise(function (resolve) {
@@ -258,35 +265,38 @@
         store.get([STORAGE_KEY], function (res) {
           var rec = res && res[STORAGE_KEY];
           var key = rec && typeof rec.key === 'string' ? rec.key : '';
-          if (!key) { resolve(applyResult(null, false)); return; }
-          verifyLicenseKey(key).then(function (r) { resolve(applyResult(r, true)); });
+          if (!key) { resolve(gen === generation ? applyResult(null, false) : state); return; }
+          verifyLicenseKey(key).then(function (r) { resolve(gen === generation ? applyResult(r, true) : state); });
         });
       } catch (e) { resolve(state); }
     });
     return readyPromise;
   }
   function save(key) {
+    var gen = ++generation;
     var store = storageLocal();
     var clean = String(key || '').trim();
     return verifyLicenseKey(clean).then(function (r) {
-      if (!r.ok) { applyResult(r, !!clean); return r; }
+      // 验签失败不覆盖当前状态：旧有效钥仍在 storage，状态须与存储一致，错误只走返回值。
+      if (!r.ok) { if (gen === generation) refresh(); return r; }
       return new Promise(function (resolve) {
-        if (!store) { applyResult(r, true); resolve(r); return; }
+        if (!store) { if (gen === generation) applyResult(r, true); resolve(r); return; }
         var obj = {};
         obj[STORAGE_KEY] = { key: clean, savedAt: Date.now() };
         try {
-          store.set(obj, function () { applyResult(r, true); resolve(r); });
-        } catch (e) { applyResult(r, true); resolve(r); }
+          store.set(obj, function () { if (gen === generation) applyResult(r, true); resolve(r); });
+        } catch (e) { if (gen === generation) applyResult(r, true); resolve(r); }
       });
     });
   }
   function clear() {
+    var gen = ++generation;
     var store = storageLocal();
     return new Promise(function (resolve) {
-      if (!store) { resolve(applyResult(null, false)); return; }
+      if (!store) { resolve(gen === generation ? applyResult(null, false) : state); return; }
       try {
-        store.remove([STORAGE_KEY], function () { resolve(applyResult(null, false)); });
-      } catch (e) { resolve(applyResult(null, false)); }
+        store.remove([STORAGE_KEY], function () { resolve(gen === generation ? applyResult(null, false) : state); });
+      } catch (e) { resolve(gen === generation ? applyResult(null, false) : state); }
     });
   }
   function isPro() {

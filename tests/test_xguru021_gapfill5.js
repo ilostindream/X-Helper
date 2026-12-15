@@ -32,7 +32,7 @@ ok(C.netState({}) === 'online', 'unknown online');
 // 接线
 const wb = fs.readFileSync(__dirname + '/../src/workbench.js', 'utf8');
 ok(wb.includes('planAccountSwitch') && wb.includes('xam_acct_vault_v1'), 'swap wired');
-ok(wb.includes("data-act=\"hot-more\"") && wb.includes('listWindow(items.length'), 'hot window wired');
+ok(wb.includes('items.slice(0, 15)') && !wb.includes('hot-more'), 'hot cap 15 aligned');
 ok(wb.includes('xwb-offline') && wb.includes('netState(navigator)'), 'offline wired');
 ok((wb.match(/loading="lazy"/g) || []).length >= 8, 'img lazy');
 const ct = fs.readFileSync(__dirname + '/../src/content.js', 'utf8');
