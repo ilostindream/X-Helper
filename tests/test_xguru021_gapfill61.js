@@ -18,18 +18,18 @@ ok(!seg.includes('下次收益是怎么估出来的') && !seg.includes('相乘�
 for (const k of ['预估区间', '预计整期蓝V曝光', '近 N 期参考单价']) {
   ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, '三语 ' + k);
 }
-ok(css.includes('.xwb-est-amt{font-size:20px;font-weight:800'), '金额字号');
+ok(css.includes('.xwb-est-amt{font-size:21px;font-weight:800'), '金额字号');
 ok(css.includes('.xwb-est-coin{position:absolute;right:-2px;bottom:-2px;width:17px'), '金币定位');
 ok(css.includes('.xwb-calc-t small{display:block'), '步行小字算式');
-ok(css.includes('.xwb-paycal{position:absolute;top:-16px;right:8px'), '贴纸压角');
-ok(css.includes('box-sizing:border-box;width:64px;height:44px'), '贴纸尺寸盒模型');
+ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'), '贴纸压角');
+ok(css.includes('box-sizing:border-box;width:max-content;height:42px'), '贴纸尺寸盒模型');
 ok(css.includes('transform:rotate(15deg) skewX(-2deg)'), '贴纸倾斜');
-ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:#1d9bf0') && css.includes('line-height:15px;height:15px'), '贴纸蓝绑带');
-ok(css.includes('.xwb-paycal-days b{font-size:20px;font-weight:800'), '贴纸天数字号');
+ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:linear-gradient(165deg,#26b0ff') && css.includes('line-height:14px'), '贴纸蓝绑带');
+ok(css.includes('.xwb-paycal-days b{font-size:21px;font-weight:800'), '贴纸天数字号');
 ok(wb.includes("'↗'") && wb.includes("'↘'"), '涨跌斜箭头');
 ok(css.includes('.xwb-expo-h b{font-size:14px;font-weight:800;line-height:1.3;color:var(--fg)}'), '本期曝光标题字号颜色');
-ok(css.includes('.xwb-expo-grid span{color:var(--mute);font-size:11px;line-height:1.35}'), '曝光标签字号颜色');
-ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800') && css.includes('color:var(--fg);font-variant-numeric:tabular-nums;margin-top:2px'), '曝光数值字号颜色');
+ok(css.includes('.xwb-expo-grid span{color:var(--mute);font-size:11px;display:flex'), '曝光标签字号颜色');
+ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800') && css.includes('color:var(--fg);font-variant-numeric:tabular-nums;display:flex'), '曝光数值字号颜色');
 ok(css.includes('.xwb-expo-grid b.blue{color:#1d9bf0}'), '蓝V数值蓝色');
 ok(css.includes('.xwb-delta{font-style:normal;font-size:11px;font-weight:700'), '涨跌字号');
 ok(css.includes('.xwb-rbar-date{color:var(--mute);font-size:11px'), '占比条日期');

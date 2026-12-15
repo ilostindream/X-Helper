@@ -104,7 +104,7 @@
    * 收益聚合：把 earnings-ui 的 storage 结构整理成工作台需要的 model。
    * raw = { data: xam_earnings_v1, meta: xam_earnings_sync_v1 }
    */
-  function buildEarnings(raw, now) {
+  function buildEarnings(raw, now, tzOffsetMin) {
     const data = (raw && raw.data) || {};
     const meta = (raw && raw.meta) || {};
     now = num(now) || Date.now();
@@ -144,7 +144,10 @@
     const verifiedRatio = meta.verifiedRatio != null ? num(meta.verifiedRatio) : (totalViews > 0 ? verified90 / totalViews : 0);
     const nextDateRaw = meta.nextPayoutDate ? String(meta.nextPayoutDate) : '';
     const nextDate = /^\d{4}-\d{2}-\d{2}$/.test(nextDateRaw) ? Date.parse(nextDateRaw) : 0;
-    const daysToNext = nextDate > now ? Math.ceil((nextDate - now) / DAY) : null;
+    // 倒计时按日历日差（设置时区的今天 -> 发放日），不按剩余小时向上取整
+    const tzMin = Number.isFinite(tzOffsetMin) ? tzOffsetMin : -new Date(now).getTimezoneOffset();
+    const todayKey = new Date(now + tzMin * 60000).toISOString().slice(0, 10);
+    const daysToNext = nextDate ? Math.round((Date.parse(nextDateRaw + 'T00:00:00Z') - Date.parse(todayKey + 'T00:00:00Z')) / DAY) : null;
 
     return {
       total,
@@ -910,6 +913,16 @@
       rows.join('\n').replace(/<<<[^>]*>>>/g, '') + '\n<<<END_POSTS>>>';
   }
 
+  /** 趋势解读加载动效最短展示 3 秒（对齐原版）：结果/失败秒回（缓存、快接口、
+   *  未配置引擎同步失败）也不许一闪而过，须等满 3 秒才落结果；慢于 3 秒不额外等。
+   *  返回还需等待的毫秒数；时间戳非法按未等待处理（等满全程）。 */
+  const TREND_MIN_LOADING_MS = 3000;
+  function trendLoadingWaitMs(startedAt, now) {
+    const start = num(startedAt), at = num(now);
+    if (!start || !at || at < start) return TREND_MIN_LOADING_MS;
+    return Math.max(0, TREND_MIN_LOADING_MS - (at - start));
+  }
+
   /** 趋势解读解析校验：取首个 { 到末个 } 的 JSON；summary 空白折叠、去 Markdown 符号、
    *  超长（中文>86 / 英文>200 / 日文>120）判失败；sources 合法整数去重截前 3，
    *  映射回样本 id 后至少 2 条，否则整条失败（进冷却，不展示半成品）。 */
@@ -1587,6 +1600,36 @@
     if (t - num(r.successAt) > 30 * 60000) return { kind: 'stale', status, retryInMs: 0 };
     return { kind: 'ok', status, retryInMs: 0 };
   }
+  // 热点自动刷新周期（对齐原版 checkRadarAutoSync）：每 30 秒检查一次，
+  // 距 max(上次自动同步成功, 热点池更新) 满 15 分钟才重放；热点页无当前帖时首刷立即触发
+  // （无模板也触发，失败后 60 秒内不重试）；失败统一 60 秒后重试，429 按重置时间钳制。
+  const HOT_AUTO_INTERVAL_MS = 15 * 60000;
+  const HOT_AUTO_CHECK_MS = 30000;
+  const HOT_SYNC_TIMEOUT_MS = 18000;
+  const HOT_RETRY_MS = 60000;
+  function hotAutoDue(o) {
+    const x = o && typeof o === 'object' ? o : {};
+    const now = num(x.now) || Date.now();
+    if (x.visible === false || x.rateLimited || x.settingsOpen || x.syncing) return false;
+    if (now < num(x.retryAt)) return false;
+    const first = !!x.first;
+    if (!x.hasTemplate && !first) return false;
+    if (first) return true;
+    const last = Math.max(num(x.lastAutoSyncAt), num(x.updatedAt));
+    const interval = [5, 10, 15, 30].indexOf(Math.round(num(x.intervalMin))) >= 0 ? Math.round(num(x.intervalMin)) * 60000 : HOT_AUTO_INTERVAL_MS;
+    return now - last >= interval;
+  }
+  function hotRetryAt(o) {
+    const x = o && typeof o === 'object' ? o : {};
+    const now = num(x.now) || Date.now();
+    if (Math.round(num(x.status)) === 429) {
+      const resetMs = num(x.rateResetSec) > 0
+        ? (num(x.rateResetSec) > 1e11 ? num(x.rateResetSec) : num(x.rateResetSec) * 1000)
+        : now + HOT_AUTO_INTERVAL_MS;
+      return Math.min(now + 30 * 60000, Math.max(now + HOT_RETRY_MS, resetMs));
+    }
+    return now + HOT_RETRY_MS;
+  }
   function normalizeUiPrefs(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const pick = (v, list, def) => list.indexOf(v) >= 0 ? v : def;
@@ -1838,7 +1881,7 @@
     tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick, breakdownMeta,
     POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
-    rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
+    rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, TREND_MIN_LOADING_MS, trendLoadingWaitMs, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, radarWhy, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     dismissHotPost, undismissHotPost, filterDismissedHotPosts,
     learningWeek, learningDayDetail, profileText, WRITING_SKILLS, ARTICLE_SKILL_BUNDLE, skillRules, skillEquipPreview, parseSkillText, buildArticlePrompt,
@@ -1848,7 +1891,7 @@
     recordAdoption, adoptionStats, benchRotation,
     graphemes, firstGrapheme, truncateText, pctOf, validDateKey,
     panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs,
-    dataPageState, eligibilityBars, ELIGIBILITY_THRESHOLDS, hotSyncState,
+    dataPageState, eligibilityBars, ELIGIBILITY_THRESHOLDS, hotSyncState, HOT_AUTO_INTERVAL_MS, HOT_AUTO_CHECK_MS, HOT_SYNC_TIMEOUT_MS, HOT_RETRY_MS, hotAutoDue, hotRetryAt,
     ACCOUNT_SCOPED_KEYS, normHandle, planAccountSwitch, listWindow, netState, trapFocusIndex, safeHttpsUrl, rateGateUntil
   };
   root.XAM = root.XAM || {};

@@ -126,7 +126,7 @@ ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
 ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
   assert.ok(js.includes('const tipHtml = p.kind === \'estimate\' ? renderNextPayoutTip() : renderPayoutTip(p);'));
   assert.ok(js.includes('data-xwb-tip="payout" tabindex="0" role="button"'));
-  assert.ok(js.includes('<div class="xwb-expo" data-xwb-tip="expo"><span class="xwb-tip-src" hidden>'));
+  assert.ok(js.includes('data-xwb-tip="expo-total"'));
   assert.ok(js.includes('renderExpoTip(totalViews, verifiedViews)'));
 });
 

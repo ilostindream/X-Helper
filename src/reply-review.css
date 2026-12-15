@@ -153,7 +153,7 @@ html[data-xam-theme="dark"]{
 
 /* v1.9.205 审查弹窗：审查弹窗样式（自写） */
 #xam-rv-root{--bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--ok:#00ba7c;--bad:#f4212e}
-@keyframes xp-fade-in{from{opacity:0}to{opacity:1}}@keyframes xp-pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@keyframes xp-fade-in{from{opacity:0}to{opacity:1}}@keyframes xp-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 #xam-rv-root .exp-backdrop{
   position: fixed; inset: 0; z-index: 20;
   display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -687,3 +687,6 @@ html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a
   #xam-rv-root .xam-rv-scan-magic,#xam-rv-root .xam-rv-scan-magic>img,#xam-rv-root .xam-rv-scan-magic>svg,#xam-rv-root .xam-rv-scan-halo,#xam-rv-root .xam-rv-scan-spark,#xam-rv-root .xam-rv-scan-glint,#xam-rv-root .xam-rv-scan-copy i{animation:none}
   #xam-rv-root .rg-modal.is-entering:not(.is-reveal) .rg-card{opacity:1}
 }
+
+html[data-xam-theme="dark"] #xam-rv-root .cp-mute-menu{box-shadow:0 14px 34px rgba(0,0,0,.52)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-pop{box-shadow:0 12px 30px rgba(0,0,0,.55)}

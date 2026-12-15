@@ -28,7 +28,7 @@ for (const k of ['xwb-tip-delta', 'xwb-tip-cmp2', "t('个百分点')", "t('相�
   "t('来源 X 数据分析 · 概览')", "t('当日发帖曝光排行')", 'C.weekAgoRows(series']) {
   assert.ok(wb.includes(k), k);
 }
-assert.ok(css.includes('.xwb-tip-delta b{font-size:19px'), 'delta css');
+assert.ok(css.includes('.xwb-tip-delta b{font-size:21px'), 'delta css');
 for (const k of ['相比 7 天前', '来源 X 数据分析 · 概览', '各日帖子按累计曝光排序，数据来自 X 数据分析「内容」。']) {
   assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);
 }

@@ -46,7 +46,7 @@ ok('本期曝光数值/占比条/贴纸对齐原版', () => {
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));
   assert.ok(css.includes('height:18px;border-radius:9px;background:#cfd9de'));
   assert.ok(css.includes('transform:rotate(15deg) skewX(-2deg)'));
-  assert.ok(css.includes('.xwb-paycal-days b{font-size:20px'));
+  assert.ok(css.includes('.xwb-paycal-days b{font-size:21px'));
   assert.ok(css.includes('.xwb-chart{position:relative;height:44px'));
 });
 console.log('gapfill52: ' + pass + ' pass, ' + fail + ' fail');

@@ -56,7 +56,7 @@ ok('15 分钟间隔 + 仅可见触发（不限 Tab）', () => {
   assert.ok(seg.includes('setInterval'), '定时器');
   const fn = wb.slice(wb.indexOf('function hotSyncOnce'), wb.indexOf('function startHotSync'));
   assert.ok(fn.includes('hotSyncIntervalMin'), '间隔可配');
-  assert.ok(fn.includes('now - last < interval'), '间隔约束');
+  assert.ok(fn.includes('C.hotAutoDue({'), '间隔约束走 core hotAutoDue（默认 15 分钟）');
   assert.ok(fn.includes("st.hotAutoSync === false"), '可关闭');
 });
 

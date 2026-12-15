@@ -43,7 +43,30 @@
   const CSS = `
 #xam-tt { position:fixed; z-index:2147483647; display:none; min-width:min(224px,calc(100vw - 16px)); max-width:min(284px,calc(100vw - 16px)); width:max-content; padding:10px 12px 9px; border-radius:12px; font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.06) inset; background:rgba(15,20,25,.92); color:#e7e9ea; border:0; box-sizing:border-box; animation:xam-tt-in .14s ease; }
 @keyframes xam-tt-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
-#xam-tt[data-theme="dark"] { background:rgba(15,20,25,.92); color:#e7e9ea; }
+#xam-tt { -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); }
+#xam-tt[data-theme="dark"]:not(.xam-tt-bubble):not(.xam-tt-card) { background:rgba(255,255,255,.94); color:#0f1419; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+#xam-tt:not(.xam-tt-bubble):not(.xam-tt-card)::after { content:""; position:absolute; left:var(--ax,50%); width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg); border-radius:2px; }
+#xam-tt[data-side="top"]:not(.xam-tt-card)::after { bottom:-4px; }
+#xam-tt[data-side="bottom"]:not(.xam-tt-card)::after { top:-4px; }
+/* 流速卡外壳原数值：定宽274 pad12 圆角14 白/深16181c 边框 阴影 12.5/1.4 */
+#xam-tt.xam-tt-card { width:274px; min-width:0; max-width:calc(100vw - 16px); padding:12px; border-radius:14px; background:#fff; color:#0f1419; border:1px solid #eff3f4; box-shadow:0 12px 32px rgba(0,0,0,.20),0 0 0 1px rgba(0,0,0,.04); font-size:12.5px; line-height:1.4; backdrop-filter:none; }
+#xam-tt.xam-tt-card[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:#2f3336; box-shadow:0 14px 36px rgba(0,0,0,.55); }
+#xam-tt.xam-tt-card .xam-tt-mark { background:#f7f9f9; }
+#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-mark { background:#202327; }
+#xam-tt.xam-tt-card .xam-tt-pill { background:#f7f9f9; color:#536471; }
+#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-pill { background:#202327; color:#8b98a5; }
+#xam-tt.xam-tt-card .xam-tt-mood { color:#536471; }
+#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-mood { color:#8b98a5; }
+#xam-tt.xam-tt-card .xam-tt-score,#xam-tt.xam-tt-card .xam-tt-eng,#xam-tt.xam-tt-card .xam-tt-cell { background:#f7f9f9; border-color:#eff3f4; }
+#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-score,#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-eng,#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
+#xam-tt.xam-tt-card .xam-tt-formula { margin-bottom:8px; font-size:12px; background:rgba(29,155,240,.10); color:inherit; }
+#xam-tt.xam-tt-card .xam-tt-source { color:#536471; line-height:1.55; }
+#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-source { color:#8b98a5; }
+#xam-tt.xam-tt-card .xam-tt-eng { color:#536471; }
+#xam-tt.xam-tt-card .xam-tt-eng-top b { color:inherit; }
+#xam-tt.xam-tt-card .xam-tt-k { color:#536471; }
+#xam-tt.xam-tt-card .xam-tt-foot { border-top-color:#eff3f4; }
+#xam-tt.xam-tt-card .xam-tt-ago { font-size:10.5px; color:#536471; text-decoration:underline dotted; text-underline-offset:3px; }
 /* 黑底小气泡（纯文本/标题+说明）：规格对齐工作台 .xwb-tip-layer.narrow，深浅色同黑底 */
 #xam-tt.xam-tt-bubble { min-width:0; width:max-content; max-width:min(280px,calc(100vw - 16px)); padding:6px 10px; border:0; border-radius:8px; background:rgba(15,20,25,.92); color:#e7e9ea; font-size:12px; line-height:1.45; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.25); }
 #xam-tt.xam-tt-bubble::after { content:""; position:absolute; left:var(--ax,50%); width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg); border-radius:2px; }
@@ -75,9 +98,9 @@
 #xam-tt .xam-tt-bar i.xam-tt-bar-hot { background:linear-gradient(90deg,#f59e0b,#f97316); }
 #xam-tt .xam-tt-score-tag { margin-top:6px; font-size:11.5px; font-weight:700; color:#ea580c; }
 #xam-tt[data-theme="dark"] .xam-tt-score-tag { color:#fb923c; }
-#xam-tt .xam-tt-formula { padding:7px 9px; border-radius:9px; background:rgba(29,155,240,.16); color:#6cc4ff; font-weight:700; font-size:12.5px; text-align:center; font-variant-numeric:tabular-nums; margin-bottom:5px; }
+#xam-tt .xam-tt-formula { padding:6px 8px; border-radius:8px; background:rgba(29,155,240,.14); color:#95d4ff; font-weight:600; font-size:11px; text-align:center; font-variant-numeric:tabular-nums; margin-bottom:5px; }
 #xam-tt[data-theme="dark"] .xam-tt-formula { background:#0d2f4a; color:#7dd3fc; }
-#xam-tt .xam-tt-source { font-size:10.5px; color:#8fa3b5; text-align:center; margin-bottom:9px; }
+#xam-tt .xam-tt-source { font-size:11px; opacity:.68; text-align:center; margin-bottom:9px; }
 #xam-tt .xam-tt-eng { padding:8px 9px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); margin-bottom:9px; font-size:11.5px; color:#8fa3b5; line-height:1.55; }
 #xam-tt[data-theme="dark"] .xam-tt-eng { background:#202327; border-color:#2f3336; color:#8b98a5; }
 #xam-tt .xam-tt-eng-top { display:flex; justify-content:space-between; align-items:center; }
@@ -94,14 +117,14 @@
 #xam-tt .xam-tt-k { font-size:10px; color:#8fa3b5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #xam-tt .xam-tt-v { font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #xam-tt .xam-tt-extra { margin-bottom:8px; }
-#xam-tt .xam-tt-foot { padding-top:8px; border-top:1px solid rgba(255,255,255,.09); font-size:10.5px; color:#8fa3b5; line-height:1.4; overflow-wrap:break-word; }
+#xam-tt .xam-tt-foot { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); opacity:.62; font-size:11px; line-height:1.45; overflow-wrap:break-word; }
 #xam-tt[data-theme="dark"] .xam-tt-foot { border-color:#2f3336; color:#8b98a5; }
-#xam-tt .xam-tt-h { display:flex; justify-content:space-between; gap:16px; font-weight:700; margin-bottom:4px; word-break:break-all; }
+#xam-tt .xam-tt-h { display:flex; justify-content:space-between; gap:16px; font-weight:800; font-size:12px; margin-bottom:6px; letter-spacing:.2px; word-break:break-all; }
 #xam-tt .xam-tt-h .xam-tt-accent { font-variant-numeric:tabular-nums; }
-#xam-tt .xam-tt-r { display:flex; justify-content:space-between; gap:16px; }
-#xam-tt .xam-tt-r > span { color:rgba(231,233,234,.65); }
-#xam-tt .xam-tt-r > b { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
-#xam-tt .xam-tt-note { margin-top:6px; color:rgba(231,233,234,.75); font-size:12px; line-height:1.4; word-break:normal; overflow-wrap:break-word; line-break:strict; }
+#xam-tt .xam-tt-r { display:flex; justify-content:space-between; gap:16px; padding:2px 0; }
+#xam-tt .xam-tt-r > span { opacity:.65; }
+#xam-tt .xam-tt-r > b { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+#xam-tt .xam-tt-note { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); opacity:.62; font-size:11px; line-height:1.45; word-break:normal; overflow-wrap:break-word; line-break:strict; }
 #xam-tt .xam-tt-h + .xam-tt-note { margin-top:2px; }
 #xam-tt .xam-tt-note-sep { margin-top:8px; padding-top:7px; border-top:1px solid rgba(113,118,123,.22); }
 .xam-badge, .xam-badge *, .xam-heat, .xam-heat *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }
@@ -275,7 +298,7 @@
     }
     tip.dataset.theme = theme();
     const bubble = isBubble(content);
-    if (tip.classList) tip.classList.toggle('xam-tt-bubble', bubble);
+    if (tip.classList) { tip.classList.toggle('xam-tt-bubble', bubble); tip.classList.toggle('xam-tt-card', !!(content && content.layout === 'card')); }
     if (bubble) { tip.style.left = '0px'; tip.style.top = '0px'; } // max-content 先归零再量，防旧位置挤窄
     tip.style.display = 'block';
     a.setAttribute('aria-describedby', 'xam-tt');
@@ -293,12 +316,14 @@
       if (tip.style.setProperty) tip.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - left)) + 'px');
       return;
     }
-    if (tip.dataset) delete tip.dataset.side;
-    const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - tw - 8));
-    let top = r.bottom + 6;
-    if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 6);
+    const gap = content && content.layout === 'card' ? 8 : 10, pad = 8;
+    const left = Math.max(pad, Math.min(window.innerWidth - tw - pad, r.left + r.width / 2 - tw / 2));
+    const above = (r.top - th - gap) >= pad || (r.top - th - gap) > (window.innerHeight - r.bottom - th - gap);
+    const top = Math.max(pad, Math.min(window.innerHeight - th - pad, above ? r.top - th - gap : r.bottom + gap));
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
+    tip.dataset.side = above ? 'top' : 'bottom';
+    if (tip.style.setProperty) tip.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - left)) + 'px');
   }
   let hideTimer = null;
   function hideDelayed(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms || SPEC.hideDelay); }

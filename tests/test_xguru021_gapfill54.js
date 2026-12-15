@@ -27,7 +27,7 @@ ok('账号下拉内容：会员档位/到期/会员中心/同步状态/清除许
   assert.ok(js.includes("data-acct=\"exit\"") && js.includes("esc(t('清除注册许可'))"));
   assert.ok(js.includes('LIC.state()') && js.includes('st.kind') && js.includes('st.exp'));
   assert.ok(!js.includes('maskedEmail') && !js.includes('proEmail'), 'no fabricated cloud account email');
-  assert.ok(css.includes('.xwb-acct-pop{position:absolute;top:calc(100% + 8px);right:0'));
+  assert.ok(css.includes('.xwb-acct-pop{position:absolute;top:calc(100% + 6px);right:0'));
   assert.ok(css.includes('.xwb-acct-pop[hidden]{display:none}'));
 });
 
@@ -116,7 +116,7 @@ ok('收益柱间距分布：少柱时铺满宽度 space-between，多柱横滚�
 });
 
 ok('本期曝光贴纸压卡片右上角边缘', () => {
-  assert.ok(css.includes('.xwb-paycal{position:absolute;top:-16px;right:8px'));
+  assert.ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'));
   assert.ok(css.includes('transform:rotate(15deg) skewX(-2deg)'));
   assert.ok(css.includes('.xwb-rbar-track{position:relative;flex:1;min-width:0;height:18px'));
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));
