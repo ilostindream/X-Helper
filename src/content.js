@@ -1280,7 +1280,7 @@
     }
     decorateNoteHosts();   // 主页头部 / 关注粉丝列表同样显示备注（此前只挂推文，查主页会以为没生效）
     decorateToolbars();
-    markdownMenuHook();    // 分享菜单追加海报/复制原文
+    markdownMenuHook();    // 分享菜单追加复制原文
     probeProfileRel();     // 资料页上读关注状态（含同步标签页）
     cfApply();             // 内容屏蔽（详情页评论区）
     scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
@@ -1834,7 +1834,7 @@
   }
 
   /* ---------- 附加功能：显示书签数 / 回车发送回复 ----------
-   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份、海报等功能完全独立，
+   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份等功能完全独立，
    * 不接管任何现有按钮的点击，只做「新增」。
    */
 
@@ -2658,8 +2658,8 @@
 
   // 分享菜单（⋯ → 分享）底部追加复制项；只加一次，菜单关闭后自动随 DOM 消失
   function markdownMenuHook() {
-    // v1.9.129：海报入口显性化——推文 ··· 菜单里常驻「生成海报」（此前只藏在 AI 浮动菜单底部）。
-    // 因此本钩子不再因 copyPlainRich 全关而早退。
+    // 推文 ··· 菜单追加复制原文项（copyPlainRich 开时）。
+    if (!S.copyPlainRich) return;
     const menus = document.querySelectorAll('[role="menu"]');
     for (let i = 0; i < menus.length; i++) {
       const m = menus[i];
@@ -2690,8 +2690,6 @@
         });
         m.appendChild(item);
       };
-
-      addItem(t('🖼 生成海报'), () => { makePoster(null, art); });
 
       // v1.9.46：只复制正文原文，不附加图片 / 作者 / 链接；剪贴板同时写 text/html
       // （逐行 <div>）与 text/plain，让 Lexical 粘贴时能还原段落。双 MIME 不可用时
@@ -5756,7 +5754,7 @@ button.act[hidden] { display: none; }
     document.documentElement.appendChild(bar);
   }
 
-  /* ---------- AI 工具：仿写 / 翻译 / 校对排版 / 海报 ---------- */
+  /* ---------- AI 工具：仿写 / 翻译 / 校对排版 ---------- */
 
   // useStyle 默认 true（创作类任务都要带用户说话风格）；翻译/校对显式传 false
   function aiCall(system, user, cb, useStyle) {
@@ -6288,145 +6286,6 @@ button.act[hidden] { display: none; }
     setTimeout(() => document.addEventListener('mousedown', aiDocDown, true), 0);
   }
 
-  /* ---------- 推文海报（全部本地 canvas 完成，不上传） ---------- */
-
-  function posterWrapText(ctx, text, maxW) {
-    const out = [];
-    const paras = String(text).split(/\n/);
-    for (let p = 0; p < paras.length; p++) {
-      const para = paras[p];
-      if (!para) { out.push(''); continue; }
-      let line = '';
-      const tokens = para.match(/[A-Za-z0-9@#_$'’\-.\/]+|\s+|[\s\S]/g) || [];
-      for (let i = 0; i < tokens.length; i++) {
-        const tk = tokens[i];
-        const test = line + tk;
-        if (ctx.measureText(test).width > maxW && line) {
-          out.push(line.replace(/\s+$/, ''));
-          line = tk.replace(/^\s+/, '');
-        } else {
-          line = test;
-        }
-      }
-      if (line) out.push(line.replace(/\s+$/, ''));
-    }
-    return out;
-  }
-
-  document.addEventListener('xam-make-poster', () => { try { makePoster(null, null); } catch (e) {} });
-  function makePoster(toolbar, artOverride) {
-    // 找当前推文卡片（与 aiContext 同逻辑，但要完整正文与头像）
-    const arts = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
-    let best = null;
-    for (let i = 0; i < arts.length; i++) {
-      const a = arts[i];
-      if (a.parentElement && a.parentElement.closest('article')) continue;
-      const r = a.getBoundingClientRect();
-      if (r.top >= -100 && r.top < window.innerHeight * 0.7) { best = a; break; }
-    }
-    if (!best && arts.length) best = arts[0];
-    if (!best) { renderToast(t('没有找到推文')); return; }
-    const te = best.querySelector('[data-testid="tweetText"]');
-    const text = te ? (te.innerText || '').trim() : '';
-    if (!text) { renderToast(t('没有找到推文内容')); return; }
-    const handle = detectHandle(best) || 'unknown';
-    const name = detectName(best, handle);
-    const tEl = best.querySelector('time[datetime]');
-    const dt = tEl ? new Date(Date.parse(tEl.getAttribute('datetime') || '')) : new Date();
-    const avUrl = detectAvatar(best).replace(/_normal/, '_400x400');
-
-    renderToast(t('正在生成海报…'));
-    const draw = (avImg) => {
-      try {
-        const W = 1080, pad = 84, textW = W - pad * 2;
-        const mc = document.createElement('canvas').getContext('2d');
-        const T_FONT = '36px -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
-        mc.font = T_FONT;
-        const lines = posterWrapText(mc, text.slice(0, 1600), textW).slice(0, 26);
-        const lh = 56;
-        const headH = 220;
-        const H = headH + lines.length * lh + 150;
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, '#0f1419');
-        g.addColorStop(1, '#173b57');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#1d9bf0';
-        ctx.fillRect(0, 0, 10, H);
-        // 头像
-        const ax = pad, ay = 64, ar = 44;
-        if (avImg) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(ax + ar, ay + ar, ar, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(avImg, ax, ay, ar * 2, ar * 2);
-          ctx.restore();
-        } else {
-          ctx.fillStyle = 'rgba(29,155,240,.25)';
-          ctx.beginPath();
-          ctx.arc(ax + ar, ay + ar, ar, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // 名字与账号
-        const nx = ax + (avImg ? ar * 2 + 24 : 0);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 40px ' + T_FONT.slice(6);
-        ctx.fillText(name, nx, ay + 40, W - pad - nx);
-        ctx.fillStyle = 'rgba(255,255,255,.55)';
-        ctx.font = '30px ' + T_FONT.slice(6);
-        ctx.fillText('@' + handle, nx, ay + 84);
-        // 正文
-        ctx.font = T_FONT;
-        ctx.fillStyle = '#f7f9f9';
-        let y = headH - lh + 46;
-        for (let i = 0; i < lines.length; i++) {
-          ctx.fillText(lines[i], pad, y);
-          y += lh;
-        }
-        // 底部
-        ctx.fillStyle = 'rgba(255,255,255,.45)';
-        ctx.font = '26px ' + T_FONT.slice(6);
-        ctx.fillText(dt.toLocaleDateString(uiLocale()) + t(' · 来自 X') + (licPro() ? '' : t(' · X助手生成')), pad, H - 56);
-        ctx.fillStyle = '#1d9bf0';
-        ctx.font = '700 40px ' + T_FONT.slice(6);
-        ctx.textAlign = 'right';
-        ctx.fillText('𝕏', W - pad, H - 56);
-        ctx.textAlign = 'left';
-        c.toBlob((blob) => {
-          if (!blob) { renderToast(t('海报生成失败')); return; }
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'xam-poster-' + handle + '-' + Date.now() + '.png';
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-          renderToast(t('海报已保存到下载'));
-        }, 'image/png');
-      } catch (e) {
-        renderToast(t('海报生成失败：') + e.message);
-      }
-    };
-    if (avUrl) {
-      const im = new Image();
-      im.crossOrigin = 'anonymous';
-      let drew = false;
-      const once = (img) => { if (drew) return; drew = true; draw(img); };
-      // 头像请求挂起时 onload/onerror 都不触发，海报会永远不生成：8 秒兜底无头像版
-      setTimeout(() => once(null), 8000);
-      im.onload = () => once(im);
-      im.onerror = () => once(null);
-      im.src = avUrl;
-    } else {
-      draw(null);
-    }
-  }
-
-
-
   let aiMenuEl = null;   // 当前打开的 AI 菜单元素（曾漏声明导致 openAiMenu 抛 ReferenceError）
 
   function aiDocDown(e) {
@@ -6484,12 +6343,12 @@ button.act[hidden] { display: none; }
   function openAiMenu(btn, toolbar, cx, cy) {
     closeAiMenu();
     // 清掉页面上的残留菜单：包括旧版本脚本（孤儿）创建的、没有 id 的菜单。
-    // 判据：inline style 里 position:fixed 且文本含「生成海报」+「仿写此推」的短元素
+    // 判据：inline style 里 position:fixed 且文本含「仿写此推」+「回复风格」的短元素
     document.querySelectorAll('div[style]').forEach((el) => {
       const st = el.getAttribute('style') || '';
       if (st.indexOf('position: fixed') === -1 && st.indexOf('position:fixed') === -1) return;
       const t = el.textContent || '';
-      if (t.indexOf('生成海报') !== -1 && t.indexOf('仿写此推') !== -1 && t.length < 600) {
+      if (t.indexOf('回复风格') !== -1 && t.indexOf('仿写此推') !== -1 && t.length < 600) {
         try { el.remove(); } catch (e) {}
       }
     });
@@ -6575,9 +6434,6 @@ button.act[hidden] { display: none; }
       tools.appendChild(mk(t('🧹 校对排版'), () => aiProofread(toolbar), true));
       m.appendChild(tools);
     }
-    sep();
-    // 海报不依赖 AI Key，始终可用；接口/风格统一在扩展设置页配置，菜单里不再占位
-    m.appendChild(mk(t('🖼 生成海报'), () => makePoster(toolbar)));
     // 菜单挂到根节点 + 尽量进浏览器顶层（popover）：
     // 1) 弹窗容器常有 transform 动画，transform 祖先会把 position:fixed 变成相对该祖先定位、
     //    再被 overflow 裁剪 → 菜单其实创建了但看不见，同样表现为「点了没反应」

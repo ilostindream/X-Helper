@@ -336,11 +336,17 @@
     syncWaiters.delete(ev.data.reqId);
     cb(ev.data);
   });
-  function requestSync() {
+  let syncInflight = 0;
+  function emitSyncState(auto) {
+    try { window.dispatchEvent(new CustomEvent('xam_sync_state', { detail: { syncing: syncInflight > 0, auto: !!auto } })); } catch (e) {}
+  }
+  function requestSync(auto) {
+    syncInflight++; emitSyncState(auto);
     return new Promise((resolve) => {
+      const settle = (v) => { syncInflight = Math.max(0, syncInflight - 1); emitSyncState(auto); resolve(v); };
       const reqId = ++syncSeq;
-      const timer = setTimeout(() => { syncWaiters.delete(reqId); resolve({ ops: [] }); }, 20000);
-      syncWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ops: [] }); });
+      const timer = setTimeout(() => { syncWaiters.delete(reqId); settle({ ops: [] }); }, 20000); // 原版 20 秒超时
+      syncWaiters.set(reqId, (data) => { clearTimeout(timer); settle(data || { ops: [] }); });
       // 历史不足 60 天才扩窗到 90 天；已够时保留页面原跨度，不改查询口径
       try {
         chrome.storage.local.get(META, (r) => {
@@ -385,12 +391,12 @@
         if (!tpls.overview && !tpls.content) { done(); return; }
         const now = Date.now();
         const last = (r && r[AUTO] && r[AUTO].at) || 0;
-        const interval = Math.max(1, Number(st.earnSyncIntervalMin) || 3) * 60000;
+        const interval = Math.max(3, Number(st.earnSyncIntervalMin) || 3) * 60000; // 原版下限 3 分钟
         if (!force && now - last < interval) { done(); return; }
         try { chrome.storage.local.set({ [AUTO]: { at: now } }); } catch (e) {}
         // 先把存储里的模板恢复到 MAIN world（跨刷新场景），再触发重放
         syncPost({ type: 'restore', tpls });
-        requestSync().then(done, done);
+        requestSync(true).then(done, done);
       });
     } catch (e) { done(); }
   }

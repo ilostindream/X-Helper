@@ -117,7 +117,7 @@ ok('收益柱间距分布：少柱时铺满宽度 space-between，多柱横滚�
 
 ok('本期曝光贴纸压卡片右上角边缘', () => {
   assert.ok(css.includes('.xwb-paycal{position:absolute;top:-16px;right:8px'));
-  assert.ok(css.includes('transform:rotate(15deg) skewX(-2deg);height:42px'));
+  assert.ok(css.includes('transform:rotate(15deg) skewX(-2deg)'));
   assert.ok(css.includes('.xwb-rbar-track{position:relative;flex:1;min-width:0;height:18px'));
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));
 });

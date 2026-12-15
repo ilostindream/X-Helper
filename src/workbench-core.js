@@ -288,7 +288,7 @@
       if (clean(t.authorHandle).replace(/^@/, '').toLowerCase() !== me) return;
       const tk2 = clean(t.kind).toLowerCase();
       if (num(t.createdAt) < cutoff || num(t.createdAt) > num(now) + 3600000 || tk2 === 'rt') return;
-      const idKey = t.id != null && String(t.id) ? String(t.id) : '';
+      const idKey = t.id != null && String(t.id) ? String(t.id) : (clean(t.text) ? clean(t.text) + '|' + num(t.createdAt) : '');
       if (idKey) { if (seenIds.has(idKey)) return; seenIds.add(idKey); }
       const v = Math.max(0, num(t.views));
       totalViews += v;
@@ -683,7 +683,7 @@
         const peers = measured.filter((x) => x !== best);
         const base = peers.reduce((s2, x) => s2 + val(x), 0) / peers.reduce((s2, x) => s2 + num(x.views), 0);
         const rate = val(best) / num(best.views);
-        if (!(rate > base)) continue;
+        if (!(base > 0 && rate >= base * 1.5)) continue; // 强信号才显：至少高同类基线五成，避免常显
         findings.push({ type: 'conversion', metric, kind: best.kind === 'article' ? 'article' : 'post',
           text: String(best.text || ''), url: best.url || '', ratePct: Math.round(rate * 10000) / 100,
           basePct: Math.round(base * 10000) / 100 });
@@ -698,7 +698,7 @@
       return Math.round(10000 * f / m.reduce((s2, x) => s2 + num(x.views), 0));
     };
     const aRate = per10k(groups[0]); const pRate = per10k(groups[1]);
-    if (aRate && pRate && aRate !== pRate) {
+    if (aRate && pRate && Math.max(aRate, pRate) >= Math.min(aRate, pRate) * 1.5) { // 形态差至少五成才显
       const ex = aRate > pRate ? groups[1][0] : groups[0][0];
       findings.push({ type: 'format', articleRate: aRate, postRate: pRate,
         text: String((ex && ex.text) || ''), url: (ex && ex.url) || '' });
@@ -714,11 +714,11 @@
       if (s1 == null || s0 == null) continue;
       const dShare = Math.round((s1 - s0) * 1000) / 10;
       const dViews = num(d.verified) - num(prior.verified);
-      if (dShare === 0 || dViews === 0 || (dShare > 0) === (dViews > 0)) continue;
+      if (Math.abs(dShare) < 2 || dViews === 0 || Math.abs(dViews) < num(prior.verified) * 0.2 || (dShare > 0) === (dViews > 0)) continue; // 占比动至少2个百分点且蓝V量动两成才显
       if (!reach || Math.abs(dShare) > Math.abs(reach.dShare)) reach = { type: 'reach', key: String(d.key), priorKey, dShare, dViews, sharePct: Math.round(s1 * 1000) / 10 };
     }
     if (reach) findings.push(reach);
-    return findings.slice(0, 3);
+    return findings.slice(0, 1); // 原版单条小条，只取最强一类信号
   }
 
   const INSIGHT_TOPICS = [

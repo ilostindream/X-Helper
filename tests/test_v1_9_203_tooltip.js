@@ -23,7 +23,7 @@ t('距下次发放日历贴纸悬浮卡为倒计时明细，无独立进度段',
   assert.ok(!wb.includes('const cycleHtml') && !wb.includes('xwb-segs'), '无独立进度段');
 });
 
-t('图例「整期预估 ⓘ」仍用 renderEstInfo 三步算式（未改）', () => {
+t('图例「整期预估 ?」仍用 renderEstInfo', () => {
   const legendAt = wb.indexOf("'<div class=\"xwb-barlegend\"");
   const legendSeg = wb.slice(legendAt, legendAt + 500);
   assert.ok(legendSeg.includes('renderEstInfo()'), '整期预估保留三步算式');
@@ -40,11 +40,11 @@ t('renderEstBasis 逐行对齐参考：6 个字段 + 底部说明', () => {
   assert.ok(seg.includes('class="hl"'), '蓝V曝光与单价用 hl 高亮');
 });
 
-t('renderEstInfo 三步算式仍在（公式 + ①②③）', () => {
+t('renderEstInfo 两步算式（金额头 + 公式 + ①②）', () => {
   const at = wb.indexOf('function renderEstInfo()');
   const seg = wb.slice(at, at + 4000);
-  assert.ok(seg.includes('下次收益是怎么估出来的'), '标题');
-  assert.ok(seg.includes('xwb-calc-f') && seg.includes('xwb-calc-r'), '算式样式');
+  assert.ok(seg.includes('xwb-est-head') && seg.includes("t('整期预估')"), '金额头标题');
+  assert.ok(seg.includes('xwb-calc-f') && seg.includes('xwb-calc-t'), '算式样式');
 });
 
 t('「N 天」用 var(--fg)（浅色黑/深色白），不是蓝色 #1d9bf0', () => {

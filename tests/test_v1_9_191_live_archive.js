@@ -32,7 +32,7 @@ ok('今日实时卡吃 hourly_backfill（meta.recent）', () => {
 
 ok('收益/归档落库即自动刷新', () => {
   assert.ok(js.includes('chrome.storage.onChanged.addListener'));
-  assert.ok(js.includes('const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY]'));
+  assert.ok(js.includes("const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, 'xam_earnings_content_v1']"));
   assert.ok(js.includes('scheduleRender();') && js.includes('loadData(() => {'));
 });
 

@@ -59,13 +59,8 @@
     if (a && a !== document.body && !(root && root.contains(a))) modalReturnFocus = a;
   }
   function closeModal(host) {
-    modalClosed = true; unlockScroll();
-    if (host && host.querySelector('.rg-modal, .xam-rv-modal')) {
-      const bd = host.firstElementChild;
-      if (bd) bd.classList.add('is-closing');
-      const snapshot = bd;
-      setTimeout(() => { if (host.firstElementChild === snapshot) host.innerHTML = ''; }, 170);
-    } else if (host) host.innerHTML = '';
+    modalClosed = true; unlockScroll(); stopScanCanvas(); stopRevealFlyer();
+    if (host) host.innerHTML = ''; // 关闭即时隐藏，对齐原版（无退场动画）
     muteMenuOpen = false;
     const back = modalReturnFocus; modalReturnFocus = null;
     if (back && back.isConnected && typeof back.focus === 'function') { try { back.focus({ preventScroll: true }); } catch (e) {} }
@@ -272,7 +267,7 @@
   function startSummonScan() {
     if (scanning || summoning) { showToast(t('正在巡检，请稍候')); return; }
     summoning = true;
-    showScanScanning(0);
+    showScanScanning('scanning');
     scanMentions();
   }
 
@@ -468,7 +463,7 @@
     filteredBlacklistCount = Number(col.filteredBlacklist) || 0;
     reviewFinished = false;
     reviewNotice = '';
-    if (!auto) showScanScanning(col.candidates.length); // 自动巡检不抢弹窗，草稿好后只弹探头
+    if (!auto) showScanScanning('drafting'); // 自动巡检不抢弹窗，草稿好后只弹探头
     try {
       let persona = '';
       try {
@@ -563,28 +558,154 @@
     return t('近 ') + h + 'h';
   }
 
-  /** 三段式中段：扫描中魔法舞台，对齐参考扩展。 */
-  function showScanScanning(n) {
-    rememberFocus(); modalClosed = false;
+
+  // 扫描舞台 canvas 点阵波浪（自写；规格：约3600点、50ms节流、中心涟漪）
+  let scanCanvasStop = null;
+  function stopScanCanvas() { if (scanCanvasStop) { try { scanCanvasStop(); } catch (e) {} scanCanvasStop = null; } }
+  function startScanCanvas(stage) {
+    stopScanCanvas();
+    const cv = stage && stage.querySelector('.xam-rv-scan-canvas');
+    if (!cv || !cv.getContext) return;
+    const ctx = cv.getContext('2d');
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0, last = 0, dead = false;
+    function size() { cv.width = Math.max(1, stage.clientWidth); cv.height = Math.max(1, stage.clientHeight); }
+    function draw(now) {
+      if (dead || !cv.isConnected) return;
+      if (!reduced && now - last < 50) { raf = requestAnimationFrame(draw); return; }
+      last = now;
+      const w = cv.width, h = cv.height;
+      const gap = Math.max(8, Math.ceil(Math.sqrt(w * h / 3600)));
+      ctx.clearRect(0, 0, w, h);
+      const t = now / 1000;
+      for (let y = gap / 2; y < h; y += gap) for (let x = gap / 2; x < w; x += gap) {
+        const u = x / w, v = y / h;
+        const flow = Math.sin(u * 9 + v * 5 - t * 0.8) + 0.55 * Math.sin(v * 13 - u * 4 + t * 0.55);
+        const ripple = Math.sin(Math.hypot(u - 0.35, v - 0.45) * 24 - t * 1.65 + flow);
+        const inten = 0.1 + 0.9 * Math.pow((ripple + 1) / 2, 3);
+        const size = 1.1 + 1.3 * inten;
+        ctx.fillStyle = '#6184c4';
+        ctx.globalAlpha = 0.035 + inten * 0.13;
+        ctx.fillRect(x - (size + 1) / 2, y - (size + 1) / 2, size + 1, size + 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.12 + inten * 0.65;
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+      if (!reduced && document.visibilityState === 'visible') raf = requestAnimationFrame(draw);
+    }
+    const onVis = () => { if (!dead && document.visibilityState === 'visible' && !reduced) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); } };
+    const onResize = () => { size(); };
+    size(); raf = requestAnimationFrame(draw);
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('resize', onResize);
+    scanCanvasStop = () => { dead = true; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize); };
+  }
+  // 卡片蛇形领飞：精灵沿行反向飞过，卡片延迟=到达-80ms（自写）
+  let revealCleanup = null;
+  function stopRevealFlyer() { if (revealCleanup) { try { revealCleanup(); } catch (e) {} revealCleanup = null; } }
+  function startCardReveal(host) {
+    stopRevealFlyer();
+    const modal = host.querySelector ? host.querySelector('.rg-modal.is-entering') : null;
+    if (!modal) return;
+    const cards = Array.from(modal.querySelectorAll('.rg-card'));
+    const list = modal.querySelector('.rg-list');
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!cards.length || reduced || (list && list.scrollTop > 0) || !modal.animate) { modal.classList.add('is-reveal'); return; }
+    requestAnimationFrame(() => {
+      if (!modal.isConnected) return;
+      // 按 offsetTop 分行，奇数行反向（蛇形）
+      const rows = [];
+      cards.forEach((c) => { const top = c.offsetTop; let row = rows.find((r) => Math.abs(r.top - top) < 8); if (!row) { row = { top, cards: [] }; rows.push(row); } row.cards.push(c); });
+      rows.sort((a, b) => a.top - b.top);
+      const order = [];
+      rows.forEach((row, ri) => { const cs = row.cards.slice().sort((a, b) => a.offsetLeft - b.offsetLeft); if (ri % 2) cs.reverse(); cs.forEach((c) => order.push({ c, dir: ri % 2 ? -1 : 1, row: ri })); });
+      let at = 240, prev = null; const pts = [];
+      order.forEach((o, i) => {
+        if (i > 0) at += o.row !== prev.row ? 270 + Math.abs(o.c.offsetLeft - prev.c.offsetLeft) * 0.34 : 155;
+        o.at = at; prev = o;
+      });
+      const cap = 1800;
+      if (at > cap) order.forEach((o) => { o.at = 240 + (o.at - 240) * (cap - 240) / Math.max(1, at - 240); });
+      order.forEach((o) => { o.c.style.setProperty('--rg-delay', Math.max(0, Math.round(o.at - 80)) + 'ms'); o.c.style.setProperty('--rg-dir', String(o.dir)); });
+      modal.classList.add('is-reveal');
+      const head = modal.querySelector('.rg-head-mascot');
+      const hr = head ? head.getBoundingClientRect() : modal.getBoundingClientRect();
+      pts.push({ x: hr.left + hr.width / 2 - 33, y: hr.top + hr.height / 2 - 30, at: 0, scale: 0.46 });
+      order.forEach((o) => { const r = o.c.getBoundingClientRect(); pts.push({ x: r.left + r.width / 2 - 33, y: r.top + Math.min(76, r.height * 0.3) - 30, at: o.at, dir: o.dir }); });
+      const endAt = (order.length ? order[order.length - 1].at : 240) + 210;
+      const lastPt = pts[pts.length - 1];
+      pts.push({ x: lastPt.x + 60, y: lastPt.y - 70, at: endAt, scale: 0.2, fade: true });
+      const flyer = document.createElement('div'); flyer.className = 'rg-flyer'; flyer.innerHTML = spriteHtml();
+      document.body.appendChild(flyer);
+      const dust = [];
+      for (let i = 0; i < 7; i++) { const d = document.createElement('span'); d.className = 'rg-stardust'; d.textContent = '✦'; d.style.fontSize = (14 - i * 1.45) + 'px'; document.body.appendChild(d); dust.push(d); }
+      const frames = pts.map((pt, i) => {
+        const arc = i > 0 && i < pts.length - 1 ? 1 : 0;
+        return { transform: 'translate(' + pt.x + 'px,' + (pt.y - arc * 19) + 'px) rotate(' + ((pt.dir || 1) * (5 + 7 * arc)) + 'deg) scale(' + (pt.scale || 1 + 0.06 * arc) + ')', opacity: pt.fade ? 0 : 1, offset: Math.min(1, pt.at / endAt) };
+      });
+      const anims = [flyer.animate(frames, { duration: endAt, easing: 'linear', fill: 'forwards' })];
+      dust.forEach((d, i) => { anims.push(d.animate(frames.map((f) => ({ transform: f.transform, opacity: f.opacity * 0.85, offset: f.offset })), { duration: endAt, delay: 34 + i * 16, easing: 'linear', fill: 'backwards' })); });
+      let done = false;
+      const cleanup = () => { if (done) return; done = true; anims.forEach((a) => { try { a.cancel(); } catch (e) {} }); flyer.remove(); dust.forEach((d) => d.remove()); ['pointerdown','focusin','keydown'].forEach((ev) => document.removeEventListener(ev, cleanup, true)); if (list) list.removeEventListener('scroll', cleanup); window.removeEventListener('resize', cleanup); if (revealCleanup === cleanup) revealCleanup = null; };
+      revealCleanup = cleanup;
+      ['pointerdown','focusin','keydown'].forEach((ev) => document.addEventListener(ev, cleanup, true));
+      if (list) list.addEventListener('scroll', cleanup, { passive: true });
+      window.addEventListener('resize', cleanup);
+      setTimeout(cleanup, endAt + 120);
+    });
+  }
+
+  // 引擎标签：配置确为 Grok/xAI 才显示 X Grok，否则 AI 引擎，不冒充
+  function brainLabel() {
+    return /grok|x\.ai/i.test(String((settings && (settings.aiModel || settings.aiBase)) || '')) ? 'X Grok' : t('AI 引擎');
+  }
+  function scanCopyText(phase) {
+    return phase === 'drafting'
+      ? t('AI 大脑（') + brainLabel() + t('）正在批量起草回复并识别 AI 机器人…')
+      : t('正在扫描 ') + windowText() + t(' 未回复评论并过滤黑名单…');
+  }
+  /** 三段式中段：扫描中魔法舞台。两阶段对齐原版：scanning 侦察姿态+扫描文案，
+   *  drafting 回复姿态+起草文案；阶段切换只换姿态与文案，点阵背景不重启。 */
+  function showScanScanning(phase) {
+    const ph = phase === 'drafting' ? 'drafting' : 'scanning';
     const host = ensureRoot();
+    const stage = host.querySelector ? host.querySelector('.xam-rv-scan-stage') : null;
+    if (stage && !modalClosed) {
+      if (stage.getAttribute('data-phase') !== ph) {
+        stage.setAttribute('data-phase', ph);
+        const magic = stage.querySelector('.xam-rv-scan-magic');
+        if (magic) { magic.classList.toggle('is-scout', ph === 'scanning'); magic.classList.toggle('is-reply', ph === 'drafting'); }
+        const copy = stage.querySelector('.xam-rv-scan-copy-text');
+        if (copy) {
+          copy.classList.add('is-swap');
+          setTimeout(() => { copy.textContent = scanCopyText(ph); copy.classList.remove('is-swap'); }, 160);
+        }
+      }
+      return;
+    }
+    rememberFocus(); modalClosed = false;
     host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
-      '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
-      '<span class="xam-rv-chip">' + windowText() + '</span>' +
+      '<header><div class="xam-rv-scan-title-main"><span class="xam-rv-scan-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><b>' + t('评论区待回复审查') + '</b><span>' + t('先核对你已有的回复，再为未回复的评论起草。') + '</span></div></div>' +
+      '<button type="button" class="xam-rv-rescan" data-rv="rescan" disabled>' + t('重新巡检') + '</button>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
-      '<div class="xam-rv-scan-stage">' +
-      '<div class="xam-rv-scan-magic">' + spriteHtml() + '</div>' +
-      '<div class="xam-rv-scan-copy"><i></i><span>' + t('正在扫描 ') + windowText() + t(' 未回复评论并过滤黑名单…') + '</span></div>' +
+      '<div class="xam-rv-scan-subbar"><span class="xam-rv-chip">' + windowText() + '</span><span class="xam-rv-chip is-brain">' + esc(brainLabel()) + '</span></div>' +
+      '<div class="xam-rv-scan-stage" data-phase="' + ph + '"><canvas class="xam-rv-scan-canvas" aria-hidden="true"></canvas>' +
+      '<div class="xam-rv-scan-magic ' + (ph === 'drafting' ? 'is-reply' : 'is-scout') + '"><span class="xam-rv-scan-halo"></span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-glint"></span>' + spriteHtml() + '</div>' +
+      '<div class="xam-rv-scan-copy" role="status"><i></i><span class="xam-rv-scan-copy-text">' + esc(scanCopyText(ph)) + '</span></div>' +
       '</div>' +
-      '<footer><span>' + t('可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
-    host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
-      const act = b.getAttribute('data-rv');
-      if (act === 'close-overlay' && ev.target !== b) return;
+      '<footer><span class="xam-rv-scan-foot">' + muteIconHtml() + t('免打扰 · 可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
+    host.querySelectorAll('[data-rv]').forEach((btn) => btn.addEventListener('click', (ev) => {
+      const act = btn.getAttribute('data-rv');
+      if (act === 'close-overlay' && ev.target !== btn) return;
       if (act === 'close-overlay' || act === 'close-modal') { closeModal(host); }
     }));
+    startScanCanvas(host.querySelector ? host.querySelector('.xam-rv-scan-stage') : null);
   }
 
   /** 三段式末段：无新评论 / 出错 / 有草稿直接进审查弹窗。 */
   function showScanResult(o) {
+    stopScanCanvas();
     rememberFocus(); modalClosed = false;
     const opt = o || {};
     if (opt.items && opt.items.length) { renderModal(); return; }
@@ -728,6 +849,8 @@
       '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
     if (prevScroll) { const nl = host.querySelector('.rg-list'); if (nl) nl.scrollTop = prevScroll; }
+    stopScanCanvas();
+    if (firstOpen) startCardReveal(host);
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', async (ev) => {
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
@@ -820,11 +943,21 @@
     });
   }
 
+
+  // 跨页签原子预留：claim 拿到才复查+发送，防两页签同时通过复查重复回复
+  async function acquireSendClaim(item) {
+    if (!window.XAM || !window.XAM.claim) return { ok: true, release: () => {} };
+    const key = 'reply-send:' + (selfHandle || 'me') + ':' + String(item && item.id || '');
+    const res = await new Promise((r) => window.XAM.claim(key, 120000, (ok, rid) => r({ ok: !!ok, rid })));
+    return { ok: res.ok, release: () => { if (res.ok && window.XAM.releaseClaim) window.XAM.releaseClaim(key, res.rid); } };
+  }
+
   async function sendSingle(item) {
     if (reviewSending || !item || item.sendStatus === 'sent' || item.sendStatus === 'unknown' || item.reviewApplied) return;
     const text = R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim();
     if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); return; }
     reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = ''; reviewNoticeKind = '';
+    let sendClaim = null;
     try {
       // 连发间隔：上一条发出后随机 8–25 秒内再点，先等满间隔（可停止取消）
       const waitMs = lastReplySentAt ? lastReplySentAt + nextReplyDelayMs - Date.now() : 0;
@@ -837,6 +970,8 @@
         }
         if (reviewStopRequested) { reviewNotice = t('已停止发送'); return; }
       }
+      sendClaim = await acquireSendClaim(item);
+      if (!sendClaim.ok) { reviewNotice = t('已在其他标签页处理，已跳过'); return; }
       const recheck = await recheckBeforeSend(item);
       if (recheck === 'replied') { item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); return; }
       if (recheck === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
@@ -855,6 +990,7 @@
         reviewNotice = t('已发送这一条回复');
       }
     } finally {
+      if (sendClaim) sendClaim.release();
       reviewSending = false; if (!modalClosed) renderModal();
     }
   }
@@ -871,16 +1007,19 @@
         if (item.decision === 'reply') {
           const text = R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim();
           if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); continue; }
+          const sendClaim = await acquireSendClaim(item);
+          if (!sendClaim.ok) { reviewNotice = t('已在其他标签页处理，已跳过'); renderModal(); continue; }
           const recheck = await recheckBeforeSend(item);
-          if (recheck === 'replied') { item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); renderModal(); continue; }
-          if (recheck === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
-          if (recheck !== 'ok') { item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
+          if (recheck === 'replied') { sendClaim.release(); item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); renderModal(); continue; }
+          if (recheck === 'unknown') { sendClaim.release(); item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
+          if (recheck !== 'ok') { sendClaim.release(); item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
           item.sendStatus = 'sending'; item.sendError = ''; renderModal();
           const ok = await inlineSend(item);
           if (ok === 'unknown') { // 超时状态未知：绝不记已发送，停批防重复
             item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送');
-            reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break;
+            reviewNotice = item.sendError; reviewNoticeKind = 'err'; sendClaim.release(); renderModal(); break;
           }
+          sendClaim.release();
           item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
           item.sendError = ok ? '' : t('发送失败');
           if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }

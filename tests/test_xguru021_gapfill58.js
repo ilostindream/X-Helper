@@ -1,0 +1,18 @@
+const fs=require('fs');const assert=require('assert');
+const js=fs.readFileSync('src/reply-review.js','utf8'),css=fs.readFileSync('src/reply-review.css','utf8');
+const tip=fs.readFileSync('src/tip.css','utf8'),wb=fs.readFileSync('src/workbench.css','utf8'),i18n=fs.readFileSync('src/i18n-core.js','utf8');
+let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+ok(css.includes('min-height:224px;padding:26px 20px;gap:14px'),'扫描舞台原版尺寸');
+ok(css.includes('xam-rv-edge 4.5s linear infinite alternate')&&css.includes('filter:blur(10px)'),'双层彩虹描边');
+ok(css.includes('width:76px;height:68px')&&css.includes('xam-rv-search 3s')&&css.includes('xam-rv-listen 1.5s'),'精灵两阶段姿态尺寸与动画');
+ok(css.includes('xam-rv-spark 1.15s')&&js.includes('xam-rv-scan-spark'),'四火花接线');
+ok(js.includes('startScanCanvas')&&js.includes('3600')&&js.includes('stopScanCanvas'),'canvas点阵波浪启停');
+ok(css.includes('rg-modal-in .2s cubic-bezier(.2,.8,.2,1)'),'弹窗入场数值');
+ok(css.includes('rg-card-in .41s cubic-bezier(.2,.75,.3,1)')&&css.includes('42%{box-shadow'),'卡片入场发光峰值');
+ok(js.includes('startCardReveal')&&js.includes('240')&&js.includes('155')&&js.includes('1800'),'蛇形领飞时序');
+ok(js.includes('rg-flyer')&&js.includes('rg-stardust')&&js.includes('pointerdown'),'精灵飞卡+星尘+中断');
+ok(!js.includes('is-closing'),'关闭即时无退场');
+ok(js.includes('acquireSendClaim')&&js.includes("reply-send:")&&js.includes('sendClaim.release()'),'回复发送跨页签claim');
+ok(tip.includes('min(280px')&&tip.includes('font-size: 12px')&&wb.includes('white-space:normal'),'悬浮气泡规格统一');
+ok(i18n.includes('Being handled in another tab')&&i18n.includes('別のタブで処理中'),'新文案三语');
+console.log('gapfill58 '+n+'/'+n);

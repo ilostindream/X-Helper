@@ -70,7 +70,7 @@ ok('刷新按钮接上同步并留本地刷新兜底', () => {
   assert.ok(seg.includes('earningsSync'), '调用同步');
   assert.ok(seg.includes('S.now()'), '发同步请求');
   assert.ok(seg.includes("t('已刷新本地数据')"), '无模板时兜底');
-  assert.ok(seg.includes('is-syncing'), '同步中态');
+  assert.ok(seg.includes('setSyncBtnState(true)'), '同步中态');
 });
 
 ok('同步中旋转样式 + 三语文案', () => {

@@ -1,4 +1,4 @@
-/* v1.9.202：「整期预估 ⓘ」悬浮提示移植参考扩展 renderCalc（公式 + 三步算式） */
+/* 整期预估 ? 悬浮：金额头+图标 / 预估区间 / 公式 / 两步算式 / 来源注（截图对齐） */
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -16,16 +16,16 @@ const wb = read('src/workbench.js');
 const css = read('src/workbench.css');
 const core = read('src/i18n-core.js');
 
-ok('renderCalc 结构：标题 + 公式 + 三步 + 说明', () => {
+ok('结构：金额头 + 区间 + 公式 + 两步 + 来源', () => {
   const at = wb.indexOf('function renderEstInfo');
   const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('下次收益是怎么估出来的'), '参考版标题');
-  assert.ok(seg.includes('预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000'), '公式行');
-  assert.ok(seg.includes('算单价：最近'), '第 1 步');
-  assert.ok(seg.includes('本期蓝V曝光'), '第 2 步');
-  assert.ok(seg.includes('相乘得出预估'), '第 3 步');
-  assert.ok(seg.includes('按各期单价最低/最高算的区间'), '区间行');
-  assert.ok(seg.includes('以 X 实际发放为准'), '参考版说明');
+  assert.ok(seg.includes('xwb-est-head') && seg.includes('xwb-est-coin'), '金额头+金币图标');
+  assert.ok(seg.includes('MASCOT_MINI_SVG'), '精灵图标');
+  assert.ok(seg.includes("t('整期预估')") && seg.includes("t('预估区间')"), '标题与区间');
+  assert.ok(seg.includes('本期蓝V曝光 × 每千次单价 ÷ 1000'), '公式行');
+  assert.ok(seg.includes('预计整期蓝V曝光'), '第 1 步');
+  assert.ok(seg.includes('近 N 期参考单价'), '第 2 步');
+  assert.ok(seg.includes('以 X 实际发放为准'), '来源说明');
 });
 
 ok('历史粗估降级分支（method=history / 无单价）', () => {
@@ -36,30 +36,25 @@ ok('历史粗估降级分支（method=history / 无单价）', () => {
   assert.ok(seg.includes('还缺少数据，暂时估不出来'), '缺数据空态');
 });
 
-ok('Step1 逐期样本行：发放日 + 区间 + 金额 ÷ 曝光', () => {
+ok('Step1 预计整期曝光：已统计 ÷ 天数 × 整期天数，精确计数', () => {
   const at = wb.indexOf('function renderEstInfo');
   const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('samples.map'), '遍历样本');
-  assert.ok(seg.includes('（按已同步 ') && seg.includes(' 天推算）'), '覆盖不足标注');
-  assert.ok(seg.includes('合计 ') && seg.includes(' × 1000'), '合计换算');
-  assert.ok(seg.includes('每千次'), '单价结果');
+  assert.ok(seg.includes('exact(cyc.impV)') && seg.includes('covered') && seg.includes('days'), '外推算式');
+  assert.ok(seg.includes('exact(projectedImpV)'), '预计整期精确值');
 });
 
-ok('Step2 本期曝光：全期 / 日均外推两种口径', () => {
+ok('Step2 参考单价：合计金额 ÷ 合计曝光 × 1000，四位小数', () => {
   const at = wb.indexOf('function renderEstInfo');
   const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('cyc.projected'), '按 projected 分支');
-  assert.ok(seg.includes('本期已统计') && seg.includes(' 天'), '已统计天数');
-  assert.ok(seg.includes('日均') && seg.includes('天，预计整期'), '日均外推');
-  assert.ok(seg.includes('天合计'), '非外推时整期合计');
+  assert.ok(seg.includes('tipMoney(cyc.totalAmount, 2)') && seg.includes('exact(cyc.totalImpV)'), '合计换算');
+  assert.ok(seg.includes('toFixed(4)'), '单价四位小数');
+  assert.ok(seg.includes("t('每千次')"), '每千次标签');
 });
 
-ok('Step3 相乘 + 已赚 + 区间', () => {
+ok('区间行在公式上方', () => {
   const at = wb.indexOf('function renderEstInfo');
   const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('÷ 1000') && seg.includes('≈ '), '相乘结果');
-  assert.ok(seg.includes('其中当前估算'), '已赚行');
-  assert.ok(seg.includes('按各期单价最低/最高算的区间'), '区间行');
+  assert.ok(seg.indexOf('xwb-est-range') < seg.indexOf('xwb-calc-f'), '区间先于公式');
 });
 
 ok('ⓘ 两处入口都接新提示，且浮层用 wide 宽度', () => {
@@ -81,9 +76,9 @@ ok('新文案三语齐全（EN/JA 词条数一致）', () => {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
-  const keys = ['下次收益是怎么估出来的', '周二截止', '本期蓝V曝光', '每千次',
-    '算单价：最近', '相乘得出预估', '其中当前估算', '按各期单价最低/最高算的区间',
-    '预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000'];
+  const keys = ['整期预估', '预估区间', '预计整期蓝V曝光', '近 N 期参考单价', '每千次',
+    '本期蓝V曝光 × 每千次单价 ÷ 1000',
+    '来源 X 收益页的发放记录和 X 数据分析的曝光量 以 X 实际发放为准。'];
   assert.strictEqual(Object.keys(ctx.EN).length, Object.keys(ctx.JA).length, '词条数一致');
   for (const k of keys) {
     assert.ok(k in ctx.EN, 'EN 缺 ' + k);

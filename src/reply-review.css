@@ -74,15 +74,46 @@
 #xam-rv-root .xam-rv-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;margin-left:8px;border:1px solid #cfd9de;border-radius:999px;color:#536471;font-size:11px;font-weight:700;white-space:nowrap}
 #xam-rv-root .xam-rv-rescan{height:26px;padding:0 11px;margin-left:auto;border:1px solid #cfd9de;border-radius:999px;background:#fff;color:#0f1419;font-size:11px;font-weight:700;cursor:pointer}
 #xam-rv-root .xam-rv-rescan:hover{background:#f7f9f9}
-#xam-rv-root .xam-rv-scan-stage{position:relative;margin:16px 19px;border:2px solid rgba(139,92,246,.7);border-radius:14px;min-height:190px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:
-  radial-gradient(circle at 50% 50%,rgba(59,130,246,.18),transparent 62%),
-  repeating-linear-gradient(0deg,transparent 0 15px,rgba(148,163,184,.09) 15px 16px),
-  repeating-linear-gradient(90deg,transparent 0 15px,rgba(148,163,184,.09) 15px 16px),#0b1020}
-#xam-rv-root .xam-rv-scan-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(168,85,247,.18) 50%,transparent 80%);background-size:200% 100%;animation:xam-rv-wave 2.4s linear infinite;pointer-events:none}
-#xam-rv-root .xam-rv-scan-magic{width:96px;height:96px;filter:drop-shadow(0 0 16px rgba(96,165,250,.7));animation:xam-rv-float 2.6s ease-in-out infinite}
+#xam-rv-root .xam-rv-scan-stage{position:relative;margin:4px 19px 6px;border-radius:14px;min-height:224px;padding:26px 20px;gap:14px;flex-direction:column;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#16181c;color:#8b98a5;font-size:12px}
+#xam-rv-root .xam-rv-scan-title-main{display:flex;align-items:center;gap:9px;min-width:0}
+#xam-rv-root .xam-rv-scan-head-mascot{flex:none;width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+#xam-rv-root .xam-rv-scan-head-mascot img,#xam-rv-root .xam-rv-scan-head-mascot svg{display:block;width:100%;height:100%;object-fit:contain}
+#xam-rv-root .xam-rv-modal.is-scan header{align-items:center;padding:15px 19px 8px;border-bottom:0}
+#xam-rv-root .xam-rv-modal.is-scan footer{justify-content:flex-start;background:transparent;border-top:0;padding:8px 19px 14px}
+#xam-rv-root .xam-rv-scan-foot{display:inline-flex;align-items:center;gap:5px}
+#xam-rv-root .xam-rv-scan-subbar{display:flex;align-items:center;gap:7px;padding:2px 19px 8px}
+#xam-rv-root .xam-rv-scan-subbar .xam-rv-chip{margin-left:0}
+#xam-rv-root .xam-rv-chip.is-brain{border-color:rgba(29,155,240,.45);color:#1d9bf0;background:rgba(29,155,240,.08)}
+#xam-rv-root .xam-rv-rescan:disabled{opacity:.55;cursor:default}
+#xam-rv-root .xam-rv-scan-stage::before,#xam-rv-root .xam-rv-scan-stage::after{content:"";position:absolute;inset:0;border-radius:14px;padding:2px;background:linear-gradient(115deg,#bc82f3,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);background-size:300% 300%;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:xam-rv-edge 4.5s linear infinite alternate;pointer-events:none;z-index:3}
+#xam-rv-root .xam-rv-scan-stage::before{padding:6px;filter:blur(10px);opacity:.9}
+#xam-rv-root .xam-rv-scan-stage::after{opacity:.92}
+@keyframes xam-rv-edge{from{background-position:0% 50%}to{background-position:100% 50%}}
+#xam-rv-root .xam-rv-scan-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#xam-rv-root .xam-rv-scan-magic{position:relative;width:76px;height:68px;z-index:2;margin-left:-4px;display:inline-flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 16px rgba(96,165,250,.55))}
+#xam-rv-root .xam-rv-scan-magic>img,#xam-rv-root .xam-rv-scan-magic>svg{width:60px;height:60px}
+#xam-rv-root .xam-rv-scan-magic.is-scout>img,#xam-rv-root .xam-rv-scan-magic.is-scout>svg{animation:xam-rv-search 3s ease-in-out infinite;transform-origin:40% 74%}
+#xam-rv-root .xam-rv-scan-magic.is-reply>img,#xam-rv-root .xam-rv-scan-magic.is-reply>svg{animation:xam-rv-listen 1.5s ease-in-out infinite}
+@keyframes xam-rv-search{0%,100%{transform:rotate(6deg)}36%,48%{transform:translate(5%,-6%) rotate(-15deg)}72%{transform:translateX(4%) rotate(11deg)}}
+@keyframes xam-rv-listen{0%,100%{transform:rotate(-6deg)}45%{transform:translateY(-8%) rotate(7deg)}70%{transform:translateY(2%)}}
+#xam-rv-root .xam-rv-scan-glint{position:absolute;width:15px;height:15px;background:#ffb318;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);pointer-events:none;animation:xam-rv-glint 1.5s ease-in-out infinite}
+#xam-rv-root .xam-rv-scan-magic.is-scout .xam-rv-scan-glint{right:-4px;top:2px}
+#xam-rv-root .xam-rv-scan-magic.is-reply .xam-rv-scan-glint{left:-2px;top:8px;background:#1dcaa4}
+@keyframes xam-rv-glint{0%,75%,100%{transform:scale(0);opacity:0}38%{transform:scale(1.3) rotate(90deg);opacity:1}}
+#xam-rv-root .xam-rv-scan-halo{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(96,165,250,.45),transparent 65%);animation:xam-rv-halo 1.4s ease-in-out infinite;pointer-events:none}
+#xam-rv-root .xam-rv-scan-spark{position:absolute;color:#facc15;font-size:13px;pointer-events:none;animation:xam-rv-spark 1.15s ease-in-out infinite}
+#xam-rv-root .xam-rv-scan-spark:nth-child(2){top:-6px;left:-10px}
+#xam-rv-root .xam-rv-scan-spark:nth-child(3){top:2px;right:-12px;animation-delay:.38s;color:#f472b6}
+#xam-rv-root .xam-rv-scan-spark:nth-child(4){bottom:0;left:-14px;animation-delay:.72s;color:#38bdf8}
+#xam-rv-root .xam-rv-scan-spark:nth-child(5){bottom:-4px;right:-8px;animation-delay:.56s}
+@keyframes xam-rv-cast{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+@keyframes xam-rv-halo{0%,100%{transform:scale(.85);opacity:.34}50%{transform:scale(1.18);opacity:.62}}
+@keyframes xam-rv-spark{0%,100%{transform:translateY(0) scale(.85) rotate(0);opacity:.5}50%{transform:translateY(-6px) scale(1.22) rotate(22deg);opacity:1}}
 #xam-rv-root .xam-rv-scan-magic img,#xam-rv-root .xam-rv-scan-magic svg{display:block;width:100%;height:100%;object-fit:contain}
-#xam-rv-root .xam-rv-scan-copy{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;max-width:90%;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,.86);color:#e7e9ea;font-size:11.5px;font-weight:600;white-space:nowrap}
-#xam-rv-root .xam-rv-scan-copy i{width:13px;height:13px;flex:none;border:2px solid rgba(255,255,255,.3);border-top-color:#60a5fa;border-radius:50%;animation:xam-rv-spin .8s linear infinite}
+#xam-rv-root .xam-rv-scan-copy{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;max-width:92%;padding:7px 13px;border-radius:999px;background:rgba(22,24,28,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#e7e9ea;font-size:12px;font-weight:600;white-space:nowrap}
+#xam-rv-root .xam-rv-scan-copy-text{transition:opacity .16s ease,transform .16s ease}
+#xam-rv-root .xam-rv-scan-copy-text.is-swap{opacity:0;transform:translateY(3px)}
+#xam-rv-root .xam-rv-scan-copy i{width:14px;height:14px;flex:none;border:2px solid rgba(29,155,240,.24);border-top-color:#1d9bf0;border-radius:50%;animation:xam-rv-spin .8s linear infinite}
 #xam-rv-root .xam-rv-result-body{padding:44px 24px;text-align:center;color:#536471;font-size:13px}
 #xam-rv-root .xam-rv-result-body p{margin:0 0 22px}
 #xam-rv-root .xam-rv-result-body .xam-rv-err{color:#e0245e}
@@ -630,27 +661,25 @@ html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a
 
 #xam-rv-root .xam-rv-modal-body,#xam-rv-root .rg-list{overscroll-behavior:contain}
 
-/* 审查弹窗动态：入场只播一次（重渲染不重播）、卡片错峰、关闭淡出 */
-#xam-rv-root .rg-backdrop.is-entering{animation:xp-fade-in .18s ease-out}
-#xam-rv-root .rg-modal.is-entering{animation:rg-modal-in .26s cubic-bezier(.2,.9,.25,1.12)}
-@keyframes rg-modal-in{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
-#xam-rv-root .rg-modal.is-entering .rg-card{animation:rg-card-in .34s cubic-bezier(.2,.8,.2,1) both}
-#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(2){animation-delay:.04s}
-#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(3){animation-delay:.08s}
-#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(4){animation-delay:.12s}
-#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(5){animation-delay:.16s}
-#xam-rv-root .rg-modal.is-entering .rg-card:nth-child(n+6){animation-delay:.2s}
-@keyframes rg-card-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-#xam-rv-root .rg-backdrop.is-closing{animation:rg-fade-out .17s ease-in both}
-#xam-rv-root .rg-backdrop.is-closing .rg-modal{animation:rg-modal-out .17s ease-in both}
-@keyframes rg-fade-out{to{opacity:0}}
-@keyframes rg-modal-out{to{opacity:0;transform:translateY(8px) scale(.98)}}
-#xam-rv-root .rg-dec-btn{transition:background .15s ease,color .15s ease,transform .12s ease}
-#xam-rv-root .rg-dec-btn:active:not(:disabled){transform:scale(.96)}
-#xam-rv-root .rg-card{transition:border-color .18s ease,opacity .18s ease,background .18s ease,box-shadow .18s ease}
-#xam-rv-root .rg-card:hover{box-shadow:0 4px 16px rgba(15,20,25,.08)}
+/* 审查弹窗动态：入场只播一次、精灵蛇形领飞、卡片错峰发光流光；关闭即时（对齐原版） */
+#xam-rv-root .rg-modal.is-entering{animation:rg-modal-in .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes rg-modal-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+#xam-rv-root .rg-modal.is-entering:not(.is-reveal) .rg-card{opacity:0}
+#xam-rv-root .rg-modal.is-reveal .rg-card{position:relative;animation:rg-card-in .41s cubic-bezier(.2,.75,.3,1) both;animation-delay:var(--rg-delay,0ms)}
+#xam-rv-root .rg-modal.is-reveal .rg-card::before,#xam-rv-root .rg-modal.is-reveal .rg-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;animation:rg-card-flow .41s ease-out both;animation-delay:var(--rg-delay,0ms);transform:scaleX(var(--rg-dir,1))}
+#xam-rv-root .rg-modal.is-reveal .rg-card::before{box-shadow:inset 0 0 0 1.5px rgba(168,85,247,.75)}
+#xam-rv-root .rg-modal.is-reveal .rg-card::after{background:linear-gradient(110deg,transparent 25%,rgba(168,85,247,.20) 50%,transparent 75%)}
+@keyframes rg-card-in{0%{opacity:0;transform:translateY(9px) scale(.96)}42%{box-shadow:0 0 15px rgba(168,85,247,.55),inset 0 0 16px rgba(168,85,247,.35)}100%{opacity:1;transform:translateY(0) scale(1);box-shadow:none}}
+@keyframes rg-card-flow{0%{opacity:0}32%{opacity:1}100%{opacity:0}}
+#xam-rv-root .rg-flyer{position:fixed;left:0;top:0;width:66px;height:60px;z-index:2147483647;pointer-events:none;will-change:transform,opacity}
+#xam-rv-root .rg-flyer img,#xam-rv-root .rg-flyer svg{width:100%;height:100%;object-fit:contain}
+#xam-rv-root .rg-stardust{position:fixed;left:0;top:0;z-index:2147483646;color:#facc15;pointer-events:none;will-change:transform,opacity}
+#xam-rv-root .rg-dec-btn{transition:background .14s ease,border-color .14s ease,color .14s ease}
+#xam-rv-root .rg-card{transition:border-color .15s ease,opacity .15s ease}
 @media (prefers-reduced-motion:reduce){
-  #xam-rv-root .rg-backdrop.is-entering,#xam-rv-root .rg-modal.is-entering,
-  #xam-rv-root .rg-modal.is-entering .rg-card,#xam-rv-root .rg-backdrop.is-closing,
-  #xam-rv-root .rg-backdrop.is-closing .rg-modal{animation:none}
+  #xam-rv-root .rg-modal.is-entering,#xam-rv-root .rg-modal.is-reveal .rg-card,
+  #xam-rv-root .rg-modal.is-reveal .rg-card::before,#xam-rv-root .rg-modal.is-reveal .rg-card::after,
+  #xam-rv-root .xam-rv-scan-stage::before,#xam-rv-root .xam-rv-scan-stage::after,
+  #xam-rv-root .xam-rv-scan-magic,#xam-rv-root .xam-rv-scan-magic>img,#xam-rv-root .xam-rv-scan-magic>svg,#xam-rv-root .xam-rv-scan-halo,#xam-rv-root .xam-rv-scan-spark,#xam-rv-root .xam-rv-scan-glint,#xam-rv-root .xam-rv-scan-copy i{animation:none}
+  #xam-rv-root .rg-modal.is-entering:not(.is-reveal) .rg-card{opacity:1}
 }

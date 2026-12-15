@@ -17,7 +17,7 @@ t('检查cadence最多15分钟', rr.includes('Math.min(R.normInterval ? R.normIn
 t('间隔用设置值', rr.includes('normInterval(settings.replyReviewIntervalMinutes)'));
 t('自动开关/频控守卫', rr.includes('settings.replyReviewAuto === false') && rr.includes('!canPeek(Date.now())'));
 t('弹窗打开时不抢', rr.includes("root.querySelector('[aria-modal=\"true\"]')"));
-t('自动模式不弹扫描舞台', rr.includes('if (!auto) showScanScanning(col.candidates.length);'));
+t('自动模式不弹扫描舞台', rr.includes("if (!auto) showScanScanning('drafting');"));
 t('自动空结果静默', rr.includes('if (manual) showScanResult({ empty: true });'));
 t('探头配额只记一次', (rr.match(/markPeek\(Date\.now\(\), force\)/g) || []).length === 3 &&
   !rr.includes('scanning = true; markPeek'));

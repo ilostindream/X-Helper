@@ -291,7 +291,7 @@
     s.collectMedia = s.collectMedia !== false;
     s.earnBackfill90 = s.earnBackfill90 !== false;
     s.earnAutoSync = s.earnAutoSync !== false;
-    s.earnSyncIntervalMin = [1, 3, 5, 10, 15, 30].indexOf(Number(s.earnSyncIntervalMin)) >= 0 ? Number(s.earnSyncIntervalMin) : 3;
+    s.earnSyncIntervalMin = [3, 5, 10, 15, 30].indexOf(Number(s.earnSyncIntervalMin)) >= 0 ? Number(s.earnSyncIntervalMin) : 3; // 原版下限 3 分钟
     s.hotAutoSync = s.hotAutoSync !== false;
     s.hotSyncIntervalMin = [5, 10, 15, 30].indexOf(Number(s.hotSyncIntervalMin)) >= 0 ? Number(s.hotSyncIntervalMin) : 15;
     s.replyReviewAuto = s.replyReviewAuto !== false;

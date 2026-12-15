@@ -49,11 +49,10 @@ function collectManifestRefs(manifest) {
 
 // 商店包只装运行时文件：mobile-ai 是独立嵌套扩展、assets/tests/tools/docs/store-assets
 // 都是仓库素材，混进商店包只会增大体积并可能触发审核对嵌套 manifest 的疑问。
-// src 下三个纯逻辑镜像文件（insight/poster/monetization-config）无任何运行时引用
+// src 下两个纯逻辑镜像文件（insight/monetization-config）无任何运行时引用
 // （仅 tests 引用作口径镜像），同样不进包；引用关系变化时同步改这里。
 const PACKAGE_EXCLUDE = new Set([
   'src/insight-core.js',
-  'src/poster-core.js',
   'src/monetization-config.js',
 ]);
 const PACKAGE_FORBIDDEN = [

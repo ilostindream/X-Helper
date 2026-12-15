@@ -1,5 +1,5 @@
 'use strict';
-/* gapfill23：低覆盖核心模块行为回归（jetfuel/onboarding/qr/insight/poster）。
+/* gapfill23：低覆盖核心模块行为回归（jetfuel/onboarding/qr/insight）。
  * 此前这些模块各只有 1–2 个测试文件引用，多为字符串守卫；
  * 本文件直接 require 纯逻辑做行为断言，含本轮修掉的三个真 bug：
  * jetfuel 接受非法日期、insight 未来帖流速虚高、日文分档回退中文。 */
@@ -13,7 +13,6 @@ const jet = require(path.join(ROOT, 'src', 'earnings-jetfuel-core.js'));
 const ob = require(path.join(ROOT, 'src', 'onboarding-core.js'));
 const qr = require(path.join(ROOT, 'src', 'qr-core.js'));
 const ins = require(path.join(ROOT, 'src', 'insight-core.js'));
-const poster = require(path.join(ROOT, 'src', 'poster-core.js'));
 
 console.log('低覆盖核心行为回归 gapfill23');
 
@@ -84,13 +83,6 @@ t('insight 未来帖不虚高、日文分档、未知浏览量零分', () => {
   assert.strictEqual(ins.tierLabel('viral', 'ja'), 'バズ級');
   assert.strictEqual(ins.tierLabel('sprout', 'en'), 'Sprout');
   assert.strictEqual(ins.classifyVelocity(NaN), 'sprout');
-});
-
-t('poster 模型容错：脏 daily/posts 不崩、标题截断', () => {
-  const m = poster.buildModel({ title: 'x'.repeat(100), daily: [{ date: '2026-02-30', views: -5 }, null], posts: [null, { views: 3, text: 'hi' }], rpm: NaN });
-  assert.ok(m.title.length <= 24);
-  assert.ok(Array.isArray(m.series) && m.series.every((p) => p.value >= 0));
-  assert.strictEqual(m.stats[2].value, '—');
 });
 
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');

@@ -144,8 +144,7 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
     ok(bak.includes("lockText(t('zip 分卷 / 数据表格 CSV'))"), 'zip 分卷锁定');
     ok(con.includes("proLockOnce('speed-filter'"), '流速过滤查 Pro');
     ok(con.includes("proLockOnce('content-block'"), '内容屏蔽查 Pro');
-    ok(con.includes("t(' · X助手生成')"), '海报免费署名');
-    ok(con.includes("addItem(t('🖼 生成海报')"), '推文 ··· 菜单海报入口');
+    ok(!con.includes('生成海报'), '海报入口已移除');
     ok(lens.includes('licPro() && S.flDimLowQuality'), '透镜淡化锁定');
     ok(lens.includes('S.flHistory && licPro()'), '透镜粉丝变化锁定');
     ok(art.includes('proGuard'), '文章导入查 Pro');

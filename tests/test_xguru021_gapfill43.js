@@ -24,7 +24,7 @@ ok(!wb.includes('pendingSlots + meanLine'), 'mean line not drawn');
 ok(css.includes('.xwb-vi{display:flex;gap:6px;overflow-x:auto'), 'insight strip horizontal');
 ok(css.includes('.xwb-vi-card{flex:0 0 auto;max-width:92%'), 'insight small card');
 // 部分加载不置空/不覆盖
-ok(wb.includes('if (has(STUDIO_KEY)) studioLib') && !wb.includes('has(STUDIO_KEY) || !studioLib'), 'partial load keeps studio');
+ok(wb.includes('if (has(STUDIO_KEY)) { studioLib') && !wb.includes('has(STUDIO_KEY) || !studioLib'), 'partial load keeps studio');
 ok(wb.includes('if (BC && has(BM_STATE_KEY))') && !wb.includes('has(BM_STATE_KEY) || !benchState'), 'partial load keeps benchmarks');
 // aiCast 回调扇出
 ok(wb.includes('aiInFlight.get(key).push(cb)') && wb.includes('cbs.forEach'), 'aiCast fanout callbacks');

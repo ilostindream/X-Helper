@@ -79,8 +79,8 @@ ok('左侧 Y 轴有 25% / 0% 刻度文字', () => {
 
 ok('像素级：本期曝光独立浅灰卡片 + 字号层级', () => {
   assert.ok(css.includes('.xwb-expo{position:relative;margin-top:14px;padding:10px 12px;border:0;border-radius:12px;background:var(--soft)}'), '浅灰圆角模块底');
-  assert.ok(css.includes('.xwb-expo-h b{font-size:14px;font-weight:800;color:var(--fg)}'));
-  assert.ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:2px}'));
+  assert.ok(css.includes('.xwb-expo-h b{font-size:14px;font-weight:800;line-height:1.3;color:var(--fg)}'));
+  assert.ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.25;color:var(--fg);font-variant-numeric:tabular-nums;margin-top:2px}'));
   assert.ok(css.includes('.xwb-chart-legend span{') && css.includes('.xwb-chart-legend .lg-blue:before'), '图例独立一行');
   assert.ok(css.includes('.xwb-dual .xwb-chart-axis text{font-size:9px'));
 });

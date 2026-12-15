@@ -64,7 +64,7 @@ ok('三语：200 更新说明 EN/JA 已补', () => {
 
 ok('图例已赚对齐原版', () => {
   assert.ok(js.includes("t('已赚')"), '图例用已赚');
-  assert.ok(js.includes("t('当前估算')") && js.includes("t('其中当前估算')"));
+  assert.ok(js.includes("t('当前估算')") && js.includes('xwb-est-head'));
   assert.ok(css.includes('.xwb-barlegend i.paid{background:#3d5a73}'), '深色图例钢蓝同步');
 });
 

@@ -49,7 +49,7 @@ ok('startSummonScan：先显示扫描舞台再抓取', () => {
 
 ok('扫描舞台 CSS：魔法舞台 + 描边 + 旋转/波浪动画', () => {
   assert.ok(css.includes('.xam-rv-scan-stage{'));
-  assert.ok(css.includes('rgba(139,92,246,.7)'), '紫色描边');
+  assert.ok(css.includes('linear-gradient(115deg,#bc82f3'), '彩虹描边');
   assert.ok(css.includes('@keyframes xam-rv-spin'));
   assert.ok(css.includes('@keyframes xam-rv-wave'));
 });

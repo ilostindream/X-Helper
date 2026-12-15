@@ -17,7 +17,7 @@ t('回复框focusin快通道', ct.includes("addEventListener('focusin'"));
 t('boot先挂按钮再全量扫描', ct.indexOf('decorateToolbars(); } catch (e) {}') < ct.indexOf('scan();\n    loadSettings();'));
 t('审查弹窗入场只播一次', rr.includes('firstOpen') && css.includes('.rg-modal.is-entering'));
 t('审查弹窗重渲染保留滚动', rr.includes('prevScroll'));
-t('审查弹窗关闭动画', css.includes('.rg-backdrop.is-closing') && rr.includes("classList.add('is-closing')"));
+t('审查弹窗关闭即时（对齐原版无退场）', !css.includes('.rg-backdrop.is-closing') && !rr.includes('is-closing'));
 t('卡片错峰入场', css.includes('rg-card-in') && css.includes('nth-child(5)'));
 t('文章短段探针判定无固定+30', !ai.includes('before + 30') && ai.includes('countProbe'));
 t('文章逐图失败继续', ai.includes('下载失败，已跳过继续后面的内容'));

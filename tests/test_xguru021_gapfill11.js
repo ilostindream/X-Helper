@@ -76,9 +76,8 @@ ok('审查弹窗已回复展开区 + 查看回复 + 本人回复留档', () => {
   assert.ok(css.includes('.rg-replied-list'));
 });
 
-ok('媒体边界：图片上限/头像超时/下载重试', () => {
+ok('媒体边界：图片上限/下载重试', () => {
   assert.ok(read('article-import.js').includes('25 * 1024 * 1024'));
-  assert.ok(read('content.js').includes('setTimeout(() => once(null), 8000)'));
   assert.ok(read('options.js').includes('attempt < 2'));
 });
 

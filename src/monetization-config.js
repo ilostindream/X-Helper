@@ -29,7 +29,6 @@
     { id: 'misc-tools',           name: '附加小工具',               tier: 'free' },
     { id: 'forward-weibo',        name: '转发到微博',               tier: 'free' },
     { id: 'tweet-translate',      name: '推文翻译',                 tier: 'free' },
-    { id: 'poster',               name: '推文海报',                 tier: 'limited', limit: { attribution: 'X助手' }, limitNote: '免费版底部带「X助手」署名，Pro 去署名' },
     { id: 'ai-reply',             name: 'AI 回复草稿',              tier: 'free' },
     { id: 'ai-rewrite',           name: 'AI 仿写 / 文案优化 / 校对排版', tier: 'free' },
     { id: 'ai-inspiration',       name: '爆帖灵感',                 tier: 'free' },

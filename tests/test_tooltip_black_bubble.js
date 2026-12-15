@@ -90,7 +90,7 @@ ok(!tipJs.includes('xam-tip-hd') && !tipJs.includes("t('说明')"), 'tip.js 不�
 ok(/\.xam-tip-bd \{[^}]*padding: 6px 10px/.test(tipCss), 'tip 内边距 6px 10px');
 
 // ---- 工作台窄提示深色同黑 ----
-ok(wbCss.includes('.xwb-tip-layer.narrow{min-width:0;padding:6px 10px;border-radius:8px'), '工作台窄提示规格（图二来源）');
+ok(wbCss.includes('.xwb-tip-layer.narrow{min-width:0;max-width:min(280px'), '工作台窄提示规格（图二来源）');
 ok(/\.xwb-tip-layer\.narrow\{color:#e7e9ea;background:rgba\(15,20,25,\.92\)/.test(wbCss), '工作台窄提示深色主题同黑底');
 
 console.log('\n黑气泡 tooltip：' + pass + ' 通过 / ' + fail + ' 失败');

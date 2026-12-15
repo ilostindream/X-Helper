@@ -55,7 +55,7 @@ t('商店 zip 排除嵌套包与素材，verifyZip 拦截混入', () => {
   files.forEach((f) => assert.ok(!rs.isForbiddenPackagePath(f), '打包清单含禁入文件：' + f));
   ['mobile-ai/manifest.json', 'mobile-ai/src/content.js', 'assets/banner.png',
    'tests/test_x.js', 'tools/release-sync.js', 'store' + '-assets/x.png',
-   'src/insight-core.js', 'src/poster-core.js', 'src/monetization-config.js',
+   'src/insight-core.js', 'src/monetization-config.js',
    'x-helper-store-v1.9.240.zip'].forEach((f) =>
     assert.ok(rs.isForbiddenPackagePath(f), '应禁入：' + f));
   assert.ok(!rs.isForbiddenPackagePath('manifest.json'));
