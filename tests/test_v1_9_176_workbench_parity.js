@@ -143,7 +143,7 @@ ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () =
   const rv = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/reply-review.js'), 'utf8');
   assert.ok(rv.includes('window.XAM.replyReview.run = runFromWorkbench'), '巡检模块需暴露 run 接口');
   assert.ok(rv.includes('#xam-review'), '非通知页需带标记跳转');
-  const replyBlock = wb.slice(wb.indexOf('xwbReply\').addEventListener'), wb.indexOf('xwbShare\').addEventListener'));
+  const replyBlock = wb.slice(wb.indexOf('xwbReply\') || { addEventListener() {} }).addEventListener'), wb.indexOf('xwbShare\') || { addEventListener() {} }).addEventListener'));
   assert.ok(replyBlock.includes('RV.run()') && replyBlock.indexOf('RV.run()') < replyBlock.indexOf('window.open'), '优先走巡检接口，window.open 仅回退');
 });
 
@@ -207,7 +207,7 @@ ok('CSS 对齐参考面板：卡片/头/Tab 关键参数', () => {
     /\.xwb-tabs\{[^}]*border-radius:10px;background:var\(--soft\)/,
     /\.xwb-tab\.on\{[^}]*box-shadow:0 2px 6px rgba\(29,155,240,\.26\)/,
     /\.xwb-head-actions\{[^}]*border-bottom:1px solid var\(--line\)/,
-    /\.xwb-money b\{[^}]*font-size:26px;font-weight:800/
+    /\.xwb-money b\{[^}]*font-size:23px;font-weight:800/
   ];
   must.forEach((re) => assert.ok(re.test(css), 'CSS 缺参数: ' + re));
 });

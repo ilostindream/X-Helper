@@ -90,8 +90,8 @@ ok('排行按当天发帖聚合（postsOfDay，零请求）', () => {
 ok('排版像素级：滑块在上、行业均值标签+黑游标、日期次之、曲线在下', () => {
   assert.ok(js.includes('xwb-rbar-avg-label'), '行业均值标签');
   assert.ok(css.includes('.xwb-rbar-avg-label'));
-  assert.ok(css.includes('.xwb-rbar-avg{') && css.includes('background:#0f1419'), '黑色游标');
-  assert.ok(css.includes('.xwb-chart{position:relative;height:46px'), '曲线高度 46px');
+  assert.ok(css.includes('.xwb-rbar-avg{') && css.includes('border-left:2px solid var(--fg)'), '黑色游标');
+  assert.ok(css.includes('.xwb-chart{position:relative;height:44px'), '曲线高度 46px');
   const idxSlider = js.indexOf('ratioBarHtml(ratio, verifiedOk, fromLabel, toLabel)');
   const idxChart = js.indexOf("'<div class=\"xwb-chart-row\">");
   assert.ok(idxSlider < idxChart, '滑块在曲线之前渲染');

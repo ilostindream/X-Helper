@@ -12,6 +12,11 @@
 
   /* PURE:BEGIN */
   var EN = {
+  "· 面板头部字号对齐：名字粉丝数字与三按钮高度锁定": "· Panel header type aligned: name, follower numbers and button heights locked",
+  "· 收益区逐像素：柱高比例、字号柱色与精灵气泡对齐": "· Earnings pixel pass: bar proportions, type sizes, bar color and sprite bubble aligned",
+  "· 本期曝光逐像素：数值占比条曲线与发放贴纸对齐": "· Current-period views pixel pass: figures, share bar, chart and payout sticker aligned",
+  "· 今日发布明细正文修复，不再整列无文字": "· Today's posts detail text fixed; no more rows of empty text",
+  "· 面板自愈看门狗：被摘除或双隐藏自动恢复显示": "· Panel self-healing watchdog: auto-restores if removed or doubly hidden",
  "检测完成但保存失败，请检查浏览器存储后重试": "Check finished but saving failed. Check browser storage and retry.",
  "当前 X 标签页账号与检测结果不一致，已拒绝执行。请切回 @": "The current X tab account does not match the check results, so this was refused. Switch back to @",
  " 后重试。": " and retry.",
@@ -3167,6 +3172,8 @@
  "AI 解读": "AI analysis",
  "点 AI 解读提炼共性公式与新选题": "Tap AI analysis for the shared formula and fresh topics",
  "拆解": "Dissect",
+ "爆款拆解": "Viral breakdown",
+ "重新拆解": "Dissect again",
  "拆解中…": "Dissecting…",
  "钩子": "Hook",
  "为什么能爆": "Why it spread",
@@ -3913,6 +3920,11 @@
  "导入并预览": "Import & preview",
 };
   var JA = {
+  "· 面板头部字号对齐：名字粉丝数字与三按钮高度锁定": "· パネルヘッダーの文字サイズを整列：名前・フォロワー数・ボタン高さを固定",
+  "· 收益区逐像素：柱高比例、字号柱色与精灵气泡对齐": "· 収益エリアをピクセル整列：棒の高さ比率・文字サイズ・棒色・精霊の吹き出し",
+  "· 本期曝光逐像素：数值占比条曲线与发放贴纸对齐": "· 今期インプレッションをピクセル整列：数値・割合バー・グラフ・支払いステッカー",
+  "· 今日发布明细正文修复，不再整列无文字": "· 今日の投稿明細の本文を修正、空表示の列を解消",
+  "· 面板自愈看门狗：被摘除或双隐藏自动恢复显示": "· パネル自己修復ウォッチドッグ：除去や二重非表示から自動復旧",
  "检测完成但保存失败，请检查浏览器存储后重试": "チェックは完了しましたが保存に失敗しました。ブラウザのストレージを確認して再試行してください。",
  "当前 X 标签页账号与检测结果不一致，已拒绝执行。请切回 @": "現在の X タブのアカウントがチェック結果と一致しないため実行を拒否しました。@",
  " 后重试。": " に戻して再試行してください。",
@@ -7073,6 +7085,8 @@
  "AI 解读": "AI解説",
  "点 AI 解读提炼共性公式与新选题": "AI解説で共通公式と新ネタを抽出",
  "拆解": "分解",
+ "爆款拆解": "バズ投稿の分解",
+ "重新拆解": "もう一度分解",
  "拆解中…": "分解中…",
  "钩子": "フック",
  "为什么能爆": "バズった理由",

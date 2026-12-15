@@ -118,6 +118,7 @@
   let bmRange = 7, bmSort = 'views', bmListSort = 'avg', bmQuery = '';
   let wbAiBusy = 0; // AI 生成中：学者/主精灵进入施法态
   let bmInsight = {}; // postId -> insight | 'loading'
+  let bmBreak = null, bmBreakPortal = null; // 爆款拆解弹窗 {key,handle,id,state}
   let bmLoading = {}; // handle(lower) -> true 拉取中
   let bmDrawer = null, bmSync = null;
   let bmImportOpen = false;
@@ -200,6 +201,7 @@
     (document.body || document.documentElement).appendChild(el);
     root = el;
     bind();
+    applyCollapse();
     applySavedPos();
     applyDisplayMode();
     applyVisibility();
@@ -304,9 +306,9 @@
   function bind() {
     const firstBind = !window.__xamWbGlobalBound; window.__xamWbGlobalBound = true; // 全局监听只绑一次，切语言重 bind 不叠加
     bindDrag();
-    $('xwbCollapse').addEventListener('click', () => { collapsed = true; applyCollapse(); });
-    $('xwbFab').addEventListener('click', () => { collapsed = false; applyCollapse(); });
-    $('xwbRefresh').addEventListener('click', () => {
+    ($('xwbCollapse') || { addEventListener() {} }).addEventListener('click', () => { collapsed = true; applyCollapse(); });
+    ($('xwbFab') || { addEventListener() {} }).addEventListener('click', () => { collapsed = false; applyCollapse(); });
+    ($('xwbRefresh') || { addEventListener() {} }).addEventListener('click', () => {
       // v1.9.199 对齐参考「立即同步」：先重放本页自己的 overview/content 只读查询，
       // 再读本地缓存重绘；无模板（不在分析页）时仍照常刷新本地数据。
       const btn = $('xwbRefresh');
@@ -325,7 +327,7 @@
         }).catch(() => finish(t('已刷新本地数据')));
       } else finish(t('已刷新本地数据'));
     });
-    $('xwbSetup').addEventListener('click', () => openPanelSettings());
+    ($('xwbSetup') || { addEventListener() {} }).addEventListener('click', () => openPanelSettings());
     const proEl = $('xwbPro');
     if (proEl) { proEl.addEventListener('click', () => openMembership());
       proEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMembership(); } }); }
@@ -339,7 +341,7 @@
       if (RV0 && typeof RV0.pendingCount === 'function') setReplyDot(RV0.pendingCount() > 0);
     } catch (e) {}
     if (firstBind) window.addEventListener('xam_open_patrol_settings', () => { openPanelSettings(); wbSetTab = 'sprite'; render(); openPatrolSettings(); });
-    $('xwbReply').addEventListener('click', () => {
+    ($('xwbReply') || { addEventListener() {} }).addEventListener('click', () => {
       setReplyDot(false); // 已打开审查页，视为已查看
       // 评论区巡检入口：模块就绪则直接跑（非通知页会引导过去），否则回退打开通知页。
       let done = false;
@@ -351,7 +353,7 @@
     });
     const shareBanner = $('xwbShareBanner');
     if (shareBanner) shareBanner.addEventListener('click', () => { const b = $('xwbShare'); if (b) b.click(); });
-    $('xwbShare').addEventListener('click', () => {
+    ($('xwbShare') || { addEventListener() {} }).addEventListener('click', () => {
       const e = earnings || {};
       const name = account ? account.name : t('我的账号');
       const lines = [t('创作工作台') + ' · ' + name,
@@ -364,7 +366,7 @@
         else showFlash(t('复制失败，请手动选择'));
       } catch (err) { showFlash(t('复制失败，请手动选择')); }
     });
-    $('xwbScribe').addEventListener('click', (e) => {
+    ($('xwbScribe') || { addEventListener() {} }).addEventListener('click', (e) => {
       const W = G.XAM && G.XAM.workbench;
       if (W && W.openWriting) W.openWriting('', e.currentTarget || $('xwbScribe'));
     });
@@ -387,7 +389,7 @@
         : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
       e.preventDefault(); tabs[j].click(); tabs[j].focus();
     });
-    $('xwbBody').addEventListener('click', (e) => {
+    ($('xwbBody') || { addEventListener() {} }).addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]');
       if (!act) return;
       const a = act.getAttribute('data-act');
@@ -539,7 +541,7 @@
       else if (a === 'lib-link') linkPublishedUi(v);
       else if (a === 'adopt-record') recordAdoptionUi(v);
     });
-    $('xwbBody').addEventListener('change', (e) => {
+    ($('xwbBody') || { addEventListener() {} }).addEventListener('change', (e) => {
       if (e.target.id === 'xwbBenchInput') return;
       if (e.target.id === 'xwbStudioVoice') { const v = e.target.value; if (v) bmSetVoice(v); else bmClearVoice(); render(); }
       if (e.target.id === 'xwbSkillFile' && e.target.files && e.target.files[0]) importSkillFile(e.target.files[0]);
@@ -549,14 +551,14 @@
       if (wbDraft && e.target.id === 'xwbSetPeekCooldown') wbDraft.aiSpritePeekCooldownMin = Math.min(1440, Math.max(5, Math.round(Number(e.target.value)) || 45));
       if (wbDraft && e.target.id === 'xwbSetPeekDailyMax') wbDraft.aiSpritePeekDailyMax = Math.min(50, Math.max(1, Math.round(Number(e.target.value)) || 5));
     });
-    $('xwbBody').addEventListener('input', (e) => {
+    ($('xwbBody') || { addEventListener() {} }).addEventListener('input', (e) => {
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
       if (wbDraft && e.target.id === 'xwbSetPersona') wbDraft.persona = e.target.value;
       if (e.target.id === 'xwbTzQuery') { tzQuery = e.target.value; const sel = $('xwbSetTz'); if (sel) sel.innerHTML = tzOptionsHtml(); }
       if (e.target.id === 'xwbBmImportText') bmImportText = e.target.value; // 重绘不丢导入文本
       if (e.target.id === 'xwbBmCardEdit' && bmCardEdit) bmCardEdit.draft = e.target.value;
     });
-    $('xwbBody').addEventListener('keydown', (e) => {
+    ($('xwbBody') || { addEventListener() {} }).addEventListener('keydown', (e) => {
       if (C.isImeEvent(e)) return;
       if (e.target.id === 'xwbBmCardEdit') {
         if (e.key === 'Escape') { e.preventDefault(); bmCardEdit = null; render(); return; }
@@ -583,6 +585,7 @@
       if (!modal) return;
       if (e.key === 'Escape' && patrolOpen && modal.classList.contains('xwb-patrol-modal')) { closePatrolSettings(); return; }
       if (e.key === 'Escape' && analysisOpen && modal.classList.contains('xwb-analysis-modal')) { closeAnalysis(); return; }
+      if (e.key === 'Escape' && bmBreak && modal.classList.contains('xwb-break-modal')) { closeBreakdown(); return; }
       if (e.key !== 'Tab') return;
       const els = Array.from(modal.querySelectorAll('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null || el === document.activeElement);
       const idx = C.trapFocusIndex(els.length, els.indexOf(document.activeElement), e.shiftKey);
@@ -709,7 +712,7 @@
       analysisBusy = false;
       analysisOut = ok && out ? out.trim() : t('洞察失败，请检查 AI 接口');
       insightOut = analysisOut; insightTopic = analysisTopic;
-      askHistory = [{ q: q || t(topic.label), a: analysisOut }].concat(askHistory).slice(0, 10); persistAsk();
+      if (ok && out) { askHistory = [{ q: q || t(topic.label), a: analysisOut }].concat(askHistory).slice(0, 10); persistAsk(); }
       renderAnalysis();
     });
   }
@@ -727,7 +730,7 @@
       '<button type="button" class="xwb-analysis-sug' + (analysisQ === q ? ' on' : '') + '" data-analysis="suggest" data-v="' + esc(q) + '">' + esc(t(q)) + '</button>').join('');
     const hist = analysisHistOpen
       ? '<div class="xwb-analysis-hist">' + (askHistory.length
-          ? askHistory.map((h, i) => '<div class="xwb-ask-hist"><b>' + esc(h.q) + '</b><button type="button" class="xwb-ask-del" data-analysis="hist-del" data-v="' + i + '" aria-label="' + esc(t('删除对话')) + '">' + ic('trash') + '</button><p>' + esc(h.a) + '</p></div>').join('')
+          ? askHistory.map((h, i) => '<div class="xwb-ask-hist" role="menuitem" tabindex="0" data-analysis="hist-restore" data-v="' + i + '"><b>' + esc(h.q) + '</b><button type="button" class="xwb-ask-del" data-analysis="hist-del" data-v="' + i + '" aria-label="' + esc(t('删除对话')) + '">' + ic('trash') + '</button><p>' + esc(h.a) + '</p></div>').join('')
           : '<div class="xwb-analysis-empty">' + esc(t('暂无历史记录')) + '</div>') + '</div>'
       : '';
     analysisPortal.innerHTML =
@@ -735,7 +738,7 @@
       '<section class="xwb-analysis-modal" role="dialog" aria-modal="true" aria-label="' + esc(t('帮我分析数据')) + '">' +
       '<header><span class="xwb-patrol-mascot" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
       '<b>' + esc(t('帮我分析数据')) + '</b><span class="xwb-analysis-spacer"></span>' +
-      '<button type="button" class="xwb-analysis-histbtn" data-analysis="history">' + ic('history') + ' ' + esc(t('历史记录')) + ' ' + ic('chev') + '</button>' +
+      '<button type="button" class="xwb-analysis-histbtn" data-analysis="history" aria-haspopup="menu" aria-expanded="' + analysisHistOpen + '">' + ic('history') + ' ' + esc(t('历史记录')) + ' ' + ic('chev') + '</button>' +
       '<button type="button" class="xwb-patrol-x" data-analysis="close" aria-label="' + esc(t('关闭')) + '">×</button></header>' +
       '<div class="xwb-analysis-body">' + hist +
       '<div class="xwb-patrol-label">' + esc(t('想看哪方面')) + '</div>' +
@@ -750,8 +753,9 @@
       const act = el.getAttribute('data-analysis'); const v = el.getAttribute('data-v') || '';
       if (act === 'backdrop') { if (ev.target === el) closeAnalysis(); return; }
       if (act === 'close') { closeAnalysis(); return; }
-      if (act === 'history') { analysisHistOpen = !analysisHistOpen; renderAnalysis(); return; }
-      if (act === 'hist-del') { askHistory = askHistory.filter((h, i) => i !== Number(v)); persistAsk(); renderAnalysis(); return; }
+      if (act === 'history') { const inp2 = analysisPortal.querySelector('#xwbAnalysisQ'); if (inp2) analysisQ = inp2.value; analysisHistOpen = !analysisHistOpen; renderAnalysis(); return; }
+      if (act === 'hist-restore') { const h = askHistory[Number(v)]; if (h) { analysisQ = h.q; analysisOut = h.a; analysisHistOpen = false; renderAnalysis(); } return; }
+      if (act === 'hist-del') { ev.stopPropagation(); const before = askHistory; askHistory = askHistory.filter((h, i) => i !== Number(v)); persistAsk(); renderAnalysis(); showUndo(t('已删除对话'), () => { askHistory = before; persistAsk(); renderAnalysis(); }); return; }
       if (act === 'topic') { const inp = analysisPortal.querySelector('#xwbAnalysisQ'); analysisQ = inp ? inp.value : analysisQ; analysisTopic = v; renderAnalysis(); return; }
       if (act === 'suggest') { analysisQ = v; renderAnalysis(); const inp = analysisPortal.querySelector('#xwbAnalysisQ'); if (inp) inp.focus(); return; }
       if (act === 'run') { runAnalysis(); return; }
@@ -2401,7 +2405,19 @@
       byId.set(String(p.id), p);
     }
     const rows = Array.from(byId.values())
-      .map((p) => Object.assign({}, p, { views: C.num(p.views != null ? p.views : p.impressions) }))
+      .map((p) => {
+        // 旧同步存下的空正文用本地归档/雷达同 id 正文回填，不等下一次同步才显示
+        let text = String(p.text || p.title || '').trim();
+        if (!text) {
+          const a = postArchive && postArchive[String(p.id)];
+          text = String((a && (a.txt || a.text)) || '').trim();
+          if (!text) {
+            const r = (Array.isArray(radarItems) ? radarItems : []).find((x) => String(x.id) === String(p.id));
+            text = String((r && r.text) || '').trim();
+          }
+        }
+        return Object.assign({}, p, { text, views: C.num(p.views != null ? p.views : p.impressions) });
+      })
       .sort((a, b) => b.views - a.views || C.num(b.createdAt) - C.num(a.createdAt));
     const counts = { post: 0, article: 0, reply: 0 };
     rows.forEach((p) => { counts[EX.kindOf(p)]++; });
@@ -4288,9 +4304,7 @@
           (p.velocity ? ' · ' + C.count(Math.round(p.velocity), lang()) + '/h' : '') + '</span></div></div>' +
           '<span class="xwb-bmpostbtns"><button type="button" class="xwb-bminsightbtn" data-act="bm-insight" data-v="' + esc(b.handle + ':' + p.id) + '">' + (bmInsight[p.id] === 'loading' ? t('拆解中…') : t('拆解')) + '</button>' +
           '<button type="button" class="xwb-bmwrite" data-act="bm-borrow" data-v="' + esc(b.handle + ':' + p.id) + '">' + ic('sparkle') + ' ' + t('借势写') + '</button></span></div>' +
-          (bmInsight[p.id] && bmInsight[p.id] !== 'loading' ? '<div class="xwb-bminsight"><button type="button" class="xwb-insight-copy" data-act="bm-insight-copy" data-v="' + esc(b.handle + ':' + p.id) + '">' + t('复制拆解') + '</button>' +
-            [['hook', t('钩子')], ['why', t('为什么能爆')], ['formula', t('结构公式')], ['reuse', t('可复用切入')]]
-              .filter(([k]) => bmInsight[p.id][k]).map(([k, lb]) => '<p><b>' + lb + '</b> ' + esc(bmInsight[p.id][k]) + '</p>').join('') + '</div>' : ''); }).join('') + '</div>'
+          ''; }).join('') + '</div>'
           : '<div class="xwb-empty">' + t('该账号暂无归档爆款，点「刷新归档」拉取') + '</div>') +
         '<div class="xwb-cta"><button type="button" data-act="bm-write" data-v="' + esc(b.handle) + '">' + ic('sparkle') + ' ' + t('用 TA 风格写') + '</button></div>' + bmSyncBarHtml();
     }
@@ -4746,18 +4760,69 @@
       persistBench(); render();
     });
   }
-  function bmGenInsight(v) {
+  function closeBreakdown() { bmBreak = null; if (bmBreakPortal) { bmBreakPortal.remove(); bmBreakPortal = null; } unlockScroll('breakdown'); }
+  function renderBreakdown() {
+    if (!bmBreak || !root) return;
+    if (!bmBreakPortal || !bmBreakPortal.isConnected) {
+      bmBreakPortal = document.createElement('div'); bmBreakPortal.className = 'xwb-break-portal';
+      document.body.appendChild(bmBreakPortal); lockScroll('breakdown');
+    }
+    const found = bmFindPost(bmBreak.handle, bmBreak.id);
+    const post = found.post || {};
+    const ins = bmInsight[bmBreak.id];
+    const secs = [['hook', t('钩子')], ['why', t('为什么能爆')], ['formula', t('结构公式')], ['reuse', t('可复用切入')]];
+    let body = '';
+    if (bmBreak.state === 'loading') {
+      body = '<div class="xwb-break-loading" role="status" aria-live="polite"><span class="xwb-break-mascot" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+        '<b>' + esc(t('拆解中…')) + '</b><span class="xwb-break-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+        secs.map(([, lb], i) => '<div class="xwb-break-card skel" style="animation-delay:' + (i * 90) + 'ms"><b>' + esc(lb) + '</b><span class="xwb-skel-line"></span><span class="xwb-skel-line short"></span></div>').join('');
+    } else if (bmBreak.state === 'error') {
+      body = '<div class="xwb-break-error" role="alert">' + esc(t('拆解失败')) + '</div>';
+    } else {
+      body = secs.filter(([k]) => ins && ins[k]).map(([k, lb], i) =>
+        '<div class="xwb-break-card" style="animation-delay:' + (i * 70) + 'ms"><b>' + esc(lb) + '</b><p>' + esc(ins[k]) + '</p></div>').join('') ||
+        '<div class="xwb-break-error">' + esc(t('拆解失败')) + '</div>';
+    }
+    const done = bmBreak.state === 'done';
+    bmBreakPortal.innerHTML =
+      '<div class="xwb-patrol-backdrop" data-break="backdrop"><section class="xwb-break-modal" role="dialog" aria-modal="true" aria-label="' + esc(t('爆款拆解')) + '">' +
+      '<header><span class="xwb-patrol-mascot" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span><b>' + esc(t('爆款拆解')) + '</b>' +
+      '<span class="xwb-analysis-spacer"></span><button type="button" class="xwb-patrol-x" data-break="close" aria-label="' + esc(t('关闭')) + '">×</button></header>' +
+      '<div class="xwb-break-body">' +
+      (post.text ? '<div class="xwb-break-post">' + esc(String(post.text).slice(0, 280)) + '</div>' : '') + body + '</div>' +
+      '<footer class="xwb-break-foot">' +
+      '<button type="button" data-break="copy"' + (done ? '' : ' disabled') + '>' + esc(t('复制拆解')) + '</button>' +
+      '<button type="button" data-break="retry"' + (bmBreak.state === 'loading' ? ' disabled' : '') + '>' + esc(t('重新拆解')) + '</button>' +
+      '<span class="xwb-analysis-spacer"></span>' +
+      '<button type="button" data-break="close">' + esc(t('关闭')) + '</button>' +
+      '<button type="button" class="primary" data-break="borrow"' + (done ? '' : ' disabled') + '>' + ic('sparkle') + ' ' + esc(t('借势写')) + '</button>' +
+      '</footer></section></div>';
+    bmBreakPortal.querySelectorAll('[data-break]').forEach((el) => el.addEventListener('click', (ev) => {
+      const act = el.getAttribute('data-break');
+      if (act === 'backdrop') { if (ev.target === el) closeBreakdown(); return; }
+      if (act === 'close') { closeBreakdown(); return; }
+      if (!bmBreak) return;
+      const key = bmBreak.handle + ':' + bmBreak.id;
+      if (act === 'copy') copyInsight(key);
+      if (act === 'retry') { delete bmInsight[bmBreak.id]; bmGenInsight(key, true); }
+      if (act === 'borrow') { const k = key; closeBreakdown(); bmBorrow(k, null); }
+    }));
+  }
+  function bmGenInsight(v, force) {
     const i = v.indexOf(':'); const handle = v.slice(0, i), id = v.slice(i + 1);
     const BC = G.XAM && G.XAM.BenchmarksCore;
     const found = bmFindPost(handle, id);
     if (!BC || !found.post) { showFlash(t('帖子不在归档里')); return; }
-    if (bmInsight[id] === 'loading') return; if (bmInsight[id]) { delete bmInsight[id]; render(); return; }
-    bmInsight[id] = 'loading'; render();
+    if (!force && bmInsight[id] && bmInsight[id] !== 'loading') { bmBreak = { handle, id, state: 'done' }; renderBreakdown(); return; }
+    if (bmInsight[id] === 'loading') { bmBreak = { handle, id, state: 'loading' }; renderBreakdown(); return; }
+    bmInsight[id] = 'loading'; bmBreak = { handle, id, state: 'loading' }; render(); renderBreakdown();
     const pr = BC.buildInsightPrompt(found.post, lang());
     if (!aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
-      if (!ok || !text) { delete bmInsight[id]; showFlash(t('拆解失败')); render(); return; }
-      bmInsight[id] = BC.parseInsight(text); render();
-    })) { delete bmInsight[id]; render(); }
+      if (!ok || !text) { delete bmInsight[id]; if (bmBreak && bmBreak.id === id) { bmBreak.state = 'error'; renderBreakdown(); } showFlash(t('拆解失败')); render(); return; }
+      bmInsight[id] = BC.parseInsight(text);
+      if (bmBreak && bmBreak.id === id) { bmBreak.state = 'done'; renderBreakdown(); }
+      render();
+    })) { delete bmInsight[id]; if (bmBreak && bmBreak.id === id) { bmBreak.state = 'error'; renderBreakdown(); } render(); }
   }
   function bmBorrow(v, sourceEl) {
     const i = v.indexOf(':'); const handle = v.slice(0, i), id = v.slice(i + 1);
@@ -4839,6 +4904,18 @@
         return;
       }
       if (G.XAM && G.XAM.workbench && G.XAM.workbench.hideWritingDock) G.XAM.workbench.hideWritingDock();
+      // 自愈看门狗：X 换 shell 摘掉面板/路由隐藏残留/卡片与 FAB 双隐藏时自动恢复，
+      // 防更新后扩展不加载显示（此前只靠 document_idle 一次 repair，错过即永久消失）
+      if (!window.__xamWbWatchdog) { window.__xamWbWatchdog = true;
+        setInterval(() => { try {
+          if (!document.body) return;
+          if (!root || !root.isConnected || !$('xam-workbench-root')) {
+            root = null; ensureRoot(); applyCollapse(); render(); return;
+          }
+          const card = root.querySelector('.xwb-card'); const fab = $('xwbFab');
+          if (card && fab && card.hidden && fab.hidden) applyCollapse();
+          if (root.hidden && C.panelRouteAllowed(location.pathname)) applyVisibility();
+        } catch (e) {} }, 2000); }
       loadData(() => { refreshSnapshots(); render(); checkMetricAlerts(); loadVoiceLooks(); });
       loadHotCache();
       startHotSync();

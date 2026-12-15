@@ -38,13 +38,13 @@ t('收益行不再固定 +替我写，改为精灵气泡', () => {
 
 t('精灵放大且去掉圆形底框', () => {
   const css = read('src/workbench.css');
-  assert.ok(css.includes('.xwb-sprite-inline{width:52px;height:52px'), '尺寸放大到 52px');
+  assert.ok(css.includes('.xwb-sprite-inline{width:50px;height:46px'), '尺寸放大到 52px');
   assert.ok(/\.xwb-sprite-inline\{[^}]*background:transparent/.test(css), '无底色圆框');
   assert.ok(css.includes('.xwb-scribe-bubble.is-on'), '气泡显示态');
-  assert.ok(css.includes('right:50px;top:50%'), '气泡锚在精灵旁');
-  assert.ok(/\.xwb-scribe-bubble\{[^}]*font-size:11px/.test(css), '气泡字号缩小11px');
-  assert.ok(/\.xwb-scribe-bubble\{[^}]*max-width:min\(176px/.test(css), '气泡宽度缩小');
-  assert.ok(/\.xwb-scribe-bubble\{[^}]*padding:6px 9px/.test(css), '气泡内边距缩小');
+  assert.ok(css.includes('right:calc(100% + 4px);top:50%'), '气泡锚在精灵旁');
+  assert.ok(/\.xwb-scribe-bubble\{[^}]*font-size:9.5px/.test(css), '气泡字号缩小11px');
+  assert.ok(/\.xwb-scribe-bubble\{[^}]*max-width:82px/.test(css), '气泡宽度缩小');
+  assert.ok(/\.xwb-scribe-bubble\{[^}]*padding:3.5px 7px/.test(css), '气泡内边距缩小');
 });
 
 t('三语资料与更新说明同步', () => {

@@ -76,7 +76,7 @@ ok('对齐 XGuru：overview 解析 followers / 头像 / 昵称 / handle', () => 
 
 ok('对齐 XGuru：content 解析本人头像/昵称，保持数组契约', () => {
   const at = sync.indexOf('function parseContent');
-  const seg = sync.slice(at, at + 4000);
+  const seg = sync.slice(at, at + 6000);
   assert.ok(seg.includes('posts.avatar = avatar'), '头像挂数组属性');
   assert.ok(seg.includes('posts.displayName = displayName'), '昵称挂数组属性');
   assert.ok(seg.includes('return posts;'), '仍返回数组（老调用方无感）');

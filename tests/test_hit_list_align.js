@@ -10,7 +10,7 @@ assert.strictEqual(Math.round(r.replyShare*100),33,'reply share');
 const js=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
 assert(js.includes('xwb-hitbar')&&js.includes('xwb-hitreply')&&js.includes("t('藏')"));
 assert(css.includes('.xwb-hitrank.r1')&&css.includes('.xwb-hitbar i.top'));
-assert(css.includes('max-width:min(176px')&&css.includes('overflow-wrap:anywhere'));
+assert(css.includes('max-width:82px')&&css.includes('overflow-wrap:anywhere'));
 // 建议选题行：浅色圆角行 + 去写稿浅蓝按钮（对齐参考图）
 assert(css.includes('.xwb-topicrow{display:flex;align-items:center;gap:8px;min-height:38px'),'topic row light single-line');
 assert(css.includes('.xwb-topicrow .xwb-hitgo{background:#e8f5fd;color:#1d9bf0'),'topic go light blue');

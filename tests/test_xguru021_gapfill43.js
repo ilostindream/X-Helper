@@ -13,9 +13,9 @@ const i18n = read('src/i18n-core.js');
 
 // 收益区：精灵气泡在右上（bubble 在精灵左侧、整行右对齐），柱高严格比例，贴纸倾斜蓝边
 ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble is-on'), 'single sprite bubble top-right');
-ok(css.includes('.xwb-scribe-bubble{position:absolute;right:50px'), 'bubble left of sprite');
+ok(css.includes('.xwb-scribe-bubble{position:absolute;right:calc(100% + 4px)'), 'bubble left of sprite');
 ok(wb.includes('const pct = amt / max * 100;'), 'bar height exact proportion, no min-height distortion');
-ok(css.includes('transform:rotate(-8deg)') && css.includes('border:1.5px solid #1d9bf0'), 'paycal tilted blue border');
+ok(css.includes('transform:rotate(15deg) skewX(-2deg)') && css.includes('border:1.5px solid #1d9bf0'), 'paycal tilted blue border');
 ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:#1d9bf0'), 'paycal blue bind strip');
 // 曲线图例只剩三项，无均值线/待更新图例，均值线不再绘制
 ok(!wb.includes("lg-avg") && !wb.includes("lg-pending"), 'legend has no mean/pending entries');

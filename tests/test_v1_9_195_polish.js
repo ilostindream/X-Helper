@@ -29,7 +29,7 @@ ok('25% 刻度不贴边（x=2）+ SVG 允许溢出，避免裁切', () => {
 });
 
 ok('图例可换行，窄卡片不裁切', () => {
-  assert.ok(css.includes('.xwb-chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-width:0;max-width:100%'));
+  assert.ok(css.includes('.xwb-chart-legend{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0;max-width:100%'));
   assert.ok(css.includes('.xwb-chart-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}'));
 });
 

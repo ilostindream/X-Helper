@@ -72,7 +72,7 @@ assert.ok(css.includes('font-size:11px;line-height:1.3'), 'fans 11px');
 assert.ok(css.includes('background:rgba(29,155,240,.1);color:#1d9bf0'), 'badge light blue');
 assert.ok(css.includes('background:rgba(245,179,1,.14);color:#925800'), 'pro solid no gradient');
 assert.ok(css.includes('font-size:10.5px'), 'pro 10.5px');
-assert.ok(css.includes('min-height:30px;height:30px;gap:6px'), 'actions 30px');
+assert.ok(css.includes('min-height:30px;padding:0;gap:6px'), 'actions min-height 30px');
 assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12px;gap:3px;padding:5px 2px}'), 'tab 12px');
 // 数据页底部：分享横幅固定条/爆款行/回复占比/空状态
 assert.ok(wb.includes('xwb-share-banner') && wb.includes("t('分享给朋友')"), 'share banner');

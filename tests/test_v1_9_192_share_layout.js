@@ -24,7 +24,7 @@ ok('版本 1.9.192 + 固定 key 保留', () => {
 
 ok('进度条通栏：去掉 margin-left 缩进，日期走两侧同一行', () => {
   assert.ok(!/\.xwb-rbar-track\{[^}]*margin-left/.test(css), '进度条不能再缩进');
-  assert.ok(css.includes('.xwb-rbar-track-wrap{display:flex;align-items:center;gap:7px}'), '进度条与日期同一行');
+  assert.ok(css.includes('.xwb-rbar-track-wrap{display:flex;align-items:flex-end;gap:8px}'), '进度条与日期同一行');
   assert.ok(js.includes('class="xwb-rbar-track-wrap"') && js.includes('class="xwb-rbar-date"'), '两侧日期结构');
   assert.ok(!js.includes('xwb-ratio-dates'), '旧的独立日期行应移除');
 });
@@ -36,8 +36,8 @@ ok('10% 白色斜体数值写在蓝色填充内，黑游标落行业均值', () 
   const valAt = js.indexOf('class="xwb-rbar-val"', iAt);
   assert.ok(iAt > 0 && valAt > iAt && valAt - iAt < 120, '数值须紧跟填充块');
   assert.ok(css.includes('.xwb-rbar-val{position:absolute;right:6px;top:0;color:#fff'), '白色数值');
-  assert.ok(css.includes('font-style:italic'), '参考版斜体');
-  assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:-3px;width:2px;height:21px;background:#0f1419'));
+  assert.ok(css.includes('.xwb-rbar-val{position:absolute;right:6px;top:0;color:#fff;font-size:10px'), '原版10px数值');
+  assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px solid var(--fg)'));
 });
 
 ok('图例独立一行在曲线上方，svgShare 不再内置图例文字', () => {
@@ -51,7 +51,7 @@ ok('图例独立一行在曲线上方，svgShare 不再内置图例文字', () =
 
 ok('曲线区域调低：h=46、容器 46px，Y 轴刻度同步到 6/43', () => {
   assert.ok(js.includes('const w = 300, h = 46, pad = 3, axisW = 26'));
-  assert.ok(css.includes('.xwb-chart{position:relative;height:46px'));
+  assert.ok(css.includes('.xwb-chart{position:relative;height:44px'));
   assert.ok(js.includes('<text x="2" y="6">25%</text>') && js.includes('<text x="2" y="43">0%</text>'));
 });
 

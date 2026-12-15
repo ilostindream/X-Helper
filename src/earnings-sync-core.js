@@ -164,14 +164,28 @@
       const createdAt = num(createdRaw);
       const metrics = metricMap(pick(t, ['organic_metrics_total', 'organicMetricsTotal']));
       if (createdAt == null || !Object.keys(metrics).length) continue;
-      const media = legacy.extended_entities && legacy.extended_entities.media;
+      const media = t.media_entities2 || t.mediaEntities2 || t.media_entities || t.mediaEntities
+        || (legacy.extended_entities && legacy.extended_entities.media);
       const replyParent = t.reply_to_results || t.replyToResults;
       const isReply = !!(legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr
         || details.in_reply_to || details.in_reply_to_status_id || details.in_reply_to_status_id_str
-        || t.inReplyToStatusIdStr || t.inReplyToStatusId || replyParent);
-      const urlArr = legacy.entities && Array.isArray(legacy.entities.urls) ? legacy.entities.urls : [];
-      const urls = urlArr.map((u) => String((u && (u.expanded_url || u.url)) || ''));
-      const isArticle = !isReply && (urls.some((u) => /x\.com\/i\/article\//.test(u)) || !!(t.article && (t.article.id || t.article.title)));
+        || details.inReplyToStatusId || t.inReplyToStatusIdStr || t.inReplyToStatusId || replyParent);
+      const urlArr = t.url_entities || t.urlEntities
+        || (legacy.entities && Array.isArray(legacy.entities.urls) ? legacy.entities.urls : []);
+      const urls = (Array.isArray(urlArr) ? urlArr : [])
+        .map((u) => String((u && (u.expanded_url || u.expandedUrl || u.url)) || ''));
+      const artObj = t.article && ((t.article.article_results && t.article.article_results.result)
+        || (t.article.articleResults && t.article.articleResults.result) || t.article);
+      const artTitle = artObj && artObj.title ? String(artObj.title).trim() : '';
+      const isArticle = !isReply && (urls.some((u) => /x\.com\/i\/article\//.test(u))
+        || !!((artObj && (artObj.rest_id || artObj.restId || artObj.id)) && artTitle)
+        || !!(t.article && (t.article.id || t.article.title)));
+      // 内容页正文在 details.full_text（legacy 常为空）——只读 legacy 会让明细全变「（无文字）」
+      const rawText = String(pick(details, ['full_text', 'fullText']) || legacy.full_text || legacy.fullText
+        || t.fullText || details.text
+        || (t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result
+          && t.note_tweet.note_tweet_results.result.text) || '')
+        .replace(/\s*https:\/\/t\.co\/\S+$/g, '').replace(/\s+/g, ' ').trim();
       posts.push({
         id: String(t.rest_id || legacy.id_str || details.id || ''),
         createdAt,
@@ -185,7 +199,8 @@
         hasMedia: Array.isArray(media) && media.length > 0,
         isReply,
         kind: isReply ? 'reply' : isArticle ? 'article' : 'post',
-        text: String(legacy.full_text || details.text || (t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text) || '').replace(/\s+/g, ' ').slice(0, 280),
+        text: (rawText || artTitle).slice(0, 280),
+        ...(artTitle ? { title: artTitle.slice(0, 280) } : {}),
       });
     }
     // v1.9.202（对齐 XGuru）：contentPageQuery 的 viewer 节点带本人头像/昵称，

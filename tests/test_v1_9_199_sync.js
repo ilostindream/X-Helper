@@ -65,7 +65,7 @@ ok('ISOLATED 暴露 earningsSync.now 供工作台调用', () => {
 });
 
 ok('刷新按钮接上同步并留本地刷新兜底', () => {
-  const at = wb.indexOf("$('xwbRefresh').addEventListener('click'");
+  const at = wb.indexOf("($('xwbRefresh') || { addEventListener() {} }).addEventListener('click'");
   const seg = wb.slice(at, at + 900);
   assert.ok(seg.includes('earningsSync'), '调用同步');
   assert.ok(seg.includes('S.now()'), '发同步请求');

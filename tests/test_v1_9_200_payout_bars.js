@@ -30,17 +30,17 @@ ok('预估柱＝浅蓝底 + 虚线框 + 底部实心已赚段', () => {
 });
 
 ok('已发放柱柔和蓝灰，不再用蓝色渐变', () => {
-  assert.ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#c3d2de'), '柔和蓝灰 #c3d2de');
+  assert.ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#cfd9de'), '柔和蓝灰 #cfd9de');
   assert.ok(!/\.xwb-bartrack i\{[^}]*linear-gradient/.test(css), '默认柱体无渐变');
 });
 
 ok('预估柱金额蓝色且字号 13px、日期加粗深色', () => {
-  assert.ok(css.includes('.xwb-barcol.is-est .xwb-barval{color:#1d9bf0;font-size:14px}'));
+  assert.ok(css.includes('.xwb-barcol.is-est .xwb-barval{color:#1d9bf0;font-size:13px}'));
   assert.ok(css.includes('.xwb-barcol.is-est .xwb-bardate{color:#0f1419;font-weight:700}'));
 });
 
 ok('图例三色块：已发放蓝灰 / 已赚蓝 / 预估虚线框', () => {
-  assert.ok(css.includes('.xwb-barlegend i.paid{background:#c3d2de}'));
+  assert.ok(css.includes('.xwb-barlegend i.paid{background:#cfd9de}'));
   assert.ok(css.includes('.xwb-barlegend i.earned{background:#1d9bf0}'));
   assert.ok(css.includes('.xwb-barlegend i.est{box-sizing:border-box;background:rgba(29,155,240,.14);border:1.5px dashed #1d9bf0}'));
 });

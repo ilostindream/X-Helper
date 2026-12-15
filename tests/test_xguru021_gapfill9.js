@@ -38,7 +38,7 @@ ok(r.truncated === true && r.entry.text.length === 8000, 'lib truncated flag');
 // source-level guards
 const wb = fs.readFileSync(path.join(__dirname, '..', 'src', 'workbench.js'), 'utf8');
 ok(wb.includes('aiInFlight'), 'aiCast dedupe');
-ok(wb.includes("bmInsight[id] === 'loading') return"), 'insight loading guard');
+ok(wb.includes("bmInsight[id] === 'loading') {"), 'insight loading guard opens modal');
 ok(wb.includes('showUndo'), 'undo toast');
 ok(wb.includes('[role="button"][data-act]'), 'keyboard role button');
 ok(wb.includes('ArrowLeft'), 'tab arrows');

@@ -255,7 +255,11 @@
           const prev = (r && r.xam_earnings_content_v1) || {};
           const byId = new Map();
           for (const p of (Array.isArray(prev.posts) ? prev.posts : [])) if (p && p.id) byId.set(String(p.id), p);
-          for (const p of posts) if (p && p.id) byId.set(String(p.id), p);
+          for (const p of posts) if (p && p.id) {
+            const old = byId.get(String(p.id));
+            // 新响应正文为空时保留旧正文，不把已存文字冲掉
+            byId.set(String(p.id), old && !p.text && old.text ? Object.assign({}, p, { text: old.text }) : p);
+          }
           const cutoff = Date.now() - 120 * 86400000;
           const merged = [...byId.values()]
             .filter((p) => Number(p.createdAt) >= cutoff)

@@ -43,7 +43,7 @@ t('白底淡蓝描边气泡样式对齐参考图', () => {
   const css = read('src/workbench.css');
   assert.ok(css.includes('border:1.5px solid #bfe6ff'), '淡蓝描边');
   assert.ok(css.includes('background:#fff'), '白底');
-  assert.ok(css.includes('color:#374151'), '灰黑文字');
+  assert.ok(css.includes('color:var(--fg)'), '灰黑文字');
   assert.ok(css.includes('border-radius:16px'), '圆角');
   assert.ok(css.includes('white-space:normal'), '支持两行换行');
   assert.ok(css.includes('border-right:1.5px solid #bfe6ff'), '指向精灵的小尖角');

@@ -40,7 +40,7 @@ ok('工作台监听事件、初始化查询、点击熄灭', () => {
   assert.ok(js.includes("window.addEventListener('xam_review_pending'"));
   assert.ok(js.includes('setReplyDot(n > 0)'));
   assert.ok(js.includes('setReplyDot(RV0.pendingCount() > 0)'), '初始化查一次');
-  const clickAt = js.indexOf("$('xwbReply').addEventListener('click'");
+  const clickAt = js.indexOf("($('xwbReply') || { addEventListener() {} }).addEventListener('click'");
   const dotAt = js.indexOf('setReplyDot(false)', clickAt);
   assert.ok(clickAt > 0 && dotAt > clickAt && dotAt - clickAt < 100, '点击打开审查页后熄灭');
 });
