@@ -154,11 +154,11 @@ t('mergeAiConfig 只有显式带 Key 才覆盖，不清空已有凭证', () => {
 
 t('parseImport 兼容老备份与手机 _xam:1，严格拒绝非法文件', () => {
   const old = bk.parseImport(JSON.stringify({
-    _export: 'xam', data: { a: 1 }, settings: { showBadge: false },
+    _export: 'xam', data: { date: '2026-12-15', authors: { Alice: { name: 'Alice', post: ['1'] } }, self: '@Alice' }, settings: { showBadge: false },
     ai: { base: 'https://p.example' }, extra: { xam_ui_v1: { left: 1 } }
   }));
   assert.strictEqual(old.kind, 'xam');
-  assert.strictEqual(old.patch.xam_data_v1.a, 1);
+  assert.deepStrictEqual(old.patch.xam_data_v1.authors.alice.post, ['1']); assert.strictEqual(old.patch.xam_data_v1.self, 'alice');
   assert.strictEqual(old.extra.xam_ui_v1.left, 1);
   const mob = bk.parseImport(JSON.stringify({
     _xam: 1, base: 'https://my-proxy.example.com/', key: 'tok', model: 'm', notes: 'n',

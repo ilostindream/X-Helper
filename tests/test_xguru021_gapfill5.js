@@ -31,7 +31,7 @@ ok(C.netState({ onLine: true, connection: { effectiveType: '4g' } }) === 'online
 ok(C.netState({}) === 'online', 'unknown online');
 // 接线
 const wb = fs.readFileSync(__dirname + '/../src/workbench.js', 'utf8');
-ok(wb.includes('planAccountSwitch') && wb.includes('xam_acct_vault_v1'), 'swap wired');
+ok(wb.includes('xam_account_swap'), 'swap wired via SW transaction');
 ok(wb.includes('items.slice(0, 15)') && !wb.includes('hot-more'), 'hot cap 15 aligned');
 ok(wb.includes('xwb-offline') && wb.includes('netState(navigator)'), 'offline wired');
 ok((wb.match(/loading="lazy"/g) || []).length >= 8, 'img lazy');

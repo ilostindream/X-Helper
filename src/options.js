@@ -750,7 +750,7 @@
   }
   let metaMedia = {};
 
-  function updateMeta(patch, cb) {
+  function updateMeta(patch, cb, reviveNotes) {
     // v1.9.68 修订：改走后台 writeChain 串行写（xam_meta_replace）。
     // 旧实现在设置页本地 get→set 整包覆盖，与内容脚本 xam_meta_merge 并发时会吞掉
     // 同步页/其他标签页刚写入的 rel/heat/media。删除备注依赖「整包替换」语义，
@@ -762,7 +762,7 @@
       });
     };
     try {
-      chrome.runtime.sendMessage({ type: 'xam_meta_replace', meta: patch || {} }, () => {
+      chrome.runtime.sendMessage({ type: 'xam_meta_replace', meta: patch || {}, reviveNotes: reviveNotes || [] }, () => {
         void chrome.runtime.lastError;
         done();
       });
@@ -821,7 +821,7 @@
             clearTimeout(timer);
             const restore = Object.assign({}, metaNotes);
             restore[h] = removed;
-            updateMeta({ notes: restore }, () => { metaNotes = restore; renderNotes(); savedFlash(); });
+            updateMeta({ notes: restore }, () => { metaNotes = restore; renderNotes(); savedFlash(); }, [h]);
             bar.remove();
           });
           bar.appendChild(msg); bar.appendChild(undo);
@@ -856,7 +856,7 @@
       savedFlash();
       $('noteHandle').value = '';
       $('noteText').value = '';
-    });
+    }, [h]);
   });
 
   /* ---------- 媒体收集与下载 ---------- */
@@ -1046,11 +1046,164 @@
     });
     return payload;
   }
+  // 备份文件按不可信输入处理：已知结构逐字段归一，未知字段不进存储。
+  const plainObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const impHandle = (v) => {
+    const h = String(v == null ? '' : v).trim().replace(/^@+/, '').toLowerCase();
+    return /^[a-z0-9_]{1,15}$/.test(h) ? h : '';
+  };
+  const impStr = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
+  const impNum = (v) => typeof v === 'number' && Number.isFinite(v) ? v : null;
+  function normalizeImportNotes(raw) {
+    const out = new Map();
+    if (!plainObj(raw)) return {};
+    for (const k of Object.keys(raw).slice(-5000)) {
+      const h = impHandle(k); if (!h) continue;
+      const v = raw[k];
+      if (typeof v === 'string') { if (v.trim()) out.set(h, { t: v.trim().slice(0, 500), c: '#1d9bf0' }); continue; }
+      if (!plainObj(v)) continue;
+      const txt = String(v.t || v.text || v.note || '').trim().slice(0, 500);
+      if (txt) out.set(h, { t: txt, c: /^#[0-9a-fA-F]{6}$/.test(v.c || '') ? v.c : '#1d9bf0' });
+    }
+    return Object.fromEntries(out);
+  }
+  function normalizeImportRel(raw) {
+    const out = new Map();
+    if (!plainObj(raw)) return {};
+    for (const k of Object.keys(raw).slice(-50000)) {
+      const h = impHandle(k), v = raw[k];
+      if (!h || !plainObj(v)) continue;
+      const f = typeof v.f === 'boolean' ? v.f : null;
+      const fb = typeof v.fb === 'boolean' ? v.fb : null;
+      if (f === null && fb === null) continue;
+      const rec = { f: f, fb: fb };
+      if (v.__reset === 1) rec.__reset = 1;
+      out.set(h, rec);
+    }
+    return Object.fromEntries(out);
+  }
+  function normalizeImportData(raw) {
+    if (!plainObj(raw)) return null;
+    const authors = new Map();
+    if (plainObj(raw.authors)) {
+      for (const k of Object.keys(raw.authors).slice(-5000)) {
+        const h = impHandle(k), a = raw.authors[k];
+        if (!h || !plainObj(a)) continue;
+        const ids = (arr) => Array.isArray(arr)
+          ? Array.from(new Set(arr.filter((x) => typeof x === 'string' || typeof x === 'number').map(String))).slice(-2000) : [];
+        const rel = plainObj(a.rel) ? normalizeImportRel({ [h]: a.rel })[h] : null;
+        authors.set(h, {
+          name: impStr(a.name, 200) || h, avatar: impStr(a.avatar, 1000),
+          fc: impNum(a.fc) != null && a.fc >= -1 ? a.fc : -1,
+          rel: rel || null, post: ids(a.post), reply: ids(a.reply), rt: ids(a.rt)
+        });
+      }
+    }
+    let yesterday = null;
+    if (plainObj(raw.yesterday) && /^\d{4}-\d{2}-\d{2}$/.test(raw.yesterday.date || '') && plainObj(raw.yesterday.counts)) {
+      const counts = new Map();
+      for (const k of Object.keys(raw.yesterday.counts).slice(-5000)) {
+        const h = impHandle(k), n = impNum(raw.yesterday.counts[k]);
+        if (h && n != null && n >= 0) counts.set(h, n);
+      }
+      yesterday = { date: raw.yesterday.date, counts: Object.fromEntries(counts) };
+    }
+    return {
+      date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date || '') ? raw.date : '',
+      authors: Object.fromEntries(authors),
+      self: impHandle(raw.self) || null, yesterday: yesterday,
+      savedAt: impNum(raw.savedAt) || 0
+    };
+  }
+  // 与 workbench-core ACCOUNT_SCOPED_KEYS 同步：保险库只收账号域键，其余丢弃
+  const IMPORT_SCOPED_KEYS = [
+    'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
+    'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
+    'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
+    'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
+    'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
+    'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
+    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'
+  ];
+  function sanitizeImportValue(v, depth) {
+    if (depth > 8) return null;
+    if (typeof v === 'string') return v.slice(0, 20000);
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) return v.slice(-5000).map((x) => sanitizeImportValue(x, depth + 1));
+    if (plainObj(v)) {
+      const out = new Map();
+      for (const k of Object.keys(v).slice(-5000)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        out.set(k.slice(0, 200), sanitizeImportValue(v[k], depth + 1));
+      }
+      return Object.fromEntries(out);
+    }
+    return null;
+  }
+  function normalizeImportScoped(key, value, depth) {
+    if (key === 'xam_rel_v1') return normalizeImportRel(value);
+    if (key === 'xam_acct_vault_v1') return normalizeImportVault(value, (depth || 0) + 1);
+    if (key === 'xam_reply_review_v1' && plainObj(value)) {
+      const out = sanitizeImportValue(value, 0) || {};
+      ['handledIds', 'repliedIds', 'unknownIds'].forEach((k) => {
+        out[k] = Array.isArray(value[k]) ? Array.from(new Set(value[k].map(String))).slice(-400) : [];
+      });
+      return out;
+    }
+    return sanitizeImportValue(value, 0);
+  }
+  function normalizeImportVault(raw, depth) {
+    const out = new Map();
+    if (!plainObj(raw) || (depth || 0) > 2) return {};
+    // 保险库最多 5 个账号（与 planAccountSwitch 同口径），保留最近写入的 5 个
+    for (const k of Object.keys(raw).slice(-5)) {
+      const h = impHandle(k), acct = raw[k];
+      if (!h || !plainObj(acct)) continue;
+      const scoped = new Map();
+      for (const key of IMPORT_SCOPED_KEYS) {
+        if (acct[key] !== undefined) scoped.set(key, normalizeImportScoped(key, acct[key], depth || 0));
+      }
+      // 嵌套保险库递归归一后不保留：账号域外数据不进存储，也防无限嵌套
+      if (acct.xam_acct_vault_v1 !== undefined) normalizeImportVault(acct.xam_acct_vault_v1, (depth || 0) + 1);
+      out.set(h, Object.fromEntries(scoped));
+    }
+    return Object.fromEntries(out);
+  }
+  // AI 接口只认 https；http 仅限本机回环（本地模型调试）。带账号/查询串的地址一律拒绝，
+  // 免得确认框里看到的域名与实际请求目标对不上。
+  function normalizeAiBase(raw) {
+    const base = String(raw == null ? '' : raw).trim().replace(/\/+$/, '');
+    if (!base) return { base: '', host: '' };
+    let u;
+    try { u = new URL(base); } catch (e) { return null; }
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+    if (u.username || u.password || u.search || u.hash) return null;
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) return null;
+    return { base: base, host: u.host };
+  }
+  function normalizeImportAi(raw) {
+    if (!plainObj(raw)) return { ai: {}, aiHost: '' };
+    const nb = normalizeAiBase(raw.base);
+    if (!nb) throw new Error(t('AI 接口地址须为 https（本机调试可用 localhost），已拒绝导入'));
+    const ai = {};
+    if (nb.base) ai.base = nb.base;
+    if (typeof raw.model === 'string' && raw.model.trim()) ai.model = raw.model.trim().slice(0, 200);
+    if (typeof raw.notes === 'string' && raw.notes.trim()) ai.notes = raw.notes.slice(0, 2000);
+    if (typeof raw.key === 'string' && raw.key) ai.key = raw.key.slice(0, 500);
+    return { ai: ai, aiHost: nb.host };
+  }
   // 只有显式带 Key 的备份才覆盖已有 Key；旧格式与手机配置都不清空现有凭证
   function mergeAiConfig(cur, incoming) {
     const c = Object.assign({}, cur || {}), n = incoming || {};
-    ['base', 'model', 'notes'].forEach((k) => { if (n[k]) c[k] = n[k]; });
-    if (n.key) c.key = n.key;
+    const nb = n.base ? normalizeAiBase(n.base) : null;
+    if (nb && nb.base) c.base = nb.base;
+    if (typeof n.model === 'string' && n.model) c.model = n.model.slice(0, 200);
+    if (typeof n.notes === 'string' && n.notes) c.notes = n.notes.slice(0, 2000);
+    if (typeof n.key === 'string' && n.key) c.key = n.key.slice(0, 500);
     return c;
   }
   function parseImport(text) {
@@ -1059,32 +1212,40 @@
     if (!j || typeof j !== 'object') throw new Error(t('文件内容不是对象'));
     // 手机精简版 v1.1.0 的 _xam:1 配置文本：只迁接口/模型/备注，不覆盖桌面版内置风格
     if (j._xam === 1) {
-      const base = String(j.base || '').trim();
-      if (!/^https?:\/\//i.test(base)) throw new Error(t('配置文本里的接口地址不合法'));
+      const nb = normalizeAiBase(j.base);
+      if (!nb || !nb.base) throw new Error(t('配置文本里的接口地址不合法'));
       return {
-        kind: 'mobile', patch: {}, extra: {}, notes: null,
-        ai: { base: base.replace(/\/+$/, ''), key: String(j.key || ''), model: String(j.model || ''), notes: String(j.notes || '') },
+        kind: 'mobile', patch: {}, extra: {}, notes: null, aiHost: nb.host,
+        ai: { base: nb.base, key: String(j.key || '').slice(0, 500), model: String(j.model || '').slice(0, 200), notes: String(j.notes || '').slice(0, 2000) },
         message: t('已导入手机精简版配置（接口 / 模型 / 备注）；自定义风格不覆盖桌面版内置 8 种风格，刷新 x.com 生效')
       };
     }
     if (j._export !== 'xam') throw new Error(t('不是本扩展导出的文件'));
-    if (Number(j._ver) > 2) throw new Error(t('备份版本过新，请先升级扩展'));
+    if (j._ver !== undefined && (!Number.isFinite(Number(j._ver)) || Number(j._ver) > 2)) throw new Error(t('备份版本过新，请先升级扩展'));
     const patch = {};
-    if (j.data && typeof j.data === 'object') patch.xam_data_v1 = j.data;
-    if (j.settings && typeof j.settings === 'object') patch.xam_settings_v1 = j.settings;
+    if (plainObj(j.data)) patch.xam_data_v1 = normalizeImportData(j.data);
+    if (plainObj(j.settings)) patch.xam_settings_v1 = j.settings;
     const extra = {};
     const allowed = EXPORT_HISTORY_KEYS.concat(EXPORT_UI_KEYS);
-    if (j.extra && typeof j.extra === 'object') {
+    if (plainObj(j.extra)) {
       allowed.forEach((k) => {
         if (j.extra[k] === undefined) return;
-        try { if (JSON.stringify(j.extra[k]).length <= 2000000) extra[k] = j.extra[k]; } catch (e) {}
+        try {
+          if (JSON.stringify(j.extra[k]).length > 2000000) return;
+          if (k === 'xam_rel_v1') extra[k] = normalizeImportRel(j.extra[k]);
+          else if (k === 'xam_acct_vault_v1') extra[k] = normalizeImportVault(j.extra[k], 0);
+          else if (k === 'xam_active_account_v1') extra[k] = impHandle(j.extra[k]);
+          else if (k === 'xam_reply_review_v1') extra[k] = normalizeImportScoped(k, j.extra[k], 0);
+          else extra[k] = j.extra[k];
+        } catch (e) {}
       });
     }
+    const normAi = normalizeImportAi(j.ai);
     return {
       kind: 'xam', patch: patch,
       extra: extra,
-      notes: (j.notes && typeof j.notes === 'object') ? j.notes : null,
-      ai: (j.ai && typeof j.ai === 'object') ? j.ai : {},
+      notes: plainObj(j.notes) ? normalizeImportNotes(j.notes) : null,
+      ai: normAi.ai, aiHost: normAi.aiHost,
       message: t('导入完成，刷新 x.com 生效')
     };
   }
@@ -1099,14 +1260,16 @@
       if (parsed.extra[k] !== undefined) patch[k] = parsed.extra[k];
     });
     chrome.storage.local.get([AI_KEY, META_KEY], (cur) => {
+      if (chrome.runtime.lastError) { $('dataStats').textContent = t('导入失败：') + chrome.runtime.lastError.message; return; }
       const c = cur || {};
       patch[AI_KEY] = mergeAiConfig(c[AI_KEY], parsed.ai || {});
       if (parsed.notes) {
         patch[META_KEY] = Object.assign({}, c[META_KEY] || {}, {
-          notes: Object.fromEntries(Object.entries(Object.assign({}, (c[META_KEY] || {}).notes || {}, parsed.notes)).slice(-5000))
+          notes: Object.fromEntries(Object.entries(Object.assign({}, normalizeImportNotes((c[META_KEY] || {}).notes), parsed.notes)).slice(-5000))
         });
       }
       chrome.storage.local.set(patch, () => {
+        if (chrome.runtime.lastError) { $('dataStats').textContent = t('导入失败：') + chrome.runtime.lastError.message; return; }
         renderDataStats(); loadAi(); loadMetaUi(); SET.getSettings(fill);
         $('dataStats').textContent += ' · ' + parsed.message;
       });
@@ -1119,6 +1282,7 @@
     const incUi = $('expIncludeUi').checked;
     const keys = EXPORT_BASE_KEYS.concat(exportKeyList(incHistory, incUi));
     chrome.storage.local.get(keys, (res) => {
+      if (chrome.runtime.lastError) { $('dataStats').textContent = t('导入失败：') + chrome.runtime.lastError.message; return; }
       const payload = buildExportPayload(res || {}, {
         includeKey: $('expIncludeKey').checked,
         includeHistory: incHistory, includeUi: incUi
@@ -1137,11 +1301,24 @@
   $('impFile').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { $('dataStats').textContent = t('导入失败：') + t('文件过大'); e.target.value = ''; return; }
     const rd = new FileReader();
     rd.onload = () => {
-      try { applyImport(parseImport(rd.result)); }
+      try {
+        const parsed = parseImport(rd.result);
+        const where = parsed.aiHost
+          ? t('备份里的 AI 接口域名是 ') + parsed.aiHost + t('，导入后 AI 请求会发到这个域名。')
+          : t('备份里没有 AI 接口地址，现有接口设置保持不变。');
+        const keyNote = parsed.ai && parsed.ai.key ? t('备份还包含 AI Key，导入会覆盖现有 Key。') : '';
+        if (!confirm(t('确定导入这份备份吗？') + '\n' + where + keyNote)) {
+          $('dataStats').textContent = t('已取消导入');
+          return;
+        }
+        applyImport(parsed);
+      }
       catch (err) { $('dataStats').textContent = t('导入失败：') + (err && err.message ? err.message : t('文件解析失败')); }
     };
+    rd.onerror = () => { $('dataStats').textContent = t('导入失败：') + t('文件解析失败'); };
     rd.readAsText(f);
     e.target.value = '';
   });
@@ -1160,7 +1337,7 @@
   let bkHist = {};                       // url → rec
   let bkHistDirty = false;
 
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   function fmtTs(ts) {
     if (!ts) return '';
@@ -1214,7 +1391,7 @@
     const recs = Object.keys(bkHist).map((u) => bkHist[u]).filter((r) => r && r.u)
       .sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!recs.length) { $('bkHistStats').textContent = t('没有可导出的记录'); return; }
-    const csvCell = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+    const csvCell = (s) => { let v = String(s == null ? '' : s); if (/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const rows = [[t('用户'), t('推文ID'), t('类型'), t('保存路径'), t('媒体地址'), t('下载时间')]];
     recs.forEach((r) => rows.push([r.h, r.id, r.t, r.f, r.u, fmtTs(r.ts)]));
     const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
@@ -1524,7 +1701,7 @@
     let autoDeepOn = true, autoDeepTimer = 0, autoDeepKey = '', autoDeepBusy = false;
     const autoDeepDone = {};
 
-    const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+    const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
     const mut = (id) => $(id);
     // 关系纯逻辑真源 mutual-core.js（与注入层共用，不再自带复制）
     const MC = window.XAM.MutualCore;
@@ -1575,12 +1752,14 @@
           // 滚动补齐永远判定「不在粉丝页」，等于白开。每次探测都广播，成本只是几个消息往返。
           const cached = (xTabId != null && list.some((t) => t.id === xTabId)) ? xTabId : null;
           let left = list.length, found = cached, onList = null;
+          const wantAcct = String(((typeof ST !== 'undefined' && ST) && ST.me) || '').replace(/^@+/, '').toLowerCase();
+          let acctMatch = null;
           // 有多个 X 标签页时，优先挑正停在关注/粉丝页的那个——
           // 滚动补齐只在这两个页面能生效，挑错页面等于白跑一遍。
           const isListPath = (p) => /\/[^/]+\/(following|followers|verified_followers)\/?$/i.test(String(p || '')) ||
             /^\/(following|followers)\/?$/i.test(String(p || ''));
           const finish = () => {
-            const pick = onList != null ? onList : found;
+            const pick = acctMatch != null ? acctMatch : (wantAcct ? null : (onList != null ? onList : found));
             if (pick != null) xTabId = pick;
             cb(pick);
           };
@@ -1590,8 +1769,12 @@
               chrome.tabs.sendMessage(t.id, { type: 'xam_mutual_cmd', cmd: 'ping' }, (r) => {
                 void chrome.runtime.lastError;
                 if (r && r.ok === true) {
-                  if (isListPath(r.path)) { if (onList == null) onList = t.id; }
-                  else if (found == null) found = t.id;
+                  const h = String(r.handle || '').replace(/^@+/, '').toLowerCase();
+                  if (wantAcct && h === wantAcct && (acctMatch == null || isListPath(r.path))) acctMatch = t.id;
+                  else if (!wantAcct || !h) {
+                    if (isListPath(r.path)) { if (onList == null) onList = t.id; }
+                    else if (found == null) found = t.id;
+                  }
                 }
                 if (--left === 0) finish();
               });
@@ -1604,7 +1787,9 @@
       findXTab((id) => {
         if (!id) { if (cb) cb({ ok: false, error: t('没有找到已加载助手的 X 标签页，请打开 x.com 并刷新页面后重试') }); return; }
         try {
-          chrome.tabs.sendMessage(id, Object.assign({ type: 'xam_mutual_cmd' }, payload), (r) => {
+          const body = Object.assign({ type: 'xam_mutual_cmd' }, payload);
+          if (!body.account && ST && ST.me) body.account = ST.me;
+          chrome.tabs.sendMessage(id, body, (r) => {
             const err = chrome.runtime.lastError;
             void err;
             if (err) { // tab 已关闭/导航，缓存失效并如实报错
@@ -1861,8 +2046,8 @@
         (bio ? '<div class="mc-bio">' + esc(bio) + '</div>'
              : '<div class="mc-bio mc-dim">' + (typeof u.createdAt === 'number'
                  ? t('（无简介）') : t('（简介需重新检测后补齐）')) + '</div>') +
-        '<div class="mc-nums"><b>' + (u.followingCount != null ? u.followingCount : '—') +
-          t('</b> 正在关注　<b>') + (u.followers != null ? u.followers : '—') + t('</b> 关注者</div>') +
+        '<div class="mc-nums"><b>' + (u.followingCount != null && Number.isFinite(Number(u.followingCount)) ? Number(u.followingCount) : '—') +
+          t('</b> 正在关注　<b>') + (u.followers != null && Number.isFinite(Number(u.followers)) ? Number(u.followers) : '—') + t('</b> 关注者</div>') +
         (meta ? '<div class="mc-meta">' + esc(meta) + '</div>' : '') +
         '<button class="mc-go" data-goprofile="' + esc(u.handle || '') + t('">打开主页 ↗</button>');
       // 先量尺寸再定位：靠右/靠下放不下就翻到左侧/上方
@@ -2038,7 +2223,7 @@
             esc(u.id) + '" data-h="' + esc(u.handle || '') + '">' : '') +
           '<div class="who"><b data-card="' + esc(u.id) + '" data-h="' + esc(u.handle || '') +
           t('" title="点击打开 @') + esc(u.handle || u.id) + t(' 的主页">@') + esc(u.handle || u.id) + idBadge(u) + '</b><span>' + esc(u.name || '') +
-          (u.followers != null ? t(' · 粉丝 ') + u.followers : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
+          (u.followers != null && Number.isFinite(Number(u.followers)) ? t(' · 粉丝 ') + Number(u.followers) : '') + regText(u) + actText(u) + chatText(u) + '</span></div>' +
           tagFor(u, tab, r.cls) +
           (canBulk ? '<button data-ignore="' + esc(u.id) + '">' + t('忽略') + '</button>' : '') +
           '</div>';
@@ -2569,6 +2754,7 @@
     const MUT_KEY = 'xam_mutual_v1';
     let xTabId = null;
     let paired = false;
+    let pairing = false;
 
     function setMsg(t) {
       const m = $('brgMsg'); if (!m) return;
@@ -2667,6 +2853,15 @@
     }
 
     async function doPair() {
+      if (pairing) return;
+      pairing = true;
+      const pairBtn0 = $('brgPair'); if (pairBtn0) pairBtn0.disabled = true;
+      try { await doPairOnce(); } finally {
+        pairing = false;
+        const b = $('brgPair'); if (b) b.disabled = false;
+      }
+    }
+    async function doPairOnce() {
       const permOk = await new Promise((resolve) => requestBridgePerm(resolve));
       if (!permOk) return;
       if (!BC) { setMsg(t('联动模块未加载，请关闭设置页再重新打开后重试')); return; }
@@ -2675,13 +2870,16 @@
         setMsg(t('配对码格式不对：请回网站「设置 · 插件配对」复制完整的配对码（32 个字符）'));
         return;
       }
+      if (!confirm(t('确定配对吗？配对本身不会同步任何数据；之后只有你亲手点同步按钮，才会把对应数据发到网站。'))) {
+        setMsg(t('已取消配对'));
+        return;
+      }
       setMsg(t('正在配对…'));
       const r = await bg({ type: 'xam_bridge_pair', state: code });
       if (r && r.ok) {
         if ($('brgCode')) $('brgCode').value = '';
         await refreshState();
-        setMsg(t('配对成功，正在顺手同步一次账号快照…'));
-        doAnalytics(true);
+        setMsg(t('配对成功。尚未同步任何数据，需要时请手动点下方同步按钮。'));
       } else {
         setMsg(BC.pairErrorFor(r && r.status, r && r.error));
       }
@@ -3126,7 +3324,7 @@
         if($('earnSync'))$('earnSync').textContent=!m?t('尚未自动同步：打开 X 数据分析页即可自动读取，什么都不用填。')
           :m.error?t('自动同步未成功（')+m.error+t('），可打开数据分析/收益页重试，或手动填写兜底。')
           :t('已自动同步 · ')+new Date(m.updatedAt).toLocaleString()+(m.verifiedRatio!=null?t(' · 本期蓝V占比 ')+Math.round(m.verifiedRatio*100)+t('%'):'');
-        if($('earnTimeline')&&m&&m.payouts&&m.payouts.length)$('earnTimeline').innerHTML='<b>'+t('打款时间线')+'</b>'+m.payouts.slice(0,8).map(x=>'<div class="earn-row"><span>'+x.date+'</span><b>$'+Number(x.amount).toFixed(2)+'</b></div>').join('');
+        if($('earnTimeline')&&m&&m.payouts&&m.payouts.length)$('earnTimeline').innerHTML='<b>'+t('打款时间线')+'</b>'+m.payouts.slice(0,8).map(x=>'<div class="earn-row"><span>'+esc(String(x.date||''))+'</span><b>$'+Number(x.amount).toFixed(2)+'</b></div>').join('');
         // v1.9.155：高级估算——区间校准 + 滚动扣减达标天数，纯函数、带算式浮层与降级说明
         if($('earnAdv'))renderAdv(m);
         // v1.9.156：收益总览仪表盘（真实同步数据优先，不再是纯手填进度条）
@@ -3140,7 +3338,7 @@
   (function initReplyReview(){
     const R=window.XAM&&window.XAM.ReplyReviewCore; if(!R||!$('rvInput'))return;
     const KEY='xam_reply_review_v1';
-    const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+    const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
     let state={handledIds:[],blacklist:[],stats:{reply:0,ignore:0,skip:0,block:0}};
     let queue=[];
     const status=(msg)=>{if($('rvStatus'))$('rvStatus').textContent=msg||'';};
@@ -3159,7 +3357,7 @@
     function renderStats(){
       if(!$('rvStats')||!queue.length)return;
       const s=state.stats;
-      $('rvStats').innerHTML='<div class="rv-stat"><span>'+t('本轮已处理 ')+'<b>'+((s.reply||0)+(s.ignore||0)+(s.skip||0)+(s.block||0))+'</b></span>'+
+      $('rvStats').innerHTML='<div class="rv-stat"><span>'+t('本轮已处理 ')+'<b>'+((Number(s.reply)||0)+(Number(s.ignore)||0)+(Number(s.skip)||0)+(Number(s.block)||0))+'</b></span>'+
         '<span>'+t('复制回复 ')+'<b>'+(s.reply||0)+'</b></span><span>'+t('忽略 ')+'<b>'+(s.ignore||0)+'</b></span>'+
         '<span>'+t('跳过 ')+'<b>'+(s.skip||0)+'</b></span><span>'+t('不再回复 ')+'<b>'+(s.block||0)+'</b></span></div>';
     }

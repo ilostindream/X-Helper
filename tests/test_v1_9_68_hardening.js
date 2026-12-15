@@ -345,17 +345,17 @@ const J = (o) => JSON.stringify(o);
   console.log('\n[5] meta 写入串行化（行为级）');
   t('后台新增 xam_meta_replace 且排进同一条 writeChain', () => {
     assert.ok(background.includes("msg.type === 'xam_meta_replace'"));
-    assert.ok(background.includes('async function replaceMetaInStorage(patch)'));
+    assert.ok(background.includes('async function replaceMetaInStorage(patch, reviveNotes)'));
     const seg = background.slice(background.indexOf("if (msg.type === 'xam_meta_replace'"));
     // v1.9.110：写入统一走 chainWrite（内部仍是同一条 writeChain 串行链），断言随之更新
-    assert.ok(seg.slice(0, 400).includes("chainWrite(() => replaceMetaInStorage(msg.meta), 'xam_meta_replace')"), '替换通道未排队');
+    assert.ok(seg.slice(0, 400).includes("chainWrite(() => replaceMetaInStorage(msg.meta, msg.reviveNotes), 'xam_meta_replace')"), '替换通道未排队');
   });
 
   await at('replaceMetaInStorage：按字段整包替换（删除生效）且不丢其他字段', async () => {
     const REPL_SEG = slice(background, 'async function replaceMetaInStorage', 'chrome.runtime.onMessage.addListener');
     let store = { notes: { a: 1, b: 2 }, rel: { x: { f: true } }, heat: { h: 1 } };
     const ctx = {
-      console, Object, Promise, META_KEY: 'xam_meta_v1', REL_KEY: 'xam_rel_v1', capRelMap: (r) => r, mergeRelMap: (a, b) => Object.assign({}, a, b),
+      console, Object, Promise, META_KEY: 'xam_meta_v1', REL_KEY: 'xam_rel_v1', capRelMap: (r) => r, capKeyOrder: (o) => o, NOTES_CAP: 5000, mergeRelMap: (a, b) => Object.assign({}, a, b),
       chrome: { storage: { local: {
         get: async () => ({ xam_meta_v1: store }),
         set: async (o) => { if (o.xam_meta_v1) store = o.xam_meta_v1; if (o.xam_rel_v1) store.rel = o.xam_rel_v1; },
@@ -371,7 +371,7 @@ const J = (o) => JSON.stringify(o);
   });
 
   t('设置页 updateMeta 改发后台消息，主路径不再本地整包覆盖', () => {
-    const seg = slice(options, '  function updateMeta(patch, cb)', '  function renderNotes()');
+    const seg = slice(options, '  function updateMeta(patch, cb, reviveNotes)', '  function renderNotes()');
     assert.ok(seg.includes("type: 'xam_meta_replace'"));
     assert.ok(seg.includes('chrome.runtime.sendMessage'), '未走后台消息');
     assert.ok(seg.indexOf('chrome.runtime.sendMessage') < seg.indexOf('catch (e)'), '兜底不应在主路径之前');
@@ -379,7 +379,7 @@ const J = (o) => JSON.stringify(o);
   });
 
   await at('updateMeta 行为：发出替换消息并回填最新 meta', async () => {
-    const UPD_SEG = slice(options, '  function updateMeta(patch, cb)', '  function renderNotes()');
+    const UPD_SEG = slice(options, '  function updateMeta(patch, cb, reviveNotes)', '  function renderNotes()');
     let sent = null, got = null, localSet = 0;
     const ctx = {
       console, Object, META_KEY: 'xam_meta_v1',

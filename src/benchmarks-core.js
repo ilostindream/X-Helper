@@ -70,7 +70,7 @@
   }
 
   function emptyState() {
-    return { list: [], candidates: [], dismissed: [], updatedAt: 0, lastAutoSyncAt: 0 };
+    return { list: [], candidates: [], dismissed: [], tombstones: {}, updatedAt: 0, lastAutoSyncAt: 0 };
   }
 
   function ensureState(st) {
@@ -78,6 +78,13 @@
     if (!Array.isArray(s.list)) s.list = [];
     if (!Array.isArray(s.candidates)) s.candidates = [];
     if (!Array.isArray(s.dismissed)) s.dismissed = [];
+    // 删除墓碑：handle -> 删除时刻。旧页签整表回写/并集恢复不得复活已删对标；
+    // 显式重新加入（addBenchmark）才清墓碑。
+    if (!s.tombstones || typeof s.tombstones !== 'object' || Array.isArray(s.tombstones)) s.tombstones = {};
+    const tomb = {};
+    for (const k of Object.keys(s.tombstones)) { const h = normalizeHandle(k).toLowerCase(); const at = Number(s.tombstones[k]); if (h && Number.isFinite(at) && at > 0) tomb[h] = Math.max(tomb[h] || 0, at); }
+    s.tombstones = Object.fromEntries(Object.entries(tomb).sort((a, b) => a[1] - b[1]).slice(-MAX_DISMISSED));
+    s.list = s.list.filter((b) => { const h = String(b && b.handle || '').toLowerCase(); const at = s.tombstones[h]; return !at || (Number(b && b.addedAt) || 0) > at; });
     const seen=new Set(); s.list=s.list.filter((b)=>{const h=String(b&&b.handle||'').toLowerCase();if(!h||seen.has(h))return false;seen.add(h);return true;}).slice(0,MAX_BENCHMARKS);
     const ds=new Set(); s.dismissed=s.dismissed.map((d)=>typeof d==='string'?d.replace(/^@/,'').toLowerCase():'').filter((d)=>d&&!ds.has(d)&&ds.add(d)).slice(-MAX_DISMISSED);
     const fin=(v)=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
@@ -104,6 +111,7 @@
     const preset = PRESET_CREATORS.find((p) => p.handle.toLowerCase() === low);
     b.candidates = b.candidates.filter((c) => String(c && c.handle || '').toLowerCase() !== low);
     b.dismissed = b.dismissed.filter((d) => String(d || '').toLowerCase() !== low);
+    if (b.tombstones) delete b.tombstones[low];
 
     const existing = findBenchmark(b, h);
     if (existing) {
@@ -154,6 +162,7 @@
     const h = normalizeHandle(handle).toLowerCase();
     const before = b.list.length;
     b.list = b.list.filter((x) => String(x && x.handle || '').toLowerCase() !== h);
+    if (h) { b.tombstones = b.tombstones || {}; b.tombstones[h] = Date.now(); }
     b.updatedAt = Date.now();
     return before !== b.list.length;
   }

@@ -105,6 +105,11 @@
           const cur = (r && r[KEY]) || {};
           const prev = (r && r[META]) || {};
           const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
+          // 账号切换：响应 handle 与存量不一致时清掉旧账号的收益桶，防串号混入今日实时
+          if (meta && meta.handle && prev.handle && String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase()) {
+            m.daily = {}; m.recent = {}; m.recentHourly = {}; m.backfillHourly = []; m.todayTrace = {};
+          }
+          if (meta && meta.handle) m.handle = meta.handle;
           // Verified 是“已经确认过”的权威状态：刷新页面时 X 自己重新发的 overview
           // 经常在筛选按钮渲染前到达，verifiedFilterOn() 只能给出 null/false。
           // 这种未确认状态绝不能把已确认的 true 洗掉，否则工作台预估柱和已赚图例
@@ -230,10 +235,10 @@
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
       store(patch, { error: null, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
         backfillHourly: o.backfillHourly || [],
-        verifiedRatio: s.verifiedRatio, source: 'overview',
+        verifiedRatio: s.verifiedRatio, source: 'overview', handle: o.handle || null,
         // null = 页面状态未识别；false = 明确未勾选 Verified。两者都不能当认证曝光。
         verifiedOnly: typeof verifiedOnly === 'boolean' ? verifiedOnly : null });
-      maybeBackfill();
+      // 扩窗只走常规同步（requestSync 按 daily<60 决定 expand90），不再独立补齐重放
     } else if (kind === 'rewards') {
       const r = SC.parseRewards(json);
       if (!r) { store({}, { error: 'rewards-shape' }); return; }
@@ -392,6 +397,13 @@
     window.XAM.earningsSync = window.XAM.earningsSync || {};
     window.XAM.earningsSync.auto = autoSyncOnce;
   } catch (e) {}
+  // 一次性清存量逐小时桶：旧模板/旧合并保留的头部桶会让今日实时长期偏高，
+  // 清掉后由常规同步按现行模板重新采。模板保留，避免同步链断掉。
+  try { chrome.storage.local.get([META, 'xam_earn_purge_v2'], (r) => {
+    if (r && r['xam_earn_purge_v2']) return;
+    const m = Object.assign({}, (r && r[META]) || {}, { recent: {}, recentHourly: {}, backfillHourly: [], todayTrace: {} });
+    chrome.storage.local.set({ [META]: m, xam_earn_purge_v2: Date.now() });
+  }); } catch (e) {}
   startAutoSync();
 
   // v1.9.157：X 页面不再挂载任何收益浮层；数据只写本地，展示交给设置页总览。

@@ -400,6 +400,8 @@
       ? t('；注意：') + folUnknownN + '/' + fol.length +
         t(' 个账号读不到回关状态（接口未返回），未回关/曾互关分类可能不准，建议稍后重试')
       : '';
+    const saved = await saveState();
+    if (!saved || !saved.ok) { setStatus(t('检测完成但保存失败，请检查浏览器存储后重试')); return; }
     const base = (d.onlyFollowers
         ? t('已补读粉丝列表：粉丝 ') + fanUse.length
         : t('检测完成：关注 ') + folUse.length + t(' · 粉丝 ') + fanUse.length) +
@@ -514,9 +516,12 @@
     if (!ST) await loadState();
     const list = shuffleIds((ids || []).filter((id) => ST.following[id] || ST.followers[id]));
     if (!list.length) { setStatus(t('请先勾选要取关的账号')); return; }
+    let claimRid = '';
+    if (window.XAM && window.XAM.claim) { const cok = await new Promise((r) => window.XAM.claim('bulk-unfollow', 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!cok) { setStatus(t('另一页签正在批量取关，请稍候再试')); return; } }
     bulking = true; bulkStop = false;
     let ok = 0, fail = 0, streak = 0;
     for (let i = 0; i < list.length; i++) {
+      try { if (!chrome.runtime.id) { setStatus(t('扩展已更新，请刷新页面后继续')); break; } } catch (e) { break; } // 孤儿脚本停写
       if (bulkStop) break;
       setStatus(t('取关中 ') + (i + 1) + '/' + list.length + t('（成功 ') + ok + t('，失败 ') + fail + '）');
       const r = await unfollowOne(list[i]);
@@ -534,6 +539,7 @@
       }
     }
     bulking = false; bulkStop = false;
+    if (claimRid && window.XAM && window.XAM.releaseClaim) window.XAM.releaseClaim('bulk-unfollow', claimRid);
     setStatus(t('取关结束：成功 ') + ok + t('，失败 ') + fail + t('（设置页点「刷新」更新名单）'));
   }
   // v1.9.104：停止必须幂等。页面重载 / 扩展更新 / 浏览器退出后，bulking 这个内存变量
@@ -600,11 +606,22 @@
     window.XAM.settings.onSettings((s) => applySettings(s));
   }
 
+  const normAcct = (v) => String(v || '').trim().replace(/^@+/, '').toLowerCase();
+  function accountOk(msg, reply) {
+    const expected = normAcct(msg && msg.account);
+    if (!expected) return true;
+    if (normAcct(selfHandle()) === expected) return true;
+    const error = t('当前 X 标签页账号与检测结果不一致，已拒绝执行。请切回 @') + expected + t(' 后重试。');
+    setStatus(error);
+    if (reply) reply({ ok: false, error: error, accountMismatch: true });
+    return false;
+  }
   // 设置页 → 本页：后台指令（页面不弹窗、不渲染，只发请求/写存储）
   try {
     chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (!msg || msg.type !== 'xam_mutual_cmd') return;
       const cmd = msg.cmd;
+      if (['scan', 'deepPage', 'bulk', 'unfollow', 'ignore', 'star'].indexOf(cmd) >= 0 && !accountOk(msg, reply)) return true;
       if (cmd === 'scan') startScan(msg.verify);
       // v1.9.83：只补查设置页当前这一页（不等整轮检测，按需看「最后更新」）
       else if (cmd === 'deepPage') {
@@ -629,7 +646,7 @@
       else if (cmd === 'star') toggleStar(msg.id);
       else if (cmd === 'state') loadState().then((st) => { if (reply) reply({ ok: true, data: st }); return undefined; });
       else if (cmd === 'ping') {
-        if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, path: String(location.pathname || '') });
+        if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, path: String(location.pathname || ''), handle: normAcct(selfHandle()) });
       }
       // v1.9.75：设置页用它校正僵尸状态——以页面里真实运行态为准，而不是只信 storage
       else if (cmd === 'stat') { if (reply) reply({ ok: true, enabled: enabled, scanning: scanning, progress: lastProgress }); }

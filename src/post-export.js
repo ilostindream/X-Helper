@@ -18,7 +18,7 @@
   function esc(s) { // 统一口径 text-core（五字符全转）
     const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
     if (T) return T.esc(s);
-    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -189,7 +189,9 @@
   /* ---------- CSV ---------- */
 
   function csvCell(s) {
-    const v = String(s == null ? '' : s);
+    let v = String(s == null ? '' : s);
+    // 公式注入防护：推文/昵称以 = + - @ 开头时表格软件可能当公式执行，前缀单引号中和（纯数字除外）
+    if (/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v;
     return '"' + v.replace(/"/g, '""') + '"';
   }
 

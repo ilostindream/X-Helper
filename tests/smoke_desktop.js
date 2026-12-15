@@ -122,6 +122,7 @@ function buildCtx(html, opts) {
   const permRequests = [];
   const blobs = [];
   const sent = [];
+  const confirms = [];
   // 真实 chrome.storage.local.get 是异步回调：若做成同步，会在 let 声明前触发 TDZ。
   // 这里把回调排队，脚本顶层执行完后由 flush() 统一放行。
   const pending = [];
@@ -182,13 +183,14 @@ function buildCtx(html, opts) {
     MutationObserver: class { observe() {} disconnect() {} },
     setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {},
     innerWidth: 1280, innerHeight: 800,
+    confirm: (msg) => { confirms.push(String(msg)); return true; },
     addEventListener() {}, removeEventListener() {}
   };
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
-  return { ctx, document, chrome, store, writes, permRequests, blobs, sent, stub, fire, tabs, flush };
+  return { ctx, document, chrome, store, writes, permRequests, blobs, sent, confirms, stub, fire, tabs, flush };
 }
 
 /* ---------------- 弹窗链 ---------------- */
@@ -297,6 +299,7 @@ step('导入旧格式备份：不覆盖已有 Key，且写回 extra 键', () => 
   assert.strictEqual(last.xam_ai_cfg_v1.base, 'https://api.openai.com/v1');
   assert.strictEqual(last.xam_ui_v1.left, 10, 'extra 未写回');
   assert.strictEqual(last.xam_fl_hist.alice.length, 2);
+  assert.ok(o.confirms.some((m) => m.includes('api.openai.com')), '导入确认须明示 AI 域名');
 });
 
 step('导入手机精简版 _xam:1 配置文本，不覆盖桌面版内置风格', () => {
@@ -309,6 +312,7 @@ step('导入手机精简版 _xam:1 配置文本，不覆盖桌面版内置风格
   assert.strictEqual(last.xam_ai_cfg_v1.base, 'https://my-proxy.example.com');
   assert.strictEqual(last.xam_ai_cfg_v1.key, 'sk-existing');
   assert.ok(!('styles' in last.xam_ai_cfg_v1), '不得把移动端风格塞进 AI 配置');
+  assert.ok(o.confirms.some((m) => m.includes('my-proxy.example.com')), '手机配置导入确认须明示 AI 域名');
 });
 
 step('非法导入文件给出可读错误且不抛异常', () => {

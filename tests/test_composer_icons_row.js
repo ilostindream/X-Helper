@@ -68,11 +68,16 @@ ok('decorateToolbars 每轮都收口（存量竖排按钮也会被收集）', ()
   assert.ok((seg.match(/ensureComposerActions\(bar\)/g) || []).length >= 2, 'both paths collect');
 });
 
-ok('注入位置：四按钮在权限行右端一排，找不到退工具栏，窄宽只显图标', () => {
+ok('注入位置：四按钮在权限行右端一排，找不到退工具栏，始终图标+文字', () => {
   assert.ok(content.includes('function permissionSlotOf(bar, box)'), 'permission slot finder');
   assert.ok(content.includes("margin-left:auto;white-space:nowrap"), 'row right end of permission row');
   assert.ok(content.includes('const target = slot || bar'), 'fallback to toolbar container');
   assert.ok(content.includes('box.clientWidth < 560'), 'narrow compact threshold');
+  // 用户明确要求图标加文字、不是光图标：窄宽只压缩间距字号，绝不隐藏文案 span
+  const seg = content.slice(content.indexOf('四按钮始终图标+文字'), content.indexOf('const have = Array.from(row.children)'));
+  assert.ok(seg.includes("sp.style.display = ''"), 'label always visible');
+  assert.ok(!seg.includes("display = narrow ? 'none'"), 'never icon-only');
+  assert.ok(seg.includes("b.style.fontSize = narrow ? '12px' : '13px'"), 'narrow compresses font instead');
 });
 
 ok('注入位置核原版：头部单按钮模式切换+悬停引用菜单', () => {

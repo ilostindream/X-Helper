@@ -38,7 +38,7 @@ t('资源引用与 web_accessible_resources 同步到 SVG', () => {
 t('工作台 ✦ 打开时保留骑扫把飞行特效', () => {
   const front = read('src/ai-sprite-front.js');
   const workbench = read('src/workbench.js');
-  assert.ok(front.includes('function openFromWorkbench(text, sourceEl)'));
+  assert.ok(front.includes('function openFromWorkbench(text, sourceEl, opts)'));
   assert.ok(front.includes('openPanel(src)') || front.includes('openPanel(sourceEl'));
   assert.ok(front.includes('function flyBetween(from, to, done)'));
   assert.ok(front.includes('workbenchSource'));

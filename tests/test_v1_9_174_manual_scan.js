@@ -21,12 +21,12 @@ const i18n = read('src/i18n-core.js');
 
 ok('scan 支持 force 参数，手动绕过频控', () => {
   // v1.9.199 起新增第二参数 externalComments（页面内抓取的候选），force 语义不变
-  assert.ok(js.includes('async function scan(force, externalComments)'));
+  assert.ok(js.includes('async function scan(force, externalComments, opts)'));
   assert.ok(js.includes('if (!force && !canPeek(Date.now())) return;'));
 });
 
 ok('无候选时手动巡检给出提示，自动巡检静默', () => {
-  assert.ok(js.includes("if (force) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));"));
+  assert.ok(js.includes("else if (force && !auto) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));"));
 });
 
 ok('手动巡检不占用自动配额（不写 lastPeekAt/peekCount）', () => {

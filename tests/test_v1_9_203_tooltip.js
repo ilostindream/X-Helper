@@ -13,13 +13,14 @@ const pass = [];
 function t(name, fn) { try { fn(); pass.push(name); console.log('  ✓ ' + name); } catch (e) { console.log('  ✗ ' + name + ' — ' + e.message); process.exitCode = 1; } }
 console.log('=== v1.9.203 tooltip 分工与 N 天颜色 ===');
 
-// 提取 cycleHtml 区块（距下次发放那行）
-const cycAt = wb.indexOf("'<div class=\"xwb-cycle\"");
-const cycSeg = wb.slice(cycAt, cycAt + 700);
+// 距下次收益发放已整合进本期曝光头部日历贴纸，悬浮卡为倒计时明细
+const cycAt = wb.indexOf('const payoutCountdownHtml');
+const cycSeg = wb.slice(cycAt, cycAt + 1600);
 
-t('距下次发放 ⓘ 用 renderEstBasis（估算依据），不再用三步算式', () => {
-  assert.ok(cycSeg.includes('renderEstBasis()'), '距下次发放用简表');
-  assert.ok(!cycSeg.includes('renderEstInfo()'), '距下次发放不再指向三步算式');
+t('距下次发放日历贴纸悬浮卡为倒计时明细，无独立进度段', () => {
+  assert.ok(cycSeg.includes('xwb-paycal') && cycSeg.includes('payout-count'), '贴纸+悬浮卡');
+  assert.ok(cycSeg.includes('下次发放日 − 今天'), '公式行');
+  assert.ok(!wb.includes('const cycleHtml') && !wb.includes('xwb-segs'), '无独立进度段');
 });
 
 t('图例「整期预估 ⓘ」仍用 renderEstInfo 三步算式（未改）', () => {

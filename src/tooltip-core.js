@@ -59,6 +59,22 @@
 #xam-tt .xam-tt-bar { height:5px; border-radius:999px; background:rgba(15,20,25,.07); overflow:hidden; }
 #xam-tt[data-theme="dark"] .xam-tt-bar { background:rgba(255,255,255,.1); }
 #xam-tt .xam-tt-bar i { display:block; height:100%; border-radius:999px; background:#1d9bf0; }
+#xam-tt .xam-tt-bar i.xam-tt-bar-hot { background:linear-gradient(90deg,#f59e0b,#f97316); }
+#xam-tt .xam-tt-score-tag { margin-top:6px; font-size:11.5px; font-weight:700; color:#ea580c; }
+#xam-tt[data-theme="dark"] .xam-tt-score-tag { color:#fb923c; }
+#xam-tt .xam-tt-formula { padding:7px 9px; border-radius:9px; background:#e8f5fe; color:#0f4c81; font-weight:700; font-size:12.5px; text-align:center; font-variant-numeric:tabular-nums; margin-bottom:5px; }
+#xam-tt[data-theme="dark"] .xam-tt-formula { background:#0d2f4a; color:#7dd3fc; }
+#xam-tt .xam-tt-source { font-size:10.5px; color:#8b98a5; text-align:center; margin-bottom:9px; }
+#xam-tt .xam-tt-eng { padding:8px 9px; border-radius:10px; background:#f7f9f9; border:1px solid #eff3f4; margin-bottom:9px; font-size:11.5px; color:#536471; line-height:1.55; }
+#xam-tt[data-theme="dark"] .xam-tt-eng { background:#202327; border-color:#2f3336; color:#8b98a5; }
+#xam-tt .xam-tt-eng-top { display:flex; justify-content:space-between; align-items:center; }
+#xam-tt .xam-tt-eng-top span { font-weight:600; }
+#xam-tt .xam-tt-eng-top b { color:#0f1419; font-size:12.5px; font-variant-numeric:tabular-nums; }
+#xam-tt[data-theme="dark"] .xam-tt-eng-top b { color:#e7e9ea; }
+#xam-tt .xam-tt-mark .xam-sprite-ic { width:30px; height:28px; }
+#xam-tt .xam-tt-actrow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; }
+#xam-tt .xam-tt-actrow .xam-tt-action { width:auto; margin-top:0; padding:7px 16px; flex:none; }
+#xam-tt .xam-tt-ago { font-size:11px; color:#8b98a5; white-space:nowrap; }
 #xam-tt .xam-tt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:9px; }
 #xam-tt .xam-tt-cell { padding:5px 6px; border-radius:8px; background:#f7f9f9; border:1px solid #eff3f4; display:flex; flex-direction:column; gap:1px; min-width:0; }
 #xam-tt[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
@@ -83,7 +99,7 @@
 #xam-tt .up { color:rgb(0,160,108); }
 #xam-tt .down { color:rgb(226,22,116); }
 `;
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   let el = null, anchor = null;
   function ensureStyle() {
@@ -144,20 +160,27 @@
       (av ? 'background-image:url(&quot;' + esc(av) + '&quot;);background-size:cover;background-position:center;' : '');
     // v1.9.184：流速卡要显示档位图标（🌱/🚀/🔥）。markIcon 由调用方显式传入，
     // 只在给了图标时渲染；未传时维持旧行为（有 markColor 则空、否则轮廓图标）。
-    const markInner = c.markIcon
-      ? '<span class="xam-tt-markicon">' + esc(c.markIcon) + '</span>'
-      : (c.markColor ? '' : MARK_ICON);
+    // markSvg 只收调用方自绘的内联 SVG（精灵图标），不收页面/用户字符串
+    const markInner = c.markSvg
+      ? c.markSvg
+      : c.markIcon
+        ? '<span class="xam-tt-markicon">' + esc(c.markIcon) + '</span>'
+        : (c.markColor ? '' : MARK_ICON);
     let h = '<div class="xam-tt-head"><span class="xam-tt-mark"' +
       (bg ? ' style="' + bg + '"' : '') + '>' + markInner + '</span>' +
       '<div class="xam-tt-main"><div class="xam-tt-vel-row"><b class="xam-tt-vel">' +
       esc(c.headline || c.title || '') + '</b>' +
       (c.pill ? '<span class="xam-tt-pill">' + esc(c.pill) + '</span>' : '') + '</div>' +
       (c.mood ? '<div class="xam-tt-mood">' + esc(c.mood) + '</div>' : '') + '</div></div>';
+    if (c.formula) h += '<div class="xam-tt-formula">' + esc(c.formula) + '</div>';
+    if (c.source) h += '<div class="xam-tt-source">' + esc(c.source) + '</div>';
     if (c.score) {
       const sc = c.score;
       const pct = Math.max(0, Math.min(100, Number(sc.pct) || 0));
       h += '<div class="xam-tt-score"><div class="xam-tt-score-top"><span>' + esc(sc.label || '') +
-        '</span><b>' + esc(sc.value || '') + '</b></div><div class="xam-tt-bar"><i style="width:' + pct + '%"></i></div></div>';
+        '</span><b>' + esc(sc.value || '') + '</b></div><div class="xam-tt-bar"><i' +
+        (sc.tone === 'hot' ? ' class="xam-tt-bar-hot"' : '') + ' style="width:' + pct + '%"></i></div>' +
+        (sc.tag ? '<div class="xam-tt-score-tag">' + esc(sc.tag) + '</div>' : '') + '</div>';
     }
     const cells = [], extra = [];
     for (const r of c.rows || []) (isCell(r) ? cells : extra).push(r);
@@ -169,8 +192,21 @@
       h += '<div class="xam-tt-extra">' + extra.map((r) =>
         '<div class="xam-tt-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>';
     }
+    if (c.eng) {
+      const e = c.eng;
+      h += '<div class="xam-tt-eng"><div class="xam-tt-eng-top"><span>' + esc(e.label || '') +
+        '</span><b>' + esc(e.value || '') + '</b></div>' +
+        (e.lines || []).map((ln) => '<div>' + esc(ln) + '</div>').join('') + '</div>';
+    }
     if (c.note) h += '<div class="xam-tt-foot">' + esc(c.note) + '</div>';
-    if (c.action && c.action.label) h += '<button type="button" class="xam-tt-action">' + esc(c.action.label) + '</button>';
+    if (c.action && c.action.label) {
+      const btn = '<button type="button" class="xam-tt-action">' + esc(c.action.label) + '</button>';
+      h += c.footLeft
+        ? '<div class="xam-tt-actrow"><span class="xam-tt-ago">' + esc(c.footLeft) + '</span>' + btn + '</div>'
+        : btn;
+    } else if (c.footLeft) {
+      h += '<div class="xam-tt-actrow"><span class="xam-tt-ago">' + esc(c.footLeft) + '</span></div>';
+    }
     return h;
   }
 

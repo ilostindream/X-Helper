@@ -73,7 +73,7 @@ assert.deepStrictEqual(cmpPending.dayRank, []);
 assert.strictEqual(cmpPending.prevRank.length, 1, '前日真实排行仍可看');
 assert.ok(wb.includes('C.dualDayCompare(day, prevDay') && wb.includes("t('双日对比')")
   && wb.includes("t('前日发帖曝光排行')"), '双日悬停接线');
-assert.ok(wb.includes('renderShareDayTip(s, verifiedOk, i > 0 ? series[i - 1] : null)'), '悬停传前一日');
+assert.ok(wb.includes('renderShareDayTip(s, verifiedOk, i > 0 ? series[i - 1] : null, prevVals[i])'), '悬停传前一日');
 
 // 4) 选题完整帖子卡：全字段存取、https 媒体、指标不编造
 let r = C.libraryAdd(null, 'topic', {

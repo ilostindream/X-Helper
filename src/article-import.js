@@ -22,7 +22,7 @@
   function esc(s) { // 统一口径 text-core（五字符全转）
     const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
     if (T) return T.esc(s);
-    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function inline(s) {
     s = esc(s);
@@ -871,10 +871,13 @@
     fileInput.addEventListener('change', async () => {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
-      log(t('读取文件 ') + f.name + ' …');
-      const md = await f.text();
-      await importMarkdown(md, log);
-      fileInput.value = '';
+      try {
+        if (f.size > 5 * 1024 * 1024) { log(t('文件过大')); return; }
+        log(t('读取文件 ') + f.name + ' …');
+        const md = await f.text();
+        await importMarkdown(md, log);
+      } catch (e) { log(t('文件过大')); }
+      finally { fileInput.value = ''; }
     });
     uiOn = true;
   }

@@ -2369,7 +2369,12 @@
     if (!hotNonce || d.nonce !== hotNonce) return;
     if (d.type === 'restore') {
       // 从存储恢复的脱敏模板（无 headers），重放时补内存认证头
-      if (d.tpl && d.tpl.url && !hotTpl) hotTpl = { url: d.tpl.url, init: d.tpl.init || { method: 'GET' }, op: d.op || 'HomeTimeline' };
+      if (d.tpl && d.tpl.url && !hotTpl) { try { const u = new URL(d.tpl.url, location.origin);
+        if (u.protocol === 'https:' && !u.username && !u.password && ['x.com','api.x.com'].includes(u.hostname.replace(/\.$/, '')) &&
+          /\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/i.test(u.pathname) &&
+          /^(GET|POST)$/i.test((d.tpl.init && d.tpl.init.method) || 'GET'))
+          hotTpl = { url: String(d.tpl.url), init: { method: (d.tpl.init && d.tpl.init.method) || 'GET', ...(d.tpl.init && typeof d.tpl.init.body === 'string' ? { body: d.tpl.init.body } : {}) }, op: d.op || 'HomeTimeline' };
+        } catch (e) {} }
       return;
     }
     if (d.type !== 'sync') return;

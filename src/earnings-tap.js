@@ -59,7 +59,7 @@
     return refreshVariablesObj('accountOverviewDailyQuery', vars, Date.now(), { minSpanDays: 90 });
   }
 
-  /* v1.9.203：逐行照搬参考 XGuru ext/src/core/parse.js:861 refreshVariablesObj。
+  /* v1.9.203：自写实现 refreshVariablesObj（口径对齐分析页接口）。
    * 参考 DAY=86400000，current_to/current_from 一律按毫秒处理，不做任何单位换算。
    * 旧实现把 current_to 只推进到「今天 0 点」并强制 90 天、且不动 prev/backfill——
    * 今天的小时级回填数据 timestamp 都大于今天 0 点，被查询窗口排除，总曝光定格。
@@ -129,7 +129,7 @@
     }
     return changed;
   }
-  // 照搬参考 parse.js:930 refreshTemplateUrl：只改 variables，其他字段不动
+  // 自写 refreshTemplateUrl：只改 variables，其他字段不动
   function refreshTemplateUrl(op, rawUrl, now, opts) {
     if (!rawUrl || (op !== 'accountOverviewDailyQuery' && op !== 'contentPageQuery')) return rawUrl;
     const isAbs = /^https?:\/\//i.test(rawUrl);
@@ -143,7 +143,7 @@
     u.searchParams.set('variables', JSON.stringify(vars));
     return isAbs ? u.toString() : u.pathname + u.search + u.hash;
   }
-  // 照搬参考 parse.js:953 refreshTemplate：URL 与 POST body 的 variables 同步刷新
+  // 自写 refreshTemplate：URL 与 POST body 的 variables 同步刷新
   function refreshTemplate(op, tpl, now, opts) {
     if (!tpl || typeof tpl !== 'object') return tpl;
     const nextUrl = refreshTemplateUrl(op, tpl.url, now, opts);
@@ -306,6 +306,7 @@
     this.__xamEarnKind = classify(url);
     this.__xamEarnJet = isJetfuel(url);
     this.__xamEarnUrl = url;
+    this.__xamEarnMethod = method;
     rememberAuth(url, null);
     return origOpen.apply(this, arguments);
   };
@@ -314,18 +315,16 @@
     try {
       this.__xamEarnH = this.__xamEarnH || {};
       this.__xamEarnH[k] = v;
-      rememberAuth(this.__xamEarnUrl, { headers: this.__xamEarnH });
-      if (this.__xamEarnKind === 'overview') {
-        overviewTpl = { url: this.__xamEarnUrl, init: { method: 'GET', headers: this.__xamEarnH } };
-        persistTpl('overview', overviewTpl);
-      } else if (this.__xamEarnKind === 'content') {
-        contentTpl = { url: this.__xamEarnUrl, init: { method: 'GET', headers: this.__xamEarnH } };
-        persistTpl('content', contentTpl);
-      }
+      rememberAuth(this.__xamEarnUrl, { headers: this.__xamEarnH }); // 模板在 send 时一次性捕获，不逐头覆盖
     } catch (e) {}
     return origSetHeader.apply(this, arguments);
   };
-  XMLHttpRequest.prototype.send = function () {
+  XMLHttpRequest.prototype.send = function (body) {
+    if (this.__xamEarnKind === 'overview' || this.__xamEarnKind === 'content') {
+      const tpl = { url: this.__xamEarnUrl, init: { method: this.__xamEarnMethod || 'GET', headers: this.__xamEarnH || {}, ...(typeof body === 'string' ? { body } : {}) } };
+      if (this.__xamEarnKind === 'overview') overviewTpl = tpl; else contentTpl = tpl;
+      persistTpl(this.__xamEarnKind, tpl);
+    }
     if (this.__xamEarnKind) {
       const kind = this.__xamEarnKind;
       const jet = this.__xamEarnJet;

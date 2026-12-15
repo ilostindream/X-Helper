@@ -160,6 +160,8 @@
       nextPayoutDate: nextDate,
       nextPayoutDateText: nextDateRaw,
       updatedAt: num(meta.updatedAt),
+      status: typeof meta.status === 'string' ? meta.status : 'unknown',
+      enrolled: meta.status === 'enrolled' || payouts.length > 0 || total > 0,
       hasData: !!(total || payouts.length || verified90 || series.some((s) => s.views))
     };
   }
@@ -943,13 +945,17 @@
   function weightedChars(raw) {
     let total = 0;
     const s = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n')
-      .replace(/https?:\/\/[^\s\u3000-\u9fff\uff00-\uffef<>()[\]{}"']+/g, (u) => {
+      .replace(/(?:https?:\/\/|www\.)[^\s\u3000-\u9fff\uff00-\uffef<>()[\]{}"']+/g, (u) => {
         total += 23;
         const tail = u.match(/([.,!?;:]+)$/);
         return tail ? tail[1] : '';
       });
-    for (const ch of s) {
-      const cp = ch.codePointAt(0);
+    // 按字素簇计：ZWJ 家庭/肤色/国旗/键帽等 emoji 序列整簇计 2，不逐码点叠加
+    for (const g of graphemes(s)) {
+      const cps = Array.from(g, (ch) => ch.codePointAt(0));
+      const emojiSeq = cps.length > 1 && cps.some((cp) => cp > 0xffff || cp === 0x200d || cp === 0xfe0f || cp === 0x20e3);
+      if (emojiSeq) { total += 2; continue; }
+      const cp = cps[0] || 0;
       total += (cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) || (cp >= 0x2010 && cp <= 0x201f) || (cp >= 0x2032 && cp <= 0x2037)) ? 1 : 2;
     }
     return total;

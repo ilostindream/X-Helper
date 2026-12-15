@@ -65,7 +65,7 @@
   }
 
   function sanitizeName(s) {
-    return String(s || '').replace(/[<>:"\\|?*\u0000-\u001f]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 100);
+    return String(s || '').replace(/[<>:\"\\\/|?*\u0000-\u001f]/g, '_').replace(/^\.+/, '').replace(/\s+/g, ' ').trim().slice(0, 100);
   }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -76,9 +76,9 @@
   function extOf(m) {
     if (m.t === 'photo') {
       const fm = /[?&]format=([a-z0-9]+)/i.exec(m.u);
-      if (fm) return fm[1].toLowerCase();
+      if (fm && ['jpg','jpeg','png','webp','gif'].includes(fm[1].toLowerCase())) return fm[1].toLowerCase();
       const pe = /\.([a-z0-9]{3,4})(?:[?#]|$)/i.exec(m.u);
-      if (pe) return pe[1].toLowerCase();
+      if (pe && ['jpg','jpeg','png','webp','gif'].includes(pe[1].toLowerCase())) return pe[1].toLowerCase();
       return 'jpg';
     }
     return 'mp4';
@@ -108,7 +108,7 @@
   function pathFor(tw, m, serial) {
     const parts = [];
     if (S.bkFolder) parts.push(S.bkFolder);
-    if (S.bkByUser && tw.h) parts.push(tw.h);
+    if (S.bkByUser && tw.h) parts.push(sanitizeName(tw.h));
     parts.push(makeName(tw, m, serial));
     return parts.join('/');
   }
@@ -844,7 +844,9 @@
   /* ---------- CSV 导出（字段对齐原扩展 xlsxExport*）---------- */
 
   function csvCell(s) {
-    const v = String(s == null ? '' : s);
+    let v = String(s == null ? '' : s);
+    // 公式注入防护：推文/昵称以 = + - @ 开头时表格软件可能当公式执行，前缀单引号中和（纯数字除外）
+    if (/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v;
     return '"' + v.replace(/"/g, '""') + '"';
   }
 

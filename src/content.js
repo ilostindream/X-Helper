@@ -896,7 +896,7 @@
   function badgeSegCSS(c) {
     return 'color:' + c + '!important;font-weight:700!important;';
   }
-  const escBadge = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const escBadge = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
   // 复用面板的主题判定（也可用设置里的 panelTheme 强制指定）；深色 / Dim 主题下
   // 把紫色提亮，否则在近黑背景上对比度不够。vm 单测里没有 detectTheme，按浅色走。
   function badgePalette() {
@@ -1446,8 +1446,32 @@
     return Math.max(0, Math.min(100, Math.round(s)));
   }
 
-  // 悬停详情卡：v1.9.130 统一走 tooltip-core（无 emoji 图标，档位靠标题+指数着色）
+  // 悬停详情卡：统一走 tooltip-core。结构对齐原版流速卡（干净室自写）：
+  // 精灵图标+流速+分档胶囊+势头句 / 曝光÷小时公式蓝框+来源行 /
+  // 爆款势能+类型行（藏赞比等）/ 互动率拆解（收藏不计入）/ 相对时间+拆解这条。
   function hideHeatTip() { if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.hide(); }
+  // 类型判定只按真实计数，样本太小不贴标签（防 1 赞 1 藏=100% 误报）
+  function heatKind(d) {
+    const likes = typeof d.l === 'number' ? d.l : 0;
+    const rts = typeof d.rt === 'number' ? d.rt : 0;
+    const reps = typeof d.rp === 'number' ? d.rp : 0;
+    const bms = typeof d.bm === 'number' ? d.bm : 0;
+    if (likes >= 10 && bms / likes >= 0.5) return t('干货收藏型') + ' · ' + t('藏赞比') + ' ' + Math.round(bms / likes * 100) + '%';
+    if (likes >= 10 && rts / likes >= 0.5) return t('裂变传播型') + ' · ' + t('转赞比') + ' ' + Math.round(rts / likes * 100) + '%';
+    if (d.v >= 1000 && reps / d.v >= 0.005) return t('强讨论型') + ' · ' + t('回复率') + ' ' + (reps / d.v * 100).toFixed(1) + '%';
+    const eng = likes + rts + reps;
+    if (d.v >= 1000 && eng / d.v >= 0.03) return t('高互动拉动') + ' · ' + t('互动率') + ' ' + (eng / d.v * 100).toFixed(1) + '%';
+    return '';
+  }
+  function heatAgo(ts) {
+    const diff = Math.max(0, Date.now() - ts);
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return t('刚刚');
+    if (min < 60) return min + t(' 分钟前');
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + t(' 小时前');
+    return Math.floor(hr / 24) + t(' 天前');
+  }
   function showHeatTip(anchor, d, vph, art) {
     if (!window.XAM || !globalThis.XAM.tooltip) return;
     const tier = heatTier(vph);
@@ -1455,24 +1479,32 @@
     const num = (x) => (typeof x === 'number' ? fmtFans(x) : '—');
     const nn = (x) => (typeof x === 'number' ? x : 0);
     const ageH = Math.max((Date.now() - d.ts) / 3600000, 0.1);
-    const engN = nn(d.l) + nn(d.rt) + nn(d.rp) + nn(d.bm);
+    // 互动率口径与原版一致：赞+转发+回复，收藏不计入（旧版含收藏，0.4% 会显示成 0.6%）
+    const engN = nn(d.l) + nn(d.rt) + nn(d.rp);
     const engRate = d.v > 0 ? (engN / d.v * 100).toFixed(1) + '%' : '—';
     // 势能分档与原版一致：<1000/h 刚发芽，1k–10k 起量中，≥10k 爆款
     const stage = vph >= 10000 ? t('爆款') : vph >= 1000 ? t('起量中') : t('刚发芽');
+    const mood = vph >= 10000 ? t('已经爆了，势头正盛') : vph >= 1000 ? t('正在起量，势头很猛') : t('刚冒头，还在慢慢发酵');
+    const engLines = [
+      t('互动量 ÷ 曝光量 × 100%'),
+      num(d.l) + ' ' + t('赞') + ' + ' + num(d.rt) + ' ' + t('转发') + ' + ' + num(d.rp) + ' ' + t('回复')
+    ];
+    if (typeof d.bm === 'number' && d.bm > 0) {
+      engLines.push(t('另有 ') + d.bm.toLocaleString() + ' ' + t('次收藏，不计入互动率'));
+    }
     globalThis.XAM?.tooltip?.show(anchor, {
       layout: 'card',
       headline: fmtVph(vph) + '/h',
       pill: stage,
       markColor: tier.color ? tier.color + '33' : null,
       markIcon: tier.icon,
-      mood: d.v.toLocaleString() + ' ' + t('次曝光') + ' ÷ ' + ageH.toFixed(2) + ' ' + t('小时'),
-      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc },
-      rows: [
-        [t('浏览'), num(d.v)], [t('点赞'), num(d.l)],
-        [t('转推'), num(d.rt)], [t('回复'), num(d.rp)],
-        [t('书签'), num(d.bm)], [t('互动率'), engRate]
-      ],
-      note: t('互动率') + ' = (' + nn(d.l) + '+' + nn(d.rt) + '+' + nn(d.rp) + '+' + nn(d.bm) + ') ÷ ' + d.v.toLocaleString() + ' = ' + engRate + ' · ' + t('发布于 ') + new Date(d.ts).toLocaleString(uiLocale()),
+      markSvg: spriteIconSvg(30),
+      mood: mood,
+      formula: d.v.toLocaleString() + ' ' + t('次曝光') + ' ÷ ' + ageH.toFixed(2) + ' ' + t('小时'),
+      source: t('来源 X 原始的曝光和互动数据估算'),
+      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: 'hot', tag: heatKind(d) },
+      eng: { label: t('互动率'), value: engRate, lines: engLines },
+      footLeft: heatAgo(d.ts),
       action: { label: t('拆解这条'), onClick: () => {
         const txtEl = art && art.querySelector('[data-testid="tweetText"]');
         const txt = txtEl ? txtEl.innerText.trim().slice(0, 500) : '';
@@ -2272,7 +2304,7 @@
     bkWrap.addEventListener('keydown', bkOnKey);
   }
 
-  const bkEsc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const bkEsc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   function bkPosition() {
     if (!bkAnchor || !bkWrap) return;
@@ -4031,7 +4063,7 @@ button.act[hidden] { display: none; }
     const type = ['keyword', 'regex', 'domain', 'short-symbol'].indexOf(r.type) >= 0 ? r.type : 'keyword';
     const field = ['content', 'name', 'screen_name', 'bio', 'url'].indexOf(r.field) >= 0 ? r.field : 'content';
     const severity = ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium';
-    const value = (typeof r.value === 'string' ? r.value : '').trim().slice(0, 200); if (type === 'regex' && /\([^)]*[+*]\)[+*]/.test(value)) return null;
+    const value = (typeof r.value === 'string' ? r.value : '').trim().slice(0, 200); if (type === 'regex' && /\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/.test(value)) return null;
     if (!value) return null;
     return { id: String(r.id || ('custom-' + type + '-' + field + '-' + value)).slice(0, 96), type: type, field: field, severity: severity, value: value };
   }
@@ -4098,7 +4130,7 @@ button.act[hidden] { display: none; }
     if (!text) return null;
     let hit = false;
     if (rule.type === 'keyword') hit = text.toLowerCase().indexOf(rule.value.toLowerCase()) !== -1;
-    else if (rule.type === 'regex') { try { hit = new RegExp(rule.value, 'iu').test(text); } catch (e) { hit = false; } }
+    else if (rule.type === 'regex') { try { if (!rule.__re) rule.__re = new RegExp(rule.value, 'iu'); hit = rule.__re.test(text.slice(0, 2000)); } catch (e) { hit = false; } }
     else if (rule.type === 'domain') {
       const want = cfNormalizeHost(rule.value);
       if (want) hit = raw.urls.map(cfNormalizeHost).some((h) => h === want || h.slice(-want.length - 1) === '.' + want);
@@ -4722,11 +4754,16 @@ button.act[hidden] { display: none; }
       bar.dataset.xamActionsRow = '1';
       try { bar.style.flexWrap = 'nowrap'; bar.style.alignItems = 'center'; } catch (e) {}
     }
-    // 窄宽只显图标（aria-label/悬浮提示仍在），防四按钮+权限控件挤爆一行
+    // 四按钮始终图标+文字（用户明确要求，不做光图标）；窄宽只压缩间距/字号/内边距，
+    // 文字不隐藏，防四按钮+权限控件挤爆一行靠紧凑排版而非砍文案。
     const narrow = (box.clientWidth && box.clientWidth < 560) || (bar.clientWidth && bar.clientWidth < 460);
+    row.style.gap = narrow ? '0px' : '2px';
     for (const b of btns.concat(ev ? [ev] : [])) {
       const sp = b.querySelector('.xam-act-label');
-      if (sp) sp.style.display = narrow ? 'none' : '';
+      if (sp) sp.style.display = '';
+      b.style.gap = narrow ? '3px' : '5px';
+      b.style.padding = narrow ? '0 3px' : '0 6px';
+      b.style.fontSize = narrow ? '12px' : '13px';
     }
     const have = Array.from(row.children);
     if (!(have.length === btns.length && btns.every((b, i) => b === have[i]))) {
@@ -6964,7 +7001,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       '<span class="c-f">' + t('粉丝') + '</span><span class="c-n">' + t('发') + '</span><span class="c-n">' + t('评') + '</span><span class="c-n">' + t('转') + '</span></div>';
   }
 
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
   let themeCache = { at: 0, v: '', key: '' };
   function detectTheme() {

@@ -208,7 +208,7 @@
     return { rows: list.slice(p * n, p * n + n), page: p, total: total };
   }
 
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
   /* PURE:END */
   const api = { accountState, isRealUnfollow, classify, filterPeriod, filterVerify,
     verifyCtx, verifyMatch, seenAt, deepCandidates, filterSort, paginate, esc, indexUsers, RESTRICTED, DAY };

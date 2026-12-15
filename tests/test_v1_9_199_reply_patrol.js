@@ -59,9 +59,9 @@ ok('结果空态文案：当前时间窗内暂无未回复的新评论', () => {
 });
 
 ok('scan 支持外部候选，不再要求停留在通知页', () => {
-  assert.ok(rv.includes('async function scan(force, externalComments)'));
+  assert.ok(rv.includes('async function scan(force, externalComments, opts)'));
   assert.ok(rv.includes('(!onNotificationsRoute() && !external)'), '非通知页时外部候选仍放行');
-  assert.ok(rv.includes('if (external) showScanResult({ empty: true })'), '空结果进三段式空态');
+  assert.ok(rv.includes('if (manual) showScanResult({ empty: true });'), '手动空结果进三段式空态，自动静默');
 });
 
 ok('独立抓取通道：REQ/RES 消息源 + 独立 nonce', () => {

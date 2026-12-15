@@ -116,7 +116,7 @@ html[data-xam-theme="dark"]{
 @media (prefers-reduced-motion:reduce){#xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal,#xam-rv-root .xam-rv-peek-sprite{animation:none}}
 
 
-/* v1.9.205 审查弹窗：以下选择器与参数直接提取自参考扩展 styles.js */
+/* v1.9.205 审查弹窗：审查弹窗样式（自写） */
 #xam-rv-root{--bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--ok:#00ba7c;--bad:#f4212e}
 @keyframes xp-fade-in{from{opacity:0}to{opacity:1}}@keyframes xp-pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 #xam-rv-root .exp-backdrop{

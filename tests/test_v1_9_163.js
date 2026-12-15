@@ -186,12 +186,10 @@ vm.runInContext(ui, uiSb);
 const capture = () => (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text' } }));
 const sent = () => uiMsgs.filter((m) => m.source === '__XAM_EARN_CTRL' && m.type === 'backfill90').length;
 
-t('曝光不足 60 天、开关默认开 → 触发一次 90 天补齐', () => {
+t('曝光不足 60 天 → 不再独立补齐重放，扩窗走常规同步', () => {
   store = {}; uiMsgs = [];
   capture();
-  assert.strictEqual(sent(), 1, '发出补齐指令');
-  assert.ok(store['xam_earnings_backfill_v1'], '记录补齐状态');
-  assert.strictEqual(store['xam_earnings_backfill_v1'].status, 'pending', '待回执');
+  assert.strictEqual(sent(), 0, '不发独立补齐指令');
 });
 
 t('开关关闭 / 覆盖够 60 天 / 12 小时内补过 → 都不发', () => {

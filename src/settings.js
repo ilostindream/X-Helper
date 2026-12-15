@@ -24,6 +24,7 @@
     panelTheme: 'auto',       // auto | light | dark
     listLimit: 60,
     sortBy: 'activity',       // activity | post | reply | fans
+    workbenchHotFilter: 'match', // match | fast（热点筛选，须入 DEFAULTS 否则回读被丢）
     // 自动补全
     autoSync: true,
     autoGap: 5000,            // ms，两次启动的间隔
@@ -363,6 +364,7 @@
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
+    s.workbenchHotFilter = s.workbenchHotFilter === 'fast' ? 'fast' : 'match';
     s.artUrl = typeof s.artUrl === 'string' && s.artUrl.length <= 500 && /^https?:\/\//.test(s.artUrl.trim()) ? s.artUrl.trim() : DEFAULTS.artUrl;
     // v1.9.118：存量值若恰好等于旧内置默认（hkhelp），视为「从没自定义过」，自动迁移到新默认
     // （xarticle 文章站）；用户自己改成的任何其他地址一律保留不动。
@@ -413,7 +415,7 @@
         const type = ['keyword', 'regex', 'domain', 'short-symbol'].indexOf(r.type) >= 0 ? r.type : 'keyword';
         const value = r.value.trim().slice(0, 200);
         if (!value) return null;
-        if (type === 'regex' && (/\([^)]*[+*]\)[+*]/.test(value) || /\(\?[:=!]/.test(value) && value.length > 120)) return null; // 粗筛嵌套量词，防回溯卡死
+        if (type === 'regex' && (/\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/.test(value) || /\(\?[:=!]/.test(value) && value.length > 120)) return null; // 拒绝量化组内含交替/量词，防回溯卡死
         return { id: (typeof r.id === 'string' ? r.id : 'custom-' + type).slice(0, 96), type,
           field: ['content', 'name', 'screen_name', 'bio', 'url'].indexOf(r.field) >= 0 ? r.field : 'content',
           severity: ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium', value };
@@ -619,6 +621,7 @@
   window.XAM.storageSet=function(obj,cb){try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
   window.XAM.storageUsage=function(cb){try{if(chrome.storage.local.getBytesInUse)chrome.storage.local.getBytesInUse(null,function(n){cb(chrome.runtime.lastError?-1:(Number(n)||0));});else cb(-1);}catch(e){cb(-1);}};
   window.XAM.everyVisible=function(fn,ms){const id=setInterval(function(){if(document.visibilityState==='visible')fn();},ms);const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
-  window.XAM.releaseClaim=function(key,rid){try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};
-  window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttlMs||90000},function(r){void(chrome.runtime&&chrome.runtime.lastError);cb(!!(r&&r.ok),rid);});}catch(e){cb(false,rid);}};
+  const claimTimers=new Map();
+  window.XAM.releaseClaim=function(key,rid){const tk=String(key)+'|'+String(rid||'');const iv=claimTimers.get(tk);if(iv){clearInterval(iv);claimTimers.delete(tk);}try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};
+  window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);const ttl=Math.min(300000,Math.max(5000,Number(ttlMs)||90000));try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttl},function(r){void(chrome.runtime&&chrome.runtime.lastError);const ok=!!(r&&r.ok);if(ok){const tk=String(key)+'|'+rid;const iv=setInterval(function(){try{chrome.runtime.sendMessage({type:'xam_claim_renew',key:String(key),rid:rid,ttl:ttl},function(rr){void(chrome.runtime&&chrome.runtime.lastError);if(!(rr&&rr.ok)){clearInterval(iv);claimTimers.delete(tk);}});}catch(e){clearInterval(iv);claimTimers.delete(tk);}},Math.max(5000,Math.floor(ttl/3)));claimTimers.set(tk,iv);}cb(ok,rid);});}catch(e){cb(false,rid);}};
 })();

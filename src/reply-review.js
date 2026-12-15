@@ -1,7 +1,7 @@
 /* 评论巡检 · X 页面自动发现 + AI 草拟 + 页面内审查（干净室自写）
- * 数据只来自 X 页面自己加载的 __XAM_TWEETS__ 响应副本，不额外请求、不读取凭据。
- * 默认在通知页自动巡检明确 @我 / 回复我的评论；AI 只走用户自填接口。
- * 绝不自动发送：草稿只供用户逐条复制，决定权始终在用户手上。 */
+ * 自动巡检（默认开，可关）：在首页/通知页按设置间隔只读抓一次 mentions，
+ * 有未回复评论才弹探头提醒；手动巡检走同一抓取链。AI 只走用户自填接口。
+ * 绝不自动发送：草稿只供用户逐条审查，决定权始终在用户手上。 */
 (function () {
   'use strict';
   if (window.__xamReplyReview) return;
@@ -13,15 +13,16 @@
   const SRC = '__XAM_TWEETS__';
   const SPRITE = 'src/assets/ai-wizard.svg';
   const t = (s) => { try { return window.XAM && window.XAM.t ? window.XAM.t(s) : s; } catch (e) { return s; } };
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
   const low = (s) => String(s || '').trim().replace(/^@+/, '').toLowerCase();
   const dayKey = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const nextMidnight = (ms) => { const d = new Date(ms); d.setHours(24, 0, 0, 0); return d.getTime(); };
 
   let selfHandle = '';
   let settings = {};
-  let state = { handledIds: [], blacklist: [], stats: { reply: 0, ignore: 0, skip: 0, block: 0 }, repliedIds: [], repliedLog: [], mutedUntil: 0, lastPeekAt: 0, peekDay: '', peekCount: 0 };
+  let state = { handledIds: [], blacklist: [], stats: { reply: 0, ignore: 0, skip: 0, block: 0 }, repliedIds: [], repliedLog: [], unknownIds: [], mutedUntil: 0, lastPeekAt: 0, peekDay: '', peekCount: 0 };
   let candidates = new Map();
+  let pendingIngest = []; // selfHandle 未识别前到达的被动数据先暂存，识别后回放（否则 mentionsMe 全丢）
   let myPosts = new Set();
   let replied = new Set();
   let scanTimer = null;
@@ -82,11 +83,18 @@
           state.blacklist = Array.isArray(saved.blacklist) ? saved.blacklist : [];
           state.repliedIds = Array.isArray(saved.repliedIds) ? saved.repliedIds : [];
           state.repliedLog = Array.isArray(saved.repliedLog) ? saved.repliedLog.slice(-100) : [];
+          state.unknownIds = Array.isArray(saved.unknownIds) ? Array.from(new Set(saved.unknownIds.map(String))).slice(-400) : [];
           state.stats = Object.assign({ reply: 0, ignore: 0, skip: 0, block: 0 }, saved.stats || {});
           replied = new Set(state.repliedIds.map(String));
           settings = (r && r[SETTINGS_KEY]) || {};
           const data = r && r.xam_data_v1;
-          if (!selfHandle && data && data.self) selfHandle = low(data.self);
+          const nextSelf = data && data.self ? low(data.self) : '';
+          if (nextSelf && nextSelf !== selfHandle) {
+            // 切号后旧账号候选/草稿不能串到新账号；首次识别则回放暂存的被动数据
+            if (selfHandle) { candidates = new Map(); myPosts = new Set(); currentItems = []; }
+            selfHandle = nextSelf;
+            if (pendingIngest.length) { const buf = pendingIngest; pendingIngest = []; buf.forEach(ingest); }
+          }
           resolve();
         });
       } catch (e) { resolve(); }
@@ -116,8 +124,17 @@
     repliedItems = repliedItems.filter((x) => String(x.id) !== id);
     repliedItems.unshift(rec);
   }
+  function recordUnknown(item) {
+    if (!item || !item.id) return;
+    const id = String(item.id);
+    if (!Array.isArray(state.unknownIds)) state.unknownIds = [];
+    if (state.unknownIds.indexOf(id) < 0) state.unknownIds.push(id);
+    state.unknownIds = state.unknownIds.slice(-400);
+    saveState();
+  }
   function saveState() {
     state.repliedIds = Array.from(replied).slice(-400);
+    if (Array.isArray(state.unknownIds)) state.unknownIds = Array.from(new Set(state.unknownIds.map(String))).slice(-400);
     if (Array.isArray(state.repliedLog)) state.repliedLog = state.repliedLog.slice(-100);
     try { chrome.storage.local.set({ [KEY]: state }); } catch (e) {}
   }
@@ -250,6 +267,46 @@
     scanMentions();
   }
 
+  /* 自动巡检（探头弹窗的真正触发链）：此前只有通知页被动候选一条路，
+   * 而通知接口被 inject 跳过、首页又不触发，探头实际上永远弹不出来。
+   * 现在与原版同构：首页/通知页可见时按设置间隔只读抓一次 mentions，
+   * 受自动开关/免打扰/间隔/每日上限约束，有未回复才弹探头。 */
+  let nextAutoCheckAt = Date.now() + 6000; // 页面加载后稍等再首查，不与首屏请求抢
+  let autoChecking = false;
+  function onAutoRoute() {
+    return /^\/(?:home)?(?:[/?#]|$)/.test(location.pathname) || onNotificationsRoute();
+  }
+  async function autoCheck() {
+    const now = Date.now();
+    if (autoChecking || scanning || summoning || now < nextAutoCheckAt) return;
+    if (document.visibilityState !== 'visible' || !onAutoRoute()) { nextAutoCheckAt = now + 30000; return; }
+    if (root && root.querySelector('[aria-modal="true"]')) { nextAutoCheckAt = now + 60000; return; }
+    autoChecking = true;
+    try {
+      await loadState();
+      if (!selfHandle || settings.replyReviewAuto === false || !canPeek(Date.now())) {
+        nextAutoCheckAt = Date.now() + 5 * 60000; return;
+      }
+      const intervalMs = (R.normInterval ? R.normInterval(settings.replyReviewIntervalMinutes) : 60) * 60000;
+      const lastCheck = Number(state.lastAutoCheckAt) || 0;
+      if (lastCheck && Date.now() - lastCheck < intervalMs) {
+        nextAutoCheckAt = lastCheck + intervalMs; return;
+      }
+      // 先落账再抓：多页签/刷新不重复抓，空结果也按间隔等下一轮
+      state.lastAutoCheckAt = Date.now(); saveState();
+      nextAutoCheckAt = Date.now() + intervalMs;
+      const res = await fetchMentions();
+      if (!res || !res.ok || !res.body) {
+        if (candidates.size) await scan(false, Array.from(candidates.values()), { auto: true });
+        return;
+      }
+      const parsed = parseMentionsJson(res.body);
+      await scan(false, parsed.concat(Array.from(candidates.values())), { auto: true });
+    } catch (e) {
+      nextAutoCheckAt = Date.now() + 5 * 60000;
+    } finally { autoChecking = false; }
+  }
+
   function mentionsMe(text, parentHandle, parentId) {
     if (!selfHandle) return false;
     if (parentHandle && low(parentHandle) === selfHandle) return true;
@@ -260,6 +317,12 @@
 
   function ingest(items) {
     if (!Array.isArray(items)) return;
+    if (!selfHandle) {
+      pendingIngest.push(items.slice(0, 200));
+      if (pendingIngest.length > 10) pendingIngest = pendingIngest.slice(-10);
+      loadState();
+      return;
+    }
     for (const it of items) {
       const id = String(it && it.id || '');
       const author = low(it && it.handle);
@@ -331,17 +394,20 @@
     });
   }
 
-  async function scan(force, externalComments) {
+  async function scan(force, externalComments, opts) {
     // v1.9.199：主动抓取来的候选走 external，不再要求停留在通知页；被动入口仍限通知页。
+    // opts.auto：自动巡检——无候选/出错静默，有草稿只弹探头，不抢弹窗。
     const external = Array.isArray(externalComments);
+    const auto = !!(opts && opts.auto);
+    const manual = external && !auto;
     if (scanning || (!onNotificationsRoute() && !external) || !selfHandle) return;
     await loadState();
     // 手动「现在巡检」绕过自动频率限制（间隔/每日上限/今日免打扰），但仍需候选。
     if (!force && !canPeek(Date.now())) return;
     const comments = external ? externalComments : Array.from(candidates.values());
     if (!comments.length) {
-      if (external) showScanResult({ empty: true });
-      else if (force) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));
+      if (manual) showScanResult({ empty: true });
+      else if (force && !auto) showToast(t('暂无可巡检的评论，请先打开通知页稍候'));
       return;
     }
     // 已回复区：本轮评论里已被本人回复的单独成区（展开查看），不混进待回复候选
@@ -359,19 +425,19 @@
       windowHours: settings.replyReviewWindowHours || 24,
       maxBatch: settings.replyReviewBatchLimit || 5,
       blacklist: state.blacklist,
-      handledIds: state.handledIds.concat(Array.from(replied)),
+      handledIds: state.handledIds.concat(Array.from(replied), state.unknownIds || []),
     });
     if (!col.candidates.length) {
-      if (external) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
+      if (manual) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
       return;
     }
     let claimRid = '';
-    if (window.XAM && window.XAM.claim) { const ok = await new Promise((r) => window.XAM.claim('patrol:' + selfHandle, 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!ok) { if (external) showScanResult({ error: t('另一页签正在巡检，请稍候再试') }); else showToast(t('另一页签正在巡检，请稍候再试')); return; } }
-    scanning = true; markPeek(Date.now(), force);
+    if (window.XAM && window.XAM.claim) { const ok = await new Promise((r) => window.XAM.claim('patrol:' + selfHandle, 90000, (o, rid) => { claimRid = rid || ''; r(o); })); if (!ok) { if (manual) showScanResult({ error: t('另一页签正在巡检，请稍候再试') }); else if (!auto) showToast(t('另一页签正在巡检，请稍候再试')); return; } }
+    scanning = true;
     filteredBlacklistCount = Number(col.filteredBlacklist) || 0;
     reviewFinished = false;
     reviewNotice = '';
-    showScanScanning(col.candidates.length);
+    if (!auto) showScanScanning(col.candidates.length); // 自动巡检不抢弹窗，草稿好后只弹探头
     try {
       let persona = '';
       try {
@@ -386,7 +452,7 @@
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
         notifyPending();
-        if (external) showScanResult({ error: (res && res.error) || t('AI 起草失败') });
+        if (manual) showScanResult({ error: (res && res.error) || t('AI 起草失败') });
         else showPeek({ error: (res && res.error) || t('AI 起草失败') });
         markPeek(Date.now(), force);
         return;
@@ -395,13 +461,13 @@
       currentItems = R.parseDraftResponse(res.text, col.candidates).map((c) => Object.assign({}, byId.get(c.id) || {}, c));
       currentItems.forEach((it) => { it.decision = (it.risk === 'none' && String(it.draft || '').trim()) ? 'reply' : 'skip'; it.sendStatus = ''; });
       notifyPending();
-      if (external) showScanResult({ items: currentItems });
+      if (manual) showScanResult({ items: currentItems });
       else showPeek();
       markPeek(Date.now(), force);
     } catch (e) {
       currentItems = col.candidates.map((c) => Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' }));
       notifyPending();
-      if (external) showScanResult({ error: friendlyAIError(e) });
+      if (manual) showScanResult({ error: friendlyAIError(e) });
       else showPeek({ error: friendlyAIError(e) });
       markPeek(Date.now(), force);
     } finally {
@@ -548,7 +614,7 @@
     return Math.floor(hour / 24) + t(' 天前');
   }
 
-  /* 以下审查弹窗逐行移植参考扩展 renderReplyGuardModal 的 DOM 结构与状态类名，
+  /* 以下审查弹窗自写审查弹窗 DOM 结构与状态类名，
    * 仅把数据源、三语和发送接口换成本扩展既有实现。 */
   function itemHtml(c, i) {
     const dec = c.decision === 'reply' || c.decision === 'blacklist' ? c.decision : 'skip';
@@ -652,7 +718,8 @@
     host.querySelectorAll('[data-rv-draft]').forEach((ed) => ed.addEventListener('input', () => {
       const item = items[Number(ed.getAttribute('data-rv-draft'))];
       if (!item) return;
-      item.draft = ed.value; item.draftError = ''; item.sendStatus = ''; item.sendError = '';
+      item.draft = ed.value; item.draftError = '';
+      if (item.sendStatus !== 'unknown' && item.sendStatus !== 'sent') { item.sendStatus = ''; item.sendError = ''; }
     }));
     host.querySelectorAll('[data-rv-act]').forEach((b) => b.addEventListener('click', async () => {
       if (reviewSending) return;
@@ -663,7 +730,9 @@
         const v = b.getAttribute('data-v');
         // 已选中「回复」时再点 = 人工确认发送这一条（此前只是重复选中，看起来像按钮失效）
         if (v === 'reply' && item.decision === 'reply') { await sendSingle(item); return; }
-        item.decision = v; item.sendStatus = ''; item.sendError = ''; renderModal(); return;
+        item.decision = v;
+        if (item.sendStatus !== 'unknown' && item.sendStatus !== 'sent') { item.sendStatus = ''; item.sendError = ''; }
+        renderModal(); return;
       }
       if (act === 'reason') { item.blacklistReason = b.getAttribute('data-v'); renderModal(); return; }
       if (act === 'regen') {
@@ -713,7 +782,7 @@
       }
       item.sendStatus = 'sending'; item.sendError = ''; reviewNotice = ''; renderModal();
       const ok = await inlineSend(item);
-      if (ok === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
+      if (ok === 'unknown') { item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
       item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
       item.sendError = ok ? '' : t('发送失败');
       if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
@@ -735,15 +804,16 @@
     renderModal();
     try {
       for (const item of currentItems) {
+        try { if (!chrome.runtime.id) { reviewNotice = t('扩展已更新，请刷新页面后继续'); break; } } catch (e) { break; } // 孤儿脚本停发
         if (reviewStopRequested) break;
-        if (item.sendStatus === 'sent' || item.reviewApplied) continue;
+        if (item.sendStatus === 'sent' || item.sendStatus === 'unknown' || (state.unknownIds || []).indexOf(String(item.id)) >= 0 || item.reviewApplied) continue;
         if (item.decision === 'reply') {
           const text = R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim();
           if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); continue; }
           item.sendStatus = 'sending'; item.sendError = ''; renderModal();
           const ok = await inlineSend(item);
           if (ok === 'unknown') { // 超时状态未知：绝不记已发送，停批防重复
-            item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送');
+            item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送');
             reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break;
           }
           item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
@@ -889,6 +959,7 @@
     const tick=() => {
       syncNowBtn();
       if (onNotificationsRoute() && candidates.size && !scanning) scheduleScan();
+      autoCheck();
     };
     if(window.XAM&&window.XAM.everyVisible)window.XAM.everyVisible(tick,5000);else setInterval(()=>{if(document.visibilityState==='visible')tick();},5000);
   });

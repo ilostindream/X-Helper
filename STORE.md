@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.244.zip`（manifest 在 zip 根目录）；本地「加载解压缩的扩展」直接选仓库根目录。
+> 商店上传请用 `x-helper-store-v1.9.245.zip`（manifest 在 zip 根目录）；本地「加载解压缩的扩展」直接选仓库根目录。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -21,7 +21,7 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 - 时间线增强：流速热度 `🌱/🚀/🔥 N/h` 与悬停详情卡、本页热点榜、只看未关注、账号备注、广告过滤、书签文件夹菜单、复制为 Markdown、粘贴长文保留排版。
 - 账号情报：粉丝数徽标、质量标签、内容方向标签、悬停详情卡、本地记录的近 7 天粉丝变化。
 - AI 助手：8 种风格的回复草稿、换一条、仿写、翻译、校对排版、爆帖灵感选题与文案优化、推文海报；AI 小精灵常驻 X 前台，自绘云朵精灵家族 13 个变装/状态形象，写作工作台、创作台与分析弹窗；草稿默认只填框，批量发送与一键发布需用户点击。需自备 OpenAI 兼容接口的 Key，或填自建代理地址。
-- 评论巡检：通知页被动发现未回复提及，手动召唤时带登录态主动抓取 mentions 接口；默认开启自动 AI 起草（整批评论发往用户配置的 AI 接口），逐条审查后用户点发送才代点 X 发布按钮逐条发送（随机间隔 8–25 秒、可停止）。
+- 评论巡检：首页/通知页按设置间隔自动只读抓取 mentions 接口发现未回复评论并弹探头提醒，手动召唤立即抓取；默认开启自动 AI 起草（整批评论发往用户配置的 AI 接口），逐条审查后用户点发送才代点 X 发布按钮逐条发送（随机间隔 8–25 秒、可停止）。
 - 创作者收益与工作台：右侧面板数据/创作/热点/对标，今日实时、近 7 天曝光明细、收益预估与打款、热点池、对标账号/写作分身、创作台、多账号隔离；收益自动同步默认开启可关闭。
 - 会员：AI 自备 Key 免费不限量；Pro 月 ¥18 / 季 ¥45 / 年 ¥128，离线许可密钥本地验签。
 - 媒体下载：单推下载原图 / 最高码率视频，批量收集筛选下载、zip 分卷、推文数据 CSV 导出。
@@ -29,7 +29,7 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 
 隐私
 **网络请求按默认状态分三组（与 STORE.md、docs/privacy.html 同一口径）**：
-- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检自动 AI 起草（通知页发现未回复评论后，满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）。
+- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET mentions 提及接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）。
 - **手动触发**：AI 生成/测试连接（发往你填写的接口，含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；媒体下载（X 图片/视频 CDN）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET mentions 提及接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）。
 - **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对零请求）。
 - 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 8–25 秒、可停止），不点不发；「一键发布」同理需你点击。
@@ -99,7 +99,7 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 
 4. 网络请求
 **网络请求按默认状态分三组（与 STORE.md、docs/privacy.html 同一口径）**：
-- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检自动 AI 起草（通知页发现未回复评论后，满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）。
+- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET mentions 提及接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）。
 - **手动触发**：AI 生成/测试连接（发往你填写的接口，含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；媒体下载（X 图片/视频 CDN）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET mentions 提及接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）。
 - **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对零请求）。
 - 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 8–25 秒、可停止），不点不发；「一键发布」同理需你点击。
@@ -172,7 +172,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.244.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.245.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图（1280×800）：`store-assets/promo-workbench-1280x800.png` 是宣传图（由 `assets/social-preview.png` 置于品牌底色画布拼成，**不是真实界面**，只能作宣传图用）；真实界面截图按 `store-assets/SUBMISSION-CHECKLIST.md` 里的截图清单自备（至少时间线情报卡、互关标记、设置页三张）。Edge 另需在商品详情里上传 `store-assets/edge-logo-300x300.png` 作为商店 logo。
@@ -197,5 +197,5 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 
 - 未注册开发者账号、未真正提交审核（需要你本人操作与身份验证）。逐步操作清单见 `store-assets/SUBMISSION-CHECKLIST.md`（Edge 优先）。
 - 隐私政策正文已备好 HTML 版（`docs/privacy.html`），尚未发布为公开 URL：在仓库 Settings → Pages 启用 GitHub Pages 后即有公开地址（具体点击步骤见提交清单）。
-- 商店包 `x-helper-store-v1.9.244.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
+- 商店包 `x-helper-store-v1.9.245.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
 - 桌面版与手机精简版是**两个独立包**，本材料只覆盖桌面版。

@@ -138,7 +138,7 @@ ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且�
 ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () => {
   const wb = js;
   assert.ok(wb.includes('id="xwbReply"'), '需有评论气泡按钮');
-  assert.ok(wb.includes("t('评论区巡检 · 批量起草回复')"), '提示文案对齐参考');
+  assert.ok(wb.includes("t('评论巡检')"), '提示文案对齐参考');
   assert.ok(wb.includes('replyReview') && wb.includes('RV.run()'), '点击调用巡检接口');
   const rv = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/reply-review.js'), 'utf8');
   assert.ok(rv.includes('window.XAM.replyReview.run = runFromWorkbench'), '巡检模块需暴露 run 接口');
@@ -202,11 +202,11 @@ ok('CSS 对齐参考面板：卡片/头/Tab 关键参数', () => {
   const must = [
     /\.xwb-card\{[^}]*width:340px/, /\.xwb-card\{[^}]*border-radius:16px/,
     /\.xwb-card\{[^}]*box-shadow:0 8px 28px rgba\(0,0,0,\.18\)/,
-    /\.xwb-head\{[^}]*padding:11px 10px 8px 14px/,
+    /\.xwb-head\{[^}]*padding:11px 10px 6px 14px/,
     /\.xwb-ava\{[^}]*width:36px;height:36px/,
     /\.xwb-tabs\{[^}]*border-radius:10px;background:var\(--soft\)/,
     /\.xwb-tab\.on\{[^}]*box-shadow:0 2px 6px rgba\(29,155,240,\.26\)/,
-    /\.xwb-acct-bar\{[^}]*border-bottom:1px solid var\(--line\)/,
+    /\.xwb-head-actions\{[^}]*border-bottom:1px solid var\(--line\)/,
     /\.xwb-money b\{[^}]*font-size:26px;font-weight:800/
   ];
   must.forEach((re) => assert.ok(re.test(css), 'CSS 缺参数: ' + re));

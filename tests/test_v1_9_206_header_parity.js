@@ -15,14 +15,14 @@ t('版本为 1.9.206', () => assert.strictEqual(JSON.parse(read('manifest.json')
 t('姓名与认证标签使用参考字号和间距', () => {
   assert.ok(css.includes('align-items:flex-start;gap:3px;flex:1;min-width:0'));
   assert.ok(css.includes('font-size:14px;font-weight:700;line-height:1.25'));
-  assert.ok(css.includes('gap:4px;max-width:100%;padding:1px 7px 1px 3px'));
+  assert.ok(css.includes('gap:3px;flex:none;max-width:100%;padding:1px 7px 1px 3px'));
   assert.ok(css.includes('font-size:11px;font-weight:700;line-height:1.35'));
 });
 
 t('认证标签图标为参考 14px 且文字继承蓝色', () => {
   assert.ok(css.includes('.xwb-nameline svg{width:14px;height:14px'));
   assert.ok(css.includes('.xwb-nameline span{display:inline;color:inherit;font:inherit}'));
-  assert.ok(js.includes("IC.verified + '<span>' + t('认证账号')"));
+  assert.ok(js.includes("IC.verified + '<span>' + t('蓝V大神')"));
 });
 
 t('工具图标路径与参考一致', () => {
