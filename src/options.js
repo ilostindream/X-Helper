@@ -366,7 +366,7 @@
   bindToggle('weiboForward', 'weiboForward');
   bindToggle('bookmarkCount', 'bookmarkCount');
   bindToggle('enterReply', 'enterReply');
-  // 媒体下载
+  // 媒体备份
   bindToggle('bkBtn', 'bkBtn');
   bindToggle('bkFab', 'bkFab');
   bindToggle('bkNsfw', 'bkNsfw');
@@ -1335,7 +1335,7 @@
     });
   });
 
-  /* ---------- 媒体下载：下载历史 ---------- */
+  /* ---------- 媒体备份：下载历史 ---------- */
 
   const BK_HISTORY_KEY = 'xam_bk_history_v1';
   let bkHist = {};                       // url → rec
@@ -1428,7 +1428,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组、v1.9.155 新增评论巡检组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组、v1.9.155 新增评论巡检组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {

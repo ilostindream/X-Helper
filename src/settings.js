@@ -138,7 +138,7 @@
       blacklistHandles: [],     // 黑名单账号
       customRules: []           // {id,type,field,severity,value}
     },
-    // 媒体下载
+    // 媒体备份
     bkFab: true,              // 时间线右侧悬浮批量下载按钮
     bkBtn: true,              // 推文工具栏「备份」按钮（下载该推文全部媒体）
     bkFolder: 'XAM-Media',    // 子文件夹（空 = 直接进浏览器下载目录）
@@ -421,7 +421,7 @@
           severity: ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium', value };
       }).filter(Boolean).slice(0, 100)
     };
-    // 媒体下载
+    // 媒体备份
     s.bkFab = s.bkFab !== false;
     s.bkBtn = s.bkBtn !== false;
     s.bkFolder = sanitizeFolder(s.bkFolder);

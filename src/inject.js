@@ -42,6 +42,40 @@
   }
 
   let hotTpl = null;   // v1.9.202：HomeTimeline 只读查询模板（headers 仅内存，不落盘）
+  const hotTpls = {};  // 按 op 分存，刷新优先 HomeTimeline（原版口径）
+  // 模板去游标：捕获时的 cursor 指向旧页，原样重放永远拿同一页、刷新不出新帖
+  function stripCursorUrl(url) {
+    try {
+      const u = new URL(String(url), location.origin);
+      const v = u.searchParams.get('variables');
+      if (v) { const o = JSON.parse(v); if (o && typeof o === 'object' && 'cursor' in o) { delete o.cursor; u.searchParams.set('variables', JSON.stringify(o)); } }
+      return u.toString();
+    } catch (e) { return String(url); }
+  }
+  function stripCursorBody(body) {
+    if (typeof body !== 'string' || !body) return body;
+    try { const o = JSON.parse(body); if (o && o.variables && 'cursor' in o.variables) { delete o.variables.cursor; return JSON.stringify(o); } } catch (e) {}
+    return body;
+  }
+  // fetch 与 XHR 共用模板捕获（当前 X 首页可能走 XHR，此前只抓 fetch 导致永远无样本）
+  function captureHotTpl(url, method, body, headers) {
+    try {
+      const op = opName(url);
+      if (op !== 'HomeTimeline' && op !== 'HomeLatestTimeline') return;
+      const cleanUrl = stripCursorUrl(url);
+      const cleanBody = stripCursorBody(body);
+      // 一次性头不留存重放（transaction/csrf 每请求不同）；其余 headers 仅内存
+      let hdrs = headers;
+      try {
+        if (hdrs && typeof hdrs.forEach === 'function' && typeof hdrs.get === 'function') { const o = {}; hdrs.forEach((v, k) => { if (!/transaction|csrf/i.test(k)) o[k] = v; }); hdrs = o; }
+        else if (hdrs && typeof hdrs === 'object') { const o = {}; Object.keys(hdrs).forEach((k) => { if (!/transaction|csrf/i.test(k)) o[k] = hdrs[k]; }); hdrs = o; }
+      } catch (e) {}
+      hotTpls[op] = { url: cleanUrl, init: { method: method || 'GET', ...(typeof cleanBody === 'string' && cleanBody ? { body: cleanBody } : {}) }, op, headers: hdrs || (hotTpls[op] && hotTpls[op].headers) };
+      hotTpl = hotTpls.HomeTimeline || hotTpls.HomeLatestTimeline || hotTpl;
+      const clean = { url: cleanUrl, init: { method: method || 'GET', ...(typeof cleanBody === 'string' && cleanBody ? { body: cleanBody } : {}) } };
+      post({ source: SRC, type: 'hot-tpl', op, tpl: clean });
+    } catch (e) {}
+  }
   let seen = new Set();
   let buf = [];
   let flushTimer = null;
@@ -170,7 +204,7 @@
       fc: followersOf(ur),
       rel: relOf(ur),
       views: viewsOf(t),
-      // —— 媒体下载 ——
+      // —— 媒体备份 ——
       media: mediaOf(L),
       counts: countsOf(L, t),
       txt: typeof noteText === 'string' && noteText ? noteText : bodyText,
@@ -507,21 +541,17 @@
         const url = typeof input === 'string' ? input : (input && input.url) || '';
         // v1.9.73：在页面真实请求上观测 bearer / Following 模板，供关系梳理解析
         // queryId + features。原 mutObserve 只定义未调用，是死代码，导致 features 传空 {}。
+        if (url && /\/(i\/api\/)?graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)(\?|$)/i.test(url)) captureHotTpl(url, (init && init.method) || (input && input.method) || 'GET', init && typeof init.body === 'string' ? init.body : '', (init && init.headers) || (input && input.headers));
         if (url && worth(url)) {
           mutObserve(url, (init && init.headers) || (input && input.headers));
           // v1.9.202：对齐 XGuru——记住本页自己发出的 HomeTimeline 只读查询，
           // 供「热点」每 15 分钟主动重放（不刷时间线也有热帖）。headers 只在内存，不落盘。
-          const op = opName(url);
-          if (op === 'HomeTimeline' || op === 'HomeLatestTimeline') {
-            if (!hotTpl || op === 'HomeLatestTimeline') {
-              // X 可能用 Request 对象发请求（init 为空），此前模板永远抓不到、15 分钟同步从不发生
-              const method = (init && init.method) || (input && input.method) || 'GET';
-              hotTpl = { url: String(url), init: { method }, op, headers: (init && init.headers) || (input && input.headers) };
-              // 脱敏落盘（只 url/method/body，无 headers/凭据），供跨刷新恢复
-              const clean = { url: String(url), init: { method } };
-              if (init && typeof init.body === 'string') clean.init.body = init.body;
-              post({ source: SRC, type: 'hot-tpl', op, tpl: clean });
-            }
+          captureHotTpl(url, (init && init.method) || (input && input.method) || 'GET',
+            init && typeof init.body === 'string' ? init.body : '',
+            (init && init.headers) || (input && input.headers));
+          // Request 对象发 POST 时 body 不在 init 里：克隆读取后补模板
+          if (input && typeof input.clone === 'function' && !(init && typeof init.body === 'string')) {
+            try { input.clone().text().then((bt) => { if (bt) captureHotTpl(url, input.method || 'POST', bt, input.headers); }).catch(() => {}); } catch (e) {}
           }
         }
         // v1.9.70：关系梳理与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
@@ -559,6 +589,8 @@
     XHR.prototype.open = function (method, url) {
       try {
         this.__xamUrl = url;
+        this.__xamMethod = method;
+        this.__xamHeaders = {};
         // v1.9.73：XHR 路径也观测 Following 模板（部分 X 版本走 XHR）
         if (url && worth(url)) mutObserve(String(url), null);
       } catch (e) {
@@ -567,8 +599,19 @@
       return origOpen.apply(this, arguments);
     };
 
-    XHR.prototype.send = function () {
+    const origSetHeader = XHR.prototype.setRequestHeader;
+    if (typeof origSetHeader === 'function') {
+      XHR.prototype.setRequestHeader = function (name, value) {
+        try { if (this.__xamHeaders) this.__xamHeaders[name] = value; } catch (e) {}
+        return origSetHeader.apply(this, arguments);
+      };
+    }
+
+    XHR.prototype.send = function (body) {
       try {
+        if (this.__xamUrl && worth(this.__xamUrl)) {
+          captureHotTpl(String(this.__xamUrl), this.__xamMethod || 'GET', typeof body === 'string' ? body : '', this.__xamHeaders);
+        }
         if (worth(this.__xamUrl)) {
           this.addEventListener('load', () => {
             try {
@@ -2363,21 +2406,25 @@
     const d = ev.data;
     if (!d || d.source !== HOT_REQ) return;
     if (d.type === 'arm') {
-      if (!hotNonce && typeof d.nonce === 'string' && d.nonce) hotNonce = d.nonce;
+      if (typeof d.nonce === 'string' && d.nonce) hotNonce = d.nonce; // 每次 arm 更新，首个 arm 丢失也能恢复
       return;
     }
     if (!hotNonce || d.nonce !== hotNonce) return;
     if (d.type === 'restore') {
       // 从存储恢复的脱敏模板（无 headers），重放时补内存认证头
-      if (d.tpl && d.tpl.url && !hotTpl) { try { const u = new URL(d.tpl.url, location.origin);
-        if (u.protocol === 'https:' && !u.username && !u.password && ['x.com','api.x.com'].includes(u.hostname.replace(/\.$/, '')) &&
-          /\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/i.test(u.pathname) &&
-          /^(GET|POST)$/i.test((d.tpl.init && d.tpl.init.method) || 'GET'))
-          hotTpl = { url: String(d.tpl.url), init: { method: (d.tpl.init && d.tpl.init.method) || 'GET', ...(d.tpl.init && typeof d.tpl.init.body === 'string' ? { body: d.tpl.init.body } : {}) }, op: d.op || 'HomeTimeline' };
+      if (d.tpl && d.tpl.url) { try { const u = new URL(d.tpl.url, location.origin);
+        if (u.protocol === 'https:' && !u.username && !u.password && /(^|\.)(x\.com|twitter\.com)$/.test(u.hostname.replace(/\.$/, '')) &&
+          /\/(i\/api\/)?graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/i.test(u.pathname) &&
+          /^(GET|POST)$/i.test((d.tpl.init && d.tpl.init.method) || 'GET')) {
+          const rop = d.op === 'HomeLatestTimeline' ? 'HomeLatestTimeline' : 'HomeTimeline';
+          if (!hotTpls[rop] || !hotTpls[rop].headers) hotTpls[rop] = { url: stripCursorUrl(d.tpl.url), init: { method: (d.tpl.init && d.tpl.init.method) || 'GET', ...(d.tpl.init && typeof d.tpl.init.body === 'string' ? { body: stripCursorBody(d.tpl.init.body) } : {}) }, op: rop, headers: hotTpls[rop] && hotTpls[rop].headers };
+          hotTpl = hotTpls.HomeTimeline || hotTpls.HomeLatestTimeline || hotTpl;
+          }
         } catch (e) {} }
       return;
     }
     if (d.type !== 'sync') return;
+    hotTpl = hotTpls.HomeTimeline || hotTpls.HomeLatestTimeline || hotTpl;
     (async () => {
       if (!hotTpl || !hotTpl.url) {
         try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, reason: 'no-template' }, location.origin); } catch (e) {}
@@ -2386,6 +2433,7 @@
       try {
         const init = Object.assign({}, hotTpl.init || {});
         delete init.signal;
+        init.credentials = 'include'; // api 主机跨源也带 cookie（原版 withCredentials）
         if (!init.headers && hotTpl.headers) init.headers = hotTpl.headers;
         const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const killT = ac ? setTimeout(() => { try { ac.abort(); } catch (e) {} }, 15000) : 0;

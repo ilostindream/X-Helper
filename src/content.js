@@ -1897,7 +1897,7 @@
   }
 
   /* ---------- 附加功能：复制为 Markdown / 显示书签数 / 回车发送回复 ----------
-   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体下载、海报等功能完全独立，
+   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份、海报等功能完全独立，
    * 不接管任何现有按钮的点击，只做「新增」。
    */
 
@@ -4822,11 +4822,16 @@ button.act[hidden] { display: none; }
       row = document.createElement('span');
       row.className = 'xam-composer-row';
       row.style.cssText = 'display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:2px;' +
-        'flex:0 1 auto;min-width:0;margin-left:auto;white-space:nowrap;';
+        'flex:0 0 auto;width:max-content;max-width:100%;margin-left:auto;white-space:nowrap;';
     }
-    // 目标父级：已挂在权限行（bar 之外、box 之内）就保持；否则现找权限行，找不到退工具栏
-    const placedInSlot = row.parentElement && row.parentElement !== bar && box.contains(row);
-    const slot = placedInSlot ? row.parentElement : permissionSlotOf(bar, box);
+    // 目标父级：已挂在权限行（bar 之外、box 之内）就保持；否则现找权限行，找不到退工具栏。
+    // 自愈：旧版误挂进含编辑框的 flex 容器会把编辑框挤窄（占位竖排），
+    // 这种位置不算已归位，必须搬出来重新找权限行/退工具栏。
+    const editorEl = box.querySelector('[contenteditable="true"]');
+    const placedOk = row.parentElement && row.parentElement !== bar && box.contains(row) &&
+      !(editorEl && row.parentElement.contains(editorEl)) && !row.parentElement.contains(bar) &&
+      row.parentElement.offsetHeight > 0 && row.parentElement.offsetHeight <= 72;
+    const slot = placedOk ? row.parentElement : permissionSlotOf(bar, box);
     const target = slot || bar;
     if (row.parentElement !== target) {
       if (target === bar) {
@@ -4943,9 +4948,13 @@ button.act[hidden] { display: none; }
         const label = (control.getAttribute('aria-label') || '') + ' ' + (control.textContent || '');
         if (!/回复|返信|reply|关注|フォロー|follow|认证|認証|verified|提及|メンション|mention/i.test(label)) continue;
         for (let slot = control.parentElement; slot && slot !== box; slot = slot.parentElement) {
+          // 绝不挂进含编辑框/工具栏的容器：会把编辑框挤窄、占位竖排
+          if ((editor && slot.contains(editor)) || slot.contains(bar)) break;
+          if (slot.offsetHeight > 72) break;
           if (getComputedStyle(slot).flexDirection === 'row') return slot;
         }
-        return prev;
+        if (prev.offsetHeight > 0 && prev.offsetHeight <= 72 && !(editor && prev.contains(editor)) && !prev.contains(bar)) return prev;
+        return null;
       }
     }
     return null;

@@ -118,7 +118,7 @@ ok(read('src/options.js').includes('取关结束：成功 (\\d+)'), '落盘状�
 // date 输入框 lang 跟随界面语言（防 yyyy/mm/日 混排）
 ok((read('src/options.html').match(/type="date" lang="zh-CN"/g) || []).length === 2, '设置页 date 输入框带 lang');
 ok(read('src/options.js').includes("querySelectorAll('input[type=\"date\"]')"), '设置页 date lang 随语言切换');
-ok(read('src/backup.js').includes("panel.querySelectorAll('input[type=\"date\"]')"), '媒体下载面板 date lang 随语言');
+ok(read('src/backup.js').includes("panel.querySelectorAll('input[type=\"date\"]')"), '媒体备份面板 date lang 随语言');
 ok(read('src/options.js').includes('document.documentElement.lang = uiLang'), '设置页 html lang 随语言');
 
 console.log(pass + ' pass, ' + fail + ' fail');

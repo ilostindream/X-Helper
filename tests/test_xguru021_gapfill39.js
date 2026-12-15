@@ -77,7 +77,7 @@ assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12px;gap:3px;padding:5px 2p
 // 数据页底部：分享横幅固定条/爆款行/回复占比/空状态
 assert.ok(wb.includes('xwb-share-banner') && wb.includes("t('分享给朋友')"), 'share banner');
 assert.ok(css.includes('.xwb-share-banner{display:flex;align-items:center;gap:6px;margin:6px 11px 8px;min-height:42px'), 'banner size');
-assert.ok(css.includes('.xwb-card .xwb-hitrank{width:18px;height:18px'), 'rank 18');
-assert.ok(css.includes('.xwb-card .xwb-hitreply{margin-top:6px;padding:6px 8px'), 'reply share row');
+assert.ok(css.includes('.xwb-card .xwb-hitrank{width:20px;height:20px'), 'rank 20');
+assert.ok(css.includes('.xwb-card .xwb-hitreply{margin-top:8px;padding:9px 10px'), 'reply share row');
 assert.ok(wb.includes('xwb-hits-empty'), 'hits empty guide');
 console.log('gapfill39 ok');

@@ -134,7 +134,7 @@
   let polishTpl = 'natural', polishOut = '', insightTopic = 'followers', insightOut = '';
   // v0.1.21 复查补齐：区间汇总/自由提问/趋势解读/分身形象/图库/热点动效状态
   let insightRange = 28, askOut = '', askHistory = [], trendOut = '';
-  let trendBusy = false, trendFailed = false, trendRetryAt = 0, trendExpanded = true, trendIds = [], trendTimer = 0;
+  let trendBusy = false, trendFailed = false, trendRetryAt = 0, trendNoteShown = false, trendExpanded = true, trendIds = [], trendTimer = 0;
   let trendPool = [], trendSnap = null, trendLang = '';
   let voiceLooks = {}, galleryItems = [], galleryIndex = -1, galleryEl = null;
   let studioLib = null, studioKind = 'topic', studioScreen = 'works', studioQuery = '', articleOut = '', skillImportMsg = '';
@@ -376,7 +376,7 @@
     root.querySelectorAll('.xwb-tab').forEach((b) => b.addEventListener('click', () => {
       tab = b.getAttribute('data-tab'); syncTabs(); saveUiPrefs();
       render();
-      if (tab === 'bench') bmAutoSync();
+      if (tab === 'bench') bmAutoSync(); if (tab === 'hot') hotSyncOnce(false);
     }));
     const tablist = root.querySelector('.xwb-tabs');
     if (tablist) tablist.addEventListener('keydown', (e) => {
@@ -593,7 +593,7 @@
       // v1.9.202：MAIN world 转来的 HomeTimeline 脱敏模板，落盘供跨刷新恢复
       if (ev.data.source === TWEET_SRC && ev.data.type === 'hot-tpl') {
         try { const tpl = ev.data.tpl; const u = new URL(tpl && tpl.url, location.origin);
-          const okTpl = u.protocol === 'https:' && !u.username && !u.password && ['x.com','api.x.com'].includes(u.hostname.replace(/\.$/, '')) &&
+          const okTpl = u.protocol === 'https:' && !u.username && !u.password && /(^|\.)(x\.com|twitter\.com)$/.test(u.hostname.replace(/\.$/, '')) &&
             /\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/i.test(u.pathname) &&
             /^(GET|POST)$/i.test((tpl.init && tpl.init.method) || 'GET');
           if (okTpl) chrome.storage.local.set({ [HOT_TPL_KEY]: { op: ev.data.op, tpl: { url: String(tpl.url), init: { method: (tpl.init && tpl.init.method) || 'GET', ...(tpl.init && typeof tpl.init.body === 'string' ? { body: tpl.init.body } : {}) } }, at: Date.now() } }); } catch (e) {}
@@ -602,7 +602,7 @@
       if (ev.data.source !== TWEET_SRC) return;
       const items = ev.data.items;
       if (!Array.isArray(items)) return;
-      items.forEach((tw) => ingestTweet(tw));
+      items.forEach((tw) => ingestTweet(tw)); if (hotRec && hotRec.reason === 'no-template' && radarItems.length) { hotRec = Object.assign({}, hotRec, { reason: '' }); try { chrome.storage.local.set({ [HOT_RES]: hotRec }); } catch (e) {} }
       try {
         const BC = G.XAM && G.XAM.BenchmarksCore;
         if (BC && benchState && BC.ingestPassiveTweets) {
@@ -650,7 +650,7 @@
   }
 
   // 「替我写」不是焊在收益行的固定按钮：小精灵在旁边不时弹出气泡，文案轮换。
-  const bubbleState = { idx: -1, nextAt: Date.now() + 2200, hideAt: 0 };
+  const bubbleState = { idx: 4, nextAt: Date.now() + 2200, hideAt: Date.now() + 4600 }; // 首帧对齐原版「今天发一条？」气泡
   function bubbleIdeas() {
     return [
       { label: t('点我出 3 篇草稿'), prompt: t('帮我一次出 3 篇可选草稿') },
@@ -957,7 +957,10 @@
   let hotArmed = false, hotSyncing = false, hotTimer = null;
   function hotPost(data) {
     try {
-      if (!hotArmed) { hotArmed = true; window.postMessage({ source: HOT_REQ, type: 'arm', nonce: HOT_NONCE }, location.origin); }
+      // 每次发送前重新 arm：首个 arm 若在 MAIN 侧监听就绪前发出会丢失，
+      // 之后 nonce 永不匹配、刷新静默无响应（与巡检桥同类根因）
+      hotArmed = true;
+      window.postMessage({ source: HOT_REQ, type: 'arm', nonce: HOT_NONCE }, location.origin);
       window.postMessage(Object.assign({ source: HOT_REQ, nonce: HOT_NONCE }, data), location.origin);
     } catch (e) {}
   }
@@ -1374,7 +1377,7 @@
       '<button type="button" class="xwb-mem-buy" data-act="mem-buy">' + esc(t('去官网开通')) + ' ↗</button>' +
       '<div class="xwb-set-label">' + esc(t('Pro 权益')) + '</div>' +
       perk('关系梳理全量', '全量结果、筛选星标、批量取关不限量', perks.pack) +
-      perk('媒体批量不限量', '批量下载不限量、zip 分卷、CSV 导出', perks.sync) +
+      perk('媒体批量备份不限量', '批量备份不限量、zip 分卷、CSV 导出', perks.sync) +
       perk('创作者收益洞察', '个人 RPM 校准与 Top 帖洞察', perks.wand) +
       perk('高级功能解锁', '账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步', Sprite.PRO_MASCOT_MINI_SVG) +
       '<div class="xwb-set-note">' + esc(t('AI 功能全部免费（自备 Key 不限量）；到期后自动降级为免费版，不删任何数据')) + '</div>' +
@@ -1635,8 +1638,8 @@
     root.classList.toggle('xwb-settings-open', wbSetOpen || wbMemberOpen);
     const shareBannerEl = $('xwbShareBanner');
     if (shareBannerEl) {
-      const LICb = G.XAM && G.XAM.License;
-      shareBannerEl.hidden = !(tab === 'me' && !wbSetOpen && !wbMemberOpen && !(LICb && LICb.isPro && LICb.isPro()));
+      // 对齐原版：分享横幅固定在数据页签正下方，Pro 账号同样显示（此前对 Pro 隐藏，用户看不到）
+      shareBannerEl.hidden = !(tab === 'me' && !wbSetOpen && !wbMemberOpen);
     }
     const html = wbMemberOpen ? renderMembership()
       : wbSetOpen ? renderPanelSettings()
@@ -1796,7 +1799,7 @@
     }).join('');
     return '<svg class="xwb-spark xwb-dual" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="overflow:visible" aria-hidden="true">' +
       grid + yAxis + gray + pendingSlots +
-      (verifiedOk && prevPts.some(Boolean) ? '<path d="' + smoothPath(prevPts) + '" fill="none" stroke="#f5b301" stroke-width="1.4" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>' : '') +
+      (verifiedOk && prevPts.some(Boolean) ? '<path d="' + smoothPath(prevPts) + '" fill="none" stroke="#8b5cf6" stroke-width="1.4" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>' : '') +
       blue + legend + '</svg><div class="xwb-chart-hits">' + hits + '</div>';
   }
 
@@ -3097,7 +3100,8 @@
     });
   }
   function runTrend(manual) {
-    if (trendBusy || Date.now() < trendRetryAt) return;
+    if (trendBusy) return;
+    if (Date.now() < trendRetryAt) { if (manual) { trendNoteShown = true; render(); } return; }
     const items = (trendPool.length ? trendPool : radarItems).slice(0, 40);
     if (items.length < 8) { if (manual) showFlash(t('热点不足，稍后再试')); return; }
     if (hotSyncing || (typeof document !== 'undefined' && document.hidden)) return;
@@ -3114,7 +3118,7 @@
       const parsed = ok && out ? C.parseTrendReading(
         window.XAM && window.XAM.Text ? window.XAM.Text.cleanAiText(out) : out, items, lang()) : null;
       if (parsed) {
-        trendOut = parsed.summary; trendAt = Date.now(); trendIds = parsed.ids; trendExpanded = true; trendLang = lang();
+        trendOut = parsed.summary; trendAt = Date.now(); trendIds = parsed.ids; trendExpanded = true; trendLang = lang(); trendRetryAt = trendAt + 15 * 60000; trendNoteShown = false; // 成功不预显倒计时，点重读被拦才显形
         trendSnap = C.trendSnapshot(items);
         try { chrome.storage.local.set({ [TREND_KEY]: { text: trendOut, at: trendAt, ids: trendIds, lang: trendLang, snapshot: trendSnap } }); } catch (e) {}
       } else {
@@ -3395,7 +3399,7 @@
     if (bars.length) {
       const max = Math.max(1, ...bars.map((p) => C.num(p.amount)));
       const layout = C.payoutBarLayout(bars.length);
-      barsHtml = '<div class="xwb-bars-sprite-row"><button type="button" class="xwb-bars-sprite" data-act="sprite" aria-label="' + esc(t('今天发一条？')) + '"><span class="xwb-bars-sprite-bubble">' + esc(t('今天发一条？')) + '</span><span class="xwb-bars-sprite-ava">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.SPRITE_SVG) + '</span></button></div>' +
+      barsHtml =
         '<div class="xwb-bars-scroll" tabindex="0" role="region" aria-label="' + esc(t('左右滑动查看更多期')) + '">' +
         '<div class="xwb-bars" style="width:' + layout.innerWidth + 'px">' + bars.map((p) => {
         const amt = C.num(p.amount);
@@ -3459,12 +3463,11 @@
     // 数据页三状态组织：loading 骨架 / locked 未开通(引导+资格进度，不渲染假收益)
     // / nochart 有收益无主图(数字+资格进度，曲线位占位) / full 完整收益
     const pageState = C.dataPageState({ loaded: earnLoaded, hasData: !!e.hasData, hasChart: series.some((x) => C.num(x.views) > 0) });
-    const ctaHtml = '<div class="xwb-cta"><button type="button" data-act="draft" data-v="me">' + ic('sparkle') + ' ' + t('借势写一篇') + '</button>' +
-        '<a href="https://grow.twitter.com/creator/rewards" target="_blank" rel="noopener">' + t('收益页 →') + '</a></div>';
+    // 数据页底部对齐原版：爆款排行 + 回复占比行收尾，无借势大按钮/收益页行
     if (pageState === 'loading') return renderDataSkeleton();
     if (pageState === 'locked') {
       return renderOnboardingGuide('full') + renderOnboardingGuide('compact') + renderEligibilityBars(e, verifiedOk) +
-        renderLiveCards() + renderHits() + ctaHtml;
+        renderLiveCards() + renderHits();
     }
     // 波形补齐到本周期窗口末端：数据末端之后/缺数据的日子是待更新槽位（占位不画假数据）；
     // 上面 pd/fromLabel/toLabel 已按真实数据末端算完，这里才原地展开 series 供画图
@@ -3483,7 +3486,7 @@
         '<span class="xwb-spirit-menu" role="menu" aria-label="' + t('小精灵菜单') + '">' +
         '<button type="button" role="menuitem" data-act="sprite">' + MENU_WRITE_ICON + t('帮我写稿') + '</button>' +
         '<button type="button" role="menuitem" data-act="sprite-analyze" aria-haspopup="dialog">' + MENU_ANALYZE_ICON + t('帮我分析') + '</button></span>' +
-        '<button type="button" class="xwb-scribe-bubble" id="xwbBubble" data-act="bubble" hidden aria-label="' + t('打开 AI 小精灵') + '"><span class="xwb-scribe-bubble-txt">' + t('替我写') + '</span><span class="xwb-bubble-spark" hidden>' + ic('sparkle') + '</span></button>' +
+        '<button type="button" class="xwb-scribe-bubble is-on" id="xwbBubble" data-act="bubble" aria-label="' + t('打开 AI 小精灵') + '"><span class="xwb-bubble-spark">' + ic('sparkle') + '</span><span class="xwb-scribe-bubble-txt">' + t('今天发一条？') + '</span></button>' +
         '<button type="button" class="xwb-sprite-inline' + (wbAiBusy ? ' is-casting' : '') + '" data-act="sprite" aria-label="' + t('打开 AI 小精灵') + '">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.SPRITE_SVG) + '</button>' +
         '</span></span></div>' +
       barsHtml +
@@ -3501,8 +3504,7 @@
       renderLiveCards() +
       renderCelebrate() +
       renderOnboardingGuide('compact') +
-      renderHits() +
-      ctaHtml;
+      renderHits();
   }
 
 
@@ -4059,7 +4061,7 @@
     const tooFew = trendPool.length < 8 && (items || []).length < 8;
     if (!ready && !trendBusy && !trendFailed) return '';
     if (!ready && tooFew && !trendBusy) return '';
-    const wait = Math.ceil((trendRetryAt - Date.now()) / 60000);
+    const waitRaw = Math.ceil((Math.max(trendRetryAt, ready && trendAt ? trendAt + 15 * 60000 : 0) - Date.now()) / 60000); const wait = trendNoteShown || trendFailed ? waitRaw : 0;
     const pause = wait > 0 ? t('约') + ' ' + wait + ' ' + t('分钟后可重新解读') : '';
     const tip = pause || (tooFew ? t('热点不足，稍后再试')
       : trendAt && ready ? t('重新解读热点') + '（' + C.ago(trendAt, Date.now(), lang()) + t('更新') + '）'
@@ -4093,7 +4095,7 @@
       '<span class="xwb-reading-spirit" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
       heading + stage +
       '<button type="button" class="xwb-ins-refresh" data-act="trend-run" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"' +
-      (trendBusy || tooFew || wait > 0 || hotSyncing ? ' disabled' : '') + '>' + ic('refresh') + '</button>' +
+      (trendBusy || tooFew || waitRaw > 0 || hotSyncing ? ' disabled' : '') + '>' + ic('refresh') + '</button>' +
       (!trendBusy && feedback ? '<div class="xwb-reading-note" role="status">' + esc(feedback) + '</div>' : '') +
       links + '</div>';
   }
@@ -4103,11 +4105,7 @@
     const me = account ? account.handle : '';
     // 对齐参考：只有「为你推荐 / 高流速」两档（旧 all/match 归一到为你推荐）
     const filter = settings.workbenchHotFilter === 'fast' ? 'fast' : 'match';
-    let r = null;
-    for (const mv of [50000, 10000, 2000, 0]) {
-      r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: mv ? 10000 : 500, minVelocity: filter === 'match' ? 0 : mv, excludeHandle: me });
-      if (r.items.length >= 8 || mv === 0 || filter === 'match') break;
-    }
+    const r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: 500, minVelocity: 0, excludeHandle: me }); // 全池供趋势+两档，高流速直接过滤>=2000
     let items = C.filterDismissedHotPosts(r.items, studioLib); // 少看只隐藏单帖，同作者其他帖照常
     if (filter === 'fast') items = items.filter((x) => x.velocity >= 2000).sort((a, b) => b.velocity - a.velocity);
     else items = items.slice().sort((a, b) => (b.isHighMatch ? 1 : 0) - (a.isHighMatch ? 1 : 0) || C.num(b.matchScore) - C.num(a.matchScore) || b.velocity - a.velocity);
@@ -4122,8 +4120,10 @@
       : hotSt.kind === 'error' ? t(hotRec && hotRec.reason === 'timeout' ? '热点刷新超时，显示本地缓存' : '热点刷新失败，显示本地缓存')
       : hotSt.kind === 'stale' && items.length ? t('热点数据已较久未更新，点「刷新热点」同步')
       : '';
-    const status = hotSyncing && !lastSyncAt ? t('正在刷新热点…')
-      : lastSyncAt ? C.ago(lastSyncAt, Date.now(), lang()) + t('更新')
+    const hotAt = (hotRec && hotRec.successAt) || 0;
+    const status = hotSyncing && !hotAt ? t('正在刷新热点…')
+      : hotBanner && !items.length ? hotBanner
+      : hotAt ? C.ago(hotAt, Date.now(), lang()) + t('更新')
       : t('浏览 X 首页或点「刷新热点」获取热帖');
     const toolbar = renderTrendCard(items) +
       '<div class="xwb-subbar xwb-hotbar" data-filter="' + filter + '">' +
@@ -4134,10 +4134,9 @@
       (hotSyncing ? '<span>' + ic('bench') + t('刷新中') + '</span>' : '') + '</button></div>' +
       '<div class="xwb-hot-status" role="status">' + esc(status) + (hotSyncing ? '<i class="xwb-radar-scan" aria-hidden="true"></i>' : '') + '</div>' +
       (C.netState(navigator) !== 'online' ? '<div class="xwb-offline" role="status">' + t(C.netState(navigator) === 'offline' ? '当前离线，显示本地缓存' : '当前弱网，显示本地缓存') + '</div>'
-        : hotBanner ? '<div class="xwb-offline xwb-hotstate-' + hotSt.kind + '" role="status">' + esc(hotBanner) + '</div>' : '');
+        : '');
     if (!items.length) {
-      const empty = hotBanner && !radarItems.length ? hotBanner
-        : !radarItems.length ? t('暂无热帖。这里会显示近 24 小时发布、浏览量达到 500 的原创帖。')
+      const empty = !radarItems.length ? t('暂无热帖。这里会显示近 24 小时发布、浏览量达到 500 的原创帖。')
         : filter === 'match' ? t('暂时没有更多推荐，试试「刷新热点」。')
         : t('暂时没有高流速热帖，去「为你推荐」看看。');
       return toolbar + '<div class="xwb-empty-card">' + empty + '</div>';
@@ -4149,7 +4148,7 @@
     const listHtml = '<div class="xwb-list">' + items.map((x, i) => {
       const ava = x.avatar ? '<img class="xwb-pick-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(x.avatar) + '" alt="">' : '<span class="xwb-pick-ava fb">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?')) + '</span>';
       const durBadge = x.hasVideo && x.videoDur ? '<em class="xwb-media-badge">' + Math.floor(Math.round(x.videoDur) / 60) + ':' + String(Math.round(x.videoDur) % 60).padStart(2, '0') + '</em>' : (x.mediaCount > 1 ? '<em class="xwb-media-badge">' + x.mediaCount + '</em>' : '');
-      const thumb = x.thumb ? '<button type="button" class="xwb-rowmedia" data-act="gallery-open" data-v="' + esc(x.id) + '" aria-label="' + t('原图预览') + '"><img class="xwb-rowthumb" src="' + esc(thumbUrl(x.thumb)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (x.hasVideo ? '<i class="xwb-play">' + ic('play') + '</i>' : '') + durBadge + '</button>' : '';
+      const thumb = x.thumb ? '<a class="xwb-rowmedia" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + t('查看原帖') + '"><img class="xwb-rowthumb" src="' + esc(thumbUrl(x.thumb)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (x.hasVideo ? '<i class="xwb-play">' + ic('play') + '</i>' : '') + durBadge + '</a>' : '';
       const quotedHtml = x.quoted && x.quoted.text ? '<a class="xwb-quoted" href="' + esc(x.quoted.id && x.quoted.handle ? 'https://x.com/' + x.quoted.handle + '/status/' + x.quoted.id : x.url) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x.quoted.name || ('@' + x.quoted.handle)) + '</b><span>@' + esc(x.quoted.handle) + '</span><p>' + esc(x.quoted.text) + '</p></a>' : '';
       const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
       const why = C.radarWhy(x, { topicTerms, myAvgViews: myAvg });
@@ -4161,12 +4160,12 @@
       const saved = savedIds.has('hot-' + x.id);
       const isNewRow = hotSeenIds && !hotSeenIds.has(String(x.id));
       return '<div class="xwb-row xwb-pick' + (isNewRow ? ' xwb-row-enter' : '') + '">' +
-        '<div class="xwb-pick-head"><span class="xwb-pick-author">' + ava +
+        '<div class="xwb-pick-head"><span class="xwb-pick-author" title="' + esc((x.authorName || '') + ' @' + x.authorHandle) + '">' + ava +
         '<b>' + esc(x.authorName || ('@' + x.authorHandle)) + '</b><span class="xwb-pick-handle">@' + esc(x.authorHandle) + '</span></span>' + badge + '</div>' +
-        '<div class="xwb-pick-split"><div class="xwb-pick-txt"><span title="' + esc(String(x.text || '').slice(0, 200)) + '">' + esc(useTr ? x.translatedText : x.text) + '</span>' +
-        (useTr ? ' <i class="xwb-tag">' + t('已译') + '</i>' : '') +
+        '<div class="xwb-pick-split"><div class="xwb-pick-txt"><span title="' + esc(useTr && x.text && x.translatedText !== x.text ? x.translatedText + '\n' + x.text : (x.text || '')) + '">' + esc(useTr ? x.translatedText : x.text) + '</span>' +
+        '' +
         quotedHtml + '<a class="xwb-post-original" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a></div>' + thumb + '</div>' +
-        '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 100000 ? 'hot' : x.velocity >= 10000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.velocityText(x.velocity) + '</span></em>' +
+        '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '">' + Sprite.velocitySvg(x.velocity) + '<span>' + C.velocityText(x.velocity) + '</span></em>' +
         '<span>· ' + t('互动') + ' ' + (x.engRate * 100).toFixed(1) + '%</span>' +
         '<time title="' + esc(new Date(x.createdAt).toLocaleString(lang() === 'zh' ? 'zh-CN' : lang())) + '">' + C.ago(x.createdAt, Date.now(), lang()) + '</time></div>' +
         '<footer class="xwb-rowfoot">' +

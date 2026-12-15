@@ -36,7 +36,7 @@ function chainWrite(fn, tag) {
   });
 }
 
-/* v1.9.110：媒体下载/打包只允许 X 的媒体域名（消息里的 URL 来自页面截获数据，
+/* v1.9.110：媒体备份/打包只允许 X 的媒体域名（消息里的 URL 来自页面截获数据，
  * 不设白名单等于让页面数据指挥后台去抓任意地址）。 */
 /* Pending ledger：下载/zip/AI 长任务落盘账本。SW 被杀后重启对账：
  * download 按 downloadId 查终态；zip/AI 无法续跑，标 interrupted 不假成功。 */
@@ -553,7 +553,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  /* ---------- 媒体下载 ---------- */
+  /* ---------- 媒体备份 ---------- */
 
   if (msg.type === 'xam_bk_download' && typeof msg.url === 'string') {
     if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: t('只允许下载 X 媒体域名（twimg.com）的文件') }); return true; }
@@ -710,7 +710,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return;
 });
 
-/* ---------- 媒体下载：存储与 zip ---------- */
+/* ---------- 媒体备份：存储与 zip ---------- */
 
 const BK_HISTORY_KEY = 'xam_bk_history_v1';
 const BK_CACHE_KEY = 'xam_bk_tweets_v1';

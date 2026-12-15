@@ -1,4 +1,4 @@
-/* v1.9.140 「媒体备份」改名「媒体下载」回归测试
+/* Creem 审核改名：媒体下载→媒体备份（中性名称，功能保留）回归测试
  * 设置组名/卡片/弹窗/i18n 三语/README/STORE/monetization 功能名全量改名；
  * 内部文件名 backup.js、功能 id single-media-backup、开关 id 与数据不变；历史条目保留原名。
  */
@@ -25,33 +25,33 @@ const userFacing = ['src/options.html', 'src/options.js', 'src/backup.js',
   'src/settings.js', 'src/monetization-config.js', 'src/i18n-core.js', 'STORE.md', 'docs/privacy.html'];
 for (const f of userFacing) {
   // 更新说明译文里引用的旧名（「媒体备份」改名…）属历史条目，不算残留
-  const body = read(f).split('\n').filter((l) => !l.includes('改名「媒体下载」')).join('\n');
-  ok(!body.includes('媒体备份') && !read(f).includes('媒体批量备份'), f + ' 无旧名');
-  ok(read(f).includes('媒体下载'), f + ' 有新名');
+  const body = read(f).split('\n').filter((l) => !l.includes('改名「媒体备份」')).join('\n');
+  ok(!body.includes('媒体下载') && !read(f).includes('媒体批量下载'), f + ' 无旧名');
+  ok(read(f).includes('媒体备份'), f + ' 有新名');
 }
-ok(read('src/options.html').includes('<h2>媒体下载</h2>'), '设置组名新名');
-ok(read('src/options.html').includes('>媒体下载</a>'), '侧栏新名');
-ok(read('src/options.js').includes("'媒体下载'"), 'GROUP_NAMES 新名');
-ok(manifest.action.default_title.includes('媒体下载'), 'manifest 标题新名');
-ok(manifest.description.includes('媒体批量下载'), 'manifest 描述新名');
-ok(read('src/monetization-config.js').includes("name: '单推媒体下载'"), 'monetization 功能名');
-ok(read('src/backup.js').includes('媒体批量下载'), '批量面板新名');
+ok(read('src/options.html').includes('<h2>媒体备份</h2>'), '设置组名新名');
+ok(read('src/options.html').includes('>媒体备份</a>'), '侧栏新名');
+ok(read('src/options.js').includes("'媒体备份'"), 'GROUP_NAMES 新名');
+ok(manifest.action.default_title.includes('媒体备份'), 'manifest 标题新名');
+ok(manifest.description.includes('媒体批量备份'), 'manifest 描述新名');
+ok(read('src/monetization-config.js').includes("name: '单推媒体备份'"), 'monetization 功能名');
+ok(read('src/backup.js').includes('媒体批量备份'), '批量面板新名');
 
 // i18n 三语
 const i18n = read('src/i18n-core.js');
-ok(i18n.includes('"媒体下载": "Media Download"'), 'en 媒体下载');
-ok(i18n.includes('"媒体下载": "メディアダウンロード"'), 'ja 媒体下载');
-const i18nBody = i18n.split('\n').filter((l) => !l.includes('改名「媒体下载」')).join('\n');
-ok(!i18nBody.includes('Media backup') && !i18nBody.includes('media backup') && !i18nBody.includes('メディアバックアップ'), 'i18n 无旧译名');
+ok(i18n.includes('"媒体备份": "Media Backup"'), 'en 媒体备份');
+ok(i18n.includes('"媒体备份": "メディアバックアップ"'), 'ja 媒体备份');
+const i18nBody = i18n.split('\n').filter((l) => !l.includes('改名「媒体备份」')).join('\n');
+ok(!i18nBody.includes('Media Download') && !i18nBody.includes('media download') && !i18nBody.includes('メディアダウンロード'), 'i18n 无旧译名');
 // 顺修错位：全不选与组说明译文各自归位
 ok(i18n.includes('"全不选": "Select none"'), 'en 全不选归位');
 ok(i18n.includes('"全不选": "すべて解除"'), 'ja 全不选归位');
-ok(i18n.includes('Full-featured media download'), 'en 组说明归位');
+ok(i18n.includes('Full-featured media backup'), 'en 组说明归位');
 
 // 内部标识不变（行为/数据不受影响）
 ok(read('src/monetization-config.js').includes("id: 'single-media-backup'"), '功能 id 不变');
 ok(read('src/settings.js').includes('bkBtn'), '开关 id 不变');
 ok(fs.existsSync(path.join(ROOT, 'src/backup.js')), '内部文件名不变');
 
-console.log(`\nv1.9.140 媒体下载改名: ${pass} 通过, ${fail} 失败`);
+console.log(`\nv1.9.140 媒体备份改名: ${pass} 通过, ${fail} 失败`);
 process.exit(fail ? 1 : 0);

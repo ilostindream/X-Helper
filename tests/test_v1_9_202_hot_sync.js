@@ -19,12 +19,12 @@ const core = read('src/i18n-core.js');
 const vm = require('vm');
 
 ok('MAIN world 捕获 HomeTimeline 模板，headers 只在内存', () => {
-  const at = inject.indexOf("op === 'HomeTimeline'");
-  const seg = inject.slice(at - 200, at + 900);
+  const at = inject.indexOf("function captureHotTpl");
+  const seg = inject.slice(at, at + 1600);
   assert.ok(seg.includes('HomeLatestTimeline'), '两种时间线操作');
-  assert.ok(seg.includes('hotTpl ='), '内存模板变量');
+  assert.ok(seg.includes('hotTpls[op] ='), '内存模板变量按op分存');
   assert.ok(seg.includes('type: \'hot-tpl\''), '脱敏模板发隔离世界');
-  assert.ok(seg.includes('init: { method }'), '只存 method');
+  assert.ok(seg.includes('method: method ||'), '只存 method/body 脱敏');
   assert.ok(!/chrome\.storage/.test(seg), 'MAIN 不碰 storage');
 });
 

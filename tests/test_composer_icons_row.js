@@ -40,7 +40,7 @@ ok('头部创作按钮带精灵图标，不再用 ✦ 字符', () => {
 });
 
 ok('全站同类 ✦/✨ 字符图标清零（工作台/巡检/精灵面板改 SVG）', () => {
-  assert.ok(wb.includes("ic('sparkle') + ' ' + t('借势写一篇')"), 'wb draft sparkle svg');
+  assert.ok(!wb.includes("t('借势写一篇')"), 'data page bottom has no draft CTA (original ends with reply-share row)');
   assert.ok(wb.includes("ic('sparkle') + ' ' + t('官方精选包')"), 'wb preset sparkle svg');
   assert.ok(!wb.includes("t('✦ 借势写一篇')") && !wb.includes('>✦ '), 'wb no ✦ char button');
   assert.ok(!rv.includes('>✦ '), 'reply-review no ✦ char button');

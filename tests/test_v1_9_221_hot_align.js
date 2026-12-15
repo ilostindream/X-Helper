@@ -9,7 +9,7 @@ assert(!r.items.some(x=>x.id==='4'),'velocity gate');
 assert(r.items[0].id==='2','velocity sort');
 assert(r.items.filter(x=>x.authorHandle==='elon').length<=2,'per author cap');
 const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
-assert(wb.includes('excludeHandle: me')&&wb.includes("minVelocity: filter === 'match' ? 0 : mv"));
+assert(wb.includes('excludeHandle: me')&&wb.includes("minVelocity: 0"));
 assert(css.includes('width:56px;height:56px'));
 assert(Number(JSON.parse(fs.readFileSync('manifest.json','utf8')).version.split('.').pop())>=224);
 console.log('v1.9.221 hot align ok');

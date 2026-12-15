@@ -1,8 +1,8 @@
 'use strict';
 /* v1.9.119 回归：设置页信息架构重组
- * 12 组 → 11 组：时间线 / 排行榜 / 关注关系 / 发帖工具 / 媒体下载 / 推文归档 /
+ * 12 组 → 11 组：时间线 / 排行榜 / 关注关系 / 发帖工具 / 媒体备份 / 推文归档 /
  * 统计与同步 / AI 助手 / 翻译 / 数据 / 关于。三个榜归排行榜组并改名；
- * 关系类归关注关系组；媒体地址收集移入媒体下载；附加功能改名发帖小工具。
+ * 关系类归关注关系组；媒体地址收集移入媒体备份；附加功能改名发帖小工具。
  * 所有控件 id 不变；旧深链 #g-enh/#g-fl/#g-mut 有别名映射。 */
 const fs = require('fs');
 const CUR_VER = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8')).version; // 当前版本动态读 manifest，升版不改测试
@@ -41,7 +41,7 @@ t('旧组 g-enh/g-fl/g-mut 已消失', () => ['g-enh', 'g-fl', 'g-mut'].forEach(
 t('GROUP_NAMES 与新侧栏一致', () => {
   const m = js.match(/const GROUP_NAMES = \[([^\]]+)\]/);
   const names = m[1].split(',').map((x) => x.trim().replace(/'/g, ''));
-  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关系梳理', '发帖工具', '媒体下载', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于']), names.join(','));
+  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关系梳理', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于']), names.join(','));
 });
 t('时间线组含 7 张时间线卡', () => {
   const g = groupSeg('g-tl');
@@ -65,7 +65,7 @@ t('发帖工具组含文章导入+发帖小工具', () => {
   ok(g.includes('id="artEnabled"') && g.includes('id="undoBtn"'), 'g-art 缺控件');
   ok(g.includes('<b>发帖小工具</b>'), '附加功能应已改名');
 });
-t('媒体地址收集已移入媒体下载且在最前', () => {
+t('媒体地址收集已移入媒体备份且在最前', () => {
   const g = groupSeg('g-bk');
   ok(g.includes('id="collectMedia"'), 'g-bk 缺 collectMedia');
   ok(g.indexOf('id="collectMedia"') < g.indexOf('id="bkBtn"'), '收集卡应排在入口卡之前');

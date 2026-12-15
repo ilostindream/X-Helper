@@ -1,8 +1,8 @@
-/* X助手 —— 媒体下载模块
+/* X助手 —— 媒体备份模块
  *
  * 全功能集（无登录、无每日次数限制，全部本地）：
  *  · 单推下载按钮：下载该推文全部图片原图 + 最高码率视频（+缩略图）
- *  · 批量下载悬浮窗：自动滚动收集 → 按条件筛选（日期/点赞/浏览/转发/评论/关键词/前 N 条）
+ *  · 批量备份悬浮窗：自动滚动收集 → 按条件筛选（日期/点赞/浏览/转发/评论/关键词/前 N 条）
  *    → 下载队列（并发+间隔防 429）→ 可选 zip 分卷打包 → 推文数据表格 CSV
  *  · 搜索页模式：按日期范围构造 from:user since:until: 搜索页收集更早的帖子
  *  · 下载历史（跳过已下载）、文件名模板、子文件夹/按用户分组
@@ -17,7 +17,7 @@
   if (window.__xamBackup) return;
   window.__xamBackup = true;
 
-  // v1.9.129 注册许可门控：免费版媒体批量每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
+  // v1.9.129 注册许可门控：免费版媒体批量备份每批 ≤20 条、zip 分卷与数据表格 CSV 为 Pro。
   // 单推下载（免费）不受影响。判定全在 license-core.js。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
@@ -432,7 +432,7 @@
     pump();
   }
 
-  /* ---------- 批量下载面板 ---------- */
+  /* ---------- 批量备份面板 ---------- */
 
   let panel = null, fab = null;
   const run = {
@@ -465,7 +465,7 @@
       'font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;';
     panel.innerHTML = [
       '<div style="padding:12px 14px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;">',
-      t('  <span>⬇ 媒体批量下载</span>'),
+      t('  <span>⬇ 媒体批量备份</span>'),
       '  <span id="bkClose" style="cursor:pointer;opacity:.5;font-size:16px;">×</span>',
       '</div>',
       '<div style="padding:0 14px 14px;display:grid;grid-gap:8px;">',
@@ -516,7 +516,7 @@
     fab = document.createElement('button');
     fab.className = 'xam-bk-fab';
     fab.type = 'button';
-    globalThis.XAM?.tooltip?.setText(fab, t('X 媒体批量下载'));
+    globalThis.XAM?.tooltip?.setText(fab, t('X 媒体批量备份'));
     fab.textContent = '⬇';
     // 右侧垂直居中：右下角被「今日活跃」排行面板占用，放底部会被完全盖住
     fab.style.cssText = 'position:fixed;right:20px;bottom:112px;z-index:2147483010;width:44px;height:44px;' +
@@ -674,7 +674,7 @@
     const batchLimit = (window.XAM && window.XAM.License)
       ? window.XAM.License.mediaBatchLimit(licPro()) : 20;
     if (sorted.length > batchLimit) {
-      toast(t('免费版媒体批量每批最多 ') + batchLimit + t(' 条，本批取最新 ') + batchLimit +
+      toast(t('免费版媒体批量备份每批最多 ') + batchLimit + t(' 条，本批取最新 ') + batchLimit +
         t(' 条；Pro 不限量（设置页「注册许可」激活）'));
       sorted = sorted.slice(0, batchLimit);
     }
