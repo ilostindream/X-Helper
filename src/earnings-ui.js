@@ -8,9 +8,11 @@
  * 只在数据分析页、默认开、设置页可关、12 小时最多一次、只改时间范围。 */
 (function () {
   'use strict';
+  if (window.__xamEarningsUi) return; // 双重注入不叠监听/定时器
   const SC = window.XAM && window.XAM.EarningsSyncCore;
   const EC = window.XAM && window.XAM.EarningsCore;
-  if (!SC) return;
+  if (!SC) return; // 依赖未就绪不设守卫，后续注入仍可启动
+  window.__xamEarningsUi = true;
   const KEY = 'xam_earnings_v1';
   const META = 'xam_earnings_sync_v1';
   const BF = 'xam_earnings_backfill_v1';   // 独立 key，不与 daily 合并链路竞争
@@ -24,13 +26,16 @@
   function mergeDaily(oldDaily, newDaily) {
     const out = Object.assign({}, oldDaily || {});
     const cutoff = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+    const latest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const validDay = (k) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < cutoff || k > latest) return false;
+      const d = new Date(k + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === k; };
     if (newDaily && typeof newDaily === 'object') {
       for (const [k, v] of Object.entries(newDaily)) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object' || k < cutoff) continue;
+        if (!validDay(k) || !v || typeof v !== 'object') continue;
         out[k] = v;
       }
     }
-    for (const k of Object.keys(out)) if (k < cutoff) delete out[k];
+    for (const k of Object.keys(out)) if (!validDay(k)) delete out[k];
     return out;
   }
 
@@ -39,12 +44,12 @@
     const ts = Number.isFinite(now) ? now : Date.now();
     const cutoff = ts - 4 * 86400000;
     const byHour = new Map();
-    for (const pt of (Array.isArray(oldList) ? oldList : [])) {
-      if (pt && Number.isFinite(pt.ts) && pt.ts >= cutoff) byHour.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
-    }
-    for (const pt of (Array.isArray(incoming) ? incoming : [])) {
-      if (pt && Number.isFinite(pt.ts) && pt.ts >= cutoff) byHour.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
-    }
+    const put = (pt) => { if (!pt || !Number.isFinite(pt.ts) || pt.ts < cutoff || pt.ts > ts + 3600000) return;
+      const hour = Math.floor(pt.ts / 3600000) * 3600000; // 同小时多点只留最新入参，避免走势双点
+      const imp = Number(pt.imp); if (!Number.isFinite(imp)) return;
+      byHour.set(hour, Math.max(byHour.get(hour) || 0, imp, 0)); }; // 同小时曝光单调，取大防部分窗口倒退
+    for (const pt of (Array.isArray(oldList) ? oldList : [])) put(pt);
+    for (const pt of (Array.isArray(incoming) ? incoming : [])) put(pt);
     return [...byHour.entries()].sort((a, b) => a[0] - b[0]).map(([h, imp]) => ({ ts: h, imp }));
   }
   /* v1.9.203：照参考 store.js:61 recordTodayTrace——逐日累计快照留痕，4 分钟/跨小时采样、保留 3 天。 */
@@ -52,9 +57,17 @@
     const ts = Number.isFinite(now) ? now : Date.now();
     const trace = oldTrace && typeof oldTrace === 'object' ? oldTrace : {};
     for (const d of Object.keys(recent || {})) {
-      if (recent[d] == null) continue;
-      const total = Math.max(0, Number(recent[d]) || 0);
-      const list = Array.isArray(trace[d]) ? trace[d] : (trace[d] = []);
+      if (recent[d] == null || !/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+      const dayTs = Date.parse(d + 'T00:00:00Z');
+      if (!Number.isFinite(dayTs) || dayTs > ts + 86400000 || new Date(dayTs).toISOString().slice(0, 10) !== d) continue;
+      const totalRaw = Number(recent[d]); if (!Number.isFinite(totalRaw)) continue;
+      const total = Math.max(0, totalRaw);
+      const byTs = new Map();
+      for (const x of (Array.isArray(trace[d]) ? trace[d] : []))
+        if (x && Number.isFinite(x.ts) && Number.isFinite(x.total)) byTs.set(x.ts, Math.max(byTs.get(x.ts) || 0, x.total));
+      const list = [...byTs.entries()].sort((a, b) => a[0] - b[0]).map(([xTs, xTotal]) => ({ ts: xTs, total: xTotal }));
+      for (let i = 1; i < list.length; i++) list[i].total = Math.max(list[i].total, list[i - 1].total);
+      trace[d] = list;
       const last = list[list.length - 1];
       if (!last) list.push({ ts, total });
       else {
@@ -63,7 +76,7 @@
         const elapsed = ts - last.ts;
         if (elapsed >= 4 * 60000 || crossedHour || (list.length === 1 && elapsed >= 30000 && val > last.total)) {
           list.push({ ts, total: val });
-        } else if (val > last.total) { last.total = val; last.ts = ts; }
+        } else if (val > last.total) { last.total = val; } // 不滑动采样时刻，否则 3 分钟同步永不满 4 分钟
       }
       if (list.length > 96) {
         const tailStart = Math.max(1, list.length - 24);
@@ -73,11 +86,12 @@
           if (Math.floor(list[i].ts / 3600000) !== Math.floor(prevKept.ts / 3600000)) thinned.push(list[i]);
         }
         for (let i = tailStart; i < list.length; i++) thinned.push(list[i]);
-        trace[d] = thinned.length > 96 ? thinned.slice(thinned.length - 96) : thinned;
+        trace[d] = thinned.length > 96 ? [thinned[0], ...thinned.slice(thinned.length - 95)] : thinned; // 保留首锚点
       }
     }
     const trimBefore = new Date(ts - 3 * 86400000).toISOString().slice(0, 10);
-    for (const k of Object.keys(trace)) if (k < trimBefore) delete trace[k];
+    const trimAfter = new Date(ts + 86400000).toISOString().slice(0, 10);
+    for (const k of Object.keys(trace)) if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < trimBefore || k > trimAfter) delete trace[k];
     return trace;
   }
 
@@ -115,7 +129,7 @@
             m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
             m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
             // v1.9.203（照参考 store.js mergeBackfillHourly）：逐小时回填按小时合并、保留最近 4 天。
-            m.backfillHourly = mergeBackfillHourly(m.backfillHourly, meta.backfillHourly, Date.now());
+            m.backfillHourly = mergeBackfillHourly(prev.backfillHourly, meta.backfillHourly, Date.now());
             // 照参考 recordTodayTrace：每次 recent 的累计快照留痕，供非 UTC 单日汇总插值拆分。
             m.todayTrace = recordTodayTrace(m.todayTrace, m.recent, Date.now());
           }
@@ -249,7 +263,16 @@
         chrome.storage.local.get(TPL, (r) => {
           const cur = (r && r[TPL]) || {};
           const next = Object.assign({}, cur);
-          if (d.kind === 'overview' || d.kind === 'content') next[d.kind] = d.tpl;
+          // 模板只接受 X 官方域名上对应只读查询，防存储被污染后带认证头重放到外站
+          const op = d.kind === 'overview' ? 'accountoverviewdailyquery' : d.kind === 'content' ? 'contentpagequery' : '';
+          let tplOk = false;
+          try { const u = new URL(d.tpl && d.tpl.url, location.origin);
+            tplOk = !!op && u.protocol === 'https:' && !u.username && !u.password && (!u.port || u.port === '443') &&
+              ['x.com', 'api.x.com', 'twitter.com', 'api.twitter.com'].includes(u.hostname.replace(/\.$/, '')) &&
+              /^(GET|POST)$/i.test((d.tpl.init && d.tpl.init.method) || 'GET') &&
+              new RegExp('/graphql/[^/]+/' + op + '$', 'i').test(u.pathname); } catch (e) {}
+          if (tplOk) next[d.kind] = { url: String(d.tpl.url), init: { method: (d.tpl.init && d.tpl.init.method) || 'GET',
+            ...(d.tpl.init && typeof d.tpl.init.body === 'string' ? { body: d.tpl.init.body } : {}) } };
           chrome.storage.local.set({ [TPL]: next });
         });
       } catch (e) {}
@@ -275,7 +298,7 @@
   let syncSeq = 0;
   const syncWaiters = new Map();
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || !ev.data || ev.data.source !== SYNC_RES || ev.data.type !== 'syncDone') return;
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data || ev.data.source !== SYNC_RES || ev.data.type !== 'syncDone') return;
     const cb = syncWaiters.get(ev.data.reqId);
     if (!cb) return;
     syncWaiters.delete(ev.data.reqId);

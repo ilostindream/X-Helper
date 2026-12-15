@@ -1,5 +1,5 @@
 /* X助手 · 前台工作台（视觉参数对齐参考层级，图标与品牌自有） */
-.xwb-root{position:fixed;right:14px;top:64px;z-index:2147483000;
+.xwb-root{position:fixed;right:14px;top:64px;z-index:2147483000;width:340px;max-width:calc(100vw - 16px);
   --bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--gold:#f5b301;--ok:#00ba7c;--bad:#f4212e;
   font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--fg)}
 .xwb-root[hidden]{display:none}
@@ -183,9 +183,11 @@
 /* v1.9.192 占比卡：进度条通栏+两侧日期；图例独立一行在曲线上方；曲线较矮 */
 .xwb-chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-width:0;max-width:100%;margin:12px 0 2px;font-size:9.5px;color:#536471;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
 .xwb-chart-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}
-.xwb-chart-legend .lg-blue:before,.xwb-chart-legend .lg-gray:before{content:"";display:inline-block;width:12px;height:2px;border-radius:2px}
+.xwb-chart-legend .lg-blue:before,.xwb-chart-legend .lg-gray:before,.xwb-chart-legend .lg-prev:before{content:"";display:inline-block;width:12px;height:2px;border-radius:2px}
 .xwb-chart-legend .lg-blue:before{background:#1d9bf0}
 .xwb-chart-legend .lg-gray:before{background:#aab3bb}
+.xwb-chart-legend .lg-prev:before{background:repeating-linear-gradient(90deg,#f5b301 0 3px,transparent 3px 5px)}
+.xwb-delta{font-style:normal;font-size:11px;font-weight:700}.xwb-delta.up{color:var(--ok)}.xwb-delta.down{color:var(--bad)}
 .xwb-chart-row{display:flex;align-items:stretch;gap:0;margin-top:2px}
 .xwb-chart{position:relative;height:46px;flex:1;min-width:0;color:#1d9bf0}
 .xwb-spark{width:100%;height:100%}
@@ -591,7 +593,7 @@ html[data-xam-theme="dark"]{.xwb-bmstats>div,.xwb-bmtrendwrap,.xwb-bmcompare{bor
 .xwb-hotbar{align-items:center}
 html[data-xam-theme="dark"]{.xwb-row{border-bottom-color:#2f3336}.xwb-rank{color:#e7e9ea}.xwb-tag{background:transparent}}
 /* 面板内设置（通用/小精灵）+ 嵌入右侧栏模式 */
-.xwb-root.xwb-dock{right:0;top:0;height:100vh}
+.xwb-root.xwb-dock{right:0;top:0;height:100vh;width:min(360px,100vw);max-width:100vw}
 .xwb-root.xwb-dock .xwb-card{width:min(360px,100vw);height:100vh;height:100dvh;max-height:100dvh;border-radius:0}
 .xwb-root.xwb-dock .xwb-head{cursor:default}
 .xwb-root.xwb-settings-open .xwb-tabs,.xwb-root.xwb-settings-open .xwb-acct-bar{display:none}

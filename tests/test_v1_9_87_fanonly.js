@@ -133,7 +133,7 @@ t('版本已升到 ' + man.version, () => {
   assert.ok(read('README.md').includes('**当前版本 v' + man.version + '**'), 'README 版本未同步');
   assert.ok(read('CHANGELOG.md').includes('## v' + man.version), 'CHANGELOG 缺当前版本');
   assert.ok(read('src/popup.js').includes("'v" + man.version + "'"), '弹窗说明缺当前版本');
-  assert.ok(read('STORE.md').includes('x-helper-v' + man.version + '.zip'), 'STORE 包名未同步');
+  assert.ok(read('STORE.md').includes('x-helper-store-v' + man.version + '.zip'), 'STORE 包名未同步');
 });
 
 console.log('\nPASS=' + pass + ' FAIL=' + fail);

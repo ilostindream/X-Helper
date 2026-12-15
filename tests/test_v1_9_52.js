@@ -363,6 +363,6 @@ t('README / CHANGELOG / STORE 写明数据源、口径与权限', () => {
     assert.ok(README.indexOf(k) >= 0, 'README 缺 ' + k));
   ['v1.9.52', '话题榜', 'AI 汇总', '不请求 X 官方 API'].forEach((k) =>
     assert.ok(CHANGELOG.indexOf(k) >= 0, 'CHANGELOG 缺 ' + k));
-  ['raw.githubusercontent.com', 'xbangdan.com', '三段', '不向其发送任何你的数据']
+  ['raw.githubusercontent.com', 'xbangdan.com', '五段', '不含账号与本机数据']
     .forEach((k) => assert.ok(STORE.indexOf(k) >= 0, 'STORE 缺 ' + k));
 });

@@ -75,7 +75,7 @@ ok('图例顺序与柱子左右对应：整期预估→当前估算→已发放'
   const iEst = seg.indexOf("t('整期预估')");
   const iCur = seg.indexOf("t('当前估算')");
   const iPaid = seg.indexOf("t('已发放')");
-  assert.ok(iEst >= 0 && iCur > iEst && iPaid > iCur, '顺序应为整期预估<当前估算<已发放');
+  assert.ok(iPaid >= 0 && iCur > iPaid && iEst > iCur, '顺序应为已发放<当前估算<整期预估');
 });
 
 console.log(`  ${pass}/${pass} 通过`);

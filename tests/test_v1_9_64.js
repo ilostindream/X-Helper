@@ -237,7 +237,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('v1.9.64 修复「下拉评论时左侧堆出几十行粉丝徽标」') >= 0, 'README 缺修复条目');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
 });
 
 t('未越界：桌面权限/段数不变，手机端不含用户透镜（本次仅修桌面）', () => {

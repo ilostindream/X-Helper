@@ -7,9 +7,9 @@
 > **版权说明**：本扩展由 **@lostindream**（X：[@lostindream](https://x.com/lostindream)）原创开发。
 > 仅供个人学习与自用，禁止未经授权的商业用途、二次打包分发或去除版权声明。
 
-在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体下载与导出。全部数据保存在浏览器本地、不上传；少数功能会联网（AI、媒体下载、X 榜单、书签文件夹菜单、关系梳理检测/取关），其中书签文件夹菜单与关系梳理默认关闭，详见「数据与隐私」。
+在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体下载与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.241** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.242** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -19,12 +19,14 @@
 | 互关标记 | `互关 / 未回关 / 关注我 / 无关注` 四色标记 + 自己的推文金色「本尊」标；关系字段只回来一侧时按已知侧显示「已关注 / 关注了我」等，完全没数据时显示中性「未识别」，不推断成「无关注」。位置与配色可自定义（v1.9.65） |
 | 转发到微博 | 时间线每条推文操作栏末尾加一个**微博图标按钮**（单色，与左侧 reply/retweet/like/share 图标同款，悬停变橙），一键把该推文正文（及首图）发到新浪微博（官方分享弹窗，微博端再点一次发布）；默认关闭（v1.9.68） |
 | 时间线增强 | 流速热度 `🚀/🔥/🌱 N/h`（阈值/样式可调，悬停看浏览/点赞/转推/书签/爆帖指数）、本页热点排行榜（连线/拖动/贴边/列排序/可拉伸）、**只看未关注**（首页时间线只留未关注账号的推文）、账号备注、广告过滤、书签文件夹菜单、复制为 Markdown、显示书签数、回车发送回复、**粘贴长文保留排版**、复制原文（保留排版）、发帖框撤销（AI 替换/清空后可恢复，v1.9.106） |
-| AI 助手 | 回复草稿（8 种风格，含 14 字以内的「极简回复」，你审核后自己发送）、换一个（防雷同重生成）、一键发布、仿写、翻译、校对排版、推文海报；「AI 小精灵」常驻 X 前台，巫师小猫机器人伏在面板边缘；前台面板提供 6 种写作风格、任务卡、灵感设定、创作方向与三方向草稿轮播，按设置偶尔主动提醒，飞行时叠加扫把；结果只复制或填回输入框，不自动发送 |
+| AI 助手 | 回复草稿（8 种风格，含 14 字以内的「极简回复」，你审核后自己发送）、换一个（防雷同重生成）、一键发布、仿写、翻译、校对排版、推文海报；「AI 小精灵」常驻 X 前台，自绘云朵精灵家族（13 个变装/状态形象）伏在面板边缘；写作工作台、创作台、分析弹窗与三方向草稿轮播，按设置偶尔主动提醒；草稿默认只复制或填回输入框，巡检批量发送与一键发布需你点击确认 |
 | 推文翻译 | 三处共用一套引擎：推文正文下「🌐 译」、profile bio 的「🌐 译」、输入框旁「中译英」（回复框与发帖框，一键把中文草稿换成英文，原文自动进剪贴板）；双通道引擎（Chrome 本地翻译优先 → 回退已配置 AI），结果本地缓存；目标语言简/繁/英/日/韩（v1.9.56 / v1.9.58 / v1.9.59 / v1.9.61） |
 | 爆帖灵感 | 发帖窗口点 AI → 结合时间线热点出 5 条选题（方向 + 钩子句）→ 一键扩写成完整草稿填入发帖框；已写内容可「文案优化」（诊断 + 优化版 + 两个备选，一键替换） |
 | 媒体下载 | 单推一键下载原图/最高码率视频；批量收集与筛选下载、zip 分卷、推文数据 CSV 导出 |
 | 文章导入 | X 文章编辑页一键导入 Markdown 长文：标题自动回填、封面自动设置、正文图片按占位位置插入；地址与开关在设置页「文章导入」卡（v1.9.108） |
 | 账号情报 | 每个账号旁显示粉丝数徽标（按量级配色、可附关注比）；质量标签（互关/大V/疑似互粉号/新号/老号/高互动/低活跃）；内容方向标签（AI编程/智能体/AI视频…，每方向一色，词典可自定义）；悬停详情卡；本地记录近 7 天粉丝变化；列表淡化低质账号 |
+| 创作者工作台 | 右侧面板「数据/创作/热点/对标」：今日实时与近 7 天曝光明细、收益预估与打款、热点池与起势热帖探头、对标账号/写作分身与风格卡、创作台选题库/草稿箱/作品、多账号数据隔离 |
+| 会员 | AI 功能自备 Key 免费不限量；Pro 月 ¥18 / 季 ¥45 / 年 ¥128，离线许可密钥本地验签，免费层限额见下方功能目录 |
 
 <!-- GEN:features -->
 <!-- 本段由 tools/gen_readme_sections.js 从 src/monetization-config.js 生成，勿手改 -->
@@ -35,7 +37,7 @@
 | 2 | 今日活跃面板 | 免费 |
 | 3 | 按需同步 | 免费 |
 | 4 | 自动补全 | 免费 |
-| 5 | 流速热度 | 免费 |
+| 5 | 时间线情报卡 | 免费 |
 | 6 | 本页热点排行榜 | 免费 |
 | 7 | X 榜单（全站热点） | 免费 |
 | 8 | 互关标记 | 免费 |
@@ -61,8 +63,10 @@
 | 28 | 批量取关 | 免费（有限）（10 个/天；Pro 不限量） |
 | 29 | 文章导入 | Pro |
 | 30 | 网站联动同步 | Pro |
-| 31 | 限流自查 | 免费（有限）（自查免费；结果同步随「网站联动同步」属 Pro） |
-| 32 | 数据管理 | 免费 |
+| 31 | 收益 RPM 校准与预估 | Pro |
+| 32 | Top 帖子洞察 | Pro |
+| 33 | 限流自查 | 免费（有限）（自查免费；结果同步随「网站联动同步」属 Pro） |
+| 34 | 数据管理 | 免费 |
 <!-- /GEN:features -->
 
 - 每条推文作者名旁有一个小徽章：`今发 N 昨发 M 评 X`（灰色 `今发– 昨发– 评–` 表示今天还没在时间线捕获到该用户的内容）
@@ -96,7 +100,7 @@
    - Edge 地址栏输入 `edge://extensions`
    - Chrome 地址栏输入 `chrome://extensions`
 2. 打开左下角（Chrome 为右上角）的**开发人员模式 / 开发者模式**开关
-3. 点击**加载解压缩的扩展**，选择本目录 `x-activity-meter`
+3. 点击**加载解压缩的扩展**，选择本仓库根目录（`manifest.json` 所在目录）
 4. 打开或刷新 `x.com`，开始滚动时间线即可
 
 ## 设置页（v1.5.0 起，v1.6.0 改为工作台风格）
@@ -116,8 +120,8 @@
 <!-- GEN:settings -->
 <!-- 本段由 tools/gen_readme_sections.js 从 src/options.js 与 src/settings.js 生成，勿手改 -->
 
-- 设置页分组（11 组，与侧栏同序）：时间线 / 排行榜 / 关系梳理 / 发帖工具 / 媒体下载 / 推文归档 / AI 助手 / 推文翻译 / 数据管理 / 其他设置 / 关于
-- 设置项共 98 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
+- 设置页分组（14 组，与侧栏同序）：时间线 / 排行榜 / 关系梳理 / 发帖工具 / 媒体下载 / 推文归档 / AI 助手 / 评论巡检 / 推文翻译 / 数据管理 / 其他设置 / 创作者收益 / 注册许可 / 关于
+- 设置项共 126 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
 <!-- /GEN:settings -->
 
 ## 时间线增强（v1.6.0 起）
@@ -137,7 +141,7 @@
 - **流速过滤**（v1.9.22 起）：在设置页开启后，**不满足任一阈值条件的推文整格隐藏**——`keep = (views/分钟 > 速率阈值) OR (总浏览量 > 绝对阈值)`。短推与长文（X Article）各一组阈值；首页/列表/博主主页/帖子详情四个作用域独立开关；详情页主帖永不隐藏；无浏览量数据的推文不参与判定（更保守，不误杀）。数据与流速热度同源（GraphQL 截获），零额外请求，也无需 Pro 门控与网络钩子
 - **只看未关注**（v1.9.39）：开启后**首页时间线只保留我未关注的账号**的推文，已关注账号（含互关、未回关）的推文整格隐藏，用来从推荐流里发现新账号。判定复用本扩展已积累的关注关系库 `meta.rel`（与互关标记同源，**零额外请求**）；采取保守口径——只隐藏明确判定为「我已关注」的推文，**关系未知、探测不到作者、你自己发的推文一律保留**，避免误杀和刚开启时整屏变空。仅首页（`/`、`/home`）生效，列表 / 博主主页 / 帖子详情页不受影响；回复框、发帖抽屉（`#layers`）里的推文也不参与过滤；X 把地址临时改成 `/compose/post` 等浮层路由时会沿用上一次判定，不会闪烁。与流速过滤同时开启时两套隐藏标记互相协同，关掉任一个都能正确还原。适用于「为你推荐」流；若正在看「正在关注」时间线，开启后大部分推文被隐藏属正常现象
 - **内容屏蔽**（v1.9.22 起）：**仅作用于推文详情页评论区**，按规则隐藏黄推 / 广告 / 引流评论。内置规则包：电报引流（必屏蔽，双正则同时命中才判，防误伤正常转帖者）+ 成人服务、博彩、钓鱼空投（高），宽松/标准/严格三级放行不同严重度；支持自定义规则（关键词/正则 × 昵称/用户名/内容/链接 × 高/中/必屏蔽）；白名单（我关注的人默认豁免，关注关系复用本扩展互关数据，比 DOM 兜底更准）+ 指定账号白名单/黑名单。被过滤的评论在详情页底部显示「🧹 已过滤 N 条」计数条，点开可逐条恢复（本次浏览内不再隐藏）
-- **评论巡检**（v1.9.155 起，v1.9.164 自动弹出）：打开 X 通知页时，只读页面自己加载的提及响应，自动筛出明确 @你 / 回复你的未处理评论；用你配置的 AI 接口批量草拟后弹出提醒，可在页面内逐条审查、直接编辑或重新生成草稿，并通过「一键回复」打开 X 官方回复框（同时复制草稿兜底），也可复制 / 忽略 / 跳过 / 不再回复。**只打开回复框，绝不自动发送**；默认开启、可关闭，支持今日免打扰。v1.9.166 起可在设置页调整巡检间隔（15 分钟至 6 小时）与每日上限（1 至 12 次），默认每小时、每天 4 次。设置页可统一管理自动巡检开关、今日暂不巡检、回看时间范围、每批草稿数、黑名单（支持手动添加与清空），并保留手动粘贴入口作为补充
+- **评论巡检**（v1.9.155 起）：通知页被动发现未回复提及，任意页点召唤/现在巡检会带登录态主动抓取 mentions 提及接口；默认开启自动 AI 起草（满足间隔/每日上限即把整批评论发往你配置的 AI 接口），页面内逐条审查、编辑、重写。草稿默认只填框；你点「发送此条/一键批量回复」后扩展代点 X 官方发布按钮逐条发送（随机间隔 8–25 秒、可停止），不点不发。支持今日免打扰、时间范围、每批条数、回复风格分身与不再回复黑名单。
 - **账号备注**：设置页给任意账号加备注 + 颜色标签，时间线名字旁显示 `📝 备注`，悬停看全文。v1.9.165 修复个人主页/右栏备注重复平铺问题，备注只紧贴对应账号显示，不再撑成大片紫色背景
 - **书签文件夹菜单**（v1.9.26 起，**默认关**）：**悬停推文的书签按钮**即弹出菜单——顶部显示这条推文**已保存到哪些文件夹**（或「不在任何文件夹 / 还没收藏」），中部列出全部书签文件夹并勾选当前所在，点一下即在「加入」与「移出」之间切换，底部输入名字回车**新建文件夹并立即保存**。首次加入会自动先收藏（优先点原生按钮让 X 自身状态同步，2 秒未生效再走 API 兜底）。菜单跟随 X 深浅色，文件夹列表缓存在扩展存储里所以秒开；书签文件夹是 X Premium 功能，无权限或 X 接口变更会明确提示而不是静默失败。**网络行为**：开启后，悬停推文书签按钮时扩展会带你的页面登录态向 X 自己的同源 GraphQL 接口发 GET/POST（读取文件夹列表、新建、加入、移出，含写入）；不开启则完全不发生。设置页可随时开关
 - **附加功能**（v1.9.25 起，默认全关）：**复制为 Markdown**（X 分享菜单底部新增一项，输出正文 + 图片 + 作者/时间/链接）、**显示书签数**（书签按钮旁显示收藏次数，数据来自页面响应）、**回车发送回复**（回复框里单独 Enter 发送，Shift+Enter 仍换行）。与既有 AI 回复、媒体下载互不干扰，只做新增不接管原有按钮
@@ -270,8 +274,13 @@
 
 ## 数据与隐私
 
-- 全部数据保存在浏览器本地（`chrome.storage.local`），不上传、**默认不联网**。以下情形才会发起网络请求：① 点 AI 生成 / 测试连接（发往你填写的接口）；② 点媒体下载 / 批量下载（从 X 的图片与视频 CDN 下载你勾选的文件）；③ 开启「X 榜单」（默认开，向第三方公开只读源 GET，可随时关闭）；④ 开启「书签文件夹菜单」（**默认关**）——悬停推文书签按钮时，扩展会带你的页面登录态向 X 自己的同源 GraphQL 接口发 GET/POST，读取、新建、加入或移出书签文件夹，含写入操作；⑤ 开启「关系梳理」（**默认关**）并**手动点「开始检测」**——带登录态向 X 自己的 GraphQL `Following` 与 `Followers` 接口翻页读取你的关注和粉丝列表（只读，几千人约几十次请求，可能触发限流并自动退避）；⑥ 在关系梳理里**手动点取关 / 批量取关**——向 X 自己的 `friendships/destroy.json` 发写请求修改关注关系（二次确认、逐个限速）。⑦ **v1.9.126 新增「网站联动」**——先在设置页粘贴 X-Helper 工作台的一次性配对码完成配对，再**手动点同步按钮**时，扩展才会把回关结果 / 限流自查 / 每日账号快照这三类数据发往 `xhelper.pages.dev`（你自己的工作台）；不配对、不点，就什么都不发，配对令牌只存本地、随时可断开；⑧ **v1.9.163 新增「90 天曝光补齐」**（**默认开、可关**）——若本机逐日曝光不足 60 天且 12 小时内未补过，扩展会在你打开数据分析页时，复用该页自己刚发出的 `accountOverviewDailyQuery` 请求对象，仅把 `variables` 的时间范围扩到 90 天再取一次只读响应，用于反推个人千次曝光单价；不提取 / 不落盘 / 不传出任何凭据，不改其他变量、不发写操作，设置页「创作者收益 → 收益总览」底部可一键关闭。除这八类外不发起其他网络请求；无遥测、无第三方 SDK、无远程代码。
-- 统计类功能（时间线统计、互关标记、账号情报、流速热度、热点榜等）仍然只读页面自身已加载的响应、**不向 X 发额外请求**。但「零额外请求」**不再是全局承诺**：开启上述 ⑤⑥ 后会有主动请求（都默认关闭、都需手动触发）；⑧ 属于收益模块、默认开启但可随时关闭，且只在打开分析页时补一次只读查询。关闭后即刻停止。
+- 数据主要保存在浏览器本地（`chrome.storage.local`，另有少量页面 localStorage 偏好与 queryId 缓存，卸载扩展不一定清除后者）。**网络请求按默认状态分三组（与 STORE.md、docs/privacy.html 同一口径）**：
+- **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检自动 AI 起草（通知页发现未回复评论后，满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）。
+- **手动触发**：AI 生成/测试连接（发往你填写的接口，含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；媒体下载（X 图片/视频 CDN）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET mentions 提及接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）。
+- **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对零请求）。
+- 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 8–25 秒、可停止），不点不发；「一键发布」同理需你点击。
+- 会话口径：上述同源请求仅在内存中读取页面会话的 ct0 与请求认证头并复用页面自己的请求模板；不落盘、不发送给 X 以外任何方。无遥测、无第三方 SDK、无远程代码。
+- 时间线统计、互关标记、账号情报等被动统计只读页面自身已加载的响应；热点同步、收益同步、巡检、对标、关系梳理等主动请求按上三组口径披露，不再作「零额外请求」全局承诺。
 - 四列数据：粉丝（精确数）/ 发（原创）/ 评（回复）/ 转（转推）；徽章显示「今发 / 昨发 / 评」，可选加「转」「粉」
 - 多个 X 标签页同时刷会自动合并（按推文 ID 取并集）
 - 想清零：面板底部「清空今日」
@@ -313,18 +322,39 @@
 ```
 manifest.json
 src/
+  assets/
+  ai-sprite-core.js
+  ai-sprite-front.css
+  ai-sprite-front.js
+  ai-sprite.css
+  ai-sprite.js
+  app-ready.js
   article-import.js
   background.js
   backup.js
+  benchmarks-core.js
+  benchmarks-ui.js
   bridge-core.js
   bridge.js
   content.js
+  earnings-core.js
+  earnings-dashboard-core.js
+  earnings-jetfuel-core.js
+  earnings-sync-core.js
+  earnings-tap.js
+  earnings-tz.js
+  earnings-ui.js
+  exposure-core.js
   follower-lens-parse.js
   follower-lens.js
   i18n-core.js
   inject.js
+  insight-core.js
+  license-core.js
   monetization-config.js
+  mutual-core.js
   mutual.js
+  onboarding-core.js
   options.css
   options.html
   options.js
@@ -333,20 +363,56 @@ src/
   popup.html
   popup.js
   post-export.js
+  poster-core.js
+  prompt-core.js
+  qr-core.js
+  reply-review-core.js
+  reply-review.css
+  reply-review.js
   settings.js
+  text-core.js
   tip.css
   tip.js
+  tooltip-core.js
   translate.css
   translate.js
+  workbench-core.js
+  workbench.css
+  workbench.js
   x-rank-parse.js
   x-rank.css
   x-rank.js
 tests/
   run_all.js
   smoke_desktop.js
+  test_bench_fetch_chain.js
+  test_bm_drawer_align.js
+  test_doc_version_consistency.js
+  test_earnings_eye_toggle.js
+  test_formula_stats_line.js
+  test_hit_list_align.js
+  test_hot_high_match.js
+  test_hot_peek_align.js
+  test_hot_row_btn_align.js
+  test_hot_velocity_pool.js
+  test_i18n_coverage_audit.js
   test_monetization_config.js
+  test_panel_settings.js
+  test_patrol_scan_abort_empty.js
+  test_patrol_settings_align.js
+  test_patrol_single_reply.js
+  test_peek_position_align.js
   test_privacy_consistency.js
   test_release_sync.js
+  test_rename_audit.js
+  test_reply_style_setting.js
+  test_review_sprite_inline.js
+  test_screenshot_align_counts.js
+  test_spirit_menu_analysis.js
+  test_sprite_entry_position.js
+  test_sprite_follow_settle.js
+  test_sprite_panel_align.js
+  test_unpushed_refs_audit.js
   test_v1_9_100_idbadge.js
   test_v1_9_101_new.js
   test_v1_9_102_tagcolor_period.js
@@ -373,11 +439,111 @@ tests/
   test_v1_9_124_other_settings.js
   test_v1_9_125_caret_pin.js
   test_v1_9_126_bridge.js
+  test_v1_9_127_global_search.js
   test_v1_9_127_i18n.js
+  test_v1_9_127_ignore_wiring.js
+  test_v1_9_127_lang_switch.js
   test_v1_9_127_mutual_guard.js
+  test_v1_9_127_options_polish.js
+  test_v1_9_127_popup_polish.js
+  test_v1_9_128_snapshot_counts.js
+  test_v1_9_129_license.js
+  test_v1_9_130_tooltip.js
+  test_v1_9_131_tooltip_wrap.js
+  test_v1_9_132_tooltip_cursor.js
+  test_v1_9_133_tooltip_shadow.js
+  test_v1_9_134_article_import_format.js
+  test_v1_9_135_intel_card.js
+  test_v1_9_136_intel_sub_style.js
+  test_v1_9_137_account_intel_rename.js
+  test_v1_9_138_relationship_cleanup_rename.js
+  test_v1_9_139_settings_regroup.js
+  test_v1_9_140_media_download_rename.js
+  test_v1_9_141_account_intel_tabs.js
+  test_v1_9_143_registration_license_rename.js
+  test_v1_9_146_tag_criteria.js
+  test_v1_9_147_front_i18n.js
+  test_v1_9_148_account_notes.js
+  test_v1_9_149_native_rewrite.js
+  test_v1_9_150_prompt_presets.js
+  test_v1_9_151_stray_overlay.js
+  test_v1_9_153_earnings_core.js
+  test_v1_9_154_earnings_sync.js
+  test_v1_9_155_earnings_enhance.js
+  test_v1_9_155_insight.js
+  test_v1_9_155_onboarding.js
+  test_v1_9_155_poster.js
+  test_v1_9_155_pricing_tiers.js
+  test_v1_9_155_reply_review.js
+  test_v1_9_156_earnings_dashboard.js
+  test_v1_9_158_jetfuel.js
+  test_v1_9_160_estimate_detail.js
+  test_v1_9_161.js
+  test_v1_9_162.js
+  test_v1_9_163.js
+  test_v1_9_164.js
+  test_v1_9_165_note_host.js
+  test_v1_9_166_patrol_cadence.js
+  test_v1_9_167_patrol_controls.js
+  test_v1_9_169_ai_sprite.js
+  test_v1_9_171_front_sprite.js
+  test_v1_9_173_front_panel.js
+  test_v1_9_174_manual_scan.js
+  test_v1_9_175_workbench.js
+  test_v1_9_176_workbench_parity.js
+  test_v1_9_177_regressions.js
+  test_v1_9_178_light_sprite.js
+  test_v1_9_179_review_intro.js
+  test_v1_9_180_sprite_bubble.js
+  test_v1_9_181_reference_bubbles.js
+  test_v1_9_182_reference_panel.js
+  test_v1_9_183_reply_human_tone.js
+  test_v1_9_184_badge_icons.js
+  test_v1_9_185_inline_reply.js
+  test_v1_9_186_fixed_id.js
+  test_v1_9_187_share_curve.js
+  test_v1_9_188_tab_render.js
+  test_v1_9_189_chart_window.js
+  test_v1_9_190_hit_filters.js
+  test_v1_9_191_live_archive.js
+  test_v1_9_192_share_layout.js
+  test_v1_9_193_exposure_core.js
+  test_v1_9_193_exposure_modal.js
+  test_v1_9_194_cards_badge.js
+  test_v1_9_195_polish.js
+  test_v1_9_196_reply_dot.js
+  test_v1_9_197_tooltips.js
+  test_v1_9_198_live_css_avatar.js
+  test_v1_9_199_app_ready.js
+  test_v1_9_199_reply_patrol.js
+  test_v1_9_199_sync.js
   test_v1_9_20.js
+  test_v1_9_200_payout_bars.js
+  test_v1_9_201_benchmarks_voice.js
+  test_v1_9_202_auto_sync.js
+  test_v1_9_202_calc_tip.js
+  test_v1_9_202_hot_sync.js
+  test_v1_9_202_profile_fallback.js
+  test_v1_9_203_today_and_window.js
+  test_v1_9_203_tooltip.js
+  test_v1_9_205_review_modal.js
+  test_v1_9_206_header_parity.js
+  test_v1_9_218_sprite.js
+  test_v1_9_219_sprite.js
   test_v1_9_22.js
+  test_v1_9_220_hot_radar.js
+  test_v1_9_221_hot_align.js
+  test_v1_9_222_bench_align.js
+  test_v1_9_223_bench_real.js
+  test_v1_9_224_sprite_full.js
+  test_v1_9_225_bench_candidates.js
+  test_v1_9_226_exposure_freeze.js
+  test_v1_9_227_exposure_pager.js
+  test_v1_9_228_chart_tip_close.js
+  test_v1_9_229_bench_detail_store.js
   test_v1_9_23.js
+  test_v1_9_230_bench_insight.js
+  test_v1_9_231_sprite_workbench.js
   test_v1_9_24.js
   test_v1_9_25.js
   test_v1_9_26.js
@@ -449,6 +615,32 @@ tests/
   test_v1_9_96_postexport.js
   test_v1_9_97_archive_backend.js
   test_v1_9_99_arc_section.js
+  test_xguru021_align.js
+  test_xguru021_gapfill.js
+  test_xguru021_gapfill10.js
+  test_xguru021_gapfill11.js
+  test_xguru021_gapfill12.js
+  test_xguru021_gapfill13.js
+  test_xguru021_gapfill14.js
+  test_xguru021_gapfill15.js
+  test_xguru021_gapfill16.js
+  test_xguru021_gapfill17.js
+  test_xguru021_gapfill18.js
+  test_xguru021_gapfill19.js
+  test_xguru021_gapfill2.js
+  test_xguru021_gapfill20.js
+  test_xguru021_gapfill21.js
+  test_xguru021_gapfill22.js
+  test_xguru021_gapfill23.js
+  test_xguru021_gapfill24.js
+  test_xguru021_gapfill25.js
+  test_xguru021_gapfill3.js
+  test_xguru021_gapfill4.js
+  test_xguru021_gapfill5.js
+  test_xguru021_gapfill6.js
+  test_xguru021_gapfill7.js
+  test_xguru021_gapfill8.js
+  test_xguru021_gapfill9.js
 tools/
   gen_readme_sections.js
   icon-preview.png
@@ -457,9 +649,11 @@ tools/
   make_social_preview.py
   preflight.js
   release-sync.js
+  sync-load-dir.js
 docs/
   MONETIZATION.md
   privacy.html
+  XGURU-STUDY.md
 icons/
   icon128.png
   icon16.png
@@ -482,7 +676,7 @@ mobile-ai/
 
 
 ```
-x-activity-meter/
+x-helper-plugin/
 ├── manifest.json            # MV3 清单
 ├── README.md                # 功能与使用说明
 ├── CHANGELOG.md             # 完整更新历史（弹窗「更新说明」只展开最近 3 版）

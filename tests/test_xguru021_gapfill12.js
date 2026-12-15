@@ -16,7 +16,7 @@ ok('首次安装开引导页+SW保活长任务',()=>{
 });
 ok('hkhelp 死域名移除+描述口径',()=>{
   assert.ok(!man.host_permissions.some(h=>h.includes('hkhelp')));
-  assert.ok(man.description.includes('默认全部本地'));
+  assert.ok(man.description.includes('数据主要存本机'));
   assert.ok(!opt.includes("o !== 'https://hkhelp.pages.dev'"));
 });
 ok('文章权限只在保存点击申请+https校验',()=>{

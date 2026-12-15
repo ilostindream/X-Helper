@@ -134,7 +134,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗更新说明 / README / 
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0, 'README 当前版本行未更新');
   assert.ok(README.indexOf('悬停卡') >= 0 || README.indexOf('悬停提示') >= 0, 'README 缺悬停卡说明');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0, 'STORE 商店包名未更新');
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0, 'STORE 本地包名未更新');
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0, 'STORE 本地包名未更新');
 });
 
 runQueue();

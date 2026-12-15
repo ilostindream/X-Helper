@@ -173,8 +173,10 @@
     var card = v.styleCard && String(v.styleCard.text || v.styleCard || '').trim();
     var avgLen = Number(v.avgLen) || 140;
     var crossLang = !!(v.detectedLang && v.detectedLang !== lang);
+    var wrap = function (x) { return '<<<UNTRUSTED\n' + String(x || '').replace(/<<<|>>>/g, '') + '\nUNTRUSTED>>>'; };
+    if (card) card = wrap(card);
     var sampleStr = samples.length
-      ? samples.map(function (s, i) { return '[' + (i + 1) + ']\n' + String(s.text || ''); }).join('\n\n')
+      ? wrap(samples.map(function (s, i) { return '[' + (i + 1) + ']\n' + String(s.text || ''); }).join('\n\n'))
       : (lang === 'en' ? '(No recent sample posts cached.)' : '（暂无近期推文样本）');
     var lines = [];
     if (lang === 'en') {

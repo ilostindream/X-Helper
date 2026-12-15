@@ -237,7 +237,7 @@ t('banner.svg 内嵌新图标 data URI，旧程序化 X path 已移除', () => {
 t('STORE.md 覆盖桌面版全部权限与隐私政策正文', () => {
   ['商店文案', '权限逐条说明', '隐私政策正文', '远程代码声明', '提交步骤', '常见拒审点',
    'unlimitedStorage', 'downloads', 'optional_host_permissions', 'MAIN world',
-   '不收集、不上传、不共享', 'x-helper-store-v' + manifest.version + '.zip', '两个独立包']
+   '不出售', 'x-helper-store-v' + manifest.version + '.zip', '两个独立包']
     .forEach((k) => assert.ok(STORE.indexOf(k) >= 0, 'STORE.md 缺：' + k));
 });
 t('桌面版运行时冒烟测试文件齐备', () => {

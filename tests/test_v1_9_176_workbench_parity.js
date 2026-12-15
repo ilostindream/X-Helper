@@ -99,7 +99,7 @@ ok('曝光区：行业均值刻度条 + 日期范围 + 占比曲线 + 逐日悬�
 });
 
 ok('曝光区：认证曝光未确认时显示 —，不编数字', () => {
-  assert.ok(js.includes("verifiedOk ? C.count(verifiedViews, lang()) : '—'"));
+  assert.ok(js.includes("verifiedOk ? C.count(verifiedViews, lang()) + pctTxt(pd && pd.verifiedPct) : '—'"));
   assert.ok(js.includes("verifiedOk ? '+' + C.count(l7.impV, lang()) : '—'"), '近7天卡未确认时显示 —');
   assert.ok(!/verifiedOk\s*=\s*true/.test(js));
 });

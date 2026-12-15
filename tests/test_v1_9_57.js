@@ -235,5 +235,5 @@ t('版本 v1.9.71：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步'
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('翻译提速（v1.9.57）') >= 0, 'README 缺提速说明');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
 });

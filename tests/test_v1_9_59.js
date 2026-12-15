@@ -291,7 +291,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('输入框「中译英」（v1.9.59，v1.9.61 起发帖框也支持）') >= 0, 'README 缺功能条目');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
 });
 
 runQueue();

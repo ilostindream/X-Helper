@@ -2,6 +2,7 @@
  * 统一默认值、范围约束与读写入口，避免两处默认值漂移。
  */
 (function () {
+  if (window.XAM && window.XAM.settings) return; // 双重注入不重置观察总线
   const KEY = 'xam_settings_v1';
 
   const DEFAULTS = {

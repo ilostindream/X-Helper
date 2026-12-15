@@ -249,9 +249,9 @@ t('样式：中文翻译弱于原文且限行', () => {
   assert.ok(rankCss.indexOf('line-clamp') >= 0);
 });
 
-t('manifest 第三段仍为 X 榜单（v1.9.56 起再增第四段翻译），新文件均在包内', () => {
-  assert.strictEqual(manifest.content_scripts.length, 4);
-  const third = manifest.content_scripts[2].js;
+t('manifest 五段注入、X 榜单为第四段，新文件均在包内', () => {
+  assert.strictEqual(manifest.content_scripts.length, 5);
+  const third = manifest.content_scripts[3].js;
   assert.ok(third.indexOf('src/x-rank-parse.js') >= 0);
   assert.ok(third.indexOf('src/x-rank.js') >= 0);
   ['src/x-rank.css', 'src/options.css'].forEach((f) => assert.ok(exists(f), '缺 ' + f));
@@ -262,6 +262,6 @@ t('文档：README / CHANGELOG / STORE 写明英文榜与权限口径', () => {
     assert.ok(README.indexOf(k) >= 0, 'README 缺 ' + k));
   ['v1.9.53', '海外', '实时状态'].forEach((k) =>
     assert.ok(CHANGELOG.indexOf(k) >= 0, 'CHANGELOG 缺 ' + k));
-  ['/global/', '三类请求', 'x-helper-store-v' + manifest.version + '.zip'].forEach((k) =>
+  ['/global/', '三组口径', 'x-helper-store-v' + manifest.version + '.zip'].forEach((k) =>
     assert.ok(STORE.indexOf(k) >= 0, 'STORE 缺 ' + k));
 });

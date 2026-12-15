@@ -384,6 +384,11 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.242',
+    '· 面板变形修复：外壳类名纠正，340px固定宽与拖拽恢复',
+    '· 收益对比跟进：图例顺序、曝光涨跌幅、7天前对照线',
+    '· 文档一致性：README/STORE/隐私页与实现对齐并加守卫',
+    '· 盲区回归：分身包往返、账号情报解析、接线守卫补齐',
     'v1.9.241',
     '· 深度排查多轮：升级不删数据、zip打包修复、后台保活与移动适配',
     '· 权限最小化：AI与网站域名改按需授权，必需权限只剩4条',
@@ -1203,7 +1208,7 @@
   $('#qOpenMutual').addEventListener('click', () => {
     // v1.9.71：关系梳理（原关系手帐）改为纯后台，入口只在设置页；从弹窗直接打开设置页并定位到该分组
     try {
-      const url = chrome.runtime.getURL('options.html') + '#g-rel';
+      const url = chrome.runtime.getURL('src/options.html') + '#g-rel';
       if (chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: url });
       else window.location.href = url;
     } catch (e) { try { window.location.href = 'options.html#g-rel'; } catch (e2) {} }

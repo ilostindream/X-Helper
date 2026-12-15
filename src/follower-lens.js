@@ -15,7 +15,8 @@
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
   const P = (window.XAM && window.XAM.FLParse) || null;
   const SET = (window.XAM && window.XAM.settings) || null;
-  if (!P || !SET) return;
+  if (!P || !SET || window.__xamFollowerLens) return;
+  window.__xamFollowerLens = true;
 
   const HIST_KEY = 'xam_fl_hist';
   const DOM_KEY = 'xam_fl_dom';

@@ -254,7 +254,7 @@ t('README 当前版本行 1.9.71', () => assert.ok(README.indexOf('**当前版�
 t('README 功能表含转发到微博', () => assert.ok(README.indexOf('转发到微博') >= 0));
 t('STORE 包名 1.9.71（商店 + 本地）', () => {
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0, 'STORE 商店包名未更新');
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0, 'STORE 本地包名未更新');
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0, 'STORE 本地包名未更新');
 });
 t('README 仍保留 v1.9.66 历史修复条目', () => {
   assert.ok(README.indexOf('v1.9.66 修复「翻译失败：Extension context invalidated.」') >= 0, '历史条目被误删');

@@ -20,7 +20,7 @@ t('manifest 版本 1.9.119', () => ok(mf.version === CUR_VER, mf.version));
 t('popup 版本', () => ok(R('src/popup.js').includes("'v" + CUR_VER + "'")));
 t('README 版本', () => ok(R('README.md').includes('**当前版本 v' + CUR_VER + '**')));
 t('STORE 商店包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
-t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-v' + CUR_VER + '.zip')));
+t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip')));
 t('CHANGELOG v1.9.119 在 v1.9.118 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.119') < c.indexOf('## v1.9.118')); });
 
 const html = R('src/options.html');

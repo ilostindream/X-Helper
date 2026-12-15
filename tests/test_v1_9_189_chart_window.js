@@ -64,7 +64,7 @@ ok('无收益窗口时保持原序列（不误裁剪）', () => {
 ok('renderMe 用裁剪后的序列画曲线', () => {
   assert.ok(js.includes('const series = cycleSeries(allSeries, chartCyc);'));
   const at = js.indexOf('const series = cycleSeries(allSeries, chartCyc);');
-  const call = js.indexOf("' + svgShare(series, verifiedOk)", at);
+  const call = js.indexOf("' + svgShare(series, verifiedOk,", at);
   assert.ok(at > 0 && call > at, 'renderMe 应先裁剪再调用 svgShare');
 });
 
@@ -72,7 +72,7 @@ ok('左侧 Y 轴有 25% / 0% 刻度文字', () => {
   assert.ok(js.includes('class="xwb-chart-axis"'));
   assert.ok(js.includes('<text x="2" y="6">25%</text>'));
   assert.ok(js.includes('<text x="2" y="43">0%</text>'));
-  assert.ok(js.includes('grid + yAxis + gray + blue + legend'), 'Y 轴需渲染在曲线与图例之前');
+  assert.ok(js.includes('grid + yAxis + gray +'), 'Y 轴需渲染在曲线与图例之前');
   assert.ok(css.includes('.xwb-dual .xwb-chart-axis text'));
   assert.ok(css.includes('.xwb-dual .xwb-chart-axis text{fill:#9ca3af}'), '深色模式需同步');
 });

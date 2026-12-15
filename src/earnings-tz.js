@@ -1,4 +1,4 @@
-/* 时区工具 · 逐行照搬参考 XGuru ext/src/core/tz.js（DST 安全的日期/时间换算）。
+/* 时区工具 · DST 安全的日期/时间换算（方法参考同类实现，代码自写）。
  * v1.9.203：为「今日实时曝光」按用户时区拆分 UTC 回填数据提供纯函数。
  * 只做日期/时间换算，不联网、不读凭据、不写 DOM。 */
 (function (root) {
@@ -52,6 +52,9 @@
   function dayStartMs(ymd, tz) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
     if (!m) return NaN;
+    const yy = Number(m[1]), mm = Number(m[2]), dd = Number(m[3]);
+    const chk = new Date(Date.UTC(yy, mm - 1, dd));
+    if (chk.getUTCFullYear() !== yy || chk.getUTCMonth() !== mm - 1 || chk.getUTCDate() !== dd) return NaN; // 非法日历日不溢出
     const targetUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0);
     if (!tz || tz === 'UTC') return targetUtc;
     const off1 = utcOffsetMinutes(targetUtc, tz);

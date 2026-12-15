@@ -217,7 +217,7 @@ t('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗 / README / STORE', () =
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('v1.9.62 修复误标') >= 0, 'README 缺说明');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
 });
 
 t('未越界：权限与内容脚本段数不变', () => {

@@ -3,7 +3,7 @@
  *
  * 用法：node tools/gen_readme_sections.js
  * 从源码生成三段并拼进 README.md 的标记之间（幂等，可重复跑）：
- *   <!-- GEN:features -->   功能目录 —— src/monetization-config.js 的 32 项与层级
+ *   <!-- GEN:features -->   功能目录 —— src/monetization-config.js 的功能项与层级
  *   <!-- GEN:settings -->   设置说明 —— src/options.js 的 GROUP_NAMES + src/settings.js 的 DEFAULTS 键数
  *   <!-- GEN:tree -->       文件结构 —— 实际目录树（src/、tests/、tools/、docs/、icons/、assets/）
  * 标记之外的人写散文（总览表、排查、口径说明等）一律不动。

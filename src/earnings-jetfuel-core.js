@@ -24,17 +24,25 @@
   }
 
   /** "Dec 18, 2026" / "2026年12月18日" / "2026-12-18" → "2026-12-18" */
+  function validYmd(y, mo, d) {
+    y = Number(y); mo = Number(mo); d = Number(d);
+    if (!(y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return null;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return y + '-' + pad(mo) + '-' + pad(d);
+  }
+
   function parseDate(s) {
     s = String(s).trim();
     let m = EN_DATE_RE.exec(s);
     if (m) {
       const mi = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase());
-      if (mi >= 0) return m[3] + '-' + pad(mi + 1) + '-' + pad(m[2]);
+      if (mi >= 0) return validYmd(m[3], mi + 1, m[2]);
     }
     m = ZH_DATE_RE.exec(s);
-    if (m) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    if (m) return validYmd(m[1], m[2], m[3]);
     m = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(s);
-    if (m) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    if (m) return validYmd(m[1], m[2], m[3]);
     return null;
   }
 

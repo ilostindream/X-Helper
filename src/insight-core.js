@@ -6,9 +6,9 @@
   'use strict';
   const HOUR = 3600000;
   const TIERS = [
-    { id: 'sprout', min: 0, zh: '刚发芽', en: 'Sprout' },
-    { id: 'surging', min: 1000, zh: '起量中', en: 'Trending' },
-    { id: 'viral', min: 10000, zh: '核爆级', en: 'Viral' },
+    { id: 'sprout', min: 0, zh: '刚发芽', en: 'Sprout', ja: '芽生え' },
+    { id: 'surging', min: 1000, zh: '起量中', en: 'Trending', ja: '上昇中' },
+    { id: 'viral', min: 10000, zh: '核爆级', en: 'Viral', ja: 'バズ級' },
   ];
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   const count = (v) => (finite(v) && v > 0 ? v : 0);
@@ -22,7 +22,7 @@
     const o = t || {};
     const createdAt = finite(o.createdAt) ? o.createdAt : (o.createdAt instanceof Date ? o.createdAt.getTime() : NaN);
     const views = count(o.views);
-    if (!Number.isFinite(createdAt) || views <= 0) return { velocity: 0, engRate: 0, score: 0, ageHours: 0 };
+    if (!Number.isFinite(createdAt) || views <= 0 || createdAt > ts + 5 * 60 * 1000) return { velocity: 0, engRate: 0, score: 0, ageHours: 0 };
     const ageHours = Math.max((ts - createdAt) / HOUR, 0.1);
     const velocity = views / ageHours;
     const likes = count(o.likes), retweets = count(o.retweets || o.reposts), replies = count(o.replies), bookmarks = count(o.bookmarks);
@@ -47,7 +47,8 @@
 
   function tierLabel(id, lang) {
     const t = TIERS.find((x) => x.id === id) || TIERS[0];
-    return String(lang || 'zh').toLowerCase().startsWith('en') ? t.en : t.zh;
+    const l = String(lang || 'zh').toLowerCase();
+    return l.startsWith('en') ? t.en : (l.startsWith('ja') ? (t.ja || t.zh) : t.zh);
   }
 
   /** 流速展示：341/h、1.8k/h、128k/h、1.2M/h */

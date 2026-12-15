@@ -27,14 +27,18 @@
   function pathOf(url) {
     try { return new URL(url, location.origin).pathname; } catch (e) { return String(url || ''); }
   }
+  function isXApiUrl(u) {
+    return u.protocol === 'https:' && !u.username && !u.password && (!u.port || u.port === '443') &&
+      ['x.com', 'api.x.com', 'twitter.com', 'api.twitter.com'].includes(u.hostname.replace(/\.$/, ''));
+  }
   function classify(url) {
     try {
       const u = new URL(url, location.origin);
-      if (!/(^|\.)(x|twitter)\.com$/.test(u.hostname)) return null;
+      if (!isXApiUrl(u)) return null;
       const m = /\/graphql\/[^/]+\/([A-Za-z0-9_]+)/.exec(u.pathname);
       if (m && OPS[m[1].toLowerCase()]) return OPS[m[1].toLowerCase()];
       if (JFAPI_RE.test(u.pathname)) return 'rewards';
-      if (OCR_PAGE_RE.test(location.pathname) && OCR_API_RE.test(u.pathname)) return 'rewards';
+      if (OCR_PAGE_RE.test(location.pathname) && OCR_API_RE.test(u.pathname) && /original_content_rewards/.test(u.pathname)) return 'rewards';
       return null;
     } catch (e) { return null; }
   }
@@ -257,7 +261,7 @@
   function rememberAuth(url, init) {
     try {
       const u = new URL(url, location.origin);
-      if (!/(^|\.)(x|twitter)\.com$/.test(u.hostname)) return;
+      if (!isXApiUrl(u)) return;
       const h = Object.assign({}, pickAuthHeaders(init && init.headers));
       if (Object.keys(h).length) authSnap = h;
     } catch (e) {}
@@ -350,6 +354,7 @@
 
   // 隔离世界判定「历史曝光不足」后才发指令；同一页面最多重放一次
   window.addEventListener('message', (ev) => {
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin)) return;
     const d = ev.data;
     if (!d || d.source !== CTRL || d.type !== 'backfill90') return;
     try { backfill(); } catch (e) { ack(false, 'throw'); }
@@ -375,8 +380,9 @@
     // v1.9.202：从存储恢复脱敏模板（刷新页面后内存为空时用），headers 由 authSnap 补齐
     else if (d.type === 'restore') {
       const tpls = d.tpls || {};
-      if (!overviewTpl && tpls.overview && tpls.overview.url) overviewTpl = tpls.overview;
-      if (!contentTpl && tpls.content && tpls.content.url) contentTpl = tpls.content;
+      // 恢复的模板必须仍是对应只读查询且在 X 官方域名，否则不重放（防认证头外带）
+      if (!overviewTpl && tpls.overview && classify(tpls.overview.url) === 'overview') overviewTpl = tpls.overview;
+      if (!contentTpl && tpls.content && classify(tpls.content.url) === 'content') contentTpl = tpls.content;
     }
   });
   const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data), location.origin); } catch (e) {} };
@@ -384,7 +390,7 @@
   // op 名与参考 WATCH_OP_CANONICAL 一致，refreshTemplate 按 op 分派刷新 variables。
   const REPLAY_OP = { overview: 'accountOverviewDailyQuery', content: 'contentPageQuery' };
   async function replayOne(tpl, kind) {
-    if (!tpl) return false;
+    if (!tpl || classify(tpl.url) !== kind || !/^(GET|POST)$/i.test((tpl.init && tpl.init.method) || 'GET')) return false; // 只重放只读查询方法
     const op = REPLAY_OP[kind];
     // v1.9.203：照参考 buildReplayTemplates——两类模板都过 refreshTemplate 推进时间窗。
     // overview 传 { minSpanDays: 90 }（对齐参考 dailyCount<60 时的扩窗，保证往期单价可反推）；

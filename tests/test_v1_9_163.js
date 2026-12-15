@@ -111,7 +111,7 @@ t('被动捕获仍先于补齐工作（不改原请求）', () => {
 });
 
 t('补齐只把时间范围扩到 90 天，其余变量/请求头/请求体原样', () => {
-  (listeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
+  (listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
   assert.strictEqual(calls.length, 2, '重放一次');
   const u = new URL(calls[1][0]);
   const v = JSON.parse(u.searchParams.get('variables'));
@@ -219,14 +219,14 @@ t('settings 默认值与归一化', () => {
 });
 
 /* ===== ④ 隐私披露 / 三语 / 版本 ===== */
-t('README 与 STORE 如实披露第八类联网情形', () => {
+t('README 与 STORE 如实披露联网三组口径（含 90 天补齐）', () => {
   const r = read('README.md'), st = read('STORE.md');
-  assert.ok(r.includes('除这八类外不发起其他网络请求'), 'README 八类');
+  assert.ok(r.includes('网络请求按默认状态分三组'), 'README 三组口径');
   assert.ok(r.includes('90 天曝光补齐'), 'README 具名');
-  assert.ok(st.includes('`fetch` 用于八类请求'), 'STORE 远程代码声明八类');
-  assert.ok(st.includes('（h）**默认开启、可随时关闭**的「90 天曝光补齐」'), 'STORE 声明 (h)');
-  assert.ok(st.includes('默认开启、可随时关闭**的「90 天曝光补齐」'), 'STORE 隐私段');
-  assert.ok(st.includes('不属于统计类'), '不冒充统计类零请求');
+  assert.ok(st.includes('按隐私段三组口径'), 'STORE 远程代码声明三组');
+  assert.ok(st.includes('90 天曝光补齐'), 'STORE 声明补齐');
+  assert.ok(st.includes('默认开启、可关闭'), 'STORE 隐私段');
+  assert.ok(st.includes('不作「零额外请求」全局承诺') || st.includes('不要把「零额外请求」写成全局承诺'), '不冒充统计类零请求');
 });
 
 t('设置页开关、状态提示与三语文案齐备', () => {
@@ -256,7 +256,7 @@ t('版本与发布物一致（动态读 manifest）', () => {
   });
   t('同一页面会话最多重放一次', () => {
     const before = calls.length;
-    (listeners.message || []).forEach((fn) => fn({ data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
+    (listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
     assert.strictEqual(calls.length, before, '第二次不重放');
     assert.ok(msgs.some((m) => m.type === 'backfill-ack' && m.reason === 'already'), '回执 already');
   });

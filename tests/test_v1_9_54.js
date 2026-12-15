@@ -176,7 +176,7 @@ t2('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗更新说明 / README /
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('页签图标统一（v1.9.54）') >= 0);
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
 });
 
 t2('纯 UI 改动：数据源与权限不动（v1.9.56 起内容脚本增至 4 段，新增推文翻译）', () => {

@@ -54,8 +54,8 @@ ok(css.includes('.tag-criterion { display: grid; grid-template-columns: 72px min
 for (const frag of [
   'user.followedBy && user.iFollow',
   'else if (user.followedBy)',
-  'followers >= 10000 && ratio >= 10',
-  'following >= 1000 && ratio > 0.8 && ratio < 1.25 && followers < 5000',
+  'followers >= 10000 && ratio != null && ratio >= 10',
+  'following >= 1000 && ratio != null && ratio > 0.8 && ratio < 1.25 && followers < 5000',
   'days >= 0 && days < 90',
   'days > 365 * 8',
   'stat.views < 2000',

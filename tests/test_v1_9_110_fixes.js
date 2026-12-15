@@ -26,7 +26,7 @@ t('popup 版本', popup.includes("'v" + CUR_VER + "'"));
 t('README 版本', readme.includes('**当前版本 v' + CUR_VER + '**'));
 t('README 功能总览含文章导入行', readme.includes('| 文章导入 |'));
 t('STORE 商店包名', store.includes('x-helper-store-v' + CUR_VER + '.zip'));
-t('STORE 本地包名（v1.9.107 漏同步已修正）', store.includes('x-helper-v' + CUR_VER + '.zip') && !store.includes('x-helper-v1.9.107.zip'));
+t('STORE 本地包名（v1.9.107 漏同步已修正）', store.includes('x-helper-store-v' + CUR_VER + '.zip') && !store.includes('x-helper-v1.9.107.zip'));
 t('CHANGELOG 有 v1.9.110 条目且在 v1.9.109 之前', changelog.indexOf('## v' + CUR_VER) >= 0 && changelog.indexOf('## v1.9.110') < changelog.indexOf('## v1.9.109'));
 
 console.log('== 安全 ==');

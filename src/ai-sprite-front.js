@@ -5,7 +5,8 @@
   const G = window;
   G.XAM = G.XAM || {};
   const C = G.XAM.aiSpriteCore;
-  if (!C) return;
+  if (!C || G.__xamAiSpriteFront) return;
+  G.__xamAiSpriteFront = true;
 
   const STATE_KEY = 'xam_ai_sprite_state_v1';
   const SETTINGS_KEY = 'xam_settings_v1';
@@ -309,7 +310,7 @@
   }
   function bindFollowCard(wb) {
     if (followCardObs) { followCardObs.disconnect(); followCardObs = null; }
-    const card = wb && wb.querySelector('.xwb-pcard');
+    const card = wb && wb.querySelector('.xwb-card');
     if (card && typeof MutationObserver === 'function') {
       followCardObs = new MutationObserver(scheduleFollow);
       followCardObs.observe(card, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });

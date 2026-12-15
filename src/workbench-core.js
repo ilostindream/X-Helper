@@ -67,7 +67,7 @@
     const T = root.XAM && root.XAM.Text;
     if (T) return T.velocity(v);
     const n = Math.max(0, num(v));
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M/h';
+    if (n >= 999950) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M/h';
     if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k/h';
     return Math.round(n) + '/h';
   }
@@ -666,6 +666,35 @@
     };
   }
 
+  /** 本期 vs 上一等长周期涨跌：series=[{key,views,verified}]，窗口 [from,to] 含端点。
+   * 上一周期须有等量天数且合计>0 才给百分比，缺天不编造。 */
+  function periodDelta(series, from, to) {
+    const all = (Array.isArray(series) ? series : []).filter((r) => r && r.key)
+      .slice().sort((a, b) => String(a.key).localeCompare(String(b.key)));
+    const cur = all.filter((r) => r.key >= from && r.key <= to);
+    if (!cur.length) return null;
+    const prev = all.filter((r) => r.key < from).slice(-cur.length);
+    if (prev.length < cur.length) return null;
+    const sum = (rows, f) => rows.reduce((a, r) => a + num(r[f]), 0);
+    const pct = (c, p) => p > 0 ? (c - p) / p : null;
+    return { days: cur.length,
+      totalPct: pct(sum(cur, 'views'), sum(prev, 'views')),
+      verifiedPct: pct(sum(cur, 'verified'), sum(prev, 'verified')) };
+  }
+  /** 每日蓝V占比的 7 天前对照值：按日期精确回溯 7 天，缺失=null 断线。 */
+  function share7Ago(series, all) {
+    const byKey = new Map((Array.isArray(all) ? all : []).map((r) => [String(r && r.key), r]));
+    return (Array.isArray(series) ? series : []).map((r) => {
+      const d = new Date(String(r.key) + 'T00:00:00Z');
+      if (isNaN(d)) return null;
+      d.setUTCDate(d.getUTCDate() - 7);
+      const old = byKey.get(d.toISOString().slice(0, 10));
+      if (!old) return null;
+      if (Number.isFinite(old.share)) return old.share;
+      return num(old.views) > 0 ? Math.min(1, num(old.verified) / num(old.views)) : null;
+    });
+  }
+
   /** 热点趋势解读提示：只喂本地池子的标题级事实，不编造。 */
   function buildTrendPrompt(items, lang) {
     const rows = (Array.isArray(items) ? items : []).slice(0, 15).map((x, i) =>
@@ -796,7 +825,7 @@
 
   /* 创作台资料库：选题 / 草稿 / 作品三类，统一条目结构，全部本地。 */
   const LIBRARY_KINDS = ['topic', 'draft', 'work'];
-  function cleanLibText(k, text) { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (!T) return String(text || '').slice(0, 8000); return k === 'draft' ? T.sanitizeDraft(text, { maxLen: 8000 }) : T.cleanAiText(text).slice(0, 8000); }
+  function cleanLibText(k, text) { if (k === 'draft') return graphemes(String(text || '')).slice(0, 8000).join(''); const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (!T) return String(text || '').slice(0, 8000); return T.cleanAiText(text).slice(0, 8000); } // 草稿是用户手写内容，加载/保存时不得净化（AI 草稿在生成入口已净化）
   function normalizeLibrary(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const out = { topic: [], draft: [], work: [], skills: [], profile: { audience: '', tone: '', method: '' }, signals: [], dismissed: [], personas: [], adoptions: [], updatedAt: num(src.updatedAt) };
@@ -804,7 +833,7 @@
       const seen = new Set();
       out[k] = (Array.isArray(src[k]) ? src[k] : []).filter((it) => it && typeof it === 'object').map((it) => ({
         id: String(it.id || '').slice(0, 80), title: clean(it.title).slice(0, 160),
-        text: cleanLibText(k, it.text),
+        text: cleanLibText(k, it.text), authorHandle: clean(it.authorHandle).replace(/^@/, '').slice(0, 30),
         url: clean(it.url).slice(0, 300), views: num(it.views), at: num(it.at), source: clean(it.source).slice(0, 24), linkedUrl: clean(it.linkedUrl).slice(0, 300), linkedId: clean(it.linkedId).slice(0, 32), voiceHandle: clean(it.voiceHandle).replace(/^@/, '').slice(0, 30), mediaKind: clean(it.mediaKind).slice(0, 16)
       })).filter((it) => {
         const key = it.id || it.url || it.title;
@@ -1305,7 +1334,7 @@
   function capsuleText(v) {
     const n = Math.max(0, num(v));
     const fmt = (x) => x >= 100 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace(/\.0$/, '');
-    const text = n >= 1e6 ? fmt(n / 1e6) + 'M/h' : n >= 1e3 ? fmt(n / 1e3) + 'k/h' : Math.round(n) + '/h';
+    const text = n >= 999500 ? fmt(n / 1e6) + 'M/h' : n >= 1e3 ? fmt(n / 1e3) + 'k/h' : Math.round(n) + '/h';
     return { text, tier: n >= 10000 ? 'hot' : n >= 1000 ? 'warm' : 'calm' };
   }
   /** 换一条三级降级：达标未看 → 任意未看 → 看过但本轮未跳过。items 已打分排序。 */
@@ -1331,7 +1360,7 @@
     tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick,
     POLISH_TEMPLATES, buildPolishPrompt, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
-    rangeSummary, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
+    rangeSummary, periodDelta, share7Ago, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     learningWeek, profileText, WRITING_SKILLS, skillRules, parseSkillText, buildArticlePrompt,
     SHARE_MOODS, shareCopy, ASK_SUGGESTIONS, TZ_ALIASES, matchTimezones,

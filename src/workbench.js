@@ -15,7 +15,7 @@
   if (G.__xamWorkbench) {
     // X can replace its shell after document_start and detach injected nodes.
     // The document_idle pass must reopen the existing instance in that case.
-    try { if (G.XAM.workbench && G.XAM.workbench.open) G.XAM.workbench.open(); } catch (e) {}
+    try { if (G.XAM.workbench && G.XAM.workbench.open) G.XAM.workbench.open({ repair: true }); } catch (e) {}
     return;
   }
   G.__xamWorkbench = true;
@@ -171,7 +171,7 @@
 
   function ensureRoot() {
     const existing = $('xam-workbench-root');
-    if (existing && existing.querySelector('.xwb-pcard')) {
+    if (existing && existing.querySelector('.xwb-card')) {
       root = existing;
       applyVisibility();
       return root;
@@ -194,7 +194,7 @@
 
   function shell() {
     return '' +
-      '<section class="xwb-pcard" role="region" aria-label="' + t('创作工作台') + '">' +
+      '<section class="xwb-card" role="region" aria-label="' + t('创作工作台') + '">' +
       '<div class="xwb-head" id="xwbHead">' +
         '<div class="xwb-id"><div class="xwb-ava" id="xwbAva">@</div>' +
         '<div class="xwb-idmeta"><b id="xwbName">…</b>' +
@@ -381,7 +381,7 @@
       else if (a === 'bm-write') { const BC = G.XAM && G.XAM.BenchmarksCore; const bm = BC && benchState && BC.findBenchmark(benchState, v); if (bm && !BC.isCacheFresh(bm, Date.now())) bmFetchOne(v, true); if (BC && benchState && BC.recordVoiceWrite) { BC.recordVoiceWrite(benchState, v, Date.now()); persistBench(); } bmSetVoice(v); openDraft('bench:' + v, act); }
       else if (a === 'bm-fetch') bmFetchOne(v);
       else if (a === 'bm-fetch-all') bmFetchAll();
-      else if (a === 'bm-export') { bmShareOpen = !bmShareOpen; if (bmShareOpen && !bmShareSel) bmShareSel = new Set(benchmarks.map((b) => String(b.handle).toLowerCase())); render(); }
+      else if (a === 'bm-export') { bmShareOpen = !bmShareOpen; if (bmShareOpen) bmShareSel = new Set(benchmarks.map((b) => String(b.handle).toLowerCase())); render(); } // 每次打开按当前名单默认全选
       else if (a === 'bm-share-chip') { if (!bmShareSel) bmShareSel = new Set(benchmarks.map((b) => String(b.handle).toLowerCase())); const k = String(v).toLowerCase(); if (bmShareSel.has(k)) bmShareSel.delete(k); else bmShareSel.add(k); render(); }
       else if (a === 'bm-share-cards') { bmShareCards = !bmShareCards; render(); }
       else if (a === 'bm-share-copy') bmExportPack();
@@ -712,7 +712,7 @@
 
   function applyCollapse() {
     if (!root) return;
-    const card = root.querySelector('.xwb-pcard');
+    const card = root.querySelector('.xwb-card');
     const fab = $('xwbFab');
     if (card) card.hidden = collapsed;
     if (fab) fab.hidden = !collapsed;
@@ -1624,7 +1624,7 @@
     }).join(' ');
   }
 
-  function svgShare(series, verifiedOk) {
+  function svgShare(series, verifiedOk, prevShareVals) {
     if (!series.length) return '';
     const w = 300, h = 46, pad = 3, axisW = 26; // 曲线区较矮，与参考图一致
     const plotW = w - axisW - 2;
@@ -1633,6 +1633,7 @@
     const shareVals = series.map((s) => verifiedOk ? shareRatio(s) : null);
     const totalPts = chartPoints(totalVals, plotW, h, pad, maxT).map((p) => p ? { x: p.x + axisW, y: p.y } : null);
     const sharePts = chartPoints(shareVals, plotW, h, pad, SHARE_MAX).map((p) => p ? { x: p.x + axisW, y: p.y } : null);
+    const prevPts = chartPoints(Array.isArray(prevShareVals) ? prevShareVals : [], plotW, h, pad, SHARE_MAX).map((p) => p ? { x: p.x + axisW, y: p.y } : null);
 
     const grid = [pad / 2, h / 2, h - pad / 2].map((y) =>
       '<path d="M' + axisW + ' ' + y + 'H' + w + '" stroke="currentColor" stroke-width="0.5" opacity="0.16" fill="none"/>').join('');
@@ -1660,7 +1661,9 @@
         renderShareDayTip(s, verifiedOk) + '</span></span>';
     }).join('');
     return '<svg class="xwb-spark xwb-dual" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="overflow:visible" aria-hidden="true">' +
-      grid + yAxis + gray + blue + legend + '</svg><div class="xwb-chart-hits">' + hits + '</div>';
+      grid + yAxis + gray +
+      (verifiedOk && prevPts.some(Boolean) ? '<path d="' + smoothPath(prevPts) + '" fill="none" stroke="#f5b301" stroke-width="1.4" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>' : '') +
+      blue + legend + '</svg><div class="xwb-chart-hits">' + hits + '</div>';
   }
 
   /** 某一天的悬停明细：蓝V占比 / 蓝V·总曝光 / 对比参考（前日·均值）/ 当日发帖曝光排行 */
@@ -3028,6 +3031,8 @@
     const verifiedViews = verifiedOk && cyc.hasWindow && Number.isFinite(cyc.impV) ? cyc.impV
       : (verifiedOk ? (e.curViews || 0) : 0);
     const ratio = cyc.ratio != null ? cyc.ratio : e.verifiedRatio;
+    const pd = series.length ? C.periodDelta((e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries), String(series[0].key), String(series[series.length - 1].key)) : null;
+    const pctTxt = (v) => v == null ? '' : ' <em class="xwb-delta ' + (v >= 0 ? 'up' : 'down') + '">' + (v >= 0 ? '↑' : '↓') + Math.abs(v * 100).toFixed(1).replace(/\.0$/, '') + '%</em>';
 
     // 收益柱：真实发放 + 预估柱（来自 earningsEstimate().est.mid）
     const est = verifiedOk && cyc.est ? cyc.est : null;
@@ -3055,14 +3060,13 @@
           '<div class="xwb-bartrack">' + fill + '</div>' +
           '<span class="xwb-bardate">' + esc(String(p.date || '').slice(5).replace('-', '.')) + '</span></div>';
       }).join('') + '</div>' +
-        // 图例顺序与柱子左右对应：最左预估柱（整期虚线框、其中当前估算实心段）→ 右侧已发放历史柱，
-        // 眼睛从柱子扫到图例不用反着找；整期在前、当前在后也符合「总量→其中已累计」的包含关系。
+        // 图例顺序对齐参考：已发放 → 当前估算 → 整期预估。
         '<div class="xwb-barlegend">' +
+        '<span><i class="paid"></i>' + t('已发放') + '</span>' +
+        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('当前估算') + ' <b class="xwb-lg-val">' + moneyText(cyc.soFar) + '</b></span>' : '') +
         (est ? '<span><i class="est"></i>' + t('整期预估') +
           '<button type="button" class="xwb-qbtn" data-xwb-tip="est" aria-label="' + t('估算依据') + '">?' +
           '<span class="xwb-tip-src" hidden>' + renderEstInfo() + '</span></button></span>' : '') +
-        (cyc.soFar != null ? '<span><i class="earned"></i>' + t('当前估算') + ' <b class="xwb-lg-val">' + moneyText(cyc.soFar) + '</b></span>' : '') +
-        '<span><i class="paid"></i>' + t('已发放') + '</span>' +
         '</div>';
     }
 
@@ -3096,11 +3100,11 @@
       cycleHtml +
       '<div class="xwb-expo" data-xwb-tip="expo"><span class="xwb-tip-src" hidden>' + renderExpoTip(totalViews, verifiedViews) + '</span>' +
         '<div class="xwb-expo-h"><b>' + t('本期曝光') + '</b><span>' + dateLabel + '</span></div>' +
-        '<div class="xwb-expo-grid"><div><span>' + t('总曝光') + '</span><b>' + C.count(totalViews, lang()) + '</b></div>' +
-        '<div><span class="xwb-expo-vlabel">' + IC.verified + t('蓝V曝光') + '</span><b class="blue">' + (verifiedOk ? C.count(verifiedViews, lang()) : '—') + '</b></div></div>' +
+        '<div class="xwb-expo-grid"><div><span>' + t('总曝光') + '</span><b>' + C.count(totalViews, lang()) + pctTxt(pd && pd.totalPct) + '</b></div>' +
+        '<div><span class="xwb-expo-vlabel">' + IC.verified + t('蓝V曝光') + '</span><b class="blue">' + (verifiedOk ? C.count(verifiedViews, lang()) + pctTxt(pd && pd.verifiedPct) : '—') + '</b></div></div>' +
         ratioBarHtml(ratio, verifiedOk, fromLabel, toLabel) +
-        '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-gray">' + t('总曝光') + '</span></div>' +
-        '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk) + '</div></div>' +
+        '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-prev">' + t('7天前') + '</span><span class="lg-gray">' + t('总曝光') + '</span></div>' +
+        '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div>' +
         (cycle && cycle.accumulating ? '<div class="xwb-note">' + t('下一期累计中（自 ') + String(cycle.accumulating.from).slice(5).replace('-', '.') + t(' 起）：蓝V ') + C.count(cycle.accumulating.impV, lang()) + ' / ' + t('总曝光') + ' ' + C.count(cycle.accumulating.imp, lang()) + '</div>' : '') +
         (verifiedOk ? '' : '<div class="xwb-note">' + t('未确认认证曝光口径（需在分析页勾选 Verified）') + '</div>') +
         '</div>' +
@@ -4010,6 +4014,7 @@
     const selList = bmShareSel ? benchState.list.filter((b) => bmShareSel.has(String(b.handle).toLowerCase())) : benchState.list;
     if (!selList.length) { showFlash(t('先勾选要分享的分身')); return; }
     const r = BC.exportBenchmarkPack(selList, { lang: lang(), includeStyleCards: bmShareCards });
+    if (!r.count) { showFlash(t('先勾选要分享的分身')); return; }
     let copied = false;
     try {
       const ta = document.createElement('textarea');
@@ -4035,14 +4040,15 @@
     if (!confirmed) {
       const existing = new Set(benchState.list.map((b) => String(b.handle).toLowerCase()));
       const fresh = creators.filter((c) => !existing.has(String(c.handle || '').toLowerCase())).length;
-      bmImportPreview = { total: creators.length, fresh };
+      bmImportPreview = { total: creators.length, fresh, existing: creators.length - fresh, text: inp };
       render(); return;
     }
+    if (bmImportPreview && bmImportPreview.text !== inp) { bmImportPack(false); return; } // 文本已改，回预览
     bmImportPreview = null;
-    const r = BC.importBenchmarkPack(benchState, parsed);
+    const r = BC.importBenchmarkPack(benchState, parsed, { updateExistingStyleCard: true });
     persistBench();
     if (r.addedHandles.length) bmSyncBatch(r.addedHandles.slice(0, 8));
-    showFlash(t('已导入 ') + r.addedHandles.length + t(' 位分身'));
+    showFlash(t('已导入 ') + r.addedHandles.length + t(' 位分身') + (r.updatedHandles.length ? ' · ' + t('更新') + ' ' + r.updatedHandles.length : '') + (r.skippedHandles.length ? ' · ' + t('跳过') + ' ' + r.skippedHandles.length : ''));
     bmGroup = 'all'; bmImportOpen = false;
     render();
   }
@@ -4219,12 +4225,12 @@
   try {
     G.XAM = G.XAM || {};
     G.XAM.workbench = G.XAM.workbench || {};
-    G.XAM.workbench.open = () => {
+    G.XAM.workbench.open = (opts) => {
       // A direct repair path is needed because X can replace its app shell
       // after appReady has fired, leaving a queued callback with no live root.
       try {
-        if (!document.body) { setTimeout(G.XAM.workbench.open, 250); return; }
-        collapsed = false;
+        if (!document.body) { setTimeout(() => G.XAM.workbench.open(opts), 250); return; }
+        if (!(opts && opts.repair)) collapsed = false; // idle 修复不强行展开用户折叠态
         ensureRoot();
         applyCollapse();
         render();

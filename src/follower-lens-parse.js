@@ -14,53 +14,62 @@
     return 0;
   };
   const numOrNull = (v) => {
-    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
     if (typeof v === 'string' && /^\d+$/.test(v.trim())) return parseInt(v, 10);
     return null;
   };
+  const firstNum = (...vs) => { for (const v of vs) { const n = numOrNull(v); if (n != null) return n; } return null; };
+  const firstBool = (...vs) => { for (const v of vs) if (typeof v === 'boolean') return v; return null; };
 
   function readUser(u) {
+    if (!u || typeof u !== 'object') return null;
     const legacy = u.legacy || {};
     const core = u.core || {};
     const handle = core.screen_name || legacy.screen_name;
-    if (!handle) return null;
+    if (typeof handle !== 'string' || !/^[A-Za-z0-9_]{1,15}$/.test(handle)) return null;
     const rc = u.relationship_counts || {};
-    const followers = rc.followers ?? legacy.followers_count ?? u.followers_count;
-    const following = rc.following ?? legacy.friends_count ?? u.friends_count;
+    const followers = firstNum(rc.followers, legacy.followers_count, u.followers_count);
+    const following = firstNum(rc.following, legacy.friends_count, u.friends_count);
     // 粉丝字段缺失不再连带丢弃整条推文；未知按 0 展示但作者仍可识别
     const rp = u.relationship_perspectives || {};
     const tc = u.tweet_counts || {};
-    const bio = (u.profile_bio && u.profile_bio.description) || legacy.description || '';
+    const bioRaw = (u.profile_bio && u.profile_bio.description) || legacy.description || '';
+    const bio = typeof bioRaw === 'string' ? bioRaw.slice(0, 1000) : '';
     return {
       handle: String(handle).toLowerCase(),
-      name: core.name || legacy.name || '',
+      name: typeof (core.name || legacy.name) === 'string' ? (core.name || legacy.name).slice(0, 100) : '',
       bio,
-      followers: num(followers),
-      following: num(following),
-      tweets: tc.tweets ?? legacy.statuses_count ?? null,
+      followers, following, // 未知=null，不写假 0
+      tweets: firstNum(tc.tweets, legacy.statuses_count, u.statuses_count),
       createdAt: core.created_at || legacy.created_at || null,
-      avatar: (u.avatar && u.avatar.image_url) || legacy.profile_image_url_https || u.profile_image_url_https || '',
-      followedBy: rp.followed_by === true,   // 对方关注了我
-      iFollow: rp.following === true,        // 我关注了对方
+      avatar: [u.avatar && u.avatar.image_url, legacy.profile_image_url_https, u.profile_image_url_https].find((x) => typeof x === 'string' && /^https:\/\//.test(x)) || '',
+      // 字段缺失是未知(null)，不能写 false 覆盖先前已确认的关系
+      followedBy: firstBool(rp.followed_by, legacy.followed_by, u.followed_by, u.relationship && u.relationship.followed_by, u.viewer_relationship && u.viewer_relationship.followed_by),
+      iFollow: firstBool(rp.following, legacy.following, u.following, u.relationship && u.relationship.following, u.viewer_relationship && u.viewer_relationship.following),
     };
   }
 
   function readTweet(t, author) {
+    if (!t || typeof t !== 'object') return null;
     const legacy = t.legacy || {};
-    const tid = t.rest_id || t.id_str || t.id;
-    if (!tid) return null;
-    const views = numOrNull(t.views && t.views.count != null ? t.views.count
-      : t.view_count != null ? t.view_count
-      : legacy.ext_views && legacy.ext_views.count != null ? legacy.ext_views.count : null);
+    const tidRaw = t.rest_id || t.id_str || t.id;
+    if (tidRaw == null || String(tidRaw) === '') return null;
+    const tid = String(tidRaw);
+    const views = firstNum(t.views && typeof t.views === 'object' ? t.views.count : t.views,
+      t.view_count, t.views_count, t.impression_count,
+      legacy.ext_views && legacy.ext_views.count, legacy.views && legacy.views.count, legacy.view_count);
     return {
       id: tid,
       author,
       views,
-      createdAt: legacy.created_at || null,
-      text: legacy.full_text && !/^RT @/.test(legacy.full_text) ? legacy.full_text : '',   // 转推的正文不是作者写的，不算
-      interactions:
-        num(legacy.favorite_count) + num(legacy.retweet_count) +
-        num(legacy.reply_count) + num(legacy.quote_count),
+      createdAt: legacy.created_at || t.created_at || null,
+      text: (() => { const nt = t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
+        const raw = typeof nt === 'string' && nt ? nt : (legacy.full_text || t.full_text || t.text);
+        return typeof raw === 'string' && !/^RT @/.test(raw) ? raw.slice(0, 4000) : ''; })(), // 转推正文不算作者的
+      interactions: (firstNum(t.favorite_count, t.like_count, legacy.favorite_count) || 0)
+        + (firstNum(t.retweet_count, t.repost_count, legacy.retweet_count) || 0)
+        + (firstNum(t.reply_count, t.replies, legacy.reply_count) || 0)
+        + (firstNum(t.quote_count, legacy.quote_count) || 0),
     };
   }
 
@@ -68,36 +77,59 @@
   function extract(json) {
     const users = [];
     const tweets = [];
+    let budget = 400000;
     (function walk(node, depth) {
-      if (!node || typeof node !== 'object' || depth > 24) return;
+      if (!node || typeof node !== 'object' || depth > 24 || budget-- <= 0) return;
       if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) walk(node[i], depth + 1); return; }
       if (node.__typename === 'TweetWithVisibilityResults' && node.tweet) node = node.tweet;
       if (node.__typename === 'User') {
         const u = readUser(node);
         if (u) users.push(u);
-      } else if ((node.__typename === 'Tweet' || node.rest_id || node.id_str) && node.core && node.core.user_results) {
-        const au = node.core.user_results.result;
+      } else if (node.__typename === 'Tweet' || ((node.rest_id || node.id_str) && (node.legacy || node.core))) {
+        const au = (node.core && node.core.user_results && node.core.user_results.result)
+          || node.user || (node.legacy && node.legacy.user) || null;
         const author = au && readUser(au);
-        if (author) {
-          const t = readTweet(node, author.handle);
-          if (t) tweets.push(t);
-        }
+        const t = readTweet(node, author ? author.handle : null);
+        if (t && (t.text || t.views != null)) tweets.push(t);
       }
       for (const k in node) walk(node[k], depth + 1);
     })(json, 0);
-    return { users, tweets };
+    // 同一用户/推文常在响应多处重复出现：按 handle/id 去重，保留信息更全的一条
+    const uBy = new Map();
+    for (const u of users) { const old = uBy.get(u.handle);
+      if (!old) { uBy.set(u.handle, u); continue; }
+      // 字段级合并：后到记录只补缺失/更新计数，不用未知覆盖已知
+      if (!old.name && u.name) old.name = u.name;
+      if (!old.bio && u.bio) old.bio = u.bio;
+      if (!old.avatar && u.avatar) old.avatar = u.avatar;
+      if (!old.createdAt && u.createdAt) old.createdAt = u.createdAt;
+      if (u.followers != null) old.followers = u.followers;
+      if (u.following != null) old.following = u.following;
+      if (old.tweets == null && u.tweets != null) old.tweets = u.tweets;
+      if (u.followedBy != null) old.followedBy = u.followedBy;
+      if (u.iFollow != null) old.iFollow = u.iFollow; }
+    const tBy = new Map();
+    for (const t of tweets) { const old = tBy.get(t.id);
+      if (!old) { tBy.set(t.id, t); continue; }
+      if (t.views != null) old.views = old.views == null ? t.views : Math.max(old.views, t.views);
+      if (t.text && t.text.length > (old.text || '').length) old.text = t.text;
+      old.interactions = Math.max(old.interactions || 0, t.interactions || 0);
+      if (!old.author && t.author) old.author = t.author;
+      if (!old.createdAt && t.createdAt) old.createdAt = t.createdAt; }
+    return { users: [...uBy.values()], tweets: [...tBy.values()] };
   }
 
-  const ratioOf = (u) => (u.following > 0 ? u.followers / u.following : u.followers);
+  const ratioOf = (u) => (!u || !Number.isFinite(u.followers) || !Number.isFinite(u.following) ? null : u.following > 0 ? u.followers / u.following : u.followers);
 
   function engagementOf(stat) {
-    if (!stat || stat.views < 2000) return null;
+    if (!stat || !Number.isFinite(stat.views) || !Number.isFinite(stat.interactions) || stat.views < 2000) return null;
     return stat.interactions / stat.views;
   }
 
   // 质量标签。阈值是经验值，放在这里方便调。按展示优先级排序。
   function tags(user, stat, now, cfg, extra) {
-    const on = (cfg && cfg.tags) || DEFAULTS.tags;
+    if (!user || typeof user !== 'object') return [];
+    const on = Object.assign({}, DEFAULTS.tags, (cfg && cfg.tags) || {}); // 部分 cfg 只关指定项
     const out = [];
     const { followers, following } = user;
     const ratio = ratioOf(user);
@@ -107,8 +139,8 @@
       else if (user.followedBy) out.push({ key: 'relation', text: t('关注了你'), cls: 'rel' });
     }
     if (on.domain && extra && extra.domain) out.push({ key: 'domain', text: extra.domain.name, cls: 'dom', dom: extra.domain.key });
-    if (on.bigV && followers >= 10000 && ratio >= 10) out.push({ key: 'bigV', text: t('大V'), cls: 'hi' });
-    if (on.farm && following >= 1000 && ratio > 0.8 && ratio < 1.25 && followers < 5000)
+    if (on.bigV && followers >= 10000 && ratio != null && ratio >= 10) out.push({ key: 'bigV', text: t('大V'), cls: 'hi' });
+    if (on.farm && following >= 1000 && ratio != null && ratio > 0.8 && ratio < 1.25 && followers < 5000)
       out.push({ key: 'farm', text: t('疑似互粉号'), cls: 'warn' });
 
     const days = user.createdAt ? (now - new Date(user.createdAt).getTime()) / 86400000 : null;
@@ -139,6 +171,7 @@
   // 1 万以内显示精确值，以上用 "万"、"亿"
   function uiLang() { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); return (g && g.XAM && g.XAM.I18n && g.XAM.I18n.getLang()) || 'zh'; } catch (e) { return 'zh'; } }
   function fmt(n) {
+    if (!Number.isFinite(n) || n < 0) return '—';
     const T = (typeof window !== 'undefined' && window.XAM && window.XAM.Text) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.Text);
     if (T) return T.count(n, uiLang(), { precise: true, upperK: true });
     const lang = uiLang();
@@ -154,6 +187,7 @@
   }
 
   function fmtRatio(r) {
+    if (!Number.isFinite(r)) return '—';
     return r >= 100 ? String(Math.round(r)) : r >= 10 ? r.toFixed(0) : r.toFixed(1);
   }
 
@@ -164,13 +198,16 @@
 
   // 历史变化：在 history(数组 [[ts, followers], ...]) 里找约 7 天前的基准点
   function deltaFrom(history, current, now) {
-    if (!history || history.length < 2) return null;
-    const MIN_AGE = 20 * 3600e3;
+    if (!Array.isArray(history) || history.length < 2 || !Number.isFinite(current) || !Number.isFinite(now)) return null;
+    const MIN_AGE = 3 * 86400e3; const MAX_AGE = 14 * 86400e3;
     const WEEK = 7 * 86400e3;
     let best = null;
-    for (const [ts, f] of history) {
+    for (const entry of history) {
+      if (!Array.isArray(entry)) continue;
+      const [ts, f] = entry;
+      if (!Number.isFinite(ts) || !Number.isFinite(f) || f < 0 || ts > now) continue;
       const age = now - ts;
-      if (age < MIN_AGE) continue;
+      if (age < MIN_AGE || age > MAX_AGE) continue;
       if (!best || Math.abs(age - WEEK) < Math.abs(now - best.ts - WEEK)) best = { ts, f };
     }
     if (!best) return null;
@@ -206,22 +243,22 @@
   // 自定义方向：每行 "名称=关键词1,关键词2"。排在内置之前，权重 1.2（你写的优先）
   const customCache = { text: null, rows: [] };
   function parseCustomDomains(text) {
-    if (customCache.text === text) return customCache.rows;     // 词典没变就复用，别每个账号都重新编译
+    if (customCache.text === text) return customCache.rows.slice();     // 词典没变就复用，别每个账号都重新编译
     const out = [];
-    String(text || '').split(/\r?\n/).forEach((line, i) => {
-      const m = line.match(/^\s*([^=]{1,8}?)\s*[=＝]\s*(.+)$/);
+    String(text || '').slice(0, 20000).split(/\r?\n/).slice(0, 50).forEach((line, i) => {
+      const m = line.match(/^\s*([^=]{1,16}?)\s*[=＝]\s*(.+)$/);
       if (!m) return;
-      const kw = m[2].split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
+      const kw = m[2].split(/[,，、]/).map((x) => x.trim().slice(0, 40)).filter(Boolean).slice(0, 50);
       if (kw.length) out.push(compileDomain({ key: 'custom' + i, name: m[1].trim(), weight: 1.2, kw }));
     });
     customCache.text = text; customCache.rows = out;
-    return out;
+    return out.slice();
   }
 
   // 每个方向命中了几个不同的词。"ai 视频" 这种中间有空格的先去掉空格
   function domainHits(text, domains) {
     // 先去掉链接和 @账号名(里面的词不是内容，比如 @t3dotcodes)，再把 "ai 视频" 这种中间的空格去掉
-    const t = String(text || '').toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@\w+/g, ' ').replace(/ai\s+(?=[\u4e00-\u9fff])/g, 'ai');
+    const t = String(text || '').slice(0, 20000).toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/@\w+/g, ' ').replace(/ai\s+(?=[\u4e00-\u9fff])/g, 'ai');
     const out = {};
     for (const d of domains) { let n = 0; for (const rx of d.rxs) if (rx.test(t)) n++; if (n) out[d.key] = n; }
     return out;

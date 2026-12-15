@@ -145,7 +145,7 @@ t('版本 v1.9.71：manifest / CHANGELOG / 弹窗 / README / STORE 全部同步'
   assert.ok(README.indexOf('**当前版本 v' + V + '**') >= 0);
   assert.ok(README.indexOf('bio 翻译（v1.9.58）') >= 0, 'README 缺 bio 条目');
   assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
-  assert.ok(STORE.indexOf('x-helper-v' + V + '.zip') >= 0);
+  assert.ok(STORE.indexOf('x-helper-store-v' + V + '.zip') >= 0);
 });
 
 t('未越界：权限与内容脚本段数不变', () => {

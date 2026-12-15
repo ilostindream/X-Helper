@@ -2,12 +2,12 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "X助手",
-  "version": "1.9.241",
+  "version": "1.9.242",
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "X助手 · 互关标记 · 媒体下载"
   },
-  "description": "X助手：发评转统计与活跃排行、粉丝与互关标记、时间线情报卡、账号备注、AI 回复/仿写/翻译/校对、推文内联翻译、爆帖灵感选题、推文海报、媒体批量下载（原图/视频/zip/CSV）、文章 Markdown 一键导入。默认全部本地，AI 与网站联动按你的配置外发。",
+  "description": "X助手：时间线情报卡、互关标记、创作者收益与曝光、热点与对标、AI小精灵写作/回复/翻译、媒体批量下载、文章 Markdown 一键导入。数据主要存本机，联网同步可关闭，AI与网站联动按配置外发。",
   "minimum_chrome_version": "112",
   "permissions": [
     "storage",
@@ -94,6 +94,7 @@
         "src/earnings-jetfuel-core.js",
         "src/earnings-ui.js",
         "src/reply-review-core.js",
+        "src/onboarding-core.js",
         "src/reply-review.js",
         "src/ai-sprite-core.js",
         "src/ai-sprite-front.js",
