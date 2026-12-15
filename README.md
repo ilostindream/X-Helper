@@ -709,10 +709,6 @@ icons/
   icon128.png
   icon16.png
   icon48.png
-  tpl-checklist.png
-  tpl-contrarian.png
-  tpl-quote.png
-  tpl-story.png
 assets/
   banner.png
   banner.svg
@@ -757,4 +753,4 @@ x-helper-plugin/
 
 本项目以 **AGPL-3.0-only** 发布，协议全文见根目录 `LICENSE`。
 
-AI 小精灵的形象（14 个 SVG 变体）、动效、风格模板图标（`icons/tpl-*.png`）与铃铛图标移植自开源扩展 **XGuru（蓝V大神）**（https://github.com/mileson/xguru，作者 mileson / 超级峰，AGPL-3.0-only），在此致谢。移植部分保留原部件类名，命名仅对齐本扩展既有导出。
+AI 小精灵的形象（14 个 SVG 变体）、动效、风格模板图标（原版 `icons/tpl-*.png`，内嵌 data URI）与铃铛图标移植自开源扩展 **XGuru（蓝V大神）**（https://github.com/mileson/xguru，作者 mileson / 超级峰，AGPL-3.0-only），在此致谢。移植部分保留原部件类名，命名仅对齐本扩展既有导出。

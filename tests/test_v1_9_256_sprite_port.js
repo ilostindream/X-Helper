@@ -37,8 +37,6 @@ t('动效全套：待机/施法/流速/Pro/学者/铃铛/分身卡', () => {
 t('风格模板图标与铃铛、分身卡接线', () => {
   assert.deepStrictEqual(Object.keys(C.TPL_ICONS), ['sharp', 'concise', 'question', 'story']);
   Object.values(C.TPL_ICONS).forEach((s) => assert.ok(s.startsWith('data:image/png;base64,')));
-  for (const n of ['contrarian', 'checklist', 'quote', 'story'])
-    assert.ok(fs.existsSync(path.join(ROOT, 'icons/tpl-' + n + '.png')), 'icons/tpl-' + n);
   const front = read('src/ai-sprite-front.js');
   assert.ok(front.includes('cp-bell-ic') && front.includes('cp-bell-slash'), '原版铃铛');
   assert.ok(front.includes('xf-cast-card') && front.includes('xf-cc-foil'), '施法分身卡');
