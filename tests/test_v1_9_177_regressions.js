@@ -131,7 +131,7 @@ async function loadEarningsUi() {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/earnings-ui.js'), 'utf8'), ctx);
   const emit = (verifiedOnly) => {
     const text = JSON.stringify({ data: { accountOverviewDailyQuery: {
-      current_time_series: [{ timestamp: Math.floor(Date.now() / 1000), count: 100, is_engaging_user_verified: true }]
+      current_time_series: [{ timestamp: Date.now(), count: 100, engagement_type: 'Displayed', is_engaging_user_verified: true }]
     } } });
     listeners.forEach((fn) => fn({ source: ctx.window, data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text, verifiedOnly } }));
   };

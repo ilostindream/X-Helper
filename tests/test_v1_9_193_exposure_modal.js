@@ -29,7 +29,7 @@ ok('今日实时卡：悬浮 tooltip + 点击开放', () => {
   assert.ok(js.includes('data-act="exp-open" data-v="today"'), '今日卡点击开放');
   assert.ok(js.includes('data-act="exp-open" data-v="7d"'), '近7天卡点击开放');
   assert.ok(js.includes('function renderLiveTip'), '悬浮内容函数');
-  assert.ok(js.includes('今日实时曝光 · ') && js.includes('估算蓝V曝光') && js.includes('昨日总曝光') && js.includes('较昨日'));
+  assert.ok(js.includes('今日实时曝光 · ') && js.includes('今日蓝V曝光预估') && js.includes('暂无可比数据') && js.includes('较昨日同期'));
   assert.ok(js.includes('X 实时回填按小时更新曝光'), '口径说明');
   assert.ok(js.includes("indexOf(host.getAttribute('data-xwb-tip')) >= 0"), 'tooltip 宽版');
 });

@@ -2929,9 +2929,9 @@
           calc+'</div>';
       }
       const cyc=EC.cycleInfo(Date.now());
-      // v1.9.203：今日实时按参考 aggregateTodayLive 汇总逐小时回填；时区缺省用浏览器系统时区。
+      // 今日实时按统计时区汇总逐小时回填；时区缺省用浏览器系统时区。
       let zone=settingsZone||''; if(!zone||zone==='auto'){try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){zone='UTC';}}
-      const dashOpts={zone,backfillHourly:(m&&m.backfillHourly)||[],recentHourly:(m&&m.recentHourly)||{},todayTrace:(m&&m.todayTrace)||{}};
+      const dashOpts={zone,backfillHourly:(m&&m.backfillHourly)||[],recentHourly:(m&&m.recentHourly)||{},todayTrace:(m&&m.todayTrace)||{},syncedAt:(m&&(m.overviewUpdatedAt||m.updatedAt))||0};
       const model=DC.dashboard((m&&m.daily)||null,(m&&m.payouts)||null,Date.now(),cyc,m&&m.recent,dashOpts);
       if(!model.hasData&&!model.hasPayouts){
         box.innerHTML='<div class="earn-note">'+t('还没有同步到收益数据。打开 X 的数据分析页与收益页，这里会显示累计到账、每期实发与曝光趋势；在此之前不编造任何数字。')+'</div>';return;

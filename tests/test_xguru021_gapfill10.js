@@ -29,7 +29,7 @@ ok('昨日同一已过时长对比', () => {
   for (let h = 0; h < 12; h++) hourly.push({ ts: day + h * 3600000, imp: 150 });
   const agg = DC.aggregateTodayLive({ recent: {}, recentHourly: {}, backfillHourly: hourly, todayTrace: {} }, {}, day + 12 * 3600000, 'UTC');
   assert.strictEqual(agg.today.total, 1800);
-  assert.strictEqual(agg.today.prevTotal, 2400);
+  assert.strictEqual(agg.today.prevTotal, 1200); // prevTotal=昨日同一已过时长基准（非昨日整日）
   assert.strictEqual(agg.today.prevSameTotal, 1200);
 });
 

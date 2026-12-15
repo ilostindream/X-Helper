@@ -640,6 +640,74 @@
     top = cl(top, 55, vh - h - 8);
     return { left: cl(left, 8, vw - w - 8), top, side, tip: cl(y - top, 14, h - 14) };
   }
+
+  /* 蓝V洞察（干净室自写）：本期曝光卡内自动卡片，只用本地已同步数据。
+   * 三类信号：转化（涨粉/收藏/互动率高于同类）、形态（文章vs短帖涨粉效率）、
+   * 触达（蓝V量与占比反向）。无信号返回空，UI 整段不渲染（与原版一致）。 */
+  function exposureFindings(input) {
+    const o = input || {};
+    const daily = Array.isArray(o.dailyRows) ? o.dailyRows : [];
+    const posts = Array.isArray(o.posts) ? o.posts : [];
+    const fromMs = o.fromKey ? Date.parse(o.fromKey + 'T00:00:00Z') : 0;
+    const todayMs = num(o.todayStartMs) || Infinity;
+    const eng = (x) => num(x.likes) + num(x.replies) + num(x.reposts) + num(x.bookmarks);
+    const originals = posts.filter((x) => x && x.kind !== 'reply' && num(x.views) >= 1000 &&
+      num(x.createdAt) >= fromMs && num(x.createdAt) < todayMs)
+      .sort((a, b) => num(b.views) - num(a.views));
+    const groups = [originals.filter((x) => x.kind === 'article'), originals.filter((x) => x.kind !== 'article')];
+    const findings = [];
+    // 转化：同类内曝光第一名之外，某篇转化率明显高于同类基线
+    outer:
+    for (const metric of ['follows', 'bookmarks', 'engagements']) {
+      const val = (x) => metric === 'engagements' ? eng(x) : (x[metric] == null ? null : num(x[metric]));
+      for (const g of groups) {
+        const measured = g.filter((x) => val(x) != null && val(x) >= 0);
+        if (measured.length < 2) continue;
+        const top = measured[0];
+        let best = null;
+        for (const x of measured) if (val(x) >= 3 && (!best || val(x) / num(x.views) > val(best) / num(best.views))) best = x;
+        if (!best || best === top) continue;
+        const peers = measured.filter((x) => x !== best);
+        const base = peers.reduce((s2, x) => s2 + val(x), 0) / peers.reduce((s2, x) => s2 + num(x.views), 0);
+        const rate = val(best) / num(best.views);
+        if (!(rate > base)) continue;
+        findings.push({ type: 'conversion', metric, kind: best.kind === 'article' ? 'article' : 'post',
+          text: String(best.text || ''), url: best.url || '', ratePct: Math.round(rate * 10000) / 100,
+          basePct: Math.round(base * 10000) / 100 });
+        break outer;
+      }
+    }
+    // 形态：文章与短帖每万曝光涨粉对比
+    const per10k = (g) => {
+      const m = g.filter((x) => x.follows != null && num(x.follows) >= 0);
+      const f = m.reduce((s2, x) => s2 + num(x.follows), 0);
+      if (m.length < 2 || f < 3) return null;
+      return Math.round(10000 * f / m.reduce((s2, x) => s2 + num(x.views), 0));
+    };
+    const aRate = per10k(groups[0]); const pRate = per10k(groups[1]);
+    if (aRate && pRate && aRate !== pRate) {
+      const ex = aRate > pRate ? groups[1][0] : groups[0][0];
+      findings.push({ type: 'format', articleRate: aRate, postRate: pRate,
+        text: String((ex && ex.text) || ''), url: (ex && ex.url) || '' });
+    }
+    // 触达：与上周同日比，蓝V量与占比反向
+    const byKey = new Map(daily.map((d) => [String(d.key), d]));
+    const share = (d) => d && num(d.views) > 0 && num(d.verified) > 0 ? num(d.verified) / num(d.views) : null;
+    let reach = null;
+    for (const d of daily) {
+      const priorKey = new Date(Date.parse(String(d.key) + 'T00:00:00Z') - 7 * 86400000).toISOString().slice(0, 10);
+      const prior = byKey.get(priorKey);
+      const s1 = share(d); const s0 = share(prior);
+      if (s1 == null || s0 == null) continue;
+      const dShare = Math.round((s1 - s0) * 1000) / 10;
+      const dViews = num(d.verified) - num(prior.verified);
+      if (dShare === 0 || dViews === 0 || (dShare > 0) === (dViews > 0)) continue;
+      if (!reach || Math.abs(dShare) > Math.abs(reach.dShare)) reach = { type: 'reach', key: String(d.key), priorKey, dShare, dViews, sharePct: Math.round(s1 * 1000) / 10 };
+    }
+    if (reach) findings.push(reach);
+    return findings.slice(0, 3);
+  }
+
   const INSIGHT_TOPICS = [
     { id: 'followers', label: '涨粉', q: '哪些帖子带来的关注最多？怎么提高转粉率？' },
     { id: 'traffic', label: '流量', q: '哪天曝光最高？流量比上期怎么样？' },
@@ -1615,7 +1683,7 @@
     buildEarnings, buildRadar, buildProfile, candidatesFromAuthors,
     PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey,
     tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick,
-    POLISH_TEMPLATES, buildPolishPrompt, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
+    POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
     rangeSummary, periodDelta, share7Ago, buildTrendPrompt, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, radarWhy, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,

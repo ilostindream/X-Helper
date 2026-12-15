@@ -24,14 +24,14 @@ ok('版本 1.9.199 + 固定 key', () => {
 ok('缓存 overview + content 两类页面请求模板', () => {
   assert.ok(tap.includes("accountoverviewdailyquery: 'overview', contentpagequery: 'content'"), 'OPS 含两类');
   assert.ok(tap.includes('let contentTpl = null'), '有 content 模板变量');
-  assert.ok(/if \(kind === 'content' && !contentTpl\)/.test(tap), '缓存 content 模板');
+  assert.ok(/if \(kind === 'content'\) \{ contentTpl =/.test(tap), '每次页面查询都更新 content 模板');
 });
 
 ok('可重放清单 = 参考 REPLAYABLE_OPS（overview + content）', () => {
   const at = tap.indexOf('async function runSync');
   const seg = tap.slice(at, at + 250);
-  assert.ok(seg.includes("replayOne(overviewTpl, 'overview')"), '重放收益概览');
-  assert.ok(seg.includes("replayOne(contentTpl, 'content')"), '重放帖子数据');
+  assert.ok(seg.includes("replayOne(overviewTpl, 'overview', expand90)"), '重放收益概览');
+  assert.ok(seg.includes("replayOne(contentTpl, 'content', expand90)"), '重放帖子数据');
   assert.ok(!/ocr|rewards/i.test(seg), '不重放 OCR（参考也走独立路径）');
 });
 

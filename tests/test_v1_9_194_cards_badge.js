@@ -30,8 +30,8 @@ ok('双卡通栏浅灰底 + 胶囊跌幅（参考 CSS 值）', () => {
 });
 
 ok('蓝V估算副文案带图标且字号对齐参考版', () => {
-  assert.ok(js.includes('class="xwb-live-sub">'), '副文案结构');
-  const pos = js.indexOf('class="xwb-live-sub">');
+  assert.ok(js.includes('class="xwb-live-sub" data-xwb-tip="live-verified">'), '副文案结构（带蓝V预估悬浮）');
+  const pos = js.indexOf('class="xwb-live-sub" data-xwb-tip="live-verified">');
   assert.ok(js.indexOf('IC.verified', pos) < js.indexOf('</span></span>', pos), '副文案内含认证图标');
   assert.ok(css.includes('.xwb-live-sub{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--blue)'));
   assert.ok(css.includes('.xwb-live-sub svg{width:11px;height:11px'));

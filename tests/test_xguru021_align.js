@@ -9,6 +9,6 @@ assert.strictEqual(C.metricAlerts(null,{today:1}).length,0);
 assert.strictEqual(C.INSIGHT_TOPICS.length,4);
 assert.ok(C.buildInsightPrompt('verified','facts','zh').includes('蓝V'));
 const wb=fs.readFileSync('src/workbench.js','utf8');
-['renderPolishInsight','renderOnboardingGuide','3 步开启自动数据看板','关注作者','x.com/lostindream','checkMetricAlerts'].forEach(s=>assert.ok(wb.includes(s),s));
+['renderExposureInsights','renderOnboardingGuide','3 步开启自动数据看板','关注作者','x.com/lostindream','checkMetricAlerts'].forEach(s=>assert.ok(wb.includes(s),s));
 assert.ok(!wb.includes('分享赚会员'),'no share-for-pro promise');
 console.log('xguru021 align ok');

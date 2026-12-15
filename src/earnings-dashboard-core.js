@@ -114,11 +114,13 @@
       avgPct: Math.round(avg * 100), passed: pctW >= avgX };
   }
 
-  /* v1.9.203：照参考 estimate.js:385 aggregateTodayLive——按用户时区汇总「今日实时曝光」。
-   * 1) 有逐小时回填（backfillHourly / recentHourly）时按当日时区 [00:00,24:00) 求和补零；
-   * 2) UTC 时区：取 recent 最后一日总量；
-   * 3) 非 UTC 且只有单日汇总：按跨 UTC 日的 trace 线性插值扣除零点前的昨天曝光。
-   * meta = { recent, recentHourly, backfillHourly, todayTrace }；返回 { today, todayHourly, todayTrace }。 */
+  /* 今日实时汇总（自写实现，口径与参考扩展对齐）：
+   * 数据源只有 accountOverviewDailyQuery 的 hourly_backfill（Displayed）与
+   * recent 单日汇总；按统计时区当日 [00:00,24:00) 求逐小时桶。
+   * 昨日对比只比同一已过时长：asOf=min(概览同步时刻, 最后一桶结束)，
+   * 基准按 UTC 日拆段，段内优先 trace 插值/逐小时实测，缺失才按整日比例折算。
+   * 首桶晚于零点（覆盖不完整）或冷启动拆分时不给对比，避免拿半截今日比整日昨日。
+   * meta = { recent, recentHourly, backfillHourly, todayTrace, syncedAt }。 */
   function aggregateTodayLive(meta, daily, nowMs, zone) {
     const ts = Number.isFinite(nowMs) ? nowMs : Date.now();
     const z = resolveZone(zone);
@@ -132,6 +134,87 @@
     const backfillHourly = (meta && Array.isArray(meta.backfillHourly)) ? meta.backfillHourly : [];
     const traceMap = (meta && meta.todayTrace && typeof meta.todayTrace === 'object') ? meta.todayTrace : {};
     const dailyMap = daily && typeof daily === 'object' ? daily : {};
+    const syncedAt = meta && Number.isFinite(meta.syncedAt) && meta.syncedAt > 0 && meta.syncedAt <= ts ? meta.syncedAt : ts;
+
+    const clampTrace = (arr) => {
+      const sorted = (Array.isArray(arr) ? arr : []).filter((p) => p && Number.isFinite(p.ts))
+        .map((p) => ({ ts: p.ts, total: Math.max(0, Number(p.total) || 0) })).sort((a, b) => a.ts - b.ts);
+      for (let i = 1; i < sorted.length; i++) if (sorted[i].total < sorted[i - 1].total) sorted[i].total = sorted[i - 1].total;
+      return sorted;
+    };
+
+    // 昨日同期基准：[start,end) 按 UTC 日拆段（daily/recent 都是 UTC 日口径）
+    const traceAt = (trace, at) => {
+      const i = trace.findIndex((pt) => pt.ts >= at);
+      if (i < 0) return null;
+      if (trace[i].ts === at) return trace[i].total;
+      const left = trace[i - 1];
+      if (!left || trace[i].ts - left.ts > HOUR) return null;
+      return left.total + (trace[i].total - left.total) * (at - left.ts) / (trace[i].ts - left.ts);
+    };
+    const hourlySpan = (date, start, end) => {
+      const midnight = Date.parse(date + 'T00:00:00Z');
+      const raw = backfillHourly.filter((pt) => pt && Number.isFinite(pt.ts) && pt.ts >= midnight && pt.ts < midnight + DAY);
+      const hours = raw.length ? raw : (Array.isArray(recentHourly[date]) ? recentHourly[date] : []);
+      if (!hours.some((pt) => pt.ts !== midnight)) return null; // 单独 00:00 点可能是整日计数
+      const byHour = new Map(hours.map((pt) => [pt.ts, Math.max(0, Number(pt.imp) || 0)]));
+      let value = 0;
+      for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
+        if (!byHour.has(t)) return null;
+        value += byHour.get(t) * ((Math.min(t + HOUR, end) - Math.max(t, start)) / HOUR);
+      }
+      return { value, estimated: !!(start % HOUR || end % HOUR) };
+    };
+    const partialViews = (date, start, end, full) => {
+      const midnight = Date.parse(date + 'T00:00:00Z');
+      const trace = clampTrace(traceMap[date]).filter((pt) => pt.ts >= midnight && pt.ts < midnight + DAY);
+      const low = start === midnight ? 0 : traceAt(trace, start);
+      const high = end === midnight + DAY ? full : traceAt(trace, end);
+      const observed = (at) => at % DAY === 0 || trace.some((pt) => pt.ts === at);
+      const traced = Number.isFinite(low) && Number.isFinite(high) && high >= low
+        ? { value: high - low, estimated: !observed(start) || !observed(end) } : null;
+      if (traced && !traced.estimated) return traced;
+      const hourly = hourlySpan(date, start, end);
+      return hourly && !hourly.estimated ? hourly : (traced || hourly);
+    };
+    const matchedBaseline = (start, end) => {
+      if (!(end > start)) return null;
+      let sum = 0, estimated = false;
+      for (let t = start; t < end;) {
+        const date = isoUtcDay(t);
+        const until = Math.min(Date.parse(date + 'T00:00:00Z') + DAY, end);
+        const full = dailyMap[date] != null ? Number(dailyMap[date].imp)
+          : (recent[date] != null ? Number(recent[date]) : null);
+        const fraction = (until - t) / DAY;
+        const actual = (fraction < 1 || full == null) ? partialViews(date, t, until, full) : null;
+        if (actual) { sum += actual.value; estimated = estimated || actual.estimated; }
+        else {
+          if (!Number.isFinite(full) || full < 0) return null;
+          sum += full * fraction;
+          estimated = estimated || fraction < 1;
+        }
+        t = until;
+      }
+      return { previous: Math.round(sum), estimated };
+    };
+    const sameTimeYesterday = (date, total, isColdSplitStart, lastHourTs, aligned) => {
+      const asOf = lastHourTs == null ? syncedAt : Math.min(syncedAt, lastHourTs + HOUR);
+      const elapsed = asOf - dayStartMs;
+      const comparable = aligned !== false && !isColdSplitStart && date === todayDay
+        && elapsed > 0 && prevStartMs + elapsed <= dayStartMs;
+      const baseline = comparable ? matchedBaseline(prevStartMs, prevStartMs + elapsed) : null;
+      return {
+        date, total, prevDate: addDays(date, -1),
+        prevTotal: baseline ? baseline.previous : null,
+        prevSameTotal: baseline ? baseline.previous : null,
+        prevSameEstimated: baseline ? !!baseline.estimated : false,
+        source: lastHourTs != null ? 'hourly' : (tzOffset(ts, z) === 0 ? 'recent' : 'trace'),
+        partial: aligned === false || !!isColdSplitStart,
+        partialToday: aligned === false,
+        estimated: baseline ? !!baseline.estimated : false,
+        asOf, isColdSplitStart: !!isColdSplitStart,
+      };
+    };
 
     const hourlyByTs = new Map();
     const recentHourlyDays = new Set();
@@ -140,8 +223,10 @@
       const arr = Array.isArray(recentHourly[d]) ? recentHourly[d] : [];
       for (const pt of arr) if (pt && Number.isFinite(pt.ts)) hourlyByTs.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
     }
+    // backfill 只取当日窗口：历史桶只供昨日基准（matchedBaseline 直读），不进今日求和集，
+    // 避免旧响应残留桶把 hasGranularHourly 误判成今日有逐小时数据。
     for (const pt of backfillHourly) {
-      if (!pt || !Number.isFinite(pt.ts)) continue;
+      if (!pt || !Number.isFinite(pt.ts) || pt.ts < dayStartMs || pt.ts >= dayEndMs) continue;
       const uDay = isoUtcDay(pt.ts);
       if (recentHourlyDays.has(uDay) && hourlyByTs.has(pt.ts)) continue;
       if (!recentHourlyDays.has(uDay)) hourlyByTs.set(pt.ts, Math.max(0, Number(pt.imp) || 0));
@@ -150,13 +235,6 @@
     const hasGranularHourly = allHourly.some((pt) => pt.ts >= dayStartMs && pt.ts < dayEndMs && (pt.ts % DAY) !== 0);
     const hasRecent = Object.keys(recent).some((d) => recent[d] != null);
     if (!hasRecent && !hasGranularHourly) return { today: null, todayHourly: [], todayTrace: [] };
-
-    const clampTrace = (arr) => {
-      const sorted = arr.filter((p) => p && Number.isFinite(p.ts))
-        .map((p) => ({ ts: p.ts, total: Math.max(0, Number(p.total) || 0) })).sort((a, b) => a.ts - b.ts);
-      for (let i = 1; i < sorted.length; i++) if (sorted[i].total < sorted[i - 1].total) sorted[i].total = sorted[i - 1].total;
-      return sorted;
-    };
 
     if (hasGranularHourly) {
       const dayPts = allHourly.filter((p) => p.ts >= dayStartMs && p.ts < dayEndMs);
@@ -173,22 +251,6 @@
           total += imp;
         }
       }
-      const prevPts = allHourly.filter((p) => p.ts >= prevStartMs && p.ts < dayStartMs);
-      // 昨日同一已过时长：今日已过 elapsed 毫秒，昨日只算 [prevStart, prevStart+elapsed)
-      const lastTodayTs = dayPts.length ? dayPts[dayPts.length - 1].ts + HOUR : dayStartMs;
-      const elapsedMs = Math.max(0, Math.min(ts, lastTodayTs, dayEndMs) - dayStartMs);
-      const needBuckets = Math.ceil(elapsedMs / HOUR);
-      const prevSamePts = prevPts.filter((p) => p.ts < prevStartMs + elapsedMs);
-      let prevSameTotal = (needBuckets > 0 && prevSamePts.length >= needBuckets)
-        ? prevSamePts.reduce((s2, p) => s2 + p.imp, 0) : null;
-      let prevSameEstimated = false;
-      const partialToday = dayPts.length > 0 && dayPts[0].ts > dayStartMs; // 首桶晚于零点：覆盖不完整不对比
-      const prevHourlySum = prevPts.reduce((s, p) => s + p.imp, 0);
-      let prevTotal = null;
-      if (prevPts.length >= 20) prevTotal = prevHourlySum;
-      else if (dailyMap[prevDay] != null) prevTotal = Number(dailyMap[prevDay].imp) || 0;
-      else if (prevHourlySum > 0) prevTotal = prevHourlySum;
-      else if (recent[prevDay] != null) prevTotal = Number(recent[prevDay]) || 0;
       let todayTrace = [];
       if (tzOffset(ts, z) === 0 && Array.isArray(traceMap[todayDay]) && traceMap[todayDay].length) {
         todayTrace = clampTrace(traceMap[todayDay]);
@@ -196,30 +258,27 @@
         let acc = 0;
         todayTrace = dayPts.map((p) => { acc += p.imp; return { ts: p.ts, total: acc }; });
       }
-      if (prevSameTotal == null && !partialToday && prevTotal > 0 && elapsedMs > 0) {
-        prevSameTotal = prevTotal * Math.min(1, elapsedMs / DAY); // 整日按已过时长比例折算兜底
-        prevSameEstimated = true;
-      }
-      if (partialToday) prevSameTotal = null;
-      return { today: { date: todayDay, total, prevDate: prevDay, prevTotal, prevSameTotal, prevSameEstimated, partialToday, isColdSplitStart: false }, todayHourly, todayTrace };
+      return {
+        today: sameTimeYesterday(todayDay, total, false,
+          dayPts.length ? dayPts[dayPts.length - 1].ts : null,
+          dayPts.length > 0 && dayPts[0].ts === dayStartMs),
+        todayHourly, todayTrace,
+      };
     }
 
     if (tzOffset(ts, z) === 0) {
       const days = Object.keys(recent).filter((d) => recent[d] != null).sort();
       const date = days.length ? days[days.length - 1] : todayDay;
       const total = recent[date] != null ? (Number(recent[date]) || 0) : 0;
-      const pDay = addDays(date, -1);
-      const prevTotal = dailyMap[pDay] ? (Number(dailyMap[pDay].imp) || 0)
-        : (recent[pDay] != null ? (Number(recent[pDay]) || 0) : null);
       return {
-        today: { date, total, prevDate: pDay, prevTotal, isColdSplitStart: false },
-        todayHourly: [], todayTrace: clampTrace(Array.isArray(traceMap[date]) ? traceMap[date] : []),
+        today: sameTimeYesterday(date, total, false, null, true),
+        todayHourly: [], todayTrace: clampTrace(traceMap[date]),
       };
     }
 
-    // 非 UTC 且只有单日汇总：按跨 UTC 日插值拆分（照参考 estimate.js:508-589）
+    // 非 UTC 且只有单日汇总：按跨 UTC 日 trace 插值拆分本地今日
     const evalUtc = (uDay) => {
-      const pts = clampTrace(Array.isArray(traceMap[uDay]) ? traceMap[uDay] : []);
+      const pts = clampTrace(traceMap[uDay]);
       const lastTrace = pts.length ? pts[pts.length - 1].total : 0;
       const rVal = recent[uDay] != null ? Math.max(0, Number(recent[uDay]) || 0) : 0;
       const dVal = dailyMap[uDay] != null ? Math.max(0, Number(dailyMap[uDay].imp) || 0) : 0;
@@ -261,11 +320,8 @@
     }
     const total = seg0Gain + seg1Val;
     const todayTrace = clampTrace([...seg0Trace, ...seg1Trace]);
-    let prevTotal = null;
-    if (dailyMap[prevDay] != null) prevTotal = Number(dailyMap[prevDay].imp) || 0;
-    else if (recent[prevDay] != null) prevTotal = Number(recent[prevDay]) || 0;
     return {
-      today: { date: todayDay, total, prevDate: prevDay, prevTotal, isColdSplitStart },
+      today: sameTimeYesterday(todayDay, total, isColdSplitStart, null, beforePts.length > 0),
       todayHourly: [], todayTrace,
     };
   }
@@ -401,6 +457,7 @@
         recentHourly: opts.recentHourly || {},
         backfillHourly: opts.backfillHourly || [],
         todayTrace: opts.todayTrace || {},
+        syncedAt: opts.syncedAt,
       };
       const agg = aggregateTodayLive(meta, daily, now, opts.zone);
       if (agg && agg.today) {
@@ -417,9 +474,11 @@
           share, shareSource, shareFrom: since ? since.from : null, shareTo: since ? since.to : null,
           shareImpV: since ? since.impV : null, shareImp: since ? since.imp : null,
           estVerified: share != null && share > 0 && t.total != null ? Math.round(t.total * share) : null,
-          changePct: t.prevSameTotal > 0 ? deltaPct(t.total, t.prevSameTotal) : (t.prevTotal > 0 && t.date !== todayKey ? deltaPct(t.total, t.prevTotal) : null),
+          changePct: t.prevTotal > 0 ? deltaPct(t.total, t.prevTotal) : null,
           isToday: t.date === todayKey,
           isColdSplitStart: !!t.isColdSplitStart,
+          partial: !!t.partial, estimated: !!t.estimated, asOf: t.asOf || null,
+          source: t.source || null, prevDate: t.prevDate || null,
         };
         out.todayTrace = agg.todayTrace;
         out.todayHourly = agg.todayHourly;

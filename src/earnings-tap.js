@@ -288,8 +288,9 @@
     rememberAuth(url, init); // v1.9.202：认证头只进内存快照
     // 记住本页自己发的 overview / content 请求对象，供补齐与手动同步复用；只存引用，不读 headers 内容
     if (init && typeof init === 'object' && init.headers) {
-      if (kind === 'overview' && !overviewTpl) { overviewTpl = { url: url, init: init }; persistTpl('overview', overviewTpl); }
-      if (kind === 'content' && !contentTpl) { contentTpl = { url: url, init: init }; persistTpl('content', contentTpl); }
+      // 每次页面自己发查询都更新模板：只留首个会把旧范围/旧筛选的口径一直重放下去
+      if (kind === 'overview') { overviewTpl = { url: url, init: init }; persistTpl('overview', overviewTpl); }
+      if (kind === 'content') { contentTpl = { url: url, init: init }; persistTpl('content', contentTpl); }
     }
     const p = origFetch.apply(this, arguments);
     if (kind === 'rewards' && isJetfuel(url)) {
@@ -314,10 +315,10 @@
       this.__xamEarnH = this.__xamEarnH || {};
       this.__xamEarnH[k] = v;
       rememberAuth(this.__xamEarnUrl, { headers: this.__xamEarnH });
-      if (this.__xamEarnKind === 'overview' && !overviewTpl) {
+      if (this.__xamEarnKind === 'overview') {
         overviewTpl = { url: this.__xamEarnUrl, init: { method: 'GET', headers: this.__xamEarnH } };
         persistTpl('overview', overviewTpl);
-      } else if (this.__xamEarnKind === 'content' && !contentTpl) {
+      } else if (this.__xamEarnKind === 'content') {
         contentTpl = { url: this.__xamEarnUrl, init: { method: 'GET', headers: this.__xamEarnH } };
         persistTpl('content', contentTpl);
       }
@@ -376,7 +377,7 @@
       return;
     }
     if (!syncNonce || d.nonce !== syncNonce) return;
-    if (d.type === 'sync') runSync(d.reqId);
+    if (d.type === 'sync') runSync(d.reqId, d.expand90 === true);
     // v1.9.202：从存储恢复脱敏模板（刷新页面后内存为空时用），headers 由 authSnap 补齐
     else if (d.type === 'restore') {
       const tpls = d.tpls || {};
@@ -389,13 +390,12 @@
 
   // op 名与参考 WATCH_OP_CANONICAL 一致，refreshTemplate 按 op 分派刷新 variables。
   const REPLAY_OP = { overview: 'accountOverviewDailyQuery', content: 'contentPageQuery' };
-  async function replayOne(tpl, kind) {
+  async function replayOne(tpl, kind, expand90) {
     if (!tpl || classify(tpl.url) !== kind || !/^(GET|POST)$/i.test((tpl.init && tpl.init.method) || 'GET')) return false; // 只重放只读查询方法
     const op = REPLAY_OP[kind];
-    // v1.9.203：照参考 buildReplayTemplates——两类模板都过 refreshTemplate 推进时间窗。
-    // overview 传 { minSpanDays: 90 }（对齐参考 dailyCount<60 时的扩窗，保证往期单价可反推）；
-    // content 不传 opts（对齐参考 undefined，只把 to_time 推进到今天结束）。
-    const opts = kind === 'overview' ? { minSpanDays: 90 } : undefined;
+    // 两类模板都推进时间窗；overview 仅历史不足 60 天时扩窗 90 天（expand90），
+    // 已够时保留页面原跨度；content 只把 to_time 推进到今天结束。
+    const opts = kind === 'overview' && expand90 ? { minSpanDays: 90 } : undefined;
     const next = refreshEarnTpl(tpl, op, Date.now(), opts);
     if (!next || !next.url) return false;
     const url = next.url;
@@ -411,10 +411,10 @@
       return true;
     } catch (e) { return false; }
   }
-  async function runSync(reqId) {
+  async function runSync(reqId, expand90) {
     const ops = [];
-    if (await replayOne(overviewTpl, 'overview')) ops.push('overview');
-    if (await replayOne(contentTpl, 'content')) ops.push('content');
+    if (await replayOne(overviewTpl, 'overview', expand90)) ops.push('overview');
+    if (await replayOne(contentTpl, 'content', expand90)) ops.push('content');
     syncPost({ type: 'syncDone', reqId, ops });
   }
 })();

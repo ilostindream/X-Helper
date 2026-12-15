@@ -19,22 +19,40 @@
     return null;
   }
 
+  // 概览/内容响应只认 viewer 本人节点：响应里若混有其他用户/上一周期节点，
+  // 全树搜索会先命中错误节点，今日实时就会串数。找不到 viewer 结构才退回全树搜索。
+  function viewerHost(json, fieldKeys) {
+    if (!json || typeof json !== 'object') return null;
+    const d = json.data || json;
+    const has = (o) => o && typeof o === 'object' && fieldKeys.some((k) => Array.isArray(o[k]));
+    const v = d.viewer_v2 || d.viewerV2 || d.viewer;
+    if (v && typeof v === 'object') {
+      const ur = v.user_results || v.userResults;
+      if (ur && has(ur.result)) return ur.result;
+      if (v.user && typeof v.user === 'object' && has(v.user.result || v.user)) return v.user.result || v.user;
+      if (has(v)) return v;
+    }
+    const u = d.user && (d.user.result || d.user);
+    if (has(u)) return u;
+    return null;
+  }
+
   /* Analytics Overview（accountOverviewDailyQuery）→
    * { daily:{'yyyy-mm-dd':{imp,impV}}, verifiedFollowers } */
   function parseOverview(json) {
-    const host = findNode(json, (o) => Array.isArray(pick(o, ['current_time_series', 'currentTimeSeries'])));
+    const host = viewerHost(json, ['current_time_series', 'currentTimeSeries'])
+      || findNode(json, (o) => Array.isArray(pick(o, ['current_time_series', 'currentTimeSeries'])));
     if (!host) return null;
     const list = pick(host, ['current_time_series', 'currentTimeSeries']);
     const daily = {};
     let minTs = Infinity, maxTs = -Infinity;
     const nowMs = Date.now();
-    const hasTypeField = list.some((p) => pick(p, ['engagement_type', 'engagementType']) != null);
     for (const p of list) {
       const ts = num(p && p.timestamp);
       if (ts == null) continue;
       const type = pick(p, ['engagement_type', 'engagementType']);
-      // 字段改名/部分缺失时 fail-closed：有类型字段的响应只认 Displayed，缺失不默认计入防重复累加
-      if (hasTypeField && type !== 'Displayed') continue;
+      // 只认 Displayed：其他 engagement_type 与缺失类型都不计，防同一曝光多口径重复累加
+      if (type !== 'Displayed') continue;
       const tsMs = ts < 1e12 ? ts * 1000 : ts;
       if (tsMs < nowMs - 400 * DAY || tsMs > nowMs + 2 * DAY) continue; // 异常时间戳不扩范围防冻结
       if (ts < minTs) minTs = ts;
@@ -65,17 +83,16 @@
     const backfillHourlyMap = {};
     const backfill = pick(host, ['hourly_backfill', 'hourlyBackfill']);
     if (Array.isArray(backfill)) {
-      const bfHasType = backfill.some((p) => pick(p, ['engagement_type', 'engagementType']) != null);
       for (const p of backfill) {
         const rawTs = num(p && p.timestamp);
         if (rawTs == null) continue;
         const type = pick(p, ['engagement_type', 'engagementType']);
-        if (bfHasType && type !== 'Displayed') continue;
+        if (type !== 'Displayed') continue;
         const ts = rawTs < 1e12 ? rawTs * 1000 : rawTs;
         const cRaw = num(p && p.count);
         const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
         const hTs = Math.floor(ts / 3600000) * 3600000;
-        // v1.9.203（对齐参考 parse.js:125）：逐小时回填无条件累加到 backfillHourly，
+        // 逐小时回填无条件累加到 backfillHourly，
         // 即使该日已有日度数据——今日实时靠它按本地时区 [00:00,24:00) 求和。
         backfillHourlyMap[hTs] = (backfillHourlyMap[hTs] || 0) + c;
         const d = dayKey(ts);
@@ -130,12 +147,16 @@
 
   /* Analytics Content（contentPageQuery）→ 帖子数组（Top 洞察输入格式） */
   function parseContent(json) {
-    const host = findNode(json, (o) => Array.isArray(pick(o, ['tweets_results', 'tweetsResults'])));
+    const host = viewerHost(json, ['tweets_results', 'tweetsResults'])
+      || findNode(json, (o) => Array.isArray(pick(o, ['tweets_results', 'tweetsResults'])));
     if (!host) return null;
-    const list = pick(host, ['tweets_results', 'tweetsResults']);
+    const list = pick(host, ['tweets_results', 'tweetsResults'])
+      || (host.tweets && Array.isArray(host.tweets.edges) ? host.tweets.edges : null);
+    if (!Array.isArray(list)) return null;
     const posts = [];
     for (const item of list) {
-      const t = (item && (item.result || item)) || {};
+      let t = (item && (item.result || item.node || item)) || {};
+      if (t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
       const legacy = t.legacy || {};
       const details = t.details || {};
       const createdRaw = pick(details, ['created_at_ms', 'createdAtMs']) ?? pick(t, ['createdAtMs'])
@@ -144,7 +165,10 @@
       const metrics = metricMap(pick(t, ['organic_metrics_total', 'organicMetricsTotal']));
       if (createdAt == null || !Object.keys(metrics).length) continue;
       const media = legacy.extended_entities && legacy.extended_entities.media;
-      const isReply = !!(legacy.in_reply_to_status_id_str || details.in_reply_to || details.in_reply_to_status_id);
+      const replyParent = t.reply_to_results || t.replyToResults;
+      const isReply = !!(legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr
+        || details.in_reply_to || details.in_reply_to_status_id || details.in_reply_to_status_id_str
+        || t.inReplyToStatusIdStr || t.inReplyToStatusId || replyParent);
       const urlArr = legacy.entities && Array.isArray(legacy.entities.urls) ? legacy.entities.urls : [];
       const urls = urlArr.map((u) => String((u && (u.expanded_url || u.url)) || ''));
       const isArticle = !isReply && (urls.some((u) => /x\.com\/i\/article\//.test(u)) || !!(t.article && (t.article.id || t.article.title)));
@@ -156,6 +180,7 @@
         replies: metrics.Replies || 0,
         reposts: metrics.Retweets || 0,
         bookmarks: metrics.Bookmarks || metrics.Bookmark || 0,
+        follows: metrics.Follows != null ? metrics.Follows : (metrics.Followers != null ? metrics.Followers : null),
         engagements: metrics.Engagements || 0,
         hasMedia: Array.isArray(media) && media.length > 0,
         isReply,
@@ -174,6 +199,10 @@
     // 保持既有契约：返回帖子数组；头像/昵称作为附加属性带上（数组也是对象，老调用方无感）
     posts.avatar = avatar;
     posts.displayName = displayName;
+    const hsn = pick(host, ['screen_name', 'screenName'])
+      || pick(host && host.core, ['screen_name', 'screenName'])
+      || pick(host && host.legacy, ['screen_name', 'screenName']);
+    posts.handle = typeof hsn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(hsn.trim()) ? hsn.trim() : null;
     return posts;
   }
 

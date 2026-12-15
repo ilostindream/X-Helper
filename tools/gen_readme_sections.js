@@ -34,14 +34,24 @@ function genSettings() {
     '- 设置项共 ' + topKeys.length + ' 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。'].join('\n');
 }
 
+// 本地独有、不入仓的文件：tree 必须与仓库克隆一致，否则本地生成/测试都过、
+// 远端克隆缺文件导致 GEN:tree 永远「过期」（docs/MONETIZATION.md 曾连坑两版）。
+const LOCAL_ONLY = new Set(['docs/MONETIZATION.md']);
+const LOCAL_ONLY_EXT = ['.zip', '.bak', '.log']; // 与 .gitignore 对齐
+
 function genTree() {
   const lines = ['<!-- 本段由 tools/gen_readme_sections.js 按实际目录生成，勿手改 -->', '', '```'];
   const skip = new Set(['node_modules', '.git']);
   function walk(rel, depth) {
     const abs = path.join(ROOT, rel);
     const entries = fs.readdirSync(abs, { withFileTypes: true })
-      .filter((e) => !skip.has(e.name) && !e.name.startsWith('.'))
-      .sort((a, b) => (a.isDirectory() === b.isDirectory() ? a.name.localeCompare(b.name) : a.isDirectory() ? -1 : 1));
+      .filter((e) => !skip.has(e.name) && !e.name.startsWith('.')
+        && !LOCAL_ONLY.has(path.join(rel, e.name).split(path.sep).join('/'))
+        && !LOCAL_ONLY_EXT.some((ext) => e.name.endsWith(ext)))
+      // 码点序而非 localeCompare：跨机器 locale/ICU 差异会让 tree 顺序漂移
+      .sort((a, b) => (a.isDirectory() === b.isDirectory()
+        ? (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+        : a.isDirectory() ? -1 : 1));
     for (const e of entries) {
       lines.push('  '.repeat(depth) + (e.isDirectory() ? e.name + '/' : e.name));
       if (e.isDirectory() && depth < 1) walk(path.join(rel, e.name), depth + 1);
@@ -105,4 +115,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { genFeatures, genSettings, genTree, splice };
+module.exports = { genFeatures, genSettings, genTree, splice, LOCAL_ONLY };

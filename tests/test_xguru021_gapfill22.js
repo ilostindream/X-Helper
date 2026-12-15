@@ -72,6 +72,24 @@ t('README GEN 生成段新鲜（features/settings/tree 与生成器输出一致�
   }
 });
 
+t('GEN:tree 不含本地独有文件（防本地过、克隆挂连坑）', () => {
+  const gen = require(path.join(ROOT, 'tools', 'gen_readme_sections.js'));
+  const tree = gen.genTree();
+  // 本地独有文件即使存在于本地目录，也不得进 tree/README：
+  // 仓库克隆没有它，生成结果必然与 README 对不上。
+  for (const rel of gen.LOCAL_ONLY) {
+    const base = rel.split('/').pop();
+    assert.ok(!tree.includes(base), 'genTree 混入本地独有文件：' + rel);
+    assert.ok(!readme.includes('  ' + base), 'README GEN:tree 混入本地独有文件：' + rel);
+  }
+  assert.ok(!/\.zip/.test(tree), 'genTree 混入 *.zip（.gitignore 不入仓）');
+  const fileLines = tree.split('\n').filter((l) => /^  [^ ].*[^/]$/.test(l)).map((l) => l.slice(2));
+  assert.strictEqual(new Set(fileLines).size, fileLines.length, 'genTree 出现重复文件行');
+  // 排序须为码点序而非 localeCompare（跨机器 locale/ICU 漂移曾是嫌疑项）
+  const genSrc = R('tools/gen_readme_sections.js');
+  assert.ok(!genSrc.includes('.localeCompare('), 'genTree 排序不得用 localeCompare');
+});
+
 t('功能清单含工作台/对标/会员定价', () => {
   for (const [name, text] of [['README', readme], ['STORE', store]]) {
     for (const kw of ['工作台', '对标', '¥18', '¥45', '¥128']) {

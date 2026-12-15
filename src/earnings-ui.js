@@ -130,6 +130,7 @@
             m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
             // 照参考 store.js mergeBackfillHourly：逐小时回填按小时合并覆盖、保留最近 15 天。
             m.backfillHourly = mergeBackfillHourly(prev.backfillHourly, meta.backfillHourly, Date.now());
+            m.overviewUpdatedAt = Date.now(); // 今日实时 asOf：昨日同期只比到同步时刻为止
             // 照参考 recordTodayTrace：每次 recent 的累计快照留痕，供非 UTC 单日汇总插值拆分。
             m.todayTrace = recordTodayTrace(m.todayTrace, m.recent, Date.now());
           }
@@ -242,8 +243,22 @@
       // v1.9.199 立即同步：contentPageQuery 解析出的帖子指标落独立 key，不覆盖工作台归档
       const posts = SC.parseContent(json);
       if (!posts) return;
+      // 按 id 累积合并（保留 120 天）：单次响应只覆盖所选范围，整表覆盖会把
+      // 今日发布在切到旧范围后清空；同 id 以新响应为准。
       try {
-        chrome.storage.local.set({ xam_earnings_content_v1: { posts, updatedAt: Date.now() } });
+        chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+          const prev = (r && r.xam_earnings_content_v1) || {};
+          const byId = new Map();
+          for (const p of (Array.isArray(prev.posts) ? prev.posts : [])) if (p && p.id) byId.set(String(p.id), p);
+          for (const p of posts) if (p && p.id) byId.set(String(p.id), p);
+          const cutoff = Date.now() - 120 * 86400000;
+          const merged = [...byId.values()]
+            .filter((p) => Number(p.createdAt) >= cutoff)
+            .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+          chrome.storage.local.set({ xam_earnings_content_v1: {
+            posts: merged, updatedAt: Date.now(), handle: posts.handle || prev.handle || null,
+          } });
+        });
       } catch (e) {}
       // v1.9.202：contentPageQuery 的 viewer 头像/昵称同样落快照
       saveProfile({ avatar: posts.avatar, name: posts.displayName });
@@ -309,7 +324,13 @@
       const reqId = ++syncSeq;
       const timer = setTimeout(() => { syncWaiters.delete(reqId); resolve({ ops: [] }); }, 20000);
       syncWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ops: [] }); });
-      syncPost({ type: 'sync', reqId });
+      // 历史不足 60 天才扩窗到 90 天；已够时保留页面原跨度，不改查询口径
+      try {
+        chrome.storage.local.get(META, (r) => {
+          const daily = (r && r[META] && r[META].daily) || {};
+          syncPost({ type: 'sync', reqId, expand90: Object.keys(daily).length < 60 });
+        });
+      } catch (e) { syncPost({ type: 'sync', reqId, expand90: false }); }
     });
   }
   try {
