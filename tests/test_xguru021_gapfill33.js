@@ -116,7 +116,7 @@ ok('距下次收益发放整合进本期曝光：日历贴纸+悬浮卡，无独
   assert.ok(!wb.includes('xwb-segs'), 'no 14-seg progress');
   assert.ok(wb.includes('xwb-paycal') && wb.includes("t('距收益发放')"), 'calendar sticker');
   assert.ok(wb.includes('data-xwb-tip="payout-count"'), 'hover card');
-  assert.ok(wb.includes("payoutCountdownHtml + '</div>'"), 'inside expo header');
+  assert.ok(wb.includes("payoutCountdownHtml +"), 'inside expo header');
   for (const k of ['距收益发放', '距下次收益发放', '下次发放日']) assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
 });
 

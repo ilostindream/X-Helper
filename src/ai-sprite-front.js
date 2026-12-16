@@ -970,6 +970,9 @@
     const fromWorkbench = !!(fromEl && fromEl.closest && fromEl.closest('#xam-workbench-root, .xwb-root'));
     // 原版机制：只要主面板在场，写作面板就紧靠其左侧并跟随移动（不限入口）
     if (document.getElementById('xam-workbench-root')) startFollow();
+    // 原版 main.js:7871-7883：先 openCopilot+render 同步定位面板，再量 destMascot 起飞。
+    // 咱们面板默认位在右下、跟随定位延迟 180ms，不同步定位飞行会先冲右下再随面板回左上。
+    placeBesideWorkbench();
     const peekSprite = $('xfPeek') && $('xfPeek').querySelector('.xf-peek-sprite');
     const from = fromEl || peekSprite;
     const to = $('xfMascot');
@@ -982,7 +985,7 @@
     }
     if (to) to.classList.add('xf-hidden');
     requestAnimationFrame(() => flyBetween(from, to, () => {
-      if (to) to.classList.remove('xf-hidden');
+      if (to) { to.classList.remove('xf-hidden'); to.classList.add('flight-landed'); setTimeout(() => to.classList.remove('flight-landed'), 440); }
       if (peekSprite) peekSprite.classList.remove('xf-hidden');
       // 打开面板不覆盖已输入选题（缺陷#39）：输入框为空时才自动读取发帖框
       if (!$('xfInput') || !$('xfInput').value.trim()) readComposer(true);
@@ -1005,8 +1008,10 @@
     const to = (workbenchSource && workbenchSource.isConnected && workbenchSource.offsetParent !== null)
       ? workbenchSource : (peekVisible ? peekSprite : null);
     if (from) from.classList.add('xf-hidden');
-    flyBetween(from, to, () => {
-      panel.hidden = true;
+    // 原版 closeHeroSpiritCopilot main.js:5649：先关面板 render，再 520ms 飞回入口
+    const fromRect = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
+    panel.hidden = true;
+    flyBetween(fromRect && fromRect.width ? { getBoundingClientRect: () => fromRect } : from, to, () => {
       if (root) root.classList.remove('xf-beside');
       syncEntry();
       if (panel) { panel.style.left = ''; panel.style.top = ''; }
@@ -1024,8 +1029,9 @@
       // 焦点归还入口（工作台来源优先，否则探头入口），不落回 body
       const back = (workbenchSource && workbenchSource.isConnected && workbenchSource.offsetParent !== null) ? workbenchSource
         : (peek && !peek.hidden ? peek : null);
+      if (to && to.classList) { to.classList.add('flight-returning'); setTimeout(() => to.classList.remove('flight-returning'), 420); }
       if (back && typeof back.focus === 'function') back.focus();
-    });
+    }, 520);
   }
 
   function markParamsChanged(label, kind) {

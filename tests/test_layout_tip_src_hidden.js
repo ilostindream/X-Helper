@@ -19,7 +19,7 @@ ok(css.indexOf('.xwb-root .xwb-tip-src') < css.indexOf('.xwb-barlegend span'),
   '守卫位于图例 span 规则之前');
 // 事故现场两条祖先规则仍在（守卫是唯一防线，不得靠删它们蒙混）
 ok(css.includes('.xwb-barlegend span{display:flex'), '图例 span flex 规则在场');
-ok(css.includes('.xwb-expo-grid span{') && css.includes('display:flex;align-items:center;gap:4px'),
+ok(css.includes('.xwb-expo-grid>div>span{') && css.includes('display:flex;align-items:center;gap:4px'),
   '本期曝光 span flex 规则在场');
 // 所有悬浮源标记都带 hidden（与守卫双保险）
 const srcTags = js.match(/class="xwb-tip-src"[^>]*/g) || [];

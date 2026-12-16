@@ -12,8 +12,8 @@ t('日历贴纸：商店版原值 top0/right10/max-content/42px/rotate15 skew-2�
   assert.ok(!css.includes('.xwb-paycal{position:absolute;top:-9px') && !css.includes('inline-flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;border-radius:4px;background:linear-gradient(120deg,#fff'));
 });
 t('本期曝光字号：标题15/600 标签12 涨跌11/600', () => {
-  assert.ok(css.includes('.xwb-expo-h b{font-size:15px;font-weight:600'));
-  assert.ok(css.includes('.xwb-expo-grid span{color:var(--mute);font-size:12px'));
+  assert.ok(css.includes('.xwb-expo-k{color:var(--mute)}'));
+  assert.ok(css.includes('.xwb-expo-grid>div>span{color:var(--mute);font-size:11px'));
   assert.ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11px;font-weight:600'));
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800'));
 });

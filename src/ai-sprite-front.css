@@ -677,3 +677,7 @@ a.xf-quote-card:is(:hover,:focus-visible){border-color:var(--xf-blue);text-decor
 .xf-gallery-item:only-child img{object-fit:contain;object-position:center}
 .xf-gallery-item:hover,.xf-gallery-item:focus-visible{outline:2px solid var(--xf-blue);outline-offset:-2px}
 @media (max-height:440px){.xf-gallery-item{flex-basis:min(54px,29%)}.xf-gallery-item:only-child{height:72px}}
+/* 商店版 styles.js:4022/3765/4054 落地回弹 */
+.xf-mascot.flight-landed>.xf-mascot-cloud{animation:cp-mascot-land .42s cubic-bezier(.22,1.4,.36,1)!important}
+.flight-returning{animation:cp-mascot-land .38s cubic-bezier(.22,1.4,.36,1)}
+@keyframes cp-mascot-land{0%{transform:scale(1.16,.84) translateY(-6px)}45%{transform:scale(.93,1.09) translateY(2px)}75%{transform:scale(1.04,.97) translateY(-1px)}100%{transform:scale(1) translateY(0)}}

@@ -106,7 +106,7 @@
     tabMe: '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5h11"/><path d="M4.2 11V8.2M8 11V4.5M11.8 11V6.5"/></svg>',
     tabRadar: '<svg class="tab-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>',
     tabBench: '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="2.9"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>',
-    verified: '<svg viewBox="0 0 22 22" aria-hidden="true"><path fill="#1d9bf0" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/><path fill="#fff" d="M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>'
+    verified: '<svg viewBox="0 0 22 22" width="13" height="13" aria-hidden="true" style="flex:none"><path fill="#1d9bf0" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/><path fill="#fff" d="M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>'
   };
   const ic = (n) => '<span class="xwb-ic" aria-hidden="true">' + (IC[n] || '') + '</span>';
   // 黑气泡提示（替代原生 title 白底提示）：悬停/聚焦由 onTipOver 统一驱动
@@ -6065,7 +6065,7 @@
       : (verifiedOk ? (e.curViews || 0) : 0);
     const ratio = cyc.ratio != null ? cyc.ratio : e.verifiedRatio;
     const pd = series.length ? C.periodDelta((e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries), String(cyc.from || series[0].key), String(dataEnd || series[series.length - 1].key)) : null;
-    const pctTxt = (v) => v == null ? '' : ' ' + metricChangeHtml(v, 1);
+    const pctTxt = (v) => v == null ? '' : metricChangeHtml(v, 1);
 
     // 收益柱：真实发放 + 预估柱（来自 earningsEstimate().est.mid）；最多 12 期，
     // 固定列宽横向滚动（最新期在最左、初始可见，右滑看更早的期、左滑回最新），不挤压变形
@@ -6125,10 +6125,10 @@
       const day = (k) => k ? String(k).slice(5).replace(/-/g, '.') : '—';
       const todayKey = new Date(Date.now() + tzOffsetMin(Date.now()) * 60000).toISOString().slice(0, 10); // 设置时区今天，与 daysToNext 同口径
       const tip = '<span class="xwb-tip-src" hidden>' + metricDetailHtml({ spirit: 'earnings', title: t('距下次收益发放'), value: days + ' ' + t('天'), formula: t('下次发放日 − 今天'), source: t('X 收益页 · 下次发放日'), steps: [[t('下次发放日'), day(payDay)], [t('今天'), day(todayKey)]], note: cyc.from && cyc.to ? t('对应曝光期 ') + day(cyc.from) + ' ~ ' + day(addDaysStr(cyc.to, -1)) : '' }) + '</span>';
-      return '<span class="xwb-paycal" data-xwb-tip="payout-count" tabindex="0" role="img" aria-label="' +
+      return '<div class="xwb-paycal" data-xwb-tip="payout-count" tabindex="0" role="img" aria-label="' +
         esc(t('距下次收益发放') + ' ' + days + ' ' + t('天')) + '">' + tip +
         '<span class="xwb-paycal-bind">' + t('距收益发放') + '</span>' +
-        '<span class="xwb-paycal-days"><b>' + days + '</b><span>' + t('天') + '</span></span></span>';
+        '<span class="xwb-paycal-days"><b>' + days + '</b><span>' + t('天') + '</span></span></div>';
     })();
     const fromLabel = cyc.from ? String(cyc.from).slice(5).replace(/-/g, '.')
       : (series.length ? String(series[0].key).slice(5).replace(/-/g, '.') : '');
@@ -6183,12 +6183,12 @@
         '</span></span></div>' +
       barsHtml +
       renderEligibilityBars(e, verifiedOk) +
-      '<div class="xwb-expo">' +
-        '<div class="xwb-expo-h"><b data-xwb-tip="expo-period" tabindex="0"><span class="xwb-tip-src" hidden>' + expoPeriodTip() + '</span>' + t('本期曝光') + '</b>' + payoutCountdownHtml + '</div>' +
+      '<div class="xwb-expo"><div class="xwb-expo-top">' +
+        '<div class="xwb-expo-k" data-xwb-tip="expo-period" tabindex="0"><span class="xwb-tip-src" hidden>' + expoPeriodTip() + '</span>' + t('本期曝光') + '</div>' + payoutCountdownHtml +
         '<div class="xwb-expo-grid"><div data-xwb-tip="expo-total" tabindex="0"><span class="xwb-tip-src" hidden>' + expoMetricTip(false, totalViews, verifiedViews, pd) + '</span><span>' + t('总曝光') + '</span><b>' + C.count(totalViews, lang()) + pctTxt(pd && pd.totalPct) + '</b></div>' +
         '<div data-xwb-tip="expo-verified" tabindex="0"><span class="xwb-tip-src" hidden>' + expoMetricTip(true, totalViews, verifiedViews, pd) + '</span><span class="xwb-expo-vlabel">' + IC.verified + t('蓝V曝光') + '</span><b class="blue">' + (verifiedOk ? C.count(verifiedViews, lang()) + pctTxt(pd && pd.verifiedPct) : '—') + '</b></div></div>' +
         '<div data-xwb-tip="expo-share" tabindex="0"><span class="xwb-tip-src" hidden>' + expoShareTip(ratio, verifiedViews) + '</span>' +
-        ratioBarHtml(ratio, verifiedOk, fromLabel, toLabel) + '</div>' +
+        ratioBarHtml(ratio, verifiedOk, fromLabel, toLabel) + '</div></div>' +
         chartHtml +
         (verifiedOk ? '' : '<div class="xwb-note">' + t('未确认认证曝光口径（需在分析页勾选 Verified）') + '</div>') +
         '</div>' +

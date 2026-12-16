@@ -16,7 +16,7 @@ ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble') && wb
 ok(css.includes('.xwb-scribe-bubble{position:absolute;right:calc(100% + 4px)'), 'bubble left of sprite');
 ok(wb.includes('const pct = amt / max * 100;'), 'bar height exact proportion, no min-height distortion');
 ok(css.includes('transform:rotate(15deg) skewX(-2deg)') && css.includes('height:42px'), 'paycal tilted blue border');
-ok(css.includes('.xwb-paycal-bind{display:block;position:relative;border-radius:4px 4px 0 0;padding:3px 6px 0'), 'paycal blue bind strip');
+ok(css.includes('.xwb-paycal-bind{display:block;border-radius:4px 4px 0 0;padding:3px 6px 0'), 'paycal blue bind strip');
 // 曲线图例只剩三项，无均值线/待更新图例，均值线不再绘制
 ok(!wb.includes("lg-avg") && !wb.includes("lg-pending"), 'legend has no mean/pending entries');
 ok(!wb.includes('pendingSlots + meanLine'), 'mean line not drawn');

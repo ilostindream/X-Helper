@@ -671,12 +671,21 @@
     }).join(' ');
     log(t('⚠ Insert 按钮诊断（页面全部按钮，共 ') + btns.length + t(' 个）：') + (desc || t('无')));
   }
+  // rev4：咱们全部 DOM 排除（写作面板/工作台/导入面板/shadow host），
+  // rev3 只排 #xam-art-panel，误把写作面板当代码弹窗。
+  function isOurs(el) {
+    if (!el || !el.closest) return true;
+    if (el.closest('#xam-art-panel, #xam-workbench-root, #xfPanel, #xfRoot, .xwb-root, .xf-panel, [id^="xam-"], [id^="xf"]')) return true;
+    try { const r = el.getRootNode && el.getRootNode(); const h = r && r.host;
+      if (h && /^(xam-|xf|xwb)/.test(h.id || '')) return true; } catch (e) {}
+    return false;
+  }
   function menuItemCandidates() {
     return Array.prototype.slice.call(document.querySelectorAll(
       '[role="menu"] [role="menuitem"], [role="menu"] button, [role="menu"] [role="button"], ' +
       '[role="menuitem"], [role="listbox"] [role="option"], ' +
       'button, [role="button"]'))
-      .filter((el) => !el.closest('#xam-art-panel') && !el.closest('[role="dialog"]'));
+      .filter((el) => !isOurs(el) && !el.closest('[role="dialog"]'));
   }
   // 菜单项真机形态：媒体/GIF/帖子/链接预览/分割线/代码/LaTeX/表格（中文界面
   // 代码不叫 Code）。项文本可能带图标字形或副标题，故短文本包含匹配也认，
@@ -794,7 +803,7 @@
   }
   function codeDialog() {
     const dlgs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"]'))
-      .filter((el) => !el.closest('#xam-art-panel') && el.querySelector('textarea'));
+      .filter((el) => !isOurs(el) && el.querySelector('textarea'));
     return dlgs[dlgs.length - 1] || null;
   }
   function setNativeValue(el, value) {
@@ -843,7 +852,7 @@
     // （旧版盲点 opts[0] 会选错语言）。
     const findOptions = () => Array.prototype.slice.call(document.querySelectorAll(
       '[role="option"], [role="listbox"] [role="menuitem"], [role="menu"] [role="menuitem"]'))
-      .filter((o) => !o.closest('#xam-art-panel'));
+      .filter((o) => !isOurs(o) && (dlg.contains(o) || o.closest('[role="listbox"], [role="menu"]')));
     const tryPickOption = async () => {
       for (let k = 0; k < 6; k++) {
         await wait(200);
@@ -867,8 +876,7 @@
           if (visibleish(trigger)) clickInto(trigger); else trigger.click();
           await wait(350);
           dlg = codeDialog() || dlg;
-          input = dlg.querySelector('input:not([type="file"])') ||
-            document.querySelector('[role="listbox"] input, [role="dialog"] input:not([type="file"])');
+          input = dlg.querySelector('input:not([type="file"])'); // 只找弹窗内，绝不全文档
           if (!input && await tryPickOption()) return;
         }
       }
@@ -1370,7 +1378,7 @@
     // 下次真机日志一眼可判装的/跑的是哪一版。
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
-    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev3：确认钮多策略+语言下拉搜索+弹窗诊断）'));
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4：确认钮多策略+语言下拉搜索+弹窗诊断）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);

@@ -7,7 +7,7 @@ const t = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log(
 t('占比条 inside 阈值与 passed 白游标', () => {
   assert.ok(js.includes('const inside = pctW >= 22'));
   assert.ok(js.includes("pctW >= avgX ? ' passed'"));
-  assert.ok(css.includes('.xwb-rbar-track{background:#cfd9de}'));
+  assert.ok(css.includes('.xwb-rbar-track{position:relative;height:18px'));
   assert.ok(css.includes('.xwb-rbar-avg.passed{border-color:#fff;opacity:.9}'));
   assert.ok(css.includes('.xwb-rbar-out{'));
 });
@@ -35,6 +35,16 @@ t('逐元素悬浮原版字段', () => {
   assert.ok(js.includes('function renderLiveEstTip') && js.includes('function renderWeekTip'));
   assert.ok(js.includes('今日发布 · 共'));
   assert.ok(css.includes('.xwb-tip-layer.show{pointer-events:auto}'));
+});
+t('贴纸/占比/图标/箭头整段原版结构且无通用覆盖源', () => {
+  assert.ok(js.includes('<div class="xwb-paycal"') && js.includes('xwb-expo-top') && js.includes('xwb-expo-k'));
+  assert.ok(!css.includes('.xwb-expo-h') && !css.includes('.xwb-expo-grid span{'));
+  assert.ok(css.includes('.xwb-expo-grid>div>span{color:var(--mute);font-size:11px'));
+  assert.ok(css.includes('.xwb-paycal + .xwb-expo-grid{margin-top:clamp(6px,290px - 100%,23px)}'));
+  assert.ok(css.includes('.xwb-expo-vlabel svg{width:13px;height:13px'));
+  assert.ok(js.includes('width="13" height="13" aria-hidden="true" style="flex:none"'));
+  assert.ok(!css.includes('.xwb-rbar-track{background:#cfd9de}'), '占比轨道原版透明无灰底');
+  assert.ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11px;font-weight:600'));
 });
 console.log(`结果: ${pass} 通过, ${fail} 失败`);
 process.exit(fail ? 1 : 0);

@@ -85,8 +85,8 @@ ok('热帖行按钮描边胶囊', () => {
 ok('已对标显示取消按钮', () => assert.ok(wb.includes("t('✓取消对标')") && wb.includes('bench-remove')));
 ok('少看图标 ⊖', () => assert.ok(wb.includes('M5.3 8h5.4')));
 ok('曝光卡对齐原版 since', () => {
-  assert.ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'));
-  assert.ok(css.includes('.xwb-expo-grid span{font-size:11px}'));
+  assert.ok(css.includes('.xwb-expo-k{color:var(--mute)}'));
+  assert.ok(css.includes('.xwb-expo-grid>div>span{font-size:11px}'));
   assert.ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px;width:max-content;height:42px'));
 });
 ok('涨跌斜箭头+原版色值', () => {
