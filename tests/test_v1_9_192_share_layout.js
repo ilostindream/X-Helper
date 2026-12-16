@@ -50,9 +50,9 @@ ok('图例独立一行在曲线上方，svgShare 不再内置图例文字', () =
 });
 
 ok('曲线区域调低：h=46、容器 46px，Y 轴刻度同步到 6/43', () => {
-  assert.ok(js.includes('const w = 300, h = 46, pad = 3, axisW = 26'));
-  assert.ok(css.includes('.xwb-chart{position:relative;height:52px'));
-  assert.ok(js.includes('<text x="2" y="6">25%</text>') && js.includes('<text x="2" y="43">0%</text>'));
+  assert.ok(js.includes('const W = 260, H = 44, PAD_T = 5, PAD_B = 41, X_PAD = 4, axisW = 26'));
+  assert.ok(css.includes('.xwb-chart{height:44px}'));
+  assert.ok(js.includes('Math.round(yMax * 100)') && js.includes('>0%</text>'));
 });
 
 ok('更新说明 CHANGELOG / popup / README / STORE 同步 192', () => {

@@ -805,42 +805,190 @@
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  // 语言名归一：大小写/空格/连字符/下划线不敏感（PowerShell vs powershell
+  // 真机没匹配上的根因之一），别名先映射到规范名再比。
+  const LANG_ALIASES = { ps1: 'powershell', pwsh: 'powershell', ps: 'powershell',
+    js: 'javascript', ts: 'typescript', sh: 'bash', shell: 'bash', zsh: 'bash',
+    py: 'python', rb: 'ruby', cs: 'csharp', 'c#': 'csharp', cpp: 'c++',
+    'objective-c': 'objectivec', objc: 'objectivec', yml: 'yaml', md: 'markdown' };
+  const LANG_DISPLAY = { powershell: 'PowerShell', javascript: 'JavaScript',
+    typescript: 'TypeScript', csharp: 'C#', 'c++': 'C++', objectivec: 'Objective-C' };
+  function normLang(v) {
+    return String(v || '').toLowerCase().replace(/[\s_-]+/g, '');
+  }
+  function langMatches(text, want) {
+    const n = normLang(text), w = normLang(want);
+    return !!n && !!w && (n === w || n.startsWith(w) || w.startsWith(n));
+  }
   async function pickCodeLanguage(dlg, lang, log) {
     if (!lang) return;
-    const aliases = { ps1: 'powershell', pwsh: 'powershell', js: 'javascript', ts: 'typescript', sh: 'bash', shell: 'bash', py: 'python' };
-    const want = aliases[lang] || lang;
+    const want = LANG_ALIASES[String(lang).toLowerCase()] || String(lang).toLowerCase();
+    const display = LANG_DISPLAY[want] || want;
     const sel = dlg.querySelector('select');
     if (sel) {
       const opt = Array.prototype.slice.call(sel.options)
-        .find((o) => String(o.value).toLowerCase() === want || String(o.textContent).trim().toLowerCase() === want);
+        .find((o) => langMatches(o.value, want) || langMatches(o.textContent, want));
       if (opt) {
         const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
         setter.call(sel, opt.value);
         sel.dispatchEvent(new Event('change', { bubbles: true }));
-        log(t('代码语言已选：') + want);
+        log(t('代码语言已选：') + display);
         return;
       }
     }
-    // 参考实现实测：语言是 <input> 搜索框，填入后点弹出的建议项
-    const input = dlg.querySelector('input:not([type="file"])');
-    if (input) {
-      try {
-        input.focus();
-        setNativeValue(input, want);
-        for (let k = 0; k < 6; k++) {
+    // 自定义下拉：触发器可能是 combobox input、带 haspopup 的按钮，或文本为
+    // 当前语言（如 Plain text/纯文本）的按钮。先点开，再在搜索框里输入
+    // 规范大小写（PowerShell）与小写各试一轮，建议项可能渲染在弹窗外的
+    // portal 里，故全文档找；只点归一后命中的建议项，绝不盲点第一个
+    // （旧版盲点 opts[0] 会选错语言）。
+    const findOptions = () => Array.prototype.slice.call(document.querySelectorAll(
+      '[role="option"], [role="listbox"] [role="menuitem"], [role="menu"] [role="menuitem"]'))
+      .filter((o) => !o.closest('#xam-art-panel'));
+    const tryPickOption = async () => {
+      for (let k = 0; k < 6; k++) {
+        await wait(200);
+        const opt = findOptions().find((o) => elLabels(o).some((l) => langMatches(l, want)));
+        if (opt) {
+          if (visibleish(opt)) clickInto(opt); else opt.click();
           await wait(200);
-          const opts = Array.prototype.slice.call(
-            dlg.querySelectorAll('[role="option"], [role="listbox"] [role="menuitem"]'));
-          const opt = opts.find((o) => labelMatches(o, new RegExp('^' + want + '$', 'i'))) || opts[0];
-          if (opt) {
-            if (visibleish(opt)) clickInto(opt); else opt.click();
-            log(t('代码语言已选：') + want);
-            return;
+          log(t('代码语言已选：') + display);
+          return true;
+        }
+      }
+      return false;
+    };
+    try {
+      let input = dlg.querySelector('input:not([type="file"])');
+      if (!input) {
+        const trigger = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"], [role="combobox"]'))
+          .find((el) => el.getAttribute('aria-haspopup') ||
+            labelMatches(el, /(language|语言|plain ?text|纯文本|text)$/i));
+        if (trigger) {
+          if (visibleish(trigger)) clickInto(trigger); else trigger.click();
+          await wait(350);
+          dlg = codeDialog() || dlg;
+          input = dlg.querySelector('input:not([type="file"])') ||
+            document.querySelector('[role="listbox"] input, [role="dialog"] input:not([type="file"])');
+          if (!input && await tryPickOption()) return;
+        }
+      }
+      if (input) {
+        for (const term of [display, want]) {
+          input.focus();
+          if (input.click) input.click();
+          await wait(150);
+          setNativeValue(input, '');
+          setNativeValue(input, term);
+          input.dispatchEvent(new KeyboardEvent('keydown', { key: term.slice(-1), bubbles: true }));
+          input.dispatchEvent(new KeyboardEvent('keyup', { key: term.slice(-1), bubbles: true }));
+          if (await tryPickOption()) return;
+          // 建议列表已开但无精确项：方向键+回车选高亮项前先验列表里确有
+          // 含 want 的文本，否则不按（防选错）
+          const anyHit = findOptions().some((o) => normLang(elLabel(o)).includes(normLang(want)));
+          if (anyHit) {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+            await wait(150);
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            await wait(250);
+            const now = (input.value || '') + ' ' + elLabel(input);
+            if (langMatches(now, want)) { log(t('代码语言已选：') + display); return; }
           }
         }
-      } catch (e) { /* 语言是尽力而为，失败按纯等宽继续 */ }
-    }
+      }
+    } catch (e) { /* 语言是尽力而为，失败按纯等宽继续 */ }
     log(t('代码语言选择器没匹配上「') + lang + t('」，按纯等宽代码块插入'));
+    logDialogDiagnostics(dlg, log);
+  }
+  // 弹窗全部按钮/输入清单（确认钮或语言没找到时打进日志，下次真机直接定位）
+  function logDialogDiagnostics(dlg, log) {
+    try {
+      const btns = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'));
+      const desc = btns.slice(0, 30).map((el) => {
+        const parts = elLabels(el).map((l) => l.slice(0, 28));
+        const tid = el.getAttribute('data-testid');
+        if (tid) parts.push('tid=' + tid.slice(0, 28));
+        if (el.getAttribute('type')) parts.push('type=' + el.getAttribute('type'));
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true') parts.push('disabled');
+        let geo = '';
+        try {
+          const r = el.getBoundingClientRect();
+          geo = '@' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' +
+                Math.round(r.width) + 'x' + Math.round(r.height) + (visibleish(el) ? '' : ' hidden');
+          const bg = window.getComputedStyle(el).backgroundColor;
+          if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') geo += ' bg=' + bg;
+        } catch (e) {}
+        return '[' + (parts.join('/') || t('无标签')) + geo + ']';
+      }).join(' ');
+      const inputs = Array.prototype.slice.call(dlg.querySelectorAll('input, select'))
+        .map((el) => '[' + el.tagName.toLowerCase() +
+          (el.getAttribute('placeholder') ? ' ph=' + el.getAttribute('placeholder').slice(0, 24) : '') +
+          (el.getAttribute('aria-label') ? ' aria=' + el.getAttribute('aria-label').slice(0, 24) : '') +
+          ' val=' + String(el.value || '').slice(0, 24) + ']').join(' ');
+      log(t('⚠ 代码弹窗诊断（按钮共 ') + btns.length + t(' 个）：') + (desc || t('无')) +
+          (inputs ? ' ' + t('输入框：') + inputs : ''));
+    } catch (e) { /* 诊断尽力而为 */ }
+  }
+  // 确认钮多策略（真机 268：弹窗已开、旧版只认整词 Insert/插入等，没命中）：
+  // ①整词 插入/确定/确认/完成/保存/添加/Insert/Done/Save/Confirm/OK/Apply
+  // ②短标签包含上述词（插入代码/Insert code）③testid 含 insert/confirm/
+  // submit/done/save ④主按钮启发式：可见、非取消/关闭/语言触发器，背景为
+  // 饱和色或 type=submit 或 class 含 primary，取最靠右下者；仍无则取弹窗
+  // 底部最右的可见非取消按钮（图标钮形态）。取消/关闭/返回/删除永不点。
+  const CONFIRM_EXCLUDE_RE = /^(cancel|close|back|delete|remove|取消|关闭|返回|删除|移除|×|✕|x)$/i;
+  function findCodeConfirm(dlg) {
+    const btns = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'))
+      .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' &&
+                      !labelMatches(el, CONFIRM_EXCLUDE_RE));
+    const exact = /^(insert|插入|add|添加|done|完成|save|保存|confirm|确认|确定|ok|apply|应用|submit|提交)$/i;
+    const contains = /(insert|插入|confirm|确认|确定|done|完成|save|保存|submit|提交)/i;
+    let hit = btns.find((el) => labelMatches(el, exact));
+    if (hit) return hit;
+    hit = btns.find((el) => elLabels(el).some((l) => l.length <= 16 && contains.test(l)));
+    if (hit) return hit;
+    hit = btns.find((el) => /(insert|confirm|submit|done|save)/i.test(String(el.getAttribute('data-testid') || '')));
+    if (hit) return hit;
+    const dlgRect = (() => { try { return dlg.getBoundingClientRect(); } catch (e) { return null; } })();
+    const isLangTrigger = (el) => !!el.getAttribute('aria-haspopup') ||
+      labelMatches(el, /(language|语言|plain ?text|纯文本)$/i) ||
+      elLabels(el).some((l) => Object.keys(LANG_DISPLAY).some((k) => langMatches(l, k)) ||
+        /^(bash|python|javascript|typescript|java|c\+\+|c#|go|rust|sql|html|css|json|yaml|markdown|text)$/i.test(l));
+    const visible = btns.filter((el) => visibleish(el) && !isLangTrigger(el));
+    const saturatedBg = (el) => {
+      try {
+        const m = String(window.getComputedStyle(el).backgroundColor)
+          .match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return false;
+        const [r, g, b] = [+m[1], +m[2], +m[3]];
+        const a = m[4] === undefined ? 1 : +m[4];
+        return a > 0.5 && (Math.max(r, g, b) - Math.min(r, g, b)) > 40;
+      } catch (e) { return false; }
+    };
+    const score = (el) => {
+      let sc = 0;
+      if (el.getAttribute('type') === 'submit') sc += 4;
+      if (/primary/i.test(String(el.className || ''))) sc += 3;
+      if (saturatedBg(el)) sc += 3;
+      try {
+        const r = el.getBoundingClientRect();
+        if (dlgRect && r.top > dlgRect.top + dlgRect.height * 0.55) sc += 2; // 底部区
+        sc += Math.min(2, Math.max(0, (r.left - (dlgRect ? dlgRect.left : 0)) / 400)); // 靠右
+        if (r.width >= 56 && r.height >= 28) sc += 1; // 主按钮尺寸
+      } catch (e) {}
+      return sc;
+    };
+    const ranked = visible.map((el) => ({ el, sc: score(el) })).sort((a, b) => b.sc - a.sc);
+    if (ranked.length && ranked[0].sc >= 4) return ranked[0].el;
+    // 最后兜底：底部区最右的可见按钮（图标钮），且弹窗里可见按钮不多
+    if (ranked.length && visible.length <= 4) {
+      const bottom = visible.filter((el) => {
+        try {
+          const r = el.getBoundingClientRect();
+          return dlgRect && r.top > dlgRect.top + dlgRect.height * 0.55;
+        } catch (e) { return false; }
+      }).sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left);
+      if (bottom.length) return bottom[0];
+    }
+    return null;
   }
   function codeBlockNodes(ed) {
     return Array.prototype.slice.call(ed.querySelectorAll(
@@ -871,9 +1019,22 @@
     await pickCodeLanguage(dlg, codeSeg.lang, log);
     await wait(200);
     dlg = codeDialog() || dlg;
-    const confirm = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'))
-      .find((el) => labelMatches(el, /^(insert|插入|add|添加|done|完成|save|保存)$/i) && !el.disabled);
-    if (!confirm) { log(t('⚠ 代码弹窗里没找到确认（Insert）按钮')); return { ok: false, stage: 'confirm' }; }
+    // 语言下拉可能还开着遮住确认钮：点回 textarea 收起（不用 Esc，怕关弹窗）
+    try { const ta2 = dlg.querySelector('textarea'); if (ta2) ta2.focus(); } catch (e) {}
+    await wait(150);
+    // 确认钮可能填入/选语言后才启用或渲染：轮询重查约 2 秒
+    let confirm = null;
+    for (let k = 0; k < 8 && !confirm; k++) {
+      dlg = codeDialog() || dlg;
+      confirm = findCodeConfirm(dlg);
+      if (!confirm) await wait(250);
+    }
+    if (!confirm) {
+      log(t('⚠ 代码弹窗里没找到确认（Insert）按钮'));
+      logDialogDiagnostics(dlg, log);
+      return { ok: false, stage: 'confirm' };
+    }
+    log(t('代码弹窗确认按钮：') + (elLabel(confirm) || t('无标签（主按钮启发式）')));
     if (visibleish(confirm)) clickInto(confirm); else confirm.click();
     // 已确认：只等落定+回读，绝不降级重粘（防重复）
     for (let k = 0; k < 16; k++) {
@@ -1209,7 +1370,7 @@
     // 下次真机日志一眼可判装的/跑的是哪一版。
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
-    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev2：+钮/工具栏图标试开+菜单结构验证）'));
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev3：确认钮多策略+语言下拉搜索+弹窗诊断）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);

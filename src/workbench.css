@@ -1518,16 +1518,8 @@ html[data-xam-theme="dark"] .xwb-skel-line,html[data-xam-theme="dark"] .xwb-skel
 .xwb-tip-srcrow{color:#8fa3b5}
 
 .xwb-expo-h{display:flex;align-items:center;gap:8px}
-.xwb-paycal{position:absolute;top:-9px;right:12px;z-index:1;transform:rotate(12deg);box-sizing:border-box;width:66px;height:48px;display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;border-radius:4px;background:linear-gradient(120deg,#fff,#fafbfe);box-shadow:0 .5px 0 #c5d6ed,.6px 1.4px 0 #ecf3ff,1px 2px 0 #c1d1e8,1.3px 2.7px 0 #e1ebfa,1.5px 3.6px 3px rgba(49,79,120,.25),1px 4px 6px rgba(49,79,120,.15);cursor:help;overflow:hidden;text-align:center}
 .xwb-bars-sprite-row{display:flex;justify-content:flex-end;margin:-34px 0 2px;pointer-events:none}
 .xwb-bars-sprite-row .xwb-bars-sprite{pointer-events:auto}
-.xwb-paycal-bind{align-self:stretch;text-align:center;background:linear-gradient(165deg,#26b0ff,#008ff6 65%,#06aaff);color:#fff;font-size:10.5px;font-weight:500;line-height:15px;white-space:nowrap;padding:3px 4px 1px;border-radius:4px 4px 0 0;box-sizing:border-box}
-.xwb-paycal-days{display:flex;align-items:center;justify-content:center;gap:3px;height:27px;color:#101419;font-size:13px;font-weight:600;line-height:1}
-.xwb-paycal-days b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-/* 距收益发放贴纸右下角翻页角：纯 CSS 自绘（伪元素三角页背+折痕阴影），无图片资产。
-   翻角收在贴纸盒内（overflow:hidden 不裁），12px 不遮「N 天」；白底固定，深浅色均成立。 */
-.xwb-paycal::before{content:"";position:absolute;right:0;bottom:0;width:14px;height:14px;pointer-events:none;background:rgba(16,20,25,.20);clip-path:polygon(100% 0,0 100%,100% 100%);transform:translate(-2px,-2px);filter:blur(1.5px)}
-.xwb-paycal::after{content:"";position:absolute;left:0;bottom:0;width:12px;height:6px;border-radius:0 0 0 4px;pointer-events:none;background:linear-gradient(33deg,#afc4e1 16%,#e2ebf9 36%,#fff 51%,#bfd1e9 72%);clip-path:polygon(0 42%,33% 0,48% 1%,78% 85%,100% 100%,0 100%)}
 .xwb-tip-delta{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
 .xwb-tip-delta b{font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
 .xwb-tip-delta span{font-size:11px;opacity:.76}
@@ -1930,11 +1922,6 @@ html[data-xam-theme="dark"] .xwb-pick .xwb-rowfoot .xwb-chip-xs.pri{background:r
 .xwb-expo-grid{gap:8px;margin-top:6px}
 .xwb-expo-grid span{font-size:11px}
 .xwb-expo-grid b{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.25}
-/* 日历徽章按实机原版缩小贴右上沿外侧（原版开源源码无此贴纸，按截图） */
-.xwb-paycal{width:54px;height:40px;top:-14px;right:8px}
-.xwb-paycal-bind{font-size:9.5px;line-height:13px;padding:2px 3px 1px}
-.xwb-paycal-days{height:22px;font-size:11px}
-.xwb-paycal-days b{font-size:20px}
 
 
 /* 数据页下半对齐原版（styles.js:158-166,189-219,229-249,499-512） */
@@ -2085,9 +2072,13 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 /* 原版 styles.js:423 .ins-source{position:relative}，行无 content-visibility；
    咱们 .xwb-row 的 content-visibility:auto（1176 行性能优化）带 paint
    containment，会把飞出行外的光点裁在行盒内，看着像被上一条热点挡住。
-   挂光点的行豁免裁剪，层级与原版一致（stream z-index:1、pointer-events:none）。 */
+   挂光点的行豁免裁剪。层级偏离原版（Stone 2026-12-16 要求展示完整）：
+   原版 stream z-index:1、吸顶工具栏 z-index:4（styles.js:425/2218），光点
+   经过工具栏时被挡一小段；咱们 stream 提到 z-index:5 压过 .xwb-hotbar，
+   pointer-events:none 不挡工具栏点击。行本身不设 z-index，行文字滚动时
+   仍从工具栏后过。 */
 .xwb-ins-source{position:relative;content-visibility:visible}
-.xwb-ins-stream{display:block;position:absolute;inset:0;z-index:1;border-radius:8px;pointer-events:none;user-select:none;color:#1d9bf0}
+.xwb-ins-stream{display:block;position:absolute;inset:0;z-index:5;border-radius:8px;pointer-events:none;user-select:none;color:#1d9bf0}
 .xwb-ins-stream::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 75% 120% at var(--xwb-ins-origin),currentColor,transparent);animation:xwb-ins-gather var(--xwb-ins-period) ease-out var(--xwb-ins-stagger) infinite both}
 .xwb-ins-stream i,.xwb-ins-stream::after{position:absolute;top:0;left:0;border-radius:50%;offset-path:var(--xwb-ins-path)}
 .xwb-ins-stream::after{content:"";width:28px;height:28px;offset-distance:100%;background:radial-gradient(white,#ffc94e99 28%,transparent 70%);animation:xwb-ins-catch var(--xwb-ins-period) ease-out var(--xwb-ins-stagger) infinite both}
@@ -2554,3 +2545,39 @@ html[data-xam-theme="dark"] .xwb-set-vel-act{background:#25292e}
 @keyframes xwb-ms-glint{0%{transform:rotate(-45deg) scale(0)}55%{transform:rotate(12deg) scale(1.3)}100%{transform:none}}
 
 .xwb-expo:has(.xwb-paycal){margin-top:14px}
+
+/* 本期曝光卡对齐商店版 styles.js:1055-1165（2026-12-16 Stone 对比截图）：
+   占比轨道 #cfd9de、填充 flex 右对齐 padding 0 6、passed 白游标、曲线区 since-wave */
+.xwb-rbar{margin-top:6px}
+.xwb-rbar-date{font-variant-numeric:tabular-nums}
+.xwb-rbar-track{background:#cfd9de}
+.xwb-rbar-track>i{display:flex;align-items:center;justify-content:flex-end;padding:0 6px;box-sizing:border-box;background:#1d9bf0;flex:none}
+.xwb-rbar-val{position:static;font-variant-numeric:tabular-nums;line-height:1}
+.xwb-rbar-out{font-size:10px;font-weight:700;color:#1d9bf0;margin-left:5px;font-variant-numeric:tabular-nums;line-height:1}
+.xwb-rbar-avg{pointer-events:none}
+.xwb-rbar-avg.passed{border-color:#fff;opacity:.9}
+.xwb-rbar-avg em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-size:10px;line-height:12px;color:var(--mute);white-space:nowrap}
+html[data-xam-theme="dark"] .xwb-rbar-track{background:#3e4144}
+.xwb-chart-legend{margin:9px 0 4px;padding-top:8px;border-top:1px solid var(--line);gap:2px 8px}
+.xwb-chart-legend span{gap:4px}
+.xwb-chart{height:44px}
+.xwb-dual .xwb-chart-axis text{font-size:9px}
+
+/* 悬浮浮层原版 styles.js:896-1010 补齐：可 hover 进入、桥接区、summary 箭头间距 */
+.xwb-tip-layer.show{pointer-events:auto}
+.xwb-tip-layer.show::before{content:"";position:absolute;left:0;right:0;height:11px}
+.xwb-tip-layer[data-side="top"]::before{top:100%}
+.xwb-tip-layer[data-side="bottom"]::before{bottom:100%}
+.xwb-detail-summary .xwb-delta{margin-left:6px}
+.xwb-tip-layer .xwb-metric-spirit{width:32px;height:29px;margin:-2px 0}
+.xwb-pub-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0;background:rgba(134,156,174,.12);border-radius:8px;padding:7px 0}
+.xwb-pub-counts span{display:flex;align-items:baseline;justify-content:center;gap:5px;font-size:11px;line-height:1.2}
+.xwb-pub-counts span+span{border-left:1px solid rgba(134,156,174,.25)}
+.xwb-pub-counts b{font-size:15px;font-variant-numeric:tabular-nums}
+.xwb-pub-source{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;opacity:.68;font-size:11px;margin-top:5px}
+
+/* 近7天小曲线原版 sparkline compact（styles.js:878-886） */
+.xwb-spark-wrap{position:relative;display:block;width:100%;height:22px;margin-top:3px;flex:none}
+.xwb-spark{width:100%;height:100%;display:block;overflow:visible}
+.xwb-spark-ln{fill:none;stroke:var(--blue,#1d9bf0);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.xwb-spark-dot{position:absolute;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);background:var(--blue,#1d9bf0);border:1.5px solid var(--bg,#fff);box-sizing:border-box;pointer-events:none}

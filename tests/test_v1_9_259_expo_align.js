@@ -6,9 +6,10 @@ let pass = 0, fail = 0;
 const t = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
 const wb = read('src/workbench.js'), css = read('src/workbench.css');
 
-t('日历徽章：放大压卡顶、12deg、无 skew', () => {
-  assert.ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px;z-index:1;transform:rotate(12deg);box-sizing:border-box;width:66px;height:48px'));
-  assert.ok(css.includes('.xwb-paycal-days b{font-size:24px'));
+t('日历贴纸：商店版原值 top0/right10/max-content/42px/rotate15 skew-2，无旧规则残留', () => {
+  assert.ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px;width:max-content;height:42px;transform:rotate(15deg) skewX(-2deg)'));
+  assert.ok(css.includes('.xwb-paycal-days b{font-size:21px;font-weight:800'));
+  assert.ok(!css.includes('.xwb-paycal{position:absolute;top:-9px') && !css.includes('inline-flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;border-radius:4px;background:linear-gradient(120deg,#fff'));
 });
 t('本期曝光字号：标题15/600 标签12 涨跌11/600', () => {
   assert.ok(css.includes('.xwb-expo-h b{font-size:15px;font-weight:600'));
@@ -18,7 +19,7 @@ t('本期曝光字号：标题15/600 标签12 涨跌11/600', () => {
 });
 t('行业均值标签不被 overflow 裁剪（wrap padding-top:14）', () => {
   assert.ok(css.includes('.xwb-rbar-wrap{position:relative;flex:1;min-width:0;padding-top:14px}'));
-  assert.ok(css.includes('.xwb-rbar-avg-label{position:absolute;top:0;'));
+  assert.ok(css.includes('.xwb-rbar-avg em{position:absolute;bottom:100%;'));
   assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:12px;bottom:-2px;'));
   assert.ok(wb.includes('class="xwb-rbar-wrap"'));
 });

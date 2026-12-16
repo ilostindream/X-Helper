@@ -24,7 +24,7 @@ ok(css.includes('.xwb-calc-t{'), '步行样式');
 ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'), '贴纸压角');
 ok(css.includes('width:max-content;height:42px'), '贴纸尺寸盒模型');
 ok(css.includes('transform:rotate(15deg) skewX(-2deg)'), '贴纸倾斜');
-ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:linear-gradient(165deg,#26b0ff') && css.includes('line-height:15px'), '贴纸蓝绑带');
+ok(css.includes('.xwb-paycal-bind{display:block;position:relative') && css.includes('line-height:14px'), '贴纸蓝绑带');
 ok(css.includes('.xwb-paycal-days b{font-size:21px;font-weight:800'), '贴纸天数字号');
 ok(wb.includes('M3 13Q9.2 12 10 3.4'), '涨跌斜箭头 SVG');
 ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'), '本期曝光标题对齐原版 .k');

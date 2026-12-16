@@ -62,13 +62,13 @@ const i18n = read('src/i18n-core.js');
 ok('曲线为平滑路径 + 渐变填充 + 末端圆点', () => {
   assert.ok(js.includes('function smoothPath'), 'Catmull-Rom 平滑');
   assert.ok(js.includes('function areaPath'), '面积填充');
-  assert.ok(js.includes('xwbShareGrad'), '渐变定义');
+  assert.ok(js.includes('xwbSwGrad'), '渐变定义');
   assert.ok(js.includes('createElement') === false || js.includes('<circle'), '末端圆点');
   assert.ok(!js.includes('function svgDual'), '旧独立缩放双线已移除');
 });
 
 ok('固定 0–25% 占比刻度 + 图例内置 + Y轴左置', () => {
-  assert.ok(js.includes('SHARE_MAX = 0.25'), '25% 上限');
+  assert.ok(js.includes('Math.max(0.2, Math.ceil(maxShare * 20) / 20)'), 'yMax 动态上限（原版）');
   assert.ok(js.includes('xwb-chart-legend'), '图例内置 SVG');
   assert.ok(js.includes('axisW = 26'), '左侧 Y 轴留白');
 });
@@ -88,10 +88,10 @@ ok('排行按当天发帖聚合（postsOfDay，零请求）', () => {
 });
 
 ok('排版像素级：滑块在上、行业均值标签+黑游标、日期次之、曲线在下', () => {
-  assert.ok(js.includes('xwb-rbar-avg-label'), '行业均值标签');
-  assert.ok(css.includes('.xwb-rbar-avg-label'));
+  assert.ok(js.includes('xwb-rbar-avg'), '行业均值标签');
+  assert.ok(css.includes('.xwb-rbar-avg em'));
   assert.ok(css.includes('.xwb-rbar-avg{') && css.includes('border-left:2px solid var(--fg)'), '黑色游标');
-  assert.ok(css.includes('.xwb-chart{position:relative;height:52px'), '曲线高度 46px');
+  assert.ok(css.includes('.xwb-chart{height:44px}'), '曲线高度 44px（原版）');
   const idxSlider = js.indexOf('ratioBarHtml(ratio, verifiedOk, fromLabel, toLabel)');
   const idxChart = js.indexOf("'<div class=\"xwb-chart-row\">");
   assert.ok(idxSlider < idxChart, '滑块在曲线之前渲染');

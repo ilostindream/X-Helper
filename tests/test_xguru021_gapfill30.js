@@ -52,7 +52,7 @@ assert.ok(Math.abs(C.waveMean(slots) - 0.15) < 1e-9, '均值只算真实日 (0.1
 assert.strictEqual(slots[2].prevShare, null, '前日 pending 则前日占比 null');
 assert.ok(Math.abs(slots[2].avgShare - 0.15) < 1e-9);
 assert.strictEqual(C.waveMean([{ key: '2026-12-05', pending: true, share: null }]), null, '无真实日不画均值线');
-assert.ok(wb.includes('C.waveSlots(series') && wb.includes('xwb-chart-pending'), '待更新槽渲染');
+assert.ok(wb.includes('C.waveSlots(series') && wb.includes('is-pending'), '待更新槽热区（原版无虚线槽）');
 assert.ok(!wb.includes('pendingSlots + meanLine'), '均值线不再绘制（对齐原版三线）');
 assert.ok(!wb.includes('lg-avg') && !wb.includes('lg-pending'), '图例去均值线/待更新，只剩每日蓝V占比/7天前/总曝光');
 

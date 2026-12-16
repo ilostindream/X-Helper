@@ -31,7 +31,7 @@ ok('版本 1.9.260 一致', () => {
 ok('机制：即时显示/隐藏 + 滚动隐藏 + wide 只留 est', () => {
   assert.ok(!wb.includes('showDelay: 160') && !wb.includes('TIP_SPEC'), 'workbench 无 160/120 延迟');
   assert.ok(wb.includes("root.addEventListener('scroll', hideTip, true)"), '滚动隐藏');
-  assert.ok(wb.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 ?');
+  assert.ok(wb.includes("'expo-total','expo-verified','expo-share','live-today-wide'"), 'wide 只留 ?');
   assert.ok(!css.includes('.xwb-tip-layer.narrow'), '无 narrow 档');
   assert.ok(!tt.includes('convertTitle') && !tt.includes('targetOrTitle'), '无 title 自动转换');
   assert.ok(tt.includes('showDelay: 0'), 'tooltip 即时');
@@ -60,11 +60,11 @@ ok('tip-layer 数值对齐原版', () => {
 ok('数据区 tip 字段对齐原版', () => {
   for (const k of ['下次收益是怎么估出来的', '算单价：最近 ', '相乘得出预估', '其中目前已赚',
     '下次发放 · 预估', '目前已赚', '预计整期曝光', '发放 · 累计中', '已累计认证曝光',
-    '今日实时曝光 · ', '估算蓝V曝光', '较昨日', '下下期累计（']) {
+    '今日实时曝光 · ', '今日蓝V曝光预估', '昨日同期', '下下期累计（']) {
     assert.ok(wb.includes(k), k);
   }
-  assert.ok(!wb.includes('todayPubTipHtml') && !wb.includes('live-verified'), '无 Top5/约蓝V独立 tip');
-  assert.ok(wb.includes('data-xwb-tip="expo"') && !wb.includes('expo-total') && !wb.includes('data-xwb-tip="ratio"'), '整卡 tip');
+  assert.ok(wb.includes('今日发布 · 共') && wb.includes('live-est'), '今日发布列表+约蓝V独立 tip（原版）');
+  assert.ok(wb.includes('data-xwb-tip="expo-total"') && wb.includes('data-xwb-tip="expo-share"'), '逐元素 tip');
   assert.ok(!wb.includes('data-xwb-tip="earned"'), '已赚无 tip');
   assert.ok(core.includes("kind: 'accrual'") && wb.includes('renderAccrualTip'), '累计中柱');
   assert.ok(css.includes('repeating-linear-gradient(135deg,rgba(245,179,1,.9) 0 4px'), '累计柱条纹');

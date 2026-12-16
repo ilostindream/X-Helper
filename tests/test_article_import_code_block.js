@@ -136,7 +136,7 @@ t('驱动 rev2：+钮/gutter/工具栏图标候选、hover 唤出、全按钮诊
   assert.ok(mod.includes('inToolbarBand'), '须有工具栏带无标签图标钮策略');
   assert.ok(mod.includes('revealInsertTrigger'), '找钮前须 hover 唤出 + 钮');
   assert.ok(mod.includes('页面全部按钮'), '诊断须打全部按钮而非只可见/附近');
-  assert.ok(mod.includes('代码块驱动 rev2'), '导入日志须打版本戳区分新旧脚本');
+  assert.ok(mod.includes('代码块驱动 rev3'), '导入日志须打版本戳区分新旧脚本');
   assert.ok(mod.includes('getManifest().version'), '版本戳须取 manifest 版本');
 });
 
@@ -147,6 +147,23 @@ t('驱动 rev2：菜单结构验证（代码/分割线/LaTeX 同级）与斜杠�
   assert.ok(mod.includes('trySlashMenu'), '按钮全失败后须有斜杠菜单备选');
   assert.ok(mod.includes('deleteContentBackward'), '斜杠备选失败须删斜杠恢复空行');
   assert.ok(mod.includes('Insert 触发候选'), '试开前须打候选数日志');
+});
+
+t('驱动 rev3：确认钮多策略+弹窗诊断（真机 268 卡 confirm 阶段）', () => {
+  assert.ok(mod.includes('function findCodeConfirm'), '确认钮须多策略查找');
+  assert.ok(/确认\|确定/.test(mod), '确认钮须认中文 确认/确定');
+  assert.ok(mod.includes('CONFIRM_EXCLUDE_RE'), '取消/关闭永不点');
+  assert.ok(mod.includes('saturatedBg'), '须有主按钮启发式（饱和背景色）');
+  assert.ok(mod.includes('logDialogDiagnostics'), '找不到确认钮须打弹窗全部按钮清单');
+  assert.ok(mod.includes('代码弹窗诊断（按钮共'), '诊断须含按钮总数与清单');
+});
+
+t('驱动 rev3：语言选择器大小写/别名归一+下拉搜索，不盲点建议项', () => {
+  assert.ok(mod.includes('function normLang') && mod.includes('function langMatches'), '语言名须归一比较');
+  assert.ok(mod.includes("powershell: 'PowerShell'"), '搜索词须用规范大小写 PowerShell');
+  assert.ok(mod.includes('aria-haspopup'), '无 input 时须点开语言下拉触发器');
+  assert.ok(!mod.includes('|| opts[0]'), '绝不盲点第一个建议项（会选错语言）');
+  assert.ok(mod.includes('ArrowDown'), '建议列表命中时须有键盘选择兜底');
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

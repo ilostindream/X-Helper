@@ -128,12 +128,12 @@ ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
 ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
   assert.ok(js.includes("p.kind === 'accrual' ? renderAccrualTip()"));
   assert.ok(js.includes('data-xwb-tip="payout" tabindex="0" role="button"'));
-  assert.ok(js.includes('data-xwb-tip="expo"') && !js.includes('data-xwb-tip="expo-total"'));
+  assert.ok(js.includes('data-xwb-tip="expo-total"') && js.includes('data-xwb-tip="expo-share"'));
   assert.ok(js.includes('renderExpoTip(totalViews, verifiedViews)'));
 });
 
 ok('wide 只留预估?号（v1.9.260 原版仅一处 wide）', () => {
-  assert.ok(js.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 est');
+  assert.ok(js.includes("'expo-total','expo-verified','expo-share','live-today-wide'"), 'wide 只留 est');
   assert.ok(css.includes('.xwb-tip-layer.wide'));
 });
 

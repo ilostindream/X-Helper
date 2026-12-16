@@ -55,7 +55,7 @@ ok('副文案与曲线：11px 蓝字、百分比弱化、1.6px 曲线 + 浅蓝�
   assert.ok(css.includes('.xwb-mini{width:100%;height:22px;margin-top:3px;display:block}'));
   assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.6'));
   assert.ok(css.includes('.xwb-mini polygon{fill:rgba(29,155,240,.12)}'));
-  assert.ok(js.includes('<polygon points="2,30 \' + pts + \' 298,30"/>'));
+  assert.ok(js.includes('xwb-spark-wrap') && js.includes('expCubicPath(pts)'));
 });
 
 ok('双卡 DOM 结构：今日/近7天分别带 today/7d 类', () => {

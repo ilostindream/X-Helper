@@ -55,9 +55,9 @@ ok('曝光模块对齐参考图', () => {
   const at = js.indexOf('const dataEnd = cyc.lastKey');
   const call = js.indexOf("' + svgShare(series, verifiedOk,", at);
   assert.ok(at > 0 && call > at, 'dataEnd 必须先算再画曲线');
-  assert.ok(js.includes('class="xwb-rbar-avg-label" style="left:'), '行业均值标签跟随黑游标');
+  assert.ok(js.includes("xwb-rbar-avg' + (pctW >= avgX ? ' passed' : '')"), '行业均值标签挂游标');
   assert.ok(css.includes('.xwb-expo-vlabel svg{width:11px;height:11px;color:#1d9bf0;flex:none}'));
-  assert.ok(css.includes('.xwb-rbar-avg-label{position:absolute;top:0;transform:translateX(-50%)'));
+  assert.ok(css.includes('.xwb-rbar-avg em{position:absolute;bottom:100%'));
 });
 
 ok('更新说明 CHANGELOG / popup / README / STORE 同步 191', () => {

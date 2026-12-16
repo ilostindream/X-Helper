@@ -19,7 +19,7 @@ const cycSeg = wb.slice(cycAt, cycAt + 1600);
 
 t('距下次发放日历贴纸悬浮卡为倒计时明细，无独立进度段', () => {
   assert.ok(cycSeg.includes('xwb-paycal') && cycSeg.includes('payout-count'), '贴纸+悬浮卡');
-  assert.ok(cycSeg.includes('renderEstBasis()'), 'v1.9.260 tip 估算依据字段');
+  assert.ok(cycSeg.includes('下次发放日 − 今天'), '日历倒计时 tip 原版字段');
   assert.ok(!wb.includes('const cycleHtml') && !wb.includes('xwb-segs'), '无独立进度段');
 });
 

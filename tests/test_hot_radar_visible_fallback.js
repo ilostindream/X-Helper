@@ -68,8 +68,7 @@ ok('DOM 可见帖兜底三接线：切页即扫/1.5s扫描/同步失败兜底', 
 });
 
 ok('状态行原版 notices + updatedAt 口径', () => {
-  for (const s of ['请在 X 首页向下滚动，加载更多帖子后重试。', '已从 X 首页获取热点，向下滚动可查看更多。',
-    '这批帖子没有符合条件的热点。', '刷新超时，请稍后重试。']) {
+  for (const s of ['请在 X 首页向下滚动，加载更多帖子后重试。', '这批帖子没有符合条件的热点。', '刷新超时，请稍后重试。']) {
     assert.ok(wb.includes(s), s);
   }
   assert.ok(wb.includes('Math.max((hotRec && hotRec.successAt) || 0, hotPoolUpdatedAt || 0)'), 'hotAt 随池');

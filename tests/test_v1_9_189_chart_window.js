@@ -70,9 +70,9 @@ ok('renderMe 用裁剪后的序列画曲线', () => {
 
 ok('左侧 Y 轴有 25% / 0% 刻度文字', () => {
   assert.ok(js.includes('class="xwb-chart-axis"'));
-  assert.ok(js.includes('<text x="2" y="6">25%</text>'));
-  assert.ok(js.includes('<text x="2" y="43">0%</text>'));
-  assert.ok(js.includes('grid + yAxis + gray +'), 'Y 轴需渲染在曲线与图例之前');
+  assert.ok(js.includes('Math.round(yMax * 100)'), 'yMax 动态刻度');
+  assert.ok(js.includes('>0%</text>'));
+  assert.ok(js.includes('current.area + prior.line + current.line + yAxis'), '三线顺序对齐原版');
   assert.ok(css.includes('.xwb-dual .xwb-chart-axis text'));
   assert.ok(css.includes('.xwb-dual .xwb-chart-axis text{fill:#9ca3af}'), '深色模式需同步');
 });

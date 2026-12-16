@@ -116,7 +116,7 @@ ok('收益柱 flex:1 铺满宽度（原版 .col）', () => {
 });
 
 ok('本期曝光贴纸压卡片右上角边缘', () => {
-  assert.ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px'));
+  assert.ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'));
   assert.ok(css.includes('transform:rotate(12deg)'));
   assert.ok(css.includes('.xwb-rbar-wrap{position:relative;flex:1;min-width:0;padding-top:14px'));
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));

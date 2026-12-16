@@ -110,9 +110,9 @@ ok('今日实时 tooltip 用深底浅字配色（不再用浅色弹窗类）', (
   const at = wb.indexOf('function renderLiveTip(');
   const ret = wb.indexOf('return ', at);
   const seg = wb.slice(ret, wb.indexOf('\n  }', ret));
-  assert.ok(seg.includes('xwb-tip-tt'), '标题行用原版 .tt 结构');
-  assert.ok(wb.slice(at, at + 1600).includes('xwb-tip-tr'), '字段行结构');
-  assert.ok(wb.slice(at, at + 1600).includes('xwb-tip-tn'), '说明用深色 tooltip 类');
+  assert.ok(wb.slice(at, at + 3000).includes('metricDetailHtml'), 'metricDetail 结构');
+  assert.ok(wb.slice(at, at + 3000).includes('xwb-pub-counts'), '今日发布计数');
+  assert.ok(wb.slice(at, at + 3000).includes('expComparison'), 'comparison 公式');
   assert.ok(!/class="xwb-tip-r"/.test(seg), '不得再用浅色弹窗类 xwb-tip-r');
 });
 

@@ -18,9 +18,9 @@ ok(css.includes('line-height:1.5}'), 'tn 行高1.5');
 ok(!css.includes('.xwb-est-range'), '无 summary');
 ok(!css.includes('.xwb-est-mascot'), '无吉祥物');
 // 触发分类 wide: ratio/earned/expo-total/expo-verified
-ok(wb.includes("=== 'share-day'"), 'wide 只留 est');
-ok(!wb.includes('data-xwb-tip="expo-total"'), 'expo 无拆分 host');
-ok(wb.includes('data-xwb-tip="expo" tabindex="0"'), 'expo 整卡 tip');
+ok(wb.includes("'expo-share'"), 'wide 宿主原版');
+ok(wb.includes('data-xwb-tip="expo-total"'), 'expo 逐元素 host');
+ok(!wb.includes('data-xwb-tip="expo" tabindex="0"'), 'expo 无整卡 tip');
 ok(!wb.includes('data-xwb-tip="earned"'), 'earned 无 tip');
 ok(!wb.includes('function renderExpoTipPart'), 'expo part 已删');
 // 排行行
@@ -34,10 +34,10 @@ ok(css.includes('border-radius:12px;box-shadow:0 5px 19px rgba(15,23,42,.13);pad
 // 深色反白
 ok(css.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), 'dark tip invert incl narrow U22');
 // 贴纸坐标原数值 + 不挡问号
-ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px;z-index:1;transform:rotate(12deg)'), 'paycal coords');
-ok(css.includes('width:66px;height:48px'), 'paycal h42');
-ok(css.includes('.xwb-paycal-days{display:flex;align-items:center;justify-content:center;gap:3px;height:27px'), 'paycal days h25');
-ok(css.includes('.xwb-paycal-days b{font-size:24px'), 'paycal num 21');
+ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px;width:max-content;height:42px;transform:rotate(15deg) skewX(-2deg)'), 'paycal coords');
+ok(css.includes('width:max-content;height:42px'), 'paycal h42');
+ok(css.includes('.xwb-paycal-days{display:flex;align-items:center;justify-content:center;gap:3px;height:25px'), 'paycal days h25');
+ok(css.includes('.xwb-paycal-days b{font-size:21px'), 'paycal num 21');
 ok(css.includes('.xwb-qbtn{position:relative;z-index:3}'), 'qbtn above sticker');
 // tooltip-core formula/foot
 ok(tt.includes('xam-tt-formula'), 'tt 公式蓝框（Stone 补回）');

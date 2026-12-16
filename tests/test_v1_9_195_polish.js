@@ -23,8 +23,8 @@ ok('版本 1.9.195 + 固定 key 保留', () => {
 });
 
 ok('25% 刻度不贴边（x=2）+ SVG 允许溢出，避免裁切', () => {
-  assert.ok(js.includes('<text x="2" y="6">25%</text>'), '25% 刻度右移');
-  assert.ok(js.includes('<text x="2" y="43">0%</text>'), '0% 刻度同步');
+  assert.ok(js.includes('text-anchor="end"'), 'Y 轴右对齐');
+  assert.ok(js.includes('>0%</text>'), '0% 刻度');
   assert.ok(js.includes('style="overflow:visible"'), 'SVG 溢出可见');
 });
 

@@ -25,13 +25,13 @@ ok('版本 1.9.193 + 固定 key + exposure-core 已加载', () => {
 });
 
 ok('今日实时卡：悬浮 tooltip + 点击开放', () => {
-  assert.ok(js.includes('data-xwb-tip="live-today"'), '今日卡挂悬浮');
+  assert.ok(js.includes('data-xwb-tip="live-today-wide"'), '今日卡挂悬浮');
   assert.ok(js.includes('data-act="exp-open" data-v="today"'), '今日卡点击开放');
   assert.ok(js.includes('data-act="exp-open" data-v="7d"'), '近7天卡点击开放');
   assert.ok(js.includes('function renderLiveTip'), '悬浮内容函数');
-  assert.ok(js.includes('今日实时曝光 · ') && js.includes('估算蓝V曝光') && js.includes('较昨日'));
-  assert.ok(js.includes('X 实时回填按小时更新总曝光'), '口径说明');
-  assert.ok(js.includes("=== 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 ?');
+  assert.ok(js.includes('今日实时曝光 · ') && js.includes('今日蓝V曝光预估') && js.includes('昨日同期'));
+  assert.ok(js.includes('逐小时汇总'), '口径说明');
+  assert.ok(js.includes("'expo-total','expo-verified','expo-share','live-today-wide'"), 'wide 只留 ?');
 });
 
 ok('今日弹窗：三卡 + 走势 + 筛选 + 排行 + 分页', () => {
