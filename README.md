@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体备份与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.262** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.263** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -328,6 +328,7 @@ src/
   ai-sprite-front.js
   ai-sprite.css
   ai-sprite.js
+  analytics-range.js
   app-ready.js
   article-import.js
   background.js
@@ -367,6 +368,7 @@ src/
   post-export.js
   prompt-core.js
   qr-core.js
+  reply-flight.js
   reply-review-core.js
   reply-review.css
   reply-review.js
@@ -398,13 +400,19 @@ tests/
   test_bench_fetch_chain.js
   test_bench_hot_composer_b.js
   test_bm_drawer_align.js
+  test_broom_flight_align.js
+  test_cbatch_core.js
+  test_cbatch_studio_share.js
+  test_cbatch_ui.js
   test_composer_icons_row.js
   test_doc_version_consistency.js
   test_earnings_eye_toggle.js
   test_formula_stats_line.js
+  test_hero_mood_system.js
   test_hit_list_align.js
   test_hot_high_match.js
   test_hot_peek_align.js
+  test_hot_radar_visible_fallback.js
   test_hot_row_btn_align.js
   test_hot_velocity_pool.js
   test_i18n_coverage_audit.js
@@ -413,6 +421,7 @@ tests/
   test_monetization_config.js
   test_panel_settings.js
   test_patrol_auto_peek.js
+  test_patrol_peek_icon_align.js
   test_patrol_scan_abort_empty.js
   test_patrol_settings_align.js
   test_patrol_single_reply.js
@@ -420,15 +429,20 @@ tests/
   test_privacy_consistency.js
   test_release_sync.js
   test_rename_audit.js
+  test_reply_flight_metric_alerts.js
   test_reply_style_setting.js
   test_review_sprite_inline.js
   test_screenshot_align_counts.js
+  test_settings_store_align.js
   test_spirit_menu_analysis.js
   test_sprite_entry_position.js
   test_sprite_follow_settle.js
   test_sprite_hands_align.js
   test_sprite_panel_align.js
+  test_sprite_panel_overflow.js
+  test_store_0_1_22_align.js
   test_tooltip_black_bubble.js
+  test_trend_insight_motion.js
   test_unpushed_refs_audit.js
   test_v1_9_100_idbadge.js
   test_v1_9_101_new.js

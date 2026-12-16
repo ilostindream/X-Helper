@@ -58,9 +58,9 @@ html[data-xam-theme="dark"] .as-task.on{background:var(--as-blue);color:#fff}
    流速火焰抖动、Pro 星星闪烁、学者探头。施法开关沿用本扩展 .is-casting。 */
 .xh-mascot-svg{display:block;overflow:visible}
 .cp-m-aura{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .35s ease;filter:blur(3px)}
-.cp-m-sparks{opacity:1;transition:opacity .3s ease}
+.cp-m-sparks{opacity:0;transition:opacity .3s ease}
 .cp-m-sp{transform-box:fill-box;transform-origin:center}
-.cp-m-wand{opacity:1;transform-box:fill-box;transform-origin:50% 82%;transition:opacity .3s ease;animation:cp-m-wand-idle 3.4s ease-in-out infinite}
+.cp-m-wand{opacity:0;transform-box:fill-box;transform-origin:15% 85%;transition:opacity .3s ease}
 .cp-m-body{transform-box:fill-box;transform-origin:center;animation:cp-m-float 3.4s ease-in-out infinite}
 .cp-m-eyes{transform-box:fill-box;transform-origin:center;animation:cp-m-blink 4.4s ease-in-out infinite}
 .cp-m-star{transform-box:fill-box;transform-origin:center;animation:cp-m-sparkle 2.6s ease-in-out infinite}
@@ -68,7 +68,7 @@ html[data-xam-theme="dark"] .as-task.on{background:var(--as-blue);color:#fff}
 .cp-m-sp.sp2{animation:cp-m-sparkle 2.6s ease-in-out .65s infinite}
 .cp-m-sp.sp3{animation:cp-m-sparkle 2.6s ease-in-out 1.3s infinite}
 .cp-m-sp.sp4{animation:cp-m-sparkle 2.6s ease-in-out 1.95s infinite}
-@keyframes cp-m-wand-idle{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(6deg)}}
+45%{transform:rotate(6deg)}}
 .cp-m-arm-l{transform-box:fill-box;transform-origin:90% 15%;animation:cp-m-wave-l 3.4s ease-in-out infinite}
 .cp-m-arm-r{transform-box:fill-box;transform-origin:10% 15%;animation:cp-m-wave-r 3.4s ease-in-out infinite}
 .is-casting .cp-m-aura{opacity:.48;animation:cp-cast-aura 1.4s ease-in-out infinite}
@@ -152,8 +152,6 @@ html[data-xam-theme="dark"] .as-task.on{background:var(--as-blue);color:#fff}
 .cp-mascot-svg .cp-m-arm-l{animation:cp-m-wave-l 3.4s ease-in-out infinite!important}
 .cp-mascot-svg .cp-m-arm-r{animation:cp-m-wave-r 3.4s ease-in-out infinite!important}
 .cp-mascot-svg .cp-m-star{animation:cp-m-sparkle 2.6s ease-in-out infinite!important}
-.cp-mascot-svg .cp-m-wand{opacity:1!important;animation:cp-m-wand-idle 3.4s ease-in-out infinite!important}
-.cp-mascot-svg .cp-m-sparks{opacity:1!important}
 .is-casting .cp-mascot-svg .cp-m-wand{opacity:1!important;animation:cp-cast-wand .78s ease-in-out infinite!important}
 .is-casting .cp-m-body{animation:cp-cast-body 1.4s ease-in-out infinite!important}
 .is-casting .cp-m-arm-l{animation:cp-cast-arm-l .78s ease-in-out infinite!important}

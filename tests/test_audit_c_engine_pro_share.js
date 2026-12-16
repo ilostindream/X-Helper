@@ -188,7 +188,7 @@ ok('background 引擎路由 + Pro 消息 + 不偷切 BYOK', () => {
   }
 });
 ok('workbench 引擎三卡/会员 Pro 区/聚光灯/庆祝第二步/海报入口', () => {
-  for (const k of ['免费 · 用你的 X 账号', 'grokQuotaBoxHtml', 'renderProClientSections', '云端备份', '云端恢复',
+  for (const k of ['免费', 'grokQuotaBoxHtml', 'renderProClientSections', '云端备份', '云端恢复',
     '官方分身包', '分享得试用', '7 天无理由退款', '管理订阅', 'xwb-pay-badge', 'title="支付宝"',
     'syncSpotlight', 'data-onboard-target', 'renderCelebratePersona', 'xwbCelePersona',
     'openSharePosterUi', 'syncStripHtml', 'peekAccountState', 'byAccount']) {

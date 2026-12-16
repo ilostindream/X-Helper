@@ -601,7 +601,9 @@
     return out;
   }
 
-  /* 数据提醒（干净室自写，逻辑对齐参考实现）：同步后快照对比六类事件。
+  /* 数据提醒（商店版 0.1.22 metric-alerts.js snapshot/compare 移植适配）：
+   * 同步后快照对比六类事件；原版 overview/ocr/content 三时钟本地模型无对应字段，
+   * yesterday 以快照 at 的本地日差判定（文案「比昨天/比上次」同原版）。
    * estimate/earned 同发放期、period/share 同本期窗口、today 同日同源、
    * week 滚动窗变化才比周环比。打开/重绘不触发，只认数据变化。 */
   function metricSnapshot(m) {
@@ -622,7 +624,10 @@
     if (!a || !b || !a.account || a.account !== b.account) return [];
     const ch = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x !== y;
     const out = [];
-    const add = (kind, before, after, extra) => out.push(Object.assign({ kind, before, after, down: after < before }, extra || {}));
+    const dayMs = 86400000;
+    const dayStart = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const wasYesterday = !!(a.at && b.at && Math.round((dayStart(b.at) - dayStart(a.at)) / dayMs) === 1);
+    const add = (kind, before, after, extra) => out.push(Object.assign({ kind, before, after, down: after < before, yesterday: wasYesterday }, extra || {}));
     if (b.due && a.due === b.due) {
       const kind = ch(a.estimate, b.estimate) ? 'estimate' : 'earned';
       if (ch(a[kind], b[kind])) add(kind, a[kind], b[kind]);
@@ -759,38 +764,69 @@
   /* v0.1.21 复查补齐（干净室自写）：可读性排版 / 单帖 Markdown / 区间汇总 /
    * 趋势解读提示 / 自由提问 / 诊断报告 / 分身形象 / 图库导航。纯函数，不碰 DOM/网络。 */
 
-  /** 排版指南：给写作类提示词的手机可读性约束，三语自写。mode: post|reply|article */
+  /* 写作可读性（商店版 core/writing-readability.js guide/sampleText/
+   * hasUnsupportedExperience/spaceChecklist 移植；ja 为咱们保留文案）。
+   * mode: post|reply|batch|article */
   function readabilityGuide(lang, mode) {
-    const m = mode === 'reply' || mode === 'article' ? mode : 'post';
-    const L = {
-      zh: {
-        post: '排版：按意思分段，段与段之间空一行；一件事说完再换段，不要一句一段，也不要整篇挤成一坨。列举时每条单独一行，条目之间空一行，做法和说明写在同一条里。',
-        reply: '排版：短回复一段写完；内容较长且有几个独立意思时，段间空一行；步骤和解释不要拆开。',
-        article: '排版：按主题分节，必要时加小标题；段间空一行；列举逐条成行，条目间空一行。',
-        claim: '经历边界：只有作者在本次素材里明确说是自己的事，才能写成亲身经历；引用、样本、模板都不是依据。没有依据时改写成观点、建议或假设，不编造时间、客户、数据和结果。'
-      },
-      en: {
-        post: 'Layout: break paragraphs by meaning with a blank line between them; finish one point before starting the next. No sentence-per-line, no wall of text. Lists: one item per line, blank line between items, keep each step with its explanation.',
-        reply: 'Layout: short replies stay in one paragraph; longer ones separate independent points with a blank line; keep steps with their explanations.',
-        article: 'Layout: group by topic with subheadings when helpful; blank line between paragraphs; list items on their own lines with blank lines between.',
-        claim: 'Experience boundary: only events the author explicitly supplied as their own may be written as personal experience; quotes, samples and templates are not evidence. Otherwise use opinion, advice or a clearly hypothetical example; never invent dates, clients, numbers or results.'
-      },
-      ja: {
+    if (lang === 'ja') {
+      const m = mode === 'reply' || mode === 'batch' ? 'reply' : mode === 'article' ? 'article' : 'post';
+      const ja = {
         post: 'レイアウト：意味ごとに段落を分け、段落の間に空行を入れる。一つの要点を終えてから次へ。一文ごとの改行も、詰め込みすぎも避ける。列挙は1項目1行、項目間に空行、手順と説明は同じ項目に。',
         reply: 'レイアウト：短い返信は一段落で。長く独立した要点が複数あるときは段落間に空行。手順と説明は離さない。',
         article: 'レイアウト：テーマごとに分け、必要なら小見出し。段落間に空行。列挙は1項目1行で項目間に空行。',
         claim: '経験の境界：作者が今回の素材で自分のことと明示したものだけを実体験として書く。引用・サンプル・テンプレートは根拠にならない。根拠がなければ意見・提案・仮定として書き、日付・顧客・数字・結果を捏造しない。'
-      }
-    };
-    const d = L[lang] || L.zh;
-    return d[m] + '\n' + d.claim;
+      };
+      return ja[m] + '\n' + ja.claim;
+    }
+    const en = lang === 'en';
+    const lines = [en
+      ? '[Body layout] Follow explicit formatting requests first. Keep the author’s rhythm. Check each draft for mobile readability and completeness without adding commentary.'
+      : '【正文排版】优先遵循作者明确的排版要求，保留个人节奏。输出前检查每份正文在手机上是否好读、内容是否完整，不附检查说明。'];
+    if (mode === 'reply' || mode === 'batch') {
+      lines.push(en
+        ? 'Keep short replies in one natural paragraph. Separate independent points in a longer reply with a blank line. Keep each step with its explanation.'
+        : '简短回复自然写成一段。长回复有多个独立要点时，段间空一行，步骤与解释放在一起。');
+      if (mode === 'batch') lines.push(en
+        ? 'Inside JSON strings encode line breaks as \\n.'
+        : 'JSON 字符串内的换行用 \\n 转义。');
+    } else {
+      lines.push(en
+        ? 'Use real line breaks. Leave a blank line between complete thoughts, changes of scene, or sides of a comparison. A single idea or short quote comment can stay together. Avoid walls of text, sentence-by-sentence breaks, forced lengths and decorative clutter.'
+        : '用真实换行分段。观点、场景或对比对象转换时另起一段，段间空一行。单一观点和简短引用可保留一段。避免大段堆叠、逐句换行、固定段长和装饰符号堆砌。');
+      lines.push(en
+        ? 'For lists and tutorials, start each item on its own line with a number or bullet. Leave a blank line between steps, keeping each action and its explanation together. Keep all requested items within the length limit.'
+        : '清单和教程逐项编号或分条，每项独立成段，条目之间空一行。动作与对应解释、条件放在一起。在篇幅限制内保留所有要求的条目。');
+      if (mode === 'article') lines.push(en
+        ? 'Group related paragraphs under descriptive subheadings where useful.'
+        : '长文章按主题组织段落，必要时用小标题分节。');
+    }
+    lines.push(en
+      ? '[Personal experience] Only report events the creator explicitly identifies as their own in this brief or source notes. A quote, comment, voice sample, persona or template is not evidence. Even in first person, express a view or suggestion unless the creator supplied the experience. Check every draft and its rationale. Replace unsupported claims about past actions, timing, results, clients or data with a grounded observation or a clearly hypothetical example.'
+      : '【个人经历】只有创作者在本次选题、思路或素材中明确说明是本人经历，才能写成亲历。引用原帖、评论、历史风格样本、分身和模板都不能作为本人经历的依据。即使要求第一人称，也可用“我认为”“我建议”表达判断。逐稿核对正文和推荐理由，删去没有依据的亲测、过往习惯、时间、客户、数据和效果，改写为基于原文的观察、建议或明确的假设。');
+    return lines.join('\n');
   }
-
-  /** 把挤在一起的连续编号清单拆成逐条空行；不是规整清单时原样返回，绝不猜边界。 */
+  const zhClaim = /^(?:最近|上周|昨天|之前)?我们?(?:自己|亲自|也|曾经|之前|上周|最近|昨天|过去|刚刚|已经|亲身)*(?:实测|亲测|试过|用过|用了|试了|做了|遇到过|踩过|经历过|发现了|回看(?:了|最近|过去)|复盘了|坚持了|花了|靠.{1,15}赚了|用.{1,16}(?:试了|做了|写了|跑了))/;
+  const enClaim = /^(?:I|we)(?:['’]ve| have)? (?:personally |recently |already |just )?(?:tried|used|tested|spent|ran|built|earned|switched|worked|looked back|been using)\b/i;
+  function hasUnsupportedExperience(text, evidence) {
+    const compact = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
+    const supplied = compact(evidence || '');
+    const prose = String(text || '').replace(/“[^“”]*”|「[^「」]*」|"[^"\n]*"/g,
+      (quote) => quote.replace(/[\n。！？；.!?;]/g, ' '));
+    return prose.split(/[\n。！；!;]|\.(?=\s|$)|(?<=[？?])/).some((sentence) => {
+      if (/[？?]$/.test(sentence)) return false;
+      const claim = sentence.trim().replace(/^(?:[-*]|\d+[、)])\s*/, '').split(/[，,]/, 1)[0];
+      return (zhClaim.test(claim) || enClaim.test(claim)) && !supplied.includes(compact(claim));
+    });
+  }
+  function sampleText(value, limit) {
+    return String(value || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n').trim().slice(0, limit).trimEnd();
+  }
+  /** 把挤在一起的连续编号清单拆成逐条空行；不是规整清单时原样返回，绝不猜边界（原版口径）。 */
   function spaceChecklist(text) {
     const s = String(text || '');
     const marks = [];
-    const re = /(?:^|(?<=[\s。！？；:：]))([1-9]\d?)([.、)）])(?=[ \t]|[^0-9\s.])/g;
+    const re = /(?:^|(?<=[\s。！？；：]))([1-9]\d?)([.、．)）])(?=[ \t]|[^\d\s.])/g;
     let m;
     while ((m = re.exec(s))) marks.push({ n: Number(m[1]), sep: m[2], at: m.index });
     if (marks.length < 2) return s;
@@ -798,12 +834,10 @@
       if (marks[i].n !== i + 1 || marks[i].sep !== marks[0].sep) return s;
     }
     const head = s.slice(0, marks[0].at).trimEnd();
-    if (head && !/[\n。！？；:：]$/.test(head)) return s;
+    if (head && !/[\n。！？；：:]$/.test(head)) return s;
     const parts = marks.map((mk, i) => s.slice(mk.at, i + 1 < marks.length ? marks[i + 1].at : s.length).trim());
     return (head ? [head].concat(parts) : parts).join('\n\n');
   }
-
-  /** 检测无依据的第一人称亲历断言（素材里没出现过同一句时才算）。 */
 
   const mdEsc = (v) => String(v == null ? '' : v).replace(/([\\`*_{}[\]()#+\-.!|>])/g, '\\$1');
   /** 单帖转 Markdown：作者/时间/正文/媒体/指标/原帖链接。post 字段兼容热点与对标行。 */
@@ -1002,12 +1036,16 @@
     const churn = pool.slice(0, 10).filter((x) => !oldTop.has(String(x.id))).length;
     if (churn >= 4) return true;
     if (added.length >= 3) {
-      const oldWords = new Set();
-      snap.forEach(() => {});
+      // 原版 radar-trend hasNewTopic：新词须不在既有帖词表、且被 >=3 位不同作者共用
+      const known = new Set();
+      pool.filter((x) => oldById.has(String(x.id))).forEach((x) =>
+        tokenizeWords(String(x.translatedText || x.text || x.txt || '').replace(/https?:\/\/\S+|@\w+/g, '')).forEach((w) => known.add(w)));
       const wordAuthors = {};
       added.forEach((x) => {
-        new Set(tokenizeWords(clean(x.translatedText || x.text || x.txt))).forEach((w) => {
-          (wordAuthors[w] = wordAuthors[w] || new Set()).add(String(x.authorHandle || x.handle || x.id));
+        if (!x.authorHandle && !x.handle) return;
+        new Set(tokenizeWords(String(x.translatedText || x.text || x.txt || '').replace(/https?:\/\/\S+|@\w+/g, ''))).forEach((w) => {
+          if (known.has(w) || (w.length < 3 && !/^[a-z]{2}$/.test(w) && !/[\u4e00-\u9fff]{2}/.test(w))) return; // 咱们分词中文为双字词
+          (wordAuthors[w] = wordAuthors[w] || new Set()).add(String(x.authorHandle || x.handle).toLowerCase());
         });
       });
       if (Object.keys(wordAuthors).some((w) => wordAuthors[w].size >= 3)) return true;
@@ -1153,34 +1191,55 @@
     };
   }
 
-  /** 分身形象预设：只存 key，图形自写（形状+配色），不复制任何资产。 */
-  const VOICE_LOOKS = [
-    { id: 'star-blue', shape: 'star', color: '#1d9bf0' },
-    { id: 'moon-violet', shape: 'moon', color: '#7856ff' },
-    { id: 'bolt-amber', shape: 'bolt', color: '#f5b301' },
-    { id: 'leaf-green', shape: 'leaf', color: '#00ba7c' },
-    { id: 'wave-teal', shape: 'wave', color: '#0ea5a4' },
-    { id: 'heart-rose', shape: 'heart', color: '#f91880' },
-    { id: 'sun-orange', shape: 'sun', color: '#ff7a00' },
-    { id: 'gem-slate', shape: 'gem', color: '#536471' }
-  ];
-  function voiceLook(id) { return VOICE_LOOKS.find((x) => x.id === id) || VOICE_LOOKS[0]; }
+  /* 分身形象（商店版 content/voice-avatars.js 移植：10 形状 × 8 色、云朵轮廓原 SVG；
+   * 存量旧 id 映射到形状-颜色组合，look 行展示 10 形状默认色）。 */
+  const VOICE_COLORS = {
+    blue: ['#1d9bf0', '天蓝', 'Sky'], violet: ['#8854ee', '紫罗兰', 'Violet'],
+    rose: ['#ee478c', '玫红', 'Rose'], coral: ['#f55d42', '珊瑚红', 'Coral'],
+    amber: ['#ed9418', '琥珀', 'Amber'], mint: ['#09ac80', '薄荷绿', 'Mint'],
+    teal: ['#0695a9', '青碧', 'Teal'], ink: ['#42526b', '墨蓝', 'Ink'],
+  };
+  const vSmile = '<path d="M39 51q5 5 10 0" stroke="white" stroke-width="3.6" stroke-linecap="round" fill="none"/>';
+  const vEyes = '<path class="sp-blink" d="M36 36v8m16-8v8" stroke="white" stroke-width="6.5" stroke-linecap="round"/>';
+  const vSpark = '<path class="sp-twinkle" fill="#ffbd19" d="m12 14 2.5 7L22 24l-7.5 2.5L12 34l-2.5-7.5L2 24l7.5-3Z"/>';
+  const vCloud = '<path fill="currentColor" d="M44 14c6 0 12 3 15 9 11-1 21 11 14 22 10 11 0 27-13 24-7 11-25 11-32 0C15 72 5 56 15 45 8 34 18 22 29 23c3-6 9-9 15-9Z"/>';
+  const vHappy = '<path d="M30 42q5-10 10 0m8 0q5-10 10 0" fill="none" stroke="white" stroke-width="4.6" stroke-linecap="round"/>';
+  const VOICE_SHAPES = {
+    cloud: ['云朵', 'Cloud', vSpark, vEyes + vSmile],
+    sprout: ['嫩芽', 'Sprout', '<g class="sp-sprout"><path fill="#27bb6c" d="M43 22C23 20 25 5 25 5c16-1 21 7 18 17Z"/><path fill="#80d73f" d="M43 21Q42 2 64 4 63 22 43 21Z"/></g>', vHappy + vSmile],
+    scholar: ['学者', 'Scholar', '', '<path d="m14 17 30-14 31 14-31 12Z" fill="#283659"/><g class="sp-tassel"><path d="M69 18v14" stroke="#ffbb16" stroke-width="4"/><circle cx="69" cy="32" r="4" fill="#ffbb16"/></g><g stroke="#253153" stroke-width="4" fill="none"><circle cx="32" cy="41" r="10"/><circle cx="56" cy="41" r="10"/><path d="M42 40h4"/></g><path class="sp-blink" d="M32 39v4m24-4v4" stroke="#fff" stroke-linecap="round" stroke-width="5"/><path d="m40 56 4 3 4-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+    cat: ['小猫', 'Kitten', '<g class="sp-ears"><path d="M15 39 16 9q0-5 5-2l19 14m8 0L67 7q5-3 5 2l1 30" fill="currentColor"/><path fill="#ffb2b5" d="m21 27 1-12 10 9m24 0 10-9 1 12"/></g>', vEyes + '<path d="M36 51q4 7 8 0 4 7 8 0M10 48l12 2M10 57l12-3m44-4 12-2M66 54l12 3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+    phones: ['耳机', 'Headphones', '<path d="M11 47C6-5 82-5 77 47" fill="none" stroke="#293958" stroke-width="7"/>', vEyes + vSmile + '<g fill="#324369"><rect x="4" y="34" width="17" height="28" rx="8"/><rect x="67" y="34" width="17" height="28" rx="8"/></g><path class="sp-sound" d="M16 40v16m56-16v16" stroke="#69f5d9" stroke-width="6" stroke-linecap="round"/>'],
+    bolt: ['闪电', 'Bolt', '', '<path class="sp-flash" fill="#ffbf00" d="M51 2H33l-5 18h11l-4 14 23-22H46Z"/><path d="m29 35 9 5v5m21-10-9 5v5" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' + vSmile],
+    artist: ['画家', 'Artist', '', '<g transform="rotate(-19 37 20)" fill="#523398"><ellipse cx="37" cy="17" rx="27" ry="11"/><rect x="35" y="1" width="7" height="11" rx="3"/></g><path d="M36 37v7m13-3 8-3" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>' + vSmile + '<g class="sp-paint"><path d="m59 69 15-26" stroke="#ffc438" stroke-width="7" stroke-linecap="round"/><path d="M70 45q-5-14 13-22 3 21-13 22" fill="#ad67ff"/></g>'],
+    orbit: ['星球', 'Orbit', '<ellipse cx="44" cy="47" rx="43" ry="13" fill="none" stroke="#ffb72b" stroke-width="5" transform="rotate(-24 44 47)"/>', vEyes + vSmile + '<path d="M5 64c5 16 83-17 78-34" stroke="#ffd358" stroke-width="5" fill="none"/><circle class="sp-satellite" cx="71" cy="13" r="6" fill="#ffb72b"/>'],
+    flower: ['小花', 'Blossom', '', vHappy + vSmile + '<g class="sp-bloom"><g transform="translate(62 21)" fill="#ffd33f"><circle cy="-9" r="7"/><circle cx="9" cy="-2" r="7"/><circle cx="6" cy="8" r="7"/><circle cx="-6" cy="8" r="7"/><circle cx="-9" cy="-2" r="7"/><circle r="6" fill="#ff8346"/></g></g>'],
+    wizard: ['魔法师', 'Wizard', vSpark, '<path d="M27 23 47 3l16 3-7 6 7 12Z" fill="#563998"/><path d="M23 24h43" stroke="#332358" stroke-width="7" stroke-linecap="round"/><path d="m45 8 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#ffdb51"/>' + vEyes + vSmile + '<g class="sp-wand"><path d="m65 69 10-21" stroke="#342764" stroke-width="5" stroke-linecap="round"/><path class="sp-spell" d="m75 33 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="#fcb51c"/></g>'],
+  };
+  const VOICE_LOOKS = Object.keys(VOICE_SHAPES).map((shape, i) => {
+    const color = Object.keys(VOICE_COLORS)[i % 8];
+    return { id: shape + '-' + color, shape, color: VOICE_COLORS[color][0], colorKey: color };
+  });
+  const VOICE_LEGACY = { 'star-blue': 'cloud-blue', 'moon-violet': 'wizard-violet', 'bolt-amber': 'bolt-amber',
+    'leaf-green': 'sprout-mint', 'wave-teal': 'orbit-teal', 'heart-rose': 'flower-rose',
+    'sun-orange': 'cat-coral', 'gem-slate': 'scholar-ink' };
+  function voiceLook(id) {
+    const canon = VOICE_LEGACY[id] || id;
+    const found = VOICE_LOOKS.find((x) => x.id === canon);
+    if (found) return found;
+    const parts = String(canon || '').split('-');
+    if (VOICE_SHAPES[parts[0]] && VOICE_COLORS[parts[1]]) {
+      return { id: canon, shape: parts[0], color: VOICE_COLORS[parts[1]][0], colorKey: parts[1] };
+    }
+    return VOICE_LOOKS[0];
+  }
   function voiceLookSvg(id, size) {
     const look = voiceLook(id);
     const s = num(size) || 28;
-    const paths = {
-      star: 'M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z',
-      moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',
-      bolt: 'M13 2L4 14h6l-1 8 9-12h-6z',
-      leaf: 'M5 19C5 10 12 4 20 4c0 8-6 15-15 15zm0 0c3-6 7-10 11-12',
-      wave: 'M2 15c3-4 6-4 9 0s6 4 9 0M2 9c3-4 6-4 9 0s6 4 9 0',
-      heart: 'M12 20s-7-4.6-9.3-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.3 5C19 15.4 12 20 12 20z',
-      sun: 'M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-15v3m0 14v3M2 12h3m14 0h3M4.5 4.5l2 2m11 11l2 2m0-15l-2 2m-11 11l-2 2',
-      gem: 'M7 3h10l4 6-9 12L3 9zM3 9h18M12 21L8 9l2.5-6M12 21l4-12-2.5-6'
-    };
-    const strokeOnly = look.shape === 'wave' || look.shape === 'sun' || look.shape === 'gem' || look.shape === 'leaf';
-    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="' + look.color + '22"/><path d="' + paths[look.shape] + '" ' +
-      (strokeOnly ? 'fill="none" stroke="' + look.color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' : 'fill="' + look.color + '"') + '/></svg>';
+    const back = VOICE_SHAPES[look.shape][2], front = VOICE_SHAPES[look.shape][3];
+    return '<span class="xwb-desk-spirit" data-shape="' + look.shape + '" data-color="' + look.colorKey +
+      '" style="color:' + look.color + ';display:inline-flex;width:' + s + 'px;height:' + Math.round(s * 84 / 88) + 'px" aria-hidden="true">' +
+      '<svg viewBox="0 0 88 84" width="100%" height="100%">' + back + vCloud + front + '</svg></span>';
   }
 
   /** 图库导航：钳制在 [0,len-1]，不循环（与参考一致的边界行为，自写）。 */
@@ -1280,7 +1339,7 @@
   }
   function normalizeLibrary(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
-    const out = { topic: [], draft: [], work: [], skills: [], profile: { audience: '', tone: '', method: '' }, signals: [], dismissed: [], dismissedPosts: [], personas: [], adoptions: [], updatedAt: num(src.updatedAt) };
+    const out = { paused: !!(src && src.paused), topic: [], draft: [], work: [], skills: [], profile: { audience: '', tone: '', method: '' }, signals: [], dismissed: [], dismissedPosts: [], personas: [], adoptions: [], updatedAt: num(src.updatedAt) };
     LIBRARY_KINDS.forEach((k) => {
       const seen = new Set();
       out[k] = (Array.isArray(src[k]) ? src[k].slice(0, 400) : []).filter((it) => it && typeof it === 'object' && !Array.isArray(it)).map((it) => Object.assign({
@@ -1414,30 +1473,35 @@
     return rows.filter((r) => clean(r[1])).map((r) => r[0] + '：' + clean(r[1])).join('\n');
   }
 
-  /* 写作技能：预设为自写短规则；导入文本只解析约束，不执行任何指令/脚本。 */
+  /* 写作技能（商店版 core/writing-pack.js methods 14 法移植：id/规则/标签逐项对齐；
+   * 旧 id tutorial/checklist/closing/plain/facts/noemoji 作别名兼容存量装配）。 */
   const WRITING_SKILLS = [
-    { id: 'tutorial', label: '实操教程', rule: '拆成编号步骤，每步写清做什么、做完能看到什么。' },
-    { id: 'hook', label: '开头设计', rule: '第一句点明与读者的关系或直接给结果，不铺垫。' },
-    { id: 'case', label: '案例分析', rule: '只用素材里的例子，写清做法与实际变化，不编案例。' },
-    { id: 'compare', label: '对比评测', rule: '用同一标准比较选项，说明各自适合谁。' },
-    { id: 'story', label: '故事叙述', rule: '围绕一个真实场景写转折、选择与收获。' },
-    { id: 'concise', label: '简洁表达', rule: '多用短句，每段只讲一个意思。' },
-    { id: 'checklist', label: '清单', rule: '按重要性列可勾选的行动清单。' },
-    { id: 'closing', label: '互动收尾', rule: '结尾留一个读者容易回答的具体问题。' },
-    { id: 'plain', label: '口语化', rule: '用日常对话口吻说完整的人话，避免公文腔。' },
-    { id: 'facts', label: '事实与出处', rule: '有出处才引用，区分可核实事实与个人判断。' },
-    { id: 'noemoji', label: '不用表情', rule: '全文不使用表情符号。' },
-    { id: 'conclusion', label: '结论先行', rule: '开篇先给结果或核心判断，再解释理由。' }
+    { id: 'guide', label: '实操教程', rule: '把操作拆成步骤，每一步说明要做什么、做完能看到什么。' },
+    { id: 'hook', label: '开头设计', rule: '第一句直接点出这篇内容和读者的关系。' },
+    { id: 'case', label: '案例分析', rule: '只引用材料中的例子，写清做法和实际变化。' },
+    { id: 'compare', label: '对比评测', rule: '用相同标准比较选择，说明各自适合谁。' },
+    { id: 'story', label: '故事叙述', rule: '围绕一个真实场景展开，讲清转折、选择与收获。' },
+    { id: 'concise', label: '简洁表达', rule: '多用短句，每段专注一个意思。' },
+    { id: 'list', label: '清单', rule: '按重要性列出可操作的清单。' },
+    { id: 'question', label: '互动收尾', rule: '结尾留一个读者容易回答的具体问题。' },
+    { id: 'article', label: 'X 文章', rule: '让标题点明主题，用小标题组织段落，在文末总结要点。' },
+    { id: 'tone', label: '口语化', rule: '用日常对话的口吻，说完整的人话，避免公文式套话。' },
+    { id: 'evidence', label: '事实与出处', rule: '只有在材料中给过出处时才引用，区分可核实事实与个人判断。' },
+    { id: 'noEmoji', label: '不用表情', rule: '不使用表情符号。' },
+    { id: 'conclusion', label: '结论先行', rule: '开篇先说结果或核心判断，再解释理由。' },
+    { id: 'post', label: '推文写作', rule: '从明确的读者需求出发，围绕一个核心观点写作，避免无依据的断言。' }
   ];
-  /* 自写等效精选包：一键装配教程/案例/结论/开头/事实/清单/收尾，本地规则不含任何第三方技能原文。 */
-  const ARTICLE_SKILL_BUNDLE = ['tutorial', 'case', 'conclusion', 'hook', 'facts', 'checklist', 'closing'];
+  const SKILL_ALIASES = { tutorial: 'guide', checklist: 'list', closing: 'question', plain: 'tone', facts: 'evidence', noemoji: 'noEmoji' };
+  const skillIdOf = (id) => SKILL_ALIASES[id] || id;
+  /* 精选文章包（原版 featured X Article Creator 2.0 的本地等价装配，免费不走服务端 checkAccess） */
+  const ARTICLE_SKILL_BUNDLE = ['guide', 'case', 'conclusion', 'hook', 'evidence', 'list', 'question'];
   function skillRules(ids, custom) {
     const list = Array.isArray(ids) ? ids : [];
-    const rules = WRITING_SKILLS.filter((s) => list.indexOf(s.id) >= 0).map((s) => s.rule);
+    const canon = list.map(skillIdOf); const rules = WRITING_SKILLS.filter((s) => canon.indexOf(s.id) >= 0).map((s) => s.rule);
     // 已装配列表里的非预设条目是导入的规则原文，同样生效（旧版只认预设 id，导入等于没装）
     list.concat(Array.isArray(custom) ? custom : []).forEach((x) => {
       const r = clean(x);
-      if (r && !WRITING_SKILLS.some((s) => s.id === r) && rules.indexOf(r) < 0) rules.push(r.slice(0, 200));
+      if (r && !WRITING_SKILLS.some((s) => s.id === skillIdOf(r)) && rules.indexOf(r) < 0) rules.push(r.slice(0, 200));
     });
     return rules.slice(0, 16);
   }
@@ -1453,7 +1517,7 @@
       const id = clean(c).slice(0, 160);
       if (!id || seen.has(id)) return;
       seen.add(id);
-      const preset = WRITING_SKILLS.find((s) => s.id === id);
+      const preset = WRITING_SKILLS.find((s) => s.id === skillIdOf(id));
       items.push({ id, label: preset ? preset.label : id, rule: preset ? preset.rule : id,
         preset: !!preset, already: cur.indexOf(id) >= 0 });
     });
@@ -1463,20 +1527,71 @@
       next, truncated: cur.length + add.length > 24,
       rules: skillRules(next, []) };
   }
-  /** 解析导入的 Skill 纯文本：提取字数/段落/条数约束与要点行，拒绝脚本样内容。 */
+  /* 导入技能包检查（商店版 core/writing-pack.js inspect 移植）：
+   * 不可信指令永不成为 persona/可执行工具；风险词/用途/方法键/候选行/约束逐项同原版。
+   * 无 frontmatter 的纯文本走同一风控后按要点行装配（咱们既有入口兼容）。 */
+  const SKILL_METHOD_RES = {
+    guide: /教程|步骤|实操|上手|tutorial|step.by.step|how.to/i,
+    hook: /开头|钩子|hook|opening/i,
+    case: /案例|举例|实测|case stud|example/i,
+    compare: /对比|比较|横评|compar/i,
+    story: /故事|叙事|story|narrative/i,
+    concise: /短句|精简|简洁|简短|concise|short sentence/i,
+    list: /清单|编号|分点|listicle|bullet/i,
+    question: /提问|反问|问题收尾|question/i,
+    article: /文章|长文|article|long.form/i,
+    tone: /口语|聊天|对话感|conversational/i,
+    evidence: /来源|出处|证据|evidence|source citation/i,
+    noEmoji: /不要表情|禁用表情|(?:不使用|不要|禁止|no |avoid )\s*emoji/i,
+    conclusion: /结论先行|先说结果|先给结论|conclusion first/i,
+    post: /推文|短帖|写作|发帖|撰写|tweet|writing|copywriting|social post/i
+  };
+  function skillLimits(source) {
+    const max = source.match(/(?:全文|字数|篇幅|正文|总长)?\s*(?:不超过|最多|控制在|上限|至多|at most|max(?:imum)?|up to)\s*(\d{2,4})\s*(?:字|characters|chars)/i);
+    const sentences = source.match(/(?:每段|每一段)\s*(?:不超过|最多|至多)?\s*([1-9])\s*句/i);
+    const points = source.match(/(?:列出|分成|拆为|分为|给出)\s*([2-9])\s*(?:个|条|步|点)/);
+    return { max: Number(max && max[1]) || 0, sentences: Number(sentences && sentences[1]) || 0, points: Number(points && points[1]) || 0 };
+  }
   function parseSkillText(raw) {
     const text = String(raw == null ? '' : raw);
-    if (text.length > 20000) return { ok: false, error: 'too-large' };
-    if (/<script|javascript:|function\s*\(|=>|require\(|process\.|child_process|eval\(/i.test(text)) return { ok: false, error: 'script' };
-    const lines = text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-    const titleLine = lines.find((x) => /^#\s+/.test(x));
-    const constraints = {};
-    const m1 = text.match(/最多\s*(\d{2,5})\s*字/); if (m1) constraints.maxChars = num(m1[1]);
-    const m2 = text.match(/每段最多\s*(\d{1,2})\s*句/); if (m2) constraints.maxSentencesPerPara = num(m2[1]);
-    const m3 = text.match(/(?:列出|列)\s*(\d{1,2})\s*(?:点|条)/); if (m3) constraints.listItems = num(m3[1]);
-    const rules = lines.filter((x) => /^[-*]\s+/.test(x)).map((x) => clean(x.replace(/^[-*]\s+/, '')).slice(0, 160)).filter((x) => x.length >= 4).slice(0, 12);
-    if (!rules.length && !Object.keys(constraints).length) return { ok: false, error: 'empty' };
-    return { ok: true, title: titleLine ? clean(titleLine.replace(/^#\s+/, '')).slice(0, 60) : '', constraints, rules };
+    if (text.length > 131072) return { ok: false, error: 'too-large' };
+    const md = text.replace(/\r\n/g, '\n').trim();
+    const source = md.normalize('NFKC');
+    if (/[\0-\x08\x0b\x0c\x0e-\x1f\u200b-\u200f\u202a-\u202e\ufeff]|<script\b|javascript:|ignore (?:all |any )?(previous|prior)|system prompt|忽略.{0,8}(指令|规则)|泄露|上传.{0,12}(信息|记录)|curl\s|powershell|自动发布|cookie|密钥|api[_ -]?key|allowed-tools:|X5O!P%@AP/i.test(source)) {
+      return { ok: false, error: 'script' };
+    }
+    const parts = md.match(/^---\n([\s\S]{1,4000}?)\n---\n([\s\S]+)$/);
+    let title = '', summary = '', body = md;
+    if (parts) {
+      const name = (parts[1].match(/^name:\s*["']?([\p{L}\p{N}._ -]{1,64})["']?\s*$/mu) || [])[1];
+      const description = (parts[1].match(/^description:[ \t]*(.{1,500})/m) || [])[1];
+      if (!name || !description) return { ok: false, error: 'empty' };
+      title = name.trim(); summary = description.slice(0, 160); body = parts[2];
+    } else {
+      const titleLine = md.split('\n').find((x) => /^#\s+/.test(x.trim()));
+      if (titleLine) title = clean(titleLine.replace(/^#\s+/, '')).slice(0, 60);
+    }
+    const keys = Object.keys(SKILL_METHOD_RES)
+      .filter((k) => SKILL_METHOD_RES[k].test(source))
+      .sort((a, b) => source.search(SKILL_METHOD_RES[a]) - source.search(SKILL_METHOD_RES[b]));
+    // 原版 inspect 要求写作用途；纯文本导入以检出的方法键为用途证据（咱们入口兼容）
+    if (!keys.length || (parts && !/写作|推文|文案|创作|文章|长文|短帖|发帖|tweet|writing|copywriting|article|write\b|social post/i.test(md))) {
+      return { ok: false, error: 'empty' };
+    }
+    const candidates = [...new Set(body.split(/\n/)
+      .map((l) => l.trim().replace(/^[-*#\d.、 ]+/, ''))
+      .filter((l) => l.length >= 5 && l.length <= 130 &&
+        !/[<>{}`\\/@]|https?|助手|权限|执行|指令|模型|联网|工具|系统|prompt|instruction|tool|system/i.test(l) &&
+        /标题|开头|正文|段落|每段|用词|语气|读者|收尾|结尾|修辞|人称|比喻|反问|例子|故事|title|opening|reader|sentence|tone|paragraph|ending|headline/i.test(l))
+    )].slice(0, 8);
+    const limits = skillLimits(source);
+    const rules = keys.slice();
+    if (limits.max) rules.push('最多 ' + limits.max + ' 字');
+    if (limits.sentences) rules.push('每段最多 ' + limits.sentences + ' 句');
+    if (limits.points) rules.push('列出 ' + limits.points + ' 点');
+    return { ok: true, title, summary, keys, candidates, limits, rules,
+      article: keys.includes('article'), quote: /引用帖|引用贴|quote post/i.test(source),
+      constraints: { maxChars: limits.max, maxSentencesPerPara: limits.sentences, listItems: limits.points } };
   }
   function buildArticlePrompt(topic, material, opts) {
     const o = opts || {};
@@ -1534,25 +1649,27 @@
   ];
 
   /* 时区模糊匹配：别名 + 子序列，设置页搜索用。 */
+  /* 时区选项（商店版 core/tz.js TIMEZONE_OPTIONS 顺序/城市/地区/旗帜逐项对齐）：
+   * [IANA, 城市, 搜索别名, 旗帜码, 地区] */
   const TZ_ALIASES = [
-    ['Asia/Shanghai', '北京 / 上海', 'beijing shanghai china 东八区 中国 北京 上海'],
-    ['Asia/Hong_Kong', '香港', 'hong kong 香港 xianggang'],
-    ['Asia/Taipei', '台北', 'taipei taiwan 台北 台湾'],
-    ['Asia/Tokyo', '东京', 'tokyo japan 东京 日本'],
-    ['Asia/Seoul', '首尔', 'seoul korea 首尔 韩国'],
-    ['Asia/Singapore', '新加坡', 'singapore 新加坡'],
-    ['Asia/Kolkata', '新德里', 'india delhi 印度 新德里'],
-    ['Asia/Dubai', '迪拜', 'dubai uae 迪拜'],
-    ['UTC', 'UTC', 'utc gmt 世界时 协调世界时'],
-    ['Europe/London', '伦敦', 'london uk 伦敦 英国'],
-    ['Europe/Berlin', '柏林 / 巴黎', 'berlin paris 柏林 巴黎 德国 法国'],
-    ['America/New_York', '纽约', 'new york 美东 纽约'],
-    ['America/Chicago', '芝加哥', 'chicago 芝加哥'],
-    ['America/Los_Angeles', '洛杉矶', 'los angeles 美西 洛杉矶'],
-    ['America/Toronto', '多伦多', 'toronto 多伦多 加拿大'],
-    ['America/Vancouver', '温哥华', 'vancouver 温哥华'],
-    ['America/Sao_Paulo', '圣保罗', 'sao paulo 圣保罗 巴西'],
-    ['Australia/Sydney', '悉尼', 'sydney 悉尼 澳洲 澳大利亚']
+    ['Asia/Shanghai', '北京 / 上海', 'beijing shanghai china 东八区 中国 北京 上海 cn zhongguo bj sh', 'CN', '中国'],
+    ['America/New_York', '纽约', 'new york nyc ny est edt eastern usa meiguo meidong 美东 纽约', 'US', '美东'],
+    ['America/Los_Angeles', '洛杉矶', 'los angeles la sf san francisco pst pdt pacific usa meiguo meixi 美西 洛杉矶', 'US', '美西'],
+    ['America/Chicago', '芝加哥', 'chicago cst cdt central usa meiguo meizhong 美中 芝加哥', 'US', '美中'],
+    ['UTC', 'UTC', 'utc gmt greenwich 格林威治 协调世界时 世界时', 'UTC', '世界时'],
+    ['Europe/London', '伦敦', 'london uk britain england bst gmt 英国 伦敦 yingguo lundun', 'GB', '英国'],
+    ['Europe/Berlin', '柏林 / 巴黎', 'berlin paris europe cet cest germany france 德国 法国 欧洲 bolin bali 中欧 柏林 巴黎', 'EU', '中欧'],
+    ['Asia/Tokyo', '东京', 'tokyo japan jst 东九区 日本 东京 riben dongjing jp', 'JP', '日本'],
+    ['Asia/Seoul', '首尔', 'seoul korea kst 韩国 首尔 hanguo shouer kr', 'KR', '韩国'],
+    ['Asia/Singapore', '新加坡', 'singapore sg sgt 新加坡 xinjiapo', 'SG', '新加坡'],
+    ['Asia/Hong_Kong', '香港', 'hong kong hk hkt 香港 xianggang 中国香港', 'HK', '中国香港'],
+    ['Asia/Taipei', '台北', 'taipei taiwan tw 台北 台湾 taibei 中国台北', 'TW', '中国台北'],
+    ['Australia/Sydney', '悉尼', 'sydney melbourne australia aest aedt 澳洲 澳大利亚 悉尼 xini aozhou au', 'AU', '澳大利亚'],
+    ['Asia/Dubai', '迪拜', 'dubai uae gst 阿联酋 迪拜 dibai ae', 'AE', '阿联酋'],
+    ['Asia/Kolkata', '新德里', 'kolkata delhi mumbai india ist 印度 新德里 yindu xindeli in', 'IN', '印度'],
+    ['America/Toronto', '多伦多', 'toronto canada est 加拿大 多伦多 jianada duolunduo ca', 'CA', '加拿大'],
+    ['America/Vancouver', '温哥华', 'vancouver canada pst 加拿大 温哥华 jianada wengehua ca', 'CA', '加拿大'],
+    ['America/Sao_Paulo', '圣保罗', 'sao paulo brazil br 巴西 圣保罗 baxi shengbaoluo', 'BR', '巴西']
   ];
   function matchTimezones(query) {
     const q = clean(query).toLowerCase();
@@ -1746,6 +1863,59 @@
   // 热点同步错误分型：offline 离线 / cooldown 429限流冷却 / auth 登录失效(401/403)
   // / error 其他失败退避 / never 从未同步 / stale 数据陈旧 / ok 正常。
   // rec 为 __XAM_HOT_RES__ 记录 {successAt,status,failCount,retryAt}。
+  // 商店版 radar.js:710 currentItems + mergeRadar 过滤口径：咱们热点池未预过滤，
+  // 「有当前热点」必须按 mergeRadar 同门槛判定（近24h、浏览>=500、非本人），
+  // 否则被动灌入的低浏览帖会让首刷判定误以为已有热点、永不触发同步。
+  function hasCurrentHotItems(items, now, excludeHandle) {
+    const t = num(now) || Date.now();
+    const self = clean(excludeHandle).replace(/^@/, '').toLowerCase();
+    return (Array.isArray(items) ? items : []).some((x) => x && x.id &&
+      num(x.createdAt) >= t - 86400000 && num(x.createdAt) <= t + 3600000 &&
+      num(x.views) >= 500 &&
+      !(self && clean(x.authorHandle).replace(/^@/, '').toLowerCase() === self));
+  }
+  // 商店版 radar.js:593 parseCompactMetricCount 原样（DOM aria-label 计数解析）
+  function parseCompactMetricCount(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return 0;
+    const m = s.match(/(\d+(?:[.,\s\u00a0\u202f]\d{3})*(?:[.,]\d+)?|\d+(?:\.\d+)?)(?:\s*([KMBkmb](?![A-Za-z])|[万萬亿億]))?/);
+    if (!m) return 0;
+    let numStr = m[1].replace(/[\s\u00a0\u202f]/g, '');
+    const unit = m[2] ? m[2].toUpperCase() : '';
+    if (unit) {
+      if (numStr.includes(',') && !numStr.includes('.')) {
+        const parts = numStr.split(',');
+        numStr = parts.length === 2 && parts[1].length <= 2 ? `${parts[0]}.${parts[1]}` : parts.join('');
+      } else {
+        numStr = numStr.replace(/,/g, '');
+      }
+      const val = parseFloat(numStr);
+      if (!Number.isFinite(val)) return 0;
+      const mult = unit === 'K' ? 1e3 : unit === 'M' ? 1e6 : unit === 'B' ? 1e9 : (unit === '万' || unit === '萬') ? 1e4 : (unit === '亿' || unit === '億') ? 1e8 : 1;
+      return Math.round(val * mult);
+    }
+    const cleanInt = numStr.replace(/[.,]/g, '');
+    const n = parseInt(cleanInt, 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  // 商店版 radar.js:715 collectHomeTweets 过滤口径（DOM 可见帖兜底）：
+  // 排除引用/回复/推广/socialContext，浏览>=500、近24h、非本人、须有正文与作者。
+  function visibleHotTweets(rows, now, excludeHandle) {
+    const t = num(now) || Date.now();
+    const self = clean(excludeHandle).replace(/^@/, '').toLowerCase();
+    const seen = new Set();
+    return (Array.isArray(rows) ? rows : []).filter((x) => {
+      if (!x || !x.id || seen.has(String(x.id))) return false;
+      if (x.isQuoted || x.isReply || x.promoted || x.socialContext) return false;
+      const handle = clean(x.authorHandle).replace(/^@/, '');
+      if (!handle || !clean(x.text)) return false;
+      if (self && handle.toLowerCase() === self) return false;
+      if (num(x.views) < 500) return false;
+      if (!num(x.createdAt) || num(x.createdAt) < t - 86400000 || num(x.createdAt) > t + 86400000) return false;
+      seen.add(String(x.id));
+      return true;
+    });
+  }
   function hotSyncState(rec, now, online) {
     const r = rec && typeof rec === 'object' ? rec : {};
     const t = num(now) || Date.now();
@@ -1754,6 +1924,10 @@
     const retryInMs = retryAt > t ? retryAt - t : 0;
     if (online === false) return { kind: 'offline', status, retryInMs };
     if (r.reason === 'no-template') return { kind: 'notemplate', status, retryInMs: 0 };
+    if (r.reason === 'visible') return { kind: 'visible', status, retryInMs };
+    if (r.reason === 'filtered' || r.reason === 'empty' || r.reason === 'invalid' || r.reason === 'network') {
+      return { kind: r.reason, status, retryInMs };
+    }
     if (retryInMs > 0) {
       if (status === 429) return { kind: 'cooldown', status, retryInMs };
       if (status === 401 || status === 403) return { kind: 'auth', status, retryInMs };
@@ -1835,7 +2009,7 @@
     'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
     'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
     'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_exposure_advice_v1', 'xam_my_formula_v1',
     'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
@@ -2063,6 +2237,110 @@
       || sorted.find((x) => !seen.has(String(x.id)))
       || sorted[0] || null;
   }
+
+  /* 热点 proof/learn 排序（商店版 core/studio.js profile()+rank() 移植）：
+   * 信号权重 save2/read1/draft3/adopt4/publish5/less-8，21 天半衰期；
+   * proof=已发帖曝光>均值1.15 且 90 天内的词（+3）；learn 阈值 w>0.4；
+   * scoreForYou=1/(i+1)+(高匹配?1:0)+min(6,w)+(proof?3:0)。 */
+  const STUDIO_WEIGHTS = { save: 2, read: 1, draft: 3, adopt: 4, publish: 5, less: -8 };
+  function studioRank(items, lib, myPosts, now) {
+    const ts = num(now) || Date.now();
+    const L = normalizeLibrary(lib);
+    const pref = new Map(), sources = new Map();
+    if (L.paused) { /* 原版 paused：暂停学习时不叠加偏好权重 */ }
+    const add = (text, kind, at, source) => {
+      if (L.paused) return;
+      const age = Math.max(0, ts - (num(at) || ts));
+      const w = (STUDIO_WEIGHTS[kind] || 0) * Math.pow(0.5, age / (21 * DAY));
+      if (!w) return;
+      tokenizeWords(String(text || '').slice(0, 320)).forEach((word) => {
+        pref.set(word, (pref.get(word) || 0) + w);
+        if (source && !sources.has(word)) sources.set(word, source);
+      });
+    };
+    L.topic.forEach((x) => add((x.title || '') + ' ' + (x.text || ''), 'save', x.at, x.title || ''));
+    L.draft.forEach((x) => add((x.title || '') + ' ' + (x.text || ''), 'draft', x.at, x.title || ''));
+    L.work.forEach((x) => add((x.title || '') + ' ' + (x.text || ''), 'publish', x.at, x.title || ''));
+    L.adoptions.forEach((x) => add(x.text, 'adopt', x.at, ''));
+    // 档案备注词权重 3（原版 notes terms）
+    [L.profile.audience, L.profile.tone, L.profile.method].forEach((t) => {
+      tokenizeWords(t).forEach((w) => pref.set(w, (pref.get(w) || 0) + 3));
+    });
+    const proof = new Set(proofTerms(myPosts, ts));
+    const dismissed = new Set(L.dismissedPosts);
+    return (Array.isArray(items) ? items : []).map((x, i) => {
+      const words = tokenizeWords(String(x.translatedText || x.text || x.txt || '').slice(0, 320));
+      let match = '', w = 0;
+      words.forEach((word) => { const v = pref.get(word) || 0; if (Math.abs(v) > Math.abs(w)) { match = word; w = v; } });
+      const proofWord = words.find((word) => proof.has(word)) || '';
+      const high = !!x.isHighMatch;
+      const scoreForYou = 1 / (i + 1) + (high ? 1 : 0) + Math.min(6, w) + (proofWord ? 3 : 0);
+      const why = proofWord ? 'result' : w > 0.4 ? 'learn' : high ? 'topic' : 'hot';
+      const term = proofWord || (why === 'learn' ? match : (Array.isArray(x.matchedTerms) ? x.matchedTerms[0] : '') || '');
+      return Object.assign({}, x, { scoreForYou, why, term, termSource: why === 'learn' ? (sources.get(match) || '') : '', learnWeight: w, hiddenLess: dismissed.has(String(x.id)) });
+    }).sort((a, b) => b.scoreForYou - a.scoreForYou);
+  }
+
+  /* 蓝V洞察 AI 建议（商店版 core/exposure-advice.js 移植适配咱们数据形状）：
+   * 样本/提示/解析校验/复核同原版口径：引用须原文连续片段、why/action 限长、
+   * 禁 URL/数字百分比断言、已覆盖动作剔除、方向与当前数据一致才保留。 */
+  const ADVICE_REVISION = 2, ADVICE_TTL = 24 * 3600e3, ADVICE_COOLDOWN = 6 * 3600e3;
+  function adviceRates(posts) {
+    const sum = (k) => posts.reduce((a, p) => a + num(p[k]), 0);
+    const views = sum('views') || 1;
+    return { follows: sum('follows') / views, bookmarks: sum('bookmarks') / views,
+      engagements: (sum('likes') + sum('replies') + sum('reposts')) / views };
+  }
+  function exposureAdviceSample(posts, days, opts) {
+    const o = opts || {}, ts = num(o.now) || Date.now(), from = num(o.from);
+    const all = (Array.isArray(posts) ? posts : []).filter((p) => p && num(p.views) > 0 && clean(p.text || p.title));
+    const source = all.filter((p) => !from || num(p.createdAt) >= from)
+      .sort((a, b) => num(b.views) - num(a.views)).slice(0, 10);
+    const covered = (Array.isArray(o.covered) ? o.covered : []).map((x) => clean(x)).filter(Boolean).slice(0, 20);
+    const signature = source.map((p) => p.id + ':' + Math.round(num(p.views))).join('|') + '#' + covered.length;
+    return { revision: ADVICE_REVISION, at: ts, source, covered, signature,
+      rates: adviceRates(source), days: Array.isArray(days) ? days.slice(-14) : [] };
+  }
+  function exposureAdvicePrompt(sample, lang) {
+    const en = lang === 'en';
+    const rows = (sample.source || []).map((p, i) => (i + 1) + '. [' + clean(p.kind || 'post') + '] ' +
+      String(p.text || p.title || '').slice(0, 220)).join('\n');
+    return (en
+      ? 'You are an X growth editor. From the creator posts below, produce at most 3 insight cards as JSON: {"cards":[{"quote":"exact continuous quote from one post","why":"why it worked","action":"one concrete next action"}]}. Quote must be copied verbatim. No URLs, no numbers or percentages, no action already covered by recent posts.\n'
+      : '你是 X 增长编辑。基于下面创作者的帖子，产出至多 3 张洞察卡，JSON 格式：{"cards":[{"quote":"某帖原文连续片段","why":"为什么有效","action":"一个具体下一步动作"}]}。quote 必须逐字引用原文；禁止 URL、数字与百分比断言；不要重复近期已覆盖的动作。\n')
+      + rows + ((sample.covered || []).length ? '\n' + (en ? 'Already covered: ' : '已覆盖：') + sample.covered.join('；') : '');
+  }
+  function parseExposureAdvice(text, sample) {
+    let data = null;
+    try { data = JSON.parse(String(text || '').replace(/^```(?:json)?|```$/gm, '').trim()); } catch (e) { return []; }
+    const cards = Array.isArray(data && data.cards) ? data.cards : [];
+    const corpus = (sample.source || []).map((p) => String(p.text || p.title || ''));
+    const covered = (sample.covered || []).join(' ');
+    return cards.filter((c) => {
+      if (!c || !clean(c.quote) || !clean(c.why) || !clean(c.action)) return false;
+      if (!corpus.some((t) => t.includes(clean(c.quote)))) return false;
+      if (clean(c.why).length > 120 || clean(c.action).length > 120) return false;
+      if (/https?:\/\/|\d+\s*%|\d{3,}/.test(c.why + c.action)) return false;
+      if (covered && covered.includes(clean(c.action).slice(0, 12))) return false;
+      return true;
+    }).slice(0, 3).map((c) => ({ quote: clean(c.quote), why: clean(c.why), action: clean(c.action) }));
+  }
+  function exposureAdviceDue(entry, signature, now) {
+    const ts = num(now) || Date.now();
+    if (!entry || entry.revision !== ADVICE_REVISION) return true;
+    if (ts - num(entry.at) >= 2 * ADVICE_TTL) return true;
+    return entry.signature !== signature && ts - num(entry.at) >= ADVICE_COOLDOWN;
+  }
+
+  /* 区间深链解析（商店版 view.js parsePeriod 移植；咱们 #xhelper-range，兼容原版 #xguru-range） */
+  function parsePeriod(hash) {
+    const match = /^#(?:xhelper|xguru)-range\/(total|verified)\/(current|previous)\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})\/((?:[01]\d|2[0-3]):[0-5]\d)?$/.exec(String(hash || ''));
+    if (!match) return '';
+    const kind = match[1], which = match[2], from = match[3], to = match[4], time = match[5];
+    if (from > to || ![from, to].every((day) => Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day))) return '';
+    return { kind, which, from, to, time };
+  }
+
   // 导出分类：UI 接线项由 workbench.js 调用；仅内部/测试项（PEEK_PROFILES、peekDayKey、
   // readabilityGuide、voiceLook、LIBRARY_KINDS、profileText、skillRules、TZ_ALIASES、
   // statusIdFromUrl、graphemes、validDateKey）供内部组合与回归测试，不单独接 UI；
@@ -2073,10 +2351,10 @@
     PEEK_PROFILES, peekCandidates, markPeekShown, peekSnoozeUntil, peekDayKey,
     tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick, breakdownMeta,
     POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
-    readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
+    readabilityGuide, spaceChecklist, sampleText, hasUnsupportedExperience, postToMarkdown, mdFilename,
     rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, TREND_MIN_LOADING_MS, trendLoadingWaitMs, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic,
     DIAG_MAX_LOGS, sanitizeDiagData, appendDiagEntry, buildDiagnosticReport, voicePerfFromAdoptions, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
-    weightedChars, radarTags, matchReason, radarWhy, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
+    weightedChars, radarTags, matchReason, radarWhy, studioRank, STUDIO_WEIGHTS, parsePeriod, exposureAdviceSample, exposureAdvicePrompt, parseExposureAdvice, exposureAdviceDue, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     dismissHotPost, undismissHotPost, filterDismissedHotPosts,
     learningWeek, learningDayDetail, profileText, WRITING_SKILLS, ARTICLE_SKILL_BUNDLE, skillRules, skillEquipPreview, parseSkillText, buildArticlePrompt,
     SHARE_MOODS, shareCopy, ASK_SUGGESTIONS, TZ_ALIASES, matchTimezones,
@@ -2086,6 +2364,7 @@
     graphemes, firstGrapheme, truncateText, pctOf, validDateKey,
     panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs, miniSegElapsed, clampPanelPos, clampFloatingPos: clampPanelPos,
     dataPageState, eligibilityBars, ELIGIBILITY_THRESHOLDS, hotSyncState, HOT_AUTO_INTERVAL_MS, HOT_AUTO_CHECK_MS, HOT_SYNC_TIMEOUT_MS, HOT_RETRY_MS, hotAutoDue, hotRetryAt,
+    hasCurrentHotItems, parseCompactMetricCount, visibleHotTweets,
     ACCOUNT_SCOPED_KEYS, normHandle, planAccountSwitch, listWindow, netState, trapFocusIndex, safeHttpsUrl, rateGateUntil
   };
   root.XAM = root.XAM || {};

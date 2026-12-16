@@ -10,7 +10,7 @@ const zip = C.parseSkillZipEntries([
 { name: 'pack/run.js', text: 'eval(1)'}
 ]);
 assert.strictEqual(zip.ok, true);
-assert.deepStrictEqual(zip.rules, ['先给结论', '每段一件事']);
+assert.deepStrictEqual(zip.rules, ['conclusion', '最多 280 字']); // C批取代：原版 inspect 方法键+约束
 assert.strictEqual(zip.ignoredScripts, 1);
 assert.strictEqual(C.parseSkillZipEntries([{ name: 'a.png', text: ''}]).ok, false);
 

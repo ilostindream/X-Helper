@@ -8,7 +8,7 @@ assert.ok(svg.includes('xmlns="http://www.w3.org/2000/svg"'),'ai-wizard.svg 缺 
 // 审查弹窗四处精灵（扫描舞台/探头/标题/召唤空态）走内联施法 SVG，不再直接 img 外部文件
 assert.ok(js.includes('function spriteHtml()'));
 assert.ok(js.includes('core.MASCOT_CLOUD_SVG'));
-assert.strictEqual((js.match(/spriteHtml\(\)/g)||[]).length,8); // 定义外 6 处调用（含蛇形领飞演员/扫描头图） + 函数名出现
+assert.strictEqual((js.match(/spriteHtml\(\)/g)||[]).length,9); // 定义外 7 处调用（含耳机姿态回退/扫描头图） + 函数名出现
 assert.ok(!js.includes('xam-rv-scan-magic"><img'));
 assert.ok(css.includes('.xam-rv-scan-magic svg'));
 assert.ok(css.includes('.xam-rv-peek-sprite svg'));

@@ -113,6 +113,10 @@
             m.daily = {}; m.recent = {}; m.recentHourly = {}; m.backfillHourly = []; m.todayTrace = {};
           }
           if (meta && meta.handle) m.handle = meta.handle;
+          // 粉丝总数随概览落 meta（商店版 store.js:135 acct.followers 同位）；
+          // 无效值不覆盖、切号清旧值，工作台 buildEarnings 直接读 meta.followers
+          if (meta && Number(meta.followers) > 0) m.followers = Number(meta.followers);
+          else if (meta && meta.handle && prev.handle && String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase()) delete m.followers;
           // Verified 是“已经确认过”的权威状态：刷新页面时 X 自己重新发的 overview
           // 经常在筛选按钮渲染前到达，verifiedFilterOn() 只能给出 null/false。
           // 这种未确认状态绝不能把已确认的 true 洗掉，否则工作台预估柱和已赚图例
@@ -251,7 +255,7 @@
       // v1.9.202：本人粉丝/昵称/头像落持久快照（解析自官方概览响应，权威且与当日统计解耦）
       saveProfile({ handle: o.handle, followers: o.followers, name: o.displayName, avatar: o.avatar });
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
-      store(patch, { error: null, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
+      store(patch, { error: null, followers: Number(o.followers) > 0 ? Number(o.followers) : undefined, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
         backfillHourly: o.backfillHourly || [],
         verifiedRatio: s.verifiedRatio, source: 'overview', handle: o.handle || null,
         // null = 页面状态未识别；false = 明确未勾选 Verified。两者都不能当认证曝光。

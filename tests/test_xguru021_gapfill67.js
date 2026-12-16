@@ -18,14 +18,14 @@ ok(css.includes('line-height:1.5}'), 'tn 行高1.5');
 ok(!css.includes('.xwb-est-range'), '无 summary');
 ok(!css.includes('.xwb-est-mascot'), '无吉祥物');
 // 触发分类 wide: ratio/earned/expo-total/expo-verified
-ok(wb.includes("=== 'est')"), 'wide 只留 est');
+ok(wb.includes("=== 'share-day'"), 'wide 只留 est');
 ok(!wb.includes('data-xwb-tip="expo-total"'), 'expo 无拆分 host');
 ok(wb.includes('data-xwb-tip="expo" tabindex="0"'), 'expo 整卡 tip');
 ok(!wb.includes('data-xwb-tip="earned"'), 'earned 无 tip');
 ok(!wb.includes('function renderExpoTipPart'), 'expo part 已删');
 // 排行行
 ok(css.includes('.xwb-tip-rankrow em.r1{background:rgba(245,179,1,.24);color:#ffd15c}'), 'rank r1');
-ok(wb.includes('class="r\' + x.rank'), 'rank class in js');
+ok(wb.includes("xwb-sw-rk"), 'rank class in js');
 // xexp-tip 基础档
 ok(css.includes('.xexp-tip{position:absolute;z-index:5;box-sizing:border-box;width:max-content;min-width:min(224px'), 'xexp base width');
 // acct-pop

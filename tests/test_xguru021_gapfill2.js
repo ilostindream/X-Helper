@@ -46,7 +46,7 @@ assert.ok(C.profileText({ audience: '新手', tone: '口语', method: '' }, 'zh'
 assert.ok(C.profileText({ audience: 'beginners' }, 'en').includes('Audience'));
 
 // 写作技能：预设 12、导入解析约束、拒绝脚本
-assert.strictEqual(C.WRITING_SKILLS.length, 12);
+assert.strictEqual(C.WRITING_SKILLS.length, 14); // C批取代：原版 writing-pack 14 法（旧自写 12）
 const parsed = C.parseSkillText('# 我的技能\n- 先给结论再展开\n- 每段只讲一件事\n最多 280 字，每段最多 2 句，列出 3 点');
 assert.strictEqual(parsed.ok, true);
 assert.deepStrictEqual(parsed.constraints, { maxChars: 280, maxSentencesPerPara: 2, listItems: 3 });

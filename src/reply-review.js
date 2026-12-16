@@ -33,7 +33,11 @@
   let summoning = false;
   let currentItems = [];
   let reviewSending = false;
-  const justSentIds = new Set(); // 回复飞行动画：仅刚发送成功的卡片播一次，不 gate 发送
+  // 批量回复飞行动画（商店版 reply-flight.js）：领飞 reveal + 发送跟随 mount，
+  // 动画不 gate 发送；flightState 为活对象，原版 depart 定时器读最新状态判 done。
+  let rgFlight = null;
+  let stopRgReveal = null;
+  const flightState = { modalOpen: false, stopRequested: false, loading: false, sending: false, finished: false, pendingCount: 0, noticeKind: '' };
   let reviewStopRequested = false;
   let reviewFinished = false;
   let reviewNotice = '';
@@ -65,7 +69,7 @@
     if (a && a !== document.body && !(root && root.contains(a))) modalReturnFocus = a;
   }
   function closeModal(host) {
-    modalClosed = true; unlockScroll(); stopScanCanvas(); stopRevealFlyer();
+    modalClosed = true; unlockScroll(); stopScanCanvas(); stopRgReveal && stopRgReveal(); if (rgFlight) rgFlight.stop();
     if (host) host.innerHTML = ''; // 关闭即时隐藏，对齐原版（无退场动画）
     muteMenuOpen = false;
     const back = modalReturnFocus; modalReturnFocus = null;
@@ -703,59 +707,40 @@
     window.addEventListener('resize', onResize);
     scanCanvasStop = () => { dead = true; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize); };
   }
-  // 卡片蛇形领飞：精灵沿行反向飞过，卡片延迟=到达-80ms（自写）
-  let revealCleanup = null;
-  function stopRevealFlyer() { if (revealCleanup) { try { revealCleanup(); } catch (e) {} revealCleanup = null; } }
-  function startCardReveal(host) {
-    stopRevealFlyer();
-    const modal = host.querySelector ? host.querySelector('.rg-modal.is-entering') : null;
-    if (!modal) return;
-    const cards = Array.from(modal.querySelectorAll('.rg-card'));
-    const list = modal.querySelector('.rg-list');
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!cards.length || reduced || (list && list.scrollTop > 0) || !modal.animate) { modal.classList.add('is-reveal'); return; }
-    requestAnimationFrame(() => {
-      if (!modal.isConnected) return;
-      // 按 offsetTop 分行，奇数行反向（蛇形）
-      const rows = [];
-      cards.forEach((c) => { const top = c.offsetTop; let row = rows.find((r) => Math.abs(r.top - top) < 8); if (!row) { row = { top, cards: [] }; rows.push(row); } row.cards.push(c); });
-      rows.sort((a, b) => a.top - b.top);
-      const order = [];
-      rows.forEach((row, ri) => { const cs = row.cards.slice().sort((a, b) => a.offsetLeft - b.offsetLeft); if (ri % 2) cs.reverse(); cs.forEach((c) => order.push({ c, dir: ri % 2 ? -1 : 1, row: ri })); });
-      let at = 240, prev = null; const pts = [];
-      order.forEach((o, i) => {
-        if (i > 0) at += o.row !== prev.row ? 270 + Math.abs(o.c.offsetLeft - prev.c.offsetLeft) * 0.34 : 155;
-        o.at = at; prev = o;
-      });
-      const cap = 1800;
-      if (at > cap) order.forEach((o) => { o.at = 240 + (o.at - 240) * (cap - 240) / Math.max(1, at - 240); });
-      order.forEach((o) => { o.c.style.setProperty('--rg-delay', Math.max(0, Math.round(o.at - 80)) + 'ms'); o.c.style.setProperty('--rg-dir', String(o.dir)); });
-      modal.classList.add('is-reveal');
-      const head = modal.querySelector('.rg-head-mascot');
-      const hr = head ? head.getBoundingClientRect() : modal.getBoundingClientRect();
-      pts.push({ x: hr.left + hr.width / 2 - 33, y: hr.top + hr.height / 2 - 30, at: 0, scale: 0.46 });
-      order.forEach((o) => { const r = o.c.getBoundingClientRect(); pts.push({ x: r.left + r.width / 2 - 33, y: r.top + Math.min(76, r.height * 0.3) - 30, at: o.at, dir: o.dir }); });
-      const endAt = (order.length ? order[order.length - 1].at : 240) + 210;
-      const lastPt = pts[pts.length - 1];
-      pts.push({ x: lastPt.x + 60, y: lastPt.y - 70, at: endAt, scale: 0.2, fade: true });
-      const flyer = document.createElement('div'); flyer.className = 'rg-flyer'; flyer.innerHTML = spriteHtml();
-      document.body.appendChild(flyer);
-      const dust = [];
-      for (let i = 0; i < 7; i++) { const d = document.createElement('span'); d.className = 'rg-stardust'; d.textContent = '✦'; d.style.fontSize = (14 - i * 1.45) + 'px'; document.body.appendChild(d); dust.push(d); }
-      const frames = pts.map((pt, i) => {
-        const arc = i > 0 && i < pts.length - 1 ? 1 : 0;
-        return { transform: 'translate(' + pt.x + 'px,' + (pt.y - arc * 19) + 'px) rotate(' + ((pt.dir || 1) * (5 + 7 * arc)) + 'deg) scale(' + (pt.scale || 1 + 0.06 * arc) + ')', opacity: pt.fade ? 0 : 1, offset: Math.min(1, pt.at / endAt) };
-      });
-      const anims = [flyer.animate(frames, { duration: endAt, easing: 'linear', fill: 'forwards' })];
-      dust.forEach((d, i) => { anims.push(d.animate(frames.map((f) => ({ transform: f.transform, opacity: f.opacity * 0.85, offset: f.offset })), { duration: endAt, delay: 34 + i * 16, easing: 'linear', fill: 'backwards' })); });
-      let done = false;
-      const cleanup = () => { if (done) return; done = true; anims.forEach((a) => { try { a.cancel(); } catch (e) {} }); flyer.remove(); dust.forEach((d) => d.remove()); ['pointerdown','focusin','keydown'].forEach((ev) => document.removeEventListener(ev, cleanup, true)); if (list) list.removeEventListener('scroll', cleanup); window.removeEventListener('resize', cleanup); if (revealCleanup === cleanup) revealCleanup = null; };
-      revealCleanup = cleanup;
-      ['pointerdown','focusin','keydown'].forEach((ev) => document.addEventListener(ev, cleanup, true));
-      if (list) list.addEventListener('scroll', cleanup, { passive: true });
-      window.addEventListener('resize', cleanup);
-      setTimeout(cleanup, endAt + 120);
-    });
+  // 耳机姿态精灵（商店版 loadingSpirit('reply') + reply-poses.webp 3x2 姿态表）：
+  // 头部静息显正面帧（CSS translateX(-200%/3)），领飞时克隆此节点逐帧换姿态。
+  function replySpiritHtml() {
+    const core = window.XAM && window.XAM.aiSpriteCore;
+    if (!core || !core.REPLY_POSES_DATA) return spriteHtml();
+    return '<span class="work-spirit ws-reply" aria-hidden="true"><span class="ws-frame"><img src="' + core.REPLY_POSES_DATA + '" alt="" draggable="false"></span></span>';
+  }
+  // 批量飞行 actor（商店版 view.js renderReplyFlight）：光晕 + 耳机精灵 + 汗滴/气团/喊话。
+  function renderReplyFlightHtml() {
+    const core = window.XAM && window.XAM.aiSpriteCore;
+    const spirit = core && core.REPLY_HEADSET_DATA
+      ? '<span class="work-spirit ws-reply" aria-hidden="true"><span class="ws-frame"><img src="' + core.REPLY_HEADSET_DATA + '" alt="" draggable="false"></span></span>'
+      : spriteHtml();
+    // hidden 初始：重绘挂回飞行层后首帧 origin 须取头部精灵而非 actor 默认位
+    return '<div class="rg-flight-actor" aria-hidden="true" hidden>' +
+      '<span class="rg-flight-halo"></span>' + spirit +
+      '<i class="rg-flight-drop"></i><i class="rg-flight-puff"></i>' +
+      '<span class="rg-flight-shout">' + t('终于完成了！') + '</span></div>';
+  }
+  function syncFlight() {
+    flightState.modalOpen = !modalClosed;
+    flightState.stopRequested = reviewStopRequested;
+    flightState.sending = reviewSending;
+    flightState.finished = reviewFinished;
+    flightState.pendingCount = (currentItems || []).filter((it) => it && it.decision === 'reply' && it.sendStatus !== 'sent').length;
+    flightState.noticeKind = reviewNoticeKind;
+    if (rgFlight) rgFlight.sync(flightState);
+  }
+  function startFlight(queue) {
+    const host = ensureRoot();
+    if (!host.querySelector || !host.querySelector('.rg-backdrop')) return;
+    if (rgFlight) rgFlight.stop();
+    const rf = window.XAM && window.XAM.replyFlight;
+    if (rf) rgFlight = rf.mount(host, queue, renderReplyFlightHtml(), () => { rgFlight = null; });
   }
 
   // 引擎标签：配置确为 Grok/xAI 才显示 X Grok，否则 AI 引擎，不冒充
@@ -955,15 +940,15 @@
     const draftArea = !showDraft ? '' : c.busy
       ? '<div class="rg-draft-wrap"><div class="rg-draft-casting"><span class="rg-cast-mascot is-casting" aria-hidden="true">' + spriteHtml() + '</span><span class="rg-cast-spin"></span><span>' + t('小精灵重写中…') + '</span></div></div>'
       : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-i="' + i + '" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button></div>';
-    return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + (justSentIds.has(String(c.id)) ? ' rg-just-sent' : '') + '" data-rg-card="' + esc(c.id) + '">' +
-      (justSentIds.has(String(c.id)) ? '<span class="rg-plane" aria-hidden="true">✈</span>' : '') +
+    return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + '" data-rg-card="' + esc(c.id) + '">' +
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml + '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle) + '</b><span>@' + esc(c.authorHandle) + (timeStr ? ' · ' + esc(timeStr) : '') + '</span></div></div>' +
       '<div class="rg-top-right">' + (c.url ? '<a class="rg-ext" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
       draftArea + '<div class="rg-card-foot"><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
       '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + '>✓ ' + t('回复') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'skip' ? ' on is-skip' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="skip"' + (disabled ? ' disabled' : '') + '>' + t('跳过') + '</button>' +
-      '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' + sendBadge + reasonBar + '</div></div>';
+      '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' +
+      (reviewSending && dec === 'reply' && !c.sendStatus ? '<span class="rg-next">' + t('准备回复…') + '</span>' : '') + sendBadge + reasonBar + '</div></div>';
   }
 
   function muteMenuHtml() {
@@ -980,6 +965,10 @@
     const host = ensureRoot();
     const prevList = host.querySelector('.rg-list');
     const prevScroll = prevList ? prevList.scrollTop : 0;
+    const previousGrid = host.querySelector('.rg-cards');
+    // 飞行层挂在 backdrop 上须跨 innerHTML 重绘存活（原版 patchOverlayShell 保壳，
+    // 本地整段重绘则先摘下、重绘后挂回新 backdrop，actor 坐标为视口坐标不受影响）
+    const flightLayer = host.querySelector('.rg-flight:not(.rg-reveal)');
     const firstOpen = !host.querySelector('.rg-modal');
     const items = currentItems || [];
     let replyCount = 0, skipCount = 0, blCount = 0, sentCount = 0, pendingReplyCount = 0;
@@ -993,13 +982,13 @@
     const winText = windowText();
     const uncertainCount = items.filter((it) => it.risk === 'review').length;
     const summary = items.length ? t('回复 ') + replyCount + t(' · 跳过 ') + skipCount + t(' · 拉黑 ') + blCount : t('可随时在设置关闭自动巡检或调整范围');
-    const body = !items.length ? '<div class="rg-empty"><p>' + t('当前时间窗内暂无未回复的新评论。') + '</p><button type="button" class="exp-cta" data-rv="rescan">' + t('重新扫描') + '</button></div>' : '<div class="rg-cards">' + items.map(itemHtml).join('') + '</div>';
+    const body = !items.length ? '<div class="rg-empty"><p>' + t('当前时间窗内暂无未回复的新评论。') + '</p><button type="button" class="exp-cta" data-rv="rescan">' + t('重新扫描') + '</button></div>' : '<div class="rg-cards' + (reviewSending ? ' is-batching' : '') + '">' + items.map(itemHtml).join('') + '</div>';
     let primaryBtn;
     if (reviewSending) primaryBtn = '<button type="button" class="rg-send-btn is-stop" data-rv="stop"' + (reviewStopRequested ? ' disabled' : '') + '>' + (reviewStopRequested ? t('正在停止…') : t('停止发送 (') + sentCount + '/' + replyCount + ')') + '</button>';
     else if (reviewFinished) primaryBtn = '<button type="button" class="rg-send-btn" data-rv="close-modal">' + t('完成并关闭') + '</button>';
     else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
     host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
-      '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
+      '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + (items.length ? replySpiritHtml() : spriteHtml()) + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
       '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + esc(brainLabel()) + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') +
       ((state.blacklist || []).length ? '<span class="rg-chip is-bl">' + t('黑名单 ') + (state.blacklist || []).length + t(' 人') + '</span>' : '') + '</div>' +
@@ -1008,7 +997,14 @@
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
     if (prevScroll) { const nl = host.querySelector('.rg-list'); if (nl) nl.scrollTop = prevScroll; }
     stopScanCanvas();
-    if (firstOpen) startCardReveal(host);
+    if (flightLayer) { const bd = host.querySelector('.rg-backdrop'); if (bd) bd.appendChild(flightLayer); }
+    // 仅无卡片 -> 审查卡片的过渡播领飞（原版 renderRgModalPortal 同口径）
+    if (previousGrid && !previousGrid.isConnected && stopRgReveal) stopRgReveal();
+    if (!previousGrid && items.length && !reviewSending && !reviewFinished) {
+      const rf = window.XAM && window.XAM.replyFlight;
+      if (rf) stopRgReveal = rf.reveal(host, () => { stopRgReveal = null; });
+    }
+    syncFlight();
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', async (ev) => {
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
@@ -1141,10 +1137,11 @@
       if (recheck === 'replied') { item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); return; }
       if (recheck === 'unknown') { item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
       if (recheck !== 'ok') { item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
+      startFlight([item]);
       item.sendStatus = 'sending'; item.sendError = ''; reviewNotice = ''; renderModal();
       const ok = await inlineSend(item);
       if (ok === 'unknown') { item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
-      item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
+      item.sendStatus = ok ? 'sent' : 'error';
       item.sendError = ok ? '' : t('发送失败');
       if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
       else {
@@ -1183,6 +1180,7 @@
       const queue = currentItems.filter((item) => item.decision === 'reply'
         && item.sendStatus !== 'sent' && item.sendStatus !== 'unknown'
         && (state.unknownIds || []).indexOf(String(item.id)) < 0 && !item.reviewApplied);
+      if (queue.length) { renderModal(); startFlight(queue); }
       for (let qi = 0; qi < queue.length; qi++) {
         const item = queue[qi];
         try { if (!chrome.runtime.id) { reviewNotice = t('扩展已更新，请刷新页面后继续'); failedCount++; break; } } catch (e) { failedCount++; break; }
@@ -1202,7 +1200,7 @@
           reviewNotice = item.sendError; reviewNoticeKind = 'err'; failedCount++; sendClaim.release(); renderModal(); break;
         }
         sendClaim.release();
-        item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
+        item.sendStatus = ok ? 'sent' : 'error';
         item.sendError = ok ? '' : t('发送失败');
         if (!ok) { failedCount++; reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
         else {
@@ -1237,20 +1235,12 @@
 
   // 精灵用内联 SVG（带施法动画）：外部 .svg 作 <img> 时缺 xmlns 会破图，
   // 且依赖 web_accessible_resources；内联零请求、永不破图。核心未就绪才回退图片。
-  // 巡检探头精灵：抱着带绿勾的信封探头（自绘 SVG，不复制原扩展资产）
-  function peekSpriteHtml() {
-    return '<span class="xam-rv-peek-body">' + spriteHtml() + '</span>' +
-      '<svg class="xam-rv-peek-env" viewBox="0 0 48 36" aria-hidden="true">' +
-      '<rect x="2" y="4" width="44" height="30" rx="5" fill="#fff" stroke="#cfd9de" stroke-width="2"/>' +
-      '<path d="M4 8 L24 22 L44 8" fill="none" stroke="#cfd9de" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<circle cx="38" cy="28" r="9" fill="#00ba7c" stroke="#fff" stroke-width="2.4"/>' +
-      '<path d="M33.5 28.2 L36.8 31.4 L42.6 24.8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '</svg>';
-  }
-  // 免打扰图标：自绘铃铛+斜杠（替代 emoji，各系统渲染一致）
+  // 巡检探头精灵：对齐原版 renderReplyGuardPeek 的 .cp-mascot（MASCOT_CLOUD_SVG
+  // 66x60、top:-44px/right:40px、cp-peek 3.2s 浮动），无信封/绿勾附加图。
+  function peekSpriteHtml() { return spriteHtml(); }
+  // 免打扰图标：原版 ICONS.bellOff（cp-bell-ic 13px，hover 摇铃+斜杠动画，AGPL-3.0）
   function muteIconHtml() {
-    return '<svg class="xam-rv-mute-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.6 3.2H4.4L6 16z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg> ';
+    return '<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="cp-bell-body"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H4a1 1 0 0 1-.8-1.6A5.4 5.4 0 0 0 6 11V8c0-.7.1-1.4.4-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><path class="cp-bell-slash" d="M3 3l18 18"/></svg>';
   }
   function spriteHtml() {
     const core = window.XAM && window.XAM.aiSpriteCore;

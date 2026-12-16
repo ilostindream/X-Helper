@@ -682,7 +682,7 @@
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
     'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
-    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1'
+    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
   const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',

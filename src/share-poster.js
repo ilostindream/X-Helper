@@ -375,20 +375,41 @@
       if (btn) { btn.click(); for (let i = 0; i < 25 && !ed; i++) { await wait(200); ed = composerEditor(); } }
     }
     if (!ed) return { ok: false, reason: 'no-composer' };
+    // 原版 fillComposerText：已有不同草稿绝不覆盖（occupied 守卫）
+    const existing = String(ed.innerText || ed.textContent || '').trim();
+    if (existing && existing !== String(text || '').trim()) return { ok: false, reason: 'occupied' };
     ed.focus();
     try {
       document.execCommand('selectAll', false, null);
       document.execCommand('insertText', false, String(text || ''));
     } catch (e) {}
+    // 原版 waitForStableEditorText：连续 3 次读到目标文本才算填稳
+    let stable = 0;
+    for (let i = 0; i < 30 && stable < 3; i++) {
+      const cur = String(ed.innerText || ed.textContent || '').trim();
+      stable = cur === String(text || '').trim() ? stable + 1 : 0;
+      if (stable < 3) await wait(100);
+    }
     if (blob) {
       try {
         const file = new File([blob], 'xhelper-share.png', { type: 'image/png' });
         const dt = new DataTransfer();
         dt.items.add(file);
-        ed.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
-      } catch (e) { return { ok: true, image: false }; }
+        // 原版 attachImage：优先 fileInput 注入，失败再 paste
+        const scope = ed.closest('[role="dialog"]') || document;
+        const input = scope.querySelector('input[data-testid="fileInput"]')
+          || scope.querySelector('input[type="file"][accept*="image"]')
+          || scope.querySelector('input[type="file"]');
+        if (input) {
+          input.files = dt.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          ed.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+        }
+      } catch (e) { return { ok: true, image: false, stable: stable >= 3 }; }
     }
-    return { ok: true, image: !!blob };
+    return { ok: true, image: !!blob, stable: stable >= 3 };
   }
 
   /* ---------- 弹窗 ---------- */

@@ -63,11 +63,11 @@ ok(read('src/popup.html').indexOf('text-core.js') < read('src/popup.html').index
 // workbench-core 未接线导出分类标注 + pctOf 接线
 ok(!read('src/workbench-core.js').includes('已弃用待删'), '弃用导出已删除');
 ok(read('src/workbench.js').includes('C.pctOf(v, sum)'), 'pctOf 已接线');
-// 巡检探头：抱绿勾信封 + 自绘免打扰图标
+// 巡检探头：对齐原版 cp-mascot 云朵精灵（无信封绿勾）+ 原版铃铛图标
 const rv = read('src/reply-review.js');
-ok(rv.includes('peekSpriteHtml') && rv.includes('xam-rv-peek-env'), '探头信封精灵');
-ok(rv.includes('#00ba7c'), '信封绿勾');
-ok(rv.includes('muteIconHtml'), '免打扰自绘图标');
-ok(read('src/reply-review.css').includes('.xam-rv-peek-env'), '信封定位样式');
+ok(rv.includes('peekSpriteHtml') && !rv.includes('xam-rv-peek-env'), '探头原版精灵无信封');
+ok(rv.includes('cp-bell-ic'), '免打扰原版铃铛');
+ok(rv.includes('muteIconHtml'), '免打扰图标函数');
+ok(!read('src/reply-review.css').includes('.xam-rv-peek-env'), '无信封定位样式');
 
 console.log('gapfill14: ' + pass + ' passed, 0 failed');

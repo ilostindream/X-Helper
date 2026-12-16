@@ -12,7 +12,7 @@ const opt = read('src/options.js');
 const i18n = read('src/i18n-core.js');
 
 // 收益区：精灵气泡在右上（bubble 在精灵左侧、整行右对齐），柱高严格比例，贴纸倾斜蓝边
-ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble is-on'), 'single sprite bubble top-right');
+ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble') && wb.includes('heroState.thoughtOpen'), 'single sprite bubble top-right');
 ok(css.includes('.xwb-scribe-bubble{position:absolute;right:calc(100% + 4px)'), 'bubble left of sprite');
 ok(wb.includes('const pct = amt / max * 100;'), 'bar height exact proportion, no min-height distortion');
 ok(css.includes('transform:rotate(12deg)') && css.includes('height:48px'), 'paycal tilted blue border');

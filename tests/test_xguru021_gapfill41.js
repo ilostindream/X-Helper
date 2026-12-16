@@ -18,7 +18,7 @@ t('boot先挂按钮再全量扫描', ct.indexOf('decorateToolbars(); } catch (e)
 t('审查弹窗入场只播一次', rr.includes('firstOpen') && css.includes('.rg-modal.is-entering'));
 t('审查弹窗重渲染保留滚动', rr.includes('prevScroll'));
 t('审查弹窗关闭即时（对齐原版无退场）', !css.includes('.rg-backdrop.is-closing') && !rr.includes('is-closing'));
-t('卡片错峰入场', css.includes('rg-card-in') && css.includes('nth-child(5)'));
+t('卡片错峰入场', css.includes('rg-appear') && css.includes('is-revealing') && css.includes('nth-child(5)'));
 t('文章短段探针判定无固定+30', !ai.includes('before + 30') && ai.includes('countProbe'));
 t('文章逐图失败继续', ai.includes('下载失败，已跳过继续后面的内容'));
 t('封面失败不影响正文', ai.includes('封面图下载失败，已跳过（正文不受影响）'));

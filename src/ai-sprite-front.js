@@ -459,13 +459,15 @@
     const wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null;
     root.classList.remove('xf-beside');
     panel.style.left = ''; panel.style.top = ''; panel.style.right = ''; panel.style.bottom = '';
+    panel.style.width = width + 'px'; // 与定位计算同宽（原版 .cp-bubble 328），防 CSS 媒体查询宽度与 JS 不一致贴边裁切
     if (!wr || !wr.width) return;
     const top = Math.round(Math.max(12, Math.min(Math.max(12, window.innerHeight - Math.min(height, window.innerHeight - 24) - 12), wr.top + 88)));
     root.classList.add('xf-beside');
+    const clampLeft = (x) => Math.max(12, Math.min(window.innerWidth - width - 12, Math.round(x)));
     if (wr.left >= width + 20) {
-      panel.style.left = Math.max(12, Math.round(wr.left - width - 14)) + 'px'; panel.style.top = top + 'px';
+      panel.style.left = clampLeft(wr.left - width - 14) + 'px'; panel.style.top = top + 'px';
     } else if (window.innerWidth - wr.right >= width + 20) {
-      panel.style.left = Math.min(window.innerWidth - width - 12, Math.round(wr.right + 14)) + 'px'; panel.style.top = top + 'px';
+      panel.style.left = clampLeft(wr.right + 14) + 'px'; panel.style.top = top + 'px';
     } else {
       panel.style.right = '16px'; panel.style.bottom = '16px';
     }
@@ -529,32 +531,55 @@
     if (followTimer) { clearTimeout(followTimer); followTimer = 0; }
   }
 
-const BROOM_SVG = '<svg class="xh-broom" viewBox="0 0 96 72" aria-hidden="true">' +
-      '<path d="M30 14 L40 2 L46 16 Z" fill="#7c3aed"/><ellipse cx="38" cy="17" rx="15" ry="4" fill="#5b21b6"/>' +
-      '<line x1="14" y1="62" x2="78" y2="46" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>' +
-      '<path d="M78 46 L95 38 L90 48 L96 50 L84 56 Z" fill="#f59e0b"/></svg>';
-  function flyBetween(from, to, done) {
+// 骑扫把飞行：商店版 view.js:2093 HERO_SPIRIT_BROOM_SVG + main.js:5540
+// launchHeroSpiritFlight 原逻辑（94x58、fly-right 才镜像、贝塞尔弧、680ms、
+// cubic-bezier(.22,.88,.34,1)、7 星光拖尾）；删除自绘 BROOM_SVG/红围巾。
+  function flyBetween(from, to, done, dur) {
     if (!from || !to || reducedMotion() || typeof from.getBoundingClientRect !== 'function') { done(); return; }
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     if (!a.width || !b.width) { done(); return; }
-    const el = document.createElement('span');
-    el.className = 'xf-fly is-flying is-casting';
-    el.innerHTML = C.SPRITE_SVG + BROOM_SVG;
-    el.style.left = Math.round(a.left + a.width / 2 - 28) + 'px';
-    el.style.top = Math.round(a.top + a.height / 2 - 26) + 'px';
+    dur = dur || 680;
+    const x0 = a.left + a.width / 2 - 47, y0 = a.top + a.height / 2 - 29;
+    const x1 = b.left + b.width / 2 - 47, y1 = b.top + b.height / 2 - 29;
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    const arcLift = Math.min(118, Math.max(52, dist * 0.25));
+    const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - arcLift;
+    const quad = (t) => { const u = 1 - t; return { x: u*u*x0 + 2*u*t*cx + t*t*x1, y: u*u*y0 + 2*u*t*cy + t*t*y1 }; };
+    const goingRight = x1 > x0, tiltDir = goingRight ? 1 : -1;
+    const el = document.createElement('div');
+    el.className = 'hs-flight-actor' + (goingRight ? ' fly-right' : '');
+    el.innerHTML = '<div class="hs-broom-flip">' + (C.HERO_SPIRIT_BROOM_SVG || C.SPRITE_SVG) + '</div>';
     document.body.appendChild(el);
-    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    let finished=false; const finish = () => { if(finished) return; finished=true; try { el.remove(); } catch (e) {} done(); };
-    setTimeout(finish, 900);
-    if (typeof el.animate === 'function') {
-      const anim = el.animate([
-        { transform: 'translate(0,0) rotate(0deg)', opacity: 1, offset: 0 },
-        { transform: 'translate(' + (dx * .5) + 'px,' + (dy * .5 - 38) + 'px) rotate(-8deg)', opacity: 1, offset: .55 },
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(0deg)', opacity: 1, offset: 1 }
-      ], { duration: 560, easing: 'cubic-bezier(.22,.8,.24,1)' });
-      anim.onfinish = finish; anim.oncancel = finish;
-    } else setTimeout(finish, 540);
+    const sparkColors = ['#f5b301', '#5bc0ff', '#fde047', '#c084fc'];
+    const sparks = [];
+    for (let i = 0; i < 7; i++) {
+      const pt = quad(0.08 + i * 0.125);
+      const sp = document.createElement('span');
+      sp.className = 'hs-fly-spark';
+      sp.style.background = sparkColors[i % sparkColors.length];
+      sp.style.boxShadow = '0 0 10px ' + sparkColors[i % sparkColors.length];
+      document.body.appendChild(sp);
+      sparks.push({ el: sp, x: pt.x + (goingRight ? 10 : 82), y: pt.y + 32, delay: Math.round(i * dur * 0.095) });
+    }
+    let finished = false;
+    const finish = () => { if (finished) return; finished = true;
+      try { el.remove(); } catch (e) {} sparks.forEach((sp) => { try { sp.el.remove(); } catch (e) {} }); done(); };
+    setTimeout(finish, dur + 140);
+    if (typeof el.animate !== 'function') { finish(); return; }
+    const p16 = quad(0.16), p50 = quad(0.5), p82 = quad(0.82);
+    const anim = el.animate([
+      { transform: 'translate3d(' + x0 + 'px,' + y0 + 'px,0) scale(.88,1.06) rotate(' + (-tiltDir * 10) + 'deg)', opacity: 1, offset: 0 },
+      { transform: 'translate3d(' + p16.x + 'px,' + p16.y + 'px,0) scale(1.12,.94) rotate(' + (tiltDir * 18) + 'deg)', opacity: 1, offset: 0.16 },
+      { transform: 'translate3d(' + p50.x + 'px,' + p50.y + 'px,0) scale(1.22,.96) rotate(' + (tiltDir * 10) + 'deg)', opacity: 1, offset: 0.5 },
+      { transform: 'translate3d(' + p82.x + 'px,' + p82.y + 'px,0) scale(.96,1.08) rotate(' + (-tiltDir * 16) + 'deg)', opacity: 1, offset: 0.82 },
+      { transform: 'translate3d(' + x1 + 'px,' + y1 + 'px,0) scale(1) rotate(0deg)', opacity: 1, offset: 1 }
+    ], { duration: dur, easing: 'cubic-bezier(.22,.88,.34,1)', fill: 'forwards' });
+    sparks.forEach((sp) => { if (typeof sp.el.animate === 'function') sp.el.animate([
+      { transform: 'translate3d(' + sp.x + 'px,' + sp.y + 'px,0) scale(.35) rotate(0deg)', opacity: 0 },
+      { transform: 'translate3d(' + (sp.x - tiltDir * 6) + 'px,' + (sp.y - 4) + 'px,0) scale(1.25) rotate(35deg)', opacity: 1, offset: 0.25 },
+      { transform: 'translate3d(' + (sp.x - tiltDir * 24) + 'px,' + (sp.y + 8) + 'px,0) scale(0) rotate(90deg)', opacity: 0 }
+    ], { duration: 380, delay: sp.delay, easing: 'ease-out', fill: 'both' }); });
+    anim.onfinish = finish; anim.oncancel = finish;
   }
 
   function openPanel(fromEl) {
@@ -1200,19 +1225,19 @@ const BROOM_SVG = '<svg class="xh-broom" viewBox="0 0 96 72" aria-hidden="true">
     const a = mascot.getBoundingClientRect(), b = loading.getBoundingClientRect();
     if (!a.width || !b.width) return;
     castEl = document.createElement('span');
-    castEl.className = 'xf-cast-fly is-casting';
-    castEl.innerHTML = C.SPRITE_SVG + BROOM_SVG;
-    const tx = Math.round(b.left + b.width / 2 - 42), ty = Math.round(b.top + b.height / 2 - 52);
+    castEl.className = 'xf-cast-fly hs-flight-actor' + ((b.left - a.left) > 0 ? ' fly-right' : '');
+    castEl.innerHTML = '<div class="hs-broom-flip">' + (C.HERO_SPIRIT_BROOM_SVG || C.SPRITE_SVG) + '</div>';
+    const tx = Math.round(b.left + b.width / 2 - 47), ty = Math.round(b.top + b.height / 2 - 29);
     castEl.style.left = tx + 'px'; castEl.style.top = ty + 'px';
     document.body.appendChild(castEl);
     mascot.classList.add('xf-hidden');
     if (!reducedMotion() && typeof castEl.animate === 'function') {
-      const dx = (a.left + a.width / 2) - (tx + 42), dy = (a.top + a.height / 2) - (ty + 38);
+      const dx = (a.left + a.width / 2) - (tx + 47), dy = (a.top + a.height / 2) - (ty + 29);
       castEl.animate([
         { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(6deg) scale(.82)', offset: 0 },
         { transform: 'translate(' + (dx * .45) + 'px,' + (dy * .45 - 34) + 'px) rotate(-7deg) scale(1.05)', offset: .55 },
         { transform: 'translate(0,0) rotate(0deg) scale(1)', offset: 1 }
-      ], { duration: 620, easing: 'cubic-bezier(.22,.9,.3,1.25)' });
+      ], { duration: 680, easing: 'cubic-bezier(.22,.88,.34,1)' });
     }
   }
   function castFlyBack() {
@@ -1227,7 +1252,7 @@ const BROOM_SVG = '<svg class="xh-broom" viewBox="0 0 96 72" aria-hidden="true">
       { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1, offset: 0 },
       { transform: 'translate(' + (dx * .5) + 'px,' + (dy * .5 - 30) + 'px) rotate(7deg) scale(.95)', opacity: 1, offset: .55 },
       { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(.82)', opacity: .9, offset: 1 }
-    ], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
+    ], { duration: 520, easing: 'cubic-bezier(.22,.88,.34,1)' });
     anim.onfinish = done; anim.oncancel = done;
   }
 
@@ -1391,6 +1416,13 @@ const BROOM_SVG = '<svg class="xh-broom" viewBox="0 0 96 72" aria-hidden="true">
       if (ok === true) { recordAdopted(text); setStatus(t('已回复')); }
       else if (ok === 'unknown') setStatus(t('发送结果未确认，请到原帖核对，不要重复发送'), true);
       else setStatus(t('一键回复失败，请改用填入后手动发送'), true);
+      return;
+    }
+    const quotePublishUrl = sourceCtx && sourceCtx.quoteUrl && activeStyle === 'question' ? sourceCtx.quoteUrl : '';
+    if (quotePublishUrl && !isReply) {
+      window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(quotePublishUrl), '_blank', 'noopener');
+      recordAdopted(text);
+      setStatus(t('已打开 X 引用发布页，请确认后发送'));
       return;
     }
     const ed = await pasteIntoComposer(text, { quiet: true });
@@ -1666,7 +1698,16 @@ const BROOM_SVG = '<svg class="xh-broom" viewBox="0 0 96 72" aria-hidden="true">
     if (pubBtn) pubBtn.addEventListener('click', publishDraft);
     $('xfFill').addEventListener('click', () => {
       const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
-      if (text) pasteIntoComposer(text); else setStatus(t('还没有可填入的内容'), true);
+      if (!text) { setStatus(t('还没有可填入的内容'), true); return; }
+      const quoteUrl = sourceCtx && sourceCtx.quoteUrl && activeStyle === 'question' ? sourceCtx.quoteUrl : '';
+      if (quoteUrl) {
+        // 引用填入：intent 带 url 原生挂引用卡（原版 main.js:8924 fillQuote 同口径）
+        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(quoteUrl), '_blank', 'noopener');
+        recordAdopted(text);
+        setStatus(t('已打开 X 引用发布页，请确认后发送'));
+        return;
+      }
+      pasteIntoComposer(text);
     });
     $('xfDrafts').addEventListener('click', (e) => { const card = e.target.closest('[data-xf-pick]'); if (card && !e.target.closest('textarea')) pickDraft(card.dataset.xfPick); });
     $('xfDrafts').addEventListener('input', (e) => { if (e.target.matches('[data-xf-draft]')) { drafts[Number(e.target.dataset.xfDraft)] = e.target.value; const out = $('xfOutput'); if (out) out.value = collectSelected(); } });

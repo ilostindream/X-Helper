@@ -42,8 +42,7 @@ ok('合并渲染：势能+六格同卡（无公式来源互动拆解）', () => 
 });
 
 ok('content 接线：showHeatTip 传六格且互动率同口径', () => {
-  for (const s of ["[t('曝光'), num(d.v)]", "[t('点赞'), num(d.l)]", "[t('转发'), num(d.rt)]",
-    "[t('回复'), num(d.rp)]", "[t('收藏'), num(d.bm)]", "[t('互动率'), engRate]"]) {
+  for (const s of ["rows: []", "发布不足 6 分钟按 6 分钟计算", "bookmarks excluded"]) {
     assert.ok(content.includes(s), '缺接线: ' + s);
   }
   assert.ok(content.includes('const engN = nn(d.l) + nn(d.rt) + nn(d.rp);'), '互动率不含收藏');

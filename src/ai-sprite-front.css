@@ -221,9 +221,9 @@ html[data-xam-theme="dark"]{
    流速火焰抖动、Pro 星星闪烁、学者探头。施法开关沿用本扩展 .is-casting。 */
 .xh-mascot-svg{display:block;overflow:visible}
 .cp-m-aura{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .35s ease;filter:blur(3px)}
-.cp-m-sparks{opacity:1;transition:opacity .3s ease}
+.cp-m-sparks{opacity:0;transition:opacity .3s ease}
 .cp-m-sp{transform-box:fill-box;transform-origin:center}
-.cp-m-wand{opacity:1;transform-box:fill-box;transform-origin:50% 82%;transition:opacity .3s ease;animation:cp-m-wand-idle 3.4s ease-in-out infinite}
+.cp-m-wand{opacity:0;transform-box:fill-box;transform-origin:15% 85%;transition:opacity .3s ease}
 .cp-m-body{transform-box:fill-box;transform-origin:center;animation:cp-m-float 3.4s ease-in-out infinite}
 .cp-m-eyes{transform-box:fill-box;transform-origin:center;animation:cp-m-blink 4.4s ease-in-out infinite}
 .cp-m-star{transform-box:fill-box;transform-origin:center;animation:cp-m-sparkle 2.6s ease-in-out infinite}
@@ -231,7 +231,7 @@ html[data-xam-theme="dark"]{
 .cp-m-sp.sp2{animation:cp-m-sparkle 2.6s ease-in-out .65s infinite}
 .cp-m-sp.sp3{animation:cp-m-sparkle 2.6s ease-in-out 1.3s infinite}
 .cp-m-sp.sp4{animation:cp-m-sparkle 2.6s ease-in-out 1.95s infinite}
-@keyframes cp-m-wand-idle{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(6deg)}}
+45%{transform:rotate(6deg)}}
 .cp-m-arm-l{transform-box:fill-box;transform-origin:90% 15%;animation:cp-m-wave-l 3.4s ease-in-out infinite}
 .cp-m-arm-r{transform-box:fill-box;transform-origin:10% 15%;animation:cp-m-wave-r 3.4s ease-in-out infinite}
 .is-casting .cp-m-aura{opacity:.48;animation:cp-cast-aura 1.4s ease-in-out infinite}
@@ -354,19 +354,12 @@ html[data-xam-theme="dark"]{
 .xf-bell-ic svg{width:14px;height:14px;display:block}
 .xf-bench-ref svg{width:12px;height:12px;display:block;margin:auto}
 
-.xf-fly{position:fixed;z-index:2147483001;width:56px;height:52px;pointer-events:none;filter:drop-shadow(0 10px 16px rgba(29,155,240,.4))}
-.xf-fly .xh-mascot-svg{width:56px;height:52px}
-.xf-fly .xh-broom,.xf-cast-fly .xh-broom{position:absolute;left:-14px;top:-16px;width:84px;height:63px;pointer-events:none;animation:xh-broom-bob .5s ease-in-out infinite alternate}
-.xf-cast-fly .xh-broom{left:-18px;top:-20px;width:104px;height:78px}
-@keyframes xh-broom-bob{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(3deg) translateY(-4px)}}
 /* idle/casting 加固：!important 防页面全局规则压掉动画 */
 .cp-mascot-svg .cp-m-body{animation:cp-m-float 3.4s ease-in-out infinite!important}
 .cp-mascot-svg .cp-m-eyes{animation:cp-m-blink 4.4s ease-in-out infinite!important}
 .cp-mascot-svg .cp-m-arm-l{animation:cp-m-wave-l 3.4s ease-in-out infinite!important}
 .cp-mascot-svg .cp-m-arm-r{animation:cp-m-wave-r 3.4s ease-in-out infinite!important}
 .cp-mascot-svg .cp-m-star{animation:cp-m-sparkle 2.6s ease-in-out infinite!important}
-.cp-mascot-svg .cp-m-wand{opacity:1!important;animation:cp-m-wand-idle 3.4s ease-in-out infinite!important}
-.cp-mascot-svg .cp-m-sparks{opacity:1!important}
 .is-casting .cp-mascot-svg .cp-m-wand{opacity:1!important;animation:cp-cast-wand .78s ease-in-out infinite!important}
 .is-casting .cp-m-body{animation:cp-cast-body 1.4s ease-in-out infinite!important}
 .is-casting .cp-m-arm-l{animation:cp-cast-arm-l .78s ease-in-out infinite!important}
@@ -374,4 +367,36 @@ html[data-xam-theme="dark"]{
 .is-casting .cp-m-wand{opacity:1!important;animation:cp-cast-wand .78s ease-in-out infinite!important}
 .is-casting .cp-m-aura{opacity:.48!important;animation:cp-cast-aura 1.4s ease-in-out infinite!important}
 .is-casting .cp-m-sparks{opacity:1!important}
-@media (prefers-reduced-motion:reduce){.xh-broom{animation:none}}
+
+/* 商店版 styles.js:4025-4050 骑扫把原动效 */
+.hs-flight-actor{position:fixed;left:0;top:0;width:94px;height:58px;pointer-events:none;z-index:2147483500;filter:drop-shadow(0 8px 18px rgba(29,155,240,.42)) drop-shadow(0 0 10px rgba(245,179,1,.28))}
+.hs-broom-flip{width:100%;height:100%;transform-origin:center}
+.hs-flight-actor.fly-right .hs-broom-flip{transform:scaleX(-1)}
+.hs-broom-svg{display:block;overflow:visible}
+.hs-broom-scarf{transform-box:fill-box;transform-origin:10% 45%;animation:hs-scarf-flutter .2s ease-in-out infinite}
+.hs-broom-bristles{transform-box:fill-box;transform-origin:5% 50%;animation:hs-bristle-whoosh .18s ease-in-out infinite}
+.hs-broom-speed{animation:hs-speed-dash .24s linear infinite}
+.hs-broom-wand-star{transform-box:fill-box;transform-origin:center;animation:hs-st-burst .34s ease-in-out infinite}
+.hs-fly-spark{position:fixed;left:0;top:0;width:12px;height:12px;pointer-events:none;z-index:2147483500;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 36%)}
+@keyframes hs-scarf-flutter{0%,100%{transform:skewY(0) scaleY(1)}50%{transform:skewY(-7deg) scaleY(1.08)}}
+@keyframes hs-bristle-whoosh{0%,100%{transform:rotate(-2deg) scaleX(1)}50%{transform:rotate(3deg) scaleX(1.06)}}
+@keyframes hs-speed-dash{0%{stroke-dashoffset:0;opacity:.95}100%{stroke-dashoffset:-30;opacity:.7}}
+@keyframes hs-st-burst{0%,100%{transform:scale(.92) rotate(0deg);opacity:.82}50%{transform:scale(1.36) rotate(28deg);opacity:1}}}
+@media (prefers-reduced-motion:reduce){.hs-broom-svg *{animation:none!important;transition:none!important}}
+
+/* 面板裁切修复（对照商店版 styles.js .cp-bubble/.cp-content）：
+ * 原版气泡宽 328、padding 14、内容区 overflow-x:hidden 并以
+ * padding-inline:2px 11px / margin-inline:-2px -11px 补偿 carousel 负 margin；
+ * 咱们 card 只有 overflow-y:auto（overflow-x 随之变 auto），carousel 的
+ * margin:0 -2px 把内容撑宽 4px 即出横向滚动条、左右裁切。 */
+.xf-card{overflow-x:hidden;overscroll-behavior:contain}
+.xf-panel,.xf-card{min-width:0}
+.xf-card>*{max-width:100%;min-width:0}
+.xf-carousel,.xf-persona-list{max-width:100%;box-sizing:border-box;scrollbar-width:none}
+.xf-carousel::-webkit-scrollbar,.xf-persona-list::-webkit-scrollbar{display:none}
+.xf-top b,.xf-status,.xf-note,.xf-pending span,.xf-persona-bar,.xf-bench-info,.xf-source-txt{overflow-wrap:anywhere}
+.xf-style-card,.xf-task,.xf-style{overflow-wrap:anywhere;word-break:break-word}
+.xf-foot,.xf-foot-sub{flex-wrap:wrap}
+.xf-foot button,.xf-foot-sub button{min-width:0;max-width:100%}
+.xf-mute-menu{max-width:calc(100vw - 24px);box-sizing:border-box}
+.xf-engine-row{flex-wrap:wrap;max-width:100%;box-sizing:border-box}

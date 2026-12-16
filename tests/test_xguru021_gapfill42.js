@@ -29,7 +29,7 @@ ok(pos.side === 'right' && pos.left === 362, 'panel left -> bubble right');
 const wb = read('src/workbench.js');
 ok(wb.includes('function metricPanelRect()') && wb.includes('root.hidden || collapsed'), 'hidden panel guard');
 ok(wb.includes('function metricDefer()') && wb.includes('queuedAt'), 'defer queue while hidden');
-ok(wb.includes("root.querySelector('.xwb-sprite-wrap')"), 'sprite anchor');
+ok(wb.includes('METRIC_ANCHOR[a.kind]') && wb.includes('renderPeekSpirit'), 'metric row anchor + peek spirit（原版）');
 ok(wb.includes("el.style.left = '-9999px'") && wb.includes("el.style.visibility = 'hidden'"), 'no top-left flash before placement');
 ok(!wb.includes('if (!anchor) continue;'), 'missing anchor no longer discards bubble');
 ok(wb.includes('metricQueue.length) showMetricNext()'), 'flush on panel visible/expand');

@@ -31,7 +31,7 @@ ok('今日实时卡：悬浮 tooltip + 点击开放', () => {
   assert.ok(js.includes('function renderLiveTip'), '悬浮内容函数');
   assert.ok(js.includes('今日实时曝光 · ') && js.includes('估算蓝V曝光') && js.includes('较昨日'));
   assert.ok(js.includes('X 实时回填按小时更新总曝光'), '口径说明');
-  assert.ok(js.includes("=== 'est')"), 'wide 只留 ?');
+  assert.ok(js.includes("=== 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 ?');
 });
 
 ok('今日弹窗：三卡 + 走势 + 筛选 + 排行 + 分页', () => {

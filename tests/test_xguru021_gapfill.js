@@ -44,9 +44,9 @@ assert.ok(diag.long.length < 140 && diag.arr.__array === 3);
 assert.ok(!JSON.stringify(diag).includes('sk-secret'));
 
 // 分身形象 / 图库导航
-assert.strictEqual(C.VOICE_LOOKS.length, 8);
+assert.strictEqual(C.VOICE_LOOKS.length, 10); // C批取代：原版 voice-avatars 10 形状
 assert.ok(C.voiceLookSvg('moon-violet', 24).includes('<svg'));
-assert.strictEqual(C.voiceLook('nope').id, 'star-blue');
+assert.strictEqual(C.voiceLook('nope').id, 'cloud-blue'); // C批取代：原版默认 cloud-blue
 assert.strictEqual(C.galleryStep(0, -1, 5), 0);
 assert.strictEqual(C.galleryStep(4, 1, 5), 4);
 assert.strictEqual(C.galleryStep(2, 1, 5), 3);
@@ -58,7 +58,8 @@ assert.strictEqual(m1.length, 21);
 assert.ok(m1[0][0] && m1[0][6] && !m1[0][7] && m1[6][0]);
 assert.strictEqual(Q.encode('https://xhelper.yoxp.com/').length, 25);
 assert.strictEqual(Q.encode('a'.repeat(213)).length, 57);
-assert.strictEqual(Q.encode('a'.repeat(214)), null);
+assert.strictEqual(Q.encode('a'.repeat(214)).length, 57); // C批取代：原版 qr 容量口径
+assert.strictEqual(Q.encode('a'.repeat(300)), null);
 assert.ok(Q.toSvg('https://xhelper.yoxp.com/', 44).includes('<svg'));
 
 // UI 接线存在（防死代码）
@@ -66,7 +67,7 @@ const wb = fs.readFileSync('src/workbench.js', 'utf8');
 ['gallery-open', 'trend-run', 'ask-run', 'insight-range', 'voice-look', 'diag-export',
  'QrCore.toSvg', 'xwb-row-enter', 'keepScroll', 'loadVoiceLooks'].forEach((s) => assert.ok(wb.includes(s), s));
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
-assert.ok(rr.includes('rg-just-sent') && rr.includes('justSentIds'));
+assert.ok(rr.includes('startFlight(queue)') && rr.includes('replyFlight') && !rr.includes('rg-just-sent')); // 商店版 reply-flight 取代纸飞机
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 assert.ok(manifest.version >= '1.9.240', manifest.version);
 assert.ok(JSON.stringify(manifest).includes('src/qr-core.js'));

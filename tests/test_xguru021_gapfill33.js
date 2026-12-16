@@ -94,10 +94,10 @@ ok('无障碍 P0：免打扰菜单可点、Esc 分层、工作台 tab 键盘与 
 
 ok('曲线悬浮卡：百分点差+双列三行+Top5+来源行', () => {
   assert.ok(wb.includes('weekRows[i]'), 'week-ago row passed');
-  assert.ok(wb.includes('xwb-tip-cmp2') && wb.includes("t('相比 7 天前')"), 'compare columns');
+  assert.ok(wb.includes('xwb-sw-compare') && wb.includes("t('相比 7 天前')"), 'compare columns');
   assert.ok(wb.includes('xwb-tip-delta'), 'delta header');
-  assert.ok(wb.includes('xwb-tip-srcrow'), 'source row');
-  assert.ok(wcss.includes('.xwb-tip-cmp2-r{display:grid'), 'cmp css');
+  assert.ok(wb.includes('xwb-tip-detail-foot'), 'source row');
+  assert.ok(wcss.includes('.xwb-sw-compare{width:100%'), 'cmp css');
   for (const k of ['相比 7 天前', '来源 X 数据分析 · 概览']) assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
 });
 

@@ -21,7 +21,7 @@ ok(hot.includes("t('少看')") && hot.includes("t('+ 对标')") &&
 ok(!hot.includes('tipAttr(') && hot.includes('加入对标账号'), '1 v1.9.260 热点按钮只留 +对标 title');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot{flex:none;padding-left:0;justify-content:flex-end'), '1 右对齐');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '1 26px高');
-ok(!wbCss.includes('[data-act="hot-less"] svg{display:none}'), '1 窄宽不藏图标');
+ok(wbCss.includes('@container(max-width:290px)') && wbCss.includes('[data-act="hot-less"] svg{display:none}'), '1 窄宽藏少看图标（商店版）');
 
 // 2 回复占比：分子回复/分母同期全部、窗口随7/30、阈值>=15%、纯文字灰盒
 const C = require(path.join(ROOT, 'src/workbench-core.js'));
@@ -37,10 +37,10 @@ ok(wbCss.includes('.xwb-card .xwb-hitreply{margin-top:6px;padding:6px 8px'), '2 
 ok(read('src/workbench-core.js').includes('显示阈值 >=15%（原版同值）'), '2 阈值原版同值');
 
 // 3 总曝光/蓝V悬浮双列 + 当日排行
-ok(wb.includes('xwb-tip-cmp2') && wb.includes("t('蓝V曝光')") && wb.includes("t('总曝光')"), '3 曲线悬浮双列');
-ok(wb.includes("t('当日发帖曝光排行')") && wb.includes('xwb-tip-rankrow'), '3 当日排行');
-ok(wbCss.includes('.xwb-tip-cmp2-h,.xwb-tip-cmp2-r{display:grid;grid-template-columns:1fr auto auto;gap:14px'), '3 双列像素');
-ok(wb.includes("ic('me') + t('总曝光')") && wb.includes('IC.verified + t(\'蓝V曝光\')'), '3 曝光悬浮图标');
+ok(wb.includes('xwb-sw-compare') && wb.includes("t('蓝V曝光')") && wb.includes("t('总曝光')"), '3 曲线悬浮双列');
+ok(wb.includes("t('当日发帖曝光排行')") && wb.includes('xwb-sw-post'), '3 当日排行');
+ok(wbCss.includes('.xwb-sw-compare{width:100%;border-spacing:0 3px'), '3 双列像素');
+ok(wb.includes("ic('tabMe') + t('总曝光')") && wb.includes('IC.verified + t(\'蓝V曝光\')'), '3 曝光悬浮图标');
 
 // mutual 回执 + 配额先扣失败退 + 账号分桶
 ok(mutual.includes('replyResult(startScan') && mutual.includes('replyResult(runBulk') &&
@@ -89,7 +89,7 @@ ok(ctx.EN['+ 对标'] && ctx.JA['+ 对标'] && ctx.EN['未知指令'] && ctx.JA[
 
 // AI 引擎三卡可选（审计 C 批遗漏#1：Grok/Pro 不再「暂未开通」）
 ok(!wb.includes("const locked = v !== 'custom'") && wb.includes('aria-pressed="') && wb.includes("data-act=\"set-engine\""), '引擎三卡可选');
-ok(wb.includes('免费 · 用你的 X 账号') && wb.includes('每日 100 次托管出稿') && !wb.includes('免费 · 暂未开通'), '引擎卡文案无暂未开通');
+ok(wb.includes('免费') && wb.includes('官方托管') && !wb.includes('免费 · 暂未开通'), '引擎卡文案无暂未开通');
 ok(wb.includes('normalizeEngine(v)') && wb.includes('warmupGrok()'), 'set-engine 归一+warmup');
 
 // translate/x-rank 分组带 settings.js
@@ -122,9 +122,9 @@ ok(tt.includes('border-radius:8px') && tipCss.includes('border-radius: 8px') &&
 ok(wbCss.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), '富卡深色整层反白(U22)');
 ok(tipJs.includes("const side = above ? 'top' : 'bottom'"), 'tip 优先上方');
 
-// 今日曝光气泡贴面板旁精灵处
-ok(wb.includes("root.querySelector('.xwb-sprite-inline')"), '气泡锚精灵本体');
-ok(wbCss.includes('.xwb-metric-notice[data-side="right"] .xwb-metric-spirit'), '精灵随侧探头');
+// 指标气泡锚指标行（原版 metric-alerts anchor），探头精灵随侧
+ok(wb.includes('METRIC_ANCHOR') && wb.includes("edge = cy < clipTop ? 'above'"), '气泡锚指标行+edge');
+ok(wbCss.includes('.xwb-metric-notice[data-side="right"] .peek-spirit'), '精灵随侧探头');
 ok(C.metricPlacement({ left: 1000, right: 1340 }, 300, 258, 90, 1400, 900).side === 'left', '气泡贴面板左侧');
 
 // 今日实时数字变化动效

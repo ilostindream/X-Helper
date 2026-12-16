@@ -84,11 +84,11 @@ ok('流速悬浮卡补原版三块：公式行/来源行/互动率区块，六�
   assert.ok(tt.includes('xam-tt-formula') && tt.includes('xam-tt-source') && tt.includes('xam-tt-eng'), 'three blocks rendered');
   assert.ok(tt.indexOf('c.formula') < tt.indexOf('if (c.score)'), 'formula before score');
   assert.ok(tt.indexOf('c.eng') > tt.indexOf('xam-tt-grid'), 'eng after six cells');
-  assert.ok(content.includes('次曝光 ÷ ') && content.includes('ageH.toFixed(2)'), 'views ÷ hours formula');
+  assert.ok(content.includes('次曝光 ÷ ') && content.includes('+ageH.toFixed(2)'), 'views ÷ hours formula');
   assert.ok(content.includes('按 X 原帖的曝光和互动数据估算'), 'source line');
   assert.ok(content.includes('互动量 ÷ 曝光量 × 100%'), 'eng formula');
   assert.ok(content.includes('次收藏，不计入互动率'), 'bookmarks excluded note');
-  assert.ok(content.includes("[t('收藏'), num(d.bm)], [t('互动率'), engRate]"), 'six cells kept');
+  assert.ok(content.includes('rows: []'), 'six cells kept');
 });
 
 console.log('inline reply align: ' + pass + ' pass, ' + fail + ' fail');

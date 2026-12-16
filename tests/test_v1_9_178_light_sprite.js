@@ -40,7 +40,7 @@ t('工作台 ✦ 打开时保留骑扫把飞行特效', () => {
   const workbench = read('src/workbench.js');
   assert.ok(front.includes('function openFromWorkbench(text, sourceEl, opts)'));
   assert.ok(front.includes('openPanel(src)') || front.includes('openPanel(sourceEl'));
-  assert.ok(front.includes('function flyBetween(from, to, done)'));
+  assert.ok(front.includes('function flyBetween(from, to, done, dur)'));
   assert.ok(front.includes('workbenchSource'));
   assert.ok(workbench.includes("W.openWriting('', e.currentTarget || $('xwbScribe'))"));
   assert.ok(workbench.includes('W.openWriting(text, sourceEl)'));

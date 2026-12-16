@@ -133,7 +133,7 @@ ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
 });
 
 ok('wide 只留预估?号（v1.9.260 原版仅一处 wide）', () => {
-  assert.ok(js.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est')"), 'wide 只留 est');
+  assert.ok(js.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 est');
   assert.ok(css.includes('.xwb-tip-layer.wide'));
 });
 

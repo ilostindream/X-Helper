@@ -146,8 +146,8 @@
 #xam-tt .xam-tt-action:active { transform:scale(.96); }
 #xam-tt .xam-tt-action:hover { background:#1a8cd8; }
 #xam-tt .dim { color:#8fa3b5; font-weight:400; }
-#xam-tt .up { color:rgb(0,160,108); }
-#xam-tt .down { color:rgb(226,22,116); }
+#xam-tt .up { color:#64c4a2; }
+#xam-tt .down { color:#f48e95; }
 `;
   const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
 
@@ -225,7 +225,8 @@
       (c.mood ? '<div class="xam-tt-mood">' + esc(c.mood) + '</div>' : '') + '</div></div>';
     // 流速公式行+来源行（新版原版截图，Stone 要求补齐）：公式→来源→势能
     if (c.formula) h += '<div class="xam-tt-formula">' + esc(c.formula) + '</div>';
-    if (c.source) h += '<div class="xam-tt-source"><b>' + esc(c.source.label || '') + '</b><span>' + esc(c.source.text || '') + '</span></div>';
+    if (c.source) h += '<div class="xam-tt-source">' + (c.source.label ? '<b>' + esc(c.source.label) + '</b>' : '') + '<span>' + esc(c.source.text || '') + '</span></div>';
+    for (const hint of c.hints || []) h += '<div class="xam-tt-source"><span>' + esc(hint) + '</span></div>';
     if (c.score) {
       const sc = c.score;
       const pct = Math.max(0, Math.min(100, Number(sc.pct) || 0));

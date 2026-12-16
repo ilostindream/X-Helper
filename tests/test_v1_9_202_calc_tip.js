@@ -35,7 +35,7 @@ ok('历史粗估降级分支（method=history / 无单价）', () => {
 
 ok('? 号恒渲染且 wide 只留 est（v1.9.260）', () => {
   assert.ok(wb.includes('renderEstInfo()'), '有调用');
-  assert.ok(wb.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est')"), 'wide 只留 est');
+  assert.ok(wb.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 est');
 });
 
 ok('移植参考 calc-* 样式（含蓝色圆序号、虚线分隔、深色模式）', () => {

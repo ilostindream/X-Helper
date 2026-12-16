@@ -51,8 +51,8 @@ assert.strictEqual(C.trendShouldReread(snap, items.slice(0, 5), now - 90 * 60000
 // UI 接线：加载舞台/来源截 3/旧缓存作废/头部粉丝单行
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
-assert.ok(wb.includes('xwb-reading-stage') && wb.includes("t('正在解读热点…')"), 'loading stage');
-assert.ok(wb.includes('xwb-orbit-ring') && wb.includes('xwb-orbit-star'), 'orbit + stars');
+assert.ok(wb.includes('xwb-ins-flight') && wb.includes("t('正在解读热点…')"), 'loading flight stage（商店版 ins-flight 替代静态舞台）');
+assert.ok(wb.includes('xwb-ins-orbit') && wb.includes('xwb-ins-star'), 'orbit + stars');
 assert.ok(wb.includes('parseTrendReading') && wb.includes('trendShouldReread'), 'parse + reread wired');
 assert.ok(wb.includes('slice(0, 3)'), 'sources capped 3');
 assert.ok(wb.includes('旧版长 Markdown 解读缓存直接作废'), 'old cache invalidated');

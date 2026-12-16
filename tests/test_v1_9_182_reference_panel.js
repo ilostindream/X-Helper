@@ -61,7 +61,7 @@ t('精灵原位虚线圆 + 小星占位，点占位飞回关闭', () => {
   assert.ok(front.includes("wrap.classList.add('xf-away')"));
   assert.ok(front.includes("wrap.classList.remove('xf-away')"));
   assert.ok(front.includes('closePanel();'));
-  assert.ok(front.includes('function flyBetween(from, to, done)'));
+  assert.ok(front.includes('function flyBetween(from, to, done, dur)'));
 });
 
 t('风格卡片四色与深色模式已对齐', () => {

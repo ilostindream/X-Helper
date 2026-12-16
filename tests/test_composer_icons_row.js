@@ -14,15 +14,15 @@ const front = read('ai-sprite-front.js');
 const i18n = read('i18n-core.js');
 
 ok('精灵小图标 helper：自绘蓝云朵+巫师帽+星光，无 Pro 徽章', () => {
-  assert.ok(content.includes('function spriteIconSvg(size)'), 'spriteIconSvg');
-  assert.ok(content.includes('xam-sprite-ic'), 'icon class');
+  assert.ok(content.includes('function feedSpiritSvg(mode)') && content.includes('FEED_SPIRITS'), 'spriteIconSvg');
+  assert.ok(content.includes('xguru-feed-mascot') || read('ai-sprite-core.js').includes('xguru-feed-mascot'), 'icon class');
   assert.ok(!content.includes('proBadgeHtml'), 'no pro badge helper');
   assert.ok(!content.includes('xam-pro-badge'), 'no pro badge element');
 });
 
 ok('润色/评价常驻钮：精灵图标+润色二字，无描边胶囊、无 Pro 徽章', () => {
   const seg = content.slice(content.indexOf('function decorateExtraBtns'), content.indexOf('function decorateAiBtn'));
-  assert.ok(seg.includes('spriteIconSvg(20)'), 'sprite icon 20px');
+  assert.ok(seg.includes("feedSpiritSvg('polish')"), 'sprite icon 20px');
   assert.ok(!seg.includes('proBadge') && !seg.includes('xam-pro-badge'), 'no pro badge');
   assert.ok(seg.includes("t('润色')") && seg.includes("t('帮我评价')"), 'labels i18n');
   assert.ok(!content.includes('润色文案'), 'no 润色文案 label anywhere in content');
@@ -34,7 +34,7 @@ ok('润色/评价常驻钮：精灵图标+润色二字，无描边胶囊、无 P
 });
 
 ok('头部创作按钮带精灵图标，不再用 ✦ 字符', () => {
-  assert.ok(content.includes('spriteIconSvg(22)'), 'feed btn icon 22px');
+  assert.ok(content.includes('feedSpiritSvg(mode)'), 'feed btn icon 22px');
   assert.ok(!content.includes("mkPill('✦ '"), 'no ✦ pill prefix');
   assert.ok(content.includes("t('帮我评价')") && content.includes("t('基于本文创作')"), 'mode labels kept');
 });

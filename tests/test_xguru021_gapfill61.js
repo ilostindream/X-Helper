@@ -21,12 +21,12 @@ for (const k of ['预估区间', '预计整期蓝V曝光', '近 N 期参考单�
 ok(!css.includes('.xwb-est-amt'), '无金额头样式');
 ok(!css.includes('.xwb-est-coin'), '无金币样式');
 ok(css.includes('.xwb-calc-t{'), '步行样式');
-ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px'), '贴纸压角');
-ok(css.includes('box-sizing:border-box;width:66px;height:48px'), '贴纸尺寸盒模型');
-ok(css.includes('transform:rotate(12deg)'), '贴纸倾斜');
+ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'), '贴纸压角');
+ok(css.includes('width:max-content;height:42px'), '贴纸尺寸盒模型');
+ok(css.includes('transform:rotate(15deg) skewX(-2deg)'), '贴纸倾斜');
 ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:linear-gradient(165deg,#26b0ff') && css.includes('line-height:15px'), '贴纸蓝绑带');
-ok(css.includes('.xwb-paycal-days b{font-size:24px;font-weight:800'), '贴纸天数字号');
-ok(wb.includes('M2.5 9.5 9.5 2.5') && wb.includes('M2.5 2.5 9.5 9.5'), '涨跌斜箭头 SVG');
+ok(css.includes('.xwb-paycal-days b{font-size:21px;font-weight:800'), '贴纸天数字号');
+ok(wb.includes('M3 13Q9.2 12 10 3.4'), '涨跌斜箭头 SVG');
 ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'), '本期曝光标题对齐原版 .k');
 ok(css.includes('.xwb-expo-grid span{font-size:11px}'), '曝光标签对齐原版 .lbl 11px');
 ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800') && css.includes('color:var(--fg);font-variant-numeric:tabular-nums;display:flex'), '曝光数值字号颜色');

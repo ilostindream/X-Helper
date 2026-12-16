@@ -10,8 +10,8 @@ for(const s of ['通用设置','小精灵设置','面板显示方式','嵌入右
 ok(wb.includes('wbDraft')&&wb.includes('savePanelSettings')&&wb.includes('clearPanelData'),'草稿/保存/清空接线');
 ok(wb.includes('xam_ai_sprite_state_v1'),'小精灵设定落盘到精灵状态');
 ok(css.includes('.xwb-root.xwb-dock')&&css.includes('.xwb-switch'),'嵌入模式与开关样式');
-ok(/\.xwb-set-segs\{[^}]*align-self:flex-start[^}]*display:inline-flex[^}]*flex-wrap:wrap/.test(css),'语言分段轨道贴合内容不撑满整行');
-ok(/\.xwb-set-seg\{flex:none[^}]*padding:6px 12px/.test(css)&&!/\.xwb-set-seg\{flex:1/.test(css),'语言蓝底贴合文字宽度（非等宽flex:1）');
+ok(/\.xwb-lang-segs\{display:flex[^}]*width:100%/.test(css),'语言分段整行（商店版 lang-segs，取代贴合内容旧断言）');
+ok(/\.xwb-lang-segs \.xwb-set-seg\{flex:1;text-align:center;padding:5px 0;font-size:12px/.test(css),'语言等宽分段（商店版 .lang-segs .seg，取代非等宽旧断言）');
 ok(/\.xwb-patrol-segs\{display:flex;/.test(css)&&/\.xwb-patrol-seg\{flex:1[^}]*text-align:center/.test(css)&&/\.xwb-patrol-voices\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto/.test(css),'巡检分段等宽居中、chips单行横滑');
 ok(/\.xwb-set-tab\{[^}]*justify-content:center[^}]*text-align:center/.test(css),'通用/小精灵设置按钮文字居中');
 ok(wb.includes('xwb-set-persona-card')&&wb.includes('MASCOT_MINI_SVG')&&wb.includes('创作小精灵将严格遵循自定义的创作设定要求')&&wb.includes('例如：口语化短句'),'小精灵设定卡图标标题说明示例占位');

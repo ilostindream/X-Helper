@@ -2426,29 +2426,69 @@
     if (d.type !== 'sync') return;
     hotTpl = hotTpls.HomeTimeline || hotTpls.HomeLatestTimeline || hotTpl;
     (async () => {
+      // 商店版 net-tap.js:976-1000：无捕获模板时不直接放弃——先从资源计时捞
+      // 注入前已发出的 HomeTimeline 请求，再用页面脚本发现的 queryId 自建
+      // HomeTimeline 查询（variables 原版口径 count:20/launch）。此前咱们
+      // 无模板即回 no-template，面板不在首页打开/错过首请求就永远刷不出热点。
       if (!hotTpl || !hotTpl.url) {
-        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, reason: 'no-template' }, location.origin); } catch (e) {}
-        return;
+        try {
+          const perf = mutPerfTpls();
+          const perfUrl = perf.HomeTimeline || perf.HomeLatestTimeline;
+          if (perfUrl) captureHotTpl(perfUrl, 'GET', '', null);
+          hotTpl = hotTpls.HomeTimeline || hotTpls.HomeLatestTimeline || hotTpl;
+        } catch (e) {}
       }
-      try {
-        const init = Object.assign({}, hotTpl.init || {});
-        delete init.signal;
-        init.credentials = 'include'; // api 主机跨源也带 cookie（原版 withCredentials）
-        if (!init.headers && hotTpl.headers) init.headers = hotTpl.headers;
+      const buildHotUrl = (qid) => location.origin + '/i/api/graphql/' + qid + '/HomeTimeline?variables=' +
+        encodeURIComponent(JSON.stringify({
+          count: 20, includePromotedContent: true, latestControlAvailable: true,
+          requestContext: 'launch', withCommunity: true,
+        })) + '&features=' + encodeURIComponent(JSON.stringify(mutFeatures()));
+      const replay = async (url, init) => {
         const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const killT = ac ? setTimeout(() => { try { ac.abort(); } catch (e) {} }, 15000) : 0;
         if (ac) init.signal = ac.signal;
-        let res, text = '';
         try {
-          res = await origFetch(hotTpl.url, init);
-          text = res && res.ok ? await res.text() : ''; // 定时器覆盖 body，防挂起永不回 done
+          const res = await origFetch(url, init);
+          const text = res && res.ok ? await res.text() : ''; // 定时器覆盖 body，防挂起永不回 done
+          return { res, text };
         } finally { if (killT) clearTimeout(killT); }
-        if (text) handleText(text, hotTpl.url);  // 与被动捕获同一条解析/投递链路
+      };
+      try {
+        let url = hotTpl && hotTpl.url;
+        let init = null;
+        if (url) {
+          init = Object.assign({}, hotTpl.init || {});
+          delete init.signal;
+          init.credentials = 'include'; // api 主机跨源也带 cookie（原版 withCredentials）
+          if (!init.headers && hotTpl.headers) init.headers = hotTpl.headers;
+          if (!init.headers) init.headers = mutHeaders(); // 恢复模板无 headers 时补内存认证头
+        } else {
+          const qid = await mutDiscoverQidOp('HomeTimeline', false);
+          if (!qid) {
+            try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, reason: 'no-template' }, location.origin); } catch (e) {}
+            return;
+          }
+          url = buildHotUrl(qid);
+          init = { method: 'GET', credentials: 'include', headers: mutHeaders() };
+        }
+        let { res, text } = await replay(url, init);
+        if (res && (res.status === 400 || res.status === 404) && !(hotTpl && hotTpl.url)) {
+          // 自建编号失效：强制重发现一次再试（与关系梳理同口径）
+          const fresh = await mutDiscoverQidOp('HomeTimeline', true);
+          if (fresh && buildHotUrl(fresh) !== url) {
+            url = buildHotUrl(fresh);
+            ({ res, text } = await replay(url, { method: 'GET', credentials: 'include', headers: mutHeaders() }));
+          }
+        }
+        if (text) {
+          handleText(text, url);  // 与被动捕获同一条解析/投递链路
+          captureHotTpl(url, 'GET', '', null); // 自建成功即落模板，下次直接重放
+        }
         let rateResetSec = 0;
         try { const h = res && res.headers && res.headers.get && (res.headers.get('x-rate-limit-reset') || res.headers.get('retry-after')); rateResetSec = Number(h) || 0; } catch (e) {}
         try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: !!(res && res.ok), status: res && res.status || 0, rateResetSec }, location.origin); } catch (e) {}
       } catch (e) {
-        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, error: String((e && e.message) || e) }, location.origin); } catch (e2) {}
+        try { window.postMessage({ source: HOT_RES, type: 'done', nonce: hotNonce, reqId: d.reqId, ok: false, reason: 'network', error: String((e && e.message) || e) }, location.origin); } catch (e2) {}
       }
     })();
   });

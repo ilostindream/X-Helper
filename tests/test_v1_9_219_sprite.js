@@ -27,7 +27,8 @@ t('变体同源且互不相同', () => {
 t('动画克制：漂浮/眨眼/偶尔挥手/悬停微放大/reduced-motion', () => {
   const css = read('src/ai-sprite-front.css');
   for (const k of ['cp-m-float','cp-m-blink','cp-m-wave-l','prefers-reduced-motion','.xf-mascot:hover{transform:scale(1.04)}']) assert.ok(css.includes(k), k);
-  for (const k of ['xh-cast-aura','xh-cast-spark','xh-scarf']) assert.ok(!css.includes(k), k);
+  for (const k of ['xh-cast-aura','xh-cast-spark']) assert.ok(!css.includes(k), k);
+  // 2026-12-16 Stone 实机原版骑扫把有红色围巾飘带，飞行层允许 xh-scarf（主形象仍无，见上）
   for (const k of ['cp-peek','cp-cast-body','cp-cast-arm-l','.xf-mascot:active','cp-m-wand','cp-m-aura']) assert.ok(css.includes(k), k);
   assert.ok(read('src/ai-sprite.css').includes('cp-m-float'), '设置页同步动画');
 });

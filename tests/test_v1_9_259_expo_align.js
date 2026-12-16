@@ -51,10 +51,12 @@ t('曲线 tooltip：最近点吸附竖线+圆点、即时显示', () => {
   assert.ok(css.includes('.xwb-tip-layer{position:fixed;top:0;left:0;box-sizing:border-box;width:max-content;max-width:min(284px'));
 });
 t('施法动效：趋势/拆解/巡查均挂 is-casting 且 CSS 自包含', () => {
-  assert.ok(wb.includes('xwb-reading-stage-spirit is-casting'));
+  assert.ok(wb.includes('xwb-ins-spell'));
   assert.ok(wb.includes('xwb-break-mascot is-casting'));
-  assert.ok(css.includes('.xwb-reading-stage-spirit.is-casting .cp-m-body{animation:cp-cast-body'));
-  assert.ok(css.includes('.xwb-reading-stage-spirit.is-casting .cp-m-wand{opacity:1;animation:cp-cast-wand'));
+  assert.ok(css.includes('.xwb-ins-flight{'));
+  assert.ok(css.includes('.xwb-ins-stream'));
+  assert.ok(wb.includes('mountInsightStreams'));
+  assert.ok(css.includes('.xwb-ins-orbit{'));
   assert.ok(read('src/reply-review.js').includes('rg-cast-mascot is-casting'));
 });
 t('今日实时约数带空格括号', () => {
@@ -80,9 +82,9 @@ t('动效清单：idle/casting/velocity/Pro/铃铛/分身卡/骑扫把接线', (
   for (const k of ['cp-m-float','cp-m-blink','cp-m-wave-l','cp-m-wave-r','cp-m-sparkle','cp-peek',
     'cp-cast-body','cp-cast-arm-l','cp-cast-arm-r','cp-cast-wand','cp-cast-aura','cp-cast-spark',
     'cp-cast-star','cp-cast-hover','cp-cast-card-float','cp-cc-foil','cp-bell-shake','cp-bell-slash',
-    'vel-twinkle','vel-flicker','xp-pro-float','xp-pro-twinkle','xh-broom-bob'])
+    'vel-twinkle','vel-flicker','xp-pro-float','xp-pro-twinkle','hs-scarf-flutter'])
     assert.ok(front.includes('@keyframes ' + k), k);
-  assert.ok(fj.includes('BROOM_SVG') && fj.includes('xh-broom'));
+  assert.ok(fj.includes('HERO_SPIRIT_BROOM_SVG') && fj.includes('hs-broom'));
   assert.ok(fj.includes("root.classList.add('is-casting')"));
   assert.ok(front.includes('.xf-root.is-casting .xf-cast-card'));
 });

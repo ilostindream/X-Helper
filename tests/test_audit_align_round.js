@@ -63,13 +63,13 @@ const dup = C.buildHitPosts([
 ], 'me', now, { days: 7, sortBy: 'views', kind: 'short' });
 ok(Math.abs(dup.replyShare - 0.5) < 1e-9, '3 replyShare 去重+窗口上界+kind归一');
 // 趋势解读
-ok(wb.includes('xwb-reading-stage-spirit is-casting'), '趋势 加载精灵施法态');
-ok(wb.includes('xwb-stage-dots'), '趋势 加载动态省略号');
+ok(wb.includes('xwb-ins-spell') && wb.includes('INSIGHT_SCOUT_DATA'), '趋势 加载精灵施法态');
+ok(wb.includes("t('正在解读热点…')"), '趋势 加载动态省略号');
 ok(wb.includes('trendTickTimer = setInterval'), '趋势 60秒自动巡检');
 ok(wb.includes('(trendBusy || tooFew || hotSyncing ? \' disabled\' : \'\')'), '趋势 冷却中可点显倒计时');
 ok(!wb.includes('waitRaw > 0 || hotSyncing ? \' disabled\''), '趋势 旧禁用已移除');
 // 热帖按钮行
-ok(wb.includes("ic(saved ? 'check' : 'bookmark')") && wb.includes("t('+ 对标')"), '热帖按钮图标齐全');
+ok(wb.includes("ic('tabStudio')") && wb.includes("t('+ 对标')") && wb.includes("t('✓取消对标')"), '热帖按钮图标齐全');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '热帖按钮行统一尺寸');
 // 浏览量补显
 ok(content.includes('function viewsMark(art, id, hl)') && content.includes('viewsMark(art, tid, hl)'), '浏览量补显挂 scan');

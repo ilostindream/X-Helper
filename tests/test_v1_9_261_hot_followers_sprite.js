@@ -31,7 +31,7 @@ ok('趋势卡常显无早退', () => {
   assert.ok(wb.includes('const pending = !ready && !trendFailed && !tooFew;'));
 });
 ok('状态行仅限流红字', () => assert.ok(wb.includes("hotSt.kind === 'cooldown' ? ' warn'")));
-ok('空状态原版文案', () => assert.ok(wb.includes('点击右上角「刷新热点」即可自动捕获')));
+ok('空状态原版文案', () => assert.ok(wb.includes('暂无热帖。这里会显示近 24 小时发布')));
 
 // 粉丝链
 const T = ctx.XAM.Text;
@@ -61,11 +61,11 @@ ok('快照跨账号重置', () => {
   assert.ok(read('src/content.js').includes("String(p0.handle).toLowerCase() !== h"));
   assert.ok(!wb.includes('handle: (s && s.handle) || handle'));
 });
-ok('粉丝补取', () => assert.ok(wb.includes('followersBackfillTried') && wb.includes('earningsSync')));
+ok('粉丝补取', () => assert.ok(wb.includes('followersBackfillAt') && wb.includes('earningsSync')));
 
 // 精灵 idle + 入口
 const css = read('src/workbench.css');
-ok('收益行精灵 cp-peek 整身浮动', () => assert.ok(css.includes('.xwb-sprite-inline .cp-mascot-svg{animation:cp-peek 3.2s')));
+ok('收益行 hero 精灵 hs-float 整身浮动', () => assert.ok(css.includes('animation: hs-float 3.2s ease-in-out infinite')));
 ok('动画相位续接', () => assert.ok(wb.includes("setProperty('--xh-t'") && css.includes('animation-delay:var(--xh-t,0s)')));
 ok('入口探头不常驻', () => {
   const front = read('src/ai-sprite-front.js');
@@ -73,24 +73,25 @@ ok('入口探头不常驻', () => {
   assert.ok(!front.includes('peek.hidden = !wr || panelOpen;'));
 });
 ok('气泡轮动组含原版文案', () => {
-  for (const s of ['点我出 3 篇草稿', '主人，写一篇吗？', '今天发一条？']) assert.ok(wb.includes(s), s);
+  const core = read('src/ai-sprite-core.js');
+  for (const s of ['点我出 3 版草稿', '主人，写一篇吗？', '今天发一条？✨']) assert.ok(core.includes(s), s);
 });
 
 ok('热帖行按钮描边胶囊', () => {
-  assert.ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px'));
+  assert.ok(css.includes('.xwb-pick .xwb-chip-xs{display:inline-flex;align-items:center;gap:3px;height:26px'));
   assert.ok(css.includes('background:rgba(29,155,240,.11)'));
-  assert.ok(!css.includes('.xwb-chip-xs.is-watched'));
+  assert.ok(css.includes('.xwb-chip-xs.is-watched'));
 });
-ok('已对标隐藏+对标按钮', () => assert.ok(wb.includes("(isWatched ? '' : '<button") && !wb.includes("t(isWatched ? '取消对标'")));
-ok('少看图标 ⊖', () => assert.ok(wb.includes('<path d="M7.5 12h9"/>')));
+ok('已对标显示取消按钮', () => assert.ok(wb.includes("t('✓取消对标')") && wb.includes('bench-remove')));
+ok('少看图标 ⊖', () => assert.ok(wb.includes('M5.3 8h5.4')));
 ok('曝光卡对齐原版 since', () => {
   assert.ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'));
   assert.ok(css.includes('.xwb-expo-grid span{font-size:11px}'));
-  assert.ok(css.includes('.xwb-paycal{width:54px;height:40px;top:-14px;right:8px}'));
+  assert.ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px;width:max-content;height:42px'));
 });
 ok('涨跌斜箭头+原版色值', () => {
-  assert.ok(wb.includes('M2.5 2.5 9.5 9.5M4 9.5h5.5V4'));
-  assert.ok(css.includes('.xwb-delta.down{color:#f4212e}') && css.includes('.xwb-delta.up{color:#00ba7c}'));
+  assert.ok(wb.includes('M3 13Q9.2 12 10 3.4'));
+  assert.ok(wb.includes('#b44b53') && wb.includes('#22795e'));
 });
 ok('分享横幅/选题/爆款列表对齐', () => {
   assert.ok(wb.includes("t('分享赚会员')"));

@@ -50,10 +50,10 @@ const bkRuntime = exportPure(true);
 const WC = require('../src/workbench-core.js');
 
 ok('单一来源：settings 账号域 31 键，导出历史=额外8+账号域31，含补齐的 8 键', () => {
-  assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 38); // +7 C批 Pro/聚光灯/海报键
-  assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 38, '无重复');
+  assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 39); // +7 C批 Pro/聚光灯/海报键 +1 蓝V洞察缓存键
+  assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 39, '无重复');
   const hist = SK.exportHistoryKeys();
-  assert.strictEqual(hist.length, 46);
+  assert.strictEqual(hist.length, 47);
   for (const k of NEW8) assert.ok(hist.indexOf(k) >= 0, '导出缺 ' + k);
   for (const bad of ['xam_license_v1', 'xam_bridge_v1', 'xam_ai_cfg_v1', 'xam_settings_v1', 'xam_acct_swap_v1']) {
     assert.ok(hist.indexOf(bad) < 0, '不应导出 ' + bad);

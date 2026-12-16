@@ -90,7 +90,7 @@ ok('像素级：实时双卡统一参考版', () => {
   assert.ok(js.includes('class="xwb-live-dot"'), '今日实时绿点');
   assert.ok(js.includes('class="xwb-live-more"'), '右箭头');
   assert.ok(js.includes('class="xwb-live-val"'), '数字与跌幅同一行');
-  assert.ok(js.includes("'▼'") && js.includes("'▲'"), '跌幅/涨幅三角符号');
+  assert.ok(js.includes('CHANGE_ARROW') && js.includes('metricChangeHtml'), '跌幅/涨幅三角符号');
   assert.ok(css.includes('.xwb-live-val em.down{color:var(--bad);background:rgba(244,33,46,.1)}'), '红底跌幅胶囊');
   assert.ok(css.includes('.xwb-live-sub{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--blue)'));
   assert.ok(css.includes('.xwb-mini{width:100%;height:22px'));

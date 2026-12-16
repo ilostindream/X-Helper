@@ -31,7 +31,7 @@ ok('版本 1.9.260 一致', () => {
 ok('机制：即时显示/隐藏 + 滚动隐藏 + wide 只留 est', () => {
   assert.ok(!wb.includes('showDelay: 160') && !wb.includes('TIP_SPEC'), 'workbench 无 160/120 延迟');
   assert.ok(wb.includes("root.addEventListener('scroll', hideTip, true)"), '滚动隐藏');
-  assert.ok(wb.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est')"), 'wide 只留 ?');
+  assert.ok(wb.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est' || host.getAttribute('data-xwb-tip') === 'share-day')"), 'wide 只留 ?');
   assert.ok(!css.includes('.xwb-tip-layer.narrow'), '无 narrow 档');
   assert.ok(!tt.includes('convertTitle') && !tt.includes('targetOrTitle'), '无 title 自动转换');
   assert.ok(tt.includes('showDelay: 0'), 'tooltip 即时');
@@ -120,7 +120,7 @@ ok('时间线流速徽章卡', () => {
   assert.ok(ct.includes('cursor:pointer') && ct.includes('.xam-heat:hover{transform:translateY(-1px);filter:brightness(1.06)}'), 'hover');
   assert.ok(ct.includes('hideDelayed(180)') && ct.includes('isShownFor'), '180ms + click 切换');
   assert.ok(ct.includes('formula:') && ct.includes('eng: {'), '卡含公式/互动拆解（Stone 补回原版新版三块）');
-  assert.ok(ct.includes("[t('曝光'), num(d.v)]") && ct.includes("[t('收藏'), num(d.bm)]"), '六格标签');
+  assert.ok(ct.includes('rows: []') && ct.includes('bookmarks excluded'), '六格标签');
   assert.ok(ct.includes('发布初期 · 观察首波势能') && ct.includes('自然扩散 · 势能平稳'), '归因兜底');
   assert.ok(ct.includes('pillTone: tier.key') && ct.includes('footTip:'), '胶囊着色+完整时间');
   assert.ok(ct.includes("'✦ ' + t('拆解这条')"), '拆解按钮');

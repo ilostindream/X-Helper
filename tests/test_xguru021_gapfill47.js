@@ -17,8 +17,8 @@ ok(inj.includes('stripCursorUrl(d.tpl.url)'),'restore strips cursor');
 ok(wb.includes('minViews: 500, minVelocity: 0'),'full pool minViews 500');
 ok(!wb.includes('minViews: mv ? 10000 : 500'),'old minViews bug gone');
 // 状态用热点成功时间，刷新中显示刚刚更新
-ok(wb.includes("const hotAt = (hotRec && hotRec.successAt) || 0;"),'status from hotRec');
-ok(wb.includes('hotBanner && !items.length ? hotBanner'),'single status line carries hint');
+ok(wb.includes('Math.max((hotRec && hotRec.successAt) || 0, hotPoolUpdatedAt || 0)'),'status from pool updatedAt (store radar.updatedAt)');
+ok(wb.includes('hotNotice || (hotAt ?'),'single status line carries notice');
 ok(!wb.includes('xwb-hotstate-'),'no separate orange banner');
 // 趋势解读成功后 15 分钟冷却注记
 ok(wb.includes('trendRetryAt = trendAt + 15 * 60000'),'trend success cooldown');
@@ -27,7 +27,7 @@ ok(wb.includes('trendAt + 15 * 60000 : 0) - Date.now()'),'pause note from stored
 ok(inj.includes('const hotTpls = {}'),'per-op templates');
 ok(inj.includes("init.credentials = 'include'"),'replay credentials include');
 ok(inj.includes('/transaction|csrf/i'),'one-time headers not replayed');
-ok(wb.includes("if (tab === 'hot') hotSyncOnce(false)"),'enter hot tab checks sync');
+ok(wb.includes("if (tab === 'hot') { try { scanVisibleHot(true); } catch (e) {} hotSyncOnce(false); }"),'enter hot tab scans visible + checks sync');
 ok(wb.includes('trendNoteShown = true'),'trend countdown only after blocked manual');
 ok(!wb.includes("data-act=\"gallery-open\" data-v=\"' + esc(x.id)"),'hot thumb opens original not gallery');
 console.log('gapfill47 ok '+n);

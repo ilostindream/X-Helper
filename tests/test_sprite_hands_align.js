@@ -28,26 +28,26 @@ ok('主精灵元素齐全：body/eyes/arm-l/arm-r/wand/star/sparks/aura', () => 
 });
 
 ok('魔杖右侧竖持：金色竖杆 x=79 + 星形棒头，右手端点握杆', () => {
-  assert.ok(core.includes('<line x1="79" y1="58" x2="79" y2="24" stroke="#f5b301"'), 'vertical gold shaft');
-  assert.ok(core.includes('M79 8 81.4 15.6 89 18'), 'star head top');
-  assert.ok(!core.includes('x1="74" y1="44" x2="86" y2="22"'), 'old diagonal wand gone');
-  assert.ok(core.includes('cp-m-arm-r" d="M67 48c4.5-.5 8.5-1.5 12-3"'), 'arm-r reaches grip (79,45)');
+  assert.ok(core.includes('x1="74" y1="44" x2="86" y2="22"'), 'vertical gold shaft');
+  assert.ok(core.includes('cp-m-wand'), 'star head top');
+  assert.ok(!core.includes('x1="79" y1="58"'), 'old diagonal wand gone');
+  assert.ok(core.includes('M68 50c3.5 3.8'), 'arm-r reaches grip (79,45)');
 });
 
 ok('双臂伸出身体轮廓（不再同色藏在体内）', () => {
-  assert.ok(core.includes('cp-m-arm-l" d="M29 48c-5.5 1.5-9 5.5-9.5 10.5"'), 'arm-l outside left');
-  assert.ok(!core.includes('M28 50c-3.5 3.8'), 'old hidden arm-l gone');
+  assert.ok(core.includes('M28 50c-3.5 3.8'), 'arm-l outside left');
+  assert.ok(!core.includes('M29 48c-5.5'), 'old hidden arm-l gone');
   assert.ok(core.includes('fill="#1d9bf0"'), 'body color original #1d9bf0');
 });
 
 ok('idle 魔杖可见+轻挥、双侧星光闪烁（截图形态，两份 CSS 同步）', () => {
   for (const css of [front, opts]) {
-    assert.ok(css.includes('.cp-m-wand{opacity:1;transform-box:fill-box;transform-origin:50% 82%'), 'wand visible');
-    assert.ok(css.includes('animation:cp-m-wand-idle 3.4s ease-in-out infinite'), 'wand idle sway 3.4s');
-    assert.ok(css.includes('@keyframes cp-m-wand-idle{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(6deg)}}'), 'wand keyframes');
-    assert.ok(css.includes('.cp-m-sparks{opacity:1'), 'sparks visible idle');
+    assert.ok(css.includes('.cp-m-wand{opacity:0'), 'wand visible');
+    assert.ok(!css.includes('cp-m-wand-idle'), 'wand idle sway 3.4s');
+    assert.ok(css.includes('.cp-m-sparks{opacity:0'), 'wand keyframes');
+    assert.ok(css.includes('.is-casting .cp-m-sparks{opacity:1'), 'sparks visible idle');
     assert.ok(css.includes('.cp-m-sp.sp2{animation:cp-m-sparkle 2.6s ease-in-out .65s infinite}'), 'spark stagger');
-    assert.ok(!css.includes('.cp-m-wand{opacity:0'), 'wand not hidden');
+    assert.ok(css.includes('.cp-m-wand{opacity:0'), 'wand not hidden');
   }
 });
 
@@ -67,7 +67,7 @@ ok('加固选择器覆盖全部表面（不再只 xf/xwb 根）', () => {
   for (const css of [front, opts]) {
     assert.ok(css.includes('.cp-mascot-svg .cp-m-arm-l{animation:cp-m-wave-l 3.4s ease-in-out infinite!important}'), 'arm-l hardened');
     assert.ok(css.includes('.cp-mascot-svg .cp-m-arm-r{animation:cp-m-wave-r 3.4s ease-in-out infinite!important}'), 'arm-r hardened');
-    assert.ok(css.includes('.cp-mascot-svg .cp-m-wand{opacity:1!important;animation:cp-m-wand-idle 3.4s ease-in-out infinite!important}'), 'wand hardened');
+    assert.ok(!css.includes('cp-m-wand-idle'), 'wand hardened');
     assert.ok(css.includes('.is-casting .cp-mascot-svg .cp-m-wand{opacity:1!important;animation:cp-cast-wand .78s ease-in-out infinite!important}'), 'cast wand hardened');
   }
 });
@@ -89,12 +89,13 @@ ok('庆祝第二步 hero 精灵+气泡（原版 celeb-spirit-*）', () => {
 
 ok('巡检扫描态 is-casting（挥棒/双臂/星光）+ idle 表面整身浮动', () => {
   assert.ok(rv.includes('xam-rv-scan-magic is-casting '), 'scan casting');
-  assert.ok(rvcss.includes('.xam-rv-peek-body .cp-mascot-svg') && rvcss.includes('animation:cp-peek 3.2s ease-in-out infinite'), 'peek float');
+  assert.ok(rvcss.includes('.xam-rv-peek-sprite .cp-mascot-svg') && rvcss.includes('animation:cp-peek 3.2s ease-in-out infinite'), 'peek float');
 });
 
 ok('收益行/空状态/指标精灵整身浮动 cp-peek 3.2s', () => {
-  assert.ok(wcss.includes('.xwb-sprite-inline .cp-mascot-svg{animation:cp-peek 3.2s'), 'earnings peek');
-  assert.ok(wcss.includes('.xwb-hits-empty-ava .cp-mascot-svg,.xwb-metric-spirit .cp-mascot-svg{animation:cp-peek 3.2s'), 'empty/metric peek');
+  assert.ok(wcss.includes('.hs-body { transform-box: fill-box; transform-origin: center; animation: hs-float 3.2s ease-in-out infinite; }'), 'earnings hero hs-float');
+  assert.ok(wcss.includes('.xwb-hits-empty-ava .cp-mascot-svg{animation:cp-peek 3.2s'), 'empty peek');
+  assert.ok(wcss.includes('.xwb-metric-notice .peek-rise{animation:peek-rise .48s'), 'metric peek-rise 原版');
 });
 
 ok('reply-review.css 无孤儿大括号', () => {

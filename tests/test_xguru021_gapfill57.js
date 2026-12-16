@@ -1,10 +1,10 @@
 const fs=require('fs');const assert=require('assert');
 const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
-ok(wb.includes('xwb-trend-particles')&&wb.includes('trendParticles'),'趋势加载粒子层接线');
-ok(wb.includes('length: 18')&&wb.includes('--dx:')&&wb.includes('--dy:'),'18颗星星粒子带流入偏移');
-ok(css.includes('@keyframes xwb-particle-inflow'),'粒子流入动画');
-ok(css.includes('translate(var(--dx),var(--dy))')&&css.includes('translate(0,0) scale(.25)'),'粒子从下方热帖汇聚到精灵');
-ok(css.includes('.xwb-orbit-ring.r2')&&css.includes('xwb-orbit-spin'),'精灵双轨道+环绕星点');
-ok(css.includes('.xwb-trend-particles{display:none}'),'reduced-motion隐藏粒子');
+ok(wb.includes('xwb-ins-spell')&&wb.includes('INSIGHT_SCOUT_DATA'),'趋势加载原版法阵接线');
+ok(wb.includes('stroke-dasharray="62 8 10 6"'),'轨道虚线原值');
+ok(css.includes('@keyframes xwb-ins-orbit'),'轨道动画');
+ok(css.includes('.xwb-ins-loading{position:absolute'),'状态文案定位');
+ok(!wb.includes("t('AI 趋势解读') + engineBadgeHtml"),'无多余AI标签');
+ok(css.includes('prefers-reduced-motion'),'reduced-motion');
 console.log('gapfill57 '+n+'/'+n);

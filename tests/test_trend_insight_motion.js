@@ -1,0 +1,68 @@
+/* 趋势解读加载动效编排回归（商店版 main.js:4705-4796 + styles.js:386-582） */
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+let pass = 0, fail = 0;
+const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
+const wb = read('src/workbench.js'), css = read('src/workbench.css');
+
+ok('卡片 data-insight + ins-flight 精灵常驻标题位', () => {
+  assert.ok(wb.includes('data-insight="trend"'));
+  assert.ok(wb.includes('class="xwb-ins-flight"'));
+  assert.ok(!wb.includes('xwb-reading-stage-spirit'));
+  assert.ok(css.includes('.xwb-ins-flight{position:absolute;inset:var(--iy) calc(var(--ix) + 22px) calc(var(--iy) + 22px) var(--ix);transform-origin:11px 11px'));
+});
+ok('精灵飞入/飞回原版时长缓动', () => {
+  assert.ok(wb.includes('const duration = busy ? 480'));
+  assert.ok(wb.includes('Math.min(520, elapsed * 1.2)'));
+  assert.ok(css.includes('animation:xwb-ins-fly var(--xwb-ins-duration) cubic-bezier(.32,.14,.36,1)'));
+  assert.ok(css.includes('animation:xwb-ins-home var(--xwb-ins-duration) cubic-bezier(.52,0,.32,1)'));
+  assert.ok(css.includes('--xwb-ins-zoom:2.55'));
+});
+ok('热点行光点环绕汇聚：3 行/起源/路径/3s 错峰', () => {
+  assert.ok(wb.includes('function mountInsightStreams(card, startDelay)'));
+  assert.ok(wb.includes('[0.23, 0.64, 0.34]'));
+  assert.ok(wb.includes('const period = 3000'));
+  assert.ok(wb.includes('width * 0.435'));
+  assert.ok(wb.includes('cy + 100') && wb.includes('cy + 54'));
+  assert.ok(wb.includes("stream.innerHTML = '<i></i><i></i><i></i>'"));
+  assert.ok(css.includes('offset-path:var(--xwb-ins-path)'));
+  assert.ok(css.includes('@keyframes xwb-ins-absorb{0%{offset-distance:0%'));
+  assert.ok(css.includes('animation-delay:calc(var(--xwb-ins-stagger) + 95ms)'));
+  assert.ok(css.includes('animation-delay:calc(var(--xwb-ins-stagger) + 175ms)'));
+});
+ok('重绘相位续接 read/syncInsightMotion 接线', () => {
+  assert.ok(wb.includes('function readInsightMotion(card)'));
+  assert.ok(wb.includes('function syncInsightMotion(previous, card)'));
+  assert.ok(wb.includes("readInsightMotion(body.querySelector('[data-insight]'))"));
+  assert.ok(wb.includes("syncInsightMotion(previousInsight, body.querySelector('[data-insight]'))"));
+  assert.ok(wb.includes("card.style.setProperty('--xwb-ins-delay', -age + 'ms')"));
+});
+ok('轨道/星光/曲线原版数值', () => {
+  assert.ok(css.includes('@keyframes xwb-ins-orbit{to{stroke-dashoffset:-172}}'));
+  assert.ok(wb.includes('d="M31 16Q32 23 39 24Q32 25 31 32Q30 25 23 24Q30 23 31 16"'));
+  assert.ok(css.includes('.xwb-ins-star:nth-last-child(2){fill:#1d9bf0}'));
+  assert.ok(css.includes('54%,80%{stroke-dashoffset:0;opacity:.85}'));
+});
+ok('热点行查看原帖紧跟正文 + 长文截断定位', () => {
+  assert.ok(wb.includes("t('查看原帖') + ' ↗</a>'"));
+  assert.ok(wb.includes("'https://x.com/i/status/' + x.id"));
+  assert.ok(css.includes('.xwb-post-original{white-space:nowrap;margin-inline-start:4px;font-size:12px;color:#1d9bf0'));
+  assert.ok(css.includes('-webkit-line-clamp:4'));
+  assert.ok(css.includes('shape-outside:inset(75% 0 0)'));
+  assert.ok(wb.includes("el.classList.add('xwb-is-long')"));
+});
+ok('reduced-motion 停汇聚与法阵', () => {
+  assert.ok(wb.includes("matchMedia('(prefers-reduced-motion: reduce)').matches) return;"));
+  assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.xwb-ins-spell{display:none}'));
+});
+ok('借势写/写引用贴结构化来源 + quoteUrl 绑定', () => {
+  assert.ok(wb.includes("W.openWriting('', sourceEl, { source, task: 'write', style: 'question', quoteUrl: postUrl })"));
+  assert.ok(wb.includes("W.openWriting('', sourceEl, { source, task: 'write' })"));
+  const front = read('src/ai-sprite-front.js');
+  assert.ok(front.includes("intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(quoteUrl)"));
+  assert.ok(front.includes('quotePublishUrl'));
+  assert.ok(css.includes('.xwb-radar-quote{position:absolute;bottom:100%;right:0'));
+});
+console.log('结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

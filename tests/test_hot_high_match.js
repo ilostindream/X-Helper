@@ -24,5 +24,5 @@ assert.ok(wb.includes('https://x.com/lostindream'),'关注作者链接');
 console.log('my hits + footer ok');
 const sf=fs.readFileSync('src/ai-sprite-front.js','utf8');
 assert.ok(sf.includes('panelVisible()')&&sf.includes('restoreAway()'),'精灵面板离屏重定位+占位恢复');
-assert.ok(sf.includes('setTimeout(finish, 900)'),'飞行动画兜底');
+assert.ok(sf.includes('setTimeout(finish, dur + 140)'),'飞行动画兜底');
 console.log('sprite panel ok');

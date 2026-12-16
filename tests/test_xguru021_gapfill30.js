@@ -70,7 +70,7 @@ assert.strictEqual(cmpPending.dayPending, true);
 assert.strictEqual(cmpPending.shareDelta, null, 'pending 不显示估算差');
 assert.deepStrictEqual(cmpPending.dayRank, []);
 assert.strictEqual(cmpPending.prevRank.length, 1, '前日真实排行仍可看');
-assert.ok(wb.includes('C.dualDayCompare(day, prevDay') && wb.includes("t('相比 7 天前')")
+assert.ok(wb.includes('renderShareDayTip') && wb.includes("t('相比 7 天前')")
   && wb.includes("t('当日发帖曝光排行')"), '曲线悬停接线');
 assert.ok(wb.includes('weekRows[i]'), '悬停传7天前整行');
 

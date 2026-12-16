@@ -16,16 +16,17 @@ t('版本不低于 1.9.181', () => {
 
 t('轮换气泡使用用户截图的 5 句原文', () => {
   const js = read('src/workbench.js');
+  const core = read('src/ai-sprite-core.js');
   for (const line of [
-    '点我出 3 篇草稿',
+    '点我出 3 版草稿',
     '把热帖写成一条？',
     '主人，写一篇吗？',
     '有灵感？点我写~',
-    '今天发一条？'
+    '今天发一条？✨'
   ]) {
-    assert.ok(js.includes("t('" + line + "')"), line);
+    assert.ok(core.includes(line), line);
   }
-  assert.ok(js.includes('spark: true'), '最后一条带橙色星点');
+  assert.ok(js.includes('getHeroSpiritThoughts'), '气泡文案走 core 原版清单');
   assert.ok(js.includes(".xwb-bubble-spark"), '星点节点存在');
 });
 
@@ -56,7 +57,7 @@ t('三语资料与更新说明同步', () => {
   assert.ok(popup.includes('· 气泡改成参考截图的白底描边样式与 5 句原文'));
   assert.ok(popup.includes('· 悬停小精灵弹出蓝色「+ 帮我写稿」胶囊'));
   for (const k of [
-    '点我出 3 篇草稿', '把热帖写成一条？', '主人，写一篇吗？', '有灵感？点我写~', '今天发一条？',
+    '点我出 3 版草稿', '把热帖写成一条？', '主人，写一篇吗？', '有灵感？点我写~', '今天发一条？✨',
     '帮我一次出 3 篇可选草稿', '把热帖写成一条推文', '有灵感？帮我写成一条推文',
     '今天发一条？帮我写一篇新推文', '帮我写稿'
   ]) {

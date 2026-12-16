@@ -23,10 +23,10 @@ ok(R.peekPlacement({left:600,right:900,width:300,top:64},120,300,700).left===310
 // CSS 数值逐项
 for(const k of [
  '.xam-rv-peek{position:relative;width:328px;max-width:calc(100vw - 24px);padding:14px;box-sizing:border-box;border-radius:16px',
- 'box-shadow:0 12px 34px rgba(0,0,0,.22),0 0 0 1px var(--line,#eff3f4)}',
+ 'box-shadow:0 12px 34px rgba(0,0,0,.22),0 0 0 1px var(--line,#eff3f4);animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)}',
  '.xam-rv-peek-sprite{position:absolute;top:-44px;right:40px;width:66px;height:60px',
- 'animation:xam-rv-peek-float 3.2s ease-in-out infinite}',
- '.xam-rv-peek-body{display:block;position:absolute;bottom:4px;right:-6px;width:78px}',
+ '.xam-rv-peek-sprite .cp-mascot-svg',
+ 'animation:cp-peek 3.2s ease-in-out infinite',
  '.xam-rv-peek-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-right:28px}',
  '.xam-rv-peek-why{font-size:12px;font-weight:600;line-height:1.45',
  '.xam-rv-x{width:24px;height:24px',
@@ -37,7 +37,7 @@ for(const k of [
  '.xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;height:30px;padding:0 13px;font-weight:700;font-size:12px',
  '@media (max-width:1080px){#xam-rv-root .xam-rv-peek-wrap{width:min(340px,calc(100vw - 32px))}',
 ]) ok(css.includes(k),'css '+k.slice(0,48));
-ok(!/\.xam-rv-peek\{[^}]*animation/.test(css),'peek no entry animation');
+ok(/\.xam-rv-peek\{[^}]*animation:xp-pop \.2s/.test(css),'peek xp-pop entry animation (原版 cp-bubble)');
 ok(!css.includes('translateX(-36%)'),'no top-center');
 // JS 结构/接线：纯文本 handles、黑名单 em、免打扰四项菜单、跟随重定位
 for(const k of ['peekMuteMenuHtml','peek-snooze','peek-freq','peek-auto-off','filteredBlacklistCount > 0',

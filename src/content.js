@@ -19,25 +19,13 @@
   // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
-  // 小精灵小图标（自绘，对齐原版润色/评价入口：蓝云朵+博士帽+魔法棒，无扫把）。
-  // 全站同类入口共用这一套，不再用 ✦ 字符或纯文字冒充图标。
-  let xamSpriteIconUid = 0;
-  function spriteIconSvg(size) {
-    const id = 'xamSp' + (++xamSpriteIconUid);
-    const px = size || 20;
-    return '<svg class="xam-sprite-ic" width="' + px + '" height="' + Math.round(px * 0.92) + '" viewBox="0 0 48 44" aria-hidden="true" style="flex:none;display:block;overflow:visible">' +
-      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#1d9bf0"/></linearGradient></defs>' +
-      '<path d="M12 12l12-4 12 4-12 4Z" fill="#1e293b"/>' +
-      '<path d="M18 14.5v4c0 1.5 12 1.5 12 0v-4l-6 2Z" fill="#334155"/>' +
-      '<path d="M36 12v6" stroke="#f5b301" stroke-width="1.6" stroke-linecap="round"/><circle cx="36" cy="19.5" r="1.7" fill="#f5b301"/>' +
-      '<path d="M35 33L43 22" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<path fill="url(#' + id + ')" d="M15 34c-4 0-7-3-7-6.5 0-3 2-5.5 5-6.5.5-4.5 4-8 8.5-8.5 1.5-3 5-4.5 8-3.5 4 1 6.5 4 7 7.5 3 1 4.5 3.5 4.5 6 0 4-3 7-7 7.5-1 2.5-3.5 4-6.5 4Z"/>' +
-      '<ellipse cx="20.5" cy="22" rx="1.8" ry="2.4" fill="#172554"/><ellipse cx="27.5" cy="22" rx="1.8" ry="2.4" fill="#172554"/>' +
-      '<circle cx="19.9" cy="21.1" r=".65" fill="#fff"/><circle cx="26.9" cy="21.1" r=".65" fill="#fff"/>' +
-      '<path d="M21.8 27q2.2 1.8 4.4 0" fill="none" stroke="#172554" stroke-width="1.3" stroke-linecap="round"/>' +
-      '<ellipse cx="16.5" cy="26" rx="2.3" ry="1.4" fill="#fda4af" opacity=".65"/><ellipse cx="31.5" cy="26" rx="2.3" ry="1.4" fill="#fda4af" opacity=".65"/>' +
-      '<path fill="#f5b301" d="M39 4l1.1 2.8 2.9.4-2.3 1.9.7 2.9-2.4-1.7-2.4 1.7.7-2.9-2.3-1.9 2.9-.4Z"/>' +
-      '<path fill="#38bdf8" d="M43 15l.8 2 2.1.3-1.7 1.3.5 2.1-1.7-1.2-1.7 1.2.5-2.1-1.7-1.3 2.1-.3Z"/></svg>';
+  // 精灵入口图标：商店版 view.js:2195-2214 actionSpirit/feedSpirits/MASCOT_MINI
+  // 原样（post 紫贝雷+铅笔 / quote 紫引用卡 / reply mini / polish 紫魔杖），删自绘。
+  function feedSpiritSvg(mode) {
+    const core = window.XAM && window.XAM.aiSpriteCore;
+    if (!core) return '';
+    if (mode === 'reply') return core.MASCOT_MINI_SVG || '';
+    return (core.FEED_SPIRITS && core.FEED_SPIRITS[mode]) || core.MASCOT_MINI_SVG || '';
   }
   // 发帖/回复框四按钮（撤销/润色/中译英/AI写稿）自绘小图标：16px 线描、currentColor，
   // 与润色/评价的精灵图标同排时风格一致（同高、同字号、同透明底，见 AI_BTN_CSS）。
@@ -346,6 +334,7 @@
   }
 
   // 独立的用户对象（主页头部、搜索结果用户卡等）→ 补全粉丝数与关注关系
+  const pendingSelfProfiles = {}; // self 未识别时先缓存用户资料，detectSelf 后补写快照
   function updateUsers(list) {
     if (!loaded || !Array.isArray(list) || !list.length) return;
     ensureState();
@@ -378,6 +367,11 @@
       // v1.9.202：本人资料即使作者尚未进入今日统计也要留下持久快照。
       // xam_data_v1 跨天会重建 authors，X 页面又常给精简用户卡（fc=0、无头像），
       // 工作台据此兜底，避免头像退化成字母、粉丝数变成 0。
+      if ((u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
+        const prevP = pendingSelfProfiles[h] || {};
+        pendingSelfProfiles[h] = { avatar: u.avatar || prevP.avatar || '', name: u.name || prevP.name || '',
+          fc: (typeof u.fc === 'number' && u.fc > 0) ? u.fc : (prevP.fc || 0) };
+      }
       if (state.self && h === String(state.self).toLowerCase() &&
           (u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
         try {
@@ -1469,7 +1463,7 @@
   }
   function heatBadgeHtml(vph, txt) {
     const core = window.XAM && window.XAM.aiSpriteCore;
-    const svg = core && core.velocitySvg ? core.velocitySvg(vph) : spriteIconSvg(16);
+    const svg = core && core.velocitySvg ? core.velocitySvg(vph) : (core && core.MASCOT_MINI_SVG) || '';
     return '<span class="xam-heat-ic" aria-hidden="true">' + svg + '</span><span>' + txt + '/h</span>';
   }
   function heatBadgeCss(tier, quoted) {
@@ -1540,7 +1534,8 @@
     const sc = heatScore(d, vph);
     const num = (x) => (typeof x === 'number' ? fmtFans(x) : '—');
     const nn = (x) => (typeof x === 'number' ? x : 0);
-    const ageH = Math.max((Date.now() - d.ts) / 3600000, 0.1);
+    const ageMs = Date.now() - d.ts;
+    const ageH = vph > 0 && typeof d.v === 'number' ? d.v / vph : Math.max(0.1, ageMs / 3600000); // 商店版 view.js:2599
     // 互动率口径与原版一致：赞+转发+回复，收藏不计入（旧版含收藏，0.4% 会显示成 0.6%）
     const engN = nn(d.l) + nn(d.rt) + nn(d.rp);
     const engRate = d.v > 0 ? (engN / d.v * 100).toFixed(1) + '%' : '—';
@@ -1557,30 +1552,25 @@
       pill: stage,
       pillTone: tier.key,
       markColor: tier.bg,
-      markSvg: core && core.velocitySvg ? core.velocitySvg(vph) : spriteIconSvg(30),
+      markSvg: core && core.velocitySvg ? core.velocitySvg(vph) : (core && core.MASCOT_MINI_SVG) || '',
       mood: mood,
-      // 公式行/来源行/互动率区块照新版原版截图补齐（开源源码无此三块）：
-      // 曝光÷小时、来源说明、互动率构成（收藏不计入，与六格同口径）
-      formula: (typeof d.v === 'number' ? d.v.toLocaleString('en-US') : '—') + ' ' +
-        L3('次曝光 ÷ ', 'views ÷ ', '表示 ÷ ') + ageH.toFixed(2) + L3(' 小时', ' hours', ' 時間'),
-      source: { label: L3('来源', 'Source', '出典'),
-        text: L3('按 X 原帖的曝光和互动数据估算', 'Estimated from the post’s views and engagement on X', 'X の投稿の表示数とエンゲージメントから推定') },
+      // 商店版 view.js:2565 renderVelocityPopover 原样：公式/来源单行/<6分钟提示/
+      // 互动率拆解（收藏恒显示），无六格
+      formula: (typeof d.v === 'number' ? d.v.toLocaleString('en-US') : '—') +
+        L3(' 次曝光 ÷ ', ' views ÷ ', ' 表示 ÷ ') + (+ageH.toFixed(2)) + L3(' 小时', 'h', ' 時間'),
+      source: { label: '', text: L3('来源\u3000按 X 原帖的曝光和互动数据估算', 'Source · Estimated from views and interactions on X', '出典\u3000X の投稿データから推定') },
+      hints: ageMs < 360000 ? [L3('发布不足 6 分钟按 6 分钟计算', 'Minimum time window is 6 minutes', '6分未満は6分で計算')] : [],
       eng: {
         label: t('互动率'), rate: engRate,
         formula: L3('互动量 ÷ 曝光量 × 100%', 'Engagement ÷ Views × 100%', 'エンゲージメント ÷ 表示数 × 100%'),
         parts: nn(d.l).toLocaleString('en-US') + ' ' + L3('赞', 'likes', 'いいね') + ' + ' +
           nn(d.rt).toLocaleString('en-US') + ' ' + L3('转发', 'reposts', 'リポスト') + ' + ' +
           nn(d.rp).toLocaleString('en-US') + ' ' + L3('回复', 'replies', '返信'),
-        note: typeof d.bm === 'number'
-          ? L3('另有 ', 'Plus ', 'ほかに ') + d.bm.toLocaleString('en-US') +
-            L3(' 次收藏，不计入互动率', ' bookmarks, excluded from the rate', ' 件のブックマーク（率に含めない）')
-          : ''
+        note: L3('另有 ', '', 'ほかに ') + nn(d.bm).toLocaleString('en-US') +
+            L3(' 次收藏，不计入互动率', ' bookmarks excluded', ' 件のブックマーク（率に含めない）')
       },
       score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: tier.key, tag: attribution },
-      rows: [
-        [t('曝光'), num(d.v)], [t('点赞'), num(d.l)], [t('转发'), num(d.rt)],
-        [t('回复'), num(d.rp)], [t('收藏'), num(d.bm)], [t('互动率'), engRate]
-      ],
+      rows: [],
       footLeft: heatAgo(d.ts),
       footTip: new Date(d.ts).toLocaleString(uiLocale()),
       action: { label: '✦ ' + t('拆解这条'), onClick: () => {
@@ -1813,7 +1803,7 @@
     }
     if (btn.dataset.xamMode !== mode || btn.dataset.xamLabel !== label) {
       btn.dataset.xamMode = mode; btn.dataset.xamLabel = label;
-      btn.innerHTML = spriteIconSvg(22) + '<span></span>';
+      btn.innerHTML = feedSpiritSvg(mode) + '<span></span>';
       btn.querySelector('span').textContent = label;
       btn.setAttribute('aria-label', label);
     }
@@ -5154,7 +5144,7 @@ button.act[hidden] { display: none; }
       const b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.dataset.xamMode = mode;
       // 精灵小图标 + 文案（随主题 token），与四按钮同款无描边、无 Pro 徽章
-      b.innerHTML = spriteIconSvg(20) + '<span class="xam-act-label"></span>';
+      b.innerHTML = feedSpiritSvg('polish') + '<span class="xam-act-label"></span>';
       b.querySelector('.xam-act-label').textContent = label;
       b.setAttribute('aria-label', label);
       b.style.cssText = A2E_BTN_CSS;
@@ -5171,7 +5161,7 @@ button.act[hidden] { display: none; }
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'xam-eval-btn xam-inline-reply-btn'; b.dataset.xamMode = mode;
       const mini = window.XAM && window.XAM.aiSpriteCore && window.XAM.aiSpriteCore.MASCOT_MINI_SVG;
-      b.innerHTML = (mini || spriteIconSvg(22)) + '<span class="xam-act-label"></span>';
+      b.innerHTML = (mini || feedSpiritSvg('reply')) + '<span class="xam-act-label"></span>';
       b.querySelector('.xam-act-label').textContent = t('帮我评价');
       b.setAttribute('aria-label', t('用蓝V小精灵帮我评价'));
       b.style.cssText = 'position:relative;z-index:1;margin-left:auto;margin-right:8px;flex:0 0 auto;align-self:center;' +
@@ -7631,6 +7621,12 @@ button.act svg { display: block; width: 16px; height: 16px; }
     if (h && h.toLowerCase() !== (state.self || '').toLowerCase()) {
       state.self = h;
       log(t('识别到本人账号'), h);
+      // self 识别前到达的本人资料（fc/头像）此前被 updateUsers 整条丢弃，
+      // 粉丝总数快照永远写不进去；识别后立即补投递一次
+      const pend = pendingSelfProfiles[h.toLowerCase()];
+      if (pend && (pend.fc > 0 || pend.avatar || pend.name)) {
+        updateUsers([{ handle: h, name: pend.name, avatar: pend.avatar, fc: pend.fc }]);
+      }
       render();
       scheduleSave();
     }

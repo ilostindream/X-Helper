@@ -41,7 +41,8 @@
   const VOICE_KEY = 'xam_voice_v1';
   const STUDIO_KEY = 'xam_studio_v1'; // 创作台：选题库/草稿箱/作品/技能/分身设定（本地）
   const ASK_KEY = 'xam_ask_history_v1';
-  const TREND_KEY = 'xam_trend_v1'; // AI趋势解读缓存（按账号隔离，2h内复用）
+  const TREND_KEY = 'xam_trend_v1';
+  const ADVICE_KEY = 'xam_exposure_advice_v1'; // 蓝V洞察 AI 卡缓存（exposure-advice） // AI趋势解读缓存（按账号隔离，2h内复用）
   const POS_KEY = 'xam_workbench_pos_v1';
   const TWEET_SRC = '__XAM_TWEETS__';
 
@@ -57,20 +58,20 @@
     // 立即同步：对齐参考 ICONS.sync（双弧双箭头循环图标，viewBox 24、stroke 1.9）
     refresh: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
     setup: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
-    sparkle: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/><path d="M19 15l.8 2.7L22.5 18.5l-2.7.8L19 22l-.8-2.7-2.7-.8 2.7-.8z"/></svg>',
-    bellOff: svg('<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/>'),
-    trash: svg('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/>'),
-    back: svg('<path d="M15 5l-7 7 7 7"/>'),
-    less: svg('<circle cx="12" cy="12" r="8.5"/><path d="M7.5 12h9"/>'),
+    sparkle: '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 1.2 9.6 6.4 14.8 8 9.6 9.6 8 14.8 6.4 9.6 1.2 8 6.4 6.4Z"/></svg>',
+    bellOff: '<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="cp-bell-body"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H4a1 1 0 0 1-.8-1.6A5.4 5.4 0 0 0 6 11V8c0-.7.1-1.4.4-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><path class="cp-bell-slash" d="M3 3l18 18"/></svg>',
+    trash: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.5 8.5h5L11 4.5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    less: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.3 8h5.4"/></svg>',
     quote: svg('<path d="M5 17c-1.7 0-3-1.3-3-3V7h7v7c0 2.8-2.2 5-5 5zM16 17c-1.7 0-3-1.3-3-3V7h7v7c0 2.8-2.2 5-5 5z" transform="translate(1 0)"/>'),
-    interest: svg('<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>'),
-    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    interest: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.6 2.6 8.2C-.6 4.6 4.1.1 7.5 3.5l.5.6.5-.6c3.4-3.4 8.1 1.1 4.9 4.7Z"/></svg>',
+    plus: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',
     history: svg('<path d="M4 12a8 8 0 1 1 2.3 5.6M4 12H2.5M4 12l1.8-1.8" transform="translate(1 0)"/><path d="M12 8v4l3 2"/>'),
-    lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>',
     sliders: svg('<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>'),
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
-    importPack: svg('<path d="M12 4v10M7.5 10 12 14.5 16.5 10"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/>'),
-    crown: svg('<path d="M4 18h16M5 18l-1.5-9L9 13l3-7 3 7 5.5-4L19 18z"/>'),
+    importPack: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V15M7.5 10.5 12 15 16.5 10.5"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    crown: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18Z"/><path d="M5 21h14"/></svg>',
     calendar: svg('<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 4v4M16 4v4"/>'),
     audience: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 5.4a3.2 3.2 0 0 1 0 5.9M17.8 15.4c1.5.7 2.4 2.2 2.7 4.6"/>'),
     tone: svg('<path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/>'),
@@ -85,6 +86,7 @@
     tplQuote: svg('<path d="M4 6h16v9H9l-5 4z"/><path d="M8 10h8"/>'),
     tplList: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6l1 1 1.8-2M4.5 12l1 1 1.8-2M4.5 18l1 1 1.8-2"/>'),
     tplContra: svg('<path d="M8 7h11M15 3.5 19 7l-4 3.5M16 17H5M9 13.5 5 17l4 3.5"/>'),
+    log: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-5"/><path d="M9.5 15.5 12 18l2.5-2.5"/></svg>', // 商店版 view.js ICONS.log
     search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>'),
     grid: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
     doc: svg('<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
@@ -100,6 +102,10 @@
     chev: svg('<path d="M6 9l6 6 6-6"/>'),
     collapse: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
     // X 官方认证徽标（蓝色勾盾，与 X 页面一致）
+    tabStudio: '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2.5H4a2 2 0 0 0-2 2V12a2 2 0 0 0 2 2h7.5a2 2 0 0 0 2-2V9"/><path d="M11.8 2a1.56 1.56 0 0 1 2.2 2.2L8.4 9.8l-2.9.7.7-2.9Z"/></svg>',
+    tabMe: '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5h11"/><path d="M4.2 11V8.2M8 11V4.5M11.8 11V6.5"/></svg>',
+    tabRadar: '<svg class="tab-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>',
+    tabBench: '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="2.9"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>',
     verified: '<svg viewBox="0 0 22 22" aria-hidden="true"><path fill="#1d9bf0" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/><path fill="#fff" d="M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>'
   };
   const ic = (n) => '<span class="xwb-ic" aria-hidden="true">' + (IC[n] || '') + '</span>';
@@ -153,6 +159,22 @@
   };
   const exactCount = (v) => { const n = C.num(v); return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—'; };
 
+  // 涨跌箭头原样移植商店版 view.js:755-777 CHANGE_ARROW/metricChange/renderMetricChange：
+  // 圆弧箭头、下降 scaleY(-1) 翻转、浅色 #22795e/#b44b53（深色 CSS 覆盖 #64c4a2/#f48e95）。
+  // 261 只改了曝光卡 pctTxt 一处且用直斜箭头+亮绿亮红，今日/近7天仍 ▲▼、悬浮窗另一套色。
+  const CHANGE_ARROW = 'M3 13Q9.2 12 10 3.4M4.3 6.5Q8.9 2.5 10 3Q11.2 3.4 13.4 8.2';
+  function metricChangeHtml(changePct, digits) {
+    if (!Number.isFinite(changePct)) return '';
+    if (changePct === 0) return '<span class="xwb-delta">0%</span>';
+    const pct = changePct * 100, magnitude = Math.abs(pct);
+    const rounded = digits && magnitude < 100 ? Number(magnitude.toFixed(digits)) : Math.abs(Math.round(pct));
+    const amount = rounded === 0 ? (digits ? '<0.1%' : '<1%') : rounded > 999 ? '999%+' : rounded + '%';
+    const dir = pct > 0 ? 'up' : 'down';
+    return '<span class="xwb-delta ' + dir + '" style="--change-color:' + (pct > 0 ? '#22795e' : '#b44b53') +
+      '" role="img" aria-label="' + (dir === 'up' ? t('上升') : t('下降')) + ' ' + amount + '">' +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CHANGE_ARROW + '"/></svg>' + amount + '</span>';
+  }
+
   let root = null;
   let workbenchStarted = false;
   let tab = 'me';
@@ -198,13 +220,14 @@
   let insightRange = 28, askOut = '', askHistory = [], trendOut = '';
   let trendBusy = false, trendFailed = false, trendRetryAt = 0, trendNoteShown = false, trendExpanded = true, trendIds = [], trendTimer = 0, trendTickTimer = 0;
   let trendPool = [], trendSnap = null, trendLang = '';
+  let adviceEntry = null, adviceBusy = false, adviceTimer = 0;
   let voiceLooks = {}, galleryItems = [], galleryIndex = -1, galleryEl = null;
   let studioLib = null, studioSnapIds = null, studioKind = 'topic', studioScreen = 'works', studioQuery = '', articleOut = '', skillImportMsg = '';
   let studioDay = ''; // 学习日历选中的日期 key（空=今天）
   let skillPreview = null; // 技能装配预览 {kind:'single'|'bundle'|'import', title, candidates:[], preview}，确认前不装配
   let studioDraftInputs = {}; // 三屏切换暂存未保存输入
   let compareOut = null, contrastOut = '', resetArm = false, personaLookSel = 'star-blue';
-  let shareMood = 'plain', bmImportPreview = null, bmImportText = '', bmCardEdit = null, tzQuery = ''; // 导入芯片预览/导入文本暂存/风格卡内联编辑{handle,draft,original}
+  let shareMood = 'plain', bmImportPreview = null, bmImportText = '', bmCardEdit = null, tzQuery = '', tzPopOpen = false; // 导入芯片预览/导入文本暂存/风格卡内联编辑{handle,draft,original}
   let hotSeenIds = null; // null=首次渲染不播入场动画
   const DIAG_LOG_KEY = 'xam_diag_logs_v1'; // 诊断事件日志环（最近 200 条脱敏）
   let diagLogs = null; let diagFlushTimer = null;
@@ -631,7 +654,7 @@
         '<button type="button" class="xwb-tab' + (tab === 'bench' ? ' on' : '') + '" data-tab="bench" role="tab" aria-selected="' + (tab === 'bench') + '">' + IC.bench + t('对标') + '<i class="xwb-tabnum" id="xwbBenchNum"></i></button>' +
       '</div>' +
       '<button type="button" class="xwb-share-banner" id="xwbShareBanner" hidden>' +
-        '<span class="xwb-share-ava" aria-hidden="true">' + (Sprite.PRO_MASCOT_SVG || '') + '</span>' +
+         '<span class="xwb-share-ava" aria-hidden="true">' + (Sprite.GIFT_SPIRIT_SVG || Sprite.PRO_MASCOT_SVG || '') + '</span>' +
         '<span class="xwb-share-txt">' + t('分享赚会员') + '</span>' +
         '<span class="xwb-share-go">' + t('去分享') + ' ›</span></button>' +
       '<div class="xwb-body" id="xwbBody"></div>' +
@@ -808,7 +831,8 @@
     root.querySelectorAll('.xwb-tab').forEach((b) => b.addEventListener('click', () => {
       tab = b.getAttribute('data-tab'); syncTabs(); saveUiPrefs();
       render();
-      if (tab === 'bench') bmAutoSync(); if (tab === 'hot') hotSyncOnce(false);
+      if (tab === 'bench') bmAutoSync();
+      if (tab === 'hot') { try { scanVisibleHot(true); } catch (e) {} hotSyncOnce(false); }
     }));
     const tablist = root.querySelector('.xwb-tabs');
     if (tablist) tablist.addEventListener('keydown', (e) => {
@@ -826,7 +850,7 @@
       if (act.classList.contains('ob-backdrop') && e.target !== act) return;
       const a = act.getAttribute('data-act');
       const v = act.getAttribute('data-v') || '';
-      if (a === 'hot-filter') { settings.workbenchHotFilter = v; saveSettings({ workbenchHotFilter: v, hotFilterV: 3 }); recordDiag('info', 'radar.filter', { filter: v }); render(); }
+      if (a === 'hot-filter') { const prevTop = ($('xwbBody') || {}).scrollTop || 0; settings.workbenchHotFilter = v; saveSettings({ workbenchHotFilter: v, hotFilterV: 3 }); recordDiag('info', 'radar.filter', { filter: v }); render(); returnHotToTop(prevTop); }
       else if (a === 'hot-refresh') {
         if (hotSyncing) return;
         hotSyncOnce(true); render();
@@ -869,10 +893,10 @@
       else if (a === 'bm-cand-add') addBenchmarkHandle(v);
       else if (a === 'bm-cand-dismiss') { const BC = G.XAM && G.XAM.BenchmarksCore; if (BC && benchState) { BC.dismissCandidate(benchState, v); persistBench(); render(); } }
       else if (a === 'draft') openDraft(v, act);
-      else if (a === 'sprite') { if (act.closest && act.closest('.xwb-sprite-wrap.xf-away')) recallSprite(); else openSprite(act); }
+      else if (a === 'sprite') { if (Date.now() < heroSuppressClickUntil) return; if (act.closest && act.closest('.xwb-sprite-wrap.xf-away')) recallSprite(); else openSprite(act); }
       else if (a === 'sprite-recall') recallSprite();
       else if (a === 'sprite-analyze') openInsight();
-      else if (a === 'bubble') openBubble(act);
+      else if (a === 'bubble') { if (Date.now() < heroSuppressClickUntil) return; openBubble(act); }
       else if (a === 'earn-eye') { const nv = !earnHidden(); settings = Object.assign({}, settings, { earningsHidden: nv }); saveSettings({ earningsHidden: nv }); render(); }
       else if (a === 'hit-kind') { hitKind = v; render(); }
       else if (a === 'hit-days') { hitDays = C.num(v) || 7; render(); }
@@ -884,6 +908,8 @@
       else if (a === 'set-tab') { wbSetTab = v; wbClearArm = false; render(); }
       else if (a === 'set-mode') { wbDraft.wbDisplayMode = v; render(); }
       else if (a === 'set-lang') { wbDraft.lang = v; render(); }
+      else if (a === 'tz-toggle') { tzPopOpen = !tzPopOpen; if (!tzPopOpen) tzQuery = ''; render(); if (tzPopOpen) { const inp = $('xwbTzQuery'); if (inp) inp.focus(); } }
+      else if (a === 'tz-pick') { wbDraft.timezone = v; tzPopOpen = false; tzQuery = ''; render(); }
       else if (a === 'set-toggle') { wbDraft[v] = !wbDraft[v]; render(); }
       else if (a === 'set-peek') { wbDraft.aiSpritePeekFreq = v; render(); }
       else if (a === 'set-peek-normal') { wbDraft.aiSpritePeekFreq = 'normal'; render(); }
@@ -1009,6 +1035,7 @@
       else if (a === 'compare-save') saveCompare(v);
       else if (a === 'contrast-run') runContrast();
       else if (a === 'learn-reset') resetLearningUi();
+      else if (a === 'learn-pause') { studioLib = C.normalizeLibrary(Object.assign({}, studioLib, { paused: !(studioLib && studioLib.paused) })); persistStudio(); render(); }
       else if (a === 'persona-save-named') saveNamedPersonaUi();
       else if (a === 'persona-apply') applyNamedPersona(v);
       else if (a === 'persona-look') { personaLookSel = v; render(); }
@@ -1019,7 +1046,6 @@
       if (e.target.id === 'xwbBenchInput') return;
       if (e.target.id === 'xwbStudioVoice') { const v = e.target.value; if (v) bmSetVoice(v); else bmClearVoice(); render(); }
       if (e.target.id === 'xwbSkillFile' && e.target.files && e.target.files[0]) importSkillFile(e.target.files[0]);
-      if (wbDraft && e.target.id === 'xwbSetTz') { wbDraft.timezone = e.target.value; render(); }
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
       if (wbDraft && e.target.id === 'xwbSetPersona') { wbDraft.persona = e.target.value; wbDraft.personaDirty = true; }
       if (wbDraft && e.target.id === 'xwbSetPeekCooldown') wbDraft.aiSpritePeekCooldownMin = Math.min(1440, Math.max(5, Math.round(Number(e.target.value)) || 45));
@@ -1028,7 +1054,7 @@
     ($('xwbBody') || { addEventListener() {} }).addEventListener('input', (e) => {
       if (wbDraft && e.target.id === 'xwbSetReplyStyle') wbDraft.aiSpriteReplyStyle = e.target.value;
       if (wbDraft && e.target.id === 'xwbSetPersona') { wbDraft.persona = e.target.value; wbDraft.personaDirty = true; }
-      if (e.target.id === 'xwbTzQuery') { tzQuery = e.target.value; const sel = $('xwbSetTz'); if (sel) sel.innerHTML = tzOptionsHtml(); }
+      if (e.target.id === 'xwbTzQuery') { tzQuery = e.target.value; const list = $('xwbTzList'); if (list) list.innerHTML = tzListHtml(); }
       if (e.target.id === 'xwbBmImportText') bmImportText = e.target.value; // 重绘不丢导入文本
       if (e.target.id === 'xwbCelePersona') celebratePersonaDraft = e.target.value.slice(0, 2000);
       if (e.target.id === 'xwbTrialUrl') proTrialUrlDraft = e.target.value;
@@ -1140,38 +1166,387 @@
   }
 
   // 「替我写」不是焊在收益行的固定按钮：小精灵在旁边不时弹出气泡，文案轮换。
-  const bubbleState = { idx: 4, nextAt: Date.now() + 2200, hideAt: Date.now() + 4600 }; // 首帧对齐原版「今天发一条？」气泡
+  // 商店版 hero 心情系统（main.js:4987-5536）：心情 idle/look/wave/doodle/wink
+  // 每 4.2-6s 随机轮动（气泡/揉脸/回弹/反应中暂停）；想法气泡首帧 2.8s、
+  // 显示 5.2s、间隔 17-24s，心情 wave/doodle 交替；按住 210ms 或拖动揉脸
+  // pout/stretch/dizzy/pat + 弹簧物理。无收益/曝光/时段触发，原版即如此。
+  const bubbleState = { idx: -1, nextAt: Date.now() + 2800, hideAt: 0 };
+  const heroState = {
+    mood: 'idle', thoughtOpen: false, thoughtText: '',
+    kneading: false, springing: false, reacting: false, hardPull: false, lastKneadText: '',
+  };
+  let heroMoodTimer = 0, heroKneadHoldTimer = 0, heroReactTimer = 0, heroSuppressClickUntil = 0;
   function bubbleIdeas() {
-    return [
-      { label: t('点我出 3 篇草稿'), prompt: t('帮我一次出 3 篇可选草稿') },
-      { label: t('把热帖写成一条？'), prompt: t('把热帖写成一条推文') },
-      { label: t('主人，写一篇吗？'), prompt: t('写一篇新推文') },
-      { label: t('有灵感？点我写~'), prompt: t('有灵感？帮我写成一条推文') },
-      { label: t('今天发一条？'), prompt: t('今天发一条？帮我写一篇新推文'), spark: true }
-    ];
+    // 商店版 view.js:1612 HERO_SPIRIT_THOUGHTS 原顺序/原文案（core 统一来源）
+    const labels = Sprite.getHeroSpiritThoughts ? Sprite.getHeroSpiritThoughts(lang()) : [];
+    const prompts = [t('写一篇新推文'), t('有灵感？帮我写成一条推文'), t('今天发一条？帮我写一篇新推文'),
+      t('帮我一次出 3 篇可选草稿'), t('把热帖写成一条推文')];
+    return labels.map((label, i) => ({ label, prompt: prompts[i] || prompts[0] }));
+  }
+  function heroWrap() { return root && root.querySelector('.xwb-sprite-wrap'); }
+  function isHeroActive() {
+    // 原版 isHeroSpiritActive：可见、未折叠、我的页、无设置/会员、写稿窗未开
+    if (document.visibilityState === 'hidden' || collapsed || tab !== 'me') return false;
+    if (wbSetOpen || wbMemberOpen || wbAiBusy) return false;
+    const wrap = heroWrap();
+    return Boolean(wrap && !wrap.classList.contains('xf-away'));
+  }
+  function applyHeroDom() {
+    const wrap = heroWrap();
+    if (!wrap) return;
+    const away = wrap.classList.contains('xf-away');
+    wrap.classList.toggle('is-kneading', !away && heroState.kneading);
+    wrap.classList.toggle('is-springing', !away && heroState.springing);
+    wrap.classList.toggle('is-reacting', !away && heroState.reacting);
+    wrap.classList.toggle('is-hard-pull', !away && heroState.hardPull);
+    const btn = wrap.querySelector('.xwb-sprite-inline');
+    if (btn) btn.dataset.mood = heroState.mood || 'idle';
+    const bubble = wrap.querySelector('.xwb-scribe-bubble');
+    if (bubble) {
+      bubble.classList.toggle('is-reaction', heroState.kneading || heroState.springing || heroState.reacting);
+      if (heroState.thoughtText) {
+        const txt = bubble.querySelector('.xwb-scribe-bubble-txt');
+        if (txt) txt.textContent = heroState.thoughtText;
+      }
+    }
+  }
+  function scheduleHeroMoodTick() {
+    if (heroMoodTimer) clearTimeout(heroMoodTimer);
+    heroMoodTimer = setTimeout(() => {
+      heroMoodTimer = 0;
+      if (isHeroActive() && !heroState.thoughtOpen && !heroState.kneading &&
+        !heroState.springing && !heroState.reacting && Sprite.pickNextHeroMood) {
+        heroState.mood = Sprite.pickNextHeroMood(heroState.mood);
+        applyHeroDom();
+      }
+      scheduleHeroMoodTick();
+    }, 4200 + Math.floor(Math.random() * 1800));
+  }
+  function hideHeroThought() {
+    if (!heroState.thoughtOpen && !heroState.reacting) return;
+    heroState.thoughtOpen = false;
+    heroState.reacting = false;
+    if (heroState.mood === 'wave' || String(heroState.mood || '').startsWith('knead-')) heroState.mood = 'idle';
+    const bubble = $('xwbBubble');
+    if (bubble) {
+      bubble.classList.remove('is-on');
+      setTimeout(() => { if (bubble && !bubble.classList.contains('is-on')) bubble.hidden = true; }, 220);
+    }
+    applyHeroDom();
   }
   function tickBubble() {
+    if (heroState.kneading || heroState.springing || heroState.reacting) return; // 反应气泡归揉脸所有
     const bubble = $('xwbBubble');
-    if (!bubble || collapsed || tab !== 'me') { bubbleState.nextAt = Date.now() + 2200; return; }
+    const wrap = heroWrap();
+    // 原版 scheduleHeroThoughtTick：悬停/菜单/指标提醒中不弹，9s 后重试
+    const blocked = !bubble || !isHeroActive() ||
+      (wrap && wrap.matches(':hover,:focus-within')) ||
+      (root && root.querySelector('.xwb-metric-notice'));
+    if (blocked) { if (!heroState.thoughtOpen) bubbleState.nextAt = Date.now() + 9000; return; }
     const now = Date.now();
     if (bubble.hidden) {
       if (now < bubbleState.nextAt) return;
       const ideas = bubbleIdeas();
+      if (!ideas.length) return;
       bubbleState.idx = (bubbleState.idx + 1) % ideas.length;
-      const txt = bubble.querySelector('.xwb-scribe-bubble-txt');
-      if (txt) txt.textContent = ideas[bubbleState.idx].label;
+      heroState.thoughtText = ideas[bubbleState.idx].label;
+      heroState.thoughtOpen = true;
+      heroState.mood = bubbleState.idx % 2 === 0 ? 'wave' : 'doodle';
       const spark = bubble.querySelector('.xwb-bubble-spark');
-      if (spark) spark.hidden = !ideas[bubbleState.idx].spark;
+      if (spark) spark.hidden = true;
       bubble.hidden = false;
+      applyHeroDom();
       requestAnimationFrame(() => bubble.classList.add('is-on'));
-      bubbleState.hideAt = now + 4600;
+      bubbleState.hideAt = now + 5200;
       return;
     }
     if (now >= bubbleState.hideAt) {
-      bubble.classList.remove('is-on');
-      setTimeout(() => { if (bubble && !bubble.classList.contains('is-on')) bubble.hidden = true; }, 220);
-      bubbleState.nextAt = now + 11000 + Math.floor(Math.random() * 5000);
+      hideHeroThought();
+      bubbleState.nextAt = now + 17000 + Math.floor(Math.random() * 7000);
     }
+  }
+  // 揉脸弹簧物理：商店版 main.js:5128-5290 原样（变量/系数/钳制不变）
+  let heroSpringRaf = 0, heroSpringLastTs = 0;
+  const heroSpring = {
+    active: false, dragging: false, fig: null, axis: 0,
+    tx: 0, vTx: 0, tTx: 0, ty: 0, vTy: 0, tTy: 0,
+    sa: 1, vSa: 0, tSa: 1, spin: 0, vSpin: 0, tSpin: 0,
+    skew: 0, vSkew: 0, tSkew: 0, fx: 0, vFx: 0, tFx: 0,
+    fy: 0, vFy: 0, tFy: 0, lobeL: 0, vLobeL: 0, tLobeL: 0,
+    lobeR: 0, vLobeR: 0, tLobeR: 0, flail: 0, vFlail: 0, tFlail: 0,
+  };
+  const HERO_VAR_KEYS = [
+    '--hs-tx', '--hs-ty', '--hs-spin', '--hs-axis', '--hs-sa', '--hs-sb', '--hs-skew',
+    '--hs-fx', '--hs-fy', '--hs-face-sx', '--hs-face-sy', '--hs-cheek-s',
+    '--hs-sh-s', '--hs-sh-o', '--hs-arm-l-rot', '--hs-arm-r-rot',
+    '--hs-lobe-l-o', '--hs-lobe-l-x', '--hs-lobe-l-s',
+    '--hs-lobe-r-o', '--hs-lobe-r-x', '--hs-lobe-r-s',
+  ];
+  function clearHeroVars(fig) {
+    if (!fig || !fig.style) return;
+    for (const k of HERO_VAR_KEYS) fig.style.removeProperty(k);
+  }
+  function resetHeroSpring() {
+    if (heroSpringRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(heroSpringRaf);
+    heroSpringRaf = 0; heroSpringLastTs = 0;
+    heroSpring.active = false; heroSpring.dragging = false;
+    if (heroSpring.fig) clearHeroVars(heroSpring.fig);
+    heroSpring.fig = null; heroSpring.axis = 0;
+    heroSpring.tx = heroSpring.vTx = heroSpring.tTx = 0;
+    heroSpring.ty = heroSpring.vTy = heroSpring.tTy = 0;
+    heroSpring.sa = heroSpring.tSa = 1; heroSpring.vSa = 0;
+    heroSpring.spin = heroSpring.vSpin = heroSpring.tSpin = 0;
+    heroSpring.skew = heroSpring.vSkew = heroSpring.tSkew = 0;
+    heroSpring.fx = heroSpring.vFx = heroSpring.tFx = 0;
+    heroSpring.fy = heroSpring.vFy = heroSpring.tFy = 0;
+    heroSpring.lobeL = heroSpring.vLobeL = heroSpring.tLobeL = 0;
+    heroSpring.lobeR = heroSpring.vLobeR = heroSpring.tLobeR = 0;
+    heroSpring.flail = heroSpring.vFlail = heroSpring.tFlail = 0;
+    heroState.kneading = false; heroState.springing = false; heroState.hardPull = false;
+  }
+  function stepSpringProp(val, vel, target, k, damp, dt) {
+    const acc = k * (target - val) - damp * vel;
+    const nv = vel + acc * dt;
+    return [val + nv * dt, nv];
+  }
+  function writeHeroSpringVars() {
+    const fig = heroSpring.fig;
+    if (!fig || !fig.isConnected) return;
+    const s = heroSpring;
+    const sa = Math.max(0.68, Math.min(1.48, s.sa));
+    const sb = Math.max(0.64, Math.min(1.42, 1 / sa));
+    const isSquish = Math.abs(Math.sin((s.axis * Math.PI) / 180)) < 0.35 && sa > 1.02;
+    const liftFactor = isSquish ? 0.18 : -0.14 * (sa - 1);
+    const shScale = Math.max(0.68, Math.min(1.34, 1 + liftFactor + (s.ty > 0 ? s.ty * 0.014 : s.ty * 0.01)));
+    const shOpacity = Math.max(0.32, Math.min(0.86, 0.65 + (shScale - 1) * 0.6));
+    const cheekS = (1.16 + Math.max(s.lobeL, s.lobeR) * 0.32 + Math.max(0, sa - 1) * 0.4).toFixed(2);
+    fig.style.setProperty('--hs-tx', `${s.tx.toFixed(2)}px`);
+    fig.style.setProperty('--hs-ty', `${s.ty.toFixed(2)}px`);
+    fig.style.setProperty('--hs-spin', `${s.spin.toFixed(2)}deg`);
+    fig.style.setProperty('--hs-axis', `${s.axis.toFixed(1)}deg`);
+    fig.style.setProperty('--hs-sa', sa.toFixed(3));
+    fig.style.setProperty('--hs-sb', sb.toFixed(3));
+    fig.style.setProperty('--hs-skew', `${s.skew.toFixed(2)}deg`);
+    fig.style.setProperty('--hs-fx', `${s.fx.toFixed(2)}px`);
+    fig.style.setProperty('--hs-fy', `${s.fy.toFixed(2)}px`);
+    fig.style.setProperty('--hs-face-sx', (1 + Math.max(0, sb - 1) * 0.25).toFixed(3));
+    fig.style.setProperty('--hs-face-sy', (1 + Math.max(0, sa - 1) * 0.14).toFixed(3));
+    fig.style.setProperty('--hs-cheek-s', cheekS);
+    fig.style.setProperty('--hs-sh-s', shScale.toFixed(3));
+    fig.style.setProperty('--hs-sh-o', shOpacity.toFixed(2));
+    fig.style.setProperty('--hs-arm-l-rot', `${(s.flail + s.skew * 1.4).toFixed(1)}deg`);
+    fig.style.setProperty('--hs-arm-r-rot', `${(-s.flail + s.skew * 1.2).toFixed(1)}deg`);
+    fig.style.setProperty('--hs-lobe-l-o', Math.min(1, s.lobeL * 1.15).toFixed(2));
+    fig.style.setProperty('--hs-lobe-l-x', `${(-s.lobeL * 5.2).toFixed(2)}px`);
+    fig.style.setProperty('--hs-lobe-l-s', (0.85 + s.lobeL * 0.42).toFixed(3));
+    fig.style.setProperty('--hs-lobe-r-o', Math.min(1, s.lobeR * 1.15).toFixed(2));
+    fig.style.setProperty('--hs-lobe-r-x', `${(s.lobeR * 5.2).toFixed(2)}px`);
+    fig.style.setProperty('--hs-lobe-r-s', (0.85 + s.lobeR * 0.42).toFixed(3));
+  }
+  function runHeroSpringLoop(nowTs) {
+    heroSpringRaf = 0;
+    if (!heroSpring.active || !heroSpring.fig || !heroSpring.fig.isConnected) {
+      resetHeroSpring(); applyHeroDom(); return;
+    }
+    const dt = heroSpringLastTs ? Math.min(0.032, Math.max(0.004, (nowTs - heroSpringLastTs) / 1000)) : 0.016;
+    heroSpringLastTs = nowTs;
+    const s = heroSpring;
+    const kBody = s.dragging ? 340 : 210;
+    const cBody = s.dragging ? 26 : 11.5;
+    const kFace = s.dragging ? 190 : 170;
+    const cFace = s.dragging ? 19 : 10.5;
+    [s.tx, s.vTx] = stepSpringProp(s.tx, s.vTx, s.tTx, kBody, cBody, dt);
+    [s.ty, s.vTy] = stepSpringProp(s.ty, s.vTy, s.tTy, kBody, cBody, dt);
+    [s.sa, s.vSa] = stepSpringProp(s.sa, s.vSa, s.tSa, kBody + 40, s.dragging ? 25 : 10.5, dt);
+    [s.spin, s.vSpin] = stepSpringProp(s.spin, s.vSpin, s.tSpin, s.dragging ? 280 : 140, s.dragging ? 24 : 9.5, dt);
+    [s.skew, s.vSkew] = stepSpringProp(s.skew, s.vSkew, s.tSkew, kBody, cBody, dt);
+    [s.fx, s.vFx] = stepSpringProp(s.fx, s.vFx, s.tFx, kFace, cFace, dt);
+    [s.fy, s.vFy] = stepSpringProp(s.fy, s.vFy, s.tFy, kFace, cFace, dt);
+    [s.lobeL, s.vLobeL] = stepSpringProp(s.lobeL, s.vLobeL, s.tLobeL, 260, s.dragging ? 22 : 12, dt);
+    [s.lobeR, s.vLobeR] = stepSpringProp(s.lobeR, s.vLobeR, s.tLobeR, 260, s.dragging ? 22 : 12, dt);
+    [s.flail, s.vFlail] = stepSpringProp(s.flail, s.vFlail, s.tFlail, 220, s.dragging ? 20 : 11, dt);
+    writeHeroSpringVars();
+    const settled = !s.dragging
+      && Math.abs(s.tx) < 0.08 && Math.abs(s.vTx) < 0.6
+      && Math.abs(s.ty) < 0.08 && Math.abs(s.vTy) < 0.6
+      && Math.abs(s.sa - 1) < 0.008 && Math.abs(s.vSa) < 0.05
+      && Math.abs(s.spin - s.tSpin) < 0.4 && Math.abs(s.vSpin) < 3
+      && Math.abs(s.fx) < 0.08 && Math.abs(s.fy) < 0.08
+      && s.lobeL < 0.02 && s.lobeR < 0.02;
+    if (settled) { resetHeroSpring(); applyHeroDom(); return; }
+    if (typeof requestAnimationFrame === 'function') heroSpringRaf = requestAnimationFrame(runHeroSpringLoop);
+  }
+  function ensureHeroSpringRunning() {
+    if (!heroSpring.active || heroSpringRaf || typeof requestAnimationFrame !== 'function') return;
+    heroSpringLastTs = 0;
+    heroSpringRaf = requestAnimationFrame(runHeroSpringLoop);
+  }
+  function triggerHeroKnead(kind) {
+    const moodMap = { pout: 'knead-pout', stretch: 'knead-stretch', dizzy: 'knead-dizzy', pat: 'knead-pat' };
+    heroState.mood = moodMap[kind] || 'knead-pout';
+    if (Sprite.pickHeroSpiritKneadThought) {
+      const text = Sprite.pickHeroSpiritKneadThought(kind, lang(), heroState.lastKneadText);
+      heroState.lastKneadText = text;
+      heroState.thoughtText = text;
+    }
+    heroState.thoughtOpen = Boolean(heroState.thoughtText);
+    const bubble = $('xwbBubble');
+    if (bubble && heroState.thoughtOpen) {
+      bubble.hidden = false;
+      const spark = bubble.querySelector('.xwb-bubble-spark');
+      if (spark) spark.hidden = true;
+      requestAnimationFrame(() => bubble.classList.add('is-on'));
+    }
+    applyHeroDom();
+  }
+  // 商店版 main.js:5291 onHeroSpiritPointerDown 原样（选择器适配咱们表面）
+  function onHeroPointerDown(ev) {
+    if (ev.button != null && ev.button !== 0) return;
+    const btn = ev.target && ev.target.closest && ev.target.closest('.xwb-sprite-inline');
+    if (!btn) return;
+    const wrap = heroWrap();
+    if (!wrap || wrap.classList.contains('xf-away')) return;
+    const fig = btn.querySelector('.hero-spirit-figure');
+    if (!fig) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (heroReactTimer) { clearTimeout(heroReactTimer); heroReactTimer = 0; }
+    resetHeroSpring();
+    const rect = btn.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const startX = ev.clientX, startY = ev.clientY;
+    let prevX = startX, prevY = startY, prevTs = Date.now();
+    let vxInstant = 0, vyInstant = 0;
+    let lastAngle = Math.hypot(startX - cx, startY - cy) >= 6 ? Math.atan2(startY - cy, startX - cx) : null;
+    let accumAngle = 0, active = false, curKind = '', lastSwitchAt = 0;
+    const rubber = (d, lim) => Math.sign(d) * Math.min(lim, Math.pow(Math.abs(d), 0.78) * 0.56);
+    const activateKnead = (kind) => {
+      active = true;
+      heroState.kneading = true;
+      heroState.springing = false;
+      heroState.reacting = true;
+      heroSpring.active = true;
+      heroSpring.dragging = true;
+      heroSpring.fig = fig;
+      curKind = kind;
+      lastSwitchAt = Date.now();
+      triggerHeroKnead(kind);
+      ensureHeroSpringRunning();
+    };
+    if (heroKneadHoldTimer) clearTimeout(heroKneadHoldTimer);
+    heroKneadHoldTimer = setTimeout(() => {
+      heroKneadHoldTimer = 0;
+      const holdKind = startY < cy - 2 ? 'pat' : 'pout';
+      heroSpring.axis = 0;
+      heroSpring.tSa = 1.18;
+      heroSpring.tTy = holdKind === 'pat' ? 2.5 : 3;
+      heroSpring.tFy = 1.6;
+      heroSpring.tLobeL = holdKind === 'pout' ? 0.68 : 0.25;
+      heroSpring.tLobeR = holdKind === 'pout' ? 0.68 : 0.25;
+      activateKnead(holdKind);
+    }, 210);
+    const onMove = (e) => {
+      const nowMs = Date.now();
+      const dtMs = Math.max(8, nowMs - prevTs);
+      const dxCenter = e.clientX - cx, dyCenter = e.clientY - cy;
+      const pullX = e.clientX - startX, pullY = e.clientY - startY;
+      const moveFromStart = Math.hypot(pullX, pullY);
+      const stepDx = e.clientX - prevX, stepDy = e.clientY - prevY;
+      const stepDist = Math.hypot(stepDx, stepDy);
+      vxInstant = (stepDx / dtMs) * 1000;
+      vyInstant = (stepDy / dtMs) * 1000;
+      prevX = e.clientX; prevY = e.clientY; prevTs = nowMs;
+      if (!active && moveFromStart <= 6) return;
+      if (!active) {
+        if (heroKneadHoldTimer) { clearTimeout(heroKneadHoldTimer); heroKneadHoldTimer = 0; }
+        const initKind = (pullY < -10 && Math.abs(pullY) > Math.abs(pullX)) ? 'stretch' : (e.clientY < cy - 2 ? 'pat' : 'pout');
+        activateKnead(initKind);
+      }
+      const r = Math.hypot(dxCenter, dyCenter);
+      if (r >= 6) {
+        const curA = Math.atan2(dyCenter, dxCenter);
+        if (lastAngle == null) lastAngle = curA;
+        let dA = curA - lastAngle;
+        if (dA > Math.PI) dA -= Math.PI * 2;
+        else if (dA < -Math.PI) dA += Math.PI * 2;
+        accumAngle += (dA * 180) / Math.PI;
+        lastAngle = curA;
+      }
+      const force = Math.min(1, moveFromStart / 54);
+      const speedBoost = Math.min(0.16, Math.hypot(vxInstant, vyInstant) / 2200);
+      const ox = rubber(pullX, 11), oy = rubber(pullY, 9.5);
+      const downwardSquish = pullY > 8 && Math.abs(pullY) >= Math.abs(pullX) * 0.85;
+      const dragDeg = moveFromStart >= 4 ? (Math.atan2(pullY, pullX) * 180) / Math.PI : 0;
+      heroSpring.axis = downwardSquish ? 0 : dragDeg;
+      heroSpring.tSa = 1 + force * 0.36 + speedBoost;
+      heroSpring.tTx = ox;
+      heroSpring.tTy = downwardSquish ? Math.min(5.5, oy * 0.72 + 1.5) : oy;
+      heroSpring.tSpin = accumAngle;
+      heroSpring.tSkew = Math.max(-13, Math.min(13, -ox * 1.15 - vxInstant * 0.008));
+      heroSpring.tFx = Math.max(-5, Math.min(5, ox * 0.48));
+      heroSpring.tFy = Math.max(-4.2, Math.min(4.2, oy * 0.48 + (downwardSquish ? 1.8 : 0)));
+      heroSpring.tLobeL = downwardSquish ? force * 0.9 : (pullX < -5 ? Math.min(1, (-pullX / 36) * 0.95) : 0);
+      heroSpring.tLobeR = downwardSquish ? force * 0.9 : (pullX > 5 ? Math.min(1, (pullX / 36) * 0.95) : 0);
+      heroSpring.tFlail = force * 24 * (pullY < 0 ? -1 : 1);
+      const isHard = force > 0.65 || Math.hypot(vxInstant, vyInstant) > 650;
+      if (heroState.hardPull !== isHard) {
+        heroState.hardPull = isHard;
+        wrap.classList.toggle('is-hard-pull', isHard);
+      }
+      const nextKind = Math.abs(accumAngle) >= 135 ? 'dizzy'
+        : (pullY < -12 && Math.abs(pullY) > Math.abs(pullX) * 0.9 && force >= 0.22 ? 'stretch'
+          : (force < 0.28 && e.clientY < cy - 2 && Math.abs(accumAngle) < 45 ? 'pat' : 'pout'));
+      if (nextKind !== curKind || (nowMs - lastSwitchAt >= 1500 && stepDist > 3)) {
+        curKind = nextKind;
+        lastSwitchAt = nowMs;
+        triggerHeroKnead(nextKind);
+      }
+      ensureHeroSpringRunning();
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointercancel', onUp, true);
+      if (heroKneadHoldTimer) { clearTimeout(heroKneadHoldTimer); heroKneadHoldTimer = 0; }
+      if (!active) return;
+      heroSuppressClickUntil = Date.now() + 360;
+      heroState.kneading = false;
+      heroState.hardPull = false;
+      const reduced = typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced || typeof requestAnimationFrame !== 'function') {
+        resetHeroSpring(); applyHeroDom();
+      } else {
+        heroState.springing = true;
+        heroSpring.dragging = false;
+        heroSpring.tTx = 0; heroSpring.tTy = 0; heroSpring.tSa = 1;
+        heroSpring.tSpin = Math.round(heroSpring.spin / 360) * 360;
+        heroSpring.tSkew = 0; heroSpring.tFx = 0; heroSpring.tFy = 0;
+        heroSpring.tLobeL = 0; heroSpring.tLobeR = 0; heroSpring.tFlail = 0;
+        heroSpring.vTx += Math.max(-180, Math.min(180, vxInstant * 0.16));
+        heroSpring.vTy += Math.max(-180, Math.min(180, vyInstant * 0.16));
+        heroSpring.vSa += Math.max(0.8, Math.min(4.2, Math.abs(heroSpring.sa - 1) * 8));
+        applyHeroDom();
+        ensureHeroSpringRunning();
+      }
+      heroReactTimer = setTimeout(() => {
+        heroReactTimer = 0;
+        heroState.reacting = false;
+        heroState.thoughtOpen = false;
+        if (!heroState.kneading) heroState.mood = 'idle';
+        const bubble = $('xwbBubble');
+        if (bubble) {
+          bubble.classList.remove('is-on');
+          setTimeout(() => { if (bubble && !bubble.classList.contains('is-on')) bubble.hidden = true; }, 220);
+        }
+        bubbleState.nextAt = Date.now() + 17000 + Math.floor(Math.random() * 7000);
+        applyHeroDom();
+      }, 2600);
+    };
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
   }
   function openSprite(sourceEl) {
     const W = G.XAM && G.XAM.workbench;
@@ -1244,7 +1619,7 @@
     analysisPortal.innerHTML =
       '<div class="xwb-patrol-backdrop" data-analysis="backdrop">' +
       '<section class="xwb-analysis-modal" role="dialog" aria-modal="true" aria-label="' + esc(t('帮我分析数据')) + '">' +
-      '<header><span class="xwb-patrol-mascot" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+      '<header><span class="xwb-patrol-mascot" aria-hidden="true">' + (Sprite.HERO_SPIRIT_SVG || Sprite.MASCOT_MINI_SVG || '') + '</span>' +
       '<b>' + esc(t('帮我分析数据')) + '</b><span class="xwb-analysis-spacer"></span>' +
       '<button type="button" class="xwb-analysis-histbtn" data-analysis="history" aria-haspopup="menu" aria-expanded="' + analysisHistOpen + '">' + ic('history') + ' ' + esc(t('历史记录')) + ' ' + ic('chev') + '</button>' +
       '<button type="button" class="xwb-patrol-x" data-analysis="close" aria-label="' + esc(t('关闭')) + '">×</button></header>' +
@@ -1467,6 +1842,10 @@
     flashTimer = setTimeout(render, 1800);
   }
 
+  function markHotPool(views, createdMs) {
+    // 原版 radar.updatedAt 随 merge 更新，状态行据此显示「x更新」而非浏览提示
+    if (views >= 500 && createdMs >= Date.now() - 86400000) hotPoolUpdatedAt = Date.now();
+  }
   function ingestTweet(tw) {
     if (!tw || typeof tw !== 'object') return;
     const id = String(tw.id || tw.id_str || tw.rest_id || '');
@@ -1503,6 +1882,7 @@
       if (!exist.videoDur && C.num(m0.dur || m0.duration)) exist.videoDur = C.num(m0.dur || m0.duration);
       if (media.length) exist.mediaCount = Math.max(exist.mediaCount || 0, media.length);
       if (!exist.quoted && tw.quoted && tw.quoted.text) exist.quoted = { handle: C.clean(tw.quoted.handle).slice(0, 15), name: C.clean(tw.quoted.name).slice(0, 80), text: C.clean(tw.quoted.text).slice(0, 300), id: C.clean(tw.quoted.id).slice(0, 32) };
+      markHotPool(exist.views, exist.createdAt);
       scheduleHotCache(); scheduleHotPeek();
       return;
     }
@@ -1523,6 +1903,7 @@
       url: tw.url || (author ? 'https://x.com/' + author + '/status/' + id : '')
     });
     if (radarItems.length > 300) radarItems = C.pruneRadar(radarItems, 200, Date.now());
+    markHotPool(views, createdMs);
     scheduleHotCache(); scheduleHotPeek();
   }
 
@@ -1534,7 +1915,10 @@
       try {
         const cutoff = Date.now() - 86400000;
         const items = C.pruneRadar(radarItems.filter((x) => x.createdAt >= cutoff && x.views >= 500), 120, Date.now());
-        hotPoolUpdatedAt = Date.now(); chrome.storage.local.set({ [HOT_CACHE_KEY]: { items, updatedAt: hotPoolUpdatedAt } });
+        // 空池不刷新 updatedAt：此前任何被动帖入池都把池时间推新，自动同步
+        // 被 15 分钟间隔反复压制、热点页迟迟不出（原版 updatedAt 只随 merge 后的池走）
+        if (items.length) hotPoolUpdatedAt = Date.now();
+        chrome.storage.local.set({ [HOT_CACHE_KEY]: { items, updatedAt: hotPoolUpdatedAt } });
       } catch (e) {}
     }, 1500);
   }
@@ -1545,7 +1929,9 @@
         if (!rec || !Array.isArray(rec.items)) return;
         const cutoff = Date.now() - 86400000;
         rec.items.forEach((x) => { if (x && x.createdAt >= cutoff && !radarItems.some((y) => y.id === x.id)) radarItems.push(x); });
-        if (rec.updatedAt) { lastSyncAt = rec.updatedAt; hotPoolUpdatedAt = Math.max(hotPoolUpdatedAt, rec.updatedAt); }
+        if (rec.updatedAt && C.hasCurrentHotItems(rec.items, Date.now(), account && account.handle)) {
+          lastSyncAt = rec.updatedAt; hotPoolUpdatedAt = Math.max(hotPoolUpdatedAt, rec.updatedAt);
+        }
         if (tab === 'hot') scheduleRender();
       });
     } catch (e) {}
@@ -1611,19 +1997,44 @@
   }
   // 手动刷新完成动效（对齐原版 radar-motion）：同步开始时记下行位置与数值，
   // 完成后新行入场、旧行位移、数值滚动；只记值不留 DOM 节点。自动刷新不播成功动效。
+  function returnHotToTop(previousTop) {
+    const body = $('xwbBody'); if (!body) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { body.scrollTop = 0; return; }
+    body.scrollTop = previousTop;
+    const start = body.scrollTop;
+    if (start <= 0) return;
+    const travel = Math.min(480, 230 + Math.sqrt(start) * 6), rebound = 160, amplitude = Math.min(6, start * 0.04);
+    let last = start, began;
+    const step = (now) => {
+      if (!body.isConnected || body.scrollTop !== last) return;
+      began = began == null ? now : began;
+      const elapsed = now - began;
+      if (elapsed >= travel + rebound) { body.scrollTop = 0; return; }
+      const phase = Math.max(0, elapsed - travel) / rebound;
+      body.scrollTop = elapsed < travel ? start * Math.pow(1 - elapsed / travel, 2)
+        : amplitude * Math.sin(Math.PI * phase) * (1 - phase * phase);
+      last = body.scrollTop;
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function captureHotRows() {
     try {
       const body = $('xwbBody'); if (!body) return null;
       const rows = new Map();
+      const box = body.getBoundingClientRect();
+      const tools = body.querySelector('.xwb-hotbar');
+      const pinned = body.scrollTop > 0 && tools && tools.getBoundingClientRect().top <= box.top + 1;
       body.querySelectorAll('[data-hot-id]').forEach((row) => {
         const r = row.getBoundingClientRect();
         rows.set(row.getAttribute('data-hot-id'), {
-          top: body.scrollTop + r.top - body.getBoundingClientRect().top,
+          top: body.scrollTop + r.top - box.top,
+          bottom: body.scrollTop + r.bottom - box.top,
           vel: (row.querySelector('.xwb-vel-num') || {}).textContent || '',
           eng: (row.querySelector('.xwb-radar-eng') || {}).textContent || '',
         });
       });
-      return { rows, scrollTop: body.scrollTop, filter: settings.workbenchHotFilter === 'fast' ? 'fast' : 'match' };
+      return { rows, scrollTop: body.scrollTop, inset: pinned ? tools.offsetHeight : 0, filter: settings.workbenchHotFilter === 'fast' ? 'fast' : 'match' };
     } catch (e) { return null; }
   }
   function applyHotReveal() {
@@ -1632,15 +2043,32 @@
       const age = Date.now() - hotResult.at;
       if (age >= 1600) { hotResult = null; hotCapture = null; return; }
       const body = $('xwbBody'); if (!body) return;
+      const curFilter = settings.workbenchHotFilter === 'fast' ? 'fast' : 'match';
+      if (hotCapture.filter && hotCapture.filter !== curFilter) return; // 原版 apply filter guard
       const status = body.querySelector('.xwb-hot-status');
       if (status && !status.classList.contains('warn') && hotResult.success) status.classList.add('xwb-radar-success');
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const base = body.getBoundingClientRect().top;
+      // 原版 preserveReadingPosition：锚定 pinned 工具栏下首个存活可见行
+      if (hotCapture.inset) {
+        for (const [id, prev] of hotCapture.rows) {
+          if (prev.bottom > hotCapture.scrollTop + hotCapture.inset) {
+            const el = body.querySelector('[data-hot-id="' + id + '"]');
+            if (el) { body.scrollTop = hotCapture.scrollTop + ((body.scrollTop + el.getBoundingClientRect().top - base) - prev.top); break; }
+          }
+        }
+      }
+      const delta = body.scrollTop - hotCapture.scrollTop;
+      const viewH = body.clientHeight, viewTop = body.scrollTop;
       body.querySelectorAll('[data-hot-id]').forEach((row) => {
         const prev = hotCapture.rows.get(row.getAttribute('data-hot-id'));
+        const rr = row.getBoundingClientRect();
+        const top = body.scrollTop + rr.top - base, bottom = body.scrollTop + rr.bottom - base;
+        const visible = bottom > viewTop && top < viewTop + viewH;
+        const wasVisible = prev && prev.bottom > hotCapture.scrollTop && prev.top < hotCapture.scrollTop + viewH;
+        if (!visible && !wasVisible) return; // 原版只 reveal 可见/曾可见行
         if (!prev) { row.classList.add('xwb-radar-enter'); return; }
-        const top = body.scrollTop + row.getBoundingClientRect().top - base;
-        const shift = prev.top - top;
+        const shift = prev.top - top + delta;
         if (Math.abs(shift) > 1) { row.style.setProperty('--xwb-radar-from', shift + 'px'); row.classList.add('xwb-radar-move'); }
         [['.xwb-vel-num', prev.vel], ['.xwb-radar-eng', prev.eng]].forEach(([sel, old]) => {
           const node = row.querySelector(sel);
@@ -1651,6 +2079,73 @@
         });
       });
     } catch (e) {}
+  }
+  // 商店版 main.js:1129 visibleHomeTweets + radar.js:715 collectHomeTweets：
+  // 首页 DOM 可见帖兜底。原版打开热点页即扫当前信息流、同步失败也扫，
+  // 这是它「很快刷出热点、从不见浏览提示」的关键一环，咱们此前整条缺失。
+  function collectVisibleHomeTweets() {
+    if (!/^\/home\/?$/.test(location.pathname) || !document.body) return [];
+    const rows = [];
+    document.querySelectorAll('article[data-testid="tweet"]').forEach((art) => {
+      try {
+        if (art.closest('#layers')) return;
+        const own = (sel) => Array.from(art.querySelectorAll(sel))
+          .find((el) => el.closest('article[data-testid="tweet"]') === art) || null;
+        const timeEl = own('time[datetime]');
+        const link = timeEl && timeEl.closest('a[href*="/status/"]');
+        const idm = link && /\/status\/(\d+)/.exec(link.getAttribute('href') || '');
+        if (!idm) return;
+        const un = own('[data-testid="User-Name"]');
+        let handle = '', name = '';
+        if (un) un.querySelectorAll('span').forEach((sp) => {
+          const tx = (sp.textContent || '').trim();
+          if (!handle && tx.charAt(0) === '@') handle = tx.slice(1);
+          else if (!name && tx && tx.charAt(0) !== '@' && tx !== '·') name = tx;
+        });
+        const metric = (sel, re) => {
+          let el = own(sel);
+          if (!el && re) el = Array.from(art.querySelectorAll('a[aria-label], button[aria-label]'))
+            .find((n) => n.closest('article[data-testid="tweet"]') === art && re.test(n.getAttribute('aria-label') || '')) || null;
+          if (!el) return 0;
+          return C.parseCompactMetricCount(el.getAttribute('aria-label') || el.textContent || '');
+        };
+        const viewsEl = own('a[href*="/analytics"], [data-testid="analytics"]');
+        const views = viewsEl
+          ? C.parseCompactMetricCount(viewsEl.getAttribute('aria-label') || viewsEl.textContent || '')
+          : metric('a[href*="/analytics"]', /\bviews?\b|次查看|浏览|观看/i);
+        const photo = own('[data-testid="tweetPhoto"] img, [data-testid="videoPlayer"] img, video[poster]');
+        const ava = own('img[src*="profile_images"]');
+        rows.push({
+          id: idm[1], authorHandle: handle, authorName: name || handle,
+          avatar: ava ? ava.getAttribute('src') || '' : '',
+          text: (own('[data-testid="tweetText"]') || {}).textContent || '',
+          views,
+          likes: metric('[data-testid="like"], [data-testid="unlike"]', /\blikes?\b|喜欢|点赞/i),
+          reposts: metric('[data-testid="retweet"], [data-testid="unretweet"]', /\breposts?\b|\bretweets?\b|转[发帖]/i),
+          replies: metric('[data-testid="reply"]', /\brepl(?:y|ies)\b|回复/i),
+          bookmarks: metric('[data-testid="bookmark"], [data-testid="removeBookmark"]', /\bbookmarks?\b|书签|收藏/i),
+          createdAt: timeEl ? Date.parse(timeEl.getAttribute('datetime') || '') || 0 : 0,
+          thumb: photo ? (photo.getAttribute('src') || photo.getAttribute('poster') || '') : '',
+          mediaCount: photo ? 1 : 0,
+          promoted: !!art.closest('[data-testid="placementTracking"]') || !!own('[data-testid="placementTracking"]'),
+          socialContext: !!own('[data-testid="socialContext"]'),
+          url: handle ? 'https://x.com/' + handle + '/status/' + idm[1] : '',
+        });
+      } catch (e) {}
+    });
+    return C.visibleHotTweets(rows, Date.now(), account && account.handle);
+  }
+  let nextHomeScanAt = 0;
+  function scanVisibleHot(onlyUnknown) {
+    const tweets = collectVisibleHomeTweets();
+    const known = new Set(radarItems.map((x) => String(x.id)));
+    const fresh = onlyUnknown ? tweets.filter((x) => !known.has(String(x.id))) : tweets;
+    fresh.forEach((tw) => ingestTweet(tw));
+    if (fresh.length && C.hasCurrentHotItems(radarItems, Date.now(), account && account.handle)) {
+      hotPoolUpdatedAt = Date.now();
+      if (tab === 'hot') scheduleRender();
+    }
+    return fresh.length;
   }
   function hotSyncOnce(force) {
     if (hotSyncing) return;
@@ -1663,7 +2158,9 @@
         const now = Date.now();
         hotRec = (r && r[HOT_RES]) || hotRec;
         const retryAt = (r && r[HOT_RES] && r[HOT_RES].retryAt) || 0;
-        const poolAt = Math.max(hotPoolUpdatedAt, (r && r[HOT_CACHE_KEY] && r[HOT_CACHE_KEY].updatedAt) || 0);
+        const cacheRec = r && r[HOT_CACHE_KEY];
+        const poolAt = Math.max(hotPoolUpdatedAt,
+          cacheRec && C.hasCurrentHotItems(cacheRec.items, now, account && account.handle) ? C.num(cacheRec.updatedAt) : 0);
         // 429 限流冷却连手动刷新也拦截：越刷越限流；其余错误允许手动重试
         if (now < retryAt && hotRec && Number(hotRec.status) === 429) {
           hotSyncing = false;
@@ -1672,42 +2169,64 @@
         }
         if (!force && !C.hotAutoDue({ now, lastAutoSyncAt: (r && r[HOT_RES] && r[HOT_RES].successAt) || 0,
           updatedAt: poolAt, retryAt, hasTemplate: !!(rec && rec.tpl),
-          first: tab === 'hot' && !radarItems.some((x) => x && x.createdAt >= now - 86400000),
+          // 原版 first = 热点页 && !hasCurrentRadarItems（已过滤池）；咱们池未预过滤，
+          // 必须按 mergeRadar 门槛判定，低浏览被动帖不能冒充已有热点压制首刷
+          first: tab === 'hot' && !C.hasCurrentHotItems(radarItems, now, account && account.handle),
           visible: document.visibilityState === 'visible', settingsOpen: wbSetOpen, intervalMin: st.hotSyncIntervalMin })) { hotSyncing = false; return; }
         hotSyncStartedAt = now; hotResult = null;
         hotCapture = force ? captureHotRows() : null;
         if (tab === 'hot') render();
         // 有模板才重放；把存储模板恢复到 MAIN world（跨刷新场景）
         if (rec && rec.tpl) hotPost({ type: 'restore', tpl: rec.tpl });
-        const done = () => { hotSyncing = false; hotSyncStartedAt = 0;
-          if (force && hotRec && hotRec.successAt >= now) hotResult = { at: Date.now(), success: true };
-          if (tab === 'hot') { render(); applyHotReveal(); } };
         let settled = false;
-        const finish = () => { if (!settled) { settled = true; done(); } };
+        // 商店版 main.js:1136 finishRadarSync：非 ok/limited/login 一律先扫
+        // 首页 DOM 可见帖兜底，扫到即 outcome=visible；lastAutoSyncAt 只记 ok。
+        const settle = (outcome, status, rateResetSec) => {
+          if (settled) return;
+          settled = true;
+          let finalOutcome = outcome;
+          if (!['ok', 'limited', 'login'].includes(finalOutcome)) {
+            try { if (scanVisibleHot(false) > 0) finalOutcome = 'visible'; } catch (e) {}
+          }
+          const prev = (r && r[HOT_RES]) || {};
+          if (finalOutcome === 'ok') {
+            hotRec = { successAt: Date.now(), status: status || 200, failCount: 0, retryAt: 0, reason: '' };
+          } else if (finalOutcome === 'visible') {
+            hotRec = Object.assign({}, prev, { reason: 'visible', retryAt: C.hotRetryAt({ now: Date.now() }) });
+          } else if (finalOutcome === 'no_template') {
+            hotRec = Object.assign({}, prev, { reason: 'no-template', retryAt: C.hotRetryAt({ now: Date.now() }) });
+          } else {
+            hotRec = Object.assign({}, prev, {
+              failCount: (prev.failCount || 0) + 1,
+              retryAt: C.hotRetryAt({ now: Date.now(), status: status || 0, rateResetSec }),
+              status: status || 0,
+              reason: finalOutcome === 'timeout' ? 'timeout' : finalOutcome === 'network' ? 'network'
+                : finalOutcome === 'filtered' ? 'filtered' : '',
+            });
+          }
+          try { chrome.storage.local.set({ [HOT_RES]: hotRec }); } catch (e) {}
+          hotSyncing = false; hotSyncStartedAt = 0;
+          if (force && (finalOutcome === 'ok' || finalOutcome === 'visible')) {
+            hotResult = { at: Date.now(), success: finalOutcome === 'ok' };
+          }
+          if (tab === 'hot') { render(); applyHotReveal(); }
+        };
         const waiter = (ev) => {
           if (ev.source !== window || !ev.data || ev.data.source !== HOT_RES || ev.data.type !== 'done' || ev.data.reqId !== now) return;
           window.removeEventListener('message', waiter);
-          if (ev.data.ok) { hotRec = { successAt: Date.now(), status: Number(ev.data.status) || 200, failCount: 0, retryAt: 0 }; try { chrome.storage.local.set({ [HOT_RES]: hotRec }); } catch (e) {} }
-          else if (ev.data.reason === 'no-template') {
-            // 无模板不是失败：不罚退避，引导浏览首页捕获（分型 notemplate）
-            hotRec = Object.assign({}, r && r[HOT_RES], { reason: 'no-template', retryAt: C.hotRetryAt({ now: Date.now() }) });
-            try { chrome.storage.local.set({ [HOT_RES]: hotRec }); } catch (e) {}
-          }
-          else { try { const fc = ((r && r[HOT_RES] && r[HOT_RES].failCount) || 0) + 1;
-            hotRec = Object.assign({}, r && r[HOT_RES], { failCount: fc,
-              retryAt: C.hotRetryAt({ now: Date.now(), status: Number(ev.data.status) || 0, rateResetSec: ev.data.rateResetSec }),
-              status: Number(ev.data.status) || 0, reason: '' }); chrome.storage.local.set({ [HOT_RES]: hotRec }); } catch (e) {} }
-          finish();
+          const status = Number(ev.data.status) || 0;
+          if (ev.data.ok) {
+            // 响应经 handleText 300ms 缓冲才入池，等一拍再判 accepted/filtered（原版 ingest 后判定）
+            setTimeout(() => settle(hotPoolUpdatedAt >= now ? 'ok' : 'filtered', status, ev.data.rateResetSec), 500);
+          } else if (status === 429) settle('limited', status, ev.data.rateResetSec);
+          else if (status === 401 || status === 403) settle('login', status, ev.data.rateResetSec);
+          else if (ev.data.reason === 'no-template') settle('no_template', status, ev.data.rateResetSec);
+          else settle('network', status, ev.data.rateResetSec);
         };
         window.addEventListener('message', waiter);
         setTimeout(() => {
           window.removeEventListener('message', waiter);
-          if (!settled) { // 超时落 error 记录走退避，不再静默无状态
-            const fc = ((hotRec && hotRec.failCount) || 0) + 1;
-            hotRec = Object.assign({}, hotRec, { failCount: fc, retryAt: C.hotRetryAt({ now: Date.now() }), status: 0, reason: 'timeout' });
-            try { chrome.storage.local.set({ [HOT_RES]: hotRec }); } catch (e) {}
-          }
-          finish();
+          settle('timeout', 0, 0);
         }, C.HOT_SYNC_TIMEOUT_MS);
         hotPost({ type: 'sync', reqId: now });
       });
@@ -1726,6 +2245,17 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') hotSyncOnce(false);
     });
+    // 商店版 main.js:10583 readHome：热点页+首页+无当前热点（或 visible 提示）时
+    // 每 1.5 秒扫 DOM 可见帖入池，滚动加载的新帖随即补进热点，不等下一次同步。
+    setInterval(() => {
+      if (document.visibilityState !== 'visible' || tab !== 'hot' || hotSyncing || wbSetOpen) return;
+      if (!/^\/home\/?$/.test(location.pathname)) return;
+      if (C.hasCurrentHotItems(radarItems, Date.now(), account && account.handle) &&
+        !(hotRec && hotRec.reason === 'visible')) return;
+      if (Date.now() < nextHomeScanAt) return;
+      nextHomeScanAt = Date.now() + 1500;
+      try { scanVisibleHot(true); } catch (e) {}
+    }, 1500);
   }
 
   /** v1.9.202：账号资料兜底。xam_data_v1 跨天会重建 authors，X 页面没刷到本人资料时
@@ -1763,7 +2293,7 @@
   }
 
   let acctSwapBusy = false;
-  let followersBackfillTried = false; // 粉丝总数补取每页一次
+  let followersBackfillAt = 0; // 粉丝总数补取节流（旧版每页只试一次，首帧无 DOM/无模板即永久放弃）
   let loadPendingKeys = null, loadPendingCbs = [], loadTimer = null, loadFirstAt = 0, loadInFlight = false;
   function loadDataSoon(keys, cb) {
     if (!loadPendingKeys) { loadPendingKeys = new Set(); loadFirstAt = Date.now(); }
@@ -1791,7 +2321,7 @@
       } catch (e) { done(); }
       return;
     }
-    const ALL_KEYS = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, STUDIO_KEY, ASK_KEY, TREND_KEY, 'xam_my_formula_v1', 'xam_earnings_content_v1', 'xam_ai_cfg_v1'];
+    const ALL_KEYS = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, SNAP_KEY, BM_KEY, BM_STATE_KEY, VOICE_KEY, STORE, PROFILE_KEY, STUDIO_KEY, ASK_KEY, TREND_KEY, ADVICE_KEY, 'xam_my_formula_v1', 'xam_earnings_content_v1', 'xam_ai_cfg_v1'];
     const keys = onlyKeys && onlyKeys.length ? ALL_KEYS.filter((k) => onlyKeys.indexOf(k) >= 0) : ALL_KEYS;
     const has = (k) => keys.indexOf(k) >= 0;
     chrome.storage.local.get(keys, (r) => {
@@ -1817,6 +2347,7 @@
           trendSnap = Array.isArray(r[TREND_KEY].snapshot) ? r[TREND_KEY].snapshot : null;
         }
       }
+      if (has(ADVICE_KEY) && !adviceEntry && r[ADVICE_KEY] && typeof r[ADVICE_KEY] === 'object') adviceEntry = r[ADVICE_KEY];
       // 新对标真源（BenchmarksCore state）；旧 BM_KEY 仅作兼容
       const BC = G.XAM && G.XAM.BenchmarksCore;
       if (BC && has(BM_STATE_KEY)) { // 部分加载未读对标键时绝不写预设整表覆盖
@@ -1859,24 +2390,28 @@
         // 账号身份：self 存的是 handle 字符串，真实的昵称/头像/粉丝数在 authors[handle] 里
         account = C.buildAccount({ self: data.self, authors: authors }, earnings.verifiedFollowers);
         account = hydrateAccount(account, r[PROFILE_KEY]);
-        if (!(Number(account.followers) > 0) && Number(earnings && earnings.followers) > 0) account.followers = Number(earnings.followers);
-        if (!(Number(account.followers) > 0) && account.handle && !followersBackfillTried) {
-          followersBackfillTried = true;
-          // DOM 补取：本人主页的粉丝链接带真实总数（/handle/verified_followers）
+        if (!(Number(account.followers) > 0) && Number(earnings && earnings.followers) > 0 && (!earnMeta.handle || String(earnMeta.handle).toLowerCase() === String(account.handle || '').toLowerCase())) account.followers = Number(earnings.followers);
+        if (!(Number(account.followers) > 0) && account.handle && Date.now() - followersBackfillAt > 60000) {
+          followersBackfillAt = Date.now();
+          const srcs = { authors: !!(authors[account.handle.toLowerCase()] && Number(authors[account.handle.toLowerCase()].fc) > 0),
+            snapshot: !!(r[PROFILE_KEY] && Number(r[PROFILE_KEY].followers) > 0),
+            meta: Number(earnings && earnings.followers) > 0, dom: false, overview: false };
+          // DOM 补取：只认本人主页 /followers 总数链接（旧版先查 蓝V粉丝链接，
+          // 那是蓝V粉丝数，会把总数写错）；精确数优先取 span[title]，缩写不冒充精确数
           try {
-            const link = document.querySelector('a[href="/' + account.handle + '/verified_followers"],a[href="/' + account.handle + '/followers"]');
-            const m = link && String(link.textContent || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([万亿KMB])?/i);
-            if (m) {
-              const mult = { '万': 1e4, '亿': 1e8, K: 1e3, M: 1e6, B: 1e9 }[String(m[2] || '').toUpperCase()] || 1;
-              const n = Math.round(parseFloat(m[1]) * mult);
-              if (n > 0 && mult === 1) account.followers = n; // 缩写数不精确，只认完整数字
-            }
+            const link = document.querySelector('a[href="/' + account.handle + '/followers"]');
+            const titled = link && link.querySelector('span[title]');
+            const raw = titled ? String(titled.getAttribute('title') || '') : String((link && link.textContent) || '');
+            const m = raw.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([万亿KMB])?/i);
+            if (m && !m[2]) { const n = Math.round(parseFloat(m[1])); if (n > 0) { account.followers = n; srcs.dom = true;
+              try { chrome.storage.local.set({ [PROFILE_KEY]: { handle: account.handle.toLowerCase(), avatar: account.avatar || '', name: account.name || '', followers: n, updatedAt: Date.now() } }); } catch (e) {} } }
           } catch (e) {}
-          // 接口补取：重放概览查询，relationship_counts.followers 落快照后自动重读
+          // 接口补取：重放概览查询，relationship_counts.followers 落 meta/快照后自动重读
           try {
             const ES = window.XAM && window.XAM.earningsSync;
-            if (!(Number(account.followers) > 0) && ES && typeof ES.now === 'function') ES.now(true);
+            if (!(Number(account.followers) > 0) && ES && typeof ES.now === 'function') { ES.now(true); srcs.overview = true; }
           } catch (e) {}
+          recordDiag('warn', 'followers.missing', { handle: account.handle, sources: srcs, verified: Number(account.verifiedFollowers) || 0 });
         }
         $('xwbName').textContent = account.name;
         // 头部徽章常显，文案按认证状态二选一（Stone 定）：认证账号 / 未认证。
@@ -1944,19 +2479,137 @@
     const h = Math.floor(Math.abs(off) / 60), m = Math.abs(off) % 60;
     return 'UTC' + sign + h + (m ? ':' + String(m).padStart(2, '0') : '');
   }
-  function tzOptionsHtml() {
-    const d = wbDraft || {};
-    const list = C.matchTimezones(tzQuery);
-    const autoOpt = '<option value="auto"' + (d.timezone === 'auto' ? ' selected' : '') + '>' +
-      esc(t('自动（按语言）')) + ' · ' + esc(resolveZone()) + ' · ' + tzOffsetLabel(resolveZone()) + '</option>';
-    if (!list.length) return autoOpt + '<option value="' + esc(d.timezone || 'auto') + '">' + esc(t('未找到匹配时区')) + '</option>';
-    return autoOpt + list.map(([z, label]) => '<option value="' + z + '"' + (d.timezone === z ? ' selected' : '') + '>' +
-      esc(t(label)) + ' · ' + tzOffsetLabel(z) + '</option>').join('');
+  /* 统计时区选择器（商店版 view.js renderTimezonePicker/FLAG_SVGS 移植）：
+   * 触发器显示解析后城市 + 「默认」标签（auto 时）+ UTC 偏移；弹层内搜索 + 旗帜列表。
+   * 默认值 timezone='auto'（商店版 core/store.js DEFAULT_SETTINGS），中文浏览器解析
+   * Asia/Shanghai，故触发器显示「北京 / 上海 默认 UTC+8」。 */
+  const FLAG_SVGS = {
+    CN: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#DE2910"/><polygon points="6,4.2 6.8,6.6 9.3,6.6 7.3,8.1 8.1,10.5 6,9 3.9,10.5 4.7,8.1 2.7,6.6 5.2,6.6" fill="#FFDE00"/><circle cx="10.8" cy="4.2" r=".95" fill="#FFDE00"/><circle cx="12.2" cy="6.2" r=".95" fill="#FFDE00"/><circle cx="12.2" cy="8.7" r=".95" fill="#FFDE00"/><circle cx="10.8" cy="10.7" r=".95" fill="#FFDE00"/></svg>',
+    US: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#B22234"/><path d="M0 3h24v2H0zm0 4h24v2H0zm0 4h24v2H0zm0 4h24v2H0zm0 4h24v2H0z" fill="#fff"/><rect width="12" height="13" fill="#3C3B6E"/><circle cx="3" cy="3" r=".9" fill="#fff"/><circle cx="6.2" cy="3" r=".9" fill="#fff"/><circle cx="9.4" cy="3" r=".9" fill="#fff"/><circle cx="4.6" cy="5.5" r=".9" fill="#fff"/><circle cx="7.8" cy="5.5" r=".9" fill="#fff"/><circle cx="3" cy="8" r=".9" fill="#fff"/><circle cx="6.2" cy="8" r=".9" fill="#fff"/><circle cx="9.4" cy="8" r=".9" fill="#fff"/><circle cx="4.6" cy="10.5" r=".9" fill="#fff"/><circle cx="7.8" cy="10.5" r=".9" fill="#fff"/></svg>',
+    GB: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#012169"/><path d="M0 0L24 24M24 0L0 24" stroke="#fff" stroke-width="4.2"/><path d="M0 0L24 24M24 0L0 24" stroke="#C8102E" stroke-width="2"/><path d="M12 0v24M0 12h24" stroke="#fff" stroke-width="6.5"/><path d="M12 0v24M0 12h24" stroke="#C8102E" stroke-width="3.8"/></svg>',
+    EU: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#003399"/><circle cx="12" cy="5" r="1.1" fill="#FFCC00"/><circle cx="15.5" cy="5.9" r="1.1" fill="#FFCC00"/><circle cx="18.1" cy="8.5" r="1.1" fill="#FFCC00"/><circle cx="19" cy="12" r="1.1" fill="#FFCC00"/><circle cx="18.1" cy="15.5" r="1.1" fill="#FFCC00"/><circle cx="15.5" cy="18.1" r="1.1" fill="#FFCC00"/><circle cx="12" cy="19" r="1.1" fill="#FFCC00"/><circle cx="8.5" cy="18.1" r="1.1" fill="#FFCC00"/><circle cx="5.9" cy="15.5" r="1.1" fill="#FFCC00"/><circle cx="5" cy="12" r="1.1" fill="#FFCC00"/><circle cx="5.9" cy="8.5" r="1.1" fill="#FFCC00"/><circle cx="8.5" cy="5.9" r="1.1" fill="#FFCC00"/></svg>',
+    JP: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="6" fill="#BC002D"/></svg>',
+    KR: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#fff"/><path d="M12 7.2a4.8 4.8 0 0 1 0 9.6 2.4 2.4 0 0 1 0-4.8 2.4 2.4 0 0 0 0-4.8z" fill="#CD2E3A"/><path d="M12 16.8a4.8 4.8 0 0 1 0-9.6 2.4 2.4 0 0 0 0 4.8 2.4 2.4 0 0 1 0 4.8z" fill="#0047A0"/><path d="M4.2 7.2l2.4-2.4M5.4 8.4l2.4-2.4M17.4 4.8l2.4 2.4M16.2 6l2.4 2.4M4.2 16.8l2.4 2.4M5.4 15.6l2.4 2.4M17.4 19.2l2.4-2.4M16.2 18l2.4-2.4" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    SG: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="12" fill="#EF3340"/><rect y="12" width="24" height="12" fill="#fff"/><circle cx="7.8" cy="6.2" r="3.4" fill="#fff"/><circle cx="9.2" cy="6.2" r="2.8" fill="#EF3340"/><circle cx="9.6" cy="4.3" r=".7" fill="#fff"/><circle cx="11.4" cy="5.5" r=".7" fill="#fff"/><circle cx="10.8" cy="7.6" r=".7" fill="#fff"/><circle cx="8.6" cy="7.6" r=".7" fill="#fff"/><circle cx="8.1" cy="5.5" r=".7" fill="#fff"/></svg>',
+    HK: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#DE2910"/><g fill="#fff" transform="translate(12 12)"><ellipse cx="0" cy="-4.6" rx="1.6" ry="3.3"/><ellipse cx="0" cy="-4.6" rx="1.6" ry="3.3" transform="rotate(72)"/><ellipse cx="0" cy="-4.6" rx="1.6" ry="3.3" transform="rotate(144)"/><ellipse cx="0" cy="-4.6" rx="1.6" ry="3.3" transform="rotate(216)"/><ellipse cx="0" cy="-4.6" rx="1.6" ry="3.3" transform="rotate(288)"/></g></svg>',
+    TW: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#FE0000"/><rect width="12.5" height="12.5" fill="#000095"/><circle cx="6.4" cy="6.4" r="3.3" fill="#fff"/><circle cx="6.4" cy="6.4" r="2.1" fill="#000095"/><circle cx="6.4" cy="6.4" r="1.5" fill="#fff"/></svg>',
+    AU: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#00008B"/><rect width="11.5" height="11" fill="#012169"/><path d="M0 0l11.5 11M11.5 0L0 11" stroke="#fff" stroke-width="2.2"/><path d="M5.75 0v11M0 5.5h11.5" stroke="#fff" stroke-width="3.2"/><path d="M5.75 0v11M0 5.5h11.5" stroke="#E4002B" stroke-width="1.8"/><circle cx="6" cy="17.5" r="1.9" fill="#fff"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff"/><circle cx="20" cy="11.5" r="1.2" fill="#fff"/><circle cx="17" cy="14" r="1.2" fill="#fff"/><circle cx="18" cy="19" r="1.3" fill="#fff"/></svg>',
+    AE: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" width="17.5" height="8" fill="#00732F"/><rect x="6.5" y="8" width="17.5" height="8" fill="#fff"/><rect x="6.5" y="16" width="17.5" height="8" fill="#111"/><rect width="7" height="24" fill="#FF0000"/></svg>',
+    IN: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="8" fill="#FF9933"/><rect y="8" width="24" height="8" fill="#fff"/><rect y="16" width="24" height="8" fill="#138808"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#000080" stroke-width="1.3"/><circle cx="12" cy="12" r=".9" fill="#000080"/></svg>',
+    CA: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="24" fill="#FF0000"/><rect x="6" width="12" height="24" fill="#fff"/><rect x="18" width="6" height="24" fill="#FF0000"/><path d="M12 6.5l1.3 2.8 2.4-.7-.7 2.2 2 .9-1.5 1.3.4 1.6-3.1-.5V17h-1.6v-2.9l-3.1.5.4-1.6L7 11.7l2-.9-.7-2.2 2.4.7z" fill="#FF0000"/></svg>',
+    BR: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#009B3A"/><polygon points="12,3.5 21,12 12,20.5 3,12" fill="#FEDF00"/><circle cx="12" cy="12" r="4.3" fill="#002776"/><path d="M8.1 11.2c2.4-.9 5.5-.3 7.8 1.5" fill="none" stroke="#fff" stroke-width="1.1"/></svg>',
+    UTC: '<svg class="xwb-tz-flag" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#1d9bf0"/><circle cx="12" cy="12" r="7.2" fill="none" stroke="#fff" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="3.4" ry="7.2" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M4.8 12h14.4M6.5 8.5h11M6.5 15.5h11" fill="none" stroke="#fff" stroke-width="1.2"/></svg>',
+  };
+
+  function flagIconHtml(flagCode) {
+    const svg = FLAG_SVGS[flagCode] || FLAG_SVGS.UTC;
+    return `<span class="xwb-tz-flag-wrap" aria-hidden="true">${svg}</span>`;
   }
+
+  function tzMeta(zone) {
+    const row = (C.TZ_ALIASES || []).find((x) => x[0] === zone);
+    return { id: zone, flag: row ? row[3] : 'UTC', city: row ? t(row[1]) : zone, region: row ? t(row[4]) : '', offset: tzOffsetLabel(zone) };
+  }
+  function tzListHtml() {
+    const d = wbDraft || {};
+    const isAuto = !d.timezone || d.timezone === 'auto';
+    const autoId = resolveZone();
+    const q = tzQuery.trim().toLowerCase();
+    const row = (val, meta, selected, rowAuto) => {
+      const hay = (meta.city + ' ' + meta.region + ' ' + meta.id + ' ' + meta.offset + (rowAuto ? ' default auto 默认 跟随浏览器' : '')).toLowerCase();
+      if (q && !q.split(/\s+/).every((tok) => hay.indexOf(tok) >= 0)) return '';
+      const tag = rowAuto ? '<span class="xwb-tz-tag">' + esc(t('默认')) + '</span>'
+        : (meta.region ? '<span class="xwb-tz-reg">' + esc(meta.region) + '</span>' : '');
+      return '<button type="button" class="xwb-tz-opt' + (selected ? ' on' : '') + '" role="option" aria-selected="' + selected +
+        '" data-act="tz-pick" data-v="' + esc(val) + '">' + flagIconHtml(meta.flag) +
+        '<span class="xwb-tz-opt-main"><span class="xwb-tz-opt-city">' + esc(meta.city) + '</span>' + tag + '</span>' +
+        '<span class="xwb-tz-offset">' + esc(meta.offset) + '</span></button>';
+    };
+    const presets = C.matchTimezones('');
+    if (!isAuto && !presets.some((x) => x[0] === d.timezone)) presets.unshift([d.timezone, d.timezone, '', 'UTC', '']);
+    const html = row('auto', tzMeta(autoId), isAuto, true) +
+      presets.map((x) => row(x[0], tzMeta(x[0]), !isAuto && d.timezone === x[0], false)).join('');
+    return html || '<div class="xwb-tz-empty">' + esc(t('未找到匹配时区')) + '</div>';
+  }
+  function tzPickerHtml() {
+    const d = wbDraft || {};
+    const isAuto = !d.timezone || d.timezone === 'auto';
+    const meta = tzMeta(isAuto ? resolveZone() : d.timezone);
+    const sub = isAuto ? '<span class="xwb-tz-tag">' + esc(t('默认')) + '</span>'
+      : (meta.region ? '<span class="xwb-tz-reg">' + esc(meta.region) + '</span>' : '');
+    return '<div class="xwb-tz-picker">' +
+      '<button type="button" class="xwb-tz-trigger' + (tzPopOpen ? ' open' : '') + '" data-act="tz-toggle" aria-haspopup="listbox" aria-expanded="' + tzPopOpen + '">' +
+      '<span class="xwb-tz-trig-flag">' + flagIconHtml(meta.flag) + '</span>' +
+      '<span class="xwb-tz-trig-main"><span class="xwb-tz-opt-city">' + esc(meta.city) + '</span><span class="xwb-tz-trig-sub">' + sub + '</span></span>' +
+      '<span class="xwb-tz-offset">' + esc(meta.offset) + '</span>' +
+      '<svg class="xwb-tz-chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      (tzPopOpen ? '<div class="xwb-tz-pop" role="listbox" aria-label="' + esc(t('选择时区')) + '">' +
+        '<div class="xwb-tz-search-wrap"><svg class="xwb-tz-search-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+        '<input type="text" id="xwbTzQuery" class="xwb-tz-search-inp" placeholder="' + esc(t('搜索城市、地区或 UTC+8…')) + '" autocomplete="off" spellcheck="false" value="' + esc(tzQuery) + '"></div>' +
+        '<div class="xwb-tz-list" id="xwbTzList">' + tzListHtml() + '</div></div>' : '') +
+      '</div>';
+  }
+  /* 面板显示方式卡面（商店版 view.js MODE_SVGS 原样移植，类名加 xwb- 前缀） */
+  const MODE_SVGS = {
+    sidebar: `<svg class="xwb-mode-svg" viewBox="0 0 132 76" aria-hidden="true">
+      <rect class="xwb-ms-bg" x="1" y="1" width="130" height="74" rx="7"/>
+      <rect class="xwb-ms-g" x="7" y="9" width="14" height="4" rx="2"/>
+      <rect class="xwb-ms-g" x="7" y="17" width="16" height="4" rx="2"/>
+      <rect class="xwb-ms-g" x="7" y="25" width="12" height="4" rx="2"/>
+      <rect class="xwb-ms-g" x="7" y="33" width="15" height="4" rx="2"/>
+      <line class="xwb-ms-ln" x1="28" y1="2" x2="28" y2="74"/>
+      <rect class="xwb-ms-g" x="33" y="9" width="24" height="4" rx="2"/>
+      <rect class="xwb-ms-card" x="33" y="17" width="49" height="23" rx="4"/>
+      <circle class="xwb-ms-g" cx="40" cy="24" r="3"/>
+      <rect class="xwb-ms-g" x="46" y="22" width="28" height="3" rx="1.5"/>
+      <rect class="xwb-ms-g" x="46" y="28" width="20" height="3" rx="1.5"/>
+      <rect class="xwb-ms-card" x="33" y="44" width="49" height="23" rx="4"/>
+      <circle class="xwb-ms-g" cx="40" cy="51" r="3"/>
+      <rect class="xwb-ms-g" x="46" y="49" width="26" height="3" rx="1.5"/>
+      <rect class="xwb-ms-g" x="46" y="55" width="18" height="3" rx="1.5"/>
+      <line class="xwb-ms-ln" x1="87" y1="2" x2="87" y2="74"/>
+      <rect class="xwb-ms-g" x="92" y="8" width="33" height="6" rx="3"/>
+      <rect class="xwb-ms-hl" x="92" y="18" width="33" height="33" rx="4.5"/>
+      <circle class="xwb-ms-hl-dot" cx="97" cy="23.5" r="2"/>
+      <rect class="xwb-ms-hl-bar" x="102" y="22" width="14" height="3" rx="1.5"/>
+      <rect class="xwb-ms-hl-bar" x="96" y="30" width="7" height="14" rx="1.5"/>
+      <rect class="xwb-ms-hl-bar" x="105" y="27" width="7" height="17" rx="1.5"/>
+      <rect class="xwb-ms-hl-dash" x="114" y="31" width="7" height="13" rx="1.5"/>
+      <rect class="xwb-ms-card" x="92" y="55" width="33" height="13" rx="4"/>
+    </svg>`,
+    float: `<svg class="xwb-mode-svg" viewBox="0 0 132 76" aria-hidden="true">
+      <rect class="xwb-ms-bg" x="1" y="1" width="130" height="74" rx="7"/>
+      <rect class="xwb-ms-g" x="7" y="9" width="14" height="4" rx="2"/>
+      <rect class="xwb-ms-g" x="7" y="17" width="16" height="4" rx="2"/>
+      <rect class="xwb-ms-g" x="7" y="25" width="12" height="4" rx="2"/>
+      <rect class="xwb-ms-g" x="7" y="33" width="15" height="4" rx="2"/>
+      <line class="xwb-ms-ln" x1="28" y1="2" x2="28" y2="74"/>
+      <rect class="xwb-ms-g" x="33" y="9" width="24" height="4" rx="2"/>
+      <rect class="xwb-ms-card" x="33" y="17" width="49" height="23" rx="4"/>
+      <circle class="xwb-ms-g" cx="40" cy="24" r="3"/>
+      <rect class="xwb-ms-g" x="46" y="22" width="28" height="3" rx="1.5"/>
+      <rect class="xwb-ms-g" x="46" y="28" width="20" height="3" rx="1.5"/>
+      <rect class="xwb-ms-card" x="33" y="44" width="49" height="23" rx="4"/>
+      <circle class="xwb-ms-g" cx="40" cy="51" r="3"/>
+      <rect class="xwb-ms-g" x="46" y="49" width="26" height="3" rx="1.5"/>
+      <rect class="xwb-ms-g" x="46" y="55" width="18" height="3" rx="1.5"/>
+      <line class="xwb-ms-ln" x1="87" y1="2" x2="87" y2="74"/>
+      <rect class="xwb-ms-g" x="92" y="8" width="33" height="6" rx="3"/>
+      <rect class="xwb-ms-card" x="92" y="18" width="33" height="20" rx="4"/>
+      <rect class="xwb-ms-card" x="92" y="42" width="33" height="25" rx="4"/>
+      <rect class="xwb-ms-shadow" x="85" y="29" width="40" height="40" rx="5.5"/>
+      <rect class="xwb-ms-hl-float" x="83" y="27" width="40" height="40" rx="5.5"/>
+      <circle class="xwb-ms-hl-dot" cx="89" cy="33" r="2.2"/>
+      <rect class="xwb-ms-hl-bar" x="94" y="31.5" width="16" height="3" rx="1.5"/>
+      <rect class="xwb-ms-hl-bar" x="88" y="41" width="8" height="16" rx="1.5"/>
+      <rect class="xwb-ms-hl-bar" x="99" y="38" width="8" height="19" rx="1.5"/>
+      <rect class="xwb-ms-hl-dash" x="110" y="43" width="8" height="14" rx="1.5"/>
+    </svg>`,
+  };
   function openPanelSettings() {
     wbDraft = {
       wbDisplayMode: isDockMode() ? 'dock' : 'float',
-      lang: ['auto', 'zh', 'en', 'ja'].indexOf(settings.lang) >= 0 ? settings.lang : 'auto',
+      lang: ['auto', 'zh', 'en'].indexOf(settings.lang) >= 0 ? settings.lang : 'auto', // 商店版 view.js renderSettings：仅 auto/zh/en，其余归 auto
       timezone: typeof settings.timezone === 'string' && settings.timezone ? settings.timezone : 'auto',
       showHeat: settings.showHeat !== false,
       earnAutoSync: settings.earnAutoSync !== false,
@@ -1978,14 +2631,14 @@
       aiEngineMode: brain() ? brain().resolveEngine(settings) : 'custom', // 三引擎可选（遗漏#1）
       persona: '', personaLoaded: false, personaDirty: false
     };
-    wbSetOpen = true; wbSetTab = 'general'; wbClearArm = false;
+    wbSetOpen = true; wbSetTab = 'general'; wbClearArm = false; tzPopOpen = false; tzQuery = '';
     try { chrome.storage.local.get('xam_ai_sprite_state_v1', (r) => {
       const st = (r && r.xam_ai_sprite_state_v1) || {};
       if (wbDraft) { if (!wbDraft.personaDirty) wbDraft.persona = String(st.persona || ''); wbDraft.personaLoaded = true; wbDraft.mutedUntil = Number(st.mutedUntil) || 0; if (wbSetOpen && wbSetTab === 'sprite') render(); }
     }); } catch (e) {}
     render();
   }
-  function closePanelSettings() { wbSetOpen = false; wbDraft = null; wbClearArm = false; render(); }
+  function closePanelSettings() { wbSetOpen = false; wbDraft = null; wbClearArm = false; tzPopOpen = false; tzQuery = ''; render(); }
   function savePanelSettings() {
     if (!wbDraft) return;
     if (!wbDraft.personaLoaded && !wbDraft.personaDirty) { showFlash(t('保存失败，请重试')); return; }
@@ -2757,17 +3410,31 @@
     });
   }
 
+  /* 流速徽章骨架预览（商店版 view.js set-vel-stage + styles.js 逐值移植）：
+   * 开关关时 live 徽章淡出缩放、三档示例降透明灰度（原版 :has 未勾选口径）。 */
+  function velStageHtml(on) {
+    const vm = Sprite.VELOCITY_MASCOT_SVGS || {};
+    const pill = (cls, svg, txt, extra) => '<span class="xwb-vel-pill ' + cls + (extra || '') + '">' + (svg || '') + '<span class="xwb-vel-num">' + txt + '</span></span>';
+    return '<div class="xwb-set-vel-stage' + (on ? '' : ' is-off') + '" aria-hidden="true">' +
+      '<div class="xwb-set-vel-mock"><span class="xwb-set-vel-ava"></span><div class="xwb-set-vel-body">' +
+      '<div class="xwb-set-vel-head"><span class="xwb-set-vel-bar w-name"></span><span class="xwb-set-vel-bar w-meta"></span>' +
+      '<span class="xwb-set-vel-slot">' + pill('vel-rising', vm.surging, '2.8k/h', ' xwb-set-vel-live') +
+      '<span class="xwb-set-vel-dots"><i></i><i></i><i></i></span></span></div>' +
+      '<div class="xwb-set-vel-lines"><span class="xwb-set-vel-bar w-l1"></span><span class="xwb-set-vel-bar w-l2"></span></div>' +
+      '<div class="xwb-set-vel-acts"><span class="xwb-set-vel-act"></span><span class="xwb-set-vel-act"></span><span class="xwb-set-vel-act"></span><span class="xwb-set-vel-act"></span></div>' +
+      '</div></div>' +
+      '<div class="xwb-set-vel-tiers">' + pill('vel-calm', vm.sprout, '&lt;1k/h') + pill('vel-rising', vm.surging, '1k–10k/h') + pill('vel-hot', vm.viral, '10k+/h') + '</div></div>';
+  }
   function renderPanelSettings() {
     const d = wbDraft || {};
     const modeCard = (v, title, desc, dock) =>
       '<button type="button" class="xwb-set-mode' + (d.wbDisplayMode === v ? ' on' : '') + '" data-act="set-mode" data-v="' + v + '">' +
-      '<span class="xwb-set-mock' + (dock ? ' dock' : '') + '" aria-hidden="true"><i></i><i></i><i></i><em></em></span>' +
+      (dock ? MODE_SVGS.sidebar : MODE_SVGS.float) +
       '<b>' + esc(t(title)) + '</b><span>' + esc(t(desc)) + '</span></button>';
     const langBtn = (v, label) => '<button type="button" class="xwb-set-seg' + (d.lang === v ? ' on' : '') +
       '" data-act="set-lang" data-v="' + v + '">' + esc(t(label)) + '</button>';
     let body = '';
     if (wbSetTab === 'general') {
-      const tzOpts = tzOptionsHtml();
       body =
         '<div class="xwb-set-label">' + esc(t('面板显示方式')) + '</div>' +
         '<div class="xwb-set-modes">' +
@@ -2775,11 +3442,12 @@
           modeCard('float', '悬浮弹窗', '右下角悬浮，自由拖动', false) +
         '</div>' +
         '<div class="xwb-set-label">' + esc(t('语言')) + '</div>' +
-        '<div class="xwb-set-segs">' + langBtn('auto', '跟随浏览器') + langBtn('zh', '简体中文') + langBtn('en', 'English') + langBtn('ja', '日本語') + '</div>' +
+        '<div class="xwb-set-segs xwb-lang-segs">' + langBtn('auto', '跟随浏览器') + langBtn('zh', '简体中文') + langBtn('en', 'English') + '</div>' +
         '<div class="xwb-set-label">' + esc(t('统计时区')) + '</div>' +
-        '<div class="xwb-set-tz">' + ic('search') + '<input id="xwbTzQuery" type="text" placeholder="' + esc(t('搜索时区，如 东京 / tokyo')) + '" value="' + esc(tzQuery) + '"><select id="xwbSetTz" aria-label="' + esc(t('统计时区')) + '">' + tzOpts + '</select></div>' +
+        tzPickerHtml() +
         '<div class="xwb-set-note">' + esc(t('用于今日实时、发帖时段与每日重置')) + '</div>' +
         setToggle('showHeat', '推文流速徽章', '在推文旁显示实时曝光流速与小精灵爆款拆解') +
+        velStageHtml(!!d.showHeat) +
         setToggle('earnAutoSync', '自动同步', '每隔一段时间自动同步曝光与收益') +
         '<div class="xwb-set-label">' + esc(t('自动同步间隔')) + '</div>' +
         '<div class="xwb-set-segs">' + [3, 5, 10, 15, 30].map((n) =>
@@ -2790,6 +3458,13 @@
         '<div class="xwb-set-segs">' + [5, 10, 15, 30].map((n) =>
           '<button type="button" class="xwb-set-seg' + (d.hotSyncIntervalMin === n ? ' on' : '') + '" data-act="set-hotmin" data-v="' + n + '">' + n + ' ' + esc(t('分钟')) + '</button>').join('') + '</div>' +
         '<div class="xwb-set-note">' + esc(t('每隔一段时间自动刷新热点，默认 15 分钟')) + '</div>' +
+        '<div class="xwb-set-cards">' +
+          '<button type="button" class="xwb-diag-card" data-act="diag-export"><span class="xwb-diag-ic" aria-hidden="true">' + ic('log') + '</span>' +
+          '<span class="xwb-diag-txt"><b>' + esc(t('导出日志')) + '</b><span>' + esc(t('含账号信息，分享前请检查')) + '</span></span>' +
+          '<span class="xwb-diag-go">' + esc(t('导出 JSON')) + '</span></button>' +
+          '<a class="xwb-rate-card" href="' + esc(reviewUrl()) + '" target="_blank" rel="noopener"><span class="xwb-rate-stars" aria-hidden="true">★★★★★</span>' +
+          '<span class="xwb-rate-txt"><b>' + esc(t('给个五星好评')) + '</b><span>' + esc(t('支持作者持续更新')) + '</span></span>' +
+          '<span class="xwb-rate-go">' + esc(t('去评价 →')) + '</span></a></div>' +
         '<button type="button" class="xwb-set-full" data-act="set-full">' + esc(t('打开完整设置')) + ' ↗</button>';
     } else {
       const engCard = (v, title, desc, mascot) =>
@@ -2813,14 +3488,14 @@
             ' <button type="button" class="xwb-patrol-more" data-act="set-unmute">' + esc(t('立即恢复')) + '</button></div>' : '') +
         (d.aiSpritePeekFreq === 'low'
           ? '<div class="xwb-set-note">' + esc(t('当前为低频档')) + ' <button type="button" class="xwb-patrol-more" data-act="set-peek-normal">' + esc(t('恢复正常频率')) + '</button></div>' : '') +
-        setToggle('aiSpriteTweetEntry', '推文旁快捷入口', '在推文流速徽章旁显示小精灵入口，点开借势写稿') +
+        setToggle('aiSpriteTweetEntry', '推文旁快捷入口', '在推文、文章和评论旁显示创作入口') +
         '<div class="xwb-set-row"><div class="xwb-set-rowmeta"><b>' + esc(t('评论区自动巡检')) + ' <button type="button" class="xwb-patrol-more" data-act="patrol-more">' + esc(t('更多设置')) + '</button></b>' +
         '<span>' + esc(t('发现未回复新评论时批量起草并提醒审查')) + '</span></div>' +
         '<button type="button" class="xwb-switch' + (d.replyReviewAuto ? ' on' : '') + '" data-act="set-toggle" data-v="replyReviewAuto" role="switch" aria-checked="' + !!d.replyReviewAuto + '" aria-label="' + esc(t('评论区自动巡检')) + '"><i></i></button></div>' +
-        '<div class="xwb-set-label">' + esc(t('AI 模型')) + '</div>' +
+        '<div class="xwb-set-label">' + esc(t('AI 模型 · 全局大脑')) + ' <span class="xwb-set-lbl-sub">' + esc(t('写稿、拆解、公式与评论巡检共用')) + '</span></div>' +
         '<div class="xwb-set-engines">' +
-          engCard('grok', 'X Grok', '免费 · 用你的 X 账号', eng.grok || '') +
-          engCard('pro', 'Pro 云端', '每日 100 次托管出稿', eng.pro || '') +
+          engCard('grok', 'X Grok', '免费', eng.grok || '') +
+          engCard('pro', 'Pro 云端', '官方托管', eng.pro || '') +
           engCard('custom', '自定义 API', '使用你配置的 Key', eng.custom || '') +
         '</div>' +
         (d.aiEngineMode === 'grok' ? grokQuotaBoxHtml() : '') +
@@ -2841,7 +3516,6 @@
       '<div class="xwb-set-foot">' +
         '<button type="button" class="xwb-set-clear' + (wbClearArm ? ' arm' : '') + '" data-act="set-clear">' +
           esc(t(wbClearArm ? '确认清空？' : '清空数据')) + '</button>' +
-        '<button type="button" class="xwb-set-clear" data-act="diag-export">' + esc(t('导出诊断')) + '</button>' +
         '<span class="xwb-set-footsp"></span>' +
         '<button type="button" class="xwb-set-cancel" data-act="set-cancel">' + esc(t('取消')) + '</button>' +
         '<button type="button" class="xwb-set-save" data-act="set-save">' + esc(t('保存')) + '</button>' +
@@ -2874,7 +3548,16 @@
       : tab === 'hot' ? renderHot()
       : tab === 'studio' ? renderStudio()
       : renderBench();
-    if (html !== lastBodyHtml) { hideTip(); body.innerHTML = html; lastBodyHtml = html;
+    if (html !== lastBodyHtml) { hideTip();
+      // 商店版 main.js:4933：重绘前捕获解读精灵飞行姿态，重绘后负延迟续接
+      const previousInsight = readInsightMotion(body.querySelector('[data-insight]'));
+      body.innerHTML = html; lastBodyHtml = html;
+      syncInsightMotion(previousInsight, body.querySelector('[data-insight]'));
+      // 商店版 main.js:4949：正文超 4 行标 is-long，截断 4 行且查看原帖定位右下
+      body.querySelectorAll('.xwb-pick .xwb-pick-txt').forEach((el) => {
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 18.85;
+        if (el.offsetHeight > 4 * lh + 1) el.classList.add('xwb-is-long');
+      });
       // 精灵动画相位续接：负延迟对齐墙钟，DOM 重建不把 idle 动效打回静止起点
       const sw = body.querySelector('.xwb-sprite-wrap');
       if (sw) sw.style.setProperty('--xh-t', '-' + ((Date.now() / 1000) % 3600).toFixed(2) + 's');
@@ -3038,7 +3721,10 @@
       blue + legend + '</svg><div class="xwb-chart-hits">' + hits + '</div>';
   }
 
-  /** 某一天的悬停明细：对齐原版——大字百分点差 + 当日/7天前双列三行 + 来源 + 当日 Top5 */
+  /** 某一天的悬停明细：原样移植商店版 view.js:1013-1133
+   *  shareComparison/shareComparisonTable/renderWaveRankings/renderSinceWaveDayTip：
+   *  大字百分点差（按显示精度算）+ 双日期列三行 + 来源 + 当日/7天前双列排行
+   *  （排名徽章/类型标签/曝光条，同一 maxImp）+ 空状态 + 底部说明。 */
   function renderShareDayTip(day, verifiedOk, prevDay, weekAgoShare, weekRow) {
     const d = String(day.key || '');
     const md = (key) => {
@@ -3048,37 +3734,72 @@
         ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
         : (dt.getMonth() + 1) + '月' + dt.getDate() + '日';
     };
-    const fmtShare = (v) => Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : '—';
+    const priorKey = weekRow && weekRow.key ? String(weekRow.key) : addDaysStr(d, -7);
     const curShare = !day.pending && verifiedOk ? shareRatio(day) : null;
     const wkShare = verifiedOk && Number.isFinite(weekAgoShare) ? weekAgoShare
       : (weekRow && Number.isFinite(weekRow.share) ? weekRow.share : null);
-    const delta = curShare != null && wkShare != null ? (curShare - wkShare) * 100 : null;
+    const sharePct = (v) => Number.isFinite(v) ? (v * 100).toFixed(1) : null;
+    const fmtShare = (v) => sharePct(v) != null ? sharePct(v) + '%' : (day.pending ? t('待更新') : '—');
+    // 百分点差按两列显示精度计算（原版 view.js:1058），避免四舍五入对不上
+    const delta = curShare != null && wkShare != null
+      ? Number(sharePct(curShare)) - Number(sharePct(wkShare)) : null;
     const head = day.pending
-      ? '<div class="xwb-tip-tt">' + esc(md(d)) + ' · ' + esc(t('待更新')) + '</div>' +
-        '<div class="xwb-tip-tr"><span>' + esc(t('待更新')) + '</span><b class="hl">' + esc(t('数据待更新，不显示估算值')) + '</b></div>'
-      : '<div class="xwb-tip-delta"><b>' + (delta == null ? '—' : (delta >= 0 ? '+' : '') + delta.toFixed(1)) + '</b><span>' +
-        esc(t('个百分点')) + ' · ' + esc(t('相比 7 天前')) + '</span></div>' +
-        '<div class="xwb-tip-cmp2">' +
-        '<div class="xwb-tip-cmp2-h"><span></span><span><i class="dash blue"></i>' + esc(md(d)) + '</span><span><i class="dash amber"></i>' +
-        esc(weekRow ? md(weekRow.key) : t('7天前')) + '</span></div>' +
-        [[t('蓝V占比'), fmtShare(curShare), fmtShare(wkShare), true],
-         [t('蓝V曝光'), verifiedOk ? C.count(day.verified, lang()) : '—', weekRow ? C.count(weekRow.verified, lang()) : '—', false],
-         [t('总曝光'), C.count(day.views, lang()), weekRow ? C.count(weekRow.views, lang()) : '—', false]]
-          .map((r) => '<div class="xwb-tip-cmp2-r"><span>' + esc(r[0]) + '</span><b' + (r[3] ? ' class="hl"' : '') + '>' + esc(r[1]) +
-            '</b><b' + (r[3] ? ' class="amber"' : '') + '>' + esc(r[2]) + '</b></div>').join('') +
-        '</div>' +
-        '<div class="xwb-tip-tn">' + esc(t('来源 X 数据分析 · 概览')) + '</div>';
-    if (day.pending) return head;
-    const cmp = C.dualDayCompare(day, prevDay, postsOfDay(d), []);
-    const rank = cmp.dayRank || [];
-    const rankHtml = '<div class="xwb-tip-sec">' + esc(md(d) + ' · ' + t('当日发帖曝光排行')) +
-      (cmp.dayPostCount > 5 ? '<span>' + esc(t('前5') + ' / ' + t('共') + ' ' + cmp.dayPostCount + ' ' + t('篇')) + '</span>' : '') + '</div>' +
-      (rank.length
-        ? '<div class="xwb-tip-rank">' + rank.map((x) =>
-          '<div class="xwb-tip-rankrow"><em class="r' + x.rank + '">' + x.rank + '</em><span>' + esc(x.text) + '</span><b>' + C.count(x.views, lang()) + '</b></div>').join('') + '</div>'
-        : '<div class="xwb-tip-empty">' + t('当日无新发内容，曝光来自旧帖子长尾') + '</div>');
-    return head + rankHtml +
-      '<div class="xwb-tip-tn xwb-tip-srcrow">' + esc(t('各日帖子按累计曝光排序，数据来自 X 数据分析「内容」。')) + '</div>';
+      ? '<div class="xwb-tip-delta"><b>' + esc(fmtShare(curShare)) + '</b><span>' + esc(t('蓝V占比')) + ' · ' + esc(md(d)) + '</span></div>'
+      : '<div class="xwb-tip-delta"><b>' + (delta == null ? '—' : delta === 0 ? esc(t('持平')) : (delta > 0 ? '+' : '') + delta.toFixed(1)) + '</b><span>' +
+        (delta === 0 ? esc(t('蓝V占比')) : esc(t('个百分点'))) + ' · ' + esc(t('相比 7 天前')) + '</span></div>';
+    const cmpTable = '<table class="xwb-sw-compare"><thead><tr><th></th>' +
+      '<th><i class="xwb-sw-sw blue"></i>' + esc(md(d)) + '</th>' +
+      '<th><i class="xwb-sw-sw prior"></i>' + esc(md(priorKey)) + '</th></tr></thead><tbody>' +
+      [[t('蓝V占比'), fmtShare(curShare), fmtShare(wkShare)],
+       [t('蓝V曝光'), verifiedOk ? exactCount(day.verified) : '—', weekRow ? exactCount(weekRow.verified) : '—'],
+       [t('总曝光'), exactCount(day.views), weekRow ? exactCount(weekRow.views) : '—']]
+        .map((r) => '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('') +
+      '</tbody></table>';
+    const source = '<div class="xwb-tip-detail-foot"><div class="xwb-tip-source"><b>' + esc(t('来源')) + '</b><span>' +
+      esc(t('X 数据分析 · 概览')) + '</span></div>' +
+      (day.pending ? '<div>' + esc(t('每日占比按 UTC 日期统计。同步到当天的蓝V曝光后，占比会自动显示。')) + '</div>' : '') + '</div>';
+    const kindLabel = (k) => k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖');
+    const kindFallback = (k) => k === 'article' ? t('（文章）') : k === 'reply' ? t('（回复）') : t('（无文字）');
+    const curPosts = postsOfDay(d), priorPosts = postsOfDay(priorKey);
+    const curTop = curPosts.slice(0, 5), priorTop = priorPosts.slice(0, 5);
+    const maxImp = Math.max(1, curTop.length ? curTop[0].views : 0, priorTop.length ? priorTop[0].views : 0);
+    const rankedRows = (posts) => posts.map((p, idx) => {
+      const rank = idx + 1;
+      const pctW = p.views > 0 ? Math.max(6, Math.round(p.views / maxImp * 100)) : 0;
+      return '<div class="xwb-sw-post"><span class="xwb-sw-rk' + (rank <= 3 ? ' r' + rank : '') + '">' + rank + '</span>' +
+        '<span class="xwb-sw-body"><span class="xwb-sw-chip' + (p.kind === 'reply' ? ' k-reply' : '') + '">' + esc(kindLabel(p.kind)) + '</span>' +
+        '<span class="xwb-sw-txt">' + esc(p.text || kindFallback(p.kind)) + '</span></span>' +
+        '<span class="xwb-sw-right"><span class="xwb-sw-val">' + esc(C.count(p.views, lang())) + '</span>' +
+        '<span class="xwb-sw-bar"><i style="width:' + pctW + '%"></i></span></span></div>';
+    }).join('');
+    const column = (top, total, date, isPrior) => {
+      const heading = isPrior ? t('7 天前发帖曝光排行') : t('当日发帖曝光排行');
+      const countTag = total > 5 ? 'Top 5 / ' + t('共') + ' ' + total + ' ' + t('篇')
+        : t('共') + ' ' + total + ' ' + t('篇');
+      return '<div class="xwb-sw-ranking' + (isPrior ? ' prior' : '') + '">' +
+        '<div class="xwb-sw-posts-h"><span>' + esc(md(date)) + ' · ' + esc(heading) + '</span><em>' + esc(countTag) + '</em></div>' +
+        rankedRows(top) + '</div>';
+    };
+    let rankBody = '';
+    if (curTop.length) rankBody += column(curTop, curPosts.length, d, false);
+    if (priorTop.length) rankBody += column(priorTop, priorPosts.length, priorKey, true);
+    const paired = !!(curTop.length && priorTop.length);
+    if (!paired) {
+      let empty;
+      if (curTop.length || priorTop.length) {
+        empty = esc(md(curTop.length ? priorKey : d)) + ' ' + esc(t('暂无发帖数据'));
+      } else {
+        rankBody = '<div class="xwb-sw-posts-h"><span>' + esc(t('当日发帖曝光排行')) + '</span></div>';
+        empty = esc(!myPosts.length
+          ? t('同步「数据分析 › 内容」后可查看当日发帖排行')
+          : t('当日无新发内容，曝光来自往日帖子长尾'));
+      }
+      rankBody += '<div class="xwb-sw-empty">' + empty + '</div>';
+    }
+    if (day.pending && !curTop.length && !priorTop.length) return head + cmpTable + source;
+    return head + cmpTable + source +
+      '<div class="xwb-sw-posts' + (paired ? ' xwb-sw-posts-pair' : '') + '">' + rankBody + '</div>' +
+      '<div class="xwb-tip-tn">' + esc(t('各日帖子按累计曝光排序，数据来自 X 数据分析「内容」。')) + '</div>';
   }
 
   /** 本人帖合并源：内容同步库（120天）+ 本人归档（31天），按 id 去重，内容库优先 */
@@ -3112,7 +3833,7 @@
       const ts = C.num(p.createdAt);
       if (!ts) return false;
       return EX.keyOf(ts, tzOffsetMin) === dayKey;
-    }).map((p) => ({ text: String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 30), views: C.num(p.views) }))
+    }).map((p) => ({ text: String(p.text || p.title || '').replace(/\s+/g, ' ').trim(), views: C.num(p.views != null ? p.views : p.impressions), kind: EX.kindOf(p) }))
       .sort((a, b) => b.views - a.views);
     return out;
   }
@@ -3490,7 +4211,7 @@
     const chartSwitch = !isToday
       ? '<span class="xexp-csw">' +
         '<button type="button" class="' + (expState.chart === 'blue' ? 'on' : '') + '" data-act="exp-chart" data-v="blue" aria-pressed="' + (expState.chart === 'blue') + '"><span class="xexp-ver-ic" aria-hidden="true">' + IC.verified + '</span>' + t('蓝V曝光') + '</button>' +
-        '<button type="button" class="' + (expState.chart === 'total' ? 'on' : '') + '" data-act="exp-chart" data-v="total" aria-pressed="' + (expState.chart === 'total') + '">' + ic('me') + t('总曝光') + '</button></span>'
+        '<button type="button" class="' + (expState.chart === 'total' ? 'on' : '') + '" data-act="exp-chart" data-v="total" aria-pressed="' + (expState.chart === 'total') + '">' + ic('tabMe') + t('总曝光') + '</button></span>'
       : '';
     expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div><div class="xexp-modal" role="dialog" aria-modal="true">' +
       '<div class="xexp-head"><div class="xexp-title">' + esc(d.title) + '</div>' +
@@ -3723,7 +4444,7 @@
       '<div class="xwb-live-hd"><span><i class="xwb-live-dot"></i><span>' + t('今日实时') + '</span></span></div>' +
       '<div class="xwb-live-val"><b class="xwb-live-num">—</b></div>' +
       '<span class="xwb-live-nocmp">' + t('暂无可比数据') + ' · ' + t('同步X数据分析内容后查看') + '</span></div></div>';
-    const delta = (n) => Number.isFinite(n) ? '<em class="' + (n >= 0 ? 'up' : 'down') + '">' + (n >= 0 ? '▲' : '▼') + Math.abs(Math.round(n)) + '%</em>' : '';
+    const delta = (n) => Number.isFinite(n) ? metricChangeHtml(n / 100) : '';
     const chevron = '<i class="xwb-live-more" aria-hidden="true">›</i>';
     const miniSpark = spark.length
       ? (() => {
@@ -3916,7 +4637,7 @@
         ' ' + engineBadgeHtml() + '</span>' +
         '<button type="button" class="xwb-formula-ref" data-act="my-formula" title="' + esc(formulaRefreshTip) + '" aria-label="' + esc(formulaRefreshTip) + '">' + ic('refresh') + '</button></div>' +
         (wbAiBusy
-          ? '<div class="xwb-formula-loading"><span class="xwb-scholar is-casting" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span>' +
+          ? '<div class="xwb-formula-loading">' + (Sprite.loadingSpirit ? Sprite.loadingSpirit('scholar', 'insight') : '<span class="xwb-scholar is-casting" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span>') +
             '<span>' + t('博士精灵提炼中…') + '</span></div>'
           : bullets.length
           ? formulaBulletsHtml(bullets)
@@ -4160,8 +4881,9 @@
       '<div class="xwb-tip-tn">' + esc(t('蓝V曝光即认证用户带来的曝光，与收益直接相关。行业均值为第三方与创作者的常见估计，X 未公布官方数据。每期在发放日前的周二截止，之后的曝光计入下一期；X 通常晚 1–2 天更新')) + '</div>';
   }
 
-  /* 数据提醒气泡（干净室自写）：同步后快照对比，锚定对应数据行旁探头提示。
-   * 触发只认数据变化（打开/重绘静默）；队列 45 秒过期，单条显示 5 秒。 */
+  /* 数据提醒气泡（商店版 0.1.22 metric-alerts.js 移植）：同步后快照对比，
+   * 锚定对应数据行旁探头提示；触发只认数据变化（打开/重绘静默）；
+   * 队列 45 秒过期，单条显示 5 秒，关闭清队列（原版 reset）。 */
   let metricQueue = [], metricEl = null, metricTimer = null, metricHi = null, metricRetryTimer = null;
   /* 背景滚动锁（引用计数按弹窗名）：多弹窗叠加关一不解锁，异常重复关不负数。 */
   const scrollLocks = new Set(); let savedOverflow = null;
@@ -4175,16 +4897,11 @@
     if (!scrollLocks.size) { document.documentElement.style.overflow = savedOverflow || ''; savedOverflow = null; }
   }
   const METRIC_ANCHOR = { estimate: '.xwb-barlegend', earned: '.xwb-barlegend', period: '.xwb-expo-grid', share: '.xwb-expo', today: '.xwb-live-today', week: '.xwb-live-7d', followers: '.xwb-idmeta' };
-  function metricProp(kind, down) {
-    if (kind === 'today' && !down) return '<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(10 24 24)"><path d="M14 8h20c0 10-4 16-10 16S14 18 14 8Z" fill="#ffbf20" stroke="#f5a300" stroke-width="2"/><path d="M14 11H7c0 7 4 10 8 10M34 11h7c0 7-4 10-8 10" fill="none" stroke="#f5a300" stroke-width="3"/><path d="M24 24v7m-7 7h14l-2-7H19Z" fill="#f5a300"/><path fill="#fff" d="m24 12 1.8 3.8 4.2.5-3.1 2.9.8 4.1-3.7-2-3.7 2 .8-4.1-3.1-2.9 4.2-.5Z"/></g></svg>';
-    if (kind === 'estimate' || kind === 'earned') return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#ffa808" stroke="#ffdc66" stroke-width="4"/><path d="M24 13v22m6-17c-2-5-13-4-11 2 1 5 13 1 11 7-1 6-11 5-12 1" fill="none" stroke="#a75a00" stroke-width="3.5" stroke-linecap="round"/></svg>';
-    if (kind === 'share') return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 12l8 24" stroke="#eca000" stroke-linecap="round" stroke-width="7"/><circle cx="18" cy="16" r="10" fill="rgba(152,231,255,.4)" stroke="#ffc435" stroke-width="4"/><circle cx="32" cy="34" r="10" fill="rgba(152,231,255,.4)" stroke="#ffc435" stroke-width="4"/></svg>';
-    if (kind === 'period') return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="26" width="10" height="15" rx="3" fill="#74ebc9"/><rect x="19" y="17" width="10" height="24" rx="3" fill="#4bdec0"/><rect x="32" y="8" width="10" height="33" rx="3" fill="#17caad"/></svg>';
-    return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="12" width="38" height="26" rx="5" fill="#fff" stroke="#c7e7ff"/><path d="m11 30 8-7 7 6 8-6 6 4" fill="none" stroke="#1d9bf0" stroke-width="3" stroke-linejoin="round"/></svg>';
-  }
   function metricDescribe(a) {
+    // 商店版 metric-alerts.js describe 原版文案（昨天/上次、本期已赚、周环比无符号%）
     const diff = Math.abs(a.after - a.before);
     const chg = a.down ? t('少了') : t('多了');
+    const base = a.yesterday ? t('比昨天') : t('比上次');
     const delta = t('比上次同步') + chg + ' <b>' + C.count(diff, lang()) + ' ' + t('次') + '</b>';
     if (a.kind === 'today') {
       return a.milestone
@@ -4192,23 +4909,26 @@
         : [t('今日曝光'), C.count(a.after, lang()), delta];
     }
     if (a.kind === 'estimate' || a.kind === 'earned') {
-      const name = a.kind === 'estimate' ? t('整期预估') : t('当前估算');
-      return [name + t('比上次') + chg, moneyText(diff, 0), moneyText(a.before, 0) + ' → <b>' + moneyText(a.after, 0) + '</b>'];
+      const name = a.kind === 'estimate' ? t('整期预估') : t('本期已赚');
+      return [name + base + chg, moneyText(diff, 0), moneyText(a.before, 0) + ' → <b>' + moneyText(a.after, 0) + '</b>'];
     }
     if (a.kind === 'period') {
       const name = a.key === 'total' ? t('本期曝光') : t('蓝V曝光');
       const sub = a.blueDelta ? t('蓝V曝光') + (a.blueDelta > 0 ? t('增加了') : t('减少了')) + ' <b>' + C.count(Math.abs(a.blueDelta), lang()) + '</b>'
         : t('目前') + ' <b>' + C.count(a.after, lang()) + '</b>';
-      return [name + t('比上次') + chg, C.count(diff, lang()), sub];
+      return [name + base + chg, C.count(diff, lang()), sub];
     }
     if (a.kind === 'share') {
       return [(a.down ? t('蓝V占比降至') : t('蓝V占比升至')), a.after + '%',
-        t('比上次') + (a.down ? t('低了') : t('高了')) + ' <b>' + diff + ' ' + t('个百分点') + '</b>'];
+        base + (a.down ? t('低了') : t('高了')) + ' <b>' + diff + ' ' + t('个百分点') + '</b>'];
     }
-    if (a.kind === 'followers') return [t('粉丝') + t('比上次') + chg, C.count(diff, lang()), t('目前') + ' <b>' + C.count(a.after, lang()) + '</b>'];
-    if (a.rate) return [t('近 7 天认证曝光') + (a.down ? t('下降') : t('上升')),
-      (a.rate >= 0 ? '+' : '') + Math.round(a.rate) + '%',
-      t('前 7 天') + ' ' + C.count(a.before, lang()) + ' → ' + t('这 7 天') + ' <b>' + C.count(a.after, lang()) + '</b>'];
+    if (a.kind === 'followers') return [t('粉丝') + base + chg, C.count(diff, lang()), t('目前') + ' <b>' + C.count(a.after, lang()) + '</b>'];
+    if (a.rate) {
+      const rounded = Math.abs(Math.round(a.rate));
+      const amount = rounded === 0 ? '<1%' : rounded > 999 ? '999%+' : rounded + '%';
+      return [t('近 7 天认证曝光') + (a.down ? t('下降') : t('上升')), amount,
+        t('前 7 天') + ' ' + C.count(a.before, lang()) + ' → ' + t('这 7 天') + ' <b>' + C.count(a.after, lang()) + '</b>'];
+    }
     return [t('近 7 天认证曝光'), C.count(a.after, lang()), delta];
   }
   function closeMetric() {
@@ -4244,28 +4964,23 @@
     if (!pr) { metricDefer(); return; }
     const a = metricQueue.shift();
     const anchor = root.querySelector(METRIC_ANCHOR[a.kind] || '.xwb-live-today');
-    const visibleRect = (el) => {
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight &&
-        r.right > 0 && r.left < window.innerWidth ? r : null;
-    };
-    const ar = visibleRect(anchor);
-    // 锚点对齐原版：面板旁精灵处。精灵行可见就对齐精灵，
-    // 否则对齐数据行，再否则面板顶部区（气泡贴面板上沿、精灵探头在气泡上方）。
-    const sr = visibleRect(root.querySelector('.xwb-sprite-inline')) || visibleRect(root.querySelector('.xwb-sprite-wrap')); // 贴面板旁精灵本体处
-    const y = sr ? (sr.top + sr.bottom) / 2
-      : ar ? (ar.top + ar.bottom) / 2
-      : pr.top + 96;
+    const ar = anchor ? anchor.getBoundingClientRect() : null;
+    // 锚点对齐原版 metric-alerts anchor()：对齐指标行中心，行在面板可视区外
+    // 则钳到边缘并标 edge above/below（尾巴改指方向），绝不滚动页面。
+    const clipTop = Math.max(pr.top, 0), clipBottom = Math.min(pr.bottom, window.innerHeight);
+    let y = pr.top + 96, edge = '';
+    if (ar && ar.width > 0 && ar.height > 0 && clipBottom > clipTop) {
+      const cy = (ar.top + ar.bottom) / 2;
+      edge = cy < clipTop ? 'above' : cy > clipBottom ? 'below' : '';
+      y = Math.max(clipTop, Math.min(cy, clipBottom));
+    }
     const [title, value, detail] = metricDescribe(a);
     const el = document.createElement('div');
     el.className = 'xwb-metric-notice' + (a.down ? ' is-decrease' : '');
     el.dataset.kind = a.kind;
-    el.innerHTML = '<span class="xwb-metric-spirit" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || '') +
-      '<span style="position:absolute;right:-6px;bottom:-4px;width:34px;height:34px">' + metricProp(a.kind, a.down) + '</span></span>' +
+    el.innerHTML = (Sprite.renderPeekSpirit ? Sprite.renderPeekSpirit(a.kind, a.down) : '') +
       '<div class="xwb-metric-copy" role="status" aria-atomic="true"><div>' + esc(title) + ' <strong>' + esc(value) + '</strong></div><small>' + detail + '</small></div>' +
       '<button type="button" class="xwb-metric-x" aria-label="' + esc(t('关闭提醒')) + '">×</button>';
-    el.querySelector('.xwb-metric-spirit').style.position = 'absolute';
     // 定位完成前先藏在视口外，杜绝未定位时在左上角闪一帧
     el.style.left = '-9999px'; el.style.top = '-9999px'; el.style.visibility = 'hidden';
     document.body.appendChild(el);
@@ -4275,14 +4990,20 @@
     el.style.left = pos.left + 'px'; el.style.top = pos.top + 'px';
     el.style.visibility = '';
     el.style.setProperty('--notice-y', pos.tip + 'px');
-    el.dataset.side = pos.side;
-    if (ar && anchor) { anchor.classList.add('xwb-metric-highlight'); metricHi = anchor; }
+    el.dataset.edge = edge;
+    el.dataset.side = edge || (a.kind === 'week' && pos.side === 'left') ? 'detached' : pos.side;
+    if (ar && ar.width > 0 && anchor) { anchor.classList.add('xwb-metric-highlight'); metricHi = anchor; }
     el.querySelector('.xwb-metric-x').addEventListener('click', () => {
       metricQueue = [];
       if (metricRetryTimer) { clearTimeout(metricRetryTimer); metricRetryTimer = null; }
       closeMetric();
     });
     metricTimer = setTimeout(() => { closeMetric(); showMetricNext(); }, 5000);
+  }
+  function metricEnabled() {
+    // 原版 enabled() 映射：可见 + 数据页 + 未收起 + 探头频率非 low + 无设置/会员弹窗
+    return document.visibilityState === 'visible' && tab === 'me' && !collapsed &&
+      settings.aiSpritePeekFreq !== 'low' && !wbSetOpen && !wbMemberOpen;
   }
   function checkMetricAlerts() {
     try {
@@ -4308,7 +5029,9 @@
       chrome.storage.local.get(['xam_metric_alert_v1'], (r) => {
         const prev = r && r.xam_metric_alert_v1;
         const hasData = cur.today != null || cur.total != null || cur.followers != null;
-        if (prev && prev.account === cur.account && hasData) {
+        // stillCurrent（原版 paint）：数值又变了的排队事件作废，不弹过期数字
+        metricQueue = metricQueue.filter((q) => cur[q.key || q.kind] === q.after);
+        if (prev && prev.account === cur.account && hasData && metricEnabled()) {
           const events = C.metricCompare(prev, cur);
           const now = Date.now();
           for (const ev of events) {
@@ -4472,6 +5195,86 @@
     } catch (e) {}
   }
   /* 图库预览：点热点缩略图打开灯箱，左右切换当前列表全部带图帖，键盘方向键/Esc。 */
+  // gallery hover 预览（原版 gallery.js preview：200ms、宽≤440 高≤640、最小 150×120、计数角标）
+  let galleryHoverTimer = 0, galleryHoverEl = null;
+  if (typeof document !== 'undefined') document.addEventListener('pointerover', (ev) => {
+    const tile = ev.target.closest && ev.target.closest('.xwb-rowmedia');
+    if (!tile || ev.pointerType !== 'mouse' || tile.contains(ev.relatedTarget)) return;
+    clearTimeout(galleryHoverTimer);
+    galleryHoverTimer = setTimeout(() => {
+      const img = tile.querySelector('img'); if (!img || !tile.isConnected) return;
+      const panel = tile.closest('.xwb-card') || tile;
+      const r = panel.getBoundingClientRect();
+      const left = r.left - 24, right = window.innerWidth - r.right - 24;
+      const onLeft = left >= 260 || left >= right;
+      const width = Math.min(440, onLeft ? left : right);
+      const height = Math.min(640, window.innerHeight - 24);
+      if (width < 150 || height < 120) return;
+      if (galleryHoverEl) galleryHoverEl.remove();
+      galleryHoverEl = document.createElement('div');
+      galleryHoverEl.className = 'xwb-hover-preview';
+      galleryHoverEl.setAttribute('aria-hidden', 'true');
+      const top = Math.max(12, Math.min(window.innerHeight - height - 12, r.top + (r.height - height) / 2));
+      Object.assign(galleryHoverEl.style, { left: (onLeft ? r.left - width - 12 : r.right + 12) + 'px',
+        top: top + 'px', width: width + 'px', height: height + 'px', justifyContent: onLeft ? 'end' : 'start' });
+      const frame = document.createElement('div');
+      const big = document.createElement('img');
+      big.src = String(img.src).replace(/name=[a-z0-9]+/i, 'name=medium');
+      big.onerror = () => { if (galleryHoverEl) galleryHoverEl.remove(); };
+      frame.appendChild(big);
+      galleryHoverEl.appendChild(frame);
+      document.body.appendChild(galleryHoverEl);
+    }, 200);
+  }, true);
+  if (typeof document !== 'undefined') document.addEventListener('pointerout', (ev) => {
+    const tile = ev.target.closest && ev.target.closest('.xwb-rowmedia');
+    if (tile && !tile.contains(ev.relatedTarget)) {
+      clearTimeout(galleryHoverTimer);
+      if (galleryHoverEl) { galleryHoverEl.remove(); galleryHoverEl = null; }
+    }
+  }, true);
+  if (typeof document !== 'undefined') document.addEventListener('load', (ev) => {
+    const img = ev.target;
+    if (img && img.matches && img.matches('.xwb-rowthumb') && img.naturalHeight > 2 * img.naturalWidth) img.classList.add('tall');
+  }, true);
+  // 区间深链参考面板（商店版 main.js showPeriodReference + analytics-range selectRange）
+  let periodHost = null;
+  function showPeriodReference() {
+    if (periodHost) { periodHost.remove(); periodHost = null; }
+    if (location.pathname !== '/i/account_analytics') return;
+    const hash = location.hash;
+    const range = C.parsePeriod(hash);
+    if (!range || !(window.XAM && window.XAM.analyticsRange)) return;
+    const panel = document.createElement('div');
+    panel.style.cssText = 'all:initial;position:fixed;bottom:20px;right:16px;z-index:2147483000';
+    const root = panel.attachShadow({ mode: 'open' });
+    const wrap = document.createElement('div');
+    wrap.setAttribute('role', 'status');
+    const paint = (status) => {
+      const msg = status === 'selected'
+        ? t(range.kind === 'verified' ? '已选好日期并开启蓝V筛选。' : '已选好日期。')
+        : status === 'manual'
+          ? t(range.kind === 'verified' ? '未能确认日期或蓝V筛选，请在概览中核对。' : '未能确认日期，请在概览中核对。')
+          : t(range.kind === 'verified' ? '正在选择日期并开启蓝V筛选…' : '正在选择日期…');
+      wrap.innerHTML = '<style>:host{font:13px/1.5 -apple-system,sans-serif}aside{background:#fff;color:#0f1419;border:1px solid #eff3f4;border-radius:14px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.22);max-width:300px}b{display:block;margin-bottom:2px}button{float:right;border:0;background:none;cursor:pointer}</style>' +
+        '<aside><button type="button" aria-label="' + esc(t('关闭')) + '">✕</button><b>' +
+        esc(t(range.which === 'previous' ? '上期同期' : '本期') + ' · ' + t(range.kind === 'verified' ? '蓝V曝光' : '总曝光')) + '</b>' +
+        esc(range.from + ' – ' + range.to + (range.time ? ' ' + range.time : '')) + '<br>' + esc(msg) + '</aside>';
+    };
+    paint('pending');
+    wrap.addEventListener('click', (ev) => { if (ev.target.closest('button')) panel.remove(); });
+    root.appendChild(wrap);
+    document.documentElement.appendChild(panel);
+    periodHost = panel;
+    const active = () => panel.isConnected && location.hash === hash && location.pathname === '/i/account_analytics';
+    const finish = (selected) => {
+      if (!active()) return;
+      paint(selected ? 'selected' : 'manual');
+      if (selected) setTimeout(() => panel.remove(), range.time ? 8000 : 3500);
+    };
+    window.XAM.analyticsRange.selectRange(document, range, active).then(finish, () => finish(false));
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', showPeriodReference);
   function openGallery(id) {
     galleryItems = radarItems.filter((x) => x.thumb);
     galleryIndex = galleryItems.findIndex((x) => String(x.id) === String(id));
@@ -4488,11 +5291,13 @@
       if (!b) { if (ev.target === galleryEl) closeGallery(); return; }
       const act = b.getAttribute('data-gal');
       if (act === 'close') closeGallery();
+      else if (act === 'detail') { const st = galleryEl.querySelector('.xwb-gallery-stage'); if (st) st.classList.toggle('detail'); }
       else { galleryIndex = C.galleryStep(galleryIndex, act === 'next' ? 1 : -1, galleryItems.length); paintGallery(); }
     });
     galleryEl.tabIndex = -1;
     galleryEl.focus();
     galleryEl.addEventListener('keydown', (ev) => {
+      if (C.isImeEvent(ev)) return;
       if (ev.key === 'Escape') closeGallery();
       else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
         ev.preventDefault();
@@ -4507,10 +5312,11 @@
     if (!x) { closeGallery(); return; }
     const big = String(x.thumb).replace(/name=[a-z0-9]+/i, 'name=medium');
     galleryEl.innerHTML =
-      '<div class="xwb-gallery-bar"><a href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a>' +
+      '<div class="xwb-gallery-bar"><a href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + t(x.hasVideo ? '打开原帖播放' : '查看原帖') + ' ↗</a>' +
       '<a href="' + esc(C.safeHttpsUrl(big) || '#') + '" download target="_blank" rel="noopener noreferrer">' + t('下载原图') + '</a>' +
       '<button type="button" data-gal="close" aria-label="' + t('关闭') + '">✕</button></div>' +
-      '<div class="xwb-gallery-stage"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(big)) + '" alt=""></div>' +
+      '<div class="xwb-gallery-stage"><img data-gal="detail" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(big)) + '" alt="">' +
+      (x.hasVideo ? '<span class="xwb-gallery-note">' + t('视频') + '</span>' : (x.mediaCount > 1 ? '<span class="xwb-gallery-note">' + x.mediaCount + '</span>' : '')) + '</div>' +
       '<div class="xwb-gallery-nav"><button type="button" data-gal="prev"' + (galleryIndex <= 0 ? ' disabled' : '') + ' aria-label="' + t('上一项') + '">‹</button>' +
       '<output>' + (galleryIndex + 1) + ' / ' + galleryItems.length + '</output>' +
       '<button type="button" data-gal="next"' + (galleryIndex >= galleryItems.length - 1 ? ' disabled' : '') + ' aria-label="' + t('下一项') + '">›</button></div>';
@@ -4632,7 +5438,34 @@
 
   /* 蓝V洞察自动卡（归位：本期曝光波形下、今日实时之上，与原版同位）。
    * 本地信号生成，无信号整段不渲染；AI 润色入口只在发帖/回复输入框（原版 Pro 功能位），数据页不放卡。 */
+  function scheduleExposureAdvice(e, cyc) {
+    if (adviceBusy || adviceTimer || (typeof document !== 'undefined' && document.hidden)) return;
+    const posts = (contentSync && contentSync.posts) || [];
+    if (posts.length < 3) return;
+    const sample = C.exposureAdviceSample(posts, (e && e.dailyRows) || [], { now: Date.now(), from: cyc && cyc.from ? Date.parse(cyc.from) : 0 });
+    if (!C.exposureAdviceDue(adviceEntry, sample.signature, Date.now())) return;
+    adviceTimer = setTimeout(() => {
+      adviceTimer = 0; adviceBusy = true;
+      const started = aiCast(C.exposureAdvicePrompt(sample, lang()), (ok, out) => {
+        adviceBusy = false;
+        const cards = ok && out ? C.parseExposureAdvice(out, sample) : [];
+        if (cards.length) {
+          adviceEntry = { revision: 2, at: Date.now(), signature: sample.signature, cards };
+          try { chrome.storage.local.set({ [ADVICE_KEY]: adviceEntry }); } catch (err) {}
+          render();
+        }
+      });
+      if (!started) adviceBusy = false;
+    }, 1200);
+  }
   function renderExposureInsights(e, cyc) {
+    scheduleExposureAdvice(e, cyc);
+    if (adviceEntry && Array.isArray(adviceEntry.cards) && adviceEntry.cards.length) {
+      return '<section class="xwb-vi" aria-label="' + esc(t('蓝V洞察')) + '">' + adviceEntry.cards.map((c) =>
+        '<article class="xwb-vi-card"><div class="xwb-vi-head">' + ic('sparkle') + '<strong>' + t('蓝V洞察') + '</strong></div>' +
+        '<div class="xwb-vi-body">「' + esc(c.quote) + '」' + esc(c.why) +
+        ' <span class="xwb-vi-action"><b>' + t('下篇试试') + '</b> ' + esc(c.action) + '</span></div></article>').join('') + '</section>';
+    }
     const tzOff = tzOffsetMin(Date.now());
     const todayKey = EX.keyOf(Date.now(), tzOff);
     const findings = C.exposureFindings({
@@ -4747,9 +5580,7 @@
       : (verifiedOk ? (e.curViews || 0) : 0);
     const ratio = cyc.ratio != null ? cyc.ratio : e.verifiedRatio;
     const pd = series.length ? C.periodDelta((e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries), String(cyc.from || series[0].key), String(dataEnd || series[series.length - 1].key)) : null;
-    const pctTxt = (v) => v == null ? '' : ' <em class="xwb-delta ' + (v >= 0 ? 'up' : 'down') + '">' +
-      '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="' + (v >= 0 ? 'M2.5 9.5 9.5 2.5M4 2.5h5.5V8' : 'M2.5 2.5 9.5 9.5M4 9.5h5.5V4') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-      Math.abs(v * 100).toFixed(1).replace(/\.0$/, '') + '%</em>';
+    const pctTxt = (v) => v == null ? '' : ' ' + metricChangeHtml(v, 1);
 
     // 收益柱：真实发放 + 预估柱（来自 earningsEstimate().est.mid）；最多 12 期，
     // 固定列宽横向滚动（最新期在最左、初始可见，右滑看更早的期、左滑回最新），不挤压变形
@@ -4837,7 +5668,8 @@
     }
     const chartHtml = pageState === 'nochart'
       ? '<div class="xwb-chart-empty">' + t('暂无曝光曲线，打开 X 数据分析页同步后显示') + '</div>'
-      : '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-prev">' + t('7天前') + '</span><span class="lg-gray">' + t('总曝光') + '</span></div>' +
+      : '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-prev">' + t('7天前') + '</span><span class="lg-gray">' + t('总曝光') + '</span>' +
+        (function () { const p = series.filter((x) => x.pending).pop(); return p ? '<span class="xwb-chart-pending-note">' + esc(String(p.key).slice(5).replace('-', '.')) + ' ' + t('待更新') + '</span>' : ''; })() + '</div>' +
         '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries)), C.weekAgoRows(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div>';
     // U9：收益大数字 has-pill/hist-pill 接线（原版 big-row.has-pill 26→23px）：
     // 发放柱可横滑时显示「共 N 期 · 右侧可滑 →」pill 并缩小大数字。
@@ -4848,13 +5680,22 @@
     return syncStripHtml() + renderOnboardingGuide('full') +
       '<div class="xwb-money' + (showHistPill ? ' has-pill' : '') + '"><b>' + moneyText(e.total) + '<span class="xwb-money-cap">' + t('累计收益') + '</span>' +
         '<button type="button" class="xwb-eye" data-act="earn-eye" aria-pressed="' + earnHidden() + '" aria-label="' + t(earnHidden() ? '显示收益' : '隐藏收益') + '">' + (earnHidden() ? EYE_CLOSED : EYE_OPEN) + '</button></b>' + histPill +
-        '<span class="xwb-money-actions"><span class="xwb-sprite-wrap">' +
+        '<span class="xwb-money-actions"><span class="xwb-sprite-wrap' +
+        (heroState.kneading ? ' is-kneading' : '') + (heroState.springing ? ' is-springing' : '') +
+        (heroState.reacting ? ' is-reacting' : '') + (heroState.hardPull ? ' is-hard-pull' : '') + '">' +
         '<span class="xwb-spirit-menu" role="menu" aria-label="' + t('小精灵菜单') + '">' +
         '<button type="button" role="menuitem" data-act="sprite">' + MENU_WRITE_ICON + t('帮我写稿') + '</button>' +
         '<button type="button" role="menuitem" data-act="sprite-analyze" aria-haspopup="dialog">' + MENU_ANALYZE_ICON + t('帮我分析') + '</button>' +
         '<button type="button" role="menuitem" class="xwb-spirit-recall" data-act="sprite-recall">' + MENU_WRITE_ICON + L3('写稿中 · 点此收回', 'Drafting · recall', '執筆中 · クリックで戻す') + '</button></span>' +
-        '<button type="button" class="xwb-scribe-bubble is-on" id="xwbBubble" data-act="bubble" aria-label="' + t('打开 AI 小精灵') + '"><span class="xwb-bubble-spark">' + ic('sparkle') + '</span><span class="xwb-scribe-bubble-txt">' + t('今天发一条？') + '</span></button>' +
-        '<button type="button" class="xwb-sprite-inline' + (wbAiBusy ? ' is-casting' : '') + '" data-act="sprite" aria-label="' + t('打开 AI 小精灵') + '">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.SPRITE_SVG) + '</button>' +
+        '<button type="button" class="xwb-scribe-bubble' + (heroState.thoughtOpen ? ' is-on' : '') +
+        (heroState.kneading || heroState.springing || heroState.reacting ? ' is-reaction' : '') +
+        '" id="xwbBubble" data-act="bubble"' + (heroState.thoughtOpen ? '' : ' hidden') +
+        ' aria-label="' + t('打开 AI 小精灵') + '"><span class="xwb-bubble-spark" hidden>' + ic('sparkle') +
+        '</span><span class="xwb-scribe-bubble-txt">' + esc(heroState.thoughtText || t('今天发一条？')) + '</span></button>' +
+        '<button type="button" class="xwb-sprite-inline" data-act="sprite" data-mood="' + esc(heroState.mood || 'idle') +
+        '" aria-label="' + t('帮我写稿 · 点击开写，按住可旋转揉脸') + '">' +
+        '<span class="hero-spirit-figure" aria-hidden="true">' + (Sprite.HERO_SPIRIT_SVG || Sprite.MASCOT_CLOUD_SVG || Sprite.SPRITE_SVG) + '</span>' +
+        '<span class="hero-spirit-perch" aria-hidden="true">✦</span></button>' +
         '</span></span></div>' +
       barsHtml +
       renderEligibilityBars(e, verifiedOk) +
@@ -5017,7 +5858,7 @@
       : stat.kind === 'spread' ? t('转赞比') + ' ' + stat.pct + '%'
       : t('互动率') + ' ' + stat.pct + '%';
     let left;
-    if (!r) left = ic('hot') + ' ' + esc(t('热度推荐')) + ' · ' + esc(t('平均每小时')) + ' ' + esc(C.count(x.velocity, lang())) + esc(t('次曝光'));
+    if (!r) left = ic('tabRadar') + ' ' + esc(t('热度推荐')) + ' · ' + esc(t('平均每小时')) + ' ' + esc(C.count(x.velocity, lang())) + esc(t('次曝光'));
     else if (r.kind === 'proof') left = esc(t('你有一篇提到')) + '『' + esc(r.term) + '』' + esc(t('的帖子，曝光高于平均水平'));
     else if (r.kind === 'topic') left = esc(t('你的选题库里提到过')) + '『' + esc(r.term) + '』';
     else if (r.kind === 'draft') left = esc(t('你的草稿里提到过')) + '『' + esc(r.term) + '』';
@@ -5418,7 +6259,7 @@
       '<span>' + (it.authorHandle ? '@' + esc(it.authorHandle) + ' · ' : '') + C.ago(it.at, Date.now(), lang()) +
       (it.views ? ' · ' + C.count(it.views, lang()) + ' ' + t('次曝光') : '') + '</span></div>' +
       libBtns(it) + '</div>').join('')
-      : '<div class="xwb-studio-empty"><span class="xwb-studio-scholar" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span><p>' + esc(emptyText) + '</p>' +
+      : '<div class="xwb-studio-empty"><span class="xwb-studio-scholar" aria-hidden="true">' + (Sprite.draftSpirit ? Sprite.draftSpirit() : (Sprite.SCHOLAR_MASCOT_SVG || '')) + '</span><p>' + esc(emptyText) + '</p>' +
         (studioKind === 'topic' && !studioQuery ? '<button type="button" class="xwb-studio-gohot" data-act="studio-goto-hot">' + esc(t('去热点找选题')) + '</button>' : '') + '</div>';
     const skillsHtml = C.WRITING_SKILLS.map((sk) =>
       '<button type="button" class="xwb-chip' + (lib.skills.indexOf(sk.id) >= 0 ? ' on' : '') + '" data-act="skill-toggle" data-v="' + sk.id + '" title="' + esc(t(sk.rule)) + '">' + esc(t(sk.label)) + '</button>').join('') +
@@ -5427,7 +6268,7 @@
     const voiceOpts = '<option value=""' + (voiceSel.mode !== 'benchmark' ? ' selected' : '') + '>' + esc(t('我的风格')) + '</option>' +
       (benchmarks || []).map((b) => '<option value="' + esc(b.handle) + '"' + (voiceSel.mode === 'benchmark' && String(voiceSel.handle).toLowerCase() === String(b.handle).toLowerCase() ? ' selected' : '') + '>' + esc(b.name || ('@' + b.handle)) + '</option>').join('');
     const headHtml = '<div class="xwb-studio-head"><select id="xwbStudioVoice" class="xwb-studio-voice" aria-label="' + esc(t('我的风格')) + '">' + voiceOpts + '</select>' +
-      '<button type="button" class="xwb-studio-write" data-act="studio-write">' + ic('studio') + ' ' + esc(t('写一条')) + '</button></div>' +
+      '<button type="button" class="xwb-studio-write" data-act="studio-write">' + ic('tabStudio') + ' ' + esc(t('写一条')) + '</button></div>' +
       '<div class="xwb-studio-chips">' +
       '<button type="button" class="xwb-chip' + (studioScreen === 'works' ? ' on' : '') + '" data-act="studio-screen" data-v="works" aria-pressed="' + (studioScreen === 'works') + '">' + esc(t('作品')) + '</button>' +
       '<button type="button" class="xwb-chip' + (studioScreen === 'skills' ? ' on' : '') + '" data-act="studio-screen" data-v="skills" aria-pressed="' + (studioScreen === 'skills') + '">' + esc(t('装配技能')) + ' · ' + esc(lib.skills.length ? t('已装配') + ' ' + lib.skills.length : t('未装配')) + '</button>' +
@@ -5464,7 +6305,7 @@
     const skillsHtml2 =
       '<div class="xwb-pcard"><div class="xwb-pcard-h"><b>' + t('写作技能') + '</b><span class="xwb-studio-note">' + t('装配后下一次创作生效') + ' · ' + t('点击已装配技能可卸下') + '</span></div>' +
       '<div class="xwb-skill-shelf"><div class="xwb-skill-pack"><h4>' + t('精选技能') + '</h4>' +
-      '<div class="xwb-skill-cover" aria-hidden="true">' + ic('studio') + '<b>' + t('免费') + '</b></div>' +
+      '<div class="xwb-skill-cover" aria-hidden="true">' + ic('tabStudio') + '<b>' + t('免费') + '</b></div>' +
       '<b>' + t('X 文章创作技能') + '</b><p>' + t('用真实案例写教程、实操指南和复盘') + '</p>' +
       '<button type="button" class="xwb-skill-get" data-act="skill-bundle">' + t((C.ARTICLE_SKILL_BUNDLE || []).every((id) => lib.skills.indexOf(id) >= 0) ? '已装配 · 点击卸下' : '一键装配') + '</button></div>' +
       '<div class="xwb-skill-pack"><h4>' + t('个人导入') + '</h4>' +
@@ -5498,10 +6339,102 @@
       '<div class="xwb-lookrow">' + C.VOICE_LOOKS.map((lk) => '<button type="button" class="xwb-look' + (personaLookSel === lk.id ? ' on' : '') + '" data-act="persona-look" data-v="' + lk.id + '" aria-label="' + esc(lk.id) + '">' + C.voiceLookSvg(lk.id, 24) + '</button>').join('') + '</div>' +
       '<div class="xwb-libsearch"><input id="xwbPersonaName" maxlength="24" placeholder="' + esc(t('给当前分身设定起个名字')) + '"><button type="button" data-act="persona-save-named">' + t('保存命名分身') + '</button></div>' +
       (lib.personas.length ? '<div class="xwb-chips">' + lib.personas.map((per) => '<button type="button" class="xwb-chip" data-act="persona-apply" data-v="' + esc(per.name) + '">' + C.voiceLookSvg(per.look, 16) + ' ' + esc(per.name) + '</button>').join('') + '</div>' : '') +
-      '<div class="xwb-pcard-btns"><button type="button" data-act="learn-reset">' + (resetArm ? t('确认重置学习记录？') : t('重置学习记录')) + '</button></div></div>';
+      '<div class="xwb-pcard-btns"><button type="button" data-act="learn-pause" aria-pressed="' + !!lib.paused + '">' + t(lib.paused ? '恢复学习' : '暂停学习') + '</button><button type="button" data-act="learn-reset">' + (resetArm ? t('确认重置学习记录？') : t('重置学习记录')) + '</button></div></div>';
     // 三屏互斥：作品(日历+资料库) / 装配技能(技能架+写文章+对比) / 写作偏好(分身设定+对照+命名)
     return '<div class="xwb-studio">' + headHtml +
       (studioScreen === 'skills' ? skillsHtml2 : studioScreen === 'profile' ? profileHtml2 : worksHtml) + '</div>';
+  }
+
+  /* 商店版 main.js:4705-4796 趋势解读加载动效编排原样移植（选择器适配咱们
+   * DOM）：精灵 ins-fly 480ms 从标题图标位飞到卡片中心，热点行前 3 条各挂
+   * ins-stream 光点，沿贝塞尔路径从行内出发、绕卡片侧边环绕飞行、汇聚到
+   * 精灵望远镜处，3s 周期错峰循环；解读完成 ins-home 飞回标题位。
+   * 面板整表重绘时 readInsightMotion 捕获当前姿态、syncInsightMotion 负延迟
+   * 续接，动画不打回起点。 */
+  function mountInsightStreams(card, startDelay) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const origins = [0.23, 0.64, 0.34];
+    const rows = [...card.parentElement.querySelectorAll('.xwb-pick')].slice(0, origins.length);
+    const box = card.getBoundingClientRect();
+    if (!rows.length || !box.width) return;
+    const period = 3000;
+    const width = card.offsetWidth;
+    const scale = width / box.width;
+    const rects = rows.map((row) => row.getBoundingClientRect());
+    rows.forEach((row, i) => {
+      const rect = rects[i];
+      const cx = (box.left + box.width / 2 - rect.left) * scale;
+      const cy = (box.top + box.height / 2 - rect.top) * scale;
+      const side = i % 2 ? 1 : -1;
+      const x = rect.width * scale * origins[i];
+      const y = rect.height * scale * 0.38;
+      // Skirt the loading caption, then converge on the telescope.（原版注释）
+      const edge = cx + side * width * 0.435;
+      const endX = cx + 18;
+      const endY = cy - 10;
+      const path = 'M ' + x + ' ' + y + ' C ' + x + ' ' + (y - 46) + ' ' + edge + ' ' + (cy + 100) + ' ' + edge + ' ' + (cy + 54) +
+        ' Q ' + edge + ' ' + endY + ' ' + endX + ' ' + endY;
+      const stream = document.createElement('span');
+      stream.className = 'xwb-ins-stream';
+      stream.setAttribute('aria-hidden', 'true');
+      stream.style.setProperty('--xwb-ins-path', 'path("' + path + '")');
+      stream.style.setProperty('--xwb-ins-origin', x + 'px ' + y + 'px');
+      stream.style.setProperty('--xwb-ins-period', period + 'ms');
+      stream.style.setProperty('--xwb-ins-stagger', (startDelay + i * period / rows.length) + 'ms');
+      stream.innerHTML = '<i></i><i></i><i></i>';
+      row.classList.add('xwb-ins-source');
+      row.appendChild(stream);
+    });
+  }
+
+  function readInsightMotion(card) {
+    const motion = card && card.__insMotion;
+    if (!motion) return null;
+    const flight = card.querySelector('.xwb-ins-flight');
+    if (!flight) return null;
+    const animation = flight.getAnimations
+      ? flight.getAnimations().find((a) => a.animationName === (motion.busy ? 'xwb-ins-fly' : 'xwb-ins-home'))
+      : null;
+    const elapsed = animation && animation.playState === 'running'
+      ? animation.currentTime - animation.effect.getTiming().delay
+      : performance.now() - motion.start;
+    if (!motion.busy && elapsed >= motion.duration) return { ...motion, elapsed };
+    return {
+      ...motion, elapsed,
+      flight: getComputedStyle(flight).transform,
+      pose: getComputedStyle(card.querySelector('.ws-frame')).transform,
+    };
+  }
+
+  function syncInsightMotion(previous, card) {
+    if (!card) return;
+    const now = performance.now();
+    const key = card.dataset.insight;
+    const last = previous && previous.key === key ? previous : null;
+    const busy = card.classList.contains('is-loading');
+    if (!busy && !last) return;
+    const elapsed = last ? last.elapsed : 0;
+    const continuing = last && busy === last.busy;
+    const age = continuing ? elapsed : 0;
+    const reveal = 140;
+    const duration = busy ? 480 : continuing ? last.duration : Math.min(520, elapsed * 1.2);
+    if (!busy && age >= duration + reveal) return;
+    const from = continuing ? last.from : last && last.flight;
+    const pose = continuing ? last.startPose : last && last.pose;
+    if (from) card.style.setProperty('--xwb-ins-from', from);
+    if (!busy) {
+      card.style.setProperty('--xwb-ins-start-pose', pose);
+      card.style.setProperty('--xwb-ins-return-height', last.height + 'px');
+      card.style.setProperty('--xwb-ins-reveal', reveal + 'ms');
+      card.classList.toggle('xwb-ins-turning', duration >= 300);
+    }
+    card.classList.toggle('is-returning', !busy);
+    card.style.setProperty('--xwb-ins-duration', duration + 'ms');
+    card.style.setProperty('--xwb-ins-delay', -age + 'ms');
+    const height = busy ? card.querySelector('.xwb-ins-flight').offsetHeight : last.height;
+    card.__insMotion = { key, busy, height, duration, start: now - age, from, startPose: pose };
+    // The first trail lifts at arrival. A negative delay resumes it on redraw.（原版注释）
+    if (busy && card.parentElement) mountInsightStreams(card, duration - age);
   }
 
   /** 热点 AI 趋势解读卡（对齐原版）：单段短摘要 + 2-3 来源帖借势写；
@@ -5534,39 +6467,26 @@
     }).join('') : '';
     const heading = ready
       ? '<button type="button" class="xwb-reading-toggle" data-act="trend-toggle" aria-expanded="' + trendExpanded + '">' +
-        '<span class="xwb-reading-head">' + t('AI 趋势解读') + engineBadgeHtml() +
-        (trendAt ? '<span class="xwb-reading-ago">' + C.ago(trendAt, Date.now(), lang()) + t('更新') + '</span>' : '') +
+         '<span class="xwb-reading-head">' + t('AI 趋势解读') +
         '<i class="xwb-reading-arrow" aria-hidden="true"></i></span>' +
         '<span class="xwb-reading-text">' + esc(trendOut) + '</span></button>'
-      : '<div class="xwb-reading-head">' + t('AI 趋势解读') + engineBadgeHtml() + '</div>';
-    // 星星粒子：从下方热帖列表升起、汇聚到精灵（原版动态，干净室自写）
-    const trendParticles = trendBusy ? Array.from({ length: 18 }, (_, i) => {
-      const dx = ((i * 53) % 280) - 140, dy = 96 + ((i * 37) % 70);
-      const dur = (1.7 + ((i * 29) % 90) / 100).toFixed(2), delay = ((i * 41) % 180) / 100;
-      const size = 5 + ((i * 13) % 6), tone = i % 3;
-      return '<i class="xwb-trend-particle t' + tone + '" style="--dx:' + dx + 'px;--dy:' + dy +
-        'px;--dur:' + dur + 's;--delay:' + delay + 's;--sz:' + size + 'px"></i>';
-    }).join('') : '';
+      :  '<div class="xwb-reading-head">' + t('AI 趋势解读') + '</div>';
     const pending = !ready && !trendFailed && !tooFew;
+    // 商店版 view.js:1848 insightSpirit('scout',busy) 原样：ins-flight 精灵常驻
+    // 标题图标位，busy 时 ins-fly 飞到卡片中心放大 2.55 倍；ins-spell 轨道
+    // dash 62 8 10 6、曲线字形、星光路径、状态文案逐值照搬。热点行光点
+    // 环绕汇聚（ins-stream）由 syncInsightMotion 在渲染后挂载（main.js:4705）。
     const stage = (trendBusy || pending)
-      ? '<div class="xwb-reading-stage" role="status" aria-label="' + esc(t('正在解读热点…')) + '">' +
-        '<span class="xwb-trend-particles" aria-hidden="true">' + trendParticles + '</span>' +
-        '<svg class="xwb-reading-orbit" viewBox="0 0 180 80" aria-hidden="true">' +
-        '<defs><radialGradient id="xwbTrendGlow"><stop offset="0%" stop-color="rgba(29,155,240,.35)"/><stop offset="100%" stop-color="rgba(29,155,240,0)"/></radialGradient></defs>' +
-        '<ellipse cx="90" cy="40" rx="62" ry="34" fill="url(#xwbTrendGlow)"/>' +
-        '<ellipse class="xwb-orbit-ring" cx="90" cy="42" rx="56" ry="15" transform="rotate(-12 90 42)"/>' +
-        '<ellipse class="xwb-orbit-ring r2" cx="90" cy="42" rx="66" ry="20" transform="rotate(9 90 42)"/>' +
-        '<circle class="xwb-orbit-dot" cx="146" cy="30" r="3"/>' +
-        '<path class="xwb-orbit-trend" d="M118 30 L132 22 L142 26 L156 14"/>' +
-        '<path class="xwb-orbit-star s1" d="M38 18l2.2 5.8L46 26l-5.8 2.2L38 34l-2.2-5.8L30 26l5.8-2.2z"/>' +
-        '<path class="xwb-orbit-star s2" d="M150 44l1.8 4.7 4.7 1.8-4.7 1.8L150 57l-1.8-4.7-4.7-1.8 4.7-1.8z"/>' +
-        '<path class="xwb-orbit-star s3" d="M58 58l1.5 4 4 1.5-4 1.5L58 69l-1.5-4-4-1.5 4-1.5z"/></svg>' +
-        '<span class="xwb-reading-stage-spirit is-casting" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.MASCOT_MINI_SVG || '') + '</span>' +
-        '<span class="xwb-reading-stage-text">' + t('正在解读热点…').replace(/…$/, '') +
-        '<span class="xwb-stage-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span></div>'
+      ? '<svg class="xwb-ins-spell" viewBox="0 0 180 80" aria-hidden="true">' +
+        '<ellipse class="xwb-ins-orbit" cx="90" cy="44" rx="56" ry="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="62 8 10 6" transform="rotate(-12 90 44)"/>' +
+        '<path class="xwb-ins-curve" d="M114 33 Q123 34 130 26 T144 23 T165 11" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+        '<path class="xwb-ins-star" d="M31 16Q32 23 39 24Q32 25 31 32Q30 25 23 24Q30 23 31 16"/>' +
+        '<path class="xwb-ins-star" d="M53 49Q54 54 59 55Q54 56 53 61Q52 56 47 55Q52 54 53 49"/>' +
+        '<path class="xwb-ins-star" d="M165 4q1 6 7 7q-6 1-7 7q-1-6-7-7q6-1 7-7"/></svg>' +
+        '<span class="xwb-ins-loading" role="status">' + t('正在解读热点…') + '</span>'
       : '';
-    return '<div class="xwb-trend-card' + ((trendBusy || pending) ? ' is-loading' : '') + (ready ? ' has-result' : '') + '">' +
-      '<span class="xwb-reading-spirit" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+    return '<div class="xwb-trend-card' + ((trendBusy || pending) ? ' is-loading' : '') + (ready ? ' has-result' : '') + '" data-insight="trend">' +
+       '<span class="xwb-ins-flight" aria-hidden="true">' + (Sprite.loadingSpirit ? Sprite.loadingSpirit('scout', 'insight') : '<img alt="" src="' + (Sprite.INSIGHT_SCOUT_DATA || '') + '">') + '</span>' +
       heading + stage +
       '<button type="button" class="xwb-ins-refresh" data-act="trend-run" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"' +
       (trendBusy || tooFew || hotSyncing ? ' disabled' : '') + '>' + ic('refresh') + '</button>' +
@@ -5584,23 +6504,28 @@
     hotTotalCount = r.items.length;
     let items = C.filterDismissedHotPosts(r.items, studioLib); // 少看只隐藏单帖，同作者其他帖照常
     if (filter === 'fast') items = items.filter((x) => x.velocity >= 2000).sort((a, b) => b.velocity - a.velocity);
-    else items = items.slice().sort((a, b) => (b.isHighMatch ? 1 : 0) - (a.isHighMatch ? 1 : 0) || C.num(b.matchScore) - C.num(a.matchScore) || b.velocity - a.velocity);
+    else items = C.studioRank(items, studioLib, myPosts, Date.now()); // 商店版 studio.js profile+rank：proof/learn 权重字段
     items = items.slice(0, 15);
     scheduleTrendCheck(r.items);
     const filt = [['match', ic('interest'), t('为你推荐')], ['fast', Sprite.velocitySvg(20000), t('高流速')]];
     const hotSt = C.hotSyncState(hotRec, Date.now(), typeof navigator === 'undefined' || navigator.onLine !== false);
-    const hotBanner = hotSyncing ? ''
-      : hotSt.kind === 'cooldown' ? t('热点限流冷却中，约') + ' ' + Math.max(1, Math.ceil(hotSt.retryInMs / 60000)) + ' ' + t('分钟后可刷新，当前显示本地缓存')
-      : hotSt.kind === 'auth' ? t('登录状态失效，刷新页面重新登录后可同步热点')
-      : hotSt.kind === 'notemplate' ? t('还没有首页样本，先浏览 X 首页再刷新')
-      : hotSt.kind === 'error' ? t(hotRec && hotRec.reason === 'timeout' ? '热点刷新超时，显示本地缓存' : '热点刷新失败，显示本地缓存')
-      : hotSt.kind === 'stale' && items.length ? t('热点数据已较久未更新，点「刷新热点」同步')
+    // 商店版 view.js:4240 notices 原文案 + syncText 口径：updatedAt 随池更新，
+    // 有池即显示「x更新」；「浏览 X 首页…」只是从未更新时的兜底行（原版同有）。
+    const hotNotice = hotSyncing ? ''
+      : hotSt.kind === 'cooldown' ? t('已触发限流保护，约') + ' ' + Math.max(1, Math.ceil(hotSt.retryInMs / 60000)) + ' ' + t('分钟后恢复')
+      : hotSt.kind === 'notemplate' ? t('请在 X 首页向下滚动，加载更多帖子后重试。')
+      : hotSt.kind === 'timeout' ? t('刷新超时，请稍后重试。')
+      : hotSt.kind === 'network' || hotSt.kind === 'error' ? t('刷新失败，请检查网络后重试。')
+      : hotSt.kind === 'auth' ? t('请确认能正常打开 X 首页，再试一次。')
+      : hotSt.kind === 'visible' ? t('已从 X 首页获取热点，向下滚动可查看更多。')
+      : hotSt.kind === 'filtered' ? t('这批帖子没有符合条件的热点。')
+      : hotSt.kind === 'empty' ? t('未读到帖子，请刷新 X 首页后重试。')
+      : hotSt.kind === 'invalid' ? t('未能读取帖子，请刷新 X 首页后重试。')
       : '';
-    const hotAt = (hotRec && hotRec.successAt) || 0;
+    const hotAt = Math.max((hotRec && hotRec.successAt) || 0, hotPoolUpdatedAt || 0);
     const status = hotSyncing && !hotAt ? t('正在刷新热点…')
-      : hotBanner && !items.length ? hotBanner
-      : hotAt ? C.ago(hotAt, Date.now(), lang()) + t('更新')
-      : t('浏览 X 首页或点「刷新热点」获取热帖');
+      : hotNotice || (hotAt ? C.ago(hotAt, Date.now(), lang()) + t('更新')
+      : t('浏览 X 首页或点「刷新热点」获取热帖'));
     const scanner = '<svg class="xwb-radar-dial" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
       '<circle cx="12" cy="12" r="10" opacity=".6"/><circle cx="12" cy="12" r="5" opacity=".25"/>' +
       '<path d="M12 12V2a10 10 0 0 0-9 6Z" fill="currentColor" stroke="none" opacity=".42"/>' +
@@ -5621,7 +6546,7 @@
       (C.netState(navigator) !== 'online' ? '<div class="xwb-offline" role="status">' + t(C.netState(navigator) === 'offline' ? '当前离线，显示本地缓存' : '当前弱网，显示本地缓存') + '</div>'
         : '');
     if (!items.length) {
-      const empty = !radarItems.length ? t('暂无 24h 热帖。刷一下 X 首页时间线，或点击右上角「刷新热点」即可自动捕获圈内起势内容。')
+      const empty = !radarItems.length ? t('暂无热帖。这里会显示近 24 小时发布、浏览量达到 500 的原创帖。')
         : filter === 'match' ? t('暂时没有更多推荐，试试「刷新热点」。')
         : t('暂时没有高流速热帖，去「为你推荐」看看。');
       return toolbar + '<div class="xwb-empty-card">' + empty + '</div>';
@@ -5636,8 +6561,8 @@
       const thumb = x.thumb && C.safeHttpsUrl(x.thumb) ? '<a class="xwb-rowmedia" href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer" aria-label="' + t('查看原帖') + '"><img class="xwb-rowthumb" src="' + esc(thumbUrl(C.safeHttpsUrl(x.thumb))) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' + (x.hasVideo ? '<i class="xwb-play">' + ic('play') + '</i>' : '') + durBadge + '</a>' : '';
       const quotedHtml = x.quoted && x.quoted.text ? '<a class="xwb-quoted" href="' + esc(C.safeHttpsUrl(x.quoted.id && /^[A-Za-z0-9_]{1,15}$/.test(x.quoted.handle || '') && /^\d+$/.test(String(x.quoted.id)) ? 'https://x.com/' + x.quoted.handle + '/status/' + x.quoted.id : x.url) || '#') + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x.quoted.name || ('@' + x.quoted.handle)) + '</b><span>@' + esc(x.quoted.handle) + '</span><p>' + esc(x.quoted.text) + '</p></a>' : '';
       const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
-      const why = C.radarWhy(x, { topicTerms, myAvgViews: myAvg });
-      const whyIcon = { topic: ic('bench'), learn: ic('interest'), result: ic('me'), hot: ic('hot') }[why.kind];
+      const why = x.why ? { kind: x.why, label: { result: '同类高曝光', learn: '近期兴趣', topic: '主题相符', hot: '热点探索' }[x.why] || '热点探索', detail: x.termSource || '', term: x.term || '' } : C.radarWhy(x, { topicTerms, myAvgViews: myAvg });
+      const whyIcon = { topic: ic('tabBench'), learn: ic('interest'), result: ic('tabMe'), hot: ic('tabRadar') }[why.kind];
       const badge = filter === 'fast'
         ? '<span class="xwb-radar-rank">' + (i + 1) + '</span>'
         : '<span class="xwb-reason ' + why.kind + '" title="' + esc(t(why.detail) + (why.term ? ' · ' + why.term : '')) + '">' + whyIcon + t(why.label) + '</span>';
@@ -5648,17 +6573,19 @@
         '<div class="xwb-pick-head"><span class="xwb-pick-author" title="@' + esc(x.authorHandle) + '">' + ava +
         '<b>' + esc(x.authorName || ('@' + x.authorHandle)) + '</b><span class="xwb-pick-handle">@' + esc(x.authorHandle) + '</span></span>' + badge + '</div>' +
         '<div class="xwb-pick-split"><div class="xwb-pick-txt"><span title="' + tweetTitleAttr(useTr ? x.translatedText : x.text, x.text) + '">' + esc(useTr ? x.translatedText : x.text) + '</span>' +
-        '' +
-        quotedHtml + '<a class="xwb-post-original" href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a></div>' + thumb + '</div>' +
+        // 商店版 view.js:4178 radarPostUrl + 4213：有 url 必显「查看原帖 ↗」紧跟正文
+        ((/^https:\/\/(?:www\.)?x\.com\//.test(x.url || '') ? x.url : /^\d+$/.test(String(x.id)) ? 'https://x.com/i/status/' + x.id : '')
+          ? '<a class="xwb-post-original" href="' + esc(/^https:\/\/(?:www\.)?x\.com\//.test(x.url || '') ? x.url : 'https://x.com/i/status/' + x.id) + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a>' : '') +
+        '</div>' + quotedHtml + thumb + '</div>' +
         '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '" title="' + velTitle(x.velocity) + '">' + Sprite.velocitySvg(x.velocity) + '<span class="xwb-vel-num">' + C.velocityText(x.velocity) + '</span></em>' +
         '<span>· ' + t('互动') + ' <span class="xwb-radar-eng">' + (x.engRate * 100).toFixed(1) + '%</span></span>' +
         '<time>' + C.ago(x.createdAt, Date.now(), lang()) + '</time></div>' +
         '<footer class="xwb-rowfoot">' +
         '<button type="button" class="xwb-chip-xs" data-act="hot-less" data-v="' + esc(x.id) + '">' + ic('less') + t('少看') + '</button>' +
-        (isWatched ? '' : '<button type="button" class="xwb-chip-xs" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '" title="' + esc(t('加入对标账号')) + '">' + t('+ 对标') + '</button>') +
-        '<button type="button" class="xwb-chip-xs' + (saved ? ' is-saved' : '') + '" data-act="topic-toggle" data-v="' + esc(x.id) + '" aria-pressed="' + saved + '">' + ic(saved ? 'check' : 'bookmark') + t(saved ? '已加入' : '加入选题') + '</button>' +
-        '<span class="xwb-radar-write"><button type="button" class="xwb-chip-xs pri" data-act="draft" data-v="' + esc(x.id) + '">' + ic('studio') + '<span>' + t('借势写') + '</span><i aria-hidden="true"></i></button>' +
-        '<span class="xwb-radar-quote"><button type="button" class="xwb-chip-xs" data-act="hot-quote" data-v="' + esc(x.id) + '">' + ic('quote') + t('写引用贴') + '</button></span></span>' +
+        (isWatched ? '<button type="button" class="xwb-chip-xs is-watched" data-act="bench-remove" data-v="' + esc(x.authorHandle) + '" title="' + esc(t('移出对标')) + '">' + t('✓取消对标') + '</button>' : '<button type="button" class="xwb-chip-xs" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '" title="' + esc(t('加入对标账号')) + '">' + t('+ 对标') + '</button>') +
+        '<button type="button" class="xwb-chip-xs' + (saved ? ' is-saved' : '') + '" data-act="topic-toggle" data-v="' + esc(x.id) + '" aria-pressed="' + saved + '">' + t(saved ? '已加入' : '加入选题') + '</button>' +
+        '<span class="xwb-radar-write"><button type="button" class="xwb-chip-xs pri" data-act="draft" data-v="' + esc(x.id) + '">' + ic('tabStudio') + '<span>' + t('借势写') + '</span><i aria-hidden="true"></i></button>' +
+        '<span class="xwb-radar-quote"><button type="button" class="xwb-chip-xs" data-act="hot-quote" data-v="' + esc(x.id) + '"><span aria-hidden="true">❝</span>' + t('写引用贴') + '</button></span></span>' +
         '</footer></div>';
     }).join('') + '</div>';
     hotSeenIds = new Set(items.map((x) => String(x.id)));
@@ -5912,7 +6839,8 @@
     layer.innerHTML = src.innerHTML;
     layer.classList.remove('show');
     // wide 档只留预估?号（原版仅 data-tip="wide" 一处 view.js:854/856），其余富卡默认宽 224-284
-    layer.classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est');
+    layer.classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est' || host.getAttribute('data-xwb-tip') === 'share-day');
+    layer.classList.toggle('xwb-tip-pair', !!layer.querySelector('.xwb-sw-posts-pair'));
     // 先显示再量尺寸，保证 offsetWidth 有效
     layer.style.visibility = 'hidden';
     layer.classList.add('show');
@@ -5945,7 +6873,9 @@
     root.addEventListener('focusin', onTipOver);
     root.addEventListener('focusout', onTipOut);
     root.addEventListener('scroll', hideTip, true); // 原版 main.js:2782 shadow 滚动隐藏
+    root.addEventListener('pointerdown', onHeroPointerDown); // 商店版 hero 揉脸
     root.__tipBound = true;
+    scheduleHeroMoodTick();
   }
 
   function persistBench() {
@@ -6297,7 +7227,7 @@
     // 头部指标：流速/势能分/类型/藏赞比全部按帖子真实字段计算，缺失不显示
     const meta = C.breakdownMeta ? C.breakdownMeta(post, Date.now()) : { velocity: null, score: null, kind: null, stage: null };
     const cap = meta.velocity != null ? C.capsuleText(meta.velocity) : null;
-    const capHtml = cap ? '<span class="xwb-break-cap" aria-label="' + esc(t('流速与爆款势能')) + '"><span class="xwb-break-cap-ic" aria-hidden="true">' + ic('hot') + '</span>' +
+    const capHtml = cap ? '<span class="xwb-break-cap" aria-label="' + esc(t('流速与爆款势能')) + '"><span class="xwb-break-cap-ic" aria-hidden="true">' + ic('tabRadar') + '</span>' +
       esc(cap.text) + (meta.score != null ? ' · ' + meta.score + '/100' : '') + '</span>' : '';
     const subParts = [];
     if (meta.kind) subParts.push(t(meta.kind.label) + ' · ' + t(meta.kind.ratioLabel) + ' ' + meta.kind.ratioPct + '%');
@@ -6410,8 +7340,19 @@
       const handle = v.slice(6);
       text = t('参考 @') + handle + t(' 的风格，写一篇新推文');
     } else {
-      const tw = radarItems.find((x) => x.id === v);
-      if (tw) { text = (mode === 'quote' ? t('引用这条热点写一篇推文：') : t('借这个热点写一篇推文：')) + tw.text.slice(0, 200) + (mode === 'quote' && tw.url ? '\n' + tw.url : ''); const mc = C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()); if (mc) text += '\n' + mc; }
+      const tw = radarItems.find((x) => String(x.id) === String(v));
+      if (tw) {
+        // 商店版 main.js:8492-8512 copilot-open/radar-quote：结构化来源带入，
+        // 写引用贴走 quote 模式（quote 模板 + quoteUrl 绑定），不再拼文本预填
+        const postUrl = /^https:\/\/(?:www\.)?x\.com\//.test(tw.url || '') ? tw.url
+          : /^\d+$/.test(String(tw.id)) ? 'https://x.com/i/status/' + tw.id : '';
+        const source = { id: tw.id, authorHandle: tw.authorHandle, authorName: tw.authorName,
+          text: tw.text + (C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()) ? '\n' + C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()) : ''), url: postUrl, views: tw.views, velocity: tw.velocity,
+          quoted: tw.quoted || null, sourceType: 'radar' };
+        if (mode === 'quote') W.openWriting('', sourceEl, { source, task: 'write', style: 'question', quoteUrl: postUrl });
+        else W.openWriting('', sourceEl, { source, task: 'write' });
+        return;
+      }
     }
     W.openWriting(text, sourceEl);
   }
