@@ -291,6 +291,7 @@ const J = (o) => JSON.stringify(o);
       console, String, Object,
       MutationObserver: class { constructor(fn) { captured = fn; } observe() {} },
       scheduleScan: (d) => scans.push(d),
+      isArticlesRoute: () => false,   // 文章页门控（obsCb 首行），本组测非文章页观察器规则
     };
     vm.createContext(ctx);
     ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };

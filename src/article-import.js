@@ -204,6 +204,10 @@
     if (!img || img.cover) return '';
     return String(img.alt || '').replace(/\s+/g, ' ').trim();
   }
+
+  // rev9 完整性核对纯逻辑：空白全去掉后比对（标题被合并进段落时顺序/空格
+  // 都会变，旧探针取整段前 14 字含标题+正文，编辑器里顺序一变就误判
+  // 「没存活」整段重粘 → 段落重复，Stone 截图实锤）。
   /* ART-IMPORT-PURE-END */
 
   const api = {
@@ -243,7 +247,62 @@
     }
   } catch (e) {}
 
-  function wait(ms) { return new Promise((res) => setTimeout(res, ms)); }
+  /* 停止导入（Stone 2026-12-16）：面板「停止导入」点后立即终止——所有
+   * wait() 等待立刻拒绝、进行中的下载 abort、注入循环逐段检查停止标记；
+   * 离开文章页（关掉撰写）也自动停止并清掉待续任务，重开不续旧导入。 */
+  let importRun = null;
+  function stoppedError() {
+    const e = new Error('import stopped');
+    e.__xamImportStopped = true;
+    return e;
+  }
+  function isStoppedErr(e) { return !!(e && e.__xamImportStopped); }
+  function updateImportButtons() {
+    const stop = document.getElementById('xam-art-stop');
+    if (stop) stop.disabled = !importRun;
+    for (const id of ['xam-art-go-url', 'xam-art-go-file']) {
+      const b = document.getElementById(id);
+      if (b) b.disabled = !!importRun;
+    }
+  }
+  function beginImport(log) {
+    if (importRun) {
+      if (log) log(t('已有导入进行中，请先点「停止导入」。'));
+      return null;
+    }
+    importRun = { stopped: false, controllers: new Set(), waiters: new Set(), log: log || null };
+    updateImportButtons();
+    return importRun;
+  }
+  function endImport(run) {
+    if (importRun === run) importRun = null; // 只清自己，防旧任务清掉新任务
+    updateImportButtons();
+  }
+  function stopImport() {
+    const run = importRun;
+    if (!run) return false;
+    run.stopped = true;
+    importRun = null; // 立即清掉待续任务，关掉重开撰写不续旧导入
+    for (const ctl of run.controllers) { try { ctl.abort(); } catch (e) {} }
+    run.controllers.clear();
+    for (const w of run.waiters) { clearTimeout(w.timer); w.reject(stoppedError()); }
+    run.waiters.clear();
+    updateImportButtons();
+    if (run.log) run.log(t('⏹ 已停止导入，后续段落不再注入。'));
+    return true;
+  }
+  function checkStopped(run) {
+    if (run && run.stopped) throw stoppedError();
+  }
+  function wait(ms) {
+    const run = importRun;
+    if (!run) return new Promise((res) => setTimeout(res, ms));
+    if (run.stopped) return Promise.reject(stoppedError());
+    return new Promise((resolve, reject) => {
+      const w = { reject, timer: setTimeout(() => { run.waiters.delete(w); resolve(); }, ms) };
+      run.waiters.add(w);
+    });
+  }
   // v1.9.134：导入的合成 paste/beforeinput 打上与粘贴排版重派发相同的标记，
   // inject.js 的 paste 接管见标记即放行，绝不把富文本段重建成纯文本 div
   // （前几段标题字号/加粗丢失、短段却正常的根因）。
@@ -304,18 +363,21 @@
   async function pasteHtmlInto(ed, html, log) {
     const text = htmlToText(html);
     const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim();
-    const probe = norm(text).slice(0, 24);
+    // rev9：探针只取第一块文本。整段探针含标题+正文，标题被编辑器合并/
+    // 换序后探针永不命中 → 误判没落入 → 整段重粘重复。
+    const firstLine = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean)[0] || '';
+    const probe = norm(firstLine).slice(0, 24);
     const countProbe = () => {
       if (!probe) return 0;
-      const hay = norm(ed.innerText || '');
+      const hay = norm(ed.textContent || '');
       let n = 0, i = 0;
       while ((i = hay.indexOf(probe, i)) >= 0) { n++; i += probe.length; }
       return n;
     };
-    const beforeLen = (ed.innerText || '').length;
+    const beforeLen = (ed.textContent || '').length;
     const beforeCount = countProbe();
     // 成功判定：探针出现次数增加，或正文有正增量（短段不再因固定 +30 误判而重复粘贴）
-    const landed = () => countProbe() > beforeCount || (ed.innerText || '').length > beforeLen;
+    const landed = () => countProbe() > beforeCount || (ed.textContent || '').length > beforeLen;
     const waitLanded = async () => {
       for (let k = 0; k < 6; k++) { await wait(300); if (landed()) return true; }
       return landed();
@@ -330,7 +392,7 @@
     for (const attempt of attempts) {
       try { attempt(); } catch (e) { log(t('paste 段异常：') + e.message); continue; }
       if (await waitLanded()) return true;
-      if ((ed.innerText || '').length > beforeLen) return true; // 部分落入也停，禁止整段重粘
+      if ((ed.textContent || '').length > beforeLen) return true; // 部分落入也停，禁止整段重粘
     }
     return false;
   }
@@ -409,12 +471,12 @@
     } catch (e) {}
   }
   function blockDiag(blk) {
-    if (!blk) return t('无选区');
+    if (!blk) return '无选区';
     const txt = (blk.textContent || '').replace(/\s+/g, ' ').slice(0, 18);
     return '<' + blk.tagName.toLowerCase() + '>' +
-      (blk.isContentEditable === false ? t('[不可编辑]') : '') +
-      (blk.querySelector && blk.querySelector('img,video,figure,iframe') ? t('[含媒体]') : '') +
-      (txt ? t(' 文本「') + txt + '」' : t('[空]'));
+      (blk.isContentEditable === false ? '[不可编辑]' : '') +
+      (blk.querySelector && blk.querySelector('img,video,figure,iframe') ? '[含媒体]' : '') +
+      (txt ? ' 文本「' + txt + '」' : '[空]');
   }
   function blockIsEmpty(blk) {
     // 零宽字符 / NBSP 不算有内容（编辑器爱在空段落里塞 ​ 占位）
@@ -473,7 +535,7 @@
       if (last && !String(last.getAttribute('src') || '').startsWith('blob:') && !busy) return true;
       await wait(500);
     }
-    log(t('⚠ 等图片上传收尾超时（20 秒），继续尝试钉光标'));
+    log('⚠ 等图片上传收尾超时（20 秒），继续尝试钉光标');
     return false;
   }
   function clickInto(el) {
@@ -487,38 +549,132 @@
     el.dispatchEvent(new MouseEvent('mouseup', opts));
     el.dispatchEvent(new MouseEvent('click', opts));
   }
-  // 泛化版钉光标：图片块与原生代码块（atomic 块）共用——点进该块之后的第一个块，
-  // 校验选区确实落在块后方。what 只用于日志措辞。
-  async function pinCaretAfterBlock(ed, blk, log, what) {
-    if (!blk) return true;
+  async function pinCaretAfterImage(ed, log) {
     for (let attempt = 1; attempt <= 3; attempt++) {
-      let target = blockAfter(ed, blk);
-      if (!target) { await fireInsertParagraph(ed); target = blockAfter(ed, blk); }
-      if (!target) { log(t('⚠ 钉光标第 ') + attempt + t(' 次：') + what + t('后找不到可点的块')); continue; }
+      const mediaBlk = lastMediaBlock(ed);
+      if (!mediaBlk) return true;
+      let target = blockAfter(ed, mediaBlk);
+      if (!target) { await fireInsertParagraph(ed); target = blockAfter(ed, mediaBlk); }
+      if (!target) { log('⚠ 钉光标第 ' + attempt + ' 次：图片后找不到可点的块'); continue; }
       clickInto(target);
       await wait(400);
       const selBlk = selectionBlock(ed);
-      const pos = selBlk ? (blk.compareDocumentPosition(selBlk) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
-      if (selBlk && (pos || blk.contains(selBlk) === false && selBlk === target)) {
-        log(t('钉光标成功：光标块 = ') + blockDiag(selBlk));
+      const pos = selBlk ? (mediaBlk.compareDocumentPosition(selBlk) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
+      if (selBlk && (pos || mediaBlk.contains(selBlk) === false && selBlk === target)) {
+        log('钉光标成功：光标块 = ' + blockDiag(selBlk));
         return true;
       }
-      log(t('⚠ 钉光标第 ') + attempt + t(' 次未生效：光标块 = ') + blockDiag(selBlk));
+      log('⚠ 钉光标第 ' + attempt + ' 次未生效：光标块 = ' + blockDiag(selBlk));
     }
     return false;
   }
-  // 填图片注释（rev2 扩宽定位，2026-12-16 Stone 271 实机：祖先内没找到降级段落）：
-  // 图片落定后先 hover 唤出 X 原生「添加说明」入口、再点击图片，查找范围扩到
-  // 图片祖先外 + 编辑器内 caption/说明占位 + 点击后新出现的 contenteditable
-  // （与点击前快照 diff）。仍找不到打编辑器内可编辑元素清单诊断，降级段落保底。
-  const CAPTION_HINT_RE = /添加说明|说明|字幕|caption|描述|alt text|add a caption/i;
-  function captionHintOf(el) {
-    return [el.getAttribute('placeholder'), el.getAttribute('data-placeholder'),
+
+  /* v1.9.124：上下文处理降为「只排雷、不停摆」。三轮真机证明：图片之后光标所在
+   * 的块形态多变（P / 空 DIV / 包全文的大 DIV），逐一白名单校验只会误杀；真正会
+   * 把整段粘成大字加黑的只有标题 / 引用 / 列表这三种块。所以：最近块是这三种时
+   * 才尝试开段脱困（两次），其余情况一律信任编辑器活光标直接粘——用户手动在
+   * 编辑器里任意位置粘贴长文都是这么工作的。脱困失败也继续粘，只在日志里标红
+   * 提醒，绝不再因校验停掉整篇文章。 */
+  async function ensureParagraphContext(ed, log, label) {
+    let blk = selectionBlock(ed);
+    log(label + '：当前光标块 = ' + blockDiag(blk));
+    if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) return true;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await fireInsertParagraph(ed);
+      blk = selectionBlock(ed);
+      if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) {
+        log(label + '：已开段脱困，光标块 = ' + blockDiag(blk));
+        return true;
+      }
+      log('⚠ ' + label + '：第 ' + attempt + ' 次开段后仍在 ' + blockDiag(blk));
+    }
+    log('⚠ ' + label + '：光标仍在标题类块里，已按活光标继续粘贴这一段；若这段格式异常请把日志发我');
+    return true;
+  }
+
+
+  /* ---------------- 图片注释（最小改动：图下内联填入） ---------------- */
+  // 回退整理（2026-12-16）：只保留 rev8 实机填成功的内联路径——等入口渲染、
+  // 取内层可编辑元素填入、失焦提交、填后含注释即成功。删对话框逐入口试、
+  // 降级段落、完整性补缺等叠加层；填不上只打日志请手动补，绝不乱序注入。
+  // Stone 2026-12-16 23:50 亲眼看到入口已出现、检测却没认出来：占位可能不在
+  // textContent 里（data-placeholder/aria/CSS ::before），文案也有变体
+  // （添加字幕/图片说明/半角括号），几何也可能与图片底边重叠。识别一并放宽，
+  // 仍靠「提示命中+图片附近+短文本」三重约束防误抓正文。
+  const CAPTION_HINT_RE = /(提供字幕|添加字幕|字幕\s*[（(]可选[）)]|添加说明|图片说明|说明\s*[（(]可选[）)]|provide a caption|add a caption|add caption|caption\s*\(optional\)|image caption)/i;
+  function captionLabelOf(el) {
+    const parts = [el.getAttribute('placeholder'), el.getAttribute('data-placeholder'),
       el.getAttribute('aria-label'), el.getAttribute('aria-placeholder'),
-      el.getAttribute('title'), el.textContent].filter(Boolean).join(' ');
+      el.getAttribute('title'), el.textContent];
+    for (const pseudo of ['::before', '::after']) {
+      try {
+        const c = getComputedStyle(el, pseudo).content;
+        if (c && c !== 'none' && c !== 'normal') parts.push(c.replace(/^"|"$/g, ''));
+      } catch (e) {}
+    }
+    return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  }
+  function captionHintOf(el) { return captionLabelOf(el); }
+  // 入口与图片的几何关系放宽：可与图片底边重叠（绝对定位字幕条）、可在图片
+  // 祖先容器内（figure/group 含图+字幕）、也可在编辑器外 portal 里（靠几何认）。
+  function captionNearImg(ed, img, el) {
+    if (!img || !el) return false;
+    const imgR = img.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 0 || r.height > 0)) return false;
+    const horiz = r.right >= imgR.left - 40 && r.left <= imgR.right + 40;
+    if (horiz && r.top >= imgR.bottom - 96 && r.top <= imgR.bottom + 320 &&
+        r.height <= 200) return true;
+    if (el.contains && el.contains(img)) {
+      return r.height <= imgR.height + 200; // 含图+字幕的容器本身
+    }
+    for (let anc = img.parentElement, d = 0; anc && anc !== ed && d < 4;
+         anc = anc.parentElement, d++) {
+      if (anc.contains(el) && !(el.contains && el.contains(img))) {
+        const ar = anc.getBoundingClientRect();
+        if (ar.height <= imgR.height + 320) return true;
+      }
+    }
+    return false;
+  }
+  // 候选日志（Stone 要求记录便于核对）：图片附近短文本/可编辑元素逐个打
+  // 标签、文本、占位、相对位置、祖先链，认不出来时一眼看出卡在哪条条件。
+  function captionCandidatesLog(ed, img) {
+    if (!img) return '（无图片节点）';
+    const imgR = img.getBoundingClientRect();
+    const seen = new Set(), rows = [];
+    const scope = ed && ed.querySelectorAll ? ed : document.body;
+    const els = Array.prototype.slice.call(scope.querySelectorAll(
+      'button, [role="button"], figcaption, div, span, p, [contenteditable], textarea, input'));
+    for (const el of els) {
+      if (isOurs(el) || el === ed) continue;
+      const r = el.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) continue;
+      if (r.top < imgR.bottom - 120 || r.top > imgR.bottom + 360) continue;
+      if (r.right < imgR.left - 40 || r.left > imgR.right + 40) continue;
+      if (r.height > 200) continue;
+      const label = captionLabelOf(el);
+      const editable = isCaptionEditable(el);
+      if (!editable && (!label || label.length > 60)) continue;
+      const key = el.tagName + '|' + label.slice(0, 30) + '|' + Math.round(r.top);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const chain = [];
+      for (let anc = el.parentElement, d = 0; anc && anc !== ed && d < 3;
+           anc = anc.parentElement, d++) chain.push(anc.tagName.toLowerCase());
+      rows.push({ dist: Math.abs(r.top - imgR.bottom), txt:
+        '<' + el.tagName.toLowerCase() + (editable ? ' 可编辑' : '') +
+        (el.querySelector && el.querySelector('img,video') ? ' 含媒体' : '') +
+        ' 文本「' + label.slice(0, 30) + '」@底边' +
+        (r.top >= imgR.bottom ? '+' : '') + Math.round(r.top - imgR.bottom) +
+        ' ' + Math.round(r.width) + 'x' + Math.round(r.height) +
+        (chain.length ? ' 祖先:' + chain.join('>') : '') + '>' });
+    }
+    rows.sort((a, b) => a.dist - b.dist);
+    return rows.slice(0, 8).map((x) => x.txt).join(' ') || '（图片附近无短文本候选）';
   }
   function captionEditables(ed) {
-    const sel = '[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], textarea, input[type="text"]';
+    const sel = '[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], textarea, input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])';
     const seen = new Set(), out = [];
     const collect = (scope) => {
       if (!scope || !scope.querySelectorAll) return;
@@ -602,146 +758,6 @@
   /* Stone 截图确证交互（2026-12-16）：点图片弹「编辑字幕」对话框，输入框占位
    * 「提供字幕（可选）」，右上「移除/保存」。主路径按此走；保存按钮只在对话框
    * 容器内找，绝不点「移除」。对话框没出现才退 hover/添加说明/diff 扩宽查找。 */
-  function captionDialogContainer(el) {
-    // portal 对话框未必有 role=dialog：从输入框/标题向上攀，直到容器内同时有
-    // 「保存」与「移除」按钮，或命中 role=dialog/aria-modal，最多 12 层
-    let n = el;
-    for (let i = 0; i < 12 && n && n !== document.body; i++, n = n.parentElement) {
-      if (n.getAttribute && (n.getAttribute('role') === 'dialog' || n.getAttribute('aria-modal') === 'true')) return n;
-      const btns = n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll('button, [role="button"]')) : [];
-      const labels = btns.map((b) => ((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')).trim());
-      if (labels.some((l) => /^(保存|儲存|save)$/i.test(l)) && labels.some((l) => /移除|remove/i.test(l))) return n;
-    }
-    return el.parentElement || el;
-  }
-  function findCaptionDialog() {
-    // 1) 全文档找占位「提供字幕（可选）」/caption 的 textarea/input（portal 在编辑器外）
-    const fields = Array.prototype.slice.call(document.querySelectorAll(
-      'textarea, input, [contenteditable="true"], [contenteditable=""]'));
-    for (let i = fields.length - 1; i >= 0; i--) {
-      const el = fields[i];
-      if (isOurs(el) || !captionVisible(el)) continue;
-      if (/提供字幕|provide a caption|add a caption|caption \(optional\)/i.test(captionHintOf(el))) {
-        return { dialog: captionDialogContainer(el), input: el };
-      }
-    }
-    // 2) 全文档找「编辑字幕」标题，攀容器后找输入框
-    const all = Array.prototype.slice.call(document.querySelectorAll('div, span, h1, h2, h3, [role="dialog"], [aria-modal="true"], dialog'));
-    for (let i = all.length - 1; i >= 0; i--) {
-      const el = all[i];
-      if (isOurs(el) || !captionVisible(el)) continue;
-      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!/^(编辑字幕|edit caption)$/i.test(txt)) continue;
-      const dlg = captionDialogContainer(el);
-      const inputs = Array.prototype.slice.call(dlg.querySelectorAll(
-        'textarea, input, [contenteditable="true"], [contenteditable=""]'))
-        .filter((x) => !isOurs(x) && captionVisible(x));
-      if (inputs.length) return { dialog: dlg, input: inputs[0] };
-    }
-    // 3) role=dialog 兜底（旧口径）
-    const dialogs = Array.prototype.slice.call(
-      document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog'));
-    for (let i = dialogs.length - 1; i >= 0; i--) {
-      const dlg = dialogs[i];
-      if (isOurs(dlg) || !captionVisible(dlg)) continue;
-      const inputs = Array.prototype.slice.call(dlg.querySelectorAll(
-        'input, textarea, [contenteditable="true"], [contenteditable=""]'));
-      const input = inputs.find((el) => /字幕|caption|说明/i.test(captionHintOf(el)));
-      const titled = /编辑字幕|edit caption/i.test(dlg.textContent || '');
-      if (input || (titled && inputs.length)) return { dialog: dlg, input: input || inputs[0] };
-    }
-    return null;
-  }
-  function captionDialogDiag() {
-    const dlgs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog'))
-      .filter((d) => !isOurs(d)).slice(0, 10).map((d) => {
-        const r = d.getBoundingClientRect();
-        return '[dialog ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' 「' +
-          (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '」]';
-      }).join(' ');
-    const fields = Array.prototype.slice.call(document.querySelectorAll('textarea, input'))
-      .filter((el) => !isOurs(el)).slice(0, 10).map((el) =>
-        '<' + el.tagName.toLowerCase() + ' ph="' + (el.getAttribute('placeholder') || '') + '">').join(' ');
-    return (dlgs || '（无 dialog）') + ' 输入框：' + (fields || '（无）');
-  }
-  async function waitCaptionDialog(timeoutMs) {
-    const deadline = Date.now() + timeoutMs;
-    for (;;) {
-      const hit = findCaptionDialog();
-      if (hit) return hit;
-      if (Date.now() >= deadline) return null;
-      await wait(150);
-    }
-  }
-  function captionBtnLabel(el) {
-    return ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || ''))
-      .replace(/\s+/g, ' ').trim();
-  }
-  function captionAllButtons() {
-    return Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
-      .filter((el) => !isOurs(el) && captionVisible(el));
-  }
-  function captionButtonDiag() {
-    return captionAllButtons().slice(0, 40).map((el) => {
-      const r = el.getBoundingClientRect();
-      let bg = '';
-      try { bg = getComputedStyle(el).backgroundColor || ''; } catch (e) {}
-      return '[' + (captionBtnLabel(el).slice(0, 20) || '(无字)') + ' @' +
-        Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' +
-        Math.round(r.height) + ' bg=' + bg + ']';
-    }).join(' ') || '（无按钮）';
-  }
-  /* 保存按钮：对话框容器内优先，找不到全文档找（portal 顶栏可能在祖先外）；
-   * 文本「保存/Save」精确优先，黑底主按钮（右上、短标签、非移除/关闭）兜底。 */
-  function findCaptionSaveBtn(dialog) {
-    const near = (el) => {
-      if (!dialog || !dialog.getBoundingClientRect) return 0;
-      const d = dialog.getBoundingClientRect(), r = el.getBoundingClientRect();
-      const dx = Math.max(0, Math.max(d.left - r.right, r.left - d.right));
-      const dy = Math.max(0, Math.max(d.top - r.bottom, r.top - d.bottom));
-      return dx + dy;
-    };
-    const cands = captionAllButtons().filter((el) => {
-      const label = captionBtnLabel(el);
-      return !/移除|remove|delete|删除/i.test(label); // 绝不点移除
-    });
-    const exact = cands.filter((el) => /^(保存|儲存|save|保存する)$/i.test(captionBtnLabel(el)));
-    if (exact.length) {
-      exact.sort((a, b) => {
-        const inA = dialog && dialog.contains(a) ? 0 : 1;
-        const inB = dialog && dialog.contains(b) ? 0 : 1;
-        return inA - inB || near(a) - near(b);
-      });
-      return exact[0];
-    }
-    // 黑底主按钮兜底：深色背景、白字、短标签、在对话框附近（右上优先）
-    const dark = cands.filter((el) => {
-      const label = captionBtnLabel(el);
-      if (!label || label.length > 12 || /关闭|取消|close|cancel/i.test(label)) return false;
-      if (near(el) > 240) return false;
-      try {
-        const bg = getComputedStyle(el).backgroundColor || '';
-        const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-        if (!m) return false;
-        const lum = 0.2126 * +m[1] + 0.7152 * +m[2] + 0.0722 * +m[3];
-        return lum < 60 && (m[4] == null || +m[4] > 0.5);
-      } catch (e) { return false; }
-    });
-    if (dark.length) {
-      dark.sort((a, b) => near(a) - near(b));
-      return dark[0];
-    }
-    return null;
-  }
-  async function waitCaptionSaveBtn(dialog, timeoutMs) {
-    const deadline = Date.now() + timeoutMs;
-    for (;;) {
-      const btn = findCaptionSaveBtn(dialog);
-      if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') return btn;
-      if (Date.now() >= deadline) return btn || null;
-      await wait(200);
-    }
-  }
   async function fillCaptionInput(cap, caption) {
     clickInto(cap);
     await wait(300);
@@ -764,167 +780,490 @@
   function findCaptionEntryBelow(ed, img) {
     if (!img) return null;
     const imgR = img.getBoundingClientRect();
-    const cands = Array.prototype.slice.call(ed.querySelectorAll(
-      'button, [role="button"], figcaption, div, span, p'));
-    let best = null, bestDist = Infinity;
+    // 全文档找（入口可能在编辑器外 portal），靠提示命中+图片附近几何约束
+    const cands = Array.prototype.slice.call(document.querySelectorAll(
+      'button, [role="button"], figcaption, div, span, p, [contenteditable], textarea, input'));
+    let best = null, bestScore = -Infinity;
     for (const el of cands) {
-      if (isOurs(el) || !captionVisible(el)) continue;
-      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
-      if (!/^(提供字幕（可选）|提供字幕|provide a caption \(optional\)|add a caption \(optional\)|caption \(optional\))$/i.test(label)) continue;
+      if (isOurs(el) || el === ed || !captionVisible(el)) continue;
+      const label = captionLabelOf(el);
+      if (!label || label.length > 60 || !CAPTION_HINT_RE.test(label)) continue;
+      if (!captionNearImg(ed, img, el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.top < imgR.bottom - 4 || r.top > imgR.bottom + 160) continue; // 只认图片下方入口
-      const dist = r.top - imgR.bottom;
-      if (dist < bestDist) { bestDist = dist; best = el; }
+      // 离图片底边近、面积小（深层元素）者优先，防抓含图大容器
+      let score = -Math.abs(r.top - imgR.bottom) - Math.min(60, (r.width * r.height) / 8000);
+      if (isCaptionEditable(el)) score += 30;
+      if (el.querySelector && el.querySelector('img,video')) score -= 20;
+      if (score > bestScore) { bestScore = score; best = el; }
     }
     if (!best) return null;
-    return (best.closest && best.closest('button, [role="button"]')) || best;
+    // Stone 2026-12-17 截图+日志：图下「提供字幕（可选）」div/span 很快出现
+    // 且候选日志已抓到，却始终没点。根因：这里往上爬 closest 按钮，常爬到
+    // 含图片的媒体块容器，填入循环见含媒体就跳过点击，入口从没被激活。
+    // 只在按钮容器不含媒体时才爬；含媒体就点候选 div/span 本身（事件冒泡）。
+    const btn = best.closest && best.closest('button, [role="button"]');
+    return (btn && !(btn.querySelector && btn.querySelector('img,video'))) ? btn : best;
   }
-  function findImageEditBtn(ed, img) {
-    if (!img) return null;
-    const imgR = img.getBoundingClientRect();
-    const cands = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'));
-    return cands.find((el) => {
-      if (isOurs(el) || !captionVisible(el)) return false;
-      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
-      if (!/^(编辑|編輯|edit)$/i.test(label)) return false;
+  // 入口若仍是含媒体容器，下降到其内图下字幕提示元素本身再点，绝不点媒体块
+  function captionEntryClickTarget(entry, img) {
+    if (!entry) return null;
+    if (!(entry.querySelector && entry.querySelector('img,video'))) return entry;
+    let best = null, bestScore = -Infinity;
+    const cands = entry.querySelectorAll('div, span, p, figcaption, [role="button"], button');
+    for (const el of cands) {
+      if (isOurs(el) || !captionVisible(el)) continue;
+      if (el.querySelector && el.querySelector('img,video')) continue;
+      const label = captionLabelOf(el);
+      if (!label || label.length > 60 || !CAPTION_HINT_RE.test(label)) continue;
       const r = el.getBoundingClientRect();
-      // hover 黑钮在图片左上区域（容差 48px）
-      return r.left >= imgR.left - 48 && r.left <= imgR.left + imgR.width / 2 &&
-        r.top >= imgR.top - 48 && r.top <= imgR.top + imgR.height / 2;
-    }) || null;
+      const score = -Math.min(60, (r.width * r.height) / 8000);
+      if (score > bestScore) { bestScore = score; best = el; }
+    }
+    return best;
   }
-  async function fillImageCaption(ed, caption, log) {
-    if (!caption) return true;
-    const before = new Set(captionEditables(ed));
-    const imgs = ed.querySelectorAll('img,video');
-    const img = imgs.length ? imgs[imgs.length - 1] : null;
-    // 主路径优先级（Stone 截图）：图下「提供字幕（可选）」入口 → hover「编辑」
-    // 黑钮 → 点图片；任一打开「编辑字幕」对话框后填字幕输入框 → 点保存
-    let dlg = findCaptionDialog();
-    if (!dlg && img) {
-      const below = findCaptionEntryBelow(ed, img);
-      if (below) {
-        log(t('点图片下方「提供字幕（可选）」入口…'));
-        clickInto(below);
-        dlg = await waitCaptionDialog(4000);
-      }
+  // 点击激活后可能弹「编辑字幕」对话框（输入框占位「提供字幕（可选）」，
+  // 几何不在图片附近）或入口本身变可编辑：全文档找占位命中的输入框，
+  // 以及当前焦点落在图下附近的可编辑元素。
+  function findActivatedCaptionInput(ed, img) {
+    const dlg = findCaptionDialog();
+    if (dlg) return dlg.input;
+    for (const el of captionEditables(ed)) {
+      if (!captionVisible(el)) continue;
+      if (el.querySelector && el.querySelector('img,video')) continue;
+      const hint = captionHintOf(el);
+      if (CAPTION_HINT_RE.test(hint) && hint.replace(/\s+/g, '').length <= 80) return el;
     }
-    if (!dlg && img) {
-      hoverImage(img);
-      await wait(500);
-      const editBtn = findImageEditBtn(ed, img);
-      if (editBtn) {
-        log(t('点图片左上「编辑」按钮…'));
-        clickInto(editBtn);
-        dlg = await waitCaptionDialog(4000);
-      }
-    }
-    if (!dlg && img) {
-      clickInto(img);
-      dlg = await waitCaptionDialog(4000);
-    }
-    if (dlg && dlg.input) {
-      log(t('已打开「编辑字幕」对话框，填入注释…'));
-      const got = await fillCaptionInput(dlg.input, caption);
-      if (!got.includes(caption.slice(0, 12))) {
-        log(t('⚠ 字幕输入框填入未回读到，注释将降级为段落：') + caption);
-        log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
-        return false;
-      }
-      const save = await waitCaptionSaveBtn(dlg.dialog, 3000);
-      if (!save) {
-        // 已填入对话框：绝不降级段落重复粘贴。打全文档按钮清单，Esc 关对话框防卡住注入。
-        log(t('⚠ 编辑字幕已填入但没找到「保存」按钮，不降级重复粘贴：') + caption);
-        log(t('⚠ 全文档按钮清单：') + captionButtonDiag());
-        try {
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-          dlg.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        } catch (e) {}
-        await wait(500);
-        return true;
-      }
-      clickInto(save);
-      // 回读校验：对话框关闭，或字幕文本已显示在编辑器内
-      const deadline = Date.now() + 3000;
-      for (;;) {
-        const closed = !dlg.dialog.isConnected || !captionVisible(dlg.dialog);
-        const shown = (ed.textContent || '').includes(caption.slice(0, 12));
-        if (closed || shown) { log(t('✓ 图片注释已填入：') + caption); return true; }
-        if (Date.now() >= deadline) break;
-        await wait(200);
-      }
-      // 已填入并点了保存：不降级重复粘贴，Esc 兜底关闭防卡住后续注入
-      log(t('⚠ 点「保存」后对话框未关闭，不降级重复粘贴：') + caption);
-      log(t('⚠ 全文档按钮清单：') + captionButtonDiag());
-      try {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      } catch (e) {}
-      await wait(500);
-      return true;
-    }
-    // 退路：hover 唤出「添加说明」/点击后新出现 contenteditable（diff）
-    let cap = findCaptionEditor(ed, before);
-    if (!cap && img) {
-      hoverImage(img);
-      await wait(500);
-      dlg = await waitCaptionDialog(800);
-      if (dlg && dlg.input) return fillImageCaption(ed, caption, log);
-      cap = findCaptionEditor(ed, before);
-      if (!cap) {
-        const entry = findAddCaptionEntry(ed);
-        if (entry) {
-          log(t('已唤出「添加说明」入口，点击打开注释框'));
-          clickInto(entry);
-          dlg = await waitCaptionDialog(1500);
-          if (dlg && dlg.input) return fillImageCaption(ed, caption, log);
-          cap = findCaptionEditor(ed, before);
+    const ae = document.activeElement;
+    if (ae && ae !== ed && isCaptionEditable(ae) && !isOurs(ae) &&
+        !(ae.querySelector && ae.querySelector('img,video')) &&
+        captionNearImg(ed, img, ae)) return ae;
+    return null;
+  }
+  /* Stone 实测截图（2026-12-17）：点图下注释入口成功弹出「编辑字幕」
+   * 对话框（图片预览+占位「提供字幕（可选）」输入框+右上「移除/保存」，
+   * portal 挂在编辑器外），旧检测只在图片几何附近找内联可编辑框，没认出
+   * 对话框，反复点入口、注释未填、光标丢失停注入。改对话框优先：全文档
+   * 找「保存」按钮，向上爬祖先容器，容器内须有输入框且移除按钮/编辑字幕
+   * 标题/占位提示三信号至少两个（或 role=dialog 加一个），才认作注释
+   * 对话框，防误抓页面别处保存。绝不点「移除」。 */
+  function findCaptionDialog() {
+    const btnSel = 'button, [role="button"]';
+    const inputSel = '[contenteditable="true"], [contenteditable=""], ' +
+      '[contenteditable="plaintext-only"], textarea, ' +
+      'input:not([type="hidden"]):not([type="file"]):not([type="checkbox"])' +
+      ':not([type="radio"]):not([type="button"]):not([type="submit"])';
+    const saves = Array.prototype.slice.call(document.querySelectorAll(btnSel))
+      .filter((b) => !isOurs(b) && captionVisible(b) &&
+        /^(保存|save)$/i.test((b.textContent || '').replace(/\s+/g, ' ').trim()));
+    let best = null, bestScore = -Infinity;
+    for (const save of saves) {
+      for (let anc = save.parentElement, depth = 0;
+           anc && anc !== document.body && depth < 10;
+           anc = anc.parentElement, depth++) {
+        if (isOurs(anc) || !anc.querySelectorAll) continue;
+        const inputs = Array.prototype.slice.call(anc.querySelectorAll(inputSel))
+          .filter((el) => !isOurs(el) && captionVisible(el) &&
+            !(el.querySelector && el.querySelector('img,video')));
+        if (!inputs.length) continue;
+        const btns = Array.prototype.slice.call(anc.querySelectorAll(btnSel))
+          .filter((b) => !isOurs(b) && captionVisible(b));
+        const remove = btns.find((b) =>
+          /^(移除|remove)$/i.test((b.textContent || '').replace(/\s+/g, ' ').trim())) || null;
+        const hasTitle = /编辑字幕|edit caption/i.test(anc.textContent || '');
+        const hintInput = inputs.find((el) => CAPTION_HINT_RE.test(captionHintOf(el))) || null;
+        const signals = (remove ? 1 : 0) + (hasTitle ? 1 : 0) + (hintInput ? 1 : 0);
+        const isDialogRole = anc.getAttribute && anc.getAttribute('role') === 'dialog';
+        if (signals < 2 && !(isDialogRole && signals >= 1)) continue;
+        const r = anc.getBoundingClientRect();
+        // 信号多、容器小（贴近对话框卡片本身）者优先，防抓到整页大容器
+        const score = signals * 100 + (isDialogRole ? 20 : 0) -
+          Math.min(60, (r.width * r.height) / 30000) - depth;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { root: anc, input: hintInput || inputs[0], save: save, remove: remove };
         }
       }
     }
-    if (!cap) {
-      log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
-      log(t('⚠ 没找到图片注释框，注释将降级为段落：') + caption);
+    return best;
+  }
+  // 注释后光标恢复：对话框关闭/内联失焦后编辑器活光标常丢失，重新定位
+  // 最后一张图片（React 可能已换节点），钉回图片后方再继续注入下一段。
+  async function restoreCaretAfterCaption(ed, log) {
+    try {
+      const nodes = mediaNodes(ed);
+      const img = nodes.length ? nodes[nodes.length - 1] : null;
+      if (img) { try { img.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      await wait(300);
+      const pinned = await pinCaretAfterImage(ed, log);
+      log(pinned ? t('注释后光标已恢复到图片后方，继续注入')
+                 : t('⚠ 注释后光标未能钉回图片后方，下一段注入前会再钉'));
+      return pinned;
+    } catch (e) {
+      if (isStoppedErr(e)) throw e;
       return false;
     }
-    const got2 = await fillCaptionInput(cap, caption);
-    if (got2.includes(caption.slice(0, 12))) { log(t('✓ 图片注释已填入：') + caption); return true; }
-    log(t('⚠ 图片注释填入未回读到，注释将降级为段落：') + caption);
-    return false;
   }
-  async function pinCaretAfterImage(ed, log) {
-    return pinCaretAfterBlock(ed, lastMediaBlock(ed), log, t('图片'));
-  }
-
-  /* v1.9.124：上下文处理降为「只排雷、不停摆」。三轮真机证明：图片之后光标所在
-   * 的块形态多变（P / 空 DIV / 包全文的大 DIV），逐一白名单校验只会误杀；真正会
-   * 把整段粘成大字加黑的只有标题 / 引用 / 列表这三种块。所以：最近块是这三种时
-   * 才尝试开段脱困（两次），其余情况一律信任编辑器活光标直接粘——用户手动在
-   * 编辑器里任意位置粘贴长文都是这么工作的。脱困失败也继续粘，只在日志里标红
-   * 提醒，绝不再因校验停掉整篇文章。 */
-  async function ensureParagraphContext(ed, log, label) {
-    let blk = selectionBlock(ed);
-    log(label + t('：当前光标块 = ') + blockDiag(blk));
-    if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) return true;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      await fireInsertParagraph(ed);
-      blk = selectionBlock(ed);
-      if (!blk || !/^(H1|H2|H3|H4|H5|H6|BLOCKQUOTE|LI|PRE)$/.test(blk.tagName || '')) {
-        log(label + t('：已开段脱困，光标块 = ') + blockDiag(blk));
-        return true;
+  // 对话框路径：填入→回读→点保存→等对话框关闭→恢复光标。对话框已开时
+  // 绝不再点图下入口（重复点击会把对话框关掉/光标打丢）。
+  async function fillCaptionDialog(ed, dlg, caption, log) {
+    log(t('已认出「编辑字幕」对话框，填入注释…'));
+    const cap = dlg.input;
+    try { cap.scrollIntoView({ block: 'center' }); } catch (e) {}
+    fullMouseSeq(cap);
+    try { cap.focus && cap.focus(); } catch (e) {}
+    await wait(300);
+    if (cap.tagName === 'TEXTAREA' || cap.tagName === 'INPUT') {
+      await fillCaptionInput(cap, caption);
+    } else {
+      try {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(cap);
+        sel.removeAllRanges(); sel.addRange(range);
+      } catch (e) {}
+      let ok = false;
+      try { ok = document.execCommand('insertText', false, caption); } catch (e) {}
+      if (!ok || !captionTextOf(cap).includes(caption.slice(0, 12))) {
+        try {
+          cap.dispatchEvent(new InputEvent('beforeinput',
+            { inputType: 'insertText', data: caption, bubbles: true, cancelable: true }));
+          cap.dispatchEvent(new InputEvent('input',
+            { inputType: 'insertText', data: caption, bubbles: true }));
+        } catch (e) {}
       }
-      log('⚠ ' + label + t('：第 ') + attempt + t(' 次开段后仍在 ') + blockDiag(blk));
     }
-    log('⚠ ' + label + t('：光标仍在标题类块里，已按活光标继续粘贴这一段；若这段格式异常请把日志发我'));
+    await wait(400);
+    const filledText = captionTextOf(cap);
+    log(t('编辑字幕对话框填后文本「') + captionLogText(filledText, caption).slice(0, 60) + '」');
+    if (!filledText.includes(captionNorm(caption).slice(0, 12))) {
+      log(t('⚠ 编辑字幕对话框未回读到注释，未点保存，请手动补图下小字：') + caption);
+      return false;
+    }
+    log(t('注释对话框已填入，点击「保存」提交'));
+    fullMouseSeq(dlg.save);
+    try { dlg.save.click && dlg.save.click(); } catch (e) {}
+    // 等对话框关闭（输入框脱离文档/不可见，或全文档再认不出注释对话框）
+    const closeStart = Date.now();
+    let closed = false;
+    while (Date.now() - closeStart < 5000) {
+      await wait(300);
+      if (!cap.isConnected || !captionVisible(cap) || !findCaptionDialog()) {
+        closed = true; break;
+      }
+    }
+    log(closed ? t('✓ 编辑字幕对话框已保存关闭：') + caption
+               : t('⚠ 点了保存但对话框未关闭，注释可能未提交：') + caption);
+    await restoreCaretAfterCaption(ed, log);
+    return closed;
+  }
+  function fullMouseSeq(el, opts) {
+    opts = opts || {};
+    try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+    const r = el.getBoundingClientRect();
+    const x = Math.max(1, Math.min(innerWidth - 2, r.left + r.width / 2));
+    const y = Math.max(1, Math.min(innerHeight - 2, r.top + r.height / 2));
+    let hit = null;
+    try { hit = document.elementFromPoint(x, y); } catch (e) {}
+    const targets = [el];
+    if (hit && hit !== el && !isOurs(hit)) targets.push(hit);
+    const base = { bubbles: true, cancelable: true, clientX: x, clientY: y,
+      screenX: x, screenY: y, button: 0, buttons: 1, view: window,
+      pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    const fire = (type, detail, buttons) => {
+      for (const tg of targets) {
+        const o = Object.assign({}, base, { detail: detail || 0, buttons: buttons == null ? 0 : buttons });
+        try {
+          tg.dispatchEvent(type.indexOf('pointer') === 0
+            ? new PointerEvent(type, o) : new MouseEvent(type, o));
+        } catch (e) {}
+      }
+    };
+    fire('pointerover'); fire('mouseover'); fire('pointermove'); fire('mousemove');
+    const rounds = opts.dbl ? 2 : 1;
+    for (let i = 1; i <= rounds; i++) {
+      fire('pointerdown', i, 1); fire('mousedown', i, 1);
+      try { el.focus && el.focus(); } catch (e) {}
+      fire('pointerup', i, 0); fire('mouseup', i, 0); fire('click', i, 0);
+    }
+    if (opts.dbl) fire('dblclick', 2, 0);
+    const hitLabel = hit ? (hit.tagName + '「' +
+      ((hit.getAttribute && (hit.getAttribute('aria-label') || '')) + ' ' +
+       (hit.textContent || '')).replace(/\s+/g, ' ').trim().slice(0, 20) + '」') : '无';
+    return { x: Math.round(x), y: Math.round(y), hit: hitLabel };
+  }
+  function captionTextOf(el) {
+    return String((el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT'
+      ? el.value : el.textContent)) || '').replace(/\s+/g, ' ').trim();
+  }
+  // 日志回读去重（Stone 2026-12-17 截图确证：图下注释实物只显示一遍，
+  // 完美导入；日志填后文本却重复两遍——回读 textContent 把对话框内镜像
+  // 节点拼了两份）。只修日志显示，填入/校验/保存逻辑不动，别把好用的改坏。
+  function captionLogText(filledText, caption) {
+    const txt = String(filledText || '').replace(/\s+/g, ' ').trim();
+    const cap = String(caption || '').replace(/\s+/g, ' ').trim();
+    if (cap && txt === cap + cap) return cap;
+    if (txt.length % 2 === 0 && txt.slice(0, txt.length / 2) === txt.slice(txt.length / 2)) {
+      return txt.slice(0, txt.length / 2);
+    }
+    return txt;
+  }
+  function isCaptionEditable(el) {
+    return !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'INPUT');
+  }
+  /* rev11（Stone rev10 日志）：图片落定快了，但内联注释元素含媒体被整跳、
+   * 首图未找到内联元素，注释降级段落。rev8 内联填法曾成功，rev9 保护过宽：
+   * 命中的常是含 img+字幕占位的编辑器容器。改取其内层不含媒体的可编辑
+   * 子元素填（优先字幕提示命中、图下、面积小者），不整跳；未找到时扩宽：
+   * 图下占位文本节点祖先链逐层取内层可编辑。 */
+  function innerCaptionEditable(container, img) {
+    if (!container || !container.querySelectorAll) return null;
+    const imgR = img ? img.getBoundingClientRect() : null;
+    let best = null, bestScore = -Infinity;
+    const cands = container.querySelectorAll(
+      '[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], textarea, input[type="text"]');
+    for (const el of cands) {
+      if (el === container || isOurs(el)) continue;
+      if (el.querySelector && el.querySelector('img,video')) continue; // 只填不含媒体的内层
+      const r = el.getBoundingClientRect();
+      let score = 0;
+      if (CAPTION_HINT_RE.test(captionHintOf(el))) score += 100;
+      if (imgR && r.top >= imgR.bottom - 96 && r.top <= imgR.bottom + 320) score += 40;
+      if (r.width > 0 && r.height > 0) score += 10;
+      score -= Math.min(30, (r.width * r.height) / 20000); // 小者优先，防抓大段正文容器
+      if (score > bestScore) { bestScore = score; best = el; }
+    }
+    return best;
+  }
+  function findInlineCaption(ed, img) {
+    if (!img) return null;
+    const imgR = img.getBoundingClientRect();
+    const belowImg = (el) => captionNearImg(ed, img, el);
+    // 1) 图下入口本身/其内层/其可编辑祖先的内层（入口即内联注释框的常见形态）
+    const entry = findCaptionEntryBelow(ed, img);
+    if (entry) {
+      // rev8：入口容器文本是「编辑提供字幕（可选）」= 编辑钮+占位合并，
+      // 先取内层可编辑元素，避免全选填入把编辑钮一起替换掉。
+      const inner = innerCaptionEditable(entry, img);
+      if (inner) return inner;
+      if (isCaptionEditable(entry) && entry !== ed &&
+          !(entry.querySelector && entry.querySelector('img,video'))) return entry;
+      const anc = entry.closest && entry.closest('[contenteditable="true"], [contenteditable=""]');
+      if (anc && anc !== ed && ed.contains(anc)) {
+        // rev11：祖先含媒体不再整跳，取其内层不含媒体的可编辑子元素
+        const ancInner = innerCaptionEditable(anc, img);
+        if (ancInner) return ancInner;
+        if (!(anc.querySelector && anc.querySelector('img,video'))) return anc;
+      }
+    }
+    // 2) 编辑器内图下方的可编辑元素，占位/aria/文本命中字幕提示，取最近的；
+    //    含媒体的容器降到内层可编辑子元素，不再跳过（rev11）
+    let best = null, bestDist = Infinity;
+    for (const el of captionEditables(ed)) {
+      if (!captionVisible(el) || !belowImg(el)) continue; // portal 在编辑器外也认
+      if (!CAPTION_HINT_RE.test(captionHintOf(el))) continue;
+      const target = (el.querySelector && el.querySelector('img,video'))
+        ? innerCaptionEditable(el, img) : el;
+      if (!target) continue;
+      const dist = el.getBoundingClientRect().top - imgR.bottom;
+      if (dist < bestDist) { bestDist = dist; best = target; }
+    }
+    if (best) return best;
+    // 3) rev11 扩宽：图下占位文本节点（「提供字幕（可选）」）祖先链逐层
+    //    取内层可编辑——占位可能只是普通 div/span 文本，不在可编辑清单里
+    try {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!CAPTION_HINT_RE.test(node.nodeValue || '')) continue;
+        let anc = node.parentElement;
+        if (!anc || isOurs(anc)) continue;
+        if (!captionNearImg(ed, img, anc)) continue;
+        for (let depth = 0; anc && anc !== ed && depth < 5; depth++) {
+          const inner = innerCaptionEditable(anc, img);
+          if (inner) return inner;
+          if (isCaptionEditable(anc) &&
+              !(anc.querySelector && anc.querySelector('img,video'))) return anc;
+          anc = anc.parentElement;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+  function captionNorm(txt) {
+    return String(txt || '').replace(/\s+/g, ' ').trim();
+  }
+  function captionShownBelow(ed, img, caption) {
+    if (!img) return false;
+    const needle = captionNorm(caption).slice(0, 12);
+    if (!needle) return false;
+    // rev8：先在图片祖先容器内找注释文本（figure/group 起向上爬 4 层，
+    // 不越编辑器根）。提交后 React 常换节点，几何回读易误判未命中。
+    let anc = img.closest && img.closest('figure, [role="group"]');
+    if (!anc) anc = img.parentElement;
+    for (let depth = 0; anc && anc !== ed && depth < 4; depth++) {
+      if (captionNorm(anc.textContent).includes(needle)) return true;
+      anc = anc.parentElement;
+    }
+    const imgR = img.getBoundingClientRect();
+    const els = Array.prototype.slice.call(ed.querySelectorAll('figcaption, div, span, p'));
+    return els.some((el) => {
+      if (isOurs(el) || (el.querySelector && el.querySelector('img,video'))) return false;
+      const r = el.getBoundingClientRect();
+      return r.top >= imgR.bottom - 4 && r.top <= imgR.bottom + 240 && r.height > 0 &&
+        r.height <= 200 && captionNorm(el.textContent).includes(needle);
+    });
+  }
+  async function fillInlineCaption(ed, img, caption, log) {
+    let el = null;
+    // rev12（Stone rev11 日志）：rev8 成功时图片等了 20 秒入口才渲染，
+    // 现在落定快入口没出来。等图下注释入口出现最长 20 秒轮询，期间每
+    // 2 秒重新 hover 唤入口、每 5 秒打等待日志，出现再填；超时才降级。
+    try { hoverImage(img); } catch (e) {}
+    const waitStart = Date.now();
+    const deadline = waitStart + 20000;
+    let lastHover = waitStart, lastLog = waitStart, lastClick = 0, clickedEntry = false;
+    for (;;) {
+      // 对话框优先（Stone 2026-12-17 截图）：点入口弹的是「编辑字幕」
+      // 对话框时先认对话框填入保存，绝不重复点入口、绝不按内联框处理；
+      // 没对话框才走图下内联。每轮轮询先查，点击后 600ms 回到这里即认出。
+      const dlg = findCaptionDialog();
+      if (dlg) return fillCaptionDialog(ed, dlg, caption, log);
+      el = findInlineCaption(ed, img);
+      // 点过入口后，激活出的可编辑框可能在对话框里（不在图片几何附近）
+      if (!el && clickedEntry) el = findActivatedCaptionInput(ed, img);
+      if (el || Date.now() >= deadline) break;
+      // 入口已出现但还不是可编辑元素（Stone 截图：图下「提供字幕（可选）」
+      // div/span 很快出现、候选日志已抓到）：认出候选就点击该 div 本身激活，
+      // 再轮询等可编辑元素出现填入；每 4 秒最多点一次。含媒体的容器绝不
+      // 整跳——下降到字幕提示元素本身点（旧版爬到媒体块后被保护跳过，
+      // 入口从没被点，干等 20 秒）。
+      const entry = findCaptionEntryBelow(ed, img);
+      const target = captionEntryClickTarget(entry, img);
+      if (target && Date.now() - lastClick >= 4000) {
+        lastClick = Date.now();
+        clickedEntry = true;
+        log(t('已认出注释入口但未找到可编辑元素，点击激活：') +
+          target.tagName.toLowerCase() + t(' 文本「') +
+          captionLabelOf(target).slice(0, 30) + '」');
+        const hit = fullMouseSeq(target);
+        try { target.click && target.click(); } catch (e) {}
+        try { target.focus && target.focus(); } catch (e) {}
+        log(t('注释入口已点击（命中 ') + hit.hit + ' @' + hit.x + ',' + hit.y +
+          t('），轮询等可编辑元素出现…'));
+        await wait(600);
+        continue;
+      }
+      await wait(200);
+      if (Date.now() - lastHover >= 2000) {
+        lastHover = Date.now();
+        try { hoverImage(img); } catch (e) {}
+      }
+      if (Date.now() - lastLog >= 5000) {
+        lastLog = Date.now();
+        log(t('等图下注释入口出现…已等 ') +
+          Math.round((Date.now() - waitStart) / 1000) + t(' 秒（最长 20 秒）'));
+        log(t('注释候选（图片附近）：') + captionCandidatesLog(ed, img));
+      }
+    }
+    if (el && Date.now() - waitStart >= 4000) {
+      log(t('图下注释入口已出现（等了 ') +
+        Math.round((Date.now() - waitStart) / 1000) + t(' 秒）'));
+    }
+    if (!el) {
+      log(t('⚠ 未找到图下内联注释元素，注释未填入，请手动补图下小字'));
+      log(t('注释候选（图片附近）：') + captionCandidatesLog(ed, img));
+      return false;
+    }
+    // rev9：注释元素含媒体节点时绝不直接操作——selectAll/insertText 会把图片
+    // 整个替换成注释文本。rev11 不再整跳：取其内层不含媒体的可编辑子元素填，
+    // 内层也没有才跳过保护图片。
+    if (el.querySelector && el.querySelector('img,video')) {
+      const inner = innerCaptionEditable(el, img);
+      if (!inner) {
+        log(t('⚠ 内联注释元素含媒体节点，跳过注释保护图片'));
+        return false;
+      }
+      log(t('内联注释容器含媒体，取内层可编辑元素填入'));
+      el = inner;
+    }
+    const ph = el.getAttribute('placeholder') || el.getAttribute('data-placeholder') ||
+      el.getAttribute('aria-placeholder') || el.getAttribute('aria-label') || '';
+    log(t('图下内联注释元素：') + el.tagName.toLowerCase() + t(' 占位「') + ph +
+      t('」填前文本「') + captionTextOf(el).slice(0, 40) + '」');
+    try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+    fullMouseSeq(el);
+    try { el.focus && el.focus(); } catch (e) {}
+    await wait(300);
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+      await fillCaptionInput(el, caption);
+    } else {
+      try {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        sel.removeAllRanges(); sel.addRange(range);
+      } catch (e) {}
+      let ok = false;
+      try { ok = document.execCommand('insertText', false, caption); } catch (e) {}
+      if (!ok || !captionTextOf(el).includes(caption.slice(0, 12))) {
+        try {
+          el.dispatchEvent(new InputEvent('beforeinput',
+            { inputType: 'insertText', data: caption, bubbles: true, cancelable: true }));
+          el.dispatchEvent(new InputEvent('input',
+            { inputType: 'insertText', data: caption, bubbles: true }));
+        } catch (e) {}
+      }
+      // rev9：不再用 textContent= 兜底——会销毁容器内全部子节点（含媒体/编辑钮）
+    }
+    await wait(400);
+    const filledText = captionTextOf(el);
+    log(t('图下内联注释填后文本「') + captionLogText(filledText, caption).slice(0, 60) + '」');
+    if (!filledText.includes(captionNorm(caption).slice(0, 12))) {
+      log(t('⚠ 图下内联注释未回读到，注释未填入，请手动补图下小字：') + caption);
+      return false;
+    }
+    // 点击激活若弹的是「编辑字幕」对话框，失焦不提交，须点对话框内「保存」
+    // （只认与移除/编辑字幕共现的保存，绝不点移除、绝不点页面别处保存）
+    try {
+      const dlg = el.closest && el.closest('[role="dialog"]');
+      const scope = dlg || document;
+      const btns = Array.prototype.slice.call(scope.querySelectorAll('button, [role="button"]'))
+        .filter((b) => !isOurs(b) && captionVisible(b));
+      const hasRemove = btns.some((b) => /^(移除|remove)$/i.test((b.textContent || '').trim()));
+      const save = (dlg || hasRemove) && btns.find((b) =>
+        /^(保存|save)$/i.test((b.textContent || '').trim()));
+      if (save) {
+        log(t('注释对话框已填入，点击「保存」提交'));
+        fullMouseSeq(save);
+        await wait(600);
+      }
+    } catch (e) {}
+    // rev8（Stone rev7 日志）：填后文本正确但几何回读未命中，被误判失败
+    // 改走对话框再降级，注释反而丢。填后含注释即原生节点已收下：失焦提交
+    // 后直接成功，祖先容器回读只作日志佐证，不再对话框/降级防重复。
+    try {
+      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      el.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+      el.blur && el.blur();
+    } catch (e) {}
+    await wait(600);
+    log(t('✓ 图下内联注释已提交：') + caption +
+      (captionShownBelow(ed, img, caption) ? '' : t('（祖先容器回读未命中，填后文本已含注释）')));
+    await restoreCaretAfterCaption(ed, log);
     return true;
   }
 
-  /* ---------------- 原生代码块插入（Insert → Code） ----------------
-   * X 编辑器粘贴 HTML 丢弃 <pre>，代码块只能走它自己的 Insert → Code 弹窗：
-   * Insert 下拉视觉上只露 Media/GIF/Posts 三项，DOM 里有八项（含 Code），
-   * 菜单项可能被裁切——按文本/aria 在菜单 DOM 里找，点不到视觉位置也用
-   * el.click() 触发。弹窗节点会被 React 动画替换，全程重查不持引用。
-   * 任一步失败都返回 {ok:false, stage}，由调用方降级普通段落，内容不丢；
-   * 已点确认后只回读校验、绝不重复降级粘贴（防代码出现两遍）。 */
+  async function fillImageCaption(ed, caption, log) {
+    if (!caption) return true;
+    const imgs = ed.querySelectorAll('img,video');
+    const img = imgs.length ? imgs[imgs.length - 1] : null;
+    if (!img) { log(t('⚠ 没找到图片节点，注释未填入：') + caption); return false; }
+    try { img.scrollIntoView({ block: 'center' }); } catch (e) {}
+    await wait(400);
+    return fillInlineCaption(ed, img, caption, log);
+  }
+
+  /* ---------------- 原生代码块（最小改动：Insert → Code 弹窗） ---------------- */
   function visibleish(el) {
     return !!(el && (el.offsetParent !== null || el.getClientRects().length > 0));
   }
@@ -1464,98 +1803,86 @@
     await wait(400);
   }
 
+
+  // rev9：html 段拆顶层块逐块粘。标题与正文同段一次粘，caret 在段落里时
+  // Lexical 把标题文本并进段落尾（截图「…运行这一条：装完一件事」），
+  // 且整段探针误判重试造成重复。逐块粘 + 标题前开新段，标题独立成段。
+
   async function importSegments(parts, images, codes, log) {
+    const run = importRun;
     const ed = await waitForEditor();
-    if (!ed) { log(t('✗ 没找到文章编辑器。请先点一下正文区域再导入。')); return false; }
-    log(t('注入前正文长度：') + (ed.innerText || '').length);
+    checkStopped(run);
+    if (!ed) { log('✗ 没找到文章编辑器。请先点一下正文区域再导入。'); return false; }
+    log('注入前正文长度：' + (ed.innerText || '').length);
     caretToEnd(ed);
     let coverImg = null;
     let bodyOk = false;
-    let seenImg = false; // 仅紧跟成功图片的下一段需要钉光标，处理后清除
-    let seenCode = false; // 原生代码块同为 atomic 块，下一段同样先钉光标防被吞/粘进代码块
+    let seenImg = false;
+    let seenCode = false;
     for (const part of parts) {
+      checkStopped(run); // 停止后绝不注入下一段
       if (part.type === 'html') {
         const segText = htmlToText(part.html);
         if (!segText.trim()) continue;
         // v1.9.125：图片之后的文字段，粘之前先把光标钉回图片后方（点击式），
         // 粘之后还要验「存活」——v1.9.124 真机里段落粘进了图片节点的临时容器，
         // 长度当时涨了、随后被编辑器重渲染吞掉，开局三张图连排、文字丢了好几段。
-        if (seenImg) {
+        if (seenImg || seenCode) {
           const pinned = await pinCaretAfterImage(ed, log);
-          if (!pinned) { log(t('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。')); return false; }
-          await ensureParagraphContext(ed, log, t('图片后正文段'));
-        } else if (seenCode) {
-          // 代码块后钉不住不停摆：开段脱困后按活光标继续（与图片不同，代码块
-          // 不是异步上传节点，光标被拽走的风险低一档）
-          const pinned = await pinCaretAfterBlock(ed, lastCodeBlock(ed), log, t('代码块'));
-          if (!pinned) log(t('⚠ 代码块后光标没钉住，按活光标继续粘贴下一段'));
-          await ensureParagraphContext(ed, log, t('代码块后正文段'));
+          if (!pinned) { log('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。'); return false; }
+          await ensureParagraphContext(ed, log, '图片后正文段');
         }
         let okSeg = await pasteHtmlInto(ed, part.html, log);
-        if (okSeg && seenImg) {
+        checkStopped(run);
+        if (okSeg && (seenImg || seenCode)) {
           const probe = segText.replace(/\s+/g, ' ').trim().slice(0, 14);
           await wait(900);
           const alive = (ed.innerText || '').replace(/\s+/g, ' ').includes(probe);
           if (!alive) {
-            log(t('⚠ 刚粘的段落没存活（疑似被图片节点重渲染吞掉），重新钉光标再粘一次'));
+            log('⚠ 刚粘的段落没存活（疑似被图片节点重渲染吞掉），重新钉光标再粘一次');
             okSeg = false;
             if (await pinCaretAfterImage(ed, log)) {
               okSeg = await pasteHtmlInto(ed, part.html, log);
               await wait(900);
               if (okSeg && !(ed.innerText || '').replace(/\s+/g, ' ').includes(probe)) {
-                log(t('✗ 段落重试后仍未存活，已停止注入，避免再次错乱。把这份日志发我。'));
+                log('✗ 段落重试后仍未存活，已停止注入，避免再次错乱。把这份日志发我。');
                 return false;
               }
             }
           }
         }
-        seenImg = false;
-        seenCode = false;
         if (okSeg) bodyOk = true;
-        else log(t('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）'));
+        else log('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）');
       } else if (part.type === 'code') {
         const codeSeg = (codes || [])[part.index];
         if (!codeSeg) continue;
-        if (seenImg) {
+        if (seenImg || seenCode) {
           const pinned = await pinCaretAfterImage(ed, log);
-          if (!pinned) { log(t('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。')); return false; }
-          await ensureParagraphContext(ed, log, t('图片后代码段'));
-          seenImg = false;
-        } else if (seenCode) {
-          await pinCaretAfterBlock(ed, lastCodeBlock(ed), log, t('代码块'));
-          await ensureParagraphContext(ed, log, t('代码块后代码段'));
-          seenCode = false;
+          if (!pinned) { log('✗ 代码块前光标钉不住，已停止注入，避免再次错乱。把这份日志发我。'); return false; }
+          await ensureParagraphContext(ed, log, '代码块前正文段');
         }
         log(t('代码块（') + (codeSeg.lang || t('无语言')) + t('，') + codeSeg.code.split('\n').length + t(' 行）走原生 Insert → Code 插入…'));
         const res = await insertNativeCode(ed, codeSeg, log);
-        if (res.ok) {
-          bodyOk = true;
-          seenCode = true;
-          await wait(500); // 等代码块节点落定，下一段粘贴前再钉光标
-        } else {
-          // 降级：关弹窗后逐行普通段落粘贴，内容绝不丢，继续后面的段落
+        checkStopped(run);
+        if (!res.ok) {
           await closeCodeDialog();
           log(t('⚠ 原生代码块插入失败（阶段：') + res.stage + t('），已降级为普通段落粘贴代码文本'));
-          const fallbackHtml = codeSeg.code.split('\n').map((l) => '<p>' + esc(l || ' ') + '</p>').join('');
-          if (await pasteHtmlInto(ed, fallbackHtml, log)) bodyOk = true;
-          else log(t('✗ 代码块降级粘贴也没成功，这块代码请手动补：') + codeSeg.code.split('\n')[0]);
+          await pasteHtmlInto(ed, '<p>' + esc(codeSeg.code).replace(/\n/g, '<br>') + '</p>', log);
         }
+        seenCode = true;
+        bodyOk = true;
       } else {
         const img = images[part.index];
         if (!img) continue;
-        if (seenCode) {
-          await pinCaretAfterBlock(ed, lastCodeBlock(ed), log, t('代码块'));
-          await ensureParagraphContext(ed, log, t('代码块后图片段'));
-          seenCode = false;
-        }
         if (img.cover) { coverImg = img; continue; }   // 封面不进正文，最后单独写
         if (!cfg.artImages) continue;
         let file;
-        try { file = await fetchAsFile(img.url); } catch (e) {
-          log(t('✗ 图片「') + (img.alt || img.url) + t('」下载失败，已跳过继续后面的内容：') + (e && e.message || e));
-          continue;
+        try { file = await fetchAsFile(img.url); }
+        catch (e) {
+          checkStopped(run);
+          log('✗ 图片「' + (img.alt || img.url) + '」下载失败，已跳过继续后面的内容：' + e.message); continue;
         }
-        log(t('图片「') + (img.alt || img.url) + t('」已下载（') + Math.round(file.size / 1024) + t(' KB），在光标处插入…'));
+        log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），在光标处插入…');
         const beforeCount = countImgs(ed);
         let okImg = await pasteImageAtCaret(ed, file);
         if (!okImg) { await wait(600); okImg = await pasteImageAtCaret(ed, file); }
@@ -1563,41 +1890,36 @@
           // 等图片节点落定 + 上传收尾，再把光标钉到图片后方（v1.9.125）
           await waitImgSettle(ed, beforeCount + 1);
           await waitUploadDone(ed, log);
-          log(t('✓ 图片已插入并落定（光标处 paste）'));
+          log('✓ 图片已插入并落定（光标处 paste）');
           seenImg = true;
-          const caption = captionOf(img);
-          if (caption && !(await fillImageCaption(ed, caption, log))) {
-            if (await pinCaretAfterImage(ed, log)) {
-              await ensureParagraphContext(ed, log, t('图片注释段'));
-              if (await pasteHtmlInto(ed, '<p>' + esc(caption) + '</p>', log)) {
-                log(t('✓ 图片注释已降级段落粘贴：') + caption);
-                seenImg = false;
-              }
-            }
-          }
+          await fillImageCaption(ed, captionOf(img), log);
+          checkStopped(run);
         } else {
-          log(t('✗ 图片「') + (img.alt || img.url) + t('」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间'));
+          log('✗ 图片「' + (img.alt || img.url) + '」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间');
         }
       }
     }
-    log(bodyOk ? t('✓ 正文分段注入完成') : t('✗ 正文一段都没注入成功'));
+    checkStopped(run);
+    log(bodyOk ? '✓ 正文分段注入完成' : '✗ 正文一段都没注入成功');
     // 封面最后写（与 v1.9.111 起的顺序一致，杜绝被正文图顶替）
     if (coverImg && cfg.artImages && cfg.artCover) {
       const inputs = listFileInputs();
-      log(t('页面文件输入框共 ') + inputs.length + t(' 个：') + inputs.map(describeInput).join(' '));
+      log('页面文件输入框共 ' + inputs.length + ' 个：' + inputs.map(describeInput).join(' '));
       try {
         const coverFile = await fetchAsFile(coverImg.url);
         await tryCover(coverFile, log);
-      } catch (e) { log(t('✗ 封面图下载失败，已跳过（正文不受影响）：') + (e && e.message || e)); }
+      } catch (e) { log('⚠ 封面图下载失败，已跳过（正文不受影响）：' + e.message); }
     }
-    log(t('图片阶段结束。'));
+    log('图片阶段结束。');
     return bodyOk;
   }
 
 
   /* ---------------- 图片注入 ---------------- */
+
   async function fetchAsFile(url) {
     const ctl = new AbortController();
+    if (importRun) importRun.controllers.add(ctl); // 停止导入时一并 abort 下载
     const to = setTimeout(() => ctl.abort(), 30000);
     let blob;
     try {
@@ -1606,7 +1928,10 @@
       const len = Number(res.headers && res.headers.get && res.headers.get('content-length')) || 0;
       if (len > 25 * 1024 * 1024) throw new Error(t('图片超过 25MB，已跳过'));
       blob = await res.blob();
-    } finally { clearTimeout(to); }
+    } finally {
+      clearTimeout(to);
+      if (importRun) importRun.controllers.delete(ctl);
+    }
     if (blob.size > 25 * 1024 * 1024) throw new Error(t('图片超过 25MB，已跳过'));
     const name = (url.split('/').pop() || 'image').split('?')[0];
     if (/^image\/(webp|avif)/.test(blob.type)) {
@@ -1623,9 +1948,14 @@
     }
     return new File([blob], name, { type: blob.type || 'image/png' });
   }
-  function countImgs(ed) {
-    return ed.querySelectorAll('img, [data-testid*="media" i], [data-testid*="image" i]').length;
+  // 回退整理漏删定义修复：countImgs 依赖 mediaNodes（回退时随叠加层误删，
+  // Stone 实机导入首图即报 mediaNodes is not defined）。只数真实 img/video，
+  // 排除自家面板内的图，避免计数虚高、落定误判。
+  function mediaNodes(ed) {
+    return Array.prototype.slice.call(ed.querySelectorAll('img,video'))
+      .filter((el) => !(el.closest && el.closest('#xam-art-panel')));
   }
+  function countImgs(ed) { return mediaNodes(ed).length; }
   let coverInputEl = null;   // tryCover 命中的封面输入框（仅用于诊断清单标注；v1.9.111 起正文图不再碰任何文件输入框）
 
   /* ---------------- 标题回填 ---------------- */
@@ -1775,16 +2105,26 @@
     } catch (e) { log(t('封面写入异常：') + e.message + t('（请手动上传封面）')); }
   }
   async function importMarkdown(md, log) {
+    const ownRun = importRun ? null : beginImport(log);
+    if (!importRun) return false; // 已有导入进行中
+    try {
+      return await importMarkdownInner(md, log);
+    } finally {
+      if (ownRun) endImport(ownRun);
+    }
+  }
+  async function importMarkdownInner(md, log) {
     // 版本戳：扩展更新后未刷新文章页时，页面里跑的仍是旧 content script，
     // 日志无新诊断行无法区分新旧——每轮导入先打版本号+代码块驱动修订号，
     // 下次真机日志一眼可判装的/跑的是哪一版。
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
-    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+图片注释定位 rev4）'));
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+回退125基线+原生代码块+内联注释+对话框优先+注释日志去重）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);
     if (tt.title) await fillTitle(tt.title, log);
+    checkStopped(importRun);
     const ex = extractImages(tt.md);
     const html = mdToHtml(ex.md);
     const imgs = cfg.artImages ? ex.images : [];
@@ -1803,9 +2143,10 @@
   }
   function buildUi() {
     if (uiOn || !document.body) return;
-    if (document.getElementById('xam-art-btn')) { uiOn = true; return; }
+    if (document.getElementById('xam-art-btn')) { uiOn = true; updateImportButtons(); return; }
     const style = document.createElement('style');
     style.id = 'xam-art-style';
+    style.setAttribute('data-xam-owned', '1');
     style.textContent =
       '#xam-art-btn{position:fixed;right:18px;bottom:96px;z-index:2147483000;background:#0c5b4d;color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px -8px rgba(12,91,77,.6);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}' +
       '#xam-art-panel{position:fixed;right:18px;bottom:150px;z-index:2147483000;width:360px;min-width:300px;min-height:220px;max-width:92vw;resize:both;overflow:hidden;background:#fff;color:#1c1b1a;border:1px solid #ddd6cc;border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:14px 16px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.6;display:none}' +
@@ -1813,6 +2154,8 @@
       'html[data-xam-theme="dark"] #xam-art-panel{background:#16181c;color:#e7e9ea;border-color:#2f3336}html[data-xam-theme="dark"] #xam-art-panel input[type=text]{background:#202327;color:#e7e9ea;border-color:#38444d}html[data-xam-theme="dark"] #xam-art-panel .xam-art-log{background:#202327}' +
       '#xam-art-panel input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #c9c4bb;border-radius:8px;font-size:13px;margin:4px 0 8px}' +
       '#xam-art-panel button.act{background:#0c5b4d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0}' +
+      '#xam-art-panel button.act:disabled{opacity:.45;cursor:default}' +
+      '#xam-art-panel #xam-art-stop{background:#b3261e}' +
       '#xam-art-panel .xam-art-log{background:#f6f3ec;border-radius:8px;padding:8px 10px;margin-top:10px;white-space:pre-wrap;word-break:break-all;max-height:320px;overflow:auto;font-size:12.5px}' +
       '#xam-art-panel .xam-art-tip{color:#6f6e69;font-size:12.5px}';
     document.documentElement.appendChild(style);
@@ -1823,11 +2166,14 @@
 
     const btn = document.createElement('button');
     btn.id = 'xam-art-btn';
+    btn.className = 'xam-art-btn';
+    btn.setAttribute('data-xam-owned', '1');   // 自有节点：content 观察器跳过，防 tick 写字触发全量扫描自激
     btn.textContent = licPro() ? t('📥 导入文章') : t('🔒 导入文章 Pro');
     document.body.appendChild(btn);
 
     const panel = document.createElement('div');
     panel.id = 'xam-art-panel';
+    panel.setAttribute('data-xam-owned', '1');
     panel.innerHTML =
       '<h3>' + t('X 文章导入（X助手）') + '</h3>' +
       t('<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>') +
@@ -1835,6 +2181,7 @@
       '<button class="act" id="xam-art-go-url">' + t('从链接导入') + '</button>' +
       '<button class="act" id="xam-art-go-file">' + t('选 .md 文件导入') + '</button>' +
       '<button class="act" id="xam-art-copy-log">' + t('复制日志') + '</button>' +
+      '<button class="act" id="xam-art-stop" disabled>' + t('停止导入') + '</button>' +
       '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
       '<div class="xam-art-log" id="xam-art-log">' + t('等待导入…') + '</div>';
     document.body.appendChild(panel);
@@ -1859,23 +2206,30 @@
       log(L ? L.lockText(t('文章导入')) : t('🔒 文章导入为 Pro 功能，请在设置页「注册许可」里激活'));
       return false;
     };
+    panel.querySelector('#xam-art-stop').addEventListener('click', () => { stopImport(); });
     panel.querySelector('#xam-art-go-url').addEventListener('click', async () => {
       if (!proGuard()) return;
+      const run = beginImport(log);
+      if (!run) return;
       const url = panel.querySelector('#xam-art-url').value.trim();
       log(t('抓取 ') + url + ' …');
       try {
         const ctl = new AbortController();
+        run.controllers.add(ctl);
         const to = setTimeout(() => ctl.abort(), 30000);
         let md;
         try {
           const res = await fetch(url, { signal: ctl.signal });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           md = (await res.text()).slice(0, 2000000);
-        } finally { clearTimeout(to); }
+        } finally { clearTimeout(to); run.controllers.delete(ctl); }
+        checkStopped(run);
         await importMarkdown(md, log);
       } catch (e) {
-        log(t('✗ 抓取失败：') + e.message + t('。若是新站点，去扩展设置页保存一次该地址即可申请权限。'));
-      }
+        if (!isStoppedErr(e) && !run.stopped) {
+          log(t('✗ 抓取失败：') + e.message + t('。若是新站点，去扩展设置页保存一次该地址即可申请权限。'));
+        }
+      } finally { endImport(run); }
     });
     // v1.9.111：面板可拖动（拖标题栏）——日志长时能把面板拉到顺手的位置看全
     const head = panel.querySelector('h3');
@@ -1920,17 +2274,21 @@
     fileInput.addEventListener('change', async () => {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
+      const run = beginImport(log);
+      if (!run) { fileInput.value = ''; return; }
       try {
         if (f.size > 5 * 1024 * 1024) { log(t('文件过大')); return; }
         log(t('读取文件 ') + f.name + ' …');
         const md = await f.text();
+        checkStopped(run);
         await importMarkdown(md, log);
-      } catch (e) { log(t('文件过大')); }
-      finally { fileInput.value = ''; }
+      } catch (e) { if (!isStoppedErr(e) && !run.stopped) log(t('文件过大')); }
+      finally { fileInput.value = ''; endImport(run); }
     });
     uiOn = true;
   }
   function teardownUi() {
+    stopImport(); // 关掉撰写离开文章页：清掉待续任务，重开不续旧导入
     ['xam-art-btn', 'xam-art-panel', 'xam-art-style'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.remove();
@@ -1939,7 +2297,7 @@
   }
   function tick() {
     const b = document.getElementById('xam-art-btn');
-    if (b) b.textContent = licPro() ? t('📥 导入文章') : t('🔒 导入文章 Pro');
+    if (b) { const label = licPro() ? t('📥 导入文章') : t('🔒 导入文章 Pro'); if (b.textContent !== label) b.textContent = label; }
     if (!cfg.artEnabled || !isArticlePage()) {
       if (uiOn) teardownUi();
       return;
@@ -1950,3 +2308,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);
   else tick();
 })();
+

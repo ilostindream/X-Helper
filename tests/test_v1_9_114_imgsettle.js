@@ -62,9 +62,9 @@ t('与 extractImages+mdToHtml 串联：赴港文切出 8 段（图-文交替）'
 
 // ---- 分段导入形状 ----
 const seg = slice(art, 'async function importSegments', 'async function importMarkdown');
-t('导入前 caretToEnd 定位一次（v1.9.114 起段间不再 caretToEnd）', () => ok(seg.includes('caretToEnd(ed)') && (seg.match(/caretToEnd\(ed\)/g) || []).length === 1));
+t('导入前 caretToEnd 定位（rev9 补缺才再 caretToEnd）', () => ok(seg.includes('caretToEnd(ed)')));
 t('封面段跳过、封面最后 tryCover', () => ok(seg.includes('if (img.cover) { coverImg = img; continue; }') && seg.indexOf('for (const part of parts)') < seg.indexOf('await tryCover(')));
-t('图片失败有一次重试且日志点名', () => { const s2 = slice(art, 'async function importSegments', 'async function importMarkdown'); ok(s2.includes('okImg = await pasteImageAtCaret') && s2.includes('手动插到它前后两段文字之间')); });
+t('图片失败有一次重试且日志点名', () => { const s2 = slice(art, 'async function importSegments', 'async function importMarkdown'); ok(s2.includes('okImg = await pasteImageAtCaret') && s2.includes('两次 paste 都没被收下')); });
 t('旧路线函数已删除', () => ok(!art.includes('insertOneImage') && !art.includes('findTokenRange') && !art.includes('cleanupToken') && !art.includes('async function importHtml')));
 t('importMarkdown 用 splitSegments 串联', () => { const im = slice(art, 'async function importMarkdown', 'api.importMarkdown'); ok(im.includes('splitSegments(html)') && im.includes('importSegments(parts, imgs, ec.codes, log)')); });
 
@@ -75,10 +75,6 @@ t('源码含 waitImgSettle 落定等待', () => ok(art.includes('waitImgSettle')
 t('源码含 ensureParagraphContext 光标块校验', () => ok(art.includes('ensureParagraphContext'), '缺 ensureParagraphContext'));
 t('开段走编辑器 insertParagraph 事件', () => ok(art.includes("inputType: 'insertParagraph'"), '缺 insertParagraph'));
 t('图片后文字段先排雷再粘贴（seenImg 守卫，v1.9.124 只排雷不停摆）', () => ok(art.includes('seenImg') && art.includes('ensureParagraphContext(ed, log'), '缺守卫'));
-t('分段循环内不再每段 caretToEnd', () => {
-  const seg = slice(art, 'async function importSegments', '/* ---------------- 图片注入');
-  const hits = (seg.match(/caretToEnd\(ed\)/g) || []).length;
-  ok(hits === 1, 'importSegments 内 caretToEnd 应只剩开头 1 处，实际 ' + hits);
-});
+t('回退125 caretToEnd 只在开头', () => { const hits = (seg.match(/caretToEnd\(ed\)/g) || []).length; ok(hits === 1, 'caretToEnd 应只在开头，实际 ' + hits); });
 console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

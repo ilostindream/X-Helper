@@ -29,13 +29,13 @@ t('clickInto 派发完整鼠标序列', () => {
 });
 t('waitUploadDone 看 blob 与进度条', () => ok(art.includes("startsWith('blob:')") && art.includes('progressbar')));
 t('图片落定后等上传收尾', () => ok(art.includes('await waitUploadDone(ed, log)')));
-t('文字段粘前先钉光标、钉不住就停', () => {
+t('文字段粘前先钉光标、钉不住停注入防错乱（125基线）', () => {
   ok(art.includes('const pinned = await pinCaretAfterImage(ed, log)'), '缺钉光标调用');
-  ok(art.includes('图片后光标钉不住，已停止注入'), '缺停止分支');
+  ok(art.includes('图片后光标钉不住，已停止注入，避免再次错乱'), '缺停注入分支');
 });
 t('段落存活校验（特征文本 + 900ms 后复查）', () => {
-  ok(art.includes('没存活（疑似被图片节点重渲染吞掉）'), '缺存活日志');
-  ok(art.includes('段落重试后仍未存活，已停止注入'), '缺存活停止分支');
+  ok(art.includes('刚粘的段落没存活'), '缺存活校验日志');
+  ok(art.includes('段落重试后仍未存活，已停止注入'), '缺重试停注入分支');
 });
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');

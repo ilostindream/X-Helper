@@ -22,7 +22,7 @@ t('卡片错峰入场', css.includes('rg-appear') && css.includes('is-revealing'
 t('文章短段探针判定无固定+30', !ai.includes('before + 30') && ai.includes('countProbe'));
 t('文章逐图失败继续', ai.includes('下载失败，已跳过继续后面的内容'));
 t('封面失败不影响正文', ai.includes('封面图下载失败，已跳过（正文不受影响）'));
-t('图片后钉光标只一次', ai.includes('seenImg = false;\n        seenCode = false;\n        if (okSeg) bodyOk = true;'));
+t('图片后钉光标125基线', ai.includes('const pinned = await pinCaretAfterImage(ed, log)'));
 t('后台开标签查lastError', bg.includes("'tab-create-failed'"));
 t('后台mutual读失败回失败', bg.includes("if (err) sendResponse({ ok: false, error: String(err.message || err) });\n        else sendResponse({ ok: true, data:"));
 t('claim释放回真实结果', bg.includes("'xam_claim_release').then((r) => sendResponse(r.ok"));

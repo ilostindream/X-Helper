@@ -1256,8 +1256,17 @@
 
   /* ---------- 扫描 & 装饰 ---------- */
 
+  // 文章列表/编辑页（/compose/articles、/articles）：真实页面不是浮层路由。
+  // 此页无推文时间线，扫描装饰/浮动面板一律停：此前 rankPageType 把
+  // /compose/* 全当发帖浮层沿用上一页类型，本页热点+今日活跃浮在文章页，
+  // 且 mutation→全量扫描→写 DOM 在此页自激放大，主线程被占满点不动页面。
+  function isArticlesRoute() {
+    return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname || '');
+  }
+
   function scan(dirty) {
     syncXamTheme();          // v1.9.68 修订：主题 token 随扫描同步，X 切主题不必刷新页面
+    if (isArticlesRoute()) return;   // 文章页不扫推文/不装饰/不挂菜单项，导入按钮由 article-import 管
     if (!dirty) { visibleHandles.clear(); pageTweets = new Map(); }
     const arts = dirty ? Array.from(dirty).filter((a) => a && a.isConnected) : tweetArticles();
     // 启动耗时汇总（只打一次）：把「功能迟迟出现」拆成三段定位——
@@ -4081,7 +4090,7 @@ button.act[hidden] { display: none; }
   }
 
   function scheduleRank() {
-    if (!S.showRank || rankClosed || rankTimer) return;
+    if (!S.showRank || rankClosed || rankTimer || isArticlesRoute()) return;
     rankTimer = setTimeout(() => { rankTimer = null; renderRank(); }, 250);
   }
 
@@ -4111,6 +4120,7 @@ button.act[hidden] { display: none; }
     // X 的浮层路由：回复/发帖弹窗会把地址临时改成 /compose/post?in_reply_to=…，
     // 点时间线推文弹详情会变成 /i/web/status/<id>——底层页面其实没换。
     // 沿用最近一次真实页面类型，否则弹窗一开热榜就整块消失、回复完才回来
+    if (isArticlesRoute()) return null;   // 文章页是真实页面，热榜退场（不沿用浮层口径）
     if (seg0 === 'compose' || /^\/i\/web\/status(\/|$)/.test(location.pathname)) return rankLastRealType;
     if (['settings', 'messages', 'notifications', 'intent'].indexOf(seg0) !== -1) return null;
     if (seg0 === 'i') { rankLastRealType = 'list'; return 'list'; }   // 其余 /i/*（列表、设置等）按列表页
@@ -4632,6 +4642,7 @@ button.act[hidden] { display: none; }
     const p = (location.pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
     // X 回复/发帖弹窗会把地址临时改成 /compose/post、点详情变 /i/web/status/…，
     // 底层时间线并没有换页：沿用上一次判定，避免弹窗一开就把隐藏推文全部还原（闪烁）
+    if (/^\/(compose\/articles|articles)(\/|$)/.test(p)) { ufLastHome = false; return false; }
     if (/^\/compose(\/|$)/.test(p) || /^\/i\/web\/status(\/|$)/.test(p)) return ufLastHome;
     ufLastHome = (p === '/' || p === '/home');
     return ufLastHome;
@@ -7818,7 +7829,27 @@ button.act svg { display: block; width: 16px; height: 16px; }
     if (!host || !wrap || panelClosed) return;
     if (panelChrome) panelChrome.applyLayout();
     else host.style.cssText = panelCornerCss();
+    if (isArticlesRoute()) host.style.display = 'none';   // 布局重放 cssText 后仍保持文章页隐藏
     updatePanelEdgeBtn();
+  }
+
+  // 文章页浮动面板显隐巡检（2.5s 定时器 + 启动各跑一次）：
+  // 进文章页藏本页热点+今日活跃，离开恢复（用户手动关过的面板不复活）。
+  let articlesRouteOn = false;
+  function applyArticlesRoutePanels() {
+    const on = isArticlesRoute();
+    if (on === articlesRouteOn && !on) return;
+    articlesRouteOn = on;
+    if (on) {
+      if (host) host.style.display = 'none';
+      if (rankHost) rankHost.style.display = 'none';
+      hideRankSettings();
+      clearRankLink();
+    } else {
+      if (host && !panelClosed) { host.style.display = ''; applyPanelLayout(); }
+      scheduleRank();
+      scheduleRender();
+    }
   }
 
   // › 贴边开关按钮（照本页热点）：贴边功能关着时隐藏；已贴边 ‹（展开），未贴边 ›（收到右缘）
@@ -8002,7 +8033,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   }
 
   function render() {
-    if (!wrap) return;
+    if (!wrap || isArticlesRoute()) return;   // 文章页今日活跃不渲染（面板已隐藏）
     const selfKey = state.self ? state.self.toLowerCase() : '';
 
     const rows = [];
@@ -8628,6 +8659,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     }
     ensurePanel();
     applyPanelLayout();
+    applyArticlesRoutePanels();
     detectSelf();
     bindExtraFeatures();
     try { decorateToolbars(); } catch (e) {}
@@ -8649,6 +8681,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       return false;
     }
     const obsCb = (muts) => {
+      if (isArticlesRoute()) return;   // 文章页 DOM 变更不触发扫描/装饰，防自激占满主线程
       for (let i = 0; i < muts.length; i++) {
         const m = muts[i];
         if (isXamOwned(m.target)) continue;
@@ -8705,6 +8738,8 @@ button.act svg { display: block; width: 16px; height: 16px; }
     }, true);
     setInterval(() => {
       if (document.hidden) return;   // v1.9.110：后台标签页不空转全量扫描
+      applyArticlesRoutePanels();
+      if (isArticlesRoute()) return;
       detectSelf();
       scheduleScan(0);
     }, 2500);

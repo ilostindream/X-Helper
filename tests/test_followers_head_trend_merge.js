@@ -56,15 +56,12 @@ ok('mergeFollowOverview 历史+新窗口合并后 30 天全覆盖', () => {
 });
 
 
-ok('注释保存按钮全文档找+黑底兜底+已填入不降级重复', () => {
+ok('回退整理注释内联填入不降级段落', () => {
   const src = read('src/article-import.js');
-  assert.ok(src.includes('function captionAllButtons()'));
-  assert.ok(src.includes('function captionButtonDiag()'));
-  assert.ok(src.includes('waitCaptionSaveBtn(dialog, timeoutMs)'));
-  assert.ok(src.includes('waitCaptionSaveBtn(dlg.dialog, 3000)'));
-  assert.ok(src.includes('不降级重复粘贴'));
-  assert.ok(!src.includes('编辑字幕对话框内没找到「保存」按钮，注释将降级为段落'));
-  assert.ok(src.includes('图片注释定位 rev4'));
+  assert.ok(src.includes('function fillInlineCaption'));
+  assert.ok(src.includes('await fillImageCaption(ed, captionOf(img), log)'));
+  assert.ok(!src.includes('waitCaptionSaveBtn'));
+  assert.ok(src.includes('回退125基线+原生代码块+内联注释'));
 });
 
 console.log('followers-head-trend: ' + pass + ' pass, ' + fail + ' fail');

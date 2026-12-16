@@ -551,7 +551,7 @@
     // 数据分析/帖子详情/本人主页才显示，其余完全隐藏。
     root.hidden = !C.panelRouteAllowed(location.pathname, panelHandle());
     checkRewardsPage();
-    if (root.hidden) { try { closeAnalysis(); } catch (e) {} try { closeExposure(); } catch (e) {} try { closeGallery(); } catch (e) {} }
+    if (root.hidden) { try { closeAnalysis(); } catch (e) {} try { closeExposure(); } catch (e) {} try { closeGallery(); } catch (e) {} try { closePatrolSettings(); } catch (e) {} try { closeBreakdown(); } catch (e) {} }   // 残留全屏 portal 一并清，防路由切换后空壳拦截整页点击
     if (expPortal && !expPortal.isConnected) { expPortal = null; unlockScroll('exposure'); }
     if (analysisPortal && !analysisPortal.isConnected) { analysisPortal = null; analysisOpen = false; unlockScroll('analysis'); }
     // 面板从隐藏路由回来时，把排队等待的数据提醒气泡补弹在面板旁

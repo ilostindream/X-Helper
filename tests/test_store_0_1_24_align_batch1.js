@@ -136,11 +136,10 @@ t('9 版本号点击复制底栏+设置页 1600ms', () => {
   assert.ok(wb.includes('}, 1600)'));
   assert.ok(css.includes('.xwb-foot-ver') && css.includes('.xwb-set-ver'));
 });
-t('追加 文章注释定位 rev4：编辑字幕对话框/保存/diff/诊断/降级', () => {
+t('回退整理 文章注释内联填入（删对话框叠加层）', () => {
   const art = read('src/article-import.js');
   for (const k of ['hoverImage(img)', 'findAddCaptionEntry', '添加说明', 'captionDiagList',
-    'new Set(captionEditables(ed))', 'before.has(el)', '图片注释定位 rev4', 'findCaptionDialog', 'findCaptionEntryBelow', 'findImageEditBtn', 'findCaptionSaveBtn', '编辑字幕', '字幕|caption',
-    "pasteHtmlInto(ed, '<p>' + esc(caption) + '</p>', log)"]) {
+    'findCaptionEntryBelow', '回退125基线+原生代码块+内联注释', 'fillInlineCaption']) {
     assert.ok(art.includes(k), k);
   }
   const i18n = read('src/i18n-core.js');

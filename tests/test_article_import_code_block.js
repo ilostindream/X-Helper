@@ -104,7 +104,7 @@ t('驱动：失败降级普通段落、已确认不重复粘贴', () => {
   assert.ok(mod.includes('已降级为普通段落粘贴代码文本'), '降级须有日志');
   assert.ok(mod.includes('unverified: true'), '已确认但未观测到代码块节点时不重复粘贴');
   assert.ok(mod.includes('seenCode'), '代码块后下一段须钉光标');
-  assert.ok(mod.includes('pinCaretAfterBlock'), '钉光标应泛化共用');
+  assert.ok(mod.includes('pinCaretAfterImage'), '钉光标用125基线共用');
 });
 
 t('接线：importMarkdown 先抽代码再抽图，codes 传进分段导入', () => {
@@ -136,7 +136,7 @@ t('驱动 rev2：+钮/gutter/工具栏图标候选、hover 唤出、全按钮诊
   assert.ok(mod.includes('inToolbarBand'), '须有工具栏带无标签图标钮策略');
   assert.ok(mod.includes('revealInsertTrigger'), '找钮前须 hover 唤出 + 钮');
   assert.ok(mod.includes('页面全部按钮'), '诊断须打全部按钮而非只可见/附近');
-  assert.ok(mod.includes('代码块驱动 rev3'), '导入日志须打版本戳区分新旧脚本');
+  assert.ok(mod.includes('回退125基线+原生代码块+内联注释'), '导入日志须打版本戳区分新旧脚本');
   assert.ok(mod.includes('getManifest().version'), '版本戳须取 manifest 版本');
 });
 

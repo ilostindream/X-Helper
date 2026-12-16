@@ -636,8 +636,14 @@
    * Mutation 只传脏 article 集（null=全量）。同任务多次调度合并脏集、只跑一次，
    * 避免同一批推文被四路各自全量 querySelectorAll+装饰。 */
   const scanTasks = new Map();
+  // 文章列表/编辑页无推文时间线：四路扫描在此页全部停（防 mutation→扫描→写 DOM
+  // 自激占满主线程，文章页点不动）。离开文章页后 DOM 变更会重新调度。
+  const onArticlesRoute = function () {
+    try { return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname || ''); } catch (e) { return false; }
+  };
   window.XAM.dirtyArticles = function (muts) {
     const out = new Set();
+    if (onArticlesRoute()) return out;
     try {
       for (const m of muts || []) {
         const nodes = [];
@@ -662,6 +668,7 @@
     if (t.timer) return;
     t.timer = setTimeout(function run() {
       t.timer = null;
+      if (onArticlesRoute()) { t.dirty.clear(); t.full = false; return; }
       const wait = t.guard ? t.guard() : 0;
       if (wait > 0) { t.timer = setTimeout(run, wait); return; }
       const arts = t.full ? null : new Set(t.dirty);
