@@ -64,7 +64,7 @@ t('prev_* / backfill_* 与 current 同步推进（照参考，缺一不可）', 
 t('replayOne 两类模板都过 refreshEarnTpl（content 也推进时间窗）', () => {
   assert.ok(tap.includes("const REPLAY_OP = { overview: 'accountOverviewDailyQuery', content: 'contentPageQuery' }"), 'op 映射');
   assert.ok(tap.includes('refreshEarnTpl(tpl, op, Date.now(), opts)'), '两类模板统一刷新');
-  assert.ok(tap.includes("const opts = kind === 'overview' && expand90 ? { minSpanDays: 90 } : undefined"), '仅历史不足60天扩窗，content 不扩窗');
+  assert.ok(tap.includes("kind === 'overview' && expand90 ? { minSpanDays: 90 } : undefined"), '仅历史不足60天扩窗，content 不扩窗');
   assert.ok(tap.includes('const url = next.url'), 'url 变量存在（防 ReferenceError）');
 });
 

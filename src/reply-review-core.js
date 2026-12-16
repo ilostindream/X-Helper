@@ -191,6 +191,14 @@
       replyToHandles: normHandleList(raw.replyToHandles || raw.reply_to_handles || raw.inReplyToHandles),
       quoted: normQuoted(raw.quoted || raw.quotedPost || raw.quoted_status),
       isAi: isAiAccount(author),
+      // 单帖巡检字段（对齐 XGuru 0.1.24 reply-guard buildCandidateRecord）
+      authorAvatar: (typeof raw.authorAvatar === 'string' ? raw.authorAvatar : '').slice(0, 300),
+      lang: (typeof raw.lang === 'string' ? raw.lang : '').slice(0, 16),
+      conversationId: (typeof raw.conversationId === 'string' || typeof raw.conversationId === 'number' ? String(raw.conversationId) : '').slice(0, 32),
+      inReplyToStatusId: (typeof raw.inReplyToStatusId === 'string' || typeof raw.inReplyToStatusId === 'number' ? String(raw.inReplyToStatusId)
+        : (typeof raw.parentId === 'string' || typeof raw.parentId === 'number' ? String(raw.parentId) : '')).slice(0, 32),
+      inReplyToScreenName: normHandle(raw.inReplyToScreenName || raw.parentHandle || raw.inReplyToHandle || ''),
+      isRetweet: raw.isRetweet === true || raw.retweeted === true,
     };
   }
 
@@ -259,6 +267,111 @@
       totalUnreplied: eligible.length,
       filteredBlacklist, filteredHandled, filteredWindow,
     };
+  }
+
+
+  /* 单帖巡检候选（照搬 XGuru 0.1.24 src/core/reply-guard.js
+   * collectPostUnrepliedCandidates）：belongsToPost 父链≤6 跳/conversationId，
+   * targetsOwner 过滤，黑名单计数，已回复进 answered，skipped 跳过，
+   * eligible 按 createdAt desc 截 maxBatch；单帖版不做时间窗过滤。 */
+  function collectPostUnrepliedCandidates(o) {
+    const opt = o || {};
+    const postId = String(opt.postId || '');
+    const empty = { candidates: [], totalUnreplied: 0, answered: [], filteredBlacklistCount: 0 };
+    if (!postId) return empty;
+    const myLow = low(opt.myHandle);
+    const maxBatch = normBatch(opt.maxBatch);
+    const black = new Set(blacklistHandles(opt.blacklist));
+    const replied = new Set((Array.isArray(opt.repliedIds) ? opt.repliedIds : []).map(String));
+    const skipped = new Set([].concat(
+      Array.isArray(opt.skippedIds) ? opt.skippedIds : [],
+      Array.isArray(opt.handledIds) ? opt.handledIds : []).map(String));
+    const mentionRe = myLow ? new RegExp('(?:^|[^A-Za-z0-9_])@' + myLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^A-Za-z0-9_])', 'i') : null;
+    const byId = new Map();
+    for (const raw of (Array.isArray(opt.comments) ? opt.comments : [])) {
+      const c = normalizeComment(raw);
+      if (!c) continue;
+      const prev = byId.get(c.id);
+      if (!prev || c.text.length > prev.text.length) byId.set(c.id, c);
+    }
+    const belongsToPost = (c) => {
+      if (c.id === postId) return false;
+      const parentId = c.inReplyToStatusId || c.parentId;
+      if (parentId === postId) return true;
+      if (c.conversationId) return c.conversationId === postId;
+      let cur = parentId;
+      const seen = new Set();
+      for (let hop = 0; hop < 6 && cur; hop++) {
+        if (cur === postId) return true;
+        if (seen.has(cur)) break;
+        seen.add(cur);
+        const p = byId.get(cur);
+        if (!p) break;
+        cur = p.inReplyToStatusId || p.parentId;
+      }
+      return false;
+    };
+    const eligible = [];
+    const answered = [];
+    let filteredBlacklistCount = 0;
+    for (const c of byId.values()) {
+      if (!belongsToPost(c)) continue;
+      const authorLow = low(c.author);
+      if (!authorLow || (myLow && authorLow === myLow)) continue;
+      if (c.isRetweet || !c.text) continue;
+      const parentId = c.inReplyToStatusId || c.parentId;
+      const parent = parentId ? byId.get(parentId) : null;
+      const targetsOwner = parentId === postId
+        || (myLow && c.inReplyToScreenName === myLow)
+        || (myLow && c.parentHandle === myLow)
+        || (myLow && c.replyToHandles.indexOf(myLow) >= 0)
+        || (parent && myLow && low(parent.author) === myLow)
+        || (mentionRe && mentionRe.test(c.text));
+      if (!targetsOwner) continue;
+      if (black.has(authorLow)) { filteredBlacklistCount++; continue; }
+      if (replied.has(c.id)) { answered.push(c); continue; }
+      if (skipped.has(c.id)) continue;
+      if (!c.parentText) {
+        c.parentText = parent ? parent.text.slice(0, 200)
+          : parentId === postId ? String(opt.rootText || '').slice(0, 200) : '';
+      }
+      eligible.push(c);
+    }
+    eligible.sort((a, b) => b.createdAt - a.createdAt);
+    answered.sort((a, b) => b.createdAt - a.createdAt);
+    return {
+      candidates: eligible.slice(0, maxBatch),
+      totalUnreplied: eligible.length,
+      answered,
+      filteredBlacklistCount,
+    };
+  }
+
+  /* 审查排序（照搬原版 sortReviewItems）：decision/suggested=reply 档0、
+   * risk=review 档1、其余档2；同档 createdAt desc。返回新数组。 */
+  function sortReviewItems(items) {
+    const tier = (it) => {
+      const d = it && (it.decision || it.suggested);
+      if (d === 'reply') return 0;
+      if (it && it.risk === 'review') return 1;
+      return 2;
+    };
+    return (Array.isArray(items) ? items : []).slice().sort((a, b) =>
+      (tier(a) - tier(b)) || ((Number(b && b.createdAt) || 0) - (Number(a && a.createdAt) || 0)));
+  }
+
+  /* 单评论核实（照搬原版 inspectThread 口径）：已有我的回复→answered；
+   * focal replyCount 为整数且等于子回复数、子回复作者都可识别→open；否则 unknown。 */
+  function inspectThread(o) {
+    const opt = o || {};
+    const myLow = low(opt.myHandle);
+    const children = (Array.isArray(opt.children) ? opt.children : [])
+      .map((raw) => normalizeComment(raw)).filter(Boolean);
+    if (myLow && children.some((c) => low(c.author) === myLow)) return 'answered';
+    const rc = opt.replyCount;
+    if (Number.isInteger(rc) && rc === children.length
+      && children.every((c) => c.author)) return 'open';
+    return 'unknown';
   }
 
   const DEFAULT_REPLY_STYLE = "你是 X 创作者的回复草稿助手。只输出 JSON 数组，不写解释、不加代码块以外文字。判断风险时宁可谨慎：拿不准标 review。\n你正在帮 X 创作者 @创作者handle 巡检尚未回复的评论，请为每条评论批量起草克制、自然的回复草稿，并标注潜在风险。\n\n最高优先级 · 创作者自定义口吻：\n{这里填你的说话风格备注，没有就删掉这段}\n\n请对每条评论完成两件事：\n1. 结合原帖语境与对方评论，用与评论相同的语言起草 1–2 句自然、像真人聊天的回复；不空洞客套、不说教。\n2. 给出 risk 字段：none（正常真人互动）/ bot（疑似 AI 刷评、套话泛赞）/ spam（广告引流、拉群推广）/ review（授权、收益、争议或事实未核实，需本人先看）。风险未知时一律标 review，不要猜 none。\n\n严格只输出一个 ```json ... ``` 代码块内的 JSON 数组，每项格式：\n[{\"id\":\"原样保留id\",\"reply\":\"回复草稿\",\"risk\":\"none|bot|spam|review\",\"riskNote\":\"非 none 时一句简短原因，none 时留空\"}]\n\n待处理评论：\n[1] id=\"xxx\" 作者=@某人\n  原帖：……\n  评论：……";
@@ -479,7 +592,7 @@
 
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, collectCandidates, peekPlacement, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
+    normalizeComment, collectCandidates, collectPostUnrepliedCandidates, sortReviewItems, inspectThread, peekPlacement, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     AI_HANDLES, isAiAccount, applyAiRisk, draftableCandidates, allAiCandidates,
     compressText, langOfText, quotedContextBlock, replyPerspectiveRules, normHandleList, normQuoted,

@@ -237,6 +237,13 @@
   function classifyGrokError(input) {
     const o = input || {};
     const msg = String(o.error || o.message || '');
+    // 对齐 XGuru 0.1.24 ai-brain：kind timeout 专属文案，outcome 保留 timedOut
+    if (o.kind === 'timeout' || o.code === 'timeout' || o.code === 'grok_timeout' || o.timedOut) {
+      return { code: 'timeout', kind: 'timeout', timedOut: true, needWarmup: false, degradeTo: 'custom',
+        zh: '连接 Grok 超时，请重试',
+        en: 'Connecting to Grok timed out. Please retry.',
+        ja: 'Grok への接続がタイムアウトしました。再試行してください' };
+    }
     if (o.needWarmup || o.code === 'need_warmup' || /签名|warmup|404/i.test(msg)) {
       return { code: 'need_warmup', needWarmup: true, degradeTo: 'custom',
         zh: 'Grok 签名暂未通过，可打开一次 x.com/i/grok 发一句话，或切到自定义 API',
@@ -245,9 +252,10 @@
     }
     if (o.code === 'grok_rate_limited' || /429|限流|额度/.test(msg)) {
       return { code: 'grok_rate_limited', needWarmup: false, degradeTo: 'pro',
-        zh: '当前账号 Grok 额度已触发限流，请稍后再试或切换 Pro 云端 / 自定义 API',
-        en: 'Grok quota rate-limited — retry later or switch to Pro Cloud / Custom API',
-        ja: 'Grok 枠が制限中です。後で再試行するか Pro / カスタム API へ' };
+        // 免费降级文案（XGuru 0.1.24）：等待额度重置，不再催切 Pro
+        zh: 'Grok 额度不足，可等待额度重置。',
+        en: 'Grok limit reached. Wait for quota reset.',
+        ja: 'Grok の枠が不足しています。枠のリセットをお待ちください。' };
     }
     return { code: 'grok_failed', needWarmup: false, degradeTo: 'custom',
       zh: msg || 'Grok 调用失败，请稍后重试或切换自定义 API',
@@ -446,7 +454,7 @@
           if (d.ok) p.resolve({ ok: true, engine: 'grok', text: String(d.text || '') });
           else {
             const cls = classifyGrokError(d);
-            p.resolve({ ok: false, engine: 'grok', code: cls.code, needWarmup: cls.needWarmup, degradeTo: cls.degradeTo, error: d.error || cls.zh });
+            p.resolve({ ok: false, engine: 'grok', code: cls.code, kind: cls.kind || d.kind || '', timedOut: !!cls.timedOut, needWarmup: cls.needWarmup, degradeTo: cls.degradeTo, error: cls.code === 'grok_failed' ? (d.error || cls.zh) : cls.zh });
           }
         } else if (d.source === QUOTA_DONE) {
           const p = pendingQuota.get(d.id);

@@ -51,16 +51,18 @@
     return l.startsWith('en') ? t.en : (l.startsWith('ja') ? (t.ja || t.zh) : t.zh);
   }
 
-  /** 流速展示：341/h、1.8k/h、128k/h、1.2M/h */
+  /** 流速展示（对齐 XGuru 0.1.24 radar.formatVelocity 向下截断）：341/h、1.8k/h、128k/h、1.2M/h */
   function formatVelocity(v) {
     const n = Math.max(0, finite(v) ? v : 0);
-    if (n < 1000) return Math.round(n) + '/h';
-    if (n < 999500) {
+    if (n < 1000) return Math.floor(n) + '/h';
+    if (n < 1000000) {
       const k = n / 1000;
-      return (k >= 100 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '')) + 'k/h';
+      const s = k >= 100 ? String(Math.floor(k + 1e-9)) : (Math.floor((n + 1e-9) / 100) / 10).toFixed(1).replace(/\.0$/, '');
+      return s + 'k/h';
     }
     const m = n / 1000000;
-    return (m >= 100 ? String(Math.round(m)) : m.toFixed(1).replace(/\.0$/, '')) + 'M/h';
+    const s = m >= 100 ? String(Math.floor(m + 1e-9)) : (Math.floor((n + 1e-9) / 1e5) / 10).toFixed(1).replace(/\.0$/, '');
+    return s + 'M/h';
   }
 
   /** 单帖流速徽章（纯展示），无有效浏览/时间返回 null，不显示假等级 */

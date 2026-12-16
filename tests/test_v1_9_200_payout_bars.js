@@ -68,13 +68,15 @@ ok('图例已赚对齐原版', () => {
   assert.ok(css.includes('.xwb-barlegend i.paid{background:#3d5a73}'), '深色图例钢蓝同步');
 });
 
-ok('图例顺序：已发放→已赚→整期预估→累计中', () => {
-  const at = js.indexOf('<div class="xwb-barlegend">');
-  const seg = js.slice(at, at + 1400);
-  const iEst = seg.indexOf("t('整期预估')");
-  const iCur = seg.indexOf("t('已赚')");
-  const iPaid = seg.indexOf("t('已发放')");
-  assert.ok(iPaid >= 0 && iCur > iPaid && iEst > iCur, '顺序应为已发放<已赚<整期预估');
+ok('图例四态（0.1.24）：累计+封账/仅封账/已赚/下次预估', () => {
+  const at = js.indexOf('let legendItems;');
+  const seg = js.slice(at, at + 2200);
+  // 已赚态：已发放→已赚→整期预估
+  const iPaid = seg.indexOf("t('已发放')", seg.indexOf('} else if (showEarned)'));
+  const iCur = seg.indexOf("t('已赚')", seg.indexOf('} else if (showEarned)'));
+  const iEst = seg.indexOf("t('整期预估')", seg.indexOf('} else if (showEarned)'));
+  assert.ok(iPaid >= 0 && iCur > iPaid && iEst > iCur, '已赚态顺序已发放<已赚<整期预估');
+  assert.ok(seg.includes("t('待发')") && seg.includes("t('待发放')") && seg.includes("t('已封账')") && seg.includes("t('下次预估')"), '四态文案齐全');
 });
 
 console.log(`  ${pass}/${pass} 通过`);

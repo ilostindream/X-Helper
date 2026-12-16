@@ -15,7 +15,7 @@
   const SRC = '__XAM_TWEETS__';
   const DIAG = '__XAM_DIAG__';
   // graphql + v1.1 + v2 全覆盖（时间线上实测有效）
-  const API_RE = /\/i\/api\/(graphql|1\.1|2)\//i;
+  const API_RE = /(\/i\/api\/(graphql|1\.1|2)\/|api\.x\.com\/graphql\/)/i; // 含 x-web Relay（对齐 XGuru 0.1.24 net-tap）
   // 前置过滤：遥测/日志/私信计数等端点不含推文数据，直接放过不克隆响应体
   const SKIP_RE = /\/(log|client_event|jot|metrics|analytics_event|live_pipeline|dm_|notifications\/all|badge_count|settings|mute|block|report|feedback)/i;
   const worth = (u) => { const s = String(u || ''); return API_RE.test(s) && !SKIP_RE.test(s); };
@@ -493,8 +493,39 @@
     else if (!flushTimer) flushTimer = setTimeout(flush, 300);
   }
 
+  // CreateTweet/CreateNoteTweet 捕获（对齐 XGuru 0.1.24 net-tap captureCreatedReply）：
+  // 长文 note tweet 响应常缺 legacy.created_at，通用 walk 会丢弃；这里显式抽取
+  // create_tweet / notetweet_create 两路结果，投递给巡检 ingest 记已回复。
+  function captureCreatedTweet(text, url) {
+    const op = opName(url);
+    if (op !== 'CreateTweet' && op !== 'CreateNoteTweet') return;
+    let json; try { json = JSON.parse(text); } catch (e) { return; }
+    if (!json || (json.errors && json.errors.length)) return;
+    const d = json.data || {};
+    const result = (d.create_tweet && d.create_tweet.tweet_results && d.create_tweet.tweet_results.result) ||
+      (d.notetweet_create && d.notetweet_create.tweet_results && d.notetweet_create.tweet_results.result) || null;
+    const tweet = (result && result.tweet) || result;
+    if (!tweet) return;
+    const legacy = tweet.legacy || {};
+    const id = tweet.rest_id || tweet.restId || legacy.id_str;
+    if (!id) return;
+    const author = (tweet.core && tweet.core.user_results && tweet.core.user_results.result) || {};
+    const handle = (author.core && (author.core.screen_name || author.core.screenName)) ||
+      (author.legacy && (author.legacy.screen_name || author.legacy.screenName)) || '';
+    const noteText = tweet.note_tweet && tweet.note_tweet.note_tweet_results &&
+      tweet.note_tweet.note_tweet_results.result && tweet.note_tweet.note_tweet_results.result.text;
+    const parent = legacy.in_reply_to_status_id_str || tweet.inReplyToStatusId || '';
+    push([{
+      id: String(id), handle: String(handle), name: String(handle), avatar: '', uid: String(author.rest_id || author.restId || ''),
+      txt: String(noteText || legacy.full_text || ''), parentId: String(parent || ''),
+      parentUserId: '', parentHandle: String(legacy.in_reply_to_screen_name || ''),
+      ts: Date.parse(legacy.created_at || '') || Date.now(),
+      kind: parent ? 'reply' : 'post',
+    }]);
+  }
   function handleText(text, url) {
     respCount++;
+    try { captureCreatedTweet(text, url); } catch (e) {}
     if (text.length > 12 * 1024 * 1024) return;   // v1.9.111：超大响应不解析（时间线响应远小于此）
     const op = opName(url);
     const hasTweet = text.indexOf('"full_text"') !== -1 || text.indexOf('"note_tweet"') !== -1 ||
@@ -896,10 +927,152 @@
       // v1.9.82：点过主页「回复」标签会产生 UserTweetsAndReplies，单独记模板；
       // 它的编号与 UserTweets 不同，混用必然 400。
       if (/\/graphql\/[^/?]+\/UserByScreenName(?:\?|$)/i.test(u)) mutUserTpl = u;
+      // x-web Relay 模板按 op 留存（对齐 XGuru 0.1.24 net-tap templates）：
+      // 通知双路与变量合并都靠它；只存 URL，headers 走 mutHeaders()
+      const relayOp = (u.match(/\/graphql\/[^/?]+\/(NotificationsTimeline|TweetDetail|TweetResultByRestId|UserOriginalsTimeline)(?:\?|$)/i) || [])[1];
+      if (relayOp) xamRelayTpls[relayOp] = u;
       if (/\/graphql\/[^/?]+\/UserTweetsAndReplies(?:\?|$)/i.test(u)) mutRepTpl = u;
       else if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
     } catch (e) {}
   }
+
+  /* ===== x-web Relay 适配（照搬 XGuru 0.1.24 src/page/net-tap.js）=====
+   * Relay 模板 variables 带 __relay_internal__pv__* 开关，整包替换会 400；
+   * 合并口径：保留模板全部 PV，只覆盖目标字段。非 Relay 模板返回 incoming。 */
+  const xamRelayTpls = {};
+  function mergeTemplateVariables(opName, templateUrl, variables) {
+    const incoming = variables && typeof variables === 'object' ? variables : {};
+    const fallback = JSON.stringify(incoming);
+    let tpl = templateUrl;
+    if (typeof tpl === 'string') { try { tpl = new URL(tpl, location.origin); } catch (e) { return fallback; } }
+    if (!tpl || !tpl.searchParams) return fallback;
+    const rawVars = tpl.searchParams.get('variables');
+    if (!rawVars) return fallback;
+    let existing;
+    try { existing = JSON.parse(rawVars); } catch (e) { return fallback; }
+    if (!existing || typeof existing !== 'object' || Array.isArray(existing)) return fallback;
+    const isRelay = tpl.hostname === 'api.x.com' ||
+      Object.keys(existing).some((k) => k.startsWith('__relay_internal__pv__'));
+    if (!isRelay) return fallback;
+    const merged = Object.assign({}, existing);
+    if (opName === 'TweetDetail') {
+      if (incoming.focalTweetId != null) merged.focalTweetId = String(incoming.focalTweetId);
+      if ('cursor' in merged || incoming.cursor) merged.cursor = incoming.cursor ? String(incoming.cursor) : null;
+    } else if (opName === 'TweetResultByRestId') {
+      const tid = String(incoming.restId || incoming.tweetId || '');
+      if ('restId' in merged) merged.restId = tid;
+      else if (tid) merged.tweetId = tid;
+    } else if (opName === 'NotificationsTimeline') {
+      const ttype = String(incoming.timelineType || incoming.timeline_type || 'Mentions');
+      if ('timelineType' in merged) merged.timelineType = ttype;
+      else merged.timeline_type = ttype;
+      if ('count' in merged || incoming.count != null) merged.count = Number(incoming.count || merged.count || 40);
+      if ('cursor' in merged) merged.cursor = incoming.cursor ? String(incoming.cursor) : null;
+    } else if (opName === 'UserByScreenName') {
+      const sn = String(incoming.screenName || incoming.screen_name || '');
+      if ('screenName' in merged) merged.screenName = sn;
+      else if (sn) merged.screen_name = sn;
+    } else if (opName === 'UserOriginalsTimeline' || opName === 'UserTweets') {
+      const sn = String(incoming.screenName || incoming.screen_name || '');
+      if ('screenName' in merged && sn) merged.screenName = sn;
+      if ('userId' in merged && incoming.userId != null) merged.userId = String(incoming.userId);
+      if ('count' in merged || incoming.count != null) merged.count = Number(incoming.count || merged.count || 30);
+      if ('cursor' in merged) merged.cursor = incoming.cursor ? String(incoming.cursor) : null;
+    } else {
+      Object.assign(merged, incoming);
+    }
+    return JSON.stringify(merged);
+  }
+  window.__xamMergeGqlVars = mergeTemplateVariables;
+  // 模板重放 URL：Relay 走合并；非 Relay 在模板变量上覆盖 incoming（保留
+  // withSafetyModeUserFields 等模板字段，不整包丢弃）
+  function xamReplayUrl(opName, tplUrl, variables) {
+    try {
+      const u = new URL(String(tplUrl), location.origin);
+      const raw = u.searchParams.get('variables');
+      let existing = null;
+      try { existing = raw ? JSON.parse(raw) : null; } catch (e) {}
+      const isRelay = u.hostname === 'api.x.com' ||
+        (existing && Object.keys(existing).some((k) => k.startsWith('__relay_internal__pv__')));
+      if (isRelay) u.searchParams.set('variables', mergeTemplateVariables(opName, u, variables));
+      else if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+        u.searchParams.set('variables', JSON.stringify(Object.assign({}, existing, variables)));
+      } else u.searchParams.set('variables', JSON.stringify(variables || {}));
+      return u.toString();
+    } catch (e) { return String(tplUrl); }
+  }
+  // userResultByScreenName 兼容（照搬 XGuru 0.1.24 net-tap 四路径 + camelCase）
+  function xamUserResult(json) {
+    const d = json && json.data;
+    if (!d) return null;
+    const r = (d.user && d.user.result) ||
+      (d.userResultByScreenName && d.userResultByScreenName.result) ||
+      (d.user_result_by_screen_name && d.user_result_by_screen_name.result) ||
+      (d.userResults && d.userResults.result) || null;
+    if (!r) return null;
+    const rr = r.__typename === 'UserWithVisibilityResults' && r.user ? r.user : r;
+    const legacy = rr.legacy || {};
+    const core = rr.core || {};
+    const rel = rr.relationship_counts || rr.relationshipCounts || {};
+    return {
+      raw: rr,
+      userId: String(rr.rest_id || rr.restId || rr.id || ''),
+      handle: String(legacy.screen_name || legacy.screenName || core.screen_name || core.screenName || ''),
+      name: String(legacy.name || core.name || ''),
+      avatar: String(legacy.profile_image_url_https || legacy.profileImageUrlHttps || legacy.profile_image_url || (rr.avatar && rr.avatar.image_url) || ''),
+      followers: (legacy.followers_count != null ? legacy.followers_count
+        : legacy.followersCount != null ? legacy.followersCount
+        : rel.followers != null ? rel.followers : null),
+    };
+  }
+  window.__xamUserResult = xamUserResult;
+  // 通知硬编码兜底（照搬 XGuru 0.1.24 net-tap XWEB_NOTIF_*，数值原样）
+  const XWEB_NOTIF_FALLBACK_QID = 'Lu7I7W0FSFPr8MqWOh7ywg';
+  const XWEB_NOTIF_RELAY_PV = {
+    __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true,
+    __relay_internal__pv__replydownvoteenabledrelayprovider: false,
+    __relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider: false,
+    __relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider: true,
+    __relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider: true,
+    __relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider: true,
+    __relay_internal__pv__brandpartnerlabelenabledrelayprovider: false,
+    __relay_internal__pv__xclientsfeaturestweetcomponentsmediavideochaptersfetchenabledrelayprovider: false,
+    __relay_internal__pv__composerv2enabledrelayprovider: false,
+    __relay_internal__pv__xclientsfeaturestweetliveeventpostcontextliveeventpostcontextenabledrelayprovider: true,
+    __relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider: true,
+    __relay_internal__pv__timelineuserbioautotranslationrelayprovider: true,
+  };
+  function buildXWebNotifFallbackSpec(reqType, templates) {
+    const tplMap = templates && typeof templates === 'object' ? templates : {};
+    const tplUrlOf = (t) => (typeof t === 'string' ? t : t && t.url) || '';
+    const hasRelayTpl = Object.values(tplMap).some((t) => {
+      const url = tplUrlOf(t); if (!url) return false;
+      try { return new URL(String(url)).hostname === 'api.x.com'; } catch (_) { return false; }
+    });
+    const hasPerfRelay = typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
+      && performance.getEntriesByType('resource').some((e) => typeof (e && e.name) === 'string' && e.name.includes('api.x.com/graphql/'));
+    const isXWeb = Boolean((typeof window !== 'undefined' && window.__INITIAL_DATA__) || hasRelayTpl || hasPerfRelay);
+    if (!isXWeb) return null;
+    const vars = Object.assign({ timelineType: reqType, count: 20, cursor: null }, XWEB_NOTIF_RELAY_PV);
+    for (const t of Object.values(tplMap)) {
+      const url = tplUrlOf(t); if (!url) continue;
+      try {
+        const rawVars = new URL(String(url)).searchParams.get('variables');
+        const parsed = rawVars ? JSON.parse(rawVars) : null;
+        if (parsed && typeof parsed === 'object') {
+          for (const k of Object.keys(parsed)) {
+            if (k.startsWith('__relay_internal__pv__') && typeof parsed[k] === 'boolean') vars[k] = parsed[k];
+          }
+        }
+      } catch (_) {}
+    }
+    return {
+      url: 'https://api.x.com/graphql/' + XWEB_NOTIF_FALLBACK_QID + '/NotificationsTimeline?variables=' + encodeURIComponent(JSON.stringify(vars)),
+      headers: {},
+    };
+  }
+  window.__xamNotifFallbackSpec = buildXWebNotifFallbackSpec;
+
   // 从任意真实请求 URL 里取 features（拿不到返回 null）
   function mutTplFeatures(tpl) {
     if (!tpl) return null;
@@ -1087,8 +1260,8 @@
         const r = await origFetch(url, { credentials: 'include', headers: mutHeaders() });
         if (!r.ok) return '';
         const j = await r.json();
-        const u = j && j.data && j.data.user && j.data.user.result;
-        const id = u && (u.rest_id || (u.core && u.core.rest_id));
+        const u = xamUserResult(j);
+        const id = u && u.userId;
         return id ? String(id) : '';
       } catch (e) { return ''; }
     };
@@ -2206,23 +2379,27 @@
       return;
     }
     if (!rvNonce || d.nonce !== rvNonce) return;
-    if (d.type === 'mentions') rvFetchMentions(d.reqId);
+    if (d.type === 'mentions') rvFetchMentions(d.reqId, d.timelineType);
+    else if (d.type === 'tweetDetail') rvFetchTweetDetail(d.reqId, d.postId, d.cursor, d.timeoutMs);
   });
   const rvPost = (data) => { try { window.postMessage(Object.assign({ source: RV_RES }, data), location.origin); } catch (e) {} };
 
-  async function rvFetchMentions(reqId) {
+  /* 通知双路（对齐 XGuru 0.1.24 net-tap fetchNotifications）：
+   * All 先 GraphQL NotificationsTimeline、失败再 REST all.json；
+   * Mentions 先 REST mentions.json、失败再 GraphQL。无模板时 x-web
+   * 硬编码 queryId 兜底。GraphQL 响应另喂 handleText 抽取推文条目，
+   * REST 原始 JSON 回传隔离世界解析（形状不变）。 */
+  async function rvFetchMentions(reqId, timelineType) {
     const done = (data) => rvPost(Object.assign({ type: 'mentionsResult', reqId }, data));
-    const url = location.origin +
-      '/i/api/2/notifications/mentions.json?include_profile_interstitial_type=1' +
+    const reqType = timelineType === 'All' ? 'All' : 'Mentions';
+    const restUrl = (kind) => location.origin +
+      '/i/api/2/notifications/' + kind + '.json?include_profile_interstitial_type=1' +
       '&include_blocking=1&include_blocked_by=1&include_followed_by=1&include_want_retweets=1' +
       '&include_mute_edge=1&include_can_dm=1&include_can_media_tag=1&include_ext_is_blue_verified=1' +
       '&include_ext_verified_type=1&include_ext_profile_image_shape=1&skip_status=1&cards_platform=Web-12' +
       '&include_cards=1&include_ext_alt_text=true&include_ext_limited_action_results=true' +
       '&include_quote_count=true&include_reply_count=1&tweet_mode=extended&include_ext_views=true&count=40';
-    // X mentions 偶发慢响应/连接被重置：单次 20s 超时，abort/网络错误自动重试一次，
-    // 只回传错误码给隔离世界做三语人话提示，绝不把原始 AbortError 文案抛给用户。
-    let lastErr = 'network';
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const fetchOnce = async (url) => {
       const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 20000);
       try {
@@ -2235,15 +2412,77 @@
           if (Number.isFinite(rr)) rateReset = rr;
         } catch (e) {}
         const text = res && res.ok ? await res.text() : '';
-        done({ ok: !!(res && res.ok && text.length > 20), status: res && res.status || 0, body: text, rateRemaining, rateReset,
-          error: res && res.ok ? '' : 'http_' + (res && res.status || 0) });
-        return;
+        return { ok: !!(res && res.ok && text.length > 20), status: (res && res.status) || 0, body: text, rateRemaining, rateReset,
+          error: res && res.ok ? '' : 'http_' + ((res && res.status) || 0) };
       } catch (e) {
-        lastErr = (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network';
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+        return { ok: false, status: 0, body: '',
+          error: (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network' };
       } finally { clearTimeout(timer); }
+    };
+    const gqlUrl = () => {
+      const tpl = xamRelayTpls.NotificationsTimeline;
+      if (tpl) return xamReplayUrl('NotificationsTimeline', tpl,
+        { timelineType: reqType, timeline_type: reqType, count: 40 });
+      const spec = buildXWebNotifFallbackSpec(reqType, xamRelayTpls);
+      return spec ? spec.url : '';
+    };
+    const viaGql = async () => {
+      const url = gqlUrl();
+      if (!url) return { ok: false, status: 0, body: '', error: 'no_template' };
+      const r = await fetchOnce(url);
+      if (r.ok) { try { handleText(r.body, url); } catch (e) {} }
+      return Object.assign({ via: 'graphql', timelineType: reqType }, r);
+    };
+    const viaRest = async () => {
+      const kind = reqType === 'All' ? 'all' : 'mentions';
+      let r = await fetchOnce(restUrl(kind));
+      // X 偶发慢响应/连接被重置：网络类错误自动重试一次（原巡检口径）
+      if (!r.ok && (r.error === 'timeout' || r.error === 'network')) {
+        await new Promise((res2) => setTimeout(res2, 800));
+        r = await fetchOnce(restUrl(kind));
+      }
+      return Object.assign({ via: 'rest', timelineType: reqType }, r);
+    };
+    const first = reqType === 'All' ? viaGql : viaRest;
+    const second = reqType === 'All' ? viaRest : viaGql;
+    let r = await first();
+    if (!r.ok) {
+      const r2 = await second();
+      if (r2.ok || r2.error !== 'no_template') r = r2;
     }
-    done({ ok: false, status: 0, error: lastErr });
+    done(r);
+  }
+  /* 单帖巡检 TweetDetail 重放（对齐 XGuru 0.1.24 fetchPostRepliesForPatrol/
+   * checkPatrolComment 的 requestTweetContextFromTap）：只读 GET、7500ms 超时、
+   * 回传 ok/status/body/rateRemaining/rateReset，429 由隔离侧停翻页。无模板
+   * 返回 no_template（用户打开过任意帖子详情页后模板即被捕获）。 */
+  async function rvFetchTweetDetail(reqId, postId, cursor, timeoutMs) {
+    const done = (data) => rvPost(Object.assign({ type: 'tweetDetailResult', reqId }, data));
+    const pid = String(postId || '');
+    if (!/^\d{1,25}$/.test(pid)) { done({ ok: false, status: 0, body: '', error: 'bad_post_id' }); return; }
+    const tpl = xamRelayTpls.TweetDetail;
+    if (!tpl) { done({ ok: false, status: 0, body: '', error: 'no_template' }); return; }
+    const url = xamReplayUrl('TweetDetail', tpl, { focalTweetId: pid, cursor: cursor ? String(cursor) : null });
+    const ms = Number(timeoutMs) > 0 ? Math.min(Number(timeoutMs), 30000) : 7500;
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, ms);
+    try {
+      const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+      let rateRemaining = null, rateReset = null;
+      try {
+        const r = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
+        if (Number.isFinite(r)) rateRemaining = r;
+        const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
+        if (Number.isFinite(rr)) rateReset = rr;
+      } catch (e) {}
+      const text = res ? await res.text() : '';
+      done({ ok: !!(res && res.ok && text.length > 20), status: (res && res.status) || 0,
+        body: res && res.ok ? text : '', rateRemaining, rateReset,
+        error: res && res.ok ? '' : 'http_' + ((res && res.status) || 0) });
+    } catch (e) {
+      done({ ok: false, status: 0, body: '',
+        error: (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network' });
+    } finally { clearTimeout(timer); }
   }
   /* v1.9.201 写作分身：按 handle 拉取对标账号近期推文，用本页自己发出的 UserTweets
    * 查询模板原样重放（只换 screen_name / count），登录态 headers 复用 mutHeaders()。
@@ -2303,10 +2542,9 @@
         let tpl = mutUserTpl || mutPerfTpls().UserByScreenName || '';
         let url = '';
         if (tpl) {
-          const u = new URL(tpl, location.origin);
-          const vars = JSON.parse(u.searchParams.get('variables') || '{}');
-          vars.screen_name = h; if (vars.withSafetyModeUserFields == null) vars.withSafetyModeUserFields = true;
-          u.searchParams.set('variables', JSON.stringify(vars)); url = u.toString();
+          // Relay 模板保留 PV 只换 screenName（对齐 XGuru 0.1.24 mergeTemplateVariables）
+          url = xamReplayUrl('UserByScreenName', tpl,
+            { screenName: h, screen_name: h, withSafetyModeUserFields: true });
         } else {
           const qid = await mutDiscoverQidOp('UserByScreenName', false);
           if (qid) url = location.origin + '/i/api/graphql/' + qid + '/UserByScreenName?variables=' +
@@ -2318,17 +2556,12 @@
           const r = await fetchText(url);
           if (r.res && r.res.ok) {
             const j = JSON.parse(r.text);
-            const res0 = j && j.data && j.data.user && j.data.user.result;
-            const u0 = res0 && res0.__typename === 'UserWithVisibilityResults' ? res0.user : res0;
-            if (u0) {
-              const core = u0.core || {}, leg = u0.legacy || {};
-              const sn = core.screen_name || leg.screen_name || '';
-              if (String(sn).toLowerCase() === low) {
-                userId = String(u0.rest_id || leg.id_str || '');
-                profile = { handle: sn, name: core.name || leg.name || '',
-                  avatar: (u0.avatar && u0.avatar.image_url) || leg.profile_image_url_https || '',
-                  followers: Number(leg.followers_count) || 0, userId };
-              }
+            const res0 = xamUserResult(j);
+            if (res0 && res0.userId && String(res0.handle).toLowerCase() === low) {
+              userId = res0.userId;
+              profile = { handle: res0.handle, name: res0.name || '',
+                avatar: res0.avatar || '',
+                followers: Number(res0.followers) || 0, userId };
             }
           } else noteErr('user_by_screen_name_http_' + (r.res && r.res.status));
         }
@@ -2340,11 +2573,8 @@
       // 优先原样重放页面自己的 UserTweets 模板（features/fieldToggles 全保留，只换 userId/count）
       if (mutTwTpl) {
         try {
-          const u = new URL(mutTwTpl, location.origin);
-          const vars = JSON.parse(u.searchParams.get('variables') || '{}');
-          vars.userId = String(userId); vars.count = 40;
-          u.searchParams.set('variables', JSON.stringify(vars));
-          const r = await fetchText(u.toString());
+          const r = await fetchText(xamReplayUrl('UserTweets', mutTwTpl,
+            { userId: String(userId), count: 40 }));
           if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
             finish({ ok: true, status: r.res.status, body: r.text, profile }); return;
           }

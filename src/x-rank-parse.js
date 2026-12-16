@@ -250,19 +250,20 @@
     try { var g2 = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); T = g2 && g2.XAM && g2.XAM.Text; } catch (e) {}
     if (T) return T.count(n, lang, { trim: true, upperK: true });
     var v = num(n);
+    // 回退同 text-core trim 口径（对齐 XGuru 0.1.24 fmtCount 向零截断、硬阈值）
+    if (Math.abs(v) < 10000) { var t0 = Math.trunc(v); return String(t0 === 0 ? 0 : t0); }
     if (lang === 'en') {
-      if (v >= 1e9) return trimZero(v / 1e9) + 'B';
-      if (v >= 1e6) return trimZero(v / 1e6) + 'M';
-      if (v >= 1e3) return trimZero(v / 1e3) + 'K';
-      return String(Math.round(v));
+      if (Math.abs(v) < 1e6) return trimZero(v, 1e3) + 'K';
+      if (Math.abs(v) < 1e9) return trimZero(v, 1e6) + 'M';
+      return trimZero(v, 1e9) + 'B';
     }
-    if (v >= 1e8) return trimZero(v / 1e8) + (lang === 'ja' ? '億' : '亿');
-    if (v >= 1e4) return trimZero(v / 1e4) + '万';
-    return String(Math.round(v));
+    if (Math.abs(v) < 1e8) return trimZero(v, 1e4) + '万';
+    return trimZero(v, 1e8) + (lang === 'ja' ? '億' : '亿');
   }
 
-  function trimZero(v) {
-    return v.toFixed(1).replace(/\.0$/, '');
+  function trimZero(v, unit) {
+    var t = Math.floor((Math.abs(v) + 1e-9) / (unit / 10));
+    return (t > 0 && v < 0 ? '-' : '') + (t / 10).toFixed(1).replace(/\.0$/, '');
   }
 
   function formatClock(value) {

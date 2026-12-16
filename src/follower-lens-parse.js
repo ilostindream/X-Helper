@@ -175,15 +175,17 @@
     const T = (typeof window !== 'undefined' && window.XAM && window.XAM.Text) || (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.Text);
     if (T) return T.count(n, uiLang(), { precise: true, upperK: true });
     const lang = uiLang();
+    // 回退同 text-core precise 口径（向零截断，0.1.24 fmtCount）
+    const prec = (unit, d) => { const f = Math.pow(10, d); return (Math.floor((n + 1e-9) / (unit / f)) / f).toFixed(d).replace(/\.?0+$/, ''); };
     if (lang === 'en') {
-      if (n < 1000) return String(n);
-      if (n < 1e6) return (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, '') + 'K';
-      if (n < 1e9) return (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
-      return (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
+      if (n < 1000) return String(Math.trunc(n));
+      if (n < 1e6) return prec(1e3, n < 1e4 ? 1 : 0) + 'K';
+      if (n < 1e9) return prec(1e6, 2) + 'M';
+      return prec(1e9, 2) + 'B';
     }
-    if (n < 10000) return String(n);
-    if (n < 1e8) return (n / 1e4).toFixed(n < 1e5 ? 2 : 1).replace(/\.?0+$/, '') + '万';
-    return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + (lang === 'ja' ? '億' : '亿');
+    if (n < 10000) return String(Math.trunc(n));
+    if (n < 1e8) return prec(1e4, n < 1e5 ? 2 : 1) + '万';
+    return prec(1e8, 2) + (lang === 'ja' ? '億' : '亿');
   }
 
   function fmtRatio(r) {

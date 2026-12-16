@@ -24,7 +24,7 @@ t('距下次发放日历贴纸悬浮卡为倒计时明细，无独立进度段',
 });
 
 t('图例「整期预估 ?」仍用 renderEstInfo', () => {
-  const legendAt = wb.indexOf("'<div class=\"xwb-barlegend\"");
+  const legendAt = wb.indexOf('const qbtn =');
   const legendSeg = wb.slice(legendAt, legendAt + 900);
   assert.ok(legendSeg.includes('renderEstInfo()'), '整期预估保留三步算式');
   assert.ok(!legendSeg.includes('renderEstBasis()'), '整期预估未换成简表');

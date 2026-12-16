@@ -11,6 +11,8 @@
   if (window.__xamEarningsUi) return; // 双重注入不叠监听/定时器
   const SC = window.XAM && window.XAM.EarningsSyncCore;
   const EC = window.XAM && window.XAM.EarningsCore;
+  const DC = window.XAM && window.XAM.EarningsDashboardCore;
+  const FT = window.XAM && window.XAM.FollowerTrendCore; // 涨粉管线（对齐 XGuru 0.1.24 store/estimate）
   if (!SC) return; // 依赖未就绪不设守卫，后续注入仍可启动
   window.__xamEarningsUi = true;
   const KEY = 'xam_earnings_v1';
@@ -22,6 +24,143 @@
   const CTRL = '__XAM_EARN_CTRL';
   // 读失败守卫：get 出 lastError 时 r 为空，按空数据整包写回会冲掉存量收益/模板/资料
   const readFailed = () => !!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError);
+
+  /* 发薪到账庆祝（对齐 XGuru 0.1.24 main.js:512-570/667-690/876-896）：
+   * 同步前后对比 detectNewPayoutArrival → 先 markPayoutCelebrated 落盘防重弹 → 揭晓弹窗；
+   * 发薪窗口 showChecking 每日一次。时区设置缓存（storage 变更同步更新）。 */
+  let tzSetting = 'auto';
+  try {
+    chrome.storage.local.get('xam_settings_v1', (r) => {
+      const st = (r && r['xam_settings_v1']) || {};
+      if (typeof st.timezone === 'string') tzSetting = st.timezone;
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes.xam_settings_v1) return;
+      const st = changes.xam_settings_v1.newValue || {};
+      if (typeof st.timezone === 'string') tzSetting = st.timezone;
+    });
+  } catch (e) {}
+  const uiLang = () => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' || l === 'ja' ? l : 'zh'; } catch (e) { return 'zh'; } };
+  const uiDark = () => { try { return document.documentElement.getAttribute('data-xam-theme') === 'dark'; } catch (e) { return false; } };
+  function uiTz() {
+    try {
+      const S = window.XAM && window.XAM.settings;
+      if (S && typeof S.resolveTimezone === 'function') return S.resolveTimezone(tzSetting, uiLang());
+    } catch (e) {}
+    return tzSetting && tzSetting !== 'auto' ? tzSetting : 'UTC';
+  }
+  const payoutCelebration = () => (window.XAM && window.XAM.payoutCelebration) || null;
+
+  /** 与工作台 computeCycle 同口径的 earningsEstimate（冻结的快照=面板所见预估） */
+  function estimateForMeta(m) {
+    if (!DC || !EC || !m) return null;
+    const daily = (m.daily && typeof m.daily === 'object') ? m.daily : {};
+    const pays = Array.isArray(m.payouts) ? m.payouts : [];
+    const verifiedOk = m.verifiedOnly === true;
+    const bands = verifiedOk ? EC.rpmBands(daily, pays) : null;
+    const fb = verifiedOk ? EC.historyFallbackEst(pays) : null;
+    const recent = (m.recent && typeof m.recent === 'object') ? m.recent : null;
+    const zone = uiTz();
+    const dmodel = DC.dashboard(daily, pays, Date.now(), EC.cycleInfo(Date.now()), recent, {
+      zone,
+      backfillHourly: Array.isArray(m.backfillHourly) ? m.backfillHourly : [],
+      recentHourly: (m.recentHourly && typeof m.recentHourly === 'object') ? m.recentHourly : {},
+      todayTrace: (m.todayTrace && typeof m.todayTrace === 'object') ? m.todayTrace : {},
+      syncedAt: Number(m.overviewUpdatedAt) || 0,
+    });
+    return DC.earningsEstimate(daily, pays, Date.now(), bands, fb,
+      verifiedOk && dmodel.last7 ? dmodel.last7.perDay : null, m.nextPayoutDate, recent, zone);
+  }
+
+  function maybeCelebrateNewPayout(prev, m, prevSnapshots) {
+    try {
+      const PC = payoutCelebration();
+      if (!DC || !PC || !prev || !m) return;
+      const arrived = DC.detectNewPayoutArrival(prev, m, prev.celebratedPayouts || {}, Date.now(), uiTz());
+      if (!arrived) return;
+      const snaps = prevSnapshots && typeof prevSnapshots === 'object' ? prevSnapshots : {};
+      const snap = snaps[arrived.date] || (prev.nextPayoutDate ? snaps[prev.nextPayoutDate] : null) || null;
+      const variance = DC.computePayoutVariance(m.daily || {}, m.payouts || [], arrived, snap);
+      const payouts = Array.isArray(m.payouts) ? m.payouts : [];
+      const totalEarned = m.total != null && Number.isFinite(Number(m.total))
+        ? Number(m.total)
+        : Math.round(payouts.reduce((t, x) => t + (Number(x && x.amount) || 0), 0) * 100) / 100;
+      // 先落盘标记防重弹（原版 markPayoutCelebrated 后再 open），再读资料开弹窗
+      writeChain = writeChain.then(() => new Promise((resolve) => {
+        try {
+          chrome.storage.local.get([META, PROFILE], (r) => {
+            if (readFailed()) { resolve(); return; }
+            const cur = Object.assign({}, (r && r[META]) || {});
+            DC.markPayoutCelebrated(cur, arrived.date, {
+              amount: arrived.amount,
+              status: variance ? variance.status : null,
+              tier: variance ? variance.tier : null,
+            }, Date.now());
+            chrome.storage.local.set({ [META]: cur }, () => {
+              const prof = (r && r[PROFILE]) || {};
+              const payload = {
+                payout: arrived,
+                variance,
+                totalEarned,
+                payoutCount: payouts.length,
+                recentPayouts: payouts.slice(0, 6),
+                handle: m.handle || prof.handle || '',
+                displayName: prof.name || '',
+                avatar: prof.avatar || '',
+              };
+              PC.open(payload, {
+                dark: uiDark(),
+                lang: uiLang(),
+                onShare: (pl) => {
+                  // 工作台监听并用完整 sharePosterData 开海报；无人接时直开（collectPayout 以 payload 为主）
+                  let handled = false;
+                  try {
+                    const ev = new CustomEvent('xam_payout_share', { detail: { payload: pl } });
+                    window.dispatchEvent(ev);
+                    handled = !!(ev.detail && ev.detail.handled);
+                  } catch (e) {}
+                  if (!handled && window.XAM && window.XAM.SharePoster) {
+                    window.XAM.SharePoster.openSharePoster({
+                      handle: pl.handle, name: pl.displayName, avatar: pl.avatar,
+                      total: pl.totalEarned, payouts: pl.recentPayouts,
+                    }, { lang: uiLang(), payoutCelebration: pl });
+                  }
+                },
+                onClose: (res) => {
+                  if (res && res.action === 'details') {
+                    try { window.dispatchEvent(new CustomEvent('xam_payout_details')); } catch (e) {}
+                  }
+                },
+              });
+              resolve();
+            });
+          });
+        } catch (e) { resolve(); }
+      })).catch(() => {});
+    } catch (e) {}
+  }
+
+  let payoutCheckingKey = '';
+  let payoutSyncActive = false;
+  function maybeShowPayoutChecking() {
+    try {
+      const PC = payoutCelebration();
+      if (!DC || !PC || PC.isOpen()) return;
+      chrome.storage.local.get(META, (r) => {
+        if (readFailed() || !payoutSyncActive) return; // 同步已结束不再弹查收浮卡
+        const m = (r && r[META]) || {};
+        if (m.status !== 'enrolled') return;
+        const pays = Array.isArray(m.payouts) ? m.payouts : [];
+        const next = m.nextPayoutDate || (pays[0] && pays[0].date ? DC.addDays(pays[0].date, 14) : null);
+        if (!next || !DC.isInPayoutWindow(next, Date.now(), uiTz())) return;
+        const todayKey = new Date().toISOString().slice(0, 10);
+        const checkKey = next + ':' + todayKey;
+        if (payoutCheckingKey === checkKey) return;
+        payoutCheckingKey = checkKey;
+        PC.showChecking({ payDate: next, lang: uiLang(), dark: uiDark() });
+      });
+    } catch (e) {}
+  }
 
   /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 180 天。
    *  分析页每次只给当前所选时间范围，覆盖式写入会让历史期窗口永远凑不满 14 天。 */
@@ -111,6 +250,9 @@
           // 账号切换：响应 handle 与存量不一致时清掉旧账号的收益桶，防串号混入今日实时
           if (meta && meta.handle && prev.handle && String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase()) {
             m.daily = {}; m.recent = {}; m.recentHourly = {}; m.backfillHourly = []; m.todayTrace = {};
+            m.payoutEstimateSnapshots = {}; m.celebratedPayouts = {}; // 快照/庆祝记录按账号隔离，防串号
+            m.followDaily = {}; m.recentFollows = {}; m.followerSnapshots = {}; m.followerTrace = [];
+            m.followSchemaVersion = 0; m.followersMigratedAt = 0; m.followersBackfilledAt = 0; delete m.verifiedFollowers;
           }
           if (meta && meta.handle) m.handle = meta.handle;
           // 粉丝总数随概览落 meta（商店版 store.js:135 acct.followers 同位）；
@@ -149,7 +291,38 @@
             // 照参考 recordTodayTrace：每次 recent 的累计快照留痕，供非 UTC 单日汇总插值拆分。
             m.todayTrace = recordTodayTrace(m.todayTrace, m.recent, Date.now());
           }
-          chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => resolve());
+          // 涨粉合并（原版 store.mergeOverview 涨粉分支）：legacy 整库清零/schema v2/
+          // 快照14天/轨迹采样；手动同步 force 采样（原版 ingest force=reason==='manual'）。
+          if (FT && meta && Object.prototype.hasOwnProperty.call(meta, 'followDaily')) {
+            try {
+              FT.mergeFollowOverview(m, {
+                followDaily: meta.followDaily, followSource: meta.followSource,
+                recentFollows: meta.recentFollows,
+                verifiedFollowers: meta.verifiedFollowers,
+                followers: Number(meta.followers) > 0 ? Number(meta.followers) : (Number(m.followers) > 0 ? Number(m.followers) : null),
+              }, Date.now(), uiTz(), { force: !!meta.manualSync });
+              const followDays = Object.keys(m.followDaily || {}).length;
+              const replayDailyDays = meta.daily ? Object.keys(meta.daily).length : 0;
+              if (m.followSchemaVersion === 2 && (followDays >= 30 || replayDailyDays >= 30)) {
+                m.followersMigratedAt = m.followersMigratedAt || Date.now();
+              }
+            } catch (e) {}
+          }
+          // 发薪庆祝新字段默认值（原版 store emptyAccount: payoutEstimateSnapshots/celebratedPayouts）
+          if (!m.payoutEstimateSnapshots || typeof m.payoutEstimateSnapshots !== 'object') m.payoutEstimateSnapshots = {};
+          if (!m.celebratedPayouts || typeof m.celebratedPayouts !== 'object') m.celebratedPayouts = {};
+          const prevSnapshots = prev.payoutEstimateSnapshots;
+          const isPayoutSync = !!(meta && Object.prototype.hasOwnProperty.call(meta, 'payouts'));
+          const isOverviewSync = !!(meta && Object.prototype.hasOwnProperty.call(meta, 'daily'));
+          // 同步冻结下一期预估（原版 mergeOverview/mergeOcr 均 recordEstimateSnapshot）
+          if (DC && (isPayoutSync || isOverviewSync)) {
+            try { DC.recordEstimateSnapshot(m, estimateForMeta(m), Date.now()); } catch (e) {}
+          }
+          chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => {
+            resolve();
+            // 同步前后对比：新到账才庆祝（原版 ingest ocr 后 maybeCelebrateNewPayout）
+            if (isPayoutSync) maybeCelebrateNewPayout(prev, m, prevSnapshots);
+          });
         });
       } catch (e) { resolve(); }
     })).catch(() => {});
@@ -224,6 +397,12 @@
     } catch (e) {}
   }
 
+  let manualForceUntil = 0;
+  function consumeManualForce() {
+    const on = Date.now() <= manualForceUntil;
+    if (on) manualForceUntil = 0;
+    return on;
+  }
   function onCapture(kind, text, encoding, verifiedOnly) {
     // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
     if (kind === 'rewards' && encoding === 'base64') {
@@ -259,6 +438,9 @@
       saveProfile({ handle: o.handle, followers: o.followers, name: o.displayName, avatar: o.avatar });
       if (s.dailyVerified != null) patch.earnDaily = String(s.dailyVerified);
       store(patch, { error: null, followers: Number(o.followers) > 0 ? Number(o.followers) : undefined, daily: o.daily, recent: o.recent || {}, recentHourly: o.recentHourly || {},
+        followDaily: o.followDaily || {}, followSource: o.followSource, recentFollows: o.recentFollows || {},
+        verifiedFollowers: o.verifiedFollowers != null ? o.verifiedFollowers : undefined,
+        manualSync: consumeManualForce(),
         backfillHourly: o.backfillHourly || [],
         verifiedRatio: s.verifiedRatio, source: 'overview', handle: o.handle || null,
         // null = 页面状态未识别；false = 明确未勾选 Verified。两者都不能当认证曝光。
@@ -359,13 +541,18 @@
     cb(ev.data);
   });
   let syncInflight = 0;
+  let followerBackfilling = false;
   function emitSyncState(auto) {
-    try { window.dispatchEvent(new CustomEvent('xam_sync_state', { detail: { syncing: syncInflight > 0, auto: !!auto } })); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('xam_sync_state', { detail: { syncing: syncInflight > 0 || followerBackfilling, auto: !!auto } })); } catch (e) {}
   }
   function requestSync(auto) {
+    if (followerBackfilling) return Promise.resolve({ ops: [], skipped: true });
+    if (!auto) manualForceUntil = Date.now() + 25000; // 手动同步轨迹强制采样
+    payoutSyncActive = true;
+    maybeShowPayoutChecking(); // 发薪窗口查收浮卡（每日一次）
     syncInflight++; emitSyncState(auto);
     return new Promise((resolve) => {
-      const settle = (v) => { syncInflight = Math.max(0, syncInflight - 1); emitSyncState(auto); resolve(v); };
+      const settle = (v) => { syncInflight = Math.max(0, syncInflight - 1); emitSyncState(auto); payoutSyncActive = syncInflight > 0; const PC = payoutCelebration(); if (PC) PC.hideChecking(); resolve(v); };
       const reqId = ++syncSeq;
       const timer = setTimeout(() => { syncWaiters.delete(reqId); settle({ ops: [] }); }, 20000); // 原版 20 秒超时
       syncWaiters.set(reqId, (data) => { clearTimeout(timer); settle(data || { ops: [] }); });
@@ -373,16 +560,53 @@
       try {
         chrome.storage.local.get(META, (r) => {
           // 读失败不扩窗（宁可少同步，不按空历史误判）
-          const daily = (!readFailed() && r && r[META] && r[META].daily) || {};
-          syncPost({ type: 'sync', reqId, expand90: !readFailed() && Object.keys(daily).length < 60 });
+          const meta = (!readFailed() && r && r[META]) || {};
+          const dailyCount = Object.keys(meta.daily || {}).length;
+          const followCount = Object.keys(meta.followDaily || {}).length;
+          // 原版 buildReplayTemplates：daily<60 或涨粉迁移未完成 → overview 扩窗 90 天
+          const needFollowMigration = meta.followSchemaVersion !== 2 ||
+            (dailyCount >= 60 && followCount < 30 && !(meta.followersMigratedAt > 0));
+          syncPost({ type: 'sync', reqId, expand90: !readFailed() && (dailyCount < 60 || needFollowMigration) });
         });
       } catch (e) { syncPost({ type: 'sync', reqId, expand90: false }); }
+    });
+  }
+  /* 365 天涨粉回填（原版 main.js triggerFollowerYearBackfill/finishSync）：
+   * 只重放 overview、minSpanDays:365+disablePrevious、超时 25 秒；
+   * 成功（含 overview）写 followersBackfilledAt。守卫：同步中/回填中/无模板不触发。 */
+  function emitBackfillState() {
+    try { window.dispatchEvent(new CustomEvent('xam_follower_backfill', { detail: { backfilling: followerBackfilling } })); } catch (e) {}
+  }
+  function requestFollowerYearBackfill() {
+    if (followerBackfilling || syncInflight > 0) return Promise.resolve({ ops: [], skipped: true });
+    followerBackfilling = true; emitBackfillState(); emitSyncState(false);
+    return new Promise((resolve) => {
+      const settle = (v) => {
+        followerBackfilling = false; emitBackfillState(); emitSyncState(false);
+        if (v && Array.isArray(v.ops) && v.ops.indexOf('overview') >= 0) {
+          store({}, { followersBackfilledAt: Date.now() });
+        }
+        resolve(v || { ops: [] });
+      };
+      try {
+        chrome.storage.local.get(TPL, (r) => {
+          const tpls = (!readFailed() && r && r[TPL]) || {};
+          if (!tpls.overview) { settle({ ops: [], skipped: true }); return; }
+          syncPost({ type: 'restore', tpls });
+          const reqId = ++syncSeq;
+          const timer = setTimeout(() => { syncWaiters.delete(reqId); settle({ ops: [] }); }, 25000);
+          syncWaiters.set(reqId, (data) => { clearTimeout(timer); settle(data || { ops: [] }); });
+          syncPost({ type: 'sync', reqId, followerYear: true });
+        });
+      } catch (e) { settle({ ops: [] }); }
     });
   }
   try {
     window.XAM = window.XAM || {};
     window.XAM.earningsSync = window.XAM.earningsSync || {};
     window.XAM.earningsSync.now = requestSync;
+    window.XAM.earningsSync.followerYearBackfill = requestFollowerYearBackfill;
+    window.XAM.earningsSync.isFollowerBackfilling = () => followerBackfilling;
   } catch (e) {}
 
   /* v1.9.202 自动同步（对齐参考 XGuru）：默认每 3 分钟重放本页自己发出的

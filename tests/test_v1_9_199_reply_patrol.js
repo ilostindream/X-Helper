@@ -83,8 +83,8 @@ ok('抓取与关系手帐写通道隔离：inject 侧独立监听', () => {
 ok('mentions 只用只读 GET REST 端点', () => {
   const at = inj.indexOf('async function rvFetchMentions');
   assert.ok(at > 0);
-  const seg = inj.slice(at, at + 2600);
-  assert.ok(seg.includes('/i/api/2/notifications/mentions.json'), 'REST mentions 端点');
+  const seg = inj.slice(at, at + 7000);
+  assert.ok(seg.includes("'/i/api/2/notifications/' + kind + '.json?") && seg.includes('NotificationsTimeline'), 'REST+GraphQL 双路端点（0.1.24）');
   assert.ok(/credentials:\s*'include'/.test(seg) || seg.includes('mutHeaders()'), '复用登录态 headers');
   assert.ok(!seg.includes("method: 'POST'"), '不得发写操作');
 });

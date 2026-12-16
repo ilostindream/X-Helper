@@ -1300,7 +1300,7 @@ async function callGrokViaTab(tabId, prepared, onProgress) {
   if (typeof onProgress === 'function') _grokPartialHandlers.set(reqId, onProgress);
   try {
     const res = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(Object.assign(new Error(L3('Grok 响应超时，请稍后重试或切换自定义 API', 'Grok timed out — retry or switch to Custom API', 'Grok タイムアウト。再試行かカスタム API へ')), { code: 'grok_timeout', degradeTo: 'custom' })), 130000);
+      const timer = setTimeout(() => reject(Object.assign(new Error(L3('连接 Grok 超时，请重试', 'Connecting to Grok timed out. Please retry.', 'Grok への接続がタイムアウトしました。再試行してください')), { code: 'timeout', kind: 'timeout', timedOut: true, degradeTo: 'custom' })), 130000);
       try {
         chrome.tabs.sendMessage(tabId, { type: 'xam_grok_generate', reqId, prompt }, (r) => {
           clearTimeout(timer);
@@ -1313,7 +1313,7 @@ async function callGrokViaTab(tabId, prepared, onProgress) {
     if (!res.ok) {
       const cls = B ? B.classifyGrokError(res) : { code: res.code || 'grok_failed', zh: res.error || 'Grok 调用失败', degradeTo: 'custom', needWarmup: !!res.needWarmup };
       const err = new Error(t(cls.zh));
-      err.code = cls.code; err.needWarmup = !!cls.needWarmup; err.degradeTo = cls.degradeTo;
+      err.code = cls.code; err.kind = cls.kind || res.kind || ''; err.timedOut = !!cls.timedOut; err.needWarmup = !!cls.needWarmup; err.degradeTo = cls.degradeTo;
       throw err;
     }
     const text = String(res.text || '').trim();

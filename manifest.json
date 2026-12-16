@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
-  "version": "1.9.271",
+  "version": "1.9.272",
   "default_locale": "zh_CN",
   "action": {
     "default_popup": "src/popup.html",
@@ -74,6 +74,7 @@
       "js": [
         "src/text-core.js",
         "src/tooltip-core.js",
+        "src/hover-intent.js",
         "src/app-ready.js",
         "src/settings.js",
         "src/i18n-core.js",
@@ -94,9 +95,11 @@
         "src/article-import.js",
         "src/earnings-core.js",
         "src/earnings-tz.js",
+        "src/follower-trend-core.js",
         "src/earnings-dashboard-core.js",
         "src/earnings-sync-core.js",
         "src/earnings-jetfuel-core.js",
+        "src/payout-celebration.js",
         "src/earnings-ui.js",
         "src/reply-review-core.js",
         "src/onboarding-core.js",
@@ -104,6 +107,7 @@
         "src/reply-review.js",
         "src/insight-core.js",
         "src/ai-sprite-core.js",
+        "src/draft-photo-core.js",
         "src/ai-sprite-front.js",
         "src/benchmarks-core.js",
         "src/benchmarks-ui.js",
@@ -134,6 +138,7 @@
       ],
       "js": [
         "src/text-core.js",
+        "src/hover-intent.js",
         "src/workbench-core.js",
         "src/exposure-core.js",
         "src/workbench.js"
@@ -184,6 +189,7 @@
     {
       "resources": [
         "src/x-rank.css",
+        "icons/icon128.png",
         "src/assets/ai-wizard.svg"
       ],
       "matches": [

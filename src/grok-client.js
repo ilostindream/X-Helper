@@ -387,6 +387,8 @@
         id,
         ok: false,
         error: (e && e.message) || 'Grok 生成失败',
+        // 对齐 XGuru 0.1.24 grok-client：超时带 kind:'timeout'（含 xct 预捕获超时）
+        kind: (e && e.kind) || ((e && (e.name === 'AbortError' || e.message === 'xct: home xhr timeout')) ? 'timeout' : 'unavailable'),
         needWarmup: !!(e && e.needWarmup),
       }, location.origin);
     }

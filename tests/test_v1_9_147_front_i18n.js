@@ -105,9 +105,9 @@ function loadRankParse(lang) {
   vm.runInContext(read('src/x-rank-parse.js'), c);
   return g.XAM.XRankParse;
 }
-ok(loadRankParse('en').formatCount(392788) === '392.8K', 'en 榜单数字');
+ok(loadRankParse('en').formatCount(392788) === '392.7K', 'en 榜单数字');
 ok(loadRankParse('ja').formatCount(123456789) === '1.2億', 'ja 榜单数字');
-ok(loadRankParse('zh').formatCount(392788) === '39.3万', 'zh 榜单数字不变');
+ok(loadRankParse('zh').formatCount(392788) === '39.2万', 'zh 榜单数字不变');
 
 console.log(pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

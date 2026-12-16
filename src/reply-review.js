@@ -69,6 +69,7 @@
     if (a && a !== document.body && !(root && root.contains(a))) modalReturnFocus = a;
   }
   function closeModal(host) {
+    postScope = null; uncertainItems = []; scopeTotalUnreplied = 0;
     modalClosed = true; unlockScroll(); stopScanCanvas(); stopRgReveal && stopRgReveal(); if (rgFlight) rgFlight.stop();
     if (host) host.innerHTML = ''; // 关闭即时隐藏，对齐原版（无退场动画）
     muteMenuOpen = false;
@@ -195,7 +196,7 @@
   let rvSeq = 0;
   const rvWaiters = new Map();
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || !ev.data || ev.data.source !== RV_RES || ev.data.type !== 'mentionsResult') return;
+    if (ev.source !== window || !ev.data || ev.data.source !== RV_RES || (ev.data.type !== 'mentionsResult' && ev.data.type !== 'tweetDetailResult')) return;
     const cb = rvWaiters.get(ev.data.reqId);
     if (!cb) return;
     rvWaiters.delete(ev.data.reqId);
@@ -534,7 +535,15 @@
       recordReplied(c);
     }
     if (repliedItems.length) saveState();
-    const col = R.collectCandidates({
+    const col = (opts && opts.postScope && postScope)
+      ? (() => { const c = R.collectPostUnrepliedCandidates({
+          comments, postId: postScope.postId, myHandle: selfHandle,
+          maxBatch: settings.replyReviewBatchLimit || 5, blacklist: state.blacklist,
+          repliedIds: Array.from(replied).concat(Array.from(ownReplyByParent.keys())),
+          handledIds: state.handledIds.concat(state.unknownIds || []),
+        }); return { candidates: c.candidates.map((x) => Object.assign({}, x, { authorHandle: x.author, targetsMe: true })),
+          filteredBlacklist: c.filteredBlacklistCount, filteredWindow: 0, filteredHandled: 0 }; })()
+      : R.collectCandidates({
       comments, myHandle: selfHandle, nowMs: Date.now(),
       windowHours: settings.replyReviewWindowHours || 24,
       maxBatch: settings.replyReviewBatchLimit || 5,
@@ -543,7 +552,8 @@
     });
     if (!col.candidates.length) {
       if (auto) autoDiag('no-candidates', { total: comments.length, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, filteredBlacklist: col.filteredBlacklist });
-      if (manual) showScanResult({ empty: true, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
+      if (manual && postScope && (uncertainItems.length || repliedItems.length)) { currentItems = []; renderModal(); }
+      else if (manual) showScanResult({ empty: true, postScope: !!postScope, filteredBlacklist: col.filteredBlacklist, filteredWindow: col.filteredWindow, filteredHandled: col.filteredHandled, totalSeen: comments.length });
       return;
     }
     let claimRid = '';
@@ -588,6 +598,7 @@
           : Object.assign({}, c, { draft: '', risk: 'ai', riskNote: '' });
       });
       currentItems.forEach((it) => { it.decision = (it.risk === 'none' && String(it.draft || '').trim()) ? 'reply' : 'skip'; it.sendStatus = ''; });
+      currentItems = R.sortReviewItems(currentItems);
       notifyPending();
       if (manual) showScanResult({ items: currentItems });
       else showPeek();
@@ -748,8 +759,9 @@
     return /grok|x\.ai/i.test(String((aiCfg && (aiCfg.model || aiCfg.base)) || '')) ? 'X Grok' : t('AI 引擎');
   }
   function scanCopyText(phase) {
-    return phase === 'drafting'
-      ? t('AI 大脑（') + brainLabel() + t('）正在批量起草回复并识别 AI 机器人…')
+    if (phase === 'drafting') return t('AI 大脑（') + brainLabel() + t('）正在批量起草回复并识别 AI 机器人…');
+    return postScope
+      ? t('正在读取当前帖子未回复评论并过滤黑名单…')
       : t('正在扫描 ') + windowText() + t(' 未回复评论并过滤黑名单…');
   }
   /** 三段式中段：扫描中魔法舞台。两阶段对齐原版：scanning 侦察姿态+扫描文案，
@@ -798,13 +810,15 @@
     if (opt.items && opt.items.length) { renderModal(); return; }
     const host = ensureRoot();
     const empty = !!opt.empty;
-    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
-      '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
+    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t(postScope ? '当前帖子 · 待回复审查' : '评论区待回复审查') + '">' +
+      '<header><div><b>' + t(postScope ? '当前帖子 · 待回复审查' : '评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
       '<button type="button" class="xam-rv-rescan" data-rv="rescan">' + t('重新巡检') + '</button>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-result-body">' +
       (empty
-        ? '<p>' + t('当前时间窗内暂无未回复的新评论。') +
+        ? '<p>' + (opt.postScope || postScope
+            ? t('当前帖子暂无未回复的新评论') + (opt.filteredBlacklist > 0 ? t('（已自动屏蔽 ') + opt.filteredBlacklist + t(' 条黑名单留言）') : '') + '。'
+            : t('当前时间窗内暂无未回复的新评论。')) +
           (opt.filteredWindow > 0 ? '<br>' + t('有 ') + opt.filteredWindow + t(' 条在时间窗外，可在巡检设置里扩大未回复时间范围。') : '') +
           (opt.filteredHandled > 0 ? '<br>' + t('另有 ') + opt.filteredHandled + t(' 条已回复或已处理，已自动跳过。') : '') +
           (opt.filteredBlacklist > 0 ? '<br>' + t('另有 ') + opt.filteredBlacklist + t(' 条黑名单留言已过滤。') : '') + '</p>'
@@ -816,7 +830,7 @@
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { closeModal(host); return; }
-      if (act === 'rescan') { startSummonScan(); }
+      if (act === 'rescan') { if (postScope) openPostPatrol(postScope.postId); else startSummonScan(); }
     }));
   }
 
@@ -979,21 +993,30 @@
       else if (it.decision === 'blacklist') blCount++;
       else skipCount++;
     }
-    const winText = windowText();
-    const uncertainCount = items.filter((it) => it.risk === 'review').length;
-    const summary = items.length ? t('回复 ') + replyCount + t(' · 跳过 ') + skipCount + t(' · 拉黑 ') + blCount : t('可随时在设置关闭自动巡检或调整范围');
-    const body = !items.length ? '<div class="rg-empty"><p>' + t('当前时间窗内暂无未回复的新评论。') + '</p><button type="button" class="exp-cta" data-rv="rescan">' + t('重新扫描') + '</button></div>' : '<div class="rg-cards' + (reviewSending ? ' is-batching' : '') + '">' + items.map(itemHtml).join('') + '</div>';
+    const winText = postScope ? t('当前帖子') : windowText();
+    const uncertainCount = uncertainItems.length;
+    const summary = items.length
+      ? t('回复 ') + replyCount + t(' · 跳过 ') + skipCount + t(' · 拉黑 ') + blCount + (uncertainCount ? ' · ' + t('待核实 ') + uncertainCount : '')
+      : uncertainCount ? t('待回复 0 · 待核实 ') + uncertainCount
+      : repliedItems.length ? t('待回复 0 条') : t('可随时在设置关闭自动巡检或调整范围');
+    const uncertainHtml = uncertainItems.length
+      ? '<div class="rg-cards rg-uncertain-cards">' + uncertainItems.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(uncertainCardHtml).join('') + '</div>' : '';
+    const body = (!items.length && !uncertainItems.length)
+      ? '<div class="rg-empty"><p>' + (postScope ? t('当前帖子暂无未回复的新评论') + '。' : t('当前时间窗内暂无未回复的新评论。')) + '</p><button type="button" class="exp-cta" data-rv="rescan">' + t('重新扫描') + '</button></div>'
+      : '<div class="rg-cards' + (reviewSending ? ' is-batching' : '') + '">' + items.map(itemHtml).join('') + '</div>' + uncertainHtml;
     let primaryBtn;
     if (reviewSending) primaryBtn = '<button type="button" class="rg-send-btn is-stop" data-rv="stop"' + (reviewStopRequested ? ' disabled' : '') + '>' + (reviewStopRequested ? t('正在停止…') : t('停止发送 (') + sentCount + '/' + replyCount + ')') + '</button>';
     else if (reviewFinished) primaryBtn = '<button type="button" class="rg-send-btn" data-rv="close-modal">' + t('完成并关闭') + '</button>';
     else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
-    host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
+    host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t(postScope ? '当前帖子 · 待回复审查' : '评论区待回复审查') + '">' +
       '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + (items.length ? replySpiritHtml() : spriteHtml()) + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
-      '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + esc(brainLabel()) + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') +
+      '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span>' +
+      (postScope && scopeTotalUnreplied > items.length ? '<span class="rg-chip">' + t('本批 ') + items.length + t(' / 共 ') + scopeTotalUnreplied + t(' 条未回复') + '</span>' : '') +
+      (uncertainCount ? '<span class="rg-chip is-uncertain">' + t('待核实 ') + uncertainCount + t(' 条') + '</span>' : '') + '<span class="rg-chip is-brain">' + esc(brainLabel()) + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') +
       ((state.blacklist || []).length ? '<span class="rg-chip is-bl">' + t('黑名单 ') + (state.blacklist || []).length + t(' 人') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
-      '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
+      '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
     if (prevScroll) { const nl = host.querySelector('.rg-list'); if (nl) nl.scrollTop = prevScroll; }
     stopScanCanvas();
@@ -1009,7 +1032,7 @@
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { if (reviewSending) reviewStopRequested = true; closeModal(host); return; }
-      if (act === 'rescan') { startSummonScan(); return; }
+      if (act === 'rescan') { if (postScope) openPostPatrol(postScope.postId); else startSummonScan(); return; }
       if (act === 'replied-toggle') { repliedOpen = !repliedOpen; renderModal(); return; }
       if (act === 'mute-toggle') { muteMenuOpen = !muteMenuOpen; renderModal(); return; }
       if (act === 'snooze') {
@@ -1252,8 +1275,8 @@
   function showReviewIntro() {
     const host = ensureRoot();
     host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay">' +
-      '<section class="xam-rv-modal is-intro" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
-      '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
+      '<section class="xam-rv-modal is-intro" role="dialog" aria-modal="true" aria-label="' + t(postScope ? '当前帖子 · 待回复审查' : '评论区待回复审查') + '">' +
+      '<header><div><b>' + t(postScope ? '当前帖子 · 待回复审查' : '评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-intro-body">' +
       '<div class="xam-rv-intro-icon">' + spriteHtml() + '</div>' +
@@ -1271,6 +1294,272 @@
       if (act === 'intro-settings') { host.innerHTML = ''; try { window.dispatchEvent(new CustomEvent('xam_open_patrol_settings')); } catch (e) {} return; }
       if (act === 'intro-start') { startSummonScan(); }
     }));
+  }
+
+
+  /* 单帖巡检 + 一键全部回复（对齐 XGuru 0.1.24 reply-guard/main
+   * fetchPostRepliesForPatrol/checkPatrolComment/openPostReplyPatrol +
+   * pro/post-reply-all 操作条）。咱们全免费：不带 Pro 徽章、直接开放。 */
+  let postScope = null; // {postId}
+  let uncertainItems = [];
+  let scopeTotalUnreplied = 0;
+  let patrolRateLimitedUntil = 0;
+  function fetchTweetDetail(postId, cursor) {
+    return new Promise((resolve) => {
+      const reqId = ++rvSeq;
+      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: 'timeout' }); }, 10000);
+      rvWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ok: false }); });
+      rvPost({ type: 'tweetDetail', reqId, postId: String(postId), cursor: cursor || '', timeoutMs: 7500 });
+    });
+  }
+  function parseTweetDetailJson(text) {
+    const out = { comments: [], bottomCursor: '', focal: null };
+    let json;
+    try { json = JSON.parse(text); } catch (e) { return out; }
+    const byId = new Map();
+    const visit = (node, depth) => {
+      if (!node || typeof node !== 'object' || depth > 16) return;
+      if (Array.isArray(node)) { node.forEach((n) => visit(n, depth + 1)); return; }
+      const legacy = node.legacy;
+      if (legacy && typeof legacy.full_text === 'string' && (node.rest_id || legacy.id_str)) {
+        const id = String(node.rest_id || legacy.id_str);
+        const userRes = node.core && node.core.user_results && node.core.user_results.result;
+        const core = (userRes && userRes.core) || {};
+        const uLegacy = (userRes && userRes.legacy) || {};
+        const author = low(core.screen_name || core.screenName || uLegacy.screen_name || '');
+        if (author && !byId.has(id)) {
+          byId.set(id, {
+            id, authorHandle: author,
+            authorName: String(core.name || uLegacy.name || author).slice(0, 80),
+            authorAvatar: String((userRes && userRes.avatar && (userRes.avatar.image_url || userRes.avatar.imageUrl)) || uLegacy.profile_image_url_https || '').replace(/_normal(\.(?:png|jpe?g|webp))$/i, '_big$1'),
+            text: legacy.full_text,
+            createdAt: Date.parse(legacy.created_at || '') || R.snowflakeMs(id),
+            parentId: String(legacy.in_reply_to_status_id_str || ''),
+            inReplyToStatusId: String(legacy.in_reply_to_status_id_str || ''),
+            inReplyToScreenName: low(legacy.in_reply_to_screen_name || ''),
+            parentHandle: low(legacy.in_reply_to_screen_name || ''),
+            conversationId: String(legacy.conversation_id_str || ''),
+            replyCount: Number.isInteger(legacy.reply_count) ? legacy.reply_count : null,
+            isRetweet: !!legacy.retweeted_status_result,
+            lang: String(legacy.lang || ''),
+            url: 'https://x.com/' + author + '/status/' + id,
+          });
+        }
+      }
+      if ((node.cursorType === 'Bottom' || node.cursor_type === 'Bottom') && typeof node.value === 'string' && node.value) {
+        out.bottomCursor = node.value;
+      }
+      if (typeof node.entryId === 'string' && node.entryId.indexOf('cursor-bottom') === 0
+        && node.content && typeof node.content.value === 'string' && node.content.value) {
+        out.bottomCursor = node.content.value;
+      }
+      for (const k in node) { if (k !== 'entities') visit(node[k], depth + 1); }
+    };
+    visit(json, 0);
+    out.comments = Array.from(byId.values());
+    return out;
+  }
+  function notePatrolRate(res) {
+    if (!res) return;
+    if (res.status === 429) {
+      patrolRateLimitedUntil = res.rateReset ? Number(res.rateReset) * 1000 : Date.now() + 60000;
+    } else if (res.rateRemaining != null && Number(res.rateRemaining) <= 0 && res.rateReset) {
+      patrolRateLimitedUntil = Number(res.rateReset) * 1000;
+    }
+  }
+  async function fetchPostRepliesForPatrol(postId, maxBatch) {
+    const pool = new Map();
+    let cursor = '';
+    const seenCursors = new Set();
+    let fetchedAny = false;
+    let lastStatus = 0;
+    let rootText = '';
+    for (let page = 0; page < 3; page++) {
+      if (Date.now() < patrolRateLimitedUntil) break;
+      const res = await fetchTweetDetail(postId, cursor);
+      lastStatus = (res && res.status) || 0;
+      notePatrolRate(res);
+      if (lastStatus === 429) break;
+      if (!res || !res.ok || !res.body) break;
+      const parsed = parseTweetDetailJson(res.body);
+      fetchedAny = true;
+      for (const c of parsed.comments) {
+        if (c.id === String(postId)) rootText = c.text;
+        if (!pool.has(c.id)) pool.set(c.id, c);
+        if (low(c.authorHandle) === low(selfHandle) && c.parentId) {
+          ownReplyByParent.set(c.parentId, { text: c.text, url: c.url });
+        }
+      }
+      const col = R.collectPostUnrepliedCandidates({
+        comments: Array.from(pool.values()), postId, myHandle: selfHandle,
+        maxBatch, blacklist: state.blacklist,
+        repliedIds: Array.from(replied).concat(Array.from(ownReplyByParent.keys())),
+        handledIds: state.handledIds, rootText,
+      });
+      if (col.candidates.length >= maxBatch) break;
+      const next = parsed.bottomCursor;
+      if (!next || seenCursors.has(next)) break;
+      seenCursors.add(next);
+      cursor = next;
+    }
+    return { ok: fetchedAny, status: lastStatus, comments: Array.from(pool.values()), rootText };
+  }
+  async function checkPatrolComment(c) {
+    if (replied.has(String(c.id)) || ownReplyByParent.has(String(c.id))) return 'answered';
+    if (Date.now() < patrolRateLimitedUntil) return 'unknown';
+    const res = await fetchTweetDetail(c.id, '');
+    notePatrolRate(res);
+    if (!res || !res.ok || !res.body) return 'unknown';
+    const parsed = parseTweetDetailJson(res.body);
+    const focal = parsed.comments.find((x) => x.id === String(c.id));
+    const children = parsed.comments.filter((x) => x.parentId === String(c.id));
+    return R.inspectThread({
+      myHandle: selfHandle, children,
+      replyCount: focal && Number.isInteger(focal.replyCount) ? focal.replyCount : null,
+    });
+  }
+  async function openPostPatrol(postId) {
+    const pid = String(postId || '');
+    if (!/^\d{1,25}$/.test(pid)) return;
+    if (scanning || reviewSending) { showToast(t('正在巡检，请稍候')); return; }
+    postScope = { postId: pid };
+    uncertainItems = [];
+    scopeTotalUnreplied = 0;
+    currentItems = [];
+    showScanScanning('scanning');
+    await loadState(); ensureSelfHandle();
+    if (!selfHandle) { showScanResult({ error: t('尚未识别当前账号，请刷新页面后重试') }); return; }
+    const maxBatch = settings.replyReviewBatchLimit || 5;
+    const fetched = await fetchPostRepliesForPatrol(pid, maxBatch);
+    if (!fetched.ok) {
+      showScanResult({ error: fetched.status === 429 ? t('X 暂时限流，请过几分钟再扫描') : scanErrorText('http_' + (fetched.status || '')) });
+      return;
+    }
+    const col = R.collectPostUnrepliedCandidates({
+      comments: fetched.comments, postId: pid, myHandle: selfHandle,
+      maxBatch, blacklist: state.blacklist,
+      repliedIds: Array.from(replied).concat(Array.from(ownReplyByParent.keys())),
+      handledIds: state.handledIds, rootText: fetched.rootText,
+    });
+    scopeTotalUnreplied = col.totalUnreplied;
+    filteredBlacklistCount = col.filteredBlacklistCount;
+    repliedItems = [];
+    for (const a of col.answered) recordReplied(Object.assign({}, a, { authorHandle: a.author }));
+    const open = [];
+    for (const c of col.candidates) {
+      const verdict = await checkPatrolComment(c);
+      if (verdict === 'answered') {
+        recordReplied(Object.assign({}, c, { authorHandle: c.author }));
+      } else if (verdict === 'unknown') {
+        uncertainItems.push(Object.assign({}, c, { authorHandle: c.author }));
+      } else open.push(c);
+    }
+    if (!open.length) {
+      currentItems = [];
+      if (uncertainItems.length || repliedItems.length) renderModal();
+      else showScanResult({ empty: true, postScope: true, filteredBlacklist: col.filteredBlacklistCount });
+      return;
+    }
+    await scan(true, open.map((c) => Object.assign({}, c, { authorHandle: c.author, targetsMe: true })),
+      { postScope: true });
+  }
+  function uncertainCardHtml(c) {
+    const avaHtml = c.authorAvatar && /^https?:\/\//i.test(c.authorAvatar)
+      ? '<img class="rg-ava" src="' + esc(c.authorAvatar) + '" alt="">'
+      : '<span class="rg-ava fb">' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '</span>';
+    return '<div class="rg-card is-uncertain" data-rg-uncertain="1">' +
+      '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml +
+      '<div class="rg-author-meta"><b>' + esc(c.authorName || c.authorHandle) + '</b><span>@' + esc(c.authorHandle) +
+      (c.createdAt ? ' · ' + esc(fmtAgo(c.createdAt, Date.now())) : '') + '</span></div></div></div>' +
+      '<div class="rg-risk-row"><span class="rg-risk-chip is-uncertain" title="' +
+      esc(t('暂时无法确认你是否回过，已排除在批量回复之外。请查看原评论或重新巡检。')) + '">' +
+      esc(t('⏳ 待核实 · 暂未确认是否回过')) + '</span></div>' +
+      (c.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(c.parentText) + '</span></div>' : '') +
+      '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div>' +
+      '<div class="rg-uncertain-note">' + esc(t('已排除在批量回复外，核对后可重新巡检')) + '</div>' +
+      '<div class="rg-uncertain-acts">' + (c.url
+        ? '<a class="rg-uncertain-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">' + t('查看原评论') + ' ↗</a>' : '') +
+      '</div></div></div>';
+  }
+
+  /* 一键全部回复操作条（照搬 pro/post-reply-all locateSlot/CSS，去 Pro 徽章） */
+  function isOwnStatusPath(pathname, owner) {
+    const m = String(pathname || '').match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/)
+      || String(pathname || '').match(/^\/i\/web\/status\/(\d{1,25})/);
+    if (!m) return null;
+    if (m.length === 3) {
+      return owner && m[1].toLowerCase() === String(owner).toLowerCase() ? m[2] : null;
+    }
+    return m[1];
+  }
+  function locateReplyAllSlot() {
+    const scope = document.querySelector('main') || document.body;
+    if (!scope) return null;
+    const visible = (el) => !!(el && el.offsetParent !== null || (el && el.getClientRects && el.getClientRects().length));
+    const candidates = scope.querySelectorAll('[data-testid="tweetButtonInline"]');
+    for (const btn of candidates) {
+      if (!visible(btn)) continue;
+      if (btn.closest('[role="dialog"], [aria-hidden="true"]')) continue;
+      const label = String(btn.textContent || '').trim();
+      if (/^(Post|发帖|發佈|发布)$/.test(label)) continue;
+      const form = btn.closest('form');
+      const cell = btn.closest('[data-testid="cellInnerDiv"]');
+      if (cell && !cell.querySelector('article')) return { parent: cell, before: null };
+      if (form && form.parentElement) return { parent: form.parentElement, before: form.nextSibling };
+      let p = btn.parentElement;
+      for (let i = 0; i < 6 && p; i++) {
+        if (p.querySelector && p.querySelector('[data-testid="tweetTextarea_0"], [contenteditable="true"]')) {
+          return { parent: p.parentElement || p, before: p.nextSibling };
+        }
+        p = p.parentElement;
+      }
+    }
+    return null;
+  }
+  let replyAllBar = null;
+  function syncPostReplyAllBar() {
+    try {
+      ensureSelfHandle();
+      const postId = selfHandle ? isOwnStatusPath(location.pathname, selfHandle) : null;
+      if (!postId) { if (replyAllBar) { replyAllBar.remove(); replyAllBar = null; } return; }
+      const slot = locateReplyAllSlot();
+      if (!slot) { if (replyAllBar) { replyAllBar.remove(); replyAllBar = null; } return; }
+      if (!replyAllBar || !replyAllBar.isConnected) {
+        replyAllBar = document.createElement('div');
+        replyAllBar.className = 'xam-reply-all-bar';
+        replyAllBar.setAttribute('data-xam-reply-all', '1');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'xam-reply-all-btn';
+        const core = window.XAM && window.XAM.aiSpriteCore;
+        btn.innerHTML = (core && core.FEED_SPIRITS ? core.FEED_SPIRITS.post : '')
+          + '<span></span>';
+        btn.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        btn.addEventListener('mousedown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+        btn.addEventListener('click', (ev) => {
+          if (!ev.isTrusted) return;
+          ev.preventDefault(); ev.stopPropagation();
+          ensureSelfHandle();
+          if (!selfHandle) { showToast(t('请确认当前 X 账号后重试。')); return; }
+          const pid = isOwnStatusPath(location.pathname, selfHandle);
+          if (pid) openPostPatrol(pid);
+        });
+        replyAllBar.appendChild(btn);
+      }
+      const btn = replyAllBar.querySelector('.xam-reply-all-btn');
+      const label = t('一键全部回复');
+      if (btn) {
+        btn.querySelector('span').textContent = label;
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+      }
+      replyAllBar.classList.toggle('dark', document.documentElement.getAttribute('data-xam-theme') === 'dark'
+        || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'));
+      if (replyAllBar.parentElement !== slot.parent || replyAllBar.nextSibling !== slot.before) {
+        slot.parent.insertBefore(replyAllBar, slot.before || null);
+      }
+    } catch (e) {}
   }
 
   function openModal() { renderModal(); }
@@ -1320,6 +1609,8 @@
     window.XAM.replyReview.run = runFromWorkbench;
     window.XAM.replyReview.pendingCount = pendingReplyCount;
     window.XAM.replyReview.scanNow = startSummonScan;
+    window.XAM.replyReview.openPostPatrol = openPostPatrol;
+    window.XAM.replyReview.syncPostReplyAllBar = syncPostReplyAllBar;
   } catch (e) {}
 
   loadState().then(() => {
@@ -1332,6 +1623,7 @@
     // 通知页可能是 SPA 内切换；轮询路径变化比监听整页导航更轻。
     const tick=() => {
       syncNowBtn();
+      syncPostReplyAllBar();
       if (onNotificationsRoute() && candidates.size && !scanning) scheduleScan();
       autoCheck();
     };

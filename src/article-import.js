@@ -507,45 +507,273 @@
     }
     return false;
   }
-  // 填图片注释：先点图片唤出注释框，在图片祖先容器内找注释 contenteditable
-  // （占位/aria 含 说明/caption，或图片块内非正文的空可编辑区），insertText 填入回读。
-  // 找不到返回 false，由调用方降级粘贴注释段落，注释文本绝不丢。
-  function findCaptionEditor(ed) {
-    const imgs = ed.querySelectorAll('img,video');
-    if (!imgs.length) return null;
-    let node = imgs[imgs.length - 1];
-    for (let depth = 0; node && node !== ed && depth < 7; depth++, node = node.parentElement) {
-      const cands = Array.prototype.slice.call(node.querySelectorAll('[contenteditable="true"], [contenteditable=""]'))
-        .filter((el) => el !== ed && !isOurs(el));
-      const hit = cands.find((el) => {
-        const hint = (el.getAttribute('placeholder') || '') + (el.getAttribute('data-placeholder') || '') +
-                     (el.getAttribute('aria-label') || '') + (el.textContent || '');
-        return /说明|caption|描述|alt text/i.test(hint) && hint.replace(/\s+/g, '').length <= 40;
+  // 填图片注释（rev2 扩宽定位，2026-12-16 Stone 271 实机：祖先内没找到降级段落）：
+  // 图片落定后先 hover 唤出 X 原生「添加说明」入口、再点击图片，查找范围扩到
+  // 图片祖先外 + 编辑器内 caption/说明占位 + 点击后新出现的 contenteditable
+  // （与点击前快照 diff）。仍找不到打编辑器内可编辑元素清单诊断，降级段落保底。
+  const CAPTION_HINT_RE = /添加说明|说明|字幕|caption|描述|alt text|add a caption/i;
+  function captionHintOf(el) {
+    return [el.getAttribute('placeholder'), el.getAttribute('data-placeholder'),
+      el.getAttribute('aria-label'), el.getAttribute('aria-placeholder'),
+      el.getAttribute('title'), el.textContent].filter(Boolean).join(' ');
+  }
+  function captionEditables(ed) {
+    const sel = '[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], textarea, input[type="text"]';
+    const seen = new Set(), out = [];
+    const collect = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      scope.querySelectorAll(sel).forEach((el) => {
+        if (seen.has(el) || el === ed || isOurs(el)) return;
+        seen.add(el); out.push(el);
       });
-      if (hit) return hit;
-      if (depth >= 2 && cands.length) {
-        const empty = cands.find((el) => !(el.textContent || '').trim());
-        if (empty) return empty;
+    };
+    collect(ed); collect(document.body);
+    return out;
+  }
+  function captionVisible(el) {
+    try {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    } catch (e) { return false; }
+  }
+  function findCaptionEditor(ed, before) {
+    const imgs = ed.querySelectorAll('img,video');
+    const img = imgs.length ? imgs[imgs.length - 1] : null;
+    const imgR = img ? img.getBoundingClientRect() : null;
+    let best = null, bestScore = -Infinity;
+    for (const el of captionEditables(ed)) {
+      if (!captionVisible(el)) continue;
+      const hint = captionHintOf(el);
+      const hintHit = CAPTION_HINT_RE.test(hint) && hint.replace(/\s+/g, '').length <= 60;
+      const isNew = before ? !before.has(el) : false;
+      const inEd = ed.contains(el);
+      let inImgChain = false;
+      for (let n = img; n && n !== document.body; n = n.parentElement) {
+        if (n.contains && n.contains(el)) { inImgChain = true; break; }
       }
+      const txt = (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? el.value : el.textContent) || '';
+      const empty = !txt.trim();
+      // 无占位命中又非新出现：只认图片祖先链内的空小框（旧口径），防误抓正文段
+      if (!hintHit && !isNew && !(inImgChain && empty)) continue;
+      if (!hintHit && txt.trim().length > 80) continue;
+      if (el.querySelector && el.querySelector('img,video')) continue;
+      let score = (hintHit ? 100 : 0) + (isNew ? 50 : 0) + (inImgChain ? 30 : 0) + (inEd ? 20 : 0) + (empty ? 10 : 0);
+      if (imgR) {
+        const r = el.getBoundingClientRect();
+        const dist = Math.abs(r.top - imgR.bottom) + Math.abs(r.left - imgR.left) / 4;
+        score -= Math.min(40, dist / 25);
+      }
+      if (score > bestScore) { bestScore = score; best = el; }
+    }
+    return bestScore >= 30 ? best : null;
+  }
+  function hoverImage(img) {
+    const r = img.getBoundingClientRect();
+    const x = Math.max(1, Math.min(innerWidth - 2, r.left + r.width / 2));
+    const y = Math.max(1, Math.min(innerHeight - 2, r.top + r.height / 2));
+    const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window };
+    for (const type of ['pointerover', 'mouseover', 'pointermove', 'mousemove']) {
+      try { img.dispatchEvent(new MouseEvent(type, opts)); } catch (e) {}
+    }
+  }
+  // hover/点击后 X 唤出的「添加说明」入口（按钮或 role=button，祖先外也找）
+  function findAddCaptionEntry(ed) {
+    const cands = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'));
+    return cands.find((el) => {
+      if (isOurs(el) || !captionVisible(el)) return false;
+      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
+      return /^(添加说明|add a caption|add caption|说明|caption)$/i.test(label) ||
+        (/添加说明|add a caption/i.test(label) && label.length <= 30);
+    }) || null;
+  }
+  function captionDiagList(ed) {
+    return captionEditables(ed).filter((el) => ed.contains(el)).slice(0, 20).map((el) => {
+      const r = el.getBoundingClientRect();
+      const ph = el.getAttribute('placeholder') || el.getAttribute('data-placeholder') || '';
+      const aria = el.getAttribute('aria-label') || el.getAttribute('aria-placeholder') || '';
+      const cls = String(el.className || '').slice(0, 60);
+      const txt = String((el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? el.value : el.textContent) || '')
+        .replace(/\s+/g, ' ').slice(0, 24);
+      return '<' + el.tagName.toLowerCase() + ' ph="' + ph + '" aria="' + aria + '" class="' + cls +
+        '" @' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) +
+        (txt ? ' 文本「' + txt + '」' : '') + '>';
+    }).join(' ');
+  }
+  /* Stone 截图确证交互（2026-12-16）：点图片弹「编辑字幕」对话框，输入框占位
+   * 「提供字幕（可选）」，右上「移除/保存」。主路径按此走；保存按钮只在对话框
+   * 容器内找，绝不点「移除」。对话框没出现才退 hover/添加说明/diff 扩宽查找。 */
+  function findCaptionDialog() {
+    const dialogs = Array.prototype.slice.call(
+      document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog'));
+    for (let i = dialogs.length - 1; i >= 0; i--) {
+      const dlg = dialogs[i];
+      if (isOurs(dlg) || !captionVisible(dlg)) continue;
+      const inputs = Array.prototype.slice.call(dlg.querySelectorAll(
+        'input, textarea, [contenteditable="true"], [contenteditable=""]'));
+      const input = inputs.find((el) => /字幕|caption|说明/i.test(captionHintOf(el)));
+      const titled = /编辑字幕|edit caption/i.test(dlg.textContent || '');
+      if (input || (titled && inputs.length)) return { dialog: dlg, input: input || inputs[0] };
     }
     return null;
   }
-  async function fillImageCaption(ed, caption, log) {
-    if (!caption) return true;
-    let cap = findCaptionEditor(ed);
-    if (!cap) {
-      const imgs = ed.querySelectorAll('img,video');
-      if (imgs.length) { clickInto(imgs[imgs.length - 1]); await wait(600); }
-      cap = findCaptionEditor(ed);
+  async function waitCaptionDialog(timeoutMs) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const hit = findCaptionDialog();
+      if (hit) return hit;
+      if (Date.now() >= deadline) return null;
+      await wait(150);
     }
-    if (!cap) { log(t('⚠ 没找到图片注释框，注释将降级为段落：') + caption); return false; }
+  }
+  function findCaptionSaveBtn(dialog) {
+    if (!dialog) return null;
+    const btns = Array.prototype.slice.call(dialog.querySelectorAll('button, [role="button"]'));
+    return btns.find((el) => {
+      if (isOurs(el) || !captionVisible(el)) return false;
+      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
+      if (/移除|remove|delete|删除/i.test(label)) return false; // 绝不点移除
+      return /^(保存|儲存|save|保存する)$/i.test(label);
+    }) || null;
+  }
+  async function fillCaptionInput(cap, caption) {
     clickInto(cap);
     await wait(300);
-    try { document.execCommand('selectAll', false, null); } catch (e) {}
-    try { document.execCommand('insertText', false, caption); } catch (e) {}
+    if (cap.tagName === 'TEXTAREA' || cap.tagName === 'INPUT') {
+      const proto = cap.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+      if (desc && desc.set) desc.set.call(cap, caption); else cap.value = caption;
+      cap.dispatchEvent(new Event('input', { bubbles: true }));
+      cap.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      try { document.execCommand('selectAll', false, null); } catch (e) {}
+      try { document.execCommand('insertText', false, caption); } catch (e) {}
+    }
     await wait(400);
-    const got = (cap.textContent || '').replace(/\s+/g, ' ').trim();
-    if (got.includes(caption.slice(0, 12))) { log(t('✓ 图片注释已填入：') + caption); return true; }
+    return String((cap.tagName === 'TEXTAREA' || cap.tagName === 'INPUT' ? cap.value : cap.textContent) || '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  /* Stone 补截图（2026-12-16）：图片下方有「提供字幕（可选）」小字入口，
+   * hover 图片左上出现「编辑」黑钮。优先级：图下入口 → hover 编辑钮 → 点图片。 */
+  function findCaptionEntryBelow(ed, img) {
+    if (!img) return null;
+    const imgR = img.getBoundingClientRect();
+    const cands = Array.prototype.slice.call(ed.querySelectorAll(
+      'button, [role="button"], figcaption, div, span, p'));
+    let best = null, bestDist = Infinity;
+    for (const el of cands) {
+      if (isOurs(el) || !captionVisible(el)) continue;
+      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
+      if (!/^(提供字幕（可选）|提供字幕|provide a caption \(optional\)|add a caption \(optional\)|caption \(optional\))$/i.test(label)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < imgR.bottom - 4 || r.top > imgR.bottom + 160) continue; // 只认图片下方入口
+      const dist = r.top - imgR.bottom;
+      if (dist < bestDist) { bestDist = dist; best = el; }
+    }
+    if (!best) return null;
+    return (best.closest && best.closest('button, [role="button"]')) || best;
+  }
+  function findImageEditBtn(ed, img) {
+    if (!img) return null;
+    const imgR = img.getBoundingClientRect();
+    const cands = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'));
+    return cands.find((el) => {
+      if (isOurs(el) || !captionVisible(el)) return false;
+      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
+      if (!/^(编辑|編輯|edit)$/i.test(label)) return false;
+      const r = el.getBoundingClientRect();
+      // hover 黑钮在图片左上区域（容差 48px）
+      return r.left >= imgR.left - 48 && r.left <= imgR.left + imgR.width / 2 &&
+        r.top >= imgR.top - 48 && r.top <= imgR.top + imgR.height / 2;
+    }) || null;
+  }
+  async function fillImageCaption(ed, caption, log) {
+    if (!caption) return true;
+    const before = new Set(captionEditables(ed));
+    const imgs = ed.querySelectorAll('img,video');
+    const img = imgs.length ? imgs[imgs.length - 1] : null;
+    // 主路径优先级（Stone 截图）：图下「提供字幕（可选）」入口 → hover「编辑」
+    // 黑钮 → 点图片；任一打开「编辑字幕」对话框后填字幕输入框 → 点保存
+    let dlg = findCaptionDialog();
+    if (!dlg && img) {
+      const below = findCaptionEntryBelow(ed, img);
+      if (below) {
+        log(t('点图片下方「提供字幕（可选）」入口…'));
+        clickInto(below);
+        dlg = await waitCaptionDialog(2500);
+      }
+    }
+    if (!dlg && img) {
+      hoverImage(img);
+      await wait(500);
+      const editBtn = findImageEditBtn(ed, img);
+      if (editBtn) {
+        log(t('点图片左上「编辑」按钮…'));
+        clickInto(editBtn);
+        dlg = await waitCaptionDialog(2500);
+      }
+    }
+    if (!dlg && img) {
+      clickInto(img);
+      dlg = await waitCaptionDialog(3000);
+    }
+    if (dlg && dlg.input) {
+      log(t('已打开「编辑字幕」对话框，填入注释…'));
+      const got = await fillCaptionInput(dlg.input, caption);
+      if (!got.includes(caption.slice(0, 12))) {
+        log(t('⚠ 字幕输入框填入未回读到，注释将降级为段落：') + caption);
+        log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+        return false;
+      }
+      let save = findCaptionSaveBtn(dlg.dialog);
+      for (let i = 0; save && (save.disabled || save.getAttribute('aria-disabled') === 'true') && i < 10; i++) {
+        await wait(200);
+        save = findCaptionSaveBtn(dlg.dialog);
+      }
+      if (!save) {
+        log(t('⚠ 编辑字幕对话框内没找到「保存」按钮，注释将降级为段落：') + caption);
+        log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+        return false;
+      }
+      clickInto(save);
+      // 回读校验：对话框关闭，或字幕文本已显示在编辑器内
+      const deadline = Date.now() + 3000;
+      for (;;) {
+        const closed = !dlg.dialog.isConnected || !captionVisible(dlg.dialog);
+        const shown = (ed.textContent || '').includes(caption.slice(0, 12));
+        if (closed || shown) { log(t('✓ 图片注释已填入：') + caption); return true; }
+        if (Date.now() >= deadline) break;
+        await wait(200);
+      }
+      log(t('⚠ 点「保存」后对话框未关闭，注释将降级为段落：') + caption);
+      log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+      return false;
+    }
+    // 退路：hover 唤出「添加说明」/点击后新出现 contenteditable（diff）
+    let cap = findCaptionEditor(ed, before);
+    if (!cap && img) {
+      hoverImage(img);
+      await wait(500);
+      dlg = await waitCaptionDialog(800);
+      if (dlg && dlg.input) return fillImageCaption(ed, caption, log);
+      cap = findCaptionEditor(ed, before);
+      if (!cap) {
+        const entry = findAddCaptionEntry(ed);
+        if (entry) {
+          log(t('已唤出「添加说明」入口，点击打开注释框'));
+          clickInto(entry);
+          dlg = await waitCaptionDialog(1500);
+          if (dlg && dlg.input) return fillImageCaption(ed, caption, log);
+          cap = findCaptionEditor(ed, before);
+        }
+      }
+    }
+    if (!cap) {
+      log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+      log(t('⚠ 没找到图片注释框，注释将降级为段落：') + caption);
+      return false;
+    }
+    const got2 = await fillCaptionInput(cap, caption);
+    if (got2.includes(caption.slice(0, 12))) { log(t('✓ 图片注释已填入：') + caption); return true; }
     log(t('⚠ 图片注释填入未回读到，注释将降级为段落：') + caption);
     return false;
   }
@@ -1438,7 +1666,7 @@
     // 下次真机日志一眼可判装的/跑的是哪一版。
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
-    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+图片注释 alt 填入）'));
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+图片注释定位 rev3）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);

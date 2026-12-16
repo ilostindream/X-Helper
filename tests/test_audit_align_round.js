@@ -73,7 +73,7 @@ ok(wb.includes("ic('tabStudio')") && wb.includes("t('+ 对标')") && wb.includes
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '热帖按钮行统一尺寸');
 // 浏览量补显
 ok(content.includes('function viewsMark(art, id, hl)') && content.includes('viewsMark(art, tid, hl)'), '浏览量补显挂 scan');
-ok(content.includes('官方已显示（本体 analytics 链接'), '浏览量官方已显不重复');
+ok(content.includes('hasNativeFeedViews') && content.includes('findFeedViewsMount'), '浏览量官方已显不重复');
 ok(read('src/settings.js').includes('showViews: true'), '浏览量设置默认开');
 // G 三语：全部 t() 键有译文 + 整段HTML-in-t 只许减少不许新增（基线 2026-12-15）
 const core = read('src/i18n-core.js');

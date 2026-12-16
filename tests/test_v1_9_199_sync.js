@@ -29,9 +29,9 @@ ok('缓存 overview + content 两类页面请求模板', () => {
 
 ok('可重放清单 = 参考 REPLAYABLE_OPS（overview + content）', () => {
   const at = tap.indexOf('async function runSync');
-  const seg = tap.slice(at, at + 250);
-  assert.ok(seg.includes("replayOne(overviewTpl, 'overview', expand90)"), '重放收益概览');
-  assert.ok(seg.includes("replayOne(contentTpl, 'content', expand90)"), '重放帖子数据');
+  const seg = tap.slice(at, at + 450);
+  assert.ok(seg.includes("replayOne(overviewTpl, 'overview', expand90, followerYear)"), '重放收益概览');
+  assert.ok(seg.includes("!followerYear && await replayOne(contentTpl, 'content', expand90)"), '重放帖子数据（365回填除外）');
   assert.ok(!/ocr|rewards/i.test(seg), '不重放 OCR（参考也走独立路径）');
 });
 

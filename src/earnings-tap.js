@@ -88,6 +88,13 @@
           ? vars[toKey] - vars[fromKey] : 7 * DAY;
         const needAdvance = nextMidnight > vars[toKey];
         const needExpand = minSpanMs > origSpan;
+        // 原版 parse.js refreshVariablesObj disablePrevious：365 回填关掉上一周期，
+        // 扩窗时不更新 prev_* 窗口（下方 prev 分支以 disablePrev 为门）。
+        const disablePrev = !!(opts && opts.disablePrevious);
+        if (disablePrev) {
+          if ('include_previous' in vars && vars.include_previous !== false) { vars.include_previous = false; changed = true; }
+          if ('includePrevious' in vars && vars.includePrevious !== false) { vars.includePrevious = false; changed = true; }
+        }
         if (needAdvance || needExpand) {
           const targetTo = needAdvance ? nextMidnight : vars[toKey];
           const span = Math.max(origSpan, minSpanMs);
@@ -95,7 +102,7 @@
           vars[fromKey] = targetTo - span;
           if (toIsoKey in vars) vars[toIsoKey] = new Date(vars[toKey]).toISOString();
           if (fromIsoKey in vars) vars[fromIsoKey] = new Date(vars[fromKey]).toISOString();
-          if (typeof vars[prevToKey] === 'number' && typeof vars[prevFromKey] === 'number') {
+          if (!disablePrev && typeof vars[prevToKey] === 'number' && typeof vars[prevFromKey] === 'number') {
             const origPrevSpan = vars[prevToKey] > vars[prevFromKey] ? vars[prevToKey] - vars[prevFromKey] : origSpan;
             const prevSpan = Math.max(origPrevSpan, span);
             vars[prevToKey] = vars[fromKey];
@@ -376,7 +383,7 @@
       return;
     }
     if (!syncNonce || d.nonce !== syncNonce) return;
-    if (d.type === 'sync') runSync(d.reqId, d.expand90 === true);
+    if (d.type === 'sync') runSync(d.reqId, d.expand90 === true, d.followerYear === true);
     // v1.9.202：从存储恢复脱敏模板（刷新页面后内存为空时用），headers 由 authSnap 补齐
     else if (d.type === 'restore') {
       const tpls = d.tpls || {};
@@ -389,12 +396,14 @@
 
   // op 名与参考 WATCH_OP_CANONICAL 一致，refreshTemplate 按 op 分派刷新 variables。
   const REPLAY_OP = { overview: 'accountOverviewDailyQuery', content: 'contentPageQuery' };
-  async function replayOne(tpl, kind, expand90) {
+  async function replayOne(tpl, kind, expand90, followerYear) {
     if (!tpl || classify(tpl.url) !== kind || !/^(GET|POST)$/i.test((tpl.init && tpl.init.method) || 'GET')) return false; // 只重放只读查询方法
     const op = REPLAY_OP[kind];
     // 两类模板都推进时间窗；overview 仅历史不足 60 天时扩窗 90 天（expand90），
     // 已够时保留页面原跨度；content 只把 to_time 推进到今天结束。
-    const opts = kind === 'overview' && expand90 ? { minSpanDays: 90 } : undefined;
+    // 365 回填照原版 triggerFollowerYearBackfill：{minSpanDays:365, disablePrevious:true}
+    const opts = kind === 'overview' && followerYear ? { minSpanDays: 365, disablePrevious: true }
+      : kind === 'overview' && expand90 ? { minSpanDays: 90 } : undefined;
     const next = refreshEarnTpl(tpl, op, Date.now(), opts);
     if (!next || !next.url) return false;
     const url = next.url;
@@ -410,10 +419,11 @@
       return true;
     } catch (e) { return false; }
   }
-  async function runSync(reqId, expand90) {
+  async function runSync(reqId, expand90, followerYear) {
     const ops = [];
-    if (await replayOne(overviewTpl, 'overview', expand90)) ops.push('overview');
-    if (await replayOne(contentTpl, 'content', expand90)) ops.push('content');
+    if (await replayOne(overviewTpl, 'overview', expand90, followerYear)) ops.push('overview');
+    // 365 回填只重放 overview（原版 templates 只含 accountOverviewDailyQuery）
+    if (!followerYear && await replayOne(contentTpl, 'content', expand90)) ops.push('content');
     syncPost({ type: 'syncDone', reqId, ops });
   }
 })();

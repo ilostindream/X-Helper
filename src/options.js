@@ -119,7 +119,7 @@
     $('autoTTL').value = s.autoTTL; $('autoTTLV').textContent = s.autoTTL;
     $('autoMax').value = s.autoMax; $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat;
-    if ($('showViews')) $('showViews').checked = s.showViews !== false;
+    if ($('feedViewsCount')) $('feedViewsCount').checked = s.feedViewsCount !== false && s.showViews !== false;
     if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
     if ($('earnAutoSync')) $('earnAutoSync').checked = s.earnAutoSync !== false;
     if ($('earnSyncIntervalMin')) $('earnSyncIntervalMin').value = String(s.earnSyncIntervalMin || 3);
@@ -273,7 +273,9 @@
   bindToggle('panelEnabled', 'panelEnabled');
   bindToggle('autoSync', 'autoSync');
   bindToggle('showHeat', 'showHeat');
-  if ($('showViews')) bindToggle('showViews', 'showViews');
+  if ($('feedViewsCount')) $('feedViewsCount').addEventListener('change', (e) => {
+    SET.saveSettings({ feedViewsCount: e.target.checked, showViews: e.target.checked }, savedFlash);
+  });
   bindToggle('earnBackfill90', 'earnBackfill90');
   bindToggle('earnAutoSync', 'earnAutoSync');
   bindNum('earnSyncIntervalMin', 'earnSyncIntervalMin');
@@ -3210,7 +3212,7 @@
       // v1.9.157：按原扩展口径用「本期计曝光窗口」估算，并给出明细
       const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,verifiedOk&&model.last7&&model.last7.perDay,m&&m.nextPayoutDate,m&&m.recent,zone);
       const cv=model.cycleViews;
-      const compact=n=>n==null?'—':((window.XAM&&window.XAM.Text)?window.XAM.Text.count(n,(window.XAM.I18n&&window.XAM.I18n.getLang())||'zh'):(n>=10000?(n/10000).toFixed(1)+t('万'):Math.round(n).toLocaleString())); // 统一口径 text-core
+      const compact=n=>n==null?'—':((window.XAM&&window.XAM.Text)?window.XAM.Text.count(n,(window.XAM.I18n&&window.XAM.I18n.getLang())||'zh'):(Math.abs(n)>=10000?((Math.floor((Math.abs(n)+1e-9)/1000)/10).toFixed(1)+t('万')):Math.trunc(n).toLocaleString())); // 统一口径 text-core
       let hero='<div class="dash-hero3">';
       // ① 下次预估
       if(ee.method==='rpm'){

@@ -95,7 +95,7 @@ ok(poster.includes("drawQr(g, cx + 10, qy, qs, SITE_URL)"), '二维码链接 SIT
 
 // ---- 粉丝总数链 ----
 ok(wb.includes('function scrapeFollowersDom(handle)'), 'DOM 多候选补取');
-ok(wb.includes('a[href$="/followers"]'), 'DOM 候选选择器');
+ok(wb.includes('a[href*="/followers"]'), 'DOM 候选选择器');
 ok(wb.includes('followersApprox'), '缩写近似标记');
 ok(wb.includes('BX.fetchTweets(wantHandle'), '本人推文接口补取');
 ok(wb.includes("'followers.tweets'") && wb.includes("'followers.dom'") && wb.includes("'followers.missing'"), '每环诊断日志');

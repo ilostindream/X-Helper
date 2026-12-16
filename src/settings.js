@@ -82,7 +82,9 @@
     flCustomDomains: '',     // 自定义内容方向词典（每行 名称=词1,词2）
     // 时间线增强
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
-    showViews: true,          // 操作栏官方位置补浏览量（官方已显示时不重复）
+    showViews: true,          // 旧名（兼容存量）：与 feedViewsCount 同步，见 normSettings 迁移
+    feedViewsCount: true,     // 推文浏览量补全（对齐 XGuru 0.1.24 默认开；原生入口已显示时不挂）
+    followerRange: 30,        // 涨粉趋势档位 1/7/30/90/365（原版默认 30；咱们全免费不加锁）
     heatRise: 1000,           // 「起量中」档阈值（views/h ≥ 此值，对齐 XGuru 三档 <1000/1000-9999/≥10000）
     heatHot: 10000,           // 「核爆级」档阈值（views/h ≥ 此值，须大于 heatRise）
     badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字
@@ -285,7 +287,12 @@
     s.flMaxTags = clampInt(s.flMaxTags, 0, 3, 3);
     s.flCustomDomains = String(s.flCustomDomains || '').slice(0, 20000);   // v1.9.110：长度封顶（与同文件其他文本字段同规矩，此前唯独它无上限）
     s.showHeat = s.showHeat !== false;
-    s.showViews = s.showViews !== false;
+    // feedViewsCount 为现行名（原版口径）；存量只有旧 showViews 时继承其开关，
+    // 之后两名同步写回，options 旧开关与新开关都不会把用户关掉的状态洗回默认开。
+    if (raw && raw.feedViewsCount == null && raw.showViews != null) s.feedViewsCount = raw.showViews !== false;
+    else s.feedViewsCount = s.feedViewsCount !== false;
+    s.showViews = s.feedViewsCount;
+    s.followerRange = [1, 7, 30, 90, 365].indexOf(Number(s.followerRange)) >= 0 ? Number(s.followerRange) : 30;
     // 一次性迁移：存量恰为旧默认 100/1000 视为从没自定义过，迁到原版 1000/10000；
     // 用户自定义过的其他组合一律尊重。迁移后写 heatV=2，之后手动改回 100/1000 不再被迁。
     if (!(raw && raw.heatV >= 2) && Number(s.heatRise) === 100 && Number(s.heatHot) === 1000) { s.heatRise = 1000; s.heatHot = 10000; }

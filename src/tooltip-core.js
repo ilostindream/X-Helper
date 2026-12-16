@@ -32,6 +32,9 @@
  *   原生 title 一律不转换（v1.9.260 对齐原版 XGuru：原版全是原生 title，
  *   黑气泡转换是自创已停用）；只有显式 data-xam-tt / show() 才走本浮层，
  *   data-xwb-tip 富卡宿主不碰（工作台浮层自理）。
+ * 悬停意图（对齐 XGuru 0.1.24 hover-intent + main.js tipHover/velHover）：
+ *   closeDelay 260 / switchDelay 140，安全走廊内斜移向浮层不误关、
+ *   朝浮层移动时延迟切换相邻触发器；速度徽章浮层同走本实例（260）。
  * 可访问性：role=tooltip + aria-describedby 指向浮层；focus 显示、Esc/滚动收起；
  * pointer-events:none 不挡鼠标与点击。
  */
@@ -173,7 +176,12 @@
       document.documentElement.appendChild(el);
       window.addEventListener('scroll', hide, { passive: true, capture: true });
       window.addEventListener('resize', hide, { passive: true });
-      if (el.addEventListener) { el.addEventListener('mouseleave', () => hideDelayed(140)); el.addEventListener('mouseenter', () => clearTimeout(hideTimer)); }
+      if (el.addEventListener) {
+        el.addEventListener('mouseenter', () => hover().enterPopup());
+        el.addEventListener('mouseleave', (ev) => hover().leavePopup(ev));
+        el.addEventListener('focusin', () => hover().enterPopup());
+        el.addEventListener('focusout', () => hover().scheduleClose());
+      }
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }, true);
     }
     return el;
@@ -292,14 +300,39 @@
     if (c.text != null) return true;
     return !(c.rows && c.rows.length);
   }
-  // v1.9.260 对齐原版：mouseover/focusin 即时显示、mouseout 即时隐藏
-  // （原版 main.js:4081-4111）；流速徽章 mouseleave 180ms、卡 mouseleave
-  // 140ms 由调用方/浮层自身处理（原版 main.js:6188-6195、6391）。
-  const SPEC = { showDelay: 0, hideDelay: 0, gap: 10, pad: 8, arrow: 10, axClamp: 14 };
+  // mouseover/focusin 即时显示；关闭走 hover-intent（0.1.24 tipHover/
+  // velHover：closeDelay 260、tip switchDelay 140），不再即时隐藏。
+  const SPEC = { showDelay: 0, hideDelay: 260, switchDelay: 140, gap: 10, pad: 8, arrow: 10, axClamp: 14 };
+  let hoverInst = null;
+  function hover() {
+    if (hoverInst) return hoverInst;
+    const HI = window.XAM && window.XAM.hoverIntent;
+    if (HI && typeof HI.create === 'function') {
+      hoverInst = HI.create({
+        closeDelay: 260,
+        switchDelay: 140,
+        onClose: hideNow,
+        canClose: () => !el || (!el.matches(':hover') && !el.querySelector(':focus-visible') && !(anchor && anchor.matches(':hover'))),
+      });
+    } else {
+      // hover-intent 未加载（单测沙箱等）时的同数值回退：只做延迟关闭
+      let t = 0;
+      const sched = (ms) => { clearTimeout(t); t = setTimeout(hideNow, Number.isFinite(ms) ? ms : 260); };
+      hoverInst = {
+        attach() {}, enterTrigger() { clearTimeout(t); }, enterPopup() { clearTimeout(t); },
+        leaveTrigger() { sched(260); }, leavePopup() { sched(260); }, scheduleClose: sched,
+        shouldDeferSwitch() { return false; }, deferSwitch(fn) { if (fn) fn(); },
+        cancelSwitch() {}, detach() { clearTimeout(t); },
+      };
+    }
+    return hoverInst;
+  }
   let showTimer = null;
   function show(a, content) { showNow(a, content); }
   function showNow(a, content) {
     if (!a || !content) return;
+    hover().cancelSwitch();
+    hover().enterTrigger();
     // v1.9.151：锚点被虚拟列表回收/零尺寸时 rect 归零，旧逻辑把提示夹到
     // 左上角残留。失效锚点直接不显示。
     if (a.isConnected === false) { hide(); return; }
@@ -311,7 +344,7 @@
     if (anchor && anchor !== a) anchor.removeAttribute('aria-describedby');
     anchor = a;
     tip.innerHTML = html;
-    tip.style.pointerEvents = content.action ? 'auto' : 'none';
+    tip.style.pointerEvents = (content.action || content.layout === 'card') ? 'auto' : 'none'; // 数据卡可移入（0.1.24 velPopover pointer-events:auto），气泡不挡
     const actBtn = tip.querySelector ? tip.querySelector('.xam-tt-action') : null;
     if (actBtn && content.action && typeof content.action.onClick === 'function') {
       actBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const fn = content.action.onClick; hide(); fn(); });
@@ -334,6 +367,7 @@
       tip.style.top = top + 'px';
       tip.dataset.side = above ? 'top' : 'bottom';
       if (tip.style.setProperty) tip.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - left)) + 'px');
+      hover().attach(a, tip, { side: tip.dataset.side });
       return;
     }
     const gap = content && content.layout === 'card' ? 8 : 10, pad = 8;
@@ -349,14 +383,17 @@
     tip.style.top = top + 'px';
     tip.dataset.side = above ? 'top' : 'bottom';
     if (tip.style.setProperty) tip.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - left)) + 'px');
+    hover().attach(a, tip, { side: tip.dataset.side });
   }
   let hideTimer = null;
-  function hideDelayed(ms) { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms || SPEC.hideDelay); }
-  function hide() { clearTimeout(hideTimer); clearTimeout(showTimer); showTimer = null;
+  function hideDelayed(ms) { hover().scheduleClose(Number.isFinite(ms) ? ms : SPEC.hideDelay); }
+  function leave(ev) { hover().leaveTrigger(ev); }
+  function hideNow() { clearTimeout(hideTimer); clearTimeout(showTimer); showTimer = null;
     if (anchor) anchor.removeAttribute('aria-describedby');
     anchor = null;
     if (el) el.style.display !== 'none' && (el.style.display = 'none');
   }
+  function hide() { hover().detach(); hideNow(); }
   function setText(node, text) {
     if (!node) return;
     if (text) node.setAttribute('data-xam-tt', String(text));
@@ -388,14 +425,23 @@
   }
   document.addEventListener('mouseover', (e) => {
     const n = targetOf(e);
-    if (n) { if (n !== anchor) show(n, contentOf(n)); }
-    else if (anchor && anchor.hasAttribute && anchor.hasAttribute('data-xam-tt')) hide();
+    if (!n) return;
+    if (n === anchor) { hover().enterTrigger(); return; }
+    // 朝当前浮层移动时延迟切换（0.1.24 tipHover.shouldDeferSwitch/deferSwitch）
+    if (anchor && hover().shouldDeferSwitch(e)) {
+      hover().deferSwitch(() => {
+        if (n.isConnected && n.matches && n.matches(':hover')) show(n, contentOf(n));
+      }, { trigger: n, ev: e });
+      return;
+    }
+    hover().cancelSwitch();
+    show(n, contentOf(n));
   }, true);
   document.addEventListener('mouseout', (e) => {
     const n = targetOf(e);
     if (n && n === anchor) {
       const to = e.relatedTarget;
-      if (!(to && n.contains && n.contains(to))) hide();
+      if (!(to && n.contains && n.contains(to)) && to !== el) hover().leaveTrigger(e);
     }
   }, true);
   document.addEventListener('focusin', (e) => {
@@ -404,9 +450,9 @@
   }, true);
   document.addEventListener('focusout', (e) => {
     const n = targetOf(e);
-    if (n && n === anchor) hide();
+    if (n && n === anchor) hover().scheduleClose();
   }, true);
 
   window.XAM = window.XAM || {};
-  window.XAM.tooltip = { show: show, showNow: showNow, hide: hide, hideDelayed: hideDelayed, isShownFor: function (a) { return !!a && anchor === a && !!el && el.style.display !== 'none'; }, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, CSS: CSS, SPEC: SPEC };
+  window.XAM.tooltip = { show: show, showNow: showNow, hide: hide, hideDelayed: hideDelayed, leave: leave, isShownFor: function (a) { return !!a && anchor === a && !!el && el.style.display !== 'none'; }, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, CSS: CSS, SPEC: SPEC };
 })();

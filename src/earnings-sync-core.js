@@ -38,47 +38,105 @@
   }
 
   /* Analytics Overview（accountOverviewDailyQuery）→
-   * { daily:{'yyyy-mm-dd':{imp,impV}}, verifiedFollowers } */
+   * { daily:{'yyyy-mm-dd':{imp,impV}}, followDaily, followSource, recentFollows, verifiedFollowers }
+   * 涨粉口径照搬 XGuru 0.1.24 src/core/parse.js parseOverview：legacy_current_metrics
+   * 去重 Follows/Unfollows 优先，current_time_series Follow/Unfollow 未去重事件兜底。 */
   function parseOverview(json) {
     const host = viewerHost(json, ['current_time_series', 'currentTimeSeries'])
       || findNode(json, (o) => Array.isArray(pick(o, ['current_time_series', 'currentTimeSeries'])));
     if (!host) return null;
     const list = pick(host, ['current_time_series', 'currentTimeSeries']);
     const daily = {};
+    const eventFollowDaily = {};
+    let hasEventFollowSeries = false;
     let minTs = Infinity, maxTs = -Infinity;
     const nowMs = Date.now();
     for (const p of list) {
       const ts = num(p && p.timestamp);
       if (ts == null) continue;
       const type = pick(p, ['engagement_type', 'engagementType']);
-      // 只认 Displayed：其他 engagement_type 与缺失类型都不计，防同一曝光多口径重复累加
-      if (type !== 'Displayed') continue;
+      // 只认 Displayed/Follow/Unfollow：其他类型不计，防同一曝光多口径重复累加
+      if (type !== 'Displayed' && type !== 'Follow' && type !== 'Unfollow') continue;
       const tsMs = ts < 1e12 ? ts * 1000 : ts;
       if (tsMs < nowMs - 400 * DAY || tsMs > nowMs + 2 * DAY) continue; // 异常时间戳不扩范围防冻结
-      if (ts < minTs) minTs = ts;
-      if (ts > maxTs) maxTs = ts;
-      const d = dayKey(ts < 1e12 ? ts * 1000 : ts);
-      const day = daily[d] || (daily[d] = { imp: 0, impV: 0 });
+      if (tsMs < minTs) minTs = tsMs;
+      if (tsMs > maxTs) maxTs = tsMs;
+      const d = dayKey(tsMs);
       const cRaw = num(p.count);
       const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
-      day.imp += c;
       const v = pick(p, ['is_engaging_user_verified', 'isEngagingUserVerified']);
-      if (v === true || String(v) === 'true') day.impV += c;
+      const isV = v === true || String(v) === 'true';
+      if (type === 'Displayed') {
+        const day = daily[d] || (daily[d] = { imp: 0, impV: 0 });
+        day.imp += c;
+        if (isV) day.impV += c;
+      } else {
+        hasEventFollowSeries = true;
+        const fday = eventFollowDaily[d] || (eventFollowDaily[d] = { fol: 0, unfol: 0, folV: 0, unfolV: 0 });
+        if (type === 'Follow') { fday.fol += c; if (isV) fday.folV += c; }
+        else { fday.unfol += c; if (isV) fday.unfolV += c; }
+      }
     }
     // 范围内没有曝光记录的日子也记为 0，表示「已知为 0」而不是「缺数据」。
     // 否则 covered 只数有曝光的天，14 天全覆盖的 RPM 精确校准永远命中不了，
     // 会一路降级到「历史到账中位数」这种与本期曝光无关的粗估。
     if (Number.isFinite(minTs) && Number.isFinite(maxTs)) {
-      const from = minTs < 1e12 ? minTs * 1000 : minTs;
-      const to = maxTs < 1e12 ? maxTs * 1000 : maxTs;
-      for (let t = from, i = 0; t <= to && i < 400; t += DAY, i++) {
+      for (let t = minTs, i = 0; t <= maxTs && i < 400; t += DAY, i++) {
         const d = dayKey(t);
         if (!daily[d]) daily[d] = { imp: 0, impV: 0 };
+        if (hasEventFollowSeries && !eventFollowDaily[d]) {
+          eventFollowDaily[d] = { fol: 0, unfol: 0, folV: 0, unfolV: 0 };
+        }
       }
     }
+    // X 官方新关注图表用去重 legacy_current_metrics；事件流可能高 30%~40%，优先 legacy
+    //（原版 parse.js parseLegacyMetricTs + legacy 分支；咱们保留秒级时间戳与异常范围防御）。
+    const legacyFollowDaily = {};
+    let hasLegacyFollows = false;
+    let legacyMinTs = Infinity, legacyMaxTs = -Infinity;
+    const legacyList = pick(host, ['legacy_current_metrics', 'legacyCurrentMetrics']);
+    if (Array.isArray(legacyList)) {
+      for (const item of legacyList) {
+        const rawTs = item && item.timestamp;
+        let ms = NaN;
+        if (typeof rawTs === 'number' && Number.isFinite(rawTs)) ms = rawTs < 1e12 ? rawTs * 1000 : rawTs;
+        else if (rawTs) {
+          const iso = typeof rawTs === 'string' ? rawTs : (rawTs.iso8601_time || rawTs.iso8601Time);
+          if (iso) ms = Date.parse(iso);
+        }
+        if (!Number.isFinite(ms) || ms < nowMs - 400 * DAY || ms > nowMs + 2 * DAY) continue;
+        const vals = item.metric_values || item.metricValues;
+        if (!Array.isArray(vals)) continue;
+        let sawFollowMetric = false, fol = 0, unfol = 0;
+        for (const mv of vals) {
+          const mt = mv && (mv.metric_type || mv.metricType);
+          const vRaw = num(mv && (mv.metric_value != null ? mv.metric_value : mv.metricValue));
+          const v = vRaw != null && vRaw >= 0 ? vRaw : 0;
+          if (mt === 'Follows') { fol += v; sawFollowMetric = true; }
+          else if (mt === 'Unfollows') { unfol += v; sawFollowMetric = true; }
+        }
+        if (!sawFollowMetric) continue;
+        hasLegacyFollows = true;
+        const dayTs = Math.floor(ms / DAY) * DAY;
+        legacyMinTs = Math.min(legacyMinTs, dayTs);
+        legacyMaxTs = Math.max(legacyMaxTs, dayTs);
+        const d = dayKey(dayTs);
+        const cur = legacyFollowDaily[d] || (legacyFollowDaily[d] = { fol: 0, unfol: 0 });
+        cur.fol += fol; cur.unfol += unfol;
+      }
+      if (hasLegacyFollows && Number.isFinite(legacyMinTs)) {
+        for (let t = legacyMinTs, i = 0; t <= legacyMaxTs && i < 400; t += DAY, i++) {
+          const d = dayKey(t);
+          if (!legacyFollowDaily[d]) legacyFollowDaily[d] = { fol: 0, unfol: 0 };
+        }
+      }
+    }
+    const followDaily = hasLegacyFollows ? legacyFollowDaily : eventFollowDaily;
+    const followSource = hasLegacyFollows ? 'legacy' : (hasEventFollowSeries ? 'events' : undefined);
     // 最近一两天日度数据还没出来时，X 会在同一响应的 hourly_backfill 里给逐小时总曝光。
     // 只补 daily 中尚不存在的日期，避免与日度数据重复累计；不区分认证用户。
     const recent = {};
+    const recentFollows = {};
     const recentHourlyMap = {};
     const backfillHourlyMap = {};
     const backfill = pick(host, ['hourly_backfill', 'hourlyBackfill']);
@@ -87,10 +145,18 @@
         const rawTs = num(p && p.timestamp);
         if (rawTs == null) continue;
         const type = pick(p, ['engagement_type', 'engagementType']);
-        if (type !== 'Displayed') continue;
+        if (type !== 'Displayed' && type !== 'Follow' && type !== 'Unfollow') continue;
         const ts = rawTs < 1e12 ? rawTs * 1000 : rawTs;
         const cRaw = num(p && p.count);
         const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
+        if (type === 'Follow' || type === 'Unfollow') {
+          const fd = dayKey(ts);
+          if (!followDaily[fd]) {
+            const rf = recentFollows[fd] || (recentFollows[fd] = { fol: 0, unfol: 0 });
+            if (type === 'Follow') rf.fol += c; else rf.unfol += c;
+          }
+          continue;
+        }
         const hTs = Math.floor(ts / 3600000) * 3600000;
         // 逐小时回填无条件累加到 backfillHourly，
         // 即使该日已有日度数据——今日实时靠它按本地时区 [00:00,24:00) 求和。
@@ -117,28 +183,64 @@
     if (!Object.keys(daily).length && !Object.keys(recent).length) return null;
     const vf = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));
     // v1.9.202（对齐 XGuru）：普通粉丝数在 relationship_counts.followers。
-    // 工作台的头像/粉丝曾绑在按天重建的 authors 表上，跨天就丢；这里从收益接口
-    // 的权威响应取出，落到持久账号快照，跟当日推文统计解耦。
-    const rel = pick(host, ['relationship_counts', 'relationshipCounts']);
-    let followers = num(pick(rel, ['followers', 'followersCount']));
-    if (!(followers > 0)) followers = num(pick(host && host.legacy, ['followers_count', 'followersCount']));
-    // 实机概览变体：relationship_counts 不在 viewer host 顶层而是嵌在其子树里
-    // （蓝V粉丝数在顶层、总粉丝数却缺失即此形状）。只在 viewer 子树内找，
-    // 不全树搜索，避免串到其他用户节点。
-    if (!(followers > 0)) {
-      const nested = findNode(host, (o) => {
-        const rc = o.relationship_counts || o.relationshipCounts;
-        return rc && num(rc.followers != null ? rc.followers : rc.followersCount) > 0;
-      });
-      if (nested) {
-        const rc = nested.relationship_counts || nested.relationshipCounts;
-        followers = num(rc.followers != null ? rc.followers : rc.followersCount);
+    // 深挖（Stone 实机只剩蓝V、总数空白）：relationship_counts 可能不在 host
+    // 子树内，而是 viewer 层与 user_results 平级，或字段叫 follower_count /
+    // 值包一层 {count}。搜索范围扩到整棵响应，但受限：节点 handle 与 host
+    // 一致、或路径经过 viewer/user_results，才认，防串到其他用户。
+    const sn0 = pick(host, ['screen_name', 'screenName']) ||
+      pick(host && host.core, ['screen_name', 'screenName']) || pick(host && host.legacy, ['screen_name', 'screenName']);
+    const hostHandle = typeof sn0 === 'string' ? sn0.trim().toLowerCase() : '';
+    const countVal = (v) => {
+      if (v && typeof v === 'object') v = v.count != null ? v.count : v.value;
+      const n = num(v);
+      return n != null && n > 0 ? n : 0;
+    };
+    const relFollowers = (o) => {
+      if (!o || typeof o !== 'object') return 0;
+      const rc = o.relationship_counts || o.relationshipCounts;
+      if (rc && typeof rc === 'object') {
+        const n = countVal(rc.followers != null ? rc.followers
+          : rc.followersCount != null ? rc.followersCount
+          : rc.follower_count != null ? rc.follower_count : rc.followerCount);
+        if (n > 0) return n;
       }
+      const legacy = o.legacy;
+      if (legacy && typeof legacy === 'object') {
+        const n = countVal(legacy.followers_count != null ? legacy.followers_count : legacy.followersCount);
+        if (n > 0) return n;
+      }
+      return countVal(o.followers_count != null ? o.followers_count
+        : o.follower_count != null ? o.follower_count : o.followersCount);
+    };
+    const nodeHandle = (o) => {
+      const s = pick(o, ['screen_name', 'screenName']) ||
+        pick(o && o.core, ['screen_name', 'screenName']) || pick(o && o.legacy, ['screen_name', 'screenName']);
+      return typeof s === 'string' ? s.trim().toLowerCase() : '';
+    };
+    let followers = relFollowers(host);
+    if (!(followers > 0)) {
+      // host 子树优先（旧行为），再整树受限搜索
+      const inHost = findNode(host, (o) => relFollowers(o) > 0);
+      if (inHost) followers = relFollowers(inHost);
     }
     if (!(followers > 0)) {
-      const nestedLegacy = findNode(host, (o) => o.legacy && num(o.legacy.followers_count) > 0);
-      if (nestedLegacy) followers = num(nestedLegacy.legacy.followers_count);
+      let best = 0;
+      const walk = (node, depth, inViewer) => {
+        if (best > 0 || !node || typeof node !== 'object' || depth > 12) return;
+        const n = relFollowers(node);
+        if (n > 0) {
+          const h = nodeHandle(node);
+          if ((hostHandle && h === hostHandle) || inViewer) { best = n; return; }
+        }
+        for (const [k, v] of Object.entries(node)) {
+          walk(v, depth + 1, inViewer || /viewer|user_results|userResults/i.test(k));
+          if (best > 0) return;
+        }
+      };
+      walk(json, 0, false);
+      followers = best;
     }
+    if (!(followers > 0)) followers = null;
     const rawName = pick(host, ['name']) || pick(host && host.core, ['name']);
     const av = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
     const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
@@ -146,7 +248,7 @@
     const sn = pick(host, ['screen_name', 'screenName']) ||
       pick(host && host.core, ['screen_name', 'screenName']) || pick(host && host.legacy, ['screen_name', 'screenName']);
     const handle = typeof sn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(sn.trim()) ? sn.trim() : null;
-    return { daily, recent, recentHourly, backfillHourly, verifiedFollowers: vf, followers, displayName, avatar, handle };
+    return { daily, followDaily, followSource, recent, recentFollows, recentHourly, backfillHourly, verifiedFollowers: vf, followers, displayName, avatar, handle };
   }
 
   function metricMap(list) {

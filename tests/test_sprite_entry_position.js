@@ -16,7 +16,7 @@ assert(!js.includes("mkPill(t('帮我写稿')"), 'no hover dual pills');
 for (const k of ["t('帮我评价')", "t('帮我写引用贴')", "t('基于本文创作')"])
   assert(js.includes(k), 'mode label ' + k);
 assert(!js.includes('showFeedQuoteMenu'), 'v1.9.260 no hover quote menu');
-assert(js.includes("span.style.display = compact ? 'none'"), 'compact icon-only when tight');
+assert(js.includes('xam-compact') && js.includes('fitFeedButton'), 'compact icon-only when tight');
 // 流速徽章在创作按钮左侧
 assert(js.includes("feedBtn.parentElement.insertBefore(el, feedBtn)"), 'velocity badge left of write btn');
 // 入口不依赖浏览量数据（heatMarker 之外独立调用）

@@ -27,7 +27,7 @@ ok(same <= 3, 'JA 英文残留 <=3，实际 ' + same);
 console.log('gapfill64 ' + n + '/' + n);
 // 浏览量官方位：flex 等分、单调不回退、精确数黑气泡
 const ct = fs.readFileSync('src/content.js', 'utf8');
-ok(ct.includes('flex:1 1 0;min-width:0'), '浏览量官方等分位');
+ok(ct.includes('flex:1 1 0%;display:flex') || ct.includes('flex:1 1 0%;'), '浏览量官方等分位');
 ok(ct.includes('Math.max(prev.v, it.views)'), '浏览量单调');
-ok(ct.includes("el.setAttribute('data-xam-tt'"), '浏览量精确数悬浮');
+ok(ct.includes("setAttribute('data-xam-tt'"), '浏览量精确数悬浮');
 console.log('gapfill64 views ok');

@@ -49,27 +49,28 @@
   function count(v, lang) {
     const T = root.XAM && root.XAM.Text;
     if (T) return T.count(v, lang);
-    const raw = num(v); const sign = raw < 0 ? '-' : ''; const n = Math.abs(raw);
-    const fmt = (x, unit) => sign + x + unit;
+    // 回退同 text-core 口径（对齐 XGuru 0.1.24 fmtCount：向零截断一位、硬阈值）
+    const raw = num(v); const n = Math.abs(raw);
+    const trunc1 = (unit) => { const t = Math.floor((n + 1e-9) / (unit / 10)); return (t > 0 && raw < 0 ? '-' : '') + (t / 10).toFixed(1); };
+    if (n < 10000) { const t = Math.trunc(raw); return (t === 0 ? 0 : t).toLocaleString('en-US'); }
     if (lang === 'en') {
-      if (n >= 1e9) return fmt((n / 1e9).toFixed(1), 'B');
-      if (n >= 999950) return fmt((n / 1e6).toFixed(1), 'M');
-      if (n >= 1e4) return fmt((n / 1e3).toFixed(1), 'K');
-      return sign + Math.round(n).toLocaleString('en-US');
+      if (n < 1e6) return trunc1(1e3) + 'K';
+      if (n < 1e9) return trunc1(1e6) + 'M';
+      return trunc1(1e9) + 'B';
     }
-    if (n >= 99995000) return fmt((n / 1e8).toFixed(1), lang === 'ja' ? '億' : '亿');
-    if (n >= 9995) return fmt((n / 1e4).toFixed(1), '万');
-    return sign + Math.round(n).toLocaleString('zh-CN');
+    if (n < 1e8) return trunc1(1e4) + '万';
+    return trunc1(1e8) + (lang === 'ja' ? '億' : '亿');
   }
 
   /** 流速格式对齐参考：930.1k/h、2.2M/h（中文界面也用 k/M，不用万） */
   function velocityText(v) {
     const T = root.XAM && root.XAM.Text;
     if (T) return T.velocity(v);
+    // 回退同 text-core（对齐 XGuru 0.1.24 radar.formatVelocity 向下截断）
     const n = Math.max(0, num(v));
-    if (n < 1000) return Math.round(n) + '/h';
-    if (n < 1000000) { const k = n / 1e3; return (k >= 100 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '')) + 'k/h'; }
-    const m = n / 1e6; return (m >= 100 ? String(Math.round(m)) : m.toFixed(1).replace(/\.0$/, '')) + 'M/h';
+    if (n < 1000) return Math.floor(n) + '/h';
+    if (n < 1000000) { const k = n / 1e3; return (k >= 100 ? String(Math.floor(k + 1e-9)) : (Math.floor((n + 1e-9) / 100) / 10).toFixed(1).replace(/\.0$/, '')) + 'k/h'; }
+    const m = n / 1e6; return (m >= 100 ? String(Math.floor(m + 1e-9)) : (Math.floor((n + 1e-9) / 1e5) / 10).toFixed(1).replace(/\.0$/, '')) + 'M/h';
   }
   /** 热点池裁剪：按当前年龄重算的流速保留头部（对齐 XGuru mergeRadar，不冻结峰值），
    * 不按插入顺序（刷时间线灌入的低流速帖不能挤掉高流速帖） */
@@ -399,21 +400,34 @@
       .sort((a, b) => String(b.date).localeCompare(String(a.date))); // 由近到远
     const n = Math.max(1, Math.min(12, num(maxN) || 4));
     const mid = estimate && Number.isFinite(Number(estimate.mid)) ? num(estimate.mid) : 0;
+    // 双周期柱序（对齐 XGuru 0.1.24 view.js:2101-2145）：新周期累计中 → 当前预估/已封账 → 已发放
     const bars = [];
-    if (mid > 0) {
-      const soFar = estimate && Number.isFinite(Number(estimate.soFar)) ? Math.max(0, num(estimate.soFar)) : null;
+    const acc = estimate && estimate.accrual ? estimate.accrual : null;
+    const accMid = acc && Number.isFinite(Number(acc.mid)) ? num(acc.mid) : 0;
+    if (acc && (accMid > 0 || acc.show)) {
       bars.push({
-        date: estimate.date || '', amount: mid, kind: 'estimate',
-        soFar: soFar != null && soFar > 0 && soFar < mid ? soFar : null,
-        soFarRatio: soFar != null && mid > 0 ? Math.min(1, Math.max(0, soFar / mid)) : 0
+        date: acc.date || '', amount: accMid, kind: 'accrual', hasAmt: accMid > 0,
+        // 累计填充 clamp(covered/days×100×3,28,100)（原版 accFillPct）；无金额计费中为 0
+        accFillPct: accMid > 0
+          ? Math.max(28, Math.min(100, Math.round(((num(acc.covered) || 1) / Math.max(1, num(acc.days) || 14)) * 100 * 3)))
+          : 0
       });
     }
-    // 累计中柱（原版 view.js:776/806-810）：下次预估之后、已发放之前
-    const accMid = estimate && estimate.accrual && Number.isFinite(Number(estimate.accrual.mid)) ? num(estimate.accrual.mid) : 0;
-    if (accMid > 0) bars.push({ date: estimate.accrual.date || '', amount: accMid, kind: 'accrual' });
-    // 已发放：从近到远向右排，给预估柱留位置
+    if (mid > 0) {
+      const soFar = estimate && Number.isFinite(Number(estimate.soFar)) ? Math.max(0, num(estimate.soFar)) : null;
+      const locked = !!(estimate && estimate.locked);
+      bars.push({
+        date: estimate.date || '', amount: mid, kind: 'estimate', locked,
+        // 封账时 soFar≈mid 仍保留（柱内待发放填充）；未封账沿用 soFar<mid
+        soFar: soFar != null && soFar > 0 && (soFar < mid || locked) ? soFar : null,
+        soFarRatio: soFar != null && mid > 0 ? Math.min(1, Math.max(0, soFar / mid)) : 0
+      });
+    } else if (estimate && estimate.pending && estimate.date) {
+      bars.push({ date: estimate.date, amount: 0, kind: 'estimate', pending: true, soFar: null, soFarRatio: 0 });
+    }
+    // 已发放：从近到远向右排
     rows.slice(0, Math.max(0, n - bars.length)).forEach((p) => bars.push(p));
-    return bars; // 最新（预估）在最左，不再 reverse
+    return bars; // 最新（累计中/预估）在最左，不再 reverse
   }
 
   /**
@@ -956,7 +970,7 @@
     const rows = (Array.isArray(items) ? items : []).slice(0, 40).map((x, i) => {
       const media = x.hasVideo ? 'video' : (num(x.mediaCount) > 0 || x.thumb ? 'photo' : 'text');
       const eng = Number.isFinite(x.engRate) ? (x.engRate * 100).toFixed(2) + '%' : '-';
-      return (i + 1) + '. [' + media + ' ' + Math.round(num(x.peakVelocity || x.velocity)) + '/h eng ' + eng +
+      return (i + 1) + '. [' + media + ' ' + Math.floor(Math.max(0, num(x.peakVelocity || x.velocity))) + '/h eng ' + eng +
         (x.isHighMatch ? ' match' : '') + '] ' + clean(x.translatedText || x.text || x.txt).slice(0, 105);
     });
     const kw = (Array.isArray(keywords) ? keywords : []).slice(0, 12).map((k) => clean(k)).filter(Boolean).join(', ');

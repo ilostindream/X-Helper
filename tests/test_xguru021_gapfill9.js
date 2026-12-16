@@ -16,8 +16,8 @@ ok(C.truncateText('😀😀😀😀', 2) === '😀😀…', 'emoji truncate inta
 ok(C.money(-5.5) === '-$5.50', 'negative money');
 ok(C.money(NaN) === '$0', 'NaN money');
 ok(C.count(-12345) === '-1.2万', 'negative count');
-ok(C.count(999950) === '100.0万', 'rounding carry to 万');
-ok(C.count(99995000) === '1.0亿', 'rounding carry to 亿（一位小数对齐 XGuru）');
+ok(C.count(999950) === '99.9万', '截断不进位（0.1.24 truncScale1）');
+ok(C.count(99995000) === '9999.5万', '硬阈值：未满 1 亿不进亿（0.1.24）');
 ok(C.count(Infinity) === '0', 'Infinity count');
 ok(C.velocityText(-10) === '0/h', 'negative velocity clamp');
 ok(C.pctOf(1, 0) === null, 'pct zero denom');

@@ -36,7 +36,7 @@ ok('机制：即时显示/隐藏 + 滚动隐藏 + wide 只留 est', () => {
   assert.ok(!tt.includes('convertTitle') && !tt.includes('targetOrTitle'), '无 title 自动转换');
   assert.ok(tt.includes('showDelay: 0'), 'tooltip 即时');
   assert.ok(tt.includes("window.addEventListener('scroll', hide") && tt.includes("window.addEventListener('resize', hide"), 'scroll/resize 隐藏');
-  assert.ok(tt.includes('hideDelayed(140)'), '卡 mouseleave 140ms');
+  assert.ok(tt.includes('closeDelay: 260') && tt.includes('switchDelay: 140'), 'hover-intent 260/140（0.1.24）');
 });
 
 ok('头部/迷你卡/底栏原生 title', () => {
@@ -67,7 +67,7 @@ ok('数据区 tip 字段对齐原版', () => {
   assert.ok(wb.includes('data-xwb-tip="expo-total"') && wb.includes('data-xwb-tip="expo-share"'), '逐元素 tip');
   assert.ok(!wb.includes('data-xwb-tip="earned"'), '已赚无 tip');
   assert.ok(core.includes("kind: 'accrual'") && wb.includes('renderAccrualTip'), '累计中柱');
-  assert.ok(css.includes('repeating-linear-gradient(135deg,rgba(245,179,1,.9) 0 4px'), '累计柱条纹');
+  assert.ok(css.includes('background:rgba(245,179,1,.14);border:1.5px dashed #d97706'), '累计柱虚线框（0.1.24）');
   assert.ok(wb.includes('renderEstBasis()') && wb.includes('xwb-paycal'), '日历贴纸 tip 估算依据');
 });
 
@@ -118,7 +118,7 @@ ok('时间线流速徽章卡', () => {
   assert.ok(ct.includes('rgba(22,163,74,.25)') && ct.includes('rgba(234,88,12,.25)') && ct.includes('rgba(220,38,38,.25)'), '三档底 alpha .25');
   assert.ok(ct.includes('height:20px;padding:2px 7px 2px 6px') && ct.includes('font-size:12px;font-weight:700'), '徽章尺寸');
   assert.ok(ct.includes('cursor:pointer') && ct.includes('.xam-heat:hover{transform:translateY(-1px);filter:brightness(1.06)}'), 'hover');
-  assert.ok(ct.includes('hideDelayed(180)') && ct.includes('isShownFor'), '180ms + click 切换');
+  assert.ok(ct.includes('tt.leave(ev)') && ct.includes('isShownFor'), '速度徽章 hover-intent leave + click 切换');
   assert.ok(ct.includes('formula:') && ct.includes('eng: {'), '卡含公式/互动拆解（Stone 补回原版新版三块）');
   assert.ok(ct.includes('rows: []') && ct.includes('bookmarks excluded'), '六格标签');
   assert.ok(ct.includes('发布初期 · 观察首波势能') && ct.includes('自然扩散 · 势能平稳'), '归因兜底');

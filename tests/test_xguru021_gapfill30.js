@@ -29,8 +29,9 @@ assert.ok(css.includes('.xwb-bars-scroll{overflow-x:auto'), '横向滚动');
 assert.ok(css.includes('.xwb-barcol{flex:1;min-width:0'), '柱图 flex:1 原版');
 assert.ok(!css.includes('.xwb-barcol{flex:0 0 64px'), '固定64列宽已退役');
 {
-  const at = wb.indexOf('<div class="xwb-barlegend">');
-  const seg = wb.slice(at, at + 900);
+  // 图例四态（0.1.24 第二批）：已赚态 已发放→已赚→整期预估
+  const at = wb.indexOf('} else if (showEarned) {');
+  const seg = wb.slice(at, at + 600);
   assert.ok(seg.indexOf("t('已发放')") < seg.indexOf("t('已赚')")
     && seg.indexOf("t('已赚')") < seg.indexOf("t('整期预估')"), '图例顺序已发放→已赚→整期预估');
 }

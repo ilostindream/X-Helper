@@ -56,7 +56,7 @@ ok('fetch/XHR 两条捕获链路都刷新认证头 + 落盘模板', () => {
 
 ok('重放时用内存认证快照补齐 headers（跨刷新恢复场景）', () => {
   const at = tap.indexOf('async function replayOne');
-  const seg = tap.slice(at, at + 800);
+  const seg = tap.slice(at, at + 1100);
   assert.ok(seg.includes('!init.headers && authSnap'), '无 headers 时补快照');
   assert.ok(seg.includes('init.headers = Object.assign({}, authSnap)'), '深拷认证头');
 });

@@ -20,7 +20,7 @@ ok(r.entry.text === '我的草稿\nrisk: none', '手写草稿尾行不剥');
 ok(W.normalizeLibrary(r.lib).draft[0].text === '我的草稿\nrisk: none', '草稿重载不剥');
 
 // 流速进位
-ok(T.velocity(99949) === '99.9k/h' && T.velocity(999500) === '1000k/h' && T.velocity(1000000) === '1M/h', 'velocity 进位（对齐 XGuru formatVelocity：k 档到 1000k、满 1M 才进 M）');
+ok(T.velocity(99949) === '99.9k/h' && T.velocity(999500) === '999k/h' && T.velocity(1000000) === '1M/h', 'velocity 进位（对齐 XGuru formatVelocity：k 档到 1000k、满 1M 才进 M）');
 ok(W.capsuleText(999499).text === '999k/h' && W.capsuleText(999500).text === '1M/h', '胶囊进位');
 ok(T.count(9999, 'en') === '9,999' && T.count(10000, 'en') === '10.0K' && T.count(NaN, 'en') === '0', 'count 边界');
 

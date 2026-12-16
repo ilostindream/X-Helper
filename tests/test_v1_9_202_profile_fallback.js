@@ -65,7 +65,7 @@ ok('空头像卡不洗掉已有头像', () => {
 
 ok('对齐 XGuru：overview 解析 followers / 头像 / 昵称 / handle', () => {
   const at = sync.indexOf('function parseOverview');
-  const seg = sync.slice(at, at + 6500);
+  const seg = sync.slice(at, at + 14000);
   assert.ok(seg.includes('relationship_counts') && seg.includes('relationshipCounts'), '粉丝来自关系计数字段');
   assert.ok(seg.includes('followersCount'), '兼容驼峰');
   assert.ok(seg.includes('verifiedFollowerCount'), '蓝V粉丝');

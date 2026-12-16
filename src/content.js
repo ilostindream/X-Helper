@@ -1196,9 +1196,47 @@
     return art.querySelector('[data-testid="tweetText"]') ||
       art.querySelector('div[lang]') || null;
   }
+  /* form 编辑器适配（XGuru 0.1.24 composer-polish）：x-web 部分发帖/回复框是
+   * form + textarea + 多语言提交按钮，无 toolBar/testid。提交识别照搬原版：
+   * 全字匹配多语言文案，排除自有按钮/tweetText/group 内按钮，恰好一个才认。 */
+  const FORM_SUBMIT_RE = /^(?:reply|回复|回覆|返信|post|发帖|發佈|发布)$/i;
+  function isFormSubmitBtn(b, form) {
+    if (!b || !form || !form.contains(b)) return false;
+    const tid = b.getAttribute && b.getAttribute('data-testid');
+    if (tid === 'tweetButton' || tid === 'tweetButtonInline') return true;
+    if (b.closest && b.closest('.xam-undo-btn,.xam-polish-btn,.xam-a2e-btn,.xam-ai-btn,.xam-eval-btn,[data-testid="tweetText"],[role="group"]')) return false;
+    return FORM_SUBMIT_RE.test(String(b.textContent || '').trim());
+  }
+  function formSubmitBtn(form) {
+    if (!form || !form.querySelectorAll) return null;
+    const cands = Array.from(form.querySelectorAll('[data-testid="tweetButton"],[data-testid="tweetButtonInline"],button'))
+      .filter((b) => isFormSubmitBtn(b, form));
+    return cands.length === 1 ? cands[0] : null;
+  }
+  function formComposerBars() {
+    const out = [], seen = new Set();
+    document.querySelectorAll('form textarea').forEach((ta) => {
+      const form = ta.closest('form');
+      if (!form || seen.has(form)) return;
+      if (form.querySelector('[contenteditable="true"]')) return; // 富文本框走原链
+      if (!formSubmitBtn(form)) return;
+      seen.add(form); out.push(form);
+    });
+    return out;
+  }
+  // textarea/input 原生 setter 回填（绕 React 受控值追踪，XGuru 0.1.24 口径）
+  function setNativeValue(el, text) {
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype
+      : el.tagName === 'INPUT' ? HTMLInputElement.prototype : null;
+    const desc = proto && Object.getOwnPropertyDescriptor(proto, 'value');
+    if (desc && desc.set) desc.set.call(el, text); else el.value = text;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   function toolbars() {
-    const primary = document.querySelectorAll('div[data-testid="toolBar"]');
-    if (primary.length) return primary;
+    const primary = Array.from(document.querySelectorAll('div[data-testid="toolBar"]'));
+    const forms = formComposerBars().filter((f) => !primary.some((bar) => f.contains(bar)));
+    if (primary.length || forms.length) return primary.concat(forms);
     const seen = new Set(); const out = [];
     document.querySelectorAll('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]').forEach((btn) => {
       let el = btn.parentElement;
@@ -1279,6 +1317,7 @@
       quotedHeatMarker(art, tid);
       viewsMark(art, tid, hl);
       feedWriteBtn(art, tid);
+      bindFeedActionHoverMenus(art, tid);
       bookmarkCountMark(art, tid);
       adFilter(art);
       rateFilter(art, tid);
@@ -1417,9 +1456,11 @@
   function fmtVph(v) {
     const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
     if (T) return T.velocity(v, { suffix: false });
-    if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
-    if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
-    return String(Math.round(v));
+    // 回退同 text-core velocity（0.1.24 fmtVelocity 向下截断一位）
+    const trunc1 = (unit) => (Math.floor((Math.abs(v) + 1e-9) / (unit / 10)) / 10).toFixed(1);
+    if (v >= 1000000) return trunc1(1000000) + 'M';
+    if (v >= 1000) return trunc1(1000) + 'k';
+    return String(Math.floor(Math.max(0, v)));
   }
 
   // 浏览量格式：23.1k / 1.3M
@@ -1427,9 +1468,10 @@
     if (typeof n !== 'number' || !isFinite(n) || n <= 0) return '0';
     const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
     if (T && n >= 1000) return T.velocity(n, { suffix: false });
-    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
-    return String(n);
+    const trunc1 = (unit) => (Math.floor((n + 1e-9) / (unit / 10)) / 10).toFixed(1);
+    if (n >= 1000000) return trunc1(1000000) + 'M';
+    if (n >= 1000) return trunc1(1000) + 'k';
+    return String(Math.trunc(n));
   }
 
   // 流速徽章三档固定对齐原版（审计缺陷#16）：<1000 刚发芽 / 1000–9999 起量中 / ≥10000 核爆级。
@@ -1458,6 +1500,11 @@
       '.xam-feed-write-btn:active{transform:scale(.96)}' +
       'html[data-xam-theme="dark"] .xam-feed-write-btn{color:#8b98a5}' +
       'html[data-xam-theme="dark"] .xam-feed-write-btn:hover{background:rgba(29,155,240,.14);color:#5bc0ff}' +
+      '.xam-heat.xam-vel-compact{gap:0!important;padding:2px 6px!important;font-size:11px!important}' +
+      '.xam-heat.xam-vel-compact .xam-heat-ic{display:none}' +
+      '.xam-feed-write-btn.xam-compact span{position:absolute;visibility:hidden;width:max-content;pointer-events:none}' +
+      '.xam-tight-header{flex-wrap:wrap;row-gap:4px}' +
+      '.xam-tight-header .xam-feed-write-btn{margin-inline-start:auto}' +
       '@media (prefers-reduced-motion:reduce){.xam-heat,.xam-heat *{animation:none!important;transition:none!important}}';
     document.head.appendChild(st);
   }
@@ -1475,7 +1522,7 @@
   }
   function bindHeatBadge(el, d, vph, art) {
     el.addEventListener('mouseenter', () => showHeatTip(el, d, vph, art));
-    el.addEventListener('mouseleave', () => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.hideDelayed) tt.hideDelayed(180); else hideHeatTip(); });
+    el.addEventListener('mouseleave', (ev) => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.leave) tt.leave(ev); else if (tt && tt.hideDelayed) tt.hideDelayed(260); else hideHeatTip(); }); // 0.1.24 velHover closeDelay 260 + 安全走廊
     el.addEventListener('click', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
       const tt = globalThis.XAM && globalThis.XAM.tooltip;
@@ -1815,6 +1862,228 @@
     }
   }
 
+  /* 速度徽章防挤 compact + 原生回复/转推悬停菜单（对齐 XGuru 0.1.24
+   * src/content/main.js fitFeedButton/writeMenu/bindFeedActionHoverMenus）：
+   * nameRoom<160 压速度徽章、<186 保持（滞回）、<92 头部换行；
+   * 悬停 110ms 弹菜单、gap6、原生下拉打开不弹、pointerdown/scroll 收起。
+   * 适配：类名 xguru-→xam-；总开关用咱们 aiSpriteTweetEntry（原版 copilotFeedBtn）；
+   * 动作走咱们 openFeedWriting（reply/quote）。 */
+  const writeBtnMetaMap = new WeakMap();
+  function feedCompactDecision(o) {
+    const shrink = Boolean(o.clipped || o.spare < (o.compact ? o.labelW + 14 : 7));
+    const nameRoom = o.available + (o.compact ? 0 : o.labelW + 5);
+    const nextVelCompact = Boolean(shrink && nameRoom < (o.velCompact ? 186 : 160));
+    const velSaved = nextVelCompact ? 20 : 0;
+    const tight = Boolean(o.inside && shrink && (nameRoom + velSaved) < 92);
+    return { shrink, nameRoom, nextVelCompact, tight };
+  }
+  function fitFeedButton(btn) {
+    const entry = writeBtnMetaMap.get(btn);
+    if (!entry || !btn.isConnected) return;
+    const { row: headerRow, userCol, rightCol } = entry.target;
+    const label = btn.querySelector('span');
+    if (!label || !userCol || !rightCol || !headerRow.offsetWidth) return;
+    const compact = btn.classList.contains('xam-compact');
+    const inside = rightCol.contains(btn);
+    const velBadge = inside && rightCol.querySelector
+      ? [...rightCol.querySelectorAll('.xam-heat:not(.xam-heat-q)')].find(
+        (b) => !isInsideQuotedCard(b, entry.art)) || null
+      : null;
+    const velCompact = Boolean(velBadge && velBadge.classList.contains('xam-vel-compact'));
+    const available = headerRow.clientWidth - rightCol.offsetWidth - (inside ? 0 : btn.offsetWidth + 6);
+    const spare = available - userCol.offsetWidth;
+    const clipped = [userCol, ...userCol.querySelectorAll('a,span,div')].some(
+      (el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
+    const dec = feedCompactDecision({
+      clipped, spare, compact, labelW: label.offsetWidth, available, velCompact, inside,
+    });
+    if (velBadge && inside && dec.nextVelCompact !== velCompact) {
+      velBadge.classList.toggle('xam-vel-compact', dec.nextVelCompact);
+    }
+    headerRow.classList.toggle('xam-tight-header', dec.tight);
+    if (dec.shrink !== compact) btn.classList.toggle('xam-compact', dec.shrink);
+    const span = btn.querySelector('span');
+    if (span) span.style.display = '';
+    if (dec.shrink) btn.setAttribute('data-xam-tt', label.textContent);
+    else if (!btn.closest('[role="dialog"]')) btn.removeAttribute('data-xam-tt');
+  }
+  const feedResize = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const btn = target.querySelector('.xam-feed-write-btn');
+      if (btn) fitFeedButton(btn);
+      else feedResize.unobserve(target);
+    }
+  }) : null;
+
+  let writeMenuHost = null;
+  let writeMenuShadow = null;
+  let writeMenuWrap = null;
+  let writeActiveBtn = null;
+  let actionHoverOpenTimer = 0;
+  const actionHoverMetaMap = new WeakMap();
+  const actionHoverBoundSet = new WeakSet();
+  const WRITE_MENU_QUOTE_SVG = '<svg class="xam-wm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 8.5H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/><path d="M19.5 8.5H16a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/></svg>';
+  const WRITE_MENU_REPLY_SVG = '<svg class="xam-wm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+  const writeMenuHover = (typeof window !== 'undefined' && window.XAM && window.XAM.hoverIntent)
+    ? window.XAM.hoverIntent.create({
+      closeDelay: 260,
+      onClose: () => hideWriteMenu(true),
+      canClose: () => !(writeMenuHost && writeMenuHost.matches(':hover'))
+        && !(writeActiveBtn && writeActiveBtn.matches(':hover')),
+    })
+    : { enterTrigger() {}, enterPopup() {}, leavePopup() {}, leaveTrigger() {}, attach() {}, detach() {}, scheduleClose() {}, shouldDeferSwitch() { return false; }, deferSwitch() {} };
+  function clearActionHoverTimer() {
+    if (actionHoverOpenTimer) { clearTimeout(actionHoverOpenTimer); actionHoverOpenTimer = 0; }
+  }
+  function hasNativeDropdownOpen() {
+    return Boolean(document && document.querySelector
+      && document.querySelector('[role="menu"] [data-testid="Dropdown"]'));
+  }
+  const WRITE_MENU_CSS =
+    ':host{all:initial}' +
+    '.xam-wm-wrap{position:relative;--bg:#ffffff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:rgba(29,155,240,.10);--blue:#1d9bf0;font:12.5px/1.35 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,sans-serif;color:var(--fg)}' +
+    '.xam-wm-wrap.dark{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:rgba(29,155,240,.16);--blue:#5bc0ff}' +
+    '.xam-wm-bridge{position:absolute;left:0;right:0;top:-7px;height:7px}' +
+    '.xam-wm-wrap.is-above .xam-wm-bridge{top:auto;bottom:-7px}' +
+    '.xam-wm-card{padding:4px;border-radius:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.04);animation:wm-in .12s cubic-bezier(.2,.8,.2,1)}' +
+    '.xam-wm-wrap.dark .xam-wm-card{box-shadow:0 10px 28px rgba(0,0,0,.52)}' +
+    '@keyframes wm-in{from{opacity:0;transform:translateY(-3px) scale(.97)}to{opacity:1;transform:none}}' +
+    '.xam-wm-item{display:flex;align-items:center;gap:7px;width:100%;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}' +
+    '.xam-wm-item:hover{background:var(--soft);color:var(--blue)}' +
+    '.xam-wm-item:active{transform:scale(.98)}' +
+    '.xam-wm-ic{flex:none;display:block;width:14px;height:14px}';
+  function hideWriteMenu(immediate) {
+    if (immediate) clearActionHoverTimer();
+    if (!writeMenuHost) { writeMenuHover.detach(); return; }
+    if (immediate) {
+      writeMenuHover.detach();
+      writeMenuHost.style.display = 'none';
+      writeActiveBtn = null;
+    } else writeMenuHover.scheduleClose();
+  }
+  function ensureWriteMenu() {
+    if (writeMenuWrap) return writeMenuWrap;
+    if (!document || !document.body) return null;
+    writeMenuHost = document.createElement('div');
+    writeMenuHost.id = 'xam-write-menu';
+    writeMenuHost.style.cssText = 'all:initial;position:fixed;left:0;top:0;z-index:2147483355;display:none;pointer-events:auto;';
+    writeMenuShadow = writeMenuHost.attachShadow({ mode: 'open' });
+    const st = document.createElement('style');
+    st.textContent = WRITE_MENU_CSS;
+    writeMenuShadow.appendChild(st);
+    writeMenuWrap = document.createElement('div');
+    writeMenuWrap.className = 'xam-wm-wrap';
+    writeMenuShadow.appendChild(writeMenuWrap);
+    writeMenuHost.addEventListener('mouseenter', () => writeMenuHover.enterPopup());
+    writeMenuHost.addEventListener('mouseleave', (ev) => writeMenuHover.leavePopup(ev));
+    writeMenuShadow.addEventListener('click', (ev) => {
+      const itemBtn = ev.target && ev.target.closest && ev.target.closest('[data-act]');
+      const act = itemBtn && itemBtn.dataset ? itemBtn.dataset.act : '';
+      if (act !== 'feed-bar-quote' && act !== 'feed-bar-reply') return;
+      ev.preventDefault(); ev.stopPropagation();
+      const meta = writeActiveBtn ? actionHoverMetaMap.get(writeActiveBtn) : null;
+      hideWriteMenu(true);
+      if (!meta) return;
+      openFeedWriting(meta.art, meta.id, meta.kind === 'reply' ? 'reply' : 'quote', writeActiveBtn);
+    });
+    document.body.appendChild(writeMenuHost);
+    return writeMenuWrap;
+  }
+  function openFloatingActionMenu(btnEl, opts) {
+    clearActionHoverTimer();
+    const wrap = ensureWriteMenu();
+    if (!wrap || !writeMenuHost || !btnEl || !btnEl.isConnected) return;
+    writeMenuHover.enterTrigger();
+    wrap.className = 'xam-wm-wrap' + (detectTheme() === 'dark' ? ' dark' : '');
+    wrap.innerHTML = '<div class="xam-wm-bridge" aria-hidden="true"></div><div class="xam-wm-card" role="menu">' + opts.itemHtml + '</div>';
+    writeActiveBtn = btnEl;
+    writeMenuHost.style.display = 'block';
+    writeMenuHost.style.visibility = 'hidden';
+    const rect = btnEl.getBoundingClientRect();
+    const card = wrap.querySelector('.xam-wm-card');
+    const cardW = (card && card.offsetWidth) || 136;
+    const cardH = (card && card.offsetHeight) || 38;
+    const gap = Number.isFinite(opts.gap) ? opts.gap : 5;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = opts.align === 'center'
+      ? Math.round(rect.left + rect.width / 2 - cardW / 2)
+      : Math.round(rect.right - cardW);
+    left = Math.max(8, Math.min(vw - cardW - 8, left));
+    let top = Math.round(rect.bottom + gap);
+    const isAbove = top + cardH > vh - 8 && rect.top - cardH - gap >= 8;
+    if (isAbove) { top = Math.round(rect.top - cardH - gap); wrap.classList.add('is-above'); }
+    writeMenuHost.style.left = left + 'px';
+    writeMenuHost.style.top = top + 'px';
+    writeMenuHost.style.visibility = 'visible';
+    writeMenuHover.attach(btnEl, writeMenuHost, { side: isAbove ? 'top' : 'bottom' });
+  }
+  function showActionHoverMenu(btnEl, kind) {
+    if (!btnEl || !btnEl.isConnected || !actionHoverMetaMap.has(btnEl)) return;
+    if (S && S.aiSpriteTweetEntry === false) return;
+    if (hasNativeDropdownOpen()) return;
+    const isReply = kind === 'reply';
+    const act = isReply ? 'feed-bar-reply' : 'feed-bar-quote';
+    const lbl = isReply ? L3('帮我评论', 'Draft Reply', 'コメントを下書き')
+      : L3('帮我写引用贴', 'Quote Post', '引用投稿を書く');
+    const ic = isReply ? WRITE_MENU_REPLY_SVG : WRITE_MENU_QUOTE_SVG;
+    openFloatingActionMenu(btnEl, {
+      itemHtml: '<button type="button" class="xam-wm-item" role="menuitem" data-act="' + act + '">' + ic + '<span></span></button>',
+      align: 'center',
+      gap: 6,
+    });
+    const span = writeMenuWrap && writeMenuWrap.querySelector('.xam-wm-item span');
+    if (span) span.textContent = lbl;
+  }
+  function bindFeedActionHoverMenus(art, id) {
+    if (!art || typeof art.querySelectorAll !== 'function') return;
+    if (S && S.aiSpriteTweetEntry === false) { hideWriteMenu(true); return; }
+    const actionBtns = findTweetActionButtons(art);
+    for (const [btn, kind] of [[actionBtns.replyBtn, 'reply'], [actionBtns.quoteBtn, 'quote']]) {
+      if (!btn) continue;
+      actionHoverMetaMap.set(btn, { art, id, kind });
+      if (actionHoverBoundSet.has(btn)) continue;
+      actionHoverBoundSet.add(btn);
+      btn.addEventListener('mouseenter', (ev) => {
+        const meta = actionHoverMetaMap.get(btn);
+        if (!meta || (S && S.aiSpriteTweetEntry === false) || hasNativeDropdownOpen()) return;
+        const openNow = () => {
+          if (!btn.isConnected || (S && S.aiSpriteTweetEntry === false) || hasNativeDropdownOpen()) return;
+          if (typeof btn.matches === 'function' && !btn.matches(':hover')) return;
+          showActionHoverMenu(btn, meta.kind);
+        };
+        clearActionHoverTimer();
+        if (writeActiveBtn && writeActiveBtn !== btn && writeMenuHost
+          && writeMenuHost.style.display !== 'none' && writeMenuHover.shouldDeferSwitch(ev)) {
+          writeMenuHover.deferSwitch(openNow, { trigger: btn, ev });
+          return;
+        }
+        actionHoverOpenTimer = setTimeout(() => { actionHoverOpenTimer = 0; openNow(); }, 110);
+      });
+      btn.addEventListener('mouseleave', (ev) => {
+        clearActionHoverTimer();
+        if (writeActiveBtn === btn) writeMenuHover.leaveTrigger(ev);
+      });
+      btn.addEventListener('pointerdown', () => {
+        clearActionHoverTimer();
+        if (writeActiveBtn === btn || (writeMenuHost && writeMenuHost.style.display !== 'none')) hideWriteMenu(true);
+      });
+      btn.addEventListener('click', () => { clearActionHoverTimer(); hideWriteMenu(true); });
+    }
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', (ev) => {
+      if (!writeMenuHost || writeMenuHost.style.display === 'none') return;
+      const t = ev.target;
+      if (t === writeMenuHost || (t && t.closest && t.closest('.xam-feed-write-btn'))) return;
+      hideWriteMenu(true);
+    }, true);
+    window.addEventListener('scroll', () => {
+      clearActionHoverTimer();
+      if (writeMenuHost && writeMenuHost.style.display !== 'none') hideWriteMenu(true);
+    }, { capture: true, passive: true });
+  }
+
   function feedWriteBtn(art, id) {
     const old = art.querySelector('.xam-sprite-entry:not(.xam-feed-write-btn)');
     if (old) old.remove();
@@ -1851,15 +2120,10 @@
     if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
-    // 空间不足只显图标（原版 fitFeedButton）：防长用户名被挤成省略号
-    const span = btn.querySelector('span');
-    if (span && target.row.offsetWidth) {
-      const clipped = Array.from(target.userCol.querySelectorAll('a,span,div'))
-        .some((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
-      const compact = clipped || target.row.offsetWidth < 420;
-      span.style.display = compact ? 'none' : '';
-      btn.removeAttribute('data-xam-tt');
-    }
+    writeBtnMetaMap.set(btn, { target, art, id });
+    btn.removeAttribute('data-xam-tt');
+    if (feedResize && target.row) feedResize.observe(target.row);
+    fitFeedButton(btn);
     // 流速徽章归位到创作按钮左侧
     const badge = art.querySelector('.xam-heat:not(.xam-heat-q)');
     if (badge && badge.parentElement === target.insertParent && badge.nextSibling !== btn) {
@@ -2039,72 +2303,239 @@
     }, true);
   }
 
-  // 浏览量补显（时间线/主页/详情页）：操作栏内解释帖子（Grok）图标左侧图标+数字，无解释图标时书签前。
-  // 官方 analytics 入口已存在时不重复挂；数据只用已截获的 views，零额外请求。
-  const VIEWS_ICON = '<svg viewBox="0 0 24 24" width="18.75" height="18.75" fill="currentColor" aria-hidden="true"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"/></svg>';
-  function fmtViewsOfficial(n) {
-    try {
-      return new Intl.NumberFormat(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-    } catch (e) { return fmtViews(n); }
+  /* 信息流浏览量补全（对齐 XGuru 0.1.24）：
+   * - findTweetActionButtons/hasNativeFeedViews/findFeedViewsMount/isInsideQuotedCard
+   *   照搬 src/core/copilot.js；injectFeedViewsBadges 样式/挂载照搬 src/content/main.js；
+   * - FEED_VIEWS_MASCOT_SVG/formatFeedViewCount 照搬 src/content/view.js。
+   * 适配：类名 xguru-→xam-、主题属性 data-xguru-theme→data-xam-theme、
+   * 速度浮层复用咱们 showHeatTip（点击+悬停打开，任务口径；原版仅点击）。 */
+  function isInsideQuotedCard(el, stopAt) {
+    let cur = el && el.parentElement;
+    while (cur && cur !== stopAt) {
+      const tag = String(cur.tagName || '').toUpperCase();
+      if (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN' || tag === 'SECTION') break;
+      const role = cur.getAttribute && cur.getAttribute('role');
+      if (role === 'link' && tag !== 'A') return true;
+      if (tag === 'ARTICLE' && cur !== stopAt) {
+        const stopTag = String((stopAt && stopAt.tagName) || '').toUpperCase();
+        const stopRole = stopAt && stopAt.getAttribute && stopAt.getAttribute('role');
+        if (stopTag === 'ARTICLE' || (cur.parentElement && cur.parentElement.closest && cur.parentElement.closest('article'))) return true;
+        if (stopRole !== 'article') return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
   }
-  function viewsMark(art, id, hl) {
-    let el = art.querySelector('.xam-views');
-    if (!S || S.showViews === false || !id) { if (el) el.remove(); return; }
-    // 官方已显示（本体 analytics 链接，排除引用卡内）→ 不重复
-    const links = art.querySelectorAll('a[href*="/status/"][href*="/analytics"]');
-    for (let i = 0; i < links.length; i++) {
-      if (links[i].closest('article[data-testid="tweet"]') === art && !links[i].classList.contains('xam-views')) {
-        if (el) el.remove();
-        return;
+  const ACTION_REPLY_ARIA = /(?:^|[\s。.,])(?:回复|回覆|回復|Reply)$/i;
+  const ACTION_QUOTE_ARIA = /(?:^|[\s。.,])(?:转帖|轉貼|转发|轉發|Repost|Retweet|Undo repost|取消转帖|取消轉貼)$/i;
+  const ACTION_LIKE_ARIA = /(?:^|[\s。.,])(?:点赞|點讚|喜欢|喜歡|赞|讚|Like|Unlike|取消点赞|取消點讚|取消喜欢|取消喜歡)$/i;
+  const NATIVE_VIEWS_ARIA = /\bviews?\b|次查看|次浏览|浏览量|观看/i;
+  function unwrapActionBtn(el) {
+    if (!el) return null;
+    if (el.tagName === 'BUTTON' || (el.getAttribute && el.getAttribute('role') === 'button')) return el;
+    return (el.querySelector && el.querySelector('button, [role="button"]')) || el;
+  }
+  function findTweetActionButtons(card) {
+    if (!card || !card.querySelectorAll) return { replyBtn: null, quoteBtn: null, likeBtn: null };
+    const own = (el) => !isInsideQuotedCard(el, card)
+      && !(el.closest && el.closest('form'))
+      && !(el.closest && el.closest('[data-xam-feed-views]'));
+    let replyBtn = unwrapActionBtn([...card.querySelectorAll('[data-testid="reply"], [data-engagement-action="reply"]')].find(own) || null);
+    let quoteBtn = unwrapActionBtn([...card.querySelectorAll('[data-testid="retweet"], [data-testid="unretweet"], [data-engagement-action="retweet"]')].find(own) || null);
+    let likeBtn = unwrapActionBtn([...card.querySelectorAll('[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"]')].find(own) || null);
+    if (!replyBtn || !quoteBtn || !likeBtn) {
+      for (const b of card.querySelectorAll('button, [role="button"]')) {
+        if (!own(b)) continue;
+        if (b.closest && b.closest('.xam-feed-write-btn, .xam-heat, [data-xam-feed-views]')) continue;
+        const aria = String((b.getAttribute && b.getAttribute('aria-label')) || '').trim();
+        if (!aria) continue;
+        if (!replyBtn && ACTION_REPLY_ARIA.test(aria) && b.getAttribute('aria-haspopup') !== 'menu') replyBtn = b;
+        else if (!quoteBtn && ACTION_QUOTE_ARIA.test(aria)) quoteBtn = b;
+        else if (!likeBtn && ACTION_LIKE_ARIA.test(aria)) likeBtn = b;
+        if (replyBtn && quoteBtn && likeBtn) break;
       }
     }
+    return { replyBtn, quoteBtn, likeBtn };
+  }
+  function hasNativeFeedViews(card, bar) {
+    if (!card || !card.querySelectorAll) return false;
+    const own = (el) => !isInsideQuotedCard(el, card)
+      && !(el.closest && el.closest('form'))
+      && !(el.closest && el.closest('[data-xam-feed-views]'));
+    if ([...card.querySelectorAll('a[href*="/analytics"], [data-testid="analytics"], [data-engagement-action="analytics"], [data-engagement-action="views"]')].some(own)) return true;
+    if (bar && bar.querySelectorAll) {
+      for (const el of bar.querySelectorAll('a[aria-label], button[aria-label], [role="button"][aria-label]')) {
+        if (!own(el)) continue;
+        const aria = String((el.getAttribute && el.getAttribute('aria-label')) || '');
+        if (NATIVE_VIEWS_ARIA.test(aria)) return true;
+      }
+    }
+    return false;
+  }
+  function findFeedViewsMount(card) {
+    if (!card || !card.querySelectorAll || hasNativeFeedViews(card, null)) return null;
+    const { replyBtn, quoteBtn, likeBtn } = findTweetActionButtons(card);
+    const anchorBtn = likeBtn || quoteBtn || replyBtn;
+    if (!anchorBtn) return null;
+    let bar = anchorBtn.closest ? anchorBtn.closest('[role="group"]') : null;
+    if (bar && (bar === card || !card.contains(bar) || isInsideQuotedCard(bar, card) || (bar.closest && bar.closest('form')))) bar = null;
+    if (!bar && replyBtn && (likeBtn || quoteBtn)) {
+      const otherBtn = likeBtn || quoteBtn;
+      let p = replyBtn.parentElement;
+      while (p && p !== card) {
+        if (p.contains && p.contains(otherBtn) && !isInsideQuotedCard(p, card) && !(p.closest && p.closest('form'))) { bar = p; break; }
+        p = p.parentElement;
+      }
+    }
+    if (!bar || hasNativeFeedViews(card, bar)) return null;
+    let anchorSlot = anchorBtn;
+    while (anchorSlot && anchorSlot.parentElement && anchorSlot.parentElement !== bar) anchorSlot = anchorSlot.parentElement;
+    if (!anchorSlot || anchorSlot.parentElement !== bar) return null;
+    let insertBefore = anchorSlot.nextSibling || null;
+    while (insertBefore && insertBefore.nodeType === 1 && insertBefore.getAttribute && insertBefore.getAttribute('data-xam-feed-views') === '1') {
+      insertBefore = insertBefore.nextSibling || null;
+    }
+    return { bar, anchorSlot, insertBefore };
+  }
+  function truncScale1(n, unit) {
+    const sign = n < 0 ? '-' : '';
+    const tenths = Math.floor((Math.abs(n) + 1e-9) / (unit / 10));
+    return sign + (tenths / 10).toFixed(1);
+  }
+  function formatFeedViewCount(views, lang) {
+    const n = Math.max(0, Math.floor(Number(views) || 0));
+    if (!Number.isFinite(n)) return '0';
+    const isEn = lang ? String(lang).toLowerCase().startsWith('en') : uiLocale().startsWith('en');
+    if (isEn) {
+      if (n < 1000) return String(n);
+      if (n < 1e6) {
+        const k = n / 1000;
+        const s = k >= 100 ? String(Math.floor(k + 1e-9)) : truncScale1(n, 1e3).replace(/\.0$/, '');
+        return s + 'K';
+      }
+      if (n < 1e9) {
+        const m = n / 1e6;
+        const s = m >= 100 ? String(Math.floor(m + 1e-9)) : truncScale1(n, 1e6).replace(/\.0$/, '');
+        return s + 'M';
+      }
+      return truncScale1(n, 1e9).replace(/\.0$/, '') + 'B';
+    }
+    if (n < 10000) return n.toLocaleString('en-US');
+    if (n < 1e8) {
+      const w = n / 1e4;
+      const s = w >= 1000 ? String(Math.floor(w + 1e-9)) : truncScale1(n, 1e4).replace(/\.0$/, '');
+      return s + '万';
+    }
+    return truncScale1(n, 1e8).replace(/\.0$/, '') + '亿';
+  }
+  const MINI_SPIRIT_OUTLINE = 'M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z';
+  const FEED_VIEWS_MASCOT_SVG = '<svg class="xam-feed-views-ic" viewBox="0 0 88 80" width="21" height="19" aria-hidden="true" focusable="false">' +
+    '<g transform="translate(-14 2)"><path fill="#1d9bf0" d="' + MINI_SPIRIT_OUTLINE + '"/>' +
+    '<path fill="#017ce4" opacity=".5" d="M23 51Q52 66 73 33L71 38C80 48 70 59 61 57Q49 71 35 57Q27 58 23 51Z"/></g>' +
+    '<g fill="#ffffff"><rect x="21.5" y="29" width="7" height="11.5" rx="3.5"/><rect x="37.5" y="29" width="7" height="11.5" rx="3.5"/></g>' +
+    '<path d="M28 46.5Q33 52 38 46.5" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>' +
+    '<g stroke="#effeff" stroke-width="2.4" stroke-linejoin="round">' +
+    '<rect x="48" y="51" width="10.5" height="20" rx="3.5" fill="#56e6d1"/>' +
+    '<rect x="60.5" y="41" width="10.5" height="30" rx="3.5" fill="#12c8b2"/>' +
+    '<rect x="73" y="30" width="10.5" height="41" rx="3.5" fill="#009e9c"/></g>' +
+    '<path fill="#ffb300" d="M70 4Q71 14 80 15Q71 16 70 26Q69 16 60 15Q69 14 70 4Z"/></svg>';
+  let feedViewsStyleInjected = false;
+  function ensureFeedViewsStyle() {
+    if (feedViewsStyleInjected || typeof document === 'undefined' || !(document.head || document.documentElement)) return;
+    feedViewsStyleInjected = true;
+    const st = document.createElement('style');
+    st.id = 'xam-feed-views-style';
+    st.textContent =
+      '.xam-feed-views-slot{min-width:0;flex:1 1 0%;display:flex;align-items:center}' +
+      '.xam-feed-views-btn{position:relative;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 9px 0 8px;margin:0;border:0;border-radius:9999px;background:transparent;color:#666666;font-family:inherit;font-size:13px;font-weight:400;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;box-sizing:border-box;transition:color .15s ease,background-color .15s ease}' +
+      '.xam-feed-views-btn .xam-feed-views-ic{display:block;flex:none;width:21px;height:19px;overflow:visible;transition:transform .18s cubic-bezier(.22,1,.36,1)}' +
+      '.xam-feed-views-btn:hover{background:rgba(29,155,240,0.10);color:#1d9bf0}' +
+      '.xam-feed-views-btn:hover .xam-feed-views-ic{transform:scale(1.1) rotate(-3deg)}' +
+      '.xam-feed-views-btn:active{transform:scale(.96)}' +
+      '.xam-feed-views-btn:focus-visible{outline:2px solid #1d9bf0;outline-offset:-2px}' +
+      'html[data-xam-theme="dark"] .xam-feed-views-btn{color:#71767b}' +
+      'html[data-xam-theme="dark"] .xam-feed-views-btn:hover{background:rgba(29,155,240,0.14);color:#5bc0ff}' +
+      '@media (prefers-reduced-motion:reduce){.xam-feed-views-btn,.xam-feed-views-btn *{transition:none!important}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function findOwnFeedViewsSlot(card) {
+    if (!card || !card.querySelectorAll) return null;
+    for (const slot of card.querySelectorAll('[data-xam-feed-views="1"]')) {
+      if (!isInsideQuotedCard(slot, card)) return slot;
+    }
+    return null;
+  }
+  function removeAllFeedViewsSlots() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    document.querySelectorAll('[data-xam-feed-views], .xam-views').forEach((el) => el.remove());
+  }
+  const feedViewsMetaMap = new WeakMap();
+  function viewsMark(art, id, hl) {
+    const existingSlot = findOwnFeedViewsSlot(art);
+    const legacy = art.querySelector('.xam-views');
+    if (legacy) legacy.remove();
+    const off = !S || S.feedViewsCount === false || S.showViews === false;
+    if (off) { removeAllFeedViewsSlots(); return; }
+    if (!id || /^\/(i\/account_analytics|i\/jf\/|settings\/|messages)/.test(location.pathname)) {
+      if (existingSlot) existingSlot.remove();
+      return;
+    }
+    const mount = findFeedViewsMount(art);
+    if (!mount || !mount.bar) { if (existingSlot) existingSlot.remove(); return; }
     const d = meta.heat[id];
     const stored = tweetDataStore.get(String(id));
     const views = d && typeof d.v === 'number' && d.v > 0 ? d.v
       : stored && typeof stored.views === 'number' && stored.views > 0 ? stored.views : 0;
-    if (!views) { if (el) el.remove(); return; }
-    const reply = art.querySelector('[data-testid="reply"]');
-    const group = reply && (reply.closest('[role="group"]') || (reply.parentElement && reply.parentElement.parentElement));
-    if (!group) { if (el) el.remove(); return; }
-    const key = id + '|' + views + '|' + detectTheme();
-    const dark = detectTheme() === 'dark';
-    if (!el) {
-      el = document.createElement('a');
-      el.className = 'xam-views';
-      el.innerHTML = '<span class="xam-views-ico">' + VIEWS_ICON + '</span><span class="xam-views-num"></span>';
-      el.addEventListener('click', (e) => e.stopPropagation());
+    if (!views) { if (existingSlot) existingSlot.remove(); return; }
+    ensureFeedViewsStyle();
+    let slot = existingSlot;
+    let btn = slot ? slot.querySelector('.xam-feed-views-btn') : null;
+    if (!slot || !btn) {
+      if (slot) slot.remove();
+      slot = document.createElement('div');
+      slot.className = 'xam-feed-views-slot';
+      slot.setAttribute('data-xam-feed-views', '1');
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'xam-feed-views-btn';
+      const openTip = () => {
+        const m = feedViewsMetaMap.get(btn);
+        if (!m || !m.d || !(m.d.ts > 0)) return;
+        const hours = Math.max((Date.now() - m.d.ts) / 3600000, 0.1);
+        showHeatTip(btn, m.d, m.d.v / hours, m.art);
+      };
+      btn.addEventListener('mouseenter', openTip);
+      btn.addEventListener('mouseleave', (ev) => {
+        const tt = globalThis.XAM && globalThis.XAM.tooltip;
+        if (tt && tt.leave) tt.leave(ev);
+        else if (tt && tt.hideDelayed) tt.hideDelayed(260);
+      });
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const tt = globalThis.XAM && globalThis.XAM.tooltip;
+        if (tt && tt.isShownFor && tt.isShownFor(btn)) tt.hide();
+        else openTip();
+      });
+      slot.appendChild(btn);
     }
-    if (el.dataset.k !== key) {
-      el.dataset.k = key;
-      const isSelf = state.self && hl === String(state.self).toLowerCase();
-      el.href = hl ? 'https://x.com/' + hl + '/status/' + id + (isSelf ? '/analytics' : '') : '#';
-      el.setAttribute('aria-label', views.toLocaleString(uiLocale()) + t('次浏览'));
-      el.setAttribute('data-xam-tt', views.toLocaleString(uiLocale()) + t('次浏览'));
-      el.querySelector('.xam-views-num').textContent = fmtViewsOfficial(views);
-      el.style.cssText = 'display:inline-flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;' +
-        'color:' + (dark ? '#71767b' : '#536471') + ';font-size:13px;line-height:16px;' +
-        'font-variant-numeric:tabular-nums;text-decoration:none;font-family:inherit;cursor:pointer;' +
-        'padding:0 4px;border-radius:999px;transition:color .15s ease,background .15s ease;';
-      el.onmouseenter = () => { el.style.color = '#1d9bf0'; el.style.background = 'rgba(29,155,240,.1)'; };
-      el.onmouseleave = () => { el.style.color = dark ? '#71767b' : '#536471'; el.style.background = 'transparent'; };
+    if (slot.parentElement !== mount.bar || slot.nextSibling !== mount.insertBefore) {
+      mount.bar.insertBefore(slot, mount.insertBefore || null);
     }
-    // 位置：解释帖子（Grok）图标左侧（与它左右互换、紧贴其左）；无解释图标则书签按钮之前；
-    // 都没有则操作栏末尾。解释图标在操作栏里时优先锚它，避免浏览量被 append 到它右边。
-    let anchor = null;
-    const cands = group.querySelectorAll('button, a, [role="button"]');
-    for (let i = 0; i < cands.length && !anchor; i++) {
-      const c = cands[i];
-      if (c === el || c.classList.contains('xam-views')) continue;
-      const label = (c.getAttribute('aria-label') || '') + ' ' + (c.getAttribute('title') || '') + ' ' + (c.getAttribute('data-testid') || '');
-      if (/grok|explain|解释|説明|解説/i.test(label)) anchor = c;
+    const lang = uiLocale();
+    const viewsKey = views + '|' + lang;
+    if (slot.dataset.xamViewsKey !== viewsKey) {
+      slot.dataset.xamViewsKey = viewsKey;
+      btn.innerHTML = FEED_VIEWS_MASCOT_SVG + '<span class="xam-feed-views-num">' + formatFeedViewCount(views, lang) + '</span>';
+      const exact = Math.max(0, Math.floor(Number(views) || 0)).toLocaleString('en-US');
+      const label = lang.startsWith('en') ? exact + ' views' : exact + ' ' + t('次浏览');
+      btn.setAttribute('data-xam-tt', label);
+      btn.setAttribute('aria-label', label);
     }
-    if (!anchor) anchor = group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
-    if (anchor) { while (anchor.parentElement && anchor.parentElement !== group) anchor = anchor.parentElement; }
-    if (anchor && anchor.parentElement === group) {
-      if (el.parentElement !== group || el.nextElementSibling !== anchor) group.insertBefore(el, anchor);
-    } else if (el.parentElement !== group) group.appendChild(el);
+    const tipD = d && typeof d.v === 'number' && d.ts > 0 ? d
+      : stored && stored.ts > 0 ? { v: views, ts: stored.ts } : null;
+    if (tipD) feedViewsMetaMap.set(btn, { d: tipD, art });
+    else feedViewsMetaMap.delete(btn);
   }
-
   // 书签数：meta.heat 里已有 bm（GraphQL 抓到的 counts.bookmark_count），挂在书签按钮图标后
   function bookmarkCountMark(art, id) {
     let el = art.querySelector('.xam-bm-count');
@@ -4667,7 +5098,13 @@ button.act[hidden] { display: none; }
       if (ed) break;
       root = root.parentElement;
     }
-    let label = ed ? (ed.getAttribute('aria-label') || '') : '';
+    let label = ed ? ((ed.getAttribute('aria-label') || '') + ' ' + (ed.getAttribute('placeholder') || '')) : '';
+    if (!ed && bar.tagName === 'FORM') {
+      const ta = bar.querySelector('textarea');
+      const sb = formSubmitBtn(bar);
+      label = ((ta && ((ta.getAttribute('aria-label') || '') + ' ' + (ta.getAttribute('placeholder') || ''))) || '') +
+        ' ' + (sb ? sb.textContent || '' : '');
+    }
     const lab = ed ? ed.closest('[data-testid$="_label"]') : null;
     if (lab) label += ' ' + (lab.textContent || '');
     if (/回复|返信|reply/i.test(label)) return 'reply';
@@ -4809,11 +5246,16 @@ button.act[hidden] { display: none; }
   let undoing = false, undoDebounce = null;
 
   function composerTextOf(ed) {
-    try { return ed ? (ed.innerText || ed.textContent || '') : ''; }
-    catch (e) { return ''; }
+    try {
+      if (!ed) return '';
+      if (ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT') return ed.value || '';
+      return ed.innerText || ed.textContent || '';
+    } catch (e) { return ''; }
   }
   function isComposerEditable(el) {
-    if (!el || el.nodeType !== 1 || el.getAttribute('contenteditable') !== 'true') return false;
+    if (!el || el.nodeType !== 1) return false;
+    if (el.tagName === 'TEXTAREA' && el.closest && el.closest('form')) return true;
+    if (el.getAttribute('contenteditable') !== 'true') return false;
     const role = el.getAttribute('role') || '';
     const tid = el.getAttribute('data-testid') || '';
     return role === 'textbox' || /^tweetTextarea_/.test(tid);
@@ -4981,7 +5423,8 @@ button.act[hidden] { display: none; }
   }
   function placeEvalBtn(bar, box, ev) {
     const send = box.querySelector('[data-testid="tweetButtonInline"], [data-testid="tweetButton"]') ||
-      bar.querySelector('[data-testid="tweetButtonInline"], [data-testid="tweetButton"]');
+      bar.querySelector('[data-testid="tweetButtonInline"], [data-testid="tweetButton"]') ||
+      (box.tagName === 'FORM' ? formSubmitBtn(box) : null);
     if (!send) { if (ev.parentElement !== bar) bar.appendChild(ev); return; }
     let insertNode = send;
     for (let depth = 0; depth < 4 && insertNode && insertNode.parentElement; depth++) {
@@ -5022,7 +5465,7 @@ button.act[hidden] { display: none; }
     // 目标父级：已挂在权限行（bar 之外、box 之内）就保持；否则现找权限行，找不到退工具栏。
     // 自愈：旧版误挂进含编辑框的 flex 容器会把编辑框挤窄（占位竖排），
     // 这种位置不算已归位，必须搬出来重新找权限行/退工具栏。
-    const editorEl = box.querySelector('[contenteditable="true"]');
+    const editorEl = box.querySelector('[contenteditable="true"], textarea');
     const placedOk = row && row.parentElement && row.parentElement !== bar && box.contains(row) &&
       !(editorEl && row.parentElement.contains(editorEl)) && !row.parentElement.contains(bar) &&
       row.parentElement.offsetHeight > 0 && row.parentElement.offsetHeight <= 72;
@@ -5030,7 +5473,7 @@ button.act[hidden] { display: none; }
     const target = slot || bar;
     if (row && row.parentElement !== target) {
       if (target === bar) {
-        const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+        const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]') || (bar.tagName === 'FORM' ? formSubmitBtn(bar) : null);
         let anchor = send;
         while (anchor && anchor.parentElement && anchor.parentElement !== bar) anchor = anchor.parentElement;
         if (anchor) bar.insertBefore(row, anchor); else bar.appendChild(row);
@@ -5045,7 +5488,7 @@ button.act[hidden] { display: none; }
         if (editorEl.parentElement) { editorEl.parentElement.style.flex = '1 1 auto'; editorEl.parentElement.style.minWidth = '180px'; }
       } catch (e) {}
       if (row && target !== bar && editorEl.offsetWidth > 0 && editorEl.offsetWidth < 160) {
-        const send2 = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+        const send2 = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]') || (bar.tagName === 'FORM' ? formSubmitBtn(bar) : null);
         let anchor2 = send2;
         while (anchor2 && anchor2.parentElement && anchor2.parentElement !== bar) anchor2 = anchor2.parentElement;
         if (anchor2) bar.insertBefore(row, anchor2); else bar.appendChild(row);
@@ -5145,8 +5588,9 @@ button.act[hidden] { display: none; }
   function composerBoxOf(bar) {
     let box = bar;
     for (let i = 0; i < 6 && box; i++) {
-      if (box.querySelector && box.querySelector('[contenteditable="true"]') &&
-          box.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]')) return box;
+      if (box.querySelector && box.querySelector('[contenteditable="true"], form textarea, textarea') &&
+          (box.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]') ||
+           (box.tagName === 'FORM' && formSubmitBtn(box)))) return box;
       box = box.parentElement;
     }
     return bar.parentElement || bar;
@@ -5155,7 +5599,7 @@ button.act[hidden] { display: none; }
   // 只认带回复权限文案的瘦行，排除编辑器/原帖区/导航，防回复框上方原帖区误挂；
   // 找不到返回 null，调用方退回工具栏容器。
   function permissionSlotOf(bar, box) {
-    const editor = box.querySelector('[contenteditable="true"]');
+    const editor = box.querySelector('[contenteditable="true"], textarea');
     for (let row = bar; row && row !== box; row = row.parentElement) {
       const prev = row.previousElementSibling;
       if (!prev || (editor && prev.contains(editor)) || !prev.offsetHeight || prev.offsetHeight > 64) continue;
@@ -5465,12 +5909,12 @@ button.act[hidden] { display: none; }
   // 编辑器候选选择器：只做粗筛，真正的判定靠 isRealEditor()
   // （testid 同前缀的派生节点太多：_label 占位层、RichTextInputContainer 容器层，
   //   都不是可编辑元素，paste 发给它们全部静默失败）
-  const EDITOR_SEL = '[role="textbox"], [data-testid^="tweetTextarea_"], [contenteditable="plaintext-only"], [data-lexical-editor="true"]';
+  const EDITOR_SEL = '[role="textbox"], [data-testid^="tweetTextarea_"], [contenteditable="plaintext-only"], [data-lexical-editor="true"], form textarea';
 
   // 唯一可靠的判定：元素本身真的可编辑（contenteditable 生效）
   function isRealEditor(el) {
     try {
-      return !!el && el.isContentEditable === true;
+      return !!el && (el.isContentEditable === true || (el.tagName === 'TEXTAREA' && el.closest && !!el.closest('form')));
     } catch (e) { return false; }
   }
 
@@ -5545,6 +5989,7 @@ button.act[hidden] { display: none; }
   // 整个文档，或 Range 只覆盖某个子块 —— 这正是手动按 Ctrl/⌘+V 也替换不干净的原因。
   function editorRoot(el) {
     try {
+      if (el && el.tagName === 'TEXTAREA') return el;
       return (el && el.closest && el.closest('[contenteditable="true"]')) || el;
     } catch (e) { return el; }
   }
@@ -5590,6 +6035,11 @@ button.act[hidden] { display: none; }
     try {
       try { ed.scrollIntoView({ block: 'center' }); } catch (e0) {}
       ed.focus();
+      if (ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT') {
+        // form 编辑器：原生 setter 整段回填（replace 语义与富文本一致）
+        setNativeValue(ed, replace ? text : (ed.value || '') + text);
+        return ed.value === (replace ? text : ed.value);
+      }
       if (replace) selectAllIn(ed);
       const dt = new DataTransfer();
       dt.setData('text/plain', text);
@@ -5606,12 +6056,12 @@ button.act[hidden] { display: none; }
   // 一律按失败处理，绝不允许在旧内容上继续粘贴。
   function clearEditorViaPage(getEditor, cb) {
     const ed = getEditor();
-    if (!ed || !(ed.textContent || '').trim()) { cb(true); return; }
+    if (!ed || !composerTextOf(ed).trim()) { cb(true); return; }
     let settled = false, timer = null, pollTimer = null;
     const reqId = 'c' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     const emptyNow = () => {
       const live = getEditor();
-      return !!live && !(live.textContent || '').trim();
+      return !!live && !composerTextOf(live).trim();
     };
     const finish = (ok) => {
       if (settled) return;
@@ -5655,6 +6105,7 @@ button.act[hidden] { display: none; }
   function clearEditorViaInput(getEditor, cb) {
     const ed0 = getEditor();
     if (!ed0) { cb(false); return; }
+    if (ed0.tagName === 'TEXTAREA' || ed0.tagName === 'INPUT') { setNativeValue(ed0, ''); cb(!ed0.value); return; }
     const budget = Array.from(ed0.textContent || '').length + 12;
     if (!(ed0.textContent || '').trim()) { cb(true); return; }
     selectAllIn(ed0);
@@ -6148,7 +6599,7 @@ button.act[hidden] { display: none; }
         t('修复方式：\n') +
         t('· 点右下角「🔄 刷新本页」，或按 Ctrl / ⌘ + R\n') +
         t('· 其它已打开的 X 标签页也要各自刷新一次\n\n') +
-        t('⚠️ 刷新会清掉正在编辑但尚未发出的草稿，需要的话先手动复制保存。'),
+        t('刷新前请先保存草稿') + t('：刷新会清掉正在编辑但尚未发出的草稿，需要的话先手动复制保存。'),
         t('🔄 刷新本页'),
         () => { try { location.reload(); } catch (e) {} }
       );
@@ -7695,7 +8146,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
         el.textContent = text;
         el.style.display = 'block';
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 5000);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 6000); // 原版 toast 非刷新类 6s 自动消失
         return;
       }
     }

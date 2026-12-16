@@ -97,8 +97,9 @@
 
   // 阈值缩写（< 1k/h、1k ~ 10k/h、≥ 10k/h）
   function fmtTh(n) {
-    if (n >= 10000) return (n / 10000).toFixed(n % 10000 ? 1 : 0).replace(/\.0$/, '') + 'w';
-    if (n >= 1000) return (n / 1000).toFixed(n % 1000 ? 1 : 0).replace(/\.0$/, '') + 'k';
+    // 向零截断一位（0.1.24 fmtCount 口径）
+    if (n >= 10000) return (Math.floor((n + 1e-9) / 1000) / 10).toFixed(1).replace(/\.0$/, '') + 'w';
+    if (n >= 1000) return (Math.floor((n + 1e-9) / 100) / 10).toFixed(1).replace(/\.0$/, '') + 'k';
     return String(n);
   }
 
@@ -385,7 +386,7 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
-    'v1.9.271',
+    'v1.9.272',
     '· 文章导入代码块 Insert 按钮查找修复（真机实测）',
     '· 找不到按钮时日志附工具栏按钮清单便于定位',
     '· 文章导入代码块自动变原生代码框，可直接复制',

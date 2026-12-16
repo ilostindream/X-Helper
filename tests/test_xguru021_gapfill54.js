@@ -57,11 +57,11 @@ ok('大精灵召回真接线：closeWriting 暴露、菜单与占位点击都收
   assert.ok(js.includes('if (W && W.closeWriting) W.closeWriting();'));
 });
 
-ok('分析历史悬浮：悬停展开、移开160ms收起、悬停中点击不收起', () => {
+ok('分析历史悬浮：悬停展开、移开260ms收起（hover-intent）、悬停中点击不收起', () => {
   assert.ok(js.includes("histBtn.addEventListener('mouseenter'"));
   assert.ok(js.includes("histBtn.addEventListener('mouseleave', scheduleHistClose)"));
   assert.ok(js.includes("histMenu.addEventListener('mouseenter', keepHist)"));
-  assert.ok(js.includes('}, 160);'));
+  assert.ok(js.includes('closeDelay: 260'));
   assert.ok(js.includes("if (analysisHistOpen && ev.detail && el.matches(':hover')) return;"));
   assert.ok(js.includes("menu.querySelector(':focus-visible')"), 'keyboard focus keeps menu open');
 });

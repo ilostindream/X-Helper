@@ -407,10 +407,12 @@
     const actDisabled = busy || publishing || !drafts.length;
     if (fill) { fill.textContent = t(reply ? '填入回复' : quote ? '一键填入' : '填入到 X'); fill.disabled = actDisabled; }
     if (pub) {
+      const hasPhotos = selectedPhotos().length > 0;
+      pub.hidden = hasPhotos;
       pub.innerHTML = publishing
         ? escapeHtml(t(reply ? '正在回复…' : '正在发布…'))
         : X_LOGO_SVG + '<span>' + escapeHtml(t(reply ? '一键回复' : quote ? '一键发布 X' : '一键 X 发布')) + '</span>';
-      pub.disabled = actDisabled;
+      pub.disabled = actDisabled || hasPhotos;
     }
     if (regen) { regen.textContent = t(paramsChanged ? '重新生成' : '换个角度'); regen.disabled = busy || publishing; }
     const copy = $('xfCopy'), save = $('xfSaveDraft');
@@ -419,6 +421,8 @@
   }
   function syncPanelState() {
     syncSourceCard();
+    renderPhotoRail();
+    refreshAiBar();
     refreshHeadline();
     syncStylesRow();
     syncIdeaBoxes();
@@ -485,9 +489,11 @@
   function srcFmtCount(v) {
     const n = Number(v);
     if (!Number.isFinite(n) || n <= 0) return '';
-    if (n >= 10000) return (Math.round(n / 1000) / 10).toString().replace(/\.0$/, '') + t('万');
-    if (n >= 1000) return (Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'K';
-    return String(Math.round(n));
+    // 对齐 XGuru 0.1.24 fmtCount 向零截断一位（来源卡保留去尾零）
+    const trunc1 = (unit) => (Math.floor((n + 1e-9) / (unit / 10)) / 10).toFixed(1).replace(/\.0$/, '');
+    if (n >= 10000) return trunc1(10000) + t('万');
+    if (n >= 1000) return trunc1(1000) + 'K';
+    return String(Math.trunc(n));
   }
   function srcFmtDur(ms) {
     const val = Number(ms);
@@ -658,6 +664,203 @@
     bar.hidden = !line.textContent;
   }
 
+
+  /* 草稿多图（对齐 XGuru 0.1.24 copilot.js/view.js renderPhotoRail/main.js
+   * draftMediaAction）：候选为来源帖原图（咱们无找图/生图通道，不自创入口；
+   * 生成图经 addGeneratedDraftPhoto 接入并自动选中，满 4 提示）。
+   * 有已选图隐藏一键发布、禁自动发布（原版 copilot-fill/publish 守卫）。 */
+  const DP = () => (G.XAM && G.XAM.DraftPhotoCore) || null;
+  let draftMedia = { photos: [], pictures: [], picture: null };
+  let draftMediaKey = '';
+  function rebuildDraftPhotos() {
+    const src = sourceCtx && sourceCtx.source;
+    const key = src ? String(src.id || src.url || '') + '|' + srcMediaItems(src).map((m) => m.url || '').join(',') : '';
+    if (key === draftMediaKey) return;
+    draftMediaKey = key;
+    const photos = src ? srcMediaItems(src)
+      .filter((m) => m.type !== 'video' && m.type !== 'gif' && srcSafeUrl(m.url))
+      .map((m) => ({ url: m.url, kind: 'orig', sourceUrl: srcSafeUrl(src.url) || '' })) : [];
+    draftMedia = { photos, pictures: [], picture: null };
+  }
+  function selectedPhotos() {
+    const core = DP();
+    return core ? core.selectedDraftPhotos(draftMedia) : [];
+  }
+  const PHOTO_CHECK_SVG = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 6.3 4.8 8.9 9.8 3.4"/></svg>';
+  function renderPhotoRail() {
+    const box = $('xfPhotoRail');
+    if (!box) return;
+    rebuildDraftPhotos();
+    const photos = draftMedia.photos;
+    if (!photos.length) { box.hidden = true; box.innerHTML = ''; return; }
+    const core = DP();
+    const selected = selectedPhotos();
+    const atLimit = selected.length >= (core ? core.MAX_DRAFT_PHOTOS : 4);
+    box.hidden = false;
+    box.style.setProperty('--photo-peek', photos.length >= 4 ? '32px' : '0px');
+    const tiles = photos.map((p, i) => {
+      const on = selected.indexOf(p) >= 0;
+      const limit = !on && atLimit;
+      return '<div class="cp-photo-candidate"><div class="cp-gallery-item">' +
+        '<img src="' + escapeHtml(p.url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
+        '<span class="cp-photo-tag">' + escapeHtml(t(p.kind === 'ai' ? 'AI' : '原图')) + '</span>' +
+        '<button type="button" class="cp-photo-pick" data-xf-photo-pick="' + i + '" aria-pressed="' + on + '"' +
+        ' aria-label="' + escapeHtml(t('勾选图片') + ' ' + (i + 1)) + '"' +
+        (limit ? ' data-limit="1" title="' + escapeHtml(t('最多选 4 张')) + '"' : '') + '>' +
+        (on ? PHOTO_CHECK_SVG : '') + '</button></div></div>';
+    }).join('');
+    let actions = '';
+    if (selected.length) {
+      const last = selected[selected.length - 1];
+      actions = '<div class="cp-photo-actions"><span class="cp-photo-count">' +
+        escapeHtml(t('已选') + ' ' + selected.length + '/4') + '</span>' +
+        (last && last.sourceUrl
+          ? '<a class="cp-photo-src" href="' + escapeHtml(last.sourceUrl) + '" target="_blank" rel="noopener">' + escapeHtml(t('查看原帖')) + ' ↗</a>' : '') +
+        (selected.length === 1 && selected[0].kind === 'ai'
+          ? '<span class="cp-photo-ai">' + escapeHtml(t('AI 配图')) + '</span>' : '') +
+        (selected.length > 1
+          ? '<button type="button" class="cp-photo-end" data-xf-photo-clear="1">' + escapeHtml(t('取消全选')) + '</button>'
+          : '<span class="cp-photo-end"><a class="cp-photo-dl" href="' + escapeHtml(selected[0].url) + '" download target="_blank" rel="noopener">' + escapeHtml(t('下载')) + '</a>' +
+            '<button type="button" class="cp-photo-rm" data-xf-photo-remove="' + photos.indexOf(selected[0]) + '">' + escapeHtml(t('移除')) + '</button></span>') +
+        '</div>';
+    }
+    box.innerHTML = '<div class="cp-choices"><div class="cp-rail">' + tiles + '</div>' + actions + '</div>';
+    box.querySelectorAll('[data-xf-photo-pick]').forEach((b) => b.addEventListener('click', () => {
+      const core2 = DP();
+      if (!core2) return;
+      const res = core2.changeDraftPhoto(draftMedia, 'select', Number(b.getAttribute('data-xf-photo-pick')));
+      if (res.limitReached) setStatus(t('一条 X 帖子最多附 4 张图片。'), true);
+      renderPhotoRail(); syncFoot();
+    }));
+    const clear = box.querySelector('[data-xf-photo-clear]');
+    if (clear) clear.addEventListener('click', () => {
+      const core2 = DP(); if (core2) core2.changeDraftPhoto(draftMedia, 'clear');
+      renderPhotoRail(); syncFoot();
+    });
+    const rm = box.querySelector('[data-xf-photo-remove]');
+    if (rm) rm.addEventListener('click', () => {
+      const core2 = DP(); if (core2) core2.changeDraftPhoto(draftMedia, 'remove', Number(rm.getAttribute('data-xf-photo-remove')));
+      renderPhotoRail(); syncFoot();
+    });
+  }
+  async function readDraftPhotoFile(item) {
+    if (item.file) return item.file;
+    const core = DP();
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 6500);
+    try {
+      const res = await fetch(item.url, { credentials: 'omit', redirect: 'error', signal: ac && ac.signal });
+      if (!res.ok) return null;
+      const len = Number(res.headers.get('content-length')) || 0;
+      if (len > 9000000) return null;
+      const blob = await res.blob();
+      if (blob.size > 9000000) return null;
+      const type = blob.type || '';
+      if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
+      const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+      const name = core ? core.nextDraftPhotoName(ext) : 'X-Helper-1.' + ext;
+      item.file = new File([blob], name, { type });
+      return item.file;
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  }
+  async function attachSelectedPhotos(ed) {
+    const selected = selectedPhotos();
+    if (!selected.length || !ed) return true;
+    const files = [];
+    for (const item of selected) {
+      const f = await readDraftPhotoFile(item);
+      if (f) files.push(f);
+    }
+    if (!files.length) { setStatus(t('图片读取失败，请手动添加图片'), true); return false; }
+    const scope = ed.closest('[role="dialog"], dialog, article') || document;
+    const input = scope.querySelector('[data-testid="fileInput"]')
+      || scope.querySelector('input[type="file"][accept*="image"]')
+      || scope.querySelector('input[type="file"]')
+      || document.querySelector('[data-testid="fileInput"]');
+    if (!input) { setStatus(t('没找到图片上传入口，请手动添加图片'), true); return false; }
+    try {
+      const dt = new DataTransfer();
+      files.forEach((f) => dt.items.add(f));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (e) { setStatus(t('图片填入失败，请手动添加图片'), true); return false; }
+    const core = DP();
+    const timeoutMs = core ? core.shareMediaTimeoutMs(files.length) : Math.max(12000, files.length * 6000);
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const previews = scope.querySelectorAll('[data-testid="attachments"] img, [data-testid="tweetPhoto"] img, [data-testid="removeMedia"]');
+      const uploading = scope.querySelector('[role="progressbar"]');
+      if (previews.length >= files.length && !uploading) return true;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    setStatus(t('图片上传等待超时，请确认图片已添加'), true);
+    return false;
+  }
+  try {
+    G.XAM = G.XAM || {};
+    G.XAM.draftPhotos = {
+      addGenerated(item) {
+        const core = DP();
+        if (!core || !item) return null;
+        const res = core.addGeneratedDraftPhoto(draftMedia, item);
+        if (res.limitReached) setStatus(t('已生成配图；当前已选满 4 张，可取消 1 张后再勾选。'), true);
+        renderPhotoRail(); syncFoot();
+        return res;
+      },
+      selected: selectedPhotos,
+    };
+  } catch (e) {}
+
+  /* Copilot AI 条（对齐 XGuru 0.1.24 view.js renderCopilotAiBar）：
+   * Grok 本周剩 N%（≤15 红 is-low、≤30 黄 is-warn）/ 自定义模型名，
+   * 点击进 AI 设置。Pro 引擎咱们显示自定义口径（全免费 BYOK，无 Pro 额度）。 */
+  let aiBarQuota = null;
+  let aiBarBusy = false;
+  let aiCfgModel = '';
+  function renderAiBar() {
+    const bar = $('xfAiBar');
+    if (!bar) return;
+    const B = G.XAM && G.XAM.AiBrain;
+    const mode = B && B.resolveEngine ? B.resolveEngine(settings || {}) : (settings.aiEngineMode || 'custom');
+    const grokIc = '<span class="cp-ai-ic"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 15.5l7-7"/></svg></span>';
+    const sparkIc = '<span class="cp-ai-ic"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></span>';
+    let idHtml = '';
+    let quotaHtml = '';
+    if (mode === 'grok') {
+      idHtml = grokIc + '<span class="cp-ai-name">X Grok</span>';
+      const m = B && B.grokQuotaModel ? B.grokQuotaModel(aiBarQuota, Date.now()) : null;
+      if (aiBarBusy) quotaHtml = '<span class="cp-ai-quota">' + escapeHtml(t('读取额度…')) + '</span>';
+      else if (m && m.remainingPct != null && !m.stale) {
+        const cls = m.remainingPct <= 15 ? ' is-low' : m.remainingPct <= 30 ? ' is-warn' : '';
+        quotaHtml = '<span class="cp-ai-quota' + cls + '">' + escapeHtml(t('本周剩') + ' ' + m.remainingPct + '%') + '</span>';
+      } else quotaHtml = '<span class="cp-ai-quota">' + escapeHtml(t('免费额度')) + '</span>';
+    } else {
+      idHtml = sparkIc + '<span class="cp-ai-name">' + escapeHtml(t('自定义 AI')) + '</span>';
+      quotaHtml = '<span class="cp-ai-quota">' + escapeHtml(aiCfgModel || t('自定义接口')) + '</span>';
+    }
+    bar.innerHTML = '<span class="cp-ai-id">' + idHtml + '</span>' + quotaHtml +
+      '<span class="cp-ai-act">' + escapeHtml(t('切换')) + ' ›</span>';
+    bar.title = t('查看额度与切换 AI 模型');
+    bar.setAttribute('aria-label', t('查看额度与切换 AI 模型'));
+  }
+  function refreshAiBar() {
+    try {
+      chrome.storage.local.get(['xam_settings_v1', 'xam_ai_cfg_v1'], (r) => {
+        if (r && r.xam_settings_v1) settings = Object.assign({}, settings, r.xam_settings_v1);
+        aiCfgModel = String((r && r.xam_ai_cfg_v1 && r.xam_ai_cfg_v1.model) || '');
+        renderAiBar();
+        const B = G.XAM && G.XAM.AiBrain;
+        const mode = B && B.resolveEngine ? B.resolveEngine(settings || {}) : '';
+        if (mode === 'grok' && B.readGrokQuota) {
+          aiBarBusy = true; renderAiBar();
+          B.readGrokQuota().then((q) => { aiBarQuota = q; }).catch(() => {})
+            .then(() => { aiBarBusy = false; renderAiBar(); });
+        }
+      });
+    } catch (e) { renderAiBar(); }
+  }
+
   function markup() {
     // 写作面板全量对齐商店版 0.1.22 view.js renderCopilotBubble 结构：
     // 标题槽（不滚）+ 内容区（滚）+ 底槽（不滚）；生成前底栏与生成中/后
@@ -716,7 +919,8 @@
       '<div class="xf-engine-row" aria-hidden="true"><span>' + (C.ENGINE_MASCOT_SVGS.grok || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.pro || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.custom || '') + '</span><span class="xf-mini">' + (C.MASCOT_MINI_SVG || '') + '</span></div>' +
       '<div class="xf-sub-label">' + t('任务类型') + '<span>' + t('结果只写回草稿') + '</span></div>' +
       '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div></div>' +
-      '<div class="xf-main"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
+      '<button type="button" class="cp-ai-bar" id="xfAiBar" data-act="copilot-open-ai-settings"></button>' +
+      '<div class="xf-main"><div id="xfPhotoRail" hidden></div><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
       '<div class="xf-loading" id="xfLoading" hidden><canvas class="xf-ld-waves" id="xfLdWaves" aria-hidden="true"></canvas>' +
       '<div class="xf-ld-edge-blur" aria-hidden="true"><div class="xf-ld-edge"></div></div>' +
       '<div class="xf-ld-edge xf-ld-edge-crisp" aria-hidden="true"></div>' +
@@ -796,7 +1000,7 @@
         B.warmupGrok();
         B.readGrokQuota().then((q) => {
           const m = B.grokQuotaModel(q, Date.now());
-          if (m.empty) setStatus(L3('Grok 本周额度已用尽，建议在设置切换 Pro 云端或自定义 API', 'Grok weekly quota used up — switch to Pro Cloud or Custom API in Settings', 'Grok 今週枠を使い切りました。設定で Pro クラウド / カスタム API へ'), true);
+          if (m.empty) setStatus(L3('本周额度已用尽，可等待下周重置', 'Weekly quota used up — wait for weekly reset', '今週の枠を使い切りました。来週のリセットをお待ちください'), true);
           else if (m.low) setStatus(L3('Grok 本周余量偏低，可在设置切换模型', 'Grok weekly quota low — switch model in Settings', 'Grok 今週残量少なめ。設定でモデル切替を'), false);
         }).catch(() => {});
         B.refreshGrokQuota(false, '').catch(() => {});
@@ -1505,15 +1709,27 @@
       return true;
     } catch (e) { return false; }
   }
+  function composerText(el) {
+    if (!el) return '';
+    return (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? (el.value || '') : (el.innerText || el.textContent || '');
+  }
+  // form textarea 原生 setter 回填（XGuru 0.1.24 composer-polish 口径）
+  function setNativeValue(el, text) {
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (desc && desc.set) desc.set.call(el, text); else el.value = text;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   function composerCandidates(scope) {
     const sel = '[data-testid^="tweetTextarea_"], [role="textbox"][contenteditable], ' +
-      '[data-lexical-editor="true"], [contenteditable="plaintext-only"], [contenteditable="true"]';
+      '[data-lexical-editor="true"], [contenteditable="plaintext-only"], [contenteditable="true"], form textarea';
     const out = [];
     scope.querySelectorAll(sel).forEach((el) => {
       if (root && root.contains(el)) return; // 自己的面板不算发帖框
       const ce = el.getAttribute('contenteditable');
       const editable = el.isContentEditable === true || ce === 'true' || ce === 'plaintext-only' ||
-        el.getAttribute('data-lexical-editor') === 'true';
+        el.getAttribute('data-lexical-editor') === 'true' || el.tagName === 'TEXTAREA';
       if (!editable) return;
       // 只留可编辑根：子段落 isContentEditable 也为 true，派发给它会静默失败
       const host = el.closest ? el.closest('[contenteditable="true"], [contenteditable="plaintext-only"], [data-lexical-editor="true"]') : null;
@@ -1530,7 +1746,7 @@
       if (el.getAttribute('data-lexical-editor') === 'true' ||
           el.getAttribute('contenteditable') === 'plaintext-only') score += 20;
       if (/^tweetTextarea_/.test(el.getAttribute('data-testid') || '')) score += 10;
-      const empty = !(el.textContent || '').replace(/[​-‍﻿\s]/g, '');
+      const empty = !composerText(el).replace(/[​-‍﻿\s]/g, '');
       if (preferEmpty ? empty : !empty) score += 5;
       if (score > bestScore) { bestScore = score; best = el; }
     });
@@ -1551,7 +1767,7 @@
     if (silent && prefillUntrusted && $('xfInput') && $('xfInput').value.trim()) return false;
     const ed = findComposer();
     if (!ed) { if (!silent) setStatus(t('没找到 X 输入框，请先打开发帖或回复框'), true); return false; }
-    const text = (ed.innerText || ed.textContent || '').trim();
+    const text = composerText(ed).trim();
     if (!text) { if (!silent) setStatus(t('当前输入框是空的'), true); return false; }
     prefillUntrusted = false;
     $('xfInput').value = text.slice(0, C.MAX_INPUT);
@@ -1573,7 +1789,7 @@
     for (const scope of scopes) {
       if (scope && scope.isConnected) {
         const hit = pickComposer(composerCandidates(scope), false)
-          || (scope.isContentEditable ? scope : null);
+          || (scope.isContentEditable || scope.tagName === 'TEXTAREA' ? scope : null);
         if (hit) return hit;
       }
     }
@@ -1598,12 +1814,12 @@
     if (!ed) ed = findComposer({ preferEmpty: true });
     if (!ed) { setStatus(t('没找到 X 输入框，请先打开发帖或回复框'), true); return false; }
     const norm = (s) => String(s || '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
-    if (o.requireEmpty && norm(ed.textContent)) {
+    if (o.requireEmpty && norm(composerText(ed))) {
       setStatus(t('输入框已有内容，未填入，请先清空'), true);
       return false;
     }
     const want = norm(text);
-    const landedOnce = () => norm(ed.textContent) === want || norm(ed.textContent).indexOf(want) >= 0;
+    const landedOnce = () => norm(composerText(ed)) === want || norm(composerText(ed)).indexOf(want) >= 0;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const waitStable = async (timeoutMs) => {
       const deadline = Date.now() + timeoutMs;
@@ -1625,7 +1841,9 @@
         sel.addRange(range);
       } catch (e) {}
     };
-    const steps = [
+    const steps = (ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT') ? [
+      () => { ed.focus(); setNativeValue(ed, text); },
+    ] : [
       () => { // 1) 全选后粘贴，交给 Lexical/Draft 替换选区
         selectAll();
         const dt = new DataTransfer();
@@ -1648,6 +1866,7 @@
       if (await waitStable(1800)) break;
     }
     if (landedOnce()) {
+      if (selectedPhotos().length) await attachSelectedPhotos(ed);
       if (!o.quiet) setStatus(t('已填入输入框，发送前请自行确认'));
       recordAdopted(text);
       return ed;
@@ -2048,6 +2267,10 @@
     try { await publishDraftInner(); } finally { publishing = false; syncFoot(); }
   }
   async function publishDraftInner() {
+    if (selectedPhotos().length) {
+      setStatus(t('已选图片时请用填入后手动发送，不自动发布'), true);
+      return;
+    }
     const text = (window.XAM && window.XAM.Text && window.XAM.Text.sanitizeDraft
       ? window.XAM.Text.sanitizeDraft(collectSelected()) : String(collectSelected() || '').trim());
     if (!text) { setStatus(t('还没有可发布的内容'), true); return; }
@@ -2343,6 +2566,10 @@
     const quote = $('xfQuote');
     if (quote) quote.addEventListener('click', () => { quote.hidden = true; openPanel(); });
     $('xfClose').addEventListener('click', closePanel);
+    const aiBar = $('xfAiBar');
+    if (aiBar) aiBar.addEventListener('click', () => {
+      try { window.dispatchEvent(new CustomEvent('xam_open_ai_settings')); } catch (e) {}
+    });
     $('xfMascot').addEventListener('click', openPanel);
     $('xfTasks').addEventListener('click', (e) => { const b = e.target.closest('[data-xf-task]'); if (b) chooseTask(b.dataset.xfTask); });
     $('xfStyles').addEventListener('click', (e) => { const b = e.target.closest('[data-xf-style]'); if (b) chooseStyle(b.dataset.xfStyle); });

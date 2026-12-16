@@ -772,6 +772,26 @@
   }
 
   /** 解析流式或完整返回：WHY 理由 + ANGLE 标签 + fenced 草稿（含未闭合的流式尾块预览）。 */
+  // 草稿防污染（照搬 XGuru 0.1.24 core/copilot.js LEAKED_FENCE_HEADER_LINE）：
+  // Grok 页面代码块 chrome（语言名/复制/换行按钮文案）会漏进草稿开头，剥最多 3 行。
+  const LEAKED_FENCE_HEADER_LINE = /^(?:text|txt|plaintext|plain\s*text|markdown|md|copy|copied|copy code|wrap|unwrap|toggle wrap|word wrap|collapse|expand|code|复制|已复制|复制代码|複製|已複製|複製程式碼|换行|自动换行|自動換行|折叠|展开|摺疊|展開|コピー|コピーしました|복사|복사됨)$/i;
+  function stripLeadingFenceChrome(val) {
+    let s = String(val || '').trim();
+    for (let i = 0; i < 3; i++) {
+      const nl = s.indexOf('\n');
+      if (nl < 0) break;
+      const first = s.slice(0, nl).trim();
+      if (!LEAKED_FENCE_HEADER_LINE.test(first)) break;
+      const rest = s.slice(nl + 1).trim();
+      if (!rest) break;
+      s = rest;
+    }
+    return s;
+  }
+  function isOnlyFenceChrome(val) {
+    const lines = String(val || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    return lines.length > 0 && lines.length <= 3 && lines.every((l) => LEAKED_FENCE_HEADER_LINE.test(l));
+  }
   function parseCopilotDrafts(rawText, count) {
     const text = String(rawText || '').trim();
     const max = Math.max(1, Math.min(4, Number(count) || 3));
@@ -781,11 +801,12 @@
     if (whyMatch) reason = whyMatch[1].trim();
     const drafts = [], angles = [], seen = new Set();
     const pushDraft = (val, angle) => {
-      const clean = String(val || '').replace(/^\s*WHY[:：].*\n?/i, '').trim();
+      if (isOnlyFenceChrome(val)) return;
+      const clean = stripLeadingFenceChrome(String(val || '').replace(/^\s*WHY[:：].*\n?/i, ''));
       if (!clean.length || clean.length > 4000 || seen.has(clean)) return;
       seen.add(clean); drafts.push(clean); angles.push(String(angle || '').trim());
     };
-    const blockRe = /```(?:[\w-]+)?\s*([\s\S]*?)```/g;
+    const blockRe = /```(?:[ \t]*[\w-]+[ \t]*\n)?([\s\S]*?)```/g;
     let lastEnd = 0, m;
     while ((m = blockRe.exec(text))) {
       pushDraft(m[1], extractAngleLabel(text.slice(lastEnd, m.index)));
@@ -795,8 +816,9 @@
       const rest = text.slice(lastEnd);
       const openIdx = rest.indexOf('```');
       if (openIdx >= 0) {
-        const tail = rest.slice(openIdx).replace(/^```(?:[\w-]+)?\s*/, '').trim();
-        if (!tail.includes('```') && tail.length >= (drafts.length ? 12 : 16)) {
+        const tail = stripLeadingFenceChrome(rest.slice(openIdx).replace(/^```(?:[ \t]*[\w-]+[ \t]*\n)?/, ''));
+        // 未闭合围栏阈值：清洗表头后 ≥12（XGuru 0.1.24 口径，不再分有无草稿）
+        if (!tail.includes('```') && tail.length >= 12) {
           pushDraft(tail, extractAngleLabel(rest.slice(0, openIdx)));
         }
       }
@@ -804,6 +826,12 @@
     if (!drafts.length) {
       const stripped = text.replace(/^\s*WHY[:：].*$/gm, '')
         .replace(/^\s*(?:ANGLE|角度|方向)\s*[:：].*$/gmi, '').trim();
+      if (isOnlyFenceChrome(stripped.replace(/^```[^\n]*$/gm, ''))) return { reason, drafts: [], angles: [] };
+      // 未闭合围栏清洗后不足 12：回退也不能把围栏原文当草稿（0.1.24 阈值）
+      if (stripped.includes('```') &&
+          stripLeadingFenceChrome(stripped.replace(/^```[^\n]*$/gm, '')).length < 12) {
+        return { reason, drafts: [], angles: [] };
+      }
       const dashed = stripped.split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
       if (dashed.length >= 2) dashed.forEach((s) => pushDraft(s, ''));
       else if (stripped) pushDraft(stripped, '');
@@ -849,7 +877,7 @@
     const srcMeta = [
       src.authorHandle ? '@' + String(src.authorHandle).replace(/^@+/, '') : null,
       src.views ? Number(src.views).toLocaleString('en-US') + ' views' : null,
-      src.velocity ? Math.round(src.velocity).toLocaleString('en-US') + '/h' : null,
+      src.velocity ? Math.floor(src.velocity).toLocaleString('en-US') + '/h' : null, // 流速向下截断（0.1.24 formatVelocity）
     ].filter(Boolean).join(' · ');
     const replyHandles = Array.isArray(src.replyToHandles) && src.replyToHandles.length
       ? src.replyToHandles.map((h) => '@' + String(h).replace(/^@+/, '')).join(', ') : '';
@@ -1239,7 +1267,7 @@
     buildPrompt, getPrompt, hasInput, buildVariantsPrompt, splitDrafts, dayKey, canQuote, markQuote, quoteFor,
     MAX_PERSONA_LEN, MAX_IDEA_LEN, MAX_TOPIC_LEN, PEEK_PROFILES, VARIANT_TASKS,
     normalizePersona, normalizeIdea, normalizeTopic, pickSourceText, extractDna, normUiLang,
-    buildStructuredPrompt, parseCopilotDrafts, extractAngleLabel,
+    buildStructuredPrompt, parseCopilotDrafts, stripLeadingFenceChrome, isOnlyFenceChrome, extractAngleLabel,
     buildBreakdownPrompt, parseBreakdownResponse, buildBreakdownIdeaSeed,
     buildDraftCacheKey, hashStr, recordAdoptedDraft, summarizeVoicePerformance,
     reconcileAdopted, ensureAdoptedState, calcSnoozeUntil

@@ -37,9 +37,12 @@
     const n = num(v);
     if (n == null) return '—';
     const a = Math.abs(n);
-    if (a >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '亿';
-    if (a >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, '') + '万';
-    return Math.round(n).toLocaleString('en-US');
+    // 对齐 XGuru 0.1.24 fmtCount 向零截断（海报保留去尾零样式）
+    const trunc1 = (unit) => { const t = Math.floor((a + 1e-9) / (unit / 10)); return (t > 0 && n < 0 ? '-' : '') + (t / 10).toFixed(1).replace(/\.0$/, ''); };
+    if (a >= 1e8) return trunc1(1e8) + '亿';
+    if (a >= 1e4) return trunc1(1e4) + '万';
+    const t0 = Math.trunc(n);
+    return (t0 === 0 ? 0 : t0).toLocaleString('en-US');
   }
   function fmtMoney(v, digits) {
     const n = num(v);
@@ -151,11 +154,618 @@
     }));
   }
   function orderTemplates(list, lastUsedId) {
+    // 推荐模板置顶（原版 share.js orderTemplates：有 recommended 时推荐位优先于最近使用）
+    if (list.some((t) => t.recommended)) {
+      const recIdx = list.findIndex((t) => t.recommended);
+      const rec = Object.assign({}, list[recIdx], { recent: false });
+      return [rec, ...list.filter((_, i) => i !== recIdx).map((t) => Object.assign({}, t, { recent: false }))];
+    }
     if (!lastUsedId) return list.map((t) => Object.assign({}, t, { recent: false }));
     const idx = list.findIndex((t) => t.id === lastUsedId);
     if (idx < 0) return list.map((t) => Object.assign({}, t, { recent: false }));
     return [Object.assign({}, list[idx], { recent: true }),
       ...list.filter((_, i) => i !== idx).map((t) => Object.assign({}, t, { recent: false }))];
+  }
+
+  /* 收益到账海报卡（移植自 X-Helper 0.1.24 share.js:304-471/1848-2230，AGPL-3.0）：
+   * 品牌 X-Helper→X-Helper、二维码→SITE_URL、页脚换咱们口径；
+   * m 为咱们 sharePosterData，celebration 为 payout-celebration payload。 */
+  function fmtDayDot(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    return m ? m[2] + '.' + m[3] : '';
+  }
+  function fmtCountLang(v, lang) {
+    if (lang !== 'en') return fmtCount(v);
+    const n = num(v);
+    if (n == null) return '—';
+    const a = Math.abs(n);
+    const trunc1 = (unit) => { const t = Math.floor((a + 1e-9) / (unit / 10)); return (t > 0 && n < 0 ? '-' : '') + (t / 10).toFixed(1).replace(/\.0$/, ''); };
+    if (a >= 1e9) return trunc1(1e9) + 'B';
+    if (a >= 1e6) return trunc1(1e6) + 'M';
+    if (a >= 1e4) return trunc1(1e3) + 'K';
+    const t0 = Math.trunc(n);
+    return (t0 === 0 ? 0 : t0).toLocaleString('en-US');
+  }
+  function collectPayout(m, celebration) {
+    m = m || {};
+    const cel = celebration || {};
+    const v = cel.variance || {};
+    const payDate = v.payDate || (cel.payout && cel.payout.date) || (m.payouts && m.payouts[0] && m.payouts[0].date) || '';
+    const actual = v.actual != null ? Number(v.actual) : Number((cel.payout && cel.payout.amount) || (m.payouts && m.payouts[0] && m.payouts[0].amount) || 0);
+    const estimated = v.estimated != null && Number.isFinite(Number(v.estimated)) && Number(v.estimated) > 0
+      ? Number(v.estimated)
+      : null;
+    const delta = v.delta != null && Number.isFinite(Number(v.delta))
+      ? Number(v.delta)
+      : (estimated != null ? Math.round((actual - estimated) * 100) / 100 : null);
+    const deltaPct = v.deltaPct != null && Number.isFinite(Number(v.deltaPct))
+      ? Number(v.deltaPct)
+      : (estimated != null && estimated > 0 && delta != null ? delta / estimated : null);
+    const status = v.status || (estimated == null ? 'no_estimate' : delta > 0.005 ? 'above' : delta < -0.005 ? 'below' : 'match');
+    const showBeatEstimate = status === 'above' && estimated != null && delta != null && delta > 0.005;
+    const tier = showBeatEstimate
+      ? (v.tier || (deltaPct >= 0.25 ? 'surge' : deltaPct >= 0.10 ? 'notable' : 'slight'))
+      : 'plain';
+
+    const allPayouts = ((cel.recentPayouts && cel.recentPayouts.length ? cel.recentPayouts : m.payouts) || []).filter((p) => p && p.date && Number(p.amount) > 0);
+    const hasTarget = allPayouts.some((p) => p.date === payDate);
+    const mergedPayouts = (hasTarget || !payDate ? allPayouts : [{ date: payDate, amount: actual }, ...allPayouts])
+      .slice()
+      .sort((a, b) => (a.date > b.date ? 1 : -1));
+    const recentPayouts = mergedPayouts.slice(-3);
+
+    const periodVerified = v.impV != null ? v.impV : (num(m.periodVerified) != null ? m.periodVerified : null);
+    const periodShare = v.share != null ? v.share : (num(m.share) != null ? m.share : null);
+
+    return {
+      cardType: 'payout',
+      handle: cel.handle || m.handle || '',
+      displayName: cel.displayName || m.name || null,
+      avatar: cel.avatar || m.avatar || null,
+      payDate,
+      actual,
+      estimated,
+      delta,
+      deltaPct,
+      status,
+      tier,
+      showBeatEstimate,
+      total: cel.totalEarned != null ? cel.totalEarned : (num(m.total) != null ? m.total : null),
+      payoutCount: cel.payoutCount || mergedPayouts.length || 1,
+      recentPayouts,
+      periodVerified,
+      periodShare,
+    };
+  }
+
+  function payoutTemplates(d, lang) {
+    const url = SITE_URL;
+    const en = lang === 'en';
+    const L = (zh, e, ja) => (en ? e : lang === 'ja' ? (ja || zh) : zh);
+    const act0 = fmtMoney(d.actual, 0);
+    const act2 = fmtMoney(d.actual);
+    const hasTotal = d.total != null && Number.isFinite(Number(d.total)) && Number(d.total) > 0;
+    const total0 = hasTotal ? fmtMoney(d.total, 0) : null;
+    const hasViews = d.periodVerified != null && Number.isFinite(Number(d.periodVerified)) && d.periodVerified > 0;
+    const views = hasViews ? fmtCountLang(d.periodVerified, lang) : null;
+    const dayStr = d.payDate ? fmtDayDot(d.payDate) : '';
+
+    if (d.showBeatEstimate) {
+      const est0 = fmtMoney(d.estimated, 0);
+      const diff0 = fmtMoney(d.delta, 0);
+      const pct = Math.round(Math.abs(d.deltaPct || 0) * 100);
+      const tier = d.tier || 'notable';
+      const defaultId = tier === 'surge' ? 'shock' : 'humble';
+
+      const zhHumble = tier === 'surge'
+        ? `这半个月也就是照常在 X 上写写发发，X-Helper 之前预估这期大概 ${est0}，刚到账直接发了 ${act0}，足足多出 ${diff0}（+${pct}%），多少有点意外之喜了。`
+        : tier === 'notable'
+          ? `这半个月也就是顺手发发日常，X-Helper 之前预估这期大概 ${est0}，刚到账居然发了 ${act0}，比预估还多出 ${diff0}，晚饭可以加个鸡腿了。`
+          : `这两周也就是照常写写发发，之前用 X-Helper 测了一下预估大概 ${est0}，刚到账实发 ${act0}，居然还比预估多出 ${diff0}，继续保持这个节奏。`;
+      const enHumble = tier === 'surge'
+        ? `Just posting on X as usual — X-Helper estimated ${est0} for this cycle and ${act0} just landed, +${diff0} (+${pct}%) above forecast.`
+        : tier === 'notable'
+          ? `Just posting on X for fun — X-Helper estimated ${est0} for this payout and ${act0} just hit, ${diff0} more than expected.`
+          : `Kept my usual rhythm on X these two weeks — X-Helper estimated ${est0} and ${act0} actually landed, ${diff0} above forecast.`;
+
+      const zhShock = tier === 'surge'
+        ? `😭 天塌了，原本用 X-Helper 测出来这期大概 ${est0}，刚开奖实发 ${act0}，直接多出 ${diff0}（+${pct}%）！`
+        : `😭 天塌了，用 X-Helper 预估这期 ${est0}，刚刚实际到账 ${act0}，还比预估多发了 ${diff0}。`;
+      const enShock = tier === 'surge'
+        ? `😭 Wild payout! X-Helper projected ${est0}, and ${act0} actually landed — +${diff0} (+${pct}%) above forecast.`
+        : `😭 Plot twist — X-Helper projected ${est0} for this payout, and ${act0} just landed (+${diff0} over estimate).`;
+
+      const zhMile = `记一下 ${dayStr || '本期'}内容收益：X-Helper 预估 ${est0}，实发 ${act2}，比预期高了 ${diff0}（+${pct}%）${hasViews ? `，这期蓝V曝光 ${views}` : ''}。下期继续稳扎稳打，再接再厉。`;
+      const enMile = `${dayStr || 'Latest'} Creator Rewards check-in: X-Helper estimated ${est0}, actual payout ${act2} (+${diff0} / +${pct}%)${hasViews ? ` across ${views} verified views` : ''}. Keeping the streak going.`;
+
+      const zhFlex = `晒一下刚到账的 X 收益：本期实发 ${act2}，比 X-Helper 此前预估的 ${est0} 多了 ${diff0}（+${pct}%）${hasTotal ? `，累计已拿到 ${total0}` : ''}。`;
+      const enFlex = `Sharing my latest X payout: ${act2} just landed, beating X-Helper's ${est0} estimate by ${diff0} (+${pct}%)${hasTotal ? ` (${total0} total so far)` : ''}.`;
+
+      const zhOmg = `😱 太夸张了，用 X-Helper 测出来预估 ${est0}，结果这期实发直接冲到 ${act0}，比预估多出 ${diff0}！`;
+      const enOmg = `😱 Wild numbers — X-Helper estimated ${est0} and my actual X payout hit ${act0} (+${diff0} above forecast).`;
+
+      const zhMind = `🤯 我惊呆了，原本看着 X-Helper 预估 ${est0} 已经挺满意，没想到刚到账直接给到 ${act0}（+${pct}%）${hasViews ? `，全靠这期 ${views} 蓝V曝光撑起来` : ''}。`;
+      const enMind = `🤯 Mind blown — I was happy with X-Helper's ${est0} estimate, and ${act0} (+${pct}%) just landed${hasViews ? ` on ${views} verified views` : ''}.`;
+
+      const zhSpeech = `😅 绝了，还以为这期就按 X-Helper 预估的 ${est0} 拿了，结果刚刷一下实发 ${act0}，默默多出了 ${diff0}。`;
+      const enSpeech = `😅 No kidding — expected ${est0} from X-Helper's forecast and ${act0} quietly showed up (+${diff0}).`;
+
+      const zhHype = `🔥 冲起来，本期 X 收益直接超预期发挥：预估 ${est0} → 实发 ${act0}（+${diff0}）！继续输出下一波。`;
+      const enHype = `🔥 Let's go! Beat X-Helper's ${est0} estimate with a ${act0} payout (+${diff0}). Pushing for the next cycle.`;
+
+      const zhCta = `想提前测测自己下期能分多少，可以试试 X-Helper`;
+      const enCta = `Want to preview your own next X payout? Try X-Helper`;
+
+      return [
+        { id: 'humble', recommended: defaultId === 'humble', label: L('轻松凡尔赛', 'Humblebrag', '謙遜自慢'), icon: MOOD_ICONS['humble'] || '', text: L(`${zhHumble}\n\n${zhCta}\n${url}`, `${enHumble}\n\n${enCta}\n${url}`) },
+        { id: 'shock', recommended: defaultId === 'shock', label: L('惊喜晒单', 'Plot twist', '衝撃晒し'), icon: MOOD_ICONS['shock'] || '', text: L(`${zhShock}\n\n${zhCta}\n${url}`, `${enShock}\n\n${enCta}\n${url}`) },
+        { id: 'milestone', recommended: false, label: L('低调打卡', 'Milestone', '低調チェック'), icon: MOOD_ICONS['milestone'] || '', text: L(`${zhMile}\n\n${zhCta}\n${url}`, `${enMile}\n\n${enCta}\n${url}`) },
+        { id: 'flex', recommended: false, label: L('直接晒数', 'Straight flex', '直接公開'), icon: MOOD_ICONS['flex'] || '', text: L(`${zhFlex}\n\n${zhCta}\n${url}`, `${enFlex}\n\n${enCta}\n${url}`) },
+        { id: 'omg', recommended: false, label: L('太夸张了', 'Unbelievable', 'すごすぎ'), icon: MOOD_ICONS['omg'] || '', text: L(`${zhOmg}\n\n${zhCta}\n${url}`, `${enOmg}\n\n${enCta}\n${url}`) },
+        { id: 'mindblown', recommended: false, label: L('我惊呆了', 'Mind blown', '驚愕'), icon: MOOD_ICONS['mindblown'] || '', text: L(`${zhMind}\n\n${zhCta}\n${url}`, `${enMind}\n\n${enCta}\n${url}`) },
+        { id: 'speechless', recommended: false, label: L('绝了体', 'No kidding', '絶句'), icon: MOOD_ICONS['speechless'] || '', text: L(`${zhSpeech}\n\n${zhCta}\n${url}`, `${enSpeech}\n\n${enCta}\n${url}`) },
+        { id: 'hype', recommended: false, label: L('冲起来', "Let's go", '勢い'), icon: MOOD_ICONS['hype'] || '', text: L(`${zhHype}\n\n${zhCta}\n${url}`, `${enHype}\n\n${enCta}\n${url}`) },
+      ];
+    }
+
+    // 低于/持平预估：绝不提“预估/少了”，专注到手金额与持续进账
+    const zhHumble = `平时也就是在 X 上随手写写发发，刚发现新一期收益到账 ${act0} 了${hasTotal ? `，累计已经 ${total0}` : ''}，咖啡和加餐钱算是稳了，下期继续。`;
+    const enHumble = `Just posting casually on X and another ${act0} payout landed${hasTotal ? ` (${total0} earned overall)` : ''}. Coffee budget secured.`;
+
+    const zhMile = `${dayStr ? `${dayStr} 这期` : '新一期'} X 创作者收益到账 ${act2}${hasTotal ? `，累计拿到 ${total0}` : ''}${hasViews ? `，本期蓝V曝光 ${views}` : ''}。持续更新稳稳进账，复盘一下下期再接再厉。`;
+    const enMile = `${dayStr || 'New'} X Creator Rewards payout landed: ${act2}${hasTotal ? ` (${total0} total)` : ''}${hasViews ? ` from ${views} verified views` : ''}. Keep building.`;
+
+    const zhFlex = `晒一下刚刚到账的 X 内容收益：本期实发 ${act2}${hasTotal ? `，累计已经拿到 ${total0}` : ''}${hasViews ? `，蓝V曝光 ${views}` : ''}。`;
+    const enFlex = `Sharing my latest X Creator Rewards payout: ${act2} just landed${hasTotal ? `, bringing the total to ${total0}` : ''}.`;
+
+    const zhShock = `😭 发 X 真的能稳稳发钱，刚看到新一期到账 ${act0}${hasTotal ? `，累计不知不觉都有 ${total0} 了` : ''}。`;
+    const enShock = `😭 Just checked my X rewards — another ${act0} landed${hasTotal ? ` and total earned hit ${total0}` : ''}.`;
+
+    const zhOmg = `😱 太香了，刚打开一看 X 创作者收益又进账 ${act0}${hasTotal ? `，累计来到 ${total0}` : ''}。`;
+    const enOmg = `😱 Another ${act0} just hit my X Creator Rewards${hasTotal ? ` — ${total0} earned so far` : ''}.`;
+
+    const zhMind = `🤯 持续写内容还是管用，刚查收了本期 ${act0} 收益${hasViews ? `，这期靠 ${views} 蓝V曝光带出来的` : ''}。`;
+    const enMind = `🤯 Consistency pays off — ${act0} just landed this cycle${hasViews ? ` across ${views} verified views` : ''}.`;
+
+    const zhSpeech = `😅 绝了，写着写着新一期 ${act0} 又到账了${hasTotal ? `，累计已经 ${total0}` : ''}，继续保持输出。`;
+    const enSpeech = `😅 Nice surprise — ${act0} just rolled in${hasTotal ? ` (${total0} total)` : ''}. Keeping the momentum.`;
+
+    const zhHype = `🔥 新一期 ${act0} 落袋！${hasTotal ? `累计已经拿到 ${total0}，` : ''}复盘好这期节奏，下一期继续冲！`;
+    const enHype = `🔥 ${act0} locked in for this payout!${hasTotal ? ` ${total0} earned so far —` : ''} onto the next cycle.`;
+
+    const zhCta = `想顺手记录每期收益和爆款内容，也可以装个 X-Helper 试试`;
+    const enCta = `Want to track your own payouts and top posts right on X? Try X-Helper`;
+
+    return [
+      { id: 'humble', recommended: true, label: L('轻松凡尔赛', 'Humblebrag', '謙遜自慢'), icon: MOOD_ICONS['humble'] || '', text: L(`${zhHumble}\n\n${zhCta}\n${url}`, `${enHumble}\n\n${enCta}\n${url}`) },
+      { id: 'milestone', recommended: false, label: L('再接再厉', 'Milestone', '再挑戦'), icon: MOOD_ICONS['milestone'] || '', text: L(`${zhMile}\n\n${zhCta}\n${url}`, `${enMile}\n\n${enCta}\n${url}`) },
+      { id: 'flex', recommended: false, label: L('直接晒数', 'Straight flex', '直接公開'), icon: MOOD_ICONS['flex'] || '', text: L(`${zhFlex}\n\n${zhCta}\n${url}`, `${enFlex}\n\n${enCta}\n${url}`) },
+      { id: 'shock', recommended: false, label: L('天塌了体', 'Plot twist', '天塌れ体'), icon: MOOD_ICONS['shock'] || '', text: L(`${zhShock}\n\n${zhCta}\n${url}`, `${enShock}\n\n${enCta}\n${url}`) },
+      { id: 'omg', recommended: false, label: L('太夸张了', 'Unbelievable', 'すごすぎ'), icon: MOOD_ICONS['omg'] || '', text: L(`${zhOmg}\n\n${zhCta}\n${url}`, `${enOmg}\n\n${enCta}\n${url}`) },
+      { id: 'mindblown', recommended: false, label: L('我惊呆了', 'Mind blown', '驚愕'), icon: MOOD_ICONS['mindblown'] || '', text: L(`${zhMind}\n\n${zhCta}\n${url}`, `${enMind}\n\n${enCta}\n${url}`) },
+      { id: 'speechless', recommended: false, label: L('绝了体', 'No kidding', '絶句'), icon: MOOD_ICONS['speechless'] || '', text: L(`${zhSpeech}\n\n${zhCta}\n${url}`, `${enSpeech}\n\n${enCta}\n${url}`) },
+      { id: 'hype', recommended: false, label: L('冲起来', "Let's go", '勢い'), icon: MOOD_ICONS['hype'] || '', text: L(`${zhHype}\n\n${zhCta}\n${url}`, `${enHype}\n\n${enCta}\n${url}`) },
+    ];
+  }
+
+  function verifiedBadge(g, cx, cy, r) {
+    g.save();
+    g.fillStyle = BLUE;
+    g.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (Math.PI * 2 * i) / 16;
+      const rad = i % 2 ? r * 0.86 : r;
+      g.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#fff';
+    g.lineWidth = r * 0.22;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(cx - r * 0.38, cy + r * 0.02);
+    g.lineTo(cx - r * 0.1, cy + r * 0.3);
+    g.lineTo(cx + r * 0.42, cy - r * 0.3);
+    g.stroke();
+    g.restore();
+  }
+  function shadowCard(g, x, y, w, h, r) {
+    g.save();
+    g.shadowColor = 'rgba(15, 20, 25, 0.05)';
+    g.shadowBlur = 28;
+    g.shadowOffsetY = 8;
+    g.fillStyle = '#fff';
+    rr(g, x, y, w, h, r);
+    g.fill();
+    g.restore();
+    g.save();
+    g.strokeStyle = '#e6ecef';
+    g.lineWidth = 1.5;
+    rr(g, x + 0.75, y + 0.75, w - 1.5, h - 1.5, r - 0.75);
+    g.stroke();
+    g.restore();
+  }
+
+  async function loadSpiritBitmap(mode) {
+    try {
+      const PC = (root.XAM && root.XAM.payoutCelebration) || null;
+      const svg = PC && typeof PC.spiritSvgMarkup === 'function'
+        ? PC.spiritSvgMarkup(mode, { standalone: true, idPrefix: 'cvs' })
+        : '';
+      if (!svg || typeof Image !== 'function') return null;
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function drawBannerSpirit(g, showBeatEstimate, spiritImg) {
+    // 顶部天蓝云朵横幅与右上角探头蓝V小精灵（复用精雕 SVG 矢量栅格，高清不锯齿）
+    const bh = 236;
+    const grad = g.createLinearGradient(0, 0, 0, bh);
+    grad.addColorStop(0, '#89d6ff');
+    grad.addColorStop(1, '#dcf3ff');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, bh);
+
+    // 后景柔雾云朵
+    g.save();
+    g.fillStyle = 'rgba(255,255,255,0.52)';
+    for (const [cx, cy, r] of [[120, 210, 74], [300, 224, 92], [530, 214, 82], [740, 226, 86], [960, 212, 84]]) {
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    if (spiritImg) {
+      g.save();
+      g.shadowColor = 'rgba(7, 57, 112, 0.16)';
+      g.shadowBlur = 18;
+      g.shadowOffsetY = 6;
+      const sw = 286;
+      const sh = 225;
+      g.drawImage(spiritImg, W - 76 - sw + 34, 24, sw, sh);
+      g.restore();
+    } else {
+      const sx = 866, sy = 122;
+      g.fillStyle = BLUE;
+      g.beginPath();
+      g.arc(sx, sy, 52, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+
+    // 底部纯白圆弧云遮罩，让头像区干净衔接同时露出完整笑脸与道具
+    g.fillStyle = '#ffffff';
+    for (const [cx, cy, r] of [[70, 246, 82], [240, 256, 96], [440, 248, 86], [650, 254, 92], [870, 258, 82], [1030, 246, 76]]) {
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillRect(0, 224, W, 32);
+  }
+
+  function drawRoundedQr(g, url, qx, qy, qs) {
+    const QR = root.XAM && root.XAM.QrCore;
+    let matrix = null;
+    try { matrix = QR && typeof QR.encode === 'function' ? QR.encode(url) : null; } catch (e) { matrix = null; }
+    if (!matrix || !matrix.length) return;
+    const pad = 12;
+    shadowCard(g, qx - pad, qy - pad, qs + pad * 2, qs + pad * 2, 22);
+    const n = matrix.length;
+    const cell = qs / n;
+    const isFinder = (r, c) =>
+      (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+
+    // 三个圆角定位眼（7x7 外框 + 5x5 留白 + 3x3 内核）
+    for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+      const ex = qx + fx * cell;
+      const ey = qy + fy * cell;
+      const es = 7 * cell;
+      g.fillStyle = INK;
+      rr(g, ex, ey, es, es, cell * 1.85);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      rr(g, ex + cell, ey + cell, 5 * cell, 5 * cell, cell * 1.15);
+      g.fill();
+      g.fillStyle = INK;
+      rr(g, ex + 2 * cell, ey + 2 * cell, 3 * cell, 3 * cell, cell * 0.72);
+      g.fill();
+    }
+
+    // 数据模块采用微圆角方块
+    const inset = cell * 0.05;
+    const modSize = cell * 0.9;
+    const modRadius = cell * 0.34;
+    g.fillStyle = INK;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!matrix[r][c] || isFinder(r, c)) continue;
+        rr(g, qx + c * cell + inset, qy + r * cell + inset, modSize, modSize, modRadius);
+        g.fill();
+      }
+    }
+  }
+
+  function drawPayoutCard(g, d, avatar, logo, spiritImg, lang) {
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || zh) : zh);
+    const V_ = { fmtMoney, fmtDay: fmtDayDot, fmtCount: (v) => fmtCountLang(v, lang) };
+    // 1. 洁白整洁 4:5 画布 + 顶部天蓝云朵横幅 + 小精灵
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, W, H);
+    drawBannerSpirit(g, !!d.showBeatEstimate, spiritImg);
+
+    // 2. 作者头像与认证标识
+    const padX = 76;
+    const ax = padX, ay = 176, as = 96;
+    g.save();
+    g.beginPath();
+    g.arc(ax + as / 2, ay + as / 2, as / 2, 0, Math.PI * 2);
+    g.closePath();
+    g.fillStyle = '#cfe8fc';
+    g.fill();
+    g.clip();
+    if (avatar) g.drawImage(avatar, ax, ay, as, as);
+    else {
+      g.fillStyle = BLUE;
+      font(g, 42, 800);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText((d.displayName || d.handle || '?').slice(0, 1).toUpperCase(), ax + as / 2, ay + as / 2 + 2);
+    }
+    g.restore();
+    g.save();
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.arc(ax + as / 2, ay + as / 2, as / 2, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+
+    const nameX = ax + as + 24;
+    const displayName = d.displayName || (d.handle ? '@' + d.handle : L('创作者', 'Creator', 'クリエイター'));
+    g.fillStyle = INK;
+    font(g, 38, 800);
+    const maxNameW = 500;
+    const clippedName = fitText(g, displayName, maxNameW);
+    g.fillText(clippedName, nameX, ay + 44);
+    const nameW = g.measureText(clippedName).width;
+    verifiedBadge(g, nameX + nameW + 22, ay + 31, 14);
+    if (d.handle) {
+      g.fillStyle = MUTE;
+      font(g, 25, 500);
+      g.fillText('@' + d.handle, nameX, ay + 80);
+    }
+
+    // 3. 主金额 + 胶囊标签（高于预估高亮超出幅度；低于/持平预估纯金额，零预估字样）
+    const dayLabel = d.payDate ? V_.fmtDay(d.payDate) + ' ' : '';
+    g.fillStyle = MUTE;
+    font(g, 28, 600);
+    g.fillText(
+      d.showBeatEstimate
+        ? L(`${dayLabel}本期内容收益`, `${dayLabel}Creator Rewards payout`, `${dayLabel}今期のコンテンツ収益`)
+        : L(`${dayLabel}本期收益到账`, `${dayLabel}Creator Rewards landed`, `${dayLabel}今期の収益が入金されました`),
+      padX,
+      344
+    );
+
+    g.fillStyle = INK;
+    font(g, 102, 800);
+    g.fillText(V_.fmtMoney(d.actual), padX - 4, 448);
+
+    const pillText = d.showBeatEstimate
+      ? (() => {
+          const pct = Math.abs((d.deltaPct || 0) * 100).toFixed(1);
+          return L(
+            `↑ 超出 X-Helper 预估 +${V_.fmtMoney(d.delta)} (+${pct}%)`,
+            `↑ Beat X-Helper estimate +${V_.fmtMoney(d.delta)} (+${pct}%)`,
+            `↑ X-Helper 予想を超過 +${V_.fmtMoney(d.delta)} (+${pct}%)`
+          );
+        })()
+      : (d.payoutCount >= 2
+          ? L(`第 ${d.payoutCount} 期内容收益 · 持续进账`, `Payout #${d.payoutCount} · Creator Rewards`, `第${d.payoutCount}期コンテンツ収益 · 継続入金中`)
+          : L('本期内容收益 · 持续进账', 'Creator Rewards · Paid', '今期のコンテンツ収益 · 継続入金中'));
+    font(g, 26, 700);
+    const pillW = Math.min(W - padX * 2, g.measureText(pillText).width + 44);
+    const pillH = 52;
+    const pillY = 478;
+    g.fillStyle = d.showBeatEstimate ? '#e6f9f1' : '#e8f5fe';
+    rr(g, padX, pillY, pillW, pillH, pillH / 2);
+    g.fill();
+    g.fillStyle = d.showBeatEstimate ? '#009965' : BLUE;
+    g.textBaseline = 'middle';
+    g.fillText(fitText(g, pillText, pillW - 32), padX + 22, pillY + pillH / 2 + 1);
+    g.textBaseline = 'alphabetic';
+
+    // 4. 3 期柱状图区（高于预估带虚线预估线+薄荷绿突破顶；低于预估纯实心蓝柱，绝不带虚线）
+    const bars = (d.recentPayouts && d.recentPayouts.length ? d.recentPayouts : [{ date: d.payDate, amount: d.actual }])
+      .map((p, idx, arr) => ({
+        amt: Number(p.amount) || 0,
+        label: V_.fmtMoney(p.amount, 0),
+        date: V_.fmtDay(p.date),
+        isLatest: idx === arr.length - 1,
+      }));
+    const chartTop = 626;
+    const chartBase = 918;
+    const chartMaxH = chartBase - chartTop;
+    const rawMax = Math.max(1, ...bars.map((b) => b.amt), d.showBeatEstimate ? d.estimated : 0);
+    const scaleMax = rawMax * 1.1;
+
+    // 底部基准细线
+    g.strokeStyle = '#e6ecef';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(padX, chartBase);
+    g.lineTo(W - padX, chartBase);
+    g.stroke();
+
+    const estH = d.showBeatEstimate ? Math.max(20, (chartMaxH * d.estimated) / scaleMax) : 0;
+    const yEst = chartBase - estH;
+    if (d.showBeatEstimate) {
+      g.save();
+      g.setLineDash([9, 8]);
+      g.strokeStyle = '#94a3b8';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(padX + 128, yEst);
+      g.lineTo(W - padX - 88, yEst);
+      g.stroke();
+      g.restore();
+
+      g.fillStyle = MUTE;
+      font(g, 22, 600);
+      g.fillText(L('预估', 'Est.', '予想'), padX, yEst - 6);
+      font(g, 23, 700);
+      g.fillText(V_.fmtMoney(d.estimated, 0), padX, yEst + 22);
+    }
+
+    const colW = 148;
+    const plotLeft = d.showBeatEstimate ? padX + 142 : padX + 40;
+    const plotRight = d.showBeatEstimate ? W - padX - 134 : W - padX - 40;
+    const plotSpan = plotRight - plotLeft;
+    const gap = bars.length > 1 ? Math.min(82, (plotSpan - colW * bars.length) / (bars.length - 1)) : 0;
+    const startX = plotLeft + (plotSpan - (colW * bars.length + gap * (bars.length - 1))) / 2;
+
+    bars.forEach((b) => {
+      const i = bars.indexOf(b);
+      const x = startX + i * (colW + gap);
+      const h = Math.max(24, (chartMaxH * b.amt) / scaleMax);
+      const y = chartBase - h;
+
+      if (b.isLatest && d.showBeatEstimate && y < yEst - 4) {
+        // 底部到预估线为 X 蓝，冲破预估线的一截高亮荧光翠绿+白色分界线+胶囊提示
+        const blueH = Math.max(8, chartBase - yEst);
+        g.fillStyle = BLUE;
+        rr(g, x, yEst, colW, blueH, 14);
+        g.fill();
+        g.fillRect(x, yEst, colW, Math.min(18, blueH));
+
+        const greenH = Math.max(16, yEst - y);
+        g.save();
+        g.shadowColor = 'rgba(0, 186, 124, 0.36)';
+        g.shadowBlur = 18;
+        g.shadowOffsetY = 2;
+        const capGrad = g.createLinearGradient(0, y, 0, yEst);
+        capGrad.addColorStop(0, '#22e3a4');
+        capGrad.addColorStop(1, '#00b377');
+        g.fillStyle = capGrad;
+        rr(g, x, y, colW, greenH + 14, 18);
+        g.fill();
+        g.fillRect(x, yEst - Math.min(14, greenH), colW, Math.min(14, greenH));
+        g.restore();
+
+        // 预估线上的纯白切分高光线
+        g.fillStyle = '#ffffff';
+        g.fillRect(x, yEst - 2, colW, 4);
+
+        // 右侧翠绿高亮指针胶囊标签（+$145）
+        const extraTag = '+' + V_.fmtMoney(d.delta, 0);
+        font(g, 23, 800);
+        const tagW = g.measureText(extraTag).width + 26;
+        const tagH = 38;
+        const tagX = x + colW + 16;
+        const tagY = y + Math.max(0, greenH / 2 - tagH / 2);
+        g.save();
+        g.shadowColor = 'rgba(0, 186, 124, 0.3)';
+        g.shadowBlur = 12;
+        g.shadowOffsetY = 3;
+        g.fillStyle = '#00ba7c';
+        rr(g, tagX, tagY, tagW, tagH, 19);
+        g.fill();
+        g.beginPath();
+        g.moveTo(tagX - 8, tagY + tagH / 2);
+        g.lineTo(tagX + 2, tagY + tagH / 2 - 7);
+        g.lineTo(tagX + 2, tagY + tagH / 2 + 7);
+        g.closePath();
+        g.fill();
+        g.restore();
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(extraTag, tagX + tagW / 2, tagY + tagH / 2 + 1);
+        g.textBaseline = 'alphabetic';
+      } else {
+        g.fillStyle = b.isLatest ? BLUE : '#dce4ec';
+        rr(g, x, y, colW, h, 18);
+        g.fill();
+        g.fillRect(x, chartBase - 14, colW, 14);
+      }
+
+      g.textAlign = 'center';
+      g.fillStyle = b.isLatest ? (d.showBeatEstimate ? '#009965' : BLUE) : INK;
+      font(g, 30, 800);
+      const valY = d.showBeatEstimate && !b.isLatest && y - yEst < 42 && y - yEst > -10
+        ? yEst - 18
+        : y - 16;
+      g.fillText(b.label, x + colW / 2, valY);
+
+      g.fillStyle = b.isLatest ? INK : MUTE;
+      font(g, 24, b.isLatest ? 800 : 500);
+      g.fillText(b.date, x + colW / 2, chartBase + 38);
+      g.textAlign = 'left';
+    });
+
+    // 5. 底部 3 栏核心指标卡片（累计收益 / 本期蓝V曝光 / 蓝V占比）
+    const boxY = 1006, boxH = 152, boxW = W - padX * 2;
+    g.fillStyle = '#f7fafc';
+    rr(g, padX, boxY, boxW, boxH, 28);
+    g.fill();
+    g.strokeStyle = '#e5ecf1';
+    g.lineWidth = 2;
+    rr(g, padX + 1, boxY + 1, boxW - 2, boxH - 2, 27);
+    g.stroke();
+
+    const stripStats = [
+      [L('累计收益', 'Total earned', '累計収益'), d.total != null ? V_.fmtMoney(d.total) : V_.fmtMoney(d.actual)],
+      [L('本期蓝V曝光', 'Verified views', '今期の認証インプレッション'), d.periodVerified != null ? V_.fmtCount(d.periodVerified) : '—'],
+      [L('蓝V占比', 'Verified share', '認証割合'), d.periodShare != null ? Math.round(d.periodShare * 100) + '%' : '—'],
+    ];
+    const cellW = boxW / 3;
+    stripStats.forEach(([k, val], idx) => {
+      const cx = padX + idx * cellW + cellW / 2;
+      if (idx > 0) {
+        g.strokeStyle = '#e5ecf1';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(padX + idx * cellW, boxY + 34);
+        g.lineTo(padX + idx * cellW, boxY + boxH - 34);
+        g.stroke();
+      }
+      g.textAlign = 'center';
+      g.fillStyle = MUTE;
+      font(g, 23, 500);
+      g.fillText(k, cx, boxY + 56);
+      g.fillStyle = INK;
+      font(g, 38, 800);
+      g.fillText(fitText(g, val, cellW - 28), cx, boxY + 112);
+    });
+    g.textAlign = 'left';
+
+    // 6. 品牌页脚 + 右下角官网圆角二维码
+    const qrSize = 106;
+    const qrPad = 12;
+    const qx = W - padX - qrSize - qrPad;
+    const qy = 1190;
+    drawRoundedQr(g, SITE_URL, qx, qy, qrSize);
+
+    const fy = 1244;
+    const iconSize = 52;
+    if (logo) g.drawImage(logo, padX, fy - 28, iconSize, iconSize);
+    else verifiedBadge(g, padX + iconSize / 2, fy - 2, 24);
+
+    g.fillStyle = INK;
+    font(g, 27, 800);
+    g.fillText(L('X-Helper · X 创作者赚钱神器', 'X-Helper · X Creator Monetization Toolkit', 'X-Helper · Xクリエイター収益ツール'), padX + iconSize + 18, fy - 2);
+    g.fillStyle = MUTE;
+    font(g, 22, 500);
+    g.fillText(L('xhelper.yoxp.com · 扫码访问官网', 'xhelper.yoxp.com · Scan to visit', 'xhelper.yoxp.com · QRで公式サイトへ'), padX + iconSize + 18, fy + 30);
+    g.textAlign = 'left';
   }
 
   /* ---------- 绘制 1080×1350 ---------- */
@@ -220,6 +830,19 @@
   async function drawPoster(d, opts) {
     const o = opts || {};
     const lang = o.lang || 'zh';
+    if (o.payoutCelebration || (d && d.cardType === 'payout')) {
+      const pd = o.payoutCelebration ? collectPayout(d, o.payoutCelebration) : d;
+      const c2 = document.createElement('canvas');
+      c2.width = W; c2.height = H;
+      const g2 = c2.getContext('2d');
+      const [avatar2, logo2, spiritImg] = await Promise.all([
+        loadBitmap(pd.avatar),
+        loadBitmap((() => { try { return chrome.runtime.getURL('icons/icon128.png'); } catch (e) { return null; } })()),
+        loadSpiritBitmap(pd.showBeatEstimate ? 'wand' : 'coin'),
+      ]);
+      drawPayoutCard(g2, pd, avatar2, logo2, spiritImg, lang);
+      return new Promise((resolve) => c2.toBlob((b) => resolve(b), 'image/png'));
+    }
     const en = lang === 'en';
     const L = (zh, e) => (en ? e : zh);
     const data = d || {};
@@ -413,12 +1036,17 @@
       stable = cur === String(text || '').trim() ? stable + 1 : 0;
       if (stable < 3) await wait(100);
     }
-    if (blob) {
+    // 多图（对齐原版 share.js fillComposerText）：blob 可为单图或数组，
+    // 一次 attach 全部、等预览数≥张数，超时 max(12s, 张数×6s)。
+    const blobs = (Array.isArray(blob) ? blob : blob ? [blob] : []).filter(Boolean).slice(0, 4);
+    if (blobs.length) {
       try {
-        const file = new File([blob], 'xhelper-share.png', { type: 'image/png' });
         const dt = new DataTransfer();
-        dt.items.add(file);
-        // 原版 attachImage：优先 fileInput 注入，失败再 paste
+        blobs.forEach((b, i) => {
+          const file = b instanceof File ? b
+            : new File([b], 'xhelper-share-' + (i + 1) + '.png', { type: b.type || 'image/png' });
+          dt.items.add(file);
+        });
         const scope = ed.closest('[role="dialog"]') || document;
         const input = scope.querySelector('input[data-testid="fileInput"]')
           || scope.querySelector('input[type="file"][accept*="image"]')
@@ -427,12 +1055,24 @@
           input.files = dt.files;
           input.dispatchEvent(new Event('change', { bubbles: true }));
           input.dispatchEvent(new Event('input', { bubbles: true }));
-        } else {
+        } else if (blobs.length === 1) {
           ed.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+        } else {
+          return { ok: true, image: false, images: 0, stable: stable >= 3 };
         }
-      } catch (e) { return { ok: true, image: false, stable: stable >= 3 }; }
+        const timeoutMs = Math.max(12000, blobs.length * 6000);
+        const deadline = Date.now() + timeoutMs;
+        let attached = false;
+        while (Date.now() < deadline) {
+          const previews = scope.querySelectorAll('[data-testid="attachments"] img, [data-testid="tweetPhoto"] img, [data-testid="removeMedia"]');
+          const uploading = scope.querySelector('[role="progressbar"]');
+          if (previews.length >= blobs.length && !uploading) { attached = true; break; }
+          await wait(300);
+        }
+        return { ok: true, image: attached, images: attached ? blobs.length : 0, stable: stable >= 3 };
+      } catch (e) { return { ok: true, image: false, images: 0, stable: stable >= 3 }; }
     }
-    return { ok: true, image: !!blob, stable: stable >= 3 };
+    return { ok: true, image: false, images: 0, stable: stable >= 3 };
   }
 
   /* ---------- 弹窗 ---------- */
@@ -449,18 +1089,26 @@
       const r = await new Promise((res) => chrome.storage.local.get([LAST_TPL_KEY], res));
       lastId = (r && r[LAST_TPL_KEY]) || '';
     } catch (e) {}
-    const templates = orderTemplates(buildTemplates(data, lang), lastId);
+    const isPayout = !!(o.payoutCelebration || (data && data.cardType === 'payout'));
+    const payoutData = isPayout
+      ? (o.payoutCelebration ? collectPayout(data, o.payoutCelebration) : data)
+      : null;
+    const templates = orderTemplates(
+      isPayout ? payoutTemplates(payoutData, lang) : buildTemplates(data, lang), lastId);
+    const dialogTitle = isPayout
+      ? L('分享本期收益卡片', 'Share payout card', '今期の収益カードをシェア')
+      : L('分享海报', 'Share poster', 'シェアポスター');
     let activeId = templates[0].id;
     const backdrop = document.createElement('div');
     backdrop.className = 'xsp-backdrop';
     backdrop.innerHTML =
-      '<div class="xsp-modal" role="dialog" aria-modal="true" aria-label="' + L('分享海报', 'Share poster', 'シェアポスター') + '">' +
-      '<div class="xsp-hd"><b>' + L('分享海报', 'Share poster', 'シェアポスター') + '</b>' +
+      '<div class="xsp-modal" role="dialog" aria-modal="true" aria-label="' + dialogTitle + '">' +
+      '<div class="xsp-hd"><b>' + dialogTitle + '</b>' +
       '<button type="button" class="xsp-x" data-xsp="close" aria-label="' + L('关闭', 'Close', '閉じる') + '">✕</button></div>' +
       '<div class="xsp-body"><div class="xsp-preview"><img alt="" data-xsp-img></div>' +
       '<div class="xsp-side"><div class="xsp-tpls">' +
       templates.map((t, i) => '<button type="button" class="xsp-tpl' + (i === 0 ? ' on' : '') + '" data-xsp-tpl="' + t.id + '" aria-pressed="' + (i === 0) + '">' +
-        (t.recent ? '<span class="xsp-rec">' + L('最近使用', 'Recent', '最近') + '</span>' : '') +
+        (t.recommended ? '<span class="xsp-rec">' + L('推荐', 'Pick', 'おすすめ') + '</span>' : t.recent ? '<span class="xsp-rec">' + L('最近使用', 'Recent', '最近') + '</span>' : '') +
         (t.icon ? '<img src="' + t.icon + '" alt="" aria-hidden="true">' : '') +
         '<span>' + t.label + '</span></button>').join('') +
       '</div><textarea class="xsp-text" data-xsp-text rows="5"></textarea>' +
@@ -478,7 +1126,7 @@
     textEl.value = templates[0].text;
     let blob = null, objUrl = '';
     const setBusy = (busy) => backdrop.querySelectorAll('[data-xsp="save"],[data-xsp="fill"]').forEach((b) => { b.disabled = busy || !blob; });
-    drawPoster(data, { lang }).then((b) => {
+    drawPoster(data, { lang, payoutCelebration: o.payoutCelebration }).then((b) => {
       blob = b;
       if (blob) { objUrl = URL.createObjectURL(blob); imgEl.src = objUrl; }
       setBusy(false);
@@ -508,7 +1156,9 @@
         saveLast();
         const aEl = document.createElement('a');
         aEl.href = objUrl || URL.createObjectURL(blob);
-        aEl.download = 'xhelper-share-' + new Date().toISOString().slice(0, 10) + '.png';
+        aEl.download = isPayout
+          ? L('X-Helper-本期收益', 'X-Helper-payout', 'X-Helper-今期収益') + '-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.png'
+          : 'xhelper-share-' + new Date().toISOString().slice(0, 10) + '.png';
         aEl.click();
         noteEl.textContent = L('海报已保存到本地。', 'Poster saved.', '保存しました。');
       } else if (a === 'fill' && blob) {
@@ -533,6 +1183,7 @@
   const api = {
     W, H, SITE_URL, MOOD_ICONS, TEMPLATE_META,
     buildTemplates, orderTemplates, drawPoster, fillComposer, openSharePoster, closeSharePoster,
+    collectPayout, payoutTemplates, drawPayoutCard, fmtDayDot, fmtCountLang,
     fmtCount, fmtMoney,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

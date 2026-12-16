@@ -256,7 +256,7 @@ t('分类与时间窗筛选：白名单值才生效，非法值回退默认', ()
 });
 
 t('中文量级与更新时间格式', () => {
-  assert.strictEqual(P.formatCount(392788), '39.3万');
+  assert.strictEqual(P.formatCount(392788), '39.2万');
   assert.strictEqual(P.formatCount(123456789), '1.2亿');
   assert.strictEqual(P.formatCount(999), '999');
   assert.strictEqual(P.formatCount('abc'), '0');

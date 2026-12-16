@@ -818,9 +818,207 @@
     return items.map((x) => Object.assign({}, x, { h: Math.max(0.04, x.amount / max) }));
   }
 
+
+  /* ===== 发薪到账庆祝（对齐 XGuru 0.1.24 core/estimate.js:946-1075、core/store.js:440-487，AGPL-3.0）
+   * calibrate/payoutStats/historyFallbackEst 用咱们 EarningsCore 等价实现
+   * （rpmBands 返回扁平 {mid,lo,hi}，其余字段同名）；estimateWindow 反推按原版
+   * 未取整 usedImpV 口径复刻（咱们 estimateWindow 展示口径取整，不混用）。 */
+  function EC() { return (root.XAM && root.XAM.EarningsCore) || null; }
+  function diffDays(a, b) { return Math.round((dayTs(b) - dayTs(a)) / DAY); }
+
+  /** 判定当前是否处于预计发放日附近（发放日当天+次日；原版注释写 +2，代码只认 0/1，照代码） */
+  function isInPayoutWindow(nextPayDate, now, tz) {
+    if (!nextPayDate) return false;
+    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const today = tzDayKey(ts, resolveZone(tz));
+    const diff = diffDays(nextPayDate, today);
+    return diff === 0 || diff === 1;
+  }
+
+  /**
+   * 计算单笔已发收益与发薪前预估之间的差异：
+   * 1) 优先使用发放前冻结的预估快照（payDate 与实际发放日差 ≤3 天）；
+   * 2) 否则用该期之前的历史发薪记录重算校准单价并反推当期预估；
+   * 3) 再否则历史均值（中位数）兜底。
+   */
+  function computePayoutVariance(daily, payouts, targetPayout, snapshot) {
+    if (!targetPayout || !targetPayout.date || !(Number(targetPayout.amount) > 0)) return null;
+    const ec = EC();
+    const actual = Number(targetPayout.amount);
+    const w = cycleWindow(targetPayout.date);
+    const st = ec && ec.payoutStats ? ec.payoutStats(daily || {}, targetPayout) : null;
+
+    let est = null;
+    if (
+      snapshot &&
+      Number.isFinite(Number(snapshot.mid)) &&
+      Number(snapshot.mid) > 0 &&
+      (!snapshot.payDate || Math.abs(diffDays(snapshot.payDate, targetPayout.date)) <= 3)
+    ) {
+      est = {
+        mid: Number(snapshot.mid),
+        lo: snapshot.lo != null && Number.isFinite(Number(snapshot.lo)) ? Number(snapshot.lo) : null,
+        hi: snapshot.hi != null && Number.isFinite(Number(snapshot.hi)) ? Number(snapshot.hi) : null,
+        source: 'snapshot',
+      };
+    } else {
+      const earlier = (payouts || []).filter((p) => p && p.date && p.date < targetPayout.date && Number(p.amount) > 0)
+        .slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+      const bands = ec && ec.rpmBands ? ec.rpmBands(daily || {}, earlier) : null;
+      if (bands && bands.mid > 0) {
+        // 原版 estimateWindow(daily, w, calib.rpm, 0, true)：未取整 usedImpV × 单价
+        const rows = dailyRows(daily || {});
+        const r = rangeStats(rows, w.from, w.to, 'impV');
+        let usedImpV = r.sum;
+        if (r.covered < r.days) {
+          const perDay = r.covered > 0 ? r.sum / r.covered : 0;
+          if (perDay > 0) usedImpV = r.sum + (r.days - r.covered) * perDay;
+        }
+        if (usedImpV > 0) {
+          est = { mid: (usedImpV * bands.mid) / 1000, lo: (usedImpV * bands.lo) / 1000, hi: (usedImpV * bands.hi) / 1000, source: 'recomputed' };
+        }
+      }
+      if (!est && earlier.length && ec && ec.historyFallbackEst) {
+        const hist = ec.historyFallbackEst(earlier);
+        if (hist && Number.isFinite(hist.mid) && hist.mid > 0) {
+          est = { mid: hist.mid, lo: hist.lo != null ? hist.lo : null, hi: hist.hi != null ? hist.hi : null, source: 'history' };
+        }
+      }
+    }
+
+    const estimated = est ? est.mid : null;
+    const lo = est ? est.lo : null;
+    const hi = est ? est.hi : null;
+    const delta = estimated != null ? Math.round((actual - estimated) * 100) / 100 : null;
+    const deltaPct = estimated != null && estimated > 0 && delta != null ? delta / estimated : null;
+    const status = estimated == null
+      ? 'no_estimate'
+      : delta > 0.005
+        ? 'above'
+        : delta < -0.005
+          ? 'below'
+          : 'match';
+    const tier = status === 'above'
+      ? (deltaPct >= 0.25 ? 'surge' : deltaPct >= 0.10 ? 'notable' : 'slight')
+      : 'plain';
+
+    return {
+      payDate: targetPayout.date,
+      actual,
+      estimated,
+      lo,
+      hi,
+      delta,
+      deltaPct,
+      status,
+      tier,
+      from: w.from,
+      to: addDays(w.to, -1),
+      impV: st ? st.rawImpV : null,
+      imp: st ? st.rawImp : null,
+      share: st && st.rawImp > 0 ? st.rawImpV / st.rawImp : null,
+      covered: st ? st.covered : 0,
+      days: 14,
+      actualRpmV: st ? st.rpmV : null,
+      source: est ? est.source : 'none',
+    };
+  }
+
+  /**
+   * 检测是否出现待庆祝的新一笔收益发放记录（防止首次安装把老记录当成刚到账）。
+   * prevOcr/nextOcr 形状 {status,payouts,nextPayoutDate}（咱们 meta 同名同形）。
+   */
+  function detectNewPayoutArrival(prevOcr, nextOcr, celebratedMap, now, tz) {
+    const hadBaseline = !!(
+      prevOcr &&
+      prevOcr.status === 'enrolled' &&
+      ((Array.isArray(prevOcr.payouts) && prevOcr.payouts.length > 0) || prevOcr.nextPayoutDate)
+    );
+    if (!hadBaseline) return null;
+    if (!nextOcr || !Array.isArray(nextOcr.payouts) || !nextOcr.payouts.length) return null;
+
+    const prevDates = new Set((prevOcr.payouts || []).map((p) => p && p.date).filter(Boolean));
+    const latestPrevDate = (prevOcr.payouts || []).map((p) => p && p.date).filter(Boolean).sort().pop() || '';
+    const celebrated = celebratedMap && typeof celebratedMap === 'object' ? celebratedMap : {};
+    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const today = tzDayKey(ts, resolveZone(tz));
+
+    const sorted = nextOcr.payouts
+      .filter((p) => p && p.date && Number(p.amount) > 0)
+      .slice()
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+    for (const p of sorted) {
+      if (prevDates.has(p.date) || celebrated[p.date]) continue;
+      const age = diffDays(p.date, today);
+      if (age < -1 || age > 7) continue;
+      if (prevOcr.nextPayoutDate) {
+        const expectedDiff = diffDays(prevOcr.nextPayoutDate, p.date);
+        if ((expectedDiff < -2 || expectedDiff > 5) && !(p.date > latestPrevDate)) continue;
+      }
+      return { date: p.date, amount: Number(p.amount) };
+    }
+    return null;
+  }
+
+  /**
+   * 同步时冻结下一期预估快照（原版 store.recordEstimateSnapshot；acct→咱们 meta，
+   * e.next/nextEst→earningsEstimate 的 payDate/est，calib.rpm.mid→rateMid，
+   * fromHistory→method==='history'）。满 14 天的非历史快照不被回退覆盖；保留 6 期。
+   */
+  function recordEstimateSnapshot(meta, ee, now) {
+    if (!meta || meta.status !== 'enrolled') return meta;
+    if (!ee || !ee.payDate || !ee.est || !(Number(ee.est.mid) > 0)) return meta;
+    const alreadyPaid = (meta.payouts || []).some((p) => p && p.date === ee.payDate);
+    if (alreadyPaid) return meta;
+    meta.payoutEstimateSnapshots = meta.payoutEstimateSnapshots && typeof meta.payoutEstimateSnapshots === 'object'
+      ? meta.payoutEstimateSnapshots
+      : {};
+    const fromHistory = ee.method === 'history';
+    const prev = meta.payoutEstimateSnapshots[ee.payDate];
+    if (prev && !prev.fromHistory && Number(prev.covered || 0) >= 14 && (fromHistory || Number(ee.covered || 0) < 14)) {
+      return meta;
+    }
+    meta.payoutEstimateSnapshots[ee.payDate] = {
+      payDate: ee.payDate,
+      mid: Number(ee.est.mid),
+      lo: ee.est.lo != null && Number.isFinite(Number(ee.est.lo)) ? Number(ee.est.lo) : null,
+      hi: ee.est.hi != null && Number.isFinite(Number(ee.est.hi)) ? Number(ee.est.hi) : null,
+      impV: Number(ee.impV || 0),
+      projectedImpV: Number(ee.projectedImpV || ee.impV || 0),
+      covered: Number(ee.covered || 0),
+      days: Number(ee.days || 14),
+      fromHistory,
+      rpmMid: ee.rateMid != null && Number.isFinite(Number(ee.rateMid)) ? Number(ee.rateMid) : null,
+      from: ee.from || null,
+      to: ee.to || null,
+      updatedAt: typeof now === 'number' && Number.isFinite(now) ? now : Date.now(),
+    };
+    const keys = Object.keys(meta.payoutEstimateSnapshots).sort().reverse();
+    for (const k of keys.slice(6)) delete meta.payoutEstimateSnapshots[k];
+    return meta;
+  }
+
+  /** 标记某期已庆祝（防重弹；原版 store.markPayoutCelebrated，保留 12 期） */
+  function markPayoutCelebrated(meta, payDate, extra, now) {
+    if (!meta || !payDate) return meta;
+    meta.celebratedPayouts = meta.celebratedPayouts && typeof meta.celebratedPayouts === 'object'
+      ? meta.celebratedPayouts
+      : {};
+    meta.celebratedPayouts[payDate] = Object.assign(
+      { payDate, seenAt: typeof now === 'number' && Number.isFinite(now) ? now : Date.now() },
+      extra && typeof extra === 'object' ? extra : {}
+    );
+    const keys = Object.keys(meta.celebratedPayouts).sort().reverse();
+    for (const k of keys.slice(12)) delete meta.celebratedPayouts[k];
+    return meta;
+  }
+
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
     addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars,
-    cycleSegments, sparkline, ratioBar, aggregateTodayLive, sinceShare, DAY };
+    cycleSegments, sparkline, ratioBar, aggregateTodayLive, sinceShare, DAY,
+    diffDays, isInPayoutWindow, computePayoutVariance, detectNewPayoutArrival,
+    recordEstimateSnapshot, markPayoutCelebrated };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;

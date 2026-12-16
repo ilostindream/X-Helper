@@ -681,3 +681,31 @@ a.xf-quote-card:is(:hover,:focus-visible){border-color:var(--xf-blue);text-decor
 .xf-mascot.flight-landed>.xf-mascot-cloud{animation:cp-mascot-land .42s cubic-bezier(.22,1.4,.36,1)!important}
 .flight-returning{animation:cp-mascot-land .38s cubic-bezier(.22,1.4,.36,1)}
 @keyframes cp-mascot-land{0%{transform:scale(1.16,.84) translateY(-6px)}45%{transform:scale(.93,1.09) translateY(2px)}75%{transform:scale(1.04,.97) translateY(-1px)}100%{transform:scale(1) translateY(0)}}
+
+/* 草稿多图 rail + Copilot AI 条（对齐 XGuru 0.1.24 styles.js cp-photo/cp-ai-bar） */
+.cp-choices{margin-bottom:9px}
+.cp-rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cp-photo-candidate{flex:0 0 calc((100% - 16px - var(--photo-peek,0px))/3);position:relative;aspect-ratio:1}
+.cp-gallery-item{position:relative;width:100%;height:100%;border-radius:12px;overflow:hidden;background:var(--xf-soft)}
+.cp-gallery-item img{display:block;width:100%;height:100%;object-fit:cover}
+.cp-photo-candidate:has([aria-pressed="true"]) .cp-gallery-item{outline:2px solid var(--xf-blue);outline-offset:-2px}
+.cp-photo-tag{position:absolute;left:5px;bottom:5px;background:#07131fc2;color:#fff;padding:1px 6px;border-radius:6px;font-size:10px;line-height:1.5}
+.cp-photo-pick{position:absolute;top:5px;right:5px;width:22px;height:22px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:2px solid #fff;color:#fff;background:#09162473;box-shadow:0 1px 4px #0006,0 0 0 1px #0003;font-weight:700;font-size:13px;line-height:1;cursor:pointer;transition:background-color .12s ease,border-color .12s ease,opacity .12s ease}
+.cp-photo-pick[aria-pressed="true"]{background:var(--xf-blue)}
+.cp-photo-pick[aria-pressed="false"]:hover{background:#091624a8;border-color:var(--xf-blue)}
+.cp-photo-pick[data-limit="1"]{opacity:.55}
+.cp-photo-actions{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:11px;flex-wrap:wrap}
+.cp-photo-count{color:var(--xf-fg);font-weight:600}
+.cp-photo-end{margin-left:auto;display:inline-flex;gap:10px;align-items:center}
+.cp-photo-actions button,.cp-photo-actions a{border:0;background:transparent;color:var(--xf-blue);font:inherit;cursor:pointer;padding:0;text-decoration:none}
+.cp-ai-bar{width:100%;display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:5px 9px;border-radius:9px;background:var(--xf-soft);border:1px solid var(--xf-line);font-size:11px;color:var(--xf-muted);text-align:left;cursor:pointer;font-family:inherit;transition:border-color .14s ease,background-color .14s ease;box-sizing:border-box}
+.cp-ai-bar:hover,.cp-ai-bar:focus-visible{border-color:rgba(29,155,240,.45)}
+.cp-ai-id{display:inline-flex;align-items:center;gap:4px;flex:none}
+.cp-ai-ic{display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center}
+.cp-ai-ic svg{width:12px;height:12px}
+.cp-ai-name{color:var(--xf-fg);font-weight:500;white-space:nowrap;opacity:.88}
+.cp-ai-quota{flex:1;text-align:right;font-size:10.5px;color:var(--xf-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-ai-quota.is-warn{color:#d97706;font-weight:600}
+.cp-ai-quota.is-low{color:#f4212e;font-weight:600}
+.cp-ai-act{flex:none;padding-left:6px;border-left:1px solid var(--xf-line);font-size:10.5px;color:var(--xf-blue);font-weight:600}
+.xf-foot-pri .xf-btn-pri[hidden]{display:none}
