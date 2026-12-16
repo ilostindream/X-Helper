@@ -84,7 +84,7 @@ ok('注入位置：四按钮在权限行右端一排，找不到退工具栏，�
 
 ok('注入位置核原版：头部单按钮模式切换+悬停引用菜单', () => {
   assert.ok(content.includes('function feedWriteBtn(art, id)'), 'feed btn');
-  assert.ok(content.includes('showFeedQuoteMenu'), 'hover quote menu');
+  assert.ok(!content.includes('showFeedQuoteMenu'), 'v1.9.260 无引用悬停菜单');
   assert.ok(!content.includes('xam-detail-actions'), 'no detail dual buttons');
 });
 

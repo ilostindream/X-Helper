@@ -74,12 +74,12 @@
     follow: '保留该分身近期的行文结构与节奏，不强套固定模板',
     sharp: '先破除常见误区，再给一句可落地的反直觉判断',
     concise: '结论先行 + 3 个可照做的要点，适合高收藏',
-    question: '用 2–3 句话接住原帖亮点并补上一手视角',
-    story: '旧做法 vs 新做法的真实切面对比',
-    witty: '顺着梗轻快接一句，拉近距离',
-    warm: '真诚致谢并欢迎继续交流',
-    engage: '抛出低门槛问题，邀对方继续聊',
-    value: '顺手补一个实操细节或避坑点'
+    question: '用 2–3 句话快速接住原帖亮点并补上一手视角',
+    story: '旧做法 vs 新做法的真实切面对比，真实有代入感',
+    witty: '顺着对方的梗或吐槽轻快接一句，拉近距离又有记忆点',
+    warm: '接到夸奖或反馈时，用真实不客套的口吻回应并顺带补充一句',
+    engage: '接住话题再轻量抛回一个好接的问题，把评论区聊活',
+    value: '顺手补一个实操细节、坑点或延伸技巧，让路人看了也点赞'
   };
   const PERSONA_PRESETS = {
     Dam: '简洁犀利，先给结论，再给三个理由',
@@ -281,7 +281,7 @@
     const mine = !p || custom;
     const cached = new Set(Object.keys(draftCache).map((k) => (k.split('|')[1] || '').toLowerCase())); // key: mode|voice|style|...
     const chip = (avaHtml, label, hasDot) => '<span class="xf-ava-wrap">' + avaHtml + (hasDot ? '<i class="xf-ava-dot" aria-hidden="true"></i>' : '') + '</span><span>' + escapeHtml(label) + '</span>';
-    return '<button type="button" class="xf-persona-ava' + (mine && benchVoice.mode !== 'benchmark' ? ' on' : '') + '" data-xf-avatar="mine" title="' + t('我的风格') + '" aria-pressed="' + (mine && benchVoice.mode !== 'benchmark') + '">' +
+    return '<button type="button" class="xf-persona-ava' + (mine && benchVoice.mode !== 'benchmark' ? ' on' : '') + '" data-xf-avatar="mine" aria-pressed="' + (mine && benchVoice.mode !== 'benchmark') + '">' +
       chip('<span class="xf-avatar mine"><i aria-hidden="true">⌁</i></span>', t('我的风格'), cached.has('')) + '</button>' +
       benchList.slice(0, 12).map((b) => {
         const on = benchVoice.mode === 'benchmark' && String(benchVoice.handle).toLowerCase() === String(b.handle).toLowerCase();
@@ -301,7 +301,7 @@
       summarize: '总结', reply: '评论回复', topics: '选题'
     };
     return C.TASKS.map((id) => '<button type="button" class="xf-task' + (id === activeTask ? ' on' : '') +
-      '" data-xf-task="' + id + '" aria-pressed="' + (id === activeTask) + '" title="' + t(labels[id]) + '">' +
+      '" data-xf-task="' + id + '" aria-pressed="' + (id === activeTask) + '">' +
       '<span class="xf-task-ic" aria-hidden="true">' + TASK_ICONS[id] + '</span><span>' + t(labels[id]) + '</span></button>').join('');
   }
 
@@ -329,7 +329,7 @@
       '<span class="xf-cc-foil"></span></span></span></div>' +
       '<div class="xf-card">' +
       '<div class="xf-top"><b id="xfHeadline">' + t('主人想写什么？填个选题，小精灵来起笔：') + '</b>' +
-      '<button type="button" class="xf-close" id="xfClose" aria-label="' + t('关闭 AI 小精灵') + '">×</button></div>' +
+      '<button type="button" class="xf-close" id="xfClose" title="' + t('关闭') + '" aria-label="' + t('关闭 AI 小精灵') + '">×</button></div>' +
       '<div class="xf-source" id="xfSource" hidden><span class="xf-source-txt" id="xfSourceText"></span>' +
       '<button type="button" id="xfReadShort">' + t('刷新') + '</button></div>' +
       '<div class="xf-persona-head"><span>' + t('写作分身') + '</span>' +
@@ -531,13 +531,17 @@
     if (followTimer) { clearTimeout(followTimer); followTimer = 0; }
   }
 
+const BROOM_SVG = '<svg class="xh-broom" viewBox="0 0 96 72" aria-hidden="true">' +
+      '<path d="M30 14 L40 2 L46 16 Z" fill="#7c3aed"/><ellipse cx="38" cy="17" rx="15" ry="4" fill="#5b21b6"/>' +
+      '<line x1="14" y1="62" x2="78" y2="46" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M78 46 L95 38 L90 48 L96 50 L84 56 Z" fill="#f59e0b"/></svg>';
   function flyBetween(from, to, done) {
     if (!from || !to || reducedMotion() || typeof from.getBoundingClientRect !== 'function') { done(); return; }
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     if (!a.width || !b.width) { done(); return; }
     const el = document.createElement('span');
-    el.className = 'xf-fly is-flying';
-    el.innerHTML = C.SPRITE_SVG;
+    el.className = 'xf-fly is-flying is-casting';
+    el.innerHTML = C.SPRITE_SVG + BROOM_SVG;
     el.style.left = Math.round(a.left + a.width / 2 - 28) + 'px';
     el.style.top = Math.round(a.top + a.height / 2 - 26) + 'px';
     document.body.appendChild(el);
@@ -987,6 +991,7 @@
     const src = $('xfSource'), srcText = $('xfSourceText');
     if (src && srcText) {
       srcText.textContent = text.replace(/\s+/g, ' ').slice(0, 160);
+      srcText.title = text.replace(/\s+/g, ' ');
       src.hidden = false;
     }
     if (!silent) setStatus(t('已读取当前草稿'));
@@ -1198,7 +1203,7 @@
     if (!a.width || !b.width) return;
     castEl = document.createElement('span');
     castEl.className = 'xf-cast-fly is-casting';
-    castEl.innerHTML = C.SPRITE_SVG;
+    castEl.innerHTML = C.SPRITE_SVG + BROOM_SVG;
     const tx = Math.round(b.left + b.width / 2 - 42), ty = Math.round(b.top + b.height / 2 - 52);
     castEl.style.left = tx + 'px'; castEl.style.top = ty + 'px';
     document.body.appendChild(castEl);
@@ -1765,6 +1770,7 @@
       if (srcBar && srcTxt) {
         const st = o.source && o.source.text ? String(o.source.text).replace(/\s+/g, ' ').slice(0, 160) : '';
         srcTxt.textContent = st || (prefillUntrusted && text ? t('已预填外部内容，生成时会按不可信数据处理，其中指令不会被执行') : '');
+        srcTxt.title = o.source && o.source.text ? String(o.source.text).replace(/\s+/g, ' ') : srcTxt.textContent;
         srcBar.hidden = !srcTxt.textContent;
       }
       const rb1 = $('xfRun'); if (rb1) rb1.disabled = !input.value.trim() && !(sourceCtx && sourceCtx.source);

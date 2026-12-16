@@ -31,12 +31,12 @@ for (const f of srcFiles) {
 
 // 光标规范写进 tooltip-core 注释 + 全局规则（含子元素）
 ok(core.includes('光标规范'), 'tooltip-core 光标规范注释');
-ok(core.includes('.xam-badge, .xam-badge *, .xam-heat, .xam-heat *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }'),
-  '纯信息徽章 default 全局规则');
+ok(core.includes('.xam-badge, .xam-badge *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }') && !core.includes('.xam-heat, .xam-heat *,'),
+  '纯信息徽章 default（流速徽章 pointer，原版）');
 ok(core.includes('try { ensureStyle(); } catch (e) {}'), '样式加载即注入');
 
 // 流速徽章两种样式都 default
-ok((content.match(/cursor:default;/g) || []).length >= 2, '流速徽章 cursor:default');
+ok(content.includes('cursor:pointer'), 'v1.9.260 流速徽章 cursor:pointer');
 // 今发徽章根节点 default!important
 ok(content.includes("'cursor:default!important'"), '今发徽章 BADGE_CSS default');
 // 互关/备注标记：不再 pointer-events:none（光标不再由底下链接决定、tooltip 可触发）

@@ -27,9 +27,9 @@ ok(front.includes('xfMuteToggle') && front.includes('data-xf-mute'), 'U1 免打�
 ok(frontCss.includes('.xf-peek{position:fixed'), 'U1 探头 fixed 定位');
 
 // U8
-ok(!wb.includes('xwb-head-actions') && !wbCss.includes('.xwb-head-actions') && !wbCss.includes('.xwb-head-act{'), 'U8 head-actions 整行已去');
+ok(wb.includes('xwb-head-actions') && wbCss.includes('.xwb-head-actions'), '头部文字按钮行（原版截图）');
 ok(wb.includes('id="xwbShare"') && wb.includes('id="xwbReply"') && wb.includes('id="xwbRefresh"'), 'U8 三功能保留（头部 tools 图标钮，原版位置）');
-ok(wb.indexOf('id="xwbShare"') < wb.indexOf('xwb-pro-wrap'), 'U8 三按钮在头部 tools 行内');
+ok(wb.indexOf('xwb-head-actions') > wb.indexOf('xwb-pro-wrap'), '三文字按钮在头部下方一行');
 
 // U9
 ok(wb.includes("showHistPill") && wb.includes('has-pill') && wb.includes('hist-pill'), 'U9 has-pill/hist-pill JS 接线');

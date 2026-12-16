@@ -18,7 +18,7 @@ const css = fs.readFileSync(path.join(__dirname, '../src/ai-sprite-front.css'), 
 assert.ok(css.includes('.is-casting .cp-m-sparks{opacity:1}'), 'cast gear shows');
 assert.ok(css.includes('prefers-reduced-motion'), 'reduced motion');
 const wb = fs.readFileSync(path.join(__dirname, '../src/workbench.css'), 'utf8');
-assert.ok(wb.includes('.xwb-velocity:hover svg{transform:scale(1.12)'), 'velocity hover');
+assert.ok(!wb.includes('.xwb-velocity:hover svg'), 'v1.9.260 vel 无 hover 放大');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
 assert.ok(manifest.version >= '1.9.224');
 console.log('v1.9.224 sprite full ok');

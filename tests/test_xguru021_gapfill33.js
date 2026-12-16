@@ -11,11 +11,11 @@ const wb = read('workbench.js'), wcss = read('workbench.css'), content = read('c
 const i18n = read('i18n-core.js'), bg = read('background.js'), options = read('options.js');
 
 ok('面板头部：认证账号徽章在名字旁，粉丝行在名字下', () => {
-  assert.ok(wb.includes('xwb-namerow') && wb.includes("t('认证账号')"), 'badge');
+  assert.ok(wb.includes('xwb-namerow') && wb.includes("t('蓝V大神')"), 'badge');
   const shell = wb.slice(wb.indexOf('function shell()'), wb.indexOf('function applySavedPos'));
   assert.ok(shell.indexOf('xwbName') < shell.indexOf('xwbVbadge'), 'name before badge');
   assert.ok(shell.indexOf('xwbVbadge') < shell.indexOf('xwbFollowers'), 'stats below name row');
-  assert.ok(!wcss.includes('.xwb-head-actions') && wcss.includes('.xwb-tools .xwb-ico'), 'U8 整行三按钮已去，图标行接管');
+  assert.ok(wcss.includes('.xwb-head-actions'), '文字按钮行');
 });
 
 ok('面板头部：分享数据/评论巡检/立即同步文字行，开通Pro按许可状态', () => {

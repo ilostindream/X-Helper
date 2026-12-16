@@ -1439,12 +1439,51 @@
   // 去掉旧 250/h 绿色档与可调阈值漂移；图标 🌱/🚀/🔥，语义色 绿/橙/红。
   function heatTier(vph) {
     const v = Number(vph) || 0;
-    const rise = (typeof S.heatRise === 'number' && S.heatRise > 0) ? S.heatRise : 1000;
-    let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 10000;
-    if (hot <= rise) hot = rise * 10;
-    if (v >= hot) return { icon: '🔥', color: '#f4212e', name: '核爆级' };
-    if (v >= rise) return { icon: '🚀', color: '#f7931a', name: '起量中' };
-    return { icon: '🌱', color: '#00ba7c', name: '刚发芽' };
+    if (v >= 10000) return { key: 'viral', color: '#b91c1c', bg: 'rgba(220,38,38,.25)', name: '核爆级' };
+    if (v >= 1000) return { key: 'surging', color: '#c2410c', bg: 'rgba(234,88,12,.25)', name: '起量中' };
+    return { key: 'sprout', color: '#0f6b32', bg: 'rgba(22,163,74,.25)', name: '刚发芽' };
+  }
+  // 徽章/feed 按钮 hover CSS 照原版 main.js:6003-6065、6417-6439
+  let heatStyleInjected = false;
+  function ensureHeatStyle() {
+    if (heatStyleInjected || typeof document === 'undefined' || !document.head) return;
+    heatStyleInjected = true;
+    const st = document.createElement('style');
+    st.id = 'xam-feed-vel-style';
+    st.textContent =
+      '.xam-heat{transition:transform .15s ease,filter .15s ease}' +
+      '.xam-heat .xam-heat-ic{display:block;flex:none;width:16px;height:14px;overflow:visible;transition:transform .18s cubic-bezier(.22,1,.36,1)}' +
+      '.xam-heat .xam-heat-ic svg{width:16px;height:14px;display:block;overflow:visible}' +
+      '.xam-heat:hover{transform:translateY(-1px);filter:brightness(1.06)}' +
+      '.xam-heat:hover .xam-heat-ic{transform:scale(1.12) rotate(-4deg)}' +
+      '.xam-feed-write-btn{transition:background-color .15s ease,color .15s ease,transform .1s ease}' +
+      '.xam-feed-write-btn:hover{background:rgba(29,155,240,.10);color:#1d9bf0}' +
+      '.xam-feed-write-btn:active{transform:scale(.96)}' +
+      'html[data-xam-theme="dark"] .xam-feed-write-btn{color:#8b98a5}' +
+      'html[data-xam-theme="dark"] .xam-feed-write-btn:hover{background:rgba(29,155,240,.14);color:#5bc0ff}' +
+      '@media (prefers-reduced-motion:reduce){.xam-heat,.xam-heat *{animation:none!important;transition:none!important}}';
+    document.head.appendChild(st);
+  }
+  function heatBadgeHtml(vph, txt) {
+    const core = window.XAM && window.XAM.aiSpriteCore;
+    const svg = core && core.velocitySvg ? core.velocitySvg(vph) : spriteIconSvg(16);
+    return '<span class="xam-heat-ic" aria-hidden="true">' + svg + '</span><span>' + txt + '/h</span>';
+  }
+  function heatBadgeCss(tier, quoted) {
+    return 'display:inline-flex;align-items:center;gap:4px;height:20px;padding:2px 7px 2px 6px;' +
+      'margin-left:' + (quoted ? 'auto' : '6px') + ';margin-right:' + (quoted ? '0' : '4px') + ';' +
+      'border-radius:999px;border:0;box-shadow:none;font-size:12px;font-weight:700;line-height:16px;' +
+      'color:' + tier.color + ';background:' + tier.bg + ';white-space:nowrap;font-family:inherit;' +
+      'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;cursor:pointer;box-sizing:border-box;position:relative;z-index:1;';
+  }
+  function bindHeatBadge(el, d, vph, art) {
+    el.addEventListener('mouseenter', () => showHeatTip(el, d, vph, art));
+    el.addEventListener('mouseleave', () => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.hideDelayed) tt.hideDelayed(180); else hideHeatTip(); });
+    el.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const tt = globalThis.XAM && globalThis.XAM.tooltip;
+      if (tt && tt.isShownFor && tt.isShownFor(el)) tt.hide(); else showHeatTip(el, d, vph, art);
+    });
   }
 
   // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15
@@ -1504,33 +1543,27 @@
     const engRate = d.v > 0 ? (engN / d.v * 100).toFixed(1) + '%' : '—';
     // 势能分档与原版一致：<1000/h 刚发芽，1000–9999 起量中，≥10000 核爆级
     const stage = t(tier.name);
-    const mood = tier.name === '核爆级' ? L3('流量起飞！超级大爆款', 'Traffic taking off — mega viral!', '流量急上昇！超バイラル') : tier.name === '起量中' ? t('正在起量，势头很猛') : L3('刚冒头，还在热身', 'Just emerging, warming up', '芽が出たばかり、ウォームアップ中');
-    const engLines = [
-      t('互动量 ÷ 曝光量 × 100%'),
-      num(d.l) + ' ' + t('赞') + ' + ' + num(d.rt) + ' ' + t('转发') + ' + ' + num(d.rp) + ' ' + t('回复')
-    ];
-    if (typeof d.bm === 'number' && d.bm > 0) {
-      engLines.push(t('另有 ') + d.bm.toLocaleString() + ' ' + t('次收藏，不计入互动率'));
-    }
+    const mood = tier.key === 'viral' ? L3('流量起飞！超级大爆款', 'Going viral!', '流量急上昇！超バイラル') : tier.key === 'surging' ? L3('正在起量，势头很猛', 'Trending fast', '勢い上昇中') : L3('刚冒头，还在热身', 'Warming up', '芽が出たばかり、ウォームアップ中');
+    const attribution = heatKind(d, vph) || (Date.now() - d.ts < 2 * 3600000
+      ? L3('发布初期 · 观察首波势能', 'Fresh post · early momentum', '投稿初期 · 初動を観察')
+      : L3('自然扩散 · 势能平稳', 'Steady organic pace', '自然拡散 · 勢いは安定'));
+    const core = window.XAM && window.XAM.aiSpriteCore;
     globalThis.XAM?.tooltip?.show(anchor, {
       layout: 'card',
       headline: fmtVph(vph) + '/h',
       pill: stage,
-      markColor: tier.color ? tier.color + '33' : null,
-      markIcon: tier.icon,
-      markSvg: spriteIconSvg(30),
+      pillTone: tier.key,
+      markColor: tier.bg,
+      markSvg: core && core.velocitySvg ? core.velocitySvg(vph) : spriteIconSvg(30),
       mood: mood,
-      formula: d.v.toLocaleString() + ' ' + t('次曝光') + ' ÷ ' + ageH.toFixed(2) + ' ' + t('小时'),
-      source: t('来源 X 原始的曝光和互动数据估算'),
-      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: 'hot', tag: heatKind(d, vph) },
-      // 我们原有六格保留：移植原版功能不删自有数据；互动率与下方拆解同口径（不含收藏）
+      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: tier.key, tag: attribution },
       rows: [
-        [t('浏览'), num(d.v)], [t('点赞'), num(d.l)], [t('转推'), num(d.rt)],
-        [t('回复'), num(d.rp)], [t('书签'), num(d.bm)], [t('互动率'), engRate]
+        [t('曝光'), num(d.v)], [t('点赞'), num(d.l)], [t('转发'), num(d.rt)],
+        [t('回复'), num(d.rp)], [t('收藏'), num(d.bm)], [t('互动率'), engRate]
       ],
-      eng: { label: t('互动率'), value: engRate, lines: engLines },
       footLeft: heatAgo(d.ts),
-      action: { label: t('拆解这条'), onClick: () => {
+      footTip: new Date(d.ts).toLocaleString(uiLocale()),
+      action: { label: '✦ ' + t('拆解这条'), onClick: () => {
         const txtEl = art && art.querySelector('[data-testid="tweetText"]');
         const txt = txtEl ? txtEl.innerText.trim().slice(0, 1400) : '';
         const W = window.XAM && window.XAM.workbench;
@@ -1651,41 +1684,6 @@
     return 'post';
   }
 
-  let feedQuoteMenu = null, feedQuoteHideTimer = 0;
-  function hideFeedQuoteMenu() {
-    clearTimeout(feedQuoteHideTimer);
-    if (feedQuoteMenu) feedQuoteMenu.style.display = 'none';
-  }
-  function showFeedQuoteMenu(btn, art, id) {
-    clearTimeout(feedQuoteHideTimer);
-    if (!feedQuoteMenu) {
-      feedQuoteMenu = document.createElement('div');
-      feedQuoteMenu.className = 'xam-feed-quote-menu';
-      feedQuoteMenu.style.cssText = 'position:fixed;z-index:2147483355;display:none;padding:4px;border-radius:12px;' +
-        'background:var(--xam-pill-bg,#fff);border:1px solid rgba(83,100,113,.25);box-shadow:0 8px 24px rgba(0,0,0,.16);';
-      document.body.appendChild(feedQuoteMenu);
-      feedQuoteMenu.addEventListener('mouseenter', () => clearTimeout(feedQuoteHideTimer));
-      feedQuoteMenu.addEventListener('mouseleave', () => { feedQuoteHideTimer = setTimeout(hideFeedQuoteMenu, 160); });
-    }
-    feedQuoteMenu.innerHTML = '';
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 8.5H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/><path d="M19.5 8.5H16a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v-4.5c0-1.9.5-3.2 1.5-4.5"/></svg><span></span>';
-    item.querySelector('span').textContent = t('帮我写引用贴');
-    item.style.cssText = 'display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:0;border-radius:8px;' +
-      'background:transparent;color:var(--xam-pill-fg,#0f1419);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;font-family:inherit;';
-    item.addEventListener('click', (ev) => {
-      ev.preventDefault(); ev.stopPropagation(); hideFeedQuoteMenu();
-      openFeedWriting(art, id, 'quote', btn);
-    });
-    feedQuoteMenu.appendChild(item);
-    const r = btn.getBoundingClientRect();
-    feedQuoteMenu.style.display = 'block';
-    const w = feedQuoteMenu.offsetWidth || 136;
-    feedQuoteMenu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, Math.round(r.right - w))) + 'px';
-    feedQuoteMenu.style.top = Math.round(r.bottom + 5) + 'px';
-  }
-
   // 从推文 DOM 抽结构化来源（遗漏#3）：作者/正文/链接/回复对象/引用帖
   function articleSource(art, id) {
     const txtEl = art && art.querySelector('[data-testid="tweetText"]');
@@ -1787,10 +1785,9 @@
         'display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 5px;border-radius:999px;border:0;' +
         'background:transparent;color:var(--xam-icon,#536471);font-size:12px;font-weight:700;line-height:1;' +
         'white-space:nowrap;cursor:pointer;font-family:inherit;box-sizing:border-box;';
-      btn.addEventListener('mouseenter', () => { if (btn.dataset.xamMode === 'post') showFeedQuoteMenu(btn, art, id); });
-      btn.addEventListener('mouseleave', () => { feedQuoteHideTimer = setTimeout(hideFeedQuoteMenu, 180); });
+      ensureHeatStyle();
       btn.addEventListener('click', (ev) => {
-        ev.preventDefault(); ev.stopPropagation(); hideFeedQuoteMenu();
+        ev.preventDefault(); ev.stopPropagation();
         openFeedWriting(art, id, btn.dataset.xamMode || 'post', btn);
       });
     }
@@ -1810,7 +1807,7 @@
         .some((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1);
       const compact = clipped || target.row.offsetWidth < 420;
       span.style.display = compact ? 'none' : '';
-      if (compact && window.XAM && globalThis.XAM.tooltip) globalThis.XAM.tooltip.setText(btn, label);
+      btn.removeAttribute('data-xam-tt');
     }
     // 流速徽章归位到创作按钮左侧
     const badge = art.querySelector('.xam-heat:not(.xam-heat-q)');
@@ -1882,28 +1879,17 @@
     const tier = heatTier(vph);
     const txt = fmtVph(vph);
     // 互动数/档位/徽章样式也进 key：设置变化后要刷新已渲染的徽章
-    const key = id + '|' + tier.icon + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '') + '|' + (S.badgeStyle || 'pill') + '|' + (S.aiSpriteTweetEntry === false ? 0 : 1);
+    const key = id + '|' + tier.key + '|' + txt + '|' + (d.l || '') + '|' + (d.rt || '') + '|' + (d.rp || '') + '|' + (d.bm || '') + '|' + (S.aiSpriteTweetEntry === false ? 0 : 1);
     if (el && el.dataset.k === key) return;
     if (el) el.remove();
+    ensureHeatStyle();
     el = document.createElement('span');
-    el.className = 'xam-heat';
+    el.className = 'xam-heat t-' + tier.key;
     el.dataset.k = key;
-    el.textContent = tier.icon + txt + '/h';
-    // 两种徽章样式：pill = 胶囊实底；classic = 经典纯文字（透明底、只留颜色）
-    if (S.badgeStyle === 'classic') {
-      el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0;' +
-        'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
-        'background:transparent;border-radius:0;' +
-        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:default;';
-    } else {
-      el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
-        'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
-        'background:' + hexA(tier.color === '#536471' ? '#8899a6' : tier.color, .13) + ';' +
-        'white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:default;';
-    }
+    el.innerHTML = heatBadgeHtml(vph, txt);
+    el.style.cssText = heatBadgeCss(tier, false);
     el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
-    el.addEventListener('mouseenter', () => showHeatTip(el, d, vph, art));
-    el.addEventListener('mouseleave', () => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.hideDelayed) tt.hideDelayed(400); else hideHeatTip(); });
+    bindHeatBadge(el, d, vph, art);
     // 原版位置：头部右侧行内，流速徽章在创作按钮左侧、… 按钮组之前
     const feedBtn = art.querySelector('.xam-feed-write-btn');
     const target = feedHeaderTarget(art);
@@ -1948,21 +1934,18 @@
       const vph = d.v / hours;
       const tier = heatTier(vph);
       const txt = fmtVph(vph);
-      const key = 'q|' + qid + '|' + tier.icon + '|' + txt;
+      const key = 'q|' + qid + '|' + tier.key + '|' + txt;
       if (el && el.dataset.k === key) continue;
       if (el) el.remove();
+      ensureHeatStyle();
       el = document.createElement('span');
-      el.className = 'xam-heat xam-heat-q';
+      el.className = 'xam-heat xam-heat-q t-' + tier.key;
       el.dataset.k = key;
       el.dataset.quotedStatusId = qid;
-      el.textContent = tier.icon + txt + '/h';
-      el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
-        'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
-        'background:' + hexA(tier.color, .13) + ';white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:default;';
+      el.innerHTML = heatBadgeHtml(vph, txt);
+      el.style.cssText = heatBadgeCss(tier, true);
       el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
-      el.addEventListener('mouseenter', (ev) => { ev.stopPropagation(); showHeatTip(el, d, vph, card); });
-      el.addEventListener('mouseleave', () => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.hideDelayed) tt.hideDelayed(400); else hideHeatTip(); });
-      el.addEventListener('click', (ev) => ev.stopPropagation());
+      bindHeatBadge(el, d, vph, card);
       const un = card.querySelector('[data-testid="User-Name"], [data-testid="UserName"]');
       if (un) un.appendChild(el);
       else {
@@ -3866,7 +3849,7 @@ button.act[hidden] { display: none; }
         } else if (col === 'icon') {
           const ic = document.createElement('span');
           ic.className = 'ico';
-          ic.textContent = tier.icon;
+          ic.innerHTML = (window.XAM && window.XAM.aiSpriteCore && window.XAM.aiSpriteCore.velocitySvg) ? window.XAM.aiSpriteCore.velocitySvg(r.vph) : '';
           row.appendChild(ic);
         } else if (col === 'user') {
           const us = document.createElement('span');
@@ -4667,9 +4650,6 @@ button.act[hidden] { display: none; }
     if (btn.dataset.xamSig !== sig) {
       btn.dataset.xamSig = sig;
       btn.setAttribute('aria-label', t(a2eMode() === 'native' ? '把输入框草稿改写成母语者会发的推文' : '把输入框里的中文翻译成目标语言'));
-      globalThis.XAM?.tooltip?.setText(btn, t(a2eMode() === 'native'
-        ? '母语化改写：改写成母语者会发的推文，不是直译（原文会复制到剪贴板）'
-        : '把输入框里的中文一键译成目标语言（原文会复制到剪贴板）'));
     }
   }
 
@@ -4903,7 +4883,6 @@ button.act[hidden] { display: none; }
     btn.setAttribute('aria-label', t('撤销上一步编辑'));
     btn.innerHTML = composerActionIcon('undo') + '<span class="xam-act-label"></span>';
     btn.querySelector('.xam-act-label').textContent = t('撤销');
-    globalThis.XAM?.tooltip?.setText(btn, t('返回上一步编辑：误删的文字点这里即可恢复（也可直接按 Ctrl/⌘ + Z）'));
     bar.appendChild(btn); // 最终位置由 ensureComposerActions 收进四按钮行（权限行优先）
   }
 
@@ -5108,7 +5087,7 @@ button.act[hidden] { display: none; }
 
   function decorateExtraBtns(bar, mode) {
     const box = composerBoxOf(bar);
-    const mk = (cls, label, tip) => {
+    const mk = (cls, label) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.dataset.xamMode = mode;
       // 精灵小图标 + 文案（随主题 token），与四按钮同款无描边、无 Pro 徽章
@@ -5116,16 +5095,14 @@ button.act[hidden] { display: none; }
       b.querySelector('.xam-act-label').textContent = label;
       b.setAttribute('aria-label', label);
       b.style.cssText = A2E_BTN_CSS;
-      if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM.tooltip.setText(b, tip);
       return b;
     };
     if (!box.querySelector('.xam-polish-btn')) {
-      bar.appendChild(mk('xam-polish-btn', t('润色'),
-        t('润色当前草稿（免费可用，生成后由你审核发布）')));
+      bar.appendChild(mk('xam-polish-btn', t('润色')));
     }
     // 评价仅回复框，位置保持发送左侧（ensureComposerActions 收口，不进四按钮行）
     if (mode !== 'post' && !box.querySelector('.xam-eval-btn')) {
-      bar.appendChild(mk('xam-eval-btn', t('评价'), t('评价正在回复的这条帖子')));
+      bar.appendChild(mk('xam-eval-btn', t('评价')));
     }
   }
 
@@ -5140,9 +5117,6 @@ button.act[hidden] { display: none; }
     btn.innerHTML = composerActionIcon('aiWrite') + '<span class="xam-act-label"></span>';
     btn.querySelector('.xam-act-label').textContent = t('AI写稿');
     btn.dataset.xamMode = mode;
-    globalThis.XAM?.tooltip?.setText(btn, mode === 'post'
-      ? t('爆帖灵感：结合热点生成发帖选题（生成后由你编辑发布）')
-      : t('AI 起草回复（生成后由你审核发送）'));
     // 点击走 document 捕获委托（React 换节点不丢）；位置由四按钮行收口
     bar.appendChild(btn);
   }

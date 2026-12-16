@@ -46,41 +46,14 @@ sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(core, sandbox);
 const tt = sandbox.XAM && sandbox.XAM.tooltip;
-ok(!!tt && typeof tt.isBubble === 'function' && typeof tt.convertTitle === 'function', '组件导出 isBubble/convertTitle');
+ok(!!tt && typeof tt.isBubble === 'function' && typeof tt.convertTitle === 'undefined', 'v1.9.260 组件导出 isBubble、无 convertTitle（原生 title 恢复）');
 ok(tt.isBubble({ text: '润色当前草稿（免费可用，生成后由你审核发布）' }) === true, '纯文本进气泡（截图场景）');
 ok(tt.isBubble({ title: '@x · 粉丝 100', note: '点击同步' }) === true, '标题+说明进气泡');
 ok(tt.isBubble({ title: '@x', rows: [['浏览', '1']], note: 'n' }) === false, '带数据行不进气泡');
 ok(tt.isBubble({ layout: 'card', headline: '2.9k/h' }) === false, '流速卡不进气泡');
 ok(tt.isBubble({ text: 'x', action: { label: '拆解' } }) === false, '带动作按钮不进气泡');
 
-function el(cls, attrs) {
-  const a = Object.assign({}, attrs || {});
-  return {
-    nodeType: 1, className: cls || '', id: '',
-    hasAttribute: (k) => k in a,
-    getAttribute: (k) => (k in a ? a[k] : null),
-    setAttribute: (k, v) => { a[k] = String(v); },
-    removeAttribute: (k) => { delete a[k]; },
-    _a: a
-  };
-}
-const ownBtn = el('xwb-chip-xs', { title: '复制 Markdown' });
-ok(tt.convertTitle([ownBtn]) === ownBtn && ownBtn._a['data-xam-tt'] === '复制 Markdown' && !('title' in ownBtn._a),
-  '自家元素 title 转 data-xam-tt 并移除原生 title');
-const innerSpan = el('', { title: '2026/12/15 15:09' });
-ok(tt.convertTitle([innerSpan, el('xwb-pick-txt'), el('xwb-root')]) === innerSpan,
-  '自家面板内无类名后代（time/span）也转');
-const xEl = el('css-1jxf684', { title: 'X 自身提示' });
-ok(tt.convertTitle([xEl, el('css-175oi2r')]) === null && xEl._a.title === 'X 自身提示',
-  'X 自身 title 不碰');
-const xWrap = el('css-175oi2r', { title: 'X 容器' });
-ok(tt.convertTitle([el('xam-badge'), xWrap]) === null && xWrap._a.title === 'X 容器',
-  '仅后代是自家元素时不转 X 容器 title');
-const rich = el('xwb-probadge', { title: '开通Pro', 'data-xwb-tip': 'icon' });
-ok(tt.convertTitle([rich]) === null && rich._a.title === '开通Pro',
-  'data-xwb-tip 富卡宿主不碰，防双弹');
-ok(tt.convertTitle([el('xf-persona-ava', { title: '  ' })]) === null, '空白 title 不转');
-ok(core.includes('targetOrTitle') && /focusin[\s\S]{0,120}targetOrTitle/.test(core), '悬停与聚焦都走转换');
+ok(!core.includes('convertTitle') && !core.includes('targetOrTitle'), 'v1.9.260 无 title→黑气泡自动转换');
 
 // ---- 设置页/弹窗 tip 同规格 ----
 ok(/\.xam-tip \{[^}]*background: rgba\(15, 20, 25, \.92\)/.test(tipCss), 'tip.css 黑底');
@@ -90,7 +63,7 @@ ok(!tipJs.includes('xam-tip-hd') && !tipJs.includes("t('说明')"), 'tip.js 不�
 ok(/\.xam-tip-bd \{[^}]*padding: 6px 10px/.test(tipCss), 'tip 内边距 6px 10px');
 
 // ---- 工作台窄提示深色同黑 ----
-ok(wbCss.includes('.xwb-tip-layer.narrow{min-width:0;max-width:min(280px'), '工作台窄提示规格（图二来源）');
+ok(!wbCss.includes('.xwb-tip-layer.narrow'), 'v1.9.260 窄 icon 气泡已改原生 title，无 narrow 档');
 ok(wbCss.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)') && !wbCss.includes('.xwb-tip-layer.narrow{color:#e7e9ea'), '工作台窄提示深色整层反白(U22)');
 
 console.log('\n黑气泡 tooltip：' + pass + ' 通过 / ' + fail + ' 失败');

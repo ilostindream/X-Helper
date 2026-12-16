@@ -23,7 +23,7 @@ ok(css.includes('.xwb-expo-grid span{') && css.includes('display:flex;align-item
   '本期曝光 span flex 规则在场');
 // 所有悬浮源标记都带 hidden（与守卫双保险）
 const srcTags = js.match(/class="xwb-tip-src"[^>]*/g) || [];
-ok(srcTags.length >= 10, '悬浮源标记数量正常: ' + srcTags.length);
+ok(srcTags.length >= 7, '悬浮源标记数量正常: ' + srcTags.length);
 ok(js.includes('class="xwb-tip-src" hidden'), 'tipSrc 助手带 hidden');
 ok(srcTags.every((s) => s.includes('hidden')), '每个悬浮源都带 hidden');
 // 浮层读取路径不受影响：仍从 :scope > .xwb-tip-src 取 innerHTML

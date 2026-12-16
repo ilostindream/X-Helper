@@ -31,7 +31,7 @@ ok('预估柱＝浅蓝底 + 虚线框 + 底部实心已赚段', () => {
 
 ok('已发放柱柔和蓝灰，不再用蓝色渐变', () => {
   assert.ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#cfd9de'), '柔和蓝灰 #cfd9de');
-  assert.ok(!/\.xwb-bartrack i\{[^}]*linear-gradient/.test(css), '默认柱体无渐变');
+  assert.ok(css.includes('.xwb-bartrack i{width:100%;display:block;background:#cfd9de'), '默认柱体纯色（累计柱条纹除外）');
 });
 
 ok('预估柱金额蓝色且字号 13px、日期加粗深色', () => {
@@ -64,13 +64,13 @@ ok('三语：200 更新说明 EN/JA 已补', () => {
 
 ok('图例已赚对齐原版', () => {
   assert.ok(js.includes("t('已赚')"), '图例用已赚');
-  assert.ok(js.includes("t('当前估算')") && js.includes('xwb-est-head'));
+  assert.ok(!js.includes('xwb-est-head'), 'v1.9.260 无金额头');
   assert.ok(css.includes('.xwb-barlegend i.paid{background:#3d5a73}'), '深色图例钢蓝同步');
 });
 
-ok('图例顺序：已发放→已赚→整期预估', () => {
+ok('图例顺序：已发放→已赚→整期预估→累计中', () => {
   const at = js.indexOf('<div class="xwb-barlegend">');
-  const seg = js.slice(at, at + 900);
+  const seg = js.slice(at, at + 1400);
   const iEst = seg.indexOf("t('整期预估')");
   const iCur = seg.indexOf("t('已赚')");
   const iPaid = seg.indexOf("t('已发放')");

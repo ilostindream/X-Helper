@@ -15,7 +15,7 @@ const i18n = read('src/i18n-core.js');
 ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble is-on'), 'single sprite bubble top-right');
 ok(css.includes('.xwb-scribe-bubble{position:absolute;right:calc(100% + 4px)'), 'bubble left of sprite');
 ok(wb.includes('const pct = amt / max * 100;'), 'bar height exact proportion, no min-height distortion');
-ok(css.includes('transform:rotate(15deg) skewX(-2deg)') && css.includes('height:42px'), 'paycal tilted blue border');
+ok(css.includes('transform:rotate(12deg)') && css.includes('height:48px'), 'paycal tilted blue border');
 ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:linear-gradient(165deg,#26b0ff'), 'paycal blue bind strip');
 // 曲线图例只剩三项，无均值线/待更新图例，均值线不再绘制
 ok(!wb.includes("lg-avg") && !wb.includes("lg-pending"), 'legend has no mean/pending entries');

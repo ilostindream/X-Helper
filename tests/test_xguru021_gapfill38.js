@@ -55,7 +55,7 @@ if (B && B.parseXCount) {
 }
 console.log('gapfill38 audit ok');
 const wbSrc = fs.readFileSync(path.join(__dirname, '../src/workbench.js'), 'utf8');
-assert.ok(wbSrc.includes("t('认证账号')") && wbSrc.includes('xwb-scribe-bubble'), '头部徽章+精灵气泡');
+assert.ok(wbSrc.includes("t('蓝V大神')") && wbSrc.includes('xwb-scribe-bubble'), '头部徽章+精灵气泡');
 assert.ok(wbSrc.includes("t('已赚')") && wbSrc.includes('C.money(amt, 0)'), '图例已赚+金额取整');
 const setSrc = fs.readFileSync(path.join(__dirname, '../src/settings.js'), 'utf8');
 assert.ok(setSrc.includes('读失败禁止整包写回') && setSrc.includes('写失败不做对账重试'), 'settings 错误处理');

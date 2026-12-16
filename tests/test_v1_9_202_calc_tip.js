@@ -16,50 +16,26 @@ const wb = read('src/workbench.js');
 const css = read('src/workbench.css');
 const core = read('src/i18n-core.js');
 
-ok('结构：金额头 + 区间 + 公式 + 两步 + 来源', () => {
+ok('结构：原版 renderCalc 标题 + 公式 + 三步 + 注脚（v1.9.260）', () => {
   const at = wb.indexOf('function renderEstInfo');
-  const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('xwb-est-head') && seg.includes('xwb-est-coin'), '金额头+金币图标');
-  assert.ok(seg.includes('MASCOT_MINI_SVG'), '精灵图标');
-  assert.ok(seg.includes("t('整期预估')") && seg.includes("t('预估区间')"), '标题与区间');
-  assert.ok(seg.includes('本期蓝V曝光 × 每千次单价 ÷ 1000'), '公式行');
-  assert.ok(seg.includes('预计整期蓝V曝光'), '第 1 步');
-  assert.ok(seg.includes('近 N 期参考单价'), '第 2 步');
-  assert.ok(seg.includes('以 X 实际发放为准'), '来源说明');
+  const seg = wb.slice(at, at + 6000);
+  assert.ok(!seg.includes('xwb-est-head') && seg.includes('下次收益是怎么估出来的'), '标题行无大数字头');
+  assert.ok(seg.includes('预估收益 = 本期蓝V曝光 × 每千次单价 ÷ 1000'), '公式行');
+  assert.ok(seg.includes('算单价：最近 ') && seg.includes('相乘得出预估'), '三步');
+  assert.ok(seg.includes('以 X 实际发放为准'), '注脚');
 });
 
 ok('历史粗估降级分支（method=history / 无单价）', () => {
   const at = wb.indexOf('function renderEstInfo');
-  const seg = wb.slice(at, at + 5200);
+  const seg = wb.slice(at, at + 6000);
   assert.ok(seg.includes("cyc.method === 'history'"), '识别历史粗估');
   assert.ok(seg.includes('预估 ≈ 最近几次发放金额的中间值'), '粗估文案');
   assert.ok(seg.includes('还缺少数据，暂时估不出来'), '缺数据空态');
 });
 
-ok('Step1 预计整期曝光：已统计 ÷ 天数 × 整期天数，精确计数', () => {
-  const at = wb.indexOf('function renderEstInfo');
-  const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('exact(cyc.impV)') && seg.includes('covered') && seg.includes('days'), '外推算式');
-  assert.ok(seg.includes('exact(projectedImpV)'), '预计整期精确值');
-});
-
-ok('Step2 参考单价：合计金额 ÷ 合计曝光 × 1000，四位小数', () => {
-  const at = wb.indexOf('function renderEstInfo');
-  const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.includes('tipMoney(cyc.totalAmount, 2)') && seg.includes('exact(cyc.totalImpV)'), '合计换算');
-  assert.ok(seg.includes('toFixed(4)'), '单价四位小数');
-  assert.ok(seg.includes("t('每千次')"), '每千次标签');
-});
-
-ok('区间行在公式上方', () => {
-  const at = wb.indexOf('function renderEstInfo');
-  const seg = wb.slice(at, at + 5200);
-  assert.ok(seg.indexOf('xwb-est-range') < seg.indexOf('xwb-calc-f'), '区间先于公式');
-});
-
-ok('ⓘ 两处入口都接新提示，且浮层用 wide 宽度', () => {
+ok('? 号恒渲染且 wide 只留 est（v1.9.260）', () => {
   assert.ok(wb.includes('renderEstInfo()'), '有调用');
-  assert.ok(wb.includes("['est', 'est-full'"), 'wide 判断含 est');
+  assert.ok(wb.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est')"), 'wide 只留 est');
 });
 
 ok('移植参考 calc-* 样式（含蓝色圆序号、虚线分隔、深色模式）', () => {

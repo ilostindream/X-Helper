@@ -75,15 +75,13 @@ t('今日活跃面板同样换暖沙底，且暗色分支已移除', () => {
 /* ---------------- 2. 徽章阈值与样式 ---------------- */
 console.log('\n[2] 流速勋章阈值 / 徽章样式');
 
-t('heatTier 读设置、三档图标（v1.9.28 对调）', () => {
-  assert.ok(src.includes('const rise = (typeof S.heatRise === \'number\''), '未读 heatRise');
-  assert.ok(src.includes('let hot = (typeof S.heatHot === \'number\''), '未读 heatHot');
-  assert.ok(src.includes("if (v >= hot) return { icon: '🔥'"), '核爆级档不是 🔥');
-  assert.ok(src.includes("if (v >= rise) return { icon: '🚀'"), '起量中档不是 🚀');
+t('heatTier 固定阈值 1000/10000 三档（v1.9.260 原版）', () => {
+  assert.ok(!src.includes('S.heatRise'), '不读设置阈值');
+  assert.ok(src.includes("if (v >= 10000) return { key: 'viral'"), '核爆级');
+  assert.ok(src.includes("if (v >= 1000) return { key: 'surging'"), '起量中');
 });
 
-t('爆款阈值必须高于飙升阈值（运行期兜底）', () => {
-  assert.ok(src.includes('if (hot <= rise) hot = rise * 10;'), '缺少运行期兜底');
+t('设置阈值归一化兜底保留（徽章不再读）', () => {
   assert.strictEqual(normSettings({ heatRise: 500, heatHot: 100 }).heatHot, 5000);
   assert.strictEqual(normSettings({ heatRise: 500, heatHot: 100 }).heatRise, 500);
 });
@@ -101,13 +99,11 @@ t('徽章样式只有 pill / classic，默认 pill', () => {
   assert.strictEqual(normSettings({}).badgeStyle, 'pill');
   assert.strictEqual(normSettings({ badgeStyle: 'classic' }).badgeStyle, 'classic');
   assert.strictEqual(normSettings({ badgeStyle: 'whatever' }).badgeStyle, 'pill');
-  assert.ok(src.includes("if (S.badgeStyle === 'classic')"), 'heatMarker 未分支 classic');
-  assert.ok(src.includes('background:transparent;border-radius:0;'), 'classic 未去底色');
+  assert.ok(!src.includes("S.badgeStyle === 'classic'"), 'v1.9.260 徽章统一原版 pill');
 });
 
 t('徽章 key 含档位与样式，设置改动会刷新已渲染徽章', () => {
-  assert.ok(src.includes("+ '|' + (S.badgeStyle || 'pill')"), 'key 未含样式');
-  assert.ok(src.includes("id + '|' + tier.icon + '|' + txt"), 'key 未含档位');
+  assert.ok(src.includes("id + '|' + tier.key + '|' + txt"), 'key 含档位');
 });
 
 /* ---------------- 3. 列的显示与排序 ---------------- */

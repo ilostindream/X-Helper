@@ -32,9 +32,9 @@ has('background净化', src('background.js'), 'XAM.Text.cleanAiText(result.text)
 has('巡检委托', src('reply-review-core.js'), 'maxLen: 500');
 has('精灵拆分净化', src('ai-sprite-core.js'), 'parseCopilotDrafts(raw, count).drafts.map(_clean)');
 has('content填入净化', src('content.js'), 'const text = cleanDraft(text0)');
-has('流速公式', src('content.js'), "t('次曝光') + ' ÷ '");
+has('流速卡无公式蓝框', src('content.js'), 'pillTone: tier.key');
 has('流速分档', src('content.js'), '刚发芽');
-has('拆解按钮', src('content.js'), "label: t('拆解这条')");
+has('拆解按钮', src('content.js'), "'✦ ' + t('拆解这条')");
 has('tooltip action', src('tooltip-core.js'), 'xam-tt-action');
 has('资料库草稿净化', src('workbench-core.js'), 'cleanLibText');
 console.log(`gapfill21: ${pass} pass, ${fail} fail`);

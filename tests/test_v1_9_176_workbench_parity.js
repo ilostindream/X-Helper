@@ -44,7 +44,7 @@ ok('账号：@ 前缀与大小写归一化，缺字段不编造', () => {
   const a = C.buildAccount({ self: '@LostDream', authors: { ilostindream: { fc: 500 } } }, 0);
   assert.strictEqual(a.handle, 'LostDream');
   assert.strictEqual(a.name, 'LostDream');
-  assert.strictEqual(a.followers, 0);
+  assert.strictEqual(a.followers, null);
   assert.strictEqual(a.verified, false);
 });
 
@@ -76,7 +76,7 @@ const css = read('src/workbench.css');
 const i18n = read('src/i18n-core.js');
 
 ok('账号区：认证勾 + Pro 徽章 + 设置入口', () => {
-  ['id="xwbVbadge"', 'xwb-probadge', 'id="xwbScribe"', 'id="xwbCollapse"', 'computeCycle'].forEach((k) => assert.ok(js.includes(k), k));
+  ['id="xwbVbadge"', 'xwb-probadge', 'id="xwbCollapse"', 'computeCycle'].forEach((k) => assert.ok(js.includes(k), k));
 });
 
 ok('Tab 数字角标', () => {
@@ -121,7 +121,7 @@ ok('爆款分析：本人高浏览帖本地统计，不接 AI', () => {
 ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且不编单价', () => {
   // v1.9.202：renderEstInfo 已移植参考版三步算式，字段从 rateSamples 改为 samples/分步，
   // 但仍全部来自真实数据、不编单价。
-  ['renderEstInfo', 'rateMid', 'cyc.samples', 'est.mid', 'est.lo', 'est.hi', '预计整期蓝V曝光', '近 N 期参考单价'].forEach((k) => assert.ok(js.includes(k), k));
+  ['renderEstInfo', 'rateMid', 'cyc.samples', 'est.mid', 'est.lo', 'est.hi', '下次收益是怎么估出来的', '算单价：最近 '].forEach((k) => assert.ok(js.includes(k), k));
   // 触发方式：悬浮而非点击；fixed portal 避免被卡片裁剪
   assert.ok(js.includes('data-xwb-tip'), '需有悬浮触发标记');
   assert.ok(js.includes("addEventListener('mouseover', onTipOver)"), '需绑定 mouseover 悬浮');
@@ -132,7 +132,7 @@ ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且�
   assert.ok(css.includes('.xwb-tip-layer') && css.includes('backdrop-filter'), '浮层需毛玻璃');
   assert.ok(css.includes('.xwb-tip-tr') && css.includes('::after'), '浮层需行布局+小箭头');
   // v1.9.202：旧键值列表文案已换成参考版三步算式的文案
-  ['当前估算', '每千次', '预计整期蓝V曝光', '预估区间', '近 N 期参考单价'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
+  ['已赚', '整期预估', '下次预估', '累计中'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
 });
 
 ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () => {

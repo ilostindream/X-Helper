@@ -24,7 +24,7 @@ ok('版本 1.9.196 + 固定 key 保留', () => {
 });
 
 ok('巡检按钮带蓝点节点', () => {
-  assert.ok(js.includes('class="xwb-ico xwb-reply-btn" id="xwbReply"'));
+  assert.ok(js.includes('id="xwbReply"'));
   assert.ok(js.includes('<i class="xwb-reply-dot" hidden aria-hidden="true">'));
 });
 

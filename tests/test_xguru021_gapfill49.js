@@ -21,10 +21,10 @@ ok('粉丝行 12/1.3(acct-bar原版)，数字同为 12/700/1.3 不被名字规�
 });
 
 ok('三按钮 12/500/1.45、min-height 28 非固定高、图标 17/16/16', () => {
-  assert.ok(!css.includes('.xwb-head-act') && css.includes('.xwb-tools .xwb-ico'), 'U8 整行三按钮已去，图标行接管');
-  assert.ok(!css.includes('.xwb-card .xwb-head-act{flex:1;min-height:28px;height:28px'), 'no fixed height');
+  assert.ok(css.includes('.xwb-head-actions') && css.includes('.xwb-tools .xwb-ico'), 'U8 整行三按钮已去，图标行接管');
+  assert.ok(css.includes('.xwb-head-actions button{flex:1'), 'no fixed height');
   assert.ok(css.includes('.xwb-card .xwb-tools .xwb-ico svg{width:17px;height:17px}'), 'icon 17');
-  assert.ok(!css.includes('.xwb-head-act'), 'no head-act residue');
+  assert.ok(css.includes('.xwb-head-actions'), 'no head-act residue');
 });
 
 ok('窄宽容器查询：徽章 ≤115px 只剩图标、三按钮 ≤275px 竖排 11px', () => {

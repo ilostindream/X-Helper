@@ -341,10 +341,29 @@ html[data-xam-theme="dark"]{
 @media (prefers-reduced-motion:reduce){.xf-bench-ref.spinning{animation:none}}
 
 /* xam-reduced-global */
-@media (prefers-reduced-motion:reduce){.xf-root *,.xf-root{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}}
+@media (prefers-reduced-motion:reduce){.xf-root *,.xf-root{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .xf-root :focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
 .xf-task-ic svg{width:14px;height:14px;display:block}
 .xf-bell-ic{display:inline-flex;vertical-align:-2.5px}
 .xf-bell-ic svg{width:14px;height:14px;display:block}
 .xf-bench-ref svg{width:12px;height:12px;display:block;margin:auto}
+
+.xf-fly{position:fixed;z-index:2147483001;width:56px;height:52px;pointer-events:none;filter:drop-shadow(0 10px 16px rgba(29,155,240,.4))}
+.xf-fly .xh-mascot-svg{width:56px;height:52px}
+.xf-fly .xh-broom,.xf-cast-fly .xh-broom{position:absolute;left:-14px;top:-16px;width:84px;height:63px;pointer-events:none;animation:xh-broom-bob .5s ease-in-out infinite alternate}
+.xf-cast-fly .xh-broom{left:-18px;top:-20px;width:104px;height:78px}
+@keyframes xh-broom-bob{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(3deg) translateY(-4px)}}
+/* idle/casting 加固：!important 防页面全局规则压掉动画 */
+.xf-root .cp-m-body,.xwb-root .cp-m-body{animation:cp-m-float 3.4s ease-in-out infinite!important}
+.xf-root .cp-m-eyes,.xwb-root .cp-m-eyes{animation:cp-m-blink 4.4s ease-in-out infinite!important}
+.xf-root .cp-m-arm-l,.xwb-root .cp-m-arm-l{animation:cp-m-wave-l 3.4s ease-in-out infinite!important}
+.xf-root .cp-m-arm-r,.xwb-root .cp-m-arm-r{animation:cp-m-wave-r 3.4s ease-in-out infinite!important}
+.xf-root .cp-m-star,.xwb-root .cp-m-star{animation:cp-m-sparkle 2.6s ease-in-out infinite!important}
+.is-casting .cp-m-body{animation:cp-cast-body 1.4s ease-in-out infinite!important}
+.is-casting .cp-m-arm-l{animation:cp-cast-arm-l .78s ease-in-out infinite!important}
+.is-casting .cp-m-arm-r{animation:cp-cast-arm-r .78s ease-in-out infinite!important}
+.is-casting .cp-m-wand{opacity:1!important;animation:cp-cast-wand .78s ease-in-out infinite!important}
+.is-casting .cp-m-aura{opacity:.48!important;animation:cp-cast-aura 1.4s ease-in-out infinite!important}
+.is-casting .cp-m-sparks{opacity:1!important}
+@media (prefers-reduced-motion:reduce){.xh-broom{animation:none}}

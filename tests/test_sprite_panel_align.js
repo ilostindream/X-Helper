@@ -28,7 +28,7 @@ t('静默四层动画+悬停探头+点击回弹+施法',()=>{
   assert(css.includes('.xf-mascot:hover'));assert(css.includes('cp-peek'));assert(css.includes('.xf-mascot:active'));
   assert(css.includes('.is-casting .cp-m-sparks'));assert(front.includes('castFlyTo'));});
 t('流速徽章悬停放大+工作台施法态+变装悬停',()=>{
-  assert(wbcss.includes('.xwb-velocity:hover svg'));assert(wb.includes('wbAiBusy'));
+  assert(!wbcss.includes('.xwb-velocity:hover svg'));assert(wb.includes('wbAiBusy'));
   assert(wb.includes('aiCast'));assert(wbcss.includes('.xwb-scholar:hover'));assert(wbcss.includes('.xwb-sprite-inline:active'));});
 t('三语新词条',()=>{['小精灵就位！用「','风格卡已启用','干货清单'].forEach(k=>assert(i18n.split(k).length>=3,k));});
 console.log('sprite panel align:',n,'pass');

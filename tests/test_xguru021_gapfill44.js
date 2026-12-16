@@ -23,7 +23,7 @@ ok(wb.includes('chart: null,'), 'today published no chart');
 ok(wb.includes('(d.chart ? \'<div class="xexp-sec-h">'), 'chart conditional');
 // 弹窗内不再有发帖文案模板条/预览（原版只有分享图片按钮）
 ok(!wb.includes('xexp-sharebar') && !wb.includes('xexp-shareprev'), 'no share template bar in modal');
-ok(wb.includes("tipAttr(t('分享曝光卡片'))"), 'share button black bubble');
+ok(wb.includes('title="\' + esc(t(\'分享曝光卡片\'))'), 'share button native title');
 ok(wb.includes('IC.share'), 'share button icon');
 // 排行行：收藏、老帖标记、今日发布时间、空文案按类型
 ok(wb.includes("t('藏 ') + C.count(p.bookmarks"), 'row bookmarks');

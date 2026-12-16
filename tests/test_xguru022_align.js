@@ -51,10 +51,10 @@ const rr = read('src/reply-review.js');
 ok(rr.includes('R.allAiCandidates(items)'), '探头全 AI 不触发接线');
 ok(rr.includes('if (!draftable.length)'), '全 AI 不调 AI 起草');
 ok(rr.includes("risk: 'ai', riskNote: '', decision: 'skip'"), '全 AI 默认跳过落账');
-ok(rr.includes("t('🤖 AI 账号 · 默认跳过')"), '审查 chip 文案');
+ok(rr.includes('疑似机器人'), '审查 chip 原版文案');
 const css = read('src/reply-review.css');
-ok(css.includes('.rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .13); color: #0369a1; }'), 'chip 浅色天蓝');
-ok(css.includes('.rg-risk-chip.is-ai{color:#7dd3fc}'), 'chip 深色天蓝');
+ok(!css.includes('.rg-risk-chip.is-ai'), 'ai 档样式已去');
+ok(css.includes('.rg-risk-chip.is-bot'), 'bot 档样式');
 const i18n = read('src/i18n-core.js');
 ['"🤖 AI 账号 · 默认跳过": "🤖 AI account', '"🤖 AI 账号 · 默认跳过": "🤖 AIアカウント'].forEach((s) =>
   ok(i18n.includes(s), 'chip 三语 ' + s.slice(0, 24)));
@@ -118,6 +118,6 @@ ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
 /* ---- 不做项未引入 ---- */
 const manifest = read('manifest.json');
 ok(!manifest.includes('nativeMessaging'), '不做 nativeMessaging');
-eq(JSON.parse(manifest).version, '1.9.258', '定版升版');
+eq(JSON.parse(manifest).version, '1.9.260', '定版升版');
 
 console.log('xguru022 align ok · ' + pass + ' passed, 0 failed');

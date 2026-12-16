@@ -46,13 +46,13 @@ ok(/\.xwb-patrol-modal footer\{[^}]*padding:14px 24px 18px/.test(css) && /\.xwb-
 ok(css.includes('html[data-xam-theme="dark"]{.xwb-patrol-modal{--bg:#16181c') && css.includes('--soft:#202327'), '深色适配变量');
 ok(css.includes('.xwb-patrol-modal button:focus-visible'), '键盘焦点可见');
 const toolsRow = wb.slice(wb.indexOf('xwb-head"'), wb.indexOf('xwb-tabs'));
-ok(!toolsRow.includes(' title='), '顶部同排图标无原生title白底提示');
+ok(toolsRow.includes(' title='), 'v1.9.260 顶部图标原生 title（原版）');
 // 头部移植后：分享/巡检/同步是图标+文字行（无需 tooltip），其余图标钮保留黑底 tooltip
-for (const id of ['xwbPro','xwbSetup','xwbScribe','xwbCollapse'])
-  ok(new RegExp('id="' + id + '" data-xwb-tip="icon"').test(toolsRow), '顶部图标黑底自定义tooltip ' + id);
+for (const id of ['xwbPro','xwbSetup','xwbCollapse'])
+  ok(new RegExp('id="' + id + '"[^>]* title="').test(toolsRow), '顶部图标原生 title ' + id);
 for (const id of ['xwbShare','xwbReply','xwbRefresh'])
   ok(toolsRow.includes('id="' + id + '"') && toolsRow.includes('xwb-ico'), '头部图标行动作 ' + id);
-ok((toolsRow.match(/xwb-tip-src/g) || []).length >= 4 && css.includes('.xwb-tip-layer.narrow'), '顶部图标tooltip文案源与窄版黑底样式');
+ok(!css.includes('.xwb-tip-layer.narrow'), 'v1.9.260 无窄版黑底样式');
 // 三语
 for (const s of ['评论区巡检设置', '低打扰（每日最多 1 批）', '免回复黑名单', '立即巡检']) {
   ok(i18n.split('"' + s + '"').length >= 3, '三语词条 ' + s);

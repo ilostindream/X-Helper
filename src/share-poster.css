@@ -20,3 +20,14 @@
 .xsp-btn:disabled{opacity:.5;cursor:default}
 .xsp-note{font-size:12px;color:#536471;margin-top:10px;line-height:1.5}
 @media (prefers-color-scheme:dark){.xsp-modal{background:#16181c;color:#e7e9ea}.xsp-tpl,.xsp-btn{background:#202327;color:#e7e9ea;border-color:#2f3336}.xsp-text{background:#202327;color:#e7e9ea;border-color:#2f3336}.xsp-x{background:#202327;color:#e7e9ea}.xsp-note{color:#8b98a5}}
+/* v1.9.260 hover/active 照原版 share.js:2442-2556 数值 */
+.xsp-x:hover{background:rgba(15,20,25,.08)}
+.xsp-tpl:hover{background:#f7f9f9}
+.xsp-tpl:active{transform:scale(.97)}
+.xsp-tpl.on{background:rgba(29,155,240,.08);color:#1d9bf0}
+.xsp-tpl:hover img{transform:translateY(-1px) scale(1.06)}
+.xsp-tpl img{transition:transform .15s ease}
+.xsp-btn:hover{background:#f2f4f5}
+.xsp-btn:active{transform:scale(.97)}
+.xsp-btn.pri:hover{background:#1a8cd8}
+@media (prefers-color-scheme:dark){.xsp-x:hover{background:rgba(255,255,255,.1)}.xsp-tpl:hover{background:#1c1f23}.xsp-btn:hover{background:rgba(255,255,255,.08)}.xsp-btn.pri:hover{background:#1a8cd8}}

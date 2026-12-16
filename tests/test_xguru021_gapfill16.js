@@ -44,7 +44,7 @@ ok(C.swapPick(items, {}, {}, ['a', 'b', 'c']) === null, '全跳过无候选');
 // UI 接线
 const wb = read('src/workbench.js');
 ok(wb.includes('peekReasonHtml') && wb.includes('peekCapsuleHtml') && wb.includes('C.swapPick'), '探头理由/胶囊/换一条接线');
-ok(wb.includes('todayPubTipHtml') && wb.includes('todayPublished'), '黑卡今日发布接线');
+ok(!wb.includes('todayPubTipHtml') && wb.includes('renderLiveTip'), 'v1.9.260 今日 tip 无 Top5（原版字段）');
 ok(wb.includes("todayMode: 'published'"), '点击默认今日发布');
 ok(wb.includes('xam_earnings_content_v1'), '内容页同步数据接入');
 ok(read('src/earnings-sync-core.js').includes("kind: isReply ? 'reply' : isArticle ? 'article' : 'post'"), '内容页文章分类');

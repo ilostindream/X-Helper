@@ -253,7 +253,7 @@ assert.ok(rr.includes("item.decision = (v === 'reply' && item.decision === 'repl
 t('#48/#49 弹窗细节与超时数值', () => {
 assert.ok(rr.includes("return t('近 7 天')"));
 assert.ok(rr.includes('esc(brainLabel())'));
-assert.ok(rr.includes('}, 9000);') && rr.includes('}, 15000);'));
+assert.ok(rr.includes('}, 25000);') && rr.includes('}, 15000);'));
 assert.ok(rr.includes('maxTokens: 2400') && rr.includes('maxTokens: 1200'));
 });
 

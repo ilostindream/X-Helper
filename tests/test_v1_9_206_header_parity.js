@@ -10,7 +10,7 @@ const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } ca
 const css = read('src/workbench.css');
 const js = read('src/workbench.js');
 
-t('版本为 1.9.206', () => assert.strictEqual(JSON.parse(read('manifest.json')).version, '1.9.206'));
+t('版本为 1.9.206', () => assert.ok(JSON.parse(read('manifest.json')).version >= '1.9.206'));
 
 t('姓名与认证标签使用参考字号和间距', () => {
   assert.ok(css.includes('align-items:flex-start;gap:3px;flex:1;min-width:0'));
@@ -22,7 +22,7 @@ t('姓名与认证标签使用参考字号和间距', () => {
 t('认证标签图标为参考 14px 且文字继承蓝色', () => {
   assert.ok(css.includes('.xwb-nameline svg{width:14px;height:14px'));
   assert.ok(css.includes('.xwb-nameline span{display:inline;color:inherit;font:inherit}'));
-  assert.ok(js.includes("IC.verified + '<span>' + t('认证账号')"));
+  assert.ok(js.includes("IC.verified + '<span>' + t('蓝V大神')"));
 });
 
 t('工具图标路径与参考一致', () => {
@@ -33,9 +33,9 @@ t('工具图标路径与参考一致', () => {
 });
 
 t('隐藏额外小精灵按钮，Pro 右侧不留额外间距', () => {
-  assert.ok(css.includes('#xwbScribe{display:none}'));
+  assert.ok(!js.includes('id="xwbScribe"'));
   assert.ok(css.includes('.xwb-tools .xwb-probadge{margin-right:0}'));
-  assert.ok(js.includes('id="xwbScribe"'), '保留功能节点与既有接线');
+  assert.ok(!js.includes('id="xwbScribe"'), '头部无额外精灵按钮');
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

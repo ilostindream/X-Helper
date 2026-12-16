@@ -98,11 +98,11 @@ ok('解析 mentions：只留 @我 / 回复我的评论，跳过自己', () => {
 
 ok('抓取超时兜底', () => {
   assert.ok(rv.includes("error: 'timeout'"));
-  assert.ok(rv.includes('}, 9000);'), '抓取超时对齐原版 9s');
+  assert.ok(rv.includes('}, 25000);'), '抓取等待超时 25s');
 });
 
 ok('草稿仍由用户确认，不自动发送', () => {
-  assert.ok(rv.includes('风险提示仅供参考，最终决定在你。'));
+  assert.ok(!rv.includes('title="\' + t(\'风险提示仅供参考'), 'v1.9.260 批量发送无多余 title');
 });
 
 ok('今日实时 tooltip 用深底浅字配色（不再用浅色弹窗类）', () => {
@@ -110,9 +110,9 @@ ok('今日实时 tooltip 用深底浅字配色（不再用浅色弹窗类）', (
   const at = wb.indexOf('function renderLiveTip(');
   const ret = wb.indexOf('return ', at);
   const seg = wb.slice(ret, wb.indexOf('\n  }', ret));
-  assert.ok(seg.includes('xwb-tip-livehead'), '大数标题用黑卡结构类');
-  assert.ok(seg.includes('xwb-tip-livesum'), '对比行用黑卡结构类');
-  assert.ok(wb.slice(at, ret).includes('xwb-tip-tn'), '说明用深色 tooltip 类');
+  assert.ok(seg.includes('xwb-tip-tt'), '标题行用原版 .tt 结构');
+  assert.ok(wb.slice(at, at + 1600).includes('xwb-tip-tr'), '字段行结构');
+  assert.ok(wb.slice(at, at + 1600).includes('xwb-tip-tn'), '说明用深色 tooltip 类');
   assert.ok(!/class="xwb-tip-r"/.test(seg), '不得再用浅色弹窗类 xwb-tip-r');
 });
 

@@ -159,6 +159,7 @@
       totalViews,
       verified90,
       verifiedFollowers: vf,
+      followers: num(meta.followers != null ? meta.followers : data.followers),
       verifiedRatio,
       daysToNext,
       nextPayoutDate: nextDate,
@@ -380,7 +381,7 @@
       handle,
       name: clean(me.name) || handle,
       avatar: clean(me.avatar),
-      followers: fc >= 0 ? fc : null,
+      followers: fc > 0 ? fc : null,
       verifiedFollowers: num(verifiedFollowers),
       verified: num(verifiedFollowers) > 0
     };
@@ -407,8 +408,11 @@
         soFarRatio: soFar != null && mid > 0 ? Math.min(1, Math.max(0, soFar / mid)) : 0
       });
     }
+    // 累计中柱（原版 view.js:776/806-810）：下次预估之后、已发放之前
+    const accMid = estimate && estimate.accrual && Number.isFinite(Number(estimate.accrual.mid)) ? num(estimate.accrual.mid) : 0;
+    if (accMid > 0) bars.push({ date: estimate.accrual.date || '', amount: accMid, kind: 'accrual' });
     // 已发放：从近到远向右排，给预估柱留位置
-    rows.slice(0, mid > 0 ? n - 1 : n).forEach((p) => bars.push(p));
+    rows.slice(0, Math.max(0, n - bars.length)).forEach((p) => bars.push(p));
     return bars; // 最新（预估）在最左，不再 reverse
   }
 
@@ -861,15 +865,23 @@
   /** 本期 vs 上一等长周期涨跌：series=[{key,views,verified}]，窗口 [from,to] 含端点。
    * 上一周期须有等量天数且合计>0 才给百分比，缺天不编造。 */
   function periodDelta(series, from, to) {
+    // 按日期窗口对齐（原版 sumRange 口径）：本期 [from,to] 与紧邻的上一等长
+    // 日期窗口对比，缺失日按 0 计、不按「有数据的行数」回溯——否则窗口起点
+    // 缺一天数据就会把对比期整体错位、把上上期的爆款日算进来。
     const all = (Array.isArray(series) ? series : []).filter((r) => r && r.key)
       .slice().sort((a, b) => String(a.key).localeCompare(String(b.key)));
+    const dayMs = 86400000;
+    const len = Math.round((Date.parse(to) - Date.parse(from)) / dayMs) + 1;
+    if (!Number.isFinite(len) || len < 1) return null;
+    const prevTo = new Date(Date.parse(from) - dayMs).toISOString().slice(0, 10);
+    const prevFrom = new Date(Date.parse(from) - len * dayMs).toISOString().slice(0, 10);
     const cur = all.filter((r) => r.key >= from && r.key <= to);
     if (!cur.length) return null;
-    const prev = all.filter((r) => r.key < from).slice(-cur.length);
-    if (prev.length < cur.length) return null;
+    const prev = all.filter((r) => r.key >= prevFrom && r.key <= prevTo);
+    if (prev.length < Math.ceil(len / 2)) return null;
     const sum = (rows, f) => rows.reduce((a, r) => a + num(r[f]), 0);
     const pct = (c, p) => p > 0 ? (c - p) / p : null;
-    return { days: cur.length,
+    return { days: len,
       totalPct: pct(sum(cur, 'views'), sum(prev, 'views')),
       verifiedPct: pct(sum(cur, 'verified'), sum(prev, 'verified')) };
   }

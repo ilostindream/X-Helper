@@ -5,9 +5,9 @@ const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 // 贴纸本体不变：64×44、倾斜、overflow:hidden 收住翻角
-ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px'), '贴纸压角');
-ok(css.includes('width:max-content;height:42px') && css.includes('overflow:hidden'), '贴纸尺寸与裁剪');
-ok(css.includes('transform:rotate(15deg) skewX(-2deg)'), '贴纸倾斜');
+ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px'), '贴纸压角');
+ok(css.includes('width:66px;height:48px') && css.includes('overflow:hidden'), '贴纸尺寸与裁剪');
+ok(css.includes('transform:rotate(12deg)'), '贴纸倾斜');
 // 翻角页背：右下 12px 三角、浅蓝渐变（页背受光面），不遮天数
 ok(css.includes('.xwb-paycal::after{content:"";position:absolute;left:0;bottom:0;width:12px;height:6px'), '翻角定位尺寸');
 ok(css.includes('background:linear-gradient(33deg,#afc4e1'), '翻角页背渐变');

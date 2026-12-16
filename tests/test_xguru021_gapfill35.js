@@ -33,46 +33,40 @@ ok('截图数值：互动率不含收藏 0.4%，含收藏会是 0.6%', () => {
   assert.ok(!content.includes('nn(d.rp) + nn(d.bm)'), '旧含收藏口径清零');
 });
 
-ok('卡片渲染：精灵/势头句/公式/来源/类型行/拆解/相对时间', () => {
+ok('卡片渲染：精灵/势头句/势能归因/拆解/相对时间（无公式来源互动拆解）', () => {
   const h = tt.htmlOf({
-    layout: 'card', headline: '2.9k/h', pill: '起量中', mood: '正在起量，势头很猛',
-    markColor: '#f7931a33', markSvg: '<svg class="xam-sprite-ic"></svg>',
-    formula: '9,838 次曝光 ÷ 3.42 小时', source: '来源 X 原始的曝光和互动数据估算',
-    score: { label: '爆款势能', value: '20/100', pct: 20, tone: 'hot', tag: '干货收藏型 · 藏赞比 69%' },
-    eng: { label: '互动率', value: '0.4%', lines: ['互动量 ÷ 曝光量 × 100%', '29 赞 + 1 转发 + 7 回复', '另有 20 次收藏，不计入互动率'] },
-    footLeft: '3 小时前', action: { label: '拆解这条', onClick() {} },
+    layout: 'card', headline: '2.9k/h', pill: '起量中', pillTone: 'surging', mood: '正在起量，势头很猛',
+    markColor: 'rgba(234,88,12,.25)', markSvg: '<svg class="xam-sprite-ic"></svg>',
+    score: { label: '爆款势能', value: '20/100', pct: 20, tone: 'surging', tag: '干货收藏型 · 藏赞比 69%' },
+    rows: [['曝光', '9,838'], ['点赞', '29'], ['转发', '1'], ['回复', '7'], ['收藏', '20'], ['互动率', '0.4%']],
+    footLeft: '3 小时前', footTip: '2026/12/16 10:00:00', action: { label: '✦ 拆解这条', onClick() {} },
   });
-  for (const s of ['xam-sprite-ic', '正在起量，势头很猛', 'xam-tt-formula', '9,838 次曝光 ÷ 3.42 小时',
-    'xam-tt-source', '来源 X 原始的曝光和互动数据估算', 'xam-tt-bar-hot', 'width:20%',
-    'xam-tt-score-tag', '干货收藏型 · 藏赞比 69%', 'xam-tt-eng', '0.4%',
-    '29 赞 + 1 转发 + 7 回复', '另有 20 次收藏，不计入互动率', 'xam-tt-actrow', '3 小时前', '拆解这条']) {
+  for (const s of ['xam-sprite-ic', '正在起量，势头很猛', 't-surging', 'width:20%',
+    '干货收藏型 · 藏赞比 69%', '曝光', '收藏', '0.4%', '3 小时前', '✦ 拆解这条', 'data-tip="2026/12/16 10:00:00"']) {
     assert.ok(h.includes(s), '缺: ' + s);
   }
-  assert.ok(h.indexOf('xam-tt-formula') < h.indexOf('xam-tt-score'), '公式在势能前');
+  assert.ok(!h.includes('xam-tt-formula') && !h.includes('xam-tt-source') && !h.includes('xam-tt-eng'), '原版无公式/来源/拆解');
   assert.ok(h.indexOf('3 小时前') < h.indexOf('拆解这条'), '相对时间在按钮左');
 });
 
 ok('旧卡兼容：无新字段不渲染新块，action 仍全宽', () => {
   const h = tt.htmlOf({ layout: 'card', headline: '@x', rows: [['粉丝', '1']], action: { label: '看', onClick() {} } });
-  assert.ok(!h.includes('xam-tt-formula') && !h.includes('xam-tt-eng') && !h.includes('xam-tt-actrow'));
+  assert.ok(!h.includes('xam-tt-formula') && !h.includes('xam-tt-eng'));
   assert.ok(h.includes('xam-tt-action'));
 });
 
-ok('content 接线：精灵图标/三档势头句/类型判定/相对时间/收藏行条件', () => {
-  assert.ok(content.includes('markSvg: spriteIconSvg(30)'));
+ok('content 接线：mascot/三档势头句/类型判定/相对时间', () => {
+  assert.ok(content.includes('velocitySvg(vph)'));
   for (const s of ['正在起量，势头很猛', '流量起飞！超级大爆款', '刚冒头，还在热身',
-    '来源 X 原始的曝光和互动数据估算', '互动量 ÷ 曝光量 × 100%', '次收藏，不计入互动率',
-    '干货收藏型', '藏赞比', 'heatAgo(d.ts)', "t(' 小时前')"]) {
+    '干货收藏型', '藏赞比', 'heatAgo(d.ts)', "t(' 小时前')",
+    '发布初期 · 观察首波势能', '自然扩散 · 势能平稳']) {
     assert.ok(content.includes(s), '缺: ' + s);
   }
   assert.ok(content.includes('likes >= 5 && bms / likes >= 0.35'), '藏赞阈值对齐原版 0.35');
-  assert.ok(content.includes("typeof d.bm === 'number' && d.bm > 0"), '无收藏不显示另有行');
 });
 
 ok('新文案三语齐全（en+ja 各一份）', () => {
-  for (const k of ['正在起量，势头很猛',
-    '来源 X 原始的曝光和互动数据估算', '互动量 ÷ 曝光量 × 100%', '次收藏，不计入互动率',
-    '回复率', ' 分钟前', ' 小时前', ' 天前']) {
+  for (const k of ['正在起量，势头很猛', '回复率', ' 分钟前', ' 小时前', ' 天前']) {
     const n = (i18n.match(new RegExp('"' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '":', 'g')) || []).length;
     assert.ok(n >= 2, k + ' 只有 ' + n + ' 份');
   }

@@ -37,7 +37,7 @@ ok('10% 白色斜体数值写在蓝色填充内，黑游标落行业均值', () 
   assert.ok(iAt > 0 && valAt > iAt && valAt - iAt < 120, '数值须紧跟填充块');
   assert.ok(css.includes('.xwb-rbar-val{position:absolute;right:6px;top:0;color:#fff'), '白色数值');
   assert.ok(css.includes('.xwb-rbar-val{position:absolute;right:6px;top:0;color:#fff;font-size:10px'), '原版10px数值');
-  assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px solid var(--fg)'));
+  assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:12px;bottom:-2px;width:0;border-left:2px solid var(--fg)'));
 });
 
 ok('图例独立一行在曲线上方，svgShare 不再内置图例文字', () => {
@@ -51,7 +51,7 @@ ok('图例独立一行在曲线上方，svgShare 不再内置图例文字', () =
 
 ok('曲线区域调低：h=46、容器 46px，Y 轴刻度同步到 6/43', () => {
   assert.ok(js.includes('const w = 300, h = 46, pad = 3, axisW = 26'));
-  assert.ok(css.includes('.xwb-chart{position:relative;height:44px'));
+  assert.ok(css.includes('.xwb-chart{position:relative;height:52px'));
   assert.ok(js.includes('<text x="2" y="6">25%</text>') && js.includes('<text x="2" y="43">0%</text>'));
 });
 

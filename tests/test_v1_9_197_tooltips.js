@@ -26,7 +26,7 @@ function loadTips(options) {
   const ctx = { console };
   vm.createContext(ctx);
   const factory = vm.runInContext(
-    '(function(G,C,cycle,t,esc,lang,Sprite,earnHidden,ic,IC){' + snippet +
+    '(function(G,C,cycle,t,esc,lang,Sprite,earnHidden,ic,IC,L3){' + snippet +
     '\nreturn {tipMoney:tipMoney,tipUnitMoney:tipUnitMoney,addDaysStr:addDaysStr,' +
     'renderPayoutTip:renderPayoutTip,renderNextPayoutTip:renderNextPayoutTip,renderExpoTip:renderExpoTip};})',
     ctx,
@@ -42,7 +42,8 @@ function loadTips(options) {
     { MASCOT_MINI_SVG: '<svg></svg>', MASCOT_CLOUD_SVG: '<svg></svg>' },
     () => false,
     () => '<svg class="xwb-ic"></svg>',
-    { verified: '<svg class="xwb-ic-verified"></svg>' }
+    { verified: '<svg class="xwb-ic-verified"></svg>' },
+    (zh) => zh
   );
 }
 
@@ -84,7 +85,7 @@ ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
   const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.34 });
   assert.ok(out.includes('11.18 ～ 11.30'), '对应曝光期按 to 前一天收尾');
   assert.ok(out.includes('$12.34'));
-  assert.ok(out.includes('用实发金额反推曝光单价') && out.includes('每千次蓝V曝光'));
+  assert.ok(!out.includes('用实发金额反推曝光单价') && out.includes('每千次蓝V曝光') && out.includes('蓝V曝光') && out.includes('总曝光'));
   assert.ok(out.includes('$1.23'), '每千次蓝V曝光');
   assert.ok(out.includes('$1,234'), '每百万总曝光');
   assert.ok(out.includes('折合每次蓝V曝光约'), '单次曝光折算说明');
@@ -92,13 +93,14 @@ ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
 
 ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => {
   const tips = loadTips({ cycle: {
-    payDate: '2026-12-22', from: '2026-12-02', toDisplay: '2026-12-15',
+    payDate: '2026-12-22', from: '2026-12-02', to: '2026-12-16', projected: true,
     est: { mid: 100, lo: 80, hi: 130 }, soFar: 40, impV: 123456, projectedImpV: 200000
   } });
   const out = tips.renderNextPayoutTip();
-  assert.ok(out.includes('12.22') && out.includes('整期预估'));
-  assert.ok(out.includes('$100'));
-  assert.ok(out.includes('预估区间') && out.includes('$80') && out.includes('$130'));
+  assert.ok(out.includes('12.22 下次发放 · 预估') && out.includes('整期预估'));
+  assert.ok(out.includes('~$100') && out.includes('目前已赚'));
+  assert.ok(out.includes('区间') && out.includes('$80') && out.includes('$130'));
+  assert.ok(out.includes('对应曝光期') && out.includes('预计整期曝光'));
 });
 
 ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
@@ -114,7 +116,7 @@ ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
   assert.ok(out.includes('11%') && out.includes('1.1×'));
   assert.ok(out.includes('行业均值'));
   // 其中最近未分认证行（总曝光之后、蓝V曝光之前，带日期）
-  assert.ok(out.includes('其中最近未分认证') && out.includes('16000 (12.13)'), '未分认证行');
+  assert.ok(out.includes('其中最近未分认证') && out.includes('16000（12.13）'), '未分认证行');
   assert.ok(out.indexOf('总曝光') < out.indexOf('其中最近未分认证')
     && out.indexOf('其中最近未分认证') < out.indexOf('蓝V曝光'), '未分认证行位置');
   // 日均按已统计 11 天算（35434/11=3221），不是整期 14 天（2531）
@@ -124,14 +126,14 @@ ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
 });
 
 ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
-  assert.ok(js.includes('const tipHtml = p.kind === \'estimate\' ? renderNextPayoutTip() : renderPayoutTip(p);'));
+  assert.ok(js.includes("p.kind === 'accrual' ? renderAccrualTip()"));
   assert.ok(js.includes('data-xwb-tip="payout" tabindex="0" role="button"'));
-  assert.ok(js.includes('data-xwb-tip="expo-total"'));
+  assert.ok(js.includes('data-xwb-tip="expo"') && !js.includes('data-xwb-tip="expo-total"'));
   assert.ok(js.includes('renderExpoTip(totalViews, verifiedViews)'));
 });
 
-ok('wide tooltip 判断包含 payout 与 expo', () => {
-  assert.ok(/'payout', 'expo'/.test(js) && js.includes("indexOf(host.getAttribute('data-xwb-tip')) >= 0"), 'wide 含 payout/expo');
+ok('wide 只留预估?号（v1.9.260 原版仅一处 wide）', () => {
+  assert.ok(js.includes("classList.toggle('wide', host.getAttribute('data-xwb-tip') === 'est')"), 'wide 只留 est');
   assert.ok(css.includes('.xwb-tip-layer.wide'));
 });
 
@@ -150,7 +152,7 @@ ok('三语：新拼接键与 197 更新说明均已翻译', () => {
     assert.ok(JA[k] && JA[k] !== k, 'JA 缺译文: ' + k);
   }
   assert.ok(!js.includes('perDollarInlineZh'), '不能写死中文拼接');
-  assert.ok(js.includes("t('用实发金额反推曝光单价')"));
+  assert.ok(!js.includes("t('用实发金额反推曝光单价')"), 'v1.9.260 已发放 tip 无公式蓝框');
 });
 
 ok('更新说明 CHANGELOG / popup / README / STORE 同步 197', () => {

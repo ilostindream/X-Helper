@@ -8,8 +8,8 @@ const WC = require('../src/workbench-core.js');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
 // 借势写悬浮强制上方显示，不因下方空间更大翻到下方
-ok(wb.includes('data-xwb-tip-side="top"'), 'draft tip side top attr');
-ok(wb.includes("host.getAttribute('data-xwb-tip-side') === 'top' ||"), 'placement respects force top');
+ok(!wb.includes('data-xwb-tip-side'), 'v1.9.260 无强制上方');
+ok(!wb.includes('data-xwb-tip-side'), 'placement 原版公式');
 // MAIN 通道 nonce 首 arm 胜出（巡检/对标/热点），页面脚本不能换 nonce
 for (const v of ['rvNonce', 'bmNonce', 'hotNonce']) {
   ok(inj.includes('if (!' + v + ' && typeof d.nonce'), v + ' first-arm-wins');

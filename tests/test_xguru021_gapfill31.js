@@ -118,8 +118,8 @@ ok('接线：今日发布只认内容同步、黑卡结构、模板每次更新�
   const seg = wb.slice(at, wb.indexOf('function renderLiveCards()', at));
   assert.ok(!seg.includes('archiveHitPosts()') && !seg.includes('myPosts'), '今日发布不混时间线归档');
   assert.ok(seg.includes('contentSync.posts'), '只认内容同步库');
-  assert.ok(seg.includes('xwb-tip-livehead') && seg.includes('xwb-tip-pubcounts'), '黑卡大数+计数盒');
-  assert.ok(wb.includes('data-xwb-tip="live-verified"'), '蓝V预估独立悬浮');
+  assert.ok(!seg.includes('xwb-tip-livehead'), 'v1.9.260 今日 tip 原版字段无大数头');
+  assert.ok(!wb.includes('data-xwb-tip="live-verified"'), 'v1.9.260 无蓝V独立悬浮');
   const tap = fs.readFileSync(path.join(ROOT, 'src', 'earnings-tap.js'), 'utf8');
   assert.ok(!tap.includes("kind === 'overview' && !overviewTpl"), '模板不再只留首个');
   assert.ok(tap.includes("kind === 'overview' && expand90"), '扩窗仅历史不足时');

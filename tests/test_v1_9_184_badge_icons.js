@@ -32,7 +32,7 @@ t('徽标仍是单行胶囊：图标+文字同一 flex 行', () => {
   assert.ok(css.includes('align-items:center;gap:3px'), '胶囊需 inline-flex + gap');
   assert.ok(css.includes('padding:1px 7px 1px 3px'), '胶囊内距对齐参考版');
   assert.ok(css.includes('.xwb-idmeta .xwb-nameline svg{width:14px;height:14px'), '图标 14px');
-  assert.ok(workbenchJs.includes("IC.verified + '<span>' + t('认证账号')"), '徽标内容=图标+文字');
+  assert.ok(workbenchJs.includes("IC.verified + '<span>' + t('蓝V大神')"), '徽标内容=图标+文字');
 });
 
 t('深色模式徽标背景规则保留', () => {
@@ -40,10 +40,10 @@ t('深色模式徽标背景规则保留', () => {
 });
 
 t('流速卡传 markIcon 档位图标', () => {
-  assert.ok(content.includes('markIcon: tier.icon'), 'showHeatTip 需传 tier.icon');
-  assert.ok(content.includes("icon: '🌱'") && content.includes('刚发芽'), '刚发芽档位图标（对齐原版三档名）');
-  assert.ok(content.includes("icon: '🚀'") && content.includes('起量中'), '起量中档位图标');
-  assert.ok(content.includes("icon: '🔥'") && content.includes('核爆级'), '核爆级档位图标');
+  assert.ok(content.includes('markSvg: core') && content.includes('velocitySvg(vph)'), 'v1.9.260 showHeatTip 传 mascot svg');
+  assert.ok(content.includes("key: 'sprout'") && content.includes('刚发芽'), '刚发芽档');
+  assert.ok(content.includes("key: 'surging'") && content.includes('起量中'), '起量中档');
+  assert.ok(content.includes("key: 'viral'") && content.includes('核爆级'), '核爆级档');
 });
 
 t('tooltip 支持 markIcon 且缺省行为不变', () => {

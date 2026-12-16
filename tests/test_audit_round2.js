@@ -18,7 +18,7 @@ const manifest = JSON.parse(read('manifest.json'));
 const hot = wb.slice(wb.indexOf('function renderHot()'), wb.indexOf('function thumbUrl'));
 ok(hot.includes("t('少看')") && hot.includes("t(isWatched ? '取消对标' : '+ 对标')") &&
    hot.includes("t(saved ? '已加入' : '加入选题')") && hot.includes("t('借势写')"), '1 四按钮齐全');
-ok((hot.match(/tipAttr\(/g) || []).length >= 5 && (hot.match(/tipSrc\(/g) || []).length >= 5, '1 四按钮+引用黑气泡');
+ok(!hot.includes('tipAttr(') && hot.includes('加入对标账号'), '1 v1.9.260 热点按钮只留 +对标 title');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot{flex:none;padding-left:0;justify-content:flex-end'), '1 右对齐');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '1 26px高');
 ok(!wbCss.includes('[data-act="hot-less"] svg{display:none}'), '1 窄宽不藏图标');
@@ -114,13 +114,11 @@ ok(read('src/workbench-core.js').includes("'xam_celebrate_v1'") && options.inclu
 
 // 黑气泡三套统一：方向/延迟/字号/圆角/箭头
 const tt = read('src/tooltip-core.js'), tipJs = read('src/tip.js'), tipCss = read('src/tip.css');
-for (const [nm, src] of [['tooltip-core', tt], ['tip', tipJs], ['workbench', wb]]) {
-  ok(src.includes('showDelay: 160') && src.includes('hideDelay: 120'), nm + ' 延迟160/120');
-}
+ok(tt.includes('showDelay: 0') && !wb.includes('showDelay: 160'), 'v1.9.260 X 页面即时显示（options/popup tip.js 保留自有页规格）');
 ok(tt.includes('background:rgba(15,20,25,.92)') && tipCss.includes('background: rgba(15, 20, 25, .92)') &&
    wbCss.includes('background:rgba(15,20,25,.92)'), '三套黑底');
 ok(tt.includes('border-radius:8px') && tipCss.includes('border-radius: 8px') &&
-   wbCss.includes('.xwb-tip-layer.narrow{min-width:0;max-width:min(280px,calc(100vw - 16px));padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.45'), '三套圆角8/字号12');
+   !wbCss.includes('.xwb-tip-layer.narrow'), 'v1.9.260 无 narrow 档');
 ok(wbCss.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), '富卡深色整层反白(U22)');
 ok(tipJs.includes("const side = above ? 'top' : 'bottom'"), 'tip 优先上方');
 

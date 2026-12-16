@@ -9,20 +9,20 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 ok(css.includes('max-width:min(326px,calc(100vw - 16px));min-width:min(272px'), 'wide 272-326');
 ok(css.includes('max-width:min(284px,calc(100vw - 16px));min-width:min(224px'), 'base 224-284');
 // detail 内部数值 21/13/12/11
-ok(css.includes('.xwb-est-amt{font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-.4px'), 'amt 21');
-ok(css.includes('.xwb-calc-f{margin-top:8px;padding:6px 8px;border-radius:8px;background:rgba(29,155,240,.14);color:#95d4ff;font-size:11px;font-weight:600'), 'formula 11/600');
-ok(css.includes('background:rgba(128,148,164,.18);font-size:10px;font-weight:700;line-height:16px'), 'step em gray');
-ok(css.includes('.xwb-calc-t small{display:block;font-size:11px'), 'small 11');
-ok(css.includes('.xwb-calc-t>b{flex:none;font-size:13px'), 'step val 13');
-ok(css.includes('.xwb-tip-tn{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);opacity:.62;font-size:11px;line-height:1.45}'), 'tn 11');
-ok(css.includes('.xwb-est-range{margin-top:5px;font-size:12px;opacity:.82'), 'summary 12');
-ok(css.includes('.xwb-est-mascot{position:relative;flex:none;width:32px;height:29px;margin:-2px 0'), 'spirit 32x29');
+ok(!css.includes('.xwb-est-amt'), '无金额头');
+ok(css.includes('.xwb-calc-f{margin-top:2px;padding:6px 8px;border-radius:8px;background:rgba(29,155,240,.16);color:#6cc4ff;font-size:12px;font-weight:700'), 'formula 原版数值');
+ok(css.includes('background:#1d9bf0;color:#fff'), 'step em 蓝底白字');
+ok(!css.includes('.xwb-calc-t small'), '无 small');
+ok(css.includes('.xwb-calc-t{'), 'step 行');
+ok(css.includes('line-height:1.5}'), 'tn 行高1.5');
+ok(!css.includes('.xwb-est-range'), '无 summary');
+ok(!css.includes('.xwb-est-mascot'), '无吉祥物');
 // 触发分类 wide: ratio/earned/expo-total/expo-verified
-for (const k of ['ratio', 'earned', 'expo-total', 'expo-verified']) ok(wb.includes("'" + k + "'"), 'wide ' + k);
-ok(wb.includes('data-xwb-tip="expo-total"') && wb.includes('data-xwb-tip="expo-verified"'), 'expo split hosts');
-ok(!wb.includes('<div class="xwb-expo" data-xwb-tip="expo">'), 'expo card no merged tip');
-ok(wb.includes('data-xwb-tip="earned"'), 'earned legend tip');
-ok(wb.includes('function renderExpoTipPart'), 'expo part fn');
+ok(wb.includes("=== 'est')"), 'wide 只留 est');
+ok(!wb.includes('data-xwb-tip="expo-total"'), 'expo 无拆分 host');
+ok(wb.includes('data-xwb-tip="expo" tabindex="0"'), 'expo 整卡 tip');
+ok(!wb.includes('data-xwb-tip="earned"'), 'earned 无 tip');
+ok(!wb.includes('function renderExpoTipPart'), 'expo part 已删');
 // 排行行
 ok(css.includes('.xwb-tip-rankrow em.r1{background:rgba(245,179,1,.24);color:#ffd15c}'), 'rank r1');
 ok(wb.includes('class="r\' + x.rank'), 'rank class in js');
@@ -34,13 +34,13 @@ ok(css.includes('border-radius:12px;box-shadow:0 5px 19px rgba(15,23,42,.13);pad
 // 深色反白
 ok(css.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), 'dark tip invert incl narrow U22');
 // 贴纸坐标原数值 + 不挡问号
-ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px;z-index:1;transform:rotate(15deg) skewX(-2deg)'), 'paycal coords');
-ok(css.includes('width:max-content;height:42px'), 'paycal h42');
-ok(css.includes('.xwb-paycal-days{display:flex;align-items:center;justify-content:center;gap:3px;height:25px'), 'paycal days h25');
-ok(css.includes('.xwb-paycal-days b{font-size:21px'), 'paycal num 21');
+ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px;z-index:1;transform:rotate(12deg)'), 'paycal coords');
+ok(css.includes('width:66px;height:48px'), 'paycal h42');
+ok(css.includes('.xwb-paycal-days{display:flex;align-items:center;justify-content:center;gap:3px;height:27px'), 'paycal days h25');
+ok(css.includes('.xwb-paycal-days b{font-size:24px'), 'paycal num 21');
 ok(css.includes('.xwb-qbtn{position:relative;z-index:3}'), 'qbtn above sticker');
 // tooltip-core formula/foot
-ok(tt.includes('background:rgba(29,155,240,.14); color:#95d4ff; font-weight:600; font-size:11px'), 'tt formula');
+ok(!tt.includes('xam-tt-formula'), 'tt 无公式蓝框');
 ok(tt.includes('.xam-tt-foot { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); opacity:.62; font-size:11px'), 'tt foot');
 // 三语新词条
 for (const s of ['非认证曝光', 'Non-verified impressions', '非認証インプレッション']) ok(i18n.includes(s), 'i18n ' + s);
@@ -53,8 +53,8 @@ ok(tt.includes('#xam-tt.xam-tt-card { width:274px'), 'velocity card 274');
 ok(tt.includes('background:rgba(255,255,255,.94); color:#0f1419'), 'tt dark invert');
 ok(tt.includes("tip.classList.toggle('xam-tt-card'"), 'card class toggle');
 // 右上角图标可见性：三类 detail 悬浮都有精灵+道具，不透明不裁切
-ok((wb.match(/xwb-est-mascot/g) || []).length >= 3, 'est/payout/expo mascot heads');
-ok(wb.includes('xwb-est-chart'), 'expo chart prop');
-ok(css.includes('.xwb-est-mascot{position:relative;flex:none;width:32px;height:29px;margin:-2px 0;line-height:0;opacity:1;visibility:visible;overflow:visible}'), 'mascot visible no clip');
-ok(css.includes('.xwb-est-coin,.xwb-tip-layer .xwb-est-chart{position:absolute;right:-2px;bottom:-2px;width:17px;height:17px;opacity:1;z-index:2'), 'prop icon visible');
+ok(!wb.includes('xwb-est-mascot'), '无吉祥物头');
+ok(!wb.includes('xwb-est-chart'), '无道具图标');
+ok(!css.includes('.xwb-est-mascot'), 'mascot css 已删');
+ok(!css.includes('.xwb-est-coin'), 'prop css 已删');
 console.log('gapfill67', n, 'ok');

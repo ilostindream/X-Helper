@@ -200,7 +200,7 @@
   function fetchMentions() {
     return new Promise((resolve) => {
       const reqId = ++rvSeq;
-      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: 'timeout' }); }, 9000); // 原版 fetch 超时 9s（缺陷#49）
+      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: 'timeout' }); }, 25000); // 注入侧单次 fetch 20s，隔离侧等待须更长，否则慢响应被误判超时丢弃
       rvWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ok: false }); });
       rvPost({ type: 'mentions', reqId });
     });
@@ -297,8 +297,15 @@
     return t('巡检失败，请重试');
   }
 
+  function ensureSelfHandle() {
+    if (selfHandle) return selfHandle;
+    try { const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]'); const m = a && /\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/.exec(a.getAttribute('href') || ''); if (m) selfHandle = low(m[1]); } catch (e) {}
+    return selfHandle;
+  }
   async function scanMentions() {
     try {
+      await loadState(); ensureSelfHandle();
+      if (!selfHandle) { showScanResult({ error: t('尚未识别当前账号，请刷新页面后重试') }); return; }
       const res = await fetchMentions();
       if (!res || !res.ok || !res.body) {
         // 抓取失败时回退到页面已捕获的候选，明明有未回复评论不该直接报失败。
@@ -492,7 +499,10 @@
     const external = Array.isArray(externalComments);
     const auto = !!(opts && opts.auto);
     const manual = external && !auto;
-    if (scanning || (!onNotificationsRoute() && !external) || !selfHandle) return;
+    if (scanning) return;
+    if (!selfHandle) ensureSelfHandle();
+    if (!onNotificationsRoute() && !external) return;
+    if (!selfHandle) { if (external && !auto) showScanResult({ error: t('尚未识别当前账号，请刷新页面后重试') }); return; }
     scanning = true; // 首个 await 前同步置位，防手动与自动并发双跑
     try { await scanInner(force, externalComments, opts); } finally { scanning = false; }
   }
@@ -600,7 +610,7 @@
   }
 
   function riskLabel(c) {
-    return c.risk === 'ai' ? t('AI 账号') : c.risk === 'bot' ? t('疑似机器人') : c.risk === 'spam' ? t('广告引流') : c.risk === 'review' ? t('需你确认') : t('正常');
+    return c.risk === 'ai' || c.risk === 'bot' ? t('疑似机器人') : c.risk === 'spam' ? t('广告引流') : c.risk === 'review' ? t('需你确认') : t('正常');
   }
 
   function showToast(msg) {
@@ -916,11 +926,11 @@
   function itemHtml(c, i) {
     const dec = c.decision === 'reply' || c.decision === 'blacklist' ? c.decision : 'skip';
     const risk = c.risk === 'bot' || c.risk === 'spam' || c.risk === 'review' || c.risk === 'ai' ? c.risk : 'none';
-    const riskLabelText = risk === 'ai' ? t('🤖 AI 账号 · 默认跳过')
+    const riskLabelText = risk === 'ai' ? t('🤖 疑似 AI 机器人')
       : risk === 'bot' ? t('🤖 疑似 AI 机器人')
       : risk === 'spam' ? t('⚠️ 广告/引流') : risk === 'review' ? t('❓ 需人工核实') : '';
     const riskTag = riskLabelText
-      ? '<span class="rg-risk-chip is-' + esc(risk) + '" title="' + esc(c.riskNote || '') + '">' + esc(riskLabelText) + (c.riskNote ? ' · ' + esc(c.riskNote) : '') + '</span>'
+      ? '<span class="rg-risk-chip is-' + esc(risk === 'ai' ? 'bot' : risk) + '" title="' + esc(c.riskNote || '') + '">' + esc(riskLabelText) + (c.riskNote ? ' · ' + esc(c.riskNote) : '') + '</span>'
       : '';
     const avaHtml = c.authorAvatar && /^https?:\/\//i.test(c.authorAvatar)
       ? '<img class="rg-ava" src="' + esc(c.authorAvatar) + '" alt="">'
@@ -943,7 +953,7 @@
     const disabled = reviewSending || c.sendStatus === 'sent' || c.reviewApplied;
     const showDraft = dec === 'reply' || c.sendStatus === 'sent';
     const draftArea = !showDraft ? '' : c.busy
-      ? '<div class="rg-draft-wrap"><div class="rg-draft-casting"><span class="rg-cast-spin"></span><span>' + t('小精灵重写中…') + '</span></div></div>'
+      ? '<div class="rg-draft-wrap"><div class="rg-draft-casting"><span class="rg-cast-mascot is-casting" aria-hidden="true">' + spriteHtml() + '</span><span class="rg-cast-spin"></span><span>' + t('小精灵重写中…') + '</span></div></div>'
       : '<div class="rg-draft-wrap"><textarea class="rg-draft-inp" rows="3" data-rv-draft="' + i + '"' + (disabled ? ' disabled' : '') + ' placeholder="' + t('可编辑要回复的文案…') + '">' + esc(c.draft || '') + '</textarea><button type="button" class="rg-regen-btn" data-rv-act="regen" data-i="' + i + '" data-v="' + esc(c.id) + '"' + (disabled ? ' disabled' : '') + '>' + t('重写') + '</button></div>';
     return '<div class="rg-card dec-' + esc(dec) + (c.sendStatus ? ' status-' + esc(c.sendStatus) : '') + (justSentIds.has(String(c.id)) ? ' rg-just-sent' : '') + '" data-rg-card="' + esc(c.id) + '">' +
       (justSentIds.has(String(c.id)) ? '<span class="rg-plane" aria-hidden="true">✈</span>' : '') +
@@ -951,7 +961,7 @@
       '<div class="rg-top-right">' + (c.url ? '<a class="rg-ext" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
       draftArea + '<div class="rg-card-foot"><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
-      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + ' title="' + t('选中后点底部按钮批量发送') + '">✓ ' + t('回复') + '</button>' +
+      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + '>✓ ' + t('回复') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'skip' ? ' on is-skip' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="skip"' + (disabled ? ' disabled' : '') + '>' + t('跳过') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' + sendBadge + reasonBar + '</div></div>';
   }
@@ -987,12 +997,12 @@
     let primaryBtn;
     if (reviewSending) primaryBtn = '<button type="button" class="rg-send-btn is-stop" data-rv="stop"' + (reviewStopRequested ? ' disabled' : '') + '>' + (reviewStopRequested ? t('正在停止…') : t('停止发送 (') + sentCount + '/' + replyCount + ')') + '</button>';
     else if (reviewFinished) primaryBtn = '<button type="button" class="rg-send-btn" data-rv="close-modal">' + t('完成并关闭') + '</button>';
-    else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch" title="' + t('风险提示仅供参考，最终决定在你。') + '"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
+    else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
     host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
       '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
       '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + esc(brainLabel()) + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') +
-      ((state.blacklist || []).length ? '<span class="rg-chip is-bl" title="' + esc((state.blacklist || []).slice(0, 20).map((e) => '@' + e.handle + (e.name ? '（' + e.name + '）' : '') + ' · ' + t(e.reason === 'bot' ? 'AI 机器人' : e.reason === 'spam' ? '广告引流' : '不再回复') + (e.addedAt ? ' · ' + new Date(e.addedAt).toLocaleDateString() : '')).join('\n')) + '">' + t('黑名单 ') + (state.blacklist || []).length + t(' 人') + '</span>' : '') + '</div>' +
+      ((state.blacklist || []).length ? '<span class="rg-chip is-bl">' + t('黑名单 ') + (state.blacklist || []).length + t(' 人') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
       '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';

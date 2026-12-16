@@ -86,7 +86,7 @@ ok('三 Tab 工作台结构', () => {
 });
 
 ok('小精灵只是面板上的一个按钮', () => {
-  assert.ok(js.includes('id="xwbScribe"'));
+  assert.ok(!js.includes('id="xwbScribe"'));
   assert.ok(js.includes('W.openWriting'));
   assert.ok(front.includes('G.XAM.workbench.openWriting = openFromWorkbench'));
   assert.ok(front.includes('hideWritingDock'));

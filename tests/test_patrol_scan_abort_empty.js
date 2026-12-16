@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) { pass++; } else { fail++; console.log('FAIL', name); } };
 t('mentions 20s 超时+重试一次', inj.includes('attempt < 2') && inj.includes('}, 20000);'));
 t('inject 只回错误码不抛原始 abort', inj.includes("lastErr = (e && (e.name === 'AbortError'") && inj.includes("error: lastErr"));
-t('抓取超时对齐原版 9s', rr.includes('}, 9000);'));
+t('抓取超时对齐原版 9s', rr.includes('}, 25000);'));
 t('globalObjects 解析', rr.includes('json.globalObjects') && rr.includes('user_id_str'));
 t('抓取失败回退已捕获候选', rr.includes('if (candidates.size) { await scan(true, Array.from(candidates.values())); return; }'));
 t('解析结果与候选池合并', rr.includes('parsed.concat(Array.from(candidates.values()))'));

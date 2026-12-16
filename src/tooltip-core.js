@@ -29,9 +29,9 @@
  *   长说明拆两行：data-xam-tt="标题行" + data-xam-tt-note="说明行"（脚注样式），
  *   不要把标题和长说明拼成一整句靠自动断行（会在词中间断，如「同/步」）
  *   XAM.tooltip.setText(el, text)               动态改说明（替代 el.title =）
- *   自家注入元素（xam-/xwb-/xf-/rg-/xrk-/xexp- 前缀类名或其后代）上残留的
- *   原生 title 会在悬停/聚焦时自动转成 data-xam-tt 并移除 title，全站统一黑气泡；
- *   X 自身元素的 title 不碰，data-xwb-tip 富卡宿主不碰（工作台浮层自理）。
+ *   原生 title 一律不转换（v1.9.260 对齐原版 XGuru：原版全是原生 title，
+ *   黑气泡转换是自创已停用）；只有显式 data-xam-tt / show() 才走本浮层，
+ *   data-xwb-tip 富卡宿主不碰（工作台浮层自理）。
  * 可访问性：role=tooltip + aria-describedby 指向浮层；focus 显示、Esc/滚动收起；
  * pointer-events:none 不挡鼠标与点击。
  */
@@ -49,7 +49,7 @@
 #xam-tt[data-side="top"]:not(.xam-tt-card)::after { bottom:-4px; }
 #xam-tt[data-side="bottom"]:not(.xam-tt-card)::after { top:-4px; }
 /* 流速卡外壳原数值：定宽274 pad12 圆角14 白/深16181c 边框 阴影 12.5/1.4 */
-#xam-tt.xam-tt-card { width:274px; min-width:0; max-width:calc(100vw - 16px); padding:12px; border-radius:14px; background:#fff; color:#0f1419; border:1px solid #eff3f4; box-shadow:0 12px 32px rgba(0,0,0,.20),0 0 0 1px rgba(0,0,0,.04); font-size:12.5px; line-height:1.4; backdrop-filter:none; }
+#xam-tt.xam-tt-card { width:274px; min-width:0; max-width:calc(100vw - 16px); padding:12px; border-radius:14px; background:#fff; color:#0f1419; border:1px solid #eff3f4; box-shadow:0 12px 32px rgba(0,0,0,.20),0 0 0 1px rgba(0,0,0,.04); font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,sans-serif; backdrop-filter:none; }
 #xam-tt.xam-tt-card[data-theme="dark"] { background:#16181c; color:#e7e9ea; border-color:#2f3336; box-shadow:0 14px 36px rgba(0,0,0,.55); }
 #xam-tt.xam-tt-card .xam-tt-mark { background:#f7f9f9; }
 #xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-mark { background:#202327; }
@@ -57,13 +57,8 @@
 #xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-pill { background:#202327; color:#8b98a5; }
 #xam-tt.xam-tt-card .xam-tt-mood { color:#536471; }
 #xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-mood { color:#8b98a5; }
-#xam-tt.xam-tt-card .xam-tt-score,#xam-tt.xam-tt-card .xam-tt-eng,#xam-tt.xam-tt-card .xam-tt-cell { background:#f7f9f9; border-color:#eff3f4; }
-#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-score,#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-eng,#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
-#xam-tt.xam-tt-card .xam-tt-formula { margin-bottom:8px; font-size:12px; background:rgba(29,155,240,.10); color:inherit; }
-#xam-tt.xam-tt-card .xam-tt-source { color:#536471; line-height:1.55; }
-#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-source { color:#8b98a5; }
-#xam-tt.xam-tt-card .xam-tt-eng { color:#536471; }
-#xam-tt.xam-tt-card .xam-tt-eng-top b { color:inherit; }
+#xam-tt.xam-tt-card .xam-tt-score,#xam-tt.xam-tt-card .xam-tt-cell { background:#f7f9f9; border-color:#eff3f4; }
+#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-score,#xam-tt.xam-tt-card[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
 #xam-tt.xam-tt-card .xam-tt-k { color:#536471; }
 #xam-tt.xam-tt-card .xam-tt-foot { border-top-color:#eff3f4; }
 #xam-tt.xam-tt-card .xam-tt-ago { font-size:10.5px; color:#536471; text-decoration:underline dotted; text-underline-offset:3px; }
@@ -96,22 +91,27 @@
 #xam-tt[data-theme="dark"] .xam-tt-bar { background:rgba(255,255,255,.1); }
 #xam-tt .xam-tt-bar i { display:block; height:100%; border-radius:999px; background:#1d9bf0; }
 #xam-tt .xam-tt-bar i.xam-tt-bar-hot { background:linear-gradient(90deg,#f59e0b,#f97316); }
-#xam-tt .xam-tt-score-tag { margin-top:6px; font-size:11.5px; font-weight:700; color:#ea580c; }
-#xam-tt[data-theme="dark"] .xam-tt-score-tag { color:#fb923c; }
-#xam-tt .xam-tt-formula { padding:6px 8px; border-radius:8px; background:rgba(29,155,240,.14); color:#95d4ff; font-weight:600; font-size:11px; text-align:center; font-variant-numeric:tabular-nums; margin-bottom:5px; }
-#xam-tt[data-theme="dark"] .xam-tt-formula { background:#0d2f4a; color:#7dd3fc; }
-#xam-tt .xam-tt-source { font-size:11px; opacity:.68; text-align:center; margin-bottom:9px; }
-#xam-tt .xam-tt-eng { padding:8px 9px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); margin-bottom:9px; font-size:11.5px; color:#8fa3b5; line-height:1.55; }
-#xam-tt[data-theme="dark"] .xam-tt-eng { background:#202327; border-color:#2f3336; color:#8b98a5; }
-#xam-tt .xam-tt-eng-top { display:flex; justify-content:space-between; align-items:center; }
-#xam-tt .xam-tt-eng-top span { font-weight:600; }
-#xam-tt .xam-tt-eng-top b { color:#e7e9ea; font-size:12.5px; font-variant-numeric:tabular-nums; }
-#xam-tt[data-theme="dark"] .xam-tt-eng-top b { color:#e7e9ea; }
+#xam-tt .xam-tt-attr { margin-top:6px; font-size:11px; font-weight:600; color:#1d9bf0; }
+#xam-tt .xam-tt-pill.t-sprout { background:rgba(22,163,74,.25); color:#0f6b32; }
+#xam-tt .xam-tt-pill.t-surging { background:rgba(234,88,12,.25); color:#c2410c; }
+#xam-tt .xam-tt-pill.t-viral { background:rgba(220,38,38,.25); color:#b91c1c; }
+#xam-tt .xam-tt-bar i.t-sprout { background:linear-gradient(90deg,#34d399,#00ba7c); }
+#xam-tt .xam-tt-bar i.t-surging { background:linear-gradient(90deg,#fbbf24,#f97316); }
+#xam-tt .xam-tt-bar i.t-viral { background:linear-gradient(90deg,#fb923c,#f4212e); }
 #xam-tt .xam-tt-mark .xam-sprite-ic { width:30px; height:28px; }
-#xam-tt .xam-tt-actrow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; }
-#xam-tt .xam-tt-actrow .xam-tt-action { width:auto; margin-top:0; padding:7px 16px; flex:none; }
+#xam-tt .xam-tt-actrow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:0; padding-top:8px; border-top:1px solid #eff3f4; }
+#xam-tt[data-theme="dark"] .xam-tt-actrow { border-top-color:#2f3336; }
+#xam-tt .xam-tt-time-wrap { position:relative; min-width:0; display:inline-flex; align-items:center; }
+#xam-tt .xam-tt-time-wrap.is-rel { cursor:default; }
+#xam-tt .xam-tt-time-wrap.is-rel .xam-tt-ago { border-bottom:1px dashed rgba(83,100,113,.45); transition:color .12s ease,border-color .12s ease; }
+#xam-tt[data-theme="dark"] .xam-tt-time-wrap.is-rel .xam-tt-ago { border-bottom-color:rgba(139,152,165,.45); }
+#xam-tt .xam-tt-time-wrap.is-rel:hover .xam-tt-ago { color:inherit; border-bottom-color:currentColor; }
+#xam-tt .xam-tt-time-wrap[data-tip]::after { content:attr(data-tip); position:absolute; left:0; bottom:calc(100% + 6px); padding:4px 8px; border-radius:7px; background:#0f1419; color:#fff; font-size:10.5px; font-weight:600; line-height:1.3; white-space:nowrap; font-variant-numeric:tabular-nums; box-shadow:0 6px 16px rgba(0,0,0,.24); opacity:0; transform:translateY(3px); pointer-events:none; z-index:4; transition:opacity .12s ease,transform .12s ease; }
+#xam-tt[data-theme="dark"] .xam-tt-time-wrap[data-tip]::after { background:#2f3336; color:#e7e9ea; box-shadow:0 8px 20px rgba(0,0,0,.48); }
+#xam-tt .xam-tt-time-wrap[data-tip]:hover::after { opacity:1; transform:translateY(0); }
+#xam-tt .xam-tt-actrow .xam-tt-action { width:auto; margin-top:0; height:26px; padding:0 10px; flex:none; font-size:11.5px; }
 #xam-tt .xam-tt-ago { font-size:11px; color:#8b98a5; white-space:nowrap; }
-#xam-tt .xam-tt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:9px; }
+#xam-tt .xam-tt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:10px; }
 #xam-tt .xam-tt-cell { padding:5px 6px; border-radius:8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); display:flex; flex-direction:column; gap:1px; min-width:0; }
 #xam-tt[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
 #xam-tt .xam-tt-k { font-size:10px; color:#8fa3b5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -127,9 +127,11 @@
 #xam-tt .xam-tt-note { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); opacity:.62; font-size:11px; line-height:1.45; word-break:normal; overflow-wrap:break-word; line-break:strict; }
 #xam-tt .xam-tt-h + .xam-tt-note { margin-top:2px; }
 #xam-tt .xam-tt-note-sep { margin-top:8px; padding-top:7px; border-top:1px solid rgba(113,118,123,.22); }
-.xam-badge, .xam-badge *, .xam-heat, .xam-heat *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }
+.xam-badge, .xam-badge *, .xamfl-badge, .xamfl-badge *, .xam-rel, .xam-note { cursor:default !important; }
+.xam-heat, .xam-heat * { cursor:pointer !important; }
 #xam-tt .xam-tt-text { white-space:pre-wrap; word-break:normal; overflow-wrap:break-word; line-break:strict; }
-#xam-tt .xam-tt-action { display:block;width:100%;margin-top:9px;padding:7px 10px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font:700 12.5px/1.2 inherit;cursor:pointer; }
+#xam-tt .xam-tt-action { display:block;width:100%;margin-top:9px;padding:7px 10px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font:700 11.5px/1.2 inherit;cursor:pointer; transition:background-color .15s ease,transform .1s ease; }
+#xam-tt .xam-tt-action:active { transform:scale(.96); }
 #xam-tt .xam-tt-action:hover { background:#1a8cd8; }
 #xam-tt .dim { color:#8fa3b5; font-weight:400; }
 #xam-tt .up { color:rgb(0,160,108); }
@@ -158,7 +160,8 @@
       el.style.display !== 'none' && (el.style.display = 'none');
       document.documentElement.appendChild(el);
       window.addEventListener('scroll', hide, { passive: true, capture: true });
-      if (el.addEventListener) { el.addEventListener('mouseleave', hide); el.addEventListener('mouseenter', () => clearTimeout(hideTimer)); }
+      window.addEventListener('resize', hide, { passive: true });
+      if (el.addEventListener) { el.addEventListener('mouseleave', () => hideDelayed(140)); el.addEventListener('mouseenter', () => clearTimeout(hideTimer)); }
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }, true);
     }
     return el;
@@ -206,17 +209,15 @@
       (bg ? ' style="' + bg + '"' : '') + '>' + markInner + '</span>' +
       '<div class="xam-tt-main"><div class="xam-tt-vel-row"><b class="xam-tt-vel">' +
       esc(c.headline || c.title || '') + '</b>' +
-      (c.pill ? '<span class="xam-tt-pill">' + esc(c.pill) + '</span>' : '') + '</div>' +
+      (c.pill ? '<span class="xam-tt-pill' + (c.pillTone ? ' t-' + esc(c.pillTone) : '') + '">' + esc(c.pill) + '</span>' : '') + '</div>' +
       (c.mood ? '<div class="xam-tt-mood">' + esc(c.mood) + '</div>' : '') + '</div></div>';
-    if (c.formula) h += '<div class="xam-tt-formula">' + esc(c.formula) + '</div>';
-    if (c.source) h += '<div class="xam-tt-source">' + esc(c.source) + '</div>';
     if (c.score) {
       const sc = c.score;
       const pct = Math.max(0, Math.min(100, Number(sc.pct) || 0));
       h += '<div class="xam-tt-score"><div class="xam-tt-score-top"><span>' + esc(sc.label || '') +
         '</span><b>' + esc(sc.value || '') + '</b></div><div class="xam-tt-bar"><i' +
-        (sc.tone === 'hot' ? ' class="xam-tt-bar-hot"' : '') + ' style="width:' + pct + '%"></i></div>' +
-        (sc.tag ? '<div class="xam-tt-score-tag">' + esc(sc.tag) + '</div>' : '') + '</div>';
+        (sc.tone ? ' class="t-' + esc(sc.tone) + '"' : '') + ' style="width:' + pct + '%"></i></div>' +
+        (sc.tag ? '<div class="xam-tt-attr">' + esc(sc.tag) + '</div>' : '') + '</div>';
     }
     const cells = [], extra = [];
     for (const r of c.rows || []) (isCell(r) ? cells : extra).push(r);
@@ -228,20 +229,16 @@
       h += '<div class="xam-tt-extra">' + extra.map((r) =>
         '<div class="xam-tt-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>';
     }
-    if (c.eng) {
-      const e = c.eng;
-      h += '<div class="xam-tt-eng"><div class="xam-tt-eng-top"><span>' + esc(e.label || '') +
-        '</span><b>' + esc(e.value || '') + '</b></div>' +
-        (e.lines || []).map((ln) => '<div>' + esc(ln) + '</div>').join('') + '</div>';
-    }
     if (c.note) h += '<div class="xam-tt-foot">' + esc(c.note) + '</div>';
+    // 底部完整时间 CSS data-tip 悬浮照搬原版 main.js:6130-6148（相对时间虚线下划线）
+    const footTime = c.footLeft
+      ? '<span class="xam-tt-time-wrap' + (c.footTip ? ' is-rel" data-tip="' + esc(c.footTip) + '" aria-label="' + esc(c.footTip) : '') + '"><span class="xam-tt-ago">' + esc(c.footLeft) + '</span></span>'
+      : '';
     if (c.action && c.action.label) {
       const btn = '<button type="button" class="xam-tt-action">' + esc(c.action.label) + '</button>';
-      h += c.footLeft
-        ? '<div class="xam-tt-actrow"><span class="xam-tt-ago">' + esc(c.footLeft) + '</span>' + btn + '</div>'
-        : btn;
+      h += '<div class="xam-tt-actrow">' + footTime + btn + '</div>';
     } else if (c.footLeft) {
-      h += '<div class="xam-tt-actrow"><span class="xam-tt-ago">' + esc(c.footLeft) + '</span></div>';
+      h += '<div class="xam-tt-actrow">' + footTime + '</div>';
     }
     return h;
   }
@@ -270,14 +267,12 @@
     if (c.text != null) return true;
     return !(c.rows && c.rows.length);
   }
-  // 统一黑气泡规格（三套实现一致）：优先上方、gap10/pad8、箭头10x10偏移-4、
-  // 显示延迟160/隐藏120（聚焦立即）、窄气泡12px/1.45圆角8、富卡12px/1.5圆角12黑底。
-  const SPEC = { showDelay: 160, hideDelay: 120, gap: 10, pad: 8, arrow: 10, axClamp: 14 };
+  // v1.9.260 对齐原版：mouseover/focusin 即时显示、mouseout 即时隐藏
+  // （原版 main.js:4081-4111）；流速徽章 mouseleave 180ms、卡 mouseleave
+  // 140ms 由调用方/浮层自身处理（原版 main.js:6188-6195、6391）。
+  const SPEC = { showDelay: 0, hideDelay: 0, gap: 10, pad: 8, arrow: 10, axClamp: 14 };
   let showTimer = null;
-  function show(a, content) {
-    clearTimeout(showTimer); clearTimeout(hideTimer);
-    showTimer = setTimeout(() => { showTimer = null; showNow(a, content); }, SPEC.showDelay);
-  }
+  function show(a, content) { showNow(a, content); }
   function showNow(a, content) {
     if (!a || !content) return;
     // v1.9.151：锚点被虚拟列表回收/零尺寸时 rect 归零，旧逻辑把提示夹到
@@ -318,8 +313,13 @@
     }
     const gap = content && content.layout === 'card' ? 8 : 10, pad = 8;
     const left = Math.max(pad, Math.min(window.innerWidth - tw - pad, r.left + r.width / 2 - tw / 2));
-    const above = (r.top - th - gap) >= pad || (r.top - th - gap) > (window.innerHeight - r.bottom - th - gap);
-    const top = Math.max(pad, Math.min(window.innerHeight - th - pad, above ? r.top - th - gap : r.bottom + gap));
+    // 流速卡定位照原版 main.js:6282-6285：默认下方 bottom+8，下方不足且上方足够才翻上
+    const above = content && content.layout === 'card'
+      ? (r.bottom + gap + th > window.innerHeight - pad && r.top - th - gap >= pad)
+      : ((r.top - th - gap) >= pad || (r.top - th - gap) > (window.innerHeight - r.bottom - th - gap));
+    const top = content && content.layout === 'card'
+      ? (above ? r.top - th - gap : r.bottom + gap)
+      : Math.max(pad, Math.min(window.innerHeight - th - pad, above ? r.top - th - gap : r.bottom + gap));
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
     tip.dataset.side = above ? 'top' : 'bottom';
@@ -361,39 +361,8 @@
     }
     return null;
   }
-  // 自家注入元素残留的原生 title（工作台/精灵/审查弹窗等）统一转黑气泡：
-  // 只认自家前缀类名/id 的元素或其后代，X 自身 title 不碰；
-  // data-xwb-tip 富卡宿主自有浮层，跳过防双弹。转换后移除 title 防原生提示叠加。
-  const OWN_RE = /(?:^|\s)(?:xam|xwb|xf|rg|xrk|xexp|exp)-/;
-  function isOwnNode(n) {
-    if (!n || n.nodeType !== 1) return false;
-    const cn = typeof n.className === 'string' ? n.className : '';
-    return OWN_RE.test(cn) || /^(?:xam|xwb|xf)-/.test(n.id || '');
-  }
-  function convertTitle(path) {
-    let node = null, nodeAt = -1, ownAt = -1, i = 0;
-    for (const n of path || []) {
-      i++;
-      if (!n || n.nodeType !== 1) continue;
-      if (n.hasAttribute && n.hasAttribute('data-xwb-tip')) return null;
-      if (!node && n.hasAttribute && n.hasAttribute('title') &&
-          String(n.getAttribute('title') || '').trim()) { node = n; nodeAt = i; }
-      if (ownAt < 0 && isOwnNode(n)) ownAt = i;
-      if (n === document) break;
-    }
-    // 自家标记须在 title 元素本身或其祖先上；仅后代是自家元素时是 X 的 title，不碰
-    if (!node || ownAt < nodeAt) return null;
-    node.setAttribute('data-xam-tt', String(node.getAttribute('title')));
-    node.removeAttribute('title');
-    return node;
-  }
-  function targetOrTitle(e) {
-    const n = targetOf(e);
-    if (n) return n;
-    return convertTitle(e.composedPath ? e.composedPath() : [e.target]);
-  }
   document.addEventListener('mouseover', (e) => {
-    const n = targetOrTitle(e);
+    const n = targetOf(e);
     if (n) { if (n !== anchor) show(n, contentOf(n)); }
     else if (anchor && anchor.hasAttribute && anchor.hasAttribute('data-xam-tt')) hide();
   }, true);
@@ -401,11 +370,11 @@
     const n = targetOf(e);
     if (n && n === anchor) {
       const to = e.relatedTarget;
-      if (!(to && n.contains && n.contains(to))) hideDelayed(SPEC.hideDelay);
-    } else if (!n) { clearTimeout(showTimer); showTimer = null; }
+      if (!(to && n.contains && n.contains(to))) hide();
+    }
   }, true);
   document.addEventListener('focusin', (e) => {
-    const n = targetOrTitle(e);
+    const n = targetOf(e);
     if (n) showNow(n, contentOf(n)); // 聚焦立即显示，与 tip/workbench 一致
   }, true);
   document.addEventListener('focusout', (e) => {
@@ -414,5 +383,5 @@
   }, true);
 
   window.XAM = window.XAM || {};
-  window.XAM.tooltip = { show: show, showNow: showNow, hide: hide, hideDelayed: hideDelayed, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, convertTitle: convertTitle, CSS: CSS, SPEC: SPEC };
+  window.XAM.tooltip = { show: show, showNow: showNow, hide: hide, hideDelayed: hideDelayed, isShownFor: function (a) { return !!a && anchor === a && !!el && el.style.display !== 'none'; }, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, CSS: CSS, SPEC: SPEC };
 })();
