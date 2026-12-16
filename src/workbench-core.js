@@ -972,7 +972,7 @@
   /** 趋势解读加载动效最短展示 5 秒（用户指定下限）：结果/失败秒回（缓存、快接口、
    *  未配置引擎同步失败）也不许一闪而过，须等满 5 秒才落结果；慢于 5 秒不额外等。
    *  返回还需等待的毫秒数；时间戳非法按未等待处理（等满全程）。 */
-  const TREND_MIN_LOADING_MS = 5000;
+  const TREND_MIN_LOADING_MS = 9000; // 光点环绕 3s 周期×3 轮完整展示（Stone：时长太短）
   function trendLoadingWaitMs(startedAt, now) {
     const start = num(startedAt), at = num(now);
     if (!start || !at || at < start) return TREND_MIN_LOADING_MS;

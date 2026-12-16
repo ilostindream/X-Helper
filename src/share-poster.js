@@ -48,7 +48,16 @@
   }
   function fmtDay(s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
-    return m ? Number(m[2]) + '/' + Number(m[3]) : String(s || '');
+    if (m) return Number(m[2]) + '/' + Number(m[3]);
+    // 调用方 next 可能是毫秒时间戳（buildEarnings 的 nextPayoutDate 是
+    // Date.parse 后的数字），旧版原样透传，海报柱下显示一串时间戳。
+    // 按 UTC 取月/日：Date.parse('2026-12-18') 是 UTC 零点，西时区本地取日会差一天。
+    const n = typeof s === 'number' ? s : (/^\d{10,}$/.test(String(s || '').trim()) ? Number(s) : NaN);
+    if (Number.isFinite(n) && n > 0) {
+      const d = new Date(n < 1e12 ? n * 1000 : n);
+      if (Number.isFinite(d.getTime())) return (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+    }
+    return '';
   }
 
   /* 8 套情绪模板文案（照原版 postTemplates 结构，品牌换 X-Helper） */
@@ -277,7 +286,8 @@
       const stats = [
         [L('下次预估', 'Next payout est.'), num(data.nextEst) != null ? fmtMoney(data.nextEst, 0) : '—', BLUE],
         [L('本期蓝V曝光', 'Verified views'), fmtCount(data.periodVerified), INK],
-        [L('蓝V占比', 'Verified share'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK],
+        [L('蓝V占比', 'Verified share'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK,
+          num(data.share) != null ? '×' + (data.share / 0.1).toFixed(1) : '', num(data.share) != null && data.share / 0.1 < 1],
       ];
       drawStats(g, cx, cw, px, cy + 560, stats);
     } else {
@@ -348,10 +358,23 @@
     const colW = (cw - 112) / 3;
     g.strokeStyle = LINE; g.lineWidth = 2;
     g.beginPath(); g.moveTo(px, sy - 36); g.lineTo(cx + cw - 56, sy - 36); g.stroke();
-    stats.forEach(([label, value, color], i) => {
+    stats.forEach(([label, value, color, sub, subWarn], i) => {
       const x = px + i * colW;
       g.fillStyle = MUTE; font(g, 25, 600); g.fillText(label, x, sy + 6);
-      g.fillStyle = color; font(g, 44, 800); g.fillText(fitText(g, value, colW - 12), x, sy + 62);
+      g.fillStyle = color; font(g, 44, 800);
+      const v = fitText(g, value, colW - 12);
+      g.fillText(v, x, sy + 62);
+      if (sub) { // 原版 share.js drawStatsStrip：蓝V占比后 ×倍数胶囊（低于均值灰、否则绿）
+        font(g, 20, 700);
+        const subW = g.measureText(sub).width + 18;
+        const bx = x + g.measureText(v).width + 10, by = sy + 28, bh = 34;
+        g.fillStyle = subWarn ? 'rgba(83,100,113,0.10)' : 'rgba(0,186,124,0.12)';
+        rr(g, bx, by, subW, bh, bh / 2); g.fill();
+        g.fillStyle = subWarn ? MUTE : '#00a36c';
+        g.textBaseline = 'middle';
+        g.fillText(sub, bx + 9, by + bh / 2 + 1);
+        g.textBaseline = 'alphabetic';
+      }
     });
   }
 

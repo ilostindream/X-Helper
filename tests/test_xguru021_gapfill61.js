@@ -31,7 +31,7 @@ ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'), '本期曝光�
 ok(css.includes('.xwb-expo-grid span{font-size:11px}'), '曝光标签对齐原版 .lbl 11px');
 ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800') && css.includes('color:var(--fg);font-variant-numeric:tabular-nums;display:flex'), '曝光数值字号颜色');
 ok(css.includes('.xwb-expo-grid b.blue{color:#1d9bf0}'), '蓝V数值蓝色');
-ok(css.includes('.xwb-delta{font-style:normal;font-size:11px;font-weight:600'), '涨跌字号');
+ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11px;font-weight:600'), '涨跌字号');
 ok(css.includes('.xwb-rbar-date{color:var(--mute);font-size:11px'), '占比条日期');
 ok(css.includes('.xwb-chart-legend{') && css.includes('font-size:11px;color:var(--mute)'), '曲线图例字号颜色');
 const core = fs.readFileSync('src/workbench-core.js', 'utf8');

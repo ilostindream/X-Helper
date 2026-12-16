@@ -2271,6 +2271,7 @@
     const patch = (k, v) => { if (v != null && v !== '') { acc[k] = v; changed = true; } };
     if (!acc.avatar) patch('avatar', s && s.avatar);
     if (!acc.name || acc.name === acc.handle) patch('name', s && s.name);
+    const fansFromSnap = !(Number(acc.followers) > 0) && !!(s && Number(s.followers) > 0);
     if (!(Number(acc.followers) > 0)) patch('followers', s && Number(s.followers) > 0 ? Number(s.followers) : null);
     // 拿到完整资料时回写快照（只存身份信息，不含凭据）
     const goodAvatar = !!acc.avatar, goodName = !!acc.name && acc.name !== acc.handle, goodFans = Number(acc.followers) > 0;
@@ -2280,6 +2281,9 @@
         avatar: goodAvatar ? acc.avatar : (s && s.avatar) || '',
         name: goodName ? acc.name : (s && s.name) || '',
         followers: goodFans ? Number(acc.followers) : (s && Number(s.followers) > 0 ? Number(s.followers) : 0),
+        // DOM 缩写数（如 1.2万）只是近似：标记保留，精确源到达后必须能覆盖它，
+        // 不能在回写时把近似数洗成精确数永久占位。
+        followersApprox: fansFromSnap ? !!(s && s.followersApprox) : false,
         updatedAt: Date.now()
       };
       try {
@@ -2292,6 +2296,57 @@
     return acc;
   }
 
+  // 粉丝总数 DOM 补取（多候选）：本人主页头部 /followers 链接的 title 精确数优先，
+  // aria-label / 文本精确数次之，缩写数（1.2万/12.3K）最后兜底并标记近似。
+  // 只认 href 恰为 /<本人>/followers 的链接，蓝V粉丝链接 href 不同段、天然排除。
+  function parseFollowersCountText(raw) {
+    const s = String(raw || '').replace(/,/g, '').trim();
+    const m = s.match(/(\d+(?:\.\d+)?)\s*([万亿KMB])?/i);
+    if (!m) return null;
+    const mult = m[2] ? ({ '万': 1e4, '亿': 1e8, K: 1e3, M: 1e6, B: 1e9 }[m[2].toUpperCase()] || 1) : 1;
+    const n = Math.round(parseFloat(m[1]) * mult);
+    return n > 0 ? { n, approx: !!m[2] } : null;
+  }
+  function scrapeFollowersDom(handle) {
+    const h = String(handle || '').toLowerCase();
+    if (!h || typeof document === 'undefined') return null;
+    let approxHit = null;
+    let links = [];
+    try { links = Array.from(document.querySelectorAll('a[href$="/followers"], a[href$="/followers/"]')); } catch (e) { return null; }
+    for (const link of links) {
+      const href = (link.getAttribute && link.getAttribute('href')) || '';
+      const m = href.match(/^\/([A-Za-z0-9_]{1,15})\/followers\/?$/);
+      if (!m || m[1].toLowerCase() !== h) continue;
+      const titled = [link].concat(Array.from(link.querySelectorAll ? link.querySelectorAll('[title]') : []));
+      for (const el of titled) {
+        const hit = el.getAttribute && parseFollowersCountText(el.getAttribute('title'));
+        if (hit && !hit.approx) return hit;
+      }
+      const ariaHit = parseFollowersCountText(link.getAttribute && link.getAttribute('aria-label'));
+      if (ariaHit && !ariaHit.approx) return ariaHit;
+      const textHit = parseFollowersCountText(link.textContent);
+      if (textHit && !textHit.approx) return textHit;
+      if (textHit && !approxHit) approxHit = textHit;
+    }
+    return approxHit;
+  }
+  function persistProfileFollowers(n, approx) {
+    try {
+      chrome.storage.local.get(PROFILE_KEY, (r) => {
+        if (chrome.runtime && chrome.runtime.lastError) return;
+        const p = (r && r[PROFILE_KEY]) || {};
+        if (Number(p.followers) > 0 && p.followersApprox !== true && approx) return; // 已有精确数不被近似覆盖
+        chrome.storage.local.set({ [PROFILE_KEY]: {
+          handle: String(account.handle || '').toLowerCase(),
+          avatar: account.avatar || p.avatar || '', name: account.name || p.name || '',
+          followers: n, followersApprox: !!approx, updatedAt: Date.now() } });
+      });
+    } catch (e) {}
+  }
+  function paintFollowers() {
+    const fol = $('xwbFollowers');
+    if (fol && account) fol.textContent = account.followers != null ? exactCount(account.followers) : '—';
+  }
   let acctSwapBusy = false;
   let followersBackfillAt = 0; // 粉丝总数补取节流（旧版每页只试一次，首帧无 DOM/无模板即永久放弃）
   let loadPendingKeys = null, loadPendingCbs = [], loadTimer = null, loadFirstAt = 0, loadInFlight = false;
@@ -2390,28 +2445,49 @@
         // 账号身份：self 存的是 handle 字符串，真实的昵称/头像/粉丝数在 authors[handle] 里
         account = C.buildAccount({ self: data.self, authors: authors }, earnings.verifiedFollowers);
         account = hydrateAccount(account, r[PROFILE_KEY]);
-        if (!(Number(account.followers) > 0) && Number(earnings && earnings.followers) > 0 && (!earnMeta.handle || String(earnMeta.handle).toLowerCase() === String(account.handle || '').toLowerCase())) account.followers = Number(earnings.followers);
-        if (!(Number(account.followers) > 0) && account.handle && Date.now() - followersBackfillAt > 60000) {
-          followersBackfillAt = Date.now();
+        // 精确源（概览 meta）覆盖缺失或 DOM 近似数；近似数只作最后兜底显示。
+        if ((!(Number(account.followers) > 0) || (r[PROFILE_KEY] && r[PROFILE_KEY].followersApprox)) && Number(earnings && earnings.followers) > 0 && (!earnMeta.handle || String(earnMeta.handle).toLowerCase() === String(account.handle || '').toLowerCase())) account.followers = Number(earnings.followers);
+        if (!(Number(account.followers) > 0) && account.handle) {
           const srcs = { authors: !!(authors[account.handle.toLowerCase()] && Number(authors[account.handle.toLowerCase()].fc) > 0),
             snapshot: !!(r[PROFILE_KEY] && Number(r[PROFILE_KEY].followers) > 0),
-            meta: Number(earnings && earnings.followers) > 0, dom: false, overview: false };
-          // DOM 补取：只认本人主页 /followers 总数链接（旧版先查 蓝V粉丝链接，
-          // 那是蓝V粉丝数，会把总数写错）；精确数优先取 span[title]，缩写不冒充精确数
-          try {
-            const link = document.querySelector('a[href="/' + account.handle + '/followers"]');
-            const titled = link && link.querySelector('span[title]');
-            const raw = titled ? String(titled.getAttribute('title') || '') : String((link && link.textContent) || '');
-            const m = raw.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([万亿KMB])?/i);
-            if (m && !m[2]) { const n = Math.round(parseFloat(m[1])); if (n > 0) { account.followers = n; srcs.dom = true;
-              try { chrome.storage.local.set({ [PROFILE_KEY]: { handle: account.handle.toLowerCase(), avatar: account.avatar || '', name: account.name || '', followers: n, updatedAt: Date.now() } }); } catch (e) {} } }
-          } catch (e) {}
-          // 接口补取：重放概览查询，relationship_counts.followers 落 meta/快照后自动重读
-          try {
-            const ES = window.XAM && window.XAM.earningsSync;
-            if (!(Number(account.followers) > 0) && ES && typeof ES.now === 'function') { ES.now(true); srcs.overview = true; }
-          } catch (e) {}
-          recordDiag('warn', 'followers.missing', { handle: account.handle, sources: srcs, verified: Number(account.verifiedFollowers) || 0 });
+            meta: Number(earnings && earnings.followers) > 0, dom: false, domApprox: false, tweets: false, overview: false };
+          // 环 4 DOM：每次渲染都试（只在缺失时，querySelectorAll 成本可忽略），
+          // 旧版 60 秒节流 + 只认精确数 + 首页无此链接，等于在首页永远补不到；
+          // 现在多候选 + 缩写兜底，在本人主页/悬浮卡出现链接时立即抓到并持久化。
+          const domHit = scrapeFollowersDom(account.handle);
+          if (domHit) {
+            account.followers = domHit.n; srcs.dom = true; srcs.domApprox = domHit.approx;
+            persistProfileFollowers(domHit.n, domHit.approx);
+            recordDiag('info', 'followers.dom', { handle: account.handle, n: domHit.n, approx: domHit.approx, path: location.pathname });
+          }
+          if (!(Number(account.followers) > 0) && Date.now() - followersBackfillAt > 60000) {
+            followersBackfillAt = Date.now();
+            // 环 5 本人推文接口：重放 UserTweets，用户对象带 relationship_counts/
+            // legacy.followers_count——不依赖概览响应是否带该字段（实机概览常只有
+            // 蓝V粉丝数、没有总粉丝数，这正是前几轮只靠概览补取始终无效的原因）。
+            try {
+              const BX = G.XAM && G.XAM.benchmarks;
+              if (BX && typeof BX.fetchTweets === 'function') {
+                srcs.tweets = true;
+                const wantHandle = account.handle;
+                BX.fetchTweets(wantHandle, (res) => {
+                  const n = res && res.profile && Number(res.profile.followers);
+                  recordDiag(n > 0 ? 'info' : 'warn', 'followers.tweets', { handle: wantHandle, ok: !!(res && res.ok), n: n > 0 ? n : 0, error: (res && (res.error || res.status)) || null });
+                  if (n > 0 && account && String(account.handle || '').toLowerCase() === String(wantHandle).toLowerCase()) {
+                    account.followers = n;
+                    persistProfileFollowers(n, false);
+                    paintFollowers();
+                  }
+                });
+              }
+            } catch (e) {}
+            // 环 6 概览重放：relationship_counts 落 meta/快照后自动重读（保留原链）
+            try {
+              const ES = window.XAM && window.XAM.earningsSync;
+              if (ES && typeof ES.now === 'function') { ES.now(true); srcs.overview = true; }
+            } catch (e) {}
+            recordDiag('warn', 'followers.missing', { handle: account.handle, sources: srcs, verified: Number(account.verifiedFollowers) || 0, path: location.pathname });
+          }
         }
         $('xwbName').textContent = account.name;
         // 头部徽章常显，文案按认证状态二选一（Stone 定）：认证账号 / 未认证。
@@ -3027,7 +3103,7 @@
       verifiedFollowers: account ? account.verifiedFollowers : e.verifiedFollowers,
       enrolled: !!(e.enrolled || e.status === 'enrolled' || (e.payouts && e.payouts.length)),
       total: e.total != null ? e.total : null,
-      next: e.nextPayoutDate || (cycle && cycle.payDate) || null,
+      next: e.nextPayoutDateText || (cycle && cycle.payDate) || e.nextPayoutDate || null, // 日期字符串优先，毫秒数只作兜底（海报 fmtDay 已认时间戳）
       nextEst: cycle && cycle.est != null ? (typeof cycle.est === 'object' ? cycle.est.mid : cycle.est) : null,
       payouts: (e.payouts || []).slice(0, 4).reverse(),
       periodVerified: cycle ? cycle.impV : null,
@@ -3909,7 +3985,7 @@
       ];
       const kindSums = { all: pb.sum, post: 0, article: 0, reply: 0 };
       pb.items.forEach((x) => { kindSums[EX.kindOf(x.post)] += x.delta; });
-      return { title: t('今日发布明细 · ') + expDayLabel(today),
+      return { title: t('今日发布明细 · ') + expFmtDay(today), day: today, hasPosts: !!(contentSync && Array.isArray(contentSync.posts) && contentSync.posts.length), sum: pb.sum, replySum: pb.replySum,
         note: t('只统计今天新发布内容的当前累计曝光，不含老帖今日新增，仅供参考'),
         source: t('来源：X 数据分析 · 内容'),
         kpis, rows: pb.items, counts: pb.counts, kindSums, delta: false, live, today, chart: null,
@@ -3926,7 +4002,7 @@
       const note = tb.baseline === 'no_snap'
         ? t('本列表为本地预估数据（尚未建立老帖基准，需先同步一次内容页），仅供参考')
         : t('本列表为本地预估数据（老帖自开盘基准起追踪，新帖按全天计），仅供参考');
-      return { title: t('今日曝光明细 · ') + expDayLabel(today), note, source: t('来源：本地归档与开盘快照，今日实时总量来自 X 数据分析逐小时回填'), kpis, rows: tb.items, counts: tb.counts, delta: true, live, today, chart: hourlyChart(dm, today, tz), untracked, baseline: tb.baseline, sinceAt: tb.sinceAt, trackedSum: tb.trackedSum, replySum: tb.replySum };
+      return { title: t('今日曝光明细 · ') + expFmtDay(today), day: today, hasPosts: mine.length > 0, sum: tb.trackedSum, note, source: t('来源：本地归档与开盘快照，今日实时总量来自 X 数据分析逐小时回填'), kpis, rows: tb.items, counts: tb.counts, delta: true, live, today, chart: hourlyChart(dm, today, tz), untracked, baseline: tb.baseline, sinceAt: tb.sinceAt, trackedSum: tb.trackedSum, replySum: tb.replySum };
     }
     const isDelta = expState.mode === 'delta';
     // v1.9.227 防卡死：只算当前模式，不再 published+delta 双算堵主线程
@@ -3944,45 +4020,17 @@
         : [t('老帖贡献（估算）'), l7 && l7.imp > active.sum ? C.count(l7.imp - active.sum, lang()) : '—', t('不含老帖新增'), 'warn']
     ];
     const note = isDelta
-      ? t('本列表按近 ') + Math.max(1, active.coveredDays) + t(' 天本地同步预估，含老帖新增，仅供参考')
-      : t('展示近 7 天发布内容的累计曝光，新帖累计不含老帖，仅供参考');
+      ? L3('按 ' + (active.coveredDays || 0) + ' 天记录估算，含老帖新增，仅供参考', (active.coveredDays || 0) + 'd tracked including older posts, for reference only', (active.coveredDays || 0) + '日分の記録で推定、旧投稿の増加含む、参考値')
+      : t('不含老帖新增曝光');
     const calc = l7
       ? t('计算过程：每日蓝V曝光相加') + ' = ' + exactCount(l7.impV) +
         (Number.isFinite(l7.prevImpV) && l7.prevDays === 7
           ? ' · ' + t('前7天') + ' ' + exactCount(l7.prevImpV) + ' · ' + chg : ' · ' + t('前7天数据不满7天，暂无可比数据'))
       : '';
-    return { title: t('近 7 天曝光明细'), note, source: calc, kpis, rows: active.items, counts: active.counts, delta: isDelta, live: null, today, chart: dailyChart(dm, mine, snaps, tz), trend: l7, listSum: active.sum, coveredDays: active.coveredDays || 0, replySum: active.replySum };
+    return { title: t('近 7 天曝光明细'), hasPosts: mine.length > 0, sum: active.sum, note, source: calc, kpis, rows: active.items, counts: active.counts, delta: isDelta, live: null, today, chart: dailyChart(dm, mine, snaps, tz), trend: l7, listSum: active.sum, coveredDays: active.coveredDays || 0, replySum: active.replySum };
   }
 
   /** 把弹窗 HTML 渲染到一个 fixed portal（避免被工作台卡片 overflow 裁剪） */
-  let expChartState = null;
-  function expChartTip(i) {
-    const st = expChartState; if (!st || i < 0 || i >= st.series.length) return '';
-    const v = st.series[i], prev = i > 0 ? st.series[i - 1] : null;
-    const sum = st.series.reduce((a, b) => a + b, 0);
-    const pctRaw = C.pctOf ? C.pctOf(v, sum) : null; const pct = pctRaw != null ? pctRaw + '%' : '—';
-    const chg = prev != null && prev > 0 ? ((v - prev) / prev * 100 >= 0 ? '+' : '') + Math.round((v - prev) / prev * 100) + '%' : '—';
-    const isH = st.scope === 'today';
-    const row = (k, val, hl) => '<div class="xexp-tip-r"><span>' + esc(k) + '</span><b' + (hl ? ' class="hl"' : '') + '>' + esc(val) + '</b></div>';
-    if (!isH) {
-      // 日曲线 tip 照原版 view.js:3751-3766：蓝V/总双行+占比+较前日
-      const d = st.vals[i] || {};
-      const wd = d.key ? ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(d.key + 'T00:00:00Z').getUTCDay()] : '';
-      const share = d.total > 0 ? (d.blue / d.total * 100).toFixed(1) + '%' : null;
-      return '<div class="xexp-tip-t">' + esc(d.x + (wd ? ' · ' + t(wd) : '')) + '</div>' +
-        row(t('蓝V曝光'), C.count(d.blue, lang()), st.metric !== 'total') +
-        row(t('总曝光'), C.count(d.total, lang()), st.metric === 'total') +
-        (share ? row(t('蓝V占比'), share) : '') +
-        (prev != null && prev > 0 ? row(L3('较前日', 'vs prev day', '前日比'), chg) : '') +
-        '<div class="xexp-tip-n">' + esc(L3('供观察每日曝光波动趋势', 'Daily breakdown for trend reference', '日別表示数の推移観察用')) + '</div>';
-    }
-    const title = String(i).padStart(2, '0') + ':00 – ' + String(i + 1).padStart(2, '0') + ':00';
-    return '<div class="xexp-tip-t">' + esc(title) + '</div>' +
-      row(t('该小时曝光'), C.count(v, lang()), true) +
-      row(t('占今日实时'), pct) +
-      row(t('较上一小时'), chg) +
-      '<div class="xexp-tip-n">' + esc(t('按本地同步记录的相邻点差值推算，仅供参考')) + '</div>';
-  }
   function ensureExpPortal() {
     if (!expPortal || !expPortal.isConnected) { if (expPortal) { expPortal = null; unlockScroll('exposure'); }
       const portal = document.createElement('div');
@@ -3993,6 +4041,8 @@
       portal.addEventListener('click', (e) => {
         const el = e.target.closest('[data-act]');
         if (!el) return;
+        // 原版 main.js:6342：遮罩点击关闭，弹窗内点击不关闭（关闭按钮除外）
+        if (el.getAttribute('data-act') === 'exp-close' && e.target.closest('[data-stop]') && !e.target.closest('.xexp-close')) return;
         const a = el.getAttribute('data-act');
         const v = el.getAttribute('data-v') || '';
         if (a === 'exp-close') closeExposure();
@@ -4011,28 +4061,7 @@
       portal.addEventListener('mouseout', onTipOut);
       portal.addEventListener('focusin', onTipOver);
       portal.addEventListener('focusout', onTipOut);
-      portal.addEventListener('mousemove', (e) => {
-        const svg = e.target.closest && e.target.closest('.xexp-svg');
-        const tip = portal.querySelector('.xexp-tip');
-        const dot = portal.querySelector('.xexp-hover-dot');
-        const vline = portal.querySelector('.xexp-hover-vline');
-        if (!svg || !tip || !expChartState) { if (tip) tip.style.display = 'none'; if (dot) dot.style.display = 'none'; if (vline) vline.style.display = 'none'; return; }
-        const r = svg.getBoundingClientRect();
-        const n = expChartState.series.length;
-        const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
-        const i = Math.round(frac * (n - 1));
-        tip.innerHTML = expChartTip(i);
-        tip.style.display = 'block';
-        const chartBox = portal.querySelector('.xexp-chart');
-        const cr = chartBox.getBoundingClientRect();
-        let left = e.clientX - cr.left + 12;
-        if (left + 210 > cr.width) left = e.clientX - cr.left - 222;
-        tip.style.left = Math.max(4, left) + 'px';
-        tip.style.top = '-6px';
-        if (dot) { const pt = expChartState.pts[i]; dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); dot.style.display = ''; }
-        if (vline) { const pt = expChartState.pts[i]; vline.setAttribute('x1', pt.x); vline.setAttribute('x2', pt.x); vline.style.display = ''; }
-      });
-      portal.addEventListener('mouseleave', () => { const tip = portal.querySelector('.xexp-tip'); if (tip) tip.style.display = 'none'; const vl = portal.querySelector('.xexp-hover-vline'); if (vl) vl.style.display = 'none'; const dt = portal.querySelector('.xexp-hover-dot'); if (dt) dt.style.display = 'none'; }, true);
+      portal.addEventListener('scroll', hideTip, true); // 原版 modalShadow scroll 隐藏 tip
     }
   }
 
@@ -4079,9 +4108,8 @@
   function renderExposureAsync() {
     const seq = ++expRenderSeq;
     ensureExpPortal();
-    expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div>' +
-      '<div class="xexp-modal" role="dialog" aria-modal="true"><div class="xexp-empty">' +
-      esc(t('正在计算曝光明细…')) + '</div></div>';
+    expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"><div class="xexp-modal" role="dialog" aria-modal="true" data-stop="1"><div class="xexp-empty">' +
+      esc(t('正在计算曝光明细…')) + '</div></div></div>';
     let settled = false;
     const watchdog = setTimeout(() => {
       if (settled || seq !== expRenderSeq) return; settled = true;
@@ -4097,9 +4125,8 @@
         expCache = result; expCacheKey = expState.scope + '|' + expState.mode + '|' + expState.todayMode; expCacheAt = Date.now();
         renderExposure();
       } catch (e) {
-        if (expPortal) expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div>' +
-          '<div class="xexp-modal" role="dialog"><div class="xexp-empty">' +
-          esc(t('曝光明细计算失败，请稍后重试')) + '</div></div>';
+        if (expPortal) expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"><div class="xexp-modal" role="dialog" data-stop="1"><div class="xexp-empty">' +
+          esc(t('曝光明细计算失败，请稍后重试')) + '</div></div></div>';
       } }, 0);
     });
   }
@@ -4114,58 +4141,306 @@
   }
   const expHM = (ms) => { if (!ms) return ''; const d = new Date(ms + tzOffsetMin(ms) * 60000);
     return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
-  /** 摘要区（对齐原版 metricDetail）：大数值 + 标题 + 来源 + 公式/步骤 */
+  // ===== 曝光弹窗对齐商店版 0.1.22 view.js:5898-6370 / styles.js:1623-1814 =====
+  // 结构/数值照搬原版（类名加 xexp- 前缀适配），数据层用咱们的 dm/live/l7/归档。
+  const expFmtDay = (key) => { // 原版 fmtDay：MM.DD
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key || ''));
+    return m ? m[2] + '.' + m[3] : '—';
+  };
+  const expFmtRange = (a, b) => (!a ? '—' : (!b || a === b ? expFmtDay(a) : expFmtDay(a) + ' ～ ' + expFmtDay(b)));
+  function expNiceMax(v) { // 原版 niceMax
+    if (!Number.isFinite(v) || v <= 0) return 10;
+    const exp = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const s of [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10]) if (s * exp >= v) return s * exp;
+    return 10 * exp;
+  }
+  function expCubicPath(pts) { // 原版 cubicSmoothPath
+    let p = 'M ' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1], p1 = pts[i], mx = ((p0.x + p1.x) / 2).toFixed(1);
+      p += ' C ' + mx + ',' + p0.y.toFixed(1) + ' ' + mx + ',' + p1.y.toFixed(1) + ' ' + p1.x.toFixed(1) + ',' + p1.y.toFixed(1);
+    }
+    return p;
+  }
+  function expWavePlot(vals, opts) { // 原版 buildWavePlot：W420 H80 PAD_T14 PAD_B72 X_PAD21
+    const rawMin = Math.min.apply(null, vals);
+    const rawMax = Math.max.apply(null, vals.concat([0]));
+    let yMin = 0, yMax = expNiceMax(rawMax);
+    if (opts && opts.zoom) {
+      if (rawMax === rawMin) {
+        const span = Math.max(10, Math.round(rawMax * 0.05) || 10);
+        yMin = Math.max(0, rawMin - span); yMax = rawMax + span;
+      } else {
+        const span = rawMax - rawMin;
+        const step = expNiceMax(span / 4) / 2 || 1;
+        yMin = Math.max(0, Math.floor((rawMin - span * 0.12) / step) * step);
+        yMax = Math.ceil((rawMax + span * 0.12) / step) * step;
+        if (yMax <= yMin) yMax = yMin + step;
+      }
+    }
+    const yMid = Math.round((yMin + yMax) / 2);
+    const ySpan = Math.max(1, yMax - yMin);
+    const peakIdx = rawMax > 0 ? vals.indexOf(rawMax) : -1;
+    const W = 420, H = 80, PAD_T = 14, PAD_B = 72, X_PAD = 21, spanY = PAD_B - PAD_T, n = vals.length;
+    const pts = vals.map((v, i) => {
+      const x = X_PAD + (n > 1 ? (i / (n - 1)) * (W - 2 * X_PAD) : (W - 2 * X_PAD) / 2);
+      const y = PAD_B - ((v - yMin) / ySpan) * spanY;
+      return { x, y, xPct: (x / W) * 100, yPct: (y / H) * 100 };
+    });
+    const linePath = expCubicPath(pts);
+    const areaPath = linePath + ' L ' + pts[n - 1].x.toFixed(1) + ',' + PAD_B + ' L ' + pts[0].x.toFixed(1) + ',' + PAD_B + ' Z';
+    const gridHtml = [PAD_T, (PAD_T + PAD_B) / 2, PAD_B]
+      .map((y) => '<line class="xexp-chart-grid" x1="' + X_PAD + '" y1="' + y.toFixed(1) + '" x2="' + (W - X_PAD) + '" y2="' + y.toFixed(1) + '"/>').join('');
+    return { W, H, rawMax, yMin, yMax, yMid, peakIdx, pts, linePath, areaPath, gridHtml };
+  }
+  function expWaveBox(g, headHtml, hitsHtml, xAxisHtml, dense) { // 原版 renderWaveBox
+    return '<div class="xexp-chart' + (dense ? ' dense' : '') + '">' +
+      '<div class="xexp-chart-h">' + headHtml + '</div>' +
+      '<div class="xexp-chart-body">' +
+      '<div class="xexp-chart-y" aria-hidden="true"><span>' + C.count(g.yMax, lang()) + '</span><span>' + C.count(g.yMid, lang()) + '</span><span>' + C.count(g.yMin, lang()) + '</span></div>' +
+      '<div class="xexp-chart-main"><div class="xexp-chart-plot">' +
+      '<svg class="xexp-chart-svg" viewBox="0 0 ' + g.W + ' ' + g.H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      g.gridHtml + '<path class="xexp-chart-area" d="' + g.areaPath + '"/><path class="xexp-chart-line" d="' + g.linePath + '" vector-effect="non-scaling-stroke"/></svg>' +
+      '<div class="xexp-chart-hits">' + hitsHtml + '</div></div>' +
+      '<div class="xexp-chart-x">' + xAxisHtml + '</div></div></div></div>';
+  }
+  function expSparseAxis(list, labelFn) { // 原版 sparseAxisHtml
+    const n = list.length;
+    const step = n <= 7 ? 1 : Math.ceil((n - 1) / 5);
+    return list.map((item, i) => {
+      const show = n <= 7 || i === 0 || i === n - 1 || (i % step === 0 && (n - 1 - i) >= Math.ceil(step * 0.6));
+      return show ? { i, label: labelFn(item) } : null;
+    });
+  }
+  function expHitHtml(g, i, tipHtml, widthPct) {
+    const p = g.pts[i], isPeak = i === g.peakIdx;
+    return '<div class="xexp-chart-hit' + (isPeak ? ' is-peak' : '') + '" data-xwb-tip="exp-chart" tabindex="0" style="left:' + p.xPct.toFixed(2) + '%' +
+      (widthPct ? ';width:' + widthPct.toFixed(2) + '%' : '') + '">' + tipHtml +
+      '<i class="xexp-chart-vline" aria-hidden="true"></i><i class="xexp-chart-dot" style="top:' + p.yPct.toFixed(2) + '%" aria-hidden="true"></i>' +
+      (isPeak ? '<span class="xexp-chart-peak" style="top:' + p.yPct.toFixed(2) + '%">' + C.count(g.rawMax, lang()) + '</span>' : '') + '</div>';
+  }
+  // 原版 comparisonData + comparisonTip：摘要/公式/两步，悬浮走 xwb-tip-layer
+  function expComparison(o) {
+    const comparable = o.previous > 0 && Number.isFinite(o.current);
+    const diff = comparable ? o.current - o.previous : 0;
+    const summary = !comparable ? t('暂无可比数据')
+      : !diff ? L3('与' + o.labels[1] + '持平', 'Unchanged vs ' + o.labels[1].toLowerCase(), o.labels[1] + 'と同水準')
+      : L3('较' + o.labels[1] + (diff > 0 ? '增加' : '减少') + ' ' + exactCount(Math.abs(diff)) + ' 次',
+          exactCount(Math.abs(diff)) + (diff > 0 ? ' more' : ' fewer') + ' views vs ' + o.labels[1].toLowerCase(),
+          o.labels[1] + '比' + (diff > 0 ? '+' : '−') + exactCount(Math.abs(diff)));
+    return {
+      comparable, summary,
+      changePct: comparable ? diff / o.previous : null,
+      formula: comparable ? L3('涨跌幅 =（' + o.labels[0] + ' − ' + o.labels[1] + '）÷ ' + o.labels[1] + ' × 100%',
+        'Change = (current − prior) ÷ prior × 100%', '増減率 =（' + o.labels[0] + ' − ' + o.labels[1] + '）÷ ' + o.labels[1] + ' × 100%') : '',
+      steps: [[o.labels[0], exactCount(o.current), o.ranges[0] || ''],
+        comparable ? [o.labels[1], exactCount(o.previous), o.ranges[1] || ''] : null].filter(Boolean),
+    };
+  }
+  function expComparisonTip(o) {
+    const c = expComparison(o);
+    return '<span class="xwb-tip-src" hidden>' + metricDetailHtml({
+      spirit: 'views', title: o.title, value: C.count(o.current, lang()),
+      summaryHtml: esc(c.summary) + metricChangeHtml(c.changePct),
+      formula: c.formula, steps: c.steps, source: o.source || '', note: o.note || '',
+    }) + '</span>';
+  }
+  // 原版 trendCalculation：摘要区底部可展开计算过程
+  function expTrendCalc(o) {
+    if (!o) return '';
+    const c = expComparison(o);
+    const label = c.formula ? t('计算过程') : L3('统计明细', 'View details', '統計明細');
+    const steps = c.steps.map((st, i) =>
+      '<div class="xwb-detail-step"><em>' + (i + 1) + '</em><div>' + esc(st[0]) + (st[2] ? '<small>' + esc(st[2]) + '</small>' : '') + '</div><b>' + esc(st[1]) + '</b></div>').join('');
+    return '<details class="xexp-trend-calc"><summary>' +
+      esc(!c.comparable ? t('暂无可比数据') : L3('较' + o.labels[1], 'vs ' + o.labels[1].toLowerCase(), o.labels[1] + '比')) +
+      (c.formula ? metricChangeHtml(c.changePct) : '') + '<span>' + esc(label) + '</span></summary>' +
+      '<div class="xexp-trend-math">' + (c.formula ? '<div>' + esc(c.summary) + '</div>' : '') +
+      (c.formula ? '<div class="xwb-detail-formula">' + esc(c.formula) + '</div>' : '') + steps +
+      (o.note ? '<small>' + esc(o.note) + '</small>' : '') + '</div></details>';
+  }
+  function expChartHtml(d) {
+    const isToday = expState.scope === 'today';
+    const chart = d.chart;
+    if (!chart) return '';
+    if (!isToday) { // 原版 renderExposure7dChart
+      const days = chart.vals || [];
+      if (days.length < 2) return '';
+      const showTotal = expState.chart === 'total';
+      const g = expWavePlot(days.map((x) => showTotal ? x.total : x.blue));
+      const hits = days.map((x, i) => {
+        const cur = showTotal ? x.total : x.blue;
+        const prev = showTotal ? x.prevTotal : x.prevBlue;
+        const shareStr = x.total > 0 ? (x.blue / x.total * 100).toFixed(1) + '%' : null;
+        return expHitHtml(g, i, expComparisonTip({
+          title: (showTotal ? t('总曝光') : t('蓝V曝光')) + ' · ' + expFmtDay(x.key),
+          current: cur, previous: prev,
+          labels: [t('当日'), t('前日')], ranges: [expFmtDay(x.key), expFmtDay(EX.shiftDay(x.key, -1))],
+          source: t('X 数据分析 · 概览'),
+          note: shareStr ? L3('蓝V占比 ' + shareStr + ' = ' + exactCount(x.blue) + ' ÷ ' + exactCount(x.total) + ' × 100%',
+            'Verified share ' + shareStr + ' = ' + exactCount(x.blue) + ' ÷ ' + exactCount(x.total) + ' × 100%',
+            '認証比率 ' + shareStr + ' = ' + exactCount(x.blue) + ' ÷ ' + exactCount(x.total) + ' × 100%') : '',
+        }));
+      }).join('');
+      const xAxis = days.map((x, i) => '<span style="left:' + g.pts[i].xPct.toFixed(2) + '%">' + expFmtDay(x.key) + '</span>').join('');
+      const head = '<span class="xexp-chart-t">' + esc(t('近 7 天每日走势')) + '</span>' +
+        '<span class="xexp-segs xexp-chart-segs">' +
+        '<button type="button" class="xexp-seg' + (!showTotal ? ' on' : '') + '" data-act="exp-chart" data-v="blue">' + esc(t('蓝V曝光')) + '</button>' +
+        '<button type="button" class="xexp-seg' + (showTotal ? ' on' : '') + '" data-act="exp-chart" data-v="total">' + esc(t('总曝光')) + '</button></span>';
+      return expWaveBox(g, head, hits, xAxis, false);
+    }
+    // 今日：逐小时（官方/本地差分）→ 累计曲线 → 建基准提示（原版三段）
+    if (chart.kind === 'hours' && chart.hours.length >= 3) {
+      const hours = chart.hours, n = hours.length;
+      const g = expWavePlot(hours.map((h) => h.imp));
+      const hitW = Math.min(16, Math.max(4, 90 / n));
+      const todayTotal = d.live ? d.live.total : 0;
+      const source = chart.official ? L3('X 数据分析 · 概览的小时曝光', 'X Analytics · Hourly views', 'X 分析 · 時間別表示数')
+        : L3('按 X 概览相邻两次累计曝光的差值估算', 'Estimated from changes between synced X Analytics totals', 'X 分析の累計差分から推定');
+      const hits = hours.map((pt, i) => {
+        const previous = hours[i - 1] && pt.ts - hours[i - 1].ts === 3600000 ? hours[i - 1].imp : null;
+        return expHitHtml(g, i, expComparisonTip({
+          title: t('该小时曝光'), current: pt.imp, previous,
+          labels: [t('本小时'), t('上一小时')],
+          ranges: [expHM(pt.ts) + ' – ' + expHM(pt.ts + 3600000), expHM(pt.ts - 3600000) + ' – ' + expHM(pt.ts)],
+          source,
+          note: todayTotal > 0 ? L3('占今日实时曝光的 ' + (pt.imp / todayTotal * 100).toFixed(1) + '%。',
+            (pt.imp / todayTotal * 100).toFixed(1) + '% of today’s total.',
+            '本日のリアルタイム表示数の ' + (pt.imp / todayTotal * 100).toFixed(1) + '%。') : '',
+        }), hitW);
+      }).join('');
+      const xAxis = expSparseAxis(hours, (pt) => expHM(pt.ts))
+        .map((x) => x ? '<span style="left:' + g.pts[x.i].xPct.toFixed(2) + '%">' + esc(x.label) + '</span>' : '').join('');
+      const head = '<span class="xexp-chart-t">' + esc(t('今日逐小时走势')) + '</span><span class="xexp-chart-cap">' +
+        esc(chart.official ? L3('总曝光 · 逐小时', 'Total views · hourly', '総表示数 · 時間別') : L3('每小时新增 · 本地记录', 'Hourly gains · local', '時間別増加 · ローカル記録')) + '</span>';
+      return expWaveBox(g, head, hits, xAxis, n > 12);
+    }
+    if (chart.kind === 'trace' && chart.trace.length >= 2) {
+      const trace = chart.trace, n = trace.length;
+      const g = expWavePlot(trace.map((x) => x.total), { zoom: true });
+      const hitW = Math.min(16, Math.max(4, 90 / n));
+      const hits = trace.map((pt, i) => {
+        const prev = trace[i - 1];
+        const gain = prev ? pt.total - prev.total : 0;
+        const tip = '<span class="xwb-tip-src" hidden>' + metricDetailHtml({
+          spirit: 'views', value: C.count(pt.total, lang()),
+          title: L3('当时累计曝光', 'Cumulative views', '当時の累計表示数') + ' · ' + expHM(pt.ts),
+          formula: prev ? L3('上次累计 ' + (gain < 0 ? '− 减少量' : '+ 新增量'), 'Previous total ' + (gain < 0 ? '− decrease' : '+ gain'), '前回累計 ' + (gain < 0 ? '− 減少分' : '+ 増加分')) : '',
+          steps: prev ? [[t('上次累计'), exactCount(prev.total), expHM(prev.ts)],
+            [gain < 0 ? L3('较上一点减少', 'Decrease', '前点より減少') : L3('较上一点新增', 'Gain since prev', '前点からの増加'), exactCount(Math.abs(gain)), '']] : [],
+          source: L3('X 数据分析 · 概览的同步记录', 'X Analytics · Synced totals', 'X 分析 · 同期記録'),
+          note: !prev ? L3('今日首次同步的累计曝光。', 'First recorded total today.', '本日最初の同期累計。') : '',
+        }) + '</span>';
+        return expHitHtml(g, i, tip, hitW);
+      }).join('');
+      const xAxis = expSparseAxis(trace, (pt) => expHM(pt.ts))
+        .map((x) => x ? '<span style="left:' + g.pts[x.i].xPct.toFixed(2) + '%">' + esc(x.label) + '</span>' : '').join('');
+      const head = '<span class="xexp-chart-t">' + esc(t('今日实时走势')) + '</span><span class="xexp-chart-cap">' +
+        esc(L3('累计曝光 · 本地记录', 'Cumulative · local', '累計 · ローカル記録')) + '</span>';
+      return expWaveBox(g, head, hits, xAxis, n > 12);
+    }
+    const head = '<span class="xexp-chart-t">' + esc(t('今日实时走势')) + '</span><span class="xexp-chart-cap">' +
+      esc(L3('本地同步记录', 'Local trace', 'ローカル同期記録')) + '</span>';
+    const trace = chart.trace || [];
+    if (trace.length === 1) {
+      const pt = trace[0];
+      return '<div class="xexp-chart"><div class="xexp-chart-h">' + head + '</div>' +
+        '<div class="xexp-chart-wait"><span>' + esc(L3(
+          '已记下 ' + expHM(pt.ts) + ' 基准（' + C.count(pt.total, lang()) + '），下次同步后自动画出今日走势图',
+          'Baseline saved at ' + expHM(pt.ts) + ' (' + C.count(pt.total, lang()) + '); trend chart appears on the next sync',
+          expHM(pt.ts) + ' の基準（' + C.count(pt.total, lang()) + '）を記録済み、次回同期で推移図を表示')) + '</span></div></div>';
+    }
+    return '<div class="xexp-chart"><div class="xexp-chart-h">' + head + '</div>' +
+      '<div class="xexp-chart-wait"><span>' + esc(L3('同步一次即可建立今日走势起点，之后每次同步自动描点画图。',
+        'Sync once to start recording today’s live trend chart.', '一度同期すれば本日の推移記録が始まります。')) + '</span>' +
+      '<button type="button" class="xexp-mini" data-act="exp-sync"' + (expSyncing ? ' disabled' : '') + '>' +
+      esc(expSyncing ? t('同步中…') : t('立即同步')) + '</button></div></div>';
+  }
+  /** 摘要区（原版 metricDetail + trendCalculation） */
   function expSummaryHtml(d) {
     const isToday = expState.scope === 'today';
-    let value = '—', title = '', source = d.source || '', note = '', formula = '', steps = [];
+    let detail = '', calc = '';
     if (isToday && expState.todayMode === 'published') {
       const k = expState.kind;
-      value = C.count((d.kindSums || {})[k] || 0, lang());
-      title = k === 'all' ? t('今日发布内容的累计曝光')
-        : t('今日') + (k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖')) + t('的累计曝光');
-      source = t('来源：X 数据分析 · 内容') + (d.syncedAt ? ' · ' + t('更新于 ') + expHM(d.syncedAt) : '');
-      note = (k === 'all' ? t('今日发布') : (k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖')))
-        + ' ' + (d.counts[k] || 0) + ' ' + t('条，按累计曝光排序。');
+      const kindLb = k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖');
+      detail = metricDetailHtml({
+        spirit: 'views', value: C.count((d.kindSums || {})[k] || 0, lang()),
+        title: k === 'all' ? t('今日发布内容的累计曝光') : t('今日') + kindLb + t('的累计曝光'),
+        source: t('X 数据分析 · 内容') + (d.syncedAt ? ' · ' + t('更新于 ') + expHM(d.syncedAt) : ''),
+        note: (k === 'all' ? t('今日发布') : kindLb) + ' ' + (d.counts[k] || 0) + ' ' + t('条，按累计曝光排序。'),
+      });
     } else if (isToday) {
       const live = d.live;
-      value = live ? C.count(live.total, lang()) : '—';
-      title = t('今日实时总曝光');
-      source = t('来源：X 数据分析逐小时回填');
       const over = live && d.trackedSum > live.total ? d.trackedSum - live.total : 0;
-      formula = live ? (over > 0 ? t('帖子曝光 − 同步差额') : t('已归因到帖子 ＋ 未归因曝光')) : '';
-      steps = [[t('已归因到帖子'), '+' + exactCount(d.trackedSum || 0), (d.counts.all || 0) + ' ' + t('篇')],
-        live ? (over > 0 ? [t('同步差额'), exactCount(over), t('单帖合计高于实时值')] : [t('未归因曝光'), exactCount(d.untracked || 0), '']) : null].filter(Boolean);
+      const srcBase = !live ? '' : live.source === 'hourly' ? L3('X 数据分析 · 概览 · 逐小时汇总', 'X Analytics · Overview · Hourly views added up', 'X 分析 · 概要 · 時間別集計')
+        : live.source === 'trace' ? L3('X 数据分析 · 概览 · 按同步记录估算本地当天曝光', 'X Analytics · Overview · Local day estimated from synced totals', 'X 分析 · 概要 · 同期記録から推定')
+        : L3('X 数据分析 · 概览 · 当天累计曝光', 'X Analytics · Overview · Daily running total', 'X 分析 · 概要 · 当日累計');
+      detail = metricDetailHtml({
+        spirit: 'views', value: live ? C.count(live.total, lang()) : '—', title: t('今日实时总曝光'),
+        source: [srcBase, live && live.asOf ? L3('截至 ', 'Through ', '時点 ') + expFmtDay(live.date) + ' ' + expHM(live.asOf) : ''].filter(Boolean).join(' · '),
+        formula: live ? (over > 0 ? t('帖子曝光 − 同步差额') : t('已归因到帖子 ＋ 未归因曝光')) : '',
+        steps: [[t('已归因到帖子'), '+' + exactCount(d.trackedSum || 0), (d.counts.all || 0) + ' ' + t('篇')],
+          live ? (over > 0 ? [t('同步差额'), exactCount(over), t('单帖合计高于实时值')] : [t('未归因曝光'), exactCount(d.untracked || 0), '']) : null].filter(Boolean),
+      });
+      if (live && live.prevTotal != null) {
+        const time = live.asOf ? ' ' + expHM(live.asOf) : '';
+        calc = expTrendCalc({
+          current: live.total, previous: live.prevTotal,
+          labels: [t('今日'), t('昨日同期')],
+          ranges: [expFmtDay(live.date) + time, expFmtDay(live.prevDate || EX.shiftDay(live.date, -1)) + time],
+          note: live.partial ? L3('缺少零点记录，仅覆盖部分时段。', 'No midnight reading. Only part of today is covered.', '0時の記録がなく、一部時間帯のみ。')
+            : live.estimated ? L3('昨日同期按已过时长折算。', 'Yesterday’s views are prorated to the same elapsed time.', '昨日の同時刻まで経過時間で換算。') : '',
+        });
+      }
     } else {
       const l7 = d.trend, showTotal = expState.chart === 'total' || !l7;
-      title = showTotal ? t('近 7 天总曝光') : t('近 7 天认证曝光');
-      value = l7 ? '+' + C.count(showTotal ? l7.imp : l7.impV, lang()) : '—';
-      formula = l7 ? (showTotal ? t('每日总曝光相加') : t('每日蓝V曝光相加')) : '';
-      source = d.source || '';
-      note = l7 ? (showTotal ? t('近 7 天认证曝光') + ' ' + C.count(l7.impV, lang())
-        : t('近 7 天总曝光') + ' ' + C.count(l7.imp, lang())) : '';
+      const totalLabel = t('近 7 天总曝光'), verifiedLabel = t('近 7 天认证曝光');
+      detail = metricDetailHtml({
+        spirit: 'views',
+        title: showTotal ? totalLabel : verifiedLabel,
+        value: l7 ? '+' + C.count(showTotal ? l7.imp : l7.impV, lang()) : '—',
+        formula: l7 ? (showTotal ? t('每日总曝光相加') : t('每日蓝V曝光相加')) : '',
+        source: l7 ? L3('X 数据分析 · 概览', 'X Analytics · Overview', 'X 分析 · 概要') + ' · ' +
+          (l7.days < 7 ? L3('仅含已同步的 ' + l7.days + ' 天', 'Only ' + l7.days + ' days synced', '同期済み ' + l7.days + ' 日のみ')
+            : L3('按日汇总', 'Daily totals', '日別集計')) + ' · ' + expFmtRange(l7.from, l7.to) : '',
+        summary: l7 ? (showTotal ? verifiedLabel : totalLabel) + ' ' + C.count(showTotal ? l7.impV : l7.imp, lang()) : '',
+      });
+      if (l7) {
+        calc = expTrendCalc({
+          current: showTotal ? l7.imp : l7.impV,
+          previous: showTotal ? (l7.prevMatchedImp != null ? l7.prevMatchedImp : l7.prevImp)
+            : (l7.prevMatchedImpV != null ? l7.prevMatchedImpV : l7.prevImpV),
+          labels: [t('近 7 天'), t('前 7 天')],
+          ranges: [expFmtRange(l7.from, l7.to), expFmtRange(EX.shiftDay(l7.from, -7), EX.shiftDay(l7.to, -7))],
+          note: l7.matchedEstimated ? L3('前一周的最后一天按已过时长折算。', 'The last day of the prior week is prorated.', '前週の最終日は経過時間で換算。') : '',
+        });
+      }
     }
-    return '<div class="xexp-summary"><div class="xexp-sum-main"><b>' + esc(value) + '</b><span>' + esc(title) + '</span></div>' +
-      (formula ? '<div class="xexp-sum-formula">' + esc(formula) + '</div>' : '') +
-      (steps.length ? '<div class="xexp-sum-steps">' + steps.map((x) =>
-        '<span>' + esc(x[0]) + ' <b>' + esc(x[1]) + '</b>' + (x[2] ? ' <em>' + esc(x[2]) + '</em>' : '') + '</span>').join('') + '</div>' : '') +
-      (source ? '<div class="xexp-sum-source">' + esc(source) + '</div>' : '') +
-      (note ? '<div class="xexp-sum-note">' + esc(note) + '</div>' : '') + '</div>';
+    return '<div class="xexp-summary">' + detail + calc + '</div>';
   }
+  let expLastViewKey = '';
   function renderExposure() {
     ensureExpPortal();
     const d = exposureData();
     if (!d) { renderExposureAsync(); return; }
     const isToday = expState.scope === 'today';
-    const kinds = [['all', t('全部'), 'grid'], ['post', t('短帖'), 'doc'], ['article', t('文章'), 'article'], ['reply', t('回复'), 'chat']];
-    const kindBtn = (k, lb, icon) => '<button type="button" class="xexp-seg' + (expState.kind === k ? ' on' : '') + '" data-act="exp-kind" data-v="' + k + '" aria-pressed="' + (expState.kind === k) + '">' + ic(icon) + esc(lb) + '<em>' + (d.counts[k] || 0) + '</em></button>';
+    const isDelta = isToday ? expState.todayMode !== 'published' : expState.mode === 'delta';
+    const kindLb = (k) => k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖');
+    const kindBtn = (k, lb) => '<button type="button" class="xexp-seg' + (expState.kind === k ? ' on' : '') + '" data-act="exp-kind" data-v="' + k + '">' + esc(lb) + '<em>' + (d.counts[k] || 0) + '</em></button>';
+    const filtersHtml = '<span class="xexp-segs xexp-filters">' + kindBtn('all', t('全部')) +
+      ['post', 'article', 'reply'].map((k) => kindBtn(k, kindLb(k))).join('') + '</span>';
+    const modeBtn = (act, v, cur, lb) => '<button type="button" class="xexp-seg' + (cur === v ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + esc(lb) + '</button>';
+    const modeHtml = isToday
+      ? '<span class="xexp-segs xexp-modes">' + modeBtn('exp-today-mode', 'published', expState.todayMode, t('今日发布')) +
+        modeBtn('exp-today-mode', 'delta', expState.todayMode, t('今日新增曝光')) + '</span>'
+      : '<span class="xexp-segs xexp-modes">' + modeBtn('exp-mode', 'published', expState.mode, t('近 7 天发布')) +
+        modeBtn('exp-mode', 'delta', expState.mode, t('近 7 天新增')) + '</span>';
     const rows = d.rows.filter((x) => expState.kind === 'all' || EX.kindOf(x.post) === expState.kind);
     const totalPages = Math.max(1, Math.ceil(rows.length / EXP_PAGE));
     const page = Math.max(1, Math.min(totalPages, expState.page));
     const shown = rows.slice((page - 1) * EXP_PAGE, page * EXP_PAGE);
-    let maxVal = 1; for (const x of rows) if (x.delta > maxVal) maxVal = x.delta;
-    const replyRatio = d.rows.reduce((s, x) => s + (EX.kindOf(x.post) === 'reply' ? x.delta : 0), 0) / Math.max(1, d.rows.reduce((s, x) => s + x.delta, 0));
-    const kindLb = (k) => k === 'article' ? t('文章') : k === 'reply' ? t('回复') : t('短帖');
-    const showUntracked = isToday && d.delta && expState.kind === 'all' && (d.untracked || 0) > 0 && page === totalPages;
+    const maxVal = Math.max(1, rows.length ? rows[0].delta : 0, ...shown.map((x) => x.delta));
+    const showUntracked = isToday && isDelta && expState.kind === 'all' && (d.untracked || 0) > 0 && d.hasPosts && page === totalPages;
     const untrackedHtml = showUntracked ? (() => {
       const hm = d.sinceAt ? expHM(d.sinceAt) : '';
       const un = d.baseline === 'no_snap'
@@ -4175,66 +4450,103 @@
           : [t('其他未归因曝光'), t('可能来自 90 天前旧帖、已删内容，或单帖与小时汇总之间的几分钟同步时差。'), false];
       return '<div class="xexp-untracked"><div class="xexp-untracked-b"><div class="xexp-untracked-t">' + esc(un[0]) + '</div>' +
         '<div class="xexp-untracked-d">' + esc(un[1]) + '</div>' +
-        (un[2] ? '<button type="button" class="xexp-mini" data-act="exp-sync">' + ic('refresh') + esc(t('立即同步')) + '</button>' : '') +
+        (un[2] ? '<button type="button" class="xexp-mini" data-act="exp-sync"' + (expSyncing ? ' disabled' : '') + '>' + esc(expSyncing ? t('同步中…') : t('立即同步')) + '</button>' : '') +
         '</div><div class="xexp-untracked-v">' + esc(C.count(d.untracked, lang())) + '</div></div>';
     })() : '';
-    const emptyHtml = !d.rows.length
-      ? '<div class="xexp-empty"><p>' + esc(d.delta ? t('已记录当前曝光基准，后续新增曝光会在自动或手动同步后出现在这里。')
-          : isToday ? t('今天还没有发布内容。') : t('最近 7 天内暂无已发布内容。')) + '</p>' +
-        (d.delta ? '<button type="button" class="xexp-cta" data-act="exp-sync">' + ic('refresh') + esc(t('立即同步')) + '</button>'
-          : '<a class="xexp-cta" href="https://x.com/i/account_analytics" target="_blank" rel="noopener">' + esc(t('打开数据分析同步 →')) + '</a>') + '</div>'
-      : '<div class="xexp-empty">' + esc(t('当前筛选下暂无曝光记录。')) + '</div>';
-    const listHtml = !rows.length ? emptyHtml + untrackedHtml
-      : shown.map((x, i) => {
+    let listHtml;
+    if (!d.hasPosts && !(isToday && !isDelta)) {
+      listHtml = '<div class="xexp-empty"><p>' + esc(L3('还没有内容数据，打开一次「数据分析 › 内容」页同步后即可查看每篇帖子曝光。',
+        'No post data yet. Open Analytics › Content once to load per-post views.',
+        '投稿データがまだありません。「分析 › コンテンツ」を一度開いて同期してください。')) + '</p>' +
+        '<a class="xexp-cta" href="https://x.com/i/account_analytics/content" target="_blank" rel="noopener">' +
+        esc(L3('打开内容页同步 →', 'Open Content page →', 'コンテンツページを開く →')) + '</a></div>';
+    } else if (!d.rows.length && !showUntracked) {
+      const msg = isDelta ? t('已记录当前曝光基准，后续新增曝光会在自动或手动同步后出现在这里。')
+        : isToday ? t('今天还没有发布内容。') : t('最近 7 天内暂无已发布内容。');
+      listHtml = '<div class="xexp-empty"><p>' + esc(msg) + '</p>' +
+        (isDelta ? '<button type="button" class="xexp-cta" data-act="exp-sync"' + (expSyncing ? ' disabled' : '') + '>' +
+          esc(expSyncing ? L3('正在同步…', 'Syncing…', '同期中…') : t('立即同步')) + '</button>' : '') + '</div>';
+    } else if (!shown.length && !showUntracked) {
+      listHtml = '<div class="xexp-empty"><p>' + esc(L3('当前筛选下暂无' + kindLb(expState.kind) + '曝光记录。',
+        'No ' + kindLb(expState.kind).toLowerCase() + ' items in this view.',
+        '現在の絞り込みでは記録がありません。')) + '</p></div>';
+    } else {
+      listHtml = shown.map((x, i) => {
         const p = x.post || {};
         const rank = (page - 1) * EXP_PAGE + i + 1;
         const pct = x.delta > 0 ? Math.max(4, Math.round(x.delta / maxVal * 100)) : 0;
-        const rate = p.views > 0 && p.likes != null ? (Number(p.likes) / Number(p.views) * 100).toFixed(1) : null;
-        const meta = [isToday && expState.todayMode === 'published' && p.createdAt ? expHM(p.createdAt)
-          : p.createdAt ? expDayLabel(EX.keyOf(p.createdAt, tzOffsetMin(p.createdAt))) : '',
+        const eng = (p.likes != null && p.reposts != null && p.replies != null)
+          ? Number(p.likes) + Number(p.reposts) + Number(p.replies) : null;
+        const rate = p.views > 0 && eng != null ? (eng / Number(p.views) * 100).toFixed(1) : null;
+        const meta = [isToday && !isDelta && p.createdAt ? expHM(p.createdAt)
+          : p.createdAt ? expFmtDay(EX.keyOf(p.createdAt, tzOffsetMin(p.createdAt))) : '',
           rate != null ? t('互动') + ' ' + rate + '%' : '',
           p.bookmarks ? t('藏 ') + C.count(p.bookmarks, lang()) : ''].filter(Boolean).join(' · ');
+        const kind = EX.kindOf(p);
         return '<a class="xexp-row' + (rank <= 3 ? ' r' + rank : '') + '" href="' + esc(C.safeHttpsUrl(p.url) || '#') + '" target="_blank" rel="noopener">' +
-          '<span class="xexp-rank">' + rank + '</span><span class="xexp-body"><span class="xexp-txt">' + esc(p.text || (EX.kindOf(p) === 'article' ? t('（文章）') : EX.kindOf(p) === 'reply' ? t('（回复）') : t('（无文字）'))) + '</span>' +
-          '<span class="xexp-meta"><i class="xexp-chip' + (EX.kindOf(p) === 'reply' ? ' reply' : '') + '">' + esc(kindLb(EX.kindOf(p))) + '</i>' +
-          (x.isOlder && !isToday && d.delta ? '<i class="xexp-chip older">' + esc(t('老帖')) + '</i>' : '') +
+          '<span class="xexp-rank">' + rank + '</span><span class="xexp-body"><span class="xexp-txt">' +
+          esc(p.text || (kind === 'article' ? t('（文章）') : kind === 'reply' ? t('（回复）') : t('（无文字）'))) + '</span>' +
+          '<span class="xexp-meta"><span class="xexp-chip' + (kind === 'reply' ? ' k-reply' : '') + '">' + esc(kindLb(kind)) + '</span>' +
+          (x.isOlder && !isToday && isDelta ? '<span class="xexp-chip k-older">' + esc(t('老帖')) + '</span>' : '') +
           (meta ? '<span>' + esc(meta) + '</span>' : '') + '</span></span>' +
-          '<span class="xexp-val"><b>' + (d.delta ? '+' : '') + C.count(x.delta, lang()) + '</b><span class="xexp-bar"><i style="width:' + pct + '%"></i></span>' +
-          (d.delta ? '<em>' + t('累计 ') + C.count(p.views, lang()) + '</em>' : '') + '</span></a>';
+          '<span class="xexp-val"><span class="xexp-delta">' + (isDelta ? '+' : '') + C.count(x.delta, lang()) + '</span>' +
+          '<span class="xexp-bar"><i style="width:' + pct + '%"></i></span>' +
+          (isDelta ? '<span class="xexp-total">' + t('累计 ') + C.count(p.views, lang()) + '</span>' : '') + '</span></a>';
       }).join('') + untrackedHtml;
-    const modeBtn = (act, v, cur, icon, lb) => '<button type="button" class="xexp-seg' + (cur === v ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '" aria-pressed="' + (cur === v) + '">' + ic(icon) + esc(lb) + '</button>';
-    const modeHtml = isToday
-      ? '<span class="xexp-modes">' + modeBtn('exp-today-mode', 'published', expState.todayMode, 'calendar', t('今日发布')) +
-        modeBtn('exp-today-mode', 'delta', expState.todayMode, 'traffic', t('今日新增曝光')) + '</span>'
-      : '<span class="xexp-modes">' + modeBtn('exp-mode', 'published', expState.mode, 'calendar', t('近 7 天发布')) +
-        modeBtn('exp-mode', 'delta', expState.mode, 'traffic', t('近 7 天新增')) + '</span>';
-    const chartSwitch = !isToday
-      ? '<span class="xexp-csw">' +
-        '<button type="button" class="' + (expState.chart === 'blue' ? 'on' : '') + '" data-act="exp-chart" data-v="blue" aria-pressed="' + (expState.chart === 'blue') + '"><span class="xexp-ver-ic" aria-hidden="true">' + IC.verified + '</span>' + t('蓝V曝光') + '</button>' +
-        '<button type="button" class="' + (expState.chart === 'total' ? 'on' : '') + '" data-act="exp-chart" data-v="total" aria-pressed="' + (expState.chart === 'total') + '">' + ic('tabMe') + t('总曝光') + '</button></span>'
+    }
+    const replyRatio = (d.sum || 0) > 0 ? (d.replySum || 0) / d.sum : 0;
+    const footLeft = replyRatio >= 0.1 && !(isToday && !isDelta && expState.kind !== 'all')
+      ? t('其中回复占 ') + Math.round(replyRatio * 100) + '%，' + t('回复不计入收益')
+      : t('点击条目可直达原帖');
+    const footRight = totalPages > 1
+      ? '<div class="xexp-pager"><button type="button" class="xexp-pg-btn" data-act="exp-page" data-v="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>' + esc(t('上一页')) + '</button>' +
+        '<span class="xexp-pg-num">' + page + ' / ' + totalPages + '</span>' +
+        '<button type="button" class="xexp-pg-btn" data-act="exp-page" data-v="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>' + esc(t('下一页')) + '</button></div>'
       : '';
-    expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close"></div><div class="xexp-modal" role="dialog" aria-modal="true">' +
-      '<div class="xexp-head"><div class="xexp-title">' + esc(d.title) + '</div>' +
+    let noteHtml = '';
+    if (!(isToday && !isDelta)) {
+      let noteText;
+      if (isToday) {
+        noteText = d.baseline === 'no_snap' ? L3('目前仅统计今天新发的帖子，老帖新增曝光待同步。', 'Only new posts are included until older posts sync.', '本日の新規投稿のみ、旧投稿は同期待ち。')
+          : d.baseline === 'since_first' && d.sinceAt ? L3('新帖按全天估算，老帖从 ' + expHM(d.sinceAt) + ' 起算。', 'Estimated locally (older posts tracked since ' + expHM(d.sinceAt) + '; new posts full day), for reference only', '新規は終日、旧投稿は ' + expHM(d.sinceAt) + ' から推定。')
+          : d.baseline === 'full_day' && d.sinceAt ? L3('单帖新增曝光从 ' + expHM(d.sinceAt) + ' 起估算。', 'Estimated locally since ' + expHM(d.sinceAt) + ', for reference only', '投稿別増加は ' + expHM(d.sinceAt) + ' から推定。')
+          : L3('单帖新增曝光按同步记录估算，仅供参考。', 'Estimated from local snapshots, for reference only', '同期記録から推定、参考値。');
+      } else {
+        noteText = (isDelta ? t('已追踪新增合计') : t('近 7 天新帖累计曝光')) + ' ' + (isDelta ? '+' : '') + C.count(d.sum || 0, lang()) + ' · ' + d.note;
+      }
+      noteHtml = '<div class="xexp-note">' + esc(t('X 数据分析 · 内容')) + ' · ' + esc(noteText) + '</div>';
+    }
+    const viewKey = expState.scope + ':' + expState.kind + ':' + (isToday ? expState.todayMode : expState.mode) + ':' + page;
+    const oldList = expPortal.querySelector('.xexp-list');
+    const keepTop = viewKey === expLastViewKey && oldList ? oldList.scrollTop : 0;
+    expLastViewKey = viewKey;
+    expPortal.innerHTML = '<div class="xexp-mask" data-act="exp-close">' +
+      '<div class="xexp-modal" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '" data-stop="1">' +
+      '<div class="xexp-head"><div class="xexp-title-row"><div class="xexp-title">' + esc(d.title) + '</div>' +
       '<div class="xexp-acts"><button type="button" class="xexp-share" data-act="exp-share" title="' + esc(t('分享曝光卡片')) + '" aria-label="' + esc(t('分享曝光卡片')) + '">' + IC.share + '<span>' + esc(t('分享图片')) + '</span></button>' +
-      '<button type="button" class="xexp-close" data-act="exp-close" title="' + esc(t('关闭')) + '" aria-label="' + esc(t('关闭')) + '">' + ic('x') + '</button></div></div>' +
-      expSummaryHtml(d) +
-      (d.chart ? '<div class="xexp-sec-h">' + esc(isToday ? t('今日逐小时走势') : t('近 7 天每日走势')) + chartSwitch + '</div>' +
-        expChartSvg(d.chart, expState.scope, expState.chart) : '') +
-      (isToday && expState.todayMode === 'published' ? '' : '<div class="xexp-note">' + esc(d.note) + '</div>') +
-      '<div class="xexp-toolbar"><span class="xexp-segs">' + kinds.map(([k, lb, icon]) => kindBtn(k, lb, icon)).join('') + '</span>' + modeHtml + '</div>' +
+      '<button type="button" class="xexp-close" data-act="exp-close" title="' + esc(t('关闭')) + '" aria-label="' + esc(t('关闭')) + '">✕</button></div></div>' +
+      expSummaryHtml(d) + expChartHtml(d) + noteHtml +
+      '<div class="xexp-toolbar">' + filtersHtml + modeHtml + '</div></div>' +
       '<div class="xexp-list">' + listHtml + '</div>' +
-      '<div class="xexp-foot"><span>' + esc(replyRatio >= 0.1 && !(isToday && expState.todayMode === 'published' && expState.kind !== 'all') ? t('其中回复占 ') + Math.round(replyRatio * 100) + '%，' + t('回复不计入收益') : t('点击条目可直达原帖')) + '</span>' +
-      (totalPages > 1 ? '<span class="xexp-pager"><button type="button" data-act="exp-page" data-v="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + ' aria-label="' + esc(t('上一页')) + '">' + ic('chevL') + t('上一页') + '</button><em>' + page + ' / ' + totalPages + '</em><button type="button" data-act="exp-page" data-v="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + ' aria-label="' + esc(t('下一页')) + '">' + t('下一页') + ic('chevR') + '</button></span>' : '') +
+      '<div class="xexp-foot"><span>' + esc(footLeft) + '</span>' + footRight + '</div>' +
       '</div></div>';
+    if (keepTop) { const nl = expPortal.querySelector('.xexp-list'); if (nl) nl.scrollTop = keepTop; }
     hideTip();
   }
 
   function openExposure(scope) {
-    expState = { scope, kind: 'all', mode: expState.mode || 'published', todayMode: 'published', chart: 'blue', page: 1 };
+    // 原版 openExposureModal 默认模式：今日有发布数据→今日发布，否则新增；
+    // 近7天快照覆盖满 7 天→新增，否则发布。
+    const hasPublished = !!(contentSync && Array.isArray(contentSync.posts) && contentSync.posts.length);
+    let covered = 0;
+    try { covered = EX.snapKeys(snaps, 7, EX.keyOf(Date.now(), tzOffsetMin(Date.now())), tzOffsetMin).length; } catch (e) {}
+    expState = { scope, kind: 'all', mode: covered >= 7 ? 'delta' : 'published', todayMode: hasPublished ? 'published' : 'delta', chart: 'blue', page: 1 };
     expCache = null;
+    expLastViewKey = '';
     renderExposureAsync();
   }
-  function closeExposure() { expRenderSeq++; expChartState = null; if (expPortal) { expPortal.remove(); expPortal = null; } unlockScroll('exposure'); } // v1.9.228 根治关闭卡死：旧版只清 innerHTML，全屏 fixed portal 空壳仍拦截整页点击
+
+  function closeExposure() { expRenderSeq++; expLastViewKey = ''; if (expPortal) { expPortal.remove(); expPortal = null; } unlockScroll('exposure'); } // v1.9.228 根治关闭卡死：旧版只清 innerHTML，全屏 fixed portal 空壳仍拦截整页点击
 
   function shareCopyText() {
     const d = exposureData();
@@ -4313,64 +4625,59 @@
     }
   }
 
-  /** 弹窗内的走势图（纯 SVG，零外部依赖） */
-  function expChartSvg(chart, scope, metric) {
-    const vals = chart.vals || [];
-    if (!vals.length) return '';
-    const W = 460, H = 110, pad = 8;
-    const isDaily = scope === '7d';
-    const series = isDaily
-      ? (metric === 'blue' ? vals.map((v) => v.blue) : vals.map((v) => v.total))
-      : vals.map((v) => v.v);
-    let max = 1; for (const v of series) if (v > max) max = v;
-    const pts = series.map((v, i) => ({
-      x: pad + (vals.length === 1 ? (W - pad * 2) / 2 : (i / (vals.length - 1)) * (W - pad * 2)),
-      y: H - pad - (v / max) * (H - pad * 2)
-    }));
-    const line = pts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
-    const area = line + 'L' + pts[pts.length - 1].x.toFixed(1) + ',' + (H - pad) + 'L' + pts[0].x.toFixed(1) + ',' + (H - pad) + 'Z';
-    const peak = series.indexOf(max);
-    const grid = [pad, H / 2, H - pad].map((y) => '<line x1="' + pad + '" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#cfd9de" stroke-width="0.5"/>').join('');
-    const labels = vals.map((v, i) => (i % Math.ceil(vals.length / 7) === 0 || i === vals.length - 1)
-      ? '<text x="' + pts[i].x.toFixed(1) + '" y="' + (H - 1) + '" text-anchor="middle">' + esc(v.x) + '</text>' : '').join('');
-    expChartState = { vals, series, pts, scope, metric, H, pad };
-    return '<div class="xexp-chart"><div class="xexp-tip" style="display:none"></div><div class="xexp-chart-h"><span>' + esc(chart.label) + '</span>' +
-      (chart.hasData === false && !isDaily ? '<em>' + esc(t('暂无逐小时数据')) + '</em>' : '') + '</div>' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" class="xexp-svg">' +
-      grid + '<path d="' + area + '" fill="rgba(29,155,240,.12)"/><path d="' + line + '" fill="none" stroke="#1d9bf0" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
-      (peak >= 0 && max > 0 ? '<circle cx="' + pts[peak].x.toFixed(1) + '" cy="' + pts[peak].y.toFixed(1) + '" r="3" fill="#1d9bf0"/><text class="xexp-peak" x="' + pts[peak].x.toFixed(1) + '" y="' + Math.max(10, pts[peak].y - 7).toFixed(1) + '" text-anchor="middle">' + C.count(max, lang()) + '</text>' : '') +
-      '<line class="xexp-hover-vline" y1="' + pad + '" y2="' + (H - pad) + '" style="display:none"/>' +
-      '<circle class="xexp-hover-dot" r="4" fill="#fff" stroke="#1d9bf0" stroke-width="2" style="display:none"/>' +
-      labels + '</svg></div>';
-  }
-
-  /** 今日逐小时走势：优先用 overview 的小时回填，否则用本地捕获的点赞时序占位说明 */
+  /** 今日走势数据（原版三段）：官方逐小时 → 本地累计差分逐小时 → 累计 trace → 等待基准 */
   function hourlyChart(dm, today, tz) {
-    const rh = (earnMeta && earnMeta.recentHourly && earnMeta.recentHourly[today]) || [];
-    const hours = new Array(24).fill(0);
-    rh.forEach((r) => {
-      const ts = C.num(r && (r.ts || r.time));
-      if (!ts) return;
-      const d = new Date(ts + tz * 60000);
-      const h = d.getUTCHours();
-      if (h >= 0 && h < 24) hours[h] += C.num(r && r.imp);
-    });
-    const vals = hours.map((v, i) => ({ x: String(i).padStart(2, '0') + ':00', v }));
-    return { vals, label: t('每小时新增 · 本地记录'), hasData: rh.length > 0 };
+    const official = dm && Array.isArray(dm.todayHourly) && dm.todayHourly.length >= 3
+      ? dm.todayHourly.filter((h) => h && Number.isFinite(h.ts)).map((h) => ({ ts: h.ts, imp: Math.max(0, Number(h.imp) || 0) }))
+      : null;
+    const trace = dm && Array.isArray(dm.todayTrace)
+      ? dm.todayTrace.filter((p) => p && Number.isFinite(p.ts) && Number.isFinite(p.total)) : [];
+    // 原版 deriveHourlyFromTrace：按小时取最后累计值，相邻小时差分
+    let derived = null;
+    if (!official && trace.length >= 4) {
+      const byHour = new Map();
+      for (const pt of trace) byHour.set(Math.floor(pt.ts / 3600000) * 3600000, pt.total);
+      const hourKeys = Array.from(byHour.keys()).sort((a, b) => a - b);
+      if (hourKeys.length >= 4) {
+        derived = [];
+        for (let i = 1; i < hourKeys.length; i++) {
+          derived.push({ ts: hourKeys[i], imp: Math.max(0, byHour.get(hourKeys[i]) - byHour.get(hourKeys[i - 1])) });
+        }
+        if (derived.length < 3) derived = null;
+      }
+    }
+    const hours = official || derived;
+    if (hours) {
+      return { kind: 'hours', hours, official: !!official,
+        vals: hours.map((h) => ({ x: expHM(h.ts), v: h.imp })), label: t('每小时新增 · 本地记录'), hasData: true };
+    }
+    if (trace.length >= 2) {
+      let pts = trace;
+      if (trace.length > 24) { // 原版降采样到 24 点
+        pts = [];
+        for (let i = 0; i < 23; i++) pts.push(trace[Math.round((i / 23) * (trace.length - 1))]);
+        pts.push(trace[trace.length - 1]);
+      }
+      return { kind: 'trace', trace: pts,
+        vals: pts.map((p) => ({ x: expHM(p.ts), v: p.total })), label: t('今日实时走势'), hasData: true };
+    }
+    return { kind: 'wait', trace, vals: [], label: t('今日实时走势'), hasData: false };
   }
 
-  /** 近7天每日走势：总曝光来自 daily，蓝V来自 impV；无数据日为 0 但注明 */
+  /** 近7天每日走势：总曝光 imp / 蓝V impV + 前日值（悬浮对比） */
   function dailyChart(dm, mine, snaps, tz) {
     const daily = (cycle && cycle.daily) || {};
     const vals = [];
-    // 走势锚点与近7天合计一致：数据末端 lastDay，不是今天（X 数据晚 1-2 天）
     const endKey = (dm && dm.lastDay) || EX.keyOf(Date.now(), tz);
     for (let i = 6; i >= 0; i--) {
       const key = EX.shiftDay(endKey, -i);
       const row = daily[key] || {};
+      const prev = daily[EX.shiftDay(key, -1)] || {};
       const total = Number.isFinite(Number(row.imp)) ? Number(row.imp) : 0;
       const blue = Number.isFinite(Number(row.impV)) ? Number(row.impV) : 0;
-      vals.push({ x: expDayLabel(key), key, total, blue });
+      vals.push({ x: expFmtDay(key), key, total, blue,
+        prevTotal: Number.isFinite(Number(prev.imp)) ? Number(prev.imp) : null,
+        prevBlue: Number.isFinite(Number(prev.impV)) ? Number(prev.impV) : null });
     }
     return { vals, label: t('近 7 天每日走势') };
   }
@@ -4772,37 +5079,61 @@
   };
   function addDaysStr(key, delta) { const t = Date.parse(key + 'T00:00:00Z'); return Number.isFinite(t) ? new Date(t + delta * 86400000).toISOString().slice(0, 10) : ''; }
 
+
+  // 商店版 metricDetail/detailTip（view.js:842-867）+ renderMetricSpirit（2236）原样移植
+  function metricSpiritSvg(kind) {
+    const prop = kind === 'views'
+      ? '<g class="ms-bars" stroke="#effeff" stroke-width="2.6" stroke-linejoin="round"><rect x="49" y="52" width="10" height="18" rx="4" fill="#56e6d1"/><rect x="61" y="43" width="10" height="27" rx="4" fill="#12c8b2"/><rect x="73" y="33" width="10" height="37" rx="4" fill="#009e9c"/></g>'
+      : '<g class="ms-coin"><circle cx="65" cy="53" r="20" fill="#e98c08" stroke="#fff5cc" stroke-width="2.5"/><circle cx="65" cy="51" r="17.8" fill="#ffca28"/><path d="M52 49Q54 38 65 38" fill="none" stroke="#fff194" stroke-linecap="round" stroke-width="3.5"/><path d="M65 40v23m5-17c-2-4-11-3-11 1.3 0 5.2 12 2.4 12 8 0 4.8-10 5.4-12 1.4" fill="none" stroke="#a85608" stroke-width="4" stroke-linecap="round"/></g>';
+    return '<svg class="xwb-metric-spirit ms-' + kind + '" viewBox="0 0 88 80" width="40" height="36" aria-hidden="true" focusable="false">' +
+      '<g class="ms-cloud"><g transform="translate(-14 1)">' +
+      '<path fill="#1d9bf0" d="M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z"/>' +
+      '<path fill="#017ce4" opacity=".55" d="M23 51Q52 66 73 33L71 38C80 48 70 59 61 57Q49 71 35 57Q27 58 23 51Z"/>' +
+      '<path d="M40 19Q44 15 50 16" fill="none" stroke="#74ccff" stroke-width="3.5" stroke-linecap="round"/></g>' +
+      '<g class="ms-eyes" fill="#fff"><rect x="22" y="29" width="6.5" height="11" rx="3.25"/><rect x="38" y="29" width="6.5" height="11" rx="3.25"/></g>' +
+      '<path d="M28 45Q33 51 38 45" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<path d="M17 43h3m26 0h3" stroke="#ffabc5" stroke-width="4.5" stroke-linecap="round"/></g>' + prop +
+      '<path class="ms-star" fill="#ffb300" d="M70 5Q71 15 80 16Q71 17 70 27Q69 17 60 16Q69 15 70 5Z"/></svg>';
+  }
+  function metricDetailHtml(d) {
+    const steps = (d.steps || []).filter(Boolean).map((st, i) =>
+      '<div class="xwb-detail-step"><em>' + (i + 1) + '</em><div>' + esc(st[0]) + (st[2] ? '<small>' + esc(st[2]) + '</small>' : '') + '</div><b>' + esc(st[1]) + '</b></div>').join('');
+    return '<section class="xwb-metric-detail">' +
+      '<div class="xwb-detail-head"><div class="xwb-detail-result"><strong>' + esc(d.value) + '</strong><span>' + esc(d.title) + '</span></div>' +
+      (d.spirit ? metricSpiritSvg(d.spirit) : '') + '</div>' +
+      (d.summaryHtml ? '<div class="xwb-detail-summary">' + d.summaryHtml + '</div>' : d.summary ? '<div class="xwb-detail-summary">' + esc(d.summary) + '</div>' : '') +
+      (d.formula ? '<div class="xwb-detail-formula">' + esc(d.formula) + '</div>' : '') + steps +
+      (d.source || d.note ? '<div class="xwb-detail-foot">' +
+        (d.source ? '<div class="xwb-detail-source"><b>' + t('来源') + '</b><span>' + esc(d.source) + '</span></div>' : '') +
+        (d.note ? '<div>' + esc(d.note) + '</div>' : '') + '</div>' : '') + '</section>';
+  }
+
   /** 已发放柱 tip 照原版 renderPastTip view.js:694-730 */
   function renderPayoutTip(p) {
     const EC = G.XAM && G.XAM.EarningsCore;
     const day = String(p.date || '').slice(5).replace(/-/g, '.');
     const st = EC && typeof EC.payoutStats === 'function' ? EC.payoutStats(cycle && cycle.daily, p) : null;
-    const win = st ? String(st.from).slice(5).replace(/-/g, '.') + ' ～ ' + String(addDaysStr(st.to, -1)).slice(5).replace(/-/g, '.') : null;
-    const row = (k, v, hl) => v == null ? '' : '<div class="xwb-tip-tr"><span>' + esc(k) + '</span><b' + (hl ? ' class="hl"' : '') + '>' + esc(v) + '</b></div>';
-    const head = '<div class="xwb-tip-tt">' + esc(L3(day + ' 已发放', 'Paid ' + day, day + ' 支払済み')) + '</div>';
+    const win = st ? String(st.from).slice(5).replace(/-/g, '.') + ' ~ ' + String(addDaysStr(st.to, -1)).slice(5).replace(/-/g, '.') : null;
+    const title = L3(day + ' 已发放', 'Paid ' + day, day + ' 支払済み');
+    const summary = [!Number.isInteger(p.amount) && tipMoney(p.amount), win].filter(Boolean).join(' · ');
     if (!st || !st.hasRate) {
-      return head + row(t('金额'), tipMoney(p.amount), true) +
-        (win ? row(t('对应曝光期'), win) : '') +
-        '<div class="xwb-tip-tn">' + esc(t('暂无该期完整曝光数据；在「分析」页选 3 个月同步后即可反推每曝光单价')) + '</div>';
+      return metricDetailHtml({ spirit: 'earnings', title, value: tipMoney(p.amount, 0), summary,
+        source: L3('X 收益页 · 发放记录', 'X Rewards · Payout history', 'X 収益 · 支払い記録'),
+        note: t('暂无该期完整曝光数据。在「分析」页选 3 个月可补齐。') });
     }
-    const per1M = Number.isFinite(st.per1MTotal) ? tipMoney(st.per1MTotal, st.per1MTotal >= 100 ? 0 : 2) : null;
-    const perDollar = st.viewsPerDollarV >= 1 ? C.count(Math.round(st.viewsPerDollarV), lang()) : null;
-    const unitStr = tipUnitMoney(st.perViewV);
-    const note = st.partial
-      ? L3('目前仅同步到其中 ' + st.covered + ' 天曝光，单价按日均推算整期（折合每次蓝V曝光约 ' + unitStr + (perDollar ? '，约 ' + perDollar + ' 次 ≈ $1' : '') + '）。在「分析」页选 3 个月可补齐完整数据。',
-          'Only ' + st.covered + ' of ' + st.days + ' days synced; rate is estimated from the daily average (~' + unitStr + ' per verified view' + (perDollar ? ' (~' + perDollar + ' views ≈ $1)' : '') + '). Open Analytics with a 3M range once to fill all days.',
-          '同期済みは ' + st.covered + ' 日分のみ。単価は日平均から推算（認証表示1回あたり約 ' + unitStr + '）。分析で3か月を選ぶと補完できます。')
-      : L3('折合每次蓝V曝光约 ' + unitStr + (perDollar ? '（约 ' + perDollar + ' 次 ≈ $1）' : '') + '；X 未公开实际单价，此为参考值',
-          '~' + unitStr + ' per verified view' + (perDollar ? ' (~' + perDollar + ' views ≈ $1)' : '') + ". Implied rate from this period's views; X publishes no official rate.",
-          '認証表示1回あたり約 ' + unitStr + '。X は公式単価を公開していないため参考値です。');
-    return head +
-      row(t('金额'), tipMoney(p.amount), true) +
-      row(t('对应曝光期'), win) +
-      row(t('蓝V曝光'), C.count(st.rawImpV, lang())) +
-      (per1M ? row(t('总曝光'), C.count(st.rawImp, lang())) : '') +
-      row(L3('每千次蓝V曝光', 'Per 1K verified', '認証1Kあたり'), st.partial ? t('约 ') + tipMoney(st.rpmV) : tipMoney(st.rpmV), true) +
-      (per1M ? row(L3('每百万总曝光', 'Per 1M total views', '総表示1Mあたり'), st.partial ? t('约 ') + per1M : per1M) : '') +
-      '<div class="xwb-tip-tn">' + esc(note) + '</div>';
+    const per1M = Number.isFinite(st.per1MTotal) ? st.per1MTotal : null;
+    const exact = (v) => Math.round(Number(v) || 0).toLocaleString('en-US');
+    return metricDetailHtml({ spirit: 'earnings', title, value: tipMoney(p.amount, 0), summary,
+      source: L3('X 收益页的发放记录和 X 数据分析的曝光量', 'Payouts from X Rewards and views from X Analytics', 'X 収益の支払い記録と X 分析の表示数'),
+      formula: L3('用实发金额反推曝光单价', 'Rates derived from this payout', '実支払額から単価を逆算'),
+      steps: [
+        [L3('每千次蓝V曝光', 'Per 1K verified', '認証1Kあたり'), tipMoney(st.rpmV), tipMoney(p.amount) + ' ÷ ' + exact(st.impV) + ' × 1,000'],
+        per1M != null && [L3('每百万总曝光', 'Per 1M total views', '総表示1Mあたり'), tipMoney(per1M, per1M >= 100 ? 0 : 2), tipMoney(p.amount) + ' ÷ ' + exact(st.imp) + ' × 1,000,000'],
+      ],
+      note: st.partial
+        ? L3('目前仅同步到其中 ' + st.covered + ' 天曝光，单价按日均推算整期。', 'Only ' + st.covered + ' of ' + st.days + ' days synced; rate is estimated from the daily average.', '同期済みは ' + st.covered + ' 日分のみ。単価は日平均から推算。')
+        : L3('折合每次蓝V曝光约 ' + tipUnitMoney(st.perViewV) + '，仅供参考。', '~' + tipUnitMoney(st.perViewV) + ' per verified view. For reference only.', '認証表示1回あたり約 ' + tipUnitMoney(st.perViewV) + '。参考値です。'),
+    });
   }
 
   /** 下次预估柱 tip 照原版 view.js:783-805（与 ? 三步算式分开） */
@@ -4948,9 +5279,8 @@
   }
   function metricDefer() {
     const now = Date.now();
-    // 面板不可见期间续命队列（上限 10 分钟），回面板页再弹，不丢提醒也不乱弹
-    metricQueue = metricQueue.filter((q) => now - (q.queuedAt || now) < 600000);
-    for (const q of metricQueue) q.expires = Math.max(q.expires, now + 45000);
+    // 原版 metric-alerts lifetime=45000：过期作废不续命
+    metricQueue = metricQueue.filter((q) => q.expires > now);
     if (metricQueue.length && !metricRetryTimer) {
       metricRetryTimer = setTimeout(() => { metricRetryTimer = null; showMetricNext(); }, 2000);
     }
@@ -5094,7 +5424,7 @@
     if (items.length < 8) { if (manual) showFlash(t('热点不足，稍后再试')); return; }
     if (hotSyncing || (typeof document !== 'undefined' && document.hidden)) return;
     trendBusy = true; trendFailed = false; render();
-    // 加载动效最短展示 5 秒（用户指定下限）：从动效上屏起计时，成功/失败/未启动
+    // 加载动效最短展示 9 秒（光点 3s 周期三轮，Stone 指定下限）：从动效上屏起计时，成功/失败/未启动
     // 任一路径秒回都先压住结果、保持 trendBusy（舞台+粒子+刷新禁用）等满再落。
     const trendStartedAt = Date.now();
     const trendRunLang = lang();
@@ -5669,7 +5999,6 @@
     const chartHtml = pageState === 'nochart'
       ? '<div class="xwb-chart-empty">' + t('暂无曝光曲线，打开 X 数据分析页同步后显示') + '</div>'
       : '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-prev">' + t('7天前') + '</span><span class="lg-gray">' + t('总曝光') + '</span>' +
-        (function () { const p = series.filter((x) => x.pending).pop(); return p ? '<span class="xwb-chart-pending-note">' + esc(String(p.key).slice(5).replace('-', '.')) + ' ' + t('待更新') + '</span>' : ''; })() + '</div>' +
         '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries)), C.weekAgoRows(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div>';
     // U9：收益大数字 has-pill/hist-pill 接线（原版 big-row.has-pill 26→23px）：
     // 发放柱可横滑时显示「共 N 期 · 右侧可滑 →」pill 并缩小大数字。

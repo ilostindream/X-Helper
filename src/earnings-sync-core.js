@@ -122,6 +122,23 @@
     const rel = pick(host, ['relationship_counts', 'relationshipCounts']);
     let followers = num(pick(rel, ['followers', 'followersCount']));
     if (!(followers > 0)) followers = num(pick(host && host.legacy, ['followers_count', 'followersCount']));
+    // 实机概览变体：relationship_counts 不在 viewer host 顶层而是嵌在其子树里
+    // （蓝V粉丝数在顶层、总粉丝数却缺失即此形状）。只在 viewer 子树内找，
+    // 不全树搜索，避免串到其他用户节点。
+    if (!(followers > 0)) {
+      const nested = findNode(host, (o) => {
+        const rc = o.relationship_counts || o.relationshipCounts;
+        return rc && num(rc.followers != null ? rc.followers : rc.followersCount) > 0;
+      });
+      if (nested) {
+        const rc = nested.relationship_counts || nested.relationshipCounts;
+        followers = num(rc.followers != null ? rc.followers : rc.followersCount);
+      }
+    }
+    if (!(followers > 0)) {
+      const nestedLegacy = findNode(host, (o) => o.legacy && num(o.legacy.followers_count) > 0);
+      if (nestedLegacy) followers = num(nestedLegacy.legacy.followers_count);
+    }
     const rawName = pick(host, ['name']) || pick(host && host.core, ['name']);
     const av = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
     const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;

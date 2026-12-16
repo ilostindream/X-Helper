@@ -45,7 +45,7 @@ ok(!Sprite.MASCOT_CLOUD_SVG.includes('xh-broom'), 'H 主精灵无扫把');
 ok(Sprite.MASCOT_CLOUD_SVG.includes('cp-m-wand') && Sprite.MASCOT_CLOUD_SVG.includes('cp-m-star'), 'H 博士帽+魔法棒');
 ok(!read('src/assets/ai-wizard.svg').includes('xh-broom'), 'H 资产图无扫把');
 // 追加1 明细弹窗图标+黑气泡
-ok(wb.includes("['all', t('全部'), 'grid']") && wb.includes("modeBtn('exp-today-mode', 'published'"), '1 筛选/模式图标');
+ok(wb.includes("kindBtn('all', t('全部'))") && wb.includes("modeBtn('exp-today-mode', 'published'"), '1 筛选/模式纯文本 segs (原版无图标)');
 ok(wb.includes('portal.addEventListener(\'mouseover\', onTipOver)'), '1 弹窗黑气泡绑定');
 ok(wb.includes('z-index:2147483602'), '1 黑气泡层级高于弹窗');
 ok(!wb.includes('class="xexp-close" data-act="exp-close" aria-label'), '1 关闭去原生 title/文本✕');

@@ -117,6 +117,9 @@
           // 无效值不覆盖、切号清旧值，工作台 buildEarnings 直接读 meta.followers
           if (meta && Number(meta.followers) > 0) m.followers = Number(meta.followers);
           else if (meta && meta.handle && prev.handle && String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase()) delete m.followers;
+          // 概览无总粉丝字段时 meta.followers 显式传 undefined，Object.assign 会把
+          // 已存的精确数洗掉（落盘即消失）——无新值时必须保留旧值。
+          else if (Number(prev.followers) > 0) m.followers = Number(prev.followers);
           // Verified 是“已经确认过”的权威状态：刷新页面时 X 自己重新发的 overview
           // 经常在筛选按钮渲染前到达，verifiedFilterOn() 只能给出 null/false。
           // 这种未确认状态绝不能把已确认的 true 洗掉，否则工作台预估柱和已赚图例

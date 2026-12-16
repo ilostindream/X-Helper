@@ -13,7 +13,7 @@ assert.ok(C.VELOCITY_MASCOT_SVGS.sprout.includes('xguru-vm-sprout'));
 assert.ok(C.VELOCITY_MASCOT_SVGS.surging.includes('xguru-vm-jet'));
 assert.ok(C.VELOCITY_MASCOT_SVGS.viral.includes('xguru-vm-flame'));
 const front = fs.readFileSync(path.join(__dirname, '../src/ai-sprite-front.js'), 'utf8');
-assert.ok(front.includes('castFlyTo') && front.includes('castFlyBack'), 'casting flight wired');
+assert.ok(front.includes('castToStage') && front.includes('castBack'), 'casting stage wired（商店版精灵进舞台）');
 const css = fs.readFileSync(path.join(__dirname, '../src/ai-sprite-front.css'), 'utf8');
 assert.ok(css.includes('.is-casting .cp-m-sparks{opacity:1}'), 'cast gear shows');
 assert.ok(css.includes('prefers-reduced-motion'), 'reduced motion');

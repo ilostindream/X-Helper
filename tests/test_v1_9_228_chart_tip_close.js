@@ -1,10 +1,10 @@
 const fs=require('fs');const assert=require('assert');
 const wb=fs.readFileSync('src/workbench.js','utf8');
 const css=fs.readFileSync('src/workbench.css','utf8');
-assert(wb.includes('expChartTip'),'chart tooltip fn');
-assert(wb.includes("t('该小时曝光')")&&wb.includes("t('占今日实时')")&&wb.includes("t('较上一小时')"),'tooltip rows');
-assert(wb.includes('xexp-hover-dot'),'hover dot');
-assert(css.includes('.xexp-tip{'),'tip css');
+assert(wb.includes('expComparisonTip'),'chart tooltip fn (原版 comparisonTip)');
+assert(wb.includes("t('该小时曝光')")&&wb.includes('占今日实时曝光的')&&wb.includes("t('上一小时')"),'tooltip rows');
+assert(wb.includes('xexp-chart-dot')&&wb.includes('xexp-chart-vline'),'hover dot+vline (原版 hit 热区)');
+assert(css.includes('.xexp-chart-hit{')&&css.includes('.xwb-tip-layer{'),'tip css (黑气泡层)');
 assert(/function closeExposure\(\) \{[^}]*expPortal\.remove\(\); expPortal = null;/.test(wb),'close removes portal shell (freeze root cause)');
 assert(!wb.includes("expPortal.innerHTML = ''; }"),'no empty-shell close left');
 console.log('v1.9.228 chart tip + close freeze ok');

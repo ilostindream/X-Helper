@@ -24,7 +24,7 @@ ok('工作台读取账号资料快照 key', () => {
 
 ok('hydrateAccount 兜底头像/昵称/粉丝', () => {
   const at = wb.indexOf('function hydrateAccount');
-  const seg = wb.slice(at, at + 1600);
+  const seg = wb.slice(at, at + 2200);
   assert.ok(seg.includes('!acc.avatar') && seg.includes("patch('avatar'"), '头像兜底');
   assert.ok(seg.includes('acc.name === acc.handle'), '昵称退化判定');
   assert.ok(seg.includes("Number(acc.followers) > 0"), '粉丝正数才认');
@@ -33,7 +33,7 @@ ok('hydrateAccount 兜底头像/昵称/粉丝', () => {
 
 ok('只在拿到真实数据时回写快照，0 不污染', () => {
   const at = wb.indexOf('function hydrateAccount');
-  const seg = wb.slice(at, at + 1600);
+  const seg = wb.slice(at, at + 2200);
   assert.ok(seg.includes('goodAvatar') && seg.includes('goodFans'), '真实数据判定');
   assert.ok(seg.includes('followers: goodFans'), '只写真粉丝');
   assert.ok(seg.includes("chrome.storage.local.set({ [PROFILE_KEY]: next })"), '回写快照');
@@ -65,7 +65,7 @@ ok('空头像卡不洗掉已有头像', () => {
 
 ok('对齐 XGuru：overview 解析 followers / 头像 / 昵称 / handle', () => {
   const at = sync.indexOf('function parseOverview');
-  const seg = sync.slice(at, at + 5000);
+  const seg = sync.slice(at, at + 6500);
   assert.ok(seg.includes('relationship_counts') && seg.includes('relationshipCounts'), '粉丝来自关系计数字段');
   assert.ok(seg.includes('followersCount'), '兼容驼峰');
   assert.ok(seg.includes('verifiedFollowerCount'), '蓝V粉丝');

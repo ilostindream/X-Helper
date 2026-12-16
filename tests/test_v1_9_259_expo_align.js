@@ -13,7 +13,7 @@ t('日历徽章：放大压卡顶、12deg、无 skew', () => {
 t('本期曝光字号：标题15/600 标签12 涨跌11/600', () => {
   assert.ok(css.includes('.xwb-expo-h b{font-size:15px;font-weight:600'));
   assert.ok(css.includes('.xwb-expo-grid span{color:var(--mute);font-size:12px'));
-  assert.ok(css.includes('.xwb-delta{font-style:normal;font-size:11px;font-weight:600'));
+  assert.ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11px;font-weight:600'));
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800'));
 });
 t('行业均值标签不被 overflow 裁剪（wrap padding-top:14）', () => {

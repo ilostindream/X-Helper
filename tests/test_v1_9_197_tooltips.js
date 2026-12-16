@@ -83,9 +83,9 @@ ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
   };
   const tips = loadTips({ ec: { payoutStats: () => st }, cycle: { daily: [] } });
   const out = tips.renderPayoutTip({ date: '2026-12-01', amount: 12.34 });
-  assert.ok(out.includes('11.18 ～ 11.30'), '对应曝光期按 to 前一天收尾');
+  assert.ok(out.includes('11.18 ~ 11.30'), '对应曝光期按 to 前一天收尾');
   assert.ok(out.includes('$12.34'));
-  assert.ok(!out.includes('用实发金额反推曝光单价') && out.includes('每千次蓝V曝光') && out.includes('蓝V曝光') && out.includes('总曝光'));
+  assert.ok(out.includes('用实发金额反推曝光单价') && out.includes('每千次蓝V曝光') && out.includes('每百万总曝光'));
   assert.ok(out.includes('$1.23'), '每千次蓝V曝光');
   assert.ok(out.includes('$1,234'), '每百万总曝光');
   assert.ok(out.includes('折合每次蓝V曝光约'), '单次曝光折算说明');

@@ -27,7 +27,7 @@ ok(!wb.includes('function renderExpoTipPart'), 'expo part 已删');
 ok(css.includes('.xwb-tip-rankrow em.r1{background:rgba(245,179,1,.24);color:#ffd15c}'), 'rank r1');
 ok(wb.includes("xwb-sw-rk"), 'rank class in js');
 // xexp-tip 基础档
-ok(css.includes('.xexp-tip{position:absolute;z-index:5;box-sizing:border-box;width:max-content;min-width:min(224px'), 'xexp base width');
+ok(css.includes('.xwb-tip-layer{position:fixed') && css.includes('min-width:min(224px'), 'tip base width (黑气泡层)');
 // acct-pop
 ok(css.includes('width:188px;max-width:calc(100vw - 48px);max-height:min(310px,calc(100vh - 135px))'), 'acct 188');
 ok(css.includes('border-radius:12px;box-shadow:0 5px 19px rgba(15,23,42,.13);padding:4px'), 'acct pad4 r12');

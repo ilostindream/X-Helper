@@ -44,7 +44,7 @@ ok('精灵/气泡尺寸对齐原版', () => {
 });
 ok('本期曝光数值/占比条/贴纸对齐原版', () => {
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));
-  assert.ok(css.includes('height:18px;border-radius:9px;background:var(--line)'));
+  assert.ok(css.includes('height:18px;border-radius:9px;overflow:hidden;display:flex'));
   assert.ok(css.includes('transform:rotate(12deg)'));
   assert.ok(css.includes('.xwb-paycal-days b{font-size:24px'));
   assert.ok(css.includes('.xwb-chart{position:relative;height:52px'));

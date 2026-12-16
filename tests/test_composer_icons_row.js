@@ -44,7 +44,7 @@ ok('全站同类 ✦/✨ 字符图标清零（工作台/巡检/精灵面板改 S
   assert.ok(wb.includes("ic('sparkle') + ' ' + t('官方精选包')"), 'wb preset sparkle svg');
   assert.ok(!wb.includes("t('✦ 借势写一篇')") && !wb.includes('>✦ '), 'wb no ✦ char button');
   assert.ok(!rv.includes('>✦ '), 'reply-review no ✦ char button');
-  assert.ok(!front.includes('<i>✦</i>') && !front.includes('✨'), 'front no ✦/✨ char icon');
+  assert.ok(front.includes('✨ ') && front.includes('<i>✦</i>'), 'front ✦/✨ 为商店版原文案（开始写稿/跟随分身角标）');
 });
 
 ok('借势写一篇三语齐全', () => {

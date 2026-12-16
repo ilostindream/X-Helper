@@ -40,7 +40,7 @@ ok(read('src/workbench-core.js').includes('显示阈值 >=15%（原版同值）'
 ok(wb.includes('xwb-sw-compare') && wb.includes("t('蓝V曝光')") && wb.includes("t('总曝光')"), '3 曲线悬浮双列');
 ok(wb.includes("t('当日发帖曝光排行')") && wb.includes('xwb-sw-post'), '3 当日排行');
 ok(wbCss.includes('.xwb-sw-compare{width:100%;border-spacing:0 3px'), '3 双列像素');
-ok(wb.includes("ic('tabMe') + t('总曝光')") && wb.includes('IC.verified + t(\'蓝V曝光\')'), '3 曝光悬浮图标');
+ok(wb.includes('xexp-chart-segs') && wb.includes("t('总曝光')") && wb.includes("t('蓝V曝光')"), '3 曝光图表 segs 纯文本（原版无图标）');
 
 // mutual 回执 + 配额先扣失败退 + 账号分桶
 ok(mutual.includes('replyResult(startScan') && mutual.includes('replyResult(runBulk') &&

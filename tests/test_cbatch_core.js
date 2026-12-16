@@ -40,6 +40,6 @@ assert.strictEqual(C.exposureAdviceDue(null, 'x', now), true);
 // 接线
 const wb = read('src/workbench.js');
 assert.ok(wb.includes('C.studioRank(items, studioLib, myPosts'));
-assert.ok(wb.includes('xwb-chart-pending-note'));
+assert.ok(!wb.includes('xwb-chart-pending-note'));
 assert.ok(wb.includes('scheduleExposureAdvice'));
 console.log('cbatch core ok');

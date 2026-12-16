@@ -52,7 +52,7 @@ t('结果可编辑、可复制、可填回，但不自动发送', () => {
   assert.ok(js.includes("type: 'xam_ai'"));
   assert.ok(js.includes("ClipboardEvent('paste'"));
   assert.ok(js.includes('xfFill'));
-  assert.ok(js.includes('生成只出草稿；填入与发布都由你点击触发')); // 一键发布为用户点击动作（遗漏#2）
+  assert.ok(js.includes('publishDraft') && js.includes('publishing')); // 一键发布为用户点击动作（遗漏#2），常驻 note 已按商店版删除
   assert.ok(!js.includes('CreateTweet') && !js.includes('sendTweet'));
 });
 

@@ -11,5 +11,5 @@ t('delta 100k snaps fast',()=>{const posts=[],open={};for(let i=0;i<3000;i++){po
  const s=Date.now();const r=ex.deltaBreakdown(posts,snaps,7,Date.now(),0);assert(Date.now()-s<1000);assert(r.items.length===3000);});
 t('version',()=>{assert(require('../manifest.json').version>='1.9.226');});
 t('sprite bench workbench',()=>{const f=fs.readFileSync(path.join(__dirname,'..','src','ai-sprite-front.js'),'utf8');
- ['跟随分身','参考 ','提炼风格卡','refreshBench','buildVoiceLines','今日免打扰','开始写稿','小精灵设定','创作思路方向'].forEach(k=>assert(f.includes(k),k));});
+ ['跟随分身','参考 ','提炼风格卡','refreshBench','buildVoiceLines','今日免打扰','开始写稿','写作偏好','创作思路方向'].forEach(k=>assert(f.includes(k),k));});
 console.log(pass+' passed, '+fail+' failed');process.exit(fail?1:0);

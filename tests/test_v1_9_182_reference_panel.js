@@ -20,8 +20,8 @@ const wcss = read('src/workbench.css');
 
 t('参考版式：标题 / 写作分身 / 四卡 / 必填选填 / 设定 / 开始写稿', () => {
   for (const k of [
-    '主人想写什么？填个选题，小精灵来起笔：', '写作分身', '临时 @账号',
-    '创作选题', '创作思路方向', '必填', '选填', '开始写稿', '小精灵设定'
+    '主人想写什么？填个选题，小精灵来起草：', '写作分身', '新建分身', '参考 @账号',
+    '创作选题', '创作思路方向', '必填', '选填', '开始写稿', '写作偏好'
   ]) assert.ok(front.includes(k), k);
   assert.ok(front.includes("STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story']"));
   assert.ok(front.includes("follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比'"));
@@ -31,7 +31,7 @@ t('所有功能 ID 保留，未因改版丢失接线', () => {
   for (const id of [
     'xfHeadline', 'xfStyles', 'xfTasks', 'xfPersonaToggle', 'xfPersonaBadge', 'xfPersonaDrawer',
     'xfPersona', 'xfPersonaClear', 'xfPersonaSave', 'xfPersonaApply', 'xfInput', 'xfLangRow',
-    'xfDirection', 'xfDirectionClear', 'xfDrafts', 'xfDots', 'xfStatus', 'xfRun', 'xfRead',
+    'xfDirection', 'xfDirectionClear', 'xfDrafts', 'xfDots', 'xfStatus', 'xfRun', 'xfNewVoice', 'xfTempBench', 'xfQuickTemp', 'xfQuickAdd', 'xfVoiceEditor', 'xfLoading', 'xfFootStack', 'xfPublish',
     'xfCopy', 'xfFill', 'xfRegen', 'xfMuteToggle', 'xfMascot', 'xfQuote', 'xfPanel'
   ]) assert.ok(front.includes("id=\"" + id + "\""), id);
 });

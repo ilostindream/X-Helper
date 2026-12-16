@@ -72,8 +72,8 @@ ok('数据区 tip 字段对齐原版', () => {
 });
 
 ok('曝光弹窗曲线 tip + 竖线 + 海报 hover', () => {
-  assert.ok(wb.includes('xexp-hover-vline') && wb.includes('供观察每日曝光波动趋势'), '竖线+注脚');
-  assert.ok(wb.includes("row(t('蓝V曝光')") && wb.includes("row(t('蓝V占比')"), '双行+占比');
+  assert.ok(wb.includes('xexp-chart-vline') && wb.includes('蓝V占比'), '竖线+占比注脚 (原版 comparisonTip)');
+  assert.ok(wb.includes('expComparisonTip') && wb.includes("t('蓝V曝光')"), '对比 tip+蓝V');
   const poster = read('src/share-poster.css');
   assert.ok(poster.includes('.xsp-tpl:hover{background:#f7f9f9}') && poster.includes('.xsp-btn:active{transform:scale(.97)}'), '海报 hover/active');
 });

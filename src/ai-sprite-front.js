@@ -73,9 +73,9 @@
   const STYLE_TIPS = {
     follow: '保留该分身近期的行文结构与节奏，不强套固定模板',
     sharp: '先破除常见误区，再给一句可落地的反直觉判断',
-    concise: '结论先行 + 3 个可照做的要点，适合高收藏',
+    concise: '结论先行 + 清晰编号要点，适合高收藏',
     question: '用 2–3 句话快速接住原帖亮点并补上一手视角',
-    story: '旧做法 vs 新做法的真实切面对比，真实有代入感',
+    story: '旧做法 vs 新做法的真实切面对比，真实有代入感', // 商店版 copilot.js story descZh
     witty: '顺着对方的梗或吐槽轻快接一句，拉近距离又有记忆点',
     warm: '接到夸奖或反馈时，用真实不客套的口吻回应并顺带补充一句',
     engage: '接住话题再轻量抛回一个好接的问题，把评论区聊活',
@@ -122,6 +122,15 @@
   let breakdownCtx = null;
   let benchFetching = false;
   let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
+  // 写作面板全量对齐商店版 0.1.22（view.js renderCopilotBubble）：标题状态机、
+  // 临时参考、自建分身、提炼中/发布中按钮态。
+  let headlineMode = 'pre'; // pre | loading | done | error
+  let loadingPhase = ''; // '' | fetch | draft
+  let styleBusy = false;
+  let publishing = false;
+  let tempRef = null; // {handle, prev} 仅本次参考，不入对标库
+  let tempVoicePack = null;
+  let editorLook = 'cloud-blue';
 
   function $(id) { return document.getElementById(id); }
   // 账号隔离（缺陷#11）：persona/draftCache/免打扰/任务风格按 handle 分账，
@@ -156,7 +165,7 @@
             state = legacy;
             stateByAccount[acct] = state;
           }
-          // persona 统一来源（缺陷#24）：小精灵设定为权威；设置页说话风格
+          // persona 统一来源（缺陷#24）：写作偏好为权威；设置页说话风格
           // (aiCfg.notes) 只作首次种子，用户显式清空后不再回填。
           const notes = r && r.xam_ai_cfg_v1 && r.xam_ai_cfg_v1.notes;
           if (state.persona == null && !state.personaCleared && notes) {
@@ -254,13 +263,20 @@
     const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging, witty: V.viral, warm: V.sprout, engage: C.MASCOT_MINI_SVG, value: V.surging };
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
     const ids = (activeTask === 'reply' ? REPLY_STYLE_IDS : STYLE_CARD_IDS)
-      .filter((id) => id !== 'follow' || benchVoice.mode === 'benchmark'); // follow 卡仅有分身时出现（缺陷#38）
+      .filter((id) => id !== 'follow' || hasVoice()); // follow 卡仅有分身时出现（缺陷#38，含临时参考/自建）
     return ids.map((id) => {
       let ic;
       if (id === 'follow') {
-        ic = b && /^https?:\/\//i.test(b.avatar || '')
-          ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"><i><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></i></span>'
-          : '<span class="xf-style-ic xf-style-ava fb">' + (b ? escapeHtml(String(b.name || b.handle).slice(0, 1).toUpperCase()) : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg>') + '<i><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg></i></span>';
+        // 商店版 view.js:5365 跟随分身卡：32px 圆头像+蓝描边环+右下蓝圆白✦角标；
+        // 自建分身用精灵肖像，临时参考用拉到的头像
+        const cv = curCustom();
+        const tmpAva = tempRef && tempVoicePack && tempVoicePack._tmpBench && tempVoicePack._tmpBench.avatar;
+        const avaUrl = (b && b.avatar) || tmpAva || '';
+        ic = /^https?:\/\//i.test(avaUrl)
+          ? '<span class="xf-style-ic xf-style-ava"><img src="' + escapeHtml(avaUrl) + '" alt="" referrerpolicy="no-referrer"><i>✦</i></span>'
+          : cv
+            ? '<span class="xf-style-ic xf-style-ava fb">' + voicePortrait(cv.look, 26) + '<i>✦</i></span>'
+            : '<span class="xf-style-ic xf-style-ava fb">' + escapeHtml(String(curVoice().name || '?').slice(0, 1).toUpperCase()) + '<i>✦</i></span>';
       } else {
         const tpl = C.TPL_ICONS && C.TPL_ICONS[id];
         ic = tpl
@@ -269,19 +285,154 @@
       }
       return '<button type="button" class="xf-style xf-style-card xf-st-' + id + (id === activeStyle ? ' on' : '') +
         '" data-xf-style="' + id + '" aria-pressed="' + (id === activeStyle) + '" title="' + escapeHtml(t(STYLE_TIPS[id] || STYLE_LABELS[id])) + '">' +
-        ic + '<span>' + t(STYLE_LABELS[id]) + '</span></button>';
+        ic + '<span class="xf-style-lb">' + t(STYLE_LABELS[id]) + '</span></button>';
     }).join('');
   }
 
+
+  /* ---- 分身模型（商店版 view.js renderVoicePicker 对齐）----
+   * mine 我的风格 / benchmark 对标博主分身 / custom 自建分身（名称+精灵形象，
+   * 无样本、靠写作偏好）/ temp 仅本次参考（不入对标库）。写作偏好按分身存
+   * state.personaByVoice，mine 沿用 state.persona 兼容存量。 */
+  function customVoices() {
+    if (!Array.isArray(state.customVoices)) state.customVoices = [];
+    return state.customVoices;
+  }
+  function curBench() {
+    return benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase()) || null;
+  }
+  function curCustom() {
+    return benchVoice.mode === 'custom' ? (customVoices().find((v) => v.id === benchVoice.id) || null) : null;
+  }
+  function curVoice() {
+    const b = curBench(), c = curCustom();
+    if (tempRef) return { kind: 'temp', name: (b && (b.name || b.handle)) || tempRef.handle, handle: tempRef.handle, bench: b };
+    if (b) return { kind: 'bench', name: b.name || b.handle, handle: b.handle, bench: b };
+    if (c) return { kind: 'custom', name: c.name, handle: '', custom: c };
+    return { kind: 'mine', name: t('我的风格'), handle: '' };
+  }
+  function hasVoice() { const k = curVoice().kind; return k === 'bench' || k === 'custom' || k === 'temp'; }
+  function personaKey() {
+    const v = curVoice();
+    return v.kind === 'mine' ? '' : (v.kind === 'custom' ? 'cv:' + v.custom.id : '@' + String(v.handle).toLowerCase());
+  }
+  function currentPersona() {
+    const k = personaKey();
+    if (!k) return C.normalizePersona(state.persona);
+    const map = state.personaByVoice || {};
+    return C.normalizePersona(map[k] || '');
+  }
+  function setCurrentPersona(val) {
+    const k = personaKey();
+    if (!k) { state.persona = val; state.personaCleared = !val; return; }
+    if (!state.personaByVoice || typeof state.personaByVoice !== 'object') state.personaByVoice = {};
+    if (val) state.personaByVoice[k] = val; else delete state.personaByVoice[k];
+  }
+  function isQuoteMode() {
+    return activeTask !== 'reply' && !!(sourceCtx && sourceCtx.quoteUrl);
+  }
+  function voicePortrait(look, size) {
+    const WC = G.XAM && G.XAM.WorkbenchCore;
+    if (WC && WC.voiceLookSvg) return WC.voiceLookSvg(look || 'cloud-blue', size || 24);
+    return '<span class="xf-avatar mine"><i aria-hidden="true">⌁</i></span>';
+  }
+  function syncPersonaDrawer() {
+    const ta = $('xfPersona');
+    if (ta && document.activeElement !== ta) ta.value = currentPersona();
+    const hint = $('xfPersonaHint');
+    if (hint) hint.textContent = L3('只修改「{n}」的写作偏好。', 'Only edits {n}\'s writing preference.', '「{n}」の執筆設定だけを変更します。').replace('{n}', curVoice().name);
+    refreshPersonaCount();
+    refreshPersonaBadge();
+    const act = document.querySelector('#xfPersonaToggle .xf-persona-act');
+    if (act) act.textContent = t(personaOpen ? '收起 ▴' : (currentPersona() ? '编辑 ▾' : '配置 ▾'));
+  }
+  function syncStylesRow() {
+    const box = $('xfStyles');
+    if (!box) return;
+    box.innerHTML = styleButtons();
+    // 商店版 styles.js:2969 有分身横滚 5 卡（每卡 66px），无分身/回复 4 列 grid
+    box.classList.toggle('xf-styles-voice', hasVoice() && activeTask !== 'reply');
+  }
+  function syncCastCard() {
+    const card = $('xfCastCard');
+    if (!card) return;
+    const v = curVoice();
+    const ava = $('xfCastAva'), name = $('xfCastName');
+    if (name) name.textContent = v.kind === 'mine' ? '' : v.name;
+    if (ava) {
+      if (v.bench && /^https?:\/\//i.test(v.bench.avatar || '')) ava.innerHTML = '<img src="' + escapeHtml(v.bench.avatar) + '" alt="" referrerpolicy="no-referrer">';
+      else if (v.custom) ava.innerHTML = voicePortrait(v.custom.look, 28);
+      else ava.innerHTML = '<span class="xf-cc-ava-fb">' + escapeHtml(String(v.name || '?').slice(0, 1).toUpperCase()) + '</span>';
+    }
+    card.hidden = v.kind === 'mine';
+  }
+  function syncIdeaBoxes() {
+    const dir = $('xfDirection'), dirLbl = $('xfDirectionLabel');
+    const quote = isQuoteMode(), reply = activeTask === 'reply';
+    if (dirLbl) dirLbl.textContent = t(reply ? '回复思路方向' : quote ? '引用贴思路方向' : '创作思路方向');
+    if (dir) {
+      dir.rows = (busy || drafts.length) ? 2 : 3; // 商店版 view.js:5504 生成前 3 行其后 2 行
+      dir.placeholder = t(reply
+        ? '想幽默接梗、补充细节还是引导互动？写一句话或留空直接生成 3 条…'
+        : quote ? '写一句你对这条原帖的看法、补充或切入角度；留空则按默认直接生成 3 条引用贴…'
+        : (sourceCtx && sourceCtx.source)
+          ? '写一句你想表达的观点、经历或切入角度；留空则按默认直接生成 3 个版本…'
+          : '补充切入角度、亲身经历或重点观点；留空则按默认直接生成 3 个版本...');
+    }
+    const inp = $('xfInput');
+    if (inp && activeTask === 'write') { inp.rows = 1; inp.maxLength = 120; }
+    else if (inp) { inp.rows = 2; inp.maxLength = 8000; }
+  }
+  const X_LOGO_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.3 22h-6.3l-4.9-6.4L6.5 22H3.4l7.3-8.3L2.7 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20z"/></svg>';
+  function syncFoot() {
+    const pre = $('xfFootPre'), stack = $('xfFootStack');
+    const post = busy || drafts.length > 0;
+    const muteWrap = document.querySelector('.xf-mute-wrap');
+    const muteSlot = $('xfMuteSlot');
+    if (muteWrap && pre && muteSlot) {
+      if (post && muteWrap.parentNode !== muteSlot) muteSlot.appendChild(muteWrap);
+      if (!post && muteWrap.parentNode !== pre) pre.insertBefore(muteWrap, pre.firstChild);
+    }
+    if (pre) pre.hidden = post;
+    if (stack) stack.hidden = !post;
+    const quote = isQuoteMode(), reply = activeTask === 'reply';
+    const runBtn = $('xfRun');
+    if (runBtn) {
+      runBtn.textContent = '✨ ' + t(reply ? '生成回复' : quote ? '生成引用贴' : '开始写稿');
+      const inp = $('xfInput');
+      runBtn.disabled = busy || !(inp && inp.value.trim()) && !(sourceCtx && sourceCtx.source) && !(($('xfDirection') || {}).value || '').trim();
+    }
+    const fill = $('xfFill'), pub = $('xfPublish'), regen = $('xfRegen');
+    const actDisabled = busy || publishing || !drafts.length;
+    if (fill) { fill.textContent = t(reply ? '填入回复' : quote ? '一键填入' : '填入到 X'); fill.disabled = actDisabled; }
+    if (pub) {
+      pub.innerHTML = publishing
+        ? escapeHtml(t(reply ? '正在回复…' : '正在发布…'))
+        : X_LOGO_SVG + '<span>' + escapeHtml(t(reply ? '一键回复' : quote ? '一键发布 X' : '一键 X 发布')) + '</span>';
+      pub.disabled = actDisabled;
+    }
+    if (regen) { regen.textContent = t(paramsChanged ? '重新生成' : '换个角度'); regen.disabled = busy || publishing; }
+    const copy = $('xfCopy'), save = $('xfSaveDraft');
+    if (copy) copy.disabled = actDisabled;
+    if (save) save.disabled = actDisabled;
+  }
+  function syncPanelState() {
+    refreshHeadline();
+    syncStylesRow();
+    syncIdeaBoxes();
+    syncPersonaDrawer();
+    syncCastCard();
+    syncFoot();
+  }
+
   function personaAvatars() {
-    const p = C.normalizePersona ? C.normalizePersona(state.persona) : (state.persona || '');
-    const custom = p && p !== (PERSONA_PRESETS.Dam && t(PERSONA_PRESETS.Dam)) && p !== t(PERSONA_PRESETS.Roland);
-    const mine = !p || custom;
     const cached = new Set(Object.keys(draftCache).map((k) => (k.split('|')[1] || '').toLowerCase())); // key: mode|voice|style|...
-    const chip = (avaHtml, label, hasDot) => '<span class="xf-ava-wrap">' + avaHtml + (hasDot ? '<i class="xf-ava-dot" aria-hidden="true"></i>' : '') + '</span><span>' + escapeHtml(label) + '</span>';
-    return '<button type="button" class="xf-persona-ava' + (mine && benchVoice.mode !== 'benchmark' ? ' on' : '') + '" data-xf-avatar="mine" aria-pressed="' + (mine && benchVoice.mode !== 'benchmark') + '">' +
-      chip('<span class="xf-avatar mine"><i aria-hidden="true">⌁</i></span>', t('我的风格'), cached.has('')) + '</button>' +
-      benchList.slice(0, 12).map((b) => {
+    const chip = (avaHtml, label, hasDot) => '<span class="xf-ava-wrap">' + avaHtml + (hasDot ? '<i class="xf-ava-dot" aria-hidden="true"></i>' : '') + '</span><span class="xf-v-name">' + escapeHtml(label) + '</span>';
+    const mineOn = benchVoice.mode !== 'benchmark' && benchVoice.mode !== 'custom';
+    // 商店版 view.js:4827 我的风格头像为精灵肖像；无「+ 对标」尾 chip
+    return '<button type="button" class="xf-persona-ava' + (mineOn ? ' on' : '') + '" data-xf-avatar="mine" aria-pressed="' + mineOn + '">' +
+      chip('<span class="xf-avatar xf-avatar-portrait">' + voicePortrait('cloud-blue', 24) + '</span>', t('我的风格'), cached.has('')) + '</button>' +
+      benchList.map((b) => {
         const on = benchVoice.mode === 'benchmark' && String(benchVoice.handle).toLowerCase() === String(b.handle).toLowerCase();
         const ava = /^https?:\/\//i.test(b.avatar || '')
           ? '<span class="xf-avatar"><img src="' + escapeHtml(b.avatar) + '" alt="" referrerpolicy="no-referrer"></span>'
@@ -290,7 +441,12 @@
           '" data-xf-avatar="bm:' + escapeHtml(b.handle) + '" title="@' + escapeHtml(b.handle) + '" aria-pressed="' + on + '">' +
           chip(ava, b.name || b.handle, cached.has(String(b.handle).toLowerCase())) + '</button>';
       }).join('') +
-      '<button type="button" class="xf-persona-ava xf-persona-add" data-xf-avatar="bench" title="' + t('去对标库管理更多分身') + '">+ ' + t('对标') + '</button>';
+      customVoices().map((v) => {
+        const on = benchVoice.mode === 'custom' && benchVoice.id === v.id;
+        return '<button type="button" class="xf-persona-ava' + (on ? ' on' : '') +
+          '" data-xf-avatar="cv:' + escapeHtml(v.id) + '" title="' + escapeHtml(v.name) + '" aria-pressed="' + on + '">' +
+          chip('<span class="xf-avatar xf-avatar-portrait">' + voicePortrait(v.look, 24) + '</span>', v.name, false) + '</button>';
+      }).join('');
   }
 
   function taskButtons() {
@@ -309,74 +465,104 @@
     return '<div class="xf-mute-menu" role="menu">' +
       '<button type="button" role="menuitem" data-xf-mute="today"><b>' + t('今日暂时不需要') + '</b><span>' + t('今天不再主动弹出，明天自动恢复') + '</span></button>' +
       '<button type="button" role="menuitem" data-xf-mute="2h"><b>' + t('2 小时内别打扰') + '</b><span>' + t('先专注刷推，2 小时后再提醒') + '</span></button>' +
-      '<button type="button" role="menuitem" data-xf-mute="freq"><b>' + t(low ? '恢复正常频率' : '减少出现频率') + '</b><span>' + t(low ? '当前已调低 · 恢复后及时提醒热帖' : '降低主动提醒次数，只留重要建议') + '</span></button>' +
+      '<button type="button" role="menuitem" data-xf-mute="freq"><b>' + t(low ? '恢复正常频率' : '减少出现频率') + '</b><span>' + t(low ? '当前已调低 · 恢复后及时提醒热帖' : '每天最多 1 次，仅大爆点提醒') + '</span></button>' +
       '<div class="xf-mm-sep"></div>' +
-      '<button type="button" role="menuitem" data-xf-mute="off"><b>' + t('关闭主动提醒') + '</b><span>' + t('之后仍可随时点工作台旁小精灵') + '</span></button>' +
+      '<button type="button" role="menuitem" data-xf-mute="off"><b>' + t('关闭自动弹出') + '</b><span>' + t('之后仍可随时点推文旁入口') + '</span></button>' +
       '</div>';
   }
 
   function markup() {
-    // v1.9.182：对齐参考版式；所有功能 ID 原样保留，只调整层级与文案。
+    // 写作面板全量对齐商店版 0.1.22 view.js renderCopilotBubble 结构：
+    // 标题槽（不滚）+ 内容区（滚）+ 底槽（不滚）；生成前底栏与生成中/后
+    // foot-stack 两态。功能 ID 保留，任务类型/复制/存草稿为自有功能保留。
+    const muteBtn = '<div class="xf-mute-wrap"><button type="button" class="xf-mute' + (muteOpen ? ' open' : '') + '" id="xfMuteToggle" aria-haspopup="menu" aria-expanded="' + muteOpen + '">' +
+      '<span class="xf-bell-ic" aria-hidden="true">' + BELL_OFF_SVG + '</span>' + t('今日免打扰') + '<span class="xf-mute-chev" aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>';
     return '<button type="button" class="xf-peek" id="xfPeek" aria-haspopup="dialog" aria-expanded="false" aria-controls="xfPanel" aria-label="' + t('打开 AI 小精灵') + '" hidden>' +
       '<span class="xf-peek-sprite">' + C.SPRITE_SVG + '</span></button>' +
       '<button type="button" class="xf-quote" id="xfQuote" hidden></button>' +
-      '<section class="xf-panel" id="xfPanel" role="dialog" aria-modal="true" aria-label="' + t('AI 写作小精灵') + '" hidden>' +
-      '<div class="xf-mascot" id="xfMascot" aria-hidden="true">' + C.SPRITE_SVG +
-      '<span class="xf-cast-card" aria-hidden="true"><span class="xf-cc-inner"><span class="xf-cc-spark">✦</span>' +
-      '<span class="xf-cc-ava">' + (C.MASCOT_MINI_SVG || '') + '</span><span class="xf-cc-badge">' + t('分身') + '</span>' +
-      '<span class="xf-cc-foil"></span></span></span></div>' +
+      '<section class="xf-panel" id="xfPanel" role="dialog" aria-modal="true" aria-label="' + t('蓝V小精灵草稿建议') + '" hidden>' +
+      '<div class="xf-cast-card" id="xfCastCard" aria-hidden="true" hidden><span class="xf-cc-inner"><span class="xf-cc-spark">✦</span>' +
+      '<span class="xf-cc-badge">' + t('分身') + '</span>' +
+      '<span class="xf-cc-ava-ring"><span class="xf-cc-ava" id="xfCastAva"></span></span>' +
+      '<span class="xf-cc-name" id="xfCastName"></span>' +
+      '<span class="xf-cc-foil"></span></span></div>' +
+      '<div class="xf-mascot" id="xfMascot" aria-hidden="true"><span class="xf-mascot-cloud">' + C.SPRITE_SVG + '</span>' +
+      '<span class="xf-work" id="xfWork" hidden></span></div>' +
       '<div class="xf-card">' +
-      '<div class="xf-top"><b id="xfHeadline">' + t('主人想写什么？填个选题，小精灵来起笔：') + '</b>' +
-      '<button type="button" class="xf-close" id="xfClose" title="' + t('关闭') + '" aria-label="' + t('关闭 AI 小精灵') + '">×</button></div>' +
+      '<div class="xf-slot-title"><div class="xf-top"><b id="xfHeadline">' + t('主人想写什么？填个选题，小精灵来起草：') + '</b>' +
+      '<button type="button" class="xf-close" id="xfClose" title="' + t('关闭') + '" aria-label="' + t('关闭 AI 小精灵') + '">✕</button></div></div>' +
+      '<div class="xf-content">' +
       '<div class="xf-source" id="xfSource" hidden><span class="xf-source-txt" id="xfSourceText"></span>' +
       '<button type="button" id="xfReadShort">' + t('刷新') + '</button></div>' +
       '<div class="xf-persona-head"><span>' + t('写作分身') + '</span>' +
-      '<button type="button" id="xfTempBench" data-xf-avatar="bench">+ ' + t('临时 @账号') + '</button></div>' +
+      '<button type="button" id="xfNewVoice">＋ ' + t('新建分身') + '</button>' +
+      '<button type="button" id="xfTempBench">+ ' + t('参考 @账号') + '</button></div>' +
+      '<div class="xf-quick-bench" id="xfQuickBench" hidden><div class="xf-qv-row"><input id="xfQuickHandle" maxlength="60" placeholder="' + t('输入 @账号') + '">' +
+      '<button type="button" class="xf-chip-xs pri" id="xfQuickTemp">' + t('仅本次参考') + '</button>' +
+      '<button type="button" class="xf-chip-xs" id="xfQuickAdd">' + t('保存为分身') + '</button></div>' +
+      '<div class="xf-qv-author" id="xfQuickAuthor" hidden></div>' +
+      '<div class="xf-qv-hint">' + t('保存为分身会同时加入对标库。') + '</div>' +
+      '<div class="xf-qv-err" id="xfQuickErr" hidden></div></div>' +
       '<div class="xf-persona-list" id="xfPersonaList">' + personaAvatars() + '</div>' +
       '<div class="xf-bench-info" id="xfBenchInfo" hidden></div>' +
-      '<div class="xf-quick-bench" id="xfQuickBench" hidden><input id="xfQuickHandle" maxlength="40" placeholder="' + t('输入 @handle 设为分身并加入对标') + '"><button type="button" id="xfQuickAdd">' + t('设为分身') + '</button></div>' +
       '<div class="xf-styles" id="xfStyles">' + styleButtons() + '</div>' +
-      '<div class="xf-input-wrap xf-topic"><div class="xf-idea-head"><span>' + t('创作选题') + '<em>' + t('必填') + '</em></span>' +
-      '<button type="button" id="xfTopicClear" hidden>' + t('清空') + '</button></div>' +
-      '<textarea id="xfInput" rows="2" maxlength="8000" placeholder="' + t('输入你想写的主题，如：GPT-6.3 发布、新产品上线') + '"></textarea></div>' +
-      '<label class="xf-input-wrap xf-lang-wrap" id="xfLangRow" hidden><span>' + t('目标语言') + '</span>' +
-      '<select id="xfLang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select></label>' +
-      '<div class="xf-direction"><div class="xf-idea-head"><span>' + t('创作思路方向') + '<em>' + t('选填') + '</em></span>' +
-      '<button type="button" id="xfDirectionClear" hidden>' + t('清空') + '</button></div>' +
-      '<textarea id="xfDirection" rows="3" maxlength="500" placeholder="' + t('补充切入角度、亲身经历或重点观点；留空则按默认直接生成 3 个版本…') + '"></textarea></div>' +
       '<div class="xf-pending" id="xfPending" hidden><span id="xfPendingText"></span>' +
       '<button type="button" id="xfPendingRegen">' + t('重新生成') + '</button></div>' +
+      '<div class="xf-input-wrap xf-topic"><div class="xf-idea-head"><span class="xf-idea-lbl">' + t('创作选题') + '</span><span class="xf-idea-opt req">' + t('必填') + '</span>' +
+      '<button type="button" class="xf-clear" id="xfTopicClear" hidden>' + t('清空') + '</button></div>' +
+      '<textarea id="xfInput" rows="1" maxlength="120" placeholder="' + t('输入你想写的主题，如：GPT-6.3 发布、新产品上线') + '"></textarea></div>' +
+      '<label class="xf-input-wrap xf-lang-wrap" id="xfLangRow" hidden><span>' + t('目标语言') + '</span>' +
+      '<select id="xfLang"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select></label>' +
+      '<div class="xf-direction"><div class="xf-idea-head"><span class="xf-idea-lbl" id="xfDirectionLabel">' + t('创作思路方向') + '</span><span class="xf-idea-opt">' + t('选填') + '</span>' +
+      '<button type="button" class="xf-clear" id="xfDirectionClear" hidden>' + t('清空') + '</button></div>' +
+      '<textarea id="xfDirection" rows="3" maxlength="500" placeholder="' + t('补充切入角度、亲身经历或重点观点；留空则按默认直接生成 3 个版本...') + '"></textarea></div>' +
       '<button type="button" class="xf-persona-bar' + (personaOpen ? ' open' : '') + '" id="xfPersonaToggle" aria-expanded="' + personaOpen + '">' +
-      '<span class="xf-persona-label">' + t('小精灵设定') + '</span><span class="xf-persona-badge" id="xfPersonaBadge">' + t('默认') + '</span>' +
+      '<span class="xf-persona-label">' + t('写作偏好') + '</span><span class="xf-persona-badge" id="xfPersonaBadge">' + t('默认') + '</span>' +
       '<span class="xf-persona-act">' + t(personaOpen ? '收起 ▴' : '配置 ▾') + '</span></button>' +
       '<div class="xf-persona-drawer" id="xfPersonaDrawer"' + (personaOpen ? '' : ' hidden') + '>' +
-      '<div class="xf-persona-hint">' + t('创作小精灵将严格遵循自定义的创作设定要求') + '</div>' +
-      '<textarea id="xfPersona" rows="4" maxlength="2000" placeholder="' + t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…') + '"></textarea>' +
-      '<div class="xf-persona-count"><span id="xfPersonaCount"></span></div>' +
+      '<div class="xf-persona-hint" id="xfPersonaHint"></div>' +
+      '<textarea id="xfPersona" rows="4" maxlength="2500" placeholder="' + t('写给谁看？喜欢什么口吻？有哪些表达要避免？') + '"></textarea>' +
+      '<div class="xf-persona-foot"><span class="xf-persona-count" id="xfPersonaCount"></span>' +
+      '<button type="button" class="xf-clear" id="xfPersonaClear">' + t('清空') + '</button>' +
+      '<span class="xf-persona-foot-r"><button type="button" class="xf-chip-xs" id="xfPersonaSave">' + t('仅保存') + '</button>' +
+      '<button type="button" class="xf-chip-xs pri" id="xfPersonaApply">' + t('保存并重写') + '</button></span></div>' +
       '<div class="xf-engine-row" aria-hidden="true"><span>' + (C.ENGINE_MASCOT_SVGS.grok || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.pro || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.custom || '') + '</span><span class="xf-mini">' + (C.MASCOT_MINI_SVG || '') + '</span></div>' +
       '<div class="xf-sub-label">' + t('任务类型') + '<span>' + t('结果只写回草稿') + '</span></div>' +
-      '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div>' +
-      '<div class="xf-persona-foot"><button type="button" id="xfPersonaClear">' + t('清空') + '</button>' +
-      '<button type="button" id="xfPersonaSave">' + t('仅保存') + '</button>' +
-      '<button type="button" class="xf-primary" id="xfPersonaApply">' + t('保存并生成') + '</button></div></div>' +
+      '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div></div>' +
       '<div class="xf-main"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
-      '<div class="xf-loading" id="xfLoading" hidden><span class="xf-spin" aria-hidden="true"></span>' + t('小精灵正在施法…') + '</div>' +
+      '<div class="xf-loading" id="xfLoading" hidden><canvas class="xf-ld-waves" id="xfLdWaves" aria-hidden="true"></canvas>' +
+      '<div class="xf-ld-edge-blur" aria-hidden="true"><div class="xf-ld-edge"></div></div>' +
+      '<div class="xf-ld-edge xf-ld-edge-crisp" aria-hidden="true"></div>' +
+      '<div class="xf-ld-copy"><span class="xf-spin" aria-hidden="true"></span><span id="xfLoadingText">' + t('正在生成草稿…') + '</span></div></div>' +
       '<div class="xf-breakdown" id="xfBreakdown" hidden></div>' +
-      '<div class="xf-reason" id="xfReason" hidden></div>' +
       '<div class="xf-carousel" id="xfDrafts" hidden></div>' +
       '<div class="xf-carousel-meta" id="xfDots" hidden></div>' +
       '<textarea id="xfOutput" hidden></textarea></div>' +
       '<p class="xf-status" id="xfStatus" role="status" aria-live="polite"></p>' +
-      '<div class="xf-foot"><div class="xf-mute-wrap"><button type="button" class="xf-mute' + (muteOpen ? ' open' : '') + '" id="xfMuteToggle" aria-haspopup="menu" aria-expanded="' + muteOpen + '">' +
-      '<span class="xf-bell-ic" aria-hidden="true">' + BELL_OFF_SVG + '</span> ' + t('今日免打扰') + '<span aria-hidden="true">▾</span></button>' + muteMenuHtml() + '</div>' +
-      '<button type="button" class="xf-primary" id="xfRun" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg> ' + t('开始写稿') + '</button></div>' +
-      '<button type="button" id="xfRead" class="xf-read-link">' + t('读取输入框') + '</button>' +
-      '<div class="xf-foot-sub" id="xfAfter" hidden><button type="button" id="xfCopy">' + t('复制选中') + '</button>' +
-      '<button type="button" id="xfFill">' + t('填入输入框') + '</button>' +
-      '<button type="button" id="xfPublish" class="xf-primary">' + t('一键发布') + '</button>' +
-      '<button type="button" id="xfRegen">' + t('换个角度') + '</button>' +
-      '<button type="button" id="xfSaveDraft">' + t('存草稿箱') + '</button></div>' +
-      '<p class="xf-note">' + t('生成只出草稿；填入与发布都由你点击触发') + '</p>' +
+      '</div>' +
+      '<div class="xf-slot-foot">' +
+      '<div class="xf-foot" id="xfFootPre">' + muteBtn +
+      '<button type="button" class="xf-primary" id="xfRun" disabled>✨ ' + t('开始写稿') + '</button></div>' +
+      '<div class="xf-foot-stack" id="xfFootStack" hidden>' +
+      '<div class="xf-foot-pri"><button type="button" class="xf-btn-sec" id="xfFill">' + t('填入到 X') + '</button>' +
+      '<button type="button" class="xf-btn-pri" id="xfPublish">' + t('一键 X 发布') + '</button></div>' +
+      '<div class="xf-foot-sub"><span class="xf-foot-sub-l" id="xfMuteSlot"></span>' +
+      '<span class="xf-foot-sub-r"><button type="button" class="xf-mute-act" id="xfCopy">' + t('复制选中') + '</button>' +
+      '<button type="button" class="xf-mute-act" id="xfSaveDraft">' + t('存草稿箱') + '</button>' +
+      '<button type="button" class="xf-mute-act" id="xfRegen">' + t('换个角度') + '</button></span></div></div>' +
+      '</div>' +
+      '<div class="xf-voice-editor" id="xfVoiceEditor" hidden role="dialog" aria-modal="true" aria-label="' + t('新建分身') + '">' +
+      '<div class="xf-ve-card"><div class="xf-ve-head"><b>' + t('新建分身') + '</b>' +
+      '<button type="button" class="xf-close xf-ve-close" id="xfVeClose" aria-label="' + t('关闭') + '">✕</button></div>' +
+      '<div class="xf-ve-preview" id="xfVePreview"></div>' +
+      '<label class="xf-ve-lbl">' + t('分身名称') + '</label>' +
+      '<input id="xfVeName" maxlength="24" placeholder="' + t('例如，产品测评达人') + '">' +
+      '<div class="xf-ve-err" id="xfVeErr" hidden></div>' +
+      '<div class="xf-ve-lbl">' + t('精灵形象') + '</div><div class="xf-ve-shapes" id="xfVeShapes"></div>' +
+      '<div class="xf-ve-lbl">' + t('颜色') + '</div><div class="xf-ve-colors" id="xfVeColors"></div>' +
+      '<div class="xf-ve-foot"><button type="button" class="xf-chip-xs" id="xfVeCancel">' + t('取消') + '</button>' +
+      '<button type="button" class="xf-chip-xs pri" id="xfVeCreate" disabled>' + t('创建并设置偏好') + '</button></div>' +
+      '</div></div>' +
       '</div></section>';
   }
 
@@ -388,7 +574,7 @@
     el.innerHTML = markup();
     (document.body || document.documentElement).appendChild(el);
     root = el;
-    $('xfPersona').value = state.persona || '';
+    $('xfPersona').value = currentPersona();
     $('xfDirection').value = state.direction || '';
     bind();
     updateVisibility();
@@ -593,6 +779,7 @@
     const quote0 = $('xfQuote'); if (quote0) quote0.hidden = true;
     syncEntry();
     refreshBench();
+    syncPanelState();
     const fromWorkbench = !!(fromEl && fromEl.closest && fromEl.closest('#xam-workbench-root, .xwb-root'));
     // 原版机制：只要主面板在场，写作面板就紧靠其左侧并跟随移动（不限入口）
     if (document.getElementById('xam-workbench-root')) startFollow();
@@ -620,6 +807,7 @@
   function closePanel() {
     const panel = $('xfPanel');
     if (!panel || panel.hidden) return;
+    stopWaves();
     stopFollow();
     const from = $('xfMascot');
     const peekEl = $('xfPeek');
@@ -653,20 +841,27 @@
     });
   }
 
-  function markParamsChanged(label) {
+  function markParamsChanged(label, kind) {
     paramsChanged = true;
     const bar = $('xfPending');
     const txt = $('xfPendingText');
     if (bar && txt) {
-      txt.textContent = t('已选「') + label + t('」，点击重新生成');
+      // 商店版 view.js:5376 pending 文案分切分身/选模式/选题/思路
+      txt.textContent = kind === 'voice'
+        ? L3('已切到「{n}」，点击用新风格重写', 'Switched to {n} — regenerate in the new voice', '「{n}」に切替済み、新スタイルで再生成').replace('{n}', label)
+        : kind === 'topic' ? t('创作选题已更新，点击重新生成')
+        : kind === 'idea' ? t('创作思路已更新，点击重新生成')
+        : t('已选「') + label + t('」，点击重新生成');
       bar.hidden = false;
     }
+    syncFoot();
   }
 
   function clearParamsChanged() {
     paramsChanged = false;
     const bar = $('xfPending');
     if (bar) bar.hidden = true;
+    syncFoot();
   }
 
   function chooseTask(id) {
@@ -681,11 +876,10 @@
     if (activeTask !== 'reply' && STYLE_CARD_IDS.indexOf(activeStyle) < 0 && activeStyle !== 'default') {
       activeStyle = state.activeStylePost || (benchVoice.mode === 'benchmark' ? 'follow' : 'sharp');
     }
-    if (activeStyle === 'follow' && benchVoice.mode !== 'benchmark') activeStyle = 'sharp';
+    if (activeStyle === 'follow' && !hasVoice()) activeStyle = 'sharp';
     state.activeTask = activeTask; saveState(); // 任务持久化（缺陷#37）
-    const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
-    const runBtn = $('xfRun');
-    if (runBtn) runBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg> ' + t(activeTask === 'reply' ? '生成回复' : '开始写稿');
+    headlineMode = drafts.length ? headlineMode : 'pre';
+    syncPanelState();
     if (drafts.length) markParamsChanged(t(labels[activeTask]));
   }
 
@@ -693,12 +887,12 @@
     // 全量哈希 key（缺陷#29）：persona/idea/topic/source 完整参与，不截断碰撞
     return C.buildDraftCacheKey({
       mode: activeTask === 'reply' ? 'reply' : activeTask,
-      voiceHandle: benchVoice.mode === 'benchmark' ? benchVoice.handle : '',
+      voiceHandle: benchVoice.mode === 'benchmark' ? benchVoice.handle : benchVoice.mode === 'custom' ? 'cv:' + benchVoice.id : '',
       templateId: activeStyle,
       lang: uiLang(),
       idea: (($('xfDirection') || {}).value || ''),
       topic: activeTask === 'write' || activeTask === 'topics' ? (($('xfInput') || {}).value || '') : '',
-      persona: state.persona || '',
+      persona: currentPersona(),
       sourceId: sourceCtx && sourceCtx.source ? sourceCtx.source.id : '',
       sourceText: activeTask === 'write' || activeTask === 'topics' ? '' : (($('xfInput') || {}).value || ''),
     });
@@ -725,14 +919,14 @@
     return false;
   }
   function chooseStyle(id) {
+    if (busy) return; // 商店版生成中忽略模式切换
     stashDrafts();
     activeStyle = (STYLE_IDS.concat(REPLY_STYLE_IDS).indexOf(id) >= 0) ? id : 'default';
-    if (activeStyle === 'follow' && benchVoice.mode !== 'benchmark') activeStyle = 'sharp';
+    if (activeStyle === 'follow' && !hasVoice()) activeStyle = 'sharp';
     if (activeTask === 'reply') state.activeStyleReply = activeStyle;
     else state.activeStylePost = activeStyle;
     saveState(); // 风格持久化（缺陷#37）
-    const box = $('xfStyles');
-    if (box) box.innerHTML = styleButtons();
+    syncStylesRow(); syncFoot();
     if (drafts.length && !restoreCached()) markParamsChanged(t(STYLE_LABELS[activeStyle]));
   }
 
@@ -784,7 +978,12 @@
     } catch (e) { if (cb) cb([]); }
   }
   function benchInfoHtml() {
-    const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+    // 仅本次参考：meta 整行替换（商店版 view.js:4913）
+    if (tempRef) {
+      return '<span class="xf-bench-txt">' + escapeHtml(t('仅本次参考 @') + tempRef.handle) + '</span>' +
+        '<span class="xf-bench-acts"><button type="button" id="xfEndRef" class="xf-voice-quick">' + t('取消参考') + '</button></span>';
+    }
+    const b = curBench();
     if (!b) return '';
     const posts = Array.isArray(b.posts) ? b.posts : [];
     const name = b.name || b.handle;
@@ -797,14 +996,6 @@
     else if (posts.length > 0) status = name + t(' 样本偏少（') + posts.length + t(' 条），可点右侧刷新补齐');
     else status = t('尚未缓存 ') + name + t(' 近期推文，写稿时自动拉取');
     const card = b.styleCard && String(b.styleCard.text || '').trim();
-    // 分身战绩回流展示（遗漏#5 面板侧）：采纳篇数/已匹配/平均曝光/lift%
-    let perfHtml = '';
-    const perf = voicePerformance()[String(b.handle).toLowerCase()];
-    if (perf && perf.count) {
-      perfHtml = '<span class="xf-bench-perf">' + t('战绩：采纳 ') + perf.count + t(' 篇') +
-        (perf.matchedCount ? ' · ' + t('平均曝光 ') + perf.avgImpressions.toLocaleString('en-US') +
-          (perf.liftPct != null ? ' · ' + (perf.liftPct >= 0 ? '+' : '') + perf.liftPct + '%' : '') : '') + '</span>';
-    }
     const editorHtml = cardEditOpen
       ? '<span class="xf-card-editor"><textarea id="xfStyleCardText" rows="3" maxlength="800" placeholder="' + t('风格卡内容（3 行：开场/节奏/视角）') + '">' + escapeHtml(card || '') + '</textarea>' +
         '<span class="xf-card-count" id="xfStyleCardCount">' + (card || '').length + '/800</span>' +
@@ -812,44 +1003,106 @@
         '<button type="button" id="xfStyleCardClear">' + t('清空') + '</button>' +
         '<button type="button" id="xfStyleCardRegen">' + t('重新提炼') + '</button></span>'
       : '';
-    return '<span class="xf-bench-txt" title="' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' + perfHtml +
-      '<span class="xf-bench-acts"><button type="button" id="xfStyleCard" class="xf-bench-pill' + (card ? ' on' : '') + '">' + t(card ? '风格卡已启用' : '提炼风格卡') + '</button>' +
+    // 商店版 view.js:4907 胶囊三态：提炼中（writer 精灵+disabled）/已启用绿 badge/提炼风格卡
+    const pill = styleBusy
+      ? '<button type="button" id="xfStyleCard" class="xf-bench-pill" disabled><span class="xf-pill-spirit">' + C.loadingSpirit('writer') + '</span>' + t('提炼中…') + '</button>'
+      : card
+        ? '<button type="button" id="xfStyleCard" class="xf-bench-pill on"><span class="xf-status-badge is-active">✓ ' + t('风格卡已启用') + '</span></button>'
+        : '<button type="button" id="xfStyleCard" class="xf-bench-pill">' + t('提炼风格卡') + '</button>';
+    return '<span class="xf-bench-txt" title="' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' +
+      '<span class="xf-bench-acts">' + pill +
       '<button type="button" id="xfBenchRefresh" class="xf-bench-ref' + (benchFetching ? ' spinning' : '') + '" title="' + t('刷新该分身近期推文') + '"' + (benchFetching ? ' disabled' : '') + '>' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>' + '</button></span>' + editorHtml;
   }
+
   function refreshHeadline() {
     const h = $('xfHeadline'); if (!h) return;
-    const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
-    h.textContent = b
-      ? t('小精灵就位！用「') + (b.name || b.handle) + t('」的风格写一条：')
-      : t('主人想写什么？填个选题，小精灵来起笔：');
+    // 商店版 view.js:5169 headline 状态机：生成前/生成中/完成后/错误 × 分身/引用/回复
+    const v = curVoice();
+    const name = v.name, src = sourceCtx && sourceCtx.source;
+    const srcHandle = src && src.authorHandle ? '@' + String(src.authorHandle).replace(/^@+/, '') : '';
+    const quote = isQuoteMode(), reply = activeTask === 'reply';
+    const tpl = (zh, en, ja) => L3(zh, en, ja).replace('{n}', name).replace('{h}', srcHandle);
+    let text;
+    if (headlineMode === 'loading') {
+      text = loadingPhase === 'fetch' && hasVoice()
+        ? tpl('正在拉取「{n}」近期推文并起草…', 'Fetching {n}\'s recent posts and drafting…', '「{n}」の最近の投稿を取得して起草中…')
+        : hasVoice()
+          ? tpl(reply ? '正在用「{n}」的口吻生成回复：' : quote ? '正在用「{n}」风格写引用贴：' : '正在用「{n}」的风格写稿：',
+              reply ? 'Drafting replies in {n}\'s voice:' : quote ? 'Drafting quote posts in {n}\'s voice:' : 'Drafting in {n}\'s voice:',
+              reply ? '「{n}」の口調で返信を生成中：' : quote ? '「{n}」スタイルで引用投稿を執筆中：' : '「{n}」のスタイルで執筆中：')
+          : tpl(reply ? '正在回复 {h}：' : quote ? '正在生成引用贴：' : '正在写稿：',
+              reply ? 'Replying to {h}:' : quote ? 'Drafting quote posts:' : 'Drafting:',
+              reply ? '{h} に返信中：' : quote ? '引用投稿を生成中：' : '執筆中：');
+    } else if (headlineMode === 'done') {
+      text = draftReason ? draftReason
+        : hasVoice()
+          ? tpl('已用「{n}」的近期风格写好 3 个方向：', 'Drafted 3 directions in {n}\'s recent voice:', '「{n}」の最近のスタイルで3方向書きました：')
+          : tpl('已写好 3 个方向：', 'Drafted 3 directions:', '3方向書きました：');
+    } else if (headlineMode === 'error') {
+      text = drafts.length ? t('生成中断，以下是已收到的内容') : t('未能生成草稿');
+    } else if (hasVoice()) {
+      text = tpl(reply ? '用「{n}」的口吻回复 {h} 这条：'
+        : quote ? '用「{n}」风格引用 {h} 原帖写一条：'
+        : src ? '用「{n}」的近期风格改写 {h} 这条：'
+        : '小精灵就位！用「{n}」的风格写一条：',
+        reply ? 'Reply to {h} in {n}\'s voice:' : quote ? 'Quote {h} in {n}\'s voice:' : src ? 'Rewrite {h} in {n}\'s recent voice:' : 'Sprite ready! Draft in {n}\'s voice:',
+        reply ? '「{n}」の口調で {h} に返信：' : quote ? '「{n}」スタイルで {h} を引用：' : src ? '「{n}」の最近のスタイルで {h} を書き換え：' : '精霊準備完了！「{n}」のスタイルで書きます：');
+    } else {
+      text = tpl(reply ? '针对 {h} 这条回复，选个回应风格：'
+        : quote ? '引用 {h} 原帖写一条，选风格并给个思路：'
+        : src ? '选好风格并输入创作思路，让小精灵来写：'
+        : '主人想写什么？填个选题，小精灵来起草：',
+        reply ? 'Pick a reply style for {h}:' : quote ? 'Quote {h} — pick a style and angle:' : src ? 'Pick a style and angle, let the sprite draft:' : 'What to write? Add a topic and the sprite drafts:',
+        reply ? '{h} への返信スタイルを選択：' : quote ? '{h} を引用：スタイルと切り口を選択：' : src ? 'スタイルと切り口を選んで精霊に書かせよう：' : '何を書きますか？テーマを入れて精霊が起草：');
+    }
+    h.textContent = text;
+  }
+
+  function refreshBenchInfo() {
+    const info = $('xfBenchInfo');
+    if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
   }
   function refreshBench() {
     const BX = G.XAM && G.XAM.benchmarks;
-    if (!BX || !BX.loadState) return;
+    if (!BX || !BX.loadState) { syncPanelState(); return; }
     BX.loadState((r) => {
-      benchState = r.state; benchList = (r.state && r.state.list) || []; benchVoice = r.voice || benchVoice;
+      benchState = r.state; benchList = (r.state && r.state.list) || [];
+      // 临时参考/自建分身是面板本地态，不被对标库 voice 覆盖
+      if (!tempRef && benchVoice.mode !== 'custom') benchVoice = r.voice || benchVoice;
       const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
-      const info = $('xfBenchInfo');
-      if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
-      const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
-      refreshHeadline();
-      refreshMyPosts(() => {
-        const info2 = $('xfBenchInfo');
-        if (info2 && benchVoice.mode === 'benchmark') { info2.innerHTML = benchInfoHtml(); info2.hidden = !info2.innerHTML; bindStyleCard(); }
-      });
+      refreshBenchInfo();
+      syncPanelState();
+      refreshMyPosts(() => refreshBenchInfo());
     });
   }
+
   function bindStyleCard() {
+    const endRef = $('xfEndRef');
+    if (endRef && !endRef.dataset.bound) {
+      endRef.dataset.bound = '1';
+      endRef.addEventListener('click', () => {
+        const prev = tempRef && tempRef.prev;
+        tempRef = null; tempVoicePack = null;
+        benchVoice = prev && prev.mode ? prev : { mode: 'self', handle: '' };
+        const BX = G.XAM && G.XAM.benchmarks;
+        if (BX && BX.saveVoice) BX.saveVoice(benchVoice, () => {});
+        if (activeStyle === 'follow' && !hasVoice()) activeStyle = 'sharp';
+        const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
+        refreshBenchInfo(); syncPanelState();
+      });
+    }
     const btn = $('xfStyleCard'); if (!btn || btn.dataset.bound) return; btn.dataset.bound = '1';
     const curBench = () => benchList.find((x) => String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
     const regen = async () => {
       const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
       const b = curBench();
-      if (!BX || !b) return;
+      if (!BX || !b || styleBusy) return;
+      styleBusy = true; refreshBenchInfo();
       setStatus(t('正在提炼风格卡…'));
       const pr = BX.buildStyleCardPrompt(b, uiLang());
       const res = await callAI({ system: pr.system, user: pr.user, maxTokens: 300, useStyle: false, useVoice: false });
-      if (!res || !res.ok || !String(res.text || '').trim()) { setStatus(t('风格卡生成失败'), true); return; }
+      styleBusy = false;
+      if (!res || !res.ok || !String(res.text || '').trim()) { refreshBenchInfo(); setStatus(t('风格卡生成失败'), true); return; }
       if (BC && BC.saveBenchmarkStyleCard && benchState) {
         BC.saveBenchmarkStyleCard(benchState, b.handle, String(res.text).trim().slice(0, 800));
         BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('风格卡已生成') : t('对标数据保存失败') + ': ' + (err || ''), !ok); });
@@ -906,41 +1159,141 @@
       });
     }
   }
-  /** 写作分身：我的风格＝清空人格；对标分身＝真实样本+风格卡注入写稿。 */
+  /** 写作分身切换（商店版 switchCopilotVoice）：生成中忽略；切分身保留草稿
+   * 缓存、首次切分身自动跟随分身、选中 chip 滚入可视区、偏好随分身切换。 */
   function chooseAvatar(id) {
+    if (busy) return;
+    const afterSwitch = (label) => {
+      const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
+      const on = box && box.querySelector('.xf-persona-ava.on');
+      if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (e) {} }
+      refreshBenchInfo();
+      headlineMode = drafts.length ? headlineMode : 'pre';
+      syncPanelState();
+      stashDrafts();
+      if (drafts.length && !restoreCached()) markParamsChanged(label, 'voice');
+    };
     if (id && id.indexOf('bm:') === 0) {
       const handle = id.slice(3);
-      const hadVoice = benchVoice.mode === 'benchmark';
+      const hadVoice = hasVoice();
+      tempRef = null; tempVoicePack = null;
       benchVoice = { mode: 'benchmark', handle };
       const BX = G.XAM && G.XAM.benchmarks;
       if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); });
-      // voice 与 template 两维度（缺陷#1）：切分身不强制改风格；仅首次选分身、
-      // 还没生成过且在写作任务时切到跟随分身（照原版 switchCopilotVoice）
       if (!hadVoice && !drafts.length && activeTask !== 'reply') activeStyle = 'follow';
-      // 样本不新鲜自动拉取（缺陷#3）
       if (BX && BX.voiceForHandle) BX.voiceForHandle(handle, {}, () => refreshBench());
-      const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
-      const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
-      const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
-      refreshHeadline();
-      stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged('@' + handle);
+      afterSwitch((curBench() && (curBench().name || handle)) || handle);
       return;
     }
-    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; if (activeStyle === 'follow') activeStyle = 'sharp'; cardEditOpen = false; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); }); const info = $('xfBenchInfo'); if (info) info.hidden = true; refreshHeadline(); const sb2 = $('xfStyles'); if (sb2) sb2.innerHTML = styleButtons(); stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged(t('我的风格')); return; }
-    if (id === 'bench') {
-      const row = $('xfQuickBench');
-      if (row) { row.hidden = !row.hidden; if (!row.hidden) { const inp = $('xfQuickHandle'); if (inp) inp.focus(); } }
+    if (id && id.indexOf('cv:') === 0) {
+      const v = customVoices().find((x) => x.id === id.slice(3));
+      if (!v) return;
+      const hadVoice = hasVoice();
+      tempRef = null; tempVoicePack = null;
+      benchVoice = { mode: 'custom', id: v.id };
+      const BX = G.XAM && G.XAM.benchmarks;
+      if (BX && BX.saveVoice) BX.saveVoice(benchVoice, () => {});
+      if (!hadVoice && !drafts.length && activeTask !== 'reply') activeStyle = 'follow';
+      afterSwitch(v.name);
       return;
     }
+    if (id === 'mine') {
+      tempRef = null; tempVoicePack = null;
+      benchVoice = { mode: 'self', handle: '' };
+      if (activeStyle === 'follow') activeStyle = 'sharp';
+      cardEditOpen = false;
+      const BX = G.XAM && G.XAM.benchmarks;
+      if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); });
+      afterSwitch(t('我的风格'));
+      return;
+    }
+    if (id === 'bench') { toggleQuickBench(); return; }
     const preset = Object.prototype.hasOwnProperty.call(PERSONA_PRESETS, id) ? t(PERSONA_PRESETS[id]) : '';
-    state.persona = preset;
+    setCurrentPersona(preset);
     saveState();
     const ta = $('xfPersona');
     if (ta) ta.value = preset;
-    refreshPersonaBadge();
+    syncPersonaDrawer();
     const box = $('xfPersonaList');
     if (box) box.innerHTML = personaAvatars();
-    if (drafts.length) markParamsChanged(preset ? t(PERSONA_PRESETS[id]) : t('我的风格'));
+    if (drafts.length) markParamsChanged(preset ? t(PERSONA_PRESETS[id]) : t('我的风格'), 'voice');
+  }
+  function toggleQuickBench(force) {
+    const row = $('xfQuickBench'), btn = $('xfTempBench');
+    if (!row) return;
+    row.hidden = force != null ? !force : !row.hidden;
+    if (btn) btn.textContent = row.hidden ? '+ ' + t('参考 @账号') : t('收起');
+    if (!row.hidden) {
+      const author = sourceCtx && sourceCtx.source && sourceCtx.source.authorHandle
+        ? String(sourceCtx.source.authorHandle).replace(/^@+/, '') : '';
+      const slot = $('xfQuickAuthor');
+      if (slot) {
+        const inBench = author && benchList.some((b) => String(b.handle).toLowerCase() === author.toLowerCase());
+        slot.hidden = !author || !!inBench;
+        slot.innerHTML = slot.hidden ? '' : '<button type="button" class="xf-chip-xs" id="xfQuickAuthorBtn">' + escapeHtml(t('本次参考 @') + author) + '</button>';
+        const ab = $('xfQuickAuthorBtn');
+        if (ab) ab.addEventListener('click', () => submitQuickVoice(author, false));
+      }
+      const inp = $('xfQuickHandle'); if (inp) inp.focus();
+    }
+  }
+  function quickVoiceError(msg) {
+    const err = $('xfQuickErr');
+    if (err) { err.textContent = msg || ''; err.hidden = !msg; }
+  }
+  function parseHandle(raw) {
+    const m = String(raw || '').trim().match(/(?:x\.com\/|twitter\.com\/|@)?([A-Za-z0-9_]{1,15})\/?(?:\?.*)?$/);
+    return m ? m[1] : '';
+  }
+  function submitQuickVoice(rawHandle, saveAsVoice) {
+    if (busy) return;
+    const handle = parseHandle(rawHandle);
+    if (!handle) { quickVoiceError(t('请输入有效的 @handle 或主页链接')); return; }
+    quickVoiceError('');
+    const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
+    if (!BX || !BC || !benchState) { quickVoiceError(t('对标数据未就绪，先打开对标页')); return; }
+    toggleQuickBench(false);
+    if (saveAsVoice) {
+      // 保存为分身：加入对标库并切换（商店版 copilot-quick-voice-save）
+      const afterAdd = () => {
+        chooseAvatar('bm:' + handle);
+        benchFetching = true; refreshBenchInfo();
+        BX.voiceForHandle(handle, {}, (voice) => {
+          benchFetching = false; refreshBench();
+          setStatus(voice && voice.samples && voice.samples.length
+            ? t('已加为分身，样本已同步（') + voice.samples.length + t(' 条）')
+            : t('已加为分身，但没拉到可用样本，写稿时会再试'), !(voice && voice.samples && voice.samples.length));
+        });
+      };
+      if (!benchList.some((b) => String(b.handle).toLowerCase() === handle.toLowerCase())) {
+        BC.addBenchmark(benchState, { handle });
+        BX.saveState(benchState, (ok, err) => { refreshBench(); if (ok) afterAdd(); else setStatus(t('对标数据保存失败') + ': ' + (err || ''), true); });
+      } else afterAdd();
+      setStatus(t('已加为分身，样本拉取中…'));
+      return;
+    }
+    // 仅本次参考：临时分身不入对标库，样本内存缓存（商店版 temporary voice）
+    if (!tempRef) tempRef = { handle, prev: benchVoice };
+    else tempRef.handle = handle;
+    tempVoicePack = null;
+    benchVoice = { mode: 'benchmark', handle };
+    if (!drafts.length && activeTask !== 'reply') activeStyle = 'follow';
+    const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
+    refreshBenchInfo(); syncPanelState();
+    benchFetching = true; refreshBenchInfo();
+    BX.fetchTweets(handle, (res) => {
+      benchFetching = false;
+      if (res && res.ok && res.posts && res.posts.length && BC.extractBenchmarkVoiceSamples) {
+        const tmp = { handle, name: (res.profile && res.profile.name) || handle, avatar: res.profile && res.profile.avatar, posts: res.posts, updatedAt: Date.now() };
+        tempVoicePack = BC.extractBenchmarkVoiceSamples(tmp, { maxCount: 5 });
+        if (tempVoicePack) { tempVoicePack.mode = 'benchmark'; tempVoicePack._tmpBench = tmp; }
+      }
+      refreshBenchInfo(); syncPanelState();
+      setStatus(tempVoicePack && tempVoicePack.samples && tempVoicePack.samples.length
+        ? t('仅本次参考 @') + handle + t('，样本已同步（') + tempVoicePack.samples.length + t(' 条）')
+        : t('仅本次参考 @') + handle + t('，没拉到可用样本，写稿时会再试'),
+        !(tempVoicePack && tempVoicePack.samples && tempVoicePack.samples.length));
+    });
   }
 
   // 发帖框定位（健壮版）：弹窗（dialog / role=dialog / aria-modal）从后往前找
@@ -1009,8 +1362,8 @@
     if (!text) { if (!silent) setStatus(t('当前输入框是空的'), true); return false; }
     prefillUntrusted = false;
     $('xfInput').value = text.slice(0, C.MAX_INPUT);
-    const rb0 = $('xfRun'); if (rb0) rb0.disabled = false;
     const tc0 = $('xfTopicClear'); if (tc0) tc0.hidden = false;
+    syncFoot();
     const src = $('xfSource'), srcText = $('xfSourceText');
     if (src && srcText) {
       srcText.textContent = text.replace(/\s+/g, ' ').slice(0, 160);
@@ -1119,7 +1472,7 @@
       const acct = { copilot: state.copilot };
       C.recordAdoptedDraft(acct, {
         text,
-        voiceHandle: benchVoice.mode === 'benchmark' ? benchVoice.handle : '',
+        voiceHandle: benchVoice.mode === 'benchmark' ? benchVoice.handle : benchVoice.mode === 'custom' ? 'cv:' + benchVoice.id : '',
         templateId: activeStyle,
         sourceType: sourceCtx && sourceCtx.source ? 'source' : 'free',
         sourceHandle: sourceCtx && sourceCtx.source ? (sourceCtx.source.authorHandle || '') : '',
@@ -1174,28 +1527,28 @@
     return WC && WC.weightedChars ? WC.weightedChars(text) : String(text || '').length;
   }
   function renderDrafts() {
-    const box = $('xfDrafts'), dots = $('xfDots'), out = $('xfOutput'), after = $('xfAfter');
+    const box = $('xfDrafts'), dots = $('xfDots'), out = $('xfOutput');
     if (!box || !drafts.length) return;
-    const reasonEl = $('xfReason');
-    if (reasonEl) {
-      reasonEl.textContent = draftReason ? 'WHY：' + draftReason : '';
-      reasonEl.hidden = !draftReason;
-    }
-    const pubBtn = $('xfPublish');
-    if (pubBtn) pubBtn.textContent = t(activeTask === 'reply' ? '一键回复' : '一键发布');
-    const fillBtn = $('xfFill');
-    if (fillBtn) fillBtn.textContent = t(activeTask === 'reply' ? '填入回复' : '填入输入框');
-    box.innerHTML = drafts.map((text, i) => '<div class="xf-draft' + (i === draftIndex ? ' on' : '') + '" data-xf-pick="' + i + '">' +
-      '<div class="xf-dc-head"><span>' + escapeHtml(draftAngles[i] || (t('方向') + ' ' + (i + 1))) + '</span><span class="xf-dc-count' + (weightedOf(text) > 280 ? ' over' : '') + '">' + weightedOf(text) + ' ' + t('加权字符') + (weightedOf(text) > 280 ? ' · ' + t('已超 280（非蓝V上限）') : '') + '</span><span>' + (i === draftIndex ? t('已选方向') : t('点选')) + '</span></div>' +
-      '<textarea class="xf-dc-text" data-xf-draft="' + i + '" rows="5">' + escapeHtml(text) + '</textarea></div>').join('');
-    dots.innerHTML = drafts.map((_, i) => '<button type="button" class="xf-dot' + (i === draftIndex ? ' on' : '') +
-      '" data-xf-pick="' + i + '" aria-label="' + t('切换到方向') + ' ' + (i + 1) + '"></button>').join('') +
-      '<span>' + t('点卡片选择，文本可直接改') + '</span>';
-    box.hidden = false; dots.hidden = false;
-    if (after) after.hidden = false;
+    // 商店版 view.js:5418 草稿卡：方向 N · 角度 / 字数填充胶囊 / ✓ 已选中
+    box.classList.toggle('xf-carousel-stack', activeTask === 'reply');
+    box.innerHTML = drafts.map((text, i) => {
+      const w = weightedOf(text);
+      const fillPct = Math.max(0, Math.min(100, Math.round(w / 280 * 100)));
+      return '<div class="xf-draft' + (i === draftIndex ? ' on' : '') + '" data-xf-pick="' + i + '">' +
+      '<div class="xf-dc-head"><span class="xf-dc-tag">' + escapeHtml(t('方向') + ' ' + (i + 1) + (draftAngles[i] ? ' · ' + draftAngles[i] : '')) + '</span>' +
+      '<span class="xf-dc-right"><span class="xf-dc-count' + (w > 280 ? ' over' : w > 250 ? ' warn' : '') + '" style="--draft-fill:' + fillPct + '%">' + w + ' ' + t('字') + '</span>' +
+      '<span class="xf-dc-pick' + (i === draftIndex ? ' on' : '') + '">' + (i === draftIndex ? '✓ ' + t('已选中') : t('点击选中')) + '</span></span></div>' +
+      '<textarea class="xf-dc-text" data-xf-draft="' + i + '" rows="' + (activeTask === 'reply' ? 3 : 9) + '" placeholder="' +
+      escapeHtml(t(activeTask === 'reply' ? '可在这里直接微调回复…' : '可在这里直接微调草稿…')) + '">' + escapeHtml(text) + '</textarea></div>';
+    }).join('');
+    dots.innerHTML = '<span class="xf-dots">' + drafts.map((_, i) => '<button type="button" class="xf-dot' + (i === draftIndex ? ' on' : '') +
+      '" data-xf-pick="' + i + '" aria-label="' + t('切换到方向') + ' ' + (i + 1) + '"></button>').join('') + '</span>' +
+      '<span class="xf-swipe-tip">' + escapeHtml(L3('右滑看 {n} 个方向 · 点选发布', 'Swipe for {n} directions · tap to pick', '右スワイプで{n}方向 · タップで選択').replace('{n}', drafts.length)) + '</span>';
+    box.hidden = busy; dots.hidden = busy; // 生成中舞台独占（商店版 loading 态）
     if (out) out.value = collectSelected();
     const empty = $('xfEmpty');
     if (empty) empty.hidden = true;
+    syncFoot();
   }
 
   const escapeHtml = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
@@ -1216,44 +1569,117 @@
     renderDrafts();
   }
 
-  // 施法飞行（v1.9.224）：精灵从气泡角落飞到加载区中央，魔法棒/火花/光晕显现，
-  // 生成结束飞回原位。reduced-motion 时原地施法不飞行。
-  let castEl = null;
-  function castFlyTo(loading) {
+  // 生成舞台（商店版 main.js:5831 syncCopilotCast + share.js startLoadingWaves）：
+  // 精灵本体弹性飞入舞台换 writer 抱笔 sprite，分身卡从 chip 位飞入舞台左侧
+  // rotate(-9deg)，点阵 canvas 波纹 + 彩虹描边 + 黑胶囊进度文案。
+  let wavesRaf = 0, wavesStop = null;
+  function startWaves() {
+    const cv = $('xfLdWaves'), stage = $('xfLoading');
+    if (!cv || !stage || !cv.getContext) return;
+    stopWaves();
+    const ctx = cv.getContext('2d');
+    const draw = (now) => {
+      const w = stage.clientWidth || 300, h = stage.clientHeight || 188;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      ctx.clearRect(0, 0, w, h);
+      const step = Math.max(8, Math.ceil(Math.sqrt(w * h / 3600)));
+      const t0 = now / 1000;
+      for (let y = step / 2; y < h; y += step) {
+        for (let x = step / 2; x < w; x += step) {
+          const ripple = Math.sin(x * 0.045 + t0 * 1.7) * Math.cos(y * 0.06 - t0 * 1.3)
+            + 0.6 * Math.sin((x + y) * 0.03 - t0 * 2.1);
+          const intensity = 0.1 + 0.9 * Math.pow((ripple / 1.6 + 1) / 2, 3);
+          const size = 1.1 + intensity * 1.3;
+          ctx.fillStyle = 'rgba(97,132,196,' + (0.035 + intensity * 0.13).toFixed(3) + ')';
+          ctx.fillRect(x - (size + 1) / 2, y - (size + 1) / 2, size + 1, size + 1);
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.12 + intensity * 0.65).toFixed(3) + ')';
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        }
+      }
+    };
+    if (reducedMotion()) { draw(0); return; }
+    let last = 0, alive = true;
+    wavesStop = () => { alive = false; };
+    const loop = (now) => {
+      if (!alive) return;
+      if (now - last >= 50) { last = now; draw(now); }
+      wavesRaf = requestAnimationFrame(loop);
+    };
+    wavesRaf = requestAnimationFrame(loop);
+  }
+  function stopWaves() {
+    if (wavesStop) { wavesStop(); wavesStop = null; }
+    if (wavesRaf) { cancelAnimationFrame(wavesRaf); wavesRaf = 0; }
+  }
+  function castToStage() {
+    const mascot = $('xfMascot'), stage = $('xfLoading'), panel = $('xfPanel');
+    if (!mascot || !stage || !panel) return;
+    syncCastCard();
+    const work = $('xfWork'), cloud = mascot.querySelector('.xf-mascot-cloud');
+    if (work) {
+      work.innerHTML = C.loadingSpirit(activeTask === 'reply' ? 'reply' : loadingPhase === 'fetch' ? 'scout' : 'writer');
+      work.hidden = false;
+    }
+    if (cloud) cloud.hidden = true;
+    mascot.classList.add('casting');
+    const pr = panel.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const mr = mascot.getBoundingClientRect();
+    const has = hasVoice();
+    // 商店版 main.js:5876 目标位：有分身精灵中心右偏 26、卡中心左偏 66，
+    // 舞台纵位在胶囊上方 32（无分身 25）
+    const targetCx = sr.left + sr.width / 2 + (has ? 26 : 0);
+    const targetCy = sr.bottom - 42 - (has ? 32 : 25) - 30;
+    const dx = Math.round(targetCx - (mr.left + mr.width / 2));
+    const dy = Math.round(targetCy - (mr.top + mr.height / 2));
+    mascot.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    const card = $('xfCastCard');
+    if (card && has) {
+      const chip = document.querySelector('#xfPersonaList .xf-persona-ava.on');
+      const cr = chip ? chip.getBoundingClientRect() : null;
+      if (cr && !card.classList.contains('casting')) {
+        card.style.left = Math.round(cr.left + cr.width / 2 - 28 - pr.left) + 'px';
+        card.style.top = Math.round(cr.top + cr.height / 2 - 35 - pr.top) + 'px';
+        card.style.transform = 'scale(.52) rotate(0deg)';
+        card.style.opacity = '0';
+        void card.offsetWidth;
+      }
+      card.hidden = false;
+      card.classList.add('casting');
+      card.style.left = Math.round(sr.left + sr.width / 2 - 66 - 28 - pr.left) + 'px';
+      card.style.top = Math.round(targetCy - 35 - pr.top) + 'px';
+      card.style.transform = 'scale(1) rotate(-9deg)';
+      card.style.opacity = '1';
+    }
+    startWaves();
+  }
+  function castBack() {
+    stopWaves();
     const mascot = $('xfMascot');
-    if (!mascot || !loading || castEl) return;
-    const a = mascot.getBoundingClientRect(), b = loading.getBoundingClientRect();
-    if (!a.width || !b.width) return;
-    castEl = document.createElement('span');
-    castEl.className = 'xf-cast-fly hs-flight-actor' + ((b.left - a.left) > 0 ? ' fly-right' : '');
-    castEl.innerHTML = '<div class="hs-broom-flip">' + (C.HERO_SPIRIT_BROOM_SVG || C.SPRITE_SVG) + '</div>';
-    const tx = Math.round(b.left + b.width / 2 - 47), ty = Math.round(b.top + b.height / 2 - 29);
-    castEl.style.left = tx + 'px'; castEl.style.top = ty + 'px';
-    document.body.appendChild(castEl);
-    mascot.classList.add('xf-hidden');
-    if (!reducedMotion() && typeof castEl.animate === 'function') {
-      const dx = (a.left + a.width / 2) - (tx + 47), dy = (a.top + a.height / 2) - (ty + 29);
-      castEl.animate([
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(6deg) scale(.82)', offset: 0 },
-        { transform: 'translate(' + (dx * .45) + 'px,' + (dy * .45 - 34) + 'px) rotate(-7deg) scale(1.05)', offset: .55 },
-        { transform: 'translate(0,0) rotate(0deg) scale(1)', offset: 1 }
-      ], { duration: 680, easing: 'cubic-bezier(.22,.88,.34,1)' });
+    if (mascot) {
+      mascot.classList.remove('casting');
+      mascot.style.transform = '';
+      const work = $('xfWork'), cloud = mascot.querySelector('.xf-mascot-cloud');
+      if (work) { work.hidden = true; work.innerHTML = ''; }
+      if (cloud) cloud.hidden = false;
+    }
+    const card = $('xfCastCard');
+    if (card) {
+      card.classList.remove('casting');
+      card.style.opacity = '0';
+      card.style.transform = 'scale(.52) rotate(0deg)';
+      setTimeout(() => { if (!busy) card.hidden = true; }, 380);
     }
   }
-  function castFlyBack() {
-    const mascot = $('xfMascot');
-    if (!castEl) { if (mascot) mascot.classList.remove('xf-hidden'); return; }
-    const el = castEl; castEl = null;
-    const done = () => { try { el.remove(); } catch (e) {} if (mascot) mascot.classList.remove('xf-hidden'); };
-    if (!mascot || reducedMotion() || typeof el.animate !== 'function') { done(); return; }
-    const a = mascot.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const dx = (a.left + a.width / 2) - (r.left + r.width / 2), dy = (a.top + a.height / 2) - (r.top + r.height / 2);
-    const anim = el.animate([
-      { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1, offset: 0 },
-      { transform: 'translate(' + (dx * .5) + 'px,' + (dy * .5 - 30) + 'px) rotate(7deg) scale(.95)', opacity: 1, offset: .55 },
-      { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(.82)', opacity: .9, offset: 1 }
-    ], { duration: 520, easing: 'cubic-bezier(.22,.88,.34,1)' });
-    anim.onfinish = done; anim.oncancel = done;
+  function setLoadingText() {
+    const el = $('xfLoadingText');
+    if (!el) return;
+    const v = curVoice();
+    el.textContent = loadingPhase === 'fetch'
+      ? t('正在拉取 ') + v.name + t(' 近期推文…')
+      : activeTask === 'reply' ? t('正在生成回复…')
+      : isQuoteMode() ? t('正在生成引用贴…')
+      : hasVoice() ? L3('正在用「{n}」风格起草…', 'Drafting in {n}\'s voice…', '「{n}」スタイルで起草中…').replace('{n}', v.name)
+      : t('正在生成草稿…');
   }
 
   async function run() {
@@ -1267,58 +1693,81 @@
     // 选题语义（缺陷#25）：write 的输入框是 topic（120），来源原帖走 sourceCtx；
     // 无来源时输入即选题；有来源时输入可作选题覆盖。reply 输入是评论来源。
     if (!inputText && !(sourceCtx && sourceCtx.source) && !direction) {
-      setStatus(t('请先输入内容或读取输入框'), true); return;
+      // 商店版 main.js:3462 需选题为空报错并聚焦选题框
+      setStatus(t(activeTask === 'write' ? '请先填写你要写的创作选题' : '请先输入内容或读取输入框'), true);
+      const inp0 = $('xfInput'); if (inp0) inp0.focus();
+      return;
     }
     busy = true;
+    headlineMode = 'loading';
+    loadingPhase = hasVoice() && curVoice().kind !== 'custom' ? 'fetch' : 'draft';
     clearParamsChanged();
     if (root) root.classList.add('is-casting');
-    const runBtn = $('xfRun');
-    if (runBtn) runBtn.disabled = true;
     const empty = $('xfEmpty'), loading = $('xfLoading'), box = $('xfDrafts'), dots = $('xfDots');
     if (empty) empty.hidden = true;
     if (loading) loading.hidden = false;
-    castFlyTo(loading);
     if (box) box.hidden = true;
     if (dots) dots.hidden = true;
-    setStatus(t('小精灵正在处理…'));
-    const finishBusy = () => {
+    setLoadingText();
+    refreshHeadline(); syncFoot(); syncIdeaBoxes();
+    requestAnimationFrame(castToStage);
+    setStatus('');
+    const finishBusy = (mode) => {
       busy = false;
+      loadingPhase = '';
+      headlineMode = mode || (drafts.length ? 'done' : 'pre');
       if (root) root.classList.remove('is-casting');
-      castFlyBack();
-      if (runBtn) runBtn.disabled = false;
+      castBack();
       if (loading) loading.hidden = true;
+      refreshHeadline(); syncFoot(); syncIdeaBoxes();
+      if (drafts.length) renderDrafts();
     };
 
     // voice 与 template 两维度（缺陷#1）：选了分身就注入，与当前风格无关；
     // 无分身/无样本停止生成并明确报错（缺陷#2），不拿空样本硬生成。
     let voiceLines = '';
-    const hasVoice = benchVoice.mode === 'benchmark' && benchVoice.handle;
-    if (structured && hasVoice) {
+    const voiceKind = curVoice().kind;
+    const benchLike = voiceKind === 'bench' || voiceKind === 'temp';
+    if (structured && benchLike) {
       const BX = G.XAM && G.XAM.benchmarks;
-      setStatus(t('正在同步分身样本…'));
-      const voice = BX && BX.voiceForHandle
-        ? await new Promise((r) => BX.voiceForHandle(benchVoice.handle, {
-            excludeTweetId: sourceCtx && sourceCtx.source ? sourceCtx.source.id : '',
-          }, r))
-        : null;
+      let voice = null;
+      if (voiceKind === 'temp' && tempVoicePack && tempVoicePack.samples && tempVoicePack.samples.length) {
+        voice = tempVoicePack;
+      } else if (voiceKind === 'temp' && BX && BX.fetchTweets) {
+        // 临时参考不入对标库：直拉样本内存组包
+        const BC = G.XAM && G.XAM.BenchmarksCore;
+        const res = await new Promise((r) => BX.fetchTweets(tempRef.handle, r));
+        if (res && res.ok && res.posts && res.posts.length && BC && BC.extractBenchmarkVoiceSamples) {
+          const tmp = { handle: tempRef.handle, name: (res.profile && res.profile.name) || tempRef.handle, posts: res.posts, updatedAt: Date.now() };
+          voice = BC.extractBenchmarkVoiceSamples(tmp, { maxCount: 5 });
+          if (voice) { voice.mode = 'benchmark'; tempVoicePack = voice; }
+        }
+      } else if (BX && BX.voiceForHandle) {
+        voice = await new Promise((r) => BX.voiceForHandle(benchVoice.handle, {
+          excludeTweetId: sourceCtx && sourceCtx.source ? sourceCtx.source.id : '',
+        }, r));
+      }
       if (seq !== runSeq) { finishBusy(); return; }
       if (!voice || !voice.samples || !voice.samples.length) {
-        finishBusy();
+        finishBusy('error');
         setStatus(t('分身 @') + benchVoice.handle + t(' 还没有可用样本（拉取失败或近期无原创帖），已停止生成；换一位分身或稍后重试'), true);
         return;
       }
       voiceLines = BX.buildVoiceLines(voice, lang, isReply);
-    } else if (activeStyle === 'follow' && !hasVoice) {
-      finishBusy();
+    } else if (activeStyle === 'follow' && !hasVoice()) {
+      finishBusy('error');
       setStatus(t('先在对标里选一位分身，再用跟随分身'), true);
       return;
     }
+    loadingPhase = 'draft';
+    setLoadingText(); refreshHeadline();
+    if (busy) requestAnimationFrame(castToStage);
 
     let sys, user, maxTokens = 2400;
     if (structured) {
       // 本人风格 DNA（遗漏#4）：无分身时用本人近 90 天高曝光原创帖
       let dna = { samples: [], avgLen: 120 };
-      if (!hasVoice) {
+      if (!hasVoice()) {
         const posts = await new Promise((r) => refreshMyPosts(r));
         if (seq !== runSeq) { finishBusy(); return; }
         dna = C.extractDna(posts);
@@ -1332,7 +1781,7 @@
         sourceTweet: src,
         topic,
         idea: direction,
-        persona: C.normalizePersona(state.persona),
+        persona: currentPersona(),
         voiceLines,
         dna,
         templateLabel: t(STYLE_LABELS[activeStyle] || ''),
@@ -1359,7 +1808,6 @@
       user = p.user;
       maxTokens = activeTask === 'topics' ? 900 : 1600;
     }
-    setStatus(t('小精灵正在处理…'));
     // useStyle:false —— persona 已在 prompt 内统一注入，后台 notes 不再叠加（缺陷#24）
     const res = await callAIStream(
       { system: sys, user, useStyle: false, useVoice: false, maxTokens },
@@ -1373,11 +1821,12 @@
         }
       });
     if (seq !== runSeq) { finishBusy(); return; } // 旧请求晚回不覆盖（缺陷#28）
-    finishBusy();
     if (!res || !res.ok) {
+      finishBusy('error');
       setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true, res);
       return;
     }
+    finishBusy('done');
     stashDrafts();
     if (structured || activeTask === 'rewrite') {
       const parsed = C.parseCopilotDrafts(res.text, 3);
@@ -1387,6 +1836,7 @@
       draftAngles = []; draftReason = '';
     }
     if (!drafts.length) {
+      headlineMode = 'error'; refreshHeadline(); syncFoot();
       setStatus(t('生成结果为空，请再试一次'), true);
       return;
     }
@@ -1404,6 +1854,11 @@
   // 仅用户点击触发；先填入绑定目标框，再点发送并确认；找不到编辑器时走 intent
   // 兜底（quote 带 quoteUrl，遗漏#9）。成功后采纳落账。
   async function publishDraft() {
+    if (publishing || busy) return;
+    publishing = true; syncFoot();
+    try { await publishDraftInner(); } finally { publishing = false; syncFoot(); }
+  }
+  async function publishDraftInner() {
     const text = (window.XAM && window.XAM.Text && window.XAM.Text.sanitizeDraft
       ? window.XAM.Text.sanitizeDraft(collectSelected()) : String(collectSelected() || '').trim());
     if (!text) { setStatus(t('还没有可发布的内容'), true); return; }
@@ -1535,40 +1990,51 @@
     } catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }
   }
 
-  function togglePersona() {
-    personaOpen = !personaOpen;
+  function togglePersona(force) {
+    personaOpen = force != null ? !!force : !personaOpen;
     const bar = $('xfPersonaToggle'), drawer = $('xfPersonaDrawer');
     if (bar) {
       bar.classList.toggle('open', personaOpen);
       bar.setAttribute('aria-expanded', String(personaOpen));
     }
     if (drawer) drawer.hidden = !personaOpen;
-    const act = bar && bar.querySelector('.xf-persona-act');
-    if (act) act.textContent = t(personaOpen ? '收起 ▴' : (C.normalizePersona(state.persona) ? '编辑 ▾' : '配置 ▾'));
-    if (personaOpen) $('xfPersona').focus();
+    syncPersonaDrawer();
+    if (personaOpen) { const ta = $('xfPersona'); if (ta) ta.focus(); }
   }
 
   function refreshPersonaCount() {
     const el = $('xfPersonaCount'); const ta = $('xfPersona');
-    if (el && ta) el.textContent = ta.value.length + '/2000';
+    if (el && ta) el.textContent = ta.value.length + '/2500';
+    const clr = $('xfPersonaClear');
+    if (clr && ta) clr.hidden = !ta.value;
   }
   function refreshPersonaBadge() {
     const badge = $('xfPersonaBadge');
     if (!badge) return;
-    const on = !!C.normalizePersona(state.persona); // badge 只看统一来源（缺陷#24）
-    badge.textContent = t(on ? '已生效' : '默认');
+    const on = !!currentPersona();
+    badge.textContent = on ? '✓ ' + t('已生效') : t('默认');
     badge.classList.toggle('on', on);
+    badge.classList.toggle('is-active', on);
   }
 
   function savePersona(runAfter) {
     const val = C.normalizePersona(($('xfPersona') || {}).value || '');
-    state.persona = val;
-    state.personaCleared = !val; // 显式清空后不再用设置页 notes 回填
+    setCurrentPersona(val);
     const ta = $('xfPersona'); if (ta) ta.value = val;
     saveState();
-    refreshPersonaBadge();
-    setStatus(val ? t('灵感设定已保存') : t('已清空灵感设定'));
+    togglePersona(false);
+    // 商店版 main.js:8819 保存收起+按分身提示
+    setStatus(val
+      ? (personaKey() ? L3('已保存「{n}」的写作偏好', 'Saved {n}\'s writing preference', '「{n}」の執筆設定を保存').replace('{n}', curVoice().name) : t('已保存为默认写法'))
+      : t('已清空这个分身的写作偏好'));
     if (runAfter) run();
+  }
+  function clearPersona() {
+    const ta = $('xfPersona'); if (ta) ta.value = '';
+    setCurrentPersona('');
+    saveState();
+    syncPersonaDrawer();
+    setStatus(t('已清空这个分身的写作偏好'));
   }
 
   function setMute(kind) {
@@ -1627,6 +2093,61 @@
     quoteTimer = setTimeout(() => { showQuote(); scheduleQuote(); }, remaining);
   }
 
+
+  /* 新建分身编辑器（商店版 voice-avatars editor/open）：名称+10 造型+8 色，
+   * 创建后切到该分身并自动展开写作偏好。造型/颜色数值与 workbench-core
+   * VOICE_SHAPES/VOICE_COLORS 同源（商店版 voice-avatars.js）。 */
+  const VE_SHAPES = ['cloud', 'sprout', 'scholar', 'cat', 'phones', 'bolt', 'artist', 'orbit', 'flower', 'wizard'];
+  const VE_COLORS = [['blue', '#1d9bf0', '天蓝'], ['violet', '#8854ee', '紫罗兰'], ['rose', '#ee478c', '玫红'], ['coral', '#f55d42', '珊瑚红'], ['amber', '#ed9418', '琥珀'], ['mint', '#09ac80', '薄荷绿'], ['teal', '#0695a9', '青碧'], ['ink', '#42526b', '墨蓝']];
+  function renderVoiceEditor() {
+    const parts = String(editorLook || 'cloud-blue').split('-');
+    const shape = VE_SHAPES.indexOf(parts[0]) >= 0 ? parts[0] : 'cloud';
+    const color = VE_COLORS.some((c) => c[0] === parts[1]) ? parts[1] : 'blue';
+    editorLook = shape + '-' + color;
+    const prev = $('xfVePreview');
+    if (prev) prev.innerHTML = voicePortrait(editorLook, 56);
+    const shapes = $('xfVeShapes');
+    if (shapes) shapes.innerHTML = VE_SHAPES.map((sh) =>
+      '<button type="button" class="xf-ve-shape' + (sh === shape ? ' on' : '') + '" data-xf-ve-shape="' + sh + '" aria-pressed="' + (sh === shape) + '">' +
+      voicePortrait(sh + '-' + color, 34) + '</button>').join('');
+    const colors = $('xfVeColors');
+    if (colors) colors.innerHTML = VE_COLORS.map((c) =>
+      '<button type="button" class="xf-ve-color' + (c[0] === color ? ' on' : '') + '" data-xf-ve-color="' + c[0] +
+      '" title="' + t(c[2]) + '" aria-label="' + t(c[2]) + '" style="background:' + c[1] + '"></button>').join('');
+    const name = $('xfVeName'), create = $('xfVeCreate');
+    if (create && name) create.disabled = !name.value.trim();
+  }
+  function openVoiceEditor() {
+    if (busy || publishing) return;
+    const ed = $('xfVoiceEditor');
+    if (!ed) return;
+    ed.hidden = false;
+    const err = $('xfVeErr'); if (err) err.hidden = true;
+    renderVoiceEditor();
+    const name = $('xfVeName'); if (name) name.focus();
+  }
+  function closeVoiceEditor() {
+    const ed = $('xfVoiceEditor');
+    if (ed) ed.hidden = true;
+  }
+  function createVoice() {
+    const nameEl = $('xfVeName'), err = $('xfVeErr');
+    const name = String((nameEl && nameEl.value) || '').trim().slice(0, 24);
+    const dup = !name || name === t('我的风格') || customVoices().some((v) => v.name === name)
+      || benchList.some((b) => (b.name || b.handle) === name);
+    if (dup) {
+      if (err) { err.textContent = t('请换一个分身名称'); err.hidden = false; }
+      return;
+    }
+    const v = { id: 'cv' + Date.now().toString(36), name, look: editorLook };
+    customVoices().push(v);
+    saveState();
+    closeVoiceEditor();
+    if (nameEl) nameEl.value = '';
+    chooseAvatar('cv:' + v.id);
+    togglePersona(true); // 商店版创建后自动展开写作偏好并聚焦
+  }
+
   function bind() {
     const peek = $('xfPeek');
     if (peek) peek.addEventListener('click', () => ($('xfPanel').hidden ? openPanel(peek.querySelector('.xf-peek-sprite')) : closePanel()));
@@ -1641,34 +2162,35 @@
       if (b) chooseAvatar(b.dataset.xfAvatar);
     });
     const quickAdd = $('xfQuickAdd');
-    if (quickAdd) quickAdd.addEventListener('click', () => {
-      const inp = $('xfQuickHandle');
-      const handle = String((inp && inp.value) || '').replace(/^@+/, '').trim();
-      if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) { setStatus(t('handle 格式不对'), true); return; }
-      const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
-      if (!BX || !BC || !benchState) { setStatus(t('对标数据未就绪，先打开对标页'), true); return; }
-      const afterAdd = () => {
-        chooseAvatar('bm:' + handle);
-        // 临时分身自动拉样本（缺陷#3）：拉完刷新样本状态，无样本明确报错
-        benchFetching = true;
-        const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); info.hidden = false; bindStyleCard(); }
-        BX.voiceForHandle(handle, {}, (voice) => {
-          benchFetching = false;
-          refreshBench();
-          setStatus(voice && voice.samples && voice.samples.length
-            ? t('已加为分身，样本已同步（') + voice.samples.length + t(' 条）')
-            : t('已加为分身，但没拉到可用样本，写稿时会再试'), !(voice && voice.samples && voice.samples.length));
-        });
-      };
-      if (!benchList.some((b) => String(b.handle).toLowerCase() === handle.toLowerCase())) {
-        BC.addBenchmark(benchState, { handle: handle });
-        BX.saveState(benchState, (ok, err) => { refreshBench(); if (ok) afterAdd(); else setStatus(t('对标数据保存失败') + ': ' + (err || ''), true); });
-      } else afterAdd();
-      const row = $('xfQuickBench'); if (row) row.hidden = true;
-      setStatus(t('已加为分身，样本拉取中…'));
+    if (quickAdd) quickAdd.addEventListener('click', () => submitQuickVoice(($('xfQuickHandle') || {}).value, true));
+    const quickTemp = $('xfQuickTemp');
+    if (quickTemp) quickTemp.addEventListener('click', () => submitQuickVoice(($('xfQuickHandle') || {}).value, false));
+    const quickInp = $('xfQuickHandle');
+    if (quickInp) quickInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitQuickVoice(quickInp.value, false); }
     });
     const tempBench = $('xfTempBench');
-    if (tempBench) tempBench.addEventListener('click', () => chooseAvatar('bench'));
+    if (tempBench) tempBench.addEventListener('click', () => toggleQuickBench());
+    const newVoice = $('xfNewVoice');
+    if (newVoice) newVoice.addEventListener('click', openVoiceEditor);
+    const veClose = $('xfVeClose'), veCancel = $('xfVeCancel'), veCreate = $('xfVeCreate'), veName = $('xfVeName');
+    if (veClose) veClose.addEventListener('click', closeVoiceEditor);
+    if (veCancel) veCancel.addEventListener('click', closeVoiceEditor);
+    if (veCreate) veCreate.addEventListener('click', createVoice);
+    if (veName) {
+      veName.addEventListener('input', renderVoiceEditor);
+      veName.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); createVoice(); } });
+    }
+    const veShapes = $('xfVeShapes'), veColors = $('xfVeColors'), veEd = $('xfVoiceEditor');
+    if (veShapes) veShapes.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-xf-ve-shape]');
+      if (b) { editorLook = b.dataset.xfVeShape + '-' + String(editorLook).split('-')[1]; renderVoiceEditor(); }
+    });
+    if (veColors) veColors.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-xf-ve-color]');
+      if (b) { editorLook = String(editorLook).split('-')[0] + '-' + b.dataset.xfVeColor; renderVoiceEditor(); }
+    });
+    if (veEd) veEd.addEventListener('click', (e) => { if (e.target === veEd) closeVoiceEditor(); });
     $('xfRun').addEventListener('click', run);
     $('xfRegen').addEventListener('click', run);
     const saveDraftBtn = $('xfSaveDraft');
@@ -1691,7 +2213,6 @@
       } catch (e) { setStatus(t('保存失败，请检查剩余空间或移除旧草稿'), true); }
     });
     $('xfPendingRegen').addEventListener('click', run);
-    $('xfRead').addEventListener('click', () => readComposer(false));
     $('xfReadShort').addEventListener('click', () => readComposer(false));
     $('xfCopy').addEventListener('click', copyResult);
     const pubBtn = $('xfPublish');
@@ -1699,7 +2220,7 @@
     $('xfFill').addEventListener('click', () => {
       const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
       if (!text) { setStatus(t('还没有可填入的内容'), true); return; }
-      const quoteUrl = sourceCtx && sourceCtx.quoteUrl && activeStyle === 'question' ? sourceCtx.quoteUrl : '';
+      const quoteUrl = isQuoteMode() ? sourceCtx.quoteUrl : '';
       if (quoteUrl) {
         // 引用填入：intent 带 url 原生挂引用卡（原版 main.js:8924 fillQuote 同口径）
         window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(quoteUrl), '_blank', 'noopener');
@@ -1710,22 +2231,27 @@
       pasteIntoComposer(text);
     });
     $('xfDrafts').addEventListener('click', (e) => { const card = e.target.closest('[data-xf-pick]'); if (card && !e.target.closest('textarea')) pickDraft(card.dataset.xfPick); });
+    $('xfDrafts').addEventListener('focusin', (e) => { if (e.target.matches('[data-xf-draft]') && Number(e.target.dataset.xfDraft) !== draftIndex) pickDraft(e.target.dataset.xfDraft); });
     $('xfDrafts').addEventListener('input', (e) => { if (e.target.matches('[data-xf-draft]')) { drafts[Number(e.target.dataset.xfDraft)] = e.target.value; const out = $('xfOutput'); if (out) out.value = collectSelected(); } });
     $('xfDots').addEventListener('click', (e) => { const dot = e.target.closest('[data-xf-pick]'); if (dot) pickDraft(dot.dataset.xfPick); });
     const syncClears = () => {
       const tc = $('xfTopicClear'); if (tc) tc.hidden = !$('xfInput').value.trim();
       const dc = $('xfDirectionClear'); if (dc) dc.hidden = !$('xfDirection').value.trim();
-      const rb = $('xfRun'); if (rb && !busy) rb.disabled = !$('xfInput').value.trim() && !(sourceCtx && sourceCtx.source);
+      syncFoot();
     };
-    $('xfInput').addEventListener('input', () => { if (!$('xfInput').value.trim()) prefillUntrusted = false; syncClears(); if (drafts.length) markParamsChanged(t('创作选题')); });
+    $('xfInput').addEventListener('input', () => { if (!$('xfInput').value.trim()) prefillUntrusted = false; syncClears(); if (drafts.length) markParamsChanged('', 'topic'); });
+    $('xfInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && activeTask === 'write' && $('xfInput').value.trim()) { e.preventDefault(); run(); }
+    });
     const topicClear = $('xfTopicClear');
     if (topicClear) topicClear.addEventListener('click', () => { $('xfInput').value = ''; prefillUntrusted = false; syncClears(); $('xfInput').focus(); });
     $('xfPersona').addEventListener('input', refreshPersonaCount);
     refreshPersonaCount(); syncClears();
-    $('xfDirection').addEventListener('input', (e) => { state.direction = e.target.value; saveState(); syncClears(); if (drafts.length) markParamsChanged(t('创作方向（选填）')); });
-    $('xfDirectionClear').addEventListener('click', () => { $('xfDirection').value = ''; state.direction = ''; saveState(); syncClears(); if (drafts.length) markParamsChanged(t('创作方向（选填）')); });
-    $('xfPersonaToggle').addEventListener('click', togglePersona);
-    $('xfPersonaClear').addEventListener('click', () => { $('xfPersona').value = ''; });
+    $('xfDirection').addEventListener('input', (e) => { state.direction = e.target.value; saveState(); syncClears(); if (drafts.length) markParamsChanged('', 'idea'); });
+    $('xfDirection').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); } });
+    $('xfDirectionClear').addEventListener('click', () => { $('xfDirection').value = ''; state.direction = ''; saveState(); syncClears(); if (drafts.length) markParamsChanged('', 'idea'); });
+    $('xfPersonaToggle').addEventListener('click', () => togglePersona());
+    $('xfPersonaClear').addEventListener('click', clearPersona);
     $('xfPersonaSave').addEventListener('click', () => savePersona(false));
     $('xfPersonaApply').addEventListener('click', () => savePersona(true));
     $('xfMuteToggle').addEventListener('click', () => {
@@ -1755,6 +2281,8 @@
         return;
       }
       if (e.key !== 'Escape') return;
+      const ve = $('xfVoiceEditor');
+      if (ve && !ve.hidden) { closeVoiceEditor(); return; }
       if (muteOpen) { setMute('close'); const tg = $('xfMuteToggle'); if (tg) tg.focus(); return; }
       // 面板为 aria-modal：打开时 Esc 关闭（焦点陷阱保证焦点在内）
       if (panelOpen) closePanel();
@@ -1819,7 +2347,9 @@
       const dir = $('xfDirection');
       if (dir) { dir.value = C.normalizeIdea(o.idea); state.direction = dir.value; saveState(); }
     }
+    headlineMode = drafts.length ? headlineMode : 'pre';
     refreshBench();
+    syncPanelState();
   }
 
   function hideDockForWorkbench() {

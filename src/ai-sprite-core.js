@@ -10,8 +10,8 @@
   const TASKS = ['write', 'polish', 'rewrite', 'translate', 'summarize', 'reply', 'topics'];
   const MAX_INPUT = 8000;
   // 结构化来源限长（移植自 XGuru copilot.js:17-19，AGPL-3.0，作者 mileson/超级峰）：
-  // persona 2000 / idea（创作思路）500 / topic（选题）120，三者分开建模不再共用一个输入框语义。
-  const MAX_PERSONA_LEN = 2000;
+  // 商店版 copilot.js:19-21 persona 2500 / idea（创作思路）500 / topic（选题）120。
+  const MAX_PERSONA_LEN = 2500;
   const MAX_IDEA_LEN = 500;
   const MAX_TOPIC_LEN = 120;
 

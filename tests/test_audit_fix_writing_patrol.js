@@ -44,8 +44,8 @@ voiceLines: '样本一', templateLabel: '反常识', templateRule: '破误区',
 assert.ok(p.includes('必写核心主题') && p.includes('我的选题'));
 assert.ok(p.includes('仅作结构') && p.includes('样本一') && p.includes('破误区'));
 });
-t('normalize 限长 persona2000/idea500/topic120', () => {
-assert.strictEqual(C.normalizePersona('x'.repeat(3000)).length, 2000);
+t('normalize 限长 persona2500/idea500/topic120（商店版 copilot.js:19）', () => {
+assert.strictEqual(C.normalizePersona('x'.repeat(3000)).length, 2500);
 assert.strictEqual(C.normalizeIdea('x'.repeat(900)).length, 500);
 assert.strictEqual(C.normalizeTopic('x '.repeat(200)).length, 120);
 });
@@ -189,14 +189,15 @@ assert.ok(RC.replyPerspectiveRules('ja').includes('視点'));
 
 /* ---------- 前台接线（结构断言） ---------- */
 t('#1/#2 voice 两维度注入、无样本停止生成', () => {
-assert.ok(front.includes('const hasVoice = benchVoice.mode'));
-assert.ok(front.includes('if (structured && hasVoice)'));
+assert.ok(front.includes('function hasVoice()'));
+assert.ok(front.includes('if (structured && benchLike)'));
 assert.ok(front.includes('还没有可用样本') && front.includes('已停止生成'));
 assert.ok(!front.includes("if (activeStyle === 'follow') {\n const BX"));
 });
 t('#3 临时分身自动拉样本；#38 follow 卡仅有 voice', () => {
 assert.ok(front.includes('BX.voiceForHandle(handle, {}, (voice) =>'));
-assert.ok(front.includes("id !== 'follow' || benchVoice.mode === 'benchmark'"));
+assert.ok(front.includes("id !== 'follow' || hasVoice()"));
+assert.ok(front.includes('BX.fetchTweets(handle, (res) =>')); // 仅本次参考直拉、不入对标库
 assert.ok(benchUi.includes('function voiceForHandle'));
 assert.ok(benchUi.includes('!pack.samples.length) return null'));
 });
@@ -220,8 +221,8 @@ assert.ok(front.includes('const seq = ++runSeq') && front.includes('seq !== runS
 assert.ok(bg.includes('truncated:'), '截断结构化标记不拼正文');
 assert.ok(!bg.includes('生成被长度上限截断，结果可能不完整'));
 });
-t('#24/#37/#39 persona 2000 统一、任务风格持久化、打开不覆盖选题', () => {
-assert.ok(front.includes('maxlength="2000"'));
+t('#24/#37/#39 persona 2500 统一、任务风格持久化、打开不覆盖选题', () => {
+assert.ok(front.includes('maxlength="2500"'));
 assert.ok(!front.includes('settings.aiNotes'));
 assert.ok(front.includes('state.activeStyleReply = activeStyle'));
 assert.ok(front.includes("if (!$('xfInput') || !$('xfInput').value.trim()) readComposer(true)"));

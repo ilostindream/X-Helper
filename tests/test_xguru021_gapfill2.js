@@ -85,7 +85,7 @@ const wb = fs.readFileSync('src/workbench.js', 'utf8');
  'profile-save', 'ask-suggest', 'ask-del', 'share-mood', 'share-copy', 'share-fill',
  'bm-insight-copy', 'bm-import-do', 'persona-preset', 'xwbTzQuery', '72 小时'].forEach((s) => assert.ok(wb.includes(s), s));
 const sprite = fs.readFileSync('src/ai-sprite-front.js', 'utf8');
-['REPLY_STYLE_IDS', 'witty', 'warm', 'engage', 'value', 'xfSaveDraft', '加权字符'].forEach((s) => assert.ok(sprite.includes(s), s));
+['REPLY_STYLE_IDS', 'witty', 'warm', 'engage', 'value', 'xfSaveDraft', 'xf-dc-count'].forEach((s) => assert.ok(sprite.includes(s), s));
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 assert.ok(rr.includes("it.risk === 'none'") && rr.includes('rg-uncertain'), '待核实默认排除批量');
 // 红线：不做分享领 Pro / 自动发布

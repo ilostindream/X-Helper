@@ -12,7 +12,7 @@ ok(css.includes('.xwb-bardate{margin-top:4px;color:var(--mute);font-size:11px;fo
 ok(css.includes('.xwb-paycal{position:absolute;top:-9px;right:12px'),'sticker overlaps expo corner');
 ok(css.includes('transform:rotate(12deg)'),'sticker tilt direction');
 ok(css.includes('.xwb-expo-h b{font-size:15px;font-weight:600'),'expo title bold');
-ok(css.includes('font-size:11px;color:var(--mute)')&&css.includes('.lg-prev:before{background:repeating-linear-gradient(90deg,#8b5cf6'),'legend 11px purple prev');
+ok(css.includes('font-size:11px;color:var(--mute)')&&css.includes('.lg-prev:before{width:12px;background:repeating-linear-gradient(90deg,#7764c4'),'legend 11px purple prev');
 ok(wb.includes('stroke="#8b5cf6"'),'prev curve purple');
-ok(css.includes('.xwb-delta{font-style:normal;font-size:11px;font-weight:600;letter-spacing:0;margin-left:0'),'delta size');
+ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11px;font-weight:600'),'delta size');
 console.log('gapfill46 ok '+n);

@@ -62,7 +62,7 @@ ok(read('src/options.html').indexOf('text-core.js') < read('src/options.html').i
 ok(read('src/popup.html').indexOf('text-core.js') < read('src/popup.html').indexOf('popup.js'), 'popup text-core 先于 popup.js');
 // workbench-core 未接线导出分类标注 + pctOf 接线
 ok(!read('src/workbench-core.js').includes('已弃用待删'), '弃用导出已删除');
-ok(read('src/workbench.js').includes('C.pctOf(v, sum)'), 'pctOf 已接线');
+ok(read('src/workbench.js').includes('pt.imp / todayTotal * 100'), '小时占比已接线（原版 comparisonTip）');
 // 巡检探头：对齐原版 cp-mascot 云朵精灵（无信封绿勾）+ 原版铃铛图标
 const rv = read('src/reply-review.js');
 ok(rv.includes('peekSpriteHtml') && !rv.includes('xam-rv-peek-env'), '探头原版精灵无信封');

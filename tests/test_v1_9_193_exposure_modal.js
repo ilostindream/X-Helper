@@ -38,7 +38,7 @@ ok('今日弹窗：三卡 + 走势 + 筛选 + 排行 + 分页', () => {
   assert.ok(js.includes('todayBreakdown(mine, snaps, today, tzOffsetMin)'), '今日归因');
   ['今日实时总曝光', '已归因到帖子', '未归因曝光'].forEach((k) => assert.ok(js.includes(k), k));
   assert.ok(js.includes('今日逐小时走势') && js.includes('hourlyChart'));
-  ['all', 'post', 'article', 'reply'].forEach((k) => assert.ok(js.includes("['" + k + "'"), '筛选 ' + k));
+  ['all', 'post', 'article', 'reply'].forEach((k) => assert.ok(js.includes("'" + k + "'"), '筛选 ' + k)); // 对齐原版纯文本 segs 后无图标元组
   assert.ok(js.includes('function renderExposure') && js.includes('xexp-row'));
   assert.ok(js.includes('exp-page') && js.includes('xexp-pager'));
 });
@@ -69,9 +69,8 @@ ok('数据诚实：无快照不编老帖增量', () => {
 
 ok('CSS：参考图弹窗样式 + 悬浮 + 深色模式', () => {
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'workbench.css'), 'utf8');
-  ['xexp-mask', 'xexp-modal', 'xexp-kpis', 'xexp-chart', 'xexp-seg', 'xexp-row', 'xexp-pager', 'xexp-bar'].forEach((k) => assert.ok(css.includes(k), 'CSS ' + k));
-  assert.ok(css.includes('.xexp-kpi b.hl{color:#1d9bf0}') && css.includes('.xexp-kpi b.warn{color:#f5b301}'));
-  assert.ok(css.includes('.xexp-modal{background:#16181c'), '深色模式');
+  ['xexp-mask', 'xexp-modal', 'xexp-summary', 'xexp-chart', 'xexp-seg', 'xexp-row', 'xexp-pager', 'xexp-bar'].forEach((k) => assert.ok(css.includes(k), 'CSS ' + k)); // 原版无 KPI 三卡，摘要区 metricDetail
+  assert.ok(css.includes('.xexp-modal{--bg:#16181c'), '深色模式');
   assert.ok(css.includes('.xwb-tip-layer .xwb-tip-n'), '悬浮说明');
 });
 
