@@ -136,15 +136,15 @@ t('9 版本号点击复制底栏+设置页 1600ms', () => {
   assert.ok(wb.includes('}, 1600)'));
   assert.ok(css.includes('.xwb-foot-ver') && css.includes('.xwb-set-ver'));
 });
-t('追加 文章注释定位 rev3：编辑字幕对话框/保存/diff/诊断/降级', () => {
+t('追加 文章注释定位 rev4：编辑字幕对话框/保存/diff/诊断/降级', () => {
   const art = read('src/article-import.js');
   for (const k of ['hoverImage(img)', 'findAddCaptionEntry', '添加说明', 'captionDiagList',
-    'new Set(captionEditables(ed))', 'before.has(el)', '图片注释定位 rev3', 'findCaptionDialog', 'findCaptionEntryBelow', 'findImageEditBtn', 'findCaptionSaveBtn', '编辑字幕', '字幕|caption',
+    'new Set(captionEditables(ed))', 'before.has(el)', '图片注释定位 rev4', 'findCaptionDialog', 'findCaptionEntryBelow', 'findImageEditBtn', 'findCaptionSaveBtn', '编辑字幕', '字幕|caption',
     "pasteHtmlInto(ed, '<p>' + esc(caption) + '</p>', log)"]) {
     assert.ok(art.includes(k), k);
   }
   const i18n = read('src/i18n-core.js');
-  for (const k of ['已唤出「添加说明」入口，点击打开注释框', '⚠ 没找到图片注释框，编辑器内可编辑元素清单：', '已打开「编辑字幕」对话框，填入注释…', '⚠ 编辑字幕对话框内没找到「保存」按钮，注释将降级为段落：']) {
+  for (const k of ['已唤出「添加说明」入口，点击打开注释框', '⚠ 没找到图片注释框，编辑器内可编辑元素清单：', '已打开「编辑字幕」对话框，填入注释…', '⚠ 编辑字幕已填入但没找到「保存」按钮，不降级重复粘贴：']) {
     assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);
   }
 });

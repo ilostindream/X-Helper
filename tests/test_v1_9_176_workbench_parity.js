@@ -206,7 +206,7 @@ ok('CSS 对齐参考面板：卡片/头/Tab 关键参数', () => {
     /\.xwb-ava\{[^}]*width:36px;height:36px/,
     /\.xwb-tabs\{[^}]*border-radius:10px;background:var\(--soft\)/,
     /\.xwb-tab\.on\{[^}]*box-shadow:0 2px 6px rgba\(29,155,240,\.26\)/,
-    /\.xwb-acct-bar\{[^}]*border-bottom:1px solid var\(--line\)/,
+    /\.xwb-card \.xwb-idmeta \.xwb-acct-bar\{grid-column:2\/-1;grid-row:2;[^}]*font-size:11px/,
     /\.xwb-money b\{[^}]*font-size:26px;font-weight:800/
   ];
   must.forEach((re) => assert.ok(re.test(css), 'CSS 缺参数: ' + re));

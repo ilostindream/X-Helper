@@ -41,10 +41,10 @@ t('编辑字幕对话框：点图→字幕输入框→对话框内保存，绝�
   assert.ok(mod.includes('findCaptionEntryBelow') && mod.includes('findImageEditBtn') && mod.includes('提供字幕（可选）'));
   assert.ok(mod.includes('findCaptionDialog') && mod.includes('waitCaptionDialog(4000)'));
   assert.ok(mod.includes('编辑字幕') && /字幕\|caption/.test(mod));
-  assert.ok(mod.includes('findCaptionSaveBtn(dlg.dialog)'), '保存只在对话框容器内找');
+  assert.ok(mod.includes('waitCaptionSaveBtn(dlg.dialog, 3000)') && mod.includes('captionAllButtons'), '保存全文档找(portal顶栏)');
   assert.ok(mod.includes('绝不点移除'));
   assert.ok(mod.includes('captionDiagList'), '失败诊断清单');
-  assert.ok(mod.includes('图片注释定位 rev3'), '版本戳 rev3');
+  assert.ok(mod.includes('图片注释定位 rev4'), '版本戳 rev4');
 });
 console.log(`\n图片注释测试：${pass} 通过，${fail} 失败`);
 process.exit(fail ? 1 : 0);

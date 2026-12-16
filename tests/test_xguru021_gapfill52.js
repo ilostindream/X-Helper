@@ -29,7 +29,7 @@ ok('合并时空正文不冲旧文', () => assert.ok(eu.includes('!p.text && old
 ok('头部按钮字体继承', () => assert.ok(css.includes('.xwb-card .xwb-tools .xwb-ico{width:26px;height:26px;border-radius:8px}')));
 ok('名字/粉丝字号显式锁定', () => {
   assert.ok(css.includes('.xwb-card .xwb-namerow>b{font-size:14px'));
-  assert.ok(css.includes('.xwb-card .xwb-acct-stat{font-size:12px'));
+  assert.ok(css.includes('.xwb-card .xwb-acct-stat{font-size:11px'));
 });
 ok('收益柱高/字号对齐原版', () => {
   assert.ok(css.includes('height:118px;margin-top:10px'));

@@ -2637,6 +2637,14 @@
         }
         const fol = $('xwbFollowers'), vf = $('xwbVf');
         if (fol) fol.textContent = Number(account.followers) > 0 ? exactCount(account.followers) : '—';
+        // 一行诊断汇总每环：authors.fc/快照/meta/涨粉快照/DOM候选/最终显示
+        recordDiag('info', 'followers.summary', { handle: account.handle,
+          authorsFc: Number(authors[account.handle.toLowerCase()] && authors[account.handle.toLowerCase()].fc) || 0,
+          profile: Number(r[PROFILE_KEY] && r[PROFILE_KEY].followers) || 0,
+          meta: Number(earnings && earnings.followers) || 0,
+          trend: followersFromTrendMeta() || 0,
+          domCandidates: (() => { try { return document.querySelectorAll('a[href*="/followers"]').length; } catch (e) { return -1; } })(),
+          shown: fol ? fol.textContent : null, verified: Number(account.verifiedFollowers) || 0 });
         if (vf) vf.textContent = account.verifiedFollowers ? exactCount(account.verifiedFollowers) : '—';
         const ava = $('xwbAva');
         if (account.avatar) {

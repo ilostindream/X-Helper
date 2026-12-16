@@ -673,15 +673,74 @@
       await wait(150);
     }
   }
+  function captionBtnLabel(el) {
+    return ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || ''))
+      .replace(/\s+/g, ' ').trim();
+  }
+  function captionAllButtons() {
+    return Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
+      .filter((el) => !isOurs(el) && captionVisible(el));
+  }
+  function captionButtonDiag() {
+    return captionAllButtons().slice(0, 40).map((el) => {
+      const r = el.getBoundingClientRect();
+      let bg = '';
+      try { bg = getComputedStyle(el).backgroundColor || ''; } catch (e) {}
+      return '[' + (captionBtnLabel(el).slice(0, 20) || '(无字)') + ' @' +
+        Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' +
+        Math.round(r.height) + ' bg=' + bg + ']';
+    }).join(' ') || '（无按钮）';
+  }
+  /* 保存按钮：对话框容器内优先，找不到全文档找（portal 顶栏可能在祖先外）；
+   * 文本「保存/Save」精确优先，黑底主按钮（右上、短标签、非移除/关闭）兜底。 */
   function findCaptionSaveBtn(dialog) {
-    if (!dialog) return null;
-    const btns = Array.prototype.slice.call(dialog.querySelectorAll('button, [role="button"]'));
-    return btns.find((el) => {
-      if (isOurs(el) || !captionVisible(el)) return false;
-      const label = ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).trim();
-      if (/移除|remove|delete|删除/i.test(label)) return false; // 绝不点移除
-      return /^(保存|儲存|save|保存する)$/i.test(label);
-    }) || null;
+    const near = (el) => {
+      if (!dialog || !dialog.getBoundingClientRect) return 0;
+      const d = dialog.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const dx = Math.max(0, Math.max(d.left - r.right, r.left - d.right));
+      const dy = Math.max(0, Math.max(d.top - r.bottom, r.top - d.bottom));
+      return dx + dy;
+    };
+    const cands = captionAllButtons().filter((el) => {
+      const label = captionBtnLabel(el);
+      return !/移除|remove|delete|删除/i.test(label); // 绝不点移除
+    });
+    const exact = cands.filter((el) => /^(保存|儲存|save|保存する)$/i.test(captionBtnLabel(el)));
+    if (exact.length) {
+      exact.sort((a, b) => {
+        const inA = dialog && dialog.contains(a) ? 0 : 1;
+        const inB = dialog && dialog.contains(b) ? 0 : 1;
+        return inA - inB || near(a) - near(b);
+      });
+      return exact[0];
+    }
+    // 黑底主按钮兜底：深色背景、白字、短标签、在对话框附近（右上优先）
+    const dark = cands.filter((el) => {
+      const label = captionBtnLabel(el);
+      if (!label || label.length > 12 || /关闭|取消|close|cancel/i.test(label)) return false;
+      if (near(el) > 240) return false;
+      try {
+        const bg = getComputedStyle(el).backgroundColor || '';
+        const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return false;
+        const lum = 0.2126 * +m[1] + 0.7152 * +m[2] + 0.0722 * +m[3];
+        return lum < 60 && (m[4] == null || +m[4] > 0.5);
+      } catch (e) { return false; }
+    });
+    if (dark.length) {
+      dark.sort((a, b) => near(a) - near(b));
+      return dark[0];
+    }
+    return null;
+  }
+  async function waitCaptionSaveBtn(dialog, timeoutMs) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const btn = findCaptionSaveBtn(dialog);
+      if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') return btn;
+      if (Date.now() >= deadline) return btn || null;
+      await wait(200);
+    }
   }
   async function fillCaptionInput(cap, caption) {
     clickInto(cap);
@@ -772,15 +831,17 @@
         log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
         return false;
       }
-      let save = findCaptionSaveBtn(dlg.dialog);
-      for (let i = 0; save && (save.disabled || save.getAttribute('aria-disabled') === 'true') && i < 10; i++) {
-        await wait(200);
-        save = findCaptionSaveBtn(dlg.dialog);
-      }
+      const save = await waitCaptionSaveBtn(dlg.dialog, 3000);
       if (!save) {
-        log(t('⚠ 编辑字幕对话框内没找到「保存」按钮，注释将降级为段落：') + caption);
-        log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
-        return false;
+        // 已填入对话框：绝不降级段落重复粘贴。打全文档按钮清单，Esc 关对话框防卡住注入。
+        log(t('⚠ 编辑字幕已填入但没找到「保存」按钮，不降级重复粘贴：') + caption);
+        log(t('⚠ 全文档按钮清单：') + captionButtonDiag());
+        try {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          dlg.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        } catch (e) {}
+        await wait(500);
+        return true;
       }
       clickInto(save);
       // 回读校验：对话框关闭，或字幕文本已显示在编辑器内
@@ -792,9 +853,14 @@
         if (Date.now() >= deadline) break;
         await wait(200);
       }
-      log(t('⚠ 点「保存」后对话框未关闭，注释将降级为段落：') + caption);
-      log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
-      return false;
+      // 已填入并点了保存：不降级重复粘贴，Esc 兜底关闭防卡住后续注入
+      log(t('⚠ 点「保存」后对话框未关闭，不降级重复粘贴：') + caption);
+      log(t('⚠ 全文档按钮清单：') + captionButtonDiag());
+      try {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      } catch (e) {}
+      await wait(500);
+      return true;
     }
     // 退路：hover 唤出「添加说明」/点击后新出现 contenteditable（diff）
     let cap = findCaptionEditor(ed, before);
@@ -1714,7 +1780,7 @@
     // 下次真机日志一眼可判装的/跑的是哪一版。
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
-    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+图片注释定位 rev3）'));
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+图片注释定位 rev4）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);

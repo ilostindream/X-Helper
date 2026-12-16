@@ -13,11 +13,11 @@ ok('名字 14/700/1.25、徽章 11/700/1.35、Pro 10.5/800/1.45', () => {
   assert.ok(css.includes('font-size:10.5px;font-weight:800;line-height:1.45'), 'pro');
 });
 
-ok('粉丝行 12/1.3(acct-bar原版)，数字同为 12/700/1.3 不被名字规则放大', () => {
-  assert.ok(css.includes('gap:6px;flex-wrap:wrap;overflow:clip;margin:4px -10px 4px -14px;padding:0 14px 8px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.3'), 'fans row');
-  assert.ok(css.includes('.xwb-card .xwb-acct-stat b{font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}'), 'fans num');
+ok('粉丝行 11/1.3(acct-bar原版0.1.24)，grid-column:2/-1 在头像右侧不被压', () => {
+  assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:2/-1;grid-row:2;display:flex;align-items:center;gap:1px 10px;flex-wrap:wrap;overflow:clip;font-size:11px;line-height:1.3'), 'fans row orig');
+  assert.ok(css.includes('.xwb-card .xwb-acct-stat b{font-size:11px;line-height:1.3;font-variant-numeric:tabular-nums}'), 'fans num');
   assert.ok(css.includes('.xwb-acct-stat b{color:var(--fg);font-weight:700;font-size:inherit;line-height:inherit}'), 'base inherit');
-  assert.ok(css.includes('.xwb-card .xwb-acct-dot{width:2px;height:2px;border-radius:50%;background:currentColor;opacity:.55;font-size:0;margin:0}'), 'dot in 6px gap');
+  assert.ok(css.includes('.xwb-card .xwb-acct-stat+.xwb-acct-stat::before{content:'), 'dot before orig');
 });
 
 ok('三按钮 12/500/1.45、min-height 28 非固定高、图标 17/16/16', () => {

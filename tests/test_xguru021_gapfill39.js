@@ -66,8 +66,8 @@ assert.ok(i18n.includes('"正在解读热点…": "ホットトピックを解�
 
 // 头部逐像素：grid 骨架/粉丝行横跨/浅蓝徽章/Pro 纯色/动作行/tab
 assert.ok(css.includes('grid-template-columns:auto minmax(0,1fr) auto'), 'head grid');
-assert.ok(css.includes('padding:11px 10px 0 14px'), 'head padding');
-assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:1/-1'), 'fans span under tools');
+assert.ok(css.includes('padding:8px 10px 3px 12px'), 'head padding orig');
+assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:2/-1'), 'fans right of avatar orig');
 assert.ok(css.includes('font-size:11px;line-height:1.3'), 'fans 11px');
 assert.ok(css.includes('background:rgba(29,155,240,.1);color:#1d9bf0'), 'badge light blue');
 assert.ok(css.includes('background:rgba(245,179,1,.14);color:#925800'), 'pro solid no gradient');

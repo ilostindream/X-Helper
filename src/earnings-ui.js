@@ -293,7 +293,12 @@
           }
           // 涨粉合并（原版 store.mergeOverview 涨粉分支）：legacy 整库清零/schema v2/
           // 快照14天/轨迹采样；手动同步 force 采样（原版 ingest force=reason==='manual'）。
+          // 关键：Object.assign 已把 meta.followDaily（本次窗口，如 7 天）覆盖到 m，
+          // 合并前必须恢复 prev 的历史 followDaily，否则每次同步清掉历史、30 天卡
+          // 永远只有最近 7 天（Stone 实机 +404 vs 原版 +2,863 的根因）。切号已清零除外。
           if (FT && meta && Object.prototype.hasOwnProperty.call(meta, 'followDaily')) {
+            const switched = meta.handle && prev.handle && String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase();
+            m.followDaily = switched ? {} : (prev.followDaily && typeof prev.followDaily === 'object' ? prev.followDaily : {});
             try {
               FT.mergeFollowOverview(m, {
                 followDaily: meta.followDaily, followSource: meta.followSource,
@@ -564,8 +569,10 @@
           const dailyCount = Object.keys(meta.daily || {}).length;
           const followCount = Object.keys(meta.followDaily || {}).length;
           // 原版 buildReplayTemplates：daily<60 或涨粉迁移未完成 → overview 扩窗 90 天
-          const needFollowMigration = meta.followSchemaVersion !== 2 ||
-            (dailyCount >= 60 && followCount < 30 && !(meta.followersMigratedAt > 0));
+          // 近 35 天涨粉覆盖不足 30 天就扩窗 90 天自愈（历史曾被覆盖清掉时
+          // migratedAt 已置位、原版门禁不再扩窗，30 天卡永远填不满，故去掉该门）
+          const followRecent = Object.keys(meta.followDaily || {}).filter((d) => d >= new Date(Date.now() - 35 * 86400000).toISOString().slice(0, 10)).length;
+          const needFollowMigration = meta.followSchemaVersion !== 2 || followRecent < 30;
           syncPost({ type: 'sync', reqId, expand90: !readFailed() && (dailyCount < 60 || needFollowMigration) });
         });
       } catch (e) { syncPost({ type: 'sync', reqId, expand90: false }); }
