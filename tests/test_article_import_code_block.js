@@ -113,5 +113,19 @@ t('接线：importMarkdown 先抽代码再抽图，codes 传进分段导入', ()
   assert.ok(seg.includes('importSegments(parts, imgs, ec.codes, log)'), 'codes 未传进 importSegments');
 });
 
+t('驱动：Insert 按钮多策略（可见文本优先、Add Media 兜底、菜单验证、诊断日志）', () => {
+  // v1.9.266 真机三块全降级根因：elLabel 只取 aria-label（Add Media/添加媒体），
+  // 盖掉可见文本 Insert/插入。修复后所有标签一并收集、任一命中。
+  assert.ok(mod.includes('function elLabels'), '须收集全部标签而非单一 label');
+  assert.ok(mod.includes('function labelMatches'), '匹配须任一标签命中');
+  assert.ok(mod.includes('function insertButtonCandidates'), 'Insert 按钮须多策略候选');
+  assert.ok(/add media\|添加媒体/.test(mod), '须认 aria-label Add Media/添加媒体 兜底');
+  assert.ok(mod.includes('aria-haspopup'), '须有工具栏下拉形态兜底');
+  assert.ok(mod.includes('KNOWN_ITEM_RE'), '点开菜单须验已知项才算找对');
+  assert.ok(mod.includes('closeMenu'), '点错候选须关菜单换下一个');
+  assert.ok(mod.includes('logInsertDiagnostics'), '找不到时须打按钮诊断清单进日志');
+  assert.ok(mod.includes('await pickCodeLanguage'), '语言 input 建议项流程须异步等待');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

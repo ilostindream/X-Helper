@@ -536,42 +536,128 @@
   function visibleish(el) {
     return !!(el && (el.offsetParent !== null || el.getClientRects().length > 0));
   }
-  function elLabel(el) {
-    return String((el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title'))) || el.textContent || '')
-      .replace(/\s+/g, ' ').trim();
+  // 一个元素可能同时有可见文本与 aria-label，且两者不一致：Insert 按钮可见文本
+  // 是「Insert/插入」，aria-label 却是「Add Media/添加媒体」（x-md-to-article
+  // src/editor.js insertButton() 实测口径，MIT）。v1.9.266 只取 aria-label
+  // 优先的单一 label，真机三块代码全在找按钮阶段降级——故所有标签一并收集、
+  // 任一命中即算匹配。
+  function elLabels(el) {
+    if (!el || !el.getAttribute) return [];
+    const raw = [el.textContent, el.getAttribute('aria-label'),
+                 el.getAttribute('title'), el.getAttribute('data-testid')];
+    const out = [];
+    for (const v of raw) {
+      const n = String(v || '').replace(/\s+/g, ' ').trim();
+      if (n && !out.includes(n)) out.push(n);
+    }
+    return out;
   }
-  function findInsertButton() {
-    const cands = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
+  function elLabel(el) { return elLabels(el)[0] || ''; }
+  function labelMatches(el, re) { return elLabels(el).some((l) => re.test(l)); }
+  function visibleText(el) {
+    return String((el && el.textContent) || '').replace(/\s+/g, ' ').trim();
+  }
+  // Insert 按钮多策略候选（按可信度排序、去重、封顶防乱点）：
+  // ①可见文本恰为 Insert/插入（参考实现主策略）②aria-label 为 Add Media/
+  // 添加媒体（参考实现兜底+中文对应）③任一标签恰为 Insert/插入
+  // ④标签含 Insert/插入/Add Media/添加媒体 ⑤data-testid 含 insert/add
+  // ⑥编辑器附近带 aria-haspopup 的按钮（工具栏下拉的形态兜底）。
+  // 每个候选点开后都必须在菜单里验到已知项才算找对（见 openCodeDialog），
+  // 点错关菜单换下一个，绝不凭猜测继续。
+  function insertButtonCandidates(ed) {
+    const all = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
+      .filter((el) => !el.closest('#xam-art-panel') && !el.closest('[role="dialog"]') &&
+                      visibleish(el) && !el.disabled &&
+                      !labelMatches(el, /^(publish|post|发布|发帖|delete|删除)$/i));
+    const nearEditor = (el) => {
+      const r = ed && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      const e = r ? ed.getBoundingClientRect() : null;
+      return !!(r && e && r.bottom >= e.top - 240 && r.top <= e.bottom + 80 &&
+             r.right >= e.left - 120 && r.left <= e.right + 120);
+    };
+    const strategies = [
+      (el) => /^(insert|插入)$/i.test(visibleText(el)),
+      (el) => labelMatches(el, /^(add media|添加媒体|新增媒体)$/i),
+      (el) => labelMatches(el, /^(insert|插入)$/i),
+      (el) => labelMatches(el, /(insert|插入|add media|添加媒体)/i),
+      (el) => /insert|add[-_]?media/i.test(String(el.getAttribute('data-testid') || '')),
+      (el) => !!el.getAttribute('aria-haspopup') && nearEditor(el),
+    ];
+    const out = [];
+    for (const hit of strategies) {
+      for (const el of all) {
+        if (hit(el) && !out.includes(el)) out.push(el);
+        if (out.length >= 8) return out;
+      }
+    }
+    return out;
+  }
+  function findInsertButton(ed) { return insertButtonCandidates(ed)[0] || null; }
+  // 找不到时把编辑器附近可见按钮的标签清单打进日志，下次真机日志直接定位
+  function logInsertDiagnostics(ed, log) {
+    const btns = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
       .filter((el) => !el.closest('#xam-art-panel') && visibleish(el));
-    return cands.find((el) => /^(insert|插入)$/i.test(elLabel(el))) ||
-           cands.find((el) => /^(insert|插入)\b/i.test(elLabel(el))) || null;
+    const near = ed ? btns.filter((el) => {
+      const r = el.getBoundingClientRect(), e = ed.getBoundingClientRect();
+      return r.bottom >= e.top - 240 && r.top <= e.bottom + 80;
+    }) : [];
+    const pool = (near.length ? near : btns).slice(0, 40);
+    const desc = pool.map((el) => {
+      const parts = elLabels(el).map((l) => l.slice(0, 40));
+      if (el.getAttribute('aria-haspopup')) parts.push('haspopup=' + el.getAttribute('aria-haspopup'));
+      return '[' + (parts.join('/') || t('无标签')) + ']';
+    }).join(' ');
+    log(t('⚠ Insert 按钮诊断（编辑器附近可见按钮）：') + (desc || t('无')));
   }
   function menuItemCandidates() {
     return Array.prototype.slice.call(document.querySelectorAll(
       '[role="menu"] [role="menuitem"], [role="menu"] button, [role="menuitem"], [role="listbox"] [role="option"]'))
       .filter((el) => !el.closest('#xam-art-panel'));
   }
-  async function openCodeDialog(log) {
-    const btn = findInsertButton();
-    if (!btn) { log(t('⚠ 没找到 Insert（插入）按钮')); return null; }
-    const before = new Set(menuItemCandidates());
-    clickInto(btn);
-    let item = null;
-    for (let k = 0; k < 12 && !item; k++) {
-      await wait(250);
-      const items = menuItemCandidates();
-      // 优先认打开菜单后新出现的项，防误点页面别处的同名元素
-      item = items.find((el) => !before.has(el) && /^(code|代码|代码块)$/i.test(elLabel(el))) ||
-             items.find((el) => /^(code|代码|代码块)$/i.test(elLabel(el))) || null;
+  const CODE_ITEM_RE = /^(code|代码|代码块)$/i;
+  const KNOWN_ITEM_RE = /^(code|代码|代码块|media|媒体|gif|posts?|帖子|divider|分隔线|table|表格|latex|link preview|链接预览)$/i;
+  async function closeMenu() {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+    await wait(350);
+  }
+  async function openCodeDialog(ed, log) {
+    const cands = insertButtonCandidates(ed);
+    if (!cands.length) {
+      log(t('⚠ 没找到 Insert（插入）按钮'));
+      logInsertDiagnostics(ed, log);
+      return null;
     }
-    if (!item) { log(t('⚠ Insert 菜单里没找到 Code（代码）项')); return null; }
-    if (visibleish(item)) clickInto(item); else item.click(); // 被裁切的项没有可点坐标
-    for (let k = 0; k < 16; k++) {
-      await wait(250);
-      const dlg = codeDialog();
-      if (dlg) return dlg;
+    for (const btn of cands) {
+      const before = new Set(menuItemCandidates());
+      if (visibleish(btn)) clickInto(btn); else btn.click();
+      let item = null, sawKnown = false;
+      for (let k = 0; k < 8 && !item; k++) {
+        await wait(250);
+        const items = menuItemCandidates();
+        const fresh = items.filter((el) => !before.has(el));
+        if (fresh.some((el) => labelMatches(el, KNOWN_ITEM_RE))) sawKnown = true;
+        // 优先认打开菜单后新出现的项，防误点页面别处的同名元素
+        item = fresh.find((el) => labelMatches(el, CODE_ITEM_RE)) ||
+               (sawKnown ? items.find((el) => labelMatches(el, CODE_ITEM_RE)) : null);
+      }
+      if (!item) {
+        // 点错或菜单里没有 Code：关掉这个菜单换下一个候选，不动正文
+        log(t('⚠ Insert 候选「') + (elLabel(btn) || t('无标签')) +
+            t('」打开的菜单里没找到 Code（代码）项，换下一个候选'));
+        await closeMenu();
+        continue;
+      }
+      if (visibleish(item)) clickInto(item); else item.click(); // 被裁切的项没有可点坐标
+      for (let k = 0; k < 16; k++) {
+        await wait(250);
+        const dlg = codeDialog();
+        if (dlg) return dlg;
+      }
+      log(t('⚠ 点了 Code 项但代码弹窗没出现'));
+      return null;
     }
-    log(t('⚠ 点了 Code 项但代码弹窗没出现'));
+    log(t('⚠ 没找到 Insert（插入）按钮'));
+    logInsertDiagnostics(ed, log);
     return null;
   }
   function codeDialog() {
@@ -587,7 +673,7 @@
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  function pickCodeLanguage(dlg, lang, log) {
+  async function pickCodeLanguage(dlg, lang, log) {
     if (!lang) return;
     const aliases = { ps1: 'powershell', pwsh: 'powershell', js: 'javascript', ts: 'typescript', sh: 'bash', shell: 'bash', py: 'python' };
     const want = aliases[lang] || lang;
@@ -603,6 +689,25 @@
         return;
       }
     }
+    // 参考实现实测：语言是 <input> 搜索框，填入后点弹出的建议项
+    const input = dlg.querySelector('input:not([type="file"])');
+    if (input) {
+      try {
+        input.focus();
+        setNativeValue(input, want);
+        for (let k = 0; k < 6; k++) {
+          await wait(200);
+          const opts = Array.prototype.slice.call(
+            dlg.querySelectorAll('[role="option"], [role="listbox"] [role="menuitem"]'));
+          const opt = opts.find((o) => labelMatches(o, new RegExp('^' + want + '$', 'i'))) || opts[0];
+          if (opt) {
+            if (visibleish(opt)) clickInto(opt); else opt.click();
+            log(t('代码语言已选：') + want);
+            return;
+          }
+        }
+      } catch (e) { /* 语言是尽力而为，失败按纯等宽继续 */ }
+    }
     log(t('代码语言选择器没匹配上「') + lang + t('」，按纯等宽代码块插入'));
   }
   function codeBlockNodes(ed) {
@@ -617,7 +722,7 @@
     const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim();
     const probe = norm(codeSeg.code).slice(0, 40);
     const beforeBlocks = codeBlockNodes(ed).length;
-    const dlg0 = await openCodeDialog(log);
+    const dlg0 = await openCodeDialog(ed, log);
     if (!dlg0) return { ok: false, stage: 'menu' };
     let dlg = codeDialog() || dlg0;
     const ta = dlg.querySelector('textarea');
@@ -631,11 +736,11 @@
       log(t('⚠ 代码弹窗填入后回读不一致'));
       return { ok: false, stage: 'fill' };
     }
-    pickCodeLanguage(dlg, codeSeg.lang, log);
+    await pickCodeLanguage(dlg, codeSeg.lang, log);
     await wait(200);
     dlg = codeDialog() || dlg;
     const confirm = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'))
-      .find((el) => /^(insert|插入|add|添加|done|完成|save|保存)$/i.test(elLabel(el)) && !el.disabled);
+      .find((el) => labelMatches(el, /^(insert|插入|add|添加|done|完成|save|保存)$/i) && !el.disabled);
     if (!confirm) { log(t('⚠ 代码弹窗里没找到确认（Insert）按钮')); return { ok: false, stage: 'confirm' }; }
     if (visibleish(confirm)) clickInto(confirm); else confirm.click();
     // 已确认：只等落定+回读，绝不降级重粘（防重复）
@@ -660,7 +765,7 @@
     const dlg = codeDialog();
     if (!dlg) return;
     const cancel = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'))
-      .find((el) => /^(cancel|取消|close|关闭)$/i.test(elLabel(el)));
+      .find((el) => labelMatches(el, /^(cancel|取消|close|关闭)$/i));
     if (cancel) { if (visibleish(cancel)) clickInto(cancel); else cancel.click(); }
     else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await wait(400);
