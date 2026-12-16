@@ -66,7 +66,7 @@ t('导入前 caretToEnd 定位一次（v1.9.114 起段间不再 caretToEnd）', 
 t('封面段跳过、封面最后 tryCover', () => ok(seg.includes('if (img.cover) { coverImg = img; continue; }') && seg.indexOf('for (const part of parts)') < seg.indexOf('await tryCover(')));
 t('图片失败有一次重试且日志点名', () => { const s2 = slice(art, 'async function importSegments', 'async function importMarkdown'); ok(s2.includes('okImg = await pasteImageAtCaret') && s2.includes('手动插到它前后两段文字之间')); });
 t('旧路线函数已删除', () => ok(!art.includes('insertOneImage') && !art.includes('findTokenRange') && !art.includes('cleanupToken') && !art.includes('async function importHtml')));
-t('importMarkdown 用 splitSegments 串联', () => { const im = slice(art, 'async function importMarkdown', 'api.importMarkdown'); ok(im.includes('splitSegments(html)') && im.includes('importSegments(parts, imgs, log)')); });
+t('importMarkdown 用 splitSegments 串联', () => { const im = slice(art, 'async function importMarkdown', 'api.importMarkdown'); ok(im.includes('splitSegments(html)') && im.includes('importSegments(parts, imgs, ec.codes, log)')); });
 
 
 // ---- v1.9.114 新增：图片落定与开段校验 ----

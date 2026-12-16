@@ -4,6 +4,12 @@
  * 「网页一键复制 → 编辑器粘贴」标题 / 加粗 / 列表全丢。本模块绕过系统剪贴板：
  * 正文用合成 paste 事件（DataTransfer 带 text/html）直接喂给编辑器；
  * 图片逐张下载后以「带文件的 paste / drop 事件」走编辑器自己的上传通道。
+ * 代码块（自有功能补强，原版 XGuru 无文章导入）：X 编辑器粘贴 HTML 会丢弃
+ * <pre> 格式、代码被压成普通段落（2026-12-16 实机证实），故围栏代码块像图片
+ * 一样抽成分段，导入时驱动编辑器原生 Insert → Code 弹窗插入，成灰底等宽、
+ * 可复制的原生代码块；驱动失败降级为普通段落粘贴，内容绝不丢。Insert 菜单
+ * 含 Code 项、弹窗 textarea 填代码的流程借鉴开源项目 x-md-to-article
+ * （ximhear，MIT）的公开说明，实现为自写。
  *
  * 结构与 paste-format.js / post-export.js 同构：
  *  · 纯逻辑（Markdown → HTML、图片提取）包在 ART-IMPORT-PURE 标记内，无 DOM 依赖，
@@ -141,6 +147,34 @@
     });
     return { md: replaced, images: images };
   }
+  // 围栏代码块抽成占位符（与图片同构）：导入时逐块驱动编辑器原生 Insert → Code
+  // 弹窗，代码本体不进 HTML 载荷（<pre> 粘贴必被 X 压成普通段落）。
+  // 必须在 extractImages 之前跑：代码里的 ![..](..) 是代码文本，不是图片。
+  // 围栏可带语言名（```powershell），闭合围栏反引号数须 ≥ 开启数，
+  // 这样 ```` 包住的、内部含 ``` 的代码不会被提前截断；未闭合的围栏收到文末。
+  function extractCodeBlocks(md) {
+    const lines = String(md == null ? '' : md).replace(/\r\n?/g, '\n').split('\n');
+    const codes = [];
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const open = lines[i].match(/^\s*(`{3,})([^`]*)$/);
+      if (!open) { out.push(lines[i]); i++; continue; }
+      const fenceLen = open[1].length;
+      const lang = (open[2].trim().split(/\s+/)[0] || '').toLowerCase();
+      const buf = [];
+      i++;
+      while (i < lines.length) {
+        const close = lines[i].match(/^\s*(`{3,})\s*$/);
+        if (close && close[1].length >= fenceLen) { i++; break; }
+        buf.push(lines[i]); i++;
+      }
+      const token = '[[XAMCODE' + codes.length + ']]';
+      codes.push({ lang: lang, code: buf.join('\n'), token: token });
+      out.push('', token, '');
+    }
+    return { md: out.join('\n'), codes: codes };
+  }
   // 取出第一个一级标题作为文章标题（要回填编辑器的独立标题框），其余正文原样返回
   function extractTitle(md) {
     const src = String(md == null ? '' : md);
@@ -153,11 +187,11 @@
   // 不再依赖事后定位选区（真机三轮证明那条路不可靠）。
   function splitSegments(html) {
     const parts = [];
-    const re = /<p>\[\[XAMIMG(\d+)\]\]<\/p>/g;
+    const re = /<p>\[\[XAM(IMG|CODE)(\d+)\]\]<\/p>/g;
     let last = 0, m;
     while ((m = re.exec(html)) !== null) {
       if (m.index > last) parts.push({ type: 'html', html: html.slice(last, m.index) });
-      parts.push({ type: 'img', index: parseInt(m[1], 10) });
+      parts.push({ type: m[1] === 'IMG' ? 'img' : 'code', index: parseInt(m[2], 10) });
       last = m.index + m[0].length;
     }
     if (last < html.length) parts.push({ type: 'html', html: html.slice(last) });
@@ -168,6 +202,7 @@
   const api = {
     mdToHtml: mdToHtml,
     extractImages: extractImages,
+    extractCodeBlocks: extractCodeBlocks,
     extractTitle: extractTitle,
     splitSegments: splitSegments,
     importMarkdown: null,   // 浏览器环境下由驱动赋值
@@ -444,24 +479,28 @@
     el.dispatchEvent(new MouseEvent('mouseup', opts));
     el.dispatchEvent(new MouseEvent('click', opts));
   }
-  async function pinCaretAfterImage(ed, log) {
+  // 泛化版钉光标：图片块与原生代码块（atomic 块）共用——点进该块之后的第一个块，
+  // 校验选区确实落在块后方。what 只用于日志措辞。
+  async function pinCaretAfterBlock(ed, blk, log, what) {
+    if (!blk) return true;
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const mediaBlk = lastMediaBlock(ed);
-      if (!mediaBlk) return true;
-      let target = blockAfter(ed, mediaBlk);
-      if (!target) { await fireInsertParagraph(ed); target = blockAfter(ed, mediaBlk); }
-      if (!target) { log(t('⚠ 钉光标第 ') + attempt + t(' 次：图片后找不到可点的块')); continue; }
+      let target = blockAfter(ed, blk);
+      if (!target) { await fireInsertParagraph(ed); target = blockAfter(ed, blk); }
+      if (!target) { log(t('⚠ 钉光标第 ') + attempt + t(' 次：') + what + t('后找不到可点的块')); continue; }
       clickInto(target);
       await wait(400);
       const selBlk = selectionBlock(ed);
-      const pos = selBlk ? (mediaBlk.compareDocumentPosition(selBlk) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
-      if (selBlk && (pos || mediaBlk.contains(selBlk) === false && selBlk === target)) {
+      const pos = selBlk ? (blk.compareDocumentPosition(selBlk) & Node.DOCUMENT_POSITION_FOLLOWING) : 0;
+      if (selBlk && (pos || blk.contains(selBlk) === false && selBlk === target)) {
         log(t('钉光标成功：光标块 = ') + blockDiag(selBlk));
         return true;
       }
       log(t('⚠ 钉光标第 ') + attempt + t(' 次未生效：光标块 = ') + blockDiag(selBlk));
     }
     return false;
+  }
+  async function pinCaretAfterImage(ed, log) {
+    return pinCaretAfterBlock(ed, lastMediaBlock(ed), log, t('图片'));
   }
 
   /* v1.9.124：上下文处理降为「只排雷、不停摆」。三轮真机证明：图片之后光标所在
@@ -487,14 +526,155 @@
     return true;
   }
 
-  async function importSegments(parts, images, log) {
+  /* ---------------- 原生代码块插入（Insert → Code） ----------------
+   * X 编辑器粘贴 HTML 丢弃 <pre>，代码块只能走它自己的 Insert → Code 弹窗：
+   * Insert 下拉视觉上只露 Media/GIF/Posts 三项，DOM 里有八项（含 Code），
+   * 菜单项可能被裁切——按文本/aria 在菜单 DOM 里找，点不到视觉位置也用
+   * el.click() 触发。弹窗节点会被 React 动画替换，全程重查不持引用。
+   * 任一步失败都返回 {ok:false, stage}，由调用方降级普通段落，内容不丢；
+   * 已点确认后只回读校验、绝不重复降级粘贴（防代码出现两遍）。 */
+  function visibleish(el) {
+    return !!(el && (el.offsetParent !== null || el.getClientRects().length > 0));
+  }
+  function elLabel(el) {
+    return String((el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title'))) || el.textContent || '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function findInsertButton() {
+    const cands = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
+      .filter((el) => !el.closest('#xam-art-panel') && visibleish(el));
+    return cands.find((el) => /^(insert|插入)$/i.test(elLabel(el))) ||
+           cands.find((el) => /^(insert|插入)\b/i.test(elLabel(el))) || null;
+  }
+  function menuItemCandidates() {
+    return Array.prototype.slice.call(document.querySelectorAll(
+      '[role="menu"] [role="menuitem"], [role="menu"] button, [role="menuitem"], [role="listbox"] [role="option"]'))
+      .filter((el) => !el.closest('#xam-art-panel'));
+  }
+  async function openCodeDialog(log) {
+    const btn = findInsertButton();
+    if (!btn) { log(t('⚠ 没找到 Insert（插入）按钮')); return null; }
+    const before = new Set(menuItemCandidates());
+    clickInto(btn);
+    let item = null;
+    for (let k = 0; k < 12 && !item; k++) {
+      await wait(250);
+      const items = menuItemCandidates();
+      // 优先认打开菜单后新出现的项，防误点页面别处的同名元素
+      item = items.find((el) => !before.has(el) && /^(code|代码|代码块)$/i.test(elLabel(el))) ||
+             items.find((el) => /^(code|代码|代码块)$/i.test(elLabel(el))) || null;
+    }
+    if (!item) { log(t('⚠ Insert 菜单里没找到 Code（代码）项')); return null; }
+    if (visibleish(item)) clickInto(item); else item.click(); // 被裁切的项没有可点坐标
+    for (let k = 0; k < 16; k++) {
+      await wait(250);
+      const dlg = codeDialog();
+      if (dlg) return dlg;
+    }
+    log(t('⚠ 点了 Code 项但代码弹窗没出现'));
+    return null;
+  }
+  function codeDialog() {
+    const dlgs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"]'))
+      .filter((el) => !el.closest('#xam-art-panel') && el.querySelector('textarea'));
+    return dlgs[dlgs.length - 1] || null;
+  }
+  function setNativeValue(el, value) {
+    // React 受控组件：走原型 setter 再派发 input，React 才认账（同 fillTitle 文本框写法）
+    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function pickCodeLanguage(dlg, lang, log) {
+    if (!lang) return;
+    const aliases = { ps1: 'powershell', pwsh: 'powershell', js: 'javascript', ts: 'typescript', sh: 'bash', shell: 'bash', py: 'python' };
+    const want = aliases[lang] || lang;
+    const sel = dlg.querySelector('select');
+    if (sel) {
+      const opt = Array.prototype.slice.call(sel.options)
+        .find((o) => String(o.value).toLowerCase() === want || String(o.textContent).trim().toLowerCase() === want);
+      if (opt) {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+        setter.call(sel, opt.value);
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        log(t('代码语言已选：') + want);
+        return;
+      }
+    }
+    log(t('代码语言选择器没匹配上「') + lang + t('」，按纯等宽代码块插入'));
+  }
+  function codeBlockNodes(ed) {
+    return Array.prototype.slice.call(ed.querySelectorAll(
+      'pre, [class*="code-block" i], [class*="codeblock" i], [data-testid*="code" i]'));
+  }
+  function lastCodeBlock(ed) {
+    const nodes = codeBlockNodes(ed);
+    return nodes.length ? nearestBlockOf(nodes[nodes.length - 1], ed) : null;
+  }
+  async function insertNativeCode(ed, codeSeg, log) {
+    const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+    const probe = norm(codeSeg.code).slice(0, 40);
+    const beforeBlocks = codeBlockNodes(ed).length;
+    const dlg0 = await openCodeDialog(log);
+    if (!dlg0) return { ok: false, stage: 'menu' };
+    let dlg = codeDialog() || dlg0;
+    const ta = dlg.querySelector('textarea');
+    try { ta.focus(); setNativeValue(ta, codeSeg.code); } catch (e) {
+      log(t('⚠ 代码弹窗填入异常：') + e.message);
+      return { ok: false, stage: 'fill' };
+    }
+    await wait(300);
+    dlg = codeDialog() || dlg;
+    if (!dlg.querySelector('textarea') || dlg.querySelector('textarea').value !== codeSeg.code) {
+      log(t('⚠ 代码弹窗填入后回读不一致'));
+      return { ok: false, stage: 'fill' };
+    }
+    pickCodeLanguage(dlg, codeSeg.lang, log);
+    await wait(200);
+    dlg = codeDialog() || dlg;
+    const confirm = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'))
+      .find((el) => /^(insert|插入|add|添加|done|完成|save|保存)$/i.test(elLabel(el)) && !el.disabled);
+    if (!confirm) { log(t('⚠ 代码弹窗里没找到确认（Insert）按钮')); return { ok: false, stage: 'confirm' }; }
+    if (visibleish(confirm)) clickInto(confirm); else confirm.click();
+    // 已确认：只等落定+回读，绝不降级重粘（防重复）
+    for (let k = 0; k < 16; k++) {
+      await wait(300);
+      const blocks = codeBlockNodes(ed);
+      const inBlock = blocks.some((b) => norm(b.textContent).includes(probe));
+      if (!codeDialog() && inBlock && blocks.length > beforeBlocks) {
+        log(t('✓ 原生代码块已插入') + (codeSeg.lang ? '（' + codeSeg.lang + '）' : ''));
+        return { ok: true };
+      }
+      if (!codeDialog() && k >= 6 && norm(ed.innerText || '').includes(probe)) break;
+    }
+    if (norm(ed.innerText || '').includes(probe)) {
+      log(t('⚠ 代码已进编辑器，但没观测到原生代码块节点特征，请实机确认样式（不重复粘贴）'));
+      return { ok: true, unverified: true };
+    }
+    log(t('⚠ 点了确认但代码没进编辑器'));
+    return { ok: false, stage: 'landed' };
+  }
+  async function closeCodeDialog() {
+    const dlg = codeDialog();
+    if (!dlg) return;
+    const cancel = Array.prototype.slice.call(dlg.querySelectorAll('button, [role="button"]'))
+      .find((el) => /^(cancel|取消|close|关闭)$/i.test(elLabel(el)));
+    if (cancel) { if (visibleish(cancel)) clickInto(cancel); else cancel.click(); }
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(400);
+  }
+
+  async function importSegments(parts, images, codes, log) {
     const ed = await waitForEditor();
     if (!ed) { log(t('✗ 没找到文章编辑器。请先点一下正文区域再导入。')); return false; }
     log(t('注入前正文长度：') + (ed.innerText || '').length);
     caretToEnd(ed);
     let coverImg = null;
     let bodyOk = false;
-    let seenImg = false; // 仅紧跟成功图片的下一文字段需要钉光标，处理后清除
+    let seenImg = false; // 仅紧跟成功图片的下一段需要钉光标，处理后清除
+    let seenCode = false; // 原生代码块同为 atomic 块，下一段同样先钉光标防被吞/粘进代码块
     for (const part of parts) {
       if (part.type === 'html') {
         const segText = htmlToText(part.html);
@@ -506,6 +686,12 @@
           const pinned = await pinCaretAfterImage(ed, log);
           if (!pinned) { log(t('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。')); return false; }
           await ensureParagraphContext(ed, log, t('图片后正文段'));
+        } else if (seenCode) {
+          // 代码块后钉不住不停摆：开段脱困后按活光标继续（与图片不同，代码块
+          // 不是异步上传节点，光标被拽走的风险低一档）
+          const pinned = await pinCaretAfterBlock(ed, lastCodeBlock(ed), log, t('代码块'));
+          if (!pinned) log(t('⚠ 代码块后光标没钉住，按活光标继续粘贴下一段'));
+          await ensureParagraphContext(ed, log, t('代码块后正文段'));
         }
         let okSeg = await pasteHtmlInto(ed, part.html, log);
         if (okSeg && seenImg) {
@@ -526,11 +712,44 @@
           }
         }
         seenImg = false;
+        seenCode = false;
         if (okSeg) bodyOk = true;
         else log(t('⚠ 有一段正文没注入成功，已继续后面的段落（缺段位置看日志上下文）'));
+      } else if (part.type === 'code') {
+        const codeSeg = (codes || [])[part.index];
+        if (!codeSeg) continue;
+        if (seenImg) {
+          const pinned = await pinCaretAfterImage(ed, log);
+          if (!pinned) { log(t('✗ 图片后光标钉不住，已停止注入，避免再次错乱。把这份日志发我。')); return false; }
+          await ensureParagraphContext(ed, log, t('图片后代码段'));
+          seenImg = false;
+        } else if (seenCode) {
+          await pinCaretAfterBlock(ed, lastCodeBlock(ed), log, t('代码块'));
+          await ensureParagraphContext(ed, log, t('代码块后代码段'));
+          seenCode = false;
+        }
+        log(t('代码块（') + (codeSeg.lang || t('无语言')) + t('，') + codeSeg.code.split('\n').length + t(' 行）走原生 Insert → Code 插入…'));
+        const res = await insertNativeCode(ed, codeSeg, log);
+        if (res.ok) {
+          bodyOk = true;
+          seenCode = true;
+          await wait(500); // 等代码块节点落定，下一段粘贴前再钉光标
+        } else {
+          // 降级：关弹窗后逐行普通段落粘贴，内容绝不丢，继续后面的段落
+          await closeCodeDialog();
+          log(t('⚠ 原生代码块插入失败（阶段：') + res.stage + t('），已降级为普通段落粘贴代码文本'));
+          const fallbackHtml = codeSeg.code.split('\n').map((l) => '<p>' + esc(l || ' ') + '</p>').join('');
+          if (await pasteHtmlInto(ed, fallbackHtml, log)) bodyOk = true;
+          else log(t('✗ 代码块降级粘贴也没成功，这块代码请手动补：') + codeSeg.code.split('\n')[0]);
+        }
       } else {
         const img = images[part.index];
         if (!img) continue;
+        if (seenCode) {
+          await pinCaretAfterBlock(ed, lastCodeBlock(ed), log, t('代码块'));
+          await ensureParagraphContext(ed, log, t('代码块后图片段'));
+          seenCode = false;
+        }
         if (img.cover) { coverImg = img; continue; }   // 封面不进正文，最后单独写
         if (!cfg.artImages) continue;
         let file;
@@ -748,15 +967,17 @@
     } catch (e) { log(t('封面写入异常：') + e.message + t('（请手动上传封面）')); }
   }
   async function importMarkdown(md, log) {
-    const tt = extractTitle(md);
+    // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
+    const ec = extractCodeBlocks(md);
+    const tt = extractTitle(ec.md);
     if (tt.title) await fillTitle(tt.title, log);
     const ex = extractImages(tt.md);
     const html = mdToHtml(ex.md);
     const imgs = cfg.artImages ? ex.images : [];
-    log(t('Markdown 已转换：') + html.length + t(' 字节 HTML，图片 ') + ex.images.length + t(' 张') +
+    log(t('Markdown 已转换：') + html.length + t(' 字节 HTML，图片 ') + ex.images.length + t(' 张，代码块 ') + ec.codes.length + t(' 块') +
         (cfg.artImages ? '' : t('（设置里关了自动插图，将只导入正文）')) + t('，开始注入正文…'));
     const parts = splitSegments(html);
-    const ok = await importSegments(parts, imgs, log);
+    const ok = await importSegments(parts, imgs, ec.codes, log);
     return ok;
   }
   api.importMarkdown = importMarkdown;
