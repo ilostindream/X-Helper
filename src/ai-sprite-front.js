@@ -228,17 +228,15 @@
     const wr = workbenchRect();
     const panelOpen = !!(panel && !panel.hidden);
     if (peek) {
-      peek.hidden = !wr || panelOpen;
-      if (wr && !panelOpen) {
-        // 探头：精灵贴卡左缘外侧、与原版气泡 top:94 同高，左半探出
-        peek.style.left = Math.max(2, Math.round(wr.left - 52)) + 'px';
-        peek.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - 64, wr.top + 94))) + 'px';
-      }
+      // 原版无面板外常驻入口精灵（copilot 靠发帖框/推文旁按钮打开，精灵只在
+      // 气泡内 top:-44 探头）。257 的左侧常驻探头与原版不一致，永不常驻显示；
+      // 元素保留作飞入动画的兜底锚点（hidden 时 openWriting 自动改走工作台精灵）。
+      peek.hidden = true;
     }
     if (quote && !quote.hidden) {
       if (!wr || panelOpen) quote.hidden = true;
       else {
-        quote.style.left = Math.max(8, Math.round(wr.left - 52 - 176)) + 'px';
+        quote.style.left = Math.max(8, Math.round(wr.left - 176 - 8)) + 'px';
         quote.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - 80, wr.top + 94))) + 'px';
       }
     }

@@ -130,7 +130,7 @@ function mergeAuthors(base, add) {
     const o = out[h] || (out[h] = { name: a.name || h, avatar: a.avatar || '', fc: -1, rel: null, post: [], reply: [], rt: [] });
     if (a.name) o.name = a.name;
     if (a.avatar) o.avatar = a.avatar;
-    if (typeof a.fc === 'number' && a.fc >= 0) o.fc = a.fc;
+    if (typeof a.fc === 'number' && a.fc >= 0 && !(a.fc === 0 && o.fc > 0)) o.fc = a.fc;
     const nr = normRel(a.rel);
     if (nr) {
       if (!o.rel) o.rel = nr;

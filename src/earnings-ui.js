@@ -197,7 +197,12 @@
       chrome.storage.local.get(PROFILE, (r) => {
         if (readFailed()) return;
         const cur = (r && r[PROFILE]) || {};
-        const next = Object.assign({}, cur);
+        // 快照是单槽：切号后旧账号 handle/followers 残留会让工作台 hydrate
+        // 按 handle 不匹配整包拒绝（粉丝总数恒缺失的根因之一）。新 handle 与
+        // 快照不一致时整包重置，只留本次真实值，绝不跨账号合并。
+        const crossAcct = typeof patch.handle === 'string' && patch.handle && cur.handle &&
+          String(cur.handle).toLowerCase() !== patch.handle.toLowerCase();
+        const next = crossAcct ? {} : Object.assign({}, cur);
         let changed = false;
         for (const k of ['handle', 'avatar', 'name', 'followers']) {
           const v = patch[k];

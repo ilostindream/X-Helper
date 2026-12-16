@@ -20,12 +20,12 @@ const S = X.settings, C = X.WorkbenchCore, SC = X.EarningsSyncCore, BC = X.Bench
 
 // --- settings defaults + one-time migrations (custom values respected) ---
 const d = S.normSettings({});
-assert.strictEqual(d.workbenchHotFilter, 'all', '热点默认全部档');
+assert.strictEqual(d.workbenchHotFilter, 'match', '热点默认为你推荐（实机原版两档）');
 assert.strictEqual(d.heatRise, 1000); assert.strictEqual(d.heatHot, 10000, '流速档位 1000/10000');
 assert.strictEqual(d.wbDisplayMode, 'dock', '默认嵌入右侧栏');
 assert.strictEqual(d.timezone, 'auto', '时区默认 auto');
-assert.strictEqual(S.normSettings({ workbenchHotFilter: 'match' }).workbenchHotFilter, 'all', '旧默认 match 一次性迁到 all');
-assert.strictEqual(S.normSettings({ workbenchHotFilter: 'match', hotFilterV: 2 }).workbenchHotFilter, 'match', '迁移后显式 match 尊重');
+assert.strictEqual(S.normSettings({ workbenchHotFilter: 'all' }).workbenchHotFilter, 'match', '存量 all 归一为你推荐');
+assert.strictEqual(S.normSettings({ workbenchHotFilter: 'match', hotFilterV: 3 }).workbenchHotFilter, 'match', '显式 match 尊重');
 assert.strictEqual(S.normSettings({ workbenchHotFilter: 'fast' }).workbenchHotFilter, 'fast', 'fast 不迁移');
 assert.strictEqual(S.normSettings({ heatRise: 100, heatHot: 1000 }).heatRise, 1000, '旧默认阈值对迁移');
 const custom = S.normSettings({ heatRise: 100, heatHot: 5000 });
@@ -178,7 +178,7 @@ const wb = read('src/workbench.js');
 for (const s of ['renderPremiumLocked', '去开通 X 蓝V', '已开通，重新检测', 'xam_diag_logs_v1',
   'https://x.com/i/jf/creators/original_content_rewards', 'https://x.com/i/account_analytics/content',
   'maxlength="800"', 'bm-card-clear', 'xwbBmCardCount', 'voicePerfFromAdoptions',
-  "['all', ic('hot'), t('全部')]", 'candidates.slice(0, 8)', 'buildDiagnosticReport', 'isAnalyticsLocked'])
+  "['match', ic('interest'), t('为你推荐')]", 'candidates.slice(0, 8)', 'buildDiagnosticReport', 'isAnalyticsLocked'])
   assert.ok(wb.includes(s), 'workbench 接线: ' + s);
 assert.ok(!wb.includes('grow.twitter.com') && !wb.includes('analytics.twitter.com'), '引导链接已改 x.com 路径');
 assert.ok(!wb.includes('maxlength="1200"'), '风格卡上限不再 1200');

@@ -24,8 +24,8 @@
     panelTheme: 'auto',       // auto | light | dark
     listLimit: 60,
     sortBy: 'activity',       // activity | post | reply | fans
-    workbenchHotFilter: 'all', // all | match | fast（热点筛选，默认全部，对齐 XGuru radarFilter；须入 DEFAULTS 否则回读被丢）
-    hotFilterV: 2,            // 热点筛选默认值版本：v2 默认全部，存量旧默认 match 一次性迁移
+    workbenchHotFilter: 'match', // match（为你推荐）| fast（高流速）：实机原版（更新版）两档，默认「为你推荐」；开源源码三档与实机不一致，以实机为准
+    hotFilterV: 3,            // 热点筛选版本：v3 回到实机原版两档，存量 all 归一为你推荐
     heatV: 2,                 // 流速徽章阈值版本：v2 对齐原版 1000/10000，存量旧默认 100/1000 一次性迁移
     wbModeV: 2,               // 面板显示方式版本：v2 新用户默认嵌入右侧栏，存量 float 尊重不强改
     tzV: 2,                   // 统计时区版本：v2 默认 auto，存量旧默认 Asia/Shanghai 一次性迁移
@@ -379,11 +379,10 @@
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
-    // 一次性迁移：旧默认 match 迁全部（原版默认 all）；迁移后写 hotFilterV=2，
-    // 用户再选高匹配会被尊重。自定义过的 fast 不动。
-    if (!(raw && raw.hotFilterV >= 2) && s.workbenchHotFilter === 'match') s.workbenchHotFilter = 'all';
-    s.hotFilterV = 2;
-    s.workbenchHotFilter = ['all', 'match', 'fast'].indexOf(s.workbenchHotFilter) >= 0 ? s.workbenchHotFilter : 'all';
+    // 实机原版（更新版）热点只有「为你推荐 / 高流速」两档；开源源码的
+    // 全部/高匹配三档与实机不一致（Stone 2026-12-16 截图），存量 all 归一到为你推荐。
+    s.hotFilterV = 3;
+    s.workbenchHotFilter = s.workbenchHotFilter === 'fast' ? 'fast' : 'match';
     s.artUrl = typeof s.artUrl === 'string' && s.artUrl.length <= 500 && /^https?:\/\//.test(s.artUrl.trim()) ? s.artUrl.trim() : DEFAULTS.artUrl;
     // v1.9.118：存量值若恰好等于旧内置默认（hkhelp），视为「从没自定义过」，自动迁移到新默认
     // （xarticle 文章站）；用户自己改成的任何其他地址一律保留不动。

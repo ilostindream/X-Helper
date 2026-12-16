@@ -1,0 +1,101 @@
+'use strict';
+/* v1.9.261：热点页两档+趋势卡常显、粉丝总数链、精灵 idle、入口探头不常驻 */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const R = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(R, p), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log('FAIL', name, e.message); } };
+
+// 热点两档
+const vm = require('vm');
+const ctx = { console, Date, Math, Set, Map, Object, Array, String, Number, JSON, Intl };
+ctx.globalThis = ctx; ctx.window = ctx; ctx.navigator = { language: 'zh-CN', languages: ['zh-CN'] };
+ctx.document = { documentElement: { lang: '' }, cookie: '' };
+vm.createContext(ctx);
+for (const f of ['src/settings.js', 'src/text-core.js', 'src/earnings-sync-core.js'])
+  vm.runInContext(read(f), ctx, { filename: f });
+const S = ctx.XAM.settings;
+ok('默认 为你推荐', () => assert.strictEqual(S.normSettings({}).workbenchHotFilter, 'match'));
+ok('存量 all 归一 match', () => assert.strictEqual(S.normSettings({ workbenchHotFilter: 'all' }).workbenchHotFilter, 'match'));
+ok('fast 尊重', () => assert.strictEqual(S.normSettings({ workbenchHotFilter: 'fast' }).workbenchHotFilter, 'fast'));
+const wb = read('src/workbench.js');
+ok('筛选行两档', () => {
+  assert.ok(wb.includes("['match', ic('interest'), t('为你推荐')]"));
+  assert.ok(!wb.includes("['all', ic('hot'), t('全部')]"));
+  assert.ok(!wb.includes("t('高匹配')]"));
+});
+ok('趋势卡常显无早退', () => {
+  assert.ok(!wb.includes("if (!ready && !trendBusy && !trendFailed) return '';"));
+  assert.ok(wb.includes('const pending = !ready && !trendFailed && !tooFew;'));
+});
+ok('状态行仅限流红字', () => assert.ok(wb.includes("hotSt.kind === 'cooldown' ? ' warn'")));
+ok('空状态原版文案', () => assert.ok(wb.includes('点击右上角「刷新热点」即可自动捕获')));
+
+// 粉丝链
+const T = ctx.XAM.Text;
+ok('mergeAuthors fc=0 不洗正数', () => {
+  const out = T.mergeAuthors({ a: { name: 'A', fc: 11116, post: [] } }, { a: { name: 'A', fc: 0, post: [] } });
+  assert.strictEqual(out.a.fc, 11116);
+  const out2 = T.mergeAuthors({ a: { name: 'A', fc: 0, post: [] } }, { a: { name: 'A', fc: 11116, post: [] } });
+  assert.strictEqual(out2.a.fc, 11116);
+});
+const SC = ctx.XAM.EarningsSyncCore;
+ok('parseOverview followers relationship_counts', () => {
+  const o = SC.parseOverview({ data: { viewer_v2: { user_results: { result: {
+    current_time_series: [{ timestamp: Math.floor(Date.now() / 1000), engagement_type: 'Displayed', count: 5 }],
+    relationship_counts: { followers: 11116 }, verified_follower_count: 6250,
+    core: { screen_name: 'lostindream', name: '顽石' } } } } } });
+  assert.strictEqual(o.followers, 11116);
+  assert.strictEqual(o.handle, 'lostindream');
+});
+ok('parseOverview followers legacy 兜底', () => {
+  const o = SC.parseOverview({ data: { viewer_v2: { user_results: { result: {
+    current_time_series: [{ timestamp: Math.floor(Date.now() / 1000), engagement_type: 'Displayed', count: 5 }],
+    legacy: { followers_count: 11116, screen_name: 'lostindream' } } } } } });
+  assert.strictEqual(o.followers, 11116);
+});
+ok('快照跨账号重置', () => {
+  assert.ok(read('src/earnings-ui.js').includes('crossAcct'));
+  assert.ok(read('src/content.js').includes("String(p0.handle).toLowerCase() !== h"));
+  assert.ok(!wb.includes('handle: (s && s.handle) || handle'));
+});
+ok('粉丝补取', () => assert.ok(wb.includes('followersBackfillTried') && wb.includes('earningsSync')));
+
+// 精灵 idle + 入口
+const css = read('src/workbench.css');
+ok('收益行精灵 cp-peek 整身浮动', () => assert.ok(css.includes('.xwb-sprite-inline .cp-mascot-svg{animation:cp-peek 3.2s')));
+ok('动画相位续接', () => assert.ok(wb.includes("setProperty('--xh-t'") && css.includes('animation-delay:var(--xh-t,0s)')));
+ok('入口探头不常驻', () => {
+  const front = read('src/ai-sprite-front.js');
+  assert.ok(front.includes('peek.hidden = true;'));
+  assert.ok(!front.includes('peek.hidden = !wr || panelOpen;'));
+});
+ok('气泡轮动组含原版文案', () => {
+  for (const s of ['点我出 3 篇草稿', '主人，写一篇吗？', '今天发一条？']) assert.ok(wb.includes(s), s);
+});
+
+ok('热帖行按钮描边胶囊', () => {
+  assert.ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px'));
+  assert.ok(css.includes('background:rgba(29,155,240,.11)'));
+  assert.ok(!css.includes('.xwb-chip-xs.is-watched'));
+});
+ok('已对标隐藏+对标按钮', () => assert.ok(wb.includes("(isWatched ? '' : '<button") && !wb.includes("t(isWatched ? '取消对标'")));
+ok('少看图标 ⊖', () => assert.ok(wb.includes('<path d="M7.5 12h9"/>')));
+ok('曝光卡对齐原版 since', () => {
+  assert.ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'));
+  assert.ok(css.includes('.xwb-expo-grid span{font-size:11px}'));
+  assert.ok(css.includes('.xwb-paycal{width:54px;height:40px;top:-14px;right:8px}'));
+});
+ok('涨跌斜箭头+原版色值', () => {
+  assert.ok(wb.includes('M2.5 2.5 9.5 9.5M4 9.5h5.5V4'));
+  assert.ok(css.includes('.xwb-delta.down{color:#f4212e}') && css.includes('.xwb-delta.up{color:#00ba7c}'));
+});
+ok('分享横幅/选题/爆款列表对齐', () => {
+  assert.ok(wb.includes("t('分享赚会员')"));
+  assert.ok(css.includes('.xwb-hitrank.r2{background:#8fa0b2}'));
+  assert.ok(css.includes('.xwb-topic-go{flex:none;padding:1px 7px'));
+});
+console.log('结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);

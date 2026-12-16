@@ -116,7 +116,7 @@ ok('四按钮位置：权限行优先、找不到退工具栏、去重、评价�
   assert.ok(content.includes('permissionSlotOf(bar, box)'), '权限行定位');
   assert.ok(content.includes('all.forEach((b) => { if (b !== keep) b.remove(); })'), '同类去重不重复');
   const seg = content.slice(content.indexOf('function ensureComposerActions'), content.indexOf('function decorateToolbars'));
-  assert.ok(seg.includes("pick('.xam-eval-btn')") && seg.includes('xam-composer-actions'), '评价单独收口');
+  assert.ok(seg.includes("pick('.xam-eval-btn')") && seg.includes('placeEvalBtn(bar, box, ev)'), '帮我评价单独收口到发送同排左侧');
   assert.ok(!seg.includes("'.xam-eval-btn']") || seg.indexOf('COMPOSER_ROW_ORDER') < 0, '评价不进四按钮行');
 });
 

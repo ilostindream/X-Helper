@@ -40,7 +40,7 @@ ok(css.includes('.xwb-paycal-days{display:flex;align-items:center;justify-conten
 ok(css.includes('.xwb-paycal-days b{font-size:24px'), 'paycal num 21');
 ok(css.includes('.xwb-qbtn{position:relative;z-index:3}'), 'qbtn above sticker');
 // tooltip-core formula/foot
-ok(!tt.includes('xam-tt-formula'), 'tt 无公式蓝框');
+ok(tt.includes('xam-tt-formula'), 'tt 公式蓝框（Stone 补回）');
 ok(tt.includes('.xam-tt-foot { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); opacity:.62; font-size:11px'), 'tt foot');
 // 三语新词条
 for (const s of ['非认证曝光', 'Non-verified impressions', '非認証インプレッション']) ok(i18n.includes(s), 'i18n ' + s);

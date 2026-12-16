@@ -26,9 +26,9 @@ ok(css.includes('box-sizing:border-box;width:66px;height:48px'), '贴纸尺寸�
 ok(css.includes('transform:rotate(12deg)'), '贴纸倾斜');
 ok(css.includes('.xwb-paycal-bind{align-self:stretch;text-align:center;background:linear-gradient(165deg,#26b0ff') && css.includes('line-height:15px'), '贴纸蓝绑带');
 ok(css.includes('.xwb-paycal-days b{font-size:24px;font-weight:800'), '贴纸天数字号');
-ok(wb.includes("'↗'") && wb.includes("'↘'"), '涨跌斜箭头');
-ok(css.includes('.xwb-expo-h b{font-size:15px;font-weight:600;line-height:1.3;color:var(--fg)}'), '本期曝光标题字号颜色');
-ok(css.includes('.xwb-expo-grid span{color:var(--mute);font-size:12px;display:flex'), '曝光标签字号颜色');
+ok(wb.includes('M2.5 9.5 9.5 2.5') && wb.includes('M2.5 2.5 9.5 9.5'), '涨跌斜箭头 SVG');
+ok(css.includes('.xwb-expo-h b{font-size:13px;font-weight:400'), '本期曝光标题对齐原版 .k');
+ok(css.includes('.xwb-expo-grid span{font-size:11px}'), '曝光标签对齐原版 .lbl 11px');
 ok(css.includes('.xwb-expo-grid b{font-size:20px;font-weight:800') && css.includes('color:var(--fg);font-variant-numeric:tabular-nums;display:flex'), '曝光数值字号颜色');
 ok(css.includes('.xwb-expo-grid b.blue{color:#1d9bf0}'), '蓝V数值蓝色');
 ok(css.includes('.xwb-delta{font-style:normal;font-size:11px;font-weight:600'), '涨跌字号');

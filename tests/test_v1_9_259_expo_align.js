@@ -61,7 +61,7 @@ t('今日实时约数带空格括号', () => {
   assert.ok(wb.includes('xwb-live-sub-pct"> ('));
 });
 t('头部对齐：蓝V大神徽章+文字按钮行+粉丝来源', () => {
-  assert.ok(wb.includes("t('蓝V大神')"));
+  assert.ok(wb.includes("t('认证账号')") && wb.includes("'未认证'"));
   assert.ok(wb.includes('class="xwb-head-actions"'));
   assert.ok(wb.includes("t('分享数据')") && wb.includes("t('评论巡检')") && wb.includes("t('立即同步')"));
   assert.ok(!wb.includes('id="xwbScribe"'));

@@ -793,7 +793,7 @@
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-scan-subbar"><span class="xam-rv-chip">' + windowText() + '</span><span class="xam-rv-chip is-brain">' + esc(brainLabel()) + '</span></div>' +
       '<div class="xam-rv-scan-stage" data-phase="' + ph + '"><canvas class="xam-rv-scan-canvas" aria-hidden="true"></canvas>' +
-      '<div class="xam-rv-scan-magic ' + (ph === 'drafting' ? 'is-reply' : 'is-scout') + '"><span class="xam-rv-scan-halo"></span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-glint"></span>' + spriteHtml() + '</div>' +
+      '<div class="xam-rv-scan-magic is-casting ' + (ph === 'drafting' ? 'is-reply' : 'is-scout') + '"><span class="xam-rv-scan-halo"></span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-spark">✦</span><span class="xam-rv-scan-glint"></span>' + spriteHtml() + '</div>' +
       '<div class="xam-rv-scan-copy" role="status"><i></i><span class="xam-rv-scan-copy-text">' + esc(scanCopyText(ph)) + '</span></div>' +
       '</div>' +
       '<footer><span class="xam-rv-scan-foot">' + muteIconHtml() + t('免打扰 · 可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';

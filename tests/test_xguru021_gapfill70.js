@@ -49,6 +49,6 @@ ok(css.includes('transition:border-color .15s ease,background .15s ease'), 'topi
 ok(css.includes('.xwb-topicrow:hover .xwb-hitgo'), 'topic go fills on row hover');
 ok(wb.includes('class="xwb-topicrow" data-act="topic-draft"'), 'topic row clickable');
 // 设置单字段 patch 走乐观锁；引擎卡悬浮/点击反馈可达
-ok(wb.includes('saveSettings({ workbenchHotFilter: v, hotFilterV: 2 })') && wb.includes('G.XAM.settings.saveSettings(patch'), 'settings patch route');
+ok(wb.includes('saveSettings({ workbenchHotFilter: v, hotFilterV: 3 })') && wb.includes('G.XAM.settings.saveSettings(patch'), 'settings patch route');
 ok(!wb.includes('disabled aria-disabled'), 'engine card hover reachable');
 console.log('gapfill70 ' + n + '/' + n);

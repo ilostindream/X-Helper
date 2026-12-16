@@ -24,7 +24,7 @@ ok('润色/评价常驻钮：精灵图标+润色二字，无描边胶囊、无 P
   const seg = content.slice(content.indexOf('function decorateExtraBtns'), content.indexOf('function decorateAiBtn'));
   assert.ok(seg.includes('spriteIconSvg(20)'), 'sprite icon 20px');
   assert.ok(!seg.includes('proBadge') && !seg.includes('xam-pro-badge'), 'no pro badge');
-  assert.ok(seg.includes("t('润色')") && seg.includes("t('评价')"), 'labels i18n');
+  assert.ok(seg.includes("t('润色')") && seg.includes("t('帮我评价')"), 'labels i18n');
   assert.ok(!content.includes('润色文案'), 'no 润色文案 label anywhere in content');
   assert.ok(!i18n.includes('"润色文案"'), 'orphan trilingual entries removed');
   assert.ok(i18n.includes('"润色": "Polish"') && i18n.includes('"润色": "推敲"'), '润色 en/ja');
@@ -55,7 +55,7 @@ ok('借势写一篇三语齐全', () => {
 ok('四按钮横排收口：nowrap 行按撤销/润色/中译英/AI写稿顺序，评价留发送左侧', () => {
   assert.ok(content.includes('function ensureComposerActions(bar)'), 'helper');
   assert.ok(content.includes('xam-composer-row'), 'row class');
-  assert.ok(content.includes('xam-composer-actions'), 'eval container class');
+  assert.ok(content.includes('function placeEvalBtn(bar, box, ev)'), 'eval placed left of send, same row');
   assert.ok(content.includes('flex-direction:row;flex-wrap:nowrap'), 'row nowrap');
   const seg = content.slice(content.indexOf('COMPOSER_ROW_ORDER'), content.indexOf('function decorateToolbars'));
   const order = ['.xam-undo-btn', '.xam-polish-btn', '.xam-a2e-btn', '.xam-ai-btn'];

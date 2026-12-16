@@ -120,7 +120,8 @@
     // 工作台的头像/粉丝曾绑在按天重建的 authors 表上，跨天就丢；这里从收益接口
     // 的权威响应取出，落到持久账号快照，跟当日推文统计解耦。
     const rel = pick(host, ['relationship_counts', 'relationshipCounts']);
-    const followers = num(pick(rel, ['followers', 'followersCount']));
+    let followers = num(pick(rel, ['followers', 'followersCount']));
+    if (!(followers > 0)) followers = num(pick(host && host.legacy, ['followers_count', 'followersCount']));
     const rawName = pick(host, ['name']) || pick(host && host.core, ['name']);
     const av = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
     const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;

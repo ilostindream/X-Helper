@@ -16,7 +16,7 @@ const manifest = JSON.parse(read('manifest.json'));
 
 // 1 热帖卡按钮行：少看/+对标/加入选题/借势写 图标+文字 26px 右对齐黑气泡
 const hot = wb.slice(wb.indexOf('function renderHot()'), wb.indexOf('function thumbUrl'));
-ok(hot.includes("t('少看')") && hot.includes("t(isWatched ? '取消对标' : '+ 对标')") &&
+ok(hot.includes("t('少看')") && hot.includes("t('+ 对标')") &&
    hot.includes("t(saved ? '已加入' : '加入选题')") && hot.includes("t('借势写')"), '1 四按钮齐全');
 ok(!hot.includes('tipAttr(') && hot.includes('加入对标账号'), '1 v1.9.260 热点按钮只留 +对标 title');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot{flex:none;padding-left:0;justify-content:flex-end'), '1 右对齐');

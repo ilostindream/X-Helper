@@ -222,7 +222,7 @@ const J = (o) => JSON.stringify(o);
     const css = m.styles[0].textContent;
     for (const s of [
       ':root{', 'html[data-xam-theme="dark"]', '--xam-icon', '--xam-pill-bg', '--xam-pill-fg',
-      '--xam-focus', '.xam-ai-btn,.xam-a2e-btn,.xam-undo-btn,.xam-polish-btn,.xam-eval-btn{background:transparent!important', ':focus-visible', 'touch-action:manipulation',
+      '--xam-focus', '.xam-ai-btn,.xam-a2e-btn,.xam-undo-btn,.xam-polish-btn{background:transparent!important', ':focus-visible', 'touch-action:manipulation',
       '.xam-ai-btn::before', 'prefers-reduced-motion',
     ]) assert.ok(css.includes(s), 'token 样式缺 ' + s);
   });

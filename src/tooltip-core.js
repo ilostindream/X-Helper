@@ -111,6 +111,18 @@
 #xam-tt .xam-tt-time-wrap[data-tip]:hover::after { opacity:1; transform:translateY(0); }
 #xam-tt .xam-tt-actrow .xam-tt-action { width:auto; margin-top:0; height:26px; padding:0 10px; flex:none; font-size:11.5px; }
 #xam-tt .xam-tt-ago { font-size:11px; color:#8b98a5; white-space:nowrap; }
+#xam-tt .xam-tt-formula { padding:8px 9px; border-radius:10px; background:rgba(29,155,240,.08); border:1px solid rgba(29,155,240,.18); margin-bottom:8px; font-size:11.5px; font-weight:600; color:#1d9bf0; font-variant-numeric:tabular-nums; }
+#xam-tt[data-theme="dark"] .xam-tt-formula { background:rgba(29,155,240,.14); border-color:rgba(29,155,240,.28); }
+#xam-tt .xam-tt-source { display:flex; gap:6px; font-size:11px; color:#536471; margin-bottom:9px; line-height:1.45; }
+#xam-tt[data-theme="dark"] .xam-tt-source { color:#8b98a5; }
+#xam-tt .xam-tt-source b { font-weight:700; flex:none; }
+#xam-tt .xam-tt-eng { padding:8px 9px; border-radius:10px; background:#f7f9f9; border:1px solid #eff3f4; margin-bottom:10px; }
+#xam-tt[data-theme="dark"] .xam-tt-eng { background:#202327; border-color:#2f3336; }
+#xam-tt .xam-tt-eng-top { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:4px; }
+#xam-tt .xam-tt-eng-top span { color:#536471; font-weight:600; }
+#xam-tt .xam-tt-eng-top b { font-weight:800; font-variant-numeric:tabular-nums; }
+#xam-tt .xam-tt-eng-line { font-size:11px; color:#536471; line-height:1.55; font-variant-numeric:tabular-nums; }
+#xam-tt[data-theme="dark"] .xam-tt-eng-line { color:#8b98a5; }
 #xam-tt .xam-tt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:10px; }
 #xam-tt .xam-tt-cell { padding:5px 6px; border-radius:8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); display:flex; flex-direction:column; gap:1px; min-width:0; }
 #xam-tt[data-theme="dark"] .xam-tt-cell { background:#202327; border-color:#2f3336; }
@@ -211,6 +223,9 @@
       esc(c.headline || c.title || '') + '</b>' +
       (c.pill ? '<span class="xam-tt-pill' + (c.pillTone ? ' t-' + esc(c.pillTone) : '') + '">' + esc(c.pill) + '</span>' : '') + '</div>' +
       (c.mood ? '<div class="xam-tt-mood">' + esc(c.mood) + '</div>' : '') + '</div></div>';
+    // 流速公式行+来源行（新版原版截图，Stone 要求补齐）：公式→来源→势能
+    if (c.formula) h += '<div class="xam-tt-formula">' + esc(c.formula) + '</div>';
+    if (c.source) h += '<div class="xam-tt-source"><b>' + esc(c.source.label || '') + '</b><span>' + esc(c.source.text || '') + '</span></div>';
     if (c.score) {
       const sc = c.score;
       const pct = Math.max(0, Math.min(100, Number(sc.pct) || 0));
@@ -228,6 +243,15 @@
     if (extra.length) {
       h += '<div class="xam-tt-extra">' + extra.map((r) =>
         '<div class="xam-tt-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>';
+    }
+    // 互动率区块（新版原版截图）：率+公式+构成+收藏不计入；六格保留在上方
+    if (c.eng) {
+      const eg = c.eng;
+      h += '<div class="xam-tt-eng"><div class="xam-tt-eng-top"><span>' + esc(eg.label || '') +
+        '</span><b>' + esc(eg.rate || '') + '</b></div>' +
+        (eg.formula ? '<div class="xam-tt-eng-line">' + esc(eg.formula) + '</div>' : '') +
+        (eg.parts ? '<div class="xam-tt-eng-line">' + esc(eg.parts) + '</div>' : '') +
+        (eg.note ? '<div class="xam-tt-eng-line">' + esc(eg.note) + '</div>' : '') + '</div>';
     }
     if (c.note) h += '<div class="xam-tt-foot">' + esc(c.note) + '</div>';
     // 底部完整时间 CSS data-tip 悬浮照搬原版 main.js:6130-6148（相对时间虚线下划线）

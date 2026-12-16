@@ -15,7 +15,7 @@ const r=C.buildRadar(items,now,{profile:p,limit:40,onlyMatch:true});
 assert.strictEqual(r.items.map(x=>x.id).sort().join(','),'1,2','高匹配含译文匹配且先于limit过滤');
 const src=fs.readFileSync('src/workbench.js','utf8');
 assert.ok(src.includes('archiveHitPosts()'),'画像含归档本人帖');
-assert.ok(src.includes("['all', ic('hot'), t('全部')]") && src.includes("filter === 'match'"),'热点三档 全部/高匹配/高流速（对齐原版）');
+assert.ok(src.includes("['match', ic('interest'), t('为你推荐')]") && src.includes("['fast'"),'热点两档 为你推荐/高流速（实机原版）');
 console.log('hot high match ok',p.keywords.slice(0,10).join(','));
 const wb=fs.readFileSync('src/workbench.js','utf8');
 assert.ok(wb.includes('genMyFormula')&&wb.includes('topic-draft')&&wb.includes('一键填入去写稿'),'我的爆款AI解读+选题填入');

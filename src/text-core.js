@@ -111,7 +111,7 @@
       const o = out[h] || (out[h] = { name: sstr(a.name, 80) || h, avatar: sstr(a.avatar, 500), fc: -1, rel: null, post: [], reply: [], rt: [] });
       if (typeof a.name === 'string' && a.name) o.name = a.name.slice(0, 80);
       if (typeof a.avatar === 'string' && a.avatar) o.avatar = a.avatar.slice(0, 500);
-      if (Number.isFinite(a.fc) && a.fc >= 0) o.fc = a.fc;
+      if (Number.isFinite(a.fc) && a.fc >= 0 && !(a.fc === 0 && o.fc > 0)) o.fc = a.fc; // 精简卡 fc=0 不洗掉真实粉丝数
       const nr = normRel(a.rel);
       if (nr) {
         if (!o.rel) o.rel = nr;

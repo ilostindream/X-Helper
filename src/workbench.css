@@ -1345,7 +1345,6 @@ html[data-xam-theme="dark"]{.xwb-patrol-portal,.xwb-analysis-portal{--bg:#16181c
 .xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px;line-height:1;gap:4px;box-sizing:border-box}
 .xwb-pick .xwb-rowfoot .xwb-chip-xs{flex:none}.xwb-pick .xwb-rowfoot .xwb-chip-xs .xwb-ic{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none;line-height:0}
 .xwb-pick .xwb-rowfoot .xwb-chip-xs svg{width:13px;height:13px;display:block}
-.xwb-pick .xwb-rowfoot .xwb-chip-xs.is-watched,.xwb-pick .xwb-rowfoot .xwb-chip-xs.is-saved{color:#00a06c;border-color:rgba(0,186,124,.4);background:rgba(0,186,124,.08);font-weight:700}
 .xwb-pick .xwb-rowfoot .xwb-chip-xs.pri{padding:0 8px}
 /* 趋势解读：来源行作者/流速/媒体 + 更新时间 + 加载动态省略号 */
 .xwb-reading-head{gap:6px}
@@ -1864,3 +1863,69 @@ html[data-xam-theme="dark"] .pay-visa-txt{fill:#f1f5f9}
 .xwb-cloud-strip:hover{background:rgba(29,155,240,.12);filter:none}
 .xwb-ob-close{flex:none;border:0;background:transparent;color:var(--mute);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:13px}
 .xwb-ob-close:hover{background:var(--soft);color:var(--fg)}
+
+/* 收益行小精灵 idle：原版 cp-mascot>svg 整身 cp-peek 浮动（styles.js:1668），
+   此前咱们缺这条，只剩 SVG 内部小幅动画（50px 显示缩放后约 1px，肉眼静止）。
+   --xh-t 为负延迟相位，render 重建 DOM 时动画不从头重置。 */
+.xwb-sprite-inline .cp-mascot-svg{animation:cp-peek 3.2s ease-in-out infinite;animation-delay:var(--xh-t,0s)}
+.xwb-root .xwb-sprite-wrap .cp-m-body,.xwb-root .xwb-sprite-wrap .cp-m-eyes,
+.xwb-root .xwb-sprite-wrap .cp-m-arm-l,.xwb-root .xwb-sprite-wrap .cp-m-arm-r,
+.xwb-root .xwb-sprite-wrap .cp-m-star{animation-delay:var(--xh-t,0s)!important}
+.xwb-sprite-inline.is-casting .cp-mascot-svg{animation:cp-cast-hover 1.7s ease-in-out infinite;animation-delay:var(--xh-t,0s)}
+
+/* 热帖行按钮对齐原版 chip-xs（styles.js:1348-1355）：描边胶囊、白底、11px/600，
+   借势写 pri 浅蓝 .11；覆盖旧 .xwb-rowfoot button 浅蓝填充与绿色状态色 */
+.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);font-size:11px;font-weight:600}
+.xwb-pick .xwb-rowfoot .xwb-chip-xs:hover{border-color:var(--blue);color:var(--blue);background:var(--bg)}
+.xwb-pick .xwb-rowfoot .xwb-chip-xs.pri{background:rgba(29,155,240,.11);border-color:rgba(29,155,240,.28);color:var(--blue);font-weight:700}
+.xwb-pick .xwb-rowfoot .xwb-chip-xs.pri:hover{background:rgba(29,155,240,.2)}
+.xwb-pick .xwb-rowfoot .xwb-chip-xs.is-saved{color:var(--blue);border-color:rgba(29,155,240,.4);background:rgba(29,155,240,.08);font-weight:700}
+html[data-xam-theme="dark"] .xwb-pick .xwb-rowfoot .xwb-chip-xs{background:#262a30;border-color:#3a4048;color:var(--fg)}
+html[data-xam-theme="dark"] .xwb-pick .xwb-rowfoot .xwb-chip-xs.pri{background:rgba(29,155,240,.16);border-color:rgba(29,155,240,.35);color:#5bc0ff}
+
+/* 本期曝光卡逐属性对齐原版 .since（styles.js:585-611，Stone 2026-12-16 对照表）：
+   卡 margin-top:10 padding:10px 12px radius:12 bg:soft；标题 .k 13px/400 mute；
+   标签 .lbl 11px mute；数字 .num 20px/800/-.3px/1.25；两列 gap:8 margin-top:6 */
+.xwb-expo{margin-top:10px;padding:10px 12px;border-radius:12px}
+.xwb-expo-h{align-items:baseline;padding-right:58px}
+.xwb-expo-h b{font-size:13px;font-weight:400;line-height:1.45;color:var(--mute)}
+.xwb-expo-grid{gap:8px;margin-top:6px}
+.xwb-expo-grid span{font-size:11px}
+.xwb-expo-grid b{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.25}
+.xwb-delta{font-size:10px;font-weight:600}
+/* 日历徽章按实机原版缩小贴右上沿外侧（原版开源源码无此贴纸，按截图） */
+.xwb-paycal{width:54px;height:40px;top:-14px;right:8px}
+.xwb-paycal-bind{font-size:9.5px;line-height:13px;padding:2px 3px 1px}
+.xwb-paycal-days{height:22px;font-size:11px}
+.xwb-paycal-days b{font-size:20px}
+
+/* 涨跌指示对齐原版：色值 --ok #00ba7c / --bad #f4212e（styles.js:8,122-123,500-501），
+   曝光卡斜向小箭头 SVG + 11px/700，与数字间距 5px（expo-grid column-gap） */
+.xwb-delta{display:inline-flex;align-items:center;gap:1px;font-size:11px;font-weight:700;font-style:normal;letter-spacing:0}
+.xwb-delta svg{width:10px;height:10px;flex:none}
+.xwb-delta.up{color:#00ba7c}
+.xwb-delta.down{color:#f4212e}
+
+/* 数据页下半对齐原版（styles.js:158-166,189-219,229-249,499-512） */
+.xwb-hitrank{font-weight:700}
+.xwb-hitrank.r2{background:#8fa0b2}
+.xwb-hitbar i.top{background:#f5b301}
+.xwb-hitmeta{gap:6px;font-size:12px}
+.xwb-hitmeta b{font-size:12px;font-weight:700}
+.xwb-topic-hd2{margin-top:7px;padding-top:6px;border-top:1px solid var(--line);font-size:11.5px}
+.xwb-topicrow{width:100%;min-height:0;margin:0 0 4px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:11.5px;line-height:1.38;text-align:left;font-family:inherit}
+.xwb-topicrow:hover{border-color:rgba(29,155,240,.5);background:rgba(29,155,240,.06)}
+.xwb-topictext{flex:1;min-width:0}
+.xwb-topic-go{flex:none;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;line-height:16px;background:rgba(29,155,240,.1);color:var(--blue)}
+.xwb-topicrow:hover .xwb-topic-go{background:var(--blue);color:#fff}
+.xwb-formula-avg{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:11px;color:var(--mute);line-height:1.4}
+/* 精灵手部对齐：庆祝第二步 hero（原版 celeb-spirit-* styles.js:936-956）、设置 persona 图标（原版 set-mascot 32x29）、空状态/指标精灵整身浮动（原版 cp-peek 3.2s） */
+.celeb-spirit-hero{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 6px}
+.celeb-spirit-mascot{flex:none;width:68px;height:62px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(29,155,240,.18) 0%,rgba(29,155,240,0) 72%)}
+.celeb-spirit-mascot .cp-mascot-svg{width:62px;height:56px;animation:cp-peek 3.2s ease-in-out infinite}
+.celeb-speech{position:relative;max-width:248px;padding:8px 12px;border-radius:12px;background:var(--soft);border:1px solid rgba(29,155,240,.26);font-size:11.5px;font-weight:600;line-height:1.4;color:var(--fg);text-align:left;box-shadow:0 3px 10px rgba(29,155,240,.08)}
+.celeb-speech::before{content:"";position:absolute;left:-5px;top:50%;width:8px;height:8px;margin-top:-4px;background:var(--soft);border-left:1px solid rgba(29,155,240,.26);border-bottom:1px solid rgba(29,155,240,.26);transform:rotate(45deg)}
+.xwb-set-persona-icon{width:38px;height:34px;border-radius:9px;border:1px solid rgba(29,155,240,.18)}
+.xwb-set-persona-icon svg{width:32px;height:29px}
+.xwb-hits-empty-ava .cp-mascot-svg,.xwb-metric-spirit .cp-mascot-svg{animation:cp-peek 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.celeb-spirit-mascot .cp-mascot-svg,.xwb-hits-empty-ava .cp-mascot-svg,.xwb-metric-spirit .cp-mascot-svg{animation:none!important}}

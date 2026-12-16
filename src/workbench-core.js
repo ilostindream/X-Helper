@@ -383,7 +383,7 @@
       avatar: clean(me.avatar),
       followers: fc > 0 ? fc : null,
       verifiedFollowers: num(verifiedFollowers),
-      verified: num(verifiedFollowers) > 0
+      verified: me.verified === true || num(verifiedFollowers) > 0
     };
   }
 

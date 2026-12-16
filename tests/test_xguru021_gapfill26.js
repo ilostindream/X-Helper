@@ -10,13 +10,13 @@ assert.strictEqual(C.radarWhy(null,null).kind,'hot');
 assert.ok(C.ACCOUNT_SCOPED_KEYS.includes('xam_trend_v1'),'trend key account scoped');
 // 三筛选（全部/高匹配/高流速，对齐 XGuru） + 状态行 + 15 cap + fast阈值2000
 const hot=wb.slice(wb.indexOf('function renderHot()'),wb.indexOf('function thumbUrl'));
-assert(hot.includes("['all'")&&hot.includes("['match'")&&hot.includes("['fast'"),'three filters');
+assert(hot.includes("['match'")&&hot.includes("['fast'")&&!hot.includes("['all', ic('hot')"),'two filters 为你推荐/高流速');
 assert(hot.includes('x.velocity >= 2000'),'fast threshold 2000');
 assert(hot.includes('items.slice(0, 15)'),'cap 15');
 assert(hot.includes('xwb-hot-status')&&hot.includes('xwb-pill-f'),'status+pills');
 assert(hot.includes('radarWhy')&&hot.includes('xwb-reason'),'reason badge');
 assert(hot.includes('xwb-radar-rank'),'fast rank');
-assert(hot.includes('hot-quote')&&hot.includes('topic-toggle')&&hot.includes('bench-remove'),'footer actions');
+assert(hot.includes('hot-quote')&&hot.includes('topic-toggle')&&hot.includes('bench-add-h'),'footer actions');
 // 趋势卡
 const trend=wb.slice(wb.indexOf('function renderTrendCard'),wb.indexOf('function renderHot()'));
 assert(trend.includes('xwb-reading-toggle')&&trend.includes('aria-expanded'),'trend toggle');

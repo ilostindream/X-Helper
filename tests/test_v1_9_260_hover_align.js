@@ -119,7 +119,7 @@ ok('时间线流速徽章卡', () => {
   assert.ok(ct.includes('height:20px;padding:2px 7px 2px 6px') && ct.includes('font-size:12px;font-weight:700'), '徽章尺寸');
   assert.ok(ct.includes('cursor:pointer') && ct.includes('.xam-heat:hover{transform:translateY(-1px);filter:brightness(1.06)}'), 'hover');
   assert.ok(ct.includes('hideDelayed(180)') && ct.includes('isShownFor'), '180ms + click 切换');
-  assert.ok(!ct.includes('formula:') && !ct.includes('eng: {'), '卡无公式/互动拆解');
+  assert.ok(ct.includes('formula:') && ct.includes('eng: {'), '卡含公式/互动拆解（Stone 补回原版新版三块）');
   assert.ok(ct.includes("[t('曝光'), num(d.v)]") && ct.includes("[t('收藏'), num(d.bm)]"), '六格标签');
   assert.ok(ct.includes('发布初期 · 观察首波势能') && ct.includes('自然扩散 · 势能平稳'), '归因兜底');
   assert.ok(ct.includes('pillTone: tier.key') && ct.includes('footTip:'), '胶囊着色+完整时间');

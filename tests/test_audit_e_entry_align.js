@@ -19,7 +19,7 @@ const rr = read('src/reply-review.js');
 
 // U1 入口形态
 ok(!front.includes('xfDock') && !frontCss.includes('xf-dock'), 'U1 无 dock 胶囊（JS/CSS）');
-ok(front.includes('id="xfPeek"') && front.includes('workbenchRect') && front.includes('wr.left - 52'), 'U1 探头入口贴工作台左侧');
+ok(front.includes('id="xfPeek"') && front.includes('peek.hidden = true;'), 'U1 入口探头不常驻（原版无面板外常驻精灵，Stone 2026-12-16）');
 ok(front.includes('wr.top + 94') && front.includes('Math.min(328'), 'U1 气泡 top94/宽328 对齐原版 cp-bubble');
 ok(front.includes("if (!workbenchRect()) return; // 无工作台不探头"), 'U1 工作台未显示无常驻入口（原版靠推文旁/工作台内/热帖探头）');
 ok(front.includes('id="xfQuote"') && front.indexOf('id="xfQuote"') < front.indexOf('id="xfPanel"'), 'U1 语录气泡独立于面板浮现');

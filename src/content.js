@@ -383,9 +383,12 @@
         try {
           chrome.storage.local.get(PROFILE_KEY, (res) => {
             if (chrome.runtime && chrome.runtime.lastError) return; // 读失败禁止按空资料整包写回
-            const p = (res && res[PROFILE_KEY]) || {};
+            const p0 = (res && res[PROFILE_KEY]) || {};
+            // 单槽快照跨账号必须重置：旧写法 handle:p.handle||h 切号后永远
+            // 保留旧账号 handle，工作台按不匹配拒绝整包，粉丝总数恒缺失。
+            const p = (p0.handle && String(p0.handle).toLowerCase() !== h) ? {} : p0;
             const next = {
-              handle: p.handle || h,
+              handle: h,
               avatar: u.avatar || p.avatar || '',
               name: u.name || p.name || '',
               followers: (typeof u.fc === 'number' && u.fc > 0) ? u.fc : (Number(p.followers) > 0 ? Number(p.followers) : 0),
@@ -598,7 +601,7 @@
       const o = out[h] || (out[h] = { name: a.name || h, avatar: a.avatar || '', fc: -1, rel: null, post: [], reply: [], rt: [] });
       if (a.name) o.name = a.name;
       if (a.avatar) o.avatar = a.avatar;
-      if (typeof a.fc === 'number' && a.fc >= 0) o.fc = a.fc;
+      if (typeof a.fc === 'number' && a.fc >= 0 && !(a.fc === 0 && o.fc > 0)) o.fc = a.fc;
       const nr = normRel(a.rel);
       if (nr) {
         if (!o.rel) o.rel = nr;
@@ -1556,6 +1559,23 @@
       markColor: tier.bg,
       markSvg: core && core.velocitySvg ? core.velocitySvg(vph) : spriteIconSvg(30),
       mood: mood,
+      // 公式行/来源行/互动率区块照新版原版截图补齐（开源源码无此三块）：
+      // 曝光÷小时、来源说明、互动率构成（收藏不计入，与六格同口径）
+      formula: (typeof d.v === 'number' ? d.v.toLocaleString('en-US') : '—') + ' ' +
+        L3('次曝光 ÷ ', 'views ÷ ', '表示 ÷ ') + ageH.toFixed(2) + L3(' 小时', ' hours', ' 時間'),
+      source: { label: L3('来源', 'Source', '出典'),
+        text: L3('按 X 原帖的曝光和互动数据估算', 'Estimated from the post’s views and engagement on X', 'X の投稿の表示数とエンゲージメントから推定') },
+      eng: {
+        label: t('互动率'), rate: engRate,
+        formula: L3('互动量 ÷ 曝光量 × 100%', 'Engagement ÷ Views × 100%', 'エンゲージメント ÷ 表示数 × 100%'),
+        parts: nn(d.l).toLocaleString('en-US') + ' ' + L3('赞', 'likes', 'いいね') + ' + ' +
+          nn(d.rt).toLocaleString('en-US') + ' ' + L3('转发', 'reposts', 'リポスト') + ' + ' +
+          nn(d.rp).toLocaleString('en-US') + ' ' + L3('回复', 'replies', '返信'),
+        note: typeof d.bm === 'number'
+          ? L3('另有 ', 'Plus ', 'ほかに ') + d.bm.toLocaleString('en-US') +
+            L3(' 次收藏，不计入互动率', ' bookmarks, excluded from the rate', ' 件のブックマーク（率に含めない）')
+          : ''
+      },
       score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: tier.key, tag: attribution },
       rows: [
         [t('曝光'), num(d.v)], [t('点赞'), num(d.l)], [t('转发'), num(d.rt)],
@@ -2064,6 +2084,10 @@
     }
     const btn = art.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
     if (!btn) { if (el) el.remove(); return; }
+    // X 现已原生显示书签数（图标旁数字）：原生已有就不重复挂（截图里 32 上下各一个）
+    const nativeTxt = Array.from(btn.childNodes).filter((n) => !(n.classList && n.classList.contains('xam-bm-count')))
+      .map((n) => n.textContent || '').join('').trim();
+    if (/\d/.test(nativeTxt)) { if (el) el.remove(); return; }
     const txt = fmtFans(d.bm);
     if (el && el.dataset.k === txt && el.parentElement === btn) return;
     if (el) el.remove();
@@ -2143,8 +2167,12 @@
       'html[data-xam-theme="dark"]{--xam-icon:#71767b;--xam-icon-hover-fg:#ff9d5c;' +
       '--xam-icon-hover-bg:rgba(255,130,0,.16);--xam-pill-bg:rgba(255,255,255,.14);--xam-pill-fg:#e7e9ea;}' +
       // 四按钮同款：透明底 + 主题文案色，hover 才显胶囊底（与润色/评价一致）
-      '.xam-ai-btn,.xam-a2e-btn,.xam-undo-btn,.xam-polish-btn,.xam-eval-btn{background:transparent!important;color:var(--xam-pill-fg)!important;}' +
-      '.xam-ai-btn:hover,.xam-a2e-btn:hover,.xam-undo-btn:hover,.xam-polish-btn:hover,.xam-eval-btn:hover{background:var(--xam-pill-bg)!important;}' +
+      '.xam-ai-btn,.xam-a2e-btn,.xam-undo-btn,.xam-polish-btn{background:transparent!important;color:var(--xam-pill-fg)!important;}' +
+      '.xam-ai-btn:hover,.xam-a2e-btn:hover,.xam-undo-btn:hover,.xam-polish-btn:hover{background:var(--xam-pill-bg)!important;}' +
+      // 帮我评价照原版 FEED_BTN_CSS：灰字、hover 蓝底蓝字、active 缩放 .96
+      '.xam-eval-btn{background:transparent!important;color:var(--xam-icon,#536471)!important;transition:background-color .15s ease,color .15s ease,transform .1s ease;}' +
+      '.xam-eval-btn:hover{background:rgba(29,155,240,.10)!important;color:#1d9bf0!important;}' +
+      '.xam-eval-btn:active{transform:scale(.96);}' +
       // 键盘可达 + 触摸响应：焦点环、消除 300ms 延迟、工具栏按钮小幅扩热区
       //（微博按钮保持 X 原生 34.75px，不扩：左右扩张会侵占操作栏相邻图标的点击区）
       '.xam-wb-fwd-btn,.xam-ai-btn,.xam-a2e-btn{position:relative;outline:none;touch-action:manipulation;}' +
@@ -4913,6 +4941,32 @@ button.act[hidden] { display: none; }
     }
     return document.querySelector('div[data-testid="toolBar"]');
   }
+  function isHorizFlexEl(el) {
+    try {
+      const cs = getComputedStyle(el);
+      return (cs.display === 'flex' || cs.display === 'inline-flex') &&
+        (cs.flexDirection === 'row' || cs.flexDirection === 'row-reverse');
+    } catch (e) { return false; }
+  }
+  function placeEvalBtn(bar, box, ev) {
+    const send = box.querySelector('[data-testid="tweetButtonInline"], [data-testid="tweetButton"]') ||
+      bar.querySelector('[data-testid="tweetButtonInline"], [data-testid="tweetButton"]');
+    if (!send) { if (ev.parentElement !== bar) bar.appendChild(ev); return; }
+    let insertNode = send;
+    for (let depth = 0; depth < 4 && insertNode && insertNode.parentElement; depth++) {
+      const parent = insertNode.parentElement;
+      if (isHorizFlexEl(parent)) break;
+      if (parent === box) break;
+      insertNode = parent;
+    }
+    const insertParent = insertNode.parentElement || send.parentElement;
+    if (!insertParent) return;
+    if (ev.parentElement !== insertParent || ev.nextSibling !== insertNode) {
+      insertParent.insertBefore(ev, insertNode);
+    }
+    const wrap = box.querySelector(':scope .xam-composer-actions');
+    if (wrap && !wrap.children.length) wrap.remove();
+  }
   function ensureComposerActions(bar) {
     if (!bar || !bar.querySelector) return null;
     const box = composerBoxOf(bar);
@@ -4927,7 +4981,8 @@ button.act[hidden] { display: none; }
     const btns = COMPOSER_ROW_ORDER.map(pick).filter(Boolean);
     const ev = pick('.xam-eval-btn');
     let row = box.querySelector('.xam-composer-row');
-    if (!row) {
+    if (!btns.length && row) { row.remove(); row = null; } // 内联回复框只有帮我评价，不留空行占位
+    if (btns.length && !row) {
       row = document.createElement('span');
       row.className = 'xam-composer-row';
       row.style.cssText = 'display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:2px;' +
@@ -4937,12 +4992,12 @@ button.act[hidden] { display: none; }
     // 自愈：旧版误挂进含编辑框的 flex 容器会把编辑框挤窄（占位竖排），
     // 这种位置不算已归位，必须搬出来重新找权限行/退工具栏。
     const editorEl = box.querySelector('[contenteditable="true"]');
-    const placedOk = row.parentElement && row.parentElement !== bar && box.contains(row) &&
+    const placedOk = row && row.parentElement && row.parentElement !== bar && box.contains(row) &&
       !(editorEl && row.parentElement.contains(editorEl)) && !row.parentElement.contains(bar) &&
       row.parentElement.offsetHeight > 0 && row.parentElement.offsetHeight <= 72;
     const slot = placedOk ? row.parentElement : permissionSlotOf(bar, box);
     const target = slot || bar;
-    if (row.parentElement !== target) {
+    if (row && row.parentElement !== target) {
       if (target === bar) {
         const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
         let anchor = send;
@@ -4958,7 +5013,7 @@ button.act[hidden] { display: none; }
         editorEl.style.minWidth = '180px';
         if (editorEl.parentElement) { editorEl.parentElement.style.flex = '1 1 auto'; editorEl.parentElement.style.minWidth = '180px'; }
       } catch (e) {}
-      if (target !== bar && editorEl.offsetWidth > 0 && editorEl.offsetWidth < 160) {
+      if (row && target !== bar && editorEl.offsetWidth > 0 && editorEl.offsetWidth < 160) {
         const send2 = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
         let anchor2 = send2;
         while (anchor2 && anchor2.parentElement && anchor2.parentElement !== bar) anchor2 = anchor2.parentElement;
@@ -4974,15 +5029,15 @@ button.act[hidden] { display: none; }
     // 四按钮始终图标+文字（用户明确要求，不做光图标）；窄宽只压缩间距/字号/内边距，
     // 文字不隐藏，防四按钮+权限控件挤爆一行靠紧凑排版而非砍文案。
     const narrow = (box.clientWidth && box.clientWidth < 560) || (bar.clientWidth && bar.clientWidth < 460);
-    row.style.gap = narrow ? '0px' : '2px';
-    for (const b of btns.concat(ev ? [ev] : [])) {
+    if (row) row.style.gap = narrow ? '0px' : '2px';
+    for (const b of btns) { // 帮我评价保持原版 13px/0 8px，不参与窄宽压缩
       const sp = b.querySelector('.xam-act-label');
       if (sp) sp.style.display = '';
       b.style.gap = narrow ? '3px' : '5px';
       b.style.padding = narrow ? '0 3px' : '0 6px';
       b.style.fontSize = narrow ? '12px' : '13px';
     }
-    const have = Array.from(row.children);
+    const have = row ? Array.from(row.children) : [];
     if (!(have.length === btns.length && btns.every((b, i) => b === have[i]))) {
       for (const b of btns) {
         b.style.flex = '0 0 auto';
@@ -4991,21 +5046,12 @@ button.act[hidden] { display: none; }
         row.appendChild(b); // 按 COMPOSER_ROW_ORDER 依次 append 即得目标顺序
       }
     }
-    // 评价：工具栏内、发送按钮左侧（原位置不动）；退回工具栏时排在四按钮行之后
-    if (ev) {
-      let actions = bar.querySelector(':scope > .xam-composer-actions');
-      if (!actions) {
-        actions = document.createElement('span');
-        actions.className = 'xam-composer-actions';
-        actions.style.cssText = 'display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:2px;' +
-          'flex:0 1 auto;min-width:0;white-space:nowrap;';
-        const send = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
-        let anchor = send;
-        while (anchor && anchor.parentElement && anchor.parentElement !== bar) anchor = anchor.parentElement;
-        if (anchor) bar.insertBefore(actions, anchor); else bar.appendChild(actions);
-      }
-      if (ev.parentElement !== actions) { ev.style.marginLeft = '2px'; ev.style.marginRight = '2px'; actions.appendChild(ev); }
-    }
+    // 帮我评价：照原版 injectInlineReplyButtons 落点——从发送按钮向上爬到
+    // 横向 flex 父级，插在该节点之前，与「回复」同排紧贴其左（原版
+    // copilot.js findInlineReplyComposerTargets + main.js:6536-6594）。
+    // 旧实现把按钮塞进 toolBar 的 actions 容器，内联框 toolBar 是纵向布局，
+    // 结果评价悬在回复按钮上方单独一行（Stone 截图）。
+    if (ev) placeEvalBtn(bar, box, ev);
     return row;
   }
 
@@ -5023,6 +5069,23 @@ button.act[hidden] { display: none; }
     for (let i = 0; i < bars.length; i++) {
       const bar = bars[i];
       const box0 = composerBoxOf(bar);
+      // 详情页内联回复框照原版：只有「帮我评价」一个钮同排贴回复按钮左侧。
+      // 撤销/润色/中译英/AI写稿是咱们自有功能、原版回复框没有，内联框里
+      // 挂出来会挤成编辑框上方一排（Stone 截图）；它们只在弹窗回复框与
+      // 发帖框出现（权限行/工具栏）。存量已挂的内联四按钮直接摘掉。
+      const inlineDetail = /^\/[^/]+\/status\/\d+/.test(location.pathname || '') &&
+        !modalRootOf(bar) && bar.querySelector('[data-testid="tweetButtonInline"]');
+      if (inlineDetail) {
+        box0.querySelectorAll('.xam-undo-btn,.xam-polish-btn,.xam-a2e-btn,.xam-ai-btn,.xam-composer-row')
+          .forEach((b) => b.remove());
+        if (S.aiSpriteTweetEntry === false) {
+          box0.querySelectorAll('.xam-eval-btn').forEach((b) => b.remove());
+        } else if (!box0.querySelector('.xam-eval-btn')) {
+          decorateExtraBtns(bar, 'reply', true);
+        }
+        ensureComposerActions(bar);
+        continue;
+      }
       // 开关关掉时摘掉已挂的按钮（按 composer 范围，权限行里的也摘）
       if (!wantUndo) box0.querySelectorAll('.xam-undo-btn').forEach((b) => b.remove());
       if (!wantA2e) box0.querySelectorAll('.xam-a2e-btn').forEach((b) => b.remove());
@@ -5071,7 +5134,7 @@ button.act[hidden] { display: none; }
       for (const control of controls) {
         if (control.closest('nav') || control.closest('.xam-composer-row')) continue;
         const label = (control.getAttribute('aria-label') || '') + ' ' + (control.textContent || '');
-        if (!/回复|返信|reply|关注|フォロー|follow|认证|認証|verified|提及|メンション|mention/i.test(label)) continue;
+        if (!/所有人可以回复|Everyone can reply|Who can reply|回复权限|返信できる|誰が返信/i.test(label)) continue; // 只认真权限行，防详情页内联框误挂到编辑框上方
         for (let slot = control.parentElement; slot && slot !== box; slot = slot.parentElement) {
           // 绝不挂进含编辑框/工具栏的容器：会把编辑框挤窄、占位竖排
           if ((editor && slot.contains(editor)) || slot.contains(bar)) break;
@@ -5085,7 +5148,7 @@ button.act[hidden] { display: none; }
     return null;
   }
 
-  function decorateExtraBtns(bar, mode) {
+  function decorateExtraBtns(bar, mode, onlyEval) {
     const box = composerBoxOf(bar);
     const mk = (cls, label) => {
       const b = document.createElement('button');
@@ -5097,12 +5160,25 @@ button.act[hidden] { display: none; }
       b.style.cssText = A2E_BTN_CSS;
       return b;
     };
-    if (!box.querySelector('.xam-polish-btn')) {
+    if (!onlyEval && !box.querySelector('.xam-polish-btn')) {
       bar.appendChild(mk('xam-polish-btn', t('润色')));
     }
-    // 评价仅回复框，位置保持发送左侧（ensureComposerActions 收口，不进四按钮行）
+    // 帮我评价仅回复框：照原版内联回复钮（main.js FEED_BTN_CSS +
+    // .xguru-inline-reply）——MASCOT_MINI 22x20 + 文案，h32、padding 0 8px、
+    // margin-left:auto、margin-right:8px、13px/700、灰字 hover 蓝。
+    // 落点由 placeEvalBtn 收口到发送按钮同排左侧。
     if (mode !== 'post' && !box.querySelector('.xam-eval-btn')) {
-      bar.appendChild(mk('xam-eval-btn', t('评价')));
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'xam-eval-btn xam-inline-reply-btn'; b.dataset.xamMode = mode;
+      const mini = window.XAM && window.XAM.aiSpriteCore && window.XAM.aiSpriteCore.MASCOT_MINI_SVG;
+      b.innerHTML = (mini || spriteIconSvg(22)) + '<span class="xam-act-label"></span>';
+      b.querySelector('.xam-act-label').textContent = t('帮我评价');
+      b.setAttribute('aria-label', t('用蓝V小精灵帮我评价'));
+      b.style.cssText = 'position:relative;z-index:1;margin-left:auto;margin-right:8px;flex:0 0 auto;align-self:center;' +
+        'display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 8px;border-radius:999px;border:0;' +
+        'background:transparent;color:var(--xam-icon,#536471);font-size:13px;font-weight:700;line-height:1;' +
+        'white-space:nowrap;cursor:pointer;font-family:inherit;box-sizing:border-box;';
+      bar.appendChild(b);
     }
   }
 
@@ -6301,6 +6377,35 @@ button.act[hidden] { display: none; }
    * 文案优化会给诊断 + 改写版 + 两个不同角度的备选，且可一键替换发帖框内容。
    */
 
+  // 帮我评价点击：照原版 openCopilotForSource(reply)——打开写作面板切回复
+  // 任务、带 thread context、绑内联回复框（填入/一键回复落到这个框）。
+  // 工作台不可用时回退旧「评价帖子」卡，不让按钮点了没反应。
+  function openInlineReplyWriting(bar, btn) {
+    const W = window.XAM && window.XAM.workbench;
+    const detailM = /^\/([^/]+)\/status\/(\d+)/.exec(location.pathname || '');
+    let art = null;
+    const arts = Array.from(document.querySelectorAll('article[data-testid="tweet"], article[role="article"]'));
+    if (detailM) {
+      art = arts.find((a) => a.querySelector('a[href*="/status/' + detailM[2] + '"]')) || null;
+    }
+    if (!art) {
+      for (const a of arts) {
+        if (a.parentElement && a.parentElement.closest('article')) continue;
+        if (bar && (a.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)) art = a;
+      }
+    }
+    if (W && W.openWriting && art) {
+      const source = articleSource(art, detailM ? detailM[2] : '');
+      source.isReply = true;
+      W.openWriting('', btn, {
+        source, task: 'reply', replyTargetEl: art,
+        inlineComposerEl: bar ? composerBoxOf(bar) : null,
+      });
+      return;
+    }
+    aiEvaluateParent(bar);
+  }
+
   function aiEvaluateParent(toolbar) {
     if (!aiCfg || !aiCfg.key) { aiSetup(); return; }
     const ctx = aiContext(toolbar);
@@ -6503,7 +6608,7 @@ button.act[hidden] { display: none; }
       e.preventDefault(); e.stopPropagation();
       const bar2 = toolbarOfBtn(extraEl); // 润色在权限行时不在 toolBar 内
       if (extraEl.classList.contains('xam-polish-btn')) aiOptimizeDraft(bar2);
-      else aiEvaluateParent(bar2);
+      else openInlineReplyWriting(bar2, extraEl);
       return;
     }
     const btnEl = e.target && e.target.closest ? e.target.closest('.xam-ai-btn') : null;

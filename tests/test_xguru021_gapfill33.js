@@ -11,7 +11,7 @@ const wb = read('workbench.js'), wcss = read('workbench.css'), content = read('c
 const i18n = read('i18n-core.js'), bg = read('background.js'), options = read('options.js');
 
 ok('面板头部：认证账号徽章在名字旁，粉丝行在名字下', () => {
-  assert.ok(wb.includes('xwb-namerow') && wb.includes("t('蓝V大神')"), 'badge');
+  assert.ok(wb.includes('xwb-namerow') && wb.includes("t('认证账号')") && wb.includes("'未认证'"), 'badge');
   const shell = wb.slice(wb.indexOf('function shell()'), wb.indexOf('function applySavedPos'));
   assert.ok(shell.indexOf('xwbName') < shell.indexOf('xwbVbadge'), 'name before badge');
   assert.ok(shell.indexOf('xwbVbadge') < shell.indexOf('xwbFollowers'), 'stats below name row');

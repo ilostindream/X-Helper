@@ -61,7 +61,7 @@
     bellOff: svg('<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/>'),
     trash: svg('<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/>'),
     back: svg('<path d="M15 5l-7 7 7 7"/>'),
-    less: svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
+    less: svg('<circle cx="12" cy="12" r="8.5"/><path d="M7.5 12h9"/>'),
     quote: svg('<path d="M5 17c-1.7 0-3-1.3-3-3V7h7v7c0 2.8-2.2 5-5 5zM16 17c-1.7 0-3-1.3-3-3V7h7v7c0 2.8-2.2 5-5 5z" transform="translate(1 0)"/>'),
     interest: svg('<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>'),
     plus: svg('<path d="M12 5v14M5 12h14"/>'),
@@ -608,7 +608,7 @@
       '<div class="xwb-head" id="xwbHead">' +
         '<div class="xwb-id"><div class="xwb-ava" id="xwbAva">@</div>' +
         '<div class="xwb-idmeta"><div class="xwb-namerow"><b id="xwbName">…</b>' +
-        '<span class="xwb-nameline" id="xwbVbadge">' + IC.verified + '<span>' + t('蓝V大神') + '</span></span></div>' +
+        '<span class="xwb-nameline" id="xwbVbadge">' + IC.verified + '<span id="xwbVbadgeText">' + t('认证账号') + '</span></span></div>' +
         '<div class="xwb-acct-bar"><span class="xwb-acct-stat"><b id="xwbFollowers">—</b> ' + t('粉丝') + '</span>' +
         '<span class="xwb-acct-dot">·</span><span class="xwb-acct-stat xwb-acct-ver">' + IC.verified + '<b id="xwbVf">—</b> ' + t('蓝V粉丝') + '</span></div>' +
         '</div></div>' +
@@ -632,7 +632,7 @@
       '</div>' +
       '<button type="button" class="xwb-share-banner" id="xwbShareBanner" hidden>' +
         '<span class="xwb-share-ava" aria-hidden="true">' + (Sprite.PRO_MASCOT_SVG || '') + '</span>' +
-        '<span class="xwb-share-txt">' + t('分享给朋友') + '</span>' +
+        '<span class="xwb-share-txt">' + t('分享赚会员') + '</span>' +
         '<span class="xwb-share-go">' + t('去分享') + ' ›</span></button>' +
       '<div class="xwb-body" id="xwbBody"></div>' +
       '<div class="xwb-foot"><span class="xwb-sync xwb-sync-st" id="xwbSync" role="status" aria-live="polite"><i></i><span>' + esc(t('本地数据')) + '</span></span>' +
@@ -826,7 +826,7 @@
       if (act.classList.contains('ob-backdrop') && e.target !== act) return;
       const a = act.getAttribute('data-act');
       const v = act.getAttribute('data-v') || '';
-      if (a === 'hot-filter') { settings.workbenchHotFilter = v; saveSettings({ workbenchHotFilter: v, hotFilterV: 2 }); recordDiag('info', 'radar.filter', { filter: v }); render(); }
+      if (a === 'hot-filter') { settings.workbenchHotFilter = v; saveSettings({ workbenchHotFilter: v, hotFilterV: 3 }); recordDiag('info', 'radar.filter', { filter: v }); render(); }
       else if (a === 'hot-refresh') {
         if (hotSyncing) return;
         hotSyncOnce(true); render();
@@ -1623,7 +1623,7 @@
           eng: (row.querySelector('.xwb-radar-eng') || {}).textContent || '',
         });
       });
-      return { rows, scrollTop: body.scrollTop, filter: ['all', 'match', 'fast'].indexOf(settings.workbenchHotFilter) >= 0 ? settings.workbenchHotFilter : 'all' };
+      return { rows, scrollTop: body.scrollTop, filter: settings.workbenchHotFilter === 'fast' ? 'fast' : 'match' };
     } catch (e) { return null; }
   }
   function applyHotReveal() {
@@ -1746,7 +1746,7 @@
     const goodAvatar = !!acc.avatar, goodName = !!acc.name && acc.name !== acc.handle, goodFans = Number(acc.followers) > 0;
     if (goodAvatar || goodName || goodFans) {
       const next = {
-        handle: (s && s.handle) || handle,
+        handle: handle,
         avatar: goodAvatar ? acc.avatar : (s && s.avatar) || '',
         name: goodName ? acc.name : (s && s.name) || '',
         followers: goodFans ? Number(acc.followers) : (s && Number(s.followers) > 0 ? Number(s.followers) : 0),
@@ -1763,6 +1763,7 @@
   }
 
   let acctSwapBusy = false;
+  let followersBackfillTried = false; // 粉丝总数补取每页一次
   let loadPendingKeys = null, loadPendingCbs = [], loadTimer = null, loadFirstAt = 0, loadInFlight = false;
   function loadDataSoon(keys, cb) {
     if (!loadPendingKeys) { loadPendingKeys = new Set(); loadFirstAt = Date.now(); }
@@ -1859,7 +1860,34 @@
         account = C.buildAccount({ self: data.self, authors: authors }, earnings.verifiedFollowers);
         account = hydrateAccount(account, r[PROFILE_KEY]);
         if (!(Number(account.followers) > 0) && Number(earnings && earnings.followers) > 0) account.followers = Number(earnings.followers);
+        if (!(Number(account.followers) > 0) && account.handle && !followersBackfillTried) {
+          followersBackfillTried = true;
+          // DOM 补取：本人主页的粉丝链接带真实总数（/handle/verified_followers）
+          try {
+            const link = document.querySelector('a[href="/' + account.handle + '/verified_followers"],a[href="/' + account.handle + '/followers"]');
+            const m = link && String(link.textContent || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([万亿KMB])?/i);
+            if (m) {
+              const mult = { '万': 1e4, '亿': 1e8, K: 1e3, M: 1e6, B: 1e9 }[String(m[2] || '').toUpperCase()] || 1;
+              const n = Math.round(parseFloat(m[1]) * mult);
+              if (n > 0 && mult === 1) account.followers = n; // 缩写数不精确，只认完整数字
+            }
+          } catch (e) {}
+          // 接口补取：重放概览查询，relationship_counts.followers 落快照后自动重读
+          try {
+            const ES = window.XAM && window.XAM.earningsSync;
+            if (!(Number(account.followers) > 0) && ES && typeof ES.now === 'function') ES.now(true);
+          } catch (e) {}
+        }
         $('xwbName').textContent = account.name;
+        // 头部徽章常显，文案按认证状态二选一（Stone 定）：认证账号 / 未认证。
+        // 判定：蓝V粉丝数>0、作者表 verified 标记、或收益已开通/审核/暂停
+        // （均需 Premium 认证）任一成立即认证；都没有按未认证。
+        const vbt = $('xwbVbadgeText');
+        if (vbt) {
+          const isVerified = !!(account.verified || Number(account.verifiedFollowers) > 0 ||
+            (earnings && (earnings.enrolled || ['enrolled', 'pending', 'paused'].indexOf(earnings.status) >= 0)));
+          vbt.textContent = t(isVerified ? '认证账号' : '未认证');
+        }
         const fol = $('xwbFollowers'), vf = $('xwbVf');
         if (fol) fol.textContent = account.followers != null ? exactCount(account.followers) : '—';
         if (vf) vf.textContent = account.verifiedFollowers ? exactCount(account.verifiedFollowers) : '—';
@@ -2770,7 +2798,7 @@
       const eng = Sprite.ENGINE_MASCOT_SVGS || {};
       body =
         '<div class="xwb-set-persona-card">' +
-          '<div class="xwb-set-persona-hd"><span class="xwb-set-persona-icon" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+          '<div class="xwb-set-persona-hd"><span class="xwb-set-persona-icon" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.MASCOT_MINI_SVG || '') + '</span>' +
           '<span class="xwb-set-persona-meta"><b>' + esc(t('小精灵设定')) + '</b><span>' + esc(t('创作小精灵将严格遵循自定义的创作设定要求')) + '</span></span></div>' +
           '<textarea id="xwbSetPersona" class="xwb-set-style" rows="3" maxlength="2000" placeholder="' + esc(t('例如：口语化短句、每段不超过 2 句、少用破折号、多讲实操细节、结尾加一句开放提问…')) + '">' + esc(d.persona || '') + '</textarea>' +
         '</div>' +
@@ -2846,7 +2874,11 @@
       : tab === 'hot' ? renderHot()
       : tab === 'studio' ? renderStudio()
       : renderBench();
-    if (html !== lastBodyHtml) { hideTip(); body.innerHTML = html; lastBodyHtml = html; }
+    if (html !== lastBodyHtml) { hideTip(); body.innerHTML = html; lastBodyHtml = html;
+      // 精灵动画相位续接：负延迟对齐墙钟，DOM 重建不把 idle 动效打回静止起点
+      const sw = body.querySelector('.xwb-sprite-wrap');
+      if (sw) sw.style.setProperty('--xh-t', '-' + ((Date.now() / 1000) % 3600).toFixed(2) + 's');
+    }
     if (tab === 'hot' && !wbSetOpen && !wbMemberOpen) {
       // 热点页左下角：共 N 条热帖（原版 radar 页脚），同步中蓝点脉冲、有帖绿点、无帖灰点
       setSyncText(t('共 ') + hotTotalCount + t(' 条热帖'), hotTotalCount > 0, hotSyncing ? 'busy' : hotTotalCount > 0 ? 'ok' : 'off');
@@ -3865,8 +3897,8 @@
     const topicsHtml = mfTopics.length
       ? '<div class="xwb-topic-hd xwb-topic-hd2"><span>' + ic('sparkle') + ' ' + t('近期建议选题') + '</span><span class="xwb-topic-hint">' + t('一键填入去写稿') + '</span></div>' +
         mfTopics.map((tp) =>
-           '<div class="xwb-topicrow" data-act="topic-draft" data-v="' + esc(tp) + '"><span class="xwb-topic-ico" aria-hidden="true">' + ic('bulb') + '</span><span class="xwb-topictext">' + esc(tp) + '</span>' +
-          '<button type="button" class="xwb-hitgo" data-act="topic-draft" data-v="' + esc(tp) + '">' + ic('studio') + t('去写稿') + '</button></div>').join('')
+           '<button type="button" class="xwb-topicrow" data-act="topic-draft" data-v="' + esc(tp) + '"><span class="xwb-topictext">' + esc(tp) + '</span>' +
+          '<span class="xwb-topic-go">' + t('去写稿') + '</span></button>').join('')
       : '';
     const mfAt = (mfEntry && mfEntry.at) || (myFormula && myFormula.at) || 0;
     const mfMode = brain() ? brain().resolveEngine(settings) : 'custom';
@@ -3899,7 +3931,7 @@
         Math.round(r.replyShare * 100) + '% ' + t('的曝光来自回复，回复不计入奖励。') + '</span></div>' : '');
     const list = (r.items.length
       ? '<div class="xwb-hitlist">' + r.items.map((x, i) => {
-          const pct = maxViews > 0 ? Math.max(4, Math.round(C.num(x.views) / maxViews * 100)) : 0;
+          const pct = maxViews > 0 ? Math.max(3, Math.round(C.num(x.views) / maxViews * 100)) : 0;
           const media = x.hasVideo ? ' · ' + t('视频') : ((x.hasImage || x.thumb) ? ' · ' + t('图') : '');
           return '<div class="xwb-hitrow"><b class="xwb-hitrank r' + Math.min(i + 1, 4) + '">' + (i + 1) + '</b>' +
           '<div class="xwb-hitmain"><a class="xwb-hittext" href="' + esc(C.safeHttpsUrl(x.url) || '#') + '" target="_blank" rel="noopener">' + esc(C.truncateText(x.text, 40)) + '</a>' +
@@ -4537,6 +4569,8 @@
       '<div class="xwb-cele-head"><button type="button" data-act="celebrate-back" aria-label="' + esc(t('返回')) + '">' + ic('back') + '</button>' +
       '<b>' + esc(L3('给你的写作小精灵定个风格', 'Set your writing sprite style', '執筆精霊のスタイル設定')) + '</b>' +
       '<button type="button" data-act="celebrate-skip" title="' + esc(t('关闭')) + '" aria-label="' + esc(t('关闭')) + '">×</button></div>' +
+      '<div class="celeb-spirit-hero"><span class="celeb-spirit-mascot" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+      '<div class="celeb-speech">' + esc(L3('告诉我你的口吻，之后都按你的风格写～', "Tell me your style — I'll draft in your voice!", '口調を教えてね、そのスタイルで書くよ～')) + '</div></div>' +
       '<p>' + esc(L3('告诉小精灵你平时怎么发帖，生成的文案会更像你。随时可在设置里改。', 'Tell the sprite how you post so drafts sound like you. Change anytime in Settings.', '投稿スタイルを教えると下書きがあなたらしくなります。設定でいつでも変更可能。')) + '</p>' +
       '<div class="xwb-cele-chips">' + chipHtml + '</div>' +
       '<textarea id="xwbCelePersona" maxlength="2000" rows="4" placeholder="' + esc(L3('例如：短句、口语化，观点犀利，结尾加开放提问…', 'e.g. Short, conversational, sharp takes, end with an open question…', '例：短文、口語的、鋭い視点、最後に質問…')) + '">' + esc(draft) + '</textarea>' +
@@ -4713,7 +4747,9 @@
       : (verifiedOk ? (e.curViews || 0) : 0);
     const ratio = cyc.ratio != null ? cyc.ratio : e.verifiedRatio;
     const pd = series.length ? C.periodDelta((e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries), String(cyc.from || series[0].key), String(dataEnd || series[series.length - 1].key)) : null;
-    const pctTxt = (v) => v == null ? '' : ' <em class="xwb-delta ' + (v >= 0 ? 'up' : 'down') + '">' + (v >= 0 ? '↗' : '↘') + Math.abs(v * 100).toFixed(1).replace(/\.0$/, '') + '%</em>';
+    const pctTxt = (v) => v == null ? '' : ' <em class="xwb-delta ' + (v >= 0 ? 'up' : 'down') + '">' +
+      '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="' + (v >= 0 ? 'M2.5 9.5 9.5 2.5M4 2.5h5.5V8' : 'M2.5 2.5 9.5 9.5M4 9.5h5.5V4') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      Math.abs(v * 100).toFixed(1).replace(/\.0$/, '') + '%</em>';
 
     // 收益柱：真实发放 + 预估柱（来自 earningsEstimate().est.mid）；最多 12 期，
     // 固定列宽横向滚动（最新期在最左、初始可见，右滑看更早的期、左滑回最新），不挤压变形
@@ -5475,14 +5511,14 @@
       radarItems.find((x) => String(x.id) === id)).filter(Boolean).slice(0, 3);
     const ready = !!trendOut && trendLang === lang() && Date.now() - trendAt <= 2 * 3600000;
     const tooFew = trendPool.length < 8 && (items || []).length < 8;
-    if (!ready && !trendBusy && !trendFailed) return '';
-    if (!ready && tooFew && !trendBusy) return '';
+    // 实机原版趋势卡常显在热点页顶部（Stone 截图）：未解读时显示加载舞台，
+    // 不再整卡隐藏。pending=自动解读即将触发/进行中。
     const waitRaw = Math.ceil((Math.max(trendRetryAt, ready && trendAt ? trendAt + 15 * 60000 : 0) - Date.now()) / 60000); const wait = trendNoteShown || trendFailed ? waitRaw : 0;
     const pause = wait > 0 ? t('约') + ' ' + wait + ' ' + t('分钟后可重新解读') : '';
     const tip = pause || (tooFew ? t('热点不足，稍后再试')
       : trendAt && ready ? t('重新解读热点') + '（' + C.ago(trendAt, Date.now(), lang()) + t('更新') + '）'
       : t('重新解读热点'));
-    const feedback = trendFailed ? t('暂时无法解读，稍后自动重试') : pause;
+    const feedback = trendFailed ? t('暂时无法解读，稍后自动重试') : tooFew && !ready ? t('热点不足，稍后再试') : pause;
     const links = ready && trendExpanded ? sourcesAll.map((x) => {
       const shown = x.translatedText || x.text || '';
       const title = tweetTitleAttr(shown, x.text);
@@ -5511,7 +5547,8 @@
       return '<i class="xwb-trend-particle t' + tone + '" style="--dx:' + dx + 'px;--dy:' + dy +
         'px;--dur:' + dur + 's;--delay:' + delay + 's;--sz:' + size + 'px"></i>';
     }).join('') : '';
-    const stage = trendBusy
+    const pending = !ready && !trendFailed && !tooFew;
+    const stage = (trendBusy || pending)
       ? '<div class="xwb-reading-stage" role="status" aria-label="' + esc(t('正在解读热点…')) + '">' +
         '<span class="xwb-trend-particles" aria-hidden="true">' + trendParticles + '</span>' +
         '<svg class="xwb-reading-orbit" viewBox="0 0 180 80" aria-hidden="true">' +
@@ -5528,30 +5565,29 @@
         '<span class="xwb-reading-stage-text">' + t('正在解读热点…').replace(/…$/, '') +
         '<span class="xwb-stage-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span></div>'
       : '';
-    return '<div class="xwb-trend-card' + (trendBusy ? ' is-loading' : '') + (ready ? ' has-result' : '') + '">' +
+    return '<div class="xwb-trend-card' + ((trendBusy || pending) ? ' is-loading' : '') + (ready ? ' has-result' : '') + '">' +
       '<span class="xwb-reading-spirit" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
       heading + stage +
       '<button type="button" class="xwb-ins-refresh" data-act="trend-run" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"' +
       (trendBusy || tooFew || hotSyncing ? ' disabled' : '') + '>' + ic('refresh') + '</button>' +
-      (!trendBusy && feedback ? '<div class="xwb-reading-note" role="status">' + esc(feedback) + '</div>' : '') +
+      (!trendBusy && !pending && feedback ? '<div class="xwb-reading-note" role="status">' + esc(feedback) + '</div>' : '') +
       links + '</div>';
   }
 
   function renderHot() {
     const profile = C.peekProfile(myPosts.concat(archiveHitPosts()));
     const me = account ? account.handle : '';
-    // 三档对齐 XGuru：全部（默认）/ 高匹配 / 高流速；池内排序已是
-    // velocity×(高匹配?1.15:1)，筛选只过滤不重排。
-    let filter = ['all', 'match', 'fast'].indexOf(settings.workbenchHotFilter) >= 0 ? settings.workbenchHotFilter : 'all';
-    if (filter === 'match' && !(settings.hotFilterV >= 2)) filter = 'all'; // 迁移前旧默认兜底
+    // 实机原版（更新版）两档：为你推荐（默认）/ 高流速。开源源码三档
+    // 全部/高匹配/高流速与实机不一致，以 Stone 截图为准（2026-12-16）。
+    const filter = settings.workbenchHotFilter === 'fast' ? 'fast' : 'match';
     const r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: 500, minVelocity: 0, excludeHandle: me });
     hotTotalCount = r.items.length;
     let items = C.filterDismissedHotPosts(r.items, studioLib); // 少看只隐藏单帖，同作者其他帖照常
-    if (filter === 'fast') items = items.filter((x) => x.velocity >= 2000);
-    else if (filter === 'match') items = items.filter((x) => x.isHighMatch);
+    if (filter === 'fast') items = items.filter((x) => x.velocity >= 2000).sort((a, b) => b.velocity - a.velocity);
+    else items = items.slice().sort((a, b) => (b.isHighMatch ? 1 : 0) - (a.isHighMatch ? 1 : 0) || C.num(b.matchScore) - C.num(a.matchScore) || b.velocity - a.velocity);
     items = items.slice(0, 15);
     scheduleTrendCheck(r.items);
-    const filt = [['all', ic('hot'), t('全部')], ['match', ic('interest'), t('高匹配')], ['fast', Sprite.velocitySvg(20000), t('高流速')]];
+    const filt = [['match', ic('interest'), t('为你推荐')], ['fast', Sprite.velocitySvg(20000), t('高流速')]];
     const hotSt = C.hotSyncState(hotRec, Date.now(), typeof navigator === 'undefined' || navigator.onLine !== false);
     const hotBanner = hotSyncing ? ''
       : hotSt.kind === 'cooldown' ? t('热点限流冷却中，约') + ' ' + Math.max(1, Math.ceil(hotSt.retryInMs / 60000)) + ' ' + t('分钟后可刷新，当前显示本地缓存')
@@ -5578,16 +5614,16 @@
       '<button type="button" class="xwb-mini-act' + (hotSyncing ? ' busy' : '') + '" data-act="hot-refresh"' + (hotSyncing || hotSt.kind === 'cooldown' ? ' disabled' : '') + '>' +
       '<span' + (hotSyncing ? ' aria-hidden="true"' : '') + '>' + ic('refresh') + t('刷新热点') + '</span>' +
       (hotSyncing ? '<span>' + scanner + t('刷新中') + '</span>' : '') + '</button></div>' +
-      '<div class="xwb-hot-status' + (!hotSyncing && hotBanner ? ' warn' : '') + '" role="status"' +
+      '<div class="xwb-hot-status' + (!hotSyncing && hotSt.kind === 'cooldown' ? ' warn' : '') + '" role="status"' +
       (hotSyncing ? ' aria-label="' + esc(t('正在刷新热点…')) + '"' : '') +
       ' style="--xwb-radar-delay:' + radarDelay + 'ms">' + esc(status) +
       (hotSyncing ? '<i class="xwb-radar-scan" aria-hidden="true"></i>' : '') + '</div>' +
       (C.netState(navigator) !== 'online' ? '<div class="xwb-offline" role="status">' + t(C.netState(navigator) === 'offline' ? '当前离线，显示本地缓存' : '当前弱网，显示本地缓存') + '</div>'
         : '');
     if (!items.length) {
-      const empty = filter !== 'all' && hotTotalCount
-        ? t('当前筛选下暂无热帖，试试切换到「全部」或继续刷一会儿时间线。')
-        : t('暂无 24h 热帖。刷一下 X 首页时间线，或点击「刷新热点」即可自动捕获圈内起势内容。');
+      const empty = !radarItems.length ? t('暂无 24h 热帖。刷一下 X 首页时间线，或点击右上角「刷新热点」即可自动捕获圈内起势内容。')
+        : filter === 'match' ? t('暂时没有更多推荐，试试「刷新热点」。')
+        : t('暂时没有高流速热帖，去「为你推荐」看看。');
       return toolbar + '<div class="xwb-empty-card">' + empty + '</div>';
     }
     const watched = new Set(benchmarks.map((b) => String(b.handle || '').toLowerCase()));
@@ -5602,9 +5638,9 @@
       const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
       const why = C.radarWhy(x, { topicTerms, myAvgViews: myAvg });
       const whyIcon = { topic: ic('bench'), learn: ic('interest'), result: ic('me'), hot: ic('hot') }[why.kind];
-      const badge = filter !== 'match'
+      const badge = filter === 'fast'
         ? '<span class="xwb-radar-rank">' + (i + 1) + '</span>'
-        : '<span class="xwb-reason ' + why.kind + '">' + whyIcon + t(why.label) + '</span>';
+        : '<span class="xwb-reason ' + why.kind + '" title="' + esc(t(why.detail) + (why.term ? ' · ' + why.term : '')) + '">' + whyIcon + t(why.label) + '</span>';
       const isWatched = watched.has(String(x.authorHandle || '').toLowerCase());
       const saved = savedIds.has('hot-' + x.id);
       const isNewRow = hotSeenIds && !hotSeenIds.has(String(x.id));
@@ -5619,7 +5655,7 @@
         '<time>' + C.ago(x.createdAt, Date.now(), lang()) + '</time></div>' +
         '<footer class="xwb-rowfoot">' +
         '<button type="button" class="xwb-chip-xs" data-act="hot-less" data-v="' + esc(x.id) + '">' + ic('less') + t('少看') + '</button>' +
-        '<button type="button" class="xwb-chip-xs' + (isWatched ? ' is-watched' : '') + '" data-act="' + (isWatched ? 'bench-remove' : 'bench-add-h') + '" data-v="' + esc(x.authorHandle) + '" aria-pressed="' + isWatched + '"' + (isWatched ? '' : ' title="' + esc(t('加入对标账号')) + '"') + '>' + ic(isWatched ? 'check' : 'bench') + t(isWatched ? '取消对标' : '+ 对标') + '</button>' +
+        (isWatched ? '' : '<button type="button" class="xwb-chip-xs" data-act="bench-add-h" data-v="' + esc(x.authorHandle) + '" title="' + esc(t('加入对标账号')) + '">' + t('+ 对标') + '</button>') +
         '<button type="button" class="xwb-chip-xs' + (saved ? ' is-saved' : '') + '" data-act="topic-toggle" data-v="' + esc(x.id) + '" aria-pressed="' + saved + '">' + ic(saved ? 'check' : 'bookmark') + t(saved ? '已加入' : '加入选题') + '</button>' +
         '<span class="xwb-radar-write"><button type="button" class="xwb-chip-xs pri" data-act="draft" data-v="' + esc(x.id) + '">' + ic('studio') + '<span>' + t('借势写') + '</span><i aria-hidden="true"></i></button>' +
         '<span class="xwb-radar-quote"><button type="button" class="xwb-chip-xs" data-act="hot-quote" data-v="' + esc(x.id) + '">' + ic('quote') + t('写引用贴') + '</button></span></span>' +
@@ -6244,7 +6280,7 @@
     let body = '';
     if (bmBreak.state === 'loading') {
       body = '<div class="xwb-break-stage" role="status" aria-live="polite">' +
-        '<span class="xwb-break-mascot is-casting" aria-hidden="true">' + (Sprite.MASCOT_MINI_SVG || Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
+        '<span class="xwb-break-mascot is-casting" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || Sprite.MASCOT_MINI_SVG || '') + '</span>' +
         '<span class="xwb-break-stage-pill"><i class="xwb-break-spin" aria-hidden="true"></i>' + esc(t('小精灵正在拆解爆款结构…')) + '</span></div>';
     } else if (bmBreak.state === 'error') {
       body = '<div class="xwb-break-error" role="alert">' + esc(t('拆解失败')) + '</div>';

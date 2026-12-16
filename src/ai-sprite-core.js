@@ -40,8 +40,8 @@
       <path class="cp-m-sp sp4" fill="#f5b301" d="M8 38 9.2 41.3 12.5 42.5 9.2 43.7 8 47 6.8 43.7 3.5 42.5 6.8 41.3Z"/>
     </g>
     <g class="cp-m-wand">
-      <line x1="74" y1="44" x2="86" y2="22" stroke="#f5b301" stroke-width="3" stroke-linecap="round"/>
-      <path fill="#fde047" d="M87 13 88.9 18.6 94.5 20.5 88.9 22.4 87 28 85.1 22.4 79.5 20.5 85.1 18.6Z"/>
+      <line x1="79" y1="58" x2="79" y2="24" stroke="#f5b301" stroke-width="3.2" stroke-linecap="round"/>
+      <path fill="#fde047" d="M79 8 81.4 15.6 89 18 81.4 20.4 79 28 76.6 20.4 69 18 76.6 15.6Z"/>
     </g>
     <g class="cp-m-body">
       <path fill="#1d9bf0" d="M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z"/>
@@ -50,8 +50,8 @@
         <rect fill="#ffffff" x="51" y="29" width="5.5" height="10" rx="2.75" transform="rotate(6 53.7 34)"/>
       </g>
       <path d="M43 44.5c2.2 2.2 6.8 2.2 9 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-      <path class="cp-m-arm-l" d="M28 50c-3.5 3.8-4 8.2-1.5 11.2 2.2 2.6 6.2 2.4 8.5-.4" fill="none" stroke="#1d9bf0" stroke-width="7.5" stroke-linecap="round"/>
-      <path class="cp-m-arm-r" d="M68 50c3.5 3.8 4 8.2 1.5 11.2-2.2 2.6-6.2 2.4-8.5-.4" fill="none" stroke="#1d9bf0" stroke-width="7.5" stroke-linecap="round"/>
+      <path class="cp-m-arm-l" d="M29 48c-5.5 1.5-9 5.5-9.5 10.5" fill="none" stroke="#1d9bf0" stroke-width="7.5" stroke-linecap="round"/>
+      <path class="cp-m-arm-r" d="M67 48c4.5-.5 8.5-1.5 12-3" fill="none" stroke="#1d9bf0" stroke-width="7.5" stroke-linecap="round"/>
     </g>
   </svg>`;
 

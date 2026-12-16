@@ -40,8 +40,8 @@ ok('下载文件名剥穿越段，扩展名白名单', () => {
   assert.ok(backup.includes("'webp','gif'") && backup.includes('sanitizeName(tw.h)'));
 });
 ok('workbenchHotFilter 入 DEFAULTS 且规范化', () => {
-  assert.ok(settings.includes("workbenchHotFilter: 'all'"), '默认全部（对齐 XGuru）');
-  assert.ok(settings.includes("['all', 'match', 'fast'].indexOf(s.workbenchHotFilter)"), '三档规范化');
+  assert.ok(settings.includes("workbenchHotFilter: 'match'"), '默认为你推荐（实机原版两档）');
+  assert.ok(settings.includes("s.workbenchHotFilter === 'fast' ? 'fast' : 'match'"), '两档规范化');
 });
 ok('孤儿脚本：批量取关/批量回复每轮校验 runtime.id，三语齐全', () => {
   assert.ok(read('mutual.js').includes('chrome.runtime.id'));
