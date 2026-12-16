@@ -27,7 +27,7 @@
     workbenchHotFilter: 'all', // all | match | fast（热点筛选，默认全部，对齐 XGuru radarFilter；须入 DEFAULTS 否则回读被丢）
     hotFilterV: 2,            // 热点筛选默认值版本：v2 默认全部，存量旧默认 match 一次性迁移
     heatV: 2,                 // 流速徽章阈值版本：v2 对齐原版 1000/10000，存量旧默认 100/1000 一次性迁移
-    wbModeV: 2,               // 面板显示方式版本：v2 默认嵌入右侧栏，存量旧默认 float 一次性迁移
+    wbModeV: 2,               // 面板显示方式版本：v2 新用户默认嵌入右侧栏，存量 float 尊重不强改
     tzV: 2,                   // 统计时区版本：v2 默认 auto，存量旧默认 Asia/Shanghai 一次性迁移
     // 自动补全
     autoSync: true,
@@ -319,9 +319,8 @@
     s.aiSpriteReplyStyle = String(s.aiSpriteReplyStyle || '').slice(0, 6000);
     s.aiSpriteTweetEntry = s.aiSpriteTweetEntry !== false;
     s.aiEngineMode = ['grok', 'pro', 'custom'].indexOf(s.aiEngineMode) >= 0 ? s.aiEngineMode : 'custom';
-    // 一次性迁移：旧默认 float 与用户显式选 float 不可区分，按原版默认嵌入迁一次
-    // （与 panelPos 迁移同先例）；迁移后写 wbModeV=2，用户再选 float 会被尊重。
-    if (!(raw && raw.wbModeV >= 2) && s.wbDisplayMode === 'float') s.wbDisplayMode = 'dock';
+    // v1.9.258 修复：不再把存量 float 强改 dock（v1.9.257 强改 + 未真嵌入曾致满屏）。
+    // 存量显式/旧默认 float 一律尊重；只有从未存过该字段的新用户走默认 dock。
     s.wbModeV = 2;
     s.wbDisplayMode = s.wbDisplayMode === 'float' ? 'float' : 'dock';
     // 一次性迁移：旧默认 Asia/Shanghai 迁 auto（zh 界面解析结果仍是上海，无感；

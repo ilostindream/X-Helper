@@ -187,8 +187,10 @@
       try { if (diagLogs) chrome.storage.local.set({ [DIAG_LOG_KEY]: diagLogs }); } catch (e) {}
     }, 300);
   }
-  // 显示方式：默认嵌入右侧栏；只有迁移后（wbModeV>=2）显式选的 float 才悬浮
-  function isDockMode() { return !(settings && settings.wbDisplayMode === 'float' && Number(settings.wbModeV) >= 2); }
+  // 显示方式：新用户默认嵌入右侧栏；存量 float 一律尊重不强改（v1.9.258，
+  // v1.9.257 强改 dock 且未真嵌入曾致面板满屏）。设置未加载完先按悬浮，
+  // 避免 float 用户被先嵌入再搬回。
+  function isDockMode() { return !(settings && settings.wbDisplayMode === 'float'); }
   // 统计时区解析：auto 按语言 zh→上海/en→纽约/其他系统（对齐 XGuru tz）
   function resolveZone() {
     let z = settings && typeof settings.timezone === 'string' ? settings.timezone : '';
@@ -258,11 +260,205 @@
   function onSettings(s) { settings = s || {}; settingsLoaded = true; applyVisibility(); applyDisplayMode(); }
   function applyDisplayMode() {
     if (!root) return;
-    const dock = isDockMode();
-    root.classList.toggle('xwb-dock', !!dock);
-    if (dock) { root.style.left = ''; root.style.top = ''; root.style.right = ''; }
-    else applySavedPos();
+    dockObsUntil = Date.now() + 15000; // 模式切换后给侧栏渲染留观察窗
+    syncDockMount();
   }
+  /* ---------- 右侧栏真嵌入（v1.9.258，移植 XGuru embedSidebar 挂载逻辑） ----------
+   * v1.9.257 只加 .xwb-dock 类未移 DOM，fixed + width:100% 铺满全屏。
+   * 现在：找到侧栏挂载点才移入并加 .xwb-embedded（sticky + width:100%）；
+   * 找不到（窄屏/路由变化/侧栏未渲染）自动回退悬浮（fixed + 340px），
+   * MutationObserver + 1.2s 路由巡检重试，侧栏消失回退。CSS 另有未嵌入限宽兜底。 */
+  let dockEmbedded = false, dockObserver = null, dockObsRaf = 0, dockObsUntil = 0, dockLastPath = '';
+  function findSearchBar(col) {
+    const form = col.querySelector('form[role="search"]') || col.querySelector('[data-testid="SearchBox_Search_Input"]');
+    if (!form) return null;
+    let el = form;
+    while (el && el !== col) {
+      const pos = getComputedStyle(el).position;
+      if (pos === 'fixed') return el;
+      if (pos === 'sticky') {
+        const r = el.getBoundingClientRect();
+        if (r.height >= 24 && r.height <= 120) return el;
+      }
+      el = el.parentElement;
+    }
+    let candidate = null;
+    el = form;
+    while (el && el !== col) {
+      const p = el.parentElement;
+      if (p && p.children.length >= 2 && p.getBoundingClientRect().width >= 240) {
+        const r = el.getBoundingClientRect();
+        if (r.height >= 24 && r.height <= 120) candidate = el;
+      }
+      el = p;
+    }
+    return candidate;
+  }
+  function findSidebarColumn() {
+    const byTestId = document.querySelector('[data-testid="sidebarColumn"]');
+    if (byTestId) return byTestId;
+    if (typeof window === 'undefined' || window.innerWidth < 980) return null;
+    const primary = document.querySelector('[data-testid="primaryColumn"]');
+    const header = document.querySelector('header');
+    const seeds = [...document.querySelectorAll('aside, [role="complementary"], form[role="search"], [data-testid="SearchBox_Search_Input"]')];
+    for (const seed of seeds) {
+      if ((header && header.contains(seed)) || (primary && primary.contains(seed))) continue;
+      if (seed.closest && seed.closest('nav')) continue;
+      const seedMain = seed.closest && seed.closest('main');
+      if (seedMain && seedMain.getBoundingClientRect().width <= 760) continue;
+      let el = seed;
+      let best = null;
+      while (el && el.tagName !== 'MAIN' && el !== document.body && el !== document.documentElement) {
+        const r = el.getBoundingClientRect();
+        if (r.width >= 260 && r.width <= 480 && r.left >= window.innerWidth * 0.5) best = el;
+        el = el.parentElement;
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  const EMBED_GAP = 12;
+  function embedTop() {
+    const col = findSidebarColumn();
+    const bar = col && findSearchBar(col);
+    const pos = bar ? getComputedStyle(bar).position : '';
+    const pinned = pos === 'fixed' || pos === 'sticky';
+    const rawBottom = pinned && bar ? bar.getBoundingClientRect().bottom : 0;
+    const bottom = rawBottom > 0 && rawBottom <= 160 ? rawBottom : 0;
+    return Math.round(bottom) + EMBED_GAP;
+  }
+  function applyEmbedMetrics() {
+    if (!root || !dockEmbedded) return;
+    const top = embedTop();
+    const maxH = Math.max(240, window.innerHeight - top - 16);
+    if (root.style.top !== top + 'px') root.style.top = top + 'px';
+    if (root.style.getPropertyValue('--xp-max-h') !== maxH + 'px') root.style.setProperty('--xp-max-h', maxH + 'px');
+  }
+  function findSidebarSlot() {
+    const col = findSidebarColumn();
+    if (!col || !col.isConnected) return null;
+    if (col.getBoundingClientRect().width < 260) return null;
+    const bar = findSearchBar(col);
+    if (bar && bar.parentElement && bar.parentElement.getBoundingClientRect().width >= 240) {
+      let after = bar;
+      const next = bar.nextElementSibling;
+      if (next && next !== root && next.children.length === 0) after = next; // 搜索框占位块
+      return { container: bar.parentElement, after };
+    }
+    const stickyRoot = [...col.querySelectorAll('div')].find((d) => {
+      const pos = getComputedStyle(d).position;
+      return pos === 'sticky' && d.getBoundingClientRect().width >= 240;
+    }) || col;
+    const cards = stickyRoot.querySelectorAll('aside, section, article');
+    let firstCard = null;
+    for (const c of cards) {
+      if (c !== col && c.getBoundingClientRect().width >= 200) { firstCard = c; break; }
+    }
+    if (firstCard) {
+      let best = null;
+      let el = firstCard;
+      while (el && el.parentElement && el.parentElement !== col) {
+        const p = el.parentElement;
+        if (stickyRoot !== col && !stickyRoot.contains(p)) break;
+        if (p.children.length >= 2) {
+          const cs = getComputedStyle(p);
+          if (cs.display === 'flex' && cs.flexDirection === 'column' && p.getBoundingClientRect().width >= 240) {
+            best = { container: p, before: el };
+          }
+        }
+        el = p;
+      }
+      if (best) return best;
+      if (firstCard.parentElement && firstCard.parentElement.getBoundingClientRect().width >= 240) {
+        return { container: firstCard.parentElement, before: firstCard };
+      }
+    }
+    const stack = [stickyRoot, ...stickyRoot.querySelectorAll('div')].find((d) => {
+      if (d === root) return false;
+      const cs = getComputedStyle(d);
+      if (cs.display !== 'flex' || cs.flexDirection !== 'column') return false;
+      if (d.getBoundingClientRect().width < 240) return false;
+      return [...d.children].some((ch) => ch !== root && ch.getBoundingClientRect().height >= 24);
+    }) || stickyRoot;
+    const firstChild = [...stack.children].find((ch) => ch !== root && ch.getBoundingClientRect().height >= 24 && ch.getBoundingClientRect().width >= 200);
+    if (!firstChild) return null;
+    if (firstChild.querySelector && firstChild.querySelector('form[role="search"], [data-testid="SearchBox_Search_Input"], input[type="search"]')) {
+      return { container: stack, after: firstChild };
+    }
+    return { container: stack, before: firstChild };
+  }
+  function stopDockObserver() {
+    if (dockObserver) { dockObserver.disconnect(); dockObserver = null; }
+  }
+  function startDockObserver() {
+    if (dockObserver || !document.documentElement || typeof MutationObserver === 'undefined') return;
+    dockObserver = new MutationObserver(() => {
+      if (dockObsRaf) return;
+      dockObsRaf = requestAnimationFrame(() => {
+        dockObsRaf = 0;
+        if (Date.now() > dockObsUntil) { stopDockObserver(); return; }
+        syncDockMount();
+      });
+    });
+    dockObserver.observe(document.documentElement, { childList: true, subtree: true });
+  }
+  function fallbackFloat() {
+    if (!root) return;
+    const wasEmbedded = dockEmbedded;
+    dockEmbedded = false;
+    root.classList.remove('xwb-embedded');
+    if (root.parentElement !== document.body && document.body) document.body.appendChild(root);
+    root.style.left = ''; root.style.top = ''; root.style.right = '';
+    root.style.removeProperty('--xp-max-h');
+    if (wasEmbedded || !root.style.left) applySavedPos();
+  }
+  function syncDockMount() {
+    if (!root) return;
+    try {
+      const dock = isDockMode();
+      root.classList.toggle('xwb-dock', !!dock);
+      // 设置未加载 / float 模式 / 路由隐藏：悬浮形态，绝不撑满
+      if (!dock || !settingsLoaded || root.hidden) { stopDockObserver(); fallbackFloat(); return; }
+      // 已稳定嵌入：保持原位（防滚动虚拟化误跳），仅校正吸附指标；
+      // 搜索框后出现时挪到搜索框正下方（与原版同口径）
+      if (dockEmbedded && root.isConnected) {
+        const col = findSidebarColumn();
+        if (col && col.contains(root) && col.getBoundingClientRect().width >= 260) {
+          const bar = findSearchBar(col);
+          const prev = root.previousElementSibling;
+          const atTop = !bar || prev === bar || (prev && prev.previousElementSibling === bar && prev.children.length === 0);
+          if (atTop) { applyEmbedMetrics(); return; }
+        }
+      }
+      const slot = findSidebarSlot();
+      if (!slot) {
+        fallbackFloat();
+        if (Date.now() < dockObsUntil) startDockObserver();
+        return;
+      }
+      const needMove = root.parentElement !== slot.container || !root.isConnected ||
+        (slot.after && root.previousElementSibling !== slot.after) ||
+        (slot.before && root.nextElementSibling !== slot.before);
+      if (needMove) {
+        if (slot.after && slot.after.parentElement === slot.container) {
+          slot.container.insertBefore(root, slot.after.nextSibling);
+        } else if (slot.before && slot.before.parentElement === slot.container) {
+          slot.container.insertBefore(root, slot.before);
+        } else {
+          slot.container.prepend(root);
+        }
+      }
+      dockEmbedded = true;
+      root.classList.add('xwb-embedded');
+      root.style.left = ''; root.style.right = '';
+      stopDockObserver();
+      applyEmbedMetrics();
+    } catch (e) {
+      // 嵌入任何异常都回退悬浮限宽，宁可悬浮不可满屏
+      try { fallbackFloat(); } catch (err) {}
+    }
+  }
+
   function applyVisibility() {
     if (!root) return;
     // 路由白名单（对齐 XGuru）：主页/探索/通知/历史/创作者后台/数据分析/本人主页才显示。
@@ -273,6 +469,9 @@
     if (analysisPortal && !analysisPortal.isConnected) { analysisPortal = null; analysisOpen = false; unlockScroll('analysis'); }
     // 面板从隐藏路由回来时，把排队等待的数据提醒气泡补弹在面板旁
     if (!root.hidden) { try { if (metricQueue.length) showMetricNext(); } catch (e) {} }
+    // 路由变化重启侧栏观察窗；每次巡检重试嵌入、侧栏消失回退悬浮
+    if (location.pathname !== dockLastPath) { dockLastPath = location.pathname; dockObsUntil = Date.now() + 15000; }
+    syncDockMount();
   }
 
   // 收益页/付费墙页状态捕获：pending/paused/eligible 标签、达标进度 current/target、
@@ -329,6 +528,7 @@
     if (existing && existing.querySelector('.xwb-card')) {
       root = existing;
       applyVisibility();
+      applyDisplayMode();
       return root;
     }
     // A prior partial boot may have left an empty shell. Replace it instead
@@ -407,7 +607,7 @@
 
   /** 面板拖拽：按住标题栏移动，位置存本地；窄屏不启用，避免遮挡整屏。 */
   function applySavedPos() {
-    if (!root) return;
+    if (!root || dockEmbedded) return;
     let pos = null;
     try { pos = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
     if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
@@ -423,7 +623,7 @@
     const mini = $('xwbFab');
     if (!root || (!head && !mini)) return;
     if (!window.__xamWbResizeBound) { window.__xamWbResizeBound = true;
-      window.addEventListener('resize', () => { applySavedPos(); if (metricEl) { closeMetric(); showMetricNext(); } }, { passive: true }); }
+      window.addEventListener('resize', () => { dockObsUntil = Date.now() + 15000; syncDockMount(); applySavedPos(); if (metricEl) { closeMetric(); showMetricNext(); } }, { passive: true }); }
     // 展开态按住标题栏拖、最小化整卡任意处拖；阈值 |dx|+|dy|>3 才算拖，
     // 阈值内松手仍是点击（最小化点击展开）。位置四边留 8px 钳制，松手落盘。
     [head, mini].forEach((el) => {
@@ -431,7 +631,7 @@
       let dragging = false, dragId = null, sx = 0, sy = 0, ox = 0, oy = 0;
       el.addEventListener('pointerdown', (e) => {
         dragMoved = false;
-        if (isDockMode()) return;
+        if (dockEmbedded) return;
         if (dragging || e.button !== 0 || !e.isPrimary) return;
         if (el === head && e.target.closest('button,[role="button"]')) return;
         const r = root.getBoundingClientRect();
@@ -1163,7 +1363,7 @@
   // 折叠/展开切换：保留右下角锚点（原版 host 右下锚定，形态切换不跳位），钳制后落盘
   function setCollapsed(v) {
     if (!root || collapsed === !!v) { collapsed = !!v; applyCollapse(); return; }
-    const dock = isDockMode();
+    const dock = dockEmbedded;
     const r0 = root.getBoundingClientRect();
     collapsed = !!v;
     applyCollapse();

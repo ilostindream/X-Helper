@@ -31,7 +31,7 @@ assert.strictEqual(S.normSettings({ heatRise: 100, heatHot: 1000 }).heatRise, 10
 const custom = S.normSettings({ heatRise: 100, heatHot: 5000 });
 assert.strictEqual(custom.heatRise, 100); assert.strictEqual(custom.heatHot, 5000, '自定义阈值尊重');
 assert.strictEqual(S.normSettings({ heatRise: 100, heatHot: 1000, heatV: 2 }).heatRise, 100, '迁移后显式旧值尊重');
-assert.strictEqual(S.normSettings({ wbDisplayMode: 'float' }).wbDisplayMode, 'dock', '旧默认 float 一次性迁 dock');
+assert.strictEqual(S.normSettings({ wbDisplayMode: 'float' }).wbDisplayMode, 'float', '存量 float 尊重不强改（v1.9.258）');
 assert.strictEqual(S.normSettings({ wbDisplayMode: 'float', wbModeV: 2 }).wbDisplayMode, 'float', '显式 float 尊重');
 assert.strictEqual(S.normSettings({ timezone: 'Asia/Shanghai' }).timezone, 'auto', '旧默认上海一次性迁 auto');
 assert.strictEqual(S.normSettings({ timezone: 'Asia/Shanghai', tzV: 2 }).timezone, 'Asia/Shanghai', '显式上海尊重');

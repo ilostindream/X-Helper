@@ -46,7 +46,7 @@ console.log('gapfill5 ' + n + ' passed');
 // 角度B补齐
 const css2 = fs.readFileSync(__dirname + '/../src/workbench.css', 'utf8');
 ok(!css2.includes('prefers-color-scheme'), 'dark follows X theme');
-ok(css2.includes('.xwb-root.xwb-dock{width:100%;max-width:none}') && css2.includes('content-visibility:auto'), 'dock/content-visibility');
+ok(css2.includes('.xwb-root.xwb-dock.xwb-embedded{position:sticky;width:100%') && css2.includes('content-visibility:auto'), 'dock真嵌入/content-visibility');
 ok(wb.includes('lastBodyHtml') && wb.includes('renderRetryT'), 'render equal/focus guard');
 ok(wb.includes('retryAt') && wb.includes('failCount'), 'hot backoff persisted');
 ok(wb.includes('aria-selected'), 'tab aria');

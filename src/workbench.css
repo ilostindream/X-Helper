@@ -1,5 +1,5 @@
 /* X助手 · 前台工作台（视觉参数对齐参考层级，图标与品牌自有） */
-.xwb-root{position:fixed;right:14px;top:64px;z-index:2147483000;width:340px;max-width:calc(100vw - 16px);
+.xwb-root{position:fixed;right:14px;top:64px;z-index:2147483000;width:340px;max-width:min(340px,calc(100vw - 16px));
   --bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--gold:#f5b301;--ok:#00ba7c;--bad:#f4212e;--xwb-muted:var(--mute);--xwb-line:var(--line);
   font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--fg)}
 .xwb-root[hidden]{display:none}
@@ -142,8 +142,10 @@ html[data-xam-theme="dark"] .xwb-body::-webkit-scrollbar-thumb:active{background
 .xwb-mini-tag{flex:none;font-size:10px;font-weight:700;color:#b07d00;background:rgba(245,179,1,.16);padding:1px 6px;border-radius:6px}
 .xwb-mini-txt{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 html[data-xam-theme="dark"] .xwb-mini-tag{color:var(--gold)}
-.xwb-root.xwb-dock .xwb-minicard{width:100%;max-width:100%;box-shadow:none;border:1px solid var(--line);cursor:pointer}
-.xwb-root.xwb-dock .xwb-minicard:hover{border-color:var(--blue)}
+/* 收起态同样只在真嵌入后撑满侧栏；未嵌入限宽 300px，杜绝满屏（v1.9.258） */
+.xwb-root.xwb-dock:not(.xwb-embedded) .xwb-minicard{width:300px;max-width:min(300px,calc(100vw - 16px))}
+.xwb-root.xwb-dock.xwb-embedded .xwb-minicard{width:100%;max-width:100%;box-shadow:none;border:1px solid var(--line);cursor:pointer}
+.xwb-root.xwb-dock.xwb-embedded .xwb-minicard:hover{border-color:var(--blue)}
 .xwb-money{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 6px;margin-top:2px;padding:0}
 .xwb-money b{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.5px;color:var(--fg);font-variant-numeric:tabular-nums}
 .xwb-money>span:not(.xwb-money-actions){color:var(--mute);font-size:11px}
@@ -733,10 +735,14 @@ html[data-xam-theme="dark"]{.xwb-bmstats>div,.xwb-bmtrendwrap,.xwb-bmcompare{bor
 .xwb-hotnote{margin-left:auto;color:var(--mute);font-size:9.5px;align-self:center}
 .xwb-hotbar{align-items:center}
 html[data-xam-theme="dark"]{.xwb-row{border-bottom-color:#2f3336}.xwb-rank{color:#e7e9ea}.xwb-tag{background:transparent}}
-/* 面板内设置（通用/小精灵）+ 嵌入右侧栏模式 */
-.xwb-root.xwb-dock{width:100%;max-width:none}
-.xwb-root.xwb-dock .xwb-card{width:100%;max-width:none;box-sizing:border-box;max-height:var(--xp-max-h,calc(100vh - 80px));border-radius:16px;box-shadow:none;border:1px solid var(--line)}
-.xwb-root.xwb-dock .xwb-head{cursor:default}
+/* 面板内设置（通用/小精灵）+ 嵌入右侧栏模式
+   v1.9.258 紧急修复：width:100% 只在真嵌入侧栏（.xwb-embedded）时生效；
+   未嵌入（找不到侧栏/窄屏/类名误加）一律悬浮限宽 340px，展开/收起都不许满屏。 */
+.xwb-root.xwb-dock:not(.xwb-embedded){width:340px;max-width:min(340px,calc(100vw - 16px))}
+.xwb-root.xwb-dock:not(.xwb-embedded) .xwb-card{width:340px;max-width:min(340px,calc(100vw - 16px))}
+.xwb-root.xwb-dock.xwb-embedded{position:sticky;width:100%;max-width:none;margin:0 0 16px;z-index:1}
+.xwb-root.xwb-dock.xwb-embedded .xwb-card{width:100%;max-width:none;box-sizing:border-box;max-height:var(--xp-max-h,calc(100vh - 80px));border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+.xwb-root.xwb-dock.xwb-embedded .xwb-head{cursor:default}
 .xwb-root.xwb-settings-open .xwb-tabs,.xwb-root.xwb-settings-open .xwb-acct-bar{display:none}
 .xwb-set{display:flex;flex-direction:column;gap:10px;padding-top:2px}
 .xwb-set-back{display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 10px 0 6px;border:0;border-radius:9px;background:var(--soft);color:var(--fg);font-size:12px;font-weight:600;cursor:pointer;transition:background .15s ease,transform .12s ease}
