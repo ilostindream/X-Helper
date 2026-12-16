@@ -1729,10 +1729,51 @@
     if (nested && nested !== art) {
       const qTxt = nested.querySelector('[data-testid="tweetText"]');
       const qSrc = articleSource(nested, '');
-      if (qTxt && qTxt.innerText.trim()) quoted = { handle: qSrc.authorHandle, text: qTxt.innerText.trim().slice(0, 650), quotedStatusId: qSrc.id || '' };
+      if (qTxt && qTxt.innerText.trim()) quoted = { handle: qSrc.authorHandle, authorHandle: qSrc.authorHandle,
+        authorName: qSrc.authorName, authorAvatar: qSrc.authorAvatar, verified: qSrc.verified,
+        text: qTxt.innerText.trim().slice(0, 650), quotedStatusId: qSrc.id || '', id: qSrc.id || '', url: qSrc.url || '',
+        mediaItems: qSrc.mediaItems };
     }
+    // 富卡字段（商店版来源卡口径，DOM 现取、缺则空不造假）：昵称/头像/认证/
+    // 时间/媒体/互动数
+    let authorName = '';
+    if (nameBox) {
+      const first = nameBox.querySelector('a[href^="/"] span, span');
+      authorName = first ? String(first.textContent || '').trim().slice(0, 80) : '';
+      if (authorName === '@' + authorHandle) authorName = '';
+    }
+    const avaImg = art && art.querySelector('img[src*="profile_images"]');
+    const authorAvatar = avaImg ? (avaImg.getAttribute('src') || '') : '';
+    const verified = !!(nameBox && nameBox.querySelector('svg[aria-label="认证账号"], svg[aria-label="Verified account"], [data-testid="icon-verified"]'));
+    const createdAt = tmA ? (Date.parse(tmA.getAttribute('datetime') || '') || 0) : 0;
+    const mediaItems = [];
+    if (art) {
+      art.querySelectorAll('[data-testid="tweetPhoto"] img').forEach((img) => {
+        if (nested && nested.contains(img)) return;
+        const u = img.getAttribute('src') || '';
+        if (/^https:\/\//.test(u)) mediaItems.push({ url: u, type: 'photo', alt: img.getAttribute('alt') || '' });
+      });
+      const vid = art.querySelector('[data-testid="videoPlayer"] video, video');
+      if (vid && !(nested && nested.contains(vid))) {
+        mediaItems.unshift({ url: vid.getAttribute('poster') || '', type: 'video' });
+      }
+    }
+    const countOf = (testid) => {
+      const el = art && art.querySelector('[data-testid="' + testid + '"]');
+      if (!el || (nested && nested.contains(el))) return 0;
+      const m = /([\d,.]+)\s*([万KkMm])?/.exec(el.getAttribute('aria-label') || el.textContent || '');
+      if (!m) return 0;
+      let n = parseFloat(m[1].replace(/,/g, ''));
+      if (m[2] === '万') n *= 10000; else if (/[Kk]/.test(m[2] || '')) n *= 1000; else if (/[Mm]/.test(m[2] || '')) n *= 1000000;
+      return Math.round(n) || 0;
+    };
     return {
-      id: String(id || ''), authorHandle, text: txt, url: postUrl,
+      id: String(id || ''), authorHandle, authorName, authorAvatar, verified, createdAt,
+      text: txt, url: postUrl, mediaItems,
+      hasVideo: mediaItems.some((m) => m.type === 'video'),
+      hasImage: mediaItems.some((m) => m.type === 'photo'),
+      likes: countOf('like') || countOf('unlike'), reposts: countOf('retweet') || countOf('unretweet'),
+      replies: countOf('reply'), bookmarks: countOf('bookmark') || countOf('removeBookmark'),
       replyToHandles, quoted,
     };
   }
@@ -1747,7 +1788,7 @@
       if (idx <= 0) return out;
       for (const prev of arts.slice(Math.max(0, idx - 2), idx)) {
         const s = articleSource(prev, '');
-        if (s.text) out.push({ authorHandle: s.authorHandle, text: s.text });
+        if (s.text) out.push({ authorHandle: s.authorHandle, authorName: s.authorName, authorAvatar: s.authorAvatar, verified: s.verified, createdAt: s.createdAt, text: s.text, url: s.url, mediaItems: s.mediaItems });
       }
     } catch (e) {}
     return out;

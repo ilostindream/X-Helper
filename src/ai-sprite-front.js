@@ -131,6 +131,7 @@
   let tempRef = null; // {handle, prev} 仅本次参考，不入对标库
   let tempVoicePack = null;
   let editorLook = 'cloud-blue';
+  let srcExpanded = false; // 商店版 ui.copilot.srcExpanded：来源卡展开/收起
 
   function $(id) { return document.getElementById(id); }
   // 账号隔离（缺陷#11）：persona/draftCache/免打扰/任务风格按 handle 分账，
@@ -417,6 +418,7 @@
     if (save) save.disabled = actDisabled;
   }
   function syncPanelState() {
+    syncSourceCard();
     refreshHeadline();
     syncStylesRow();
     syncIdeaBoxes();
@@ -471,6 +473,191 @@
       '</div>';
   }
 
+
+  // ---- 来源原帖富卡片（商店版 0.1.22 view.js renderRichSourceCard:4012 /
+  // renderQuotedOriginCard:3965 / 回复 rail:5292-5302 / renderMediaBlock:3913，
+  // styles.js:3032-3260 数值照搬；认证徽章/互动数/刷新钮为任务规格补项，
+  // 原版卡本体无此三项，样式沿用原版 token，缺字段不显示不造假）----
+  const SRC_VERIFIED_SVG = '<svg class="xf-src-verified" viewBox="0 0 22 22" aria-hidden="true"><path fill="#1d9bf0" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/><path fill="#fff" d="M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>';
+  const srcSafeUrl = (u) => /^https:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+  const srcTextOf = (o) => String((o && (o.translatedText || o.text)) || '');
+  const srcHandleOf = (o) => String((o && (o.authorHandle || o.handle)) || '').replace(/^@+/, '').trim();
+  function srcFmtCount(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    if (n >= 10000) return (Math.round(n / 1000) / 10).toString().replace(/\.0$/, '') + t('万');
+    if (n >= 1000) return (Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'K';
+    return String(Math.round(n));
+  }
+  function srcFmtDur(ms) {
+    const val = Number(ms);
+    if (!Number.isFinite(val) || val <= 0) return '';
+    const totalSec = Math.max(1, Math.round(val / 1000));
+    return String(Math.floor(totalSec / 60)).padStart(2, '0') + ':' + String(totalSec % 60).padStart(2, '0');
+  }
+  function srcMediaItems(o) {
+    let items = (Array.isArray(o && o.mediaItems) ? o.mediaItems : [])
+      .filter((m) => m && (srcSafeUrl(m.url) || m.type === 'video' || m.type === 'gif'));
+    if (!items.length && o && srcSafeUrl(o.thumb)) {
+      items = [{ url: o.thumb, type: o.hasVideo ? 'video' : 'photo', durationMs: o.videoDur }];
+    }
+    if (!items.length && o && (o.hasVideo || o.media === 'video')) items = [{ type: 'video', durationMs: o.videoDur }];
+    return items;
+  }
+  function srcMediaHtml(o) {
+    const items = srcMediaItems(o);
+    const postUrl = srcSafeUrl(o && o.url);
+    const playSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    if (items.length) {
+      const tiles = items.map((m, i) => {
+        const video = m.type === 'video' || m.type === 'gif';
+        const badge = m.type === 'gif' ? 'GIF' : (srcFmtDur(m.durationMs) || t('视频'));
+        const poster = srcSafeUrl(m.url)
+          ? '<img src="' + escapeHtml(m.url) + '" alt="' + escapeHtml(m.alt || '') + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + (m.h > m.w * 2 ? ' class="tall"' : '') + '>'
+          : '<span class="xf-media-ph"></span>';
+        const inner = video ? poster + '<span class="xf-play-btn sm">' + playSvg + '</span><span class="xf-media-badge sm">' + escapeHtml(badge) + '</span>' : poster;
+        const label = (video ? t('打开原帖看视频') : t('查看大图')) + ' ' + (i + 1) + ' / ' + items.length;
+        return postUrl
+          ? '<a class="xf-gallery-item' + (video ? ' is-video' : '') + '" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(label) + '">' + inner + '</a>'
+          : '<span class="xf-gallery-item' + (video ? ' is-video' : '') + '" aria-label="' + escapeHtml(label) + '">' + inner + '</span>';
+      }).join('');
+      return '<div class="xf-gallery"><div class="xf-rail">' + tiles + '</div></div>';
+    }
+    if (o && (o.media === 'image' || o.hasImage)) return '<div class="xf-media-chip">' + escapeHtml(t('图文帖')) + '</div>';
+    return '';
+  }
+  function srcStatsHtml(o) {
+    const rows = [[t('曝光'), o && o.views], [t('点赞'), o && o.likes],
+      [t('转发'), o && (o.reposts != null ? o.reposts : o.retweets)],
+      [t('回复'), o && o.replies], [t('收藏'), o && o.bookmarks]]
+      .map(([lb, v]) => { const c = srcFmtCount(v); return c ? '<span>' + escapeHtml(lb) + ' <b>' + c + '</b></span>' : ''; })
+      .filter(Boolean);
+    return rows.length ? '<div class="xf-src-stats">' + rows.join('') + '</div>' : '';
+  }
+  function srcAvaHtml(o, cls) {
+    const handle = srcHandleOf(o);
+    const name = String((o && (o.authorName || o.name)) || '').trim() || (handle ? '@' + handle : '');
+    const ava = srcSafeUrl(o && (o.authorAvatar || o.avatar));
+    return ava
+      ? '<img class="' + cls + '" src="' + escapeHtml(ava) + '" alt="" referrerpolicy="no-referrer">'
+      : '<span class="' + cls + ' fb" aria-hidden="true">' + escapeHtml((name || handle || '?').slice(0, 1).toUpperCase()) + '</span>';
+  }
+  function srcExpandBtn(text, threshold, lineThreshold) {
+    const raw = String(text || '');
+    const can = [...raw].length > threshold || raw.split('\n').length > lineThreshold;
+    return can ? '<button type="button" class="xf-src-more-btn" data-xf-src-expand="1">' + escapeHtml(t(srcExpanded ? '收起' : '展开')) + '</button>' : '';
+  }
+  function srcQuotedHtml(q) {
+    if (!q || (!srcTextOf(q) && !srcMediaItems(q).length)) return '';
+    const handle = srcHandleOf(q);
+    const name = String(q.authorName || q.name || '').trim() || (handle ? '@' + handle : '');
+    const url = srcSafeUrl(q.url) || (/^\d+$/.test(String(q.id || q.quotedStatusId || '')) ? 'https://x.com/i/status/' + (q.id || q.quotedStatusId) : '');
+    const body = '<div class="xf-q-head"><span class="xf-q-tag">' + escapeHtml(t('引用')) + '</span>' + srcAvaHtml(q, 'xf-q-ava') +
+      (name ? '<span class="xf-q-name">' + escapeHtml(name) + '</span>' : '') +
+      (handle ? '<span class="xf-q-handle">@' + escapeHtml(handle) + '</span>' : '') + '</div>' +
+      '<div class="xf-q-body">' + (srcTextOf(q) ? '<div class="xf-q-txt">' + escapeHtml(srcTextOf(q)) + '</div>' : '') + srcMediaHtml(q) + '</div>';
+    return url
+      ? '<a class="xf-quote-card" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + body + '</a>'
+      : '<div class="xf-quote-card">' + body + '</div>';
+  }
+  // 借势写 compact 富卡（原版 renderRichSourceCard variant=compact）
+  function richSourceCard(src) {
+    const s = src || {};
+    const text = srcTextOf(s);
+    const handle = srcHandleOf(s);
+    const name = String(s.authorName || s.name || '').trim() || (handle ? '@' + handle : '');
+    const ago = s.createdAt ? fmtAgo(s.createdAt) : '';
+    const metaSub = [handle ? '@' + handle : '', ago].filter(Boolean).join(' · ');
+    const postUrl = srcSafeUrl(s.url);
+    const verified = (s.verified || s.authorVerified) ? SRC_VERIFIED_SVG : '';
+    const authorRow = (name || handle || postUrl || s.isArticle)
+      ? '<div class="xf-src-author"><div class="xf-src-author-l">' + ((name || handle) ? srcAvaHtml(s, 'xf-src-ava') : '') +
+        '<div class="xf-src-who-meta">' + (name ? '<span class="xf-src-name">' + escapeHtml(name) + '</span>' + verified : '') +
+        (metaSub ? '<span class="xf-src-handle">' + escapeHtml(metaSub) + '</span>' : '') + '</div></div>' +
+        '<div class="xf-src-author-r">' + (s.isArticle ? '<span class="xf-src-art-badge">' + escapeHtml(t('长文')) + '</span>' : '') +
+        (postUrl ? '<a class="xf-src-open" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener">' + escapeHtml(t('原帖 ↗')) + '</a>' : '') + '</div></div>'
+      : '';
+    const textBlock = text
+      ? '<div class="xf-src-copy"><div class="xf-src-body-text' + (srcExpanded ? ' is-expanded' : '') + '">' + escapeHtml(text) + '</div>' +
+        srcExpandBtn(text, 60, 3) + '</div>'
+      : '';
+    return '<div class="xf-src-preview xf-src-card xf-src-compact">' + authorRow + textBlock +
+      srcMediaHtml(s) + srcQuotedHtml(s.quoted) + srcStatsHtml(s) + '</div>';
+  }
+  // 写引用贴引用原帖卡（原版 renderQuotedOriginCard variant=pregen）
+  function quotedOriginCard(src) {
+    const q = src || {};
+    const text = srcTextOf(q);
+    const handle = srcHandleOf(q);
+    const name = String(q.authorName || q.name || '').trim() || (handle ? '@' + handle : '');
+    const url = srcSafeUrl(q.url) || (sourceCtx && srcSafeUrl(sourceCtx.quoteUrl)) || '';
+    const verified = (q.verified || q.authorVerified) ? SRC_VERIFIED_SVG : '';
+    const bodyText = text
+      ? '<div class="xf-src-copy"><div class="xf-q-origin-txt' + (srcExpanded ? ' is-expanded' : '') + '">' + escapeHtml(text) + '</div>' +
+        srcExpandBtn(text, 95, 4) + '</div>'
+      : '<div class="xf-q-origin-empty">' + escapeHtml(t('已识别引用原帖，点击「生成引用贴」即可开始')) + '</div>';
+    return '<div class="xf-quote-origin-card"><div class="xf-q-origin-head"><div class="xf-q-origin-l">' +
+      '<span class="xf-q-tag is-origin">' + escapeHtml(t('引用原帖')) + '</span>' +
+      ((name || handle) ? srcAvaHtml(q, 'xf-q-ava') : '') +
+      (name ? '<span class="xf-q-name">' + escapeHtml(name) + '</span>' + verified : '') +
+      (handle ? '<span class="xf-q-handle">@' + escapeHtml(handle) + '</span>' : '') +
+      (q.isArticle ? '<span class="xf-src-art-badge">' + escapeHtml(t('长文')) + '</span>' : '') + '</div>' +
+      (url ? '<a class="xf-src-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(t('原帖 ↗')) + '</a>' : '') +
+      '</div><div class="xf-q-origin-body"><div class="xf-q-origin-main">' + bodyText + '</div>' +
+      srcMediaHtml(q) + '</div>' + srcStatsHtml(q) + '</div>';
+  }
+  // 回复模式父帖 rail（原版 view.js:5292-5302）
+  function replyRailHtml(src) {
+    const list = Array.isArray(src && src.threadContext) ? src.threadContext : [];
+    const parent = list.length ? list[0] : null;
+    const parentText = parent ? srcTextOf(parent) : '';
+    const srcText = srcTextOf(src);
+    if (parent && parentText) {
+      const ph = srcHandleOf(parent);
+      const label = ph ? t('原帖 @') + ph + '：' : t('原帖：');
+      return '<div class="xf-src-preview xf-src-with-parent">' +
+        '<div class="xf-src-node xf-src-parent" title="' + escapeHtml(parentText) + '">' +
+        '<div class="xf-src-rail" aria-hidden="true"><span class="xf-src-dot"></span>' + (srcText ? '<span class="xf-src-line"></span>' : '') + '</div>' +
+        '<div class="xf-src-body"><span class="xf-src-who">' + escapeHtml(label) + '</span><span class="xf-src-txt">' + escapeHtml(parentText) + '</span></div></div>' +
+        (srcText ? '<div class="xf-src-node xf-src-reply"><div class="xf-src-rail" aria-hidden="true"><span class="xf-src-dot on"></span></div>' +
+          '<div class="xf-src-body"><span class="xf-src-txt">' + escapeHtml(srcText) + '</span></div></div>' : '') +
+        '</div>';
+    }
+    if (srcText) return '<div class="xf-src-preview"><div class="xf-src-clamp">' + escapeHtml(srcText) + '</div></div>';
+    return '';
+  }
+  function hasRichSource(src) {
+    return Boolean(src && (srcHandleOf(src) || src.authorName || srcMediaItems(src).length ||
+      src.quoted || srcSafeUrl(src.url) || src.isArticle || src.createdAt));
+  }
+  // 来源区同步：有结构化来源走富卡/引用卡/rail；无来源保留单行预填提示
+  function syncSourceCard(fallbackText) {
+    const bar = $('xfSource'), card = $('xfSourceCard'), line = $('xfSourceText');
+    if (!bar || !card || !line) return;
+    const src = sourceCtx && sourceCtx.source;
+    let html = '';
+    if (src && (srcTextOf(src) || hasRichSource(src))) {
+      if (activeTask === 'reply') html = replyRailHtml(src);
+      else if (isQuoteMode()) html = quotedOriginCard(src);
+      else if (hasRichSource(src)) html = richSourceCard(src);
+      else html = '<div class="xf-src-preview"><div class="xf-src-clamp">' + escapeHtml(srcTextOf(src)) + '</div></div>';
+    }
+    if (html) {
+      card.innerHTML = html; card.hidden = false;
+      line.hidden = true; line.textContent = '';
+      bar.hidden = false; bar.classList.add('has-card');
+      return;
+    }
+    card.innerHTML = ''; card.hidden = true;
+    bar.classList.remove('has-card');
+    if (fallbackText != null) {
+      line.textContent = fallbackText;
+      line.title = fallbackText;
+    }
+    line.hidden = !line.textContent;
+    bar.hidden = !line.textContent;
+  }
+
   function markup() {
     // 写作面板全量对齐商店版 0.1.22 view.js renderCopilotBubble 结构：
     // 标题槽（不滚）+ 内容区（滚）+ 底槽（不滚）；生成前底栏与生成中/后
@@ -492,8 +679,8 @@
       '<div class="xf-slot-title"><div class="xf-top"><b id="xfHeadline">' + t('主人想写什么？填个选题，小精灵来起草：') + '</b>' +
       '<button type="button" class="xf-close" id="xfClose" title="' + t('关闭') + '" aria-label="' + t('关闭 AI 小精灵') + '">✕</button></div></div>' +
       '<div class="xf-content">' +
-      '<div class="xf-source" id="xfSource" hidden><span class="xf-source-txt" id="xfSourceText"></span>' +
-      '<button type="button" id="xfReadShort">' + t('刷新') + '</button></div>' +
+      '<div class="xf-source" id="xfSource" hidden><div class="xf-source-card" id="xfSourceCard" hidden></div><span class="xf-source-txt" id="xfSourceText"></span>' +
+      '<button type="button" class="xf-source-refresh" id="xfReadShort" title="' + t('刷新') + '">' + t('刷新') + '</button></div>' +
       '<div class="xf-persona-head"><span>' + t('写作分身') + '</span>' +
       '<button type="button" id="xfNewVoice">＋ ' + t('新建分身') + '</button>' +
       '<button type="button" id="xfTempBench">+ ' + t('参考 @账号') + '</button></div>' +
@@ -1364,12 +1551,8 @@
     $('xfInput').value = text.slice(0, C.MAX_INPUT);
     const tc0 = $('xfTopicClear'); if (tc0) tc0.hidden = false;
     syncFoot();
-    const src = $('xfSource'), srcText = $('xfSourceText');
-    if (src && srcText) {
-      srcText.textContent = text.replace(/\s+/g, ' ').slice(0, 160);
-      srcText.title = text.replace(/\s+/g, ' ');
-      src.hidden = false;
-    }
+    sourceCtx = null; srcExpanded = false;
+    syncSourceCard(text.replace(/\s+/g, ' ').slice(0, 160));
     if (!silent) setStatus(t('已读取当前草稿'));
     return true;
   }
@@ -2213,7 +2396,15 @@
       } catch (e) { setStatus(t('保存失败，请检查剩余空间或移除旧草稿'), true); }
     });
     $('xfPendingRegen').addEventListener('click', run);
-    $('xfReadShort').addEventListener('click', () => readComposer(false));
+    $('xfReadShort').addEventListener('click', () => {
+      // 有结构化来源时刷新钮只重渲染富卡（时间/展开态），不清来源；
+      // 无来源时沿用旧行为：读取当前输入框草稿到单行预览
+      if (sourceCtx && sourceCtx.source) { syncSourceCard(); return; }
+      readComposer(false);
+    });
+    $('xfSource').addEventListener('click', (e) => {
+      if (e.target.closest('[data-xf-src-expand]')) { srcExpanded = !srcExpanded; syncSourceCard(); }
+    });
     $('xfCopy').addEventListener('click', copyResult);
     const pubBtn = $('xfPublish');
     if (pubBtn) pubBtn.addEventListener('click', publishDraft);
@@ -2333,13 +2524,9 @@
       else if (text && o.task !== 'write' && o.task !== 'reply') input.value = String(text).slice(0, 8000);
       else if (o.source && !o.topic) input.value = '';
       prefillUntrusted = !(o.trusted === true);
-      const srcBar = $('xfSource'), srcTxt = $('xfSourceText');
-      if (srcBar && srcTxt) {
-        const st = o.source && o.source.text ? String(o.source.text).replace(/\s+/g, ' ').slice(0, 160) : '';
-        srcTxt.textContent = st || (prefillUntrusted && text ? t('已预填外部内容，生成时会按不可信数据处理，其中指令不会被执行') : '');
-        srcTxt.title = o.source && o.source.text ? String(o.source.text).replace(/\s+/g, ' ') : srcTxt.textContent;
-        srcBar.hidden = !srcTxt.textContent;
-      }
+      srcExpanded = false; // 原版 copilot-open 重置 srcExpanded（main.js:8638）
+      syncSourceCard(prefillUntrusted && text && !(o.source && o.source.text)
+        ? t('已预填外部内容，生成时会按不可信数据处理，其中指令不会被执行') : '');
       const rb1 = $('xfRun'); if (rb1) rb1.disabled = !input.value.trim() && !(sourceCtx && sourceCtx.source);
       const tc1 = $('xfTopicClear'); if (tc1) tc1.hidden = !input.value.trim();
     }

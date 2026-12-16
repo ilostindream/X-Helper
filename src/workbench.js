@@ -7676,8 +7676,19 @@
         const postUrl = /^https:\/\/(?:www\.)?x\.com\//.test(tw.url || '') ? tw.url
           : /^\d+$/.test(String(tw.id)) ? 'https://x.com/i/status/' + tw.id : '';
         const source = { id: tw.id, authorHandle: tw.authorHandle, authorName: tw.authorName,
-          text: tw.text + (C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()) ? '\n' + C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()) : ''), url: postUrl, views: tw.views, velocity: tw.velocity,
-          quoted: tw.quoted || null, sourceType: 'radar' };
+          authorAvatar: tw.avatar || '', verified: !!(tw.verified || tw.authorVerified),
+          createdAt: tw.createdAt || 0,
+          text: tw.text + (C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()) ? '\n' + C.mediaContextText({ hasVideo: tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage) }, lang()) : ''),
+          translatedText: tw.translatedText || '',
+          url: postUrl, views: tw.views, velocity: tw.velocity,
+          likes: tw.likes, reposts: tw.reposts, replies: tw.replies, bookmarks: tw.bookmarks,
+          thumb: tw.thumb || '', hasVideo: !!tw.hasVideo, hasImage: !!(tw.thumb || tw.hasImage),
+          videoDur: tw.videoDur || 0,
+          mediaItems: tw.thumb ? [{ url: tw.thumb, type: tw.hasVideo ? 'video' : 'photo', durationMs: tw.videoDur || 0 }] : [],
+          quoted: tw.quoted ? { authorHandle: tw.quoted.handle || '', authorName: tw.quoted.name || '',
+            text: tw.quoted.text || '', id: tw.quoted.id || '',
+            url: /^\d+$/.test(String(tw.quoted.id || '')) ? 'https://x.com/i/status/' + tw.quoted.id : '' } : null,
+          sourceType: 'radar' };
         if (mode === 'quote') W.openWriting('', sourceEl, { source, task: 'write', style: 'question', quoteUrl: postUrl });
         else W.openWriting('', sourceEl, { source, task: 'write' });
         return;

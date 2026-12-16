@@ -95,7 +95,7 @@ ok('精灵/设置/Pro/庆祝/引导', () => {
   assert.ok(!sp.includes('data-xf-avatar="mine" title='), '我的风格无 title');
   assert.ok(!sp.includes('data-xf-task="\' + id + \'" aria-pressed="\' + (id === activeTask) + \'" title='), '任务按钮无 title');
   assert.ok(sp.includes('id="xfClose" title="'), '面板关闭 title');
-  assert.ok(sp.includes('srcText.title =') && sp.includes('srcTxt.title ='), '来源条全文 title');
+  assert.ok(sp.includes('function syncSourceCard') && sp.includes('richSourceCard(src)'), '来源富卡（取代单行来源条 title）');
   assert.ok(css.includes('.xwb-set-engine:hover{border-color:#b9cad3}'), '引擎卡 hover 边框');
   assert.ok(wb.includes('data-act="refresh-grok-quota" title="'), '额度刷新 title');
   assert.ok(wb.includes('xwb-pay-badge') && wb.includes('title="支付宝"') && wb.includes('title="微信支付"') && wb.includes('title="银行卡"'), '支付徽章');
