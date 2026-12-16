@@ -1,5 +1,5 @@
 /* X助手 · 前台工作台（视觉参数对齐参考层级，图标与品牌自有） */
-.xwb-root{position:fixed;right:14px;top:64px;z-index:2147483000;width:340px;max-width:min(340px,calc(100vw - 16px));
+.xwb-root{position:fixed;right:96px;bottom:20px;z-index:2147483000;width:340px;max-width:min(340px,calc(100vw - 16px));
   --bg:#fff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--gold:#f5b301;--ok:#00ba7c;--bad:#f4212e;--xwb-muted:var(--mute);--xwb-line:var(--line);
   font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--fg)}
 .xwb-root[hidden]{display:none}
@@ -665,7 +665,7 @@ html[data-xam-theme="dark"]{
   .xexp-chip.k-reply{color:var(--gold)}
 }
 @media (max-width:520px){
-  .xwb-root{right:8px;top:56px}
+  .xwb-root{right:8px;bottom:8px}
   .xwb-card{width:calc(100vw - 16px);max-height:calc(100vh - 68px)}
 }
 @media (prefers-reduced-motion:reduce){.xwb-card{animation:none}}
@@ -2082,7 +2082,11 @@ html[data-xam-theme="dark"] .xwb-ins-loading{color:#66c1ff}
 .xwb-ins-star:nth-last-child(2){fill:#1d9bf0}
 .xwb-ins-stream{display:none}
 @media(prefers-reduced-motion:no-preference){
-.xwb-ins-source{position:relative}
+/* 原版 styles.js:423 .ins-source{position:relative}，行无 content-visibility；
+   咱们 .xwb-row 的 content-visibility:auto（1176 行性能优化）带 paint
+   containment，会把飞出行外的光点裁在行盒内，看着像被上一条热点挡住。
+   挂光点的行豁免裁剪，层级与原版一致（stream z-index:1、pointer-events:none）。 */
+.xwb-ins-source{position:relative;content-visibility:visible}
 .xwb-ins-stream{display:block;position:absolute;inset:0;z-index:1;border-radius:8px;pointer-events:none;user-select:none;color:#1d9bf0}
 .xwb-ins-stream::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 75% 120% at var(--xwb-ins-origin),currentColor,transparent);animation:xwb-ins-gather var(--xwb-ins-period) ease-out var(--xwb-ins-stagger) infinite both}
 .xwb-ins-stream i,.xwb-ins-stream::after{position:absolute;top:0;left:0;border-radius:50%;offset-path:var(--xwb-ins-path)}

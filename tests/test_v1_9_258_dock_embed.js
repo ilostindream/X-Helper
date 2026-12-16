@@ -21,7 +21,7 @@ t('CSS 兜底：未嵌入展开/收起都限宽', () => {
   assert.ok(css.includes('.xwb-root.xwb-dock:not(.xwb-embedded){width:340px;max-width:min(340px,calc(100vw - 16px))}'), '未嵌入 root 限宽');
   assert.ok(css.includes('.xwb-root.xwb-dock:not(.xwb-embedded) .xwb-card{width:340px'), '未嵌入展开态限宽');
   assert.ok(css.includes('.xwb-root.xwb-dock:not(.xwb-embedded) .xwb-minicard{width:300px;max-width:min(300px,calc(100vw - 16px))}'), '未嵌入收起态限宽 300px');
-  assert.ok(css.includes('.xwb-root{position:fixed;right:14px;top:64px;z-index:2147483000;width:340px;max-width:min(340px'), '悬浮基线限宽');
+  assert.ok(css.includes('.xwb-root{position:fixed;right:96px;bottom:20px;z-index:2147483000;width:340px;max-width:min(340px'), '悬浮基线限宽');
 });
 
 t('真嵌入接线：挂载点/移入/回退/重试齐全', () => {
@@ -32,7 +32,7 @@ t('真嵌入接线：挂载点/移入/回退/重试齐全', () => {
   assert.ok(wb.includes("root.classList.add('xwb-embedded')"), '嵌入成功才加 embedded');
   assert.ok(wb.includes("root.classList.remove('xwb-embedded')"), '回退移除 embedded');
   assert.ok(wb.includes('dockObsUntil = Date.now() + 15000'), '路由/模式变化重启观察窗');
-  assert.ok(wb.includes('if (!dock || !settingsLoaded || root.hidden)'), '未加载/float/隐藏不嵌入');
+  assert.ok(wb.includes('if (!dock || !settingsLoaded || root.hidden || isNoSidebarRoute())'), '未加载/float/隐藏不嵌入');
 });
 
 t('设置迁移：存量 float 不强改，新用户默认 dock', () => {
@@ -50,7 +50,7 @@ t('设置迁移：存量 float 不强改，新用户默认 dock', () => {
 
 t('版本同步 v1.9.258', () => {
   const v = JSON.parse(read('manifest.json')).version;
-  assert.strictEqual(v, '1.9.258');
+  assert.ok(/^1\.9\.\d+$/.test(v), '版本号格式'); // 定版升版后不再硬断言 258
   assert.ok(read('README.md').includes('**当前版本 v' + v + '**'));
   assert.ok(read('CHANGELOG.md').includes('## v' + v));
   assert.ok(read('src/popup.js').includes("'v" + v + "'"));

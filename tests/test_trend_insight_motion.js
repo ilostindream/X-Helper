@@ -52,6 +52,11 @@ ok('热点行查看原帖紧跟正文 + 长文截断定位', () => {
   assert.ok(css.includes('shape-outside:inset(75% 0 0)'));
   assert.ok(wb.includes("el.classList.add('xwb-is-long')"));
 });
+ok('光点不被热点行裁剪：ins-source 豁免 content-visibility（原版行无此裁剪）', () => {
+  assert.ok(css.includes('.xwb-row{content-visibility:auto'));
+  assert.ok(css.includes('.xwb-ins-source{position:relative;content-visibility:visible}'));
+  assert.ok(css.includes('.xwb-ins-stream{display:block;position:absolute;inset:0;z-index:1;border-radius:8px;pointer-events:none'));
+});
 ok('reduced-motion 停汇聚与法阵', () => {
   assert.ok(wb.includes("matchMedia('(prefers-reduced-motion: reduce)').matches) return;"));
   assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.xwb-ins-spell{display:none}'));

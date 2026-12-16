@@ -127,5 +127,27 @@ t('驱动：Insert 按钮多策略（可见文本优先、Add Media 兜底、菜
   assert.ok(mod.includes('await pickCodeLanguage'), '语言 input 建议项流程须异步等待');
 });
 
+t('驱动 rev2：+钮/gutter/工具栏图标候选、hover 唤出、全按钮诊断、版本戳', () => {
+  // v1.9.267 真机仍降级且日志无诊断行：触发钮疑为工具栏 + 图标钮（无文本/
+  // 无 haspopup），六策略无一命中；且无法区分页面跑的是新旧 content script。
+  assert.ok(mod.includes('INSERT_EXCLUDE_RE'), '格式化/发布类按钮须永不试开');
+  assert.ok(mod.includes('＋'), '须认文本恰为 + 的触发钮');
+  assert.ok(mod.includes('inGutter'), '须有光标块左侧 gutter 图标钮策略');
+  assert.ok(mod.includes('inToolbarBand'), '须有工具栏带无标签图标钮策略');
+  assert.ok(mod.includes('revealInsertTrigger'), '找钮前须 hover 唤出 + 钮');
+  assert.ok(mod.includes('页面全部按钮'), '诊断须打全部按钮而非只可见/附近');
+  assert.ok(mod.includes('代码块驱动 rev2'), '导入日志须打版本戳区分新旧脚本');
+  assert.ok(mod.includes('getManifest().version'), '版本戳须取 manifest 版本');
+});
+
+t('驱动 rev2：菜单结构验证（代码/分割线/LaTeX 同级）与斜杠备选清理', () => {
+  assert.ok(/分割线/.test(mod), '已知项须含真机菜单的分割线');
+  assert.ok(mod.includes('findCodeMenuItem'), '须按菜单同级结构验证代码项');
+  assert.ok(mod.includes('isCodeItem') && mod.includes('isKnownItem'), '代码/已知项判定须独立');
+  assert.ok(mod.includes('trySlashMenu'), '按钮全失败后须有斜杠菜单备选');
+  assert.ok(mod.includes('deleteContentBackward'), '斜杠备选失败须删斜杠恢复空行');
+  assert.ok(mod.includes('Insert 触发候选'), '试开前须打候选数日志');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

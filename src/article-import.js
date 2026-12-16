@@ -557,23 +557,52 @@
   function visibleText(el) {
     return String((el && el.textContent) || '').replace(/\s+/g, ' ').trim();
   }
-  // Insert 按钮多策略候选（按可信度排序、去重、封顶防乱点）：
-  // ①可见文本恰为 Insert/插入（参考实现主策略）②aria-label 为 Add Media/
-  // 添加媒体（参考实现兜底+中文对应）③任一标签恰为 Insert/插入
-  // ④标签含 Insert/插入/Add Media/添加媒体 ⑤data-testid 含 insert/add
-  // ⑥编辑器附近带 aria-haspopup 的按钮（工具栏下拉的形态兜底）。
-  // 每个候选点开后都必须在菜单里验到已知项才算找对（见 openCodeDialog），
-  // 点错关菜单换下一个，绝不凭猜测继续。
+  // Insert 触发钮多策略候选（按可信度排序、去重、封顶防乱点）。
+  // 真机形态（Stone 2026-12-16 菜单截图）：菜单项 媒体/GIF/帖子/链接预览/
+  // 分割线/代码（</> 图标）/LaTeX/表格；触发钮在工具栏、疑为 + 或插入图标，
+  // 可能无可见文本、无 aria-haspopup、hover 空行才显形。v1.9.267 六策略只认
+  // Insert/Add Media 文本与 haspopup，+ 图标钮无一命中——本批扩宽：
+  // ①可见文本 Insert/插入 ②aria Add Media/添加媒体 ③任一标签 Insert/插入
+  // ④标签含 insert/插入/add media/添加媒体/添加 ⑤testid 含 insert/add
+  // ⑥文本恰为 +/＋ ⑦aria-haspopup 且在编辑器附近 ⑧光标块左侧 gutter 的
+  // 小图标钮（+ 钮的典型位置）⑨编辑器上方工具栏带内无标签/+ 的小图标钮。
+  // 每个候选点开后必须在菜单里验到已知项（媒体/GIF/帖子/代码/LaTeX 等
+  // 同级结构）才算找对，点错关菜单换下一个；已知格式化/发布类按钮永不试。
+  const INSERT_EXCLUDE_RE = /^(publish|post|preview|save|drafts?|delete|close|back|undo|redo|bold|italic|underline|strikethrough|heading|quote|link|发布|发帖|预览|保存|草稿|删除|关闭|返回|撤销|重做|加粗|粗体|斜体|下划线|删除线|标题|引用|链接|列表|有序列表|无序列表)$/i;
   function insertButtonCandidates(ed) {
-    const all = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
+    const all = Array.prototype.slice.call(document.querySelectorAll(
+      'button, [role="button"], [aria-haspopup], a[href="#"]'))
       .filter((el) => !el.closest('#xam-art-panel') && !el.closest('[role="dialog"]') &&
-                      visibleish(el) && !el.disabled &&
-                      !labelMatches(el, /^(publish|post|发布|发帖|delete|删除)$/i));
+                      !el.disabled && !labelMatches(el, INSERT_EXCLUDE_RE));
+    const rectOf = (el) => { try { return el.getBoundingClientRect(); } catch (e) { return null; } };
+    const edRect = ed ? rectOf(ed) : null;
+    const caretBlk = ed ? selectionBlock(ed) : null;
+    const caretRect = caretBlk ? rectOf(caretBlk) : null;
     const nearEditor = (el) => {
-      const r = ed && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-      const e = r ? ed.getBoundingClientRect() : null;
-      return !!(r && e && r.bottom >= e.top - 240 && r.top <= e.bottom + 80 &&
-             r.right >= e.left - 120 && r.left <= e.right + 120);
+      const r = rectOf(el);
+      return !!(r && edRect && r.bottom >= edRect.top - 240 && r.top <= edRect.bottom + 80 &&
+             r.right >= edRect.left - 160 && r.left <= edRect.right + 120);
+    };
+    const smallIcon = (el) => {
+      const r = rectOf(el);
+      return !!(r && r.width > 0 && r.width <= 64 && r.height > 0 && r.height <= 64);
+    };
+    const noLabel = (el) => !elLabels(el).length;
+    const inGutter = (el) => {
+      const r = rectOf(el);
+      if (!r || !edRect || !smallIcon(el)) return false;
+      const leftOfEditor = r.right <= edRect.left + 24 && r.left >= edRect.left - 160;
+      const nearCaretRow = caretRect
+        ? (r.bottom >= caretRect.top - 48 && r.top <= caretRect.bottom + 48)
+        : (r.bottom >= edRect.top - 40 && r.top <= edRect.bottom + 40);
+      return leftOfEditor && nearCaretRow && (noLabel(el) || labelMatches(el, /^(\+|＋|insert|插入|add|添加)$/i));
+    };
+    const inToolbarBand = (el) => {
+      const r = rectOf(el);
+      if (!r || !edRect || !smallIcon(el)) return false;
+      const aboveEditor = r.bottom <= edRect.top + 24 && r.top >= edRect.top - 260;
+      const withinX = r.right >= edRect.left - 80 && r.left <= edRect.right + 80;
+      return aboveEditor && withinX && (noLabel(el) || labelMatches(el, /^(\+|＋)$/));
     };
     const strategies = [
       (el) => /^(insert|插入)$/i.test(visibleText(el)),
@@ -581,81 +610,184 @@
       (el) => labelMatches(el, /^(insert|插入)$/i),
       (el) => labelMatches(el, /(insert|插入|add media|添加媒体)/i),
       (el) => /insert|add[-_]?media/i.test(String(el.getAttribute('data-testid') || '')),
+      (el) => /^(\+|＋)$/.test(visibleText(el)) && nearEditor(el),
       (el) => !!el.getAttribute('aria-haspopup') && nearEditor(el),
+      (el) => inGutter(el),
+      (el) => inToolbarBand(el),
     ];
     const out = [];
     for (const hit of strategies) {
-      for (const el of all) {
-        if (hit(el) && !out.includes(el)) out.push(el);
-        if (out.length >= 8) return out;
+      // 可见的先试，hover 才显形/opacity 隐藏的后试（el.click 仍可触发）
+      const pool = all.filter(hit).sort((a, b) => (visibleish(b) ? 1 : 0) - (visibleish(a) ? 1 : 0));
+      for (const el of pool) {
+        if (!out.includes(el)) out.push(el);
+        if (out.length >= 12) return out;
       }
     }
     return out;
   }
   function findInsertButton(ed) { return insertButtonCandidates(ed)[0] || null; }
-  // 找不到时把编辑器附近可见按钮的标签清单打进日志，下次真机日志直接定位
+  // + 钮常 hover 空行才显形：先把光标块滚入视野、模拟 hover 光标块与左侧
+  // gutter，再找候选。只派发 mouseover/mousemove，不点击正文，不动选区。
+  async function revealInsertTrigger(ed) {
+    try {
+      const blk = selectionBlock(ed) || ed;
+      if (blk.scrollIntoView) blk.scrollIntoView({ block: 'center' });
+      await wait(250);
+      const r = blk.getBoundingClientRect();
+      const pts = [
+        [r.left + Math.min(40, Math.max(4, r.width / 4)), r.top + Math.min(14, Math.max(4, r.height / 2))],
+        [Math.max(2, r.left - 28), r.top + Math.min(14, Math.max(4, r.height / 2))],
+        [Math.max(2, r.left - 12), r.top + Math.min(14, Math.max(4, r.height / 2))],
+      ];
+      for (const [x, y] of pts) {
+        const target = document.elementFromPoint(x, y) || blk;
+        for (const type of ['mouseover', 'mousemove']) {
+          target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window }));
+        }
+      }
+      await wait(450);
+    } catch (e) { /* hover 唤出尽力而为，失败走候选直点 */ }
+  }
+  // 找不到时把页面全部按钮清单打进日志（不只可见/附近：触发钮可能 hover
+  // 才显形或被裁切，只打可见的会把真凶滤掉）。每项带标签/testid/haspopup/
+  // 可见性/坐标，下次真机日志直接定位。
   function logInsertDiagnostics(ed, log) {
-    const btns = Array.prototype.slice.call(document.querySelectorAll('button, [role="button"]'))
-      .filter((el) => !el.closest('#xam-art-panel') && visibleish(el));
-    const near = ed ? btns.filter((el) => {
-      const r = el.getBoundingClientRect(), e = ed.getBoundingClientRect();
-      return r.bottom >= e.top - 240 && r.top <= e.bottom + 80;
-    }) : [];
-    const pool = (near.length ? near : btns).slice(0, 40);
-    const desc = pool.map((el) => {
-      const parts = elLabels(el).map((l) => l.slice(0, 40));
+    const btns = Array.prototype.slice.call(document.querySelectorAll(
+      'button, [role="button"], [aria-haspopup]'))
+      .filter((el) => !el.closest('#xam-art-panel'));
+    const desc = btns.slice(0, 60).map((el) => {
+      const parts = elLabels(el).map((l) => l.slice(0, 32));
+      const tid = el.getAttribute('data-testid');
+      if (tid) parts.push('tid=' + tid.slice(0, 32));
       if (el.getAttribute('aria-haspopup')) parts.push('haspopup=' + el.getAttribute('aria-haspopup'));
-      return '[' + (parts.join('/') || t('无标签')) + ']';
+      let geo = '';
+      try {
+        const r = el.getBoundingClientRect();
+        geo = '@' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' +
+              Math.round(r.width) + 'x' + Math.round(r.height) + (visibleish(el) ? '' : ' hidden');
+      } catch (e) {}
+      return '[' + (parts.join('/') || t('无标签')) + geo + ']';
     }).join(' ');
-    log(t('⚠ Insert 按钮诊断（编辑器附近可见按钮）：') + (desc || t('无')));
+    log(t('⚠ Insert 按钮诊断（页面全部按钮，共 ') + btns.length + t(' 个）：') + (desc || t('无')));
   }
   function menuItemCandidates() {
     return Array.prototype.slice.call(document.querySelectorAll(
-      '[role="menu"] [role="menuitem"], [role="menu"] button, [role="menuitem"], [role="listbox"] [role="option"]'))
-      .filter((el) => !el.closest('#xam-art-panel'));
+      '[role="menu"] [role="menuitem"], [role="menu"] button, [role="menu"] [role="button"], ' +
+      '[role="menuitem"], [role="listbox"] [role="option"], ' +
+      'button, [role="button"]'))
+      .filter((el) => !el.closest('#xam-art-panel') && !el.closest('[role="dialog"]'));
   }
+  // 菜单项真机形态：媒体/GIF/帖子/链接预览/分割线/代码/LaTeX/表格（中文界面
+  // 代码不叫 Code）。项文本可能带图标字形或副标题，故短文本包含匹配也认，
+  // 但必须与同级已知项共现（菜单结构验证）才点，防误点页面别处同名元素。
   const CODE_ITEM_RE = /^(code|代码|代码块)$/i;
-  const KNOWN_ITEM_RE = /^(code|代码|代码块|media|媒体|gif|posts?|帖子|divider|分隔线|table|表格|latex|link preview|链接预览)$/i;
+  const KNOWN_ITEM_RE = /^(code|代码|代码块|media|媒体|gif|posts?|帖子|divider|分割线|分隔线|table|表格|latex|link preview|链接预览)$/i;
+  function itemText(el) { return visibleText(el); }
+  function isCodeItem(el) {
+    const txt = itemText(el);
+    return CODE_ITEM_RE.test(txt) ||
+      (txt.length <= 12 && /(^|\s)(code|代码|代码块)(\s|$)/i.test(txt)) ||
+      labelMatches(el, CODE_ITEM_RE);
+  }
+  function isKnownItem(el) {
+    const txt = itemText(el);
+    return KNOWN_ITEM_RE.test(txt) ||
+      (txt.length <= 16 && /(media|媒体|gif|posts?|帖子|divider|分割线|分隔线|table|表格|latex|link preview|链接预览|code|代码)/i.test(txt));
+  }
+  // 在当前 DOM 里找「Insert 菜单结构」：同容器内已知项 >=3 且含代码项，
+  // 或新出现元素里已知项 >=2 且含代码项。返回代码项或 null。
+  function findCodeMenuItem(before) {
+    const items = menuItemCandidates();
+    const fresh = before ? items.filter((el) => !before.has(el)) : items;
+    const freshKnown = fresh.filter(isKnownItem);
+    const freshCode = fresh.find(isCodeItem);
+    if (freshCode && freshKnown.length >= 2) return freshCode;
+    // 菜单容器结构：任一祖先容器内已知项 >=3（含代码）即认（菜单可能在
+    // 点击前已预渲染在 DOM 里、只是隐藏，fresh 判据会漏）
+    const codeItems = items.filter(isCodeItem);
+    for (const ci of codeItems) {
+      let n = ci.parentElement;
+      for (let depth = 0; n && depth < 6; depth++, n = n.parentElement) {
+        const inside = Array.prototype.slice.call(n.querySelectorAll('button, [role="button"], [role="menuitem"]'))
+          .filter(isKnownItem);
+        if (inside.length >= 3) return ci;
+      }
+    }
+    if (freshCode && freshKnown.length >= 1) return freshCode;
+    return null;
+  }
   async function closeMenu() {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
     await wait(350);
   }
-  async function openCodeDialog(ed, log) {
-    const cands = insertButtonCandidates(ed);
-    if (!cands.length) {
-      log(t('⚠ 没找到 Insert（插入）按钮'));
-      logInsertDiagnostics(ed, log);
+  async function clickCodeItemAndWaitDialog(item, log) {
+    if (visibleish(item)) clickInto(item); else item.click(); // 被裁切的项没有可点坐标
+    for (let k = 0; k < 16; k++) {
+      await wait(250);
+      const dlg = codeDialog();
+      if (dlg) return dlg;
+    }
+    log(t('⚠ 点了 Code 项但代码弹窗没出现'));
+    return null;
+  }
+  // 备选：空行打 / 唤菜单（块编辑器通用形态，X 是否支持未实证——只在按钮
+  // 全失败后试，菜单不出现就删掉斜杠恢复原样，绝不留污染）。
+  async function trySlashMenu(ed, log) {
+    const blk = selectionBlock(ed);
+    if (!blk || !blockIsEmpty(blk)) return null;
+    const before = new Set(menuItemCandidates());
+    try {
+      ed.focus();
+      document.execCommand('insertText', false, '/');
+    } catch (e) { return null; }
+    let item = null;
+    for (let k = 0; k < 6 && !item; k++) {
+      await wait(300);
+      item = findCodeMenuItem(before);
+    }
+    if (!item) {
+      // 清理斜杠：beforeinput 删除 + execCommand 兜底，验块恢复为空
+      try {
+        ed.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true, composed: true }));
+      } catch (e) {}
+      await wait(250);
+      if (!blockIsEmpty(selectionBlock(ed) || blk)) {
+        try { document.execCommand('delete', false, null); } catch (e) {}
+        await wait(250);
+      }
+      log(blockIsEmpty(selectionBlock(ed) || blk)
+        ? t('⚠ 斜杠菜单未出现，已删斜杠恢复空行')
+        : t('⚠ 斜杠菜单未出现且斜杠没删干净，请手动删掉空行里的 /'));
       return null;
     }
+    log(t('✓ 斜杠菜单已唤出，点代码项'));
+    return clickCodeItemAndWaitDialog(item, log);
+  }
+  async function openCodeDialog(ed, log) {
+    await revealInsertTrigger(ed);
+    const cands = insertButtonCandidates(ed);
+    log(t('Insert 触发候选 ') + cands.length + t(' 个，逐个试开验证菜单结构…'));
     for (const btn of cands) {
       const before = new Set(menuItemCandidates());
       if (visibleish(btn)) clickInto(btn); else btn.click();
-      let item = null, sawKnown = false;
+      let item = null;
       for (let k = 0; k < 8 && !item; k++) {
         await wait(250);
-        const items = menuItemCandidates();
-        const fresh = items.filter((el) => !before.has(el));
-        if (fresh.some((el) => labelMatches(el, KNOWN_ITEM_RE))) sawKnown = true;
-        // 优先认打开菜单后新出现的项，防误点页面别处的同名元素
-        item = fresh.find((el) => labelMatches(el, CODE_ITEM_RE)) ||
-               (sawKnown ? items.find((el) => labelMatches(el, CODE_ITEM_RE)) : null);
+        item = findCodeMenuItem(before);
       }
       if (!item) {
-        // 点错或菜单里没有 Code：关掉这个菜单换下一个候选，不动正文
         log(t('⚠ Insert 候选「') + (elLabel(btn) || t('无标签')) +
             t('」打开的菜单里没找到 Code（代码）项，换下一个候选'));
         await closeMenu();
         continue;
       }
-      if (visibleish(item)) clickInto(item); else item.click(); // 被裁切的项没有可点坐标
-      for (let k = 0; k < 16; k++) {
-        await wait(250);
-        const dlg = codeDialog();
-        if (dlg) return dlg;
-      }
-      log(t('⚠ 点了 Code 项但代码弹窗没出现'));
+      const dlg = await clickCodeItemAndWaitDialog(item, log);
+      if (dlg) return dlg;
       return null;
     }
+    const slashDlg = await trySlashMenu(ed, log);
+    if (slashDlg) return slashDlg;
     log(t('⚠ 没找到 Insert（插入）按钮'));
     logInsertDiagnostics(ed, log);
     return null;
@@ -1072,6 +1204,12 @@
     } catch (e) { log(t('封面写入异常：') + e.message + t('（请手动上传封面）')); }
   }
   async function importMarkdown(md, log) {
+    // 版本戳：扩展更新后未刷新文章页时，页面里跑的仍是旧 content script，
+    // 日志无新诊断行无法区分新旧——每轮导入先打版本号+代码块驱动修订号，
+    // 下次真机日志一眼可判装的/跑的是哪一版。
+    let ver = '';
+    try { ver = chrome.runtime.getManifest().version; } catch (e) {}
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev2：+钮/工具栏图标试开+菜单结构验证）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);

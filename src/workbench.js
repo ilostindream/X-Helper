@@ -338,6 +338,12 @@
    * 找不到（窄屏/路由变化/侧栏未渲染）自动回退悬浮（fixed + 340px），
    * MutationObserver + 1.2s 路由巡检重试，侧栏消失回退。CSS 另有未嵌入限宽兜底。 */
   let dockEmbedded = false, dockObserver = null, dockObsRaf = 0, dockObsUntil = 0, dockLastPath = '';
+  let dockRouteAt = 0, dockWaitHide = false; // 路由切换时刻/防闪等待（原版 bootAt 2.5s）
+  // 无右侧栏路由（原版 main.js isNoSidebarRoute）：数据分析/创作者后台即使
+  // 页面有侧栏也不嵌入，直接悬浮右下；私信/设置本就不在面板白名单内。
+  function isNoSidebarRoute() {
+    return /^\/(messages|i\/account_analytics|i\/jf\/|settings\/)/.test(location.pathname);
+  }
   function findSearchBar(col) {
     const form = col.querySelector('form[role="search"]') || col.querySelector('[data-testid="SearchBox_Search_Input"]');
     if (!form) return null;
@@ -477,7 +483,8 @@
     dockEmbedded = false;
     root.classList.remove('xwb-embedded');
     if (root.parentElement !== document.body && document.body) document.body.appendChild(root);
-    root.style.left = ''; root.style.top = ''; root.style.right = '';
+    root.style.left = ''; root.style.top = ''; root.style.right = ''; root.style.bottom = '';
+    root.style.visibility = '';
     root.style.removeProperty('--xp-max-h');
     if (wasEmbedded || !root.style.left) applySavedPos();
   }
@@ -486,8 +493,9 @@
     try {
       const dock = isDockMode();
       root.classList.toggle('xwb-dock', !!dock);
-      // 设置未加载 / float 模式 / 路由隐藏：悬浮形态，绝不撑满
-      if (!dock || !settingsLoaded || root.hidden) { stopDockObserver(); fallbackFloat(); return; }
+      // 设置未加载 / float 模式 / 路由隐藏 / 无侧栏路由（数据分析·创作者后台，
+      // 原版 isNoSidebarRoute）：悬浮形态，绝不撑满、不嵌入
+      if (!dock || !settingsLoaded || root.hidden || isNoSidebarRoute()) { stopDockObserver(); fallbackFloat(); return; }
       // 已稳定嵌入：保持原位（防滚动虚拟化误跳），仅校正吸附指标；
       // 搜索框后出现时挪到搜索框正下方（与原版同口径）
       if (dockEmbedded && root.isConnected) {
@@ -501,6 +509,14 @@
       }
       const slot = findSidebarSlot();
       if (!slot) {
+        // 嵌入模式下路由切换后 2.5s 内等右侧栏出现，避免先在右下角闪烁
+        // 再跳进侧栏（原版 syncMount 同口径）；此前本就悬浮可见时不藏。
+        if (dockWaitHide && Date.now() - dockRouteAt < 2500) {
+          root.style.visibility = 'hidden';
+          if (Date.now() < dockObsUntil) startDockObserver();
+          return;
+        }
+        dockWaitHide = false;
         fallbackFloat();
         if (Date.now() < dockObsUntil) startDockObserver();
         return;
@@ -518,8 +534,9 @@
         }
       }
       dockEmbedded = true;
+      dockWaitHide = false;
       root.classList.add('xwb-embedded');
-      root.style.left = ''; root.style.right = '';
+      root.style.left = ''; root.style.right = ''; root.style.bottom = ''; root.style.visibility = '';
       stopDockObserver();
       applyEmbedMetrics();
     } catch (e) {
@@ -530,7 +547,8 @@
 
   function applyVisibility() {
     if (!root) return;
-    // 路由白名单（对齐 XGuru）：主页/探索/通知/历史/创作者后台/数据分析/本人主页才显示。
+    // 路由白名单（对齐 XGuru 商店版）：主页/探索/通知/搜索/历史/创作者后台/
+    // 数据分析/帖子详情/本人主页才显示，其余完全隐藏。
     root.hidden = !C.panelRouteAllowed(location.pathname, panelHandle());
     checkRewardsPage();
     if (root.hidden) { try { closeAnalysis(); } catch (e) {} try { closeExposure(); } catch (e) {} try { closeGallery(); } catch (e) {} }
@@ -538,8 +556,14 @@
     if (analysisPortal && !analysisPortal.isConnected) { analysisPortal = null; analysisOpen = false; unlockScroll('analysis'); }
     // 面板从隐藏路由回来时，把排队等待的数据提醒气泡补弹在面板旁
     if (!root.hidden) { try { if (metricQueue.length) showMetricNext(); } catch (e) {} }
-    // 路由变化重启侧栏观察窗；每次巡检重试嵌入、侧栏消失回退悬浮
-    if (location.pathname !== dockLastPath) { dockLastPath = location.pathname; dockObsUntil = Date.now() + 15000; }
+    // 路由变化重启侧栏观察窗；每次巡检重试嵌入、侧栏消失回退悬浮。
+    // 首次挂载或此前嵌入态切路由时启用 2.5s 防闪等待（原版 bootAt 口径）。
+    if (location.pathname !== dockLastPath) {
+      dockWaitHide = !dockLastPath || dockEmbedded;
+      dockLastPath = location.pathname;
+      dockRouteAt = Date.now();
+      dockObsUntil = Date.now() + 15000;
+    }
     syncDockMount();
   }
 
@@ -684,7 +708,7 @@
     const c = C.clampPanelPos(pos.x, pos.y, root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, 8);
     root.style.left = c.x + 'px';
     root.style.top = c.y + 'px';
-    root.style.right = 'auto';
+    root.style.right = 'auto'; root.style.bottom = 'auto';
   }
 
   let dragMoved = false; // 本次按压越过拖动阈值后，松手点击不再展开/操作（原版 draggedSincePress）
@@ -718,7 +742,7 @@
           try { hideTip(); } catch (err) {}
         }
         const c = C.clampPanelPos(ox + dx, oy + dy, root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, 8);
-        root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto';
+        root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
         e.preventDefault();
       });
       const end = (e) => {
@@ -1792,7 +1816,7 @@
     if (dock) return;
     const c = C.clampPanelPos(r0.right - root.offsetWidth, r0.bottom - root.offsetHeight,
       root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, 8);
-    root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto';
+    root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
     try { localStorage.setItem(POS_KEY, JSON.stringify({ x: c.x, y: c.y })); } catch (e) {}
   }
   function saveSettings(patch) {

@@ -25,7 +25,7 @@ const art = R('src/article-import.js');
 t('selectionBlock 取最近块级祖先', () => ok(art.includes('最近的块级祖先') && art.includes('H1|H2|H3|H4|H5|H6|LI|BLOCKQUOTE|PRE|FIGURE')));
 t('ensureParagraphContext 不再停摆（无 return false）', () => {
   const i = art.indexOf('async function ensureParagraphContext');
-  const seg = art.slice(i, art.indexOf('async function importSegments'));
+  const seg = art.slice(i, art.indexOf('原生代码块插入', i)); // 切片只到本函数末尾，后续代码块驱动的 return false 不算停摆
   ok(!seg.includes('return false'), '仍有 return false');
   ok(seg.includes('BLOCKQUOTE|LI|PRE'), '排雷名单缺失');
 });

@@ -81,10 +81,11 @@ const el = X.EarningsCore.eligibility({ verifiedFollowers: 100, verifiedImpressi
 assert.strictEqual(el.verifiedFollowers.current, 640); assert.strictEqual(el.verifiedFollowers.met, true);
 
 // --- panel route whitelist ---
-for (const p of ['/home', '/explore', '/notifications', '/i/history', '/i/account_analytics',
-  '/i/jf/creators/original_content_rewards', '/i/jf/creators/analytics_paywall', '/me', '/me/with_replies', '/me/lists'])
+for (const p of ['/home', '/explore', '/notifications', '/search', '/i/history', '/i/account_analytics',
+  '/i/jf/creators/original_content_rewards', '/i/jf/creators/analytics_paywall', '/me', '/me/with_replies', '/me/lists',
+  '/me/status/123', '/other/status/456', '/i/web/status/789'])
   assert.ok(C.panelRouteAllowed(p, 'me'), '白名单放行 ' + p);
-for (const p of ['/other', '/search', '/i/bookmarks', '/messages', '/settings', '/compose/post', '/me/status/123'])
+for (const p of ['/other', '/i/bookmarks', '/messages', '/settings', '/compose/post', '/me/status/123/photo/1'])
   assert.ok(!C.panelRouteAllowed(p, 'me'), '白名单隐藏 ' + p);
 
 // --- radar: velocity recalculated, sort multiplier, no per-author cap ---

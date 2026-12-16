@@ -1787,9 +1787,10 @@
   }
 
   // 深度排查补齐：路由范围 / IME / 徽章语义 / UI 偏好 / 错误分类（纯逻辑）
-  // 面板路由白名单（移植自 XGuru src/core/parse.js isAllowedPanelRoute，AGPL-3.0）：
-  // 主页/探索/通知/历史/创作者后台/数据分析/本人主页（含本人子页签）才显示，
-  // 他人主页/搜索/书签/私信/设置等一律不显示。
+  // 面板路由白名单（移植自 XGuru 商店版 0.1.22 src/core/parse.js
+  // isAllowedPanelRoute，AGPL-3.0）：主页/探索/通知/搜索/历史/创作者后台/
+  // 数据分析/帖子详情/本人主页（含本人子页签）才显示，他人主页/书签/私信/
+  // 设置/Grok/文章详情/帖子子页（图片/视频/分析）等一律不显示。
   const ALLOWED_STATIC_ROUTES = [
     '/home', '/explore', '/notifications', '/i/history',
     '/i/jf/creators/studio', '/i/jf/creators/original_content_rewards',
@@ -1803,9 +1804,12 @@
     if (p[0] !== '/') p = '/' + p;
     if (p.length > 1) p = p.replace(/\/+$/, '') || '/';
     const low = p.toLowerCase();
+    if (low === '/search') return true;
     for (const prefix of ALLOWED_STATIC_ROUTES) {
       if (low === prefix || low.indexOf(prefix + '/') === 0) return true;
     }
+    // 帖子详情与作者身份无关；图片预览、数据分析等子页面仍不展示（原版同口径）。
+    if (/^\/(?:[a-z0-9_]+|i\/web)\/status\/\d+$/.test(low)) return true;
     const h = String(handle || '').trim().replace(/^@/, '');
     if (!h) return false;
     const segs = p.slice(1).split('/');
