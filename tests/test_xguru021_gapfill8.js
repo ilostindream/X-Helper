@@ -17,7 +17,7 @@ const set=rd('src/settings.js'),bg=rd('src/background.js'),tr=rd('src/translate.
 ok(set.includes('storageSet')&&set.includes('storageUsage')&&set.includes('everyVisible')&&set.includes('busObs.disconnect'),'settings helpers');
 ok(bg.includes("xam_claim")&&bg.includes('VOICE_SAMPLES'),'claim+voice wrap');
 ok(tr.includes('xam_tr_cache_v2')&&tr.includes('engineFp')&&tr.includes('srcHash'),'tr cache v2');
-ok(rd('src/x-rank.js').includes('observeMutations')&&rd('src/backup.js').includes('observeMutations'),'observers on bus');
+ok(rd('src/x-rank.js').includes('observeMutations')&&rd('src/archive-collect.js').includes('observeMutations'),'observers on bus');
 ok(rd('src/options.js').includes('getBytesInUse'),'usage display');
 ok(rd('src/content.js').includes('document.hidden || !booted')&&rd('src/workbench.js').includes('if (!document.hidden) applyVisibility()'),'interval visibility gates');
 console.log('gapfill8',n,'passed');

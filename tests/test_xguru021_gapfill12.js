@@ -12,7 +12,7 @@ ok('DEAD_KEYS 只含真死键且不在其他 src 读写',()=>{
 });
 ok('首次安装开引导页+SW保活长任务',()=>{
   assert.ok(bg.includes("details.reason === 'install'"));assert.ok(bg.includes('openOptionsPage'));
-  assert.ok(bg.includes('swKeepAlive'));assert.ok(bg.includes('makeZipInner'));assert.ok(bg.includes('callLLMInner'));
+  assert.ok(bg.includes('swKeepAlive'));assert.ok(bg.includes('callLLMInner'));
 });
 ok('hkhelp 死域名移除+描述口径',()=>{
   assert.ok(!man.host_permissions.some(h=>h.includes('hkhelp')));
@@ -31,12 +31,5 @@ ok('触摸粗指针目标',()=>{
   assert.ok(read('src/workbench.css').includes('pointer:coarse'));
 });
 
-ok('zip 不在 SW mint blob+进度走 tabs+下载顶层监听',()=>{
-  assert.ok(!bg.includes('URL.createObjectURL('));
-  assert.ok(bg.includes('chrome.tabs.sendMessage(tabId'));
-  assert.ok(bg.includes('_dlPending'));
-  assert.ok(read('src/backup.js').includes('atob(r.b64)'));
-  assert.strictEqual(man.minimum_edge_version,'112'); // CSS 嵌套需 112+
-});
 console.log('gapfill12: '+pass+' passed');
 // 追加断言在文件尾执行

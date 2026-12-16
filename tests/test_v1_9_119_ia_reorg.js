@@ -31,8 +31,8 @@ function groupSeg(gid) {
   const j = html.indexOf('<div class="group"', i + 10);
   return html.slice(i, j > i ? j : html.length);
 }
-const NAV = ['g-tl', 'g-rank', 'g-rel', 'g-art', 'g-bk', 'g-arc', 'g-ai', 'g-reply', 'g-tr', 'g-data', 'g-sync', 'g-earn', 'g-license', 'g-about']; // v1.9.129 新增注册许可组；v1.9.155 新增评论巡检组
-t('侧栏 14 组（v1.9.155 新增评论巡检）且顺序正确', () => {
+const NAV = ['g-tl', 'g-rank', 'g-rel', 'g-art', 'g-arc', 'g-ai', 'g-reply', 'g-tr', 'g-data', 'g-sync', 'g-earn', 'g-license', 'g-about']; // v1.9.129 新增注册许可组；v1.9.155 新增评论巡检组
+t('侧栏 13 组（媒体备份已删除）且顺序正确', () => {
   const nav = html.slice(html.indexOf('<nav id="nav">'), html.indexOf('</nav>'));
   const ids = [...nav.matchAll(/href="#(g-[a-z]+)"/g)].map((m) => m[1]);
   ok(JSON.stringify(ids) === JSON.stringify(NAV), '实际 ' + ids.join(','));
@@ -41,7 +41,7 @@ t('旧组 g-enh/g-fl/g-mut 已消失', () => ['g-enh', 'g-fl', 'g-mut'].forEach(
 t('GROUP_NAMES 与新侧栏一致', () => {
   const m = js.match(/const GROUP_NAMES = \[([^\]]+)\]/);
   const names = m[1].split(',').map((x) => x.trim().replace(/'/g, ''));
-  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关系梳理', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于']), names.join(','));
+  ok(JSON.stringify(names) === JSON.stringify(['时间线', '排行榜', '关系梳理', '发帖工具', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于']), names.join(','));
 });
 t('时间线组含 7 张时间线卡', () => {
   const g = groupSeg('g-tl');
@@ -64,12 +64,6 @@ t('发帖工具组含文章导入+发帖小工具', () => {
   const g = groupSeg('g-art');
   ok(g.includes('id="artEnabled"') && g.includes('id="undoBtn"'), 'g-art 缺控件');
   ok(g.includes('<b>发帖小工具</b>'), '附加功能应已改名');
-});
-t('媒体地址收集已移入媒体备份且在最前', () => {
-  const g = groupSeg('g-bk');
-  ok(g.includes('id="collectMedia"'), 'g-bk 缺 collectMedia');
-  ok(g.indexOf('id="collectMedia"') < g.indexOf('id="bkBtn"'), '收集卡应排在入口卡之前');
-  ok(!groupSeg('g-tl').includes('id="collectMedia"'), '时间线组不应再有 collectMedia');
 });
 t('全页控件 id 无重复', () => {
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);

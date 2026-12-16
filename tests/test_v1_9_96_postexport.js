@@ -10,7 +10,7 @@ const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const peJs = read('src/post-export.js');
-const backupJs = read('src/backup.js');
+const backupJs = read('src/archive-collect.js');
 const bgJs = read('src/background.js');
 const optHtml = read('src/options.html');
 const man = JSON.parse(read('manifest.json'));
@@ -142,40 +142,40 @@ t('postUrl 用 handle + id', () => {
 
 console.log('== 接线校验 ==');
 
-t('manifest 在 backup.js 之前加载 post-export.js', () => {
+t('manifest 在 archive-collect.js 之前加载 post-export.js', () => {
   const js = man.content_scripts[1].js;
   const pe = js.indexOf('src/post-export.js');
-  const bk = js.indexOf('src/backup.js');
+  const bk = js.indexOf('src/archive-collect.js');
   assert.ok(pe !== -1, 'post-export.js 未在 content script');
-  assert.ok(bk !== -1, 'backup.js 未在 content script');
-  assert.ok(pe < bk, 'post-export.js 必须在 backup.js 之前');
+  assert.ok(bk !== -1, 'archive-collect.js 未在 content script');
+  assert.ok(pe < bk, 'post-export.js 必须在 archive-collect.js 之前');
 });
 
 t('未新增权限 / host_permissions', () => {
-  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage', 'downloads']);
+  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage']);
   assert.ok(man.host_permissions.indexOf('https://api.x.com/*') === -1);
 });
 
 t('background 有归档落库通道与独立 key', () => {
   assert.ok(bgJs.indexOf("xam_post_archive_v1") !== -1, '缺归档 key');
-  assert.ok(bgJs.indexOf("'xam_bk_archive'") !== -1, '缺归档消息');
+  assert.ok(bgJs.indexOf("'xam_archive'") !== -1, '缺归档消息');
   assert.ok(bgJs.indexOf('mergePostArchive') !== -1, '缺合并函数');
 });
 
-t('backup 截获即归档：原创主贴/回复入库，转推不入库', () => {
-  assert.ok(/tw\.kind === 'post' \|\| tw\.kind === 'reply'/.test(backupJs), '归档筛选不匹配');
-  assert.ok(backupJs.indexOf('putArchive(tw)') !== -1);
-  assert.ok(backupJs.indexOf("'xam_bk_archive'") !== -1);
+t('archive-collect 截获即归档：原创主贴/回复入库，转推不入库', () => {
+  assert.ok(backupJs.includes("if (kind === 'rt') return"), '转推不归档');
+  assert.ok(backupJs.indexOf('putArchive({') !== -1);
+  assert.ok(backupJs.indexOf("'xam_archive'") !== -1);
 });
 
-t('v1.9.97：导出已移到后台，backup 不再含前台导出函数', () => {
+t('v1.9.97：导出已移到后台，archive-collect 不再含前台导出函数', () => {
   assert.ok(backupJs.indexOf('function archivePosts') !== -1, '后台驱动收集仍用 archivePosts 计数');
   assert.equal(backupJs.indexOf('function exportArchive'), -1, '前台导出函数应已移除');
   assert.equal(backupJs.indexOf("id=\"arcCollect\""), -1, '前台不应有归档按钮');
   assert.equal(backupJs.indexOf('updateArcStat'), -1, '前台状态机应已移除');
 });
 
-t('v1.9.97：backup 有消息驱动的静默收集命令', () => {
+t('v1.9.97：archive-collect 有消息驱动的静默收集命令', () => {
   assert.ok(backupJs.indexOf('function startArcCollect') !== -1);
   assert.ok(backupJs.indexOf('function stopArcCollect') !== -1);
   assert.ok(backupJs.indexOf("msg.type !== 'xam_arc_collect'") !== -1);

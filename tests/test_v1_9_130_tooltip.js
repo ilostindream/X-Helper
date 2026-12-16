@@ -40,7 +40,7 @@ ok(lens.includes('globalThis.XAM?.tooltip?.show(badge, c)'), '账号卡走统一
 ok(!content.includes("t('👁 浏览')") && !content.includes("t('❤️ 点赞')"), '数据卡去 emoji 图标');
 
 // 时间线原生 title 清零
-for (const f of ['src/content.js', 'src/follower-lens.js', 'src/x-rank.js', 'src/translate.js', 'src/backup.js']) {
+for (const f of ['src/content.js', 'src/follower-lens.js', 'src/x-rank.js', 'src/translate.js', 'src/archive-collect.js']) {
   const src = read(f);
   ok(!/\.title\s*=/.test(src), f + ' 无 .title =');
   ok(!src.includes('title="'), f + ' 无 title=" 属性');

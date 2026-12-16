@@ -16,7 +16,7 @@ function t(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } els
 const manifest = R('manifest.json'), popup = R('src/popup.js'), readme = R('README.md'),
   store = R('STORE.md'), changelog = R('CHANGELOG.md'), content = R('src/content.js'),
   inject = R('src/inject.js'), mutual = R('src/mutual-core.js') + R('src/mutual.js'), background = R('src/background.js'),
-  backup = R('src/backup.js'), optionsJs = R('src/options.js'), optionsHtml = R('src/options.html'),
+  backup = R('src/archive-collect.js'), optionsJs = R('src/options.js'), optionsHtml = R('src/options.html'),
   optionsCss = R('src/options.css'), settings = R('src/settings.js'), fl = R('src/follower-lens.js');
 
 console.log('== 版本同步（六处，含 STORE 本地包名） ==');
@@ -37,50 +37,21 @@ t('inject MUT 有 arm/nonce 门闩', inject.includes("d.type === 'arm'") && inje
 t('mutual 生成 nonce 并 arm', mutual.includes('NONCE') && mutual.includes("type: 'arm'") && mutual.includes('nonce: NONCE'));
 t('mutual 发送收紧同源', !mutual.includes(", '*'); } catch") || mutual.includes('location.origin'));
 t('content 编辑器/粘贴配置发送收紧同源', content.includes("type: 'clear', reqId: reqId") && content.includes('location.origin') && !content.includes("}, '*'); }"));
-t('background 有媒体域名白名单', background.includes('function isMediaUrl') && background.includes("endsWith('.twimg.com')"));
-t('bk_download 拒绝非媒体域名', background.includes('只允许下载 X 媒体域名'));
 
 console.log('== 可靠性 ==');
 t('chainWrite 统一入口存在', background.includes('function chainWrite'));
 t('7 处写入都走 chainWrite（xam_mutual_clear 死处理已删）', (background.match(/chainWrite\((async )?\(\) =>/g) || []).length >= 7);
 t('写入失败留 warn', background.includes('写入失败'));
-t('makeZip 单文件超时', background.includes('ctl.abort(), 120000'));
-t('makeZip 单卷上限', background.includes('ZIP_MAX_BYTES') && background.includes('单卷体积超过 600MB 上限'));
 t('testLLM 15 秒超时', background.includes('ctl.abort(), 15000') && background.includes('校验超时（15 秒无响应）'));
-t('backup 引擎占用标记', backup.includes('busy: false') && backup.includes('if (engine.busy)'));
-t('占用检查在重置 results 之前', backup.indexOf('if (engine.busy) { toast(\'有单条下载正在进行') < backup.indexOf('engine.results = []; engine.stopped = false;\n    engine.concurrency'));
 
-console.log('== 脏集刷盘（vm 实跑） ==');
-(function () {
-  const start = backup.indexOf('const cache = new Map()');
-  const end = backup.indexOf('/* ---------- 原创推文归档', start);
-  const slice = backup.slice(start, end);
-  const sentIds = [];
-  const sandbox = { console, setTimeout, clearTimeout, archiveFlushTimer: null, archive: new Map(), putArchive: () => {},
-    sendBG: (m) => { Object.keys(m.tweets).forEach((id) => sentIds.push(id)); return Promise.resolve({ ok: true }); } };
-  vm.createContext(sandbox);
-  vm.runInContext(slice + ';this.__api={cache,cacheDirty,flushCache,putTweet};', sandbox);
-  for (let i = 0; i < 1200; i++) sandbox.__api.putTweet({ id:'tw'+i, handle:'a', ts:1, txt:'x', media:[1], counts:{like:1} });
-  sandbox.__api.flushCache().then(() => {
-    const uniq = new Set(sentIds);
-    t('1200 脏条目分批全覆盖', uniq.size === 1200);
-    t('首批恰 500 条', new Set(sentIds.slice(0,500)).size === 500);
-    t('ack 后脏集清空', sandbox.__api.cacheDirty.size === 0);
-    const before = sentIds.length;
-    sandbox.__api.putTweet({ id:'tw0', handle:'a', ts:1, txt:'x', media:[1], counts:{like:1} });
-    return sandbox.__api.flushCache().then(() => t('同值重复截获零重发', sentIds.length === before));
-  });
-})();
 console.log('== 设置一致性 ==');
 t('bindRange 有 scale 参数', optionsJs.includes('function bindRange(id, key, outId, fmt, scale)'));
 t('autoGap 保存 ×1000', optionsJs.includes("bindRange('autoGap', 'autoGap', 'autoGapV', null, 1000)"));
 t('autoMax 滑杆上限 500', optionsHtml.includes('id="autoMax" min="0" max="500"'));
-t('备份面板 zip 默认值取自设置', backup.includes("$('bkZip').checked = !!S.bkZip"));
-t('备份面板 csv 默认值取自设置', backup.includes("$('bkCsv').checked = S.bkCsv !== false"));
 t('flCustomDomains norm 截断', settings.includes("flCustomDomains || '').slice(0, 20000)"));
 t('flCustomDomains textarea maxlength', optionsHtml.includes('id="flCustomDomains" maxlength="20000"'));
 t('开关焦点可见样式', optionsCss.includes('.sw input:focus-visible + i'));
-t('主要文本框 aria-label', optionsHtml.includes('aria-label="文章 Markdown 地址"') && optionsHtml.includes('aria-label="备份子文件夹"'));
+t('主要文本框 aria-label', optionsHtml.includes('aria-label="文章 Markdown 地址"') && !optionsHtml.includes('备份子文件夹'));
 
 console.log('== 性能 ==');
 t('主扫描定时器避让后台标签页', content.includes('if (document.hidden) return;   // v1.9.110'));

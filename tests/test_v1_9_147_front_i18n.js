@@ -26,7 +26,7 @@ const { EN, JA } = ctx;
 
 // 1) 全部前台脚本 t()/tt() 中文字面键词典覆盖
 const FRONT = ['src/content.js', 'src/follower-lens.js', 'src/follower-lens-parse.js',
-  'src/x-rank.js', 'src/x-rank-parse.js', 'src/translate.js', 'src/backup.js',
+  'src/x-rank.js', 'src/x-rank-parse.js', 'src/translate.js', 'src/archive-collect.js',
   'src/mutual.js', 'src/bridge.js', 'src/article-import.js', 'src/post-export.js',
   'src/options.js', 'src/popup.js'];
 let keyCount = 0;

@@ -13,7 +13,7 @@ const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (
 const setEq = (a, b) => a.length === b.length && a.every((k) => b.indexOf(k) >= 0);
 
 const settings = read('src/settings.js'), options = read('src/options.js'),
-  bg = read('src/background.js'), backup = read('src/backup.js'), i18n = read('src/i18n-core.js');
+  bg = read('src/background.js'), backup = read('src/archive-collect.js'), i18n = read('src/i18n-core.js');
 const NEW8 = ['xam_earn_tpl_v1', 'xam_earn_auto_v1', 'xam_hot_cache_v1', 'xam_hot_tpl_v1',
   '__XAM_HOT_RES__', 'xam_ai_sprite_state_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'];
 
@@ -49,11 +49,11 @@ const bkFallback = exportPure(false);
 const bkRuntime = exportPure(true);
 const WC = require('../src/workbench-core.js');
 
-ok('单一来源：settings 账号域 31 键，导出历史=额外8+账号域31，含补齐的 8 键', () => {
+ok('单一来源：导出历史=额外6+账号域39', () => {
   assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 39); // +7 C批 Pro/聚光灯/海报键 +1 蓝V洞察缓存键
   assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 39, '无重复');
   const hist = SK.exportHistoryKeys();
-  assert.strictEqual(hist.length, 47);
+  assert.strictEqual(hist.length, 45);
   for (const k of NEW8) assert.ok(hist.indexOf(k) >= 0, '导出缺 ' + k);
   for (const bad of ['xam_license_v1', 'xam_bridge_v1', 'xam_ai_cfg_v1', 'xam_settings_v1', 'xam_acct_swap_v1']) {
     assert.ok(hist.indexOf(bad) < 0, '不应导出 ' + bad);
@@ -155,25 +155,14 @@ ok('background 账号域读写阻断：归档/互关合并与互关/分身读取
   assert.ok(bg.includes('[VOICE_KEY, BM_STATE_KEY, SWAP_STATE_KEY]'), '分身样本读取查标记');
 });
 
-ok('options/backup 接入门控：导出导入等标记清除，归档刷盘阻断保留脏集重试', () => {
+ok('options/archive 接入门控：导出导入等标记清除，归档刷盘阻断保留脏集重试', () => {
   assert.ok(options.includes('function withSwapGate(fn)'));
   assert.ok(options.includes("$('expBtn').addEventListener('click', () => withSwapGate("), '导出走门控');
   assert.ok(options.includes('withSwapGate(() => applyImport(parsed))'), '导入走门控');
-  assert.ok(backup.includes('window.XAM.accountGate'), 'backup 查门控');
+  assert.ok(backup.includes('window.XAM.accountGate'), 'archive 查门控');
   assert.ok(backup.includes('gate.whenClear(res, 3000)'), '归档刷盘等清除');
 });
 
-ok('批量备份悬浮窗开关：初值回填即应用显隐（关藏球+面板，开补建 UI）', () => {
-  assert.ok(backup.includes('function applyBkSettingsUi()'), '统一显隐入口');
-  assert.ok(backup.includes('window.XAM.settings.getSettings((s) => { S = s; applyBkSettingsUi(); });'),
-    'getSettings 初值回填后应用（此前只回填 S，关了仍显示）');
-  const fn = backup.slice(backup.indexOf('function applyBkSettingsUi'), backup.indexOf('if (window.XAM && window.XAM.settings)'));
-  assert.ok(fn.includes("if (fab) fab.style.display = 'none';"), '关：藏悬浮球');
-  assert.ok(fn.includes("if (panel) panel.style.display = 'none';"), '关：藏面板');
-  assert.ok(fn.includes('if (!fab && document.body) buildUI();'), '开：未建 UI 时补建');
-  assert.ok(backup.includes('window.XAM.settings.onSettings((s) => {\n      S = s;\n      applyBkSettingsUi();'),
-    '热更新同走统一入口');
-});
 
 ok('无新文案：阻断提示复用已有三语片段', () => {
   for (const s of ['导入失败：', '保存失败，请重试']) {
@@ -182,39 +171,20 @@ ok('无新文案：阻断提示复用已有三语片段', () => {
   assert.ok(options.includes("t('导入失败：') + t('保存失败，请重试')"));
 });
 
-ok('设置页下载→备份口径：残留仅事实性例外（浏览器下载目录/语言包/多文件提示）', () => {
+ok('设置页下载字样残留仅事实性例外（语言包）', () => {
   const html = read('src/options.html');
   const lines = html.split('\n').filter((l) => l.includes('下载'));
-  assert.strictEqual(lines.length, 3, 'options.html 残留行数: ' + lines.join(' | '));
+  assert.strictEqual(lines.length, 1, 'options.html 残留行数: ' + lines.join(' | '));
   for (const l of lines) {
-    assert.ok(l.includes('浏览器下载目录') || l.includes('下载语言包') || l.includes('多文件下载'), l);
+    assert.ok(l.includes('下载语言包'), l);
   }
-  assert.ok(!backup.includes('下载'), 'backup.js 无下载字样');
+  assert.ok(!backup.includes('下载'), 'archive-collect.js 无下载字样');
   for (const f of ['src/options.js', 'src/settings.js']) {
     const ls = read(f).split('\n').filter((l) => l.includes('下载'));
     assert.ok(ls.every((l) => l.includes('浏览器下载目录')), f + ' 残留: ' + ls.join(' | '));
   }
-  for (const s of ['备份勾选项', '备份行为', '备份历史', '并发备份数', '备份间隔（毫秒）', '视频同时备份缩略图', '跳过历史已备份']) {
-    assert.ok(html.includes(s), '设置页新名缺 ' + s);
-  }
-  assert.ok(backup.includes('开始搜索并备份'), '面板按钮文案');
-  assert.ok(backup.includes("t('备份这条推文的媒体（原图/视频）')"), '单推按钮悬浮提示');
-  assert.ok(backup.includes("t('X 媒体批量备份')"), '悬浮球提示');
 });
 
-ok('改名三语同步：新键 en+ja 齐全，旧键仅保留给其他功能（语言包等）', () => {
-  for (const k of ['备份勾选项', '备份行为', '备份历史', '备份中', '备份时间', '备份这条推文的媒体']) {
-    const n = (i18n.match(new RegExp('"' + k + '":', 'g')) || []).length;
-    assert.ok(n >= 2, k + ' en+ja 键数 ' + n);
-  }
-  assert.ok(i18n.includes('"备份勾选项": "Back up selected"'));
-  assert.ok(i18n.includes('"备份历史": "バックアップ履歴"'));
-  assert.ok(!i18n.includes('"下载勾选项":'), '旧键已改名');
-  assert.ok(i18n.includes('"下载中":') && i18n.includes('"下载时间":'), '语言包等其他功能旧键保留');
-  const audit = read('tests/test_rename_audit.js');
-  assert.ok(audit.includes('SETTINGS_OLD') && audit.includes("'下载勾选项'") && audit.includes("'下载历史'"),
-    '改名审计旧名清单已同步');
-});
 
 console.log('gapfill55: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exitCode = 1;

@@ -135,10 +135,9 @@ t('manifest 注册第三段独立内容脚本与 Shadow 样式资源（v1.9.56 �
     'x-rank.css 未暴露给页面');
 });
 
-t('公开只读与媒体域名为必需权限，AI 域名为可选权限', () => {
+t('公开只读域名为必需权限，AI 域名为可选权限', () => {
   const h = manifest.host_permissions || [];
-  ['https://raw.githubusercontent.com/*', 'https://xbangdan.com/*',
-    'https://pbs.twimg.com/*']
+  ['https://raw.githubusercontent.com/*', 'https://xbangdan.com/*']
     .forEach((p) => assert.ok(h.indexOf(p) >= 0, '缺 ' + p));
   assert.ok((manifest.optional_host_permissions || []).indexOf('https://api.deepseek.com/*') >= 0, 'AI 域名应为可选');
   assert.ok((manifest.optional_host_permissions || []).indexOf('https://*/*') >= 0);

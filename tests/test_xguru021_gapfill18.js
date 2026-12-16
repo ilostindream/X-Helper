@@ -68,7 +68,7 @@ const content = read('src/content.js');
 ok(content.includes('function tweetArticles()') && content.includes('function toolbars()') && content.includes('function caretOf('), 'dom fallback layer');
 ok(content.includes('views=0 可能是新版未加载'), 'zero placeholder guard');
 ok(content.includes('缩写不再误读成 12'), 'abbrev count parse');
-ok(read('src/backup.js').includes('mergeCounts') && read('src/background.js').includes('mergeCountsBg'), 'counts merge max');
+ok(read('src/archive-collect.js').includes('mergeCounts') && read('src/background.js').includes('mergeCountsBg'), 'counts merge max');
 ok(read('src/benchmarks-ui.js').includes('var views = null'), 'benchmark views unknown');
 ok(read('src/follower-lens-parse.js').includes('TweetWithVisibilityResults'), 'fl visibility results');
 ok(read('src/workbench.js').includes('时间未知/未来不入池'), 'radar unknown time skip');

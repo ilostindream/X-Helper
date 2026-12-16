@@ -312,7 +312,7 @@ t('storage.onChanged 同步 yesterday，且放在日期 return 之前', () => {
 });
 
 t('background.js 写 KEY 时保留 yesterday，并在跨天首次合并时冻结', () => {
-  const seg = slice(background, 'async function mergeIntoStorage(', '/* meta（rel/heat/media/notes）');
+  const seg = slice(background, 'async function mergeIntoStorage(', '/* meta（rel/heat/notes）');
   assert.ok(seg.includes('yesterday: yst,'), '后台整包重写 KEY 会丢快照');
   assert.ok(seg.includes('yesterdayStr()'), '后台缺昨日日期判定');
   assert.ok(seg.includes('cur.authors'), '后台缺从昨日统计冻结');

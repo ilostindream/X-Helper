@@ -13,7 +13,7 @@
  * 门控口径（单一事实源 src/monetization-config.js 已由 manifest 在本文件之前加载，
  * window.XAM.Monetization 运行时可读 tierOf/额度；额度在此镜像为常量，
  * 由 tests/test_v1_9_129_license.js 断言两处一致，防漂移）：
- *   关系梳理结果每类前 10 条、批量取关 10/天、媒体批量备份每批 20 条。
+ *   关系梳理结果每类前 10 条、批量取关 10/天。
  */
 (function () {
   'use strict';
@@ -22,8 +22,7 @@
   var STORAGE_KEY = 'xam_license_v1';
   var QUOTAS = {
     ledgerResultsPerCategory: 10,
-    bulkUnfollowPerDay: 10,
-    mediaBatchMax: 20
+    bulkUnfollowPerDay: 10
   };
   // 纯 Pro 功能 id（与 monetization-config.js tier:'pro' 对齐，测试断言）
   var PRO_FEATURES = ['lens-advanced', 'speed-filter', 'content-block',
@@ -214,7 +213,6 @@
 
   /* ---------- 额度判定（纯函数，门控点共用） ---------- */
   function ledgerLimit(pro) { return pro ? Infinity : QUOTAS.ledgerResultsPerCategory; }
-  function mediaBatchLimit(pro) { return pro ? Infinity : QUOTAS.mediaBatchMax; }
   function unfollowRemaining(pro, usedToday) {
     if (pro) return Infinity;
     var used = Number(usedToday); return Math.max(0, QUOTAS.bulkUnfollowPerDay - (isFinite(used) ? Math.max(0, used) : 0));
@@ -330,7 +328,6 @@
     parseLicenseKey: parseLicenseKey,
     verifyLicenseKey: verifyLicenseKey,
     ledgerLimit: ledgerLimit,
-    mediaBatchLimit: mediaBatchLimit,
     unfollowRemaining: unfollowRemaining,
     isProFeature: isProFeature,
     isPro: isPro,

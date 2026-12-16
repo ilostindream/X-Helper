@@ -45,11 +45,10 @@ ok('notes tombstone in meta replace/merge', () => {
   assert.ok(options.includes('reviveNotes: reviveNotes || []'), 'options sends revive');
 });
 
-ok('pending ledger covers download/zip/ai with restart reconcile', () => {
+ok('pending ledger covers ai with restart reconcile', () => {
   assert.ok(bg.includes("const PENDING_KEY = 'xam_pending_v1'"));
-  assert.ok(bg.includes("ledgerStart('download'") && bg.includes("ledgerStart('zip'") && bg.includes("ledgerStart('ai'"));
+  assert.ok(bg.includes("ledgerStart('ai'"));
   assert.ok(bg.includes('ledgerReconcile') && bg.includes('service worker restarted'));
-  assert.ok(bg.includes('ledgerPatch(lid, { downloadId: id })'), 'download id recorded for reconcile');
 });
 
 ok('claim auto-renew wired and bulk unfollow claimed', () => {

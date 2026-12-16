@@ -27,11 +27,11 @@ function groupBlock(id) {
   return html.slice(start, next < 0 ? html.length : next);
 }
 
-t('侧栏新增「推文归档」导航项，紧跟媒体备份之后', () => {
+t('侧栏新增「推文归档」导航项，紧跟发帖工具之后', () => {
   const nav = Array.from(html.matchAll(/<a href="#(g-[a-z]+)"/g)).map((m) => m[1]);
-  const iBk = nav.indexOf('g-bk');
-  assert.ok(iBk >= 0, '缺媒体备份导航');
-  assert.strictEqual(nav[iBk + 1], 'g-arc', '推文归档应紧跟媒体备份');
+  const iBk = nav.indexOf('g-art');
+  assert.ok(iBk >= 0, '缺发帖工具导航');
+  assert.strictEqual(nav[iBk + 1], 'g-arc', '推文归档应紧跟发帖工具');
   assert.ok(/href="#g-arc"[^>]*>\s*<i>[^<]*<\/i>\s*推文归档/.test(html), '导航文字不是「推文归档」');
 });
 
@@ -40,7 +40,6 @@ t('存在独立的 #g-arc 分组，且有专属标题与说明', () => {
   assert.ok(arc, '缺 #g-arc 分组');
   assert.ok(/<h2>推文归档<\/h2>/.test(arc), '缺独立标题');
   assert.ok(arc.indexOf('gdesc') >= 0, '缺分组说明');
-  assert.ok(arc.indexOf('与「媒体备份」不同') >= 0, '说明未点明与媒体备份的区别');
 });
 
 t('归档控件全部位于 #g-arc 分组内', () => {
@@ -49,12 +48,6 @@ t('归档控件全部位于 #g-arc 分组内', () => {
     .forEach((id) => assert.ok(arc.indexOf('id="' + id + '"') >= 0, '归档组缺控件 ' + id));
 });
 
-t('媒体备份组不再含任何归档控件', () => {
-  const bk = groupBlock('g-bk');
-  ['arcH', 'arcFmt', 'arcCollect', 'arcExport'].forEach((id) =>
-    assert.strictEqual(bk.indexOf('id="' + id + '"'), -1, '媒体备份组仍残留归档控件 ' + id));
-  assert.strictEqual(bk.indexOf('原创推文归档'), -1, '媒体备份组仍残留归档卡片标题');
-});
 
 t('每个归档控件 id 在整页只出现一次（无重复）', () => {
   ['arcH', 'arcFmt', 'arcFrom', 'arcTo', 'arcReply', 'arcStat', 'arcCollect', 'arcStop', 'arcExport', 'arcMsg']
@@ -73,8 +66,8 @@ t('导航项、分组定义、GROUP_NAMES 三者数量一致且顺序对应', ()
   assert.strictEqual(nav.length, groups.length, '导航项数与分组数不一致');
   assert.strictEqual(nav.length, names.length, '导航项数与分组名数不一致');
   // 导航顺序与 names 一一对应：第 i 项导航 id 应与 names[i] 语义匹配，重点校验新增项
-  assert.strictEqual(nav[5], 'g-arc', '导航第 6 项应为 g-arc（v1.9.119 重组后）');
-  assert.strictEqual(names[5], '推文归档', 'GROUP_NAMES 第 6 项应为推文归档');
+  assert.strictEqual(nav[4], 'g-arc', '导航第 5 项应为 g-arc（媒体备份已删除）');
+  assert.strictEqual(names[4], '推文归档', 'GROUP_NAMES 第 5 项应为推文归档');
   // 每个导航 href 都有对应分组
   nav.forEach((id) => assert.ok(groups.indexOf(id) >= 0, '导航 ' + id + ' 无对应分组'));
 });

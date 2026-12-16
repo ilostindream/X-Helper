@@ -171,7 +171,6 @@
     $('cfWlHandles').value = (cf.whitelistHandles || []).join(', ');
     $('cfBlHandles').value = (cf.blacklistHandles || []).join(', ');
     renderCfRules();
-    $('collectMedia').checked = s.collectMedia;
     $('mutualTracker').checked = !!s.mutualTracker;
     $('bookmarkFolders').checked = s.bookmarkFolders !== false;
     $('pasteKeepFormat').checked = s.pasteKeepFormat !== false;
@@ -184,18 +183,7 @@
     $('weiboForward').checked = !!s.weiboForward;
     $('bookmarkCount').checked = !!s.bookmarkCount;
     $('enterReply').checked = !!s.enterReply;
-    $('bkBtn').checked = s.bkBtn;
-    $('bkFab').checked = s.bkFab;
     $('bkNsfw').checked = s.bkNsfw;
-    $('bkFolder').value = s.bkFolder;
-    $('bkByUser').checked = s.bkByUser;
-    $('bkPattern').value = s.bkPattern;
-    $('bkZip').checked = s.bkZip;
-    $('bkThumb').checked = s.bkThumb;
-    $('bkSkipDl').checked = s.bkSkipDl;
-    $('bkCsv').checked = s.bkCsv;
-    $('bkConcurrent').value = s.bkConcurrent;
-    $('bkDelay').value = s.bkDelay;
     $('bkScrollMin').value = s.bkScrollMin;
     $('bkScrollMax').value = s.bkScrollMax;
     $('debug').checked = s.debug;
@@ -361,7 +349,6 @@
     SET.saveSettings({ rankPos: e.target.value, rankPosFree: null, rankHiddenEdge: null }, savedFlash);
   });
   bindSelect('rankLimit', 'rankLimit');
-  bindToggle('collectMedia', 'collectMedia');
   bindToggle('mutualTracker', 'mutualTracker');
   bindToggle('bookmarkFolders', 'bookmarkFolders');
   bindToggle('pasteKeepFormat', 'pasteKeepFormat');
@@ -373,21 +360,10 @@
   bindToggle('weiboForward', 'weiboForward');
   bindToggle('bookmarkCount', 'bookmarkCount');
   bindToggle('enterReply', 'enterReply');
-  // 媒体备份
-  bindToggle('bkBtn', 'bkBtn');
-  bindToggle('bkFab', 'bkFab');
+  // 推文归档收集 + 自动显示敏感内容
   bindToggle('bkNsfw', 'bkNsfw');
-  bindToggle('bkByUser', 'bkByUser');
-  bindToggle('bkZip', 'bkZip');
-  bindToggle('bkThumb', 'bkThumb');
-  bindToggle('bkSkipDl', 'bkSkipDl');
-  bindToggle('bkCsv', 'bkCsv');
-  bindNum('bkConcurrent', 'bkConcurrent');
-  bindNum('bkDelay', 'bkDelay');
   bindNum('bkScrollMin', 'bkScrollMin');
   bindNum('bkScrollMax', 'bkScrollMax');
-  bindText('bkFolder', 'bkFolder');
-  bindText('bkPattern', 'bkPattern');
   bindToggle('debug', 'debug');
   bindSelect('panelPos', 'panelPos');
   bindSelect('panelTheme', 'panelTheme');
@@ -758,7 +734,6 @@
     }
     return out;
   }
-  let metaMedia = {};
 
   function updateMeta(patch, cb, reviveNotes) {
     // v1.9.68 修订：改走后台 writeChain 串行写（xam_meta_replace）。
@@ -856,9 +831,7 @@
     chrome.storage.local.get([META_KEY], (res) => {
       const m = res && res[META_KEY] || {};
       metaNotes = normalizeNotes(m.notes);
-      metaMedia = m.media || {};
       renderNotes();
-      renderMedia();
     });
   }
 
@@ -879,137 +852,13 @@
     }, [h]);
   });
 
-  /* ---------- 媒体收集与备份 ---------- */
-  const mediaChecked = new Set();
-
-  function fileExt(u, t) {
-    if (t === 'photo') return /\.png($|\?)/.test(u) ? 'png' : 'jpg';
-    const m = /\.(mp4|m3u8|webm)/.exec(u);
-    return m ? m[1] : 'mp4';
-  }
-
-  function renderMedia() {
-    const box = $('mediaList');
-    const urls = Object.keys(metaMedia);
-    $('mediaStats').textContent = urls.length
-      ? t('已收集 ') + urls.length + t(' 个媒体文件（图片为原图，视频为最高码率 mp4）。勾选后点击「备份勾选项」。')
-      : t('还没有收集到媒体。在 x.com 刷包含图片/视频的时间线，地址会自动出现在这里。');
-    if (!urls.length) {
-      box.innerHTML = t('<div class="empty-list">空 — 去 x.com 刷一刷带图/带视频的时间线</div>');
-      return;
-    }
-    // 新的在前
-    urls.sort((a, b) => ((metaMedia[b] && metaMedia[b].ts) || 0) - ((metaMedia[a] && metaMedia[a].ts) || 0));
-    box.innerHTML = '';
-    urls.forEach((u) => {
-      const md = metaMedia[u] || {};
-      const item = document.createElement('div');
-      item.className = 'media-item';
-      if (md.t === 'photo') {
-        const img = document.createElement('img');
-        img.className = 'thumb';
-        img.loading = 'lazy';
-        img.src = u.replace('?format=jpg&name=orig', '?format=jpg&name=small');
-        item.appendChild(img);
-      } else {
-        const v = document.createElement('div');
-        v.className = 'vid';
-        v.textContent = md.t === 'gif' ? '🎞' : '🎬';
-        item.appendChild(v);
-      }
-      const chk = document.createElement('label');
-      chk.className = 'chk';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = mediaChecked.has(u);
-      cb.addEventListener('change', () => {
-        if (cb.checked) mediaChecked.add(u); else mediaChecked.delete(u);
-      });
-      chk.appendChild(cb);
-      item.appendChild(chk);
-      const del = document.createElement('span');
-      del.className = 'delx';
-      del.textContent = '✕';
-      del.title = t('从列表移除');
-      del.addEventListener('click', () => {
-        const next = Object.assign({}, metaMedia);
-        delete next[u];
-        mediaChecked.delete(u);
-        updateMeta({ media: next }, () => {
-          metaMedia = next;
-          renderMedia();
-        });
-      });
-      item.appendChild(del);
-      const cap = document.createElement('div');
-      cap.className = 'cap2';
-      cap.textContent = '@' + (md.h || '?') + ' · ' + (md.t || '');
-      item.appendChild(cap);
-      box.appendChild(item);
-    });
-  }
-
-  $('mediaAll').addEventListener('click', () => {
-    Object.keys(metaMedia).forEach((u) => mediaChecked.add(u));
-    renderMedia();
-  });
-  $('mediaNone').addEventListener('click', () => {
-    mediaChecked.clear();
-    renderMedia();
-  });
-
-  let dlBusy = false;
-  $('mediaDl').addEventListener('click', async () => {
-    if (dlBusy) return;
-    const urls = Object.keys(metaMedia).filter((u) => mediaChecked.has(u));
-    if (!urls.length) { $('mediaStats').textContent = t('先勾选要备份的文件'); return; }
-    dlBusy = true;
-    let done = 0, fail = 0;
-    $('mediaStats').textContent = t('备份中 0/') + urls.length + ' …';
-    for (const u of urls) {
-      const md = metaMedia[u] || {};
-      try {
-        let blob = null, lastErr = null;
-        for (let attempt = 0; attempt < 2 && !blob; attempt++) {
-          const ctl = new AbortController();
-          const to = setTimeout(() => ctl.abort(), 60000);
-          try {
-            const resp = await fetch(u, { signal: ctl.signal });
-            if (!resp.ok) { const err = new Error('HTTP ' + resp.status); err.status = resp.status; throw err; }
-            blob = await resp.blob();
-          } catch (e) {
-            lastErr = e;
-            const st = Number(e && e.status) || 0;
-            if ((st && st !== 429 && st < 500) || attempt === 1) throw e;
-            await new Promise((r) => setTimeout(r, 1200));
-          } finally { clearTimeout(to); }
-        }
-        if (!blob) throw lastErr || new Error('download failed');
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'xam_' + (md.h || 'user') + '_' + (md.id || Date.now()) + '.' + fileExt(u, md.t);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 8000);
-        done++;
-      } catch (e) {
-        fail++;
-      }
-      $('mediaStats').textContent = t('备份中 ') + done + '/' + urls.length + (fail ? t(' · 失败 ') + fail : '') + ' …';
-      await new Promise((r) => setTimeout(r, 350));   // 温和节流
-    }
-    $('mediaStats').textContent = t('完成：成功 ') + done + (fail ? t(' · 失败 ') + fail : '') + t('。若浏览器拦截了多文件备份，请在地址栏右侧选择「允许」。');
-    dlBusy = false;
-  });
-
-  // 内容脚本那边收集到了新媒体 → 刷新
+  // 内容脚本那边改了备注 → 刷新
   try {
     chrome.storage.onChanged.addListener((ch, area) => {
       if (area !== 'local' || !ch[META_KEY]) return;
       const nv = ch[META_KEY].newValue || {};
       metaNotes = normalizeNotes(nv.notes);
-      metaMedia = nv.media || {};
       renderNotes();
-      renderMedia();
     });
   } catch (e) {}
 
@@ -1055,8 +904,7 @@
     'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   const EXPORT_EXTRA_KEYS = __SK ? __SK.EXPORT_EXTRA_KEYS.slice()
-    : ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
-      'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+    : ['xam_fl_hist', 'xam_fl_dom',       'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
   const EXPORT_HISTORY_KEYS = __SK ? __SK.exportHistoryKeys()
     : EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
   const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1'];
@@ -1375,93 +1223,6 @@
     });
   });
 
-  /* ---------- 媒体备份：备份历史 ---------- */
-
-  const BK_HISTORY_KEY = 'xam_bk_history_v1';
-  let bkHist = {};                       // url → rec
-  let bkHistDirty = false;
-
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
-
-  function fmtTs(ts) {
-    if (!ts) return '';
-    const d = new Date(ts);
-    const p = (n) => (n < 10 ? '0' + n : '' + n);
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-
-  function loadBkHist() {
-    chrome.storage.local.get([BK_HISTORY_KEY], (res) => {
-      bkHist = (res && res[BK_HISTORY_KEY]) || {};
-      renderBkHist();
-      if (!bkHistDirty) chrome.storage.onChanged.addListener((ch, area) => {
-        if (area === 'local' && ch[BK_HISTORY_KEY] && !bkHistDirty) {
-          bkHist = ch[BK_HISTORY_KEY].newValue || {};
-          renderBkHist();
-        }
-      });
-    });
-  }
-
-  function renderBkHist() {
-    const q = ($('bkHistQ').value || '').toLowerCase().trim();
-    const type = $('bkHistType').value;
-    const recs = Object.keys(bkHist).map((u) => bkHist[u]).filter((r) => r && r.u);
-    let shown = recs;
-    if (q) shown = shown.filter((r) => ((r.h || '') + (r.f || '') + (r.id || '')).toLowerCase().indexOf(q) !== -1);
-    if (type) shown = shown.filter((r) => r.t === type);
-    shown.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    $('bkHistStats').textContent = t('共 ') + recs.length + t(' 条记录') + (shown.length !== recs.length ? t('，筛选后 ') + shown.length + t(' 条') : '') + t('（上限 5000，超出自动淘汰最旧）');
-    const MAXSHOW = 200;
-    $('bkHistList').innerHTML = shown.slice(0, MAXSHOW).map((r) => {
-      const isImg = r.t !== 'video' && r.t !== 'gif';
-      const thumb = isImg ? r.u : (r.u && r.u.indexOf('video.twimg') === 0 ? '' : r.u);
-      return '<div class="media-item" style="display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid rgba(127,127,127,.15);">' +
-        (thumb ? '<img src="' + esc(thumb) + '" referrerpolicy="no-referrer" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;">' : '<span style="width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.12);border-radius:6px;">🎬</span>') +
-        '<div style="min-width:0;flex:1;line-height:1.5;">' +
-        '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;">@' + esc(r.h || '?') + ' · ' + esc(r.t || 'photo') + '</div>' +
-        '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.65;font-size:11px;">' + esc(r.f || r.u) + '</div>' +
-        t('<div style="opacity:.5;font-size:11px;">推文 ') + esc(r.id || '?') + t(' · 备份于 ') + fmtTs(r.ts) + '</div>' +
-        '</div>' +
-        '<a class="btn" href="' + esc(r.u) + t('" target="_blank" referrerpolicy="no-referrer" style="flex:none;font-size:11px;padding:4px 8px;">打开</a>') +
-        '</div>';
-    }).join('') + (shown.length > MAXSHOW ? t('<p class="note">仅显示最新 ') + MAXSHOW + t(' 条，可先用筛选缩小范围。</p>') : '');
-  }
-
-  $('bkHistQ').addEventListener('input', renderBkHist);
-  $('bkHistType').addEventListener('change', renderBkHist);
-  $('bkHistCsv').addEventListener('click', () => {
-    if (!licPro()) { $('bkHistStats').textContent = lockMsg(t('CSV 导出')); return; }
-    const recs = Object.keys(bkHist).map((u) => bkHist[u]).filter((r) => r && r.u)
-      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    if (!recs.length) { $('bkHistStats').textContent = t('没有可导出的记录'); return; }
-    const csvCell = (s) => { let v = String(s == null ? '' : s); if (/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v.trim())) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    const rows = [[t('用户'), t('推文ID'), t('类型'), t('保存路径'), t('媒体地址'), t('备份时间')]];
-    recs.forEach((r) => rows.push([r.h, r.id, r.t, r.f, r.u, fmtTs(r.ts)]));
-    const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'xam-backup-history-' + Date.now() + '.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  });
-  $('bkHistClear').addEventListener('click', () => {
-    if (!Object.keys(bkHist).length) return;
-    if (!confirm(t('确定清空全部 ') + Object.keys(bkHist).length + t(' 条备份历史？此操作不可恢复。'))) return;
-    bkHistDirty = true;
-    chrome.storage.local.remove(BK_HISTORY_KEY, () => {
-      const err = chrome.runtime && chrome.runtime.lastError;
-      bkHistDirty = false;
-      if (err) { savedFlash(null, err.message || err); return; }
-      bkHist = {};
-      renderBkHist();
-      savedFlash();
-    });
-  });
-  loadBkHist();
-
   /* ---------- 侧栏导航 + 卡片手风琴（一次只展开一个） ---------- */
   // 侧栏显示当前加载的扩展版本：改完代码忘了刷新扩展时，一眼能看出来
   try {
@@ -1470,7 +1231,7 @@
   } catch (e) {}
   const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
   const secs = links.map((a) => document.querySelector(a.getAttribute('href')));
-  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '媒体备份', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组、v1.9.155 新增评论巡检组，与侧栏严格同序
+  const GROUP_NAMES = ['时间线', '排行榜', '关系梳理', '发帖工具', '推文归档', 'AI 助手', '评论巡检', '推文翻译', '数据管理', '其他设置', '创作者收益', '注册许可', '关于'];  // v1.9.119 后台信息架构重组、v1.9.124 其他设置移至关于之前、v1.9.129 新增注册许可组、v1.9.155 新增评论巡检组，与侧栏严格同序
 
   let curGroupIdx = 0;
   function activate(i) {

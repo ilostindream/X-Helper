@@ -204,7 +204,6 @@
       fc: followersOf(ur),
       rel: relOf(ur),
       views: viewsOf(t),
-      // —— 媒体备份 ——
       media: mediaOf(L),
       counts: countsOf(L, t),
       txt: typeof noteText === 'string' && noteText ? noteText : bodyText,
@@ -235,7 +234,7 @@
     return null;
   };
 
-  // 计数组：点赞/转推/回复/引用/书签/浏览（备份 CSV 用）
+  // 计数组：点赞/转推/回复/引用/书签/浏览（归档 CSV 用）
   // ⚠ X 会逐步把字段从 legacy 迁到推文对象顶层（views 已是先例：
   // legacy.ext_views.count → t.views.count）。只认 legacy 会出现「浏览量有、
   // 点赞/转推/回复/书签全空」——悬停卡只剩浏览和速度有值。这里按

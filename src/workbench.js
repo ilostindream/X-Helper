@@ -3460,7 +3460,6 @@
       (isPro ? ' <button type="button" class="xwb-patrol-more" data-act="mem-manage">' + esc(L3('管理订阅', 'Manage subscription', 'サブスク管理')) + ' ↗</button>' : '') + '</div>' +
       '<div class="xwb-set-label">' + esc(t('Pro 权益')) + '</div>' +
       perk('关系梳理全量', '全量结果、筛选星标、批量取关不限量', perks.pack) +
-      perk('媒体批量备份不限量', '批量备份不限量、zip 分卷、CSV 导出', perks.sync) +
       perk('创作者收益洞察', '个人 RPM 校准与 Top 帖洞察', perks.wand) +
       perk('Pro 云端 AI', '每日 100 次官方稳定出稿，无需自备 Key', perks.wand) +
       perk('云同步备份', '对标库、风格卡与偏好云端备份，换设备一键恢复', perks.sync) +

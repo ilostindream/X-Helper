@@ -62,7 +62,6 @@ ok(wb.includes("lockScroll('patrol')") && wb.includes("unlockScroll('patrol')") 
 ok(wb.includes('__xamWbResizeBound') && wb.includes('e.pointerId !== dragId'), 'drag resize+pointerId');
 const art = read('src/article-import.js');
 ok(art.includes('pointercancel') && art.includes('touch-action:none') && art.includes('__xamArtResizeBound'), 'article drag guards');
-ok(read('src/backup.js').includes('z-index:2147483010'), 'backup layer lowered');
 ok(read('src/reply-review.js').includes('unlockScroll()'), 'review scroll lock');
 ok(wb.includes('xwb-metric-notice') && wb.includes('renderPeekSpirit') && wb.includes('45000') && wb.includes('5000'), 'metric bubble wired（原版 peek 精灵）');
 ok(!wb.includes('metricAlertList'), 'old alert bar removed');

@@ -48,14 +48,6 @@ ok('AI 流式空闲超时+中断抢救+429重试标记', () => {
   assert.ok(bg.includes('超时不自动重试'));
 });
 
-ok('zip 失败名单/占位后缀/重名去重 + 下载终态', () => {
-  assert.ok(bg.includes('failedNames'));
-  assert.ok(bg.includes('.failed.txt'));
-  assert.ok(bg.includes('usedNames'));
-  assert.ok(bg.includes('chrome.downloads.onChanged.addListener'));
-  const bk = read('backup.js');
-  assert.ok(bk.includes('failedSet') && bk.includes('okTasks'));
-});
 
 ok('剪贴板假成功清零（抽查）', () => {
   const c = read('content.js');
@@ -77,9 +69,8 @@ ok('审查弹窗已回复展开区 + 查看回复 + 本人回复留档', () => {
   assert.ok(css.includes('.rg-replied-list'));
 });
 
-ok('媒体边界：图片上限/下载重试', () => {
+ok('文章导入图片上限/重试', () => {
   assert.ok(read('article-import.js').includes('25 * 1024 * 1024'));
-  assert.ok(read('options.js').includes('attempt < 2'));
 });
 
 console.log(pass + ' passed, 0 failed');

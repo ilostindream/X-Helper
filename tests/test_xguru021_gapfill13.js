@@ -17,14 +17,13 @@ const MOVED = [
   'https://xhelper.pages.dev/*', 'https://xarticle.pages.dev/*',
 ];
 
-t('AI/bridge/文章 10 域名全部降为 optional，必需只剩媒体与榜单', () => {
+t('AI/bridge/文章 10 域名全部降为 optional，必需只剩榜单', () => {
   MOVED.forEach((h) => {
     assert.ok(!(mf.host_permissions || []).includes(h), '仍在必需权限：' + h);
     assert.ok((mf.optional_host_permissions || []).includes(h), '不在可选权限：' + h);
   });
   assert.deepStrictEqual((mf.host_permissions || []).slice().sort(), [
-    'https://pbs.twimg.com/*', 'https://raw.githubusercontent.com/*',
-    'https://video.twimg.com/*', 'https://xbangdan.com/*',
+    'https://raw.githubusercontent.com/*', 'https://xbangdan.com/*',
   ].sort());
 });
 

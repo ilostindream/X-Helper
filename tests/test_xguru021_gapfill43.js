@@ -7,7 +7,6 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const wb = read('src/workbench.js');
 const css = read('src/workbench.css');
-const bk = read('src/backup.js');
 const opt = read('src/options.js');
 const i18n = read('src/i18n-core.js');
 
@@ -32,12 +31,6 @@ ok(wb.includes('aiInFlight.get(key).push(cb)') && wb.includes('cbs.forEach'), 'a
 ok(wb.includes('!expPortal.isConnected') && wb.includes('tipEl && tipEl.isConnected'), 'portal isConnected guards');
 ok(wb.includes('if (root.hidden) { try { closeAnalysis();'), 'disabled route closes portals');
 // 备份停止/暂停/串批/zip 定名
-ok(bk.includes('!engine.stopped && !run.paused'), 'pause holds download pump');
-ok(bk.includes('if (run.on || engine.busy)'), 'no restart while old batch busy');
-ok(bk.includes('t.zipName') && !bk.includes("failedSet.has((S.bkByUser"), 'zip filename fixed at pack time');
-ok(bk.includes('if (engine.stopped) r = { ok: false, stopped: true }'), 'stopped zip vol does not save/history');
-ok(bk.includes('run.batchPool = pool') && bk.includes('run.batchPool || run.pool'), 'csv uses batch snapshot');
-ok(bk.includes("toast(t('已停止') + '：' + run.doneN"), 'stopped batch reports partial, not complete');
 // AI 保存校验三语
 ok(opt.includes('normalizeAiBase($(\'aiBase\').value)') && opt.includes('!nb || !nb.base'), 'empty/invalid AI base refused on save');
 ok((i18n.match(/AI 接口地址不能为空/g) || []).length >= 2, 'new string in en+ja dicts');

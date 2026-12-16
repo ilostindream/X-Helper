@@ -22,7 +22,6 @@
         <a href="#g-rank"><i>🏆</i>排行榜</a>
         <a href="#g-rel"><i>🔗</i>关系梳理</a>
         <a href="#g-art"><i>✍️</i>发帖工具</a>
-        <a href="#g-bk"><i>⬇</i>媒体备份</a>
         <a href="#g-arc"><i>📝</i>推文归档</a>
         <a href="#g-ai"><i>🤖</i>AI 助手</a>
         <a href="#g-reply"><i>💬</i>评论巡检</a>
@@ -655,128 +654,10 @@
                                           </div>
         </div>
 
-        <!-- ============ 组：媒体备份 ============ -->
-        <div class="group" id="g-bk" hidden>
-          <h2>媒体备份</h2>
-          <p class="gdesc">全功能媒体备份：单推一键备份、批量备份（自动滚动收集 + 条件筛选）、zip 打包、数据表格导出。无登录、无次数限制，全部本地。</p>
-
-          <div class="card">
-                      <div class="card-hd"><span class="ic">🖼</span><div class="tt"><b>媒体地址收集</b><span>刷时间线时自动记录图片原图/视频地址（轻量模式，供下方勾选备份）</span></div><i class="chev"></i></div>
-                      <div class="card-bd">
-                        <div class="row">
-                          <div class="lab"><b>收集媒体地址</b><span>只记地址不备份，不产生额外流量</span></div>
-                          <label class="sw"><input type="checkbox" id="collectMedia"><i></i></label>
-                        </div>
-                        <p class="note" id="mediaStats">读取中…</p>
-                        <div class="btns">
-                          <button class="btn" id="mediaAll">全选</button>
-                          <button class="btn" id="mediaNone">全不选</button>
-                          <button class="btn primary" id="mediaDl">备份勾选项</button>
-                        </div>
-                        <div class="media-list" id="mediaList"></div>
-                        <p class="note">图片为原图（orig），视频取最高码率 mp4。逐个备份，浏览器可能询问是否允许多文件下载，选「允许」。上限 400 条，超出自动淘汰最旧的。</p>
-                      </div>
-                    </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">⬇</span><div class="tt"><b>入口与界面</b><span>在哪里触发备份</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>推文工具栏「⬇」按钮</b><span>点一下备份该推文的全部图片原图 + 最高码率视频</span></div>
-                <label class="sw"><input type="checkbox" id="bkBtn"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>批量备份悬浮窗</b><span>页面右下角的紫色 ⬇ 悬浮球，打开批量面板（自动滚动收集 + 筛选备份）</span></div>
-                <label class="sw"><input type="checkbox" id="bkFab"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>自动显示敏感内容</b><span>自动点开「显示」遮罩并去掉图片模糊</span></div>
-                <label class="sw"><input type="checkbox" id="bkNsfw"><i></i></label>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📁</span><div class="tt"><b>保存位置与文件名</b><span>备份目录内的相对路径</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>子文件夹</b><span>留空 = 直接进浏览器下载目录；用 / 分多层</span></div>
-                <input type="text" id="bkFolder" class="txt" style="width:180px" aria-label="备份子文件夹">
-              </div>
-              <div class="row">
-                <div class="lab"><b>按作者分文件夹</b><span>子文件夹下再按作者 handle 分一层</span></div>
-                <label class="sw"><input type="checkbox" id="bkByUser"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>文件名模板</b><span>可用 token：{account} 账号 · {tweetid} 推文ID · {serial} 序号 · {hash} 文件哈希 · {tweetdate} 推文日期 · {tweetdatetime} 推文日期时间 · {date}/{datetime} 备份日期</span></div>
-                <input type="text" id="bkPattern" class="txt" style="width:260px" aria-label="文件命名模板">
-              </div>
-              <p class="note">示例：{account}_{tweetid}_{serial} → elonmusk_1234567890_1.jpg。文件名非法字符会自动替换为 _。</p>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">📦</span><div class="tt"><b>备份行为</b><span>打包、历史去重与限速</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="row">
-                <div class="lab"><b>打包为 zip</b><span>批量任务改存 zip（每 120 个文件一卷，防止内存过大）；浏览器内勾选项仍逐个备份</span></div>
-                <label class="sw"><input type="checkbox" id="bkZip"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>视频同时备份缩略图</b><span>视频文件旁附带 _thumb.jpg</span></div>
-                <label class="sw"><input type="checkbox" id="bkThumb"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>跳过历史已备份</b><span>按媒体地址去重，重复备份不会重复备份</span></div>
-                <label class="sw"><input type="checkbox" id="bkSkipDl"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>批量完成后导出数据表格</b><span>CSV：推文ID/链接/内容/发布时间/点赞/转发/评论/浏览/媒体链接等 19 列</span></div>
-                <label class="sw"><input type="checkbox" id="bkCsv"><i></i></label>
-              </div>
-              <div class="row">
-                <div class="lab"><b>并发备份数</b><span>1–5，过高容易触发 X 限流</span></div>
-                <input type="number" id="bkConcurrent" min="1" max="5" class="txt" style="width:80px">
-              </div>
-              <div class="row">
-                <div class="lab"><b>备份间隔（毫秒）</b><span>两次备份之间的随机化基础间隔</span></div>
-                <input type="number" id="bkDelay" min="100" max="10000" step="100" class="txt" style="width:100px">
-              </div>
-              <div class="row">
-                <div class="lab"><b>自动滚动节奏（毫秒）</b><span>批量收集时两次滚动之间的随机延迟范围（最小/最大）</span></div>
-                <span style="display:flex;gap:6px;align-items:center;">
-                  <input type="number" id="bkScrollMin" min="300" max="10000" step="100" class="txt" style="width:90px">
-                  <span style="opacity:.5">~</span>
-                  <input type="number" id="bkScrollMax" min="400" max="20000" step="100" class="txt" style="width:90px">
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd"><span class="ic">🕘</span><div class="tt"><b>备份历史</b><span>已备份的媒体记录，支持筛选与导出</span></div><i class="chev"></i></div>
-            <div class="card-bd">
-              <div class="btns" style="margin-bottom:8px;">
-                <input type="text" id="bkHistQ" class="txt" placeholder="按用户/文件/推文ID筛选" style="width:200px">
-                <select id="bkHistType" class="txt" style="width:90px">
-                  <option value="">全部</option>
-                  <option value="photo">图片</option>
-                  <option value="video">视频</option>
-                  <option value="gif">GIF</option>
-                </select>
-                <button class="btn" id="bkHistCsv">导出 CSV</button>
-                <button class="btn" id="bkHistClear">清空历史</button>
-              </div>
-              <p class="note" id="bkHistStats">读取中…</p>
-              <div class="media-list" id="bkHistList" style="max-height:320px;overflow:auto;"></div>
-            </div>
-          </div>
-        </div>
-
         <!-- ============ 组：推文归档（v1.9.99 独立分区）============ -->
         <div class="group" id="g-arc" hidden>
           <h2>推文归档</h2>
-          <p class="gdesc">把本人的原创主贴导出为 HTML / Markdown / CSV，长期保存或打印。与「媒体备份」不同——这里归档的是文字内容（含纯文字推文），转推不收录；全部在本页操作，X 页面不会有任何归档按钮。</p>
+          <p class="gdesc">把本人的原创主贴导出为 HTML / Markdown / CSV，长期保存或打印。这里归档的是文字内容（含纯文字推文），转推不收录；全部在本页操作，X 页面不会有任何归档按钮。</p>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">📝</span><div class="tt"><b>原创推文归档</b><span>把本人原创主贴导出为 HTML / Markdown / CSV，长期保存或打印</span></div><i class="chev"></i></div>
@@ -805,6 +686,18 @@
               <div class="row">
                 <div class="lab"><b>包含我的回复</b><span>默认只导出原创主贴，勾选后连回复一起导出</span></div>
                 <label class="sw"><input type="checkbox" id="arcReply"><i></i></label>
+              </div>
+              <div class="row">
+                <div class="lab"><b>自动滚动节奏（毫秒）</b><span>归档收集时两次滚动之间的随机延迟范围（最小/最大）</span></div>
+                <span style="display:flex;gap:6px;align-items:center;">
+                  <input type="number" id="bkScrollMin" min="300" max="10000" step="100" class="txt" style="width:90px">
+                  <span style="opacity:.5">~</span>
+                  <input type="number" id="bkScrollMax" min="400" max="20000" step="100" class="txt" style="width:90px">
+                </span>
+              </div>
+              <div class="row">
+                <div class="lab"><b>自动显示敏感内容</b><span>自动点开「显示」遮罩并去掉图片模糊</span></div>
+                <label class="sw"><input type="checkbox" id="bkNsfw"><i></i></label>
               </div>
               <p class="note" id="arcStat">已归档 0 条原创</p>
               <div class="btns">
@@ -1250,7 +1143,7 @@
                 <button type="button" class="btn primary" id="licActivate">激活</button>
                 <button type="button" class="btn" id="licClear">清除注册许可</button>
               </div>
-              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、媒体批量备份不限量与 zip 分卷、CSV 导出、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
+              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、推文归档 CSV 导出、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
             </div>
           </div>
         </div>
@@ -1284,7 +1177,6 @@
                 storage：保存统计数据与设置（全在本机）。<br>
                 x.com / twitter.com：注入统计脚本。<br>
                 api.deepseek.com 等域名：仅当你配置了对应 AI 接口时才会发出请求。<br>
-                pbs.twimg.com / video.twimg.com：媒体备份时拉取文件用（twimg 官方 CDN）。
               </p>
             </div>
           </div>

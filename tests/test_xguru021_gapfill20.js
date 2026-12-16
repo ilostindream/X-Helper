@@ -11,17 +11,16 @@ const salv=RR.parseDraftResponse('[{"id":"1","reply":"截断也能救。","risk"
 ok(salv[0].draft==='截断也能救。'&&salv[0].risk==='none','流式截断字段抢救');
 ok(R('src/reply-review.js').includes('R.sanitizeDraft(item.draft)'),'发送前再净化');
 // storage 脏集
-const backup=R('src/backup.js'),bg=R('src/background.js'),content=R('src/content.js'),wb=R('src/workbench.js'),settings=R('src/settings.js');
-ok(backup.includes('cacheDirty')&&backup.includes('archiveDirty')&&!backup.includes('cacheFlushCursor'),'backup 脏集无轮转');
-ok(backup.includes('sameTw(prevTw, tw)'),'同值不标脏');
+const backup=R('src/archive-collect.js'),bg=R('src/background.js'),content=R('src/content.js'),wb=R('src/workbench.js'),settings=R('src/settings.js');
+ok(backup.includes('archiveDirty')&&!backup.includes('cacheFlushCursor'),'归档脏集无轮转');
+ok(backup.includes('sameTw(archive.get(tw.id), tw)'),'同值不标脏');
 ok(bg.includes('if (changed) await chrome.storage.local.set'),'background 无变化跳写');
 ok(content.includes('metaDirty')&&!content.includes('__xamMetaSig'),'meta 脏集替代采样签名');
 ok(content.includes("markMetaDirty('rel',h)"),'rel-only 必标脏');
 ok(wb.includes('loadDataSoon')&&wb.includes('onlyKeys'),'workbench 分组+合并');
 ok(settings.includes('scanTask')&&settings.includes('dirtyArticles'),'共享调度器');
-for(const f of ['src/content.js','src/follower-lens.js','src/translate.js','src/backup.js']) ok(R(f).includes('scanTask'),f+' 接入调度');
+for(const f of ['src/content.js','src/follower-lens.js','src/translate.js']) ok(R(f).includes('scanTask'),f+' 接入调度');
 ok(R('src/follower-lens.js').includes('return [handle, u.followers'),'follower sig 含 handle');
-ok(backup.includes('dataset.bkId'),'backup 按钮 id 签名');
 ok(content.includes("tweetIdOf(art) || '') + '|'"),'adCache 签名含 id');
 // 调度器合并实跑
 const sandbox={console,setTimeout,clearTimeout,requestAnimationFrame:(f)=>f()};

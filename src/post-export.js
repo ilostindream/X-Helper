@@ -1,11 +1,11 @@
 /* X助手 —— 原创推文归档导出（纯函数模块，无副作用）
  *
  * 职责：把归档的推文数组渲染为单文件 HTML / Markdown / CSV 文本。
- * 由 backup.js 在「原创归档」模式收集完成后调用；挂载到 window.XAMPostExport，
+ * 由 archive-collect.js 收集落库后调用；挂载到 window.XAMPostExport，
  * 单独成文件便于用 Node vm 做真函数回归（tests/test_v1_9_96_postexport.js）。
  *
  * 设计约束：
- *  · 输入 tw 结构与 backup.js 缓存一致：{id,ts,txt,kind,handle,counts,media,...}
+ *  · 输入 tw 结构与归档缓存一致：{id,ts,txt,kind,handle,counts,media,...}
  *  · 不发起任何网络请求；媒体只保留直链，不内嵌、不下载图片本体。
  *  · 所有用户可控文本一律 HTML 转义，杜绝归档文件里的脚本注入。
  */

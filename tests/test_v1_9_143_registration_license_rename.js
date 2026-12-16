@@ -22,7 +22,7 @@ ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
 
 // 用户可见面旧名清除、新名就位（历史条目不在此列）
 const userFacing = ['src/options.html', 'src/options.js', 'src/license-core.js',
-  'src/content.js', 'src/backup.js', 'src/article-import.js', 'src/monetization-config.js', 'src/i18n-core.js'];
+  'src/content.js', 'src/archive-collect.js', 'src/article-import.js', 'src/monetization-config.js', 'src/i18n-core.js'];
 for (const f of userFacing) {
   // 更新说明译文里引用的旧名（「许可证」改名…）与 v1.9.142 历史条目不算残留
   const body = read(f).split('\n')

@@ -79,7 +79,7 @@
    * 独立于统计数据存储：热度不限于「今天」，备注由设置页维护。
    * 写入走读-合并-写，与设置页/其他标签页共存。
    */
-  let meta = { heat: {}, notes: {}, media: {}, rel: {} };
+  let meta = { heat: {}, notes: {}, rel: {} };
   // 备注兼容归一：旧导入/云同步可能留下 '@Handle' 大小写键或纯字符串值，
   // 时间线按小写 handle 查 {t,c}，不归一就会「设置里有、时间线不显示」。
   function normalizeNotes(raw) {
@@ -97,9 +97,9 @@
     return out;
   }
   let metaSaveTimer = null;
-  const metaDirty = { heat:new Map(), media:new Map(), rel:new Map() }; let metaDirtySeq=0;
+  const metaDirty = { heat:new Map(), rel:new Map() }; let metaDirtySeq=0;
   function markMetaDirty(kind,key){ if(key!=null&&metaDirty[kind]) metaDirty[kind].set(String(key), ++metaDirtySeq); }
-  function metaDirtyCount(){ return metaDirty.heat.size+metaDirty.media.size+metaDirty.rel.size; }
+  function metaDirtyCount(){ return metaDirty.heat.size+metaDirty.rel.size; }
   const REL_CLEAN_KEY = 'xam_rel_clean_v2';   // v1.9.62 一次性关系库清理标记
   let relCleanDone = false;
 
@@ -143,13 +143,13 @@
   }
 
   function persistMeta() {
-    pruneHeat(); pruneMedia();
+    pruneHeat();
     if (!metaDirtyCount()) return;
-    const delta={heat:{},media:{},rel:{}}; const sent=[];
-    for (const kind of ['heat','media','rel']) {
+    const delta={heat:{},rel:{}}; const sent=[];
+    for (const kind of ['heat','rel']) {
       for (const [k,seq] of metaDirty[kind]) { if (meta[kind] && meta[kind][k]!==undefined) { delta[kind][k]=meta[kind][k]; sent.push([kind,k,seq]); } }
     }
-    if (!sent.length) { metaDirty.heat.clear();metaDirty.media.clear();metaDirty.rel.clear(); return; }
+    if (!sent.length) { metaDirty.heat.clear();metaDirty.rel.clear(); return; }
     try {
       chrome.runtime.sendMessage({ type:'xam_meta_merge', meta:delta }, (r)=>{
         void (chrome.runtime && chrome.runtime.lastError);
@@ -167,14 +167,6 @@
     for (let i = 0; i < drop.length; i++) delete meta.heat[drop[i]];
   }
 
-  // 媒体地址上限 400 条（按时间保留最新的）
-  function pruneMedia() {
-    const mk = Object.keys(meta.media);
-    if (mk.length <= 400) return;
-    mk.sort((a, b) => ((meta.media[a] && meta.media[a].ts) || 0) - ((meta.media[b] && meta.media[b].ts) || 0));
-    const drop = mk.slice(0, mk.length - 300);
-    for (let i = 0; i < drop.length; i++) delete meta.media[drop[i]];
-  }
 
   // loadMeta 已并入 loadStored 的单次 storage.local.get（首屏少一跳 IPC 与回调往返）
 
@@ -185,10 +177,10 @@
       const nv = (ch[META_KEY] && ch[META_KEY].newValue) || meta;
       const relNv = ch[REL_KEY] ? (ch[REL_KEY].newValue || {}) : (meta.rel || nv.rel || {});
       const prevHeatN = Object.keys(meta.heat || {}).length;
-      const dirtyVals={heat:{},media:{},rel:{}};
-      for (const kind of ['heat','media','rel']) for (const k of metaDirty[kind].keys()) if (meta[kind] && meta[kind][k]!==undefined) dirtyVals[kind][k]=meta[kind][k];
-      meta = { heat: nv.heat || {}, notes: normalizeNotes(nv.notes), media: nv.media || {}, rel: relNv };
-      for (const kind of ['heat','media','rel']) for (const k of metaDirty[kind].keys()) if (dirtyVals[kind][k]!==undefined) meta[kind][k]=dirtyVals[kind][k];
+      const dirtyVals={heat:{},rel:{}};
+      for (const kind of ['heat','rel']) for (const k of metaDirty[kind].keys()) if (meta[kind] && meta[kind][k]!==undefined) dirtyVals[kind][k]=meta[kind][k];
+      meta = { heat: nv.heat || {}, notes: normalizeNotes(nv.notes), rel: relNv };
+      for (const kind of ['heat','rel']) for (const k of metaDirty[kind].keys()) if (dirtyVals[kind][k]!==undefined) meta[kind][k]=dirtyVals[kind][k];
       if (Object.keys(meta.heat).length !== prevHeatN || ch[REL_KEY]) scheduleScan(0);
       else scheduleScan(800);
     });
@@ -207,7 +199,7 @@
       autoSync: true, autoGap: 5000, autoParallel: 3, autoTTL: 15, autoMax: 60,
       selfHandle: '',
       relEnabled: true, relPos: 'name', relItems: null,
-      showHeat: true, hideAds: false, showNotes: true, collectMedia: true,
+      showHeat: true, hideAds: false, showNotes: true,
       pasteKeepFormat: true, copyPlainRich: false,
       debug: false
     };
@@ -489,16 +481,6 @@
       }
       scheduleMetaSave();
     }
-    // 媒体收集（图片原图 / 视频最高码率 mp4），供设置页批量下载
-    if (S.collectMedia !== false && Array.isArray(it.media) && it.media.length) {
-      for (let i = 0; i < it.media.length; i++) {
-        const md = it.media[i];
-        if (!md || !md.u) continue;
-        const mv={ h: h, id: String(it.id), t: md.t || 'photo', ts: it.ts };
-        if (JSON.stringify(meta.media[md.u]||null)!==JSON.stringify(mv)) { meta.media[md.u]=mv; markMetaDirty('media',md.u); }
-      }
-      scheduleMetaSave();
-    }
     ensureState();
     if (localDate(it.ts) !== state.date) { stats.notToday++; return 'skip'; }   // 只算今天
     const kind = it.kind === 'reply' ? 'reply' : it.kind === 'rt' ? 'rt' : 'post';
@@ -703,7 +685,7 @@
             setYesterdaySnapshot(d.date, countsFromAuthors(d.authors));
           }
           const m = res && res[META_KEY];
-          if (m || (res && res[REL_KEY])) meta = { heat: (m && m.heat) || {}, notes: normalizeNotes(m && m.notes), media: (m && m.media) || {}, rel: (res && res[REL_KEY]) || (m && m.rel) || {} };
+          if (m || (res && res[REL_KEY])) meta = { heat: (m && m.heat) || {}, notes: normalizeNotes(m && m.notes), rel: (res && res[REL_KEY]) || (m && m.rel) || {} };
           // 升级后的第一次加载：把旧版推断出来的 false 一次性清干净
           if (!res || !res[REL_CLEAN_KEY]) cleanRelLegacy();
         } catch (e) {
@@ -2281,7 +2263,7 @@
   }
 
   /* ---------- 附加功能：显示书签数 / 回车发送回复 ----------
-   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复、媒体备份等功能完全独立，
+   * 三者都由设置页或弹窗的开关控制，默认全关；与既有 AI 回复等功能完全独立，
    * 不接管任何现有按钮的点击，只做「新增」。
    */
 
@@ -7315,7 +7297,7 @@ button.act[hidden] { display: none; }
     }
     if (topGuard && top > TOP_ZONE) topGuard = false;   // 用户离开顶部区，恢复正常扫描
     lastScrollTop = top;
-    try { window.__XAM_TOPGUARD = topGuard; } catch (err) {}   // 供 backup.js 同步避让
+    try { window.__XAM_TOPGUARD = topGuard; } catch (err) {}   // 供归档收集同步避让
   }, { capture: true, passive: true });
 
   function scanGuard() {
@@ -8494,7 +8476,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
         }
         chrome.runtime.sendMessage({ type: 'xam_merge', authors: authors, self: state.self });
       } catch (e) {}
-      persistMeta();   // 立即落盘 meta（rel/heat/media），不等 900ms 防抖——本页随时会被关闭
+      persistMeta();   // 立即落盘 meta（rel/heat），不等 900ms 防抖——本页随时会被关闭
       const close = () => {
         try { chrome.runtime.sendMessage({ type: 'xam_close_self' }); } catch (e) {}
       };
@@ -8670,7 +8652,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环。
     // v1.9.68 修订：旧硬编码 class 名单会漏掉新控件，升级为
     // 「data-xam-owned 标记 + xam 前缀类名」通用规则；旧名单保留作兜底。
-    const XAM_OWNED_SELECTOR = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-bk-btn, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, #xam-tt';
+    const XAM_OWNED_SELECTOR = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, #xam-tt';
     function isXamOwned(node) {
       if (!node || node.nodeType !== 1) return false;
       try {

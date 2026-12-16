@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
 const tap = read('earnings-tap.js'), eui = read('earnings-ui.js'), wb = read('workbench.js'),
   inject = read('inject.js'), settings = read('settings.js'), content = read('content.js'),
-  options = read('options.js'), bg = read('background.js'), backup = read('backup.js'), i18n = read('i18n-core.js');
+  options = read('options.js'), bg = read('background.js'), i18n = read('i18n-core.js');
 
 ok('今日实时：存量桶一次性清除，模板保留', () => {
   assert.ok(eui.includes('xam_earn_purge_v2') && eui.includes('backfillHourly: []'));
@@ -34,10 +34,6 @@ ok('未转义汇点清零：payouts 日期 esc、计数 Number', () => {
   assert.ok(options.includes("esc(String(x.date||''))"));
   assert.ok(options.includes('Number(u.followingCount)') && wb.includes('Number(b.voiceWriteCount)'));
   assert.ok(options.includes('Number(s.reply)'));
-});
-ok('下载文件名剥穿越段，扩展名白名单', () => {
-  assert.ok(bg.includes("seg !== '..'"));
-  assert.ok(backup.includes("'webp','gif'") && backup.includes('sanitizeName(tw.h)'));
 });
 ok('workbenchHotFilter 入 DEFAULTS 且规范化', () => {
   assert.ok(settings.includes("workbenchHotFilter: 'match'"), '默认为你推荐（实机原版两档）');

@@ -1,6 +1,6 @@
 // v1.9.97 回归：原创归档从「X 页面前台」整体迁到「扩展设置页后台」
-//   · X 页面零归档 UI：backup.js 不含 arc* 按钮/状态机/导出函数
-//   · 后台驱动：backup.js 监听 xam_arc_collect，回报 xam_arc_progress，停止等落库
+//   · X 页面零归档 UI：archive-collect.js 不含 arc* 按钮/状态机/导出函数
+//   · 后台驱动：archive-collect.js 监听 xam_arc_collect，回报 xam_arc_progress，停止等落库
 //   · 设置页：initArchivePanel 读 storage、筛选、三格式导出，post-export.js 前置加载
 //   · 用 vm 真跑后台筛选逻辑（切片），验证 handle/回复/日期/排序/转推排除
 const fs = require('fs');
@@ -10,7 +10,7 @@ const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
-const backupJs = read('src/backup.js');
+const backupJs = read('src/archive-collect.js');
 const optJs = read('src/options.js');
 const optHtml = read('src/options.html');
 const man = JSON.parse(read('manifest.json'));
@@ -22,26 +22,26 @@ function t(name, fn) {
 }
 
 console.log('== X 页面前台零 UI ==');
-t('backup.js 不再注入任何归档按钮/格式选择/状态显示', () => {
+t('archive-collect.js 不再注入任何归档按钮/格式选择/状态显示', () => {
   ['arcCollect', 'arcFmt', 'arcH', 'arcReply', 'arcFrom', 'arcTo', 'arcStat', 'arcExport', 'arcStop'].forEach((id) => {
     assert.equal(backupJs.indexOf('id="' + id + '"'), -1, '前台仍有归档元素 ' + id);
   });
 });
-t('backup.js 移除了前台导出与 UI 状态机函数', () => {
+t('archive-collect.js 移除了前台导出与 UI 状态机函数', () => {
   ['function exportArchive', 'function saveText', 'function updateArcStat',
     'function startArchiveCollect', 'function stopArchiveCollect'].forEach((f) => {
     assert.equal(backupJs.indexOf(f), -1, '前台残留 ' + f);
   });
 });
-t('backup.js 保留数据层：截获即归档 + 落库 + 计数', () => {
-  assert.ok(/tw\.kind === 'post' \|\| tw\.kind === 'reply'/.test(backupJs));
-  assert.ok(backupJs.indexOf('putArchive(tw)') !== -1);
+t('archive-collect.js 保留数据层：截获即归档 + 落库 + 计数', () => {
+  assert.ok(backupJs.includes("if (kind === 'rt') return"));
+  assert.ok(backupJs.indexOf('putArchive({') !== -1);
   assert.ok(backupJs.indexOf('function archivePosts') !== -1);
-  assert.ok(backupJs.indexOf('"xam_bk_archive"') !== -1 || backupJs.indexOf("'xam_bk_archive'") !== -1);
+  assert.ok(backupJs.indexOf('"xam_archive"') !== -1 || backupJs.indexOf("'xam_archive'") !== -1);
 });
 
 console.log('== 后台消息驱动收集 ==');
-t('backup.js 监听 xam_arc_collect 三命令', () => {
+t('archive-collect.js 监听 xam_arc_collect 三命令', () => {
   ['start', 'stop', 'status'].forEach((c) => {
     assert.ok(backupJs.indexOf("msg.cmd === '" + c + "'") !== -1 || backupJs.indexOf('msg.cmd === \'' + c + '\'') !== -1, '缺命令 ' + c);
   });
@@ -83,7 +83,7 @@ t('设置页归档面板 DOM 齐全', () => {
   });
 });
 t('未新增权限', () => {
-  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage', 'downloads']);
+  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage']);
 });
 
 console.log('== vm 真跑后台筛选逻辑 ==');

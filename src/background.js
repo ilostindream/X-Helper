@@ -21,9 +21,7 @@ try { chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.set({ [SCHEMA_KEY]: 1 }, () => void chrome.runtime.lastError);
   if (details && details.reason === 'install') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
 }); } catch (e) {}
-// SW 保活：长任务期间周期调用扩展 API 重置空闲计时，防休眠杀掉流式/打包
-const _dlPending = new Map();
-try { chrome.downloads.onChanged.addListener((d) => { const f = d && _dlPending.get(d.id); if (f && d.state) { if (d.state.current === 'complete') f(true); else if (d.state.current === 'interrupted') f(false, (d.error && d.error.current) || 'download interrupted'); } }); } catch (e) {}
+// SW 保活：长任务期间周期调用扩展 API 重置空闲计时，防休眠杀掉流式任务
 function swKeepAlive() { const iv = setInterval(() => { try { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); } catch (e) {} }, 20000); return () => clearInterval(iv); }
 
 /* v1.9.110：串行写入的统一入口。链条本身永不中断（失败被内部吞掉以便后续写入继续），
@@ -37,10 +35,7 @@ function chainWrite(fn, tag) {
   });
 }
 
-/* v1.9.110：媒体备份/打包只允许 X 的媒体域名（消息里的 URL 来自页面截获数据，
- * 不设白名单等于让页面数据指挥后台去抓任意地址）。 */
-/* Pending ledger：下载/zip/AI 长任务落盘账本。SW 被杀后重启对账：
- * download 按 downloadId 查终态；zip/AI 无法续跑，标 interrupted 不假成功。 */
+/* Pending ledger：AI 长任务落盘账本。SW 被杀后重启对账：无法续跑，标 interrupted 不假成功。 */
 const PENDING_KEY = 'xam_pending_v1';
 const _bootAt = Date.now();
 function ledgerPrune(all, now) {
@@ -72,23 +67,11 @@ async function ledgerReconcile() {
   for (const id of Object.keys(all)) {
     const e = all[id];
     if (!e || e.status !== 'running' || (e.startedAt || 0) >= _bootAt) continue;
-    if (e.kind === 'download' && e.downloadId) {
-      const items = await new Promise((res) => { try { chrome.downloads.search({ id: e.downloadId }, (it) => { void chrome.runtime.lastError; res(it || []); }); } catch (err) { res([]); } });
-      const st = items[0] && items[0].state;
-      await ledgerFinish(id, st === 'complete', st === 'complete' ? '' : 'interrupted: service worker restarted');
-    } else {
-      await ledgerFinish(id, false, 'interrupted: service worker restarted');
-    }
+    await ledgerFinish(id, false, 'interrupted: service worker restarted');
   }
 }
 try { ledgerReconcile(); } catch (e) {}
 
-function isMediaUrl(u) {
-  try {
-    const x = new URL(String(u || ''));
-    return x.protocol === 'https:' && (x.hostname === 'twimg.com' || x.hostname.endsWith('.twimg.com'));
-  } catch (e) { return false; }
-}
 
 const KINDS = ['post', 'reply', 'rt'];
 const sameJson = (a,b)=>{ try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return false;} };
@@ -198,11 +181,10 @@ async function mergeIntoStorage(authors, self) {
   });
 }
 
-/* meta（rel/heat/media/notes）串行合并。
- * 布尔关系用「新值非 null 才覆盖」；heat/media 超限按 ts 淘汰。
+/* meta（rel/heat/notes）串行合并。
+ * 布尔关系用「新值非 null 才覆盖」；heat 超限按 ts 淘汰。
  * notes 整体按键覆盖。 */
 const HEAT_CAP = 3200;
-const MEDIA_CAP = 400;
 
 function capByTs(obj, cap) {
   const ks = Object.keys(obj);
@@ -258,26 +240,25 @@ function capKeyOrder(obj, cap) {
 
 async function mergeMetaIntoStorage(delta) {
   const d = delta || {};
-  const hasHeatMedia = !!(d.heat && Object.keys(d.heat).length) || !!(d.media && Object.keys(d.media).length);
+  const hasHeat = !!(d.heat && Object.keys(d.heat).length);
   const hasRel = !!(d.rel && Object.keys(d.rel).length);
-  if (!hasHeatMedia && !hasRel) return;
+  if (!hasHeat && !hasRel) return;
   const res = await chrome.storage.local.get([META_KEY, REL_KEY]);
   const base = (res && res[META_KEY]) || {};
   const write = {};
-  if (hasHeatMedia) {
+  if (hasHeat) {
     const out = {
       heat: capByTs(Object.assign({}, base.heat, d.heat || {}), HEAT_CAP),
-      media: capByTs(Object.assign({}, base.media, d.media || {}), MEDIA_CAP),
       notes: capKeyOrder(Object.assign({}, base.notes), NOTES_CAP),
       notesTomb: base.notesTomb || {}
     };
-    if (!sameJson(out, {heat:base.heat||{},media:base.media||{},notes:base.notes||{},notesTomb:base.notesTomb||{}})) write[META_KEY]=out;
+    if (!sameJson(out, {heat:base.heat||{},notes:base.notes||{},notesTomb:base.notesTomb||{}})) write[META_KEY]=out;
   }
   if (hasRel || (base.rel && Object.keys(base.rel).length)) {
     const relBase = mergeRelMap(base.rel || {}, (res && res[REL_KEY]) || {});
     const relOut = capRelMap(mergeRelMap(relBase, d.rel || {}));
     if (!sameJson(relOut, (res && res[REL_KEY]) || {})) write[REL_KEY]=relOut;
-    if (base.rel && !write[META_KEY]) { const out2={heat:base.heat||{},media:base.media||{},notes:base.notes||{},notesTomb:base.notesTomb||{}}; write[META_KEY]=out2; }
+    if (base.rel && !write[META_KEY]) { const out2={heat:base.heat||{},notes:base.notes||{},notesTomb:base.notesTomb||{}}; write[META_KEY]=out2; }
   }
   if (Object.keys(write).length) await chrome.storage.local.set(write);
 }
@@ -321,8 +302,8 @@ async function mergeMutualIntoStorage(data, base) {
 }
 
 // 与 mergeMetaIntoStorage 的并集合并不同：这里是按字段整包替换，
-// 供 options.js 的「删除备注 / 移除媒体」使用（设置页传的就是删掉 key 后的完整对象）。
-// 走同一条 writeChain 排队，所以不会覆盖内容脚本刚写入的 rel/heat/media。
+// 供 options.js 的「删除备注」使用（设置页传的就是删掉 key 后的完整对象）。
+// 走同一条 writeChain 排队，所以不会覆盖内容脚本刚写入的 rel/heat。
 async function replaceMetaInStorage(patch, reviveNotes) {
   const res = await chrome.storage.local.get([META_KEY]);
   const base = (res && res[META_KEY]) || {};
@@ -518,7 +499,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'xam_meta_merge' && msg.meta && typeof msg.meta === 'object') {
-    // meta（rel/heat/media/notes）统一在此串行合并：
+    // meta（rel/heat/notes）统一在此串行合并：
     // 同步页抓到的关系数据以前被「同步页不落盘」守卫直接丢弃，现在与推文同路入库
     chainWrite(() => mergeMetaIntoStorage(msg.meta), 'xam_meta_merge')
       .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
@@ -657,87 +638,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  /* ---------- 媒体备份 ---------- */
+  /* ---------- 原创推文归档 ---------- */
 
-  if (msg.type === 'xam_bk_download' && typeof msg.url === 'string') {
-    if (!isMediaUrl(msg.url)) { sendResponse({ ok: false, error: t('只允许下载 X 媒体域名（twimg.com）的文件') }); return true; }
-    // 单文件下载：filename 相对浏览器默认下载目录；uniquify 自动重名加序号
-    ledgerStart('download', { filename: String(msg.filename || '').slice(0, 200) }).then((lid) => {
-    chrome.downloads.download({
-      url: msg.url,
-      filename: (typeof msg.filename === 'string' ? msg.filename.replace(/\\/g, '/').split('/').filter((seg) => seg && seg !== '.' && seg !== '..').join('/') : '') || undefined,
-      saveAs: false,
-      conflictAction: 'uniquify'
-    }, (id) => {
-      if (chrome.runtime.lastError || !id) {
-        ledgerFinish(lid, false, 'download failed');
-        sendResponse({ ok: false, error: String(chrome.runtime.lastError && chrome.runtime.lastError.message || 'download failed') });
-        return;
-      }
-      ledgerPatch(lid, { downloadId: id });
-      // download() 回调只代表已入队，网络中断发生在之后；等终态再回包，
-      // 否则历史会把中断的文件记成已下载、跳过重下。超时未终态绝不报成功：
-      // 先用 downloads.search 对账，仍在下载就续等（最多 3 次），最终仍未终态
-      // 报失败不写历史，用户可重下（宁可重名副本，不可假成功永久缺文件）。
-      let settled = false;
-      const finish = (ok, err) => {
-        if (settled) return; settled = true; _dlPending.delete(id); clearTimeout(guard); ledgerFinish(lid, ok, err);
-        sendResponse(ok ? { ok: true, id: id } : { ok: false, id: id, error: err || 'download interrupted' });
-      };
-      _dlPending.set(id, finish);
-      let guard = null, waits = 0;
-      const arm = () => { guard = setTimeout(() => {
-        try {
-          chrome.downloads.search({ id: id }, (items) => {
-            void chrome.runtime.lastError;
-            const st = items && items[0] && items[0].state;
-            if (st === 'complete') finish(true);
-            else if (st === 'interrupted') finish(false, (items[0].error) || 'download interrupted');
-            else if (++waits <= 3) arm();
-            else finish(false, 'download timeout: still in progress, not recorded as downloaded');
-          });
-        } catch (e) { finish(false, 'download timeout'); }
-      }, 4 * 60 * 1000); };
-      arm();
-    });
-    });
-    return true;
-  }
-
-  if (msg.type === 'xam_bk_zip' && Array.isArray(msg.files) && msg.files.length && typeof msg.out === 'string') {
-    // zip 打包：后台逐个 fetch（pbs.twimg.com / video.twimg.com 已在 host_permissions）
-    ledgerStart('zip', { files: msg.files.length, out: String(msg.out).slice(0, 200) }).then((lid) => makeZip(msg.files, sender && sender.tab && sender.tab.id)
-      .then(async (zr) => { await ledgerFinish(lid, true); return zr; })
-      .catch(async (e) => { await ledgerFinish(lid, false, e && e.message); throw e; }))
-      .then(async (zr) => {
-        // SW 无 URL.createObjectURL：回传 base64，由 content script mint blob 下载
-        const buf = new Uint8Array(await zr.blob.arrayBuffer());
-        let bin = ''; for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
-        return { b64: btoa(bin), failed: zr.failed, failedNames: zr.failedNames };
-      })
-      .then((r) => sendResponse({ ok: true, b64: r.b64, out: msg.out, failed: r.failed, failedNames: r.failedNames }))
-      .catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
-    return true;
-  }
-
-  if (msg.type === 'xam_bk_history' && Array.isArray(msg.items)) {
-    // 下载历史入库（串行合并，LRU 5000）
-    chainWrite(() => mergeBkHistory(msg.items), 'xam_bk_history')
-      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
-    return true;
-  }
-
-  if (msg.type === 'xam_bk_cache' && msg.tweets && typeof msg.tweets === 'object') {
-    // 推文详情缓存入库（串行合并，LRU 3000，供备份面板按推文取媒体/计数）
-    chainWrite(() => mergeBkCache(msg.tweets), 'xam_bk_cache')
-      .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
-    return true;
-  }
-
-  if (msg.type === 'xam_bk_archive' && msg.posts && typeof msg.posts === 'object') {
+  if (msg.type === 'xam_archive' && msg.posts && typeof msg.posts === 'object') {
     // 原创推文归档入库（含纯文字，串行合并，LRU 5000，供 HTML/MD/CSV 导出）
     // 账号域键：换仓标记未清时阻断合并，防新账号归档写进旧账号（调用方保留脏集重试）
-    chainWrite(async () => { await assertSwapClear(); return mergePostArchive(msg.posts); }, 'xam_bk_archive')
+    chainWrite(async () => { await assertSwapClear(); return mergePostArchive(msg.posts); }, 'xam_archive')
       .then((r) => sendResponse(r.ok ? { ok: true } : { ok: false, error: r.error }));
     return true;
   }
@@ -821,13 +727,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return;
 });
 
-/* ---------- 媒体备份：存储与 zip ---------- */
+/* ---------- 原创推文归档：存储 ---------- */
 
-const BK_HISTORY_KEY = 'xam_bk_history_v1';
-const BK_CACHE_KEY = 'xam_bk_tweets_v1';
 const POST_ARCHIVE_KEY = 'xam_post_archive_v1';   // 原创推文归档（含纯文字，供 HTML/MD/CSV 导出）
-const BK_HISTORY_CAP = 5000;
-const BK_CACHE_CAP = 3000;
 const POST_ARCHIVE_CAP = 5000;
 
 // 通用 LRU 淘汰：对象值需含 ts（秒或毫秒均可，只比相对大小）
@@ -838,20 +740,6 @@ function capObjByTs(obj, cap) {
   const drop = ks.slice(0, ks.length - cap);
   for (let i = 0; i < drop.length; i++) delete obj[drop[i]];
   return obj;
-}
-
-async function mergeBkHistory(items) {
-  const res = await chrome.storage.local.get([BK_HISTORY_KEY]);
-  const cur = (res && res[BK_HISTORY_KEY]) || {};
-  let changed = Object.keys(cur).length > BK_HISTORY_CAP;
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    if (!it || typeof it.u !== 'string') continue;
-    const rec = { u: it.u, f: it.f || '', h: it.h || '', id: it.id || '', t: it.t || 'photo', ts: it.ts || Date.now() };
-    if (cur[it.u]) continue; // 已下载历史不因 ts 更新重写整表
-    cur[it.u] = rec; changed = true;
-  }
-  if (changed) await chrome.storage.local.set({ [BK_HISTORY_KEY]: capObjByTs(cur, BK_HISTORY_CAP) });
 }
 
 function mergeCountsBg(oldC, newC) {
@@ -865,22 +753,6 @@ function mergeCountsBg(oldC, newC) {
   }
   return out;
 }
-async function mergeBkCache(tweets) {
-  const res = await chrome.storage.local.get([BK_CACHE_KEY]);
-  const cur = (res && res[BK_CACHE_KEY]) || {};
-  let changed = Object.keys(cur).length > BK_CACHE_CAP;
-  for (const id in tweets) {
-    const t = tweets[id];
-    if (!t || typeof t !== 'object') continue;
-    // 新值覆盖旧值，但 media 缺失时保留旧 media（分批截获可能只有一条含 extended_entities）
-    const old = cur[id];
-    if (old && old.media && !(t.media && t.media.length)) t.media = old.media;
-    if (old) t.counts = mergeCountsBg(old.counts, t.counts);
-    if (!sameJson(old, t)) { cur[id] = t; changed = true; }
-  }
-  if (changed) await chrome.storage.local.set({ [BK_CACHE_KEY]: capObjByTs(cur, BK_CACHE_CAP) });
-}
-
 // 原创归档：按 id 合并，正文优先（后到的空正文不覆盖已有正文），LRU 5000
 async function mergePostArchive(posts) {
   const res = await chrome.storage.local.get([POST_ARCHIVE_KEY]);
@@ -898,134 +770,6 @@ async function mergePostArchive(posts) {
     if (!sameJson(old, t)) { cur[id] = t; changed = true; }
   }
   if (changed) await chrome.storage.local.set({ [POST_ARCHIVE_KEY]: capObjByTs(cur, POST_ARCHIVE_CAP) });
-}
-
-/* STORE（不压缩）zip writer：图片/视频本身已是压缩格式，STORE 零损耗且实现简单。
- * CRC32 表驱动；分卷由调用方控制（content 端按 120 文件/卷切分）。 */
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-
-function crc32(u8) {
-  let c = 0xFFFFFFFF;
-  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
-
-const ZIP_MAX_BYTES = 600 * 1024 * 1024;   // v1.9.110：单卷总字节上限，防整卷在 SW 内存里无界累积
-async function fetchMediaBytes(url) {
-  // 单文件：超时覆盖读 body（旧版拿到响应头就清定时器，body 挂起整卷卡死）；
-  // 网络/429/5xx 重试一次，4xx 不重试；Content-Length 预检防单文件吃爆内存。
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const ctl = new AbortController();
-    const to = setTimeout(() => ctl.abort(), 120000);
-    try {
-      const r = await fetch(url, { signal: ctl.signal });
-      if (!r.ok) {
-        const err = new Error('HTTP ' + r.status); err.status = r.status; throw err;
-      }
-      const len = Number(r.headers && r.headers.get && r.headers.get('content-length')) || 0;
-      if (len > ZIP_MAX_BYTES) throw new Error('file too large');
-      return new Uint8Array(await r.arrayBuffer());
-    } catch (e) {
-      lastErr = e;
-      const st = Number(e && e.status) || 0;
-      const retryable = !st || st === 429 || st >= 500;
-      if (!retryable || attempt === 1) throw e;
-      await new Promise((r2) => setTimeout(r2, 1500));
-    } finally { clearTimeout(to); }
-  }
-  throw lastErr || new Error('download failed');
-}
-
-async function makeZip(files, tabId) { const _ka = (typeof swKeepAlive==='function'?swKeepAlive():()=>{}); try { return await makeZipInner(files, tabId); } finally { _ka(); } }
-async function makeZipInner(files, tabId) {
-  const chunks = [];
-  const central = [];
-  let offset = 0;
-  let totalBytes = 0;
-  let failed = 0;
-  const failedNames = [];
-  const usedNames = new Set();
-  const enc = new TextEncoder();
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    // 卷内重名会互相覆盖/解压冲突：同名自动加序号；路径穿越段剥掉
-    let rawName = String(f.name || ('file-' + (i + 1))).replace(/\\/g, '/').split('/').filter((seg) => seg && seg !== '.' && seg !== '..').join('/') || ('file-' + (i + 1));
-    let name = rawName, dup = 2;
-    while (usedNames.has(name)) {
-      const dot = rawName.lastIndexOf('.');
-      name = dot > 0 ? rawName.slice(0, dot) + '-' + dup + rawName.slice(dot) : rawName + '-' + dup;
-      dup++;
-    }
-    usedNames.add(name);
-    let data;
-    try {
-      if (!isMediaUrl(f.url)) throw new Error('blocked host');
-      data = await fetchMediaBytes(f.url);
-    } catch (e) {
-      // 单个失败不影响整卷；占位改 .txt 后缀并计数回传，旧版顶着 .mp4 名塞文本且不告知
-      failed++; failedNames.push(String(f.name || ''));
-      data = enc.encode('XAM-DOWNLOAD-FAILED: ' + f.url + '\n' + String((e && e.message) || e));
-      if (!/\.txt$/i.test(name)) { usedNames.delete(name); name = name + '.failed.txt'; usedNames.add(name); }
-    }
-    const nameBytes = enc.encode(name);
-    totalBytes += data.length;
-    if (totalBytes > ZIP_MAX_BYTES) throw new Error(t('单卷体积超过 600MB 上限，请减少每卷文件数或改用逐个下载'));
-    const crc = crc32(data);
-    const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true);
-    lh.setUint16(4, 20, true);
-    lh.setUint16(6, 0x0800, true);
-    lh.setUint16(8, 0, true);
-    lh.setUint16(10, 0, true);
-    lh.setUint16(12, 0x21, true);
-    lh.setUint32(14, crc, true);
-    lh.setUint32(18, data.length, true);
-    lh.setUint32(22, data.length, true);
-    lh.setUint16(26, nameBytes.length, true);
-    lh.setUint16(28, 0, true);
-    chunks.push(lh.buffer, nameBytes, data);
-    central.push({ nameBytes, crc, size: data.length, offset: offset });
-    offset += 30 + nameBytes.length + data.length;
-    if (i % 5 === 0 || i === files.length - 1) {
-      try { if (tabId) chrome.tabs.sendMessage(tabId, { type: 'xam_bk_zip_prog', done: i + 1, total: files.length }, () => void chrome.runtime.lastError); } catch (e) {}
-    }
-  }
-  const cdStart = offset;
-  for (let i = 0; i < central.length; i++) {
-    const c = central[i];
-    const dh = new DataView(new ArrayBuffer(46));
-    dh.setUint32(0, 0x02014b50, true);
-    dh.setUint16(4, 20, true);
-    dh.setUint16(6, 20, true);
-    dh.setUint16(8, 0x0800, true);
-    dh.setUint16(10, 0, true);
-    dh.setUint16(12, 0, true);
-    dh.setUint16(14, 0x21, true);
-    dh.setUint32(16, c.crc, true);
-    dh.setUint32(20, c.size, true);
-    dh.setUint32(24, c.size, true);
-    dh.setUint16(28, c.nameBytes.length, true);
-    dh.setUint32(42, c.offset, true);
-    chunks.push(dh.buffer, c.nameBytes);
-    offset += 46 + c.nameBytes.length;
-  }
-  const eocd = new DataView(new ArrayBuffer(22));
-  eocd.setUint32(0, 0x06054b50, true);
-  eocd.setUint16(8, central.length, true);
-  eocd.setUint16(10, central.length, true);
-  eocd.setUint32(12, offset - cdStart, true);
-  eocd.setUint32(16, cdStart, true);
-  chunks.push(eocd.buffer);
-  return { blob: new Blob(chunks, { type: 'application/zip' }), failed: failed, failedNames: failedNames };
 }
 
 /* ---------- AI 草稿：OpenAI 兼容接口 ---------- */

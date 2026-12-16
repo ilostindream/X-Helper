@@ -98,14 +98,12 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
   });
 
   /* ---------- 额度与单一事实源一致 ---------- */
-  await t('额度常量与 monetization-config 一致（手帐 10 / 取关 10/天 / 媒体 20）', () => {
+  await t('额度常量与 monetization-config 一致（手帐 10 / 取关 10/天）', () => {
     const byId = {};
     cfg.FEATURES.forEach((f) => { byId[f.id] = f; });
     ok(lic.QUOTAS.ledgerResultsPerCategory === byId['mutual-ledger'].limit.resultsPerCategory);
     ok(lic.QUOTAS.bulkUnfollowPerDay === byId['bulk-unfollow'].limit.maxPerDay);
-    ok(lic.QUOTAS.mediaBatchMax === byId['media-batch'].limit.maxPerBatch);
     ok(lic.ledgerLimit(false) === 10 && lic.ledgerLimit(true) === Infinity);
-    ok(lic.mediaBatchLimit(false) === 20 && lic.mediaBatchLimit(true) === Infinity);
     ok(lic.unfollowRemaining(false, 0) === 10 && lic.unfollowRemaining(false, 10) === 0);
     ok(lic.unfollowRemaining(false, 99) === 0 && lic.unfollowRemaining(true, 99) === Infinity);
   });
@@ -133,15 +131,13 @@ const expired = sign({ v: 1, plan: 'pro', kind: 'annual', iat: NOW - 400 * 86400
     ok(j.includes('initLicensePanel') && j.includes('LIC().save') && j.includes('LIC().clear'));
   });
   await t('门控接入点齐全', () => {
-    const opt = R('src/options.js'), con = R('src/content.js'), bak = R('src/backup.js');
+    const opt = R('src/options.js'), con = R('src/content.js');
     const lens = R('src/follower-lens.js'), art = R('src/article-import.js'), mut = R('src/mutual-core.js') + R('src/mutual.js');
     ok(opt.includes('ledgerLimit(false)'), '关系手帐截断');
     ok(opt.includes('unfollowRemaining(false, quotaUsed)'), '批量取关日额度');
     ok(opt.includes("lockMsg(t('CSV 导出'))"), 'CSV 导出锁定');
     ok(opt.includes("lockMsg(t('网站联动同步'))"), 'bridge 同步查 Pro');
     ok(opt.includes('applyMutLock'), '筛选区锁标');
-    ok(bak.includes('mediaBatchLimit(licPro())'), '媒体批量上限');
-    ok(bak.includes("lockText(t('zip 分卷 / 数据表格 CSV'))"), 'zip 分卷锁定');
     ok(con.includes("proLockOnce('speed-filter'"), '流速过滤查 Pro');
     ok(con.includes("proLockOnce('content-block'"), '内容屏蔽查 Pro');
     ok(!con.includes('生成海报'), '海报入口已移除');

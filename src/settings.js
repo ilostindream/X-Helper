@@ -90,7 +90,6 @@
     badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字
     hideAds: false,           // 隐藏带广告标记的推文（默认关）
     showNotes: true,          // 时间线上显示账号备注色标
-    collectMedia: true,       // 收集时间线里的图片/视频原始地址，供批量备份
     // 本页热门排行榜
     showRank: true,           // 当前页面推文按流速排行
     rankPos: 'bl',            // bl | br | tl | tr（默认左下，与右上「今日活跃」错开；被自由拖动位置覆盖）
@@ -144,18 +143,7 @@
       blacklistHandles: [],     // 黑名单账号
       customRules: []           // {id,type,field,severity,value}
     },
-    // 媒体备份
-    bkFab: true,              // 时间线右侧悬浮批量备份按钮
-    bkBtn: true,              // 推文工具栏「备份」按钮（备份该推文全部媒体）
-    bkFolder: 'XAM-Media',    // 子文件夹（空 = 直接进浏览器下载目录）
-    bkByUser: true,           // 再按作者 handle 分一层子文件夹
-    bkPattern: '{account}_{tweetid}_{serial}',   // 文件名模板
-    bkZip: false,             // 打包为 zip（大任务自动分卷）
-    bkThumb: false,           // 视频同时备份缩略图
-    bkSkipDl: true,           // 跳过备份历史里已有的文件
-    bkConcurrent: 2,          // 并发备份数
-    bkDelay: 600,             // 两次备份间隔 ms（防 429）
-    bkCsv: true,              // 批量完成后导出推文数据表格 CSV
+    // 自动显示敏感内容 + 归档收集滚动节奏（键名沿用存量）
     bkNsfw: false,            // 自动显示敏感内容（移除模糊遮罩）
     bkScrollMin: 900,         // 自动滚动间隔下限 ms
     bkScrollMax: 1800,        // 自动滚动间隔上限 ms
@@ -206,17 +194,6 @@
     return Math.min(max, Math.max(min, Math.round(n)));
   }
 
-  // 子文件夹名清洗：按 / 分层，每层去掉 Windows 非法字符
-  function sanitizeFolder(v) {
-    const raw = String(v == null ? '' : v).trim();
-    if (!raw) return '';
-    const parts = [];
-    raw.split('/').forEach((p) => {
-      const c = p.replace(/[<>:"\\|?*\u0000-\u001f]/g, '').replace(/^\.+|\.+$/g, '').trim();
-      if (c) parts.push(c);
-    });
-    return parts.slice(0, 4).join('/');
-  }
 
   // 规范化：补齐缺省字段 + 纠正越界值 + 清洗类型
   function normSettings(raw) {
@@ -303,7 +280,6 @@
     s.badgeStyle = s.badgeStyle === 'classic' ? 'classic' : 'pill';
     s.hideAds = !!s.hideAds;
     s.showNotes = s.showNotes !== false;
-    s.collectMedia = s.collectMedia !== false;
     s.earnBackfill90 = s.earnBackfill90 !== false;
     s.earnAutoSync = s.earnAutoSync !== false;
     s.earnSyncIntervalMin = [3, 5, 10, 15, 30].indexOf(Number(s.earnSyncIntervalMin)) >= 0 ? Number(s.earnSyncIntervalMin) : 3; // 原版下限 3 分钟
@@ -446,18 +422,7 @@
           severity: ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium', value };
       }).filter(Boolean).slice(0, 100)
     };
-    // 媒体备份
-    s.bkFab = s.bkFab !== false;
-    s.bkBtn = s.bkBtn !== false;
-    s.bkFolder = sanitizeFolder(s.bkFolder);
-    s.bkByUser = s.bkByUser !== false;
-    s.bkPattern = String(s.bkPattern || '{account}_{tweetid}_{serial}').slice(0, 120);
-    s.bkZip = !!s.bkZip;
-    s.bkThumb = !!s.bkThumb;
-    s.bkSkipDl = s.bkSkipDl !== false;
-    s.bkConcurrent = clampInt(s.bkConcurrent, 1, 5, 2);
-    s.bkDelay = clampInt(s.bkDelay, 100, 10000, 600);
-    s.bkCsv = s.bkCsv !== false;
+    // 自动显示敏感内容 + 归档收集滚动节奏
     s.bkNsfw = !!s.bkNsfw;
     s.bkScrollMin = clampInt(s.bkScrollMin, 300, 10000, 900);
     s.bkScrollMax = clampInt(s.bkScrollMax, 400, 20000, 1800);
@@ -699,8 +664,7 @@
     'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
-  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',
-    'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
   const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1'];
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
   const SWAP_STATE_KEY = 'xam_acct_swap_v1'; // 换仓事务标记：pending/committed/failed，见 background
