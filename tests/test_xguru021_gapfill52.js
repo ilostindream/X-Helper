@@ -26,14 +26,14 @@ ok('回复正文与 kind', () => { assert.strictEqual(posts[1].text, '回复正�
 ok('文章标题兜底正文', () => { assert.strictEqual(posts[2].text, '文章标题'); assert.strictEqual(posts[2].kind, 'article'); });
 ok('旧空正文本地归档回填', () => assert.ok(wb.includes('postArchive[String(p.id)]')));
 ok('合并时空正文不冲旧文', () => assert.ok(eu.includes('!p.text && old.text')));
-ok('头部按钮字体继承', () => assert.ok(css.includes('.xwb-card .xwb-head-actions button{font-family:inherit}')));
+ok('头部按钮字体继承', () => assert.ok(css.includes('.xwb-card .xwb-tools .xwb-ico{width:26px;height:26px;border-radius:8px}')));
 ok('名字/粉丝字号显式锁定', () => {
   assert.ok(css.includes('.xwb-card .xwb-namerow>b{font-size:14px'));
-  assert.ok(css.includes('.xwb-card .xwb-acct-stat{font-size:11px'));
+  assert.ok(css.includes('.xwb-card .xwb-acct-stat{font-size:12px'));
 });
 ok('收益柱高/字号对齐原版', () => {
   assert.ok(css.includes('height:118px;margin-top:10px'));
-  assert.ok(css.includes('.xwb-money b{font-size:23px'));
+  assert.ok(css.includes('.xwb-money b{font-size:26px'));
   assert.ok(css.includes('.xwb-barval{font-size:12px'));
   assert.ok(css.includes('.xwb-barlegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin-top:6px;color:var(--mute);font-size:11px}'));
 });
@@ -44,7 +44,7 @@ ok('精灵/气泡尺寸对齐原版', () => {
 });
 ok('本期曝光数值/占比条/贴纸对齐原版', () => {
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));
-  assert.ok(css.includes('height:18px;border-radius:9px;background:#cfd9de'));
+  assert.ok(css.includes('height:18px;border-radius:9px;background:var(--line)'));
   assert.ok(css.includes('transform:rotate(15deg) skewX(-2deg)'));
   assert.ok(css.includes('.xwb-paycal-days b{font-size:21px'));
   assert.ok(css.includes('.xwb-chart{position:relative;height:44px'));

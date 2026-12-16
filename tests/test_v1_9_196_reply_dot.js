@@ -24,16 +24,16 @@ ok('版本 1.9.196 + 固定 key 保留', () => {
 });
 
 ok('巡检按钮带蓝点节点', () => {
-  assert.ok(js.includes('class="xwb-ico xwb-head-act xwb-reply-btn" id="xwbReply"'));
+  assert.ok(js.includes('class="xwb-ico xwb-reply-btn" id="xwbReply"'));
   assert.ok(js.includes('<i class="xwb-reply-dot" hidden aria-hidden="true">'));
 });
 
 ok('巡检模块草稿数变化时发事件、并提供查询接口', () => {
   assert.ok(rv.includes("new CustomEvent('xam_review_pending'"));
-  assert.ok(rv.includes('detail: { count: (currentItems || []).length }'));
+  assert.ok(rv.includes('detail: { count: pendingReplyCount() }')) // 只数 decision=reply 未发送;
   const notifyCount = rv.split('notifyPending();').length - 1;
   assert.ok(notifyCount >= 3, '三处草稿赋值后都应通知：' + notifyCount);
-  assert.ok(rv.includes('window.XAM.replyReview.pendingCount = () => (currentItems || []).length'));
+  assert.ok(rv.includes('window.XAM.replyReview.pendingCount = pendingReplyCount'));
 });
 
 ok('工作台监听事件、初始化查询、点击熄灭', () => {

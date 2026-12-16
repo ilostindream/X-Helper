@@ -54,10 +54,10 @@
     if (lang === 'en') {
       if (n >= 1e9) return fmt((n / 1e9).toFixed(1), 'B');
       if (n >= 999950) return fmt((n / 1e6).toFixed(1), 'M');
-      if (n >= 1e4) return fmt((n / 1e3).toFixed(1), 'k');
+      if (n >= 1e4) return fmt((n / 1e3).toFixed(1), 'K');
       return sign + Math.round(n).toLocaleString('en-US');
     }
-    if (n >= 99995000) return fmt((n / 1e8).toFixed(2), lang === 'ja' ? '億' : '亿');
+    if (n >= 99995000) return fmt((n / 1e8).toFixed(1), lang === 'ja' ? '億' : '亿');
     if (n >= 9995) return fmt((n / 1e4).toFixed(1), '万');
     return sign + Math.round(n).toLocaleString('zh-CN');
   }
@@ -67,11 +67,12 @@
     const T = root.XAM && root.XAM.Text;
     if (T) return T.velocity(v);
     const n = Math.max(0, num(v));
-    if (n >= 999950) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M/h';
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k/h';
-    return Math.round(n) + '/h';
+    if (n < 1000) return Math.round(n) + '/h';
+    if (n < 1000000) { const k = n / 1e3; return (k >= 100 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '')) + 'k/h'; }
+    const m = n / 1e6; return (m >= 100 ? String(Math.round(m)) : m.toFixed(1).replace(/\.0$/, '')) + 'M/h';
   }
-  /** 热点池裁剪：按峰值流速保留头部，不按插入顺序（刷时间线灌入的低流速帖不能挤掉高流速帖） */
+  /** 热点池裁剪：按当前年龄重算的流速保留头部（对齐 XGuru mergeRadar，不冻结峰值），
+   * 不按插入顺序（刷时间线灌入的低流速帖不能挤掉高流速帖） */
   function pruneRadar(items, limit, now) {
     const arr = (Array.isArray(items) ? items : []).slice();
     const cap = num(limit) || 200;
@@ -80,7 +81,7 @@
     const vel = (x) => {
       const ca = num(x && x.createdAt);
       if (!ca || ca > t + 3600000) return 0; // 时间未知/未来不放大流速
-      return Math.max(num(x && x.peakVelocity), num(x && x.views) / Math.max(0.1, (t - ca) / 3600000));
+      return num(x && x.views) / Math.max(0.1, (t - ca) / 3600000);
     };
     arr.sort((a, b) => vel(b) - vel(a));
     return arr.slice(0, cap);
@@ -164,7 +165,12 @@
       nextPayoutDateText: nextDateRaw,
       updatedAt: num(meta.updatedAt),
       status: typeof meta.status === 'string' ? meta.status : 'unknown',
-      enrolled: meta.status === 'enrolled' || payouts.length > 0 || total > 0,
+      // 达标进度（收益页 current/target）与 Premium 锁定态透传，供资格卡/锁定卡优先读页面数字
+      progress: Array.isArray(meta.progress) ? meta.progress.filter((x) => x && typeof x === 'object') : [],
+      analyticsLocked: meta.analyticsLocked === true,
+      needsPremium: typeof meta.needsPremium === 'boolean' ? meta.needsPremium : null,
+      enrolled: meta.status === 'enrolled' ||
+        (['pending', 'paused', 'eligible', 'not_eligible'].indexOf(meta.status) < 0 && (payouts.length > 0 || total > 0)),
       hasData: !!(total || payouts.length || verified90 || series.some((s) => s.views))
     };
   }
@@ -190,7 +196,7 @@
       const ageMs = now - num(t.createdAt);
       if (!num(t.createdAt) || ageMs < 0 || ageMs > maxAgeH * 3600000) return null;
       const ageH = Math.max(0.1, ageMs / 3600000);
-      const velocity = Math.max(views / ageH, num(t.peakVelocity)); // 峰值流速冻结：与参考一致，池内不随时间衰减
+      const velocity = views / ageH; // 按当前年龄重算（对齐 XGuru scoreTweet），不冻结历史峰值
       if (velocity < minVelocity) return null;
       const eng = num(t.likes) + num(t.reposts) + num(t.replies);
       const engRate = views > 0 ? eng / views : 0;
@@ -198,25 +204,25 @@
       const text = (clean(t.text) + ' ' + clean(t.translatedText)).toLowerCase();
       const ms = profile.weights ? matchScoreFor(t, profile) : null;
       const matched = ms ? ms.hits : kw.filter((k) => text.indexOf(String(k).toLowerCase()) >= 0);
+      // 势能分对齐 XGuru scoreTweet：流速40+互动率25+转赞比20+藏赞比15，封顶 100
+      const likes = num(t.likes);
+      const score = Math.min(100, Math.round(
+        Math.min(velocity / 50000, 1) * 40 +
+        Math.min(engRate / 0.1, 1) * 25 +
+        Math.min((likes > 0 ? num(t.reposts != null ? t.reposts : t.retweets) / likes : 0) / 0.5, 1) * 20 +
+        Math.min((likes > 0 ? num(t.bookmarks) / likes : 0) / 0.3, 1) * 15));
       return Object.assign({}, t, {
         velocity, engRate, ageH,
         isHighMatch: ms ? ms.isHigh : matched.length > 0,
         matchedTerms: matched,
         matchScore: ms ? ms.score : 0,
-        score: velocity + engRate * velocity * 0.1 + (matched.length ? velocity * 0.05 : 0)
+        score
       });
     }).filter(Boolean);
     const pool = o.onlyMatch ? scored.filter((x) => x.isHighMatch) : scored;
-    pool.sort((a, b) => b.velocity - a.velocity || b.score - a.score);
-    const perAuthor = Object.create(null), picked = [];
-    for (const x of pool) {
-      const h = clean(x.authorHandle).toLowerCase();
-      perAuthor[h] = (perAuthor[h] || 0) + 1;
-      if (perAuthor[h] > 2) continue;
-      picked.push(x);
-      if (picked.length >= limit) break;
-    }
-    return { items: picked, total: pool.length };
+    // 排序对齐 XGuru mergeRadar：velocity×(高匹配?1.15:1)，同分比势能分；无每作者上限
+    pool.sort((a, b) => (b.velocity * (b.isHighMatch ? 1.15 : 1)) - (a.velocity * (a.isHighMatch ? 1.15 : 1)) || b.score - a.score);
+    return { items: pool.slice(0, limit), total: pool.length };
   }
 
   /** 从自己的推文提取主题画像（用于高匹配判定）：英文词 + 中文二/三字词组 */
@@ -280,7 +286,13 @@
     // 互动率排序加 1000 曝光门槛：小曝光帖子 1 个赞就是高互动率，不能霸占爆款池
     // 浏览量未知(null)不进爆款池：全缺失时给空样本，不按原顺序编公式
     const known = rows.filter((r) => typeof r.views === 'number' && r.views > 0);
-    const pool = sortBy === 'eng' ? known.filter((r) => num(r.views) >= 1000) : known;
+    // 互动率池逐级回退（对齐 XGuru estimate.topPosts）：≥1000 曝光优先，
+    // 全部低于 1000 时退到 >0，再退到全池，榜单不误报为空
+    let pool = known;
+    if (sortBy === 'eng') {
+      const high = known.filter((r) => num(r.views) >= 1000);
+      pool = high.length ? high : (known.length ? known : rows);
+    }
     pool.sort((a, b) => sortBy === 'eng' ? (b.engRate - a.engRate) : (num(b.views) - num(a.views)));
     // 回复曝光占比（对齐原版 replyShare）：窗口 createdAt >= now-days*DAY，
     // 分子=kind 回复帖曝光，分母=同期全部帖曝光（不按短帖/文章筛选；转推非本人原创不计）；
@@ -1021,6 +1033,114 @@
     return scrub(info || {}, 0);
   }
 
+  /* 诊断导出事件日志环（移植自 XGuru src/core/log.js，AGPL-3.0，保留署名）：
+   * 最近 200 条脱敏事件 + settings/账号摘要 + model + logs。
+   * 绝不记录请求凭证与帖子正文：敏感键整键剔除、字符串截断 160。 */
+  const DIAG_MAX_LOGS = 200;
+  const DIAG_SENSITIVE_RE = /auth|cookie|token|secret|password|csrf|body|full_text|text|api[_-]?key|credential|license/i;
+  function sanitizeDiagData(val, depth) {
+    const d = depth || 0;
+    if (val === undefined) return undefined;
+    if (val === null || typeof val === 'boolean') return val;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    if (typeof val === 'string') return val.length > 160 ? val.slice(0, 160) + '…' : val;
+    if (d >= 5) return '[Truncated]';
+    if (Array.isArray(val)) return val.slice(0, 30).map((item) => sanitizeDiagData(item, d + 1));
+    if (typeof val === 'object') {
+      const out = {};
+      for (const k of Object.keys(val)) {
+        if (DIAG_SENSITIVE_RE.test(k)) continue;
+        const clean = sanitizeDiagData(val[k], d + 1);
+        if (clean !== undefined) out[k] = clean;
+      }
+      return out;
+    }
+    return String(val);
+  }
+  function appendDiagEntry(entries, entry, max) {
+    const limit = max > 0 ? max : DIAG_MAX_LOGS;
+    const list = Array.isArray(entries) ? entries.slice() : [];
+    const raw = entry && typeof entry === 'object' ? entry : { event: String(entry || '') };
+    const ts = typeof raw.ts === 'number' && Number.isFinite(raw.ts) ? raw.ts : Date.now();
+    const item = {
+      ts,
+      time: new Date(ts).toISOString(),
+      level: ['info', 'warn', 'error'].indexOf(raw.level) >= 0 ? raw.level : 'info',
+      event: String(raw.event || ''),
+    };
+    if (raw.data !== undefined) {
+      const clean = sanitizeDiagData(raw.data, 0);
+      if (clean !== undefined) item.data = clean;
+    }
+    list.push(item);
+    return list.length > limit ? list.slice(list.length - limit) : list;
+  }
+  function pickDiagSettings(settings) {
+    if (!settings || typeof settings !== 'object') return null;
+    const keys = ['lang', 'timezone', 'wbDisplayMode', 'workbenchHotFilter', 'showHeat', 'heatRise', 'heatHot',
+      'earnAutoSync', 'earnSyncIntervalMin', 'hotAutoSync', 'hotSyncIntervalMin', 'panelTheme', 'debug'];
+    const out = {};
+    for (const k of keys) if (settings[k] !== undefined) out[k] = settings[k];
+    return out;
+  }
+  function buildDiagnosticReport(opts) {
+    const o = opts || {};
+    const now = typeof o.now === 'number' ? o.now : Date.now();
+    const m = o.model || null;
+    const acct = o.account || null;
+    return {
+      exportedAt: new Date(now).toISOString(),
+      extension: { version: o.version || '', lang: o.lang || 'auto' },
+      env: { path: o.path || '', ua: o.ua || '' },
+      settings: pickDiagSettings(o.settings),
+      accountSummary: acct ? {
+        handle: acct.handle || null,
+        hasDisplayName: !!acct.name,
+        followers: num(acct.followers) || null,
+        verifiedFollowers: num(acct.verifiedFollowers) || null,
+        analyticsLocked: !!(m && m.analyticsLocked),
+        status: (m && m.status) || 'unknown',
+        payoutCount: m && Array.isArray(m.payouts) ? m.payouts.length : 0,
+        hasNextPayout: !!(m && m.nextPayoutDateText),
+        dailyDays: m && Array.isArray(m.dailyRows) ? m.dailyRows.length : 0,
+        updatedAt: (m && m.updatedAt) || null,
+      } : null,
+      viewSummary: m ? {
+        hasData: !!m.hasData,
+        isEnrolled: !!m.enrolled,
+        status: m.status || 'unknown',
+        analyticsLocked: !!m.analyticsLocked,
+        progressCount: Array.isArray(m.progress) ? m.progress.length : 0,
+      } : null,
+      counts: o.counts || null,
+      logs: Array.isArray(o.logs) ? o.logs.slice(-DIAG_MAX_LOGS) : [],
+    };
+  }
+
+  /** 分身战绩（口径对齐 XGuru copilot.summarizeVoicePerformance）：
+   * 篇数/平均曝光/lift%（相对本人非回复帖平均曝光）。数据来自采纳回流
+   * adoptionStats 的已关联行；写作批若提供更全接口，展示层优先用其结果。 */
+  function voicePerfFromAdoptions(lib, myPosts, handle) {
+    const h = clean(handle).replace(/^@/, '').toLowerCase();
+    if (!h) return null;
+    const st = adoptionStats(lib, myPosts);
+    const rows = st.rows.filter((r) => clean(r.voiceHandle).replace(/^@/, '').toLowerCase() === h);
+    if (!rows.length) return null;
+    const linked = rows.filter((r) => r.linked);
+    const own = (Array.isArray(myPosts) ? myPosts : [])
+      .filter((x) => x && clean(x.kind).toLowerCase() !== 'reply' && !x.isReply && num(x.views) > 0);
+    const baselineAvg = own.length ? own.reduce((sum, x) => sum + num(x.views), 0) / own.length : 0;
+    const avgImpressions = linked.length ? Math.round(linked.reduce((sum, r) => sum + num(r.views), 0) / linked.length) : 0;
+    return {
+      handle: h,
+      count: rows.length,
+      matchedCount: linked.length,
+      avgImpressions,
+      liftPct: baselineAvg > 0 && linked.length && avgImpressions > 0
+        ? Math.round(((avgImpressions - baselineAvg) / baselineAvg) * 100) : null,
+    };
+  }
+
   /** 分身形象预设：只存 key，图形自写（形状+配色），不复制任何资产。 */
   const VOICE_LOOKS = [
     { id: 'star-blue', shape: 'star', color: '#1d9bf0' },
@@ -1081,21 +1201,24 @@
     return total;
   }
 
-  /** 热点势能/结构标签：只按本地真实计数判定，缺数据不贴。 */
+  /** 热点势能/结构标签：档位与归因阈值对齐 XGuru radar（AGPL-3.0）——
+   * 三档 <1000 刚发芽 / 1000-9999 起量中 / ≥10000 核爆级（流速按当前年龄重算）；
+   * 归因 藏赞≥0.35 / 转赞≥0.28 / 回复赞≥0.35（赞≥5）/ 互动率≥5%（曝光≥200）/ 流速≥2000。 */
   function radarTags(x, now) {
     const p = x || {};
     const views = num(p.views), likes = num(p.likes), rts = num(p.reposts != null ? p.reposts : p.retweets);
     const replies = num(p.replies), marks = num(p.bookmarks);
     const ageH = Math.max(0.1, ((num(now) || Date.now()) - num(p.createdAt)) / 3600000);
-    const vel = Math.max(num(p.velocity), num(p.peakVelocity), views / ageH);
+    const vel = num(p.createdAt) > 0 ? views / ageH : num(p.velocity);
     const tags = [];
-    if (vel >= 100000) tags.push({ id: 'viral', label: '核爆级' });
-    else if (vel >= 10000) tags.push({ id: 'rising', label: '起量中' });
-    else if (vel >= 1000 && ageH <= 3) tags.push({ id: 'sprout', label: '刚发芽' });
-    if (likes >= 20 && marks / likes >= 0.5) tags.push({ id: 'save', label: '干货收藏型', pct: Math.round(marks / likes * 100) });
-    else if (likes >= 20 && rts / likes >= 0.5) tags.push({ id: 'spread', label: '裂变传播型', pct: Math.round(rts / likes * 100) });
-    else if (views >= 1000 && replies / views >= 0.005) tags.push({ id: 'discuss', label: '强讨论型' });
-    else if (views >= 1000 && (likes + rts + replies) / views >= 0.03) tags.push({ id: 'engage', label: '高互动拉动', pct: Math.round((likes + rts + replies) / views * 1000) / 10 });
+    if (vel >= 10000) tags.push({ id: 'viral', label: '核爆级' });
+    else if (vel >= 1000) tags.push({ id: 'surging', label: '起量中' });
+    else tags.push({ id: 'sprout', label: '刚发芽' });
+    if (likes >= 5 && marks / likes >= 0.35) tags.push({ id: 'save', label: '干货收藏型', pct: Math.round(marks / likes * 100) });
+    else if (likes >= 5 && rts / likes >= 0.28) tags.push({ id: 'spread', label: '裂变传播型', pct: Math.round(rts / likes * 100) });
+    else if (likes >= 5 && replies / likes >= 0.35) tags.push({ id: 'discuss', label: '强讨论型' });
+    else if (views >= 200 && (likes + rts + replies) / views >= 0.05) tags.push({ id: 'engage', label: '高互动拉动', pct: Math.round((likes + rts + replies) / views * 1000) / 10 });
+    else if (vel >= 2000) tags.push({ id: 'algo', label: '算法强推中' });
     return tags;
   }
 
@@ -1535,10 +1658,35 @@
   }
 
   // 深度排查补齐：路由范围 / IME / 徽章语义 / UI 偏好 / 错误分类（纯逻辑）
-  function panelRouteAllowed(pathname) {
-    const p = String(pathname || '/');
-    if (/^\/(messages|settings|compose|i\/jf\/|i\/account_analytics|login|logout|signup|account\/)/.test(p)) return false;
-    return true;
+  // 面板路由白名单（移植自 XGuru src/core/parse.js isAllowedPanelRoute，AGPL-3.0）：
+  // 主页/探索/通知/历史/创作者后台/数据分析/本人主页（含本人子页签）才显示，
+  // 他人主页/搜索/书签/私信/设置等一律不显示。
+  const ALLOWED_STATIC_ROUTES = [
+    '/home', '/explore', '/notifications', '/i/history',
+    '/i/jf/creators/studio', '/i/jf/creators/original_content_rewards',
+    '/i/jf/creators/subscriptionsv2/dashboard', '/i/jf/creators/creator_academy',
+    '/i/jf/creators/analytics_paywall', '/i/account_analytics',
+  ];
+  const OWN_PROFILE_TABS = new Set(['with_replies', 'highlights', 'articles', 'media', 'likes', 'affiliates', 'subs']);
+  function panelRouteAllowed(pathname, handle) {
+    let p = String(pathname || '').split(/[?#]/)[0].trim();
+    if (!p) p = '/';
+    if (p[0] !== '/') p = '/' + p;
+    if (p.length > 1) p = p.replace(/\/+$/, '') || '/';
+    const low = p.toLowerCase();
+    for (const prefix of ALLOWED_STATIC_ROUTES) {
+      if (low === prefix || low.indexOf(prefix + '/') === 0) return true;
+    }
+    const h = String(handle || '').trim().replace(/^@/, '');
+    if (!h) return false;
+    const segs = p.slice(1).split('/');
+    if (!segs[0] || segs[0].toLowerCase() !== h.toLowerCase()) return false;
+    if (segs.length === 1) return true;
+    if (segs.length === 2) {
+      const sub = segs[1].toLowerCase();
+      return sub === 'lists' || sub === 'communities' || OWN_PROFILE_TABS.has(sub);
+    }
+    return false;
   }
   function isImeEvent(e) { return !!(e && (e.isComposing || e.keyCode === 229 || e.which === 229 || e.key === 'Process')); }
   function tabBadge(count, isCurrent) {
@@ -1562,17 +1710,24 @@
   const ELIGIBILITY_THRESHOLDS = { verifiedFollowers: 500, verifiedImpressions90d: 500000 };
   function eligibilityBars(input) {
     const o = input || {};
-    const bar = (id, current, threshold) => {
-      const known = typeof current === 'number' && Number.isFinite(current) && current >= 0;
-      const cur = known ? current : null;
-      return { id, current: cur, threshold, known,
-        progress: known ? Math.max(0, Math.min(1, cur / threshold)) : 0,
-        met: known && cur >= threshold,
-        remaining: known ? Math.max(0, threshold - cur) : null };
+    // 优先读收益页 current/target（对齐 XGuru view.buildModel），其次本地值/官方门槛。
+    // pageProgress: { impressions:{current,target}, followers:{current,target} }
+    const pp = (o.pageProgress && typeof o.pageProgress === 'object') ? o.pageProgress : {};
+    const bar = (id, current, threshold, page) => {
+      const pageCur = page && typeof page.current === 'number' && Number.isFinite(page.current) && page.current >= 0 ? page.current : null;
+      const pageTgt = page && typeof page.target === 'number' && Number.isFinite(page.target) && page.target > 0 ? page.target : null;
+      const cur0 = pageCur != null ? pageCur : current;
+      const tgt = pageTgt || threshold;
+      const known = typeof cur0 === 'number' && Number.isFinite(cur0) && cur0 >= 0;
+      const cur = known ? cur0 : null;
+      return { id, current: cur, threshold: tgt, known, source: pageCur != null || pageTgt ? 'page' : 'official',
+        progress: known ? Math.max(0, Math.min(1, cur / tgt)) : 0,
+        met: known && cur >= tgt,
+        remaining: known ? Math.max(0, tgt - cur) : null };
     };
     const bars = [
-      bar('followers', o.verifiedFollowers, ELIGIBILITY_THRESHOLDS.verifiedFollowers),
-      bar('impressions', o.verifiedImpressions90d, ELIGIBILITY_THRESHOLDS.verifiedImpressions90d),
+      bar('followers', o.verifiedFollowers, ELIGIBILITY_THRESHOLDS.verifiedFollowers, pp.followers),
+      bar('impressions', o.verifiedImpressions90d, ELIGIBILITY_THRESHOLDS.verifiedImpressions90d, pp.impressions),
     ];
     return { bars, allMet: bars.every((b) => b.met), anyKnown: bars.some((b) => b.known) };
   }
@@ -1673,6 +1828,8 @@
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
+    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1'
   ];
   function normHandle(h) { return typeof h === 'string' ? clean(h).replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '') : ''; }
@@ -1784,12 +1941,22 @@
     const weights = prof.weights || {};
     const text = clean(x && x.text) + ' ' + clean(x && x.translatedText);
     const toks = new Set(tokenizeWords(text));
-    const hits = Object.keys(weights).filter((k) => toks.has(k.toLowerCase()))
-      .sort((a, b) => weights[b] - weights[a] || b.length - a.length).slice(0, 4);
-    const sum = hits.reduce((a, k) => a + num(weights[k]), 0);
-    const sameLang = (prof.lang === 'zh') === /[\u4e00-\u9fff]/.test(text);
-    const score = Math.min(100, sum * 1.4 + (hits.length && sameLang ? 12 : 0));
-    return { hits, score, isHigh: hits.length >= 2 || score >= 24 };
+    // 高匹配分对齐 XGuru radar.matchRelevance：全部命中词权重和×1.4 + 同语言 12，
+    // 封顶 100 取整；展示词最多 4 个且互不包含。命中数按全部命中计。
+    const allHits = Object.keys(weights).filter((k) => toks.has(k.toLowerCase()))
+      .sort((a, b) => weights[b] - weights[a] || b.length - a.length);
+    const sum = allHits.reduce((a, k) => a + num(weights[k]), 0);
+    const hits = [];
+    for (const k of allHits) {
+      if (hits.length >= 4) break;
+      if (!hits.some((m) => m.indexOf(k) >= 0 || k.indexOf(m) >= 0)) hits.push(k);
+    }
+    const zhCount = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+    const enCount = (text.match(/[A-Za-z]/g) || []).length;
+    const textLang = zhCount >= 6 || zhCount * 3 >= enCount ? 'zh' : 'en';
+    const sameLang = textLang === (prof.lang === 'en' ? 'en' : 'zh');
+    const score = Math.min(100, Math.round(sum * 1.4 + (allHits.length && sameLang ? 12 : 0)));
+    return { hits, hitCount: allHits.length, score, isHigh: allHits.length >= 2 || score >= 24 };
   }
   /** 探头理由：证明词 > 高匹配 > 偏好词（选题/草稿/发布）；无真实命中返回 null（退化热度推荐）。 */
   function peekReason(x, profile, sources) {
@@ -1822,8 +1989,8 @@
   function ratioStat(x) {
     const likes = num(x && x.likes), rts = num(x && x.reposts), marks = num(x && x.bookmarks);
     const replies = num(x && x.replies), views = num(x && x.views);
-    if (likes >= 5 && marks / likes >= 0.2) return { kind: 'save', pct: Math.round(marks / likes * 100) };
-    if (likes >= 5 && rts / likes >= 0.2) return { kind: 'spread', pct: Math.round(rts / likes * 100) };
+    if (likes >= 5 && marks / likes >= 0.35) return { kind: 'save', pct: Math.round(marks / likes * 100) };
+    if (likes >= 5 && rts / likes >= 0.28) return { kind: 'spread', pct: Math.round(rts / likes * 100) };
     return { kind: 'engage', pct: views > 0 ? Math.round((likes + rts + replies) / views * 1000) / 10 : 0 };
   }
   /** 爆款拆解头部指标（干净室自写）：流速=曝光/帖龄小时（与对标爆款列表同口径，
@@ -1850,15 +2017,18 @@
       sc += Math.min((likes > 0 ? marks / likes : 0) / 0.3, 1) * 15;
       score = Math.max(0, Math.min(100, Math.round(sc)));
     }
+    // 归因阈值对齐 XGuru radar.buildVelocityInsight：藏赞≥0.35/转赞≥0.28/
+    // 回复赞≥0.35（赞≥5）/互动率≥5%（曝光≥200）/流速≥2000 算法强推
     let kind = null;
-    if (likes >= 10 && marks / likes >= 0.35) kind = { id: 'save', label: '干货收藏型', ratioLabel: '藏赞比', ratioPct: Math.round(marks / likes * 100) };
-    else if (likes >= 10 && rts / likes >= 0.5) kind = { id: 'spread', label: '裂变传播型', ratioLabel: '转赞比', ratioPct: Math.round(rts / likes * 100) };
-    else if (views >= 1000 && replies / views >= 0.005) kind = { id: 'discuss', label: '强讨论型', ratioLabel: '回复率', ratioPct: Math.round(replies / views * 1000) / 10 };
-    else if (views >= 1000 && (likes + rts + replies) / views >= 0.03) kind = { id: 'engage', label: '高互动拉动', ratioLabel: '互动率', ratioPct: Math.round((likes + rts + replies) / views * 1000) / 10 };
+    if (likes >= 5 && marks / likes >= 0.35) kind = { id: 'save', label: '干货收藏型', ratioLabel: '藏赞比', ratioPct: Math.round(marks / likes * 100) };
+    else if (likes >= 5 && rts / likes >= 0.28) kind = { id: 'spread', label: '裂变传播型', ratioLabel: '转赞比', ratioPct: Math.round(rts / likes * 100) };
+    else if (likes >= 5 && replies / likes >= 0.35) kind = { id: 'discuss', label: '强讨论型', ratioLabel: '回复赞比', ratioPct: Math.round(replies / likes * 100) };
+    else if (views >= 200 && (likes + rts + replies) / views >= 0.05) kind = { id: 'engage', label: '高互动拉动', ratioLabel: '互动率', ratioPct: Math.round((likes + rts + replies) / views * 1000) / 10 };
+    else if (velocity != null && velocity >= 2000) kind = { id: 'algo', label: '算法强推中', ratioLabel: '流速', ratioPct: null };
     let stage = null;
-    if (velocity != null && velocity >= 20000) stage = { id: 'mega', label: '超级大爆款', takeoff: true };
-    else if (velocity != null && velocity >= 10000) stage = { id: 'big', label: '大爆款', takeoff: true };
-    else if (velocity != null && velocity >= 1000) stage = { id: 'rising', label: '起量中', takeoff: false };
+    if (velocity != null && velocity >= 10000) stage = { id: 'viral', label: '核爆级', takeoff: true };
+    else if (velocity != null && velocity >= 1000) stage = { id: 'surging', label: '起量中', takeoff: false };
+    else if (velocity != null) stage = { id: 'sprout', label: '刚发芽', takeoff: false };
     return { velocity, score, kind, stage };
   }
   /** 流速胶囊格式：<1000 整数/h；k/M，<100k 一位小数去尾零，≥100k 取整；三档色。 */
@@ -1892,7 +2062,8 @@
     tokenizeWords, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick, breakdownMeta,
     POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, postToMarkdown, mdFilename,
-    rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, TREND_MIN_LOADING_MS, trendLoadingWaitMs, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
+    rangeSummary, periodDelta, share7Ago, weekAgoRows, buildTrendPrompt, TREND_MIN_LOADING_MS, trendLoadingWaitMs, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic,
+    DIAG_MAX_LOGS, sanitizeDiagData, appendDiagEntry, buildDiagnosticReport, voicePerfFromAdoptions, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, radarWhy, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     dismissHotPost, undismissHotPost, filterDismissedHotPosts,
     learningWeek, learningDayDetail, profileText, WRITING_SKILLS, ARTICLE_SKILL_BUNDLE, skillRules, skillEquipPreview, parseSkillText, buildArticlePrompt,
@@ -1901,7 +2072,7 @@
     saveNamedPersona, resetLearning, pickContrastPair, buildContrastPrompt, mediaContextText,
     recordAdoption, adoptionStats, benchRotation,
     graphemes, firstGrapheme, truncateText, pctOf, validDateKey,
-    panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs, miniSegElapsed, clampPanelPos,
+    panelRouteAllowed, isImeEvent, tabBadge, normalizeUiPrefs, miniSegElapsed, clampPanelPos, clampFloatingPos: clampPanelPos,
     dataPageState, eligibilityBars, ELIGIBILITY_THRESHOLDS, hotSyncState, HOT_AUTO_INTERVAL_MS, HOT_AUTO_CHECK_MS, HOT_SYNC_TIMEOUT_MS, HOT_RETRY_MS, hotAutoDue, hotRetryAt,
     ACCOUNT_SCOPED_KEYS, normHandle, planAccountSwitch, listWindow, netState, trapFocusIndex, safeHttpsUrl, rateGateUntil
   };

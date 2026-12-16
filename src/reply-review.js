@@ -17,6 +17,9 @@
   const low = (s) => String(s || '').trim().replace(/^@+/, '').toLowerCase();
   const dayKey = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const nextMidnight = (ms) => { const d = new Date(ms); d.setHours(24, 0, 0, 0); return d.getTime(); };
+  // 免打扰 today = max(次日零点, now+4h)（缺陷#31，照原版 calcSnoozeUntil）
+  const snoozeUntil = (kind, ms) => kind === 'today' ? Math.max(nextMidnight(ms), ms + 4 * 3600000) : ms + 2 * 3600000;
+  const uiLang = () => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang && window.XAM.I18n.getLang(); return l === 'en' || l === 'ja' ? l : 'zh'; } catch (e) { return 'zh'; } };
 
   let selfHandle = '';
   let settings = {}; let aiCfg = {};
@@ -45,8 +48,11 @@
   // 待审查草稿数变化 → 通知工作台巡检按钮显示/隐藏小蓝点（零额外请求）
   function notifyPending() {
     try {
-      window.dispatchEvent(new CustomEvent('xam_review_pending', { detail: { count: (currentItems || []).length } }));
+      window.dispatchEvent(new CustomEvent('xam_review_pending', { detail: { count: pendingReplyCount() } }));
     } catch (e) {}
+  }
+  function pendingReplyCount() {
+    return (currentItems || []).filter((it) => it && it.decision === 'reply' && it.sendStatus !== 'sent').length;
   }
   let root = null;
   let modalReturnFocus = null;
@@ -80,10 +86,16 @@
           let lastErr = null;
           try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}
           if (lastErr || !r) { resolve(false); return; } // 读失败保留内存态，禁止按空数据重置后整包覆盖
-          const saved = (r && r[KEY]) || {};
+          const savedAll = (r && r[KEY]) || {};
+          const data0 = r && r.xam_data_v1;
+          const self0 = data0 && data0.self ? low(data0.self) : selfHandle;
+          // 账号隔离（缺陷#11）：优先读本账号分账；无分账时旧 flat 数据归当前账号
+          const saved = (self0 && savedAll.byAccount && savedAll.byAccount[self0]) || savedAll;
           state = Object.assign({}, state, saved);
+          state._account = self0 || saved._account || '';
+          if (savedAll.byAccount) state.byAccount = savedAll.byAccount;
           state.handledIds = Array.isArray(saved.handledIds) ? saved.handledIds : [];
-          state.blacklist = Array.isArray(saved.blacklist) ? saved.blacklist : [];
+          state.blacklist = R.normBlacklist ? R.normBlacklist(saved.blacklist) : (Array.isArray(saved.blacklist) ? saved.blacklist : []);
           state.repliedIds = Array.isArray(saved.repliedIds) ? saved.repliedIds : [];
           state.repliedLog = Array.isArray(saved.repliedLog) ? saved.repliedLog.slice(-100) : [];
           state.unknownIds = Array.isArray(saved.unknownIds) ? Array.from(new Set(saved.unknownIds.map(String))).slice(-400) : [];
@@ -140,6 +152,7 @@
     state.repliedIds = Array.from(replied).slice(-400);
     if (Array.isArray(state.unknownIds)) state.unknownIds = Array.from(new Set(state.unknownIds.map(String))).slice(-400);
     if (Array.isArray(state.repliedLog)) state.repliedLog = state.repliedLog.slice(-100);
+    state._account = selfHandle || state._account || '';
     const snapshot = JSON.parse(JSON.stringify(state));
     // 写前合并：与 options/workbench 三写者竞态时并集账本，不整包覆盖对方新写入
     saveChain = saveChain.then(() => new Promise((resolve) => {
@@ -187,7 +200,7 @@
   function fetchMentions() {
     return new Promise((resolve) => {
       const reqId = ++rvSeq;
-      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: 'timeout' }); }, 45000);
+      const timer = setTimeout(() => { rvWaiters.delete(reqId); resolve({ ok: false, error: 'timeout' }); }, 9000); // 原版 fetch 超时 9s（缺陷#49）
       rvWaiters.set(reqId, (data) => { clearTimeout(timer); resolve(data || { ok: false }); });
       rvPost({ type: 'mentions', reqId });
     });
@@ -238,7 +251,14 @@
         continue;
       }
       const mentionsMeFlag = myLow ? new RegExp('(?:^|[^A-Za-z0-9_])@' + myLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^A-Za-z0-9_])', 'i').test(txt) : false;
-      if (!mentionsMeFlag && !parentId) continue; // 只留 @我 或回复我的
+      const parentHandle0 = low(tw.in_reply_to_screen_name || '');
+      const parentTw = parentId && byId.has(parentId) ? byId.get(parentId) : null;
+      const parentAuthor = parentTw ? low(parentTw.user && (parentTw.user.screen_name || parentTw.user.screenName)) : '';
+      // targetsMe 严格判定（缺陷#32）：@我 / 父帖作者是我 / 回复对象是我；
+      // 仅有 parentId（在回复别人）不算冲我来，直接丢弃
+      const targetsMeFlag = mentionsMeFlag || (myLow && parentHandle0 === myLow) || (myLow && parentAuthor === myLow);
+      if (!targetsMeFlag) continue;
+      const parentText = parentTw ? String(parentTw.full_text || parentTw.text || '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
       const ts = Date.parse(tw.created_at || '') || R.snowflakeMs(String(tw.id_str));
       // 引用帖背景：quoted_status_id_str 指向同批 tweets 表里的被引用帖（取不到不编造）
       let quoted = null;
@@ -259,8 +279,8 @@
         id: String(tw.id_str), authorHandle: author,
         authorName: String((tw.user && tw.user.name) || author).slice(0, 80),
         authorAvatar: String((tw.user && (tw.user.profile_image_url_https || tw.user.profile_image_url)) || '').replace(/_normal(\.(?:png|jpe?g|webp))$/i, '_big$1'),
-        text: txt, targetsMe: true, createdAt: ts,
-        parentId, parentHandle: low(tw.in_reply_to_screen_name || ''),
+        text: txt, targetsMe: true, createdAt: ts, parentText,
+        parentId, parentHandle: parentHandle0 || parentAuthor,
         replyToHandles, quoted,
         url: 'https://x.com/' + author + '/status/' + tw.id_str,
       });
@@ -311,11 +331,24 @@
       saveState();
     } catch (e) {}
   }
+  function busyUiOpen() {
+    // 弹窗门控（缺陷#8，照原版 checkReplyGuardAutoScan）：巡查弹窗/peek/
+    // 小精灵面板/工作台设置任一打开都不自动扫
+    if (root && root.querySelector('[aria-modal="true"], .xam-rv-peek-wrap')) return true;
+    const panel = document.getElementById('xfPanel');
+    if (panel && !panel.hidden) return true;
+    if (document.querySelector('.xwb-patrol-portal, [data-xam-modal="open"]')) return true;
+    return false;
+  }
   async function autoCheck() {
     const now = Date.now();
     if (autoChecking || scanning || summoning || now < nextAutoCheckAt) return;
+    // 路由门控：只在首页/通知页自动巡查（缺陷#8）
+    const onHome = /^\/(home)?$/.test(location.pathname);
+    if (!onHome && !onNotificationsRoute()) { nextAutoCheckAt = now + 60000; return; }
     if (document.visibilityState !== 'visible') { nextAutoCheckAt = now + 30000; return; }
-    if (root && root.querySelector('[aria-modal="true"]')) { nextAutoCheckAt = now + 60000; return; }
+    if (busyUiOpen()) { nextAutoCheckAt = now + 60000; return; }
+    if (Number(state.rateLimitedUntil) > now) { nextAutoCheckAt = Number(state.rateLimitedUntil); return; }
     autoChecking = true;
     try {
       const loaded = await loadState();
@@ -336,6 +369,9 @@
       }
       const res = await fetchMentions();
       if (!res || !res.ok || !res.body) {
+        if (res && /^http_429/.test(String(res.error || ''))) {
+          state.rateLimitedUntil = Date.now() + 15 * 60000; saveState();
+        }
         // 抓取失败不落账等满间隔：2 分钟后重试，否则首查失败就静默一小时
         autoDiag('fetch-failed', { error: String((res && res.error) || 'empty') });
         nextAutoCheckAt = Date.now() + 2 * 60000;
@@ -418,23 +454,33 @@
     saveState();
   }
 
-  /** 回复风格分身：从对标账本取风格卡/近期样本，拼成 prompt 口吻段。无数据不造。 */
-  function loadVoicePersona() {
+  /** 回复风格分身（缺陷#34）：走 benchmarks.voiceForHandle 质量过滤样本
+   * （排除回复/转发、排除目标推文、新鲜度拉取）；无样本返回空，不编造一句。 */
+  function loadVoicePersona(excludeTweetId) {
     const handle = low(settings.replyReviewVoiceHandle);
     if (!handle) return Promise.resolve('');
+    const BX = window.XAM && window.XAM.benchmarks;
+    if (!BX || !BX.voiceForHandle) return Promise.resolve('');
+    return new Promise((resolve) => {
+      BX.voiceForHandle(handle, { excludeTweetId: excludeTweetId || '', maxCount: 5 }, (voice) => {
+        if (!voice || !voice.samples || !voice.samples.length) { resolve(''); return; }
+        resolve(BX.buildVoiceLines(voice, uiLang(), true).slice(0, 2000));
+      });
+    });
+  }
+  /** persona 统一来源（缺陷#5）：与小精灵设定同一份（按账号分账），
+   * 未显式清空时 aiCfg.notes 作种子；批量与单条重写都读这里。 */
+  function loadSpritePersona() {
     return new Promise((resolve) => {
       try {
-        chrome.storage.local.get('xam_benchmarks_v1', (r) => {
-          const list = r && r.xam_benchmarks_v1 && Array.isArray(r.xam_benchmarks_v1.list) ? r.xam_benchmarks_v1.list : [];
-          const bm = list.find((b) => low(b && b.handle) === handle);
-          if (!bm) { resolve(t('回复风格分身 @') + handle + t('：模仿其公开表达风格起草，但不要冒充本人。')); return; }
-          const card = bm.styleCard && String(bm.styleCard.text || '').trim();
-          const samples = (Array.isArray(bm.posts) ? bm.posts : []).slice(0, 5)
-            .map((x) => String(x && (x.text || x.txt) || '').replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean);
-          const parts = [t('回复风格分身 @') + handle + t('：按以下风格起草回复，不要冒充本人。')];
-          if (card) parts.push(card.slice(0, 800));
-          if (samples.length) parts.push(t('参考样本：') + '\n' + samples.map((x) => '- ' + x).join('\n'));
-          resolve(parts.join('\n').slice(0, 2000));
+        chrome.storage.local.get(['xam_ai_sprite_state_v1', 'xam_ai_cfg_v1'], (r) => {
+          const saved = (r && r.xam_ai_sprite_state_v1) || {};
+          const slice = (selfHandle && saved.byAccount && saved.byAccount[selfHandle]) || saved;
+          let persona = String(slice.persona || '').trim().slice(0, 2000);
+          if (!persona && !slice.personaCleared && r && r.xam_ai_cfg_v1 && r.xam_ai_cfg_v1.notes) {
+            persona = String(r.xam_ai_cfg_v1.notes).trim().slice(0, 2000);
+          }
+          resolve(persona);
         });
       } catch (e) { resolve(''); }
     });
@@ -494,13 +540,7 @@
     reviewNotice = '';
     if (!auto) showScanScanning('drafting'); // 自动巡检不抢弹窗，草稿好后只弹探头
     try {
-      let persona = '';
-      try {
-        const OC = window.XAM && window.XAM.OnboardingCore;
-        if (OC && OC.STYLE_KEY) {
-          persona = await new Promise((resolve) => chrome.storage.local.get(OC.STYLE_KEY, (r) => resolve((r && r[OC.STYLE_KEY]) || '')));
-        }
-      } catch (e) {}
+      const persona = await loadSpritePersona();
       const voicePersona = await loadVoicePersona();
       // AI 官方账号（如 @grok）不进批量起草：强制 risk='ai'、默认跳过；
       // 候选全为 AI 账号时不调 AI、自动巡检不弹探头（混真人时照常），手动仍可审查。
@@ -513,13 +553,16 @@
         markPeek(Date.now(), force);
         return;
       }
-      const prompt = R.buildDraftPrompt({ candidates: draftable, myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '' });
-      const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 900 });
+      const prompt = R.buildDraftPrompt({ candidates: draftable, myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '', lang: uiLang() });
+      // 去双重注入（缺陷#4）：分身已在 prompt 内注入一次，后台不再按 xam_voice_v1 叠加
+      const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: false, maxTokens: 2400 });
       if (!res || !res.ok) {
         currentItems = col.candidates.map((c) => (R.applyAiRisk ? R.applyAiRisk(Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })) : Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })));
         notifyPending();
         if (manual) showScanResult({ error: (res && res.error) || t('AI 起草失败') });
-        else showPeek({ error: (res && res.error) || t('AI 起草失败') });
+        else if (!auto) showPeek({ error: (res && res.error) || t('AI 起草失败') });
+        // 自动探头失败不弹（缺陷#35）：只记 diag，下轮再试
+        else autoDiag('draft-failed', { error: String((res && res.error) || '') });
         markPeek(Date.now(), force);
         return;
       }
@@ -539,7 +582,8 @@
       currentItems = col.candidates.map((c) => (R.applyAiRisk ? R.applyAiRisk(Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })) : Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })));
       notifyPending();
       if (manual) showScanResult({ error: friendlyAIError(e) });
-      else showPeek({ error: friendlyAIError(e) });
+      else if (!auto) showPeek({ error: friendlyAIError(e) });
+      else autoDiag('draft-failed', { error: friendlyAIError(e) });
       markPeek(Date.now(), force);
     } finally {
       scanning = false;
@@ -600,7 +644,10 @@
 
   function windowText() {
     const h = Number(settings.replyReviewWindowHours) || 24;
-    return t('近 ') + h + 'h';
+    if (h >= 168) return t('近 7 天');
+    if (h >= 72) return t('近 3 天');
+    if (h >= 48) return t('近 2 天');
+    return t('近 ') + h + t(' 小时');
   }
 
 
@@ -730,7 +777,7 @@
       return;
     }
     rememberFocus(); modalClosed = false;
-    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
       '<header><div class="xam-rv-scan-title-main"><span class="xam-rv-scan-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><b>' + t('评论区待回复审查') + '</b><span>' + t('先核对你已有的回复，再为未回复的评论起草。') + '</span></div></div>' +
       '<button type="button" class="xam-rv-rescan" data-rv="rescan" disabled>' + t('重新巡检') + '</button>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
@@ -756,7 +803,7 @@
     if (opt.items && opt.items.length) { renderModal(); return; }
     const host = ensureRoot();
     const empty = !!opt.empty;
-    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+    host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay"><section class="xam-rv-modal is-scan" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
       '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
       '<button type="button" class="xam-rv-rescan" data-rv="rescan">' + t('重新巡检') + '</button>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
@@ -837,7 +884,7 @@
       if (act === 'close-peek') { stopPeekPos(); muteMenuOpen = false; host.innerHTML = ''; }
       else if (act === 'peek-mute-toggle') { muteMenuOpen = !muteMenuOpen; showPeek(o); }
       else if (act === 'peek-snooze') {
-        state.mutedUntil = b.getAttribute('data-v') === 'today' ? nextMidnight(Date.now()) : Date.now() + 2 * 3600000;
+        state.mutedUntil = snoozeUntil(b.getAttribute('data-v'), Date.now());
         saveState({ mutedAuthoritative: true }); stopPeekPos(); muteMenuOpen = false; host.innerHTML = '';
       }
       else if (act === 'peek-freq') {
@@ -904,7 +951,7 @@
       '<div class="rg-top-right">' + (c.url ? '<a class="rg-ext" href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + t('查看原评论') + '">↗</a>' : '') + '</div></div>' +
       (riskTag ? '<div class="rg-risk-row">' + riskTag + '</div>' : '') + parentLine + '<div class="rg-comment">' + esc(c.translatedText || c.text) + '</div></div>' +
       draftArea + '<div class="rg-card-foot"><div class="rg-dec-bar" role="group" aria-label="' + t('审查结论') + '">' +
-      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + ' title="' + t('点击发送这一条回复') + '">✓ ' + (dec === 'reply' ? t('发送此条') : t('回复')) + '</button>' +
+      '<button type="button" class="rg-dec-btn' + (dec === 'reply' ? ' on is-reply' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="reply"' + (disabled ? ' disabled' : '') + ' title="' + t('选中后点底部按钮批量发送') + '">✓ ' + t('回复') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'skip' ? ' on is-skip' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="skip"' + (disabled ? ' disabled' : '') + '>' + t('跳过') + '</button>' +
       '<button type="button" class="rg-dec-btn' + (dec === 'blacklist' ? ' on is-bl' : '') + '" data-rv-act="decide" data-i="' + i + '" data-v="blacklist"' + (disabled ? ' disabled' : '') + '>🚫 ' + t('不再回复') + '</button></div>' + sendBadge + reasonBar + '</div></div>';
   }
@@ -914,6 +961,7 @@
       (muteMenuOpen ? '<div class="cp-mute-menu" role="menu">' +
       '<button type="button" class="cp-mm-item" role="menuitem" data-rv="snooze" data-v="today"><b>' + t('今日暂不巡检') + '</b><span>' + t('今天不再自动弹出，明天恢复') + '</span></button>' +
       '<button type="button" class="cp-mm-item" role="menuitem" data-rv="snooze" data-v="2h"><b>' + t('2 小时后再查') + '</b><span>' + t('先专注其他事，2 小时后再提醒') + '</span></button>' +
+      '<button type="button" class="cp-mm-item" role="menuitem" data-rv="freq" data-v="' + (settings.replyReviewFreq === 'low' ? 'normal' : 'low') + '"><b>' + t(settings.replyReviewFreq === 'low' ? '恢复正常频率' : '减少巡检频率') + '</b><span>' + t(settings.replyReviewFreq === 'low' ? '恢复后按设置频率提醒' : '低打扰：每日最多提醒 1 批') + '</span></button>' +
       '<div class="cp-mm-sep"></div><button type="button" class="cp-mm-item is-off" role="menuitem" data-rv="auto-off"><b>' + t('关闭自动巡检') + '</b><span>' + t('仍可点工作台图标随时手动巡检') + '</span></button></div>' : '') + '</div>';
   }
 
@@ -940,10 +988,11 @@
     if (reviewSending) primaryBtn = '<button type="button" class="rg-send-btn is-stop" data-rv="stop"' + (reviewStopRequested ? ' disabled' : '') + '>' + (reviewStopRequested ? t('正在停止…') : t('停止发送 (') + sentCount + '/' + replyCount + ')') + '</button>';
     else if (reviewFinished) primaryBtn = '<button type="button" class="rg-send-btn" data-rv="close-modal">' + t('完成并关闭') + '</button>';
     else primaryBtn = '<button type="button" class="rg-send-btn" data-rv="send-batch" title="' + t('风险提示仅供参考，最终决定在你。') + '"><span aria-hidden="true">𝕏</span><span>' + (pendingReplyCount > 0 ? t('一键批量回复 (') + pendingReplyCount + ')' : t('保存跳过与黑名单')) + '</span></button>';
-    host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+    host.innerHTML = '<div class="exp-backdrop rg-backdrop' + (firstOpen ? ' is-entering' : '') + '" data-rv="close-overlay"><section class="rg-modal' + (firstOpen ? ' is-entering' : '') + '" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
       '<div class="rg-head"><div class="rg-title-row"><div class="rg-title-main"><span class="rg-head-mascot" aria-hidden="true">' + spriteHtml() + '</span><div><div class="rg-title">' + t('评论区待回复审查') + '</div><div class="rg-sub">' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</div></div></div>' +
       '<div class="exp-actions"><button type="button" class="chip-xs" data-rv="rescan"' + (reviewSending ? ' disabled' : '') + '>' + t('重新巡检') + '</button><button type="button" class="exp-close" data-rv="close-modal" title="' + t('关闭') + '" aria-label="' + t('关闭') + '">✕</button></div></div>' +
-      '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + t('AI 引擎') + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') + '</div>' +
+      '<div class="rg-subbar"><div class="rg-sub-info"><span class="rg-chip">' + esc(winText) + '</span><span class="rg-chip is-brain">' + esc(brainLabel()) + '</span>' + (repliedItems.length ? '<button type="button" class="rg-chip is-replied" data-rv="replied-toggle" aria-expanded="' + (repliedOpen ? 'true' : 'false') + '">' + t('已回复 ') + repliedItems.length + t(' 条') + ' ' + (repliedOpen ? '▴' : '▾') + '</button>' : '') + (filteredBlacklistCount > 0 ? '<span class="rg-chip is-bl">' + t('已自动过滤 ') + filteredBlacklistCount + t(' 条黑名单') + '</span>' : '') +
+      ((state.blacklist || []).length ? '<span class="rg-chip is-bl" title="' + esc((state.blacklist || []).slice(0, 20).map((e) => '@' + e.handle + (e.name ? '（' + e.name + '）' : '') + ' · ' + t(e.reason === 'bot' ? 'AI 机器人' : e.reason === 'spam' ? '广告引流' : '不再回复') + (e.addedAt ? ' · ' + new Date(e.addedAt).toLocaleDateString() : '')).join('\n')) + '">' + t('黑名单 ') + (state.blacklist || []).length + t(' 人') + '</span>' : '') + '</div>' +
       (reviewSending ? '' : '<div class="rg-sub-acts"><button type="button" class="link-btn" data-rv="select-normal">' + t('仅选正常评论') + '</button><button type="button" class="link-btn" data-rv="skip-all">' + t('全跳过') + '</button></div>') + '</div></div>' +
       '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + (uncertainCount ? '<div class="rg-uncertain">' + t('待核实') + ' ' + uncertainCount + ' ' + t('条：暂时无法确认是否回过或风险未明，已排除在批量回复之外，请逐条查看原评论再决定。') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
@@ -958,8 +1007,14 @@
       if (act === 'replied-toggle') { repliedOpen = !repliedOpen; renderModal(); return; }
       if (act === 'mute-toggle') { muteMenuOpen = !muteMenuOpen; renderModal(); return; }
       if (act === 'snooze') {
-        state.mutedUntil = b.getAttribute('data-v') === 'today' ? nextMidnight(Date.now()) : Date.now() + 2 * 3600000;
+        state.mutedUntil = snoozeUntil(b.getAttribute('data-v'), Date.now());
         saveState({ mutedAuthoritative: true }); muteMenuOpen = false; renderModal(); return;
+      }
+      if (act === 'freq') {
+        const v = b.getAttribute('data-v') === 'low' ? 'low' : 'normal';
+        settings.replyReviewFreq = v;
+        try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewFreq: v }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewFreq: v }) }); } catch (e) {}
+        muteMenuOpen = false; renderModal(); return;
       }
       if (act === 'auto-off') {
         try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewAuto: false }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewAuto: false }) }); } catch (e) {}
@@ -985,9 +1040,9 @@
       if (!item || item.sendStatus === 'sent' || item.reviewApplied) return;
       if (act === 'decide') {
         const v = b.getAttribute('data-v');
-        // 已选中「回复」时再点 = 人工确认发送这一条（此前只是重复选中，看起来像按钮失效）
-        if (v === 'reply' && item.decision === 'reply') { await sendSingle(item); return; }
-        item.decision = v;
+        // 已选回复再点只切换 decision（缺陷#10，照原版）：绝不直接发送，
+        // 发送只走底部批量按钮的用户点击
+        item.decision = (v === 'reply' && item.decision === 'reply') ? 'skip' : v;
         if (item.sendStatus !== 'unknown' && item.sendStatus !== 'sent') { item.sendStatus = ''; item.sendError = ''; }
         renderModal(); return;
       }
@@ -996,9 +1051,10 @@
         if (item.busy) return;
         item.busy = true; item.draftError = ''; renderModal();
         try {
-          await loadState(); const voicePersona = await loadVoicePersona();
-          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona: '', voicePersona, template: settings.aiSpriteReplyStyle || '', includeAi: true });
-          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: true, maxTokens: 500 });
+          await loadState();
+          const [persona, voicePersona] = await Promise.all([loadSpritePersona(), loadVoicePersona(item.id)]);
+          const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '', includeAi: true, lang: uiLang() });
+          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: false, maxTokens: 1200 });
           if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
           const next = R.parseDraftResponse(res.text, [item]);
           if (!next.length || !next[0].draft) throw new Error(t('AI 未给出草稿，请重试或手动修改。'));
@@ -1038,7 +1094,7 @@
       // 布尔化吞掉会让上层当普通失败可重试，重复回复同一条评论。
       const done = (ok, reason) => { if (settled) return; settled = true; resolve(reason === 'unknown' ? 'unknown' : !!ok); };
       try { inline(item.id, (R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim()), true, done); } catch (e) { done(false); }
-      setTimeout(() => { if (!settled) { settled = true; resolve('unknown'); } }, 45000); // 超时=状态未知，禁止直接重试防重复发送
+      setTimeout(() => { if (!settled) { settled = true; resolve('unknown'); } }, 15000); // 原版发送超时 15s（缺陷#49）；超时=状态未知，禁止直接重试防重复发送
     });
   }
 
@@ -1058,7 +1114,7 @@
     reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = ''; reviewNoticeKind = '';
     let sendClaim = null;
     try {
-      // 连发间隔：上一条发出后随机 8–25 秒内再点，先等满间隔（可停止取消）
+      // 连发间隔：上一条发出后随机 2.5–4.5 秒内再点，先等满间隔（可停止取消）
       const waitMs = lastReplySentAt ? lastReplySentAt + nextReplyDelayMs - Date.now() : 0;
       if (waitMs > 0) {
         reviewNotice = t('已发送，随机间隔约') + ' ' + Math.ceil(waitMs / 1000) + ' ' + t('秒后继续，可随时停止');
@@ -1085,7 +1141,7 @@
         item.replyText = text; replied.add(String(item.id)); recordReplied(item, text);
         state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
         lastReplySentAt = Date.now();
-        nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 12000;
+        nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 3500;
         reviewNotice = t('已发送这一条回复');
       }
     } finally {
@@ -1098,53 +1154,68 @@
     if (reviewSending) return;
     reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = '';
     renderModal();
+    let failedCount = 0;
     try {
+      // 发送前统一保存 skip/block（缺陷#9，照原版 executeBatchReplySend）：
+      // 中途停止也不会丢黑名单/跳过决定；黑名单带原因/名称/时间落账
       for (const item of currentItems) {
-        try { if (!chrome.runtime.id) { reviewNotice = t('扩展已更新，请刷新页面后继续'); break; } } catch (e) { break; } // 孤儿脚本停发
-        if (reviewStopRequested) break;
-        if (item.sendStatus === 'sent' || item.sendStatus === 'unknown' || (state.unknownIds || []).indexOf(String(item.id)) >= 0 || item.reviewApplied) continue;
-        if (item.decision === 'reply') {
-          const text = R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim();
-          if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); renderModal(); continue; }
-          const sendClaim = await acquireSendClaim(item);
-          if (!sendClaim.ok) { reviewNotice = t('已在其他标签页处理，已跳过'); renderModal(); continue; }
-          const recheck = await recheckBeforeSend(item);
-          if (recheck === 'replied') { sendClaim.release(); item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); renderModal(); continue; }
-          if (recheck === 'unknown') { sendClaim.release(); item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
-          if (recheck !== 'ok') { sendClaim.release(); item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; renderModal(); break; }
-          item.sendStatus = 'sending'; item.sendError = ''; renderModal();
-          const ok = await inlineSend(item);
-          if (ok === 'unknown') { // 超时状态未知：绝不记已发送，停批防重复
-            item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送');
-            reviewNotice = item.sendError; reviewNoticeKind = 'err'; sendClaim.release(); renderModal(); break;
-          }
-          sendClaim.release();
-          item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
-          item.sendError = ok ? '' : t('发送失败');
-          if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
-          else {
-            item.replyText = text; replied.add(String(item.id)); recordReplied(item, text); lastReplySentAt = Date.now(); nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 12000;
-            state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
-          }
-          renderModal();
-          if (!reviewStopRequested) {
-            // 随机间隔 8–25 秒（替代固定秒回），等待中可随时停止
-            const waitMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 12000;
-            reviewNotice = t('已发送，随机间隔约') + ' ' + Math.round(waitMs / 1000) + ' ' + t('秒后继续，可随时停止');
-            renderModal();
-            const until = Date.now() + waitMs;
-            while (!reviewStopRequested && Date.now() < until) {
-              await new Promise((resolve) => setTimeout(resolve, Math.min(250, until - Date.now())));
-            }
-            reviewNotice = '';
-          }
-        } else {
-          state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), item.decision === 'blacklist' ? 'block' : 'skip');
-          item.reviewApplied = true; saveState(); renderModal();
+        if (item.sendStatus === 'sent' || item.reviewApplied) continue;
+        if (item.decision === 'blacklist' || item.decision === 'skip') {
+          state = R.applyDecision(state, Object.assign({}, item, {
+            author: item.authorHandle,
+            blockReason: item.blacklistReason || (item.risk === 'bot' || item.risk === 'spam' ? item.risk : 'skip'),
+          }), item.decision === 'blacklist' ? 'block' : 'skip');
+          item.reviewApplied = true;
         }
       }
-      reviewFinished = true;
-      if (!reviewNotice) reviewNotice = reviewStopRequested ? t('已停止发送') : t('审查结果已保存');
+      await saveState();
+      renderModal();
+      const queue = currentItems.filter((item) => item.decision === 'reply'
+        && item.sendStatus !== 'sent' && item.sendStatus !== 'unknown'
+        && (state.unknownIds || []).indexOf(String(item.id)) < 0 && !item.reviewApplied);
+      for (let qi = 0; qi < queue.length; qi++) {
+        const item = queue[qi];
+        try { if (!chrome.runtime.id) { reviewNotice = t('扩展已更新，请刷新页面后继续'); failedCount++; break; } } catch (e) { failedCount++; break; }
+        if (reviewStopRequested) break;
+        const text = R.sanitizeDraft ? R.sanitizeDraft(item.draft) : String(item.draft || '').trim();
+        if (!text) { item.sendStatus = 'error'; item.sendError = t('回复内容为空'); failedCount++; renderModal(); continue; }
+        const sendClaim = await acquireSendClaim(item);
+        if (!sendClaim.ok) { reviewNotice = t('已在其他标签页处理，已跳过'); renderModal(); continue; }
+        const recheck = await recheckBeforeSend(item);
+        if (recheck === 'replied') { sendClaim.release(); item.sendStatus = 'sent'; item.sendError = ''; reviewNotice = t('已在其他标签页回复，已跳过'); renderModal(); continue; }
+        if (recheck === 'unknown') { sendClaim.release(); item.sendStatus = 'unknown'; item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; failedCount++; renderModal(); break; }
+        if (recheck !== 'ok') { sendClaim.release(); item.sendStatus = 'error'; item.sendError = t('无法确认发送状态，已暂停发送，请刷新后重试'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; failedCount++; renderModal(); break; }
+        item.sendStatus = 'sending'; item.sendError = ''; renderModal();
+        const ok = await inlineSend(item);
+        if (ok === 'unknown') {
+          item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送');
+          reviewNotice = item.sendError; reviewNoticeKind = 'err'; failedCount++; sendClaim.release(); renderModal(); break;
+        }
+        sendClaim.release();
+        item.sendStatus = ok ? 'sent' : 'error'; if (ok) { justSentIds.add(String(item.id)); setTimeout(() => justSentIds.delete(String(item.id)), 1200); }
+        item.sendError = ok ? '' : t('发送失败');
+        if (!ok) { failedCount++; reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
+        else {
+          item.replyText = text; replied.add(String(item.id)); recordReplied(item, text); lastReplySentAt = Date.now(); nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 3500;
+          state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
+        }
+        renderModal();
+        // 队列中间等待 2.5–4.5s（缺陷#9）：最后一条与失败后不等待
+        const hasNext = qi < queue.length - 1;
+        if (ok && hasNext && !reviewStopRequested) {
+          const waitMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 3500;
+          reviewNotice = t('已发送，随机间隔约') + ' ' + Math.round(waitMs / 1000) + ' ' + t('秒后继续，可随时停止');
+          renderModal();
+          const until = Date.now() + waitMs;
+          while (!reviewStopRequested && Date.now() < until) {
+            await new Promise((resolve) => setTimeout(resolve, Math.min(250, until - Date.now())));
+          }
+          reviewNotice = '';
+        }
+      }
+      // 仅全成功且未停止才 finished（缺陷#9）；失败/停止保留可重试状态
+      reviewFinished = failedCount === 0 && !reviewStopRequested;
+      if (!reviewNotice) reviewNotice = reviewStopRequested ? t('已停止发送') : (reviewFinished ? t('审查结果已保存') : t('部分未完成，可修正后重试'));
     } finally {
       reviewSending = false; if (!modalClosed) renderModal();
     }
@@ -1181,7 +1252,7 @@
   function showReviewIntro() {
     const host = ensureRoot();
     host.innerHTML = '<div class="xam-rv-overlay" data-rv="close-overlay">' +
-      '<section class="xam-rv-modal is-intro" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '" data-rv-stop="1">' +
+      '<section class="xam-rv-modal is-intro" role="dialog" aria-modal="true" aria-label="' + t('评论区待回复审查') + '">' +
       '<header><div><b>' + t('评论区待回复审查') + '</b><span>' + t('AI 已批量草拟并标注风险，确认后将逐条自然回复') + '</span></div>' +
       '<button type="button" class="xam-rv-x" data-rv="close-modal" aria-label="' + t('关闭') + '">✕</button></header>' +
       '<div class="xam-rv-intro-body">' +
@@ -1247,7 +1318,7 @@
     window.XAM = window.XAM || {};
     window.XAM.replyReview = window.XAM.replyReview || {};
     window.XAM.replyReview.run = runFromWorkbench;
-    window.XAM.replyReview.pendingCount = () => (currentItems || []).length;
+    window.XAM.replyReview.pendingCount = pendingReplyCount;
     window.XAM.replyReview.scanNow = startSummonScan;
   } catch (e) {}
 

@@ -13,7 +13,7 @@ ok('看门狗周期检查 root 连接并重挂', () => {
 });
 ok('双隐藏与路由隐藏残留自愈', () => {
   assert.ok(js.includes('card.hidden && fab.hidden'));
-  assert.ok(js.includes('root.hidden && C.panelRouteAllowed(location.pathname)'));
+  assert.ok(js.includes('root.hidden && C.panelRouteAllowed(location.pathname, panelHandle())'));
 });
 ok('bind shell 元素空守卫不抛错中断挂载', () => {
   ['xwbCollapse', 'xwbFab', 'xwbRefresh', 'xwbSetup', 'xwbReply', 'xwbShare', 'xwbScribe', 'xwbBody']

@@ -177,7 +177,7 @@ ok('bug: 工作台推文捕获认 inject 的字段（handle/txt/counts/media）'
 ok('底部：关注作者 / 好评（v1.9.198 起移除开源）', () => {
   ['关注作者', '好评'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
   assert.ok(js.includes('xwb-foot-chip'));
-  assert.ok(js.includes('github.com/ilostindream/X-Helper'));
+  assert.ok(js.includes('chromewebstore.google.com/detail/'), '好评改商店评价页（#46）');
 });
 
 ok('manifest 注入收益计算核心供复用（顺序在 workbench 之前）', () => {
@@ -206,8 +206,8 @@ ok('CSS 对齐参考面板：卡片/头/Tab 关键参数', () => {
     /\.xwb-ava\{[^}]*width:36px;height:36px/,
     /\.xwb-tabs\{[^}]*border-radius:10px;background:var\(--soft\)/,
     /\.xwb-tab\.on\{[^}]*box-shadow:0 2px 6px rgba\(29,155,240,\.26\)/,
-    /\.xwb-head-actions\{[^}]*border-bottom:1px solid var\(--line\)/,
-    /\.xwb-money b\{[^}]*font-size:23px;font-weight:800/
+    /\.xwb-acct-bar\{[^}]*border-bottom:1px solid var\(--line\)/,
+    /\.xwb-money b\{[^}]*font-size:26px;font-weight:800/
   ];
   must.forEach((re) => assert.ok(re.test(css), 'CSS 缺参数: ' + re));
 });

@@ -70,7 +70,7 @@ ok(wb.includes('(trendBusy || tooFew || hotSyncing ? \' disabled\' : \'\')'), '�
 ok(!wb.includes('waitRaw > 0 || hotSyncing ? \' disabled\''), '趋势 旧禁用已移除');
 // 热帖按钮行
 ok(wb.includes("ic(saved ? 'check' : 'bookmark')") && wb.includes("ic(isWatched ? 'check' : 'bench')"), '热帖按钮图标齐全');
-ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:26px;padding:0 8px;font-size:11.5px'), '热帖按钮行统一尺寸');
+ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '热帖按钮行统一尺寸');
 // 浏览量补显
 ok(content.includes('function viewsMark(art, id, hl)') && content.includes('viewsMark(art, tid, hl)'), '浏览量补显挂 scan');
 ok(content.includes('官方已显示（本体 analytics 链接'), '浏览量官方已显不重复');

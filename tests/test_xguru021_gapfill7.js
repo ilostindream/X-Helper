@@ -16,8 +16,8 @@ ok(bg.includes('finish_reason')&&bg.includes('onInstalled')&&bg.includes('DEAD_K
 ok(bg.includes('Math.min(4096'),'maxTokens clamp');
 ok(pc.includes("STYLE_MARK = '【说话风格·最高优先级】'"),'style mark restored');
 ok(pc.includes('【诊断】【优化版】【备选 A】【备选 B】'),'optimize markers listed');
-ok(sf.includes('【小精灵设定】')&&sf.includes('useVoice: false'),'persona in prompt, no double voice');
-ok(sf.includes('langV')&&sf.includes('dk.length > 24'),'cache key dims + LRU');
+ok(sf.includes('persona: C.normalizePersona(state.persona)')&&rd('src/ai-sprite-core.js').includes('【用户自定义小精灵设定')&&sf.includes('useVoice: false'),'persona in prompt, no double voice');
+ok(sf.includes('C.buildDraftCacheKey({')&&sf.includes('keys.length > 24'),'cache key dims + LRU');
 ok(tr.includes('useVoice: false, temperature: 0.2'),'translate clean');
 ok(wb.includes('Math.min(3200'),'aiChat budget');
 require('../src/benchmarks-core.js'); const BC=globalThis.XAM.BenchmarksCore;

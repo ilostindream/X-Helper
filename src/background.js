@@ -5,8 +5,9 @@
  * 3. AI 草稿：代调 OpenAI 兼容接口（服务进程无跨域限制，密钥存本地）
  */
 
-importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js'); // workbench-core：换仓事务在 SW 内用同一 planAccountSwitch // i18n v1.9.127：SW 里先加载词典与语言状态
+importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js'); // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // workbench-core：换仓事务在 SW 内用同一 planAccountSwitch // i18n v1.9.127：SW 里先加载词典与语言状态
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
+const L3 = (zh, en, ja) => { try { const l = globalThis.XAM && globalThis.XAM.I18n && globalThis.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
 const KEY = 'xam_data_v1';
 const META_KEY = 'xam_meta_v1';
 const REL_KEY = 'xam_rel_v1'; // rel 独立键：meta 整包重写不再带上万条关系
@@ -589,21 +590,65 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'xam_ai' && msg.payload && typeof msg.payload === 'object') {
-    ledgerStart('ai', { chars: JSON.stringify(msg.payload).length }).then((lid) => callLLM(msg.payload)
-      .then(async (text) => { await ledgerFinish(lid, true); return text; })
+    ledgerStart('ai', { chars: JSON.stringify(msg.payload).length }).then((lid) => callAIByEngine(msg.payload, null, sender && sender.tab && sender.tab.id)
+      .then(async (r) => { await ledgerFinish(lid, true); return r; })
       .catch(async (e) => { await ledgerFinish(lid, false, e && e.message); throw e; }))
-      .then((text) => sendResponse({ ok: true, text: text }))
+      // 截断/中断用结构化标记回传，不再把提示文案拼进正文（缺陷#49，防提示进草稿被发出）
+      .then((r) => sendResponse({ ok: true, text: r.text, truncated: !!r.truncated, interrupted: !!r.interrupted, engine: r.engine || '', dailyQuota: r.dailyQuota || null }))
       // v1.9.44：把状态码与已重试次数一起回传，前端才能按错误类型给出对症提示
       .catch((e) => sendResponse({
         ok: false,
         error: String((e && e.message) || e),
         status: (e && e.status) || 0,
         retried: (e && e.retried) || 0,
-        code: (e && e.code) || ''
+        code: (e && e.code) || '',
+        needWarmup: !!(e && e.needWarmup),
+        degradeTo: (e && e.degradeTo) || ''
       }));
     return true;
   }
+  // Pro 客户端（遗漏#20）：状态/云同步/官方分身包/分享试用。令牌只在本文件进头。
+  if (typeof msg.type === 'string' && msg.type.indexOf('xam_pro_') === 0) {
+    handleProMessage(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e), code: (e && e.code) || '' }));
+    return true;
+  }
 
+  return false;
+});
+
+// 流式 AI 通道（遗漏#7）：前台 connect('xam_ai_stream') 后发 {type:'xam_ai',payload}，
+// 后台边收边推 {type:'partial',text}，结束推 {type:'done',ok,text,truncated,interrupted}。
+try {
+  chrome.runtime.onConnect.addListener((port) => {
+    if (!port || port.name !== 'xam_ai_stream') return;
+    let lastPush = 0;
+    port.onMessage.addListener((msg) => {
+      if (!msg || msg.type !== 'xam_ai' || !msg.payload || typeof msg.payload !== 'object') return;
+      const push = (obj) => { try { port.postMessage(obj); } catch (e) {} };
+      ledgerStart('ai', { chars: JSON.stringify(msg.payload).length }).then((lid) => callAIByEngine(msg.payload, (partial) => {
+        const now = Date.now();
+        if (now - lastPush < 120) return;
+        lastPush = now;
+        push({ type: 'partial', text: partial });
+      }, port.sender && port.sender.tab && port.sender.tab.id)
+        .then(async (r) => { await ledgerFinish(lid, true); return r; })
+        .catch(async (e) => { await ledgerFinish(lid, false, e && e.message); throw e; }))
+        .then((r) => push({ type: 'done', ok: true, text: r.text, truncated: !!r.truncated, interrupted: !!r.interrupted, engine: r.engine || '', dailyQuota: r.dailyQuota || null }))
+        .catch((e) => push({
+          type: 'done', ok: false,
+          error: String((e && e.message) || e),
+          status: (e && e.status) || 0,
+          retried: (e && e.retried) || 0,
+          code: (e && e.code) || '',
+          needWarmup: !!(e && e.needWarmup),
+          degradeTo: (e && e.degradeTo) || ''
+        }));
+    });
+  });
+} catch (e) {}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || typeof msg !== 'object') return;
   if (msg.type === 'xam_ai_test' && typeof msg.base === 'string' && typeof msg.key === 'string') {
     // 校验 Key 并拉取可用模型列表（首次配置时用，避免填错模型名白折腾）
     testLLM(msg.base, msg.key)
@@ -1107,8 +1152,209 @@ async function hasHostPerm(url) {
   } catch (e) { return true; }
 }
 
-async function callLLM(p) { const _ka = (typeof swKeepAlive==='function'?swKeepAlive():()=>{}); try { return await callLLMInner(p); } finally { _ka(); } }
-async function callLLMInner(p) {
+
+/* ---------- 三引擎路由（遗漏#1）：grok 免费 / pro 云端托管 / custom BYOK ----------
+ * 引擎选择存 settings.aiEngineMode；custom 走原 callLLM，pro 走 xhelper 服务端，
+ * grok 必须在页面 MAIN world 执行，经 sender tab 回内容脚本调 grok-client。
+ * Pro/Grok 失败按 ai-brain-core 分流给明确降级文案，不自动偷切 BYOK 计费。 */
+const BRAIN = () => (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.AiBrain) || null;
+async function buildAiPrompt(p, cfg) {
+  const c = cfg || {};
+  const STYLE_MARK = '【说话风格·最高优先级】'; // 协议标记不翻译，en/ja 空译文会让注入失效
+  let system = String((p && p.system) || '').slice(0, 20000);
+  const user = String((p && p.user) || '').slice(0, 30000);
+  if (p && p.useStyle && c.notes && system.indexOf(STYLE_MARK) === -1) {
+    system += '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + String(c.notes).slice(0, 2000) + '\n' +
+      '这是最高优先级约束，输出必须明显体现：语气、句长、用词习惯都要跟着它走，不要输出中性、书面化或客服腔的默认文案。' +
+      '若设定中包含粗口偏好，允许使用轻度口语粗口来表达情绪，但不得出现辱骂、歧视或人身攻击。' +
+      '若与「只输出内容本身」等格式要求冲突，格式要求仍优先。';
+  }
+  const voiceBlock = await voiceSystemBlock(p || {});
+  if (voiceBlock) system += voiceBlock;
+  return { system, user };
+}
+async function readEngineMode(payload) {
+  if (payload && payload.engine) return BRAIN() ? BRAIN().normalizeEngine(payload.engine) : 'custom';
+  try {
+    const r = await chrome.storage.local.get(['xam_settings_v1']);
+    const st = (r && r.xam_settings_v1) || {};
+    return BRAIN() ? BRAIN().resolveEngine(st) : 'custom';
+  } catch (e) { return 'custom'; }
+}
+async function proAuthToken() {
+  const rec = await bridgeGetRecord().catch(() => null);
+  if (rec && rec.token) return { token: rec.token, via: 'bridge' };
+  try {
+    const r = await chrome.storage.local.get(['xam_license_v1']);
+    const key = r && r.xam_license_v1 && r.xam_license_v1.key;
+    if (typeof key === 'string' && key.trim()) return { token: key.trim(), via: 'license' };
+  } catch (e) {}
+  return null;
+}
+function proDegradeError(cls) {
+  const err = new Error(t(cls.zh));
+  err.code = cls.code; err.degradeTo = cls.degradeTo; err.serverPending = !!cls.serverPending;
+  return err;
+}
+// Pro 服务端调用：统一降级形状 {ok:false, code, error, degradeTo, serverPending}，永不带令牌
+async function proFetch(path, opts) {
+  const B = BRAIN();
+  const o = opts || {};
+  const fail = (code, status) => {
+    const cls = B ? B.classifyProError({ code, status }) : { code, zh: code, degradeTo: 'grok' };
+    return { ok: false, status: status || 0, code: cls.code, error: t(cls.zh), degradeTo: cls.degradeTo, serverPending: !!cls.serverPending };
+  };
+  let token = '';
+  if (!o.public) {
+    const auth = await proAuthToken();
+    if (!auth) return fail('missing_pro_token', 0);
+    token = auth.token;
+  }
+  if (!(await hasHostPerm(B ? B.PRO_API_BASE : BRIDGE_BASE))) return fail('permission', 0);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), Number(o.timeoutMs) || 30000);
+  try {
+    const headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+    const r = await fetch((B ? B.PRO_API_BASE : BRIDGE_BASE) + path, {
+      method: o.method || 'GET', headers, signal: ctl.signal,
+      body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+    });
+    let json = null;
+    try { json = await r.json(); } catch (e) { if (e && e.name === 'AbortError') throw e; }
+    if (!r.ok || !json || json.ok === false) {
+      return fail((json && (json.code || json.error)) || '', r.status);
+    }
+    return { ok: true, status: r.status, data: json };
+  } catch (e) {
+    return fail(e && e.name === 'AbortError' ? 'timeout' : 'network', 0);
+  } finally { clearTimeout(timer); }
+}
+async function handleProMessage(msg) {
+  const B = BRAIN();
+  const EP = B ? B.PRO_ENDPOINTS : {};
+  if (msg.type === 'xam_pro_status') {
+    const r = await proFetch(EP.status);
+    if (!r.ok) return r;
+    const d = r.data || {};
+    const quota = B ? B.normalizeDailyQuota(d.dailyQuota) : null;
+    if (quota) { try { await chrome.storage.local.set({ xam_pro_quota_v1: Object.assign({}, quota, { fetchedAt: Date.now() }) }); } catch (e) {} }
+    return { ok: true, plan: d.plan || null, exp: d.exp || null, dailyQuota: quota, syncUpdatedAt: d.syncUpdatedAt || null };
+  }
+  if (msg.type === 'xam_pro_sync_push') {
+    const r = await proFetch(EP.sync, { method: 'PUT', body: msg.payload || {} });
+    return r.ok ? { ok: true, updatedAt: (r.data && r.data.updatedAt) || new Date().toISOString() } : r;
+  }
+  if (msg.type === 'xam_pro_sync_pull') {
+    const r = await proFetch(EP.sync);
+    if (!r.ok) return r;
+    const d = r.data || {};
+    if (!d.payload && !d.benchmarks) return { ok: false, code: 'no_cloud_backup', error: L3('云端暂无备份记录，先点「云端备份」上传一次', 'No cloud backup yet — tap Back up to cloud first', 'クラウドバックアップなし。まず「バックアップ」を') };
+    return { ok: true, payload: d.payload || d, updatedAt: d.updatedAt || (d.payload && d.payload.updatedAt) || null };
+  }
+  if (msg.type === 'xam_pro_packs') {
+    const r = await proFetch(EP.packs);
+    if (r.ok) return Object.assign({ ok: true }, B ? B.normalizePacks(r.data) : { packs: [] });
+    // 未开通/服务端缺失时降级到公开预览目录（只看目录，不假装已解锁）
+    const prev = await proFetch(EP.packsPreview, { public: true });
+    if (prev.ok) return Object.assign({ ok: true, preview: true, degradeCode: r.code }, B ? B.normalizePacks(prev.data) : { packs: [] });
+    return r;
+  }
+  if (msg.type === 'xam_pro_trial_submit') {
+    if (!B || !B.isSharePostUrl(msg.postUrl)) return { ok: false, code: 'bad_post_url', error: L3('请粘贴你分享帖的链接（x.com/账号/status/数字）', 'Paste your share post link (x.com/handle/status/id)', 'シェア投稿リンクを貼ってください（x.com/handle/status/id）') };
+    const r = await proFetch(EP.trial, { method: 'POST', body: { postUrl: String(msg.postUrl), handle: String(msg.handle || '') } });
+    if (!r.ok) return r;
+    const trial = B.normalizeTrial(Object.assign({}, r.data, { postUrl: String(msg.postUrl) }));
+    try { await chrome.storage.local.set({ xam_pro_trial_v1: trial }); } catch (e) {}
+    return { ok: true, trial };
+  }
+  if (msg.type === 'xam_pro_trial_status') {
+    const r = await proFetch(EP.trial);
+    if (!r.ok) return r;
+    const trial = B ? B.normalizeTrial(r.data) : null;
+    if (trial) { try { await chrome.storage.local.set({ xam_pro_trial_v1: trial }); } catch (e) {} }
+    return { ok: true, trial };
+  }
+  return { ok: false, code: 'unknown_pro_message', error: 'unknown pro message' };
+}
+const _grokPartialHandlers = new Map();
+try {
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === 'xam_grok_partial' && msg.reqId) {
+      const fn = _grokPartialHandlers.get(msg.reqId);
+      if (fn) { try { fn(String(msg.text || '')); } catch (e) {} }
+    }
+    return false;
+  });
+} catch (e) {}
+async function callGrokViaTab(tabId, prepared, onProgress) {
+  const B = BRAIN();
+  if (!tabId) {
+    const err = new Error(L3('当前页面无法访问 X Grok，请在 X 页面内使用或切换自定义 API', 'X Grok unreachable on this page — use it on x.com or switch to Custom API', 'このページでは X Grok に接続できません。x.com で使うかカスタム API へ'));
+    err.code = 'grok_unavailable'; err.degradeTo = 'custom';
+    throw err;
+  }
+  const prompt = (prepared.system ? prepared.system + '\n\n' : '') + prepared.user;
+  const reqId = 'grok-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (typeof onProgress === 'function') _grokPartialHandlers.set(reqId, onProgress);
+  try {
+    const res = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Object.assign(new Error(L3('Grok 响应超时，请稍后重试或切换自定义 API', 'Grok timed out — retry or switch to Custom API', 'Grok タイムアウト。再試行かカスタム API へ')), { code: 'grok_timeout', degradeTo: 'custom' })), 130000);
+      try {
+        chrome.tabs.sendMessage(tabId, { type: 'xam_grok_generate', reqId, prompt }, (r) => {
+          clearTimeout(timer);
+          const le = chrome.runtime && chrome.runtime.lastError;
+          if (le) reject(Object.assign(new Error(L3('Grok 客户端未就绪，请刷新 X 页面后重试', 'Grok client not ready — refresh the X page', 'Grok クライアント未準備。X ページを更新してください')), { code: 'grok_unavailable', degradeTo: 'custom' }));
+          else resolve(r || { ok: false, error: 'Grok 生成失败' });
+        });
+      } catch (e) { clearTimeout(timer); reject(e); }
+    });
+    if (!res.ok) {
+      const cls = B ? B.classifyGrokError(res) : { code: res.code || 'grok_failed', zh: res.error || 'Grok 调用失败', degradeTo: 'custom', needWarmup: !!res.needWarmup };
+      const err = new Error(t(cls.zh));
+      err.code = cls.code; err.needWarmup = !!cls.needWarmup; err.degradeTo = cls.degradeTo;
+      throw err;
+    }
+    const text = String(res.text || '').trim();
+    if (!text) throw new Error(L3('Grok 返回内容为空，请再试一次', 'Grok returned empty — try again', 'Grok 応答が空です。再試行を'));
+    return { text, engine: 'grok' };
+  } finally {
+    _grokPartialHandlers.delete(reqId);
+  }
+}
+async function callProHosted(p, prepared) {
+  const B = BRAIN();
+  const r = await proFetch(B ? B.PRO_ENDPOINTS.generate : '/api/pro/ai/draft', {
+    method: 'POST', timeoutMs: 60000,
+    body: {
+      prompt: (prepared.system ? prepared.system + '\n\n' : '') + prepared.user,
+      system: prepared.system, user: prepared.user,
+      maxTokens: Math.min(4096, Math.max(64, Math.round(Number(p && p.maxTokens)) || 400)),
+    },
+  });
+  if (!r.ok) throw proDegradeError(B ? B.classifyProError(r) : { code: r.code, zh: r.error, degradeTo: 'grok' });
+  const text = String((r.data && r.data.text) || '').trim();
+  if (!text) throw new Error(L3('Pro 云端返回内容为空，请再试一次或切换免费 X Grok', 'Pro cloud returned empty — retry or switch to free X Grok', 'Pro クラウド応答が空です。再試行か無料 X Grok へ'));
+  const quota = B ? B.normalizeDailyQuota(r.data && r.data.dailyQuota) : null;
+  if (quota) { try { await chrome.storage.local.set({ xam_pro_quota_v1: Object.assign({}, quota, { fetchedAt: Date.now() }) }); } catch (e) {} }
+  return { text, engine: 'pro', dailyQuota: quota };
+}
+async function callAIByEngine(p, onProgress, senderTabId) {
+  const engine = await readEngineMode(p);
+  if (engine === 'custom') {
+    const r = await callLLM(p, onProgress);
+    return Object.assign({}, r, { engine: 'custom' });
+  }
+  const res = await chrome.storage.local.get([AI_CFG_KEY]);
+  const cfg = (res && res[AI_CFG_KEY]) || {};
+  const prepared = await buildAiPrompt(p, cfg);
+  if (engine === 'grok') return callGrokViaTab(senderTabId, prepared, onProgress);
+  return callProHosted(p, prepared);
+}
+
+async function callLLM(p, onProgress) { const _ka = (typeof swKeepAlive==='function'?swKeepAlive():()=>{}); try { return await callLLMInner(p, onProgress); } finally { _ka(); } }
+async function callLLMInner(p, onProgress) {
   const res = await chrome.storage.local.get([AI_CFG_KEY]);
   const cfg = (res && res[AI_CFG_KEY]) || {};
   if (!cfg.key) throw new Error(t('未设置 API Key'));
@@ -1119,20 +1365,9 @@ async function callLLMInner(p) {
   // 一旦漏判，thinking 不关闭，模型先「想」几百 token 才吐译文，翻译慢好几倍。
   const isDS = /deepseek/i.test(base) || /deepseek/i.test(model);
 
-  // 风格备注统一兜底：后台每次调用都从 storage 读最新配置，
-  // 内容脚本里的 aiCfg 可能过期（X 是 SPA，页面长期不刷新），以此处为准。
-  // 仅对 useStyle 任务生效（翻译/校对不带，避免把口语粗口带进译文）。
-  const STYLE_MARK = '【说话风格·最高优先级】'; // 协议标记不翻译，en/ja 空译文会让注入失效
-  let system = String(p.system || '').slice(0, 20000); p = Object.assign({}, p, { user: String(p.user || '').slice(0, 30000) });
-  if (p.useStyle && cfg.notes && system.indexOf(STYLE_MARK) === -1) {
-    system += '\n\n' + STYLE_MARK + '\n用户的说话风格设定：' + String(cfg.notes).slice(0, 2000) + '\n' +
-      '这是最高优先级约束，输出必须明显体现：语气、句长、用词习惯都要跟着它走，不要输出中性、书面化或客服腔的默认文案。' +
-      '若设定中包含粗口偏好，允许使用轻度口语粗口来表达情绪，但不得出现辱骂、歧视或人身攻击。' +
-      '若与「只输出内容本身」等格式要求冲突，格式要求仍优先。';
-  }
-  // 写作分身：只有 useStyle 任务注入；放在说话风格之后，作为结构/节奏层面的补充约束。
-  const voiceBlock = await voiceSystemBlock(p);
-  if (voiceBlock) system += voiceBlock;
+  const prepared = await buildAiPrompt(p, cfg);
+  const system = prepared.system;
+  p = Object.assign({}, p, { user: prepared.user });
 
   function buildBody(m, stream) {
     const b = {
@@ -1200,18 +1435,17 @@ async function callLLMInner(p) {
               if (part.done) break;
               armIdle();
               parser.feed(dec.decode(part.value, { stream: true }));
+              // 流式预览（遗漏#7）：把已收到的累计文本推给前台做 WHY/ANGLE/草稿预览
+              if (typeof onProgress === 'function') { try { onProgress(parser.result().text); } catch (e) {} }
             }
             parser.feed(dec.decode());
           } catch (e) {
             const got = parser.result();
-            if (got.text.trim()) {
-              return got.text.trim() + '\n\n' + t('（生成中断，以上为已收到的部分，可能不完整）');
-            }
+            if (got.text.trim()) return { text: got.text.trim(), interrupted: true };
             throw e;
           }
           const got = parser.result();
-          if (got.finish === 'length' && got.text.trim()) return got.text.trim() + '\n\n' + t('（生成被长度上限截断，结果可能不完整）');
-          return got.text.trim();
+          return { text: got.text.trim(), truncated: got.finish === 'length' };
         }
         // 非流式回包（接口忽略 stream 或回退轮）：读 body 仍在超时覆盖内
         const raw = await r.text().catch((e) => { if (e && e.name === 'AbortError') throw e; return ''; });
@@ -1221,12 +1455,11 @@ async function callLLMInner(p) {
         const ch = j && j.choices && j.choices[0];
         const c = ch && ch.message && ch.message.content;
         const txt = typeof c === 'string' ? c : (Array.isArray(c) ? c.map((x) => (x && (!x.type || x.type === 'text') ? (x.text || x.content) : '') || '').join('') : '');
-        if (ch && ch.finish_reason === 'length' && txt.trim()) return txt.trim() + '\n\n' + t('（生成被长度上限截断，结果可能不完整）');
-        return txt.trim();
+        return { text: txt.trim(), truncated: !!(ch && ch.finish_reason === 'length') };
       } catch (e) {
         if (e && e.name === 'AbortError') {
           const got = parser.result();
-          if (got.text.trim()) return got.text.trim() + '\n\n' + t('（生成中断，以上为已收到的部分，可能不完整）');
+          if (got.text.trim()) return { text: got.text.trim(), interrupted: true };
           // 超时不自动重试：服务端可能已生成并计费，盲重试会重复扣费
           const err = new Error(timedOut === 'total'
             ? t('请求超过 180 秒未完成（超时）——可缩短输入后重试')
@@ -1240,17 +1473,17 @@ async function callLLMInner(p) {
         clearTimeout(totalTimer);
       }
     }
-    return '';
+    return { text: '' };
   }
 
-  let text = '';
+  let result = { text: '' };
   try {
-    text = await once(model);
+    result = await once(model);
   } catch (e) {
     // 模型名失效（DeepSeek 于 2026-07-24 停用 deepseek-chat/reasoner）时自动降级重试
     const modelErr = e && e.status === 400 && /model/i.test(e.body || '');
     if (isDS && modelErr && model !== DEFAULT_MODEL) {
-      text = await once(DEFAULT_MODEL);
+      result = await once(DEFAULT_MODEL);
     } else if (isRetryableStatus(e && e.status)) {
       // v1.9.44：服务端 / 网关临时故障。此前只对 503/529 重试一次，官方 500
       // 会直接失败；改为统一的有限退避重试，失败时把重试次数挂在 error 上带回去。
@@ -1261,7 +1494,7 @@ async function callLLMInner(p) {
         await new Promise((r2) => setTimeout(r2, aiRetryDelayMs(i, last && last.retryAfterMs)));
         attempts++;
         try {
-          text = await once(model);
+          result = await once(model);
           last = null;
           break;
         } catch (e2) {
@@ -1277,9 +1510,9 @@ async function callLLMInner(p) {
       throw e;
     }
   }
-  text = (typeof XAM !== 'undefined' && XAM.Text && XAM.Text.cleanAiText) ? XAM.Text.cleanAiText(text) : text;
-  if (!text) throw new Error(t('响应里没有内容（可能是模型名不存在或余额不足）'));
-  return text;
+  result.text = (typeof XAM !== 'undefined' && XAM.Text && XAM.Text.cleanAiText) ? XAM.Text.cleanAiText(result.text) : result.text;
+  if (!result.text) throw new Error(t('响应里没有内容（可能是模型名不存在或余额不足）'));
+  return result;
 }
 
 /* 校验 Key：GET /models。返回可用模型名，供设置界面选择 */

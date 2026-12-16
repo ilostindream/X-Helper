@@ -32,7 +32,7 @@ ok(css.includes('.xexp-tip{position:absolute;z-index:5;box-sizing:border-box;wid
 ok(css.includes('width:188px;max-width:calc(100vw - 48px);max-height:min(310px,calc(100vh - 135px))'), 'acct 188');
 ok(css.includes('border-radius:12px;box-shadow:0 5px 19px rgba(15,23,42,.13);padding:4px'), 'acct pad4 r12');
 // 深色反白
-ok(css.includes('.xwb-tip-layer:not(.narrow){color:#0f1419;background:rgba(255,255,255,.94)'), 'dark tip invert');
+ok(css.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), 'dark tip invert incl narrow U22');
 // 贴纸坐标原数值 + 不挡问号
 ok(css.includes('.xwb-paycal{position:absolute;top:0;right:10px;z-index:1;transform:rotate(15deg) skewX(-2deg)'), 'paycal coords');
 ok(css.includes('width:max-content;height:42px'), 'paycal h42');

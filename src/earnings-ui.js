@@ -217,10 +217,17 @@
     if (kind === 'rewards' && encoding === 'base64') {
       const JC = window.XAM && window.XAM.JetfuelCore;
       const r = JC ? JC.parseOcrJetfuel(text) : null;
-      if (!r || !r.payouts.length) { store({}, { error: 'rewards-shape' }); return; }
+      // 无派息不丢 rewards：未开通/审核中/暂停账号没有 payouts，但 status/progress/
+      // needsPremium/analyticsLocked 都是有效数据，必须落盘（协调者遗留项）。
+      const hasRewards = r && (r.payouts.length || r.total != null || r.nextPayoutDate
+        || (r.status && r.status !== 'unknown') || (r.progress && r.progress.length)
+        || r.needsPremium != null || r.analyticsLocked);
+      if (!hasRewards) { store({}, { error: 'rewards-shape' }); return; }
       store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts,
-        total: r.total, nextPayoutDate: r.nextPayoutDate });
-      writeHistory(r.payouts);
+        total: r.total, nextPayoutDate: r.nextPayoutDate,
+        progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
+        analyticsLocked: !!r.analyticsLocked });
+      if (r.payouts.length) writeHistory(r.payouts);
       return;
     }
     let json;
@@ -248,8 +255,11 @@
     } else if (kind === 'rewards') {
       const r = SC.parseRewards(json);
       if (!r) { store({}, { error: 'rewards-shape' }); return; }
-      store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts });
-      writeHistory(r.payouts);
+      // 同 jetfuel 路径：无派息也存 status/progress/needsPremium，analyticsLocked 按付费墙判定补齐
+      store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts,
+        progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
+        analyticsLocked: r.needsPremium === true });
+      if (r.payouts.length) writeHistory(r.payouts);
     } else if (kind === 'content') {
       // v1.9.199 立即同步：contentPageQuery 解析出的帖子指标落独立 key，不覆盖工作台归档
       const posts = SC.parseContent(json);

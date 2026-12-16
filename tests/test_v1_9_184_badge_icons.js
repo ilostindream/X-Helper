@@ -41,9 +41,9 @@ t('深色模式徽标背景规则保留', () => {
 
 t('流速卡传 markIcon 档位图标', () => {
   assert.ok(content.includes('markIcon: tier.icon'), 'showHeatTip 需传 tier.icon');
-  assert.ok(content.includes('正常 🌱'), '正常档位图标');
-  assert.ok(content.includes('飙升 🚀'), '飙升档位图标');
-  assert.ok(content.includes('爆款 🔥'), '爆款档位图标');
+  assert.ok(content.includes("icon: '🌱'") && content.includes('刚发芽'), '刚发芽档位图标（对齐原版三档名）');
+  assert.ok(content.includes("icon: '🚀'") && content.includes('起量中'), '起量中档位图标');
+  assert.ok(content.includes("icon: '🔥'") && content.includes('核爆级'), '核爆级档位图标');
 });
 
 t('tooltip 支持 markIcon 且缺省行为不变', () => {

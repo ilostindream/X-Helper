@@ -111,8 +111,8 @@ ok('红线：本分区改动不引入抓凭据/伪造签名/模拟点击/遥测'
   assert.ok(!/\.click\(\)/.test(js.slice(js.indexOf('function recallSprite'), js.indexOf('function openInsight'))));
 });
 
-ok('收益柱间距分布：少柱时铺满宽度 space-between，多柱横滚不挤压', () => {
-  assert.ok(css.includes('.xwb-bars{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:100%'));
+ok('收益柱 flex:1 铺满宽度（原版 .col）', () => {
+  assert.ok(css.includes('.xwb-bars{display:flex;align-items:flex-end;gap:8px;min-width:100%') && css.includes('.xwb-barcol{flex:1;min-width:0'));
 });
 
 ok('本期曝光贴纸压卡片右上角边缘', () => {

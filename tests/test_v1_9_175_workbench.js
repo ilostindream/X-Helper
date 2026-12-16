@@ -29,7 +29,7 @@ ok('金额与数字格式化', () => {
   assert.strictEqual(C.money(16), '$16');
   assert.strictEqual(C.count(342000, 'zh'), '34.2万');
   assert.strictEqual(C.count(34000, 'zh'), '3.4万');
-  assert.strictEqual(C.count(12300, 'en'), '12.3k');
+  assert.strictEqual(C.count(12300, 'en'), '12.3K');
 });
 
 ok('收益聚合：读真实缓存字段', () => {

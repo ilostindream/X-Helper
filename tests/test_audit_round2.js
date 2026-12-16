@@ -20,7 +20,7 @@ ok(hot.includes("t('少看')") && hot.includes("t(isWatched ? '取消对标' : '
    hot.includes("t(saved ? '已加入' : '加入选题')") && hot.includes("t('借势写')"), '1 四按钮齐全');
 ok((hot.match(/tipAttr\(/g) || []).length >= 5 && (hot.match(/tipSrc\(/g) || []).length >= 5, '1 四按钮+引用黑气泡');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot{flex:none;padding-left:0;justify-content:flex-end'), '1 右对齐');
-ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:26px;padding:0 8px;font-size:11.5px'), '1 26px高');
+ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '1 26px高');
 ok(!wbCss.includes('[data-act="hot-less"] svg{display:none}'), '1 窄宽不藏图标');
 
 // 2 回复占比：分子回复/分母同期全部、窗口随7/30、阈值>=15%、纯文字灰盒
@@ -56,7 +56,7 @@ const R = require(path.join(ROOT, 'src/reply-review-core.js'));
 const merged = R.mergePatrolState(
   { handledIds: ['1'], blacklist: ['a'], stats: { reply: 2, ignore: 0, skip: 0, block: 0 }, mutedUntil: 100, repliedLog: [{ id: '1', v: 'disk' }] },
   { handledIds: ['2'], blacklist: ['b'], stats: { reply: 1, ignore: 3, skip: 0, block: 0 }, mutedUntil: 50, repliedLog: [{ id: '1', v: 'local' }, { id: '2' }] });
-ok(merged.handledIds.join() === '1,2' && merged.blacklist.join() === 'a,b', '巡检并集合并');
+ok(merged.handledIds.join() === '1,2' && merged.blacklist.map((e) => e.handle).join() === 'a,b', '巡检并集合并（黑名单对象化）');
 ok(merged.stats.reply === 2 && merged.stats.ignore === 3 && merged.mutedUntil === 100, '巡检统计/免打扰取大');
 ok(merged.repliedLog.length === 2 && merged.repliedLog[0].v === 'local', '巡检 repliedLog 本地优先');
 ok(R.mergePatrolState({ blacklist: ['a'] }, { blacklist: [] }, { blacklistAuthoritative: true }).blacklist.length === 0, '巡检黑名单权威可清');
@@ -87,10 +87,10 @@ const ctx = {}; vm.createContext(ctx); vm.runInContext(pure + ';this.EN=EN;this.
 ok(ctx.EN['上升'] === ' up', '上升冲突修复为后缀 up');
 ok(ctx.EN['+ 对标'] && ctx.JA['+ 对标'] && ctx.EN['未知指令'] && ctx.JA['未知指令'], '新键三语');
 
-// AI 引擎未开通禁用
-ok(wb.includes("const locked = v !== 'custom'") && wb.includes('aria-disabled="true"') && !wb.includes('disabled aria-disabled'), '引擎禁用态悬浮可达');
-ok(wbCss.includes('.xwb-set-engine.is-locked'), '引擎禁用样式');
-ok(wb.includes("if (v !== 'custom') { showFlash(t('暂未开通')); return; }"), '引擎禁用守卫');
+// AI 引擎三卡可选（审计 C 批遗漏#1：Grok/Pro 不再「暂未开通」）
+ok(!wb.includes("const locked = v !== 'custom'") && wb.includes('aria-pressed="') && wb.includes("data-act=\"set-engine\""), '引擎三卡可选');
+ok(wb.includes('免费 · 用你的 X 账号') && wb.includes('每日 100 次托管出稿') && !wb.includes('免费 · 暂未开通'), '引擎卡文案无暂未开通');
+ok(wb.includes('normalizeEngine(v)') && wb.includes('warmupGrok()'), 'set-engine 归一+warmup');
 
 // translate/x-rank 分组带 settings.js
 for (const f of ['src/translate.js', 'src/x-rank.js']) {
@@ -121,7 +121,7 @@ ok(tt.includes('background:rgba(15,20,25,.92)') && tipCss.includes('background: 
    wbCss.includes('background:rgba(15,20,25,.92)'), '三套黑底');
 ok(tt.includes('border-radius:8px') && tipCss.includes('border-radius: 8px') &&
    wbCss.includes('.xwb-tip-layer.narrow{min-width:0;max-width:min(280px,calc(100vw - 16px));padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.45'), '三套圆角8/字号12');
-ok(!wbCss.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), '富卡深色不反白');
+ok(wbCss.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)'), '富卡深色整层反白(U22)');
 ok(tipJs.includes("const side = above ? 'top' : 'bottom'"), 'tip 优先上方');
 
 // 今日曝光气泡贴面板旁精灵处

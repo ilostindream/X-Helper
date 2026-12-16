@@ -11,6 +11,7 @@
 (() => {
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
+  const L3 = (zh, en, ja) => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
   if (window.__xamContent) return;
   window.__xamContent = true;
 
@@ -1176,13 +1177,21 @@
    * X 改版改 data-testid 时功能静默消失是最常见失效。这里集中兜底：
    * 推文卡认 article+status链接+time 结构，工具栏认发送按钮的祖先容器，
    * caret 认 aria-haspopup=menu 的头部按钮。主选择器命中时行为不变。 */
+  // x-web/XDS 前端兼容（缺陷#55）：主选择器与结构兜底取并集——新前端
+  // testid 增删/大小写变化时，带 status 链接 + time 的 article 仍能命中；
+  // 嵌套的引用卡 article 排除（它走 quotedHeatMarker，不重复装饰）。
+  const TWEET_ARTICLE_SELECTORS = 'article[data-testid="tweet"], article[role="article"], article[data-testid="Tweet"], [data-testid="cellInnerDiv"] article';
   function tweetArticles() {
-    const primary = document.querySelectorAll('article[data-testid="tweet"], article[role="article"]');
-    if (primary.length) return primary;
     const seen = new Set(); const out = [];
+    const push = (art) => {
+      if (!art || seen.has(art)) return;
+      if (art.parentElement && art.parentElement.closest && art.parentElement.closest('article, [role="article"]')) return;
+      seen.add(art); out.push(art);
+    };
+    document.querySelectorAll(TWEET_ARTICLE_SELECTORS).forEach(push);
     document.querySelectorAll('a[href*="/status/"]').forEach((a) => {
       const art = a.closest('article');
-      if (art && !seen.has(art) && art.querySelector('time[datetime]')) { seen.add(art); out.push(art); }
+      if (art && art.querySelector('time[datetime]')) push(art);
     });
     return out;
   }
@@ -1270,6 +1279,7 @@
       relMarker(art, hl);
       noteMarker(art, hl);
       heatMarker(art, tid);
+      quotedHeatMarker(art, tid);
       viewsMark(art, tid, hl);
       feedWriteBtn(art, tid);
       bookmarkCountMark(art, tid);
@@ -1425,16 +1435,16 @@
     return String(n);
   }
 
-  // 档位阈值可在弹窗/设置页调（heatRise / heatHot）
-  // 图标映射：正常 🌱 / 飙升 🚀 / 爆款 🔥（v1.9.28 与用户确认对调）
+  // 流速徽章三档固定对齐原版（审计缺陷#16）：<1000 刚发芽 / 1000–9999 起量中 / ≥10000 核爆级。
+  // 去掉旧 250/h 绿色档与可调阈值漂移；图标 🌱/🚀/🔥，语义色 绿/橙/红。
   function heatTier(vph) {
-    const rise = (typeof S.heatRise === 'number' && S.heatRise > 0) ? S.heatRise : 100;
-    let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 1000;
+    const v = Number(vph) || 0;
+    const rise = (typeof S.heatRise === 'number' && S.heatRise > 0) ? S.heatRise : 1000;
+    let hot = (typeof S.heatHot === 'number' && S.heatHot > 0) ? S.heatHot : 10000;
     if (hot <= rise) hot = rise * 10;
-    if (vph >= hot) return { icon: '🔥', color: '#f4212e', name: '爆款' };
-    if (vph >= 250) return { icon: '🚀', color: '#00ba7c', name: '上升' }; // 绿色档：≥250/h
-    if (vph >= rise) return { icon: '🚀', color: '#f7931a', name: '飙升' };
-    return { icon: '🌱', color: '#536471', name: '正常' };
+    if (v >= hot) return { icon: '🔥', color: '#f4212e', name: '核爆级' };
+    if (v >= rise) return { icon: '🚀', color: '#f7931a', name: '起量中' };
+    return { icon: '🌱', color: '#00ba7c', name: '刚发芽' };
   }
 
   // 爆帖指数 0~100：速度 40 + 互动率 25 + 转赞比 20 + 收藏赞比 15
@@ -1458,16 +1468,19 @@
   // 互动率拆解（收藏不计入，六格互动率同口径）/ 相对时间+拆解这条。
   function hideHeatTip() { if (window.XAM && globalThis.XAM.tooltip) globalThis.XAM?.tooltip?.hide(); }
   // 类型判定只按真实计数，样本太小不贴标签（防 1 赞 1 藏=100% 误报）
-  function heatKind(d) {
+  // 悬停卡归因阈值对齐原版 radar.buildVelocityInsight（审计缺陷#17）：
+  // 藏赞≥0.35 / 转赞≥0.28 / 回复赞≥0.35 / 互动率≥5%（曝光≥200）/ 流速≥2000。
+  function heatKind(d, vph) {
     const likes = typeof d.l === 'number' ? d.l : 0;
     const rts = typeof d.rt === 'number' ? d.rt : 0;
     const reps = typeof d.rp === 'number' ? d.rp : 0;
     const bms = typeof d.bm === 'number' ? d.bm : 0;
-    if (likes >= 10 && bms / likes >= 0.5) return t('干货收藏型') + ' · ' + t('藏赞比') + ' ' + Math.round(bms / likes * 100) + '%';
-    if (likes >= 10 && rts / likes >= 0.5) return t('裂变传播型') + ' · ' + t('转赞比') + ' ' + Math.round(rts / likes * 100) + '%';
-    if (d.v >= 1000 && reps / d.v >= 0.005) return t('强讨论型') + ' · ' + t('回复率') + ' ' + (reps / d.v * 100).toFixed(1) + '%';
+    if (likes >= 5 && bms / likes >= 0.35) return t('干货收藏型') + ' · ' + t('藏赞比') + ' ' + Math.round(bms / likes * 100) + '%';
+    if (likes >= 5 && rts / likes >= 0.28) return t('裂变传播型') + ' · ' + t('转赞比') + ' ' + Math.round(rts / likes * 100) + '%';
+    if (likes >= 5 && reps / likes >= 0.35) return t('强讨论型') + ' · ' + L3('评论活跃', 'Active discussion', 'コメント活発');
     const eng = likes + rts + reps;
-    if (d.v >= 1000 && eng / d.v >= 0.03) return t('高互动拉动') + ' · ' + t('互动率') + ' ' + (eng / d.v * 100).toFixed(1) + '%';
+    if (d.v >= 200 && eng / d.v >= 0.05) return t('高互动拉动') + ' · ' + t('互动率') + ' ' + (eng / d.v * 100).toFixed(1) + '%';
+    if ((Number(vph) || 0) >= 2000) return L3('算法强推中', 'Algorithm pushing hard', 'アルゴリズムが強く推奨中') + ' · ' + L3('曝光增速极快', 'Views surging fast', '表示数が急増中');
     return '';
   }
   function heatAgo(ts) {
@@ -1489,9 +1502,9 @@
     // 互动率口径与原版一致：赞+转发+回复，收藏不计入（旧版含收藏，0.4% 会显示成 0.6%）
     const engN = nn(d.l) + nn(d.rt) + nn(d.rp);
     const engRate = d.v > 0 ? (engN / d.v * 100).toFixed(1) + '%' : '—';
-    // 势能分档与原版一致：<1000/h 刚发芽，1k–10k 起量中，≥10k 爆款
-    const stage = vph >= 10000 ? t('爆款') : vph >= 1000 ? t('起量中') : t('刚发芽');
-    const mood = vph >= 10000 ? t('已经爆了，势头正盛') : vph >= 1000 ? t('正在起量，势头很猛') : t('刚冒头，还在慢慢发酵');
+    // 势能分档与原版一致：<1000/h 刚发芽，1000–9999 起量中，≥10000 核爆级
+    const stage = t(tier.name);
+    const mood = tier.name === '核爆级' ? L3('流量起飞！超级大爆款', 'Traffic taking off — mega viral!', '流量急上昇！超バイラル') : tier.name === '起量中' ? t('正在起量，势头很猛') : L3('刚冒头，还在热身', 'Just emerging, warming up', '芽が出たばかり、ウォームアップ中');
     const engLines = [
       t('互动量 ÷ 曝光量 × 100%'),
       num(d.l) + ' ' + t('赞') + ' + ' + num(d.rt) + ' ' + t('转发') + ' + ' + num(d.rp) + ' ' + t('回复')
@@ -1509,7 +1522,7 @@
       mood: mood,
       formula: d.v.toLocaleString() + ' ' + t('次曝光') + ' ÷ ' + ageH.toFixed(2) + ' ' + t('小时'),
       source: t('来源 X 原始的曝光和互动数据估算'),
-      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: 'hot', tag: heatKind(d) },
+      score: sc === null ? null : { label: t('爆款势能'), value: sc + '/100', pct: sc, tone: 'hot', tag: heatKind(d, vph) },
       // 我们原有六格保留：移植原版功能不删自有数据；互动率与下方拆解同口径（不含收藏）
       rows: [
         [t('浏览'), num(d.v)], [t('点赞'), num(d.l)], [t('转推'), num(d.rt)],
@@ -1519,9 +1532,17 @@
       footLeft: heatAgo(d.ts),
       action: { label: t('拆解这条'), onClick: () => {
         const txtEl = art && art.querySelector('[data-testid="tweetText"]');
-        const txt = txtEl ? txtEl.innerText.trim().slice(0, 500) : '';
+        const txt = txtEl ? txtEl.innerText.trim().slice(0, 1400) : '';
         const W = window.XAM && window.XAM.workbench;
-        if (W && W.openWriting) W.openWriting(t('拆解这条推文的钩子、结构与可复用切入，并借势写一条我自己的：') + '\n' + txt, anchor);
+        const source = articleSource(art, '');
+        source.text = txt || source.text;
+        const insight = {
+          views: nn(d.v), likes: nn(d.l), retweets: nn(d.rt), replies: nn(d.rp), bookmarks: nn(d.bm),
+          velocity: vph, velocityLabel: fmtVph(vph) + '/h', score: sc,
+          engRate: d.v > 0 ? engN / d.v : null,
+        };
+        if (W && W.openBreakdown) W.openBreakdown(source, insight, anchor);
+        else if (W && W.openWriting) W.openWriting(txt, anchor, { source, task: 'write' });
       } }
     });
   }
@@ -1665,19 +1686,84 @@
     feedQuoteMenu.style.top = Math.round(r.bottom + 5) + 'px';
   }
 
-  function openFeedWriting(art, id, mode, btn) {
-    const txtEl = art.querySelector('[data-testid="tweetText"]');
-    const txt = txtEl ? txtEl.innerText.trim().slice(0, 500) : '';
-    const tmA = art.querySelector('time[datetime]');
+  // 从推文 DOM 抽结构化来源（遗漏#3）：作者/正文/链接/回复对象/引用帖
+  function articleSource(art, id) {
+    const txtEl = art && art.querySelector('[data-testid="tweetText"]');
+    const txt = txtEl ? txtEl.innerText.trim().slice(0, 1400) : '';
+    const tmA = art && art.querySelector('time[datetime]');
     const href = tmA && tmA.closest('a') ? tmA.closest('a').getAttribute('href') : '';
     const postUrl = href ? 'https://x.com' + href.split('?')[0] : '';
-    const prompt = mode === 'reply'
-      ? t('评价这条推文的钩子、结构和可借鉴点：') + txt
-      : mode === 'quote'
-        ? t('帮我写一条引用这条帖子的引用贴，观点鲜明、能引发讨论。原帖：') + postUrl + '\n' + txt
-        : t('基于这条帖子创作一条新帖，借它的角度但不要复述原文。原帖：') + postUrl + '\n' + txt;
+    let authorHandle = '';
+    const nameBox = art && art.querySelector('[data-testid="User-Name"]');
+    if (nameBox) {
+      const links = nameBox.querySelectorAll('a[href^="/"]');
+      for (const a of links) {
+        const m = /^\/([A-Za-z0-9_]{1,15})(?:\/|$)/.exec(a.getAttribute('href') || '');
+        if (m && !/^(home|explore|notifications|messages|search|i)$/i.test(m[1])) { authorHandle = m[1]; break; }
+      }
+    }
+    if (!authorHandle && href) {
+      const m = /^\/([A-Za-z0-9_]{1,15})\/status\//.exec(href);
+      if (m) authorHandle = m[1];
+    }
+    const replyToHandles = [];
+    if (art) {
+      const els = art.querySelectorAll('div, span');
+      for (const el of els) {
+        const s = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        const m = /^(?:回复|回覆|回復|Replying\s+to)\s*@([A-Za-z0-9_]{1,15})/i.exec(s);
+        if (m && replyToHandles.indexOf(m[1].toLowerCase()) < 0) replyToHandles.push(m[1].toLowerCase());
+        if (replyToHandles.length >= 5) break;
+      }
+    }
+    let quoted = null;
+    const nested = art && art.querySelector('article, [role="article"]');
+    if (nested && nested !== art) {
+      const qTxt = nested.querySelector('[data-testid="tweetText"]');
+      const qSrc = articleSource(nested, '');
+      if (qTxt && qTxt.innerText.trim()) quoted = { handle: qSrc.authorHandle, text: qTxt.innerText.trim().slice(0, 650), quotedStatusId: qSrc.id || '' };
+    }
+    return {
+      id: String(id || ''), authorHandle, text: txt, url: postUrl,
+      replyToHandles, quoted,
+    };
+  }
+  // thread context：详情页里目标推文之前的 article（原帖+上一条）作上下文
+  function threadContextFor(art) {
+    const out = [];
+    try {
+      const detailM = /^\/[^/]+\/status\/(\d+)/.exec(location.pathname || '');
+      if (!detailM) return out;
+      const arts = Array.from(document.querySelectorAll('article[data-testid="tweet"]'));
+      const idx = arts.indexOf(art);
+      if (idx <= 0) return out;
+      for (const prev of arts.slice(Math.max(0, idx - 2), idx)) {
+        const s = articleSource(prev, '');
+        if (s.text) out.push({ authorHandle: s.authorHandle, text: s.text });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function openFeedWriting(art, id, mode, btn) {
+    const source = articleSource(art, id);
     const W = window.XAM && window.XAM.workbench;
-    if (W && W.openWriting) W.openWriting(prompt, btn);
+    if (!W || !W.openWriting) return;
+    if (mode === 'reply') {
+      // 真回复起草（缺陷#6，照原版）：切 reply task、带 thread context、
+      // 绑目标推文容器（一键回复/填入落到这条的回复框），标签仍「帮我评价」
+      source.isReply = true;
+      source.threadContext = threadContextFor(art);
+      W.openWriting('', btn, {
+        source, task: 'reply', replyTargetEl: art,
+      });
+    } else if (mode === 'quote') {
+      W.openWriting('', btn, {
+        source, task: 'write', style: 'question', quoteUrl: source.url,
+      });
+    } else {
+      W.openWriting('', btn, { source, task: 'write' });
+    }
   }
 
   function feedWriteBtn(art, id) {
@@ -1727,7 +1813,7 @@
       if (compact && window.XAM && globalThis.XAM.tooltip) globalThis.XAM.tooltip.setText(btn, label);
     }
     // 流速徽章归位到创作按钮左侧
-    const badge = art.querySelector('.xam-heat');
+    const badge = art.querySelector('.xam-heat:not(.xam-heat-q)');
     if (badge && badge.parentElement === target.insertParent && badge.nextSibling !== btn) {
       target.insertParent.insertBefore(badge, btn);
     }
@@ -1735,7 +1821,8 @@
 
 
   function heatMarker(art, id) {
-    let el = art.querySelector('.xam-heat');
+    let el = null;
+    art.querySelectorAll('.xam-heat:not(.xam-heat-q)').forEach((b) => { if (!el && b.closest('article, [role="article"]') === art) el = b; });
     if (!S.showHeat) {
       if (el) el.remove();
       return;
@@ -1829,6 +1916,59 @@
       else {
         const un = art.querySelector('[data-testid="User-Name"]');
         if (un) un.appendChild(el);
+      }
+    }
+  }
+
+  // 引用帖流速徽章（缺陷#55，照原版 findQuotedTweetTargets 口径）：嵌套
+  // article / role=link 引用卡内按 quotedStatusId 查截获数据，徽章挂引用卡
+  // 头部名字行；无数据不显（不猜）。与本体徽章同档位/同悬停卡。
+  function quotedHeatMarker(art, outerId) {
+    if (!S.showHeat) return;
+    const cards = [];
+    art.querySelectorAll('article, [role="article"]').forEach((n) => { if (n !== art) cards.push(n); });
+    art.querySelectorAll('[role="link"]').forEach((n) => {
+      const tag = String(n.tagName || '').toUpperCase();
+      if (tag === 'A' || tag === 'BUTTON') return;
+      if (n.querySelector && n.querySelector('[data-testid="User-Name"], [data-testid="UserName"]')) cards.push(n);
+    });
+    for (const card of cards) {
+      if (cards.some((o) => o !== card && o.contains && o.contains(card))) continue;
+      let qid = '';
+      const links = card.querySelectorAll('a[href*="/status/"]');
+      for (let i = 0; i < links.length; i++) {
+        const m = /\/status\/(\d+)/.exec(links[i].getAttribute('href') || '');
+        if (m && m[1] !== String(outerId || '')) { qid = m[1]; break; }
+      }
+      let el = card.querySelector('.xam-heat-q');
+      if (!qid) { if (el) el.remove(); continue; }
+      const d = meta.heat[qid];
+      if (!d || typeof d.v !== 'number' || !(d.v > 0) || !(d.ts > 0)) { if (el) el.remove(); continue; }
+      const hours = Math.max((Date.now() - d.ts) / 3600000, 0.1);
+      const vph = d.v / hours;
+      const tier = heatTier(vph);
+      const txt = fmtVph(vph);
+      const key = 'q|' + qid + '|' + tier.icon + '|' + txt;
+      if (el && el.dataset.k === key) continue;
+      if (el) el.remove();
+      el = document.createElement('span');
+      el.className = 'xam-heat xam-heat-q';
+      el.dataset.k = key;
+      el.dataset.quotedStatusId = qid;
+      el.textContent = tier.icon + txt + '/h';
+      el.style.cssText = 'display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;' +
+        'font-size:10.5px;font-weight:700;line-height:16px;color:' + tier.color + ';' +
+        'background:' + hexA(tier.color, .13) + ';white-space:nowrap;font-family:inherit;flex:0 0 auto;cursor:default;';
+      el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
+      el.addEventListener('mouseenter', (ev) => { ev.stopPropagation(); showHeatTip(el, d, vph, card); });
+      el.addEventListener('mouseleave', () => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.hideDelayed) tt.hideDelayed(400); else hideHeatTip(); });
+      el.addEventListener('click', (ev) => ev.stopPropagation());
+      const un = card.querySelector('[data-testid="User-Name"], [data-testid="UserName"]');
+      if (un) un.appendChild(el);
+      else {
+        const tm = card.querySelector('time[datetime]');
+        const anchor = tm ? tm.closest('a') : null;
+        if (anchor && anchor.parentElement) anchor.parentElement.appendChild(el);
       }
     }
   }
@@ -3746,7 +3886,7 @@ button.act[hidden] { display: none; }
           row.appendChild(vw);
         } else if (col === 'vel') {
           const vel = document.createElement('span');
-          const cls = tier.name === '爆款' ? 't1' : tier.name === '飙升' ? 't2' : 't3';
+          const cls = tier.name === '核爆级' ? 't1' : tier.name === '起量中' ? 't2' : 't3';
           vel.className = 'vel ' + cls;
           vel.textContent = fmtVph(r.vph) + '/h';
           row.appendChild(vel);
@@ -4383,6 +4523,28 @@ button.act[hidden] { display: none; }
    * 回复框工具栏加「AI」按钮 → 选风格 → 后台调 OpenAI 兼容接口起草 →
    * 填入回复框，由用户本人审核后手动发送（扩展绝不代发）。
    */
+
+  // 免费 X Grok 桥（遗漏#1）：background 按引擎路由把请求转到本页，
+  // 经 ai-brain-core 的 postMessage 桥调 MAIN world grok-client，流式 partial 回传 background。
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.type !== 'xam_grok_generate') return false;
+      const AB = window.XAM && window.XAM.AiBrain;
+      if (!AB || typeof AB.callGrok !== 'function') {
+        sendResponse({ ok: false, code: 'grok_unavailable', error: 'Grok 客户端未就绪，请刷新 X 页面后重试' });
+        return false;
+      }
+      AB.callGrok(String(msg.prompt || ''), {
+        onProgress: (text) => {
+          try { chrome.runtime.sendMessage({ type: 'xam_grok_partial', reqId: msg.reqId, text }, () => void chrome.runtime.lastError); } catch (e) {}
+        },
+      }).then((res) => {
+        if (res && res.ok) { try { AB.refreshGrokQuota(true); } catch (e) {} }
+        sendResponse(res || { ok: false, error: 'Grok 生成失败' });
+      }).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+      return true;
+    });
+  } catch (e) {}
 
   const AI_CFG_KEY = 'xam_ai_cfg_v1';
   // DeepSeek 2026-07-24 起停用 deepseek-chat / deepseek-reasoner
@@ -5670,7 +5832,7 @@ button.act[hidden] { display: none; }
     // 引用帖背景注入：作者+正文压缩截断 650 字、仅背景、区分本人帖（core 中英两版）
     if (ctx.quoted && ctx.quoted.text) {
       const RC = window.XAM && window.XAM.ReplyReviewCore;
-      const selfH = (window.XAM && window.XAM.selfHandle) || '';
+      const selfH = state.self || ''; // 缺陷#14：读 state.self（XAM.selfHandle 全仓无赋值恒为空）
       const block = RC && RC.quotedContextBlock
         ? RC.quotedContextBlock(ctx.quoted, { myHandle: selfH })
         : '引用帖（仅作背景，不要直接回复引用帖作者）：@' + (ctx.quoted.handle || '') + '：' +

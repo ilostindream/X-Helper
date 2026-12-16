@@ -17,7 +17,7 @@ const now = Date.now();
 const tags = C.radarTags({ views: 200000, likes: 1000, bookmarks: 600, reposts: 100, replies: 50, createdAt: now - 3600000 }, now);
 assert.deepStrictEqual(tags.map((t) => t.id), ['viral', 'save']);
 assert.strictEqual(tags[1].pct, 60);
-assert.deepStrictEqual(C.radarTags({ views: 10, likes: 0, createdAt: now }, now), []);
+assert.deepStrictEqual(C.radarTags({ views: 10, likes: 0, createdAt: now }, now).map((t) => t.id), ['sprout'], '低流速刚发芽档（对齐 XGuru 三档）');
 assert.ok(C.radarTags({ views: 5000, likes: 100, reposts: 60, createdAt: now - 7200000 }, now).some((t) => t.id === 'spread'));
 
 // 匹配理由：选题库优先于本人画像

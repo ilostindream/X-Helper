@@ -1,5 +1,9 @@
 /* X助手 —— X 前台 AI 写作面板（v1.9.173）
- * 常驻 X 页面；只在用户点击生成时调用其自填 AI 接口，不自动发送。 */
+ * 入口形态对齐原版（U1）：无右下角 dock，探头精灵贴工作台左侧浮现，
+ * 点击后探头气泡面板在工作台左侧展开（原版 styles.js .cp-bubble：
+ * right:calc(100% + 14px);top:94px）。工作台未显示时无常驻入口，
+ * 靠推文旁「帮我写稿/帮我评价」、发帖框内入口、工作台内按钮与热帖探头打开，
+ * 与原版一致。只在用户点击生成时调用其自填 AI 接口，不自动发送。 */
 (function () {
   'use strict';
   const G = window;
@@ -14,12 +18,15 @@
   const STYLE_IDS = ['follow', 'sharp', 'concise', 'question', 'story', 'default', 'humor'];
   const STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story'];
   // 回复场景专属风格（对齐参考 REPLY_TEMPLATES，自写规则）
-  const REPLY_STYLE_IDS = ['follow', 'witty', 'warm', 'engage', 'value'];
+  const REPLY_STYLE_IDS = ['witty', 'warm', 'engage', 'value']; // 原版 reply 模式无 voice_native 卡，分身是独立维度
   const STYLE_LABELS = {
     follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比',
     default: '我的风格', humor: '轻松幽默', witty: '幽默接梗', warm: '真诚致谢', engage: '走心互动', value: '干货补刀'
   };
   // 模式卡规则（自写）：选中后注入写稿 system，不只是换个标签名。
+  // 模板规则对齐原版 copilot POST/REPLY_TEMPLATES（缺陷#47：warm 带「欢迎继续提意见」
+  // 尾巴、engage 明确抛问题，与咱们旧去 AI 味版本相反，按原版改回）；en 照原版 ruleEn，
+  // ja 按英文版结构自写（原版只有 zh/en）。
   const STYLE_RULES = {
     follow: '严格按上方分身样本与风格卡的开场、段落节奏、信息密度和收尾习惯写，不套固定模板，不照搬原句。',
     sharp: '开头先点破一个常见误区或表面结论，中间给一两句实操观察或对比，结尾落一句克制、有记忆点的判断。',
@@ -27,10 +34,42 @@
     question: '按引用原帖来写：不复述原帖，用 2–3 句口语短评补自己的经历、判断或延伸结论，控制在 90–140 字。',
     story: '第一人称对比：先写旧做法卡在哪，再写换思路/工具后的具体变化，不夸大数字，保持真实克制。',
     witty: '顺着对方的情绪或关键词接一个轻快的梗，15-50 字，像熟人闲聊，不说教。',
-    warm: '一句真心感谢即可：点到对方提到的具体点就收，不用客服腔、不凑字数、不硬加欢迎继续提意见之类的尾巴。',
-    engage: '先简短接住对方的话；真对某个具体细节好奇才问一个低门槛小问题，没什么可问就自然收尾，不硬凑追问、不抛泛泛的「你怎么看」。',
+    warm: '真诚感谢对方的认可或补充，先回应对方提到的具体点，再用一句自然的话收尾（如欢迎继续提意见/交流），语气真诚不客服腔。',
+    engage: '先简短接住对方的话，再明确抛出一个低门槛、容易接话的具体问题，邀请对方继续聊下去。',
     value: '针对对方内容直接补一个立刻能用的小细节、踩坑或隐藏用法，开门见山，不写空泛总结。'
   };
+  const STYLE_RULES_EN = {
+    follow: 'Follow the persona samples and style card closely: opening, paragraph rhythm, density and closing. No fixed template, never copy sentences verbatim.',
+    sharp: 'Open by puncturing a common misconception, add one or two practitioner observations, close with a restrained memorable judgment.',
+    concise: 'Lead with the conclusion or payoff, then 3 short numbered concrete steps or pitfalls, one sentence each.',
+    question: 'Write as a quote post: do not restate the original; add your own experience, judgment or extension in 2-3 conversational sentences.',
+    story: 'First-person contrast: where the old approach got stuck, then what concretely changed. No inflated numbers.',
+    witty: 'Pick up their emotion or keyword with a light joke, 10-30 words, like chatting with a friend.',
+    warm: 'Thank them sincerely for the recognition or addition, respond to their specific point, and close warmly (e.g. welcome more thoughts). Genuine, not customer-support tone.',
+    engage: 'Acknowledge briefly, then explicitly ask one low-barrier, specific question that invites them to keep talking.',
+    value: 'Add one immediately usable detail, pitfall or hidden trick. Direct, no empty summary.'
+  };
+  const STYLE_RULES_JA = {
+    follow: '分身サンプルとスタイルカードの冒頭・段落リズム・密度・締めを厳密に踏襲する。固定テンプレに当てはめず、原文を写さない。',
+    sharp: '冒頭でよくある誤解を突き、実践的な観察を1-2文添え、抑制の効いた記憶に残る判断で締める。',
+    concise: '結論や利益を先に置き、具体策や落とし穴を短い番号で3つ、各1文。',
+    question: '引用投稿として書く。元投稿を繰り返さず、自分の経験・判断・発展を会話調で2-3文。',
+    story: '一人称の対比：旧来のやり方の詰まりと、変えた後の具体的な変化。数字を盛らない。',
+    witty: '相手の感情やキーワードに軽いボケで返す。20-80文字、友人同士の雑談のように。',
+    warm: '認めてくれたことや補足に誠実に感謝し、相手の具体的な点に答えて、温かい一言で締める（意見歓迎など）。サポート口調にしない。',
+    engage: '短く受け止めたうえで、答えやすい具体的な質問を明確に投げ、会話の続きを誘う。',
+    value: 'すぐ使える小ネタ・落とし穴・隠し技を直接補う。空虚なまとめは書かない。'
+  };
+  function styleRule(id, lang) {
+    const set = lang === 'en' ? STYLE_RULES_EN : lang === 'ja' ? STYLE_RULES_JA : STYLE_RULES;
+    return set[id] || STYLE_RULES[id] || '';
+  }
+  function uiLang() {
+    try {
+      const l = G.XAM && G.XAM.I18n && G.XAM.I18n.getLang && G.XAM.I18n.getLang();
+      return l === 'en' || l === 'ja' ? l : 'zh';
+    } catch (e) { return 'zh'; }
+  }
   const STYLE_TIPS = {
     follow: '保留该分身近期的行文结构与节奏，不强套固定模板',
     sharp: '先破除常见误区，再给一句可落地的反直觉判断',
@@ -38,8 +77,8 @@
     question: '用 2–3 句话接住原帖亮点并补上一手视角',
     story: '旧做法 vs 新做法的真实切面对比',
     witty: '顺着梗轻快接一句，拉近距离',
-    warm: '一句真心感谢就够，不凑字数',
-    engage: '真好奇才问，不硬凑追问',
+    warm: '真诚致谢并欢迎继续交流',
+    engage: '抛出低门槛问题，邀对方继续聊',
     value: '顺手补一个实操细节或避坑点'
   };
   const PERSONA_PRESETS = {
@@ -57,6 +96,7 @@
   };
   const BELL_OFF_SVG = '<svg class="cp-bell-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="cp-bell-body"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H4a1 1 0 0 1-.8-1.6A5.4 5.4 0 0 0 6 11V8c0-.7.1-1.4.4-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><path class="cp-bell-slash" d="M3 3l18 18"/></svg>'; // v1.9.256 原版铃铛（XGuru，AGPL-3.0）
   const t = (s) => (typeof G.XAM.t === 'function' ? G.XAM.t(s) : s);
+  const L3 = (zh, en, ja) => { try { const l = G.XAM.I18n && G.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
   let settings = {};
   let state = {};
   let root = null;
@@ -74,25 +114,68 @@
   let workbenchSource = null;
   let prefillUntrusted = false; // 预填内容来自热点/对标/原帖等外部来源，生成时按不可信数据定界
   let draftCache = {}; let generatedKey = '';
+  let draftAngles = []; let draftReason = '';
+  let runSeq = 0; // 请求序号：旧请求晚回不得覆盖新结果（缺陷#28）
+  let selfHandle = '';
+  let sourceCtx = null; // 结构化来源：{source, task, quoteUrl, replyTargetEl, inlineComposerEl}
+  let cardEditOpen = false;
+  let breakdownCtx = null;
   let benchFetching = false;
   let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
 
   function $(id) { return document.getElementById(id); }
+  // 账号隔离（缺陷#11）：persona/draftCache/免打扰/任务风格按 handle 分账，
+  // flat 字段保留当前账号镜像兼容旧读法；旧全局数据首次归到当前账号。
+  let stateByAccount = {};
   function saveState(cb) {
-    try { chrome.storage.local.set({ [STATE_KEY]: state }, () => {
-      const err = chrome.runtime && chrome.runtime.lastError;
-      if (cb) cb(!err, err ? String(err.message || err) : null);
-    }); } catch (e) { if (cb) cb(false, String((e && e.message) || e)); }
+    try {
+      const acct = selfHandle || '_';
+      stateByAccount[acct] = state;
+      const payload = Object.assign({}, state, { byAccount: stateByAccount, _account: acct });
+      chrome.storage.local.set({ [STATE_KEY]: payload }, () => {
+        const err = chrome.runtime && chrome.runtime.lastError;
+        if (cb) cb(!err, err ? String(err.message || err) : null);
+      });
+    } catch (e) { if (cb) cb(false, String((e && e.message) || e)); }
   }
 
   function loadState(cb) {
     try {
-      chrome.storage.local.get(STATE_KEY, (r) => {
+      chrome.storage.local.get([STATE_KEY, 'xam_data_v1', 'xam_ai_cfg_v1'], (r) => {
         // 读失败保留内存态，禁止按空状态重置后整包覆盖存量
-        if (!(chrome.runtime && chrome.runtime.lastError)) state = (r && r[STATE_KEY]) || {};
+        if (!(chrome.runtime && chrome.runtime.lastError)) {
+          const saved = (r && r[STATE_KEY]) || {};
+          const data = (r && r.xam_data_v1) || {};
+          selfHandle = String(data.self || '').replace(/^@+/, '').toLowerCase();
+          stateByAccount = (saved.byAccount && typeof saved.byAccount === 'object') ? saved.byAccount : {};
+          const acct = selfHandle || '_';
+          if (stateByAccount[acct]) state = stateByAccount[acct];
+          else {
+            const legacy = Object.assign({}, saved);
+            delete legacy.byAccount; delete legacy._account;
+            state = legacy;
+            stateByAccount[acct] = state;
+          }
+          // persona 统一来源（缺陷#24）：小精灵设定为权威；设置页说话风格
+          // (aiCfg.notes) 只作首次种子，用户显式清空后不再回填。
+          const notes = r && r.xam_ai_cfg_v1 && r.xam_ai_cfg_v1.notes;
+          if (state.persona == null && !state.personaCleared && notes) {
+            state.persona = C.normalizePersona(notes);
+          }
+          if (state.draftCache && typeof state.draftCache === 'object') draftCache = state.draftCache;
+          if (state.activeTask) activeTask = C.normalizeTask(state.activeTask);
+          const savedStyle = activeTask === 'reply' ? state.activeStyleReply : state.activeStylePost;
+          if (savedStyle) activeStyle = savedStyle;
+        }
         cb();
       });
     } catch (e) { cb(); }
+  }
+  function persistDraftCache() {
+    const keys = Object.keys(draftCache);
+    while (keys.length > 24) delete draftCache[keys.shift()];
+    state.draftCache = draftCache;
+    saveState();
   }
 
   function saveSettings(patch, cb) {
@@ -124,6 +207,47 @@
     if (!root) return;
     root.hidden = settings.aiSpriteFront === false;
     if (root.hidden) closePanel();
+    syncEntry();
+  }
+
+  /* U1 探头入口：贴工作台卡左侧探头（精灵本体半露），语录气泡在其左侧浮现。
+   * 工作台未显示（路由白名单外/未挂载）时入口与语录都不出现——原版无 dock，
+   * 靠推文旁入口/工作台内按钮/热帖探头打开面板。面板打开时入口隐藏，
+   * 面板内精灵位即探头本体。 */
+  function workbenchRect() {
+    const wb = document.getElementById('xam-workbench-root');
+    if (!wb || wb.hidden) return null;
+    const card = wb.querySelector('.xwb-card:not([hidden])') || wb.querySelector('.xwb-minicard:not([hidden])') || wb;
+    const r = card.getBoundingClientRect();
+    return r.width >= 40 && r.height >= 40 ? r : null;
+  }
+  let entryTimer = 0;
+  function syncEntry() {
+    if (!root || root.hidden) return;
+    const peek = $('xfPeek'), quote = $('xfQuote'), panel = $('xfPanel');
+    const wr = workbenchRect();
+    const panelOpen = !!(panel && !panel.hidden);
+    if (peek) {
+      peek.hidden = !wr || panelOpen;
+      if (wr && !panelOpen) {
+        // 探头：精灵贴卡左缘外侧、与原版气泡 top:94 同高，左半探出
+        peek.style.left = Math.max(2, Math.round(wr.left - 52)) + 'px';
+        peek.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - 64, wr.top + 94))) + 'px';
+      }
+    }
+    if (quote && !quote.hidden) {
+      if (!wr || panelOpen) quote.hidden = true;
+      else {
+        quote.style.left = Math.max(8, Math.round(wr.left - 52 - 176)) + 'px';
+        quote.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - 80, wr.top + 94))) + 'px';
+      }
+    }
+  }
+  function startEntryWatch() {
+    if (entryTimer) return;
+    entryTimer = setInterval(syncEntry, 700);
+    window.addEventListener('resize', syncEntry);
+    window.addEventListener('scroll', syncEntry, true);
   }
 
   function styleButtons() {
@@ -131,7 +255,9 @@
     const V = C.VELOCITY_MASCOT_SVGS || {};
     const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging, witty: V.viral, warm: V.sprout, engage: C.MASCOT_MINI_SVG, value: V.surging };
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
-    return (activeTask === 'reply' ? REPLY_STYLE_IDS : STYLE_CARD_IDS).map((id) => {
+    const ids = (activeTask === 'reply' ? REPLY_STYLE_IDS : STYLE_CARD_IDS)
+      .filter((id) => id !== 'follow' || benchVoice.mode === 'benchmark'); // follow 卡仅有分身时出现（缺陷#38）
+    return ids.map((id) => {
       let ic;
       if (id === 'follow') {
         ic = b && /^https?:\/\//i.test(b.avatar || '')
@@ -153,7 +279,7 @@
     const p = C.normalizePersona ? C.normalizePersona(state.persona) : (state.persona || '');
     const custom = p && p !== (PERSONA_PRESETS.Dam && t(PERSONA_PRESETS.Dam)) && p !== t(PERSONA_PRESETS.Roland);
     const mine = !p || custom;
-    const cached = new Set(Object.keys(draftCache).map((k) => (k.split('|')[1] || '').toLowerCase()));
+    const cached = new Set(Object.keys(draftCache).map((k) => (k.split('|')[1] || '').toLowerCase())); // key: mode|voice|style|...
     const chip = (avaHtml, label, hasDot) => '<span class="xf-ava-wrap">' + avaHtml + (hasDot ? '<i class="xf-ava-dot" aria-hidden="true"></i>' : '') + '</span><span>' + escapeHtml(label) + '</span>';
     return '<button type="button" class="xf-persona-ava' + (mine && benchVoice.mode !== 'benchmark' ? ' on' : '') + '" data-xf-avatar="mine" title="' + t('我的风格') + '" aria-pressed="' + (mine && benchVoice.mode !== 'benchmark') + '">' +
       chip('<span class="xf-avatar mine"><i aria-hidden="true">⌁</i></span>', t('我的风格'), cached.has('')) + '</button>' +
@@ -187,20 +313,20 @@
       '<button type="button" role="menuitem" data-xf-mute="2h"><b>' + t('2 小时内别打扰') + '</b><span>' + t('先专注刷推，2 小时后再提醒') + '</span></button>' +
       '<button type="button" role="menuitem" data-xf-mute="freq"><b>' + t(low ? '恢复正常频率' : '减少出现频率') + '</b><span>' + t(low ? '当前已调低 · 恢复后及时提醒热帖' : '降低主动提醒次数，只留重要建议') + '</span></button>' +
       '<div class="xf-mm-sep"></div>' +
-      '<button type="button" role="menuitem" data-xf-mute="off"><b>' + t('关闭主动提醒') + '</b><span>' + t('之后仍可随时点右下角入口') + '</span></button>' +
+      '<button type="button" role="menuitem" data-xf-mute="off"><b>' + t('关闭主动提醒') + '</b><span>' + t('之后仍可随时点工作台旁小精灵') + '</span></button>' +
       '</div>';
   }
 
   function markup() {
     // v1.9.182：对齐参考版式；所有功能 ID 原样保留，只调整层级与文案。
-    return '<div class="xf-dock" id="xfDock" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-controls="xfPanel" aria-label="' + t('打开 AI 小精灵') + '">' +
-      '<span class="xf-dock-sprite">' + C.SPRITE_SVG + '</span><span>' + t('AI 小精灵') + '</span></div>' +
-      '<section class="xf-panel" id="xfPanel" role="dialog" aria-label="' + t('AI 写作小精灵') + '" hidden>' +
+    return '<button type="button" class="xf-peek" id="xfPeek" aria-haspopup="dialog" aria-expanded="false" aria-controls="xfPanel" aria-label="' + t('打开 AI 小精灵') + '" hidden>' +
+      '<span class="xf-peek-sprite">' + C.SPRITE_SVG + '</span></button>' +
+      '<button type="button" class="xf-quote" id="xfQuote" hidden></button>' +
+      '<section class="xf-panel" id="xfPanel" role="dialog" aria-modal="true" aria-label="' + t('AI 写作小精灵') + '" hidden>' +
       '<div class="xf-mascot" id="xfMascot" aria-hidden="true">' + C.SPRITE_SVG +
       '<span class="xf-cast-card" aria-hidden="true"><span class="xf-cc-inner"><span class="xf-cc-spark">✦</span>' +
       '<span class="xf-cc-ava">' + (C.MASCOT_MINI_SVG || '') + '</span><span class="xf-cc-badge">' + t('分身') + '</span>' +
       '<span class="xf-cc-foil"></span></span></span></div>' +
-      '<div class="xf-quote" id="xfQuote" aria-hidden="true" hidden></div>' +
       '<div class="xf-card">' +
       '<div class="xf-top"><b id="xfHeadline">' + t('主人想写什么？填个选题，小精灵来起笔：') + '</b>' +
       '<button type="button" class="xf-close" id="xfClose" aria-label="' + t('关闭 AI 小精灵') + '">×</button></div>' +
@@ -227,7 +353,7 @@
       '<span class="xf-persona-act">' + t(personaOpen ? '收起 ▴' : '配置 ▾') + '</span></button>' +
       '<div class="xf-persona-drawer" id="xfPersonaDrawer"' + (personaOpen ? '' : ' hidden') + '>' +
       '<div class="xf-persona-hint">' + t('创作小精灵将严格遵循自定义的创作设定要求') + '</div>' +
-      '<textarea id="xfPersona" rows="4" maxlength="600" placeholder="' + t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…') + '"></textarea>' +
+      '<textarea id="xfPersona" rows="4" maxlength="2000" placeholder="' + t('写下你希望小精灵遵循的人设、口吻、篇幅或忌讳…') + '"></textarea>' +
       '<div class="xf-persona-count"><span id="xfPersonaCount"></span></div>' +
       '<div class="xf-engine-row" aria-hidden="true"><span>' + (C.ENGINE_MASCOT_SVGS.grok || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.pro || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.custom || '') + '</span><span class="xf-mini">' + (C.MASCOT_MINI_SVG || '') + '</span></div>' +
       '<div class="xf-sub-label">' + t('任务类型') + '<span>' + t('结果只写回草稿') + '</span></div>' +
@@ -235,8 +361,10 @@
       '<div class="xf-persona-foot"><button type="button" id="xfPersonaClear">' + t('清空') + '</button>' +
       '<button type="button" id="xfPersonaSave">' + t('仅保存') + '</button>' +
       '<button type="button" class="xf-primary" id="xfPersonaApply">' + t('保存并生成') + '</button></div></div>' +
-      '<div class="xf-main" id="xfMain"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
+      '<div class="xf-main"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
       '<div class="xf-loading" id="xfLoading" hidden><span class="xf-spin" aria-hidden="true"></span>' + t('小精灵正在施法…') + '</div>' +
+      '<div class="xf-breakdown" id="xfBreakdown" hidden></div>' +
+      '<div class="xf-reason" id="xfReason" hidden></div>' +
       '<div class="xf-carousel" id="xfDrafts" hidden></div>' +
       '<div class="xf-carousel-meta" id="xfDots" hidden></div>' +
       '<textarea id="xfOutput" hidden></textarea></div>' +
@@ -247,9 +375,10 @@
       '<button type="button" id="xfRead" class="xf-read-link">' + t('读取输入框') + '</button>' +
       '<div class="xf-foot-sub" id="xfAfter" hidden><button type="button" id="xfCopy">' + t('复制选中') + '</button>' +
       '<button type="button" id="xfFill">' + t('填入输入框') + '</button>' +
+      '<button type="button" id="xfPublish" class="xf-primary">' + t('一键发布') + '</button>' +
       '<button type="button" id="xfRegen">' + t('换个角度') + '</button>' +
       '<button type="button" id="xfSaveDraft">' + t('存草稿箱') + '</button></div>' +
-      '<p class="xf-note">' + t('只生成草稿，不会自动发送') + '</p>' +
+      '<p class="xf-note">' + t('生成只出草稿；填入与发布都由你点击触发') + '</p>' +
       '</div></section>';
   }
 
@@ -265,14 +394,43 @@
     $('xfDirection').value = state.direction || '';
     bind();
     updateVisibility();
+    startEntryWatch();
+    syncEntry();
     return el;
   }
 
-  function setStatus(msg, isError) {
+  function setStatus(msg, isError, res) {
     const el = $('xfStatus');
     if (!el) return;
     el.textContent = msg || '';
+    // Grok 需 warmup：状态区给「打开一次 Grok」直达链接（签名捕获后即可用）
+    if (res && res.needWarmup) {
+      const a = document.createElement('a');
+      a.href = 'https://x.com/i/grok';
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = ' ' + L3('打开一次 Grok', 'Open Grok once', 'Grok を一度開く');
+      a.style.cssText = 'color:inherit;text-decoration:underline;font-weight:700';
+      el.appendChild(a);
+    }
     el.className = 'xf-status' + (isError ? ' is-error' : '');
+  }
+  // 打开面板时若引擎为 Grok：签名 warmup + 周额度低量提示（切换模型）
+  function grokEngineHint() {
+    const B = G.XAM && G.XAM.AiBrain;
+    if (!B) return;
+    try {
+      chrome.storage.local.get('xam_settings_v1', (r) => {
+        const mode = B.resolveEngine((r && r.xam_settings_v1) || {});
+        if (mode !== 'grok') return;
+        B.warmupGrok();
+        B.readGrokQuota().then((q) => {
+          const m = B.grokQuotaModel(q, Date.now());
+          if (m.empty) setStatus(L3('Grok 本周额度已用尽，建议在设置切换 Pro 云端或自定义 API', 'Grok weekly quota used up — switch to Pro Cloud or Custom API in Settings', 'Grok 今週枠を使い切りました。設定で Pro クラウド / カスタム API へ'), true);
+          else if (m.low) setStatus(L3('Grok 本周余量偏低，可在设置切换模型', 'Grok weekly quota low — switch model in Settings', 'Grok 今週残量少なめ。設定でモデル切替を'), false);
+        }).catch(() => {});
+        B.refreshGrokQuota(false, '').catch(() => {});
+      });
+    } catch (e) {}
   }
 
   function reducedMotion() {
@@ -298,7 +456,7 @@
     const panel = $('xfPanel');
     const wb = document.getElementById('xam-workbench-root');
     if (!panel || panel.hidden) return;
-    const width = Math.min(364, Math.max(240, window.innerWidth - 24));
+    const width = Math.min(328, Math.max(240, window.innerWidth - 24)); // 原版 .cp-bubble 宽 328
     const height = panel.offsetHeight || Math.min(panel.scrollHeight || 520, window.innerHeight - 24);
     const wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null;
     root.classList.remove('xf-beside');
@@ -403,17 +561,19 @@
     if (root) root.hidden = false;
     if (!panel.hidden) { startFollow(); requestAnimationFrame(placeBesideWorkbench); return; }
     panel.hidden = false;
-    root.classList.add('is-open');
-    const dock0 = $('xfDock'); if (dock0) dock0.setAttribute('aria-expanded', 'true');
+    grokEngineHint(); // Grok 引擎：warmup + 额度提示
+    const peek0 = $('xfPeek'); if (peek0) peek0.setAttribute('aria-expanded', 'true');
+    const quote0 = $('xfQuote'); if (quote0) quote0.hidden = true;
+    syncEntry();
     refreshBench();
     const fromWorkbench = !!(fromEl && fromEl.closest && fromEl.closest('#xam-workbench-root, .xwb-root'));
     // 原版机制：只要主面板在场，写作面板就紧靠其左侧并跟随移动（不限入口）
     if (document.getElementById('xam-workbench-root')) startFollow();
-    const dockSprite = $('xfDock') && $('xfDock').querySelector('.xf-dock-sprite');
-    const from = fromEl || dockSprite;
+    const peekSprite = $('xfPeek') && $('xfPeek').querySelector('.xf-peek-sprite');
+    const from = fromEl || peekSprite;
     const to = $('xfMascot');
-    // 工作台入口：精灵飞走后原位只留虚线占位；dock 入口：隐藏 dock 内的精灵避免两份。
-    if (from === dockSprite && dockSprite) dockSprite.classList.add('xf-hidden');
+    // 工作台入口：精灵飞走后原位只留虚线占位；探头入口：隐藏探头精灵避免两份。
+    if (from === peekSprite && peekSprite) peekSprite.classList.add('xf-hidden');
     if (fromWorkbench && from) {
       from.classList.add('xf-away');
       const wrap = from.closest && from.closest('.xwb-sprite-wrap');
@@ -422,8 +582,9 @@
     if (to) to.classList.add('xf-hidden');
     requestAnimationFrame(() => flyBetween(from, to, () => {
       if (to) to.classList.remove('xf-hidden');
-      if (dockSprite) dockSprite.classList.remove('xf-hidden');
-      readComposer(true);
+      if (peekSprite) peekSprite.classList.remove('xf-hidden');
+      // 打开面板不覆盖已输入选题（缺陷#39）：输入框为空时才自动读取发帖框
+      if (!$('xfInput') || !$('xfInput').value.trim()) readComposer(true);
       const input = $('xfInput');
       if (input && !fromWorkbench) setTimeout(() => input.focus(), 0);
     }));
@@ -434,27 +595,33 @@
     if (!panel || panel.hidden) return;
     stopFollow();
     const from = $('xfMascot');
-    const dockSprite = $('xfDock') && $('xfDock').querySelector('.xf-dock-sprite');
-    const dockVisible = dockSprite && dockSprite.getBoundingClientRect().width > 0;
-    const to = dockVisible ? dockSprite : (workbenchSource && workbenchSource.isConnected ? workbenchSource : dockSprite);
+    const peekEl = $('xfPeek');
+    const peekSprite = peekEl && peekEl.querySelector('.xf-peek-sprite');
+    // 先恢复探头入口位置，精灵才有落点飞回
+    const panelEl = $('xfPanel'); const wasHidden = panelEl.hidden; panelEl.hidden = true; syncEntry(); panelEl.hidden = wasHidden;
+    const peekVisible = peekEl && !peekEl.hidden && peekSprite && peekSprite.getBoundingClientRect().width > 0;
+    const to = (workbenchSource && workbenchSource.isConnected && workbenchSource.offsetParent !== null)
+      ? workbenchSource : (peekVisible ? peekSprite : null);
     if (from) from.classList.add('xf-hidden');
     flyBetween(from, to, () => {
       panel.hidden = true;
-      if (root) { root.classList.remove('is-open'); root.classList.remove('xf-beside'); }
+      if (root) root.classList.remove('xf-beside');
+      syncEntry();
       if (panel) { panel.style.left = ''; panel.style.top = ''; }
       if (from) { from.classList.remove('xf-hidden'); from.classList.remove('xf-away'); }
       const wrap = from && from.closest ? from.closest('.xwb-sprite-wrap') : null;
       if (wrap) wrap.classList.remove('xf-away');
-      if (dockSprite) dockSprite.classList.remove('xf-hidden');
+      if (peekSprite) peekSprite.classList.remove('xf-hidden');
       restoreAway();
       if (workbenchSource) {
         workbenchSource.classList.remove('xf-away');
         const sw = workbenchSource.closest ? workbenchSource.closest('.xwb-sprite-wrap') : null;
         if (sw) sw.classList.remove('xf-away');
       }
-      const dock = $('xfDock'); if (dock) dock.setAttribute('aria-expanded', 'false');
-      // 焦点归还入口（工作台来源优先，否则 dock），不落回 body
-      const back = (workbenchSource && workbenchSource.isConnected && workbenchSource.offsetParent !== null) ? workbenchSource : dock;
+      const peek = $('xfPeek'); if (peek) peek.setAttribute('aria-expanded', 'false');
+      // 焦点归还入口（工作台来源优先，否则探头入口），不落回 body
+      const back = (workbenchSource && workbenchSource.isConnected && workbenchSource.offsetParent !== null) ? workbenchSource
+        : (peek && !peek.hidden ? peek : null);
       if (back && typeof back.focus === 'function') back.focus();
     });
   }
@@ -483,8 +650,12 @@
     if (row) row.hidden = activeTask !== 'translate';
     const labels = { write: '写作', polish: '润色', rewrite: '改写', translate: '翻译', summarize: '总结', reply: '评论回复', topics: '选题' };
     // 回复/写作风格卡随任务切换；当前风格不在新集合时落到该场景默认
-    if (activeTask === 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) < 0) activeStyle = 'witty';
-    if (activeTask !== 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) >= 0 && STYLE_CARD_IDS.indexOf(activeStyle) < 0) activeStyle = 'default';
+    if (activeTask === 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) < 0) activeStyle = state.activeStyleReply || 'witty';
+    if (activeTask !== 'reply' && STYLE_CARD_IDS.indexOf(activeStyle) < 0 && activeStyle !== 'default') {
+      activeStyle = state.activeStylePost || (benchVoice.mode === 'benchmark' ? 'follow' : 'sharp');
+    }
+    if (activeStyle === 'follow' && benchVoice.mode !== 'benchmark') activeStyle = 'sharp';
+    state.activeTask = activeTask; saveState(); // 任务持久化（缺陷#37）
     const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
     const runBtn = $('xfRun');
     if (runBtn) runBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/></svg> ' + t(activeTask === 'reply' ? '生成回复' : '开始写稿');
@@ -492,18 +663,34 @@
   }
 
   function cacheKey() {
-    const voice = benchVoice.mode === 'benchmark' ? benchVoice.handle.toLowerCase() : '';
-    const topic = (($('xfInput') || {}).value || '').replace(/\s+/g, ' ').trim();
-    const langV = (($('xfLang') || {}).value || ''); const dirV = (($('xfDirection') || {}).value || '').trim(); const perV = String(state.persona || '').slice(0, 120);
-    return activeTask + '|' + voice + '|' + activeStyle + '|' + langV + '|' + dirV + '|' + perV + '|' + topic.slice(0, 500);
+    // 全量哈希 key（缺陷#29）：persona/idea/topic/source 完整参与，不截断碰撞
+    return C.buildDraftCacheKey({
+      mode: activeTask === 'reply' ? 'reply' : activeTask,
+      voiceHandle: benchVoice.mode === 'benchmark' ? benchVoice.handle : '',
+      templateId: activeStyle,
+      lang: uiLang(),
+      idea: (($('xfDirection') || {}).value || ''),
+      topic: activeTask === 'write' || activeTask === 'topics' ? (($('xfInput') || {}).value || '') : '',
+      persona: state.persona || '',
+      sourceId: sourceCtx && sourceCtx.source ? sourceCtx.source.id : '',
+      sourceText: activeTask === 'write' || activeTask === 'topics' ? '' : (($('xfInput') || {}).value || ''),
+    });
   }
   function stashDrafts() {
-    if (drafts.length && generatedKey) { draftCache[generatedKey] = drafts.slice(); const dk = Object.keys(draftCache); while (dk.length > 24) delete draftCache[dk.shift()]; }
+    if (drafts.length && generatedKey) {
+      draftCache[generatedKey] = { drafts: drafts.slice(), angles: draftAngles.slice(), reason: draftReason, draftIndex };
+      persistDraftCache();
+    }
   }
   function restoreCached() {
     const hit = draftCache[cacheKey()];
-    if (hit && hit.length) {
-      drafts = hit.slice(); draftIndex = 0; generatedKey = cacheKey();
+    const hitDrafts = Array.isArray(hit) ? hit : (hit && hit.drafts);
+    if (hitDrafts && hitDrafts.length) {
+      drafts = hitDrafts.slice();
+      draftAngles = (hit && hit.angles) || [];
+      draftReason = (hit && hit.reason) || '';
+      draftIndex = Math.max(0, Math.min(drafts.length - 1, Number(hit && hit.draftIndex) || 0));
+      generatedKey = cacheKey();
       renderDrafts(); clearParamsChanged();
       setStatus(t('已恢复该分身/风格的草稿，切换保留不丢失'));
       return true;
@@ -513,6 +700,10 @@
   function chooseStyle(id) {
     stashDrafts();
     activeStyle = (STYLE_IDS.concat(REPLY_STYLE_IDS).indexOf(id) >= 0) ? id : 'default';
+    if (activeStyle === 'follow' && benchVoice.mode !== 'benchmark') activeStyle = 'sharp';
+    if (activeTask === 'reply') state.activeStyleReply = activeStyle;
+    else state.activeStylePost = activeStyle;
+    saveState(); // 风格持久化（缺陷#37）
     const box = $('xfStyles');
     if (box) box.innerHTML = styleButtons();
     if (drafts.length && !restoreCached()) markParamsChanged(t(STYLE_LABELS[activeStyle]));
@@ -528,6 +719,43 @@
     if (h < 24) return h + t(' 小时前');
     return Math.floor(h / 24) + t(' 天前');
   }
+  // 战绩：adopted 落账在 state.copilot（按账号分账），与本人归档帖 reconcile 后汇总
+  function voicePerformance() {
+    try {
+      const acct = { posts: state._myPostsCache || [], copilot: state.copilot };
+      return C.summarizeVoicePerformance(acct);
+    } catch (e) { return {}; }
+  }
+  function refreshMyPosts(cb) {
+    try {
+      chrome.storage.local.get('xam_post_archive_v1', (r) => {
+        const arch = (r && r.xam_post_archive_v1) || {};
+        const me = selfHandle;
+        const posts = [];
+        for (const id in arch) {
+          const p = arch[id];
+          if (!p || p.kind === 'rt') continue;
+          const h = String(p.h || p.handle || '').toLowerCase();
+          if (me && h !== me) continue;
+          const c = (p.counts && typeof p.counts === 'object') ? p.counts : {};
+          posts.push({
+            id: String(p.id || id), text: String(p.txt || ''),
+            views: Number(c.view != null ? c.view : c.views) || 0,
+            impressions: Number(c.view != null ? c.view : c.views) || 0,
+            kind: p.kind || '', isReply: p.kind === 'reply' || !!p.isReply,
+            hasImage: !!(p.hasImage || p.img), hasVideo: !!p.hasVideo,
+            createdAt: Number(p.ts || p.t) || 0,
+          });
+        }
+        state._myPostsCache = posts;
+        if (state.copilot && C.reconcileAdopted) {
+          const acct = { posts, copilot: state.copilot };
+          if (C.reconcileAdopted(acct)) saveState();
+        }
+        if (cb) cb(posts);
+      });
+    } catch (e) { if (cb) cb([]); }
+  }
   function benchInfoHtml() {
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
     if (!b) return '';
@@ -542,9 +770,24 @@
     else if (posts.length > 0) status = name + t(' 样本偏少（') + posts.length + t(' 条），可点右侧刷新补齐');
     else status = t('尚未缓存 ') + name + t(' 近期推文，写稿时自动拉取');
     const card = b.styleCard && String(b.styleCard.text || '').trim();
-    return '<span class="xf-bench-txt" title="' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' +
+    // 分身战绩回流展示（遗漏#5 面板侧）：采纳篇数/已匹配/平均曝光/lift%
+    let perfHtml = '';
+    const perf = voicePerformance()[String(b.handle).toLowerCase()];
+    if (perf && perf.count) {
+      perfHtml = '<span class="xf-bench-perf">' + t('战绩：采纳 ') + perf.count + t(' 篇') +
+        (perf.matchedCount ? ' · ' + t('平均曝光 ') + perf.avgImpressions.toLocaleString('en-US') +
+          (perf.liftPct != null ? ' · ' + (perf.liftPct >= 0 ? '+' : '') + perf.liftPct + '%' : '') : '') + '</span>';
+    }
+    const editorHtml = cardEditOpen
+      ? '<span class="xf-card-editor"><textarea id="xfStyleCardText" rows="3" maxlength="800" placeholder="' + t('风格卡内容（3 行：开场/节奏/视角）') + '">' + escapeHtml(card || '') + '</textarea>' +
+        '<span class="xf-card-count" id="xfStyleCardCount">' + (card || '').length + '/800</span>' +
+        '<button type="button" id="xfStyleCardSave">' + t('保存风格卡') + '</button>' +
+        '<button type="button" id="xfStyleCardClear">' + t('清空') + '</button>' +
+        '<button type="button" id="xfStyleCardRegen">' + t('重新提炼') + '</button></span>'
+      : '';
+    return '<span class="xf-bench-txt" title="' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' + perfHtml +
       '<span class="xf-bench-acts"><button type="button" id="xfStyleCard" class="xf-bench-pill' + (card ? ' on' : '') + '">' + t(card ? '风格卡已启用' : '提炼风格卡') + '</button>' +
-      '<button type="button" id="xfBenchRefresh" class="xf-bench-ref' + (benchFetching ? ' spinning' : '') + '" title="' + t('刷新该分身近期推文') + '"' + (benchFetching ? ' disabled' : '') + '>' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>' + '</button></span>';
+      '<button type="button" id="xfBenchRefresh" class="xf-bench-ref' + (benchFetching ? ' spinning' : '') + '" title="' + t('刷新该分身近期推文') + '"' + (benchFetching ? ' disabled' : '') + '>' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>' + '</button></span>' + editorHtml;
   }
   function refreshHeadline() {
     const h = $('xfHeadline'); if (!h) return;
@@ -563,30 +806,66 @@
       if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
       const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
       refreshHeadline();
+      refreshMyPosts(() => {
+        const info2 = $('xfBenchInfo');
+        if (info2 && benchVoice.mode === 'benchmark') { info2.innerHTML = benchInfoHtml(); info2.hidden = !info2.innerHTML; bindStyleCard(); }
+      });
     });
   }
   function bindStyleCard() {
     const btn = $('xfStyleCard'); if (!btn || btn.dataset.bound) return; btn.dataset.bound = '1';
-    btn.addEventListener('click', async () => {
+    const curBench = () => benchList.find((x) => String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+    const regen = async () => {
       const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
-      const b = benchList.find((x) => String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+      const b = curBench();
       if (!BX || !b) return;
-      btn.disabled = true; setStatus(t('正在提炼风格卡…'));
-      const pr = BX.buildStyleCardPrompt(b, 'zh');
-      const res = await callAI({ system: pr.system, user: pr.user, maxTokens: 300 });
-      btn.disabled = false;
+      setStatus(t('正在提炼风格卡…'));
+      const pr = BX.buildStyleCardPrompt(b, uiLang());
+      const res = await callAI({ system: pr.system, user: pr.user, maxTokens: 300, useStyle: false, useVoice: false });
       if (!res || !res.ok || !String(res.text || '').trim()) { setStatus(t('风格卡生成失败'), true); return; }
       if (BC && BC.saveBenchmarkStyleCard && benchState) {
-        BC.saveBenchmarkStyleCard(benchState, b.handle, res.text);
+        BC.saveBenchmarkStyleCard(benchState, b.handle, String(res.text).trim().slice(0, 800));
         BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('风格卡已生成') : t('对标数据保存失败') + ': ' + (err || ''), !ok); });
       } else setStatus(t('风格卡已生成'));
+    };
+    btn.addEventListener('click', () => {
+      const b = curBench();
+      const card = b && b.styleCard && String(b.styleCard.text || '').trim();
+      // 已有风格卡：点击进查看/编辑（遗漏#10），不再无条件重新生成覆盖
+      if (card) {
+        cardEditOpen = !cardEditOpen;
+        const info = $('xfBenchInfo');
+        if (info) { info.innerHTML = benchInfoHtml(); bindStyleCard(); }
+        return;
+      }
+      regen();
     });
+    const saveCard = (text, doneMsg) => {
+      const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
+      const b = curBench();
+      if (!BX || !BC || !b || !benchState) return;
+      BC.saveBenchmarkStyleCard(benchState, b.handle, String(text || '').slice(0, 800));
+      BX.saveState(benchState, (ok, err) => {
+        cardEditOpen = false; refreshBench();
+        setStatus(ok ? doneMsg : t('对标数据保存失败') + ': ' + (err || ''), !ok);
+      });
+    };
+    const ta = $('xfStyleCardText');
+    if (ta) ta.addEventListener('input', () => {
+      const c = $('xfStyleCardCount'); if (c) c.textContent = ta.value.length + '/800';
+    });
+    const saveBtn = $('xfStyleCardSave');
+    if (saveBtn) saveBtn.addEventListener('click', () => saveCard(ta ? ta.value : '', t('风格卡已保存')));
+    const clearBtn = $('xfStyleCardClear');
+    if (clearBtn) clearBtn.addEventListener('click', () => saveCard('', t('风格卡已清空')));
+    const regenBtn = $('xfStyleCardRegen');
+    if (regenBtn) regenBtn.addEventListener('click', regen);
     const ref = $('xfBenchRefresh');
     if (ref && !ref.dataset.bound) {
       ref.dataset.bound = '1';
       ref.addEventListener('click', () => {
         const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
-        const b = benchList.find((x) => String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
+        const b = curBench();
         if (!BX || !BC || !b || benchFetching) return;
         benchFetching = true;
         const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); bindStyleCard(); }
@@ -604,10 +883,15 @@
   function chooseAvatar(id) {
     if (id && id.indexOf('bm:') === 0) {
       const handle = id.slice(3);
+      const hadVoice = benchVoice.mode === 'benchmark';
       benchVoice = { mode: 'benchmark', handle };
       const BX = G.XAM && G.XAM.benchmarks;
       if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); });
-      activeStyle = 'follow';
+      // voice 与 template 两维度（缺陷#1）：切分身不强制改风格；仅首次选分身、
+      // 还没生成过且在写作任务时切到跟随分身（照原版 switchCopilotVoice）
+      if (!hadVoice && !drafts.length && activeTask !== 'reply') activeStyle = 'follow';
+      // 样本不新鲜自动拉取（缺陷#3）
+      if (BX && BX.voiceForHandle) BX.voiceForHandle(handle, {}, () => refreshBench());
       const sb = $('xfStyles'); if (sb) sb.innerHTML = styleButtons();
       const box = $('xfPersonaList'); if (box) box.innerHTML = personaAvatars();
       const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); info.hidden = !info.innerHTML; bindStyleCard(); }
@@ -615,7 +899,7 @@
       stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged('@' + handle);
       return;
     }
-    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); }); const info = $('xfBenchInfo'); if (info) info.hidden = true; refreshHeadline(); const sb2 = $('xfStyles'); if (sb2) sb2.innerHTML = styleButtons(); stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged(t('我的风格')); return; }
+    if (id === 'mine') { benchVoice = { mode: 'self', handle: '' }; if (activeStyle === 'follow') activeStyle = 'sharp'; cardEditOpen = false; const BX = G.XAM && G.XAM.benchmarks; if (BX && BX.saveVoice) BX.saveVoice(benchVoice, (ok, err) => { if (!ok) setStatus(t('保存失败，请重试') + ': ' + (err || ''), true); }); const info = $('xfBenchInfo'); if (info) info.hidden = true; refreshHeadline(); const sb2 = $('xfStyles'); if (sb2) sb2.innerHTML = styleButtons(); stashDrafts(); if (drafts.length && !restoreCached()) markParamsChanged(t('我的风格')); return; }
     if (id === 'bench') {
       const row = $('xfQuickBench');
       if (row) { row.hidden = !row.hidden; if (!row.hidden) { const inp = $('xfQuickHandle'); if (inp) inp.focus(); } }
@@ -709,67 +993,143 @@
     return true;
   }
 
-  // 填入发帖框：粘贴 → beforeinput → execCommand 三级兜底，每级都校验文字
-  // 真的落进框里才停（防双份）；opts.requireEmpty 时框里已有内容直接失败不继续，
-  // opts.withImage / opts.requireFilled 时文字未填入返回 false，调用方不得继续
-  // 带图或后续步骤。只填入、绝不模拟发布，发送永远由用户本人点。
+  // 填入发帖框（缺陷#7，照原版 share.js fillComposerText/fillEditorText）：
+  // 目标框绑定（sourceCtx 的 inlineComposerEl/replyTargetEl 优先）、替换而非追加
+  // （先全选再插入）、landed 全文稳定校验（连续 3 次命中）。只填入不发布；
+  // 发布是另一个用户点击动作（publishDraft）。
+  function boundComposer() {
+    if (!sourceCtx) return null;
+    const scopes = [sourceCtx.inlineComposerEl, sourceCtx.replyTargetEl];
+    for (const scope of scopes) {
+      if (scope && scope.isConnected) {
+        const hit = pickComposer(composerCandidates(scope), false)
+          || (scope.isContentEditable ? scope : null);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
   async function pasteIntoComposer(text0, opts) {
     const o = opts || {};
     const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(text0):String(text0||'').trim());
     if (!text) { setStatus(t('还没有可填入的内容'), true); return false; }
-    const ed = findComposer({ preferEmpty: true });
+    let ed = o.targetEl && o.targetEl.isConnected ? o.targetEl : boundComposer();
+    if (!ed && sourceCtx && sourceCtx.replyTargetEl && sourceCtx.replyTargetEl.isConnected && activeTask === 'reply') {
+      // 绑定的推文还没展开回复框：点它的回复按钮展开，再等内联编辑器出现
+      const btn = sourceCtx.replyTargetEl.querySelector('[data-testid="reply"]');
+      if (btn) {
+        btn.click();
+        for (let i = 0; i < 25 && !ed; i++) {
+          await new Promise((r) => setTimeout(r, 200));
+          ed = boundComposer();
+        }
+      }
+    }
+    if (!ed) ed = findComposer({ preferEmpty: true });
     if (!ed) { setStatus(t('没找到 X 输入框，请先打开发帖或回复框'), true); return false; }
-    const norm = (s) => String(s || '').replace(/[​-‍﻿]/g, '').replace(/\s+/g, ' ').trim();
+    const norm = (s) => String(s || '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
     if (o.requireEmpty && norm(ed.textContent)) {
       setStatus(t('输入框已有内容，未填入，请先清空'), true);
       return false;
     }
-    const head = norm(text).slice(0, 24);
-    const landed = () => !!head && norm(ed.textContent).indexOf(head) >= 0;
+    const want = norm(text);
+    const landedOnce = () => norm(ed.textContent) === want || norm(ed.textContent).indexOf(want) >= 0;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const caretToEnd = () => {
+    const waitStable = async (timeoutMs) => {
+      const deadline = Date.now() + timeoutMs;
+      let hits = 0;
+      while (Date.now() < deadline) {
+        if (landedOnce()) { hits++; if (hits >= 3) return true; }
+        else hits = 0;
+        await wait(100);
+      }
+      return landedOnce();
+    };
+    const selectAll = () => {
       try {
         ed.focus();
         const sel = window.getSelection();
         const range = document.createRange();
         range.selectNodeContents(ed);
-        range.collapse(false);
         sel.removeAllRanges();
         sel.addRange(range);
       } catch (e) {}
     };
     const steps = [
-      () => { // 1) 粘贴事件，交给 Lexical/Draft 自己接管插入
+      () => { // 1) 全选后粘贴，交给 Lexical/Draft 替换选区
+        selectAll();
         const dt = new DataTransfer();
         dt.setData('text/plain', text);
-        ed.focus();
         ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
       },
-      () => { // 2) beforeinput insertText
-        caretToEnd();
+      () => { // 2) 全选后 beforeinput insertText
+        selectAll();
         ed.dispatchEvent(new InputEvent('beforeinput', {
           inputType: 'insertText', data: text, bubbles: true, cancelable: true, composed: true,
         }));
       },
-      () => { // 3) execCommand 兜底（前两级都确认没落点才用）
-        caretToEnd();
+      () => { // 3) execCommand replace 兜底
+        selectAll();
         document.execCommand('insertText', false, text);
       },
     ];
     for (const step of steps) {
-      if (landed()) break;
       try { step(); } catch (e) {}
-      await wait(80); // 等框架 reconcile 后再判定，避免误判没落点而重复插入
-      if (landed()) break;
+      if (await waitStable(1800)) break;
     }
-    if (landed()) {
-      setStatus(t('已填入输入框，发送前请自行确认'));
-      return true;
+    if (landedOnce()) {
+      if (!o.quiet) setStatus(t('已填入输入框，发送前请自行确认'));
+      recordAdopted(text);
+      return ed;
     }
     setStatus(t('填入失败，请点复制后手动粘贴'), true);
-    return false; // 带图/空框要求场景：文字没进去就停在这里，不继续后续步骤
+    return false;
+  }
+  // 采纳落账（遗漏#5）：填入/发布成功后记 snippet+分身+模板，后续与真实发帖匹配
+  function recordAdopted(text) {
+    try {
+      const acct = { copilot: state.copilot };
+      C.recordAdoptedDraft(acct, {
+        text,
+        voiceHandle: benchVoice.mode === 'benchmark' ? benchVoice.handle : '',
+        templateId: activeStyle,
+        sourceType: sourceCtx && sourceCtx.source ? 'source' : 'free',
+        sourceHandle: sourceCtx && sourceCtx.source ? (sourceCtx.source.authorHandle || '') : '',
+        sourceId: sourceCtx && sourceCtx.source ? (sourceCtx.source.id || '') : '',
+      });
+      state.copilot = acct.copilot;
+      saveState();
+    } catch (e) {}
   }
 
+  // 流式调用（遗漏#7）：走 background port 边收边预览；port 不可用时回退普通消息
+  function callAIStream(payload, onPartial) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (res) => { if (!settled) { settled = true; resolve(res); } };
+      try {
+        const port = chrome.runtime.connect({ name: 'xam_ai_stream' });
+        const guard = setTimeout(() => { try { port.disconnect(); } catch (e) {} callAI(payload).then(done); }, 200000);
+        port.onMessage.addListener((msg) => {
+          if (!msg) return;
+          if (msg.type === 'partial') { if (onPartial) onPartial(String(msg.text || '')); return; }
+          if (msg.type === 'done') {
+            clearTimeout(guard);
+            try { port.disconnect(); } catch (e) {}
+            done(msg.ok ? { ok: true, text: msg.text, truncated: msg.truncated, interrupted: msg.interrupted, engine: msg.engine, dailyQuota: msg.dailyQuota }
+              : { ok: false, error: msg.error, status: msg.status, retried: msg.retried, code: msg.code, needWarmup: msg.needWarmup, degradeTo: msg.degradeTo });
+          }
+        });
+        port.onDisconnect.addListener(() => {
+          clearTimeout(guard);
+          if (!settled) callAI(payload).then(done);
+        });
+        port.postMessage({ type: 'xam_ai', payload });
+      } catch (e) {
+        callAI(payload).then(done);
+      }
+    });
+  }
   function callAI(payload) {
     return new Promise((resolve) => {
       try {
@@ -788,8 +1148,17 @@
   function renderDrafts() {
     const box = $('xfDrafts'), dots = $('xfDots'), out = $('xfOutput'), after = $('xfAfter');
     if (!box || !drafts.length) return;
+    const reasonEl = $('xfReason');
+    if (reasonEl) {
+      reasonEl.textContent = draftReason ? 'WHY：' + draftReason : '';
+      reasonEl.hidden = !draftReason;
+    }
+    const pubBtn = $('xfPublish');
+    if (pubBtn) pubBtn.textContent = t(activeTask === 'reply' ? '一键回复' : '一键发布');
+    const fillBtn = $('xfFill');
+    if (fillBtn) fillBtn.textContent = t(activeTask === 'reply' ? '填入回复' : '填入输入框');
     box.innerHTML = drafts.map((text, i) => '<div class="xf-draft' + (i === draftIndex ? ' on' : '') + '" data-xf-pick="' + i + '">' +
-      '<div class="xf-dc-head"><span>' + t('方向') + ' ' + (i + 1) + '</span><span class="xf-dc-count' + (weightedOf(text) > 280 ? ' over' : '') + '">' + weightedOf(text) + ' ' + t('加权字符') + (weightedOf(text) > 280 ? ' · ' + t('已超 280（非蓝V上限）') : '') + '</span><span>' + (i === draftIndex ? t('已选方向') : t('点选')) + '</span></div>' +
+      '<div class="xf-dc-head"><span>' + escapeHtml(draftAngles[i] || (t('方向') + ' ' + (i + 1))) + '</span><span class="xf-dc-count' + (weightedOf(text) > 280 ? ' over' : '') + '">' + weightedOf(text) + ' ' + t('加权字符') + (weightedOf(text) > 280 ? ' · ' + t('已超 280（非蓝V上限）') : '') + '</span><span>' + (i === draftIndex ? t('已选方向') : t('点选')) + '</span></div>' +
       '<textarea class="xf-dc-text" data-xf-draft="' + i + '" rows="5">' + escapeHtml(text) + '</textarea></div>').join('');
     dots.innerHTML = drafts.map((_, i) => '<button type="button" class="xf-dot' + (i === draftIndex ? ' on' : '') +
       '" data-xf-pick="' + i + '" aria-label="' + t('切换到方向') + ' ' + (i + 1) + '"></button>').join('') +
@@ -861,8 +1230,17 @@
 
   async function run() {
     if (busy) return;
-    const text = C.cleanInput(($('xfInput') || {}).value);
-    if (!text) { setStatus(t('请先输入内容或读取输入框'), true); return; }
+    const seq = ++runSeq;
+    const inputText = C.cleanInput(($('xfInput') || {}).value);
+    const direction = C.normalizeIdea(($('xfDirection') || {}).value || '');
+    const lang = uiLang();
+    const isReply = activeTask === 'reply';
+    const structured = activeTask === 'write' || isReply;
+    // 选题语义（缺陷#25）：write 的输入框是 topic（120），来源原帖走 sourceCtx；
+    // 无来源时输入即选题；有来源时输入可作选题覆盖。reply 输入是评论来源。
+    if (!inputText && !(sourceCtx && sourceCtx.source) && !direction) {
+      setStatus(t('请先输入内容或读取输入框'), true); return;
+    }
     busy = true;
     clearParamsChanged();
     if (root) root.classList.add('is-casting');
@@ -875,43 +1253,236 @@
     if (box) box.hidden = true;
     if (dots) dots.hidden = true;
     setStatus(t('小精灵正在处理…'));
-    const style = t(STYLE_LABELS[activeStyle]);
-    const direction = (($('xfDirection') || {}).value || '').trim();
-    const wrapU = (label, v) => (window.XAM && window.XAM.Text && window.XAM.Text.wrapUntrusted)
-      ? window.XAM.Text.wrapUntrusted(label, v)
-      : '<<<' + label + '>>>\n' + String(v || '').replace(/<<<[^>]*>>>/g, '') + '\n<<<END_' + label + '>>>';
-    const promptText = prefillUntrusted ? wrapU('PREFILL', text) : text;
-    const p = C.buildVariantsPrompt(activeTask, promptText, ($('xfLang') || {}).value, t, style, direction, 3);
-    let sys = p.system; if (state.persona) sys += '\n\n【小精灵设定】' + String(state.persona).slice(0, 2000);
-    if (STYLE_RULES[activeStyle]) sys += '\n\n【模式规则】' + STYLE_RULES[activeStyle];
-    if (activeStyle === 'follow') {
+    const finishBusy = () => {
+      busy = false;
+      if (root) root.classList.remove('is-casting');
+      castFlyBack();
+      if (runBtn) runBtn.disabled = false;
+      if (loading) loading.hidden = true;
+    };
+
+    // voice 与 template 两维度（缺陷#1）：选了分身就注入，与当前风格无关；
+    // 无分身/无样本停止生成并明确报错（缺陷#2），不拿空样本硬生成。
+    let voiceLines = '';
+    const hasVoice = benchVoice.mode === 'benchmark' && benchVoice.handle;
+    if (structured && hasVoice) {
       const BX = G.XAM && G.XAM.benchmarks;
-      const voice = BX && BX.currentVoice ? await new Promise((r) => BX.currentVoice(r)) : null;
-      if (voice) sys += '\n\n' + BX.buildVoiceLines(voice, 'zh', activeTask === 'reply');
-      else setStatus(t('先在对标里选一位分身，再用跟随分身'), true);
+      setStatus(t('正在同步分身样本…'));
+      const voice = BX && BX.voiceForHandle
+        ? await new Promise((r) => BX.voiceForHandle(benchVoice.handle, {
+            excludeTweetId: sourceCtx && sourceCtx.source ? sourceCtx.source.id : '',
+          }, r))
+        : null;
+      if (seq !== runSeq) { finishBusy(); return; }
+      if (!voice || !voice.samples || !voice.samples.length) {
+        finishBusy();
+        setStatus(t('分身 @') + benchVoice.handle + t(' 还没有可用样本（拉取失败或近期无原创帖），已停止生成；换一位分身或稍后重试'), true);
+        return;
+      }
+      voiceLines = BX.buildVoiceLines(voice, lang, isReply);
+    } else if (activeStyle === 'follow' && !hasVoice) {
+      finishBusy();
+      setStatus(t('先在对标里选一位分身，再用跟随分身'), true);
+      return;
     }
-    const res = await callAI({ system: sys, user: p.user, useStyle: true, useVoice: false, maxTokens: 1100 });
-    busy = false;
-    if (root) root.classList.remove('is-casting');
-    castFlyBack();
-    if (runBtn) runBtn.disabled = false;
-    if (loading) loading.hidden = true;
+
+    let sys, user, maxTokens = 2400;
+    if (structured) {
+      // 本人风格 DNA（遗漏#4）：无分身时用本人近 90 天高曝光原创帖
+      let dna = { samples: [], avgLen: 120 };
+      if (!hasVoice) {
+        const posts = await new Promise((r) => refreshMyPosts(r));
+        if (seq !== runSeq) { finishBusy(); return; }
+        dna = C.extractDna(posts);
+      }
+      const src = Object.assign({}, (sourceCtx && sourceCtx.source) || {});
+      if (isReply && inputText && !src.text) { src.text = inputText; src.isReply = true; }
+      const topic = !isReply ? C.normalizeTopic(inputText) : '';
+      const prompt = C.buildStructuredPrompt({
+        mode: isReply ? 'reply' : 'post',
+        lang,
+        sourceTweet: src,
+        topic,
+        idea: direction,
+        persona: C.normalizePersona(state.persona),
+        voiceLines,
+        dna,
+        templateLabel: t(STYLE_LABELS[activeStyle] || ''),
+        templateRule: styleRule(activeStyle, lang),
+        freeWrite: !isReply && !src.text,
+      });
+      sys = lang === 'en'
+        ? 'You are an X creator writing copilot. Follow the output format exactly.'
+        : lang === 'ja' ? 'あなたは X クリエイターの執筆副操縦士です。出力形式を厳密に守ってください。'
+        : '你是 X 创作者的写作副驾，严格按要求输出格式。';
+      user = prompt;
+    } else {
+      // 通用任务分任务规则（缺陷#26）：polish/translate/summarize/topics 单输出、
+      // 不注入风格/persona/方向；rewrite 三版本。
+      const targetLang = (($('xfLang') || {}).value || 'zh');
+      const wrapU = (label, v) => (window.XAM && window.XAM.Text && window.XAM.Text.wrapUntrusted)
+        ? window.XAM.Text.wrapUntrusted(label, v)
+        : '<<<' + label + '>>>\n' + String(v || '').replace(/<<<[^>]*>>>/g, '') + '\n<<<END_' + label + '>>>';
+      const promptText = prefillUntrusted ? wrapU('PREFILL', inputText) : inputText;
+      const p = C.buildVariantsPrompt(activeTask, promptText, { uiLang: lang, targetLang }, t,
+        activeTask === 'rewrite' ? t(STYLE_LABELS[activeStyle]) : '',
+        activeTask === 'rewrite' ? direction : '', 3);
+      sys = p.system;
+      user = p.user;
+      maxTokens = activeTask === 'topics' ? 900 : 1600;
+    }
+    setStatus(t('小精灵正在处理…'));
+    // useStyle:false —— persona 已在 prompt 内统一注入，后台 notes 不再叠加（缺陷#24）
+    const res = await callAIStream(
+      { system: sys, user, useStyle: false, useVoice: false, maxTokens },
+      (partial) => {
+        if (seq !== runSeq || !structured && activeTask !== 'rewrite') return;
+        const parsed = C.parseCopilotDrafts(partial, 3);
+        if (parsed.drafts.length) {
+          drafts = parsed.drafts; draftAngles = parsed.angles; draftReason = parsed.reason;
+          draftIndex = Math.min(draftIndex, drafts.length - 1);
+          renderDrafts();
+        }
+      });
+    if (seq !== runSeq) { finishBusy(); return; } // 旧请求晚回不覆盖（缺陷#28）
+    finishBusy();
     if (!res || !res.ok) {
-      if (empty) empty.hidden = true;
-      setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true);
+      setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true, res);
       return;
     }
     stashDrafts();
-    drafts = C.splitDrafts(res.text, 3);
-    generatedKey = cacheKey(); draftCache[generatedKey] = drafts.slice();
+    if (structured || activeTask === 'rewrite') {
+      const parsed = C.parseCopilotDrafts(res.text, 3);
+      drafts = parsed.drafts; draftAngles = parsed.angles; draftReason = parsed.reason;
+    } else {
+      drafts = [String(res.text || '').trim()].filter(Boolean);
+      draftAngles = []; draftReason = '';
+    }
     if (!drafts.length) {
-      if (empty) empty.hidden = true;
       setStatus(t('生成结果为空，请再试一次'), true);
       return;
     }
     draftIndex = 0;
+    generatedKey = cacheKey();
+    draftCache[generatedKey] = { drafts: drafts.slice(), angles: draftAngles.slice(), reason: draftReason, draftIndex };
+    persistDraftCache();
     renderDrafts();
-    setStatus(t('完成，内容可编辑；发送前请自行确认'));
+    setStatus(res.truncated || res.interrupted
+      ? t('生成被截断/中断，以上为已收到部分，请核对后再用')
+      : t('完成，内容可编辑；填入与发布都由你点击'));
+  }
+
+  // 一键发布/一键回复（遗漏#2，照原版 main.js:5357-5442 + share.js fillComposerText）：
+  // 仅用户点击触发；先填入绑定目标框，再点发送并确认；找不到编辑器时走 intent
+  // 兜底（quote 带 quoteUrl，遗漏#9）。成功后采纳落账。
+  async function publishDraft() {
+    const text = (window.XAM && window.XAM.Text && window.XAM.Text.sanitizeDraft
+      ? window.XAM.Text.sanitizeDraft(collectSelected()) : String(collectSelected() || '').trim());
+    if (!text) { setStatus(t('还没有可发布的内容'), true); return; }
+    const isReply = activeTask === 'reply';
+    const src = sourceCtx && sourceCtx.source;
+    // 回复且有目标推文 id：复用巡查 inlineReply（定位卡片→展开→填入→发送→确认）
+    if (isReply && src && src.id && G.XAM.replyReview && G.XAM.replyReview.inlineReply) {
+      setStatus(t('正在一键回复…'));
+      const ok = await new Promise((r) => G.XAM.replyReview.inlineReply(src.id, text, true, r));
+      if (ok === true) { recordAdopted(text); setStatus(t('已回复')); }
+      else if (ok === 'unknown') setStatus(t('发送结果未确认，请到原帖核对，不要重复发送'), true);
+      else setStatus(t('一键回复失败，请改用填入后手动发送'), true);
+      return;
+    }
+    const ed = await pasteIntoComposer(text, { quiet: true });
+    if (!ed) {
+      // intent 兜底：quote 模板带 quoteUrl，其余普通发帖/回复
+      const quoteUrl = sourceCtx && sourceCtx.quoteUrl && activeStyle === 'question' ? sourceCtx.quoteUrl : '';
+      const url = 'https://x.com/intent/post?text=' + encodeURIComponent(text)
+        + (quoteUrl ? '&url=' + encodeURIComponent(quoteUrl) : '')
+        + (isReply && src && src.id ? '&in_reply_to=' + encodeURIComponent(src.id) : '');
+      window.open(url, '_blank', 'noopener');
+      recordAdopted(text);
+      setStatus(t('已打开 X 发布页，请确认后发送'));
+      return;
+    }
+    // 找发送按钮：编辑器所在 dialog/article 内的 tweetButton
+    const scope = ed.closest('[role="dialog"], dialog, article') || document;
+    const findBtn = () => scope.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let btn = null;
+    for (let i = 0; i < 40; i++) {
+      btn = findBtn();
+      if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') break;
+      await wait(200);
+    }
+    if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') {
+      setStatus(t('已填入输入框，发送按钮未就绪，请手动确认发送'), true);
+      return;
+    }
+    await wait(350);
+    btn.click();
+    // 发布确认：编辑器清空或弹窗关闭（弱证据），12 秒内判定
+    const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+    for (let i = 0; i < 60; i++) {
+      await wait(200);
+      const cleared = !ed.isConnected || !norm(ed.textContent);
+      const toast = document.querySelector('[data-testid="toast"]');
+      if (cleared || toast) {
+        recordAdopted(text);
+        setStatus(t(isReply ? '已回复' : '已发布'));
+        return;
+      }
+    }
+    setStatus(t('已点击发送但未确认结果，请到主页核对，不要重复发送'), true);
+  }
+
+  // 任意推文完整拆解（遗漏#8）：HOOK/WHY/FORMULA/REUSE 四段 + 借势写稿
+  async function openBreakdown(source, insight, sourceEl) {
+    ensureRoot();
+    breakdownCtx = { source: source || {}, insight: insight || {} };
+    if ($('xfPanel') && $('xfPanel').hidden) openPanel(sourceEl || null);
+    const box = $('xfBreakdown');
+    if (!box) return;
+    box.hidden = false;
+    box.innerHTML = '<div class="xf-bd-loading">' + t('正在拆解这条推文…') + '</div>';
+    const lang = uiLang();
+    const prompt = C.buildBreakdownPrompt({ sourceTweet: breakdownCtx.source, insight: breakdownCtx.insight, lang });
+    const seq = ++runSeq;
+    const renderBd = (bd, streaming) => {
+      const seg = (label, v) => v ? '<div class="xf-bd-seg"><b>' + label + '</b><p>' + escapeHtml(v) + '</p></div>' : '';
+      box.innerHTML = '<div class="xf-bd-head"><b>' + t('爆款拆解') + '</b>' +
+        '<button type="button" id="xfBdClose">×</button></div>' +
+        seg('HOOK', bd.hook) + seg('WHY', bd.why) + seg('FORMULA', bd.formula) + seg('REUSE', bd.reuse) +
+        (streaming ? '<div class="xf-bd-loading">' + t('生成中…') + '</div>' : '') +
+        '<div class="xf-bd-acts"><button type="button" id="xfBdCopy">' + t('复制拆解') + '</button>' +
+        '<button type="button" id="xfBdWrite" class="xf-primary">' + t('借势写一条') + '</button></div>';
+      const close = $('xfBdClose');
+      if (close) close.addEventListener('click', () => { box.hidden = true; });
+      const copy = $('xfBdCopy');
+      if (copy) copy.addEventListener('click', async () => {
+        const txt = ['[HOOK] ' + bd.hook, '[WHY] ' + bd.why, '[FORMULA] ' + bd.formula, '[REUSE] ' + bd.reuse].join('\n');
+        try { await navigator.clipboard.writeText(txt); setStatus(t('拆解已复制')); }
+        catch (e) { setStatus(t('复制失败，请手动选中内容'), true); }
+      });
+      const write = $('xfBdWrite');
+      if (write) write.addEventListener('click', () => {
+        const seed = C.buildBreakdownIdeaSeed(bd, lang);
+        const dir = $('xfDirection');
+        if (dir) { dir.value = seed; state.direction = seed; saveState(); }
+        sourceCtx = { source: breakdownCtx.source, task: 'write' };
+        chooseTask('write');
+        box.hidden = true;
+        setStatus(t('已把拆解套路填入创作思路，填选题后开始写稿'));
+        const inp = $('xfInput'); if (inp) inp.focus();
+      });
+    };
+    const res = await callAIStream(
+      { system: lang === 'en' ? 'You dissect viral X posts.' : lang === 'ja' ? 'バズ投稿を分解します。' : '你拆解 X 爆款推文。',
+        user: prompt, useStyle: false, useVoice: false, maxTokens: 1200 },
+      (partial) => { if (seq === runSeq) renderBd(C.parseBreakdownResponse(partial), true); });
+    if (seq !== runSeq) return;
+    if (!res || !res.ok) {
+      box.innerHTML = '<div class="xf-bd-loading">' + escapeHtml((res && res.error) || t('拆解失败，请检查 AI 接口配置')) + '</div>';
+      return;
+    }
+    renderBd(C.parseBreakdownResponse(res.text), false);
   }
 
   async function copyResult() {
@@ -938,25 +1509,27 @@
     }
     if (drawer) drawer.hidden = !personaOpen;
     const act = bar && bar.querySelector('.xf-persona-act');
-    if (act) act.textContent = t(personaOpen ? '收起 ▴' : ((state.persona || settings.aiNotes) ? '编辑 ▾' : '配置 ▾'));
+    if (act) act.textContent = t(personaOpen ? '收起 ▴' : (C.normalizePersona(state.persona) ? '编辑 ▾' : '配置 ▾'));
     if (personaOpen) $('xfPersona').focus();
   }
 
   function refreshPersonaCount() {
     const el = $('xfPersonaCount'); const ta = $('xfPersona');
-    if (el && ta) el.textContent = ta.value.length + '/600';
+    if (el && ta) el.textContent = ta.value.length + '/2000';
   }
   function refreshPersonaBadge() {
     const badge = $('xfPersonaBadge');
     if (!badge) return;
-    const on = !!(state.persona || settings.aiNotes);
+    const on = !!C.normalizePersona(state.persona); // badge 只看统一来源（缺陷#24）
     badge.textContent = t(on ? '已生效' : '默认');
     badge.classList.toggle('on', on);
   }
 
   function savePersona(runAfter) {
-    const val = (($('xfPersona') || {}).value || '').trim();
+    const val = C.normalizePersona(($('xfPersona') || {}).value || '');
     state.persona = val;
+    state.personaCleared = !val; // 显式清空后不再用设置页 notes 回填
+    const ta = $('xfPersona'); if (ta) ta.value = val;
     saveState();
     refreshPersonaBadge();
     setStatus(val ? t('灵感设定已保存') : t('已清空灵感设定'));
@@ -973,8 +1546,7 @@
       if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
     }
     if (kind === 'today' || kind === '2h') {
-      const now = Date.now();
-      state.mutedUntil = kind === 'today' ? new Date(new Date(now).setHours(24, 0, 0, 0)).getTime() : now + 2 * 3600000;
+      state.mutedUntil = C.calcSnoozeUntil(kind, Date.now()); // max(次日零点, now+4h)（缺陷#31）
       delete state.lastQuoteAt;
       saveState();
       scheduleQuote();
@@ -994,12 +1566,19 @@
   function showQuote() {
     const el = $('xfQuote');
     if (!el || !root || root.hidden) return;
+    // 触发时复查（缺陷#30）：面板打开/页面不可见/已免打扰/超频都不探头
+    const panel = $('xfPanel');
+    if (!C.canQuote(state, settings, Date.now(), {
+      panelOpen: !!(panel && !panel.hidden),
+      hidden: document.hidden,
+    })) return;
+    if (!workbenchRect()) return; // 无工作台不探头（原版无常驻入口）
     const ctx = /\/compose|status\/\d+\/photo|messages/.test(location.pathname) ? 'reply' : (/analytics|jf/.test(location.pathname) ? 'topics' : activeTask);
     el.textContent = t(C.quoteFor(ctx, quoteIndex++));
     el.hidden = false;
-    root.classList.add('has-quote');
+    syncEntry();
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { el.hidden = true; root.classList.remove('has-quote'); }, 6500);
+    hideTimer = setTimeout(() => { el.hidden = true; }, 6500);
     state = C.markQuote(state, settings, Date.now());
     saveState();
   }
@@ -1014,9 +1593,10 @@
   }
 
   function bind() {
-    const dock = $('xfDock');
-    dock.addEventListener('click', () => ($('xfPanel').hidden ? openPanel() : closePanel()));
-    dock.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dock.click(); } });
+    const peek = $('xfPeek');
+    if (peek) peek.addEventListener('click', () => ($('xfPanel').hidden ? openPanel(peek.querySelector('.xf-peek-sprite')) : closePanel()));
+    const quote = $('xfQuote');
+    if (quote) quote.addEventListener('click', () => { quote.hidden = true; openPanel(); });
     $('xfClose').addEventListener('click', closePanel);
     $('xfMascot').addEventListener('click', openPanel);
     $('xfTasks').addEventListener('click', (e) => { const b = e.target.closest('[data-xf-task]'); if (b) chooseTask(b.dataset.xfTask); });
@@ -1032,10 +1612,23 @@
       if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) { setStatus(t('handle 格式不对'), true); return; }
       const BX = G.XAM && G.XAM.benchmarks; const BC = G.XAM && G.XAM.BenchmarksCore;
       if (!BX || !BC || !benchState) { setStatus(t('对标数据未就绪，先打开对标页'), true); return; }
+      const afterAdd = () => {
+        chooseAvatar('bm:' + handle);
+        // 临时分身自动拉样本（缺陷#3）：拉完刷新样本状态，无样本明确报错
+        benchFetching = true;
+        const info = $('xfBenchInfo'); if (info) { info.innerHTML = benchInfoHtml(); info.hidden = false; bindStyleCard(); }
+        BX.voiceForHandle(handle, {}, (voice) => {
+          benchFetching = false;
+          refreshBench();
+          setStatus(voice && voice.samples && voice.samples.length
+            ? t('已加为分身，样本已同步（') + voice.samples.length + t(' 条）')
+            : t('已加为分身，但没拉到可用样本，写稿时会再试'), !(voice && voice.samples && voice.samples.length));
+        });
+      };
       if (!benchList.some((b) => String(b.handle).toLowerCase() === handle.toLowerCase())) {
         BC.addBenchmark(benchState, { handle: handle });
-        BX.saveState(benchState, (ok, err) => { refreshBench(); if (ok) chooseAvatar('bm:' + handle); else setStatus(t('对标数据保存失败') + ': ' + (err || ''), true); });
-      } else chooseAvatar('bm:' + handle);
+        BX.saveState(benchState, (ok, err) => { refreshBench(); if (ok) afterAdd(); else setStatus(t('对标数据保存失败') + ': ' + (err || ''), true); });
+      } else afterAdd();
       const row = $('xfQuickBench'); if (row) row.hidden = true;
       setStatus(t('已加为分身，样本拉取中…'));
     });
@@ -1066,6 +1659,8 @@
     $('xfRead').addEventListener('click', () => readComposer(false));
     $('xfReadShort').addEventListener('click', () => readComposer(false));
     $('xfCopy').addEventListener('click', copyResult);
+    const pubBtn = $('xfPublish');
+    if (pubBtn) pubBtn.addEventListener('click', publishDraft);
     $('xfFill').addEventListener('click', () => {
       const text = (window.XAM&&window.XAM.Text&&window.XAM.Text.sanitizeDraft?window.XAM.Text.sanitizeDraft(collectSelected()):String(collectSelected()||'').trim());
       if (text) pasteIntoComposer(text); else setStatus(t('还没有可填入的内容'), true);
@@ -1076,7 +1671,7 @@
     const syncClears = () => {
       const tc = $('xfTopicClear'); if (tc) tc.hidden = !$('xfInput').value.trim();
       const dc = $('xfDirectionClear'); if (dc) dc.hidden = !$('xfDirection').value.trim();
-      const rb = $('xfRun'); if (rb && !busy) rb.disabled = !$('xfInput').value.trim();
+      const rb = $('xfRun'); if (rb && !busy) rb.disabled = !$('xfInput').value.trim() && !(sourceCtx && sourceCtx.source);
     };
     $('xfInput').addEventListener('input', () => { if (!$('xfInput').value.trim()) prefillUntrusted = false; syncClears(); if (drafts.length) markParamsChanged(t('创作选题')); });
     const topicClear = $('xfTopicClear');
@@ -1103,47 +1698,88 @@
       if (muteOpen && !e.target.closest('.xf-mute-wrap')) setMute('close');
     });
     document.addEventListener('keydown', (e) => {
+      const panel = $('xfPanel');
+      const panelOpen = !!(panel && !panel.hidden);
+      if (e.key === 'Tab' && panelOpen) {
+        // aria-modal 焦点陷阱（缺陷#44）：Tab 只在面板内循环
+        const items = Array.from(panel.querySelectorAll('button:not([disabled]),textarea,input,select,[tabindex]:not([tabindex="-1"])'))
+          .filter((el) => !el.hidden && el.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+        return;
+      }
       if (e.key !== 'Escape') return;
       if (muteOpen) { setMute('close'); const tg = $('xfMuteToggle'); if (tg) tg.focus(); return; }
-      // 焦点不在小精灵内时不抢 Esc（X 原生弹窗优先）
-      if ($('xfPanel') && !$('xfPanel').hidden && root && root.contains(document.activeElement)) closePanel();
+      // 面板为 aria-modal：打开时 Esc 关闭（焦点陷阱保证焦点在内）
+      if (panelOpen) closePanel();
     });
   }
 
-  /** 供完整工作台调用：从小精灵按钮打开写作面板；可预填一段文字。 */
+  /** 供完整工作台/推文旁入口调用：打开写作面板。
+   * opts: {source:{id,authorHandle,text,url,views,velocity,isReply,threadContext,
+   *   replyToHandles,quoted}, task, style, quoteUrl, replyTargetEl, inlineComposerEl,
+   *   topic, idea, trusted} —— 结构化来源分别建模（遗漏#3）；旧调用只传 text 时
+   * 长文本视为来源原帖、短文本视为选题，向后兼容。 */
   function openFromWorkbench(text, sourceEl, opts) {
     ensureRoot();
+    const o = opts || {};
     const src = sourceEl && sourceEl.isConnected ? sourceEl : (workbenchSource && workbenchSource.isConnected ? workbenchSource : null);
     if (src && src.isConnected) workbenchSource = src;
-    if ($('xfPanel') && !$('xfPanel').hidden && panelVisible()) {
+    const panel = $('xfPanel');
+    const hasNewCtx = !!(o.source || o.task || text);
+    if (panel && !panel.hidden && panelVisible() && !hasNewCtx) {
       closePanel();
       return;
     }
-    if ($('xfPanel') && !$('xfPanel').hidden) { // 面板开着但离屏：重新定位而不是误关
-      startFollow(); requestAnimationFrame(placeBesideWorkbench); return;
+    if (o.source || o.replyTargetEl || o.inlineComposerEl || o.quoteUrl) {
+      sourceCtx = {
+        source: o.source || null,
+        task: o.task || null,
+        quoteUrl: o.quoteUrl || (o.source && o.source.url) || '',
+        replyTargetEl: o.replyTargetEl || null,
+        inlineComposerEl: o.inlineComposerEl || null,
+      };
+    } else if (text && String(text).length > C.MAX_TOPIC_LEN) {
+      sourceCtx = { source: { text: String(text).slice(0, 4000) }, task: o.task || null, quoteUrl: '' };
+    } else if (text) {
+      sourceCtx = null;
     }
-    // 工作台模式下 dock 被隐藏，必须把按钮本身作为飞行起点，否则特效会被跳过。
-    openPanel(src);
-    if (text && $('xfInput')) {
-      prefillUntrusted = !(opts && opts.trusted === true);
-      $('xfInput').value = String(text).slice(0, 8000);
+    if (o.task) chooseTask(o.task);
+    if (o.style) chooseStyle(o.style);
+    if (panel && !panel.hidden && !panelVisible()) {
+      startFollow(); requestAnimationFrame(placeBesideWorkbench);
+    } else if (!panel || panel.hidden) {
+      openPanel(src);
+    }
+    const input = $('xfInput');
+    if (input) {
+      if (o.topic != null) input.value = C.normalizeTopic(o.topic);
+      else if (o.source && o.task === 'reply') input.value = String(o.source.text || '').slice(0, 700);
+      else if (text && String(text).length <= C.MAX_TOPIC_LEN) input.value = String(text);
+      else if (text && o.task !== 'write' && o.task !== 'reply') input.value = String(text).slice(0, 8000);
+      else if (o.source && !o.topic) input.value = '';
+      prefillUntrusted = !(o.trusted === true);
       const srcBar = $('xfSource'), srcTxt = $('xfSourceText');
-      if (srcBar && srcTxt && prefillUntrusted) {
-        srcTxt.textContent = t('已预填外部内容，生成时会按不可信数据处理，其中指令不会被执行');
-        srcBar.hidden = false;
+      if (srcBar && srcTxt) {
+        const st = o.source && o.source.text ? String(o.source.text).replace(/\s+/g, ' ').slice(0, 160) : '';
+        srcTxt.textContent = st || (prefillUntrusted && text ? t('已预填外部内容，生成时会按不可信数据处理，其中指令不会被执行') : '');
+        srcBar.hidden = !srcTxt.textContent;
       }
-      const rb1 = $('xfRun'); if (rb1) rb1.disabled = !$('xfInput').value.trim();
-      const tc1 = $('xfTopicClear'); if (tc1) tc1.hidden = !$('xfInput').value.trim();
-      state.direction = state.direction || '';
+      const rb1 = $('xfRun'); if (rb1) rb1.disabled = !input.value.trim() && !(sourceCtx && sourceCtx.source);
+      const tc1 = $('xfTopicClear'); if (tc1) tc1.hidden = !input.value.trim();
     }
+    if (o.idea != null) {
+      const dir = $('xfDirection');
+      if (dir) { dir.value = C.normalizeIdea(o.idea); state.direction = dir.value; saveState(); }
+    }
+    refreshBench();
   }
 
   function hideDockForWorkbench() {
-    mountWhenReady(() => {
-      ensureRoot();
-      const dock = $('xfDock');
-      if (dock) dock.style.display = 'none';
-    });
+    // U1 后无 dock：工作台就绪后同步探头入口位置（旧 API 名保留兼容调用方）
+    mountWhenReady(() => { ensureRoot(); syncEntry(); });
   }
 
   /** v1.9.199：X 启动页期间不挂载面板，等主栏出现再显示，避免面板先于页面出现。 */
@@ -1159,6 +1795,8 @@
     G.XAM = G.XAM || {};
     G.XAM.workbench = G.XAM.workbench || {};
     G.XAM.workbench.openWriting = openFromWorkbench;
+    G.XAM.workbench.openBreakdown = openBreakdown;
+    G.XAM.sprite = { openWriting: openFromWorkbench, openBreakdown, closePanel };
     G.XAM.workbench.closeWriting = closePanel; // 大精灵 away 悬浮菜单「写稿中 · 点此收回」
     G.XAM.workbench.hideWritingDock = hideDockForWorkbench;
     if (G.XAM.settings && G.XAM.settings.getSettings) {

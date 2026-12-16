@@ -19,10 +19,12 @@ t('旧存档缺字段时默认每小时、每天 4 次', () => {
 });
 
 t('巡检间隔按分钟严格执行', () => {
+  // 频率对齐原版 PEEK_PROFILES：normal 冷却 60 分钟，设置只能收紧不能放宽
   const s = Object.assign({}, base, { replyReviewIntervalMinutes: 15 });
-  eq(R.canPeek({ lastPeekAt: NOW - 14 * 60000 }, s, NOW, '2026-12-12'), false, '14 分钟不触发');
-  eq(R.canPeek({ lastPeekAt: NOW - 15 * 60000 }, s, NOW, '2026-12-12'), true, '15 分钟触发');
-  eq(R.canPeek({ lastPeekAt: NOW - 30 * 60000 }, Object.assign({}, base, { replyReviewIntervalMinutes: 30 }), NOW, '2026-12-12'), true, '30 分钟触发');
+  eq(R.canPeek({ lastPeekAt: NOW - 59 * 60000 }, s, NOW, '2026-12-12'), false, '59 分钟不触发');
+  eq(R.canPeek({ lastPeekAt: NOW - 60 * 60000 }, s, NOW, '2026-12-12'), true, '60 分钟触发');
+  eq(R.canPeek({ lastPeekAt: NOW - 119 * 60000 }, Object.assign({}, base, { replyReviewIntervalMinutes: 120 }), NOW, '2026-12-12'), false, '设置收紧到 120 分钟生效');
+  eq(R.canPeek({ lastPeekAt: NOW - 120 * 60000 }, Object.assign({}, base, { replyReviewIntervalMinutes: 120 }), NOW, '2026-12-12'), true, '120 分钟触发');
 });
 
 t('达到每日上限后不再巡检，次日恢复', () => {

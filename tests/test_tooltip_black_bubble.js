@@ -91,7 +91,7 @@ ok(/\.xam-tip-bd \{[^}]*padding: 6px 10px/.test(tipCss), 'tip 内边距 6px 10px
 
 // ---- 工作台窄提示深色同黑 ----
 ok(wbCss.includes('.xwb-tip-layer.narrow{min-width:0;max-width:min(280px'), '工作台窄提示规格（图二来源）');
-ok(/\.xwb-tip-layer\.narrow\{color:#e7e9ea;background:rgba\(15,20,25,\.92\)/.test(wbCss), '工作台窄提示深色主题同黑底');
+ok(wbCss.includes('.xwb-tip-layer{color:#0f1419;background:rgba(255,255,255,.94)') && !wbCss.includes('.xwb-tip-layer.narrow{color:#e7e9ea'), '工作台窄提示深色整层反白(U22)');
 
 console.log('\n黑气泡 tooltip：' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

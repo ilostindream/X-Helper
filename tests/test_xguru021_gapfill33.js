@@ -15,7 +15,7 @@ ok('面板头部：认证账号徽章在名字旁，粉丝行在名字下', () =
   const shell = wb.slice(wb.indexOf('function shell()'), wb.indexOf('function applySavedPos'));
   assert.ok(shell.indexOf('xwbName') < shell.indexOf('xwbVbadge'), 'name before badge');
   assert.ok(shell.indexOf('xwbVbadge') < shell.indexOf('xwbFollowers'), 'stats below name row');
-  assert.ok(wcss.includes('.xwb-head-actions'), 'actions row css');
+  assert.ok(!wcss.includes('.xwb-head-actions') && wcss.includes('.xwb-tools .xwb-ico'), 'U8 整行三按钮已去，图标行接管');
 });
 
 ok('面板头部：分享数据/评论巡检/立即同步文字行，开通Pro按许可状态', () => {

@@ -37,9 +37,10 @@ t('主动语录按上下文切换', () => {
 t('主动搭话有冷却与每日上限', () => {
   const now = new Date(2026, 11, 12, 10, 0, 0).getTime();
   const s = { aiSpriteQuotes: true };
-  assert.strictEqual(C.canQuote({ lastQuoteAt: now - 9 * 60000 }, s, now), false);
-  assert.strictEqual(C.canQuote({ lastQuoteAt: now - 11 * 60000 }, s, now), true);
-  const capped = { quoteDay: C.dayKey(now), quoteCount: 6, lastQuoteAt: now - 11 * 60000 };
+  // 频控对齐原版探头：normal 45 分钟/天 5 次
+  assert.strictEqual(C.canQuote({ lastQuoteAt: now - 44 * 60000 }, s, now), false);
+  assert.strictEqual(C.canQuote({ lastQuoteAt: now - 46 * 60000 }, s, now), true);
+  const capped = { quoteDay: C.dayKey(now), quoteCount: 5, lastQuoteAt: now - 46 * 60000 };
   assert.strictEqual(C.canQuote(capped, s, now), false);
   assert.strictEqual(C.canQuote({}, { aiSpriteQuotes: false }, now), false);
   const next = C.markQuote({ quoteDay: C.dayKey(now), quoteCount: 2 }, s, now);

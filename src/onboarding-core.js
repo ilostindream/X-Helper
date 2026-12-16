@@ -1,6 +1,6 @@
-/* 首次引导 · 纯逻辑层（v1.9.155）
+/* 首次引导 · 纯逻辑层（v1.9.155；审计 C 批遗漏 #16/#18 补全屏聚光灯与庆祝第二步）
  * 数据状态驱动的四段式：数据引导(A) → 庆祝(C) → AI 人设(D)，加静态兼容三步。
- * 只在设置页内展示，绝不在 X 页面加浮层/聚光灯（铁律）。
+ * 聚光灯步骤判定与 persona chips 为纯函数，DOM 渲染在 workbench.js。
  * 纯函数：无 DOM/网络/存储，全部状态由调用方传入。 */
 (function (root) {
   'use strict';
@@ -87,9 +87,72 @@
     };
   }
 
+
+  /* ---------- 全屏聚光灯引导（遗漏#16，照原版 main.js:4119-4340） ----------
+   * step1 同步收益页 → step2 同步曝光趋势 → stepContent 同步近期爆款 → homeCard 完成定位。
+   * state: { hasRewards, hasOverview, hasContent, pathname, dismissed, homeHintPending,
+   *          analyticsLocked, panelOpen, collapsed } */
+  const SPOTLIGHT_STEPS = {
+    step1: { badgeZh: '第 1/3 步', badgeEn: 'Step 1 of 3', titleZh: '点这里同步收益页', titleEn: 'Click to sync Rewards',
+      descZh: '打开一次原创内容奖励页，即可确认开通状态与收益/进度', descEn: 'Open Creator Rewards once to check enrollment and rewards or progress',
+      hintZh: '直接点击高亮卡片 →', hintEn: 'Click highlighted card →',
+      href: 'https://x.com/i/jf/creators/original_content_rewards', pathRe: /^\/i\/jf\/creators\/original_content_rewards/ },
+    step2: { badgeZh: '第 2/3 步', badgeEn: 'Step 2 of 3', titleZh: '点这里同步曝光趋势', titleEn: 'Click to sync Analytics',
+      descZh: '打开一次数据分析页，即可读取每日曝光与蓝V占比趋势', descEn: 'Open X Analytics once to load daily views and verified share',
+      hintZh: '直接点击高亮卡片 →', hintEn: 'Click highlighted card →',
+      href: 'https://x.com/i/account_analytics', pathRe: /^\/i\/account_analytics\/?$/ },
+    stepContent: { badgeZh: '第 3/3 步', badgeEn: 'Step 3 of 3', titleZh: '点这里同步近期爆款', titleEn: 'Click to sync top posts',
+      descZh: '打开一次「数据分析 › 内容」页，即可抓取近期爆款榜', descEn: 'Open Analytics › Content once to load your top posts',
+      hintZh: '去内容页同步 →', hintEn: 'Open Content page →',
+      href: 'https://x.com/i/account_analytics/content', pathRe: /^\/i\/account_analytics\/content/ },
+    homeCard: { badgeZh: '引导完成', badgeEn: 'All set', titleZh: '以后就在这里看数据', titleEn: 'Your dashboard lives right here',
+      descZh: 'X-Helper 已常驻在 X 页面，以后打开 X 就能直接在这里看收益和爆款。',
+      descEn: 'X-Helper stays right here — check earnings and top posts anytime you open X.',
+      hintZh: '', hintEn: '', href: '', pathRe: /^\/(home)?$/ },
+  };
+  function spotlightStep(state) {
+    const s = state || {};
+    if (s.collapsed || s.panelOpen) return null;
+    const path = String(s.pathname || '');
+    if (s.homeHintPending && SPOTLIGHT_STEPS.homeCard.pathRe.test(path)) return 'homeCard';
+    if (s.dismissed || s.analyticsLocked) return null;
+    if (!s.hasRewards && !SPOTLIGHT_STEPS.step1.pathRe.test(path)) return 'step1';
+    if (s.hasRewards && !s.hasOverview && !SPOTLIGHT_STEPS.step2.pathRe.test(path)) return 'step2';
+    if (s.hasRewards && s.hasOverview && !s.hasContent && !SPOTLIGHT_STEPS.stepContent.pathRe.test(path)) return 'stepContent';
+    return null;
+  }
+
+  /* ---------- 庆祝弹窗第二步 persona 编辑（遗漏#18，照原版 view.js:2136-2262） ---------- */
+  const PERSONA_CHIPS = [
+    { id: 'quote', labelZh: '口语短句', labelEn: 'Short & punchy', valZh: '口语短句，少用破折号', valEn: 'Short & punchy, conversational tone' },
+    { id: 'checklist', labelZh: '干货清单', labelEn: 'Bullet list', valZh: '干货清单，结论先行', valEn: 'Lead with conclusion, 3 tight bullets' },
+    { id: 'contrarian', labelZh: '犀利观点', labelEn: 'Sharp take', valZh: '观点犀利，结尾加开放提问', valEn: 'Sharp contrarian take + open question' },
+    { id: 'story', labelZh: '实操对比', labelEn: 'Before / After', valZh: '多讲实操细节，真实对比变化', valEn: 'Concrete before/after workflow details' },
+  ];
+  const PERSONA_MAX = 2000;
+  // chip 开关：已含则移除该句，未含则追加（分号分隔），总长截断 2000
+  function togglePersonaChip(draft, val) {
+    const v = String(val || '').trim();
+    let text = String(draft || '').trim();
+    if (!v) return text.slice(0, PERSONA_MAX);
+    if (text.includes(v)) {
+      text = text.replace(v, '').replace(/[；;，,、]\s*[；;，,、]/g, '；')
+        .replace(/^[；;，,、\s]+|[；;，,、\s]+$/g, '').trim();
+    } else {
+      text = text ? text.replace(/[；;]\s*$/, '') + '；' + v : v;
+    }
+    return text.slice(0, PERSONA_MAX);
+  }
+  const CELEBRATE_TRUST = [
+    { zh: '默认可用你自己的 X Grok，免费无需填 Key', en: 'Uses your own X Grok · free, no key needed' },
+    { zh: '支持在设置里随时切换 Pro 云端 / 自定义 API', en: 'Switch to Pro Cloud / custom API anytime in Settings' },
+    { zh: '数据仅存本地，100% 归你所有', en: 'Local-only storage · 100% your data' },
+  ];
+
   const api = {
     KEY, STYLE_KEY: STYLE_KEY, STAGES, STYLES,
     dataMilestones, nextStage, markSeen, normalizeStyles, buildPersona, celebration,
+    SPOTLIGHT_STEPS, spotlightStep, PERSONA_CHIPS, PERSONA_MAX, togglePersonaChip, CELEBRATE_TRUST,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};

@@ -23,8 +23,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.js
 assert.ok(manifest.version >= '1.9.224');
 console.log('v1.9.224 sprite full ok');
 const R = require('../src/reply-review-core.js');
-assert.strictEqual(R.randomReplyDelayMs(() => 0), 8000);
-assert.ok(R.randomReplyDelayMs(() => 0.999) <= 25000 && R.randomReplyDelayMs(() => 0.5) > 8000);
+assert.strictEqual(R.randomReplyDelayMs(() => 0), 2500);
+assert.ok(R.randomReplyDelayMs(() => 0.999) <= 4500 && R.randomReplyDelayMs(() => 0.5) > 2500);
 const rr = fs.readFileSync(path.join(__dirname, '../src/reply-review.js'), 'utf8');
 assert.ok(rr.includes('randomReplyDelayMs') && !rr.includes('setTimeout(resolve, 2200)'), 'random interval replaces fixed');
 console.log('patrol random delay ok');

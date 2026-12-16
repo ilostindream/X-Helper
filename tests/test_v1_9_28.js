@@ -59,11 +59,11 @@ t('卡片样式与实心保存按钮（浅色 + 深色）', () => {
 console.log('\n[2] 档位图标（🌱 正常 / 🚀 飙升 / 🔥 爆款）');
 
 t('heatTier：爆款 🔥 红 / 飙升 🚀 橙 / 正常 🌱 灰', () => {
-  assert.ok(content.includes("return { icon: '🔥', color: '#f4212e', name: '爆款' }"), '爆款档应为 🔥');
-  assert.ok(content.includes("return { icon: '🚀', color: '#f7931a', name: '飙升' }"), '飙升档应为 🚀');
-  assert.ok(content.includes("return { icon: '🌱', color: '#536471', name: '正常' }"), '正常档应为 🌱');
-  assert.ok(content.includes("tier.name === '飙升' ? 't2'"), '.vel 颜色映射未同步');
-  assert.ok(content.includes("vph >= 250") && content.includes("color: '#00ba7c', name: '上升'"), '250/h 绿色档');
+  assert.ok(content.includes("return { icon: '🔥', color: '#f4212e', name: '核爆级' }"), '核爆级档应为 🔥');
+  assert.ok(content.includes("return { icon: '🚀', color: '#f7931a', name: '起量中' }"), '起量中档应为 🚀');
+  assert.ok(content.includes("return { icon: '🌱', color: '#00ba7c', name: '刚发芽' }"), '刚发芽档应为 🌱');
+  assert.ok(content.includes("tier.name === '起量中' ? 't2'"), '.vel 颜色映射未同步');
+  assert.ok(!content.includes("name: '上升'"), '旧 250/h 绿色档已去（对齐原版三档）');
   assert.ok(!content.includes("'平稳'"), '旧档位名残留');
 });
 

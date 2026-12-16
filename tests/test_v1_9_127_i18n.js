@@ -44,7 +44,7 @@ t('popup / options 页加载 i18n-core 且在业务脚本之前', () => {
   ok(opt.includes('src="i18n-core.js"') && opt.indexOf('src="i18n-core.js"') < opt.indexOf('src="options.js"'), 'options.html');
 });
 t('background 经 importScripts 加载 i18n-core', () =>
-  ok(R('src/background.js').includes("importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js')")));
+  ok(R('src/background.js').includes("importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js')")));
 t('settings 有 lang 默认值与白名单', () => {
   const s = R('src/settings.js');
   ok(s.includes("lang: 'auto'"), 'DEFAULTS 缺 lang');
@@ -81,7 +81,7 @@ t('resolveLang：auto 跟随浏览器', () => {
   ok(I.resolveLang('auto', 'en') === 'en');
   ok(I.resolveLang('auto', 'ja-JP') === 'ja');
   ok(I.resolveLang('auto', 'zh-CN') === 'zh');
-  ok(I.resolveLang('auto', 'fr-FR') === 'zh');
+  ok(I.resolveLang('auto', 'fr-FR') === 'en'); // 对齐原版：非 zh/ja 归 en
   ok(I.resolveLang('auto', '') === 'zh');
   ok(I.resolveLang('auto', null) === 'zh');
   ok(I.resolveLang(undefined, 'en-GB') === 'en');

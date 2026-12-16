@@ -15,9 +15,9 @@ ok(css.includes('.xwb-topictext{flex:1;min-width:0;font-size:12.5px'),'topic tex
 ok(css.includes('white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'),'topic single line ellipsis');
 ok(wb.includes("data-act=\"topic-draft\"")&&wb.includes("t('去写稿')"),'topic draft button');
 // 爆款排行行
-ok(css.includes('.xwb-card .xwb-hitrank{width:20px;height:20px'),'rank 20');
+ok(css.includes('.xwb-card .xwb-hitrank{width:18px;height:18px'),'rank 18 原版');
 ok(css.includes('.xwb-card .xwb-hittext{display:block;white-space:nowrap'),'hit title single line');
-ok(css.includes('.xwb-card .xwb-hitbar{width:70px'),'hit bar 70');
+ok(css.includes('.xwb-card .xwb-hitbar{width:64px'),'hit bar 64 原版pbar');
 // 底部收尾：无借势大按钮/收益页行，回复占比行收尾
 ok(!wb.includes("t('借势写一篇')")&&!wb.includes("t('收益页 →')"),'no bottom CTA / rewards link');
 ok(wb.includes('r.replyShare >= 0.15')&&wb.includes('xwb-hitreply'),'reply share row kept');

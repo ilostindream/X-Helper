@@ -88,7 +88,7 @@ eq(st0.handledIds.length, 0, 'input state not mutated');
 eq(st1.handledIds.indexOf('a') >= 0, true, 'handled id added');
 eq(st1.stats.reply, 1, 'reply stat ++');
 const st2 = R.applyDecision(st1, { id: 'b', author: 'spammer' }, 'block');
-ok(st2.blacklist.some(h => h.toLowerCase() === 'spammer'), 'block -> blacklist');
+ok(st2.blacklist.some(h => h.handle === 'spammer' && h.reason && h.addedAt > 0), 'block -> blacklist 对象（原因/时间）');
 eq(st2.stats.block, 1, 'block stat ++');
 const st3 = R.applyDecision(st2, { id: 'a', author: 'alice' }, 'ignore');
 eq(st3.handledIds.length, 2, 'handled id dedup');

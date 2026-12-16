@@ -10,7 +10,8 @@
  * 本扩展最低支持 111，不能依赖）；SHA-512 走 crypto.subtle（安全上下文均有）。
  * 验签失败/无密钥/已过期一律降级为免费层，绝不影响免费功能。
  *
- * 门控口径（单一事实源 src/monetization-config.js 的额度在此镜像为常量，
+ * 门控口径（单一事实源 src/monetization-config.js 已由 manifest 在本文件之前加载，
+ * window.XAM.Monetization 运行时可读 tierOf/额度；额度在此镜像为常量，
  * 由 tests/test_v1_9_129_license.js 断言两处一致，防漂移）：
  *   关系梳理结果每类前 10 条、批量取关 10/天、媒体批量备份每批 20 条。
  */

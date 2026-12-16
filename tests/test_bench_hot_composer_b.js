@@ -94,7 +94,7 @@ ok('风格卡内编接线：卡上编辑/保存/取消还原/空不删卡/手动
   assert.ok(wb.includes('id="xwbBmCardEdit"'), '卡上 textarea');
   assert.ok(wb.includes("data-act=\"bm-card-save\"") && wb.includes("data-act=\"bm-card-cancel\""), '保存/取消');
   assert.ok(wb.includes('bmCardEdit = { handle: bm.handle, draft: original, original }'), '取消还原靠不落盘');
-  assert.ok(wb.includes("showFlash(t('风格卡不能为空'))"), '空保存拦截');
+  assert.ok(wb.includes("showFlash(t('风格卡已清空'))") && wb.includes('bm-card-clear'), '空保存清卡+清空按钮（对齐原版）');
   assert.ok(wb.includes('isEdited: true'), '手动编辑标记');
   assert.ok(!wb.includes("window.prompt(t('编辑风格卡"), '不再用 prompt 编辑');
   assert.ok(wb.includes("t('手动填写')"), '无卡可手动填写');

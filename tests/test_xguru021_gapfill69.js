@@ -12,7 +12,7 @@ const cl = C.clampPanelPos(-50, 9999, 300, 150, 1000, 800, 8);
 ok(cl.x === 8 && cl.y === 642, 'clamp 8px margin: ' + JSON.stringify(cl));
 ok(C.clampPanelPos(100, 100, 2000, 2000, 800, 600, 8).x === 8, 'oversize sticks margin');
 // 结构：整卡 data-drag、role button、chevron 18、黑气泡
-ok(wb.includes('class="xwb-minicard" id="xwbFab" data-drag="1"'), 'mini data-drag');
+ok(wb.includes('class="xwb-minicard" id="xwbFab"') && !wb.includes('data-drag='), 'mini 无死属性 data-drag');
 ok(wb.includes('role="button" tabindex="0"'), 'mini keyboard focusable');
 ok(wb.includes('width="18" height="18"') && wb.includes('M6 9l6 6 6-6'), 'chevron 18');
 ok(!wb.slice(wb.indexOf('最小化摘要卡'), wb.indexOf('最小化摘要卡') + 1600).includes('蓝V大神'), 'mini 无蓝V大神');
@@ -29,7 +29,7 @@ ok(wb.includes('Math.abs(dx) + Math.abs(dy) <= 3'), 'drag threshold 3');
 ok(wb.includes('dragMoved && e.detail > 0'), 'drag suppresses click');
 ok(wb.includes('C.clampPanelPos(ox + dx, oy + dy'), 'drag clamp');
 ok(!wb.includes('window.innerWidth <= 520 || dragging'), '窄屏也可拖');
-ok(wb.includes("settings.wbDisplayMode === 'dock') return"), 'dock 不拖');
+ok(wb.includes('const dock = isDockMode();') && wb.includes('if (dock) return;'), 'dock 不拖');
 ok(wb.includes('[head, mini].forEach'), '标题栏+整卡共用拖动');
 // 切换：右下锚点、折叠落盘、键盘展开
 ok(wb.includes('r0.right - root.offsetWidth') && wb.includes('r0.bottom - root.offsetHeight'), '右下锚点');

@@ -25,7 +25,7 @@ ok('预估柱金额显示整期预估（amt），不再显示 soFar', () => {
 ok('预估柱＝浅蓝底 + 虚线框 + 底部实心已赚段', () => {
   assert.ok(css.includes('.xwb-bartrack .xwb-bar-full{position:relative;overflow:hidden;box-sizing:border-box;background:rgba(29,155,240,.12);border:1.5px dashed #1d9bf0'), '虚线框定义');
   assert.ok(css.includes('.xwb-bartrack .xwb-bar-earned{position:absolute;left:0;right:0;bottom:0;background:#1d9bf0'), '底部实心蓝');
-  const seg = js.slice(js.indexOf('const fill = p.kind === \'estimate\''), js.indexOf('const val ='));
+  const seg = js.slice(js.indexOf('const fill = p.kind === \'estimate\''), js.indexOf('const val =', js.indexOf('const fill = p.kind')));
   assert.ok(seg.includes('xwb-bar-full') && seg.includes('xwb-bar-earned'), '预估柱渲染含两层');
 });
 
@@ -36,7 +36,7 @@ ok('已发放柱柔和蓝灰，不再用蓝色渐变', () => {
 
 ok('预估柱金额蓝色且字号 13px、日期加粗深色', () => {
   assert.ok(css.includes('.xwb-barcol.is-est .xwb-barval{color:#1d9bf0;font-size:13px}'));
-  assert.ok(css.includes('.xwb-barcol.is-est .xwb-bardate{color:#0f1419;font-weight:700}'));
+  assert.ok(css.includes('.xwb-barcol.is-est .xwb-bardate{color:var(--fg);font-weight:700}'));
 });
 
 ok('图例三色块：已发放蓝灰 / 已赚蓝 / 预估虚线框', () => {

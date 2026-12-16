@@ -39,9 +39,14 @@
   var pending = {};
   var seq = 0;
 
-  // 与 MAIN world 握手（幂等）
+  // 与 MAIN world 握手（幂等）。竞态（缺陷#55）：inject 未就绪时 arm+fetch
+  // 一起丢失，旧版只能等 20s 超时重试；xam:ready 时重 arm 并重发未决请求。
   post({ type: 'arm' });
-  try { window.addEventListener('xam:ready', function () { post({ type: 'arm' }); }); } catch (e) {}
+  var pendingReqs = {};
+  try { window.addEventListener('xam:ready', function () {
+    post({ type: 'arm' });
+    Object.keys(pendingReqs).forEach(function (id) { post(pendingReqs[id]); });
+  }); } catch (e) {}
 
   /* ---------- 存储 ---------- */
   function loadState(cb) {
@@ -75,17 +80,18 @@
     post({ type: 'arm' }); // v230: 拉取前重新握手，秒拉取不空白
     var id = ++seq;
     var timer = setTimeout(function () {
-      if (pending[id]) { delete pending[id];
+      if (pending[id]) { delete pending[id]; delete pendingReqs[id];
         if (!retried) fetchTweets(handle, cb, true);
         else cb({ ok: false, error: 'timeout' }); }
     }, 20000);
     pending[id] = function (res) {
-      clearTimeout(timer);
+      clearTimeout(timer); delete pendingReqs[id];
       if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status, profile: res.profile || null }); return; }
       var parsed = parseTimeline(res.body, handle);
       cb({ ok: true, posts: parsed.posts, profile: Object.assign({}, res.profile || {}, parsed.profile || {}, { avatar: (parsed.profile && parsed.profile.avatar) || (res.profile && res.profile.avatar) || '', followers: (parsed.profile && parsed.profile.followers) || (res.profile && res.profile.followers) || 0, name: (parsed.profile && parsed.profile.name) || (res.profile && res.profile.name) || '' }), rateRemaining: res.rateRemaining, rateReset: res.rateReset });
     };
-    post({ type: 'fetch', reqId: id, handle: handle });
+    pendingReqs[id] = { type: 'fetch', reqId: id, handle: handle };
+    post(pendingReqs[id]);
   }
 
   /* 解析 X UserTweets GraphQL 响应：递归找带 full_text + views 的 tweet 节点。
@@ -184,7 +190,7 @@
     if (card) card = wrap(card);
     var sampleStr = samples.length
       ? wrap(samples.map(function (s, i) { return '[' + (i + 1) + ']\n' + String(s.text || ''); }).join('\n\n'))
-      : (lang === 'en' ? '(No recent sample posts cached.)' : '（暂无近期推文样本）');
+      : (lang === 'en' ? '(No recent sample posts cached.)' : lang === 'ja' ? '（最近のサンプル投稿はまだありません）' : '（暂无近期推文样本）');
     var lines = [];
     if (lang === 'en') {
       if (card) { lines.push('[Persona Style Card for @' + handle + ' (' + name + ')]'); lines.push(card); lines.push(''); }
@@ -195,6 +201,15 @@
       lines.push('- NEVER impersonate @' + handle + ', NEVER copy sentences verbatim, NEVER invent experiences in their name; borrow ONLY structure, rhythm and perspective.');
       if (crossLang) lines.push('- Note: @' + handle + ' writes mainly in Chinese; absorb framing and pacing, output idiomatic ' + (lang === 'en' ? 'English' : 'target language') + ' without translationese.');
       if (isReply) lines.push('- This is a comment reply: keep it concise and natural (typically 10-45 words).');
+    } else if (lang === 'ja') {
+      if (card) { lines.push('【分身 @' + handle + '（' + name + '）のスタイルカード】'); lines.push(card); lines.push(''); }
+      lines.push('【分身 @' + handle + '（' + name + '）の最近の実投稿サンプル（' + samples.length + '本、平均約' + avgLen + '文字。冒頭・改行・密度・口調を学ぶこと）】');
+      lines.push(sampleStr);
+      lines.push('');
+      lines.push('【分身の借用境界（必須）】');
+      lines.push('- @' + handle + ' 本人を名乗らない、原文を写さない、相手の経験を捏造しない。借りるのは構造・リズム・視点だけ。');
+      if (crossLang) lines.push('- 言語が異なる：構造とリズムだけ吸収し、自然な日本語で出力する。翻訳調にしない。');
+      if (isReply) lines.push('- これはコメント返信。簡潔で自然に（通常 20〜120 文字）。');
     } else {
       if (card) { lines.push('【目标写作分身 @' + handle + '（' + name + '）的稳定风格卡】'); lines.push(card); lines.push(''); }
       lines.push('【目标写作分身 @' + handle + '（' + name + '）近期真实推文样本（共 ' + samples.length + ' 条，平均约 ' + avgLen + ' 字；请学习其开场切入、换行节奏、信息密度与表达口吻）】');
@@ -208,18 +223,52 @@
     return lines.join('\n');
   }
 
+  /* 按 handle 取分身 voice（缺陷#2/#3/#34 统一入口）：样本为空或缓存过期时
+   * 自动拉取新鲜样本并落盘；拉完仍无合格样本返回 null，调用方必须停止生成
+   * 并明确报错，不许拿空样本硬生成。opts: {excludeTweetId, isReply, maxCount} */
+  function voiceForHandle(handle, opts, cb) {
+    var h = String(handle || '').replace(/^@+/, '').trim().toLowerCase();
+    if (!h || !core()) { cb(null); return; }
+    var o = opts || {};
+    loadState(function (r) {
+      var st = r.state;
+      var bm = core().findBenchmark(st, h);
+      var packOf = function () {
+        var b = core().findBenchmark(st, h);
+        if (!b) return null;
+        var pack = core().extractBenchmarkVoiceSamples(b, {
+          excludeTweetId: o.excludeTweetId || '', maxCount: o.maxCount || 5,
+        });
+        if (!pack || !pack.samples || !pack.samples.length) return null;
+        pack.mode = 'benchmark';
+        return pack;
+      };
+      var fresh = bm && core().isCacheFresh(bm, Date.now());
+      var pack = packOf();
+      if (pack && fresh) { cb(pack); return; }
+      if (o.noFetch) { cb(pack); return; }
+      fetchTweets(h, function (res) {
+        if (res && res.ok && Array.isArray(res.posts) && res.posts.length) {
+          if (!core().findBenchmark(st, h) && core().addBenchmark) {
+            core().addBenchmark(st, { handle: h, name: (res.profile && res.profile.name) || h }, Date.now());
+          }
+          if (res.profile && core().mergeBenchmarkProfile) core().mergeBenchmarkProfile(st, h, res.profile, Date.now());
+          core().mergeBenchmarkTweets(st, h, res.posts, Date.now());
+          saveState(st, function () { cb(packOf()); });
+          return;
+        }
+        cb(pack); // 拉取失败：有旧样本用旧样本，无则 null 由调用方报错
+      });
+    });
+  }
+
   /* 取当前选定分身的完整 voice 对象（含样本），供 AI 场景调用。
-   * cb(voiceOrNull) —— mode!=='benchmark' 或无 handle 时返回 null。 */
-  function currentVoice(cb) {
+   * cb(voiceOrNull) —— mode!=='benchmark'、无 handle 或无合格样本时返回 null。 */
+  function currentVoice(cb, opts) {
     loadState(function (r) {
       var voice = r.voice || {};
       if (voice.mode !== 'benchmark' || !voice.handle) { cb(null); return; }
-      var bm = core() ? core().findBenchmark(r.state, voice.handle) : null;
-      if (!bm) { cb(null); return; }
-      var pack = core() ? core().extractBenchmarkVoiceSamples(bm) : null;
-      if (!pack) { cb(null); return; }
-      pack.mode = 'benchmark';
-      cb(pack);
+      voiceForHandle(voice.handle, opts || {}, cb);
     });
   }
 
@@ -234,6 +283,12 @@
       return {
         system: 'You analyze an X creator\'s writing style and distill an actionable Style Card. Output exactly 3 short lines: (1) opening hook pattern, (2) line-break and length rhythm, (3) framing and tone. No intro, no numbering, no explanation.',
         user: 'Creator @' + handle + ' (' + name + ') real posts:\n\n' + wrapped
+      };
+    }
+    if (lang === 'ja') {
+      return {
+        system: 'X クリエイターの文体を分析し、実行可能なスタイルカードに蒸留する。短い3行だけ出力する：第1行は冒頭の掴み方、第2行は改行と長さのリズム、第3行は視点と口調。前置き・番号・説明なし。',
+        user: 'クリエイター @' + handle + '（' + name + '）の実投稿：\n\n' + wrapped
       };
     }
     return {
@@ -251,6 +306,7 @@
     fetchTweets: fetchTweets,
     parseTimeline: parseTimeline,
     currentVoice: currentVoice,
+    voiceForHandle: voiceForHandle,
     buildVoiceLines: buildVoiceLines,
     buildStyleCardPrompt: buildStyleCardPrompt,
   };

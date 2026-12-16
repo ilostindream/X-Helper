@@ -164,14 +164,31 @@
     return out;
   }
 
-  /** 入口：base64 字符串或 Uint8Array → 结构化收益数据 */
+  /** 入口：base64 字符串或 Uint8Array → 结构化收益数据。
+   * 文字行解析复用 earnings-sync-core 的 parseRewardsLines（状态标签/达标进度全套口径），
+   * 并补 needsPremium / analyticsLocked（classifyProgress/isAnalyticsPaywall 同源）；
+   * 同步核心未加载时（如 Node 单测直引本文件）回退内置 parseOcrLines，不丢数据。 */
   function parseOcrJetfuel(input) {
-    const empty = { status: 'unknown', total: null, nextPayoutDate: null, payouts: [] };
+    const empty = { status: 'unknown', total: null, nextPayoutDate: null, payouts: [], progress: [], needsPremium: null, analyticsLocked: false };
     const buf = typeof input === 'string' ? decodeBase64Bytes(input) : toUint8Array(input);
     if (!buf || !buf.length) return empty;
     const lines = extractJetfuelStrings(buf);
     if (!lines.length) return empty;
-    return parseOcrLines(lines);
+    const SC = root.XAM && root.XAM.EarningsSyncCore;
+    const out = SC && typeof SC.parseRewardsLines === 'function'
+      ? Object.assign({}, empty, SC.parseRewardsLines(lines))
+      : Object.assign({}, empty, parseOcrLines(lines));
+    if (!Array.isArray(out.progress)) out.progress = [];
+    if (SC && typeof SC.isAnalyticsPaywall === 'function') {
+      out.analyticsLocked = !!SC.isAnalyticsPaywall('', lines);
+    }
+    if (out.needsPremium == null) {
+      out.needsPremium = out.analyticsLocked
+        || lines.some((l) => /订阅\s*x\s*premium|需要.*蓝V|premium required|needs premium/i.test(l))
+        ? true : null;
+    }
+    if (out.status === 'enrolled') { out.needsPremium = false; out.analyticsLocked = false; }
+    return out;
   }
 
   const api = {

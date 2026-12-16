@@ -6,7 +6,7 @@ const css = fs.readFileSync('src/workbench.css', 'utf8');
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 // 最小化摘要卡（gapfill69 细测）：300px 卡、头像+用户名、黑气泡、整卡可拖
-ok(wb.includes('class="xwb-minicard" id="xwbFab" data-drag="1" data-xwb-tip="icon"'), '最小化摘要卡+黑气泡');
+ok(wb.includes('class="xwb-minicard" id="xwbFab" data-xwb-tip="icon"'), '最小化摘要卡+黑气泡（data-drag 死属性已清）');
 ok(css.includes('.xwb-root.xwb-collapsed{width:300px;max-width:calc(100vw - 16px)}'), '折叠 root 300px');
 ok(css.includes('.xwb-minicard{width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 14px 11px;border-radius:16px'), '摘要卡数值');
 ok(wb.includes('xwbFabAva') && wb.includes('xwbFabName'), '最小化左头像用户名');
@@ -14,7 +14,7 @@ ok(!css.includes('.xwb-fab'), '旧胶囊已移除');
 // 72 小时不被工作台设置偷改
 ok(wb.includes('replyReviewWindowHours: [12, 24, 48, 72, 168]'), '72h 白名单');
 // 云端备份假入口已改名立即同步
-ok(!wb.includes("L3('云端备份'"), '无云端备份假入口');
+ok(wb.includes('mem-sync-push') && wb.includes('xam_pro_sync_v1'), '云端备份为 Pro 客户端真入口（C批），非假入口');
 // Grok 徽章读 AI 配置
 ok(wb.includes("aiCfg.model || aiCfg.base") && wb.includes("'xam_ai_cfg_v1'"), 'workbench 读 AI 配置');
 ok(rr.includes("aiCfg.model || aiCfg.base") && rr.includes("'xam_ai_cfg_v1'"), 'reply-review 读 AI 配置');

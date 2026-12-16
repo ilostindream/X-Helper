@@ -68,11 +68,11 @@ assert.deepStrictEqual(norm.quoted, { handle: 'carol', text: 'q' }); pass++;
 
 /* ---- 2) 回复提示 ---- */
 const front = read('src/ai-sprite-front.js');
-ok(front.includes("warm: '一句真心感谢即可"), 'warm 一句真心感谢即可');
-ok(front.includes('真对某个具体细节好奇才问'), 'engage 真好奇才问');
-ok(front.includes('不硬凑追问'), 'engage 不硬凑');
+ok(front.includes("warm: '真诚感谢对方的认可或补充"), 'warm 真诚致谢（对齐 XGuru）');
+ok(front.includes('明确抛出一个低门槛'), 'engage 明确抛低门槛问题（对齐 XGuru）');
+ok(front.includes('邀请对方继续聊下去'), 'engage 邀请续聊');
 const core = read('src/ai-sprite-core.js');
-ok(core.includes('禁止 CTA') && core.includes('emoji 至多一个'), '小精灵回复视角规则');
+ok(core.includes('禁止 CTA') && core.includes('不堆 hashtag'), '小精灵回复视角规则');
 ok(core.includes('只接眼前这条外层内容'), '只接外层');
 
 // 引用帖背景：作者+正文、压缩截断 650、仅背景、区分本人帖、中英
@@ -87,8 +87,8 @@ eq(R.quotedContextBlock(null), '', '无引用不注入');
 eq(R.compressText('a\n\n  b\t c', 650), 'a b c', '压缩空白');
 
 // 视角规则中英 + 注入批量 prompt + replyToHandles 路径
-ok(R.replyPerspectiveRules('zh').includes('禁止 CTA'), '视角规则中文禁 CTA');
-ok(R.replyPerspectiveRules('en').includes('at most one emoji'), '视角规则英文 emoji 上限');
+ok(R.replyPerspectiveRules('zh').includes('不要加 #标签'), '视角规则中文禁标签堆砌（对齐 XGuru）');
+ok(R.replyPerspectiveRules('en').includes('no hashtags'), '视角规则英文禁 hashtag');
 ok(batch.includes('视角：站在创作者'), '批量 prompt 注入视角规则');
 const withCtx = R.buildDraftPrompt({ myHandle: 'me', candidates: [
   { id: '3', author: 'bob', text: '好帖 @me', quoted: { handle: 'carol', text: '被引用的原文' }, replyToHandles: ['alice'] },
@@ -110,7 +110,7 @@ const beforeIdx = front.indexOf("new InputEvent('beforeinput'");
 const execIdx = front.indexOf("document.execCommand('insertText'");
 ok(pasteIdx > 0 && beforeIdx > pasteIdx && execIdx > beforeIdx, '粘贴→beforeinput→execCommand 顺序');
 ok(front.includes('o.requireEmpty') && front.includes('输入框已有内容，未填入'), '空框要求不满足失败不继续');
-ok(front.includes('return false; // 带图/空框要求场景'), '带图要求文字未填入失败不继续');
+ok(front.includes("setStatus(t('填入失败，请点复制后手动粘贴'), true);\n    return false;"), '文字未填入失败不继续');
 ok(!/tweetButton[^)]*\)\.click|publishBtn.*click/.test(front.slice(front.indexOf('pasteIntoComposer'), front.indexOf('pasteIntoComposer') + 3000)), '填入不模拟发布');
 ok(content.includes('[contenteditable="plaintext-only"]'), 'content 编辑器选择器含 plaintext-only');
 ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
@@ -118,6 +118,6 @@ ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
 /* ---- 不做项未引入 ---- */
 const manifest = read('manifest.json');
 ok(!manifest.includes('nativeMessaging'), '不做 nativeMessaging');
-eq(JSON.parse(manifest).version, '1.9.256', '定版升版');
+eq(JSON.parse(manifest).version, '1.9.257', '定版升版');
 
 console.log('xguru022 align ok · ' + pass + ' passed, 0 failed');

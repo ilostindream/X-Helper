@@ -19,6 +19,7 @@
 (() => {
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
+  const L3 = (zh, en, ja) => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
   if (window.__xamMutual) return;
   window.__xamMutual = true;
   window.XAM = window.XAM || {};
@@ -586,7 +587,7 @@
   }
   async function toggleStar(id) {
     // v1.9.129：星标为 Pro（关系梳理全量 + 筛选/星标）
-    if (!(window.XAM && window.XAM.License && window.XAM.License.isPro())) return { ok: false, error: t('暂未开通') };
+    if (!(window.XAM && window.XAM.License && window.XAM.License.isPro())) return { ok: false, error: L3('未开通 Pro', 'Pro not active', 'Pro 未加入') };
     if (!ST) await loadState();
     if (ST.stars[id]) delete ST.stars[id]; else ST.stars[id] = 1;
     const sv = await saveState();

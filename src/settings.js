@@ -24,7 +24,11 @@
     panelTheme: 'auto',       // auto | light | dark
     listLimit: 60,
     sortBy: 'activity',       // activity | post | reply | fans
-    workbenchHotFilter: 'match', // match | fast（热点筛选，须入 DEFAULTS 否则回读被丢）
+    workbenchHotFilter: 'all', // all | match | fast（热点筛选，默认全部，对齐 XGuru radarFilter；须入 DEFAULTS 否则回读被丢）
+    hotFilterV: 2,            // 热点筛选默认值版本：v2 默认全部，存量旧默认 match 一次性迁移
+    heatV: 2,                 // 流速徽章阈值版本：v2 对齐原版 1000/10000，存量旧默认 100/1000 一次性迁移
+    wbModeV: 2,               // 面板显示方式版本：v2 默认嵌入右侧栏，存量旧默认 float 一次性迁移
+    tzV: 2,                   // 统计时区版本：v2 默认 auto，存量旧默认 Asia/Shanghai 一次性迁移
     // 自动补全
     autoSync: true,
     autoGap: 5000,            // ms，两次启动的间隔
@@ -79,8 +83,8 @@
     // 时间线增强
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
     showViews: true,          // 操作栏官方位置补浏览量（官方已显示时不重复）
-    heatRise: 100,            // 「上升」档阈值（views/h ≥ 此值）
-    heatHot: 1000,            // 「爆款」档阈值（views/h ≥ 此值，须大于 heatRise）
+    heatRise: 1000,           // 「起量中」档阈值（views/h ≥ 此值，对齐 XGuru 三档 <1000/1000-9999/≥10000）
+    heatHot: 10000,           // 「核爆级」档阈值（views/h ≥ 此值，须大于 heatRise）
     badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字
     hideAds: false,           // 隐藏带广告标记的推文（默认关）
     showNotes: true,          // 时间线上显示账号备注色标
@@ -188,8 +192,8 @@
     aiSpriteReplyStyle: '',   // 小精灵回复风格模板（空=用 reply-review-core 默认模板，设置页可编辑）
     aiSpriteTweetEntry: true, // 推文旁小精灵快捷入口
     aiEngineMode: 'custom',   // AI 模型：grok | pro | custom（当前实际生成走自定义 API）
-    wbDisplayMode: 'float',   // 工作台面板显示方式：float 悬浮弹窗 | dock 嵌入右侧栏
-    timezone: 'Asia/Shanghai', // 统计时区（今日实时/发帖时段/每日重置）
+    wbDisplayMode: 'dock',    // 工作台面板显示方式：dock 嵌入右侧栏（默认，对齐 XGuru embedSidebar）| float 悬浮弹窗
+    timezone: 'auto',         // 统计时区：auto 按语言（zh→Asia/Shanghai，en→America/New_York，其他系统时区）| IANA 时区
     // 调试
     debug: false
   };
@@ -282,8 +286,12 @@
     s.flCustomDomains = String(s.flCustomDomains || '').slice(0, 20000);   // v1.9.110：长度封顶（与同文件其他文本字段同规矩，此前唯独它无上限）
     s.showHeat = s.showHeat !== false;
     s.showViews = s.showViews !== false;
-    s.heatRise = clampInt(s.heatRise, 1, 100000000, 100);
-    s.heatHot = clampInt(s.heatHot, 1, 100000000, 1000);
+    // 一次性迁移：存量恰为旧默认 100/1000 视为从没自定义过，迁到原版 1000/10000；
+    // 用户自定义过的其他组合一律尊重。迁移后写 heatV=2，之后手动改回 100/1000 不再被迁。
+    if (!(raw && raw.heatV >= 2) && Number(s.heatRise) === 100 && Number(s.heatHot) === 1000) { s.heatRise = 1000; s.heatHot = 10000; }
+    s.heatV = 2;
+    s.heatRise = clampInt(s.heatRise, 1, 100000000, 1000);
+    s.heatHot = clampInt(s.heatHot, 1, 100000000, 10000);
     if (s.heatHot <= s.heatRise) s.heatHot = s.heatRise * 10;   // 爆款档必须高于上升档
     s.badgeStyle = s.badgeStyle === 'classic' ? 'classic' : 'pill';
     s.hideAds = !!s.hideAds;
@@ -311,8 +319,16 @@
     s.aiSpriteReplyStyle = String(s.aiSpriteReplyStyle || '').slice(0, 6000);
     s.aiSpriteTweetEntry = s.aiSpriteTweetEntry !== false;
     s.aiEngineMode = ['grok', 'pro', 'custom'].indexOf(s.aiEngineMode) >= 0 ? s.aiEngineMode : 'custom';
-    s.wbDisplayMode = s.wbDisplayMode === 'dock' ? 'dock' : 'float';
-    s.timezone = (function(z){ try{ new Intl.DateTimeFormat('en-US',{timeZone:z}); return z; }catch(e){ return 'Asia/Shanghai'; } })(String(s.timezone || ''));
+    // 一次性迁移：旧默认 float 与用户显式选 float 不可区分，按原版默认嵌入迁一次
+    // （与 panelPos 迁移同先例）；迁移后写 wbModeV=2，用户再选 float 会被尊重。
+    if (!(raw && raw.wbModeV >= 2) && s.wbDisplayMode === 'float') s.wbDisplayMode = 'dock';
+    s.wbModeV = 2;
+    s.wbDisplayMode = s.wbDisplayMode === 'float' ? 'float' : 'dock';
+    // 一次性迁移：旧默认 Asia/Shanghai 迁 auto（zh 界面解析结果仍是上海，无感；
+    // en 界面按原版落纽约）。迁移后写 tzV=2，用户再显式选上海会被尊重。
+    if (!(raw && raw.tzV >= 2) && s.timezone === 'Asia/Shanghai') s.timezone = 'auto';
+    s.tzV = 2;
+    s.timezone = (function(z){ if (z === 'auto') return 'auto'; try{ new Intl.DateTimeFormat('en-US',{timeZone:z}); return z; }catch(e){ return 'auto'; } })(String(s.timezone || ''));
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;
@@ -364,7 +380,11 @@
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
-    s.workbenchHotFilter = s.workbenchHotFilter === 'fast' ? 'fast' : 'match';
+    // 一次性迁移：旧默认 match 迁全部（原版默认 all）；迁移后写 hotFilterV=2，
+    // 用户再选高匹配会被尊重。自定义过的 fast 不动。
+    if (!(raw && raw.hotFilterV >= 2) && s.workbenchHotFilter === 'match') s.workbenchHotFilter = 'all';
+    s.hotFilterV = 2;
+    s.workbenchHotFilter = ['all', 'match', 'fast'].indexOf(s.workbenchHotFilter) >= 0 ? s.workbenchHotFilter : 'all';
     s.artUrl = typeof s.artUrl === 'string' && s.artUrl.length <= 500 && /^https?:\/\//.test(s.artUrl.trim()) ? s.artUrl.trim() : DEFAULTS.artUrl;
     // v1.9.118：存量值若恰好等于旧内置默认（hkhelp），视为「从没自定义过」，自动迁移到新默认
     // （xarticle 文章站）；用户自己改成的任何其他地址一律保留不动。
@@ -452,10 +472,29 @@
     return s;
   }
 
+  // 时区 auto 解析（对齐 XGuru tz.js defaultTimezoneForBrowser/resolveTimezone，AGPL-3.0）：
+  // zh→Asia/Shanghai，en→America/New_York，其他语言→系统时区；显式 IANA 原样返回。
+  function resolveTimezone(setting, lang) {
+    const z = typeof setting === 'string' ? setting.trim() : '';
+    if (z && z !== 'auto') {
+      try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { /* 落 auto */ }
+    }
+    let raw = typeof lang === 'string' ? lang.trim() : '';
+    if (!raw) { try { raw = (navigator.languages && navigator.languages[0]) || navigator.language || ''; } catch (e) {} }
+    if (/^zh/i.test(raw)) return 'Asia/Shanghai';
+    if (/^en/i.test(raw)) return 'America/New_York';
+    if (raw) {
+      try { const sys = Intl.DateTimeFormat().resolvedOptions().timeZone; if (sys) return sys; } catch (e) {}
+      return 'America/New_York';
+    }
+    return 'Asia/Shanghai';
+  }
+
   const api = {
     SET_KEY: KEY,
     DEFAULTS: DEFAULTS,
     normSettings: normSettings,
+    resolveTimezone: resolveTimezone,
 
     getSettings: function (cb) {
       try {
@@ -643,7 +682,9 @@
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
-    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1'
+    'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
+    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1'
   ];
   // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
   const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom', 'xam_bk_history_v1', 'xam_bk_tweets_v1',

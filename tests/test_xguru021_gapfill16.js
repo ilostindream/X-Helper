@@ -23,8 +23,9 @@ ok(C.peekReason({ text: '完全无关的内容xyz' }, prof, {}) === null, '无�
 const profEn = C.peekProfile([{ text: 'artificial intelligence tools daily', views: 100 }]);
 ok(C.matchScoreFor({ text: 'artificially yours' }, profEn).hits.length === 0, '英文子串不命中');
 // 转赞比/藏赞比优先级
-ok(C.ratioStat({ likes: 100, reposts: 21, bookmarks: 5, views: 10000 }).kind === 'spread', '转赞比21%');
-ok(C.ratioStat({ likes: 100, reposts: 21, bookmarks: 30, views: 10000 }).kind === 'save', '藏赞优先');
+ok(C.ratioStat({ likes: 100, reposts: 28, bookmarks: 5, views: 10000 }).kind === 'spread', '转赞比28%（对齐 XGuru 0.28）');
+ok(C.ratioStat({ likes: 100, reposts: 21, bookmarks: 5, views: 10000 }).kind === 'engage', '转赞比21%未达0.28不贴裂变');
+ok(C.ratioStat({ likes: 100, reposts: 40, bookmarks: 35, views: 10000 }).kind === 'save', '藏赞35%优先于转赞');
 ok(C.ratioStat({ likes: 3, reposts: 3, views: 1000 }).kind === 'engage', '点赞<5退互动率');
 // 胶囊格式与色档
 ok(C.capsuleText(345000).text === '345k/h' && C.capsuleText(345000).tier === 'hot', '345k/h红');

@@ -16,7 +16,7 @@ ok(/\.xwb-patrol-segs\{display:flex;/.test(css)&&/\.xwb-patrol-seg\{flex:1[^}]*t
 ok(/\.xwb-set-tab\{[^}]*justify-content:center[^}]*text-align:center/.test(css),'通用/小精灵设置按钮文字居中');
 ok(wb.includes('xwb-set-persona-card')&&wb.includes('MASCOT_MINI_SVG')&&wb.includes('创作小精灵将严格遵循自定义的创作设定要求')&&wb.includes('例如：口语化短句'),'小精灵设定卡图标标题说明示例占位');
 ok(css.includes('.xwb-set-persona-card')&&css.includes('.xwb-set-persona-icon'),'小精灵设定卡样式');
-ok(set.includes("wbDisplayMode: 'float'")&&set.includes("timezone: 'Asia/Shanghai'")&&set.includes('aiSpriteTweetEntry')&&set.includes('aiEngineMode'),'设置默认值');
+ok(set.includes("wbDisplayMode: 'dock'")&&set.includes("timezone: 'auto'")&&set.includes('aiSpriteTweetEntry')&&set.includes('aiEngineMode'),'设置默认值');
 ok(ct.includes('xam-sprite-entry')&&ct.includes('aiSpriteTweetEntry'),'推文旁快捷入口接线');
 const bg=read('src/background.js'),mf=read('manifest.json');
 ok(wb.includes("a === 'set-full'")&&wb.includes("sendMessage({ type: 'xam_open_options' }"),'打开完整设置经后台消息打开options页');

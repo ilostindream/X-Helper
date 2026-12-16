@@ -42,7 +42,7 @@ ok(bk.includes("toast(t('已停止') + '：' + run.doneN"), 'stopped batch repor
 ok(opt.includes('normalizeAiBase($(\'aiBase\').value)') && opt.includes('!nb || !nb.base'), 'empty/invalid AI base refused on save');
 ok((i18n.match(/AI 接口地址不能为空/g) || []).length >= 2, 'new string in en+ja dicts');
 ok((i18n.match(/保存失败，请重试/g) || []).length >= 2, 'save-fail string in en+ja dicts');
-ok(wb.includes('xwb-formula-badge') && wb.includes("'Grok' : 'AI'"), 'formula badge Grok only when engine is Grok');
+ok(wb.includes('xwb-formula-badge') && wb.includes("mode === 'grok' ? 'Grok' : mode === 'pro' ? 'Pro' : 'AI'"), 'formula badge follows engine (grok/pro/custom)');
 ok(wb.includes('(list || []).slice(0, 3)'), 'formula three bullets');
 ok(wb.includes('xwb-topicrow') && wb.includes('xwb-formula-avg'), 'formula topics rows + bottom stats line');
 console.log('gapfill43 ' + n + '/' + n + ' passed');

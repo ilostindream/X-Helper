@@ -32,7 +32,7 @@ ok('进度条通栏：去掉 margin-left 缩进，日期走两侧同一行', () 
 ok('10% 白色斜体数值写在蓝色填充内，黑游标落行业均值', () => {
   assert.ok(js.includes("'<i style=\"width:' + pctW.toFixed(1) + '%\">'"));
   assert.ok(js.includes('class="xwb-rbar-val"'), '数值在填充 i 标签内');
-  const iAt = js.indexOf('<i style="width:');
+  const iAt = js.indexOf('<i style="width:', js.indexOf('function ratioBarHtml'));
   const valAt = js.indexOf('class="xwb-rbar-val"', iAt);
   assert.ok(iAt > 0 && valAt > iAt && valAt - iAt < 120, '数值须紧跟填充块');
   assert.ok(css.includes('.xwb-rbar-val{position:absolute;right:6px;top:0;color:#fff'), '白色数值');

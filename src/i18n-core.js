@@ -12,6 +12,70 @@
 
   /* PURE:BEGIN */
   var EN = {
+ "分享数据卡片": "Share data card",
+ "· 全面对齐XGuru：分身注入/巡查persona/一键发布回复": "· Full XGuru alignment: persona injection / patrol persona / one-click publish & reply",
+ "· 收益状态标签/Premium锁定卡/热点三档/时区自动": "· Earnings status tags / Premium lock card / hot radar 3 filters / auto timezone",
+ "· Grok与Pro云端引擎、分享海报、引导聚光灯": "· Grok & Pro cloud engines, share poster, onboarding spotlight",
+ "· 小精灵去dock改探头气泡贴工作台左侧": "· Sprite dock removed — peek bubble beside the workbench",
+ "· UI全面对齐：配色尺寸深色/弹窗居中/头部图标行": "· UI alignment: palette, sizes, dark mode, centered modals, header icons",
+ "· Esc关闭/偏好存扩展存储/清空全清/好评去商店": "· Esc to close / prefs in extension storage / full clear / store rating link",
+ "收益": "Earnings",
+ "之后仍可随时点工作台旁小精灵": "You can reopen the sprite beside the workbench anytime",
+ "去 Chrome 应用商店给个好评": "Rate us on the Chrome Web Store",
+ "清空数据将删除全部本地数据（收益/热点/对标/设置/注册许可），与原版一致": "Clearing removes ALL local data (earnings/hot radar/benchmarks/settings/license), same as the original",
+ "一键发布": "Publish",
+ "填入回复": "Fill reply",
+ "生成只出草稿；填入与发布都由你点击触发": "Generation only drafts; filling and publishing happen only when you click",
+ "战绩：采纳 ": "Track record: adopted ",
+ " 篇": " posts",
+ "平均曝光 ": "avg views ",
+ "风格卡内容（3 行：开场/节奏/视角）": "Style card (3 lines: opening / rhythm / framing)",
+ "保存风格卡": "Save style card",
+ "正在同步分身样本…": "Syncing persona samples…",
+ "分身 @": "Persona @",
+ " 还没有可用样本（拉取失败或近期无原创帖），已停止生成；换一位分身或稍后重试": " has no usable samples yet (fetch failed or no recent originals). Generation stopped; pick another persona or retry later",
+ "生成被截断/中断，以上为已收到部分，请核对后再用": "Generation was truncated/interrupted; showing what arrived — review before use",
+ "完成，内容可编辑；填入与发布都由你点击": "Done — editable; fill/publish only on your click",
+ "还没有可发布的内容": "Nothing to publish yet",
+ "正在一键回复…": "Replying…",
+ "已回复": "Replied",
+ "发送结果未确认，请到原帖核对，不要重复发送": "Send result unconfirmed — check the original post, do not resend",
+ "一键回复失败，请改用填入后手动发送": "One-click reply failed; fill and send manually instead",
+ "已打开 X 发布页，请确认后发送": "Opened the X composer page — confirm and send",
+ "已填入输入框，发送按钮未就绪，请手动确认发送": "Filled the composer; send button not ready — send manually",
+ "已点击发送但未确认结果，请到主页核对，不要重复发送": "Clicked send but result unconfirmed — check your profile, do not resend",
+ "正在拆解这条推文…": "Dissecting this post…",
+ "拆解已复制": "Breakdown copied",
+ "已把拆解套路填入创作思路，填选题后开始写稿": "Formula added to your direction — enter a topic and draft",
+ "拆解失败，请检查 AI 接口配置": "Breakdown failed — check your AI settings",
+ "已加为分身，样本已同步（": "Persona added, samples synced (",
+ " 条）": " posts)",
+ "已加为分身，但没拉到可用样本，写稿时会再试": "Persona added, but no usable samples fetched yet; will retry when drafting",
+ "近 3 天": "Last 3 days",
+ "近 2 天": "Last 2 days",
+ " 小时": "h",
+ "选中后点底部按钮批量发送": "Select, then use the bottom button to send in batch",
+ "黑名单 ": "Blocklist ",
+ "部分未完成，可修正后重试": "Some items unfinished — fix and retry",
+ "真诚致谢并欢迎继续交流": "Sincere thanks, welcome more thoughts",
+ "抛出低门槛问题，邀对方继续聊": "Ask an easy question to keep it going",
+ "已达标，可以申请": "Eligible — you can apply",
+ "审核中": "Under review",
+ "收益已暂停，详见收益页": "Rewards paused — see Rewards page",
+ "需开通 X 蓝V（Premium）": "X Premium required",
+ "当前账号暂未开通蓝V权限": "Analytics requires X Premium",
+ "查看创作者收益门槛 →": "Check Creator Rewards eligibility →",
+ "已开通，重新检测": "Already subscribed? Recheck",
+ "如果你还有其他已开通蓝V的 X 账号，切换登录后会自动展示完整看板。": "Have another X Premium account? Switch accounts and your dashboard will load automatically.",
+ "尚未订阅 X 蓝V，X 官方限制免费账号访问数据分析与创作者收益。": "does not have X Premium yet. X limits Analytics and Creator Rewards to Premium accounts.",
+ "风格卡已清空": "Style card cleared",
+ "自动（按语言）": "Auto (by language)",
+ "高于均值": "above avg",
+ "低于均值": "below avg",
+ "用 TA 风格发过": "Drafted in this voice",
+ "当前筛选下暂无热帖，试试切换到「全部」或继续刷一会儿时间线。": "No posts match this filter yet. Switch to All or keep scrolling X.",
+ "暂无 24h 热帖。刷一下 X 首页时间线，或点击「刷新热点」即可自动捕获圈内起势内容。": "No 24h hot posts yet. Scroll your X Home feed or click Refresh above.",
+
  " 条热帖": " hot posts",
  "+ 对标": "+ Watch",
  "未知指令": "Unknown command",
@@ -471,8 +535,8 @@
  "创作台未就绪": "Studio not ready",
  "保存失败，请检查剩余空间或移除旧草稿": "Save failed; check space or remove old drafts",
  "生成回复": "Generate replies",
- "核爆级": "Explosive",
- "起量中": "Rising",
+ "核爆级": "Viral",
+ "起量中": "Trending",
  "正在起量，势头很猛": "Picking up fast \u2014 strong momentum",
  "已经爆了，势头正盛": "Blowing up \u2014 momentum is peaking",
  "刚冒头，还在慢慢发酵": "Just sprouting \u2014 still warming up",
@@ -480,7 +544,7 @@
  "互动量 ÷ 曝光量 × 100%": "Engagement \u00f7 views \u00d7 100%",
  "次收藏，不计入互动率": "bookmarks, not counted in engagement rate",
  "回复率": "Reply rate",
- "刚发芽": "Sprouting",
+ "刚发芽": "Sprout",
  "拆解这条": "Dissect this post",
  "小时": "hours",
  "草稿为空，未复制": "Draft is empty; nothing copied",
@@ -3995,6 +4059,70 @@
  "导入并预览": "Import & preview",
 };
   var JA = {
+ "分享数据卡片": "データカードをシェア",
+ "· 全面对齐XGuru：分身注入/巡查persona/一键发布回复": "· XGuru 全面対齐：分身注入/巡回persona/ワンクリック投稿・返信",
+ "· 收益状态标签/Premium锁定卡/热点三档/时区自动": "· 収益ステータス/Premiumロック/ホット3フィルタ/自動タイムゾーン",
+ "· Grok与Pro云端引擎、分享海报、引导聚光灯": "· Grok・Proクラウドエンジン、シェアポスター、ガイドスポットライト",
+ "· 小精灵去dock改探头气泡贴工作台左侧": "· 精霊dock廃止、ワークベンチ左のピーク吹き出しへ",
+ "· UI全面对齐：配色尺寸深色/弹窗居中/头部图标行": "· UI対齐：配色・サイズ・ダーク/中央モーダル/ヘッダーアイコン",
+ "· Esc关闭/偏好存扩展存储/清空全清/好评去商店": "· Escで閉じる/設定は拡張ストレージ/全消去/ストア評価リンク",
+ "收益": "収益",
+ "之后仍可随时点工作台旁小精灵": "ワークベンチ横の精霊からいつでも開けます",
+ "去 Chrome 应用商店给个好评": "Chrome ウェブストアで評価する",
+ "清空数据将删除全部本地数据（收益/热点/对标/设置/注册许可），与原版一致": "全ローカルデータ（収益/ホット/ベンチマーク/設定/ライセンス）を削除します（オリジナルと同じ）",
+ "一键发布": "ワンクリック投稿",
+ "填入回复": "返信欄に入力",
+ "生成只出草稿；填入与发布都由你点击触发": "生成は下書きのみ。入力も投稿もあなたのクリックでのみ実行",
+ "战绩：采纳 ": "戦績：採用 ",
+ " 篇": " 本",
+ "平均曝光 ": "平均曝光 ",
+ "风格卡内容（3 行：开场/节奏/视角）": "スタイルカード（3行：冒頭／リズム／視点）",
+ "保存风格卡": "スタイルカードを保存",
+ "正在同步分身样本…": "分身サンプルを同期中…",
+ "分身 @": "分身 @",
+ " 还没有可用样本（拉取失败或近期无原创帖），已停止生成；换一位分身或稍后重试": " には使えるサンプルがまだありません（取得失敗または最近のオリジナルなし）。生成を停止しました。別の分身を選ぶか後で再試行してください",
+ "生成被截断/中断，以上为已收到部分，请核对后再用": "生成が途中で切れました。受信分を表示しています。確認してから使ってください",
+ "完成，内容可编辑；填入与发布都由你点击": "完了。編集可能。入力・投稿はあなたのクリックで",
+ "还没有可发布的内容": "投稿できる内容がまだありません",
+ "正在一键回复…": "返信中…",
+ "已回复": "返信済み",
+ "发送结果未确认，请到原帖核对，不要重复发送": "送信結果が未確認です。元投稿で確認し、再送しないでください",
+ "一键回复失败，请改用填入后手动发送": "ワンクリック返信に失敗。入力して手動送信してください",
+ "已打开 X 发布页，请确认后发送": "X の投稿ページを開きました。確認して送信してください",
+ "已填入输入框，发送按钮未就绪，请手动确认发送": "入力欄に入れました。送信ボタン未準備のため手動で送信してください",
+ "已点击发送但未确认结果，请到主页核对，不要重复发送": "送信を押しましたが結果未確認。プロフィールで確認し、再送しないでください",
+ "正在拆解这条推文…": "この投稿を分解中…",
+ "拆解已复制": "分解をコピーしました",
+ "已把拆解套路填入创作思路，填选题后开始写稿": "公式を方向性に入れました。テーマを入れて執筆開始",
+ "拆解失败，请检查 AI 接口配置": "分解に失敗。AI 設定を確認してください",
+ "已加为分身，样本已同步（": "分身を追加、サンプル同期済み（",
+ " 条）": " 本）",
+ "已加为分身，但没拉到可用样本，写稿时会再试": "分身を追加しましたがサンプル未取得。執筆時に再試行します",
+ "近 3 天": "直近3日",
+ "近 2 天": "直近2日",
+ " 小时": "時間",
+ "选中后点底部按钮批量发送": "選択後、下部ボタンで一括送信",
+ "黑名单 ": "ブロックリスト ",
+ "部分未完成，可修正后重试": "一部未完了。修正して再試行できます",
+ "真诚致谢并欢迎继续交流": "誠実に感謝し、意見を歓迎",
+ "抛出低门槛问题，邀对方继续聊": "答えやすい質問で会話を続ける",
+ "已达标，可以申请": "達成済み、申請できます",
+ "审核中": "審査中",
+ "收益已暂停，详见收益页": "収益は一時停止中です。収益ページをご確認ください",
+ "需开通 X 蓝V（Premium）": "X Premium が必要です",
+ "当前账号暂未开通蓝V权限": "アナリティクスには X Premium が必要です",
+ "查看创作者收益门槛 →": "クリエイター収益の条件を見る →",
+ "已开通，重新检测": "登録済みの場合は再確認",
+ "如果你还有其他已开通蓝V的 X 账号，切换登录后会自动展示完整看板。": "X Premium 登録済みの別アカウントがある場合、切り替えるとダッシュボードが自動表示されます。",
+ "尚未订阅 X 蓝V，X 官方限制免费账号访问数据分析与创作者收益。": "はまだ X Premium に登録していません。X は無料アカウントのアナリティクスとクリエイター収益を制限しています。",
+ "风格卡已清空": "スタイルカードをクリアしました",
+ "自动（按语言）": "自動（言語に合わせる）",
+ "高于均值": "平均より上",
+ "低于均值": "平均より下",
+ "用 TA 风格发过": "このスタイルで投稿",
+ "当前筛选下暂无热帖，试试切换到「全部」或继续刷一会儿时间线。": "このフィルターに合う投稿はまだありません。「すべて」に切り替えるか、もう少しスクロールしてください。",
+ "暂无 24h 热帖。刷一下 X 首页时间线，或点击「刷新热点」即可自动捕获圈内起势内容。": "24時間のホット投稿はまだありません。ホームをスクロールするか「更新」を押してください。",
+
  " 条热帖": "件のホット投稿",
  "+ 对标": "+ ウォッチ",
  "未知指令": "不明なコマンド",
@@ -7981,12 +8109,19 @@
  "点击已装配技能可卸下": "装備済みスキルをタップで外せます",
  "导入并预览": "インポートしてプレビュー",
 };
-  function resolveLang(setting, navLang) {
+  // auto 检测口径对齐 XGuru view.resolveLang/detectPageLang（AGPL-3.0）：
+  // 优先 X 页面语言（html lang / lang cookie），其次浏览器语言；
+  // 非 zh/ja 一律 en（原版只有 zh/en，咱们多一档 ja 保留）。
+  function resolveLang(setting, navLang, pageLang) {
     if (setting === 'zh' || setting === 'en' || setting === 'ja') return setting;
-    var n = String(navLang == null ? '' : navLang).toLowerCase();
-    if (n.indexOf('en') === 0) return 'en';
-    if (n.indexOf('ja') === 0) return 'ja';
-    return 'zh';
+    var pick = function (raw) {
+      var n = String(raw == null ? '' : raw).trim().toLowerCase();
+      if (!n) return '';
+      if (n.indexOf('zh') === 0) return 'zh';
+      if (n.indexOf('ja') === 0) return 'ja';
+      return 'en';
+    };
+    return pick(pageLang) || pick(navLang) || 'zh';
   }
   function translate(lang, s) {
     if (typeof s !== 'string') return s;
@@ -8014,9 +8149,22 @@
   function setLang(l) { cur = l === 'en' || l === 'ja' ? l : 'zh'; }
   function getLang() { return cur; }
   function navLang() {
-    try { return (typeof navigator !== 'undefined' && navigator.language) || ''; } catch (e) { return ''; }
+    try { return (typeof navigator !== 'undefined' && ((navigator.languages && navigator.languages[0]) || navigator.language)) || ''; } catch (e) { return ''; }
   }
-  function applySetting(s) { setLang(resolveLang(s && s.lang, navLang())); }
+  // X 页面语言：html lang 优先，其次 lang cookie（对齐 XGuru detectPageLang）
+  function detectPageLang() {
+    try {
+      if (typeof document !== 'undefined') {
+        var docLang = document.documentElement && document.documentElement.lang;
+        if (docLang) return String(docLang).trim();
+        var ck = typeof document.cookie === 'string' ? document.cookie : '';
+        var m = ck.match(/(?:^|;\s*)lang=([^;]+)/);
+        if (m && m[1]) return String(m[1]).trim();
+      }
+    } catch (e) {}
+    return '';
+  }
+  function applySetting(s) { setLang(resolveLang(s && s.lang, navLang(), detectPageLang())); }
 
   /* 静态 HTML 翻译：把文本节点 / placeholder / title / aria-label 中与词典键
    * 完全一致（去首尾空白、内部空白折叠后）的内容替换为当前语言。 */
@@ -8059,7 +8207,7 @@
   G.XAM.t = t;
   G.XAM.I18n = {
     t: t, translate: translate, resolveLang: resolveLang,
-    getLang: getLang, setLang: setLang, applyDom: applyDom,
+    getLang: getLang, setLang: setLang, applyDom: applyDom, detectPageLang: detectPageLang,
     translateFragments: function (s) { return translateFragments(cur, s); },
     applySetting: applySetting, EN: EN, JA: JA
   };

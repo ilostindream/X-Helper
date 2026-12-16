@@ -1,4 +1,4 @@
-/* 回归：审查弹窗单卡「回复」已选中时点击必须发送此条，不能只是重复选中无反应 */
+/* 回归：审查弹窗单卡「回复」已选中时再点只切换 decision，绝不直接发送（缺陷#10） */
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -11,7 +11,7 @@ const js = read('src/reply-review.js');
 const i18n = read('src/i18n-core.js');
 
 t('已选中回复再点触发单条发送', () => {
-  assert.ok(js.includes("if (v === 'reply' && item.decision === 'reply') { await sendSingle(item); return; }"));
+  assert.ok(js.includes("item.decision = (v === 'reply' && item.decision === 'reply') ? 'skip' : v;")) // 已选回复再点只切换 decision，不直接发送（缺陷#10）;
   assert.ok(js.includes('async function sendSingle(item)'));
 });
 t('单条发送走就地回复并落账', () => {
@@ -27,8 +27,8 @@ t('连发保留随机间隔且可停止', () => {
   assert.ok(seg.includes('randomReplyDelayMs'));
   assert.ok(seg.includes('reviewStopRequested'));
 });
-t('选中态按钮文案为发送此条，三语齐全', () => {
-  assert.ok(js.includes("dec === 'reply' ? t('发送此条') : t('回复')"));
+t('选中态按钮文案仍为回复（不暗示点击即发送）', () => {
+  assert.ok(!js.includes("t('发送此条')"));
   for (const k of ['发送此条', '点击发送这一条回复', '已发送这一条回复']) {
     assert.ok(i18n.split('"' + k + '"').length - 1 >= 2, k);
   }

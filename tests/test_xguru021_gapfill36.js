@@ -41,7 +41,7 @@ ok('回复 unknown 落盘且重扫/批量/改草稿都不能绕过', () => {
   assert.ok(reply.includes('unknownIds: []'));
   assert.strictEqual((reply.match(/recordUnknown\(item\);/g) || []).length, 2, '单条+批量两处落盘');
   assert.ok(reply.includes('state.unknownIds || []'), '扫描 handled 含 unknown');
-  assert.ok(reply.includes("item.sendStatus === 'unknown' || (state.unknownIds || [])"), '批量跳过 unknown');
+  assert.ok(reply.includes("item.sendStatus !== 'unknown'") && reply.includes("(state.unknownIds || []).indexOf(String(item.id)) < 0"), '批量跳过 unknown');
   assert.ok(reply.includes("item.sendStatus !== 'unknown' && item.sendStatus !== 'sent'"), '改草稿不清 unknown');
 });
 
@@ -141,8 +141,8 @@ ok('配对确认 + 去自动同步 + 防重入', () => {
 
 ok('精灵预填来源标记 + wrapUntrusted 定界', () => {
   assert.ok(sprite.includes('let prefillUntrusted = false'));
-  assert.ok(sprite.includes("prefillUntrusted = !(opts && opts.trusted === true)"));
-  assert.ok(sprite.includes("wrapU('PREFILL', text)"));
+  assert.ok(sprite.includes("prefillUntrusted = !(o.trusted === true)"));
+  assert.ok(sprite.includes("wrapU('PREFILL', inputText)"));
   assert.ok(sprite.includes('window.XAM.Text.wrapUntrusted'));
   assert.ok(sprite.includes('if (silent && prefillUntrusted'), '静默读输入框不覆盖预填');
 });

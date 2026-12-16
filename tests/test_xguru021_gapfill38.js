@@ -40,7 +40,7 @@ assert.strictEqual(T.count(10000, 'en', { precise: true, upperK: true }), '10K')
 assert.strictEqual(T.count(100000, 'en', { precise: true, upperK: true }), '100K');
 assert.strictEqual(T.count(999950000, 'en'), '1.0B');
 assert.strictEqual(T.count(99999999, 'zh', { precise: true }), '1亿');
-assert.strictEqual(T.velocity(999999999), '1B/h');
+assert.strictEqual(T.velocity(999999999), '1000M/h', '流速不设 B 档（对齐 XGuru formatVelocity）');
 assert.strictEqual(T.count(-0.4), '0');
 assert.strictEqual(C.ago(Date.now() + 86400000, Date.now(), 'zh'), '—');
 assert.strictEqual(C.money(-0.001), '$0.00');

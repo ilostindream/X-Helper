@@ -28,9 +28,9 @@ eq('clean保留标记', T.cleanAiText('问题'), '问题');
 eq('maxLen', T.sanitizeDraft('abcdef', { maxLen: 3}), 'abc');
 
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
-has('background净化', src('background.js'), 'XAM.Text.cleanAiText(text)');
+has('background净化', src('background.js'), 'XAM.Text.cleanAiText(result.text)');
 has('巡检委托', src('reply-review-core.js'), 'maxLen: 500');
-has('精灵拆分净化', src('ai-sprite-core.js'), 'dashed.map(_clean)');
+has('精灵拆分净化', src('ai-sprite-core.js'), 'parseCopilotDrafts(raw, count).drafts.map(_clean)');
 has('content填入净化', src('content.js'), 'const text = cleanDraft(text0)');
 has('流速公式', src('content.js'), "t('次曝光') + ' ÷ '");
 has('流速分档', src('content.js'), '刚发芽');

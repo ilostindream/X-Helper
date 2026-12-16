@@ -70,8 +70,9 @@ ok(O.buildPersona(['犀利观点'], '').includes('犀利观点'), 'persona inclu
 const cel = O.celebration({ earn: { updatedAt: 1 }, postCount: 1, relationCount: 0 });
 eq(cel.done, 2, 'celebration done'); eq(cel.total, 3, 'celebration total'); eq(cel.allDone, false, 'celebration allDone false');
 
-// 硬边界：核心无 DOM/网络/X 页面浮层注入
+// 硬边界：核心无 DOM/网络/X 页面浮层注入（审计 C 批聚光灯步骤配置含 x.com href 纯数据，DOM 在 workbench）
 const core = fs.readFileSync(path.join(ROOT, 'src/onboarding-core.js'), 'utf8');
-ok(!/document\.|window\.postMessage|fetch\(|chrome\.|x\.com|createElement|zIndex|2147483/i.test(core), 'core has no DOM/network/X-page UI');
+ok(!/document\.|window\.postMessage|fetch\(|chrome\.|createElement|zIndex|2147483/i.test(core), 'core has no DOM/network/X-page UI');
+ok(core.includes('spotlightStep') && core.includes('PERSONA_CHIPS'), 'C批聚光灯/persona 纯逻辑在 core');
 
 console.log('test_v1_9_155_onboarding: ' + n + ' pass');

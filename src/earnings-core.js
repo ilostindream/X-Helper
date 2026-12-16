@@ -50,13 +50,19 @@
   function eligibility(input) {
     const o = input || {};
     const premiumMet = o.premium === true;
-    const followers = count(o.verifiedFollowers);
-    const impressions = count(o.verifiedImpressions90d);
+    // 达标进度优先读收益页 current/target（对齐 XGuru view.buildModel），
+    // 其次用本地计算值与官方门槛 50万/500。pageProgress 形如
+    // { impressions:{current,target}, followers:{current,target} }。
+    const pp = (o.pageProgress && typeof o.pageProgress === 'object') ? o.pageProgress : {};
+    const pageCur = (x) => (x && finite(x.current) && x.current >= 0 ? x.current : null);
+    const pageTgt = (x) => (x && finite(x.target) && x.target > 0 ? x.target : null);
+    const followers = pageCur(pp.followers) != null ? pageCur(pp.followers) : count(o.verifiedFollowers);
+    const impressions = pageCur(pp.impressions) != null ? pageCur(pp.impressions) : count(o.verifiedImpressions90d);
     const daily = finite(o.dailyVerifiedImpressions) && o.dailyVerifiedImpressions > 0
       ? o.dailyVerifiedImpressions : null;
 
-    const fT = THRESHOLDS.verifiedFollowers;
-    const iT = THRESHOLDS.verifiedImpressions90d;
+    const fT = pageTgt(pp.followers) || THRESHOLDS.verifiedFollowers;
+    const iT = pageTgt(pp.impressions) || THRESHOLDS.verifiedImpressions90d;
     const followersMet = followers >= fT;
     const impressionsMet = impressions >= iT;
     const eligible = premiumMet && followersMet && impressionsMet;
@@ -73,12 +79,12 @@
 
     const premium = { required: true, met: premiumMet, progress: premiumMet ? 1 : 0 };
     const vf = {
-      current: followers, threshold: fT,
+      current: followers, threshold: fT, source: pageCur(pp.followers) != null || pageTgt(pp.followers) ? 'page' : 'official',
       progress: clamp01(followers / fT), met: followersMet,
       remaining: Math.max(0, fT - followers),
     };
     const vi = {
-      current: impressions, threshold: iT,
+      current: impressions, threshold: iT, source: pageCur(pp.impressions) != null || pageTgt(pp.impressions) ? 'page' : 'official',
       progress: clamp01(impressions / iT), met: impressionsMet,
       remaining: impressionsRemaining,
       dailyVerifiedImpressions: daily,

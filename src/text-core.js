@@ -21,8 +21,9 @@
 
   /* 计数缩写统一口径：
    * zh/ja：万/亿（ja 亿写作 億）；en：k/K、M、B。
-   * 进位边界：999950 -> 100.0万、99995000 -> 1.00亿，不出现 1000.0万。
-   * opts.trim：去掉尾随 .0（榜单面）；opts.upperK：en 用 K（粉丝/榜单面）；
+   * 进位边界：999950 -> 100.0万、99995000 -> 1.0亿，不出现 1000.0万。
+   * 对齐 XGuru fmtCount：万/亿/K/M/B 一律一位小数，en 千档大写 K。
+   * opts.trim：去掉尾随 .0（榜单面）；opts.upperK：兼容旧调用（现默认即 K）；
    * opts.precise：小量级两位小数去尾零（账号情报面，1.23万）。
    */
   function count(v, lang, opts) {
@@ -31,7 +32,7 @@
     const one = (x) => { const s = x.toFixed(1); return o.trim ? s.replace(/\.0$/, '') : s; };
     const prec = (x, d) => { const t = x.toFixed(d); return t.includes('.') ? t.replace(/\.?0+$/, '') : t; };
     if (lang === 'en') {
-      const k = o.upperK ? 'K' : 'k';
+      const k = 'K'; // 对齐 XGuru fmtCount 大写 K（upperK 旧选项保留兼容）
       if (o.precise) {
         if (n < 1000) return sign + Math.round(n);
         if (n < 999500) return sign + prec(n / 1e3, n < 1e4 ? 1 : 0) + k;
@@ -49,20 +50,23 @@
       if (n < 99995000) return sign + prec(n / 1e4, n < 1e5 ? 2 : 1) + '万';
       return sign + prec(n / 1e8, 2) + yi;
     }
-    if (n >= 99995000) return sign + (n / 1e8).toFixed(2) + yi;
+    if (n >= 99995000) return sign + (n / 1e8).toFixed(1) + yi; // 对齐 XGuru fmtCount：亿保留一位
     if (n >= 9995) return sign + one(n / 1e4) + '万';
     return sign + Math.round(n).toLocaleString('zh-CN');
   }
 
-  // 流速格式：930.1k/h、2.2M/h（各语言界面统一 k/M，与原扩展一致）
+  // 流速格式（对齐 XGuru radar.formatVelocity，AGPL-3.0）：341/h、1.8k/h、128k/h、1.2M/h；
+  // k/M 小写 k，≥100 取整、<100 一位小数去尾零，不设 B 档。
   function velocity(v, opts) {
     const suf = opts && opts.suffix === false ? '' : '/h';
     const n = Math.max(0, num(v));
-    if (n >= 999950000) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B' + suf;
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' + suf;
-    if (n >= 999950) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' + suf;
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' + suf;
-    return Math.round(n) + suf;
+    if (n < 1000) return Math.round(n) + suf;
+    if (n < 1000000) {
+      const k = n / 1000;
+      return (k >= 100 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, '')) + 'k' + suf;
+    }
+    const m = n / 1000000;
+    return (m >= 100 ? String(Math.round(m)) : m.toFixed(1).replace(/\.0$/, '')) + 'M' + suf;
   }
 
   // 关系字段归一：只认显式布尔，缺失为 null（不补 false，防误标无关注）

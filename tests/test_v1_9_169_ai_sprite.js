@@ -43,7 +43,7 @@ t('翻译提示词携带目标语言，其余任务不混入语言参数', () =>
 
 t('评论回复只输出回复正文，不替用户发送', () => {
   const p = C.getPrompt('reply', '你们好');
-  assert.ok(p.system.includes('只输出回复正文'));
+  assert.ok(p.system.includes('只输出成品内容')); // 通用任务分任务规则后统一口径
   const js = fs.readFileSync(path.join(__dirname, '..', 'src/ai-sprite.js'), 'utf8');
   assert.ok(!/sendTweet|CreateTweet|xam_reply_send/.test(js));
 });

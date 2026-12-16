@@ -22,8 +22,8 @@ ok(opt.includes('window.XAM.Timezone.dayKey(Date.now(),zone)'), 'options today i
 ok(!optHtml.includes('data-xam-tt='), 'options no dead tt attr');
 ok((optHtml.match(/data-xam-tip=/g) || []).length >= 3, 'options tip attrs present');
 // 热帖四按钮单行右对齐、同高同内距同图标盒
-ok(css.includes('justify-content:flex-end;align-items:center;margin:7px 0 0;gap:4px;flex-wrap:nowrap;min-height:26px'), 'four buttons one row');
-ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:26px;padding:0 8px;font-size:11.5px'), 'four buttons 26px');
+ok(css.includes('justify-content:flex-end;align-items:center;margin:6px 0 0;gap:6px;flex-wrap:nowrap;min-height:22px'), 'four buttons one row');
+ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), 'four buttons 22px chip-xs原版');
 ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs.pri{padding:0 8px}'), 'pri same padding');
 for (const a of ['hot-less', 'bench-add-h', 'topic-toggle', 'data-act="draft"']) ok(wb.includes(a), 'button ' + a);
 // 起势热帖弹窗坐标尺寸：328宽贴面板14px、精灵-44/40/66x60、跟随重算
@@ -49,6 +49,6 @@ ok(css.includes('transition:border-color .15s ease,background .15s ease'), 'topi
 ok(css.includes('.xwb-topicrow:hover .xwb-hitgo'), 'topic go fills on row hover');
 ok(wb.includes('class="xwb-topicrow" data-act="topic-draft"'), 'topic row clickable');
 // 设置单字段 patch 走乐观锁；引擎卡悬浮/点击反馈可达
-ok(wb.includes('saveSettings({ workbenchHotFilter: v })') && wb.includes('G.XAM.settings.saveSettings(patch'), 'settings patch route');
+ok(wb.includes('saveSettings({ workbenchHotFilter: v, hotFilterV: 2 })') && wb.includes('G.XAM.settings.saveSettings(patch'), 'settings patch route');
 ok(!wb.includes('disabled aria-disabled'), 'engine card hover reachable');
 console.log('gapfill70 ' + n + '/' + n);

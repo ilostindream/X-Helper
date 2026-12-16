@@ -36,13 +36,14 @@ t('高保真视觉类齐全', () => {
 
 t('三方向提示词与结果拆分', () => {
   const p = C.buildVariantsPrompt('write', '测试内容', 'zh', null, '简洁直白', '补充角度', 3);
-  assert.ok(p.system.includes('3 个不同方向'));
-  assert.ok(p.system.includes('---'));
+  assert.ok(p.system.includes('WHY:'));
+  assert.ok(p.system.includes('ANGLE:'));
+  assert.ok(p.system.includes('```text'));
   assert.ok(p.user.includes('写作风格：简洁直白'));
   assert.ok(p.user.includes('创作方向：补充角度'));
   const drafts = C.splitDrafts('甲\n---\n乙\n---\n丙', 3);
   assert.deepStrictEqual(drafts, ['甲', '乙', '丙']);
-  assert.deepStrictEqual(C.splitDrafts('1. 甲\n2. 乙'), ['甲', '乙']);
+  assert.deepStrictEqual(C.splitDrafts('1. 甲\n2. 乙'), ['1. 甲\n2. 乙']); // 编号清单不拆碎（缺陷#27）
 });
 
 t('结果可编辑、可复制、可填回，但不自动发送', () => {
@@ -51,7 +52,7 @@ t('结果可编辑、可复制、可填回，但不自动发送', () => {
   assert.ok(js.includes("type: 'xam_ai'"));
   assert.ok(js.includes("ClipboardEvent('paste'"));
   assert.ok(js.includes('xfFill'));
-  assert.ok(js.includes('只生成草稿，不会自动发送'));
+  assert.ok(js.includes('生成只出草稿；填入与发布都由你点击触发')); // 一键发布为用户点击动作（遗漏#2）
   assert.ok(!js.includes('CreateTweet') && !js.includes('sendTweet'));
 });
 

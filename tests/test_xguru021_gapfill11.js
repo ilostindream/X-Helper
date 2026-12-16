@@ -41,7 +41,8 @@ ok('SSE 坏行跳过不丢已收部分', () => {
 
 ok('AI 流式空闲超时+中断抢救+429重试标记', () => {
   assert.ok(bg.includes("b.stream = true"));
-  assert.ok(bg.includes('生成中断，以上为已收到的部分'));
+  assert.ok(bg.includes('interrupted: true'), '中断抢救回 interrupted 标记（不再拼进正文）');
+  assert.ok(bg.includes('interrupted: !!r.interrupted'), 'interrupted 透传前台提示');
   assert.ok(bg.includes('[408, 429, 500, 502, 503, 504, 529]'));
   assert.ok(bg.includes('err.retryAfterMs'));
   assert.ok(bg.includes('超时不自动重试'));

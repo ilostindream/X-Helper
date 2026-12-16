@@ -7,7 +7,7 @@ const r=C.buildRadar(items,now,{limit:40,minViews:10000,minVelocity:50000,exclud
 assert(!r.items.some(x=>x.authorHandle==='lostindream'),'exclude self');
 assert(!r.items.some(x=>x.id==='4'),'velocity gate');
 assert(r.items[0].id==='2','velocity sort');
-assert(r.items.filter(x=>x.authorHandle==='elon').length<=2,'per author cap');
+assert(r.items.filter(x=>x.authorHandle==='elon').length>=2,'no per author cap（对齐原版）');
 const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8');
 assert(wb.includes('excludeHandle: me')&&wb.includes("minVelocity: 0"));
 assert(css.includes('width:56px;height:56px'));

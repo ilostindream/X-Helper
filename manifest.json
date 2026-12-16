@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
-  "version": "1.9.256",
+  "version": "1.9.257",
   "default_locale": "zh_CN",
   "action": {
     "default_popup": "src/popup.html",
@@ -56,6 +56,8 @@
       "js": [
         "src/paste-format.js",
         "src/inject.js",
+        "src/xct-signer.js",
+        "src/grok-client.js",
         "src/earnings-tap.js"
       ],
       "run_at": "document_start",
@@ -75,10 +77,12 @@
         "src/app-ready.js",
         "src/settings.js",
         "src/i18n-core.js",
+        "src/monetization-config.js",
         "src/license-core.js",
         "src/paste-format.js",
         "src/follower-lens-parse.js",
         "src/prompt-core.js",
+        "src/ai-brain-core.js",
         "src/content.js",
         "src/follower-lens.js",
         "src/post-export.js",
@@ -97,6 +101,7 @@
         "src/reply-review-core.js",
         "src/onboarding-core.js",
         "src/reply-review.js",
+        "src/insight-core.js",
         "src/ai-sprite-core.js",
         "src/ai-sprite-front.js",
         "src/benchmarks-core.js",
@@ -104,12 +109,15 @@
         "src/workbench-core.js",
         "src/exposure-core.js",
         "src/qr-core.js",
+        "src/share-poster.js",
         "src/workbench.js"
       ],
       "css": [
         "src/reply-review.css",
         "src/ai-sprite-front.css",
-        "src/workbench.css"
+        "src/workbench.css",
+        "src/share-poster.css",
+        "src/onboarding-spotlight.css"
       ],
       "run_at": "document_start",
       "world": "ISOLATED",
@@ -160,7 +168,6 @@
       "js": [
         "src/text-core.js",
         "src/settings.js",
-        "src/i18n-core.js",
         "src/translate.js"
       ],
       "css": [

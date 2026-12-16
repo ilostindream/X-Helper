@@ -158,14 +158,15 @@ t('分身 prompt：样本 + 风格卡 + 严禁冒充护栏 + 跨语言', () => {
   assert.ok(ui.indexOf('crossLang') > 0);
 });
 
-t('四个 AI 场景都覆盖：background 统一注入 + 巡检 useVoice', () => {
+t('巡检去双重注入：分身只在 prompt 内注入一次，后台不再叠加', () => {
   const bg = read('src/background.js');
   assert.ok(bg.indexOf('async function voiceSystemBlock') > 0);
   assert.ok(bg.indexOf('xam_benchmarks_v1') > 0);
   assert.ok(bg.indexOf('xam_voice_v1') > 0);
-  assert.ok(bg.indexOf('const voiceBlock = await voiceSystemBlock(p)') > 0);
+  assert.ok(bg.indexOf('const voiceBlock = await voiceSystemBlock(p || {})') > 0);
   const rv = read('src/reply-review.js');
-  assert.strictEqual((rv.match(/useVoice: true/g) || []).length, 2, '巡检两处回复启用分身');
+  assert.strictEqual((rv.match(/useVoice: true/g) || []).length, 0, '巡检不再 useVoice 双注入');
+  assert.strictEqual((rv.match(/useVoice: false/g) || []).length, 2, '巡检两处显式关闭后台注入');
 });
 
 t('风格卡生成 prompt 与导出分享文本已接', () => {

@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存媒体」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、媒体备份与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.256** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.257** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -120,7 +120,7 @@
 <!-- 本段由 tools/gen_readme_sections.js 从 src/options.js 与 src/settings.js 生成，勿手改 -->
 
 - 设置页分组（14 组，与侧栏同序）：时间线 / 排行榜 / 关系梳理 / 发帖工具 / 媒体备份 / 推文归档 / AI 助手 / 评论巡检 / 推文翻译 / 数据管理 / 其他设置 / 创作者收益 / 注册许可 / 关于
-- 设置项共 127 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
+- 设置项共 131 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
 <!-- /GEN:settings -->
 
 ## 时间线增强（v1.6.0 起）
@@ -322,6 +322,7 @@
 manifest.json
 src/
   assets/
+  ai-brain-core.js
   ai-sprite-core.js
   ai-sprite-front.css
   ai-sprite-front.js
@@ -346,6 +347,7 @@ src/
   exposure-core.js
   follower-lens-parse.js
   follower-lens.js
+  grok-client.js
   i18n-core.js
   inject.js
   insight-core.js
@@ -354,6 +356,7 @@ src/
   mutual-core.js
   mutual.js
   onboarding-core.js
+  onboarding-spotlight.css
   options.css
   options.html
   options.js
@@ -368,6 +371,8 @@ src/
   reply-review.css
   reply-review.js
   settings.js
+  share-poster.css
+  share-poster.js
   text-core.js
   tip.css
   tip.js
@@ -380,10 +385,15 @@ src/
   x-rank-parse.js
   x-rank.css
   x-rank.js
+  xct-signer.js
 tests/
   run_all.js
   smoke_desktop.js
   test_audit_align_round.js
+  test_audit_c_engine_pro_share.js
+  test_audit_e_entry_align.js
+  test_audit_earnings_hot_bench_align.js
+  test_audit_fix_writing_patrol.js
   test_audit_round2.js
   test_bench_fetch_chain.js
   test_bench_hot_composer_b.js

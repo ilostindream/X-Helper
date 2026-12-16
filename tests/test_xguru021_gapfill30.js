@@ -26,8 +26,8 @@ assert.strictEqual(bars[0].kind, 'estimate', '最新（预估）在最左，初�
 assert.ok(wb.includes('xwb-bars-scroll') && wb.includes('C.payoutBarLayout(bars.length)'), '横滚容器接线');
 assert.ok(wb.includes('buildPayoutBars(e.payouts') && wb.includes(', 12)'), '取12期');
 assert.ok(css.includes('.xwb-bars-scroll{overflow-x:auto'), '横向滚动');
-assert.ok(css.includes('.xwb-barcol{flex:0 0 64px;width:64px'), '固定列宽不挤压');
-assert.ok(!css.includes('.xwb-barcol{flex:1'), '旧挤压布局已退役');
+assert.ok(css.includes('.xwb-barcol{flex:1;min-width:0'), '柱图 flex:1 原版');
+assert.ok(!css.includes('.xwb-barcol{flex:0 0 64px'), '固定64列宽已退役');
 {
   const at = wb.indexOf('<div class="xwb-barlegend">');
   const seg = wb.slice(at, at + 900);

@@ -33,7 +33,7 @@ ok('breakdownMeta 口径：流速=曝光/帖龄、势能分 40+25+20+15、藏赞
   assert.strictEqual(C.capsuleText(m.velocity).text, '23k/h');
   assert.strictEqual(m.kind.label, '干货收藏型');
   assert.strictEqual(m.kind.ratioPct, 42);
-  assert.strictEqual(m.stage.label, '超级大爆款');
+  assert.strictEqual(m.stage.label, '核爆级');
   assert.ok(m.score > 0 && m.score <= 100);
   // 手算势能：速度 23000/50000*40=18.4，互动率 1150/230000/0.1*25=1.25，
   // 转赞比 0.1/0.5*20=4，藏赞比 0.42/0.3 封顶 15 → 38.65 → 39
@@ -45,8 +45,8 @@ ok('breakdownMeta 缺数据不编造：无曝光/无时间无流速 → velocity
   const noTime = C.breakdownMeta({ views: 5000, likes: 100, bookmarks: 10 }, now);
   assert.strictEqual(noTime.velocity, null);
   assert.strictEqual(noTime.score, null);
-  // 小样本不贴类型（5 赞 5 藏不算干货收藏型）
-  const tiny = C.breakdownMeta({ views: 5000, likes: 5, bookmarks: 5, createdAt: now - 3600000 }, now);
+  // 小样本不贴类型（赞<5 不算干货收藏型，阈值对齐 XGuru likes>=5）
+  const tiny = C.breakdownMeta({ views: 1000, likes: 4, bookmarks: 4, createdAt: now - 3600000 }, now);
   assert.strictEqual(tiny.kind, null);
 });
 ok('加载态：深色点阵舞台+精灵+底部胶囊转圈，aria-live 与 reduced-motion', () => {

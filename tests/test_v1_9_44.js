@@ -60,8 +60,8 @@ vm.runInContext(hintBlock + '\n globalThis.__hint = { aiErrorHint, isAiServerErr
 const H = hintCtx.__hint;
 
 /* ---------- ② vm 切片：真实执行 callLLM 及其重试循环 ---------- */
-const aiHead = slice(bg, "const AI_CFG_KEY = 'xam_ai_cfg_v1';", 'async function callLLM(p) {');
-const llmBlock = slice(bg, 'async function callLLM(p) {', '/* 校验 Key：GET /models');
+const aiHead = slice(bg, "const AI_CFG_KEY = 'xam_ai_cfg_v1';", 'async function callLLM(p, onProgress) {');
+const llmBlock = slice(bg, 'async function callLLM(p, onProgress) {', '/* 校验 Key：GET /models');
 
 function makeLLM(sequence, cfgPatch) {
   const cfg = Object.assign(
@@ -166,7 +166,7 @@ t('持续 500：共请求 3 次后抛出，error 带 status 与 retried=2，保�
 t('前两次 500、第三次成功：返回模型文本且去掉首尾空白', async () => {
   const m = makeLLM([err500, err500, { ok: true, status: 200, body: okBody }]);
   const text = await m.api.callLLM(P);
-  assert.strictEqual(text, '一条回复');
+  assert.strictEqual(text.text, '一条回复', 'callLLM 返回 {text,truncated,interrupted}');
   assert.strictEqual(m.calls(), 3);
 });
 
@@ -189,7 +189,7 @@ t('400 且响应提到 model 时仍走旧模型名降级，逻辑没被重试改
     [{ status: 400, body: '{"error":{"message":"Model Not Found"}}' }, { ok: true, status: 200, body: okBody }],
     { model: 'deepseek-chat' });
   const text = await m.api.callLLM(P);
-  assert.strictEqual(text, '一条回复');
+  assert.strictEqual(text.text, '一条回复', 'callLLM 返回 {text,truncated,interrupted}');
   assert.strictEqual(m.calls(), 2, '应降级到 deepseek-flash 再请求一次');
   assert.ok(llmBlock.includes('isDS && modelErr && model !== DEFAULT_MODEL'), '降级守卫被改坏');
 });

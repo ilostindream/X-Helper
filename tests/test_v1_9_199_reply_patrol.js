@@ -98,7 +98,7 @@ ok('解析 mentions：只留 @我 / 回复我的评论，跳过自己', () => {
 
 ok('抓取超时兜底', () => {
   assert.ok(rv.includes("error: 'timeout'"));
-  assert.ok(rv.includes('45000'), '45 秒等待（含重试）');
+  assert.ok(rv.includes('}, 9000);'), '抓取超时对齐原版 9s');
 });
 
 ok('草稿仍由用户确认，不自动发送', () => {
@@ -116,11 +116,11 @@ ok('今日实时 tooltip 用深底浅字配色（不再用浅色弹窗类）', (
   assert.ok(!/class="xwb-tip-r"/.test(seg), '不得再用浅色弹窗类 xwb-tip-r');
 });
 
-ok('工作台正文可滚动但不显示滚动条（对齐参考扩展）', () => {
+ok('工作台正文 10px 细滚动条悬停显现（对齐原版 U23）', () => {
   const wbCss = read('src/workbench.css');
-  assert.ok(wbCss.includes('.xwb-body{flex:1;overflow:auto'), '正文仍可滚动');
-  assert.ok(wbCss.includes('scrollbar-width:none'), 'Firefox 隐藏滚动条');
-  assert.ok(wbCss.includes('.xwb-body::-webkit-scrollbar{width:0;height:0;display:none}'), 'Chromium 隐藏滚动条');
+  assert.ok(wbCss.includes('.xwb-body{flex:1;overflow-y:auto'), '正文仍可滚动');
+  assert.ok(wbCss.includes('.xwb-body::-webkit-scrollbar{width:10px}'), '10px 细条');
+  assert.ok(wbCss.includes('.xwb-body:hover::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}'), '悬停显现');
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

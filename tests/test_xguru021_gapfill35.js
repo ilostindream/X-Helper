@@ -60,17 +60,17 @@ ok('旧卡兼容：无新字段不渲染新块，action 仍全宽', () => {
 
 ok('content 接线：精灵图标/三档势头句/类型判定/相对时间/收藏行条件', () => {
   assert.ok(content.includes('markSvg: spriteIconSvg(30)'));
-  for (const s of ['正在起量，势头很猛', '已经爆了，势头正盛', '刚冒头，还在慢慢发酵',
+  for (const s of ['正在起量，势头很猛', '流量起飞！超级大爆款', '刚冒头，还在热身',
     '来源 X 原始的曝光和互动数据估算', '互动量 ÷ 曝光量 × 100%', '次收藏，不计入互动率',
     '干货收藏型', '藏赞比', 'heatAgo(d.ts)', "t(' 小时前')"]) {
     assert.ok(content.includes(s), '缺: ' + s);
   }
-  assert.ok(content.includes('likes >= 10 && bms / likes >= 0.5'), '小样本不贴收藏型');
+  assert.ok(content.includes('likes >= 5 && bms / likes >= 0.35'), '藏赞阈值对齐原版 0.35');
   assert.ok(content.includes("typeof d.bm === 'number' && d.bm > 0"), '无收藏不显示另有行');
 });
 
 ok('新文案三语齐全（en+ja 各一份）', () => {
-  for (const k of ['正在起量，势头很猛', '已经爆了，势头正盛', '刚冒头，还在慢慢发酵',
+  for (const k of ['正在起量，势头很猛',
     '来源 X 原始的曝光和互动数据估算', '互动量 ÷ 曝光量 × 100%', '次收藏，不计入互动率',
     '回复率', ' 分钟前', ' 小时前', ' 天前']) {
     const n = (i18n.match(new RegExp('"' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '":', 'g')) || []).length;

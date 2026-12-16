@@ -221,11 +221,15 @@
     return posts;
   }
 
-  /* Creator Rewards 接口 JSON → { status, payouts:[{date,amount}], progress } */
+  /* Creator Rewards 接口 JSON → { status, payouts:[{date,amount}], progress, needsPremium }
+   * 状态全套对齐 XGuru parse.parseOcrLines（AGPL-3.0）：paused（无发放时）/
+   * enrolled / pending / eligible / not_eligible，优先级同原版。 */
   function parseRewards(json) {
     if (!json || typeof json !== 'object') return null;
     const payouts = [];
-    let status = 'unknown';
+    const flags = { paused: false, enrolled: false, pending: false, eligible: false, notEligible: false };
+    const progress = [];
+    let needsPremium = null;
     const seen = new Set();
     (function walk(node, depth) {
       if (!node || typeof node !== 'object' || depth > 12) return;
@@ -240,17 +244,160 @@
         }
         const st = pick(node, ['enrollment_status', 'reward_status', 'eligibility_status', 'status']);
         if (typeof st === 'string') {
-          if (/not_eligible|ineligible/i.test(st)) status = 'not_eligible';
-          else if (/enrolled|active|paid/i.test(st)) status = 'enrolled';
-          else if (/eligible/i.test(st)) status = 'eligible';
+          if (/paused|suspended/i.test(st)) flags.paused = true;
+          else if (/pending|under[_ ]?review|in[_ ]?review/i.test(st)) flags.pending = true;
+          else if (/not_eligible|ineligible/i.test(st)) flags.notEligible = true;
+          else if (/enrolled|active|paid/i.test(st)) flags.enrolled = true;
+          else if (/eligible/i.test(st)) flags.eligible = true;
         }
+        // 达标进度：current/target 成对出现才收，label/kind 供 classifyProgress 归类
+        const cur = num(pick(node, ['current', 'current_value', 'currentValue', 'value']));
+        const tgt = num(pick(node, ['target', 'target_value', 'targetValue', 'threshold', 'required', 'goal']));
+        const label = pick(node, ['label', 'name', 'title', 'kind', 'type', 'metric', 'requirement']);
+        if (cur != null && cur >= 0 && tgt != null && tgt > 0 && typeof label === 'string' && label.trim()) {
+          const item = { label: label.trim().slice(0, 120), current: cur, target: tgt };
+          if (!progress.some((x) => x.label === item.label && x.current === cur && x.target === tgt)) progress.push(item);
+        }
+        const prem = pick(node, ['needs_premium', 'needsPremium', 'premium_required', 'premiumRequired']);
+        if (typeof prem === 'boolean') needsPremium = prem;
       }
       for (const v of Object.values(node)) walk(v, depth + 1);
     })(json, 0);
     payouts.sort((a, b) => (a.date < b.date ? 1 : -1));
-    if (payouts.length && status === 'unknown') status = 'enrolled';
-    if (!payouts.length && status === 'unknown') return null;
-    return { status, payouts };
+    let status = 'unknown';
+    if (flags.paused && !payouts.length) status = 'paused';
+    else if (flags.enrolled || payouts.length) status = 'enrolled';
+    else if (flags.pending) status = 'pending';
+    else if (flags.eligible) status = 'eligible';
+    else if (flags.notEligible || progress.length) status = 'not_eligible';
+    if (!payouts.length && status === 'unknown' && !progress.length && needsPremium == null) return null;
+    return { status, payouts, progress, needsPremium };
+  }
+
+  /* 收益页文字行 → { status, total, nextPayoutDate, payouts, progress }
+   * 移植自 XGuru src/core/parse.js parseOcrLines（AGPL-3.0，保留署名）：
+   * pending/paused/eligible 状态标签与达标进度 current/target 全套口径。 */
+  const PAUSED_RE = /暂停|已停用|suspended|paused/i;
+  const APPLY_RE = /^(申请|立即申请|Apply|Apply now|Join)$/i;
+  const PENDING_RE = /审核中|正在审核|Under review|In review|Pending/i;
+  const NOT_ELIGIBLE_RE = /check back later|few steps away from joining|to enroll,\s*you must|稍后再回来查看|离加入.*奖励.*还有|要加入.*必须/i;
+  const REQ_TARGET_RE = /(?:at least|至少(?:拥有|有)?)\s*([\d.,]+\s*[KkMm万亿]?)/i;
+  const TOTAL_LABEL_RE = /累计|总计|Total|Lifetime|All[- ]time/i;
+  const NEXT_LABEL_RE = /下次|Next/i;
+
+  function parseCountText(raw) {
+    const s = String(raw == null ? '' : raw).trim().replace(/\s+/g, '');
+    const m = /^([\d,]+(?:\.\d+)?)([KkMm万亿]?)$/.exec(s);
+    if (!m) return null;
+    const n = Number(m[1].replace(/,/g, ''));
+    const mul = { K: 1e3, k: 1e3, M: 1e6, m: 1e6, '万': 1e4, '亿': 1e8 }[m[2]] || 1;
+    return Number.isFinite(n) ? Math.round(n * mul) : null;
+  }
+  function parseMoneyText(raw) {
+    const m = /^\$\s?([\d,]+(?:\.\d{1,2})?)$/.exec(String(raw == null ? '' : raw).trim());
+    if (!m) return null;
+    const n = Number(m[1].replace(/,/g, ''));
+    return Number.isFinite(n) ? n : null;
+  }
+  const MONTHS_EN = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function parseDateText(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    let m = /^([A-Z][a-z]{2,8})\.? (\d{1,2}), (\d{4})$/.exec(s);
+    if (m) {
+      const mi = MONTHS_EN.indexOf(m[1].slice(0, 3).toLowerCase());
+      if (mi >= 0) return m[3] + '-' + String(mi + 1).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0');
+    }
+    m = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/.exec(s) || /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(s);
+    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+    return null;
+  }
+  function findProgressLabel(lines, i) {
+    for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
+      if (/[A-Za-z\u4e00-\u9fa5]{2,}/.test(lines[k]) && parseCountText(lines[k]) == null) return lines[k];
+    }
+    return '';
+  }
+
+  function parseRewardsLines(rawLines) {
+    const lines = (Array.isArray(rawLines) ? rawLines : []).map((l) => String(l).trim()).filter(Boolean);
+    const out = { status: 'unknown', total: null, nextPayoutDate: null, payouts: [], progress: [] };
+    for (let i = 0; i < lines.length; i++) {
+      const v = parseMoneyText(lines[i]);
+      if (v == null) continue;
+      if (TOTAL_LABEL_RE.test(lines[i + 1] || '') || TOTAL_LABEL_RE.test(lines[i - 1] || '')) { out.total = v; break; }
+    }
+    let nextIdx = -1;
+    for (let i = 0; i < lines.length && nextIdx < 0; i++) {
+      if (!NEXT_LABEL_RE.test(lines[i])) continue;
+      for (let j = i + 1; j <= i + 3 && j < lines.length; j++) {
+        const d = parseDateText(lines[j]);
+        if (d) { out.nextPayoutDate = d; nextIdx = j; break; }
+      }
+    }
+    for (let i = Math.max(0, nextIdx + 1); i < lines.length - 1; i++) {
+      const amount = parseMoneyText(lines[i]);
+      const date = parseDateText(lines[i + 1]);
+      if (amount != null && date) { out.payouts.push({ date, amount }); i++; }
+    }
+    if (out.total == null && out.payouts.length) {
+      out.total = Math.round(out.payouts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+    }
+    // 达标进度 1) "412.3K / 500K" 同行或拆成 "a"、"/ b" 两行
+    for (let i = 0; i < lines.length; i++) {
+      let m = /^([\d.,]+[KkMm万]?)\s*\/\s*([\d.,]+[KkMm万]?)$/.exec(lines[i]);
+      let cur; let tgt;
+      if (m) { cur = parseCountText(m[1]); tgt = parseCountText(m[2]); }
+      else if (/^\/\s*[\d.,]+[KkMm万]?$/.test(lines[i]) && i > 0) {
+        cur = parseCountText(lines[i - 1]);
+        tgt = parseCountText(lines[i].replace(/^\/\s*/, ''));
+      }
+      if (cur != null && tgt) out.progress.push({ label: findProgressLabel(lines, i), current: cur, target: tgt });
+    }
+    // 达标进度 2) 要求文案行（at least 500 Verified followers）+ 下一行当前数值
+    const seenKinds = new Set();
+    for (const p of out.progress) {
+      if (/曝光|展示|impression/i.test(p.label)) seenKinds.add('impressions');
+      else if (/粉丝|关注者|follower/i.test(p.label)) seenKinds.add('followers');
+    }
+    for (let i = 0; i < lines.length - 1; i++) {
+      const kind = /曝光|展示|impression/i.test(lines[i]) ? 'impressions' : /粉丝|关注者|follower/i.test(lines[i]) ? 'followers' : null;
+      if (!kind || seenKinds.has(kind)) continue;
+      const rm = REQ_TARGET_RE.exec(lines[i]);
+      if (!rm) continue;
+      const tgt = parseCountText(rm[1]);
+      const cur = parseCountText(lines[i + 1]);
+      if (cur != null && tgt > 0) {
+        seenKinds.add(kind);
+        out.progress.push({ label: lines[i], current: cur, target: tgt });
+        i++;
+      }
+    }
+    if (lines.some((l) => PAUSED_RE.test(l)) && !out.payouts.length) out.status = 'paused';
+    else if (out.total != null || out.payouts.length || out.nextPayoutDate) out.status = 'enrolled';
+    else if (lines.some((l) => PENDING_RE.test(l))) out.status = 'pending';
+    else if (lines.some((l) => APPLY_RE.test(l))) out.status = 'eligible';
+    else if (out.progress.length || lines.some((l) => NOT_ELIGIBLE_RE.test(l))) out.status = 'not_eligible';
+    return out;
+  }
+
+  /** 把进度项归类成 impressions / followers（移植自 XGuru parse.classifyProgress） */
+  function classifyProgress(progress) {
+    const out = {};
+    for (const p of progress || []) {
+      if (!p || typeof p.label !== 'string') continue;
+      if (/曝光|展示|impression/i.test(p.label)) out.impressions = p;
+      else if (/粉丝|关注者|follower/i.test(p.label)) out.followers = p;
+    }
+    return out;
+  }
+
+  /* 非蓝V数据分析付费墙判定（移植自 XGuru parse.isAnalyticsPaywall，AGPL-3.0） */
+  const PAYWALL_RE = /advanced analytics with (?:plus|x premium)|upgrade to continue|订阅\s*x\s*premium|升级.*继续.*分析|升级.*高级分析/i;
+  const PAYWALL_PATH_RE = /^\/i\/jf\/creators\/analytics_paywall/;
+  function isAnalyticsPaywall(pathname, texts) {
+    if (PAYWALL_PATH_RE.test(String(pathname || ''))) return true;
+    const list = Array.isArray(texts) ? texts : [texts];
+    return list.some((t) => PAYWALL_RE.test(String(t || '')));
   }
 
   /* 汇总：90 天认证浏览、日均、本周期认证/总浏览、蓝V占比 */
@@ -274,7 +421,7 @@
   }
 
   // v1.9.155：移除硬编码的固定基准常量——外部数字冒充用户数据，与诚实口径冲突。
-  const api = { parseOverview, parseContent, parseRewards, summarize };
+  const api = { parseOverview, parseContent, parseRewards, parseRewardsLines, classifyProgress, isAnalyticsPaywall, summarize };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsSyncCore = api;

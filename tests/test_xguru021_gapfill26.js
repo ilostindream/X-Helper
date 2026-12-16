@@ -8,10 +8,9 @@ assert.strictEqual(C.radarWhy({views:5000},{myAvgViews:1000}).kind,'result');
 assert.strictEqual(C.radarWhy({views:600},{myAvgViews:1000}).kind,'hot');
 assert.strictEqual(C.radarWhy(null,null).kind,'hot');
 assert.ok(C.ACCOUNT_SCOPED_KEYS.includes('xam_trend_v1'),'trend key account scoped');
-// 两筛选 + 状态行 + 15 cap + fast阈值2000
+// 三筛选（全部/高匹配/高流速，对齐 XGuru） + 状态行 + 15 cap + fast阈值2000
 const hot=wb.slice(wb.indexOf('function renderHot()'),wb.indexOf('function thumbUrl'));
-assert(hot.includes("[['match'")&&hot.includes("['fast'"),'two filters');
-assert(!hot.includes("['all'"),'no all filter');
+assert(hot.includes("['all'")&&hot.includes("['match'")&&hot.includes("['fast'"),'three filters');
 assert(hot.includes('x.velocity >= 2000'),'fast threshold 2000');
 assert(hot.includes('items.slice(0, 15)'),'cap 15');
 assert(hot.includes('xwb-hot-status')&&hot.includes('xwb-pill-f'),'status+pills');

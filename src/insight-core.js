@@ -100,26 +100,67 @@
    * 从用户自己的高浏览帖里提取"风格 DNA"（纯函数，零请求）：
    * 返回出现频次靠前的表达样本与平均互动率，供 AI 起草参考；无样本返回 null。
    */
-  function buildStyleDna(posts, minViews) {
+  function buildStyleDna(posts, minViews, now) {
     const floor = count(minViews) || 1000;
-    const samples = [];
-    let engSum = 0, n = 0;
-    for (const p of (Array.isArray(posts) ? posts : [])) {
-      if (!p || typeof p !== 'object') continue;
-      const views = count(p.views);
-      if (views < floor) continue;
-      const text = String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-      if (text) samples.push(text);
+    const ts = Number.isFinite(now) ? now : Date.now();
+    const cutoff = ts - 90 * 86400000;
+    // 口径对齐原版 extractDna（遗漏#4）：近 90 天、非回复、按曝光降序取前 5；
+    // minViews 地板保留（旧调用方契约），无 createdAt 的历史帖不因时间被误杀。
+    const picked = (Array.isArray(posts) ? posts : [])
+      .filter((p) => p && typeof p === 'object' && p.kind !== 'reply' && !p.isReply
+        && (!p.createdAt || p.createdAt >= cutoff)
+        && (count(p.views) >= floor || count(p.impressions) >= floor || count(p.impV) >= floor)
+        && String(p.text || '').trim())
+      .slice()
+      .sort((a, b) => (count(b.impV) || count(b.impressions) || count(b.views))
+        - (count(a.impV) || count(a.impressions) || count(a.views)))
+      .slice(0, 5);
+    if (!picked.length) return null;
+    let engSum = 0;
+    const samples = picked.map((p) => {
+      const views = count(p.views) || count(p.impressions);
       const eng = count(p.likes) + count(p.replies) + count(p.reposts || p.retweets);
       engSum += views > 0 ? eng / views : 0;
-      n++;
-    }
-    if (!samples.length) return null;
-    return { samples: samples.slice(0, 20), sampleCount: samples.length, avgEngRate: n ? engSum / n : 0 };
+      return String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+    });
+    const avgLen = Math.round(picked.reduce((s, p) => s + [...String(p.text || '')].length, 0) / picked.length);
+    const mediaCnt = picked.filter((p) => (p.media && p.media !== 'none') || p.hasImage || p.hasVideo).length;
+    return {
+      samples, sampleCount: samples.length, avgEngRate: engSum / picked.length,
+      avgLen, mediaRate: mediaCnt / picked.length,
+      summaryZh: '参考了你近 90 天曝光最高的 ' + samples.length + ' 条原创帖（平均约 ' + avgLen + ' 字）',
+      summaryEn: 'Grounded in your top ' + samples.length + ' original posts from the last 90 days (~' + avgLen + ' chars avg)',
+    };
+  }
+
+  /** 与 ai-sprite-core.extractDna 同口径（无曝光地板版），供写稿 DNA 接入复用。 */
+  function extractDna(myPosts, now) {
+    const ts = Number.isFinite(now) ? now : Date.now();
+    const cutoff = ts - 90 * 86400000;
+    const originals = (Array.isArray(myPosts) ? myPosts : [])
+      .filter((p) => p && p.kind !== 'reply' && !p.isReply && (!p.createdAt || p.createdAt >= cutoff)
+        && String(p.text || '').trim().length >= 12)
+      .slice()
+      .sort((a, b) => ((Number(b.impV) || Number(b.impressions) || Number(b.views) || 0)
+        - (Number(a.impV) || Number(a.impressions) || Number(a.views) || 0)))
+      .slice(0, 5);
+    if (!originals.length) return { samples: [], avgLen: 120, mediaRate: 0, summaryZh: '', summaryEn: '' };
+    const avgLen = Math.round(originals.reduce((s, p) => s + [...String(p.text || '')].length, 0) / originals.length);
+    const mediaCnt = originals.filter((p) => (p.media && p.media !== 'none') || p.hasImage || p.hasVideo).length;
+    const samples = originals.map((p) => ({
+      text: String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 240),
+      impressions: Number(p.impressions) || Number(p.views) || 0,
+      impV: Number(p.impV) || 0,
+    }));
+    return {
+      samples, avgLen, mediaRate: mediaCnt / originals.length,
+      summaryZh: '参考了你近 90 天曝光最高的 ' + samples.length + ' 条原创帖（平均约 ' + avgLen + ' 字）',
+      summaryEn: 'Grounded in your top ' + samples.length + ' original posts from the last 90 days (~' + avgLen + ' chars avg)',
+    };
   }
 
   const api = {
-    TIERS, scoreTweet, classifyVelocity, tierLabel, formatVelocity, velocityBadge, rankWithVelocity, buildStyleDna,
+    TIERS, scoreTweet, classifyVelocity, tierLabel, formatVelocity, velocityBadge, rankWithVelocity, buildStyleDna, extractDna,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};

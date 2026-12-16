@@ -7,7 +7,7 @@ const front=read('src/ai-sprite-front.js'),css=read('src/ai-sprite-front.css'),
 wb=read('src/workbench.js'),wbcss=read('src/workbench.css'),core=read('src/ai-sprite-core.js'),i18n=read('src/i18n-core.js');
 t('模式卡：干货清单+规则注入+彩色精灵脸+跟随头像',()=>{
   assert(front.includes("concise: '干货清单'"));assert(front.includes('STYLE_RULES'));
-  assert(front.includes('【模式规则】'));assert(front.includes('VELOCITY_MASCOT_SVGS'));
+  assert(front.includes('templateRule: styleRule(activeStyle, lang)')); // 模式规则经结构化 prompt 注入assert(front.includes('VELOCITY_MASCOT_SVGS'));
   assert(front.includes('xf-style-ava'));assert(front.includes('STYLE_TIPS'));});
 t('分身行真实头像+草稿缓存点',()=>{assert(front.includes('xf-ava-dot'));assert(/b\.avatar/.test(front));});
 t('参考行近7天+ago+风格卡已启用+刷新',()=>{

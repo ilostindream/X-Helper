@@ -55,11 +55,11 @@ t('商店 zip 排除嵌套包与素材，verifyZip 拦截混入', () => {
   files.forEach((f) => assert.ok(!rs.isForbiddenPackagePath(f), '打包清单含禁入文件：' + f));
   ['mobile-ai/manifest.json', 'mobile-ai/src/content.js', 'assets/banner.png',
    'tests/test_x.js', 'tools/release-sync.js', 'store' + '-assets/x.png',
-   'src/insight-core.js', 'src/monetization-config.js',
    'x-helper-store-v1.9.240.zip'].forEach((f) =>
     assert.ok(rs.isForbiddenPackagePath(f), '应禁入：' + f));
   assert.ok(!rs.isForbiddenPackagePath('manifest.json'));
   assert.ok(!rs.isForbiddenPackagePath('src/workbench.js'));
+  assert.ok(!rs.isForbiddenPackagePath('src/insight-core.js'), 'insight-core 已由 manifest 加载（DNA 接入），应进包');
 });
 
 t('入口触屏常显：头部常驻单按钮（原版） + 精灵菜单', () => {

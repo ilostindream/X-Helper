@@ -66,18 +66,18 @@ assert.ok(i18n.includes('"正在解读热点…": "ホットトピックを解�
 
 // 头部逐像素：grid 骨架/粉丝行横跨/浅蓝徽章/Pro 纯色/动作行/tab
 assert.ok(css.includes('grid-template-columns:auto minmax(0,1fr) auto'), 'head grid');
-assert.ok(css.includes('padding:8px 10px 3px 12px'), 'head padding');
-assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:2/-1'), 'fans span under tools');
+assert.ok(css.includes('padding:11px 10px 0 14px'), 'head padding');
+assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:1/-1'), 'fans span under tools');
 assert.ok(css.includes('font-size:11px;line-height:1.3'), 'fans 11px');
 assert.ok(css.includes('background:rgba(29,155,240,.1);color:#1d9bf0'), 'badge light blue');
 assert.ok(css.includes('background:rgba(245,179,1,.14);color:#925800'), 'pro solid no gradient');
 assert.ok(css.includes('font-size:10.5px'), 'pro 10.5px');
-assert.ok(css.includes('min-height:30px;padding:0;gap:6px'), 'actions min-height 30px');
-assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12px;gap:3px;padding:5px 2px}'), 'tab 12px');
+assert.ok(!css.includes('.xwb-head-actions'), 'U8 head-actions 整行已去');
+assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12.5px;gap:4px;padding:5px 6px}'), 'tab 12.5px');
 // 数据页底部：分享横幅固定条/爆款行/回复占比/空状态
 assert.ok(wb.includes('xwb-share-banner') && wb.includes("t('分享给朋友')"), 'share banner');
 assert.ok(css.includes('.xwb-share-banner{display:flex;align-items:center;gap:6px;margin:6px 11px 8px;min-height:42px'), 'banner size');
-assert.ok(css.includes('.xwb-card .xwb-hitrank{width:20px;height:20px'), 'rank 20');
+assert.ok(css.includes('.xwb-card .xwb-hitrank{width:18px;height:18px'), 'rank 18');
 assert.ok(css.includes('.xwb-card .xwb-hitreply{margin-top:6px;padding:6px 8px'), 'reply share row');
 assert.ok(wb.includes('xwb-hits-empty'), 'hits empty guide');
 console.log('gapfill39 ok');

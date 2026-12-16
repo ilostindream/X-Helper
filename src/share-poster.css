@@ -1,0 +1,22 @@
+/* 分享海报弹窗（审计 C 批遗漏#21，独立样式文件，不改既有 CSS） */
+.xsp-backdrop{position:fixed;inset:0;z-index:2147483200;background:rgba(15,20,25,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.xsp-modal{background:#fff;color:#0f1419;border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:16px;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.xsp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.xsp-hd b{font-size:16px}
+.xsp-x{border:0;background:#eff3f4;border-radius:999px;width:30px;height:30px;cursor:pointer;font-size:14px}
+.xsp-body{display:flex;gap:16px;flex-wrap:wrap}
+.xsp-preview{flex:0 0 270px}
+.xsp-preview img{width:270px;height:337.5px;object-fit:cover;border-radius:14px;border:1px solid #eff3f4;background:#f7f9f9}
+.xsp-side{flex:1 1 300px;min-width:260px}
+.xsp-tpls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.xsp-tpl{border:1px solid #cfd9de;background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#0f1419;position:relative}
+.xsp-tpl.on{border-color:#1d9bf0;box-shadow:0 0 0 1px #1d9bf0 inset}
+.xsp-tpl img{width:34px;height:34px}
+.xsp-rec{position:absolute;top:-7px;right:-4px;background:#1d9bf0;color:#fff;font-size:10px;border-radius:999px;padding:1px 6px}
+.xsp-text{width:100%;box-sizing:border-box;border:1px solid #cfd9de;border-radius:12px;padding:10px;font-size:13px;line-height:1.55;resize:vertical;min-height:110px;font-family:inherit}
+.xsp-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.xsp-btn{border:1px solid #cfd9de;background:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-size:13px;font-weight:600;color:#0f1419}
+.xsp-btn.pri{background:#1d9bf0;border-color:#1d9bf0;color:#fff}
+.xsp-btn:disabled{opacity:.5;cursor:default}
+.xsp-note{font-size:12px;color:#536471;margin-top:10px;line-height:1.5}
+@media (prefers-color-scheme:dark){.xsp-modal{background:#16181c;color:#e7e9ea}.xsp-tpl,.xsp-btn{background:#202327;color:#e7e9ea;border-color:#2f3336}.xsp-text{background:#202327;color:#e7e9ea;border-color:#2f3336}.xsp-x{background:#202327;color:#e7e9ea}.xsp-note{color:#8b98a5}}

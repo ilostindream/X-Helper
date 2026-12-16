@@ -78,8 +78,8 @@ console.log('\n[2] 流速勋章阈值 / 徽章样式');
 t('heatTier 读设置、三档图标（v1.9.28 对调）', () => {
   assert.ok(src.includes('const rise = (typeof S.heatRise === \'number\''), '未读 heatRise');
   assert.ok(src.includes('let hot = (typeof S.heatHot === \'number\''), '未读 heatHot');
-  assert.ok(src.includes("if (vph >= hot) return { icon: '🔥'"), '爆款档不是 🔥');
-  assert.ok(src.includes("if (vph >= rise) return { icon: '🚀'"), '飙升档不是 🚀');
+  assert.ok(src.includes("if (v >= hot) return { icon: '🔥'"), '核爆级档不是 🔥');
+  assert.ok(src.includes("if (v >= rise) return { icon: '🚀'"), '起量中档不是 🚀');
 });
 
 t('爆款阈值必须高于飙升阈值（运行期兜底）', () => {
@@ -88,13 +88,13 @@ t('爆款阈值必须高于飙升阈值（运行期兜底）', () => {
   assert.strictEqual(normSettings({ heatRise: 500, heatHot: 100 }).heatRise, 500);
 });
 
-t('默认阈值 100 / 1000，非法值回落', () => {
+t('默认阈值 1000 / 10000（对齐 XGuru 三档），非法值回落', () => {
   const s = normSettings({});
-  assert.strictEqual(s.heatRise, 100);
-  assert.strictEqual(s.heatHot, 1000);
+  assert.strictEqual(s.heatRise, 1000);
+  assert.strictEqual(s.heatHot, 10000);
   const s2 = normSettings({ heatRise: -5, heatHot: 'x' });
   assert.strictEqual(s2.heatRise, 1);
-  assert.strictEqual(s2.heatHot, 1000);
+  assert.strictEqual(s2.heatHot, 10000);
 });
 
 t('徽章样式只有 pill / classic，默认 pill', () => {
@@ -130,7 +130,7 @@ t('renderRank 按 rankColOrder 遍历，且列开关照样生效', () => {
 
 t('流速颜色改按档位名判定（tier.min 已不存在）', () => {
   assert.ok(!src.includes('tier.min'), '仍残留 tier.min 判断');
-  assert.ok(src.includes("tier.name === '爆款' ? 't1'"), '未按档位名判色');
+  assert.ok(src.includes("tier.name === '核爆级' ? 't1'"), '未按档位名判色');
 });
 
 t('弹窗列列表可拖拽：握把 draggable + drop 后保存顺序（v1.9.25b 整行 draggable 会吞复选框点击，改为只握把可拖）', () => {

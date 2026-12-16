@@ -51,7 +51,7 @@ ok(!toolsRow.includes(' title='), '顶部同排图标无原生title白底提示'
 for (const id of ['xwbPro','xwbSetup','xwbScribe','xwbCollapse'])
   ok(new RegExp('id="' + id + '" data-xwb-tip="icon"').test(toolsRow), '顶部图标黑底自定义tooltip ' + id);
 for (const id of ['xwbShare','xwbReply','xwbRefresh'])
-  ok(toolsRow.includes('id="' + id + '"') && toolsRow.includes('xwb-head-act'), '头部文字动作行 ' + id);
+  ok(toolsRow.includes('id="' + id + '"') && toolsRow.includes('xwb-ico'), '头部图标行动作 ' + id);
 ok((toolsRow.match(/xwb-tip-src/g) || []).length >= 4 && css.includes('.xwb-tip-layer.narrow'), '顶部图标tooltip文案源与窄版黑底样式');
 // 三语
 for (const s of ['评论区巡检设置', '低打扰（每日最多 1 批）', '免回复黑名单', '立即巡检']) {

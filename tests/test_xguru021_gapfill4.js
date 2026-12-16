@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 ok(C.panelRouteAllowed('/home') && C.panelRouteAllowed('/explore') && C.panelRouteAllowed('/notifications'), 'main routes allowed');
 ok(!C.panelRouteAllowed('/messages') && !C.panelRouteAllowed('/messages/123'), 'messages hidden');
 ok(!C.panelRouteAllowed('/settings/account') && !C.panelRouteAllowed('/compose/post'), 'settings/compose hidden');
-ok(!C.panelRouteAllowed('/i/account_analytics') && !C.panelRouteAllowed('/i/jf/creators'), 'analytics hidden');
+ok(C.panelRouteAllowed('/i/account_analytics') && C.panelRouteAllowed('/i/jf/creators/original_content_rewards') && !C.panelRouteAllowed('/other'), 'analytics/creators 白名单放行、他人主页隐藏（对齐原版）');
 // IME
 ok(C.isImeEvent({ isComposing: true }) && C.isImeEvent({ keyCode: 229 }) && C.isImeEvent({ key: 'Process' }), 'ime detected');
 ok(!C.isImeEvent({ key: 'Enter' }) && !C.isImeEvent(null), 'ime false');
@@ -20,7 +20,7 @@ ok(C.normalizeUiPrefs(null).tab === 'me', 'prefs default');
 // wiring
 const wb = fs.readFileSync(__dirname + '/../src/workbench.js', 'utf8');
 ok(wb.includes('xam_ui_v1') && wb.includes('saveUiPrefs()'), 'prefs wired');
-ok(wb.includes('panelRouteAllowed(location.pathname)'), 'route wired');
+ok(wb.includes('panelRouteAllowed(location.pathname, panelHandle())'), 'route wired');
 ok(wb.includes('C.isImeEvent(e)'), 'ime wired');
 ok(wb.includes('set-unmute') && wb.includes('set-peek-normal'), 'mute status wired');
 ok(wb.includes('maxlength="2000"'), 'persona 2000');

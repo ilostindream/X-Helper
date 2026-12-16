@@ -16,18 +16,18 @@ assert.strictEqual(T.esc(`<&"'>`), '&lt;&amp;&quot;&#39;&gt;'); pass++;
 assert.strictEqual(T.esc(null), ''); assert.strictEqual(T.esc(undefined), ''); pass += 2;
 // count 口径
 assert.strictEqual(T.count(342000, 'zh'), '34.2万');
-assert.strictEqual(T.count(12300, 'en'), '12.3k');
-assert.strictEqual(T.count(150000000, 'ja'), '1.50億');
+assert.strictEqual(T.count(12300, 'en'), '12.3K');
+assert.strictEqual(T.count(150000000, 'ja'), '1.5億');
 assert.strictEqual(T.count(15000, 'ja'), '1.5万');
 assert.strictEqual(T.count(999950, 'zh'), '100.0万');
-assert.strictEqual(T.count(99995000, 'zh'), '1.00亿');
+assert.strictEqual(T.count(99995000, 'zh'), '1.0亿');
 assert.strictEqual(T.count(-12345, 'zh'), '-1.2万');
 assert.strictEqual(T.count(392788, 'en', { trim: true, upperK: true }), '392.8K');
 assert.strictEqual(T.count(15000, 'en', { precise: true, upperK: true }), '15K');
 assert.strictEqual(T.count(123456, 'zh', { precise: true }), '12.3万');
 pass += 10;
 // velocity
-assert.strictEqual(T.velocity(930100), '930.1k/h');
+assert.strictEqual(T.velocity(930100), '930k/h');
 assert.strictEqual(T.velocity(1000, { suffix: false }), '1k');
 pass += 2;
 // mergeAuthors：去重、非字符串过滤、rel 逐字段、fc 不被 -1 覆盖
