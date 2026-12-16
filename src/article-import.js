@@ -602,7 +602,43 @@
   /* Stone 截图确证交互（2026-12-16）：点图片弹「编辑字幕」对话框，输入框占位
    * 「提供字幕（可选）」，右上「移除/保存」。主路径按此走；保存按钮只在对话框
    * 容器内找，绝不点「移除」。对话框没出现才退 hover/添加说明/diff 扩宽查找。 */
+  function captionDialogContainer(el) {
+    // portal 对话框未必有 role=dialog：从输入框/标题向上攀，直到容器内同时有
+    // 「保存」与「移除」按钮，或命中 role=dialog/aria-modal，最多 12 层
+    let n = el;
+    for (let i = 0; i < 12 && n && n !== document.body; i++, n = n.parentElement) {
+      if (n.getAttribute && (n.getAttribute('role') === 'dialog' || n.getAttribute('aria-modal') === 'true')) return n;
+      const btns = n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll('button, [role="button"]')) : [];
+      const labels = btns.map((b) => ((b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '')).trim());
+      if (labels.some((l) => /^(保存|儲存|save)$/i.test(l)) && labels.some((l) => /移除|remove/i.test(l))) return n;
+    }
+    return el.parentElement || el;
+  }
   function findCaptionDialog() {
+    // 1) 全文档找占位「提供字幕（可选）」/caption 的 textarea/input（portal 在编辑器外）
+    const fields = Array.prototype.slice.call(document.querySelectorAll(
+      'textarea, input, [contenteditable="true"], [contenteditable=""]'));
+    for (let i = fields.length - 1; i >= 0; i--) {
+      const el = fields[i];
+      if (isOurs(el) || !captionVisible(el)) continue;
+      if (/提供字幕|provide a caption|add a caption|caption \(optional\)/i.test(captionHintOf(el))) {
+        return { dialog: captionDialogContainer(el), input: el };
+      }
+    }
+    // 2) 全文档找「编辑字幕」标题，攀容器后找输入框
+    const all = Array.prototype.slice.call(document.querySelectorAll('div, span, h1, h2, h3, [role="dialog"], [aria-modal="true"], dialog'));
+    for (let i = all.length - 1; i >= 0; i--) {
+      const el = all[i];
+      if (isOurs(el) || !captionVisible(el)) continue;
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!/^(编辑字幕|edit caption)$/i.test(txt)) continue;
+      const dlg = captionDialogContainer(el);
+      const inputs = Array.prototype.slice.call(dlg.querySelectorAll(
+        'textarea, input, [contenteditable="true"], [contenteditable=""]'))
+        .filter((x) => !isOurs(x) && captionVisible(x));
+      if (inputs.length) return { dialog: dlg, input: inputs[0] };
+    }
+    // 3) role=dialog 兜底（旧口径）
     const dialogs = Array.prototype.slice.call(
       document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog'));
     for (let i = dialogs.length - 1; i >= 0; i--) {
@@ -615,6 +651,18 @@
       if (input || (titled && inputs.length)) return { dialog: dlg, input: input || inputs[0] };
     }
     return null;
+  }
+  function captionDialogDiag() {
+    const dlgs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog'))
+      .filter((d) => !isOurs(d)).slice(0, 10).map((d) => {
+        const r = d.getBoundingClientRect();
+        return '[dialog ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' 「' +
+          (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '」]';
+      }).join(' ');
+    const fields = Array.prototype.slice.call(document.querySelectorAll('textarea, input'))
+      .filter((el) => !isOurs(el)).slice(0, 10).map((el) =>
+        '<' + el.tagName.toLowerCase() + ' ph="' + (el.getAttribute('placeholder') || '') + '">').join(' ');
+    return (dlgs || '（无 dialog）') + ' 输入框：' + (fields || '（无）');
   }
   async function waitCaptionDialog(timeoutMs) {
     const deadline = Date.now() + timeoutMs;
@@ -699,7 +747,7 @@
       if (below) {
         log(t('点图片下方「提供字幕（可选）」入口…'));
         clickInto(below);
-        dlg = await waitCaptionDialog(2500);
+        dlg = await waitCaptionDialog(4000);
       }
     }
     if (!dlg && img) {
@@ -709,19 +757,19 @@
       if (editBtn) {
         log(t('点图片左上「编辑」按钮…'));
         clickInto(editBtn);
-        dlg = await waitCaptionDialog(2500);
+        dlg = await waitCaptionDialog(4000);
       }
     }
     if (!dlg && img) {
       clickInto(img);
-      dlg = await waitCaptionDialog(3000);
+      dlg = await waitCaptionDialog(4000);
     }
     if (dlg && dlg.input) {
       log(t('已打开「编辑字幕」对话框，填入注释…'));
       const got = await fillCaptionInput(dlg.input, caption);
       if (!got.includes(caption.slice(0, 12))) {
         log(t('⚠ 字幕输入框填入未回读到，注释将降级为段落：') + caption);
-        log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+        log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
         return false;
       }
       let save = findCaptionSaveBtn(dlg.dialog);
@@ -731,7 +779,7 @@
       }
       if (!save) {
         log(t('⚠ 编辑字幕对话框内没找到「保存」按钮，注释将降级为段落：') + caption);
-        log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+        log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
         return false;
       }
       clickInto(save);
@@ -745,7 +793,7 @@
         await wait(200);
       }
       log(t('⚠ 点「保存」后对话框未关闭，注释将降级为段落：') + caption);
-      log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+      log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
       return false;
     }
     // 退路：hover 唤出「添加说明」/点击后新出现 contenteditable（diff）
@@ -768,7 +816,7 @@
       }
     }
     if (!cap) {
-      log(t('⚠ 没找到图片注释框，编辑器内可编辑元素清单：') + (captionDiagList(ed) || t('（无）')));
+      log(t('⚠ 没找到图片注释框，全文档 dialog 清单：') + captionDialogDiag());
       log(t('⚠ 没找到图片注释框，注释将降级为段落：') + caption);
       return false;
     }

@@ -6688,7 +6688,7 @@
     const chartHtml = pageState === 'nochart'
       ? '<div class="xwb-chart-empty">' + t('暂无曝光曲线，打开 X 数据分析页同步后显示') + '</div>'
       : '<div class="xwb-chart-legend"><span class="lg-blue">' + t('每日蓝V占比') + '</span><span class="lg-prev">' + t('7天前') + '</span><span class="lg-gray">' + t('总曝光') + '</span>' +
-        '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries)), C.weekAgoRows(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div>';
+        '<div class="xwb-chart-row"><div class="xwb-chart">' + svgShare(series, verifiedOk, C.share7Ago(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries)), C.weekAgoRows(series, (e.dailyRows && e.dailyRows.length ? e.dailyRows : allSeries))) + '</div></div></div>';
     // U9：收益大数字 has-pill/hist-pill 接线（原版 big-row.has-pill 26→23px）：
     // 发放柱可横滑时显示「共 N 期 · 右侧可滑 →」pill 并缩小大数字。
     const pastCount = bars.filter((p) => p.kind !== 'estimate').length;

@@ -2691,3 +2691,10 @@ html[data-xam-theme="dark"] .xwb-tip-layer a.sw-post:is(:hover,:focus-visible) .
   .xwb-tip-layer .tip-post-badge svg{transition:transform .12s ease}
   .xwb-tip-layer :is(a.sw-post,.tip-post-link):is(:hover,:focus-visible) .tip-post-badge svg{transform:translate(.5px,-.5px)}
 }
+
+/* 面板板块白色分隔（对齐 XGuru 0.1.24 styles.js .since/.trend/.fol-card）：
+   每板块独立 soft 背景，板块间 10px 白色（--bg）间隔，圆角内边距原值 */
+.xwb-expo{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.xwb-live-grid{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.xwb-root .fol-card{margin-top:10px;padding:15px 11px 9px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.xwb-hits{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);background:var(--bg)}

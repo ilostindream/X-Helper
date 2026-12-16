@@ -39,7 +39,7 @@ t('驱动：图片落定后填注释，失败降级段落', () => {
 });
 t('编辑字幕对话框：点图→字幕输入框→对话框内保存，绝不点移除', () => {
   assert.ok(mod.includes('findCaptionEntryBelow') && mod.includes('findImageEditBtn') && mod.includes('提供字幕（可选）'));
-  assert.ok(mod.includes('findCaptionDialog') && mod.includes('waitCaptionDialog(3000)'));
+  assert.ok(mod.includes('findCaptionDialog') && mod.includes('waitCaptionDialog(4000)'));
   assert.ok(mod.includes('编辑字幕') && /字幕\|caption/.test(mod));
   assert.ok(mod.includes('findCaptionSaveBtn(dlg.dialog)'), '保存只在对话框容器内找');
   assert.ok(mod.includes('绝不点移除'));
@@ -48,3 +48,13 @@ t('编辑字幕对话框：点图→字幕输入框→对话框内保存，绝�
 });
 console.log(`\n图片注释测试：${pass} 通过，${fail} 失败`);
 process.exit(fail ? 1 : 0);
+
+// portal 对话框全文档查找（Stone 272 日志：编辑器内清单为空）
+{
+  const assert2 = require('assert');
+  assert2.ok(mod.includes('function captionDialogContainer'));
+  assert2.ok(mod.includes('提供字幕|provide a caption'));
+  assert2.ok(mod.includes('function captionDialogDiag'));
+  assert2.ok(mod.includes('waitCaptionDialog(4000)'));
+  console.log('caption portal: ok');
+}
