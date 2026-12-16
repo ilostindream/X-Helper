@@ -197,6 +197,13 @@
     if (last < html.length) parts.push({ type: 'html', html: html.slice(last) });
     return parts;
   }
+  // 图片注释 = markdown alt 文本（封面图除外）。分段注入只 paste 图片文件，
+  // alt 不进 HTML 载荷，必须在图片落定后单独填进 X 图片节点的注释框，
+  // 否则注释小字整批丢失（2026-12-16 No.8 实机）。
+  function captionOf(img) {
+    if (!img || img.cover) return '';
+    return String(img.alt || '').replace(/\s+/g, ' ').trim();
+  }
   /* ART-IMPORT-PURE-END */
 
   const api = {
@@ -205,6 +212,7 @@
     extractCodeBlocks: extractCodeBlocks,
     extractTitle: extractTitle,
     splitSegments: splitSegments,
+    captionOf: captionOf,
     importMarkdown: null,   // 浏览器环境下由驱动赋值
     _pure: { esc: esc, inline: inline }
   };
@@ -497,6 +505,48 @@
       }
       log(t('⚠ 钉光标第 ') + attempt + t(' 次未生效：光标块 = ') + blockDiag(selBlk));
     }
+    return false;
+  }
+  // 填图片注释：先点图片唤出注释框，在图片祖先容器内找注释 contenteditable
+  // （占位/aria 含 说明/caption，或图片块内非正文的空可编辑区），insertText 填入回读。
+  // 找不到返回 false，由调用方降级粘贴注释段落，注释文本绝不丢。
+  function findCaptionEditor(ed) {
+    const imgs = ed.querySelectorAll('img,video');
+    if (!imgs.length) return null;
+    let node = imgs[imgs.length - 1];
+    for (let depth = 0; node && node !== ed && depth < 7; depth++, node = node.parentElement) {
+      const cands = Array.prototype.slice.call(node.querySelectorAll('[contenteditable="true"], [contenteditable=""]'))
+        .filter((el) => el !== ed && !isOurs(el));
+      const hit = cands.find((el) => {
+        const hint = (el.getAttribute('placeholder') || '') + (el.getAttribute('data-placeholder') || '') +
+                     (el.getAttribute('aria-label') || '') + (el.textContent || '');
+        return /说明|caption|描述|alt text/i.test(hint) && hint.replace(/\s+/g, '').length <= 40;
+      });
+      if (hit) return hit;
+      if (depth >= 2 && cands.length) {
+        const empty = cands.find((el) => !(el.textContent || '').trim());
+        if (empty) return empty;
+      }
+    }
+    return null;
+  }
+  async function fillImageCaption(ed, caption, log) {
+    if (!caption) return true;
+    let cap = findCaptionEditor(ed);
+    if (!cap) {
+      const imgs = ed.querySelectorAll('img,video');
+      if (imgs.length) { clickInto(imgs[imgs.length - 1]); await wait(600); }
+      cap = findCaptionEditor(ed);
+    }
+    if (!cap) { log(t('⚠ 没找到图片注释框，注释将降级为段落：') + caption); return false; }
+    clickInto(cap);
+    await wait(300);
+    try { document.execCommand('selectAll', false, null); } catch (e) {}
+    try { document.execCommand('insertText', false, caption); } catch (e) {}
+    await wait(400);
+    const got = (cap.textContent || '').replace(/\s+/g, ' ').trim();
+    if (got.includes(caption.slice(0, 12))) { log(t('✓ 图片注释已填入：') + caption); return true; }
+    log(t('⚠ 图片注释填入未回读到，注释将降级为段落：') + caption);
     return false;
   }
   async function pinCaretAfterImage(ed, log) {
@@ -1173,6 +1223,16 @@
           await waitUploadDone(ed, log);
           log(t('✓ 图片已插入并落定（光标处 paste）'));
           seenImg = true;
+          const caption = captionOf(img);
+          if (caption && !(await fillImageCaption(ed, caption, log))) {
+            if (await pinCaretAfterImage(ed, log)) {
+              await ensureParagraphContext(ed, log, t('图片注释段'));
+              if (await pasteHtmlInto(ed, '<p>' + esc(caption) + '</p>', log)) {
+                log(t('✓ 图片注释已降级段落粘贴：') + caption);
+                seenImg = false;
+              }
+            }
+          }
         } else {
           log(t('✗ 图片「') + (img.alt || img.url) + t('」两次 paste 都没被收下——这一张请手动插到它前后两段文字之间'));
         }
@@ -1378,7 +1438,7 @@
     // 下次真机日志一眼可判装的/跑的是哪一版。
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
-    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4：确认钮多策略+语言下拉搜索+弹窗诊断）'));
+    log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+图片注释 alt 填入）'));
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);

@@ -1,0 +1,41 @@
+/* 文章导入图片注释：alt 必须填入图片注释框，封面除外，找不到降级段落不丢 */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
+const root = path.join(__dirname, '..');
+const mod = fs.readFileSync(path.join(root, 'src/article-import.js'), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0;
+function t(name, fn) {
+  try { fn(); pass++; console.log('  ✓ ' + name); }
+  catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + (e && e.message)); }
+}
+const i = mod.indexOf('/* ART-IMPORT-PURE-START');
+const j = mod.indexOf('/* ART-IMPORT-PURE-END */');
+const ctx = { console };
+vm.createContext(ctx);
+vm.runInContext(mod.slice(i, j) + '\n;this.__api = { extractImages, captionOf };', ctx);
+const api = ctx.__api;
+
+t('captionOf：alt 即注释，空白归一', () => {
+  assert.strictEqual(api.captionOf({ alt: ' 运行安装器后提示：此应用尚未在你所在区域提供 ' }),
+    '运行安装器后提示：此应用尚未在你所在区域提供');
+});
+t('captionOf：封面图与空 alt 不填注释', () => {
+  assert.strictEqual(api.captionOf({ alt: '封面', cover: true }), '');
+  assert.strictEqual(api.captionOf({ alt: '' }), '');
+  assert.strictEqual(api.captionOf(null), '');
+});
+t('extractImages 保留 alt 供注释填入', () => {
+  const ex = api.extractImages('![图注文字](https://xarticle.pages.dev/8/img/01.png)');
+  assert.strictEqual(api.captionOf(ex.images[0]), '图注文字');
+});
+t('驱动：图片落定后填注释，失败降级段落', () => {
+  assert.ok(mod.includes('fillImageCaption(ed, caption, log)'), '落定后应填注释');
+  assert.ok(mod.includes("pasteHtmlInto(ed, '<p>' + esc(caption) + '</p>', log)"), '降级段落保底');
+  assert.ok(mod.includes('findCaptionEditor'), '应找原生注释框');
+  assert.ok(/说明\|caption/.test(mod), '注释框按说明/caption 占位匹配');
+});
+console.log(`\n图片注释测试：${pass} 通过，${fail} 失败`);
+process.exit(fail ? 1 : 0);

@@ -118,6 +118,6 @@ ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
 /* ---- 不做项未引入 ---- */
 const manifest = read('manifest.json');
 ok(!manifest.includes('nativeMessaging'), '不做 nativeMessaging');
-eq(JSON.parse(manifest).version, '1.9.270', '定版升版');
+eq(JSON.parse(manifest).version, '1.9.271', '定版升版');
 
 console.log('xguru022 align ok · ' + pass + ' passed, 0 failed');
