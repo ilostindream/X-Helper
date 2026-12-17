@@ -28,10 +28,10 @@ t('蓝V洞察/下一期累计黄条已从本期曝光卡移除', () => {
   assert.ok(!seg.includes('renderExposureInsights'), '洞察不在曝光卡');
   assert.ok(!seg.includes('下一期累计中'), '黄条不在曝光卡');
 });
-t('区间标签=窗口起点/数据末端，涨跌按周期窗口', () => {
-  assert.ok(wb.includes('const fromLabel = cyc.from'));
+t('区间标签=since窗口起点/数据末端，涨跌按compareDays上期同期', () => {
+  assert.ok(wb.includes('const fromLabel = since ? String(since.from)'));
   assert.ok(wb.includes('const toLabel = dataEnd'));
-  assert.ok(wb.includes('String(cyc.from || series[0].key)'));
+  assert.ok(wb.includes('since.comparison.total.changePct'));
 });
 t('periodDelta 按日期窗口对比、缺日不错位', () => {
   global.window = global; require('../src/workbench-core.js');

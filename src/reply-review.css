@@ -82,7 +82,7 @@
 #xam-rv-root .xam-rv-scan-subbar .xam-rv-chip{margin-left:0}
 #xam-rv-root .xam-rv-chip.is-brain{border-color:rgba(29,155,240,.45);color:#1d9bf0;background:rgba(29,155,240,.08)}
 #xam-rv-root .xam-rv-rescan:disabled{opacity:.55;cursor:default}
-#xam-rv-root .xam-rv-scan-stage::before,#xam-rv-root .xam-rv-scan-stage::after{content:"";position:absolute;inset:0;border-radius:14px;padding:2px;background:linear-gradient(115deg,#bc82f3,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);background-size:300% 300%;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:xam-rv-edge 4.5s linear infinite alternate;pointer-events:none;z-index:3}
+#xam-rv-root .xam-rv-scan-stage::before,#xam-rv-root .xam-rv-scan-stage::after{content:"";position:absolute;inset:0;border-radius:12px;padding:2px;background:linear-gradient(115deg,#bc82f3/* 原版 .ld-edge radius */,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);background-size:300% 300%;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:xam-rv-edge 4.5s linear infinite alternate;pointer-events:none;z-index:3}
 #xam-rv-root .xam-rv-scan-stage::before{padding:6px;filter:blur(10px);opacity:.9}
 #xam-rv-root .xam-rv-scan-stage::after{opacity:.92}
 @keyframes xam-rv-edge{from{background-position:0% 50%}to{background-position:100% 50%}}
@@ -221,16 +221,17 @@ html[data-xam-theme="dark"]{
   flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain;
   padding: 14px 16px;
 }
-#xam-rv-root .rg-set-body::-webkit-scrollbar{ width: 5px; }
+#xam-rv-root .rg-set-body::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
 #xam-rv-root .rg-set-body::-webkit-scrollbar-track{ background: transparent; }
-#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb{ background: transparent; border-radius: 999px; }
+#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
 #xam-rv-root .rg-set-body.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(83,100,113,.26); }
-#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:hover{ background: rgba(83,100,113,.42); }
+#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
 #xam-rv-root .rg-set-row{ display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
 #xam-rv-root .rg-set-row:first-child{ margin-top: 0; }
 #xam-rv-root .rg-set-k{ font-size: 11.5px; font-weight: 600; color: var(--mute); }
 #xam-rv-root .rg-segs{ display: flex; gap: 2px; }
-#xam-rv-root .rg-segs .seg{ flex: 1; text-align: center; padding: 5px 0; font-size: 11.5px; }
+#xam-rv-root .rg-segs .seg{ flex: 1; text-align: center; padding: 5px 0; font-size: 12px; }/* 原版 .lang-segs .seg */
 #xam-rv-root .rg-foot-scan{ font-size: 12px; font-weight: 700; color: var(--blue); }
 #xam-rv-root .rg-bl-box{
   margin-top: 10px; padding: 8px 10px; border-radius: 10px;
@@ -291,11 +292,12 @@ html[data-xam-theme="dark"]{
   flex: 1; min-height: 140px; overflow-y: auto; overscroll-behavior-y: contain;
   padding: 10px 16px;
 }
-#xam-rv-root .rg-list::-webkit-scrollbar{ width: 5px; }
+#xam-rv-root .rg-list::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
 #xam-rv-root .rg-list::-webkit-scrollbar-track{ background: transparent; }
-#xam-rv-root .rg-list::-webkit-scrollbar-thumb{ background: transparent; border-radius: 999px; }
+#xam-rv-root .rg-list::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
 #xam-rv-root .rg-list.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(83,100,113,.26); }
-#xam-rv-root .rg-list::-webkit-scrollbar-thumb:hover{ background: rgba(83,100,113,.42); }
+#xam-rv-root .rg-list::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .rg-list::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
 #xam-rv-root .rg-summon{
   display: flex; flex-direction: column; align-items: center; text-align: center;
   padding: 26px 24px 30px;
@@ -392,6 +394,7 @@ html[data-xam-theme="dark"]{
   padding: 3px 8px; border-radius: 7px; font-size: 10px; font-weight: 700;
   white-space: normal; line-height: 1.35; word-break: break-word;
 }
+#xam-rv-root .rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .13); color: #0369a1; }/* 商店版 styles.js:4636 .rg-risk-chip.is-ai */
 #xam-rv-root .rg-risk-chip.is-bot{ background: rgba(244, 33, 46, .12); color: var(--bad); }
 #xam-rv-root .rg-risk-chip.is-spam{ background: rgba(245, 158, 11, .16); color: #b45309; }
 #xam-rv-root .rg-risk-chip.is-review{ background: rgba(139, 92, 246, .14); color: #7c3aed; }
@@ -415,7 +418,7 @@ html[data-xam-theme="dark"]{
   word-break: break-word;
 }
 #xam-rv-root .rg-parent-txt b{ font-weight: 600; color: var(--fg); opacity: .72; margin-right: 2px; }
-#xam-rv-root .rg-comment{ margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--fg); word-break: break-word; }
+#xam-rv-root .rg-comment{ margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 124px; overflow-y: auto; overscroll-behavior-y: contain; padding-right: 2px; }/* 原版 .rg-comment */
 #xam-rv-root .rg-draft-wrap{ position: relative; display: flex; min-width: 0; margin-top: 8px; }
 #xam-rv-root .rg-draft-inp{
   width: 100%; height: 84px; box-sizing: border-box; padding: 8px 10px 28px; border-radius: 10px;
@@ -423,9 +426,14 @@ html[data-xam-theme="dark"]{
   font: inherit; font-size: 12px; line-height: 1.48; resize: none; min-height: 84px; overflow-y: auto;
   transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
-#xam-rv-root .rg-draft-inp::-webkit-scrollbar{ width: 4px; }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
 #xam-rv-root .rg-draft-inp::-webkit-scrollbar-track{ background: transparent; }
-#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb{ background: transparent; border-radius: 999px; }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp{ --xp-scroll-thumb: rgba(255,255,255,.42); --xp-scroll-hover: rgba(255,255,255,.56); --xp-scroll-active: rgba(255,255,255,.7); }/* 原版 dec-reply 滚动变量 */
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp::-webkit-scrollbar-thumb:hover{ background-color: rgba(255,255,255,.56); }
+#xam-rv-root .rg-card.dec-reply .rg-draft-inp::-webkit-scrollbar-thumb:active{ background-color: rgba(255,255,255,.7); }
 #xam-rv-root .rg-draft-inp.xp-scrolling::-webkit-scrollbar-thumb{ background: rgba(83,100,113,.26); }
 #xam-rv-root .rg-draft-inp:focus{ outline: none; border-color: var(--blue); }
 #xam-rv-root .rg-draft-inp:disabled{ opacity: .68; cursor: default; }
@@ -465,7 +473,7 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .rg-dec-btn.on.is-bl{ background: rgba(244, 33, 46, .12); border-color: var(--bad); color: var(--bad); }
 #xam-rv-root .rg-send-tag{ font-size: 11px; font-weight: 700; }
 #xam-rv-root .rg-send-tag.is-sent{ color: var(--ok); }
-#xam-rv-root .rg-send-tag.is-sending{ color: var(--blue); }
+#xam-rv-root .rg-send-tag.is-sending{ color: var(--blue); display: flex; align-items: center; gap: 6px; }/* 原版 .rg-send-tag.is-sending */
 #xam-rv-root .rg-send-tag.is-err{ color: var(--bad); }
 #xam-rv-root .rg-bl-reasons{
   display: flex; align-items: center; flex-wrap: nowrap; gap: 3px;
@@ -536,8 +544,10 @@ html[data-xam-theme="dark"]{
 }
 #xam-rv-root .tz-search-inp::placeholder{ color: var(--mute); }
 #xam-rv-root .tz-list{ max-height: 210px; overflow-y: auto; padding: 4px; }
-#xam-rv-root .tz-list::-webkit-scrollbar{ width: 4px; }
-#xam-rv-root .tz-list::-webkit-scrollbar-thumb{ background: rgba(83, 100, 113, .26); border-radius: 999px; }
+#xam-rv-root .tz-list::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb{ background-color: rgba(83,100,113,.26); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
 #xam-rv-root .tz-opt{
   width: 100%; display: flex; align-items: center; gap: 8px;
   padding: 6px 8px; border-radius: 8px; background: transparent; color: var(--fg);
@@ -661,12 +671,12 @@ html[data-xam-theme="dark"] #xam-rv-root .tz-pop{box-shadow:0 12px 30px rgba(0,0
 
 /* D批：rg 深色补齐（原版 styles.js .wrap.dark rg-* / cp-v-chip / tz-flag） */
 html[data-xam-theme="dark"]{
-  #xam-rv-root .rg-set-body.xp-scrolling::-webkit-scrollbar-thumb{background:rgba(139,152,165,.32)}
-  #xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:hover{background:rgba(139,152,165,.48)}
-  #xam-rv-root .rg-list.xp-scrolling::-webkit-scrollbar-thumb{background:rgba(139,152,165,.32)}
-  #xam-rv-root .rg-list::-webkit-scrollbar-thumb:hover{background:rgba(139,152,165,.48)}
-  #xam-rv-root .rg-draft-inp.xp-scrolling::-webkit-scrollbar-thumb{background:rgba(139,152,165,.32)}
-  #xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:hover{background:rgba(139,152,165,.48)}
+  #xam-rv-root .rg-set-body.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)/* 原版 dark --xp-scroll-thumb */}
+  #xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)/* 原版 dark --xp-scroll-hover */}
+  #xam-rv-root .rg-list.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)/* 原版 dark --xp-scroll-thumb */}
+  #xam-rv-root .rg-list::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)/* 原版 dark --xp-scroll-hover */}
+  #xam-rv-root .rg-draft-inp.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)/* 原版 dark --xp-scroll-thumb */}
+  #xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)/* 原版 dark --xp-scroll-hover */}
   #xam-rv-root .rg-chip.is-voice{color:#c4b5fd;background:rgba(139,92,246,.16)}
   #xam-rv-root .cp-v-chip{background:var(--soft);border-color:var(--line)}
   #xam-rv-root .cp-v-chip.on{background:rgba(29,155,240,.2);color:#5bc0ff;border-color:var(--blue)}
@@ -777,16 +787,78 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .rg-uncertain-note{font-size:10.5px;line-height:1.4;color:var(--mute);margin-top:6px}
 #xam-rv-root .rg-uncertain-acts{display:flex;align-items:center;gap:6px;margin-top:6px}
 #xam-rv-root .rg-uncertain-link{color:var(--blue);border:1px solid rgba(29,155,240,.32);border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;text-decoration:none}
-#xam-rv-root .rg-uncertain-link:hover{background:rgba(29,155,240,.1);border-color:var(--blue)}
+#xam-rv-root .rg-uncertain-link:hover{background:rgba(29,155,240,.1);border-color:var(--blue);color:var(--blue);text-decoration:none}/* 原版 .rg-uncertain-link:hover */
 html[data-xam-theme="dark"] #xam-rv-root .rg-chip.is-uncertain{color:#ffd065;background:rgba(245,158,11,.16)}
 html[data-xam-theme="dark"] #xam-rv-root .rg-card.is-uncertain{border-color:rgba(255,208,101,.36)}
 html[data-xam-theme="dark"] #xam-rv-root .rg-risk-chip.is-uncertain{color:#ffd065;background:rgba(245,158,11,.18)}
-.xam-reply-all-bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid #eff3f4;border-bottom:1px solid #eff3f4}
-.xam-reply-all-bar.dark{border-color:#2f3336}
-.xam-reply-all-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 9px;border-radius:999px;border:1px solid rgba(29,155,240,.28);background:rgba(29,155,240,.06);color:#0f1419;font-weight:700;font-size:13px;line-height:1;cursor:pointer;font-family:inherit;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}
-.xam-reply-all-btn svg{width:22px;height:20px;flex:none}
-.xam-reply-all-btn:hover,.xam-reply-all-btn:focus-visible{background:rgba(29,155,240,.14);border-color:rgba(29,155,240,.5);color:#1d9bf0}
+html[data-xam-theme="dark"] #xam-rv-root .rg-risk-chip.is-ai{color:#7dd3fc}/* 商店版 styles.js:4637 .wrap.dark .rg-risk-chip.is-ai */
+/* 一键全部回复/点赞操作条：数值照搬 XGuru 0.1.26 pro/post-reply-all .xgpra-bar/.xgpra-btn（含 is-like），去 Pro 角标 */
+.xam-reply-all-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px 10px;box-sizing:border-box;border-top:1px solid #eff3f4;border-bottom:1px solid #eff3f4;background:transparent}
+.xam-reply-all-bar.dark{border-top-color:#2f3336;border-bottom-color:#2f3336}
+.xam-reply-all-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(29,155,240,.28);background:rgba(29,155,240,.06);color:#0f1419;cursor:pointer;font:700 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}
+.xam-reply-all-btn:hover,.xam-reply-all-btn:focus-visible{background:rgba(29,155,240,.14);border-color:rgba(29,155,240,.5);color:#1d9bf0;outline:none}
 .xam-reply-all-btn:active{transform:scale(.97)}
 .xam-reply-all-btn[aria-busy="true"]{opacity:.7;cursor:progress}
+.xam-reply-all-btn svg{flex:none;width:22px;height:20px}
 .xam-reply-all-bar.dark .xam-reply-all-btn{background:rgba(29,155,240,.12);border-color:rgba(91,192,255,.3);color:#e7e9ea}
-.xam-reply-all-bar.dark .xam-reply-all-btn:hover{background:rgba(29,155,240,.22);border-color:rgba(91,192,255,.55);color:#5bc0ff}
+.xam-reply-all-bar.dark .xam-reply-all-btn:hover,.xam-reply-all-bar.dark .xam-reply-all-btn:focus-visible{background:rgba(29,155,240,.22);border-color:rgba(91,192,255,.55);color:#5bc0ff}
+.xam-reply-all-btn.is-like{background:rgba(249,24,128,.07);border-color:rgba(249,24,128,.3)}
+.xam-reply-all-btn.is-like:hover,.xam-reply-all-btn.is-like:focus-visible{background:rgba(249,24,128,.14);border-color:rgba(249,24,128,.52);color:#d6146f}
+.xam-reply-all-btn.is-like.is-running{background:rgba(249,24,128,.16);border-color:rgba(249,24,128,.65);color:#d6146f}
+.xam-reply-all-bar.dark .xam-reply-all-btn.is-like{background:rgba(249,24,128,.13);border-color:rgba(255,107,171,.34)}
+.xam-reply-all-bar.dark .xam-reply-all-btn.is-like:hover,.xam-reply-all-bar.dark .xam-reply-all-btn.is-like:focus-visible,.xam-reply-all-bar.dark .xam-reply-all-btn.is-like.is-running{background:rgba(249,24,128,.22);border-color:rgba(255,107,171,.6);color:#ff6bab}
+/* 丘比特点赞舞台：照搬 XGuru 0.1.26 pro/post-reply-all/index.js css 的 .xgpla-* 全段（类名/数值/动画时长原样） */
+.xgpla-stage{--xgpla-bg:#ffffff;--xgpla-fg:#0f1419;position:fixed;inset:0;z-index:2147483646;pointer-events:none;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif}
+.xgpla-stage.dark{--xgpla-bg:#16181c;--xgpla-fg:#e7e9ea}
+.xgpla-actor{position:fixed;left:0;top:0;width:68px;height:68px;translate:-50% -50%;will-change:transform,left,top}
+.xgpla-spirit{display:block;width:100%;height:100%;filter:drop-shadow(0 6px 14px rgba(249,24,128,.28))}
+.xgpla-cupid{display:block;width:100%;height:100%;transform-origin:50% 88%;pointer-events:none}
+.xgpla-actor.is-flipped .xgpla-cupid{scale:-1 1}
+.xgpla-cupid img,.xgpla-cupid svg{display:block;width:100%;height:100%;object-fit:contain}
+.xgpla-halo{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle,rgba(249,24,128,.22),rgba(255,196,61,.14) 56%,transparent 74%);border:2px solid rgba(249,24,128,.2);border-top-color:#f91880;border-bottom-color:#ffb318}
+.xgpla-arrow{position:fixed;left:0;top:0;width:46px;height:20px;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 0 8px rgba(249,24,128,.65)) drop-shadow(0 0 3px rgba(255,196,61,.85))}
+.xgpla-arrow svg{display:block;width:100%;height:100%}
+.xgpla-shout,.xgpla-drop,.xgpla-puff{display:none}
+.xgpla-spark{position:fixed;left:0;top:0;translate:-50% -50%;width:12px;height:12px;pointer-events:none;color:#f91880}
+.xgpla-spark.is-star{clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);background:currentColor}
+.xgpla-spark.is-heart{width:13px;height:13px}
+.xgpla-spark.is-heart::before{content:"♥";display:block;font-size:13px;line-height:1;color:currentColor;text-shadow:0 0 8px currentColor}
+.xgpla-ripple{position:fixed;left:0;top:0;width:30px;height:30px;translate:-50% -50%;border-radius:50%;pointer-events:none;border:2.5px solid #f91880;box-shadow:0 0 14px rgba(249,24,128,.45)}
+.xgpla-ripple.is-gold{width:22px;height:22px;border-color:#ffb318;box-shadow:0 0 12px rgba(255,179,24,.55)}
+.xgpla-tag{position:fixed;left:0;top:0;translate:-50% -100%;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font:700 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:linear-gradient(135deg,#f91880,#ff6b9e);color:#fff;white-space:nowrap;box-shadow:0 6px 16px rgba(249,24,128,.34),0 0 0 1.5px rgba(255,255,255,.85)}
+.xgpla-stage.dark .xgpla-tag{box-shadow:0 6px 18px rgba(249,24,128,.45),0 0 0 1.5px rgba(255,220,235,.45)}
+.xgpla-stage[data-phase="aiming"] .xgpla-halo{border-color:rgba(255,179,24,.45);background:radial-gradient(circle,rgba(255,196,70,.36),transparent 72%)}
+.xgpla-stage[data-phase="shooting"] .xgpla-halo{border-color:transparent;background:radial-gradient(circle,rgba(249,24,128,.36),transparent 72%)}
+.xgpla-stage[data-phase="done"] .xgpla-actor{width:112px;height:112px}
+.xgpla-stage[data-phase="done"] .xgpla-halo{inset:auto 16% -4px;height:12px;border:0;background:rgba(249,24,128,.24);filter:blur(4px)}
+.xgpla-stage[data-phase="done"] .xgpla-shout{position:absolute;display:block;left:50%;translate:-50% 0;bottom:calc(100% + 6px);padding:9px 16px;white-space:nowrap;font-size:16px;font-weight:800;color:var(--xgpla-fg);background:var(--xgpla-bg);border-radius:20px;box-shadow:0 6px 24px rgba(249,24,128,.22),0 0 0 2px #f91880;transform-origin:center bottom}
+.xgpla-shout::after{content:"";position:absolute;left:47%;bottom:-7px;width:11px;height:11px;transform:rotate(45deg);border:solid #f91880;border-width:0 2px 2px 0;background:inherit}
+.xgpla-hud{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid rgba(249,24,128,.45);background:rgba(255,255,255,.94);color:#c21267;backdrop-filter:blur(8px);font:700 12.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;box-shadow:0 6px 20px rgba(249,24,128,.22);transition:transform .12s ease,background-color .15s ease}
+.xgpla-hud:hover{background:#fff0f7;transform:translateX(-50%) scale(1.03)}
+.xgpla-stage.dark .xgpla-hud{background:rgba(22,24,28,.92);color:#ff7ab6;border-color:rgba(255,122,182,.45)}
+.xgpla-stage.dark .xgpla-hud:hover{background:rgba(46,24,36,.95)}
+.xgpla-stage[data-phase="done"] .xgpla-hud{display:none}
+@media (prefers-reduced-motion:no-preference){.xgpla-stage[data-phase="hopping"] .xgpla-halo,.xgpla-stage[data-phase="scrolling"] .xgpla-halo{animation:xgpla-spin 1.1s linear infinite}
+.xgpla-stage[data-phase="scrolling"] .xgpla-spirit{animation:xgpla-glide .85s ease-in-out infinite}
+.xgpla-stage[data-phase="aiming"] .xgpla-spirit{animation:xgpla-draw .16s ease-out both}
+.xgpla-stage[data-phase="shooting"] .xgpla-spirit{animation:xgpla-release .26s cubic-bezier(.2,.9,.32,1) both}
+.xgpla-stage[data-phase="shooting"] .xgpla-halo{animation:xgpla-burst .5s ease-out both}
+.xgpla-stage[data-phase="done"]{animation:xgpla-rest 3.4s ease both}
+.xgpla-stage[data-phase="done"] .xgpla-cupid{animation:xgpla-pant .52s .22s ease-in-out 5}
+.xgpla-stage[data-phase="done"] .xgpla-drop{display:block;position:absolute;left:10px;top:24%;width:9px;height:13px;border-radius:65% 35% 65% 65%;background:#6ce0ff;border:2px solid #fff;animation:xgpla-sweat 1.04s .25s ease-in 2 both}
+.xgpla-stage[data-phase="done"] .xgpla-puff{display:block;position:absolute;top:54%;left:82%;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:7px -3px #fff,9px 4px #fff;filter:drop-shadow(0 1px 2px #f91880);animation:xgpla-puff .52s .38s ease-out 4 both}
+.xgpla-stage[data-phase="done"] .xgpla-shout{animation:xgpla-shout .44s .75s both}
+.xgpla-tag{animation:xgpla-tag .95s cubic-bezier(.18,.88,.32,1) both}
+.xgpla-ripple{animation:xgpla-ripple .52s ease-out both}}
+@keyframes xgpla-spin{to{transform:rotate(360deg)}}
+@keyframes xgpla-glide{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(5deg)}}
+@keyframes xgpla-draw{from{transform:none}to{transform:translateX(-6px) rotate(-8deg) scale(.96,1.04)}}
+@keyframes xgpla-release{0%{transform:translateX(-6px) rotate(-8deg)}40%{transform:translateX(7px) rotate(6deg) scale(1.08,.94)}100%{transform:none}}
+@keyframes xgpla-burst{from{opacity:0;transform:scale(.45)}42%{opacity:1}to{opacity:0;transform:scale(1.55) rotate(28deg)}}
+@keyframes xgpla-ripple{from{opacity:.95;transform:scale(.3)}to{opacity:0;transform:scale(2.1)}}
+@keyframes xgpla-tag{0%{opacity:0;transform:translateY(6px) scale(.72)}18%{opacity:1;transform:translateY(-8px) scale(1.06)}75%{opacity:1;transform:translateY(-22px) scale(1)}100%{opacity:0;transform:translateY(-36px) scale(.94)}}
+@keyframes xgpla-rest{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes xgpla-pant{0%,100%{transform:translateY(3px) rotate(-6deg) scale(1.04,.9)}36%{transform:translateY(-4px) rotate(-2deg) scale(.98,1.045)}68%{transform:translateY(3px) rotate(-5deg) scale(1.03,.91)}}
+@keyframes xgpla-sweat{0%{transform:translate(5px,-6px) rotate(26deg) scale(.4);opacity:0}30%,68%{opacity:1}100%{transform:translate(-10px,24px) rotate(20deg);opacity:0}}
+@keyframes xgpla-puff{from{transform:translate(-8px,0) scale(.1);opacity:0}28%{opacity:1}to{transform:translate(24px,-12px) scale(1.15);opacity:0}}
+@keyframes xgpla-shout{from{opacity:0;transform:scale(.25)}62%{opacity:1;transform:scale(1.14) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(-2deg)}}

@@ -68,8 +68,14 @@
       todayTrace: (m.todayTrace && typeof m.todayTrace === 'object') ? m.todayTrace : {},
       syncedAt: Number(m.overviewUpdatedAt) || 0,
     });
+    // C区接线：reference 首发估算与工作台 computeCycle 同门（已开通+总收益，认证口径未确认不启用）
     return DC.earningsEstimate(daily, pays, Date.now(), bands, fb,
-      verifiedOk && dmodel.last7 ? dmodel.last7.perDay : null, m.nextPayoutDate, recent, zone);
+      verifiedOk && dmodel.last7 ? dmodel.last7.perDay : null, m.nextPayoutDate, recent, zone,
+      { enrolled: verifiedOk && m.status === 'enrolled', total: m.total != null ? m.total : null,
+        overviewUpdatedAt: Number(m.overviewUpdatedAt) || 0,
+        recentHourly: (m.recentHourly && typeof m.recentHourly === 'object') ? m.recentHourly : {},
+        backfillHourly: Array.isArray(m.backfillHourly) ? m.backfillHourly : [],
+        todayTrace: (m.todayTrace && typeof m.todayTrace === 'object') ? m.todayTrace : {} });
   }
 
   function maybeCelebrateNewPayout(prev, m, prevSnapshots) {
@@ -408,6 +414,44 @@
     if (on) manualForceUntil = 0;
     return on;
   }
+  /* 文章标题补全链（照商店版 content/main.js:455-494 maybeFetchArticleTitles +
+   * 767-795 ingest UserArticlesTweets/ArticleEntitiesSlice + 3386-3402 重试移植）：
+   * content 入库后发现无标题文章帖 → 请 MAIN world 拉 UserArticlesTweets →
+   * articles 响应 parseArticleTitles 后合并标题缓存（≤400）并回填帖子。
+   * attempted 按 handle:id 去重防重复请求；no_webpack_op 最多重试 2 次（间隔 3.5s，
+   * 等 webpack chunk 加载）；手动同步清 attempted（requestSync 非 auto 时）。 */
+  const articleFetchAttempted = new Set();
+  let articleWebpackRetries = 0;
+  let pendingArticleKeys = [];
+  let articleRetryTimer = null;
+  let lastContentState = null; // { posts, handle, userId } 供重试时复查缺口
+  function maybeFetchArticleTitles(state) {
+    if (state) lastContentState = state;
+    const st = lastContentState;
+    if (!st || !Array.isArray(st.posts)) return;
+    const prefix = String(st.handle || '').toLowerCase() + ':';
+    const missing = st.posts.filter((p) => p && p.kind === 'article' && !p.text
+      && !articleFetchAttempted.has(prefix + (p.articleId || p.id)));
+    if (!missing.length) return;
+    pendingArticleKeys = missing.map((p) => prefix + (p.articleId || p.id));
+    for (const k of pendingArticleKeys) articleFetchAttempted.add(k);
+    // 先恢复脱敏模板（跨刷新 articlesTpl 为空时靠存储模板重放），再发补全命令
+    try {
+      chrome.storage.local.get(TPL, (r) => {
+        if (!readFailed() && r && r[TPL]) syncPost({ type: 'restore', tpls: r[TPL] });
+        syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null });
+      });
+    } catch (e) { syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null }); }
+  }
+  function onArticlesDone(d) {
+    if (!d.ok && d.reason === 'no_webpack_op' && articleWebpackRetries < 2) {
+      for (const k of pendingArticleKeys) articleFetchAttempted.delete(k);
+      articleWebpackRetries++;
+      clearTimeout(articleRetryTimer);
+      articleRetryTimer = setTimeout(() => maybeFetchArticleTitles(), 3500);
+    }
+  }
+
   function onCapture(kind, text, encoding, verifiedOnly) {
     // v1.9.158：收益页接口返回 Jetfuel 二进制帧（非 JSON），专用解析层解码
     if (kind === 'rewards' && encoding === 'base64') {
@@ -459,6 +503,23 @@
         progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
         analyticsLocked: r.needsPremium === true });
       if (r.payouts.length) writeHistory(r.payouts);
+    } else if (kind === 'articles') {
+      // UserArticlesTweets / ArticleEntitiesSlice → 标题映射合并缓存并回填（原版 ingest）
+      const parsed = SC.parseArticleTitles(json);
+      if (!parsed) return;
+      try {
+        chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+          if (readFailed()) return;
+          const prev = (r && r.xam_earnings_content_v1) || {};
+          const posts = Array.isArray(prev.posts) ? prev.posts : [];
+          const articleTitles = SC.mergeArticleTitleCache(prev.articleTitles, parsed);
+          SC.applyArticleTitles(posts, articleTitles, parsed.excerpts);
+          chrome.storage.local.set({ xam_earnings_content_v1: Object.assign({}, prev, {
+            posts, articleTitles, updatedAt: Date.now(),
+          }) });
+          if (lastContentState) lastContentState.posts = posts;
+        });
+      } catch (e) {}
     } else if (kind === 'content') {
       // v1.9.199 立即同步：contentPageQuery 解析出的帖子指标落独立 key，不覆盖工作台归档
       const posts = SC.parseContent(json);
@@ -473,16 +534,30 @@
           for (const p of (Array.isArray(prev.posts) ? prev.posts : [])) if (p && p.id) byId.set(String(p.id), p);
           for (const p of posts) if (p && p.id) {
             const old = byId.get(String(p.id));
-            // 新响应正文为空时保留旧正文，不把已存文字冲掉
-            byId.set(String(p.id), old && !p.text && old.text ? Object.assign({}, p, { text: old.text }) : p);
+            // 新响应正文为空时保留旧正文，不把已存文字冲掉；
+            // 文章字段同原版 store.mergeContent：articleId/title/text/excerpt 旧值兜底
+            const mergedPost = Object.assign({}, p);
+            if (old) {
+              if (!mergedPost.articleId && old.articleId) mergedPost.articleId = old.articleId;
+              if (!mergedPost.title && old.title) mergedPost.title = old.title;
+              if (!p.text && old.text) mergedPost.text = old.text; // 空正文不冲旧文
+              if (old.articleExcerpt) mergedPost.articleExcerpt = SC.bestExcerpt(old.articleExcerpt, mergedPost.articleExcerpt);
+              if (mergedPost.articleId && mergedPost.kind !== 'reply') mergedPost.kind = 'article';
+            }
+            byId.set(String(p.id), mergedPost);
           }
           const cutoff = Date.now() - 120 * 86400000;
           const merged = [...byId.values()]
             .filter((p) => Number(p.createdAt) >= cutoff)
             .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+          // 已缓存标题先回填（原版 mergeContent 末尾 applyArticleTitles）
+          SC.applyArticleTitles(merged, prev.articleTitles || {});
+          const handle = posts.handle || prev.handle || null;
+          const userId = posts.userId || prev.userId || null;
           chrome.storage.local.set({ xam_earnings_content_v1: {
-            posts: merged, updatedAt: Date.now(), handle: posts.handle || prev.handle || null,
-          } });
+            posts: merged, updatedAt: Date.now(), handle, userId,
+            articleTitles: prev.articleTitles || {},
+          } }, () => maybeFetchArticleTitles({ posts: merged, handle, userId }));
         });
       } catch (e) {}
       // v1.9.202：contentPageQuery 的 viewer 头像/昵称同样落快照
@@ -505,7 +580,8 @@
           const cur = (r && r[TPL]) || {};
           const next = Object.assign({}, cur);
           // 模板只接受 X 官方域名上对应只读查询，防存储被污染后带认证头重放到外站
-          const op = d.kind === 'overview' ? 'accountoverviewdailyquery' : d.kind === 'content' ? 'contentpagequery' : '';
+          const op = d.kind === 'overview' ? 'accountoverviewdailyquery' : d.kind === 'content' ? 'contentpagequery'
+            : d.kind === 'articles' ? '(?:userarticlestweets|articleentitiesslice)' : '';
           let tplOk = false;
           try { const u = new URL(d.tpl && d.tpl.url, location.origin);
             tplOk = !!op && u.protocol === 'https:' && !u.username && !u.password && (!u.port || u.port === '443') &&
@@ -539,7 +615,9 @@
   let syncSeq = 0;
   const syncWaiters = new Map();
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data || ev.data.source !== SYNC_RES || ev.data.type !== 'syncDone') return;
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data || ev.data.source !== SYNC_RES) return;
+    if (ev.data.type === 'articlesDone') { onArticlesDone(ev.data); return; }
+    if (ev.data.type !== 'syncDone') return;
     const cb = syncWaiters.get(ev.data.reqId);
     if (!cb) return;
     syncWaiters.delete(ev.data.reqId);
@@ -552,7 +630,12 @@
   }
   function requestSync(auto) {
     if (followerBackfilling) return Promise.resolve({ ops: [], skipped: true });
-    if (!auto) manualForceUntil = Date.now() + 25000; // 手动同步轨迹强制采样
+    if (!auto) {
+      manualForceUntil = Date.now() + 25000; // 手动同步轨迹强制采样
+      // 原版 triggerSync('manual')：清文章标题 attempted 并重置 webpack 重试计数
+      articleFetchAttempted.clear();
+      articleWebpackRetries = 0;
+    }
     payoutSyncActive = true;
     maybeShowPayoutChecking(); // 发薪窗口查收浮卡（每日一次）
     syncInflight++; emitSyncState(auto);
@@ -627,7 +710,7 @@
       chrome.storage.local.get(TPL, (r) => {
         if (readFailed()) return;
         const tpls = (r && r[TPL]) || {};
-        if (tpls.overview || tpls.content) syncPost({ type: 'restore', tpls });
+        if (tpls.overview || tpls.content || tpls.articles) syncPost({ type: 'restore', tpls });
       });
     } catch (e) {}
   }

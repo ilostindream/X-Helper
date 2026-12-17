@@ -250,14 +250,35 @@
         en: 'Grok signature not ready — open x.com/i/grok once and send a message, or switch to Custom API',
         ja: 'Grok 署名が未通過です。x.com/i/grok を一度開くかカスタム API へ' };
     }
-    if (o.code === 'grok_rate_limited' || /429|限流|额度/.test(msg)) {
-      return { code: 'grok_rate_limited', needWarmup: false, degradeTo: 'pro',
+    if (o.kind === 'rate_limit' || o.code === 'rate_limit' || o.code === 'grok_rate_limited' || /429|限流|额度/.test(msg)) {
+      return { code: 'grok_rate_limited', kind: 'rate_limit', needWarmup: false, degradeTo: 'pro',
         // 免费降级文案（XGuru 0.1.24）：等待额度重置，不再催切 Pro
         zh: 'Grok 额度不足，可等待额度重置。',
         en: 'Grok limit reached. Wait for quota reset.',
         ja: 'Grok の枠が不足しています。枠のリセットをお待ちください。' };
     }
-    return { code: 'grok_failed', needWarmup: false, degradeTo: 'custom',
+    // 商店版 core/ai-brain.js trackGrok/privateChatError 错误分类补齐。
+    if (o.kind === 'network' || o.code === 'network' || o.code === 'grok_network') {
+      return { code: 'grok_network', kind: 'network', needWarmup: false, degradeTo: 'custom',
+        zh: '连接 Grok 失败，请检查网络后重试',
+        en: 'Failed to connect to Grok. Check your network and retry.',
+        ja: 'Grok への接続に失敗しました。ネットワークを確認して再試行してください' };
+    }
+    if (o.kind === 'unavailable' || o.kind === 'bundle_not_ready' || o.kind === 'runtime_unavailable' ||
+        o.code === 'unavailable' || o.code === 'bundle_not_ready' || o.code === 'grok_unavailable') {
+      return { code: 'grok_unavailable', kind: o.kind || 'unavailable', needWarmup: false, degradeTo: 'custom',
+        zh: 'Grok 暂不可用，请刷新 X 后重试',
+        en: 'Grok is temporarily unavailable. Refresh X and retry.',
+        ja: 'Grok は一時的に利用できません。X を更新して再試行してください' };
+    }
+    if (o.kind === 'invalid_response' || o.kind === 'service' ||
+        o.code === 'invalid_response' || o.code === 'service') {
+      return { code: 'grok_failed', kind: o.kind || o.code, needWarmup: false, degradeTo: 'custom',
+        zh: 'Grok 生成失败，请稍后重试',
+        en: 'Grok generation failed. Please retry later.',
+        ja: 'Grok の生成に失敗しました。しばらくしてから再試行してください' };
+    }
+    return { code: 'grok_failed', kind: o.kind || '', needWarmup: false, degradeTo: 'custom',
       zh: msg || 'Grok 调用失败，请稍后重试或切换自定义 API',
       en: msg || 'Grok request failed — retry or switch to Custom API',
       ja: msg || 'Grok 呼び出し失敗。再試行かカスタム API へ' };
@@ -445,7 +466,16 @@
         const d = ev.data;
         if (d.source === GROK_PROGRESS) {
           const p = pending.get(d.id);
-          if (p && p.onProgress) { try { p.onProgress(String(d.text || '')); } catch (e) {} }
+          if (p) {
+            const text = String(d.text || '');
+            // 商店版 ai-brain trackGrok：有真实增量才续命，重复快照不延时。
+            if (text.length > (p.progressLen || 0)) {
+              p.progressLen = text.length;
+              clearTimeout(p.timer);
+              p.timer = setTimeout(p.onTimeout, p.timeoutMs);
+            }
+            if (p.onProgress) { try { p.onProgress(text); } catch (e) {} }
+          }
         } else if (d.source === GROK_DONE) {
           const p = pending.get(d.id);
           if (!p) return;
@@ -477,12 +507,16 @@
         const o = opts || {};
         return new Promise((resolve) => {
           const id = ++seq;
-          const timer = setTimeout(() => {
+          // 商店版 ai-brain trackGrok 默认 90s；progress 增量时重置（见上）。
+          const timeoutMs = Number(o.timeoutMs) || 90000;
+          const onTimeout = () => {
             if (!pending.has(id)) return;
             pending.delete(id);
-            resolve({ ok: false, engine: 'grok', code: 'grok_timeout', error: 'Grok 响应超时，请稍后重试或切换自定义 API' });
-          }, Number(o.timeoutMs) || 120000);
-          pending.set(id, { resolve, timer, onProgress: o.onProgress });
+            resolve({ ok: false, engine: 'grok', code: 'timeout', kind: 'timeout', timedOut: true,
+              error: '连接 Grok 超时，请重试' });
+          };
+          const timer = setTimeout(onTimeout, timeoutMs);
+          pending.set(id, { resolve, timer, onTimeout, timeoutMs, progressLen: 0, onProgress: o.onProgress });
           window.postMessage({ source: GROK_REQ, id, prompt: String(prompt || ''), temporaryChat: true }, location.origin);
         });
       }

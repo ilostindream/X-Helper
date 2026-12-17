@@ -39,15 +39,36 @@
     if (hour === 24) hour = 0;
     const minute = Number(map.minute), second = Number(map.second);
     const ymd = `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)}`;
-    return { year, month, day, hour, minute, second, ymd };
+    const hm = `${pad2(hour)}:${pad2(minute)}`;
+    const h0 = `${pad2(hour)}:00`;
+    const full = `${ymd} ${hm}:${pad2(second)}`;
+    return { year, month, day, hour, minute, second, ymd, hm, h0, full };
+  }
+  function addCalendarDays(ymd, n) {
+    const ms = Date.parse(String(ymd || '') + 'T00:00:00Z');
+    if (!Number.isFinite(ms)) return '';
+    return new Date(ms + n * DAY).toISOString().slice(0, 10);
   }
   function dayKey(ms, tz) { return partsInTz(ms, tz).ymd; }
+  function hourInTz(ms, tz) { return partsInTz(ms, tz).hour; }
+  function fmtHM(ms, tz) { return partsInTz(ms, tz).hm; }
+  function fmtHour(ms, tz) { return partsInTz(ms, tz).h0; }
+  function fmtFull(ms, tz) { return partsInTz(ms, tz).full; }
   function utcOffsetMinutes(ms, tz) {
     const ts = typeof ms === 'number' && Number.isFinite(ms) ? ms : Date.now();
     const p = partsInTz(ts, tz);
     const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     const flooredSec = Math.floor(ts / 1000) * 1000;
     return Math.round((asUtc - flooredSec) / 60000);
+  }
+  function fmtUtcOffset(tz, ms) {
+    const mins = utcOffsetMinutes(ms, tz);
+    if (mins === 0) return 'UTC';
+    const sign = mins >= 0 ? '+' : '-';
+    const abs = Math.abs(mins);
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    return m ? `UTC${sign}${h}:${pad2(m)}` : `UTC${sign}${h}`;
   }
   function dayStartMs(ymd, tz) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '').trim());
@@ -66,7 +87,16 @@
     for (let i = 0; i < 48 && dayKey(cand - 3600000, tz) === ymd; i++) cand -= 3600000;
     return cand;
   }
-  const api = { isValidTimezone, dayKey, utcOffsetMinutes, dayStartMs, DAY };
+  function nextMidnightMs(now, tz) {
+    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    return dayStartMs(addCalendarDays(dayKey(ts, tz), 1), tz);
+  }
+  // 商店版 core/tz.js 纯函数导出补齐；选项/搜索仍由 workbench-core 承载。
+  const api = {
+    isValidTimezone, addCalendarDays, partsInTz, dayKey, hourInTz,
+    fmtHM, fmtHour, fmtFull, utcOffsetMinutes, fmtUtcOffset,
+    dayStartMs, nextMidnightMs, DAY,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.Timezone = api;

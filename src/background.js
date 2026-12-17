@@ -5,7 +5,7 @@
  * 3. AI 草稿：代调 OpenAI 兼容接口（服务进程无跨域限制，密钥存本地）
  */
 
-importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js'); // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // workbench-core：换仓事务在 SW 内用同一 planAccountSwitch // i18n v1.9.127：SW 里先加载词典与语言状态
+importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js', 'update-state-core.js', 'update-check-background.js'); // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // workbench-core：换仓事务在 SW 内用同一 planAccountSwitch // i18n v1.9.127：SW 里先加载词典与语言状态
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const L3 = (zh, en, ja) => { try { const l = globalThis.XAM && globalThis.XAM.I18n && globalThis.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
 const KEY = 'xam_data_v1';
@@ -21,6 +21,63 @@ try { chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.set({ [SCHEMA_KEY]: 1 }, () => void chrome.runtime.lastError);
   if (details && details.reason === 'install') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
 }); } catch (e) {}
+
+/* 版本更新提示（对齐 XGuru 商店版 0.1.26 src/background.js
+ * handleInstalledUpdate/handleUpdateAvailable/handleUpdateReload/isXDomainUrl，
+ * 逻辑照搬；消息名 xguru:update-reload→xam:update-reload） */
+const getUpdateState = () => (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.updateState) || null;
+function isXDomainUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  let u;
+  try { u = new URL(rawUrl); } catch (e) { return false; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  const host = u.hostname.toLowerCase();
+  return host === 'x.com' || host.endsWith('.x.com') || host === 'twitter.com' || host.endsWith('.twitter.com');
+}
+async function handleUpdateAvailable(details, browser) {
+  const api = browser || (typeof chrome !== 'undefined' ? chrome : null);
+  const US = getUpdateState();
+  const nextVersion = details && details.version;
+  if (!US || !api || !api.storage || !api.storage.local || !nextVersion) return null;
+  const currentVersion = (api.runtime && api.runtime.getManifest && api.runtime.getManifest().version) || '';
+  const got = await api.storage.local.get(US.STORAGE_KEY);
+  const next = US.applyNativeUpdateAvailable(got && got[US.STORAGE_KEY], currentVersion, nextVersion, Date.now());
+  await api.storage.local.set({ [US.STORAGE_KEY]: next });
+  return next;
+}
+async function handleInstalledUpdate(details, browser) {
+  const api = browser || (typeof chrome !== 'undefined' ? chrome : null);
+  const US = getUpdateState();
+  if (!US || !api || !api.storage || !api.storage.local || !details || details.reason !== 'update' || !details.previousVersion) return null;
+  const currentVersion = (api.runtime && api.runtime.getManifest && api.runtime.getManifest().version) || '';
+  const got = await api.storage.local.get(US.STORAGE_KEY);
+  const next = US.applyInstalledUpdate(got && got[US.STORAGE_KEY], details.previousVersion, currentVersion, Date.now());
+  await api.storage.local.set({ [US.STORAGE_KEY]: next });
+  return next;
+}
+function handleUpdateReload(sender, browser) {
+  const api = browser || (typeof chrome !== 'undefined' ? chrome : null);
+  if (!sender || !api || !api.runtime || sender.id !== api.runtime.id || sender.frameId !== 0 || !isXDomainUrl(sender.url)) {
+    return { ok: false };
+  }
+  if (typeof api.runtime.reload === 'function') {
+    setTimeout(() => { try { api.runtime.reload(); } catch (e) {} }, 40);
+    return { ok: true };
+  }
+  return { ok: false };
+}
+try {
+  if (chrome.runtime && chrome.runtime.onUpdateAvailable && typeof chrome.runtime.onUpdateAvailable.addListener === 'function') {
+    chrome.runtime.onUpdateAvailable.addListener((details) => {
+      handleUpdateAvailable(details, chrome).catch(() => {});
+    });
+  }
+  if (chrome.runtime && chrome.runtime.onInstalled && typeof chrome.runtime.onInstalled.addListener === 'function') {
+    chrome.runtime.onInstalled.addListener((details) => {
+      handleInstalledUpdate(details, chrome).catch(() => {});
+    });
+  }
+} catch (e) {}
 // SW 保活：长任务期间周期调用扩展 API 重置空闲计时，防休眠杀掉流式任务
 function swKeepAlive() { const iv = setInterval(() => { try { chrome.runtime.getPlatformInfo(() => void chrome.runtime.lastError); } catch (e) {} }, 20000); return () => clearInterval(iv); }
 
@@ -444,7 +501,13 @@ try { chainWrite(() => recoverSwapMarker(), 'xam_acct_swap_recover'); } catch (e
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return;
 
-  if (msg.type === 'xam_open_tab' && typeof msg.url === 'string' &&
+  if (msg.type === 'xam:update-reload') {
+    sendResponse(handleUpdateReload(sender, chrome));
+    return false;
+  }
+
+  // sender 校验对齐商店版 background.js openPublishedPost（sender.id 须为本扩展）
+  if (msg.type === 'xam_open_tab' && sender && sender.id === chrome.runtime.id && typeof msg.url === 'string' &&
       /^https:\/\/(x|twitter)\.com\//.test(msg.url)) {
     // 手动同步（active:true）必须前台：Chrome 节流后台页，无限滚动不加载第二页；
     // 自动补全（active:false）只取第一页，不受影响
@@ -456,7 +519,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;   // 异步响应
   }
 
-  if (msg.type === 'xam_open_options') {
+  if (msg.type === 'xam_open_options' && sender && sender.id === chrome.runtime.id) {
     // 设置页必须由扩展上下文打开：内容脚本的 window.open(chrome-extension://…) 会被拦截
     try {
       if (typeof chrome.runtime.openOptionsPage === 'function') {
@@ -483,7 +546,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  if (msg.type === 'xam_close_tab' && Number.isInteger(msg.tabId)) {
+  if (msg.type === 'xam_close_tab' && sender && sender.id === chrome.runtime.id && Number.isInteger(msg.tabId)) {
     chrome.tabs.remove(msg.tabId, () => {
       void chrome.runtime.lastError;   // 标签页可能已被用户手动关掉，忽略
       sendResponse({ ok: true });
@@ -583,6 +646,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         status: (e && e.status) || 0,
         retried: (e && e.retried) || 0,
         code: (e && e.code) || '',
+        cancelled: !!(e && e.cancelled),
+        reason: (e && e.reason) || '',
         needWarmup: !!(e && e.needWarmup),
         degradeTo: (e && e.degradeTo) || ''
       }));
@@ -621,6 +686,8 @@ try {
           status: (e && e.status) || 0,
           retried: (e && e.retried) || 0,
           code: (e && e.code) || '',
+          cancelled: !!(e && e.cancelled),
+          reason: (e && e.reason) || '',
           needWarmup: !!(e && e.needWarmup),
           degradeTo: (e && e.degradeTo) || ''
         }));
@@ -1023,11 +1090,39 @@ async function handleProMessage(msg) {
   return { ok: false, code: 'unknown_pro_message', error: 'unknown pro message' };
 }
 const _grokPartialHandlers = new Map();
+/* Grok 任务取消（对齐 XGuru 商店版 0.1.26 src/background.js
+ * cancelNativeGrokJob/activeNativeJob）：原版取消的是后台 Grok 标签页
+ * 任务（kind text/image、sourceTabId 校验、等 done 最多 2000ms、
+ * 结果 {ok:false, reason:'abort', cancelled:true}，未触碰的标签页
+ * 才关闭 isUntouchedGrokJobUrl）。咱们无原生 Grok 标签页/生图通道，
+ * 对应任务是经 sender tab 的 Grok 文本 API 调用：同口径注册表 +
+ * kind/tab 校验 + 取消后迟到响应丢弃；kind='image' 无任务恒不取消。
+ * 页面内 fetch 的真正 abort 与取消按钮 UI 不在本组（无对应通道）。 */
+const _activeGrokJobs = new Map();
+async function cancelNativeGrokJob(sourceTabId, kind) {
+  const wantKind = kind || 'text';
+  let job = null;
+  for (const j of _activeGrokJobs.values()) {
+    if (j.kind !== wantKind) continue;
+    if (sourceTabId != null && j.sourceTabId != null && j.sourceTabId !== sourceTabId) continue;
+    job = j;
+  }
+  if (!job) return { ok: true, cancelled: false };
+  job.cancel();
+  await Promise.race([job.done, new Promise((r) => setTimeout(r, 2000))]);
+  return { ok: true, cancelled: true };
+}
 try {
-  chrome.runtime.onMessage.addListener((msg) => {
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.type === 'xam_grok_partial' && msg.reqId) {
       const fn = _grokPartialHandlers.get(msg.reqId);
       if (fn) { try { fn(String(msg.text || '')); } catch (e) {} }
+    }
+    if (msg && msg.type === 'xam_grok_cancel' && sender && sender.id === chrome.runtime.id &&
+        sender.frameId === 0 && sender.tab && isXDomainUrl(sender.url)) {
+      cancelNativeGrokJob(sender.tab.id, msg.kind === 'image' ? 'image' : 'text')
+        .then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
     }
     return false;
   });
@@ -1042,18 +1137,32 @@ async function callGrokViaTab(tabId, prepared, onProgress) {
   const prompt = (prepared.system ? prepared.system + '\n\n' : '') + prepared.user;
   const reqId = 'grok-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   if (typeof onProgress === 'function') _grokPartialHandlers.set(reqId, onProgress);
+  let cancelled = false;
+  let triggerCancel = () => {};
+  const cancelPromise = new Promise((_, reject) => {
+    triggerCancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      reject(Object.assign(new Error('cancelled'), { code: 'abort', reason: 'abort', cancelled: true }));
+    };
+  });
+  cancelPromise.catch(() => {});
+  let resolveDone = () => {};
+  const done = new Promise((r) => { resolveDone = r; });
+  _activeGrokJobs.set(reqId, { kind: 'text', sourceTabId: tabId, cancel: triggerCancel, done });
   try {
-    const res = await new Promise((resolve, reject) => {
+    const res = await Promise.race([cancelPromise, new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Object.assign(new Error(L3('连接 Grok 超时，请重试', 'Connecting to Grok timed out. Please retry.', 'Grok への接続がタイムアウトしました。再試行してください')), { code: 'timeout', kind: 'timeout', timedOut: true, degradeTo: 'custom' })), 130000);
       try {
         chrome.tabs.sendMessage(tabId, { type: 'xam_grok_generate', reqId, prompt }, (r) => {
           clearTimeout(timer);
+          if (cancelled) return; // 取消后迟到响应丢弃（原版 cancelled 口径）
           const le = chrome.runtime && chrome.runtime.lastError;
           if (le) reject(Object.assign(new Error(L3('Grok 客户端未就绪，请刷新 X 页面后重试', 'Grok client not ready — refresh the X page', 'Grok クライアント未準備。X ページを更新してください')), { code: 'grok_unavailable', degradeTo: 'custom' }));
           else resolve(r || { ok: false, error: 'Grok 生成失败' });
         });
       } catch (e) { clearTimeout(timer); reject(e); }
-    });
+    })]);
     if (!res.ok) {
       const cls = B ? B.classifyGrokError(res) : { code: res.code || 'grok_failed', zh: res.error || 'Grok 调用失败', degradeTo: 'custom', needWarmup: !!res.needWarmup };
       const err = new Error(t(cls.zh));
@@ -1065,6 +1174,8 @@ async function callGrokViaTab(tabId, prepared, onProgress) {
     return { text, engine: 'grok' };
   } finally {
     _grokPartialHandlers.delete(reqId);
+    _activeGrokJobs.delete(reqId);
+    resolveDone();
   }
 }
 async function callProHosted(p, prepared) {

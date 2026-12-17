@@ -21,11 +21,11 @@ ok(prompt.includes('分身口吻XYZ'), '回复分身口吻进入prompt');
 
 // 设置默认值与归一化
 ok(st.includes("replyReviewFreq: 'normal'") && st.includes("replyReviewVoiceHandle: ''"), '设置默认值');
-ok(st.includes("s.replyReviewFreq = s.replyReviewFreq === 'low'"), '设置频率归一化');
+ok(st.includes("s.replyReviewFreq === 'high' || s.replyReviewFreq === 'low'"), '设置频率归一化（三档）');
 
 // 弹窗 UI 接线
 for (const s of ['更多设置', '评论区巡检设置', '未回复时间范围', '每次生成卡片数', '巡检提醒频率',
-  '低打扰（每日最多 1 批）', '回复风格分身', '临时 @账号', '免回复黑名单', '立即巡检', '完成',
+  '高频（间隔 30 分钟）', '正常（间隔 1 小时）', '低打扰（间隔 4 小时）', '回复风格分身', '临时 @账号', '免回复黑名单', '立即巡检', '完成',
   'data-act="patrol-more"', 'openPatrolSettings', 'savePatrolSettings', 'xam_reply_review_v1']) {
   ok(wb.includes(s), '弹窗含 ' + s);
 }

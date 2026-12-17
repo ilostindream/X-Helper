@@ -3,7 +3,8 @@
  * 只做无 DOM、无网络、无存储的纯函数。输入是被动同步到本机的本人推文归档与每日开盘快照，
  * 输出今日 / 近 7 天的归因明细。数据不足时给空数组与 0 计数，不编数字。
  *   posts:  [{ id, text, kind, views, likes, reposts, replies, bookmarks, createdAt, url }]
- *   snaps:  { 'yyyy-mm-dd': { open:{id:views}, openAt:ms, openSource:'first'|'prev', last:{id:views}, lastAt:ms } }
+ *   snaps:  { 'yyyy-mm-dd': { open:{id:views}, openAt:ms, openFromAt:ms,
+ *             openSource:'first'|'prev', last:{id:views}, lastAt:ms } }
  * 暴露在 window.XAM.ExposureCore；Node 下 module.exports（供测试）。
  */
 (function (root) {
@@ -53,6 +54,15 @@
    * 用当前归档更新某一天的快照。首次写 open（开盘基准），之后只更新 last。
    * 归档对象按 id 存 { ts, counts:{view|views}, kind }。
    */
+  function dayStartOf(day, tzOffsetMin) {
+    const utc = tsOf(day);
+    if (!Number.isFinite(utc)) return NaN;
+    const offAt = (ms) => numOffset(typeof tzOffsetMin === 'function' ? tzOffsetMin(ms) : tzOffsetMin) * 60000;
+    let start = utc - offAt(utc);
+    start = utc - offAt(start);
+    return start;
+  }
+
   function ensureSnapshot(snaps, postsById, day, now, tzOffsetMin) {
     const t = num(now) || Date.now();
     const out = snaps && typeof snaps === 'object' ? Object.assign({}, snaps) : {};
@@ -61,6 +71,12 @@
     const prev = prevDay && out[prevDay] && typeof out[prevDay] === 'object' ? out[prevDay] : null;
     const prevLast = (prev && prev.last) || {};
     const prevOpen = (prev && prev.open) || {};
+    // 商店版 core/store.js recordPostSnaps：昨日 last 距今日零点 ≤18h 才结转，
+    // 且 lastAt 不得晚于零点；过旧基准不能冒充今日开盘。
+    const dayStart = dayStartOf(day, tzOffsetMin);
+    const prevLastAt = num(prev && prev.lastAt);
+    const canCarry = !!(prev && Number.isFinite(dayStart) && prevLastAt > 0 &&
+      prevLastAt <= dayStart && dayStart - prevLastAt <= 18 * 3600000);
     let carried = false;
     const open = {};
     const last = {};
@@ -76,10 +92,13 @@
         if (cur && cur.last && Object.prototype.hasOwnProperty.call(cur.last, id)) last[id] = cur.last[id];
         continue;
       }
-      last[id] = v;
+      // 商店版 recordPostSnaps：last 单调不回退，接口回退值不覆盖已见高值。
+      const prevSeen = cur && cur.last && Object.prototype.hasOwnProperty.call(cur.last, id)
+        ? num(cur.last[id]) : 0;
+      last[id] = Math.max(prevSeen, v);
       if (keyOf(pts, tzOffsetMin) === day) open[id] = 0; // 今日新帖基准 0（优先于旧快照，纠正修复前写入的当前值基准）
       else if (cur && cur.open && Object.prototype.hasOwnProperty.call(cur.open, id)) open[id] = cur.open[id];
-      else if (Object.prototype.hasOwnProperty.call(prevLast, id)) { open[id] = num(prevLast[id]); carried = true; } // 昨日结转：昨日 last 作今日开盘
+      else if (canCarry && Object.prototype.hasOwnProperty.call(prevLast, id)) { open[id] = num(prevLast[id]); carried = true; } // 昨日结转：昨日 last 作今日开盘
       else open[id] = v;           // 无昨日记录的老帖：以此刻作基准，不虚构今日新增
     }
     if (cur && cur.open) {
@@ -87,13 +106,23 @@
       let kept = Object.keys(open).length;
       for (const id in cur.open) { if (kept >= 6000) break; if (!Object.prototype.hasOwnProperty.call(open, id)) { open[id] = cur.open[id]; kept++; } }
     }
+    const openSource = (cur && cur.openSource === 'prev') || carried ? 'prev' : 'first';
     out[day] = {
       open,
       openAt: cur && cur.openAt ? cur.openAt : t,
-      openSource: (cur && cur.openSource === 'prev') || carried ? 'prev' : 'first',
+      openFromAt: cur && cur.openFromAt ? cur.openFromAt
+        : (carried ? prevLastAt : (cur && cur.openAt ? cur.openAt : t)),
+      openSource,
       last,
-      lastAt: t
+      lastAt: Math.max(num(cur && cur.lastAt), t)
     };
+    // 商店版 KEEP_SNAP_DAYS=14：只保留含今日在内最近 14 天快照。
+    const trimBefore = shiftDay(day, -13);
+    if (trimBefore) {
+      for (const k of Object.keys(out)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < trimBefore) delete out[k];
+      }
+    }
     return out;
   }
 
@@ -105,7 +134,7 @@
 
   /**
    * 今日归因：新帖基准 0，老帖按当天 open 作差；只列正增量。
-   * baseline: 'full_day' | 'since_first' | 'no_snap'
+   * baseline: 'full_day' | 'since_prev' | 'since_first' | 'no_snap'
    */
   function todayBreakdown(posts, snaps, today, tzOffsetMin) {
     const items = [];
@@ -127,8 +156,22 @@
       if (kindOf(post) === 'reply') replySum += delta;
     }
     items.sort((a, b) => b.delta - a.delta || (viewsOf(b.post) || 0) - (viewsOf(a.post) || 0) || num(b.post.createdAt) - num(a.post.createdAt));
-    const baseline = !snap ? 'no_snap' : (snap.openSource === 'prev' ? 'full_day' : 'since_first');
-    return { day: today, items, trackedSum, replySum, counts: countKinds(items), baseline, sinceAt: snap ? snap.openAt : null, hasSnap: !!snap };
+    // 商店版 core/estimate.js todayPostBreakdown：结转基准在零点前 2h 内才算
+    // full_day；更早只能称 since_prev，sinceAt 指向昨日 last 的真实时刻。
+    const dayStart = dayStartOf(today, tzOffsetMin);
+    const openFromAt = snap ? num(snap.openFromAt) : 0;
+    let baseline = 'no_snap';
+    let sinceAt = null;
+    if (snap && snap.openSource === 'prev') {
+      const fullDay = openFromAt > 0 && Number.isFinite(dayStart) &&
+        openFromAt <= dayStart && dayStart - openFromAt <= 2 * 3600000;
+      baseline = fullDay ? 'full_day' : 'since_prev';
+      sinceAt = fullDay ? dayStart : (openFromAt || snap.openAt || null);
+    } else if (snap) {
+      baseline = 'since_first';
+      sinceAt = snap.openAt || null;
+    }
+    return { day: today, items, trackedSum, replySum, counts: countKinds(items), baseline, sinceAt, hasSnap: !!snap };
   }
 
   /** 近 N 天发布：按本地日历日归属 [today-(N-1), today]，曝光取当前累计值。

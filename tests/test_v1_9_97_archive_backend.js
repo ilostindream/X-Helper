@@ -82,8 +82,10 @@ t('设置页归档面板 DOM 齐全', () => {
     assert.ok(optHtml.indexOf('id="' + id + '"') !== -1, '设置页缺 ' + id);
   });
 });
-t('未新增权限', () => {
-  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage']);
+t('权限口径（alarms 对齐原版 0.1.26）', () => {
+  // alarms 为 0.1.26 更新检查新增，原版 manifest permissions 同含 alarms
+  // （xguru-store/0.1.26_0: ["storage","alarms"]）；unlimitedStorage 为咱们既有。
+  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage', 'alarms']);
 });
 
 console.log('== vm 真跑后台筛选逻辑 ==');

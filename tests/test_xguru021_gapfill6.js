@@ -18,7 +18,8 @@ const m=JSON.parse(fs.readFileSync('manifest.json','utf8'));
 const seen={}; let dup=0;
 for(const c of m.content_scripts){const key=c.world; for(const j of c.js||[]){const k=key+'|'+j; if(seen[k]&&c.run_at==='document_idle'&&seen[k]==='document_start')dup++; seen[k]=c.run_at;}}
 // idle workbench reopen is intentional single-file pass; cores needed if start failed
-ok(m.content_scripts[2].js.length===5,'idle pass slim'); ok(!m.content_scripts[2].css,'idle css deduped');
+// 0.1.26 对齐：idle 重开 workbench 需 update-state-core/update-peek（在 workbench 前），5→7
+ok(m.content_scripts[2].js.length===7&&m.content_scripts[2].js[4]==='src/update-state-core.js'&&m.content_scripts[2].js[5]==='src/update-peek.js'&&m.content_scripts[2].js[6]==='src/workbench.js','idle pass slim'); ok(!m.content_scripts[2].css,'idle css deduped');
 ok(!m.content_scripts[3].js.includes('src/tooltip-core.js')&&!m.content_scripts[4].js.includes('src/tooltip-core.js'),'tooltip deduped');
 // rel split + export + security wiring
 const bg=fs.readFileSync('src/background.js','utf8'),wb=fs.readFileSync('src/workbench.js','utf8'),

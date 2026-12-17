@@ -11,7 +11,7 @@ let pass = 0;
 const ok = (n, f) => { f(); pass++; console.log('  ✓ ' + n); };
 
 ok('快照昨日结转 + 今日新帖基准0', () => {
-  const snaps = { '2026-12-14': { open: { a: 100 }, last: { a: 150 }, openSource: 'first' } };
+  const snaps = { '2026-12-14': { open: { a: 100 }, last: { a: 150 }, lastAt: Date.parse('2026-12-14T20:00:00Z'), openSource: 'first' } }; // 商店版口径：昨日 lastAt 距今日零点 ≤18h 才结转
   const posts = {
     a: { id: 'a', ts: Date.parse('2026-12-10T00:00:00Z'), counts: { view: 180 } },
     b: { id: 'b', ts: Date.parse('2026-12-15T01:00:00Z'), counts: { view: 50 } },
@@ -20,6 +20,10 @@ ok('快照昨日结转 + 今日新帖基准0', () => {
   assert.strictEqual(n['2026-12-15'].open.a, 150);
   assert.strictEqual(n['2026-12-15'].open.b, 0);
   assert.strictEqual(n['2026-12-15'].openSource, 'prev');
+  // 无 lastAt 的旧快照不结转：老帖以此刻作基准，不冒充开盘
+  const stale = E.ensureSnapshot({ '2026-12-14': { open: { a: 100 }, last: { a: 150 }, openSource: 'first' } }, posts, '2026-12-15', Date.parse('2026-12-15T12:00:00Z'), 0);
+  assert.strictEqual(stale['2026-12-15'].open.a, 180);
+  assert.strictEqual(stale['2026-12-15'].openSource, 'first');
 });
 
 ok('昨日同一已过时长对比', () => {

@@ -53,7 +53,7 @@ ok(rr.includes('if (!draftable.length)'), '全 AI 不调 AI 起草');
 ok(rr.includes("risk: 'ai', riskNote: '', decision: 'skip'"), '全 AI 默认跳过落账');
 ok(rr.includes('疑似机器人'), '审查 chip 原版文案');
 const css = read('src/reply-review.css');
-ok(!css.includes('.rg-risk-chip.is-ai'), 'ai 档样式已去');
+ok(css.includes('.rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .13); color: #0369a1; }'), 'ai 档独立天蓝样式（商店版 0.1.26 styles.js:4636，E 区 JS 已挂 is-ai 类）');
 ok(css.includes('.rg-risk-chip.is-bot'), 'bot 档样式');
 const i18n = read('src/i18n-core.js');
 ['"🤖 AI 账号 · 默认跳过": "🤖 AI account', '"🤖 AI 账号 · 默认跳过": "🤖 AIアカウント'].forEach((s) =>
@@ -118,6 +118,6 @@ ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
 /* ---- 不做项未引入 ---- */
 const manifest = read('manifest.json');
 ok(!manifest.includes('nativeMessaging'), '不做 nativeMessaging');
-eq(JSON.parse(manifest).version, '1.9.276', '定版升版');
+eq(JSON.parse(manifest).version, '1.9.277', '定版升版');
 
 console.log('xguru022 align ok · ' + pass + ' passed, 0 failed');

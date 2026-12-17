@@ -2,6 +2,10 @@
   "appName": {
     "message": "X Helper"
   },
+  "appShortName": {
+    "message": "X Helper",
+    "description": "Short name (store extShortName equivalent, brand renamed)"
+  },
   "appDesc": {
     "message": "X Helper: timeline intel, follow markers, earnings & exposure, hot topics, AI sprite writing, Markdown import."
   },

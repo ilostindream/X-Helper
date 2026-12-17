@@ -202,12 +202,12 @@ ok('CSS 对齐参考面板：卡片/头/Tab 关键参数', () => {
   const must = [
     /\.xwb-card\{[^}]*width:340px/, /\.xwb-card\{[^}]*border-radius:16px/,
     /\.xwb-card\{[^}]*box-shadow:0 8px 28px rgba\(0,0,0,\.18\)/,
-    /\.xwb-head\{[^}]*padding:11px 10px 6px 14px/,
+    /\.xwb-head\{[^}]*padding:8px 10px 3px 12px/,
     /\.xwb-ava\{[^}]*width:36px;height:36px/,
     /\.xwb-tabs\{[^}]*border-radius:10px;background:var\(--soft\)/,
     /\.xwb-tab\.on\{[^}]*box-shadow:0 2px 6px rgba\(29,155,240,\.26\)/,
     /\.xwb-card \.xwb-idmeta \.xwb-acct-bar\{grid-column:2\/-1;grid-row:2;[^}]*font-size:11px/,
-    /\.xwb-money b\{[^}]*font-size:26px;font-weight:800/
+    /\.xwb-money b\{font-size:23px;[^}]*font-weight:800/
   ];
   must.forEach((re) => assert.ok(re.test(css), 'CSS 缺参数: ' + re));
 });

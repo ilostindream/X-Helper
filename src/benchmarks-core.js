@@ -62,7 +62,8 @@
   function normalizeHandle(raw) {
     if (typeof raw !== 'string') return '';
     let s = raw.trim();
-    const url = s.match(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/(.+)$/i);
+    // 商店版 core/benchmarks.js normalizeHandle：www/mobile 官方子域均认。
+    const url = s.match(/^https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com)\/(.+)$/i);
     if (url) s = url[1];
     else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || s.includes('.com/')) return ''; // 非官方主机链接不认
     s = s.replace(/^@+/, '').replace(/[/?#].*$/, '').trim();
@@ -358,7 +359,8 @@
     for (const p of rawPosts) {
       if (!p || !p.id || p.isRetweet || p.isReply) continue;
       if (excludeId && String(p.id) === excludeId) continue;
-      const cleaned = cleanVoiceTweetText(String(p.text || p.translatedText || ''));
+      // 商店版 core/benchmarks.js extractVoiceSamples：译文优先于原文。
+      const cleaned = cleanVoiceTweetText(String(p.translatedText || p.text || ''));
       if (!cleaned || effectiveVoiceCharLen(cleaned) < minCleanChars) continue;
       const text = clampPostChars(cleaned, maxPostChars);
       const len = [...text].length;

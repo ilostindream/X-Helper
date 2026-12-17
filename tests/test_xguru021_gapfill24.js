@@ -57,7 +57,7 @@ ok(M.paginate([], 0, 0).total === 1, 'paginate 空列表');
 
 // 账号键完整性：src 里所有 *_v1/_v2 存储键必须登记 scoped 或在全局白名单
 const scoped = new Set(W.ACCOUNT_SCOPED_KEYS);
-const GLOBAL_OK = new Set(['xam_settings_v1', 'xam_ai_cfg_v1', 'xam_license_v1', 'xam_data_v1', 'xam_meta_v1', 'xam_bridge_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_ui_v1', 'xam_workbench_pos_v1', 'xam_onboard_v1', 'xam_schema_v1', 'xam_autosync_v1', 'xam_bk_history_v1', 'xam_bk_tweets_v1', 'xam_tr_cache_v2', 'xam_xrank_cache_v1', 'xam_xrank_ui_v1', 'xam_celebrate_v1', 'xam_mut_autodeep_v1', 'xam_unfollow_quota_v1', 'xam_posts_v1', 'xam_hot_auto_v1', 'xam_as_lock_v1', 'xam_claim_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2', 'xam_pending_v1', 'xam_acct_swap_v1', 'xam_diag_logs_v1']);
+const GLOBAL_OK = new Set(['xam_settings_v1', 'xam_ai_cfg_v1', 'xam_license_v1', 'xam_data_v1', 'xam_meta_v1', 'xam_bridge_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_ui_v1', 'xam_workbench_pos_v1', 'xam_onboard_v1', 'xam_schema_v1', 'xam_autosync_v1', 'xam_bk_history_v1', 'xam_bk_tweets_v1', 'xam_tr_cache_v2', 'xam_xrank_cache_v1', 'xam_xrank_ui_v1', 'xam_celebrate_v1', 'xam_mut_autodeep_v1', 'xam_unfollow_quota_v1', 'xam_posts_v1', 'xam_hot_auto_v1', 'xam_as_lock_v1', 'xam_claim_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2', 'xam_pending_v1', 'xam_acct_swap_v1', 'xam_diag_logs_v1', 'xam_update_state_v1']);
 const keys = new Set();
 for (const f of fs.readdirSync(path.join(__dirname, '..', 'src')).filter((x) => x.endsWith('.js'))) {
   const s = fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');

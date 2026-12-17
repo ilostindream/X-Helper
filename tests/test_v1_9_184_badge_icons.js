@@ -30,7 +30,7 @@ t('认证徽标用高优先级选择器压过通用 span 规则', () => {
 
 t('徽标仍是单行胶囊：图标+文字同一 flex 行', () => {
   assert.ok(css.includes('align-items:center;gap:3px'), '胶囊需 inline-flex + gap');
-  assert.ok(css.includes('padding:1px 7px 1px 3px'), '胶囊内距对齐参考版');
+  assert.ok(css.includes('padding:1px 6px 1px 3px'), '胶囊内距对齐参考版');
   assert.ok(css.includes('.xwb-idmeta .xwb-nameline svg{width:14px;height:14px'), '图标 14px');
   assert.ok(workbenchJs.includes('id="xwbVbadgeText">'), '徽标内容=图标+文字');
 });

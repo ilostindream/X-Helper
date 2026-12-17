@@ -27,7 +27,8 @@ t('API 权限在 privacy.html 有对应披露', () => {
   const disclosure = {
     storage: 'chrome.storage.local',
     unlimitedStorage: '3000 个账号',
-    downloads: '媒体备份 / 批量下载'
+    downloads: '媒体备份 / 批量下载',
+    alarms: '版本更新检查'
   };
   (manifest.permissions || []).forEach((p) => {
     assert.ok(disclosure[p], '测试未覆盖新权限 ' + p + ' 的披露口径，请补充映射');

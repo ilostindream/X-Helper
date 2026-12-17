@@ -151,8 +151,10 @@ t('manifest 在 archive-collect.js 之前加载 post-export.js', () => {
   assert.ok(pe < bk, 'post-export.js 必须在 archive-collect.js 之前');
 });
 
-t('未新增权限 / host_permissions', () => {
-  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage']);
+t('权限口径 / host_permissions（alarms 对齐原版 0.1.26）', () => {
+  // alarms 为 0.1.26 更新检查新增，原版 manifest permissions 同含 alarms
+  // （xguru-store/0.1.26_0: ["storage","alarms"]）；unlimitedStorage 为咱们既有。
+  assert.deepEqual(man.permissions, ['storage', 'unlimitedStorage', 'alarms']);
   assert.ok(man.host_permissions.indexOf('https://api.x.com/*') === -1);
 });
 

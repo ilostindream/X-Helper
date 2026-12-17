@@ -9,7 +9,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存归档」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、推文归档与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.276** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.277** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -117,7 +117,7 @@
 <!-- 本段由 tools/gen_readme_sections.js 从 src/options.js 与 src/settings.js 生成，勿手改 -->
 
 - 设置页分组（13 组，与侧栏同序）：时间线 / 排行榜 / 关系梳理 / 发帖工具 / 推文归档 / AI 助手 / 评论巡检 / 推文翻译 / 数据管理 / 其他设置 / 创作者收益 / 注册许可 / 关于
-- 设置项共 121 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
+- 设置项共 122 个顶层键，默认值与归一化规则以 `src/settings.js` 的 `DEFAULTS` / `normSettings` 为准。
 <!-- /GEN:settings -->
 
 ## 时间线增强（v1.6.0 起）
@@ -381,6 +381,9 @@ src/
   tooltip-core.js
   translate.css
   translate.js
+  update-check-background.js
+  update-peek.js
+  update-state-core.js
   workbench-core.js
   workbench.css
   workbench.js
@@ -405,17 +408,20 @@ tests/
   test_bench_hot_composer_b.js
   test_bm_drawer_align.js
   test_broom_flight_align.js
+  test_c_reference_recent_wiring.js
   test_cbatch_core.js
   test_cbatch_studio_share.js
   test_cbatch_ui.js
   test_composer_icons_row.js
   test_delta_arrow_colors.js
   test_doc_version_consistency.js
+  test_e_since_payout_align.js
   test_earnings_eye_toggle.js
   test_expo_card_align.js
   test_exposure_poster_followers_align.js
   test_followers_head_trend_merge.js
   test_formula_stats_line.js
+  test_gallery_lightbox_patrol_high.js
   test_hero_mood_system.js
   test_hit_list_align.js
   test_hot_high_match.js
@@ -426,6 +432,7 @@ tests/
   test_i18n_coverage_audit.js
   test_inline_reply_align.js
   test_layout_tip_src_hidden.js
+  test_like_all_cupid_align.js
   test_monetization_config.js
   test_panel_route_align.js
   test_panel_section_separation.js
@@ -456,9 +463,12 @@ tests/
   test_store_0_1_24_align_batch1.js
   test_store_0_1_24_align_batch2.js
   test_store_0_1_24_align_batch3.js
+  test_store_0_1_26_align_a_title_exposure.js
+  test_store_0_1_26_align_g3.js
   test_tooltip_black_bubble.js
   test_trend_insight_motion.js
   test_unpushed_refs_audit.js
+  test_update_peek_align.js
   test_v1_9_100_idbadge.js
   test_v1_9_101_new.js
   test_v1_9_102_tagcolor_period.js

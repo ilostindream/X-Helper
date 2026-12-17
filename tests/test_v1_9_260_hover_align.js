@@ -20,17 +20,15 @@ const rvc = read('src/reply-review.css');
 const core = read('src/workbench-core.js');
 const mf = JSON.parse(read('manifest.json'));
 
-ok('版本 1.9.260 一致', () => {
-  assert.strictEqual(mf.version, '1.9.260');
-  assert.ok(read('src/popup.js').includes("'v1.9.260'"));
-  assert.ok(read('README.md').includes('当前版本 v1.9.260'));
-  assert.ok(read('STORE.md').includes('x-helper-store-v1.9.260.zip'));
+ok('版本不低于 1.9.260（hover 对齐自该版起）', () => {
+  const v = mf.version.split('.').map(Number);
+  assert.ok(v[0] > 1 || (v[0] === 1 && (v[1] > 9 || (v[1] === 9 && v[2] >= 260))), mf.version);
   assert.ok(read('CHANGELOG.md').includes('## v1.9.260'));
 });
 
 ok('机制：即时显示/隐藏 + 滚动隐藏 + wide 只留 est', () => {
   assert.ok(!wb.includes('showDelay: 160') && !wb.includes('TIP_SPEC'), 'workbench 无 160/120 延迟');
-  assert.ok(wb.includes("root.addEventListener('scroll', hideTip, true)"), '滚动隐藏');
+  assert.ok(wb.includes("root.addEventListener('scroll', (ev) => {") && wb.includes("strip.classList.toggle('at-end'") && wb.includes('hideTip();\n    }, true);'), '滚动隐藏+洞察条 at-end（商店版 shadow scroll）');
   assert.ok(wb.includes("'expo-total','expo-verified','expo-share','live-today-wide'"), 'wide 只留 ?');
   assert.ok(!css.includes('.xwb-tip-layer.narrow'), '无 narrow 档');
   assert.ok(!tt.includes('convertTitle') && !tt.includes('targetOrTitle'), '无 title 自动转换');
@@ -59,7 +57,7 @@ ok('tip-layer 数值对齐原版', () => {
 
 ok('数据区 tip 字段对齐原版', () => {
   for (const k of ['下次收益是怎么估出来的', '算单价：最近 ', '相乘得出预估', '其中目前已赚',
-    '下次发放 · 预估', '目前已赚', '预计整期曝光', '发放 · 累计中', '已累计认证曝光',
+    '下次发放 · 预估', '目前已赚', '预计整期曝光', '目前累计', '按已统计的曝光估算',
     '今日实时曝光 · ', '今日蓝V曝光预估', '昨日同期', '下下期累计（']) {
     assert.ok(wb.includes(k), k);
   }
@@ -109,7 +107,7 @@ ok('巡查 title/黑名单/风险标签', () => {
   assert.ok(!rv.includes('选中后点底部按钮批量发送') && !rv.includes('风险提示仅供参考，最终决定在你。'), '多余 title 移除');
   assert.ok(!rv.includes('rg-chip is-bl" title='), '黑名单汇总无 title');
   assert.ok(wb.includes('移出黑名单') && wb.includes('blReason'), '黑名单 chip 原因+删除 title');
-  assert.ok(rv.includes("risk === 'ai' ? 'bot' : risk") && !rvc.includes('is-ai'), 'ai 档并入 bot 样式');
+  assert.ok(rv.includes('rg-risk-chip is-' + "' + esc(risk)") && rvc.includes('.rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .13); color: #0369a1; }') && rvc.includes('.rg-risk-chip.is-ai{color:#7dd3fc}'), 'ai 档独立天蓝样式（商店版 styles.js:4636-4637）');
   assert.ok(rv.includes('⚠️ 广告/引流'), '风险标签原版文案');
 });
 

@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
 > 状态：**材料已备好，尚未提交**。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.276.zip`（manifest 在 zip 根目录）；本地「加载解压缩的扩展」直接选仓库根目录。
+> 商店上传请用 `x-helper-store-v1.9.277.zip`（manifest 在 zip 根目录）；本地「加载解压缩的扩展」直接选仓库根目录。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -44,6 +44,7 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 | 权限 | 用途 |
 |---|---|
 | `storage` | 在本机保存设置、统计、账号备注、AI 配置、账号情报采样、面板位置、原创归档、热点池、对标帖子与风格卡、收益日数据、巡检状态、翻译缓存、许可与多账号保险库。 |
+| `alarms` | 后台每 6 小时定时做一次版本更新检查：GET 开发者网站 `xhelper.pages.dev/version.json` 只读最新版本号与更新说明（不带 Cookie、不含账号与本机数据；该域名仅在用户配对网站联动授权后才可达，未授权时请求失败并自动退避到 12/24 小时，不影响其他功能）。商店版更新另由浏览器原生 `onUpdateAvailable` 通知。 |
 | `unlimitedStorage` | 账号情报采样、原创归档（上限 5000）、对标帖子、热点池、收益与翻译缓存等本机数据会超过普通 `storage.local` 的 10MB 配额；仅用于放宽本机配额，不联网。 |
 | `optional_host_permissions: 8 个 AI 服务商域名`（`https://api.deepseek.com/*`、`https://api.openai.com/*`、`https://api.moonshot.cn/*`、`https://api.moonshot.ai/*`、`https://open.bigmodel.cn/*`、`https://api.siliconflow.cn/*`、`https://dashscope.aliyuncs.com/*`、`https://api.lkeap.cloud.tencent.com/*`） | **默认不授予**，用户在设置页点「保存/测试」时只申请当前配置的那一个域名。直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
 | `host_permissions: raw.githubusercontent.com / xbangdan.com` | 仅用于「X 榜单」：GET 拉取第三方公开只读榜单文件（AI 汇总 JSON / 官网话题页、热贴 JSON，以及 `/global/` 海外英文榜页面）。请求不带 Cookie、不带任何本机或账号数据，缓存只存本机、10 分钟过期；在设置页关闭 X 榜单后不再发起请求。两个域名都不接收用户数据。 |
@@ -167,7 +168,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.276.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.277.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图（1280×800）：`store-assets/promo-workbench-1280x800.png` 是宣传图（由 `assets/social-preview.png` 置于品牌底色画布拼成，**不是真实界面**，只能作宣传图用）；真实界面截图按 `store-assets/SUBMISSION-CHECKLIST.md` 里的截图清单自备（至少时间线情报卡、互关标记、设置页三张）。Edge 另需在商品详情里上传 `store-assets/edge-logo-300x300.png` 作为商店 logo。
@@ -192,5 +193,5 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 
 - 未注册开发者账号、未真正提交审核（需要你本人操作与身份验证）。逐步操作清单见 `store-assets/SUBMISSION-CHECKLIST.md`（Edge 优先）。
 - 隐私政策正文已备好 HTML 版（`docs/privacy.html`），尚未发布为公开 URL：在仓库 Settings → Pages 启用 GitHub Pages 后即有公开地址（具体点击步骤见提交清单）。
-- 商店包 `x-helper-store-v1.9.276.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
+- 商店包 `x-helper-store-v1.9.277.zip` 已打好并校验（manifest 在根目录、运行时文件齐全）；Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与一张宣传图已备；真实界面截图仍需本人按清单补拍。
 - 桌面版与手机精简版是**两个独立包**，本材料只覆盖桌面版。

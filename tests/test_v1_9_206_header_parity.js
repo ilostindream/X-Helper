@@ -15,7 +15,7 @@ t('版本为 1.9.206', () => assert.ok(JSON.parse(read('manifest.json')).version
 t('姓名与认证标签使用参考字号和间距', () => {
   assert.ok(css.includes('align-items:flex-start;gap:3px;flex:1;min-width:0'));
   assert.ok(css.includes('font-size:14px;font-weight:700;line-height:1.25'));
-  assert.ok(css.includes('gap:3px;flex:none;max-width:100%;padding:1px 7px 1px 3px'));
+  assert.ok(css.includes('gap:3px;flex:none;max-width:100%;padding:1px 6px 1px 3px'));
   assert.ok(css.includes('font-size:11px;font-weight:700;line-height:1.35'));
 });
 

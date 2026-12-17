@@ -18,16 +18,16 @@
     return media;
   }
   function changeDraftPhoto(media, action, index) {
-    if (!media || typeof media !== 'object') return { changed: false };
+    if (!media || typeof media !== 'object') return { changed: false, limitReached: false };
     const photos = Array.isArray(media.photos) ? media.photos : (media.photos = []);
     const selected = selectedDraftPhotos(media);
     if (action === 'clear') {
       const changed = selected.length > 0;
       syncDraftPhotoSelection(media, []);
-      return { changed };
+      return { changed, limitReached: false };
     }
     const item = photos[index];
-    if (!item) return { changed: false };
+    if (!item) return { changed: false, limitReached: false };
     if (action === 'remove') {
       const next = selected.filter((p) => p !== item);
       photos.splice(index, 1);
@@ -36,24 +36,27 @@
         try { URL.revokeObjectURL(item.url); } catch (e) {}
       }
       syncDraftPhotoSelection(media, next);
-      return { changed: true };
+      return { changed: true, limitReached: false };
     }
     if (action === 'select') {
       const at = selected.indexOf(item);
       if (at >= 0) {
         selected.splice(at, 1);
         syncDraftPhotoSelection(media, selected);
-        return { changed: true, selected: false };
+        return { changed: true, selected: false, limitReached: false };
       }
-      if (selected.length >= MAX_DRAFT_PHOTOS) return { changed: false, limitReached: true };
+      if (selected.length >= MAX_DRAFT_PHOTOS) {
+        syncDraftPhotoSelection(media, selected);
+        return { changed: false, limitReached: true };
+      }
       selected.push(item);
       syncDraftPhotoSelection(media, selected);
-      return { changed: true, selected: true };
+      return { changed: true, selected: true, limitReached: false };
     }
-    return { changed: false };
+    return { changed: false, limitReached: false };
   }
   function addGeneratedDraftPhoto(media, item) {
-    if (!media || typeof media !== 'object' || !item) return { changed: false };
+    if (!media || typeof media !== 'object' || !item) return { changed: false, selected: false, limitReached: false };
     const photos = Array.isArray(media.photos) ? media.photos : (media.photos = []);
     photos.unshift(item);
     const selected = selectedDraftPhotos(media);
@@ -63,7 +66,7 @@
     }
     selected.push(item);
     syncDraftPhotoSelection(media, selected);
-    return { changed: true, selected: true };
+    return { changed: true, selected: true, limitReached: false };
   }
   function nextDraftPhotoName(ext) {
     const clean = String(ext || 'jpg').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';

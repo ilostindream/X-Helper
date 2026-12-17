@@ -34,8 +34,8 @@ ok(wb.indexOf('xwb-head-actions') > wb.indexOf('xwb-pro-wrap'), '三文字按钮
 // U9
 ok(wb.includes("showHistPill") && wb.includes('has-pill') && wb.includes('hist-pill'), 'U9 has-pill/hist-pill JS 接线');
 ok(wb.includes('右侧可滑'), 'U9 pill 文案对齐原版');
-ok(wbCss.includes('.xwb-money.has-pill b') && wbCss.includes('font-size:23px'), 'U9 带 pill 大数字 23px');
-ok(/\.xwb-money b\{font-size:26px/.test(wbCss), 'U9 无 pill 大数字 26px');
+ok(/\.xwb-money\.has-pill b[^}]*font-size:22px/.test(wbCss), 'U9 带 pill 大数字 22px（商店版 .big-row.has-pill .big）');
+ok(/\.xwb-money b\{font-size:23px/.test(wbCss), 'U9 无 pill 大数字 23px（商店版 .big-row .big）');
 
 // U19
 ok(wb.includes('xwb-ob-backdrop ob-backdrop') && wb.includes('xwb-ob-modal ob-modal'), 'U19 引导居中弹窗 ob-modal');

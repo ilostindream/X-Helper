@@ -2905,6 +2905,21 @@
             row(t('历史到账范围'),usd(ee.est.lo)+' ～ '+usd(ee.est.hi))+
             '</div><div class="dash-estnote">'+t('还没有足够的认证浏览与到账对应关系，暂不做单价校准；这个数字只是历史参考，不是本期预估。')+' '+t('在分析页选 3 个月同步后可改为按曝光单价预估')+'</div></div>';
         }
+        if(ee.method==='reference'){
+          // C区接线：reference 首发估算明细（原版 view.js reference-note 文案，无单价区间）
+          return '<div class="dash-estcard">'+
+            '<div class="dash-estcard-hd"><b>'+ee.payDate+' · '+t('下次发放 · 预估')+'</b></div>'+
+            '<div class="dash-estcard-rows">'+
+            row(t('估算方式'),t('参考单价'))+
+            row(t('整期预估'),'~'+usd(ee.est.mid),true)+
+            (ee.soFar!=null&&ee.projected?row(t('当前估算'),'~'+usd(ee.soFar),true):'')+
+            row(t('参考单价'),'$'+ee.referencePer10k+' / 10,000')+
+            row(t('对应曝光期'),ee.from+' ~ '+ee.toDisplay)+
+            row(t('本期蓝V曝光'),compact(ee.impV))+
+            (ee.projected?row(t('预计整期曝光'),compact(ee.projectedImpV)):'')+
+            '</div>'+
+            '<div class="dash-estnote">'+t('暂无发放记录，按每万次蓝 V 曝光 ')+ee.referencePer10k+t(' 美元估算。首次收到收益后，将按你的实际收益估算。')+'</div></div>';
+        }
         if(ee.method!=='rpm'){
           return '<div class="dash-estcard">'+head+'<div class="dash-estcard-rows">'+
             row(t('估算方式'),t('暂无依据'))+
@@ -2971,7 +2986,7 @@
       const bands=verifiedOk?EC.rpmBands(daily,pays):null;
       const fb=verifiedOk?EC.historyFallbackEst(pays):null;
       // v1.9.157：按原扩展口径用「本期计曝光窗口」估算，并给出明细
-      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,verifiedOk&&model.last7&&model.last7.perDay,m&&m.nextPayoutDate,m&&m.recent,zone);
+      const ee=DC.earningsEstimate(daily,pays,Date.now(),bands,fb,verifiedOk&&model.last7&&model.last7.perDay,m&&m.nextPayoutDate,m&&m.recent,zone,{enrolled:verifiedOk&&m&&m.status==='enrolled',total:m&&m.total!=null?m.total:null,overviewUpdatedAt:(m&&m.overviewUpdatedAt)||0,recentHourly:(m&&m.recentHourly)||{},backfillHourly:(m&&m.backfillHourly)||{},todayTrace:(m&&m.todayTrace)||{}}); // C区接线：reference 首发估算同工作台门槛；E区：sincePayout compareDays 基准
       const cv=model.cycleViews;
       const compact=n=>n==null?'—':((window.XAM&&window.XAM.Text)?window.XAM.Text.count(n,(window.XAM.I18n&&window.XAM.I18n.getLang())||'zh'):(Math.abs(n)>=10000?((Math.floor((Math.abs(n)+1e-9)/1000)/10).toFixed(1)+t('万')):Math.trunc(n).toLocaleString())); // 统一口径 text-core
       let hero='<div class="dash-hero3">';
@@ -2979,6 +2994,9 @@
       if(ee.method==='rpm'){
         hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
           '<div class="dash-sub">'+t('整期预估 · 明细见下方')+'</div></div>';
+      }else if(ee.method==='reference'){
+        hero+='<div class="dash-h"><div class="dash-lab">'+t('下次预估')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
+          '<div class="dash-sub">'+t('暂无发放记录，按每万次蓝 V 曝光 ')+ee.referencePer10k+t(' 美元估算。首次收到收益后，将按你的实际收益估算。')+'</div></div>';
       }else if(ee.method==='history'){
         hero+='<div class="dash-h"><div class="dash-lab">'+t('历史到账参考')+'</div><div class="dash-big dash-accent">'+usd(ee.est.mid)+'</div>'+
           '<div class="dash-sub">'+t('在分析页选 3 个月同步后可改为按曝光单价预估')+'</div></div>';
@@ -2987,8 +3005,8 @@
           '<div class="dash-sub">'+t('同步收益页历史到账后可估算，绝不套固定系数')+'</div></div>';
       }
       // ② 本期蓝V曝光
-      hero+='<div class="dash-h"><div class="dash-lab">'+t('本期蓝V曝光')+'</div><div class="dash-big">'+compact(ee.hasWindow?ee.impV:(cv?cv.impV:null))+'</div>'+
-        '<div class="dash-sub">'+(ee.ratio!=null?t('蓝V占比 ')+Math.round(ee.ratio*100)+'% · ':'')+t('距下次发放约 ')+(cv?cv.remainingDays:'—')+t(' 天')+'</div></div>';
+      hero+='<div class="dash-h"><div class="dash-lab">'+t('本期蓝V曝光')+'</div><div class="dash-big">'+compact(ee.since?ee.since.verified:(ee.hasWindow?ee.impV:(cv?cv.impV:null)))+'</div>'+
+        '<div class="dash-sub">'+(((ee.since?ee.since.share:ee.ratio)!=null)?t('蓝V占比 ')+Math.round((ee.since?ee.since.share:ee.ratio)*100)+'% · ':'')+t('距下次发放约 ')+(cv?cv.remainingDays:'—')+t(' 天')+'</div></div>';
       // ③ 累计收益
       hero+='<div class="dash-h"><div class="dash-lab">'+t('累计收益')+'</div><div class="dash-big">'+usd(model.totalPaid||0)+'</div>'+
         '<div class="dash-sub">'+t('共 ')+(model.payoutCount||0)+t(' 期 · 期均 ')+usd(model.avgPayout||0)+'</div></div>';
@@ -3019,17 +3037,17 @@
       }
       // 本期曝光明细（对齐原扩展「本期曝光 - 计入 X 发放」）
       if(ee.hasWindow){
-        const rb=DC.ratioBar(verifiedOk?ee.ratio:null,0.1);
+        const rb=DC.ratioBar(verifiedOk?(ee.since?ee.since.share:ee.ratio):null,0.1);
         const pctText=verifiedOk&&ee.ratio!=null?rb.sharePct+'%':'—';
         const inside=rb.pctW>=22;
         h+='<div class="dash-since" title="'+t('总曝光与认证字段曝光分开显示；行业均值 10% 仅为第三方常见估计，X 未公布官方占比。')+'">'+
-          '<div class="dash-since-hd"><b>'+t('本期曝光')+'</b><span>'+t('计入 ')+ee.payDate+t(' 发放')+'</span></div>'+
-          '<div class="dash-since-nums"><div><span>'+t('总曝光')+'</span><b>'+compact(ee.imp)+'</b></div><div><span>'+t('蓝V曝光')+'</span><b class="dash-blue">'+(verifiedOk?compact(ee.impV):'—')+'</b></div></div>'+
-          '<div class="dash-ratio-row"><span class="dash-ratio-date">'+ee.from+'</span><div class="dash-ratio-wrap">'+
+          '<div class="dash-since-hd"><b>'+t('本期曝光')+'</b><span>'+t('计入 ')+(ee.since?ee.since.payDate:ee.payDate)+t(' 发放')+'</span></div>'+
+          '<div class="dash-since-nums"><div><span>'+t('总曝光')+'</span><b>'+compact(ee.since?ee.since.total:ee.imp)+'</b></div><div><span>'+t('蓝V曝光')+'</span><b class="dash-blue">'+(verifiedOk?compact(ee.since?ee.since.verified:ee.impV):'—')+'</b></div></div>'+
+          '<div class="dash-ratio-row"><span class="dash-ratio-date">'+(ee.since?ee.since.from:ee.from)+'</span><div class="dash-ratio-wrap">'+
             '<div class="dash-ratio"><i style="width:'+rb.pctW+'%">'+(inside?'<em>'+pctText+'</em>':'')+'</i>'+(inside?'':'<em class="dash-ratio-out" style="--w:'+rb.pctW+'%">'+pctText+'</em>')+'</div>'+
             '<span class="dash-ratio-avg'+(rb.passed?' is-passed':'')+'" style="left:'+rb.avgX+'%"><em>'+t('行业均值 ')+rb.avgPct+'%</em></span>'+
           '</div><span class="dash-ratio-date">'+(ee.lastKey||ee.toDisplay)+'</span></div>'+
-          '<div class="dash-since-meta"><span>'+t('已统计 ')+ee.covered+' / '+ee.days+t(' 天')+'</span><span>'+t('日均蓝V曝光 ')+(ee.perDay!=null?fmt(ee.perDay):'—')+'</span><span>'+t('资格口径：认证浏览')+'</span></div>'+
+          '<div class="dash-since-meta"><span>'+t('已统计 ')+(ee.since?ee.since.days:ee.covered)+' / '+(ee.since?14:ee.days)+t(' 天')+'</span><span>'+t('日均蓝V曝光 ')+((ee.since&&ee.since.days?fmt(ee.since.verified/ee.since.days):(ee.perDay!=null?fmt(ee.perDay):'—')))+'</span><span>'+t('资格口径：认证浏览')+'</span></div>'+
           '<div class="dash-since-note">'+t('行业均值 10% 是第三方常见估计，不是 X 官方数据；蓝V曝光指认证用户带来的曝光，与收益估算相关。')+'</div>'+
           '</div>';
       }
@@ -3293,8 +3311,11 @@
     try{chrome.storage.local.get([KEY,'xam_settings_v1','xam_data_v1'],r=>{
       if(r&&r[KEY])state=Object.assign({},state,r[KEY]);
       const s=(r&&r['xam_settings_v1'])||{};
-      if($('rvWindow'))$('rvWindow').value=String(s.replyReviewWindowHours||24);
-      if($('rvBatch'))$('rvBatch').value=String(s.replyReviewBatchLimit||5);
+      // 与 settings.js 同口径迁移旧默认（商店版 settingsFromStorage）：无版本标记时 24→12、5→10
+      var rvWin=s.replyReviewWindowHours,rvBat=s.replyReviewBatchLimit;
+      if(!s.replyReviewDefaultsVersion){if(Number(rvWin)===24)rvWin=12;if(Number(rvBat)===5)rvBat=10;}
+      if($('rvWindow'))$('rvWindow').value=String(rvWin||12);
+      if($('rvBatch'))$('rvBatch').value=String(rvBat||10);
       if($('rvInterval'))$('rvInterval').value=String(s.replyReviewIntervalMinutes||60);
       if($('rvDailyLimit'))$('rvDailyLimit').value=String(s.replyReviewDailyLimit||4);
       if($('rvMe')&&!$('rvMe').value&&r&&r.xam_data_v1&&r.xam_data_v1.self)$('rvMe').value=r.xam_data_v1.self;

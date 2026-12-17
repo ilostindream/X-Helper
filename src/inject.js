@@ -124,9 +124,9 @@
     const info = { id: '', uid: '', handle: '', yes: false };
     const take = (o, isReplyObject) => {
       if (!o || typeof o !== 'object') return;
-      if (!info.id) info.id = firstText(o.in_reply_to_status_id_str, o.in_reply_to_status_id, o.in_reply_to_tweet_id, o.reply_to_status_id, o.replyToStatusId);
-      if (!info.uid) info.uid = firstText(o.in_reply_to_user_id_str, o.in_reply_to_user_id);
-      if (!info.handle) info.handle = firstText(o.in_reply_to_screen_name, o.in_reply_to_screenName).replace(/^@+/, '');
+      if (!info.id) info.id = firstText(o.in_reply_to_status_id_str, o.in_reply_to_status_id, o.in_reply_to_tweet_id, o.reply_to_status_id, o.replyToStatusId, o.inReplyToStatusIdStr, o.inReplyToStatusId);
+      if (!info.uid) info.uid = firstText(o.in_reply_to_user_id_str, o.in_reply_to_user_id, o.inReplyToUserIdStr);
+      if (!info.handle) info.handle = firstText(o.in_reply_to_screen_name, o.in_reply_to_screenName, o.inReplyToScreenName).replace(/^@+/, '');
       if (o.is_reply === true || o.isReply === true) info.yes = true;
       if (!isReplyObject) return;
       // 顶层 reply/parent 对象：id 是父推文 id，不是当前推文自己的 rest_id。
@@ -140,59 +140,124 @@
     };
     take(L, false);
     take(t, false);
+    // 0.1.26 radar.js/copilot.js：x-web 把回复关系放 details 与
+    // reply_to_results/reply_to_user_results（camelCase 同认）
+    if (t && t.details) take(t.details, false);
+    if (t && !info.id) info.id = firstText(
+      t.reply_to_results && t.reply_to_results.rest_id,
+      t.reply_to_results && t.reply_to_results.result && t.reply_to_results.result.rest_id,
+      t.replyToResults && t.replyToResults.restId);
+    if (t && !info.uid) info.uid = firstText(
+      t.reply_to_user_results && t.reply_to_user_results.rest_id,
+      t.reply_to_user_results && t.reply_to_user_results.result && t.reply_to_user_results.result.rest_id,
+      t.replyToUserResults && t.replyToUserResults.restId);
+    const replyUser = t && ((t.reply_to_user_results && t.reply_to_user_results.result) ||
+      (t.replyToUserResults && t.replyToUserResults.result));
+    if (replyUser && !info.handle) info.handle = firstText(
+      replyUser.core && replyUser.core.screen_name, replyUser.core && replyUser.core.screenName,
+      replyUser.legacy && replyUser.legacy.screen_name, replyUser.legacy && replyUser.legacy.screenName).replace(/^@+/, '');
     const replyObjects = t && [t.in_reply_to, t.in_replyTo, t.reply_to, t.replyTo, t.parent, t.parent_tweet, t.parentTweet];
     if (replyObjects) for (let i = 0; i < replyObjects.length; i++) take(replyObjects[i], true);
     info.yes = !!(info.yes || info.id || info.uid || info.handle);
     return info;
   }
 
+  // 0.1.26 radar.js unwrapUser：verified 多源（is_blue_verified/
+  // isBlueVerified/verification.*/legacy.verified）
+  function verifiedOf(u, ul) {
+    return !!((u && (u.is_blue_verified || u.isBlueVerified ||
+      (u.verification && (u.verification.is_blue_verified || u.verification.isBlueVerified)))) ||
+      (ul && ul.verified));
+  }
+  function noteTextOf(t) {
+    return (t && t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text) ||
+      (t && t.noteTweet && t.noteTweet.noteTweetResults && t.noteTweet.noteTweetResults.result && t.noteTweet.noteTweetResults.result.text) || '';
+  }
+  function articleTitleOf(t) {
+    const artRes = (t && t.article && t.article.article_results && t.article.article_results.result) ||
+      (t && t.article && t.article.articleResults && t.article.articleResults.result);
+    return artRes ? String(artRes.title || artRes.preview_text || artRes.previewText || '').trim() : '';
+  }
+
   function pickTweet(t) {
     if (t && t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
     const L = (t && t.legacy && typeof t.legacy === 'object') ? t.legacy : {};
-    const tweetId = firstText(t && t.rest_id, t && t.id_str, t && t.id, L.id_str, L.id);
-    const noteEarly = t && t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
-    const bodyText = typeof L.full_text === 'string' ? L.full_text
-      : typeof t.text === 'string' ? t.text
-      : typeof noteEarly === 'string' ? noteEarly : null;
+    const details = (t && t.details && typeof t.details === 'object') ? t.details : {};
+    const tweetId = firstText(t && t.rest_id, t && t.restId, t && t.id_str, t && t.id, L.id_str, L.idStr, L.id);
+    // 0.1.26 radar.js extractTweetNode/copilot.js extractGraphTweetNode：
+    // 正文优先级 note > details.full_text/fullText > legacy.full_text/
+    // fullText > tweet.fullText > article 标题（标题与正文并存时拼接）
+    const noteEarly = noteTextOf(t);
+    const articleTitle = articleTitleOf(t);
+    const rawBody = noteEarly || details.full_text || details.fullText ||
+      L.full_text || L.fullText || (t && t.fullText) ||
+      (typeof (t && t.text) === 'string' ? t.text : '') || articleTitle;
+    const bodyText = typeof rawBody === 'string' && rawBody
+      ? (articleTitle && rawBody !== articleTitle && rawBody.indexOf(articleTitle) < 0
+        ? articleTitle + ' — ' + rawBody : rawBody)
+      : null;
     if (!tweetId || bodyText === null) return null;
 
-    const ur = (t.core && t.core.user_results && t.core.user_results.result) || t.user || L.user || null;
+    const ur = (t.core && t.core.user_results && t.core.user_results.result) ||
+      (t.core && t.core.userResults && t.core.userResults.result) || t.user || L.user || null;
     const uc = (ur && ur.core) || {};
     const ul = (ur && ur.legacy) || {};
-    const handle = uc.screen_name || ul.screen_name || (ur && ur.screen_name) || t.screen_name || L.screen_name;
+    const handle = uc.screen_name || uc.screenName || ul.screen_name || ul.screenName ||
+      (ur && (ur.screen_name || ur.screenName)) || t.screen_name || t.screenName || L.screen_name || L.screenName;
     if (!handle) return null;
 
-    const tsRaw = L.created_at || t.created_at || t.createdAt;
-    const ts = typeof tsRaw === 'number' ? tsRaw : Date.parse(tsRaw || '');
+    // 0.1.26 radar.js parseTweetCreatedAt：created_at_ms 优先于字符串日期
+    const msRaw = Number(details.created_at_ms != null ? details.created_at_ms
+      : details.createdAtMs != null ? details.createdAtMs
+      : t.createdAtMs != null ? t.createdAtMs
+      : L.created_at_ms != null ? L.created_at_ms : L.createdAtMs);
+    const tsRaw = L.created_at || L.createdAt || t.created_at || t.createdAt;
+    const ts = (isFinite(msRaw) && msRaw > 0) ? msRaw
+      : typeof tsRaw === 'number' ? tsRaw : Date.parse(tsRaw || '');
     if (!isFinite(ts) || ts <= 0) return null;
 
     const rep = replyInfo(t, L);
     let kind = 'post';
-    if (L.retweeted_status_result || L.retweeted === true) kind = 'rt';
+    if (L.retweeted_status_result || L.retweetedStatusResult || L.retweeted === true ||
+      (t && (t.retweetedStatusResult || t.retweeted_status_result))) kind = 'rt';
     // 多源显式字段命中即回复；仍不从正文猜，避免把普通 @ 提及误判。
     else if (rep.yes) kind = 'reply';
     // 兜底：部分转推条目可能不带 retweeted_status_result，用 RT @ 前缀识别
-    else if (typeof L.full_text === 'string' && L.full_text.lastIndexOf('RT @', 0) === 0) kind = 'rt';
+    else if (typeof bodyText === 'string' && bodyText.lastIndexOf('RT @', 0) === 0) kind = 'rt';
 
-    const avatar = (ur && ur.avatar && ur.avatar.image_url) || ul.profile_image_url_https || '';
+    const avatar = (ur && ur.avatar && (ur.avatar.image_url || ur.avatar.imageUrl)) ||
+      ul.profile_image_url_https || ul.profileImageUrlHttps || '';
     // X 内置自动翻译（页面响应已带，零额外请求）：两种字段命名都认
     const trBox = t.grok_translated_post_with_availability || t.grokTranslatedPostWithAvailability || null;
     const trData = trBox && typeof trBox === 'object' ? (trBox.data && typeof trBox.data === 'object' ? trBox.data : trBox) : null;
     const trAvail = trBox && (trBox.is_available !== undefined ? trBox.is_available : trBox.isAvailable);
     const translatedText = trData && trAvail !== false ? String(trData.translation || trData.preview_translation || trData.previewTranslation || '') : '';
-    const noteText = t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text;
-    // 引用帖迷你卡数据（只取一层摘要，不递归）：热点卡展示被引用上下文
+    const noteText = noteEarly;
+    // 引用帖迷你卡数据（只取一层摘要，不递归）：热点卡展示被引用上下文。
+    // 0.1.26 radar.js extractQuotedSummary：无 legacy 也认（details/
+    // restId 即可）、noteTweet/articleResults camelCase、article 标题拼接
     let quoted = null;
     try {
-      let q = t.quoted_status_result && t.quoted_status_result.result;
+      let q = (t.quoted_status_result && t.quoted_status_result.result) ||
+        (t.quotedStatusResult && t.quotedStatusResult.result);
       if (q && q.__typename === 'TweetWithVisibilityResults' && q.tweet) q = q.tweet;
-      const qL = (q && q.legacy && typeof q.legacy === 'object') ? q.legacy : {};
-      const qUr = (q && q.core && q.core.user_results && q.core.user_results.result) || (q && q.user) || qL.user || null;
-      const qUc = (qUr && qUr.core) || {}; const qUl = (qUr && qUr.legacy) || {};
-      const qHandle = qUc.screen_name || qUl.screen_name || (qUr && qUr.screen_name) || '';
-      const qText = typeof qL.full_text === 'string' ? qL.full_text : (q && typeof q.text === 'string' ? q.text : '');
-      const qId = q && (q.rest_id || q.id_str || qL.id_str) || '';
-      if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: qText.slice(0, 300) };
+      if (q && (q.legacy || q.details || q.rest_id || q.restId) && !q.promotedMetadata) {
+        const qL = (q.legacy && typeof q.legacy === 'object') ? q.legacy : {};
+        const qDetails = (q.details && typeof q.details === 'object') ? q.details : {};
+        const qUr = (q.core && q.core.user_results && q.core.user_results.result) ||
+          (q.core && q.core.userResults && q.core.userResults.result) || q.user || qL.user || null;
+        const qUc = (qUr && qUr.core) || {}; const qUl = (qUr && qUr.legacy) || {};
+        const qHandle = qUc.screen_name || qUc.screenName || qUl.screen_name || qUl.screenName ||
+          (qUr && (qUr.screen_name || qUr.screenName)) || '';
+        const qArticleTitle = articleTitleOf(q);
+        const qRaw = noteTextOf(q) || qDetails.full_text || qDetails.fullText ||
+          qL.full_text || qL.fullText || q.fullText ||
+          (typeof q.text === 'string' ? q.text : '') || qArticleTitle;
+        const qText = qArticleTitle && qRaw && qRaw !== qArticleTitle && qRaw.indexOf(qArticleTitle) < 0
+          ? qArticleTitle + ' — ' + qRaw : qRaw;
+        const qId = q.rest_id || q.restId || q.id_str || qL.id_str || qL.idStr || '';
+        if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: String(qText).slice(0, 300) };
+      }
     } catch (e) { quoted = null; }
 
     return {
@@ -200,13 +265,14 @@
       handle: String(handle),
       name: uc.name || ul.name || String(handle),
       avatar,
-      uid: (ur && ur.rest_id) || '',
+      verified: verifiedOf(ur, ul),
+      uid: (ur && (ur.rest_id || ur.restId)) || '',
       fc: followersOf(ur),
       rel: relOf(ur),
       views: viewsOf(t),
-      media: mediaOf(L),
+      media: mediaOf(L, t),
       counts: countsOf(L, t),
-      txt: typeof noteText === 'string' && noteText ? noteText : bodyText,
+      txt: bodyText,
       translatedText: translatedText && translatedText !== bodyText ? translatedText : '',
       translatedLang: trData ? String(trData.destination_language || trData.destinationLanguage || '') : '',
       sourceLang: trData ? String(trData.source_language || trData.sourceLanguage || '') : '',
@@ -254,11 +320,12 @@
       return null;
     };
     const c = {
-      like: at(['favorite_count', 'favourites_count', 'like_count', 'likes']),
-      rt: at(['retweet_count', 'retweets', 'repost_count']),
-      rep: at(['reply_count', 'replies', 'replies_count']),
-      quote: at(['quote_count', 'quotes', 'quoteStatusesCount']),
-      bm: at(['bookmark_count', 'bookmarks']),
+      // 0.1.26 radar.js：counts 容器 + camelCase 计数键
+      like: at(['favorite_count', 'favoriteCount', 'favourites_count', 'like_count', 'likes']),
+      rt: at(['retweet_count', 'retweetCount', 'retweets', 'repost_count']),
+      rep: at(['reply_count', 'replyCount', 'replies', 'replies_count']),
+      quote: at(['quote_count', 'quoteCount', 'quotes', 'quoteStatusesCount']),
+      bm: at(['bookmark_count', 'bookmarkCount', 'bookmarks']),
       view: typeof v === 'number' ? v : null
     };
     let any = false;
@@ -267,24 +334,29 @@
   }
 
   // 媒体组：photo → 原图(name=orig)；video/gif → 最高码率 mp4。附带缩略图与尺寸
-  function mediaOf(L) {
+  function mediaOf(L, t) {
+    // 0.1.26 radar.js mediaEntitiesOf/copilot.js attached：media_entities2/
+    // mediaEntities2/media_entities/mediaEntities 顶层媒体同认
     const arr = [L.extended_entities && L.extended_entities.media,
+      L.extendedEntities && L.extendedEntities.media,
       L.entities && L.entities.media,
-      L.extendedEntities && L.extendedEntities.media].find(Array.isArray);
+      t && t.media_entities2, t && t.mediaEntities2,
+      t && t.media_entities, t && t.mediaEntities].find(Array.isArray);
     if (!Array.isArray(arr)) return null;
     const out = [];
     for (let i = 0; i < arr.length; i++) {
       const m = arr[i];
-      if (!m || typeof m.media_url_https !== 'string') continue;
+      const mediaUrl = m && (m.media_url_https || m.mediaUrlHttps);
+      if (!m || typeof mediaUrl !== 'string') continue;
       const type = m.type === 'video' ? 'video' : m.type === 'animated_gif' ? 'gif' : 'photo';
       const item = {
         t: type,
-        thumb: m.media_url_https,
+        thumb: mediaUrl,
         w: num(m.sizes && m.sizes.large && m.sizes.large.w) || 0,
         h: num(m.sizes && m.sizes.large && m.sizes.large.h) || 0,
         dur: type === 'video' ? Math.round(num(m.video_info && m.video_info.duration_millis) / 1000) : 0
       };
-      const base = m.media_url_https;
+      const base = mediaUrl;
       if (type === 'photo') {
         // 原图：无参数补 ?name=orig；带 name= 则原位替换
         item.u = /[?&]name=/.test(base) ? base.replace(/name=\w+/, 'name=orig') : base + '?name=orig';
@@ -320,12 +392,18 @@
   // 粉丝数：新版用户对象放在 relationship_counts，旧版在 legacy.followers_count
   function followersOf(u) {
     if (!u) return null;
-    const rc = u.relationship_counts;
+    // 0.1.26 radar.js unwrapUser：followers_count/followersCount/
+    // relationship_counts.followers/relationshipCounts.followers
     const parse = (v) => (typeof v === 'number' && isFinite(v) ? v
       : typeof v === 'string' && /^\d+$/.test(v.trim()) ? parseInt(v, 10) : null);
-    const a = parse(rc && rc.followers); if (a !== null) return a;
-    const l = u.legacy;
-    const b = parse(l && l.followers_count); if (b !== null) return b;
+    const l = u.legacy || {};
+    const cands = [l.followers_count, l.followersCount,
+      u.relationship_counts && u.relationship_counts.followers,
+      u.relationshipCounts && u.relationshipCounts.followers];
+    for (let i = 0; i < cands.length; i++) {
+      const n = parse(cands[i]);
+      if (n !== null) return n;
+    }
     return null;
   }
 
@@ -358,11 +436,12 @@
   function pickUser(node) {
     const uc = (node.core && typeof node.core === 'object') ? node.core : null;
     const ul = node.legacy;
-    const handle = (uc && uc.screen_name) || (ul && ul.screen_name);
+    const handle = (uc && (uc.screen_name || uc.screenName)) ||
+      (ul && (ul.screen_name || ul.screenName)) || node.screen_name || node.screenName;
     if (!handle) return null;
     const fc = followersOf(node);
     const rel = relOf(node);
-    const rc = node.relationship_counts || {};
+    const rc = node.relationship_counts || node.relationshipCounts || {};
     const tc = node.tweet_counts || {};
     const following = (typeof rc.following === 'number') ? rc.following
       : (ul && typeof ul.friends_count === 'number') ? ul.friends_count
@@ -379,7 +458,9 @@
     return {
       handle: String(handle),
       name: (uc && uc.name) || (ul && ul.name) || String(handle),
-      avatar: (node.avatar && node.avatar.image_url) || (ul && ul.profile_image_url_https) || '',
+      avatar: (node.avatar && (node.avatar.image_url || node.avatar.imageUrl)) ||
+        (ul && (ul.profile_image_url_https || ul.profileImageUrlHttps)) || '',
+      verified: verifiedOf(node, ul),
       fc,
       rel: relOf(node),
       following,
@@ -405,9 +486,13 @@
     }
 
     const L = (node.legacy && typeof node.legacy === 'object') ? node.legacy : {};
-    const hasBody = typeof L.full_text === 'string' || typeof node.text === 'string' ||
-      !!(node.note_tweet && node.note_tweet.note_tweet_results);
-    if ((node.rest_id || node.id_str || node.id) && hasBody) {
+    const hasBody = typeof L.full_text === 'string' || typeof L.fullText === 'string' ||
+      typeof node.text === 'string' || typeof node.fullText === 'string' ||
+      !!(node.details && (node.details.full_text || node.details.fullText)) ||
+      !!(node.note_tweet && node.note_tweet.note_tweet_results) ||
+      !!(node.noteTweet && node.noteTweet.noteTweetResults) ||
+      !!articleTitleOf(node);
+    if ((node.rest_id || node.restId || node.id_str || node.id) && hasBody) {
       let it = null;
       try { it = pickTweet(node); } catch (e) { it = null; }
       if (it) out.push(it);
@@ -506,19 +591,30 @@
     const tweet = (result && result.tweet) || result;
     if (!tweet) return;
     const legacy = tweet.legacy || {};
-    const id = tweet.rest_id || tweet.restId || legacy.id_str;
+    const details = tweet.details || {};
+    const id = tweet.rest_id || tweet.restId || legacy.id_str || legacy.idStr;
     if (!id) return;
-    const author = (tweet.core && tweet.core.user_results && tweet.core.user_results.result) || {};
+    const author = (tweet.core && tweet.core.user_results && tweet.core.user_results.result) ||
+      (tweet.core && tweet.core.userResults && tweet.core.userResults.result) || {};
     const handle = (author.core && (author.core.screen_name || author.core.screenName)) ||
       (author.legacy && (author.legacy.screen_name || author.legacy.screenName)) || '';
-    const noteText = tweet.note_tweet && tweet.note_tweet.note_tweet_results &&
-      tweet.note_tweet.note_tweet_results.result && tweet.note_tweet.note_tweet_results.result.text;
-    const parent = legacy.in_reply_to_status_id_str || tweet.inReplyToStatusId || '';
+    // 0.1.26 net-tap captureCreatedReply：bodyText 多源、parent 多源
+    const bodyText = noteTextOf(tweet) || details.full_text || details.fullText ||
+      legacy.full_text || legacy.fullText || '';
+    const parent = legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr ||
+      details.in_reply_to_status_id_str || details.inReplyToStatusId ||
+      (tweet.reply_to_results && tweet.reply_to_results.rest_id) ||
+      (tweet.reply_to_results && tweet.reply_to_results.result && tweet.reply_to_results.result.rest_id) ||
+      (tweet.replyToResults && tweet.replyToResults.restId) ||
+      tweet.inReplyToStatusId || '';
+    const msRaw = Number(details.created_at_ms != null ? details.created_at_ms
+      : details.createdAtMs != null ? details.createdAtMs : tweet.createdAtMs);
     push([{
       id: String(id), handle: String(handle), name: String(handle), avatar: '', uid: String(author.rest_id || author.restId || ''),
-      txt: String(noteText || legacy.full_text || ''), parentId: String(parent || ''),
-      parentUserId: '', parentHandle: String(legacy.in_reply_to_screen_name || ''),
-      ts: Date.parse(legacy.created_at || '') || Date.now(),
+      txt: String(bodyText), parentId: String(parent || ''),
+      parentUserId: '', parentHandle: String(legacy.in_reply_to_screen_name || legacy.inReplyToScreenName || ''),
+      ts: (isFinite(msRaw) && msRaw > 0) ? msRaw
+        : Date.parse(legacy.created_at || legacy.createdAt || tweet.createdAt || '') || Date.now(),
       kind: parent ? 'reply' : 'post',
     }]);
   }
@@ -527,13 +623,16 @@
     try { captureCreatedTweet(text, url); } catch (e) {}
     if (text.length > 12 * 1024 * 1024) return;   // v1.9.111：超大响应不解析（时间线响应远小于此）
     const op = opName(url);
-    const hasTweet = text.indexOf('"full_text"') !== -1 || text.indexOf('"note_tweet"') !== -1 ||
-      (text.indexOf('"rest_id"') !== -1 && text.indexOf('"user_results"') !== -1);
-    const hasUser = text.indexOf('"followers_count"') !== -1 ||
-      text.indexOf('"relationship_counts"') !== -1 ||
+    const hasTweet = text.indexOf('"full_text"') !== -1 || text.indexOf('"fullText"') !== -1 ||
+      text.indexOf('"note_tweet"') !== -1 || text.indexOf('"noteTweet"') !== -1 ||
+      ((text.indexOf('"rest_id"') !== -1 || text.indexOf('"restId"') !== -1) &&
+        (text.indexOf('"user_results"') !== -1 || text.indexOf('"userResults"') !== -1));
+    const hasUser = text.indexOf('"followers_count"') !== -1 || text.indexOf('"followersCount"') !== -1 ||
+      text.indexOf('"relationship_counts"') !== -1 || text.indexOf('"relationshipCounts"') !== -1 ||
       text.indexOf('"relationship_perspectives"') !== -1 ||
       text.indexOf('"followed_by"') !== -1 ||
-      text.indexOf('"following"') !== -1 || text.indexOf('"screen_name"') !== -1;
+      text.indexOf('"following"') !== -1 || text.indexOf('"screen_name"') !== -1 ||
+      text.indexOf('"screenName"') !== -1;
     if (!hasTweet && !hasUser) {
       if (respCount <= 6) post({ source: DIAG, type: 'resp', op, hasTweet: false, tweets: 0 });
       return;
@@ -572,6 +671,7 @@
         // v1.9.73：在页面真实请求上观测 bearer / Following 模板，供关系梳理解析
         // queryId + features。原 mutObserve 只定义未调用，是死代码，导致 features 传空 {}。
         if (url && /\/(i\/api\/)?graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)(\?|$)/i.test(url)) captureHotTpl(url, (init && init.method) || (input && input.method) || 'GET', init && typeof init.body === 'string' ? init.body : '', (init && init.headers) || (input && input.headers));
+        if (url) captureFavoriteTweetOp(url, (init && init.method) || (input && input.method) || 'GET', init && typeof init.body === 'string' ? init.body : '');
         if (url && worth(url)) {
           mutObserve(url, (init && init.headers) || (input && input.headers));
           // v1.9.202：对齐 XGuru——记住本页自己发出的 HomeTimeline 只读查询，
@@ -639,6 +739,7 @@
 
     XHR.prototype.send = function (body) {
       try {
+        if (this.__xamUrl) captureFavoriteTweetOp(String(this.__xamUrl), this.__xamMethod || 'GET', typeof body === 'string' ? body : '');
         if (this.__xamUrl && worth(this.__xamUrl)) {
           captureHotTpl(String(this.__xamUrl), this.__xamMethod || 'GET', typeof body === 'string' ? body : '', this.__xamHeaders);
         }
@@ -939,6 +1040,48 @@
    * Relay 模板 variables 带 __relay_internal__pv__* 开关，整包替换会 400；
    * 合并口径：保留模板全部 PV，只覆盖目标字段。非 Relay 模板返回 incoming。 */
   const xamRelayTpls = {};
+  /* 一键点赞 FavoriteTweet 模板捕获（照搬 XGuru 商店版 0.1.26 src/page/net-tap.js
+   * capturedFavoriteTweet）：只记 queryId/origin/prefix/isRelay，不存 body/headers。 */
+  let capturedFavoriteTweet = null;
+  function captureFavoriteTweetOp(url, method, body) {
+    try {
+      if (String(method || '').toUpperCase() !== 'POST' || typeof body !== 'string') return;
+      const u = new URL(String(url), location.origin);
+      const qm = /\/graphql\/([^/]+)\/FavoriteTweet(?:\?|$)/i.exec(u.pathname);
+      if (!qm) return;
+      const bodyObj = JSON.parse(body);
+      const vars = bodyObj && bodyObj.variables && typeof bodyObj.variables === 'object' ? bodyObj.variables : null;
+      const isRelay = u.hostname === 'api.x.com' || Boolean(vars && Object.hasOwn(vars, 'tweetId'));
+      capturedFavoriteTweet = {
+        queryId: qm[1],
+        origin: u.origin,
+        prefix: u.pathname.startsWith('/i/api/') ? '/i/api/graphql' : '/graphql',
+        isRelay,
+      };
+    } catch (e) { /* 忽略模板解析失败（原版口径） */ }
+  }
+  // 原版 findResourceOp 的咱们等效：资源计时里捞已发生的 FavoriteTweet 请求
+  // （原版另有 findWebpackOp，x-web 已无 webpack，见上方 Relay 适配注，降级省略）。
+  function findResourceFavoriteTweetOp() {
+    try {
+      const es = (typeof performance !== 'undefined' && performance.getEntriesByType)
+        ? performance.getEntriesByType('resource') : [];
+      for (let i = es.length - 1; i >= 0; i--) {
+        const name = es[i] && es[i].name;
+        if (!name || String(name).indexOf('/FavoriteTweet') < 0) continue;
+        const u = new URL(String(name));
+        const qm = /\/graphql\/([^/]+)\/FavoriteTweet(?:\?|$)/i.exec(u.pathname);
+        if (!qm) continue;
+        return {
+          queryId: qm[1],
+          origin: u.origin,
+          prefix: u.pathname.startsWith('/i/api/') ? '/i/api/graphql' : '/graphql',
+          isRelay: u.hostname === 'api.x.com',
+        };
+      }
+    } catch (e) {}
+    return null;
+  }
   function mergeTemplateVariables(opName, templateUrl, variables) {
     const incoming = variables && typeof variables === 'object' ? variables : {};
     const fallback = JSON.stringify(incoming);
@@ -1027,6 +1170,8 @@
   window.__xamUserResult = xamUserResult;
   // 通知硬编码兜底（照搬 XGuru 0.1.24 net-tap XWEB_NOTIF_*，数值原样）
   const XWEB_NOTIF_FALLBACK_QID = 'Lu7I7W0FSFPr8MqWOh7ywg';
+  const XWEB_FAVORITE_TWEET_FALLBACK_QID = 'gWHQmsY1Atd_XuOoMR2v5A'; // 0.1.26 net-tap 原值
+  const XWEB_TWEET_DETAIL_FALLBACK_QID = 'BBt3ZTZB8LH3-r6YDVanKQ'; // 0.1.26 net-tap 原值
   const XWEB_NOTIF_RELAY_PV = {
     __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true,
     __relay_internal__pv__replydownvoteenabledrelayprovider: false,
@@ -1041,7 +1186,9 @@
     __relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider: true,
     __relay_internal__pv__timelineuserbioautotranslationrelayprovider: true,
   };
-  function buildXWebNotifFallbackSpec(reqType, templates) {
+  /* 0.1.26 net-tap 把通知兜底的 Relay 判定/PV 合并抽成 buildXWebRelayVars，
+   * FavoriteTweet 兜底共用；咱们照此重构（模板值兼容字符串 URL 与 {url}）。 */
+  function buildXWebRelayVars(baseVars, templates) {
     const tplMap = templates && typeof templates === 'object' ? templates : {};
     const tplUrlOf = (t) => (typeof t === 'string' ? t : t && t.url) || '';
     const hasRelayTpl = Object.values(tplMap).some((t) => {
@@ -1052,7 +1199,7 @@
       && performance.getEntriesByType('resource').some((e) => typeof (e && e.name) === 'string' && e.name.includes('api.x.com/graphql/'));
     const isXWeb = Boolean((typeof window !== 'undefined' && window.__INITIAL_DATA__) || hasRelayTpl || hasPerfRelay);
     if (!isXWeb) return null;
-    const vars = Object.assign({ timelineType: reqType, count: 20, cursor: null }, XWEB_NOTIF_RELAY_PV);
+    const vars = Object.assign({}, baseVars, XWEB_NOTIF_RELAY_PV);
     for (const t of Object.values(tplMap)) {
       const url = tplUrlOf(t); if (!url) continue;
       try {
@@ -1065,12 +1212,78 @@
         }
       } catch (_) {}
     }
+    return vars;
+  }
+  function buildXWebNotifFallbackSpec(reqType, templates) {
+    const vars = buildXWebRelayVars({ timelineType: reqType, count: 20, cursor: null }, templates);
+    if (!vars) return null;
     return {
       url: 'https://api.x.com/graphql/' + XWEB_NOTIF_FALLBACK_QID + '/NotificationsTimeline?variables=' + encodeURIComponent(JSON.stringify(vars)),
       headers: {},
     };
   }
   window.__xamNotifFallbackSpec = buildXWebNotifFallbackSpec;
+  // TweetDetail 硬编码兜底（照搬 XGuru 0.1.26 net-tap
+  // buildXWebTweetDetailFallbackSpec，变量口径原样；无模板且 x-web 时用）
+  function buildXWebTweetDetailFallbackSpec(tweetId, cursor, templates) {
+    const tid = String(tweetId || '').trim();
+    if (!tid) return null;
+    const vars = buildXWebRelayVars({
+      cursor: cursor ? String(cursor) : null,
+      focalTweetId: tid,
+      rankingMode: null,
+      referrer: null,
+      withFocalTweet: true,
+    }, templates);
+    if (!vars) return null;
+    return {
+      url: 'https://api.x.com/graphql/' + XWEB_TWEET_DETAIL_FALLBACK_QID + '/TweetDetail?variables=' + encodeURIComponent(JSON.stringify(vars)),
+      headers: {},
+    };
+  }
+  window.__xamTweetDetailFallbackSpec = buildXWebTweetDetailFallbackSpec;
+  /* FavoriteTweet 兜底（照搬 0.1.26 net-tap buildXWebFavoriteTweetFallbackOp /
+   * buildFavoriteTweetRequest 原文）：Relay 走 {tweetId, engagementRequest:null}，
+   * 旧版走 {tweet_id}。 */
+  function buildXWebFavoriteTweetFallbackOp(templates) {
+    if (!buildXWebRelayVars({}, templates)) return null;
+    return {
+      queryId: XWEB_FAVORITE_TWEET_FALLBACK_QID,
+      origin: 'https://api.x.com',
+      prefix: '/graphql',
+      isRelay: true,
+    };
+  }
+  function buildFavoriteTweetRequest(opMeta, tweetId) {
+    const isRelay = Boolean(
+      opMeta.isRelay ||
+      opMeta.origin === 'https://api.x.com' ||
+      (opMeta.prefix === '/graphql' && !opMeta.features)
+    );
+    const origin = opMeta.origin || (isRelay ? 'https://api.x.com' : (typeof location !== 'undefined' ? location.origin : 'https://x.com'));
+    const prefix = origin + (opMeta.prefix || (isRelay ? '/graphql' : '/i/api/graphql'));
+    const url = `${prefix}/${opMeta.queryId}/FavoriteTweet`;
+    const tid = String(tweetId || '').trim();
+    if (isRelay) {
+      return {
+        url,
+        payload: {
+          queryId: opMeta.queryId,
+          variables: { tweetId: tid, engagementRequest: null },
+        },
+        isRelay: true,
+      };
+    }
+    return {
+      url,
+      payload: {
+        variables: { tweet_id: tid },
+        queryId: opMeta.queryId,
+      },
+      isRelay: false,
+    };
+  }
+  window.__xamFavoriteTweetRequest = buildFavoriteTweetRequest;
 
   // 从任意真实请求 URL 里取 features（拿不到返回 null）
   function mutTplFeatures(tpl) {
@@ -2380,6 +2593,7 @@
     if (!rvNonce || d.nonce !== rvNonce) return;
     if (d.type === 'mentions') rvFetchMentions(d.reqId, d.timelineType);
     else if (d.type === 'tweetDetail') rvFetchTweetDetail(d.reqId, d.postId, d.cursor, d.timeoutMs);
+    else if (d.type === 'like') rvFetchLike(d.reqId, d.tweetId);
   });
   const rvPost = (data) => { try { window.postMessage(Object.assign({ source: RV_RES }, data), location.origin); } catch (e) {} };
 
@@ -2453,15 +2667,19 @@
   }
   /* 单帖巡检 TweetDetail 重放（对齐 XGuru 0.1.24 fetchPostRepliesForPatrol/
    * checkPatrolComment 的 requestTweetContextFromTap）：只读 GET、7500ms 超时、
-   * 回传 ok/status/body/rateRemaining/rateReset，429 由隔离侧停翻页。无模板
-   * 返回 no_template（用户打开过任意帖子详情页后模板即被捕获）。 */
+   * 回传 ok/status/body/rateRemaining/rateReset，429 由隔离侧停翻页。
+   * 0.1.26 net-tap：无模板时 x-web 硬编码 queryId 兜底
+   * （buildXWebTweetDetailFallbackSpec），非 x-web 才返回 no_template。 */
   async function rvFetchTweetDetail(reqId, postId, cursor, timeoutMs) {
     const done = (data) => rvPost(Object.assign({ type: 'tweetDetailResult', reqId }, data));
     const pid = String(postId || '');
     if (!/^\d{1,25}$/.test(pid)) { done({ ok: false, status: 0, body: '', error: 'bad_post_id' }); return; }
     const tpl = xamRelayTpls.TweetDetail;
-    if (!tpl) { done({ ok: false, status: 0, body: '', error: 'no_template' }); return; }
-    const url = xamReplayUrl('TweetDetail', tpl, { focalTweetId: pid, cursor: cursor ? String(cursor) : null });
+    const fallbackSpec = !tpl ? buildXWebTweetDetailFallbackSpec(pid, cursor, xamRelayTpls) : null;
+    if (!tpl && !fallbackSpec) { done({ ok: false, status: 0, body: '', error: 'no_template' }); return; }
+    const url = tpl
+      ? xamReplayUrl('TweetDetail', tpl, { focalTweetId: pid, cursor: cursor ? String(cursor) : null })
+      : fallbackSpec.url;
     const ms = Number(timeoutMs) > 0 ? Math.min(Number(timeoutMs), 30000) : 7500;
     const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, ms);
@@ -2481,6 +2699,57 @@
     } catch (e) {
       done({ ok: false, status: 0, body: '',
         error: (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network' });
+    } finally { clearTimeout(timer); }
+  }
+  /* 单条点赞（对齐 XGuru 0.1.26 net-tap LIKE_SEND_REQ/DONE +
+   * main.js requestTweetLike）：op 依次取捕获模板 → 资源计时 →
+   * x-web 硬编码兜底；alreadyLiked（code 139）算成功；回传
+   * ok/status/alreadyLiked/rateRemaining/rateReset/error。写操作只在
+   * 隔离侧用户点击触发后经 nonce 通道进来，MAIN world 不自行发起。 */
+  async function rvFetchLike(reqId, tweetId) {
+    const done = (data) => rvPost(Object.assign({ type: 'likeResult', reqId, tweetId: String(tweetId || '') }, data));
+    const cleanId = String(tweetId || '').trim();
+    if (!/^\d+$/.test(cleanId)) { done({ ok: false, status: 400, error: 'missing_params' }); return; }
+    const opMeta = capturedFavoriteTweet || findResourceFavoriteTweetOp() || buildXWebFavoriteTweetFallbackOp(xamRelayTpls);
+    if (!opMeta || !opMeta.queryId) { done({ ok: false, status: 0, error: 'no_favorite_tweet_op' }); return; }
+    const req = buildFavoriteTweetRequest(opMeta, cleanId);
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 12000);
+    try {
+      const res = await origFetch(req.url, {
+        method: 'POST', credentials: 'include',
+        headers: Object.assign({}, mutHeaders(), { 'content-type': 'application/json' }),
+        body: JSON.stringify(req.payload), signal: ac && ac.signal,
+      });
+      let rateRemaining = null, rateReset = null;
+      try {
+        const r = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
+        if (Number.isFinite(r)) rateRemaining = r;
+        const rr = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
+        if (Number.isFinite(rr)) rateReset = rr;
+      } catch (e) {}
+      const text = res ? await res.text() : '';
+      let j = null;
+      try { j = JSON.parse(text || '{}'); } catch (e) { /* 保留状态码（原版口径） */ }
+      const alreadyLiked = Boolean(
+        Array.isArray(j && j.errors) &&
+        j.errors.some((e) => Number(e && e.code) === 139 || /already favorited/i.test(String((e && e.message) || '')))
+      );
+      const favDone = Boolean(j && j.data && j.data.favorite_tweet === 'Done');
+      if (((res && res.ok) && (favDone || alreadyLiked)) || (!(res && res.ok) && alreadyLiked)) {
+        done({ ok: true, status: (res && res.status) || 200, alreadyLiked, rateRemaining, rateReset });
+        return;
+      }
+      let errMsg = 'http_' + ((res && res.status) || 0);
+      if (j && Array.isArray(j.errors) && j.errors[0] && j.errors[0].message) errMsg = String(j.errors[0].message);
+      else if (res && res.ok) errMsg = 'invalid_response';
+      done({
+        ok: false, status: (res && res.status) || 0,
+        rateLimited: Boolean(res && res.status === 429) || rateRemaining === 0,
+        rateRemaining, rateReset, error: errMsg,
+      });
+    } catch (e) {
+      done({ ok: false, status: 0, error: (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : ((e && e.message) || 'network_error') });
     } finally { clearTimeout(timer); }
   }
   /* v1.9.201 写作分身：按 handle 拉取对标账号近期推文，用本页自己发出的 UserTweets

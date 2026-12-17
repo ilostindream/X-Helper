@@ -1,53 +1,71 @@
 /* 审计 C 批新建独立样式（不改既有 css）：全屏聚光灯引导 + 庆祝第二步 persona 编辑。
    视觉照原版 main.js spotlight / view.js celebrate step2，颜色走 X 蓝与面板中性色。 */
+/* 对齐原版 styles.js .spot-wrap/.spot-dim/.spot-ring/.spot-tip/.spot-badge/.spot-title/.spot-desc/.spot-foot/.spot-hint/.spot-skip */
 .xwb-spotlight { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
-.xwb-spot-dim { position: absolute; inset: 0; background: rgba(15, 20, 25, 0.55); pointer-events: auto; }
+.xwb-spot-dim { position: absolute; inset: 0; background: rgba(15, 20, 25, .56); pointer-events: auto; cursor: pointer; }
 .xwb-spot-ring {
-  position: absolute; border: 2px solid #1d9bf0; border-radius: 14px; pointer-events: none;
-  box-shadow: 0 0 0 4px rgba(29, 155, 240, 0.25);
+  position: absolute; box-sizing: border-box; border: 2.5px solid #1d9bf0; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(29, 155, 240, .28), 0 8px 28px rgba(29, 155, 240, .24);
   animation: xwb-spot-pulse 1.8s ease-in-out infinite;
+  transition: top .18s ease, left .18s ease, width .18s ease, height .18s ease;
 }
 @keyframes xwb-spot-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.22); }
-  50% { box-shadow: 0 0 0 7px rgba(29, 155, 240, 0.38); }
+  0%, 100% { box-shadow: 0 0 0 3px rgba(29, 155, 240, .28), 0 8px 24px rgba(29, 155, 240, .2); }
+  50% { box-shadow: 0 0 0 7px rgba(29, 155, 240, .14), 0 10px 30px rgba(29, 155, 240, .34); }
 }
+@keyframes xwb-spot-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } } /* 原版 xp-pop */
 .xwb-spot-tip {
   position: absolute; width: 268px; box-sizing: border-box; pointer-events: auto;
-  background: #fff; color: #0f1419; border-radius: 16px; padding: 14px 16px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28); font-family: inherit;
+  background: #fff; color: #0f1419; border-radius: 14px; padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .26), 0 0 0 1px #eff3f4; font-family: inherit;
+  animation: xwb-spot-pop .2s cubic-bezier(.2, .8, .2, 1);
 }
-.xwb-spot-badge { font-size: 11px; font-weight: 700; color: #1d9bf0; letter-spacing: 0.04em; }
-.xwb-spot-title { font-size: 16px; font-weight: 800; margin: 4px 0 6px; }
-.xwb-spot-desc { font-size: 13px; line-height: 1.5; color: #536471; }
-.xwb-spot-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-.xwb-spot-hint { font-size: 13px; font-weight: 700; color: #1d9bf0; text-decoration: none; }
+.xwb-spot-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 10px;
+  font-size: 11px; font-weight: 700; color: #1d9bf0; background: rgba(29, 155, 240, .12);
+}
+.xwb-spot-title { font-size: 14px; font-weight: 800; margin-top: 6px; color: #0f1419; line-height: 1.35; }
+.xwb-spot-desc { font-size: 12px; line-height: 1.45; color: #536471; margin-top: 3px; }
+.xwb-spot-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.xwb-spot-hint { font-size: 11px; font-weight: 600; color: #1d9bf0; text-decoration: none; }
 .xwb-spot-hint:hover { text-decoration: underline; }
 .xwb-spot-skip {
-  border: 1px solid #cfd9de; background: transparent; color: #536471; cursor: pointer;
-  font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px;
+  border: 0; background: #f7f9f9; color: #536471; cursor: pointer;
+  font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 8px;
+  transition: background .15s ease, color .15s ease;
 }
-.xwb-spot-skip.primary { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
+.xwb-spot-skip:hover { background: #eff3f4; color: #0f1419; }
+.xwb-spot-skip.primary { background: #1d9bf0; color: #fff; padding: 5px 14px; border-radius: 14px; margin-left: auto; }
+.xwb-spot-skip.primary:hover { background: #1a8cd8; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .xwb-spot-ring, .xwb-spot-tip { animation: none !important; } }
 
 /* 庆祝第二步 */
+/* 对齐原版 styles.js .celeb-textarea */
 .xwb-cele-persona textarea {
-  width: 100%; box-sizing: border-box; resize: vertical; min-height: 84px;
-  border: 1px solid #cfd9de; border-radius: 12px; padding: 10px 12px;
-  font: inherit; font-size: 13px; line-height: 1.55; background: transparent; color: inherit;
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 60px; margin-top: 8px;
+  border: 1px solid #eff3f4; border-radius: 11px; padding: 8px 12px 8px 10px;
+  font: inherit; font-size: 12px; line-height: 1.45; background: #fff; color: #0f1419; text-align: left;
 }
+.xwb-cele-persona textarea:focus { outline: none; border-color: #1d9bf0; box-shadow: 0 0 0 2px rgba(29, 155, 240, .12); }
 .xwb-cele-head { display: flex; align-items: center; gap: 8px; }
 .xwb-cele-head b { flex: 1; }
 .xwb-cele-head button {
   border: 0; background: transparent; color: inherit; cursor: pointer;
   font-size: 16px; padding: 2px 6px; border-radius: 999px;
+  transition: background .15s ease, color .15s ease; /* 原版 .celeb-back */
 }
+.xwb-cele-head button:hover { background: #f7f9f9; }
 .xwb-cele-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .xwb-cele-chip {
   border: 1px solid #cfd9de; background: transparent; color: inherit; cursor: pointer;
   font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
+.xwb-cele-chip:hover { color: #1d9bf0; background: rgba(29, 155, 240, .1); border-color: rgba(29, 155, 240, .35); } /* 原版 .foot .chip:hover */
 .xwb-cele-chip.on { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
 .xwb-cele-count { font-size: 11px; color: #536471; text-align: right; margin-top: 4px; }
-.xwb-cele-trust { list-style: none; margin: 10px 0; padding: 0; font-size: 12.5px; line-height: 1.7; color: #536471; }
+/* 对齐原版 .celeb-trust 表面值 */
+.xwb-cele-trust { list-style: none; margin: 10px 0 0; padding: 9px 11px; border-radius: 11px; background: #f7f9f9; border: 1px solid #eff3f4; font-size: 11.5px; line-height: 1.38; font-weight: 500; color: #0f1419; text-align: left; }
 .xwb-cele-pro {
   display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 12px 14px;
   border: 1px solid rgba(255, 184, 0, 0.55); border-radius: 14px;
@@ -57,8 +75,24 @@
 .xwb-cele-pro span { color: #536471; }
 .xwb-cele-pro button { align-self: flex-start; margin-top: 6px; }
 
+/* 原版 .wrap.dark .spot-dim + dark 变量值 */
 @media (prefers-color-scheme: dark) {
-  .xwb-spot-tip { background: #16181c; color: #e7e9ea; }
-  .xwb-spot-desc, .xwb-cele-trust, .xwb-cele-pro span, .xwb-cele-count { color: #71767b; }
-  .xwb-spot-skip, .xwb-cele-chip, .xwb-cele-persona textarea { border-color: #2f3336; }
+  .xwb-spot-dim { background: rgba(0, 0, 0, .68); }
+  .xwb-spot-tip { background: #16181c; color: #e7e9ea; box-shadow: 0 14px 36px rgba(0, 0, 0, .26), 0 0 0 1px #2f3336; }
+  .xwb-spot-title { color: #e7e9ea; }
+  .xwb-spot-desc { color: #8b98a5; }
+  .xwb-spot-skip { background: #202327; color: #8b98a5; }
+  .xwb-spot-skip:hover { background: #2f3336; color: #e7e9ea; }
+  .xwb-cele-trust { background: #202327; border-color: #2f3336; color: #e7e9ea; }
+  .xwb-cele-pro span, .xwb-cele-count { color: #71767b; }
+  .xwb-cele-chip, .xwb-cele-persona textarea { border-color: #2f3336; }
+  .xwb-cele-persona textarea { background: #16181c; color: #e7e9ea; }
 }
+html[data-xam-theme="dark"] .xwb-spot-dim { background: rgba(0, 0, 0, .68); }
+html[data-xam-theme="dark"] .xwb-spot-tip { background: #16181c; color: #e7e9ea; box-shadow: 0 14px 36px rgba(0, 0, 0, .26), 0 0 0 1px #2f3336; }
+html[data-xam-theme="dark"] .xwb-spot-title { color: #e7e9ea; }
+html[data-xam-theme="dark"] .xwb-spot-desc { color: #8b98a5; }
+html[data-xam-theme="dark"] .xwb-spot-skip { background: #202327; color: #8b98a5; }
+html[data-xam-theme="dark"] .xwb-spot-skip:hover { background: #2f3336; color: #e7e9ea; }
+html[data-xam-theme="dark"] .xwb-cele-trust { background: #202327; border-color: #2f3336; color: #e7e9ea; }
+html[data-xam-theme="dark"] .xwb-cele-persona textarea { background: #16181c; color: #e7e9ea; border-color: #2f3336; }

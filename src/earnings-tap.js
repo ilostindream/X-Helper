@@ -19,7 +19,9 @@
   // 数字才会像参考扩展一样从 34.5 万涨到 34.6 万。
   // v1.9.199：对齐参考扩展「立即同步」——缓存 overview + content 两类页面自己发出的
   // 只读查询模板，手动同步时原样重放（只推进时间范围），不再只依赖被动捕获。
-  const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content' };
+  const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content',
+    // 文章标题补全链（商店版 page/net-tap.js WATCH_OP_CANONICAL）：文章列表两 op
+    userarticlestweets: 'articles', articleentitiesslice: 'articles' };
   const JFAPI_RE = /\/i\/jfapi\/creators\/original_content_rewards\b/;
   const OCR_API_RE = /\/i\/(api|jf|jfapi)\//;
   const OCR_PAGE_RE = /^\/i\/jf\/creators\/original_content_rewards/;
@@ -48,6 +50,7 @@
   const CTRL = '__XAM_EARN_CTRL';
   let overviewTpl = null;   // 本页自己刚发出的请求对象（内存）
   let contentTpl = null;
+  let articlesTpl = null;   // UserArticlesTweets / ArticleEntitiesSlice 模板（标题补全）
   let backfillDone = false;
   // 认证头只在内存持有，绝不落盘、绝不 postMessage 出 MAIN world。
   // 每次本页自己发 X 请求时刷新，跨刷新后靠页面自己的请求重新建立。
@@ -298,6 +301,7 @@
       // 每次页面自己发查询都更新模板：只留首个会把旧范围/旧筛选的口径一直重放下去
       if (kind === 'overview') { overviewTpl = { url: url, init: init }; persistTpl('overview', overviewTpl); }
       if (kind === 'content') { contentTpl = { url: url, init: init }; persistTpl('content', contentTpl); }
+      if (kind === 'articles') { articlesTpl = { url: url, init: init }; persistTpl('articles', articlesTpl); }
     }
     const p = origFetch.apply(this, arguments);
     if (kind === 'rewards' && isJetfuel(url)) {
@@ -327,9 +331,11 @@
     return origSetHeader.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function (body) {
-    if (this.__xamEarnKind === 'overview' || this.__xamEarnKind === 'content') {
+    if (this.__xamEarnKind === 'overview' || this.__xamEarnKind === 'content' || this.__xamEarnKind === 'articles') {
       const tpl = { url: this.__xamEarnUrl, init: { method: this.__xamEarnMethod || 'GET', headers: this.__xamEarnH || {}, ...(typeof body === 'string' ? { body } : {}) } };
-      if (this.__xamEarnKind === 'overview') overviewTpl = tpl; else contentTpl = tpl;
+      if (this.__xamEarnKind === 'overview') overviewTpl = tpl;
+      else if (this.__xamEarnKind === 'articles') articlesTpl = tpl;
+      else contentTpl = tpl;
       persistTpl(this.__xamEarnKind, tpl);
     }
     if (this.__xamEarnKind) {
@@ -384,12 +390,14 @@
     }
     if (!syncNonce || d.nonce !== syncNonce) return;
     if (d.type === 'sync') runSync(d.reqId, d.expand90 === true, d.followerYear === true);
+    else if (d.type === 'fetchArticles') fetchArticles(d.reqId, d.userId || null);
     // v1.9.202：从存储恢复脱敏模板（刷新页面后内存为空时用），headers 由 authSnap 补齐
     else if (d.type === 'restore') {
       const tpls = d.tpls || {};
       // 恢复的模板必须仍是对应只读查询且在 X 官方域名，否则不重放（防认证头外带）
       if (!overviewTpl && tpls.overview && classify(tpls.overview.url) === 'overview') overviewTpl = tpls.overview;
       if (!contentTpl && tpls.content && classify(tpls.content.url) === 'content') contentTpl = tpls.content;
+      if (!articlesTpl && tpls.articles && classify(tpls.articles.url) === 'articles') articlesTpl = tpls.articles;
     }
   });
   const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data), location.origin); } catch (e) {} };
@@ -425,5 +433,115 @@
     // 365 回填只重放 overview（原版 templates 只含 accountOverviewDailyQuery）
     if (!followerYear && await replayOne(contentTpl, 'content', expand90)) ops.push('content');
     syncPost({ type: 'syncDone', reqId, ops });
+  }
+
+  /* 文章标题补全（照商店版 page/net-tap.js FETCH_ARTICLES_REQ 处理移植）：
+   * 优先重放本页自己发过的 UserArticlesTweets/ArticleEntitiesSlice 模板；
+   * 无模板时从 webpack chunk / performance resource 里找 UserArticlesTweets
+   * 的 queryId 现拼只读 GET（variables 原版口径 count:40）。
+   * 认证只用内存 authSnap + ct0 cookie 现取现用，绝不落盘、绝不外传；
+   * 原版硬编码 DEFAULT_BEARER 不照搬（凭据不入仓），无 authSnap 时报
+   * no_sync_cred 等页面自己发过请求后再试。结果走 emit('articles') 同链。 */
+  function readCt0() {
+    const m = /(?:^|;\s*)ct0=([^;]+)/.exec(document.cookie || '');
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function findWebpackOp(opName) {
+    const chunk = window.webpackChunk_twitter_responsive_web;
+    if (!Array.isArray(chunk)) return null;
+    const needle = 'operationName:"' + opName + '"';
+    for (const entry of chunk) {
+      const mods = entry && entry[1];
+      if (!mods || typeof mods !== 'object') continue;
+      for (const id of Object.keys(mods)) {
+        const fn = mods[id];
+        if (typeof fn !== 'function' || !String(fn).includes(needle)) continue;
+        const m = {};
+        try { fn(m); if (m.exports && m.exports.queryId) return m.exports; } catch (e) { /* 忽略 */ }
+      }
+    }
+    return null;
+  }
+  function findResourceOp(opName) {
+    if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return null;
+    try {
+      const entries = performance.getEntriesByType('resource') || [];
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const raw = entries[i] && entries[i].name;
+        if (!raw) continue;
+        let u;
+        try { u = new URL(raw, location.origin); } catch (e) { continue; }
+        if (!isXApiUrl(u)) continue;
+        const gm = /\/graphql\/([^/]+)\/([A-Za-z0-9_]+)/.exec(u.pathname);
+        if (!gm || gm[2].toLowerCase() !== String(opName).toLowerCase()) continue;
+        const features = {}; const fieldToggles = {};
+        try { Object.assign(features, JSON.parse(u.searchParams.get('features') || '{}')); } catch (e) {}
+        try { Object.assign(fieldToggles, JSON.parse(u.searchParams.get('fieldToggles') || '{}')); } catch (e) {}
+        return {
+          queryId: gm[1], origin: u.origin,
+          prefix: u.pathname.startsWith('/i/api/') ? '/i/api/graphql' : '/graphql',
+          metadata: { featureSwitches: Object.keys(features), fieldToggles: Object.keys(fieldToggles) },
+        };
+      }
+    } catch (e) { /* 忽略 */ }
+    return null;
+  }
+  async function fetchArticles(reqId, userId) {
+    const reply = (payload) => syncPost(Object.assign({ type: 'articlesDone', reqId }, payload));
+    const auth = authSnap && (authSnap.authorization || authSnap.Authorization);
+    if (!auth) { reply({ ok: false, reason: 'no_sync_cred', status: 0 }); return; }
+    const ct0 = readCt0();
+    const headers = Object.assign({}, authSnap, {
+      authorization: auth,
+      'x-twitter-active-user': 'yes',
+      'x-twitter-auth-type': 'OAuth2Session',
+    });
+    if (ct0) headers['x-csrf-token'] = ct0;
+    if (articlesTpl && classify(articlesTpl.url) === 'articles') {
+      if (!ct0) { reply({ ok: false, reason: 'no_ct0', status: 0 }); return; }
+      try {
+        const method = ((articlesTpl.init && articlesTpl.init.method) || 'GET').toUpperCase();
+        const opts = { method, headers, credentials: 'include' };
+        if (articlesTpl.init && typeof articlesTpl.init.body === 'string' && method !== 'GET' && method !== 'HEAD') {
+          opts.body = articlesTpl.init.body;
+        }
+        const res = await origFetch(articlesTpl.url, opts);
+        if (res && res.ok) {
+          const text = await res.clone().text();
+          if (text) emit('articles', text);
+          reply({ ok: true, status: res.status, len: text ? text.length : 0 });
+          return;
+        }
+      } catch (e) { /* 回退 webpack 找 op */ }
+    }
+    if (!userId) { reply({ ok: false, reason: 'no_user_id', status: 0 }); return; }
+    const opMeta = findWebpackOp('UserArticlesTweets') || findResourceOp('UserArticlesTweets');
+    if (!opMeta || !opMeta.queryId) {
+      const hasWebpack = Array.isArray(window.webpackChunk_twitter_responsive_web);
+      reply({ ok: false, reason: hasWebpack ? 'no_webpack_op' : 'x_web_no_op', status: 0,
+        chunks: hasWebpack ? window.webpackChunk_twitter_responsive_web.length : -1 });
+      return;
+    }
+    if (!ct0) { reply({ ok: false, reason: 'no_ct0', status: 0, queryId: opMeta.queryId }); return; }
+    try {
+      const features = {};
+      for (const k of (opMeta.metadata && opMeta.metadata.featureSwitches) || []) features[k] = true;
+      const fieldToggles = {};
+      for (const k of (opMeta.metadata && opMeta.metadata.fieldToggles) || []) fieldToggles[k] = false;
+      const q = new URLSearchParams({
+        variables: JSON.stringify({ userId: String(userId), count: 40, includePromotedContent: false, withVoice: true }),
+        features: JSON.stringify(features),
+        fieldToggles: JSON.stringify(fieldToggles),
+      });
+      const prefix = (opMeta.origin || '') + (opMeta.prefix || '/i/api/graphql');
+      const url = prefix + '/' + opMeta.queryId + '/UserArticlesTweets?' + q;
+      const res = await origFetch(url, { credentials: 'include', headers });
+      if (!res || !res.ok) { reply({ ok: false, reason: 'http_error', status: res ? res.status : 0, queryId: opMeta.queryId }); return; }
+      const text = await res.clone().text();
+      if (text) emit('articles', text);
+      reply({ ok: true, status: res.status, queryId: opMeta.queryId, len: text ? text.length : 0 });
+    } catch (e) {
+      reply({ ok: false, reason: 'network_error', status: 0, errName: e && e.name ? String(e.name) : 'Error' });
+    }
   }
 })();

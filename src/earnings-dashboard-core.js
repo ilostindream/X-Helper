@@ -605,6 +605,145 @@
     };
   }
 
+  /* ===== 本期曝光（商店版 0.1.26 content/view.js:533-583 sincePayout +
+   * core/estimate.js:64-148 overviewTime/traceAt/hourlySpan/partialViews/
+   * matchedBaseline/compareDays 移植，AGPL-3.0）=====
+   * 关键口径：本期窗口只锚「最近发放日 + 数据末端 dataTo」，不看官方下次
+   * 发放日、也不锚今天。截止后、发放前（dataTo 还停在截止日）本期仍是
+   * 刚封账那期；截止后的新曝光只进累计中（accrual），不抢本期。
+   * 环比 = 上期同期（整体前移 14 天），尾日未走完时上期尾日按已过时长
+   * 折算（compareDays），本期任一天缺数据则不给百分比。 */
+  function traceAt(trace, at) {
+    const i = trace.findIndex((pt) => pt.ts >= at);
+    if (i < 0) return null;
+    const right = trace[i];
+    if (right.ts === at) return right.total;
+    const left = trace[i - 1];
+    if (!left || right.ts - left.ts > HOUR) return null;
+    return left.total + (right.total - left.total) * (at - left.ts) / (right.ts - left.ts);
+  }
+  function hourlySpan(acct, date, start, end) {
+    const midnight = dayTs(date);
+    const raw = (acct.backfillHourly || []).filter((pt) => pt.ts >= midnight && pt.ts < midnight + DAY);
+    const hours = raw.length ? raw : (acct.recentHourly && acct.recentHourly[date]) || [];
+    // 单独的 00:00 点也可能是整日计数，不能当成第一小时。
+    if (!hours.some((pt) => pt.ts !== midnight)) return null;
+    const byHour = new Map(hours.map((pt) => [pt.ts, pt.imp]));
+    let value = 0;
+    for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
+      const n = byHour.get(t);
+      if (!Number.isFinite(n) || n < 0) return null;
+      value += n * ((Math.min(t + HOUR, end) - Math.max(t, start)) / HOUR);
+    }
+    return { value, estimated: !!(start % HOUR || end % HOUR) };
+  }
+  function partialViews(acct, date, start, end, full) {
+    const midnight = dayTs(date);
+    const trace = ((acct.todayTrace && acct.todayTrace[date]) || [])
+      .filter((pt) => pt.ts >= midnight && pt.ts < midnight + DAY);
+    const low = start === midnight ? 0 : traceAt(trace, start);
+    const high = end === midnight + DAY ? full : traceAt(trace, end);
+    const observed = (at) => at % DAY === 0 || trace.some((pt) => pt.ts === at);
+    const traced = Number.isFinite(low) && Number.isFinite(high) && high >= low
+      ? { value: high - low, estimated: !observed(start) || !observed(end) } : null;
+    if (traced && !traced.estimated) return traced;
+    const hourly = hourlySpan(acct, date, start, end);
+    return hourly && !hourly.estimated ? hourly : traced || hourly;
+  }
+  // 按 UTC 日拆分，避免把本地零点和收益周期零点混为一谈。
+  function matchedBaseline(acct, key, start, end) {
+    if (!(end > start)) return null;
+    let sum = 0;
+    let estimated = false;
+    for (let t = start; t < end;) {
+      const date = isoUtcDay(t);
+      const until = Math.min(dayTs(date) + DAY, end);
+      const full = acct.daily && acct.daily[date] ? acct.daily[date][key]
+        : (key === 'imp' && acct.recent ? acct.recent[date] : null);
+      const fraction = (until - t) / DAY;
+      const actual = key === 'imp' && (fraction < 1 || full == null) && partialViews(acct, date, t, until, full);
+      if (actual) {
+        sum += actual.value;
+        estimated = estimated || actual.estimated;
+      } else {
+        if (!Number.isFinite(full) || full < 0) return null;
+        sum += full * fraction;
+        estimated = estimated || fraction < 1;
+      }
+      t = until;
+    }
+    return { previous: Math.round(sum), estimated };
+  }
+  // 收益周期与七日趋势均按数据日比较。完整日原样相加，只折算尾日。
+  function compareDays(acct, key, from, last, current, lag, asOf) {
+    const start = dayTs(from);
+    const hours = key === 'imp' && !(acct.daily && acct.daily[last])
+      ? (acct.recentHourly && acct.recentHourly[last]) : null;
+    const lastHour = hours && hours.length ? hours[hours.length - 1].ts : undefined;
+    const end = Math.min(dayTs(last) + DAY, asOf, lastHour % DAY ? lastHour + HOUR : Infinity);
+    if (end <= dayTs(last)) return null;
+    for (let t = start; t < end; t += DAY) {
+      const date = isoUtcDay(t);
+      const n = acct.daily && acct.daily[date] ? acct.daily[date][key]
+        : (key === 'imp' && acct.recent ? acct.recent[date] : null);
+      if (!Number.isFinite(n) || n < 0) return null;
+    }
+    const base = matchedBaseline(acct, key, start - lag * DAY, end - lag * DAY);
+    if (!base || !base.previous) return null;
+    return Object.assign({}, base, { changePct: (current - base.previous) / base.previous, end });
+  }
+
+  /**
+   * 本期（正在累计、计入下一笔发放）的总曝光与蓝V曝光：从上期周二截止的次日起算。
+   * @param {object} acct {daily, recent, recentHourly, backfillHourly, todayTrace}
+   * @param {Array} payouts 发放记录（任意序）
+   * @param {number} nowMs
+   * @param {number} [overviewUpdatedAt] 概览同步时刻（asOf，尾日折算基准）
+   */
+  function sincePayout(acct, payouts, nowMs, overviewUpdatedAt) {
+    const daily = (acct && acct.daily && typeof acct.daily === 'object') ? acct.daily : {};
+    const recent = (acct && acct.recent && typeof acct.recent === 'object') ? acct.recent : {};
+    const pays = payoutRows(payouts);
+    const last = pays[0] || null;
+    const nowV = finite(nowMs) == null ? Date.now() : nowMs;
+    // dataTo = daily 末端（原版 E.lastDay；未来脏键不进，防窗口被推过截止日）
+    const rows = dailyRows(daily, isoUtcDay(nowV));
+    const dataTo = rows.length ? rows[rows.length - 1].key : null;
+    if (!last || !dataTo) return null;
+    const w = currentWindow(last.date, dataTo);
+    if (!w || dataTo < w.from) return null;
+    const end = addDays(dataTo, 1);
+    const tot = rangeStats(rows, w.from, end, 'imp');
+    const ver = rangeStats(rows, w.from, end, 'impV');
+    let extra = 0;
+    let recentTo = null;
+    for (const d of Object.keys(recent).sort()) {
+      if (d > dataTo && d < w.to) {
+        extra += Math.max(0, Number(recent[d]) || 0);
+        recentTo = d;
+      }
+    }
+    const total = tot.sum + extra;
+    const synced = finite(overviewUpdatedAt);
+    const asOf = synced > 0 && synced <= nowV ? synced : nowV; // 原版 overviewTime
+    const cmpAcct = { daily, recent,
+      recentHourly: (acct && acct.recentHourly) || {},
+      backfillHourly: (acct && acct.backfillHourly) || [],
+      todayTrace: (acct && acct.todayTrace) || {} };
+    return {
+      from: w.from, cutoff: addDays(w.to, -1), payDate: w.payDate, dataTo, recentTo,
+      total, verified: ver.sum, extra,
+      share: tot.sum ? ver.sum / tot.sum : null,
+      comparison: {
+        from: addDays(w.from, -14), to: addDays(dataTo, -14),
+        total: compareDays(cmpAcct, 'imp', w.from, recentTo || dataTo, total, 14, asOf),
+        verified: compareDays(cmpAcct, 'impV', w.from, dataTo, ver.sum, 14, asOf),
+      },
+      days: tot.covered,
+      dailyLength: Math.max(0, Math.round((dayTs(end) - dayTs(w.from)) / DAY)),
+    };
+  }
+
   /**
    * 完整收益估算模型（对齐原扩展「本期曝光 - 计入 X 发放」明细）。
    * @param {object} daily
@@ -615,7 +754,7 @@
    * @param {number} fallbackPerDay 近 7 天日均认证曝光
    * @param {string} [officialNextPayDate] X 收益页给出的下次发放日（优先于 14 天步进推断）
    */
-  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate, recent, zone) {
+  function earningsEstimate(daily, payouts, nowMs, bands, fallback, fallbackPerDay, officialNextPayDate, recent, zone, opts) {
     const nowV = finite(nowMs) == null ? Date.now() : nowMs;
     const today = isoUtcDay(nowV); // daily/窗口是 UTC 日口径；设置时区只管小时级今日实时
     const rows = dailyRows(daily, today), pays = payoutRows(payouts);
@@ -626,13 +765,26 @@
       recentExtra: 0, recentExtraFrom: null, recentExtraTo: null,
       rateMid: null, rateLo: null, rateHi: null, rateSamples: 0, rateMode: null,
       rangeFromRates: false, totalAmount: null, totalImpV: null,
-      samples: [], confidence: 'none', payDateSource: null };
-    if (!pays.length) return out;
+      samples: [], confidence: 'none', payDateSource: null, referencePer10k: null, since: null };
+    // 本期曝光与预估窗口是两套口径（原版 sincePayout vs earnings.nextEst）：
+    // since 只锚最近发放日+dataTo，官方下次发放日滚动/今天越过发放日都不抢本期。
+    out.since = sincePayout({ daily, recent: recent || {},
+      recentHourly: (opts && opts.recentHourly) || {},
+      backfillHourly: (opts && opts.backfillHourly) || [],
+      todayTrace: (opts && opts.todayTrace) || {} },
+      payouts, nowV, opts && opts.overviewUpdatedAt);
+    // 商店版 core/estimate.js REFERENCE_USD_PER_10K=8 + earnings() 门槛：
+    // 已开通、无正金额发放、且已知总收益不大于 0（total 未知不阻断，
+    // 已知有收益但明细缺失时才不能把账号当首发新用户）。
+    const referenceEligible = !pays.some((p) => p.amount > 0) && opts && opts.enrolled === true &&
+      !(finite(opts.total) > 0) && !(bands && finite(bands.mid) != null) &&
+      !(fallback && finite(fallback.mid) != null && fallback.mid > 0);
+    if (!pays.length && !referenceEligible) return out;
     // 优先采用 X 收益页给出的官方下次发放日；它过期/异常时才退回「最近发放日 + 14 天步进」推断
     const off = String(officialNextPayDate || '');
-    let w = /^\d{4}-\d{2}-\d{2}$/.test(off) && off > pays[0].date && off >= today
+    let w = /^\d{4}-\d{2}-\d{2}$/.test(off) && (!pays.length || off > pays[0].date) && off >= today
       ? Object.assign({}, cycleWindow(off), { payDate: off, source: 'official' })
-      : (function () { const cw = currentWindow(pays[0].date, today); return cw ? Object.assign({}, cw, { source: 'inferred' }) : null; })();
+      : (function () { if (!pays.length) return null; const cw = currentWindow(pays[0].date, today); return cw ? Object.assign({}, cw, { source: 'inferred' }) : null; })();
     if (!w) return out;
     // 截止后、发放前：主预估留在待发放期，截止后曝光独立进「累计中」下一期，不混算。
     let accumulatingWindow = null;
@@ -708,6 +860,11 @@
       out.est = { mid: fallback.mid, lo: finite(fallback.lo) != null ? fallback.lo : null,
         hi: finite(fallback.hi) != null ? fallback.hi : null };
       out.method = 'history';
+    } else if (referenceEligible && ew.projectedImpV > 0) {
+      out.referencePer10k = 8;
+      out.est = { mid: ew.projectedImpV / 10000 * 8, lo: null, hi: null };
+      out.soFar = ew.impV > 0 ? ew.impV / 10000 * 8 : null;
+      out.method = 'reference';
     }
     return out;
   }
@@ -1016,7 +1173,7 @@
 
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
     addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars,
-    cycleSegments, sparkline, ratioBar, aggregateTodayLive, sinceShare, DAY,
+    cycleSegments, sparkline, ratioBar, aggregateTodayLive, sinceShare, sincePayout, compareDays, DAY,
     diffDays, isInPayoutWindow, computePayoutVariance, detectNewPayoutArrival,
     recordEstimateSnapshot, markPayoutCelebrated };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

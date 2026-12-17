@@ -166,11 +166,12 @@
     hotSyncIntervalMin: 15,
     // 评论巡检：只在通知页读取页面自己加载的提及响应，默认开、可关
     replyReviewAuto: true,
-    replyReviewWindowHours: 24,
-    replyReviewBatchLimit: 5,
+    replyReviewWindowHours: 12, // 对齐商店版 reply-guard DEFAULT_WINDOW_HOURS=12（旧默认 24 已被原版迁移掉）
+    replyReviewBatchLimit: 10,  // 对齐商店版 reply-guard DEFAULT_BATCH_LIMIT=10（旧默认 5 已被原版迁移掉）
+    replyReviewDefaultsVersion: 2, // 对齐商店版 core/store.js replyGuardDefaultsVersion
     replyReviewIntervalMinutes: 60,
     replyReviewDailyLimit: 4,
-    replyReviewFreq: 'normal', // 巡检提醒频率：normal 正常 | low 低打扰（每日最多 1 批）
+    replyReviewFreq: 'normal', // 巡检提醒频率：high 高频（30 分钟）| normal 正常（1 小时）| low 低打扰（4 小时）（商店版 0.1.26 reply-guard PEEK_PROFILES）
     replyReviewVoiceHandle: '', // 回复风格分身 handle（空=我的风格）
     earningsHidden: false, // 收益金额隐藏（小眼睛切换，持久化）
     // AI 小精灵前台常驻与主动搭话（v1.9.172）
@@ -286,11 +287,18 @@
     s.hotAutoSync = s.hotAutoSync !== false;
     s.hotSyncIntervalMin = [5, 10, 15, 30].indexOf(Number(s.hotSyncIntervalMin)) >= 0 ? Number(s.hotSyncIntervalMin) : 15;
     s.replyReviewAuto = s.replyReviewAuto !== false;
-    s.replyReviewWindowHours = [12, 24, 48, 72, 168].indexOf(Number(s.replyReviewWindowHours)) >= 0 ? Number(s.replyReviewWindowHours) : 24;
-    s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 5;
+    // 一次性迁移（照搬商店版 core/store.js settingsFromStorage）：无版本标记时，
+    // 旧默认值 24 小时 / 5 条迁到现行默认 12 / 10；迁移后写版本 2，手选值不再被迁。
+    if (!(raw && raw.replyReviewDefaultsVersion)) {
+      if (Number(s.replyReviewWindowHours) === 24) s.replyReviewWindowHours = 12;
+      if (Number(s.replyReviewBatchLimit) === 5) s.replyReviewBatchLimit = 10;
+    }
+    s.replyReviewDefaultsVersion = 2;
+    s.replyReviewWindowHours = [12, 24, 48, 72, 168].indexOf(Number(s.replyReviewWindowHours)) >= 0 ? Number(s.replyReviewWindowHours) : 12;
+    s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 10;
     s.replyReviewIntervalMinutes = [15, 30, 60, 120, 240, 360].indexOf(Number(s.replyReviewIntervalMinutes)) >= 0 ? Number(s.replyReviewIntervalMinutes) : 60;
     s.replyReviewDailyLimit = [1, 2, 4, 6, 12].indexOf(Number(s.replyReviewDailyLimit)) >= 0 ? Number(s.replyReviewDailyLimit) : 4;
-    s.replyReviewFreq = s.replyReviewFreq === 'low' ? 'low' : 'normal';
+    s.replyReviewFreq = s.replyReviewFreq === 'high' || s.replyReviewFreq === 'low' ? s.replyReviewFreq : 'normal'; // 商店版 0.1.26 store.js 经 normalizePeekFreq 归一化
     s.earningsHidden = s.earningsHidden === true;
     s.replyReviewVoiceHandle = String(s.replyReviewVoiceHandle || '').replace(/^@+/, '').trim().toLowerCase().slice(0, 15);
     if (!/^[a-z0-9_]{0,15}$/.test(s.replyReviewVoiceHandle)) s.replyReviewVoiceHandle = '';

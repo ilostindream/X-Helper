@@ -116,7 +116,7 @@ for (const page of ['options.html', 'popup.html']) {
   if (page === 'options.html') ok(before('mutual-core.js', 'options.js', scripts) && before('settings.js', 'options.js', scripts), 'options 依赖顺序');
 }
 const bg = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
-ok(/importScripts\('text-core\.js', 'i18n-core\.js', 'workbench-core\.js', 'ai-brain-core\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
+ok(/importScripts\('text-core\.js', 'i18n-core\.js', 'workbench-core\.js', 'ai-brain-core\.js', 'update-state-core\.js', 'update-check-background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
 for (const [f, guard] of [['earnings-ui.js', '__xamEarningsUi'], ['follower-lens.js', '__xamFollowerLens'],
   ['ai-sprite-front.js', '__xamAiSpriteFront'], ['settings.js', 'XAM.settings) return'],
   ['earnings-tap.js', '__xamEarnTap'], ['workbench.js', '__xamWorkbench'], ['translate.js', '__xamTranslate']]) {

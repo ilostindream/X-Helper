@@ -2,8 +2,12 @@
   "appName": {
     "message": "Xアシスタント"
   },
+  "appShortName": {
+    "message": "Xアシスタント",
+    "description": "短名 ja 自译（商店版无 ja）"
+  },
   "appDesc": {
-    "message": "Xアシスタント：情報カード、相互フォロー、収益と曝光、ホット話題、AI精霊執筆、Markdown取込。"
+    "message": "Xアシスタント：情報カード、相互フォロー、収益と表示回数、話題のトピック、AI精霊による執筆、Markdown取り込み。"
   },
   "actionTitle": {
     "message": "Xアシスタント · 相互フォロー · 収益"

@@ -16,7 +16,7 @@ t('版本不低于 1.9.179', () => {
 
 t('认证胶囊紧凑，不再撑高账号头', () => {
   const css = read('src/workbench.css');
-  assert.ok(css.includes('.xwb-nameline{display:inline-flex;align-items:center;gap:3px;flex:none;max-width:100%;padding:1px 7px 1px 3px;'), 'badge metrics');
+  assert.ok(css.includes('.xwb-nameline{display:inline-flex;align-items:center;gap:3px;flex:none;max-width:100%;padding:1px 6px 1px 3px;'), 'badge metrics');
   assert.ok(css.includes('.xwb-nameline svg{width:14px;height:14px'), 'badge icon');
   assert.ok(css.includes('.xwb-idmeta{display:flex;flex-direction:column;align-items:flex-start;gap:3px'), 'meta gap');
 });

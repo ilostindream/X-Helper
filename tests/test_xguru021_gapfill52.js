@@ -33,7 +33,7 @@ ok('名字/粉丝字号显式锁定', () => {
 });
 ok('收益柱高/字号对齐原版', () => {
   assert.ok(css.includes('height:118px;margin-top:10px'));
-  assert.ok(css.includes('.xwb-money b{font-size:26px'));
+  assert.ok(css.includes('.xwb-money b{font-size:23px'));
   assert.ok(css.includes('.xwb-barval{font-size:12px'));
   assert.ok(css.includes('.xwb-barlegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin-top:6px;color:var(--mute);font-size:11px}'));
 });

@@ -218,7 +218,10 @@ t('tier / fmt：分级与中文数字格式', () => {
 console.log('\n[3] inject.pickUser 扩充（following/tweets/createdAt/bio）');
 
 const injectHelpers = (() => {
-  const start = injectSrc.indexOf('  function followersOf(u) {');
+  // 0.1.26 对齐新增 verifiedOf（定义在 pickTweet 前、pickUser 依赖它）：
+  // 切片起点须含 verifiedOf，否则沙箱里 ReferenceError——生产 inject.js
+  // 同作用域定义齐全，非真回归，仅测试切片口径过期。
+  const start = injectSrc.indexOf('  function verifiedOf(u, ul) {');
   const end = injectSrc.indexOf('  function walk(node, out, depth) {');
   assert.ok(start >= 0 && end > start, '找不到 inject 助手函数切片');
   return injectSrc.slice(start, end) + '\nthis.__pickUser = pickUser;';
@@ -240,6 +243,7 @@ t('完整用户节点：返回对象含 following/tweets/createdAt/bio 且值正
     tweet_counts: { tweets: 3000 },
     profile_bio: { description: 'AI编程 独立开发' },
     relationship_perspectives: { following: true, followed_by: false },
+    is_blue_verified: true,
   };
   const u = ctx.__pickUser(node);
   assert.ok(u, '应识别为有效用户');
@@ -252,6 +256,7 @@ t('完整用户节点：返回对象含 following/tweets/createdAt/bio 且值正
   assert.strictEqual(u.rel.f, true);
   assert.strictEqual(u.rel.fb, false);
   assert.strictEqual(u.rel.known, true);
+  assert.strictEqual(u.verified, true, '0.1.26 verifiedOf 多源认证应透传');
 });
 
 t('仅有简介的用户也应被保留（用户透镜需要 bio，旧逻辑会丢弃）', () => {

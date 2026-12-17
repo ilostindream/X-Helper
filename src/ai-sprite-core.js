@@ -803,7 +803,8 @@
     const pushDraft = (val, angle) => {
       if (isOnlyFenceChrome(val)) return;
       const clean = stripLeadingFenceChrome(String(val || '').replace(/^\s*WHY[:：].*\n?/i, ''));
-      if (!clean.length || clean.length > 4000 || seen.has(clean)) return;
+      // 商店版 core/copilot.js MAX_DRAFT_LEN=12000（单草稿上限）。
+      if (!clean.length || clean.length > 12000 || seen.has(clean)) return;
       seen.add(clean); drafts.push(clean); angles.push(String(angle || '').trim());
     };
     const blockRe = /```(?:[ \t]*[\w-]+[ \t]*\n)?([\s\S]*?)```/g;
@@ -837,6 +838,52 @@
       else if (stripped) pushDraft(stripped, '');
     }
     return { reason, drafts: drafts.slice(0, max), angles: angles.slice(0, max) };
+  }
+
+  /* 结构化草稿完整性（照搬 XGuru 商店版 0.1.26 src/content/grok-image.js
+   * isIncompleteStructuredDraft/ANGLE_HEADING_LINE_*）：原版在 Grok 页面
+   * 等文本稳定时用它挡住 WHY-only/未闭合围栏/末行只剩 ANGLE 标题的半截
+   * 结果；咱们 Grok 走 API 流，流结束即权威，用它在最终结果上标记截断。
+   * 页面 DOM 读取部分（readCodeText/streamdown/ANSWER_ACTION 等）咱们无
+   * 对应通道，不移植。 */
+  const ANGLE_HEADING_LINE_RE = /^[ \t*#>\-]*(?:ANGLE|方向|角度)[ \t]*[:：][^\n]*$/i;
+  const ANGLE_HEADING_LINE_G = /^[ \t*#>\-]*(?:ANGLE|方向|角度)[ \t]*[:：][^\n]*$/gim;
+  function isIncompleteStructuredDraft(text) {
+    const t = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (!t) return true;
+    if (/^WHY[:：]/i.test(t) && !t.replace(/^WHY[:：][^\n]*/i, '').trim()) return true;
+    if ((t.match(/```/g) || []).length % 2 === 1) return true;
+    const lines = t.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.some((l) => ANGLE_HEADING_LINE_RE.test(l))) {
+      if (ANGLE_HEADING_LINE_RE.test(lines[lines.length - 1])) return true;
+      const bodyLeft = t
+        .replace(/^WHY[:：][^\n]*/i, '')
+        .replace(ANGLE_HEADING_LINE_G, '')
+        .trim();
+      if (!bodyLeft) return true;
+    }
+    return false;
+  }
+
+  /* 草稿解析失败分类（照搬 XGuru 商店版 0.1.26 src/core/copilot.js
+   * describeDraftParseFailure + src/store/telemetry/errors.js 新增
+   * shape 枚举 empty/why_only/empty_angles/empty_fences/too_long/other
+   * 与 rawLen/angleCount/fenceCount 字段）：只汇总结构、不暴露草稿文本。
+   * 咱们无遥测，只作本地分类（调用方 console.debug），不移植遥测上报。
+   * MAX_DRAFT_LEN=12000 为原版 copilot.js 原值。 */
+  const MAX_DRAFT_LEN = 12000;
+  function describeDraftParseFailure(rawText) {
+    const text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
+    const rawLen = text.length;
+    const angleCount = (text.match(/^[ \t*#>\-]*(?:ANGLE|方向|角度)[ \t]*[:：]/gim) || []).length;
+    const fenceCount = (text.match(/```/g) || []).length;
+    let shape = 'other';
+    if (!rawLen) shape = 'empty';
+    else if (!text.replace(/^WHY[:：][^\n]*/i, '').trim()) shape = 'why_only';
+    else if (fenceCount > 0) shape = 'empty_fences';
+    else if (angleCount > 0) shape = 'empty_angles';
+    else if (rawLen > MAX_DRAFT_LEN) shape = 'too_long';
+    return { rawLen, angleCount, fenceCount, shape };
   }
 
   function splitDrafts(text, count) {
@@ -1262,14 +1309,52 @@
     return QUOTES[(Number(index) || 0) % 2];
   }
 
+  // 商店版 core/copilot.js resolveAccountBlueVerified/getPostCharLimit/
+  // suggestTemplateForSource 原样移植（模板 id 用原版名，UI 映射层接线）。
+  const X_STANDARD_CHAR_LIMIT = 280;
+  const X_PREMIUM_CHAR_LIMIT = 25000;
+  function resolveAccountBlueVerified(acct) {
+    if (!acct || typeof acct !== 'object') return null;
+    if (typeof acct.isBlueVerified === 'boolean') return acct.isBlueVerified;
+    const tier = acct.grokQuota && typeof acct.grokQuota.tier === 'string' ? acct.grokQuota.tier.trim() : '';
+    if (tier && /premium|verified|supergrok|plus|basic/i.test(tier) && !/free|none|unsubscribed/i.test(tier)) return true;
+    if (acct.ocr && (acct.ocr.status === 'enrolled' || (Array.isArray(acct.ocr.payouts) && acct.ocr.payouts.length > 0))) return true;
+    if ((acct.updated && Number(acct.updated.overview) > 0) || (acct.daily && Object.keys(acct.daily).length > 0)) return true;
+    if (acct.analyticsLocked === true) return false;
+    return null;
+  }
+  function getPostCharLimit(isBlueVerified) {
+    if (isBlueVerified === true) return X_PREMIUM_CHAR_LIMIT;
+    if (isBlueVerified === false) return X_STANDARD_CHAR_LIMIT;
+    return null;
+  }
+  function suggestTemplateForSource(src, fallbackTpl, voiceHandle) {
+    if (voiceHandle) return { templateId: 'voice_native', reason: '' };
+    const fallback = fallbackTpl || 'contrarian';
+    if (!src || src.isReply) return { templateId: fallback, reason: '' };
+    const items = Array.isArray(src.mediaItems) ? src.mediaItems : [];
+    const hasVideo = src.media === 'video' || items.some((m) => m && (m.type === 'video' || m.type === 'gif'));
+    if (hasVideo) return { templateId: 'quote', reason: 'video' };
+    const qItems = src.quoted && Array.isArray(src.quoted.mediaItems) ? src.quoted.mediaItems : [];
+    const quotedHasVideo = Boolean(src.quoted && (src.quoted.media === 'video' || qItems.some((m) => m && (m.type === 'video' || m.type === 'gif'))));
+    if (quotedHasVideo) return { templateId: 'quote', reason: 'quoted-video' };
+    const bodyLen = String(src.translatedText || src.text || '').trim().length;
+    const isShortImage = (src.media === 'image' || items.some((m) => m && m.type === 'image')) && !src.isArticle && bodyLen < 60;
+    if (isShortImage) return { templateId: 'quote', reason: 'short-image' };
+    return { templateId: fallback, reason: '' };
+  }
+
   return {
     TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, HERO_SPIRIT_BROOM_SVG, HERO_SPIRIT_SVG, HERO_MOODS, HERO_SPIRIT_THOUGHTS, HERO_SPIRIT_KNEAD_THOUGHTS, getHeroSpiritThoughts, pickHeroSpiritKneadThought, pickNextHeroMood, LOADING_SPIRITS_DATA, INSIGHT_POSES_DATA, DRAFT_SPIRITS_DATA, loadingSpirit, draftSpirit, FEED_SPIRITS, actionSpirit, GIFT_SPIRIT_SVG, INSIGHT_SCOUT_DATA, REPLY_POSES_DATA, REPLY_HEADSET_DATA, PEEK_PROPS, renderPeekSpirit, SPRITE_ASSET, MASCOT_CLOUD_SVG, MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, PRO_MASCOT_SVG, PRO_MASCOT_MINI_SVG, PERK_MASCOT_SVGS, ENGINE_MASCOT_SVGS, TPL_ICONS, velocitySvg, normalizeTask, cleanInput,
     buildPrompt, getPrompt, hasInput, buildVariantsPrompt, splitDrafts, dayKey, canQuote, markQuote, quoteFor,
     MAX_PERSONA_LEN, MAX_IDEA_LEN, MAX_TOPIC_LEN, PEEK_PROFILES, VARIANT_TASKS,
     normalizePersona, normalizeIdea, normalizeTopic, pickSourceText, extractDna, normUiLang,
     buildStructuredPrompt, parseCopilotDrafts, stripLeadingFenceChrome, isOnlyFenceChrome, extractAngleLabel,
+    isIncompleteStructuredDraft, describeDraftParseFailure, MAX_DRAFT_LEN,
     buildBreakdownPrompt, parseBreakdownResponse, buildBreakdownIdeaSeed,
     buildDraftCacheKey, hashStr, recordAdoptedDraft, summarizeVoicePerformance,
-    reconcileAdopted, ensureAdoptedState, calcSnoozeUntil
+    reconcileAdopted, ensureAdoptedState, calcSnoozeUntil,
+    X_STANDARD_CHAR_LIMIT, X_PREMIUM_CHAR_LIMIT,
+    resolveAccountBlueVerified, getPostCharLimit, suggestTemplateForSource
   };
 });

@@ -72,7 +72,7 @@ ok('底栏：绿点同步状态、去掉开源、关注作者/好评圆角小框
   assert.ok(js.includes('class="xwb-foot-chip"'), '关注作者圆角框');
   assert.ok(js.includes('class="xwb-foot-chip xwb-foot-rate"'), '好评圆角框');
   assert.ok(css.includes('.xwb-sync-st.st-ok i{background:#00ba7c;box-shadow:0 0 0 3px rgba(0,186,124,.16)}'));
-  assert.ok(css.includes('.xwb-foot-chip{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 7px;border-radius:12px'));
+  assert.ok(css.includes('.xwb-foot-chip{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 6px;border-radius:12px'));
   assert.ok(css.includes('.xwb-foot-chip.xwb-foot-rate{color:var(--blue);background:rgba(29,155,240,.1)'));
 });
 

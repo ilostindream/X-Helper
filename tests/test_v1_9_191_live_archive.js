@@ -50,9 +50,9 @@ ok('爆款榜读本地推文归档，不再只靠本次会话内存', () => {
 ok('曝光模块对齐参考图', () => {
   assert.ok(js.includes('class="xwb-expo-vlabel"'));
   assert.ok(js.includes('IC.verified + t(\'蓝V曝光\')'));
-  assert.ok(js.includes("const dataEnd = cyc.lastKey ? String(cyc.lastKey).slice(0, 10) : ''"));
-  assert.ok(js.includes('chartCyc = cyc.hasWindow && dataEnd ? Object.assign({}, cyc, { toDisplay: dataEnd }) : cyc'));
-  const at = js.indexOf('const dataEnd = cyc.lastKey');
+  assert.ok(js.includes("const dataEnd = since ? since.dataTo : (cyc.lastKey ? String(cyc.lastKey).slice(0, 10) : '')"));
+  assert.ok(js.includes('const chartCyc = since ? Object.assign({}, cyc, { hasWindow: true, from: since.from, toDisplay: dataEnd })'));
+  const at = js.indexOf('const dataEnd = since');
   const call = js.indexOf("' + svgShare(series, verifiedOk,", at);
   assert.ok(at > 0 && call > at, 'dataEnd 必须先算再画曲线');
   assert.ok(js.includes("xwb-rbar-avg' + (pctW >= avgX ? ' passed' : '')"), '行业均值标签挂游标');

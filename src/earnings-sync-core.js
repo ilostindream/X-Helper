@@ -265,6 +265,119 @@
     return out;
   }
 
+  /* 文章标题补全链（照商店版 0.1.26 core/parse.js:256-290/728-766 移植，AGPL-3.0）：
+   * contentPageQuery 里文章帖常只有 /i/article/<id> 链接、无标题正文，标题靠
+   * UserArticlesTweets / ArticleEntitiesSlice 响应补全（parseArticleTitles），
+   * 再由 applyArticleTitles 按 articleId / 推文 id 回填。 */
+  function decodeUserId(gid) {
+    if (gid == null) return undefined;
+    const raw = String(gid).trim();
+    if (/^\d+$/.test(raw)) return raw;
+    try {
+      const str = typeof atob === 'function' ? atob(raw) : Buffer.from(raw, 'base64').toString('utf8');
+      const m = /^User:(\d+)$/.exec(str);
+      return m ? m[1] : undefined;
+    } catch (e) { return undefined; }
+  }
+
+  // 正文节选与标题分开存（原版 articleExcerpt）：plain_text/blocks 优先，
+  // preview_text 兜底；header-* 块拼 outline。kind: excerpt|preview。
+  function articleExcerpt(article) {
+    if (!article) return null;
+    const blocks = (article.content_state || article.contentState) && (article.content_state || article.contentState).blocks;
+    const body = article.plain_text || article.plainText ||
+      (Array.isArray(blocks) && blocks.map((b) => (b && b.text) || '').join(' '));
+    const text = String(body || article.preview_text || article.previewText || '').replace(/\s+/g, ' ').trim();
+    if (!text || text === article.title) return null;
+    const part = { text: text.slice(0, 650), kind: body ? 'excerpt' : 'preview' };
+    if (Array.isArray(blocks)) {
+      const headings = blocks.filter((b) => b && b.type && b.type.indexOf('header-') === 0 && b.text)
+        .map((b) => String(b.text).replace(/\s+/g, ' ').trim().slice(0, 75));
+      if (headings.length) part.outline = headings.join(' / ').slice(0, 600);
+    }
+    return part;
+  }
+
+  /** 从 UserArticlesTweets / ArticleEntitiesSlice 等接口提取文章 ID / 推文 ID → 标题映射
+   *  （原版 parse.js parseArticleTitles 全文移植） */
+  function parseArticleTitles(json) {
+    if (!json || typeof json !== 'object') return null;
+    const titles = {};
+    const excerpts = {};
+    const collect = (article, tweetId) => {
+      if (!article) return;
+      const title = String(article.title || '').trim();
+      const excerpt = articleExcerpt(article);
+      for (const id of [tweetId, article.rest_id || article.restId]) {
+        if (!id) continue;
+        if (title) titles[id] = title;
+        if (excerpt && (excerpt.kind === 'excerpt' || !excerpts[id])) excerpts[id] = excerpt;
+      }
+    };
+    const seen = new WeakSet();
+    const walk = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if (seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) { for (const item of node) walk(item); return; }
+      const tid = node.rest_id || node.restId;
+      const inlineArt = node.article && ((node.article.article_results && node.article.article_results.result) ||
+        (node.article.articleResults && node.article.articleResults.result) || node.article);
+      collect(inlineArt, tid);
+      const entArt = (node.article_entity_results && node.article_entity_results.result) ||
+        (node.articleEntityResults && node.articleEntityResults.result);
+      collect(entArt);
+      const resArt = (node.article_results && node.article_results.result) ||
+        (node.articleResults && node.articleResults.result);
+      collect(resArt);
+      for (const k of Object.keys(node)) walk(node[k]);
+    };
+    walk(json);
+    if (Object.keys(excerpts).length) return { titles, excerpts };
+    return Object.keys(titles).length ? { titles } : null;
+  }
+
+  /* 标题回填与缓存合并（照商店版 core/store.js:255-282/385-411 bestExcerpt/
+   * applyArticleTitles/mergeArticleTitles/mergeArticleDetails 移植为纯函数） */
+  function bestExcerpt(old, incoming) {
+    if (!old || (incoming && incoming.outline)) return incoming;
+    if (!incoming || old.outline || (old.kind === 'excerpt' && incoming.kind === 'preview')) return old;
+    return incoming;
+  }
+  function applyArticleTitles(posts, titleMap, excerpts) {
+    if (!Array.isArray(posts) || !titleMap) return posts;
+    for (const p of posts) {
+      if (!p || p.kind !== 'article') continue;
+      const excerpt = (excerpts && (excerpts[p.articleId] || excerpts[p.id])) || null;
+      if (excerpt) p.articleExcerpt = bestExcerpt(p.articleExcerpt, excerpt);
+      const title = (p.articleId && titleMap[p.articleId]) || titleMap[p.id];
+      if (!title) continue;
+      p.title = title;
+      if (!p.text) p.text = title;
+    }
+    return posts;
+  }
+  // 标题缓存合并：上限 400 条，超限只留最新 400（原版 mergeArticleTitles）
+  function mergeArticleTitleCache(cache, data) {
+    const merged = Object.assign({}, cache || {}, (data && data.titles) || {});
+    const keys = Object.keys(merged);
+    if (keys.length <= 400) return merged;
+    const trimmed = {};
+    for (const k of keys.slice(keys.length - 400)) trimmed[k] = merged[k];
+    return trimmed;
+  }
+  // 详情页响应只补已在本人分析库里的文章（原版 mergeArticleDetails，防串他人文章）
+  function mergeArticleDetails(posts, data) {
+    for (const p of posts || []) {
+      if (!p || p.kind !== 'article') continue;
+      const part = data && data.excerpts && data.excerpts[p.id];
+      if (!part || part.kind !== 'excerpt') continue;
+      p.articleExcerpt = bestExcerpt(p.articleExcerpt, part);
+      if (data.titles && data.titles[p.id]) p.title = data.titles[p.id];
+    }
+    return posts;
+  }
+
   /* Analytics Content（contentPageQuery）→ 帖子数组（Top 洞察输入格式） */
   function parseContent(json) {
     const host = viewerHost(json, ['tweets_results', 'tweetsResults'])
@@ -297,9 +410,16 @@
       const artObj = t.article && ((t.article.article_results && t.article.article_results.result)
         || (t.article.articleResults && t.article.articleResults.result) || t.article);
       const artTitle = artObj && artObj.title ? String(artObj.title).trim() : '';
-      const isArticle = !isReply && (urls.some((u) => /x\.com\/i\/article\//.test(u))
-        || !!((artObj && (artObj.rest_id || artObj.restId || artObj.id)) && artTitle)
-        || !!(t.article && (t.article.id || t.article.title)));
+      // 原版 parse.js:330-348：articleId 先从 /i/article/<id> 链接取，
+      // 没有链接时内联 article 的 rest_id+标题齐备才认；kind 由 articleId 定。
+      let articleId;
+      for (const u of urls) {
+        const am = /x\.com\/i\/article\/(\d+)/.exec(u);
+        if (am) { articleId = am[1]; break; }
+      }
+      const inlineArtId = artObj && (artObj.rest_id || artObj.restId);
+      if (!articleId && inlineArtId && artTitle) articleId = String(inlineArtId);
+      const isArticle = !isReply && !!articleId;
       // 内容页正文在 details.full_text（legacy 常为空）——只读 legacy 会让明细全变「（无文字）」
       const rawText = String(pick(details, ['full_text', 'fullText']) || legacy.full_text || legacy.fullText
         || t.fullText || details.text
@@ -321,6 +441,8 @@
         kind: isReply ? 'reply' : isArticle ? 'article' : 'post',
         text: (rawText || artTitle).slice(0, 280),
         ...(artTitle ? { title: artTitle.slice(0, 280) } : {}),
+        ...(articleId ? { articleId } : {}),
+        ...(articleExcerpt(artObj) ? { articleExcerpt: articleExcerpt(artObj) } : {}),
       });
     }
     // v1.9.202（对齐 XGuru）：contentPageQuery 的 viewer 节点带本人头像/昵称，
@@ -338,6 +460,19 @@
       || pick(host && host.core, ['screen_name', 'screenName'])
       || pick(host && host.legacy, ['screen_name', 'screenName']);
     posts.handle = typeof hsn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(hsn.trim()) ? hsn.trim() : null;
+    // 本人 userId（原版 parse.js:386-400）：UserArticlesTweets 补标题要 userId 变量
+    let userId = (host.rest_id || host.restId) ? String(host.rest_id || host.restId) : decodeUserId(host.id);
+    if (!userId) {
+      for (const item of list) {
+        let t = (item && (item.result || item.node || item)) || {};
+        if (t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
+        const ur = t.core && (t.core.user_results || t.core.userResults);
+        const uRes = ur && ur.result;
+        const uid = uRes && (uRes.rest_id || uRes.restId || uRes.id);
+        if (uid) { userId = decodeUserId(uid); if (userId) break; }
+      }
+    }
+    posts.userId = userId || null;
     return posts;
   }
 
@@ -397,20 +532,24 @@
   /* 收益页文字行 → { status, total, nextPayoutDate, payouts, progress }
    * 移植自 XGuru src/core/parse.js parseOcrLines（AGPL-3.0，保留署名）：
    * pending/paused/eligible 状态标签与达标进度 current/target 全套口径。 */
-  const PAUSED_RE = /暂停|已停用|suspended|paused/i;
-  const APPLY_RE = /^(申请|立即申请|Apply|Apply now|Join)$/i;
-  const PENDING_RE = /审核中|正在审核|Under review|In review|Pending/i;
-  const NOT_ELIGIBLE_RE = /check back later|few steps away from joining|to enroll,\s*you must|稍后再回来查看|离加入.*奖励.*还有|要加入.*必须/i;
-  const REQ_TARGET_RE = /(?:at least|至少(?:拥有|有)?)\s*([\d.,]+\s*[KkMm万亿]?)/i;
-  const TOTAL_LABEL_RE = /累计|总计|Total|Lifetime|All[- ]time/i;
+  // 商店版 core/parse.js parseOcrLines 正则全表（含繁体变体）。
+  const PAUSED_RE = /暂停|暫停|已停用|suspended|paused/i;
+  const APPLY_RE = /^(申请|申請|立即申请|立即申請|Apply|Apply now|Join)$/i;
+  const PENDING_RE = /审核中|審核中|正在审核|正在審核|Under review|In review|Pending/i;
+  const NOT_ELIGIBLE_RE = /check back later|few steps away from joining|to enroll,\s*you must|稍后再回来查看|稍后再查看|稍後再回來查看|稍後再查看|离加入.*奖励.*还有|離加入.*獎勵.*還有|再完成幾個步驟.*原創內容獎勵|要加入.*必须|要加入.*必須/i;
+  const REQ_TARGET_RE = /(?:at least|至少(?:拥有|擁有|有)?)\s*([\d.,]+\s*[KkMmBb万萬亿億]?)/i;
+  const TOTAL_LABEL_RE = /累计|累計|总计|總計|Total|Lifetime|All[- ]time/i;
+  const IMP_LABEL_RE = /曝光|展示|impression/i;
+  const FOL_LABEL_RE = /粉丝|粉絲|关注者|關注者|跟随者|跟隨者|follower/i;
+  const MIN_VALID_IMPRESSION_TARGET = 10000;
   const NEXT_LABEL_RE = /下次|Next/i;
 
   function parseCountText(raw) {
     const s = String(raw == null ? '' : raw).trim().replace(/\s+/g, '');
-    const m = /^([\d,]+(?:\.\d+)?)([KkMm万亿]?)$/.exec(s);
+    const m = /^([\d,]+(?:\.\d+)?)([KkMmBb万萬亿億]?)$/.exec(s);
     if (!m) return null;
     const n = Number(m[1].replace(/,/g, ''));
-    const mul = { K: 1e3, k: 1e3, M: 1e6, m: 1e6, '万': 1e4, '亿': 1e8 }[m[2]] || 1;
+    const mul = { K: 1e3, k: 1e3, M: 1e6, m: 1e6, B: 1e9, b: 1e9, '万': 1e4, '萬': 1e4, '亿': 1e8, '億': 1e8 }[m[2]] || 1;
     return Number.isFinite(n) ? Math.round(n * mul) : null;
   }
   function parseMoneyText(raw) {
@@ -464,10 +603,10 @@
     }
     // 达标进度 1) "412.3K / 500K" 同行或拆成 "a"、"/ b" 两行
     for (let i = 0; i < lines.length; i++) {
-      let m = /^([\d.,]+[KkMm万]?)\s*\/\s*([\d.,]+[KkMm万]?)$/.exec(lines[i]);
+      let m = /^([\d.,]+[KkMmBb万萬亿億]?)\s*\/\s*([\d.,]+[KkMmBb万萬亿億]?)$/.exec(lines[i]);
       let cur; let tgt;
       if (m) { cur = parseCountText(m[1]); tgt = parseCountText(m[2]); }
-      else if (/^\/\s*[\d.,]+[KkMm万]?$/.test(lines[i]) && i > 0) {
+      else if (/^\/\s*[\d.,]+[KkMmBb万萬亿億]?$/.test(lines[i]) && i > 0) {
         cur = parseCountText(lines[i - 1]);
         tgt = parseCountText(lines[i].replace(/^\/\s*/, ''));
       }
@@ -476,11 +615,11 @@
     // 达标进度 2) 要求文案行（at least 500 Verified followers）+ 下一行当前数值
     const seenKinds = new Set();
     for (const p of out.progress) {
-      if (/曝光|展示|impression/i.test(p.label)) seenKinds.add('impressions');
-      else if (/粉丝|关注者|follower/i.test(p.label)) seenKinds.add('followers');
+      if (IMP_LABEL_RE.test(p.label)) seenKinds.add('impressions');
+      else if (FOL_LABEL_RE.test(p.label)) seenKinds.add('followers');
     }
     for (let i = 0; i < lines.length - 1; i++) {
-      const kind = /曝光|展示|impression/i.test(lines[i]) ? 'impressions' : /粉丝|关注者|follower/i.test(lines[i]) ? 'followers' : null;
+      const kind = IMP_LABEL_RE.test(lines[i]) ? 'impressions' : FOL_LABEL_RE.test(lines[i]) ? 'followers' : null;
       if (!kind || seenKinds.has(kind)) continue;
       const rm = REQ_TARGET_RE.exec(lines[i]);
       if (!rm) continue;
@@ -488,7 +627,9 @@
       const cur = parseCountText(lines[i + 1]);
       if (cur != null && tgt > 0) {
         seenKinds.add(kind);
-        out.progress.push({ label: lines[i], current: cur, target: tgt });
+        // 商店版 parseOcrLines：曝光目标 <10000 视为脏值，target 置 null。
+        const normTgt = kind === 'impressions' && tgt < MIN_VALID_IMPRESSION_TARGET ? null : tgt;
+        out.progress.push({ label: lines[i], current: cur, target: normTgt });
         i++;
       }
     }
@@ -504,15 +645,25 @@
   function classifyProgress(progress) {
     const out = {};
     for (const p of progress || []) {
-      if (!p || typeof p.label !== 'string') continue;
-      if (/曝光|展示|impression/i.test(p.label)) out.impressions = p;
-      else if (/粉丝|关注者|follower/i.test(p.label)) out.followers = p;
+      if (!p || typeof p !== 'object') continue;
+      if (IMP_LABEL_RE.test(p.label || '')) {
+        // 商店版 classifyProgress：旧脏缓存曝光目标 <10000 时从 label 重解析自愈。
+        const rawTgt = p.target != null ? Number(p.target) : NaN;
+        if (Number.isFinite(rawTgt) && rawTgt >= MIN_VALID_IMPRESSION_TARGET) {
+          out.impressions = p;
+        } else {
+          const rm = REQ_TARGET_RE.exec(p.label || '');
+          const reparsed = rm ? parseCountText(rm[1]) : null;
+          const healed = reparsed != null && reparsed >= MIN_VALID_IMPRESSION_TARGET ? reparsed : null;
+          out.impressions = Object.assign({}, p, { target: healed });
+        }
+      } else if (FOL_LABEL_RE.test(p.label || '')) out.followers = p;
     }
     return out;
   }
 
   /* 非蓝V数据分析付费墙判定（移植自 XGuru parse.isAnalyticsPaywall，AGPL-3.0） */
-  const PAYWALL_RE = /advanced analytics with (?:plus|x premium)|upgrade to continue|订阅\s*x\s*premium|升级.*继续.*分析|升级.*高级分析/i;
+  const PAYWALL_RE = /advanced analytics with (?:plus|x premium)|upgrade to continue|订阅\s*x\s*premium|訂閱\s*x\s*premium|升级.*继续.*分析|升級.*繼續.*分析|升级.*高级分析|升級.*(?:進階|高級)分析/i;
   const PAYWALL_PATH_RE = /^\/i\/jf\/creators\/analytics_paywall/;
   function isAnalyticsPaywall(pathname, texts) {
     if (PAYWALL_PATH_RE.test(String(pathname || ''))) return true;
@@ -541,7 +692,7 @@
   }
 
   // v1.9.155：移除硬编码的固定基准常量——外部数字冒充用户数据，与诚实口径冲突。
-  const api = { parseOverview, parseContent, parseRewards, parseRewardsLines, classifyProgress, isAnalyticsPaywall, summarize };
+  const api = { parseOverview, parseContent, parseRewards, parseRewardsLines, classifyProgress, isAnalyticsPaywall, summarize, articleExcerpt, parseArticleTitles, bestExcerpt, applyArticleTitles, mergeArticleTitleCache, mergeArticleDetails, decodeUserId };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsSyncCore = api;

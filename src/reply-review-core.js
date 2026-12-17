@@ -34,9 +34,14 @@
   const REPLY_DELAY_MIN_MS = 2500;
   const REPLY_DELAY_MAX_MS = 4500;
   // 自动巡查频控对齐原版 reply-guard PEEK_PROFILES（缺陷#36）：
-  // normal 60 分钟/天 4 次，low 4 小时/天 1 次。settings 里的间隔/上限
-  // 只能收紧不能放宽到原版之上（设置页选项保留，语义在此收口）。
+  // high 30 分钟、normal 60 分钟/天 4 次，low 4 小时/天 1 次
+  // （出处：商店版 0.1.26 src/core/reply-guard.js PEEK_PROFILES，
+  // high:{cooldownMs:HOUR_MS/2}、normal:{HOUR_MS}、low:{4*HOUR_MS}，
+  // 原版无每日上限）。settings 里的间隔/上限只能收紧 normal/low；
+  // high 照原版固定 30 分钟冷却且无每日上限，否则默认间隔 60 分钟/
+  // 每日 4 次会把高频档吃掉（语义在此收口）。
   const PEEK_PROFILES = {
+    high: { cooldownMs: 30 * 60000, maxPerDay: Infinity },
     normal: { cooldownMs: 60 * 60000, maxPerDay: 4 },
     low: { cooldownMs: 4 * 3600000, maxPerDay: 1 },
   };
@@ -49,11 +54,13 @@
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   const low = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase();
   const normHandle = (s) => String(s == null ? '' : s).trim().replace(/^@+/, '').toLowerCase().slice(0, 30);
-  const normWindow = (v) => { const n = Number(v); return WINDOW_OPTIONS.indexOf(n) >= 0 ? n : 24; };
-  const normBatch = (v) => { const n = Number(v); return BATCH_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 5; };
+  // 商店版 core/reply-guard.js：DEFAULT_WINDOW_HOURS=12、DEFAULT_BATCH_LIMIT=10。
+  const normWindow = (v) => { const n = Number(v); return WINDOW_OPTIONS.indexOf(n) >= 0 ? n : 12; };
+  const normBatch = (v) => { const n = Number(v); return BATCH_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 10; };
   const normInterval = (v) => { const n = Number(v); return INTERVAL_OPTIONS.indexOf(n) >= 0 ? n : 60; };
   const normDailyLimit = (v) => { const n = Number(v); return DAILY_LIMIT_OPTIONS.indexOf(n) >= 0 ? n : 4; };
-  const normFreq = (v) => v === 'low' ? 'low' : 'normal';
+  // 出处：商店版 0.1.26 reply-guard.js normalizePeekFreq（high/normal/low，其余 normal）
+  const normFreq = (v) => v === 'high' || v === 'low' ? v : 'normal';
 
   /** 自动巡检频控：仅通知页调用；today 由调用方按本地时区传入。 */
   function canPeek(state, settings, now, today) {
@@ -61,11 +68,15 @@
     const ts = Number.isFinite(now) ? now : Date.now();
     const sane = (v) => Number.isFinite(v) && v > 0 && v <= ts + 300000 ? v : 0; // 未来脏时间戳忽略，不让巡检静默停摆
     if (Number.isFinite(state.mutedUntil) && state.mutedUntil > ts && state.mutedUntil <= ts + 7 * 86400000) return false; // 免打扰本就是未来时刻
-    const prof = PEEK_PROFILES[normFreq(settings.replyReviewFreq)];
-    const intervalMs = Math.max(prof.cooldownMs, normInterval(settings.replyReviewIntervalMinutes) * 60000);
+    const freq = normFreq(settings.replyReviewFreq);
+    const prof = PEEK_PROFILES[freq];
+    // high 照原版 shouldAutoPeekReplies：只看 30 分钟冷却，不叠旧间隔/每日上限设置
+    const intervalMs = freq === 'high' ? prof.cooldownMs
+      : Math.max(prof.cooldownMs, normInterval(settings.replyReviewIntervalMinutes) * 60000);
     if (sane(state.lastPeekAt) && ts - sane(state.lastPeekAt) < intervalMs) return false;
     const count = state.peekDay === today ? (Number(state.peekCount) || 0) : 0;
-    const dailyLimit = Math.min(prof.maxPerDay, normDailyLimit(settings.replyReviewDailyLimit));
+    const dailyLimit = freq === 'high' ? prof.maxPerDay
+      : Math.min(prof.maxPerDay, normDailyLimit(settings.replyReviewDailyLimit));
     return count < dailyLimit;
   }
   const snowflakeMs = (id) => {
@@ -199,6 +210,13 @@
         : (typeof raw.parentId === 'string' || typeof raw.parentId === 'number' ? String(raw.parentId) : '')).slice(0, 32),
       inReplyToScreenName: normHandle(raw.inReplyToScreenName || raw.parentHandle || raw.inReplyToHandle || ''),
       isRetweet: raw.isRetweet === true || raw.retweeted === true,
+      // 0.1.26 copilot.js：favorited（legacy/perspective）与 quotedStatusId
+      // 须穿过归一化，点赞候选/引用背景靠它；photos 同理透传
+      favorited: raw.favorited === true,
+      quotedStatusId: (typeof raw.quotedStatusId === 'string' || typeof raw.quotedStatusId === 'number'
+        ? String(raw.quotedStatusId) : '').slice(0, 32),
+      ...(Array.isArray(raw.photos) && raw.photos.length
+        ? { photos: raw.photos.filter((u) => typeof u === 'string').slice(0, 4) } : {}),
     };
   }
 
@@ -231,6 +249,7 @@
       const longer = c.text.length > prev.text.length ? c : prev;
       const other = longer === c ? prev : c;
       byId.set(c.id, Object.assign({}, other, longer, {
+        favorited: Boolean(longer.favorited || other.favorited),
         parentText: longer.parentText || other.parentText,
         quoted: longer.quoted || other.quoted,
         replyToHandles: longer.replyToHandles.length ? longer.replyToHandles : other.replyToHandles,
@@ -292,7 +311,13 @@
       const c = normalizeComment(raw);
       if (!c) continue;
       const prev = byId.get(c.id);
-      if (!prev || c.text.length > prev.text.length) byId.set(c.id, c);
+      // 0.1.26 copilot.js saveNode：favorited 跨版本合并，任一版已赞即已赞
+      if (!prev || c.text.length > prev.text.length || (c.favorited && !prev.favorited)) {
+        byId.set(c.id, prev ? Object.assign({}, prev, c, {
+          text: c.text.length > prev.text.length ? c.text : prev.text,
+          favorited: Boolean(prev.favorited || c.favorited),
+        }) : c);
+      }
     }
     const belongsToPost = (c) => {
       if (c.id === postId) return false;
@@ -345,6 +370,77 @@
       answered,
       filteredBlacklistCount,
     };
+  }
+
+
+  /* 一键全部点赞候选（照搬 XGuru 商店版 0.1.26 src/pro/post-reply-all/index.js
+   * collectPostLikeCandidates/compareTweetNewest，MAX_LIKE_BATCH=30）：属于本帖
+   * （直回/conversationId/父链≤6 跳）、非转帖、非本人、非黑名单、未 favorited；
+   * createdAt desc（同刻 BigInt id desc）截 limit。入参兼容原版 tweets(Map|Array)
+   * 与咱们 comments，作者字段兼容 authorHandle/author，黑名单兼容
+   * isBlacklisted 函数与咱们 blacklist 数组。 */
+  const MAX_LIKE_BATCH = 30;
+  function compareTweetNewest(a, b) {
+    const dt = (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+    if (dt !== 0) return dt;
+    try {
+      const bi = BigInt(b.id);
+      const ai = BigInt(a.id);
+      return bi > ai ? 1 : (bi < ai ? -1 : 0);
+    } catch (_) {
+      return String(b.id).localeCompare(String(a.id));
+    }
+  }
+  function collectPostLikeCandidates(opts) {
+    const o = opts || {};
+    const pid = String(o.postId || '').trim();
+    const myLow = low(o.myHandle);
+    const limit = Math.max(1, Number(o.maxBatch) || MAX_LIKE_BATCH);
+    const black = new Set(blacklistHandles(o.blacklist));
+    const checkBlocked = typeof o.isBlacklisted === 'function'
+      ? o.isBlacklisted
+      : (black.size ? (h) => black.has(low(h)) : null);
+    const rawTweets = o.tweets instanceof Map ? [...o.tweets.values()]
+      : (Array.isArray(o.tweets) ? o.tweets : (Array.isArray(o.comments) ? o.comments : []));
+    if (!pid) return { candidates: [], totalEligible: 0, skippedLiked: 0, skippedBlacklist: 0 };
+    const byId = new Map();
+    for (const tw of rawTweets) {
+      if (!tw || !tw.id) continue;
+      const tid = String(tw.id);
+      const prev = byId.get(tid);
+      byId.set(tid, prev ? Object.assign({}, prev, tw, { favorited: Boolean(prev.favorited || tw.favorited) }) : tw);
+    }
+    const parentOf = (tw) => String(tw.inReplyToStatusId || tw.parentId || '').trim();
+    const belongsToPost = (tw) => {
+      if (!tw || String(tw.id) === pid) return false;
+      if (parentOf(tw) === pid) return true;
+      const convId = String(tw.conversationId || '').trim();
+      if (convId) return convId === pid;
+      let cur = tw;
+      const seen = new Set([String(tw.id)]);
+      for (let hop = 0; hop < 6 && cur; hop++) {
+        const parentId = parentOf(cur);
+        if (!parentId) break;
+        if (parentId === pid) return true;
+        if (seen.has(parentId)) break;
+        seen.add(parentId);
+        cur = byId.get(parentId) || null;
+      }
+      return false;
+    };
+    const eligible = [];
+    let skippedLiked = 0;
+    let skippedBlacklist = 0;
+    for (const tw of byId.values()) {
+      if (!belongsToPost(tw) || tw.isRetweet) continue;
+      const author = String(tw.authorHandle || tw.author || '').replace(/^@+/, '').trim();
+      if (!author || (myLow && author.toLowerCase() === myLow)) continue;
+      if (checkBlocked && checkBlocked(author)) { skippedBlacklist++; continue; }
+      if (tw.favorited) { skippedLiked++; continue; }
+      eligible.push({ id: String(tw.id), authorHandle: author, createdAt: Number(tw.createdAt) || 0 });
+    }
+    eligible.sort(compareTweetNewest);
+    return { candidates: eligible.slice(0, limit), totalEligible: eligible.length, skippedLiked, skippedBlacklist };
   }
 
   /* 审查排序（照搬原版 sortReviewItems）：decision/suggested=reply 档0、
@@ -592,7 +688,7 @@
 
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, collectCandidates, collectPostUnrepliedCandidates, sortReviewItems, inspectThread, peekPlacement, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
+    normalizeComment, collectCandidates, collectPostUnrepliedCandidates, collectPostLikeCandidates, MAX_LIKE_BATCH, sortReviewItems, inspectThread, peekPlacement, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     AI_HANDLES, isAiAccount, applyAiRisk, draftableCandidates, allAiCandidates,
     compressText, langOfText, quotedContextBlock, replyPerspectiveRules, normHandleList, normQuoted,

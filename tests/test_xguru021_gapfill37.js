@@ -32,7 +32,9 @@ const mutual = read('src/mutual.js');
 const options = read('src/options.js');
 
 ok('account swap runs as SW serial transaction', () => {
-  assert.ok(bg.includes("importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js')"), 'SW loads core');
+  // 0.1.26 对齐后 SW 末尾追加 update-state-core/update-check-background，
+  // 原四 core 顺序不变。
+  assert.ok(bg.includes("importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js', 'update-state-core.js', 'update-check-background.js')"), 'SW loads core');
   assert.ok(bg.includes("msg.type === 'xam_account_swap'"), 'swap handler');
   assert.ok(bg.includes("}, 'xam_account_swap')"), 'swap inside writeChain');
   assert.ok(wb.includes("sendMessage({ type: 'xam_account_swap' }"), 'workbench delegates swap');

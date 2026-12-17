@@ -73,7 +73,7 @@ assert.ok(css.includes('background:rgba(29,155,240,.1);color:#1d9bf0'), 'badge l
 assert.ok(css.includes('background:rgba(245,179,1,.14);color:#925800'), 'pro solid no gradient');
 assert.ok(css.includes('font-size:10.5px'), 'pro 10.5px');
 assert.ok(css.includes('.xwb-head-actions'), '头部文字按钮行');
-assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12.5px;gap:4px;padding:5px 6px}'), 'tab 12.5px');
+assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12px;gap:3px;padding:5px 2px}'), 'tab 12px（商店版 .panel-tabs .panel-tab）');
 // 数据页底部：分享横幅固定条/爆款行/回复占比/空状态
 assert.ok(wb.includes('xwb-share-banner') && wb.includes("t('分享赚会员')"), 'share banner');
 assert.ok(css.includes('.xwb-share-banner{display:flex;align-items:center;gap:6px;margin:6px 11px 8px;min-height:42px'), 'banner size');

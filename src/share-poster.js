@@ -63,22 +63,23 @@
     return '';
   }
 
-  /* 8 套情绪模板文案（照原版 postTemplates 结构，品牌换 X-Helper） */
+  /* 8 套情绪模板文案：照搬商店版 0.1.26 share.js postTemplates（756-1156）
+   * 全文（enrolled/未开通两套 + 每模板独立 CTA 尾），品牌蓝V大神/XGuru→X-Helper、
+   * 链接→SITE_URL；数据字段适配咱们 sharePosterData（trendSum/progress.current/target，
+   * 兼容原版 trend.sum/progress.impressions.pct/showProgress）。ja 沿用中文正文。 */
   function buildTemplates(d, lang) {
     const data = d || {};
     const en = lang === 'en';
     const url = SITE_URL;
     const joinEn = (arr) => (arr.length <= 1 ? arr[0] || '' : arr.length === 2 ? arr[0] + ' and ' + arr[1] : arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1]);
     const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-    const tailZh = '\n\n如果你也想随时看自己的 X 收益预估和爆款数据，也可以装个 X-Helper 试试\n' + url;
-    const tailEn = '\n\nIf you want to track your own payout estimates and top posts, install X-Helper and give it a try\n' + url;
-    let zh, enTexts;
+    let zh, enTexts, tailsZh, tailsEn;
     if (data.enrolled) {
       const hasTotal = num(data.total) != null;
       const hasViews = num(data.periodVerified) != null && data.periodVerified > 0;
       const hasNext = num(data.nextEst) != null;
       const total = hasTotal ? fmtMoney(data.total, 0) : null;
-      const views = hasViews ? fmtCount(data.periodVerified) : null;
+      const views = hasViews ? fmtCountLang(data.periodVerified, lang) : null;
       const next = hasNext ? fmtMoney(data.nextEst, 0) : null;
       const parts = (zhTotal, zhViews, zhNext) => {
         const out = [];
@@ -87,7 +88,7 @@
         if (hasNext) out.push(zhNext(next));
         return out;
       };
-      const enParts = (enTotal, enViews, enNext) => {
+      const ep = (enTotal, enViews, enNext) => {
         const out = [];
         if (hasTotal) out.push(enTotal(total));
         if (hasViews) out.push(enViews(views));
@@ -103,54 +104,141 @@
         milestone: (() => { const p = parts((t) => '累计收益来到 ' + t, (v) => '这期蓝V曝光 ' + v, (n) => '下一笔内容奖励预估 ' + n); return p.length ? '做 X 内容的一小步记录，' + p.join('，') + '，继续稳定输出。' : '做 X 内容的一小步记录，晒一下最近的收益进展，继续稳定输出。'; })(),
         omg: (() => { const p = parts((t) => '累计竟然已经拿到 ' + t + ' 了', (v) => '这期蓝V曝光 ' + v, (n) => '下一笔预估还有 ' + n); return p.length ? '😱 太夸张了，刚看了眼我最近的 X 收益，' + p.join('，') + '。' : '😱 太夸张了，刚看了眼我最近的 X 收益数据。'; })(),
         mindblown: (() => { const p = parts((t) => '累计收益已经进账 ' + t, (v) => '这期蓝V曝光 ' + v, (n) => '下一笔内容奖励预估还有 ' + n); return p.length ? '🤯 我惊呆了，发 X 真能拿到这个数，' + p.join('，') + '。' : '🤯 我惊呆了，刚看了下我最近的 X 收益数据。'; })(),
-        speechless: (() => { const p = parts((t) => '累计已经拿到 ' + t + ' 了', (v) => '这期蓝V曝光 ' + v, (n) => '下一笔预估还有 ' + n); return p.length ? '😅 绝了，没想到最近 X 的收益涨得这么快，' + p.join('，') + '。' : '😅 绝了，没想到最近 X 的收益涨得这么快。'; })(),
+        speechless: (() => { const p = parts((t) => '累计已经拿到 ' + t + ' 了', (v) => '这期蓝V曝光 ' + v, (n) => '下一笔预估还有 ' + n); return p.length ? '😅 绝了，没想到最近 X 的收益涨得这么快，' + p.join('，') + '。' : '😅 绝了，刚看了一眼我最近的 X 收益数据。'; })(),
         hype: (() => { const p = parts((t) => '累计已经拿到 ' + t, (v) => '这期蓝V曝光 ' + v, (n) => '下一笔内容奖励预估 ' + n); return p.length ? '🔥 太牛了，这波 X 收益直接起飞，' + p.join('，') + '，继续冲！' : '🔥 太牛了，这波 X 收益直接起飞，继续冲！'; })(),
       };
-      const ep = (a, b, c) => enParts(a, b, c);
       enTexts = {
-        shock: (() => { const p = ep((t) => 'hit ' + t + ' total', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' coming next payout'); return p.length ? '😭 No way, my X Creator Rewards already ' + joinEn(p) + '.' : '😭 No way, just checked my latest X Creator Rewards numbers.'; })(),
+        shock: (() => { const p = ep((t) => 'hit ' + t + ' total', (v) => (hasTotal ? '' : 'hit ') + v + ' verified views this period', (n) => (!hasTotal && !hasViews ? 'has ' : '') + 'est. ' + n + ' coming next payout'); return p.length ? '😭 No way, my X Creator Rewards already ' + joinEn(p) + '.' : '😭 No way, just checked my latest X Creator Rewards numbers.'; })(),
         flex: (() => { const p = ep((t) => 'earned ' + t + ' so far', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' coming on the next payout'); return p.length ? 'Sharing my latest X numbers. ' + cap(joinEn(p)) + '.' : 'Sharing my latest X Creator Rewards numbers.'; })(),
-        humble: (() => { const p = ep((t) => 'at ' + t + ' earned', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' coming next payout'); return p.length ? 'Just posting on X for fun and somehow already ' + joinEn(p) + '.' : 'Just posting on X for fun and the latest Creator Rewards numbers surprised me.'; })(),
+        humble: (() => { const p = ep((t) => 'at ' + t + ' earned', (v) => (hasTotal ? '' : 'hit ') + v + ' verified views this period', (n) => (!hasTotal && !hasViews ? 'seeing ' : '') + 'est. ' + n + ' coming next payout'); return p.length ? 'Just posting on X for fun and somehow already ' + joinEn(p) + '.' : 'Just posting on X for fun and the latest Creator Rewards numbers surprised me.'; })(),
         milestone: (() => { const p = ep((t) => t + ' total earned', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' for the next payout'); return p.length ? 'Quick X creator check-in. Reached ' + joinEn(p) + '. Keeping at it.' : 'Quick X creator check-in. Sharing my latest Creator Rewards progress.'; })(),
-        omg: (() => { const p = ep((t) => 'hit ' + t + ' total', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' next payout'); return p.length ? '😱 Wild numbers. Just checked my X earnings and ' + joinEn(p) + '.' : '😱 Wild numbers. Just checked my latest X Creator Rewards.'; })(),
+        omg: (() => { const p = ep((t) => 'hit ' + t + ' total', (v) => (hasTotal ? '' : 'hit ') + v + ' verified views this period', (n) => (!hasTotal && !hasViews ? 'see ' : '') + 'est. ' + n + ' next payout'); return p.length ? '😱 Wild numbers. Just checked my X earnings and ' + joinEn(p) + '.' : '😱 Wild numbers. Just checked my latest X Creator Rewards.'; })(),
         mindblown: (() => { const p = ep((t) => t + ' earned so far', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' next payout'); return p.length ? '🤯 Mind blown that posting on X adds up like this. ' + cap(joinEn(p)) + '.' : '🤯 Mind blown by my latest X Creator Rewards numbers.'; })(),
-        speechless: (() => { const p = ep((t) => 'already ' + t + ' earned', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' next'); return p.length ? '😅 Did not expect my X payouts to grow this fast. ' + cap(joinEn(p)) + '.' : '😅 Did not expect my X payouts to grow this fast.'; })(),
-        hype: (() => { const p = ep((t) => t + ' earned so far', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' next payout'); return p.length ? "🔥 Let's go, my X earnings are taking off. " + cap(joinEn(p)) + '.' : "🔥 Let's go, my X earnings are taking off."; })(),
+        speechless: (() => { const p = ep((t) => 'already ' + t + ' earned', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' next'); return p.length ? '😅 Did not expect my X payouts to grow this fast. ' + cap(joinEn(p)) + '.' : '😅 Did not expect my latest X Creator Rewards to look like this.'; })(),
+        hype: (() => { const p = ep((t) => t + ' earned so far', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' next payout'); return p.length ? "🔥 Let's go, my X earnings are taking off. " + cap(joinEn(p)) + '.' : "🔥 Let's go, my X Creator Rewards are taking off."; })(),
+      };
+      tailsZh = {
+        shock: '如果你也想随时看自己的 X 收益预估和爆款数据，也可以装个 X-Helper 试试',
+        flex: '如果你也想随时看自己的 X 收益预估和爆款数据，也可以装个 X-Helper 试试',
+        humble: '想顺手看下自己能分多少的话，也可以装个 X-Helper 试试',
+        milestone: '也在认真做 X 账号的朋友，想实时追踪收益预估和爆款的话，可以装个 X-Helper 试试',
+        omg: '如果你也想实时看自己的 X 收益预估和爆款数据，抓紧装个 X-Helper 试试',
+        mindblown: '想第一时间看清自己能分多少收益和哪条最爆，也可以装个 X-Helper 试试',
+        speechless: '如果你也想顺手看看自己的收益预估和爆款数据，也可以装个 X-Helper 试试',
+        hype: '也在冲 X 创作者收益的朋友，想实时盯着预估金额和爆款的话，可以装个 X-Helper 试试',
+      };
+      tailsEn = {
+        shock: 'If you want to track your own payout estimates and top posts, install X-Helper and give it a try',
+        flex: 'If you want to track your own payout estimates and top posts, install X-Helper and give it a try',
+        humble: "If you're curious what your own payouts and top posts look like, install X-Helper and try it out",
+        milestone: "If you're building on X and want live payout estimates and top post stats, install X-Helper to try",
+        omg: 'If you want live payout estimates and top post tracking on X, install X-Helper and try it',
+        mindblown: 'Want to see your own payout estimates and top posts live? Install X-Helper to try',
+        speechless: 'If you want to keep an eye on your own payout estimates and top posts, try X-Helper',
+        hype: "If you're pushing X Creator Rewards too and want live payout tracking, try X-Helper",
       };
     } else {
-      const views7 = num(data.trendSum) != null && data.trendSum > 0 ? fmtCount(data.trendSum) : null;
+      const trendSum = num(data.trendSum) != null ? data.trendSum : (data.trend ? data.trend.sum : null);
+      const views7 = num(trendSum) != null && trendSum > 0 ? fmtCountLang(trendSum, lang) : null;
       const prog = data.progress && data.progress.impressions;
-      const pct = prog && prog.target > 0 ? Math.min(100, Math.round((prog.current / prog.target) * 100)) : null;
-      const core = views7 && pct != null ? '近 7 天蓝V曝光 ' + views7 + '，内容奖励门槛已完成 ' + pct + '%'
-        : views7 ? '近 7 天蓝V曝光 ' + views7 : pct != null ? '内容奖励门槛已完成 ' + pct + '%' : '刚看了下我最近的 X 账号数据';
-      const coreEn = views7 && pct != null ? views7 + ' verified views in 7 days, ' + pct + '% to the Creator Rewards bar'
-        : views7 ? views7 + ' verified views in 7 days' : pct != null ? pct + '% to the Creator Rewards bar' : 'just checked my latest X numbers';
+      const pct = data.showProgress === false ? null
+        : prog && prog.pct != null ? Math.round(prog.pct * 100)
+        : prog && prog.target > 0 && num(prog.current) != null ? Math.min(100, Math.round((prog.current / prog.target) * 100)) : null;
+      const pick = (none, v, p, both) => (views7 && pct != null ? both : views7 ? v : pct != null ? p : none);
       zh = {
-        shock: '😭 天塌了，' + core + '。',
-        flex: '晒一下我最近的 X 数据：' + core + '。',
-        humble: '平时随手发发，' + core + '，还挺惊喜。',
-        milestone: '做 X 内容的一小步记录：' + core + '，继续稳定输出。',
-        omg: '😱 太夸张了，' + core + '。',
-        mindblown: '🤯 我惊呆了，' + core + '。',
-        speechless: '😅 绝了，' + core + '。',
-        hype: '🔥 冲起来，' + core + '，继续冲！',
+        shock: pick('😭 天塌了，刚看了下我最近的 X 账号数据。',
+          '😭 天塌了，我近 7 天的 X 蓝V曝光竟然涨了 ' + views7 + '。',
+          '😭 天塌了，我的 X 内容奖励门槛竟然已经完成 ' + pct + '% 了。',
+          '😭 天塌了，我近 7 天的 X 蓝V曝光竟然涨了 ' + views7 + '，内容奖励门槛已经完成 ' + pct + '% 了。'),
+        flex: pick('晒一下我最近的 X 账号数据。',
+          '晒一下我近 7 天的 X 数据，蓝V曝光涨了 ' + views7 + '。',
+          '晒一下我最近的 X 进度，内容奖励门槛已经完成 ' + pct + '% 了。',
+          '晒一下我近 7 天的 X 数据，蓝V曝光涨了 ' + views7 + '，内容奖励门槛已经完成 ' + pct + '% 了。'),
+        humble: pick('平时也就是在 X 上随手发发，刚看了下最近的数据走势还不错。',
+          '平时也就是在 X 上随手发发，没想到近 7 天蓝V曝光就涨了 ' + views7 + '。',
+          '平时也就是在 X 上随手发发，内容奖励门槛不知不觉都完成 ' + pct + '% 了。',
+          '平时也就是在 X 上随手发发，没想到近 7 天蓝V曝光涨了 ' + views7 + '，内容奖励门槛不知不觉都完成 ' + pct + '% 了。'),
+        milestone: pick('做 X 账号的阶段打卡，晒一下最近的数据，继续稳定输出。',
+          '做 X 账号的阶段打卡，近 7 天蓝V曝光 +' + views7 + '，继续稳定输出。',
+          '做 X 账号的阶段打卡，内容奖励门槛推进到 ' + pct + '% 了，离开通又近一步。',
+          '做 X 账号的阶段打卡，近 7 天蓝V曝光 +' + views7 + '，内容奖励门槛推进到 ' + pct + '% 了，离开通又近一步。'),
+        omg: pick('😱 太夸张了，刚看了眼我最近的 X 账号数据。',
+          '😱 太夸张了，我近 7 天的 X 蓝V曝光竟然冲到了 ' + views7 + '。',
+          '😱 太夸张了，我的 X 内容奖励门槛已经完成 ' + pct + '% 了。',
+          '😱 太夸张了，我近 7 天的 X 蓝V曝光竟然冲到了 ' + views7 + '，内容奖励门槛已经完成 ' + pct + '% 了。'),
+        mindblown: pick('🤯 我惊呆了，刚看了下我最近的 X 账号数据。',
+          '🤯 我惊呆了，近 7 天 X 蓝V曝光直接涨了 ' + views7 + '。',
+          '🤯 我惊呆了，X 内容奖励门槛已经推进到 ' + pct + '% 了。',
+          '🤯 我惊呆了，近 7 天 X 蓝V曝光直接涨了 ' + views7 + '，内容奖励门槛已经推进到 ' + pct + '% 了。'),
+        speechless: pick('😅 绝了，刚看了下最近 X 账号的曝光表现。',
+          '😅 绝了，没想到近 7 天蓝V曝光一下涨了 ' + views7 + '。',
+          '😅 绝了，内容奖励门槛不知不觉已经完成 ' + pct + '% 了。',
+          '😅 绝了，没想到近 7 天蓝V曝光一下涨了 ' + views7 + '，内容奖励门槛不知不觉已经 ' + pct + '% 了。'),
+        hype: pick('🔥 太牛了，这波 X 账号数据直接起飞，继续冲！',
+          '🔥 太牛了，近 7 天蓝V曝光直接冲了 +' + views7 + '，继续冲！',
+          '🔥 太牛了，内容奖励门槛已经完成 ' + pct + '% 了，继续冲！',
+          '🔥 太牛了，近 7 天蓝V曝光直接冲了 +' + views7 + '，内容奖励门槛已经完成 ' + pct + '% 了，继续冲！'),
       };
       enTexts = {
-        shock: '😭 No way — ' + coreEn + '.',
-        flex: 'Sharing my latest X numbers: ' + coreEn + '.',
-        humble: 'Just posting for fun — ' + coreEn + '.',
-        milestone: 'Quick X creator check-in: ' + coreEn + '. Keeping at it.',
-        omg: '😱 Wild numbers — ' + coreEn + '.',
-        mindblown: '🤯 Mind blown — ' + coreEn + '.',
-        speechless: '😅 Did not expect this — ' + coreEn + '.',
-        hype: "🔥 Let's go — " + coreEn + '.',
+        shock: pick('😭 No way, just checked my latest X stats.',
+          "😭 No way, I picked up " + views7 + " verified views on X in the last 7 days.",
+          "😭 No way, I'm already " + pct + "% of the way to the X Creator Rewards goal.",
+          "😭 No way, I picked up " + views7 + " verified views in 7 days and I'm already " + pct + "% to the Creator Rewards goal."),
+        flex: pick('Sharing my latest X stats.',
+          'My last 7 days on X. Picked up ' + views7 + ' verified views.',
+          'My X progress lately. Now ' + pct + '% of the way to the Creator Rewards goal.',
+          'My last 7 days on X. Picked up ' + views7 + ' verified views, now ' + pct + '% of the way to the Creator Rewards goal.'),
+        humble: pick('Just posting on X like usual and the recent numbers look better than expected.',
+          'Just posting on X like usual and somehow added ' + views7 + ' verified views in 7 days.',
+          'Just posting on X like usual and somehow already ' + pct + '% of the way to Creator Rewards.',
+          'Just posting on X like usual and somehow added ' + views7 + ' verified views in 7 days, already ' + pct + '% to the Creator Rewards goal.'),
+        milestone: pick('Quick X creator check-in. Sharing my latest account stats and keeping at it.',
+          'Quick X creator check-in. Added ' + views7 + ' verified views in the last 7 days. Keeping at it.',
+          'Quick X creator check-in. Now ' + pct + '% of the way to Creator Rewards. Getting closer.',
+          'Quick X creator check-in. Added ' + views7 + ' verified views in 7 days, now ' + pct + '% of the way to Creator Rewards. Getting closer.'),
+        omg: pick('😱 Wild numbers. Just checked my latest X stats.',
+          '😱 Wild numbers. Hit ' + views7 + ' verified views in the last 7 days.',
+          '😱 Wild numbers. Already ' + pct + '% of the way to X Creator Rewards.',
+          '😱 Wild numbers. Hit ' + views7 + ' verified views in the last 7 days, already ' + pct + '% of the way to X Creator Rewards.'),
+        mindblown: pick('🤯 Mind blown by my latest X account stats.',
+          '🤯 Mind blown by the momentum. ' + views7 + ' verified views in 7 days.',
+          '🤯 Mind blown by the momentum. Already ' + pct + '% of the way to X Creator Rewards.',
+          '🤯 Mind blown by the momentum. ' + views7 + ' verified views in 7 days and already ' + pct + '% to X Creator Rewards.'),
+        speechless: pick('😅 Did not expect my recent X numbers to look like this.',
+          '😅 Did not expect this jump. Picked up ' + views7 + ' verified views on X in 7 days.',
+          '😅 Did not expect this jump. Already ' + pct + '% of the way to X Creator Rewards.',
+          '😅 Did not expect this jump. ' + views7 + ' verified views in 7 days and already ' + pct + '% of the way to X Creator Rewards.'),
+        hype: pick("🔥 Let's go, my X stats are picking up fast.",
+          "🔥 Let's go, +" + views7 + ' verified views in the last 7 days.',
+          "🔥 Let's go, already " + pct + '% of the way to X Creator Rewards.',
+          "🔥 Let's go, +" + views7 + ' verified views in the last 7 days and ' + pct + '% of the way to X Creator Rewards.'),
+      };
+      tailsZh = {
+        shock: '如果你也想随时看自己的蓝V曝光进度和爆款数据，也可以装个 X-Helper 试试',
+        flex: '如果你也想随时看自己的蓝V曝光进度和爆款数据，也可以装个 X-Helper 试试',
+        humble: '想顺手盯着自己离开通还差多少的话，也可以装个 X-Helper 试试',
+        milestone: '也在冲内容奖励门槛的朋友，想实时看曝光进度和爆款的话，可以装个 X-Helper 试试',
+        omg: '如果你也想随时盯着自己的蓝V曝光进度和爆款，抓紧装个 X-Helper 试试',
+        mindblown: '想看清自己离开通收益还差多少和哪条最爆，也可以装个 X-Helper 试试',
+        speechless: '如果你也想顺手看看自己的曝光进度和爆款数据，也可以装个 X-Helper 试试',
+        hype: '也在冲 X 创作者收益的朋友，想实时盯着进度和爆款的话，可以装个 X-Helper 试试',
+      };
+      tailsEn = {
+        shock: 'If you want to track your own verified views and top posts, install X-Helper and give it a try',
+        flex: 'If you want to track your own verified views and top posts, install X-Helper and give it a try',
+        humble: "If you're curious how close you are to qualifying, install X-Helper and try it out",
+        milestone: "If you're working toward Creator Rewards and want live progress tracking, install X-Helper to try",
+        omg: 'If you want to track your own verified views and top posts, install X-Helper and try it',
+        mindblown: 'Want to see how close you are to Creator Rewards live? Install X-Helper to try',
+        speechless: 'If you want to keep an eye on your own progress and top posts, try X-Helper',
+        hype: "If you're pushing for Creator Rewards too and want live tracking, try X-Helper",
       };
     }
     return TEMPLATE_META.map((m) => ({
       id: m.id,
       label: en ? m.en : lang === 'ja' ? m.ja : m.zh,
       icon: MOOD_ICONS[m.id] || '',
-      text: (en ? enTexts[m.id] : zh[m.id]) + (en ? tailEn : tailZh),
+      text: (en ? enTexts[m.id] + '\n\n' + tailsEn[m.id] : zh[m.id] + '\n\n' + tailsZh[m.id]) + '\n' + url,
     }));
   }
   function orderTemplates(list, lastUsedId) {
@@ -214,13 +302,22 @@
       .sort((a, b) => (a.date > b.date ? 1 : -1));
     const recentPayouts = mergedPayouts.slice(-3);
 
-    const periodVerified = v.impV != null ? v.impV : (num(m.periodVerified) != null ? m.periodVerified : null);
-    const periodShare = v.share != null ? v.share : (num(m.share) != null ? m.share : null);
+    // 原版 collectPayout 回退链：payoutStats[payDate] → sincePayout；咱们字段优先
+    const pStat = payDate && m.earnings && m.earnings.payoutStats ? m.earnings.payoutStats[payDate] : null;
+    const periodVerified = v.impV != null ? v.impV
+      : num(m.periodVerified) != null ? m.periodVerified
+      : pStat ? pStat.rawImpV : m.sincePayout ? m.sincePayout.verified : null;
+    const periodShare = v.share != null ? v.share
+      : num(m.share) != null ? m.share
+      : pStat && pStat.rawImp > 0 ? pStat.rawImpV / pStat.rawImp
+      : m.sincePayout ? m.sincePayout.share : null;
 
     return {
       cardType: 'payout',
       handle: cel.handle || m.handle || '',
-      displayName: cel.displayName || m.name || null,
+      displayName: cel.displayName || m.displayName || m.name || null,
+      now: m.now,
+      tz: m.tz || null,
       avatar: cel.avatar || m.avatar || null,
       payDate,
       actual,
@@ -230,8 +327,8 @@
       status,
       tier,
       showBeatEstimate,
-      total: cel.totalEarned != null ? cel.totalEarned : (num(m.total) != null ? m.total : null),
-      payoutCount: cel.payoutCount || mergedPayouts.length || 1,
+      total: cel.totalEarned != null ? cel.totalEarned : (num(m.total) != null ? m.total : (m.earnings && m.earnings.total != null ? m.earnings.total : null)),
+      payoutCount: cel.payoutCount || (m.earnings && m.earnings.totalPayoutCount) || mergedPayouts.length || 1,
       recentPayouts,
       periodVerified,
       periodShare,
@@ -787,27 +884,36 @@
     return s + '…';
   }
   function wrapLines(g, text, maxW, maxLines) {
+    // 照搬原版 share.js wrapLines：仅溢出时末行加省略号（恰好满行不加）
     const chars = [...String(text || '')];
     const lines = [];
-    let line = '';
+    let cur = '';
     for (const ch of chars) {
-      if (ch === '\n') { lines.push(line); line = ''; if (lines.length >= maxLines) break; continue; }
-      if (g.measureText(line + ch).width > maxW && line) {
-        lines.push(line); line = ch;
-        if (lines.length >= maxLines) break;
-      } else line += ch;
+      if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+      if (g.measureText(cur + ch).width > maxW && cur) {
+        lines.push(cur);
+        cur = ch;
+      } else cur += ch;
     }
-    if (lines.length < maxLines && line) lines.push(line);
-    if (lines.length === maxLines) lines[maxLines - 1] = fitText(g, lines[maxLines - 1] + '…', maxW);
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      lines.length = maxLines;
+      lines[maxLines - 1] = fitText(g, lines[maxLines - 1] + '…', maxW);
+    }
     return lines;
   }
   function loadBitmap(url) {
     if (!url || typeof Image === 'undefined') return Promise.resolve(null);
     return new Promise((resolve) => {
       const img = new Image();
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+      // 原版 loadBitmap 带 AbortSignal 超时；咱们 Image 版同口径兜底，
+      // 头像挂起不能拖死整张海报（超时按无头像绘制）。
+      const timer = setTimeout(() => finish(null), 8000);
       img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
+      img.onload = () => finish(img);
+      img.onerror = () => finish(null);
       img.src = url;
     });
   }
@@ -842,6 +948,24 @@
       ]);
       drawPayoutCard(g2, pd, avatar2, logo2, spiritImg, lang);
       return new Promise((resolve) => c2.toBlob((b) => resolve(b), 'image/png'));
+    }
+    // 曝光分享卡（原版 share.js draw() exposure 分支）：动态高度画布
+    if (o.exposure || (d && d.cardType === 'exposure')) {
+      const ed = o.exposure ? collectExposure(d, o.exposure, lang) : d;
+      const pm = posterMetrics(ed);
+      const c3 = document.createElement('canvas');
+      c3.width = pm.width; c3.height = pm.height;
+      const g3 = c3.getContext('2d');
+      const [avatar3, logo3] = await Promise.all([
+        loadBitmap(ed.avatar),
+        loadBitmap((() => { try { return chrome.runtime.getURL('icons/icon128.png'); } catch (e) { return null; } })()),
+      ]);
+      g3.fillStyle = '#f7f9f9';
+      g3.fillRect(0, 0, pm.width, pm.height);
+      drawHeader(g3, ed, avatar3, logo3, lang);
+      drawExposureCard(g3, ed, pm, lang);
+      drawExposureFooter(g3, pm.qy, pm.qs, lang);
+      return new Promise((resolve) => c3.toBlob((b) => resolve(b), 'image/png'));
     }
     const en = lang === 'en';
     const L = (zh, e) => (en ? e : zh);
@@ -1001,41 +1125,1472 @@
     });
   }
 
+
+  /* ---------- 曝光分享卡（照商店版 0.1.26 content/share.js 移植，AGPL-3.0） ----------
+   * collectExposure 116-303 / exposureTemplates 471-755 / posterMetrics 1305-1329 /
+   * drawHeader 1330-1427 / drawMetricChange 1428-1448 / drawStatsStrip 1449-1516 /
+   * drawWaveFrame 1517-1701 / drawExposureCard 1702-1847 / drawFooter 2226-2244；
+   * metricChange 照 content/view.js:829-843。品牌蓝V大神/XGuru→X-Helper，
+   * 二维码→SITE_URL。入口：openSharePoster(data, { exposure: { scope, kind, mode,
+   * chartMetric } })，data 形状同原版 buildModel 的 exposure/today/daily7/trend 字段，
+   * items 同时兼容咱们 ExposureCore 的 { post, delta } 归因行。 */
+  const CHANGE_ARROW = 'M3 13Q9.2 12 10 3.4M4.3 6.5Q8.9 2.5 10 3Q11.2 3.4 13.4 8.2';
+  function metricChange(changePct, digits) {
+    if (!Number.isFinite(changePct)) return null;
+    if (changePct === 0) return { direction: '', amount: '0%', color: '#536471' };
+    const pct = changePct * 100;
+    const magnitude = Math.abs(pct);
+    const rounded = digits && magnitude < 100 ? Number(magnitude.toFixed(digits)) : Math.abs(Math.round(pct));
+    const amount = rounded === 0 ? (digits ? '<0.1%' : '<1%')
+      : rounded > 999 ? '999%+' : rounded + '%';
+    return { direction: pct > 0 ? 'up' : 'down', amount, color: pct > 0 ? '#22795e' : '#b44b53', path: CHANGE_ARROW };
+  }
+  function fmtHour(ms) {
+    if (!ms || !Number.isFinite(ms)) return '—';
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2, '0') + ':00';
+  }
+  function fmtHM(ms) {
+    if (!ms || !Number.isFinite(ms)) return '—';
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function niceMax(v) {
+    if (!Number.isFinite(v) || v <= 0) return 10;
+    const exp = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const s of [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10]) if (s * exp >= v) return s * exp;
+    return 10 * exp;
+  }
+  function deriveHourlyFromTrace(trace) {
+    if (!trace || trace.length < 4) return [];
+    const byHour = new Map();
+    for (const pt of trace) byHour.set(Math.floor(pt.ts / 3600000) * 3600000, pt.total);
+    const hours = [...byHour.keys()].sort((a, b) => a - b);
+    if (hours.length < 4) return [];
+    const out = [];
+    for (let i = 1; i < hours.length; i++) {
+      out.push({ ts: hours[i], imp: Math.max(0, byHour.get(hours[i]) - byHour.get(hours[i - 1])) });
+    }
+    return out;
+  }
+  // 归因行归一：原版 {text,kind,delta,impressions,rate} 与 ExposureCore {post,delta} 都认
+  function normExpItem(x) {
+    if (!x) return null;
+    const p = x.post || x;
+    const kind = p.kind === 'article' || p.kind === 'longform' ? 'article'
+      : p.kind === 'reply' || p.isReply ? 'reply' : 'post';
+    return {
+      text: String(p.text || p.title || ''),
+      kind,
+      delta: num(x.delta) || 0,
+      impressions: num(p.impressions != null ? p.impressions : p.views) || 0,
+      rate: num(x.rate) || 0,
+    };
+  }
+  function expCounts(items) {
+    const c = { all: items.length, post: 0, article: 0, reply: 0 };
+    items.forEach((x) => { c[x.kind]++; });
+    return c;
+  }
+
+
+  function collectExposure(m, state, lang) {
+    m = m || {};
+    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const FC = (v) => fmtCountLang(v, lang);
+    const st = state || {};
+    const scope = st.scope === 'today' ? 'today' : '7d';
+    const kind = st.kind === 'post' || st.kind === 'article' || st.kind === 'reply' ? st.kind : 'all';
+    const expAll = m.exposure || {};
+    const verifiedFollowers = m.verifiedFollowers != null ? m.verifiedFollowers
+      : (m.progress && m.progress.followers && m.progress.followers.current != null ? m.progress.followers.current : null);
+    const base = {
+      cardType: 'exposure', scope, kind,
+      handle: m.handle, displayName: m.displayName || m.name || null, avatar: m.avatar,
+      followers: m.followers != null ? m.followers : null, verifiedFollowers,
+      now: m.now, tz: m.tz || null,
+    };
+    if (scope === 'today') {
+      const rawExp = expAll.today || {};
+      const expItems = (rawExp.items || []).map(normExpItem).filter(Boolean);
+      const exp = Object.assign({}, rawExp, {
+        items: expItems,
+        counts: rawExp.counts || expCounts(expItems),
+        trackedSum: rawExp.trackedSum != null ? rawExp.trackedSum
+          : expItems.reduce((a, x) => a + x.delta, 0),
+      });
+      let published = null;
+      if (st.mode === 'published' && rawExp.published) {
+        const pItems = (rawExp.published.items || []).map(normExpItem).filter(Boolean);
+        const views = rawExp.published.views || { all: 0, post: 0, article: 0, reply: 0 };
+        if (!rawExp.published.views) pItems.forEach((x) => { views.all += x.impressions; views[x.kind] += x.impressions; });
+        published = Object.assign({}, rawExp.published, {
+          items: pItems, views, counts: rawExp.published.counts || expCounts(pItems),
+        });
+      }
+      const day = published ? published.day : exp.day || (m.today && m.today.date) || null;
+      const liveTotal = m.today && m.today.total != null ? m.today.total : null;
+      const estVerified = m.today && m.today.estVerified != null ? m.today.estVerified : null;
+      const changePct = m.today && m.today.changePct != null ? m.today.changePct : null;
+      const change = metricChange(changePct);
+      const share = m.today && m.today.share != null ? m.today.share : null;
+      const trackedSum = exp.trackedSum || 0;
+      const untracked = liveTotal != null ? Math.max(0, liveTotal - trackedSum) : 0;
+      const itemCount = published ? published.counts[kind] : (exp.counts && exp.counts.all) || 0;
+      const officialH = m.todayHourly && m.todayHourly.length >= 3 ? m.todayHourly : null;
+      const derivedH = !officialH ? deriveHourlyFromTrace(m.todayTrace) : null;
+      const hours = officialH || (derivedH && derivedH.length >= 3 ? derivedH : null);
+      let chart = null;
+      if (hours) {
+        chart = { mode: 'hourly', title: L('今日增长趋势', "Today's growth trend"), cap: '', zoom: false,
+          points: hours.map((h) => ({ val: h.imp || 0, label: fmtHour(h.ts) })) };
+      } else if (m.todayTrace && m.todayTrace.length >= 2) {
+        const rawTrace = m.todayTrace;
+        let trace = rawTrace;
+        if (rawTrace.length > 24) {
+          trace = [];
+          for (let i = 0; i < 23; i++) trace.push(rawTrace[Math.round((i / 23) * (rawTrace.length - 1))]);
+          trace.push(rawTrace[rawTrace.length - 1]);
+        }
+        chart = { mode: 'trace', title: L('今日增长趋势', "Today's growth trend"), cap: '', zoom: true,
+          points: trace.map((pt) => ({ val: pt.total || 0, label: fmtHM(pt.ts) })) };
+      }
+      const rawItems = published ? published.items : exp.items || [];
+      const filtered = kind === 'all' ? rawItems : rawItems.filter((x) => x.kind === kind);
+      const items = filtered.slice(0, 5).map((item) => ({
+        text: item.text, kind: item.kind || 'post',
+        value: published ? item.impressions : item.delta || 0,
+        total: item.impressions || 0, isDelta: !published, rate: item.rate || 0,
+      }));
+      const stats = [
+        [L('蓝V曝光（估算）', 'Est. verified'), estVerified != null ? FC(estVerified) : '—', BLUE],
+        published
+          ? [L('今日新帖曝光', 'New post views'), FC(published.views[kind]), INK, L(itemCount + ' 条', itemCount + ' items'), true]
+          : [L('今日总曝光', "Today's views"), '+' + FC(trackedSum), INK, L(itemCount + ' 篇', itemCount + ' posts'), true],
+        change ? [L('较昨日同期', 'vs same time yesterday'), change]
+          : share != null ? [L('蓝V占比', 'Verified share'), Math.round(share * 100) + '%', INK]
+          : [L('未归因曝光', 'Unattributed'), FC(untracked), MUTE],
+      ];
+      return Object.assign(base, {
+        day,
+        scopeBadge: day ? L('今日曝光 · ' + fmtDayDot(day), 'Today · ' + fmtDayDot(day)) : L('今日曝光明细', "Today's views"),
+        heroLabel: L('今日实时总曝光', 'Today live total views'),
+        heroValue: liveTotal != null ? liveTotal : trackedSum,
+        heroHasValue: liveTotal != null || trackedSum > 0,
+        heroDeltaPct: changePct, estVerified, trackedSum, itemCount, share,
+        isDelta: !published, chart, items, stats,
+      });
+    }
+    const raw7 = expAll.range7 || {};
+    const normRange = (r) => {
+      const items = ((r && r.items) || []).map(normExpItem).filter(Boolean);
+      return Object.assign({}, r, {
+        items,
+        sum: r && r.sum != null ? r.sum : items.reduce((a, x) => a + (x.delta || x.impressions), 0),
+        counts: (r && r.counts) || expCounts(items),
+        coveredDays: (r && r.coveredDays) || 0,
+      });
+    };
+    const r7 = { days: 7, published: normRange(raw7.published), delta: normRange(raw7.delta) };
+    const mode = st.mode === 'delta' || st.mode === 'published' ? st.mode
+      : (r7.delta && r7.delta.coveredDays >= 7 ? 'delta' : 'published');
+    const isDelta = mode === 'delta';
+    const chartMetric = st.chartMetric === 'imp' ? 'imp' : 'impV';
+    const active = (isDelta ? r7.delta : r7.published) || { items: [], sum: 0, counts: { all: 0 } };
+    const days = m.daily7 || [];
+    const dateRange = days.length >= 2
+      ? fmtDayDot(days[0].date) + L(' ～ ', ' ~ ') + fmtDayDot(days[days.length - 1].date) : '';
+    const total7d = m.trendTotal && m.trendTotal.sum != null ? m.trendTotal.sum : null;
+    const verified7d = m.trend && m.trend.sum != null ? m.trend.sum
+      : (num(m.trendSum) != null ? m.trendSum : null);
+    const share7d = total7d > 0 && verified7d != null ? verified7d / total7d : null;
+    const trend = total7d != null ? m.trendTotal : m.trend;
+    const changePct = trend && trend.changePct != null ? trend.changePct : null;
+    const chart = days.length >= 2 ? {
+      mode: 'daily7', metric: chartMetric,
+      title: L('近 7 天每日走势', 'Daily trend (7d)'),
+      cap: chartMetric === 'imp' ? L('总曝光 · 每日', 'Total views · daily') : L('蓝V曝光 · 每日', 'Verified views · daily'),
+      zoom: false,
+      points: days.map((pt) => ({ val: pt[chartMetric] || 0, label: fmtDayDot(pt.date) })),
+    } : null;
+    const filtered = kind === 'all' ? active.items : active.items.filter((x) => x.kind === kind);
+    const items = filtered.slice(0, 5).map((item) => ({
+      text: item.text, kind: item.kind || 'post',
+      value: isDelta ? (item.delta || 0) : (item.impressions || 0),
+      total: item.impressions || 0, isDelta, rate: item.rate || 0,
+    }));
+    const itemCount = (active.counts && active.counts.all) || 0;
+    const ratio = share7d != null ? share7d / 0.1 : null;
+    const stats = [
+      [L('近 7 天蓝V曝光', 'Verified views'), verified7d != null ? FC(verified7d) : '—', BLUE],
+      [L('蓝V占比', 'Verified share'), share7d != null ? Math.round(share7d * 100) + '%' : '—', INK,
+        ratio != null ? '×' + ratio.toFixed(1) : '', ratio != null && ratio < 1],
+      [isDelta ? L('追踪新增合计', 'Tracked gains') : L('7天发布总曝光', 'Published total'),
+        (isDelta ? '+' : '') + FC(active.sum || 0), INK, L(itemCount + ' 篇', itemCount + ' items'), true],
+    ];
+    return Object.assign(base, {
+      scopeBadge: dateRange ? L('近 7 天 · ' + dateRange, 'Last 7d · ' + dateRange) : L('近 7 天曝光明细', 'Last 7 days views'),
+      heroLabel: total7d != null ? L('近 7 天总曝光', 'Total views · last 7 days') : L('近 7 天蓝V曝光', 'Verified views · last 7 days'),
+      heroValue: total7d != null ? total7d : (verified7d != null ? verified7d : 0),
+      heroHasValue: total7d != null || verified7d != null,
+      heroDeltaPct: changePct, total7d, verified7d, share7d,
+      activeSum: active.sum || 0, itemCount, mode, isDelta, chartMetric, dateRange, chart, items, stats,
+    });
+  }
+
+  function exposureTemplates(d, lang) {
+    const url = SITE_URL;
+    const joinEn = (arr) => (arr.length <= 1 ? arr[0] || '' : arr.length === 2 ? arr[0] + ' and ' + arr[1] : arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1]);
+    const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const FC = (v) => fmtCountLang(v, lang);
+    const isToday = d.scope === 'today';
+    const hasHero = !!d.heroHasValue && d.heroValue != null && Number.isFinite(d.heroValue) && d.heroValue > 0;
+    const hero = hasHero ? FC(d.heroValue) : null;
+    const verifiedNum = isToday ? d.estVerified : d.verified7d;
+    const hasVerified = verifiedNum != null && Number.isFinite(verifiedNum) && verifiedNum > 0;
+    const verified = hasVerified ? FC(verifiedNum) : null;
+    const topItem = Array.isArray(d.items) && d.items.length ? d.items[0] : null;
+    const hasTop = !!(topItem && topItem.value > 0);
+    const topVal = hasTop ? `${topItem.isDelta ? '+' : ''}${FC(topItem.value)}` : null;
+    const count = d.itemCount > 0 ? d.itemCount : null;
+
+    const zhParts = (leadTotal, leadVerified, leadTop, leadCount) => {
+      const arr = [];
+      if (hero) arr.push(leadTotal(hero));
+      if (verified) arr.push(leadVerified(verified));
+      if (topVal) arr.push(leadTop(topVal));
+      else if (count) arr.push(leadCount(count));
+      return arr;
+    };
+    const enParts = (leadTotal, leadVerified, leadTop) => {
+      const arr = [];
+      if (hero) arr.push(leadTotal(hero));
+      if (verified) arr.push(leadVerified(verified));
+      if (!verified && topVal) arr.push(leadTop(topVal));
+      return arr;
+    };
+
+    const specs = isToday
+      ? [
+          {
+            id: 'shock',
+            zhLabel: '天塌了体',
+            enLabel: 'Plot twist',
+            zhLine: (() => {
+              const p = zhParts((v) => `实时总曝光已经冲到 ${v}`, (v) => `蓝V曝光也有 ${v}`, (v) => `单条最高贡献了 ${v}`, (c) => `已经跑出 ${c} 篇有曝光的内容`);
+              return p.length ? `😭 天塌了，刚看了眼今天的 X 曝光明细，${p.join('，')}。` : '😭 天塌了，刚看了眼今天的 X 实时曝光明细。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} live views`, (v) => `~${v} verified`, (v) => `${v} from my top post`);
+              return p.length ? `😭 No way, today's X views hit ${joinEn(p)}.` : "😭 No way, just checked today's live X views breakdown.";
+            })(),
+            zhCta: '如果你也想随时看清今天每条帖子的实时曝光贡献，可以装个 X-Helper 试试',
+            enCta: 'Want to see which posts drive your daily views live on X? Try X-Helper',
+          },
+          {
+            id: 'flex',
+            zhLabel: '直接晒数',
+            enLabel: 'Straight flex',
+            zhLine: (() => {
+              const p = zhParts((v) => `今日总曝光 ${v}`, (v) => `其中蓝V曝光约 ${v}`, (v) => `单条最高新增 ${v}`, (c) => `共追踪到 ${c} 篇贡献曝光的内容`);
+              return p.length ? `晒一下今天的 X 实时曝光数据，${p.join('，')}。` : '晒一下今天的 X 实时曝光明细。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} total views`, (v) => `~${v} verified`, (v) => `${v} on the top post`);
+              return p.length ? `Sharing today's live X views. ${cap(joinEn(p))}.` : "Sharing today's live X views breakdown.";
+            })(),
+            zhCta: '想直观查看每天到底哪条帖子最能打的话，可以装个 X-Helper 试试',
+            enCta: 'Track your own daily views breakdown and top contributors with X-Helper',
+          },
+          {
+            id: 'humble',
+            zhLabel: '轻松凡尔赛',
+            enLabel: 'Humblebrag',
+            zhLine: (() => {
+              const p = zhParts((v) => `总曝光不知不觉到了 ${v}`, (v) => `蓝V曝光约 ${v}`, (v) => `跑得最好的一条拿了 ${v}`, (c) => `已经有 ${c} 篇都在持续出曝光`);
+              return p.length ? `今天也就是在 X 上随手发了几条，刚看一眼曝光明细，${p.join('，')}。` : '今天也就是在 X 上随手发了几条，刚看了一眼实时曝光分布还挺稳。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} live views`, (v) => `~${v} verified`, (v) => `${v} on one post`);
+              return p.length ? `Posted casually on X today and somehow reached ${joinEn(p)}.` : "Posted casually on X today and the live views breakdown surprised me.";
+            })(),
+            zhCta: '平时发完也想顺手拆一下单条贡献的话，也可以装个 X-Helper 试试',
+            enCta: 'Curious which posts bring in your daily views? Install X-Helper to check',
+          },
+          {
+            id: 'milestone',
+            zhLabel: '阶段打卡',
+            enLabel: 'Milestone',
+            zhLine: (() => {
+              const p = zhParts((v) => `实时总曝光 ${v}`, (v) => `蓝V曝光约 ${v}`, (v) => `榜首单条贡献 ${v}`, (c) => `${c} 篇内容贡献曝光`);
+              return p.length ? `今日 X 创作曝光小打卡，${p.join('，')}，继续稳定输出。` : '今日 X 创作曝光小打卡，继续保持日常稳定更新。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views today`, (v) => `~${v} verified`, (v) => `${v} top gain`);
+              return p.length ? `Quick X check-in. Sitting at ${joinEn(p)} today.` : "Quick X check-in. Tracking today's live views.";
+            })(),
+            zhCta: '也在认真日更、想盯着每天曝光明细复盘的朋友，可以装个 X-Helper 试试',
+            enCta: 'Building daily on X and want per-post view breakdowns? Try X-Helper',
+          },
+          {
+            id: 'omg',
+            zhLabel: '太夸张了',
+            enLabel: 'Unbelievable',
+            zhLine: (() => {
+              const p = zhParts((v) => `总曝光直接冲到 ${v}`, (v) => `蓝V曝光也有 ${v}`, (v) => `最爆那条一条就贡献了 ${v}`, (c) => `足足 ${c} 篇都在拉增量`);
+              return p.length ? `😱 太夸张了，刚点开今天的 X 曝光明细，${p.join('，')}。` : '😱 太夸张了，刚点开今天的 X 曝光明细吓一跳。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views today`, (v) => `~${v} verified`, (v) => `${v} from one post`);
+              return p.length ? `😱 Wild numbers. Opened today's breakdown and saw ${joinEn(p)}.` : "😱 Wild numbers in today's X views breakdown.";
+            })(),
+            zhCta: '如果你也想实时看清每天每小时的曝光起伏和贡献榜，抓紧装个 X-Helper 试试',
+            enCta: 'Want live hourly curves and top contributor stats on X? Try X-Helper',
+          },
+          {
+            id: 'mindblown',
+            zhLabel: '我惊呆了',
+            enLabel: 'Mind blown',
+            zhLine: (() => {
+              const p = zhParts((v) => `今日实时总曝光 ${v}`, (v) => `蓝V曝光约 ${v}`, (v) => `榜首单条直接贡献 ${v}`, (c) => `一共有 ${c} 篇都在持续放量`);
+              return p.length ? `🤯 我惊呆了，不拆不知道今天哪条在拉流量，${p.join('，')}。` : '🤯 我惊呆了，拆完今天每条帖子的实时曝光变化才看明白流量从哪来。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `~${v} verified`, (v) => `${v} top gain`);
+              return p.length ? `🤯 Mind blown breaking down today's X traffic. ${cap(joinEn(p))}.` : "🤯 Mind blown seeing where today's X traffic actually came from.";
+            })(),
+            zhCta: '想看清每天的流量到底是谁带起来的，也可以装个 X-Helper 试试',
+            enCta: 'See which exact posts drive your live X views with X-Helper',
+          },
+          {
+            id: 'speechless',
+            zhLabel: '绝了体',
+            enLabel: 'No kidding',
+            zhLine: (() => {
+              const p = zhParts((v) => `实时总曝光到了 ${v}`, (v) => `蓝V曝光约 ${v}`, (v) => `单条最高贡献 ${v}`, (c) => `${c} 篇都在稳稳涨曝光`);
+              return p.length ? `😅 绝了，本来只是随便看看今天的 X 曝光明细，结果发现 ${p.join('，')}。` : '😅 绝了，没想到今天的 X 曝光曲线走得这么稳。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `~${v} verified`, (v) => `${v} top post`);
+              return p.length ? `😅 Did not expect today's X views to climb like this. ${cap(joinEn(p))}.` : "😅 Did not expect today's X views curve to move like this.";
+            })(),
+            zhCta: '如果你也想顺手复盘每天的单条曝光明细，也可以装个 X-Helper 试试',
+            enCta: 'If you want an easy view breakdown right on X, give X-Helper a try',
+          },
+          {
+            id: 'hype',
+            zhLabel: '冲起来',
+            enLabel: "Let's go",
+            zhLine: (() => {
+              const p = zhParts((v) => `实时总曝光 ${v}`, (v) => `蓝V曝光约 ${v}`, (v) => `单条最高 ${v}`, (c) => `${c} 篇同步涨量`);
+              return p.length ? `🔥 这波流量起来了，今天 X 曝光直接起飞，${p.join('，')}，继续冲！` : '🔥 这波流量起来了，今天 X 实时曝光走势拉满，继续冲！';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views today`, (v) => `~${v} verified`, (v) => `${v} top gain`);
+              return p.length ? `🔥 Momentum is kicking in. Hit ${joinEn(p)} on X today!` : "🔥 Today's live X views curve is picking up fast!";
+            })(),
+            zhCta: '正在冲击高曝光和内容奖励的朋友，想实时盯盘复盘的话，可以装个 X-Helper 试试',
+            enCta: 'Chasing higher reach on X? Track your daily breakdown live with X-Helper',
+          },
+        ]
+      : [
+          {
+            id: 'shock',
+            zhLabel: '天塌了体',
+            enLabel: 'Plot twist',
+            zhLine: (() => {
+              const p = zhParts((v) => `近 7 天总曝光冲到 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `最猛一条直接拿了 ${v}`, (c) => `共有 ${c} 篇内容贡献曝光`);
+              return p.length ? `😭 天塌了，刚拉了下近 7 天的 X 曝光明细，${p.join('，')}。` : '😭 天塌了，刚看了眼近 7 天的 X 曝光明细。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} total views`, (v) => `${v} verified`, (v) => `${v} on my top post`);
+              return p.length ? `😭 No way, my last 7 days on X hit ${joinEn(p)}.` : '😭 No way, just pulled my 7-day X views breakdown.';
+            })(),
+            zhCta: '如果你也想每周一眼看清总曝光走势和爆款贡献，可以装个 X-Helper 试试',
+            enCta: 'Want weekly view trends and top-post breakdowns right on X? Try X-Helper',
+          },
+          {
+            id: 'flex',
+            zhLabel: '直接晒数',
+            enLabel: 'Straight flex',
+            zhLine: (() => {
+              const p = zhParts((v) => `总曝光 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `最高单条 ${v}`, (c) => `共计 ${c} 篇上榜`);
+              return p.length ? `晒一下近 7 天的 X 曝光成绩单，${p.join('，')}。` : '晒一下近 7 天的 X 曝光明细。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} total views`, (v) => `${v} verified`, (v) => `${v} top post`);
+              return p.length ? `Sharing my 7-day X views breakdown. ${cap(joinEn(p))}.` : 'Sharing my 7-day X views breakdown.';
+            })(),
+            zhCta: '想直观对比新帖和老帖 7 天贡献的话，可以装个 X-Helper 试试',
+            enCta: 'See what your posts pulled in over 7 days with X-Helper',
+          },
+          {
+            id: 'humble',
+            zhLabel: '轻松凡尔赛',
+            enLabel: 'Humblebrag',
+            zhLine: (() => {
+              const p = zhParts((v) => `总曝光不知不觉跑到了 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `代表作一条就拿了 ${v}`, (c) => `有 ${c} 篇都在持续贡献`);
+              return p.length ? `这周也就是在 X 上照常发发内容，刚复盘近 7 天曝光明细，${p.join('，')}。` : '这周也就是在 X 上照常发发内容，刚复盘近 7 天曝光趋势还挺稳。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `${v} verified`, (v) => `${v} on one post`);
+              return p.length ? `Posting as usual this week and somehow reached ${joinEn(p)} in 7d.` : 'Posting as usual this week and my 7-day breakdown looks solid.';
+            })(),
+            zhCta: '想顺手复盘自己每周到底哪类内容最稳，也可以装个 X-Helper 试试',
+            enCta: 'Curious how your 7-day reach stacks up per post? Install X-Helper',
+          },
+          {
+            id: 'milestone',
+            zhLabel: '阶段打卡',
+            enLabel: 'Milestone',
+            zhLine: (() => {
+              const p = zhParts((v) => `近 7 天总曝光 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `单条最高 ${v}`, (c) => `累计 ${c} 篇贡献曝光`);
+              return p.length ? `本周 X 内容曝光小复盘，${p.join('，')}，摸清节奏继续发。` : '本周 X 内容曝光小复盘，稳住节奏继续更新。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `${v} verified`, (v) => `${v} top post`);
+              return p.length ? `Weekly X check-in. Closed 7 days with ${joinEn(p)}.` : 'Weekly X check-in. Reviewing my 7-day views breakdown.';
+            })(),
+            zhCta: '也在按周复盘 X 曝光结构的朋友，可以装个 X-Helper 试试',
+            enCta: 'Doing weekly X content reviews? Get clear view breakdowns with X-Helper',
+          },
+          {
+            id: 'omg',
+            zhLabel: '太夸张了',
+            enLabel: 'Unbelievable',
+            zhLine: (() => {
+              const p = zhParts((v) => `总曝光直接干到 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `榜首一条就贡献了 ${v}`, (c) => `${c} 篇一起发力`);
+              return p.length ? `😱 太夸张了，刚点开近 7 天的 X 曝光明细，${p.join('，')}。` : '😱 太夸张了，刚点开近 7 天的 X 曝光明细有点震撼。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} total views`, (v) => `${v} verified`, (v) => `${v} from one post`);
+              return p.length ? `😱 Wild week on X. Pulled ${joinEn(p)} over the last 7 days.` : '😱 Wild week on X looking at my 7-day breakdown.';
+            })(),
+            zhCta: '如果你想一眼看懂 7 天蓝V曝光曲线和老帖长尾，抓紧装个 X-Helper 试试',
+            enCta: 'Track 7-day verified view curves and post gains right on X with X-Helper',
+          },
+          {
+            id: 'mindblown',
+            zhLabel: '我惊呆了',
+            enLabel: 'Mind blown',
+            zhLine: (() => {
+              const p = zhParts((v) => `7天总曝光 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `单条最高竟然贡献了 ${v}`, (c) => `一共统计到 ${c} 篇贡献`);
+              return p.length ? `🤯 我惊呆了，复盘完这 7 天每条内容的贡献分布才发现，${p.join('，')}。` : '🤯 我惊呆了，把近 7 天每条内容的曝光摊开看，规律太清楚了。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `${v} verified`, (v) => `${v} top contributor`);
+              return p.length ? `🤯 Mind blown seeing the 7-day breakdown. ${cap(joinEn(p))}.` : '🤯 Mind blown seeing what really drove my 7-day views on X.';
+            })(),
+            zhCta: '想直观看到近 7 天流量构成和最高回报内容的，也可以装个 X-Helper 试试',
+            enCta: 'See your 7-day view curve and top contributors directly on X with X-Helper',
+          },
+          {
+            id: 'speechless',
+            zhLabel: '绝了体',
+            enLabel: 'No kidding',
+            zhLine: (() => {
+              const p = zhParts((v) => `近 7 天总曝光 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `单条最高 ${v}`, (c) => `${c} 篇持续贡献`);
+              return p.length ? `😅 绝了，差点没注意到这周 X 的曝光涨得这么集中，${p.join('，')}。` : '😅 绝了，没想到近 7 天的 X 曝光明细这么直观。';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `${v} verified`, (v) => `${v} top post`);
+              return p.length ? `😅 Did not expect my 7-day X reach to add up like that. ${cap(joinEn(p))}.` : '😅 Did not expect my 7-day X breakdown to jump like this.';
+            })(),
+            zhCta: '如果你也想顺手看看自己这周每条帖子的表现，也可以装个 X-Helper 试试',
+            enCta: 'Check which posts carried your last 7 days on X with X-Helper',
+          },
+          {
+            id: 'hype',
+            zhLabel: '冲起来',
+            enLabel: "Let's go",
+            zhLine: (() => {
+              const p = zhParts((v) => `总曝光 ${v}`, (v) => `蓝V曝光 ${v}`, (v) => `榜首一条 ${v}`, (c) => `${c} 篇持续冲量`);
+              return p.length ? `🔥 这周手感太顺了，近 7 天 X 曝光直接拉满，${p.join('，')}，继续冲！` : '🔥 这周手感太顺了，近 7 天 X 曝光走势拉满，继续冲！';
+            })(),
+            enLine: (() => {
+              const p = enParts((v) => `${v} views`, (v) => `${v} verified`, (v) => `${v} on top`);
+              return p.length ? `🔥 What a 7-day run on X. Closed out ${joinEn(p)}!` : '🔥 Strong 7-day views run on X. Keeping the streak going!';
+            })(),
+            zhCta: '想每周持续跟踪蓝V曝光和爆款走势的朋友，可以装个 X-Helper 试试',
+            enCta: 'Keep tabs on your 7-day verified views and top posts with X-Helper',
+          },
+        ];
+
+    return specs.map((sp) => {
+      const meta = TEMPLATE_META.find((m) => m.id === sp.id) || {};
+      return {
+        id: sp.id,
+        label: lang === 'en' ? sp.enLabel : lang === 'ja' ? (meta.ja || sp.zhLabel) : sp.zhLabel,
+        icon: MOOD_ICONS[sp.id] || '',
+        text: L(sp.zhLine + '\n\n' + sp.zhCta + '\n' + url, sp.enLine + '\n\n' + sp.enCta + '\n' + url),
+      };
+    });
+  }
+
+  /** 填入 X 发帖框的多组分享文案模板：先站在用户视角晒数据，最后顺带推荐安装 */
+
+  function posterMetrics(d) {
+    if (d && d.cardType === 'payout') {
+      return { isPayout: true, hasQr: true, qrUrl: WEBSITE_URL, width: W, height: H };
+    }
+    if (d && d.cardType === 'exposure') {
+      const hasChart = !!(d.chart && Array.isArray(d.chart.points) && d.chart.points.length >= 2);
+      const cy = 230;
+      const ch = hasChart ? 690 : 410;
+      const items = Array.isArray(d.items) ? d.items.slice(0, 5) : [];
+      const ty = cy + ch + 30;
+      const rowH = 72;
+      const th = items.length ? 90 + items.length * rowH + 18 : 0;
+      const qy = items.length ? ty + th + 34 : cy + ch + 36;
+      const qs = 140;
+      return { isExposure: true, hasChart, cy, ch, items, ty, rowH, th, qy, qs, width: W, height: qy + qs + 44 };
+    }
+    const topPosts = Array.isArray(d.topPosts) ? d.topPosts.slice(0, 3) : (d.top ? [d.top] : []);
+    const ty = 950;
+    const rowH = 68;
+    const th = topPosts.length ? 90 + topPosts.length * rowH + 16 : 0;
+    const qy = topPosts.length ? ty + th + 34 : 956;
+    const qs = 140;
+    return { isExposure: false, topPosts, ty, rowH, th, qy, qs, width: W, height: qy + qs + 44 };
+  }
+
+
+  function drawHeader(g, d, avatar, logo, lang) {
+    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const ax = 72, ay = 72, as = 104;
+    g.save();
+    g.beginPath();
+    g.arc(ax + as / 2, ay + as / 2, as / 2, 0, Math.PI * 2);
+    g.closePath();
+    g.fillStyle = '#cfe8fc';
+    g.fill();
+    g.clip();
+    if (avatar) g.drawImage(avatar, ax, ay, as, as);
+    else {
+      g.fillStyle = BLUE;
+      font(g, 46, 800);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText((d.displayName || d.handle || '?').slice(0, 1).toUpperCase(), ax + as / 2, ay + as / 2 + 2);
+    }
+    g.restore();
+    g.save();
+    g.strokeStyle = '#fff';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(ax + as / 2, ay + as / 2, as / 2, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+
+    const hasFollowers = d.followers != null || d.verifiedFollowers != null;
+    const nameY = hasFollowers ? 114 : 138;
+
+    font(g, 23, 700);
+    const brand = 'X-Helper';
+    const bh = 42;
+    const iconSize = 26;
+    const bw = 9 + iconSize + 7 + g.measureText(brand).width + 16;
+
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = INK;
+    font(g, 42, 800);
+    const headerName = d.displayName || (d.handle ? '@' + d.handle : '');
+    const maxNameW = Math.max(200, W - 72 - 204 - 18 - bw);
+    const handleLabel = fitText(g, headerName, maxNameW);
+    g.fillText(handleLabel, 204, nameY);
+    const nameW = g.measureText(handleLabel).width;
+
+    const bx = 204 + nameW + 18;
+    const by = nameY - 36;
+    g.save();
+    g.fillStyle = 'rgba(29, 155, 240, 0.13)';
+    rr(g, bx, by, bw, bh, bh / 2);
+    g.fill();
+    g.restore();
+    if (logo) g.drawImage(logo, bx + 9, by + (bh - iconSize) / 2, iconSize, iconSize);
+    else verifiedBadge(g, bx + 9 + iconSize / 2, by + bh / 2, 12);
+    g.fillStyle = BLUE;
+    g.textBaseline = 'middle';
+    font(g, 23, 700);
+    g.fillText(brand, bx + 9 + iconSize + 7, by + bh / 2 + 1);
+
+    if (hasFollowers) {
+      let fx = 204;
+      const midY = 154;
+      if (d.followers != null) {
+        const fNum = Math.round(d.followers).toLocaleString('en-US');
+        font(g, 26, 700);
+        g.fillStyle = INK;
+        g.fillText(fNum, fx, midY);
+        fx += g.measureText(fNum).width;
+        const fUnit = L(' 粉丝', ' followers');
+        font(g, 24, 500);
+        g.fillStyle = MUTE;
+        g.fillText(fUnit, fx, midY);
+        fx += g.measureText(fUnit).width;
+      }
+      if (d.followers != null && d.verifiedFollowers != null) {
+        const sep = '  ·  ';
+        font(g, 24, 500);
+        g.fillStyle = MUTE;
+        g.fillText(sep, fx, midY);
+        fx += g.measureText(sep).width;
+      }
+      if (d.verifiedFollowers != null) {
+        verifiedBadge(g, fx + 11, midY - 1, 11);
+        fx += 28;
+        const vNum = Math.round(d.verifiedFollowers).toLocaleString('en-US');
+        font(g, 26, 700);
+        g.fillStyle = BLUE;
+        g.fillText(vNum, fx, midY);
+        fx += g.measureText(vNum).width;
+        const vUnit = L(' 蓝 V 粉丝', ' verified');
+        font(g, 24, 500);
+        g.fillStyle = MUTE;
+        g.fillText(vUnit, fx, midY);
+      }
+    }
+    g.textBaseline = 'alphabetic';
+  }
+
+
+  function drawMetricChange(g, change, x, baseline, size, maxWidth) {
+    g.save();
+    font(g, size, 600);
+    const arrowWidth = change.path ? size * 1.1 : 0;
+    if (arrowWidth + g.measureText(change.amount).width <= maxWidth) {
+      g.fillStyle = change.color;
+      g.fillText(change.amount, x + arrowWidth, baseline);
+      if (change.path) {
+        const down = change.direction === 'down';
+        g.translate(x, baseline + size * (down ? 0.16 : -0.94));
+        const scale = arrowWidth / 16;
+        g.scale(scale, down ? -scale : scale);
+        g.lineCap = g.lineJoin = 'round';
+        g.strokeStyle = change.color;
+        g.lineWidth = 3;
+        g.stroke(new Path2D(change.path));
+      }
+    }
+    g.restore();
+  }
+
+
+  function drawStatsStrip(g, cx, cw, px, sy, stats) {
+    g.strokeStyle = LINE;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(px, sy - 34);
+    g.lineTo(cx + cw - 56, sy - 34);
+    g.stroke();
+    const colWd = (cw - 112) / 3;
+    stats.forEach(([k, v, col, sub, muted], i) => {
+      const x = px + i * colWd;
+      if (i) {
+        g.strokeStyle = LINE;
+        g.beginPath();
+        g.moveTo(x - 20, sy - 6);
+        g.lineTo(x - 20, sy + 86);
+        g.stroke();
+      }
+      g.fillStyle = MUTE;
+      font(g, 26, 500);
+      g.fillText(fitText(g, k, colWd - 24), x, sy + 10);
+
+      if (v && typeof v === 'object' && v.amount) {
+        drawMetricChange(g, v, x, sy + 72, 40, colWd - 24);
+        return;
+      }
+      let subW = 0;
+      if (sub) {
+        font(g, 20, 700);
+        subW = g.measureText(sub).width + 18;
+      }
+      const maxColW = colWd - 24;
+      let valSize = 52;
+      let showSub = !!sub;
+      for (const sz of [52, 46, 40, 36, 32]) {
+        font(g, sz, 800);
+        const totalW = g.measureText(v).width + (sub ? 10 + subW : 0);
+        valSize = sz;
+        if (totalW <= maxColW) break;
+      }
+      font(g, valSize, 800);
+      if (sub && g.measureText(v).width + 10 + subW > maxColW) {
+        showSub = false;
+        for (const sz of [52, 46, 40, 36]) {
+          font(g, sz, 800);
+          valSize = sz;
+          if (g.measureText(v).width <= maxColW) break;
+        }
+      }
+      g.fillStyle = col;
+      const vText = fitText(g, v, showSub ? maxColW - subW - 10 : maxColW);
+      g.fillText(vText, x, sy + 72);
+      if (showSub) {
+        const vw = g.measureText(vText).width;
+        const bx = x + vw + 10;
+        const by = sy + 37;
+        const bh = 34;
+        font(g, 20, 700);
+        g.fillStyle = muted ? 'rgba(83,100,113,0.10)' : 'rgba(0,186,124,0.12)';
+        rr(g, bx, by, subW, bh, bh / 2);
+        g.fill();
+        g.fillStyle = muted ? MUTE : '#00a36c';
+        g.textBaseline = 'middle';
+        g.fillText(sub, bx + 9, by + bh / 2 + 1);
+        g.textBaseline = 'alphabetic';
+      }
+    });
+  }
+
+
+  function drawWaveFrame(g, x, y, w, h, chart, lang) {
+    const FC = (v) => fmtCountLang(v, lang);
+    const ptsRaw = chart.points || [];
+    if (ptsRaw.length < 2) return;
+
+    g.save();
+    g.fillStyle = '#f7f9f9';
+    rr(g, x, y, w, h, 24);
+    g.fill();
+    g.strokeStyle = '#e8eef2';
+    g.lineWidth = 1.5;
+    rr(g, x + 0.75, y + 0.75, w - 1.5, h - 1.5, 23.25);
+    g.stroke();
+    g.restore();
+
+    g.textBaseline = 'middle';
+    g.fillStyle = MUTE;
+    font(g, 22, 700);
+    g.fillText(chart.title || '', x + 26, y + 32);
+    if (chart.cap) {
+      g.textAlign = 'right';
+      font(g, 20, 500);
+      g.fillText(chart.cap, x + w - 26, y + 32);
+      g.textAlign = 'left';
+    }
+    g.textBaseline = 'alphabetic';
+
+    const vals = ptsRaw.map((p) => Number(p.val) || 0);
+    const rawMin = Math.min(...vals);
+    const rawMax = Math.max(...vals, 0);
+    let yMin = 0;
+    let yMax = niceMax(rawMax);
+    if (chart.zoom) {
+      if (rawMax === rawMin) {
+        const span = Math.max(10, Math.round(rawMax * 0.05) || 10);
+        yMin = Math.max(0, rawMin - span);
+        yMax = rawMax + span;
+      } else {
+        const span = rawMax - rawMin;
+        const step = niceMax(span / 4) / 2 || 1;
+        yMin = Math.max(0, Math.floor((rawMin - span * 0.12) / step) * step);
+        yMax = Math.ceil((rawMax + span * 0.12) / step) * step;
+        if (yMax <= yMin) yMax = yMin + step;
+      }
+    }
+    const yMid = Math.round((yMin + yMax) / 2);
+    const ySpan = Math.max(1, yMax - yMin);
+    const peakIdx = rawMax > 0 ? vals.indexOf(rawMax) : -1;
+
+    const plotX = x + 108;
+    const plotR = x + w - 28;
+    const plotW = plotR - plotX;
+    const plotTop = y + 86;
+    const plotBot = y + h - 50;
+    const plotH = plotBot - plotTop;
+
+    // 左侧 3 档刻度 & 水平虚线网格
+    const yTicks = [
+      [plotTop, FC(yMax)],
+      [(plotTop + plotBot) / 2, FC(yMid)],
+      [plotBot, FC(yMin)],
+    ];
+    yTicks.forEach(([tyLine, label]) => {
+      g.save();
+      g.setLineDash([5, 6]);
+      g.strokeStyle = '#dce4e9';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(plotX, tyLine);
+      g.lineTo(plotR, tyLine);
+      g.stroke();
+      g.restore();
+
+      g.textAlign = 'right';
+      g.textBaseline = 'middle';
+      g.fillStyle = MUTE;
+      font(g, 19, 500);
+      g.fillText(label, plotX - 14, tyLine);
+    });
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+
+    const n = vals.length;
+    const padX = n <= 7 ? 20 : 12;
+    const pts = vals.map((v, i) => ({
+      px: plotX + padX + (n > 1 ? (i / (n - 1)) * (plotW - padX * 2) : (plotW - padX * 2) / 2),
+      py: plotBot - ((v - yMin) / ySpan) * plotH,
+    }));
+
+    // 渐变动效填充区域
+    const fill = g.createLinearGradient(0, plotTop, 0, plotBot);
+    fill.addColorStop(0, 'rgba(29, 155, 240, 0.24)');
+    fill.addColorStop(1, 'rgba(29, 155, 240, 0.01)');
+    g.beginPath();
+    g.moveTo(pts[0].px, plotBot);
+    g.lineTo(pts[0].px, pts[0].py);
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1];
+      const p1 = pts[i];
+      const mx = (p0.px + p1.px) / 2;
+      g.bezierCurveTo(mx, p0.py, mx, p1.py, p1.px, p1.py);
+    }
+    g.lineTo(pts[pts.length - 1].px, plotBot);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+
+    // 主曲线
+    g.beginPath();
+    g.moveTo(pts[0].px, pts[0].py);
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1];
+      const p1 = pts[i];
+      const mx = (p0.px + p1.px) / 2;
+      g.bezierCurveTo(mx, p0.py, mx, p1.py, p1.px, p1.py);
+    }
+    g.strokeStyle = BLUE;
+    g.lineWidth = 4.5;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.stroke();
+
+    // 节点圆点 + 峰值标注气泡
+    pts.forEach((p, i) => {
+      if (i === peakIdx) {
+        g.save();
+        g.fillStyle = 'rgba(29, 155, 240, 0.20)';
+        g.beginPath();
+        g.arc(p.px, p.py, 12, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = BLUE;
+        g.beginPath();
+        g.arc(p.px, p.py, 6, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#fff';
+        g.lineWidth = 2.5;
+        g.stroke();
+
+        const peakTxt = FC(rawMax);
+        font(g, 20, 800);
+        const pw = g.measureText(peakTxt).width + 20;
+        const ph = 30;
+        const minCx = plotX + pw / 2;
+        const maxCx = plotR - pw / 2;
+        const pillCx = Math.max(minCx, Math.min(maxCx, p.px));
+        const pillY = Math.max(y + 48, p.py - 12 - ph);
+        g.shadowColor = 'rgba(15, 20, 25, 0.08)';
+        g.shadowBlur = 8;
+        g.shadowOffsetY = 2;
+        g.fillStyle = '#fff';
+        rr(g, pillCx - pw / 2, pillY, pw, ph, 15);
+        g.fill();
+        g.shadowBlur = 0;
+        g.shadowOffsetY = 0;
+        g.fillStyle = BLUE;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(peakTxt, pillCx, pillY + ph / 2 + 1);
+        g.restore();
+      } else if (n <= 14) {
+        g.save();
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.arc(p.px, p.py, 4.5, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = BLUE;
+        g.lineWidth = 2.5;
+        g.stroke();
+        g.restore();
+      }
+    });
+
+    // X 轴标签
+    const step = n <= 7 ? 1 : Math.ceil((n - 1) / 5);
+    g.fillStyle = MUTE;
+    font(g, 19, 500);
+    g.textBaseline = 'alphabetic';
+    ptsRaw.forEach((pt, i) => {
+      const show = n <= 7 || i === 0 || i === n - 1 || (i % step === 0 && (n - 1 - i) >= Math.ceil(step * 0.6));
+      if (!show || !pt.label) return;
+      g.textAlign = i === 0 && n > 7 ? 'left' : (i === n - 1 && n > 7 ? 'right' : 'center');
+      g.fillText(pt.label, pts[i].px, y + h - 18);
+    });
+    g.textAlign = 'left';
+  }
+
+
+  function drawExposureCard(g, d, pm, lang) {
+    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const FC = (v) => fmtCountLang(v, lang);
+    const cx = 60, cy = pm.cy, cw = W - 120, ch = pm.ch;
+    shadowCard(g, cx, cy, cw, ch, 44);
+    const px = cx + 56;
+    const rightX = cx + cw - 56;
+
+    // 卡片头部：左标题 + 右时间范围胶囊
+    g.fillStyle = MUTE;
+    font(g, 30, 600);
+    g.fillText(d.heroLabel, px, cy + 80);
+
+    if (d.scopeBadge) {
+      font(g, 22, 700);
+      const badgeW = g.measureText(d.scopeBadge).width + 30;
+      const badgeH = 40;
+      const bx = rightX - badgeW;
+      const by = cy + 49;
+      g.fillStyle = 'rgba(29, 155, 240, 0.11)';
+      rr(g, bx, by, badgeW, badgeH, 20);
+      g.fill();
+      g.fillStyle = BLUE;
+      g.textBaseline = 'middle';
+      g.textAlign = 'center';
+      g.fillText(d.scopeBadge, bx + badgeW / 2, by + badgeH / 2 + 1);
+      g.textAlign = 'left';
+      g.textBaseline = 'alphabetic';
+    }
+
+    // 核心大数字和面板共用的涨跌标记
+    const heroStr = d.heroHasValue ? FC(d.heroValue) : '—';
+    g.fillStyle = INK;
+    font(g, 104, 800);
+    g.fillText(heroStr, px - 4, cy + 194);
+
+    const change = metricChange(d.heroDeltaPct);
+    if (change) {
+      const x = px + g.measureText(heroStr).width + 16;
+      drawMetricChange(g, change, x, cy + 194, 30, rightX - x);
+    }
+
+    if (pm.hasChart) {
+      drawWaveFrame(g, px, cy + 226, cw - 112, 262, d.chart, lang);
+    }
+
+    drawStatsStrip(g, cx, cw, px, cy + ch - 130, d.stats);
+
+    // 底部贡献/发布排行卡片（最多 5 条）
+    if (pm.items.length) {
+      const ty = pm.ty;
+      shadowCard(g, cx, ty, cw, pm.th, 36);
+      font(g, 24, 800);
+      const kindSuffix = d.kind === 'post'
+        ? L(' · 短帖', ' · Posts')
+        : d.kind === 'article'
+          ? L(' · 文章', ' · Articles')
+          : d.kind === 'reply'
+            ? L(' · 回复', ' · Replies')
+            : '';
+      const tagBase = d.scope === 'today'
+        ? d.isDelta ? L(`🔥 今日贡献 Top ${pm.items.length}`, `🔥 Today top ${pm.items.length}`)
+          : L(`🔥 今日发布 Top ${pm.items.length}`, `🔥 Top published today (${pm.items.length})`)
+        : d.isDelta
+          ? L(`🔥 近 7 天新增 Top ${pm.items.length}`, `🔥 Top gainers (7d)`)
+          : L(`🔥 近 7 天发布 Top ${pm.items.length}`, `🔥 Top published (7d)`);
+      const tag = tagBase + kindSuffix;
+      const tagW = g.measureText(tag).width + 32;
+      g.fillStyle = 'rgba(245, 179, 1, 0.16)';
+      rr(g, px, ty + 26, tagW, 42, 21);
+      g.fill();
+      g.fillStyle = '#8a5a00';
+      g.textBaseline = 'middle';
+      g.fillText(tag, px + 16, ty + 47);
+
+      const rankCols = ['#f5b301', '#8fa0b2', '#d4824a', '#9aa7b4', '#9aa7b4'];
+      const kindChip = (k) => (
+        k === 'article' ? L('文章', 'Article') : k === 'reply' ? L('回复', 'Reply') : L('短帖', 'Post')
+      );
+      const fallbackTxt = (k) => (
+        k === 'article' ? L('（文章）', '(Article)') : k === 'reply' ? L('（回复）', '(Reply)') : L('（无文字）', '(no text)')
+      );
+
+      pm.items.forEach((item, i) => {
+        const ry = ty + 88 + i * pm.rowH;
+        if (i > 0) {
+          g.strokeStyle = LINE;
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.moveTo(px, ry);
+          g.lineTo(rightX, ry);
+          g.stroke();
+        }
+        const midY = ry + pm.rowH / 2;
+
+        // 右侧增量/曝光数值
+        const unit = L('曝光', 'views');
+        const valStr = `${item.isDelta ? '+' : ''}${FC(item.value)}`;
+        g.textAlign = 'right';
+        g.textBaseline = 'middle';
+        g.fillStyle = MUTE;
+        font(g, 20, 500);
+        const unitW = g.measureText(unit).width;
+        g.fillText(unit, rightX, midY + 2);
+        g.fillStyle = BLUE;
+        font(g, 30, 800);
+        const numW = g.measureText(valStr).width;
+        g.fillText(valStr, rightX - unitW - 8, midY);
+
+        // 左侧名次圆标
+        const badgeR = 16;
+        const badgeCx = px + badgeR;
+        g.beginPath();
+        g.arc(badgeCx, midY, badgeR, 0, Math.PI * 2);
+        g.fillStyle = rankCols[i] || '#9aa7b4';
+        g.fill();
+        g.fillStyle = '#fff';
+        g.textAlign = 'center';
+        font(g, 19, 800);
+        g.fillText(String(i + 1), badgeCx, midY + 1);
+
+        // 类型标签
+        const chipX = px + badgeR * 2 + 12;
+        const kLabel = kindChip(item.kind);
+        font(g, 18, 700);
+        const kw = g.measureText(kLabel).width + 18;
+        const kh = 28;
+        g.fillStyle = item.kind === 'reply' ? 'rgba(245, 179, 1, 0.16)' : '#eef2f5';
+        rr(g, chipX, midY - kh / 2, kw, kh, 8);
+        g.fill();
+        g.fillStyle = item.kind === 'reply' ? '#9e6b00' : MUTE;
+        g.textAlign = 'center';
+        g.fillText(kLabel, chipX + kw / 2, midY + 1);
+
+        // 帖子摘要
+        const tx = chipX + kw + 12;
+        const maxTitleW = Math.max(120, rightX - numW - unitW - 8 - 22 - tx);
+        const cleanText = String(item.text || '').replace(/\s+/g, ' ').trim() || fallbackTxt(item.kind);
+        g.textAlign = 'left';
+        g.fillStyle = INK;
+        font(g, 26, 600);
+        g.fillText(fitText(g, cleanText, maxTitleW), tx, midY);
+      });
+      g.textBaseline = 'alphabetic';
+      g.textAlign = 'left';
+    }
+  }
+
+
+  function drawExposureFooter(g, qy, qs, lang) {
+    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const qx = W - 72 - qs;
+    shadowCard(g, qx - 12, qy - 12, qs + 24, qs + 24, 20);
+    drawQr(g, qx, qy, qs, SITE_URL);
+    const qrTextX = qx - 12 - 32;
+    g.textAlign = 'right';
+    g.fillStyle = INK;
+    font(g, 34, 800);
+    g.fillText(L('X-Helper · X 创作者收益助手', 'X-Helper · X creator earnings tracker'), qrTextX, qy + 60);
+    g.fillStyle = MUTE;
+    font(g, 26, 500);
+    g.fillText(L('扫码立即加入', 'Scan to join now'), qrTextX, qy + 106);
+    g.textAlign = 'left';
+  }
+
   /* ---------- 填入发帖框（图文一起，用户自己点发布） ---------- */
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 以下 composer 适配照搬 XGuru 商店版 0.1.26 src/content/share.js
+  // （isEditableTextControl/composerEditor 新增 textarea/
+  // RESERVED_X_PATHS/profilePageHandle/isAutoPrefilledProfileMention/
+  // setNativeInputValue/clearAutoPrefilledMention 的清除顺序），
+  // 咱们的 fillComposer 是其 fillComposerText 的简化对应，只接已有路径：
+  // 从个人主页点发帖时 X 会自动预填「@handle」，那不是用户草稿，
+  // occupied 守卫须放行并先清掉；预先已打开的编辑器不享受此放行。
+  // 以下照搬商店版 0.1.26 share.js（2462-3070）：normalizeComparableText/
+  // readEditableValue/isVisibleElement/composerRoot/composerEditor（只认弹窗内
+  // 编辑器含 [role="dialog"] textarea，首页/回复框不误填）/openComposer 按钮集+6s 等待/fillEditorText
+  // 级联（already→occupied 守卫→清预填→textarea 原生 setter→paste→
+  // beforeinput→execCommand，每步回读稳定 3 次）/attachmentPreviewCount。
+  function normalizeComparableText(value) {
+    return String(value || '')
+      .normalize('NFKC')
+      .replace(/\p{Cf}+/gu, '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).join('\n')
+      .trim();
+  }
+  function readEditableValue(el) {
+    if (!el) return '';
+    if ('value' in el && el.tagName && /^(INPUT|TEXTAREA)$/i.test(el.tagName)) return String(el.value || '');
+    const blocks = el.querySelectorAll ? el.querySelectorAll('[data-block="true"]') : null;
+    if (blocks && blocks.length) return Array.from(blocks, (block) => block.textContent || '').join('\n');
+    return String(el.innerText || el.textContent || '');
+  }
+  function editorValue(ed) { return normalizeComparableText(readEditableValue(ed)); }
+  function editableContains(el, expected) {
+    const expectedText = normalizeComparableText(expected);
+    return Boolean(expectedText) && editorValue(el) === expectedText;
+  }
+  function isVisibleElement(el) {
+    if (!el || !el.isConnected || el.hidden || (el.getAttribute && el.getAttribute('aria-hidden') === 'true')) return false;
+    if (typeof el.getClientRects === 'function') {
+      if (el.getClientRects().length > 0) return true;
+      const ua = el.ownerDocument && el.ownerDocument.defaultView && el.ownerDocument.defaultView.navigator && el.ownerDocument.defaultView.navigator.userAgent;
+      return /jsdom/i.test(String(ua || ''));
+    }
+    return true;
+  }
+  function composerRoot(editor) {
+    const doc = typeof document !== 'undefined' ? document : null;
+    if (editor && editor.closest) {
+      return editor.closest('[role="dialog"], dialog') || editor.closest('main') || doc;
+    }
+    return doc;
+  }
+  function isEditableTextControl(el) {
+    if (!el) return false;
+    if (el.disabled || el.readOnly) return false;
+    if (el.getAttribute && el.getAttribute('aria-disabled') === 'true') return false;
+    return true;
+  }
   function composerEditor() {
-    const sels = ['[data-testid="tweetTextarea_0"]', '[role="dialog"] [contenteditable="true"]', '[contenteditable="true"][data-testid]'];
-    for (const sel of sels) {
-      const els = document.querySelectorAll(sel);
-      for (const el of els) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 80 && r.height > 20) return el;
+    const eds = [...document.querySelectorAll('[data-testid="tweetTextarea_0"]')];
+    const inDialog = (e) => e.closest && e.closest('[role="dialog"], dialog');
+    const visibleByTestId = eds.find((e) => inDialog(e) && isVisibleElement(e));
+    if (visibleByTestId) return visibleByTestId;
+    const dialogs = [...document.querySelectorAll('[role="dialog"], dialog')];
+    const selectors = [
+      '[role="textbox"][contenteditable="true"]',
+      '[data-lexical-editor="true"][contenteditable="true"], [role="textbox"][contenteditable="plaintext-only"], [contenteditable="plaintext-only"][role="textbox"], [role="textbox"][contenteditable=""]',
+      'div[data-contents="true"]',
+      'textarea',
+    ];
+    for (let i = dialogs.length - 1; i >= 0; i--) {
+      const dialog = dialogs[i];
+      for (const sel of selectors) {
+        const match = [...dialog.querySelectorAll(sel)].find((e) => isVisibleElement(e) && isEditableTextControl(e));
+        if (match) return match;
+      }
+    }
+    const byTestId = eds.find((e) => inDialog(e));
+    if (byTestId) return byTestId;
+    for (let i = dialogs.length - 1; i >= 0; i--) {
+      const dialog = dialogs[i];
+      for (const sel of selectors) {
+        const match = [...dialog.querySelectorAll(sel)].find((e) => isEditableTextControl(e));
+        if (match) return match;
       }
     }
     return null;
   }
-  async function fillComposer(blob, text) {
-    let ed = composerEditor();
-    if (!ed) {
-      const btn = document.querySelector('[data-testid="SideNav_NewTweet_Button"], a[href="/compose/post"]');
-      if (btn) { btn.click(); for (let i = 0; i < 25 && !ed; i++) { await wait(200); ed = composerEditor(); } }
-    }
-    if (!ed) return { ok: false, reason: 'no-composer' };
-    // 原版 fillComposerText：已有不同草稿绝不覆盖（occupied 守卫）
-    const existing = String(ed.innerText || ed.textContent || '').trim();
-    if (existing && existing !== String(text || '').trim()) return { ok: false, reason: 'occupied' };
-    ed.focus();
+  const RESERVED_X_PATHS = new Set([
+    'home', 'explore', 'notifications', 'messages', 'settings', 'compose',
+    'search', 'i', 'jobs', 'lists', 'bookmarks', 'communities', 'premium',
+    'grok', 'tos', 'privacy', 'login', 'logout', 'signup', 'intent',
+    'share', 'download', 'about', 'help', 'money', 'calls', 'chat',
+    'articles', 'history', 'verified', 'creators',
+  ]);
+  function profilePageHandle(pathname) {
+    const m = /^\/([A-Za-z0-9_]{1,15})(?:\/([A-Za-z0-9_-]+))?\/?$/.exec(String(pathname || '').trim());
+    if (!m) return '';
+    if (RESERVED_X_PATHS.has(m[1].toLowerCase())) return '';
+    if (m[2] && m[2].toLowerCase() === 'status') return '';
+    return m[1];
+  }
+  function hasAttachmentPreview(scope) {
+    if (!scope || !scope.querySelector) return false;
+    return Boolean(scope.querySelector(
+      '[data-testid="attachments"] img, [data-testid="attachments"] [style*="blob:"], img[src^="blob:"], [data-testid="tweetPhoto"] img, [data-testid="removeMedia"]'));
+  }
+  function isAutoPrefilledProfileMention(editor, profileHandle) {
+    if (!editor || !profileHandle) return false;
+    if (hasAttachmentPreview(composerRoot(editor))) return false;
+    const current = editorValue(editor);
+    return Boolean(current) && current.toLowerCase() === '@' + String(profileHandle).toLowerCase();
+  }
+  const COMPOSER_BTN_SEL = [
+    'a[data-testid="SideNav_NewTweet_Button"]',
+    'a[data-testid="FloatingActionButtons_Tweet_Button"]',
+    'a[href="/compose/post"]',
+    'nav a[aria-label="Post" i]',
+    'nav a[aria-label="发帖"]',
+    'nav button[aria-label="Post" i]',
+    'nav button[aria-label="发帖"]',
+    'header a[aria-label="Post" i]',
+    'header a[aria-label="发帖"]',
+  ].join(', ');
+  async function openComposer() {
+    const existing = composerEditor();
+    if (existing) return { editor: existing, autoPrefillHandle: '' };
+    const btns = [...document.querySelectorAll(COMPOSER_BTN_SEL)];
+    const btn = btns.find(isVisibleElement) || btns[0] || null;
+    if (!btn) return { editor: null, autoPrefillHandle: '' };
+    const autoPrefillHandle = profilePageHandle(document.location && document.location.pathname);
+    btn.click();
+    const end = Date.now() + 6000;
+    let editor = null;
+    while (Date.now() < end && !(editor = composerEditor())) await wait(120);
+    return { editor, autoPrefillHandle: editor ? autoPrefillHandle : '' };
+  }
+  function focusEditor(editor) {
+    if (!editor || typeof editor.focus !== 'function') return;
+    try { editor.focus({ preventScroll: true }); } catch (e) { editor.focus(); }
+  }
+  function placeCaretIfNeeded(editor) {
+    if (!editor) return;
+    focusEditor(editor);
+    const doc = editor.ownerDocument || document;
+    const sel = doc && typeof doc.getSelection === 'function' ? doc.getSelection() : null;
+    if (!sel || typeof doc.createRange !== 'function') return;
+    const inside = sel.rangeCount > 0 && typeof editor.contains === 'function' && editor.contains(sel.anchorNode);
+    if (inside) return;
     try {
-      document.execCommand('selectAll', false, null);
-      document.execCommand('insertText', false, String(text || ''));
+      const target = (editor.querySelector && editor.querySelector('[data-block="true"]')) || editor;
+      const range = doc.createRange();
+      range.selectNodeContents(target);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
     } catch (e) {}
-    // 原版 waitForStableEditorText：连续 3 次读到目标文本才算填稳
-    let stable = 0;
-    for (let i = 0; i < 30 && stable < 3; i++) {
-      const cur = String(ed.innerText || ed.textContent || '').trim();
-      stable = cur === String(text || '').trim() ? stable + 1 : 0;
-      if (stable < 3) await wait(100);
+  }
+  function setNativeInputValue(editor, value) {
+    if (!editor || (editor.tagName !== 'TEXTAREA' && editor.tagName !== 'INPUT')) return false;
+    focusEditor(editor);
+    const doc = editor.ownerDocument || document;
+    const win = doc && doc.defaultView;
+    const proto = editor.tagName === 'TEXTAREA'
+      ? ((win && win.HTMLTextAreaElement) || globalThis.HTMLTextAreaElement) && ((win && win.HTMLTextAreaElement) || globalThis.HTMLTextAreaElement).prototype
+      : ((win && win.HTMLInputElement) || globalThis.HTMLInputElement) && ((win && win.HTMLInputElement) || globalThis.HTMLInputElement).prototype;
+    const setter = proto && Object.getOwnPropertyDescriptor(proto, 'value') && Object.getOwnPropertyDescriptor(proto, 'value').set;
+    if (setter) {
+      try { setter.call(editor, value); } catch (e) { editor.value = value; }
+    } else {
+      editor.value = value;
     }
+    const EventCtor = (win && win.Event) || globalThis.Event;
+    if (typeof EventCtor === 'function') {
+      editor.dispatchEvent(new EventCtor('input', { bubbles: true }));
+      editor.dispatchEvent(new EventCtor('change', { bubbles: true }));
+    }
+    return true;
+  }
+  function selectAllEditorContents(editor) {
+    if (!editor) return false;
+    focusEditor(editor);
+    const doc = editor.ownerDocument || document;
+    const sel = doc && typeof doc.getSelection === 'function' ? doc.getSelection() : null;
+    if (!sel || typeof doc.createRange !== 'function') return false;
+    try {
+      const range = doc.createRange();
+      range.selectNodeContents(editor);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function dispatchBeforeInputDelete(editor) {
+    if (!editor || typeof InputEvent !== 'function') return false;
+    focusEditor(editor);
+    let ev;
+    try {
+      ev = new InputEvent('beforeinput', {
+        inputType: 'deleteContentBackward', bubbles: true, cancelable: true,
+      });
+    } catch (e) { return false; }
+    editor.dispatchEvent(ev);
+    return Boolean(ev.defaultPrevented);
+  }
+  // 原版 clearAutoPrefilledMention：refreshEditor 回读（编辑器可能被 X 重挂），
+  // settle 35ms、delete 等待 min(180, textPasteTimeout)、轮询 40ms。
+  async function clearAutoPrefilledMention(editor, profileHandle, refreshEditor) {
+    const refresh = () => (refreshEditor ? refreshEditor() : editor);
+    const readBlank = (ed) => Boolean(ed && !editorValue(ed));
+    if (!isAutoPrefilledProfileMention(editor, profileHandle)) {
+      return { editor, cleared: readBlank(editor) };
+    }
+    if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+      setNativeInputValue(editor, '');
+      return { editor, cleared: readBlank(editor) };
+    }
+    const waitCleared = async (maxMs) => {
+      const end = Date.now() + Math.max(0, maxMs);
+      while (true) {
+        editor = refresh();
+        if (!editor || !isAutoPrefilledProfileMention(editor, profileHandle)) return readBlank(editor);
+        if (Date.now() >= end) return false;
+        await wait(Math.min(40, Math.max(1, end - Date.now())));
+      }
+    };
+    if (selectAllEditorContents(editor)) await wait(35);
+    editor = refresh();
+    if (!editor || !isAutoPrefilledProfileMention(editor, profileHandle)) {
+      return { editor, cleared: readBlank(editor) };
+    }
+    const doc = editor.ownerDocument || document;
+    if (typeof doc.execCommand === 'function') {
+      let deleted = false;
+      try { deleted = doc.execCommand('delete', false) !== false; } catch (e) { deleted = false; }
+      editor = refresh();
+      if (!editor || !isAutoPrefilledProfileMention(editor, profileHandle)) {
+        return { editor, cleared: readBlank(editor) };
+      }
+      if (deleted && await waitCleared(180)) return { editor, cleared: true };
+    }
+    if (selectAllEditorContents(editor)) await wait(35);
+    editor = refresh();
+    if (!editor || !isAutoPrefilledProfileMention(editor, profileHandle)) {
+      return { editor, cleared: readBlank(editor) };
+    }
+    const handled = dispatchBeforeInputDelete(editor);
+    editor = refresh();
+    if (!editor || !isAutoPrefilledProfileMention(editor, profileHandle)) {
+      return { editor, cleared: readBlank(editor) };
+    }
+    if (handled && await waitCleared(180)) return { editor, cleared: true };
+    if (selectAllEditorContents(editor)) await wait(35);
+    editor = refresh();
+    return { editor, cleared: readBlank(editor) };
+  }
+  async function waitForStableEditorText(editor, text, timeoutMs) {
+    // 原版：interval 100ms、连续 3 次读到目标文本才算填稳
+    const end = Date.now() + (timeoutMs || 1800);
+    let stable = 0;
+    while (true) {
+      stable = editableContains(editor, text) ? stable + 1 : 0;
+      if (stable >= 3) return true;
+      if (Date.now() >= end) return false;
+      await wait(100);
+    }
+  }
+  function insertTextPaste(editor, text) {
+    focusEditor(editor);
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }
+  function dispatchBeforeInputPaste(editor, text) {
+    if (!editor || typeof InputEvent !== 'function' || typeof DataTransfer !== 'function') return false;
+    focusEditor(editor);
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    let ev;
+    try {
+      ev = new InputEvent('beforeinput', {
+        inputType: 'insertFromPaste', data: text, dataTransfer: dt, bubbles: true, cancelable: true,
+      });
+    } catch (e) {
+      try {
+        ev = new InputEvent('beforeinput', {
+          inputType: 'insertFromPaste', data: text, bubbles: true, cancelable: true,
+        });
+      } catch (e2) { return false; }
+    }
+    editor.dispatchEvent(ev);
+    return Boolean(ev.defaultPrevented);
+  }
+  function replaceEditorText(editor, text) {
+    const doc = (editor && editor.ownerDocument) || document;
+    if (!editor || typeof doc.execCommand !== 'function') return false;
+    focusEditor(editor);
+    const sel = typeof doc.getSelection === 'function' ? doc.getSelection() : null;
+    if (sel && typeof doc.createRange === 'function') {
+      try {
+        const hasText = Boolean(editorValue(editor));
+        const range = doc.createRange();
+        const target = (!hasText && editor.querySelector && editor.querySelector('[data-block="true"]')) || editor;
+        range.selectNodeContents(target);
+        if (!hasText) range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+    }
+    try { return doc.execCommand('insertText', false, text) !== false; } catch (e) { return false; }
+  }
+  // 原版 fillEditorText 级联（时限：paste 1800 / fallback 3000 / focusSettle 40）
+  async function fillEditorText(editor, text, autoPrefillHandle) {
+    const refreshEditor = () => {
+      if (editor && editor.isConnected === false) {
+        const next = composerEditor();
+        if (next) editor = next;
+      }
+      return editor;
+    };
+    const hasUnexpectedText = (ed) => Boolean(editorValue(ed)) && !isAutoPrefilledProfileMention(ed, autoPrefillHandle);
+    editor = refreshEditor();
+    if (!editor) return { ok: false, reason: 'no-composer', editor };
+    if (editableContains(editor, text)
+      && await waitForStableEditorText(editor, text, 400)) {
+      return { ok: true, editor, method: 'already' };
+    }
+    if (hasUnexpectedText(editor)) return { ok: false, reason: 'occupied', editor };
+    if (isAutoPrefilledProfileMention(editor, autoPrefillHandle)) {
+      editor = (await clearAutoPrefilledMention(editor, autoPrefillHandle, refreshEditor)).editor;
+      editor = refreshEditor();
+      if (!editor || hasUnexpectedText(editor)) return { ok: false, reason: editor ? 'occupied' : 'no-composer', editor };
+    }
+    if (isAutoPrefilledProfileMention(editor, autoPrefillHandle)) selectAllEditorContents(editor);
+    else placeCaretIfNeeded(editor);
+    await wait(40);
+    editor = refreshEditor();
+    if (!editor || hasUnexpectedText(editor)) return { ok: false, reason: editor ? 'occupied' : 'no-composer', editor };
+    if (isAutoPrefilledProfileMention(editor, autoPrefillHandle)) {
+      editor = (await clearAutoPrefilledMention(editor, autoPrefillHandle, refreshEditor)).editor;
+      editor = refreshEditor();
+      if (!editor || hasUnexpectedText(editor)) return { ok: false, reason: editor ? 'occupied' : 'no-composer', editor };
+    }
+    const doc = editor.ownerDocument || document;
+    if (isAutoPrefilledProfileMention(editor, autoPrefillHandle)) selectAllEditorContents(editor);
+    else if (doc && doc.activeElement && doc.activeElement !== editor
+      && !(editor.contains && editor.contains(doc.activeElement))) placeCaretIfNeeded(editor);
+
+    if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+      setNativeInputValue(editor, text);
+      if (await waitForStableEditorText(editor, text, 1800)) return { ok: true, editor, method: 'native_value' };
+      editor = refreshEditor();
+      if (!editor || hasUnexpectedText(editor)) return { ok: false, reason: 'text', editor };
+    }
+    try { insertTextPaste(editor, text); } catch (e) {}
+    if (await waitForStableEditorText(editor, text, 1800)) return { ok: true, editor, method: 'paste' };
+    editor = refreshEditor();
+    if (!editor || hasUnexpectedText(editor)) return { ok: false, reason: 'text', editor };
+    if (isAutoPrefilledProfileMention(editor, autoPrefillHandle)) selectAllEditorContents(editor);
+    const beforeInputHandled = dispatchBeforeInputPaste(editor, text);
+    if (beforeInputHandled || hasUnexpectedText(editor) || editableContains(editor, text)) {
+      if (await waitForStableEditorText(editor, text, 400)) return { ok: true, editor, method: 'beforeinput' };
+      editor = refreshEditor();
+      if (!editor || hasUnexpectedText(editor)) return { ok: false, reason: 'text', editor };
+    }
+    replaceEditorText(editor, text);
+    const execOk = await waitForStableEditorText(editor, text, 3000);
+    return { ok: execOk, reason: execOk ? '' : 'text', editor, method: execOk ? 'execCommand' : 'none' };
+  }
+  function attachmentPreviewCount(scope) {
+    // 原版 attachmentPreviewCount：blob 预览去重，引用卡 article 内不算
+    if (!scope || !scope.querySelectorAll) return 0;
+    const blobs = new Set();
+    let other = 0;
+    scope.querySelectorAll('[data-testid="attachments"] img, [data-testid="attachments"] [style*="blob:"], img[src^="blob:"], [data-testid="tweetPhoto"] img, [data-testid="removeMedia"]')
+      .forEach((node) => {
+        if (node.closest && node.closest('article, [role="article"]')) return;
+        const src = (node.getAttribute && node.getAttribute('src')) || node.src || '';
+        const style = (node.getAttribute && node.getAttribute('style')) || '';
+        const matches = (src + ' ' + style).match(/blob:[^"')\s]+/g);
+        if (matches && matches.length) matches.forEach((m) => blobs.add(m));
+        else other += 1;
+      });
+    return blobs.size + other;
+  }
+  async function fillComposer(blob, text) {
+    const opened = await openComposer();
+    let ed = opened.editor;
+    if (!ed) return { ok: false, reason: 'no-composer' };
+    const filled = await fillEditorText(ed, String(text || ''), opened.autoPrefillHandle);
+    ed = filled.editor || ed;
+    if (!filled.ok) return { ok: false, reason: filled.reason || 'text', stable: false };
     // 多图（对齐原版 share.js fillComposerText）：blob 可为单图或数组，
     // 一次 attach 全部、等预览数≥张数，超时 max(12s, 张数×6s)。
     const blobs = (Array.isArray(blob) ? blob : blob ? [blob] : []).filter(Boolean).slice(0, 4);
@@ -1047,7 +2602,7 @@
             : new File([b], 'xhelper-share-' + (i + 1) + '.png', { type: b.type || 'image/png' });
           dt.items.add(file);
         });
-        const scope = ed.closest('[role="dialog"]') || document;
+        const scope = composerRoot(ed);
         const input = scope.querySelector('input[data-testid="fileInput"]')
           || scope.querySelector('input[type="file"][accept*="image"]')
           || scope.querySelector('input[type="file"]');
@@ -1058,26 +2613,57 @@
         } else if (blobs.length === 1) {
           ed.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
         } else {
-          return { ok: true, image: false, images: 0, stable: stable >= 3 };
+          return { ok: true, image: false, images: 0, stable: true };
         }
         const timeoutMs = Math.max(12000, blobs.length * 6000);
         const deadline = Date.now() + timeoutMs;
         let attached = false;
         while (Date.now() < deadline) {
-          const previews = scope.querySelectorAll('[data-testid="attachments"] img, [data-testid="tweetPhoto"] img, [data-testid="removeMedia"]');
-          const uploading = scope.querySelector('[role="progressbar"]');
-          if (previews.length >= blobs.length && !uploading) { attached = true; break; }
+          // 原版 hasUploadProgress 只看 attachments 内进度条；上传失败提示出现即早退，
+          // 不等满 max(12s, 张数×6s)
+          const uploading = scope.querySelector('[data-testid="attachments"] [role="progressbar"]');
+          if (attachmentPreviewCount(scope) >= blobs.length && !uploading) { attached = true; break; }
+          const notice = [...document.querySelectorAll('[role="alert"], [data-testid="toast"]')]
+            .find((node) => /upload failed|failed to upload|could not be uploaded|media.*(?:invalid|unsupported)|上传失败|无法上传|不支持.*(?:图片|媒体)/i.test(node.textContent || ''));
+          if (notice) break;
           await wait(300);
         }
-        return { ok: true, image: attached, images: attached ? blobs.length : 0, stable: stable >= 3 };
-      } catch (e) { return { ok: true, image: false, images: 0, stable: stable >= 3 }; }
+        return { ok: true, image: attached, images: attached ? blobs.length : 0, stable: true };
+      } catch (e) { return { ok: true, image: false, images: 0, stable: true }; }
     }
-    return { ok: true, image: false, images: 0, stable: stable >= 3 };
+    return { ok: true, image: false, images: 0, stable: true };
   }
 
-  /* ---------- 弹窗 ---------- */
+  /* ---------- 弹窗（点击结果对齐原版 share.js open/close 4188-4570：
+   * Esc 关（IME 守卫）、滚动锁恢复、onClose、复制空文案回退模板+按钮
+   * 1800ms 闪烁、保存本地日期文件名、填入忙碌文案、occupied 专属提示、
+   * 填入成功即关弹窗；一键发布不移植——代发帖不在服务范围） ---------- */
   let activeEl = null;
-  function closeSharePoster() { if (activeEl) { activeEl.remove(); activeEl = null; } }
+  let activeOnClose = null;
+  let prevOverflow = null;
+  let activeObjUrl = '';
+  function onShareKey(ev) {
+    if (ev.key === 'Escape' && !ev.defaultPrevented && !(ev.isComposing || ev.keyCode === 229)) {
+      ev.stopPropagation();
+      if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+      closeSharePoster();
+    }
+  }
+  function closeSharePoster() {
+    const onCloseCb = activeOnClose;
+    activeOnClose = null;
+    if (!activeEl) return;
+    if (activeObjUrl) { try { URL.revokeObjectURL(activeObjUrl); } catch (e) {} activeObjUrl = ''; }
+    activeEl.remove();
+    activeEl = null;
+    if (prevOverflow) {
+      document.documentElement.style.overflow = prevOverflow.html;
+      if (document.body) document.body.style.overflow = prevOverflow.body;
+      prevOverflow = null;
+    }
+    window.removeEventListener('keydown', onShareKey, true);
+    if (typeof onCloseCb === 'function') onCloseCb();
+  }
   async function openSharePoster(data, opts) {
     const o = opts || {};
     const lang = o.lang || 'zh';
@@ -1090,14 +2676,24 @@
       lastId = (r && r[LAST_TPL_KEY]) || '';
     } catch (e) {}
     const isPayout = !!(o.payoutCelebration || (data && data.cardType === 'payout'));
+    const isExposure = !isPayout && !!(o.exposure || (data && data.cardType === 'exposure'));
     const payoutData = isPayout
       ? (o.payoutCelebration ? collectPayout(data, o.payoutCelebration) : data)
       : null;
+    const exposureData = isExposure
+      ? (o.exposure ? collectExposure(data, o.exposure, lang) : data)
+      : null;
     const templates = orderTemplates(
-      isPayout ? payoutTemplates(payoutData, lang) : buildTemplates(data, lang), lastId);
+      isPayout ? payoutTemplates(payoutData, lang)
+        : isExposure ? exposureTemplates(exposureData, lang)
+        : buildTemplates(data, lang), lastId);
     const dialogTitle = isPayout
       ? L('分享本期收益卡片', 'Share payout card', '今期の収益カードをシェア')
-      : L('分享海报', 'Share poster', 'シェアポスター');
+      : isExposure
+        ? (exposureData.scope === 'today'
+          ? L('分享今日曝光明细', "Share today's views card", '今日の曝光明細をシェア')
+          : L('分享近 7 天曝光明细', 'Share 7-day views card', '直近7日の曝光明細をシェア'))
+        : L('分享我的数据卡片', 'Share your stats card', 'データカードをシェア');
     let activeId = templates[0].id;
     const backdrop = document.createElement('div');
     backdrop.className = 'xsp-backdrop';
@@ -1106,12 +2702,12 @@
       '<div class="xsp-hd"><b>' + dialogTitle + '</b>' +
       '<button type="button" class="xsp-x" data-xsp="close" aria-label="' + L('关闭', 'Close', '閉じる') + '">✕</button></div>' +
       '<div class="xsp-body"><div class="xsp-preview"><img alt="" data-xsp-img></div>' +
-      '<div class="xsp-side"><div class="xsp-tpls">' +
+      '<div class="xsp-side"><div class="xsp-tpls" role="group" aria-label="' + L('选择分享文案模板', 'Choose share copy template', 'シェア文案テンプレートを選択') + '">' +
       templates.map((t, i) => '<button type="button" class="xsp-tpl' + (i === 0 ? ' on' : '') + '" data-xsp-tpl="' + t.id + '" aria-pressed="' + (i === 0) + '">' +
         (t.recommended ? '<span class="xsp-rec">' + L('推荐', 'Pick', 'おすすめ') + '</span>' : t.recent ? '<span class="xsp-rec">' + L('最近使用', 'Recent', '最近') + '</span>' : '') +
         (t.icon ? '<img src="' + t.icon + '" alt="" aria-hidden="true">' : '') +
         '<span>' + t.label + '</span></button>').join('') +
-      '</div><textarea class="xsp-text" data-xsp-text rows="5"></textarea>' +
+      '</div><textarea class="xsp-text" data-xsp-text rows="5" aria-label="' + L('分享文案内容', 'Share post text', 'シェア文案') + '"></textarea>' +
       '<div class="xsp-acts">' +
       '<button type="button" class="xsp-btn" data-xsp="copy">' + L('复制文案', 'Copy text', '文案コピー') + '</button>' +
       '<button type="button" class="xsp-btn" data-xsp="save" disabled>' + L('保存到本地', 'Save image', '画像保存') + '</button>' +
@@ -1120,18 +2716,55 @@
       '</div></div></div>';
     document.body.appendChild(backdrop);
     activeEl = backdrop;
+    activeOnClose = typeof o.onClose === 'function' ? o.onClose : null;
+    prevOverflow = {
+      html: document.documentElement.style.overflow,
+      body: document.body ? document.body.style.overflow : '',
+    };
+    document.documentElement.style.overflow = 'hidden';
+    if (document.body) document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onShareKey, true);
     const textEl = backdrop.querySelector('[data-xsp-text]');
     const imgEl = backdrop.querySelector('[data-xsp-img]');
     const noteEl = backdrop.querySelector('[data-xsp-note]');
+    const copyBtn = backdrop.querySelector('[data-xsp="copy"]');
+    const fillBtn = backdrop.querySelector('[data-xsp="fill"]');
     textEl.value = templates[0].text;
-    let blob = null, objUrl = '';
-    const setBusy = (busy) => backdrop.querySelectorAll('[data-xsp="save"],[data-xsp="fill"]').forEach((b) => { b.disabled = busy || !blob; });
-    drawPoster(data, { lang, payoutCelebration: o.payoutCelebration }).then((b) => {
+    // 原版 stopXHotkeys：文案框内按键不触发 X 快捷键（Esc 除外）
+    const stopXHotkeys = (ev) => { if (ev.key !== 'Escape') ev.stopPropagation(); };
+    textEl.addEventListener('keydown', stopXHotkeys);
+    textEl.addEventListener('keypress', stopXHotkeys);
+    textEl.addEventListener('keyup', stopXHotkeys);
+    let blob = null;
+    const setBusy = (busy) => {
+      backdrop.querySelectorAll('[data-xsp="save"],[data-xsp="fill"]').forEach((b) => { b.disabled = busy || !blob; });
+      fillBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+      fillBtn.textContent = busy ? L('正在填入 X…', 'Filling X…', 'Xに入力中…') : L('填入到 X', 'Fill in X', 'Xに入力');
+    };
+    drawPoster(data, { lang, payoutCelebration: o.payoutCelebration, exposure: o.exposure }).then((b) => {
+      if (activeEl !== backdrop) return;
       blob = b;
-      if (blob) { objUrl = URL.createObjectURL(blob); imgEl.src = objUrl; }
+      if (blob) { activeObjUrl = URL.createObjectURL(blob); imgEl.src = activeObjUrl; }
       setBusy(false);
-    }).catch(() => { noteEl.textContent = L('海报生成失败，可先复制文案分享。', 'Poster failed — copy the text instead.', 'ポスター生成失敗。文案をコピーしてください。'); });
+    }).catch(() => {
+      if (activeEl === backdrop) noteEl.textContent = L('生成失败，请稍后重试', 'Could not generate the image', '生成に失敗しました。後で再試行してください');
+    });
     const saveLast = () => { try { chrome.storage.local.set({ [LAST_TPL_KEY]: activeId }); } catch (e) {} };
+    const currentText = () => (textEl.value || '').trim()
+      || (templates.find((t) => t.id === activeId) || templates[0]).text;
+    let copyTimer = null;
+    const resetCopyBtn = () => {
+      if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+      copyBtn.classList.remove('ok', 'err');
+      copyBtn.textContent = L('复制文案', 'Copy text', '文案コピー');
+    };
+    const flashCopyBtn = (label, cls) => {
+      if (copyTimer) clearTimeout(copyTimer);
+      copyBtn.classList.remove('ok', 'err');
+      copyBtn.classList.add(cls);
+      copyBtn.textContent = label;
+      copyTimer = setTimeout(() => { if (activeEl === backdrop) resetCopyBtn(); }, 1800);
+    };
     backdrop.addEventListener('click', async (ev) => {
       if (ev.target === backdrop) { closeSharePoster(); return; }
       const tplBtn = ev.target.closest('[data-xsp-tpl]');
@@ -1141,6 +2774,8 @@
           const on = b.getAttribute('data-xsp-tpl') === activeId;
           b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
         });
+        tplBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        resetCopyBtn();
         const hit = templates.find((t) => t.id === activeId);
         if (hit) textEl.value = hit.text;
         return;
@@ -1150,31 +2785,55 @@
       const a = act.getAttribute('data-xsp');
       if (a === 'close') closeSharePoster();
       else if (a === 'copy') {
-        try { await navigator.clipboard.writeText(textEl.value); noteEl.textContent = L('文案已复制。', 'Text copied.', 'コピーしました。'); }
-        catch (e) { textEl.select(); noteEl.textContent = L('复制失败，请手动选中复制。', 'Copy failed — select manually.', 'コピー失敗。手動で選択してください。'); }
+        try {
+          await navigator.clipboard.writeText(currentText());
+          flashCopyBtn(L('已复制 ✓', 'Copied ✓', 'コピー済み ✓'), 'ok');
+        } catch (e) {
+          flashCopyBtn(L('复制失败', 'Copy failed', 'コピー失敗'), 'err');
+        }
       } else if (a === 'save' && blob) {
-        saveLast();
+        const t = new Date();
+        const ymd = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
         const aEl = document.createElement('a');
-        aEl.href = objUrl || URL.createObjectURL(blob);
-        aEl.download = isPayout
-          ? L('X-Helper-本期收益', 'X-Helper-payout', 'X-Helper-今期収益') + '-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.png'
-          : 'xhelper-share-' + new Date().toISOString().slice(0, 10) + '.png';
+        aEl.href = activeObjUrl || URL.createObjectURL(blob);
+        aEl.download = (isPayout
+          ? L('X-Helper-本期收益', 'X-Helper-payout', 'X-Helper-今期収益')
+          : isExposure
+            ? (exposureData.scope === 'today'
+              ? L('X-Helper-今日曝光', 'X-Helper-today-views', 'X-Helper-今日曝光')
+              : L('X-Helper-近7天曝光', 'X-Helper-7d-views', 'X-Helper-直近7日曝光'))
+            : 'X-Helper') + '-' + ymd + '.png';
+        document.body.appendChild(aEl);
         aEl.click();
-        noteEl.textContent = L('海报已保存到本地。', 'Poster saved.', '保存しました。');
+        aEl.remove();
+        noteEl.textContent = L('已保存到下载文件夹', 'Saved to your Downloads', 'ダウンロードフォルダに保存しました');
       } else if (a === 'fill' && blob) {
         saveLast();
         setBusy(true);
-        const r = await fillComposer(blob, textEl.value);
-        setBusy(false);
-        if (r.ok) {
-          noteEl.textContent = r.image
-            ? L('已填入发帖框（图文），确认后由你点发布。', 'Filled into composer — review and post.', '入力済み。確認して投稿してください。')
-            : L('文案已填入，图片未能附上，可保存后手动上传。', 'Text filled; attach the saved image manually.', '文案入力済み。画像は手動で添付してください。');
-          if (typeof o.onFilled === 'function') o.onFilled({ templateId: activeId, text: textEl.value });
-          setTimeout(closeSharePoster, 600);
-        } else {
-          noteEl.textContent = L('没找到发帖框，请先点左侧「发帖」打开后再填入，或保存图片手动发。', 'Composer not found — open Post first, or save the image.', '投稿欄が見つかりません。先に投稿を開いてください。');
+        noteEl.textContent = '';
+        let r;
+        try {
+          r = await fillComposer(blob, currentText());
+        } catch (e) {
+          if (activeEl !== backdrop) return;
+          setBusy(false);
+          noteEl.textContent = L('打开发帖框失败，请稍后重试', 'Could not open the X composer', '投稿欄を開けませんでした。後で再試行してください');
+          return;
         }
+        if (activeEl !== backdrop) return;
+        if (r.ok) {
+          const cb = typeof o.onFilled === 'function' ? o.onFilled : null;
+          const filledText = currentText();
+          closeSharePoster();
+          if (cb) cb({ templateId: activeId, text: filledText, image: r.image });
+          return;
+        }
+        setBusy(false);
+        noteEl.textContent = r.reason === 'occupied'
+          ? L('X 发帖框已有未发送内容，为避免覆盖请先处理后再试', 'X composer already has an unsent draft — clear or post it first', 'Xの投稿欄に未送信の下書きがあります。先に処理してください')
+          : r.reason === 'text'
+            ? L('文案未能稳定写入 X 发帖框，请检查发帖框后重试', 'Could not verify post text in X composer — check it and retry', '文案を安定して書き込めませんでした。投稿欄を確認してください')
+            : L('打开发帖框失败，请稍后重试', 'Could not open the X composer', '投稿欄を開けませんでした。後で再試行してください');
       }
     });
     return backdrop;
@@ -1183,7 +2842,11 @@
   const api = {
     W, H, SITE_URL, MOOD_ICONS, TEMPLATE_META,
     buildTemplates, orderTemplates, drawPoster, fillComposer, openSharePoster, closeSharePoster,
+    profilePageHandle, isAutoPrefilledProfileMention, isEditableTextControl,
+    composerEditor, normalizeComparableText, readEditableValue, attachmentPreviewCount,
     collectPayout, payoutTemplates, drawPayoutCard, fmtDayDot, fmtCountLang,
+    collectExposure, exposureTemplates, posterMetrics, drawExposureCard, drawWaveFrame,
+    drawHeader, drawStatsStrip, metricChange, deriveHourlyFromTrace, niceMax,
     fmtCount, fmtMoney,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

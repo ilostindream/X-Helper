@@ -243,7 +243,10 @@ ok('sortReviewItems 档位排序 + inspectThread', () => {
 const rr = read('src/reply-review.js');
 const inject = read('src/inject.js');
 ok('巡检抓取 3页/7500/429 + 待核实卡 + 一键全部回复无 Pro', () => {
-  assert.ok(rr.includes('page < 3'));
+  // 0.1.26 对齐后分页抽成 paginatePostDetail(postId, maxPages)：巡检仍 3 页
+  // （fetchPostRepliesForPatrol 传 3），循环改 page < pages，非回归。
+  assert.ok(rr.includes('paginatePostDetail(postId, 3,'));
+  assert.ok(rr.includes('page < pages'));
   assert.ok(rr.includes('timeoutMs: 7500'));
   assert.ok(rr.includes('429'));
   assert.ok(inject.includes('tweetDetail') && inject.includes('7500'));

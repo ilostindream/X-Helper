@@ -106,15 +106,15 @@
     }
   }
 
-  function buildBody(prompt, temporaryChat) {
+  function buildBody(prompt, temporaryChat, searchX) {
     return JSON.stringify({
       responses: [{ message: String(prompt || ''), sender: 1, promptSource: '', fileAttachments: [] }],
       systemPromptName: '',
       grokModelOptionId: 'grok-3-latest',
       modelMode: 'MODEL_MODE_FAST',
       conversationId: makeConversationId(),
-      returnSearchResults: false,
-      returnCitations: false,
+      returnSearchResults: searchX === true,
+      returnCitations: searchX === true,
       promptMetadata: { promptSource: 'NATURAL', action: 'INPUT' },
       imageGenerationCount: 0,
       requestFeatures: { eagerTweets: false, serverHistory: false },
@@ -153,7 +153,7 @@
     } else if (window.__xamXct && typeof window.__xamXct.generateTxId === 'function') {
       txId = await window.__xamXct.generateTxId('POST', ENDPOINT_PATH);
     } else {
-      throw new Error('Grok 签名模块未就绪，请刷新 X 页面后重试。');
+      throw Object.assign(new Error('Grok 签名模块未就绪，请刷新 X 页面后重试。'), { kind: 'runtime_unavailable' });
     }
 
     const auth = (typeof window.__xamGetAuth === 'function' && window.__xamGetAuth()) || DEFAULT_BEARER;
@@ -170,6 +170,10 @@
     };
   }
 
+  function networkFailure() {
+    throw Object.assign(new Error('network'), { kind: 'network' });
+  }
+
   async function sendGrok(body, useCaptured) {
     const headers = await buildHeaders(useCaptured);
     const rawFetch = window.__xamOrigFetch || window.fetch;
@@ -178,21 +182,22 @@
       headers,
       body,
       credentials: 'include',
-    });
+    }).catch(networkFailure);
   }
 
   async function readStream(res, onProgress) {
     if (!res.body || !res.body.getReader) {
-      return extractFinalText(await res.text());
+      return extractFinalText(await res.text().catch(networkFailure));
     }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
     let finalText = '';
     let lastEmitLen = 0;
+    let lastEmitAt = 0;
 
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(networkFailure);
       if (done) break;
       pending += decoder.decode(value, { stream: true });
       const nl = pending.lastIndexOf('\n');
@@ -202,7 +207,9 @@
       const delta = extractFinalText(ready);
       if (!delta) continue;
       finalText += delta;
-      if (typeof onProgress === 'function' && finalText.length - lastEmitLen >= 16) {
+      const now = Date.now();
+      if (typeof onProgress === 'function' && (!lastEmitLen || finalText.length - lastEmitLen >= 16 || now - lastEmitAt >= 250)) {
+        lastEmitAt = now;
         lastEmitLen = finalText.length;
         onProgress(finalText);
       }
@@ -214,53 +221,26 @@
     return finalText;
   }
 
-  async function runGrok(id, prompt, temporaryChat) {
-    const body = buildBody(prompt, temporaryChat);
+  async function runGrok(id, prompt, temporaryChat, searchX) {
+    const body = buildBody(prompt, temporaryChat, searchX);
+    // 对齐原版 page/grok-client runGrok：失败的 fetch 可能已到达 Grok，
+    // 只有明确 404 才允许换通道重投（咱们旧版网络失败也重投，会重复扣额度）。
     let res = null;
-    let lastErr = null;
-    let usedCaptured = false;
-
     if (window.__xamCapturedGrokTxId) {
-      try {
-        res = await sendGrok(body, true);
-        usedCaptured = true;
-        if (res.status === 404) {
-          try { if (res.body && res.body.cancel) res.body.cancel(); } catch (e) {}
-          window.__xamCapturedGrokTxId = null;
-          res = null;
-          usedCaptured = false;
-        }
-      } catch (e) {
-        lastErr = e;
+      res = await sendGrok(body, true);
+      if (res.status === 404) {
+        try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
+        window.__xamCapturedGrokTxId = null;
         res = null;
       }
     }
-
     if (!res) {
-      try {
+      res = await sendGrok(body, false);
+      if (res.status === 404) {
+        try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
+        if (window.__xamXct && window.__xamXct.reset) window.__xamXct.reset();
         res = await sendGrok(body, false);
-        if (res.status === 404) {
-          try { if (res.body && res.body.cancel) res.body.cancel(); } catch (e) {}
-          if (window.__xamXct && window.__xamXct.reset) window.__xamXct.reset();
-          res = await sendGrok(body, false);
-        }
-      } catch (e) {
-        lastErr = e;
-        res = null;
       }
-    }
-
-    if ((!res || res.status === 404) && !usedCaptured && window.__xamCapturedGrokTxId) {
-      try {
-        if (res && res.body && res.body.cancel) res.body.cancel();
-        res = await sendGrok(body, true);
-      } catch (e) {
-        lastErr = e;
-      }
-    }
-
-    if (!res) {
-      throw lastErr || new Error('Grok 请求未能发送，请刷新 X 后重试。');
     }
     if (!res.ok) {
       const status = res.status;
@@ -271,9 +251,9 @@
         throw err;
       }
       if (status === 429) {
-        throw new Error('当前账号 Grok 额度已触发限流，请稍后再试或切换自定义 API。');
+        throw Object.assign(new Error('当前账号 Grok 额度已触发限流，请稍后再试或切换自定义 API。'), { kind: 'rate_limit' });
       }
-      throw new Error(`Grok 请求失败（${status}），请稍后重试。`);
+      throw Object.assign(new Error(`Grok 请求失败（${status}），请稍后重试。`), { kind: 'service' });
     }
 
     const text = await readStream(res, (partial) => {
@@ -377,9 +357,9 @@
       return;
     }
     if (ev.data.source !== GROK_REQ) return;
-    const { id, prompt, temporaryChat } = ev.data;
+    const { id, prompt, temporaryChat, searchX } = ev.data;
     try {
-      const text = await runGrok(id, prompt, temporaryChat);
+      const text = await runGrok(id, prompt, temporaryChat, searchX);
       window.postMessage({ source: GROK_DONE, id, ok: true, text }, location.origin);
     } catch (e) {
       window.postMessage({

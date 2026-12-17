@@ -523,11 +523,17 @@
           : '<span class="xf-media-ph"></span>';
         const inner = video ? poster + '<span class="xf-play-btn sm">' + playSvg + '</span><span class="xf-media-badge sm">' + escapeHtml(badge) + '</span>' : poster;
         const label = (video ? t('打开原帖看视频') : t('查看大图')) + ' ' + (i + 1) + ' / ' + items.length;
+        // 照片图块为 button 点开灯箱、视频图块为 a 跳原帖播放（出处：商店版
+        // 0.1.26 view.js renderMediaBlock；无原帖链接的视频为 div）
+        if (!video) return '<button type="button" class="xf-gallery-item" aria-label="' + escapeHtml(label) + '">' + poster + '</button>';
         return postUrl
-          ? '<a class="xf-gallery-item' + (video ? ' is-video' : '') + '" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(label) + '">' + inner + '</a>'
-          : '<span class="xf-gallery-item' + (video ? ' is-video' : '') + '" aria-label="' + escapeHtml(label) + '">' + inner + '</span>';
+          ? '<a class="xf-gallery-item is-video" href="' + escapeHtml(postUrl) + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(label) + '">' + inner + '</a>'
+          : '<div class="xf-gallery-item is-video" aria-label="' + escapeHtml(label) + '">' + inner + '</div>';
       }).join('');
-      return '<div class="xf-gallery"><div class="xf-rail">' + tiles + '</div></div>';
+      // >3 张出分页器（出处：商店版 view.js renderPhotoPager）
+      const pager = items.length > 3
+        ? '<div class="cp-pager"><button type="button" data-step="-1" disabled aria-label="' + escapeHtml(t('上一项')) + '">‹</button><span>1 / ' + items.length + '</span><button type="button" data-step="1" aria-label="' + escapeHtml(t('下一项')) + '">›</button></div>' : '';
+      return '<div class="xf-gallery" data-post="' + escapeHtml(postUrl) + '"><div class="xf-rail">' + tiles + '</div>' + pager + '</div>';
     }
     if (o && (o.media === 'image' || o.hasImage)) return '<div class="xf-media-chip">' + escapeHtml(t('图文帖')) + '</div>';
     return '';
@@ -701,13 +707,19 @@
     const tiles = photos.map((p, i) => {
       const on = selected.indexOf(p) >= 0;
       const limit = !on && atLimit;
-      return '<div class="cp-photo-candidate"><div class="cp-gallery-item">' +
+      // 图块 button 点开灯箱（出处：商店版 0.1.26 view.js renderPhotoRail
+      // button.cp-gallery-item[data-post][data-name]；咱们照片无 file，
+      // data-name 取 p.file.name 或 URL 文件名，灯箱据此出下载钮）
+      const dlName = (p.file && p.file.name) || String(p.url || '').split(/[?#]/)[0].split('/').pop() || '';
+      return '<div class="cp-photo-candidate"><button type="button" class="cp-gallery-item" data-post="' + escapeHtml(p.sourceUrl || '') + '"' +
+        (/\.(?:jpe?g|png|webp|gif)$/i.test(dlName) ? ' data-name="' + escapeHtml(dlName) + '"' : '') +
+        ' aria-label="' + escapeHtml(t('放大查看') + ' ' + (i + 1)) + '">' +
         '<img src="' + escapeHtml(p.url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
-        '<span class="cp-photo-tag">' + escapeHtml(t(p.kind === 'ai' ? 'AI' : '原图')) + '</span>' +
+        '<span class="cp-photo-tag">' + escapeHtml(t(p.kind === 'ai' ? 'AI' : '原图')) + '</span></button>' +
         '<button type="button" class="cp-photo-pick" data-xf-photo-pick="' + i + '" aria-pressed="' + on + '"' +
         ' aria-label="' + escapeHtml(t('勾选图片') + ' ' + (i + 1)) + '"' +
         (limit ? ' data-limit="1" title="' + escapeHtml(t('最多选 4 张')) + '"' : '') + '>' +
-        (on ? PHOTO_CHECK_SVG : '') + '</button></div></div>';
+        (on ? PHOTO_CHECK_SVG : '') + '</button></div>';
     }).join('');
     let actions = '';
     if (selected.length) {
@@ -724,7 +736,7 @@
             '<button type="button" class="cp-photo-rm" data-xf-photo-remove="' + photos.indexOf(selected[0]) + '">' + escapeHtml(t('移除')) + '</button></span>') +
         '</div>';
     }
-    box.innerHTML = '<div class="cp-choices"><div class="cp-rail">' + tiles + '</div>' + actions + '</div>';
+    box.innerHTML = '<div class="cp-gallery cp-choices"><div class="cp-rail">' + tiles + '</div>' + actions + '</div>';
     box.querySelectorAll('[data-xf-photo-pick]').forEach((b) => b.addEventListener('click', () => {
       const core2 = DP();
       if (!core2) return;
@@ -742,6 +754,196 @@
       const core2 = DP(); if (core2) core2.changeDraftPhoto(draftMedia, 'remove', Number(rm.getAttribute('data-xf-photo-remove')));
       renderPhotoRail(); syncFoot();
     });
+  }
+  /* gallery 灯箱 + 悬浮预览 + 分页器（照搬商店版 0.1.26
+   * src/content/gallery.js bindGallery/showImage/preview，类名适配：
+   * cp-gallery→xf-gallery/cp-gallery、cp-rail→xf-rail/cp-rail、
+   * cp-gallery-item→xf-gallery-item/cp-gallery-item、cp-bubble→xfPanel；
+   * 灯箱/预览挂面板而非图库容器，避开来源卡 overflow:hidden 裁切，
+   * 数值与交互不变）。视频图块为 a 跳原帖、不进灯箱（原版同口径，
+   * 灯箱内切到视频项时工具栏文案切「打开原帖播放 ↗」）。 */
+  const GAL_TILE = '.xf-gallery-item, .cp-gallery-item';
+  const GAL_RAIL = '.xf-rail, .cp-rail';
+  function galleryTiles(item) {
+    const rail = item.closest(GAL_RAIL);
+    return rail ? Array.from(rail.querySelectorAll(GAL_TILE)) : [item];
+  }
+  function showGalleryImage(item) {
+    const gallery = item.closest('.xf-gallery, .cp-gallery');
+    const tiles = galleryTiles(item);
+    let index = tiles.indexOf(item);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'cp-lightbox';
+    dialog.setAttribute('aria-label', t('原图预览'));
+    dialog.innerHTML =
+      '<div class="cp-light-toolbar">' +
+        '<a target="_blank" rel="noopener">' + escapeHtml(t('查看原帖')) + ' ↗</a>' +
+        '<a hidden data-download target="_blank" rel="noopener">' + escapeHtml(t('下载')) + '</a>' +
+        '<button type="button" data-close autofocus aria-label="' + escapeHtml(t('关闭')) + '">✕</button>' +
+      '</div>' +
+      '<div class="cp-light-stage"><img alt="" referrerpolicy="no-referrer"><span></span></div>' +
+      '<div class="cp-light-nav">' +
+        '<button type="button" data-step="-1" aria-label="' + escapeHtml(t('上一项')) + '">‹</button>' +
+        '<output></output>' +
+        '<button type="button" data-step="1" aria-label="' + escapeHtml(t('下一项')) + '">›</button>' +
+      '</div>';
+    const stage = dialog.querySelector('.cp-light-stage');
+    const image = stage.querySelector('img');
+    const note = stage.querySelector('span');
+    const link = dialog.querySelector('a');
+    const download = dialog.querySelector('[data-download]');
+    function select(next) {
+      if (!tiles[next]) return;
+      index = next;
+      const tile = tiles[index];
+      const thumb = tile.querySelector('img');
+      stage.classList.remove('detail');
+      stage.scrollTop = stage.scrollLeft = 0;
+      image.hidden = !thumb;
+      image.alt = (thumb && thumb.alt) || '';
+      if (thumb) image.src = thumb.src;
+      const post = tile.dataset.post || (gallery && gallery.dataset.post);
+      link.hidden = !post;
+      if (post) link.href = post;
+      download.hidden = !tile.dataset.name || !thumb;
+      if (!download.hidden) {
+        download.href = thumb.src;
+        download.download = tile.dataset.name;
+      }
+      const badge = tile.querySelector('.xf-media-badge, .cp-media-badge');
+      note.textContent = badge ? badge.textContent : '';
+      link.textContent = (tile.classList.contains('is-video') ? t('打开原帖播放') : t('查看原帖')) + ' ↗';
+      dialog.querySelector('output').textContent = (index + 1) + ' / ' + tiles.length;
+      dialog.querySelector('[data-step="-1"]').disabled = index === 0;
+      dialog.querySelector('[data-step="1"]').disabled = index === tiles.length - 1;
+    }
+    image.onerror = () => {
+      image.hidden = true;
+      note.textContent = t('图片未能加载');
+    };
+    dialog.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const el = ev.target;
+      if (el === dialog || el === stage || (el.closest && el.closest('[data-close]'))) dialog.close();
+      else if (el === image) stage.classList.toggle('detail');
+      else if (el.dataset && el.dataset.step) select(index + Number(el.dataset.step));
+    });
+    dialog.addEventListener('keydown', (ev) => {
+      ev.stopPropagation();
+      if (ev.isComposing || ev.keyCode === 229) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        select(index + (ev.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    ($('xfPanel') || gallery || document.body).appendChild(dialog);
+    select(index);
+    dialog.showModal();
+  }
+  function galleryPreview(item) {
+    const thumb = item.querySelector('img');
+    const panel = $('xfPanel');
+    if (!thumb || !item.isConnected || !panel) return null;
+    const r = panel.getBoundingClientRect();
+    const left = r.left - 24;
+    const right = window.innerWidth - r.right - 24;
+    const onLeft = left >= 260 || left >= right;
+    const width = Math.min(440, onLeft ? left : right);
+    const choicesRail = item.closest('.cp-choices') ? (item.closest(GAL_RAIL) || item) : null;
+    let height;
+    let top;
+    let alignItems;
+    if (choicesRail) {
+      const rr = choicesRail.getBoundingClientRect();
+      const bottom = Math.min(window.innerHeight - 12, Math.max(rr.bottom, Math.min(window.innerHeight - 12, 132)));
+      height = Math.min(640, bottom - 12);
+      top = bottom - height;
+      alignItems = 'flex-end';
+    } else {
+      height = Math.min(640, window.innerHeight - 24);
+      top = Math.max(12, Math.min(window.innerHeight - height - 12, r.top + (r.height - height) / 2));
+      alignItems = 'center';
+    }
+    if (width < 150 || height < 120) return null;
+    const box = document.createElement('div');
+    box.className = 'cp-hover-preview';
+    box.setAttribute('aria-hidden', 'true');
+    Object.assign(box.style, { left: (onLeft ? r.left - width - 12 : r.right + 12) + 'px',
+      top: top + 'px', width: width + 'px', height: height + 'px',
+      justifyContent: onLeft ? 'end' : 'start', alignItems });
+    const img = new Image();
+    img.src = thumb.src;
+    img.referrerPolicy = 'no-referrer';
+    img.style.maxHeight = height + 'px';
+    img.onerror = () => box.remove();
+    const count = document.createElement('span');
+    const tiles = galleryTiles(item);
+    count.textContent = (tiles.indexOf(item) + 1) + ' / ' + tiles.length;
+    const frame = document.createElement('div');
+    frame.append(img, count);
+    box.append(frame);
+    panel.appendChild(box);
+    return box;
+  }
+  function bindGallery() {
+    if (!root || root.__xfGalleryBound) return;
+    root.__xfGalleryBound = true;
+    let timer = 0, hover = null;
+    function hide() {
+      clearTimeout(timer);
+      if (hover) hover.remove();
+      hover = null;
+    }
+    root.addEventListener('load', (ev) => {
+      const img = ev.target;
+      if (img.matches && img.matches(GAL_TILE.split(', ').map((c) => c + ' img').join(', ')) &&
+        img.naturalHeight > 2 * img.naturalWidth) img.classList.add('tall');
+    }, true);
+    root.addEventListener('pointerover', (ev) => {
+      const tile = ev.target.closest && ev.target.closest(GAL_TILE);
+      if (!tile || ev.pointerType !== 'mouse' || tile.contains(ev.relatedTarget)) return;
+      hide();
+      timer = setTimeout(() => { hover = galleryPreview(tile); }, 200);
+    });
+    root.addEventListener('pointerout', (ev) => {
+      const tile = ev.target.closest && ev.target.closest(GAL_TILE);
+      if (tile && !tile.contains(ev.relatedTarget)) hide();
+    });
+    root.addEventListener('scroll', (ev) => {
+      hide();
+      const rail = ev.target;
+      if (!rail.matches || !rail.matches(GAL_RAIL)) return;
+      const pager = rail.nextElementSibling;
+      if (!pager || !pager.matches('.cp-pager') || rail.children.length < 2) return;
+      const end = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1;
+      const step = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
+      if (!step) return;
+      const index = end ? rail.childElementCount : 1 + Math.round(rail.scrollLeft / step);
+      pager.querySelector('span').textContent = index + ' / ' + rail.childElementCount;
+      pager.firstElementChild.disabled = rail.scrollLeft < 1;
+      pager.lastElementChild.disabled = end;
+    }, true);
+    root.addEventListener('click', (ev) => {
+      const tile = ev.target.closest && ev.target.closest(GAL_TILE);
+      const step = ev.target.closest && ev.target.closest('.cp-pager button');
+      if (!tile && !step) return;
+      // 草稿图勾选钮在图块外（原版同结构），不拦截
+      if (ev.target.closest && ev.target.closest('.cp-photo-pick')) return;
+      hide();
+      if (step) {
+        ev.stopImmediatePropagation();
+        const rail = step.closest('.xf-gallery, .cp-gallery').querySelector(GAL_RAIL);
+        if (rail && rail.children.length > 1) {
+          rail.scrollLeft += Number(step.dataset.step) * (rail.children[1].offsetLeft - rail.children[0].offsetLeft);
+        }
+      } else if (tile.matches('button')) {
+        // 引用卡整体为 a 时也不跳走（原版 button 图块同口径）
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        showGalleryImage(tile);
+      }
+    }, true);
   }
   async function readDraftPhotoFile(item) {
     if (item.file) return item.file;
@@ -1721,9 +1923,21 @@
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  // 可编辑文本控件判定（照搬 XGuru 商店版 0.1.26 src/content/share.js
+  // isEditableTextControl）：disabled/readOnly/aria-disabled 的框不算
+  // composer，免得填入静默失败还报成功。
+  function isEditableTextControl(el) {
+    if (!el) return false;
+    if (el.disabled || el.readOnly) return false;
+    if (el.getAttribute && el.getAttribute('aria-disabled') === 'true') return false;
+    return true;
+  }
   function composerCandidates(scope) {
+    // 0.1.26 share.js composerEditor 新增 'textarea'（x-web 新版发帖框）；
+    // 咱们候选是全文档扫，收窄到 dialog 内 textarea 防误认搜索框等。
     const sel = '[data-testid^="tweetTextarea_"], [role="textbox"][contenteditable], ' +
-      '[data-lexical-editor="true"], [contenteditable="plaintext-only"], [contenteditable="true"], form textarea';
+      '[data-lexical-editor="true"], [contenteditable="plaintext-only"], [contenteditable="true"], form textarea, ' +
+      '[role="dialog"] textarea, dialog textarea';
     const out = [];
     scope.querySelectorAll(sel).forEach((el) => {
       if (root && root.contains(el)) return; // 自己的面板不算发帖框
@@ -1734,6 +1948,7 @@
       // 只留可编辑根：子段落 isContentEditable 也为 true，派发给它会静默失败
       const host = el.closest ? el.closest('[contenteditable="true"], [contenteditable="plaintext-only"], [data-lexical-editor="true"]') : null;
       const node = host || el;
+      if (!isEditableTextControl(node)) return;
       if (out.indexOf(node) < 0) out.push(node);
     });
     return out;
@@ -1906,7 +2121,7 @@
             clearTimeout(guard);
             try { port.disconnect(); } catch (e) {}
             done(msg.ok ? { ok: true, text: msg.text, truncated: msg.truncated, interrupted: msg.interrupted, engine: msg.engine, dailyQuota: msg.dailyQuota }
-              : { ok: false, error: msg.error, status: msg.status, retried: msg.retried, code: msg.code, needWarmup: msg.needWarmup, degradeTo: msg.degradeTo });
+              : { ok: false, error: msg.error, status: msg.status, retried: msg.retried, code: msg.code, cancelled: msg.cancelled, reason: msg.reason, needWarmup: msg.needWarmup, degradeTo: msg.degradeTo });
           }
         });
         port.onDisconnect.addListener(() => {
@@ -2231,7 +2446,9 @@
     if (seq !== runSeq) { finishBusy(); return; } // 旧请求晚回不覆盖（缺陷#28）
     if (!res || !res.ok) {
       finishBusy('error');
-      setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true, res);
+      // Grok 取消（0.1.26 background grok-cancel）：reason=abort 不当失败报错
+      if (res && res.cancelled) setStatus(L3('已取消', 'Cancelled', 'キャンセルしました'));
+      else setStatus((res && res.error) || t('生成失败，请检查 AI 接口配置'), true, res);
       return;
     }
     finishBusy('done');
@@ -2244,6 +2461,9 @@
       draftAngles = []; draftReason = '';
     }
     if (!drafts.length) {
+      // 失败只记结构分类不记文本（0.1.26 copilot describeDraftParseFailure；
+      // 咱们无遥测，仅本地 console.debug）
+      try { console.debug('[xam] draft parse failure', C.describeDraftParseFailure(res.text)); } catch (e) {}
       headlineMode = 'error'; refreshHeadline(); syncFoot();
       setStatus(t('生成结果为空，请再试一次'), true);
       return;
@@ -2253,7 +2473,11 @@
     draftCache[generatedKey] = { drafts: drafts.slice(), angles: draftAngles.slice(), reason: draftReason, draftIndex };
     persistDraftCache();
     renderDrafts();
-    setStatus(res.truncated || res.interrupted
+    // 结构化草稿完整性（0.1.26 grok-image isIncompleteStructuredDraft）：
+    // WHY-only/未闭合围栏/末行 ANGLE 的半截结果按截断提示，不静默当完成。
+    const incompleteDraft = (structured || activeTask === 'rewrite')
+      && C.isIncompleteStructuredDraft && C.isIncompleteStructuredDraft(res.text);
+    setStatus(res.truncated || res.interrupted || incompleteDraft
       ? t('生成被截断/中断，以上为已收到部分，请核对后再用')
       : t('完成，内容可编辑；填入与发布都由你点击'));
   }
@@ -2561,6 +2785,20 @@
   }
 
   function bind() {
+    bindGallery();
+    // 横向条滚轮转横滚（原版 main.js copilotShadow wheel：cp-voice-strip/cp-tpl-voice-row）
+    if (root && !root.__xfWheelBound) {
+      root.__xfWheelBound = true;
+      root.addEventListener('wheel', (ev) => {
+        const sc = ev.target && ev.target.closest && ev.target.closest('.xf-persona-list, .xf-carousel, .xf-styles-voice, .xf-rail, .cp-rail');
+        if (!sc || ev.ctrlKey || sc.scrollWidth <= sc.clientWidth) return;
+        if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+        const prev = sc.scrollLeft;
+        // deltaMode 行模式 ×16（出处：商店版 gallery.js wheel）
+        sc.scrollLeft += ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+        if (sc.scrollLeft !== prev) ev.preventDefault();
+      }, { passive: false });
+    }
     const peek = $('xfPeek');
     if (peek) peek.addEventListener('click', () => ($('xfPanel').hidden ? openPanel(peek.querySelector('.xf-peek-sprite')) : closePanel()));
     const quote = $('xfQuote');
@@ -2692,6 +2930,8 @@
       if (muteOpen && !e.target.closest('.xf-mute-wrap')) setMute('close');
     });
     document.addEventListener('keydown', (e) => {
+      // 灯箱为原生 modal dialog：Tab/Esc 交它自己，面板陷阱/Esc 关闭不插手
+      if (document.querySelector('dialog.cp-lightbox[open]')) return;
       const panel = $('xfPanel');
       const panelOpen = !!(panel && !panel.hidden);
       if (e.key === 'Tab' && panelOpen) {

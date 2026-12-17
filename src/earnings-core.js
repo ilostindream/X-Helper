@@ -405,16 +405,23 @@
   }
 
   /** 最近 7 天与再往前 7 天对比；无数据 null */
-  function trend7(daily, field) {
+  function trend7(daily, field, opts) {
     const end = lastDayKey(daily);
     if (!end) return null;
     const cur = sumDailyRange(daily, addDaysKey(end, -6), addDaysKey(end, 1), field);
     const prev = sumDailyRange(daily, addDaysKey(end, -13), addDaysKey(end, -6), field);
+    // 商店版 core/estimate.js trend7 返回 covered/estimated；同刻 trace 对比
+    // 需调用方提供 matchedPrev，未提供时不伪造 estimated。
+    const matchedPrev = opts && finite(opts.matchedPrev) ? Math.max(0, opts.matchedPrev) : null;
+    const prevValue = matchedPrev != null ? matchedPrev : (prev.covered === 7 ? prev.sum : null);
     return {
       sum: cur.sum,
       perDay: cur.covered ? cur.sum / cur.covered : 0,
-      prev: prev.covered === 7 ? prev.sum : null,
-      changePct: prev.covered === 7 && prev.sum > 0 ? (cur.sum - prev.sum) / prev.sum : null,
+      prev: prevValue,
+      changePct: prevValue > 0 ? (cur.sum - prevValue) / prevValue : null,
+      covered: cur.covered,
+      prevCovered: prev.covered,
+      estimated: matchedPrev != null,
       to: end,
     };
   }
@@ -425,15 +432,19 @@
    * 避免"净增长=日均"的乐观误判）。0=已达标；null=180 天内达不到或数据不足。
    * @returns {null|{days:number, rough:boolean}} rough=true 表示覆盖不足 90 天、结果为粗估
    */
-  function etaDaysRolling(daily, target, field) {
+  function etaDaysRolling(daily, target, field, currentOverride) {
     if (!finite(target) || target <= 0) return null;
     const f = field || 'impV';
     const r = rolling90(daily, f);
     const t = trend7(daily, f);
-    if (!r || !t || !(t.perDay > 0)) return null;
-    if (r.value >= target) return { days: 0, rough: false };
+    if (!r || !t) return null;
+    // 商店版 core/estimate.js etaDays：官方当前值可覆盖本地滚动值；
+    // 已达标先返回 0，不因近 7 天日均不增而误报 null。
+    const current = finite(currentOverride) ? Math.max(0, currentOverride) : r.value;
+    if (current >= target) return { days: 0, rough: finite(currentOverride) ? false : r.coveredDays < 90 };
+    if (!(t.perDay > 0)) return null;
     const rough = r.coveredDays < 90;
-    let value = r.value;
+    let value = current;
     for (let i = 1; i <= 180; i++) {
       const dropKey = addDaysKey(r.from, i - 1);
       const drop = dayToMs(dropKey) > dayToMs(r.to)
