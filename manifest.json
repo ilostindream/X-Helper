@@ -193,8 +193,7 @@
       "resources": [
         "src/x-rank.css",
         "icons/icon128.png",
-        "src/assets/ai-wizard.svg",
-        "src/assets/like-cupid.webp"
+        "src/assets/ai-wizard.svg"
       ],
       "matches": [
         "https://x.com/*",

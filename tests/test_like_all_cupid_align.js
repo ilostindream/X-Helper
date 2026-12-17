@@ -38,7 +38,7 @@ t('截断 30', many.candidates.length === 30 && many.totalEligible === 40);
 for (const k of ['createLikeStage', 'runDomLikeShow', 'findDomLikeTargets', 'isLikeButtonLiked',
   'paginatePostDetail', 'fetchPostCommentNodes', 'requestTweetLike', 'cancelReplyGuardScan',
   'resetPostScopeState', 'finishedWhileClosed', 'draftInFlight', 'patrolScanSeq',
-  'MAX_SCROLL_STEPS = 18', "CUPID_ICON_PATH = 'src/assets/like-cupid.webp'",
+  'MAX_SCROLL_STEPS = 18', "CUPID_ICON_DATA = 'data:image/webp;base64,",
   'fetchPostComments = fetchPostCommentNodes', "ev.data.type !== 'likeResult'", 'likeTweet = requestTweetLike',
   "rvPost({ type: 'like', reqId, tweetId: tid })", '}, 12000);']) {
   t('rr 含 ' + k, rr.includes(k));
@@ -67,9 +67,8 @@ t('legacy 请求形', legacy.url === 'https://x.com/i/api/graphql/Q2/FavoriteTwe
   && legacy.payload.variables.tweet_id === '42');
 
 // 资产 + manifest + i18n
-t('cupid 资产在仓', fs.existsSync(path.join(root, 'src/assets/like-cupid.webp'))
-  && fs.statSync(path.join(root, 'src/assets/like-cupid.webp')).size === 14962);
-t('manifest web_accessible', JSON.stringify(manifest.web_accessible_resources).includes('src/assets/like-cupid.webp'));
+t('cupid 图内嵌 data URI', /CUPID_ICON_DATA = 'data:image\/webp;base64,[A-Za-z0-9+/=]{10000,}'/.test(rr));
+t('manifest 无 cupid 资产引用', !JSON.stringify(manifest.web_accessible_resources).includes('like-cupid'));
 for (const k of ['一键全部点赞', '寻找未赞评论…', '终于点赞完了！', '当前帖子评论已全部点赞，暂无可赞新评论。', '点赞超时，请重试']) {
   t('i18n en/ja ' + k, (i18n.split('"' + k + '"').length - 1) >= 2);
 }
