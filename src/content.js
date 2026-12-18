@@ -15,6 +15,529 @@
   if (window.__xamContent) return;
   window.__xamContent = true;
 
+  // 商店版 view.js:2233/3046/3663 图标钮 title+aria-label 成对：咱们头部
+  // 图标钮只有 data-xam-tt 悬浮说明（整串词典翻译，改 HTML 会破词典键），
+  // 读屏只读到 ›/▾/✕。创建后把已翻译的说明同步为 aria-label（同
+  // translate.js setBtnBusy 悬浮说明同步 aria-label 口径）。
+  function syncTipAria(rootEl) {
+    if (!rootEl || !rootEl.querySelectorAll) return;
+    rootEl.querySelectorAll('button[data-xam-tt]:not([aria-label])').forEach((b) => {
+      const tip = b.getAttribute('data-xam-tt');
+      if (tip) b.setAttribute('aria-label', tip);
+    });
+  }
+
+  /* 私密对话专用页签（第二十三轮 C 区接线）：background 开
+   * https://x.com/i/grok#xam-text-<uuid> 后台页签，本页只接文本私密对话
+   * 任务、跑完即由 background 关闭，不跑面板/自动任务（商店版
+   * content/main.js:314-316 installTextTab 成功即 return 同口径）。
+   * 页签侧实现照商店版 content/grok-image.js 文本分支原样移植
+   * （quotaNotice/trackGrokRoute/waitForText/answerText 序列化/
+   * runPrivateChat confirm 分支/installTab），仅三处改动：①消息名与 hash
+   * xguru→xam 防与原版扩展同装串话；②生图分支（readPicture/
+   * waitForPicture/reveal）整段不移植——Grok 生图是否移植待 Stone 拍板，
+   * 本通道绝不借此生图，RESULT_IMAGE_SEL 仅留作「页签已被占用」判定；
+   * ③detectHandle 去掉账号切换按钮一路（findAccountSwitcherBtn 是原版
+   * main.js 私有件），保留资料链接/导航两路（main.js:290-312）。
+   * 草稿只走扩展消息，永不进 URL/storage（原版 grok-image.js 文件头口径）。
+   * 残差：同 bundle 其余脚本（workbench/follower-lens 等，非 C 区文件）
+   * 仍会在该页签加载，原版是全 bundle 早退；它们无交互基本闲置，
+   * 彻底早退需 manifest/各文件配合，列残差待父级决定。 */
+  const RESERVED_X_PATHS = new Set([
+    'home', 'explore', 'notifications', 'messages', 'settings', 'compose',
+    'search', 'i', 'jobs', 'lists', 'bookmarks', 'communities', 'premium',
+    'grok', 'tos', 'privacy', 'login', 'logout', 'signup', 'intent',
+    'share', 'download', 'about', 'help', 'money', 'calls', 'chat',
+    'articles', 'history', 'verified', 'creators',
+  ]);
+  function extractSingleSegmentHandle(href) {
+    const m = /^\/([A-Za-z0-9_]{1,15})(?:\/|$)/.exec(String(href || '').trim());
+    if (!m) return null;
+    return RESERVED_X_PATHS.has(m[1].toLowerCase()) ? null : m[1];
+  }
+  function detectGrokTabHandle() {
+    const prof = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+    const h = prof && extractSingleSegmentHandle(prof.getAttribute('href'));
+    if (h) return h;
+    const ariaLinks = document.querySelectorAll(
+      'nav a[aria-label="Profile" i], nav a[aria-label="个人资料"], nav a[aria-label="個人資料"], nav a[aria-label="プロフィール"], nav a[aria-label="Perfil" i], nav a[aria-label="Profil" i], nav a[aria-label="프로필"]'
+    );
+    for (const a of ariaLinks) {
+      const ah = extractSingleSegmentHandle(a.getAttribute('href'));
+      if (ah) return ah;
+    }
+    const navs = document.querySelectorAll('nav, [role="navigation"]');
+    for (const nav of navs) {
+      if (!nav.querySelector('a[href="/home"], a[href="/explore"]')) continue;
+      for (const a of nav.querySelectorAll('a[href]')) {
+        const href = String(a.getAttribute('href') || '').trim();
+        if (!/^\/[A-Za-z0-9_]{1,15}$/.test(href)) continue;
+        const cand = extractSingleSegmentHandle(href);
+        if (cand) return cand;
+      }
+    }
+    return null;
+  }
+  function quotaNotice(text) {
+    return /(?:reached|hit|exceeded|out of|used up) (?:your |the )?(?:weekly |daily |image generation |usage |rate |grok ){0,3}(?:limit|quota|credits)|(?:usage|image generation|weekly|rate) limit (?:reached|exceeded)|(?:额度|次数|用量).{0,10}(?:不足|耗尽|用完|用尽|已达上限)|(?:达到|超出|已达).{0,15}(?:限额|上限|使用限制)/i.test(text);
+  }
+
+  const RESULT_IMAGE_SEL = [
+    'button img[src^="blob:https://x.com/"]',
+    'button img[src^="data:image/jpeg;base64,"]',
+    'button img[src^="data:image/png;base64,"]',
+    'button img[src^="data:image/webp;base64,"]',
+  ].join(',');
+
+  // X replaces the launch fragment with the new conversation URL after Send.
+  function trackGrokRoute(start) {
+    let owned = start;
+    return (href, sent) => {
+      if (sent && owned === start && /^https:\/\/x\.com\/i\/grok\?conversation=[a-f0-9-]{36}$/i.test(href)) {
+        owned = href;
+      }
+      return href === owned;
+    };
+  }
+
+  // Read only the answer associated with a completed assistant toolbar. The
+  // prompt has its own copy button, and trace steps can precede the answer.
+  const ANSWER_ACTION = /^(Good response|Bad response|Regenerate|重新生成|重新產生|再生成|好的回答|不好的回答|好的回覆|不好的回覆|良好的回覆|不佳的回覆|正确回应|错误回应|正確回應|錯誤回應|良い回答|悪い回答|좋은 답변|나쁜 답변|다시 생성)$/i;
+  const STOP_CHAT = /^(Stop|Stop generating|停止|停止生成|停止產生)$/i;
+
+  const BLOCK_TAGS = new Set(['P','DIV','LI','H1','H2','H3','H4','H5','H6','BLOCKQUOTE','TR','SECTION','ARTICLE']);
+  const STRUCTURAL_WRAPPER_SKIP = new Set(['P','LI','UL','OL','TABLE','BLOCKQUOTE','H1','H2','H3','H4','H5','H6']);
+  const SKIP_TAGS = new Set(['BUTTON','SVG','STYLE','SCRIPT']);
+  const ANSWER_EXCLUDED_SEL = 'button[aria-label="Edit message"],button[aria-label="编辑私信"],button[aria-label="编辑消息"],button[aria-label="編輯訊息"],button[aria-label="編輯私信"],[contenteditable="true"],textarea';
+  const CODE_CHROME_TOKEN = /^(?:copy|copied|copy code|wrap|unwrap|toggle wrap|word wrap|collapse|expand|code|plain\s*text|复制|已复制|复制代码|複製|已複製|複製程式碼|换行|自动换行|自動換行|折叠|展开|摺疊|展開|コピー|コピーしました|복사|복사됨)$/i;
+  const CODE_LANG_TOKEN = /^[a-z0-9_+-]{1,20}$/i;
+
+  function isSkippedNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const tag = String(node.tagName || '').toUpperCase();
+    return SKIP_TAGS.has(tag) ||
+      node.getAttribute?.('role') === 'button' ||
+      node.getAttribute?.('aria-hidden') === 'true';
+  }
+
+  function collectNonPreTokens(node, out) {
+    if (!node) return;
+    if (node.nodeType === 3) {
+      const t = String(node.nodeValue || '').trim();
+      if (t) out.push(t);
+      return;
+    }
+    if (node.nodeType !== 1 || isSkippedNode(node)) return;
+    if (String(node.tagName || '').toUpperCase() === 'PRE') return;
+    for (const child of node.childNodes || []) collectNonPreTokens(child, out);
+  }
+
+  function isCodeBlockWrapper(node) {
+    if (!node || node.nodeType !== 1) return null;
+    const tag = String(node.tagName || '').toUpperCase();
+    if (tag === 'PRE' || STRUCTURAL_WRAPPER_SKIP.has(tag)) return null;
+    const pres = node.querySelectorAll?.('pre') || [];
+    if (pres.length !== 1) return null;
+    if (node.getAttribute?.('data-streamdown') === 'code-block') return pres[0];
+    if (node.querySelector?.('p,li,ul,ol,table,blockquote,h1,h2,h3,h4,h5,h6')) return null;
+    const tokens = [];
+    collectNonPreTokens(node, tokens);
+    if (tokens.length > 4) return null;
+    let langCount = 0;
+    for (const tok of tokens) {
+      if (CODE_CHROME_TOKEN.test(tok)) continue;
+      if (CODE_LANG_TOKEN.test(tok) && langCount === 0) {
+        langCount++;
+        continue;
+      }
+      return null;
+    }
+    return pres[0];
+  }
+
+  function readCodeText(pre) {
+    const code = pre?.querySelector?.('code') || pre;
+    const children = [...(code?.childNodes || [])];
+    const lineEls = [];
+    let elemCount = 0;
+    let hasExplicitNewline = false;
+    for (const ch of children) {
+      if (ch?.nodeType === 3) {
+        if (String(ch.nodeValue || '').includes('\n')) hasExplicitNewline = true;
+      } else if (ch?.nodeType === 1) {
+        elemCount++;
+        const tag = String(ch.tagName || '').toUpperCase();
+        const cls = String(ch.getAttribute?.('class') || '');
+        if (tag === 'DIV' || /(?:^|\s)(?:block|line)(?:\s|$)/.test(cls)) {
+          lineEls.push(ch);
+        }
+      }
+    }
+    if (lineEls.length > 1 && lineEls.length === elemCount && !hasExplicitNewline) {
+      return lineEls.map(el => String(el.textContent || '')).join('\n');
+    }
+    return String(code?.textContent || '');
+  }
+
+  function extractPreFence(pre) {
+    const raw = readCodeText(pre).replace(/\r\n?/g, '\n').trim();
+    return raw ? `\n\`\`\`\n${raw}\n\`\`\`\n` : '';
+  }
+
+  function serializeChildNodes(node) {
+    if (!node) return '';
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (node.nodeType !== 1 || isSkippedNode(node)) return '';
+    const tag = String(node.tagName || '').toUpperCase();
+    if (tag === 'BR') return '\n';
+    if (tag === 'PRE') return extractPreFence(node);
+    const wrappedPre = isCodeBlockWrapper(node);
+    if (wrappedPre) return extractPreFence(wrappedPre);
+    let inner = '';
+    for (const child of node.childNodes || []) inner += serializeChildNodes(child);
+    if (BLOCK_TAGS.has(tag)) return `\n${inner}\n`;
+    return inner;
+  }
+
+  function serializeAnswerElement(el) {
+    if (!el) return '';
+    const pres = el.querySelectorAll?.('pre') || [];
+    if (pres.length === 1 && !el.querySelector?.('p,li,table') && (!el.childNodes?.length || isCodeBlockWrapper(el))) {
+      return readCodeText(pres[0]).replace(/\r\n?/g, '\n').trim();
+    }
+    if (el.childNodes?.length) {
+      const serialized = serializeChildNodes(el)
+        .replace(/\r\n?/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      if (serialized) return serialized;
+    }
+    return String(el.innerText || el.textContent || '').trim();
+  }
+
+  function dedupeNested(nodes) {
+    return nodes.filter((a, i) => !nodes.some((b, j) => j !== i && (b === a ? j < i : b.contains?.(a))));
+  }
+
+  function lowestCommonAncestor(nodes, root) {
+    if (!nodes.length || !root) return null;
+    const ancestors = [];
+    for (let cur = nodes[0]; cur; cur = cur.parentElement) {
+      ancestors.push(cur);
+      if (cur === root) break;
+    }
+    for (const cand of ancestors) {
+      if (nodes.every(n => cand === n || cand.contains?.(n))) return cand;
+    }
+    return null;
+  }
+
+  function answerText(container, prompt) {
+    const raw = [...(container.querySelectorAll?.('.grok-trace-soft-enter .whitespace-normal, [data-message-author-role="assistant"]') || [])];
+    if (!raw.length) return '';
+    const assistants = raw.filter(el => el.getAttribute?.('data-message-author-role') === 'assistant');
+    if (assistants.length) return serializeAnswerElement(assistants[assistants.length - 1]);
+
+    let nodes = dedupeNested(raw).map(el => {
+      const trace = el.closest?.('.grok-trace-soft-enter');
+      if (trace && (trace === container || container.contains?.(trace)) &&
+          !trace.matches?.(ANSWER_EXCLUDED_SEL) && !trace.querySelector?.(ANSWER_EXCLUDED_SEL) &&
+          (trace.querySelectorAll?.('pre')?.length || 0) > (el.querySelectorAll?.('pre')?.length || 0)) {
+        return trace;
+      }
+      return el;
+    });
+    nodes = dedupeNested(nodes);
+    if (nodes.length === 1) return serializeAnswerElement(nodes[0]);
+
+    const lca = lowestCommonAncestor(nodes, container);
+    if (lca && !lca.matches?.(ANSWER_EXCLUDED_SEL) && !lca.querySelector?.(ANSWER_EXCLUDED_SEL) &&
+        ((lca.querySelectorAll?.('pre')?.length || 0) > 0 || nodes.length > 1)) {
+      const text = serializeAnswerElement(lca);
+      if (text && text !== prompt) return text;
+    }
+    return nodes
+      .map(serializeAnswerElement)
+      .filter(t => t && t !== prompt)
+      .join('\n\n');
+  }
+
+  function wakeCodeBlocks(group) {
+    for (const block of group.querySelectorAll?.('[data-streamdown="code-block"]') || []) {
+      if (block?.getAttribute?.('data-streamdown') === 'code-block' &&
+          block.style?.contentVisibility === 'auto') {
+        block.style.contentVisibility = 'visible';
+      }
+    }
+  }
+
+  function hasPendingCodeBlock(group) {
+    for (const block of group.querySelectorAll?.('[data-streamdown="code-block"]') || []) {
+      if (block?.getAttribute?.('data-streamdown') !== 'code-block') continue;
+      const pre = block.querySelector?.('pre');
+      if (!pre || !readCodeText(pre).trim()) return true;
+    }
+    return false;
+  }
+
+  function hasActiveStreamAnimation(group) {
+    for (const el of group.querySelectorAll?.('[data-sd-animate="true"],[data-sd-animated="true"]') || []) {
+      if (el?.getAttribute?.('data-sd-animate') === 'true' ||
+          el?.getAttribute?.('data-sd-animated') === 'true') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const ANGLE_HEADING_LINE_RE = /^[ \t*#>\-]*(?:ANGLE|方向|角度)[ \t]*[:：][^\n]*$/i;
+  const ANGLE_HEADING_LINE_G = /^[ \t*#>\-]*(?:ANGLE|方向|角度)[ \t]*[:：][^\n]*$/gim;
+
+  function isIncompleteStructuredDraft(text) {
+    const t = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (!t) return true;
+    if (/^WHY[:：]/i.test(t) && !t.replace(/^WHY[:：][^\n]*/i, '').trim()) return true;
+    if ((t.match(/```/g) || []).length % 2 === 1) return true;
+    const lines = t.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.some(l => ANGLE_HEADING_LINE_RE.test(l))) {
+      if (ANGLE_HEADING_LINE_RE.test(lines[lines.length - 1])) return true;
+      const bodyLeft = t
+        .replace(/^WHY[:：][^\n]*/i, '')
+        .replace(ANGLE_HEADING_LINE_G, '')
+        .trim();
+      if (!bodyLeft) return true;
+    }
+    return false;
+  }
+
+  function waitForText(main, button, prompt) {
+    let previous = '';
+    let actionSeenAt = 0;
+    let lastChangeAt = 0;
+    const reset = () => {
+      previous = '';
+      actionSeenAt = 0;
+      lastChangeAt = 0;
+    };
+    return () => {
+      for (const el of document.querySelectorAll('[role="alert"],[data-testid="toast"]')) {
+        if (quotaNotice(el.innerText)) throw Error('quota');
+      }
+      if (button(STOP_CHAT)) {
+        reset();
+        return;
+      }
+      const root = main();
+      const action = button(ANSWER_ACTION);
+      if (!action) {
+        if (quotaNotice((root?.innerText || '').replace(prompt,''))) throw Error('quota');
+        reset();
+        return;
+      }
+      const now = Date.now();
+      actionSeenAt ||= now;
+      for (let group = action.parentElement; group && group !== root; group = group.parentElement) {
+        if (group.querySelector(ANSWER_EXCLUDED_SEL)) break;
+        wakeCodeBlocks(group);
+        const text = answerText(group, prompt);
+        if (!text || text === prompt) continue;
+        if (text !== previous) {
+          previous = text;
+          lastChangeAt = now;
+          return;
+        }
+        const pendingBlock = hasPendingCodeBlock(group);
+        const animating = hasActiveStreamAnimation(group);
+        const incomplete = isIncompleteStructuredDraft(text);
+        const stableMs = now - (lastChangeAt || actionSeenAt);
+        // Wait for Streamdown / Shiki code blocks and animations in throttled background tabs,
+        // bounded by a grace window so a frozen tab never hangs forever.
+        if ((pendingBlock || incomplete) && stableMs < 12000) return;
+        if (animating && stableMs < 4000) return;
+        return text;
+      }
+      reset();
+    };
+  }
+
+  function editorText(input) {
+    return (input?.value ?? input?.innerText ?? '').replace(/\r\n?/g, '\n').trim();
+  }
+
+  function fillPrompt(input, prompt, multiline) {
+    input.focus();
+    // X's rich editor drops newlines with insertText. Paste plain text without
+    // touching the user's clipboard. Never append after a partial insertion.
+    if (multiline && input.isContentEditable) {
+      const data = new DataTransfer();
+      data.setData('text/plain', prompt);
+      const unhandled = input.dispatchEvent(new ClipboardEvent('paste', {
+        clipboardData:data, bubbles:true, cancelable:true,
+      }));
+      if (!unhandled || editorText(input)) return;
+    }
+    document.execCommand('insertText', false, prompt);
+  }
+
+  const CHAT_EDITOR = [
+    '[contenteditable="true"][role="textbox"]', '[contenteditable="plaintext-only"]',
+    '.ProseMirror[contenteditable="true"]', '[data-lexical-editor="true"][contenteditable="true"]',
+    'textarea:not([disabled]):not([readonly])',
+  ].join(',');
+  const PRIVATE_CHAT = /^(私密|私密聊天|私密对话|私密對話|私密模式|临时聊天|臨時聊天|临时对话|臨時對話|私人|私人聊天|私人對話|私人对话|私人模式|隱私|隐私|隱私聊天|隐私聊天|隱私對話|隐私对话|隱私模式|隐私模式|不公開|不公开|不公開聊天|不公开聊天|Private|Private chat|Private mode|Temporary chat|プライベート|プライベートチャット|一時チャット|비공개|비공개 채팅|임시 채팅|Privado|Chat privado|Privé|Discussion privée|Privat|Privater Chat|Privato|Chat privata)$/i;
+  const SEND_CHAT = /^(Send|Send message|发送|傳送|發送|发送消息|傳送訊息|發送訊息|送出|送出訊息|送信|전송|보내기|Enviar|Envoyer|Senden|Invia)$/i;
+
+  function usable(el) {
+    return el && !el.disabled && !el.closest?.('[aria-disabled="true"],[hidden],[inert],[aria-hidden="true"]') &&
+      el.getClientRects?.().length !== 0;
+  }
+
+  function chatEditor(area) {
+    const inputs = [...(area?.querySelectorAll(CHAT_EDITOR) || [])].filter(usable);
+    return inputs.length === 1 ? inputs[0] : null;
+  }
+
+  function chatButton(area, pattern) {
+    const controls = area?.querySelectorAll('button,[role="button"],[role="switch"]') || [];
+    const matches = [...controls].filter(el => {
+      if (!usable(el)) return false;
+      const labels = [el.getAttribute('aria-label'), el.getAttribute('title'), el.innerText];
+      return labels.some(text => typeof text === 'string' && pattern.test(text.trim()));
+    });
+    if ((pattern === PRIVATE_CHAT || pattern === SEND_CHAT) && matches.length !== 1) return null;
+    return matches[0];
+  }
+
+  // A label alone never proves the chat is private. Unknown states must fail closed.
+  function privateState(toggle) {
+    if (!toggle) return null;
+    const pressed = toggle.getAttribute('aria-pressed');
+    if (pressed != null) return pressed;
+    if (toggle.getAttribute('role') === 'switch') return toggle.getAttribute('aria-checked');
+    return null;
+  }
+
+  async function runPrivateChat(job, ownsTab, readAccount, confirm) {
+    let sent = false;
+    let step = 'page';
+    const account = () => readAccount()?.toLowerCase();
+    const main = () => document.querySelector('main') || document.querySelector('[role="main"]') ||
+      document.querySelector('[data-testid="primaryColumn"]');
+    const button = pattern => chatButton(main(), pattern);
+    const editor = () => chatEditor(main());
+    const privateMode = () => button(PRIVATE_CHAT);
+    const deadline = job.deadline ?? Infinity;
+    const wait = async (probe, ms) => {
+      const until = Math.min(Date.now() + ms, deadline);
+      do {
+        if (Date.now() >= deadline) throw Error('timeout');
+        if (!ownsTab(sent)) throw Error('interrupted');
+        const owner = account();
+        if (owner && owner !== job.account) throw Error('account');
+        const value = probe(owner);
+        if (value) return value;
+        await new Promise(resolve => setTimeout(resolve, Math.min(500, until - Date.now())));
+      } while (Date.now() < until);
+      throw Error('timeout');
+    };
+
+    try {
+      // Leave time for privacy confirmation, submission and the answer. The caller's
+      // deadline includes the original attempt, tab creation and the handshake.
+      const prepareMs = Math.min(30000, (deadline - Date.now()) * 0.75);
+      let editorSeenAt = 0;
+      await wait(owner => {
+        const area = main();
+        if (quotaNotice(area?.innerText || '')) throw Error('quota');
+        if (!area) { editorSeenAt = 0; step = 'page'; }
+        else if (!owner) { editorSeenAt = 0; step = 'account'; }
+        else if (!chatEditor(area)) { editorSeenAt = 0; step = 'editor'; }
+        else {
+          editorSeenAt ||= Date.now();
+          step = 'private_toggle';
+          const toggle = chatButton(area, PRIVATE_CHAT);
+          if (toggle) return toggle;
+          if (Date.now() - editorSeenAt >= 8000) throw Error('timeout');
+        }
+      }, prepareMs);
+      step = 'editor';
+      if (editorText(editor()) || main().querySelector('img[src^="blob:"],' + RESULT_IMAGE_SEL) ||
+          button(ANSWER_ACTION)) throw Error('occupied');
+      let toggled = false;
+      const input = await wait(owner => {
+        if (!owner) { step = 'account'; return; }
+        step = 'private_state';
+        const toggle = privateMode();
+        if (privateState(toggle) === 'false' && !toggled) {
+          toggled = true;
+          toggle.click();
+        }
+        if (privateState(privateMode()) !== 'true') return;
+        step = 'editor';
+        return editor();
+      }, 5000);
+      if (editorText(input) || button(ANSWER_ACTION)) throw Error('occupied');
+      if (account() !== job.account) throw Error('account');
+      if (!ownsTab(false) || editor() !== input || privateState(privateMode()) !== 'true') throw Error('interrupted');
+      const prompt = job.prompt.replace(/\r\n?/g,'\n').trim();
+      step = 'fill';
+      fillPrompt(input, prompt, !!confirm);
+      const submit = () => {
+        if (editorText(editor()) !== prompt) { step = 'fill'; return; }
+        step = 'send';
+        return button(SEND_CHAT);
+      };
+      await wait(submit, 5000);
+      if (!await confirm()) throw Error('interrupted');
+      const send = submit();
+      if (account() !== job.account) throw Error('account');
+      if (!send || !ownsTab(false) || Date.now() >= deadline ||
+          privateState(privateMode()) !== 'true') throw Error('editor');
+      send.click();
+      sent = true;
+      step = 'answer';
+      const text = await wait(waitForText(main, button, prompt), 90000);
+      if (account() !== job.account) throw Error('account');
+      return {ok:true,text};
+    } catch (err) {
+      const failStep = err.message === 'account' ? 'account' : step;
+      const failReason = ({quota:'rate_limit',account:'identity',timeout:'timeout',interrupted:'state_changed',
+        occupied:'state_changed',editor:'text_not_ready'})[err.message] || 'unavailable';
+      return {ok:false, step:failStep, stage:sent ? 'waiting' : 'prepare', reason:failReason};
+    }
+  }
+
+  function installGrokTextTab(readAccount) {
+    if (location.origin !== 'https://x.com' || location.pathname !== '/i/grok' ||
+        !/^#xam-text-[a-f0-9-]{36}$/.test(location.hash)) return false;
+    const url = location.href;
+    let started = false;
+    let touched = false;
+    const touch = (e) => { if (e.isTrusted) touched = true; };
+    document.addEventListener('pointerdown', touch, true);
+    document.addEventListener('keydown', touch, true);
+    document.addEventListener('wheel', touch, { capture: true, passive: true });
+    chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      if (sender.id !== chrome.runtime.id || sender.tab || msg?.url !== url || location.href !== url) return;
+      if (msg.type === 'xam:text-ready') {
+        reply({ ready: !started && !touched });
+      } else if (msg.type === 'xam:text-start' && !started && !touched) {
+        started = true;
+        const matches = trackGrokRoute(url);
+        const confirm = () => chrome.runtime.sendMessage({ type: 'xam:text-confirm', url }).catch(() => false);
+        const ownsTab = (sent) => !touched && matches(location.href, sent);
+        runPrivateChat(msg, ownsTab, readAccount, confirm).then((result) => {
+          const owned = !touched && matches(location.href, false);
+          reply(owned ? { ...result, completedUrl: location.href } : { ok: false, touched: true, reason: 'state_changed' });
+        });
+        return true;
+      }
+    });
+    return true;
+  }
+  if (installGrokTextTab(detectGrokTabHandle)) return;
+
+
   // v1.9.129 注册许可门控：未激活/过期时 Pro 功能不执行并给出锁标引导（每功能每页只提示一次），
   // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
@@ -746,10 +1269,14 @@
     'background:rgba(136,153,166,.14)!important', 'color:#8899a6!important'
   ].join(';');
 
+  // 商店版 main.js:241-246 RESERVED_X_PATHS 全集（咱们另留 hashtag）：
+  // 缺 lists/bookmarks/communities/grok 等时导航单段链接会被误认成本人 handle
   const RESERVED = {
     home: 1, explore: 1, notifications: 1, messages: 1, i: 1, settings: 1, search: 1,
     compose: 1, tos: 1, privacy: 1, jobs: 1, logout: 1, signup: 1, login: 1, premium: 1,
-    intent: 1, share: 1, hashtag: 1
+    intent: 1, share: 1, hashtag: 1, lists: 1, bookmarks: 1, communities: 1, grok: 1,
+    download: 1, about: 1, help: 1, money: 1, calls: 1, chat: 1, articles: 1,
+    history: 1, verified: 1, creators: 1
   };
 
   function handleFromHref(href) {
@@ -858,6 +1385,7 @@
     const sig = html + '|' + bg + '|' + color;
     if (el.dataset.sig !== sig || el.textContent !== flat) {
       el.dataset.sig = sig;
+      if (el.setAttribute) el.setAttribute('aria-label', flat); // 商店版 main.js vel 徽章 aria-label 口径
       el.innerHTML = html;
       el.style.setProperty('background', bg, 'important');
       el.style.setProperty('color', color, 'important');
@@ -1289,8 +1817,23 @@
           badge.className = 'xam-badge';
           badge.dataset.handle = handle.toLowerCase();
           badge.style.cssText = BADGE_CSS;
-          badge.addEventListener('mouseenter', () => showBadgeTip(badge));
-          badge.addEventListener('mouseleave', hideBadgeTip);
+          badge.addEventListener('mouseenter', (ev) => { if (!ev.buttons && ev.isTrusted !== false) showBadgeTip(badge); }); // 商店版 main.js:4181 拖拽中/合成 mouseenter 不弹悬浮（light DOM 自守）
+          badge.addEventListener('mouseleave', (ev) => { if (ev.isTrusted === false) return; const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.leave) tt.leave(ev); else if (tt && tt.hideDelayed) tt.hideDelayed(260); else hideBadgeTip(); }); // 商店版 main.js:7042-7045 tipHover 安全走廊
+          // 商店版 main.js:9909-9918 vel 徽章 button+click toggle 浮层：此前
+          // span 徽章点击穿透打开推文、触屏/键盘打不开悬停卡。
+          badge.setAttribute('role', 'button');
+          badge.tabIndex = 0;
+          const badgeToggle = (ev) => {
+            if (ev.type === 'click' && ev.isTrusted === false) return; // 商店版 main.js:9905-9918 徽章在 shadow 内页面够不着，咱们 light DOM：合成 click 不开悬停卡（键盘 keydown 已守卫直调）
+            ev.preventDefault(); ev.stopPropagation();
+            const tt = globalThis.XAM && globalThis.XAM.tooltip;
+            if (tt && tt.isShownFor && tt.isShownFor(badge)) tt.hide(); else showBadgeTip(badge);
+          };
+          badge.addEventListener('click', badgeToggle);
+          badge.addEventListener('keydown', (ev) => {
+            if (ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented || ev.repeat) return; // 商店版 main.js:7690/9402 合成 Enter/Space 不开悬停卡（light DOM 自守，同面板行），已处理/长按 repeat 不连翻 toggle
+            if (ev.key === 'Enter' || ev.key === ' ') badgeToggle(ev);
+          });
           un.appendChild(badge);
           }
         } else if (badge.dataset.handle !== hl) {
@@ -1304,11 +1847,17 @@
       }
       relMarker(art, hl);
       noteMarker(art, hl);
-      heatMarker(art, tid);
-      quotedHeatMarker(art, tid);
-      viewsMark(art, tid, hl);
-      feedWriteBtn(art, tid);
-      bindFeedActionHoverMenus(art, tid);
+      // 商店版 main.js injectFeedVelocityBadges/injectTweetWriteButtons/
+      // injectFeedViewsBadges 均以 /^\/(i\/account_analytics|i\/jf\/|settings\/|messages)/
+      // 门控（:9878/:10021/:10507/:10690）：无侧栏路由不挂流速/创作/浏览量，
+      // 此前只有 viewsMark 有此门，私信/设置/分析页仍会挂徽章与创作钮。
+      if (!/^\/(i\/account_analytics|i\/jf\/|settings\/|messages)/.test(location.pathname)) {
+        heatMarker(art, tid);
+        quotedHeatMarker(art, tid);
+        viewsMark(art, tid, hl);
+        feedWriteBtn(art, tid);
+        bindFeedActionHoverMenus(art, tid);
+      }
       bookmarkCountMark(art, tid);
       adFilter(art);
       rateFilter(art, tid);
@@ -1511,10 +2060,12 @@
       'color:' + tier.color + ';background:' + tier.bg + ';white-space:nowrap;font-family:inherit;' +
       'font-variant-numeric:tabular-nums;flex:0 0 auto;align-self:center;cursor:pointer;box-sizing:border-box;position:relative;z-index:1;';
   }
-  function bindHeatBadge(el, d, vph, art) {
-    el.addEventListener('mouseenter', () => showHeatTip(el, d, vph, art));
-    el.addEventListener('mouseleave', (ev) => { const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.leave) tt.leave(ev); else if (tt && tt.hideDelayed) tt.hideDelayed(260); else hideHeatTip(); }); // 0.1.24 velHover closeDelay 260 + 安全走廊
+  function bindHeatBadge(el, d, vph, art, quoted) {
+    // 商店版 main.js:9905-9918 徽章是 <button type=button>，引用徽章 mouseenter stopPropagation
+    el.addEventListener('mouseenter', (ev) => { if (ev.buttons || ev.isTrusted === false) return; if (quoted) ev.stopPropagation(); showHeatTip(el, d, vph, art); }); // 商店版 main.js:4181 拖拽中/合成 mouseenter 不弹流速卡（light DOM 自守）
+    el.addEventListener('mouseleave', (ev) => { if (ev.isTrusted === false) return; const tt = globalThis.XAM && globalThis.XAM.tooltip; if (tt && tt.leave) tt.leave(ev); else if (tt && tt.hideDelayed) tt.hideDelayed(260); else hideHeatTip(); }); // 0.1.24 velHover closeDelay 260 + 安全走廊
     el.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:9910-9918 流速徽章 click toggle 在 shadow 内，咱们 light DOM 合成 click 不开卡
       ev.preventDefault(); ev.stopPropagation();
       const tt = globalThis.XAM && globalThis.XAM.tooltip;
       if (tt && tt.isShownFor && tt.isShownFor(el)) tt.hide(); else showHeatTip(el, d, vph, art);
@@ -1568,6 +2119,7 @@
   }
   function showHeatTip(anchor, d, vph, art) {
     if (!window.XAM || !globalThis.XAM.tooltip) return;
+    hideWriteMenu(true); // 商店版 main.js:9778 showVelocityPopover 先收创作悬停菜单，两浮层不叠
     const tier = heatTier(vph);
     const sc = heatScore(d, vph);
     const num = (x) => (typeof x === 'number' ? fmtFans(x) : '—');
@@ -1633,7 +2185,8 @@
   function parseCountText(s) {
     const t = String(s == null ? '' : s).trim();
     if (!t) return null;
-    const m = t.match(/(\d[\d,.\s\u00a0\u202f]*)\s*([万亿億KkMB])?/);
+    // 单位集与守卫对齐商店版 core/radar.js parseCompactMetricCount：繁体萬/小写 m,b，单位后紧跟字母不算单位（1.2MB 不读成 1.2M）
+    const m = t.match(/(\d[\d,.\s\u00a0\u202f]*)\s*([万萬亿億KkMmBb](?![A-Za-z]))?/);
     if (!m) return null;
     let numStr = m[1].replace(/[\s\u00a0\u202f]/g, '');
     if (/^\d{1,3}(\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, '');
@@ -1643,8 +2196,8 @@
     const n = parseFloat(numStr);
     if (!isFinite(n)) return null;
     const u = m[2];
-    const mul = u === '万' ? 1e4 : (u === '亿' || u === '億') ? 1e8
-      : (u === 'K' || u === 'k') ? 1e3 : u === 'M' ? 1e6 : u === 'B' ? 1e9 : 1;
+    const mul = (u === '万' || u === '萬') ? 1e4 : (u === '亿' || u === '億') ? 1e8
+      : (u === 'K' || u === 'k') ? 1e3 : (u === 'M' || u === 'm') ? 1e6 : (u === 'B' || u === 'b') ? 1e9 : 1;
     return Math.round(n * mul);
   }
 
@@ -1832,7 +2385,7 @@
     return out;
   }
 
-  function openFeedWriting(art, id, mode, btn) {
+  function openFeedWriting(art, id, mode, btn, opts) {
     const source = articleSource(art, id);
     const W = window.XAM && window.XAM.workbench;
     if (!W || !W.openWriting) return;
@@ -1845,8 +2398,13 @@
         source, task: 'reply', replyTargetEl: art,
       });
     } else if (mode === 'quote') {
+      // 商店版 main.js:10558/10349：带引用帖点按钮=quote 引被引帖；
+      // 悬停菜单/动作条=quoteSelf 引外层帖本身。发布目标由 front 按
+      // resolveQuotePublishTarget 解析，不再把外层 URL 当 quoteUrl 传入。
+      const quoteSelf = Boolean(opts && opts.quoteSelf);
+      if (quoteSelf) source.quoteSelf = true;
       W.openWriting('', btn, {
-        source, task: 'write', style: 'question', quoteUrl: source.url,
+        source, task: 'write', style: 'question', mode: 'quote', quoteSelf,
       });
     } else {
       W.openWriting('', btn, { source, task: 'write' });
@@ -1906,6 +2464,11 @@
     }
   }) : null;
 
+  // 商店版 main.js:7652-7657 onClick：同一次按压越过拖动阈值后松手产生的
+  // click（detail>0）不执行面板操作；键盘激活 detail=0 不受影响。咱们
+  // 拖拽/拉伸松手 click 会冒泡到 rankWrap/wrap，此前热榜拖完被误置
+  // rankDockPinned（移开不回贴边）。350ms 窗口只吞拖拽尾随 click。
+  let dragClickSuppressUntil = 0;
   let writeMenuHost = null;
   let writeMenuShadow = null;
   let writeMenuWrap = null;
@@ -1965,17 +2528,35 @@
     writeMenuWrap = document.createElement('div');
     writeMenuWrap.className = 'xam-wm-wrap';
     writeMenuShadow.appendChild(writeMenuWrap);
-    writeMenuHost.addEventListener('mouseenter', () => writeMenuHover.enterPopup());
-    writeMenuHost.addEventListener('mouseleave', (ev) => writeMenuHover.leavePopup(ev));
+    writeMenuHost.addEventListener('mouseenter', (ev) => { if (ev.isTrusted !== false) writeMenuHover.enterPopup(); }); // 合成 mouseenter 不保活创作菜单
+    writeMenuHost.addEventListener('mouseleave', (ev) => { if (ev.isTrusted !== false) writeMenuHover.leavePopup(ev); }); // 合成 mouseleave 不关创作菜单
+    // 商店版 main.js:7044-7045 tip focusin 保活/focusout 排关：键盘 Tab 进
+    // 菜单项后鼠标移开不误关，Tab 离开菜单才排关（此前只能等外点/Esc，
+    // 焦点已走菜单仍悬着；canClose 仍查 :hover，鼠标在菜单上不关）。
+    writeMenuHost.addEventListener('focusin', (ev) => { if (ev.isTrusted !== false) writeMenuHover.enterPopup(); }); // 合成 focusin 不保活创作菜单
+    writeMenuHost.addEventListener('focusout', (ev) => { if (ev.isTrusted !== false) writeMenuHover.scheduleClose(); }); // 合成 focusout 不排关创作菜单
     writeMenuShadow.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:10325 创作菜单 click 在 shadow 内，咱们 open shadow 页面可达：合成 click 不开写作面板
       const itemBtn = ev.target && ev.target.closest && ev.target.closest('[data-act]');
       const act = itemBtn && itemBtn.dataset ? itemBtn.dataset.act : '';
-      if (act !== 'feed-bar-quote' && act !== 'feed-bar-reply') return;
+      if (act !== 'feed-quote-self' && act !== 'feed-bar-quote' && act !== 'feed-bar-reply') return;
       ev.preventDefault(); ev.stopPropagation();
-      const meta = writeActiveBtn ? actionHoverMetaMap.get(writeActiveBtn) : null;
+      // 商店版 main.js:10332 先捕获 activeBtn 再 hideWriteMenu(true)：
+      // hide 会清 writeActiveBtn，此前把 null 当锚点传给写作面板定位。
+      const activeBtn = writeActiveBtn;
+      const meta = activeBtn
+        ? (act === 'feed-quote-self' ? writeBtnMetaMap.get(activeBtn) : actionHoverMetaMap.get(activeBtn))
+        : null;
       hideWriteMenu(true);
       if (!meta) return;
-      openFeedWriting(meta.art, meta.id, meta.kind === 'reply' ? 'reply' : 'quote', writeActiveBtn);
+      if (act === 'feed-quote-self') {
+        // 商店版 main.js:10349 quoteCurrentPost：引用当前外层帖本身
+        openFeedWriting(meta.art, meta.id, 'quote', activeBtn, { quoteSelf: true });
+        return;
+      }
+      // 商店版 main.js:10343 feed-bar-quote 同走 quoteCurrentPost（quoteSelf）
+      openFeedWriting(meta.art, meta.id, meta.kind === 'reply' ? 'reply' : 'quote', activeBtn,
+        meta.kind === 'reply' ? null : { quoteSelf: true });
     });
     document.body.appendChild(writeMenuHost);
     return writeMenuWrap;
@@ -1985,6 +2566,7 @@
     const wrap = ensureWriteMenu();
     if (!wrap || !writeMenuHost || !btnEl || !btnEl.isConnected) return;
     writeMenuHover.enterTrigger();
+    hideHeatTip(); // 商店版 main.js:10363 openFloatingActionMenu 先 hideVelocityPopover(true)
     wrap.className = 'xam-wm-wrap' + (detectTheme() === 'dark' ? ' dark' : '');
     wrap.innerHTML = '<div class="xam-wm-bridge" aria-hidden="true"></div><div class="xam-wm-card" role="menu">' + opts.itemHtml + '</div>';
     writeActiveBtn = btnEl;
@@ -2026,6 +2608,21 @@
     const span = writeMenuWrap && writeMenuWrap.querySelector('.xam-wm-item span');
     if (span) span.textContent = lbl;
   }
+  // 商店版 main.js:10384-10401 showWriteMenu：普通帖创作按钮悬停弹
+  // 「帮我写引用贴」菜单（align right、gap 5），quote/reply 模式不弹。
+  function showWriteMenu(btnEl) {
+    if (!btnEl || !btnEl.isConnected || btnEl.dataset.xamMode !== 'post') return;
+    if (!writeBtnMetaMap.has(btnEl)) return;
+    if (S && S.aiSpriteTweetEntry === false) return;
+    const lbl = L3('帮我写引用贴', 'Quote Post', '引用投稿を書く');
+    openFloatingActionMenu(btnEl, {
+      itemHtml: '<button type="button" class="xam-wm-item" role="menuitem" data-act="feed-quote-self">' + WRITE_MENU_QUOTE_SVG + '<span></span></button>',
+      align: 'right',
+      gap: 5,
+    });
+    const span = writeMenuWrap && writeMenuWrap.querySelector('.xam-wm-item span');
+    if (span) span.textContent = lbl;
+  }
   function bindFeedActionHoverMenus(art, id) {
     if (!art || typeof art.querySelectorAll !== 'function') return;
     if (S && S.aiSpriteTweetEntry === false) { hideWriteMenu(true); return; }
@@ -2037,7 +2634,7 @@
       actionHoverBoundSet.add(btn);
       btn.addEventListener('mouseenter', (ev) => {
         const meta = actionHoverMetaMap.get(btn);
-        if (!meta || (S && S.aiSpriteTweetEntry === false) || hasNativeDropdownOpen()) return;
+        if (ev.buttons || ev.isTrusted === false || !meta || (S && S.aiSpriteTweetEntry === false) || hasNativeDropdownOpen()) return; // 商店版 main.js:4769 拖拽中/合成 mouseenter 不弹菜单
         const openNow = () => {
           if (!btn.isConnected || (S && S.aiSpriteTweetEntry === false) || hasNativeDropdownOpen()) return;
           if (typeof btn.matches === 'function' && !btn.matches(':hover')) return;
@@ -2052,33 +2649,61 @@
         actionHoverOpenTimer = setTimeout(() => { actionHoverOpenTimer = 0; openNow(); }, 110);
       });
       btn.addEventListener('mouseleave', (ev) => {
+        if (ev.isTrusted === false) return; // 合成 mouseleave 不关创作菜单
         clearActionHoverTimer();
         if (writeActiveBtn === btn) writeMenuHover.leaveTrigger(ev);
       });
-      btn.addEventListener('pointerdown', () => {
+      btn.addEventListener('pointerdown', (ev) => {
+        if (ev.isTrusted === false) return; // 合成 pointerdown 不关创作菜单
         clearActionHoverTimer();
         if (writeActiveBtn === btn || (writeMenuHost && writeMenuHost.style.display !== 'none')) hideWriteMenu(true);
       });
-      btn.addEventListener('click', () => { clearActionHoverTimer(); hideWriteMenu(true); });
+      btn.addEventListener('click', (ev) => { if (ev.isTrusted === false) return; clearActionHoverTimer(); hideWriteMenu(true); }); // 合成 click 不关创作菜单
     }
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 pointerdown 不关创作菜单（外点关只认真实按下）
       if (!writeMenuHost || writeMenuHost.style.display === 'none') return;
       const t = ev.target;
       if (t === writeMenuHost || (t && t.closest && t.closest('.xam-feed-write-btn'))) return;
       hideWriteMenu(true);
     }, true);
-    window.addEventListener('scroll', () => {
+    window.addEventListener('scroll', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 scroll 不关创作菜单
       clearActionHoverTimer();
       if (writeMenuHost && writeMenuHost.style.display !== 'none') hideWriteMenu(true);
     }, { capture: true, passive: true });
+    // 商店版 studio-actions.js:142 选择器 resize 即关：菜单锚定按钮坐标，
+    // 窗口尺寸变后位置已失效，不留错位菜单。
+    window.addEventListener('resize', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 resize 不关创作菜单
+      clearActionHoverTimer();
+      if (writeMenuHost && writeMenuHost.style.display !== 'none') hideWriteMenu(true);
+    }, { passive: true });
+    // 商店版 studio-actions.js:167-174 hover picker Esc：IME 不关、关菜单
+    // 不连带清下层（stopPropagation）；main.js:9400-9404 合成/已处理/
+    // 原生 dialog 打开时不抢 Esc。此前创作悬停菜单只能等移开/外点才关。
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || ev.isTrusted === false || ev.defaultPrevented
+        || ev.isComposing || ev.keyCode === 229) return;
+      if (!writeMenuHost || writeMenuHost.style.display === 'none') return;
+      if (ev.composedPath && ev.composedPath().some((el) => el.matches && el.matches('dialog[open]'))) return;
+      ev.stopPropagation();
+      // 商店版 main.js:7047 tip Esc 回焦触发元素：键盘已 Tab 进菜单项时
+      // Esc 关菜单焦点不掉 body；焦点不在菜单内（纯悬停）不抢焦点。
+      const wmBtn = writeActiveBtn;
+      const wmFocused = document.activeElement === writeMenuHost;
+      hideWriteMenu(true);
+      if (wmFocused && wmBtn && wmBtn.isConnected && wmBtn.focus) wmBtn.focus({ preventScroll: true });
+    }, true);
   }
 
   function feedWriteBtn(art, id) {
     const old = art.querySelector('.xam-sprite-entry:not(.xam-feed-write-btn)');
     if (old) old.remove();
     if (S.aiSpriteTweetEntry === false) {
+      hideWriteMenu(true); // 商店版 main.js syncFeedWriteButtons 关开关先收菜单再摘钮
       const stale = art.querySelector('.xam-feed-write-btn');
       if (stale) stale.remove();
       return;
@@ -2098,21 +2723,48 @@
         'white-space:nowrap;cursor:pointer;font-family:inherit;box-sizing:border-box;';
       ensureHeatStyle();
       btn.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false) return; // 商店版 main.js:10542 创作钮在 shadow 内，咱们 light DOM 合成 click 不开写作面板
         ev.preventDefault(); ev.stopPropagation();
-        openFeedWriting(art, id, btn.dataset.xamMode || 'post', btn);
+        // 商店版 main.js:10558-10565 点击先 hideWriteMenu(true)，且模式/
+        // 目标点击时现取（writeBtnMetaMap + resolveFeedTargetBtnMode），
+        // 不用建钮时闭包的 art/id——虚拟列表复用节点会串到旧推文。
+        hideWriteMenu(true);
+        const meta = writeBtnMetaMap.get(btn);
+        const curArt = (meta && meta.art) || art;
+        const curId = meta && meta.id != null ? meta.id : id;
+        openFeedWriting(curArt, curId, feedBtnMode(curArt, curId), btn);
+      });
+      btn.addEventListener('mouseenter', (ev) => {
+        if (!ev.buttons && ev.isTrusted !== false && btn.dataset.xamMode === 'post') showWriteMenu(btn); // 商店版 main.js:4769 拖拽中/合成 mouseenter 不弹菜单
+      });
+      btn.addEventListener('mouseleave', (ev) => {
+        if (ev.isTrusted === false) return; // 合成 mouseleave 不关创作菜单
+        // 商店版 main.js:10553-10555：离开创作钮走 hoverIntent 安全走廊
+        // 收菜单；此前只 mouseenter 开、无 mouseleave，菜单滞留到
+        // pointerdown/scroll 才关。
+        if (btn.dataset.xamMode === 'post' || writeActiveBtn === btn) writeMenuHover.leaveTrigger(ev);
       });
     }
+    // 商店版 main.js applyFeedBtnCopy：模式变非 post 且菜单正挂此钮即收菜单
+    if (mode !== 'post' && writeActiveBtn === btn) hideWriteMenu(true);
     if (btn.dataset.xamMode !== mode || btn.dataset.xamLabel !== label) {
       btn.dataset.xamMode = mode; btn.dataset.xamLabel = label;
       btn.innerHTML = feedSpiritSvg(mode) + '<span></span>';
       btn.querySelector('span').textContent = label;
-      btn.setAttribute('aria-label', label);
     }
+    // 商店版 main.js:10126-10181 feedBtnCopy/applyFeedBtnCopy：aria 是长文案
+    // （reply/quote 带「用蓝V小精灵…」品牌换 X助手），每次扫描核对防语言
+    // 切换后 aria 滞留旧语；此前 aria 只等于短 label，读屏与原版不一致。
+    const aria = mode === 'reply'
+      ? L3('用X助手帮我评价', 'Reply with X Helper Copilot', 'Copilotで返信を手伝う')
+      : mode === 'quote'
+        ? L3('用X助手帮我写引用贴', 'Draft a quote post with X Helper Copilot', 'Copilotで引用投稿を書く')
+        : label;
+    if (btn.getAttribute('aria-label') !== aria) btn.setAttribute('aria-label', aria);
     if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
     writeBtnMetaMap.set(btn, { target, art, id });
-    btn.removeAttribute('data-xam-tt');
     if (feedResize && target.row) feedResize.observe(target.row);
     fitFeedButton(btn);
     // 流速徽章归位到创作按钮左侧
@@ -2128,6 +2780,7 @@
     art.querySelectorAll('.xam-heat:not(.xam-heat-q)').forEach((b) => { if (!el && b.closest('article, [role="article"]') === art) el = b; });
     if (!S.showHeat) {
       if (el) el.remove();
+      hideHeatTip();
       return;
     }
     const idKey = id ? String(id) : '';
@@ -2189,12 +2842,13 @@
     if (el && el.dataset.k === key) return;
     if (el) el.remove();
     ensureHeatStyle();
-    el = document.createElement('span');
+    el = document.createElement('button');
+    el.type = 'button';
     el.className = 'xam-heat t-' + tier.key;
     el.dataset.k = key;
     el.innerHTML = heatBadgeHtml(vph, txt);
     el.style.cssText = heatBadgeCss(tier, false);
-    el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
+    el.setAttribute('aria-label', txt + '/h · ' + (heatScore(d, vph) == null ? 0 : heatScore(d, vph)) + '/100'); // 商店版 main.js injectFeedVelocityBadges aria-label=`${velocityLabel} · ${score}/100`
     bindHeatBadge(el, d, vph, art);
     // 原版位置：头部右侧行内，流速徽章在创作按钮左侧、… 按钮组之前
     const feedBtn = art.querySelector('.xam-feed-write-btn');
@@ -2216,7 +2870,7 @@
   // article / role=link 引用卡内按 quotedStatusId 查截获数据，徽章挂引用卡
   // 头部名字行；无数据不显（不猜）。与本体徽章同档位/同悬停卡。
   function quotedHeatMarker(art, outerId) {
-    if (!S.showHeat) return;
+    if (!S.showHeat) { art.querySelectorAll('.xam-heat-q').forEach((b) => b.remove()); return; } // 商店版 syncFeedVelocityBadges 关开关清徽章+收浮层
     const cards = [];
     art.querySelectorAll('article, [role="article"]').forEach((n) => { if (n !== art) cards.push(n); });
     art.querySelectorAll('[role="link"]').forEach((n) => {
@@ -2244,14 +2898,15 @@
       if (el && el.dataset.k === key) continue;
       if (el) el.remove();
       ensureHeatStyle();
-      el = document.createElement('span');
+      el = document.createElement('button');
+      el.type = 'button';
       el.className = 'xam-heat xam-heat-q t-' + tier.key;
       el.dataset.k = key;
       el.dataset.quotedStatusId = qid;
       el.innerHTML = heatBadgeHtml(vph, txt);
       el.style.cssText = heatBadgeCss(tier, true);
-      el.setAttribute('aria-label', t('平均每小时浏览约 ') + Math.round(vph) + t(' 次 · 总浏览 ') + fmtFans(d.v));
-      bindHeatBadge(el, d, vph, card);
+      el.setAttribute('aria-label', txt + '/h · ' + (heatScore(d, vph) == null ? 0 : heatScore(d, vph)) + '/100'); // 商店版 main.js injectFeedVelocityBadges aria-label=`${velocityLabel} · ${score}/100`
+      bindHeatBadge(el, d, vph, card, true);
       const un = card.querySelector('[data-testid="User-Name"], [data-testid="UserName"]');
       if (un) un.appendChild(el);
       else {
@@ -2275,6 +2930,7 @@
     extraBound = true;
     bindBookmarkFolders();
     document.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted === false) return; // 合成 pointerdown 不污染 lastCaretArt（复制原文会串推文）
       const el = e.target && e.target.closest ? e.target.closest('[data-testid="caret"]') : null;
       if (!el) return;
       const art = el.closest('article');
@@ -2282,8 +2938,9 @@
     }, true);
     // 回复框里单独按 Enter 直接发送（与 X 原生 Cmd/Ctrl+Enter 并存，Shift+Enter 仍是换行）
     document.addEventListener('keydown', (e) => {
-      if (!S.enterReply || e.key !== 'Enter') return;
-      if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (!S.enterReply || e.key !== 'Enter' || e.isTrusted === false) return; // 商店版 main.js:7634 合成事件不触发发送
+      if (e.defaultPrevented || e.repeat) return; // 商店版 main.js:9402 已处理事件不抢；长按 Enter 的 repeat 不连发（首发已清框，repeat 落到新草稿会误发）
+      if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return; // 商店版 view.js:6747 isImeKey 组词边界 229 不发送
       const t = e.target;
       if (!t || !t.isContentEditable) return;
       const dlg = t.closest('[role="dialog"]') || t.closest('article');
@@ -2466,7 +3123,7 @@
     const legacy = art.querySelector('.xam-views');
     if (legacy) legacy.remove();
     const off = !S || S.feedViewsCount === false || S.showViews === false;
-    if (off) { removeAllFeedViewsSlots(); return; }
+    if (off) { removeAllFeedViewsSlots(); hideHeatTip(); return; } // 商店版 removeAllFeedViewsSlots 连带收浮层
     if (!id || /^\/(i\/account_analytics|i\/jf\/|settings\/|messages)/.test(location.pathname)) {
       if (existingSlot) existingSlot.remove();
       return;
@@ -2495,13 +3152,19 @@
         const hours = Math.max((Date.now() - m.d.ts) / 3600000, 0.1);
         showHeatTip(btn, m.d, m.d.v / hours, m.art);
       };
-      btn.addEventListener('mouseenter', openTip);
+      // 商店版 main.js:10052-10065 浏览量按钮只有 click toggle 开卡 +
+      // mouseleave（且仅当自己是当前卡锚点）走安全走廊，悬停不开卡
+      // （悬停只出 title/黑泡精确数）。此前 mouseenter 也开卡，与黑泡
+      // 标签叠层，且扫过时间线就连环弹卡。
       btn.addEventListener('mouseleave', (ev) => {
+        if (ev.isTrusted === false) return; // 合成 mouseleave 不关浏览量卡
         const tt = globalThis.XAM && globalThis.XAM.tooltip;
-        if (tt && tt.leave) tt.leave(ev);
-        else if (tt && tt.hideDelayed) tt.hideDelayed(260);
+        if (!tt || (tt.isShownFor && !tt.isShownFor(btn))) return;
+        if (tt.leave) tt.leave(ev);
+        else if (tt.hideDelayed) tt.hideDelayed(260);
       });
       btn.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false) return; // 商店版 main.js:10052-10065 浏览量钮 click toggle 在 shadow 内，咱们 light DOM 合成 click 不开卡
         ev.preventDefault(); ev.stopPropagation();
         const tt = globalThis.XAM && globalThis.XAM.tooltip;
         if (tt && tt.isShownFor && tt.isShownFor(btn)) tt.hide();
@@ -2696,6 +3359,7 @@
     globalThis.XAM?.tooltip?.setText(btn, t('把这条推文的正文（及首图）转发到新浪微博（打开微博分享弹窗，再点一次「发布」）'));
     btn.innerHTML = WB_ICON_SVG;
     btn.addEventListener('click', (e) => {
+      if (e.isTrusted === false) return; // 合成 click 不开微博分享弹窗（守卫先于 preventDefault/stopPropagation，同流速徽章口径：合成事件不吞传播）
       e.preventDefault();
       e.stopPropagation();
       forwardToWeibo(art);
@@ -2924,9 +3588,12 @@
       const cs = (getComputedStyle(document.documentElement).colorScheme || '').toLowerCase();
       if (cs.indexOf('dark') >= 0) return 'dark';
       if (cs.indexOf('light') >= 0) return 'light';
-      const bg = getComputedStyle(document.body || document.documentElement).backgroundColor || '';
-      const m = bg.match(/\d+(\.\d+)?/g);
-      if (m && m.length >= 3) return (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) > 140 ? 'light' : 'dark';
+      // 原版 main.js isDark：启动页 #placeholder 黑底不判、alpha=0 不判、亮度<128 为暗
+      if (!document.getElementById('placeholder')) {
+        const bg = getComputedStyle(document.body || document.documentElement).backgroundColor || '';
+        const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(bg);
+        if (m && (m[4] == null || Number(m[4]) > 0)) return (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) < 128 ? 'dark' : 'light';
+      }
     } catch (e) {}
     return 'light';
   }
@@ -2993,10 +3660,23 @@
     bkWrap.className = 'bk';
     bkWrap.style.display = 'none';
     bkRoot.appendChild(bkWrap);
-    bkWrap.addEventListener('mouseenter', () => { if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; } });
+    bkWrap.addEventListener('mouseenter', (ev) => { if (ev.isTrusted === false) return; if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; } }); // 合成 mouseenter 不保活书签菜单（open shadow 页面可达，同 writeMenuHost 口径）
     bkWrap.addEventListener('mouseleave', bkScheduleHide);
+    // 商店版 main.js:7044-7045 tip focusin 保活/focusout 排关：键盘进菜单/输入框后
+    // 鼠标移开不误关，焦点离开才排关。
+    bkWrap.addEventListener('focusin', (ev) => { if (ev.isTrusted === false) return; if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; } }); // 合成 focusin 不保活书签菜单
+    bkWrap.addEventListener('focusout', bkScheduleHide);
     bkWrap.addEventListener('click', bkOnClick);
     bkWrap.addEventListener('keydown', bkOnKey);
+    // 商店版 main.js:5683-5716 stopHotkeys：shadow 输入框按键不冒泡触发
+    // X 快捷键（Esc 除外，留给全局关层）；keydown/keypress/keyup 三键齐。
+    const bkStopHotkeys = (ev) => {
+      const t = ev.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && ev.key !== 'Escape') ev.stopPropagation();
+    };
+    bkWrap.addEventListener('keydown', bkStopHotkeys);
+    bkWrap.addEventListener('keypress', bkStopHotkeys);
+    bkWrap.addEventListener('keyup', bkStopHotkeys);
   }
 
   const bkEsc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
@@ -3010,7 +3690,10 @@
     const r = bkAnchor.getBoundingClientRect();
     if (!r.width && !r.height) { bkHideNow(); return; }
     if (r.bottom < 0 || r.top > window.innerHeight) { bkHideNow(); return; }
-    const w = 292, gap = 8;
+    // 商店版 studio-actions.js:121-124 菜单宽 min(定宽, vw-16)、left 夹
+    // [8, vw-w-8]：窄窗下 292 定宽会溢出右缘。
+    const w = Math.min(292, Math.max(160, window.innerWidth - 16)), gap = 8;
+    bkWrap.style.width = w + 'px';
     let left = r.right + gap;
     if (left + w > window.innerWidth - gap) left = r.left - w - gap;
     left = Math.max(gap, Math.min(left, window.innerWidth - w - gap));
@@ -3023,12 +3706,27 @@
   function bkRender(state) {
     bkEnsure();
     if (!bkWrap) return;
+    // 重渲染换掉聚焦节点会丢焦点（键盘切换文件夹/新建后）：记下焦点项，渲染后恢复
+    const bkAe = bkRoot && bkRoot.activeElement;
+    const bkFocusId = bkAe && bkAe.classList && bkAe.classList.contains('it') ? bkAe.getAttribute('data-id') : null;
+    const bkFocusInput = !!(bkAe && bkAe.classList && bkAe.classList.contains('in'));
+    const bkRestoreFocus = () => {
+      try {
+      if (bkFocusId) {
+        const it = bkWrap.querySelector('.it[data-id="' + bkFocusId + '"]');
+        if (it) { bkWrap.querySelectorAll('.it').forEach((x) => { x.tabIndex = x === it ? 0 : -1; }); it.focus({ preventScroll: true }); } // 商店版 studio-actions.js:176 focus preventScroll
+      } else if (bkFocusInput) {
+        const inp = bkWrap.querySelector('.in');
+        if (inp) inp.focus({ preventScroll: true });
+      }
+      } catch (e) {}
+    };
     if (!bkAnchor || !bkAnchor.isConnected) { bkHideNow(); return; } // 无锚点不渲染，防左上角残留
     bkWrap.dataset.theme = bkTheme();
     bkWrap.style.display = 'block';
     if (state === 'loading') {
       bkWrap.innerHTML = '<div class="empty">' + bkEsc(t('正在读取书签文件夹…')) + '</div>';
-      bkPosition();
+      bkPosition(); bkRestoreFocus();
       return;
     }
     if (state === 'error') {
@@ -3036,7 +3734,7 @@
         bkEsc(t('书签文件夹是 X Premium 功能；')) + '<br>' + bkEsc(t('可能是没有权限、登录状态失效，或 X 接口变更。')) + '<br>' +
         bkEsc(t('可在设置页关闭本功能，不影响其他统计。')) + '</div>' +
         '<div class="new"><input class="in" placeholder="' + bkEsc(t('重试请直接悬停书签按钮')) + '"></div>';
-      bkPosition();
+      bkPosition(); bkRestoreFocus();
       return;
     }
     const id = bkTweet;
@@ -3062,9 +3760,13 @@
     if (!bkFolders.length) {
       list = '<div class="empty">' + bkEsc(t('还没有书签文件夹')) + '<br>' + bkEsc(t('在下面输入名字即可新建')) + '</div>';
     } else {
-      list = bkFolders.map((f) => {
+      list = bkFolders.map((f, fi) => {
         const on = has && has.has(f.id);
-        return '<div class="it' + (on ? ' on' : '') + '" data-id="' + bkEsc(f.id) + '">' +
+        // 商店版菜单项皆 button（main.js:10384 writeMenu）：文件夹项补
+        // menuitemcheckbox+aria-checked+roving tabindex，键盘可达可切换。
+        return '<div class="it' + (on ? ' on' : '') + '" data-id="' + bkEsc(f.id) +
+          '" role="menuitemcheckbox" aria-checked="' + (on ? 'true' : 'false') +
+          '" tabindex="' + (fi === 0 ? '0' : '-1') + '">' +
           '<span class="fi" style="background:' + bkFolderColor(f) + '"><svg viewBox="0 0 24 24"><path d="M7 4.8C7 3.8 7.8 3 8.8 3h6.4C16.2 3 17 3.8 17 4.8v14.7c0 .7-.8 1.1-1.4.7L12 17.9l-3.6 2.3c-.6.4-1.4 0-1.4-.7V4.8Z"/></svg></span>' +
           '<span class="nm">' + bkEsc(f.name) + '</span>' +
           '<span class="ck">' + (on ? '✓' : '') + '</span></div>';
@@ -3072,7 +3774,7 @@
     }
     bkWrap.innerHTML = hdr + '<div class="list">' + list + '</div>' +
       t('<div class="new"><input class="in" maxlength="50" placeholder="+ 新建文件夹（回车创建）"></div>');
-    bkPosition();
+    bkPosition(); bkRestoreFocus();
   }
 
   async function bkOpenFor(btn) {
@@ -3085,7 +3787,7 @@
     bkAnchor = btn;
     bkTweet = id;
     bkRender('menu');
-    if (!bkFolders.length) { try { await bkFetchFolders(); } catch (e) { bkRender('error'); return; } }
+    if (!bkFolders.length) { try { await bkFetchFolders(); } catch (e) { if (bkTweet === id) bkRender('error'); return; } } // 悬停已切到另一条时旧请求失败不覆盖新菜单
     if (bkTweet !== id) return;
     bkRender('menu');
     if (!bkContainsOf(id)) {
@@ -3114,9 +3816,15 @@
     bkBusy = false;
   }
 
-  function bkScheduleHide() {
+  function bkScheduleHide(ev) {
+    if (ev && ev.isTrusted === false) return; // 合成 mouseleave/focusout 不排关书签菜单（内部无参调用不受影响）
     if (bkHideT) clearTimeout(bkHideT);
-    bkHideT = setTimeout(() => { bkHideT = null; if (!bkBusy) bkHideNow(); }, 280);
+    bkHideT = setTimeout(() => {
+      bkHideT = null;
+      // 商店版 main.js:4749 spirit canClose :focus-within：焦点还在菜单内不关
+      const ae = bkRoot && bkRoot.activeElement;
+      if (!bkBusy && !(ae && bkWrap && bkWrap.contains(ae)) && !(bkWrap && bkWrap.matches && bkWrap.matches(':hover'))) bkHideNow();
+    }, 260); // 商店版 hover-intent.js CLOSE_DELAY=260：悬浮菜单统一关闭延迟
   }
 
   function bkFindBtn(t) {
@@ -3140,7 +3848,10 @@
     catch (e) { return 'failed'; }
   }
 
-  async function bkOnClick(ev) {
+  async function bkOnClick(ev, internal) {
+    // 商店版 main.js:7690 写动作只认真实点击：合成 click 不移入/移出书签文件夹
+    // （键盘 Enter 与 contains 回读后的内部续跑经 internal 放行，入口已验真实）
+    if (!internal && ev.isTrusted === false) return;
     const el = ev.target && ev.target.closest ? ev.target.closest('.it') : null;
     if (!el || !bkTweet || bkBusy) return;
     const folderId = el.getAttribute('data-id');
@@ -3159,7 +3870,7 @@
       if (bkTweet !== tweetId) return;
       bkRender('menu');
       const again = bkWrap.querySelector('.it[data-id="' + folderId + '"]');
-      if (again) return bkOnClick({ target: again });
+      if (again) return bkOnClick({ target: again }, true);
     }
     const isIn = has.has(folderId);
     bkBusy = true;
@@ -3192,9 +3903,33 @@
   }
 
   async function bkOnKey(ev) {
+    // 商店版 view.js:6747 isImeKey：组词中 Enter 是选词，不新建文件夹/不切换；
+    // main.js:7690 合成 Enter 不切换文件夹/不新建
+    if (ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false) return;
+    const item = ev.target && ev.target.closest ? ev.target.closest('.it') : null;
+    if (item && bkWrap) {
+      // 商店版 studio-actions.js:87-98 navigatePicker：方向键/Home/End 循环，
+      // Enter/Space 与点击同路（bkOnClick）。
+      const items = Array.from(bkWrap.querySelectorAll('.it'));
+      const i = items.indexOf(item);
+      let j = null;
+      if (ev.key === 'ArrowDown') j = i < 0 ? 0 : (i + 1) % items.length;
+      else if (ev.key === 'ArrowUp') j = i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length;
+      else if (ev.key === 'Home') j = 0;
+      else if (ev.key === 'End') j = items.length - 1;
+      else if (ev.key === 'Enter' || ev.key === ' ') { if (ev.defaultPrevented || ev.repeat) return; ev.preventDefault(); bkOnClick({ target: item }, true); return; } // 长按 Enter repeat 不连翻文件夹加入/移出（写接口），方向键 repeat 导航不受影响
+      if (j != null && items[j]) {
+        ev.preventDefault();
+        if (ev.key === 'Home') { const bkList = bkWrap.querySelector('.list'); if (bkList) bkList.scrollTop = 0; } // 商店版 studio-actions.js:92 Home 先回顶（滚动容器 .list）
+        items.forEach((it, k) => { it.tabIndex = k === j ? 0 : -1; });
+        items[j].focus({ preventScroll: true }); // 商店版 studio-actions.js:98
+        if (items[j].scrollIntoView) items[j].scrollIntoView({ block: 'nearest' }); // 同 AI 菜单：长列表方向键焦点须滚入视
+      }
+      return;
+    }
     const input = ev.target;
     if (!input || !input.classList || !input.classList.contains('in')) return;
-    if (ev.key !== 'Enter' || !bkTweet) return;
+    if (ev.key !== 'Enter' || !bkTweet || ev.defaultPrevented || ev.repeat) return; // 长按 Enter repeat 不重复新建文件夹
     ev.preventDefault();
     const name = String(input.value || '').trim();
     if (!name) return;
@@ -3237,29 +3972,50 @@
     bkBOUND = true;
     bkLoadCache();
     document.addEventListener('mouseover', (e) => {
-      if (S.bookmarkFolders === false) return;
+      if (S.bookmarkFolders === false || e.buttons || e.isTrusted === false) return; // 商店版 main.js:4181 拖拽中/合成 mouseover 不弹书签菜单
       const btn = bkFindBtn(e.target);
       if (!btn) return;
+      // 商店版 main.js:7124-7130 onTipOut containment 口径：按钮子元素间
+      // 移动不算进出，此前 mouseover 反复重置 320ms、mouseout 误排隐藏。
+      if (e.relatedTarget && btn.contains(e.relatedTarget)) return;
       if (bkHideT) { clearTimeout(bkHideT); bkHideT = null; }
       if (bkOpenT) clearTimeout(bkOpenT);
       bkOpenT = setTimeout(() => { bkOpenT = null; bkOpenFor(btn); }, 320);
     }, true);
     document.addEventListener('mouseout', (e) => {
+      if (e.isTrusted === false) return; // 合成 mouseout 不取消书签菜单开启/不排关
       const btn = bkFindBtn(e.target);
       if (!btn) return;
+      if (e.relatedTarget && btn.contains(e.relatedTarget)) return;
       if (bkOpenT) { clearTimeout(bkOpenT); bkOpenT = null; }
       bkScheduleHide();
     }, true);
     document.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted === false) return; // 合成 pointerdown 不关书签菜单
       if (!bkWrap || bkWrap.style.display === 'none') return;
       const path = e.composedPath ? e.composedPath() : [];
       if (path.indexOf(bkWrap) >= 0 || path.indexOf(bkHost) >= 0) return;
       if (bkFindBtn(e.target)) return;
       bkHideNow();
     }, true);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bkWrap && bkWrap.style.display !== 'none') bkHideNow(); }, true);
-    window.addEventListener('scroll', () => { if (bkWrap && bkWrap.style.display !== 'none') bkPosition(); }, { capture: true, passive: true });
-    window.addEventListener('resize', () => { if (bkWrap && bkWrap.style.display !== 'none') bkPosition(); }, { passive: true });
+    // 商店版 main.js:9400-9404 全局 Esc 守卫（合成/已处理/IME/原生 dialog
+    // 不抢）+ studio-actions.js:167-174 关顶层菜单 stopPropagation 不连带
+    // 关下层。此前合成 Esc（分享菜单复制项派发的）也会误关书签菜单，
+    // 真 Esc 则穿透到 X 把下层弹窗一并关掉。
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isTrusted === false || e.defaultPrevented
+        || e.isComposing || e.keyCode === 229) return;
+      if (!bkWrap || bkWrap.style.display === 'none') return;
+      if (e.composedPath && e.composedPath().some((el) => el.matches && el.matches('dialog[open]'))) return;
+      e.stopPropagation();
+      // 商店版 studio-actions.js:90 closePicker(true)：Esc 关菜单回焦触发钮，
+      // 焦点在菜单内时不回焦会掉到 body。此前 bkHideNow 直接清锚点。
+      const bkAnchorEl = bkAnchor;
+      bkHideNow();
+      if (bkAnchorEl && bkAnchorEl.isConnected && bkAnchorEl.focus) bkAnchorEl.focus({ preventScroll: true });
+    }, true);
+    window.addEventListener('scroll', (e) => { if (e.isTrusted === false) return; if (bkWrap && bkWrap.style.display !== 'none') bkPosition(); }, { capture: true, passive: true }); // 合成 scroll 不重定位/不误收书签菜单
+    window.addEventListener('resize', (e) => { if (e.isTrusted === false) return; if (bkWrap && bkWrap.style.display !== 'none') bkPosition(); }, { passive: true }); // 合成 resize 同上
   }
 
   function dropBookmarkFolders() {
@@ -3286,6 +4042,7 @@
       const toast = (msg) => renderToast(msg);
       const failed = () => toast(t('复制失败，请检查剪贴板权限'));
       const addItem = (label, onClick) => {
+        let kbActivate = false; // 键盘激活放行标记放闭包（同 aiMenuKb/panelKb/rankKb WeakSet 口径，不挂元素 expando）
         const item = document.createElement('div');
         item.setAttribute('role', 'menuitem');
         item.tabIndex = 0;
@@ -3293,13 +4050,20 @@
         item.textContent = label;
         item.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15px;' +
           'cursor:pointer;font-family:inherit;outline:none;color:' + color + ';';
-        item.addEventListener('mouseenter', () => { item.style.background = 'rgba(127,127,127,.12)'; });
-        item.addEventListener('mouseleave', () => { item.style.background = ''; });
+        item.addEventListener('mouseenter', (e) => { if (e.isTrusted !== false) item.style.background = 'rgba(127,127,127,.12)'; }); // 合成 mouseenter 不点亮菜单项
+        item.addEventListener('mouseleave', (e) => { if (e.isTrusted !== false) item.style.background = ''; });
         item.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (e.isTrusted === false && !kbActivate) return; // 合成 click 不写剪贴板
+          kbActivate = false;
           onClick();
           try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (err) {}
+        });
+        // menuitem 已 tabIndex=0：Enter/Space 与点击同路（原版菜单项皆 button 原生可达）
+        item.addEventListener('keydown', (e) => {
+          if (e.isComposing || e.keyCode === 229 || e.isTrusted === false || e.defaultPrevented || e.repeat) return; // 长按 Enter repeat 不重复写剪贴板/派发 Esc
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); kbActivate = true; item.click(); }
         });
         m.appendChild(item);
       };
@@ -3350,6 +4114,7 @@
   let rankCloseT = null;               // 收起延时（防抖，避免边缘来回闪）
   let rankLastPt = null;               // 最近一次指针位置（收起的保险判定）
   let rankDragging = false, rankDragRaf = 0, rankSaveT = null, rankGlobalBound = false;
+  const rankKb = new WeakSet(); // 榜单行键盘激活放行集（同 panelKb 口径）
   const RANK_PEEK = 34;                // 贴边后露出的条宽
   const RANK_SNAP = 14;                // 面板真的贴住屏幕边（clamp 下限 8px）才算，不再用 30px 宽判
   const RANK_PIN_PT = 8;               // 指针贴到屏幕边 8px 内也算贴边意图
@@ -3496,10 +4261,11 @@ button.act[hidden] { display: none; }
   function installRankResize() {
     if (!rankWrap) return;
     const start = (dir, e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || e.isPrimary === false || e.isTrusted === false) return; // 同拖拽口径：多指第二指/合成 pointerdown 不抢拉伸（尺寸落盘，light DOM 自守）
       const r = rankWrap.getBoundingClientRect();
       const hd = rankWrap.querySelector('.hd');
       rankResize = {
+        id: e.pointerId, // 商店版 main.js:4505 拖拽 move/up 校验 pointerId
         dir: dir,
         rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
         w0: r.width, h0: r.height,
@@ -3512,26 +4278,33 @@ button.act[hidden] { display: none; }
       e.stopPropagation();
     };
     const move = (e) => {
+      if (e.isTrusted === false) return; // 合成 pointermove 不拉伸热榜/不改尺寸
       const st = rankResize;
-      if (!st) return;
+      if (!st || e.pointerId !== st.id) return; // 第二指 move 不抢拉伸
+      if (e.buttons === 0) { up(e); return; } // 失焦丢 pointerup 后无按键 move 即收尾（商店版 main.js:9329 blur finish 同口径）
       let w = st.w0, h = st.h0;
       if (st.dir === 'r') w = e.clientX - st.rect.left;
       else if (st.dir === 'l') w = st.rect.right - e.clientX;
       else if (st.dir === 't') h = st.rect.bottom - e.clientY;
       else h = e.clientY - st.rect.top;   // b / 底部小条
-      w = Math.min(560, Math.max(240, Math.round(w)));
-      h = Math.min(window.innerHeight - st.rect.top - 8, Math.max(170, Math.round(h)));
+      // l/t 向外拉上限是固定边到屏边：超了 clamp 会把固定边一起推走
+      w = Math.min(560, st.dir === 'l' ? st.rect.right - 8 : 560, Math.max(240, Math.round(w)));
+      h = Math.min(st.dir === 't' ? st.rect.bottom - 8 : window.innerHeight - st.rect.top - 8, Math.max(170, Math.round(h)));
       S.rankW = w; S.rankH = h;
       applyRankSize();
-      if (st.dir === 'l') placeRank(clampRankX(e.clientX), clampRankY(st.rect.top));
+      // l 拉到最小宽后继续左移：左缘须停在 right-w，旧式跟指针走会整板左漂、右缘跟着动
+      if (st.dir === 'l') placeRank(clampRankX(st.rect.right - w), clampRankY(st.rect.top));
       else if (st.dir === 't') placeRank(clampRankX(st.rect.left), clampRankY(st.rect.bottom - h));
       else applyRankLayout();   // r / b：左上角不动，重放布局夹紧
       positionRankSettings();
       scheduleRankLink();
       e.preventDefault();
     };
-    const up = () => {
+    const up = (e) => {
+      if (e && e.isTrusted === false) return; // 合成 pointerup/cancel 不结束拉伸/不落盘尺寸
       if (!rankResize) return;
+      if (e && e.pointerId != null && e.pointerId !== rankResize.id) return;
+      dragClickSuppressUntil = Date.now() + 350; // 商店版 main.js:7652 拉伸松手尾随 click 不置 pinned/不触发面板动作
       rankResize = null;
       rankWrap.classList.remove('resizing');
       try { SET.saveSettings({ rankW: S.rankW, rankH: S.rankH }); } catch (e) {}   // 尺寸记忆跨页生效
@@ -3543,6 +4316,9 @@ button.act[hidden] { display: none; }
       h.addEventListener('pointerup', up);
       h.addEventListener('pointercancel', up);
     });
+    // 商店版 main.js:4531/9329 拖拽 blur finish：Alt-Tab 失焦丢 pointerup
+    // 且无后续 move 时 resizing 态/尺寸不落盘，此前只靠 buttons=0 move 收尾。
+    window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (rankResize) up(); }); // 合成 blur 不结束拉伸
   }
 
   /* 贴边模型（v1.9.23 重写，修两个 bug）
@@ -3704,6 +4480,7 @@ button.act[hidden] { display: none; }
       t('<button class="act" data-act="set" data-xam-tt="热度榜设置"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg></button>') +
       t('<button class="act" data-act="close" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button></div>') +
       '<div class="list"></div>';
+    syncTipAria(rankWrap);
     rankRoot.appendChild(st);
     rankRoot.appendChild(rankWrap);
     rankListEl = rankWrap.querySelector('.list');
@@ -3720,6 +4497,8 @@ button.act[hidden] { display: none; }
     const backBtn = rankWrap.querySelector('[data-act="back"]');
     if (backBtn) backBtn.addEventListener('mousedown', (e) => e.stopPropagation());
     rankWrap.addEventListener('click', (e) => {
+      if (e.isTrusted === false) return; // 商店版 main.js:7690 动作只认真实点击：合成 click 不关榜/不贴边/不开设置（light DOM 自守）
+      if (e.detail > 0 && Date.now() < dragClickSuppressUntil) return; // 商店版 main.js:7652 拖拽/拉伸松手尾随 click 不置 pinned（键盘 detail=0 放行）
       // 按钮里的图标是 SVG：e.target 会落在 <svg>/<path> 上，直接读 data-act 永远是
       // null（v1.9.29 换 SVG 图标后 ↺/⚙/✕ 全部点不动，就是这里）。必须 closest 上溯找按钮
       const btn = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
@@ -3736,9 +4515,21 @@ button.act[hidden] { display: none; }
     rankListEl.addEventListener('click', (e) => {
       const row = e.target && e.target.closest ? e.target.closest('.row') : null;
       if (!row) return;
+      if (e.isTrusted === false && !rankKb.has(row)) return; // 合成 click 不跳推文（键盘 Enter/Space 经 rankKb 放行，同 panelKb 口径）
+      rankKb.delete(row);
       const id = row.getAttribute('data-id');
       if (rankLink && rankLink.id === String(id)) { clearRankLink(); return; }   // 再点一次取消连线
       jumpToTweet(id, row);
+    });
+    // 商店版 main.js:4319 role=button Enter/Space 激活：榜单行键盘可达
+    rankListEl.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.isTrusted === false || e.defaultPrevented || e.repeat) return; // 商店版 main.js:7690/9402 合成 Enter/Space 不跳推文（light DOM 自守），已处理/长按 repeat 不连翻连线
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const row = e.target && e.target.closest ? e.target.closest('.row') : null;
+      if (!row) return;
+      e.preventDefault();
+      rankKb.add(row);
+      row.click();
     });
     installRankDrag();
     bindRankGlobal();
@@ -3761,9 +4552,10 @@ button.act[hidden] { display: none; }
       scheduleRankLink();
     };
     hd.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.isPrimary === false) return;
+      if (e.button !== 0 || e.isPrimary === false || e.isTrusted === false) return; // 商店版 main.js:9287 onDragStart 在 shadow 内：合成 pointerdown 不拖榜单/不存位
       if (e.target && e.target.closest && e.target.closest('button')) return;
       if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
+      const stWasDock = rankDock, stWasOpen = rankDockOpen;
       // 从贴边状态直接拖出：先把面板放到屏内的展开位置（视觉连续，且指针下有面板）
       if (rankDock) {
         const pos = rankDockOpenPos(rankDock);
@@ -3775,7 +4567,9 @@ button.act[hidden] { display: none; }
         rankExpanded = { left: clampRankX(pos.left), top: clampRankY(pos.top) };
       }
       const r = rankWrap.getBoundingClientRect();
-      st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
+      // 商店版 main.js:9299-9305 onDragStart 3px 阈值（同面板拖拽）
+      st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top,
+        sx: e.clientX, sy: e.clientY, moved: false, wasDock: stWasDock, wasOpen: stWasOpen };
       cx = e.clientX; cy = e.clientY;
       rankDragging = true;
       rankWrap.classList.add('dragging');
@@ -3783,25 +4577,42 @@ button.act[hidden] { display: none; }
       e.preventDefault();
     });
     hd.addEventListener('pointermove', (e) => {
+      if (e.isTrusted === false) return; // 合成 pointermove 不拖热榜/不存位
       if (!st || e.pointerId !== st.id) return;
+      if (e.buttons === 0) { up(e); return; } // 失焦丢 pointerup：无按键 move 收尾，不留 dragging 态堵贴边收起
       cx = e.clientX; cy = e.clientY;
+      if (!st.moved) {
+        if (Math.abs(cx - st.sx) + Math.abs(cy - st.sy) <= 3) return;
+        st.moved = true;
+        hideHeatTip(); hideBadgeTip(); // 商店版 main.js:9304 起拖先 hideTip
+      }
       if (!rankDragRaf) rankDragRaf = requestAnimationFrame(flush);
     });
     const up = (e) => {
+      if (e && e.isTrusted === false) return; // 合成 pointerup/cancel 不结束拖榜/不贴边不存位
       if (!st || e.pointerId !== st.id) return;
       if (rankDragRaf) { cancelAnimationFrame(rankDragRaf); rankDragRaf = 0; }
       if (isFinite(e.clientX) && isFinite(e.clientY)) { cx = e.clientX; cy = e.clientY; }
-      flush();
+      const drag = st;
+      if (drag.moved) flush();
       st = null;
       rankDragging = false;
       rankWrap.classList.remove('dragging');
       try { hd.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (!drag.moved) {
+        if (drag.wasDock) { dockRank(drag.wasDock); if (drag.wasOpen) setRankDockOpen(true); }
+        return;
+      }
+      dragClickSuppressUntil = Date.now() + 350; // 商店版 main.js:7652 拖榜松手尾随 click 不置 pinned
       const edge = (S.rankEdgeHide !== false) ? snapEdgeAt(cx, cy, rankWrap.getBoundingClientRect()) : null;
       if (edge) { dockRank(edge); return; }
       saveRankPos();
     };
     hd.addEventListener('pointerup', up);
     hd.addEventListener('pointercancel', up);
+    // 商店版 main.js:9329 onDragStart blur finish：失焦即收尾存位/贴边，
+    // 不等回窗后无按键 move（dragging 态会堵贴边 mouseleave 收起）。
+    window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); }); // 合成 blur 不结束拖榜
   }
 
   /* 贴边判定（v1.9.23 收紧）
@@ -3832,14 +4643,17 @@ button.act[hidden] { display: none; }
     if (rankGlobalBound) return;
     rankGlobalBound = true;
     document.addEventListener('pointermove', (e) => {
+      if (e.isTrusted === false) return; // 合成 pointermove 不伪造贴边指针位置
       rankLastPt = { x: e.clientX, y: e.clientY };
     }, { capture: true, passive: true });
     // 悬停展开：面板沿边滑进屏幕，位置必然覆盖 peek 条（指针不会跑出去）
-    rankWrap.addEventListener('mouseenter', () => {
+    rankWrap.addEventListener('mouseenter', (ev) => {
+      if (ev.isTrusted === false || ev.buttons) return; // 合成 mouseenter 不展开贴边热榜，拖拽中同不展开（商店版 main.js:4181 buttons 悬浮守卫）
       if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
       if (rankDock && !rankDragging) setRankDockOpen(true);
     });
-    rankWrap.addEventListener('mouseleave', () => {
+    rankWrap.addEventListener('mouseleave', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 mouseleave 不收贴边热榜
       if (!rankDock || rankDragging) return;
       if (rankDockPinned) return;                                     // 点过面板 → 固定展开
       if (rankCloseT) clearTimeout(rankCloseT);
@@ -3856,20 +4670,34 @@ button.act[hidden] { display: none; }
       }, 160);
     });
     document.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted === false) return; // 合成 pointerdown 不收贴边/不关热榜设置/不清除连线
       const path = e.composedPath ? e.composedPath() : [];
       const inRank = path.indexOf(rankWrap) !== -1 || (rankSetEl && path.indexOf(rankSetEl) !== -1);
       if (rankDock && !inRank) {
         if (rankDockPinned) rankDockPinned = false;
         if (rankDockOpen) setRankDockOpen(false);                      // 点面板外 → 收回贴边
       }
+      // 热榜设置外点关（商店版 studio-actions.js:137-140 outside 口径；
+      // 点热榜本体/⚙ 不算外点，⚙ 自身 toggle）
+      if (rankSetEl && !rankSetEl.hidden && !inRank) hideRankSettings();
       if (!rankLink) return;
       if (inRank) return;
       if (rankLink.art && rankLink.art.contains(e.target)) return;
       clearRankLink();
     }, true);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rankLink) clearRankLink(); });
-    window.addEventListener('scroll', scheduleRankLink, { capture: true, passive: true });
-    window.addEventListener('resize', () => {
+    // 商店版 main.js:9400-9440 分层 Esc：设置层先于连线层关，IME/合成/
+    // 已处理/原生 dialog 不抢；studio-actions.js:137-144 外点关 picker。
+    // 此前热榜设置只能点 ✕/⚙ 关，Esc 与外点都不收。
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.isTrusted === false || e.defaultPrevented
+        || e.isComposing || e.keyCode === 229) return;
+      if (e.composedPath && e.composedPath().some((el) => el.matches && el.matches('dialog[open]'))) return;
+      if (rankSetEl && !rankSetEl.hidden) { e.stopPropagation(); hideRankSettings(true); return; }
+      if (rankLink) clearRankLink();
+    }, true);
+    window.addEventListener('scroll', (e) => { if (e.isTrusted !== false) scheduleRankLink(); }, { capture: true, passive: true }); // 合成 scroll 不重绘榜单连线
+    window.addEventListener('resize', (e) => {
+      if (e.isTrusted === false) return; // 合成 resize 不重排热榜/设置/连线
       applyRankLayout();
       positionRankSettings();
       scheduleRankLink();
@@ -3999,6 +4827,7 @@ button.act[hidden] { display: none; }
       '.xam-rank-link path{stroke:#bf5a2a;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(191,90,42,.35));}' +
       '.xam-rank-link circle{fill:#fff8f1;stroke:#bf5a2a;stroke-width:2;filter:drop-shadow(0 1px 3px rgba(191,90,42,.4));}' +
       '.xam-rank-link circle.st{animation:xamLinkPulse 1.8s ease-in-out infinite;}' +
+      '@media (prefers-reduced-motion:reduce){.xam-rank-link circle.st{animation:none}}' +
       '@keyframes xamLinkPulse{0%,100%{r:5px}50%{r:7px}}' +
       'article.xam-article-linked{outline:2px solid #bf5a2a;outline-offset:-1px;border-radius:12px;}';
     document.head.appendChild(stl);
@@ -4007,6 +4836,8 @@ button.act[hidden] { display: none; }
   // —— 返回之前的滚动位置（v1.9.29）——
   // 跳转榜单推文时记住当前位置（只记第一个，按返回键前不覆盖），点 ↺ 平滑滚回
   let rankSavedScrollY = null;
+  // 商店版 main.js:4214/5757 reduced-motion 时滚动 instant，不平滑
+  const scrollBehavior = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'instant' : 'smooth';
   function rankBackVisible(v) {
     if (!rankWrap) return;
     const b = rankWrap.querySelector('[data-act="back"]');
@@ -4020,7 +4851,7 @@ button.act[hidden] { display: none; }
     rankSavedScrollY = null;
     rankBackVisible(false);
     clearRankLink();
-    window.scrollTo({ top: target, behavior: 'smooth' });
+    window.scrollTo({ top: target, behavior: scrollBehavior() });
   }
 
   // 点击榜单行：滚动到推文并画连线（替代旧的纯高亮闪烁）
@@ -4033,7 +4864,7 @@ button.act[hidden] { display: none; }
     if (art && !rankArticleVisible(art)) art = null;   // 幽灵节点滚不过去，改走 pageY 坐标兜底
     if (art) {
       if (rankSavedScrollY === null) { rankSavedScrollY = window.scrollY; rankBackVisible(true); }
-      try { art.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      try { art.scrollIntoView({ block: 'center', behavior: scrollBehavior() }); }
       catch (e) { try { art.scrollIntoView(); } catch (e2) {} }
       setRankLink(id, rowEl, art);
       scheduleRankLink();
@@ -4045,7 +4876,7 @@ button.act[hidden] { display: none; }
       return;
     }
     if (rankSavedScrollY === null) { rankSavedScrollY = window.scrollY; rankBackVisible(true); }
-    window.scrollTo({ top: Math.max(0, m.pageY - window.innerHeight / 3), behavior: 'smooth' });
+    window.scrollTo({ top: Math.max(0, m.pageY - window.innerHeight / 3), behavior: scrollBehavior() });
     rankWaitForTarget(String(id), rowEl);
   }
 
@@ -4058,7 +4889,7 @@ button.act[hidden] { display: none; }
       const a = findArticleById(tweetId);
       if (a) {
         rankPendingJump = null;
-        try { a.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        try { a.scrollIntoView({ block: 'center', behavior: scrollBehavior() }); } catch (e) {}
         if (itemEl && itemEl.isConnected) { setRankLink(tweetId, itemEl, a); scheduleRankLink(); }
         return true;
       }
@@ -4080,7 +4911,8 @@ button.act[hidden] { display: none; }
   // 扫描触发，而扫描在滚动中会被主动推迟（虚拟列表保护），导致滚动时热榜
   // 又慢又不全；capture 捕获内层滚动容器，2s 定时兜底让速度/排名随时间前进
   let rankLbTick = false;
-  window.addEventListener('scroll', () => {
+  window.addEventListener('scroll', (e) => {
+    if (e.isTrusted === false) return; // 合成 scroll 不触发热榜重渲染（同顶部保护 scroll 口径）
     if (!booted || !S.showRank || rankClosed) return;
     rankLbTick = true;
     clearTimeout(window.__xamRankScrollT);
@@ -4304,6 +5136,9 @@ button.act[hidden] { display: none; }
     const rankSig = top.map((r) => r.id + ':' + fmtVph(r.vph) + ':' + r.views).join('|') + '#' + detectTheme() + '#' + JSON.stringify(S.rankCols || {}) + '#' + (S.rankColOrder || []).join(',');
     if (rankListEl.__xamSig === rankSig && rankListEl.childNodes.length) return;
     rankListEl.__xamSig = rankSig;
+    // 同面板 render：重建行丢键盘焦点，按 data-id 恢复（main.js:4559 口径）
+    const rankAe = rankRoot && rankRoot.activeElement;
+    const rankFocusId = rankAe && rankListEl.contains(rankAe) && rankAe.getAttribute ? rankAe.getAttribute('data-id') : null;
     rankListEl.textContent = '';
     if (!top.length) {
       const empty = document.createElement('div');
@@ -4320,6 +5155,8 @@ button.act[hidden] { display: none; }
       const row = document.createElement('div');
       row.className = 'row';
       row.setAttribute('data-id', r.id);
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
       globalThis.XAM?.tooltip?.setText(row, t('浏览 ') + fmtViews(r.views) + t(' · 发布于 ') + new Date(r.ts).toLocaleString(uiLocale()));
       order.forEach((col) => {
         if (C[col] === false) return;
@@ -4359,6 +5196,10 @@ button.act[hidden] { display: none; }
       });
       rankListEl.appendChild(row);
     });
+    if (rankFocusId) {
+      const fr = rankListEl.querySelector('.row[data-id="' + rankFocusId + '"]');
+      if (fr && fr.focus) fr.focus({ preventScroll: true });
+    }
     // 连线行被重建后重新选中 + 跟随
     if (rankLink) {
       const nr = rankListEl.querySelector('.row[data-id="' + rankLink.id + '"]');
@@ -4400,13 +5241,26 @@ button.act[hidden] { display: none; }
       t('<label class="slab"><input type="checkbox" data-col="vel">流速</label>') +
       '</div>' +
       t('<div class="shint">设置会自动保存，并立即应用到当前页面。</div>');
+    syncTipAria(rankSetEl);
     rankRoot.appendChild(rankSetEl);
     rankSetEl.querySelector('[data-setact="close"]').addEventListener('click', (e) => {
+      if (e.isTrusted === false) return; // 合成 click 不关热榜设置（light DOM 自守）
       e.stopPropagation();
-      hideRankSettings();
+      hideRankSettings(true);
     });
     rankSetEl.addEventListener('click', (e) => e.stopPropagation());
+    // 商店版 main.js:5683-5716 stopHotkeys：shadow 内 input 按键经
+    // retarget 后 X 只见 host，在数字框打字会触发 X 快捷键；Esc 除外
+    // 留给全局关层。keydown/keypress/keyup 三键齐。
+    const rankStopHotkeys = (ev) => {
+      const t = ev.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && ev.key !== 'Escape') ev.stopPropagation();
+    };
+    rankSetEl.addEventListener('keydown', rankStopHotkeys);
+    rankSetEl.addEventListener('keypress', rankStopHotkeys);
+    rankSetEl.addEventListener('keyup', rankStopHotkeys);
     rankSetEl.addEventListener('change', (e) => {
+      if (e.isTrusted === false) return; // 商店版 main.js:4242/7690 写设置只认真实事件：合成 change 不改热榜设置/不落盘
       const t = e.target;
       if (!t || !t.getAttribute) return;
       const patch = {};
@@ -4469,19 +5323,35 @@ button.act[hidden] { display: none; }
     rankSetEl.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + 'px';
   }
 
+  function rankSetBtn() {
+    return rankWrap ? rankWrap.querySelector('[data-act="set"]') : null;
+  }
   function toggleRankSettings() {
     if (!rankSetEl) ensureRankSettings();
     if (!rankSetEl) return;
-    if (!rankSetEl.hidden) { hideRankSettings(); return; }
+    if (!rankSetEl.hidden) { hideRankSettings(true); return; }
     syncRankSettingsUI();
     rankSetEl.setAttribute('data-theme', detectTheme());
     rankSetEl.hidden = false;
     positionRankSettings();
+    // 商店版 studio-actions.js:116-117/176 picker 开时 aria-expanded/controls
+    // + 焦点进菜单（preventScroll）；此前⚙无 aria、键盘开了设置焦点仍在⚙，
+    // Tab 要穿过整个榜单才进设置。
+    const sb = rankSetBtn();
+    if (sb) { sb.setAttribute('aria-haspopup', 'true'); sb.setAttribute('aria-expanded', 'true'); }
+    const first = rankSetEl.querySelector('[data-setact="close"]'); // 聚焦✕而非数字框：鼠标开设置后敲方向键不误改条数
+    if (first && first.focus) first.focus({ preventScroll: true });
   }
 
-  function hideRankSettings() {
+  function hideRankSettings(refocus) {
     if (!rankSetEl) return;
+    const wasOpen = !rankSetEl.hidden;
     rankSetEl.hidden = true;
+    const sb = rankSetBtn();
+    if (sb) sb.setAttribute('aria-expanded', 'false'); // 商店版 studio-actions.js:74 closePicker
+    // 商店版 studio-actions.js:90 closePicker(true)：Esc/✕/⚙再点关时回焦⚙；
+    // 外点/路由/贴边关不回焦（焦点已在别处，不抢）。
+    if (refocus && wasOpen && sb && sb.focus) sb.focus({ preventScroll: true });
   }
 
   // ③ 广告过滤（默认关）：隐藏带广告标记的推文
@@ -4931,6 +5801,7 @@ button.act[hidden] { display: none; }
     cfBarEl.id = 'xam-cf-bar';
     document.documentElement.appendChild(cfBarEl);   // body 之外的观察器盲区，避免自激扫描
     cfBarEl.addEventListener('click', (e) => {
+      if (e.isTrusted === false) return; // 合成 click 不恢复被过滤评论/不展开过滤条（light DOM 自守）
       const t = e.target;
       if (!t || !t.getAttribute) return;
       const reveal = t.getAttribute('data-cfreveal');
@@ -4954,7 +5825,7 @@ button.act[hidden] { display: none; }
     const cf = S.contentFilter;
     const show = cf && cf.on === true && cfDetailPage() && cfHidden.size > 0;
     if (!show) {
-      if (cfBarEl) { cfBarEl.hidden = true; cfBarEl.textContent = ''; }
+      if (cfBarEl) { cfBarEl.hidden = true; cfBarEl.textContent = ''; cfBarEl.__xamSig = ''; }
       return;
     }
     ensureCfBar();
@@ -4965,7 +5836,7 @@ button.act[hidden] { display: none; }
     const rowCss = 'display:flex;align-items:center;gap:8px;font-size:11.5px;padding:4px 8px;border-radius:8px;';
     const btnCss = 'border:0;background:rgba(29,155,240,.15);color:#1d9bf0;font-size:10.5px;padding:2px 8px;' +
       'border-radius:999px;cursor:pointer;flex:0 0 auto;';
-    let html = '<button data-cftoggle="1" style="pointer-events:auto;border:0;cursor:pointer;border-radius:999px;padding:5px 12px;' +
+    let html = '<button type="button" data-cftoggle="1" aria-expanded="' + String(!!cfBarOpen) + '" style="pointer-events:auto;border:0;cursor:pointer;border-radius:999px;padding:5px 12px;' +
       'font-size:11px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18);' + panelCss + '">' +
       t('🧹 已过滤 ') + cfHidden.size + t(' 条评论') + (cfBarOpen ? ' ▾' : ' ▴') + '</button>';
     if (cfBarOpen) {
@@ -4981,7 +5852,9 @@ button.act[hidden] { display: none; }
       html = '<div style="pointer-events:auto;display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto;padding:6px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);' + panelCss + '">' + rows + '</div>' + html;
     }
     cfBarEl.style.cssText = CF_BAR_CSS;
-    cfBarEl.innerHTML = html;
+    // cfApply 每轮扫描都调 renderCfBar：签名未变不重写 innerHTML，
+    // 否则展开列表滚动位/「显示」钮键盘焦点每轮被重置（main.js:4559 口径）
+    if (cfBarEl.__xamSig !== html) { cfBarEl.__xamSig = html; cfBarEl.innerHTML = html; }
     cfBarEl.hidden = false;
   }
 
@@ -4992,22 +5865,109 @@ button.act[hidden] { display: none; }
 
   // 免费 X Grok 桥（遗漏#1）：background 按引擎路由把请求转到本页，
   // 经 ai-brain-core 的 postMessage 桥调 MAIN world grok-client，流式 partial 回传 background。
+  // 私密对话接线（商店版 core/ai-brain.js:192-270 trackGrok.done/runNative
+  // + content/main.js:2398-2423 nativeDraft）：API 侧 bundle_not_ready/
+  // runtime_unavailable 且失败链为「若干 GrokResponse 404 + 末条
+  // GrokBootstrap prepare status0 同因」（core canStartPrivateChat 判定）、
+  // 且尚无流式进度时，转后台私密对话通道 xam_grok_text（原版
+  // xguru:grok-text：background 开 x.com/i/grok 标签页自动化私密开关；
+  // 第二十三轮 C 区已接通 background nativeGrokTextTab + 本文件顶部专用
+  // 页签侧，失败仍按原版 runNative 口径报 privateChatError 文案，
+  // 绝不假报成功）。失败链优先取 ai-brain 桥透传的 res.apiFailures，
+  // 旁路捕获 grok-client 的 GROK_DONE 仅作桥未透传时的兜底。
   try {
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!msg || msg.type !== 'xam_grok_generate') return false;
+      // sender 门（同 bridge.js 口径）：只认本扩展顶层帧/扩展页/background，
+      // 生成会烧 Grok 额度，不认来历不明的发送方。
+      if (!sender || sender.id !== chrome.runtime.id ||
+          (sender.frameId !== 0 && sender.frameId !== undefined)) return false;
       const AB = window.XAM && window.XAM.AiBrain;
       if (!AB || typeof AB.callGrok !== 'function') {
         sendResponse({ ok: false, code: 'grok_unavailable', error: 'Grok 客户端未就绪，请刷新 X 页面后重试' });
         return false;
       }
-      AB.callGrok(String(msg.prompt || ''), {
-        onProgress: (text) => {
-          try { chrome.runtime.sendMessage({ type: 'xam_grok_partial', reqId: msg.reqId, text }, () => void chrome.runtime.lastError); } catch (e) {}
-        },
-      }).then((res) => {
+      const prompt = String(msg.prompt || '');
+      const startedAt = Date.now();
+      let progressLen = 0;
+      let capturedFailures = null;
+      const captureDone = (ev) => {
+        if (ev.source !== window || !ev.data || ev.data.source !== 'xam:grok-done') return;
+        if (ev.origin && ev.origin !== location.origin) return;
+        if (!ev.data.ok && Array.isArray(ev.data.apiFailures) && !capturedFailures) {
+          capturedFailures = ev.data.apiFailures;
+        }
+      };
+      window.addEventListener('message', captureDone);
+      const settle = (res) => {
+        window.removeEventListener('message', captureDone);
         if (res && res.ok) { try { AB.refreshGrokQuota(true); } catch (e) {} }
         sendResponse(res || { ok: false, error: 'Grok 生成失败' });
-      }).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
+      };
+      // 商店版 main.js:2401-2420 nativeDraft：账号须与发起时一致（发起前/
+      // 回读后各核一次），deadline=发起+90s（trackGrok timeoutMs 默认）。
+      const nativeDraft = async (deadline) => {
+        const account = String(state.self || '').toLowerCase();
+        try { detectSelf(); } catch (e) {}
+        if (!account || String(state.self || '').toLowerCase() !== account) {
+          return { ok: false, reason: 'identity', stage: 'prepare' };
+        }
+        let result = null;
+        try {
+          result = await chrome.runtime.sendMessage(
+            { type: 'xam_grok_text', account, prompt, deadline });
+        } catch (e) { result = null; /* detached extension，原版同口径 */ }
+        try { detectSelf(); } catch (e) {}
+        if (String(state.self || '').toLowerCase() !== account) {
+          return { ok: false, reason: 'identity', stage: 'read' };
+        }
+        return result;
+      };
+      AB.callGrok(prompt, {
+        onProgress: (text) => {
+          if (typeof text === 'string' && text.length > progressLen) progressLen = text.length;
+          try { chrome.runtime.sendMessage({ type: 'xam_grok_partial', reqId: msg.reqId, text }, () => void chrome.runtime.lastError); } catch (e) {}
+        },
+      }).then(async (res) => {
+        // 商店版 ai-brain.js:248 done：!length && nativeDraft &&
+        // canStartPrivateChat(data) 才转私密通道，其余失败原样返回。
+        const data = {
+          ok: !!(res && res.ok),
+          kind: (res && res.kind) || '',
+          apiFailures: (res && res.apiFailures) || capturedFailures,
+        };
+        // 商店版 main.js:2401 nativeDraft: o.background ? null : …——
+        // 后台自动任务（如曝光解读）不转私密通道，只用户触发才转。
+        if (msg.background || progressLen || typeof AB.canStartPrivateChat !== 'function'
+          || !AB.canStartPrivateChat(data)) { settle(res); return; }
+        // 商店版 ai-brain.js:228-245 runNative
+        let response = null;
+        try { response = await nativeDraft(startedAt + 90000); } catch (e) { /* detached extension */ }
+        if (response && response.ok && typeof response.text === 'string' && response.text.trim()) {
+          settle({ ok: true, engine: 'grok', text: response.text, route: 'native', apiFailures: data.apiFailures });
+          return;
+        }
+        const reason = (response && response.reason) || 'unavailable';
+        const stage = (response && response.stage) || 'channel';
+        const step = response && response.step;
+        const preparing = stage === 'prepare' && reason === 'timeout';
+        const L = (zh, en) => (uiLocale().startsWith('en') ? en : zh);
+        const error = typeof AB.privateChatError === 'function'
+          ? AB.privateChatError(reason, L, preparing ? step || 'page' : null)
+          : (res && res.error) || 'Grok 生成失败';
+        settle({
+          ok: false, engine: 'grok', code: 'grok_private_chat',
+          // kind=unavailable 会被 background classifyGrokError 改写成通用
+          // 文案、吞掉 privateChatError 原文；未知 kind 落 grok_failed
+          // 保留 msg 原文（background/E 区透传 reason 后可改回原值）。
+          kind: reason === 'unavailable' ? 'private_unavailable' : reason,
+          reason, stage, error,
+          ...(preparing ? { needWarmup: true, preparationStep: step || 'page' } : {}),
+          ...(reason === 'timeout' ? { timedOut: true } : {}),
+          ...(reason === 'abort' ? { cancelled: true } : {}),
+          apiFailures: data.apiFailures,
+        });
+      }).catch((e) => settle({ ok: false, error: String((e && e.message) || e) }));
       return true;
     });
   } catch (e) {}
@@ -5201,7 +6161,7 @@ button.act[hidden] { display: none; }
   // 绑在按钮上的 listener 随旧节点丢失，表现为「点了没反应」
   document.addEventListener('click', (e) => {
     const t = e.target && e.target.closest ? e.target.closest('.xam-a2e-btn') : null;
-    if (!t) return;
+    if (!t || e.isTrusted === false) return; // 商店版 main.js:7690 合成 click 不触发 AI 翻译
     e.preventDefault();
     e.stopPropagation();
     const bar = toolbarOfBtn(t); // 按钮在权限行时不在 toolBar 内，按所属 composer 反查
@@ -5278,7 +6238,7 @@ button.act[hidden] { display: none; }
 
   // 焦点进入时建立初始快照：草稿弹窗已有内容、用户直接开删也能恢复
   document.addEventListener('focusin', (e) => {
-    if (undoing || !isComposerEditable(e.target)) return;
+    if (undoing || e.isTrusted === false || !isComposerEditable(e.target)) return; // 合成 focusin 不重置撤销栈（同合成 input 口径）
     const owner = undoOwnerOf(e.target);
     if (owner !== undoOwner) { undoOwner = owner; undoStack = []; undoIdx = -1; }
     const cur = composerTextOf(e.target);
@@ -5287,7 +6247,7 @@ button.act[hidden] { display: none; }
 
   // 输入防抖记录：连续输入/连续退格合并为一步，贴近编辑器自身的 undo 单元
   document.addEventListener('input', (e) => {
-    if (undoing || !isComposerEditable(e.target)) return;
+    if (undoing || e.isTrusted === false || !isComposerEditable(e.target)) return; // 合成 input 不污染撤销栈（light DOM 自守）
     const ed = e.target;
     if (undoOwnerOf(ed) !== undoOwner) return;
     clearTimeout(undoDebounce);
@@ -5383,7 +6343,7 @@ button.act[hidden] { display: none; }
   // React 换节点后按钮会被移除，事件委托绑在 document 上不受影响
   document.addEventListener('click', (e) => {
     const t = e.target && e.target.closest ? e.target.closest('.xam-undo-btn') : null;
-    if (!t) return;
+    if (!t || e.isTrusted === false) return; // 合成 click 不撤销用户草稿
     e.preventDefault();
     e.stopPropagation();
     runUndo(t);
@@ -5540,7 +6500,7 @@ button.act[hidden] { display: none; }
       // 撤销/润色/中译英/AI写稿是咱们自有功能、原版回复框没有，内联框里
       // 挂出来会挤成编辑框上方一排（Stone 截图）；它们只在弹窗回复框与
       // 发帖框出现（权限行/工具栏）。存量已挂的内联四按钮直接摘掉。
-      const inlineDetail = /^\/[^/]+\/status\/\d+/.test(location.pathname || '') &&
+      const inlineDetail = /^\/(?:i\/web|[A-Za-z0-9_]{1,30})\/status\/\d+(?=[/?#]|$)/i.test(location.pathname || '') && // 商店版 core/copilot.js parseStatusHref 锚定
         !modalRootOf(bar) && bar.querySelector('[data-testid="tweetButtonInline"]');
       if (inlineDetail) {
         box0.querySelectorAll('.xam-undo-btn,.xam-polish-btn,.xam-a2e-btn,.xam-ai-btn,.xam-composer-row')
@@ -5658,6 +6618,8 @@ button.act[hidden] { display: none; }
     btn.className = 'xam-ai-btn';
     btn.setAttribute('style', A2E_BTN_CSS + aiBtnColors(detectTheme() === 'dark'));
     btn.setAttribute('aria-label', mode === 'post' ? t('生成发帖选题') : t('AI 起草回复'));
+    btn.setAttribute('aria-haspopup', 'menu'); // 商店版 studio-actions.js picker trigger
+    btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = composerActionIcon('aiWrite') + '<span class="xam-act-label"></span>';
     btn.querySelector('.xam-act-label').textContent = t('AI写稿');
     btn.dataset.xamMode = mode;
@@ -6473,16 +7435,19 @@ button.act[hidden] { display: none; }
       b.style.cssText = 'padding:6px 14px;border-radius:999px;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;' +
         (primary ? 'background:#00ba7c;color:#fff;' : (dark ? 'background:rgba(255,255,255,.12);color:#e7e9ea;' : 'background:#eff3f4;color:#0f1419;'));
       // 回调异常必须可见，否则「点了没反应」无从排查
-      b.addEventListener('click', () => {
+      b.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false) return; // 商店版 main.js:7634/7690 发布/生成只认真实点击：合成 click 不一键发布、不换一个刷 AI
         try { fn(b); }
         catch (err) { console.error(t('[XAM] 操作条按钮回调异常：'), err); renderToast(t('操作失败：') + (err && err.message ? err.message : err)); }
       });
       return b;
     };
-    const close = document.createElement('i');
+    const close = document.createElement('button');
+    close.type = 'button';
     close.textContent = '✕';
-    close.style.cssText = 'cursor:pointer;font-style:normal;opacity:.5;padding:2px 4px;';
-    close.addEventListener('click', () => { bar.remove(); if (regenBarEl === bar) regenBarEl = null; });
+    close.setAttribute('aria-label', L3('关闭', 'Close', '閉じる'));
+    close.style.cssText = 'cursor:pointer;font-style:normal;opacity:.5;padding:2px 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;';
+    close.addEventListener('click', (ev) => { if (ev.isTrusted === false) return; bar.remove(); if (regenBarEl === bar) regenBarEl = null; }); // 合成 click 不关满意操作条
     // 5 分钟后自动收起，避免残留在不相关的页面上
     const expire = setTimeout(() => { bar.remove(); if (regenBarEl === bar) regenBarEl = null; }, 5 * 60 * 1000);
     bar.addEventListener('remove-clean', () => clearTimeout(expire), { once: true });
@@ -6536,20 +7501,32 @@ button.act[hidden] { display: none; }
 
   // 浮动结果卡片：展示 AI 输出，可复制 / 执行一个动作
   let aiCardEl = null;
-  function showAiCard(title, text, actionLabel, actionFn) {
+  function showAiCard(title, text, actionLabel, actionFn, keepOnRoute) {
     if (aiCardEl) aiCardEl.remove();
     const dark = detectTheme() === 'dark';
     const c = document.createElement('div');
     aiCardEl = c;
+    // 带填入动作的卡锚定旧页 toolbar（insertReply 对脱管 toolbar 会 fallback
+    // 到新页任意 toolBar，同 idea/opt/regen 卡口径）：路由一变收卡；纯结果/
+    // 复制卡与刷新提示卡（keepOnRoute）保留。
+    if (actionLabel && actionFn && !keepOnRoute) c.dataset.xamRouteAction = '1';
     c.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483120;width:380px;max-width:92vw;' +
       'max-height:70vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;' +
       'box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:inherit;' +
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
+    c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-label', title);
     const hd = document.createElement('div');
     hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:13px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
-    hd.innerHTML = SPARK_SVG + '<span></span><i style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;">✕</i>';
+    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;">✕</button>';
     hd.querySelector('span').textContent = title;
-    hd.querySelector('i').addEventListener('click', () => { c.remove(); if (aiCardEl === c) aiCardEl = null; });
+    const closeCard = () => { c.remove(); if (aiCardEl === c) aiCardEl = null; };
+    hd.querySelector('button').addEventListener('click', (ev) => { if (ev.isTrusted === false) return; closeCard(); }); // 合成 click 不关结果卡
+    // 商店版 main.js:7564 dialog keydown：焦点在卡内 Esc 关卡不穿透 X 弹窗
+    c.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return; // 商店版 main.js:9402 合成/已处理 Esc 不关卡
+      ev.preventDefault(); ev.stopPropagation(); closeCard();
+    });
     const body = document.createElement('div');
     body.style.cssText = 'padding:12px 14px;overflow-y:auto;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;';
     body.textContent = text;
@@ -6560,7 +7537,8 @@ button.act[hidden] { display: none; }
       b.textContent = label;
       b.style.cssText = 'flex:0 0 auto;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;' +
         (primary ? 'background:#1d9bf0;color:#fff;' : (dark ? 'background:rgba(255,255,255,.12);color:#e7e9ea;' : 'background:#eff3f4;color:#0f1419;'));
-      b.addEventListener('click', fn);
+      // 商店版 main.js:7690 动作只认真实点击：合成 click 不替换草稿/不填入/不刷新
+      b.addEventListener('click', (ev) => { if (ev.isTrusted === false) return; fn(ev); });
       return b;
     };
     ft.appendChild(mkBtn(t('复制'), false, () => {
@@ -6594,7 +7572,8 @@ button.act[hidden] { display: none; }
         t('· 其它已打开的 X 标签页也要各自刷新一次\n\n') +
         t('刷新前请先保存草稿') + t('：刷新会清掉正在编辑但尚未发出的草稿，需要的话先手动复制保存。'),
         t('🔄 刷新本页'),
-        () => { try { location.reload(); } catch (e) {} }
+        () => { try { location.reload(); } catch (e) {} },
+        true // 刷新提示卡跨路由保留（旧脚本在新路由仍是旧的）
       );
     } catch (e) {}
     try { renderToast(t('扩展已更新，请刷新页面后重试 AI')); } catch (e) {}
@@ -6795,9 +7774,16 @@ button.act[hidden] { display: none; }
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
     const hd = document.createElement('div');
     hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:13px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
-    hd.innerHTML = SPARK_SVG + '<span></span><i style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;">✕</i>';
+    c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-label', title);
+    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;">✕</button>';
     hd.querySelector('span').textContent = title;
-    hd.querySelector('i').addEventListener('click', () => { c.remove(); if (ideaCardEl === c) ideaCardEl = null; });
+    const closeCard = () => { c.remove(); if (ideaCardEl === c) ideaCardEl = null; };
+    hd.querySelector('button').addEventListener('click', (ev) => { if (ev.isTrusted === false) return; closeCard(); }); // 合成 click 不关结果卡
+    c.addEventListener('keydown', (ev) => { // 商店版 main.js:7564 dialog Esc 关卡
+      if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return; // 商店版 main.js:9402 合成/已处理 Esc 不关卡
+      ev.preventDefault(); ev.stopPropagation(); closeCard();
+    });
     const body = document.createElement('div');
     body.style.cssText = 'padding:10px 12px;overflow-y:auto;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px;';
     const expandSys = '你在帮用户把一条发帖选题扩写成可直接发布到 X 的中文推文草稿：\n' +
@@ -6815,7 +7801,8 @@ button.act[hidden] { display: none; }
       go.textContent = t('✍️ 草稿');
       go.style.cssText = 'flex:0 0 auto;padding:5px 10px;border-radius:999px;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;' +
         'background:#1d9bf0;color:#fff;';
-      go.addEventListener('click', () => {
+      go.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false) return; // 商店版 main.js:7690 花钱动作只认真实点击：合成 click 不扩写选题刷 AI/不填草稿
         go.textContent = t('生成中…');
         go.style.pointerEvents = 'none';
         aiCall(expandSys, '选题：\n' + blocks[i], (draft, err) => {
@@ -6837,7 +7824,7 @@ button.act[hidden] { display: none; }
       b.textContent = label;
       b.style.cssText = 'flex:0 0 auto;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;' +
         (dark ? 'background:rgba(255,255,255,.12);color:#e7e9ea;' : 'background:#eff3f4;color:#0f1419;');
-      b.addEventListener('click', fn);
+      b.addEventListener('click', (ev) => { if (ev.isTrusted === false) return; fn(ev); }); // 合成 click 不写剪贴板（同 showAiCard mkBtn 口径）
       return b;
     };
     ft.appendChild(mkBtn(t('复制全部'), () => {
@@ -6857,7 +7844,7 @@ button.act[hidden] { display: none; }
   // 工作台不可用时回退旧「评价帖子」卡，不让按钮点了没反应。
   function openInlineReplyWriting(bar, btn) {
     const W = window.XAM && window.XAM.workbench;
-    const detailM = /^\/([^/]+)\/status\/(\d+)/.exec(location.pathname || '');
+    const detailM = /^\/(?:i\/web|([A-Za-z0-9_]{1,30}))\/status\/(\d+)(?=[/?#]|$)/i.exec(location.pathname || '');
     let art = null;
     const arts = Array.from(document.querySelectorAll('article[data-testid="tweet"], article[role="article"]'));
     if (detailM) {
@@ -6954,9 +7941,16 @@ button.act[hidden] { display: none; }
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
     const hd = document.createElement('div');
     hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:13px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
-    hd.innerHTML = SPARK_SVG + '<span></span><i style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;">✕</i>';
+    c.setAttribute('role', 'dialog');
+    c.setAttribute('aria-label', title);
+    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;">✕</button>';
     hd.querySelector('span').textContent = title;
-    hd.querySelector('i').addEventListener('click', () => { c.remove(); if (optCardEl === c) optCardEl = null; });
+    const closeCard = () => { c.remove(); if (optCardEl === c) optCardEl = null; };
+    hd.querySelector('button').addEventListener('click', (ev) => { if (ev.isTrusted === false) return; closeCard(); }); // 合成 click 不关结果卡
+    c.addEventListener('keydown', (ev) => { // 商店版 main.js:7564 dialog Esc 关卡
+      if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return; // 商店版 main.js:9402 合成/已处理 Esc 不关卡
+      ev.preventDefault(); ev.stopPropagation(); closeCard();
+    });
     const body = document.createElement('div');
     body.style.cssText = 'padding:10px 12px;overflow-y:auto;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px;';
     const addBlock = (label, text, btn) => {
@@ -6980,7 +7974,8 @@ button.act[hidden] { display: none; }
         go.style.cssText = 'flex:0 0 auto;padding:5px 10px;border-radius:999px;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;white-space:nowrap;' +
           (btn === 'primary' ? 'background:#1d9bf0;color:#fff;' :
             (dark ? 'background:rgba(255,255,255,.12);color:#e7e9ea;' : 'background:#eff3f4;color:#0f1419;'));
-        go.addEventListener('click', () => {
+        go.addEventListener('click', (ev) => {
+          if (ev.isTrusted === false) return; // 商店版 main.js:7690/7730 写动作只认真实点击：合成 click 不替换用户草稿
           // insertReply 会以「全选 + 一次 paste」整段替换 —— 语义就是「替换」
           insertReply(toolbar, text, (filled) => {
             if (filled) renderToast(t('已填入发帖框（原内容已替换），由你审核后发布'));
@@ -7001,7 +7996,7 @@ button.act[hidden] { display: none; }
       b.textContent = label;
       b.style.cssText = 'flex:0 0 auto;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;' +
         (dark ? 'background:rgba(255,255,255,.12);color:#e7e9ea;' : 'background:#eff3f4;color:#0f1419;');
-      b.addEventListener('click', fn);
+      b.addEventListener('click', (ev) => { if (ev.isTrusted === false) return; fn(ev); }); // 合成 click 不写剪贴板（同 showAiCard mkBtn 口径）
       return b;
     };
     ft.appendChild(mkBtn(t('复制全部'), () => {
@@ -7019,17 +8014,19 @@ button.act[hidden] { display: none; }
     const m = document.createElement('div');
     m.id = 'xam-ai-menu';
     aiMenuEl = m;
-    m.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483100;width:216px;padding:6px;border-radius:12px;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.25);' +
+    m.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483100;width:min(216px,calc(100vw - 16px));padding:6px;border-radius:12px;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.25);' +
       'max-height:min(430px,72vh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;' +
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.12);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.08);');
     const mk = (label, fn, grid) => {
       const it = document.createElement('div');
       it.style.cssText = 'padding:7px 10px;border-radius:8px;cursor:pointer;line-height:1.25;white-space:nowrap;';
       it.textContent = label;
-      it.addEventListener('mouseenter', () => { it.style.background = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)'; });
-      it.addEventListener('mouseleave', () => { it.style.background = 'transparent'; });
+      it.addEventListener('mouseenter', (e) => { if (e.isTrusted !== false) it.style.background = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)'; }); // 合成 mouseenter 不点亮 AI 菜单项
+      it.addEventListener('mouseleave', (e) => { if (e.isTrusted !== false) it.style.background = 'transparent'; });
       it.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false && !aiMenuKb.has(it)) return; // 合成 click 不触发 AI（键盘激活经 aiMenuKb 放行；守卫先于 stopPropagation，合成事件不吞传播）
         ev.stopPropagation();
+        aiMenuKb.delete(it);
         closeAiMenu();
         fn();
       });
@@ -7071,13 +8068,38 @@ button.act[hidden] { display: none; }
   }
 
   let aiMenuEl = null;   // 当前打开的 AI 菜单元素（曾漏声明导致 openAiMenu 抛 ReferenceError）
+  // 商店版 main.js:7690/7730 花钱动作只认真实点击：AI 菜单条目是 div，
+  // 键盘 Enter/Space 靠 enhanceAiMenu 合成 click 激活，用 WeakSet 标记
+  // 这一次键盘激活放行，页面脚本合成 click 一律不触发 AI 调用。
+  const aiMenuKb = new WeakSet();
+  const panelKb = new WeakSet(); // 面板键盘激活放行集（同 aiMenuKb）
+  let aiMenuBtn = null;  // 触发按钮（关菜单时复位 aria-expanded，商店版 studio-actions.js:74 closePicker）
 
   function aiDocDown(e) {
-    if (aiMenuEl && !aiMenuEl.contains(e.target)) closeAiMenu();
+    if (e.isTrusted === false) return; // 合成 mousedown 不关 AI 菜单
+    // 商店版 studio-actions.js:137-140 outside 同查 menu 与 trigger：点触发钮
+    // 不算外点，留给 click 处理 toggle 关（togglePicker:99-107）；此前
+    // mousedown 先关、click 又重开，AI 菜单点触发钮永远关不掉。
+    if (aiMenuEl && !aiMenuEl.contains(e.target)
+      && !(aiMenuBtn && aiMenuBtn.contains && aiMenuBtn.contains(e.target))) closeAiMenu();
   }
+
+  // 商店版 pro/composer-polish/index.js:263-267 润色钮按下隔离：
+  // pointerdown 只 stopPropagation，mousedown preventDefault+stopPropagation
+  // ——折叠态回复框在失焦时移动工具栏，焦点先被按钮抢走则 click 落空。
+  // 咱们四钮行+帮我评价同在发帖框工具栏/权限行，同口径委托（节点可被
+  // React 换掉，不逐钮绑）；键盘 Enter/Space 不经 mousedown，不受影响。
+  document.addEventListener('pointerdown', (e) => {
+    if (e.isTrusted !== false && e.target && e.target.closest && e.target.closest('.xam-ai-btn,.xam-polish-btn,.xam-a2e-btn,.xam-undo-btn,.xam-eval-btn')) e.stopPropagation();
+  }, true);
+  document.addEventListener('mousedown', (e) => {
+    if (e.isTrusted === false) return; // 合成 mousedown 不 preventDefault 隔离
+    if (e.target && e.target.closest && e.target.closest('.xam-ai-btn,.xam-polish-btn,.xam-a2e-btn,.xam-undo-btn,.xam-eval-btn')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // 事件委托：document 捕获阶段统一接管所有 AI 按钮点击（按钮节点可被 React 随意替换）
   document.addEventListener('click', (e) => {
+    if (e.isTrusted === false) return; // 商店版 main.js:7690 合成 click 不润色/不开评价/不开 AI 菜单
     const extraEl = e.target && e.target.closest ? e.target.closest('.xam-polish-btn, .xam-eval-btn') : null;
     if (extraEl) {
       e.preventDefault(); e.stopPropagation();
@@ -7090,6 +8112,13 @@ button.act[hidden] { display: none; }
     if (!btnEl) return;
     e.preventDefault();
     e.stopPropagation();
+    // 商店版 studio-actions.js:99-107 togglePicker：菜单已开且点的是同一
+    // 触发钮 → 关菜单并回焦触发钮，不重开。
+    if (aiMenuEl && aiMenuBtn === btnEl) {
+      closeAiMenu();
+      btnEl.focus({ preventScroll: true });
+      return;
+    }
     try {
       const bar = toolbarOfBtn(btnEl); // AI写稿在权限行时不在 toolBar 内
       // dataset 可能随 React 换节点丢失，丢了现场重新判定
@@ -7100,28 +8129,63 @@ button.act[hidden] { display: none; }
     catch (err) { console.error(t('[XAM] AI 菜单打开失败：'), err); }
   }, true);
 
+  // 商店版 studio-actions.js:137-144 picker outside：focusin/scroll 到菜单外
+  // 即关、resize 即关。此前 AI 菜单只靠 mousedown 外点，Tab 走/滚动/缩放后
+  // 菜单错位滞留。菜单自身滚动（composedPath 含菜单）不关。
+  function aiMenuOutside(e) {
+    if (!aiMenuEl || e.isTrusted === false) return; // 合成 focusin/scroll 不关 AI 菜单
+    const path = e.composedPath ? e.composedPath() : [e.target];
+    // 商店版 studio-actions.js:137-140 outside 同查 menu 与 trigger：
+    // 焦点/滚动落在触发按钮上不算外点（此前 Tab 回按钮即误关菜单）。
+    if (path.indexOf(aiMenuEl) >= 0 || (aiMenuBtn && path.indexOf(aiMenuBtn) >= 0)) return;
+    closeAiMenu();
+  }
+  function aiMenuResize(e) { if (e && e.isTrusted === false) return; closeAiMenu(); } // 合成 resize 不关 AI 菜单
   function closeAiMenu() {
     if (aiMenuEl) { aiMenuEl.remove(); aiMenuEl = null; }
+    if (aiMenuBtn) { aiMenuBtn.setAttribute('aria-expanded', 'false'); aiMenuBtn.removeAttribute('aria-controls'); aiMenuBtn = null; }
     document.removeEventListener('mousedown', aiDocDown, true);
+    document.removeEventListener('focusin', aiMenuOutside, true);
+    window.removeEventListener('scroll', aiMenuOutside, true);
+    window.removeEventListener('resize', aiMenuResize);
   }
+  // 商店版 main.js:4531/9329 window blur 收尾 + studio-actions.js:137-140
+  // picker outside：窗口失焦（Alt-Tab/点浏览器 UI）后指针位置不可知，
+  // 悬停菜单（创作/书签）回窗仍悬在旧锚点上；失焦即收。点击打开的
+  // AI 菜单不收（同原生菜单回窗保留的咱们口径）；书签菜单焦点在
+  // 菜单内（新建文件夹输入中）不收，防丢输入。合成 blur 不收。
+  window.addEventListener('blur', (e) => {
+    if (e.isTrusted === false) return; // 合成 blur 不关悬停菜单
+    hideWriteMenu(true);
+    const bkAe = bkRoot && bkRoot.activeElement;
+    if (!(bkAe && bkWrap && bkWrap.contains(bkAe))) bkHideNow();
+  });
   // AI 菜单键盘化：menuitem + tabindex + 方向键/Home/End/Enter/Esc，关闭焦点还给触发按钮
   function enhanceAiMenu(m, btn) {
     m.setAttribute('role', 'menu');
     const items = Array.from(m.querySelectorAll('div')).filter((el) => el.style.cursor === 'pointer');
     items.forEach((it, i) => { it.setAttribute('role', 'menuitem'); it.tabIndex = i === 0 ? 0 : -1; });
-    if (btn) { btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'true'); }
+    aiMenuBtn = btn || null;
+    if (btn) { btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', m.id); } // 商店版 studio-actions.js:116-117
+    document.addEventListener('focusin', aiMenuOutside, true);
+    window.addEventListener('scroll', aiMenuOutside, { capture: true, passive: true });
+    window.addEventListener('resize', aiMenuResize, { passive: true });
     m.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.isTrusted === false) return; // 商店版 studio-actions.js:87 navigatePicker IME 不导航/不关；合成键不导航/不激活 AI
       const i = items.indexOf(document.activeElement);
       let j = null;
-      if (e.key === 'Escape') { e.preventDefault(); closeAiMenu(); if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); } return; }
-      if (e.key === 'ArrowDown') j = (i + 1) % items.length;
-      else if (e.key === 'ArrowUp') j = (i - 1 + items.length) % items.length;
+      // 商店版 studio-actions.js:87-98 navigatePicker：导航键 preventDefault
+      // + stopPropagation。此前 Esc/方向键冒泡给 X，关菜单同时把发帖弹窗
+      // 一并关掉/触发时间线快捷键。
+      if (e.key === 'Escape') { if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); closeAiMenu(); if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus({ preventScroll: true }); } return; }
+      if (e.key === 'ArrowDown') j = i < 0 ? 0 : (i + 1) % items.length;
+      else if (e.key === 'ArrowUp') j = i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length;
       else if (e.key === 'Home') j = 0;
       else if (e.key === 'End') j = items.length - 1;
-      else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); items[i].click(); return; }
-      if (j != null && items[j]) { e.preventDefault(); items.forEach((it, k) => { it.tabIndex = k === j ? 0 : -1; }); items[j].focus(); }
+      else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { if (e.defaultPrevented || e.repeat) return; e.preventDefault(); aiMenuKb.add(items[i]); items[i].click(); return; } // 长按 Enter repeat 不重复触发 AI（花钱动作，商店版 main.js:7634 publishing 闩锁同口径）
+      if (j != null && items[j]) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Home') m.scrollTop = 0; items.forEach((it, k) => { it.tabIndex = k === j ? 0 : -1; }); items[j].focus({ preventScroll: true }); if (items[j].scrollIntoView) items[j].scrollIntoView({ block: 'nearest' }); } // 商店版 studio-actions.js:92 Home 先 scrollTop=0 回顶、:98 focus() 滚入视
     });
-    if (items[0]) items[0].focus();
+    if (items[0]) items[0].focus({ preventScroll: true }); // 商店版 studio-actions.js:176
   }
 
   function openAiMenu(btn, toolbar, cx, cy) {
@@ -7141,7 +8205,7 @@ button.act[hidden] { display: none; }
     const m = document.createElement('div');
     m.id = 'xam-ai-menu';
     aiMenuEl = m;
-    m.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483100;width:216px;padding:6px;border-radius:12px;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.25);' +
+    m.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483100;width:min(216px,calc(100vw - 16px));padding:6px;border-radius:12px;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.25);' +
       'max-height:min(430px,72vh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;' +
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.12);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.08);');
     // 单行紧凑条目（不带描述行）：菜单整体高度减半，不再盖住整条推文
@@ -7150,10 +8214,12 @@ button.act[hidden] { display: none; }
       it.style.cssText = 'padding:7px 10px;border-radius:8px;cursor:pointer;line-height:1.25;white-space:nowrap;' +
         (grid ? '' : 'margin:0;');
       it.textContent = label;
-      it.addEventListener('mouseenter', () => { it.style.background = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)'; });
-      it.addEventListener('mouseleave', () => { it.style.background = 'transparent'; });
+      it.addEventListener('mouseenter', (e) => { if (e.isTrusted !== false) it.style.background = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)'; }); // 合成 mouseenter 不点亮 AI 菜单项
+      it.addEventListener('mouseleave', (e) => { if (e.isTrusted !== false) it.style.background = 'transparent'; });
       it.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false && !aiMenuKb.has(it)) return; // 合成 click 不触发 AI（键盘激活经 aiMenuKb 放行；守卫先于 stopPropagation，合成事件不吞传播）
         ev.stopPropagation();
+        aiMenuKb.delete(it);
         closeAiMenu();
         fn();
       });
@@ -7249,9 +8315,10 @@ button.act[hidden] { display: none; }
     } else {
       top = Math.max(8, ay - mh - 8);      // 放不下 → 底边贴着点击点上方
     }
-    if (left < 8) left = 8;
-    if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
-    if (top < 8) top = 8;
+    // 商店版 studio-actions.js:121-129 定位夹取：left∈[8,vw-w-8]、
+    // top 不越下缘。窄窗 mw>vw-16 时旧式 left 为负再被 <8 拉回 8 溢右。
+    left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
+    top = Math.max(8, Math.min(top, window.innerHeight - mh - 8));
     m.style.left = left + 'px';
     m.style.top = top + 'px';
     try {
@@ -7282,6 +8349,7 @@ button.act[hidden] { display: none; }
     return se ? se.scrollTop : (window.pageYOffset || 0);
   };
   window.addEventListener('scroll', (e) => {
+    if (e.isTrusted === false) return; // 合成 scroll 不触发顶部保护/不抑制扫描
     lastScrollAt = Date.now();
     let top = 0;
     const tgtEl = e.target;
@@ -7478,9 +8546,10 @@ button.act[hidden] { display: none; }
         P.expanded = { left: left, top: top };
       };
       hd.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.isPrimary === false) return;
+        if (e.button !== 0 || e.isPrimary === false || e.isTrusted === false) return; // 商店版 main.js:9287 onDragStart 在 shadow 内：合成 pointerdown 不拖面板/不存位
         if (e.target && e.target.closest && e.target.closest('button')) return;
         if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+        const stWasDock = P.dock, stWasOpen = P.open;
         // 从贴边状态直接拖出：先放回展开位置（视觉连续，且指针下有面板）
         if (P.dock) {
           const pos = openPos(P.dock);
@@ -7491,7 +8560,11 @@ button.act[hidden] { display: none; }
           onDockChange();
         }
         const r = w.getBoundingClientRect();
-        st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
+        // 商店版 main.js:9299-9305 onDragStart：|dx|+|dy|<=3 不算拖
+        // （draggedSincePress），纯点击标题栏不移位/不贴边/不存位；
+        // 贴边态被 pointerdown 临时拖出时记原边，未拖动松手恢复。
+        st = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top,
+          sx: e.clientX, sy: e.clientY, moved: false, wasDock: stWasDock, wasOpen: stWasOpen };
         cx = e.clientX; cy = e.clientY;
         P.dragging = true;
         w.classList.add('dragging');
@@ -7499,33 +8572,51 @@ button.act[hidden] { display: none; }
         e.preventDefault();
       });
       hd.addEventListener('pointermove', (e) => {
+        if (e.isTrusted === false) return; // 合成 pointermove 不拖面板/不存位
         if (!st || e.pointerId !== st.id) return;
+        if (e.buttons === 0) { up(e); return; } // 同热榜拖拽：失焦丢 pointerup 后无按键 move 收尾
         cx = e.clientX; cy = e.clientY;
+        if (!st.moved) {
+          if (Math.abs(cx - st.sx) + Math.abs(cy - st.sy) <= 3) return;
+          st.moved = true;
+          hideHeatTip(); hideBadgeTip(); // 商店版 main.js:9304 起拖先 hideTip
+        }
         if (!P.raf) P.raf = requestAnimationFrame(flush);
       });
       const up = (e) => {
+        if (e && e.isTrusted === false) return; // 合成 pointerup/cancel 不结束拖面板/不贴边不存位
         if (!st || e.pointerId !== st.id) return;
         if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; }
         if (isFinite(e.clientX) && isFinite(e.clientY)) { cx = e.clientX; cy = e.clientY; }
-        flush();
+        const drag = st;
+        if (drag.moved) flush();
         st = null;
         P.dragging = false;
         w.classList.remove('dragging');
         try { hd.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (!drag.moved) {
+          // 纯点击：贴边态恢复原边+展开态（dock 会清 open，再补回），不存位
+          if (drag.wasDock) { dock(drag.wasDock); if (drag.wasOpen) setOpen(true); }
+          return;
+        }
+        dragClickSuppressUntil = Date.now() + 350; // 商店版 main.js:7652 拖面板松手尾随 click 不触发面板动作
         const edge = cfg.edgeEnabled() ? snapEdgeAt(cx, cy, w.getBoundingClientRect()) : null;
         if (edge) { dock(edge); return; }
         savePos();
       };
       hd.addEventListener('pointerup', up);
       hd.addEventListener('pointercancel', up);
+      // 商店版 main.js:9329 blur finish（同热榜拖拽）：失焦收尾不留 dragging
+      window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); }); // 合成 blur 不结束拖面板
     }
     // 四边拉伸：r/b 是可见手柄，l/t 是隐形热区
     function installResize() {
       const w = wrapEl();
       const start = (dir, e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || e.isPrimary === false || e.isTrusted === false) return; // 同拖拽口径：多指第二指/合成 pointerdown 不抢拉伸（尺寸落盘，light DOM 自守）
         const r = w.getBoundingClientRect();
         P.resize = {
+          id: e.pointerId, // 商店版 main.js:4505 pointerId 校验
           dir: dir,
           rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
           w0: r.width, h0: r.height
@@ -7537,24 +8628,30 @@ button.act[hidden] { display: none; }
         e.stopPropagation();
       };
       const move = (e) => {
+        if (e.isTrusted === false) return; // 合成 pointermove 不拉伸面板/不改尺寸
         const stR = P.resize;
-        if (!stR) return;
+        if (!stR || e.pointerId !== stR.id) return;
+        if (e.buttons === 0) { up(e); return; }
         let wd = stR.w0, ht = stR.h0;
         if (stR.dir === 'r') wd = e.clientX - stR.rect.left;
         else if (stR.dir === 'l') wd = stR.rect.right - e.clientX;
         else if (stR.dir === 't') ht = stR.rect.bottom - e.clientY;
         else ht = e.clientY - stR.rect.top;
-        wd = Math.min(cfg.maxW, Math.max(cfg.minW, Math.round(wd)));
-        ht = Math.min(window.innerHeight - stR.rect.top - 8, Math.max(cfg.minH, Math.round(ht)));
+        wd = Math.min(cfg.maxW, stR.dir === 'l' ? stR.rect.right - 8 : cfg.maxW, Math.max(cfg.minW, Math.round(wd)));
+        ht = Math.min(stR.dir === 't' ? stR.rect.bottom - 8 : window.innerHeight - stR.rect.top - 8, Math.max(cfg.minH, Math.round(ht)));
         cfg.setWH(wd, ht);
         if (cfg.applySize) try { cfg.applySize(); } catch (err) {}
-        if (stR.dir === 'l') place(clampX(e.clientX), clampY(stR.rect.top));
+        // 同热榜 l 拉伸：左缘停在 right-wd，最小宽后整板不左漂
+        if (stR.dir === 'l') place(clampX(stR.rect.right - wd), clampY(stR.rect.top));
         else if (stR.dir === 't') place(clampX(stR.rect.left), clampY(stR.rect.bottom - ht));
         else applyLayout();   // r / b：左上角不动
         e.preventDefault();
       };
-      const up = () => {
+      const up = (e) => {
+        if (e && e.isTrusted === false) return; // 合成 pointerup/cancel 不结束拉伸/不落盘尺寸
         if (!P.resize) return;
+        if (e && e.pointerId != null && e.pointerId !== P.resize.id) return;
+        dragClickSuppressUntil = Date.now() + 350; // 商店版 main.js:7652 拉伸松手尾随 click 不触发面板动作
         P.resize = null;
         w.classList.remove('resizing');
         try { cfg.saveWH(); } catch (e) {}
@@ -7566,18 +8663,23 @@ button.act[hidden] { display: none; }
         hEl.addEventListener('pointerup', up);
         hEl.addEventListener('pointercancel', up);
       });
+      // 商店版 main.js:4531 blur finish（同热榜拉伸）：失焦落盘尺寸
+      window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (P.resize) up(); }); // 合成 blur 不结束拉伸
     }
     // 全局监听：指针位置记录 / 悬停展开 / 外点收回 / 窗口变化重放
     function bind() {
       const w = wrapEl();
       document.addEventListener('pointermove', (e) => {
+        if (e.isTrusted === false) return; // 合成 pointermove 不伪造贴边指针位置
         P.lastPt = { x: e.clientX, y: e.clientY };
       }, { capture: true, passive: true });
-      w.addEventListener('mouseenter', () => {
+      w.addEventListener('mouseenter', (ev) => {
+        if (ev.isTrusted === false || ev.buttons) return; // 合成 mouseenter 不展开贴边面板，拖拽中同不展开（商店版 main.js:4181 buttons 悬浮守卫）
         if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
         if (P.dock && !P.dragging) setOpen(true);
       });
-      w.addEventListener('mouseleave', () => {
+      w.addEventListener('mouseleave', (ev) => {
+        if (ev.isTrusted === false) return; // 合成 mouseleave 不收贴边面板
         if (!P.dock || P.dragging) return;
         if (P.pinned) return;                       // 点过面板 → 固定展开
         if (P.closeT) clearTimeout(P.closeT);
@@ -7595,6 +8697,7 @@ button.act[hidden] { display: none; }
         }, 160);
       });
       document.addEventListener('pointerdown', (e) => {
+        if (e.isTrusted === false) return; // 合成 pointerdown 不收贴边面板
         const path = e.composedPath ? e.composedPath() : [];
         const inPanel = path.indexOf(wrapEl()) !== -1;
         if (P.dock && !inPanel) {
@@ -7602,7 +8705,7 @@ button.act[hidden] { display: none; }
           if (P.open) setOpen(false);               // 点面板外 → 收回贴边
         }
       }, true);
-      window.addEventListener('resize', () => applyLayout(), { passive: true });
+      window.addEventListener('resize', (e) => { if (e.isTrusted !== false) applyLayout(); }, { passive: true }); // 合成 resize 不重排贴边面板
     }
     return {
       state: P, place: place, rect: rect, clampX: clampX, clampY: clampY,
@@ -7736,11 +8839,18 @@ button.act svg { display: block; width: 16px; height: 16px; }
   }
   function detectThemeRaw() {
     try {
-      const bg = getComputedStyle(document.body).backgroundColor || '';
-      const m = bg.match(/\d+(\.\d+)?/g);
-      if (!m || m.length < 3) return 'light';
-      const r = +m[0], g = +m[1], b = +m[2];
-      return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? 'light' : 'dark';
+      // 原版 main.js isDark：placeholder 期间不按黑底判，退 colorScheme；alpha=0 不判；<128 暗
+      if (!document.getElementById('placeholder')) {
+        const bg = getComputedStyle(document.body).backgroundColor || '';
+        const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(bg);
+        if (m && (m[4] == null || Number(m[4]) > 0)) {
+          return (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) < 128 ? 'dark' : 'light';
+        }
+      }
+      const cs = document.documentElement && document.documentElement.style && document.documentElement.style.colorScheme;
+      if (cs === 'dark') return 'dark';
+      if (cs === 'light') return 'light';
+      return 'light';
     } catch (e) {
       return 'light';
     }
@@ -7855,9 +8965,13 @@ button.act svg { display: block; width: 16px; height: 16px; }
 
   // 窗口尺寸变化时重算位置：X 左侧导航在窄窗口会收成图标栏，锚点随之变化
   let layoutTimer = null;
-  window.addEventListener('resize', () => {
+  window.addEventListener('resize', (e) => {
+    if (e.isTrusted === false) return; // 合成 resize 不重排面板/热榜/不触发扫描（商店版 main.js:9479 resize 在 shadow 宿主侧）
     if (layoutTimer) return;
-    layoutTimer = setTimeout(() => { layoutTimer = null; applyPanelLayout(); applyRankLayout(); }, 200);
+    // 商店版 main.js:9479-9480 resize 先 scheduleTimelineScan：窗口变宽窄后
+    // 流速徽章 compact/创作钮 fit/浏览量挂载按新宽度重算（创作入口关时无
+    // ResizeObserver 兜底，徽章 compact 会滞留旧宽判定）。
+    layoutTimer = setTimeout(() => { layoutTimer = null; applyPanelLayout(); applyRankLayout(); scheduleScan(0); }, 200);
   });
 
   function ensurePanel() {
@@ -7889,9 +9003,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
       <div class="more"></div>
       <div class="diag"></div>
       <div class="toast"></div>
-      <div class="ft"><a data-act="auto"></a><a data-act="diag" style="margin-left:auto">诊断</a><a data-act="set">设置</a><a data-act="clear">清空</a></div>
+      <div class="ft"><a data-act="auto" role="button" tabindex="0"></a><a data-act="diag" role="button" tabindex="0" style="margin-left:auto">诊断</a><a data-act="set" role="button" tabindex="0">设置</a><a data-act="clear" role="button" tabindex="0">清空</a></div>
     `;
     try { if (window.XAM && XAM.I18n && XAM.I18n.applyDom) XAM.I18n.applyDom(wrap); } catch (e) {} // i18n：静态文案按当前语言替换
+    syncTipAria(wrap);
 
     root.appendChild(style);
     root.appendChild(wrap);
@@ -7935,10 +9050,25 @@ button.act svg { display: block; width: 16px; height: 16px; }
     panelChrome.bind();
     applyPanelLayout();
 
+    // 商店版 main.js:4162-4174 shadow error 委托：头像图挂了换无图占位，
+    // 不留破图图标；合成 error 不摘头像（open shadow 页面可达自守）。
+    wrap.addEventListener('error', (e) => {
+      if (e.isTrusted === false) return; // 合成 error 不换面板头像占位
+      const img = e.target;
+      if (!img || img.tagName !== 'IMG' || !img.classList || !img.classList.contains('av')) return;
+      const fb = document.createElement('div');
+      fb.className = 'av';
+      img.replaceWith(fb);
+    }, true);
     wrap.addEventListener('click', (e) => {
+      if (e.detail > 0 && Date.now() < dragClickSuppressUntil) return; // 商店版 main.js:7652 拖拽/拉伸松手尾随 click 不执行面板动作（键盘 detail=0 放行）
       // 头部按钮带 SVG 图标 / 底部是 <a>：一律 closest 上溯（v1.9.30 的教训）
       const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
       if (!el) return;
+      // 商店版 main.js:7690 动作只认真实点击：合成 click 不清数据/不同步/不改设置
+      // （键盘 Enter/Space 经 panelKb 放行，同 AI 菜单 aiMenuKb 口径）
+      if (e.isTrusted === false && !panelKb.has(el)) return;
+      panelKb.delete(el);
       // 贴边展开状态下点过面板 → 固定展开，移开鼠标也不收回
       if (panelChrome && panelChrome.state.dock) panelChrome.state.pinned = true;
       const act = el.getAttribute('data-act');
@@ -7982,6 +9112,18 @@ button.act svg { display: block; width: 16px; height: 16px; }
       }
     });
 
+    // 商店版 main.js:4319 role=button Enter/Space 激活：面板行/页脚键盘可达
+    // （原生 button 已自带，只补非 button 的 data-act 元素，避免双触发）
+    wrap.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.repeat) return; // 长按 Enter repeat 不连翻折叠/重复同步/清空（商店版 main.js:9402 已处理不抢）
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!el || el.tagName === 'BUTTON') return;
+      if (e.isTrusted === false) return; // 合成 Enter/Space 不激活面板动作
+      e.preventDefault();
+      panelKb.add(el);
+      el.click();
+    });
     applyCollapsed();
     refreshAutoLink();
     setInterval(() => {
@@ -8001,7 +9143,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     if (!wrap) return;
     wrap.classList.toggle('collapsed', !!state.ui.collapsed);
     const btn = wrap.querySelector('[data-act="toggle"]');
-    if (btn) { btn.textContent = state.ui.collapsed ? '▸' : '▾'; globalThis.XAM?.tooltip?.setText(btn, state.ui.collapsed ? t('展开') : t('收起')); }
+    if (btn) { btn.textContent = state.ui.collapsed ? '▸' : '▾'; btn.setAttribute('aria-expanded', String(!state.ui.collapsed)); globalThis.XAM?.tooltip?.setText(btn, state.ui.collapsed ? t('展开') : t('收起')); }
     // 折叠态面板高度变了，贴边锚点需要重算
     if (panelChrome && panelChrome.state.dock) panelChrome.applyDock();
   }
@@ -8055,7 +9197,22 @@ button.act svg { display: block; width: 16px; height: 16px; }
       html = t('<div class="empty">还没有数据<br>向下滚动时间线即可开始统计</div>');
     }
 
-    if (listEl) listEl.innerHTML = colsHtml() + html;
+    if (listEl) {
+      // 商店版 main.js:4559 render 前查 shadow.activeElement：重写 innerHTML
+      // 会丢键盘焦点行。签名未变不重写（同 renderRank sig 口径）；变了按
+      // data-handle 恢复焦点行。
+      const listHtml = colsHtml() + html;
+      if (listEl.__xamSig !== listHtml) {
+        const ae = root && root.activeElement;
+        const focusHandle = ae && listEl.contains(ae) && ae.getAttribute ? ae.getAttribute('data-handle') : null;
+        listEl.__xamSig = listHtml;
+        listEl.innerHTML = listHtml;
+        if (focusHandle) {
+          const nr = listEl.querySelector('.row[data-handle="' + focusHandle + '"]');
+          if (nr && nr.focus) nr.focus({ preventScroll: true });
+        }
+      }
+    }
     if (moreEl) moreEl.textContent = rows.length > LIMIT ? (t('另有 ') + (rows.length - LIMIT) + t(' 位未显示')) : '';
 
     if (sumEl) {
@@ -8097,7 +9254,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     const hh = esc(r.h);
     const sub = (String(r.name || '').replace(/^@/, '') === r.h) ? '' : '<span class="h">@' + hh + '</span>';
     const fans = fmtFans(r.fc);
-    return '<div class="row' + (r.me ? ' me' : '') + '" data-act="sync" data-handle="' + hh + '" data-xam-tt="@' + hh + t(' · 粉丝 ') + fans + '" data-xam-tt-note="' + t('点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）') + '">' +
+    return '<div class="row' + (r.me ? ' me' : '') + '" data-act="sync" role="button" tabindex="0" data-handle="' + hh + '" data-xam-tt="@' + hh + t(' · 粉丝 ') + fans + '" data-xam-tt-note="' + t('点击后台搜索同步该用户今天发的全部帖子与回复（约数秒）') + '">' +
       av +
       '<span class="nm">' + nm + sub + '</span>' +
       '<span class="n f' + (typeof r.fc === 'number' && r.fc >= 0 ? '' : ' z') + '">' + fans + '</span>' +
@@ -8111,15 +9268,65 @@ button.act svg { display: block; width: 16px; height: 16px; }
 
   function detectSelf() {
     // DOM 识别为准；手动指定只在 DOM 识别不到时兜底（否则填过一次切号永久串号）
+    // 识别链照商店版 main.js:286-312 detectHandle：账号切换钮 @handle →
+    // AppTabBar_Profile_Link → nav 个人资料 aria-label 多语言 → 含 /home 的
+    // 主导航里单段链接（RESERVED 过滤）。此前只认前两处且切换钮要求首 span
+    // 以 @ 开头，x-web/多语言界面识别不到就退手动值，切号串号。
     let h = '';
-    const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
-    if (a) h = handleFromHref(a.getAttribute('href'));
+    // 商店版 main.js:250-281 findAccountSwitcherBtn：testid 缺失时依次找
+    // header/nav/[role=navigation] 内带 @handle 的按钮（排除 main/
+    // primaryColumn 内的推文按钮）、账号菜单 aria-label 按钮（带头像
+    // 优先）、任意带头像图的导航按钮。此前只认 testid，x-web 识别不到。
+    let btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+    if (!btn) {
+      const buttons = document.querySelectorAll('header button, nav button, [role="navigation"] button');
+      for (const b of buttons) {
+        if (b.closest && b.closest('main, [data-testid="primaryColumn"]')) continue;
+        if (/@([A-Za-z0-9_]{1,15})\b/.test(b.textContent || '')) { btn = b; break; }
+      }
+      if (!btn) {
+        const menuBtns = document.querySelectorAll(
+          'button[aria-label="Account menu" i], button[aria-label="账号菜单"], button[aria-label="帳戶選單"], button[aria-label="アカウントメニュー"], header button[aria-haspopup], nav button[aria-haspopup]'
+        );
+        let fallbackMenu = null;
+        for (const b of menuBtns) {
+          if (b.querySelector('img[src*="pbs.twimg.com/profile_images/"]')) { btn = b; break; }
+          if (!fallbackMenu) fallbackMenu = b;
+        }
+        if (!btn) btn = fallbackMenu;
+      }
+      if (!btn) {
+        for (const b of buttons) {
+          if (b.querySelector('img[src*="pbs.twimg.com/profile_images/"]')) { btn = b; break; }
+        }
+      }
+    }
+    const bm = btn && /@([A-Za-z0-9_]{1,15})/.exec(btn.textContent || '');
+    if (bm && !RESERVED[bm[1].toLowerCase()]) h = bm[1];
     if (!h) {
-      const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
-      if (btn) {
-        const span = btn.querySelector('span');
-        const txt = span ? span.textContent || '' : '';
-        if (txt.charAt(0) === '@') h = txt.slice(1);
+      const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+      if (a) h = handleFromHref(a.getAttribute('href'));
+    }
+    if (!h) {
+      const ariaLinks = document.querySelectorAll(
+        'nav a[aria-label="Profile" i], nav a[aria-label="个人资料"], nav a[aria-label="個人資料"], nav a[aria-label="プロフィール"], nav a[aria-label="Perfil" i], nav a[aria-label="Profil" i], nav a[aria-label="프로필"]'
+      );
+      for (const a of ariaLinks) {
+        h = handleFromHref(a.getAttribute('href'));
+        if (h) break;
+      }
+    }
+    if (!h) {
+      const navs = document.querySelectorAll('nav, [role="navigation"]');
+      for (const nav of navs) {
+        if (!nav.querySelector('a[href="/home"], a[href="/explore"]')) continue;
+        for (const a of nav.querySelectorAll('a[href]')) {
+          const href = String(a.getAttribute('href') || '').trim();
+          if (!/^\/[A-Za-z0-9_]{1,15}$/.test(href)) continue;
+          h = handleFromHref(href);
+          if (h) break;
+        }
+        if (h) break;
       }
     }
     if (!h) h = (S.selfHandle || '').toLowerCase();
@@ -8517,6 +9724,33 @@ button.act svg { display: block; width: 16px; height: 16px; }
   }
 
 
+  // 路由切换收浮层（商店版 main.js:3652 handleRouteChange hideVelocityPopover
+  // + 3759-3775 hidePanelUi hideTip/closeChildDialogs）：创作菜单/流速卡/
+  // 书签文件夹菜单/AI 菜单都锚定旧页节点，SPA 换页后锚点已摘除仍残留
+  // （bk 只靠 scroll 重定位时才自收、AI 菜单只靠外点），路由一变全收。
+  function closeRouteFloatingLayers() {
+    hideWriteMenu(true);
+    hideHeatTip();
+    hideBadgeTip();
+    bkHideNow();
+    closeAiMenu();
+    // 商店版 main.js:3759 hidePanelUi 收全部锚定旧页浮层：榜单连线锚定旧
+    // article、待跳转观察器会在新页等到同 id 后擅自滚动，路由一变全取消。
+    clearRankLink();
+    rankPendingJump = null;
+    // 商店版 main.js:3643-3647 路由变关 copilot（quote/composer 路由除外）：
+    // regen 条锚定旧页 toolbar，留着点「一键发布」会 fallback 到新页任意
+    // toolBar 误发。aiCard 纯结果文本可复制保留，带填入动作的在下方同收。
+    if (regenBarEl) { regenBarEl.remove(); regenBarEl = null; }
+    // 选题/优化卡同锚旧页 toolbar：insertReply 对脱管 toolbar 会 fallback
+    // 到新页任意 toolBar，路由一变同收（同 regen 条 main.js:3643-3647 口径）
+    if (aiCardEl && aiCardEl.dataset && aiCardEl.dataset.xamRouteAction) { aiCardEl.remove(); aiCardEl = null; } // 带填入动作的结果卡同收，纯复制/刷新卡保留
+    if (ideaCardEl) { ideaCardEl.remove(); ideaCardEl = null; }
+    if (optCardEl) { optCardEl.remove(); optCardEl = null; }
+    if (cfBarEl) { cfBarEl.hidden = true; cfBarOpen = false; } // 详情页过滤条锚定旧页，换页先收不等扫描
+    hideRankSettings(); // 商店版 main.js:3759 hidePanelUi closeChildDialogs
+  }
+
   window.addEventListener('message', (e) => {
     // v1.9.110：必须校验消息来自本窗——协议字符串是公开常量，旧版不查 e.source，
     // 页面内任意 iframe/脚本伪造一条消息就能把假推文/关系数据写进本地库并持久化
@@ -8528,6 +9762,22 @@ button.act svg { display: block; width: 16px; height: 16px; }
       if (Array.isArray(d.items) && d.items.length) ingest(d.items);
       if (Array.isArray(d.users) && d.users.length) updateUsers(d.users);
       if (Array.isArray(d.rels) && d.rels.length) ingestRels(d.rels);
+    } else if (d.source === '__XAM_ROUTE__') {
+      // 商店版 main.js:3627 handleRouteChange 首行 pathname 未变即返回：
+      // 路由消息源字符串公开，页面脚本可同窗 postMessage 伪造/重复派发，
+      // 此前无条件收浮层+删 regen/AI/选题/优化卡。只认真实路径变化
+      //（800ms 轮询已先处理时同理去重，不重复收层）。
+      if (location.pathname === lastRoutePath) return;
+      // 商店版 main.js:3627-3658 handleRouteChange：路由一变先收流速浮层
+      // (hideVelocityPopover(true)) 再 scheduleTimelineScan；咱们对应收
+      // 全部锚定旧页 DOM 的浮层，并即时切号感知/文章页面板显隐，
+      // 不等 800ms 轮询（轮询仍保留兜底，口径不变）。
+      lastRoutePath = location.pathname;
+      lastRouteSearch = location.search;
+      closeRouteFloatingLayers();
+      applyArticlesRoutePanels();
+      if (!isArticlesRoute()) detectSelf();
+      scheduleScan(0);
     } else if (d.source === DIAG) {
       if (d.type === 'boot') chan.boot = true;
       else if (d.type === 'resp') {
@@ -8539,6 +9789,46 @@ button.act svg { display: block; width: 16px; height: 16px; }
     }
   });
 
+  // 发布后定位新帖（商店版 main.js:5736-5770 revealPublishedPost +
+  // 10794 启动即调用、background.js:351 openPublishedPost 拼
+  // /<owner>#xguru-post/<id>；咱们片段改 #xam-post/）：目标页签一次性
+  // 消费片段，10s 内等主页时间线挂出该帖→居中滚动+高亮，用户一操作
+  // （滚轮/触摸/按下/按键/离页/后退）即放弃，超时跳 canonical 详情页。
+  function revealPublishedPost() {
+    const id = /^#xam-post\/(\d{1,20})$/.exec(location.hash || '')?.[1];
+    const owner = id && /^\/(\w{1,15})\/?$/.exec(location.pathname || '')?.[1];
+    if (!owner) return;
+    const path = location.pathname;
+    try { history.replaceState(history.state, '', path + location.search); } catch (e) { return; }
+    const deadline = Date.now() + 10000;
+    const controller = new AbortController();
+    const stop = (e) => { if (e && e.isTrusted === false) return; controller.abort(); }; // 合成 wheel/按键/按下不放弃发布定位（内部 stop() 无参照常）
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'pagehide', 'popstate']) {
+      window.addEventListener(event, stop, { passive: true, signal: controller.signal });
+    }
+    function find() {
+      if (controller.signal.aborted || location.pathname !== path || location.hash) return stop();
+      for (const time of document.querySelectorAll('main article a[href*="/status/"] time')) {
+        const article = time.closest('article');
+        const m = /^https:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w{1,15})\/status\/(\d{1,20})/.exec(time.closest('a').href || '');
+        if (!m || m[2] !== id || m[1].toLowerCase() !== owner.toLowerCase() ||
+            isInsideQuotedCard(time, article)) continue;
+        stop();
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        article.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
+        if (!reduced && article.animate) article.animate(
+          [{ backgroundColor: '#1d9bf033' }, { backgroundColor: 'transparent' }],
+          { delay: 450, duration: 1800, easing: 'ease-out' });
+        return;
+      }
+      if (Date.now() < deadline) return setTimeout(find, 250);
+      stop();
+      location.replace('https://x.com/' + owner + '/status/' + id);
+    }
+    find();
+  }
+  revealPublishedPost();
+
   // 由「同步」打开的标签页：只负责被截获入库，不渲染任何 UI
   const IS_SYNC_TAB = /xam_sync/.test(location.hash || '');
   const SYNC_TARGET = ((location.hash.match(/[?&]h=([A-Za-z0-9_]+)/) || [])[1] || '').toLowerCase();
@@ -8546,6 +9836,8 @@ button.act svg { display: block; width: 16px; height: 16px; }
   /* ---------- 设置生效 ---------- */
 
   let booted = false;
+  let lastRoutePath = location.pathname;
+  let lastRouteSearch = location.search;
 
   // 设置变更后的统一应用点（首次启动与设置页实时修改都走这里）
   // 各分支互不拖累：任何一段抛错（如某个 DOM 查询失败）都不能挡住后面的热榜刷新与重扫
@@ -8704,7 +9996,17 @@ button.act svg { display: block; width: 16px; height: 16px; }
     };
     if (window.XAM && window.XAM.observeMutations) startObserve();
     else if (document.body) startObserve();
-    else document.addEventListener('DOMContentLoaded', startObserve, { once: true });
+    else {
+      // 合成 DOMContentLoaded 不抢跑/不吃掉 once：body 未就绪时 startObserve
+      // 直接返回，once 被合成事件消费后主观察器永不启动（原版 main.js:10807
+      // watchTheme 同挂 once，咱们 light DOM 页面可派发须自守）
+      const onObserveReady = (e) => {
+        if (e && e.isTrusted === false) return;
+        document.removeEventListener('DOMContentLoaded', onObserveReady);
+        startObserve();
+      };
+      document.addEventListener('DOMContentLoaded', onObserveReady);
+    }
 
     // 主题只观察属性变化：X 切换明暗会改 html/body 的 style/class，
     // 立即同步 <html data-xam-theme>，已挂载按钮的颜色由 CSS 变量重算、无需重建。
@@ -8716,15 +10018,64 @@ button.act svg { display: block; width: 16px; height: 16px; }
     } catch (e) {}
 
     document.addEventListener('focusin', (e) => {
+      if (e.isTrusted === false) return; // 合成 focusin 不触发发帖框装饰扫描
       try { if (e.target && e.target.closest && e.target.closest('[contenteditable="true"]')) scheduleComposerDecorate(); } catch (err) {}
     }, true);
+    // 商店版 main.js:3661-3665 路由轮询 800ms 先 detectHandle 切号感知；
+    // 咱们拆开：800ms 只跑轻量账号识别+文章页面板显隐，全量扫描仍 2.5s 兜底
+    // （mutation 观察器是主触发），避免 800ms 全量扫时间线。
+    setInterval(() => {
+      if (document.hidden) return;
+      // 商店版 main.js:3661-3688 800ms 轮询兜底 handleRouteChange：inject
+      // 路由消息漏发（history 被页面重包等）时，轮询感知路径变化同样收
+      // 悬浮菜单/卡并即时重扫，不等 2.5s 全量兜底。
+      if (location.pathname !== lastRoutePath) {
+        lastRoutePath = location.pathname;
+        lastRouteSearch = location.search;
+        closeRouteFloatingLayers();
+        scheduleScan(0);
+      } else if (location.search !== lastRouteSearch) {
+        // 商店版 net-tap.js:798-801/main.js:3627 路由口径只认 pathname，
+        // query-only 换页（搜索改词/筛选参数）不发路由消息；咱们浮层
+        // 锚定旧结果 DOM，同理收层+重扫。文章页 query 变化不动
+        // （文章导入主流程不碰），只更新跟踪值防回页误收。
+        lastRouteSearch = location.search;
+        if (!isArticlesRoute()) { closeRouteFloatingLayers(); scheduleScan(0); }
+      }
+      applyArticlesRoutePanels();
+      if (!isArticlesRoute()) detectSelf();
+    }, 800);
     setInterval(() => {
       if (document.hidden) return;   // v1.9.110：后台标签页不空转全量扫描
-      applyArticlesRoutePanels();
       if (isArticlesRoute()) return;
-      detectSelf();
       scheduleScan(0);
     }, 2500);
+    // 商店版 main.js:9385-9398 visibilitychange 回前台即 renderSoon+各
+    // check：咱们间隔器后台全停，回前台最长等 2.5s 才重扫/切号感知；
+    // 回前台即同步一轮（路由在后台变过先收旧页浮层，同 800ms 轮询口径）。
+    document.addEventListener('visibilitychange', (e) => {
+      if (e.isTrusted === false) return; // 合成 visibilitychange 不触发回前台同步
+      if (document.hidden) return;
+      if (location.pathname !== lastRoutePath) {
+        lastRoutePath = location.pathname;
+        lastRouteSearch = location.search;
+        closeRouteFloatingLayers();
+      } else if (location.search !== lastRouteSearch) {
+        lastRouteSearch = location.search; // 后台 query-only 换页同 800ms 轮询口径收层
+        if (!isArticlesRoute()) closeRouteFloatingLayers();
+      }
+      applyArticlesRoutePanels();
+      if (!isArticlesRoute()) { detectSelf(); scheduleScan(0); }
+    });
+    // 商店版 main.js:9502 hashchange：原版只刷新 analytics 周期卡；咱们
+    // hash-only 跳转（锚点/片段路由）后锚定旧 DOM 的悬浮层同理收。
+    // 文章页与自家 #xam- 片段（发布定位/同步/Grok 文本）不动，
+    // 合成 hashchange 不收层。
+    window.addEventListener('hashchange', (e) => {
+      if (e.isTrusted === false) return; // 合成 hashchange 不关悬浮层
+      if (isArticlesRoute() || /^#xam-/.test(location.hash || '')) return;
+      closeRouteFloatingLayers();
+    });
 
     bootedAt = performance.now();
     log(t('已启动'));
@@ -8832,7 +10183,14 @@ button.act svg { display: block; width: 16px; height: 16px; }
   loadStored();
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', safeBoot, { once: true });
+    // 合成 DOMContentLoaded 不抢跑 boot（booted 闩锁一置，真实事件/800ms
+    // 兜底都不再补跑，半成品启动不可恢复；同 startObserve 口径）
+    const onBootReady = (e) => {
+      if (e && e.isTrusted === false) return;
+      document.removeEventListener('DOMContentLoaded', onBootReady);
+      safeBoot();
+    };
+    document.addEventListener('DOMContentLoaded', onBootReady);
     setTimeout(() => { if (!host) safeBoot(); }, 800);
   } else {
     safeBoot();
