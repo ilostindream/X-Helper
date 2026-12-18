@@ -276,13 +276,13 @@ ok('柱序：累计中→预估/已封账→已发放；填充 clamp；计费中
 ok('renderMe 封账胶囊/图例四态/柱高下限/计费中悬浮卡/迷你卡胶囊', () => {
   const wb = read('src/workbench.js');
   for (const t of ["'✓ ' + t('已封账')", 'xwb-lock-pill', 'has-lock',
-    'Math.max(24, amt / max * 100)', 'p.hasAmt ? Math.max(24', ': 26', 'p.pending ? 42',
+    'Math.max(24, Math.round(amt / max * 100))', 'p.hasAmt ? Math.max(24', ': 26', 'p.pending || (p.kind === \'estimate\' && !amt) ? 42',
     "t('待估')", "t('计费中')", "t('待发')", "t('待发放')", "t('累计中')",
     '新周期计费中', '收益已封账等待发放', 'xwb-mini-acc-pill', 'xwb-mini-earned-pill', 'xwbFabLock']) {
     assert.ok(wb.includes(t), t);
   }
   const css = read('src/workbench.css');
-  for (const t of ['.xwb-bars.has-lock{height:136px}',
+  for (const t of ['.xwb-bars.has-lock,.xwb-chart-split.has-lock{height:136px}',
     '.xwb-lock-pill{display:inline-flex', 'background:#e6f9f1;color:#009965;border:1px solid #b8ecd5',
     'background:rgba(245,179,1,.14);border:1.5px dashed #d97706',
     'background:linear-gradient(180deg,#fbbf24,#f59e0b)',

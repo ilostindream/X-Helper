@@ -152,15 +152,16 @@ t('6 reply-review copilot 解析适配 + favorited 穿透归一化', () => {
   assert.strictEqual(col.candidates[0].text, 'a longer comment text');
 });
 
-t('7 background grok-cancel 注册表（无原生标签页/生图通道）', () => {
+t('7 background grok-cancel 注册表（第二十三轮原生文本标签页已接/生图通道未接）', () => {
   const bg = read('src/background.js');
   for (const k of ['cancelNativeGrokJob', '_activeGrokJobs', 'xam_grok_cancel',
     "msg.kind === 'image' ? 'image' : 'text'", 'sender.frameId === 0',
     'isXDomainUrl(sender.url)', "reason: 'abort', cancelled: true",
     'setTimeout(r, 2000)', 'cancelled: !!(e && e.cancelled)']) assert.ok(bg.includes(k), k);
-  // 生图通道未移植：不新增 nativeGrok/waitForPicture 入口
-  assert.ok(!/function nativeGrokTab|function waitForPicture|function generatedPicture|function isUntouchedGrokJobUrl/.test(bg),
-    '无原生 Grok 标签页，不移植标签页关闭逻辑');
+  // 生图通道未移植：文本 nativeGrokTextTab 已接（原版 background.js:42-228 文本分支），生图函数不入
+  assert.ok(/function nativeGrokTextTab/.test(bg), '文本私密对话原生标签页已接线');
+  assert.ok(!/function waitForPicture|function generatedPicture|function readPicture/.test(bg),
+    '生图待 Stone 拍板，不移植生图逻辑');
 });
 
 t('8 媒体备份未恢复', () => {

@@ -116,7 +116,7 @@ ok('tap fetchArticles 模板重放+webpack/resource 找 op+原版 variables', ()
 });
 ok('ui 缺标题触发补全+no_webpack_op 重试2次+手动清 attempted', () => {
   assert.ok(ui.includes('function maybeFetchArticleTitles'));
-  assert.ok(ui.includes("p.kind === 'article' && !p.text"));
+  assert.ok(ui.includes("p.kind === 'article'") && ui.includes('(!p.text || (needExcerpt'));
   assert.ok(ui.includes('articleWebpackRetries < 2'));
   assert.ok(ui.includes('maybeFetchArticleTitles(), 3500'));
   assert.ok(ui.includes('articleFetchAttempted.clear()'));
