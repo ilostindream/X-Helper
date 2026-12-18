@@ -15,6 +15,7 @@
 #xam-rv-root .xam-rv-peek-wrap{position:fixed;left:0;top:94px;width:328px;max-width:calc(100vw - 24px);z-index:2147483646}
 #xam-rv-root .xam-rv-peek-wrap.positioned{transition:top .2s cubic-bezier(.2,.8,.2,1)}
 #xam-rv-root .xam-rv-peek-sprite{position:absolute;top:-44px;right:40px;width:66px;height:60px;pointer-events:none;z-index:7}
+#xam-rv-root .xam-rv-peek-sprite{transform:translate3d(0,0,0);transition:transform .62s cubic-bezier(.34,1.28,.64,1);will-change:transform}/* 原版 styles.js .cp-mascot */
 #xam-rv-root .xam-rv-peek{position:relative;width:328px;max-width:calc(100vw - 24px);padding:14px;box-sizing:border-box;border-radius:16px;background:var(--bg,#fff);color:var(--fg,#0f1419);box-shadow:0 12px 34px rgba(0,0,0,.22),0 0 0 1px var(--line,#eff3f4);animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)}
 #xam-rv-root .xam-rv-peek-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-right:28px}
 #xam-rv-root .xam-rv-peek-why{font-size:12px;font-weight:600;line-height:1.45;color:var(--fg,#0f1419)}
@@ -29,8 +30,8 @@
 #xam-rv-root .xam-rv-primary{border:0;border-radius:999px;background:#1d9bf0;color:#fff;height:30px;padding:0 13px;font-weight:700;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 #xam-rv-root .xam-rv-primary:hover{background:#1a8cd8}
 #xam-rv-root .xam-rv-primary:disabled{opacity:.5;cursor:default}
-#xam-rv-root .xam-rv-overlay{position:fixed;inset:0;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
-#xam-rv-root .xam-rv-modal{width:640px;max-width:100%;max-height:min(760px,90vh);display:flex;flex-direction:column;border-radius:18px;background:#fff;box-shadow:0 24px 80px rgba(0,0,0,.28);overflow:hidden;animation:xam-rv-in .2s ease-out}
+#xam-rv-root .xam-rv-overlay{position:fixed;inset:0;overscroll-behavior:contain;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,20,25,.48);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:xp-fade-in .18s ease-out}/* 原版 styles.js .ob-backdrop */
+#xam-rv-root .xam-rv-modal{width:640px;max-width:100%;max-height:min(760px,90vh);display:flex;flex-direction:column;border-radius:18px;background:#fff;box-shadow:0 22px 60px rgba(0,0,0,.32),0 0 0 1px #eff3f4;overflow:hidden;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)}/* 原版 styles.js .rg-modal 阴影/动效 */
 #xam-rv-root .xam-rv-modal header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 19px;border-bottom:1px solid #eff3f4}
 #xam-rv-root .xam-rv-modal header b{display:block;font-size:17px;color:#0f1419}
 #xam-rv-root .xam-rv-modal header span{display:block;margin-top:3px;color:#536471;font-size:11px}
@@ -50,8 +51,9 @@
 #xam-rv-root .xam-rv-editor::placeholder{color:#536471}
 #xam-rv-root .xam-rv-no-draft{margin-top:9px;color:#536471;font-size:11px}
 #xam-rv-root .xam-rv-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:11px}
-#xam-rv-root .xam-rv-btn{border:1px solid #cfd9de;border-radius:999px;background:#fff;color:#0f1419;padding:7px 12px;font-size:11px}
-#xam-rv-root .xam-rv-btn:hover{background:#f7f9f9}
+#xam-rv-root .xam-rv-btn{border:1px solid #eff3f4;border-radius:999px;background:#fff;color:#0f1419;padding:7px 12px;font-size:11px;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}/* 原版 styles.js .mini-act 边框/悬浮 */
+#xam-rv-root .xam-rv-btn:hover{background:#f7f9f9;border-color:#1d9bf0;color:#1d9bf0}
+#xam-rv-root .xam-rv-btn:active{transform:scale(.97)}/* 原版 styles.js .cp-tpl:active */
 #xam-rv-root .xam-rv-done{color:#536471;font-size:11px}
 #xam-rv-root .xam-rv-modal footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 19px;border-top:1px solid #eff3f4;background:#f7f9f9}
 #xam-rv-root .xam-rv-modal footer span{color:#536471;font-size:11px}
@@ -69,8 +71,9 @@
 /* v1.9.199 三段式巡检：扫描中魔法舞台 + 结果空态，对齐参考扩展 */
 #xam-rv-root .xam-rv-modal.is-scan{width:520px;text-align:left}
 #xam-rv-root .xam-rv-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;margin-left:8px;border:1px solid #cfd9de;border-radius:999px;color:#536471;font-size:11px;font-weight:700;white-space:nowrap}
-#xam-rv-root .xam-rv-rescan{height:26px;padding:0 11px;margin-left:auto;border:1px solid #cfd9de;border-radius:999px;background:#fff;color:#0f1419;font-size:11px;font-weight:700;cursor:pointer}
-#xam-rv-root .xam-rv-rescan:hover{background:#f7f9f9}
+#xam-rv-root .xam-rv-rescan{height:26px;padding:0 11px;margin-left:auto;border:1px solid #eff3f4;border-radius:999px;background:#fff;color:#0f1419;font-size:11px;font-weight:700;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}/* 原版 styles.js .mini-act 边框/悬浮 */
+#xam-rv-root .xam-rv-rescan:hover{background:#f7f9f9;border-color:#1d9bf0;color:#1d9bf0}
+#xam-rv-root .xam-rv-rescan:active{transform:scale(.97)}/* 原版 styles.js .cp-tpl:active */
 #xam-rv-root .xam-rv-scan-stage{position:relative;margin:4px 19px 6px;border-radius:14px;min-height:224px;padding:26px 20px;gap:14px;flex-direction:column;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#16181c;color:#8b98a5;font-size:12px}
 #xam-rv-root .xam-rv-scan-title-main{display:flex;align-items:center;gap:9px;min-width:0}
 #xam-rv-root .xam-rv-scan-head-mascot{flex:none;width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center}
@@ -105,12 +108,14 @@
 #xam-rv-root .xam-rv-scan-spark:nth-child(5){bottom:-4px;right:-8px;animation-delay:.56s}
 @keyframes xam-rv-cast{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
 @keyframes xam-rv-halo{0%,100%{transform:scale(.85);opacity:.34}50%{transform:scale(1.18);opacity:.62}}
-@keyframes xam-rv-spark{0%,100%{transform:translateY(0) scale(.85) rotate(0);opacity:.5}50%{transform:translateY(-6px) scale(1.22) rotate(22deg);opacity:1}}
+/* 原版 content/styles.js:3776-3777 cp-cast-spark 起止帧 rotate(0deg)；
+   角度 0 也须带单位，rotate(0) 会被浏览器整条丢弃 */
+@keyframes xam-rv-spark{0%,100%{transform:translateY(0) scale(.85) rotate(0deg);opacity:.5}50%{transform:translateY(-6px) scale(1.22) rotate(22deg);opacity:1}}
 #xam-rv-root .xam-rv-scan-magic img,#xam-rv-root .xam-rv-scan-magic svg{display:block;width:100%;height:100%;object-fit:contain}
 #xam-rv-root .xam-rv-scan-copy{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;max-width:92%;padding:7px 13px;border-radius:999px;background:rgba(22,24,28,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#e7e9ea;font-size:12px;font-weight:600;white-space:nowrap}
 #xam-rv-root .xam-rv-scan-copy-text{transition:opacity .16s ease,transform .16s ease}
 #xam-rv-root .xam-rv-scan-copy-text.is-swap{opacity:0;transform:translateY(3px)}
-#xam-rv-root .xam-rv-scan-copy i{width:14px;height:14px;flex:none;border:2px solid rgba(29,155,240,.24);border-top-color:#1d9bf0;border-radius:50%;animation:xam-rv-spin .8s linear infinite}
+#xam-rv-root .xam-rv-scan-copy i{width:14px;height:14px;flex:none;box-sizing:border-box;/* 原版 styles.js .cp-spin */border:2px solid rgba(29,155,240,.24);border-top-color:#1d9bf0;border-radius:50%;animation:xam-rv-spin .8s linear infinite}
 #xam-rv-root .xam-rv-result-body{padding:44px 24px;text-align:center;color:#536471;font-size:13px}
 #xam-rv-root .xam-rv-result-body p{margin:0 0 22px}
 #xam-rv-root .xam-rv-result-body .xam-rv-err{color:#e0245e}
@@ -122,20 +127,21 @@
 @keyframes xam-rv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 html[data-xam-theme="dark"]{
   #xam-rv-root{color:#e7e9ea}
+  #xam-rv-root .xam-rv-overlay{background:rgba(0,0,0,.64)}/* 原版 styles.js .wrap.dark .ob-backdrop */
   #xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal,#xam-rv-root .xam-rv-item{background:#16181c;border-color:#2f3336;color:#e7e9ea}
   #xam-rv-root .xam-rv-peek-hd b,#xam-rv-root .xam-rv-modal header b,#xam-rv-root .xam-rv-item-hd b,#xam-rv-root .xam-rv-text,#xam-rv-root .xam-rv-draft{color:#e7e9ea}
   #xam-rv-root .xam-rv-peek-sub,#xam-rv-root .xam-rv-mute,#xam-rv-root .xam-rv-modal header span,#xam-rv-root .xam-rv-modal footer span,#xam-rv-root .xam-rv-orig,#xam-rv-root .xam-rv-no-draft,#xam-rv-root .xam-rv-done{color:#8b98a5}
   #xam-rv-root .xam-rv-peek-foot,#xam-rv-root .xam-rv-modal header,#xam-rv-root .xam-rv-modal footer{border-color:#2f3336}
-  #xam-rv-root .xam-rv-modal footer{background:#1b1d21}
+  #xam-rv-root .xam-rv-modal footer{background:#202327}
   #xam-rv-root .xam-rv-intro-body>b{color:#e7e9ea}
   #xam-rv-root .xam-rv-intro-body p{color:#8b98a5}
   #xam-rv-root .xam-rv-modal.is-intro footer button{color:#5bc0ff}
   #xam-rv-root .xam-rv-orig{background:#202327}
-  #xam-rv-root .xam-rv-btn{background:#202327;border-color:#3b3f43;color:#e7e9ea}
+  #xam-rv-root .xam-rv-btn{background:#202327;border-color:#2f3336;color:#e7e9ea}
   #xam-rv-root .xam-rv-btn:hover{background:#292c30}
   #xam-rv-root .xam-rv-draft,#xam-rv-root .xam-rv-editor{background:rgba(29,155,240,.14);color:#e7e9ea;border-color:rgba(29,155,240,.32)}
   #xam-rv-root .xam-rv-editor::placeholder{color:#8b98a5}
-  #xam-rv-root .xam-rv-chip,#xam-rv-root .xam-rv-rescan{border-color:#3b3f43;color:#e7e9ea;background:#202327}
+  #xam-rv-root .xam-rv-chip,#xam-rv-root .xam-rv-rescan{border-color:#2f3336;color:#e7e9ea;background:#202327}
   #xam-rv-root .xam-rv-rescan:hover{background:#292c30}
   #xam-rv-root .xam-rv-result-body{color:#8b98a5}
   #xam-rv-root .xam-rv-modal.is-scan header,#xam-rv-root .xam-rv-modal.is-scan footer{border-color:#2f3336}
@@ -211,7 +217,7 @@ html[data-xam-theme="dark"]{
 /* 评论区巡检 & 黑名单 & 批量审查弹窗 */
 #xam-rv-root .tools .rg-head-btn{ position: relative; }
 #xam-rv-root .tools .rg-badge-dot{
-  position: absolute; top: 3px; right: 3px; width: 6px; height: 6px;
+  position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; /* 原版 styles.js .rg-badge-dot */
   border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 1.5px var(--bg);
 }
 #xam-rv-root .set-lbl-head{ display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
@@ -231,7 +237,7 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .rg-set-row:first-child{ margin-top: 0; }
 #xam-rv-root .rg-set-k{ font-size: 11.5px; font-weight: 600; color: var(--mute); }
 #xam-rv-root .rg-segs{ display: flex; gap: 2px; }
-#xam-rv-root .rg-segs .seg{ flex: 1; text-align: center; padding: 5px 0; font-size: 12px; }/* 原版 .lang-segs .seg */
+#xam-rv-root .rg-segs .seg{ flex: 1; text-align: center; padding: 5px 0; font-size: 11.5px; }/* 原版 styles.js .rg-segs .seg */
 #xam-rv-root .rg-foot-scan{ font-size: 12px; font-weight: 700; color: var(--blue); }
 #xam-rv-root .rg-bl-box{
   margin-top: 10px; padding: 8px 10px; border-radius: 10px;
@@ -363,10 +369,10 @@ html[data-xam-theme="dark"]{
   row-gap: 12px;
   align-items: stretch;
 }
-@media (max-width: 1240px) { .rg-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 1000px) { .rg-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .rg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .rg-cards { grid-template-columns: 1fr; } }
+@media (max-width: 1240px) { #xam-rv-root .rg-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }/* 原版 styles.js .rg-cards @1240px（加根作用域防 ID 基础规则压死） */
+@media (max-width: 1000px) { #xam-rv-root .rg-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }/* 原版 styles.js .rg-cards @1000px（加根作用域防 ID 基础规则压死） */
+@media (max-width: 760px) { #xam-rv-root .rg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }/* 原版 styles.js .rg-cards @760px（加根作用域防 ID 基础规则压死） */
+@media (max-width: 520px) { #xam-rv-root .rg-cards { grid-template-columns: 1fr; } }/* 原版 styles.js .rg-cards @520px */
 #xam-rv-root .rg-card{
   display: flex; flex-direction: column; min-width: 0;
   padding: 11px 12px; border-radius: 13px; background: var(--soft);
@@ -545,7 +551,7 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .tz-search-inp::placeholder{ color: var(--mute); }
 #xam-rv-root .tz-list{ max-height: 210px; overflow-y: auto; padding: 4px; }
 #xam-rv-root .tz-list::-webkit-scrollbar{ width: 10px; height: 10px; }/* 原版 scrollbarStyles */
-#xam-rv-root .tz-list::-webkit-scrollbar-thumb{ background-color: rgba(83,100,113,.26); border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
+#xam-rv-root .tz-list::-webkit-scrollbar-thumb{ background-color: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 999px; min-width: 24px; min-height: 24px; transition: background-color .16s ease-out; }
 #xam-rv-root .tz-list::-webkit-scrollbar-thumb:hover{ background-color: rgba(83,100,113,.44); }
 #xam-rv-root .tz-list::-webkit-scrollbar-thumb:active{ background-color: rgba(83,100,113,.56); }
 #xam-rv-root .tz-opt{
@@ -607,6 +613,8 @@ html[data-xam-theme="dark"]{
   color: var(--blue); background: rgba(29, 155, 240, .12); white-space: nowrap;
 }
 #xam-rv-root .cp-quota-act:hover{ background: rgba(29, 155, 240, .2); }
+html[data-xam-theme="dark"] #xam-rv-root .cp-quota-warn{ color:#fbbf24; background:rgba(245,158,11,.12); } /* 原版 styles.js .wrap.dark .cp-quota-warn */
+html[data-xam-theme="dark"] #xam-rv-root .cp-quota-warn.is-empty{ color:#fda4af; } /* 原版 styles.js .wrap.dark .cp-quota-warn.is-empty */
 #xam-rv-root .rg-notice{
   flex: none; padding: 6px 16px; border-top: 1px solid var(--line);
   font-size: 11.5px; font-weight: 600; color: var(--ok); background: var(--soft);
@@ -618,14 +626,16 @@ html[data-xam-theme="dark"]{
 }
 #xam-rv-root .rg-foot-left{ display: flex; align-items: center; gap: 10px; min-width: 0; }
 #xam-rv-root .rg-foot-stat{ font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width:520px){#xam-rv-root .rg-foot-left{ flex-wrap: wrap; gap: 2px; }#xam-rv-root .rg-foot-stat{ white-space: normal; }} /* 原版 styles.js @media 520px .rg-foot-left/.rg-foot-stat */
 #xam-rv-root .rg-send-btn{
   height: 34px; padding: 0 16px; border-radius: 17px; background: var(--blue); color: #fff;
   font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
   white-space: nowrap; flex: none; box-shadow: 0 4px 14px rgba(29, 155, 240, .3);
 }
-#xam-rv-root .rg-send-btn:hover:not(:disabled){ background: #1a8cd8; }
+#xam-rv-root .rg-send-btn:not(.is-stop):hover:not(:disabled){ background: #1a8cd8; } /* 原版 styles.js .rg-send-btn:not(.is-stop):hover */
 #xam-rv-root .rg-send-btn:disabled{ opacity: .5; cursor: default; box-shadow: none; }
 #xam-rv-root .rg-send-btn.is-stop{ background: var(--bad); box-shadow: none; }
+#xam-rv-root .rg-send-btn.is-stop:hover:not(:disabled){ background: #d91b27; } /* 原版 styles.js .rg-send-btn.is-stop:hover */
 #xam-rv-root .rg-head-mascot img{display:block;width:100%;height:100%;object-fit:contain}
 #xam-rv-root .rg-draft-casting{width:100%;height:84px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;background:var(--soft);color:var(--mute);font-size:11px}
 #xam-rv-root .rg-cast-spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:xam-rv-spin .8s linear infinite}
@@ -642,7 +652,9 @@ html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a
 
 .xrr-root :focus-visible,.xrr-modal :focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
 
-#xam-rv-root .rg-chip.is-replied{ color:var(--ok); border-color:rgba(0,186,124,.35); background:rgba(0,186,124,.09); cursor:pointer; font:inherit; }
+#xam-rv-root .rg-chip.is-replied{ color:#00764e; border-color:rgba(0,186,124,.35); background:rgba(0,186,124,.09); cursor:pointer; font:inherit; } /* 原版 styles.js .rg-chip.rg-answered */
+#xam-rv-root .rg-chip.is-replied:hover,#xam-rv-root .rg-chip.is-replied[aria-expanded="true"]{ background:rgba(0,186,124,.15); border-color:var(--ok); } /* 原版 styles.js .rg-answered:hover/[aria-expanded] */
+#xam-rv-root .rg-chip.is-replied:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; } /* 原版 styles.js .rg-answered:focus-visible */
 #xam-rv-root .rg-replied-list{ flex:none; max-height:38vh; overflow-y:auto; padding:8px 16px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; background:var(--soft); }
 #xam-rv-root .rg-replied-item{ padding:9px 11px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
 #xam-rv-root .rg-replied-hd{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--fg); }
@@ -668,6 +680,7 @@ html[data-xam-theme="dark"]{#xam-rv-root{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a
 
 html[data-xam-theme="dark"] #xam-rv-root .cp-mute-menu{box-shadow:0 14px 34px rgba(0,0,0,.52)}
 html[data-xam-theme="dark"] #xam-rv-root .tz-pop{box-shadow:0 12px 30px rgba(0,0,0,.55)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-flag-wrap{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}/* 原版 styles.js .wrap.dark .tz-flag-wrap */
 
 /* D批：rg 深色补齐（原版 styles.js .wrap.dark rg-* / cp-v-chip / tz-flag） */
 html[data-xam-theme="dark"]{
@@ -681,9 +694,10 @@ html[data-xam-theme="dark"]{
   #xam-rv-root .cp-v-chip{background:var(--soft);border-color:var(--line)}
   #xam-rv-root .cp-v-chip.on{background:rgba(29,155,240,.2);color:#5bc0ff;border-color:var(--blue)}
   #xam-rv-root .cp-vm-pill.on{background:rgba(29,155,240,.2);color:#5bc0ff}
+  #xam-rv-root .chip-xs{background:#262a30;border-color:#3a4048;color:var(--fg)}/* 原版 styles.js .wrap.dark .chip-xs */
   #xam-rv-root .chip-xs.pri{background:rgba(29,155,240,.16);border-color:rgba(29,155,240,.35);color:#5bc0ff}
   #xam-rv-root .tz-flag-wrap{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-  #xam-rv-root .rg-summon-art{filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}
+  #xam-rv-root .rg-summon-art{background:radial-gradient(circle,rgba(29,155,240,.24) 0%,rgba(29,155,240,0) 72%);filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}/* 原版 styles.js .wrap.dark .rg-summon-art */
   #xam-rv-root .xam-rv-peek,#xam-rv-root .xam-rv-modal{box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 0 1px var(--line)}
 }
 
@@ -786,7 +800,7 @@ html[data-xam-theme="dark"]{
 #xam-rv-root .rg-card.is-uncertain .rg-parent{background:var(--bg)}
 #xam-rv-root .rg-uncertain-note{font-size:10.5px;line-height:1.4;color:var(--mute);margin-top:6px}
 #xam-rv-root .rg-uncertain-acts{display:flex;align-items:center;gap:6px;margin-top:6px}
-#xam-rv-root .rg-uncertain-link{color:var(--blue);border:1px solid rgba(29,155,240,.32);border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600;text-decoration:none}
+#xam-rv-root .rg-uncertain-link{display:inline-flex;align-items:center;color:var(--blue);border:1px solid rgba(29,155,240,.32);border-radius:999px;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--bg);text-decoration:none;transition:background .14s ease,border-color .14s ease,color .14s ease}/* 原版 styles.js .rg-dec-btn 基值 + .rg-uncertain-link 边色（view.js class="rg-dec-btn rg-uncertain-link"） */
 #xam-rv-root .rg-uncertain-link:hover{background:rgba(29,155,240,.1);border-color:var(--blue);color:var(--blue);text-decoration:none}/* 原版 .rg-uncertain-link:hover */
 html[data-xam-theme="dark"] #xam-rv-root .rg-chip.is-uncertain{color:#ffd065;background:rgba(245,158,11,.16)}
 html[data-xam-theme="dark"] #xam-rv-root .rg-card.is-uncertain{border-color:rgba(255,208,101,.36)}
@@ -819,7 +833,7 @@ html[data-xam-theme="dark"] #xam-rv-root .rg-risk-chip.is-ai{color:#7dd3fc}/* �
 .xgpla-arrow{position:fixed;left:0;top:0;width:46px;height:20px;translate:-50% -50%;pointer-events:none;filter:drop-shadow(0 0 8px rgba(249,24,128,.65)) drop-shadow(0 0 3px rgba(255,196,61,.85))}
 .xgpla-arrow svg{display:block;width:100%;height:100%}
 .xgpla-shout,.xgpla-drop,.xgpla-puff{display:none}
-.xgpla-spark{position:fixed;left:0;top:0;translate:-50% -50%;width:12px;height:12px;pointer-events:none;color:#f91880}
+.xgpla-spark{position:fixed;left:0;top:0;translate:-50% -50%;width:12px;height:12px;pointer-events:none;will-change:transform,opacity;/* 原版 styles.js .hs-fly-spark */color:#f91880}
 .xgpla-spark.is-star{clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);background:currentColor}
 .xgpla-spark.is-heart{width:13px;height:13px}
 .xgpla-spark.is-heart::before{content:"♥";display:block;font-size:13px;line-height:1;color:currentColor;text-shadow:0 0 8px currentColor}
@@ -862,3 +876,60 @@ html[data-xam-theme="dark"] #xam-rv-root .rg-risk-chip.is-ai{color:#7dd3fc}/* �
 @keyframes xgpla-sweat{0%{transform:translate(5px,-6px) rotate(26deg) scale(.4);opacity:0}30%,68%{opacity:1}100%{transform:translate(-10px,24px) rotate(20deg);opacity:0}}
 @keyframes xgpla-puff{from{transform:translate(-8px,0) scale(.1);opacity:0}28%{opacity:1}to{transform:translate(24px,-12px) scale(1.15);opacity:0}}
 @keyframes xgpla-shout{from{opacity:0;transform:scale(.25)}62%{opacity:1;transform:scale(1.14) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(-2deg)}}
+
+@keyframes xguruSpin{to{transform:rotate(360deg)}} /* 原版 content styles.js:5014 */
+
+/* 第十四轮 A 区：深色 chip-xs hover / editor focus 恢复（原版 styles.js .chip-xs:hover/.chip-xs.pri:hover；editor focus 同浅色数值） */
+html[data-xam-theme="dark"] #xam-rv-root .chip-xs:hover{border-color:var(--blue);color:var(--blue)}
+html[data-xam-theme="dark"] #xam-rv-root .chip-xs.pri:hover{background:rgba(29,155,240,.2)}
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-editor:focus{border-color:#1d9bf0}
+
+/* 第十五轮 A 区：深色 risk/empty 字色面色（原版 styles.js .wrap.dark --soft/--mute、.rg-risk-chip.is-spam/is-review 深色字色） */
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-risk{background:#202327;color:#8b98a5}
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-risk.is-bot,html[data-xam-theme="dark"] #xam-rv-root .xam-rv-risk.is-spam{background:rgba(245,158,11,.16);color:#fbbf24}
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-risk.is-review{background:rgba(139,92,246,.16);color:#c4b5fd}
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-empty{color:#8b98a5}
+
+/* 第十六轮 A 区：深色 rg-chip.is-voice 背景（原版 styles.js .wrap.dark .rg-chip.is-voice） */
+html[data-xam-theme="dark"] #xam-rv-root .rg-chip.is-voice{background:rgba(139,92,246,.16)}
+
+/* 第十八轮 A 区：原版 content/styles.js scrollbarStyles 全局滚动条 + tz-list 待滚才露/深色 active */
+:where(#xam-rv-root) *::-webkit-scrollbar{width:10px;height:10px}
+:where(#xam-rv-root) *::-webkit-scrollbar-track,:where(#xam-rv-root) *::-webkit-scrollbar-corner{background:transparent}
+:where(#xam-rv-root) *::-webkit-scrollbar-thumb{background-color:transparent;border:3px solid transparent;background-clip:padding-box;border-radius:999px;min-width:24px;min-height:24px;transition:background-color .16s ease-out}
+:where(#xam-rv-root) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}
+:where(#xam-rv-root) *::-webkit-scrollbar-thumb:hover{background-color:rgba(83,100,113,.44)}
+:where(#xam-rv-root) *::-webkit-scrollbar-thumb:active{background-color:rgba(83,100,113,.56)}
+html[data-xam-theme="dark"] :where(#xam-rv-root) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)}
+html[data-xam-theme="dark"] :where(#xam-rv-root) *::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)}
+html[data-xam-theme="dark"] :where(#xam-rv-root) *::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}
+#xam-rv-root .tz-list.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-list.xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-list::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)}
+html[data-xam-theme="dark"] #xam-rv-root .tz-list::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}
+html[data-xam-theme="dark"] #xam-rv-root .rg-set-body::-webkit-scrollbar-thumb:active,html[data-xam-theme="dark"] #xam-rv-root .rg-list::-webkit-scrollbar-thumb:active,html[data-xam-theme="dark"] #xam-rv-root .rg-draft-inp::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}
+
+/* ===== 第二十二轮 A 区 CSS 数值/深色遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js .cp-err padding10/radius10/rgba(244,33,46,.08)/color --bad/
+   12px/1.45，.cp-err>[role=alert] #c52938/600/anywhere、.dark 下 #ff8994：
+   咱们 .xam-rv-error 此前 7px 9px/radius8/#b91c1c/11px 且无深色，.xam-rv-err 此前 #e0245e */
+#xam-rv-root .xam-rv-error{padding:10px;border-radius:10px;color:var(--bad);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#xam-rv-root .xam-rv-result-body .xam-rv-err{color:#c52938;font-weight:600;overflow-wrap:anywhere}
+html[data-xam-theme="dark"] #xam-rv-root .xam-rv-error,html[data-xam-theme="dark"] #xam-rv-root .xam-rv-result-body .xam-rv-err{color:#ff8994}
+/* 原版无 .rg-uncertain-cards（咱们待核实区自有结构）：与上方 .rg-cards 网格
+   row-gap 12px 同距分隔，此前两网格上下贴死 */
+#xam-rv-root .rg-cards + .rg-uncertain-cards{margin-top:12px}
+
+/* ===== 第三十二轮 A 区 CSS 点击/焦点态遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:1763 .exp-share-btn:active transform scale(.97)、
+   :4517 .rg-answered:focus-visible outline 2px solid var(--blue)/
+   outline-offset 2px：咱们 .xam-rv-now 此前只有 hover 上浮，
+   无 active/键盘焦点环；intro 主钮同口径 */
+.xam-rv-now:active{transform:scale(.97)}
+.xam-rv-now:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+#xam-rv-root .xam-rv-intro-cta:active{transform:scale(.97)}
+#xam-rv-root .xam-rv-intro-cta:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* 原版 content/styles.js:2564 .link-btn:hover text-decoration underline：
+   咱们 intro 页脚文字钮此前无 hover */
+#xam-rv-root .xam-rv-modal.is-intro footer button:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.xam-rv-now:active,#xam-rv-root .xam-rv-intro-cta:active{transform:none}}
