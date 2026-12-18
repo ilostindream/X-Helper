@@ -67,8 +67,39 @@
   let modalReturnFocus = null;
   let modalClosed = false;
   let savedOverflow = null;
-  function lockScroll() { try { if (savedOverflow == null && document.documentElement && document.documentElement.style) { savedOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; } } catch (e) {} }
-  function unlockScroll() { try { if (savedOverflow != null && document.documentElement && document.documentElement.style) document.documentElement.style.overflow = savedOverflow; } catch (e) {} savedOverflow = null; }
+  // 商店版 main.js:3953-3981 setScrollLock：优先 tooltip-core 共享锁（与
+  // workbench 同计数），否则本地 html+body 双轴保存/恢复（简写 overflow
+  // 会丢 X 单轴值，只锁 html 锁不住 body 滚动）。
+  function lockScroll() {
+    try {
+      const shared = window.XAM && window.XAM.scrollLock;
+      if (shared) { shared.lock('reply-review'); return; }
+      if (savedOverflow == null) {
+        savedOverflow = [];
+        for (const el of [document.documentElement, document.body]) {
+          if (!el) continue;
+          for (const axis of ['overflow-x', 'overflow-y']) {
+            savedOverflow.push({ style: el.style, axis, value: el.style.getPropertyValue(axis), priority: el.style.getPropertyPriority(axis) });
+            el.style.setProperty(axis, 'hidden', 'important');
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  function unlockScroll() {
+    try {
+      const shared = window.XAM && window.XAM.scrollLock;
+      if (shared) { shared.unlock('reply-review'); return; }
+      if (savedOverflow != null) {
+        for (const it of savedOverflow) {
+          if (it.style.getPropertyValue(it.axis) === 'hidden' && it.style.getPropertyPriority(it.axis) === 'important') {
+            it.style.setProperty(it.axis, it.value, it.priority);
+          }
+        }
+      }
+    } catch (e) {}
+    savedOverflow = null;
+  }
   function rememberFocus() { lockScroll();
     const a = document.activeElement;
     if (a && a !== document.body && !(root && root.contains(a))) modalReturnFocus = a;
@@ -86,7 +117,24 @@
     if (back && back.isConnected && typeof back.focus === 'function') { try { back.focus({ preventScroll: true }); } catch (e) {} }
   }
   if (document.addEventListener) document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape' || !root || !root.querySelector('[aria-modal="true"]')) return;
+    // 商店版 main.js:9400-9404 全局 Esc 守卫：合成 Esc/已处理/IME 不抢关审查窗
+    if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return;
+    if (!root) return;
+    // 商店版 main.js:9402-9404：Esc 落在原生 dialog[open]（X 发帖框/
+    // 灯箱/设置弹窗）内时交 dialog 自己 cancel，不连带关审查窗。
+    if (ev.composedPath && ev.composedPath().some((el) => el && el.matches && el.matches('dialog[open]'))) return;
+    // 商店版 main.js:9414-9419/9436-9450 Esc 分层：先关免打扰菜单，再关
+    // peek，最后才关审查弹窗（此前菜单开着按 Esc 直接整窗关掉）。
+    if (muteMenuOpen && root.querySelector('.cp-mute-menu')) {
+      muteMenuOpen = false;
+      if (root.querySelector('[aria-modal="true"]')) renderModal();
+      else if (lastPeekOpts) showPeek(lastPeekOpts);
+      return;
+    }
+    if (!root.querySelector('[aria-modal="true"]')) {
+      if (root.querySelector('.xam-rv-peek')) { stopPeekPos(); muteMenuOpen = false; root.innerHTML = ''; }
+      return;
+    }
     if (reviewSending) reviewStopRequested = true;
     closeModal(root);
   }, true);
@@ -308,12 +356,44 @@
     if (/^http_429/.test(c)) return t('X 暂时限流，请过几分钟再扫描');
     if (/^http_/.test(c)) return t('X 返回异常，暂时扫描不到，请稍后重新扫描');
     if (c && !/^[a-z_]+$/i.test(c)) return c;
-    return t('巡检失败，请重试');
+    return L3('未能读取评论，请重新扫描', 'Could not load comments. Scan again.', 'コメントを読み込めません。再スキャンしてください'); // 商店版 main.js:6747
   }
 
+  // 商店版 main.js:286-312 detectHandle 链 + RESERVED_X_PATHS(:241-246)：
+  // 账号切换钮 @handle → AppTabBar_Profile_Link → nav 个人资料 aria 多语言
+  // → 含 /home 主导航单段链接。此前只认个人资料链接，x-web/多语言界面
+  // 识别不到本人，巡检探头永不触发/单帖 bar 不出。
+  const RV_RESERVED = /^(home|explore|notifications|messages|settings|compose|search|i|jobs|lists|bookmarks|communities|premium|grok|tos|privacy|login|logout|signup|intent|share|download|about|help|money|calls|chat|articles|history|verified|creators)$/i;
   function ensureSelfHandle() {
     if (selfHandle) return selfHandle;
-    try { const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]'); const m = a && /\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/.exec(a.getAttribute('href') || ''); if (m) selfHandle = low(m[1]); } catch (e) {}
+    try {
+      const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+      const bm = btn && /@([A-Za-z0-9_]{1,15})/.exec(btn.textContent || '');
+      if (bm && !RV_RESERVED.test(bm[1])) { selfHandle = low(bm[1]); return selfHandle; }
+      const seg = (href) => {
+        const m = /^\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/.exec(String(href || ''));
+        return m && !RV_RESERVED.test(m[1]) ? low(m[1]) : '';
+      };
+      const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+      if (a && seg(a.getAttribute('href'))) { selfHandle = seg(a.getAttribute('href')); return selfHandle; }
+      const ariaLinks = document.querySelectorAll(
+        'nav a[aria-label="Profile" i], nav a[aria-label="个人资料"], nav a[aria-label="個人資料"], nav a[aria-label="プロフィール"], nav a[aria-label="Perfil" i], nav a[aria-label="Profil" i], nav a[aria-label="프로필"]'
+      );
+      for (const link of ariaLinks) {
+        const h = seg(link.getAttribute('href'));
+        if (h) { selfHandle = h; return selfHandle; }
+      }
+      const navs = document.querySelectorAll('nav, [role="navigation"]');
+      for (const nav of navs) {
+        if (!nav.querySelector('a[href="/home"], a[href="/explore"]')) continue;
+        for (const link of nav.querySelectorAll('a[href]')) {
+          const href = String(link.getAttribute('href') || '').trim();
+          if (!/^\/[A-Za-z0-9_]{1,15}$/.test(href)) continue;
+          const h = seg(href);
+          if (h) { selfHandle = h; return selfHandle; }
+        }
+      }
+    } catch (e) {}
     return selfHandle;
   }
   async function scanMentions() {
@@ -365,7 +445,7 @@
     const now = Date.now();
     if (autoChecking || scanning || summoning || now < nextAutoCheckAt) return;
     // 路由门控：只在首页/通知页自动巡查（缺陷#8）
-    const onHome = /^\/(home)?$/.test(location.pathname);
+    const onHome = /^\/home\/?$/.test(location.pathname); // 原版 main.js HOME_PATH（根路径重定向后才算首页）
     if (!onHome && !onNotificationsRoute()) { nextAutoCheckAt = now + 60000; return; }
     if (document.visibilityState !== 'visible') { nextAutoCheckAt = now + 30000; return; }
     if (busyUiOpen()) { nextAutoCheckAt = now + 60000; return; }
@@ -374,10 +454,7 @@
     try {
       const loaded = await loadState();
       if (!loaded) { nextAutoCheckAt = Date.now() + 2 * 60000; return; }
-      if (!selfHandle) {
-        // 兜底：从侧栏个人资料链接识别本人 handle（xam_data_v1.self 未写入时探头永不触发）
-        try { const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]'); const m = a && /\/([A-Za-z0-9_]{1,15})(?:[/?#]|$)/.exec(a.getAttribute('href') || ''); if (m) selfHandle = low(m[1]); } catch (e) {}
-      }
+      if (!selfHandle) ensureSelfHandle(); // 全链识别（见 ensureSelfHandle 出处）
       if (!selfHandle) { autoDiag('no-self'); nextAutoCheckAt = Date.now() + 60000; return; }
       if (settings.replyReviewAuto === false) { autoDiag('auto-off'); nextAutoCheckAt = Date.now() + 5 * 60000; return; }
       if (!canPeek(Date.now())) { autoDiag('peek-gated', { lastPeekAt: state.lastPeekAt || 0, peekCount: state.peekCount || 0, mutedUntil: state.mutedUntil || 0 }); nextAutoCheckAt = Date.now() + 5 * 60000; return; }
@@ -596,7 +673,7 @@
       draftInFlight = true; // 0.1.26 grokDraftInFlight：取消巡检时据此发 grok-cancel
       let res;
       try {
-        res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: false, maxTokens: 2400 });
+        res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: false, maxTokens: 2400 }, 55000); // 商店版 main.js:6777 批量起草 timeoutMs:55000
       } finally {
         if (!stale()) draftInFlight = false;
       }
@@ -605,8 +682,8 @@
         currentItems = col.candidates.map((c) => (R.applyAiRisk ? R.applyAiRisk(Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })) : Object.assign({}, c, { draft: '', risk: 'review', riskNote: '' })));
         notifyPending();
         if (manual && postScope && modalClosed) resetPostScopeState(); // 0.1.26：关窗后失败清 scope
-        else if (manual) showScanResult({ error: (res && res.error) || t('AI 起草失败') });
-        else if (!auto) showPeek({ error: (res && res.error) || t('AI 起草失败') });
+        else if (manual) showScanResult({ error: (res && res.error) || L3('AI 批量起草失败，请稍后重试', 'AI batch drafting failed, please retry', 'AI 一括起草に失敗しました。後で再試行してください') }) /* 商店版 main.js:6788 */;
+        else if (!auto) showPeek({ error: (res && res.error) || L3('AI 批量起草失败，请稍后重试', 'AI batch drafting failed, please retry', 'AI 一括起草に失敗しました。後で再試行してください') }) /* 商店版 main.js:6788 */;
         // 自动探头失败不弹（缺陷#35）：只记 diag，下轮再试
         else autoDiag('draft-failed', { error: String((res && res.error) || '') });
         markPeek(Date.now(), force);
@@ -647,6 +724,77 @@
     root = document.createElement('div');
     root.id = 'xam-rv-root';
     document.documentElement.appendChild(root);
+    // 商店版 main.js:4072-4111 bindAutoHideScrollbars：滚动/滚轮时给滚动区加
+    // xp-scrolling 露出滚动条，1100ms 无滚动后摘掉（CSS 侧 .xp-scrolling 已有，
+    // 此前 JS 从不加类，滚动条永不露出）。
+    const ahTimers = new WeakMap();
+    const ahReveal = (el) => {
+      if (!el || !el.classList) return;
+      el.classList.add('xp-scrolling');
+      const prev = ahTimers.get(el);
+      if (prev) clearTimeout(prev);
+      ahTimers.set(el, setTimeout(() => { ahTimers.delete(el); el.classList.remove('xp-scrolling'); }, 1100));
+    };
+    const ahWheel = (sel) => (ev) => {
+      if (ev && ev.isTrusted === false) return; // 合成 wheel 不露滚动条（商店版 main.js:6280 bindAutoHideScrollbars 在 rgShadow 内，咱们 light DOM 自守）
+      let cur = ev && ev.target;
+      while (cur && cur.nodeType === 1) {
+        if (cur.matches && cur.matches(sel)) {
+          if (cur.scrollHeight > cur.clientHeight + 1 || cur.scrollWidth > cur.clientWidth + 1) { ahReveal(cur); return; }
+        }
+        cur = cur.parentElement;
+      }
+    };
+    root.addEventListener('scroll', (ev) => { if (ev.isTrusted !== false && ev.target && ev.target.nodeType === 1) ahReveal(ev.target); }, true); // 合成 scroll 不露滚动条
+    // 商店版 main.js:4162-4174 shadow error 委托 .cp-ava[data-initial]→
+    // fallback span：审查卡头像图挂了换首字母占位（.rg-ava.fb 样式已备，
+    // 此前只在无头像时用）；合成 error 不摘头像（light DOM 自守）。
+    root.addEventListener('error', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 error 不换审查头像占位
+      const img = ev.target;
+      if (!img || img.tagName !== 'IMG' || !img.classList || !img.classList.contains('rg-ava')) return;
+      const fb = document.createElement('span');
+      fb.className = 'rg-ava fb';
+      fb.textContent = img.getAttribute('data-initial') || '?';
+      img.replaceWith(fb);
+    }, true);
+    root.addEventListener('wheel', ahWheel('.rg-list, .rg-set-body, .rg-draft-inp'), { passive: true });
+    // 商店版 view.js:6753-6763 guardImeDefaults + main.js:6216 rgShadow
+    // 捕获挂载：IME 组词中 Esc 不触发 search 清空/原生 dialog 关闭、
+    // Enter 不触发 form 提交。只挂审查根内。
+    root.addEventListener('keydown', (ev) => {
+      if (ev.isTrusted === false) return; // 合成组词键不 preventDefault（真实 IME 为 trusted；商店版 view.js:6753 guardImeDefaults 在 rgShadow 内）
+      if (!(ev.isComposing || ev.keyCode === 229)) return;
+      const t = ev.target;
+      if (!t) return;
+      if (ev.key === 'Escape' || ev.code === 'Escape') {
+        if (t.type === 'search' || (t.closest && t.closest('dialog[open]'))) ev.preventDefault();
+      } else if (ev.key === 'Enter' || ev.code === 'Enter' || ev.code === 'NumpadEnter') {
+        if (t.tagName === 'INPUT' && t.form) ev.preventDefault();
+      }
+    }, true);
+    // 商店版 main.js:6238-6242/6257-6258 rgShadow stopRgHotkeys：审查弹窗
+    // 内 input/textarea（草稿/黑名单/快速分身）按键不冒泡触发 X 快捷键，
+    // Esc 除外留给分层关窗。keydown/keypress/keyup 三键齐。
+    const stopRgHotkeys = (ev) => {
+      const t = ev.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && ev.key !== 'Escape') ev.stopPropagation();
+    };
+    root.addEventListener('keydown', stopRgHotkeys);
+    root.addEventListener('keypress', stopRgHotkeys);
+    root.addEventListener('keyup', stopRgHotkeys);
+    // 商店版 main.js:6226/7668-7687 点免打扰菜单外关闭菜单（捕获先行只摘
+    // 标记，动作按钮自己的重渲染带上关闭态；点空白处则立即重渲染）。
+    root.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 click 不关免打扰菜单/不触发重渲染（light DOM 自守）
+      if (!muteMenuOpen) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.cp-mute-wrap')) return;
+      muteMenuOpen = false;
+      if (!(ev.target && ev.target.closest && ev.target.closest('[data-rv]'))) {
+        if (root.querySelector('[aria-modal="true"]')) renderModal();
+        else if (lastPeekOpts && root.querySelector('.xam-rv-peek')) showPeek(lastPeekOpts);
+      }
+    }, true);
     return root;
   }
 
@@ -678,7 +826,8 @@
     nowBtn.id = 'xam-rv-now';
     nowBtn.setAttribute('aria-label', t('现在巡检'));
     nowBtn.innerHTML = '<span class="xam-rv-now-ico" aria-hidden="true">🔍</span><span>' + t('现在巡检') + '</span>';
-    nowBtn.addEventListener('click', () => {
+    nowBtn.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:7690 花钱动作只认真实点击，防页面脚本合成 click 刷巡检
       if (scanning) { showToast(t('正在巡检，请稍候')); return; }
       scan(true);
     });
@@ -694,11 +843,10 @@
   }
 
   function windowText() {
+    // 商店版 view.js:6441 winText：>=168 近 7 天，否则近 Nh
     const h = Number(settings.replyReviewWindowHours) || 24;
-    if (h >= 168) return t('近 7 天');
-    if (h >= 72) return t('近 3 天');
-    if (h >= 48) return t('近 2 天');
-    return t('近 ') + h + t(' 小时');
+    if (h >= 168) return L3('近 7 天', '7d', '直近7日');
+    return L3('近 ' + h + 'h', h + 'h', '直近' + h + '時間');
   }
 
 
@@ -737,8 +885,8 @@
       ctx.globalAlpha = 1;
       if (!reduced && document.visibilityState === 'visible') raf = requestAnimationFrame(draw);
     }
-    const onVis = () => { if (!dead && document.visibilityState === 'visible' && !reduced) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); } };
-    const onResize = () => { size(); };
+    const onVis = (ev) => { if (ev && ev.isTrusted === false) return; if (!dead && document.visibilityState === 'visible' && !reduced) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); } }; // 合成 visibilitychange 不重启扫描动效（商店版 share.js:4125 sync 在 shadow 内）
+    const onResize = (ev) => { if (ev && ev.isTrusted === false) return; size(); }; // 合成 resize 不重排扫描画布（同上）
     size(); raf = requestAnimationFrame(draw);
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('resize', onResize);
@@ -821,6 +969,7 @@
       '</div>' +
       '<footer><span class="xam-rv-scan-foot">' + muteIconHtml() + t('免打扰 · 可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
     host.querySelectorAll('[data-rv]').forEach((btn) => btn.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:7690/9076-9077 rg 动作在 shadow 内页面够不着，咱们 light DOM：合成 click 不发送/不巡检/不改设置
       const act = btn.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== btn) return;
       if (act === 'close-overlay' || act === 'close-modal') { closeModal(host); }
@@ -853,6 +1002,7 @@
       '</div>' +
       '<footer><span>' + t('免打扰 · 可随时在设置关闭自动巡检或调整范围') + '</span></footer></section></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:7690/9076-9077 rg 动作在 shadow 内页面够不着，咱们 light DOM：合成 click 不发送/不巡检/不改设置
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { closeModal(host); return; }
@@ -861,6 +1011,7 @@
   }
 
   let peekPosTimer = null;
+  let lastPeekOpts = null; // Esc/外部点击关菜单后重渲染 peek 用
   function stopPeekPos() { if (peekPosTimer) { clearInterval(peekPosTimer); peekPosTimer = null; } }
   /* 探头坐标对齐参考：贴工作台面板左/右侧 14px、top=面板顶+88（钳制见 core.peekPlacement）；
    * 面板拖动/窗口变化时跟随重算，top 过渡 .2s（positioned 类），两侧放不下右下 16/16。 */
@@ -894,6 +1045,7 @@
   function showPeek(opts) {
     const host = ensureRoot();
     const o = opts || {};
+    lastPeekOpts = o;
     const items = currentItems || [];
     if (!items.length) { stopPeekPos(); host.innerHTML = ''; return; }
     // 候选全为 AI 官方账号时探头不触发（混真人照常）
@@ -914,7 +1066,8 @@
     if (wrap && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => wrap.classList.add('positioned'));
     stopPeekPos();
     peekPosTimer = setInterval(() => positionPeek(host), 250);
-    host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => {
+    host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:7690/9076-9077 rg 动作在 shadow 内页面够不着，咱们 light DOM：合成 click 不发送/不巡检/不改设置
       const act = b.getAttribute('data-rv');
       if (act === 'close-peek') { stopPeekPos(); muteMenuOpen = false; host.innerHTML = ''; }
       else if (act === 'peek-mute-toggle') { muteMenuOpen = !muteMenuOpen; showPeek(o); }
@@ -927,6 +1080,7 @@
         settings.replyReviewFreq = v;
         try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewFreq: v }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewFreq: v }) }); } catch (e) {}
         stopPeekPos(); muteMenuOpen = false; host.innerHTML = '';
+        showToast(v === 'low' ? L3('巡检提醒间隔已调为 4 小时', 'Patrol alerts are now at least 4 hours apart', '巡回通知の間隔を4時間にしました') : L3('已恢复评论巡检正常频率', 'Restored normal reply patrol frequency', 'コメント巡回の通常頻度に戻しました')); // 商店版 main.js:9107-9108
       }
       else if (act === 'peek-auto-off') {
         try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewAuto: false }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewAuto: false }) }); } catch (e) {}
@@ -961,7 +1115,7 @@
       ? '<span class="rg-risk-chip is-' + esc(risk) + '" title="' + esc(riskTitle) + '">' + esc(riskLabelText) + (riskNote ? ' · ' + esc(riskNote) : '') + '</span>'
       : '';
     const avaHtml = c.authorAvatar && /^https?:\/\//i.test(c.authorAvatar)
-      ? '<img class="rg-ava" src="' + esc(c.authorAvatar) + '" alt="">'
+      ? '<img class="rg-ava" data-initial="' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '" src="' + esc(c.authorAvatar) + '" alt="">'
       : '<span class="rg-ava fb">' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '</span>';
     const parentLine = c.parentText
       ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(c.parentText) + '</span></div>'
@@ -1010,6 +1164,17 @@
     const host = ensureRoot();
     const prevList = host.querySelector('.rg-list');
     const prevScroll = prevList ? prevList.scrollTop : 0;
+    // 商店版 view.js patchOverlayShell preserveInputSelector + main.js:4559
+    // render 焦点守卫：整段 innerHTML 重绘会丢草稿框焦点/选区与键盘激活的
+    // 按钮焦点（mute/决定/全跳过后 Tab 从头开始）。按 data-rv 身份捕获恢复。
+    const ae0 = document.activeElement;
+    const focusCap = (ae0 && host.contains(ae0) && ae0.getAttribute) ? {
+      rv: ae0.getAttribute('data-rv'), act: ae0.getAttribute('data-rv-act'),
+      i: ae0.getAttribute('data-i'), v: ae0.getAttribute('data-v'),
+      draft: ae0.getAttribute('data-rv-draft'),
+      start: typeof ae0.selectionStart === 'number' ? ae0.selectionStart : null,
+      end: typeof ae0.selectionEnd === 'number' ? ae0.selectionEnd : null,
+    } : null;
     const previousGrid = host.querySelector('.rg-cards');
     // 飞行层挂在 backdrop 上须跨 innerHTML 重绘存活（原版 patchOverlayShell 保壳，
     // 本地整段重绘则先摘下、重绘后挂回新 backdrop，actor 坐标为视口坐标不受影响）
@@ -1050,6 +1215,20 @@
       '' + (repliedOpen && repliedItems.length ? '<div class="rg-replied-list">' + repliedItems.map((x) => '<div class="rg-replied-item"><div class="rg-replied-hd"><b>' + esc(x.authorName || x.authorHandle) + '</b><span>@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(fmtAgo(x.createdAt, Date.now())) : '') + '</span>' + ((x.replyUrl || x.url) ? '<a class="rg-replied-link" href="' + esc(x.replyUrl || x.url) + '" target="_blank" rel="noopener">' + t('查看回复') + ' ↗</a>' : '') + '</div>' + (x.parentText ? '<div class="rg-parent"><span class="rg-parent-dot" aria-hidden="true"></span><span class="rg-parent-txt"><b>' + t('原帖') + '</b> ' + esc(x.parentText) + '</span></div>' : '') + '<div class="rg-comment">' + esc(x.text) + '</div>' + (x.replyText ? '<div class="rg-replied-mine"><b>' + t('我的回复') + '</b> ' + esc(x.replyText) + '</div>' : '') + '</div>').join('') + '</div>' : '') + '<div class="rg-list">' + body + '</div>' + (reviewNotice ? '<div class="rg-notice' + (reviewNoticeKind === 'err' ? ' err' : '') + '">' + esc(reviewNotice) + '</div>' : '') +
       '<div class="rg-foot"><div class="rg-foot-left">' + muteMenuHtml() + '<span class="rg-foot-stat">' + esc(summary) + '</span></div>' + primaryBtn + '</div></section></div>';
     if (prevScroll) { const nl = host.querySelector('.rg-list'); if (nl) nl.scrollTop = prevScroll; }
+    if (focusCap && (focusCap.rv || focusCap.act || focusCap.draft != null)) {
+      const cand = [...host.querySelectorAll('[data-rv],[data-rv-act],[data-rv-draft]')].find((el) =>
+        el.getAttribute('data-rv') === focusCap.rv
+        && el.getAttribute('data-rv-act') === focusCap.act
+        && el.getAttribute('data-i') === focusCap.i
+        && el.getAttribute('data-v') === focusCap.v
+        && el.getAttribute('data-rv-draft') === focusCap.draft);
+      if (cand && !cand.disabled && cand.focus) {
+        cand.focus({ preventScroll: true });
+        if (focusCap.start != null && cand.setSelectionRange) {
+          try { cand.setSelectionRange(focusCap.start, focusCap.end); } catch (e) {}
+        }
+      }
+    }
     stopScanCanvas();
     if (flightLayer) { const bd = host.querySelector('.rg-backdrop'); if (bd) bd.appendChild(flightLayer); }
     // 仅无卡片 -> 审查卡片的过渡播领飞（原版 renderRgModalPortal 同口径）
@@ -1060,6 +1239,7 @@
     }
     syncFlight();
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', async (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:7690/9076-9077 rg 动作在 shadow 内页面够不着，咱们 light DOM：合成 click 不发送/不巡检/不改设置
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { if (reviewSending) reviewStopRequested = true; closeModal(host); return; }
@@ -1074,7 +1254,10 @@
         const v = b.getAttribute('data-v') === 'low' ? 'low' : 'normal';
         settings.replyReviewFreq = v;
         try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewFreq: v }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewFreq: v }) }); } catch (e) {}
-        muteMenuOpen = false; renderModal(); return;
+        muteMenuOpen = false;
+        reviewNotice = v === 'low' ? L3('巡检提醒间隔已调为 4 小时', 'Patrol alerts are now at least 4 hours apart', '巡回通知の間隔を4時間にしました') : L3('已恢复评论巡检正常频率', 'Restored normal reply patrol frequency', 'コメント巡回の通常頻度に戻しました'); // 商店版 main.js:9107-9108
+        reviewNoticeKind = '';
+        renderModal(); return;
       }
       if (act === 'auto-off') {
         try { if (window.XAM.settings && window.XAM.settings.saveSettings) window.XAM.settings.saveSettings({ replyReviewAuto: false }); else chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, settings, { replyReviewAuto: false }) }); } catch (e) {}
@@ -1087,13 +1270,15 @@
       if (act === 'stop') { reviewStopRequested = true; renderModal(); return; }
       if (act === 'send-batch') { await sendBatch(); return; }
     }));
-    host.querySelectorAll('[data-rv-draft]').forEach((ed) => ed.addEventListener('input', () => {
+    host.querySelectorAll('[data-rv-draft]').forEach((ed) => ed.addEventListener('input', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 input 不改待发送草稿（shadow 原版页面够不着，咱们 light DOM 自守）
       const item = items[Number(ed.getAttribute('data-rv-draft'))];
       if (!item) return;
       item.draft = ed.value; item.draftError = '';
       if (item.sendStatus !== 'unknown' && item.sendStatus !== 'sent') { item.sendStatus = ''; item.sendError = ''; }
     }));
-    host.querySelectorAll('[data-rv-act]').forEach((b) => b.addEventListener('click', async () => {
+    host.querySelectorAll('[data-rv-act]').forEach((b) => b.addEventListener('click', async (ev) => {
+      if (ev.isTrusted === false) return; // 同上：单条 regen 花 AI、decide 改发送决定，合成 click 不触发
       if (reviewSending) return;
       const i = Number(b.getAttribute('data-i')), act = b.getAttribute('data-rv-act');
       const item = items[i];
@@ -1114,8 +1299,8 @@
           await loadState();
           const [persona, voicePersona] = await Promise.all([loadSpritePersona(), loadVoicePersona(item.id)]);
           const prompt = R.buildDraftPrompt({ candidates: [item], myHandle: selfHandle, persona, voicePersona, template: settings.aiSpriteReplyStyle || '', includeAi: true, lang: uiLang() });
-          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: false, maxTokens: 1200 });
-          if (!res || !res.ok) throw new Error(res && res.error || t('AI 起草失败'));
+          const res = await sendAI({ system: R.DRAFT_SYSTEM, user: prompt, useStyle: false, useVoice: false, maxTokens: 1200 }, 45000); // 商店版 main.js:6882 单条重写 timeoutMs:45000
+          if (!res || !res.ok) throw new Error(res && res.error || L3('单条重写失败，请重试', 'Rewrite failed, please retry', '書き換えに失敗しました。再試行してください')); // 商店版 main.js:6893
           const next = R.parseDraftResponse(res.text, [item]);
           if (!next.length || !next[0].draft) throw new Error(t('AI 未给出草稿，请重试或手动修改。'));
           item.draft = next[0].draft; item.risk = next[0].risk || item.risk; item.riskNote = next[0].riskNote || '';
@@ -1196,7 +1381,7 @@
       const ok = await inlineSend(item);
       if (ok === 'unknown') { item.sendStatus = 'unknown'; recordUnknown(item); item.sendError = t('发送状态未知，请先去 X 核对，勿重复发送'); reviewNotice = item.sendError; reviewNoticeKind = 'err'; return; }
       item.sendStatus = ok ? 'sent' : 'error';
-      item.sendError = ok ? '' : t('发送失败');
+      item.sendError = ok ? '' : L3('未确认发送成功，请到 X 查看', 'Check X to confirm whether your reply was sent', '送信を確認できません。X で確認してください'); // 商店版 main.js:6982
       if (!ok) { reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
       else {
         item.replyText = text; replied.add(String(item.id)); recordReplied(item, text);
@@ -1213,6 +1398,20 @@
 
   async function sendBatch() {
     if (reviewSending) return;
+    // 商店版 main.js:6914-6920 executeBatchReplySend：有待发但回复文案
+    // 全空时不进发送、不落 skip/block，先提示填写或改跳过（此前逐条
+    // 标 error 且已保存筛选，与原版口径不一致）。
+    const pendingCount = pendingReplyCount();
+    const hasTextQueue = currentItems.some((item) => item.decision === 'reply'
+      && item.sendStatus !== 'sent'
+      && String((R.sanitizeDraft ? R.sanitizeDraft(item.draft) : item.draft) || '').trim());
+    if (!hasTextQueue && pendingCount > 0) {
+      reviewNoticeKind = 'err';
+      reviewNotice = L3('请填写回复内容或选择跳过', 'Write a reply or choose Skip.', '返信内容を入力するかスキップを選んでください');
+      renderModal();
+      return;
+    }
+    const saveOnly = pendingCount === 0;
     reviewSending = true; reviewStopRequested = false; reviewFinished = false; reviewNotice = '';
     renderModal();
     let failedCount = 0;
@@ -1230,6 +1429,15 @@
         }
       }
       await saveState();
+      // 商店版 main.js:6936-6940 saveOnly（无待发、只保存跳过/拉黑筛选）：
+      // 保存后关审查窗 + toast「筛选已保存」（view.js:3317 filtersSaved），
+      // 与底部按钮「保存并关闭」文案一致（此前只改 notice 不关窗）。
+      if (saveOnly) {
+        reviewSending = false;
+        closeModal(root);
+        showToast(L3('筛选已保存', 'Filters saved', 'フィルターを保存しました'));
+        return;
+      }
       renderModal();
       const queue = currentItems.filter((item) => item.decision === 'reply'
         && item.sendStatus !== 'sent' && item.sendStatus !== 'unknown'
@@ -1255,7 +1463,7 @@
         }
         sendClaim.release();
         item.sendStatus = ok ? 'sent' : 'error';
-        item.sendError = ok ? '' : t('发送失败');
+        item.sendError = ok ? '' : L3('未确认发送成功，请到 X 查看', 'Check X to confirm whether your reply was sent', '送信を確認できません。X で確認してください'); // 商店版 main.js:6982
         if (!ok) { failedCount++; reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
         else {
           item.replyText = text; replied.add(String(item.id)); recordReplied(item, text); lastReplySentAt = Date.now(); nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 3500;
@@ -1312,13 +1520,14 @@
       '<div class="xam-rv-intro-body">' +
       '<div class="xam-rv-intro-icon">' + spriteHtml() + '</div>' +
       '<b>' + t('你可以召唤精灵帮你自动巡查评论区，并编写回复文案') + '</b>' +
-      '<p>' + t('自动筛查近 24h 未回复评论，单批最多 5 条；自动跳过 AI 机器人和黑名单') + '</p>' +
+      '<p>' + esc(L3('自动筛查' + windowText() + '未回复评论 · 单批最多 ' + (settings.replyReviewBatchLimit || 5) + ' 条 · 自动跳过 AI 机器人与黑名单', 'Checks unreplied comments from the last ' + windowText() + ' · up to ' + (settings.replyReviewBatchLimit || 5) + ' cards · filters AI bots & blocklist', windowText() + 'の未返信コメントを自動確認 · 1回最大' + (settings.replyReviewBatchLimit || 5) + '件 · AI ボットとブロックリストを自動除外')) + '</p>' + // 商店版 view.js:6522 动态 win/batch
       '<button type="button" class="xam-rv-intro-cta" data-rv="intro-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.4z"/><path d="M19 15l.8 2.7L22.5 18.5l-2.7.8L19 22l-.8-2.7-2.7-.8 2.7-.8z"/></svg> ' + t('立即召唤精灵') + '</button>' +
       '</div>' +
       '<footer><span>' + t('当前大脑：AI（自备 Key）') + '</span>' +
       '<button type="button" data-rv="intro-settings">' + t('调整巡检设置') + '</button></footer>' +
       '</section></div>';
     host.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 商店版 main.js:7690/9076-9077 rg 动作在 shadow 内页面够不着，咱们 light DOM：合成 click 不发送/不巡检/不改设置
       const act = b.getAttribute('data-rv');
       if (act === 'close-overlay' && ev.target !== b) return;
       if (act === 'close-overlay' || act === 'close-modal') { closeModal(host); return; }
@@ -1687,7 +1896,7 @@
   }
   function uncertainCardHtml(c) {
     const avaHtml = c.authorAvatar && /^https?:\/\//i.test(c.authorAvatar)
-      ? '<img class="rg-ava" src="' + esc(c.authorAvatar) + '" alt="">'
+      ? '<img class="rg-ava" data-initial="' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '" src="' + esc(c.authorAvatar) + '" alt="">'
       : '<span class="rg-ava fb">' + esc((c.authorName || c.authorHandle || '?').slice(0, 1).toUpperCase()) + '</span>';
     return '<div class="rg-card is-uncertain" data-rg-uncertain="1">' +
       '<div class="rg-card-main"><div class="rg-card-top"><div class="rg-author">' + avaHtml +
@@ -1913,8 +2122,9 @@
     return best;
   }
   function bindPressIsolation(el) {
-    el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    el.addEventListener('pointerdown', (ev) => { if (ev.isTrusted !== false) ev.stopPropagation(); });
     el.addEventListener('mousedown', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 mousedown 不 preventDefault 抢焦点口径（light DOM 自守）
       ev.preventDefault();
       ev.stopPropagation();
     });
@@ -2370,7 +2580,9 @@
     renderLikeLabel();
 
     const onKeyDown = (ev) => {
-      if (ev && ev.key === 'Escape') {
+      // 商店版 main.js:9402 全局 Esc 守卫：合成/已处理 Esc 不停批量点赞
+      if (ev && ev.key === 'Escape' && !ev.isComposing && ev.keyCode !== 229
+        && ev.isTrusted !== false && !ev.defaultPrevented) {
         run.stopped = true;
         stage.destroy();
       }
@@ -2541,13 +2753,21 @@
 
   /* 一键全部回复/点赞操作条（照搬 0.1.26 pro/post-reply-all locateSlot/CSS，去 Pro 徽章） */
   function isOwnStatusPath(pathname, owner) {
-    const m = String(pathname || '').match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/)
-      || String(pathname || '').match(/^\/i\/web\/status\/(\d{1,25})/);
-    if (!m) return null;
-    if (m.length === 3) {
-      return owner && m[1].toLowerCase() === String(owner).toLowerCase() ? m[2] : null;
-    }
-    return m[1];
+    // 对齐原版 post-reply-all/index.js:141 isOwnStatusPath：标准路径 $ 锚（子路由不出条）；
+    // /i/web/status/ 必须靠 focal 帖作者==本人判定，他人帖不出条
+    const p = String(pathname || '');
+    const std = p.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})\/?$/i);
+    if (std) return owner && std[1].toLowerCase() === String(owner).toLowerCase() ? std[2] : null;
+    const web = p.match(/^\/i\/web\/status\/(\d{1,25})\/?$/i);
+    if (!web || !owner) return null;
+    try {
+      const links = document.querySelectorAll('article a[href*="/status/' + web[1] + '"]');
+      for (const a of links) {
+        const mm = String(a.getAttribute('href') || '').match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/);
+        if (mm && mm[2] === web[1]) return mm[1].toLowerCase() === String(owner).toLowerCase() ? web[1] : null;
+      }
+    } catch (e) {}
+    return null;
   }
   function locateReplyAllSlot() {
     const scope = document.querySelector('main') || document.body;
@@ -2615,7 +2835,7 @@
           if (!ev.isTrusted) return;
           ev.preventDefault(); ev.stopPropagation();
           ensureSelfHandle();
-          if (!selfHandle) { showToast(t('请确认当前 X 账号后重试。')); return; }
+          if (!selfHandle) { showToast(L3('请先确认当前 X 账号，再试一次。', 'Check the current X account and try again.', '現在の X アカウントを確認して再試行してください。')); /* 商店版 main.js:2441 */ return; }
           const pid = isOwnStatusPath(location.pathname, selfHandle);
           if (pid) openPostPatrol(pid);
         });
@@ -2632,7 +2852,7 @@
           if (!ev.isTrusted) return;
           if (likeRun) { stopLikeRun(); return; }
           ensureSelfHandle();
-          if (!selfHandle) { showToast(t('请确认当前 X 账号后重试。')); return; }
+          if (!selfHandle) { showToast(L3('请先确认当前 X 账号，再试一次。', 'Check the current X account and try again.', '現在の X アカウントを確認して再試行してください。')); /* 商店版 main.js:2441 */ return; }
           const pid = isOwnStatusPath(location.pathname, selfHandle);
           if (!pid) return;
           await loadState(); // 黑名单以最新巡检状态为准
@@ -2670,24 +2890,44 @@
     return msg || t('AI 起草失败');
   }
 
-  function sendAI(payload) {
+  // timeoutMs 照商店版 callAiProvider 口径（批量 55000/单条 45000）：
+  // 此前 sendAI 无超时，后台慢响应时巡检一直转圈；超时后晚到响应丢弃。
+  function sendAI(payload, timeoutMs) {
     return new Promise((resolve) => {
+      let settled = false;
+      const done = (v) => { if (!settled) { settled = true; clearTimeout(timer); resolve(v); } };
+      const timer = Number(timeoutMs) > 0
+        ? setTimeout(() => done({ ok: false, timedOut: true, error: t('请求超时，请稍后重新扫描') }), Number(timeoutMs))
+        : null;
       try {
         chrome.runtime.sendMessage({ type: 'xam_ai', payload }, (r) => {
           let lastErr = null;
           try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}
-          if (lastErr) resolve({ ok: false, error: friendlyAIError(lastErr.message) });
-          else resolve(r || { ok: false, error: t('AI 起草失败') });
+          if (lastErr) done({ ok: false, error: friendlyAIError(lastErr.message) });
+          else done(r || { ok: false, error: t('AI 起草失败') });
         });
       } catch (e) {
-        resolve({ ok: false, error: friendlyAIError(e) });
+        done({ ok: false, error: friendlyAIError(e) });
       }
     });
   }
 
 
+  let routeTickFn = null; // loadState 完成后赋值（见文末 routeTick）
+  let rvLastRoutePath = location.pathname;
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || !ev.data || ev.data.source !== SRC) return;
+    if (ev.source !== window || !ev.data) return;
+    // 商店版 main.js:3376 路由消息即时 handleRouteChange（replyGuard 离帖
+    // 清理 :3645-3652）：此前只靠 800ms routeTick，换页后单帖巡检在飞结果
+    // 最多晚 800ms 才作废；路由消息到即同步，800ms 轮询仍兜底。
+    if (ev.data.source === '__XAM_ROUTE__') {
+      // 商店版 main.js:3627 路径未变即返回：伪造/重复路由消息不触发巡检路由同步
+      if (location.pathname === rvLastRoutePath) return;
+      rvLastRoutePath = location.pathname;
+      if (routeTickFn) routeTickFn();
+      return;
+    }
+    if (ev.data.source !== SRC) return;
     ingest(ev.data.items);
   });
 
@@ -2723,21 +2963,32 @@
       pendingReview = false;
       setTimeout(() => scan(true), 2600);
     }
-    // 通知页可能是 SPA 内切换；轮询路径变化比监听整页导航更轻。
-    const tick=() => {
+    // 商店版 main.js:3661 路由感知轮询 800ms：通知页按钮显隐、单帖 scope
+    // 离帖清理（handleRouteChange :3645-3652）、一键回复 bar 都随路由即时同步；
+    // 此前全挤在 5s tick 里，SPA 切页后按钮/scope 最多滞后 5 秒。
+    // 扫描/自动巡检检查仍 5s（原版自动检查 30s 间隔 + 15 分钟门，咱们 autoCheck
+    // 自带 nextAutoCheckAt 门；scheduleScan 1600ms 防抖不能被 800ms tick 反复重置饿死）。
+    const routeTick=() => {
       syncNowBtn();
       // 0.1.26：单帖巡检关窗在飞时离开该帖 → 取消巡检清 scope
       if (postScope && modalClosed && !reviewSending) {
-        const m = String(location.pathname || '').match(/\/status\/(\d{1,25})/);
+        // 商店版 core/copilot.js:1369-1373 parseStatusHref 锚定口径
+        // （/handle/status/id 或 /i/web/status/id，子路由仍算同帖）；
+        // 此前任意位置 /status/ 都命中，搜索等路由会误判未离帖。
+        const m = String(location.pathname || '').match(/^\/(?:i\/web|[A-Za-z0-9_]{1,30})\/status\/(\d+)(?=[/?#]|$)/i);
         if (!m || m[1] !== String(postScope.postId)) {
           if (scanning) cancelReplyGuardScan(true);
           else resetPostScopeState();
         }
       }
       syncPostReplyAllBar();
+    };
+    const tick=() => {
       if (onNotificationsRoute() && candidates.size && !scanning) scheduleScan();
       autoCheck();
     };
-    if(window.XAM&&window.XAM.everyVisible)window.XAM.everyVisible(tick,5000);else setInterval(()=>{if(document.visibilityState==='visible')tick();},5000);
+    routeTickFn = routeTick; // 路由消息即时同步入口（见上方 message 监听）
+    if(window.XAM&&window.XAM.everyVisible){window.XAM.everyVisible(routeTick,800);window.XAM.everyVisible(tick,5000);}
+    else{setInterval(()=>{if(document.visibilityState==='visible')routeTick();},800);setInterval(()=>{if(document.visibilityState==='visible')tick();},5000);}
   });
 })();
