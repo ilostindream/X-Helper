@@ -23,9 +23,9 @@ t('行业均值标签不被 overflow 裁剪（wrap padding-top:14）', () => {
   assert.ok(css.includes('.xwb-rbar-avg{position:absolute;top:12px;bottom:-2px;'));
   assert.ok(wb.includes('class="xwb-rbar-wrap"'));
 });
-t('蓝V洞察/下一期累计黄条已从本期曝光卡移除', () => {
-  const seg = wb.slice(wb.indexOf("'<div class=\"xwb-expo\">'"), wb.indexOf('renderLiveCards()', wb.indexOf("'<div class=\"xwb-expo\">'")));
-  assert.ok(!seg.includes('renderExposureInsights'), '洞察不在曝光卡');
+t('蓝V洞察在曝光卡波形下（原版 view.js:1838）、下一期累计黄条不在曝光卡', () => {
+  const seg = wb.slice(wb.indexOf('class="xwb-expo">'), wb.indexOf('renderLiveCards()', wb.indexOf('class="xwb-expo">')));
+  assert.ok(seg.indexOf('chartHtml +') >= 0 && seg.indexOf('chartHtml +') < seg.indexOf('renderExposureInsights(e, cyc)'), '洞察在波形下');
   assert.ok(!seg.includes('下一期累计中'), '黄条不在曝光卡');
 });
 t('区间标签=since窗口起点/数据末端，涨跌按compareDays上期同期', () => {

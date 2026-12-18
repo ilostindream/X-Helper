@@ -176,7 +176,7 @@ t('过滤页签：内容屏蔽强度 / 白名单 / 黑名单 / 自定义规则',
     assert.ok(popupHtml.includes('id="' + id + '"'), '缺 ' + id);
   });
   assert.ok(popupJs.includes("saveSettings({ contentFilter: { customRules: list } }"), '规则未保存');
-  assert.ok(popupJs.includes('new RegExp(value)'), '正则规则未校验');
+  assert.ok(popupJs.includes("new RegExp(value, 'iu')"), '正则规则未校验');
 });
 
 t('关于页签：主题 / 三个附加功能 / 更新说明 / 版本号', () => {
@@ -204,8 +204,8 @@ t('显示书签数：挂在书签按钮上，数据取自 meta.heat.bm', () => {
 });
 
 t('回车发送回复：仅无修饰键、仅回复框内、点原生发送按钮', () => {
-  assert.ok(src.includes("if (!S.enterReply || e.key !== 'Enter') return;"), '未受开关控制');
-  assert.ok(src.includes('if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;'), '未排除修饰键');
+  assert.ok(src.includes("if (!S.enterReply || e.key !== 'Enter' || e.isTrusted === false) return;"), '未受开关控制'); // 第十五轮 C 区合成事件不发送
+  assert.ok(src.includes('if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;'), '未排除修饰键/IME229');
   assert.ok(src.includes("'[data-testid=\"tweetButton\"], [data-testid=\"tweetButtonInline\"]'"), '未找发送按钮');
 });
 

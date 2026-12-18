@@ -1,7 +1,8 @@
 const fs=require('fs'),assert=require('assert');
 global.window=global; require('../src/benchmarks-core.js');
 const BC=global.XAM.BenchmarksCore;
-assert.strictEqual(BC.normalizeStyleCard('1. 数字开场\n短句换行\n- 口吻犀利'),'开场：数字开场\n节奏：短句换行\n口吻：口吻犀利');
+// 第二十三轮 B 区：第三行标签对齐商店版 copilot buildStyleCardPrompt「语气：」（旧断言口吻：作废）
+assert.strictEqual(BC.normalizeStyleCard('1. 数字开场\n短句换行\n- 口吻犀利'),'开场：数字开场\n节奏：短句换行\n语气：口吻犀利');
 const ins=BC.parseInsight('[HOOK] 数字钩子\n[WHY] 反差\n[FORMULA] 数字+结论\n[REUSE] 换赛道套用');
 assert.strictEqual(ins.hook,'数字钩子'); assert.strictEqual(ins.reuse,'换赛道套用');
 const recipe=BC.buildBorrowRecipe({text:'原帖'},ins,'zh');

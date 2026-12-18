@@ -28,12 +28,12 @@ ok('版本不低于 1.9.260（hover 对齐自该版起）', () => {
 
 ok('机制：即时显示/隐藏 + 滚动隐藏 + wide 只留 est', () => {
   assert.ok(!wb.includes('showDelay: 160') && !wb.includes('TIP_SPEC'), 'workbench 无 160/120 延迟');
-  assert.ok(wb.includes("root.addEventListener('scroll', (ev) => {") && wb.includes("strip.classList.toggle('at-end'") && wb.includes('hideTip();\n    }, true);'), '滚动隐藏+洞察条 at-end（商店版 shadow scroll）');
+  assert.ok(wb.includes("root.addEventListener('scroll', (ev) => {") && wb.includes("strip.classList.toggle('at-end'") && wb.includes('hideTip();\n      scheduleMetricPos();') && wb.includes('scheduleSpotlight();') && wb.includes('    }, true);'), '滚动隐藏+洞察条 at-end+metric/spotlight 调度（商店版 shadow scroll 0.1.26）');
   assert.ok(wb.includes("'expo-total','expo-verified','expo-share','live-today-wide'"), 'wide 只留 ?');
   assert.ok(!css.includes('.xwb-tip-layer.narrow'), '无 narrow 档');
   assert.ok(!tt.includes('convertTitle') && !tt.includes('targetOrTitle'), '无 title 自动转换');
   assert.ok(tt.includes('showDelay: 0'), 'tooltip 即时');
-  assert.ok(tt.includes("window.addEventListener('scroll', hide") && tt.includes("window.addEventListener('resize', hide"), 'scroll/resize 隐藏');
+  assert.ok(tt.includes("window.addEventListener('scroll', (e) => { if (e.isTrusted !== false) hide(); }") && tt.includes("window.addEventListener('resize', (e) => { if (e.isTrusted !== false) hide(); }"), 'scroll/resize 隐藏（第33轮加合成守卫）');
   assert.ok(tt.includes('closeDelay: 260') && tt.includes('switchDelay: 140'), 'hover-intent 260/140（0.1.24）');
 });
 
@@ -57,7 +57,7 @@ ok('tip-layer 数值对齐原版', () => {
 
 ok('数据区 tip 字段对齐原版', () => {
   for (const k of ['下次收益是怎么估出来的', '算单价：最近 ', '相乘得出预估', '其中目前已赚',
-    '下次发放 · 预估', '目前已赚', '预计整期曝光', '目前累计', '按已统计的曝光估算',
+    '整期预估', '目前已赚', '预计整期蓝V曝光', '目前累计', '按已统计的曝光估算',
     '今日实时曝光 · ', '今日蓝V曝光预估', '昨日同期', '下下期累计（']) {
     assert.ok(wb.includes(k), k);
   }

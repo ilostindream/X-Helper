@@ -49,7 +49,7 @@ ok('爆款榜读本地推文归档，不再只靠本次会话内存', () => {
 
 ok('曝光模块对齐参考图', () => {
   assert.ok(js.includes('class="xwb-expo-vlabel"'));
-  assert.ok(js.includes('IC.verified + t(\'蓝V曝光\')'));
+  assert.ok(js.includes("IC.verified + L3('蓝V曝光', 'Verified'"));
   assert.ok(js.includes("const dataEnd = since ? since.dataTo : (cyc.lastKey ? String(cyc.lastKey).slice(0, 10) : '')"));
   assert.ok(js.includes('const chartCyc = since ? Object.assign({}, cyc, { hasWindow: true, from: since.from, toDisplay: dataEnd })'));
   const at = js.indexOf('const dataEnd = since');

@@ -39,9 +39,10 @@ t('X 新增的字段已包含（缺则 400）', () => {
     assert.ok(FEAT.indexOf(k) >= 0, '缺 ' + k);
   });
 });
-t('已被 X 删掉的旧字段不再传', () => {
-  assert.ok(FEAT.indexOf('responsive_web_graphql_exclude_directive_enabled') < 0, '仍在传已废弃字段');
-  assert.ok(FEAT.indexOf('interactive_text_enabled') < 0, '仍在传已废弃字段');
+t('features 与原版 0.1.26 DEFAULT_GQL_FEATURES 一致（含旧字段）', () => {
+  // 第九轮 D 区：原版 page/net-tap.js DEFAULT_GQL_FEATURES 仍带这两项，对齐原版恢复
+  assert.ok(FEAT.indexOf('responsive_web_graphql_exclude_directive_enabled') >= 0, '缺原版字段');
+  assert.ok(inj.indexOf('interactive_text_enabled') < 0, '仍在传已废弃字段');
 });
 
 const VARS = slice(inj, 'const vars = {\n      userId: String(userId)', 'if (wantRep) vars.withCommunity = true;');

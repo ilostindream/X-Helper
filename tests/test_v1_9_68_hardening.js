@@ -354,7 +354,7 @@ const J = (o) => JSON.stringify(o);
 
   await at('replaceMetaInStorage：按字段整包替换（删除生效）且不丢其他字段', async () => {
     const REPL_SEG = slice(background, 'async function replaceMetaInStorage', 'chrome.runtime.onMessage.addListener');
-    let store = { notes: { a: 1, b: 2 }, rel: { x: { f: true } }, heat: { h: 1 } };
+    let store = { notes: { alice: { t: '甲', c: '#123456' }, bob: { t: '乙', c: '#654321' } }, rel: { x: { f: true } }, heat: { h: 1 } };
     const ctx = {
       console, Object, Promise, META_KEY: 'xam_meta_v1', REL_KEY: 'xam_rel_v1', capRelMap: (r) => r, capKeyOrder: (o) => o, NOTES_CAP: 5000, mergeRelMap: (a, b) => Object.assign({}, a, b),
       chrome: { storage: { local: {
@@ -365,8 +365,8 @@ const J = (o) => JSON.stringify(o);
     vm.createContext(ctx);
     ctx.t = ctx.t || ((s) => s); ctx.MC = ctx.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
     vm.runInContext(REPL_SEG + '\n;this.API={replaceMetaInStorage};', ctx);
-    await ctx.API.replaceMetaInStorage({ notes: { a: 1 } });   // 删掉 b
-    assert.strictEqual(J(store.notes), J({ a: 1 }), '删除备注必须生效（并集合并会做不到）');
+    await ctx.API.replaceMetaInStorage({ notes: { alice: { t: '甲', c: '#123456' } } });   // 删掉 bob
+    assert.strictEqual(J(store.notes), J({ alice: { t: '甲', c: '#123456' } }), '删除备注必须生效（并集合并会做不到）');
     assert.strictEqual(J(store.rel), J({ x: { f: true } }), '不能丢关系库');
     assert.strictEqual(J(store.heat), J({ h: 1 }), '不能丢热度库');
   });

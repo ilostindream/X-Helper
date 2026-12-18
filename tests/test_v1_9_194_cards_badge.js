@@ -40,7 +40,7 @@ ok('蓝V估算副文案带图标且字号对齐参考版', () => {
 
 ok('迷你曲线高度/线宽对齐参考版', () => {
   assert.ok(css.includes('.xwb-mini{width:100%;height:22px;margin-top:3px;display:block}'));
-  assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.6'));
+  assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round')); // 第十轮 B 区：原版 styles.js .spark .ln 1.7
   assert.ok(css.includes('.xwb-mini polygon{fill:rgba(29,155,240,.12)}'));
 });
 

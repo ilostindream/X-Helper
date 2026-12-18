@@ -20,7 +20,7 @@ const core = read('src/reply-review-core.js');
 t('审查链路原提示词保持独立不被改写', () => {
   assert.ok(core.includes('结合原帖语境与对方评论'));
   assert.ok(core.includes('像真人聊天的回复'));
-  assert.ok(core.includes('不空洞客套、不说教'));
+  assert.ok(core.includes('避免空洞客套或说教')); // 第二十三轮 B 区：默认模板正文对齐商店版 reply-guard.js 原文
   assert.ok(core.includes('DRAFT_SYSTEM'));
 });
 

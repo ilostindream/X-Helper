@@ -78,8 +78,8 @@ console.log('\n[3] 面板拉伸');
 
 t('设置：rankW/rankH 默认 null，越界夹紧', () => {
   assert.ok(settings.includes('rankW: null') && settings.includes('rankH: null'), '缺默认值');
-  assert.ok(settings.includes("Math.min(560, Math.max(240, Math.round(raw.rankW)))"), '宽度夹紧缺失');
-  assert.ok(settings.includes("Math.min(800, Math.max(170, Math.round(raw.rankH)))"), '高度夹紧缺失');
+  assert.ok(settings.includes("Math.min(560, Math.max(240, Math.round(strictNum(raw.rankW))))"), '宽度夹紧缺失');
+  assert.ok(settings.includes("Math.min(800, Math.max(170, Math.round(strictNum(raw.rankH))))"), '高度夹紧缺失');
 });
 
 t('content.js：拉伸手柄（v1.9.31：右缘竖条 + 底缘横条在面板内，左/上隐形热区）+ 尺寸应用', () => {

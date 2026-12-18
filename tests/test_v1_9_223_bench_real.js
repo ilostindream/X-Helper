@@ -21,7 +21,7 @@ assert.deepStrictEqual(BC.pickNextStaleBenchmarks(st,now,{staleMs:3600000,maxCou
 const wb=fs.readFileSync('src/workbench.js','utf8');
 for(const k of ['bmAutoSync','ingestPassiveTweets','mergeBenchmarkProfile','lastAutoSyncAt','bmRateLimitedUntil'])assert(wb.includes(k),k);
 assert.ok(JSON.parse(fs.readFileSync('manifest.json','utf8')).version>='1.9.224');
-const css=fs.readFileSync('src/workbench.css','utf8');assert(css.includes('width:56px!important'));console.log('v1.9.223 bench real ok');
+const css=fs.readFileSync('src/workbench.css','utf8');assert(css.includes('width:50px!important'));console.log('v1.9.223 bench real ok');
 // 防卡死: 大数据量曝光计算 + 无 spread Math.max
 global.window=global; require('../src/exposure-core.js');
 const EX=global.XAM.ExposureCore||global.XAM.exposure;
@@ -29,5 +29,7 @@ if(EX){const posts=Array.from({length:100000},(_,i)=>({id:String(i),createdAt:no
 const t0=Date.now(); const r=EX.todayBreakdown(posts,{},EX.keyOf(now,0),0);
 assert(Date.now()-t0<3000,'exposure 100k too slow'); assert(r.items.length>0);}
 const wb2=fs.readFileSync('src/workbench.js','utf8');
-assert(!wb2.includes('Math.max(1, ...rows')); assert(wb2.includes('slice(0, 3000)')); assert(wb2.includes('expCache'));
+// 第十四轮今日发布排行条宽 maxImp 只 spread 前 5 行（有界，无卡死风险；原版 view.js:1353 rankedPostRows 同款 spread）
+assert(!wb2.includes('Math.max(1, ...rows)') && !wb2.includes('Math.max(1, ...rows.map'));
+assert(wb2.includes('Math.max(1, ...rows.slice(0, 5).map')); assert(wb2.includes('slice(0, 3000)')); assert(wb2.includes('expCache'));
 console.log('freeze guard ok');

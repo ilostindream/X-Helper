@@ -26,7 +26,7 @@ function loadTips(options) {
   const ctx = { console };
   vm.createContext(ctx);
   const factory = vm.runInContext(
-    '(function(G,C,cycle,t,esc,lang,Sprite,earnHidden,ic,IC,L3){' + snippet +
+    '(function(G,C,cycle,t,esc,lang,Sprite,earnHidden,ic,IC,L3,rngSep,moneySep){' + snippet +
     '\nreturn {tipMoney:tipMoney,tipUnitMoney:tipUnitMoney,addDaysStr:addDaysStr,' +
     'renderPayoutTip:renderPayoutTip,renderNextPayoutTip:renderNextPayoutTip,renderExpoTip:renderExpoTip};})',
     ctx,
@@ -43,7 +43,9 @@ function loadTips(options) {
     () => false,
     () => '<svg class="xwb-ic"></svg>',
     { verified: '<svg class="xwb-ic-verified"></svg>' },
-    (zh) => zh
+    (zh) => zh,
+    () => ' ～ ',
+    () => ' ～ '
   );
 }
 
@@ -91,16 +93,20 @@ ok('已发放柱：完整数据反推单价、区间与底部说明', () => {
   assert.ok(out.includes('折合每次蓝V曝光约'), '单次曝光折算说明');
 });
 
-ok('预估柱：下次发放/预估/区间/曝光期/预计整期曝光', () => {
+ok('预估柱：原版 estimateTip next（整期预估/区间/预计整期蓝V曝光/参考单价）', () => {
   const tips = loadTips({ cycle: {
     payDate: '2026-12-22', from: '2026-12-02', to: '2026-12-16', projected: true,
-    est: { mid: 100, lo: 80, hi: 130 }, soFar: 40, impV: 123456, projectedImpV: 200000
+    est: { mid: 100, lo: 80, hi: 130 }, soFar: 40, impV: 123456, projectedImpV: 200000,
+    rateMid: 0.5, samples: [{}, {}, {}], totalAmount: 150, totalImpV: 300000,
+    covered: 7, days: 14, perDay: 17636, method: 'rpm'
   } });
   const out = tips.renderNextPayoutTip();
-  assert.ok(out.includes('12.22 下次发放 · 预估') && out.includes('整期预估'));
-  assert.ok(out.includes('~$100') && out.includes('目前已赚'));
-  assert.ok(out.includes('区间') && out.includes('$80') && out.includes('$130'));
-  assert.ok(out.includes('对应曝光期') && out.includes('预计整期曝光'));
+  assert.ok(out.includes('12.22 整期预估'));
+  assert.ok(out.includes('$100'));
+  assert.ok(out.includes('预估区间 $80 ～ $130'));
+  assert.ok(out.includes('预计整期蓝V曝光') && out.includes('200,000'));
+  assert.ok(out.includes('近 3 期参考单价') && out.includes('每千次 $0.50'));
+  assert.ok(out.includes('本期蓝V曝光 × 每千次单价 ÷ 1000'));
 });
 
 ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
@@ -127,7 +133,7 @@ ok('本期曝光卡：区间/已统计到/占比/行业均值明细', () => {
 
 ok('收益柱与本期曝光卡已挂 tooltip 宿主', () => {
   assert.ok(js.includes("p.kind === 'accrual' ? renderAccrualTip()"));
-  assert.ok(js.includes('data-xwb-tip="payout" tabindex="0" role="button"'));
+  assert.ok(js.includes('data-xwb-tip="payout" tabindex="0"'));
   assert.ok(js.includes('data-xwb-tip="expo-total"') && js.includes('data-xwb-tip="expo-share"'));
   assert.ok(js.includes('renderExpoTip(totalViews, verifiedViews)'));
 });

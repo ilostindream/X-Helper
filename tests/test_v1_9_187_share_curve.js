@@ -76,8 +76,8 @@ ok('固定 0–25% 占比刻度 + 图例内置 + Y轴左置', () => {
 ok('逐日悬停明细：占比/对比/排行字段齐全', () => {
   assert.ok(js.includes('function renderShareDayTip'));
   assert.ok(js.includes('data-xwb-tip="share-day"'));
-  ["t('蓝V占比')", "t('蓝V曝光')", "t('相比 7 天前')", "t('个百分点')",
-   "t('当日发帖曝光排行')", "t('当日无新发内容，曝光来自往日帖子长尾')"].forEach((k) =>
+  ["t('蓝V占比')", "t('蓝V曝光')", "蓝V占比 · 相比 7 天前", "个百分点 · 相比 7 天前",
+   "L3('当日发帖曝光排行', 'Posts that day'", "t('当日无新发内容，曝光来自往日帖子长尾')"].forEach((k) =>
     assert.ok(js.includes(k), '明细字段 ' + k));
 });
 
@@ -107,8 +107,8 @@ ok('三语：明细文案 EN/JA 已补', () => {
     const line = i18n.split('\n').find((l) => l.indexOf('"' + k + '":') >= 0);
     assert.ok(line, k + ' 有词典行');
   });
-  assert.ok(i18n.includes("'Today\\'s posts by views'") || i18n.includes("Today's posts by views"));
-  assert.ok(i18n.includes('当日投稿の曝光ランキング'));
+  assert.ok(i18n.includes('"当日发帖曝光排行": "Posts published this day"'));
+  assert.ok(i18n.includes('当日投稿の表示回数ランキング'));
 });
 
 ok('更新说明 CHANGELOG/三语含 187', () => {

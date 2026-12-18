@@ -88,7 +88,7 @@ ok('三语：193 悬浮/弹窗核心文案 EN/JA 已补', () => {
     assert.ok(i18n.includes('"' + k + '": "'), '缺词条 ' + k);
   });
   assert.ok(i18n.includes('"今日曝光明细 · ": "Today\'s views'));
-  assert.ok(i18n.includes('"今日曝光明细 · ": "本日の曝光明細'));
+  assert.ok(i18n.includes('"今日曝光明细 · ": "本日の表示回数明細'));
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

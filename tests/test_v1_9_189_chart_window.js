@@ -74,7 +74,7 @@ ok('左侧 Y 轴有 25% / 0% 刻度文字', () => {
   assert.ok(js.includes('>0%</text>'));
   assert.ok(js.includes('current.area + prior.line + current.line + yAxis'), '三线顺序对齐原版');
   assert.ok(css.includes('.xwb-dual .xwb-chart-axis text'));
-  assert.ok(css.includes('.xwb-dual .xwb-chart-axis text{fill:#9ca3af}'), '深色模式需同步');
+  assert.ok(css.includes('.xwb-dual .xwb-chart-axis text{fill:#8b98a5}'), '深色模式需同步');
 });
 
 ok('像素级：本期曝光独立浅灰卡片 + 字号层级', () => {

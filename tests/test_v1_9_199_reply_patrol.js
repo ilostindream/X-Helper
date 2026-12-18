@@ -110,16 +110,17 @@ ok('今日实时 tooltip 用深底浅字配色（不再用浅色弹窗类）', (
   const at = wb.indexOf('function renderLiveTip(');
   const ret = wb.indexOf('return ', at);
   const seg = wb.slice(ret, wb.indexOf('\n  }', ret));
-  assert.ok(wb.slice(at, at + 3000).includes('metricDetailHtml'), 'metricDetail 结构');
-  assert.ok(wb.slice(at, at + 3000).includes('xwb-pub-counts'), '今日发布计数');
-  assert.ok(wb.slice(at, at + 3000).includes('expComparison'), 'comparison 公式');
+  const fnSeg = wb.slice(at, wb.indexOf('\n  function ', at + 10)); // 函数体全段（第十四轮今日发布排行扩容后超 3000 字）
+  assert.ok(fnSeg.includes('metricDetailHtml'), 'metricDetail 结构');
+  assert.ok(fnSeg.includes('xwb-pub-counts'), '今日发布计数');
+  assert.ok(fnSeg.includes('expComparison'), 'comparison 公式');
   assert.ok(!/class="xwb-tip-r"/.test(seg), '不得再用浅色弹窗类 xwb-tip-r');
 });
 
 ok('工作台正文 10px 细滚动条悬停显现（对齐原版 U23）', () => {
   const wbCss = read('src/workbench.css');
   assert.ok(wbCss.includes('.xwb-body{flex:1;overflow-y:auto'), '正文仍可滚动');
-  assert.ok(wbCss.includes('.xwb-body::-webkit-scrollbar{width:10px}'), '10px 细条');
+  assert.ok(wbCss.includes('.xwb-body::-webkit-scrollbar{width:10px;height:10px}'), '10px 细条（十二轮 B 对齐 scrollbarStyles 高）');
   assert.ok(wbCss.includes('.xwb-body:hover::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}'), '悬停显现');
 });
 

@@ -36,8 +36,8 @@ t('悬停精灵弹出两行气泡菜单（帮我写稿/帮我分析）', () => {
   assert.ok(js.includes('class="xwb-spirit-menu"'), '菜单节点');
   assert.ok(js.includes("t('帮我写稿')") && js.includes("t('帮我分析')"), '两项文案走三语');
   assert.ok(css.includes('.xwb-spirit-menu{'), '菜单样式');
-  assert.ok(css.includes('.xwb-sprite-wrap:hover .xwb-spirit-menu'), '悬停显示');
-  assert.ok(css.includes('.xwb-sprite-wrap:hover .xwb-scribe-bubble'), '悬停时让位轮换气泡');
+  assert.ok(js.includes('positionSpiritMenu') && css.includes('.xwb-spirit-menu{--bg:#fff') && css.includes('position:fixed;z-index:10;pointer-events:auto'), '悬停 portal 显示（第五轮D）');
+  assert.ok(css.includes('.force-hover .xwb-scribe-bubble'), '悬停时让位轮换气泡');
 });
 
 t('白底淡蓝描边气泡样式对齐参考图', () => {

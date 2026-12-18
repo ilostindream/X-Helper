@@ -48,12 +48,12 @@ ok('双卡字号颜色：标题 11px 灰、数字 15px 黑、跌幅 11px 红', (
   assert.ok(css.includes('.xwb-live-val em.down{color:var(--bad);background:rgba(244,33,46,.1)}'));
 });
 
-ok('副文案与曲线：11px 蓝字、百分比弱化、1.6px 曲线 + 浅蓝填充', () => {
+ok('副文案与曲线：11px 蓝字、百分比弱化、1.7px 曲线 + 浅蓝填充', () => {
   assert.ok(css.includes('.xwb-live-sub{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--blue)'));
   assert.ok(css.includes('.xwb-live-sub-pct{font-weight:500;opacity:.82}'));
   assert.ok(js.includes('class="xwb-live-sub-pct"'));
   assert.ok(css.includes('.xwb-mini{width:100%;height:22px;margin-top:3px;display:block}'));
-  assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.6'));
+  assert.ok(css.includes('.xwb-mini polyline{fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round')); // 第十轮 B 区：原版 styles.js .spark .ln 1.7
   assert.ok(css.includes('.xwb-mini polygon{fill:rgba(29,155,240,.12)}'));
   assert.ok(js.includes('xwb-spark-wrap') && js.includes('expCubicPath(pts)'));
 });

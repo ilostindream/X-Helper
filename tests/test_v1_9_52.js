@@ -282,7 +282,7 @@ t('后台只从三个公开端点 GET，且不附带凭据', () => {
 });
 
 t('缓存命中 / 并发去重 / 失败回退三条路径齐全', () => {
-  assert.ok(backgroundJs.indexOf('now - Number(prev.fetchedAt || 0) < XR_TTL') >= 0, '缺 TTL 命中');
+  assert.ok(backgroundJs.indexOf('now - fetchedAt < XR_TTL') >= 0, '缺 TTL 命中');
   assert.ok(backgroundJs.indexOf('xrInflight.has(key)') >= 0, '缺并发去重');
   assert.ok(backgroundJs.indexOf('stale: true') >= 0, '缺失败回退');
   assert.ok(backgroundJs.indexOf('xam_xrank_clear_cache') >= 0, '缺清缓存入口');

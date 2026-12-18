@@ -74,9 +74,9 @@ ok('图例四态（0.1.24）：累计+封账/仅封账/已赚/下次预估', () 
   // 已赚态：已发放→已赚→整期预估
   const iPaid = seg.indexOf("t('已发放')", seg.indexOf('} else if (showEarned)'));
   const iCur = seg.indexOf("t('已赚')", seg.indexOf('} else if (showEarned)'));
-  const iEst = seg.indexOf("t('整期预估')", seg.indexOf('} else if (showEarned)'));
+  const iEst = seg.indexOf("L3('整期预估'", seg.indexOf('} else if (showEarned)'));
   assert.ok(iPaid >= 0 && iCur > iPaid && iEst > iCur, '已赚态顺序已发放<已赚<整期预估');
-  assert.ok(seg.includes("t('待发')") && seg.includes("t('待发放')") && seg.includes("t('已封账')") && seg.includes("t('下次预估')"), '四态文案齐全');
+  assert.ok(seg.includes("t('待发')") && seg.includes("t('待发放')") && seg.includes("t('已封账')") && seg.includes("L3('下次预估'"), '四态文案齐全');
 });
 
 console.log(`  ${pass}/${pass} 通过`);

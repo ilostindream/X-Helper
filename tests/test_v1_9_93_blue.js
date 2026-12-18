@@ -110,7 +110,7 @@ t('蓝V 用 X 官方徽章图形，不再是文字胶囊', () => {
 });
 
 t('简介卡用同一枚徽章，不再是文字 ✓', () => {
-  assert.ok(/vbIcon\('X 蓝V 认证'\)/.test(opts), '简介卡未用 vbIcon');
+  assert.ok(/vbIcon\(t\('X 蓝V 认证'\)\)/.test(opts), '简介卡未用 vbIcon');
   assert.ok(opts.indexOf('mc-vf" title="蓝V认证">✓') < 0, '简介卡仍是文字勾');
 });
 

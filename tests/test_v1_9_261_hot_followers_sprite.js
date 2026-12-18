@@ -30,7 +30,7 @@ ok('趋势卡常显无早退', () => {
   assert.ok(!wb.includes("if (!ready && !trendBusy && !trendFailed) return '';"));
   assert.ok(wb.includes('const pending = !ready && !trendFailed && !tooFew;'));
 });
-ok('状态行仅限流红字', () => assert.ok(wb.includes("hotSt.kind === 'cooldown' ? ' warn'")));
+ok('状态行 notice 红字（第十六轮 D 区：任一 notice 挂 warn）', () => assert.ok(wb.includes("(hotSt.kind === 'cooldown' || hotNotice) ? ' warn'")));
 ok('空状态原版文案', () => assert.ok(wb.includes('暂无热帖。这里会显示近 24 小时发布')));
 
 // 粉丝链
@@ -82,7 +82,7 @@ ok('热帖行按钮描边胶囊', () => {
   assert.ok(css.includes('background:rgba(29,155,240,.11)'));
   assert.ok(css.includes('.xwb-chip-xs.is-watched'));
 });
-ok('已对标显示取消按钮', () => assert.ok(wb.includes("t('✓取消对标')") && wb.includes('bench-remove')));
+ok('已对标显示取消按钮', () => assert.ok(wb.includes("t('取消对标')") && wb.includes('bench-remove')));
 ok('少看图标 ⊖', () => assert.ok(wb.includes('M5.3 8h5.4')));
 ok('曝光卡对齐原版 since', () => {
   assert.ok(css.includes('.xwb-expo-k{color:var(--mute)}'));

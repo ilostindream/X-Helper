@@ -120,9 +120,9 @@ t('包含关系缓存 30 秒，并区分「拉取失败」', () => {
   assert.ok(bk.includes('containsFailed') || bk.includes('bkContainsFail'));
 });
 
-t('悬停 320ms 才弹出，移开 280ms 收起', () => {
+t('悬停 320ms 才弹出，移开 260ms 收起（hover-intent CLOSE_DELAY）', () => {
   assert.ok(bk.includes('bkOpenFor(btn); }, 320)') || bk.includes('}, 320);'));
-  assert.ok(bk.includes('}, 280);'));
+  assert.ok(bk.includes('}, 260); // 商店版 hover-intent.js CLOSE_DELAY=260'));
 });
 
 t('菜单挂 documentElement 的 Shadow DOM（不进 body 观察器）', () => {
@@ -181,13 +181,13 @@ console.log('\n[3] 开关入口');
 
 t('弹窗关于页有「书签文件夹菜单」开关并已绑定', () => {
   assert.ok(popupHtml.includes('id="qBkFolders"'), '弹窗缺开关');
-  assert.ok(popupJs.includes("$('#qBkFolders').checked = s.bookmarkFolders !== false"));
+  assert.ok(popupJs.includes("$('#qBkFolders').checked = s.bookmarkFolders === true"));
   assert.ok(popupJs.includes("['qBkFolders', 'bookmarkFolders']"));
 });
 
 t('设置页附加功能卡片有同名开关并已绑定', () => {
   assert.ok(optionsHtml.includes('id="bookmarkFolders"'), '设置页缺开关');
-  assert.ok(optionsJs.includes("$('bookmarkFolders').checked = s.bookmarkFolders !== false"));
+  assert.ok(optionsJs.includes("$('bookmarkFolders').checked = s.bookmarkFolders === true"));
   assert.ok(optionsJs.includes("bindToggle('bookmarkFolders', 'bookmarkFolders')"));
 });
 

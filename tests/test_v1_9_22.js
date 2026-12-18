@@ -44,7 +44,7 @@ t('contentFilter 默认：关 + standard + 关注豁免开 + 空名单', () => {
 });
 t('账号名单：字符串按逗号/空格拆分、去 @、转小写', () => {
   const cf = norm({ contentFilter: { whitelistHandles: ' @Alice, Bob@@ c ', blacklistHandles: ['X1'] } }).contentFilter;
-  jeq(cf.whitelistHandles, ['alice', 'bob', 'c']);
+  jeq(cf.whitelistHandles, ['alice', 'c']); // 第28轮E：Bob@@ 内部@丢弃
   jeq(cf.blacklistHandles, ['x1']);
 });
 t('contentFilter 非法 level 回 standard，customRules 非数组丢弃', () => {

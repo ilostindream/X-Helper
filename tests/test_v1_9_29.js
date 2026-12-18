@@ -97,7 +97,7 @@ t('显示名优先', () => {
 console.log('\n[3] 刷新节奏');
 
 t('滚动停稳 400ms 重渲染（capture 捕获内层滚动容器）', () => {
-  const m = content.match(/window\.addEventListener\('scroll', \(\) => \{[\s\S]{0,320}rankLbTick[\s\S]{0,320}\}, \{ capture: true, passive: true \}\);/);
+  const m = content.match(/window\.addEventListener\('scroll', \(e\) => \{[\s\S]{0,320}rankLbTick[\s\S]{0,320}\}, \{ capture: true, passive: true \}\);/);
   assert.ok(m, '应存在 rankLbTick 滚动监听');
   assert.ok(m[0].includes('400'), '停稳应为 400ms');
 });
@@ -117,7 +117,7 @@ console.log('\n[4] 跳转兜底');
 
 t('pageY 记忆 + 平滑滚回 + 12s MutationObserver 等待重连', () => {
   assert.ok(content.includes('function rankWaitForTarget('));
-  assert.ok(content.includes('window.scrollTo({ top: Math.max(0, m.pageY - window.innerHeight / 3), behavior: \'smooth\' })'));
+  assert.ok(content.includes('window.scrollTo({ top: Math.max(0, m.pageY - window.innerHeight / 3), behavior: scrollBehavior() })'));
   assert.ok(content.includes('>= 12000'));
   assert.ok(content.includes("ob.observe(document.body || document.documentElement, { childList: true, subtree: true })"));
 });
@@ -142,7 +142,7 @@ t('跳转时记住位置（只记第一个），pageY 兜底分支同样记忆',
 t('点 ↺ 平滑滚回并清连线，dropRank 重置记忆', () => {
   assert.ok(content.includes('function rankGoBack('));
   const m = content.match(/function rankGoBack\(\) \{[\s\S]*?\n  \}/);
-  assert.ok(m && m[0].includes("window.scrollTo({ top: target, behavior: 'smooth' })"));
+  assert.ok(m && m[0].includes("window.scrollTo({ top: target, behavior: scrollBehavior() })"));
   assert.ok(m[0].includes('clearRankLink()'));
   assert.ok(content.includes('rankSavedScrollY = null;   // 面板销毁时清掉'));
 });

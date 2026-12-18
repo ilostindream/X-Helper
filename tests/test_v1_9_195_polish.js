@@ -35,7 +35,9 @@ ok('图例可换行，窄卡片不裁切', () => {
 
 ok('爆款筛选器短帖/文章带图标（参考版）', () => {
   assert.ok(js.includes('const kindIco'), '图标映射');
-  assert.ok(js.includes("short: svg('<rect") && js.includes("article: svg('<path"), '两个图标');
+  // 十八轮 D 区换商店版 view.js:2267-2272 TAB_ICONS：短帖对话气泡/文章折角文档 13px 描边 1.6
+  assert.ok(js.includes('short: \'<svg class="tab-ic"') && js.includes('M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z'), '短帖气泡图标');
+  assert.ok(js.includes('article: \'<svg class="tab-ic"') && js.includes('M4 1.8h5.5l3 3v9.4H4z'), '文章折角图标');
   assert.ok(js.includes('class="xwb-hit-ico"'), '图标容器');
   assert.ok(css.includes('.xwb-hit-ico svg{width:13px;height:13px;display:block}'));
   assert.ok(css.includes('.xwb-hit-filters{display:inline-flex;flex-wrap:nowrap;background:var(--soft);border-radius:8px;padding:2px}'), '分段控件底（参考 .segs）');

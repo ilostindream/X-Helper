@@ -61,7 +61,7 @@ ok('更新说明 CHANGELOG / popup / README / STORE 同步 196', () => {
 ok('三语：196 更新说明 EN/JA 已补', () => {
   const line = '· 巡检按钮新增未读小蓝点：有待审查草稿时亮起，打开审查页后熄灭';
   assert.ok(i18n.includes('"' + line + '": "· Reply Patrol button shows'));
-  assert.ok(i18n.includes('"' + line + '": "· 巡査ボタンに未読ブルードット'));
+  assert.ok(i18n.includes('"' + line + '": "· 巡回ボタンに未読ブルードット'));
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

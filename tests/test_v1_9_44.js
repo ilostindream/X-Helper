@@ -70,7 +70,7 @@ function makeLLM(sequence, cfgPatch) {
   const responses = sequence.slice();
   let calls = 0;
   const c = {
-    console,
+    console, URL,
     chrome: { storage: { local: { get: async () => ({ xam_ai_cfg_v1: cfg }) } } },
     AbortController: class { constructor() { this.signal = {}; } abort() {} },
     setTimeout: (fn) => { fn(); return 0; },      // 退避等待在测试里立即完成
@@ -84,7 +84,7 @@ function makeLLM(sequence, cfgPatch) {
   };
   vm.createContext(c);
   c.t = c.t || ((s) => s); c.MC = c.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
-  vm.runInContext(aiHead + '\n' + llmBlock +
+  vm.runInContext(slice(bg, 'function strictNumBg(v) {', 'function normHeatDelta') + '\n' + aiHead + '\n' + llmBlock + // 第36轮 strictNumBg 定义在切片外，vm 须带入
     '\n globalThis.__llm = { callLLM, isRetryableStatus, AI_RETRY_MAX, DEFAULT_MODEL };', c);
   return { api: c.__llm, calls: () => calls };
 }

@@ -85,7 +85,7 @@ ok('Tab 数字角标', () => {
 
 ok('收益区：预估柱图例 + 认证口径判断', () => {
   assert.ok(js.includes("t('已发放')"));
-  assert.ok(js.includes("t('整期预估')"));
+  assert.ok(js.includes("L3('整期预估', 'Full est.'"));
   assert.ok(js.includes('verifiedOk'));
   assert.ok(js.includes("t('未确认认证曝光口径"));
   assert.ok(css.includes('.xwb-barcol.is-est'));
@@ -115,7 +115,8 @@ ok('爆款分析：本人高浏览帖本地统计，不接 AI', () => {
   assert.strictEqual(r.total, 1);
   assert.strictEqual(r.items[0].id, '1');
   assert.ok(r.avgChars > 0);
-  assert.ok(!/fetch\(/.test(js));
+  // 第十一轮 A：唯一 fetch 为素材配图 readDraftPhoto（用户点击后拉候选图）
+  assert.strictEqual((js.match(/fetch\(/g) || []).length, 1);
 });
 
 ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且不编单价', () => {
@@ -132,7 +133,7 @@ ok('估算依据悬浮浮层：鼠标悬浮 ⓘ 弹出，字段对齐参考且�
   assert.ok(css.includes('.xwb-tip-layer') && css.includes('backdrop-filter'), '浮层需毛玻璃');
   assert.ok(css.includes('.xwb-tip-tr') && css.includes('::after'), '浮层需行布局+小箭头');
   // v1.9.202：旧键值列表文案已换成参考版三步算式的文案
-  ['已赚', '整期预估', '下次预估', '累计中'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k));
+  ['已赚', '累计中'].forEach((k) => assert.ok(js.includes("t('" + k + "')"), k)); assert.ok(js.includes("L3('整期预估', 'Full est.'") && js.includes("L3('下次预估', 'Next (est.)'"));
 });
 
 ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () => {

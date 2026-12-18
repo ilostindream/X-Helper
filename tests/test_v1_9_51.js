@@ -79,8 +79,8 @@ t('matches 扩到 x.com / twitter.com 子域，所有 content_scripts 同步', (
   });
 });
 
-t('8 家固定服务商与自定义端点同为可选权限，保存时都申请', () => {
-  assert.strictEqual(ai.AI_FIXED_ORIGINS.length, 8);
+t('9 家固定服务商（含 openrouter，对齐商店版 0.1.26 manifest）与自定义端点同为可选权限，保存时都申请', () => {
+  assert.strictEqual(ai.AI_FIXED_ORIGINS.length, 9);
   assert.strictEqual(ai.aiNeedsExtraPerm('https://api.deepseek.com'), true);
   assert.strictEqual(ai.aiNeedsExtraPerm('https://api.openai.com/v1'), true);
   assert.strictEqual(ai.aiNeedsExtraPerm('https://openrouter.ai/api/v1'), true);
