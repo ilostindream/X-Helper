@@ -21,7 +21,12 @@
   // 只读查询模板，手动同步时原样重放（只推进时间范围），不再只依赖被动捕获。
   const OPS = { accountoverviewdailyquery: 'overview', contentpagequery: 'content',
     // 文章标题补全链（商店版 page/net-tap.js WATCH_OP_CANONICAL）：文章列表两 op
-    userarticlestweets: 'articles', articleentitiesslice: 'articles' };
+    userarticlestweets: 'articles', articleentitiesslice: 'articles',
+    // 详情页文章节选补全（商店版 page/net-tap.js CTX_OP_CANONICAL +
+    // content/main.js ingestTweetContextCapture）：TweetDetail/TweetResultByRestId
+    // 响应含 article 时转交隔离世界 mergeArticleDetails，只补本人库内文章。
+    tweetdetail: 'articleDetail', tweetresultbyrestid: 'articleDetail' };
+  const ARTICLE_BODY_RE = /"article(?:_results|Results)"/;
   const JFAPI_RE = /\/i\/jfapi\/creators\/original_content_rewards\b/;
   const OCR_API_RE = /\/i\/(api|jf|jfapi)\//;
   const OCR_PAGE_RE = /^\/i\/jf\/creators\/original_content_rewards/;
@@ -197,10 +202,14 @@
   }
   function backfill() {
     if (backfillDone) { ack(false, 'already'); return; }
-    backfillDone = true;
+    // CTRL 通道无 nonce（调用方 earnings-ui 非 C 区，见残差）：页面脚本可
+    // 伪造/抢先派发 backfill90。无模板/无变量时不闩锁，免得一次伪造或
+    // 模板未捕获时的早到消息把本页唯一一次补齐烧掉；真正重放前才闩锁
+    // （同 inject.js 各 nonce 通道「命令只认真实触发」口径的降级守卫）。
     if (!overviewTpl) { ack(false, 'no-template'); return; }
     const url = expandUrl(overviewTpl.url);
     if (!url) { ack(false, 'no-vars'); return; }
+    backfillDone = true;
     const init = Object.assign({}, overviewTpl.init || {});
     delete init.signal;                        // 原 signal 可能已失效，不复用
     if (typeof init.body === 'string') init.body = expandBody(init.body);
@@ -306,6 +315,13 @@
     const p = origFetch.apply(this, arguments);
     if (kind === 'rewards' && isJetfuel(url)) {
       p.then((res) => res.clone().arrayBuffer().then((buf) => emitBytes(kind, buf)).catch(() => {})).catch(() => {});
+    } else if (kind === 'articleDetail') {
+      // 原版 ctx 转发只认成功响应；article 门在原版 main 侧，这里提前过滤
+      // 避免每个详情页大响应都 postMessage（判定正则与原版一致）。
+      p.then((res) => {
+        if (!res || !res.ok) return;
+        return res.clone().text().then((t) => { if (ARTICLE_BODY_RE.test(t)) emit(kind, t); }).catch(() => {});
+      }).catch(() => {});
     } else if (kind) {
       p.then((res) => res.clone().text().then((t) => emit(kind, t)).catch(() => {})).catch(() => {});
     }
@@ -341,8 +357,15 @@
     if (this.__xamEarnKind) {
       const kind = this.__xamEarnKind;
       const jet = this.__xamEarnJet;
-      this.addEventListener('load', () => {
+      this.addEventListener('load', (ev) => {
+        if (ev && ev.isTrusted === false) return; // 合成 load 不 emit 空/重复收益响应（同 inject XHR 口径，真实 load 为 trusted）
         try {
+          if (kind === 'articleDetail') {
+            if (this.status < 200 || this.status >= 300) return;
+            const t = this.responseType === 'json' ? JSON.stringify(this.response) : this.responseText;
+            if (t && ARTICLE_BODY_RE.test(t)) emit(kind, t);
+            return;
+          }
           if (jet && this.responseType === 'arraybuffer' && this.response instanceof ArrayBuffer) {
             emitBytes(kind, this.response);
           } else if (jet && this.responseType === 'blob' && this.response && this.response.arrayBuffer) {
@@ -486,6 +509,8 @@
     } catch (e) { /* 忽略 */ }
     return null;
   }
+  // 对齐原版 net-tap.js:888 window.__xguruFindGqlOp：供 grok-client 发现 queryId 轮换
+  window.__xamFindGqlOp = (op) => findResourceOp(op) || findWebpackOp(op);
   async function fetchArticles(reqId, userId) {
     const reply = (payload) => syncPost(Object.assign({ type: 'articlesDone', reqId }, payload));
     const auth = authSnap && (authSnap.authorization || authSnap.Authorization);

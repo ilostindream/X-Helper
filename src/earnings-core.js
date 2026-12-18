@@ -223,12 +223,15 @@
         const t = toMs(p.createdAt);
         if (!Number.isFinite(t) || t < from || t > now) continue;
         const views = count(p.views);
-        const interactions = count(p.likes) + count(p.replies) + count(p.reposts);
+        // reposts/retweets 双认（与 benchmarks/workbench core 同口径；原版
+        // core/estimate.js engagements=赞+转+回，收藏不进分子）
+        const reposts = count(p.reposts != null ? p.reposts : p.retweets);
+        const interactions = count(p.likes) + count(p.replies) + reposts;
         rows.push(Object.assign({}, p, {
           views,
           likes: count(p.likes),
           replies: count(p.replies),
-          reposts: count(p.reposts),
+          reposts,
           createdAtMs: t,
           interactions,
           engagementRate: views > 0 ? interactions / views : null,
@@ -244,8 +247,11 @@
         || (b.engagementRate || 0) - (a.engagementRate || 0)
         || b.createdAtMs - a.createdAtMs || byId(a, b))
       .slice(0, 5);
-    const topByEngagementRate = rows
-      .filter((r) => r.engagementRate !== null)
+    // 商店版 core/estimate.js topPosts：互动率排序优先只取曝光 >=1000
+    // （避免 10 次曝光 3 个赞排第一），全部低于 1000 时回退 views>0。
+    const ratePool = rows.filter((r) => r.engagementRate !== null);
+    const highViews = ratePool.filter((r) => r.views >= 1000);
+    const topByEngagementRate = (highViews.length ? highViews : ratePool)
       .sort((a, b) => b.engagementRate - a.engagementRate
         || b.views - a.views || b.createdAtMs - a.createdAtMs || byId(a, b))
       .slice(0, 5);
@@ -373,9 +379,12 @@
     const from = dayToMs(fromKey), to = dayToMs(toKey);
     if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return { sum: 0, covered: 0, days: 0 };
     const days = Math.round((to - from) / DAY_MS);
+    // 商店版 core/estimate.js:261-262 payoutStats 以 daily||{} 调用
+    // sumRange：daily 为 null 时返回 covered=0 的零统计，不抛错。
+    const map = daily && typeof daily === 'object' ? daily : {};
     let sum = 0, covered = 0;
     for (let i = 0; i < days; i++) {
-      const v = daily[msToDay(from + i * DAY_MS)];
+      const v = map[msToDay(from + i * DAY_MS)];
       if (v && typeof v === 'object') { sum += finite(v[key]) ? v[key] : 0; covered++; }
     }
     return { sum, covered, days };
@@ -389,7 +398,7 @@
   }
 
   function median(xs) {
-    const s = xs.slice().sort((a, b) => a - b);
+    const s = (Array.isArray(xs) ? xs : []).filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
     const n = s.length;
     if (!n) return null;
     return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
@@ -413,7 +422,20 @@
     // 商店版 core/estimate.js trend7 返回 covered/estimated；同刻 trace 对比
     // 需调用方提供 matchedPrev，未提供时不伪造 estimated。
     const matchedPrev = opts && finite(opts.matchedPrev) ? Math.max(0, opts.matchedPrev) : null;
-    const prevValue = matchedPrev != null ? matchedPrev : (prev.covered === 7 ? prev.sum : null);
+    // 商店版 core/estimate.js:128-143 compareDays/matchedBaseline：对比基准
+    // 要求本期与上期每一天该字段都有限且 >=0，任一天缺字段/负数/非有限
+    // 整段基准作废（prev=null），不能只数 covered（行在但 impV 缺失时
+    // covered 照计、上期和被低估、changePct 虚高）。
+    const key = field === 'imp' ? 'imp' : 'impV';
+    let windowValid = cur.covered === 7 && prev.covered === 7;
+    for (let i = 13; windowValid && i >= 0; i--) {
+      const v = daily[addDaysKey(end, -i)];
+      if (!v || !finite(v[key]) || v[key] < 0) windowValid = false;
+    }
+    const prevRaw = matchedPrev != null ? matchedPrev : (windowValid ? prev.sum : null); // 原版 estimate trend7 本周完整才对比
+    // 商店版 core/estimate.js trend7/compareDays：上期为 0 时 compareDays
+    // 返回 null（prev=null、changePct=null），不报 prev=0 冒充有基准。
+    const prevValue = prevRaw > 0 ? prevRaw : null;
     return {
       sum: cur.sum,
       perDay: cur.covered ? cur.sum / cur.covered : 0,
@@ -433,17 +455,25 @@
    * @returns {null|{days:number, rough:boolean}} rough=true 表示覆盖不足 90 天、结果为粗估
    */
   function etaDaysRolling(daily, target, field, currentOverride) {
-    if (!finite(target) || target <= 0) return null;
+    // 商店版 core/estimate.js:169-188 etaDays：target/override 先 Number()
+    // 转换，数值字符串可用；target<=0 返回 null 为咱们硬化保留。
+    const targetNum = Number(target);
+    if (!Number.isFinite(targetNum) || targetNum <= 0) return null;
+    target = targetNum;
     const f = field || 'impV';
+    // 商店版 0.1.26 core/estimate.js:169-188 etaDays：官方当前值已达标
+    // 先返回 {0,false}，不要求本地滚动/趋势数据齐备；无覆盖值且本地已达标
+    // 同样 rough=false；rough 只在未达标预测时按覆盖<90 或覆盖值≠滚动值判定。
+    const hasOverride = currentOverride != null && Number.isFinite(Number(currentOverride));
+    const overrideVal = hasOverride ? Math.max(0, Number(currentOverride)) : null;
+    if (hasOverride && overrideVal >= target) return { days: 0, rough: false };
     const r = rolling90(daily, f);
     const t = trend7(daily, f);
     if (!r || !t) return null;
-    // 商店版 core/estimate.js etaDays：官方当前值可覆盖本地滚动值；
-    // 已达标先返回 0，不因近 7 天日均不增而误报 null。
-    const current = finite(currentOverride) ? Math.max(0, currentOverride) : r.value;
-    if (current >= target) return { days: 0, rough: finite(currentOverride) ? false : r.coveredDays < 90 };
+    if (!hasOverride && r.value >= target) return { days: 0, rough: false };
+    const current = hasOverride ? overrideVal : r.value;
     if (!(t.perDay > 0)) return null;
-    const rough = r.coveredDays < 90;
+    const rough = r.coveredDays < 90 || (hasOverride && overrideVal !== r.value);
     let value = current;
     for (let i = 1; i <= 180; i++) {
       const dropKey = addDaysKey(r.from, i - 1);
@@ -481,7 +511,10 @@
    */
   function rpmBands(daily, payouts, maxPeriods) {
     if (!validDailyKeys(daily) || !Array.isArray(payouts) || !payouts.length) return null;
-    const limit = finite(maxPeriods) && maxPeriods > 0 ? maxPeriods : 3;
+    // 商店版 core/estimate.js calibrate：limit=maxPeriods||3 后 slice，
+    // 数值字符串 '2' 取 2 期；负数回退 3 为咱们硬化（原版 slice 负数丢尾）。
+    const limitNum = Number(maxPeriods);
+    const limit = Number.isFinite(limitNum) && limitNum > 0 ? limitNum : 3;
     function pass(minCovered) {
       const samples = [];
       for (const p of payouts) {
@@ -522,16 +555,18 @@
   function payoutStats(daily, payout) {
     if (!payout || typeof payout !== 'object' || !payout.date) return null;
     const amount = Number(payout.amount);
-    if (!finite(amount) || amount <= 0) return null;
     const w = cycleWindowKeys(payout.date);
     if (!w) return null;
+    // 商店版 core/estimate.js payoutStats：金额 <=0/非法仍返回统计
+    // 对象（hasRate=false、各单价 null），只有无日期才返回 null。
+    const hasAmount = finite(amount) && amount > 0;
     const rv = sumDailyRange(daily, w.from, w.to, 'impV');
     const rt = sumDailyRange(daily, w.from, w.to, 'imp');
     const days = rv.days || CAL_CYCLE;
     const partial = rv.covered < days;
-    const hasEnough = rv.covered >= 4 && rv.sum > 0;
+    const hasEnough = rv.covered >= 4 && rv.sum > 0 && hasAmount;
     const impV = hasEnough && partial ? (rv.sum * days) / rv.covered : rv.sum;
-    const hasTotal = rt.covered >= 4 && rt.sum > 0;
+    const hasTotal = rt.covered >= 4 && rt.sum > 0 && hasAmount;
     const imp = hasTotal && rt.covered < days ? (rt.sum * days) / rt.covered : rt.sum;
     return {
       date: payout.date, amount, from: w.from, to: w.to, days,

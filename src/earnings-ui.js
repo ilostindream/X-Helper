@@ -88,9 +88,11 @@
       const snap = snaps[arrived.date] || (prev.nextPayoutDate ? snaps[prev.nextPayoutDate] : null) || null;
       const variance = DC.computePayoutVariance(m.daily || {}, m.payouts || [], arrived, snap);
       const payouts = Array.isArray(m.payouts) ? m.payouts : [];
+      // 商店版 main.js:543 totalEarned = total ?? null：无累计且无发放记录时
+      // 显缺数（null→下游 —），不假装 $0；有记录才按记录求和兜底
       const totalEarned = m.total != null && Number.isFinite(Number(m.total))
         ? Number(m.total)
-        : Math.round(payouts.reduce((t, x) => t + (Number(x && x.amount) || 0), 0) * 100) / 100;
+        : payouts.length ? Math.round(payouts.reduce((t, x) => { const amt = Number(x && x.amount); return t + (Number.isFinite(amt) ? amt : 0); }, 0) * 100) / 100 : null; // Infinity 金额不污染累计（数值口径同面板 exactCount）
       // 先落盘标记防重弹（原版 markPayoutCelebrated 后再 open），再读资料开弹窗
       writeChain = writeChain.then(() => new Promise((resolve) => {
         try {
@@ -128,7 +130,7 @@
                   if (!handled && window.XAM && window.XAM.SharePoster) {
                     window.XAM.SharePoster.openSharePoster({
                       handle: pl.handle, name: pl.displayName, avatar: pl.avatar,
-                      total: pl.totalEarned, payouts: pl.recentPayouts,
+                      total: pl.totalEarned, payouts: pl.recentPayouts, tz: uiTz(),
                     }, { lang: uiLang(), payoutCelebration: pl });
                   }
                 },
@@ -159,7 +161,9 @@
         const pays = Array.isArray(m.payouts) ? m.payouts : [];
         const next = m.nextPayoutDate || (pays[0] && pays[0].date ? DC.addDays(pays[0].date, 14) : null);
         if (!next || !DC.isInPayoutWindow(next, Date.now(), uiTz())) return;
-        const todayKey = new Date().toISOString().slice(0, 10);
+        // 商店版 main.js:876 dayKey(now,tz)：每日一次按用户时区，非 UTC
+        const TZ = window.XAM && window.XAM.Timezone;
+        const todayKey = TZ && TZ.dayKey ? TZ.dayKey(Date.now(), uiTz()) : new Date().toISOString().slice(0, 10);
         const checkKey = next + ':' + todayKey;
         if (payoutCheckingKey === checkKey) return;
         payoutCheckingKey = checkKey;
@@ -168,11 +172,11 @@
     } catch (e) {}
   }
 
-  /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 180 天。
+  /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 400 天（原版 store.js:14-72）。
    *  分析页每次只给当前所选时间范围，覆盖式写入会让历史期窗口永远凑不满 14 天。 */
   function mergeDaily(oldDaily, newDaily) {
     const out = Object.assign({}, oldDaily || {});
-    const cutoff = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+    const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
     const latest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const validDay = (k) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < cutoff || k > latest) return false;
       const d = new Date(k + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === k; };
@@ -253,12 +257,55 @@
           const cur = (r && r[KEY]) || {};
           const prev = (r && r[META]) || {};
           const m = Object.assign({}, prev, meta || {}, { updatedAt: Date.now() });
-          // 账号切换：响应 handle 与存量不一致时清掉旧账号的收益桶，防串号混入今日实时
-          if (meta && meta.handle && prev.handle && String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase()) {
+          // 切号判定提前：下方 payouts 合并/旧值保留/daily 合并都要先知道是否换了
+          // 账号（原版 store 按账号分账无此问题；咱们单 meta 桶，切号须整桶隔离）。
+          const switchedAcct = !!(meta && meta.handle && prev.handle &&
+            String(meta.handle).toLowerCase() !== String(prev.handle).toLowerCase());
+          // 原版 store.js:412-438 OCR 合并：payouts 按 date 合并、status unknown/缺失字段保留旧值，防整表覆盖清历史
+          if (meta && Array.isArray(meta.payouts)) {
+            const byDate = new Map((!switchedAcct && Array.isArray(prev.payouts) ? prev.payouts : []).map((p) => [String(p && p.date), p])); // 切号不合并旧账号发放记录
+            for (const p of meta.payouts) if (p && p.date) byDate.set(String(p.date), p);
+            m.payouts = Array.from(byDate.values()).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+          }
+          if (!switchedAcct && meta && (!meta.status || meta.status === 'unknown') && prev.status) m.status = prev.status;
+          if (!switchedAcct && meta && meta.total == null && prev.total != null) m.total = prev.total;
+          if (!switchedAcct && meta && !meta.totalSource && prev.totalSource) m.totalSource = prev.totalSource;
+          // 商店版 core/store.js mergeOcr：累计金额同步时落 totalSyncedAt，
+          // totalSource='payouts' 时落 totalPayoutCount=本次笔数、否则清
+          // 除；total 为空保留旧值（工作台据此展示同步笔数/时间）。
+          if (meta && Object.prototype.hasOwnProperty.call(meta, 'payouts')
+            && Object.prototype.hasOwnProperty.call(meta, 'total')) {
+            if (meta.total != null) {
+              m.totalSyncedAt = Date.now();
+              if (meta.totalSource === 'payouts') {
+                m.totalPayoutCount = Array.isArray(meta.payouts) ? meta.payouts.length : 0;
+              } else delete m.totalPayoutCount;
+            } else if (!switchedAcct) {
+              if (prev.totalSyncedAt != null) m.totalSyncedAt = prev.totalSyncedAt;
+              if (prev.totalPayoutCount != null) m.totalPayoutCount = prev.totalPayoutCount;
+            }
+          }
+          if (!switchedAcct && meta && !meta.nextPayoutDate && prev.nextPayoutDate) m.nextPayoutDate = prev.nextPayoutDate;
+          if (!switchedAcct && meta && !(Array.isArray(meta.progress) && meta.progress.length) && Array.isArray(prev.progress) && prev.progress.length) m.progress = prev.progress;
+          // 账号切换：响应 handle 与存量不一致时清掉旧账号的收益桶，防串号混入今日实时。
+          // 第二十四轮补全：此前只清曝光/涨粉桶，发放记录与资格状态仍残留——切号后
+          // 先同步 overview 时，面板/预估会把旧账号 payouts/total/status/nextPayoutDate/
+          // progress/needsPremium/analyticsLocked/verifiedOnly 与新账号曝光混算
+          //（原版 store 按账号分账）。本次 meta 明确带入的新值保留（rewards 同步
+          // 不带 handle、不会触发切号，清的只是 overview 触发时的旧值）。
+          if (switchedAcct) {
             m.daily = {}; m.recent = {}; m.recentHourly = {}; m.backfillHourly = []; m.todayTrace = {};
             m.payoutEstimateSnapshots = {}; m.celebratedPayouts = {}; // 快照/庆祝记录按账号隔离，防串号
             m.followDaily = {}; m.recentFollows = {}; m.followerSnapshots = {}; m.followerTrace = [];
             m.followSchemaVersion = 0; m.followersMigratedAt = 0; m.followersBackfilledAt = 0; delete m.verifiedFollowers;
+            if (!Array.isArray(meta.payouts)) m.payouts = [];
+            if (meta.total == null) { delete m.total; delete m.totalSource; delete m.totalSyncedAt; delete m.totalPayoutCount; }
+            if (!meta.status || meta.status === 'unknown') delete m.status;
+            if (!meta.nextPayoutDate) { delete m.nextPayoutDate; delete m.nextPayoutDateText; }
+            if (!(Array.isArray(meta.progress) && meta.progress.length)) m.progress = [];
+            if (meta.needsPremium == null) delete m.needsPremium;
+            if (!meta.analyticsLocked) delete m.analyticsLocked;
+            if (meta.verifiedOnly !== true) { delete m.verifiedOnly; delete m.verifiedOnlyConfirmedAt; }
           }
           if (meta && meta.handle) m.handle = meta.handle;
           // 粉丝总数随概览落 meta（商店版 store.js:135 acct.followers 同位）；
@@ -276,7 +323,7 @@
             if (meta.verifiedOnly === true) {
               m.verifiedOnly = true;
               m.verifiedOnlyConfirmedAt = Date.now();
-            } else if (prev.verifiedOnly === true) {
+            } else if (!switchedAcct && prev.verifiedOnly === true) { // 切号不继承旧账号已确认 Verified
               m.verifiedOnly = true;
             } else if (meta.verifiedOnly === false) {
               m.verifiedOnly = false;
@@ -285,14 +332,14 @@
             }
           }
           if (meta && Object.prototype.hasOwnProperty.call(meta, 'daily')) {
-            m.daily = mergeDaily(prev.daily, meta.daily);
+            m.daily = mergeDaily(switchedAcct ? {} : prev.daily, meta.daily); // 切号不把旧账号 daily 合并回来（此前 switch 清了又被此行回灌）
           }
           // 逐小时回填只覆盖最近一两天；新响应没有 recent 时清空，避免展示过期“实时”数字。
           if (meta && Object.prototype.hasOwnProperty.call(meta, 'recent')) {
             m.recent = meta.recent && typeof meta.recent === 'object' ? meta.recent : {};
             m.recentHourly = meta.recentHourly && typeof meta.recentHourly === 'object' ? meta.recentHourly : {};
             // 照参考 store.js mergeBackfillHourly：逐小时回填按小时合并覆盖、保留最近 15 天。
-            m.backfillHourly = mergeBackfillHourly(prev.backfillHourly, meta.backfillHourly, Date.now());
+            m.backfillHourly = mergeBackfillHourly(switchedAcct ? [] : prev.backfillHourly, meta.backfillHourly, Date.now()); // 切号同上，不回灌旧账号逐小时
             m.overviewUpdatedAt = Date.now(); // 今日实时 asOf：昨日同期只比到同步时刻为止
             // 照参考 recordTodayTrace：每次 recent 的累计快照留痕，供非 UTC 单日汇总插值拆分。
             m.todayTrace = recordTodayTrace(m.todayTrace, m.recent, Date.now());
@@ -347,13 +394,19 @@
         const daily = res && res[META] && res[META].daily;
         if (!daily || !payouts.length) return;
         const lines = payouts.map((p) => {
+          // 商店版 core/estimate.js cycleWindow：发放日 P 对应窗口
+          // [P-16, P-2)，即 P-16 至 P-3 共 14 天（此前误用 [P-13,P]，
+          // 错位窗口会污染 RPM 校准单价）。
+          const w = EC && EC.cycleWindowKeys ? EC.cycleWindowKeys(p.date) : null;
           const end = Date.parse(p.date + 'T00:00:00Z');
+          const fromKey = w ? w.from : new Date(end - 16 * 86400000).toISOString().slice(0, 10);
+          const toKey = w ? w.to : new Date(end - 2 * 86400000).toISOString().slice(0, 10);
           let v = 0;
           for (const [d, val] of Object.entries(daily)) {
-            const ts = Date.parse(d + 'T00:00:00Z');
-            if (ts <= end && ts > end - 14 * 86400000) v += val.impV || 0;
+            const impV = val && Number(val.impV); // 字符串 impV 不拼串、负数不污染校准（数值口径同面板 exactCount 严格有限）
+            if (d >= fromKey && d < toKey && Number.isFinite(impV) && impV > 0) v += impV;
           }
-          return v > 0 ? p.date + ' ' + p.amount + ' ' + v : null;
+          return v > 0 && Number.isFinite(Number(p.amount)) ? p.date + ' ' + p.amount + ' ' + v : null;
         }).filter(Boolean);
         if (lines.length) store({ earnHistory: lines.join('\n') }, {});
       });
@@ -430,18 +483,34 @@
     const st = lastContentState;
     if (!st || !Array.isArray(st.posts)) return;
     const prefix = String(st.handle || '').toLowerCase() + ':';
-    const missing = st.posts.filter((p) => p && p.kind === 'article' && !p.text
-      && !articleFetchAttempted.has(prefix + (p.articleId || p.id)));
-    if (!missing.length) return;
-    pendingArticleKeys = missing.map((p) => prefix + (p.articleId || p.id));
-    for (const k of pendingArticleKeys) articleFetchAttempted.add(k);
-    // 先恢复脱敏模板（跨刷新 articlesTpl 为空时靠存储模板重放），再发补全命令
+    // needExcerpt 照商店版 content/main.js:466-469：已开通收益且 AI 引擎为
+    // X Grok 时，近 21 天文章缺节选也触发补全（不只无标题）；咱们引擎字段
+    // aiEngineMode='grok' 对应原版 aiProvider='x-grok'，默认 custom 不触发。
+    const decide = (needExcerpt) => {
+      const recent = Date.now() - 21 * 86400000;
+      const missing = st.posts.filter((p) => p && p.kind === 'article'
+        && (!p.text || (needExcerpt && !p.articleExcerpt && Number(p.createdAt) >= recent))
+        && !articleFetchAttempted.has(prefix + (p.articleId || p.id)));
+      if (!missing.length) return;
+      pendingArticleKeys = missing.map((p) => prefix + (p.articleId || p.id));
+      for (const k of pendingArticleKeys) articleFetchAttempted.add(k);
+      // 先恢复脱敏模板（跨刷新 articlesTpl 为空时靠存储模板重放），再发补全命令
+      try {
+        chrome.storage.local.get(TPL, (r) => {
+          if (!readFailed() && r && r[TPL]) syncPost({ type: 'restore', tpls: r[TPL] });
+          syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null });
+        });
+      } catch (e) { syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null }); }
+    };
     try {
-      chrome.storage.local.get(TPL, (r) => {
-        if (!readFailed() && r && r[TPL]) syncPost({ type: 'restore', tpls: r[TPL] });
-        syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null });
+      chrome.storage.local.get([META, 'xam_settings_v1'], (r) => {
+        if (readFailed()) { decide(false); return; }
+        const meta = (r && r[META]) || {};
+        const set = (r && r['xam_settings_v1']) || {};
+        const engine = String(set.aiEngineMode != null ? set.aiEngineMode : set.aiProvider || '').toLowerCase();
+        decide(meta.status === 'enrolled' && (engine === 'grok' || engine === 'x-grok'));
       });
-    } catch (e) { syncPost({ type: 'fetchArticles', reqId: ++syncSeq, userId: st.userId || null }); }
+    } catch (e) { decide(false); }
   }
   function onArticlesDone(d) {
     if (!d.ok && d.reason === 'no_webpack_op' && articleWebpackRetries < 2) {
@@ -464,7 +533,7 @@
         || r.needsPremium != null || r.analyticsLocked);
       if (!hasRewards) { store({}, { error: 'rewards-shape' }); return; }
       store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts,
-        total: r.total, nextPayoutDate: r.nextPayoutDate,
+        total: r.total, totalSource: r.totalSource || null, nextPayoutDate: r.nextPayoutDate,
         progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
         analyticsLocked: !!r.analyticsLocked });
       if (r.payouts.length) writeHistory(r.payouts);
@@ -499,10 +568,33 @@
       const r = SC.parseRewards(json);
       if (!r) { store({}, { error: 'rewards-shape' }); return; }
       // 同 jetfuel 路径：无派息也存 status/progress/needsPremium，analyticsLocked 按付费墙判定补齐
+      // total/nextPayoutDate 照商店版 parseOcrJson→mergeOcr 落盘（此前 JSON
+      // 路径只存 status/payouts，累计与下次发放日被丢，jetfuel 路径才有）
       store({}, { error: null, source: 'rewards', status: r.status, payouts: r.payouts,
+        total: r.total != null ? r.total : null, totalSource: r.totalSource || null,
+        nextPayoutDate: r.nextPayoutDate || null,
         progress: r.progress || [], needsPremium: r.needsPremium != null ? r.needsPremium : null,
         analyticsLocked: r.needsPremium === true });
       if (r.payouts.length) writeHistory(r.payouts);
+    } else if (kind === 'articleDetail') {
+      // 详情页响应补节选（商店版 content/main.js:1604-1618
+      // ingestTweetContextCapture + core/store.js mergeArticleDetails）：
+      // 只补已在本人分析库里的文章，防串他人回复/引用里的文章。
+      const parsed = SC.parseArticleTitles(json);
+      if (!parsed || !parsed.excerpts) return;
+      try {
+        chrome.storage.local.get('xam_earnings_content_v1', (r) => {
+          if (readFailed()) return;
+          const prev = (r && r.xam_earnings_content_v1) || {};
+          const posts = Array.isArray(prev.posts) ? prev.posts : [];
+          if (!posts.some((p) => p && p.kind === 'article')) return;
+          SC.mergeArticleDetails(posts, parsed);
+          chrome.storage.local.set({ xam_earnings_content_v1: Object.assign({}, prev, {
+            posts, updatedAt: Date.now(),
+          }) });
+          if (lastContentState) lastContentState.posts = posts;
+        });
+      } catch (e) {}
     } else if (kind === 'articles') {
       // UserArticlesTweets / ArticleEntitiesSlice → 标题映射合并缓存并回填（原版 ingest）
       const parsed = SC.parseArticleTitles(json);
@@ -541,6 +633,10 @@
               if (!mergedPost.articleId && old.articleId) mergedPost.articleId = old.articleId;
               if (!mergedPost.title && old.title) mergedPost.title = old.title;
               if (!p.text && old.text) mergedPost.text = old.text; // 空正文不冲旧文
+              // 原版 store.mergeContent：inReplyTo/noteExcerpt 旧值兜底，补回父帖即回复
+              if (!mergedPost.inReplyToStatusId && old.inReplyToStatusId) { mergedPost.inReplyToStatusId = old.inReplyToStatusId; mergedPost.kind = 'reply'; }
+              if (!mergedPost.noteExcerpt && old.noteExcerpt) mergedPost.noteExcerpt = old.noteExcerpt;
+              if ((!mergedPost.media || mergedPost.media === 'none') && old.media && old.media !== 'none') { mergedPost.media = old.media; mergedPost.hasMedia = true; }
               if (old.articleExcerpt) mergedPost.articleExcerpt = SC.bestExcerpt(old.articleExcerpt, mergedPost.articleExcerpt);
               if (mergedPost.articleId && mergedPost.kind !== 'reply') mergedPost.kind = 'article';
             }
@@ -729,6 +825,7 @@
         const last = (r && r[AUTO] && r[AUTO].at) || 0;
         const interval = Math.max(3, Number(st.earnSyncIntervalMin) || 3) * 60000; // 原版下限 3 分钟
         if (!force && now - last < interval) { done(); return; }
+        if (followerBackfilling) { done(); return; } // 回填中不落 AUTO, 否则本次被 requestSync 跳过还吞掉整间隔
         try { chrome.storage.local.set({ [AUTO]: { at: now } }); } catch (e) {}
         // 先把存储里的模板恢复到 MAIN world（跨刷新场景），再触发重放
         syncPost({ type: 'restore', tpls });
@@ -743,9 +840,12 @@
       if (document.visibilityState !== 'visible') return;
       autoSyncOnce(false);
     }, 30000);
-    // 页面刚载入：恢复模板并尝试一次（受间隔约束，不会每次刷新都打请求）
-    setTimeout(() => { restoreTpl(); autoSyncOnce(false); }, 1500);
-    document.addEventListener('visibilitychange', () => {
+    // 页面刚载入：恢复模板并尝试一次（受间隔约束，不会每次刷新都打请求）。
+    // 商店版 main.js:450 setHandle 后 setTimeout(checkAutoSync, 3000)，
+    // 热点首刷才是 1500（:451 radar tab）；收益首查此前 1500 与热点抢首屏。
+    setTimeout(() => { restoreTpl(); autoSyncOnce(false); }, 3000);
+    document.addEventListener('visibilitychange', (e) => {
+      if (e.isTrusted === false) return; // 合成 visibilitychange 不提前拉收益同步（间隔门控外再自守，light DOM/isolated 监听页面可派发）
       if (document.visibilityState === 'visible') autoSyncOnce(false);
     });
   }

@@ -63,21 +63,25 @@
   /** 区间求和：[fromTs, toTs) 半开区间 */
   function sumRange(rows, fromTs, toTs, field) {
     let sum = 0, days = 0;
-    for (const r of rows) {
-      if (r.ts >= fromTs && r.ts < toTs) { sum += r[field] || 0; days++; }
+    for (const r of (Array.isArray(rows) ? rows : [])) {
+      if (r && r.ts >= fromTs && r.ts < toTs) { sum += Number.isFinite(r[field]) ? r[field] : 0; days++; }
     }
     return { sum, days };
   }
 
   /** 相对变化率：无基线（旧值为 0）返回 null，不编造百分比 */
   function deltaPct(cur, prev) {
-    if (!(prev > 0)) return null;
-    return (cur - prev) / prev * 100;
+    // 当前值/基准缺失（null/NaN/空串）返回 null 显示暂无可比，不冒充 -100%
+    // （商店版 estimate.js compareDays 基准任一天缺失整段作废 prev=null 同口径）
+    const ok = (v) => v != null && (typeof v === 'number' || (typeof v === 'string' && v.trim()))
+      && Number.isFinite(Number(v));
+    if (!ok(cur) || !ok(prev) || !(Number(prev) > 0)) return null;
+    return (Number(cur) - Number(prev)) / Number(prev) * 100;
   }
 
   /** 14 格周期进度：done=已过格数，current=当前高亮格（0 起），segments 为每格状态。 */
   function cycleSegments(remainingDays, totalDays) {
-    const total = Math.max(1, Math.floor(finite(totalDays) || 14));
+    const total = Math.min(366, Math.max(1, Math.floor(finite(totalDays) || 14))); // 钳上限防 Array.from 超长抛错
     const remain = Math.max(0, Math.min(total, Math.ceil(finite(remainingDays) || 0)));
     const done = Math.max(0, total - remain);
     return {
@@ -122,7 +126,7 @@
    * 首桶晚于零点（覆盖不完整）或冷启动拆分时不给对比，避免拿半截今日比整日昨日。
    * meta = { recent, recentHourly, backfillHourly, todayTrace, syncedAt }。 */
   function aggregateTodayLive(meta, daily, nowMs, zone) {
-    const ts = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const ts = Number.isFinite(nowMs) && Math.abs(nowMs) <= 8.64e15 ? nowMs : Date.now();
     const z = resolveZone(zone);
     const todayDay = tzDayKey(ts, z);
     const prevDay = addDays(todayDay, -1);
@@ -157,17 +161,24 @@
       const raw = backfillHourly.filter((pt) => pt && Number.isFinite(pt.ts) && pt.ts >= midnight && pt.ts < midnight + DAY);
       const hours = raw.length ? raw : (Array.isArray(recentHourly[date]) ? recentHourly[date] : []);
       if (!hours.some((pt) => pt.ts !== midnight)) return null; // 单独 00:00 点可能是整日计数
-      const byHour = new Map(hours.map((pt) => [pt.ts, Math.max(0, Number(pt.imp) || 0)]));
+      // 商店版 core/estimate.js hourlySpan：任一小时 imp 非有限/为负整段
+      // 作废（return null 走 trace/比例折算），不钳 0 冒充实测。
+      const byHour = new Map(hours.map((pt) => [pt.ts, pt.imp]));
       let value = 0;
       for (let t = Math.floor(start / HOUR) * HOUR; t < end; t += HOUR) {
-        if (!byHour.has(t)) return null;
-        value += byHour.get(t) * ((Math.min(t + HOUR, end) - Math.max(t, start)) / HOUR);
+        const n = byHour.get(t);
+        if (!Number.isFinite(n) || n < 0) return null;
+        value += n * ((Math.min(t + HOUR, end) - Math.max(t, start)) / HOUR);
       }
       return { value, estimated: !!(start % HOUR || end % HOUR) };
     };
     const partialViews = (date, start, end, full) => {
       const midnight = Date.parse(date + 'T00:00:00Z');
-      const trace = clampTrace(traceMap[date]).filter((pt) => pt.ts >= midnight && pt.ts < midnight + DAY);
+      // 商店版 core/estimate.js partialViews：trace 原样过滤不做单调钳制
+      // （钳制只用于 todayTrace 展示 clampMonotonicTrace）；回退的累计值
+      // 让 high<low 时 traced 作废、转 hourly/折算，不虚构增量。
+      const trace = (Array.isArray(traceMap[date]) ? traceMap[date] : [])
+        .filter((pt) => pt && Number.isFinite(pt.ts) && pt.ts >= midnight && pt.ts < midnight + DAY);
       const low = start === midnight ? 0 : traceAt(trace, start);
       const high = end === midnight + DAY ? full : traceAt(trace, end);
       const observed = (at) => at % DAY === 0 || trace.some((pt) => pt.ts === at);
@@ -183,8 +194,11 @@
       for (let t = start; t < end;) {
         const date = isoUtcDay(t);
         const until = Math.min(Date.parse(date + 'T00:00:00Z') + DAY, end);
-        const full = dailyMap[date] != null ? Number(dailyMap[date].imp)
-          : (recent[date] != null ? Number(recent[date]) : null);
+        // 商店版 core/estimate.js:112 matchedBaseline：daily 行在但 imp 缺失
+        // (null/undefined) 时仍回退 recent（?? 语义），不是整行存在就定案。
+        const fullRaw = (dailyMap[date] && dailyMap[date].imp != null) ? dailyMap[date].imp
+          : (recent[date] != null ? recent[date] : null);
+        const full = fullRaw == null ? null : Number(fullRaw);
         const fraction = (until - t) / DAY;
         const actual = (fraction < 1 || full == null) ? partialViews(date, t, until, full) : null;
         if (actual) { sum += actual.value; estimated = estimated || actual.estimated; }
@@ -413,25 +427,42 @@
       const bt = sumRange(rows, d - 14 * DAY, d - 7 * DAY, 'imp');
       // 对比基准：近7天与前7天都须满 7 天才给百分比，按两段合计直接比
       // （不再用日均归一化掩盖缺天；缺天时 deltaPct=null，界面显示暂无可比数据）
-      const full7 = a.days === 7 && b.days === 7;
+      const full7 = a.days === 7; // 本期满 7 天即可比（原版 trend7 只查本期 covered）
       // 参考 trend7/compareDays：尾日未走完时，前 7 天基准只折算到同一已过时长，
       // 不拿完整上周和半截本周比。dataTo 已是完整日时 fraction=1。
       const dataToTs = d - DAY;
-      const tailFrac = dataToTs + DAY > now ? Math.max(0, Math.min(1, (now - dataToTs) / DAY)) : 1;
+      // 商店版 core/estimate.js trend7/compareDays：尾日折算以数据
+      // 同步时刻 overviewTime 为准，不用墙钟 now（同步滞后时不虚增基准）。
+      const syncedAt = opts && finite(opts.syncedAt) != null && opts.syncedAt > 0 && opts.syncedAt <= now
+        ? opts.syncedAt : now;
+      const tailFrac = dataToTs + DAY > syncedAt ? Math.max(0, Math.min(1, (syncedAt - dataToTs) / DAY)) : 1;
       const prevTailV = (rows.find((r) => r.ts === d - 8 * DAY) || {}).impV || 0;
       const prevTail = (rows.find((r) => r.ts === d - 8 * DAY) || {}).imp || 0;
-      const prevMatchedV = b.sum - prevTailV + prevTailV * tailFrac;
-      const prevMatched = bt.sum - prevTail + prevTail * tailFrac;
+      const linearV = b.sum - prevTailV + prevTailV * tailFrac;
+      const linear = bt.sum - prevTail + prevTail * tailFrac;
+      // 商店版 core/estimate.js trend7/compareDays/matchedBaseline：
+      // 上期基准优先逐小时/trace 实测折算（imp 缺整日也可由 partialViews
+      // 重构），线性比例只是无实测数据时的展示回退，不再决定百分比。
+      const cmpAcct = { daily: (daily && typeof daily === 'object') ? daily : {},
+        recent: recent || {}, recentHourly: (opts && opts.recentHourly) || {},
+        backfillHourly: (opts && opts.backfillHourly) || [],
+        todayTrace: (opts && opts.todayTrace) || {} };
+      const fromKey = new Date(d - 7 * DAY).toISOString().slice(0, 10);
+      const toKey = new Date(d - DAY).toISOString().slice(0, 10);
+      const cmpV = full7 ? compareDays(cmpAcct, 'impV', fromKey, toKey, a.sum, 7, syncedAt) : null;
+      const cmp = at.days === 7 ? compareDays(cmpAcct, 'imp', fromKey, toKey, at.sum, 7, syncedAt) : null;
+      const prevMatchedV = cmpV ? cmpV.previous : linearV;
+      const prevMatched = cmp ? cmp.previous : linear;
       out.last7 = {
         impV: a.sum, imp: at.sum, days: a.days,
         prevImpV: b.sum, prevImp: bt.sum, prevDays: b.days,
         prevMatchedImpV: Math.round(prevMatchedV), prevMatchedImp: Math.round(prevMatched),
-        matchedEstimated: tailFrac < 1,
+        matchedEstimated: (cmpV ? cmpV.estimated : tailFrac < 1) || (cmp ? cmp.estimated : false),
         from: new Date(d - 7 * DAY).toISOString().slice(0, 10),
         to: new Date(d - DAY).toISOString().slice(0, 10),
         perDay: a.days ? a.sum / a.days : null,
-        deltaPct: full7 ? deltaPct(a.sum, prevMatchedV) : null,
-        impDeltaPct: full7 ? deltaPct(at.sum, prevMatched) : null,
+        deltaPct: cmpV ? deltaPct(a.sum, cmpV.previous) : null,
+        impDeltaPct: cmp ? deltaPct(at.sum, cmp.previous) : null,
       };
       out.last90 = {
         impV: sumRange(rows, d - 90 * DAY, d, 'impV').sum,
@@ -589,12 +620,13 @@
       usedImpV = r.sum + (r.days - r.covered) * perDay;
       projected = true;
     }
-    // 算式基数与「预计整期曝光」统一取整，避免展示金额与算式对不上
+    // 商店版 core/estimate.js:289-307 estimateWindow：金额用未取整
+    // usedImpV 算，只有 projectedImpV 展示字段取整。
     const baseImpV = projected ? Math.round(usedImpV) : r.sum;
-    const est = rpm && baseImpV > 0 ? {
-      mid: (baseImpV * rpm.mid) / 1000,
-      lo: (baseImpV * rpm.lo) / 1000,
-      hi: (baseImpV * rpm.hi) / 1000,
+    const est = rpm && usedImpV > 0 ? {
+      mid: (usedImpV * rpm.mid) / 1000,
+      lo: (usedImpV * rpm.lo) / 1000,
+      hi: (usedImpV * rpm.hi) / 1000,
     } : null;
     return {
       from: w.from, to: w.to, impV: r.sum, imp: rt.sum,
@@ -658,7 +690,9 @@
     for (let t = start; t < end;) {
       const date = isoUtcDay(t);
       const until = Math.min(dayTs(date) + DAY, end);
-      const full = acct.daily && acct.daily[date] ? acct.daily[date][key]
+      // 商店版 core/estimate.js:112：acct.daily?.[date]?.[key] ?? recent 回退
+      const full = (acct.daily && acct.daily[date] && acct.daily[date][key] != null)
+        ? acct.daily[date][key]
         : (key === 'imp' && acct.recent ? acct.recent[date] : null);
       const fraction = (until - t) / DAY;
       const actual = key === 'imp' && (fraction < 1 || full == null) && partialViews(acct, date, t, until, full);
@@ -684,7 +718,9 @@
     if (end <= dayTs(last)) return null;
     for (let t = start; t < end; t += DAY) {
       const date = isoUtcDay(t);
-      const n = acct.daily && acct.daily[date] ? acct.daily[date][key]
+      // 商店版 core/estimate.js:136 compareDays：同 ?? recent 回退
+      const n = (acct.daily && acct.daily[date] && acct.daily[date][key] != null)
+        ? acct.daily[date][key]
         : (key === 'imp' && acct.recent ? acct.recent[date] : null);
       if (!Number.isFinite(n) || n < 0) return null;
     }
@@ -860,11 +896,15 @@
       out.est = { mid: fallback.mid, lo: finite(fallback.lo) != null ? fallback.lo : null,
         hi: finite(fallback.hi) != null ? fallback.hi : null };
       out.method = 'history';
-    } else if (referenceEligible && ew.projectedImpV > 0) {
+    } else if (referenceEligible) {
+      // 商店版 core/estimate.js earnings：referencePer10k 先置 8，
+      // projectedImpV>0 才给 est（为 0 时仍展示参考单价、无金额）。
       out.referencePer10k = 8;
-      out.est = { mid: ew.projectedImpV / 10000 * 8, lo: null, hi: null };
-      out.soFar = ew.impV > 0 ? ew.impV / 10000 * 8 : null;
-      out.method = 'reference';
+      if (ew.projectedImpV > 0) {
+        out.est = { mid: ew.projectedImpV / 10000 * 8, lo: null, hi: null };
+        out.soFar = ew.impV > 0 ? ew.impV / 10000 * 8 : null;
+        out.method = 'reference';
+      }
     }
     return out;
   }
@@ -931,8 +971,9 @@
   /** 柱状图几何：返回每根柱的相对高度（0-1）与标签，供 DOM/Canvas 使用 */
   function bars(series) {
     if (!Array.isArray(series) || !series.length) return [];
-    const max = Math.max.apply(null, series.map((p) => p.amount).concat([1]));
-    return series.map((p) => ({ date: p.date, amount: p.amount, h: Math.max(0.04, p.amount / max) }));
+    const amt = (p) => (p && Number.isFinite(p.amount) ? p.amount : 0);
+    const max = Math.max.apply(null, series.map(amt).concat([1]));
+    return series.map((p) => ({ date: p && p.date, amount: amt(p), h: Math.max(0.04, amt(p) / max) }));
   }
 
   /**

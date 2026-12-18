@@ -55,12 +55,14 @@
       const ts = num(p && p.timestamp);
       if (ts == null) continue;
       const type = pick(p, ['engagement_type', 'engagementType']);
-      // 只认 Displayed/Follow/Unfollow：其他类型不计，防同一曝光多口径重复累加
-      if (type !== 'Displayed' && type !== 'Follow' && type !== 'Unfollow') continue;
       const tsMs = ts < 1e12 ? ts * 1000 : ts;
       if (tsMs < nowMs - 400 * DAY || tsMs > nowMs + 2 * DAY) continue; // 异常时间戳不扩范围防冻结
+      // 商店版 core/parse.js:116-123 parseOverview：所有数值 timestamp
+      // 先更新 min/max 再按类型分流，其他类型也扩零填充范围。
       if (tsMs < minTs) minTs = tsMs;
       if (tsMs > maxTs) maxTs = tsMs;
+      // 只认 Displayed/Follow/Unfollow：其他类型不计，防同一曝光多口径重复累加
+      if (type !== 'Displayed' && type !== 'Follow' && type !== 'Unfollow') continue;
       const d = dayKey(tsMs);
       const cRaw = num(p.count);
       const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
@@ -147,6 +149,8 @@
         const type = pick(p, ['engagement_type', 'engagementType']);
         if (type !== 'Displayed' && type !== 'Follow' && type !== 'Unfollow') continue;
         const ts = rawTs < 1e12 ? rawTs * 1000 : rawTs;
+        // 与 daily/legacy 分支同口径异常时间戳防御：超范围不进 dayKey（防 toISOString RangeError）
+        if (ts < nowMs - 400 * DAY || ts > nowMs + 2 * DAY) continue;
         const cRaw = num(p && p.count);
         const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
         if (type === 'Follow' || type === 'Unfollow') {
@@ -241,14 +245,15 @@
       followers = best;
     }
     if (!(followers > 0)) followers = null;
-    const rawName = pick(host, ['name']) || pick(host && host.core, ['name']);
+    const rawName = pick(host, ['name']) || pick(host && host.core, ['name']) || pick(host && host.legacy, ['name']); // 商店版 parseOverview core/legacy.name
     const av = pick(host, ['avatar']) || pick(host && host.avatar, ['image_url', 'imageUrl']);
     const displayName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : null;
     const avatar = typeof av === 'string' && av.indexOf('https://pbs.twimg.com/') === 0 ? av.replace('_normal.', '_bigger.') : null;
     const sn = pick(host, ['screen_name', 'screenName']) ||
       pick(host && host.core, ['screen_name', 'screenName']) || pick(host && host.legacy, ['screen_name', 'screenName']);
     const handle = typeof sn === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(sn.trim()) ? sn.trim() : null;
-    return { daily, followDaily, followSource, recent, recentFollows, recentHourly, backfillHourly, verifiedFollowers: vf, followers, displayName, avatar, handle };
+    const userIdRaw = host.rest_id || host.restId || decodeUserId(host.id); // 商店版 parseOverview userId
+    return { daily, followDaily, followSource, recent, recentFollows, recentHourly, backfillHourly, verifiedFollowers: vf, followers, displayName, avatar, handle, userId: userIdRaw ? String(userIdRaw) : null };
   }
 
   function metricMap(list) {
@@ -368,7 +373,7 @@
   }
   // 详情页响应只补已在本人分析库里的文章（原版 mergeArticleDetails，防串他人文章）
   function mergeArticleDetails(posts, data) {
-    for (const p of posts || []) {
+    for (const p of (Array.isArray(posts) ? posts : [])) { // 原版 core/store.js mergeArticleDetails 非数组回 {} 不抛
       if (!p || p.kind !== 'article') continue;
       const part = data && data.excerpts && data.excerpts[p.id];
       if (!part || part.kind !== 'excerpt') continue;
@@ -393,16 +398,26 @@
       const legacy = t.legacy || {};
       const details = t.details || {};
       const createdRaw = pick(details, ['created_at_ms', 'createdAtMs']) ?? pick(t, ['createdAtMs'])
-        ?? Date.parse(legacy.created_at || '');
+        ?? Date.parse(legacy.created_at || t.createdAt || ''); // 商店版 parse.js:315-319 fallback 含 t.createdAt
       const createdAt = num(createdRaw);
       const metrics = metricMap(pick(t, ['organic_metrics_total', 'organicMetricsTotal']));
-      if (createdAt == null || !Object.keys(metrics).length) continue;
+      // 商店版 core/parse.js:300-403 parseContent：须有 id，且有 details
+      // 或 organic metrics（有 details 无 metrics 也入档、views 记未知）；
+      // 无 id 的帖不入档（快照/归因按 id 索引）。
+      const postId = String(t.rest_id || t.restId || legacy.id_str || details.id || '');
+      // 商店版 core/parse.js:300-403：原始字段存在即算有 metrics，
+      // 空数组也入档（views 记未知 null，不冒充 0）。
+      const hasDetailsOrMetrics = !!(t.details || Array.isArray(t.organic_metrics_total) || Array.isArray(t.organicMetricsTotal)); // 对象型漂移不入档（metricMap 只认数组），空数组仍入档
+      if (!postId || !hasDetailsOrMetrics || createdAt == null) continue;
       const media = t.media_entities2 || t.mediaEntities2 || t.media_entities || t.mediaEntities
         || (legacy.extended_entities && legacy.extended_entities.media);
       const replyParent = t.reply_to_results || t.replyToResults;
-      const isReply = !!(legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr
-        || details.in_reply_to || details.in_reply_to_status_id || details.in_reply_to_status_id_str
-        || details.inReplyToStatusId || t.inReplyToStatusIdStr || t.inReplyToStatusId || replyParent);
+      // 原版 parse.js replyTargetId：legacy→顶层→details→reply_to_results 父帖 id
+      const replyParentNode = replyParent && (replyParent.result && (replyParent.result.tweet || replyParent.result) || replyParent);
+      const inReplyToStatusId = String(legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr
+        || t.inReplyToStatusIdStr || t.inReplyToStatusId || details.in_reply_to_status_id_str
+        || details.inReplyToStatusId || (replyParentNode && (replyParentNode.rest_id || replyParentNode.restId)) || '');
+      const isReply = !!(inReplyToStatusId || details.in_reply_to || details.in_reply_to_status_id || replyParent);
       const urlArr = t.url_entities || t.urlEntities
         || (legacy.entities && Array.isArray(legacy.entities.urls) ? legacy.entities.urls : []);
       const urls = (Array.isArray(urlArr) ? urlArr : [])
@@ -421,26 +436,42 @@
       if (!articleId && inlineArtId && artTitle) articleId = String(inlineArtId);
       const isArticle = !isReply && !!articleId;
       // 内容页正文在 details.full_text（legacy 常为空）——只读 legacy 会让明细全变「（无文字）」
-      const rawText = String(pick(details, ['full_text', 'fullText']) || legacy.full_text || legacy.fullText
-        || t.fullText || details.text
-        || (t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result
-          && t.note_tweet.note_tweet_results.result.text) || '')
-        .replace(/\s*https:\/\/t\.co\/\S+$/g, '').replace(/\s+/g, ' ').trim();
+      // 商店版 core/parse.js:340-343 正文回退链按 !=null 逐级取：details.full_text
+      // 为空串也算命中（不再回退 legacy/note，note 只进 noteExcerpt）；
+      // 第三十六轮 B 双跑：此前 || 链把空 details 回退 legacy、note 正文
+      // 塞进 text，与原版同 fixture 不一致。
+      const rawFullText = details.full_text != null ? details.full_text
+        : details.fullText != null ? details.fullText
+          : legacy.full_text != null ? legacy.full_text
+            : legacy.fullText != null ? legacy.fullText
+              : (t.fullText || '');
+      const rawText = String(rawFullText)
+        .replace(/\s*https:\/\/t\.co\/\S+$/g, '').trim(); // 商店版 parse.js:343 只剥尾部 t.co，保留正文换行
+      const noteText = (t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result
+        && t.note_tweet.note_tweet_results.result.text)
+        || (t.noteTweet && t.noteTweet.noteTweetResults && t.noteTweet.noteTweetResults.result
+        && t.noteTweet.noteTweetResults.result.text) || '';
+      const kind = isReply ? 'reply' : isArticle ? 'article' : 'post';
       posts.push({
-        id: String(t.rest_id || legacy.id_str || details.id || ''),
+        id: postId,
+        ...(inReplyToStatusId ? { inReplyToStatusId } : {}),
         createdAt,
         views: metrics.Impressions != null ? metrics.Impressions : null, // 缺失保留未知，不冒充真零曝光
         likes: metrics.Likes || 0,
         replies: metrics.Replies || 0,
         reposts: metrics.Retweets || 0,
-        bookmarks: metrics.Bookmarks || metrics.Bookmark || 0,
+        bookmarks: metrics.Bookmark || metrics.Bookmarks || 0, // 商店版 parse.js bookmarks 顺序 Bookmark 先
         follows: metrics.Follows != null ? metrics.Follows : (metrics.Followers != null ? metrics.Followers : null),
         engagements: metrics.Engagements || 0,
         hasMedia: Array.isArray(media) && media.length > 0,
+        // 原版 parse.js parseContent media 口径：video/gif→video、有媒体→image、无→none
+        media: Array.isArray(media) && media.some((x) => x && (x.type === 'video' || x.type === 'animated_gif')) ? 'video'
+          : Array.isArray(media) && media.length ? 'image' : 'none',
         isReply,
-        kind: isReply ? 'reply' : isArticle ? 'article' : 'post',
-        text: (rawText || artTitle).slice(0, 280),
-        ...(artTitle ? { title: artTitle.slice(0, 280) } : {}),
+        kind,
+        text: rawText || artTitle,
+        ...(noteText && kind === 'post' ? { noteExcerpt: String(noteText).trim().slice(0, 650) } : {}),
+        ...(artTitle ? { title: artTitle } : {}),
         ...(articleId ? { articleId } : {}),
         ...(articleExcerpt(artObj) ? { articleExcerpt: articleExcerpt(artObj) } : {}),
       });
@@ -476,57 +507,155 @@
     return posts;
   }
 
-  /* Creator Rewards 接口 JSON → { status, payouts:[{date,amount}], progress, needsPremium }
-   * 状态全套对齐 XGuru parse.parseOcrLines（AGPL-3.0）：paused（无发放时）/
-   * enrolled / pending / eligible / not_eligible，优先级同原版。 */
+  /* Creator Rewards 接口 JSON → { status, total, totalSource, nextPayoutDate,
+   * payouts:[{date,amount}], progress, needsPremium }
+   * 主口径照搬商店版 0.1.26 core/parse.js parseOcrJson/parseAnyMoney/
+   * parseAnyDate/resolvePayoutTotal（AGPL-3.0）：金额键正则（排除
+   * date/time/at/count/id/status/currency）、$ 字符串/cents/minor/
+   * amount_cents/amount_micros、日期数值秒/毫秒与 2020–2035 年份守卫、
+   * total/nextPayout 键正则、payouts 按 date 去重（同日后到覆盖）、
+   * statusHint 首命中（enrollment/reward/payout/eligibility/is_enrolled，
+   * approved/enabled→enrolled、suspend→paused、eligible 否定守卫）、
+   * total/payouts/next 任一存在即 enrolled。咱们保留的增量：progress/
+   * needsPremium 提取与通用 status 键（真实接口字段，见既有测试）。 */
+  function parseAnyMoney(v, keyHint) {
+    if (v == null) return null;
+    if (typeof v === 'string') {
+      const m = parseMoneyText(v);
+      if (m != null) return m;
+      if (/^\d+(?:\.\d{1,2})?$/.test(v.trim())) {
+        const n = Number(v.trim());
+        return /cent|minor/i.test(keyHint || '') ? Math.round(n) / 100 : n;
+      }
+      return null;
+    }
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+      if (/cent|minor/i.test(keyHint || '')) return Math.round(v) / 100;
+      return Math.round(v * 100) / 100;
+    }
+    if (typeof v === 'object') {
+      if (v.amount_cents != null) return parseAnyMoney(v.amount_cents, 'cents');
+      if (v.amount_micros != null && Number.isFinite(Number(v.amount_micros))) return Math.round(Number(v.amount_micros) / 10000) / 100;
+      if (v.amount != null) return parseAnyMoney(v.amount, keyHint);
+      if (v.value != null) return parseAnyMoney(v.value, keyHint);
+      if (v.formatted != null) return parseAnyMoney(v.formatted, '');
+    }
+    return null;
+  }
+  function parseAnyDate(v) {
+    if (v == null) return null;
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      const ms = v > 1e12 ? v : v > 1e9 ? v * 1000 : null;
+      if (!ms) return null;
+      const y = new Date(ms).getUTCFullYear();
+      return y >= 2020 && y <= 2035 ? dayKey(ms) : null;
+    }
+    if (typeof v === 'string') {
+      const t = v.trim();
+      // ISO 前缀须是真实日历日（2026-02-31 不认，与 jetfuel validYmd 同口径）
+      if (/^\d{4}-\d{2}-\d{2}/.test(t)) return validYmdStr(t.slice(0, 10));
+      const d = parseDateText(t);
+      if (d) return d;
+      // 已识别日期形状（EN/ZH/斜杠）但非真实日历日（Feb 30、2026/2/30）
+      // 不再落 Date.parse 滚动成 3 月 2 日冒充发放日（validYmd 同口径；
+      // 原版 parse.js parseDate 无日历校验会原样返回 2026-02-30，咱们
+      // 既定硬化为不认，但不得滚动改日）。
+      if (/^([A-Z][a-z]{2,8})\.? \d{1,2}, \d{4}$/.test(t)
+        || /^\d{4}年\d{1,2}月\d{1,2}日$/.test(t)
+        || /^\d{4}[/-]\d{1,2}[/-]\d{1,2}$/.test(t)) return null;
+      if (/^\d{10,13}$/.test(t)) return parseAnyDate(Number(t));
+      const ms = Date.parse(t);
+      if (Number.isFinite(ms)) {
+        const y = new Date(ms).getUTCFullYear();
+        return y >= 2020 && y <= 2035 ? dayKey(ms) : null;
+      }
+    }
+    return null;
+  }
   function parseRewards(json) {
     if (!json || typeof json !== 'object') return null;
-    const payouts = [];
-    const flags = { paused: false, enrolled: false, pending: false, eligible: false, notEligible: false };
-    const progress = [];
-    let needsPremium = null;
+    const out = { status: 'unknown', total: null, totalSource: null, nextPayoutDate: null, payouts: [], progress: [], needsPremium: null };
+    const byDate = new Map();
     const seen = new Set();
+    let statusHint = null;
+    const flags = { paused: false, enrolled: false, pending: false, eligible: false, notEligible: false };
     (function walk(node, depth) {
-      if (!node || typeof node !== 'object' || depth > 12) return;
-      if (!Array.isArray(node)) {
-        const amt = num(pick(node, ['amount', 'payout_amount', 'earnings', 'total_amount']));
-        const dtRaw = pick(node, ['payout_date', 'paid_at', 'pay_date', 'date', 'period_end']);
-        const dt = dtRaw != null ? Date.parse(String(dtRaw)) : NaN;
-        if (amt != null && amt > 0 && Number.isFinite(dt)) {
-          const date = dayKey(dt);
-          const key = date + '|' + amt;
-          if (!seen.has(key)) { seen.add(key); payouts.push({ date, amount: amt }); }
+      if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) {
+        for (const item of node) {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            let amt = null;
+            let dt = null;
+            for (const [k, v] of Object.entries(item)) {
+              if (amt == null && /(amount|payout|earning|reward|usd|total)/i.test(k) && !/(date|time|at|count|id|status|currency)/i.test(k)) {
+                amt = parseAnyMoney(v, k);
+              }
+              if (dt == null && /(payout_date|paid_at|pay_date|disbursement|date|created_at|timestamp|period_end)/i.test(k)) {
+                dt = parseAnyDate(v);
+              }
+            }
+            if (amt != null && dt) byDate.set(dt, { date: dt, amount: amt });
+          }
+          walk(item, depth + 1);
         }
-        const st = pick(node, ['enrollment_status', 'reward_status', 'eligibility_status', 'status']);
-        if (typeof st === 'string') {
-          if (/paused|suspended/i.test(st)) flags.paused = true;
-          else if (/pending|under[_ ]?review|in[_ ]?review/i.test(st)) flags.pending = true;
-          else if (/not_eligible|ineligible/i.test(st)) flags.notEligible = true;
-          else if (/enrolled|active|paid/i.test(st)) flags.enrolled = true;
-          else if (/eligible/i.test(st)) flags.eligible = true;
-        }
-        // 达标进度：current/target 成对出现才收，label/kind 供 classifyProgress 归类
-        const cur = num(pick(node, ['current', 'current_value', 'currentValue', 'value']));
-        const tgt = num(pick(node, ['target', 'target_value', 'targetValue', 'threshold', 'required', 'goal']));
-        const label = pick(node, ['label', 'name', 'title', 'kind', 'type', 'metric', 'requirement']);
-        if (cur != null && cur >= 0 && tgt != null && tgt > 0 && typeof label === 'string' && label.trim()) {
-          const item = { label: label.trim().slice(0, 120), current: cur, target: tgt };
-          if (!progress.some((x) => x.label === item.label && x.current === cur && x.target === tgt)) progress.push(item);
-        }
-        const prem = pick(node, ['needs_premium', 'needsPremium', 'premium_required', 'premiumRequired']);
-        if (typeof prem === 'boolean') needsPremium = prem;
+        return;
       }
-      for (const v of Object.values(node)) walk(v, depth + 1);
+      for (const [k, v] of Object.entries(node)) {
+        if (out.total == null && /^(total|lifetime|all_time).*(earning|payout|reward|amount)|^(earning|payout|reward)s?_total$/i.test(k)) {
+          const m = parseAnyMoney(v, k);
+          if (m != null) out.total = m;
+        } else if (!out.nextPayoutDate && /next.*(payout|pay|payment|disbursement)|upcoming.*payout/i.test(k)) {
+          const d = parseAnyDate(v);
+          if (d) out.nextPayoutDate = d;
+        } else if (!statusHint && /(enrollment_status|reward_status|payout_status|eligibility_status|is_enrolled)/i.test(k)) {
+          if (v === true) statusHint = 'enrolled';
+          else if (typeof v === 'string') {
+            if (/enroll|active|approved|enabled/i.test(v)) statusHint = 'enrolled';
+            else if (/pause|suspend/i.test(v)) statusHint = 'paused';
+            else if (/pending|review/i.test(v)) statusHint = 'pending';
+            else if (/eligible/i.test(v) && !/not|in/i.test(v)) statusHint = 'eligible';
+            else if (/not_eligible|ineligible/i.test(v)) statusHint = 'not_eligible';
+          }
+        }
+        if (v && typeof v === 'object') walk(v, depth + 1);
+      }
+      // 咱们增量：通用 status / 达标进度 / needsPremium（原版 JSON 路径无此三项，
+      // 进度与 Premium 由 DOM 行解析；接口若直接给则不丢）
+      const st = pick(node, ['status']);
+      if (typeof st === 'string') {
+        if (/paused|suspended/i.test(st)) flags.paused = true;
+        else if (/pending|under[_ ]?review|in[_ ]?review/i.test(st)) flags.pending = true;
+        else if (/not_eligible|ineligible/i.test(st)) flags.notEligible = true;
+        else if (/enrolled|active|paid/i.test(st)) flags.enrolled = true;
+        else if (/eligible/i.test(st)) flags.eligible = true;
+      }
+      const cur = num(pick(node, ['current', 'current_value', 'currentValue', 'value']));
+      const tgt = num(pick(node, ['target', 'target_value', 'targetValue', 'threshold', 'required', 'goal']));
+      const label = pick(node, ['label', 'name', 'title', 'kind', 'type', 'metric', 'requirement']);
+      if (cur != null && cur >= 0 && tgt != null && tgt > 0 && typeof label === 'string' && label.trim()) {
+        const item = { label: label.trim().slice(0, 120), current: cur, target: tgt };
+        if (!out.progress.some((x) => x.label === item.label && x.current === cur && x.target === tgt)) out.progress.push(item);
+      }
+      const prem = pick(node, ['needs_premium', 'needsPremium', 'premium_required', 'premiumRequired']);
+      if (typeof prem === 'boolean') out.needsPremium = prem;
     })(json, 0);
-    payouts.sort((a, b) => (a.date < b.date ? 1 : -1));
-    let status = 'unknown';
-    if (flags.paused && !payouts.length) status = 'paused';
-    else if (flags.enrolled || payouts.length) status = 'enrolled';
-    else if (flags.pending) status = 'pending';
-    else if (flags.eligible) status = 'eligible';
-    else if (flags.notEligible || progress.length) status = 'not_eligible';
-    if (!payouts.length && status === 'unknown' && !progress.length && needsPremium == null) return null;
-    return { status, payouts, progress, needsPremium };
+    out.payouts = [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+    // resolvePayoutTotal（原版）：total 缺失时以 payouts 合计并标来源
+    if (out.total != null) out.totalSource = 'rewards';
+    else if (out.payouts.length) {
+      out.total = Math.round(out.payouts.reduce((sum, x) => sum + x.amount, 0) * 100) / 100;
+      out.totalSource = 'payouts';
+    }
+    if (out.total != null || out.payouts.length || out.nextPayoutDate) out.status = 'enrolled';
+    else if (statusHint) out.status = statusHint;
+    else if (flags.paused) out.status = 'paused';
+    else if (flags.enrolled) out.status = 'enrolled';
+    else if (flags.pending) out.status = 'pending';
+    else if (flags.eligible) out.status = 'eligible';
+    else if (flags.notEligible || out.progress.length) out.status = 'not_eligible';
+    if (!out.payouts.length && out.status === 'unknown' && !out.progress.length && out.needsPremium == null) return null;
+    return out;
   }
 
   /* 收益页文字行 → { status, total, nextPayoutDate, payouts, progress }
@@ -559,15 +688,24 @@
     return Number.isFinite(n) ? n : null;
   }
   const MONTHS_EN = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  // 真实日历日校验（与 earnings-jetfuel-core validYmd 同口径）：2月31日等不认
+  function validYmdStr(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (!(y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return null;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? s : null;
+  }
   function parseDateText(raw) {
     const s = String(raw == null ? '' : raw).trim();
     let m = /^([A-Z][a-z]{2,8})\.? (\d{1,2}), (\d{4})$/.exec(s);
     if (m) {
       const mi = MONTHS_EN.indexOf(m[1].slice(0, 3).toLowerCase());
-      if (mi >= 0) return m[3] + '-' + String(mi + 1).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0');
+      if (mi >= 0) return validYmdStr(m[3] + '-' + String(mi + 1).padStart(2, '0') + '-' + String(m[2]).padStart(2, '0'));
     }
     m = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/.exec(s) || /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(s);
-    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+    if (m) return validYmdStr(m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0'));
     return null;
   }
   function findProgressLabel(lines, i) {
@@ -579,7 +717,7 @@
 
   function parseRewardsLines(rawLines) {
     const lines = (Array.isArray(rawLines) ? rawLines : []).map((l) => String(l).trim()).filter(Boolean);
-    const out = { status: 'unknown', total: null, nextPayoutDate: null, payouts: [], progress: [] };
+    const out = { status: 'unknown', total: null, nextPayoutDate: null, payouts: [], progress: [], needsPremium: null };
     for (let i = 0; i < lines.length; i++) {
       const v = parseMoneyText(lines[i]);
       if (v == null) continue;
@@ -598,8 +736,11 @@
       const date = parseDateText(lines[i + 1]);
       if (amount != null && date) { out.payouts.push({ date, amount }); i++; }
     }
-    if (out.total == null && out.payouts.length) {
+    // 商店版 parse.js resolvePayoutTotal：total 来源标记 rewards/payouts
+    if (out.total != null) out.totalSource = 'rewards';
+    else if (out.payouts.length) {
       out.total = Math.round(out.payouts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+      out.totalSource = 'payouts';
     }
     // 达标进度 1) "412.3K / 500K" 同行或拆成 "a"、"/ b" 两行
     for (let i = 0; i < lines.length; i++) {
@@ -610,7 +751,13 @@
         cur = parseCountText(lines[i - 1]);
         tgt = parseCountText(lines[i].replace(/^\/\s*/, ''));
       }
-      if (cur != null && tgt) out.progress.push({ label: findProgressLabel(lines, i), current: cur, target: tgt });
+      if (cur != null && tgt) {
+        const label = findProgressLabel(lines, i);
+        // 商店版 core/parse.js:510-515 parseOcrLines 比率步：曝光标签且
+        // 目标 <10000 视为脏值，target 置 null（与要求行步同口径）。
+        const normTgt = IMP_LABEL_RE.test(label) && tgt < MIN_VALID_IMPRESSION_TARGET ? null : tgt;
+        out.progress.push({ label, current: cur, target: normTgt });
+      }
     }
     // 达标进度 2) 要求文案行（at least 500 Verified followers）+ 下一行当前数值
     const seenKinds = new Set();
@@ -644,7 +791,7 @@
   /** 把进度项归类成 impressions / followers（移植自 XGuru parse.classifyProgress） */
   function classifyProgress(progress) {
     const out = {};
-    for (const p of progress || []) {
+    for (const p of (Array.isArray(progress) ? progress : [])) { // 原版 core/parse.js classifyProgress 非数组回 {} 不抛
       if (!p || typeof p !== 'object') continue;
       if (IMP_LABEL_RE.test(p.label || '')) {
         // 商店版 classifyProgress：旧脏缓存曝光目标 <10000 时从 label 重解析自愈。
@@ -671,16 +818,35 @@
     return list.some((t) => PAYWALL_RE.test(String(t || '')));
   }
 
+  /* 原创内容奖励门槛行判定（移植自 XGuru parse.isOcrPremiumRow/
+   * classifyOcrRequirementIcon，AGPL-3.0）：行文案认 Premium 订阅要求，
+   * 左侧状态 SVG path 认 met（勾）/unmet（叉或圈）/unknown。 */
+  const OCR_PREMIUM_ROW_RE = /subscribe to a paid x subscription|premium business|[订訂][阅閱].*付[费費].*x|[订訂][阅閱].*x\s*premium|[订訂][阅閱].*premium/i;
+  function isOcrPremiumRow(text) {
+    return OCR_PREMIUM_ROW_RE.test(String(text || ''));
+  }
+  function classifyOcrRequirementIcon(paths) {
+    const list = (Array.isArray(paths) ? paths : []).map((d) => String(d || '').trim()).filter(Boolean);
+    if (!list.length) return 'unknown';
+    if (list.some((d) => /3\.54\s+3\.22\s+5\.41-6\.84/.test(d))) return 'met';
+    if (list.some((d) => /^M15\.7\s+9\.7\b|13\.42\s+12\b/.test(d)) ||
+      (list.length >= 2 && list.some((d) => /m0\s+2a8\s+8\s+0/.test(d)))) {
+      return 'unmet';
+    }
+    return 'unknown';
+  }
+
   /* 汇总：90 天认证浏览、日均、本周期认证/总浏览、蓝V占比 */
   function summarize(daily, nowMs, cycleStartMs) {
     const now = nowMs || Date.now();
     let vi90 = 0, last7 = 0, days7 = 0, curV = 0, curT = 0;
-    for (const [d, v] of Object.entries(daily || {})) {
+    for (const [d, v0] of Object.entries(daily || {})) {
+      const v = v0 && typeof v0 === 'object' ? v0 : {}; // 脏值行不抛错、不猜数
       const ts = Date.parse(d + 'T00:00:00Z');
       if (!Number.isFinite(ts)) continue;
-      if (now - ts <= 90 * DAY && ts <= now) vi90 += v.impV || 0;
-      if (now - ts <= 7 * DAY && ts <= now) { last7 += v.impV || 0; days7++; }
-      if (cycleStartMs != null && ts >= cycleStartMs && ts <= now) { curV += v.impV || 0; curT += v.imp || 0; }
+      if (now - ts <= 90 * DAY && ts <= now) vi90 += num(v.impV) || 0;
+      if (now - ts <= 7 * DAY && ts <= now) { last7 += num(v.impV) || 0; days7++; }
+      if (cycleStartMs != null && ts >= cycleStartMs && ts <= now) { curV += num(v.impV) || 0; curT += num(v.imp) || 0; }
     }
     return {
       verifiedImpressions90d: vi90,
@@ -692,7 +858,7 @@
   }
 
   // v1.9.155：移除硬编码的固定基准常量——外部数字冒充用户数据，与诚实口径冲突。
-  const api = { parseOverview, parseContent, parseRewards, parseRewardsLines, classifyProgress, isAnalyticsPaywall, summarize, articleExcerpt, parseArticleTitles, bestExcerpt, applyArticleTitles, mergeArticleTitleCache, mergeArticleDetails, decodeUserId };
+  const api = { parseOverview, parseContent, parseRewards, parseAnyMoney, parseAnyDate, parseRewardsLines, classifyProgress, isAnalyticsPaywall, isOcrPremiumRow, classifyOcrRequirementIcon, summarize, articleExcerpt, parseArticleTitles, bestExcerpt, applyArticleTitles, mergeArticleTitleCache, mergeArticleDetails, decodeUserId };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsSyncCore = api;

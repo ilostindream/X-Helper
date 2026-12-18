@@ -10,9 +10,15 @@
   const MONEY_RE = /^\$\s?([\d,]+(?:\.\d{1,2})?)$/;
   const EN_DATE_RE = /^([A-Z][a-z]{2,8})\.? (\d{1,2}), (\d{4})$/;
   const ZH_DATE_RE = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/;
-  const TOTAL_LABEL = /累计|总计|Total|Lifetime|All[- ]time/i;
+  const TOTAL_LABEL = /累计|累計|总计|總計|Total|Lifetime|All[- ]time/i; // 商店版 core/parse.js:431
   const NEXT_LABEL = /下次|Next/i;
-  const DEC = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
+  // 商店版 core/parse.js:433-436 状态标签（回退 parseOcrLines 用；主路径
+  // parseRewardsLines 在 earnings-sync-core 有同套口径）
+  const PAUSED_RE = /暂停|暫停|已停用|suspended|paused/i;
+  const APPLY_RE = /^(申请|申請|立即申请|立即申請|Apply|Apply now|Join)$/i;
+  const PENDING_RE = /审核中|審核中|正在审核|正在審核|Under review|In review|Pending/i;
+  const NOT_ELIGIBLE_RE = /check back later|few steps away from joining|to enroll,\s*you must|稍后再回来查看|稍后再查看|稍後再回來查看|稍後再查看|离加入.*奖励.*还有|離加入.*獎勵.*還有|再完成幾個步驟.*原創內容獎勵|要加入.*必须|要加入.*必須/i;
+  const DEC = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8', { fatal: true }) : null; // 商店版 parse.js UTF8_DECODER fatal
 
   const pad = (n) => String(n).padStart(2, '0');
 
@@ -119,7 +125,8 @@
             if (c < 0x20 && c !== 0x09 && c !== 0x0a && c !== 0x0d) { hasCtrl = true; break; }
           }
           if (!hasCtrl) {
-            const s = utf8Decode(slice).trim();
+            let s = '';
+            try { s = utf8Decode(slice).trim(); } catch (e) { s = ''; } // 非法 UTF-8 整段丢弃（原版同）
             if (s && /[A-Za-z0-9$\u4e00-\u9fff]/.test(s)) { out.push(s); i = j + len; continue; }
           }
         }
@@ -131,8 +138,8 @@
 
   /** 收益页文字行 → { status, total, nextPayoutDate, payouts } */
   function parseOcrLines(lines) {
-    lines = lines.map((l) => String(l).trim()).filter(Boolean);
-    const out = { status: 'unknown', total: null, nextPayoutDate: null, payouts: [] };
+    lines = (Array.isArray(lines) ? lines : []).map((l) => String(l == null ? '' : l).trim()).filter(Boolean);
+    const out = { status: 'unknown', total: null, totalSource: null, nextPayoutDate: null, payouts: [] };
 
     // 累计收益：金额相邻一行带「累计/Total」标签
     for (let i = 0; i < lines.length; i++) {
@@ -157,10 +164,19 @@
       const date = parseDate(lines[i + 1]);
       if (amount != null && date) { out.payouts.push({ date, amount }); i++; }
     }
-    if (out.total == null && out.payouts.length) {
+    if (out.total != null) out.totalSource = 'rewards'; // 商店版 resolvePayoutTotal
+    else if (out.payouts.length) {
       out.total = Math.round(out.payouts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+      out.totalSource = 'payouts';
     }
-    if (out.total != null || out.payouts.length || out.nextPayoutDate) out.status = 'enrolled';
+    // 商店版 core/parse.js:536-540 状态判定链（此前回退路径只有 enrolled，
+    // paused/pending/eligible/not_eligible 全落 unknown；回退无 progress，
+    // not_eligible 只认文案标签）
+    if (lines.some((l) => PAUSED_RE.test(l)) && !out.payouts.length) out.status = 'paused';
+    else if (out.total != null || out.payouts.length || out.nextPayoutDate) out.status = 'enrolled';
+    else if (lines.some((l) => PENDING_RE.test(l))) out.status = 'pending';
+    else if (lines.some((l) => APPLY_RE.test(l))) out.status = 'eligible';
+    else if (lines.some((l) => NOT_ELIGIBLE_RE.test(l))) out.status = 'not_eligible';
     return out;
   }
 
