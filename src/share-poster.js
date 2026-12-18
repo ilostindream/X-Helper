@@ -338,7 +338,7 @@
   function payoutTemplates(d, lang) {
     const url = SITE_URL;
     const en = lang === 'en';
-    const L = (zh, e, ja) => (en ? e : lang === 'ja' ? (ja || zh) : zh);
+    const L = (zh, e, ja) => (en ? e : lang === 'ja' ? (ja || e) : zh); // ja 缺译回退英文不裸露中文（原版 share.js 仅中英，ja 为咱们扩展）
     const act0 = fmtMoney(d.actual, 0);
     const act2 = fmtMoney(d.actual);
     const hasTotal = d.total != null && Number.isFinite(Number(d.total)) && Number(d.total) > 0;
@@ -591,7 +591,7 @@
   }
 
   function drawPayoutCard(g, d, avatar, logo, spiritImg, lang) {
-    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || zh) : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const V_ = { fmtMoney, fmtDay: fmtDayDot, fmtCount: (v) => fmtCountLang(v, lang) };
     // 1. 洁白整洁 4:5 画布 + 顶部天蓝云朵横幅 + 小精灵
     g.fillStyle = '#ffffff';
@@ -967,43 +967,34 @@
       drawExposureFooter(g3, pm.qy, pm.qs, lang);
       return new Promise((resolve) => c3.toBlob((b) => resolve(b), 'image/png'));
     }
+    // 数据卡版式照商店版 0.1.26 share.js draw() 数据分支（2245-2456）：
+    // posterMetrics 动态高（1305-1329，咱们已移植未接）、drawHeader
+    // （1330-1427）、主卡 cy230/ch690、drawStatsStrip（1449-1516）、
+    // 爆款卡 tag 胶囊+名次圆标+右侧曝光、drawFooter（2226-2243，
+    // 咱们 drawExposureFooter 同版式品牌适配）。数据字段适配咱们
+    // sharePosterData（trendSum/progress.current/target/topPosts≤3；
+    // 无 settings.range，tag 无天数时用「近期最爆」不编口径）。
     const en = lang === 'en';
-    const L = (zh, e) => (en ? e : zh);
+    const L = (zh, e, ja) => (en ? e : lang === 'ja' ? (ja || e) : zh);
     const data = d || {};
+    const pm = posterMetrics(data);
+    const { topPosts, ty, rowH, th, qy, qs } = pm;
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = pm.width; c.height = pm.height;
     const g = c.getContext('2d');
-    const avatar = await loadBitmap(data.avatar);
+    const [avatar, logo] = await Promise.all([
+      loadBitmap(data.avatar),
+      loadBitmap((() => { try { return chrome.runtime.getURL('icons/icon128.png'); } catch (e) { return null; } })()),
+    ]);
     g.fillStyle = '#f7f9f9';
-    g.fillRect(0, 0, W, H);
-    // 头部：头像 + 昵称/@handle + 粉丝
-    const hx = 60, hy = 56;
-    g.save();
-    g.beginPath(); g.arc(hx + 44, hy + 44, 44, 0, Math.PI * 2); g.clip();
-    if (avatar) g.drawImage(avatar, hx, hy, 88, 88);
-    else { g.fillStyle = BLUE; g.fillRect(hx, hy, 88, 88); g.fillStyle = '#fff'; font(g, 40, 800); g.textAlign = 'center'; g.fillText(String(data.name || data.handle || '?').slice(0, 1), hx + 44, hy + 58); g.textAlign = 'left'; }
-    g.restore();
-    g.fillStyle = INK; font(g, 38, 800);
-    g.fillText(fitText(g, data.name || data.handle || 'X Creator', 560), hx + 112, hy + 40);
-    g.fillStyle = MUTE; font(g, 28, 500);
-    const sub = '@' + String(data.handle || '') + (num(data.followers) != null ? ' · ' + fmtCount(data.followers) + L(' 粉丝', ' followers') : '')
-      + (num(data.verifiedFollowers) != null ? ' · ' + fmtCount(data.verifiedFollowers) + L(' 蓝V粉丝', ' verified') : '');
-    g.fillText(fitText(g, sub, 640), hx + 112, hy + 82);
-    g.fillStyle = BLUE; font(g, 30, 800); g.textAlign = 'right';
-    g.fillText('X-Helper', W - 60, hy + 44);
-    g.fillStyle = MUTE; font(g, 24, 500);
-    g.fillText(L('创作者数据海报', 'Creator data poster'), W - 60, hy + 82);
-    g.textAlign = 'left';
-    // 主卡
-    const cx = 60, cy = 196, cw = W - 120, ch = 700;
-    g.save();
-    g.shadowColor = 'rgba(15,20,25,0.10)'; g.shadowBlur = 36; g.shadowOffsetY = 10;
-    g.fillStyle = '#fff'; rr(g, cx, cy, cw, ch, 44); g.fill();
-    g.restore();
+    g.fillRect(0, 0, pm.width, pm.height);
+    drawHeader(g, Object.assign({}, data, { displayName: data.displayName || data.name || null }), avatar, logo, lang);
+    const cx = 60, cy = 230, cw = W - 120, ch = 690;
+    shadowCard(g, cx, cy, cw, ch, 44);
     const px = cx + 56;
     if (data.enrolled) {
       g.fillStyle = MUTE; font(g, 30, 600);
-      g.fillText(L('累计内容奖励收益', 'Total Creator Rewards earned'), px, cy + 82);
+      g.fillText(L('累计内容奖励收益', 'Total Creator Rewards earned', 'コンテンツ収益の累計'), px, cy + 82);
       g.fillStyle = INK; font(g, 112, 800);
       g.fillText(fmtMoney(data.total), px - 4, cy + 200);
       const bars = (Array.isArray(data.payouts) ? data.payouts.slice(-4) : []).map((p) => ({ amt: num(p.amount) || 0, label: fmtMoney(p.amount, 0), date: fmtDay(p.date), kind: 'past' }));
@@ -1026,22 +1017,23 @@
           g.fillStyle = b.kind === 'next' ? BLUE : INK; font(g, 34, 800);
           g.fillText(b.label, x + colW / 2, y - 18);
           g.fillStyle = b.kind === 'next' ? INK : MUTE; font(g, 26, b.kind === 'next' ? 800 : 500);
-          g.fillText(b.kind === 'next' ? b.date + L(' 预估', ' est.') : b.date, x + colW / 2, base + 40);
+          g.fillText(b.kind === 'next' ? b.date + L(' 预估', ' est.', ' 予想') : b.date, x + colW / 2, base + 40);
           g.textAlign = 'left';
         });
       }
+      const ratio = num(data.share) != null ? data.share / 0.1 : null;
       const stats = [
-        [L('下次预估', 'Next payout est.'), num(data.nextEst) != null ? fmtMoney(data.nextEst, 0) : '—', BLUE],
-        [L('本期蓝V曝光', 'Verified views'), fmtCount(data.periodVerified), INK],
-        [L('蓝V占比', 'Verified share'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK,
-          num(data.share) != null ? '×' + (data.share / 0.1).toFixed(1) : '', num(data.share) != null && data.share / 0.1 < 1],
+        [L('下次预估', 'Next payout est.', '次回予想'), num(data.nextEst) != null ? fmtMoney(data.nextEst, 0) : '—', BLUE],
+        [L('本期蓝V曝光', 'Verified views', '今期の認証表示'), fmtCount(data.periodVerified), INK],
+        [L('蓝V占比', 'Verified share', '認証比率'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK,
+          ratio != null ? '×' + ratio.toFixed(1) : '', ratio != null && ratio < 1],
       ];
-      drawStats(g, cx, cw, px, cy + 560, stats);
+      drawStatsStrip(g, cx, cw, px, cy + 560, stats);
     } else {
       g.fillStyle = MUTE; font(g, 30, 600);
-      g.fillText(L('近 7 天蓝V曝光', 'Verified views · last 7 days'), px, cy + 82);
+      g.fillText(L('近 7 天蓝V曝光', 'Verified views · last 7 days', '直近7日の認証表示'), px, cy + 82);
       g.fillStyle = INK; font(g, 112, 800);
-      g.fillText('+' + fmtCount(data.trendSum || 0), px - 4, cy + 200);
+      g.fillText('+' + fmtCount(num(data.trendSum) != null ? data.trendSum : (data.trend ? data.trend.sum : 0)), px - 4, cy + 200);
       const sp = Array.isArray(data.spark) ? data.spark.filter((v) => Number.isFinite(v)) : [];
       if (sp.length > 1) {
         const x0 = px, x1 = cx + cw - 56, y0 = cy + 250, y1 = cy + 440;
@@ -1058,74 +1050,80 @@
       }
       const prog = data.progress || {};
       const rows = [
-        [L('90 天认证曝光', 'Verified views · 90d'), prog.impressions],
-        [L('认证粉丝', 'Verified followers'), prog.followers],
+        [L('90 天认证曝光', 'Verified views · 90d', '90日の認証表示'), prog.impressions],
+        [L('认证粉丝', 'Verified followers', '認証フォロワー'), prog.followers],
       ].filter((r) => r[1] && r[1].target > 0);
-      rows.forEach(([k, p], i) => {
-        const y = cy + 510 + i * 84;
-        const ratio = Math.max(0, Math.min(1, (num(p.current) || 0) / p.target));
-        g.fillStyle = MUTE; font(g, 26, 600); g.fillText(k, px, y);
-        g.fillStyle = INK; font(g, 26, 800); g.textAlign = 'right';
-        g.fillText(fmtCount(p.current) + ' / ' + fmtCount(p.target), cx + cw - 56, y);
-        g.textAlign = 'left';
-        g.fillStyle = LINE; rr(g, px, y + 14, cw - 112, 14, 7); g.fill();
-        g.fillStyle = BLUE; rr(g, px, y + 14, Math.max(14, (cw - 112) * ratio), 14, 7); g.fill();
-      });
-      if (!rows.length) {
+      if (rows.length && data.showProgress !== false) {
+        rows.forEach(([k, p], i) => {
+          const y = cy + 510 + i * 84;
+          const pct = p.pct != null ? Math.max(0, Math.min(1, p.pct))
+            : Math.max(0, Math.min(1, (num(p.current) || 0) / p.target));
+          g.fillStyle = MUTE; font(g, 26, 500); g.fillText(k, px, y);
+          g.textAlign = 'right';
+          g.fillStyle = INK; font(g, 26, 800);
+          g.fillText(fmtCount(p.current) + ' / ' + fmtCount(p.target), cx + cw - 56, y);
+          g.textAlign = 'left';
+          g.fillStyle = LINE; rr(g, px, y + 18, cw - 112, 16, 8); g.fill();
+          g.fillStyle = BLUE; rr(g, px, y + 18, Math.max(16, (cw - 112) * pct), 16, 8); g.fill();
+        });
+      } else if (!rows.length) {
         const stats = [
-          [L('粉丝', 'Followers'), fmtCount(data.followers), INK],
-          [L('蓝V粉丝', 'Verified followers'), fmtCount(data.verifiedFollowers), BLUE],
-          [L('蓝V占比', 'Verified share'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK],
+          [L('粉丝', 'Followers', 'フォロワー'), fmtCount(data.followers), INK],
+          [L('蓝V粉丝', 'Verified followers', '認証フォロワー'), fmtCount(data.verifiedFollowers), BLUE],
+          [L('蓝V占比', 'Verified share', '認証比率'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK],
         ];
-        drawStats(g, cx, cw, px, cy + 560, stats);
+        drawStatsStrip(g, cx, cw, px, cy + 560, stats);
       }
     }
-    // 热帖卡
-    let fy = cy + ch + 36;
-    if (data.top && data.top.text) {
-      g.fillStyle = '#fff'; rr(g, cx, fy, cw, 196, 36); g.fill();
-      g.fillStyle = MUTE; font(g, 26, 700);
-      g.fillText(L('近期爆款', 'Top post') + (num(data.top.impressions) != null ? ' · ' + fmtCount(data.top.impressions) + L(' 曝光', ' views') : ''), px, fy + 52);
-      g.fillStyle = INK; font(g, 30, 500);
-      wrapLines(g, data.top.text, cw - 112, 3).forEach((ln, i) => g.fillText(ln, px, fy + 102 + i * 42));
-      fy += 196 + 36;
+    // 爆款卡（原版 share.js:2387-2450：最多 3 条、tag 胶囊、名次圆标、
+    // 右侧曝光数与标题垂直居中）
+    if (topPosts.length) {
+      shadowCard(g, cx, ty, cw, th, 36);
+      font(g, 24, 800);
+      const tag = num(data.range) != null
+        ? L('🔥 近 ' + data.range + ' 天最爆', topPosts.length > 1 ? '🔥 Top posts · ' + data.range + 'd' : '🔥 Top post · ' + data.range + 'd', '🔥 直近' + data.range + '日のトップ')
+        : L('🔥 近期最爆', topPosts.length > 1 ? '🔥 Top posts' : '🔥 Top post', '🔥 直近のトップ');
+      const tagW = g.measureText(tag).width + 32;
+      g.fillStyle = 'rgba(245,179,1,0.16)';
+      rr(g, px, ty + 26, tagW, 42, 21); g.fill();
+      g.fillStyle = '#8a5a00';
+      g.textBaseline = 'middle';
+      g.fillText(tag, px + 16, ty + 47);
+      const rankCols = ['#f5b301', '#8fa0b2', '#d4824a'];
+      const rightX = cx + cw - 56;
+      topPosts.forEach((item, i) => {
+        const ry = ty + 88 + i * rowH;
+        if (i > 0) {
+          g.strokeStyle = LINE; g.lineWidth = 1.5;
+          g.beginPath(); g.moveTo(px, ry); g.lineTo(rightX, ry); g.stroke();
+        }
+        const midY = ry + rowH / 2;
+        const unit = L('曝光', 'views', '表示');
+        const imp = fmtCount(item.impressions);
+        g.textAlign = 'right'; g.textBaseline = 'middle';
+        g.fillStyle = MUTE; font(g, 22, 500);
+        const unitW = g.measureText(unit).width;
+        g.fillText(unit, rightX, midY + 2);
+        g.fillStyle = BLUE; font(g, 32, 800);
+        const numW = g.measureText(imp).width;
+        g.fillText(imp, rightX - unitW - 8, midY);
+        const badgeR = 16, badgeCx = px + badgeR;
+        g.beginPath(); g.arc(badgeCx, midY, badgeR, 0, Math.PI * 2);
+        g.fillStyle = rankCols[i] || '#8fa0b2'; g.fill();
+        g.fillStyle = '#fff'; g.textAlign = 'center'; font(g, 20, 800);
+        g.fillText(String(i + 1), badgeCx, midY + 1);
+        const tx = px + badgeR * 2 + 16;
+        const maxTitleW = Math.max(120, rightX - numW - unitW - 8 - 24 - tx);
+        const cleanText = String(item.text || '').replace(/\s+/g, ' ').trim();
+        g.textAlign = 'left'; g.fillStyle = INK; font(g, 28, 600);
+        g.fillText(fitText(g, cleanText, maxTitleW), tx, midY);
+      });
+      g.textBaseline = 'alphabetic';
+      g.textAlign = 'left';
     }
-    // 页脚：二维码 + 品牌
-    const qs = 150;
-    const qy = Math.min(fy, H - qs - 56);
-    drawQr(g, cx + 10, qy, qs, SITE_URL);
-    g.fillStyle = INK; font(g, 34, 800);
-    g.fillText('X-Helper', cx + qs + 48, qy + 52);
-    g.fillStyle = MUTE; font(g, 26, 500);
-    g.fillText(L('扫码看你的收益预估与爆款数据', 'Scan to track payouts & top posts'), cx + qs + 48, qy + 96);
-    g.fillText('xhelper.yoxp.com', cx + qs + 48, qy + 136);
+    drawExposureFooter(g, qy, qs, lang);
     return new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'));
   }
-  function drawStats(g, cx, cw, px, sy, stats) {
-    const colW = (cw - 112) / 3;
-    g.strokeStyle = LINE; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(px, sy - 36); g.lineTo(cx + cw - 56, sy - 36); g.stroke();
-    stats.forEach(([label, value, color, sub, subWarn], i) => {
-      const x = px + i * colW;
-      g.fillStyle = MUTE; font(g, 25, 600); g.fillText(label, x, sy + 6);
-      g.fillStyle = color; font(g, 44, 800);
-      const v = fitText(g, value, colW - 12);
-      g.fillText(v, x, sy + 62);
-      if (sub) { // 原版 share.js drawStatsStrip：蓝V占比后 ×倍数胶囊（低于均值灰、否则绿）
-        font(g, 20, 700);
-        const subW = g.measureText(sub).width + 18;
-        const bx = x + g.measureText(v).width + 10, by = sy + 28, bh = 34;
-        g.fillStyle = subWarn ? 'rgba(83,100,113,0.10)' : 'rgba(0,186,124,0.12)';
-        rr(g, bx, by, subW, bh, bh / 2); g.fill();
-        g.fillStyle = subWarn ? MUTE : '#00a36c';
-        g.textBaseline = 'middle';
-        g.fillText(sub, bx + 9, by + bh / 2 + 1);
-        g.textBaseline = 'alphabetic';
-      }
-    });
-  }
-
-
   /* ---------- 曝光分享卡（照商店版 0.1.26 content/share.js 移植，AGPL-3.0） ----------
    * collectExposure 116-303 / exposureTemplates 471-755 / posterMetrics 1305-1329 /
    * drawHeader 1330-1427 / drawMetricChange 1428-1448 / drawStatsStrip 1449-1516 /
@@ -1145,13 +1143,19 @@
       : rounded > 999 ? '999%+' : rounded + '%';
     return { direction: pct > 0 ? 'up' : 'down', amount, color: pct > 0 ? '#22795e' : '#b44b53', path: CHANGE_ARROW };
   }
-  function fmtHour(ms) {
+  // 小时标签照商店版 content/share.js:77-91 fmtHour/fmtHM(ms, tz)：
+  // 有统计时区走 core/tz.js（咱们 earnings-tz.js XAM.Timezone），无 tz 才本地。
+  function fmtHour(ms, tz) {
     if (!ms || !Number.isFinite(ms)) return '—';
+    const T = root.XAM && root.XAM.Timezone;
+    if (tz && T && typeof T.fmtHour === 'function') return T.fmtHour(ms, tz);
     const d = new Date(ms);
     return String(d.getHours()).padStart(2, '0') + ':00';
   }
-  function fmtHM(ms) {
+  function fmtHM(ms, tz) {
     if (!ms || !Number.isFinite(ms)) return '—';
+    const T = root.XAM && root.XAM.Timezone;
+    if (tz && T && typeof T.fmtHM === 'function') return T.fmtHM(ms, tz);
     const d = new Date(ms);
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
@@ -1196,7 +1200,7 @@
 
   function collectExposure(m, state, lang) {
     m = m || {};
-    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const FC = (v) => fmtCountLang(v, lang);
     const st = state || {};
     const scope = st.scope === 'today' ? 'today' : '7d';
@@ -1242,8 +1246,8 @@
       const hours = officialH || (derivedH && derivedH.length >= 3 ? derivedH : null);
       let chart = null;
       if (hours) {
-        chart = { mode: 'hourly', title: L('今日增长趋势', "Today's growth trend"), cap: '', zoom: false,
-          points: hours.map((h) => ({ val: h.imp || 0, label: fmtHour(h.ts) })) };
+        chart = { mode: 'hourly', title: L('今日增长趋势', "Today's growth trend", '本日の増加推移'), cap: '', zoom: false,
+          points: hours.map((h) => ({ val: h.imp || 0, label: fmtHour(h.ts, m.tz || null) })) };
       } else if (m.todayTrace && m.todayTrace.length >= 2) {
         const rawTrace = m.todayTrace;
         let trace = rawTrace;
@@ -1252,8 +1256,8 @@
           for (let i = 0; i < 23; i++) trace.push(rawTrace[Math.round((i / 23) * (rawTrace.length - 1))]);
           trace.push(rawTrace[rawTrace.length - 1]);
         }
-        chart = { mode: 'trace', title: L('今日增长趋势', "Today's growth trend"), cap: '', zoom: true,
-          points: trace.map((pt) => ({ val: pt.total || 0, label: fmtHM(pt.ts) })) };
+        chart = { mode: 'trace', title: L('今日增长趋势', "Today's growth trend", '本日の増加推移'), cap: '', zoom: true,
+          points: trace.map((pt) => ({ val: pt.total || 0, label: fmtHM(pt.ts, m.tz || null) })) };
       }
       const rawItems = published ? published.items : exp.items || [];
       const filtered = kind === 'all' ? rawItems : rawItems.filter((x) => x.kind === kind);
@@ -1263,18 +1267,18 @@
         total: item.impressions || 0, isDelta: !published, rate: item.rate || 0,
       }));
       const stats = [
-        [L('蓝V曝光（估算）', 'Est. verified'), estVerified != null ? FC(estVerified) : '—', BLUE],
+        [L('蓝V曝光（估算）', 'Est. verified', '認証表示（推定）'), estVerified != null ? FC(estVerified) : '—', BLUE],
         published
-          ? [L('今日新帖曝光', 'New post views'), FC(published.views[kind]), INK, L(itemCount + ' 条', itemCount + ' items'), true]
-          : [L('今日总曝光', "Today's views"), '+' + FC(trackedSum), INK, L(itemCount + ' 篇', itemCount + ' posts'), true],
-        change ? [L('较昨日同期', 'vs same time yesterday'), change]
-          : share != null ? [L('蓝V占比', 'Verified share'), Math.round(share * 100) + '%', INK]
-          : [L('未归因曝光', 'Unattributed'), FC(untracked), MUTE],
+          ? [L('今日新帖曝光', 'New post views', '本日の新規投稿表示'), FC(published.views[kind]), INK, L(itemCount + ' 条', itemCount + ' items', itemCount + ' 件'), true]
+          : [L('今日总曝光', "Today's views", '本日の総表示'), '+' + FC(trackedSum), INK, L(itemCount + ' 篇', itemCount + ' posts', itemCount + ' 件'), true],
+        change ? [L('较昨日同期', 'vs same time yesterday', '昨日同時刻比'), change]
+          : share != null ? [L('蓝V占比', 'Verified share', '認証比率'), Math.round(share * 100) + '%', INK]
+          : [L('未归因曝光', 'Unattributed', '未帰属表示'), FC(untracked), MUTE],
       ];
       return Object.assign(base, {
         day,
-        scopeBadge: day ? L('今日曝光 · ' + fmtDayDot(day), 'Today · ' + fmtDayDot(day)) : L('今日曝光明细', "Today's views"),
-        heroLabel: L('今日实时总曝光', 'Today live total views'),
+        scopeBadge: day ? L('今日曝光 · ' + fmtDayDot(day), 'Today · ' + fmtDayDot(day), '本日の表示 · ' + fmtDayDot(day)) : L('今日曝光明细', "Today's views", '本日の表示明細'),
+        heroLabel: L('今日实时总曝光', 'Today live total views', '本日のリアルタイム総表示'),
         heroValue: liveTotal != null ? liveTotal : trackedSum,
         heroHasValue: liveTotal != null || trackedSum > 0,
         heroDeltaPct: changePct, estVerified, trackedSum, itemCount, share,
@@ -1299,7 +1303,7 @@
     const active = (isDelta ? r7.delta : r7.published) || { items: [], sum: 0, counts: { all: 0 } };
     const days = m.daily7 || [];
     const dateRange = days.length >= 2
-      ? fmtDayDot(days[0].date) + L(' ～ ', ' ~ ') + fmtDayDot(days[days.length - 1].date) : '';
+      ? fmtDayDot(days[0].date) + L(' ～ ', ' ~ ', ' ～ ') + fmtDayDot(days[days.length - 1].date) : '';
     const total7d = m.trendTotal && m.trendTotal.sum != null ? m.trendTotal.sum : null;
     const verified7d = m.trend && m.trend.sum != null ? m.trend.sum
       : (num(m.trendSum) != null ? m.trendSum : null);
@@ -1308,8 +1312,8 @@
     const changePct = trend && trend.changePct != null ? trend.changePct : null;
     const chart = days.length >= 2 ? {
       mode: 'daily7', metric: chartMetric,
-      title: L('近 7 天每日走势', 'Daily trend (7d)'),
-      cap: chartMetric === 'imp' ? L('总曝光 · 每日', 'Total views · daily') : L('蓝V曝光 · 每日', 'Verified views · daily'),
+      title: L('近 7 天每日走势', 'Daily trend (7d)', '直近7日の推移'),
+      cap: chartMetric === 'imp' ? L('总曝光 · 每日', 'Total views · daily', '総表示 · 日別') : L('蓝V曝光 · 每日', 'Verified views · daily', '認証表示 · 日別'),
       zoom: false,
       points: days.map((pt) => ({ val: pt[chartMetric] || 0, label: fmtDayDot(pt.date) })),
     } : null;
@@ -1322,15 +1326,15 @@
     const itemCount = (active.counts && active.counts.all) || 0;
     const ratio = share7d != null ? share7d / 0.1 : null;
     const stats = [
-      [L('近 7 天蓝V曝光', 'Verified views'), verified7d != null ? FC(verified7d) : '—', BLUE],
-      [L('蓝V占比', 'Verified share'), share7d != null ? Math.round(share7d * 100) + '%' : '—', INK,
+      [L('近 7 天蓝V曝光', 'Verified views', '直近7日の認証表示'), verified7d != null ? FC(verified7d) : '—', BLUE],
+      [L('蓝V占比', 'Verified share', '認証比率'), share7d != null ? Math.round(share7d * 100) + '%' : '—', INK,
         ratio != null ? '×' + ratio.toFixed(1) : '', ratio != null && ratio < 1],
-      [isDelta ? L('追踪新增合计', 'Tracked gains') : L('7天发布总曝光', 'Published total'),
-        (isDelta ? '+' : '') + FC(active.sum || 0), INK, L(itemCount + ' 篇', itemCount + ' items'), true],
+      [isDelta ? L('追踪新增合计', 'Tracked gains', '追跡増加の合計') : L('7天发布总曝光', 'Published total', '7日間の投稿総表示'),
+        (isDelta ? '+' : '') + FC(active.sum || 0), INK, L(itemCount + ' 篇', itemCount + ' items', itemCount + ' 件'), true],
     ];
     return Object.assign(base, {
-      scopeBadge: dateRange ? L('近 7 天 · ' + dateRange, 'Last 7d · ' + dateRange) : L('近 7 天曝光明细', 'Last 7 days views'),
-      heroLabel: total7d != null ? L('近 7 天总曝光', 'Total views · last 7 days') : L('近 7 天蓝V曝光', 'Verified views · last 7 days'),
+      scopeBadge: dateRange ? L('近 7 天 · ' + dateRange, 'Last 7d · ' + dateRange, '直近7日 · ' + dateRange) : L('近 7 天曝光明细', 'Last 7 days views', '直近7日の表示明細'),
+      heroLabel: total7d != null ? L('近 7 天总曝光', 'Total views · last 7 days', '直近7日の総表示') : L('近 7 天蓝V曝光', 'Verified views · last 7 days', '直近7日の認証表示'),
       heroValue: total7d != null ? total7d : (verified7d != null ? verified7d : 0),
       heroHasValue: total7d != null || verified7d != null,
       heroDeltaPct: changePct, total7d, verified7d, share7d,
@@ -1342,7 +1346,7 @@
     const url = SITE_URL;
     const joinEn = (arr) => (arr.length <= 1 ? arr[0] || '' : arr.length === 2 ? arr[0] + ' and ' + arr[1] : arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1]);
     const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const FC = (v) => fmtCountLang(v, lang);
     const isToday = d.scope === 'today';
     const hasHero = !!d.heroHasValue && d.heroValue != null && Number.isFinite(d.heroValue) && d.heroValue > 0;
@@ -1657,7 +1661,7 @@
 
 
   function drawHeader(g, d, avatar, logo, lang) {
-    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const ax = 72, ay = 72, as = 104;
     g.save();
     g.beginPath();
@@ -1725,7 +1729,7 @@
         g.fillStyle = INK;
         g.fillText(fNum, fx, midY);
         fx += g.measureText(fNum).width;
-        const fUnit = L(' 粉丝', ' followers');
+        const fUnit = L(' 粉丝', ' followers', ' フォロワー');
         font(g, 24, 500);
         g.fillStyle = MUTE;
         g.fillText(fUnit, fx, midY);
@@ -1746,7 +1750,7 @@
         g.fillStyle = BLUE;
         g.fillText(vNum, fx, midY);
         fx += g.measureText(vNum).width;
-        const vUnit = L(' 蓝 V 粉丝', ' verified');
+        const vUnit = L(' 蓝 V 粉丝', ' verified', ' 認証フォロワー');
         font(g, 24, 500);
         g.fillStyle = MUTE;
         g.fillText(vUnit, fx, midY);
@@ -2035,7 +2039,7 @@
 
 
   function drawExposureCard(g, d, pm, lang) {
-    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const FC = (v) => fmtCountLang(v, lang);
     const cx = 60, cy = pm.cy, cw = W - 120, ch = pm.ch;
     shadowCard(g, cx, cy, cw, ch, 44);
@@ -2088,18 +2092,18 @@
       shadowCard(g, cx, ty, cw, pm.th, 36);
       font(g, 24, 800);
       const kindSuffix = d.kind === 'post'
-        ? L(' · 短帖', ' · Posts')
+        ? L(' · 短帖', ' · Posts', ' · 投稿')
         : d.kind === 'article'
-          ? L(' · 文章', ' · Articles')
+          ? L(' · 文章', ' · Articles', ' · 記事')
           : d.kind === 'reply'
-            ? L(' · 回复', ' · Replies')
+            ? L(' · 回复', ' · Replies', ' · 返信')
             : '';
       const tagBase = d.scope === 'today'
-        ? d.isDelta ? L(`🔥 今日贡献 Top ${pm.items.length}`, `🔥 Today top ${pm.items.length}`)
-          : L(`🔥 今日发布 Top ${pm.items.length}`, `🔥 Top published today (${pm.items.length})`)
+        ? d.isDelta ? L(`🔥 今日贡献 Top ${pm.items.length}`, `🔥 Today top ${pm.items.length}`, `🔥 本日の貢献 Top ${pm.items.length}`)
+          : L(`🔥 今日发布 Top ${pm.items.length}`, `🔥 Top published today (${pm.items.length})`, `🔥 本日の投稿 Top ${pm.items.length}`)
         : d.isDelta
-          ? L(`🔥 近 7 天新增 Top ${pm.items.length}`, `🔥 Top gainers (7d)`)
-          : L(`🔥 近 7 天发布 Top ${pm.items.length}`, `🔥 Top published (7d)`);
+          ? L(`🔥 近 7 天新增 Top ${pm.items.length}`, `🔥 Top gainers (7d)`, `🔥 直近7日の増加 Top ${pm.items.length}`)
+          : L(`🔥 近 7 天发布 Top ${pm.items.length}`, `🔥 Top published (7d)`, `🔥 直近7日の投稿 Top ${pm.items.length}`);
       const tag = tagBase + kindSuffix;
       const tagW = g.measureText(tag).width + 32;
       g.fillStyle = 'rgba(245, 179, 1, 0.16)';
@@ -2111,10 +2115,10 @@
 
       const rankCols = ['#f5b301', '#8fa0b2', '#d4824a', '#9aa7b4', '#9aa7b4'];
       const kindChip = (k) => (
-        k === 'article' ? L('文章', 'Article') : k === 'reply' ? L('回复', 'Reply') : L('短帖', 'Post')
+        k === 'article' ? L('文章', 'Article', '記事') : k === 'reply' ? L('回复', 'Reply', '返信') : L('短帖', 'Post', '投稿')
       );
       const fallbackTxt = (k) => (
-        k === 'article' ? L('（文章）', '(Article)') : k === 'reply' ? L('（回复）', '(Reply)') : L('（无文字）', '(no text)')
+        k === 'article' ? L('（文章）', '(Article)', '（記事）') : k === 'reply' ? L('（回复）', '(Reply)', '（返信）') : L('（无文字）', '(no text)', '（テキストなし）')
       );
 
       pm.items.forEach((item, i) => {
@@ -2130,7 +2134,7 @@
         const midY = ry + pm.rowH / 2;
 
         // 右侧增量/曝光数值
-        const unit = L('曝光', 'views');
+        const unit = L('曝光', 'views', '表示');
         const valStr = `${item.isDelta ? '+' : ''}${FC(item.value)}`;
         g.textAlign = 'right';
         g.textBaseline = 'middle';
@@ -2184,7 +2188,7 @@
 
 
   function drawExposureFooter(g, qy, qs, lang) {
-    const L = (zh, e) => (lang === 'en' ? e : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const qx = W - 72 - qs;
     shadowCard(g, qx - 12, qy - 12, qs + 24, qs + 24, 20);
     drawQr(g, qx, qy, qs, SITE_URL);
@@ -2192,10 +2196,10 @@
     g.textAlign = 'right';
     g.fillStyle = INK;
     font(g, 34, 800);
-    g.fillText(L('X-Helper · X 创作者收益助手', 'X-Helper · X creator earnings tracker'), qrTextX, qy + 60);
+    g.fillText(L('X-Helper · X 创作者收益助手', 'X-Helper · X creator earnings tracker', 'X-Helper · Xクリエイター収益トラッカー'), qrTextX, qy + 60);
     g.fillStyle = MUTE;
     font(g, 26, 500);
-    g.fillText(L('扫码立即加入', 'Scan to join now'), qrTextX, qy + 106);
+    g.fillText(L('扫码立即加入', 'Scan to join now', 'QRで今すぐ参加'), qrTextX, qy + 106);
     g.textAlign = 'left';
   }
 
@@ -2587,7 +2591,20 @@
   async function fillComposer(blob, text) {
     const opened = await openComposer();
     let ed = opened.editor;
-    if (!ed) return { ok: false, reason: 'no-composer' };
+    if (!ed) {
+      // 商店版 share.js:3898-3910 postToX 找不到发帖框兜底：复制图片到
+      // 剪贴板并打开带文案的 intent 发帖页（只填入，不一键发布）。
+      const first = (Array.isArray(blob) ? blob : blob ? [blob] : []).filter(Boolean)[0];
+      let copied = false;
+      if (first) {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': first })]);
+          copied = true;
+        } catch (e) { /* 剪贴板不可用时只带文案（同原版） */ }
+      }
+      window.open('https://x.com/intent/post?text=' + encodeURIComponent(String(text || '')), '_blank', 'noopener');
+      return { ok: false, reason: 'no-composer', intent: true, copied };
+    }
     const filled = await fillEditorText(ed, String(text || ''), opened.autoPrefillHandle);
     ed = filled.editor || ed;
     if (!filled.ok) return { ok: false, reason: filled.reason || 'text', stable: false };
@@ -2640,9 +2657,141 @@
    * 填入成功即关弹窗；一键发布不移植——代发帖不在服务范围） ---------- */
   let activeEl = null;
   let activeOnClose = null;
+  let prevFocusEl = null;
   let prevOverflow = null;
   let activeObjUrl = '';
+  let stopLoadingWaves = null;
+  let stopAutoHideScrollbars = null;
+  // 商店版 share.js:4037-4074 bindAutoHideScrollbars 原样（1100ms，
+  // wheel 只认 .txt/.main → 咱们 .xsp-text/.xsp-main）：滚动/滚轮时
+  // 加 xp-scrolling 露出滚动条。此前分享弹窗从不加类。
+  function bindAutoHideScrollbars(rootEl, delayMs) {
+    if (!rootEl || typeof rootEl.addEventListener !== 'function') return () => {};
+    const timers = new Map();
+    const reveal = (el) => {
+      if (!el || !el.classList) return;
+      el.classList.add('xp-scrolling');
+      const prev = timers.get(el);
+      if (prev) clearTimeout(prev);
+      timers.set(el, setTimeout(() => {
+        timers.delete(el);
+        el.classList.remove('xp-scrolling');
+      }, delayMs == null ? 1100 : delayMs));
+    };
+    const onScroll = (ev) => {
+      if (ev && ev.isTrusted === false) return; // 合成 scroll 不露滚动条（商店版 share.js:4249 bindAutoHideScrollbars 在 shadow 内，咱们 backdrop light DOM 自守）
+      const el = ev && ev.target;
+      if (el && el.nodeType === 1) reveal(el);
+    };
+    const onWheel = (ev) => {
+      if (ev && ev.isTrusted === false) return; // 合成 wheel 不露滚动条（同上）
+      let cur = ev && ev.target;
+      while (cur && cur.nodeType === 1) {
+        if (cur.matches && cur.matches('.xsp-text, .xsp-main')) {
+          if (cur.scrollHeight > cur.clientHeight + 1 || cur.scrollWidth > cur.clientWidth + 1) {
+            reveal(cur);
+            return;
+          }
+        }
+        cur = cur.parentElement;
+      }
+    };
+    rootEl.addEventListener('scroll', onScroll, true);
+    rootEl.addEventListener('wheel', onWheel, { passive: true });
+    return () => {
+      rootEl.removeEventListener('scroll', onScroll, true);
+      rootEl.removeEventListener('wheel', onWheel);
+      timers.forEach((id) => clearTimeout(id));
+      timers.clear();
+    };
+  }
+  // 商店版 share.js:4076-4145 startLoadingWaves(container, dark=true)
+  // 原样：点阵 canvas 波纹、50ms 节流、visibility/motion/resize 同步、
+  // reduced-motion 静态帧。此前分享弹窗加载舞台只有描边+精灵，无波纹。
+  // canvas 定位 .ld-waves 在 share-poster.css（原版 styles.js .ld-waves）。
+  function startLoadingWaves(container) {
+    if (!container) return () => {};
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return () => {};
+    canvas.className = 'ld-waves';
+    canvas.setAttribute('aria-hidden', 'true');
+    container.prepend(canvas);
+    const motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    let lastDraw = -Infinity;
+    let active = true;
+    function drawFrame(time) {
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(1, Math.round(container.clientWidth || rect.width || 400));
+      const height = Math.max(1, Math.round(container.clientHeight || rect.height || 540));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+      const step = Math.max(8, Math.ceil(Math.sqrt((width * height) / 3600)));
+      const t = time / 1000;
+      for (let y = step / 2; y < height; y += step) {
+        const v = y / height;
+        for (let x = step / 2; x < width; x += step) {
+          const u = x / width;
+          const flow = Math.sin(u * 9 + v * 5 - t * 0.8) + 0.55 * Math.sin(v * 13 - u * 4 + t * 0.55);
+          const ripple = Math.sin(Math.hypot(u - 0.35, v - 0.45) * 24 - t * 1.65 + flow);
+          const intensity = 0.1 + 0.9 * Math.pow((ripple + 1) / 2, 3);
+          const size = 1.1 + intensity * 1.3;
+          ctx.fillStyle = '#6184c4';
+          ctx.globalAlpha = 0.035 + intensity * 0.13;
+          ctx.fillRect(x - (size + 1) / 2, y - (size + 1) / 2, size + 1, size + 1);
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.12 + intensity * 0.65;
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    function tick(time) {
+      if (!active) return;
+      if (time - lastDraw >= 50) {
+        drawFrame(time);
+        lastDraw = time;
+      }
+      frame = window.requestAnimationFrame(tick);
+    }
+    function sync(ev) {
+      if (ev && ev.isTrusted === false) return; // 合成 resize/visibilitychange 不重启分享波浪动效（内部 sync() 无参不受影响；商店版 share.js:4125 sync 在 shadow 内，咱们 backdrop light DOM 自守）
+      window.cancelAnimationFrame(frame);
+      if (!active || document.hidden) return;
+      lastDraw = -Infinity;
+      if (motion && motion.matches) drawFrame(0);
+      else frame = window.requestAnimationFrame(tick);
+    }
+    document.addEventListener('visibilitychange', sync);
+    if (motion && motion.addEventListener) motion.addEventListener('change', sync);
+    window.addEventListener('resize', sync);
+    sync();
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', sync);
+      if (motion && motion.removeEventListener) motion.removeEventListener('change', sync);
+      window.removeEventListener('resize', sync);
+      if (canvas.parentNode) canvas.remove();
+    };
+  }
   function onShareKey(ev) {
+    if (ev.isTrusted === false) return; // 合成 Tab/Esc 不抢焦点/不关分享弹窗（商店版 main.js:9400-9404 全局键盘守卫；原版 share.js:4253 onKey 在 shadow 宿主上）
+    // aria-modal 焦点陷阱（同 ai-sprite-front 面板陷阱口径）：Tab 只在弹窗内
+    // 循环，此前 Tab 能走到弹窗背后的 X 页面控件。商店版 gallery.js:18
+    // dialog autofocus 关闭钮为初始焦点口径。
+    if (ev.key === 'Tab' && activeEl) {
+      if (ev.defaultPrevented) return; // 商店版 main.js:9402 已处理 Tab 不抢焦点（同 Esc 分支口径，此前 Tab 分支漏）
+      const items = [...activeEl.querySelectorAll('button:not([disabled]),textarea,input,select,[tabindex]:not([tabindex="-1"])')]
+        .filter((el) => !el.hidden && el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || !activeEl.contains(document.activeElement))) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && (document.activeElement === last || !activeEl.contains(document.activeElement))) { ev.preventDefault(); first.focus(); }
+      return;
+    }
     if (ev.key === 'Escape' && !ev.defaultPrevented && !(ev.isComposing || ev.keyCode === 229)) {
       ev.stopPropagation();
       if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
@@ -2650,12 +2799,22 @@
     }
   }
   function closeSharePoster() {
+    // 商店版 share.js:4159-4166 close() 先停波纹与自动隐藏滚动条
+    if (stopLoadingWaves) { stopLoadingWaves(); stopLoadingWaves = null; }
+    if (stopAutoHideScrollbars) { stopAutoHideScrollbars(); stopAutoHideScrollbars = null; }
     const onCloseCb = activeOnClose;
     activeOnClose = null;
     if (!activeEl) return;
     if (activeObjUrl) { try { URL.revokeObjectURL(activeObjUrl); } catch (e) {} activeObjUrl = ''; }
+    // 商店版 studio-actions.js:74-83 closePicker(true) 回焦触发元素：
+    // 焦点在弹窗内（或已掉 body）才回焦，程序化关闭不抢别处焦点。
+    const focusInside = activeEl.contains(document.activeElement) || document.activeElement === document.body;
     activeEl.remove();
     activeEl = null;
+    if (focusInside && prevFocusEl && prevFocusEl.isConnected && prevFocusEl.focus) {
+      try { prevFocusEl.focus({ preventScroll: true }); } catch (e) {}
+    }
+    prevFocusEl = null;
     if (prevOverflow) {
       document.documentElement.style.overflow = prevOverflow.html;
       if (document.body) document.body.style.overflow = prevOverflow.body;
@@ -2668,7 +2827,7 @@
     const o = opts || {};
     const lang = o.lang || 'zh';
     const en = lang === 'en';
-    const L = (zh, e, ja) => (en ? e : lang === 'ja' ? (ja || zh) : zh);
+    const L = (zh, e, ja) => (en ? e : lang === 'ja' ? (ja || e) : zh); // ja 缺译回退英文不裸露中文（原版 share.js 仅中英，ja 为咱们扩展）
     closeSharePoster();
     let lastId = '';
     try {
@@ -2691,31 +2850,64 @@
       ? L('分享本期收益卡片', 'Share payout card', '今期の収益カードをシェア')
       : isExposure
         ? (exposureData.scope === 'today'
-          ? L('分享今日曝光明细', "Share today's views card", '今日の曝光明細をシェア')
-          : L('分享近 7 天曝光明细', 'Share 7-day views card', '直近7日の曝光明細をシェア'))
+          ? L('分享今日曝光明细', "Share today's views card", '本日の表示明細をシェア')
+          : L('分享近 7 天曝光明细', 'Share 7-day views card', '直近7日の表示明細をシェア'))
         : L('分享我的数据卡片', 'Share your stats card', 'データカードをシェア');
     let activeId = templates[0].id;
+    // 预览舞台尺寸照商店版 share.js open()：--poster-w/--poster-h 驱动
+    // .pv-stage aspect-ratio；曝光/数据卡 posterMetrics 动态高，收益卡 1080×1350。
+    const pmStage = isPayout ? { width: W, height: H }
+      : posterMetrics(isExposure ? exposureData : data);
+    const spiritHtml = (() => {
+      try {
+        const SC2 = root.XAM && root.XAM.aiSpriteCore;
+        return SC2 && SC2.loadingSpirit ? SC2.loadingSpirit('writer') : '';
+      } catch (e) { return ''; }
+    })();
     const backdrop = document.createElement('div');
     backdrop.className = 'xsp-backdrop';
+    // 结构照商店版 share.js:4199-4242 dlg/hd/main/pv/pv-stage/ld/side/
+    // side-hd/tpls/bubble(tail+txt+cp-btn)/ft(msg+buttons)；一键发布按钮
+    // 不移植（填入后由用户确认发布），ft 只留保存/填入。
     backdrop.innerHTML =
       '<div class="xsp-modal" role="dialog" aria-modal="true" aria-label="' + dialogTitle + '">' +
       '<div class="xsp-hd"><b>' + dialogTitle + '</b>' +
       '<button type="button" class="xsp-x" data-xsp="close" aria-label="' + L('关闭', 'Close', '閉じる') + '">✕</button></div>' +
-      '<div class="xsp-body"><div class="xsp-preview"><img alt="" data-xsp-img></div>' +
-      '<div class="xsp-side"><div class="xsp-tpls" role="group" aria-label="' + L('选择分享文案模板', 'Choose share copy template', 'シェア文案テンプレートを選択') + '">' +
+      '<div class="xsp-main">' +
+      '<div class="xsp-pv" style="--poster-w:' + pmStage.width + ';--poster-h:' + pmStage.height + '">' +
+      '<div class="xsp-pv-stage">' +
+      '<div class="xsp-ld" data-xsp-ld>' +
+      '<div class="xsp-ld-edge-blur" aria-hidden="true"><div class="xsp-ld-edge"></div></div>' +
+      '<div class="xsp-ld-edge xsp-ld-edge-crisp" aria-hidden="true"></div>' + spiritHtml +
+      '<div class="xsp-ld-copy" role="status" aria-live="polite"><span class="xsp-ld-spin" aria-hidden="true"></span><span>' + // 商店版 view.js:2255 loading role=status 口径
+      L('正在生成卡片…', 'Generating card…', 'カード生成中…') + '</span></div></div>' +
+      '<img alt="' + dialogTitle + '" data-xsp-img></div></div>' +
+      '<div class="xsp-side">' +
+      '<div class="xsp-side-hd"><span class="xsp-side-tt">' + L('发帖文案模板', 'Post copy template', '投稿文案テンプレート') + '</span></div>' +
+      '<div class="xsp-tpls" role="group" aria-label="' + L('选择分享文案模板', 'Choose share copy template', 'シェア文案テンプレートを選択') + '">' +
       templates.map((t, i) => '<button type="button" class="xsp-tpl' + (i === 0 ? ' on' : '') + '" data-xsp-tpl="' + t.id + '" aria-pressed="' + (i === 0) + '">' +
         (t.recommended ? '<span class="xsp-rec">' + L('推荐', 'Pick', 'おすすめ') + '</span>' : t.recent ? '<span class="xsp-rec">' + L('最近使用', 'Recent', '最近') + '</span>' : '') +
-        (t.icon ? '<img src="' + t.icon + '" alt="" aria-hidden="true">' : '') +
-        '<span>' + t.label + '</span></button>').join('') +
-      '</div><textarea class="xsp-text" data-xsp-text rows="5" aria-label="' + L('分享文案内容', 'Share post text', 'シェア文案') + '"></textarea>' +
-      '<div class="xsp-acts">' +
-      '<button type="button" class="xsp-btn" data-xsp="copy">' + L('复制文案', 'Copy text', '文案コピー') + '</button>' +
-      '<button type="button" class="xsp-btn" data-xsp="save" disabled>' + L('保存到本地', 'Save image', '画像保存') + '</button>' +
-      '<button type="button" class="xsp-btn pri" data-xsp="fill" disabled>' + L('填入到 X', 'Fill in X', 'Xに入力') + '</button>' +
-      '</div><div class="xsp-note" data-xsp-note>' + L('填入后由你确认再发布，不会自动发送。', 'You review and post it yourself — nothing is auto-sent.', '入力後は自分で確認して投稿します。') + '</div>' +
-      '</div></div></div>';
+        (t.icon ? '<img class="xsp-tpl-ic" src="' + t.icon + '" alt="" aria-hidden="true">' : '') +
+        '<span class="xsp-tpl-lb">' + t.label + '</span></button>').join('') +
+      '</div>' +
+      '<div class="xsp-bubble"><span class="xsp-tail" aria-hidden="true"></span>' +
+      '<textarea class="xsp-text" data-xsp-text aria-label="' + L('分享文案内容', 'Share post text', 'シェア文案') + '"></textarea>' +
+      '<button type="button" class="xsp-cp" data-xsp="copy" aria-live="polite">' + L('复制文案', 'Copy text', '文案コピー') + '</button></div>' +
+      '</div></div>' +
+      '<div class="xsp-ft"><span class="xsp-note" data-xsp-note role="status" aria-live="polite">' + // 商店版 share.js:4292 say() 反馈须可播报（原版 msg 无 live 区）
+      L('填入后由你确认再发布，不会自动发送。', 'You review and post it yourself — nothing is auto-sent.', '入力後は自分で確認して投稿します。') + '</span>' +
+      '<button type="button" class="xsp-btn" data-xsp="save" disabled>' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>' +
+      L('保存到本地', 'Save image', '画像保存') + '</button>' +
+      '<button type="button" class="xsp-btn pri" data-xsp="fill" disabled>' +
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>' +
+      L('填入到 X', 'Fill in X', 'Xに入力') + '</button>' +
+      '</div></div>';
+    prevFocusEl = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     document.body.appendChild(backdrop);
     activeEl = backdrop;
+    const xBtn = backdrop.querySelector('[data-xsp="close"]');
+    if (xBtn) xBtn.focus({ preventScroll: true }); // 商店版 gallery.js:18 autofocus 关闭钮
     activeOnClose = typeof o.onClose === 'function' ? o.onClose : null;
     prevOverflow = {
       html: document.documentElement.style.overflow,
@@ -2724,12 +2916,44 @@
     document.documentElement.style.overflow = 'hidden';
     if (document.body) document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onShareKey, true);
+    // 商店版 share.js:4247-4248 open() 挂载后启波纹 + 自动隐藏滚动条
+    stopLoadingWaves = startLoadingWaves(backdrop.querySelector('[data-xsp-ld]'));
+    stopAutoHideScrollbars = bindAutoHideScrollbars(backdrop);
     const textEl = backdrop.querySelector('[data-xsp-text]');
     const imgEl = backdrop.querySelector('[data-xsp-img]');
     const noteEl = backdrop.querySelector('[data-xsp-note]');
+    // 商店版 share.js:4292 say(t, cls)：成功 ok 绿、失败 err 橙、清空摘类
+    const sayNote = (txt, cls) => { noteEl.textContent = txt; noteEl.className = 'xsp-note' + (cls ? ' ' + cls : ''); };
     const copyBtn = backdrop.querySelector('[data-xsp="copy"]');
     const fillBtn = backdrop.querySelector('[data-xsp="fill"]');
     textEl.value = templates[0].text;
+    // 气泡尾巴照商店版 share.js updateTail：对准当前模板按钮中心，
+    // 切换时 .slide 弹性滑动，超出气泡范围淡出；tpls 横滚/滚轮转横向。
+    const tplsEl = backdrop.querySelector('.xsp-tpls');
+    const bubbleEl = backdrop.querySelector('.xsp-bubble');
+    const tailEl = backdrop.querySelector('.xsp-tail');
+    const updateTail = (animate) => {
+      const activeBtn = backdrop.querySelector('.xsp-tpl.on');
+      if (!activeBtn || !bubbleEl || !tailEl) return;
+      const aRect = activeBtn.getBoundingClientRect();
+      const bRect = bubbleEl.getBoundingClientRect();
+      if (!bRect.width) return;
+      const centerX = aRect.left + aRect.width / 2 - bRect.left;
+      tailEl.classList.toggle('slide', !!animate);
+      if (centerX < 14 || centerX > bRect.width - 14) tailEl.style.opacity = '0';
+      else {
+        tailEl.style.opacity = '1';
+        bubbleEl.style.setProperty('--tail', Math.round(centerX) + 'px');
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => updateTail(false));
+    if (tplsEl) {
+      tplsEl.addEventListener('scroll', (ev) => { if (ev.isTrusted !== false) updateTail(false); }, { passive: true }); // 合成 scroll 不移模板条尾巴
+      tplsEl.addEventListener('wheel', (ev) => {
+        if (ev.isTrusted === false) return; // 合成 wheel 不横滚模板条/不 preventDefault（原版 share.js:4275 wheel 在 shadow 内）
+        if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { ev.preventDefault(); tplsEl.scrollLeft += ev.deltaY; }
+      }, { passive: false });
+    }
     // 原版 stopXHotkeys：文案框内按键不触发 X 快捷键（Esc 除外）
     const stopXHotkeys = (ev) => { if (ev.key !== 'Escape') ev.stopPropagation(); };
     textEl.addEventListener('keydown', stopXHotkeys);
@@ -2738,16 +2962,47 @@
     let blob = null;
     const setBusy = (busy) => {
       backdrop.querySelectorAll('[data-xsp="save"],[data-xsp="fill"]').forEach((b) => { b.disabled = busy || !blob; });
+      const saveBtn = backdrop.querySelector('[data-xsp="save"]');
+      if (saveBtn) saveBtn.hidden = !!busy; // 商店版 share.js:4402 busy 时保存钮隐藏
       fillBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
-      fillBtn.textContent = busy ? L('正在填入 X…', 'Filling X…', 'Xに入力中…') : L('填入到 X', 'Fill in X', 'Xに入力');
+      if (saveBtn) saveBtn.setAttribute('aria-busy', busy ? 'true' : 'false'); // 商店版 share.js:4393-4399 fill/post 双钮 aria-busy，保存钮同口径
+      fillBtn.classList.toggle('loading', !!busy);
+      fillBtn.innerHTML = busy
+        ? '<span class="xsp-spin" aria-hidden="true"></span>' + L('正在填入 X…', 'Filling X…', 'Xに入力中…')
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>' + L('填入到 X', 'Fill in X', 'Xに入力');
     };
-    drawPoster(data, { lang, payoutCelebration: o.payoutCelebration, exposure: o.exposure }).then((b) => {
+    const ldEl = backdrop.querySelector('[data-xsp-ld]');
+    // 商店版 share.js:4347-4352 finishLoading 先停波纹再摘 ld
+    const finishLoading = () => {
+      // 商店版 share.js:4345 isCurrent：关后立刻重开，旧回调不碰新弹窗
+      if (activeEl === backdrop && stopLoadingWaves) { stopLoadingWaves(); stopLoadingWaves = null; }
+      if (ldEl && ldEl.parentNode) ldEl.remove();
+    };
+    drawPoster(data, { lang, payoutCelebration: o.payoutCelebration, exposure: o.exposure }).then(async (b) => {
       if (activeEl !== backdrop) return;
       blob = b;
-      if (blob) { activeObjUrl = URL.createObjectURL(blob); imgEl.src = activeObjUrl; }
+      if (blob) {
+        activeObjUrl = URL.createObjectURL(blob);
+        imgEl.src = activeObjUrl;
+        try { if (imgEl.decode) await imgEl.decode(); } catch (e) {}
+        if (activeEl !== backdrop) return;
+        // 原版：rAF 后 img.ready 淡入 + ld.out 淡出，280ms 后移除 ld
+        const reveal = () => {
+          if (activeEl !== backdrop) return;
+          imgEl.classList.add('ready');
+          if (ldEl) ldEl.classList.add('out');
+          setBusy(false);
+          setTimeout(finishLoading, 280);
+        };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal); else reveal();
+        return;
+      }
+      finishLoading();
       setBusy(false);
     }).catch(() => {
-      if (activeEl === backdrop) noteEl.textContent = L('生成失败，请稍后重试', 'Could not generate the image', '生成に失敗しました。後で再試行してください');
+      if (activeEl !== backdrop) return;
+      finishLoading();
+      sayNote(L('生成失败，请稍后重试', 'Could not generate the image', '生成に失敗しました。後で再試行してください'), 'err');
     });
     const saveLast = () => { try { chrome.storage.local.set({ [LAST_TPL_KEY]: activeId }); } catch (e) {} };
     const currentText = () => (textEl.value || '').trim()
@@ -2766,6 +3021,9 @@
       copyTimer = setTimeout(() => { if (activeEl === backdrop) resetCopyBtn(); }, 1800);
     };
     backdrop.addEventListener('click', async (ev) => {
+      // 商店版 share.js:4293/4328/4413/4436 点击全在 shadow 内；咱们 backdrop
+      // 是 light DOM，合成 click 能关弹窗/写剪贴板/下载图片/填入发帖框，只认真实点击
+      if (ev.isTrusted === false) return; // 合成 click 不关分享弹窗/不复制/不下载/不填入
       if (ev.target === backdrop) { closeSharePoster(); return; }
       const tplBtn = ev.target.closest('[data-xsp-tpl]');
       if (tplBtn) {
@@ -2774,7 +3032,8 @@
           const on = b.getAttribute('data-xsp-tpl') === activeId;
           b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
         });
-        tplBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        tplBtn.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'instant' : 'smooth', block: 'nearest', inline: 'nearest' }); // 商店版 main.js:4214 reduced-motion instant
+        updateTail(true);
         resetCopyBtn();
         const hit = templates.find((t) => t.id === activeId);
         if (hit) textEl.value = hit.text;
@@ -2792,32 +3051,35 @@
           flashCopyBtn(L('复制失败', 'Copy failed', 'コピー失敗'), 'err');
         }
       } else if (a === 'save' && blob) {
-        const t = new Date();
-        const ymd = t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0');
+        const tzName = (isExposure ? exposureData.tz : isPayout ? payoutData.tz : data && data.tz) || null;
+        const T = root.XAM && root.XAM.Timezone;
+        const ymd = tzName && T && typeof T.dayKey === 'function'
+          ? T.dayKey(Date.now(), tzName).replace(/-/g, '')
+          : (() => { const t = new Date(); return t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'); })();
         const aEl = document.createElement('a');
         aEl.href = activeObjUrl || URL.createObjectURL(blob);
         aEl.download = (isPayout
           ? L('X-Helper-本期收益', 'X-Helper-payout', 'X-Helper-今期収益')
           : isExposure
             ? (exposureData.scope === 'today'
-              ? L('X-Helper-今日曝光', 'X-Helper-today-views', 'X-Helper-今日曝光')
-              : L('X-Helper-近7天曝光', 'X-Helper-7d-views', 'X-Helper-直近7日曝光'))
+              ? L('X-Helper-今日曝光', 'X-Helper-today-views', 'X-Helper-本日表示')
+              : L('X-Helper-近7天曝光', 'X-Helper-7d-views', 'X-Helper-直近7日表示'))
             : 'X-Helper') + '-' + ymd + '.png';
         document.body.appendChild(aEl);
         aEl.click();
         aEl.remove();
-        noteEl.textContent = L('已保存到下载文件夹', 'Saved to your Downloads', 'ダウンロードフォルダに保存しました');
+        sayNote(L('已保存到下载文件夹', 'Saved to your Downloads', 'ダウンロードフォルダに保存しました'), 'ok');
       } else if (a === 'fill' && blob) {
         saveLast();
         setBusy(true);
-        noteEl.textContent = '';
+        sayNote('');
         let r;
         try {
           r = await fillComposer(blob, currentText());
         } catch (e) {
           if (activeEl !== backdrop) return;
           setBusy(false);
-          noteEl.textContent = L('打开发帖框失败，请稍后重试', 'Could not open the X composer', '投稿欄を開けませんでした。後で再試行してください');
+          sayNote(L('打开发帖框失败，请稍后重试', 'Could not open the X composer', '投稿欄を開けませんでした。後で再試行してください'), 'err');
           return;
         }
         if (activeEl !== backdrop) return;
@@ -2829,11 +3091,16 @@
           return;
         }
         setBusy(false);
-        noteEl.textContent = r.reason === 'occupied'
+        // 商店版 share.js:4460-4465 填入走 intent 兜底时的提示
+        sayNote(r.intent
+          ? (r.copied
+            ? L('已打开发帖页，图片已复制，按 ⌘V / Ctrl+V 粘贴即可', 'Composer opened. Image copied — paste it with ⌘V / Ctrl+V', '投稿ページを開きました。画像をコピー済み、⌘V / Ctrl+V で貼り付けてください')
+            : L('已打开发帖页，请手动添加图片', 'Composer opened. Please attach the image manually', '投稿ページを開きました。画像を手動で添付してください'))
+          : r.reason === 'occupied'
           ? L('X 发帖框已有未发送内容，为避免覆盖请先处理后再试', 'X composer already has an unsent draft — clear or post it first', 'Xの投稿欄に未送信の下書きがあります。先に処理してください')
           : r.reason === 'text'
             ? L('文案未能稳定写入 X 发帖框，请检查发帖框后重试', 'Could not verify post text in X composer — check it and retry', '文案を安定して書き込めませんでした。投稿欄を確認してください')
-            : L('打开发帖框失败，请稍后重试', 'Could not open the X composer', '投稿欄を開けませんでした。後で再試行してください');
+            : L('打开发帖框失败，请稍后重试', 'Could not open the X composer', '投稿欄を開けませんでした。後で再試行してください'), 'err');
       }
     });
     return backdrop;
@@ -2847,7 +3114,7 @@
     collectPayout, payoutTemplates, drawPayoutCard, fmtDayDot, fmtCountLang,
     collectExposure, exposureTemplates, posterMetrics, drawExposureCard, drawWaveFrame,
     drawHeader, drawStatsStrip, metricChange, deriveHourlyFromTrace, niceMax,
-    fmtCount, fmtMoney,
+    fmtCount, fmtMoney, fmtHour, fmtHM,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') {
