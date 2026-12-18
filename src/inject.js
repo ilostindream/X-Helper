@@ -13,12 +13,27 @@
   window.__xamInjected = true;
 
   const SRC = '__XAM_TWEETS__';
+  const ROUTE_MSG = '__XAM_ROUTE__'; // 商店版 net-tap.js:40 ROUTE_MSG='xguru:route'（咱们命名空间）
   const DIAG = '__XAM_DIAG__';
   // graphql + v1.1 + v2 全覆盖（时间线上实测有效）
   const API_RE = /(\/i\/api\/(graphql|1\.1|2)\/|api\.x\.com\/graphql\/)/i; // 含 x-web Relay（对齐 XGuru 0.1.24 net-tap）
   // 前置过滤：遥测/日志/私信计数等端点不含推文数据，直接放过不克隆响应体
   const SKIP_RE = /\/(log|client_event|jot|metrics|analytics_event|live_pipeline|dm_|notifications\/all|badge_count|settings|mute|block|report|feedback)/i;
-  const worth = (u) => { const s = String(u || ''); return API_RE.test(s) && !SKIP_RE.test(s); };
+  // 商店版 net-tap.js:11 ALLOWED_X_HOSTS + :137-148 parseXUrl：只认 X 自家
+  // host（相对 URL 按本页 origin 解析）。此前 worth 只看路径子串，页面内
+  // 第三方脚本 fetch('https://evil.example/i/api/graphql/...') 也会被克隆
+  // 解析、假推文/关系入库，模板与 Authorization 还会被 mutObserve 误抓。
+  const ALLOWED_X_HOSTS = new Set(['x.com', 'twitter.com', 'api.x.com', 'api.twitter.com', 'www.x.com', 'mobile.x.com']);
+  function parseXUrl(rawUrl) {
+    if (!rawUrl) return null;
+    try {
+      const u = new URL(String(rawUrl), location.origin);
+      const h = u.hostname.toLowerCase();
+      if (!ALLOWED_X_HOSTS.has(h) && !h.endsWith('.x.com') && !h.endsWith('.twitter.com')) return null;
+      return u;
+    } catch (e) { return null; }
+  }
+  const worth = (u) => { const s = String(u || ''); return !!parseXUrl(s) && API_RE.test(s) && !SKIP_RE.test(s); };
   const MAX_DEPTH = 20;
   const SEEN_CAP = 40000;
 
@@ -89,6 +104,35 @@
   }
 
   post({ source: DIAG, type: 'boot' });
+
+  // 商店版 net-tap.js:798-819：pushState/replaceState/popstate 即时发路由
+  // 变化（main.js:3376 handleRouteChange），不等 800ms 轮询才收悬浮/切号感知。
+  let lastEmittedPath = location.pathname;
+  function notifyRouteChange(ev) {
+    // 合成 popstate 不发路由消息（真实后退/前进为 trusted；pushState/
+    // replaceState 包装内部无参调用不受影响。原版 net-tap.js:819 同挂
+    // popstate，咱们 MAIN 世界页面可派发须自守，同 content 路由口径：
+    // 路径真变了还有 800ms 轮询兜底收层，不靠合成事件抢跑）
+    if (ev && ev.isTrusted === false) return;
+    try {
+      if (location.pathname === lastEmittedPath) return;
+      lastEmittedPath = location.pathname;
+      window.postMessage({ source: ROUTE_MSG, pathname: lastEmittedPath }, location.origin);
+    } catch (e) { /* 不影响页面 */ }
+  }
+  for (const fnName of ['pushState', 'replaceState']) {
+    try {
+      const orig = history[fnName];
+      if (typeof orig === 'function') {
+        history[fnName] = function () {
+          const ret = orig.apply(this, arguments);
+          notifyRouteChange();
+          return ret;
+        };
+      }
+    } catch (e) { /* 不影响页面 */ }
+  }
+  window.addEventListener('popstate', notifyRouteChange);
   // performance.now() 以导航起点为 0：该值大 = 扩展脚本注入本身就晚（浏览器/扩展
   // 系统层面，例如扩展过多或磁盘忙），与本项目代码无关；配合 content.js 的启动耗时日志定位
   try { console.info('[XAM] inject.js 已进入页面上下文 @ ' + Math.round(performance.now()) + 'ms'); } catch (e) {}
@@ -173,9 +217,14 @@
     return (t && t.note_tweet && t.note_tweet.note_tweet_results && t.note_tweet.note_tweet_results.result && t.note_tweet.note_tweet_results.result.text) ||
       (t && t.noteTweet && t.noteTweet.noteTweetResults && t.noteTweet.noteTweetResults.result && t.noteTweet.noteTweetResults.result.text) || '';
   }
+  // 0.1.26 core/radar.js:341/406：artRes 非空即长文（isArticle=!!artRes），
+  // 标题只是其一；主 feed 长文徽标靠此字段，不再只靠 DOM /article/ 链接兜底。
+  function articleResultOf(t) {
+    return (t && t.article && t.article.article_results && t.article.article_results.result) ||
+      (t && t.article && t.article.articleResults && t.article.articleResults.result) || null;
+  }
   function articleTitleOf(t) {
-    const artRes = (t && t.article && t.article.article_results && t.article.article_results.result) ||
-      (t && t.article && t.article.articleResults && t.article.articleResults.result);
+    const artRes = articleResultOf(t);
     return artRes ? String(artRes.title || artRes.preview_text || artRes.previewText || '').trim() : '';
   }
 
@@ -188,6 +237,7 @@
     // 正文优先级 note > details.full_text/fullText > legacy.full_text/
     // fullText > tweet.fullText > article 标题（标题与正文并存时拼接）
     const noteEarly = noteTextOf(t);
+    const artRes = articleResultOf(t);
     const articleTitle = articleTitleOf(t);
     const rawBody = noteEarly || details.full_text || details.fullText ||
       L.full_text || L.fullText || (t && t.fullText) ||
@@ -256,7 +306,7 @@
         const qText = qArticleTitle && qRaw && qRaw !== qArticleTitle && qRaw.indexOf(qArticleTitle) < 0
           ? qArticleTitle + ' — ' + qRaw : qRaw;
         const qId = q.rest_id || q.restId || q.id_str || qL.id_str || qL.idStr || '';
-        if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: String(qText).slice(0, 300) };
+        if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: String(qText).slice(0, 300), isArticle: !!articleResultOf(q) }; // core/radar.js:362
       }
     } catch (e) { quoted = null; }
 
@@ -284,6 +334,7 @@
       quoted,
       lang: typeof L.lang === 'string' ? L.lang : '',
       sens: L.possibly_sensitive === true,
+      isArticle: !!artRes, // core/radar.js:451
       ts,
       kind
     };
@@ -334,43 +385,122 @@
   }
 
   // 媒体组：photo → 原图(name=orig)；video/gif → 最高码率 mp4。附带缩略图与尺寸
+  // 字段变体/类型判定/card 兜底照商店版 0.1.26 core/radar.js
+  // extractMediaItems/extractCardMediaItems/readCardBindingMap/detectMedia。
+  function cardMediaOf(t) {
+    const card = t && t.card;
+    if (!card || typeof card !== 'object') return [];
+    const legacy = card.legacy || card;
+    const cardName = String(legacy.name || card.name || '').toLowerCase();
+    const bv = legacy.binding_values || legacy.bindingValues;
+    const map = {};
+    if (Array.isArray(bv)) bv.forEach((e) => { if (e && e.key && e.value) map[e.key] = e.value; });
+    else if (bv && typeof bv === 'object') Object.assign(map, bv);
+    const out = [];
+    const ucRaw = map.unified_card && (map.unified_card.string_value || map.unified_card.stringValue);
+    if (typeof ucRaw === 'string' && ucRaw.trim().startsWith('{')) {
+      try {
+        const uc = JSON.parse(ucRaw);
+        const entities = uc && uc.media_entities && typeof uc.media_entities === 'object' ? Object.values(uc.media_entities) : [];
+        for (const m of entities) {
+          if (!m || typeof m !== 'object') continue;
+          const rawUrl = String(m.media_url_https || m.mediaUrlHttps || m.media_url || m.mediaUrl || '').trim();
+          const url = /^https:\/\//i.test(rawUrl) ? rawUrl : '';
+          const type = m.type === 'video' ? 'video' : (m.type === 'animated_gif' ? 'gif' : 'photo');
+          const durRaw = (m.video_info && m.video_info.duration_millis) || (m.videoInfo && m.videoInfo.durationMillis);
+          const orig = m.original_info || m.originalInfo || {};
+          if (!url && type === 'photo') continue;
+          out.push({ t: type, thumb: url, u: type === 'photo' ? url : '',
+            alt: String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+            dur: Number.isFinite(Number(durRaw)) && Number(durRaw) > 0 ? Math.round(Number(durRaw) / 1000) : 0,
+            w: Number(orig.width || orig.w) || 0, h: Number(orig.height || orig.h) || 0 });
+        }
+        if (out.length) return out;
+      } catch (e) { /* ignore invalid unified_card JSON */ }
+    }
+    const imgKeys = [
+      'player_image_original', 'player_image_x_large', 'player_image_large', 'player_image',
+      'thumbnail_image_original', 'thumbnail_image_x_large', 'thumbnail_image_large', 'thumbnail_image',
+      'photo_image_full_size_original', 'photo_image_full_size_large',
+      'summary_photo_image_original', 'summary_photo_image_large', 'summary_photo_image',
+    ];
+    let imgUrl = '', w = 0, h = 0;
+    for (const k of imgKeys) {
+      const box = map[k];
+      const iv = box && (box.image_value || box.imageValue);
+      const u = iv && String(iv.url || '').trim();
+      if (u && /^https:\/\//i.test(u)) { imgUrl = u; w = Number(iv.width) || 0; h = Number(iv.height) || 0; break; }
+    }
+    const isVideoCard = /(?:player|video|amplify|broadcast|periscope)/.test(cardName) ||
+      Boolean(map.player_url || map.player_stream_url || map.content_duration_seconds);
+    const durSecRaw = map.content_duration_seconds && (map.content_duration_seconds.string_value || map.content_duration_seconds.stringValue || map.content_duration_seconds);
+    const durSec = Number(durSecRaw);
+    if (imgUrl || isVideoCard) {
+      out.push({ t: isVideoCard ? 'video' : 'photo', thumb: imgUrl, u: isVideoCard ? '' : imgUrl, alt: '',
+        dur: Number.isFinite(durSec) && durSec > 0 ? Math.round(durSec) : 0, w, h });
+    }
+    return out;
+  }
   function mediaOf(L, t) {
-    // 0.1.26 radar.js mediaEntitiesOf/copilot.js attached：media_entities2/
-    // mediaEntities2/media_entities/mediaEntities 顶层媒体同认
+    // 0.1.26 radar.js rawMediaList：extended→entities→顶层 media_entities* 顺序
     const arr = [L.extended_entities && L.extended_entities.media,
       L.extendedEntities && L.extendedEntities.media,
       L.entities && L.entities.media,
+      t && t.extended_entities && t.extended_entities.media,
+      t && t.extendedEntities && t.extendedEntities.media,
+      t && t.entities && t.entities.media,
       t && t.media_entities2, t && t.mediaEntities2,
       t && t.media_entities, t && t.mediaEntities].find(Array.isArray);
-    if (!Array.isArray(arr)) return null;
     const out = [];
-    for (let i = 0; i < arr.length; i++) {
-      const m = arr[i];
-      const mediaUrl = m && (m.media_url_https || m.mediaUrlHttps);
-      if (!m || typeof mediaUrl !== 'string') continue;
-      const type = m.type === 'video' ? 'video' : m.type === 'animated_gif' ? 'gif' : 'photo';
-      const item = {
-        t: type,
-        thumb: mediaUrl,
-        w: num(m.sizes && m.sizes.large && m.sizes.large.w) || 0,
-        h: num(m.sizes && m.sizes.large && m.sizes.large.h) || 0,
-        dur: type === 'video' ? Math.round(num(m.video_info && m.video_info.duration_millis) / 1000) : 0
-      };
-      const base = mediaUrl;
-      if (type === 'photo') {
-        // 原图：无参数补 ?name=orig；带 name= 则原位替换
-        item.u = /[?&]name=/.test(base) ? base.replace(/name=\w+/, 'name=orig') : base + '?name=orig';
-      } else {
-        const vs = (m.video_info && m.video_info.variants) || [];
-        let best = null, bestB = -1;
-        for (let j = 0; j < vs.length; j++) {
-          const v = vs[j];
-          if (!v || v.content_type !== 'video/mp4' || typeof v.bitrate !== 'number') continue;
-          if (v.bitrate > bestB) { best = v; bestB = v.bitrate; }
+    if (Array.isArray(arr)) {
+      for (let i = 0; i < arr.length; i++) {
+        const m = arr[i];
+        if (!m || typeof m !== 'object') continue;
+        const rawUrl = String(m.media_url_https || m.mediaUrlHttps || m.media_url || m.mediaUrl ||
+          (m.preview_image && m.preview_image.url) || (m.previewImage && m.previewImage.url) ||
+          (m.image && m.image.url) || '').trim();
+        const mediaUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : '';
+        const tStr = String(m.type || m.__typename || '').toLowerCase();
+        const isGif = tStr === 'animated_gif' || tStr.includes('gif');
+        const isVid = !isGif && (tStr === 'video' || tStr.includes('video') || Boolean(m.video_info || m.videoInfo));
+        const type = isGif ? 'gif' : (isVid ? 'video' : 'photo');
+        if (!mediaUrl && type === 'photo') continue;
+        const vInfo = m.video_info || m.videoInfo || null;
+        const rawDur = Number((vInfo && (vInfo.duration_millis || vInfo.durationMillis)) || m.duration_millis || m.durationMillis);
+        const orig = m.original_info || m.originalInfo || (m.sizes && m.sizes.medium) || (m.sizes && m.sizes.large) || {};
+        const item = {
+          t: type,
+          thumb: mediaUrl,
+          alt: String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+          w: Number.isFinite(Number(orig.width || orig.w)) ? Math.max(0, Number(orig.width || orig.w)) : 0,
+          h: Number.isFinite(Number(orig.height || orig.h)) ? Math.max(0, Number(orig.height || orig.h)) : 0,
+          dur: Number.isFinite(rawDur) && rawDur > 0 ? Math.round(rawDur / 1000) : 0
+        };
+        if (type === 'photo') {
+          // 原图：无参数补 ?name=orig；带 name= 则原位替换
+          item.u = /[?&]name=/.test(mediaUrl) ? mediaUrl.replace(/name=\w+/, 'name=orig') : mediaUrl + '?name=orig';
+        } else {
+          const vs = (vInfo && vInfo.variants) || [];
+          let best = null, bestB = -1;
+          for (let j = 0; j < vs.length; j++) {
+            const v = vs[j];
+            if (!v || (v.content_type || v.contentType) !== 'video/mp4' || typeof v.bitrate !== 'number') continue;
+            if (v.bitrate > bestB) { best = v; bestB = v.bitrate; }
+          }
+          item.u = best && typeof best.url === 'string' ? best.url : '';
         }
-        if (best && typeof best.url === 'string') item.u = best.url;
+        out.push(item);
       }
-      if (item.u) out.push(item);
+    }
+    if (!out.length) {
+      const cardMedia = cardMediaOf(t);
+      if (cardMedia.length) return cardMedia;
+      const artCover = t && t.article && t.article.article_results && t.article.article_results.result &&
+        t.article.article_results.result.cover_media && t.article.article_results.result.cover_media.media_info;
+      if (artCover && /^https:\/\//i.test(String(artCover.original_img_url || ''))) {
+        out.push({ t: 'photo', thumb: String(artCover.original_img_url), u: String(artCover.original_img_url),
+          alt: '', dur: 0, w: Number(artCover.original_img_width) || 0, h: Number(artCover.original_img_height) || 0 });
+      }
     }
     return out.length ? out : null;
   }
@@ -545,7 +675,11 @@
 
   /* ---------- 投递 ---------- */
 
-  function flush() {
+  function flush(ev) {
+    // 合成 pagehide 不提前投递/不清 flush 定时器（真实离页为 trusted；
+    // 内部 flush()/setTimeout 无参调用不受影响，同 follower-lens
+    // pagehide 口径。原版 main.js:5746 pagehide 只认用户离页动作）
+    if (ev && ev.isTrusted === false) return;
     if (flushTimer) {
       clearTimeout(flushTimer);
       flushTimer = null;
@@ -732,7 +866,14 @@
     const origSetHeader = XHR.prototype.setRequestHeader;
     if (typeof origSetHeader === 'function') {
       XHR.prototype.setRequestHeader = function (name, value) {
-        try { if (this.__xamHeaders) this.__xamHeaders[name] = value; } catch (e) {}
+        try {
+          if (this.__xamHeaders) this.__xamHeaders[name] = value;
+          // 商店版 net-tap.js:721-724：XHR setRequestHeader 见
+          // authorization 即缓存（咱们加 worth host 门，只认 X 自家请求）
+          if (String(name || '').toLowerCase() === 'authorization' && value && worth(this.__xamUrl)) {
+            mutAuth({ authorization: value });
+          }
+        } catch (e) {}
         return origSetHeader.apply(this, arguments);
       };
     }
@@ -744,7 +885,8 @@
           captureHotTpl(String(this.__xamUrl), this.__xamMethod || 'GET', typeof body === 'string' ? body : '', this.__xamHeaders);
         }
         if (worth(this.__xamUrl)) {
-          this.addEventListener('load', () => {
+          this.addEventListener('load', (ev) => {
+            if (ev && ev.isTrusted === false) return; // 合成 load 不喂空/重复响应（MAIN 世界页面可对自家 XHR 派发；原版 net-tap.js:662 同挂 load，真实 load 为 trusted，同 gallery load 自守口径）
             try {
               handleText(this.responseText || '', this.__xamUrl);
             } catch (e) {
@@ -859,6 +1001,7 @@
   }
 
   document.addEventListener('paste', (e) => {
+    if (e.isTrusted === false) return; // 商店版 main.js:7690 写动作只认真实事件：合成 paste 不注入草稿（自家重派发带 __xamPasteFixed 且不经此守卫的真实粘贴才接管）
     const PF = window.XAM && window.XAM.PasteFormat;
     if (!PF) return;
     const cd = e.clipboardData;
@@ -1013,7 +1156,11 @@
   // 复用最外层 fetch 劫持的同一观测点，记录 Following / Followers 请求模板（queryId + features）
   function mutObserve(reqUrl, init) {
     try {
-      mutAuth(init && init.headers);
+      // fetch 调用方传的是 headers 本体（init.headers/input.headers），
+      // 此前这里再取 .headers 恒 undefined，mutAuth 从未触发、永远走
+      // MUT_FALLBACK_BEARER。商店版 net-tap.js:531-532 直接
+      // captureAuthFromHeaders(input.headers / init.headers)。
+      mutAuth(init && init.headers ? init.headers : init);
       if (!reqUrl) return;
       const u = String(reqUrl);
       if (/\/(graphql\/[^/?]+)\/(Following|Followers)(?:\?|$)/i.test(u)) {
@@ -1046,7 +1193,11 @@
   function captureFavoriteTweetOp(url, method, body) {
     try {
       if (String(method || '').toUpperCase() !== 'POST' || typeof body !== 'string') return;
-      const u = new URL(String(url), location.origin);
+      // 商店版 net-tap.js:627 模板捕获先 parseXUrl host 门：无此门时第三方
+      // POST 假 FavoriteTweet 可毒化 origin，一键点赞会把 mutHeaders
+      // （authorization + x-csrf-token）发去第三方 origin。
+      const u = parseXUrl(url);
+      if (!u) return;
       const qm = /\/graphql\/([^/]+)\/FavoriteTweet(?:\?|$)/i.exec(u.pathname);
       if (!qm) return;
       const bodyObj = JSON.parse(body);
@@ -1069,7 +1220,8 @@
       for (let i = es.length - 1; i >= 0; i--) {
         const name = es[i] && es[i].name;
         if (!name || String(name).indexOf('/FavoriteTweet') < 0) continue;
-        const u = new URL(String(name));
+        const u = parseXUrl(name); // 同上 host 门（net-tap.js:137-148）
+        if (!u) continue;
         const qm = /\/graphql\/([^/]+)\/FavoriteTweet(?:\?|$)/i.exec(u.pathname);
         if (!qm) continue;
         return {
@@ -1323,7 +1475,17 @@
     responsive_web_twitter_blue_verified_badge_is_enabled: true,
     responsive_web_uc_gql_enabled: true, vibe_api_enabled: true,
     responsive_web_grok_analysis_button_from_backend: true, creator_subscriptions_quote_tweet_preview_enabled: false,
-    rweb_video_timestamps_enabled: true
+    rweb_video_timestamps_enabled: true,
+    // 0.1.26 page/net-tap.js DEFAULT_GQL_FEATURES 缺项补齐（多传无害，缺必需项必 400）
+    responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
+    responsive_web_grok_show_grok_translated_post: true,
+    tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled: true,
+    hidden_profile_subscriptions_enabled: true,
+    subscriptions_verification_info_is_identity_verified_enabled: true,
+    subscriptions_verification_info_verified_since_enabled: true,
+    highlights_tweets_tab_ui_enabled: true,
+    responsive_web_twitter_article_notes_tab_enabled: true,
+    subscriptions_feature_can_gift_premium: true
   };
   // 从页面真实请求模板解析 features；解析不到就用上面这份完整集，绝不传空 {}。
   function mutFeatures() {
@@ -1779,7 +1941,19 @@
     responsive_web_grok_image_annotation_enabled: true,
     responsive_web_grok_imagine_annotation_enabled: true,
     responsive_web_grok_community_note_auto_translation_is_enabled: true,
-    responsive_web_enhance_cards_enabled: false
+    responsive_web_enhance_cards_enabled: false,
+    // 0.1.26 page/net-tap.js DEFAULT_GQL_FEATURES 缺项补齐
+    responsive_web_graphql_exclude_directive_enabled: true,
+    responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
+    tweet_awards_web_tipping_enabled: false,
+    creator_subscriptions_quote_tweet_preview_enabled: false,
+    rweb_video_timestamps_enabled: true,
+    hidden_profile_subscriptions_enabled: true,
+    subscriptions_verification_info_is_identity_verified_enabled: true,
+    subscriptions_verification_info_verified_since_enabled: true,
+    highlights_tweets_tab_ui_enabled: true,
+    responsive_web_twitter_article_notes_tab_enabled: true,
+    subscriptions_feature_can_gift_premium: true
   };
   // 优先用页面真实 UserTweets 模板里的 features（打开过任意主页就有），更不容易 400
   function mutTweetFeatures(fixed) {
@@ -2781,11 +2955,20 @@
     if (bmInFlight[low]) { bmInFlight[low].push(done); return; }
     const waiters = [done]; bmInFlight[low] = waiters;
     const finish = (data) => { delete bmInFlight[low]; waiters.forEach((fn) => { try { fn(data); } catch (e) {} }); };
+    // 十八轮收尾 B 区残差：对标抓取回传限流头（商店版 core/store.js
+    // updateRateLimit remaining≤2 提前闸），隔离侧 rateGateUntil 消费。
+    let rateRemaining = null, rateReset = null;
     const fetchText = async (target) => {
       const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
       try {
         const res = await origFetch(target, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+        try {
+          const r = res && res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
+          if (Number.isFinite(r)) rateRemaining = r;
+          const rr = res && res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
+          if (Number.isFinite(rr)) rateReset = rr;
+        } catch (e) {}
         const text = res ? await res.text() : '';
         return { res, text };
       } finally { clearTimeout(timer); }
@@ -2844,10 +3027,10 @@
           const r = await fetchText(xamReplayUrl('UserTweets', mutTwTpl,
             { userId: String(userId), count: 40 }));
           if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
-            finish({ ok: true, status: r.res.status, body: r.text, profile }); return;
+            finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return;
           }
           noteErr('usertweets_tpl_http_' + (r.res && r.res.status));
-          if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
+          if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
         } catch (e) { noteErr('usertweets_tpl_' + String((e && e.message) || e)); }
       }
       const tried = {};
@@ -2863,10 +3046,10 @@
         try {
           const r = await fetchText(url);
           if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
-            finish({ ok: true, status: r.res.status, body: r.text, profile }); return;
+            finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return;
           }
           noteErr('usertweets_http_' + (r.res && r.res.status));
-          if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
+          if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
         } catch (e) { noteErr('usertweets_' + String((e && e.message) || e)); }
         qid = mutQidNext('UserTweets', qid) || await mutDiscoverQidOp('UserTweets', true);
       }
@@ -2879,13 +3062,13 @@
       const r = await fetchText(url);
       if (r.res && r.res.ok && r.text.length > 20) {
         const arr = JSON.parse(r.text);
-        if (Array.isArray(arr) && arr.length) { finish({ ok: true, status: r.res.status, body: r.text, profile }); return; }
+        if (Array.isArray(arr) && arr.length) { finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return; }
         noteErr('timeline_empty');
       } else noteErr('timeline_http_' + (r.res && r.res.status));
-      if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile }); return; }
+      if (r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
     } catch (e) { noteErr('timeline_' + String((e && e.message) || e)); }
     }
-    finish({ ok: false, status: 0, error: lastErr || 'fetch_failed', profile });
+    finish({ ok: false, status: 0, error: lastErr || 'fetch_failed', profile, rateRemaining, rateReset });
   }
 
   // 让 ISOLATED 侧能读到自己的数字 id（用于 Following 查询），由 content.js 检测登录后写入

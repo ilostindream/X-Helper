@@ -1,10 +1,13 @@
 /* X助手 —— 收费层级配置（单一事实源）
  *
- * docs/MONETIZATION.md §1 的 32 项功能层级表以本文件为准（可执行源）；
- * 文档只保留划分理由、价格与注册许可机制等判断性内容。
+ * README 功能目录（GEN:features 段由 tools/gen_readme_sections.js 从本文件生成）的
+ * 31 项功能层级表以本文件为准（可执行源；媒体备份摘除后实为 31 项）；
+ * 第二十八轮 E：docs/MONETIZATION.md 为未入仓内部文档，仓内口径改指 README 生成段。
  * 状态：v1.9.129 已接门控（license-core.js 镜像额度常量，测试断言一致）；
  * 定价月付 ¥18/$3.9、季付 ¥45/$9.9、年付 ¥128/$29，取消终身（2026-12-12 拍板）。
  * 层级：'free' 免费 / 'limited' 免费（有限） / 'pro' 纯 Pro。
+ * 第二十四轮 E：云同步/官方分身包/Pro 云端出稿需服务端，尚未上线，
+ * 不在 31 项已解锁清单内，文案不得宣称为现行权益（options 许可区旁注）。
  */
 (function () {
   'use strict';
@@ -44,6 +47,11 @@
   ];
 
   var TIERS = ['free', 'limited', 'pro'];
+
+  // 第三十七轮 E：层级表冻结——api.FEATURES/TIERS 此前可被任一上下文改写
+  // tier 后 tierOf/countByTier 跟着漂移（门禁真源被运行时篡改）；生成工具只读不受影响
+  FEATURES.forEach(function (f) { if (f.limit) Object.freeze(f.limit); Object.freeze(f); });
+  Object.freeze(FEATURES); Object.freeze(TIERS);
 
   function tierOf(id) {
     for (var i = 0; i < FEATURES.length; i++) if (FEATURES[i].id === id) return FEATURES[i].tier;

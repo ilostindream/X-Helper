@@ -1,13 +1,16 @@
 /* X助手 —— 注册许可核心（v1.9.129）
  *
- * 离线签名密钥，验证全程本地完成，零网络请求、零数据上传（见 docs/MONETIZATION.md §3）。
+ * 离线签名密钥，验签全程本地完成、验签本身零网络请求（层级口径见 src/monetization-config.js 与 README 功能目录生成段；第三十轮 E 改指仓内口径，docs/MONETIZATION.md 为未入仓内部文档，同第二十八轮）。
+ * 第三十二轮 E 口径修正：用户主动用 Pro 云端功能时，background 会把许可密钥（或配对令牌）
+ * 作 Authorization 发往 xhelper.pages.dev 做服务端鉴权（服务端未上线时请求失败降级），
+ * 文档与设置页已同步披露，不再写「密钥只存本机、零上传」的绝对口径。
  * 密钥格式：XH1.<base64url(payload JSON)>.<base64url(Ed25519 签名)>
  *   payload = { v:1, plan:'pro', kind:'monthly'|'quarterly'|'annual'|'lifetime', iat, exp, id }
  *   iat/exp 毫秒时间戳；lifetime（已停售，仅作者自用钥）的 exp 为 null。签名对象是 ASCII 串 "XH1.<payload段>"。
  * 私钥只在开发者本机签发工具里（仓库外），扩展只内置公钥。
  *
  * 验签用纯 JS BigInt 实现 Ed25519（WebCrypto 的 Ed25519 要 Chrome 137+，
- * 本扩展最低支持 111，不能依赖）；SHA-512 走 crypto.subtle（安全上下文均有）。
+ * 本扩展最低支持 112（manifest minimum_chrome_version），不能依赖）；SHA-512 走 crypto.subtle（安全上下文均有）。
  * 验签失败/无密钥/已过期一律降级为免费层，绝不影响免费功能。
  *
  * 门控口径（单一事实源 src/monetization-config.js 已由 manifest 在本文件之前加载，
@@ -170,7 +173,7 @@
 
   /* ---------- 密钥解析与校验 ---------- */
   function parseLicenseKey(key) {
-    var s = typeof key === 'string' ? key.trim() : ''; if (!s || s.length > 4096) return null;
+    var s = typeof key === 'string' ? key.replace(/\s+/g, '') : ''; if (!s || s.length > 4096) return null; // 第三十二轮 E：粘贴带换行/空格的密钥先去空白（base64url 本身无空白），不再误报格式错误
     var parts = s.split('.');
     if (parts.length !== 3 || parts[0] !== 'XH1' || !parts[1] || !parts[2]) return null;
     var payload;
@@ -180,7 +183,8 @@
     if (['monthly','quarterly','annual','lifetime'].indexOf(payload.kind) < 0) return null;
     if (typeof payload.iat !== 'number' || !isFinite(payload.iat)) return null;
     if (payload.id != null && (typeof payload.id !== 'string' || payload.id.length > 64)) return null;
-    if (payload.kind !== 'lifetime' && typeof payload.exp !== 'number') return null;
+    // 第十七轮 E：exp 须有限且晚于 iat（此前 NaN exp 验签后永不过期口径）
+    if (payload.kind !== 'lifetime' && (typeof payload.exp !== 'number' || !isFinite(payload.exp) || payload.exp <= payload.iat)) return null;
     if (payload.kind === 'lifetime' && payload.exp !== null) return null;
     return { payload: payload, head: parts[0] + '.' + parts[1], sigPart: parts[2] };
   }
@@ -189,7 +193,7 @@
   // 返回 { ok, reason: 'ok'|'format'|'signature'|'expired', payload }
   function verifyLicenseKey(key, opts) {
     opts = opts || {};
-    var now = typeof opts.now === 'number' ? opts.now : Date.now();
+    var now = (typeof opts.now === 'number' && isFinite(opts.now)) ? opts.now : Date.now(); // 第三十二轮 E：NaN now 此前让过期判定恒假、过期钥验成 ok
     var parsed = parseLicenseKey(key);
     if (!parsed) return Promise.resolve({ ok: false, reason: 'format', payload: null });
     var pub, sig;
@@ -212,10 +216,11 @@
   }
 
   /* ---------- 额度判定（纯函数，门控点共用） ---------- */
-  function ledgerLimit(pro) { return pro ? Infinity : QUOTAS.ledgerResultsPerCategory; }
+  function ledgerLimit(pro) { return pro === true ? Infinity : QUOTAS.ledgerResultsPerCategory; } // 第三十七轮 E：门禁只认 true，'false' 字符串不再解锁无限额度（同默认关只认 true 口径）
   function unfollowRemaining(pro, usedToday) {
-    if (pro) return Infinity;
-    var used = Number(usedToday); return Math.max(0, QUOTAS.bulkUnfollowPerDay - (isFinite(used) ? Math.max(0, used) : 0));
+    if (pro === true) return Infinity; // 第三十七轮 E：同 ledgerLimit
+    var used = (typeof usedToday === 'number' || (typeof usedToday === 'string' && usedToday.trim() !== '')) ? Number(usedToday) : NaN; // 第三十二轮 E：布尔/数组不冒充已用额度（true 此前洗成 1、[10] 洗成满额）
+    return Math.max(0, QUOTAS.bulkUnfollowPerDay - (isFinite(used) ? Math.floor(Math.max(0, used)) : 0)); // 第三十轮 E：额度取整——脏存储小数 used 此前给出 0.5 个剩余额度，options slice(0,0.5) 静默取关 0 个
   }
   function isProFeature(id) { return PRO_FEATURES.indexOf(id) >= 0; }
 
@@ -240,9 +245,9 @@
   function applyResult(res, hasKey) {
     if (!hasKey) state = { status: 'none', kind: null, exp: null, id: null };
     else if (res && res.ok) {
-      state = { status: 'pro', kind: res.payload.kind, exp: res.payload.exp, id: res.payload.id };
+      state = { status: 'pro', kind: res.payload.kind, exp: res.payload.exp, id: res.payload.id || null }; // 第三十二轮 E：无 id 钥状态 id 归一 null，不留 undefined
     } else if (res && res.reason === 'expired') {
-      state = { status: 'expired', kind: res.payload.kind, exp: res.payload.exp, id: res.payload.id };
+      state = { status: 'expired', kind: res.payload.kind, exp: res.payload.exp, id: res.payload.id || null };
     } else {
       state = { status: 'invalid', kind: null, exp: null, id: null };
     }
@@ -277,7 +282,7 @@
   function save(key) {
     var gen = ++generation;
     var store = storageLocal();
-    var clean = String(key || '').trim();
+    var clean = (typeof key === 'string' ? key : '').replace(/\s+/g, ''); // 第三十二轮 E：与 parseLicenseKey 同去空白，落盘为规范串
     return verifyLicenseKey(clean).then(function (r) {
       // 验签失败不覆盖当前状态：旧有效钥仍在 storage，状态须与存储一致，错误只走返回值。
       if (!r.ok) { if (gen === generation) refresh(); return r; }

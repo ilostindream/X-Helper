@@ -68,12 +68,13 @@
 
   // 查询时段：days<=0 表示全部；自定义由 UI 传入具体天数
   function filterPeriod(list, days, now) {
+    const rows = Array.isArray(list) ? list : [];
     const d = Number(days);
-    if (!isFinite(d) || d <= 0) return list.slice();
+    if (!isFinite(d) || d <= 0) return rows.slice();
     const since = (now || Date.now()) - d * DAY;
     // v1.9.101：统一走「firstSeen 优先」。这里内联而不调 seenAt()——本函数会被
     // 测试单独切片加载，调用切片外的函数会 ReferenceError；口径与 seenAt 保持一致。
-    return list.filter((u) => {
+    return rows.filter((u) => {
       const f = u && u.firstSeen, d = u && u.detectedAt;
       const at = (typeof f === 'number' && f > 0) ? f
         : (typeof d === 'number' && d > 0 ? d : 0);
@@ -141,6 +142,7 @@
   // 单账号判定。skipDeep=true 时跳过「最后发推」「互动次数」这两条——深度检测还在
   // 排队查它，此时字段必然未知，若照常判会把它全排除掉，导致永远没有候选。
   function verifyMatch(u, c, skipDeep) {
+    if (!u || typeof u !== 'object' || !c || typeof c !== 'object' || !c.o) return false;
     if (c.cap && !(typeof u.followers === 'number' && u.followers < c.cap)) return false;
     if (c.accCut && !(typeof u.createdAt === 'number' && u.createdAt > c.accCut)) return false;
     if (c.oldCut && !(typeof u.createdAt === 'number' && u.createdAt < c.oldCut)) return false;
@@ -166,7 +168,7 @@
   }
   function filterVerify(list, opts, now) {
     const c = verifyCtx(opts, now);
-    return list.filter((u) => verifyMatch(u, c, false));
+    return (Array.isArray(list) ? list : []).filter((u) => u && verifyMatch(u, c, false));
   }
   // v1.9.81 深度检测候选：除「最后发推」外的条件全部生效（用同一份 verifyMatch，
   // 不另写一套，避免两处口径走偏），TTL 内刚查过的跳过，少粉丝的排前面
@@ -178,7 +180,7 @@
     // 勾了互动筛选时，旧记录若没有互动字段（以前只查过发推时间）不能当「查过了」跳过，
     // 否则会永远凑不出候选
     const needRep = c.reply10 || c.reply0;
-    const out = (list || []).filter((u) => {
+    const out = (Array.isArray(list) ? list : []).filter((u) => {
       if (!u || !u.id) return false;
       if (!verifyMatch(u, c, true)) return false;
       const a = act[u.id];
@@ -193,7 +195,7 @@
   function filterSort(list, query, ignored) {
     const q = String(query || '').trim().toLowerCase();
     const ig = ignored || {};
-    let out = list.filter((u) => u && u.id && !ig[u.id]);
+    let out = (Array.isArray(list) ? list : []).filter((u) => u && u.id && !ig[u.id]);
     if (q) out = out.filter((u) =>
       String(u.handle || '').toLowerCase().indexOf(q) >= 0 ||
       String(u.name || '').toLowerCase().indexOf(q) >= 0);
@@ -202,10 +204,11 @@
   }
 
   function paginate(list, page, size) {
+    const rows = Array.isArray(list) ? list : [];
     const n = Math.max(1, parseInt(size, 10) || PAGE);
-    const total = Math.ceil(list.length / n) || 1;
+    const total = Math.ceil(rows.length / n) || 1;
     const p = Math.min(Math.max(0, parseInt(page, 10) || 0), total - 1);
-    return { rows: list.slice(p * n, p * n + n), page: p, total: total };
+    return { rows: rows.slice(p * n, p * n + n), page: p, total: total };
   }
 
   const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core

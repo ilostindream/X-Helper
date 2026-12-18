@@ -11,7 +11,11 @@
     { id: 'viral', min: 10000, zh: '核爆级', en: 'Viral', ja: 'バズ級' },
   ];
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
-  const count = (v) => (finite(v) && v > 0 ? v : 0);
+  // 商店版 core/radar.js:558-567 scoreTweet / 597-598 formatVelocity：
+  // 各计数先 Number() 转换再钳 >=0，数值字符串（DOM/存储回读）照常计；
+  // 此前 finite-only 把 '5000' 误判缺失（velocity 0、formatVelocity 0/h），
+  // 与 text-core.velocity / workbench-core.velocityText 的同口径不一致。
+  const count = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
 
   /**
    * 单帖势能评分（0-100）。纯函数，不请求。
@@ -20,12 +24,15 @@
   function scoreTweet(t, now) {
     const ts = finite(now) ? now : Date.now();
     const o = t || {};
-    const createdAt = finite(o.createdAt) ? o.createdAt : (o.createdAt instanceof Date ? o.createdAt.getTime() : NaN);
+    const createdAt = finite(o.createdAt) ? o.createdAt
+      : (o.createdAt instanceof Date ? o.createdAt.getTime()
+        : (typeof o.createdAt === 'string' && o.createdAt.trim() && Number.isFinite(Number(o.createdAt)) ? Number(o.createdAt) : NaN));
     const views = count(o.views);
     if (!Number.isFinite(createdAt) || views <= 0 || createdAt > ts + 5 * 60 * 1000) return { velocity: 0, engRate: 0, score: 0, ageHours: 0 };
     const ageHours = Math.max((ts - createdAt) / HOUR, 0.1);
     const velocity = views / ageHours;
-    const likes = count(o.likes), retweets = count(o.retweets || o.reposts), replies = count(o.replies), bookmarks = count(o.bookmarks);
+    // reposts/retweets 双认且显式 0 不被别名覆盖（商店版 core/radar.js scoreTweet 转发计数位）
+    const likes = count(o.likes), retweets = count(o.retweets != null ? o.retweets : o.reposts), replies = count(o.replies), bookmarks = count(o.bookmarks);
     const eng = likes + retweets + replies;
     const engRate = views > 0 ? eng / views : 0;
     const velocityScore = Math.min(velocity / 50000, 1) * 40;
@@ -39,7 +46,7 @@
   }
 
   function classifyVelocity(velocity) {
-    const v = finite(velocity) ? velocity : 0;
+    const v = Number(velocity) || 0; // 商店版 radar.js:591 classifyVelocityTier 同口径
     if (v >= 10000) return 'viral';
     if (v >= 1000) return 'surging';
     return 'sprout';
@@ -53,7 +60,7 @@
 
   /** 流速展示（对齐 XGuru 0.1.24 radar.formatVelocity 向下截断）：341/h、1.8k/h、128k/h、1.2M/h */
   function formatVelocity(v) {
-    const n = Math.max(0, finite(v) ? v : 0);
+    const n = Math.max(0, Number(v) || 0); // 商店版 radar.js:598 同口径
     if (n < 1000) return Math.floor(n) + '/h';
     if (n < 1000000) {
       const k = n / 1000;
@@ -123,7 +130,7 @@
       const views = count(p.views) || count(p.impressions);
       const eng = count(p.likes) + count(p.replies) + count(p.reposts || p.retweets);
       engSum += views > 0 ? eng / views : 0;
-      return String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+      return sampleText(p.text, 240); // 原版 copilot.js:240 extractDna 同口径
     });
     const avgLen = Math.round(picked.reduce((s, p) => s + [...String(p.text || '')].length, 0) / picked.length);
     const mediaCnt = picked.filter((p) => (p.media && p.media !== 'none') || p.hasImage || p.hasVideo).length;
@@ -135,6 +142,12 @@
     };
   }
 
+  // 商店版 core/writing-readability.js:51-54 sampleText：保留段落/换行节奏，
+  // 只归一 CRLF、去行尾空白、3+ 连换行压成 2、截断后 trimEnd，不压成一行。
+  function sampleText(value, limit) {
+    return String(value || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n').trim().slice(0, limit).trimEnd();
+  }
   /** 与 ai-sprite-core.extractDna 同口径（无曝光地板版），供写稿 DNA 接入复用。 */
   function extractDna(myPosts, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
@@ -150,7 +163,7 @@
     const avgLen = Math.round(originals.reduce((s, p) => s + [...String(p.text || '')].length, 0) / originals.length);
     const mediaCnt = originals.filter((p) => (p.media && p.media !== 'none') || p.hasImage || p.hasVideo).length;
     const samples = originals.map((p) => ({
-      text: String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 240),
+      text: sampleText(p.text, 240),
       impressions: Number(p.impressions) || Number(p.views) || 0,
       impV: Number(p.impV) || 0,
     }));
