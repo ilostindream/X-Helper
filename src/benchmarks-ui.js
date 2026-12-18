@@ -86,7 +86,7 @@
     }, 20000);
     pending[id] = function (res) {
       clearTimeout(timer); delete pendingReqs[id];
-      if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status, profile: res.profile || null }); return; }
+      if (!res.ok) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status, profile: res.profile || null, rateRemaining: res.rateRemaining, rateReset: res.rateReset }); return; }
       var parsed = parseTimeline(res.body, handle);
       cb({ ok: true, posts: parsed.posts, profile: Object.assign({}, res.profile || {}, parsed.profile || {}, { avatar: (parsed.profile && parsed.profile.avatar) || (res.profile && res.profile.avatar) || '', followers: (parsed.profile && parsed.profile.followers) || (res.profile && res.profile.followers) || 0, name: (parsed.profile && parsed.profile.name) || (res.profile && res.profile.name) || '' }), rateRemaining: res.rateRemaining, rateReset: res.rateReset });
     };
@@ -115,7 +115,7 @@
       var txt = textOf(legacy);
       var createdRaw = legacy.created_at || node.created_at;
       var nodeId = legacy.id_str || legacy.rest_id || node.rest_id;
-      if (txt && createdRaw && nodeId) {
+      if (txt && createdRaw && nodeId && !legacy.promotedMetadata && !node.promotedMetadata) { // 商店版 core/radar.js:389 推广帖不入样本（此前同作者推广帖可混入对标）
         var id = String(nodeId);
         if (!seen[id]) {
           seen[id] = 1;
@@ -139,27 +139,28 @@
           if (vc == null && legacy.ext_views && legacy.ext_views.count != null) vc = legacy.ext_views.count;
           if (vc != null && /^\d+$/.test(String(vc).trim())) views = parseInt(vc, 10);
           var ents = legacy.entities || {};
-          var media = (ents.media && ents.media.length) ? 'photo' : 'none';
           var extended = legacy.extended_entities && legacy.extended_entities.media;
-          if (Array.isArray(extended) && extended.length && extended[0] && (extended[0].video_info || extended[0].type === 'video' || extended[0].type === 'animated_gif')) media = 'video';
+          var mediaList = (Array.isArray(extended) && extended.length) ? extended : (Array.isArray(ents.media) ? ents.media : []);
+          var media = mediaList.length ? 'photo' : 'none';
+          if (mediaList.some(function (mm) { return mm && (mm.video_info || mm.type === 'video' || mm.type === 'animated_gif'); })) media = 'video'; // 商店版 core/radar.js:211 some 全扫
           var created = Date.parse(createdRaw);
-          var isReply = !!(legacy.in_reply_to_status_id_str || legacy.in_reply_to_screen_name || legacy.in_reply_to_status_id);
+          var isReply = !!(legacy.in_reply_to_status_id_str || legacy.in_reply_to_user_id_str || legacy.in_reply_to_screen_name || legacy.in_reply_to_status_id); // 商店版 core/radar.js:417
           var note = node.note_tweet_results && node.note_tweet_results.result;
           if (note && note.text) txt = String(note.text);
-          var isRt = /^RT @/i.test(txt);
+          var isRt = /^RT\s+@/i.test(txt); // 商店版 core/radar.js:392/519
           out.push({
             id: id,
             text: txt,
             url: 'https://x.com/i/status/' + encodeURIComponent(id),
             createdAt: Number.isFinite(created) ? created : 0,
             views: views,
-            likes: Number(legacy.favorite_count) || 0,
-            retweets: Number(legacy.retweet_count) || 0,
-            replies: Number(legacy.reply_count) || 0,
-            bookmarks: Number(legacy.bookmark_count) || 0,
+            likes: Math.max(0, Number(legacy.favorite_count) || 0), // 商店版 core/radar.js:532
+            retweets: Math.max(0, Number(legacy.retweet_count) || 0),
+            replies: Math.max(0, Number(legacy.reply_count) || 0),
+            bookmarks: Math.max(0, Number(legacy.bookmark_count) || 0),
             media: media,
             isReply: isReply,
-            isRetweet: isRt || !!legacy.retweeted_status,
+            isRetweet: isRt || !!legacy.retweeted_status || !!legacy.retweeted_status_result || !!legacy.retweeted_status_id_str || !!(node.retweeted_status_result), // 商店版 core/radar.js:392
             authorHandle: sn,
             authorName: uLegacy.name || uCore.name || '',
             authorAvatar: uLegacy.profile_image_url_https || (u.avatar && u.avatar.image_url) || '',
@@ -194,13 +195,13 @@
     var lines = [];
     if (lang === 'en') {
       if (card) { lines.push('[Persona Style Card for @' + handle + ' (' + name + ')]'); lines.push(card); lines.push(''); }
-      lines.push('[Persona Voice Samples from @' + handle + ' (' + name + ') — ' + samples.length + ' posts, ~' + avgLen + ' chars avg; study hook, line breaks, density and framing]');
+      lines.push('[Persona Voice Samples from @' + handle + ' (' + name + ') — ' + samples.length + ' recent/top posts, ~' + avgLen + ' chars avg (study this opening hook, line breaks, density, and framing)]'); // 商店版 core/copilot.js:268
       lines.push(sampleStr);
       lines.push('');
-      lines.push('[Persona Guardrails]');
-      lines.push('- NEVER impersonate @' + handle + ', NEVER copy sentences verbatim, NEVER invent experiences in their name; borrow ONLY structure, rhythm and perspective.');
-      if (crossLang) lines.push('- Note: @' + handle + ' writes mainly in Chinese; absorb framing and pacing, output idiomatic ' + (lang === 'en' ? 'English' : 'target language') + ' without translationese.');
-      if (isReply) lines.push('- This is a comment reply: keep it concise and natural (typically 10-45 words).');
+      lines.push('[Persona Voice Guardrails]');
+      lines.push('- NEVER impersonate @' + handle + ', NEVER copy their sentences verbatim, and NEVER invent experiences in their name; borrow ONLY their structural rhythm, framing, and voice cadence.'); // 商店版 core/copilot.js:274
+      if (crossLang) lines.push('- Note: @' + handle + ' writes primarily in Chinese; absorb their framing and pacing, and output crisp, idiomatic English without translationese.'); // 商店版 core/copilot.js:276
+      if (isReply) lines.push('- Keep the reply concise and natural for a comment thread (typically 10-45 words).'); // 商店版 core/copilot.js:279
     } else if (lang === 'ja') {
       if (card) { lines.push('【分身 @' + handle + '（' + name + '）のスタイルカード】'); lines.push(card); lines.push(''); }
       lines.push('【分身 @' + handle + '（' + name + '）の最近の実投稿サンプル（' + samples.length + '本、平均約' + avgLen + '文字。冒頭・改行・密度・口調を学ぶこと）】');
@@ -212,12 +213,12 @@
       if (isReply) lines.push('- これはコメント返信。簡潔で自然に（通常 20〜120 文字）。');
     } else {
       if (card) { lines.push('【目标写作分身 @' + handle + '（' + name + '）的稳定风格卡】'); lines.push(card); lines.push(''); }
-      lines.push('【目标写作分身 @' + handle + '（' + name + '）近期真实推文样本（共 ' + samples.length + ' 条，平均约 ' + avgLen + ' 字；请学习其开场切入、换行节奏、信息密度与表达口吻）】');
+      lines.push('【目标写作分身 @' + handle + '（' + name + '）近期真实推文样本（共 ' + samples.length + ' 条，平均约 ' + avgLen + ' 字；请严格学习其开场切入、换行节奏、信息密度与表达口吻）】');
       lines.push(sampleStr);
       lines.push('');
       lines.push('【分身借鉴边界（必须遵守）】');
-      lines.push('- 严禁以 @' + handle + ' 本人自称，严禁照搬原句或编造对方经历；只借用其表达结构、断句节奏与观察视角，为当前创作者写稿。');
-      if (crossLang) lines.push('- 跨语言：@' + handle + ' 原帖以英文为主，请吸收其叙事结构与节奏，但最终用自然中文输出，避免翻译腔或整段英文。');
+      lines.push('- 严禁以 @' + handle + ' 本人自称，严禁照搬原句或编造对方经历；你只是借用其表达结构、断句节奏与观察视角来替当前创作者写稿。');
+      if (crossLang) lines.push('- 跨语言要求：@' + handle + ' 的原帖以英文为主，请你吸收其叙事结构、逻辑拆解方式与节奏感，但最终必须用自然地道的中文输出，避免翻译腔或整段输出英文。'); // 商店版 core/copilot.js:301
       if (isReply) lines.push('- 这是评论区回复场景，请保持精炼自然（通常 12~80 字），不要写成大段长文。');
     }
     return lines.join('\n');
@@ -236,9 +237,9 @@
       var packOf = function () {
         var b = core().findBenchmark(st, h);
         if (!b) return null;
-        var pack = core().extractBenchmarkVoiceSamples(b, {
-          excludeTweetId: o.excludeTweetId || '', maxCount: o.maxCount || 5,
-        });
+        var extractOpts = { excludeTweetId: o.excludeTweetId || '' };
+        if (o.maxCount) extractOpts.maxCount = o.maxCount; // 商店版 core/benchmarks.js VOICE_SAMPLE_MAX_COUNT=10 默认
+        var pack = core().extractBenchmarkVoiceSamples(b, extractOpts);
         if (!pack || !pack.samples || !pack.samples.length) return null;
         pack.mode = 'benchmark';
         return pack;
@@ -274,26 +275,27 @@
 
   /* 风格卡生成 prompt（额外一次 AI 调用，由调用方执行） */
   function buildStyleCardPrompt(bm, lang) {
-    var samples = core() ? core().extractBenchmarkVoiceSamples(bm, { maxCount: 8 }) : null;
-    var list = samples && samples.samples ? samples.samples.map(function (s, i) { return (i + 1) + '. ' + s.text; }).join('\n') : '';
+    // 商店版 core/copilot.js:1088 buildStyleCardPrompt：默认 10 样本、[i] 格式、总字数+行首标签
+    var samples = core() ? core().extractBenchmarkVoiceSamples(bm, { now: Date.now() }) : null;
+    var list = samples && samples.samples ? samples.samples.map(function (s, i) { return '[' + (i + 1) + ']\n' + String(s.text || ''); }).join('\n\n') : '';
     var handle = String((bm && bm.handle) || '').replace(/^@+/, '');
     var name = String((bm && bm.name) || handle).replace(/\s+/g, ' ').slice(0, 80);
     var wrapped = core() && core().wrapUntrusted ? core().wrapUntrusted('POSTS', list) : list;
     if (lang === 'en') {
       return {
-        system: 'You analyze an X creator\'s writing style and distill an actionable Style Card. Output exactly 3 short lines: (1) opening hook pattern, (2) line-break and length rhythm, (3) framing and tone. No intro, no numbering, no explanation.',
-        user: 'Creator @' + handle + ' (' + name + ') real posts:\n\n' + wrapped
+        system: 'Analyze the writing style of X creator @' + handle + ' (' + name + ') from their real posts below and distill an actionable 3-line Style Card for drafting posts in their voice.',
+        user: '[Recent Posts]\n' + wrapped + '\n\n[Output Format]\nOutput ONLY 3 concise lines (no markdown fences, no title, no extra commentary), total 120-320 characters:\nOpening: <how they hook readers in line 1>\nPacing: <paragraph structure, line breaks, and info density>\nTone: <voice attitude, typical vocabulary, and punctuation habits>'
       };
     }
     if (lang === 'ja') {
       return {
-        system: 'X クリエイターの文体を分析し、実行可能なスタイルカードに蒸留する。短い3行だけ出力する：第1行は冒頭の掴み方、第2行は改行と長さのリズム、第3行は視点と口調。前置き・番号・説明なし。',
-        user: 'クリエイター @' + handle + '（' + name + '）の実投稿：\n\n' + wrapped
+        system: 'X クリエイター @' + handle + '（' + name + '）の実投稿から文体を分析し、実行可能な3行スタイルカードに蒸留する。',
+        user: '【最近の実投稿サンプル】\n' + wrapped + '\n\n【出力形式】\n3行だけ出力（コードブロック・タイトル・前置きなし）、合計90〜220文字：\n冒頭：<1行目でどう掴むか>\nリズム：<段落分け・改行・情報密度>\n口調：<視点・常用表現・句読点の癖>'
       };
     }
     return {
-      system: '你分析 X 创作者的写作风格，提炼一张可执行的风格卡。严格输出 3 行短句：第1行开场切入方式，第2行断句与篇幅节奏，第3行视角与口吻。不要开场白、不要编号、不要解释。',
-      user: '创作者 @' + handle + '（' + name + '）的真实推文：\n\n' + wrapped
+      system: '请基于下面 X 创作者 @' + handle + '（' + name + '）的真实推文样本，提炼一张可直接用于指导 AI 模仿写作的「3 行风格卡」。', // 商店版 core/copilot.js:1109
+      user: '【近期真实推文样本】\n' + wrapped + '\n\n【输出格式要求】\n只输出 3 行精炼要点（不要加代码块、不要标题和客套开场），总字数控制在 90–220 字：\n开场：<首句通常如何破题或抓注意力>\n节奏：<段落拆分、空行呼吸感、编号清单或信息密度特征>\n语气：<人设视角、常用表达习惯与标点克制程度>' // 商店版 core/copilot.js:1118 第三行标签「语气：」（core normalize 同口径，此前 prompt 写「口吻：」）
     };
   }
 

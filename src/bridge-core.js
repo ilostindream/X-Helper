@@ -89,7 +89,7 @@
   function parseXCount(text) {
     let s = String(text == null ? '' : text).trim().replace(/[\s\u00a0\u202f]/g, '');
     // locale：12.345 千分位点、1,2万 小数逗号、1,234 千分位逗号
-    const core = s.replace(/[万亿億KkMmBb]$/, '');
+    const core = s.replace(/[万萬亿億KkMmBb]$/, ''); // 商店版 core/parse.js parseCount 单位集含繁体萬
     if (/^\d{1,3}(\.\d{3})+$/.test(core)) s = s.replace(/\./g, '');
     else if (/^\d{1,3}(,\d{3})+$/.test(core)) s = s.replace(/,/g, '');
     else if (/^\d+,\d+$/.test(core)) s = s.replace(',', '.');
@@ -97,7 +97,7 @@
     if (!s) return null;
     let mult = 1;
     const last = s.charAt(s.length - 1);
-    if (last === '万') { mult = 1e4; s = s.slice(0, -1); }
+    if (last === '万' || last === '萬') { mult = 1e4; s = s.slice(0, -1); }
     else if (last === '亿' || last === '億') { mult = 1e8; s = s.slice(0, -1); }
     else if (last === 'K' || last === 'k') { mult = 1e3; s = s.slice(0, -1); }
     else if (last === 'M' || last === 'm') { mult = 1e6; s = s.slice(0, -1); }
@@ -112,7 +112,7 @@
   // 快照兜底读 DOM 时命中缩写必须拒绝生成，而不是 parseXCount 硬转。
   function isAbbreviatedCount(text) {
     const s = String(text == null ? '' : text).trim().replace(/[,，\s]/g, '');
-    return /[万亿億KkMmBb]$/.test(s);
+    return /[万萬亿億KkMmBb]$/.test(s);
   }
 
   // 接口用户对象 → 精确粉丝/关注数。认三种形状，口径与 inject.js followersOf 一致：

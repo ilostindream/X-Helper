@@ -28,7 +28,7 @@
       b.dataset.task = id;
       b.setAttribute('aria-pressed', id === activeTask ? 'true' : 'false');
       b.textContent = labels[id];
-      b.addEventListener('click', () => selectTask(id));
+      b.addEventListener('click', (e) => { if (e.isTrusted === false) return; selectTask(id); }); // 合成 click 不切任务（商店版 main.js:7690 动作只认真实点击）
       box.appendChild(b);
     });
     $('asLangRow').hidden = activeTask !== 'translate';
@@ -181,14 +181,18 @@
     if (!$('asLaunch') || !$('asPanel') || !$('asTasks')) return;
     $('asLaunch').innerHTML = C.SPRITE_SVG;
     $('asPanelSprite').innerHTML = C.SPRITE_SVG;
-    $('asLaunch').addEventListener('click', openPanel);
-    $('asClose').addEventListener('click', closePanel);
-    $('asReturn').addEventListener('click', closePanel);
-    $('asRun').addEventListener('click', generate);
-    $('asCopy').addEventListener('click', copyOutput);
-    $('asClear').addEventListener('click', clearAll);
+    // 商店版 main.js:7690 动作只认真实点击：合成 click 不开/关面板、不生成
+    //（烧 AI Key）/不写剪贴板/不清内容；原生 button 键盘激活为 trusted。
+    const trusted = (fn) => (e) => { if (e.isTrusted !== false) fn(); };
+    $('asLaunch').addEventListener('click', trusted(openPanel));
+    $('asClose').addEventListener('click', trusted(closePanel));
+    $('asReturn').addEventListener('click', trusted(closePanel));
+    $('asRun').addEventListener('click', trusted(generate));
+    $('asCopy').addEventListener('click', trusted(copyOutput));
+    $('asClear').addEventListener('click', trusted(clearAll));
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('asPanel').hidden) closePanel();
+      // 商店版 main.js:9402 合成/已处理 Esc 不关层
+      if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && e.isTrusted !== false && !e.defaultPrevented && !$('asPanel').hidden) closePanel();
     });
     renderTasks();
   }

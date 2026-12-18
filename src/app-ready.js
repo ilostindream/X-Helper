@@ -40,7 +40,18 @@
       observer = new MutationObserver(() => { if (isReady()) flush(); });
       observer.observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) { observer = null; }
-    fallbackTimer = setTimeout(flush, Math.max(0, MAX_WAIT - (Date.now() - startedAt)));
+    // 商店版 main.js:3696-3700 appReady：#placeholder 在场永远不算就绪，
+    // 10 秒兜底只对无占位页成立。此前兜底无条件 flush，启动页卡住超
+    // 10 秒会在黑底 X 上挂面板；改为到点复核，占位页还在就短周期重等，
+    // 占位页消失（或主栏出现）才放行。
+    const armFallback = () => {
+      fallbackTimer = setTimeout(() => {
+        fallbackTimer = null;
+        if (isReady()) flush();
+        else armFallback();
+      }, Math.max(0, MAX_WAIT - (Date.now() - startedAt)) || 500);
+    };
+    armFallback();
   }
 
   function whenReady(cb) {

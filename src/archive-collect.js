@@ -205,9 +205,31 @@
     });
   }
 
+  // 商店版 main.js:3643-3652 handleRouteChange 取消旧页作用域工作 +
+  // 5746 revealPublishedPost 用户输入即停：收集锚定当前主页，SPA 换页后
+  // 继续滚新页只会把无关页面滚走；用户自己滚轮/触摸也要让路，不与人抢滚动。
+  let arcLastRoutePath = location.pathname;
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || e.data.source !== '__XAM_ROUTE__') return;
+    // 商店版 main.js:3627 路径未变即返回：伪造/重复路由消息不误停归档收集
+    if (location.pathname === arcLastRoutePath) return;
+    arcLastRoutePath = location.pathname;
+    if (arcRun.on) stopArcCollect('route');
+  });
+  // 商店版 main.js:5746 用户输入即停全集 wheel/touchstart/pointerdown/keydown
+  // （pagehide/popstate 由路由消息覆盖）：拖滚动条/方向键滚动也让路。
+  for (const evName of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    window.addEventListener(evName, (e) => {
+      if (e.isTrusted && arcRun.on) stopArcCollect('user');
+    }, { passive: true, capture: true });
+  }
+
   // 设置页驱动入口：start / stop / status。status 只读当前计数，不滚动。
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!msg || msg.type !== 'xam_arc_collect') return;
+    // sender 门（同 bridge.js 口径）：start 会驱动页面滚动收集，只认本扩展发送方
+    if (!sender || sender.id !== chrome.runtime.id ||
+        (sender.frameId !== 0 && sender.frameId !== undefined)) return;
     const h = String((msg.handle || '').toLowerCase().replace(/^@/, ''));
     if (msg.cmd === 'start') {
       startArcCollect({ handle: h });
@@ -260,7 +282,7 @@
   /* ---------- 敏感内容扫描（节流，滚动期间让路） ---------- */
   let sched = false;
   let lastScrollAt = 0;
-  window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
+  window.addEventListener('scroll', (e) => { if (e.isTrusted === false) return; lastScrollAt = Date.now(); }, { capture: true, passive: true }); // 合成 scroll 不抑制归档扫描（同 content 顶部保护口径）
   function scheduleScan() {
     if (S.bkNsfw !== true || sched) return;
     sched = true;

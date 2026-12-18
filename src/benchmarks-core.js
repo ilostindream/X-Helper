@@ -58,6 +58,32 @@
 
   const VALID_TRACK_SET = new Set(PRESET_TRACKS.map((t) => t.id));
 
+  // 商店版 core/benchmarks.js:57-61 trackLabel：预设赛道双语名，未知归自定义。
+  function trackLabel(trackId, lang) {
+    const hit = PRESET_TRACKS.find((t) => t.id === trackId);
+    if (hit) return lang === 'en' ? hit.en : hit.zh;
+    return lang === 'en' ? 'Custom' : '自定义';
+  }
+  // 商店版 core/benchmarks.js:489-505 sortBenchmarksForVoice：分身选择
+  // 排序 最近用过 > 有帖样本 > 近7天峰值曝光 > 后加入；不改入参顺序。
+  function sortBenchmarksForVoice(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter((b) => b && b.handle)
+      .slice()
+      .sort((a, b) => {
+        const ua = Number(a.lastUsedAsVoiceAt) || 0;
+        const ub = Number(b.lastUsedAsVoiceAt) || 0;
+        if (ua !== ub) return ub - ua;
+        const ha = Array.isArray(a.posts) && a.posts.length > 0 ? 1 : 0;
+        const hb = Array.isArray(b.posts) && b.posts.length > 0 ? 1 : 0;
+        if (ha !== hb) return hb - ha;
+        const va = Number(a.maxViews7d) || 0;
+        const vb = Number(b.maxViews7d) || 0;
+        if (va !== vb) return vb - va;
+        return (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0);
+      });
+  }
+
   const RESERVED_SEGMENTS = new Set(['home','explore','notifications','messages','search','settings','i','status','compose','login','signup','hashtag','lists','bookmarks','communities','jobs','premium','tos','privacy','about']);
   function normalizeHandle(raw) {
     if (typeof raw !== 'string') return '';
@@ -95,6 +121,10 @@
       b.followers=fin(b.followers); b.following=fin(b.following); b.updatedAt=Number.isFinite(Number(b.updatedAt))?Number(b.updatedAt):0;
       if(!Array.isArray(b.posts))b.posts=[]; if(b.styleCard&&typeof b.styleCard!=='object')b.styleCard=null; });
     s.candidates=s.candidates.filter((c)=>c&&typeof c==='object'&&normalizeHandle(c.handle)).map((c)=>Object.assign({},c,{handle:normalizeHandle(c.handle),name:sstr(c.name,80),avatar:sstr(c.avatar,500),followers:fin(c.followers)})).slice(0,MAX_CANDIDATES);
+    // 商店版 core/benchmarks.js ensureBenchmarksState：顶层时间戳非有限归 0，
+    // 防字符串/NaN/Infinity 污染自动同步到期比较。
+    s.updatedAt=Number.isFinite(Number(s.updatedAt))?Number(s.updatedAt):0;
+    s.lastAutoSyncAt=Number.isFinite(Number(s.lastAutoSyncAt))?Number(s.lastAutoSyncAt):0;
     return s;
   }
 
@@ -121,6 +151,7 @@
       if (item.avatar && !existing.avatar) existing.avatar = item.avatar;
       if (!existing.avatar && preset && preset.avatar) existing.avatar = preset.avatar;
       if (!existing.bioZh && preset) { existing.bioZh = preset.bioZh || ''; existing.bioEn = preset.bioEn || ''; }
+      if (item.userId && !existing.userId) existing.userId = String(item.userId); // 商店版 core/benchmarks.js addBenchmark：已有账号回填 userId
       if (item.track && (!existing.track || existing.track === 'custom')) existing.track = item.track;
       b.updatedAt = ts;
       return existing;
@@ -155,7 +186,11 @@
     const added = [], existing = [], skipped = [];
     for (const c of PRESET_CREATORS) {
       if (trackId && c.track !== trackId) continue;
-      if (before.has(c.handle.toLowerCase())) { existing.push(c.handle); continue; }
+      // 商店版 core/benchmarks.js:123-134 addPresetTrack 对已在库预设也走
+      // addBenchmark：清掉其 dismissed/candidates 残留并回填资料；此前
+      // 跳过已在库者，dismissed 里同名残留会在日后移除对标后继续挡住
+      // 候选发现（第四十轮 B 双跑）。
+      if (before.has(c.handle.toLowerCase())) { addBenchmark(st, c, ts); existing.push(c.handle); continue; }
       const entry = addBenchmark(st, c, ts);
       if (entry) added.push(entry.handle); else skipped.push(c.handle);
     }
@@ -168,9 +203,14 @@
     const h = normalizeHandle(handle).toLowerCase();
     const before = b.list.length;
     b.list = b.list.filter((x) => String(x && x.handle || '').toLowerCase() !== h);
+    // 商店版 core/benchmarks.js:144-150 removeBenchmark：不在库中删除无
+    // 任何副作用；墓碑/updatedAt 只在真删时写，否则删一个不在库的
+    // handle 会留下墓碑，后续导入同名对标包被 ensureState 吞掉
+    // （第三十五轮 B 双跑）。
+    if (before === b.list.length) return false;
     if (h) { b.tombstones = b.tombstones || {}; b.tombstones[h] = Date.now(); }
     b.updatedAt = Date.now();
-    return before !== b.list.length;
+    return true;
   }
 
   function dismissCandidate(st, handle) {
@@ -187,8 +227,11 @@
     if (profile.userId) bm.userId = String(profile.userId);
     if (profile.name) bm.name = String(profile.name);
     if (profile.avatar) bm.avatar = String(profile.avatar);
-    if (Number(profile.followers) > 0) bm.followers = Number(profile.followers);
-    bm.profileUpdatedAt = Number.isFinite(now) ? now : Date.now();
+    // 商店版 core/benchmarks.js mergeBenchmarkProfile：followers 须有限正数（Infinity 不入账）
+    if (Number.isFinite(Number(profile.followers)) && Number(profile.followers) > 0) bm.followers = Number(profile.followers);
+    // 商店版 core/benchmarks.js mergeBenchmarkProfile：仅 now 有限时写
+    // profileUpdatedAt，缺失不拿 Date.now() 冒充资料更新时间。
+    if (Number.isFinite(now)) bm.profileUpdatedAt = now;
     return bm;
   }
 
@@ -220,27 +263,43 @@
     const fin = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
     const validAt = (v) => { const n = Number(v); return Number.isFinite(n) && n >= cutoff && n <= ts + 3600000 ? n : 0; };
     for (const p of (Array.isArray(bm.posts) ? bm.posts : [])) {
-      if (!p || !p.id || !validAt(p.createdAt)) continue;
-      byId.set(String(p.id), Object.assign({}, p, { createdAt: validAt(p.createdAt), views: fin(p.views), likes: fin(p.likes), retweets: fin(p.retweets), replies: fin(p.replies), bookmarks: fin(p.bookmarks) }));
+      // 商店版 core/benchmarks.js mergeBenchmarkTweets 存量帖只按
+      // p.createdAt < cutoff 过期淘汰：无日期/NaN 比较为 false 而保留，
+      // 不因缺 createdAt 被整批清掉（第三十三轮 B 双跑发现）；未来帖
+      // 丢弃为咱们既有硬化（不霸榜，gapfill27 锁），不随原版放行。
+      if (!p || !p.id || (!validAt(p.createdAt) && Number(p.createdAt) >= 0)) continue;
+      byId.set(String(p.id), Object.assign({}, p, { createdAt: validAt(p.createdAt), views: fin(p.views), likes: fin(p.likes), retweets: fin(p.retweets != null ? p.retweets : p.reposts), replies: fin(p.replies), bookmarks: fin(p.bookmarks) }));
     }
     for (const t of (Array.isArray(tweets) ? tweets : [])) {
       if (!t || !t.id) continue;
       if (t.isRetweet || t.isReply) continue;
       if (t.authorHandle && String(t.authorHandle).toLowerCase() !== String(bm.handle).toLowerCase()) continue;
+      // 商店版 core/benchmarks.js mergeBenchmarkTweets：先按时间窗过滤，再回填 profile（过期/未来帖不回填）
+      if (!validAt(t.createdAt)) continue;
       if (!bm.userId && t.authorUserId) bm.userId = String(t.authorUserId);
       if (t.authorName && (!bm.name || bm.name === bm.handle)) bm.name = t.authorName;
       if (t.authorAvatar && !bm.avatar) bm.avatar = t.authorAvatar;
       if (t.authorFollowers && !bm.followers) bm.followers = t.authorFollowers;
-      if (!validAt(t.createdAt)) continue;
-      if (!String(t.text || '').trim()) continue;
       const id = String(t.id);
       const prev = byId.get(id);
+      // 商店版 core/benchmarks.js:177-231 mergeBenchmarkTweets：空文本帖
+      // 也入档并更新计数；译文三字段受 hasNewTrans 门控（无新译文保留旧
+      // translatedText/translatedLang/sourceLang，不被新帖空值覆盖）；
+      // media 缺失默认 'none'、url 缺失按 handle/id 构造。
+      const hasNewTrans = !!(t && t.translatedText);
       byId.set(id, Object.assign({}, prev || {}, t, {
         id,
+        text: String(t.text || '').slice(0, 600),
+        translatedText: String((hasNewTrans ? t.translatedText : (prev && prev.translatedText)) || '').slice(0, 600),
+        translatedLang: String((hasNewTrans ? t.translatedLang : (prev && prev.translatedLang)) || ''),
+        sourceLang: String((hasNewTrans ? t.sourceLang : (prev && prev.sourceLang)) || ''),
+        media: t.media || 'none',
+        isArticle: !!t.isArticle,
+        url: t.url || ('https://x.com/' + bm.handle + '/status/' + id),
         createdAt: validAt(t.createdAt),
         views: Math.max(fin(prev && prev.views), fin(t.views)),
         likes: Math.max(fin(prev && prev.likes), fin(t.likes)),
-        retweets: Math.max(fin(prev && prev.retweets), fin(t.retweets)),
+        retweets: Math.max(fin(prev && prev.retweets), fin(t.retweets != null ? t.retweets : t.reposts)), // 咱们 reposts/原版 retweets 双认
         replies: Math.max(fin(prev && prev.replies), fin(t.replies)),
         bookmarks: Math.max(fin(prev && prev.bookmarks), fin(t.bookmarks)),
       }));
@@ -276,7 +335,8 @@
   }
 
   function buildFeatureSummary(top, lang) {
-    if (!top || !top.length) return '';
+    top = (Array.isArray(top) ? top : []).filter((p) => p && typeof p === 'object');
+    if (!top.length) return '';
     const n = top.length;
     const withMedia = top.filter((p) => p.media && p.media !== 'none').length;
     const withList = top.filter((p) => /\n\s*(?:\d+[.)、]|[-*•])/.test(p.text || '')).length;
@@ -297,12 +357,16 @@
     const limit = Math.max(1, Number(o.limit) || 5);
     const lang = o.lang === 'en' || o.lang === 'ja' ? o.lang : 'zh';
     const cutoff = now - rangeDays * DAY_MS;
+    // 商店版 core/benchmarks.js:285-286 getBenchmarkTopPosts 池过滤只认
+    // createdAt>=cutoff（回复/转帖/未来帖不另行排除，入池前 merge 已过滤）；
+    // 第三十六轮 B 双跑：此前多排 isReply/isRetweet/未来帖，与原版同
+    // fixture 的 totalCount/top 不一致。
     const pool = (bm && Array.isArray(bm.posts) ? bm.posts : [])
-      .filter((p) => p && Number(p.createdAt) >= cutoff && Number(p.createdAt) <= now && !p.isRetweet && !p.isReply)
+      .filter((p) => p && Number(p.createdAt) >= cutoff)
       .map((p) => {
         const hours = Math.max((now - p.createdAt) / HOUR_MS, 0.1);
         const views = Math.max(0, Number(p.views) || 0);
-        const eng = Math.max(0, Number(p.likes) || 0) + Math.max(0, Number(p.retweets) || 0) + Math.max(0, Number(p.replies) || 0);
+        const eng = Math.max(0, Number(p.likes) || 0) + Math.max(0, Number(p.retweets != null ? p.retweets : p.reposts) || 0) + Math.max(0, Number(p.replies) || 0); // reposts/retweets 双认（mergeBenchmarkTweets 同口径）
         return Object.assign({}, p, { velocity: views / hours, engRate: views > 0 ? eng / views : 0 });
       });
     pool.sort((a, b) => (sortBy === 'velocity' ? b.velocity - a.velocity : b.views - a.views) || b.createdAt - a.createdAt);
@@ -366,7 +430,7 @@
       const len = [...text].length;
       const views = Math.max(0, Number(p.views) || 0);
       const likes = Math.max(0, Number(p.likes) || 0);
-      const retweets = Math.max(0, Number(p.retweets) || 0);
+      const retweets = Math.max(0, Number(p.retweets != null ? p.retweets : p.reposts) || 0);
       const replies = Math.max(0, Number(p.replies) || 0);
       const engRate = views > 0 ? (likes + retweets + replies) / views : 0;
       const hitScore = views * (1 + Math.min(0.25, engRate) * 8) + likes * 15;
@@ -418,7 +482,12 @@
     const clean = opts && opts.raw ? clipChars(String(text || '').replace(/\r\n?/g, '\n').trim(), MAX_STYLE_CARD_LEN) : normalizeStyleCard(text, opts && opts.lang);
     if (!clean) { bm.styleCard = null; return bm; }
     const ts = Number.isFinite(opts && opts.now) ? opts.now : Date.now();
-    bm.styleCard = { text: clean, at: ts, edited: !!(opts && opts.isEdited) }; // 不动 updatedAt：那是抓取新鲜度
+    // 商店版 core/benchmarks.js saveBenchmarkStyleCard：卡片带 updatedAt/
+    // sampleCount/isEdited（咱们 at/edited 为既有兼容字段，保留双写）；
+    // 不动 bm.updatedAt：那是抓取新鲜度。
+    bm.styleCard = { text: clean, at: ts, edited: !!(opts && opts.isEdited),
+      updatedAt: ts, sampleCount: Number(opts && opts.sampleCount) || 0,
+      isEdited: !!(opts && opts.isEdited) };
     return bm;
   }
 
@@ -529,14 +598,19 @@
       const h = normalizeHandle(c && c.handle);
       if (!h) continue;
       const existing = findBenchmark(st, h);
+      // 商店版 core/benchmarks.js importBenchmarkPack：包内 avatar 透传
+      // addBenchmark 并回填已有账号（parseBenchmarkPack 不产 avatar，
+      // 手工构造 pack 时才有）。
+      const avatar = typeof c.avatar === 'string' ? c.avatar.trim() : '';
+      if (existing && !existing.avatar && avatar) existing.avatar = avatar;
       if (!existing) {
-        const entry = addBenchmark(st, { handle: h, name: c.name || h, track: c.track || 'custom' }, ts);
+        const entry = addBenchmark(st, { handle: h, name: c.name || h, avatar, track: c.track || 'custom' }, ts);
         if (entry) {
           if (c.styleCard) saveBenchmarkStyleCard(st, entry.handle, c.styleCard, { now: ts, isEdited: false, raw: true });
           added.push(entry.handle);
         } else skipped.push(h); // 账号库已满等原因未加入，如实计入跳过
       } else if (updateCards && c.styleCard) {
-        addBenchmark(st, { handle: h, name: c.name || h, track: c.track || 'custom' }, ts);
+        addBenchmark(st, { handle: h, name: c.name || h, avatar, track: c.track || 'custom' }, ts);
         saveBenchmarkStyleCard(st, existing.handle, c.styleCard, { now: ts, isEdited: false, raw: true });
         updated.push(existing.handle);
       } else skipped.push(existing.handle);
@@ -552,7 +626,11 @@
     const inRange = (days) => posts.filter((x) => Number(x.createdAt) >= ts - days * DAY_MS);
     const agg = (arr) => {
       const views = arr.reduce((sum, x) => sum + (Number(x.views) || 0), 0);
-      const eng = arr.reduce((sum, x) => sum + (Number(x.likes) || 0) + (Number(x.retweets) || 0) + (Number(x.replies) || 0), 0);
+      // 与本文件 getBenchmarkTopPosts/extractBenchmarkVoiceSamples 同口径：
+      // reposts/retweets 双认、各计数先钳 >=0（商店版 core/radar.js scoreTweet 计数口径）
+      const eng = arr.reduce((sum, x) => sum + Math.max(0, Number(x.likes) || 0)
+        + Math.max(0, Number(x.retweets != null ? x.retweets : x.reposts) || 0)
+        + Math.max(0, Number(x.replies) || 0), 0);
       return { count: arr.length, views, avgViews: arr.length ? Math.round(views / arr.length) : 0,
         peakViews: arr.reduce((mx, x) => Math.max(mx, Number(x.views) || 0), 0),
         engRate: views > 0 ? eng / views : 0,
@@ -591,7 +669,12 @@
     const dismissed = new Set(b.dismissed.map((x) => String(x).toLowerCase()));
     let changed = 0;
     const before = b.candidates.length;
-    b.candidates = b.candidates.filter((c) => {
+    // 商店版 core/radar.js:1021-1029 discoverCandidates 以 Map 按
+    // handle 小写收存量候选，同名重复后条覆盖前条；此前重复条目
+    // （大小写变体/旧页签回写）会双份占候选位（第四十轮 B 双跑）。
+    const byLow = new Map();
+    for (const c of b.candidates) byLow.set(String(c && c.handle || '').toLowerCase(), c);
+    b.candidates = [...byLow.values()].filter((c) => {
       const low = String(c && c.handle || '').toLowerCase();
       if (!low || low === own || inList.has(low) || dismissed.has(low)) return false;
       const last = Number(c.updatedAt || c.lastSeenAt || c.firstSeenAt) || 0;
@@ -604,10 +687,11 @@
       const h = normalizeHandle(t.authorHandle);
       if (!h) continue;
       const low = h.toLowerCase();
-      const views = Number(t.views) || 0;
-      const createdAt = Number(t.createdAt) || 0;
-      const velocity = Number(t.velocity) > 0 ? Number(t.velocity)
-        : (createdAt > 0 && createdAt <= ts ? views / Math.max(0.1, (ts - createdAt) / HOUR_MS) : 0);
+      const views = Number.isFinite(Number(t.views)) ? Math.max(0, Number(t.views)) : 0; // 商店版 radar.js scoreTweet 计数口径：非有限不入选/不记峰值
+      // 商店版 core/radar.js discoverCandidates 恒按 scoreTweet 重算流速，
+      // 不用帖上冻结的 velocity；createdAt 缺失按 now、未来帖年龄钳 0.1h。
+      const createdAt = Number(t.createdAt) || ts;
+      const velocity = views / Math.max(0.1, (ts - createdAt) / HOUR_MS);
       if (low === own || inList.has(low) || dismissed.has(low)) continue;
       if (velocity < 1000 && views < 10000) continue;
       let c = b.candidates.find((x) => String(x.handle).toLowerCase() === low);
@@ -624,7 +708,7 @@
       if (tid && !c.hitIds.includes(tid)) c.hitIds.push(tid);
       if (c.hitIds.length > 10) c.hitIds = c.hitIds.slice(-10);
       c.seen = (c.seen || 0) + 1;
-      c.hits = c.hitIds.length || c.seen;
+      c.hits = c.hitIds.length || 1; // 商店版 core/radar.js discoverCandidates：hits=hitIds.length，重复 id 不累加
       c.peakViews = Math.max(c.peakViews || 0, views);
       c.maxViews = c.peakViews;
       c.maxVelocity = Math.max(c.maxVelocity || 0, Math.round(velocity));
@@ -632,7 +716,7 @@
       c.updatedAt = ts;
       changed++;
     }
-    b.candidates.sort((a, z) => ((z.hits || z.seen || 1) - (a.hits || a.seen || 1)) || ((z.maxVelocity || 0) - (a.maxVelocity || 0)));
+    b.candidates.sort((a, z) => ((z.hits || 1) - (a.hits || 1)) || ((z.maxVelocity || 0) - (a.maxVelocity || 0))); // 商店版 discoverCandidates 排序 hits||1，不用 seen
     b.candidates = b.candidates.slice(0, MAX_CANDIDATES);
     return changed;
   }
@@ -655,18 +739,22 @@
   // v1.9.230 爆款拆解/公式/借势配方（自写，结构对齐原版 HOOK/WHY/FORMULA/REUSE）
   function normalizeStyleCard(text,lang){
     const _T=(typeof window!=='undefined'?window:globalThis).XAM&&(typeof window!=='undefined'?window:globalThis).XAM.Text; const lines=String(_T&&_T.cleanAiText?_T.cleanAiText(text):(text||'')).replace(/\r\n?/g,'\n').split('\n').map(x=>x.replace(/^\s*(?:\d+[.)、]|[-*•])\s*/,'').trim()).filter(Boolean);
-    const labels=lang==='en'?['Hook: ','Rhythm: ','Tone: ']:lang==='ja'?['冒頭：','リズム：','口調：']:['开场：','节奏：','口吻：'];
-    return clipChars(lines.slice(0,3).map((l,i)=>/^(开场|节奏|口吻|Hook|Rhythm|Tone|冒頭|リズム|口調)[:：]/.test(l)?l:labels[i]+l).join('\n'),MAX_STYLE_CARD_LEN);
+    // 标签照商店版 core/copilot.js:1103-1118 buildStyleCardPrompt 输出格式
+    // （zh 开场/节奏/语气、en Opening/Pacing/Tone）；旧标签口吻/Hook/Rhythm
+    // 仍认作已带标签，避免存量卡被叠一层新标签。
+    const labels=lang==='en'?['Opening: ','Pacing: ','Tone: ']:lang==='ja'?['冒頭：','リズム：','口調：']:['开场：','节奏：','语气：'];
+    return clipChars(lines.slice(0,3).map((l,i)=>/^(开场|节奏|语气|口吻|Opening|Pacing|Tone|Hook|Rhythm|冒頭|リズム|口調)\s*[:：]/i.test(l)?l:labels[i]+l).join('\n'),MAX_STYLE_CARD_LEN);
   }
   function buildInsightPrompt(post,lang){
-    const views=Math.max(0,Number(post&&post.views)||0);
-    const eng=views>0?(((post.likes||0)+(post.retweets||0)+(post.replies||0))/views*100).toFixed(1):'0.0';
+    post=post&&typeof post==='object'?post:{};
+    const views=Math.max(0,Number(post.views)||0);
+    const eng=views>0?(((Math.max(0,post.likes||0)+Math.max(0,(post.retweets!=null?post.retweets:post.reposts)||0)+Math.max(0,post.replies||0)))/views*100).toFixed(1):'0.0';
     const vel=post&&post.velocity?Math.round(post.velocity):0;
     if(lang==='ja')return{system:'Xクリエイターの視点でこの投稿を分解する。必ず日本語で、[HOOK][WHY][FORMULA][REUSE] の4行だけ出力する。',user:wrapUntrusted('POST',String(post&&post.text||''))+'\n閲覧 '+views+' | 速度 '+vel+'/h'};
     if(lang==='en')return{system:'Dissect this X post for a creator. Output exactly 4 labeled lines: [HOOK] opening hook, [WHY] why it spread, [FORMULA] reusable structure, [REUSE] concrete angle to reuse. No fluff.',
-      user:wrapUntrusted('POST',String(post&&post.text||''))+'\nViews '+views+' | velocity '+vel+'/h | engagement '+eng+'% | likes '+(post.likes||0)+' | reposts '+(post.retweets||0)+' | replies '+(post.replies||0)+' | bookmarks '+(post.bookmarks||0)};
+      user:wrapUntrusted('POST',String(post&&post.text||''))+'\nViews '+views+' | velocity '+vel+'/h | engagement '+eng+'% | likes '+(post.likes||0)+' | reposts '+((post.retweets!=null?post.retweets:post.reposts)||0)+' | replies '+(post.replies||0)+' | bookmarks '+(post.bookmarks||0)};
     return{system:'从 X 创作者视角拆解这条推文。严格输出 4 行带标签：[HOOK] 开头钩子、[WHY] 爆点归因、[FORMULA] 结构公式、[REUSE] 可复用切入。不要客套空话。',
-      user:wrapUntrusted('POST',String(post&&post.text||''))+'\n曝光 '+views+' | 流速 '+vel+'/h | 互动率 '+eng+'% | 点赞 '+(post.likes||0)+' | 转发 '+(post.retweets||0)+' | 回复 '+(post.replies||0)+' | 收藏 '+(post.bookmarks||0)};
+      user:wrapUntrusted('POST',String(post&&post.text||''))+'\n曝光 '+views+' | 流速 '+vel+'/h | 互动率 '+eng+'% | 点赞 '+(post.likes||0)+' | 转发 '+((post.retweets!=null?post.retweets:post.reposts)||0)+' | 回复 '+(post.replies||0)+' | 收藏 '+(post.bookmarks||0)};
   }
   function parseInsight(text){
     const out={hook:'',why:'',formula:'',reuse:'',raw:String(text||'').trim()};
@@ -688,53 +776,92 @@
   }
   // 爆款公式（对齐原版逻辑自写）：Top5 样本 + 客观统计 -> 三段 bullet + 3 选题；
   // 按 kind:天数:排序:语言 切片缓存，24h 过期，Top 变化 6h 冷却后才刷新，样本<3 不生成。
+  // 商店版 core/copilot.js:25-28 TOP_FORMULA_*（MIN=3/冷却6h/TTL24h/VERSION=2）
   const FORMULA_MIN_POSTS = 3, FORMULA_TTL_MS = 24 * 3600000, FORMULA_COOLDOWN_MS = 6 * 3600000;
+  const FORMULA_VERSION = 2;
   function formulaSliceKey(o) {
     o = o || {};
-    return (o.kind === 'article' ? 'article' : 'post') + ':' + (Number(o.rangeDays) === 30 ? 30 : 7) + ':' +
+    return (o.kind === 'article' ? 'article' : 'post') + ':' + (Number(o.rangeDays) === 7 ? 7 : 30) + ':' + // 商店版 copilot.js:3010
       (o.sortBy === 'eng' || o.sortBy === 'engagementRate' ? 'eng' : 'views') + ':' +
       (String(o.lang || 'zh').toLowerCase().startsWith('en') ? 'en' : String(o.lang || 'zh').toLowerCase().startsWith('ja') ? 'ja' : 'zh');
   }
   function topSignature(posts) {
-    return (Array.isArray(posts) ? posts : []).slice(0, 5).map((x) => String((x && x.id) || '')).filter(Boolean).join(',');
+    // 商店版 copilot.js:3014-3016 topPostsSignature：id trim 后过滤
+    return (Array.isArray(posts) ? posts : []).slice(0, 5)
+      .map((x) => String((x && x.id) || '').trim()).filter(Boolean).join(',');
   }
   function shouldRefreshFormula(o) {
+    // 商店版 copilot.js:3018-3040 shouldRefreshTopFormula：版本不符或
+    // 无 topics 归 upgrade（咱们旧条目无 v 字段，缺 v 不判升级防刷新环，
+    // 调用方写回时应带 v=FORMULA_VERSION）；updatedAt 与咱们 at 等价。
     o = o || {};
     if ((Number(o.topCount) || 0) < FORMULA_MIN_POSTS) return { refresh: false, reason: 'too_few' };
     if (o.force) return { refresh: true, reason: 'manual' };
     const e = o.entry && typeof o.entry === 'object' ? o.entry : null;
-    if (!e || !Array.isArray(e.bullets) || !e.bullets.length || !Array.isArray(e.topics) || !e.topics.length)
+    if (!e || !Array.isArray(e.bullets) || !e.bullets.length)
       return { refresh: true, reason: 'missing' };
-    const age = (Number(o.now) || Date.now()) - (Number(e.at) || 0);
+    if ((e.v != null && Number(e.v) !== FORMULA_VERSION) ||
+        !Array.isArray(e.topics) || !e.topics.length)
+      return { refresh: true, reason: 'upgrade' };
+    const age = (Number.isFinite(o.now) ? o.now : Date.now()) -
+      (Number(e.at != null ? e.at : e.updatedAt) || 0);
     if (age >= FORMULA_TTL_MS) return { refresh: true, reason: 'expired' };
     if (o.topSig && o.topSig !== String(e.topSig || '') && age >= FORMULA_COOLDOWN_MS)
       return { refresh: true, reason: 'top_changed' };
     return { refresh: false, reason: 'fresh' };
   }
+  // 商店版 core/copilot.js:3042-3058 fmtCompactNum：en K/M(1e3/1e6)、
+  // zh 万/亿(1e4/1e8)，一位小数向零截断。
+  function fmtCompactNum(n, isEn) {
+    const num = Number(n) || 0; const a = Math.abs(num); const sign = num < 0 ? '-' : '';
+    if (isEn) {
+      if (a >= 1e6) return sign + (Math.floor((a + 1e-9) / 1e5) / 10).toFixed(1) + 'M';
+      if (a >= 1e3) return sign + (Math.floor((a + 1e-9) / 100) / 10).toFixed(1) + 'K';
+    } else {
+      if (a >= 1e8) return sign + (Math.floor((a + 1e-9) / 1e7) / 10).toFixed(1) + '亿';
+      if (a >= 1e4) return sign + (Math.floor((a + 1e-9) / 1e3) / 10).toFixed(1) + '万';
+    }
+    const t = Math.trunc(num); return String(t === 0 ? 0 : t);
+  }
   function buildFormulaPrompt(top, rangeDays, lang, opts) {
     const o = opts || {};
     const isEn = String(lang || '').toLowerCase().startsWith('en'); const isJa = String(lang || '').toLowerCase().startsWith('ja');
-    const list = (top || []).slice(0, 5).map((x, i) => {
-      const rate = x.engRate != null ? (x.engRate * 100).toFixed(1) : (x.views ? (((x.likes || 0) + (x.reposts || 0) + (x.replies || 0) + (x.bookmarks || 0)) / x.views * 100).toFixed(1) : '0.0');
+    rangeDays = Number(rangeDays) === 7 ? 7 : 30; // 商店版 copilot.js:3073
+    const list = (Array.isArray(top) ? top : []).filter((x) => x && typeof x === 'object').slice(0, 5).map((x, i) => {
+      // 商店版 estimate.js:364-366 rate=engagements/impressions，收藏单列不进分子；
+      // copilot.js:3080-3092 样本行：紧凑曝光、形式/发布时间带标签。
+      const views = Number(x.views != null ? x.views : x.impressions) || 0;
+      const rate = x.engRate != null ? (x.engRate * 100).toFixed(1)
+        : (x.rate != null ? (x.rate * 100).toFixed(1)
+        : (views ? (((x.likes || 0) + (x.retweets || x.reposts || 0) + (x.replies || 0)) / views * 100).toFixed(1) : '0.0'));
       const hh = x.createdAt ? String(new Date(x.createdAt).getHours()).padStart(2, '0') + ':' + String(new Date(x.createdAt).getMinutes()).padStart(2, '0') : '';
-      const media = x.hasVideo ? (isEn ? 'video' : '视频') : (x.hasImage || x.thumb ? (isEn ? 'image' : '图片') : (isEn ? 'text' : '纯文字'));
-      return '[' + (i + 1) + '] ' + (isEn ? 'Views ' : '曝光 ') + (x.views || 0) + ' | ' + (isEn ? 'Eng ' : '互动率 ') + rate + '%' +
-        (x.bookmarks ? ' | ' + (isEn ? 'Saves ' : '收藏 ') + x.bookmarks : '') + ' | ' + media + (hh ? ' | ' + hh : '') +
-        '\n' + String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+      const mediaRaw = x.media && x.media !== 'none' ? x.media : (x.hasVideo ? 'video' : (x.hasImage || x.thumb ? 'image' : 'none'));
+      const mediaZh = mediaRaw === 'video' ? '视频' : mediaRaw === 'image' ? '图片' : '纯文字';
+      const body = String(x.fullText || x.text || x.title || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+      if (isEn) return '[' + (i + 1) + '] Views ' + fmtCompactNum(views, true) + ' | Eng ' + rate + '%' +
+        (x.bookmarks ? ' | Saves ' + x.bookmarks : '') + (mediaRaw !== 'none' ? ' | Media: ' + mediaRaw : '') +
+        (hh ? ' | Time: ' + hh : '') + '\n' + (body || '(no text)');
+      return '[' + (i + 1) + '] 曝光 ' + fmtCompactNum(views, false) + ' | 互动率 ' + rate + '%' +
+        (x.bookmarks ? ' | 收藏 ' + x.bookmarks : '') + ' | 形式 ' + mediaZh + (hh ? ' | 发布 ' + hh : '') +
+        '\n' + (body || '（无文字）');
     }).join('\n\n');
     const facts = (o.statsFacts || []).filter(Boolean).join(' · ') || (isEn ? '(none)' : '（暂无）');
+    const byEng = o.sortBy === 'eng' || o.sortBy === 'engagementRate';
     const slice = (o.kind === 'article' ? (isEn ? 'Articles' : '文章') : (isEn ? 'Posts' : '短帖')) +
-      (isEn ? ', last ' + rangeDays + 'd, by ' + (o.sortBy === 'eng' ? 'engagement rate' : 'views')
-            : ' · 近' + rangeDays + '天 · 按' + (o.sortBy === 'eng' ? '互动率' : '曝光') + '排序');
+      (isEn ? ', last ' + rangeDays + 'd, sorted by ' + (byEng ? 'engagement rate' : 'views')
+            : ' · 近 ' + rangeDays + ' 天 · 按' + (byEng ? '互动率' : '曝光') + '排序');
     if (isJa) return { system: '必ず日本語で出力する。[FORMULA] の後に3項目、[TOPICS] の後に3つのテーマだけを出す。', user: wrapUntrusted('TOP_POSTS', list) };
-    if (isEn) return { system: 'Distill the shared viral formula of these top posts (' + slice + ') and propose 3 concrete next topics. ' +
+    // 商店版 copilot.js:3103-3139 buildTopFormulaPrompt 指导行/选题字数
+    if (isEn) return { system: 'Distill the shared viral formula behind this X creator\'s top posts (' + slice + '), AND propose 3 concrete upcoming post topics tailored to what already resonates with their audience. ' +
+      'Focus on concrete copy hooks, topic angles, post structure, media/length, and timing—write like a sharp strategist, no fluff. ' +
       'Output ONLY: [FORMULA] then 3 bullets "- Hook & Topic: ...", "- Structure & Angle: ...", "- Execution Signal: ..." (each <=110 chars), ' +
-      'then [TOPICS] then 3 topics, one per line, ready to draft. No intro, no fences.',
-      user: '[Stats] ' + facts + '\n\n[Top posts]\n' + wrapUntrusted('TOP_POSTS', list) };
-    return { system: '提炼这些高表现内容（' + slice + '）的共性爆款公式，并给出 3 个近期可写选题。' +
+      'then [TOPICS] then 3 topics, one per line, 28-75 chars, ready to draft. No intro, no fences, avoid buzzwords and em-dashes.',
+      user: '[Quantitative Baseline] ' + facts + '\n\n[Top Posts]\n' + wrapUntrusted('TOP_POSTS', list) };
+    return { system: '请以资深 X 增长拆解顾问视角，提炼这些高表现内容（' + slice + '）真正跑出来的共性「爆款公式」，并顺带给出 3 个近期最值得写的新选题方向。' +
+      '公式看真实标题/开头钩子、选题切入、行文结构、配图/时长与发布窗口；选题要贴合该账号已验证的受众胃口、拿到就能直接写，不要客套或编造虚假战绩。' +
       '严格只输出：[FORMULA] 后 3 条「- 开头/选题：…」「- 结构/表达：…」「- 动作建议：…」（每条不超过 42 字），' +
-      '再 [TOPICS] 后 3 个选题，每行一个，10–26 字、能直接填入创作选题开写。不要前后总结，不要代码块。',
-      user: '【客观统计】' + facts + '\n\n【Top 样本】\n' + wrapUntrusted('TOP_POSTS', list) };
+      '再 [TOPICS] 后 3 个选题，每行一个，10–26 字、能直接填入创作选题开写。不要前后总结，不要代码块，禁止使用“——”和“不是……而是……”句式。',
+      user: '【客观统计特征】' + facts + '\n\n【Top 爆款样本】\n' + wrapUntrusted('TOP_POSTS', list) };
   }
   function parseFormula(text) {
     let raw = String(text || '').trim();
@@ -744,14 +871,24 @@
     let section = 'none';
     for (const line0 of raw.replace(/\r\n?/g, '\n').split('\n')) {
       const bare = line0.replace(/\*\*/g, '').trim();
-      if (!bare) continue;
+      // 商店版 copilot.js:3152 parseTopFormulaResponse：lines 先滤掉
+      // /^```/ 围栏行，未闭合围栏残行不进 bullets/topics（此前 topics
+      // 段会把 ``` 当选题收下）。
+      if (!bare || /^```/.test(bare)) continue;
       const fh = bare.match(/^\[?\s*FORMULA\s*\]?\s*[:：]?\s*(.*)$/i);
       if (fh || /^【?\s*爆款公式(解读)?\s*】?\s*[:：]?$/.test(bare)) { section = 'formula'; if (fh && fh[1] && fh[1].length >= 4) bullets.push(fh[1].slice(0, 160)); continue; }
-      if (/^\[?\s*TOPICS?\s*\]?\s*[:：]?$/i.test(bare) || /^【?\s*(近期建议选题|建议选题|推荐选题)\s*】?\s*[:：]?$/.test(bare)) { section = 'topics'; continue; }
-      const clean = bare.replace(/^(?:[-*•]+|\d+[.)、])\s*/, '').trim();
+      // 商店版 copilot.js:3159 topicHdrRe 词表（含选题方向/近期可写选题/EN）
+      if (/^(?:\[?\s*TOPICS?\s*\]?|【?\s*(?:近期建议选题|建议选题|推荐选题|选题方向|近期可写选题|Next\s+topic\s+ideas|Recommended\s+Topics?)\s*】?)\s*[:：]?$/i.test(bare)) { section = 'topics'; continue; }
+      // 商店版 copilot.js:3141-3146 cleanFormulaLine：只剥成对 **，
+      // 未闭合的 ** 原样保留（此前从 bare 派生把所有 ** 一律抹掉，
+      // 「语气**口语化」与原版逐值不一致）；表头判定仍用 bare。
+      const clean = line0.trim().replace(/^(?:[-*•]+|\d+[.)、])\s*/, '').replace(/\*\*([^*]+)\*\*/g, '$1').trim();
+      // 商店版 copilot.js:3172-3180：cleaned<4 或「输出/Output」行跳过；
+      // 无表头行（section=none）同样按 bullets 收（≥6），topics 咱们保留 ≥2 兼容
+      if (/^(?:输出|Output)[:：]?$/i.test(clean)) continue;
       if (clean.length < (section === 'topics' ? 2 : 4)) continue;
-      if (section === 'topics') { const tp = clean.replace(/^["'“「【]+|["'”」】]+$/g, '').slice(0, 80); if (tp) topics.push(tp); }
-      else if (section === 'formula' && clean.length >= 6) bullets.push(clean.slice(0, 160));
+      if (section === 'topics') { const tp = clean.replace(/^["'“「【]+|["'”」】]+$/g, '').trim().slice(0, 80); if (tp) topics.push(tp); }
+      else if (clean.length >= 6) bullets.push(clean.slice(0, 160));
     }
     const b3 = bullets.slice(0, 3), t3 = topics.slice(0, 3);
     return { bullets: b3, formula: b3.join('\n'), topics: t3, raw };
@@ -759,14 +896,16 @@
 
   const api = {
     DAY_MS, HOUR_MS, MAX_BENCHMARKS, MAX_DISMISSED, wrapUntrusted, PRESET_TRACKS, PRESET_CREATORS, PACK_PREFIX,
-    normalizeHandle, emptyState, ensureState, findBenchmark, addBenchmark, addPresetTrack,
+    // 商店版 core/benchmarks.js 导出常量补齐（值与原版一致，见文件头定义）
+    CACHE_TTL_MS, VOICE_SAMPLE_MAX_COUNT, VOICE_SAMPLE_MAX_CHARS, VOICE_SAMPLE_MAX_POST_CHARS,
+    normalizeHandle, trackLabel, sortBenchmarksForVoice, emptyState, ensureState, findBenchmark, addBenchmark, addPresetTrack,
     removeBenchmark, dismissCandidate, mergeBenchmarkProfile, ingestPassiveTweets, mergeBenchmarkTweets, isCacheFresh, pickNextStaleBenchmarks,
     buildFeatureSummary, getBenchmarkTopPosts, cleanVoiceTweetText, extractBenchmarkVoiceSamples,
     markBenchmarkVoiceUsed, saveBenchmarkStyleCard,
     exportBenchmarkPack, parseBenchmarkPack, importBenchmarkPack, buildBenchmarkStats, compareBenchmarks,
     collectCandidates, recordVoiceWrite, computePresetInstallState, MAX_STYLE_CARD_LEN, MAX_CANDIDATES,
     normalizeStyleCard, buildInsightPrompt, parseInsight, buildBorrowRecipe, buildFormulaPrompt, parseFormula,
-    formulaSliceKey, topSignature, shouldRefreshFormula, FORMULA_MIN_POSTS,
+    formulaSliceKey, topSignature, shouldRefreshFormula, FORMULA_MIN_POSTS, FORMULA_VERSION,
   };
   root.XAM.BenchmarksCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -146,6 +146,10 @@
   try {
     chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (!msg || msg.type !== 'xam_bridge_cmd') return;
+      // sender 门（第二十三轮 C 区）：与 background isExtSender 同口径，只认
+      // 本扩展顶层帧/扩展页；指令会借登录态发搜索/自查请求，不认来历不明的发送方
+      if (!sender || sender.id !== chrome.runtime.id ||
+          (sender.frameId !== 0 && sender.frameId !== undefined)) return;
       if (msg.cmd === 'ping') {
         if (reply) reply({ ok: true, path: String(location.pathname || '') });
         return;
