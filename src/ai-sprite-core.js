@@ -634,6 +634,12 @@
     return orig;
   }
 
+  // 商店版 core/writing-readability.js:51-54 sampleText：保留段落/换行节奏，
+  // 只归一 CRLF、去行尾空白、3+ 连换行压成 2、截断后 trimEnd，不压成一行。
+  function sampleText(value, limit) {
+    return String(value || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n').trim().slice(0, limit).trimEnd();
+  }
   /** 本人风格 DNA：近 90 天、非回复、≥12 字、按曝光（impV 优先）取前 5。 */
   function extractDna(myPosts, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
@@ -649,7 +655,7 @@
     const avgLen = Math.round(originals.reduce((s, p) => s + [...String(p.text || '')].length, 0) / originals.length);
     const mediaCnt = originals.filter((p) => (p.media && p.media !== 'none') || p.hasImage || p.hasVideo).length;
     const samples = originals.map((p) => ({
-      text: String(p.text || '').replace(/\s+/g, ' ').trim().slice(0, 240),
+      text: sampleText(p.text, 240), // 原版 copilot.js:240
       impressions: Number(p.impressions) || Number(p.views) || 0,
       impV: Number(p.impV) || 0,
     }));
@@ -792,52 +798,94 @@
     const lines = String(val || '').split('\n').map((l) => l.trim()).filter(Boolean);
     return lines.length > 0 && lines.length <= 3 && lines.every((l) => LEAKED_FENCE_HEADER_LINE.test(l));
   }
-  function parseCopilotDrafts(rawText, count) {
-    const text = String(rawText || '').trim();
+  // 商店版 core/writing-readability.js hasUnsupportedExperience 原文口径
+  // （与 workbench-core/reply-review-core 同一份）：无依据亲历声明检测。
+  const zhClaimRe = /^(?:最近|上周|昨天|之前)?我们?(?:自己|亲自|也|曾经|之前|上周|最近|昨天|过去|刚刚|已经|亲身)*(?:实测|亲测|试过|用过|用了|试了|做了|遇到过|踩过|经历过|发现了|回看(?:了|最近|过去)|复盘了|坚持了|花了|靠.{1,15}赚了|用.{1,16}(?:试了|做了|写了|跑了))/;
+  const enClaimRe = /^(?:I|we)(?:['’]ve| have)? (?:personally |recently |already |just )?(?:tried|used|tested|spent|ran|built|earned|switched|worked|looked back|been using)\b/i;
+  function hasUnsupportedExperience(text, evidence) {
+    const compact = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
+    const supplied = compact(evidence || '');
+    const prose = String(text || '').replace(/“[^“”]*”|「[^「」]*」|"[^"\n]*"/g,
+      (quote) => quote.replace(/[\n。！？；.!?;]/g, ' '));
+    return prose.split(/[\n。！；!;]|\.(?=\s|$)|(?<=[？?])/).some((sentence) => {
+      if (/[？?]$/.test(sentence)) return false;
+      const claim = sentence.trim().replace(/^(?:[-*]|\d+[、)])\s*/, '').split(/[，,]/, 1)[0];
+      return (zhClaimRe.test(claim) || enClaimRe.test(claim)) && !supplied.includes(compact(claim));
+    });
+  }
+  function parseCopilotDrafts(rawText, count, opts) {
+    // 商店版 core/copilot.js:905-955 parseDraftResponse：WHY 只认首行；
+    // plain ANGLE 段与 fenced 草稿可共存（围栏内标签不解析）；无标记
+    // 正文里的 ANGLE 标题属于正文不拆；末段只有标签时标签留给下一围栏。
+    // opts 给定时按原版以 originalText/topic/idea 为证据过滤无依据
+    // 亲历草稿与 WHY 理由，并置 unsupportedExperience 标记；未给 opts
+    // 的旧调用保持原行为（调用方接线后才启用，避免误杀用户自述经历）。
+    const o = opts && typeof opts === 'object' ? opts : null;
+    const evidence = o ? [o.originalText, o.topic, o.idea != null ? o.idea : o.userIdea, o.evidence]
+      .filter(Boolean).join('\n') : null;
+    let unsupportedExperience = false;
+    const text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
     const max = Math.max(1, Math.min(4, Number(count) || 3));
     if (!text) return { reason: '', drafts: [], angles: [] };
-    let reason = '';
-    const whyMatch = text.match(/^\s*WHY[:：]\s*(.+)$/m);
-    if (whyMatch) reason = whyMatch[1].trim();
+    const whyMatch = text.match(/^WHY[:：][ \t]*([^\n]*)/i);
+    const rawReason = whyMatch ? whyMatch[1].trim() : '';
+    const reason = evidence != null && hasUnsupportedExperience(rawReason, evidence) ? '' : rawReason;
+    const response = text.replace(/^WHY[:：][^\n]*/i, '').trim();
     const drafts = [], angles = [], seen = new Set();
-    const pushDraft = (val, angle) => {
-      if (isOnlyFenceChrome(val)) return;
-      const clean = stripLeadingFenceChrome(String(val || '').replace(/^\s*WHY[:：].*\n?/i, ''));
+    const pushDraft = (val, angle, fromFence) => {
+      // 商店版 core/copilot.js parseDraftResponse：isOnlyFenceChrome 只用于
+      // 围栏前末段标签判定，pushDraft 本身不滤——无标记/ANGLE 正文恰为
+      // "plain text"/"copy" 等词也是合法草稿。咱们保留围栏内纯 chrome
+      // 拒绝（防 Grok 代码块按钮文案漏入），plain 段不误杀。
+      if (drafts.length >= max || (fromFence && isOnlyFenceChrome(val))) return;
+      const clean = stripLeadingFenceChrome(val);
+      if (evidence != null && clean && hasUnsupportedExperience(clean, evidence)) {
+        unsupportedExperience = true;
+        return;
+      }
       // 商店版 core/copilot.js MAX_DRAFT_LEN=12000（单草稿上限）。
       if (!clean.length || clean.length > 12000 || seen.has(clean)) return;
-      seen.add(clean); drafts.push(clean); angles.push(String(angle || '').trim());
+      seen.add(clean); drafts.push(clean);
+      angles.push(String(angle || '').trim().slice(0, 24));
     };
-    const blockRe = /```(?:[ \t]*[\w-]+[ \t]*\n)?([\s\S]*?)```/g;
-    let lastEnd = 0, m;
-    while ((m = blockRe.exec(text))) {
-      pushDraft(m[1], extractAngleLabel(text.slice(lastEnd, m.index)));
-      lastEnd = blockRe.lastIndex;
-    }
-    if (drafts.length < max) {
-      const rest = text.slice(lastEnd);
-      const openIdx = rest.indexOf('```');
-      if (openIdx >= 0) {
-        const tail = stripLeadingFenceChrome(rest.slice(openIdx).replace(/^```(?:[ \t]*[\w-]+[ \t]*\n)?/, ''));
-        // 未闭合围栏阈值：清洗表头后 ≥12（XGuru 0.1.24 口径，不再分有无草稿）
-        if (!tail.includes('```') && tail.length >= 12) {
-          pushDraft(tail, extractAngleLabel(rest.slice(0, openIdx)));
+    function plainSection(section, allowUnmarked, beforeFence) {
+      const labels = [...section.matchAll(/^[ \t*#>\\-]*(?:ANGLE|方向|角度)[ \t]*[:：][ \t]*([^\n]*)/gim)];
+      if (!labels.length || (allowUnmarked && labels[0].index > 0)) {
+        // 商店版 core/copilot.js parseDraftResponse plainSection：无标记
+        // 正文在有 originalText / reply 模式时不设 8 字门槛（短回复
+        // 草稿不丢），其余场景才要求 section.length >= 8。
+        if (allowUnmarked && ((o && (o.originalText || o.mode === 'reply')) || section.length >= 8)) {
+          // 咱们保留的 --- 分隔回退（原版无此界，只在无 ANGLE/无围栏时用）
+          const dashed = section.split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
+          if (!labels.length && dashed.length >= 2) dashed.forEach((s) => pushDraft(s, ''));
+          else pushDraft(section, '');
         }
+        return '';
       }
-    }
-    if (!drafts.length) {
-      const stripped = text.replace(/^\s*WHY[:：].*$/gm, '')
-        .replace(/^\s*(?:ANGLE|角度|方向)\s*[:：].*$/gmi, '').trim();
-      if (isOnlyFenceChrome(stripped.replace(/^```[^\n]*$/gm, ''))) return { reason, drafts: [], angles: [] };
-      // 未闭合围栏清洗后不足 12：回退也不能把围栏原文当草稿（0.1.24 阈值）
-      if (stripped.includes('```') &&
-          stripLeadingFenceChrome(stripped.replace(/^```[^\n]*$/gm, '')).length < 12) {
-        return { reason, drafts: [], angles: [] };
+      for (let i = 0; i < labels.length; i++) {
+        const marker = labels[i];
+        const label = marker[1].replace(/^[*`"“「【]+|[*`"”」】]+$/g, '').trim().slice(0, 24);
+        const body = section.slice(marker.index + marker[0].length,
+          labels[i + 1] ? labels[i + 1].index : undefined).trim();
+        if (body && !(beforeFence && i === labels.length - 1 && isOnlyFenceChrome(body))) {
+          pushDraft(body, label);
+        } else if (i === labels.length - 1) return label;
       }
-      const dashed = stripped.split(/\n\s*---+\s*\n/).map((s) => s.trim()).filter(Boolean);
-      if (dashed.length >= 2) dashed.forEach((s) => pushDraft(s, ''));
-      else if (stripped) pushDraft(stripped, '');
+      return '';
     }
-    return { reason, drafts: drafts.slice(0, max), angles: angles.slice(0, max) };
+    // 未闭合的末围栏是流式预览：清洗表头后 ≥12 才收（原版同阈值）。
+    const fence = /```(?:[ \t]*[\w-]+[ \t]*\n)?([\s\S]*?)(?:```|$)/g;
+    let end = 0;
+    for (const m of response.matchAll(fence)) {
+      const angle = plainSection(response.slice(end, m.index), false, true);
+      const cleanMatch = stripLeadingFenceChrome(m[1]);
+      if (m[0].endsWith('```') || cleanMatch.length >= 12) pushDraft(cleanMatch, angle, true);
+      end = m.index + m[0].length;
+    }
+    plainSection(response.slice(end), end === 0, false);
+    const result = { reason, drafts: drafts.slice(0, max), angles: angles.slice(0, max) };
+    if (unsupportedExperience) result.unsupportedExperience = true;
+    return result;
   }
 
   /* 结构化草稿完整性（照搬 XGuru 商店版 0.1.26 src/content/grok-image.js
@@ -895,6 +943,102 @@
     return parseCopilotDrafts(raw, count).drafts.map(_clean).filter(Boolean);
   }
 
+  // 商店版 core/writing-readability.js guide + core/copilot.js:434-443
+  // replyPerspective：buildDraftPrompt 在 intro 后恒带 guide（reply/post/
+  // quote），回复模式另带回话身份段。此前咱们结构化提示词两段皆缺，
+  // 草稿排版与第一人称视角只靠零散边界句。ja 为咱们保留适配文案。
+  function readabilityGuide(lang, mode) {
+    if (lang === 'ja') {
+      const m = mode === 'reply' || mode === 'batch' ? 'reply' : mode === 'article' ? 'article' : 'post';
+      const ja = {
+        post: 'レイアウト：意味ごとに段落を分け、段落の間に空行を入れる。一つの要点を終えてから次へ。一文ごとの改行も、詰め込みすぎも避ける。列挙は1項目1行、項目間に空行、手順と説明は同じ項目に。',
+        reply: 'レイアウト：短い返信は一段落で。長く独立した要点が複数あるときは段落間に空行。手順と説明は離さない。',
+        article: 'レイアウト：テーマごとに分け、必要なら小見出し。段落間に空行。列挙は1項目1行で項目間に空行。',
+        claim: '経験の境界：作者が今回の素材で自分のことと明示したものだけを実体験として書く。引用・サンプル・テンプレートは根拠にならない。根拠がなければ意見・提案・仮定として書き、日付・顧客・数字・結果を捏造しない。',
+      };
+      return ja[m] + '\n' + ja.claim;
+    }
+    const en = lang === 'en';
+    const lines = [en
+      ? '[Body layout] Follow explicit formatting requests first. Keep the author’s rhythm. Check each draft for mobile readability and completeness without adding commentary.'
+      : '【正文排版】优先遵循作者明确的排版要求，保留个人节奏。输出前检查每份正文在手机上是否好读、内容是否完整，不附检查说明。'];
+    if (mode === 'reply' || mode === 'batch') {
+      lines.push(en
+        ? 'Keep short replies in one natural paragraph. Separate independent points in a longer reply with a blank line. Keep each step with its explanation.'
+        : '简短回复自然写成一段。长回复有多个独立要点时，段间空一行，步骤与解释放在一起。');
+      if (mode === 'batch') lines.push(en
+        ? 'Inside JSON strings encode line breaks as \\n.'
+        : 'JSON 字符串内的换行用 \\n 转义。');
+    } else {
+      lines.push(en
+        ? 'Use real line breaks. Leave a blank line between complete thoughts, changes of scene, or sides of a comparison. A single idea or short quote comment can stay together. Avoid walls of text, sentence-by-sentence breaks, forced lengths and decorative clutter.'
+        : '用真实换行分段。观点、场景或对比对象转换时另起一段，段间空一行。单一观点和简短引用可保留一段。避免大段堆叠、逐句换行、固定段长和装饰符号堆砌。');
+      lines.push(en
+        ? 'For lists and tutorials, start each item on its own line with a number or bullet. Leave a blank line between steps, keeping each action and its explanation together. Keep all requested items within the length limit.'
+        : '清单和教程逐项编号或分条，每项独立成段，条目之间空一行。动作与对应解释、条件放在一起。在篇幅限制内保留所有要求的条目。');
+      if (mode === 'article') lines.push(en
+        ? 'Group related paragraphs under descriptive subheadings where useful.'
+        : '长文章按主题组织段落，必要时用小标题分节。');
+    }
+    lines.push(en
+      ? '[Personal experience] Only report events the creator explicitly identifies as their own in this brief or source notes. A quote, comment, voice sample, persona or template is not evidence. Even in first person, express a view or suggestion unless the creator supplied the experience. Check every draft and its rationale. Replace unsupported claims about past actions, timing, results, clients or data with a grounded observation or a clearly hypothetical example.'
+      : '【个人经历】只有创作者在本次选题、思路或素材中明确说明是本人经历，才能写成亲历。引用原帖、评论、历史风格样本、分身和模板都不能作为本人经历的依据。即使要求第一人称，也可用“我认为”“我建议”表达判断。逐稿核对正文和推荐理由，删去没有依据的亲测、过往习惯、时间、客户、数据和效果，改写为基于原文的观察、建议或明确的假设。');
+    return lines.join('\n');
+  }
+  function replyPerspective(lang) {
+    if (lang === 'ja') {
+      return '【返信の視点】現在のアカウント本人として一人称でコメント作者に答える。分身は口調のみに影響する。相手が直接自分に返信しているとき、賞賛やからかいの中の愛称・略称・敬称は通常自分を指す。三人称で自分を論じたり、自分の経験を相手の経験として聞き返したりしない。明示的に他人のことならその向きを保つ。複数人・不明確な場合は、呼称を推測せず内容に直接答える。\n言いたいことが終わったら止める。既定では行動喚起・無理な質問・反応稼ぎをしない。製品の話で勧めるのが自然な場合のみ、軽く試すよう誘ってよい。絵文字は雰囲気に合うとき一つまで任意。';
+    }
+    const identity = lang === 'en'
+      ? 'Write in the first person as the current account, speaking to the commenter. Reference voices affect style only. When the commenter addresses me directly, a nickname or title in praise or teasing usually means me. Answer as the person addressed. Never refer to myself in the third person or attribute my experiences to the commenter. Preserve explicit references to others. With multiple or unclear recipients, respond without guessing who a name refers to.'
+      : '【回话身份】用当前账号本人的第一人称回应评论作者，写作分身只影响口吻。对方直接回复我时，夸奖或调侃中的昵称、简称、尊称通常是在叫我。用“我”或省略主语接话，别用第三人称议论自己，也别把我的经历当成对方的经历来追问。明确说的是别人时保留原指向。多人对话或指向不清时，直接回应内容，不猜称呼。';
+    const guidance = lang === 'en'
+      ? 'When someone replies to me or quotes my post, keep my perspective throughout, including any rationale. Respond to what they said, not the quoted text. Keep my results attributed to me. Never review my post as a bystander, pretend to discover something I already use, or assume I built a product just because I mentioned it.\nStop when the thought is complete. By default, no call to action, forced question or engagement bait, even if the post or style samples include one. Only a relevant product recommendation may include a gentle invitation to try it. A single emoji or kaomoji is optional when it fits the mood.'
+      : '对方回复我或引用我的帖子时，思路说明和所有候选都站在我这一方，只接外层评论作者说的话，别把引用正文当成对方的发言。我的数据和经历归我，别像旁观者一样点评我的帖子，也别假装第一次试用我已经在用的东西。提到产品不代表我是开发者。\n说完就停，默认不加行动号召，不硬凑追问，不求关注、点赞或留言，也不照搬原帖或分身样本里的引导语。只有聊到产品且适合推荐时，才可以顺口邀请对方试试。情绪合适时可以带一个 emoji 或颜文字，别每条都加。';
+    return identity + '\n' + guidance;
+  }
+
+  // 商店版 core/copilot.js:384-418 normalizeHandle/directReplyHandle/
+  // replyTargetLabel：回复对象只认显式 inReplyToScreenName 或 threadContext
+  // 中 id 与 inReplyToStatusId 对上的父帖作者；replyToInferred 的推断名单
+  // 不作数，多人名单与「直接回复我/其他账号」分别标注（ja 为咱们适配）。
+  function normalizeHandle(raw) {
+    const s = String(raw || '').trim().replace(/^@+/, '');
+    return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : '';
+  }
+  function directReplyHandle(src) {
+    const s = src || {};
+    const explicit = normalizeHandle(s.inReplyToScreenName);
+    if (explicit || !s.inReplyToStatusId || !Array.isArray(s.threadContext)) return explicit;
+    const parent = s.threadContext.find((item) => item && String(item.id) === String(s.inReplyToStatusId));
+    return normalizeHandle(parent && parent.authorHandle);
+  }
+  function replyTargetLabel(src, opts) {
+    const s = src || {}, o = opts || {};
+    const lang = normUiLang(o.lang);
+    const me = normalizeHandle(o.myHandle);
+    const recipients = !s.replyToInferred && Array.isArray(s.replyToHandles)
+      ? s.replyToHandles.map(normalizeHandle).filter(Boolean) : [];
+    if (recipients.length > 1) {
+      const list = recipients.map((h) => '@' + h).join(', ');
+      return lang === 'en' ? 'replying to ' + list + ' (multiple recipients)'
+        : lang === 'ja' ? '相手は ' + list + ' への返信（複数人）'
+        : '对方正在回复 ' + list + '（多人对话）';
+    }
+    const target = directReplyHandle(s) || recipients[0];
+    if (!target) return '';
+    if (target.toLowerCase() !== me.toLowerCase()) {
+      return lang === 'en' ? 'replying to @' + target + (me ? ' (another account)' : '')
+        : lang === 'ja' ? '相手は @' + target + ' への返信' + (me ? '（別アカウント）' : '')
+        : '对方正在回复 @' + target + (me ? '（其他账号）' : '');
+    }
+    const name = String(o.myDisplayName || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return lang === 'en'
+      ? 'replying directly to me (@' + me + (name ? ', display name ' + JSON.stringify(name) : '') + ')'
+      : lang === 'ja' ? '相手は自分（@' + me + (name ? '、表示名「' + name + '」' : '') + '）へ直接返信'
+      : '对方直接回复我（@' + me + (name ? '，显示名「' + name + '」' : '') + '）';
+  }
+
   /**
    * 结构化来源上下文 prompt（遗漏#3，照 copilot.js buildDraftPrompt 建模）：
    * 原帖/评论/thread/回复对象/引用帖/选题/想法/persona 分别建模限长，
@@ -905,6 +1049,12 @@
     const o = opts || {};
     const src = o.sourceTweet || {};
     const isReply = o.mode === 'reply' || Boolean(src.isReply);
+    // 商店版 core/copilot.js:444-455 buildDraftPrompt：quote 模式与蓝V三态
+    // （true=Premium 25000 / false=标准 280 / null=未知不下硬限）原样对齐；
+    // ja 为咱们保留语言，按 zh/en 同义文案适配（原版只有 zh/en）。
+    const isQuote = !isReply && o.mode === 'quote';
+    const isQuoteSelf = isQuote && Boolean(o.quoteSelf || src.quoteSelf);
+    const isBlueVerified = typeof o.isBlueVerified === 'boolean' ? o.isBlueVerified : null;
     const lang = normUiLang(o.lang);
     const dna = o.dna || { samples: [], avgLen: 120 };
     const voiceLines = String(o.voiceLines || '').trim();
@@ -915,19 +1065,20 @@
     const userTopic = normalizeTopic(o.topic);
     const customPrompt = normalizePersona(o.customPrompt != null ? o.customPrompt : (o.personaPrompt != null ? o.personaPrompt : o.persona));
     const sourceText = pickSourceText(src, lang);
-    const isFreeWrite = !isReply && (Boolean(o.freeWrite) || !String(sourceText || '').trim());
+    const isFreeWrite = !isReply && !isQuote && (Boolean(o.freeWrite) || !String(sourceText || '').trim());
+    // 商店版 core/copilot.js:466 samplesBlock：[i] 独占一行、样本间空行
     const samplesBlock = dna.samples && dna.samples.length
-      ? dna.samples.map((s, i) => (i + 1) + '. ' + s.text).join('\n')
+      ? dna.samples.map((s, i) => '[' + (i + 1) + ']\n' + s.text).join('\n\n')
       : (lang === 'en' ? '(No historical samples yet — write crisp, conversational creator English.)'
         : lang === 'ja' ? '（過去の高曝光サンプルはまだありません。自然で口語的な日本語で書いてください。）'
         : '（暂无历史高曝光样本，请用真实、口语化、像一线创作者在 X 上聊天的中文表达。）');
     const srcMeta = [
       src.authorHandle ? '@' + String(src.authorHandle).replace(/^@+/, '') : null,
       src.views ? Number(src.views).toLocaleString('en-US') + ' views' : null,
-      src.velocity ? Math.floor(src.velocity).toLocaleString('en-US') + '/h' : null, // 流速向下截断（0.1.24 formatVelocity）
+      src.velocity ? Math.round(src.velocity).toLocaleString('en-US') + '/h' : null, // 商店版 core/copilot.js:473 srcMeta 流速四舍五入（非 formatVelocity 截断）
     ].filter(Boolean).join(' · ');
-    const replyHandles = Array.isArray(src.replyToHandles) && src.replyToHandles.length
-      ? src.replyToHandles.map((h) => '@' + String(h).replace(/^@+/, '')).join(', ') : '';
+    // 商店版 copilot.js replyTargetLabel（见上）：不再无条件拼 replyToHandles
+    const replyLabel = replyTargetLabel(src, { lang, myHandle: o.myHandle, myDisplayName: o.myDisplayName });
     const threadList = isReply && Array.isArray(src.threadContext)
       ? src.threadContext.filter((x) => x && String(pickSourceText(x, lang) || '').trim()) : [];
     const quoted = src.quoted && String(src.quoted.text || '').trim() ? src.quoted : null;
@@ -939,10 +1090,11 @@
 
     const threadLines = [];
     if (threadList.length) {
+      // 商店版 core/copilot.js:486-506 threadLines 原文
       threadLines.push(lang === 'en'
-        ? '[Original Post Context (the comment below is replying to this post — stay grounded in this exact topic)]'
+        ? '[Original Post Context (background only; the original author may differ from the direct recipient)]'
         : lang === 'ja' ? '【元投稿の文脈（下のコメントはこの投稿への返信。具体的な話題に即すること）】'
-        : '【原帖上下文（对方是在回复以下原帖，回复必须紧扣原帖具体话题与内容，禁止脱离原帖编造无关工具或步骤）】');
+        : '【原帖上下文（仅作话题背景，原帖作者和评论直接回复的人可能不同）】');
       const perCap = threadList.length === 1 ? 650 : 320;
       threadList.forEach((item, idx) => {
         const itemText = pickSourceText(item, lang).replace(/\s+/g, ' ').trim().slice(0, perCap);
@@ -950,52 +1102,142 @@
         const roleLbl = idx === 0
           ? (lang === 'en' ? 'Original post (' + who + ')' : lang === 'ja' ? '元投稿（' + who + '）' : '原帖（' + who + '）')
           : (lang === 'en' ? 'Previous reply (' + who + ')' : lang === 'ja' ? '前の返信（' + who + '）' : '上一条回复（' + who + '）');
-        threadLines.push(roleLbl + '：' + itemText);
+        threadLines.push(roleLbl + (lang === 'en' ? ': ' : '：') + itemText);
       });
       threadLines.push('');
     }
-    const quotedLines = quoted ? [
-      (lang === 'en' ? '[Quoted post — background only, do not reply to its author]' : lang === 'ja' ? '【引用投稿（背景のみ。引用先の作者に直接返信しない）】' : '【引用帖（仅作背景，不要直接回复引用帖作者）】'),
-      wrapU('QUOTED', (quoted.handle ? '@' + String(quoted.handle).replace(/^@+/, '') + '：' : '') + String(quoted.text).replace(/\s+/g, ' ').trim().slice(0, 650)),
-      '',
+    // 商店版 core/copilot.js:419-432 replyQuoteContext：单行标签+正文
+    // 截 650，区分引用的是我的帖还是他人的；定界符剥离保留咱们硬化。
+    const quotedAuthor = quoted ? normalizeHandle(quoted.authorHandle || quoted.handle) : '';
+    const quotedMine = quotedAuthor && o.myHandle &&
+      quotedAuthor.toLowerCase() === normalizeHandle(o.myHandle).toLowerCase();
+    const quotedText650 = quoted
+      ? pickSourceText(quoted, lang).replace(/\s+/g, ' ').trim().slice(0, 650).replace(/<<<[^>]*>>>/g, '') : '';
+    const quotedLines = quoted && (quotedAuthor || quotedText650) ? [
+      lang === 'en'
+        ? '[' + (quotedMine ? 'The commenter quoted my post' : 'Quoted post') +
+          (quotedAuthor ? ' (@' + quotedAuthor + ')' : '') + ' · background only] ' + quotedText650
+        : lang === 'ja'
+          ? '【引用投稿' + (quotedAuthor ? '（@' + quotedAuthor + '）' : '') + '、背景のみ】' + quotedText650
+          : '【' + (quotedMine ? '对方引用了我的帖子' : '对方引用的帖子') +
+            (quotedAuthor ? '（@' + quotedAuthor + '）' : '') + '，仅作背景】' + quotedText650,
     ] : [];
-    const voiceSection = hasVoice ? [voiceLines] : [
+    // 商店版 core/copilot.js:341-366 buildRichSourceBlock：非 quote 的
+    // post 模式带内容形态/原帖媒体/被引用推文（正文截 500+引用媒体）。
+    const richSource = (() => {
+      if (isReply || isQuote) return [];
+      const lines = [];
+      if (src.isArticle) lines.push(lang === 'en' ? '[Format] Long-form X Article' : '【内容形态】X 长文（Article）');
+      const mediaNote = describeSourceMedia(src, lang);
+      if (mediaNote) lines.push(mediaNote);
+      if (src.quoted) {
+        const qText = pickSourceText(src.quoted, lang);
+        const qMedia = describeSourceMedia(src.quoted, lang);
+        const qH = String(src.quoted.authorHandle || src.quoted.handle || '').replace(/^@+/, '');
+        if (qText || qMedia) {
+          lines.push(lang === 'en'
+            ? '[Quoted Original Post (' + (qH ? '@' + qH : 'original') + ' — distinguish the outer commentary above from the quoted post below)]'
+            : '【原帖引用的推文（' + (qH ? '@' + qH : '原作者') + '，请注意区分外层博主点评与下方被引用原帖）】');
+          if (qText) lines.push(qText.slice(0, 500).replace(/<<<[^>]*>>>/g, ''));
+          if (qMedia) lines.push(qMedia);
+        }
+      }
+      return lines;
+    })();
+    // 商店版 copilot.js:674-692/800-818 accountLimitNote + selfVoiceHeader 三态原文
+    const accountLimitNote = isBlueVerified === true
+      ? (lang === 'en' ? '[Account Character Limit]\nThis account has X Premium (Blue V), supporting long-form posts up to 25,000 weighted characters. Expand freely whenever the creator\'s direction asks for a multi-item list, roundup, or deep dive.'
+        : lang === 'ja' ? '【アカウントの文字数権限】このアカウントは X Premium（上限25,000加重文字）です。リスト・まとめ・長文の指示があれば字数を開放して全部書くこと。'
+        : '【账号发帖字数权限】当前账号已开通 X 蓝V（单帖上限 25,000 加权字符 / 约 12,500 汉字），当思路方向要求写集合帖、Top 10 清单或指定条数时，请放开字数完整输出全部内容，不要受限于短帖篇幅。')
+      : (isBlueVerified === false
+        ? (lang === 'en' ? '[Account Character Limit]\nThis is a standard (non-Premium) X account with a strict hard limit of 280 weighted characters per post (CJK/Emoji = 2, URLs = 23). Every draft MUST stay within 280 weighted characters.'
+          : lang === 'ja' ? '【アカウントの文字数権限】このアカウントは Premium 未加入で、1投稿の上限は280加重文字（CJK・絵文字=2、URL=23）です。各草稿は必ず280以内に収めること。'
+          : '【账号发帖字数权限】当前账号未开通 X 蓝V，单条推文硬上限为 280 加权字符（汉字与 Emoji 各计 2 字符，网址计 23 字符），纯中文必须严格控制在 135 字以内，确保能直接发出去。')
+        : '');
+    const selfVoiceHeader = isBlueVerified === true
+      ? (lang === 'en' ? "[Creator's Top Performing Past Posts (match this voice and rhythm; ~" + Math.max(80, dna.avgLen || 140) + " chars avg for quick posts, and expand freely up to 25,000 weighted chars for X Premium when the creator's direction asks for a list, roundup, or long post)]"
+        : lang === 'ja' ? '【クリエイター本人の高曝光投稿（口調とリズムを合わせる。平均約' + Math.max(80, dna.avgLen || 140) + '文字。Premium のため、リストや長文の指示があれば25,000加重文字まで開放して全部書く）】'
+        : '【创作者本人近期高曝光原创帖（请模仿这种真实说话口吻与断句节奏；历史样本平均约 ' + Math.max(80, dna.avgLen || 140) + ' 字，日常无特殊篇幅要求时可参考此节奏；当前账号已开通 X 蓝V，单帖支持最高 25,000 加权字符 / 约 12,500 汉字，若思路方向要求整理完整清单、集合帖或长帖展开，请放开字数完整写全）】')
+      : (isBlueVerified === false
+        ? (lang === 'en' ? "[Creator's Top Performing Past Posts (match this voice and rhythm; standard non-Premium X account hard limit: every draft MUST stay strictly within 280 weighted characters — CJK/Emoji = 2, URLs = 23)]"
+          : lang === 'ja' ? '【クリエイター本人の高曝光投稿（口調とリズムを合わせる。Premium 未加入のため各草稿は280加重文字以内厳守。CJK・絵文字=2、URL=23）】'
+          : '【创作者本人近期高曝光原创帖（请模仿这种真实说话口吻与断句节奏；注意当前账号未开通 X 蓝V，单条推文硬上限为 280 加权字符，汉字与 Emoji 各计 2 字符，纯中文必须严格控制在 135 字以内，避免发不出去）】')
+        : (lang === 'en' ? "[Creator's Top Performing Past Posts (match this voice, rhythm, and ~" + (dna.avgLen || 140) + " char cadence for quick posts; expand if the creator's direction asks for a specific item count or roundup)]"
+          : lang === 'ja' ? '【クリエイター本人の高曝光投稿（この口調・リズム・約' + Math.max(80, Math.min(240, dna.avgLen || 140)) + '文字の長さに合わせる。条数指定があれば指示を優先）】'
+          : '【创作者本人近期高曝光原创帖（请模仿这种真实说话口吻与断句节奏；无特殊篇幅要求时可参考约 ' + Math.max(80, Math.min(240, dna.avgLen || 140)) + ' 字，若思路方向明确要求列多项清单或展开详写则以思路方向为准）】'));
+    const voiceSection = hasVoice
+      ? [voiceLines, ...(!isReply && accountLimitNote ? ['', accountLimitNote] : [])]
+      : [
       isReply
         ? (lang === 'en' ? "[Creator's Voice Samples (match this natural tone and cadence; keep replies punchy, typically 10-45 words)]"
           : lang === 'ja' ? '【クリエイター本人の普段の表現サンプル（この口調に合わせ、返信は簡潔に）】'
           : '【创作者本人平时表达风格样本（请模仿这种真实口吻；回复以精炼自然为主，通常 12~80 字）】')
-        : (lang === 'en' ? "[Creator's Top Performing Past Posts (match this voice, rhythm, and ~" + (dna.avgLen || 140) + ' char length)]'
-          : lang === 'ja' ? '【クリエイター本人の高曝光投稿（この口調・リズム・約' + (dna.avgLen || 140) + '文字の長さに合わせる）】'
-          : '【创作者本人近期高曝光原创帖（请模仿这种真实说话口吻、断句节奏，篇幅尽量控制在 ' + Math.max(80, Math.min(240, dna.avgLen || 140)) + ' 字左右）】'),
+        : selfVoiceHeader,
       samplesBlock,
     ];
-    const fmtLine = lang === 'en'
-      ? 'Output strictly: first line starting with `WHY:` explaining in 1 short sentence why this angle works, followed by 3 candidates from distinct angles. Prefix each with `ANGLE: <2-5 words>` and put only the ready-to-send body inside its own ```text``` fenced code block.'
+    // 输出格式行照商店版 core/copilot.js buildDraftPrompt 原文（post/reply
+    // 两套措辞；customPrompt 时换「输出格式要求」头且去掉严格前缀）。
+    const fmtBody = lang === 'en'
+      ? (isReply
+        ? 'first line starting with `WHY:` explaining in 1 short sentence why this reply angle works, followed by 3 reply candidates. Prefix each reply with `ANGLE: <2-5 words>` and put only the ' + (customPrompt ? 'reply body' : 'ready-to-send reply') + ' inside its own ```text``` fenced code block.'
+        : 'first line starting with `WHY:` explaining in 1 short sentence why this fits the creator, followed by 3 drafts from distinct angles. Prefix each draft with ' + (customPrompt ? '' : 'a short line ') + '`ANGLE: <2-5 words>` and put only the ' + (customPrompt ? 'post body' : 'ready-to-post body') + ' inside its own ```text``` fenced code block.')
       : lang === 'ja'
-        ? '厳密に次の形式で出力する：1行目は `WHY:` で始まる一文の理由、続いて異なる角度の候補を3本。各候補の前に `ANGLE: <2-6文字の方向ラベル>` を置き、本文だけを ```text``` コードブロックに入れる。'
-        : '严格按以下格式输出：第一行用 `WHY:` 开头用一句话说明为什么这个切入点适合；随后输出 3 条不同切入方向的草稿，每条前用一行 `ANGLE: <2-6字方向标签>` 标明方向，再紧跟一个 ```text``` 代码块（代码块内只放可直接发布的正文）。';
+        ? '1行目は `WHY:` で始まる一文の理由、続いて異なる角度の候補を3本。各候補の前に `ANGLE: <2-6文字の方向ラベル>` を置き、本文だけを ```text``` コードブロックに入れる。'
+        : (isReply
+          ? '第一行用 `WHY:` 开头用一句话说明这样回应为什么讨喜；随后输出 3 条不同切入方向的回复，每条前用一行 `ANGLE: <2-6字方向标签>` 标明方向，再紧跟一个 ```text``` 代码块（代码块内只放可直接发送的回复正文）。'
+          : '第一行用 `WHY:` 开头用一句话说明为什么这个切入点适合他；随后输出 3 条不同切入方向的草稿，每条草稿前用一行 `ANGLE: <2-6字方向标签>` 标明方向，再紧跟一个 ```text``` 代码块（代码块内只放可直接发布的正文）。');
+    const fmtLine = customPrompt
+      ? (lang === 'en' ? '[Output Format (required for parser only; does not override user style)]\nFirst line starting with ' + fmtBody.slice('first line starting with '.length)
+        : lang === 'ja' ? '【出力形式（解析用。ユーザースタイルを上書きしない）】\n' + fmtBody
+        : '【输出格式要求（仅用于程序解析，不影响上述内容与风格优先级）】\n' + fmtBody)
+      : (lang === 'en' ? '- Output strictly: ' + fmtBody
+        : lang === 'ja' ? '厳密に次の形式で出力する：' + fmtBody
+        // 商店版 copilot.js 硬性边界编号：post 第 3 条、reply 第 4 条
+        : (isReply ? '4. ' : '3. ') + '严格按以下格式输出：' + fmtBody);
     const personaBlock = customPrompt ? [
-      lang === 'en' ? '[User Custom Spirit Instructions — HIGHEST PRIORITY (overrides defaults on any conflict)]'
+      lang === 'en' ? '[User Custom Spirit Instructions — HIGHEST PRIORITY (Overrides Default Prompt & Template Preferences)]'
         : lang === 'ja' ? '【ユーザー設定の小精霊指示（最優先。既定と衝突したらこちらに従う）】'
         : '【用户自定义小精灵设定（最高优先级，权重高于以上所有默认提示词与模板偏好）】',
+      // 商店版 core/copilot.js customPrompt 说明句原文
+      lang === 'en' ? "Follow the creator's custom instructions below with top priority. Whenever anything below conflicts with the default voice, length, punctuation, hashtags, language, or template rules above, ALWAYS follow the user's instructions and never weaken them with default rules:"
+        : lang === 'ja' ? '以下はクリエイター本人の設定であり、最優先で厳密に従うこと。既定の口調・長さ・句読点・タグ・言語・テンプレと衝突したら、常にこちらを優先し、既定ルールで弱めないこと：'
+        : '以下内容由创作者本人配置，必须优先且严格遵循。如果它与上方默认口吻、篇幅、断句、标点、标签、语言或模板风格存在任何冲突，一律严格按本段用户设定执行，不得用默认规则覆盖或弱化用户要求：',
       customPrompt, '',
     ] : [];
 
+    // 商店版 copilot.js voice intro 带 @handle（name）：caller 传
+    // voiceHandle/voiceName 时照原文，未传保留「下方写作分身」。
+    const vHandle = hasVoice ? normalizeHandle(o.voiceHandle) : '';
+    const vName = String(o.voiceName || '').trim();
+    const voiceZh = vHandle ? '借鉴写作分身 @' + vHandle + '（' + (vName || vHandle) + '）' : '借鉴下方写作分身';
+    const voiceEn = vHandle ? 'channeling the voice, cadence, and framing of @' + vHandle + ' (' + (vName || vHandle) + ')' : 'channeling the persona voice below';
     let parts;
     if (isReply) {
       const intro = lang === 'en'
-        ? 'You are an X creator reply copilot. Draft 3 concise, natural X replies to the comment below from 3 distinct angles' + (hasVoice ? ', channeling the persona voice below.' : ", matching the creator's real voice.")
+        ? 'You are an X (Twitter) creator reply copilot. Draft 3 concise, natural X replies to the comment below from 3 distinct angles' + (hasVoice ? (vHandle ? ', channeling the voice and framing of @' + vHandle + '.' : ', channeling the persona voice below.') : ", matching the creator's real voice.")
         : lang === 'ja'
           ? 'あなたは X クリエイターの返信副操縦士です。下のコメントへ、異なる3つの角度から自然で簡潔な返信を3本起草してください' + (hasVoice ? '（下の分身の口調を借りる）。' : '（クリエイター本人の口調に合わせる）。')
-          : '你是 X（Twitter）创作者的评论互动副驾。请针对下面这条用户回复/评论，' + (hasVoice ? '借鉴下方写作分身的表达节奏与说话口吻，' : '严格贴合这位创作者自己的日常说话口吻，') + '从 3 个明显不同的回应方向，帮创作者起草 3 条自然真诚、可直接发出的中文回复候选。';
+          : '你是 X（Twitter）创作者的评论互动副驾。请针对下面这条用户回复/评论，' + (hasVoice ? voiceZh + '的表达节奏与说话口吻，' : '严格贴合这位创作者自己的日常说话口吻，') + '从 3 个明显不同的回应方向，' + (hasVoice ? '帮创作者起草' : '帮 ta 起草') + ' 3 条自然真诚、可直接发出的中文回复候选。';
       parts = [
-        intro, '', ...threadLines, ...quotedLines,
+        intro, readabilityGuide(lang, 'reply'), replyPerspective(lang), '', ...threadLines, ...quotedLines,
+        // 商店版 copilot.js:525/575 评论头：en 半角括号、recipient 以 · 分隔
         (lang === 'en' ? '[Comment to Reply To' : lang === 'ja' ? '【返信すべきコメント' : '【需要回复的评论')
-          + (srcMeta ? '（' + srcMeta + '）' : '')
-          + (replyHandles ? (lang === 'en' ? ' (replying to ' + replyHandles + ')' : '（对方正在回复 ' + replyHandles + '）') : '')
+          + (srcMeta ? (lang === 'en' ? ' (' + srcMeta + ')' : '（' + srcMeta + '）') : '')
+          + (replyLabel ? ' · ' + replyLabel : '')
           + (lang === 'en' ? ']' : '】'),
         wrapU('COMMENT', sourceText.slice(0, 700)), untrustedNote, '',
-        ...voiceSection, '',
+        ...voiceSection,
+        // 商店版 copilot.js:511-515/561-565 replyLimitLine 三态原文（未知态为空）
+        isBlueVerified === false
+          ? (lang === 'en' ? 'Standard X account hard limit: keep every reply strictly within 280 weighted characters (~135 CJK chars, 2 per CJK/emoji).'
+            : lang === 'ja' ? '【文字数上限】Premium 未加入のため、各返信は280加重文字以内厳守（CJK・絵文字は各2）。'
+            : '【账号发帖字数上限】当前账号未开通 X 蓝V，每条回复必须严格控制在 280 加权字符以内（纯中文不超过 135 字，汉字与 Emoji 各计 2 字符）。')
+          : (isBlueVerified === true
+            ? (lang === 'en' ? 'X Premium account (up to 25,000 weighted chars): keep replies concise by default, and expand naturally only if the creator\'s reply direction asks for detailed steps.'
+              : lang === 'ja' ? '【文字数権限】Premium 加入済み（上限25,000加重文字）。返信は通常簡潔にし、詳述の指示がある場合のみ展開すること。'
+              : '【账号发帖字数权限】当前账号已开通 X 蓝V（单条支持最高 25,000 加权字符）：评论区回复默认保持精炼自然，仅当创作者明确要求展开说明时再适当写细。')
+            : ''),
+        '',
         tplLabel ? (lang === 'en' ? '[Reply Style: ' + tplLabel + ']' : lang === 'ja' ? '【返信スタイル：' + tplLabel + '】' : '【本次选用的回复风格：' + tplLabel + '】') : '',
         tplRule,
         userIdea ? (lang === 'en' ? "[Creator's Reply Direction (core focus)]\n" + userIdea
@@ -1004,53 +1246,123 @@
         o.angleHint ? (lang === 'en' ? 'IMPORTANT: Give fresh reply angles distinctly different from obvious small talk.'
           : lang === 'ja' ? '重要：ありきたりな寒暄と違う新鮮な角度で。' : '特别要求：请换一组更有趣的回应角度，避免跟常规寒暄撞车。') : '',
         '',
-        ...(customPrompt ? personaBlock : []),
-        lang === 'en' ? '[Style Guardrails]\n- Sound like a real creator replying in the comments, NOT an AI bot or customer support.\n- Stay grounded in the original post and comment; never invent unrelated tools or steps.\n- Concise and conversational; no hashtags, no stiff formalities, no empty flattery.'
+        // 商店版 core/copilot.js reply 硬性边界/默认回复参考原文（custom 时
+        // 头与第 1/2 条弱化版，顺序：默认参考 → persona → 输出格式要求）
+        lang === 'en' ? (customPrompt ? '[Default Style Guidelines (overridden by User Custom Instructions below on any conflict)]' : '[Style Guardrails]') + '\n- Sound like a real creator replying in the comments, NOT an AI bot or customer support.\n- Stay strictly grounded in the original post and comment context; never invent unrelated tools, configs, steps, or features not mentioned there.\n- Concise and conversational; no hashtags, no stiff formalities, no empty flattery.'
           : lang === 'ja' ? '【境界】\n- コメント欄で本人が話すように。AIボットやサポート口調にしない。\n- 元投稿とコメントに即し、関係ない道具や手順を捏造しない。\n- 簡潔で会話的に。ハッシュタグや空虚なお世辞なし。'
-          : '【硬性写作边界】\n1. 像创作者本人在评论区接话聊天，禁止客服腔/AI腔。\n2. 紧扣原帖与评论上下文，绝对不要脑补原帖里没提到的软件配置、命令行步骤或功能。\n3. 短小耐看，不要加 #标签，不要无故拍马屁或编造不存在的承诺。',
+          : customPrompt
+            ? '【默认回复参考（若与下方用户设定冲突，一律以下方用户设定为准）】\n1. 像创作者本人在评论区接话聊天，禁止客服腔与 AI 腔。\n2. 紧扣原帖与评论上下文，不要脑补或编造原帖里没提到的软件配置、步骤或功能。\n3. 短小耐看，不要加 #标签，不要无故拍马屁或编造不存在的承诺。'
+            : '【硬性写作边界】\n1. 像创作者本人在评论区接话聊天，禁止“感谢关注与认可”“非常赞同您的观点”“期待更多交流”等客服腔/AI腔。\n2. 紧扣原帖与评论上下文，绝对不要脑补或编造原帖里没提到的软件配置、命令行步骤或功能。\n3. 短小耐看，不要加 #标签，不要无故拍马屁或编造不存在的承诺。',
+        ...(customPrompt ? personaBlock : []),
         fmtLine,
       ];
     } else {
-      const intro = lang === 'en'
-        ? 'You are an X creator writing copilot. Draft 3 ready-to-post X posts from 3 distinct angles' + (isFreeWrite ? " on the creator's topic below" : ' inspired by the source post below') + (hasVoice ? ', channeling the persona voice below.' : ", written in the creator's own voice.")
-        : lang === 'ja'
-          ? 'あなたは X クリエイターの執筆副操縦士です。' + (isFreeWrite ? '下のテーマについて' : '下の素材に触発されて') + '、異なる3つの角度から投稿可能な草稿を3本書いてください' + (hasVoice ? '（下の分身の口調を借りる）。' : '（クリエイター本人の口調で）。')
-          : '你是 X（Twitter）创作者的写作副驾。' + (isFreeWrite ? '请围绕下面创作者给出的核心主题，' : '请结合下面的热点/对标素材，') + (hasVoice ? '借鉴下方写作分身近期的真实表达风格与结构节奏，' : '严格贴合这位创作者自己的历史爆款口吻与长度，') + '从 3 个明显不同的切入方向，起草 3 条可直接发布到 X 的中文短帖候选。';
-      const contentSection = isFreeWrite
+      // 商店版 copilot.js:612-660/740-788 quote intro/contentSection、
+      // 630-635/762-767 freeIdeaGuidance、693-702/819-834 extraIdea 三态原文；
+      // 咱们保留 wrapU 不可信定界（既有安全适配，原版无此定界）。
+      const quotedObj = isQuote ? (isQuoteSelf ? src : (src.quoted || null)) : null;
+      const quotedText = quotedObj ? pickSourceText(quotedObj, lang) : '';
+      const quotedMedia = quotedObj ? describeSourceMedia(quotedObj, lang) : '';
+      const qHandle = String((quotedObj && (quotedObj.authorHandle || quotedObj.handle)) || '').replace(/^@+/, '');
+      const outerMedia = (isQuote && !isQuoteSelf) ? describeSourceMedia(src, lang) : '';
+      const postKindZh = isBlueVerified === false ? '中文短帖候选' : '中文推文候选';
+      const intro = isQuote
+        ? (lang === 'en'
+          ? 'You are an X (Twitter) creator writing copilot. Draft 3 ready-to-post X Quote Posts from 3 distinct angles that directly quote the [Quoted Original Post] below, ' + (hasVoice ? voiceEn + '.' : "written in the creator's own voice.") + ' Do NOT repeat the quoted post verbatim and do NOT include the quoted post URL in the body (X attaches the quoted card automatically).'
+          : lang === 'ja'
+            ? 'あなたは X クリエイターの執筆副操縦士です。下の【引用元投稿】を直接引用する引用投稿を、異なる3つの角度から起草してください' + (hasVoice ? '（下の分身の口調を借りる）。' : '（クリエイター本人の口調で）。') + '元投稿をそのまま繰り返さず、本文に元投稿のURLも入れないこと（X が引用カードを自動で付けます）。'
+            : '你是 X（Twitter）创作者的写作副驾。创作者准备直接引用（Quote）下方【被引用原帖】发布一条引用贴。' + (hasVoice ? '请' + voiceZh + '近期的真实表达风格与结构节奏，' : '请严格贴合这位创作者自己的历史爆款口吻与表达节奏，') + '从 3 个明显不同的切入方向，' + (hasVoice ? '帮创作者起草' : '帮 ta 起草') + ' 3 条可直接配在原帖上方发出的引用贴' + postKindZh + '。不需要复述原帖全文，也不要在正文里附加原帖链接（X 会自动挂载引用卡片）。')
+        : (lang === 'en'
+          ? 'You are an X (Twitter) creator writing copilot. Draft 3 ready-to-post X drafts from 3 distinct angles' + (isFreeWrite ? " around the creator's topic below" : ' inspired by the trending/benchmark post below') + (hasVoice ? ', ' + voiceEn + '.' : ", written in the creator's own voice.")
+          : lang === 'ja'
+            ? 'あなたは X クリエイターの執筆副操縦士です。' + (isFreeWrite ? '下のテーマについて' : '下の素材に触発されて') + '、異なる3つの角度から投稿可能な草稿を3本書いてください' + (hasVoice ? '（下の分身の口調を借りる）。' : '（クリエイター本人の口調で）。')
+            : '你是 X（Twitter）创作者的写作副驾。' + (isFreeWrite ? '请围绕下面创作者给出的核心主题，' : '请结合下面的热点/对标素材，') + (hasVoice ? voiceZh + '近期的真实表达风格与结构节奏，' : '严格贴合这位创作者自己的历史爆款口吻与表达节奏，') + '从 3 个明显不同的切入方向，' + (hasVoice ? '帮创作者起草' : '帮 ta 起草') + ' 3 条可直接发布到 X 的' + postKindZh + '。');
+      const freeIdeaGuidance = isBlueVerified === true
+        ? (lang === 'en' ? 'Develop 3 distinct angles on this exact topic without inventing fake experiences. Because this account has X Premium (up to 25,000 weighted chars), if the brief asks for a specific item count, roundup, or long post, list every requested item in full without truncating to 3 items.'
+          : lang === 'ja' ? 'このテーマに厳密に沿って3つの角度で展開し、虚偽の経験を捏造しない。Premium 加入済み（上限25,000加重文字）のため、条数指定やまとめ・長文の指示があれば全項目を省略なく書くこと。'
+          : '请紧扣上述主题，结合分身/风格特征从 3 个不同切面展开创作，不要跑题或编造虚假经历。当前账号已开通 X 蓝V（单帖支持最高 25,000 加权字符 / 约 12,500 汉字），若主题或要求中指定了具体条数（如整理 10 个）或集合长帖，必须完整列出全部条目，禁止只写前 3 条或省略。')
+        : (isBlueVerified === false
+          ? (lang === 'en' ? 'Develop 3 distinct angles on this exact topic without inventing fake experiences. Keep each draft strictly within the standard 280 weighted-character limit (URLs = 23, CJK/Emoji = 2).'
+            : lang === 'ja' ? 'このテーマに沿って3つの角度で展開し、虚偽の経験を捏造しない。Premium 未加入のため、各草稿は280加重文字以内厳守（URL=23、CJK・絵文字=2）。'
+            : '请紧扣上述主题从 3 个不同切面展开创作，不要跑题或编造虚假经历；注意当前账号未开通 X 蓝V，每条必须严格控制在 280 加权字符以内（纯中文 ≤ 135 字）。')
+          : (lang === 'en' ? 'Develop 3 distinct angles on this exact topic without inventing fake experiences. If the brief asks for a specific item count or roundup, fulfill the full count rather than truncating to 3 items.'
+            : lang === 'ja' ? 'このテーマに沿って3つの角度で展開し、虚偽の経験を捏造しない。条数指定があれば3つに縮めず全項目を書くこと。'
+            : '请紧扣上述主题，结合分身/风格特征从 3 个不同切面展开创作，不要跑题或编造虚假经历；若明确要求列出具体条数或集合盘点，请按要求完整列出而不要只缩水成 3 条。'));
+      const contentSection = isQuote
+        ? [
+            lang === 'en' ? '[Quoted Original Post (this Quote Post will directly quote this post' + (qHandle ? ' · @' + qHandle : '') + ')]'
+              : lang === 'ja' ? '【引用元投稿（この引用投稿はこの投稿を直接引用します' + (qHandle ? ' · @' + qHandle : '') + '）】'
+              : '【被引用原帖（本次引用贴将直接引用这条原帖' + (qHandle ? ' · @' + qHandle : '') + '）】',
+            wrapU('QUOTED_ORIGINAL', quotedText ? (quotedObj.fullContext ? quotedText : quotedText.slice(0, 1200))
+              : (qHandle ? (lang === 'en' ? '(Post by @' + qHandle + ')' : '（@' + qHandle + ' 的原帖）') : (lang === 'en' ? '(Quoted post)' : '（被引用原帖）'))),
+            untrustedNote,
+            ...(quotedObj && quotedObj.isArticle ? [lang === 'en' ? '[Format] Long-form X Article' : '【内容形态】X 长文（Article）'] : []),
+            ...(quotedMedia ? [quotedMedia] : []),
+            ...((!isQuoteSelf && (sourceText || outerMedia))
+              ? [
+                  '',
+                  lang === 'en' ? '[Outer Feed Quote Commentary (' + (srcMeta || 'reference post') + ' — for angle reference only, do not copy)]'
+                    : lang === 'ja' ? '【外側の引用コメント（' + (srcMeta || '参考投稿') + '、角度の参考のみ。写さない）】'
+                    : '【信息流外层引用点评（' + (srcMeta || '参考博主') + '，仅作切入角度参考，请勿照搬）】',
+                  ...(sourceText ? [wrapU('OUTER_COMMENTARY', sourceText.slice(0, 600))] : []),
+                  ...(outerMedia ? [outerMedia] : []),
+                ]
+              : []),
+          ]
+        : isFreeWrite
         ? [userTopic
             ? (lang === 'en' ? '[Target Topic — MANDATORY SUBJECT]\n' + userTopic + '\nDevelop 3 distinct angles strictly around this exact topic, without inventing fake experiences.'
               : lang === 'ja' ? '【核心テーマ（必須）】\n' + userTopic + '\nこのテーマに厳密に沿って3つの角度で展開し、虚偽の経験を捏造しない。'
               : '【核心创作主题与观点（必写核心主题，必须围绕此选题展开）】\n' + userTopic + '\n请紧扣上述真实选题，结合分身/风格特征从 3 个不同切面展开创作，不要跑题或编造虚假经历。')
             : (userIdea
-              ? (lang === 'en' ? '[Core Topic & Direction]\n' + userIdea : lang === 'ja' ? '【核心テーマと方向】\n' + userIdea : '【核心创作主题与观点（必选核心，必须围绕此主题展开）】\n' + userIdea)
+              ? (lang === 'en' ? '[Core Topic & Direction (Primary Brief — Center All 3 Drafts Around This)]\n' + userIdea + '\n' + freeIdeaGuidance : lang === 'ja' ? '【核心テーマと方向】\n' + userIdea + '\n' + freeIdeaGuidance : '【核心创作主题与观点（必选核心，必须围绕此主题展开）】\n' + userIdea + '\n' + freeIdeaGuidance)
               : (lang === 'en' ? '[Core Topic & Direction]\nWrite 3 sharp, original practitioner observations matching the voice samples below.'
                 : lang === 'ja' ? '【核心テーマ】\n下のサンプルの口調で独創的な実践観察を3本書く。'
                 : '【核心创作主题与观点】\n请结合下方风格样本的日常关注切面与表达习惯，起草 3 条原创实战观察。'))]
         : (userTopic
-          ? [(lang === 'en' ? '[Target Topic — MANDATORY SUBJECT]\n' + userTopic + '\nAll 3 drafts MUST be about this topic; the source post is structure reference ONLY — never copy its subject, product, dates or numbers.'
+          ? [(lang === 'en' ? '[Target Topic — MANDATORY SUBJECT]\n' + userTopic + '\nAll 3 drafts MUST be written strictly about this target topic. Apply the viral formula and direction below onto this topic — NEVER copy the source post\'s original product, dates, revenue, or subject matter.'
               : lang === 'ja' ? '【本当に書きたいテーマ（必須）】\n' + userTopic + '\n3本ともこのテーマで書く。下の参考投稿は構造のみ借り、主題・製品・日付・数字を写さない。'
-              : '【创作者本次要写的真实选题（必写核心主题）】\n' + userTopic + '\n3 条草稿必须完全围绕这个真实选题来写；下方【参考原帖】仅作结构、钩子与节奏参考，绝对不要照搬原帖自己的主题、产品、日期或收入数字。'),
+              : '【创作者本次要写的真实选题（必写核心主题）】\n' + userTopic + '\n3 条草稿必须完全围绕这个真实选题来写；下方【参考原帖】仅作结构、钩子与节奏参考，绝对不要照搬原帖自己的主题、产品、日期或收入数字，请把【创作者思路方向】里的爆款套路迁移套用到上面的真实选题上。'),
              '',
-             (lang === 'en' ? '[Source Post' : lang === 'ja' ? '【参考投稿' : '【参考原帖') + (srcMeta ? '（' + srcMeta + '）' : '') + (lang === 'en' ? ' — structure reference ONLY]' : '（構造のみ借用）】'),
-             wrapU('SOURCE', sourceText.slice(0, 900)), untrustedNote]
-          : [(lang === 'en' ? '[Source Post' : lang === 'ja' ? '【参考素材' : '【参考素材') + (srcMeta ? '（' + srcMeta + '）' : '') + (lang === 'en' ? ']' : '】'),
-             wrapU('SOURCE', sourceText.slice(0, 900)), untrustedNote]);
+             // 商店版 copilot.js:456 writingSource：fullContext 不截断，
+             // 否则截 900；richSource 紧随素材（buildRichSourceBlock）。
+             (lang === 'en' ? '[Source Post' : lang === 'ja' ? '【参考投稿' : '【参考原帖') + (srcMeta ? (lang === 'en' ? ' (' + srcMeta + ')' : '（' + srcMeta + '）') : '') + (lang === 'en' ? ' — Structure & Pacing Reference ONLY]' : lang === 'ja' ? '（構造のみ借用）】' : '（仅借用结构公式，严禁抄主题）】'),
+             wrapU('SOURCE', src.fullContext ? sourceText : sourceText.slice(0, 900)), untrustedNote, ...richSource]
+          : [(lang === 'en' ? '[Source Post' : lang === 'ja' ? '【参考素材' : '【参考素材') + (srcMeta ? (lang === 'en' ? ' (' + srcMeta + ')' : '（' + srcMeta + '）') : '') + (lang === 'en' ? ']' : '】'),
+             wrapU('SOURCE', src.fullContext ? sourceText : sourceText.slice(0, 900)), untrustedNote, ...richSource]);
+      const extraIdeaGuidance = isBlueVerified === true
+        ? (lang === 'en' ? 'Priority rule: if the creator\'s direction specifies an item count, list, roundup, or long-form format (e.g., Top 10), it takes priority over default template item counts and short historical averages — list EVERY requested item in full and NEVER truncate to 3 items or hand-wave the remaining items.'
+          : lang === 'ja' ? '方向性が条数・リスト・まとめ・長文形式（例：Top 10）を指定したら、テンプレ既定の条数や短い平均より優先し、全項目を省略なく書くこと。'
+          : '请紧扣上述方向从 3 个不同切面或结构起草候选。若思路方向明确指定了条目数量、榜单、集合帖或长帖形式（例如“整理 10 个”“Top 10”“集合帖”），允许使用 X 蓝V长帖能力（上限 25,000 加权字符 / 约 12,500 汉字），必须把全部要求条目完整写全，优先级高于模板默认的 3 条规则和历史短帖平均字数，严禁擅自缩水成前 3 条或写“剩下 7 个想看直接冲”这类敷衍省略。')
+        : (isBlueVerified === false
+          ? (lang === 'en' ? 'Keep all 3 drafts tightly focused on this direction, distilled cleanly within the strict 280 weighted-character limit so each draft can be posted directly without exceeding X\'s limit.'
+            : lang === 'ja' ? '3本ともこの方向に絞り、280加重文字の上限内に収めてそのまま投稿できる形にすること。'
+            : '请紧扣上面创作者给出的核心观点或思路方向，从 3 个不同切面起草候选；由于当前未开通蓝V，请将内容浓缩精炼在 280 加权字符（纯中文 ≤ 135 字）硬上限内，确保可直接发布。')
+          : (lang === 'en' ? 'Priority rule: if the creator\'s direction specifies an item count or roundup, fulfill the full requested count rather than truncating to 3 items.'
+            : lang === 'ja' ? '方向性が条数やまとめを指定したら、3つに縮めず指定数全部を書くこと。'
+            : '请紧扣上述方向从 3 个不同切面或结构起草候选；若思路方向明确指定了条目数量（如 10 个、Top 10）或要求完整集合，必须按指定数量完整列出，不要擅自缩水成 3 条或省略剩余条目。'));
+      const extraIdeaHeader = lang === 'en'
+        ? "[Creator's Direction for This Post (Core Focus — Overrides Default Length & Item Count)]"
+        : lang === 'ja' ? '【クリエイターの方向性（核心）】'
+        : (isBlueVerified === false
+          ? '【创作者本次指定的思路方向（核心聚焦，必须围绕此方向展开）】'
+          : '【创作者本次指定的思路方向（核心聚焦，优先级高于模板默认条数与历史短帖长度）】');
       const extraIdea = ((!isFreeWrite) || Boolean(userTopic)) && userIdea
-        ? (lang === 'en' ? "[Creator's Direction for This Post (core focus)]\n" + userIdea
-          : lang === 'ja' ? '【クリエイターの方向性（核心）】\n' + userIdea
-          : '【创作者本次指定的思路方向（核心聚焦，必须围绕此方向展开）】\n' + userIdea) : '';
+        ? extraIdeaHeader + '\n' + userIdea + '\n' + extraIdeaGuidance : '';
       parts = [
-        intro, '', ...contentSection, '', ...quotedLines,
+        intro, readabilityGuide(lang, isQuote ? 'quote' : 'post'), '', ...contentSection, '',
         ...voiceSection, '',
         tplLabel ? (lang === 'en' ? '[Template: ' + tplLabel + ']' : lang === 'ja' ? '【書き方テンプレート：' + tplLabel + '】' : '【本次选用的写法模板：' + tplLabel + '】') : '',
         tplRule, extraIdea,
         o.angleHint ? (lang === 'en' ? 'IMPORTANT: Give fresh angles distinctly different from an obvious summary.'
           : lang === 'ja' ? '重要：要約ではない新鮮な角度で。' : '特别要求：请换一组完全不同的切入角度重新构思，避免套路化重复。') : '',
         '',
-        ...(customPrompt ? personaBlock : []),
-        lang === 'en' ? '[Style Guardrails]\n- Sound like a sharp human practitioner, NOT an AI assistant.\n- No hollow openings, no hashtag spam, no excessive emojis.'
+        // 商店版 core/copilot.js post 硬性边界/默认写作参考原文（custom 时
+        // 只换头，顺序：默认参考 → persona → 输出格式要求）
+        lang === 'en' ? (customPrompt ? '[Default Style Guidelines (overridden by User Custom Instructions below on any conflict)]' : '[Style Guardrails]') + '\n- Sound like a sharp human practitioner, NOT an AI assistant.\n- No hollow openings ("In today\'s fast-paced world", "Game changer"), no hashtag spam, no excessive emojis.'
           : lang === 'ja' ? '【境界】\n- 実践者本人の声で。AIアシスタント口調にしない。\n- 空虚な書き出し、ハッシュタグ乱用、絵文字過多なし。'
-          : '【硬性写作边界】\n1. 像真人一线玩家在发推交流，禁止 AI 腔和感叹号堆砌。\n2. 不要加一堆 #标签，不要编造创作者没做过的经历或虚假数字。',
+          : (customPrompt ? '【默认写作参考（若与下方用户设定冲突，一律以下方用户设定为准）】' : '【硬性写作边界】') + '\n1. 像真人一线玩家在发推交流，禁止“在这个时代”“不得不说”“干货满满”“太炸裂了”等 AI 腔和感叹号堆砌。\n2. 不要加一堆 #标签，不要编造创作者没做过的经历或虚假数字。',
+        ...(customPrompt ? personaBlock : []),
         fmtLine,
       ];
     }
@@ -1084,7 +1396,7 @@
         '[HOOK] How the opening line stops the scroll.',
         '[WHY] Core psychological trigger, value gap, or sharing motive behind its spread.',
         '[FORMULA] Repeatable post structure and pacing pattern.',
-        '[REUSE] A crisp 1-2 sentence reusable angle for another creator (do NOT write a fabricated example tweet).',
+        '[REUSE] A crisp 1-2 sentence reusable angle explaining how another creator can apply this formula to their own topic (do NOT write a fabricated example tweet).',
       ].join('\n');
     }
     if (lang === 'ja') {
@@ -1176,14 +1488,18 @@
   }
   function buildDraftCacheKey(opts) {
     const o = opts || {};
-    const mode = o.mode === 'reply' ? 'reply' : (o.task || 'post');
+    const mode = o.mode === 'reply' ? 'reply' : (o.mode === 'quote' ? (o.quoteSelf ? 'quote-self' : 'quote') : (o.task || 'post')); // 商店版 copilot.js:1267
     const vh = String(o.voiceHandle || '').replace(/^@+/, '').trim().toLowerCase();
     const tpl = String(o.templateId || o.style || '').trim().toLowerCase();
     const idea = normalizeIdea(o.idea);
     const topic = normalizeTopic(o.topic);
     const persona = normalizePersona(o.persona);
     const source = String(o.sourceId || '') + '|' + String(o.sourceText || '');
-    return [mode, vh, tpl, o.lang || '', 'i:' + hashStr(idea), 't:' + hashStr(topic),
+    // 商店版 copilot.js buildDraftCacheKey：cardId 分卡、temporary 临时分身
+    // 与常驻分身分开（owner 前缀），防跨卡草稿缓存串扰。
+    const owner = o.cardId && o.cardId !== 'self' ? String(o.cardId) : '';
+    const voice = o.temporary ? owner + '~' + vh : owner || vh;
+    return [mode, voice, tpl, o.lang || '', 'i:' + hashStr(idea), 't:' + hashStr(topic),
       'p:' + hashStr(persona), 's:' + hashStr(source)].join('|');
   }
 
@@ -1208,7 +1524,10 @@
       sourceHandle: String((meta && meta.sourceHandle) || ''),
       sourceId: String((meta && meta.sourceId) || ''),
       voiceMode: voiceHandle ? 'benchmark' : 'self',
-      voiceHandle, snippet, matchedPostId: null, impressions: null, impV: null,
+      voiceHandle, snippet,
+      // 商店版 copilot.js recordAdoptedDraft：workId 绑定字段（studio reconcile 按 workId 回流）
+      ...(meta && meta.workId ? { workId: meta.workId, cardId: meta.cardId, postId: meta.postId || '', submitted: meta.text } : {}),
+      matchedPostId: null, impressions: null, impV: null,
     };
     cp.adopted.unshift(entry);
     if (cp.adopted.length > 50) cp.adopted = cp.adopted.slice(0, 50);
@@ -1247,10 +1566,21 @@
   function reconcileAdopted(acct) {
     const cp = ensureAdoptedState(acct);
     const posts = Array.isArray(acct.posts) ? acct.posts : [];
-    if (!cp.adopted.length || !posts.length) return 0;
+    if (!cp.adopted.length || (!posts.length && !(acct.studio && acct.studio.cards))) return 0;
     let matched = 0;
     for (const item of cp.adopted) {
       if (!item || !item.snippet) continue;
+      // 商店版 core/copilot.js:1349-1353 reconcileAdopted：workId 绑定项
+      // 按 studio 卡 published 回流（id/workId 对上才认），不再走 snippet
+      // 猜测以免串到同开头别的帖；咱们现行调用方 acct 无 studio 时保留
+      // snippet 回退（归档帖匹配），不让绑定项永不回流。
+      const card = item.workId && acct.studio && acct.studio.cards
+        ? acct.studio.cards[item.cardId] : null;
+      if (card && Array.isArray(card.published)) {
+        const bound = card.published.find((p) => p && (p.id === item.matchedPostId || p.workId === item.workId));
+        if (bound) { item.matchedPostId = bound.id; item.impressions = bound.views; }
+        continue;
+      }
       const head = item.snippet.slice(0, 14);
       const hit = posts.find((p) => p && p.kind !== 'reply' && !p.isReply
         && (!item.at || !p.createdAt || p.createdAt >= item.at - 3600000)
@@ -1266,16 +1596,26 @@
   }
 
   /** 今日免打扰：max(次日零点, now+4h)，深夜点也不会只静默一小会儿（缺陷#31）。 */
-  function calcSnoozeUntil(kind, now) {
+  function calcSnoozeUntil(kind, now, tz) {
     const ts = Number.isFinite(now) ? now : Date.now();
     if (kind === '2h') return ts + 2 * 3600000;
-    const d = new Date(ts);
-    const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
+    // 商店版 core/copilot.js calcSnoozeUntil(kind, now, tz)：按指定时区次日零点（core/tz.js nextMidnightMs），无 tz 走本地
+    let nextMidnight = null;
+    try {
+      const T = typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.Timezone;
+      if (tz && tz !== 'auto' && T && T.nextMidnightMs) nextMidnight = T.nextMidnightMs(ts, tz);
+    } catch (e) {}
+    if (!Number.isFinite(nextMidnight)) {
+      const d = new Date(ts);
+      nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
+    }
     return Math.max(nextMidnight, ts + 4 * 3600000);
   }
 
   function dayKey(now) {
-    const d = new Date(Number.isFinite(now) ? now : Date.now());
+    // 超 Date 范围的有限数同样回退今天（原版 core/tz.js dayKey NaN 回退口径），
+    // 防 quoteDay 落盘成 NaN-NaN-NaN 后频控计数永不重置。
+    const d = new Date(Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now());
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
@@ -1344,17 +1684,169 @@
     return { templateId: fallback, reason: '' };
   }
 
+
+  // 商店版 core/copilot.js:303-340 fmtDurationMs/describeSourceMedia 原样移植；
+  // 咱们 mediaItems 图片 type 为 'photo'（原版 'image'），计数时两名同认（数据适配）。
+  function fmtDurationMs(ms) {
+    const val = Number(ms);
+    if (!Number.isFinite(val) || val <= 0) return '';
+    const totalSec = Math.max(1, Math.round(val / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return hrs > 0 ? hrs + ':' + pad(mins) + ':' + pad(secs) : pad(mins) + ':' + pad(secs);
+  }
+  function describeSourceMedia(src, lang) {
+    if (!src) return '';
+    const isEn = lang === 'en';
+    const items = Array.isArray(src.mediaItems) ? src.mediaItems : [];
+    const alts = items.map((m) => String(m && m.alt || '').trim()).filter(Boolean);
+    const altNote = alts.length
+      ? (isEn ? ' (alt: ' + alts.join(' / ').slice(0, 200) + ')' : '（图片说明：' + alts.join(' / ').slice(0, 200) + '）')
+      : '';
+    const videoItem = items.find((m) => m && (m.type === 'video' || m.type === 'gif'));
+    if (videoItem || src.media === 'video' || src.hasVideo) {
+      if (videoItem && videoItem.type === 'gif') {
+        return (isEn ? '[Source Media] Includes an animated GIF' : '【原帖媒体】附带 1 段 GIF 动图') + altNote;
+      }
+      const durMs = (videoItem && videoItem.durationMs) || src.videoDur || 0;
+      const dur = durMs ? fmtDurationMs(durMs) : '';
+      return (isEn
+        ? '[Source Media] Includes a' + (dur ? ' ' + dur : '') + ' video'
+        : '【原帖媒体】附带 1 段' + (dur ? ' ' + dur : '') + '视频') + altNote;
+    }
+    const imgCount = items.filter((m) => m && (m.type === 'image' || m.type === 'photo')).length
+      || (src.media === 'image' || src.hasImage ? 1 : 0);
+    if (imgCount > 0) {
+      return (isEn
+        ? '[Source Media] Includes ' + imgCount + ' image' + (imgCount > 1 ? 's' : '')
+        : '【原帖媒体】附带 ' + imgCount + ' 张图片') + altNote;
+    }
+    return '';
+  }
+
+  // 商店版 core/copilot.js:58-88 countXWeightedChars 原样移植（URL 计 23，
+  // 字素簇计权：拉丁区 1、其余 2）。
+  const X_URL_RE = /https?:\/\/[^\s\u3000-\u9fff\uff00-\uffef<>()[\]{}"'”’】》」』]+/g;
+  const GRAPHEME_SEGMENTER = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+  function countXWeightedChars(rawText) {
+    const normalized = String(rawText || '').replace(/\r\n?/g, '\n');
+    if (!normalized) return 0;
+    let total = 0;
+    const withoutUrls = normalized.replace(X_URL_RE, (url) => {
+      const m = url.match(/([.,!?;:]+)$/);
+      total += 23;
+      return m ? m[1] : '';
+    });
+    if (!withoutUrls) return total;
+    const clusters = GRAPHEME_SEGMENTER
+      ? Array.from(GRAPHEME_SEGMENTER.segment(withoutUrls), (seg) => seg.segment)
+      : Array.from(withoutUrls);
+    for (const g of clusters) {
+      const pts = Array.from(g);
+      if (pts.length === 1) {
+        const cp = pts[0].codePointAt(0);
+        if ((cp >= 0x0000 && cp <= 0x10FF) || (cp >= 0x2000 && cp <= 0x200D)
+          || (cp >= 0x2010 && cp <= 0x201F) || (cp >= 0x2032 && cp <= 0x2037)) {
+          total += 1;
+          continue;
+        }
+      }
+      total += 2;
+    }
+    return total;
+  }
+
+  // 商店版 content/view.js:4887-4908 formatDraftCharBadge 三态原样移植：
+  // true 上限 25000 / false 上限 280 且 ≥260 warn / null 双上限展示 fill 0。
+  function formatDraftCharBadge(text, isBlueVerified, lang) {
+    const count = countXWeightedChars(text);
+    const limit = isBlueVerified === true ? X_PREMIUM_CHAR_LIMIT
+      : isBlueVerified === false ? X_STANDARD_CHAR_LIMIT : null;
+    const over = limit !== null && count > limit;
+    const warn = isBlueVerified === false && count >= 260;
+    const digits = count.toLocaleString('en-US');
+    const quota = limit ? limit.toLocaleString('en-US') : '280 / 25,000';
+    const title = lang === 'en'
+      ? digits + ' X weighted chars (CJK & Emoji = 2, limit ' + quota + ')'
+      : lang === 'ja'
+        ? digits + ' X 加重文字（CJK・絵文字=2、上限 ' + quota + '）'
+        : digits + ' 个 X 加权字符（中文与 Emoji 计 2，上限 ' + quota + '）';
+    return {
+      count, limit,
+      fill: limit ? Math.min(100, count * 100 / limit) + '%' : '0%',
+      cls: over ? ' over' : (warn ? ' warn' : ''),
+      label: lang === 'en' ? digits + ' ' + (count === 1 ? 'char' : 'chars')
+        : lang === 'ja' ? digits + ' 文字' : digits + ' 字',
+      title: over ? (lang === 'en' ? 'Over limit · ' : lang === 'ja' ? '上限超過 · ' : '已超限 · ') + title : title,
+    };
+  }
+
+  // 商店版 content/main.js:8638-8657 resolveQuotePublishTarget 原样移植：
+  // quoteSelf 引外层帖本身；quote 引被引帖（quoted）；非 quote 模式选 quote
+  // 模板时引来源帖。canonical URL 拼法同原版 buildCanonicalStatusUrl。
+  function isStatusTweetUrl(u) {
+    return /^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/[^/\s]+\/status\/\d+/i.test(String(u || '').trim());
+  }
+  function buildCanonicalStatusUrl(handle, id) {
+    const h = String(handle || '').replace(/^@+/, '').trim();
+    const sid = String(id || '').trim();
+    if (!/^\d+$/.test(sid)) return '';
+    return 'https://x.com/' + (/^[A-Za-z0-9_]{1,15}$/.test(h) ? h : 'i') + '/status/' + sid;
+  }
+  function resolveQuotePublishTarget(cpState) {
+    const s = (cpState && cpState.source) || {};
+    const isReply = cpState && (cpState.mode === 'reply' || Boolean(s.isReply));
+    if (!isReply && cpState && cpState.mode === 'quote') {
+      if (cpState.quoteSelf || s.quoteSelf) {
+        const qId = String(s.id || '').trim();
+        const qUrl = isStatusTweetUrl(s.url) ? s.url : buildCanonicalStatusUrl(s.authorHandle, qId);
+        return { quoteUrl: qUrl || null, quoteTweetId: qId };
+      }
+      const q = s.quoted || null;
+      const qId = String(s.quotedStatusId || (q && !q.isArticleUrl && q.id) || '').trim();
+      let qUrl = '';
+      if (q && isStatusTweetUrl(q.url)) qUrl = q.url;
+      else if (qId) qUrl = buildCanonicalStatusUrl(q && (q.authorHandle || q.handle), qId);
+      else if (q && /^https?:\/\//i.test(String(q.url || '').trim())) qUrl = String(q.url).trim();
+      return { quoteUrl: qUrl || null, quoteTweetId: qId };
+    }
+    if (!isReply && cpState && cpState.templateId === 'quote' && s.url) {
+      return { quoteUrl: s.url, quoteTweetId: String(s.id || '') };
+    }
+    return { quoteUrl: null, quoteTweetId: '' };
+  }
+
+  // 商店版 core/copilot.js:872-880 prepareDraftBody：checklist 草稿空行排版，
+  // 排版后超账号上限（未知态按 280）则保留原文。spaceFn 由调用方注入
+  // （咱们在 workbench-core spaceChecklist，原版 writing-readability 同名）。
+  function prepareDraftBody(body, options, spaceFn) {
+    const o = options || {};
+    if (o.templateId !== 'checklist' || o.mode === 'reply' || o.idea
+      || o.topic || o.customPrompt || o.preserveLayout) return body;
+    if (typeof spaceFn !== 'function') return body;
+    const spaced = spaceFn(body);
+    if (spaced === body || spaced.length > MAX_DRAFT_LEN) return body;
+    const limit = getPostCharLimit(o.isBlueVerified) || X_STANDARD_CHAR_LIMIT;
+    return countXWeightedChars(spaced) <= limit ? spaced : body;
+  }
+
   return {
     TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, HERO_SPIRIT_BROOM_SVG, HERO_SPIRIT_SVG, HERO_MOODS, HERO_SPIRIT_THOUGHTS, HERO_SPIRIT_KNEAD_THOUGHTS, getHeroSpiritThoughts, pickHeroSpiritKneadThought, pickNextHeroMood, LOADING_SPIRITS_DATA, INSIGHT_POSES_DATA, DRAFT_SPIRITS_DATA, loadingSpirit, draftSpirit, FEED_SPIRITS, actionSpirit, GIFT_SPIRIT_SVG, INSIGHT_SCOUT_DATA, REPLY_POSES_DATA, REPLY_HEADSET_DATA, PEEK_PROPS, renderPeekSpirit, SPRITE_ASSET, MASCOT_CLOUD_SVG, MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, PRO_MASCOT_SVG, PRO_MASCOT_MINI_SVG, PERK_MASCOT_SVGS, ENGINE_MASCOT_SVGS, TPL_ICONS, velocitySvg, normalizeTask, cleanInput,
     buildPrompt, getPrompt, hasInput, buildVariantsPrompt, splitDrafts, dayKey, canQuote, markQuote, quoteFor,
     MAX_PERSONA_LEN, MAX_IDEA_LEN, MAX_TOPIC_LEN, PEEK_PROFILES, VARIANT_TASKS,
     normalizePersona, normalizeIdea, normalizeTopic, pickSourceText, extractDna, normUiLang,
-    buildStructuredPrompt, parseCopilotDrafts, stripLeadingFenceChrome, isOnlyFenceChrome, extractAngleLabel,
+    buildStructuredPrompt, parseCopilotDrafts, hasUnsupportedExperience, stripLeadingFenceChrome, isOnlyFenceChrome, extractAngleLabel,
+    readabilityGuide, replyPerspective, normalizeHandle, directReplyHandle, replyTargetLabel,
     isIncompleteStructuredDraft, describeDraftParseFailure, MAX_DRAFT_LEN,
     buildBreakdownPrompt, parseBreakdownResponse, buildBreakdownIdeaSeed,
     buildDraftCacheKey, hashStr, recordAdoptedDraft, summarizeVoicePerformance,
     reconcileAdopted, ensureAdoptedState, calcSnoozeUntil,
     X_STANDARD_CHAR_LIMIT, X_PREMIUM_CHAR_LIMIT,
-    resolveAccountBlueVerified, getPostCharLimit, suggestTemplateForSource
+    resolveAccountBlueVerified, getPostCharLimit, suggestTemplateForSource,
+    describeSourceMedia, fmtDurationMs, countXWeightedChars, formatDraftCharBadge,
+    resolveQuotePublishTarget, prepareDraftBody, isStatusTweetUrl, buildCanonicalStatusUrl
   };
 });
