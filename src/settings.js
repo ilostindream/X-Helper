@@ -182,43 +182,71 @@
     aiSpritePeekDailyMax: 5,     // 趋势热帖自动弹出每天最多次数（可自定义）
     aiSpriteReplyStyle: '',   // 小精灵回复风格模板（空=用 reply-review-core 默认模板，设置页可编辑）
     aiSpriteTweetEntry: true, // 推文旁小精灵快捷入口
-    aiEngineMode: 'custom',   // AI 模型：grok | pro | custom（当前实际生成走自定义 API）
+    aiEngineMode: 'custom',   // AI 模型：grok | pro | custom（默认 custom 自备 Key；grok 走 X 页面私密对话，pro 服务端未上线时降级报错，见 background callAIByEngine）
     wbDisplayMode: 'dock',    // 工作台面板显示方式：dock 嵌入右侧栏（默认，对齐 XGuru embedSidebar）| float 悬浮弹窗
     timezone: 'auto',         // 统计时区：auto 按语言（zh→Asia/Shanghai，en→America/New_York，其他系统时区）| IANA 时区
     // 调试
     debug: false
   };
 
+  // 第三十轮 E：自由位置坐标只认有限数值（数字串兼容旧存量）；
+  // 此前 isFinite(null/'')===true，导入 {left:null,top:null} 被洗成
+  // {0,0} 贴左上角而非回默认四角定位
+  function normPosFree(v) {
+    if (!v || typeof v !== 'object') return null;
+    const num = (x) => (typeof x === 'number' && isFinite(x)) ? x
+      : (typeof x === 'string' && x.trim() !== '' && isFinite(Number(x)) ? Number(x) : NaN);
+    const l = num(v.left), t = num(v.top);
+    if (!isFinite(l) || !isFinite(t)) return null;
+    return { left: Math.min(4000, Math.max(0, Math.round(l))), top: Math.min(4000, Math.max(0, Math.round(t))) };
+  }
+  // 第三十轮 E：嵌套布尔只认布尔值，非布尔回默认（同第二十九轮默认关
+  // 只认 true 口径推广）：此前 rankCols {user:'false'} 经 !! 洗成开、
+  // rankScopes {home:'false'} 同样洗成开，导入手改备份开关反转
+  function normBool(v, def) { return typeof v === 'boolean' ? v : def; }
+
+  // 第三十一轮 E：数值只认数字/纯数字串。此前 parseInt 把 '1e9' 洗成 1、
+  // '300abc' 洗成 300、[300] 洗成 300，导入手改备份阈值/宽度静默错位；
+  // 纯数字串（含科学计数）按 Number 全串解析，非数字一律回默认。
+  function strictNum(v) {
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string' && v.trim() !== '') return Number(v);
+    return NaN;
+  }
   function clampInt(v, min, max, def) {
-    const n = typeof v === 'number' ? v : parseInt(v, 10);
+    const n = strictNum(v);
     if (!isFinite(n)) return def;
     return Math.min(max, Math.max(min, Math.round(n)));
+  }
+  // 第三十一轮 E：档位枚举同 strictNum——此前 Number(true)===1 使
+  // followerRange:true 洗成 1 天档、Number([30])===30 冒充手选档位。
+  function enumInt(v, list, def) {
+    const n = strictNum(v);
+    return list.indexOf(n) >= 0 ? n : def;
   }
 
 
   // 规范化：补齐缺省字段 + 纠正越界值 + 清洗类型
   function normSettings(raw) {
-    const rawObj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}; const s = Object.assign({}, DEFAULTS); for (const k of Object.keys(DEFAULTS)) if (k in rawObj) s[k] = rawObj[k]; if (Number.isFinite(rawObj._rev)) s._rev = rawObj._rev;
+    const rawObj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}; const s = Object.assign({}, DEFAULTS); for (const k of Object.keys(DEFAULTS)) if (k in rawObj) s[k] = rawObj[k]; if (Number.isFinite(rawObj._rev)) s._rev = Math.min(2147483647, Math.max(0, Math.floor(rawObj._rev))); // 第二十九轮 E：导入超大/负/小数 _rev 封顶取整，否则 saveSettings 乐观锁 _rev+1 在 1e18 量级不再变化、并发覆盖检测失效
     s.showBadge = s.showBadge !== false;
     s.badgeShowReply = s.badgeShowReply !== false;
-    s.badgeShowRt = !!s.badgeShowRt;
-    s.badgeShowFans = !!s.badgeShowFans;
+    s.badgeShowRt = s.badgeShowRt === true; // 第二十九轮 E：默认关布尔只认 true（同 copyPlainRich 口径），导入备份字符串 'false' 不得洗成开
+    s.badgeShowFans = s.badgeShowFans === true;
     s.badgeShowYesterday = s.badgeShowYesterday !== false;
     s.panelEnabled = s.panelEnabled !== false;
     s.panelPos = ['br', 'bl', 'tr', 'tl'].indexOf(s.panelPos) >= 0 ? s.panelPos : 'tr';
     // 一次性迁移：早期默认位置是右下（v1）→ 左下（v2）→ 右上（v3，与返回顶部扩展错开）。
     // 迁移后写入 posV=3，用户之后在设置页显式选择的位置会被尊重
-    if (!(raw && raw.posV >= 3) && (s.panelPos === 'br' || s.panelPos === 'bl')) s.panelPos = 'tr';
+    if (!(raw && strictNum(raw.posV) >= 3) && (s.panelPos === 'br' || s.panelPos === 'bl')) s.panelPos = 'tr';
     s.posV = 3;
     s.panelWidth = clampInt(s.panelWidth, 260, 560, 306);
     // 贴边隐藏 + 自由位置 + 高度记忆（v1.9.32，与 rank 系列同构）
     s.panelEdgeHide = s.panelEdgeHide !== false;
-    s.panelPosFree = (s.panelPosFree && isFinite(s.panelPosFree.left) && isFinite(s.panelPosFree.top))
-      ? { left: Math.min(4000, Math.max(0, Math.round(s.panelPosFree.left))), top: Math.min(4000, Math.max(0, Math.round(s.panelPosFree.top))) }
-      : null;
+    s.panelPosFree = normPosFree(s.panelPosFree);
     s.panelHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.panelHiddenEdge) >= 0 ? s.panelHiddenEdge : null;
-    s.panelH = (raw && typeof raw.panelH === 'number' && isFinite(raw.panelH))
-      ? Math.min(960, Math.max(180, Math.round(raw.panelH))) : null;
+    s.panelH = (raw && strictNum(raw.panelH) > 0) // 第三十二轮 E：与 normPosFree/clampInt 同认数字串，导入 "400" 不再丢高度记忆；第三十六轮 E：0/负数是无效尺寸回 null 自适应，不再钳成 180 假记忆
+      ? Math.min(960, Math.max(180, Math.round(strictNum(raw.panelH)))) : null;
     s.panelTheme = ['auto', 'light', 'dark'].indexOf(s.panelTheme) >= 0 ? s.panelTheme : 'auto';
     s.listLimit = clampInt(s.listLimit, 10, 200, 60);
     s.sortBy = ['activity', 'post', 'reply', 'fans'].indexOf(s.sortBy) >= 0 ? s.sortBy : 'activity';
@@ -227,16 +255,26 @@
     s.autoParallel = clampInt(s.autoParallel, 1, 5, 3);
     s.autoTTL = clampInt(s.autoTTL, 2, 720, 15);
     s.autoMax = clampInt(s.autoMax, 0, 500, 60);
-    s.selfHandle = (typeof s.selfHandle === 'string' ? s.selfHandle : '').replace(/^@+/, '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15);
+    // handle 接受主页 URL 形式（对齐商店版 core/benchmarks.js normalizeHandle：
+    // 剥 https://(www.|mobile.)?(x|twitter).com/ 前缀再取首段）；此前 URL 被
+    // [^a-z0-9_] 洗成 httpsxcom<handle> 截断 15 位的假 handle
+    // 第二十九轮 E：照原版 core/benchmarks.js normalizeHandle（49-55）——
+    // 剥 URL 前缀/首部 @ 后整串须合 ^[A-Za-z0-9_]{1,15}$，否则作废；
+    // 此前 [^a-z0-9_] 全剥把 elon@musk 洗成 elonmusk、x.com/jack 洗成
+    // xcom 的假本人账号（与第二十八轮 cfList、replyReviewVoiceHandle 同规矩）
+    s.selfHandle = (typeof s.selfHandle === 'string' ? s.selfHandle : '').trim()
+      .replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//i, '').split(/[/?#]/)[0]
+      .replace(/^@+/, '').trim().toLowerCase();
+    if (!/^[a-z0-9_]{0,15}$/.test(s.selfHandle)) s.selfHandle = '';
     s.relEnabled = s.relEnabled !== false;
     s.relPos = ['avatar', 'name'].indexOf(s.relPos) >= 0 ? s.relPos : 'name';
-    const hex = (v, def) => (/^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : def);
+    const hex = (v, def) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : def); // 第三十三轮 E：颜色只认字符串，['#00ba7c'] 数组不 String() 冒充（同第三十二轮非字符串口径）
     const baseItems = (raw && raw.relItems && typeof raw.relItems === 'object') ? raw.relItems : {};
     const items = {};
     ['mutual', 'nofb', 'followme', 'none', 'self', 'partial', 'unknown'].forEach((k) => {
       const it = baseItems[k] || {};
       items[k] = {
-        on: it.on !== false,
+        on: normBool(it.on, true), // 第三十轮 E：非布尔回默认开
         color: hex(it.color, DEFAULTS.relItems[k].color)
       };
     });
@@ -247,7 +285,7 @@
     const flTagsRaw = (raw && raw.flTags && typeof raw.flTags === 'object') ? raw.flTags : {};
     const flTags = {};
     ['relation', 'bigV', 'farm', 'newAcct', 'oldAcct', 'engaged', 'lowActive', 'domain'].forEach((k) => {
-      flTags[k] = flTagsRaw[k] !== false;   // 默认 true
+      flTags[k] = normBool(flTagsRaw[k], true);   // 默认 true（第三十轮 E 非布尔回默认）
     });
     s.flTags = flTags;
     s.flTierColors = s.flTierColors !== false;
@@ -256,58 +294,66 @@
     const flCardRaw = (raw && raw.flCardFields && typeof raw.flCardFields === 'object') ? raw.flCardFields : {};
     const flCardFields = {};
     ['followers', 'following', 'ratio', 'tweets', 'created', 'engagement', 'delta', 'domain'].forEach((k) => {
-      flCardFields[k] = flCardRaw[k] !== false;   // 默认 true
+      flCardFields[k] = normBool(flCardRaw[k], true);   // 默认 true（第三十轮 E 非布尔回默认）
     });
     s.flCardFields = flCardFields;
     s.flHistory = s.flHistory !== false;
     s.flDimLowQuality = s.flDimLowQuality !== false;
     s.flLayout = ['below', 'auto', 'inline'].indexOf(s.flLayout) >= 0 ? s.flLayout : 'below';
     s.flMaxTags = clampInt(s.flMaxTags, 0, 3, 3);
-    s.flCustomDomains = String(s.flCustomDomains || '').slice(0, 20000);   // v1.9.110：长度封顶（与同文件其他文本字段同规矩，此前唯独它无上限）
+    s.flCustomDomains = (typeof s.flCustomDomains === 'string' ? s.flCustomDomains : '').slice(0, 20000);   // v1.9.110 封顶；第二十四轮 E 非字符串不 String() 冒充（导入 {} 此前落盘 '[object Object]'）
     s.showHeat = s.showHeat !== false;
     // feedViewsCount 为现行名（原版口径）；存量只有旧 showViews 时继承其开关，
     // 之后两名同步写回，options 旧开关与新开关都不会把用户关掉的状态洗回默认开。
     if (raw && raw.feedViewsCount == null && raw.showViews != null) s.feedViewsCount = raw.showViews !== false;
     else s.feedViewsCount = s.feedViewsCount !== false;
     s.showViews = s.feedViewsCount;
-    s.followerRange = [1, 7, 30, 90, 365].indexOf(Number(s.followerRange)) >= 0 ? Number(s.followerRange) : 30;
+    s.followerRange = enumInt(s.followerRange, [1, 7, 30, 90, 365], 30);
     // 一次性迁移：存量恰为旧默认 100/1000 视为从没自定义过，迁到原版 1000/10000；
     // 用户自定义过的其他组合一律尊重。迁移后写 heatV=2，之后手动改回 100/1000 不再被迁。
-    if (!(raw && raw.heatV >= 2) && Number(s.heatRise) === 100 && Number(s.heatHot) === 1000) { s.heatRise = 1000; s.heatHot = 10000; }
+    // 第三十二轮 E：迁移判定同 strictNum，[100]/[1000] 数组不冒充旧默认
+    if (!(raw && strictNum(raw.heatV) >= 2) && strictNum(s.heatRise) === 100 && strictNum(s.heatHot) === 1000) { s.heatRise = 1000; s.heatHot = 10000; }
     s.heatV = 2;
     s.heatRise = clampInt(s.heatRise, 1, 100000000, 1000);
     s.heatHot = clampInt(s.heatHot, 1, 100000000, 10000);
-    if (s.heatHot <= s.heatRise) s.heatHot = s.heatRise * 10;   // 爆款档必须高于上升档
+    // 爆款档必须高于上升档；第十四轮 E：rise 顶格 1e8 时 hot=rise*10 会冲破
+    // 上限钳制（落盘 1e9 与控件 max 对不上），封顶后反压 rise 保持 hot>rise
+    if (s.heatHot <= s.heatRise) { s.heatHot = Math.min(100000000, s.heatRise * 10); if (s.heatHot <= s.heatRise) s.heatRise = Math.floor(s.heatHot / 10); }
     s.badgeStyle = s.badgeStyle === 'classic' ? 'classic' : 'pill';
-    s.hideAds = !!s.hideAds;
+    s.hideAds = s.hideAds === true;
     s.showNotes = s.showNotes !== false;
     s.earnBackfill90 = s.earnBackfill90 !== false;
     s.earnAutoSync = s.earnAutoSync !== false;
-    s.earnSyncIntervalMin = [3, 5, 10, 15, 30].indexOf(Number(s.earnSyncIntervalMin)) >= 0 ? Number(s.earnSyncIntervalMin) : 3; // 原版下限 3 分钟
+    s.earnSyncIntervalMin = enumInt(s.earnSyncIntervalMin, [3, 5, 10, 15, 30], 3); // 原版下限 3 分钟
     s.hotAutoSync = s.hotAutoSync !== false;
-    s.hotSyncIntervalMin = [5, 10, 15, 30].indexOf(Number(s.hotSyncIntervalMin)) >= 0 ? Number(s.hotSyncIntervalMin) : 15;
+    s.hotSyncIntervalMin = enumInt(s.hotSyncIntervalMin, [5, 10, 15, 30], 15);
     s.replyReviewAuto = s.replyReviewAuto !== false;
     // 一次性迁移（照搬商店版 core/store.js settingsFromStorage）：无版本标记时，
     // 旧默认值 24 小时 / 5 条迁到现行默认 12 / 10；迁移后写版本 2，手选值不再被迁。
     if (!(raw && raw.replyReviewDefaultsVersion)) {
-      if (Number(s.replyReviewWindowHours) === 24) s.replyReviewWindowHours = 12;
-      if (Number(s.replyReviewBatchLimit) === 5) s.replyReviewBatchLimit = 10;
+      if (strictNum(s.replyReviewWindowHours) === 24) s.replyReviewWindowHours = 12; // 第三十二轮 E：同 heat 迁移，数组不冒充旧默认
+      if (strictNum(s.replyReviewBatchLimit) === 5) s.replyReviewBatchLimit = 10;
     }
     s.replyReviewDefaultsVersion = 2;
-    s.replyReviewWindowHours = [12, 24, 48, 72, 168].indexOf(Number(s.replyReviewWindowHours)) >= 0 ? Number(s.replyReviewWindowHours) : 12;
-    s.replyReviewBatchLimit = [3, 5, 8, 10].indexOf(Number(s.replyReviewBatchLimit)) >= 0 ? Number(s.replyReviewBatchLimit) : 10;
-    s.replyReviewIntervalMinutes = [15, 30, 60, 120, 240, 360].indexOf(Number(s.replyReviewIntervalMinutes)) >= 0 ? Number(s.replyReviewIntervalMinutes) : 60;
-    s.replyReviewDailyLimit = [1, 2, 4, 6, 12].indexOf(Number(s.replyReviewDailyLimit)) >= 0 ? Number(s.replyReviewDailyLimit) : 4;
+    s.replyReviewWindowHours = enumInt(s.replyReviewWindowHours, [12, 24, 48, 72, 168], 12);
+    s.replyReviewBatchLimit = enumInt(s.replyReviewBatchLimit, [3, 5, 8, 10], 10);
+    s.replyReviewIntervalMinutes = enumInt(s.replyReviewIntervalMinutes, [15, 30, 60, 120, 240, 360], 60);
+    s.replyReviewDailyLimit = enumInt(s.replyReviewDailyLimit, [1, 2, 4, 6, 12], 4);
     s.replyReviewFreq = s.replyReviewFreq === 'high' || s.replyReviewFreq === 'low' ? s.replyReviewFreq : 'normal'; // 商店版 0.1.26 store.js 经 normalizePeekFreq 归一化
     s.earningsHidden = s.earningsHidden === true;
-    s.replyReviewVoiceHandle = String(s.replyReviewVoiceHandle || '').replace(/^@+/, '').trim().toLowerCase().slice(0, 15);
+    // 对齐原版 core/store.js sanitizeVoiceHandle：先 trim 再剥 @，超 15 位或含非法字符整串作废（不截断冒充有效 handle）
+    s.replyReviewVoiceHandle = (typeof s.replyReviewVoiceHandle === 'string' ? s.replyReviewVoiceHandle : '').trim().replace(/^@+/, ''); // 第三十二轮 E：非字符串不 String() 冒充（同 selfHandle），数字 123 不洗成假分身 handle
+    // 同上：原版 sanitizeVoiceHandle 经 benchmarks.normalizeHandle 接受主页 URL 形式
+    s.replyReviewVoiceHandle = s.replyReviewVoiceHandle
+      .replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//i, '').split(/[/?#]/)[0].replace(/^@+/, '');
+    s.replyReviewVoiceHandle = s.replyReviewVoiceHandle.trim().toLowerCase();
     if (!/^[a-z0-9_]{0,15}$/.test(s.replyReviewVoiceHandle)) s.replyReviewVoiceHandle = '';
     s.aiSpriteFront = s.aiSpriteFront !== false;
     s.aiSpriteQuotes = s.aiSpriteQuotes !== false;
     s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
     s.aiSpritePeekCooldownMin = clampInt(s.aiSpritePeekCooldownMin, 5, 1440, 45);
     s.aiSpritePeekDailyMax = clampInt(s.aiSpritePeekDailyMax, 1, 50, 5);
-    s.aiSpriteReplyStyle = String(s.aiSpriteReplyStyle || '').slice(0, 6000);
+    s.aiSpriteReplyStyle = (typeof s.aiSpriteReplyStyle === 'string' ? s.aiSpriteReplyStyle : '').slice(0, 6000); // 第二十四轮 E：同 flCustomDomains 非字符串作废
     s.aiSpriteTweetEntry = s.aiSpriteTweetEntry !== false;
     s.aiEngineMode = ['grok', 'pro', 'custom'].indexOf(s.aiEngineMode) >= 0 ? s.aiEngineMode : 'custom';
     // v1.9.258 修复：不再把存量 float 强改 dock（v1.9.257 强改 + 未真嵌入曾致满屏）。
@@ -316,9 +362,13 @@
     s.wbDisplayMode = s.wbDisplayMode === 'float' ? 'float' : 'dock';
     // 一次性迁移：旧默认 Asia/Shanghai 迁 auto（zh 界面解析结果仍是上海，无感；
     // en 界面按原版落纽约）。迁移后写 tzV=2，用户再显式选上海会被尊重。
-    if (!(raw && raw.tzV >= 2) && s.timezone === 'Asia/Shanghai') s.timezone = 'auto';
+    s.timezone = (typeof s.timezone === 'string' ? s.timezone : '').trim(); // 原版 sanitizeTimezone：非字符串作废、先 trim（第三十二轮 E 补非字符串口径）
     s.tzV = 2;
-    s.timezone = (function(z){ if (z === 'auto') return 'auto'; try{ new Intl.DateTimeFormat('en-US',{timeZone:z}); return z; }catch(e){ return 'auto'; } })(String(s.timezone || ''));
+    // 第三十三轮 E：时区规范化为 Intl 标准名（asia/shanghai→Asia/Shanghai、
+    // AUTO→auto），工作台预设按标准名精确匹配，非标准写法此前多出一条
+    // 重复预设；旧默认迁移也在规范名上判定，小写存量同样迁 auto
+    s.timezone = (function(z){ z = z.trim(); if (!z || z.toLowerCase() === 'auto') return 'auto'; try{ return new Intl.DateTimeFormat('en-US',{timeZone:z}).resolvedOptions().timeZone || 'auto'; }catch(e){ return 'auto'; } })(s.timezone);
+    if (!(raw && strictNum(raw.tzV) >= 2) && s.timezone === 'Asia/Shanghai') s.timezone = 'auto';
     // X 榜单：来源 / 页签 / 筛选都用白名单，避免脏值把组件卡在异常状态
     s.xRankEnabled = s.xRankEnabled !== false;
     s.xRankGlobal = s.xRankGlobal !== false;
@@ -330,7 +380,7 @@
     const xrNormFilter = (v, defHours) => {
       const o = (v && typeof v === 'object') ? v : {};
       const lane = ['all', 'ai_coding', 'finance', 'growth'].indexOf(o.lane) >= 0 ? o.lane : 'all';
-      const hours = [3, 6, 12, 24].indexOf(Number(o.hours)) >= 0 ? Number(o.hours) : defHours;
+      const hours = enumInt(o.hours, [3, 6, 12, 24], defHours);
       return { lane: lane, hours: hours };
     };
     s.xRankFilters = {
@@ -341,16 +391,14 @@
     s.showRank = s.showRank !== false;
     s.rankPos = ['bl', 'br', 'tl', 'tr'].indexOf(s.rankPos) >= 0 ? s.rankPos : 'bl';
     s.rankLimit = clampInt(s.rankLimit, 3, 20, 8);
-    s.rankPosFree = (s.rankPosFree && isFinite(s.rankPosFree.left) && isFinite(s.rankPosFree.top))
-      ? { left: Math.min(4000, Math.max(0, Math.round(s.rankPosFree.left))), top: Math.min(4000, Math.max(0, Math.round(s.rankPosFree.top))) }
-      : null;
+    s.rankPosFree = normPosFree(s.rankPosFree);
     s.rankHiddenEdge = ['left', 'right', 'top', 'bottom'].indexOf(s.rankHiddenEdge) >= 0 ? s.rankHiddenEdge : null;
     s.rankEdgeHide = s.rankEdgeHide !== false;
     const rankColsRaw = (raw && raw.rankCols && typeof raw.rankCols === 'object') ? raw.rankCols : {};
     const rankCols = {};
     ['rank', 'icon', 'user', 'preview', 'views', 'vel'].forEach((k) => {
       // 显式出现的键以用户值为准；未出现的键沿用默认（不能一律 !== false，否则 user 默认关会被洗成开）
-      rankCols[k] = Object.prototype.hasOwnProperty.call(rankColsRaw, k) ? !!rankColsRaw[k] : DEFAULTS.rankCols[k] !== false;
+      rankCols[k] = normBool(rankColsRaw[k], DEFAULTS.rankCols[k] !== false); // 第三十轮 E：'false' 字符串不再洗成开（user 默认关）
     });
     s.rankCols = rankCols;
     // 列顺序：只接受已知列名、去重，缺失的按默认顺序补到末尾（保证永远是完整 6 列）
@@ -361,12 +409,24 @@
     COL_KEYS.forEach((k) => { if (order.indexOf(k) < 0) order.push(k); });
     s.rankColOrder = order;
     // 面板尺寸（四边拉伸记忆）：null = 默认；有值时按范围夹紧
-    s.rankW = (raw && typeof raw.rankW === 'number' && isFinite(raw.rankW))
-      ? Math.min(560, Math.max(240, Math.round(raw.rankW))) : null;
-    s.rankH = (raw && typeof raw.rankH === 'number' && isFinite(raw.rankH))
-      ? Math.min(800, Math.max(170, Math.round(raw.rankH))) : null;
+    s.rankW = (raw && strictNum(raw.rankW) > 0) // 第三十二轮 E：同 panelH 数字串兼容；第三十六轮 E：0/负数回 null 默认宽
+      ? Math.min(560, Math.max(240, Math.round(strictNum(raw.rankW)))) : null;
+    s.rankH = (raw && strictNum(raw.rankH) > 0)
+      ? Math.min(800, Math.max(170, Math.round(strictNum(raw.rankH)))) : null;
     s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
-    s.lang = ['auto', 'zh', 'en', 'ja'].indexOf(s.lang) >= 0 ? s.lang : 'auto';
+    // 第十四轮 E：导入/旧备份的 BCP47 写法（zh-CN/en-US/ja-JP）按前缀归一，
+    // 与 i18n-core resolveLang 的 pick 口径一致；此前白名单外一律洗成 auto，
+    // 用户显式选的语言被静默丢弃（原版 core/store.js lang:'auto' 同域，咱们多 ja 一档）
+    s.lang = (function (v) {
+      const n = (typeof v === 'string' ? v : '').trim().toLowerCase(); // 第三十二轮 E：['en'] 数组不 String() 洗成显式语言
+      if (n === 'auto') return 'auto';
+      // 第三十三轮 E：BCP47 前缀须带分隔符或整串（zh-CN/en_US），
+      // english/zhongwen 这类整词不再冒充显式语言（同 i18n resolveLang）
+      if (/^zh(?:[-_]|$)/.test(n)) return 'zh';
+      if (/^en(?:[-_]|$)/.test(n)) return 'en';
+      if (/^ja(?:[-_]|$)/.test(n)) return 'ja';
+      return 'auto';
+    })(s.lang);
     s.pasteKeepFormat = s.pasteKeepFormat !== false;   // v1.9.46 默认开
     s.undoBtn = s.undoBtn !== false;                   // v1.9.106 默认开
     s.artEnabled = s.artEnabled !== false;             // v1.9.108 默认开
@@ -374,7 +434,22 @@
     // 全部/高匹配三档与实机不一致（Stone 2026-12-16 截图），存量 all 归一到为你推荐。
     s.hotFilterV = 3;
     s.workbenchHotFilter = s.workbenchHotFilter === 'fast' ? 'fast' : 'match';
-    s.artUrl = typeof s.artUrl === 'string' && s.artUrl.length <= 500 && /^https?:\/\//.test(s.artUrl.trim()) ? s.artUrl.trim() : DEFAULTS.artUrl;
+    // 第十四轮 E：与 options saveArtUrl 同口径——只收 https（本地调试 http 回环），
+    // 且拒带账号密码的 URL；此前 norm 收任意 http://，导入备份可绕过设置页校验
+    // 把文章导入指向明文站点（options.js normalizeAiBase 对 AI 地址同规矩）
+    s.artUrl = (function (v) {
+      const u = typeof v === 'string' ? v.trim() : '';
+      if (!u || u.length > 500) return DEFAULTS.artUrl;
+      // 第二十四轮 E：URL 实解析（与 options saveArtUrl 同口径）——此前
+      // 正则放行含空格/无主机名的 https:// 串，落盘后权限申请与抓取必失败。
+      let parsed;
+      try { parsed = new URL(u); } catch (e) { return DEFAULTS.artUrl; }
+      const host = parsed.hostname.toLowerCase();
+      const loopback = host === 'localhost' || host === '127.0.0.1';
+      const ok = !parsed.username && !parsed.password && !!host &&
+        (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && loopback));
+      return ok ? u : DEFAULTS.artUrl;
+    })(s.artUrl);
     // v1.9.118：存量值若恰好等于旧内置默认（hkhelp），视为「从没自定义过」，自动迁移到新默认
     // （xarticle 文章站）；用户自己改成的任何其他地址一律保留不动。
     if (s.artUrl === 'https://hkhelp.pages.dev/article.md') s.artUrl = DEFAULTS.artUrl;
@@ -387,7 +462,7 @@
     const rankScopesRaw = (raw && raw.rankScopes && typeof raw.rankScopes === 'object') ? raw.rankScopes : {};
     const rankScopes = {};
     ['home', 'list', 'profile', 'detail'].forEach((k) => {
-      rankScopes[k] = Object.prototype.hasOwnProperty.call(rankScopesRaw, k) ? !!rankScopesRaw[k] : true;
+      rankScopes[k] = normBool(rankScopesRaw[k], true); // 第三十轮 E：非布尔回默认开
     });
     s.rankScopes = rankScopes;
     s.onlyUnfollowed = s.onlyUnfollowed === true;
@@ -395,7 +470,7 @@
     const rfRaw = (raw && raw.rateFilter && typeof raw.rateFilter === 'object') ? raw.rateFilter : {};
     const rfDef = DEFAULTS.rateFilter;
     const rfInt = (k, def) => {
-      const n = parseInt(rfRaw[k], 10);
+      const n = strictNum(rfRaw[k]); // 第三十一轮 E：同 clampInt 全串解析，'1e6' 不再洗成 1
       return (isFinite(n) && n >= 0) ? Math.min(1000000, Math.round(n)) : def;
     };
     s.rateFilter = {
@@ -411,27 +486,57 @@
     };
     // 内容屏蔽
     const cfRaw = (raw && raw.contentFilter && typeof raw.contentFilter === 'object') ? raw.contentFilter : {};
-    const cfList = (v) => (Array.isArray(v) ? v : String(v || '').split(/[\n,，\s]+/))
-      .map((s) => String(s).replace(/@+/g, '').trim().toLowerCase()).filter(Boolean);
+    // 第十八轮 E：与 popup parseHandles 同口径——主页 URL 剥成 handle
+    // （商店版 benchmarks.normalizeHandle）、只留合法 handle、去重；
+    // 此前导入备份的 URL/符号词条原样落盘占 200 名额且永远匹配不上
+    const cfList = (v) => {
+      const out = [];
+      // 第三十三轮 E：名单只认数组/字符串，标量 123/true 不再 String() 洗成假 handle（同数组内数字条目口径）
+      (Array.isArray(v) ? v : (typeof v === 'string' ? v.split(/[\n,，\s]+/) : [])).forEach((raw) => {
+        if (typeof raw !== 'string') return; // 第三十二轮 E：数字条目不 String() 洗成假 handle（同 selfHandle 非字符串口径）
+        const h = raw.trim()
+          .replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//i, '').split(/[/?#]/)[0]
+          .replace(/^@+/, '').trim().toLowerCase(); // 第二十八轮 E：只剥首部 @（原版 benchmarks.normalizeHandle），内部 @ 不再洗成假 handle
+        if (/^[a-z0-9_]{1,15}$/.test(h) && out.indexOf(h) < 0) out.push(h);
+      });
+      return out;
+    };
     s.contentFilter = {
       on: cfRaw.on === true,
       level: ['light', 'standard', 'strict'].indexOf(cfRaw.level) >= 0 ? cfRaw.level : 'standard',
-      whitelistFollowing: cfRaw.whitelistFollowing !== false,
+      whitelistFollowing: normBool(cfRaw.whitelistFollowing, true), // 第三十轮 E：非布尔回默认
       whitelistHandles: cfList(cfRaw.whitelistHandles).slice(0, 200),
       blacklistHandles: cfList(cfRaw.blacklistHandles).slice(0, 200),
-      customRules: (Array.isArray(cfRaw.customRules) ? cfRaw.customRules : []).map((r) => {
+      // 第二十八轮 E：规则 id 唯一化——popup 添加的规则无 id，此前一律赋
+      // 'custom-'+type，多条同型规则同 id，content 按 id 去重只生效第一条。
+      customRules: (Array.isArray(cfRaw.customRules) ? cfRaw.customRules : []).map((r, ri) => {
         if (!r || typeof r !== 'object' || typeof r.value !== 'string') return null;
         const type = ['keyword', 'regex', 'domain', 'short-symbol'].indexOf(r.type) >= 0 ? r.type : 'keyword';
         const value = r.value.trim().slice(0, 200);
         if (!value) return null;
         if (type === 'regex' && (/\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/.test(value) || /\(\?[:=!]/.test(value) && value.length > 120)) return null; // 拒绝量化组内含交替/量词，防回溯卡死
-        return { id: (typeof r.id === 'string' ? r.id : 'custom-' + type).slice(0, 96), type,
+        // 第二十轮 E：非法正则在 norm 丢弃，与 options/popup 添加时校验、
+        // content.js cfMatchRule 的 new RegExp(value,'iu') 同口径；此前导入
+        // 备份可塞入死规则，列表显示有、匹配永远不命中
+        if (type === 'regex') { try { new RegExp(value, 'iu'); } catch (e) { return null; } }
+        return { id: (typeof r.id === 'string' && r.id ? r.id : 'custom-' + type + '-' + ri).slice(0, 96), type,
           field: ['content', 'name', 'screen_name', 'bio', 'url'].indexOf(r.field) >= 0 ? r.field : 'content',
           severity: ['low', 'medium', 'high', 'block'].indexOf(r.severity) >= 0 ? r.severity : 'medium', value };
-      }).filter(Boolean).slice(0, 100)
+      }).filter(Boolean).map((r, ri, arr) => {
+        // 显式重复 id（options 同毫秒添加/导入）同样唯一化，首条保原 id。
+        // 第三十轮 E：96 字顶格 id 加后缀后 slice 会把后缀切掉仍重复，
+        // 改为先截主体给后缀留位，且生成后仍撞名则继续递增序号
+        if (arr.findIndex((x) => x.id === r.id) !== ri) {
+          let n = ri, cand;
+          do { const suf = '-' + n; cand = r.id.slice(0, 96 - suf.length) + suf; n++; }
+          while (arr.some((x, xi) => xi !== ri && x.id === cand));
+          r.id = cand;
+        }
+        return r;
+      }).slice(0, 100)
     };
     // 自动显示敏感内容 + 归档收集滚动节奏
-    s.bkNsfw = !!s.bkNsfw;
+    s.bkNsfw = s.bkNsfw === true; // 第二十九轮 E：自动显示敏感内容默认关，'false' 字符串导入不得开启
     s.bkScrollMin = clampInt(s.bkScrollMin, 300, 10000, 900);
     s.bkScrollMax = clampInt(s.bkScrollMax, 400, 20000, 1800);
     if (s.bkScrollMax < s.bkScrollMin) s.bkScrollMax = s.bkScrollMin;
@@ -446,7 +551,7 @@
     s.mutualTracker = s.mutualTracker === true;   // 默认关（v1.9.69：会主动读 X 接口 + 批量取关写操作）
     s.trEngine = ['auto', 'builtin', 'ai'].indexOf(s.trEngine) >= 0 ? s.trEngine : 'auto';
     s.trTarget = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'].indexOf(s.trTarget) >= 0 ? s.trTarget : 'zh-Hans';
-    s.debug = !!s.debug;
+    s.debug = s.debug === true;
     return s;
   }
 
@@ -454,7 +559,7 @@
   // zh→Asia/Shanghai，en→America/New_York，其他语言→系统时区；显式 IANA 原样返回。
   function resolveTimezone(setting, lang) {
     const z = typeof setting === 'string' ? setting.trim() : '';
-    if (z && z !== 'auto') {
+    if (z && z.toLowerCase() !== 'auto') { // 第三十三轮 E：AUTO 与 norm 同口径
       try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { /* 落 auto */ }
     }
     let raw = typeof lang === 'string' ? lang.trim() : '';
@@ -465,7 +570,10 @@
       try { const sys = Intl.DateTimeFormat().resolvedOptions().timeZone; if (sys) return sys; } catch (e) {}
       return 'America/New_York';
     }
-    return 'Asia/Shanghai';
+    // 第十五轮 E：无浏览器语言时按界面语言回退（原版 core/tz.js
+    // defaultTimezoneForBrowser fallbackLang：en→America/New_York，其余→Asia/Shanghai）；
+    // 此前 en 界面在无 navigator.language 的上下文（SW）里误落上海
+    return /^en/i.test(String(lang || '')) ? 'America/New_York' : 'Asia/Shanghai';
   }
 
   const api = {
@@ -475,6 +583,7 @@
     resolveTimezone: resolveTimezone,
 
     getSettings: function (cb) {
+      if (typeof cb !== 'function') return; // 第三十九轮 E：与 saveSettings 的 if(cb) 同口径，非函数回调不再抛错两次
       try {
         chrome.storage.local.get([KEY], function (res) {
           const err = chrome.runtime && chrome.runtime.lastError;
@@ -486,6 +595,7 @@
     },
 
     saveSettings: function (patch, cb) {
+      if (typeof cb !== 'function') cb = null; // 第四十轮 E：同 getSettings 非函数回调门禁，'x' 不再在 finish/catch 里抛错
       /* v1.9.111：乐观锁防并发覆盖。旧写法是无锁的 get→merge→set：设置页、弹窗、
        * 多个 X 标签页几乎同时保存不同字段时，后写者会把先写者的改动整包冲掉
        * （开关莫名还原）。改为：读到的 _rev 作为基线，写入 _rev+1；写完回读校验
@@ -525,8 +635,8 @@
             const getErr = chrome.runtime && chrome.runtime.lastError;
             if (getErr) { finish(normSettings(null), null, String(getErr.message || getErr)); return; } // 读失败禁止整包写回
             const rawStored = res && res[KEY];
-            const baseRev = (rawStored && isFinite(rawStored._rev)) ? Math.floor(rawStored._rev) : 0;
-            let p = Object.assign({}, patch || {});
+            const baseRev = (rawStored && Number.isFinite(rawStored._rev)) ? Math.min(2147483646, Math.max(0, Math.floor(rawStored._rev))) : 0; // 第三十轮 E：与 normSettings _rev 封顶同口径——存量 _rev=1e18 时 baseRev+1 浮点不再变化，乐观锁失效（第二十九轮只封了 norm 出口）；第三十七轮 E：只认数字，isFinite(true/'5'/[5]) 此前与 norm 出口（Number.isFinite）口径不一致
+            let p = Object.assign({}, (patch && typeof patch === 'object' && !Array.isArray(patch)) ? patch : {}); // 第三十六轮 E：patch 只认普通对象，数组/字符串不再按下标键并入设置包
             const cur = normSettings(rawStored);
             if (!firstBase) firstBase = cur;
             // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
@@ -576,6 +686,7 @@
     },
 
     onSettings: function (fn) {
+      if (typeof fn !== 'function') return;
       try {
         chrome.storage.onChanged.addListener(function (changes, area) {
           if (area === 'local' && changes[KEY]) fn(normSettings(changes[KEY].newValue));
@@ -594,6 +705,7 @@
    * 返回退订函数。 */
   let busSubs = null, busObs = null;
   window.XAM.observeMutations = function (fn) {
+    if (typeof fn !== 'function') return function () {}; // 第四十轮 E：非函数订阅者不进总线
     if (typeof MutationObserver === 'undefined' || !document || !document.documentElement) return function () {};
     if (!busSubs) {
       busSubs = new Set();
@@ -633,6 +745,7 @@
     return out;
   };
   window.XAM.scanTask = function (name, fn, delay, dirty, guard) {
+    if (typeof fn !== 'function') return; // 第四十轮 E：非函数任务不登记，防脏集被空任务吞掉
     let t = scanTasks.get(name);
     if (!t) { t = { fn: fn, dirty: new Set(), full: false, timer: null, guard: guard }; scanTasks.set(name, t); }
     t.fn = fn; if (guard) t.guard = guard;
@@ -648,10 +761,10 @@
       t.dirty.clear(); t.full = false;
       const exec = () => { try { t.fn(arts); } catch (e) {} };
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(exec); else exec();
-    }, Math.max(0, Number(delay) || 0));
+    }, (typeof delay === 'number' && isFinite(delay) && delay > 0) ? Math.min(60000, delay) : 0); // 第三十七轮 E：delay 只认有限正数，true/[100] 不冒充、Infinity 不经 setTimeout 溢出变 1ms 忙扫
   };
-  window.XAM.storageSet=function(obj,cb){try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
-  window.XAM.storageUsage=function(cb){try{if(chrome.storage.local.getBytesInUse)chrome.storage.local.getBytesInUse(null,function(n){cb(chrome.runtime.lastError?-1:(Number(n)||0));});else cb(-1);}catch(e){cb(-1);}};
+  window.XAM.storageSet=function(obj,cb){if(typeof cb!=='function')cb=null;/* 第四十轮 E：同 saveSettings 非函数回调门禁 */try{chrome.storage.local.set(obj,function(){const e=chrome.runtime&&chrome.runtime.lastError;if(cb)cb(!e,e?String(e.message||e):'');});}catch(e){if(cb)cb(false,String((e&&e.message)||e));}};
+  window.XAM.storageUsage=function(cb){if(typeof cb!=='function')return;try{if(chrome.storage.local.getBytesInUse)chrome.storage.local.getBytesInUse(null,function(n){cb(chrome.runtime.lastError?-1:((typeof n==='number'&&isFinite(n)&&n>=0)?n:-1));});else cb(-1);}catch(e){cb(-1);}}; // 第三十九轮 E：占用只认有限非负数字，'123'/true/-5 不冒充字节数（同 strictNum 口径）；cb 非函数直接返回
   /* gapfill55-pure:start 存储键单一来源 + 换仓门控判定（测试切片抽取）
    * 此前三份手抄清单（workbench-core 账号域 / options 导出 / options 导入保险库）
    * 已漂移：导出顶层漏 8 个账号域键（收益模板/自动同步/热点池/热点模板/热点记录/
@@ -676,7 +789,7 @@
   const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1'];
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
   const SWAP_STATE_KEY = 'xam_acct_swap_v1'; // 换仓事务标记：pending/committed/failed，见 background
-  const normAcctHandle = (h) => String(h == null ? '' : h).trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15);
+  const normAcctHandle = (h) => { const s = (typeof h === 'string' ? h : '').trim().replace(/^@+/, '').toLowerCase(); return /^[a-z0-9_]{1,15}$/.test(s) ? s : ''; }; // 第三十轮 E：照原版 benchmarks.normalizeHandle 整串校验——此前 elon@musk 洗成 elonmusk，换仓门控把不同账号判成同一人放行；第三十九轮 E：只认字符串，123/['elon'] 不 String() 洗成假账号（同 options impHandle 第三十三轮口径）
   function exportHistoryKeys() {
     return EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
   }
@@ -720,9 +833,9 @@
       chrome.storage.local.get([SWAP_STATE_KEY], function (res) {
         const err = chrome.runtime && chrome.runtime.lastError;
         if (!err) { gateMarker = (res && res[SWAP_STATE_KEY]) || null; gateFlush(); }
-        if (cb) cb(gateDecision());
+        if (typeof cb === 'function') cb(gateDecision()); // 第四十轮 E：非函数回调不抛错（同 getSettings）
       });
-    } catch (e) { if (cb) cb(gateDecision()); }
+    } catch (e) { if (typeof cb === 'function') cb(gateDecision()); }
   }
   try {
     chrome.storage.onChanged.addListener(function (ch, area) {
@@ -734,15 +847,16 @@
     isBlocked: function () { return gateDecision().blocked; },
     refresh: gateRefresh,
     whenClear: function (cb, timeoutMs) {
+      if (typeof cb !== 'function') return; // 第四十轮 E：非函数等待者不登记计时器
       gateRefresh(function () {
         if (!gateDecision().blocked) { cb(true); return; }
-        const w = { cb: cb, timer: setTimeout(function () { gateWaiters.delete(w); cb(false); }, Math.max(0, Number(timeoutMs) || 0)) };
+        const w = { cb: cb, timer: setTimeout(function () { gateWaiters.delete(w); cb(false); }, (typeof timeoutMs === 'number' && isFinite(timeoutMs) && timeoutMs > 0) ? Math.min(60000, timeoutMs) : 0) /* 第三十七轮 E：同 scanTask delay 口径 */ };
         gateWaiters.add(w);
       });
     }
   };
-  window.XAM.everyVisible=function(fn,ms){const id=setInterval(function(){if(document.visibilityState==='visible')fn();},ms);const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
+  window.XAM.everyVisible=function(fn,ms){if(typeof fn!=='function')return function(){};/* 第四十轮 E：非函数不挂间隔/监听反复抛错 */const iv=(typeof ms==='number'&&isFinite(ms)&&ms>=100)?Math.min(60000,ms):1000;const id=setInterval(function(){if(document.visibilityState==='visible')fn();},iv); /* 第三十七轮 E：间隔只认有限数且下限 100ms，true/0/Infinity 不洗成 1ms 忙轮询 */const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
   const claimTimers=new Map();
   window.XAM.releaseClaim=function(key,rid){const tk=String(key)+'|'+String(rid||'');const iv=claimTimers.get(tk);if(iv){clearInterval(iv);claimTimers.delete(tk);}try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};
-  window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);const ttl=Math.min(300000,Math.max(5000,Number(ttlMs)||90000));try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttl},function(r){void(chrome.runtime&&chrome.runtime.lastError);const ok=!!(r&&r.ok);if(ok){const tk=String(key)+'|'+rid;const iv=setInterval(function(){try{chrome.runtime.sendMessage({type:'xam_claim_renew',key:String(key),rid:rid,ttl:ttl},function(rr){void(chrome.runtime&&chrome.runtime.lastError);if(!(rr&&rr.ok)){clearInterval(iv);claimTimers.delete(tk);}});}catch(e){clearInterval(iv);claimTimers.delete(tk);}},Math.max(5000,Math.floor(ttl/3)));claimTimers.set(tk,iv);}cb(ok,rid);});}catch(e){cb(false,rid);}};
+  window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);const ttl=Math.min(300000,Math.max(5000,(typeof ttlMs==='number'&&isFinite(ttlMs)&&ttlMs>0)?ttlMs:90000)); /* 第三十七轮 E：ttl 只认有限正数，[60000]/true 不冒充（同 background claim strictNumBg 入盘口径） */try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttl},function(r){void(chrome.runtime&&chrome.runtime.lastError);const ok=!!(r&&r.ok);if(ok){const tk=String(key)+'|'+rid;const iv=setInterval(function(){try{chrome.runtime.sendMessage({type:'xam_claim_renew',key:String(key),rid:rid,ttl:ttl},function(rr){void(chrome.runtime&&chrome.runtime.lastError);if(!(rr&&rr.ok)){clearInterval(iv);claimTimers.delete(tk);}});}catch(e){clearInterval(iv);claimTimers.delete(tk);}},Math.max(5000,Math.floor(ttl/3)));claimTimers.set(tk,iv);}if(typeof cb==='function')cb(ok,rid);});}catch(e){if(typeof cb==='function')cb(false,rid);}}; // 第四十轮 E：claim 非函数回调不抛错
 })();
