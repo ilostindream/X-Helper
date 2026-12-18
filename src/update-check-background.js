@@ -2,7 +2,7 @@
  * 逻辑/数值照搬；品牌与端点适配见下）
  * 诚实降级（服务器依赖未就绪）：
  * 1) MANIFEST_URL 指向 xhelper.pages.dev/version.json，该文件服务端尚未上线，
- *    且该域仅在 optional_host_permissions（用户配对 Pro 时才授权）；未授权/404 时
+ *    该域在 host_permissions 内可达；404/网络失败时
  *    fetch 失败走原版退避（6/12/24h），'available' 状态不会产生，不假装有新版。
  *    服务端上线 version.json（{version,notes:{zh,en,ja},storeUrl,downloadUrl}）
  *    后自动生效，无需改代码。
@@ -56,13 +56,13 @@
 
     const run = (async () => {
       const o = opts || {};
-      const now = Number.isFinite(Number(o.now)) ? Number(o.now) : Date.now();
+      const now = typeof o.now === 'number' && Number.isFinite(o.now) ? o.now : Date.now(); // 第三十四轮 E：now 只认数字，null 不经 Number() 洗成 0（退避判定全错位）
       const fetchFn = o.fetchFn || (typeof fetch === 'function' ? fetch : null);
       if (!fetchFn) return null;
 
       const got = await browser.storage.local.get(US.STORAGE_KEY);
       const prev = US.normalizeState(got?.[US.STORAGE_KEY]);
-      if (!o.force && !US.shouldCheckRemote(prev, now)) return prev;
+      if (o.force !== true && !US.shouldCheckRemote(prev, now)) return prev; // 第三十六轮 E：force 只认 true，'false' 字符串不再绕过退避强检
 
       const currentVersion = browser.runtime.getManifest()?.version || '';
       const channel = detectChannel(browser);
@@ -70,12 +70,17 @@
       if (prev.etag) headers['if-none-match'] = prev.etag;
 
       const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), Number(o.timeoutMs) || TIMEOUT_MS) : null;
+      const timer = controller ? setTimeout(() => controller.abort(), typeof o.timeoutMs === 'number' && Number.isFinite(o.timeoutMs) && o.timeoutMs > 0 ? o.timeoutMs : TIMEOUT_MS) : null; // 第三十四轮 E：负超时不再立即 abort；第三十六轮 E：Infinity 经 setTimeout 溢出变 1ms 立即 abort，同回默认
       try {
         const res = await fetchFn(o.url || MANIFEST_URL, {
           method: 'GET',
           headers,
           cache: 'no-cache',
+          // 第二十四轮 E：与 README/STORE「不带 Cookie」口径对齐
+          // （原版未写，SW 同源默认本就不带站 Cookie，此为显式纵深，
+          // 同 background xrFetch 的 credentials/referrerPolicy）
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
           signal: controller ? controller.signal : undefined,
         });
         const respEtag = res?.headers?.get?.('etag') || '';
@@ -89,7 +94,11 @@
           await browser.storage.local.set({ [US.STORAGE_KEY]: next });
           return next;
         }
-        const data = await res.json();
+        // 第二十四轮 E：回包封顶 4M 再 parse（与 background bridge/pro/xr
+        // 同口径）；无 text 的测试替身回退 json()，真实 Response 走封顶路。
+        const data = typeof res.text === 'function'
+          ? JSON.parse((await res.text()).slice(0, 4000000))
+          : await res.json();
         const remote = {
           version: data?.version,
           notes: data?.notes,

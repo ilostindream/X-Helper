@@ -174,24 +174,58 @@
       el.setAttribute('role', 'tooltip');
       el.style.display !== 'none' && (el.style.display = 'none');
       document.documentElement.appendChild(el);
-      window.addEventListener('scroll', hide, { passive: true, capture: true });
-      window.addEventListener('resize', hide, { passive: true });
+      // 商店版 main.js:7033-7045 tip 在 shadow portal 内页面够不着，咱们
+      // #xam-tt light DOM 自守：合成 scroll/resize 不关浮层（内部 hide()
+      // 无参调用不受影响）、合成进出/焦点不保活不排关。
+      window.addEventListener('scroll', (e) => { if (e.isTrusted !== false) hide(); }, { passive: true, capture: true });
+      window.addEventListener('resize', (e) => { if (e.isTrusted !== false) hide(); }, { passive: true });
       if (el.addEventListener) {
-        el.addEventListener('mouseenter', () => hover().enterPopup());
-        el.addEventListener('mouseleave', (ev) => hover().leavePopup(ev));
-        el.addEventListener('focusin', () => hover().enterPopup());
-        el.addEventListener('focusout', () => hover().scheduleClose());
+        el.addEventListener('mouseenter', (ev) => { if (ev.isTrusted !== false) hover().enterPopup(); });
+        el.addEventListener('mouseleave', (ev) => { if (ev.isTrusted !== false) hover().leavePopup(ev); });
+        el.addEventListener('focusin', (ev) => { if (ev.isTrusted !== false) hover().enterPopup(); });
+        el.addEventListener('focusout', (ev) => { if (ev.isTrusted !== false) hover().scheduleClose(); });
       }
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }, true);
+      // 商店版 main.js:9400-9410 全局 Escape：IME/已处理/原生 dialog 打开时
+      // 不抢关浮层；ensureTip:7046-7048 Escape 后回焦触发元素。
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || e.isTrusted === false || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return; // 商店版 main.js:9402 合成 Esc 不关层
+        if (e.composedPath && e.composedPath().some((n) => n && n.matches && n.matches('dialog[open]'))) return;
+        const a = anchor;
+        const wasFocused = a && (document.activeElement === a || (el && el.contains && el.contains(document.activeElement)));
+        hide();
+        if (wasFocused && a.focus && a.isConnected !== false) a.focus({ preventScroll: true });
+      }, true);
+      // 商店版 main.js:9803-9808 流速浮层 pointerdown 外部即收（触发徽章/
+      // 浏览量钮与浮层本体除外）；此前只能等 mouseleave/scroll 才关。
+      document.addEventListener('pointerdown', (e) => {
+        if (e.isTrusted === false) return; // 合成 pointerdown 不关流速浮层（同上 light DOM 自守）
+        if (!el || el.style.display === 'none' || !anchor) return;
+        const path = e.composedPath ? e.composedPath() : [e.target];
+        if (path.indexOf(el) >= 0 || path.indexOf(anchor) >= 0) return;
+        hide();
+      }, true);
     }
     return el;
   }
   function theme() {
     try { const f = document.documentElement.dataset.xamTheme; if (f === 'dark' || f === 'light') return f; } catch (e) {}
     try {
-      const m = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]);
-      return (+m[0] * 299 + +m[1] * 587 + +m[2] * 114) / 1000 < 128 ? 'dark' : 'light';
-    } catch (e) { return 'light'; }
+      // 商店版 main.js:3710-3727 isDark：启动页 #placeholder 黑底不判、
+      // alpha=0（透明 body）不判、亮度<128 为暗，判不了退 colorScheme。
+      // 此前裸 match 数字：rgba(0,0,0,0) 与启动页黑底都误判 dark，
+      // 浅色页首悬浮卡先黑一下（content/x-rank 同口径已对齐，唯独此处漏）。
+      if (!document.getElementById('placeholder')) {
+        const bg = getComputedStyle(document.body).backgroundColor || '';
+        const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(bg);
+        if (m && (m[4] == null || Number(m[4]) > 0)) {
+          return (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) < 128 ? 'dark' : 'light';
+        }
+      }
+      const cs = document.documentElement && document.documentElement.style && document.documentElement.style.colorScheme;
+      if (cs === 'dark') return 'dark';
+      if (cs === 'light') return 'light';
+    } catch (e) {}
+    return 'light';
   }
   /* v1.9.161 卡片式布局：数据类悬停卡（流速/今发/账号情报）改为
    * 头部色块+大字标题+胶囊 / 分数卡+进度条 / 3 列数值网格 / 长文本补行 / 底部脚注。
@@ -341,13 +375,18 @@
     const tip = ensure();
     const html = htmlOf(content);
     if (!html) return;
+    // 商店版 main.js:7093-7097 showTip 同触发器早退：同锚点同内容重复
+    // show（focusin/mouseover 交替）不重写 innerHTML、不重启动画；
+    // 内容变了照常刷新（数据卡更新不被挡）。
+    if (anchor === a && tip.style.display !== 'none' && tip.__xamHtml === html) return;
+    tip.__xamHtml = html;
     if (anchor && anchor !== a) anchor.removeAttribute('aria-describedby');
     anchor = a;
     tip.innerHTML = html;
     tip.style.pointerEvents = (content.action || content.layout === 'card') ? 'auto' : 'none'; // 数据卡可移入（0.1.24 velPopover pointer-events:auto），气泡不挡
     const actBtn = tip.querySelector ? tip.querySelector('.xam-tt-action') : null;
     if (actBtn && content.action && typeof content.action.onClick === 'function') {
-      actBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const fn = content.action.onClick; hide(); fn(); });
+      actBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (e.isTrusted === false) return; const fn = content.action.onClick; hide(); fn(); }); // 商店版 main.js:7690 动作只认真实点击：合成 click 不触发「拆解这条」AI（light DOM 自守）
     }
     tip.dataset.theme = theme();
     const bubble = isBubble(content);
@@ -424,6 +463,7 @@
     return null;
   }
   document.addEventListener('mouseover', (e) => {
+    if (e.buttons || e.isTrusted === false) return; // 商店版 main.js:7068/4181 拖拽中/合成 mouseover 不弹悬浮卡（原版 onTipOver 在 shadow 内，咱们 document 捕获自守）
     const n = targetOf(e);
     if (!n) return;
     if (n === anchor) { hover().enterTrigger(); return; }
@@ -438,21 +478,67 @@
     show(n, contentOf(n));
   }, true);
   document.addEventListener('mouseout', (e) => {
+    if (e.isTrusted === false) return; // 合成 mouseout 不排关悬浮卡（同上）
     const n = targetOf(e);
     if (n && n === anchor) {
       const to = e.relatedTarget;
-      if (!(to && n.contains && n.contains(to)) && to !== el) hover().leaveTrigger(e);
+      if (!(to && n.contains && n.contains(to)) && !(to && el && el.contains && el.contains(to))) hover().leaveTrigger(e); // 商店版 main.js:7124 onTipOut containment：移入浮层子元素不算离开
     }
   }, true);
   document.addEventListener('focusin', (e) => {
+    if (e.isTrusted === false) return; // 合成 focusin 不弹悬浮卡（同上）
     const n = targetOf(e);
     if (n) showNow(n, contentOf(n)); // 聚焦立即显示，与 tip/workbench 一致
   }, true);
   document.addEventListener('focusout', (e) => {
+    if (e.isTrusted === false) return; // 合成 focusout 不排关悬浮卡（同上）
     const n = targetOf(e);
     if (n && n === anchor) hover().scheduleClose();
   }, true);
+  // 商店版 main.js:3626-3658 handleRouteChange 先 hideVelocityPopover/
+  // hideTip 再重扫：data-xam-tt 锚点随旧页 DOM 摘除，浮层不收会残留新页
+  // （content.js closeRouteFloatingLayers 只收 heat/badge 同实例之外的层）。
+  let ttLastRoutePath = (typeof location !== 'undefined' && location.pathname) || '';
+  if (window.addEventListener) window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || e.data.source !== '__XAM_ROUTE__') return;
+    // 原版 main.js:3627 handleRouteChange 路径未变即返回：防页面脚本伪造/重复派发路由消息关悬浮卡
+    if (typeof location !== 'undefined' && location.pathname === ttLastRoutePath) return;
+    if (typeof location !== 'undefined') ttLastRoutePath = location.pathname;
+    hide();
+  });
 
+  // 商店版 main.js:3953-3981 setScrollLock 共享版：workbench/reply-review
+  // 同一计数集，html+body 双轴保存原值+优先级、hidden !important 锁定，
+  // 恢复仅当仍是咱们的 hidden 才写回（两模块各自存恢复会互相踩出 stuck hidden）。
+  const scrollLockNames = new Set();
+  let scrollLockSaved = null;
   window.XAM = window.XAM || {};
+  window.XAM.scrollLock = {
+    lock(name) {
+      if (scrollLockNames.has(name)) return;
+      if (!scrollLockNames.size) {
+        scrollLockSaved = [];
+        for (const el of [document.documentElement, document.body]) {
+          if (!el) continue;
+          for (const axis of ['overflow-x', 'overflow-y']) {
+            scrollLockSaved.push({ style: el.style, axis, value: el.style.getPropertyValue(axis), priority: el.style.getPropertyPriority(axis) });
+            el.style.setProperty(axis, 'hidden', 'important');
+          }
+        }
+      }
+      scrollLockNames.add(name);
+    },
+    unlock(name) {
+      if (!scrollLockNames.delete(name)) return;
+      if (!scrollLockNames.size && scrollLockSaved) {
+        for (const it of scrollLockSaved) {
+          if (it.style.getPropertyValue(it.axis) === 'hidden' && it.style.getPropertyPriority(it.axis) === 'important') {
+            it.style.setProperty(it.axis, it.value, it.priority);
+          }
+        }
+        scrollLockSaved = null;
+      }
+    },
+  };
   window.XAM.tooltip = { show: show, showNow: showNow, hide: hide, hideDelayed: hideDelayed, leave: leave, isShownFor: function (a) { return !!a && anchor === a && !!el && el.style.display !== 'none'; }, setText: setText, htmlOf: htmlOf, contentOf: contentOf, isBubble: isBubble, CSS: CSS, SPEC: SPEC };
 })();

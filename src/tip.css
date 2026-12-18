@@ -8,21 +8,26 @@
   position: fixed;
   left: -9999px; top: -9999px;
   z-index: 2147483647;
-  max-width: min(280px, calc(100vw - 16px));
+  box-sizing: border-box; /* 原版 styles.js .tip-layer */
+  overflow-wrap: anywhere; /* 原版 styles.js .tip-layer */
+  max-width: min(280px, calc(100vw - 16px)); /* 既有黑气泡规格（原版 .tip-layer 284，差 4px 保留） */
   background: rgba(15, 20, 25, .92);
   color: #e7e9ea;
   border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25), 0 0 0 1px rgba(255, 255, 255, .06) inset; /* 原版 styles.js .tip-layer */
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5; /* 原版 styles.js .tip-layer */
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   text-align: center;
-  transition: opacity .14s ease, visibility .14s ease;
+  transform: translateY(4px) scale(.98); /* 原版 styles.js .tip-layer */
+  transition: opacity .14s ease, transform .14s ease, visibility .14s ease;
 }
-.xam-tip.on { opacity: 1; visibility: visible; }
+.xam-tip.on { opacity: 1; visibility: visible; transform: none; } /* 原版 styles.js .tip-layer.show */
+.xam-tip[data-side="bottom"]:not(.on) { transform: translateY(-4px) scale(.98); } /* 原版 styles.js .tip-layer[data-side="bottom"] */
 .xam-tip-bd {
   padding: 6px 10px;
   white-space: pre-wrap;      /* 保留换行，长句自动折行 */
@@ -32,10 +37,21 @@
   position: absolute;
   left: var(--ax, 50%);
   width: 10px; height: 10px;
-  background: rgba(15, 20, 25, .92);
+  background: inherit; /* 原版 styles.js .tip-layer::after */
   border-radius: 2px;
   margin-left: -5px;
   transform: rotate(45deg);
 }
 .xam-tip[data-side="bottom"] .xam-tip-arrow { top: -4px; }
 .xam-tip[data-side="top"] .xam-tip-arrow { bottom: -4px; }
+
+/* 第十八轮 A 区：reduced-motion 停气泡过渡（原版 styles.js .tip-layer transition .14s） */
+@media (prefers-reduced-motion:reduce){.xam-tip{transition:none}}
+
+/* ===== 第二十八轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:1003 .wrap.dark .tip-layer 深色反白
+   color #0f1419/background rgba(255,255,255,.94)/shadow 0 10px 30px rgba(0,0,0,.45)：
+   咱们 .xam-tip 此前深色仍黑底。options 走 prefers、popup 走 body[data-theme]
+   （popup 浅色时不被系统深色误反白） */
+@media (prefers-color-scheme:dark){body:not([data-theme="light"]) .xam-tip{color:#0f1419;background:rgba(255,255,255,.94);box-shadow:0 10px 30px rgba(0,0,0,.45)}}
+body[data-theme="dark"] .xam-tip{color:#0f1419;background:rgba(255,255,255,.94);box-shadow:0 10px 30px rgba(0,0,0,.45)}

@@ -28,12 +28,19 @@
    */
   // 原版 truncScale1：tenths 向零截断（+1e-9 抵浮点误差）
   function truncScale1(n, unit) {
+    if (!Number.isFinite(n) || !Number.isFinite(unit) || unit <= 0) return '0.0'; // 非有限不漏 NaN/Infinity 到 UI
     const sign = n < 0 ? '-' : '';
     const tenths = Math.floor((Math.abs(n) + 1e-9) / (unit / 10));
     return (tenths > 0 ? sign : '') + (tenths / 10).toFixed(1);
   }
   function count(v, lang, opts) {
     const o = opts || {};
+    // 商店版 content/view.js:57-58 fmtCount：null/非有限显示 —，不冒充 0。
+    // precise 为咱们账号情报面口径，同样未知不显示 0。数值字符串照常
+    // 转换（存储/DOM 回读形状适配）；非数值字符串/空串/非数字类型同
+    // 原版 Number.isFinite 判定落 —，此前 num() 压成 0 冒充有数据。
+    if (v == null || (typeof v !== 'number' && typeof v !== 'string')
+      || (typeof v === 'string' && !v.trim()) || !Number.isFinite(Number(v))) return '—';
     const raw = num(v); const n = Math.abs(raw);
     const one = (unit) => { const s = truncScale1(raw, unit); return o.trim ? s.replace(/\.0$/, '') : s; };
     const prec = (unit, d) => {

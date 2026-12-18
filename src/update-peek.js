@@ -860,6 +860,7 @@ button {
         shadow.appendChild(style);
         shadow.appendChild(wrap);
         wrap.addEventListener('click', (ev) => {
+          if (!ev.isTrusted) return; // 与下方 refresh toast 同口径：合成点击不触发更新动作
           const btn = ev.target && ev.target.closest ? ev.target.closest('[data-up-act]') : null;
           if (!btn || !currentData) return;
           const act = btn.getAttribute('data-up-act');

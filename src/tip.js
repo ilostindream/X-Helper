@@ -74,8 +74,8 @@
   }
 
   function clearTimers() { clearTimeout(showTimer); clearTimeout(hideTimer); }
-  function hide() { clearTimers(); cur = null; if (tip) tip.classList.remove('on'); }
-  function scheduleHide() { clearTimeout(showTimer); hideTimer = setTimeout(hide, HIDE_DELAY); }
+  function hide(e) { if (e && e.isTrusted === false) return; clearTimers(); cur = null; if (tip) tip.classList.remove('on'); } // 合成 scroll/resize 不关气泡（内部无参 hide 不受影响）
+  function scheduleHide(e) { if (e && e.isTrusted === false) return; clearTimeout(showTimer); hideTimer = setTimeout(hide, HIDE_DELAY); } // 合成 focusout 不排关气泡
   function show(el) {
     const txt = el && el.getAttribute ? el.getAttribute(ATTR) : '';
     if (!txt) return;
@@ -88,14 +88,18 @@
     place(el, t);
   }
   function onOver(e) {
+    if (e && e.isTrusted === false) return; // 合成 mouseover 不弹气泡（同 Esc 口径，商店版 main.js:7068 onTipOver）
+    if (e && e.buttons) return; // 商店版 main.js:7068/4181 拖拽中不弹悬浮
     const target = e && e.target;
     const el = target && target.closest ? target.closest(SEL) : null;
     if (!el) { scheduleHide(); return; }
     if (el === cur) { clearTimeout(hideTimer); return; }
     clearTimers();
-    showTimer = setTimeout(function () { show(el); }, SHOW_DELAY);
+    // 商店版 main.js:7079-7081 deferSwitch 回调复检 isConnected：延时内元素被摘除不弹脱离气泡
+    showTimer = setTimeout(function () { if (el.isConnected !== false) show(el); }, SHOW_DELAY);
   }
   function onOut(e) {
+    if (e && e.isTrusted === false) return; // 合成 mouseout 不排关气泡（商店版 main.js:7124 onTipOut）
     const target = e && e.target;
     const el = target && target.closest ? target.closest(SEL) : null;
     if (el && el === cur) {
@@ -111,10 +115,21 @@
     document.addEventListener('mouseover', onOver, true);
     document.addEventListener('mouseout', onOut, true);
     document.addEventListener('focusin', function (e) {
+      if (e.isTrusted === false) return; // 合成 focusin 不弹气泡
       const el = e.target && e.target.closest ? e.target.closest(SEL) : null;
       if (el) show(el);
     }, true);
     document.addEventListener('focusout', scheduleHide, true);
+    // 商店版 main.js ensureTip keydown Escape 收浮层并回焦触发元素；
+    // 点击触发元素后气泡不再滞留遮挡（原版各 click handler 均 hideTip）。
+    document.addEventListener('keydown', function (e) {
+      // 商店版 main.js:9402/7046 IME 组词 Esc 不关层不抢焦点
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || !cur || e.isTrusted === false || e.defaultPrevented) return; // 商店版 main.js:9400-9404 合成/已处理 Esc 不抢
+      var el = cur;
+      hide();
+      if (el && el.focus) el.focus({ preventScroll: true });
+    }, true);
+    document.addEventListener('click', function (e) { hide(e); }, true); // 合成 click 不关气泡（hide 守卫须收到事件，无参调用曾绕过；商店版 main.js:7690 动作只认真实点击）
     document.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
     if (typeof MutationObserver !== 'undefined' && document.body) {

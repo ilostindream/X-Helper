@@ -113,8 +113,17 @@
   /* ---------- DOM 读取 ---------- */
 
   function tweetIdOf(art) {
-    // 只取第一个匹配就够（推文自身的 status 链接），避免每次扫描都生成整份 NodeList
-    const a = art.querySelector('a[href*="/status/"]');
+    // 与 content.js tweetIdOf 同口径：analytics 链接永远属于外层本体，
+    // 引用卡的 /status/ 链接可能排在前面，取第一条会把译文缓存串到被引帖。
+    const own = (sel) => {
+      const list = art.querySelectorAll(sel);
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].closest('article[data-testid="tweet"]') === art) return list[i];
+      }
+      return null;
+    };
+    const a = own('a[href*="/status/"][href*="/analytics"]') || own('a[href*="/status/"]') ||
+      art.querySelector('a[href*="/status/"]');
     if (!a) return null;
     const m = /\/status\/(\d+)/.exec(a.getAttribute('href') || '');
     return m ? m[1] : null;
@@ -158,6 +167,7 @@
     if (RE_HAN.test(t)) return 'zh';
     if (/[\u0400-\u04ff]/.test(t)) return 'ru';
     if (/[\u0600-\u06ff]/.test(t)) return 'ar';
+    if (/[\u0e00-\u0e7f]/.test(t)) return 'th'; // 原版 main.js textNeedsTranslationHint 非CJK文字集含泰文
     return 'en';
   }
 
@@ -355,8 +365,11 @@
   function setBtnBusy(btn, busy) {
     if (!btn) return;
     btn.disabled = !!busy;
+    btn.setAttribute('aria-busy', busy ? 'true' : 'false');
     btn.textContent = busy ? t('翻译中…') : t('🌐 译');
     const lang = LANG_NAME[(s && s.trTarget) || 'zh-Hans'] || t('简体中文');
+    // 悬浮说明同步 aria-label：键盘/读屏用户读不到 tooltip 文本
+    btn.setAttribute('aria-label', t('翻译成') + lang + t('（点一下才翻译，结果会缓存）'));
     globalThis.XAM?.tooltip?.setText(btn, t('翻译成') + lang + t('（点一下才翻译，结果会缓存）'));
   }
 
@@ -394,6 +407,7 @@
     if (!note) {
       note = document.createElement('div');
       note.className = 'xam-tr-note';
+      note.setAttribute('role', 'status');
       wrap.appendChild(note);
     }
     note.textContent = text;
@@ -424,6 +438,10 @@
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      // 商店版 main.js:7690/7717/7730 花钱动作只认真实点击：按钮挂在
+      // 推文 DOM 里，页面脚本合成 click 能批量触发 AI 翻译烧 Key。
+      // 原生 button 键盘 Enter/Space 激活是 trusted，不受影响。
+      if (ev.isTrusted === false) return;
       doTranslate(wrap);
     });
     wrap.appendChild(btn);
@@ -479,6 +497,7 @@
       if (!tgtEl || !tgtEl.classList) return;
       if (tgtEl.classList.contains('xam-tr-copy')) {
         ev.preventDefault(); ev.stopPropagation();
+        if (ev.isTrusted === false) return; // 合成 click 不写剪贴板（同重译守卫口径，light DOM 自守）
         const txtEl = wrap.querySelector('.xam-tr-text');
         const val = txtEl ? txtEl.textContent : '';
         try {
@@ -486,6 +505,7 @@
         } catch (e) { showNote(wrap, t('复制失败'), 2000); }
       } else if (tgtEl.classList.contains('xam-tr-retry')) {
         ev.preventDefault(); ev.stopPropagation();
+        if (ev.isTrusted === false) return; // 同上：重译会再走一遍 AI 引擎
         const id = wrap.getAttribute('data-tr-id');
         const target = (s && s.trTarget) || 'zh-Hans';
         cacheInvalidate(id + '|' + target);   // 删除并写盘，避免刷新后旧译文复活
@@ -493,6 +513,7 @@
         doTranslate(wrap);
       } else if (tgtEl.classList.contains('xam-tr-hide')) {
         ev.preventDefault(); ev.stopPropagation();
+        if (ev.isTrusted === false) return; // 合成 click 不收起译文（同复制/重译守卫口径）
         hideBody(wrap);
       }
     });
@@ -530,7 +551,9 @@
   function bioHandle() {
     const m = /^\/([A-Za-z0-9_]{1,15})(?:\/|$)/.exec(location.pathname || '');
     if (!m) return null;
-    if (/^(home|i|compose|explore|notifications|messages|settings|search|intent|status)$/i.test(m[1])) return null;
+    // 商店版 main.js:241-246 RESERVED_X_PATHS 全集（此前只挡 10 个，
+    // /lists /premium /grok 等路由的 UserDescription 会被误当 bio 挂译钮）
+    if (/^(home|explore|notifications|messages|settings|compose|search|i|jobs|lists|bookmarks|communities|premium|grok|tos|privacy|login|logout|signup|intent|share|download|about|help|money|calls|chat|articles|history|verified|creators|status)$/i.test(m[1])) return null;
     return m[1];
   }
 
@@ -579,6 +602,9 @@
   function scan(dirty) {
     scanScheduled = false;
     if (!s || s.trEnabled === false) return;
+    // 商店版 main.js 信息流装饰无侧栏路由门（:9878 等）+ 文章页不装饰：
+    // 私信/设置/分析/文章页不挂译钮，已挂的随路由切入清掉。
+    if (/^\/(i\/account_analytics|i\/jf\/|settings\/|messages|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) { removeAll(); return; }
     if (Date.now() - lastScrollAt < 350) { scheduleScan(500); return; }
     let arts;
     try { arts = dirty ? Array.from(dirty).filter((a)=>a&&a.isConnected) : document.querySelectorAll('article[data-testid="tweet"]'); } catch (e) { return; }
@@ -676,7 +702,17 @@
   loadCache(() => { if (s && s.trEnabled !== false) scheduleScan(800); });
   SET.onSettings(applySettings);
 
-  window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
+  window.addEventListener('scroll', (e) => { if (e.isTrusted === false) return; lastScrollAt = Date.now(); }, { capture: true, passive: true }); // 合成 scroll 不抑制译文扫描（同 content 顶部保护口径）
+  // 商店版 main.js handleRouteChange 路由即时同步：切入无侧栏/文章页立刻
+  // 清译钮、切回立刻补扫，不等 mutation/4s 轮询。
+  let trLastRoutePath = location.pathname;
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || e.data.source !== '__XAM_ROUTE__') return;
+    // 商店版 main.js:3627 路径未变即返回：伪造/重复路由消息不触发译文扫描
+    if (location.pathname === trLastRoutePath) return;
+    trLastRoutePath = location.pathname;
+    if (s && s.trEnabled !== false) scheduleScan(0);
+  });
 
   try {
     // v1.9.111：走共享总线（全页一个观察器），不可用时自建

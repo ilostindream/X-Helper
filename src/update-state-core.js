@@ -1,6 +1,9 @@
 /* X助手 · 版本更新状态机（对齐 XGuru 商店版 0.1.26 src/core/update-state.js，
  * 逻辑/数值照搬；适配：存储键 xguruUpdateState→xam_update_state_v1、命名空间
- * XP.updateState→XAM.updateState、notes 增加 ja 语言挑选）
+ * XP.updateState→XAM.updateState、notes 增加 ja 语言挑选；
+ * 第三十五轮 E：数值/布尔/字符串严格口径与 settings strictNum、update-check
+ * 第三十四轮 now 只认数字一致——原版 Number(null)=0 使 now=null 时退避/稍后
+ * 全错位、Boolean('false') 洗成展开、['1.9.277'] 数组冒充版本）
  *
  * 插件版本更新状态机（公共纯逻辑）：
  * 统一管理原生更新推送、静默升级亮点与官方离线/商店清单状态，
@@ -17,8 +20,24 @@
   const MAX_NOTE_LEN = 60;
   const VERSION_RE = /^\d{1,5}(?:\.\d{1,5}){1,3}$/;
 
+  // 第三十五轮 E：数值只认数字/纯数字串（同 settings strictNum），
+  // null/true/[123] 不经 Number() 冒充时间戳与失败计数
+  function strictNum(v) {
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string' && v.trim() !== '') return Number(v);
+    return NaN;
+  }
+  function tsOrNow(v) {
+    const n = strictNum(v);
+    return Number.isFinite(n) ? n : Date.now();
+  }
+  function numOr0(v) {
+    const n = strictNum(v);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+  }
+
   function cleanVersion(raw) {
-    const s = String(raw == null ? '' : raw).trim().replace(/^v/i, '');
+    const s = (typeof raw === 'string' ? raw : '').trim().replace(/^v/i, '');
     return VERSION_RE.test(s) ? s : '';
   }
 
@@ -44,13 +63,16 @@
     if (Array.isArray(raw)) {
       list = raw;
     } else if (typeof raw === 'object') {
-      const pick = lang === 'en' ? (raw.en || raw.zh) : lang === 'ja' ? (raw.ja || raw.zh || raw.en) : (raw.zh || raw.en);
-      if (Array.isArray(pick)) list = pick;
+      // 第三十五轮 E：首选语言非数组（如服务端误发字符串）时继续回退下一语言，
+      // 此前 pick 非数组直接空列表、明明有 zh 数组也丢更新说明
+      const cands = lang === 'en' ? [raw.en, raw.zh] : lang === 'ja' ? [raw.ja, raw.zh, raw.en] : [raw.zh, raw.en];
+      for (const c of cands) if (Array.isArray(c)) { list = c; break; }
     }
     if (!Array.isArray(list)) return [];
     const out = [];
     for (const item of list) {
-      const text = String(item == null ? '' : item).replace(/\s+/g, ' ').trim();
+      if (typeof item !== 'string') continue; // 第三十五轮 E：对象型条目不 String() 洗成 [object Object] 显示
+      const text = item.replace(/\s+/g, ' ').trim();
       if (!text) continue;
       out.push(text.length > MAX_NOTE_LEN ? text.slice(0, MAX_NOTE_LEN - 1) + '…' : text);
       if (out.length >= MAX_NOTES) break;
@@ -59,7 +81,7 @@
   }
 
   function sanitizeActionUrl(raw) {
-    const s = String(raw == null ? '' : raw).trim();
+    const s = (typeof raw === 'string' ? raw : '').trim(); // 第三十五轮 E：数组不冒充 URL
     if (!s) return '';
     try {
       const u = new URL(s);
@@ -99,26 +121,26 @@
       channel: raw.channel === 'store' || raw.channel === 'zip' ? raw.channel : '',
       notes: raw.notes && typeof raw.notes === 'object' ? raw.notes : null,
       actionUrl: sanitizeActionUrl(raw.actionUrl),
-      lastCheckedAt: Number.isFinite(Number(raw.lastCheckedAt)) ? Math.max(0, Number(raw.lastCheckedAt)) : 0,
-      failCount: Number.isFinite(Number(raw.failCount)) ? Math.max(0, Math.floor(Number(raw.failCount))) : 0,
+      lastCheckedAt: numOr0(raw.lastCheckedAt),
+      failCount: Math.floor(numOr0(raw.failCount)),
       etag: typeof raw.etag === 'string' ? raw.etag.trim().slice(0, 160) : '',
-      snoozeUntil: Number.isFinite(Number(raw.snoozeUntil)) ? Math.max(0, Number(raw.snoozeUntil)) : 0,
+      snoozeUntil: numOr0(raw.snoozeUntil),
       dismissedVersion: cleanVersion(raw.dismissedVersion),
       acknowledgedVersion: cleanVersion(raw.acknowledgedVersion),
-      uiExpanded: Boolean(raw.uiExpanded),
-      updatedAt: Number.isFinite(Number(raw.updatedAt)) ? Math.max(0, Number(raw.updatedAt)) : 0,
+      uiExpanded: raw.uiExpanded === true, // 第三十五轮 E：'false' 字符串不洗成展开（同 settings 默认关只认 true）
+      updatedAt: numOr0(raw.updatedAt),
     };
   }
 
   function cooldownMsForFailures(failCount) {
-    const n = Number.isFinite(Number(failCount)) ? Math.max(0, Math.floor(Number(failCount))) : 0;
+    const n = Math.floor(numOr0(failCount));
     if (n <= 0) return CHECK_INTERVAL_MS;
     const idx = Math.min(n - 1, BACKOFF_STEPS_MS.length - 1);
     return BACKOFF_STEPS_MS[idx];
   }
 
   function shouldCheckRemote(rawState, now) {
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     const st = normalizeState(rawState);
     if (!st.lastCheckedAt) return true;
     return (ts - st.lastCheckedAt) >= cooldownMsForFailures(st.failCount);
@@ -128,7 +150,7 @@
     const st = normalizeState(prevRaw);
     const cur = cleanVersion(currentVersion);
     const next = cleanVersion(nextVersion);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     if (!next || (cur && compareSemver(next, cur) <= 0)) return st;
     const versionChanged = st.latestVersion && st.latestVersion !== next;
     return {
@@ -146,7 +168,7 @@
     const st = normalizeState(prevRaw);
     const prev = cleanVersion(previousVersion);
     const cur = cleanVersion(currentVersion);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     if (!cur || !prev || compareSemver(cur, prev) <= 0) return st;
     const keepNotes = st.latestVersion === cur ? st.notes : null;
     return {
@@ -165,7 +187,7 @@
   function applyRemoteManifest(prevRaw, currentVersion, remote, channel, now) {
     const st = normalizeState(prevRaw);
     const cur = cleanVersion(currentVersion);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     if (!remote || typeof remote !== 'object') return st;
     const remoteVer = cleanVersion(remote.version);
     const remoteNotes = remote.notes && typeof remote.notes === 'object' ? remote.notes : null;
@@ -227,7 +249,7 @@
 
   function applyRemoteCheckNotModified(prevRaw, now, etag) {
     const st = normalizeState(prevRaw);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     return {
       ...st,
       lastCheckedAt: ts,
@@ -238,7 +260,7 @@
 
   function applyRemoteCheckFailure(prevRaw, now) {
     const st = normalizeState(prevRaw);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     return {
       ...st,
       lastCheckedAt: ts,
@@ -248,7 +270,7 @@
 
   function applySnooze(prevRaw, now) {
     const st = normalizeState(prevRaw);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     return {
       ...st,
       snoozeUntil: ts + SNOOZE_MS,
@@ -260,7 +282,7 @@
   function applyIgnore(prevRaw, version, now) {
     const st = normalizeState(prevRaw);
     const ver = cleanVersion(version || st.latestVersion);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     if (!ver) return st;
     return {
       ...st,
@@ -273,7 +295,7 @@
   function applyAcknowledgeUpgraded(prevRaw, version, now) {
     const st = normalizeState(prevRaw);
     const ver = cleanVersion(version || st.latestVersion);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     if (!ver) return st;
     return {
       ...st,
@@ -285,11 +307,11 @@
 
   function applySetExpanded(prevRaw, expanded, now) {
     const st = normalizeState(prevRaw);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     return {
       ...st,
-      uiExpanded: Boolean(expanded),
-      snoozeUntil: expanded ? 0 : st.snoozeUntil,
+      uiExpanded: expanded === true,
+      snoozeUntil: expanded === true ? 0 : st.snoozeUntil,
       updatedAt: ts,
     };
   }
@@ -297,7 +319,7 @@
   function resolveVisibleUpdate(rawState, currentVersion, now, lang) {
     const st = normalizeState(rawState);
     const cur = cleanVersion(currentVersion);
-    const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const ts = tsOrNow(now);
     if (!cur || st.status === 'none' || !st.latestVersion) return null;
 
     if (st.status === 'ready' || st.status === 'available') {
