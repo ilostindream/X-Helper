@@ -243,21 +243,37 @@
     setStatus(msg);
   }
 
+  // 商店版 main.js:286-312 detectHandle 链 + RESERVED_X_PATHS(:241-246)；
+  // DOM 识别为准、手动指定只兜底（与 content.js detectSelf 同口径：
+  // 此前手动优先，填过一次切号永久串号；且切换钮只认首 span 以 @ 开头）。
+  const MUT_RESERVED = /^(home|explore|notifications|messages|settings|compose|search|i|jobs|lists|bookmarks|communities|premium|grok|tos|privacy|login|logout|signup|intent|share|download|about|help|money|calls|chat|articles|history|verified|creators)$/i;
   function selfHandle() {
-    const manual = (S.selfHandle || '').trim();
-    if (manual) return manual.replace(/^@/, '');
+    const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+    const bm = btn && /@([A-Za-z0-9_]{1,15})/.exec(btn.textContent || '');
+    if (bm && !MUT_RESERVED.test(bm[1])) return bm[1];
     const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
     if (a) {
-      const h = (a.getAttribute('href') || '').replace(/^\//, '').split(/[/?]/)[0];
-      if (h) return h;
+      const h = (a.getAttribute('href') || '').replace(/^\//, '').split(/[/?#]/)[0];
+      if (h && /^[A-Za-z0-9_]{1,15}$/.test(h) && !MUT_RESERVED.test(h)) return h;
     }
-    const btn = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
-    if (btn) {
-      const span = btn.querySelector('span');
-      const t = span ? (span.textContent || '').trim() : '';
-      if (t.charAt(0) === '@') return t.slice(1);
+    const ariaLinks = document.querySelectorAll(
+      'nav a[aria-label="Profile" i], nav a[aria-label="个人资料"], nav a[aria-label="個人資料"], nav a[aria-label="プロフィール"], nav a[aria-label="Perfil" i], nav a[aria-label="Profil" i], nav a[aria-label="프로필"]'
+    );
+    for (const link of ariaLinks) {
+      const h = (link.getAttribute('href') || '').replace(/^\//, '').split(/[/?#]/)[0];
+      if (h && /^[A-Za-z0-9_]{1,15}$/.test(h) && !MUT_RESERVED.test(h)) return h;
     }
-    return '';
+    const navs = document.querySelectorAll('nav, [role="navigation"]');
+    for (const nav of navs) {
+      if (!nav.querySelector('a[href="/home"], a[href="/explore"]')) continue;
+      for (const link of nav.querySelectorAll('a[href]')) {
+        const href = String(link.getAttribute('href') || '').trim();
+        const m = /^\/([A-Za-z0-9_]{1,15})$/.exec(href);
+        if (m && !MUT_RESERVED.test(m[1])) return m[1];
+      }
+    }
+    const manual = (S.selfHandle || '').trim();
+    return manual ? manual.replace(/^@/, '') : '';
   }
 
   async function onScanDone(d) {
@@ -575,7 +591,9 @@
     if (!ST) await loadState();
     setStatus(t('取关中…'));
     const r = await unfollowOne(id);
-    if (r.ok) { delete ST.following[id]; const sv = await saveState(); setStatus(t('已取关 @') + id); return { ok: !sv || sv.ok !== false, error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined }; }
+    // 第二十四轮：状态文案此前拼数字 user id（「已取关 @12345」），改显 handle；
+    // everMutual 与批量取关同口径一并清（原版无关系梳理，此为自有功能一致性修复）。
+    if (r.ok) { const who = (ST.following[id] && ST.following[id].handle) || (ST.followers[id] && ST.followers[id].handle) || ''; delete ST.following[id]; if (ST.everMutual) delete ST.everMutual[id]; const sv = await saveState(); setStatus(who ? t('已取关 @') + who : L3('已取关', 'Unfollowed', 'フォローを解除しました')); return { ok: !sv || sv.ok !== false, error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined }; }
     setStatus(t('取关失败：') + (r.error || t('未知错误')));
     return { ok: false, error: r.error || t('未知错误') };
   }
@@ -631,6 +649,10 @@
   try {
     chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (!msg || msg.type !== 'xam_mutual_cmd') return;
+      // sender 门（同 bridge.js 口径）：bulk/unfollow 是写操作，只认本扩展
+      // 顶层帧/扩展页发送方，不认来历不明的发送方。
+      if (!sender || sender.id !== chrome.runtime.id ||
+          (sender.frameId !== 0 && sender.frameId !== undefined)) return;
       const cmd = msg.cmd;
       if (['scan', 'deepPage', 'bulk', 'unfollow', 'ignore', 'star'].indexOf(cmd) >= 0 && !accountOk(msg, reply)) return true;
       const replyResult = (p) => { Promise.resolve(p).then((r) => { if (reply) reply(r && typeof r === 'object' ? r : { ok: true }); }).catch((e) => { if (reply) reply({ ok: false, error: String((e && e.message) || e) }); }); };

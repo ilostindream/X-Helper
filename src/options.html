@@ -32,16 +32,17 @@
         <a href="#g-license"><i>🔑</i>注册许可</a>
         <a href="#g-about"><i>ℹ️</i>关于</a>
       </nav>
-      <div class="side-ft">所有数据仅存本机浏览器<br>即时保存 · 改完即生效<br><span id="verLine" style="opacity:.6">v—</span></div>
+      <div class="side-ft"><span id="optDataNote">数据主要存本机，AI/网站联动按配置外发</span><br>即时保存 · 改完即生效<br><span id="verLine" style="opacity:.6">v—</span></div>
     </aside>
 
     <!-- ============ 主区 ============ -->
     <main class="main">
       <header class="crumb"><span id="crumbGroup">时间线</span> / 设置 <span id="saveHint" class="save-hint" aria-live="polite">已保存 ✓</span>
         <div class="search-box">
-          <input type="search" id="globalSearch" placeholder="搜索全部设置…" autocomplete="off" aria-label="搜索全部设置">
+          <input type="search" id="globalSearch" placeholder="搜索全部设置…" autocomplete="off" aria-label="搜索全部设置" maxlength="200">
         </div>
         <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+          <button type="button" data-lang="auto">跟随浏览器</button>
           <button type="button" data-lang="zh">中文</button>
           <button type="button" data-lang="en">EN</button>
           <button type="button" data-lang="ja">日本語</button>
@@ -91,11 +92,11 @@
                         </div>
                         <div class="row">
                           <div class="lab">飙升阈值<span>每小时浏览 ≥ 此值显示 🚀</span></div>
-                          <input type="number" id="heatRise" min="1" step="1" style="width:90px">
+                          <input type="number" id="heatRise" min="1" max="100000000" step="1" style="width:90px">
                         </div>
                         <div class="row">
                           <div class="lab">爆款阈值<span>每小时浏览 ≥ 此值显示 🔥（须大于飙升阈值）</span></div>
-                          <input type="number" id="heatHot" min="1" step="1" style="width:90px">
+                          <input type="number" id="heatHot" min="1" max="100000000" step="1" style="width:90px">
                         </div>
                         <div class="row">
                           <div class="lab">热度样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
@@ -213,7 +214,7 @@
                           </div>
                         </div>
                         <div class="row">
-                          <div class="lab"><b>本地记录粉丝数变化</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
+                          <div class="lab"><b>本地记录粉丝数变化（高级 🔒Pro）</b><span>浏览器本地记下刷到过的账号，显示「近 7 天涨了多少」（只存本机，不上传）</span></div>
                           <label class="sw"><input type="checkbox" id="flHistory"><i></i></label>
                         </div>
                         <div class="row">
@@ -237,7 +238,7 @@
                             <option value="0">0（只显示粉丝数）</option>
                             <option value="1">1 个</option>
                             <option value="2">2 个</option>
-                            <option value="3">3 个（默认）</option>
+                            <option value="3" selected>3 个（默认）</option>
                           </select>
                         </div>
                         </section>
@@ -276,7 +277,7 @@
                         </section>
                         <section class="intel-sub" role="tabpanel" data-intel-panel="dict" hidden>
                         <div class="row"><div class="lab"><b>内容方向词典 🔒Pro</b><span>你的词优先于内置词典</span></div></div>
-                        <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效。</p>
+                        <p class="note">每行一个方向：<b>名称=关键词1,关键词2</b>（名称最多 8 字，关键词用逗号或顿号分隔）。例如：<br><code>AI绘画=midjourney,stable diffusion,生图</code><br>自定义方向会排在内置方向之前，权重更高。修改后时间线即时生效（免费版不生效）。</p>
                         <textarea id="flCustomDomains" maxlength="20000" rows="6" placeholder="例如：&#10;AI绘画=midjourney,stable diffusion,生图&#10;独立黑客=indie hacker,一人公司,build in public" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
                         </section>
                       </div>
@@ -303,15 +304,15 @@
                         <div class="row col">
                           <div class="lab">短推阈值<span>两条阈值任一超过即显示，否则整格隐藏</span></div>
                           <div class="inline">
-                            <label>views/分钟 ≥ <input type="number" id="rfShortRate" min="0" step="100" style="width:92px"></label>
-                            <label>总浏览量 ≥ <input type="number" id="rfShortAbs" min="0" step="1000" style="width:104px"></label>
+                            <label>views/分钟 ≥ <input type="number" id="rfShortRate" min="0" max="1000000" step="100" style="width:92px"></label>
+                            <label>总浏览量 ≥ <input type="number" id="rfShortAbs" min="0" max="1000000" step="1000" style="width:104px"></label>
                           </div>
                         </div>
                         <div class="row col">
                           <div class="lab">长文（X Article）阈值<span>长文升温慢，可单独放宽</span></div>
                           <div class="inline">
-                            <label>views/分钟 ≥ <input type="number" id="rfLongRate" min="0" step="100" style="width:92px"></label>
-                            <label>总浏览量 ≥ <input type="number" id="rfLongAbs" min="0" step="1000" style="width:104px"></label>
+                            <label>views/分钟 ≥ <input type="number" id="rfLongRate" min="0" max="1000000" step="100" style="width:92px"></label>
+                            <label>总浏览量 ≥ <input type="number" id="rfLongAbs" min="0" max="1000000" step="1000" style="width:104px"></label>
                           </div>
                         </div>
                         <div class="row"><div class="lab"><b>作用域</b><span>四类页面独立开关，与 Pro 版一致</span></div></div>
@@ -335,7 +336,7 @@
                           <div class="lab">规则包强度<span>宽松只拦电报引流；标准叠加成人/博彩/钓鱼规则；严格再放行自定义「中」级规则</span></div>
                           <select id="cfLevel">
                             <option value="light">宽松</option>
-                            <option value="standard">标准</option>
+                            <option value="standard" selected>标准</option>
                             <option value="strict">严格</option>
                           </select>
                         </div>
@@ -345,19 +346,19 @@
                         </div>
                         <div class="row col">
                           <div class="lab">白名单账号<span>逗号或空格分隔，不带 @</span></div>
-                          <div class="inline"><input type="text" id="cfWlHandles" placeholder="例如 elonmusk, naval" spellcheck="false"></div>
+                          <div class="inline"><input type="text" id="cfWlHandles" maxlength="10000" placeholder="例如 elonmusk, naval" spellcheck="false"></div>
                         </div>
                         <div class="row col">
                           <div class="lab">黑名单账号<span>命中即整条隐藏，无视其他豁免</span></div>
-                          <div class="inline"><input type="text" id="cfBlHandles" placeholder="例如 spamer123" spellcheck="false"></div>
+                          <div class="inline"><input type="text" id="cfBlHandles" maxlength="10000" placeholder="例如 spamer123" spellcheck="false"></div>
                         </div>
                         <div class="row col">
                           <div class="lab">自定义规则<span>命中后按所选严重度处理；「中」级只在严格模式生效</span></div>
                           <div class="inline">
-                            <select id="cfRuleType" style="flex:0 0 auto"><option value="keyword">关键词</option><option value="regex">正则</option></select>
+                            <select id="cfRuleType" style="flex:0 0 auto"><option value="keyword">关键词</option><option value="regex">正则</option><option value="domain">域名</option><option value="short-symbol">短符号</option></select>
                             <select id="cfRuleField" style="flex:0 0 auto"><option value="content">推文内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
-                            <select id="cfRuleSeverity" style="flex:0 0 auto"><option value="high">高</option><option value="medium">中</option><option value="block">必屏蔽</option></select>
-                            <input type="text" id="cfRuleValue" placeholder="关键词或正则表达式" spellcheck="false">
+                            <select id="cfRuleSeverity" style="flex:0 0 auto"><option value="medium">中</option><option value="high">高</option><option value="block">必屏蔽</option></select>
+                            <input type="text" id="cfRuleValue" maxlength="200" placeholder="关键词或正则表达式" spellcheck="false">
                             <button class="btn primary" id="cfRuleAdd">添加</button>
                           </div>
                           <div id="cfRuleList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
@@ -386,8 +387,8 @@
                         <div class="row col">
                           <div class="lab">添加备注<span>填账号 handle（不带 @）</span></div>
                           <div class="inline">
-                            <input type="text" id="noteHandle" placeholder="例如 elonmusk" spellcheck="false" style="flex:0 0 130px">
-                            <input type="text" id="noteText" placeholder="备注内容，如：量化大佬" spellcheck="false">
+                            <input type="text" id="noteHandle" maxlength="200" placeholder="例如 elonmusk" spellcheck="false" style="flex:0 0 130px">
+                            <input type="text" id="noteText" maxlength="500" placeholder="备注内容，如：量化大佬" spellcheck="false">
                             <input type="color" id="noteColor" value="#1d9bf0" title="标签颜色">
                             <button class="btn primary" id="noteAdd">添加</button>
                           </div>
@@ -414,7 +415,7 @@
                           <select id="panelPos">
                             <option value="br">右下</option>
                             <option value="bl">左下</option>
-                            <option value="tr">右上</option>
+                            <option value="tr" selected>右上</option>
                             <option value="tl">左上</option>
                           </select>
                         </div>
@@ -470,10 +471,23 @@
                         <div class="row">
                           <div class="lab">榜单条数<span>推荐 8 条</span></div>
                           <select id="rankLimit">
+                            <option value="3">3 条</option>
+                            <option value="4">4 条</option>
                             <option value="5">5 条</option>
-                            <option value="8">8 条</option>
+                            <option value="6">6 条</option>
+                            <option value="7">7 条</option>
+                            <option value="8" selected>8 条</option>
+                            <option value="9">9 条</option>
                             <option value="10">10 条</option>
+                            <option value="11">11 条</option>
+                            <option value="12">12 条</option>
+                            <option value="13">13 条</option>
+                            <option value="14">14 条</option>
                             <option value="15">15 条</option>
+                            <option value="16">16 条</option>
+                            <option value="17">17 条</option>
+                            <option value="18">18 条</option>
+                            <option value="19">19 条</option>
                             <option value="20">20 条</option>
                           </select>
                         </div>
@@ -566,8 +580,8 @@
                           <span>查询时段<b id="mutPeriodCount" title="按账号首次进入本地列表的时间筛选，不是关注发生时间或注册时间"> </b></span>
                           <button data-period="1">1天</button><button data-period="3">3天</button>
                           <button data-period="7" class="on">7天</button><button data-period="30">30天</button><button data-period="0">全部</button>
-                          <input type="text" id="mutCustomDays" placeholder="自定义天数" style="width:90px;display:none">
-                          <input type="text" id="mutQuery" placeholder="搜索 @用户名 / 昵称" style="margin-left:auto;width:180px">
+                          <input type="text" id="mutCustomDays" maxlength="10" placeholder="自定义天数" style="width:90px;display:none">
+                          <input type="text" id="mutQuery" maxlength="200" placeholder="搜索 @用户名 / 昵称" style="margin-left:auto;width:180px">
                         </div>
                         <div class="mut-filters">
                           <label><input type="checkbox" id="mutFBlue"> 只看蓝 V</label>
@@ -612,7 +626,7 @@
                                   <div class="row">
                                     <div class="lab"><b>默认文章地址</b><span>导入面板打开时预填的 Markdown 地址；改完点「保存」即生效（失焦或回车也会自动保存），保存时会申请读取该站点的权限（仅用于抓取这篇 .md 和文中图片，不上传任何数据）</span></div>
                                     <span style="display:flex;gap:6px;align-items:center;">
-                                      <input type="text" id="artUrl" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
+                                      <input type="text" id="artUrl" maxlength="500" class="txt" style="width:260px" spellcheck="false" aria-label="文章 Markdown 地址">
                                       <button class="btn primary" id="artUrlSave">保存</button>
                                     </span>
                                   </div>
@@ -665,7 +679,7 @@
               <p class="note">全部在本页操作，X 页面不会有任何归档按钮。先打开本人 X 主页，点「开始收集」后页面会自动向下滚动收录原创主贴（含纯文字、转推不收录）；数据仅存本地，导出不上传。</p>
               <div class="row">
                 <div class="lab"><b>归档账号 handle</b><span>留空则统计全部；填 @用户名 只保留该账号</span></div>
-                <input type="text" id="arcH" class="txt" placeholder="如 elonmusk" style="width:180px">
+                <input type="text" id="arcH" maxlength="200" class="txt" placeholder="如 elonmusk" style="width:180px">
               </div>
               <div class="row">
                 <div class="lab"><b>导出格式</b><span>HTML 自带样式可直接打印；Markdown 可导入笔记；CSV 供表格处理</span></div>
@@ -731,24 +745,24 @@
               </div>
               <div class="row col">
                 <div class="lab">接口地址</div>
-                <input type="text" id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off">
+                <input type="text" id="aiBase" maxlength="500" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off">
                 <p class="note">AI 接口域名（含预置服务商与自建代理）为可选权限：点「保存」会弹出一次该域名的站点访问授权，允许后即可直连；不授权则请求会被浏览器拦截。推荐把真 Key 放云端代理、本机只存令牌。</p>
               </div>
               <div class="row col">
-                <div class="lab">API Key<span>仅存本地，不经过任何第三方服务器</span></div>
-                <input type="password" id="aiKey" placeholder="sk-…" spellcheck="false" autocomplete="off">
+                <div class="lab">API Key<span>仅存本地，只随请求发往你填写的接口，不经过开发者服务器</span></div>
+                <input type="password" id="aiKey" maxlength="500" placeholder="sk-…" spellcheck="false" autocomplete="off">
               </div>
               <div class="row col">
                 <div class="lab">模型名</div>
                 <div class="inline">
-                  <input type="text" id="aiModel" placeholder="deepseek-flash" spellcheck="false" autocomplete="off">
+                  <input type="text" id="aiModel" maxlength="200" placeholder="deepseek-flash" spellcheck="false" autocomplete="off">
                   <button class="btn" id="aiTest">测试连接</button>
                 </div>
                 <p class="note" id="aiTestOut">DeepSeek 当前可用：deepseek-flash（快·便宜）/ deepseek-v4-pro（强·贵）。旧名 deepseek-chat 已于 2026-07-24 停用。</p>
               </div>
               <div class="row col">
                 <div class="lab">你的说话风格备注（可选）</div>
-                <textarea id="aiNotes" rows="8" placeholder="如：口语化、爱用网络梗、少用 emoji、常以「确实」开头"></textarea>
+                <textarea id="aiNotes" rows="8" maxlength="2000" placeholder="如：口语化、爱用网络梗、少用 emoji、常以「确实」开头"></textarea>
               </div>
               <div class="row">
                 <div class="lab">保存 AI 配置</div>
@@ -812,7 +826,7 @@
                 <button type="button" class="btn" id="asCopy">复制结果</button>
                 <button type="button" class="btn" id="asClear">清空</button>
               </div>
-              <label class="as-field"><span>结果（可编辑）</span><textarea id="asOutput" rows="7" placeholder="处理结果会显示在这里"></textarea></label>
+              <label class="as-field"><span>结果（可编辑）</span><textarea id="asOutput" rows="7" maxlength="30000" placeholder="处理结果会显示在这里"></textarea></label>
               <p class="as-status" id="asStatus" role="status" aria-live="polite"></p>
               <button type="button" class="as-return" id="asReturn">点此收回</button>
             </div>
@@ -822,7 +836,7 @@
         <!-- ============ 组：评论巡检（合规版：只起草+人工审查，不自动发送） ============ -->
         <div class="group" id="g-reply" hidden>
           <h2>评论巡检</h2>
-          <p class="gdesc">打开 X 通知页时，自动巡检明确 @你 / 回复你的未处理评论，用你的 AI 接口批量草拟回复，并在页面内弹出提醒。风险分类只作提示，最终决定永远在你手上。可修改草稿、复制或一键打开回复框，<b>不会替你发送</b>；自动巡检只读页面自己加载的响应，零额外请求。</p>
+          <p class="gdesc">在首页/通知页按设置间隔带登录态只读抓取 mentions 提及接口，发现明确 @你 / 回复你的未处理评论后，把整批评论发往你配置的 AI 接口批量草拟回复，并在页面内弹出提醒。风险分类只作提示；草稿可修改、复制，审查后由你点「发送此条/一键批量回复」才代点 X 发布按钮逐条发送，不点不发。</p>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">💬</span><div class="tt"><b>待审查评论</b><span>自动巡检通知页提及；也可以手动粘贴评论作为补充</span></div><i class="chev"></i></div>
@@ -837,9 +851,9 @@
                 <button type="button" class="btn" id="rvMuteToday">今日暂不巡检</button>
                 <span id="rvMuteStatus" class="earn-note"></span>
               </div>
-              <label class="earn-ta">手动补充评论（每行：@用户名 评论正文；可选前缀 #原帖摘要 作为语境）<textarea id="rvInput" rows="6" placeholder="@xiaomu 这个技巧不错，能再讲讲细节吗？&#10;#讲 RPM 的那条帖子 @财迷 博主这个数据是哪来的？"></textarea></label>
+              <label class="earn-ta">手动补充评论（每行：@用户名 评论正文；可选前缀 #原帖摘要 作为语境）<textarea id="rvInput" rows="6" maxlength="20000" placeholder="@xiaomu 这个技巧不错，能再讲讲细节吗？&#10;#讲 RPM 的那条帖子 @财迷 博主这个数据是哪来的？"></textarea></label>
               <div class="rv-opts">
-                <label>你的账号（@可省略）<input type="text" id="rvMe" placeholder="例如 ilostindream"></label>
+                <label>你的账号（@可省略）<input type="text" id="rvMe" maxlength="200" placeholder="例如 ilostindream"></label>
                 <label>时间窗<select id="rvWindow"><option value="12" selected>近 12 小时</option><option value="24">近 24 小时</option><option value="48">近 48 小时</option><option value="72">近 72 小时</option><option value="168">近 7 天</option></select></label>
                 <label>单次最多<select id="rvBatch"><option value="3">3 条</option><option value="5">5 条</option><option value="8">8 条</option><option value="10" selected>10 条</option></select></label>
               </div>
@@ -865,7 +879,7 @@
             <div class="card-bd">
               <div id="rvBlocklist" class="earn-note"></div>
               <div class="rv-opts">
-                <label>添加不再回复的作者<input type="text" id="rvBlockHandle" placeholder="@用户名"></label>
+                <label>添加不再回复的作者<input type="text" id="rvBlockHandle" maxlength="200" placeholder="@用户名"></label>
                 <button type="button" class="btn" id="rvBlockAdd">加入名单</button>
                 <button type="button" class="btn" id="rvUnblock">清空名单</button>
               </div>
@@ -1013,7 +1027,7 @@
             <div class="card-bd">
               <div class="row">
                 <div class="lab"><b>本人账号</b><span>留空 = 自动识别；被识别错时才需要填（不带 @）</span></div>
-                <input type="text" id="selfHandle" placeholder="例如 elonmusk" spellcheck="false">
+                <input type="text" id="selfHandle" maxlength="200" placeholder="例如 elonmusk" spellcheck="false">
               </div>
               <p class="note">统计范围是「扩展加载后你刷到/打开过的内容」，按推文 ID 去重，跨天自动清零。</p>
             </div>
@@ -1028,7 +1042,7 @@
               </div>
               <div class="row">
                 <div class="lab">启动间隔 <output id="autoGapV"></output> 秒</div>
-                <input type="range" id="autoGap" min="3" max="60" step="1">
+                <input type="range" id="autoGap" min="2" max="60" step="1">
               </div>
               <div class="row">
                 <div class="lab">并行页签数 <output id="autoParallelV"></output></div>
@@ -1063,10 +1077,10 @@
           <div class="card">
             <div class="card-hd"><span class="ic">🌐</span><div class="tt"><b>网站联动</b><span>把插件算得出、网站拿不到的数据，手动同步到 X-Helper 工作台</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <p class="note">X-Helper 工作台（xhelper.pages.dev）的回关检查、限流检测、账号分析有三类数据只能靠插件在你的 X 登录态里取得。配对后，只有你亲手点下面的同步按钮时，插件才会把对应数据发给网站；不配对、不点，就什么都不发。配对码在网站「设置 → 账号与连接 → 插件配对」里生成，15 分钟内有效、只能用一次。</p>
+              <p class="note">X-Helper 工作台（xhelper.pages.dev）的回关检查、限流检测、账号分析有三类数据只能靠插件在你的 X 登录态里取得。配对后，只有你亲手点下面的同步按钮时，插件才会把对应数据发给网站；不配对、不点，就不向网站发送任何数据（版本更新检查的只读 GET 除外）。配对码在网站「设置 → 账号与连接 → 插件配对」里生成，15 分钟内有效、只能用一次。</p>
               <div class="row">
                 <div class="lab"><b>配对码</b><span>从网站复制后粘贴到这里</span></div>
-                <input type="text" id="brgCode" placeholder="粘贴配对码" spellcheck="false" autocomplete="off">
+                <input type="text" id="brgCode" maxlength="128" placeholder="粘贴配对码" spellcheck="false" autocomplete="off">
                 <button type="button" class="btn primary" id="brgPair">配对</button>
               </div>
               <div class="row">
@@ -1106,9 +1120,9 @@
                 <div class="earn-step"><i>3</i><div><b>看进度与预计达标</b><span>填了日均认证浏览才会算天数</span></div></div>
               </div>
               <div class="earn-grid">
-                <label>认证粉丝<input type="number" id="earnVf" min="0" placeholder="例如 320"></label>
-                <label>90 天认证浏览<input type="number" id="earnVi" min="0" placeholder="例如 180000"></label>
-                <label>日均认证浏览（可选）<input type="number" id="earnDaily" min="0" placeholder="例如 6000"></label>
+                <label>认证粉丝<input type="number" id="earnVf" min="0" max="1000000000" step="1" placeholder="例如 320"></label>
+                <label>90 天认证浏览<input type="number" id="earnVi" min="0" max="1000000000" step="1" placeholder="例如 180000"></label>
+                <label>日均认证浏览（可选）<input type="number" id="earnDaily" min="0" max="1000000000" step="1" placeholder="例如 6000"></label>
                 <label class="earn-check"><input type="checkbox" id="earnPremium"> 已开通 Premium</label>
               </div>
               <div id="earnSync" class="earn-note"></div><div id="earnElig" class="earn-out"></div><div id="earnTimeline" class="earn-out"></div><div id="earnAdv" class="earn-out"></div>
@@ -1117,10 +1131,10 @@
           <div class="card earn-card">
             <div class="card-hd"><span class="ic">📈</span><div class="tt"><b>RPM 校准与本期预估</b><span>用你的历史到账反算单价，不是固定系数 🔒Pro</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <label class="earn-ta">历史到账（每行：日期 金额 认证浏览）<textarea id="earnHistory" rows="4" placeholder="2026-11-25 42.50 380000"></textarea></label>
+              <label class="earn-ta">历史到账（每行：日期 金额 认证浏览）<textarea id="earnHistory" rows="4" maxlength="20000" placeholder="2026-11-25 42.50 380000"></textarea></label>
               <div class="earn-grid">
-                <label>本期认证浏览<input type="number" id="earnCurViews" min="0"></label>
-                <label>本期总浏览（可选）<input type="number" id="earnTotalViews" min="0"></label>
+                <label>本期认证浏览<input type="number" id="earnCurViews" min="0" max="1000000000" step="1"></label>
+                <label>本期总浏览（可选）<input type="number" id="earnTotalViews" min="0" max="1000000000" step="1"></label>
               </div>
               <div id="earnRpm" class="earn-out"></div>
             </div>
@@ -1132,18 +1146,18 @@
           <p class="gdesc">免费版包含绝大多数功能；Pro 解锁批量规模、导出与网站联动。AI 功能用你自己的 Key，永远免费。</p>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">🔑</span><div class="tt"><b>Pro 注册许可</b><span>离线验签 · 不联网 · 不上传任何数据</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🔑</span><div class="tt"><b>Pro 注册许可</b><span>离线验签 · 激活不联网</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div id="licStatus" class="mut-status is-info" data-notice-label="操作通知" role="status" aria-live="polite">正在读取注册许可状态…</div>
               <div class="row">
                 <div class="lab"><b>输入注册密钥</b><span>购买后收到的 XH1. 开头的完整密钥，粘贴后点「激活」</span></div>
               </div>
-              <textarea id="licKey" rows="3" spellcheck="false" placeholder="XH1.…" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
+              <textarea id="licKey" rows="3" maxlength="4096" spellcheck="false" placeholder="XH1.…" style="width:100%;box-sizing:border-box;font-family:monospace;"></textarea>
               <div class="btns">
                 <button type="button" class="btn primary" id="licActivate">激活</button>
                 <button type="button" class="btn" id="licClear">清除注册许可</button>
               </div>
-              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、推文归档 CSV 导出、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步。到期后自动降级为免费版，不删任何数据。密钥只存在本机浏览器，换机时在新机器重新输入即可。</p>
+              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、推文归档 CSV 导出、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步、收益 RPM 校准与预估、Top 帖洞察。到期后自动降级为免费版，不删任何数据。密钥保存在本机浏览器；主动使用 Pro 云端功能时，密钥会作为鉴权发往 xhelper.pages.dev（服务端未上线时请求失败降级）。换机时在新机器重新输入即可。</p>
             </div>
           </div>
         </div>
@@ -1156,17 +1170,15 @@
           <div class="card open">
             <div class="card-hd"><span class="ic">©️</span><div class="tt"><b>版权说明</b></div><i class="chev"></i></div>
             <div class="card-bd">
-              <p class="note">本扩展由 <a href="https://x.com/lostindream" target="_blank" style="color:#1d9bf0">@lostindream</a> 原创开发，仅供个人学习与自用；未经授权禁止商业用途、二次打包分发或去除版权声明。</p>
+              <p class="note">本扩展由 <a href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer" style="color:#1d9bf0">@lostindream</a> 原创开发，仅供个人学习与自用；未经授权禁止商业用途、二次打包分发或去除版权声明。</p>
             </div>
           </div>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">⚙</span><div class="tt"><b>工作原理</b><span>数据从哪来</span></div><i class="chev"></i></div>
             <div class="card-bd">
-              <p class="note">
-                数据来自页面自己加载的时间线响应（在页面最早期截获，按 JSON 结构解析，不依赖界面 class 名），零额外网络请求；
-                补全/同步则打开真实页面复用 X 自己的请求——不伪造任何接口参数，不怕接口改版。
-                统计按「推文 ID + 本地日期」去重，刷新、重启浏览器不丢。
+              <p class="note" id="optHowItWorks">
+                时间线统计来自页面自己加载的响应，被动统计不额外请求；热点/收益同步、评论巡检、自动补全等主动功能按设置联网，可在对应分组关闭。统计按「推文 ID + 本地日期」去重，刷新、重启浏览器不丢。
               </p>
             </div>
           </div>
@@ -1175,8 +1187,13 @@
             <div class="card-bd">
               <p class="note">
                 storage：保存统计数据与设置（全在本机）。<br>
+                unlimitedStorage：归档与历史数据较多时不被浏览器默认配额截断（仍只存本机）。<br>
+                alarms：每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号（不带 Cookie、不含账号与本机数据，未配对网站联动也会发）。<br>
                 x.com / twitter.com：注入统计脚本。<br>
-                api.deepseek.com 等域名：仅当你配置了对应 AI 接口时才会发出请求。<br>
+                raw.githubusercontent.com / xbangdan.com：拉取 X 榜单公开数据（可在设置关闭）。<br>
+                xhelper.pages.dev：网站联动与版本检查；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET。<br>
+                api.deepseek.com 等 9 个 AI 域名与 xarticle.pages.dev 文章域名：可选权限，仅当你配置对应接口/文章地址并授权后才会发出请求。<br>
+                https://*/* 候选池与 http://localhost/*、http://127.0.0.1/*：默认不授予；保存自建代理或自定义文章地址时只按具体域名申请，可在扩展详情撤销。
               </p>
             </div>
           </div>

@@ -93,22 +93,23 @@
    * state: { hasRewards, hasOverview, hasContent, pathname, dismissed, homeHintPending,
    *          analyticsLocked, panelOpen, collapsed } */
   const SPOTLIGHT_STEPS = {
-    step1: { badgeZh: '第 1/3 步', badgeEn: 'Step 1 of 3', titleZh: '点这里同步收益页', titleEn: 'Click to sync Rewards',
-      descZh: '打开一次原创内容奖励页，即可确认开通状态与收益/进度', descEn: 'Open Creator Rewards once to check enrollment and rewards or progress',
-      hintZh: '直接点击高亮卡片 →', hintEn: 'Click highlighted card →',
+    step1: { badgeZh: '第 1/3 步', badgeEn: 'Step 1 of 3', badgeJa: 'ステップ 1/3', titleZh: '点这里同步收益页', titleEn: 'Click to sync Rewards', titleJa: 'ここをクリックして収益を同期',
+      descZh: '打开一次原创内容奖励页，即可确认开通状态与收益/进度', descEn: 'Open Creator Rewards once to check enrollment and rewards or progress', descJa: 'クリエイター収益を一度開くと、状況と収益・進捗を確認できます',
+      hintZh: '直接点击高亮卡片 →', hintEn: 'Click highlighted card →', hintJa: 'ハイライトされたカードをクリック →',
       href: 'https://x.com/i/jf/creators/original_content_rewards', pathRe: /^\/i\/jf\/creators\/original_content_rewards/ },
-    step2: { badgeZh: '第 2/3 步', badgeEn: 'Step 2 of 3', titleZh: '点这里同步曝光趋势', titleEn: 'Click to sync Analytics',
-      descZh: '打开一次数据分析页，即可读取每日曝光与蓝V占比趋势', descEn: 'Open X Analytics once to load daily views and verified share',
-      hintZh: '直接点击高亮卡片 →', hintEn: 'Click highlighted card →',
+    step2: { badgeZh: '第 2/3 步', badgeEn: 'Step 2 of 3', badgeJa: 'ステップ 2/3', titleZh: '点这里同步曝光趋势', titleEn: 'Click to sync Analytics', titleJa: 'ここをクリックして表示推移を同期',
+      descZh: '打开一次数据分析页，即可读取每日曝光与蓝V占比趋势', descEn: 'Open X Analytics once to load daily views and verified share', descJa: 'X 分析を一度開くと、日次表示と認証比率の推移を読み込めます',
+      hintZh: '直接点击高亮卡片 →', hintEn: 'Click highlighted card →', hintJa: 'ハイライトされたカードをクリック →',
       href: 'https://x.com/i/account_analytics', pathRe: /^\/i\/account_analytics\/?$/ },
-    stepContent: { badgeZh: '第 3/3 步', badgeEn: 'Step 3 of 3', titleZh: '点这里同步近期爆款', titleEn: 'Click to sync top posts',
-      descZh: '打开一次「数据分析 › 内容」页，即可抓取近期爆款榜', descEn: 'Open Analytics › Content once to load your top posts',
-      hintZh: '去内容页同步 →', hintEn: 'Open Content page →',
+    stepContent: { badgeZh: '第 3/3 步', badgeEn: 'Step 3 of 3', badgeJa: 'ステップ 3/3', titleZh: '点这里同步近期爆款', titleEn: 'Click to sync top posts', titleJa: 'ここをクリックして人気投稿を同期',
+      descZh: '打开一次「数据分析 › 内容」页，即可抓取近期爆款榜', descEn: 'Open Analytics › Content once to load your top posts', descJa: '「分析 › コンテンツ」を一度開くと、直近の人気投稿を取得できます',
+      hintZh: '去内容页同步 →', hintEn: 'Open Content page →', hintJa: 'コンテンツページで同期 →',
       href: 'https://x.com/i/account_analytics/content', pathRe: /^\/i\/account_analytics\/content/ },
-    homeCard: { badgeZh: '引导完成', badgeEn: 'All set', titleZh: '以后就在这里看数据', titleEn: 'Your dashboard lives right here',
+    homeCard: { badgeZh: '引导完成', badgeEn: 'All set', badgeJa: 'ガイド完了', titleZh: '以后就在这里看数据', titleEn: 'Your dashboard lives right here', titleJa: '今後はここでデータを確認',
       descZh: 'X-Helper 已常驻在 X 页面，以后打开 X 就能直接在这里看收益和爆款。',
       descEn: 'X-Helper stays right here — check earnings and top posts anytime you open X.',
-      hintZh: '', hintEn: '', href: '', pathRe: /^\/(home)?$/ },
+      descJa: 'X-Helper は右下に常駐します。X を開けばここで収益と人気投稿を確認できます。',
+      hintZh: '', hintEn: '', hintJa: '', href: '', pathRe: /^\/(home)?$/ },
   };
   function spotlightStep(state) {
     const s = state || {};
@@ -124,10 +125,10 @@
 
   /* ---------- 庆祝弹窗第二步 persona 编辑（遗漏#18，照原版 view.js:2136-2262） ---------- */
   const PERSONA_CHIPS = [
-    { id: 'quote', labelZh: '口语短句', labelEn: 'Short & punchy', valZh: '口语短句，少用破折号', valEn: 'Short & punchy, conversational tone' },
-    { id: 'checklist', labelZh: '干货清单', labelEn: 'Bullet list', valZh: '干货清单，结论先行', valEn: 'Lead with conclusion, 3 tight bullets' },
-    { id: 'contrarian', labelZh: '犀利观点', labelEn: 'Sharp take', valZh: '观点犀利，结尾加开放提问', valEn: 'Sharp contrarian take + open question' },
-    { id: 'story', labelZh: '实操对比', labelEn: 'Before / After', valZh: '多讲实操细节，真实对比变化', valEn: 'Concrete before/after workflow details' },
+    { id: 'quote', labelZh: '口语短句', labelEn: 'Short & punchy', labelJa: '短い口語文', valZh: '口语短句，少用破折号', valEn: 'Short & punchy, conversational tone', valJa: '短い口語文、ダッシュは少なめ' },
+    { id: 'checklist', labelZh: '干货清单', labelEn: 'Bullet list', labelJa: '箇条書き', valZh: '干货清单，结论先行', valEn: 'Lead with conclusion, 3 tight bullets', valJa: '結論を先に、3つの箇条書きで' },
+    { id: 'contrarian', labelZh: '犀利观点', labelEn: 'Sharp take', labelJa: '鋭い視点', valZh: '观点犀利，结尾加开放提问', valEn: 'Sharp contrarian take + open question', valJa: '鋭い視点、最後に開かれた問いを' },
+    { id: 'story', labelZh: '实操对比', labelEn: 'Before / After', labelJa: '実践の前後比較', valZh: '多讲实操细节，真实对比变化', valEn: 'Concrete before/after workflow details', valJa: '実践の詳細と前後の変化を具体的に' },
   ];
   const PERSONA_MAX = 2000;
   // chip 开关：已含则移除该句，未含则追加（分号分隔），总长截断 2000
@@ -144,9 +145,9 @@
     return text.slice(0, PERSONA_MAX);
   }
   const CELEBRATE_TRUST = [
-    { zh: '默认可用你自己的 X Grok，免费无需填 Key', en: 'Uses your own X Grok · free, no key needed' },
-    { zh: '支持在设置里随时切换 Pro 云端 / 自定义 API', en: 'Switch to Pro Cloud / custom API anytime in Settings' },
-    { zh: '数据仅存本地，100% 归你所有', en: 'Local-only storage · 100% your data' },
+    { zh: '默认使用你自己的 X Grok', en: 'Uses your own X Grok account by default', ja: '既定では自分の X Grok を使用' },
+    { zh: '支持在设置里随时切换 Pro 云端 / 自定义 API', en: 'Switch to Pro Cloud / custom API anytime in Settings', ja: '設定で Pro クラウド / カスタム API へいつでも切替可能' },
+    { zh: '数据仅存本地，100% 归你所有', en: 'Local-only storage · 100% your data', ja: 'データはローカルのみ・100% あなたのもの' },
   ];
 
   const api = {

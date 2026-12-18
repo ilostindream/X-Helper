@@ -91,7 +91,7 @@ body {
   font-size: 12.5px; line-height: 1; padding: 6px 13px; border-radius: 999px; cursor: pointer;
 }
 .lang-switch button:hover { color: var(--tx); }
-.lang-switch button.on { background: #0f2233; color: #fff; font-weight: 600; }
+.lang-switch button.on { background: var(--blue); color: #fff; font-weight: 700; box-shadow: 0 1px 4px rgba(29,155,240,.26); } /* 原版 styles.js .lang-segs .seg.on */
 #crumbGroup { color: var(--tx); font-weight: 600; }
 .content { max-width: 860px; padding: 26px 34px 80px; }
 
@@ -186,20 +186,21 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .inline { display: flex; gap: 8px; align-items: center; margin-top: 7px; flex-wrap: wrap; }
 
 /* ---------- 开关 ---------- */
-.sw { position: relative; display: inline-block; width: 42px; height: 24px; flex: 0 0 auto; }
-.sw input { opacity: 0; width: 0; height: 0; }
+.sw { position: relative; display: inline-block; width: 42px; height: 24px; flex: none; cursor: pointer; } /* 原版 styles.js .switch */
+.sw input { position: absolute; opacity: 0; width: 0; height: 0; } /* 原版 styles.js .switch input */
 /* v1.9.110：开关的焦点必须看得见——input 本体是 0×0 隐藏的，通用 input:focus 画在它上面等于没有 */
-.sw input:focus-visible + i { outline: 2px solid var(--blue); outline-offset: 2px; }
+.sw input:focus-visible + i { outline: none; box-shadow: 0 0 0 2px rgba(29,155,240,.35); } /* 原版 styles.js .switch input:focus-visible + .slider */
 .sw i {
-  position: absolute; inset: 0; border-radius: 999px;
-  background: #ccd4dc; transition: background .15s ease; cursor: pointer;
+  position: absolute; inset: 0; border-radius: 12px;
+  background: #cfd9de; transition: background .18s ease; cursor: pointer; /* 原版 styles.js .switch .slider */
 }
 .sw i::after {
-  content: ""; position: absolute; top: 3px; left: 3px;
-  width: 18px; height: 18px; border-radius: 50%; background: #fff;
-  transition: transform .15s ease; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  transition: transform .18s cubic-bezier(.4, 0, .2, 1); box-shadow: 0 1px 3px rgba(0,0,0,.22); /* 原版 styles.js .switch .slider::before */
 }
-.sw input:checked + i { background: var(--blue); }
+.sw input:checked + i { background: #00ba7c; } /* 原版 styles.js .switch input:checked + .slider（--ok） */
+@media (prefers-color-scheme: dark) { .sw i { background: #3e4144; } .sw input:checked + i { background: #00ba7c; } } /* 原版 styles.js .wrap.dark .switch .slider */
 .sw input:checked + i::after { transform: translateX(18px); }
 /* v1.9.53：开关的当前生效状态直接写在标签旁，避免「蓝色到底是不是启用」的歧义 */
 .xrk-state {
@@ -220,9 +221,9 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 }
 .btn:hover { background: #f2f5f7; }
 .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-.btn.primary:hover { background: var(--blue-d); }
-.btn.danger { color: #d93025; border-color: #f0c4c0; }
-.btn.danger:hover { background: #fdf1f0; }
+.btn.primary:hover { background: #1a8cd8; border-color: #1a8cd8; } /* 原版 styles.js .btns .primary:hover */
+.btn.danger { color: #f4212e; border-color: transparent; font-weight: 400; } /* 原版 styles.js .btns .danger */
+.btn.danger:hover { background: rgba(244,33,46,.08); } /* 原版 styles.js .btns .danger:hover */
 .btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 
 /* ---------- chips / seg ---------- */
@@ -230,15 +231,18 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .chip {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
   font-size: 12px; cursor: pointer; user-select: none; background: #fff;
+  transition: background .14s ease, color .14s ease, border-color .14s ease; /* 原版 styles.js .pill-f 动效 */
 }
 .chip input { display: none; }
-.chip:has(input:checked) { background: rgba(29,155,240,.12); border-color: var(--blue); color: var(--blue-d); font-weight: 600; }
-.seg { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.chip:hover { border-color: rgba(29,155,240,.45); } /* 原版 styles.js .cp-tpl:hover */
+.chip:has(input:checked) { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; } /* 原版 styles.js .pill-f.on */
+.seg { display: flex; gap: 0; background: var(--bg); /* 原版 --soft 明暗等价 */ border-radius: 8px; padding: 2px; } /* 原版 styles.js .segs */
 .seg button {
-  border: 0; background: #fff; padding: 7px 14px; font-size: 12.5px;
-  cursor: pointer; font-family: inherit; color: var(--tx);
+  border: 0; background: transparent; padding: 7px 14px; font-size: 12.5px; border-radius: 6px;
+  cursor: pointer; font-family: inherit; color: var(--tx2); /* 原版 styles.js .seg */
 }
-.seg button.on { background: rgba(29,155,240,.12); color: var(--blue-d); font-weight: 700; }
+.seg button:hover:not(.on) { color: var(--tx); } /* 原版 styles.js .seg:hover:not(.on) */
+.seg button.on { background: var(--blue); color: #fff; font-weight: 700; box-shadow: 0 1px 4px rgba(29,155,240,.26); } /* 原版 styles.js .seg.on/.seg::before */
 
 /* ---------- 互关 ---------- */
 .rel-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
@@ -652,7 +656,7 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .dash-trend{padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:5px;min-width:0}
 .dash-trend-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--tx2)}
 .dash-trend-hd>span:first-child{display:inline-flex;align-items:center;gap:5px}
-.dash-live-dot{width:6px;height:6px;border-radius:50%;background:#00ba7c;box-shadow:0 0 0 3px rgba(0,186,124,.12)}
+.dash-live-dot{width:6px;height:6px;border-radius:50%;background:#00ba7c;flex:none;/* 原版 styles.js .live-dot */box-shadow:0 0 0 3px rgba(0,186,124,.12)}
 .dash-trend-go{font-size:16px;line-height:1;color:var(--tx2)}
 .dash-trend-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-height:32px}
 .dash-trend-v>b{font-size:23px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums;line-height:1.2}
@@ -684,3 +688,78 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 
 .note-undo-bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#0f1419;color:#fff;padding:10px 16px;border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:9999;font-size:13px}
 .note-undo-bar button{background:none;border:0;color:#1d9bf0;font-weight:700;cursor:pointer;font-size:13px}
+
+/* 第十五轮 A 区：深色硬编码白底控件补深色面（原版 styles.js .wrap.dark --bg #16181c/--soft #202327/--line #2f3336；浅色 #fff/#fbfcfd 底配深色 --tx 字不可读） */
+@media (prefers-color-scheme: dark){
+  .crumb{background:rgba(15,20,25,.7)}
+  .search-box input,.lang-switch,.intel-tab,input[type="text"],input[type="password"],textarea,select,.btn,.chip,.rel-color,.earn-grid input,.earn-grid select,.earn-ta textarea,.onboard-card,.onboard-card textarea,.rv-opts input,.rv-opts select{background:var(--card)}
+  input:focus,textarea:focus{background:var(--card)}
+  .btn:hover{background:#202327}
+  .media-item{background:#202327}
+  .media-item label.chk,.media-item .delx{background:rgba(22,24,28,.9)}
+  .mut-row img,.mut-card .mc-av{background:#202327}
+}
+
+/* 第十七轮 A 区：文件头深色 media（第 14 行）三条被后置浅色基础规则同特异性压死
+   （body scrollbar / #nav a:hover），深色下一直是浅色值；此处重申（nav 保 .on 态，
+   对齐浅色 #nav a:hover 在 .on 之前的级联；滚动条深色值照原版 scrollbarStyles
+   .wrap.dark --xp-scroll-thumb 量级，本页既有 #38444d） */
+@media (prefers-color-scheme: dark){
+  body{scrollbar-color:#38444d transparent}
+  body::-webkit-scrollbar-thumb{background:#38444d}
+  #nav a:not(.on):hover{background:#202327}
+}
+
+/* 第二十一轮 A 区：原版 content/styles.js .xguru-toast button:hover/:active/:focus-visible
+   （撤销条钮此前无态） */
+.note-undo-bar button:hover{box-shadow:inset 0 0 0 30px rgba(83,100,113,.12)}
+.note-undo-bar button:active{transform:scale(.96)}
+.note-undo-bar button:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+
+/* ===== 第二十六轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 pro/analysis/styles.js:15 .an-dialog button:disabled
+   opacity .45/cursor default：咱们 .btn 此前无 disabled 态
+   （mutBulk/arcStop/rvDraft 禁用仍全色、hover/active 照跑） */
+.btn:disabled{opacity:.45;cursor:default}
+.btn:disabled:hover{background:#fff}
+.btn.primary:disabled:hover{background:var(--blue);border-color:var(--blue)}
+.btn.danger:disabled:hover{background:transparent}
+.btn:disabled:active{transform:none}
+@media (prefers-color-scheme:dark){.btn:disabled:hover{background:var(--card)}.btn.primary:disabled:hover{background:var(--blue)}}
+
+/* ===== 第二十八轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js .wrap.dark .status-badge.is-active
+   color #41dba5/background #143b30、:5038 .wrap.dark .cp-quota-warn
+   color #fbbf24/background rgba(245,158,11,.12)：
+   咱们 .xrk-state 生效/未生效徽标此前深色仍浅底 */
+@media (prefers-color-scheme:dark){.xrk-state{color:#41dba5;background:#143b30}.xrk-state[data-on="0"]{color:#fbbf24;background:rgba(245,158,11,.12)}}
+
+/* ===== 第三十二轮 A 区 CSS 数值/悬浮遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:3065-3071 .cp-tpl transition border-color/
+   background/color .15s,transform .12s；hover background var(--soft)/
+   border-color rgba(29,155,240,.45)；active scale(.97)；
+   .wrap.dark hover background rgba(255,255,255,.08)：
+   咱们 .intel-tab 此前无 transition/hover/active（--soft 本页无此变量，
+   浅色取 --bg #f6f7f9 同量级） */
+.intel-tab{transition:border-color .15s,background .15s,color .15s,transform .12s}
+.intel-tab:hover:not(.on){background:var(--bg);border-color:rgba(29,155,240,.45)}
+.intel-tab:active{transform:scale(.97)}
+@media (prefers-color-scheme:dark){.intel-tab:hover:not(.on){background:rgba(255,255,255,.08)}}
+/* 原版 content/styles.js:1494-1495 .ob-skip border-radius 8px；
+   hover background var(--soft)/color var(--fg)：
+   咱们引导跳过钮 .onboard-actions .ghost 此前无 hover/圆角 */
+.onboard-actions .ghost{border-radius:8px}
+.onboard-actions .ghost:hover{background:var(--bg);color:var(--tx)}
+/* 原版 content/styles.js:2564 .link-btn:hover text-decoration underline；
+   :2610 .preset-dismiss:hover background rgba(244,33,46,.12)/
+   color var(--bad)：咱们 .note-item .del/.media-item .delx 此前无 hover */
+.note-item .del:hover{text-decoration:underline}
+.media-item .delx:hover{background:rgba(244,33,46,.12);color:#f4212e}
+
+/* ===== 第三十三轮 A 区 CSS 悬浮态遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:4374-4375 .set-select transition
+   border-color .15s ease,background-color .15s ease；hover
+   border-color #b9cad3：咱们设置页 select 此前只有 focus 态 */
+select{transition:border-color .15s ease,background-color .15s ease}
+select:hover{border-color:#b9cad3}
+@media (prefers-reduced-motion:reduce){select{transition:none}}

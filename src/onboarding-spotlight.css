@@ -1,7 +1,8 @@
 /* 审计 C 批新建独立样式（不改既有 css）：全屏聚光灯引导 + 庆祝第二步 persona 编辑。
    视觉照原版 main.js spotlight / view.js celebrate step2，颜色走 X 蓝与面板中性色。 */
 /* 对齐原版 styles.js .spot-wrap/.spot-dim/.spot-ring/.spot-tip/.spot-badge/.spot-title/.spot-desc/.spot-foot/.spot-hint/.spot-skip */
-.xwb-spotlight { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.xwb-spotlight { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
+.xwb-spotlight.show { opacity: 1; }
 .xwb-spot-dim { position: absolute; inset: 0; background: rgba(15, 20, 25, .56); pointer-events: auto; cursor: pointer; }
 .xwb-spot-ring {
   position: absolute; box-sizing: border-box; border: 2.5px solid #1d9bf0; border-radius: 14px; pointer-events: none;
@@ -20,6 +21,17 @@
   box-shadow: 0 14px 36px rgba(0, 0, 0, .26), 0 0 0 1px #eff3f4; font-family: inherit;
   animation: xwb-spot-pop .2s cubic-bezier(.2, .8, .2, 1);
 }
+.xwb-spot-tip::after {
+  content: ""; position: absolute; width: 10px; height: 10px;
+  background: #fff; transform: rotate(45deg);
+  box-shadow: -1px -1px 0 0 #eff3f4;
+}
+.xwb-spot-tip[data-side="left"]::after { right: -5px; top: var(--ay, 50%); margin-top: -5px; transform: rotate(135deg); }
+.xwb-spot-tip[data-side="right"]::after { left: -5px; top: var(--ay, 50%); margin-top: -5px; transform: rotate(-45deg); }
+.xwb-spot-tip[data-side="top"]::after { bottom: -5px; left: var(--ax, 50%); margin-left: -5px; transform: rotate(-135deg); }
+.xwb-spot-tip[data-side="bottom"]::after { top: -5px; left: var(--ax, 50%); margin-left: -5px; transform: rotate(45deg); }
+@media (prefers-color-scheme: dark) { .xwb-spot-tip::after { background: #16181c; box-shadow: -1px -1px 0 0 #2f3336; } }
+html[data-xam-theme="dark"] .xwb-spot-tip::after { background: #16181c; box-shadow: -1px -1px 0 0 #2f3336; }
 .xwb-spot-badge {
   display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 10px;
   font-size: 11px; font-weight: 700; color: #1d9bf0; background: rgba(29, 155, 240, .12);
@@ -50,11 +62,11 @@
 .xwb-cele-head { display: flex; align-items: center; gap: 8px; }
 .xwb-cele-head b { flex: 1; }
 .xwb-cele-head button {
-  border: 0; background: transparent; color: inherit; cursor: pointer;
-  font-size: 16px; padding: 2px 6px; border-radius: 999px;
+  border: 0; background: transparent; color: #536471; cursor: pointer;
+  font-size: 12px; font-weight: 600; padding: 3px 6px; border-radius: 8px; /* 原版 styles.js .celeb-back */
   transition: background .15s ease, color .15s ease; /* 原版 .celeb-back */
 }
-.xwb-cele-head button:hover { background: #f7f9f9; }
+.xwb-cele-head button:hover { background: #f7f9f9; color: #0f1419; } /* 原版 styles.js .celeb-back:hover */
 .xwb-cele-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .xwb-cele-chip {
   border: 1px solid #cfd9de; background: transparent; color: inherit; cursor: pointer;
@@ -63,9 +75,9 @@
 }
 .xwb-cele-chip:hover { color: #1d9bf0; background: rgba(29, 155, 240, .1); border-color: rgba(29, 155, 240, .35); } /* 原版 .foot .chip:hover */
 .xwb-cele-chip.on { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
-.xwb-cele-count { font-size: 11px; color: #536471; text-align: right; margin-top: 4px; }
+.xwb-cele-count { font-size: 11px; color: #536471; text-align: right; margin-top: 4px; font-variant-numeric: tabular-nums; } /* 原版 styles.js .cp-persona-count 数字对齐 */
 /* 对齐原版 .celeb-trust 表面值 */
-.xwb-cele-trust { list-style: none; margin: 10px 0 0; padding: 9px 11px; border-radius: 11px; background: #f7f9f9; border: 1px solid #eff3f4; font-size: 11.5px; line-height: 1.38; font-weight: 500; color: #0f1419; text-align: left; }
+.xwb-cele-trust { width: 100%; box-sizing: border-box; list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; /* 原版 styles.js .celeb-trust */ padding: 9px 11px; border-radius: 11px; background: #f7f9f9; border: 1px solid #eff3f4; font-size: 11.5px; line-height: 1.38; font-weight: 500; color: #0f1419; text-align: left; }
 .xwb-cele-pro {
   display: flex; flex-direction: column; gap: 2px; margin: 10px 0; padding: 12px 14px;
   border: 1px solid rgba(255, 184, 0, 0.55); border-radius: 14px;
@@ -86,6 +98,8 @@
   .xwb-cele-trust { background: #202327; border-color: #2f3336; color: #e7e9ea; }
   .xwb-cele-pro span, .xwb-cele-count { color: #71767b; }
   .xwb-cele-chip, .xwb-cele-persona textarea { border-color: #2f3336; }
+  .xwb-cele-head button { color: #8b98a5; } /* 原版 styles.js .wrap.dark --mute */
+  .xwb-cele-head button:hover { background: #202327; color: #e7e9ea; } /* 原版 styles.js .celeb-back:hover dark */
   .xwb-cele-persona textarea { background: #16181c; color: #e7e9ea; }
 }
 html[data-xam-theme="dark"] .xwb-spot-dim { background: rgba(0, 0, 0, .68); }
@@ -96,3 +110,50 @@ html[data-xam-theme="dark"] .xwb-spot-skip { background: #202327; color: #8b98a5
 html[data-xam-theme="dark"] .xwb-spot-skip:hover { background: #2f3336; color: #e7e9ea; }
 html[data-xam-theme="dark"] .xwb-cele-trust { background: #202327; border-color: #2f3336; color: #e7e9ea; }
 html[data-xam-theme="dark"] .xwb-cele-persona textarea { background: #16181c; color: #e7e9ea; border-color: #2f3336; }
+
+html[data-xam-theme="dark"] .xwb-cele-head button { color: #8b98a5; } /* 原版 styles.js .wrap.dark --mute */
+html[data-xam-theme="dark"] .xwb-cele-head button:hover { background: #202327; color: #e7e9ea; } /* 原版 styles.js .celeb-back:hover dark */
+html[data-xam-theme="dark"] .xwb-cele-chip { border-color: #2f3336; } /* data-theme 镜像 prefers 块（原版 .wrap.dark --line） */
+html[data-xam-theme="dark"] .xwb-cele-pro span, html[data-xam-theme="dark"] .xwb-cele-count { color: #71767b; }
+
+/* 第十四轮 A 区：深色 celeb textarea focus 恢复（原版 styles.js .celeb-textarea:focus） */
+@media (prefers-color-scheme: dark) { .xwb-cele-persona textarea:focus { border-color: #1d9bf0; } }
+html[data-xam-theme="dark"] .xwb-cele-persona textarea:focus { border-color: #1d9bf0; }
+
+/* 第十五轮 A 区：深色 cele-chip hover 边框恢复（原版 styles.js .foot .chip:hover border-color） */
+@media (prefers-color-scheme: dark) { .xwb-cele-chip:hover { border-color: rgba(29, 155, 240, .35); } }
+html[data-xam-theme="dark"] .xwb-cele-chip:hover { border-color: rgba(29, 155, 240, .35); }
+
+/* 第十八轮 A 区：reduced-motion 此前只停 ring/tip animation，spotlight/ring 位移与按钮 transition 仍跑 */
+@media (prefers-reduced-motion:reduce){.xwb-spotlight,.xwb-spot-ring,.xwb-spot-skip,.xwb-cele-head button,.xwb-cele-chip{transition:none!important}}
+
+/* 第二十一轮 A 区：原版 pro/membership/styles.js .celeb-pro-card 金面（咱们 xwb-cele-pro
+   此前橙渐变 rgba(255,184,0,.14)/rgba(255,122,0,.08)+边 .55+圆角14；深色此前无金面） */
+.xwb-cele-pro{padding:9px 11px;border-radius:11px;border-color:rgba(245,179,1,.34);background:linear-gradient(135deg,rgba(245,179,1,.11) 0%,rgba(245,179,1,.04) 100%)}
+@media (prefers-color-scheme:dark){.xwb-cele-pro{border-color:rgba(245,179,1,.38);background:linear-gradient(135deg,rgba(245,179,1,.16) 0%,rgba(245,179,1,.05) 100%)}.xwb-cele-pro span{color:#8b98a5}}
+html[data-xam-theme="dark"] .xwb-cele-pro{border-color:rgba(245,179,1,.38);background:linear-gradient(135deg,rgba(245,179,1,.16) 0%,rgba(245,179,1,.05) 100%)}
+html[data-xam-theme="dark"] .xwb-cele-pro span{color:#8b98a5}
+
+/* ===== 第二十五轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 pro/analysis/styles.js:12 .an-dialog :is(button,summary):focus-visible
+   outline 2px solid var(--blue)/outline-offset 2px：
+   咱们聚光灯/庆祝钮此前无键盘焦点环 */
+.xwb-spot-hint:focus-visible,.xwb-spot-skip:focus-visible,.xwb-cele-head button:focus-visible,.xwb-cele-chip:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+
+/* ===== 第二十七轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 pro/membership/styles.js:64-83 .celeb-pro-card：transition
+   background/border-color .15s ease,transform .12s ease；hover 渐变
+   .18→.07/边框 .52；active scale(.99)；深色 hover .24→.09/边框 .56。
+   咱们 .xwb-cele-pro 表面值第二十一轮已对齐，此前无 transition/hover/active */
+.xwb-cele-pro{transition:background .15s ease,border-color .15s ease,transform .12s ease}
+.xwb-cele-pro:hover{background:linear-gradient(135deg,rgba(245,179,1,.18) 0%,rgba(245,179,1,.07) 100%);border-color:rgba(245,179,1,.52)}
+.xwb-cele-pro:active{transform:scale(.99)}
+html[data-xam-theme="dark"] .xwb-cele-pro:hover{background:linear-gradient(135deg,rgba(245,179,1,.24) 0%,rgba(245,179,1,.09) 100%);border-color:rgba(245,179,1,.56)}
+@media (prefers-reduced-motion:reduce){.xwb-cele-pro{transition:none}.xwb-cele-pro:active{transform:none}}
+
+/* ===== 第三十三轮 A 区 CSS 深色遗漏（原版出处逐条标注） ===== */
+/* 原版 pro/membership/styles.js:64-83 .celeb-pro-card 深色 hover
+   渐变 .24→.09/边框 .56：第二十七轮只补 html[data-xam-theme=dark]
+   镜像，prefers-color-scheme 深色路径此前 hover 仍浅色 .18→.07/.52
+   （本文件其余深色规则均为双镜像） */
+@media (prefers-color-scheme:dark){.xwb-cele-pro:hover{background:linear-gradient(135deg,rgba(245,179,1,.24) 0%,rgba(245,179,1,.09) 100%);border-color:rgba(245,179,1,.56)}}
