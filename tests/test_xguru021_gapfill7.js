@@ -27,5 +27,5 @@ const R=require('../src/reply-review-core.js');
 const out=R.parseDraftResponse('[{"id":"1","reply":"好","risk":"none"}, {"id":"2","reply":"看 https://x.com","risk":"none"}, {"id":"3","reply":"截断',[{id:'1'},{id:'2'},{id:'3'}]);
 ok(out[0].risk==='none'&&out[0].draft==='好','salvage complete');
 ok(out[1].risk==='review','link forced review');
-ok(out[2].risk==='review'&&!out[2].draft,'truncated review');
+ok(out[2].risk==='none'&&!out[2].draft,'truncated risk 默认 none（商店版 reply-guard parseBatchReplyResponse，33轮B）');
 console.log('gapfill7',n,'passed');

@@ -49,10 +49,10 @@ ok('导入导出查 lastError，损坏类型与超大文件拦截', () => {
 });
 
 ok('Skill ZIP 防解压炸弹：文件/条目/解压量上限', () => {
-  assert.ok(wb.includes('file.size > 5 * 1024 * 1024'), 'file cap');
-  assert.ok(wb.includes('count > 200'), 'entry cap');
-  assert.ok(wb.includes('usize > 1048576'), 'usize cap');
-  assert.ok(wb.includes('got > 1048576'), 'stream cap');
+  assert.ok(wb.includes('file.size > 0 && file.size <= 4194304'), 'file cap 4MiB');
+  assert.ok(wb.includes('count > 0 && count <= 64'), 'entry cap 64');
+  assert.ok(wb.includes('size <= 131072 && total <= 524288'), '单文档/总解压量上限');
+  assert.ok(wb.includes('pos + value.length > n'), 'stream cap 精确产出声明大小');
 });
 
 ok('工作台设置未加载时不整包冲掉存量', () => {
@@ -89,7 +89,7 @@ ok('无障碍 P0：免打扰菜单可点、Esc 分层、工作台 tab 键盘与 
 
 ok('曲线悬浮卡：百分点差+双列三行+Top5+来源行', () => {
   assert.ok(wb.includes('weekRows[i]'), 'week-ago row passed');
-  assert.ok(wb.includes('xwb-sw-compare') && wb.includes("t('相比 7 天前')"), 'compare columns');
+  assert.ok(wb.includes('xwb-sw-compare') && wb.includes("vs. 7 days ago"), 'compare columns');
   assert.ok(wb.includes('xwb-tip-delta'), 'delta header');
   assert.ok(wb.includes('xwb-tip-detail-foot'), 'source row');
   assert.ok(wcss.includes('.xwb-sw-compare{width:100%'), 'cmp css');

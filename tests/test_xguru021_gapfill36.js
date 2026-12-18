@@ -141,7 +141,7 @@ ok('配对确认 + 去自动同步 + 防重入', () => {
 
 ok('精灵预填来源标记 + wrapUntrusted 定界', () => {
   assert.ok(sprite.includes('let prefillUntrusted = false'));
-  assert.ok(sprite.includes("prefillUntrusted = !(o.trusted === true)"));
+  assert.ok(sprite.includes('prefillUntrusted = !(o.trusted === true || o.sourceType)'), '入口预填（本机公式/分身）不标不可信，外部预填仍标');
   assert.ok(sprite.includes("wrapU('PREFILL', inputText)"));
   assert.ok(sprite.includes('window.XAM.Text.wrapUntrusted'));
   assert.ok(sprite.includes('if (silent && prefillUntrusted'), '静默读输入框不覆盖预填');

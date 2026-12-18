@@ -13,15 +13,15 @@ const i18n = read('src/i18n-core.js');
 // 收益区：精灵气泡在右上（bubble 在精灵左侧、整行右对齐），柱高严格比例，贴纸倾斜蓝边
 ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble') && wb.includes('heroState.thoughtOpen'), 'single sprite bubble top-right');
 ok(css.includes('.xwb-scribe-bubble{position:absolute;right:calc(100% + 4px)'), 'bubble left of sprite');
-ok(wb.includes('Math.max(24, amt / max * 100)') && wb.includes('p.pending ? 42 : amt / max * 100'), 'bar height proportion + accrual 24% floor/pending 42 (0.1.24)');
+ok(wb.includes('Math.max(24, Math.round(amt / max * 100))') && wb.includes("p.pending || (p.kind === 'estimate' && !amt) ? 42 : Math.max(2, Math.round(amt / max * 100))"), 'bar height proportion + accrual 24% floor/pending 42 (0.1.24)');
 ok(css.includes('transform:rotate(15deg) skewX(-2deg)') && css.includes('height:42px'), 'paycal tilted blue border');
 ok(css.includes('.xwb-paycal-bind{display:block;border-radius:4px 4px 0 0;padding:3px 6px 0'), 'paycal blue bind strip');
 // 曲线图例只剩三项，无均值线/待更新图例，均值线不再绘制
 ok(!wb.includes("lg-avg") && !wb.includes("lg-pending"), 'legend has no mean/pending entries');
 ok(!wb.includes('pendingSlots + meanLine'), 'mean line not drawn');
 // 洞察小条：横向小条非大卡
-ok(css.includes('.xwb-vi{display:flex;gap:6px;overflow-x:auto'), 'insight strip horizontal');
-ok(css.includes('.xwb-vi-card{flex:0 0 auto;max-width:92%'), 'insight small card');
+ok(css.includes('.xwb-vi{position:relative;display:flex;gap:8px;margin:7px -5px -2px;overflow-x:auto;scroll-snap-type:x mandatory'), 'insight strip horizontal');
+ok(css.includes('.xwb-vi-card{flex:0 0 100%') && css.includes('.xwb-vi-card:not(:only-child){flex-basis:calc(100% - clamp(30px,13%,42px))}'), 'insight small card');
 // 部分加载不置空/不覆盖
 ok(wb.includes('if (has(STUDIO_KEY)) { studioLib') && !wb.includes('has(STUDIO_KEY) || !studioLib'), 'partial load keeps studio');
 ok(wb.includes('if (BC && has(BM_STATE_KEY))') && !wb.includes('has(BM_STATE_KEY) || !benchState'), 'partial load keeps benchmarks');
@@ -29,7 +29,7 @@ ok(wb.includes('if (BC && has(BM_STATE_KEY))') && !wb.includes('has(BM_STATE_KEY
 ok(wb.includes('aiInFlight.get(key).push(cb)') && wb.includes('cbs.forEach'), 'aiCast fanout callbacks');
 // portal 自愈与路由关闭
 ok(wb.includes('!expPortal.isConnected') && wb.includes('tipEl && tipEl.isConnected'), 'portal isConnected guards');
-ok(wb.includes('if (root.hidden) { try { closeAnalysis();'), 'disabled route closes portals');
+ok(wb.includes('if (root.hidden) { try { hideSpiritMenu(); } catch (e) {} try { closeAnalysis();'), 'disabled route closes portals');
 // 备份停止/暂停/串批/zip 定名
 // AI 保存校验三语
 ok(opt.includes('normalizeAiBase($(\'aiBase\').value)') && opt.includes('!nb || !nb.base'), 'empty/invalid AI base refused on save');

@@ -47,7 +47,7 @@ ok(wb.includes('peekReasonHtml') && wb.includes('peekCapsuleHtml') && wb.include
 ok(!wb.includes('todayPubTipHtml') && wb.includes('renderLiveTip'), 'v1.9.260 今日 tip 无 Top5（原版字段）');
 ok(wb.includes("todayMode: 'published'"), '点击默认今日发布');
 ok(wb.includes('xam_earnings_content_v1'), '内容页同步数据接入');
-ok(read('src/earnings-sync-core.js').includes("kind: isReply ? 'reply' : isArticle ? 'article' : 'post'"), '内容页文章分类');
+ok(read('src/earnings-sync-core.js').includes("const kind = isReply ? 'reply' : isArticle ? 'article' : 'post'"), '内容页文章分类');
 ok(read('src/earnings-dashboard-core.js').includes('prevSameEstimated'), '昨日同期折算兜底');
 console.log('gapfill16: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

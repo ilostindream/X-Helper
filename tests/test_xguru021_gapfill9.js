@@ -18,7 +18,7 @@ ok(C.money(NaN) === '$0', 'NaN money');
 ok(C.count(-12345) === '-1.2万', 'negative count');
 ok(C.count(999950) === '99.9万', '截断不进位（0.1.24 truncScale1）');
 ok(C.count(99995000) === '9999.5万', '硬阈值：未满 1 亿不进亿（0.1.24）');
-ok(C.count(Infinity) === '0', 'Infinity count');
+ok(C.count(Infinity) === '—', 'Infinity count 非有限显—（27轮B，view.js:57-58）');
 ok(C.velocityText(-10) === '0/h', 'negative velocity clamp');
 ok(C.pctOf(1, 0) === null, 'pct zero denom');
 ok(C.pctOf(1, 4) === '25.0', 'pct normal');

@@ -49,7 +49,7 @@ for (const f of ['src/workbench.css', 'src/reply-review.css', 'src/ai-sprite-fro
   ok(!css.includes('[class*="as-"]'), f + ' no substring reduced-motion');
 }
 ok(!/^:focus-visible/m.test(read('src/ai-sprite-front.css')), 'focus scoped');
-ok(!read('src/ai-sprite-front.css').includes('var(--mute)'), 'undefined var gone');
+ok(read('src/ai-sprite-front.css').includes('--mute:#536471') && read('src/ai-sprite-front.css').includes('--mute:#8b98a5'), 'mute var defined light/dark (round12 cp-media 用)');
 ok(!read('src/options.css').includes('var(--tx1)'), 'tx1 gone');
 ok(read('src/options.css').includes('@media (prefers-color-scheme: dark){:root{color-scheme:dark;--bg:'), 'options dark root');
 const man = JSON.parse(read('manifest.json'));

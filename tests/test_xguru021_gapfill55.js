@@ -168,7 +168,7 @@ ok('无新文案：阻断提示复用已有三语片段', () => {
   for (const s of ['导入失败：', '保存失败，请重试']) {
     assert.ok((i18n.match(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length >= 2, s + ' en+ja');
   }
-  assert.ok(options.includes("t('导入失败：') + t('保存失败，请重试')"));
+  assert.ok(options.includes("t('操作失败：') + t('保存失败，请重试')"));
 });
 
 ok('设置页下载字样残留仅事实性例外（语言包）', () => {

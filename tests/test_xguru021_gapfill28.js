@@ -63,7 +63,7 @@ assert.ok(prompt.indexOf('<<<VOICE>>>') > prompt.indexOf('最高优先级'), 'vo
 const fEn = BC.buildFormulaPrompt([{ text: 'x', views: 10 }], 7, 'en', {});
 const fZh = BC.buildFormulaPrompt([{ text: 'x', views: 10 }], 7, 'zh', {});
 assert.ok(fEn.user.includes('<<<TOP_POSTS>>>') && fZh.user.includes('<<<TOP_POSTS>>>'), 'formula wrapped en/zh');
-assert.ok(C.buildTrendPrompt([{ authorHandle: 'a', text: 'hi', velocity: 1 }], 'zh').includes('<<<POSTS>>>'), 'trend wrapped');
+assert.ok(C.buildTrendPrompt([{ authorHandle: 'a', text: 'hi', velocity: 1 }], 'zh').includes('"rows":[{"n":1'), 'trend json rows 原版格式');
 
 // license/bridge 硬化接线
 assert.ok(lic.includes('generation') && lic.includes('maxSpan'), 'license generation + span cap');

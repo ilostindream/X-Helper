@@ -35,9 +35,9 @@ ok(css.includes('.xwb-delta{color:var(--change-color,var(--mute));font-size:11px
 ok(css.includes('.xwb-rbar-date{color:var(--mute);font-size:11px'), '占比条日期');
 ok(css.includes('.xwb-chart-legend{') && css.includes('font-size:11px;color:var(--mute)'), '曲线图例字号颜色');
 const core = fs.readFileSync('src/workbench-core.js', 'utf8');
-ok(core.includes('rate >= base * 1.5'), '洞察转化强信号阈值');
-ok(core.includes('Math.abs(dShare) < 2'), '洞察触达阈值');
-ok(core.includes('findings.slice(0, 1)'), '洞察只显一条');
+ok(core.includes('ratePct > basePct'), '洞察转化照 estimate.js conversionOpportunity 无倍数门槛');
+ok(core.includes('dShare * dViews < 0'), '洞察触达照 estimate.js reachOpportunity 反向即报');
+ok(!core.includes('findings.slice(0, 1)'), '洞察三类可同时返回（estimate.js findings 数组）');
 ok(wb.includes('if (!findings.length) return'), '无信号整段不渲染');
 ok(wb.includes("isReply: p.kind === 'reply' || !!p.isReply"), '归档回复标记透传占比');
 ok(wb.includes('r.replyShare >= 0.15') && !wb.includes("xwb-hitreply\">' + ic('chat')"), '占比行阈值与无图标');

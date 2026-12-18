@@ -4,14 +4,19 @@ const fs = require('fs');
 const assert = require('assert');
 const C = require('../src/workbench-core.js');
 
-// Skill ZIP 条目解析：取 SKILL.md、忽略脚本、无文档报错
+// Skill ZIP 条目解析：取 SKILL.md+同前缀 refs；脚本条目一律拒（第五轮C区
+// 对齐商店版 writing-pack unzip：只收 .md/.txt，不再忽略脚本）
 const zip = C.parseSkillZipEntries([
 { name: 'pack/SKILL.md', text: '# 我的技能\n- 先给结论\n- 每段一件事\n最多 280 字'},
-{ name: 'pack/run.js', text: 'eval(1)'}
+{ name: 'pack/refs.md', text: '- 开头直接点明读者关系'}
 ]);
 assert.strictEqual(zip.ok, true);
-assert.deepStrictEqual(zip.rules, ['conclusion', '最多 280 字']); // C批取代：原版 inspect 方法键+约束
-assert.strictEqual(zip.ignoredScripts, 1);
+assert.deepStrictEqual(zip.rules, ['conclusion', 'hook', '最多 280 字']); // refs 参与方法键（原版 inspect refs）
+assert.strictEqual(zip.ignoredScripts, 0);
+assert.strictEqual(C.parseSkillZipEntries([
+{ name: 'pack/SKILL.md', text: '# 我的技能\n- 先给结论'},
+{ name: 'pack/run.js', text: 'eval(1)'}
+]).ok, false, '脚本条目拒绝');
 assert.strictEqual(C.parseSkillZipEntries([{ name: 'a.png', text: ''}]).ok, false);
 
 // 对比试写提示与解析

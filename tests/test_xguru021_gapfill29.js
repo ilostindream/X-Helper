@@ -75,7 +75,7 @@ assert.ok(wb.includes("ev.data.reason === 'no-template'"), '无模板不罚退�
 assert.ok(inj.includes('rateResetSec') && inj.includes('AbortController'), 'inject回传reset+超时中止');
 
 // 6) 三语：新文案 EN/JA 各一份
-for (const k of ['收益资格进度', '近90天认证曝光', '补齐未加入', '热点限流冷却中，约', 'AI 工具', '蓝V运营']) {
+for (const k of ['收益资格进度', '补齐未加入', '热点限流冷却中，约', 'AI 工具', '蓝V运营']) { // 认证曝光·90天走 L3 内联三语（十四轮D）
   assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);
 }
 console.log('gapfill29 ok');

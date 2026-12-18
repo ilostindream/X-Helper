@@ -44,7 +44,8 @@ ok('精灵/气泡尺寸对齐原版', () => {
 });
 ok('本期曝光数值/占比条/贴纸对齐原版', () => {
   assert.ok(css.includes('.xwb-expo-grid b{font-size:20px'));
-  assert.ok(css.includes('height:18px;border-radius:9px;overflow:hidden;display:flex'));
+  assert.ok(css.includes('.xwb-rbar-track{position:relative;height:18px;background:transparent;')); // Stone 要求去灰保持透明，与原版 .ratio 灰底差异见 CSS 注释（第八轮 C 区）
+  assert.ok(css.includes('border-radius:9px;overflow:hidden;display:flex'));
   assert.ok(css.includes('transform:rotate(12deg)'));
   assert.ok(css.includes('.xwb-paycal-days b{font-size:21px'));
   assert.ok(css.includes('.xwb-chart{position:relative;height:52px'));

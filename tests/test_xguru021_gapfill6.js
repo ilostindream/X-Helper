@@ -24,7 +24,7 @@ ok(!m.content_scripts[3].js.includes('src/tooltip-core.js')&&!m.content_scripts[
 // rel split + export + security wiring
 const bg=fs.readFileSync('src/background.js','utf8'),wb=fs.readFileSync('src/workbench.js','utf8'),
 opt=fs.readFileSync('src/options.js','utf8'),eu=fs.readFileSync('src/earnings-ui.js','utf8'),inj=fs.readFileSync('src/inject.js','utf8');
-ok(bg.includes("REL_KEY = 'xam_rel_v1'")&&bg.includes('delete out.rel'),'rel split');
+ok(bg.includes("REL_KEY = 'xam_rel_v1'")&&bg.includes('const legacyRel = base.rel'),'rel split');
 ok(wb.includes('trapFocusIndex')&&wb.includes('xam_bm_rate_gate_v1')&&wb.includes('safeHttpsUrl'),'wb wiring');
 ok(opt.includes('xam_acct_vault_v1')&&opt.includes('xam_studio_v1')&&!opt.split('EXPORT_HISTORY_KEYS')[1].split('];')[0].includes('license'),'export complete no license');
 ok(eu.includes('ev.origin !== location.origin'),'earnings origin check');

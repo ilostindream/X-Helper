@@ -47,7 +47,7 @@ ok(css.includes('.xf-status-badge.is-active{color:#006e4a;background:#def7ee}'),
 ok(css.includes('.xf-bench-pill.on{border:0;background:transparent'), '已启用胶囊去框');
 
 // 模式卡：有分身横滚5卡66px、跟随头像环+✦、无彩色方块底
-ok(css.includes('.xf-styles-voice{display:flex;flex-wrap:nowrap;overflow-x:auto'), '模式横滚');
+ok(css.includes('.xf-styles-voice{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;margin:10px 0 8px;overflow-x:auto'), '模式横滚'); // 第六轮C 原版 .cp-tpl-voice-row gap/margin
 ok(css.includes('.xf-styles-voice .xf-style-card{flex:0 0 66px'), '模式卡66px');
 ok(css.includes('.xf-style-ava{width:32px;height:32px;box-shadow:0 0 0 1.5px rgba(29,155,240,.35)}'), '跟随头像32环');
 ok(front.includes('<i>✦</i>') && css.includes('.xf-style-ava i{width:14px;height:14px;right:-1px;bottom:-1px'), '蓝圆白✦角标');
@@ -101,13 +101,13 @@ ok(!front.includes('id="xfRead"') && !front.includes('xfReason'), '读取链接/
 ok(front.includes("t('方向')") && front.includes('xf-dc-count') && front.includes('--draft-fill:'), '方向+字数填充 pill');
 ok(front.includes("t('已选中')") && front.includes("t('点击选中')"), '选中 pill');
 ok(front.includes("'可在这里直接微调草稿…'") && front.includes("'可在这里直接微调回复…'"), '草稿占位');
-ok(css.includes('.xf-dc-count{min-width:62px'), '字数 pill 宽62');
+ok(css.includes('.xf-dc-count{--fill-color:rgba(29,155,240,.28);min-width:62px'), '字数 pill 宽62');
 ok(css.includes('.xf-carousel-stack{flex-direction:column'), '回复竖排');
 
 // 面板骨架：标题/底固定、内容滚、关闭✕
 ok(css.includes('.xf-card{display:flex;flex-direction:column;max-height:calc(100vh - 74px);overflow:hidden}'), '面板 flex 骨架');
 ok(css.includes('.xf-content{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden'), '内容独立滚');
-ok(css.includes('.xf-slot-foot{flex:none}'), '底槽固定');
+ok(css.includes('.xf-slot-foot{position:relative;flex:none}'), '底槽固定');
 ok(front.includes('>✕</button>') || front.includes("'✕'") || front.includes('✕'), '关闭✕');
 ok(css.includes('.xf-mascot{pointer-events:none'), '精灵不挡点击');
 

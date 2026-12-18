@@ -19,9 +19,9 @@ ok(!wb.slice(wb.indexOf('最小化摘要卡'), wb.indexOf('最小化摘要卡') 
 // 用户指定替换三列 + 中列保留
 ok(wb.includes("stat(t('今日实时')") && wb.includes("stat(t('本期蓝V曝光')") && wb.includes("stat(t('本期预估')"), '三列替换');
 ok(!wb.includes("stat(t('下次预估')") && !wb.includes("stat(t('累计收益')"), '旧两列已去');
-ok(wb.includes("t('发放')") && wb.includes("t('天后')") && wb.includes("t('今天')"), '发放副行');
+ok(wb.includes("md + ' 发放'") && wb.includes("' 天后'") && wb.includes("'今天'"), '发放副行');
 ok(wb.includes('xwb-mini-seg14') && wb.includes('C.miniSegElapsed(days)'), '14段进度');
-ok(wb.includes('xwb-mini-hot') && wb.includes("t('天爆款')") && wb.includes('buildHitPosts(hitPool()'), '爆款行同池');
+ok(wb.includes('xwb-mini-hot') && wb.includes("hitDays + '天爆款'") && wb.includes('buildHitPosts(hitPool()'), '爆款行同池');
 ok(wb.includes("t('90天认证曝光')") && wb.includes("t('认证粉丝')"), '未开通达标两列');
 ok(wb.includes("t('点击展开查看收益与爆款')"), '空态文案');
 // 拖动：阈值3、拖后抑制点击、钳制8、落盘、窄屏不禁拖、dock 不拖
@@ -64,10 +64,10 @@ for (const k of ['天后', '90天认证曝光', '近7天认证曝光', '曝光�
 }
 // 精灵菜单气泡大小字号对齐原版 hero-spirit-hover/thought
 for (const frag of [
-  '.xwb-spirit-menu{position:absolute;right:56px',
+  'position:fixed;z-index:10;pointer-events:auto;display:flex;flex-direction:column',
   'padding:1px 4px;border-radius:10px',
   'font-size:12px;font-weight:600;white-space:nowrap',
-  '.xwb-spirit-menu button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 3px;text-align:left;border:0;border-radius:6px',
+  '.xwb-spirit-menu button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 3px;border:0;border-radius:6px',
   '.xwb-spirit-menu svg{width:14px;height:14px;flex:none;color:var(--blue)}',
   'max-width:82px',
   'padding:3.5px 7px',

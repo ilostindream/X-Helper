@@ -33,7 +33,7 @@ ok('ReDoS：量化组含交替/量词被拒，正常规则放行', () => {
 ok('未转义汇点清零：payouts 日期 esc、计数 Number', () => {
   assert.ok(options.includes("esc(String(x.date||''))"));
   assert.ok(options.includes('Number(u.followingCount)') && wb.includes('Number(b.voiceWriteCount)'));
-  assert.ok(options.includes('Number(s.reply)'));
+  assert.ok(options.includes('statN(s.reply)'));
 });
 ok('workbenchHotFilter 入 DEFAULTS 且规范化', () => {
   assert.ok(settings.includes("workbenchHotFilter: 'match'"), '默认为你推荐（实机原版两档）');

@@ -85,7 +85,7 @@ ok(tapCtx.classify('http://x.com/i/api/graphql/abc/AccountOverviewDailyQuery') =
    tapCtx.classify('https://x.com:8443/i/api/graphql/abc/AccountOverviewDailyQuery') === null &&
    tapCtx.classify('https://foo.x.com/i/api/graphql/abc/AccountOverviewDailyQuery') === null &&
    tapCtx.classify('https://x.com./i/api/graphql/abc/AccountOverviewDailyQuery') === 'overview', 'classify scheme/port/子域严格+尾点放行');
-ok(uiSrc.includes('mergeBackfillHourly(prev.backfillHourly'), '回填合并旧历史不被 incoming 自合并清掉');
+ok(uiSrc.includes('mergeBackfillHourly(switchedAcct ? [] : prev.backfillHourly, meta.backfillHourly'), '同号回填合并旧历史、切号不回灌旧账号逐小时');
 // trace 采样不滑动：每 3 分钟增长 60 分钟应留多点；thinning 保留首锚点
 let tr = {}; const t0 = Math.floor(now / H) * H;
 for (let i = 0; i <= 20; i++) tr = ctx.recordTodayTrace(tr, { '2026-06-15': 100 + i * 10 }, t0 + i * 180000);
@@ -169,7 +169,7 @@ const rows = Array.from({ length: 28 }, (_, i) => ({ key: '2026-11-' + String(i 
 const pd = WC.periodDelta(rows, '2026-11-15', '2026-11-28');
 ok(pd && Math.abs(pd.totalPct - 0.29) < 1e-9 && Math.abs(pd.verifiedPct - 0.556) < 1e-9, '本期涨跌幅 29%/55.6%');
 ok(WC.share7Ago([{ key: '2026-11-15' }], rows)[0] === 0.1, '7天前占比对照线数据');
-ok(wbSrc.includes("t('7天前')") && wbSrc.includes('lg-prev'), '三线图例含 7天前');
+ok(wbSrc.includes("L3('7 天前', '7 days ago'") && wbSrc.includes('lg-prev'), '三线图例含 7 天前（第十四轮对齐原版 view.js:1570 带空格文案）');
 
 console.log(`gapfill25: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

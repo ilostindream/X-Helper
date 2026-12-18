@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 ok('名字 14/700/1.25、徽章 11/700/1.35、Pro 10.5/800/1.45', () => {
-  assert.ok(css.includes('.xwb-idmeta b{display:block;max-width:100%;color:var(--fg);font-size:14px;font-weight:700;line-height:1.25'), 'name');
+  assert.ok(css.includes('.xwb-idmeta b{display:block;min-width:0;/* 原版 styles.js .who */max-width:100%;color:var(--fg);font-size:14px;font-weight:700;line-height:1.25'), 'name');
   assert.ok(css.includes('padding:1px 6px 1px 3px;font-size:11px;font-weight:700;line-height:1.35'), 'badge');
   assert.ok(css.includes('font-size:10.5px;font-weight:800;line-height:1.45'), 'pro');
 });

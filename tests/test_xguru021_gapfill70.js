@@ -32,7 +32,7 @@ ok(css.includes('.xwb-hotpeek-sprite{position:absolute;top:-44px;right:40px;widt
 ok(wb.includes('function positionHotPeek()') && wb.includes('setInterval(positionHotPeek, 250)'), 'hotpeek follows panel');
 ok(!css.includes('.xwb-hotpeek-wrap{position:fixed;top:104px'), 'hotpeek no center placement');
 // 热点左下角热帖个数：共 N 条热帖 + 状态点
-ok(wb.includes("t('共 ') + hotTotalCount + t(' 条热帖')"), 'hot footer count');
+ok(wb.includes("'共 ' + hotTotalCount + ' 条热帖'"), 'hot footer count'); // 第28轮D view.js:715 整句 L3
 ok(wb.includes('hotTotalCount = r.items.length;'), 'hot total from pool');
 ok(css.includes('.xwb-sync-st.st-busy i{background:var(--blue);animation:xwb-sync-pulse 1s'), 'busy dot pulse');
 // 底部回复占比逻辑：窗口>=now-7d、阈值15%、转推不计

@@ -14,7 +14,7 @@ const MOVED = [
   'https://api.moonshot.cn/*', 'https://api.moonshot.ai/*',
   'https://open.bigmodel.cn/*', 'https://api.siliconflow.cn/*',
   'https://dashscope.aliyuncs.com/*', 'https://api.lkeap.cloud.tencent.com/*',
-  'https://xhelper.pages.dev/*', 'https://xarticle.pages.dev/*',
+  'https://xarticle.pages.dev/*',
 ];
 
 t('AI/bridge/文章 10 域名全部降为 optional，必需只剩榜单', () => {
@@ -23,7 +23,7 @@ t('AI/bridge/文章 10 域名全部降为 optional，必需只剩榜单', () => 
     assert.ok((mf.optional_host_permissions || []).includes(h), '不在可选权限：' + h);
   });
   assert.deepStrictEqual((mf.host_permissions || []).slice().sort(), [
-    'https://raw.githubusercontent.com/*', 'https://xbangdan.com/*',
+    'https://raw.githubusercontent.com/*', 'https://xbangdan.com/*', 'https://xhelper.pages.dev/*', // 更新检查 alarm 需强制权限（原版 xguru.org 同口径）
   ].sort());
 });
 
@@ -66,7 +66,7 @@ t('入口触屏常显：头部常驻单按钮（原版） + 精灵菜单', () =>
   assert.ok(c.includes('xam-feed-write-btn') && !c.includes('opacity:0;pointer-events:none;transition:opacity .15s ease;filter:drop-shadow'));
   assert.ok(c.includes('function feedWriteBtn(art, id)'));
   const css = R('src/workbench.css');
-  assert.ok(css.includes('@media (hover:none),(pointer:coarse){.xwb-spirit-menu{opacity:1'));
+  assert.ok(!css.includes('@media (hover:none),(pointer:coarse){.xwb-spirit-menu'), '触屏常显已删，原版 portal 悬停口径（第五轮D）');
 });
 
 console.log('gapfill13: ' + pass + ' passed');

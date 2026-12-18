@@ -108,7 +108,7 @@ ok('新文案三语齐全', () => {
     const n = (i18n.match(new RegExp('"' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '":', 'g')) || []).length;
     assert.strictEqual(n, 2, k + ' en+ja');
   });
-  assert.ok(i18n.includes('"爆款拆解": "Viral breakdown"') && i18n.includes('"重新拆解": "Dissect again"'));
+  assert.ok(i18n.includes('"爆款拆解": "Viral Breakdown"') && i18n.includes('"重新拆解": "Re-analyze"'));
   assert.ok(i18n.includes('"爆款拆解": "バズ投稿の分解"') && i18n.includes('"重新拆解": "もう一度分解"'));
 });
 console.log('gapfill50: ' + pass + ' pass, ' + fail + ' fail');

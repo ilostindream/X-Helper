@@ -26,11 +26,13 @@ const parsed = R.parseDraftResponse(
     { id: '2', reply: '好的', risk: 'none', riskNote: '' },
   ]),
   [{ id: '1', author: '@GROK' }, { id: '2', author: 'bob' }]);
-eq(parsed[0].risk, 'ai', 'grok 覆盖模型 none -> ai');
-eq(parsed[0].riskNote, '', 'grok 备注清空');
-eq(parsed[0].suggested, 'skip', 'grok 默认跳过不选');
-eq(parsed[1].risk, 'none', '真人不受影响');
-eq(parsed[1].suggested, 'reply', '真人照常建议回复');
+// 第十七轮：parseDraftResponse 返回 sortReviewItems 序，按 id 查找。
+const parsedById = Object.fromEntries(parsed.map((x) => [x.id, x]));
+eq(parsedById['1'].risk, 'ai', 'grok 覆盖模型 none -> ai');
+eq(parsedById['1'].riskNote, '', 'grok 备注清空');
+eq(parsedById['1'].suggested, 'skip', 'grok 默认跳过不选');
+eq(parsedById['2'].risk, 'none', '真人不受影响');
+eq(parsedById['2'].suggested, 'reply', '真人照常建议回复');
 
 // 不进批量起草；手动单条 includeAi 放行但风险仍 ai
 const batch = R.buildDraftPrompt({ myHandle: 'me', candidates: [
@@ -118,6 +120,6 @@ ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
 /* ---- 不做项未引入 ---- */
 const manifest = read('manifest.json');
 ok(!manifest.includes('nativeMessaging'), '不做 nativeMessaging');
-eq(JSON.parse(manifest).version, '1.9.277', '定版升版');
+eq(JSON.parse(manifest).version, '1.9.278', '定版升版');
 
 console.log('xguru022 align ok · ' + pass + ' passed, 0 failed');

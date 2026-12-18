@@ -23,9 +23,9 @@ const bars = C.buildPayoutBars(
   { mid: 99, date: '2026-12-20', soFar: 40 }, 12);
 assert.strictEqual(bars.length, 12, '最多12期');
 assert.strictEqual(bars[0].kind, 'estimate', '最新（预估）在最左，初始可见');
-assert.ok(wb.includes('xwb-bars-scroll') && wb.includes('C.payoutBarLayout(bars.length)'), '横滚容器接线');
+assert.ok(wb.includes('xwb-chart-pin') && wb.includes('C.payoutBarSplit(bars)'), '左列钉住接线（第五轮C区）');
 assert.ok(wb.includes('buildPayoutBars(e.payouts') && wb.includes(', 12)'), '取12期');
-assert.ok(css.includes('.xwb-bars-scroll{overflow-x:auto'), '横向滚动');
+assert.ok(css.includes('.xwb-chart-scroll{') && css.includes('overflow-x:auto'), '横向滚动');
 assert.ok(css.includes('.xwb-barcol{flex:1;min-width:0'), '柱图 flex:1 原版');
 assert.ok(!css.includes('.xwb-barcol{flex:0 0 64px'), '固定64列宽已退役');
 {
@@ -33,7 +33,7 @@ assert.ok(!css.includes('.xwb-barcol{flex:0 0 64px'), '固定64列宽已退役')
   const at = wb.indexOf('} else if (showEarned) {');
   const seg = wb.slice(at, at + 600);
   assert.ok(seg.indexOf("t('已发放')") < seg.indexOf("t('已赚')")
-    && seg.indexOf("t('已赚')") < seg.indexOf("t('整期预估')"), '图例顺序已发放→已赚→整期预估');
+    && seg.indexOf("t('已赚')") < seg.indexOf("L3('整期预估'"), '图例顺序已发放→已赚→整期预估');
 }
 
 // 2) 波形槽位：补齐窗口、未来/未更新 pending 且数值 null、均值只算真实日
@@ -71,8 +71,8 @@ assert.strictEqual(cmpPending.dayPending, true);
 assert.strictEqual(cmpPending.shareDelta, null, 'pending 不显示估算差');
 assert.deepStrictEqual(cmpPending.dayRank, []);
 assert.strictEqual(cmpPending.prevRank.length, 1, '前日真实排行仍可看');
-assert.ok(wb.includes('renderShareDayTip') && wb.includes("t('相比 7 天前')")
-  && wb.includes("t('当日发帖曝光排行')"), '曲线悬停接线');
+assert.ok(wb.includes('renderShareDayTip') && wb.includes("vs. 7 days ago")
+  && wb.includes("Posts that day"), '曲线悬停接线');
 assert.ok(wb.includes('weekRows[i]'), '悬停传7天前整行');
 
 // 4) 选题完整帖子卡：全字段存取、https 媒体、指标不编造

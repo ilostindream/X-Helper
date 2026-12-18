@@ -7,21 +7,26 @@ const items = Array.from({ length: 12 }, (_, i) => ({
   id: String(i + 1), text: '热帖内容' + i, translatedText: i === 0 ? '译文零' : '',
   velocity: 2000 + i, engRate: 0.0123, isHighMatch: i === 1,
   hasVideo: i === 2, mediaCount: i === 3 ? 2 : 0, authorHandle: 'secret' + i,
-  views: 10000 + i * 100, likes: 10, retweets: 2, replies: 3, bookmarks: 4
+  views: 10000 + i * 100, createdAt: Date.now() - 5*3600e3, likes: 10, retweets: 2, replies: 3, bookmarks: 4
 }));
 
-// prompt 口径：编号/媒体/时速/互动率/高匹配/关键词，不传 handle，JSON 短摘要
+// prompt 口径照商店版 radar-trend buildPrompt：JSON rows{n,text,media,avgPerHour,engagementPct,match}，不传 handle
 const zh = C.buildTrendPrompt(items, 'zh', ['AI', '智能体']);
-assert.ok(zh.includes('1. [text 2000/h eng 1.23%] 译文零'), 'row1 translated');
-assert.ok(zh.includes('match'), 'high match mark');
-assert.ok(zh.includes('[video'), 'media type');
-assert.ok(zh.includes('40-70') && zh.includes('"summary"') && zh.includes('"sources"'), 'json short summary');
+const payload = JSON.parse(zh.split('\n').pop());
+assert.deepStrictEqual(payload.keywords, ['AI', '智能体'], 'keywords in json');
+assert.strictEqual(payload.rows[0].text, '译文零', 'row1 translated first');
+assert.strictEqual(payload.rows[0].avgPerHour, 2000, 'avgPerHour rounded velocity');
+assert.strictEqual(payload.rows[0].engagementPct, 1.23, 'engagementPct 2dp');
+assert.strictEqual(payload.rows[0].media, 'none', 'media none');
+assert.strictEqual(payload.rows[1].match, true, 'high match mark');
+assert.strictEqual(payload.rows[2].media, 'video', 'media video');
+assert.strictEqual(payload.rows[3].media, 'image', 'media image');
+assert.ok(zh.includes('40至70字') && zh.includes('"summary"') && zh.includes('"sources"'), 'json short summary');
 assert.ok(!zh.includes('@secret') && !zh.includes('secret0'), 'no handle leaked');
-assert.ok(zh.includes('Keywords: AI'), 'keywords capped in');
 assert.ok(C.buildTrendPrompt(items, 'en').includes('at most 25 words'), 'en length');
 assert.ok(C.buildTrendPrompt(items, 'ja').includes('40〜70'), 'ja length');
-assert.ok(C.buildTrendPrompt(Array.from({ length: 50 }, (_, i) => ({ id: i, text: 'x' })), 'zh').includes('40. ['), 'pool cap 40');
-assert.ok(!C.buildTrendPrompt(Array.from({ length: 50 }, (_, i) => ({ id: i, text: 'x' })), 'zh').includes('41. ['), 'pool cap 40b');
+const capped = JSON.parse(C.buildTrendPrompt(Array.from({ length: 50 }, (_, i) => ({ id: i, text: 'x' })), 'zh').split('\n').pop());
+assert.strictEqual(capped.rows.length, 40, 'pool cap 40');
 
 // 解析校验
 const ok = C.parseTrendReading('前缀 {"summary":"多帖集中在AI智能体发布，互动高，适合用对比实测切入。","sources":[2,1,2,99]} 后缀', items, 'zh');
@@ -61,7 +66,7 @@ assert.ok(css.includes('prefers-reduced-motion'), 'reduced motion');
 assert.ok(css.includes('.xwb-idmeta .xwb-acct-bar{display:flex'), 'header fans single line');
 assert.ok(css.includes('.xwb-idmeta .xwb-acct-bar .xwb-acct-stat{display:inline-flex'), 'header fans inline');
 const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
-assert.ok(i18n.includes('"正在解读热点…": "Reading the hot topics…"'), 'en loading text');
+assert.ok(i18n.includes('"正在解读热点…": "Reading trends…"'), 'en loading text');
 assert.ok(i18n.includes('"正在解读热点…": "ホットトピックを解説中…"'), 'ja loading text');
 
 // 头部逐像素：grid 骨架/粉丝行横跨/浅蓝徽章/Pro 纯色/动作行/tab

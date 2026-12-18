@@ -39,7 +39,7 @@ t('主动请求链三处点名（mentions/对标/热点/收益/微博/文章图�
 
 t('发送与会话口径如实（批量发送需点击、ct0 仅内存）', () => {
   for (const [name, text] of docs) {
-    assert.ok(text.includes('随机间隔 8–25 秒'), name + ' 缺批量发送间隔口径');
+    assert.ok(text.includes('随机间隔 2.5–4.5 秒'), name + ' 缺批量发送间隔口径');
     assert.ok(text.includes('ct0'), name + ' 缺 ct0 会话口径');
   }
 });
@@ -100,8 +100,9 @@ t('功能清单含工作台/对标/会员定价', () => {
 });
 
 t('隐私生效日期已随实质变更更新', () => {
-  assert.ok(privacy.includes('生效日期：2026-12-15'), 'privacy 生效日期未更新');
-  assert.ok(store.includes('生效日期：2026-12-15'), 'STORE 内嵌隐私生效日期未更新');
+  assert.ok(privacy.includes('生效日期：2026-12-18'), 'privacy 生效日期未更新');
+  assert.ok(store.includes('生效日期：2026-12-18'), 'STORE 内嵌隐私生效日期与 privacy 同步');
+  assert.ok(!store.includes('生效日期：2026-12-15'), 'STORE 无旧日期残留');
 });
 
 console.log('\n合计：' + pass + ' 通过，' + fail + ' 失败');

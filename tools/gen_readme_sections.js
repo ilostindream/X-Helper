@@ -5,7 +5,7 @@
  * 从源码生成三段并拼进 README.md 的标记之间（幂等，可重复跑）：
  *   <!-- GEN:features -->   功能目录 —— src/monetization-config.js 的功能项与层级
  *   <!-- GEN:settings -->   设置说明 —— src/options.js 的 GROUP_NAMES + src/settings.js 的 DEFAULTS 键数
- *   <!-- GEN:tree -->       文件结构 —— 实际目录树（src/、tests/、tools/、docs/、icons/、assets/）
+ *   <!-- GEN:tree -->       文件结构 —— 实际目录树（_locales/、src/、tests/、tools/、docs/、icons/、assets/、store-assets/、mobile-ai/）
  * 标记之外的人写散文（总览表、排查、口径说明等）一律不动。
  */
 const fs = require('fs');
@@ -57,7 +57,7 @@ function genTree() {
       if (e.isDirectory() && depth < 1) walk(path.join(rel, e.name), depth + 1);
     }
   }
-  for (const top of ['manifest.json', 'src', 'tests', 'tools', 'docs', 'icons', 'assets', 'mobile-ai']) {
+  for (const top of ['manifest.json', '_locales', 'src', 'tests', 'tools', 'docs', 'icons', 'assets', 'store-assets', 'mobile-ai']) {
     const abs = path.join(ROOT, top);
     if (!fs.existsSync(abs)) continue;
     if (fs.statSync(abs).isDirectory()) { lines.push(top + '/'); walk(top, 1); }

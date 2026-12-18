@@ -24,8 +24,8 @@ assert.strictEqual(rows[3], null, '坏日期 null');
 // 截图口径：31.5% vs 15.2% 差 +16.3 个百分点
 assert.strictEqual(((0.315 - 0.152) * 100).toFixed(1), '16.3');
 // 接线：大字差、双列三行、来源、Top5
-for (const k of ['xwb-tip-delta', 'xwb-sw-compare', "t('个百分点')", "t('相比 7 天前')",
-  "t('X 数据分析 · 概览')", "t('当日发帖曝光排行')", 'C.weekAgoRows(series']) {
+for (const k of ['xwb-tip-delta', 'xwb-sw-compare', "个百分点 · 相比 7 天前", "vs. 7 days ago",
+  "t('X 数据分析 · 概览')", "Posts that day", 'C.weekAgoRows(series']) {
   assert.ok(wb.includes(k), k);
 }
 assert.ok(css.includes('.xwb-tip-delta b{font-size:21px'), 'delta css');

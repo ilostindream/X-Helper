@@ -19,13 +19,13 @@ ok(!pd.includes('getFullYear'), '本地时区拼日已去');
 // 内容同步落库触发刷新
 ok(wb.includes("const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, 'xam_earnings_content_v1'];"), '监听内容键');
 // 重绘不打掉悬浮（HTML 未变不 hideTip）
-ok(wb.includes("if (html !== lastBodyHtml) { hideTip();"), '仅 HTML 变化藏浮层');
+ok(wb.includes("if (html !== lastBodyHtml) { hideSpiritMenu(); hideTip();"), '仅 HTML 变化藏浮层');
 // 热区居中对位
 ok(css.includes('.xwb-chart-hit{position:absolute;top:0;bottom:0;transform:translateX(-50%)'), '热区 translateX 居中');
 // 创作台写前合并
 const ps = wb.slice(wb.indexOf('function persistStudio'), wb.indexOf('function persistStudio') + 1600);
 ok(ps.includes('chrome.storage.local.get([STUDIO_KEY]'), '写前回读');
-ok(ps.includes('studioSnapIds') && ps.includes('本地已删'), '快照尊重删除');
+ok(ps.includes('C.mergeStudioDisk(local, r && r[STUDIO_KEY], studioSnapIds)'), '快照尊重删除（第六轮 B 区抽 core mergeStudioDisk，per-card 合并）');
 ok(ps.includes('chrome.runtime.lastError'), '保存失败透出');
 ok(wb.includes('studioSnapIds = studioIdSets(studioLib)'), '加载时记快照');
 // 日文赛道名走 t()

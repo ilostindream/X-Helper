@@ -42,9 +42,9 @@ ok('账号下拉关闭：外部点击/Esc/菜单项动作后收起，键盘上�
 ok('大精灵 away 悬浮菜单：只剩写稿中收回项，气泡隐藏，普通态不显示召回', () => {
   assert.ok(js.includes('class="xwb-spirit-recall" data-act="sprite-recall"'));
   assert.ok(js.includes("L3('写稿中 · 点此收回', 'Drafting · recall', '執筆中 · クリックで戻す')"));
-  assert.ok(css.includes('.xwb-spirit-menu .xwb-spirit-recall{display:none}'));
-  assert.ok(css.includes('.xwb-sprite-wrap.xf-away .xwb-spirit-menu button:not(.xwb-spirit-recall){display:none}'));
-  assert.ok(css.includes('.xwb-sprite-wrap.xf-away .xwb-spirit-menu .xwb-spirit-recall{display:flex}'));
+  assert.ok(js.includes("away !== isRecall"), 'away 克隆期只留收回项（第五轮D）');
+  assert.ok(js.includes('<template><span class="xwb-spirit-menu"'), '菜单 template 克隆（第五轮D）');
+  assert.ok(css.includes('.xwb-sprite-wrap.xf-away .xwb-scribe-bubble{display:none!important}'));
   assert.ok(css.includes('.xwb-sprite-wrap.xf-away .xwb-scribe-bubble{display:none!important}'));
   // 原有悬浮菜单两项与想法气泡保留不删
   assert.ok(js.includes("t('帮我写稿')") && js.includes("t('帮我分析')") && js.includes("t('今天发一条？')"));
