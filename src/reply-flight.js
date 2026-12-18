@@ -155,9 +155,12 @@
       onStop();
     }
     const options = { capture: true, signal: listeners.signal };
-    for (const event of ['pointerdown', 'focusin', 'scroll']) wrap.addEventListener(event, stop, options);
-    root.addEventListener('resize', stop, options);
-    root.addEventListener('keydown', stop, options);
+    // 合成 pointerdown/focusin/scroll/resize/keydown 不停飞行动画（原版
+    // rgShadow 内页面够不着，咱们 light DOM 自守；onfinish 内部 stop 不受影响）
+    const stopOnUser = (ev) => { if (!ev || ev.isTrusted !== false) stop(); };
+    for (const event of ['pointerdown', 'focusin', 'scroll']) wrap.addEventListener(event, stopOnUser, options);
+    root.addEventListener('resize', stopOnUser, options);
+    root.addEventListener('keydown', stopOnUser, options);
 
     // A short trail follows the exact same curve and clock as the spirit.
     actor.animate(frames, { duration, fill: 'both' });
@@ -301,8 +304,8 @@
       actor.style.top = y + 'px';
     }
 
-    const onScroll = () => position();
-    const onResize = () => position(true);
+    const onScroll = (ev) => { if (!ev || ev.isTrusted !== false) position(); }; // 合成 scroll 不移飞行 actor（wrap light DOM 自守）
+    const onResize = (ev) => { if (!ev || ev.isTrusted !== false) position(true); }; // 合成 resize 同上
 
     function unmount() {
       if (card) delete card.dataset.flight;

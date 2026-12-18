@@ -13,6 +13,8 @@
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const root = typeof window !== 'undefined' ? window : globalThis;
+  const langOf = () => { try { const l = root.XAM && root.XAM.I18n && root.XAM.I18n.getLang && root.XAM.I18n.getLang(); return l === 'en' || l === 'ja' ? l : 'zh'; } catch (e) { return 'zh'; } };
+  const L3 = (zh, en, ja) => { const l = langOf(); return l === 'en' ? en : l === 'ja' ? ja : zh; };
   if (root.XAMPostExport) return;
 
   function esc(s) { // 统一口径 text-core（五字符全转）
@@ -70,10 +72,10 @@
   function statsText(tw) {
     const c = tw.counts || {};
     const parts = [];
-    if (c.like != null) parts.push('♥ ' + c.like);
-    if (c.rt != null) parts.push('↻ ' + c.rt);
-    if (c.rep != null) parts.push('💬 ' + c.rep);
-    if (c.view != null) parts.push('👁 ' + c.view);
+    if (Number.isFinite(Number(c.like)) && c.like != null && c.like !== '') parts.push('♥ ' + c.like);
+    if (Number.isFinite(Number(c.rt)) && c.rt != null && c.rt !== '') parts.push('↻ ' + c.rt);
+    if (Number.isFinite(Number(c.rep)) && c.rep != null && c.rep !== '') parts.push('💬 ' + c.rep);
+    if (Number.isFinite(Number(c.view)) && c.view != null && c.view !== '') parts.push('👁 ' + c.view);
     return parts.join(' · ');
   }
 
@@ -123,7 +125,8 @@
     }).join('\n');
 
     const gen = dateOf(Date.now()) + ' ' + timeOf(Date.now());
-    return '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8">' +
+    const langAttr = L3('zh-CN', 'en', 'ja');
+    return '<!DOCTYPE html>\n<html lang="' + langAttr + '"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>@' + esc(handle) + t(' 原创推文归档</title>') +
       '<style>' +
@@ -169,6 +172,7 @@
       t('> 共 ') + list.length + t(' 条 · 生成于 ') + dateOf(Date.now()) + ' ' + timeOf(Date.now()) + t(' · X助手本地导出'),
       ''
     ];
+    if (!list.length) lines.push(L3('没有符合条件的原创推文。', 'No original posts match the filters.', '条件に一致するオリジナルポストがありません。'), ''); // 空态同 HTML 版文案三语
     let curDate = null;
     list.forEach((tw) => {
       const d = dateOf(validTs(tw.ts));
@@ -203,7 +207,7 @@
     list.forEach((tw) => {
       const c = tw.counts || {};
       const types = Array.isArray(tw.media)
-        ? Array.from(new Set(tw.media.map((m) => (m && m.t === 'photo' ? t('图片') : t('视频'))))).join('/') : '';
+        ? Array.from(new Set(tw.media.map((m) => (m && (m.t === 'photo' || m.t === 'gif') ? t('图片') : t('视频'))))).join('/') : ''; // gif 同 mediaHtml/MD 口径
       rows.push([
         tw.id, postUrl(tw), tw.handle || tw.h || '',
         (isFinite(validTs(tw.ts)) ? new Date(validTs(tw.ts)).toISOString() : ''), tw.txt,

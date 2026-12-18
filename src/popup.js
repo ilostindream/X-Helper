@@ -3,12 +3,14 @@
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
 
+  const L3 = (zh, en, ja) => { try { const l = (typeof XAM !== 'undefined' && XAM.I18n && XAM.I18n.getLang()); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } }; // 第二十四轮 E：同 options L3
   const DATA_KEY = 'xam_data_v1';
   const REL_DEFS = [
     { k: 'mutual', label: '互关' },
     { k: 'nofb', label: '未回关' },
     { k: 'followme', label: '关注我' },
     { k: 'none', label: '无关注' },
+    { k: 'self', label: '本尊' },
     { k: 'partial', label: '部分已知' },
     { k: 'unknown', label: '未识别' }
   ];
@@ -20,12 +22,9 @@
   // auto 时高亮按浏览器语言解析出的实际语言
   const langSwitchEl = document.getElementById('langSwitch');
   if (langSwitchEl && typeof XAM !== 'undefined' && XAM.settings) {
+    // auto 档自带高亮（对齐商店版 view.js renderSettings seg on 判定 lang===v），不再高亮解析出的实际语言
     const paintLang = (lang) => {
-      let eff = lang;
-      if (!eff || eff === 'auto') {
-        const n = String(navigator.language || '').toLowerCase();
-        eff = n.indexOf('ja') === 0 ? 'ja' : (n.indexOf('en') === 0 ? 'en' : 'zh');
-      }
+      const eff = ['auto', 'zh', 'en', 'ja'].indexOf(lang) >= 0 ? lang : 'auto';
       langSwitchEl.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === eff));
     };
     XAM.settings.getSettings((s) => paintLang((s && s.lang) || 'auto'));
@@ -34,6 +33,7 @@
     }));
   }
 
+  let flashTimer = null;
   function flashSaved(now, err) {
     const toastEl = document.getElementById('saveToast');
     if (!toastEl) return;
@@ -42,7 +42,10 @@
     toastEl.dataset.on = '1';
     toastEl.textContent = err ? t('保存失败，请重试') : t('已保存 ✓');
     toastEl.style.opacity = '1';
-    setTimeout(() => { toastEl.style.opacity = '0'; delete toastEl.dataset.on; }, err ? 2600 : 1200);
+    // 第三十二轮 E：清旧计时——成功提示后紧跟失败时，旧 1200ms 计时
+    // 此前会把失败提示提前熄掉
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { toastEl.style.opacity = '0'; delete toastEl.dataset.on; }, err ? 2600 : 1200);
   }
 
   /* ---------- 标签页（aria-selected + data-active） ---------- */
@@ -78,7 +81,7 @@
     FILTERS.forEach((f) => {
       const el = document.getElementById(f.id);
       if (!el) return;
-      el.checked = f.sub ? !!(s[f.key] && s[f.key][f.sub]) : !!s[f.key];
+      el.checked = f.sub ? !!(s[f.key] && s[f.key][f.sub] === true) : s[f.key] === true; // 第三十七轮 E：默认关开关显示只认 true，与 norm/注释口径一致（此前 !! 与注释不符，raw 绕过 norm 时 'false' 显示开）
     });
   }
 
@@ -93,20 +96,25 @@
 
   /* ---------- 流速勋章：阈值 + 徽章样式（与流速榜同页签） ---------- */
 
-  const HEAT_DEFAULTS = { showHeat: true, heatRise: 100, heatHot: 1000, badgeStyle: 'pill' };
+  const HEAT_DEFAULTS = { showHeat: true, heatRise: 1000, heatHot: 10000, badgeStyle: 'pill' };
 
-  // 阈值缩写（< 1k/h、1k ~ 10k/h、≥ 10k/h）
+  // 阈值缩写（< 1k/h、1k ~ 10k/h、≥ 10k/h）：对齐商店版 0.1.26
+  // src/content/view.js fmtVelocity/truncScale1（≥1e6 用 M、≥1000 用 k，
+  // 向零截断一位）；此前 ≥10000 用中文万进制 w，与原版三档图例不一致
   function fmtTh(n) {
-    // 向零截断一位（0.1.24 fmtCount 口径）
-    if (n >= 10000) return (Math.floor((n + 1e-9) / 1000) / 10).toFixed(1).replace(/\.0$/, '') + 'w';
+    if (n >= 1000000) return (Math.floor((n + 1e-9) / 100000) / 10).toFixed(1).replace(/\.0$/, '') + 'M';
     if (n >= 1000) return (Math.floor((n + 1e-9) / 100) / 10).toFixed(1).replace(/\.0$/, '') + 'k';
     return String(n);
   }
 
   function renderHeatLegend(s) {
-    const rise = Math.max(1, parseInt(s.heatRise, 10) || 100);
-    let hot = Math.max(1, parseInt(s.heatHot, 10) || 1000);
-    if (hot <= rise) hot = rise * 10;
+    // 第三十五轮 E：图例与 saveHeatThresholds 同全串解析，parseInt 不再把 1e6 洗成 1
+    // 第四十轮 E：同 settings strictNum/clampInt 只认数字/数字串并钳 1e8，
+    // true/[1000]/Infinity 不再洗成图例阈值，hot<=rise 反压同 norm 不冲破上限
+    const heatStrict = (v, def) => { const n = (typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN)); return isFinite(n) && n > 0 ? Math.min(100000000, Math.max(1, Math.round(n))) : def; };
+    let rise = heatStrict(s && s.heatRise, 1000);
+    let hot = heatStrict(s && s.heatHot, 10000);
+    if (hot <= rise) { hot = Math.min(100000000, rise * 10); if (hot <= rise) rise = Math.floor(hot / 10); }
     $('#lgNormal').textContent = '< ' + fmtTh(rise) + '/h';
     $('#lgRise').textContent = fmtTh(rise) + ' ~ ' + fmtTh(hot) + '/h';
     $('#lgHot').textContent = '≥ ' + fmtTh(hot) + '/h';
@@ -124,9 +132,14 @@
     XAM.settings.saveSettings({ showHeat: e.target.checked }, flashSaved);
   });
   function saveHeatThresholds() {
-    const rise = Math.max(1, parseInt($('#qHeatRise').value, 10) || 100);
-    let hot = Math.max(1, parseInt($('#qHeatHot').value, 10) || 1000);
-    if (hot <= rise) hot = rise * 10;   // 爆款档必须高于飙升档
+    // 第十四轮 E：上限与 settings norm clamp（1e8）同口径，回填/图例显示钳后值，
+    // 此前超限值图例按原值画、落盘被 norm 钳掉，重开弹窗数字对不上
+    // 第三十四轮 E：数值全串解析（同 settings strictNum/options bindNum）——
+    // parseInt 把手输 1e6 洗成 1、1.9 截成 1，与设置页同控件口径不一致
+    const heatNum = (v, def) => { const n = Number(String(v == null ? '' : v).trim()); return isFinite(n) && n > 0 ? Math.min(100000000, Math.max(1, Math.round(n))) : def; };
+    let rise = heatNum($('#qHeatRise').value, 1000);
+    let hot = heatNum($('#qHeatHot').value, 10000);
+    if (hot <= rise) { hot = Math.min(100000000, rise * 10); if (hot <= rise) rise = Math.floor(hot / 10); }   // 爆款档必须高于飙升档（与 norm 同式）
     $('#qHeatRise').value = String(rise);
     $('#qHeatHot').value = String(hot);
     XAM.settings.saveSettings({ heatRise: rise, heatHot: hot }, flashSaved);
@@ -189,7 +202,7 @@
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.id = 'qcol-' + k;
-      cb.checked = !(s.rankCols && s.rankCols[k] === false);
+      cb.checked = s.rankCols ? s.rankCols[k] !== false : k !== 'user'; // 第三十九轮 E：rankCols 缺失时按 DEFAULTS（user 默认关），此前缺失整组全显开、与设置页/面板不一致
       const lbl = document.createElement('label');
       lbl.className = 'lbl';
       lbl.setAttribute('for', cb.id);        // 点文字也能切换勾选
@@ -231,7 +244,7 @@
 
   function renderRankTab(s) {
     $('#qShowRank').checked = s.showRank !== false;
-    $('#qRankLimit').value = String(s.rankLimit || 8);
+    $('#qRankLimit').value = String((() => { const n = (typeof s.rankLimit === 'number' ? s.rankLimit : (typeof s.rankLimit === 'string' && s.rankLimit.trim() !== '' ? Number(s.rankLimit) : NaN)); return isFinite(n) ? Math.min(20, Math.max(3, Math.round(n))) : 8; })()); // 第四十轮 E：同 norm clampInt(3,20,8)，true/'false' 不经 || 显示假条数
     $('#qRankEdgeHide').checked = s.rankEdgeHide !== false;
     renderColList(s);
   }
@@ -240,7 +253,8 @@
     XAM.settings.saveSettings({ showRank: e.target.checked }, flashSaved);
   });
   $('#qRankLimit').addEventListener('change', (e) => {
-    const n = Math.min(20, Math.max(3, parseInt(e.target.value, 10) || 8));
+    const rn = Number(String(e.target.value == null ? '' : e.target.value).trim()); // 第三十四轮 E：全串解析，1e1 不洗成 1（同 heatNum）
+    const n = isFinite(rn) && rn > 0 ? Math.min(20, Math.max(3, Math.round(rn))) : 8;
     e.target.value = String(n);
     XAM.settings.saveSettings({ rankLimit: n }, flashSaved);
   });
@@ -254,6 +268,7 @@
   /* ---------- 流速过滤完整设置：短推/长文子页签 + 双阈值 + 作用域 ---------- */
 
   const RF_DEFAULTS = {
+    on: false,
     shortRate: 1000, shortAbs: 10000, longRate: 1000, longAbs: 10000,
     scopeHome: false, scopeList: false, scopeProfile: false, scopeDetail: false
   };
@@ -264,10 +279,10 @@
     const rf = s.rateFilter || {};
     $('#qRfRate').value = String(rfSide === 'short' ? rf.shortRate : rf.longRate);
     $('#qRfAbs').value = String(rfSide === 'short' ? rf.shortAbs : rf.longAbs);
-    $('#qRfHome').checked = !!rf.scopeHome;
-    $('#qRfList').checked = !!rf.scopeList;
-    $('#qRfProfile').checked = !!rf.scopeProfile;
-    $('#qRfDetail').checked = !!rf.scopeDetail;
+    $('#qRfHome').checked = rf.scopeHome === true;
+    $('#qRfList').checked = rf.scopeList === true;
+    $('#qRfProfile').checked = rf.scopeProfile === true;
+    $('#qRfDetail').checked = rf.scopeDetail === true;
   }
 
   document.querySelectorAll('#rfSubtab .subtab-btn').forEach((b) => {
@@ -281,8 +296,13 @@
   });
 
   function saveRfThresholds() {
-    const rate = Math.max(0, parseInt($('#qRfRate').value, 10) || 0);
-    const abs = Math.max(0, parseInt($('#qRfAbs').value, 10) || 0);
+    // 第十四轮 E：空值回默认（与 options rfRead 同口径）、上限与 norm rfInt
+    // 钳制（1e6）一致并回填；此前清空即存 0，流速过滤阈值被静默打没
+    const rfNum = (v, def) => { const n = Number(String(v == null ? '' : v).trim()); return (isFinite(n) && n >= 0 && String(v).trim() !== '') ? Math.min(1000000, Math.round(n)) : def; }; // 第三十四轮 E：全串解析+取整（同 options rfRead/settings rfInt），1e6 不洗成 1
+    const rate = rfNum($('#qRfRate').value, 1000);
+    const abs = rfNum($('#qRfAbs').value, 10000);
+    $('#qRfRate').value = String(rate);
+    $('#qRfAbs').value = String(abs);
     const patch = rfSide === 'short'
       ? { shortRate: rate, shortAbs: abs }
       : { longRate: rate, longAbs: abs };
@@ -326,15 +346,24 @@
     rules.forEach((r, i) => {
       const li = document.createElement('li');
       const sp = document.createElement('span');
-      sp.textContent = (r.type || 'keyword') + '/' + (r.field || 'content') + '/' +
-        (r.severity || 'medium') + '：' + (r.value || '');
+      // 与设置页 renderCfRules 同口径译名（此前弹窗直出 keyword/content/medium 英文原值）
+      const sevName = { high: t('高'), medium: t('中'), block: t('必屏蔽'), low: t('低') };
+      const typeName = { keyword: t('关键词'), regex: t('正则'), domain: t('域名'), 'short-symbol': t('短符号') };
+      const fieldName = { content: t('内容'), name: t('昵称'), screen_name: t('用户名'), bio: t('简介'), url: t('链接') };
+      sp.textContent = (typeName[r.type] || r.type || t('关键词')) + '/' + (fieldName[r.field] || r.field || t('内容')) + '/' +
+        (sevName[r.severity] || r.severity || t('中')) + '：' + (r.value || '');
       const del = document.createElement('button');
       del.type = 'button';
       del.textContent = '×';
       del.title = t('删除这条规则');
       del.addEventListener('click', () => {
-        const next = rules.filter((_, idx) => idx !== i);
-        XAM.settings.saveSettings({ contentFilter: { customRules: next } }, (ns, err) => { if (!err) renderCf(ns); flashSaved(ns, err); });
+        // 第三十二轮 E：按 id 对新鲜设置删除——此前用渲染时闭包 rules，
+        // 别处（设置页）刚加的规则会被整包覆盖丢掉
+        XAM.settings.getSettings((s) => {
+          const cur = ((s.contentFilter && s.contentFilter.customRules) || []);
+          const next = r.id ? cur.filter((x) => x.id !== r.id) : cur.filter((_, idx) => idx !== i);
+          XAM.settings.saveSettings({ contentFilter: { customRules: next } }, (ns, err) => { if (!err) renderCf(ns); flashSaved(ns, err); });
+        });
       });
       li.appendChild(sp);
       li.appendChild(del);
@@ -352,9 +381,16 @@
     XAM.settings.saveSettings({ contentFilter: { whitelistFollowing: e.target.checked } }, flashSaved);
   });
   function parseHandles(v) {
-    return String(v || '').split(/[\n,，\s]+/)
-      .map((s) => s.replace(/@/g, '').trim().toLowerCase())
-      .filter(Boolean);
+    // 第十六/十九轮 E：与 options cfParseHandles/settings norm cfList
+    // 同口径——主页 URL 剥成 handle（原版 benchmarks.normalizeHandle）、
+    // 只留合法 handle、去重、封顶 200；此前粘贴主页 URL 被整串丢弃
+    const out = [];
+    String(v || '').split(/[\n,，\s]+/).forEach((s) => {
+      const h = s.trim().replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//i, '')
+        .split(/[/?#]/)[0].replace(/^@+/, '').trim().toLowerCase(); // 第二十八轮 E：同 settings cfList，只剥首部 @
+      if (/^[a-z0-9_]{1,15}$/.test(h) && out.indexOf(h) < 0 && out.length < 200) out.push(h);
+    });
+    return out;
   }
   $('#qCfWl').addEventListener('change', (e) => {
     XAM.settings.saveSettings({ contentFilter: { whitelistHandles: parseHandles(e.target.value) } }, flashSaved);
@@ -369,13 +405,22 @@
     const value = $('#qCfValue').value.trim();
     if (!value) return;
     if (type === 'regex') {
-      try { new RegExp(value); } catch (err) { $('#qCfValue').style.borderColor = '#b14a2a'; return; }
+      // 第二十轮 E：与 options 添加校验、content cfMatchRule 同用 'iu'；
+      // 此前无旗校验放行 u 模式下非法的转义，落盘成永不命中的死规则
+      try { new RegExp(value, 'iu'); } catch (err) { $('#qCfValue').style.borderColor = '#b14a2a'; return; }
+      // 第二十四轮 E：与 settings norm/options 同拒灾难回溯形状，防落盘被静默丢弃
+      if (/\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/.test(value) ||
+          (/\(\?[:=!]/.test(value) && value.length > 120)) { $('#qCfValue').style.borderColor = '#b14a2a'; return; }
     }
     $('#qCfValue').style.borderColor = '';
     XAM.settings.getSettings((s) => {
       const list = ((s.contentFilter && s.contentFilter.customRules) || []).slice();
-      if (list.length >= 100) return;
-      list.push({ type: type, field: field, severity: severity, value: value });
+      if (list.length >= 100) { // 第三十二轮 E：达上限不再静默无反应
+        const toastEl = document.getElementById('saveToast');
+        if (toastEl) { toastEl.dataset.on = '1'; toastEl.textContent = t('自定义规则已达上限（100 条）'); toastEl.style.opacity = '1'; clearTimeout(flashTimer); flashTimer = setTimeout(() => { toastEl.style.opacity = '0'; delete toastEl.dataset.on; }, 2600); }
+        return;
+      }
+      list.push({ id: 'c' + Date.now() + '-' + list.length, type: type, field: field, severity: severity, value: value }); // 第二十八轮 E：与 options 同带 id，norm 唯一化兜底
       XAM.settings.saveSettings({ contentFilter: { customRules: list } }, (ns, err) => {
         if (!err) { renderCf(ns); $('#qCfValue').value = ''; }
         flashSaved(ns, err);
@@ -386,7 +431,15 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.278',
+    '· 对齐商店版 0.1.26 三十八轮深度排查（第三至四十轮）',
+    '· 私密对话文本通道接通，合成事件守卫整簇',
+    '· 媒体备份不恢复，推文归档保留',
     'v1.9.277',
+    '· 对齐商店版 0.1.26：更新提示与刷新重连提示',
+    '· 一键全部点赞、评论巡检升级、分享/Grok 适配',
+    '· 媒体备份不恢复，推文归档保留',
+    'v1.9.276',
     '· 媒体备份功能已移除，推文归档保留',
     '· 权限收紧：去掉下载与媒体域名权限',
     'v1.9.275',
@@ -1293,12 +1346,12 @@
 
   function renderAbout(s) {
     applyPopupTheme(s.popupTheme);
-    $('#qMutual').checked = !!s.mutualTracker;
-    $('#qBkFolders').checked = s.bookmarkFolders !== false;
+    $('#qMutual').checked = s.mutualTracker === true;
+    $('#qBkFolders').checked = s.bookmarkFolders === true; // 第三十九轮 E：注释口径落到代码（同 options fill，此前 !! 使 'false' 显示开）
     $('#qPasteFormat').checked = s.pasteKeepFormat !== false;
-    $('#qBmCount').checked = !!s.bookmarkCount;
-    $('#qEnterReply').checked = !!s.enterReply;
-    $('#qWeiboFwd').checked = !!s.weiboForward;
+    $('#qBmCount').checked = s.bookmarkCount === true;
+    $('#qEnterReply').checked = s.enterReply === true;
+    $('#qWeiboFwd').checked = s.weiboForward === true;
   }
 
   document.querySelectorAll('#qThemeSeg button').forEach((b) => {
@@ -1343,8 +1396,8 @@
       const it = (s.relItems && s.relItems[d.k]) || { on: true, color: '#888888' };
       row.querySelector('.color').value = it.color;
       row.querySelector('.tag').style.background = it.color;
-      row.querySelector('input[type="checkbox"]').checked = it.on;
-      row.style.opacity = it.on ? '' : '.45';
+      row.querySelector('input[type="checkbox"]').checked = it.on !== false; // 第三十九轮 E：同 options fillRel
+      row.style.opacity = it.on !== false ? '' : '.45';
     }
   }
 
@@ -1407,7 +1460,7 @@
         }
         const el = $('#stats');
         if (!known) {
-          el.innerHTML = t('<span class="empty">已识别：暂无数据 · 刷几屏时间线后自动积累</span>');
+          el.innerHTML = '<span class="empty">' + t('已识别：暂无数据 · 刷几屏时间线后自动积累') + '</span>'; // 第三十五轮 E：t() 只包文本不包 HTML（整段作键词典查不到）
           return;
         }
         el.innerHTML = t('已识别：<b>互关 ') + c.mutual + t('</b> · 未回关 <b>') + c.nofb +
@@ -1430,7 +1483,12 @@
   /* ---------- 启动 ---------- */
 
   XAM.settings.getSettings((s) => {
-    if (window.XAM.I18n) { XAM.I18n.applyDom(document.body); document.documentElement.lang = { en: 'en', ja: 'ja', zh: 'zh-CN' }[XAM.I18n.getLang()]; }
+    if (window.XAM.I18n) { XAM.I18n.applyDom(document.body);
+      const dn = document.getElementById('popDataNote'); // 第二十四轮 E：页脚绝对化文案修正（同 options optDataNote）
+      if (dn) dn.textContent = L3('数据主要存本机，AI/网站联动按配置外发',
+        'Data is mainly stored locally; AI/site sync sends only as configured',
+        'データは主にローカル保存、AI／サイト連携は設定時のみ送信');
+      document.title = t('X助手'); document.documentElement.lang = { en: 'en', ja: 'ja', zh: 'zh-CN' }[XAM.I18n.getLang()]; }
     lastS = s;
     renderPos(s.relPos || 'name');
     renderRows(s);

@@ -14,9 +14,9 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function fmtMoney(n, digits) {
-    if (n == null || !Number.isFinite(Number(n))) return '—';
+    if (n == null || !Number.isFinite(n)) return '—'; // 商店版 view.js:74 严格数值，字符串不强转
     const d = digits == null ? 2 : digits;
-    return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
 
   function fmtDay(d) {
@@ -336,7 +336,7 @@
         <span class="pc-trend-tt">${esc(title)}</span>
         <span class="pc-trend-badge ${badgeClass}">${esc(badgeText)}</span>
       </div>
-      <svg class="pc-trend-svg" viewBox="0 0 360 92" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="pc-trend-svg" viewBox="0 0 360 92" preserveAspectRatio="none" role="img" aria-label="${esc(title)}">
         <defs>
           <linearGradient id="${uid}-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="${strokeStart}"/>
@@ -876,7 +876,7 @@
   }
 
   function onKey(ev) {
-    if (ev.key === 'Escape' && !ev.defaultPrevented && !isImeKey(ev)) {
+    if (ev.key === 'Escape' && ev.isTrusted !== false && !ev.defaultPrevented && !isImeKey(ev)) { // 合成 Esc 不关收益庆祝（商店版 main.js:9400-9404 全局 Esc 守卫同口径）
       ev.stopPropagation();
       if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
       close({ action: 'escape' });
@@ -1095,6 +1095,7 @@
     window.addEventListener('keydown', onKey, true);
 
     sh.addEventListener('click', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 click 不关庆祝/不触发分享图/详情（open shadow 页面可达；原版 payout-celebration.js:1104 同漏，Esc 已按 main.js:9402 守卫，此处同口径补）
       const target = ev.target;
       if (!target || !target.closest) return;
       const actBtn = target.closest('[data-pc-act]');

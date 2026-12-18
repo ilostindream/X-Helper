@@ -235,7 +235,7 @@
     const mod = encode(text);
     if (!mod) return '';
     const size = mod.length, quiet = 2, total = size + quiet * 2;
-    const w = px || 72;
+    const w = Number.isFinite(px) && px > 0 ? Math.min(1024, Math.max(16, Math.round(px))) : 72; // 钳尺寸防 Infinity/负数进 SVG 属性
     let d = '';
     mod.forEach((row, y) => row.forEach((v, x) => { if (v) d += 'M' + (x + quiet) + ' ' + (y + quiet) + 'h1v1h-1z'; }));
     return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 ' + total + ' ' + total + '" role="img" aria-label="QR">' +

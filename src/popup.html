@@ -8,12 +8,13 @@
 </head>
 <body>
   <header class="hd">
-    <div class="tt"><span class="wordmark" role="img" aria-label="X-Helper">𝕏-Helper</span><span>快捷设置 · 只读取页面已加载的数据</span></div>
+    <div class="tt"><span class="wordmark" role="img" aria-label="X-Helper">𝕏-Helper</span><span>快捷设置 · 数据主要存本机，联网功能可关闭</span></div>
     <!-- v1.9.49：按用户要求把「全部设置」从页脚左下角移到弹窗右上角（「关于」页签上方） -->
     <a href="#" id="openOptions" class="all-set" title="打开全部设置">⚙ 全部设置</a>
   </header>
   <div class="lang-row">
     <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+      <button type="button" data-lang="auto">跟随浏览器</button>
       <button type="button" data-lang="zh">中文</button>
       <button type="button" data-lang="en">EN</button>
       <button type="button" data-lang="ja">日本語</button>
@@ -64,6 +65,13 @@
         <input type="color" class="color" title="标记颜色">
         <label class="sw"><input type="checkbox"><i></i></label>
       </div>
+      <!-- 第二十三轮 E：补「本尊」行，与设置页七种关系同序同色（#f7b500，settings relItems.self） -->
+      <div class="row" data-k="self">
+        <span class="tag" style="background:#f7b500">本尊</span>
+        <div class="info"><b>本尊</b><span>你自己的推文（金色标出，不参与关系判定）</span></div>
+        <input type="color" class="color" title="标记颜色">
+        <label class="sw"><input type="checkbox"><i></i></label>
+      </div>
       <div class="row" data-k="partial">
         <span class="tag" style="background:#1d9bf0">部分已知</span>
         <div class="info"><b>部分已知</b><span>只回来一侧关系，按已知侧显示，不猜另一侧</span></div>
@@ -99,16 +107,16 @@
           </select>
         </label>
       </div>
-      <p class="fld-note">数据来自第三方公开榜单，不请求 X API、不上传本机数据。更多选项见「全部设置 → 时间线增强」。</p>
+      <p class="fld-note">数据来自第三方公开榜单，不请求 X API、不上传本机数据。更多选项见「全部设置 → 排行榜」。</p>
     </div>
 
     <!-- 卡片一：情报卡阈值与样式 -->
     <div class="card">
       <div class="card-t">情报卡阈值与样式</div>
       <div class="legend">
-        <div class="lg-row"><span class="lg-ico">🌱</span><span class="lg-name">正常</span><span class="lg-th" id="lgNormal">&lt; 100/h</span></div>
-        <div class="lg-row"><span class="lg-ico">🚀</span><span class="lg-name">飙升</span><span class="lg-th" id="lgRise">100 ~ 1k/h</span></div>
-        <div class="lg-row"><span class="lg-ico">🔥</span><span class="lg-name">爆款</span><span class="lg-th" id="lgHot">≥ 1k/h</span></div>
+        <div class="lg-row"><span class="lg-ico">🌱</span><span class="lg-name">正常</span><span class="lg-th" id="lgNormal">&lt; 1k/h</span></div>
+        <div class="lg-row"><span class="lg-ico">🚀</span><span class="lg-name">飙升</span><span class="lg-th" id="lgRise">1k ~ 10k/h</span></div>
+        <div class="lg-row"><span class="lg-ico">🔥</span><span class="lg-name">爆款</span><span class="lg-th" id="lgHot">≥ 10k/h</span></div>
       </div>
 
       <div class="row">
@@ -118,8 +126,8 @@
       </div>
 
       <div class="fld2">
-        <label class="fld">🚀 飙升阈值<input type="number" id="qHeatRise" min="1" step="1"></label>
-        <label class="fld">🔥 爆款阈值<input type="number" id="qHeatHot" min="1" step="1"></label>
+        <label class="fld">🚀 飙升阈值<input type="number" id="qHeatRise" min="1" max="100000000" step="1"></label>
+        <label class="fld">🔥 爆款阈值<input type="number" id="qHeatHot" min="1" max="100000000" step="1"></label>
       </div>
 
       <div class="fld1">
@@ -176,7 +184,7 @@
 
     <div class="row">
       <span class="tag" style="background:#f4212e">流速</span>
-      <div class="info"><b>流速过滤</b><span>隐藏浏览量过低的推文，只留真正在传播的</span></div>
+      <div class="info"><b>流速过滤 🔒Pro</b><span>隐藏浏览量过低的推文，只留真正在传播的</span></div>
       <label class="sw"><input type="checkbox" id="qRateFilter"><i></i></label>
     </div>
 
@@ -186,8 +194,8 @@
       <button type="button" class="subtab-btn" data-rf="long">长文 (X Article)</button>
     </div>
     <div class="fld1">
-      <label class="fld">views / 分钟 ≥<input type="number" id="qRfRate" min="0" step="1"></label>
-      <label class="fld">总浏览量 ≥<input type="number" id="qRfAbs" min="0" step="1"></label>
+      <label class="fld">views / 分钟 ≥<input type="number" id="qRfRate" min="0" max="1000000" step="1"></label>
+      <label class="fld">总浏览量 ≥<input type="number" id="qRfAbs" min="0" max="1000000" step="1"></label>
     </div>
 
     <div class="sec-t">作用域</div>
@@ -206,7 +214,7 @@
     </div>
     <div class="row">
       <span class="tag" style="background:#7856ff">屏蔽</span>
-      <div class="info"><b>内容屏蔽</b><span>评论区隐藏黄推 / 广告 / 引流</span></div>
+      <div class="info"><b>内容屏蔽 🔒Pro</b><span>评论区隐藏黄推 / 广告 / 引流</span></div>
       <label class="sw"><input type="checkbox" id="qContentFilter"><i></i></label>
     </div>
 
@@ -222,18 +230,18 @@
     </div>
 
     <div class="fld1">
-      <label class="fld">白名单账号<input type="text" id="qCfWl" placeholder="@a, @b" spellcheck="false"></label>
-      <label class="fld">黑名单账号<input type="text" id="qCfBl" placeholder="@spam1, @spam2" spellcheck="false"></label>
+      <label class="fld">白名单账号<input type="text" id="qCfWl" maxlength="10000" placeholder="@a, @b" spellcheck="false"></label>
+      <label class="fld">黑名单账号<input type="text" id="qCfBl" maxlength="10000" placeholder="@spam1, @spam2" spellcheck="false"></label>
     </div>
 
     <div class="sec-t">自定义规则</div>
     <div class="rule-row">
-      <select id="qCfType"><option value="keyword">关键词</option><option value="regex">正则</option></select>
+      <select id="qCfType"><option value="keyword">关键词</option><option value="regex">正则</option><option value="domain">域名</option><option value="short-symbol">短符号</option></select>
       <select id="qCfField"><option value="content">内容</option><option value="name">昵称</option><option value="screen_name">用户名</option><option value="url">链接</option></select>
-      <select id="qCfSev"><option value="high">高</option><option value="medium">中</option><option value="block">必屏蔽</option></select>
+      <select id="qCfSev"><option value="medium">中</option><option value="high">高</option><option value="block">必屏蔽</option></select>
     </div>
     <div class="rule-row2">
-      <input type="text" id="qCfValue" placeholder="要匹配的文字 / 正则" spellcheck="false">
+      <input type="text" id="qCfValue" maxlength="200" placeholder="要匹配的文字 / 正则" spellcheck="false">
       <button type="button" class="btn ghost" id="qCfAdd">添加</button>
     </div>
     <ul class="rule-list" id="qCfRules"></ul>
@@ -293,7 +301,9 @@
     <div class="btns"><button type="button" class="btn ghost" id="qChangelogBtn">查看更新说明</button></div>
     <pre class="changelog" id="qChangelog" hidden></pre>
 
-    <p class="ft-note">X助手 · v<span id="qVer">—</span><br>所有数据仅存本机浏览器，不上传任何服务器</p>
+    <!-- 第二十四轮 E：页脚文案运行时按三语修正为「主要存本机、按配置外发」
+         （popup.js popDataNote，i18n-core 不在本轮分区）；静态句为无 JS 回退 -->
+    <p class="ft-note">X助手 · v<span id="qVer">—</span><br><span id="popDataNote">数据主要存本机，AI/网站联动按配置外发</span></p>
   </section>
 
   <footer class="ft">
