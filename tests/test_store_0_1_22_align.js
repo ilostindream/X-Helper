@@ -10,7 +10,7 @@ ok('粉丝链：meta持久+DOM只取/followers+节流重试+诊断',()=>{assert.
 ok('箭头原版弧线+色值+下翻',()=>{assert.ok(wb.includes('M3 13Q9.2 12 10 3.4')&&wb.includes('#22795e')&&wb.includes('#b44b53'));assert.ok(css.includes('.xwb-delta.down svg{transform:scaleY(-1)}'));assert.ok(!wb.includes("'▲'"));});
 ok('曲线悬浮双列排行',()=>{for(const s of ['xwb-sw-compare','xwb-sw-posts-pair','暂无发帖数据','Top 5 /','xwb-sw-chip'])assert.ok(wb.includes(s),s);assert.ok(css.includes('min(620px'));});
 ok('趋势加载原版法阵无AI标签',()=>{assert.ok(wb.includes('stroke-dasharray="62 8 10 6"')&&wb.includes('INSIGHT_SCOUT_DATA'));assert.ok(!wb.includes("t('AI 趋势解读') + engineBadgeHtml"));});
-ok('热点按钮原值',()=>{assert.ok(css.includes('height:26px;padding:0 6px')&&css.includes('is-watched')&&css.includes('#007e55'));assert.ok(wb.includes('✓取消对标')&&wb.includes('❝'));});
+ok('热点按钮原值',()=>{assert.ok(css.includes('height:26px;padding:0 6px')&&css.includes('is-watched')&&css.includes('#007e55'));assert.ok(wb.includes('<span aria-hidden="true">✓</span>')&&wb.includes("t('取消对标')")&&wb.includes('<span aria-hidden="true">❝</span>'));}); // 十八轮 D 区：✓/❝ 独立 aria-hidden span（商店版 view.js:4205）
 ok('日历/气泡/分享/流速原版',()=>{assert.ok(css.includes('rotate(15deg) skewX(-2deg)'));assert.ok(core.includes('点我出 3 版草稿')&&wb.includes('17000'));assert.ok(core.includes('GIFT_SPIRIT_SVG'));assert.ok(content.includes('发布不足 6 分钟按 6 分钟计算')&&content.includes('rows: []'));});
 ok('feed精灵分工',()=>{assert.ok(core.includes('FEED_SPIRITS')&&content.includes('feedSpiritSvg(mode)'));});
 console.log('结果: '+pass+' 通过, '+fail+' 失败');process.exit(fail?1:0);

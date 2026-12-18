@@ -96,8 +96,8 @@ t('4 xct 预捕获/重试/kind + Grok 超时文案 + 免费降级', () => {
   assert.ok(cls.ja.includes('タイムアウト'));
   assert.strictEqual(cls.timedOut, true);
   const rl = Brain.classifyGrokError({ code: 'grok_rate_limited' });
-  assert.strictEqual(rl.zh, 'Grok 额度不足，可等待额度重置。');
-  assert.strictEqual(rl.en, 'Grok limit reached. Wait for quota reset.');
+  assert.strictEqual(rl.zh, 'Grok 请求过于频繁或额度已用完，请稍后重试'); // 0.1.26 ai-brain 文案
+  assert.strictEqual(rl.en, 'Grok usage limit reached. Please try again later.');
   assert.ok(read('src/workbench.js').includes('本周额度已用尽，可等待下周重置'));
   assert.ok(read('src/ai-sprite-front.js').includes('本周额度已用尽，可等待下周重置'));
 });
@@ -111,12 +111,13 @@ t('5 form 编辑器：多语言提交 + 原生 setter', () => {
 t('6 gallery 底边对齐 clamp 最低132', () => {
   const wb = read('src/workbench.js');
   assert.ok(wb.includes('Math.min(window.innerHeight - 12, 132)'));
-  assert.ok(wb.includes("alignItems: 'flex-end'"));
+  assert.ok(wb.includes("alignItems = 'flex-end'"));
   assert.ok(wb.includes('big.style.maxHeight = height'));
 });
-t('7 grok-image 无已有通道不新增入口', () => {
+t('7 grok-image 无生图入口（第二十三轮文本私密通道已接、生图仍待 Stone 拍板）', () => {
   const all = ['src/ai-sprite-front.js', 'src/content.js', 'src/background.js'].map(read).join('\n');
-  assert.ok(!/nativeGrok|waitForPicture|generatedPicture/.test(all), 'Stone 未拍板，不新增生图入口');
+  assert.ok(!/function waitForPicture|function generatedPicture|function readPicture|'xguru:grok-image'|'xam:grok-image'/.test(all), 'Stone 未拍板，不新增生图入口（注释提及不算）');
+  assert.ok(/nativeGrokTextTab/.test(all), '文本私密对话通道已接线');
 });
 t('8 草稿防污染：剥表头/只表头不生成/未闭合阈值', () => {
   assert.strictEqual(JSON.stringify(

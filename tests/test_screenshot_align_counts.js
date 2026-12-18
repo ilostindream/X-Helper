@@ -73,17 +73,19 @@ ok('今日发布按本地日历日：昨天下午的帖不算今日，近7天发
 
 ok('UI 标记齐全（工作台 1-8/11 + 内容脚本 9/10/12/13）', () => {
   const wb = read('workbench.js'), ct = read('content.js'), i18n = read('i18n-core.js');
-  for (const k of ['暂无可比数据', '同步X数据分析内容后查看', '恭喜成为蓝V大神', 'xam_celebrate_v1',
+  for (const k of ['暂无可比数据', '恭喜你，加入 X助手', 'xam_celebrate_v1', // 第28轮D：庆祝标题对齐 view.js:3786（品牌 X助手）
     '下一步：设置写作偏好', '先跳过', '今日发布', '今日新增', '计算过程：每日蓝V曝光相加',
-    '行业均值', '每千次蓝V曝光', '博士精灵提炼中…', 'AI趋势解读', '全部', '高匹配', '高流速',
+    '行业均值', '每千次蓝V曝光', '博士小精灵正在提炼爆款公式…', 'AI趋势解读', '全部', '高匹配', '高流速',
     'xwb-paycal', '当前估算']) assert.ok(wb.includes(k), 'workbench 缺 ' + k);
   for (const k of ['xam-polish-btn', 'xam-eval-btn', "t('润色')", '基于本文创作', '帮我写引用贴',
     'xam-feed-write-btn', 'heatTier', '刚发芽', '#00ba7c']) assert.ok(ct.includes(k), 'content 缺 ' + k);
+  assert.ok(!wb.includes('同步X数据分析内容后查看'), '自创空卡文案已删（原版无数据整卡不渲染）');
+  assert.ok(wb.includes("if (!live && !l7) return '';"), '无 trend 数据整卡不渲染');
   assert.ok(wb.includes("t('已赚')"), '图例已赚对齐原版');
   // Pro 只标不锁：常驻钮路径不得查 license
   const seg = ct.slice(ct.indexOf('decorateExtraBtns'), ct.indexOf('function decorateAiBtn'));
   assert.ok(!/licPro\s*\(|proLock/.test(seg), '润色不得锁 license');
-  for (const k of ['暂无可比数据', '恭喜成为蓝V大神', '博士精灵提炼中…', '基于本文创作'])
+  for (const k of ['暂无可比数据', '恭喜成为蓝V大神', '基于本文创作']) // 博士小精灵文案走 L3 内联三语（十四轮D）
     assert.ok(i18n.split('"' + k + '"').length >= 3, '三语缺 ' + k);
 });
 

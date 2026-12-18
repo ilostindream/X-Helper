@@ -15,11 +15,12 @@ t('菜单两项真实接通', () => {
   assert.ok(js.includes("a === 'sprite-analyze') openInsight()"));
   assert.ok(js.includes('W.openWriting'), '写稿开工作台');
 });
-t('菜单 UI：白底气泡、分隔线、悬停/聚焦显示、飞走隐藏', () => {
+t('菜单 UI：白底气泡、分隔线、portal 悬停/聚焦显示、飞走只留收回', () => {
   assert.ok(css.includes('.xwb-spirit-menu{') && css.includes('border-radius:10px'));
   assert.ok(css.includes('.xwb-spirit-menu button+button{border-top:1px solid var(--line)}'));
-  assert.ok(css.includes(':focus-within .xwb-spirit-menu'));
-  assert.ok(css.includes('.xf-away .xwb-spirit-menu'));
+  assert.ok(js.includes("root.addEventListener('mouseover', positionSpiritMenu)"));
+  assert.ok(js.includes("root.addEventListener('focusin', positionSpiritMenu)"));
+  assert.ok(js.includes('away !== isRecall'));
 });
 t('分析弹窗结构', () => {
   for (const k of ['帮我分析数据','历史记录','想看哪方面','想具体了解什么（选填）','开始分析'])
