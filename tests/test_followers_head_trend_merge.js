@@ -17,7 +17,7 @@ ok('acct-bar 原版布局：2/-1、11px、gap 1px 10px、无负边距无底边�
   const css = read('src/workbench.css');
   assert.ok(css.includes('.xwb-card .xwb-idmeta .xwb-acct-bar{grid-column:2/-1;grid-row:2;display:flex;align-items:center;gap:1px 10px;flex-wrap:wrap;overflow:clip;font-size:11px;line-height:1.3;color:var(--mute)}'));
   assert.ok(!css.includes('grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:6px'));
-  assert.ok(css.includes('.xwb-card .xwb-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:8px 10px 3px 12px'));
+  assert.ok(css.includes('.xwb-card .xwb-head{display:grid;flex:none;/* 原版 styles.js .head */grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:8px 10px 3px 12px'));
   assert.ok(css.includes('.xwb-card .xwb-acct-ver svg{width:11px;height:11px'));
 });
 

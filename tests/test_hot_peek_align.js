@@ -32,9 +32,9 @@ assert.ok(C.peekSnoozeUntil('today', now) >= now + 4 * 3600000, 'today snooze at
 const js = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 for (const s of ['scheduleHotPeek', 'maybeHotPeek', 'showHotPeek', 'hotPeekNext', 'hotPeekMute',
-  "t('起势热帖')", "t('热度推荐')", "t('平均每小时')", "t('换一条')", "t('引用写一条')", "t('借势写一条')", "t('今日免打扰')",
+  "t('起势热帖')", "L3('热度推荐 · 平均每小时 '", "L3('来自热点列表'", "t('换一条')", "t('引用写一条')", "t('借势写一条')", "t('今日免打扰')",
   'xwb-hotpeek-media', 'xwb-hotpeek-play', 'xwb-hotpeek-dur', 'data-peek="quote"', 'data-peek="expand"',
-  "setToggle('aiSpriteQuotes', '小精灵自动弹出', '发现高匹配热点时主动探头递稿')",
+  "setToggle('aiSpriteQuotes', '小精灵自动弹出',", // 第十九轮：提示改四态动态文案（view.js:46 autoPeekHint）,
   'xam_hot_peek_v1', 'xam_ai_sprite_state_v1']) assert(js.includes(s), 'workbench wires ' + s);
 assert(css.includes('.xwb-hotpeek-wrap{--bg:#fff;') && css.includes('position:fixed;z-index:2147483646;transition:top .2s'), 'card anchored placement');
 assert(js.includes('positionHotPeek') && js.includes('peekPlacement'), 'peek placement formula');

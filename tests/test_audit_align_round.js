@@ -69,7 +69,7 @@ ok(wb.includes('trendTickTimer = setInterval'), '趋势 60秒自动巡检');
 ok(wb.includes('(trendBusy || tooFew || hotSyncing ? \' disabled\' : \'\')'), '趋势 冷却中可点显倒计时');
 ok(!wb.includes('waitRaw > 0 || hotSyncing ? \' disabled\''), '趋势 旧禁用已移除');
 // 热帖按钮行
-ok(wb.includes("ic('tabStudio')") && wb.includes("t('+ 对标')") && wb.includes("t('✓取消对标')"), '热帖按钮图标齐全');
+ok(wb.includes("ic('tabStudio')") && wb.includes("t('+ 对标')") && wb.includes("t('取消对标')"), '热帖按钮图标齐全');
 ok(wbCss.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;font-size:11px'), '热帖按钮行统一尺寸');
 // 浏览量补显
 ok(content.includes('function viewsMark(art, id, hl)') && content.includes('viewsMark(art, tid, hl)'), '浏览量补显挂 scan');

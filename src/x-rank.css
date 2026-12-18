@@ -90,7 +90,9 @@
   padding: 0;
   font-family: inherit;
 }
+.xrk-btn { transition: background .14s ease, color .14s ease, transform .12s ease; } /* 原版 styles.js .pill-f 动效 + .tools .icon-btn transform .12s */
 .xrk-btn:hover { background: var(--xrk-bg-hover); color: var(--xrk-accent); }
+.xrk-btn:active { transform: scale(.93); } /* 原版 styles.js .tools .icon-btn:active */
 .xrk-btn:disabled { opacity: .45; cursor: default; }
 .xrk-btn.is-on { color: var(--xrk-accent); background: var(--xrk-accent-soft); }
 
@@ -122,7 +124,8 @@
   margin-right: 3px;
   vertical-align: -1px;
 }
-.xrk-tab:hover { background: var(--xrk-bg-soft); }
+.xrk-tab { transition: background .14s ease, color .14s ease; } /* 原版 styles.js .pill-f 动效 */
+.xrk-tab:hover { background: var(--xrk-bg-soft); color: var(--xrk-text); } /* 原版 styles.js .seg:hover:not(.on) */
 .xrk-tab.is-active { color: var(--xrk-accent); background: var(--xrk-accent-soft); }
 
 .xrk-filters { padding: 8px 10px; border-bottom: 1px solid var(--xrk-line); }
@@ -139,7 +142,8 @@
   font-family: inherit;
   line-height: 1.3;
 }
-.xrk-chip:hover { background: var(--xrk-bg-soft); }
+.xrk-chip { transition: background .14s ease, color .14s ease, border-color .14s ease; } /* 原版 styles.js .pill-f 动效 */
+.xrk-chip:hover { background: var(--xrk-bg-soft); color: var(--xrk-text); } /* 原版 styles.js .pill-f:hover:not(.on) */
 .xrk-chip.is-active {
   border-color: var(--xrk-accent);
   color: var(--xrk-accent);
@@ -172,6 +176,7 @@
   padding: 9px 12px;
   border-bottom: 1px solid var(--xrk-line);
   cursor: pointer;
+  transition: background .12s ease; /* 原版 styles.js .cp-row */
 }
 .xrk-row:last-child { border-bottom: 0; }
 .xrk-row:hover { background: var(--xrk-bg-soft); }
@@ -229,6 +234,7 @@
   margin-top: 5px;
   cursor: pointer;
 }
+.xrk-sample { transition: background .12s ease; } /* 原版 styles.js .cp-row 动效 */
 .xrk-sample:hover { background: var(--xrk-bg-hover); }
 .xrk-sample-text {
   display: -webkit-box;
@@ -236,6 +242,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 11.5px;
+  line-height: 1.38; /* 原版 styles.js .cp-row-txt */
   color: var(--xrk-text);
   word-break: break-word;
 }
@@ -247,6 +254,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 12.5px;
+  line-height: 1.38; font-weight: 500; /* 原版 styles.js .cp-row-txt */
   color: var(--xrk-text);
   word-break: break-word;
 }
@@ -308,3 +316,22 @@
 .xrk-btn:focus-visible,.xrk-tab:focus-visible,.xrk-chip:focus-visible,.xrk-expand:focus-visible,.xrk-retry:focus-visible{outline:2px solid var(--xrk-accent);outline-offset:-2px}
 .xrk-btn:active:not(:disabled),.xrk-tab:active,.xrk-chip:active,.xrk-retry:active{background:var(--xrk-bg-hover)}
 .xrk-row:active{background:var(--xrk-bg-hover)}
+
+/* 第十八轮 A 区：reduced-motion 此前全无，停 btn/tab/chip/row/sample 过渡（原版 styles.js .pill-f 动效口径） */
+@media (prefers-reduced-motion:reduce){.xrk-btn,.xrk-tab,.xrk-chip,.xrk-row,.xrk-sample,.xrk-list::-webkit-scrollbar-thumb{transition:none}}
+
+/* ===== 第二十五轮 A 区 CSS 数值/动效遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:2310-2312 .pill-f transition background/color .14s ease：
+   咱们 .xrk-expand/.xrk-retry hover 变色此前无过渡、.xrk-ft span hover 同；
+   .xrk-expand 此前无 :active（同文件其余钮照 styles.js:200
+   .panel-actions button:active background var(--line)，此处 --xrk-bg-hover） */
+.xrk-expand,.xrk-retry{transition:background .14s ease,color .14s ease,border-color .14s ease}
+.xrk-ft span{transition:color .14s ease}
+.xrk-expand:active{background:var(--xrk-bg-hover)}
+@media (prefers-reduced-motion:reduce){.xrk-expand,.xrk-retry,.xrk-ft span{transition:none}}
+
+/* ===== 第二十八轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:199 .panel-actions button:focus-visible
+   outline 2px solid var(--blue)/outline-offset -2px：
+   咱们 .xrk-row/.xrk-sample/.xrk-ft span 皆 tabindex=0 可聚焦，此前无焦点环 */
+.xrk-row:focus-visible,.xrk-sample:focus-visible,.xrk-ft span:focus-visible{outline:2px solid var(--xrk-accent);outline-offset:-2px}

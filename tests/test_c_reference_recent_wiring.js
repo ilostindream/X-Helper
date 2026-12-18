@@ -96,15 +96,15 @@ t('buildTrendPrompt：带 recentPerHour 与原版解读指令', () => {
   const items = [{ text: '热帖', velocity: 5000, engRate: 0.05, viewSamples: [
     { at: now - 30 * 60000, views: 1000 }, { at: now, views: 2000 }] }];
   const zh = C.buildTrendPrompt(items, 'zh', ['AI'], now);
-  assert.ok(zh.includes('recentPerHour=2000'), zh.slice(0, 200));
-  assert.ok(zh.includes('只有同主题多帖都有两个区间且方向一致，才能说升温或降温'));
-  assert.ok(C.buildTrendPrompt(items, 'en', [], now).includes('recentPerHour lists interval rates'));
+  assert.ok(zh.includes('"recentPerHour":[2000]'), zh.slice(0, 200));
+  assert.ok(zh.includes('只有同主题多帖都有两个区间且方向一致，才能说'));
+  assert.ok(C.buildTrendPrompt(items, 'en', [], now).includes('avgPerHour 是发布以来的平均曝光。recentPerHour 是按时间从旧到新的区间曝光时速'));
 });
 
 t('静态接线：三处调用传 opts、悬浮/说明条/采样/now 均已接', () => {
   const wb = read('src/workbench.js');
   assert.ok(wb.includes("enrolled: verifiedOk && meta.status === 'enrolled'"), 'workbench opts');
-  assert.ok(wb.includes('renderReferenceTip(false)') && wb.includes('renderReferenceTip(true)'), 'reference tips');
+  assert.ok(wb.includes('renderReferenceTip(false)') && wb.includes('renderReferenceTip(earned)') && wb.includes('renderEarnedTip()'), 'reference tips');
   assert.ok(wb.includes('xwb-reference-note') && wb.includes('暂无发放记录，按每万次蓝 V 曝光'), 'reference note');
   assert.ok((wb.match(/C\.recordViewSample\(/g) || []).length >= 2, 'ingest sampling');
   assert.ok(wb.includes('buildTrendPrompt(items, trendRunLang, keywords, Date.now())'), 'trend now');

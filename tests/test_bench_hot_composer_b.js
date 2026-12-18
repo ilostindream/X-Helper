@@ -37,7 +37,7 @@ ok('少看归一：dismissedPosts 去重/限长/拒非法 id，旧作者级 dism
 
 ok('少看接线：按钮传帖子 id、toast 可撤销、热点列表与同类提示同口径', () => {
   assert.ok(wb.includes('data-act="hot-less" data-v="\' + esc(x.id)'), '传帖子 id 非作者');
-  assert.ok(wb.includes('C.dismissHotPost(studioLib, v)') && wb.includes('C.undismissHotPost(studioLib, v)'), '隐藏/撤销');
+  assert.ok(wb.includes('C.dismissHotPost(studioLib, v,') && wb.includes('C.undismissHotPost(studioLib, v, lessHandle)'), '隐藏/撤销（per-account 分账）');
   assert.ok(wb.includes("showUndo(t('已隐藏这条帖子')"), '可撤销 toast');
   assert.strictEqual((wb.match(/filterDismissedHotPosts/g) || []).length, 3, '列表+peek 两处');
   assert.ok(!wb.includes('dismissed.has(String(x.authorHandle'), '无作者级过滤残留');
@@ -79,7 +79,7 @@ ok('同步栏：sticky 底栏含状态+同步按钮，列表与详情共用', ()
   assert.ok(css.includes('margin:10px -14px -12px'), '在流内占位不遮末尾');
   const seg = wb.slice(wb.indexOf('function bmSyncBarHtml'), wb.indexOf('function renderBench'));
   assert.ok(seg.includes("data-act=\"bm-fetch-all\""), '同步按钮');
-  assert.ok(seg.includes("t('位待同步')") && seg.includes("t('自动保鲜')"), '同步状态');
+  assert.ok(seg.includes("t('位待同步')") && seg.includes('自动轮转更新'), '同步状态');
 });
 
 /* ---------- 风格卡内联编辑 ---------- */

@@ -39,7 +39,10 @@ t('ufHomeScope 文章页判 false', () => {
 t('scan/obsCb/定时器文章页停扫描', () => {
   assert.ok(content.includes('if (isArticlesRoute()) return;   // 文章页不扫推文'));
   assert.ok(content.includes('if (isArticlesRoute()) return;   // 文章页 DOM 变更不触发扫描'));
-  assert.ok(content.includes('applyArticlesRoutePanels();\n      if (isArticlesRoute()) return;'));
+  // 第十轮 D 区：800ms 轻轮询跑 applyArticlesRoutePanels+detectSelf（文章页跳过识别），
+  // 2.5s 扫描兜底文章页直接 return——两段分离后断言随之更新
+  assert.ok(content.includes('applyArticlesRoutePanels();\n      if (!isArticlesRoute()) detectSelf();'));
+  assert.ok(content.includes('if (isArticlesRoute()) return;\n      scheduleScan(0);'));
 });
 
 t('浮动面板文章页隐藏、离开恢复', () => {

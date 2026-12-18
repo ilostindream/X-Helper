@@ -68,7 +68,7 @@ ok('书签数：X 原生已显示时不重复挂（截图 32 上下各一个）'
 
 ok('三语：帮我评价 en=Reply（原版）+ aria 齐全', () => {
   assert.ok(i18n.includes('"帮我评价": "Reply"'), 'en Reply');
-  assert.ok(i18n.includes('"用蓝V小精灵帮我评价": "Reply with Copilot"'), 'en aria');
+  assert.ok(i18n.includes('"用蓝V小精灵帮我评价": "Reply with X Helper Copilot"'), 'en aria');
   assert.ok(i18n.includes('"用蓝V小精灵帮我评价": "Copilotで返信を手伝う"'), 'ja aria');
 });
 

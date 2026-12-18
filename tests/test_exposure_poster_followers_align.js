@@ -79,8 +79,8 @@ ok(poster.includes("typeof s === 'number'"), 'fmtDay 认毫秒时间戳');
 ok(poster.includes('getUTCMonth()') && poster.includes('getUTCDate()'), 'fmtDay UTC 取日');
 ok(!poster.includes("return m ? Number(m[2]) + '/' + Number(m[3]) : String(s || '');"), 'fmtDay 不再原样透传');
 ok(wb.includes('e.nextPayoutDateText ||'), '海报 next 优先日期字符串');
-ok(poster.includes("'×' + (data.share / 0.1).toFixed(1)"), '蓝V占比 ×倍数');
-ok(poster.includes("drawQr(g, cx + 10, qy, qs, SITE_URL)"), '二维码链接 SITE_URL');
+ok(poster.includes("ratio != null ? '×' + ratio.toFixed(1) : ''") && poster.includes('data.share / 0.1'), '蓝V占比 ×倍数');
+ok(poster.includes('drawQr(g, qx, qy, qs, SITE_URL)'), '二维码链接 SITE_URL（数据卡页脚 drawExposureFooter 原版 drawFooter 版式）');
 // fmtDay 行为：1797552000000 = 2026-12-18 UTC → 12/18
 {
   const m = poster.match(/function fmtDay\(s\) \{[\s\S]*?\n  \}/);

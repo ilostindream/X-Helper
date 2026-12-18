@@ -61,6 +61,6 @@ ok('CSS 心情/揉脸/work-spirit 原版数值', () => {
     '.xwb-studio-scholar .cp-spirit{width:60px;height:60px}'])
     assert.ok(css.includes(k), k);
   const t = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.strictEqual((t.match(/\}/g) || []).length - (t.match(/\{/g) || []).length, 1, 'brace diff unchanged (pre-existing)');
+  assert.strictEqual((t.match(/\}/g) || []).length - (t.match(/\{/g) || []).length, 0, 'brace balanced (round17 css cleanup)');
 });
 console.log(n + ' passed');

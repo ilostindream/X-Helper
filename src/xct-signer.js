@@ -263,10 +263,17 @@
       observer.observe(document.documentElement, { childList: true, subtree: true });
     }
     if (typeof document.addEventListener === 'function') {
-      document.addEventListener('DOMContentLoaded', () => {
+      // 合成 DOMContentLoaded 不抢跑/不吃掉 once：MAIN 世界页面脚本可
+      // 派发，抢跑会 stopCapture 断开观察器、动画帧/ chunk 未捕获即停
+      // （原版 page/xct-signer.js:266 同挂 once，咱们同 content 口径自守；
+      // 真实事件到达才摘监听，内部 captureFromDoc 不受影响）
+      const onCaptureReady = (e) => {
+        if (e && e.isTrusted === false) return;
+        document.removeEventListener('DOMContentLoaded', onCaptureReady);
         captureFromDoc(document);
         stopCapture();
-      }, { once: true });
+      };
+      document.addEventListener('DOMContentLoaded', onCaptureReady);
     }
   }
 

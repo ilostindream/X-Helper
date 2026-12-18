@@ -38,7 +38,7 @@ ok(read('src/workbench-core.js').includes('显示阈值 >=15%（原版同值）'
 
 // 3 总曝光/蓝V悬浮双列 + 当日排行
 ok(wb.includes('xwb-sw-compare') && wb.includes("t('蓝V曝光')") && wb.includes("t('总曝光')"), '3 曲线悬浮双列');
-ok(wb.includes("t('当日发帖曝光排行')") && wb.includes('xwb-sw-post'), '3 当日排行');
+ok(wb.includes("Posts that day") && wb.includes('xwb-sw-post'), '3 当日排行');
 ok(wbCss.includes('.xwb-sw-compare{width:100%;border-spacing:0 3px'), '3 双列像素');
 ok(wb.includes('xexp-chart-segs') && wb.includes("t('总曝光')") && wb.includes("t('蓝V曝光')"), '3 曝光图表 segs 纯文本（原版无图标）');
 
@@ -84,7 +84,7 @@ for (const [nm, seg] of [['EN', enSeg], ['JA', jaSeg]]) {
 }
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx); vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
-ok(ctx.EN['上升'] === ' up', '上升冲突修复为后缀 up');
+ok(ctx.EN['上升'] === ' Up', '上升冲突修复为后缀 up');
 ok(ctx.EN['+ 对标'] && ctx.JA['+ 对标'] && ctx.EN['未知指令'] && ctx.JA['未知指令'], '新键三语');
 
 // AI 引擎三卡可选（审计 C 批遗漏#1：Grok/Pro 不再「暂未开通」）

@@ -12,7 +12,7 @@ assert(js.includes('xwb-hitbar')&&js.includes('xwb-hitreply')&&js.includes("t('�
 assert(css.includes('.xwb-hitrank.r1')&&css.includes('.xwb-hitbar i.top'));
 assert(css.includes('max-width:82px')&&css.includes('overflow-wrap:anywhere'));
 // 建议选题行：浅色圆角行 + 去写稿浅蓝按钮（对齐参考图）
-assert(css.includes('.xwb-topicrow{display:flex;align-items:center;gap:8px;min-height:38px'),'topic row light single-line');
+assert(css.includes('.xwb-topicrow{display:flex;align-items:center;justify-content:space-between;gap:8px;'),'topic row light single-line'); // 原版 .ins-topic-btn justify-content:space-between（第八轮 C 区）
 assert(css.includes('.xwb-topicrow .xwb-hitgo{background:#e8f5fd;color:#1d9bf0'),'topic go light blue');
 // 爆款公式卡：bullet 前缀加粗 + 蓝点 + 浅蓝卡
 assert(js.includes('function formulaBulletsHtml'),'formula bullets helper');
@@ -22,5 +22,5 @@ const contentJs=fs.readFileSync('src/content.js','utf8');
 assert(contentJs.includes("t('帮我评价')")&&contentJs.includes("t('基于本文创作')")&&contentJs.includes('xam-feed-write-btn'),'timeline entry btn');
 // 对标详情头部：标题/刷新删除图标/用TA风格写/近30天已存更新时间
 const wbJs=fs.readFileSync('src/workbench.js','utf8');
-assert(wbJs.includes('xwb-bmhead-write')&&wbJs.includes("t('近30天已存')")&&wbJs.includes('xwb-bmstylehint'),'bench detail header');
+assert(wbJs.includes('xwb-bmhead-write')&&wbJs.includes("'近30天已存 ' + b.posts")&&wbJs.includes('xwb-bmstylehint'),'bench detail header');
 console.log('hit list align ok');

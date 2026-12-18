@@ -40,7 +40,7 @@ ok(/\.xwb-money b\{font-size:23px/.test(wbCss), 'U9 无 pill 大数字 23px（�
 // U19
 ok(wb.includes('xwb-ob-backdrop ob-backdrop') && wb.includes('xwb-ob-modal ob-modal'), 'U19 引导居中弹窗 ob-modal');
 ok(wb.includes('xwb-celeb-modal celeb-modal') && wb.includes('celeb-body') && wb.includes('celeb-actions'), 'U19 庆祝居中弹窗 celeb-modal');
-ok(wb.includes('spot-wrap show') && wb.includes('spot-dim') && wb.includes('spot-ring') && wb.includes('spot-tip'), 'U19 聚光灯 spot-* 类名对接');
+ok(wb.includes('spot-wrap') && wb.includes("classList.add('show')") && wb.includes('spot-dim') && wb.includes('spot-ring') && wb.includes('spot-tip'), 'U19 聚光灯 spot-* 类名对接');
 ok(wbCss.includes('.xwb-ob-modal,.ob-modal{') && wbCss.includes('max-width:400px'), 'U19 ob-modal max-w400');
 ok(wbCss.includes('.xwb-celeb-modal,.celeb-modal{') && wbCss.includes('max-width:444px'), 'U19 celeb-modal max-w444');
 ok(wb.includes("act.classList.contains('ob-backdrop') && e.target !== act"), 'U19 点遮罩关、点弹窗内不关');
@@ -79,7 +79,8 @@ ok(miss.length === 0, '#50 options.html 文本/placeholder 全可翻译' + (miss
 ok(!rr.includes('data-rv-stop'), '#51 data-rv-stop 已清');
 ok(!wb.includes('data-drag='), '#51 data-drag 已清');
 ok(!front.includes('is-open') && !front.includes('has-quote'), '#51 死状态类 is-open/has-quote 已清');
-ok(!front.includes('id="xfMain"') && !wb.includes('id="xwbAcctBar"') && !wb.includes('id="xwbSkillsCard"'), '#51 无引用 id 已清');
+// 十八轮 D 区：xwbAcctBar 已接线（两数皆未知整栏隐藏，商店版 view.js:5592-5623），不再是死 id
+ok(!front.includes('id="xfMain"') && !wb.includes('id="xwbSkillsCard"') && wb.includes("$('xwbAcctBar')"), '#51 无引用 id 已清（xwbAcctBar 十八轮已接线）');
 
 // #55 引用帖流速徽章
 ok(content.includes('quotedHeatMarker') && content.includes('quotedStatusId'), '#55 引用帖流速徽章+quotedStatusId');

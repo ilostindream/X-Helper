@@ -103,10 +103,16 @@
   function bodyIsDark() {
     try { const f = document.documentElement.dataset.xamTheme; if (f === 'dark') return true; if (f === 'light') return false; } catch (e) {}
     try {
-      var bg = getComputedStyle(document.body).backgroundColor || '';
-      var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (!m) return false;
-      return (Number(m[1]) * 0.299 + Number(m[2]) * 0.587 + Number(m[3]) * 0.114) < 110;
+      // 原版 main.js isDark：placeholder 黑底不判、alpha=0 不判、亮度<128 为暗，退 colorScheme
+      if (!document.getElementById('placeholder')) {
+        var bg = getComputedStyle(document.body).backgroundColor || '';
+        var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(bg);
+        if (m && (m[4] == null || Number(m[4]) > 0)) {
+          return (Number(m[1]) * 0.299 + Number(m[2]) * 0.587 + Number(m[3]) * 0.114) < 128;
+        }
+      }
+      var cs = document.documentElement && document.documentElement.style && document.documentElement.style.colorScheme;
+      return cs === 'dark';
     } catch (e) { return false; }
   }
   function syncTheme() {
@@ -131,6 +137,12 @@
 
   function ensureHost() {
     if (!enabled) return false;
+    // 商店版 main.js:3729-3731 isNoSidebarRoute：私信/分析/创作者/设置
+    // 路由无右栏面板；此前只看 sidebarColumn 是否存在，这些页仍挂榜单。
+    if (/^\/(messages|i\/account_analytics|i\/jf\/|settings\/|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) {
+      if (host && host.parentElement) host.remove();
+      return false;
+    }
     var sidebar = document.querySelector('[data-testid="sidebarColumn"]');
     if (!sidebar) return false;
     var target = findTarget(sidebar);
@@ -146,6 +158,33 @@
       app = el('div', 'xrk-card');
       shadow.append(link, app);
       shadow.addEventListener('click', onClick);
+      // 商店版 main.js:4072-4111 bindAutoHideScrollbars（1100ms）：.xrk-list
+      // 滚动/滚轮露出滚动条（CSS .xp-scrolling 已有，JS 此前从不加类）。
+      var ahTimers = new WeakMap();
+      var ahReveal = function (el) {
+        if (!el || !el.classList) return;
+        el.classList.add('xp-scrolling');
+        var prev = ahTimers.get(el);
+        if (prev) clearTimeout(prev);
+        ahTimers.set(el, setTimeout(function () { ahTimers.delete(el); el.classList.remove('xp-scrolling'); }, 1100));
+      };
+      shadow.addEventListener('scroll', function (ev) { if (ev.isTrusted !== false && ev.target && ev.target.nodeType === 1) ahReveal(ev.target); }, true); // 合成 scroll 不露滚动条（open shadow 页面可达，同 onClick 口径）
+      shadow.addEventListener('wheel', function (ev) {
+        if (ev.isTrusted === false) return; // 合成 wheel 不露滚动条
+        var cur = ev && ev.target;
+        while (cur && cur.nodeType === 1) {
+          if (cur.matches && cur.matches('.xrk-list') && (cur.scrollHeight > cur.clientHeight + 1 || cur.scrollWidth > cur.clientWidth + 1)) { ahReveal(cur); return; }
+          cur = cur.parentElement;
+        }
+      }, { passive: true });
+      shadow.addEventListener('keydown', function (ev) {
+        if (ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented || ev.repeat) return; // 商店版 view.js:6747 isImeKey 组词中不激活；合成 Enter/Space 不开链接，已处理/长按 repeat 不连开新页
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        var link = ev.target && ev.target.closest ? ev.target.closest('[data-xr-url]') : null;
+        if (!link || ev.target.closest('button[data-xr-action]')) return;
+        ev.preventDefault();
+        openUrl(link.getAttribute('data-xr-url'));
+      });
       host.setAttribute('data-theme', theme);
     }
     try {
@@ -186,6 +225,7 @@
     scanTimer = setTimeout(function () {
       scanTimer = null;
       if (!enabled) return;
+      if (/^\/(messages|i\/account_analytics|i\/jf\/|settings\/|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) { ensureHost(); return; }
       if (!ensureHost()) { armWatchdog(true); return; }
       syncTheme();
       if (!app.childElementCount) render();
@@ -304,6 +344,10 @@
     var n = el('span', cls, text);
     n.setAttribute('data-xr-url', url);
     if (tweetId) n.setAttribute('data-xr-id', tweetId);
+    // 商店版悬浮卡内帖子链接是真 <a target=_blank>（main.js showTip
+    // data-post-url 转 a）：键盘可达。此前 span 只有鼠标点击，键盘到不了。
+    n.setAttribute('role', 'link');
+    n.setAttribute('tabindex', '0');
     return n;
   }
 
@@ -350,6 +394,9 @@
 
   function tabsNode() {
     var wrap = el('div', 'xrk-tabs');
+    // 商店版 view.js:3369-3371 设置页签 role=tablist/tab+aria-selected：
+    // 此前页签只有 aria-selected 无 tab 角色，读屏不认选中态。
+    wrap.setAttribute('role', 'tablist');
     // 四个页签统一「emoji 图标 + 中文名」结构；图标单独成 span，字号与字重不受页签粗体影响。
     var tabList = [
       ['words', '💬', '话题榜'],
@@ -361,6 +408,7 @@
       var b = button('xrk-tab' + (tab === row[0] ? ' is-active' : ''), 'tab', '', { tab: row[0] });
       b.append(el('span', 'xrk-tab-ic', row[1]));
       b.append(el('span', '', t(row[2])));
+      b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', tab === row[0] ? 'true' : 'false');
       wrap.append(b);
     });
@@ -495,17 +543,48 @@
     var src = el('span', 'xrk-src', t('来源：') + t(srcLabel));
     globalThis.XAM?.tooltip?.setText(src, t(srcLabel));
     src.setAttribute('data-xr-url', FULL_URL[tab]);
+    // 与 full 同为可点链接：补 role/tabindex 键盘可达；且 render 焦点
+    // 恢复按 data-xr-url 取首个匹配（就是 src），不可聚焦时恢复必丢。
+    src.setAttribute('role', 'link');
+    src.setAttribute('tabindex', '0');
     ft.append(src);
     var full = el('span', '', t('查看完整榜单 ↗'));
     full.setAttribute('data-xr-url', FULL_URL[tab]);
+    full.setAttribute('role', 'link'); // 同 linkNode：键盘可达，此前只有鼠标点击
+    full.setAttribute('tabindex', '0');
     ft.append(full);
     return ft;
   }
 
+  var lastRenderTab = null;
   function render() {
     if (!enabled) { removeHost(); return; }
     if (!ensureHost()) return;
     syncTheme();
+    // 商店版 main.js:4559-4605 render 焦点/滚动保留：replaceChildren 重建会丢
+    // 键盘焦点（切 tab/筛选/展开后 Tab 从头）与列表滚动位（展开一行跳回顶部）。
+    // 同 tab 才恢复滚动（换 tab 回顶部，同原版 previousFilter 口径）。
+    var ae0 = shadow && shadow.activeElement;
+    var focusCap = (ae0 && app.contains(ae0) && ae0.getAttribute) ? {
+      action: ae0.getAttribute('data-xr-action'), tab: ae0.getAttribute('data-xr-tab'),
+      value: ae0.getAttribute('data-xr-value'), rank: ae0.getAttribute('data-xr-rank'),
+      url: ae0.getAttribute('data-xr-url'), id: ae0.getAttribute('data-xr-id')
+    } : null;
+    var prevList = app.querySelector('.xrk-list');
+    var prevScroll = (prevList && lastRenderTab === tab) ? prevList.scrollTop : 0;
+    lastRenderTab = tab;
+    var restoreFocus = function () {
+      if (!focusCap || (!focusCap.action && !focusCap.url)) return;
+      var cand = Array.prototype.slice.call(app.querySelectorAll('[data-xr-action],[data-xr-url]')).find(function (n) {
+        return n.getAttribute('data-xr-action') === focusCap.action
+          && n.getAttribute('data-xr-tab') === focusCap.tab
+          && n.getAttribute('data-xr-value') === focusCap.value
+          && n.getAttribute('data-xr-rank') === focusCap.rank
+          && n.getAttribute('data-xr-url') === focusCap.url
+          && n.getAttribute('data-xr-id') === focusCap.id;
+      });
+      if (cand && cand.focus) cand.focus({ preventScroll: true });
+    };
     app.replaceChildren();
     app.className = 'xrk-card';
     app.append(headerNode());
@@ -513,6 +592,7 @@
       var c = el('div', 'xrk-collapsed');
       c.append(messageNode(t('已收起 · 点右上角 ＋ 展开'), false, null));
       app.append(c);
+      restoreFocus();
       return;
     }
     app.append(tabsNode());
@@ -546,6 +626,8 @@
     }
     app.append(list);
     app.append(footerNode());
+    if (prevScroll) list.scrollTop = prevScroll;
+    restoreFocus();
   }
 
   /* ---------- 交互 ---------- */
@@ -563,6 +645,7 @@
   }
 
   function onClick(ev) {
+    if (ev.isTrusted === false) return; // 商店版 main.js:7690 动作只认真实点击：合成 click 不刷新榜单/不开链接/不改设置
     var target = ev.target;
     if (!(target instanceof Element)) return;
     var btn = target.closest('button[data-xr-action]');
@@ -662,7 +745,18 @@
   readPrefs(function () {
     installObserver();
     chrome.storage.onChanged.addListener(onStorage);
-    document.addEventListener('visibilitychange', function () {
+    // 商店版 main.js handleRouteChange 路由即时同步：切入无侧栏路由
+    // 立刻摘榜单宿主（scheduleScan 内门控），不等 watchdog。
+    var xrLastRoutePath = location.pathname;
+    window.addEventListener('message', function (e) {
+      if (e.source !== window || !e.data || e.data.source !== '__XAM_ROUTE__') return;
+      // 商店版 main.js:3627 路径未变即返回：伪造/重复路由消息不触发榜单扫描
+      if (location.pathname === xrLastRoutePath) return;
+      xrLastRoutePath = location.pathname;
+      if (enabled) scheduleScan(0);
+    });
+    document.addEventListener('visibilitychange', function (e) {
+      if (e.isTrusted === false) return; // 合成 visibilitychange 不触发榜单扫描/主题同步
       if (!document.hidden && enabled) { syncTheme(); scheduleScan(0); }
     });
     syncTheme();

@@ -29,7 +29,9 @@ idea: '思路'.repeat(300), persona: '人设'.repeat(1500),
 templateLabel: '机智', templateRule: '规则X',
 });
 assert.ok(p.includes('【原帖上下文') && p.includes('原帖（@me）：原帖正文'));
-assert.ok(p.includes('<<<COMMENT>>>') && p.includes('<<<QUOTED>>>'));
+assert.ok(p.includes('<<<COMMENT>>>'), '评论仍定界');
+assert.ok(p.includes('【对方引用的帖子（@carol），仅作背景】引用内容'), '引用帖单行标签+正文（copilot replyQuoteContext）');
+assert.ok(!p.includes('<<<QUOTED>>>'), '引用不再走旧定界块');
 assert.ok(p.includes('对方正在回复 @me'));
 assert.ok(p.includes('【用户自定义小精灵设定（最高优先级'));
 assert.ok(p.length < 7000, '各段限长后总长受控: ' + p.length);
@@ -181,9 +183,9 @@ const merged = RC.mergePatrolState({ blacklist: [{ handle: 'a', reason: 'bot', a
 assert.strictEqual(merged.blacklist[0].reason, 'bot');
 assert.ok(merged.byAccount && merged.byAccount.me, '账号分账镜像');
 });
-t('回复规则对齐原版（无自加禁CTA/不硬凑追问）', () => {
+t('回复规则对齐原版（copilot replyPerspective 全文，含不硬凑追问）', () => {
 const rules = RC.replyPerspectiveRules('zh');
-assert.ok(!rules.includes('禁止 CTA') &&!rules.includes('硬凑追问'));
+assert.ok(rules.includes('不硬凑追问') && rules.includes('回话'));
 assert.ok(RC.replyPerspectiveRules('ja').includes('視点'));
 });
 
@@ -207,8 +209,8 @@ assert.ok(content.includes('source.threadContext = threadContextFor(art)'));
 assert.ok(front.includes('function boundComposer()'));
 assert.ok(front.includes('selectAll()') && front.includes('waitStable'));
 assert.ok(front.includes('async function publishDraft()'));
-assert.ok(front.includes('sourceCtx.quoteUrl'));
-assert.ok(front.includes("pubBtn.addEventListener('click', publishDraft)"));
+assert.ok(front.includes('C.resolveQuotePublishTarget({')); // 第五轮B quote 发布目标解析（main.js:8638）
+assert.ok(front.includes("pubBtn.addEventListener('click', (e) => { if (e.isTrusted === false) return; publishDraft(); })"), '一键发布只认真实点击');
 });
 t('#14 selfHandle 改读 state.self', () => {
 assert.ok(content.includes('const selfH = state.self'));
@@ -216,7 +218,7 @@ assert.ok(!content.includes('window.XAM.selfHandle'));
 });
 t('遗漏#7 流式 port + WHY/ANGLE 展示；#28 请求序号', () => {
 assert.ok(bg.includes('xam_ai_stream'));
-assert.ok(front.includes('callAIStream(') && front.includes('parseCopilotDrafts(partial, 3)'));
+assert.ok(front.includes('callAIStream(') && front.includes('parseCopilotDrafts(partial, 3,'));
 assert.ok(front.includes('const seq = ++runSeq') && front.includes('seq !== runSeq'));
 assert.ok(bg.includes('truncated:'), '截断结构化标记不拼正文');
 assert.ok(!bg.includes('生成被长度上限截断，结果可能不完整'));
@@ -252,7 +254,7 @@ assert.ok(rr.includes('reviewFinished = failedCount === 0 && !reviewStopRequeste
 assert.ok(rr.includes("item.decision = (v === 'reply' && item.decision === 'reply') ? 'skip' : v;"));
 });
 t('#48/#49 弹窗细节与超时数值', () => {
-assert.ok(rr.includes("return t('近 7 天')"));
+assert.ok(rr.includes("return L3('近 7 天'"));
 assert.ok(rr.includes('esc(brainLabel())'));
 assert.ok(rr.includes('}, 25000);') && rr.includes('}, 15000);'));
 assert.ok(rr.includes('maxTokens: 2400') && rr.includes('maxTokens: 1200'));

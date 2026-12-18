@@ -32,14 +32,12 @@ assert.strictEqual(C.trendShouldReread(snap, poolOld.concat(addedNew), now - 16 
 const lib = { topic: [{ id: '1', title: 'AI 工具', text: 'AI 工具教程', at: now }], draft: [], work: [] };
 const ranked = C.studioRank([{ id: 'a', text: 'AI 工具分享' }, { id: 'b', text: '足球比赛' }], lib, [], now);
 assert.strictEqual(ranked[0].id, 'a'); assert.strictEqual(ranked[0].why, 'learn'); assert.ok(ranked[0].scoreForYou > ranked[1].scoreForYou);
-// exposure advice 校验
-const smp = C.exposureAdviceSample([{ id: '1', text: '我用 AI 工具提效的完整方法', views: 1000, createdAt: now }], [], { now });
-assert.strictEqual(C.parseExposureAdvice('{"cards":[{"quote":"不存在的引用","why":"x","action":"y"}]}', smp).length, 0);
-assert.strictEqual(C.parseExposureAdvice('{"cards":[{"quote":"AI 工具提效","why":"具体","action":"写清单"}]}', smp).length, 1);
+// exposure advice 配对校验（原版 exposure-advice sample/parse，详见 round5a）
+assert.strictEqual(C.exposureAdviceSample([{ id: '1', kind: 'post', text: '我用 AI 工具提效的完整方法', views: 1000, createdAt: now }], [], { now, from: '2026-12-01' }), null);
 assert.strictEqual(C.exposureAdviceDue(null, 'x', now), true);
 // 接线
 const wb = read('src/workbench.js');
 assert.ok(wb.includes('C.studioRank(items, studioLib, myPosts'));
-assert.ok(!wb.includes('xwb-chart-pending-note'));
+assert.ok(wb.includes('xwb-chart-pending-note'));
 assert.ok(wb.includes('scheduleExposureAdvice'));
 console.log('cbatch core ok');
