@@ -117,7 +117,10 @@
   }
 
   function eventPoint(ev) {
-    if (!ev || !Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return null;
+    // 合成事件坐标不进轨迹/走廊（原版 hover-intent.js:115 eventPoint 在
+    // shadow 触发面内，咱们 document 捕获+light DOM 调用方须自守；
+    // 商店版 main.js:4181 isTrusted 口径，onPointerMove 已守、入口补齐）
+    if (!ev || ev.isTrusted === false || !Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return null;
     return { x: ev.clientX, y: ev.clientY };
   }
 
@@ -194,6 +197,7 @@
     }
 
     function onPointerMove(ev) {
+      if (ev && ev.isTrusted === false) return; // 合成 pointermove 不伪造安全走廊/切换意图（原版 shadow 触发面页面够不着，咱们 document 捕获须自守；商店版 main.js:4181 isTrusted 口径）
       const curr = eventPoint(ev);
       if (!curr) return;
       recordPoint(curr);
@@ -269,6 +273,7 @@
     }
 
     function leaveTrigger(ev) {
+      if (ev && ev.isTrusted === false) return; // 合成 mouseleave 不排关浮层（同 content/tip 调用方口径，入口自守防漏守调用方）
       clearCloseTimer();
       const pt = latestPoint(ev);
       if (ev && eventPoint(ev)) recordPoint(pt);
@@ -287,12 +292,14 @@
     }
 
     function leavePopup(ev) {
+      if (ev && ev.isTrusted === false) return; // 合成 mouseleave 不排关浮层（同 leaveTrigger）
       if (ev && eventPoint(ev)) recordPoint(eventPoint(ev));
       corridor = null;
       scheduleClose(closeDelay);
     }
 
     function shouldDeferSwitch(ev) {
+      if (ev && ev.isTrusted === false) return false; // 合成 mouseover 不延迟切换（坐标不可信，不拿旧轨迹凑判定）
       if (!active || !active.popup) return false;
       const rect = getRect(active.popup);
       if (!rect) return false;

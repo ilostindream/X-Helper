@@ -170,6 +170,56 @@
     };
   }
 
+  // 商店版 0.1.26 page/grok-client.js:100-142 grokTrace 原样移植：每次
+  // 草稿/额度请求独占失败链（含重试后恢复的尝试），供 core
+  // canStartPrivateChat 判定「若干 GrokResponse 404 + 末条 GrokBootstrap
+  // prepare status0 同因」才转私密对话；此前咱们不产 apiFailures，该判定
+  // 恒假、私密通道永不触发。
+  function grokTrace() {
+    const apiFailures = [];
+    let last;
+    let count = 0;
+    async function request(op, method, run) {
+      const started = Date.now();
+      last = { op, method, attempt: ++count, status: 0 };
+      try {
+        const response = await run();
+        last.status = response.status;
+        if (!response.ok) {
+          last.stage = 'http';
+          apiFailures.push(last);
+        }
+        return response;
+      } catch (error) {
+        const preparing = (!error || error.kind !== 'network') && op === 'GrokResponse';
+        const timeout = (error && error.kind === 'timeout') || (error && error.name === 'AbortError')
+          || (error && error.message === 'xct: home xhr timeout');
+        const status = Number((/^xct: home fetch (\d{3})$/.exec(error && error.message) || [])[1]) || 0;
+        if (preparing) Object.assign(last, { op: 'GrokBootstrap', method: 'GET', status });
+        last.stage = timeout ? 'timeout' : status ? 'http' : preparing ? 'prepare' : 'network';
+        if (!status) {
+          last.reason = error && (error.kind === 'bundle_not_ready' || error.kind === 'runtime_unavailable') ? error.kind
+            : timeout ? 'timeout' : preparing ? 'unavailable' : 'network';
+        }
+        apiFailures.push(last);
+        throw error;
+      } finally {
+        last.elapsedMs = Date.now() - started;
+      }
+    }
+    function finish(ok) {
+      if (!ok && last && !apiFailures.includes(last)) {
+        const stream = last.op === 'GrokResponse';
+        apiFailures.push(Object.assign({}, last, {
+          stage: stream ? 'stream' : 'decode',
+          reason: stream ? 'network' : 'invalid_response',
+        }));
+      }
+      return apiFailures.length ? { apiFailures } : {};
+    }
+    return { request, finish };
+  }
+
   function networkFailure() {
     throw Object.assign(new Error('network'), { kind: 'network' });
   }
@@ -221,13 +271,15 @@
     return finalText;
   }
 
-  async function runGrok(id, prompt, temporaryChat, searchX) {
+  async function runGrok(id, prompt, temporaryChat, searchX, trace) {
     const body = buildBody(prompt, temporaryChat, searchX);
+    // 商店版 page/grok-client.js:176-177 每次投递经 trace.request 记账
+    const send = (mode) => trace.request('GrokResponse', 'POST', () => sendGrok(body, mode));
     // 对齐原版 page/grok-client runGrok：失败的 fetch 可能已到达 Grok，
     // 只有明确 404 才允许换通道重投（咱们旧版网络失败也重投，会重复扣额度）。
     let res = null;
     if (window.__xamCapturedGrokTxId) {
-      res = await sendGrok(body, true);
+      res = await send(true);
       if (res.status === 404) {
         try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
         window.__xamCapturedGrokTxId = null;
@@ -235,11 +287,11 @@
       }
     }
     if (!res) {
-      res = await sendGrok(body, false);
+      res = await send(false);
       if (res.status === 404) {
         try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (e) {}
         if (window.__xamXct && window.__xamXct.reset) window.__xamXct.reset();
-        res = await sendGrok(body, false);
+        res = await send(false);
       }
     }
     if (!res.ok) {
@@ -281,7 +333,7 @@
     }
   }
 
-  async function fetchGrokJwt() {
+  async function fetchGrokJwt(trace) {
     const now = Date.now();
     if (cachedJwt && cachedJwt.token && cachedJwt.expMs - now > 60000) {
       return cachedJwt;
@@ -293,7 +345,8 @@
     const auth = (typeof window.__xamGetAuth === 'function' && window.__xamGetAuth()) || DEFAULT_BEARER;
     const rawFetch = window.__xamOrigFetch || window.fetch;
     const url = `${location.origin}/i/api/graphql/${encodeURIComponent(queryId)}/grokAccountJwtQuery?variables=%7B%7D`;
-    const resp = await rawFetch.call(window, url, {
+    // 商店版 page/grok-client.js:272 GrokAccount 经 trace 记账
+    const resp = await trace.request('GrokAccount', 'GET', () => rawFetch.call(window, url, {
       method: 'GET',
       credentials: 'include',
       headers: {
@@ -302,23 +355,24 @@
         'x-twitter-active-user': 'yes',
         'x-twitter-auth-type': 'OAuth2Session',
       },
-    });
+    }));
     if (!resp.ok) throw new Error(`jwt_http_${resp.status}`);
     const json = await resp.json();
     const token = json && json.data && json.data.grok_account_jwt && json.data.grok_account_jwt.token;
     if (!token) throw new Error('jwt_missing');
     const payload = decodeJwtPayload(token);
-    const expMs = payload && Number(payload.exp) > 0 ? Number(payload.exp) * 1000 : now + 45 * 60000;
+    const expMs = payload && typeof payload.exp === 'number' && Number.isFinite(payload.exp) && payload.exp > 0 ? payload.exp * 1000 : now + 45 * 60000; // 第三十七轮 E：exp 只认有限数字（JWT 规范即数字），true 洗成 1970 致每请求重取、[exp] 数组不冒充
     const tier = payload && typeof payload.x_subscription === 'string' ? payload.x_subscription : '';
     cachedJwt = { token, expMs, tier };
     return cachedJwt;
   }
 
-  async function fetchGrokQuota() {
-    let jwt = await fetchGrokJwt();
+  async function fetchGrokQuota(trace) {
+    let jwt = await fetchGrokJwt(trace);
     const rawFetch = window.__xamOrigFetch || window.fetch;
     const body = new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x02, 0x08, 0x01]);
-    const sendReq = (tok) => rawFetch.call(window, CREDITS_CONFIG_URL, {
+    // 商店版 page/grok-client.js:306 GrokCredits 经 trace 记账
+    const sendReq = (tok) => trace.request('GrokCredits', 'POST', () => rawFetch.call(window, CREDITS_CONFIG_URL, {
       method: 'POST',
       headers: {
         authorization: 'Bearer ' + tok,
@@ -328,11 +382,11 @@
         'x-xai-token-auth': 'x-user',
       },
       body,
-    });
+    }));
     let resp = await sendReq(jwt.token);
     if (resp.status === 401) {
       cachedJwt = null;
-      jwt = await fetchGrokJwt();
+      jwt = await fetchGrokJwt(trace);
       resp = await sendReq(jwt.token);
     }
     if (!resp.ok) throw new Error(`quota_http_${resp.status}`);
@@ -348,21 +402,28 @@
     }
     if (ev.data.source === GROK_QUOTA_REQ) {
       const { id } = ev.data;
+      const trace = grokTrace(); // 商店版 page/grok-client.js:330-338
       try {
-        const res = await fetchGrokQuota();
-        window.postMessage({ source: GROK_QUOTA_DONE, id, ok: true, dataB64: res.dataB64, tier: res.tier }, location.origin);
+        const res = await fetchGrokQuota(trace);
+        window.postMessage(Object.assign(
+          { source: GROK_QUOTA_DONE, id, ok: true, dataB64: res.dataB64, tier: res.tier },
+          trace.finish(true)), location.origin);
       } catch (e) {
-        window.postMessage({ source: GROK_QUOTA_DONE, id, ok: false, error: (e && e.message) || 'quota_failed' }, location.origin);
+        window.postMessage(Object.assign(
+          { source: GROK_QUOTA_DONE, id, ok: false, error: (e && e.message) || 'quota_failed' },
+          trace.finish(false)), location.origin);
       }
       return;
     }
     if (ev.data.source !== GROK_REQ) return;
     const { id, prompt, temporaryChat, searchX } = ev.data;
+    const trace = grokTrace(); // 商店版 page/grok-client.js:341-356
     try {
-      const text = await runGrok(id, prompt, temporaryChat, searchX);
-      window.postMessage({ source: GROK_DONE, id, ok: true, text }, location.origin);
+      const text = await runGrok(id, prompt, temporaryChat, searchX, trace);
+      window.postMessage(Object.assign(
+        { source: GROK_DONE, id, ok: true, text }, trace.finish(true)), location.origin);
     } catch (e) {
-      window.postMessage({
+      window.postMessage(Object.assign({
         source: GROK_DONE,
         id,
         ok: false,
@@ -370,7 +431,7 @@
         // 对齐 XGuru 0.1.24 grok-client：超时带 kind:'timeout'（含 xct 预捕获超时）
         kind: (e && e.kind) || ((e && (e.name === 'AbortError' || e.message === 'xct: home xhr timeout')) ? 'timeout' : 'unavailable'),
         needWarmup: !!(e && e.needWarmup),
-      }, location.origin);
+      }, trace.finish(false)), location.origin);
     }
   });
 })();

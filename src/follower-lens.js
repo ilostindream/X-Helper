@@ -107,8 +107,8 @@
   }
   function scheduleSave() { if (!storage || saveTimer) return; saveTimer = setTimeout(doSave, 20000); }
   function flushSave() { if (saveTimer) { clearTimeout(saveTimer); doSave(); } }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
-  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', (e) => { if (e.isTrusted !== false && document.hidden) flushSave(); }); // 合成 visibilitychange 不落盘徽章缓存
+  window.addEventListener('pagehide', (e) => { if (e.isTrusted !== false) flushSave(); }); // 合成 pagehide 同上（真实离页为 trusted）
 
   /* ---------- 数据包处理 ---------- */
   function flush() {
@@ -219,8 +219,32 @@
     for (const ev of ['mouseover', 'mouseout', 'pointerover', 'pointerout', 'mousemove', 'pointermove']) {
       wrap.addEventListener(ev, (e) => e.stopPropagation());
     }
-    wrap.addEventListener('mouseenter', () => showTip(wrap));
-    wrap.addEventListener('mouseleave', hideTip);
+    wrap.addEventListener('mouseenter', (ev) => { if (!ev.buttons && ev.isTrusted !== false) showTip(wrap); }); // 商店版 main.js:4181 拖拽中/合成 mouseenter 不弹悬浮（light DOM 自守，同 content 粉丝徽章）
+    // 商店版 main.js:9909-9918 vel 徽章 button+click toggle 浮层：此前点击
+    // 只 preventDefault，触屏/键盘打不开悬停卡。改 click toggle + 键盘可达。
+    wrap.setAttribute('role', 'button');
+    wrap.tabIndex = 0;
+    wrap.setAttribute('aria-label', '@' + handle);
+    const badgeToggle = (ev) => {
+      if (ev.type === 'click' && ev.isTrusted === false) return; // 合成 click 不开悬停卡（键盘 keydown 已守卫直调，同 content 粉丝徽章）
+      ev.preventDefault(); ev.stopPropagation();
+      const tt = globalThis.XAM && globalThis.XAM.tooltip;
+      if (tt && tt.isShownFor && tt.isShownFor(wrap)) tt.hide(); else showTip(wrap);
+    };
+    wrap.addEventListener('click', badgeToggle);
+    wrap.addEventListener('keydown', (ev) => {
+      if (ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented || ev.repeat) return; // 商店版 main.js:7690/9402 合成 Enter/Space 不开悬停卡（light DOM 自守），已处理/长按 repeat 不连翻 toggle
+      if (ev.key === 'Enter' || ev.key === ' ') badgeToggle(ev);
+    });
+    wrap.addEventListener('mouseleave', (ev) => {
+      if (ev.isTrusted === false) return; // 合成 mouseleave 不关悬停卡
+      // 商店版 main.js velHover closeDelay 260 + 安全走廊（与流速徽章同口径），
+      // 此前 mouseleave 立即 hide，斜移向悬停卡即误关。
+      const tt = globalThis.XAM && globalThis.XAM.tooltip;
+      if (tt && tt.leave) tt.leave(ev);
+      else if (tt && tt.hideDelayed) tt.hideDelayed(260);
+      else hideTip();
+    });
 
     let any = false;
     if (S.flFollowerBadge && typeof u.followers === 'number') {
@@ -353,6 +377,8 @@
 
   function decorateAll(dirty) {
     if (!S || !S.flEnabled) { cleanup(); return; }
+    // 商店版 main.js 信息流装饰无侧栏路由门（:9878 等）+ 文章页不装饰
+    if (/^\/(i\/account_analytics|i\/jf\/|settings\/|messages|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) { cleanup(); return; }
     pruneMem();
     pruneOrphans();
     // 推文作者（信息流）
@@ -380,7 +406,7 @@
 
   let timer = null;
   let lastScrollAt = 0;
-  window.addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { capture: true, passive: true });
+  window.addEventListener('scroll', (e) => { if (e.isTrusted === false) return; lastScrollAt = Date.now(); }, { capture: true, passive: true }); // 合成 scroll 不抑制徽章扫描（同 content 顶部保护口径）
   function scheduleRender(dirty) {
     if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('follower', decorateAll, 250, dirty === undefined ? null : dirty, () => (Date.now() - lastScrollAt < 350 ? 350 - (Date.now() - lastScrollAt) : 0)); return; }
     if (timer) return;
@@ -515,6 +541,16 @@
   /* ---------- 启动 ---------- */
   function boot() {
     injectStyles();
+    // 商店版 main.js handleRouteChange 路由即时同步：切入无侧栏/文章页
+    // 立刻清徽章（decorateAll 内门控），不等 mutation 触发。
+    let flLastRoutePath = location.pathname;
+    window.addEventListener('message', (e) => {
+      if (e.source !== window || !e.data || e.data.source !== '__XAM_ROUTE__') return;
+      // 商店版 main.js:3627 路径未变即返回：伪造/重复路由消息不触发徽章重绘
+      if (location.pathname === flLastRoutePath) return;
+      flLastRoutePath = location.pathname;
+      scheduleRender();
+    });
     window.addEventListener('message', (e) => {
       if (e.source !== window || !e.data || e.data.source !== '__XAM_TWEETS__') return;
       const msg = { users: e.data.users, items: e.data.items, rels: e.data.rels };
@@ -524,7 +560,16 @@
       scheduleRender();
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  if (document.readyState === 'loading') {
+    // 合成 DOMContentLoaded 不抢跑/不吃掉 once（同 content 口径：document
+    // 未解析完时 injectStyles 挂载点可能未就绪，once 被吃后不再补跑）
+    const onBootReady = (e) => {
+      if (e && e.isTrusted === false) return;
+      document.removeEventListener('DOMContentLoaded', onBootReady);
+      boot();
+    };
+    document.addEventListener('DOMContentLoaded', onBootReady);
+  }
   else boot();
   init();
 })();

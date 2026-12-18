@@ -195,7 +195,7 @@
 
   // 淡化条件：疑似互粉号或低活跃号（且对应标签开关打开）
   function shouldDim(tagList) {
-    return tagList.some((t) => t.key === 'farm' || t.key === 'lowActive');
+    return (Array.isArray(tagList) ? tagList : []).some((t) => t && (t.key === 'farm' || t.key === 'lowActive'));
   }
 
   // 历史变化：在 history(数组 [[ts, followers], ...]) 里找约 7 天前的基准点

@@ -31,7 +31,8 @@
     return Date.parse(ymd + 'T00:00:00Z');
   }
   function trimDaily(daily, now) {
-    const cutoff = new Date(now - KEEP_DAYS * DAY).toISOString().slice(0, 10);
+    const ts = Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
+    const cutoff = new Date(ts - KEEP_DAYS * DAY).toISOString().slice(0, 10);
     const out = {};
     for (const k of Object.keys(daily || {})) if (k >= cutoff) out[k] = daily[k];
     return out;
@@ -165,6 +166,7 @@
 
   /* estimate.js bucketFollowerWeeks 原文 */
   function bucketFollowerWeeks(slots) {
+    if (!Array.isArray(slots)) return [];
     const out = [];
     for (let end = slots.length; end > 0; end -= 7) {
       const start = Math.max(0, end - 7);
