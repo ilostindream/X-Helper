@@ -77,7 +77,10 @@
     const id = normalizeEngine(engine);
     if (id === 'grok') return true; // 免费，靠当前 X 登录态
     if (id === 'pro') return !!(c.proActive || c.paired || c.hasLicense);
-    return !!c.hasCustomKey;
+    // 商店版 core/ai-brain.js isProviderReady：openai-compatible 看
+    // settings.aiBaseUrl 非空即就绪，不看 key；hasCustomKey 为咱们既有
+    // 调用口径，两者任一成立即就绪。
+    return !!c.hasCustomKey || !!(c.aiBaseUrl && String(c.aiBaseUrl).trim());
   }
 
   /* ---------- Grok 周额度：gRPC-Web credits config 解析 ----------
@@ -104,12 +107,17 @@
     }
     return null;
   }
+  // 商店版 core/parse.js:876-895 readProtoVarint：hi/lo 64 位拼装，
+  // 高位 length 不截断成 0（超界长度在 walk 时 break，不误读）。
   function readProtoVarint(buf, pos) {
-    let val = 0, shift = 0, i = pos;
-    while (i < buf.length && shift <= 63) {
+    let lo = 0, hi = 0, shift = 0, i = pos;
+    while (i < buf.length && shift < 64) {
       const b = buf[i++];
-      if (shift < 53) val += (b & 0x7f) * Math.pow(2, shift);
-      if ((b & 0x80) === 0) return { val, next: i };
+      const low = b & 0x7f;
+      if (shift < 28) lo |= low << shift;
+      else if (shift === 28) { lo |= (low & 0x0f) << 28; hi |= low >>> 4; }
+      else hi |= low << (shift - 32);
+      if ((b & 0x80) === 0) return { val: (hi >>> 0) * 4294967296 + (lo >>> 0), next: i };
       shift += 7;
     }
     return null;
@@ -184,6 +192,8 @@
         });
       }
     });
+    // 商店版 parse.js parseGrokCreditsConfig：无 usedPct 但有周期时间戳时按 0% 已用
+    if (usedPctRaw == null && (periodStartMs || resetAtMs || fallbackStartMs || fallbackResetMs)) usedPctRaw = 0;
     if (usedPctRaw == null || !Number.isFinite(usedPctRaw) || usedPctRaw < 0 || usedPctRaw > 100) return fail;
     const usedPct = Math.max(0, Math.min(100, Math.round(usedPctRaw)));
     return {
@@ -237,45 +247,94 @@
   function classifyGrokError(input) {
     const o = input || {};
     const msg = String(o.error || o.message || '');
+    // 商店版 0.1.26 core/ai-brain.js:176-195 privateChatError：准备步骤
+    // 专属文案优先于 reason 分类（account/private_toggle/private_state/fill/send/其他）。
+    const step = o.preparationStep || o.step || '';
+    if (step === 'account') {
+      return { code: 'identity', kind: 'identity', needWarmup: false, degradeTo: 'custom',
+        zh: '请打开 Grok，确认登录的是当前 X 账号后重试',
+        en: 'Open Grok and check that you’re signed in to the same X account, then retry.',
+        ja: 'Grok を開き、現在の X アカウントでログインしているか確認して再試行してください' };
+    }
+    if (step === 'private_toggle' || step === 'private_state') {
+      return { code: 'private_toggle', kind: step, needWarmup: false, degradeTo: 'custom',
+        zh: '未能开启私密对话。请打开 Grok，检查私密开关后重试',
+        en: 'Couldn’t start a private chat. Open Grok and check the private chat setting, then retry.',
+        ja: 'プライベートチャットを開始できませんでした。Grok で設定を確認して再試行してください' };
+    }
+    if (step === 'fill' || step === 'send') {
+      return { code: 'grok_send', kind: step, needWarmup: false, degradeTo: 'custom',
+        zh: '内容还没发出。请打开 Grok，确认可以输入和发送消息后重试',
+        en: 'Nothing was sent. Open Grok and check that you can type and send a message, then retry.',
+        ja: 'まだ送信されていません。Grok で入力・送信できるか確認して再試行してください' };
+    }
+    if (step) {
+      return { code: 'grok_not_ready', kind: step, needWarmup: false, degradeTo: 'custom',
+        zh: 'Grok 页面还没准备好。请打开 Grok，等输入框出现后重试',
+        en: 'Open Grok and wait for the message box to appear, then retry.',
+        ja: 'Grok の準備ができていません。入力欄が表示されるまで待って再試行してください' };
+    }
+    if (o.kind === 'identity' || o.code === 'identity') {
+      return { code: 'identity', kind: 'identity', needWarmup: false, degradeTo: 'custom',
+        zh: '请确认 X 当前登录的账号，再重试',
+        en: 'Check your current X account and try again.',
+        ja: 'X の現在のアカウントを確認して再試行してください' };
+    }
+    if (o.kind === 'grok_busy' || o.code === 'grok_busy') {
+      return { code: 'grok_busy', kind: 'grok_busy', needWarmup: false, degradeTo: 'custom',
+        zh: 'Grok 正在生成，请稍后再试',
+        en: 'Grok is busy. Try again shortly.',
+        ja: 'Grok が生成中です。しばらくしてから再試行してください' };
+    }
+    if (o.kind === 'state_changed' || o.code === 'state_changed') {
+      return { code: 'state_changed', kind: 'state_changed', needWarmup: false, degradeTo: 'custom',
+        zh: 'Grok 页面有变化，未取回本次草稿',
+        en: 'The Grok page changed. This draft could not be retrieved.',
+        ja: 'Grok ページが変わったため、今回の下書きを取得できませんでした' };
+    }
     // 对齐 XGuru 0.1.24 ai-brain：kind timeout 专属文案，outcome 保留 timedOut
     if (o.kind === 'timeout' || o.code === 'timeout' || o.code === 'grok_timeout' || o.timedOut) {
-      return { code: 'timeout', kind: 'timeout', timedOut: true, needWarmup: false, degradeTo: 'custom',
+      return { code: 'timeout', kind: 'timeout', timedOut: true, needWarmup: !!o.needWarmup, degradeTo: 'custom',
         zh: '连接 Grok 超时，请重试',
         en: 'Connecting to Grok timed out. Please retry.',
         ja: 'Grok への接続がタイムアウトしました。再試行してください' };
     }
-    if (o.needWarmup || o.code === 'need_warmup' || /签名|warmup|404/i.test(msg)) {
-      return { code: 'need_warmup', needWarmup: true, degradeTo: 'custom',
-        zh: 'Grok 签名暂未通过，可打开一次 x.com/i/grok 发一句话，或切到自定义 API',
-        en: 'Grok signature not ready — open x.com/i/grok once and send a message, or switch to Custom API',
-        ja: 'Grok 署名が未通過です。x.com/i/grok を一度開くかカスタム API へ' };
-    }
     if (o.kind === 'rate_limit' || o.code === 'rate_limit' || o.code === 'grok_rate_limited' || /429|限流|额度/.test(msg)) {
-      return { code: 'grok_rate_limited', kind: 'rate_limit', needWarmup: false, degradeTo: 'pro',
-        // 免费降级文案（XGuru 0.1.24）：等待额度重置，不再催切 Pro
-        zh: 'Grok 额度不足，可等待额度重置。',
-        en: 'Grok limit reached. Wait for quota reset.',
-        ja: 'Grok の枠が不足しています。枠のリセットをお待ちください。' };
+      return { code: 'grok_rate_limited', kind: 'rate_limit', needWarmup: !!o.needWarmup, degradeTo: 'pro',
+        // 商店版 0.1.26 core/ai-brain.js trackGrok done/privateChatError 文案
+        zh: 'Grok 请求过于频繁或额度已用完，请稍后重试',
+        en: 'Grok usage limit reached. Please try again later.',
+        ja: 'Grok の利用上限に達しました。しばらくしてから再試行してください' };
     }
     // 商店版 core/ai-brain.js trackGrok/privateChatError 错误分类补齐。
     if (o.kind === 'network' || o.code === 'network' || o.code === 'grok_network') {
-      return { code: 'grok_network', kind: 'network', needWarmup: false, degradeTo: 'custom',
+      return { code: 'grok_network', kind: 'network', needWarmup: !!o.needWarmup, degradeTo: 'custom',
         zh: '连接 Grok 失败，请检查网络后重试',
-        en: 'Failed to connect to Grok. Check your network and retry.',
+        en: 'Could not connect to Grok. Check your connection and retry.',
         ja: 'Grok への接続に失敗しました。ネットワークを確認して再試行してください' };
+    }
+    // 商店版 core/ai-brain.js trackGrok.done 顺序：network/timeout/
+    // rate_limit 先于 needWarmup，unavailable 在其后；显式 kind 不被
+    // needWarmup/404 文案抢分类，needWarmup 标记仍保留。
+    if (o.needWarmup || o.code === 'need_warmup' || /签名|warmup|404/i.test(msg)) {
+      return { code: 'need_warmup', needWarmup: true, degradeTo: 'custom',
+        zh: '请先打开 Grok 发一条消息，再回来重试',
+        en: 'Send a message in Grok first, then retry here.',
+        ja: 'Grok で一度メッセージを送信してから再試行してください' };
     }
     if (o.kind === 'unavailable' || o.kind === 'bundle_not_ready' || o.kind === 'runtime_unavailable' ||
         o.code === 'unavailable' || o.code === 'bundle_not_ready' || o.code === 'grok_unavailable') {
-      return { code: 'grok_unavailable', kind: o.kind || 'unavailable', needWarmup: false, degradeTo: 'custom',
+      return { code: 'grok_unavailable', kind: o.kind || 'unavailable', needWarmup: !!o.needWarmup, degradeTo: 'custom',
         zh: 'Grok 暂不可用，请刷新 X 后重试',
-        en: 'Grok is temporarily unavailable. Refresh X and retry.',
+        en: 'Grok is unavailable. Refresh X and retry.',
         ja: 'Grok は一時的に利用できません。X を更新して再試行してください' };
     }
     if (o.kind === 'invalid_response' || o.kind === 'service' ||
         o.code === 'invalid_response' || o.code === 'service') {
       return { code: 'grok_failed', kind: o.kind || o.code, needWarmup: false, degradeTo: 'custom',
+        // 商店版 core/ai-brain.js trackGrok.done 默认文案（invalid_response/service 落此）
         zh: 'Grok 生成失败，请稍后重试',
-        en: 'Grok generation failed. Please retry later.',
+        en: 'Grok could not finish. Please retry.',
         ja: 'Grok の生成に失敗しました。しばらくしてから再試行してください' };
     }
     return { code: 'grok_failed', kind: o.kind || '', needWarmup: false, degradeTo: 'custom',
@@ -302,7 +361,7 @@
     })).filter((b) => /^[a-z0-9_]{1,15}$/.test(b.handle));
     return {
       v: 1,
-      updatedAt: new Date(Number.isFinite(now) ? now : Date.now()).toISOString(),
+      updatedAt: new Date(Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now()).toISOString(), // 超 Date 范围回退 now，防 toISOString 抛错
       benchmarks,
       styleCards: benchmarks.filter((b) => b.styleCard).map((b) => ({ handle: b.handle, text: b.styleCard.text })),
       persona: String(l.persona || '').slice(0, 2000),
@@ -414,6 +473,46 @@
     } catch (e) { return false; }
   }
 
+  /* 商店版 core/ai-brain.js:159-191 canStartPrivateChat/privateChatError：
+   * Grok API 侧 bundle_not_ready/runtime_unavailable 且失败链为「若干
+   * GrokResponse 404 + 末条 GrokBootstrap prepare status0 同因」时，才允许
+   * 转私密对话通道；其余失败不转。privateChatError 按准备步骤/原因给文案，
+   * L 为 (zh,en)=>string 本地化函数，传 'en'/'zh' 字符串亦可。 */
+  function canStartPrivateChat(data) {
+    const d = data || {};
+    const failures = d.apiFailures;
+    if (d.ok || !Array.isArray(failures)
+      || !['bundle_not_ready', 'runtime_unavailable'].includes(d.kind)) return false;
+    const last = failures[failures.length - 1];
+    return !!last && last.op === 'GrokBootstrap' && last.stage === 'prepare' && last.status === 0
+      && last.reason === d.kind
+      && failures.slice(0, -1).every((f) => f && f.op === 'GrokResponse' && f.status === 404);
+  }
+  function privateChatError(reason, L, preparationStep) {
+    const loc = typeof L === 'function' ? L
+      : (zh, en) => (String(L || 'zh').toLowerCase().startsWith('en') ? en : zh);
+    if (preparationStep === 'account') {
+      return loc('请打开 Grok，确认登录的是当前 X 账号后重试', 'Open Grok and check that you’re signed in to the same X account, then retry.');
+    }
+    if (preparationStep === 'private_toggle' || preparationStep === 'private_state') {
+      return loc('未能开启私密对话。请打开 Grok，检查私密开关后重试', 'Couldn’t start a private chat. Open Grok and check the private chat setting, then retry.');
+    }
+    if (preparationStep === 'fill' || preparationStep === 'send') {
+      return loc('内容还没发出。请打开 Grok，确认可以输入和发送消息后重试', 'Nothing was sent. Open Grok and check that you can type and send a message, then retry.');
+    }
+    if (preparationStep) {
+      return loc('Grok 页面还没准备好。请打开 Grok，等输入框出现后重试', 'Open Grok and wait for the message box to appear, then retry.');
+    }
+    switch (reason) {
+      case 'rate_limit': return loc('Grok 请求过于频繁或额度已用完，请稍后重试', 'Grok usage limit reached. Please try again later.');
+      case 'identity': return loc('请确认 X 当前登录的账号，再重试', 'Check your current X account and try again.');
+      case 'grok_busy': return loc('Grok 正在生成，请稍后再试', 'Grok is busy. Try again shortly.');
+      case 'timeout': return loc('Grok 响应超时，请稍后重试', 'Grok timed out. Please retry.');
+      case 'state_changed': return loc('Grok 页面有变化，未取回本次草稿', 'The Grok page changed. This draft could not be retrieved.');
+      default: return loc('无法完成 Grok 私密对话，请检查 X 登录状态或在小精灵设置中切换模型', 'Private Grok chat failed. Check your X sign-in or switch models in AI Spirit settings.');
+    }
+  }
+
   /* ---------- 大脑调度（照原版 createBrain 形态） ---------- */
   function createBrain(transport) {
     const t = transport || {};
@@ -430,7 +529,10 @@
         if (!res || typeof res !== 'object') return { ok: false, engine, provider: providerIdOf(engine), error: 'AI 返回格式异常' };
         return Object.assign({ engine, provider: providerIdOf(engine) }, res);
       } catch (e) {
-        return { ok: false, engine, provider: providerIdOf(engine), error: (e && e.message) || 'AI 调用失败' };
+        // 商店版 core/ai-brain.js createBrain：异常无 message 时按引擎给
+        // 兜底文案（Grok 调用失败 / API 调用失败），不统一成 AI 调用失败。
+        const fallback = engine === 'grok' ? 'Grok 调用失败' : engine === 'custom' ? 'API 调用失败' : 'AI 调用失败';
+        return { ok: false, engine, provider: providerIdOf(engine), error: (e && e.message) || fallback };
       }
     }
     return { generate, resolveEngine, isEngineReady, listEngines: () => ENGINES.map((e) => Object.assign({}, e)) };
@@ -445,6 +547,7 @@
     classifyProError, classifyGrokError, errorText,
     buildSyncPayload, applySyncPayload, syncReducer, syncStripModel,
     normalizeDailyQuota, normalizePacks, normalizeTrial, isSharePostUrl,
+    canStartPrivateChat, privateChatError,
     createBrain,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -468,23 +571,28 @@
           const p = pending.get(d.id);
           if (p) {
             const text = String(d.text || '');
-            // 商店版 ai-brain trackGrok：有真实增量才续命，重复快照不延时。
+            // 商店版 ai-brain.js trackGrok.progress：text.length<=length 直接
+            // return——重复/回退快照既不续命也不转发 onProgress。
             if (text.length > (p.progressLen || 0)) {
               p.progressLen = text.length;
               clearTimeout(p.timer);
               p.timer = setTimeout(p.onTimeout, p.timeoutMs);
+              if (p.onProgress) { try { p.onProgress(text); } catch (e) {} }
             }
-            if (p.onProgress) { try { p.onProgress(text); } catch (e) {} }
           }
         } else if (d.source === GROK_DONE) {
           const p = pending.get(d.id);
           if (!p) return;
           pending.delete(d.id);
           clearTimeout(p.timer);
-          if (d.ok) p.resolve({ ok: true, engine: 'grok', text: String(d.text || '') });
+          // 商店版 ai-brain.js trackGrok.done/settle：apiFailures 失败链随结果
+          // 透传（canStartPrivateChat 判定与日志都要），桥此前丢弃、C 区只能旁路捕获。
+          const apiFailures = Array.isArray(d.apiFailures) && d.apiFailures.length ? d.apiFailures : undefined;
+          if (d.ok && String(d.text || '').trim()) p.resolve({ ok: true, engine: 'grok', text: String(d.text || ''), apiFailures });
+          else if (d.ok) p.resolve({ ok: false, engine: 'grok', code: 'invalid_response', error: 'Grok 生成失败，请稍后重试', apiFailures }); // 商店版 ai-brain.js done：空成功转 invalid_response，落默认文案
           else {
             const cls = classifyGrokError(d);
-            p.resolve({ ok: false, engine: 'grok', code: cls.code, kind: cls.kind || d.kind || '', timedOut: !!cls.timedOut, needWarmup: cls.needWarmup, degradeTo: cls.degradeTo, error: cls.code === 'grok_failed' ? (d.error || cls.zh) : cls.zh });
+            p.resolve({ ok: false, engine: 'grok', code: cls.code, kind: cls.kind || d.kind || '', timedOut: !!cls.timedOut, needWarmup: cls.needWarmup, degradeTo: cls.degradeTo, error: cls.code === 'grok_failed' ? (d.error || cls.zh) : cls.zh, apiFailures });
           }
         } else if (d.source === QUOTA_DONE) {
           const p = pendingQuota.get(d.id);
@@ -508,12 +616,18 @@
         return new Promise((resolve) => {
           const id = ++seq;
           // 商店版 ai-brain trackGrok 默认 90s；progress 增量时重置（见上）。
-          const timeoutMs = Number(o.timeoutMs) || 90000;
+          // 原版默认参数 timeoutMs=90000 仅 undefined 时生效，显式 0 立即
+          // 超时；此前 Number(o.timeoutMs)||90000 把 0 误当缺省改 90s。
+          const timeoutMs = o.timeoutMs == null ? 90000
+            : (Number.isFinite(Number(o.timeoutMs)) ? Math.max(0, Number(o.timeoutMs)) : 90000);
           const onTimeout = () => {
-            if (!pending.has(id)) return;
+            const ent = pending.get(id);
+            if (!ent) return;
             pending.delete(id);
+            // 商店版 core/ai-brain.js trackGrok expire：有增量报生成中断、
+            // 无增量报响应超时（此前先 delete 再 get，progressLen 分支恒死）
             resolve({ ok: false, engine: 'grok', code: 'timeout', kind: 'timeout', timedOut: true,
-              error: '连接 Grok 超时，请重试' });
+              error: ent.progressLen > 0 ? 'Grok 生成中断，请重试' : 'Grok 响应超时，请稍后重试' });
           };
           const timer = setTimeout(onTimeout, timeoutMs);
           pending.set(id, { resolve, timer, onTimeout, timeoutMs, progressLen: 0, onProgress: o.onProgress });

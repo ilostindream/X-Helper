@@ -3,10 +3,14 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
   "short_name": "__MSG_appShortName__",
-  "version": "1.9.277",
+  "version": "1.9.278",
   "default_locale": "zh_CN",
   "action": {
     "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    },
     "default_title": "__MSG_actionTitle__"
   },
   "description": "__MSG_appDesc__",
@@ -18,11 +22,13 @@
   ],
   "host_permissions": [
     "https://raw.githubusercontent.com/*",
-    "https://xbangdan.com/*"
+    "https://xbangdan.com/*",
+    "https://xhelper.pages.dev/*"
   ],
   "optional_host_permissions": [
     "https://api.deepseek.com/*",
     "https://api.openai.com/*",
+    "https://openrouter.ai/*",
     "https://api.moonshot.cn/*",
     "https://api.moonshot.ai/*",
     "https://open.bigmodel.cn/*",
@@ -41,6 +47,7 @@
   "options_page": "src/options.html",
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
@@ -192,6 +199,8 @@
     {
       "resources": [
         "src/x-rank.css",
+        "icons/icon32.png",
+        "icons/icon48.png",
         "icons/icon128.png",
         "src/assets/ai-wizard.svg"
       ],
