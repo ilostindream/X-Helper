@@ -22,7 +22,7 @@
 .as-panel-bd{max-height:min(84vh,740px);overflow-y:auto;width:min(720px,100%);box-sizing:border-box;padding:14px 16px;background:var(--as-bg);color:var(--as-fg);border-radius:0 0 18px 18px;box-shadow:0 22px 60px rgba(0,0,0,.3),0 0 0 1px var(--as-line)}
 .as-tasks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .as-task{height:30px;padding:0 13px;border:0;border-radius:999px;background:var(--as-soft);color:var(--as-fg);font-size:12px;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}
-.as-task:hover{color:var(--blue-d);border-color:rgba(29,155,240,.4)}
+.as-task:hover{background:var(--as-line)}/* 原版 styles.js .cp-btn.sec:hover */
 .as-task.on{color:#fff;background:var(--as-blue);box-shadow:none}
 .as-task.on:hover{background:#1a8cd8;color:#fff}
 .as-lang{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;color:var(--tx2)}
@@ -30,11 +30,11 @@
 .as-lang select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx)}
 .as-field{display:block;margin-bottom:12px}
 .as-field>span{display:block;margin-bottom:5px;font-size:12px;font-weight:700;color:var(--tx2)}
-.as-field textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--tx);font:13px/1.6 inherit;resize:vertical}
+.as-field textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px;line-height:1.6;/* 无效简写 font:13px/1.6 inherit 修正 */resize:vertical}
 .as-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .as-status{margin:5px 0 0;font-size:11.5px;font-weight:600;color:#00ba7c}
 .as-status.is-error{color:#f4212e}
-.as-return{display:block;margin:10px auto 0;height:30px;padding:0 13px;border:0;border-radius:999px;background:var(--as-soft);color:var(--as-fg);font-size:12px;font-weight:700;cursor:pointer}
+.as-return{display:block;margin:10px auto 0;height:30px;padding:0 13px;border:0;border-radius:999px;background:var(--as-soft);color:var(--as-fg);font-size:12px;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}/* 原版 styles.js .cp-btn.sec 尺寸/悬浮 */
 .as-return:hover{background:var(--as-line)}
 body.as-modal-open{overflow:hidden}
 html[data-xam-theme="dark"] .as-panel{--as-bg:#16181c;--as-fg:#e7e9ea;--as-mute:#8b98a5;--as-line:#2f3336;--as-soft:#202327;background:rgba(0,0,0,.64)}
@@ -112,13 +112,13 @@ html[data-xam-theme="dark"] .as-task.on{background:var(--as-blue);color:#fff}
 @keyframes xp-pro-twinkle{0%,100%{opacity:.65;transform:scale(.88)}50%{opacity:1;transform:scale(1.12)}}
 .is-casting .cp-mascot-svg{animation:cp-cast-hover 1.7s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(29,155,240,.38))}
 @keyframes cp-cast-hover{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
-.cp-bell-body{transform-box:fill-box;transform-origin:50% 0}
+.cp-bell-body{transform-box:fill-box;transform-origin:50% 15%}
 .cp-bell-slash{stroke-dasharray:28;stroke-dashoffset:0}
 .xf-mute:hover .cp-bell-body{animation:cp-bell-shake .5s cubic-bezier(.36,.07,.19,.97)}
 .xf-mute:hover .cp-bell-slash{animation:cp-bell-slash .36s ease-out}
 @keyframes cp-bell-shake{0%,100%{transform:rotate(0deg)}20%{transform:rotate(-15deg)}45%{transform:rotate(12deg)}68%{transform:rotate(-7deg)}86%{transform:rotate(4deg)}}/* 原版 cp-bell-shake */
 @keyframes cp-bell-slash{0%{stroke-dashoffset:28;opacity:.45}100%{stroke-dashoffset:0;opacity:1}}
-.xf-tpl-ic{width:30px;height:30px;display:block;object-fit:contain}
+.xf-tpl-ic{width:36px;height:36px;display:block;object-fit:contain;pointer-events:none;transition:transform .15s ease}/* 原版 styles.js .cp-tpl-ic */
 /* 施法手持分身卡（原版 cp-cast-card 适配面板精灵位） */
 .xf-cast-card{position:absolute;left:-58px;bottom:2px;width:56px;height:70px;pointer-events:none;z-index:4;opacity:0;transform:translate(14px,10px) scale(.52) rotate(0deg);transition:transform .62s cubic-bezier(.34,1.28,.64,1),opacity .36s ease;will-change:transform,opacity}
 .xf-root.is-casting .xf-cast-card{opacity:1;transform:translate(0,0) scale(1) rotate(-9deg)}
@@ -126,7 +126,7 @@ html[data-xam-theme="dark"] .as-task.on{background:var(--as-blue);color:#fff}
 .xf-root.is-casting .xf-cc-inner{animation:cp-cast-card-float 1.7s ease-in-out .18s infinite}
 @keyframes cp-cast-card-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 .xf-cc-spark{position:absolute;top:3px;right:4px;font-size:9px;line-height:1;color:#f5b301;text-shadow:0 0 6px rgba(245,179,1,.75);z-index:2}
-.xf-cc-ava{position:relative;z-index:2;width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.xf-cc-ava{position:relative;z-index:2;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#1d9bf0;color:#fff;font-size:12px;font-weight:800;line-height:25px;text-align:center}/* 原版 styles.js .cp-cc-ava（28 环内径） */
 .xf-cc-ava svg{width:26px;height:24px;display:block}
 .xf-cc-badge{position:relative;z-index:2;padding:1px 5px;border-radius:999px;font-size:8.5px;font-weight:800;line-height:11px;background:rgba(29,155,240,.14);color:#1d9bf0;letter-spacing:.2px}
 .xf-cc-foil{position:absolute;inset:-40%;pointer-events:none;z-index:1;background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.32) 48%,rgba(192,132,252,.22) 53%,transparent 64%);transform:translateX(-60%)}
@@ -159,3 +159,37 @@ html[data-xam-theme="dark"] .as-task.on{background:var(--as-blue);color:#fff}
 .is-casting .cp-m-aura{opacity:.48!important;animation:cp-cast-aura 1.4s ease-in-out infinite!important}
 .is-casting .cp-m-sparks{opacity:1!important}
 @media (prefers-reduced-motion:reduce){.cp-mascot-svg .cp-m-body,.cp-mascot-svg .cp-m-eyes,.cp-mascot-svg .cp-m-arm-l,.cp-mascot-svg .cp-m-arm-r,.cp-mascot-svg .cp-m-star,.cp-mascot-svg .cp-m-wand,.cp-m-sp{animation:none!important;transition:none!important}}
+
+/* 第十五轮 A 区：深色基础规则压死 as-task hover 恢复（原版 styles.js .cp-btn.sec:hover/.btns .primary:hover） */
+html[data-xam-theme="dark"] .as-task:hover{background:var(--as-line)}
+html[data-xam-theme="dark"] .as-task.on:hover{background:#1a8cd8;color:#fff}
+
+/* 第十八轮 A 区：原版 pro/membership/styles.js .xguru-pro-mascot filter drop-shadow */
+.xguru-pro-mascot{filter:drop-shadow(0 6px 12px rgba(180,83,9,.26))}
+
+/* ===== 第二十五轮 A 区 CSS 数值/深色遗漏（原版出处逐条标注） ===== */
+/* 本文件只被 options.html 加载，设置页深色走 options.css:14
+   @media (prefers-color-scheme:dark) 变量，options 从不设置
+   html[data-xam-theme]；上方 as-panel 深色只认 data-xam-theme，
+   深色系统下白底配 var(--tx) 浅字不可读。此处镜像同一组深色值
+   （原版 content/styles.js:93 .wrap.dark --bg #16181c/--fg #e7e9ea/
+   --mute #8b98a5/--line #2f3336/--soft #202327）到 prefers 通道 */
+@media (prefers-color-scheme:dark){
+  .as-panel{--as-bg:#16181c;--as-fg:#e7e9ea;--as-mute:#8b98a5;--as-line:#2f3336;--as-soft:#202327;background:rgba(0,0,0,.64)}
+  .as-panel-hd,.as-panel-bd{background:var(--as-bg);color:var(--as-fg)}
+  .as-field textarea,.as-lang select{background:var(--as-soft);color:var(--as-fg);border-color:var(--as-line)}
+  .as-task{background:var(--as-soft);color:var(--as-fg)}
+  .as-task.on{background:var(--as-blue);color:#fff}
+  .as-task:hover{background:var(--as-line)}
+  .as-task.on:hover{background:#1a8cd8;color:#fff}
+}
+
+/* ===== 第二十九轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
+/* 原版 content/styles.js:1696 .celeb-textarea:focus border-color
+   var(--blue)/box-shadow 0 0 0 2px rgba(29,155,240,.12)，
+   :2012 .desk-editor input:focus outline 2px solid
+   rgba(29,155,240,.15)/border-color var(--blue)：
+   咱们 options 精灵面板 .as-field textarea/.as-lang select
+   此前无 focus 态 */
+.as-field textarea:focus{outline:none;border-color:var(--as-blue);box-shadow:0 0 0 2px rgba(29,155,240,.12)}
+.as-lang select:focus{outline:2px solid rgba(29,155,240,.15);border-color:var(--as-blue)}
