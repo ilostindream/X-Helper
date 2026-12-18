@@ -24,7 +24,7 @@ t('STORE 本地包名', () => ok(R('STORE.md').includes('x-helper-store-v' + CUR
 t('CHANGELOG v1.9.118 在 v1.9.117 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.118') < c.indexOf('## v1.9.117')); });
 
 // settings.js 在 vm 里加载（其 IIFE 挂到全局 XAM.settings）
-const sandbox = { console };
+const sandbox = { console, URL }; // settings artUrl URL 实解析，vm 注入浏览器同款全局
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(R('src/settings.js'), sandbox);
@@ -38,6 +38,7 @@ t('自定义地址保留不动', () => ok(SET.normSettings({ artUrl: 'https://ex
 t('新默认保持不变', () => ok(SET.normSettings({ artUrl: NEW }).artUrl === NEW));
 t('空值回落到新默认', () => ok(SET.normSettings({}).artUrl === NEW));
 t('hkhelp 的其他路径不误伤', () => ok(SET.normSettings({ artUrl: 'https://hkhelp.pages.dev/other.md' }).artUrl === 'https://hkhelp.pages.dev/other.md'));
+t('含空格/无主机名地址拒回默认', () => ok(SET.normSettings({ artUrl: 'https://exa mple.com/a.md' }).artUrl === NEW && SET.normSettings({ artUrl: 'https://' }).artUrl === NEW));
 
 const html = R('src/options.html');
 const js = R('src/options.js');

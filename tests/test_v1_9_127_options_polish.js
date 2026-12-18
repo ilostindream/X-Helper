@@ -49,8 +49,8 @@ t('无障碍标注：保存提示 aria-live、搜索框 aria-label', () => {
   assert.ok(html.includes('id="globalSearch" placeholder="搜索全部设置…" autocomplete="off" aria-label="搜索全部设置"'), '搜索框缺 aria-label');
 });
 t('AI 接口/模型输入补 autocomplete=off', () => {
-  assert.ok(html.includes('id="aiBase" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off"'), 'aiBase 缺 autocomplete');
-  assert.ok(html.includes('id="aiModel" placeholder="deepseek-flash" spellcheck="false" autocomplete="off"'), 'aiModel 缺 autocomplete');
+  assert.ok(html.includes('id="aiBase" maxlength="500" placeholder="https://api.deepseek.com" spellcheck="false" autocomplete="off"'), 'aiBase 缺 autocomplete');
+  assert.ok(html.includes('id="aiModel" maxlength="200" placeholder="deepseek-flash" spellcheck="false" autocomplete="off"'), 'aiModel 缺 autocomplete');
 });
 
 console.log('\n结果：' + pass + ' 通过, ' + fail + ' 失败');

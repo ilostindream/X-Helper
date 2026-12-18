@@ -63,8 +63,8 @@ ok('reduced-motion 停汇聚与法阵', () => {
   assert.ok(wb.includes("matchMedia('(prefers-reduced-motion: reduce)').matches) return;"));
   assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.xwb-ins-spell{display:none}'));
 });
-ok('借势写/写引用贴结构化来源 + quoteUrl 绑定', () => {
-  assert.ok(wb.includes("W.openWriting('', sourceEl, { source, task: 'write', style: 'question', quoteUrl: postUrl })"));
+ok('借势写/写引用贴结构化来源 + quote 模式绑定', () => {
+  assert.ok(wb.includes("mode: 'quote', quoteSelf: true")); // 第五轮B radar-quote=quoteSelf（main.js:8274）
   assert.ok(wb.includes("W.openWriting('', sourceEl, { source, task: 'write' })"));
   const front = read('src/ai-sprite-front.js');
   assert.ok(front.includes("intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(quoteUrl)"));

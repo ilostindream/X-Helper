@@ -69,24 +69,24 @@ vm.createContext(mctx);
 vm.runInContext(ui.slice(ms, me) + ';this.mergeDaily=mergeDaily;', mctx);
 const mergeDaily = mctx.mergeDaily;
 
-t('mergeDaily 新数据覆盖同日、保留历史、裁剪 180 天', () => {
+t('mergeDaily 新数据覆盖同日、保留历史、裁剪 400 天', () => {
   const today = new Date();
   const key = (n) => new Date(today.getTime() - n * DAY).toISOString().slice(0, 10);
   const old = {};
   old[key(5)] = { imp: 10, impV: 1 };
-  old[key(200)] = { imp: 1, impV: 1 };
+  old[key(500)] = { imp: 1, impV: 1 };
   const incoming = {};
   incoming[key(5)] = { imp: 20, impV: 2 };
   incoming[key(1)] = { imp: 30, impV: 3 };
   const r = mergeDaily(old, incoming);
   eq(r[key(5)].impV, 2, '同日覆盖');
   eq(r[key(1)].impV, 3, '新日并入');
-  assert.ok(!(key(200) in r), '180 天前裁掉');
+  assert.ok(!(key(500) in r), '400 天前裁掉');
   eq(old[key(5)].impV, 1, '不污染旧对象');
 });
 t('store 对 daily 走合并而非覆盖', () => {
   assert.ok(ui.includes("Object.prototype.hasOwnProperty.call(meta, 'daily')"), '判断 daily 字段');
-  assert.ok(ui.includes('m.daily = mergeDaily(prev.daily, meta.daily)'), '调用合并');
+  assert.ok(ui.includes('m.daily = mergeDaily(switchedAcct ? {} : prev.daily, meta.daily)'), '同号合并、切号不回灌旧 daily');
 });
 
 /* ===== 3. 悬停卡片式布局 ===== */

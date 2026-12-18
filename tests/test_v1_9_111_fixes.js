@@ -92,15 +92,15 @@ console.log('== vm 实跑：mergeMutualIntoStorage / capRelMap ==');
   const api = ctx.API;
   (async () => {
     // 无冲突：base 与盘上 savedAt 一致 → 整包替换（删除语义保留）
-    storeBg['xam_mutual_v1'] = { following: { a: 1, b: 2 }, savedAt: 100, history: [] };
-    const conflict1 = await api.mergeMutualIntoStorage({ following: { a: 1 }, savedAt: 200, history: [] }, 100);
+    storeBg['xam_mutual_v1'] = { following: { a: { id: 'a' }, b: { id: 'b' } }, savedAt: 100, history: [] };
+    const conflict1 = await api.mergeMutualIntoStorage({ following: { a: { id: 'a' } }, savedAt: 200, history: [] }, 100);
     t('无冲突整包替换（b 被删除不复活）', conflict1 === false && !('b' in storeBg['xam_mutual_v1'].following));
     // 冲突：base 过期 → 只补新键、盘上值优先、history 并集去重
-    storeBg['xam_mutual_v1'] = { following: { a: 'new', c: 'fresh' }, followers: {}, seen: {}, everMutual: {}, stars: {}, ignored: {}, unfollowers: {}, activity: {}, savedAt: 300, history: [{ ts: 1 }], lastScanAt: 50, complete: false };
-    const conflict2 = await api.mergeMutualIntoStorage({ following: { a: 'old', d: 'added' }, followers: {}, seen: {}, everMutual: {}, stars: {}, ignored: {}, unfollowers: {}, activity: {}, savedAt: 400, history: [{ ts: 1 }, { ts: 2 }], lastScanAt: 40, complete: true }, 100);
+    storeBg['xam_mutual_v1'] = { following: { a: { id: 'a', v: 'new' }, c: { id: 'c', v: 'fresh' } }, followers: {}, seen: {}, everMutual: {}, stars: {}, ignored: {}, unfollowers: {}, activity: {}, savedAt: 300, history: [{ ts: 1, following: 2, followers: 3 }], lastScanAt: 50, complete: false };
+    const conflict2 = await api.mergeMutualIntoStorage({ following: { a: { id: 'a', v: 'old' }, d: { id: 'd', v: 'added' } }, followers: {}, seen: {}, everMutual: {}, stars: {}, ignored: {}, unfollowers: {}, activity: {}, savedAt: 400, history: [{ ts: 1, following: 2, followers: 3 }, { ts: 2, following: 4, followers: 5 }], lastScanAt: 40, complete: true }, 100);
     const merged = storeBg['xam_mutual_v1'];
     t('冲突合并返回 true', conflict2 === true);
-    t('冲突时盘上值优先、新键补入', merged.following.a === 'new' && merged.following.d === 'added' && merged.following.c === 'fresh');
+    t('冲突时盘上值优先、新键补入', merged.following.a.v === 'new' && merged.following.d.v === 'added' && merged.following.c.v === 'fresh');
     t('history 并集去重', merged.history.length === 2);
     t('lastScanAt 取大、complete 取或', merged.lastScanAt === 50 && merged.complete === true);
     // capRelMap：空条目先淘汰

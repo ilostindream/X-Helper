@@ -130,7 +130,7 @@ t('扩展上下文失效显示中文刷新提示且不抛未捕获异常', () =>
   assert.ok(s.includes('/extension context invalidated|context invalidated/i'));
   assert.ok(s.includes("t('扩展已更新，请刷新页面后重试。')"));
   assert.ok(s.includes('try { lastErr = chrome.runtime && chrome.runtime.lastError; } catch (e) {}'));
-  assert.ok(s.includes('function sendAI(payload)'));
+  assert.ok(s.includes('function sendAI(payload, timeoutMs)'));
 });
 
 t('manifest 已注入评论巡检核心、页面脚本与样式', () => {

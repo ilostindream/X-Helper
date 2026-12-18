@@ -23,6 +23,7 @@ ok(sum.verifiedImpressions90d === 3000 && sum.cycleVerifiedViews === 3000 && sum
 ok(Math.abs(sum.verifiedRatio - 0.25) < 1e-9, 'ratio');
 
 const content = { data: { x: { tweets_results: [{ result: {
+  rest_id: '123', // 商店版 parse.js parseContent 须有 tweetId
   legacy: { full_text: 'hello world', created_at: 'Wed Dec 10 10:00:00 +0000 2026' },
   organic_metrics_total: [
     { metric_type: 'Impressions', metric_value: 52000 },

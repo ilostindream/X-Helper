@@ -95,7 +95,10 @@ ok('小精灵只是面板上的一个按钮', () => {
 ok('热点被动监听时间线，零额外请求', () => {
   assert.ok(js.includes("const TWEET_SRC = '__XAM_TWEETS__'"));
   assert.ok(js.includes("ev.data.source !== TWEET_SRC"));
-  assert.ok(!/fetch\(/.test(js));
+  // 第十一轮 A：素材链接配图 readDraftPhoto（原版 main.js:2462-2476）是
+  // 唯一 fetch，且只在用户点「找图片素材」后拉候选图（credentials omit）
+  assert.strictEqual((js.match(/fetch\(/g) || []).length, 1);
+  assert.ok(js.includes("await fetch(url, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6500) })"));
 });
 
 ok('工作台注入 manifest 且顺序正确', () => {

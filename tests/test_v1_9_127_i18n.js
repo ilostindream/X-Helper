@@ -48,7 +48,8 @@ t('background 经 importScripts 加载 i18n-core', () =>
 t('settings 有 lang 默认值与白名单', () => {
   const s = R('src/settings.js');
   ok(s.includes("lang: 'auto'"), 'DEFAULTS 缺 lang');
-  ok(s.includes("['auto', 'zh', 'en', 'ja'].indexOf(s.lang)"), 'normSettings 缺 lang 白名单');
+  // 第十四轮 E：白名单改为 BCP47 前缀归一（zh-CN/en-US/ja-JP），域仍 auto/zh/en/ja
+  ok(s.includes('/^zh(?:[-_]|$)/') && s.includes('/^ja(?:[-_]|$)/'), 'normSettings 缺 lang 归一');
 });
 t('设置页有语言选择器并写入 settings.lang', () => {
   const h = R('src/options.html'), j = R('src/options.js');

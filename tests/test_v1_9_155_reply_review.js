@@ -66,20 +66,23 @@ const cands = [{ id: 'a', author: 'alice', text: 'hi' }, { id: 'b', author: 'bob
 const raw = '```json\n[{"id":"a","reply":"收到，我看看","risk":"none","riskNote":""},{"id":"b","reply":"别乱发链接","risk":"spam","riskNote":"广告"}]```';
 let parsed = R.parseDraftResponse(raw, cands);
 eq(parsed.length, 3, 'parse returns all candidates');
-eq(parsed[0].draft, '收到，我看看', 'draft matched by id');
-eq(parsed[0].risk, 'none', 'risk none');
-eq(parsed[0].suggested, 'reply', 'safe -> suggested reply');
-eq(parsed[1].risk, 'spam', 'risk spam');
-eq(parsed[1].suggested, 'skip', 'unsafe -> suggested skip');
-eq(parsed[2].risk, 'review', 'missing item -> review fallback');
-eq(parsed[2].draft, '', 'missing item -> empty draft');
-eq(parsed[2].suggested, 'skip', 'missing item -> skip suggestion');
+// 第十七轮：parseDraftResponse 返回 sortReviewItems 序（reply-guard
+// parseBatchReplyResponse），断言按 id 查找不按索引。
+const byId = Object.fromEntries(parsed.map((x) => [x.id, x]));
+eq(byId.a.draft, '收到，我看看', 'draft matched by id');
+eq(byId.a.risk, 'none', 'risk none');
+eq(byId.a.suggested, 'reply', 'safe -> suggested reply');
+eq(byId.b.risk, 'spam', 'risk spam');
+eq(byId.b.suggested, 'skip', 'unsafe -> suggested skip');
+eq(byId.c.risk, 'none', 'missing item -> none (round33 B: store parseBatchReplyResponse default)');
+eq(byId.c.draft, '', 'missing item -> empty draft');
+eq(byId.c.suggested, 'skip', 'missing item -> skip suggestion');
 parsed = R.parseDraftResponse('not json at all', cands);
-ok(parsed.every(x => x.risk === 'review'), 'malformed response -> all review');
+ok(parsed.every(x => x.risk === 'none'), 'malformed response -> all none (round33 B store default)');
 eq(R.parseDraftResponse('', []).length, 0, 'empty candidates safe');
 // 风险字段大小写/非法值归一
 parsed = R.parseDraftResponse(JSON.stringify([{ id: 'a', reply: 'x', risk: 'BOGUS' }]), [cands[0]]);
-eq(parsed[0].risk, 'review', 'invalid risk -> review');
+eq(parsed[0].risk, 'none', 'invalid risk -> none (round33 B store default)');
 
 // ---- applyDecision：不修改入参、去重、拉黑、统计、上限 ----
 const st0 = { handledIds: [], blacklist: [], stats: { reply: 0 } };

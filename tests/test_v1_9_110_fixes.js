@@ -48,7 +48,7 @@ console.log('== 设置一致性 ==');
 t('bindRange 有 scale 参数', optionsJs.includes('function bindRange(id, key, outId, fmt, scale)'));
 t('autoGap 保存 ×1000', optionsJs.includes("bindRange('autoGap', 'autoGap', 'autoGapV', null, 1000)"));
 t('autoMax 滑杆上限 500', optionsHtml.includes('id="autoMax" min="0" max="500"'));
-t('flCustomDomains norm 截断', settings.includes("flCustomDomains || '').slice(0, 20000)"));
+t('flCustomDomains norm 截断+非字符串作废', settings.includes("(typeof s.flCustomDomains === 'string' ? s.flCustomDomains : '').slice(0, 20000)"));
 t('flCustomDomains textarea maxlength', optionsHtml.includes('id="flCustomDomains" maxlength="20000"'));
 t('开关焦点可见样式', optionsCss.includes('.sw input:focus-visible + i'));
 t('主要文本框 aria-label', optionsHtml.includes('aria-label="文章 Markdown 地址"') && !optionsHtml.includes('备份子文件夹'));

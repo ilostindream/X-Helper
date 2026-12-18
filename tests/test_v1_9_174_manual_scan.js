@@ -38,7 +38,8 @@ ok('手动巡检不占用自动配额（不写 lastPeekAt/peekCount）', () => {
 ok('现在巡检按钮独立挂载，避免被弹窗 innerHTML 清掉', () => {
   assert.ok(js.includes("nowBtn.className = 'xam-rv-now'"));
   assert.ok(js.includes('document.documentElement.appendChild(nowBtn)'));
-  assert.ok(js.includes('nowBtn.addEventListener(\'click\', () => {'));
+  assert.ok(js.includes("nowBtn.addEventListener('click', (ev) => {"), 'nowBtn 带 ev');
+  assert.ok(js.includes('if (ev.isTrusted === false) return;'), '合成 click 不刷巡检');
   assert.ok(js.includes('scan(true)'));
 });
 
