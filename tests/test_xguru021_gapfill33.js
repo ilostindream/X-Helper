@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 const wb = read('workbench.js'), wcss = read('workbench.css'), content = read('content.js');
-const i18n = read('i18n-core.js'), bg = read('background.js'), options = read('options.js');
+const i18n = require('./helpers/i18n.js').virtualSource(), bg = read('background.js'), options = read('options.js');
 
 ok('面板头部：认证账号徽章在名字旁，粉丝行在名字下', () => {
   assert.ok(wb.includes('xwb-namerow') && wb.includes("t('认证账号')") && wb.includes("'未认证'"), 'badge');
@@ -18,12 +18,13 @@ ok('面板头部：认证账号徽章在名字旁，粉丝行在名字下', () =
   assert.ok(wcss.includes('.xwb-head-actions'), '文字按钮行');
 });
 
-ok('面板头部：分享数据/评论巡检/立即同步文字行，开通Pro按许可状态', () => {
-  for (const k of ['分享数据', '评论巡检', '立即同步', '开通Pro']) assert.ok(wb.includes("t('" + k + "')"), k);
+ok('面板头部：分享数据/评论巡检/立即同步文字行，开通 Pro 按许可状态', () => {
+  for (const k of ['分享数据', '评论巡检', '立即同步']) assert.ok(wb.includes("t('" + k + "')"), k);
+  assert.ok(wb.includes("L3('开通 Pro'"), '开通 Pro');
   assert.ok(wb.includes('function paintProBadge()'), 'paint pro');
-  assert.ok(wb.includes("txt.textContent = isPro ? 'Pro' : t('开通Pro')"), 'pro text by license');
+  assert.ok(wb.includes("txt.textContent = isPro ? 'Pro' : L3('开通 Pro'"), 'pro text by license');
   assert.ok(!wb.includes('probadge.hidden = !account.verified'), 'pro not gated by verified');
-  for (const k of ['分享数据', '立即同步', '开通Pro', '认证账号']) {
+  for (const k of ['分享数据', '立即同步', '认证账号']) {
     assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
   }
 });

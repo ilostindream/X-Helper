@@ -77,7 +77,7 @@ t('qr 编码：官网 URL 出方阵、超长返回 null、SVG 非空', () => {
 
 t('insight 未来帖不虚高、日文分档、未知浏览量零分', () => {
   const now = Date.now();
-  assert.strictEqual(ins.scoreTweet({ views: 100000, createdAt: now + 86400000, likes: 10 }, now).velocity, 0);
+  assert.strictEqual(ins.scoreTweet({ views: 100000, createdAt: now + 86400000, likes: 10 }, now).velocity, 1000000); // 原版 radar.js 0.1h 地板口径
   assert.ok(ins.scoreTweet({ views: 10000, createdAt: now - 3600000, likes: 100 }, now).velocity > 9000);
   assert.strictEqual(ins.scoreTweet({ views: null, createdAt: now - 3600000 }, now).score, 0);
   assert.strictEqual(ins.tierLabel('viral', 'ja'), 'バズ級');

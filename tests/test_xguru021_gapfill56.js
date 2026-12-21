@@ -1,5 +1,5 @@
 const fs=require('fs');const assert=require('assert');
-const wb=fs.readFileSync('src/workbench.js','utf8'),ct=fs.readFileSync('src/content.js','utf8'),rr=fs.readFileSync('src/reply-review.js','utf8'),i18n=fs.readFileSync('src/i18n-core.js','utf8');
+const wb=fs.readFileSync('src/workbench.js','utf8'),ct=fs.readFileSync('src/content.js','utf8'),rr=fs.readFileSync('src/reply-review.js','utf8'),i18n=require('./helpers/i18n.js').virtualSource();
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 ok(!wb.includes('sprite-poster')&&!wb.includes('MENU_POSTER_ICON'),'精灵菜单海报项已移除');
 ok(!wb.includes('xam-make-poster')&&!ct.includes('makePoster'),'海报事件与生成代码已移除');

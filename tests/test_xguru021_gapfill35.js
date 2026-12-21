@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
-const content = read('src/content.js'), i18n = read('src/i18n-core.js');
+const content = read('src/content.js'), i18n = require('./helpers/i18n.js').virtualSource();
 
 // tooltip-core 真跑 htmlOf
 const sandbox = {

@@ -3,7 +3,7 @@
 const fs = require('fs'); const assert = require('assert');
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 const css = fs.readFileSync('src/reply-review.css', 'utf8');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const ct = fs.readFileSync('src/content.js', 'utf8');
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };

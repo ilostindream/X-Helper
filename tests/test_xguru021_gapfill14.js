@@ -55,8 +55,8 @@ ok(read('src/x-rank-parse.js').includes('trim: true, upperK: true'), 'x-rank for
 // 加载顺序：text-core 在各上下文最先
 const manifest = JSON.parse(read('manifest.json'));
 const groups = manifest.content_scripts.map((cs) => cs.js || []);
-ok(groups.some((js) => js[0] === 'src/text-core.js' && js.includes('src/tooltip-core.js')), '隔离世界 text-core 首载');
-ok(groups.some((js) => js[0] === 'src/text-core.js' && js.includes('src/x-rank-parse.js')), 'x-rank 组 text-core 首载');
+ok(groups.some((js) => js[0] === 'src/store/loading-dance/page.js' && js[1] === 'src/text-core.js' && js.includes('src/tooltip-core.js')), '隔离世界 loading-dance 首载、text-core 紧随（0.1.30）');
+ok(groups.some((js) => js[0] === 'src/x-rank-parse.js' && js.includes('src/x-rank.js')), 'x-rank 组只剩新文件（round11 去重，依赖 cs1）');
 ok(read('src/background.js').includes("importScripts('text-core.js'"), 'SW 加载 text-core');
 ok(read('src/options.html').indexOf('<script src="text-core.js">') >= 0 && read('src/options.html').indexOf('<script src="text-core.js">') < read('src/options.html').indexOf('<script src="options.js">'), 'options text-core 先于 options.js');
 ok(read('src/popup.html').indexOf('<script src="text-core.js">') >= 0 && read('src/popup.html').indexOf('<script src="text-core.js">') < read('src/popup.html').indexOf('<script src="popup.js">'), 'popup text-core 先于 popup.js');

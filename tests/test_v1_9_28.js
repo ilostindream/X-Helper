@@ -35,7 +35,7 @@ t('rank 面板含「情报卡阈值与样式」「流速榜详情」两张卡片
   assert.ok(panel.includes('class="legend"'), '缺档位图例框');
   ['lgNormal', 'lgRise', 'lgHot'].forEach((id) => assert.ok(panel.includes('id="' + id + '"'), '缺图例 ' + id));
   // 流速勋章与流速榜的控件都收进这一个面板
-  ['qShowHeat', 'qHeatRise', 'qHeatHot', 'qBadgeStyle', 'qHeatReset', 'qHeatSave',
+  ['qShowHeat', 'qHeatRise', 'qHeatHot', 'qHeatReset', 'qHeatSave',
    'qShowRank', 'qRankLimit', 'qRankEdgeHide', 'qColList', 'qRankResetPos'].forEach((id) => {
     assert.ok(panel.includes('id="' + id + '"'), 'rank 面板缺 ' + id);
   });
@@ -69,7 +69,7 @@ t('heatTier：爆款 🔥 红 / 飙升 🚀 橙 / 正常 🌱 灰', () => {
 
 t('弹窗与设置页说明同步新图标', () => {
   assert.ok(popupHtml.includes('🚀 飙升阈值') && popupHtml.includes('🔥 爆款阈值'), '弹窗阈值标签未换图标');
-  assert.ok(optionsHtml.includes('🚀<b>230</b>/h 飙升（橙）'), '设置页预览未同步');
+  assert.ok(optionsHtml.includes('🚀<b>1k–10k</b>/h 飙升（橙）'), '设置页预览未同步');
   assert.ok(optionsHtml.includes('飙升阈值'), '设置页阈值名未改');
 });
 

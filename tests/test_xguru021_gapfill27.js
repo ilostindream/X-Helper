@@ -16,7 +16,7 @@ const BR = loadBrowser('src/bridge-core.js', (sb) => sb.XAM.BridgeCore);
 const S = loadBrowser('src/settings.js', (sb) => sb.XAM.settings);
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 1 __proto__ 账号换仓不丢数据；非字符串 handle 不造假账号
 const plan = C.planAccountSwitch('__proto__', 'bob', { xam_studio_v1: { a: 1 } }, {});

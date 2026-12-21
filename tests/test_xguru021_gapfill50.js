@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const js = fs.readFileSync(path.join(__dirname, '..', 'src', 'workbench.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'workbench.css'), 'utf8');
-const i18n = fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n-core.js'), 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const C = require('../src/workbench-core.js');
 let pass = 0, fail = 0;
 const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };

@@ -1,7 +1,7 @@
 const fs = require('fs'); const assert = require('assert');
 const content = fs.readFileSync('src/content.js', 'utf8');
 const optHtml = fs.readFileSync('src/options.html', 'utf8');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 // 0.1.24 第三批：浏览量补全改原版 findFeedViewsMount（like 槽后、原生入口不挂）
 const seg = content.slice(content.indexOf('function findFeedViewsMount'), content.indexOf('function bookmarkCountMark'));

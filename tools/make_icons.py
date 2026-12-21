@@ -18,6 +18,10 @@ v2 设计目标：在扩展栏小尺寸（16px）下一眼认出。
     python tools/make_icons.py              # 用选定方案生成 icons/icon16|48|128.png
     python tools/make_icons.py --preview    # 额外生成 tools/icon-preview.png 对比图
 """
+import sys as _sys
+if __name__ == "__main__":
+    _sys.exit("已停用：不要运行，会覆盖现行图标。见文件头说明。")
+
 
 import os
 import struct

@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const front = read('src/ai-sprite-front.js');
 const css = read('src/ai-sprite-front.css');
 const core = read('src/ai-sprite-core.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 标题状态机（原版 view.js:5169-5270）
 ok(front.includes("主人想写什么？填个选题，小精灵来起草："), '无分身标题起草');

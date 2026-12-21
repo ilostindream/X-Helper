@@ -66,7 +66,7 @@ t('DOM 兜底 rankDataForArticle：analytics aria-label 读精确浏览量 + tim
   assert.ok(content.includes('function rankDataForArticle('));
   assert.ok(content.includes("own('a[href*=\"/status/' + id + '/analytics\"]')"));
   assert.ok(content.includes("own('time[datetime]')"));
-  assert.ok(/rankDataForArticle[\s\S]{0,2000}tweetDataStore\.set\(id, rec\)/.test(content), '兜底结果应写回 tweetDataStore');
+  assert.ok(/rankDataForArticle[\s\S]{0,2000}putTweetData\(id, rec\)/.test(content), '兜底结果应写回 tweetDataStore'); // round5 统一写入入口
 });
 
 t('隐藏判定 isRankArticleHidden：流速过滤标记 + display:none 都不进榜', () => {
@@ -84,8 +84,8 @@ t('collectRanked：广告剔除 + 去重 + 速度排序 + pageY 记忆', () => {
 });
 
 t('API 主通道：record() 把截获数据喂进 tweetDataStore', () => {
-  assert.ok(content.includes('tweetDataStore.set(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts'));
-  assert.ok(content.includes('tweetDataStore.size > 6000'), '应有容量兜底');
+  assert.ok(content.includes('putTweetData(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts'));
+  assert.ok(content.includes('while (tweetDataStore.size > 6000)'), '应有容量兜底');
 });
 
 t('显示名优先', () => {
@@ -103,7 +103,7 @@ t('滚动停稳 400ms 重渲染（capture 捕获内层滚动容器）', () => {
 });
 
 t('每 2s 兜底重渲染（速度/排名随时间前进）', () => {
-  const m = content.match(/setInterval\(\(\) => \{\s*\n\s*if \(document\.hidden \|\| !booted \|\| !S\.showRank \|\| rankClosed[\s\S]{0,120}\}, 2000\);/);
+  const m = content.match(/onTick800\(\(\) => \{\s*\n\s*if \(document\.hidden \|\| !booted \|\| !S\.showRank \|\| rankClosed[\s\S]{0,120}\}, 2000\);/);
   assert.ok(m, '应存在 2s 定时兜底');
 });
 

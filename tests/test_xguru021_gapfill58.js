@@ -1,6 +1,6 @@
 const fs=require('fs');const assert=require('assert');
 const js=fs.readFileSync('src/reply-review.js','utf8'),css=fs.readFileSync('src/reply-review.css','utf8');
-const tip=fs.readFileSync('src/tip.css','utf8'),wb=fs.readFileSync('src/workbench.css','utf8'),i18n=fs.readFileSync('src/i18n-core.js','utf8');
+const tip=fs.readFileSync('src/tip.css','utf8'),wb=fs.readFileSync('src/workbench.css','utf8'),i18n=require('./helpers/i18n.js').virtualSource();
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 ok(css.includes('min-height:224px;padding:26px 20px;gap:14px'),'扫描舞台原版尺寸');
 ok(css.includes('xam-rv-edge 4.5s linear infinite alternate')&&css.includes('filter:blur(10px)'),'双层彩虹描边');

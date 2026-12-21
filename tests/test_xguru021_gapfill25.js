@@ -108,7 +108,7 @@ ok(before('src/text-core.js', 'src/content.js', seg1) && before('src/settings.js
    before('src/benchmarks-core.js', 'src/workbench.js', seg1) &&
    before('src/workbench-core.js', 'src/workbench.js', seg1) && before('src/onboarding-core.js', 'src/reply-review.js', seg1), '隔离世界依赖顺序');
 const idle = manifest.content_scripts[2].js;
-ok(before('src/workbench-core.js', 'src/workbench.js', idle) && before('src/exposure-core.js', 'src/workbench.js', idle), 'idle 段依赖顺序');
+ok(idle.join() === 'src/x-rank-parse.js,src/x-rank.js', 'idle 段只剩 x-rank（round11 去重注入，依赖 cs1 同 world 先行）');
 for (const page of ['options.html', 'popup.html']) {
   const html = fs.readFileSync(path.join(ROOT, 'src', page), 'utf8');
   const scripts = [...html.matchAll(/src="([^"]+\.js)"/g)].map((m) => m[1]);
@@ -116,7 +116,7 @@ for (const page of ['options.html', 'popup.html']) {
   if (page === 'options.html') ok(before('mutual-core.js', 'options.js', scripts) && before('settings.js', 'options.js', scripts), 'options 依赖顺序');
 }
 const bg = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
-ok(/importScripts\('text-core\.js', 'i18n-core\.js', 'workbench-core\.js', 'ai-brain-core\.js', 'update-state-core\.js', 'update-check-background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
+ok(/importScripts\('text-core\.js', 'sw-core\.js', 'i18n-sw\.js', 'ai-brain-core\.js', 'license-core\.js', 'update-state-core\.js', 'update-check-background\.js', 'store\/xbti\/background\.js', 'pro\/post-tracking\/background\.js', 'store\/payout-feedback\/background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
 for (const [f, guard] of [['earnings-ui.js', '__xamEarningsUi'], ['follower-lens.js', '__xamFollowerLens'],
   ['ai-sprite-front.js', '__xamAiSpriteFront'], ['settings.js', 'XAM.settings) return'],
   ['earnings-tap.js', '__xamEarnTap'], ['workbench.js', '__xamWorkbench'], ['translate.js', '__xamTranslate']]) {

@@ -9,7 +9,7 @@ const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (
 
 const mutual = read('src/mutual.js'), options = read('src/options.js'),
   reply = read('src/reply-review.js'), wb = read('src/workbench.js'),
-  sprite = read('src/ai-sprite-front.js'), i18n = read('src/i18n-core.js');
+  sprite = read('src/ai-sprite-front.js'), i18n = require('./helpers/i18n.js').virtualSource();
 
 function exportPure() {
   const a = options.indexOf('/* EXPORT-PURE-START'), b = options.indexOf('/* EXPORT-PURE-END');

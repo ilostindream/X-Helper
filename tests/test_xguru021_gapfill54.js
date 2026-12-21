@@ -16,7 +16,9 @@ const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } c
 ok('账号下拉：Pro 点徽章展开菜单，未开通直达会员页', () => {
   assert.ok(js.includes("function onProBadge() { if (isProNow()) setAcctMenu(!acctMenuOpen); else openMembership(); }"));
   assert.ok(js.includes('class="xwb-pro-wrap"') && js.includes('id="xwbAcctPop"'));
-  assert.ok(js.includes("el.setAttribute('aria-haspopup', 'menu')"));
+  // 0.1.30 第六轮对齐 view.js:485：已开通只有 aria-expanded、未开通 haspopup=dialog（原 menu 口径作废）
+  assert.ok(js.includes("el.setAttribute('aria-haspopup', 'dialog')"));
+  assert.ok(!js.includes("el.setAttribute('aria-haspopup', 'menu')"));
   assert.ok(js.includes("el.setAttribute('aria-expanded', String(acctMenuOpen))"));
 });
 
@@ -26,7 +28,7 @@ ok('账号下拉内容：会员档位/到期/会员中心/同步状态/清除许
   assert.ok(js.includes("L3('立即同步', 'Sync now', '今すぐ同期')"));
   assert.ok(js.includes("data-acct=\"exit\"") && js.includes("esc(t('清除注册许可'))"));
   assert.ok(js.includes('LIC.state()') && js.includes('st.kind') && js.includes('st.exp'));
-  assert.ok(!js.includes('maskedEmail') && !js.includes('proEmail'), 'no fabricated cloud account email');
+  assert.ok(!js.includes('maskedEmail') && !/proEmail:\s*'[^']+'/.test(js), 'no fabricated cloud account email'); // 0.1.30 proEmail 空供给
   assert.ok(css.includes('.xwb-acct-pop{position:absolute;top:calc(100% + 6px);right:0'));
   assert.ok(css.includes('.xwb-acct-pop[hidden]{display:none}'));
 });
@@ -73,7 +75,7 @@ ok('分析历史最近5条+查看全部：标题截断/当前条勾/全量话题
   assert.ok(js.includes("L3('查看全部记录', 'View all history', 'すべての記録を見る')"));
   assert.ok(js.includes("act === 'hist-all'") && js.includes("act === 'hist-back'"));
   assert.ok(js.includes('histMeta(h)'));
-  assert.ok(js.includes("topic: analysisTopic, at: Date.now()"), 'new entries carry topic/time');
+  assert.ok(js.includes("topic: topicAtStart, at: Date.now()"), 'new entries carry topic/time');
   assert.ok(css.includes('.xwb-ask-recent span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis'));
 });
 

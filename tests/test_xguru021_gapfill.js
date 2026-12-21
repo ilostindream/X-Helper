@@ -56,9 +56,9 @@ assert.strictEqual(C.galleryStep(0, 1, 0), -1);
 const m1 = Q.encode('short');
 assert.strictEqual(m1.length, 21);
 assert.ok(m1[0][0] && m1[0][6] && !m1[0][7] && m1[6][0]);
-assert.strictEqual(Q.encode('https://xhelper.yoxp.com/').length, 25);
+assert.strictEqual(Q.encode('https://xhelper.yoxp.com/').length, 33);
 assert.strictEqual(Q.encode('a'.repeat(213)).length, 57);
-assert.strictEqual(Q.encode('a'.repeat(214)).length, 57); // C批取代：原版 qr 容量口径
+assert.strictEqual(Q.encode('a'.repeat(214)).length, 53); // 0.1.29 qr ECC 优先 H 降级口径
 assert.strictEqual(Q.encode('a'.repeat(300)), null);
 assert.ok(Q.toSvg('https://xhelper.yoxp.com/', 44).includes('<svg'));
 

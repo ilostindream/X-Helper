@@ -8,7 +8,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const wb = read('src/workbench.js');
 const css = read('src/workbench.css');
 const ct = read('src/content.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 今日发布/近7天明细弹窗对齐原版：每页 30 条、仅多页分页
 ok(wb.includes('const EXP_PAGE = 30;'), 'exposure page size 30 like original');

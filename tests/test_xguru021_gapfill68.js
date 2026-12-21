@@ -2,7 +2,7 @@ const fs=require('fs');const assert=require('assert');
 const R=require('../src/reply-review-core.js');
 const css=fs.readFileSync('src/reply-review.css','utf8');
 const js=fs.readFileSync('src/reply-review.js','utf8');
-const i18n=fs.readFileSync('src/i18n-core.js','utf8');
+const i18n=require('./helpers/i18n.js').virtualSource();
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 // 坐标：面板在右（left=1000）→ 探头贴左侧 1000-328-14=658，top=64+88=152
 let p=R.peekPlacement({left:1000,right:1340,width:340,top:64},120,1400,900);

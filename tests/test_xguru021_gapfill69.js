@@ -57,7 +57,7 @@ for (const frag of [
   'touch-action:none',
 ]) ok(css.includes(frag), 'css: ' + frag.slice(0, 60));
 // 三语新词条
-global.window = global; require('../src/i18n-core.js');
+global.window = global; require('./helpers/i18n.js').loadGlobal();
 const I = global.XAM.I18n;
 for (const k of ['天后', '90天认证曝光', '近7天认证曝光', '曝光已达标', '开通原创内容奖励进度', '点击展开查看收益与爆款']) {
   ok(I.EN[k] && I.JA[k] && I.JA[k] !== I.EN[k], 'i18n ' + k);

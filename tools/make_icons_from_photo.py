@@ -38,7 +38,7 @@ PREVIEW = os.path.join(HERE, "icon-preview.png")
 SOURCE_SIZE = (247, 221)
 SOURCE_BOX = (35, 18, 214, 197)
 MASTER_SIZE = 512
-SIZES = (16, 48, 128)
+SIZES = (16, 32, 48, 128) # round8 补 32 档，manifest icons/action 依赖 icon32
 
 
 def _scaled_box(size):

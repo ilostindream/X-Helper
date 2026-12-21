@@ -19,8 +19,8 @@ const seen={}; let dup=0;
 for(const c of m.content_scripts){const key=c.world; for(const j of c.js||[]){const k=key+'|'+j; if(seen[k]&&c.run_at==='document_idle'&&seen[k]==='document_start')dup++; seen[k]=c.run_at;}}
 // idle workbench reopen is intentional single-file pass; cores needed if start failed
 // 0.1.26 对齐：idle 重开 workbench 需 update-state-core/update-peek（在 workbench 前），5→7
-ok(m.content_scripts[2].js.length===7&&m.content_scripts[2].js[4]==='src/update-state-core.js'&&m.content_scripts[2].js[5]==='src/update-peek.js'&&m.content_scripts[2].js[6]==='src/workbench.js','idle pass slim'); ok(!m.content_scripts[2].css,'idle css deduped');
-ok(!m.content_scripts[3].js.includes('src/tooltip-core.js')&&!m.content_scripts[4].js.includes('src/tooltip-core.js'),'tooltip deduped');
+ok(m.content_scripts.length===5&&m.content_scripts[2].js.join()==='src/x-rank-parse.js,src/x-rank.js','idle dedup round11'); ok(!m.content_scripts[2].css,'idle css deduped');
+ok(m.content_scripts.every((c,i)=>i===1||!(c.js||[]).includes('src/tooltip-core.js')),'tooltip deduped');
 // rel split + export + security wiring
 const bg=fs.readFileSync('src/background.js','utf8'),wb=fs.readFileSync('src/workbench.js','utf8'),
 opt=fs.readFileSync('src/options.js','utf8'),eu=fs.readFileSync('src/earnings-ui.js','utf8'),inj=fs.readFileSync('src/inject.js','utf8');

@@ -13,7 +13,7 @@ const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (
 const setEq = (a, b) => a.length === b.length && a.every((k) => b.indexOf(k) >= 0);
 
 const settings = read('src/settings.js'), options = read('src/options.js'),
-  bg = read('src/background.js'), backup = read('src/archive-collect.js'), i18n = read('src/i18n-core.js');
+  bg = read('src/background.js'), backup = read('src/archive-collect.js'), i18n = require('./helpers/i18n.js').virtualSource();
 const NEW8 = ['xam_earn_tpl_v1', 'xam_earn_auto_v1', 'xam_hot_cache_v1', 'xam_hot_tpl_v1',
   '__XAM_HOT_RES__', 'xam_ai_sprite_state_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1'];
 
@@ -49,13 +49,13 @@ const bkFallback = exportPure(false);
 const bkRuntime = exportPure(true);
 const WC = require('../src/workbench-core.js');
 
-ok('单一来源：导出历史=额外6+账号域39', () => {
-  assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 39); // +7 C批 Pro/聚光灯/海报键 +1 蓝V洞察缓存键
-  assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 39, '无重复');
+ok('单一来源：导出历史=额外6+账号域36（服务端状态4键不旅行）', () => {
+  assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 40); // round6 +onboard_started
+  assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 40, '无重复');
   const hist = SK.exportHistoryKeys();
-  assert.strictEqual(hist.length, 45);
+  assert.strictEqual(hist.length, 42); // round3 安全：pro_sync/pro_quota/pro_trial/grok_quota 不随备份旅行
   for (const k of NEW8) assert.ok(hist.indexOf(k) >= 0, '导出缺 ' + k);
-  for (const bad of ['xam_license_v1', 'xam_bridge_v1', 'xam_ai_cfg_v1', 'xam_settings_v1', 'xam_acct_swap_v1']) {
+  for (const bad of ['xam_license_v1', 'xam_bridge_v1', 'xam_ai_cfg_v1', 'xam_settings_v1', 'xam_acct_swap_v1', 'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1']) {
     assert.ok(hist.indexOf(bad) < 0, '不应导出 ' + bad);
   }
 });

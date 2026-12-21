@@ -3,7 +3,7 @@ const C = require('../src/workbench-core.js');
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 const tt = fs.readFileSync('src/tooltip-core.js', 'utf8');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 // 悬浮壳 wide 272-326 / 基础 224-284
 ok(css.includes('max-width:min(326px,calc(100vw - 16px));min-width:min(272px'), 'wide 272-326');

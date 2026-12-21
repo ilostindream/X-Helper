@@ -8,7 +8,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const wb = read('src/workbench.js');
 const css = read('src/workbench.css');
 const opt = read('src/options.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 收益区：精灵气泡在右上（bubble 在精灵左侧、整行右对齐），柱高严格比例，贴纸倾斜蓝边
 ok(!wb.includes('xwb-bars-sprite-row') && wb.includes('xwb-scribe-bubble') && wb.includes('heroState.thoughtOpen'), 'single sprite bubble top-right');

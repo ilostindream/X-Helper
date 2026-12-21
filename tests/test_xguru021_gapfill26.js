@@ -1,6 +1,6 @@
 const fs=require('fs');const assert=require('assert');
 const C=require('../src/workbench-core.js');
-const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8'),i18n=fs.readFileSync('src/i18n-core.js','utf8');
+const wb=fs.readFileSync('src/workbench.js','utf8'),css=fs.readFileSync('src/workbench.css','utf8'),i18n=require('./helpers/i18n.js').virtualSource();
 // radarWhy 四类
 assert.strictEqual(C.radarWhy({text:'中国话题',isHighMatch:true,matchedTerms:['中国']},{topicTerms:['中国']}).kind,'topic');
 assert.strictEqual(C.radarWhy({isHighMatch:true,matchedTerms:['中国']},{}).kind,'learn');

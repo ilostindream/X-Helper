@@ -5,7 +5,7 @@ const path = require('path');
 const C = require('../src/workbench-core.js');
 const wb = fs.readFileSync(path.join(__dirname, '../src/workbench.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '../src/workbench.css'), 'utf8');
-const i18n = fs.readFileSync(path.join(__dirname, '../src/i18n-core.js'), 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // weekAgoRows：整行回溯 7 天，跨月正确，缺失 null 不编造
 const all = [

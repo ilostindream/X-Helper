@@ -61,7 +61,7 @@ ok('剪贴板假成功清零（抽查）', () => {
 ok('审查弹窗已回复展开区 + 查看回复 + 本人回复留档', () => {
   const rv = read('reply-review.js');
   assert.ok(rv.includes('replied-toggle'));
-  assert.ok(rv.includes("t('查看回复')"));
+  assert.ok(rv.includes("t(x.replyUrl ? '查看回复'"));
   assert.ok(rv.includes('ownReplyByParent'));
   assert.ok(rv.includes('recordReplied(item, text)'));
   assert.ok(rv.includes('repliedLog'));

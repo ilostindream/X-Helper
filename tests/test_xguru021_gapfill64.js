@@ -12,7 +12,7 @@ ok(css.includes('.xwb-minicard{width:300px;max-width:calc(100vw - 16px);box-sizi
 ok(wb.includes('xwbFabAva') && wb.includes('xwbFabName'), '最小化左头像用户名');
 ok(!css.includes('.xwb-fab'), '旧胶囊已移除');
 // 72 小时不被工作台设置偷改
-ok(wb.includes('replyReviewWindowHours: [12, 24, 48, 72, 168]'), '72h 白名单');
+ok(wb.includes('replyReviewWindowHours: [12, 24, 48, 168]'), '时间窗四档白名单（round11 去72）');
 // 云端备份假入口已改名立即同步
 ok(wb.includes('mem-sync-push') && wb.includes('xam_pro_sync_v1'), '云端备份为 Pro 客户端真入口（C批），非假入口');
 // Grok 徽章读 AI 配置
@@ -20,7 +20,7 @@ ok(wb.includes("aiCfg.model || aiCfg.base") && wb.includes("'xam_ai_cfg_v1'"), '
 ok(rr.includes("aiCfg.model || aiCfg.base") && rr.includes("'xam_ai_cfg_v1'"), 'reply-review 读 AI 配置');
 ok(!wb.includes('settings.aiModel') && !rr.includes('settings.aiModel'), '不再读不存在的 settings 键');
 // JA 不再整块英文
-global.window = global; require('../src/i18n-core.js');
+global.window = global; require('./helpers/i18n.js').loadGlobal();
 const I = global.XAM.I18n;
 let same = 0; for (const k in I.EN) { if (I.JA[k] === I.EN[k] && /[A-Za-z]{4,}/.test(I.EN[k]) && I.EN[k].length > 12) same++; }
 ok(same <= 3, 'JA 英文残留 <=3，实际 ' + same);

@@ -8,7 +8,7 @@ const BC = globalThis.XAM.BenchmarksCore;
 const wb = fs.readFileSync(path.join(ROOT, 'src/workbench.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'src/workbench.css'), 'utf8');
 const inj = fs.readFileSync(path.join(ROOT, 'src/inject.js'), 'utf8');
-const i18n = fs.readFileSync(path.join(ROOT, 'src/i18n-core.js'), 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 1) 数据页三状态分类
 assert.strictEqual(C.dataPageState({ loaded: false, hasData: true, hasChart: true }), 'loading');

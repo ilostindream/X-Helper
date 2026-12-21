@@ -65,7 +65,7 @@ assert.ok(css.includes('.xwb-trend-card.is-loading{min-height:122px}'), 'loading
 assert.ok(css.includes('prefers-reduced-motion'), 'reduced motion');
 assert.ok(css.includes('.xwb-idmeta .xwb-acct-bar{display:flex'), 'header fans single line');
 assert.ok(css.includes('.xwb-idmeta .xwb-acct-bar .xwb-acct-stat{display:inline-flex'), 'header fans inline');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 assert.ok(i18n.includes('"正在解读热点…": "Reading trends…"'), 'en loading text');
 assert.ok(i18n.includes('"正在解读热点…": "ホットトピックを解説中…"'), 'ja loading text');
 

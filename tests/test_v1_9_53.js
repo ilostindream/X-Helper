@@ -249,9 +249,9 @@ t('样式：中文翻译弱于原文且限行', () => {
   assert.ok(rankCss.indexOf('line-clamp') >= 0);
 });
 
-t('manifest 五段注入、X 榜单为第四段，新文件均在包内', () => {
+t('manifest 四段注入、X 榜单为第三段，新文件均在包内', () => {
   assert.strictEqual(manifest.content_scripts.length, 5);
-  const third = manifest.content_scripts[3].js;
+  const third = manifest.content_scripts[2].js;
   assert.ok(third.indexOf('src/x-rank-parse.js') >= 0);
   assert.ok(third.indexOf('src/x-rank.js') >= 0);
   ['src/x-rank.css', 'src/options.css'].forEach((f) => assert.ok(exists(f), '缺 ' + f));

@@ -251,7 +251,7 @@ t('完整用户节点：返回对象含 following/tweets/createdAt/bio 且值正
   assert.strictEqual(u.fc, 123456);
   assert.strictEqual(u.following, 500);
   assert.strictEqual(u.tweets, 3000);
-  assert.strictEqual(u.createdAt, '2020-01-01T00:00:00Z');
+  assert.strictEqual(u.createdAt, Date.parse('2020-01-01T00:00:00Z')); assert.strictEqual(u.createdAtText, '2020-01-01T00:00:00Z');
   assert.strictEqual(u.bio, 'AI编程 独立开发');
   assert.strictEqual(u.rel.f, true);
   assert.strictEqual(u.rel.fb, false);

@@ -37,7 +37,7 @@ ok(wb.includes('xwb-offline') && wb.includes('netState(navigator)'), 'offline wi
 ok((wb.match(/loading="lazy"/g) || []).length >= 8, 'img lazy');
 const ct = fs.readFileSync(__dirname + '/../src/content.js', 'utf8');
 ok(ct.includes('DOM 识别为准'), 'dom self first');
-const i18n = fs.readFileSync(__dirname + '/../src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 ok(i18n.includes('"加载更多": "Load more"') && i18n.includes('もっと読み込む'), 'i18n load more');
 ok(i18n.includes('Offline — showing local cache') && i18n.includes('オフライン'), 'i18n offline');
 const css = fs.readFileSync(__dirname + '/../src/workbench.css', 'utf8');

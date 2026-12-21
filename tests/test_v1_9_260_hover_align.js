@@ -77,7 +77,7 @@ ok('曝光弹窗曲线 tip + 竖线 + 海报 hover', () => {
 });
 
 ok('热点/公式/对标 title', () => {
-  assert.ok(wb.includes('曝光流速：约 ') && wb.includes('tweetTitleAttr') && wb.includes('原文：'), 'vel/正文 title');
+  assert.ok(wb.includes("title: L3('曝光流速'") && wb.includes('tweetTitleAttr') && wb.includes('原文：'), 'vel/正文 title'); // round5 velTitle 死函数已删
   assert.ok(!css.includes('.xwb-velocity:hover svg'), 'vel 无 hover 放大');
   assert.ok(css.includes('.xwb-vel-calm{color:#0f6b32}'), '深色字色回原版');
   assert.ok(wb.includes('用 AI 重新提炼（') && wb.includes('用 AI 提炼爆款公式'), '公式刷新动态');

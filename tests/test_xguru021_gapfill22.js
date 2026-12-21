@@ -31,7 +31,7 @@ t('三组网络口径三处齐全（默认开/手动/默认关）', () => {
 
 t('主动请求链三处点名（mentions/对标/热点/收益/微博/文章图）', () => {
   for (const [name, text] of docs) {
-    for (const kw of ['mentions', '对标', 'HomeTimeline', 'contentPageQuery', '微博', '文章导入']) {
+    for (const kw of ['All+Mentions', '对标', 'HomeTimeline', 'contentPageQuery', '微博', '文章导入']) {
       assert.ok(text.includes(kw), name + ' 未披露：' + kw);
     }
   }
@@ -100,8 +100,8 @@ t('功能清单含工作台/对标/会员定价', () => {
 });
 
 t('隐私生效日期已随实质变更更新', () => {
-  assert.ok(privacy.includes('生效日期：2026-12-18'), 'privacy 生效日期未更新');
-  assert.ok(store.includes('生效日期：2026-12-18'), 'STORE 内嵌隐私生效日期与 privacy 同步');
+  assert.ok(privacy.includes('生效日期：2026-12-21'), 'privacy 生效日期未更新');
+  assert.ok(store.includes('生效日期：2026-12-21'), 'STORE 内嵌隐私生效日期与 privacy 同步');
   assert.ok(!store.includes('生效日期：2026-12-15'), 'STORE 无旧日期残留');
 });
 

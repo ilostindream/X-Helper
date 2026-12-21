@@ -3,7 +3,7 @@
 const fs = require('fs'); const assert = require('assert');
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const at = wb.indexOf('function renderEstInfo');
 const seg = wb.slice(at, at + 9000);

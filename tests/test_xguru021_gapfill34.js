@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (n, fn) => { try { fn(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; console.log('  ✗ ' + n + ' — ' + e.message); } };
 const tap = read('earnings-tap.js'), eui = read('earnings-ui.js'), wb = read('workbench.js'),
   inject = read('inject.js'), settings = read('settings.js'), content = read('content.js'),
-  options = read('options.js'), bg = read('background.js'), i18n = read('i18n-core.js');
+  options = read('options.js'), bg = read('background.js'), i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('今日实时：存量桶一次性清除，模板保留', () => {
   assert.ok(eui.includes('xam_earn_purge_v2') && eui.includes('backfillHourly: []'));

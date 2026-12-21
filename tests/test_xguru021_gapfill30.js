@@ -8,7 +8,7 @@ require(path.join(ROOT, 'src/text-core.js'));
 const C = require(path.join(ROOT, 'src/workbench-core.js'));
 const wb = fs.readFileSync(path.join(ROOT, 'src/workbench.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'src/workbench.css'), 'utf8');
-const i18n = fs.readFileSync(path.join(ROOT, 'src/i18n-core.js'), 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 1) 收益柱：固定列宽、内宽随柱数、最新在最左、图例顺序不变
 let lay = C.payoutBarLayout(12);
@@ -44,11 +44,11 @@ const series = [
 ];
 const slots = C.waveSlots(series, { from: '2026-12-02', to: '2026-12-06', today: '2026-12-04' });
 assert.deepStrictEqual(slots.map((s) => s.key),
-  ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+  ['2026-12-02', '2026-12-03', '2026-12-04'], 'round12：未来日不建槽（原版 pending 只补过去缺失日）');
 assert.strictEqual(slots[0].pending, false);
 assert.strictEqual(slots[1].pending, true, '未更新日占位');
 assert.strictEqual(slots[1].share, null); assert.strictEqual(slots[1].views, null, '不画假0');
-assert.strictEqual(slots[4].pending, true); assert.strictEqual(slots[4].future, true, '未来日槽位');
+assert.ok(!slots.some((s) => s.future), '无未来槽');
 assert.ok(Math.abs(C.waveMean(slots) - 0.15) < 1e-9, '均值只算真实日 (0.10+0.20)/2');
 assert.strictEqual(slots[2].prevShare, null, '前日 pending 则前日占比 null');
 assert.ok(Math.abs(slots[2].avgShare - 0.15) < 1e-9);
