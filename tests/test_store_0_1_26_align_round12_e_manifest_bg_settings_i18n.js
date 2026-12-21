@@ -7,7 +7,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 
 check('manifest 不升版、无媒体备份权限残留、xhelper 双声明与文档口径一致', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.280');
+  assert.strictEqual(man.version, '1.9.281');
   assert.ok(!man.permissions.includes('downloads'));
   assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup/i));
   // xhelper：host（版本检查/桥接）+ optional（设置页统一申请流程）双声明为既定
@@ -19,8 +19,8 @@ check('manifest 不升版、无媒体备份权限残留、xhelper 双声明与�
     assert.ok(s.includes('version.json'), doc + ' 披露版本检查');
   }
   assert.ok(!rd('src/update-check-background.js').includes('仅在 optional_host_permissions'));
-  assert.ok(rd('STORE.md').includes('72 文件'), 'STORE content_scripts 文件数与 manifest 一致');
-  assert.strictEqual(man.content_scripts[1].js.length, 72);
+  assert.ok(rd('STORE.md').includes('65 文件'), 'STORE content_scripts 文件数与 manifest 一致');
+  assert.strictEqual(man.content_scripts[1].js.length, 65);
   assert.strictEqual(man.content_scripts[0].js.length, 5);
 });
 

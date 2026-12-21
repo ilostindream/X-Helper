@@ -88,7 +88,7 @@ check('文档口径：README 版本检查三组同步、STORE 远程代码声明
 
 check('manifest 不升版、无媒体备份/服务端/Grok 生图/post-markdown 引入、引用文件齐全', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.280');
+  assert.strictEqual(man.version, '1.9.281');
   assert.ok(!JSON.stringify(man).match(/downloads|twimg|media[-_]?backup|xguru\.org|post-markdown|grok-image|nativeMessaging/i));
   const files = [];
   man.content_scripts.forEach((cs) => files.push(...(cs.js || []), ...(cs.css || [])));

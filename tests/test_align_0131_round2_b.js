@@ -1,6 +1,6 @@
 'use strict';
 /* 0.1.31 第二轮 B 区锁定：时区重建不串桶深挖 + share-trial revoked
- * 边界 + creator-page 分页模拟。
+ * 边界 + 对标抓取 in-flight 合并（creator-page 分页已随 XBTI 移除）。
  * 双跑原版 ~/workspace/xguru-store/0.1.31_0（相对 ROOT 上级同名树，
  * 缺席跳过双跑段，结构/行为断言照跑）：
  * - tz setCurrent/current/calendarDaysBetween/postingCell 跨区/跨 DST/
@@ -10,9 +10,9 @@
  * - annual reportYear、author-card 注册日、author-insights 日期双跑；
  * - post-tracking 恢复/analysis 历史时间格式同口径（dialog.js:275/76）。
  * 本轮真问题修复：
- * 1) inject creator-page in-flight 键污染 handle 比对键，profile 全丢；
- * 2) 限流头缺失 Number(null)=0 误报剩余 0；资料阶段 429 级联放大；
- *    分页空页被当失败重试；调用方 userId 被忽略；
+ * 1) inject creator-page 分页已随 XBTI 完整移除，bmFetchUserTweets
+ *    只剩 reqId/handle 两参、count 40，flightKey 即 handle 本体；
+ * 2) 限流头缺失 Number(null)=0 误报剩余 0；429 回 rate_limited；
  * 3) workbench deltaBreakdown 固定今日偏移，DST 周内错桶；曝光四调用
  *    点不传 zone 靠 setCurrent 时序，冲突标签桶可混用；
  * 4) store-adapter tz.current 与 selectedZone 双状态，切区瞬间串桶；
@@ -36,17 +36,18 @@ const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const NOW = Date.parse('2026-12-21T02:00:00Z'); // 上海 12-21 10:00 / 纽约 12-20 21:00
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
 
 /* ---- 结构锁：本轮修复点 ---- */
 const inject = read('src/inject.js');
-ok(inject.includes("const flightKey = low + (paging ? '|60|' + (paging.cursor || '') : '');"), 'creator-page flightKey 与 handle 比对键分离');
-ok(!inject.includes("const low = h.toLowerCase() + (paging"), 'low 不再混入分页后缀');
+ok(inject.includes('async function bmFetchUserTweets(reqId, handle)'), 'bmFetchUserTweets 只剩 reqId/handle 两参');
+ok(inject.includes('const flightKey = low;'), 'flightKey 即 handle 本体');
+ok(!inject.includes("const low = h.toLowerCase() + (paging"), 'low 不混入分页后缀');
 ok(inject.includes("rh != null && rh !== ''"), '限流头缺失不误报 0');
-ok(inject.includes('const seedUserId = (paging && opts'), 'creator-page 种子 userId');
-ok(inject.includes("if (paging && !seedUserId && r.res && r.res.status === 429)"), '资料阶段 429 立即降级');
-ok(inject.includes('(paging || r.text.indexOf(\'full_text\') >= 0)'), '分页空页回 ok 不级联重试');
-ok(inject.includes('opts.pageSize === 60') && inject.includes('opts.cursor.length <= 4096'), '60 条分页+游标上限（net-tap 同式）');
+ok(!inject.includes('seedUserId') && !inject.includes('paging'), 'creator-page 种子 userId/分页已移除');
+ok(inject.includes("finish({ ok: false, status: 429, error: 'rate_limited'"), '429 回 rate_limited');
+ok(inject.includes("r.text.indexOf('full_text') >= 0"), 'UserTweets 正文校验在位');
+ok(!inject.includes('opts.pageSize === 60') && inject.includes('count: 40'), '无 60 条分页、count 40');
 const wb = read('src/workbench.js');
 ok(wb.includes('EX.deltaBreakdown(mine, snaps, 7, now, tzOffsetMin, resolveZone())'), 'delta 逐帖偏移+显式 zone');
 ok(wb.includes('EX.todayBreakdown(mine, snaps, today, tzOffsetMin, now, resolveZone())'), 'today 显式 zone');
@@ -99,27 +100,17 @@ ok(crypto.createHash('sha256').update(webp).digest('hex') ===
   ok(B.normalizeTrial({ status: 'approved', exp: 123 }).exp === 123, 'exp 透传');
 }
 
-/* ---- 行为：creator-page 分页模拟（原版 net-tap paging 式） ---- */
+/* ---- 行为：对标抓取 in-flight 合并（creator-page 分页已移除） ---- */
 {
-  const pagingOf = (pageSize, cursor) => pageSize === 60
-    ? { count: 60, ...(typeof cursor === 'string' && cursor.length <= 4096 && cursor ? { cursor } : {}) }
-    : { count: 30 };
-  eq(pagingOf(60, ''), { count: 60 }, '首屏 60 无游标');
-  eq(pagingOf(60, 'CURSOR_B'), { count: 60, cursor: 'CURSOR_B' }, '次页带游标');
-  eq(pagingOf(60, 'x'.repeat(4097)), { count: 60 }, '超长游标丢弃不发');
-  eq(pagingOf(60, 123), { count: 60 }, '非字符串游标丢弃');
-  // 重复页：同 handle+cursor in-flight 合并键一致，不同游标不合并
-  const flightKey = (h, paging) => h.toLowerCase() + (paging ? '|60|' + (paging.cursor || '') : '');
-  ok(flightKey('Alice', pagingOf(60, 'C1')) === flightKey('alice', pagingOf(60, 'C1')), '重复页合并');
-  ok(flightKey('alice', pagingOf(60, 'C1')) !== flightKey('alice', pagingOf(60, 'C2')), '不同页不合并');
-  ok(flightKey('alice', pagingOf(60, '')) !== flightKey('alice', null), '分页与普通抓取不合并');
-  // profile 比对键不带后缀（本轮 bug 回归）
-  ok('alice' === 'alice'.toLowerCase() && flightKey('alice', pagingOf(60, '')) !== 'alice', '比对键与 flightKey 分离');
+  // flightKey 即 handle 本体：同 handle 合并、不同 handle 不合并
+  const flightKey = (h) => h.toLowerCase();
+  ok(flightKey('Alice') === flightKey('alice'), '同 handle 重复抓取合并');
+  ok(flightKey('alice') !== flightKey('bob'), '不同 handle 不合并');
+  // profile 比对键同为 handle 本体
+  ok(flightKey('alice') === 'alice', '比对键与 flightKey 同为 handle 本体');
   // 限流头缺失模拟
   const rateOf = (h) => (h != null && h !== '' && Number.isFinite(Number(h))) ? Number(h) : null;
   ok(rateOf(null) === null && rateOf('0') === 0 && rateOf('9') === 9, '缺头 null、真 0 保留');
-  // xbti collect 强依赖 profile（原版 posts.js 同式）
-  ok(read('src/store/xbti/posts.js').includes("u.handle?.toLowerCase()!==handle"), 'xbti collect profile 校验在位');
 }
 
 /* ---- 双跑原版 ---- */

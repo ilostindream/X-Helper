@@ -1,11 +1,10 @@
 'use strict';
 /* 0.1.31 round4 A 区锁定（2026-12-21）：全新安装与旧版升级模拟。
- * 全新：空 storage 首启（settings 缺省/首写、时区 auto 解析、xbti 偏好缺省、
- * 收益/曝光空态、xbti 首屏 panel/intro 渲染、onInstalled 首装路径）。
- * 升级：0.1.30 态（时区设置、xbti 偏好存量、收益快照无 zone-tag、
- * xbti profile 产品列表/tags 缺失或畸形）→0.1.31 态迁移不丢不串桶、缺省补齐。
- * round4 A 修复：art.labels 缺 tags 崩 hover/mini、adopt 未归一 products/tags
- * 崩 panel、xbti 偏好读入未归一（非字符串/超帽）。 */
+ * 全新：空 storage 首启（settings 缺省/首写、时区 auto 解析、
+ * 收益/曝光空态、onInstalled 首装路径）。
+ * 升级：0.1.30 态（时区设置、收益快照无 zone-tag）→0.1.31 态迁移
+ * 不丢不串桶、缺省补齐。xbti 首屏/偏好/profile 段已随 XBTI 完整
+ * 移除删除，改为升级清 xbti 死键锁定。 */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -124,73 +123,14 @@ ok(delta.baseDay === '2026-12-15' && delta.sum === 1000, '区间混合桶：无�
 const malformed = EC.ensureSnapshot({ [DAY]: 'junk', '2026-12-20': null }, postsById, DAY, NOW, 480, 'Asia/Shanghai');
 ok(malformed[DAY].tz === 'Asia/Shanghai' && malformed[DAY].open['1'] === 1500, '畸形桶升级重建不崩');
 
-/* ---------- xbti：首屏渲染 + profile 缺字段升级 ---------- */
-function loadXbti() {
-  const sb = { console, Intl, URL, setTimeout };
-  sb.window = sb; sb.globalThis = sb;
-  sb.XAM = { xbti: {}, view: { ICONS: { xLogo: '<i></i>' }, getTimezone: () => 'Asia/Shanghai' },
-    share: { saveLabel: (L) => L('保存', 'Save'), fillLabel: (L) => L('填入', 'Fill') },
-    tz: { resolveTimezone: () => 'Asia/Shanghai' } };
-  sb.chrome = { runtime: { id: 'test', getURL: (p) => 'chrome-extension://x/' + p } };
-  sb.document = { documentElement: { appendChild() {} }, activeElement: null, createElement: () => ({}) };
-  vm.createContext(sb);
-  for (const f of ['src/store/xbti/art.js', 'src/store/xbti/view.js']) vm.runInContext(read(f), sb);
-  return sb;
-}
-const xb = loadXbti();
-const xapi = { lang: () => 'zh', isDark: () => false,
-  current: () => ({ settings: {}, handle: 'alice', acct: { displayName: 'Alice' }, shadow: null, ui: {} }),
-  membership: { active: () => true }, preferences: () => '', avatar: () => '', profile: () => null };
-const st = (p, extra) => Object.assign({ profile: p, detail: true, screen: '', busy: false, storeRequired: false,
-  notice: '', tone: '', owner: 'alice', email: '', catalog: [], catalogEn: [], items: null,
-  productIds: undefined, tags: [], goals: [], notes: '', original: '', picker: false, query: '', form: null }, extra || {});
-ok(xb.XAM.xbti.ui(st(null, { detail: false }), xapi).panel().includes('data-xb="open"'), '全新 xbti 入口首屏渲染');
-ok(xb.XAM.xbti.ui(st(null, { detail: false, screen: 'intro' }), xapi).modal().length > 500, '全新 xbti intro 渲染不崩');
-const noProducts = { handle: 'alice', confirmed: true, typeId: 'P01', type: '测试型', tags: ['AI', '出海', '产品'], revision: 1 };
-ok(xb.XAM.xbti.ui(st(noProducts), xapi).panel().includes('未选择展示产品'), '产品列表缺失详情渲染空态');
-ok(xb.XAM.xbti.ui(st({ ...noProducts, confirmed: false }, { detail: false, screen: 'edit', items: [], productIds: [], tags: noProducts.tags }),
-  xapi).modal().length > 500, '产品列表缺失编辑渲染不崩');
-ok(JSON.stringify(xb.XAM.xbti.labels({}, false)) === '[]', 'labels 缺 tags 归空');
-ok(JSON.stringify(xb.XAM.xbti.labels({ tags: 'junk' }, true)) === '[]', 'labels 畸形 tags 归空');
-ok(JSON.stringify(xb.XAM.xbti.labels({ tags: ['a', 'b'], tagsEn: ['A', 'B'] }, true)) === '["A","B"]', 'labels 合法 en 口径不变');
-ok(xb.XAM.xbti.hoverCard({ handle: 'bob', typeId: 'P02', type: '型' }, false, false).length > 200, 'hover 缺 tags/products 不崩');
-ok(xb.XAM.xbti.ui(st({ handle: 'alice', confirmed: true, typeId: 'P01', type: '型', revision: 1 }, { detail: false }),
-  xapi).panel().length > 200, '入口 mini 缺 tags 不崩');
-
-/* adopt 归一行为级：畸形 profile 经 restore→adopt→publicView */
-async function adoptCase(profile) {
-  const sb = loadXbti();
-  sb.XAM.xbti.observe = () => ({ start() {}, stop() {} });
-  sb.XAM.xbti.fail = (code) => { const e = new Error(code); e.code = code; throw e; };
-  vm.runInContext(read('src/store/xbti/index.js'), sb);
-  const api = { lang: () => 'zh', isDark: () => false, valid: () => true, refresh() {},
-    current: () => ({ settings: { proEmail: 'a@b.c' }, handle: 'alice',
-      acct: { userId: '123', displayName: 'Alice' }, shadow: null, ui: {} }),
-    membership: { active: () => true }, preferences: () => '', savePreferences: async () => {},
-    avatar: () => '', profile: () => null,
-    send: async () => ({ ok: true, profile, catalog: [], catalogEn: [] }) };
-  const tool = sb.XAM.xbti.create(api);
-  tool.paint();
-  await new Promise((r) => setTimeout(r, 10));
-  return sb.XAM.xbti.publicView('alice');
-}
+/* ---------- xbti 已移除：目录缺席 + 升级清死键 ---------- */
+ok(!fs.existsSync(path.join(ROOT, 'src/store/xbti')), 'src/store/xbti 整目录已删除');
 (async () => {
-  const pv1 = await adoptCase({ handle: 'alice', userId: '123', confirmed: true, typeId: 'P01', type: '型', revision: 1 });
-  ok(pv1 && Array.isArray(pv1.tags) && pv1.tags.length === 0 && pv1.products.length === 0, 'adopt 缺 tags/products 补空');
-  const pv2 = await adoptCase({ handle: 'alice', userId: '123', confirmed: true, typeId: 'P01', type: '型', revision: 2,
-    tags: ['AI', 42, '出海'], products: 'junk', productIds: '0', goal: 7 });
-  ok(pv2.tags.join(',') === 'AI,出海' && pv2.products.length === 0, 'adopt 畸形 tags/products 归一');
-  const pv3 = await adoptCase({ handle: 'alice', userId: '123', confirmed: true, typeId: 'P01', type: '型', revision: 3,
-    tags: ['AI', '出海', '产品'], products: [{ name: '甲', url: 'https://a.example/' }, { name: '乙', url: 'https://b.example/' }],
-    productIds: [1, 9, -1, 'x'] });
-  ok(pv3.products.length === 1 && pv3.products[0].name === '乙' && pv3.tags.length === 3, 'adopt 合法数据保留、越界 productIds 剔除');
-
-  /* xbti 偏好：缺省/存量归一/不串号（workbench 接线源码锁） */
   const wb = read('src/workbench.js');
-  ok(wb.includes("['xam_xbti_prefs_v1:' + h]") && wb.includes("'xam_xbti_prefs_v1:' + curHandle"), '偏好按 handle 分键不串号');
-  ok(wb.includes("typeof r[key] === 'string') ? r[key].slice(0, 2500) : ''"), '偏好读入非字符串归空、超帽截断');
-  ok(wb.includes('xbtiPrefsHandle === String(panelHandle()'), '偏好读出认当前 handle');
-  ok(wb.includes("xbtiPrefsCache = '';") && wb.includes('xbtiPrefsHandle = curHandle'), '切号先清偏好缓存再异步读');
+  ok(!wb.includes('xbtiPrefs'), 'workbench 无 xbti 偏好接线');
+  const bgDead = read('src/background.js');
+  ok(bgDead.includes("const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:'];"),
+    '升级清 xbti 偏好/帖子流缓存死键');
 
   /* onInstalled 首装/升级路径 + update-state */
   const bg = read('src/background.js');
@@ -200,7 +140,7 @@ async function adoptCase(profile) {
   ok(US.applyInstalledUpdate(null, '1.9.277', '1.9.278', NOW).status === 'upgraded', '升级状态机空存量不崩');
   ok(US.applyInstalledUpdate(null, '1.9.278', '1.9.278', NOW).status === 'none', '同版重装不误报升级');
 
-  /* 旧备份导入（无时区/xbti 字段）不丢 */
+  /* 旧备份导入（无时区字段）不丢 */
   const opt = read('src/options.js');
   const slice = opt.slice(opt.indexOf('/* EXPORT-PURE-START'), opt.indexOf('/* EXPORT-PURE-END */'));
   const ctx = { console, t: (s) => s }; ctx.globalThis = ctx; vm.createContext(ctx);

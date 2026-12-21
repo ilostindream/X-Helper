@@ -6,5 +6,5 @@ check('A CSS深色速度字/金卡/画廊矮屏',()=>{const c=rd('src/workbench.
 check('B core双认/classify/canStartPrivateChat',()=>{assert.ok(rd('src/benchmarks-core.js').includes('reposts'));assert.ok(rd('src/workbench-core.js').includes('classifySkillPrompt'));assert.ok(rd('src/ai-brain-core.js').includes('canStartPrivateChat'));assert.ok(rd('src/ai-sprite-core.js').includes('replyTargetLabel'))});
 check('C 发布定位/保存关闭/合成Esc',()=>{assert.ok(rd('src/content.js').includes('revealPublishedPost'));assert.ok(rd('src/reply-review.js').includes('筛选已保存'));assert.ok(rd('src/tip.js').includes('isTrusted'))});
 check('D radarPostUrl去死链/intent兜底',()=>{const w=rd('src/workbench.js');assert.ok(w.includes('const radarPostUrl'));assert.ok(!w.includes("x.id : '#'"));assert.ok(rd('src/share-poster.js').includes('intent/post'))});
-check('禁区未引入',()=>{const m=rd('manifest.json');assert.ok(!/downloads|media[-_]?backup|post-markdown/i.test(m));assert.strictEqual(JSON.parse(m).version,'1.9.280')});
+check('禁区未引入',()=>{const m=rd('manifest.json');assert.ok(!/downloads|media[-_]?backup|post-markdown/i.test(m));assert.strictEqual(JSON.parse(m).version,'1.9.281')});
 console.log('\n第二十一轮：'+pass+' 通过，'+fail+' 失败');process.exit(fail?1:0);

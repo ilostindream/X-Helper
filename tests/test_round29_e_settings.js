@@ -78,8 +78,8 @@ for (const f of ['src/options.html', 'src/popup.html']) {
 
 // manifest/文档口径：权限与 STORE 逐条说明对得上、content_scripts 四段（round11 去重）
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.280', '不升版');
-ok(man.content_scripts.length === 5 && man.content_scripts[1].js.length === 72, 'manifest 五段/72 文件同 STORE（round10 性能延后三件）');
+ok(man.version === '1.9.281', '不升版');
+ok(man.content_scripts.length === 5 && man.content_scripts[1].js.length === 65, 'manifest 五段/65 文件同 STORE（XBTI 移除 7 文件，72→65）');
 const store = read('STORE.md');
 for (const p of man.permissions) ok(store.includes('`' + p + '`'), 'STORE 权限说明含 ' + p);
 for (const hst of man.host_permissions) ok(store.includes(hst.replace('https://', '').replace('/*', '')), 'STORE host 说明含 ' + hst);

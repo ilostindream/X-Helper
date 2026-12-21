@@ -116,7 +116,7 @@ for (const page of ['options.html', 'popup.html']) {
   if (page === 'options.html') ok(before('mutual-core.js', 'options.js', scripts) && before('settings.js', 'options.js', scripts), 'options 依赖顺序');
 }
 const bg = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
-ok(/importScripts\('text-core\.js', 'sw-core\.js', 'i18n-sw\.js', 'ai-brain-core\.js', 'license-core\.js', 'update-state-core\.js', 'update-check-background\.js', 'store\/xbti\/background\.js', 'pro\/post-tracking\/background\.js', 'store\/payout-feedback\/background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
+ok(/importScripts\('text-core\.js', 'sw-core\.js', 'i18n-sw\.js', 'ai-brain-core\.js', 'license-core\.js', 'update-state-core\.js', 'update-check-background\.js', 'pro\/post-tracking\/background\.js', 'store\/payout-feedback\/background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
 for (const [f, guard] of [['earnings-ui.js', '__xamEarningsUi'], ['follower-lens.js', '__xamFollowerLens'],
   ['ai-sprite-front.js', '__xamAiSpriteFront'], ['settings.js', 'XAM.settings) return'],
   ['earnings-tap.js', '__xamEarnTap'], ['workbench.js', '__xamWorkbench'], ['translate.js', '__xamTranslate']]) {

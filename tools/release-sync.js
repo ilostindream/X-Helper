@@ -114,7 +114,7 @@ function verifyZip(zipPath, manifest) {
   const names = readZipNames(zipPath);
   if (!names.includes('manifest.json')) errors.push('ZIP 根目录缺 manifest.json');
   for (const ref of collectManifestRefs(manifest)) {
-    // WAR 资源可含通配（如 xbti/scenes/*.webp，0.1.30 引入）：任一匹配文件在包内即算齐
+    // WAR 资源可含通配（通配资源）：任一匹配文件在包内即算齐
     const hit = ref.includes('*')
       ? names.some((nm) => {
           const [pre, post] = ref.split('*');

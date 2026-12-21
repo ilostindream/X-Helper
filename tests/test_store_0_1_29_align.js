@@ -10,7 +10,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('✓ ' + name); } 
 
 check('manifest 注册新模块与 spirit 资源且不升版', () => {
   const m = JSON.parse(read('manifest.json'));
-  assert.strictEqual(m.version, '1.9.280');
+  assert.strictEqual(m.version, '1.9.281');
   const js = m.content_scripts[1].js.join(' ');
   for (const f of ['store-adapter','author-card-format','author-insights','author-card','annual-report-data','annual-report-copy','annual-report-pro','annual-report-render','annual-report-peek','annual-report-modal','annual-report']) {
     assert.ok(js.includes('src/' + f + '.js'), f);

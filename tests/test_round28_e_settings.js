@@ -71,7 +71,7 @@ for (const [name, t] of [['STORE', store], ['privacy', priv]]) {
 ok(priv.includes('90 天曝光补齐') && priv.includes('accountOverviewDailyQuery'), 'privacy 补 90 天补齐明细');
 ok(store.includes('接收方（网站联动部分）'), 'STORE 接收方限定网站联动');
 ok(!read('src/monetization-config.js').includes('docs/MONETI'+'ZATION.md §1'), 'monetization 仓内口径指 README');
-ok(JSON.parse(read('manifest.json')).version === '1.9.280', '不升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.281', '不升版');
 
 console.log(`round28_e_settings: ${pass} pass ${fail} fail`);
 process.exit(fail ? 1 : 0);

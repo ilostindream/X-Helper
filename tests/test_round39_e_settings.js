@@ -97,7 +97,7 @@ ok(read('README.md').includes('# 16 / 32 / 48 / 128 图标'), 'README icons 含 
 ok(read('src/options.html').includes('href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer"'),
   'options 版权外链 rel 与 popup 对齐');
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.280', '不升版（manifest 仍 1.9.277）');
+ok(man.version === '1.9.281', '不升版（manifest 仍 1.9.277）');
 ok(read('README.md').includes('Grok 生图待 Stone 拍板、未移植') &&
    read('STORE.md').includes('Grok 生图待 Stone 拍板、未移植'), '生图待拍板口径不变');
 

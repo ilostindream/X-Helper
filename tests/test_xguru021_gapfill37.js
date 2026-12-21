@@ -34,7 +34,7 @@ const options = read('src/options.js');
 ok('account swap runs as SW serial transaction', () => {
   // 0.1.26 对齐后 SW 末尾追加 update-state-core/update-check-background，
   // 原四 core 顺序不变。
-  assert.ok(bg.includes("importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'store/xbti/background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js')"), 'SW loads core');
+  assert.ok(bg.includes("importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js')"), 'SW loads core');
   assert.ok(bg.includes("msg.type === 'xam_account_swap'"), 'swap handler');
   assert.ok(bg.includes("}, 'xam_account_swap')"), 'swap inside writeChain');
   assert.ok(wb.includes("sendMessage({ type: 'xam_account_swap' }"), 'workbench delegates swap');

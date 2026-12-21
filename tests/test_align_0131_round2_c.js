@@ -1,7 +1,9 @@
 'use strict';
 /* 0.1.31 round2 C 区 159 文件清册清零复核（2026-12-21，协调者亲做，
  * C 区子智能体被执行风险检查拦停）：
- * 原版 159 文件分类：同路径逐字节一致 24（照搬）、同路径适配 29、
+ * 原版 159 文件分类（XBTI 完整移除后）：同路径逐字节一致 11（照搬，
+ * 原 24 减 xbti scenes/goals 13 张图）、同路径适配 21（原 29 减 xbti
+ * 八个 js）、
  * 异路径适配（我方扁平 src/ 结构）与服务端差距/明令不做/品牌见下。
  * 服务端差距：telemetry 8、local-ai 9、cloud-ai 3、share-trial 4
  * （全流程待拍板，revoked 资产+文案已对齐）、update-check/worker 等；
@@ -32,14 +34,18 @@ if (fs.existsSync(ORIG)) {
     else samePathDiff++;
   }
   ok(identical + samePathDiff + missing === 159, '清册清零：三类合计 159');
-  ok(identical >= 24, '照搬逐字节一致 >=24，实得 ' + identical);
+  ok(identical === 11, '照搬逐字节一致 11（xbti 图移除后），实得 ' + identical);
+  ok(samePathDiff === 21, '同路径适配 21（xbti js 移除后），实得 ' + samePathDiff);
   // 服务端差距/明令不做文件不得以原路径混入
   for (const p of ['src/store/telemetry/usage.js', 'src/pro/local-ai/worker.js',
     'src/store/post-markdown/format.js', 'src/content/grok-image.js',
     '_metadata/verified_contents.json'])
     ok(!(p in O), '差距/不做文件未移植：' + p);
-  // 0.1.31 新增三文件：posts/spirit-revoked 已对齐，_metadata 不移植
-  ok('src/store/xbti/posts.js' in O, 'xbti posts.js 已移植');
+  // 0.1.31 新增三文件：spirit-revoked 已对齐，_metadata 不移植；
+  // xbti posts.js 已随 XBTI 完整移除，原版 xbti 21 文件全缺席
+  ok(!('src/store/xbti/posts.js' in O), 'xbti posts.js 已移除');
+  ok(!Object.keys(O).some((p) => p.includes('store/xbti/')), '仓内无 xbti 文件');
+  ok(up.filter((p) => p.includes('store/xbti/')).length === 21, '原版 xbti 共 21 文件');
   const spirit = Object.keys(O).filter((p) => p.endsWith('spirit-revoked.webp'));
   ok(spirit.length === 1, 'spirit-revoked.webp 在仓一处');
   if (spirit.length === 1)

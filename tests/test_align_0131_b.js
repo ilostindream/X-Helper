@@ -1,10 +1,10 @@
 'use strict';
 /* 0.1.31 B 区锁定：share-trial/local-ai/pro 小改。
  * 原版变更：share-trial revoked 态+retentionNotice+spirit-revoked.webp；
- * local-ai xbti posts/products；membership 公开卡 omit cookie、配图重置日
+ * local-ai（xbti posts/products 已随 XBTI 移除，不再锁定）；membership 公开卡 omit cookie、配图重置日
  * 按设置时区；post-tracking/analysis 时间按设置时区；author-insights
  * 日期按设置时区。咱们对应面：tz 接线（store-adapter）、dialog/workbench/
- * author-insights 时区、xbti publicView products、资产+WAR+i18n 三语。
+ * author-insights 时区、资产+WAR+i18n 三语。
  * 服务端差距（不假造）：share-trial 全流程与 local-ai operations 无咱们
  * 服务端/桥，panel/editor 未移植（横幅仍开分享海报）；membership 配图
  * 额度无对应物（AI BYOK 免费）。 */
@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
 
 /* ---- 资产照搬 + WAR 登记（原版 manifest.json:69） ---- */
 const webp = fs.readFileSync(path.join(ROOT, 'src/store/share-trial/spirit-revoked.webp'));
@@ -55,9 +55,7 @@ ok(ai.includes('localDate(profile.createdAt)') && ai.includes('localDate(about.v
   'author-insights 两日期走 localDate（原版 index.js:38/48）');
 ok(!ai.includes("toISOString().slice(0, 10) : null"), 'author-insights 无 UTC slice 残留');
 
-/* ---- xbti publicView products（原版 xbti/index.js:477-478） ---- */
-ok(read('src/store/xbti/index.js').includes('productIds.map(i=>products[i]).filter(Boolean)'),
-  'publicView products 按 productIds 顺序透传');
+/* xbti publicView products 已随 XBTI 模块完整移除（2026-12-21），不再锁定。 */
 
 /* ---- membership 公开卡：咱们通道恒 omit（强于原版 publicCard 分流） ---- */
 const bg = read('src/background.js');

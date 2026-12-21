@@ -1,7 +1,8 @@
 'use strict';
 /* 0.1.31 第四轮 B 区锁定：文档诚实性复核（2026-12-21）。
  * README/STORE/CHANGELOG/docs/privacy.html 与 0.1.31 实际功能逐项对：
- * xbti 帖子流本地回退可用、产品管理随身份卡服务端未上线不可达、
+ * XBTI 已完整移除，README/STORE/隐私页不再宣称 xbti 帖子流/产品
+ * 管理/悬停查询（CHANGELOG v1.9.279 历史段保留当时口径）、
  * 时区统一范围（创作者数据按统计时区、时间线活跃徽章本地自然日）、
  * share-trial revoked/expired 诚实展示但试用全流程未上线领不到、
  * Pro 六接口/XBTI 生成/追踪账本/反馈上报不得宣称可用、版权 AGPL
@@ -15,12 +16,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const readme = read('README.md'), store = read('STORE.md'),
   changelog = read('CHANGELOG.md'), privacy = read('docs/privacy.html');
 const manifest = JSON.parse(read('manifest.json'));
-const topSection = changelog.split('\n## ')[2] || ''; // v1.9.280 修复段在最上，本文件验 279 定版段
+const topSection = changelog.split('\n## ')[3] || ''; // v1.9.281/280 修复段在最上，本文件验 279 定版段
 
 /* ---- 版本/品牌不升不漂移 ---- */
-ok(manifest.version === '1.9.280', '未升版');
+ok(manifest.version === '1.9.281', '未升版');
 ok(manifest.homepage_url === 'https://xhelper.yoxp.com/', '品牌域名 xhelper.yoxp.com');
-ok(readme.includes('当前版本 v1.9.280'), 'README 版本与 manifest 一致');
+ok(readme.includes('当前版本 v1.9.281'), 'README 版本与 manifest 一致');
 
 /* ---- 0.1.31 三处文档均有条目 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store], ['CHANGELOG', changelog]]) {
@@ -28,13 +29,12 @@ for (const [name, doc] of [['README', readme], ['STORE', store], ['CHANGELOG', c
 }
 ok(topSection.startsWith('v1.9.279 — 对齐商店版 0.1.29–0.1.31 定版'), 'CHANGELOG 279 定版段');
 
-/* ---- xbti 帖子流/产品管理可用性划分 ---- */
+/* ---- xbti 已移除：现行文档不再宣称帖子流/产品管理 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store]]) {
-  ok(/创作者帖子流[^。\n]*本地可用/.test(doc), name + ' 帖子流标注本地可用');
-  ok(/产品管理[^。\n]*未上线/.test(doc), name + ' 产品管理标注未上线');
-  ok(doc.includes('回退') && doc.includes('只读该账号 X 主页帖子'), name + ' 帖子流本地回退披露');
+  ok(!doc.includes('创作者帖子流') && !doc.includes('产品管理'), name + ' 无帖子流/产品管理宣称');
+  ok(!/xbti/i.test(doc), name + ' 无 XBTI 残留');
 }
-ok(topSection.includes('产品管理') && topSection.includes('未上线'), 'CHANGELOG 产品管理未上线标注');
+ok(topSection.includes('产品管理') && topSection.includes('未上线'), 'CHANGELOG 279 历史段产品管理未上线标注保留');
 
 /* ---- 时区统一范围 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store], ['CHANGELOG', topSection]]) {
@@ -67,12 +67,11 @@ for (const [name, doc] of [['README', readme], ['STORE', store]]) {
 ok(!store.includes('由个人开发者 @lostindream 原创'), 'STORE 无「原创」假宣称');
 ok(!/禁止商业用途|原创开发/.test(readme + store), '无禁止商业/原创开发回退口径');
 
-/* ---- 悬停查询请求披露四处一致 ---- */
+/* ---- 悬停查询披露已随 xbti 移除 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store], ['privacy', privacy]]) {
-  ok(doc.includes('悬停作者卡时') && doc.includes('目标账号名/ID'), name + ' 悬停 lookup/feed 请求披露');
-  ok(doc.includes('不收集不外发本人帖子'), name + ' 生成不收集本人帖子口径保留');
+  ok(!doc.includes('悬停作者卡时') && !doc.includes('目标账号名/ID'), name + ' 无悬停 lookup/feed 披露残留');
+  ok(!doc.includes('悬停帖子流公开帖缓存'), name + ' 无帖子流缓存落盘披露残留');
 }
-ok(store.includes('悬停帖子流公开帖缓存') && privacy.includes('悬停帖子流公开帖缓存'), '帖子流缓存落盘披露');
 ok(store.includes('分享试用状态') && privacy.includes('分享试用状态'), '试用状态落盘披露');
 ok(store.includes('生效日期：2026-12-21') && privacy.includes('生效日期：2026-12-21'), '隐私生效日期同步更新');
 

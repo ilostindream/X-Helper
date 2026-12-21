@@ -2,11 +2,12 @@
 /* 0.1.31 C 区锁定（core/content/annual/author-card/manifest，2026-12-21）：
  * 主题=时区口径统一（tz.setCurrent/current/calendarDaysBetween/postingCell、
  * estimate/store zone tag、annual reportYear、author-card 按选定时区）+
- * parse publicLinks、radar includeUncounted、net-tap creator-page 分页、
- * share saveLabel/fillLabel、诊断文件名按选定时区。
- * manifest 0.1.31 新增两条（share-trial/spirit-revoked.webp WAR、
- * xbti/posts.js content script）属其他区文件，本区不落（文件缺席落条目会
- * 致扩展加载失败），合并时随文件一并落；权限口径不扩大、版本不升。
+ * parse publicLinks、radar includeUncounted、share saveLabel/fillLabel
+ * （share-poster 本体保留，store-adapter 同步供 xbti 的一份已随 XBTI
+ * 完整移除）、诊断文件名按选定时区。
+ * creator-page 分页已随 XBTI 移除：inject bmFetchUserTweets 只剩
+ * reqId/handle 两参、count 40，benchmarks/workbench 无 creatorPage。
+ * 权限口径不扩大、版本不升。
  * 原版树缺席时跳过双跑段，结构/行为断言照跑。 */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
@@ -29,9 +30,10 @@ ok(read('src/exposure-core.js').includes('inZone(snaps[k], zoneName)'), 'exposur
 ok(read('src/earnings-sync-core.js').includes('publicLinks'), 'parse publicLinks');
 ok(read('src/store-adapter.js').includes('includeUncounted=false'), 'radar includeUncounted');
 ok(read('src/inject.js').includes("if ('cursor' in merged || incoming.cursor)"), 'net-tap cursor 合并');
-ok(read('src/inject.js').includes('opts.pageSize === 60'), 'net-tap creator-page 分页');
-ok(read('src/benchmarks-ui.js').includes('function creatorPage(handle, userId, cursor)'), 'creatorPage 桥');
-ok(read('src/workbench.js').includes('creatorPage: async (owner, userId, cursor)'), 'host creatorPage');
+ok(read('src/inject.js').includes('async function bmFetchUserTweets(reqId, handle)'), 'bmFetchUserTweets 只剩 reqId/handle 两参');
+ok(!read('src/inject.js').includes('opts.pageSize === 60'), 'creator-page 分页分支已移除');
+ok(!read('src/benchmarks-ui.js').includes('creatorPage') && !read('src/benchmarks-ui.js').includes('fetchRaw'), 'benchmarks 无 creatorPage/fetchRaw');
+ok(!read('src/workbench.js').includes('creatorPage'), 'host 无 creatorPage');
 ok(read('src/workbench.js').includes('T.setCurrent(resolveZone())'), 'onSettings setCurrent');
 ok(read('src/workbench.js').includes('x-helper-diagnostic-${stamp}.json'), '诊断文件名时间戳');
 ok(read('src/annual-report-data.js').includes('function reportYear(model'), 'annual reportYear');
@@ -39,9 +41,9 @@ ok(read('src/annual-report.js').includes('reportYear(model)'), 'annual 入口 re
 ok(read('src/author-card-format.js').includes('T.calendarDaysBetween(ts, cur, timeZone)'), 'author-card 选定时区');
 ok(read('src/author-card.js').includes('handle, tweetId, theme, lang, zone, today,'), 'author-card renderKey zone/today');
 ok(read('src/share-poster.js').includes('const saveLabel = L =>'), 'share saveLabel');
-ok(read('src/store-adapter.js').includes('saveLabel: (L) =>'), 'adapter saveLabel 同步供 xbti');
+ok(!read('src/store-adapter.js').includes('saveLabel:') && !read('src/store-adapter.js').includes('fillLabel:'), 'adapter saveLabel/fillLabel 已随 xbti 移除');
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.280', 'manifest 不升版');
+ok(manifest.version === '1.9.281', 'manifest 不升版');
 
 /* ---- 行为锁（咱们） ---- */
 global.XAM = {};
@@ -97,7 +99,9 @@ require(path.join(ROOT, 'src/store-adapter.js'));
   ok(global.XAM.radar.extractTimelineTweets(clone(json)).length === 0, 'radar 默认滤无曝光');
   ok(global.XAM.radar.extractTimelineTweets(clone(json), { includeUncounted: true }).length === 1, 'radar includeUncounted 收无曝光');
   const L = (zh, en, ja) => zh;
-  ok(global.XAM.share.saveLabel(L).includes('保存到本地') && global.XAM.share.fillLabel(L).includes('填入到 X'), 'adapter labels');
+  ok(!global.XAM.share.saveLabel && !global.XAM.share.fillLabel, 'adapter share 无 saveLabel/fillLabel');
+  const SP = require(path.join(ROOT, 'src/share-poster.js'));
+  ok(SP.saveLabel(L).includes('保存到本地') && SP.fillLabel(L).includes('填入到 X'), 'share-poster labels 保留');
 }
 {
   global.XAM.tz = { dayKey: (ms, tz) => T.dayKey(ms, tz), isValidTimezone: T.isValidTimezone, partsInTz: T.partsInTz };

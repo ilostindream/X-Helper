@@ -1,35 +1,25 @@
 'use strict';
 /* 0.1.31 round3 安全审计锁定（2026-12-21）：
- * A xbti posts 数值强制化/href 转义/合成事件守卫/产品帽；
- * B creator-page 分页级联收敛/share-trial 本地状态归一/时区标签校验；
+ * A xbti 安全加固已随 XBTI 完整移除，改为目录缺席锁定；
+ * B 对标抓取级联收敛（creator-page 分页已移除）/share-trial 本地
+ * 状态归一/时区标签校验；
  * C crafted 备份服务端状态键不旅行/导出剥会员字段/畸形数据守卫/模糊回归。 */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-/* A 区源码锁 */
-const posts = read('src/store/xbti/posts.js');
-ok(posts.includes("engagement:raw.engagement==null?null:num(raw.engagement)"), 'performance engagement 数值强制化');
-ok(posts.includes('href="${esc(url(p))}"'), '帖子行 href 转义');
-ok(posts.includes('Array.isArray(data.posts)'), 'feed 畸形守卫');
-ok(posts.includes('isValidTimezone?.(data.timeZone)'), 'feed 时区校验');
-const index = read('src/store/xbti/index.js');
-ok((index.match(/isTrusted===false/g) || []).length >= 4, '合成事件四监听守卫');
-ok(index.includes('name.length>60||url.length>450'), '产品编辑长度硬帽');
-ok(index.includes('s.items.length>=6'), '产品数量硬帽');
-const view = read('src/store/xbti/view.js');
-ok(view.includes('Array.isArray(p.roles)?p.roles:[]'), 'roles 畸形兜底');
-ok(view.includes('p.logo.length<=60000'), 'logo 长度帽');
-ok(view.includes('data:image\\/(?:png|jpeg|webp);base64,'), '自选图标 scheme 白名单');
-ok(read('src/store/xbti/hover.js').includes('.catch(()=>content.remove())'), 'hover 畸形数据不留骨架');
+/* A 区：xbti 已完整移除 */
+ok(!fs.existsSync(path.join(ROOT, 'src/store/xbti')), 'src/store/xbti 整目录已删除');
 
 /* B 区源码锁 */
 const inject = read('src/inject.js');
-ok(inject.includes('skipProfile'), '分页续页跳过资料阶段');
-ok(inject.includes('attempt < (paging ? 2 : 4)'), '分页 qid 级联收敛');
+ok(inject.includes('async function bmFetchUserTweets(reqId, handle)'), 'bmFetchUserTweets 只剩 reqId/handle 两参');
+ok(!inject.includes('skipProfile') && !inject.includes('paging'), 'creator-page 分页已移除');
+ok(inject.includes('attempt < 4'), 'qid 级联收敛上限 4');
 ok(read('src/workbench.js').includes('B.normalizeTrial(r.xam_pro_trial_v1)'), 'trial 本地状态读入归一');
-ok(read('src/workbench.js').includes("slice(0, 2500); xbtiPrefsHandle"), '写作偏好 2500 帽');
+ok(!read('src/workbench.js').includes('xbtiPrefsHandle'), 'xbti 偏好接线已移除');
+ok(read('src/workbench.js').includes('profText.length > 2500'), '写作偏好 2500 帽保留');
 ok(read('src/exposure-core.js').includes('T.isValidTimezone(zone)'), '快照时区标签校验');
 ok(!read('src/store-adapter.js').includes("tzSetting !== 'auto' ? tzSetting"), '时区回退不透传 crafted 串');
 ok(read('src/store-adapter.js').includes('depth > 64'), 'walk 深度上限');

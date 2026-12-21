@@ -92,7 +92,7 @@ ok(read('src/options.js').includes('Math.floor(Math.max(0, Number(quotaUsed) || 
 
 // manifest/_locales：三语键一致、__MSG_ 引用齐全、描述不超 132
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.280', '不升版');
+ok(man.version === '1.9.281', '不升版');
 const locales = {};
 for (const l of ['zh_CN', 'en', 'ja']) locales[l] = JSON.parse(read('_locales/' + l + '/messages.json'));
 ok(['en', 'ja'].every(l => Object.keys(locales[l]).sort().join() === Object.keys(locales.zh_CN).sort().join()),

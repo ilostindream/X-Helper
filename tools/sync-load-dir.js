@@ -70,7 +70,7 @@ function manifestRefs() {
   if (m.default_locale) set.add('_locales/' + m.default_locale + '/messages.json');
   (m.web_accessible_resources || []).forEach((w) => (w.resources || []).forEach((p) => {
     if (!p.includes('*')) { set.add(p); return; }
-    // 0.1.30 xbti scenes/*.webp：glob 展开逐文件进清单校验，漏同步新资源
+    // WAR 通配资源：glob 展开逐文件进清单校验，漏同步新资源
     // 在此暴露（round8 _locales 教训）；展开为空说明源文件缺失，保留原
     // glob 入清单让下方存在性校验报错。
     const dir = path.dirname(p), base = path.basename(p);

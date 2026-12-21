@@ -23,8 +23,8 @@ refs.push(...Object.values(manifest.icons), manifest.background.service_worker,
 manifest.action.default_popup, manifest.options_page);
 refs.forEach((p) => assert.ok((p.includes('*') ? fs.readdirSync(path.join(R, path.dirname(p))).length > 0 : fs.existsSync(path.join(R, p))), '缺失 ' + p));
 assert.strictEqual(manifest.content_scripts.length, 5);
-assert.strictEqual(manifest.content_scripts[1].js.length, 72);
-assert.ok(rd('STORE.md').includes('72 文件'), 'STORE 计数同步');
+assert.strictEqual(manifest.content_scripts[1].js.length, 65);
+assert.ok(rd('STORE.md').includes('65 文件'), 'STORE 计数同步');
 assert.ok(!refs.some((p) => /post-markdown|grok-image|media-backup/.test(p)), 'post-markdown/Grok生图/媒体备份不进包');
 });
 
@@ -99,10 +99,10 @@ assert.ok(store.includes(s), 'STORE 缺 ' + s);
 });
 });
 
-check('文档版本与定版口径：277、媒体备份不恢复、post-markdown 不做、Pro 未上线', () => {
-assert.strictEqual(manifest.version, '1.9.280');
+check('文档版本与定版口径：280、媒体备份不恢复、post-markdown 不做、Pro 未上线', () => {
+assert.strictEqual(manifest.version, '1.9.281');
 const readme = rd('README.md'), store = rd('STORE.md'), log = rd('CHANGELOG.md');
-[readme, store].forEach((d) => assert.ok(d.includes('1.9.278')));
+[readme, store].forEach((d) => assert.ok(d.includes('1.9.281')));
 assert.ok(log.includes('媒体备份不恢复') && log.includes('post-markdown、媒体备份按定不做'));
 assert.ok(log.includes('Grok 生图待 Stone 拍板未移植'));
 assert.ok(readme.includes('Pro 服务端未上线') && store.includes('服务端未上线'));
