@@ -62,7 +62,7 @@ ok(wb.includes('chromewebstore.google.com/detail/') && wb.includes('/reviews'), 
 ok(!wb.includes('xwb-foot-rate" href="https://github.com'), '#46 好评不再指 GitHub');
 
 // #50 i18n
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const pure = i18n.slice(i18n.indexOf('/* PURE:BEGIN */'), i18n.indexOf('/* PURE:END */'));
 const ctx = {}; require('vm').createContext(ctx);
 require('vm').runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);

@@ -1,0 +1,159 @@
+'use strict';
+/* 0.1.31 第四轮 C 区锁定（2026-12-21）：开销量化——注入/SW 闭包/WAR/i18n 常驻/
+ * 新资源懒加载/死文件与重复资源守卫。数字为本轮实测（源码根发货子集
+ * manifest.json+src+icons+_locales），对照原版 0.1.31 见轮次报告；
+ * 待拍板项（mood 单份化、内嵌图/词典进 WAR、module SW、unlimitedStorage）
+ * 只锁现状上限、不在此改。 */
+const fs = require('fs'), path = require('path'), assert = require('assert'), crypto = require('crypto');
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const size = (p) => fs.statSync(path.join(ROOT, p)).size;
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+function walk(dir, rel) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const r = rel ? rel + '/' + e.name : e.name;
+    if (e.isDirectory()) out.push(...walk(path.join(dir, e.name), r));
+    else out.push(r);
+  }
+  return out;
+}
+const shipped = ['manifest.json',
+  ...walk(path.join(ROOT, 'src'), 'src'),
+  ...walk(path.join(ROOT, 'icons'), 'icons'),
+  ...walk(path.join(ROOT, '_locales'), '_locales')];
+const shippedBytes = shipped.reduce((s, p) => s + size(p), 0);
+ok(shipped.length === 146, '发货子集 146 文件，实际 ' + shipped.length);
+ok(shippedBytes < 10800000, '发货子集 <10.8MB（本轮实测 10,572,667B），实际 ' + shippedBytes);
+
+const mf = JSON.parse(read('manifest.json'));
+ok(mf.version === '1.9.279', '未升版');
+
+/* 注入：document_start 82 条（81 唯一，paste-format 双 world 各一份为有意，
+ * inject.js MAIN 与 content.js ISOLATED 均消费 XAM.PasteFormat）5,180,960B；
+ * document_idle 8 条 594,943B；合计唯一 89 文件 5,772,125B。 */
+const cs = mf.content_scripts || [];
+ok(cs.length === 5, 'content_scripts 5 组');
+const byRun = (run) => cs.filter((c) => c.run_at === run)
+  .flatMap((c) => [...(c.js || []), ...(c.css || [])]);
+const start = byRun('document_start'), idle = byRun('document_idle');
+ok(start.length === 82 && new Set(start).size === 81, 'document_start 82 条/81 唯一');
+ok(start.reduce((s, p) => s + size(p), 0) < 5350000, 'document_start <5.35MB（实测 5,180,960B）');
+ok(idle.length === 8, 'document_idle 8 条');
+ok(idle.reduce((s, p) => s + size(p), 0) < 650000, 'document_idle <650KB（实测 594,943B）');
+const allCs = [...start, ...idle];
+ok(new Set(allCs).size === 89, '注入唯一 89 文件');
+ok([...new Set(allCs)].reduce((s, p) => s + size(p), 0) < 5950000, '注入唯一 <5.95MB（实测 5,772,125B）');
+const mainJs = cs.filter((c) => c.world === 'MAIN').flatMap((c) => c.js || []);
+const isoStartJs = cs.filter((c) => c.run_at === 'document_start' && c.world !== 'MAIN')
+  .flatMap((c) => c.js || []);
+ok(mainJs.includes('src/paste-format.js') && isoStartJs.includes('src/paste-format.js'),
+  'paste-format 双 world 注入（有意，非误入）');
+ok(cs.every((c) => (c.matches || []).length === 4), '注入 matches 4 条（含子域，原版 2 条）');
+
+/* SW 闭包：11 文件 274,998B（round12 i18n 拆分后 271,759，0.1.31 增量 +3,239） */
+const swSeen = new Map(); const queue = [mf.background.service_worker];
+while (queue.length) {
+  const p = queue.shift();
+  if (swSeen.has(p)) continue;
+  swSeen.set(p, size(p));
+  for (const m of read(p).matchAll(/importScripts\(([^)]*)\)/g)) {
+    for (const s of m[1].matchAll(/['"]([^'"]+)['"]/g)) {
+      queue.push(s[1].startsWith('/') ? s[1].slice(1)
+        : path.posix.normalize(path.posix.join(path.posix.dirname(p), s[1])));
+    }
+  }
+}
+const swBytes = [...swSeen.values()].reduce((s, x) => s + x, 0);
+ok(swSeen.size === 11, 'SW 闭包 11 文件，实际 ' + swSeen.size);
+ok(swBytes > 250000 && swBytes < 290000, 'SW 闭包 250–290KB（实测 274,998B），实际 ' + swBytes);
+ok(swBytes < 300000, 'SW 闭包守 300KB 上限');
+ok(!swSeen.has('src/i18n-core.js') && swSeen.has('src/i18n-sw.js'),
+  'SW 只带 i18n-sw 子集、不带全量 i18n-core');
+
+/* WAR：1 组 22 条声明，展开 33 文件 3,241,194B，matches 4 条，
+ * 无 use_dynamic_url（与原版同；原版 32 条声明/展开 43 文件/3,586,656B）。 */
+const war = mf.web_accessible_resources || [];
+ok(war.length === 1, 'WAR 1 组');
+const warRes = war.flatMap((w) => w.resources || []);
+ok(warRes.length === 22, 'WAR 22 条声明，实际 ' + warRes.length);
+ok((war[0].matches || []).length === 4, 'WAR matches 4 条（含子域，原版 2 条）');
+ok(war[0].use_dynamic_url === undefined, 'WAR 未开 use_dynamic_url（与原版同，待拍板不改）');
+const warExpanded = new Set();
+for (const r of warRes) {
+  if (!r.includes('*')) { warExpanded.add(r); continue; }
+  const dir = path.dirname(r), base = path.basename(r);
+  const re = new RegExp('^' + base.split('*')
+    .map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+  fs.readdirSync(path.join(ROOT, dir)).filter((x) => re.test(x))
+    .forEach((x) => warExpanded.add(dir + '/' + x));
+}
+ok(warExpanded.size === 33, 'WAR 展开 33 文件，实际 ' + warExpanded.size);
+ok([...warExpanded].reduce((s, p) => s + size(p), 0) < 3400000, 'WAR 展开 <3.4MB（实测 3,241,194B）');
+
+/* i18n 常驻（拆分后）：document_start 只常驻 i18n-core 17,712B（zh 恒等零词典）；
+ * en/ja 词典 380,922/449,322B 懒加载（经 SW 消息取，不进 WAR、不进注入）；
+ * SW 子集 i18n-sw 12,709B。 */
+ok(start.includes('src/i18n-core.js') && size('src/i18n-core.js') < 25000,
+  'i18n-core 常驻 <25KB（实测 17,712B）');
+ok(size('src/i18n-sw.js') < 20000, 'i18n-sw 子集 <20KB（实测 12,709B）');
+for (const [p, b] of [['src/i18n-en.json', 380922], ['src/i18n-ja.json', 449322]]) {
+  ok(size(p) > 300000 && size(p) < 500000, p + ' 词典量级（实测 ' + b + 'B）');
+  ok(!allCs.includes(p) && !warExpanded.has(p) && !warRes.includes(p),
+    p + ' 懒加载：不进注入不进 WAR');
+}
+
+/* 新资源：xbti posts.js 43,743B 在 document_start 常驻（与原版 42,132B 同口径）；
+ * spirit-revoked.webp 6,268B 只进 WAR 懒加载、不进注入（我方暂无消费方，
+ * 原版 share-trial 面板 revoked 态使用，全流程未移植——对齐预留，不删）。 */
+ok(start.includes('src/store/xbti/posts.js') && size('src/store/xbti/posts.js') < 60000,
+  'xbti posts.js document_start 常驻 43,743B（原版同）');
+ok(warRes.includes('src/store/share-trial/spirit-revoked.webp')
+  && !allCs.includes('src/store/share-trial/spirit-revoked.webp')
+  && size('src/store/share-trial/spirit-revoked.webp') === 6268,
+  'spirit-revoked.webp 只进 WAR 懒加载 6,268B');
+
+/* 死文件守卫：发货子集内 manifest/SW/扩展页均未引用的文件只有已知的 4 个
+ * （en/ja 词典懒加载 + en/ja _locales 由 Chrome 按 UI 语言取）。 */
+const referenced = new Set(['manifest.json', mf.options_page, mf.action.default_popup,
+  '_locales/' + mf.default_locale + '/messages.json']);
+Object.values(mf.icons || {}).forEach((p) => referenced.add(p));
+Object.values(mf.action.default_icon || {}).forEach((p) => referenced.add(p));
+allCs.forEach((p) => referenced.add(p));
+warExpanded.forEach((p) => referenced.add(p));
+swSeen.forEach((_, p) => referenced.add(p));
+for (const html of [mf.options_page, mf.action.default_popup]) {
+  for (const m of read(html).matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+    if (/^(https?:|data:|#)/.test(m[1])) continue;
+    referenced.add(path.posix.normalize(path.posix.join(path.posix.dirname(html), m[1])));
+  }
+}
+const unref = shipped.filter((p) => !referenced.has(p)).sort();
+ok(JSON.stringify(unref) === JSON.stringify(
+  ['_locales/en/messages.json', '_locales/ja/messages.json',
+   'src/i18n-en.json', 'src/i18n-ja.json']),
+  '未引用发货文件仅已知 4 个，实际 ' + unref.join(','));
+
+/* 重复资源守卫：发货子集 >1KB 文件内容哈希零重复（原版亦零）。 */
+const hashes = new Set(); let dup = 0;
+for (const p of shipped) {
+  if (size(p) < 1024) continue;
+  const h = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, p))).digest('hex');
+  if (hashes.has(h)) dup++; else hashes.add(h);
+}
+ok(dup === 0, '发货子集零重复内容文件');
+
+/* 内嵌图量化锁（待拍板不改）：JS 内 base64 data URI 共 20 处 510,044 字符
+ * （ai-sprite-core 240,718 常驻 / share-poster 173,892 idle / workbench 75,459 /
+ * reply-review 19,975；原版 0）。只锁上限防无声膨胀。 */
+let duChars = 0, duCount = 0;
+for (const p of shipped.filter((x) => x.endsWith('.js'))) {
+  for (const m of read(p).matchAll(/data:(?:image|font|application)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g)) {
+    duChars += m[0].length; duCount++;
+  }
+}
+ok(duCount <= 24 && duChars < 560000,
+  '内嵌 data URI ≤24 处 <560K 字符（实测 20/510,044），实际 ' + duCount + '/' + duChars);
+
+console.log('round4 c overhead: ' + n + ' pass, 0 fail');

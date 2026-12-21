@@ -145,7 +145,7 @@ ok('海报最近使用置顶 + 1080×1350 + 填入发帖框', () => {
   assert.ok(src.includes('W = 1080') && src.includes('H = 1350'));
   assert.ok(src.includes('fillComposer') && src.includes('ClipboardEvent'));
   assert.ok(src.includes('QrCore'));
-  assert.ok(!fs.existsSync(path.join(root, 'icons/mood-shock.png')), '仓库不存 mood PNG');
+  assert.ok(fs.existsSync(path.join(root, 'icons/mood-shock.png')), '年报 mood PNG 随仓（原版 icons/mood-*.png，0.1.29 对齐）');
 });
 
 /* ---- 聚光灯 / 庆祝第二步 ---- */
@@ -174,12 +174,14 @@ ok('manifest 加载新文件（MAIN grok / ISOLATED 引擎海报 insight monetiz
   assert.ok(main.js.includes('src/xct-signer.js') && main.js.includes('src/grok-client.js'));
   assert.ok(main.js.indexOf('src/inject.js') < main.js.indexOf('src/grok-client.js'));
   const iso = manifest.content_scripts.find((c) => (c.js || []).includes('src/workbench.js') && c.run_at === 'document_start');
-  for (const f of ['src/ai-brain-core.js', 'src/share-poster.js', 'src/insight-core.js', 'src/monetization-config.js']) {
+  for (const f of ['src/ai-brain-core.js', 'src/insight-core.js', 'src/monetization-config.js']) {
     assert.ok(iso.js.includes(f), '缺 ' + f);
   }
   assert.ok(iso.js.indexOf('src/monetization-config.js') < iso.js.indexOf('src/license-core.js'));
-  assert.ok(iso.js.indexOf('src/qr-core.js') < iso.js.indexOf('src/share-poster.js'));
-  assert.ok(iso.css.includes('src/share-poster.css') && iso.css.includes('src/onboarding-spotlight.css'));
+  const idleSeg = manifest.content_scripts.find((c) => (c.js || []).includes('src/share-poster.js'));
+  assert.ok(idleSeg && idleSeg.run_at === 'document_idle', 'share-poster round10 延后 document_idle');
+  assert.ok(idleSeg.js.indexOf('src/qr-core.js') < idleSeg.js.indexOf('src/share-poster.js'));
+  assert.ok(idleSeg.css.includes('src/share-poster.css') && iso.css.includes('src/onboarding-spotlight.css'));
 });
 ok('background 引擎路由 + Pro 消息 + 不偷切 BYOK', () => {
   for (const k of ['callAIByEngine', 'callGrokViaTab', 'callProHosted', 'xam_pro_sync_push', 'xam_pro_sync_pull',
@@ -189,7 +191,7 @@ ok('background 引擎路由 + Pro 消息 + 不偷切 BYOK', () => {
 });
 ok('workbench 引擎三卡/会员 Pro 区/聚光灯/庆祝第二步/海报入口', () => {
   for (const k of ['免费', 'grokQuotaBoxHtml', 'renderProClientSections', '云端备份', '云端恢复',
-    '官方分身包', '分享得试用', '7 天无理由退款', '管理订阅', 'xwb-pay-badge', 'title="支付宝"',
+    '官方分身包（待上线）', '分享得试用', '服务端上线后启用', '管理订阅', 'xwb-pay-badge', 'title="支付宝"',
     'syncSpotlight', 'data-onboard-target', 'renderCelebratePersona', 'xwbCelePersona',
     'openSharePosterUi', 'syncStripHtml', 'peekAccountState', 'byAccount']) {
     assert.ok(wb.includes(k), 'wb 缺 ' + k);

@@ -15,7 +15,7 @@ const bench = read('src/benchmarks-ui.js'), spriteFront = read('src/ai-sprite-fr
 const earn = read('src/earnings-ui.js'), wb = read('src/workbench.js'), wbCss = read('src/workbench.css');
 
 // A
-ok(rr.includes("resolve(reason === 'unknown' ? 'unknown' : !!ok)"), 'A inlineSend 透传 unknown');
+ok(rr.includes("finish(reason === 'unknown' ? 'unknown' : !!ok)"), 'A inlineSend 透传 unknown');
 ok(content.includes("if (!ed || !ed.isConnected || !toolbar.isConnected) return null;"), 'A 编辑器断开不判 sent');
 ok(!content.includes("if (!ed || !ed.isConnected) return true;"), 'A 旧断开判 sent 已移除');
 // B
@@ -47,7 +47,7 @@ ok(!read('src/assets/ai-wizard.svg').includes('xh-broom'), 'H 资产图无扫把
 // 追加1 明细弹窗图标+黑气泡
 ok(wb.includes("kindBtn('all', t('全部'))") && wb.includes("modeBtn('exp-today-mode', 'published'"), '1 筛选/模式纯文本 segs (原版无图标)');
 ok(wb.includes('portal.addEventListener(\'mouseover\', onTipOver)'), '1 弹窗黑气泡绑定');
-ok(wb.includes('z-index:2147483602'), '1 黑气泡层级高于弹窗');
+ok(wb.includes('z-index:2147483500'), '1 黑气泡层级对齐原版 tip 3500');
 ok(!wb.includes('class="xexp-close" data-act="exp-close" aria-label'), '1 关闭去原生 title/文本✕');
 // 追加2 公式图标
 ok(wb.includes('function engineBadgeHtml()') && wb.includes('xwb-formula-bico') && wb.includes('xwb-topic-go') && wb.includes('xwb-formula-stat'), '2 引擎徽章/条目/选题/统计图标');
@@ -65,7 +65,7 @@ ok(Math.abs(dup.replyShare - 0.5) < 1e-9, '3 replyShare 去重+窗口上界+kind
 // 趋势解读
 ok(wb.includes('xwb-ins-spell') && wb.includes('INSIGHT_SCOUT_DATA'), '趋势 加载精灵施法态');
 ok(wb.includes("t('正在解读热点…')"), '趋势 加载动态省略号');
-ok(wb.includes('trendTickTimer = setInterval'), '趋势 60秒自动巡检');
+ok(wb.includes('trendTickTimer = onTick800('), '趋势 60秒自动巡检');
 ok(wb.includes('(trendBusy || tooFew || hotSyncing ? \' disabled\' : \'\')'), '趋势 冷却中可点显倒计时');
 ok(!wb.includes('waitRaw > 0 || hotSyncing ? \' disabled\''), '趋势 旧禁用已移除');
 // 热帖按钮行
@@ -76,7 +76,7 @@ ok(content.includes('function viewsMark(art, id, hl)') && content.includes('view
 ok(content.includes('hasNativeFeedViews') && content.includes('findFeedViewsMount'), '浏览量官方已显不重复');
 ok(read('src/settings.js').includes('showViews: true'), '浏览量设置默认开');
 // G 三语：全部 t() 键有译文 + 整段HTML-in-t 只许减少不许新增（基线 2026-12-15）
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx); vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
 const CJK = /[一-鿿]/;
