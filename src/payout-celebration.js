@@ -465,7 +465,7 @@
       compareHtml = `<div class="pc-comp">
         <div class="pc-comp-head">
           <div class="pc-comp-col">
-            <span class="pc-comp-k">${esc(L('本期预估', 'Estimated', '今期の予想'))}</span>
+            <span class="pc-comp-k">${esc(v.source === 'snapshot' ? L('发放前预估', 'Pre-payout forecast', '入金前の予想') : L('本期预估', 'Estimated', '今期の予想'))}</span>
             <strong class="pc-comp-v">${esc(fmtMoney(est))}</strong>
           </div>
           <div class="pc-comp-col right">
@@ -502,6 +502,7 @@
           <button type="button" class="pc-btn primary" data-pc-act="share">${esc(shareLabel)}</button>
           <button type="button" class="pc-btn secondary" data-pc-act="details">${esc(detailLabel)}</button>
         </div>
+        <div data-pc-footer></div>
       </div>
     </div>`;
   }
@@ -1072,20 +1073,27 @@
     }, maxDelay + 80);
   }
 
-  function open(payload, opts) {
-    if (typeof document === 'undefined') return;
+  // 0.1.30 payout-feedback 接入点（原版 registerFooter/mountFooter 同口径）：
+  // payload.forecast 存在时把反馈表单挂到 data-pc-footer 槽。
+  let mountFooter;
+  function registerFooter(render) {
+    mountFooter = render;
+  }
+
+
+  // 0.1.30 mount(markup,styles,opts) 抽出（open/openHistory 共用宿主）
+  function mount(markup, styles, opts) {
+    if (typeof document === 'undefined') return null;
     hideChecking();
     close({ action: 'replaced' });
     const o = opts || {};
     activeOnClose = typeof o.onClose === 'function' ? o.onClose : null;
-
     hostEl = document.createElement('div');
     hostEl.id = 'xam-payout-celebration';
     hostEl.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483590;';
     const sh = hostEl.attachShadow({ mode: 'open' });
-    sh.innerHTML = `<style>${CSS}</style>${renderModalHtml(payload, o)}`;
+    sh.innerHTML = `<style>${CSS}${styles || ''}</style>${markup}`;
     (document.documentElement || document.body).appendChild(hostEl);
-
     prevOverflow = {
       html: document.documentElement.style.overflow,
       body: document.body ? document.body.style.overflow : '',
@@ -1093,6 +1101,15 @@
     document.documentElement.style.overflow = 'hidden';
     if (document.body) document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey, true);
+    return sh;
+  }
+
+  function open(payload, opts) {
+    if (typeof document === 'undefined') return;
+    const o = opts || {};
+    const sh = mount(renderModalHtml(payload, o), '', o);
+    if (!sh) return;
+    if (payload && payload.forecast && mountFooter) mountFooter(sh.querySelector('[data-pc-footer]'), payload.forecast, o);
 
     sh.addEventListener('click', (ev) => {
       if (ev.isTrusted === false) return; // 合成 click 不关庆祝/不触发分享图/详情（open shadow 页面可达；原版 payout-celebration.js:1104 同漏，Esc 已按 main.js:9402 守卫，此处同口径补）
@@ -1156,6 +1173,77 @@
     }, introMs);
   }
 
+  // 0.1.30 openHistory/HISTORY_CSS 逐字照搬
+  const HISTORY_CSS = `
+.pc-history { width: min(640px, 100%); text-align: left; }
+.pc-history h2 { margin: 0 40px 16px 0; }
+.pc-history-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.pc-history-controls span { margin-left:auto; font-size:12px; }
+.pc-history button[data-count] { border:1px solid #8999a6; border-radius:999px; padding:5px 10px; background:none; color:inherit; cursor:pointer; }
+.pc-history button[aria-pressed=true] { background:#137fc4; color:white; border-color:#137fc4; }
+.pc-history-chart { margin:16px 0; }
+.pc-history-chart svg { display:block; width:100%; color:inherit; }
+.pc-history-table { overflow-x:auto; }
+.pc-history table { width:100%; border-collapse:collapse; font-size:13px; white-space:nowrap; }
+.pc-history td,.pc-history th { border-bottom:1px solid #8999a655; padding:8px; text-align:left; }
+.pc-history p { font-size:12px; }
+`;
+
+  function openHistory(records, opts = {}) {
+    const t = (zh, en) => opts.lang === 'en' ? en : zh;
+    const title = t('预测偏差', 'Forecast accuracy');
+    const shut = t('关闭', 'Close');
+    const sh = mount(`<div class="pc-bd${opts.dark ? ' dark' : ''}">
+      <section class="pc-modal pc-history" role="dialog" aria-modal="true" aria-label="${title}">
+        <button type="button" class="pc-close" aria-label="${shut}">✕</button><h2>${title}</h2>
+        <div class="pc-history-controls">${[3, 6, 12].map(n => `<button type="button" data-count="${n}">${t(`近 ${n} 期`, `Last ${n}`)}</button>`).join('')}<span></span></div>
+        <div data-history-body></div>
+        <p>${t('仅统计有发放前预估的期次', 'Only periods with a pre-payout forecast are included.')}</p>
+      </section></div>`, HISTORY_CSS, opts);
+    const controls = sh.querySelector('.pc-history-controls');
+    const body = sh.querySelector('[data-history-body]');
+    const paint = count => {
+      const rows = records.slice(0, count);
+      controls.querySelectorAll('[data-count]').forEach(btn => btn.setAttribute('aria-pressed', String(Number(btn.dataset.count) === count)));
+      controls.querySelector('span').textContent = t(`${rows.length} 期可对照`, `${rows.length} comparable payouts`);
+      if (!rows.length) {
+        body.textContent = t('暂无可对照的发放记录', 'No comparable payouts yet.');
+        return;
+      }
+      const points = [...rows].reverse();
+      const peak = Math.max(.01, ...points.map(row => Math.abs(row.deltaPct ?? 0)));
+      const xy = points.map((row, i) => row.deltaPct == null ? null : [
+        32 + i * (496 / Math.max(1, points.length - 1)), 98 - Math.abs(row.deltaPct) / peak * 65,
+      ]);
+      const path = xy.map((p, i) => p ? `${i && xy[i - 1] ? 'L' : 'M'}${p.join(' ')}` : '').join(' ');
+      body.innerHTML = `<div class="pc-history-chart"><b>${t('偏差幅度', 'Error magnitude')}</b>
+        <svg viewBox="0 0 560 126" role="img" aria-label="${t('逐期偏差趋势', 'Forecast error trend')}">
+        <path d="M32 98H528" stroke="currentColor" opacity=".22"/>
+        <path d="${path}" stroke="#1d9bf0" stroke-width="2" fill="none"/>
+        ${points.map((row, i) => {
+          const x = 32 + i * (496 / Math.max(1, points.length - 1));
+          const y = xy[i]?.[1];
+          return `${y == null ? '' : `<circle cx="${x}" cy="${y}" r="4" fill="#1d9bf0"><title>${esc(row.date)} · ${(Math.abs(row.deltaPct) * 100).toFixed(1)}%</title></circle>${points.length <= 6 ? `<text x="${x}" y="${y - 8}" text-anchor="middle" font-size="12" fill="currentColor">${(Math.abs(row.deltaPct) * 100).toFixed(1)}%</text>` : ''}`}
+            ${points.length <= 6 || i % 2 === 0 || i === points.length - 1 ? `<text x="${x}" y="120" text-anchor="middle" font-size="11" fill="currentColor">${esc(row.date.slice(5))}</text>` : ''}`;
+        }).join('')}</svg></div>
+        <div class="pc-history-table"><table><thead><tr>${[t('发放日', 'Date'), t('发放前预估', 'Forecast'), t('实际到账', 'Actual'), title].map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(row => {
+          const direction = row.delta > 0 ? t('偏低', 'Low') : row.delta < 0 ? t('偏高', 'High') : t('吻合', 'Match');
+          const error = row.delta ? `${direction} ${fmtMoney(Math.abs(row.delta))}` : direction;
+          const percent = row.deltaPct == null ? ' —' : ` · ${(Math.abs(row.deltaPct) * 100).toFixed(1)}%`;
+          return `<tr><td>${esc(row.date)}</td><td>${fmtMoney(row.estimated)}</td><td>${fmtMoney(row.actual)}</td><td>${error}${percent}</td></tr>
+          ${mountFooter ? '<tr><td colspan="4" data-history-footer></td></tr>' : ''}`;
+        }).join('')}</tbody></table></div>`;
+      body.querySelectorAll('[data-history-footer]').forEach((slot, i) => mountFooter(slot, rows[i], { ...opts, compact: true }));
+    };
+    controls.addEventListener('click', e => {
+      if (e.target.dataset.count) paint(Number(e.target.dataset.count));
+    });
+    sh.querySelector('.pc-close').addEventListener('click', () => close());
+    sh.querySelector('.pc-close').focus();
+    paint(3);
+  }
+
   function isOpen() {
     return !!(hostEl && hostEl.isConnected);
   }
@@ -1168,6 +1256,8 @@
     showChecking,
     hideChecking,
     open,
+    openHistory,
+    registerFooter,
     close,
     isOpen,
   };

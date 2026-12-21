@@ -117,10 +117,19 @@
     const out = Object.create(null);
     const plain = (x) => x && typeof x === 'object' && !Array.isArray(x);
     const sstr = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+    // 第七轮 B 存储增长：作者总数封顶 20000（同 background mergeIntoStorage
+    // 入盘口径；此前仅入参封顶、base+add 累计无上限，整日滚动可把
+    // xam_data_v1 撑大且整包重写放大）；键长同入盘口径 ≤64。
+    let authorTotal = 0;
     for (const h in (plain(base) ? base : {})) {
+      if (authorTotal >= 20000) break;
+      if (typeof h !== 'string' || !h || h.length > 64) continue;
       const a = base[h];
       if (!plain(a)) continue;
+      authorTotal++;
       out[h] = {
+        // uid：原版 acct.userId 落盘口径，xbti knownId 靠它（数字 id 才留）
+        uid: /^\d{1,25}$/.test(String(a.uid || '')) ? String(a.uid) : '',
         name: sstr(a.name, 80) || h, avatar: sstr(a.avatar, 500),
         fc: Number.isFinite(a.fc) ? a.fc : -1,
         rel: normRel(a.rel),
@@ -128,9 +137,13 @@
       };
     }
     for (const h in (plain(add) ? add : {})) {
+      if (typeof h !== 'string' || !h || h.length > 64) continue;
       const a = add[h];
       if (!plain(a)) continue;
-      const o = out[h] || (out[h] = { name: sstr(a.name, 80) || h, avatar: sstr(a.avatar, 500), fc: -1, rel: null, post: [], reply: [], rt: [] });
+      if (!out[h] && authorTotal >= 20000) continue;
+      if (!out[h]) authorTotal++;
+      const o = out[h] || (out[h] = { uid: '', name: sstr(a.name, 80) || h, avatar: sstr(a.avatar, 500), fc: -1, rel: null, post: [], reply: [], rt: [] });
+      if (!o.uid && /^\d{1,25}$/.test(String(a.uid || ''))) o.uid = String(a.uid);
       if (typeof a.name === 'string' && a.name) o.name = a.name.slice(0, 80);
       if (typeof a.avatar === 'string' && a.avatar) o.avatar = a.avatar.slice(0, 500);
       if (Number.isFinite(a.fc) && a.fc >= 0 && !(a.fc === 0 && o.fc > 0)) o.fc = a.fc; // 精简卡 fc=0 不洗掉真实粉丝数

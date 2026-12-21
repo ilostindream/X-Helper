@@ -25,7 +25,7 @@
   const draftableCandidates = (list) => (Array.isArray(list) ? list : []).filter((c) => c && !isAiAccount(c));
   const allAiCandidates = (list) => Array.isArray(list) && list.length > 0 && list.every((c) => isAiAccount(c));
   const DECISIONS = ['reply', 'ignore', 'skip', 'block'];
-  const WINDOW_OPTIONS = [12, 24, 48, 72, 168];
+  const WINDOW_OPTIONS = [12, 24, 48, 168]; // 商店版巡检时间范围四档（round11 渲染实证去 72）
   const BATCH_LIMIT_OPTIONS = [3, 5, 8, 10];
   // 巡检间隔（分钟）与每日上限；默认保持旧版 60 分钟 / 4 次。
   const INTERVAL_OPTIONS = [15, 30, 60, 120, 240, 360];
@@ -247,6 +247,9 @@
       favorited: raw.favorited === true,
       quotedStatusId: (typeof raw.quotedStatusId === 'string' || typeof raw.quotedStatusId === 'number'
         ? String(raw.quotedStatusId) : '').slice(0, 32),
+      // 巡检双路来源标记（0.1.29 main.js runReplyGuardScan：All+Mentions
+      // 两路合并进同一池）：只认三路枚举，归一化不丢、去重时并集。
+      sources: normPatrolSources(raw.sources),
       ...(Array.isArray(raw.photos) && raw.photos.length
         ? { photos: raw.photos.filter((u) => typeof u === 'string').slice(0, 4) } : {}),
     };
@@ -307,6 +310,7 @@
         replyToHandles: longer.replyToHandles.length ? longer.replyToHandles : other.replyToHandles,
         parentHandle: longer.parentHandle || other.parentHandle,
         targetsMe: longer.targetsMe || other.targetsMe,
+        sources: normPatrolSources([].concat(longer.sources || [], other.sources || [])),
       }));
     }
     // parentText 回填（缺陷#32）：同批里有父帖时把父帖正文带上
@@ -642,14 +646,6 @@
 
   const DRAFT_SYSTEM = '你是 X 创作者的回复草稿助手。只输出 JSON 数组，不写解释、不加代码块以外文字。判断风险时宁可谨慎：拿不准标 review。';
 
-  function extractJsonArray(raw) {
-    const s = String(raw == null ? '' : raw).trim();
-    if (!s) return '';
-    const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fenced && fenced[1] && fenced[1].trim().startsWith('[')) return fenced[1].trim();
-    const a = s.indexOf('['), b = s.lastIndexOf(']');
-    return a >= 0 ? (b > a ? s.slice(a, b + 1) : s.slice(a)) : ''; // 截断无闭合括号也交逐对象抢救
-  }
 
   // 草稿净化：模型偶尔把 risk/riskNote 元数据写进 reply 字符串（或尾随其后），
   // 若不剥离会原样进回复框被发出。只剥尾部元数据行/后缀，不动正文中间的正常词句。
@@ -694,26 +690,210 @@
     });
   }
 
+  /* 0.1.29 core/reply-guard.js 解析加固整段照搬：大 id 引号化防精度丢失、
+   * 字符串内裸换行修复、多候选/包装对象/逐对象抢救。 */
+  function quoteLargeIdLiterals(text) {
+    return String(text || '').replace(/(^|[{,]\s*)("id"\s*:\s*)(\d{16,25})(?=\s*[,}\]])/gm, '$1$2"$3"');
+  }
+
+  function repairJsonText(text) {
+    const src = quoteLargeIdLiterals(text);
+    let out = '';
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inString) {
+        if (escaped) {
+          out += ch;
+          escaped = false;
+        } else if (ch === '\\') {
+          out += ch;
+          escaped = true;
+        } else if (ch === '"') {
+          out += ch;
+          inString = false;
+        } else if (ch === '\r') {
+          if (src[i + 1] === '\n') i++;
+          out += '\\n';
+        } else if (ch === '\n') {
+          out += '\\n';
+        } else if (ch === '\t') {
+          out += '\\t';
+        } else {
+          out += ch;
+        }
+        continue;
+      }
+      if (ch === '"') {
+        out += ch;
+        inString = true;
+        continue;
+      }
+      if (ch === ',') {
+        let j = i + 1;
+        while (j < src.length && /\s/.test(src[j])) j++;
+        if (src[j] === ']' || src[j] === '}') continue;
+      }
+      out += ch;
+    }
+    return out;
+  }
+
+  function extractBalancedSlices(text, openCh, closeCh) {
+    const out = [];
+    const src = String(text || '');
+    let depth = 0;
+    let start = -1;
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+        continue;
+      }
+      if (ch === openCh) {
+        if (depth === 0) start = i;
+        depth++;
+      } else if (ch === closeCh && depth > 0) {
+        depth--;
+        if (depth === 0 && start >= 0) {
+          out.push(src.slice(start, i + 1));
+          start = -1;
+        }
+      }
+    }
+    return out;
+  }
+
+  function extractJsonCandidates(rawText) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return [];
+    const candidates = [];
+    const seen = new Set();
+    const push = (s) => {
+      const t = String(s || '').trim();
+      if (!t || seen.has(t)) return;
+      seen.add(t);
+      candidates.push(t);
+    };
+
+    const fenceRe = /```(?:json)?\s*([\s\S]*?)```/gi;
+    let m;
+    while ((m = fenceRe.exec(raw)) !== null) {
+      if (m[1]) push(m[1]);
+    }
+    for (const slice of extractBalancedSlices(raw, '[', ']')) push(slice);
+    const start = raw.indexOf('[');
+    const end = raw.lastIndexOf(']');
+    if (start >= 0 && end > start) push(raw.slice(start, end + 1));
+    for (const slice of extractBalancedSlices(raw, '{', '}')) push(slice);
+    return candidates;
+  }
+
+  function extractRowsFromParsed(parsed) {
+    const isPlainObj = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+    if (Array.isArray(parsed)) return parsed.filter(isPlainObj);
+    if (!isPlainObj(parsed)) return [];
+    if (parsed.id != null && ('reply' in parsed || 'replyText' in parsed || 'draft' in parsed || 'risk' in parsed)) {
+      return [parsed];
+    }
+    for (const key of ['replies', 'items', 'results', 'comments', 'data']) {
+      if (Array.isArray(parsed[key])) {
+        const rows = parsed[key].filter(isPlainObj);
+        if (rows.length) return rows;
+      }
+    }
+    for (const val of Object.values(parsed)) {
+      if (Array.isArray(val)) {
+        const rows = val.filter(isPlainObj);
+        if (rows.length) return rows;
+      }
+    }
+    return [];
+  }
+
+  function salvageJsonObjects(text) {
+    const src = String(text || '');
+    const starts = [];
+    const idObjRe = /\{\s*"id"\s*:/g;
+    let m;
+    while ((m = idObjRe.exec(src)) !== null) starts.push(m.index);
+    if (!starts.length) return [];
+    const rows = [];
+    for (let i = 0; i < starts.length; i++) {
+      const endBound = i + 1 < starts.length ? starts[i + 1] : src.length;
+      const chunk = src.slice(starts[i], endBound);
+      const lastBrace = chunk.lastIndexOf('}');
+      if (lastBrace < 0) continue;
+      const objText = chunk.slice(0, lastBrace + 1);
+      try {
+        const parsed = JSON.parse(repairJsonText(objText));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.id != null) {
+          rows.push(parsed);
+        }
+      } catch (e) { /* 跳过单条不可恢复对象 */ }
+    }
+    return rows;
+  }
+
+  function extractJsonRows(rawText) {
+    const candidates = extractJsonCandidates(rawText);
+    for (const cand of candidates) {
+      for (const attempt of [quoteLargeIdLiterals(cand), repairJsonText(cand)]) {
+        try {
+          const rows = extractRowsFromParsed(JSON.parse(attempt));
+          if (rows.length) return rows;
+        } catch (e) { /* 尝试下一种修复方式或候选 */ }
+      }
+    }
+    for (const source of [...candidates, String(rawText || '').trim()]) {
+      if (!source) continue;
+      const salvaged = salvageJsonObjects(source);
+      if (salvaged.length) return salvaged;
+    }
+    return [];
+  }
+
   /** 解析 AI 返回，按候选 id 对齐；缺项/风险未知按 review 兜底，不猜成可回复 */
   function parseDraftResponse(rawText, candidates) {
     const list = (Array.isArray(candidates) ? candidates : []).filter((c) => c && typeof c === 'object');
     const byId = new Map();
-    const slice = extractJsonArray(rawText);
-    if (slice) {
-      try {
-        const arr = JSON.parse(slice.replace(/,\s*([\]}])/g, '$1'));
-        if (Array.isArray(arr)) for (const row of arr) if (row && row.id != null) byId.set(String(row.id), row);
-      } catch (e) {
-        const objs = String(rawText).match(/\{[^{}]*\}/g) || [];
-        for (const o of objs) { try { const row = JSON.parse(o); if (row && row.id != null) byId.set(String(row.id), row); } catch (e2) {} }
-        // 流式截断抢救：对象未闭合时按字段正则取 id/reply/risk（reply 含转义引号也可）
-        if (!byId.size) {
-          const re = /"id"\s*:\s*"([^"]+)"[\s\S]*?"reply"\s*:\s*"((?:\\.|[^"\\])*)"(?:[\s\S]*?"risk"\s*:\s*"(none|bot|spam|review|ai)")?/g;
-          let m; while ((m = re.exec(String(rawText)))) {
-            let reply = m[2]; try { reply = JSON.parse('"' + m[2] + '"'); } catch (e3) {}
-            byId.set(String(m[1]), { id: m[1], reply: reply, risk: m[3] || 'review' });
-          }
-        }
+    // 0.1.29 reply-guard parseBatchReplyResult：extractJsonRows 多候选修复，
+    // id 精确匹配优先，未匹配的序号型 id 按非 AI 候选顺序映射。
+    const rows = extractJsonRows(rawText);
+    const candidateIdSet = new Set(list.map((c) => String(c.id)));
+    const nonAiCandidates = list.filter((c) => !isAiAccount(c));
+    for (const row of rows) {
+      if (!row || row.id == null) continue;
+      const rawId = String(row.id).trim();
+      if (candidateIdSet.has(rawId)) byId.set(rawId, row);
+    }
+    for (const row of rows) {
+      if (!row || row.id == null) continue;
+      const rawId = String(row.id).trim();
+      if (candidateIdSet.has(rawId)) continue;
+      const idxMatch = /^\[?\s*#?(\d+)\s*\]?$/.exec(rawId);
+      if (!idxMatch) continue;
+      const idx = Number(idxMatch[1]);
+      if (idx >= 1 && idx <= nonAiCandidates.length) {
+        const mappedId = String(nonAiCandidates[idx - 1].id);
+        if (!byId.has(mappedId)) byId.set(mappedId, row);
+      }
+    }
+    if (!byId.size) {
+      // 流式截断抢救（咱们既有）：对象未闭合时按字段正则取 id/reply/risk
+      const re = /"id"\s*:\s*"([^"]+)"[\s\S]*?"reply"\s*:\s*"((?:\\.|[^"\\])*)"(?:[\s\S]*?"risk"\s*:\s*"(none|bot|spam|review|ai)")?/g;
+      let m; while ((m = re.exec(String(rawText)))) {
+        let reply = m[2]; try { reply = JSON.parse('"' + m[2] + '"'); } catch (e3) {}
+        byId.set(String(m[1]), { id: m[1], reply: reply, risk: m[3] || 'review' });
       }
     }
     // 商店版 core/reply-guard.js parseBatchReplyResponse 返回
@@ -733,7 +913,10 @@
       // risk:'ai' 普通作者按 review 为咱们既有口径（round15 锁），保留。
       const risk = rawRisk === 'ai' ? 'review'
         : (rawRisk === 'bot' || rawRisk === 'spam' || rawRisk === 'review' ? rawRisk : 'none');
-      const reply = hit && typeof hit.reply === 'string' ? sanitizeDraft(hit.reply) : '';
+      const rawReply = hit && typeof hit.reply === 'string' ? hit.reply
+        : (hit && typeof hit.replyText === 'string' ? hit.replyText
+          : (hit && typeof hit.draft === 'string' ? hit.draft : ''));
+      const reply = rawReply ? sanitizeDraft(rawReply) : '';
       const note = hit && typeof hit.riskNote === 'string' ? hit.riskNote.trim().slice(0, 60) : '';
       const risky = /https?:\/\/|www\.|t\.me\//i.test(reply) || hasUnsupportedExperience(reply);
       const safe = risk === 'none' && reply && !risky;
@@ -748,6 +931,47 @@
       });
       return applyAiRisk(out); // AI 账号覆盖模型判定、备注清空、默认跳过
     }));
+  }
+
+  /* 0.1.29 reply-guard parseBatchReplyResult 统计口径：expected/matched/
+   * drafted/missingNormalCount + parseError 分类，供调用方两档提示。 */
+  function parseDraftResult(rawText, candidates) {
+    const list = (Array.isArray(candidates) ? candidates : []).filter((c) => c && typeof c === 'object');
+    const items = parseDraftResponse(rawText, list);
+    const rows = extractJsonRows(rawText);
+    let expectedCount = 0, matchedCount = 0, draftedCount = 0, missingNormalCount = 0;
+    const itemById = new Map(items.map((it) => [String(it.id), it]));
+    const candidateIdSet = new Set(list.map((c) => String(c.id)));
+    const nonAiCandidates = list.filter((c) => !isAiAccount(c));
+    const hitIds = new Set();
+    for (const row of rows) {
+      if (!row || row.id == null) continue;
+      const rawId = String(row.id).trim();
+      if (candidateIdSet.has(rawId)) { hitIds.add(rawId); continue; }
+      const idxMatch = /^\[?\s*#?(\d+)\s*\]?$/.exec(rawId);
+      if (idxMatch) {
+        const idx = Number(idxMatch[1]);
+        if (idx >= 1 && idx <= nonAiCandidates.length) hitIds.add(String(nonAiCandidates[idx - 1].id));
+      }
+    }
+    for (const c of list) {
+      if (isAiAccount(c)) continue;
+      expectedCount++;
+      const it = itemById.get(String(c.id));
+      const hasDraft = !!(it && it.replyText);
+      if (hitIds.has(String(c.id))) matchedCount++;
+      if (hasDraft) draftedCount++;
+      if (it && it.risk === 'none' && !hasDraft) missingNormalCount++;
+    }
+    let parseError = '';
+    if (expectedCount > 0) {
+      if (!String(rawText || '').trim()) parseError = 'empty';
+      else if (!rows.length) parseError = 'invalid_json';
+      else if (matchedCount === 0) parseError = 'id_mismatch';
+      else if (missingNormalCount >= expectedCount) parseError = 'empty_drafts';
+      else if (missingNormalCount > 0) parseError = 'partial';
+    }
+    return { items, expectedCount, matchedCount, draftedCount, missingNormalCount, parseError };
   }
 
   /**
@@ -790,54 +1014,89 @@
     const o = opts || {};
     const d = disk && typeof disk === 'object' ? disk : {};
     const l = local && typeof local === 'object' ? local : {};
-    const out = Object.assign({}, d, l);
-    const union = (a, b, cap) => Array.from(new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).map(String))).slice(-cap);
-    out.handledIds = union(d.handledIds, l.handledIds, 400);
-    out.repliedIds = union(d.repliedIds, l.repliedIds, 400);
-    out.unknownIds = union(d.unknownIds, l.unknownIds, 400);
-    out.blacklist = o.blacklistAuthoritative
-      ? normBlacklist(l.blacklist)
-      : normBlacklist([].concat(normBlacklist(d.blacklist), normBlacklist(l.blacklist)));
-    // 账号分账（缺陷#11）：byAccount 两边合并，当前账号的 flat 镜像同步回其分账；
-    // workbench/options 等旧写者只改 flat 时，其黑名单编辑落到当前账号分账。
-    const byAccount = {};
-    for (const srcAcct of [d.byAccount, l.byAccount]) {
-      if (srcAcct && typeof srcAcct === 'object') {
-        for (const h of Object.keys(srcAcct)) {
-          if (srcAcct[h] && typeof srcAcct[h] === 'object') byAccount[h] = Object.assign({}, byAccount[h] || {}, srcAcct[h]);
-        }
+    // 单账号 flat 合并（不含 byAccount）：id 并集、统计取大、日志按 id 合并。
+    const mergeFlat = (dd, ll, oo) => {
+      const out = Object.assign({}, dd, ll);
+      delete out.byAccount;
+      const union = (a, b, cap) => Array.from(new Set([].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).map(String))).slice(-cap);
+      out.handledIds = union(dd.handledIds, ll.handledIds, 400);
+      out.repliedIds = union(dd.repliedIds, ll.repliedIds, 400);
+      out.unknownIds = union(dd.unknownIds, ll.unknownIds, 400);
+      out.blacklist = oo.blacklistAuthoritative
+        ? normBlacklist(ll.blacklist)
+        : normBlacklist([].concat(normBlacklist(dd.blacklist), normBlacklist(ll.blacklist)));
+      const byId = new Map();
+      [].concat(Array.isArray(dd.repliedLog) ? dd.repliedLog : [], Array.isArray(ll.repliedLog) ? ll.repliedLog : [])
+        .forEach((x) => { if (x && x.id != null) byId.set(String(x.id), x); });
+      out.repliedLog = Array.from(byId.values()).slice(-100);
+      const finPos = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+      out.stats = {};
+      for (const k of ['reply', 'ignore', 'skip', 'block']) {
+        out.stats[k] = Math.floor(Math.max(finPos(dd.stats && dd.stats[k]), finPos(ll.stats && ll.stats[k])));
       }
+      out.mutedUntil = oo.mutedAuthoritative ? finPos(ll.mutedUntil)
+        : Math.max(finPos(dd.mutedUntil), finPos(ll.mutedUntil));
+      out.lastPeekAt = Math.max(finPos(dd.lastPeekAt), finPos(ll.lastPeekAt));
+      const dDay = String(dd.peekDay || ''), lDay = String(ll.peekDay || '');
+      if (dDay && lDay && dDay !== lDay) {
+        const later = dDay > lDay ? dd : ll;
+        out.peekDay = String(later.peekDay || ''); out.peekCount = Math.floor(finPos(later.peekCount));
+      } else {
+        out.peekDay = lDay || dDay;
+        out.peekCount = Math.floor(Math.max(finPos(dd.peekCount), finPos(ll.peekCount)));
+      }
+      return out;
+    };
+    // 账号分账：byAccount 逐账号合并；flat 只作「本地写者当前账号」的镜像。
+    // 双标签页分属两账号时，disk flat 属另一账号，绝不与本地 flat 取并集
+    // （旧实现先并集再整份写进当前账号分账，跨账号污染且持续扩散）。
+    const la = low(l._account || '');
+    const da = low(d._account || '');
+    const byAccount = {};
+    const accts = new Set([].concat(
+      d.byAccount && typeof d.byAccount === 'object' ? Object.keys(d.byAccount) : [],
+      l.byAccount && typeof l.byAccount === 'object' ? Object.keys(l.byAccount) : []));
+    for (const h of accts) {
+      const key = low(h);
+      if (!key) continue;
+      const db = (d.byAccount && d.byAccount[h]) || {};
+      const lb = (l.byAccount && l.byAccount[h]) || {};
+      // 权威编辑（黑名单清空/恢复巡检）只作用于本地当前账号分账
+      const oo = key === la ? o : {};
+      byAccount[key] = mergeFlat(
+        db && typeof db === 'object' ? db : {},
+        lb && typeof lb === 'object' ? lb : {}, oo);
+      byAccount[key]._account = key;
     }
-    const acct = low(l._account || d._account || '');
-    if (acct) {
-      out._account = acct;
-      const flat = Object.assign({}, out);
-      delete flat.byAccount;
-      byAccount[acct] = Object.assign({}, byAccount[acct] || {}, flat);
+    let out;
+    if (la) {
+      // disk 侧与本地同账号的账：flat 同账号才用 flat，否则用其分账；
+      // flat 为空/缺失（导入备份形态）时先与当前账号分账取并集，
+      // 防 byAccount[la] 的已处理/已回复 id 被空 flat 覆盖丢失（round9）。
+      const diskSame = (!da || da === la)
+        ? mergeFlat(d, byAccount[la] || {}, {})
+        : (byAccount[la] || {}); // disk 无账号标识=旧账，当前账号认领迁移
+      out = mergeFlat(diskSame, l, o);
+      out._account = la;
+      byAccount[la] = Object.assign({}, out);
+      delete byAccount[la].byAccount;
+    } else {
+      // 本地无账号标识（旧写者）：保持旧口径与 disk flat 合并，分账原样保留
+      out = mergeFlat(d, l, o);
+      if (da) out._account = da;
+    }
+    // 第七轮 B 存储增长：分账账号数封顶 20（同 studio 少看分账/copilot
+    // LRU 20 口径；此前每切一个账号多一份 400×3 id+100 日志账本只增不减）。
+    // 本地当前账号必留，其余按 lastPeekAt 新→旧保留。
+    const acctKeys = Object.keys(byAccount);
+    if (acctKeys.length > 20) {
+      const keep = new Set(acctKeys.slice().sort((a, b) =>
+        (b === la ? 1 : 0) - (a === la ? 1 : 0) ||
+        (Number(byAccount[b] && byAccount[b].lastPeekAt) || 0) - (Number(byAccount[a] && byAccount[a].lastPeekAt) || 0)).slice(0, 20));
+      for (const k of acctKeys) if (!keep.has(k)) delete byAccount[k];
     }
     if (Object.keys(byAccount).length) out.byAccount = byAccount;
     else delete out.byAccount;
-    const byId = new Map();
-    [].concat(Array.isArray(d.repliedLog) ? d.repliedLog : [], Array.isArray(l.repliedLog) ? l.repliedLog : [])
-      .forEach((x) => { if (x && x.id != null) byId.set(String(x.id), x); });
-    out.repliedLog = Array.from(byId.values()).slice(-100);
-    // 统计/时间戳合并钳有限非负（与 applyDecision 同口径）：负数/Infinity 脏值不传播
-    const finPos = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
-    out.stats = {};
-    for (const k of ['reply', 'ignore', 'skip', 'block']) {
-      out.stats[k] = Math.floor(Math.max(finPos(d.stats && d.stats[k]), finPos(l.stats && l.stats[k])));
-    }
-    out.mutedUntil = o.mutedAuthoritative ? finPos(l.mutedUntil)
-      : Math.max(finPos(d.mutedUntil), finPos(l.mutedUntil));
-    out.lastPeekAt = Math.max(finPos(d.lastPeekAt), finPos(l.lastPeekAt));
-    const dDay = String(d.peekDay || ''), lDay = String(l.peekDay || '');
-    if (dDay && lDay && dDay !== lDay) {
-      const later = dDay > lDay ? d : l;
-      out.peekDay = String(later.peekDay || ''); out.peekCount = Math.floor(finPos(later.peekCount));
-    } else {
-      out.peekDay = lDay || dDay;
-      out.peekCount = Math.floor(Math.max(finPos(d.peekCount), finPos(l.peekCount)));
-    }
     return out;
   }
 
@@ -860,14 +1119,122 @@
     return { right: 16, bottom: 16 };
   }
 
+
+  /* ---------- 巡检双路 + 发送错误码（0.1.29 对齐 round2 part1） ---------- */
+  const PATROL_SOURCES = ['All', 'Mentions', 'passive'];
+  function normPatrolSources(v) {
+    const out = [];
+    for (const x of PATROL_SOURCES) {
+      if ((Array.isArray(v) ? v : []).indexOf(x) >= 0) out.push(x);
+    }
+    return out;
+  }
+  /* 双路合并去重（出处：商店版 0.1.29 src/content/main.js
+   * runReplyGuardScan 非单帖分支——All 先抓、Mentions 后抓、两路都
+   * indexTweetGraphFromJson 进同一 tweetMetaCache 池再 collect；
+   * scanFailed = !allOk && !mentionsOk，单路失败不整轮失败）。
+   * 咱们候选是数组：同 id 取较长文本版并补齐字段，sources 并集。 */
+  function mergePatrolComments(lists) {
+    const byId = new Map();
+    for (const list of (Array.isArray(lists) ? lists : [])) {
+      for (const raw of (Array.isArray(list) ? list : [])) {
+        if (!raw || raw.id == null) continue;
+        const id = String(raw.id);
+        const prev = byId.get(id);
+        if (!prev) { byId.set(id, Object.assign({}, raw, { sources: normPatrolSources(raw.sources) })); continue; }
+        const longer = String(raw.text || '').length > String(prev.text || '').length ? raw : prev;
+        const other = longer === raw ? prev : raw;
+        byId.set(id, Object.assign({}, other, longer, {
+          parentText: longer.parentText || other.parentText || '',
+          parentHandle: longer.parentHandle || other.parentHandle || '',
+          quoted: longer.quoted || other.quoted || null,
+          replyToHandles: (longer.replyToHandles && longer.replyToHandles.length) ? longer.replyToHandles : (other.replyToHandles || []),
+          targetsMe: Boolean(longer.targetsMe || other.targetsMe),
+          sources: normPatrolSources([].concat(prev.sources || [], raw.sources || [])),
+        }));
+      }
+    }
+    return Array.from(byId.values());
+  }
+  /* All 路结果是否已触发限流、Mentions 路还要不要抓（出处：main.js
+   * applyPatrolFetch 落 rateLimit 后 `if (!(acct.rateLimitUntil > Date.now()))`
+   * 才抓 Mentions；store.js updateRateLimit 429 口径：reset 钳
+   * [now+60s, now+30min]，无 reset 用 now+15min）。 */
+  function patrolRateLimitUntil(res, now) {
+    const ts = finite(now) ? now : Date.now();
+    if (!res) return 0;
+    if (res.status === 429) {
+      const resetMs = Number(res.rateReset) > 0 ? Number(res.rateReset) * 1000 : ts + 15 * 60000;
+      return Math.min(ts + 30 * 60000, Math.max(ts + 60000, resetMs));
+    }
+    const rem = Number(res.rateRemaining);
+    if (Number.isFinite(rem) && rem <= 0 && Number(res.rateReset) > 0) {
+      return Math.min(ts + 20 * 60000, Number(res.rateReset) * 1000);
+    }
+    return 0;
+  }
+  /* CreateTweet 限流错误码提取（照搬商店版 0.1.29
+   * src/page/net-tap.js extractCreateTweetRateLimitCode：先扫
+   * errors[].code/extensions.code ∈ {88,226,344}，再按错误文案
+   * (344)/(226)/(88) 与英文特征句兜底；无命中 0）。入参可为响应
+   * 原文、errors 数组或已解析对象。 */
+  function extractCreateTweetLimitCode(raw, errMsg) {
+    let errors = null;
+    if (Array.isArray(raw)) errors = raw;
+    else if (raw && typeof raw === 'object') errors = Array.isArray(raw.errors) ? raw.errors : null;
+    else if (typeof raw === 'string' && raw.trim()) {
+      try { const j = JSON.parse(raw); if (j && Array.isArray(j.errors)) errors = j.errors; } catch (e) {}
+    }
+    if (errors) {
+      for (const err of errors) {
+        const code = Number(err && (err.code != null ? err.code : (err.extensions && err.extensions.code)));
+        if (code === 88 || code === 226 || code === 344) return code;
+      }
+    }
+    const msg = String(errMsg || (errors && errors[0] && errors[0].message) || '');
+    if (/\(344\)|\bdaily limit for sending tweets\b/i.test(msg)) return 344;
+    if (/\(226\)|\blooks like it might be automated\b/i.test(msg)) return 226;
+    if (/\(88\)|\brate limit exceeded\b/i.test(msg)) return 88;
+    return 0;
+  }
+  /* 批量发送限流提示（文案逐字照搬商店版 0.1.29 src/content/main.js
+   * executeBatchReplySend 的 rg.notice 三档；ja 为咱们补译，同 L3 口径）。
+   * 处置口径同原版：任一档都安全暂停后续发送（break）；仅
+   * 429/无码/88 落 rateLimitUntil，344/226 不落（见 patrolSendLimitAction）。 */
+  function createTweetLimitNotice(code, lang) {
+    const c = Number(code) || 0;
+    if (lang === 'en') {
+      return c === 344 ? 'X returned posting limit / write block (344) — batch send paused safely'
+        : c === 226 ? 'X flagged this send as automated (226) — batch send paused safely'
+        : 'Rate limited by X — batch send paused safely';
+    }
+    if (lang === 'ja') {
+      return c === 344 ? 'X が投稿上限/書き込み制限 (344) を返しました。後続の送信を安全に一時停止しました。手動で返信して確認してください'
+        : c === 226 ? 'X の自動化対策に触れました (226)。後続の送信を安全に一時停止しました。後ほど手動で返信してください'
+        : 'X の投稿レート制限に達しました。後続の送信を安全に一時停止しました';
+    }
+    return c === 344 ? 'X 返回发帖上限或写风控 (344)，已安全暂停后续发送，建议先手动回复确认'
+      : c === 226 ? 'X 触发防自动化拦截 (226)，已安全暂停后续发送，建议稍后手动回复'
+      : '触发 X 发帖限流，已安全暂停后续发送';
+  }
+  function patrolSendLimitAction(code, status) {
+    const c = Number(code) || 0;
+    return {
+      pauseBatch: true,
+      markRateLimited: status === 429 || !c || c === 88,
+    };
+  }
+
   const api = {
     RISKS, DECISIONS, DEFAULT_REPLY_STYLE, WINDOW_OPTIONS, BATCH_LIMIT_OPTIONS, INTERVAL_OPTIONS, DAILY_LIMIT_OPTIONS, DRAFT_SYSTEM,
-    normalizeComment, hasUnsupportedExperience, collectCandidates, collectPostUnrepliedCandidates, collectPostLikeCandidates, MAX_LIKE_BATCH, sortReviewItems, inspectThread, peekPlacement, buildDraftPrompt, parseDraftResponse, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
+    normalizeComment, hasUnsupportedExperience, collectCandidates, collectPostUnrepliedCandidates, collectPostLikeCandidates, MAX_LIKE_BATCH, sortReviewItems, inspectThread, peekPlacement, buildDraftPrompt, parseDraftResponse, parseDraftResult, sanitizeDraft, applyDecision, canPeek, mergePatrolState,
     low, normHandle, normWindow, normBatch, normInterval, normDailyLimit, normFreq, snowflakeMs,
     AI_HANDLES, isAiAccount, applyAiRisk, draftableCandidates, allAiCandidates,
     compressText, langOfText, quotedContextBlock, replyPerspectiveRules, readabilityGuideBatch, normHandleList, normQuoted,
     REPLY_DELAY_MIN_MS, REPLY_DELAY_MAX_MS, randomReplyDelayMs, PEEK_PROFILES,
     BLACKLIST_REASONS, normBlacklistEntry, normBlacklist, blacklistHandles,
+    PATROL_SOURCES, normPatrolSources, mergePatrolComments, patrolRateLimitUntil,
+    extractCreateTweetLimitCode, createTweetLimitNotice, patrolSendLimitAction,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};

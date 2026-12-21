@@ -96,7 +96,7 @@
 
   /* ---------- 流速勋章：阈值 + 徽章样式（与流速榜同页签） ---------- */
 
-  const HEAT_DEFAULTS = { showHeat: true, heatRise: 1000, heatHot: 10000, badgeStyle: 'pill' };
+  const HEAT_DEFAULTS = (() => { const d = XAM.settings.DEFAULTS; return { showHeat: d.showHeat, heatRise: d.heatRise, heatHot: d.heatHot }; })(); // round8 改读 settings.DEFAULTS 防漂移
 
   // 阈值缩写（< 1k/h、1k ~ 10k/h、≥ 10k/h）：对齐商店版 0.1.26
   // src/content/view.js fmtVelocity/truncScale1（≥1e6 用 M、≥1000 用 k，
@@ -124,7 +124,6 @@
     $('#qShowHeat').checked = s.showHeat !== false;
     $('#qHeatRise').value = String(s.heatRise);
     $('#qHeatHot').value = String(s.heatHot);
-    $('#qBadgeStyle').value = s.badgeStyle || 'pill';
     renderHeatLegend(s);
   }
 
@@ -147,17 +146,12 @@
   }
   $('#qHeatRise').addEventListener('change', saveHeatThresholds);
   $('#qHeatHot').addEventListener('change', saveHeatThresholds);
-  $('#qBadgeStyle').addEventListener('change', (e) => {
-    XAM.settings.saveSettings({ badgeStyle: e.target.value }, flashSaved);
-  });
   $('#qHeatReset').addEventListener('click', () => {
     XAM.settings.saveSettings(Object.assign({}, HEAT_DEFAULTS), (s, err) => { if (!err) renderHeat(s); flashSaved(s, err); });
   });
   // 「保存」按钮：改动本就即时生效，这里兜底再存一次并给出反馈
   $('#qHeatSave').addEventListener('click', () => {
     saveHeatThresholds();
-    const st = $('#qBadgeStyle').value;
-    XAM.settings.saveSettings({ badgeStyle: st }, flashSaved);
   });
 
   /* ---------- X 榜单（右栏全站热点）快捷开关，v1.9.52 ---------- */
@@ -267,11 +261,7 @@
 
   /* ---------- 流速过滤完整设置：短推/长文子页签 + 双阈值 + 作用域 ---------- */
 
-  const RF_DEFAULTS = {
-    on: false,
-    shortRate: 1000, shortAbs: 10000, longRate: 1000, longAbs: 10000,
-    scopeHome: false, scopeList: false, scopeProfile: false, scopeDetail: false
-  };
+  const RF_DEFAULTS = Object.assign({}, XAM.settings.DEFAULTS.rateFilter); // round8 改读 settings.DEFAULTS 防漂移
   let lastS = null;
   let rfSide = 'short';
 
@@ -431,6 +421,10 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.279',
+    '· 对齐商店版 0.1.29–0.1.31：年度报告、XBTI、帖子追踪、创作者帖子流、时区口径统一',
+    '· i18n 词典拆分懒加载，后台与注入开销大幅下降；安全与无障碍多轮审计',
+    '· 媒体备份不恢复，推文归档保留；Pro 服务端未上线诚实降级',
     'v1.9.278',
     '· 对齐商店版 0.1.26 三十八轮深度排查（第三至四十轮）',
     '· 私密对话文本通道接通，合成事件守卫整簇',
@@ -455,7 +449,7 @@
     '· 趋势解读/拆解/巡查加载恢复小精灵施法动效',
     '· 面板头部对齐原版，评论巡检识别/超时修复',
     'v1.9.258',
-    '· 全面对齐XGuru：分身注入/巡查persona/一键发布回复',
+    '· 全面对齐原版：分身注入/巡查persona/一键发布回复',
     '· 收益状态标签/Premium锁定卡/热点三档/时区自动',
     '· Grok与Pro云端引擎、分享海报、引导聚光灯',
     '· 小精灵去dock改探头气泡贴工作台左侧',
@@ -625,7 +619,7 @@
     '· 小精灵升级为自有形象「星尘信使」：墨滴身形、月牙触角、翅膀与星羽笔，新增悬停探头与施法星光动画',
     'v1.9.216',
     '· 修复热点超过流速阈值后列表渲染失败，并恢复 24 小时过滤规则',
-    '· 修复对标首次抓取依赖主页模板的问题；工作台改用 XGuru 原版精灵 SVG 动画与变体',
+    '· 修复对标首次抓取依赖主页模板的问题；工作台改用原版精灵 SVG 动画与变体',
     'v1.9.215',
     '· 工作台挂载异常现在会重试；重新打开时直接修复缺失的时间线节点',
     'v1.9.214',
@@ -643,7 +637,7 @@
     '· 修复小精灵模块不可用时工作台首屏渲染失败，保证热点与对标面板安全降级显示',
     '· 热点榜仅保留近 24 小时推文，修复刷新失败仍被记为成功的问题',
     '· 对标解析兼容 X 新版 GraphQL 长文与发布时间字段',
-    '· 小精灵移植 XGuru 内联 SVG 与待机/施法动画；加入博士帽、Pro 皇冠和热点流速火焰形态',
+    '· 小精灵移植原版内联 SVG 与待机/施法动画；加入博士帽、Pro 皇冠和热点流速火焰形态',
     'v1.9.206',
     '· 账号头布局逐项对齐参考版：姓名/认证标签间距与字号、工具图标形状和尺寸、Pro 与设置按钮排列',
     '· 隐藏参考版没有的独立小精灵头部按钮，避免挤压认证标签和工具图标',
@@ -1482,13 +1476,18 @@
 
   /* ---------- 启动 ---------- */
 
-  XAM.settings.getSettings((s) => {
+  const applyLangDom = () => {
     if (window.XAM.I18n) { XAM.I18n.applyDom(document.body);
       const dn = document.getElementById('popDataNote'); // 第二十四轮 E：页脚绝对化文案修正（同 options optDataNote）
       if (dn) dn.textContent = L3('数据主要存本机，AI/网站联动按配置外发',
         'Data is mainly stored locally; AI/site sync sends only as configured',
         'データは主にローカル保存、AI／サイト連携は設定時のみ送信');
       document.title = t('X助手'); document.documentElement.lang = { en: 'en', ja: 'ja', zh: 'zh-CN' }[XAM.I18n.getLang()]; }
+  };
+  // round12 词典懒加载：词典就绪后补跑静态翻译并重渲染动态行
+  if (window.XAM.I18n && XAM.I18n.onReady) XAM.I18n.onReady(() => { applyLangDom(); if (lastS) { renderRows(lastS); renderAbout(lastS); } });
+  XAM.settings.getSettings((s) => {
+    applyLangDom();
     lastS = s;
     renderPos(s.relPos || 'name');
     renderRows(s);

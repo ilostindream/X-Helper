@@ -146,6 +146,7 @@
     setV('autoMax', s.autoMax); $('autoMaxV').textContent = s.autoMax;
     $('showHeat').checked = s.showHeat !== false;
     if ($('feedViewsCount')) $('feedViewsCount').checked = s.feedViewsCount !== false && s.showViews !== false;
+    if ($('feedAuthorCard')) $('feedAuthorCard').checked = s.feedAuthorCard !== false;
     if ($('earnBackfill90')) $('earnBackfill90').checked = s.earnBackfill90 !== false;
     if ($('earnAutoSync')) $('earnAutoSync').checked = s.earnAutoSync !== false;
     if ($('earnSyncIntervalMin')) $('earnSyncIntervalMin').value = String([3, 5, 10, 15, 30].indexOf(strictNumOpt(s.earnSyncIntervalMin)) >= 0 ? strictNumOpt(s.earnSyncIntervalMin) : 3); // 第三十九轮 E：档位只认枚举（同 norm enumInt），true/'' 不经 || 洗成 3 冒充手选档
@@ -158,7 +159,6 @@
     if ($('asReplyStyle') && document.activeElement !== $('asReplyStyle')) $('asReplyStyle').value = s.aiSpriteReplyStyle || ((window.XAM && window.XAM.ReplyReviewCore && window.XAM.ReplyReviewCore.DEFAULT_REPLY_STYLE) || '');
     setV('heatRise', String(s.heatRise));
     setV('heatHot', String(s.heatHot));
-    $('badgeStyle').value = s.badgeStyle || 'pill';
     $('hideAds').checked = s.hideAds === true;
     $('onlyUnfollowed').checked = s.onlyUnfollowed === true;
     $('showNotes').checked = s.showNotes !== false;
@@ -246,7 +246,7 @@
   SET.onSettings(fill);
 
   // 界面语言（v1.9.127）：静态文案按当前语言替换；切换语言后刷新本页生效
-  SET.getSettings(() => {
+  const applyLangDom = () => {
     if (!window.XAM.I18n) return;
     XAM.I18n.applyDom(document.body);
     // 第二十四轮 E：绝对化旧文案运行时修正（与 README/STORE 三组口径一致）——
@@ -268,7 +268,10 @@
     document.documentElement.lang = uiLang;
     document.querySelectorAll('input[type="date"]').forEach((el) => { el.lang = uiLang; });
     document.querySelectorAll('.mut-status').forEach((el) => { el.setAttribute('data-notice-label', t('操作通知')); });
-  });
+  };
+  SET.getSettings(applyLangDom);
+  // round12 词典懒加载：词典就绪后补跑静态翻译（就绪前 applyDom 为中文恒等）
+  if (window.XAM.I18n && XAM.I18n.onReady) XAM.I18n.onReady(applyLangDom);
   const langSelEl = $('langSel');
   if (langSelEl) {
     SET.getSettings((s) => { langSelEl.value = s.lang || 'auto'; });
@@ -300,6 +303,7 @@
   if ($('feedViewsCount')) $('feedViewsCount').addEventListener('change', (e) => {
     SET.saveSettings({ feedViewsCount: e.target.checked, showViews: e.target.checked }, savedFlash);
   });
+  bindToggle('feedAuthorCard', 'feedAuthorCard');
   bindToggle('earnBackfill90', 'earnBackfill90');
   bindToggle('earnAutoSync', 'earnAutoSync');
   bindNum('earnSyncIntervalMin', 'earnSyncIntervalMin');
@@ -317,7 +321,6 @@
   });
   bindNum('heatRise', 'heatRise');
   bindNum('heatHot', 'heatHot');
-  bindSelect('badgeStyle', 'badgeStyle');
   bindToggle('hideAds', 'hideAds');
   bindToggle('onlyUnfollowed', 'onlyUnfollowed');
   bindToggle('showNotes', 'showNotes');
@@ -1004,17 +1007,33 @@
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
     'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
-    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
+    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   const EXPORT_EXTRA_KEYS = __SK ? __SK.EXPORT_EXTRA_KEYS.slice()
     : ['xam_fl_hist', 'xam_fl_dom',       'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+  const SERVER_STATE_KEYS = __SK && Array.isArray(__SK.SERVER_STATE_KEYS) ? __SK.SERVER_STATE_KEYS.slice()
+    : ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1']; // round3：服务端状态不随备份旅行
   const EXPORT_HISTORY_KEYS = __SK ? __SK.exportHistoryKeys()
-    : EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
-  const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1'];
+    : EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0 && SERVER_STATE_KEYS.indexOf(k) < 0));
+  const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1'];
   const EXPORT_BASE_KEYS = __SK ? __SK.EXPORT_BASE_KEYS.slice() : ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
+  /* round9 逐项判断（pending/取关配额/诊断/更新状态入不入导出）：
+   * - xam_unfollow_quota_v1 入（随历史）：今日已用取关额度是用户使用状态，
+   *   换机迁移应保留；只含账号 handle 与计数、无凭据。导入合并取同日
+   *   逐账号最大值（background planImportApply），旧备份不能把额度刷回。
+   *   round10 已纳入 settings.js 单一来源表（EXPORT_LOCAL_KEYS），
+   *   options/background 共用，下方回退表仅供切片单测。
+   * - xam_pending_v1 不入：AI 长任务运行时账本（running/done/failed+错误串），
+   *   导入只会复活陈旧任务被对账标 interrupted，无迁移价值且错误串可能敏感。
+   * - xam_diag_logs_v1 不入：诊断事件环已有独立「诊断日志导出」通道，
+   *   含路径/事件细节，不随数据备份旅行。
+   * - xam_update_state_v1 不入：版本更新状态机（忽略版本/稍后冷却/退避），
+   *   是本机版本相关瞬时状态，导入会把旧版本的忽略/冷却带到新装机。 */
+  const EXPORT_LOCAL_KEYS = __SK && Array.isArray(__SK.EXPORT_LOCAL_KEYS) ? __SK.EXPORT_LOCAL_KEYS.slice() : ['xam_unfollow_quota_v1'];
+  const EXPORT_KEY_CAP = 2000000; // 与 parseImport 单键上限同口径：超限键导出即跳过并警告，不做「导得出导不回」的假完整备份
 
   function exportKeyList(includeHistory, includeUi) {
-    return [].concat(includeHistory ? EXPORT_HISTORY_KEYS : [], includeUi ? EXPORT_UI_KEYS : []);
+    return [].concat(includeHistory ? EXPORT_HISTORY_KEYS.concat(EXPORT_LOCAL_KEYS) : [], includeUi ? EXPORT_UI_KEYS : []);
   }
   function buildExportPayload(res, opts) {
     const r = res || {}, o = opts || {};
@@ -1022,17 +1041,29 @@
     const payload = {
       _export: 'xam', _ver: 2, _at: new Date().toISOString(),
       data: r.xam_data_v1 || null,
-      settings: r.xam_settings_v1 || null,
+      settings: (() => { const s = r.xam_settings_v1 && typeof r.xam_settings_v1 === 'object' && !Array.isArray(r.xam_settings_v1) ? Object.assign({}, r.xam_settings_v1) : r.xam_settings_v1 || null;
+        if (s && typeof s === 'object') { delete s.proEmail; delete s.proActive; delete s.proPeriodEnd; } return s; })(), // round3：导出与导入同口径剥会员身份字段
       notes: meta.notes || {},
+      // round6 墓碑/legacy rel/heat 随备份旅行，删除意图与关系库不丢
+      metaExtra: { notesTomb: plainObj(meta.notesTomb) ? meta.notesTomb : {}, rel: plainObj(meta.rel) ? meta.rel : {}, heat: plainObj(meta.heat) ? meta.heat : {} },
       // 第三十三轮 E：导出只带字符串型 AI 配置，脏存储对象不进备份再被导入拒绝
       ai: { base: typeof ai.base === 'string' ? ai.base : '', model: typeof ai.model === 'string' ? ai.model : '', notes: typeof ai.notes === 'string' ? ai.notes : '' },
       _includes: { key: !!o.includeKey, history: !!o.includeHistory, ui: !!o.includeUi },
       extra: {}
     };
     if (o.includeKey) payload.ai.key = typeof ai.key === 'string' ? ai.key.trim().slice(0, 500) : ''; // 第四十轮 E：导出 Key 同保存/测试 trim+封顶，脏存储带空白不再原样进备份
+    const skipped = [];
     exportKeyList(o.includeHistory, o.includeUi).forEach((k) => {
-      if (r[k] !== undefined) payload.extra[k] = r[k];
+      if (r[k] === undefined) return;
+      const v = (k === 'xam_earn_tpl_v1' || k === 'xam_hot_tpl_v1') ? stripTplCreds(r[k], 0) : r[k]; // round7 导出侧同样剥模板凭据
+      // round9：超导入单键上限的键导出侧直接跳过并记入 _skipped，
+      // 调用方必须给用户可见警告列清跳过了什么（此前静默带出、导入时才被跳过）。
+      let size = 0;
+      try { size = JSON.stringify(v).length; } catch (e) { size = EXPORT_KEY_CAP + 1; }
+      if (size > EXPORT_KEY_CAP) { skipped.push(k); return; }
+      payload.extra[k] = v;
     });
+    if (skipped.length) payload._skipped = skipped;
     return payload;
   }
   // 备份文件按不可信输入处理：已知结构逐字段归一，未知字段不进存储。
@@ -1087,6 +1118,24 @@
     const dt = new Date(Date.UTC(y, m - 1, d));
     return (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) ? v : '';
   };
+  // round9 取关配额归一：date 存的是 toDateString() 形式，导入统一 canonical 化；
+  // 未来日期（>明天，容时区差）拒绝，防 crafted 备份用未来日期刷掉今日已用额度。
+  function normalizeImportQuota(raw) {
+    if (!plainObj(raw) || typeof raw.date !== 'string' || raw.date.length > 40) return null;
+    const ts = Date.parse(raw.date);
+    if (!Number.isFinite(ts) || ts > Date.now() + 86400000) return null;
+    const num = (v) => { const n = impNum(v); return n != null && n > 0 ? Math.min(1000000, Math.floor(n)) : 0; };
+    const accounts = new Map();
+    if (plainObj(raw.accounts)) {
+      for (const k of Object.keys(raw.accounts).slice(-100)) {
+        const h = k === '_unknown' ? '_unknown' : impHandle(k);
+        if (h) accounts.set(h, num(raw.accounts[k]));
+      }
+    }
+    const out = { date: new Date(ts).toDateString(), accounts: Object.fromEntries(accounts) };
+    if (!accounts.size && num(raw.count)) out.count = num(raw.count); // 旧版全局计数原样保留，quotaOf 保守归当前账号
+    return out;
+  }
   function normalizeImportData(raw) {
     if (!plainObj(raw)) return null;
     const authors = new Map();
@@ -1141,8 +1190,26 @@
     }
     return null;
   }
+  function stripTplCreds(v, depth) {
+    if ((depth || 0) > 8 || !v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map((x) => stripTplCreds(x, (depth || 0) + 1));
+    const out = {};
+    for (const k of Object.keys(v)) {
+      if (['headers','credentials','signal','authorization','cookie'].includes(k.toLowerCase())) continue; // round6/7 模板永不含凭据（大小写不敏感）
+      out[k] = stripTplCreds(v[k], (depth || 0) + 1);
+    }
+    return out;
+  }
   function normalizeImportScoped(key, value, depth, lim) {
     if (key === 'xam_rel_v1') return normalizeImportRel(value);
+    if (key === 'xam_earn_tpl_v1' || key === 'xam_hot_tpl_v1') return stripTplCreds(sanitizeImportValue(value, 0, lim), 0);
+    if (key === 'xam_bm_rate_gate_v1') { const n = impNum(value); return n != null && n > Date.now() ? Math.min(n, Date.now() + 30 * 60000) : 0; } // round6 远未来闸钳制
+    if (key === 'xam_ai_sprite_state_v1' && plainObj(value)) {
+      const out = sanitizeImportValue(value, 0, lim) || {};
+      const clampMute = (o) => { if (plainObj(o) && impNum(o.mutedUntil) != null) o.mutedUntil = Math.min(o.mutedUntil, Date.now() + 7 * 86400000); };
+      clampMute(out); if (plainObj(out.byAccount)) Object.values(out.byAccount).forEach(clampMute);
+      return out;
+    }
     if (key === 'xam_acct_vault_v1') return normalizeImportVault(value, (depth || 0) + 1);
     if (key === 'xam_reply_review_v1' && plainObj(value)) {
       const out = sanitizeImportValue(value, 0, lim) || {};
@@ -1162,6 +1229,7 @@
       if (!h || !plainObj(acct)) continue;
       const scoped = new Map();
       for (const key of IMPORT_SCOPED_KEYS) {
+        if (SERVER_STATE_KEYS.indexOf(key) >= 0) continue; // round3：保险库内服务端状态同样不导入
         if (acct[key] !== undefined) scoped.set(key, normalizeImportScoped(key, acct[key], depth || 0));
       }
       // 嵌套保险库递归归一后不保留：账号域外数据不进存储，也防无限嵌套
@@ -1230,13 +1298,14 @@
     if (plainObj(j.data)) patch.xam_data_v1 = normalizeImportData(j.data);
     if (plainObj(j.settings)) patch.xam_settings_v1 = j.settings;
     const extra = {}; const skipped = [];
-    const allowed = EXPORT_HISTORY_KEYS.concat(EXPORT_UI_KEYS);
+    const allowed = EXPORT_HISTORY_KEYS.concat(EXPORT_UI_KEYS, EXPORT_LOCAL_KEYS); // round9 配额入导入白名单；pending/诊断/更新状态不在表内，crafted 备份带了也进不来
     if (plainObj(j.extra)) {
       allowed.forEach((k) => {
         if (j.extra[k] === undefined) return;
         try {
-          if (JSON.stringify(j.extra[k]).length > 2000000) { skipped.push(k); return; }
-          if (k === 'xam_rel_v1') extra[k] = normalizeImportRel(j.extra[k]);
+          if (JSON.stringify(j.extra[k]).length > EXPORT_KEY_CAP) { skipped.push(k); return; }
+          if (k === EXPORT_LOCAL_KEYS[0]) { const q = normalizeImportQuota(j.extra[k]); if (q) extra[k] = q; } // round9 配额专用归一，合并（同日取大）由 background 串行段做
+          else if (k === 'xam_rel_v1') extra[k] = normalizeImportRel(j.extra[k]);
           else if (k === 'xam_acct_vault_v1') extra[k] = normalizeImportVault(j.extra[k], 0);
           else if (k === 'xam_active_account_v1') { const ah = impHandle(j.extra[k]); if (ah) extra[k] = ah; } // 第三十九轮 E：备份里活跃账号非法时跳过不写 ''，不把现有活跃标记清掉（换仓门控靠它判串号）
           // 账号域键（含本轮补齐的 8 个）顶层导入与保险库同口径归一，不再原样落盘；
@@ -1247,9 +1316,14 @@
       });
     }
     const normAi = normalizeImportAi(j.ai);
+    const me = plainObj(j.metaExtra) ? j.metaExtra : {};
+    const tomb = {};
+    if (plainObj(me.notesTomb)) for (const k of Object.keys(me.notesTomb).slice(-5000)) { const h = impHandle(k); if (h) tomb[h] = Math.max(0, Math.floor(impNum(me.notesTomb[k]) || 0)); }
     return {
       kind: 'xam', patch: patch,
       extra: extra,
+      metaExtra: { notesTomb: tomb, rel: plainObj(me.rel) ? normalizeImportRel(me.rel) : {}, heat: plainObj(me.heat) ? sanitizeImportValue(me.heat, 0) : {} },
+      backupAccount: impHandle(extra.xam_active_account_v1) || (patch.xam_data_v1 && patch.xam_data_v1.self) || '',
       notes: plainObj(j.notes) ? normalizeImportNotes(j.notes) : null,
       ai: normAi.ai, aiHost: normAi.aiHost,
       skipped: skipped,
@@ -1258,29 +1332,35 @@
   }
   /* EXPORT-PURE-END */
 
+  // round9：导入落盘改走 background writeChain 串行（xam_import_apply）。
+  // 此前本页 get→合并→set 直写 storage，与内容脚本 xam_merge/xam_meta_merge
+  // 的读-改-写竞态：导入整包覆盖会吞掉并发合并刚写入的 rel/heat/备注。
+  // 解析/归一/crafted 剥离/确认披露仍在本页（parseImport），合并语义
+  // （AI 合并、跨账号 stash、备注墓碑 revive、配额同日取大）原样搬到
+  // background planImportApply，在同一条 writeChain 内读-改-写。
   function applyImport(parsed) {
     const patch = Object.assign({}, parsed.patch);
     if (patch.xam_settings_v1 && typeof patch.xam_settings_v1 === 'object') {
       patch.xam_settings_v1 = SET.normSettings(patch.xam_settings_v1);
     }
-    Object.keys(parsed.extra || {}).forEach((k) => {
-      if (parsed.extra[k] !== undefined) patch[k] = parsed.extra[k];
-    });
-    chrome.storage.local.get([AI_KEY, META_KEY], (cur) => {
-      if (chrome.runtime.lastError) { $('dataStats').textContent = t('导入失败：') + chrome.runtime.lastError.message; return; }
-      const c = cur || {};
-      patch[AI_KEY] = mergeAiConfig(c[AI_KEY], parsed.ai || {});
-      if (parsed.notes) {
-        patch[META_KEY] = Object.assign({}, plainObj(c[META_KEY]) ? c[META_KEY] : {}, {
-          notes: Object.fromEntries(Object.entries(Object.assign({}, normalizeImportNotes(plainObj(c[META_KEY]) ? c[META_KEY].notes : null), parsed.notes)).slice(-5000))
-        });
-      }
-      chrome.storage.local.set(patch, () => {
-        if (chrome.runtime.lastError) { $('dataStats').textContent = t('导入失败：') + chrome.runtime.lastError.message; return; }
+    const payload = {
+      patch: patch, extra: parsed.extra || {}, notes: parsed.notes || null,
+      metaExtra: parsed.metaExtra || null, ai: parsed.ai || {},
+      backupAccount: parsed.backupAccount || ''
+    };
+    try {
+      chrome.runtime.sendMessage({ type: 'xam_import_apply', payload: payload }, (r) => {
+        const err = chrome.runtime.lastError;
+        if (err || !r || r.ok !== true) {
+          $('dataStats').textContent = t('导入失败：') + ((err && err.message) || (r && r.error) || t('保存失败，请重试'));
+          return;
+        }
         renderDataStats(); loadAi(); loadMetaUi(); SET.getSettings(fill);
         $('dataStats').textContent += ' · ' + parsed.message;
       });
-    });
+    } catch (e) {
+      $('dataStats').textContent = t('导入失败：') + String((e && e.message) || e);
+    }
   }
 
   try { if (chrome.storage.local.getBytesInUse) chrome.storage.local.getBytesInUse(null, (n) => { if (!chrome.runtime.lastError && $('dataStats') && typeof n === 'number' && isFinite(n) && n >= 0) $('dataStats').textContent += ' · ' + t('本地占用约 ') + (Math.round(n/104857.6)/10) + ' MB'; }); } catch (e) {} // 第四十轮 E：同 settings.storageUsage 只认有限非负数字，'123'/true/Infinity 不冒充占用
@@ -1305,13 +1385,22 @@
         includeKey: $('expIncludeKey').checked,
         includeHistory: incHistory, includeUi: incUi
       });
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const text = JSON.stringify(payload, null, 2);
+      const blob = new Blob([text], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = 'xam-backup-' + new Date().toISOString().slice(0, 10) + '.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
+      // round9 导出警告（用户可见、列清跳过了什么）：超单键上限被跳过的键
+      // 逐个列名；整包超导入文件上限（20MB）同样明示，不再静默导假完整备份。
+      const warn = [];
+      if (Array.isArray(payload._skipped) && payload._skipped.length) {
+        warn.push(t('跳过超大键') + ' ' + payload._skipped.length + ': ' + payload._skipped.join(', '));
+      }
+      if (text.length > 20 * 1024 * 1024) warn.push(t('文件过大'));
+      if (warn.length) $('dataStats').textContent = '⚠️ ' + warn.join(' · ');
     });
   }));
 
@@ -1327,8 +1416,24 @@
         const where = parsed.aiHost
           ? t('备份里的 AI 接口域名是 ') + parsed.aiHost + t('，导入后 AI 请求会发到这个域名。')
           : t('备份里没有 AI 接口地址，现有接口设置保持不变。');
-        const keyNote = parsed.ai && parsed.ai.key ? t('备份还包含 AI Key，导入会覆盖现有 Key。') : '';
-        if (!confirm(t('确定导入这份备份吗？') + '\n' + where + keyNote)) {
+        const keyNote = parsed.ai && parsed.ai.key ? t('备份还包含 AI Key，导入会覆盖现有 Key。') : (parsed.aiHost ? t('备份不含 AI Key：你现有的 AI Key 会保留，并将发送到上述域名。') : ''); // round5 安全：换 base 不换 Key 时明示现有 Key 去向
+        // round6 确认框披露高影响变更 + 合并语义（不清除现有数据）
+        const st = (parsed.patch && parsed.patch.xam_settings_v1) || {};
+        const danger = [];
+        if (st.mutualTracker) danger.push(t('关系梳理'));
+        if (st.bookmarkFolders) danger.push(t('书签文件夹'));
+        if (st.bkNsfw) danger.push(t('自动显示敏感内容'));
+        if (st.enterReply) danger.push(t('回车发送回复'));
+        if (st.contentFilter && st.contentFilter.on) danger.push(t('内容过滤'));
+        let artHost = '';
+        try { if (st.artUrl) artHost = new URL(st.artUrl).host; } catch (e) {}
+        const disclose = (danger.length ? '\n' + t('备份将开启：') + danger.join('、') : '')
+          + (artHost ? '\n' + t('文章导入源域名：') + artHost : '')
+          + (typeof st.timezone === 'string' && st.timezone ? '\n' + t('备份时区：') + st.timezone : '')
+          + (st.aiEngineMode && st.aiEngineMode !== 'custom' ? '\n' + t('备份 AI 引擎：') + st.aiEngineMode : '')
+          + (parsed.backupAccount ? '\n' + t('备份账号：@') + parsed.backupAccount + t('，导入将切换到该账号并暂存当前账号数据。') : '')
+          + '\n' + t('合并导入：备注合并保留，历史数据整键覆盖现有同名数据。');
+        if (!confirm(t('确定导入这份备份吗？') + '\n' + where + keyNote + disclose)) {
           $('dataStats').textContent = t('已取消导入');
           return;
         }
@@ -2160,7 +2265,7 @@
         html += '<div class="mut-row">' +
           (canBulk ? '<input type="checkbox" data-sel="' + esc(u.id) + '"' + (selected.has(u.id) ? ' checked' : '') + '>' : '') +
           // v1.9.86：头像和昵称都可点（打开主页）、可悬停（简介卡）
-          (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-card="' +
+          (u.avatar && /^https:\/\//i.test(u.avatar) ? '<img src="' + esc(u.avatar) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-card="' +
             esc(u.id) + '" data-h="' + esc(u.handle || '') + '">' : '') +
           '<div class="who"><b data-card="' + esc(u.id) + '" data-h="' + esc(u.handle || '') +
           t('" title="点击打开 @') + esc(u.handle || u.id) + t(' 的主页">@') + esc(u.handle || u.id) + idBadge(u) + '</b><span>' + esc(u.name || '') +
@@ -2457,7 +2562,7 @@
       if (!ids.length) return;
       // v1.9.129 注册许可门控：免费版批量取关 10 个/天/账号（本地按自然日+账号分桶计数），Pro 不限量。
       // 配额先扣后发：发送前预扣并落盘，指令回执失败则退回，防失败也吃额度/成功漏计。
-      const QUOTA_KEY = 'xam_unfollow_quota_v1';
+      const QUOTA_KEY = (window.XAM && window.XAM.storageKeys && window.XAM.storageKeys.UNFOLLOW_QUOTA_KEY) || 'xam_unfollow_quota_v1'; // round10 单一来源
       const today = new Date().toDateString();
       const quotaAcctRaw = String((ST && ST.me) || '').trim().replace(/^@+/, '').toLowerCase();
       const quotaAcct = /^[a-z0-9_]{1,15}$/.test(quotaAcctRaw) ? quotaAcctRaw : '_unknown'; // 第三十二轮 E：脏 me（如 __proto__）不作配额桶键，防原型键写入失效/串桶
@@ -3006,7 +3111,7 @@
     const fmt=n=>n==null?'—':Math.round(n).toLocaleString();
     const bar=(label,cur,goal)=>'<div class="earn-row"><span>'+label+'</span><b>'+fmt(cur)+' / '+fmt(goal)+'</b></div><div class="earn-bar"><i style="width:'+Math.min(100,goal?cur/goal*100:0)+'%"></i></div>';
     // 第十七轮 E：落盘封长与 maxlength 同口径
-    function save(){const o={};ids.forEach(id=>o[id]=$(id).type==='checkbox'?$(id).checked:String($(id).value).slice(0,id==='earnHistory'?20000:32));try{chrome.storage.local.set({[KEY]:o});}catch(e){}}
+    function save(){const o={};ids.forEach(id=>o[id]=$(id).type==='checkbox'?$(id).checked:String($(id).value).slice(0,id==='earnHistory'?20000:32));try{chrome.storage.local.get(KEY,r=>{const cur=(r&&r[KEY]&&typeof r[KEY]==='object')?r[KEY]:{};chrome.storage.local.set({[KEY]:Object.assign({},cur,o)});});}catch(e){}} // round6 读-合并-写保留 legacy 字段
     function render(){
       const e=EC.eligibility({premium:$('earnPremium').checked,verifiedFollowers:num('earnVf')||0,verifiedImpressions90d:num('earnVi')||0,dailyVerifiedImpressions:num('earnDaily')});
       $('earnElig').innerHTML=bar(t('认证粉丝'),num('earnVf')||0,500)+bar(t('90 天认证浏览'),num('earnVi')||0,500000)+

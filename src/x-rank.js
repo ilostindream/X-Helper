@@ -258,10 +258,10 @@
         if (muts[i].type === 'childList') { structural = true; break; }
       }
       if (!structural) return;
-      clearTimeout(scanTimer); scanTimer = null;
+      if (scanTimer) return; // round10 固定窗口合并：mutation 洪泛时不每批 clear+set
       scheduleScan(400);
     });
-    if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(function(muts){ if(!enabled)return; for(var i=0;i<muts.length;i++){if(muts[i].type==='childList'){clearTimeout(scanTimer);scanTimer=null;scheduleScan(400);break;}} }); observer = true; }
+    if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(function(muts){ if(!enabled||scanTimer)return; for(var i=0;i<muts.length;i++){if(muts[i].type==='childList'){scheduleScan(400);break;}} }); observer = true; }
     else observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
@@ -745,6 +745,8 @@
   readPrefs(function () {
     installObserver();
     chrome.storage.onChanged.addListener(onStorage);
+    // round12 词典懒加载：词典就绪后榜单重渲染
+    try { if (window.XAM && XAM.I18n && XAM.I18n.onReady) XAM.I18n.onReady(function () { render(); }); } catch (e) {}
     // 商店版 main.js handleRouteChange 路由即时同步：切入无侧栏路由
     // 立刻摘榜单宿主（scheduleScan 内门控），不等 watchdog。
     var xrLastRoutePath = location.pathname;

@@ -84,10 +84,10 @@
     showHeat: true,           // 流速勋章：推文右上角显示平均每小时浏览量
     showViews: true,          // 旧名（兼容存量）：与 feedViewsCount 同步，见 normSettings 迁移
     feedViewsCount: true,     // 推文浏览量补全（对齐 XGuru 0.1.24 默认开；原生入口已显示时不挂）
+    feedAuthorCard: true,     // 推文作者背景卡片（对齐 XGuru 0.1.29 默认开）
     followerRange: 30,        // 涨粉趋势档位 1/7/30/90/365（原版默认 30；咱们全免费不加锁）
     heatRise: 1000,           // 「起量中」档阈值（views/h ≥ 此值，对齐 XGuru 三档 <1000/1000-9999/≥10000）
     heatHot: 10000,           // 「核爆级」档阈值（views/h ≥ 此值，须大于 heatRise）
-    badgeStyle: 'pill',       // pill = 胶囊实底 | classic = 经典纯文字
     hideAds: false,           // 隐藏带广告标记的推文（默认关）
     showNotes: true,          // 时间线上显示账号备注色标
     // 本页热门排行榜
@@ -177,6 +177,7 @@
     // AI 小精灵前台常驻与主动搭话（v1.9.172）
     aiSpriteFront: true,
     aiSpriteQuotes: true,
+    copilotAutoPeek: true, metricAutoPeek: true, replyGuardAutoPeek: true, updateAutoPeek: true, // 0.1.30 四类提醒
     aiSpritePeekFreq: 'normal',
     aiSpritePeekCooldownMin: 45, // 趋势热帖自动弹出冷却（分钟，可自定义）
     aiSpritePeekDailyMax: 5,     // 趋势热帖自动弹出每天最多次数（可自定义）
@@ -308,6 +309,7 @@
     if (raw && raw.feedViewsCount == null && raw.showViews != null) s.feedViewsCount = raw.showViews !== false;
     else s.feedViewsCount = s.feedViewsCount !== false;
     s.showViews = s.feedViewsCount;
+    s.feedAuthorCard = s.feedAuthorCard !== false; // 0.1.29 settings feedAuthorCard 默认开
     s.followerRange = enumInt(s.followerRange, [1, 7, 30, 90, 365], 30);
     // 一次性迁移：存量恰为旧默认 100/1000 视为从没自定义过，迁到原版 1000/10000；
     // 用户自定义过的其他组合一律尊重。迁移后写 heatV=2，之后手动改回 100/1000 不再被迁。
@@ -319,7 +321,6 @@
     // 爆款档必须高于上升档；第十四轮 E：rise 顶格 1e8 时 hot=rise*10 会冲破
     // 上限钳制（落盘 1e9 与控件 max 对不上），封顶后反压 rise 保持 hot>rise
     if (s.heatHot <= s.heatRise) { s.heatHot = Math.min(100000000, s.heatRise * 10); if (s.heatHot <= s.heatRise) s.heatRise = Math.floor(s.heatHot / 10); }
-    s.badgeStyle = s.badgeStyle === 'classic' ? 'classic' : 'pill';
     s.hideAds = s.hideAds === true;
     s.showNotes = s.showNotes !== false;
     s.earnBackfill90 = s.earnBackfill90 !== false;
@@ -335,7 +336,8 @@
       if (strictNum(s.replyReviewBatchLimit) === 5) s.replyReviewBatchLimit = 10;
     }
     s.replyReviewDefaultsVersion = 2;
-    s.replyReviewWindowHours = enumInt(s.replyReviewWindowHours, [12, 24, 48, 72, 168], 12);
+    if (strictNum(s.replyReviewWindowHours) === 72) s.replyReviewWindowHours = 48; // round11：原版时间范围四档无 72，旧值就近落 48
+    s.replyReviewWindowHours = enumInt(s.replyReviewWindowHours, [12, 24, 48, 168], 12);
     s.replyReviewBatchLimit = enumInt(s.replyReviewBatchLimit, [3, 5, 8, 10], 10);
     s.replyReviewIntervalMinutes = enumInt(s.replyReviewIntervalMinutes, [15, 30, 60, 120, 240, 360], 60);
     s.replyReviewDailyLimit = enumInt(s.replyReviewDailyLimit, [1, 2, 4, 6, 12], 4);
@@ -350,6 +352,15 @@
     if (!/^[a-z0-9_]{0,15}$/.test(s.replyReviewVoiceHandle)) s.replyReviewVoiceHandle = '';
     s.aiSpriteFront = s.aiSpriteFront !== false;
     s.aiSpriteQuotes = s.aiSpriteQuotes !== false;
+    // 0.1.30 四类提醒开关（原版 store.js）：metricAutoPeek 存量迁移——
+    // 原 copilotAutoPeek 关或频率 low 的存量用户，数据变化提醒默认关
+    if (raw && raw.metricAutoPeek == null && (raw.copilotAutoPeek === false || raw.aiSpriteQuotes === false || raw.copilotPeekFreq === 'low' || raw.aiSpritePeekFreq === 'low')) s.metricAutoPeek = false;
+    s.copilotAutoPeek = (raw && raw.copilotAutoPeek != null ? raw.copilotAutoPeek : s.aiSpriteQuotes) !== false;
+    s.metricAutoPeek = s.metricAutoPeek !== false;
+    s.replyGuardAutoPeek = (raw && raw.replyGuardAutoPeek != null ? raw.replyGuardAutoPeek : s.replyReviewAuto) !== false;
+    s.updateAutoPeek = s.updateAutoPeek !== false;
+    s.aiSpriteQuotes = s.copilotAutoPeek;
+    s.replyReviewAuto = s.replyGuardAutoPeek;
     s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
     s.aiSpritePeekCooldownMin = clampInt(s.aiSpritePeekCooldownMin, 5, 1440, 45);
     s.aiSpritePeekDailyMax = clampInt(s.aiSpritePeekDailyMax, 1, 50, 5);
@@ -514,7 +525,7 @@
         const type = ['keyword', 'regex', 'domain', 'short-symbol'].indexOf(r.type) >= 0 ? r.type : 'keyword';
         const value = r.value.trim().slice(0, 200);
         if (!value) return null;
-        if (type === 'regex' && (/\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/.test(value) || /\(\?[:=!]/.test(value) && value.length > 120)) return null; // 拒绝量化组内含交替/量词，防回溯卡死
+        if (type === 'regex' && (/\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/.test(value) || /\(\?[:=!]/.test(value) && value.length > 120 || /(?:\.\*|\.\+)(?:\.\*|\.\+)/.test(value) || /([a-z0-9])[*+]\1[*+]/.test(value))) return null; // 拒绝量化组内含交替/量词与相邻宽泛量词，防回溯卡死（round6 .*.* 类）
         // 第二十轮 E：非法正则在 norm 丢弃，与 options/popup 添加时校验、
         // content.js cfMatchRule 的 new RegExp(value,'iu') 同口径；此前导入
         // 备份可塞入死规则，列表显示有、匹配永远不命中
@@ -726,8 +737,17 @@
   const onArticlesRoute = function () {
     try { return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname || ''); } catch (e) { return false; }
   };
+  const dirtyMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
   window.XAM.dirtyArticles = function (muts) {
+    // round10 性能：同一批 mutations 被 content/follower/translate 多个订阅者
+    // 各算一遍脏集；以 muts 数组为键备忘，每批只算一次（返回同一 Set，
+    // 消费方只读/拷入 scanTask，不原地改）。
+    if (dirtyMemo && muts && typeof muts === 'object') {
+      const hit = dirtyMemo.get(muts);
+      if (hit) return hit;
+    }
     const out = new Set();
+    if (dirtyMemo && muts && typeof muts === 'object') dirtyMemo.set(muts, out);
     if (onArticlesRoute()) return out;
     try {
       for (const m of muts || []) {
@@ -782,16 +802,23 @@
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
     'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
-    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
+    'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
   const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
-  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1'];
+  const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1']; // round6 面板位置随 UI 偏好导出
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
+  // round10 配额键单一来源：取关配额随历史导出（判断见 options round9 注），
+  // options 导出/导入与 background 导入白名单/合并共用本表，不再三处单列。
+  const UNFOLLOW_QUOTA_KEY = 'xam_unfollow_quota_v1';
+  const EXPORT_LOCAL_KEYS = [UNFOLLOW_QUOTA_KEY];
   const SWAP_STATE_KEY = 'xam_acct_swap_v1'; // 换仓事务标记：pending/committed/failed，见 background
   const normAcctHandle = (h) => { const s = (typeof h === 'string' ? h : '').trim().replace(/^@+/, '').toLowerCase(); return /^[a-z0-9_]{1,15}$/.test(s) ? s : ''; }; // 第三十轮 E：照原版 benchmarks.normalizeHandle 整串校验——此前 elon@musk 洗成 elonmusk，换仓门控把不同账号判成同一人放行；第三十九轮 E：只认字符串，123/['elon'] 不 String() 洗成假账号（同 options impHandle 第三十三轮口径）
+  // round3 安全：服务端状态键（试用/额度/同步/Grok 额度）仍随账号换仓隔离，
+  // 但不随备份旅行——crafted 备份不得注入假试用已发放/假额度/假已同步展示。
+  const SERVER_STATE_KEYS = ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1'];
   function exportHistoryKeys() {
-    return EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0));
+    return EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0 && SERVER_STATE_KEYS.indexOf(k) < 0));
   }
   // 换仓门控判定：标记未清（进行中/已提交未删完/失败）或活跃账号与页面账号不一致时，
   // 账号域键一律视为不可读/不可写，防新身份读到旧账号数据串号。
@@ -810,6 +837,9 @@
     EXPORT_EXTRA_KEYS: EXPORT_EXTRA_KEYS.slice(),
     EXPORT_UI_KEYS: EXPORT_UI_KEYS.slice(),
     EXPORT_BASE_KEYS: EXPORT_BASE_KEYS.slice(),
+    EXPORT_LOCAL_KEYS: EXPORT_LOCAL_KEYS.slice(),
+    SERVER_STATE_KEYS: SERVER_STATE_KEYS.slice(),
+    UNFOLLOW_QUOTA_KEY: UNFOLLOW_QUOTA_KEY,
     SWAP_STATE_KEY: SWAP_STATE_KEY,
     exportHistoryKeys: exportHistoryKeys,
     swapGateDecision: swapGateDecision,
@@ -855,7 +885,39 @@
       });
     }
   };
-  window.XAM.everyVisible=function(fn,ms){if(typeof fn!=='function')return function(){};/* 第四十轮 E：非函数不挂间隔/监听反复抛错 */const iv=(typeof ms==='number'&&isFinite(ms)&&ms>=100)?Math.min(60000,ms):1000;const id=setInterval(function(){if(document.visibilityState==='visible')fn();},iv); /* 第三十七轮 E：间隔只认有限数且下限 100ms，true/0/Infinity 不洗成 1ms 忙轮询 */const onVis=function(){if(document.visibilityState==='visible')fn();};document.addEventListener('visibilitychange',onVis);return function(){clearInterval(id);document.removeEventListener('visibilitychange',onVis);};};
+  /* 0.1.30 第十一轮 B：常驻唤醒合并单 800ms tick。原版 main.js:3847-3870
+   * 只有一个 800ms 路由/面板轮询（+30s 自动同步 :9616、整分钟刷新 :9609），
+   * 咱们此前十余个常驻 interval 各自唤醒约 9-10 次/秒。现全部常驻任务登记
+   * 到本分发器：单一 800ms interval 分发，到期才跑；due 以 +=ms 累进，
+   * 周期>=800 的任务平均周期不变（单次抖动 <800ms），周期<800 的任务
+   * （700ms syncEntry）落到 800ms 网格（+14%）。页面不可见时整表不跑，
+   * 回可见时 everyVisible 任务立即补一轮（原语义），onTick 任务最迟
+   * 下一 tick（<=800ms）补跑。返回取消函数。 */
+  const tickTasks=new Set();let tickTimer=null;
+  const tickDispatch=function(){
+    if(typeof document!=='undefined'&&document.visibilityState!=='visible')return;
+    const now=Date.now();
+    tickTasks.forEach(function(t){
+      if(now<t.due)return;
+      t.due+=t.ms;if(t.due<=now)t.due=now+t.ms; /* 落后整周期以上只补一轮，不连发追赶 */
+      try{t.fn();}catch(e){}
+    });
+  };
+  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',function(){
+    if(typeof document!=='undefined'&&document.visibilityState!=='visible')return;
+    const now=Date.now();
+    tickTasks.forEach(function(t){if(t.onVisible){t.due=now+t.ms;try{t.fn();}catch(e){}}});
+  });
+  const tickRegister=function(fn,ms,onVisible){
+    if(typeof fn!=='function')return function(){};/* 第四十轮 E：非函数不挂间隔/监听反复抛错 */
+    const iv=(typeof ms==='number'&&isFinite(ms)&&ms>=100)?Math.min(60000,ms):1000; /* 第三十七轮 E：间隔只认有限数且下限 100ms，true/0/Infinity 不洗成 1ms 忙轮询 */
+    const t={fn:fn,ms:iv,due:Date.now()+iv,onVisible:!!onVisible};
+    tickTasks.add(t);
+    if(!tickTimer)tickTimer=setInterval(tickDispatch,800);
+    return function(){tickTasks.delete(t);if(!tickTasks.size&&tickTimer){clearInterval(tickTimer);tickTimer=null;}};
+  };
+  window.XAM.onTick=function(fn,ms){return tickRegister(fn,ms,false);};
+  window.XAM.everyVisible=function(fn,ms){return tickRegister(fn,ms,true);};
   const claimTimers=new Map();
   window.XAM.releaseClaim=function(key,rid){const tk=String(key)+'|'+String(rid||'');const iv=claimTimers.get(tk);if(iv){clearInterval(iv);claimTimers.delete(tk);}try{chrome.runtime.sendMessage({type:'xam_claim_release',key:String(key),rid:String(rid||'')},function(){void(chrome.runtime&&chrome.runtime.lastError);});}catch(e){}};
   window.XAM.claim=function(key,ttlMs,cb){const rid=Math.random().toString(36).slice(2)+Date.now().toString(36);const ttl=Math.min(300000,Math.max(5000,(typeof ttlMs==='number'&&isFinite(ttlMs)&&ttlMs>0)?ttlMs:90000)); /* 第三十七轮 E：ttl 只认有限正数，[60000]/true 不冒充（同 background claim strictNumBg 入盘口径） */try{chrome.runtime.sendMessage({type:'xam_claim',key:String(key),rid:rid,ttl:ttl},function(r){void(chrome.runtime&&chrome.runtime.lastError);const ok=!!(r&&r.ok);if(ok){const tk=String(key)+'|'+rid;const iv=setInterval(function(){try{chrome.runtime.sendMessage({type:'xam_claim_renew',key:String(key),rid:rid,ttl:ttl},function(rr){void(chrome.runtime&&chrome.runtime.lastError);if(!(rr&&rr.ok)){clearInterval(iv);claimTimers.delete(tk);}});}catch(e){clearInterval(iv);claimTimers.delete(tk);}},Math.max(5000,Math.floor(ttl/3)));claimTimers.set(tk,iv);}if(typeof cb==='function')cb(ok,rid);});}catch(e){if(typeof cb==='function')cb(false,rid);}}; // 第四十轮 E：claim 非函数回调不抛错

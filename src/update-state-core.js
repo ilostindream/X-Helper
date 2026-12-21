@@ -13,6 +13,8 @@
   'use strict';
 
   const STORAGE_KEY = 'xam_update_state_v1';
+  const UPGRADE_SHOWN = 'xam_upgrade_shown_v1'; // 0.1.30 xguruUpgradeShown（xam 前缀）
+  const UPDATE_SHOWN = 'xam_update_shown_v1'; // 0.1.30 xguruUpdateShown
   const SNOOZE_MS = 72 * 3600 * 1000;
   const CHECK_INTERVAL_MS = 6 * 3600 * 1000;
   const BACKOFF_STEPS_MS = [6 * 3600 * 1000, 12 * 3600 * 1000, 24 * 3600 * 1000];
@@ -85,7 +87,9 @@
     if (!s) return '';
     try {
       const u = new URL(s);
-      if (u.protocol === 'https:') return u.toString();
+      // round7 更新跳转白名单：远程 manifest 被攻破也不能把用户带去任意域名
+      const okHost = ['chromewebstore.google.com', 'github.com', 'xhelper.yoxp.com', 'xhelper.pages.dev'].includes(u.hostname);
+      if (u.protocol === 'https:' && okHost) return u.toString();
     } catch (_) { /* ignore invalid URL */ }
     return '';
   }
@@ -105,6 +109,7 @@
       dismissedVersion: '',
       acknowledgedVersion: '',
       uiExpanded: false,
+      firstSeenAt: 0,
       updatedAt: 0,
     };
   }
@@ -128,6 +133,7 @@
       dismissedVersion: cleanVersion(raw.dismissedVersion),
       acknowledgedVersion: cleanVersion(raw.acknowledgedVersion),
       uiExpanded: raw.uiExpanded === true, // 第三十五轮 E：'false' 字符串不洗成展开（同 settings 默认关只认 true）
+      firstSeenAt: Math.max(0, Number(raw.firstSeenAt || raw.updatedAt) || 0),
       updatedAt: numOr0(raw.updatedAt),
     };
   }
@@ -157,6 +163,7 @@
       ...st,
       status: 'ready',
       latestVersion: next,
+      firstSeenAt: st.latestVersion === next && st.firstSeenAt ? st.firstSeenAt : ts,
       channel: 'store',
       snoozeUntil: versionChanged ? 0 : st.snoozeUntil,
       uiExpanded: versionChanged ? false : st.uiExpanded,
@@ -175,6 +182,7 @@
       ...st,
       status: 'upgraded',
       latestVersion: cur,
+      firstSeenAt: st.status === 'upgraded' && st.latestVersion === cur && st.firstSeenAt ? st.firstSeenAt : ts,
       previousVersion: prev,
       notes: keepNotes,
       snoozeUntil: 0,
@@ -206,6 +214,7 @@
         ...st,
         status: keepReady ? 'ready' : 'available',
         latestVersion: remoteVer,
+        firstSeenAt: sameVersion && st.firstSeenAt ? st.firstSeenAt : ts,
         channel: channel === 'store' ? 'store' : 'zip',
         notes: remoteNotes || (sameVersion ? st.notes : null),
         actionUrl: remoteUrl || (sameVersion ? st.actionUrl : ''),
@@ -352,8 +361,51 @@
     };
   }
 
+
+  // 0.1.30 update-state transact/handleAction 逐字照搬（键名 xam 前缀）
+  let updates = Promise.resolve();
+  function transact(local, change) {
+    const run = updates.then(async () => {
+      const raw = (await local.get(STORAGE_KEY))[STORAGE_KEY];
+      const next = await change(normalizeState(raw));
+      if (next) await local.set({ [STORAGE_KEY]: next });
+      return next;
+    });
+    updates = run.catch(() => {});
+    return run;
+  }
+
+  async function handleAction(local, currentVersion, message, now = Date.now()) {
+    let claimed = false;
+    const next = await transact(local, async st => {
+      const visible = resolveVisibleUpdate(st, currentVersion, now);
+      if (!visible || visible.latestVersion !== message.version || visible.status !== message.status) return;
+      switch (message.action) {
+        case 'claim': {
+          if (visible.displayMode === 'dot') return;
+          const key = visible.status === 'upgraded' ? UPGRADE_SHOWN : UPDATE_SHOWN;
+          const shown = (await local.get(key))[key];
+          if (cleanVersion(shown) && compareSemver(shown, visible.latestVersion) >= 0) return;
+          await local.set({ [key]: visible.latestVersion });
+          claimed = true;
+          return;
+        }
+        case 'acknowledge':
+          if (st.status === 'upgraded') return applyAcknowledgeUpgraded(st, message.version, now);
+          return;
+        case 'ignore':
+          if (st.status === 'available') return applyIgnore(st, message.version, now);
+          return;
+        case 'snooze':
+          return applySnooze(st, now);
+      }
+    });
+    return { ok: true, claimed, changed: Boolean(next) };
+  }
+
   const api = {
     STORAGE_KEY,
+    UPGRADE_SHOWN, UPDATE_SHOWN, transact, handleAction,
     SNOOZE_MS,
     CHECK_INTERVAL_MS,
     BACKOFF_STEPS_MS,

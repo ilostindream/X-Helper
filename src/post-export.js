@@ -56,7 +56,9 @@
     const imgs = [], links = [];
     tw.media.forEach((m, i) => {
       const u = m && m.u;
-      if (!u) return;
+      // 媒体 URL 只认 https：视频 variant 原样来自 X API，javascript: 等
+      // scheme 不进导出 HTML（esc 挡不住 scheme）。
+      if (!u || !/^https:\/\//i.test(String(u))) return;
       if (m.t === 'photo' || m.t === 'gif') {
         imgs.push('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(u) + t('" alt="媒体 ') + (i + 1) + '"></a>');
       } else {

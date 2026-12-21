@@ -605,7 +605,7 @@
     // 商店版 main.js 信息流装饰无侧栏路由门（:9878 等）+ 文章页不装饰：
     // 私信/设置/分析/文章页不挂译钮，已挂的随路由切入清掉。
     if (/^\/(i\/account_analytics|i\/jf\/|settings\/|messages|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) { removeAll(); return; }
-    if (Date.now() - lastScrollAt < 350) { scheduleScan(500); return; }
+    if (Date.now() - lastScrollAt < 350) { scheduleScan(500, dirty || null); return; } // round10 滚动守卫保留脏集，不退化全量
     let arts;
     try { arts = dirty ? Array.from(dirty).filter((a)=>a&&a.isConnected) : document.querySelectorAll('article[data-testid="tweet"]'); } catch (e) { return; }
     for (let i = 0; i < arts.length; i++) {
@@ -701,6 +701,8 @@
   SET.getSettings((v) => { s = v; scheduleScan(500); });
   loadCache(() => { if (s && s.trEnabled !== false) scheduleScan(800); });
   SET.onSettings(applySettings);
+  // round12 词典懒加载：词典就绪后重扫，按钮文案按新语言刷新
+  try { if (window.XAM && XAM.I18n && XAM.I18n.onReady) XAM.I18n.onReady(() => scheduleScan(0)); } catch (e) {}
 
   window.addEventListener('scroll', (e) => { if (e.isTrusted === false) return; lastScrollAt = Date.now(); }, { capture: true, passive: true }); // 合成 scroll 不抑制译文扫描（同 content 顶部保护口径）
   // 商店版 main.js handleRouteChange 路由即时同步：切入无侧栏/文章页立刻

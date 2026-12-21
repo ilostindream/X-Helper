@@ -22,6 +22,15 @@ const mutualCoreSrc = read('src/mutual-core.js');
 const popupHtml = read('src/popup.html');
 const optionsHtml = read('src/options.html');
 const manifest = JSON.parse(read('manifest.json'));
+// round9：导入落盘改走 background xam_import_apply，mock 用 background 真实纯函数 planImportApply 应答
+const bgSrc = read('src/background.js');
+const BG = (() => {
+  const a = bgSrc.indexOf('/* IMPORT-APPLY-PURE-START */'), b = bgSrc.indexOf('/* IMPORT-APPLY-PURE-END */');
+  const c = { console, Date, JSON }; vm.createContext(c);
+  vm.runInContext(bgSrc.slice(a, b) + '\nglobalThis.__x = { planImportApply };', c);
+  return c.__x;
+})();
+const WC = require(path.join(root, 'src/workbench-core.js'));
 
 let failed = 0;
 function step(name, fn) {
@@ -138,7 +147,17 @@ function buildCtx(html, opts) {
       lastError: null,
       getManifest: () => ({ version: manifest.version }),
       getURL: (p) => 'chrome-extension://fake/' + p,
-      sendMessage: (msg, cb) => { sent.push(msg); if (cb) cb({ ok: true, models: ['deepseek-flash'] }); }
+      sendMessage: (msg, cb) => {
+        sent.push(msg);
+        if (msg && msg.type === 'xam_import_apply') {
+          const patch = BG.planImportApply(store, msg.payload, WC.ACCOUNT_SCOPED_KEYS,
+            new Date().toDateString(), (v) => (typeof v === 'string' && v.startsWith('https://')) ? v : '');
+          Object.assign(store, patch); writes.push(patch);
+          if (cb) cb({ ok: true });
+          return;
+        }
+        if (cb) cb({ ok: true, models: ['deepseek-flash'] });
+      }
     },
     storage: {
       local: {

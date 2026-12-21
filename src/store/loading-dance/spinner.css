@@ -1,0 +1,135 @@
+/* Leave X's progress semantics and footprint intact. Both X layouts use this
+   two-circle rotor for page loads and pagination, regardless of language. */
+@media (forced-colors: none) {
+  /* Avoid a duplicate loading screen during X's short, columnless splash.
+     If navigation stalls, let the native spinner show again. */
+  main > div:only-child > div:only-child > div[role="progressbar"]:only-child:not([aria-valuenow])
+  > div:only-child > svg[viewBox="0 0 32 32"] {
+    animation: xam-shell-wait 1s step-end;
+  }
+
+  .xam-page-loader,
+  div[role="progressbar"]:not(main > div:only-child > div:only-child > div:only-child,
+    [aria-valuenow], button *, [role="button"] *, a *, [role="link"] *,
+    [data-testid="attachments"] *, [data-testid="videoPlayer"] *):has(
+      > div:only-child > svg:only-child[viewBox="0 0 32 32"] > circle + circle
+    ) {
+    /* Use the stable column for empty feeds. Pagination stays inline. */
+    [data-testid="primaryColumn"]:not(:has(article, [role="article"], [role="listitem"],
+      [data-testid="cellInnerDiv"], [data-testid="UserCell"])) &[role="progressbar"]:not([role="dialog"] *, form *) {
+      --xam-inline: none;
+      animation: xam-page-load 1ms;
+    }
+
+    & > div > svg { opacity: 0; }
+
+    & > div {
+      position: relative;
+      animation: none !important;
+      overflow: visible;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      /* Each partner has 8 rows of 9 poses, with alternating turns baked in. */
+      &::before, &::after {
+        content: var(--xam-inline, "");
+        position: absolute;
+        pointer-events: none;
+        width: var(--xam-dance-size, 116%);
+        height: var(--xam-dance-size, 116%);
+        background: url("chrome-extension://__MSG_@@extension_id__/src/store/loading-dance/partners.webp") no-repeat 0 var(--xam-first-row) / 900% 1600%;
+        --xam-first-row: 0%;
+        --xam-radius-x: -72%;
+        --xam-radius-y: -56%;
+        translate: var(--xam-radius-x) 0;
+      }
+
+      &::after {
+        --xam-radius-x: 72%;
+        --xam-radius-y: 56%;
+        --xam-first-row: calc(800% / 15);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &::before, &::after {
+          /* One 3 s orbit, 8 rows × 375 ms. Both partners start together. */
+          animation: xam-dance-across 3s cubic-bezier(.37,0,.63,1) infinite,
+                     xam-dance-depth 3s linear infinite,
+                     xam-dance-column 375ms steps(9) infinite,
+                     xam-dance-row 3s steps(8) infinite;
+        }
+      }
+    }
+  }
+
+  /* Keep a single pair centered between the composer/tabs and viewport bottom. */
+  [data-testid="primaryColumn"] > .xam-page-loader {
+    /* Profile bios can leave considerably less space than a home composer. */
+    --xam-half-room: calc((100dvh - var(--xam-feed-top)) / 2);
+    --xam-dance-size: clamp(40px, var(--xam-half-room) - 22px, clamp(60px, 10dvh, 80px));
+    position: absolute;
+    left: 50%;
+    top: calc(var(--xam-feed-top) + max(62px, var(--xam-half-room)) - 16px);
+    pointer-events: none;
+    width: 0;
+    height: 0;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: xam-page-reveal 100ms;
+      transition: top 160ms ease-out;
+    }
+
+    & > span {
+      position: absolute;
+      top: calc(var(--xam-dance-size) + 10px);
+      left: 0;
+      transform: translateX(-50%);
+      color: color-mix(in srgb, currentColor 74%, transparent);
+      font: 500 14px/20px system-ui, sans-serif;
+      white-space: nowrap;
+    }
+    & > span::after { content: "Loading"; }
+    &:lang(zh) > span::after { content: "加载中"; }
+  }
+}
+
+/* Signal new X loaders even for reduced motion. This animation has no visual effect. */
+@keyframes xam-page-load {
+  from { --xam-loading: 0; }
+  to { --xam-loading: 1; }
+}
+
+@keyframes xam-page-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes xam-shell-wait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Independent axes keep both partners opposite one another even when
+   their sprites change direction. Ease into and out of the ellipse's tips. */
+@keyframes xam-dance-across {
+  0%, 100% { translate: var(--xam-radius-x) 0; }
+  50% { translate: calc(-1 * var(--xam-radius-x)) 0; }
+}
+
+@keyframes xam-dance-depth {
+  0%, 50%, 100% { transform: translateY(0); animation-timing-function: cubic-bezier(.33,.52,.66,1); }
+  25% { transform: translateY(var(--xam-radius-y)); animation-timing-function: cubic-bezier(.34,0,.67,.48); }
+  75% { transform: translateY(calc(-1 * var(--xam-radius-y))); animation-timing-function: cubic-bezier(.34,0,.67,.48); }
+}
+
+/* Background-position spans the sheet minus one cell on each axis. */
+@keyframes xam-dance-column {
+  from { background-position-x: 0%; }
+  to { background-position-x: calc(900% / 8); }
+}
+
+@keyframes xam-dance-row {
+  from { background-position-y: var(--xam-first-row); }
+  to { background-position-y: calc(var(--xam-first-row) + 800% / 15); }
+}

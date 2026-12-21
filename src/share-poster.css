@@ -179,3 +179,10 @@ html[data-xam-theme="dark"] :where(.xsp-backdrop) *::-webkit-scrollbar-thumb:act
    时只留字号/字重/行高，button 元素不继承 backdrop 的
    font 栈（与 FONT 同栈），落 UA 默认字体族 */
 .xsp-cp,.xsp-tpl{font-family:inherit}
+
+/* 0.1.30 share.js .style-default/.tpl[data-default]（xsp 前缀适配） */
+.xsp-style-default{padding:4px;background:transparent;border:0;color:#0877be;cursor:pointer;font:600 12px inherit}
+html[data-xam-theme="dark"] .xsp-style-default{color:#5bc0ff}
+.xsp-style-default:hover{text-decoration:underline}
+.xsp-tpl[data-default]::before{content:"★";position:absolute;left:4px;top:3px;color:#f5b301;font-size:14px}
+.xsp-tpl[data-default] .xsp-rec{display:none}

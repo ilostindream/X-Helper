@@ -66,6 +66,7 @@
 
       const currentVersion = browser.runtime.getManifest()?.version || '';
       const channel = detectChannel(browser);
+      const commit = (change) => US.transact(browser.storage.local, change); // 0.1.30
       const headers = {};
       if (prev.etag) headers['if-none-match'] = prev.etag;
 
@@ -85,14 +86,10 @@
         });
         const respEtag = res?.headers?.get?.('etag') || '';
         if (res.status === 304) {
-          const next = US.applyRemoteCheckNotModified(prev, now, respEtag);
-          await browser.storage.local.set({ [US.STORAGE_KEY]: next });
-          return next;
+          return commit((st) => US.applyRemoteCheckNotModified(st, now, respEtag));
         }
         if (!res.ok) {
-          const next = US.applyRemoteCheckFailure(prev, now);
-          await browser.storage.local.set({ [US.STORAGE_KEY]: next });
-          return next;
+          return commit((st) => US.applyRemoteCheckFailure(st, now));
         }
         // 第二十四轮 E：回包封顶 4M 再 parse（与 background bridge/pro/xr
         // 同口径）；无 text 的测试替身回退 json()，真实 Response 走封顶路。
@@ -106,20 +103,23 @@
           downloadUrl: data?.downloadUrl || ZIP_URL,
           etag: respEtag || prev.etag,
         };
-        let next = US.applyRemoteManifest(prev, currentVersion, remote, channel, now);
+        const next = US.applyRemoteManifest(prev, currentVersion, remote, channel, now);
+        let readyVer = '';
         if (channel === 'store' && next.status === 'available' && US.compareSemver(next.latestVersion, currentVersion) > 0) {
           const checkRes = await requestStoreUpdateCheck(browser);
           if (checkRes?.status === 'update_available') {
-            const readyVer = US.cleanVersion(checkRes.details?.version) || next.latestVersion;
-            next = US.applyNativeUpdateAvailable(next, currentVersion, readyVer, now);
+            readyVer = US.cleanVersion(checkRes.details?.version) || next.latestVersion;
           }
         }
-        await browser.storage.local.set({ [US.STORAGE_KEY]: next });
-        return next;
+        return commit((st) => {
+          if (st.status === 'ready' && US.compareSemver(st.latestVersion, remote.version) > 0) {
+            return US.applyRemoteCheckNotModified(st, now, respEtag);
+          }
+          const fresh = US.applyRemoteManifest(st, currentVersion, remote, channel, now);
+          return readyVer ? US.applyNativeUpdateAvailable(fresh, currentVersion, readyVer, now) : fresh;
+        });
       } catch (_) {
-        const next = US.applyRemoteCheckFailure(prev, now);
-        await browser.storage.local.set({ [US.STORAGE_KEY]: next }).catch(() => {});
-        return next;
+        return commit((st) => US.applyRemoteCheckFailure(st, now)).catch(() => null);
       } finally {
         if (timer) clearTimeout(timer);
       }

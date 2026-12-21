@@ -46,6 +46,7 @@
   const CSS = `
 #xam-tt { position:fixed; z-index:2147483647; display:none; min-width:min(224px,calc(100vw - 16px)); max-width:min(284px,calc(100vw - 16px)); width:max-content; padding:10px 12px 9px; border-radius:12px; font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.06) inset; background:rgba(15,20,25,.92); color:#e7e9ea; border:0; box-sizing:border-box; animation:xam-tt-in .14s ease; }
 @keyframes xam-tt-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { #xam-tt { animation: none; } }
 #xam-tt { -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); }
 #xam-tt[data-theme="dark"]:not(.xam-tt-bubble):not(.xam-tt-card) { background:rgba(255,255,255,.94); color:#0f1419; box-shadow:0 10px 30px rgba(0,0,0,.45); }
 #xam-tt:not(.xam-tt-bubble):not(.xam-tt-card)::after { content:""; position:absolute; left:var(--ax,50%); width:10px; height:10px; margin-left:-5px; background:inherit; transform:rotate(45deg); border-radius:2px; }
