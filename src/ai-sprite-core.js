@@ -351,6 +351,26 @@
     </g>
   </svg>`;
   const MINI_SPIRIT_OUTLINE = 'M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z';
+  // 商店版 0.1.29 content/view.js THINKING_MASCOT_SVG 原样（分析 loading 部件动效）
+  const THINKING_MASCOT_SVG = `<svg class="xh-mascot-svg xguru-feed-mascot an-thinker" viewBox="0 0 88 80" aria-hidden="true">
+    <path fill="#f5b301" d="M14 14 16.3 20.7 23 23 16.3 25.3 14 32 11.7 25.3 5 23 11.7 20.7Z"/>
+    <g class="an-head">
+      <path fill="#1d9bf0" d="${MINI_SPIRIT_OUTLINE}"/>
+      <g class="an-gaze">
+        <g class="an-eyes" fill="white">
+          <rect x="37" y="28" width="6" height="11" rx="3"/>
+          <rect x="52" y="28" width="6" height="11" rx="3"/>
+        </g>
+        <ellipse cx="32" cy="42" rx="4" ry="2.4" fill="#ffadbe"/>
+        <ellipse cx="63" cy="42" rx="4" ry="2.4" fill="#ffadbe"/>
+        <path d="M42 42.5q4 3.8 8 0" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+      <path class="an-paw" d="M63 59q-9 6-14-2c-4-6 4-12 9-7l5 4" fill="#56baf9" stroke="#e1f6ff" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="an-thoughts" fill="#1d9bf0">
+      <circle cx="76" cy="22" r="3.5"/><circle cx="85" cy="11" r="4.5"/><circle cx="100" cy="5" r="5.5"/>
+    </g>
+  </svg>`;
   // 商店版 0.1.22 view.js peekProps 原样（指标提醒/巡检/热点探头道具）
   const PEEK_PROPS = {
     estimate: '<circle cx="66" cy="48" r="16" fill="#ffa808" stroke="#ffdc66" stroke-width="4"/><path d="M66 37v22m5-16c-2-5-12-4-10 2 1 4 12 1 10 7-1 5-10 4-11 1" fill="none" stroke="#a75a00" stroke-width="3.5" stroke-linecap="round"/>',
@@ -824,7 +844,15 @@
     const evidence = o ? [o.originalText, o.topic, o.idea != null ? o.idea : o.userIdea, o.evidence]
       .filter(Boolean).join('\n') : null;
     let unsupportedExperience = false;
-    const text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
+    let text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
+    // 0.1.29 copilot.js:905 parseDraftResponse：WHY 首行内联 ANGLE/围栏先拆行
+    if (/^WHY[:：]/i.test(text)) {
+      const nl = text.indexOf('\n');
+      const firstLine = nl >= 0 ? text.slice(0, nl) : text;
+      const rest = nl >= 0 ? text.slice(nl) : '';
+      const splitInline = firstLine.replace(/[ \t]+(?=(?:[*#>\-]*[ \t]*(?:ANGLE|方向|角度)[ \t]*[:：]|```))/i, '\n');
+      if (splitInline !== firstLine) text = splitInline + rest;
+    }
     const max = Math.max(1, Math.min(4, Number(count) || 3));
     if (!text) return { reason: '', drafts: [], angles: [] };
     const whyMatch = text.match(/^WHY[:：][ \t]*([^\n]*)/i);
@@ -873,13 +901,15 @@
       }
       return '';
     }
-    // 未闭合的末围栏是流式预览：清洗表头后 ≥12 才收（原版同阈值）。
+    // 未闭合的末围栏是流式预览：清洗表头后达阈值才收；0.1.29 copilot.js:956
+    // reply/originalText 场景阈值降为 2（短回复不丢），其余 12。
     const fence = /```(?:[ \t]*[\w-]+[ \t]*\n)?([\s\S]*?)(?:```|$)/g;
     let end = 0;
     for (const m of response.matchAll(fence)) {
       const angle = plainSection(response.slice(end, m.index), false, true);
       const cleanMatch = stripLeadingFenceChrome(m[1]);
-      if (m[0].endsWith('```') || cleanMatch.length >= 12) pushDraft(cleanMatch, angle, true);
+      const minOpenLen = (o && (o.mode === 'reply' || o.originalText)) ? 2 : 12;
+      if (m[0].endsWith('```') || cleanMatch.length >= minOpenLen) pushDraft(cleanMatch, angle, true);
       end = m.index + m[0].length;
     }
     plainSection(response.slice(end), end === 0, false);
@@ -1834,7 +1864,7 @@
   }
 
   return {
-    TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, HERO_SPIRIT_BROOM_SVG, HERO_SPIRIT_SVG, HERO_MOODS, HERO_SPIRIT_THOUGHTS, HERO_SPIRIT_KNEAD_THOUGHTS, getHeroSpiritThoughts, pickHeroSpiritKneadThought, pickNextHeroMood, LOADING_SPIRITS_DATA, INSIGHT_POSES_DATA, DRAFT_SPIRITS_DATA, loadingSpirit, draftSpirit, FEED_SPIRITS, actionSpirit, GIFT_SPIRIT_SVG, INSIGHT_SCOUT_DATA, REPLY_POSES_DATA, REPLY_HEADSET_DATA, PEEK_PROPS, renderPeekSpirit, SPRITE_ASSET, MASCOT_CLOUD_SVG, MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, PRO_MASCOT_SVG, PRO_MASCOT_MINI_SVG, PERK_MASCOT_SVGS, ENGINE_MASCOT_SVGS, TPL_ICONS, velocitySvg, normalizeTask, cleanInput,
+    TASKS, MAX_INPUT, QUOTES, QUOTE_PROFILES, SPRITE_SVG, HERO_SPIRIT_BROOM_SVG, HERO_SPIRIT_SVG, HERO_MOODS, HERO_SPIRIT_THOUGHTS, HERO_SPIRIT_KNEAD_THOUGHTS, getHeroSpiritThoughts, pickHeroSpiritKneadThought, pickNextHeroMood, LOADING_SPIRITS_DATA, INSIGHT_POSES_DATA, DRAFT_SPIRITS_DATA, loadingSpirit, draftSpirit, FEED_SPIRITS, actionSpirit, GIFT_SPIRIT_SVG, INSIGHT_SCOUT_DATA, REPLY_POSES_DATA, REPLY_HEADSET_DATA, PEEK_PROPS, renderPeekSpirit, SPRITE_ASSET, MASCOT_CLOUD_SVG, MASCOT_MINI_SVG, THINKING_MASCOT_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, PRO_MASCOT_SVG, PRO_MASCOT_MINI_SVG, PERK_MASCOT_SVGS, ENGINE_MASCOT_SVGS, TPL_ICONS, velocitySvg, normalizeTask, cleanInput,
     buildPrompt, getPrompt, hasInput, buildVariantsPrompt, splitDrafts, dayKey, canQuote, markQuote, quoteFor,
     MAX_PERSONA_LEN, MAX_IDEA_LEN, MAX_TOPIC_LEN, PEEK_PROFILES, VARIANT_TASKS,
     normalizePersona, normalizeIdea, normalizeTopic, pickSourceText, extractDna, normUiLang,

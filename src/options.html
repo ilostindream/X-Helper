@@ -87,8 +87,12 @@
                           <div class="lab"><b>推文浏览量</b><span>新版 X 未显示浏览量时，在底部操作栏用数据小精灵补全阅读量</span></div>
                           <label class="sw"><input type="checkbox" id="feedViewsCount" data-set-bool="feedViewsCount"><i></i></label>
                         </div>
+                        <div class="row">
+                          <div class="lab"><b>推文作者背景卡片</b><span>在作者名下直接显示粉丝、账龄、自填地区与关系</span></div>
+                          <label class="sw"><input type="checkbox" id="feedAuthorCard" data-set-bool="feedAuthorCard"><i></i></label>
+                        </div>
                         <div class="preview">
-                          🌱<b>42</b>/h 正常（灰） &nbsp;·&nbsp; 🚀<b>230</b>/h 飙升（橙） &nbsp;·&nbsp; 🔥<b>1.2k</b>/h 爆款（红）
+                          🌱<b>&lt;1k</b>/h 正常（灰） &nbsp;·&nbsp; 🚀<b>1k–10k</b>/h 飙升（橙） &nbsp;·&nbsp; 🔥<b>10k+</b>/h 爆款（红）
                         </div>
                         <div class="row">
                           <div class="lab">飙升阈值<span>每小时浏览 ≥ 此值显示 🚀</span></div>
@@ -97,13 +101,6 @@
                         <div class="row">
                           <div class="lab">爆款阈值<span>每小时浏览 ≥ 此值显示 🔥（须大于飙升阈值）</span></div>
                           <input type="number" id="heatHot" min="1" max="100000000" step="1" style="width:90px">
-                        </div>
-                        <div class="row">
-                          <div class="lab">热度样式<span>胶囊实底 = 带底色圆角胶囊；经典文字 = 只留彩色文字</span></div>
-                          <select id="badgeStyle">
-                            <option value="pill">胶囊实底</option>
-                            <option value="classic">经典文字</option>
-                          </select>
                         </div>
                         <p class="note">口径 = 推文发布至今的总浏览 ÷ 经过小时数。新发的推文数值波动大，适合看相对热度。悬停热度标记可看浏览/点赞/转推/回复/书签与爆帖指数。</p>
                         </section>
@@ -836,7 +833,7 @@
         <!-- ============ 组：评论巡检（合规版：只起草+人工审查，不自动发送） ============ -->
         <div class="group" id="g-reply" hidden>
           <h2>评论巡检</h2>
-          <p class="gdesc">在首页/通知页按设置间隔带登录态只读抓取 mentions 提及接口，发现明确 @你 / 回复你的未处理评论后，把整批评论发往你配置的 AI 接口批量草拟回复，并在页面内弹出提醒。风险分类只作提示；草稿可修改、复制，审查后由你点「发送此条/一键批量回复」才代点 X 发布按钮逐条发送，不点不发。</p>
+          <p class="gdesc">在首页/通知页按设置间隔带登录态只读抓取通知 All+Mentions 双路接口，发现明确 @你 / 回复你的未处理评论后，把整批评论发往你配置的 AI 接口批量草拟回复，并在页面内弹出提醒。风险分类只作提示；草稿可修改、复制，审查后由你点「发送此条/一键批量回复」才代点 X 发布按钮逐条发送，不点不发。</p>
 
           <div class="card open">
             <div class="card-hd"><span class="ic">💬</span><div class="tt"><b>待审查评论</b><span>自动巡检通知页提及；也可以手动粘贴评论作为补充</span></div><i class="chev"></i></div>
@@ -1170,7 +1167,7 @@
           <div class="card open">
             <div class="card-hd"><span class="ic">©️</span><div class="tt"><b>版权说明</b></div><i class="chev"></i></div>
             <div class="card-bd">
-              <p class="note">本扩展由 <a href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer" style="color:#1d9bf0">@lostindream</a> 原创开发，仅供个人学习与自用；未经授权禁止商业用途、二次打包分发或去除版权声明。</p>
+              <p class="note">本扩展由 <a href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer" style="color:#1d9bf0">@lostindream</a> 基于开源扩展 XGuru（AGPL-3.0）二次开发，本项目同以 AGPL-3.0-only 发布；「X助手」名称与图标为作者品牌标识，不随代码协议授权。</p>
             </div>
           </div>
 

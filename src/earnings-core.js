@@ -435,7 +435,7 @@
     const prevRaw = matchedPrev != null ? matchedPrev : (windowValid ? prev.sum : null); // 原版 estimate trend7 本周完整才对比
     // 商店版 core/estimate.js trend7/compareDays：上期为 0 时 compareDays
     // 返回 null（prev=null、changePct=null），不报 prev=0 冒充有基准。
-    const prevValue = prevRaw > 0 ? prevRaw : null;
+    const prevValue = prevRaw > 0 ? Math.round(prevRaw) : null; // 商店版 core/estimate.js:126 previous=Math.round(sum)
     return {
       sum: cur.sum,
       perDay: cur.covered ? cur.sum / cur.covered : 0,

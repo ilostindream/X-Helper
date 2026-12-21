@@ -692,37 +692,6 @@
       return r.width > 0 && r.height > 0;
     } catch (e) { return false; }
   }
-  function findCaptionEditor(ed, before) {
-    const imgs = ed.querySelectorAll('img,video');
-    const img = imgs.length ? imgs[imgs.length - 1] : null;
-    const imgR = img ? img.getBoundingClientRect() : null;
-    let best = null, bestScore = -Infinity;
-    for (const el of captionEditables(ed)) {
-      if (!captionVisible(el)) continue;
-      const hint = captionHintOf(el);
-      const hintHit = CAPTION_HINT_RE.test(hint) && hint.replace(/\s+/g, '').length <= 60;
-      const isNew = before ? !before.has(el) : false;
-      const inEd = ed.contains(el);
-      let inImgChain = false;
-      for (let n = img; n && n !== document.body; n = n.parentElement) {
-        if (n.contains && n.contains(el)) { inImgChain = true; break; }
-      }
-      const txt = (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? el.value : el.textContent) || '';
-      const empty = !txt.trim();
-      // 无占位命中又非新出现：只认图片祖先链内的空小框（旧口径），防误抓正文段
-      if (!hintHit && !isNew && !(inImgChain && empty)) continue;
-      if (!hintHit && txt.trim().length > 80) continue;
-      if (el.querySelector && el.querySelector('img,video')) continue;
-      let score = (hintHit ? 100 : 0) + (isNew ? 50 : 0) + (inImgChain ? 30 : 0) + (inEd ? 20 : 0) + (empty ? 10 : 0);
-      if (imgR) {
-        const r = el.getBoundingClientRect();
-        const dist = Math.abs(r.top - imgR.bottom) + Math.abs(r.left - imgR.left) / 4;
-        score -= Math.min(40, dist / 25);
-      }
-      if (score > bestScore) { bestScore = score; best = el; }
-    }
-    return bestScore >= 30 ? best : null;
-  }
   function hoverImage(img) {
     const r = img.getBoundingClientRect();
     const x = Math.max(1, Math.min(innerWidth - 2, r.left + r.width / 2));
@@ -1357,7 +1326,6 @@
     }
     return out;
   }
-  function findInsertButton(ed) { return insertButtonCandidates(ed)[0] || null; }
   // + 钮常 hover 空行才显形：先把光标块滚入视野、模拟 hover 光标块与左侧
   // gutter，再找候选。只派发 mouseover/mousemove，不点击正文，不动选区。
   async function revealInsertTrigger(ed) {
@@ -1733,10 +1701,6 @@
     return Array.prototype.slice.call(ed.querySelectorAll(
       'pre, [class*="code-block" i], [class*="codeblock" i], [data-testid*="code" i]'));
   }
-  function lastCodeBlock(ed) {
-    const nodes = codeBlockNodes(ed);
-    return nodes.length ? nearestBlockOf(nodes[nodes.length - 1], ed) : null;
-  }
   async function insertNativeCode(ed, codeSeg, log) {
     const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim();
     const probe = norm(codeSeg.code).slice(0, 40);
@@ -1923,7 +1887,10 @@
     const to = setTimeout(() => ctl.abort(), 30000);
     let blob;
     try {
-      const res = await fetch(url, { signal: ctl.signal });
+      // 图片只认 https（本机调试 localhost 除外），不带 X Cookie
+      const iu = new URL(String(url), location.origin);
+      if (!(iu.protocol === 'https:' || (iu.protocol === 'http:' && (iu.hostname === 'localhost' || iu.hostname === '127.0.0.1')))) throw new Error(t('图片地址须为 https'));
+      const res = await fetch(iu.toString(), { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const len = Number(res.headers && res.headers.get && res.headers.get('content-length')) || 0;
       if (len > 25 * 1024 * 1024) throw new Error(t('图片超过 25MB，已跳过'));
@@ -2219,7 +2186,10 @@
         const to = setTimeout(() => ctl.abort(), 30000);
         let md;
         try {
-          const res = await fetch(url, { signal: ctl.signal });
+          // 面板临时改 URL 也走设置页同口径校验：https 或 localhost，且不带 Cookie
+          const au = new URL(String(url), location.origin);
+          if (!(au.protocol === 'https:' || (au.protocol === 'http:' && (au.hostname === 'localhost' || au.hostname === '127.0.0.1')))) throw new Error(t('文章地址须为 https（本地调试可用 localhost）'));
+          const res = await fetch(au.toString(), { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           md = (await res.text()).slice(0, 2000000);
         } finally { clearTimeout(to); run.controllers.delete(ctl); }

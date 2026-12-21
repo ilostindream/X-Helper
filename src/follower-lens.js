@@ -531,6 +531,7 @@
 .xamfl-tag.rel { background:rgba(120,86,255,0.15); color:rgb(120,86,255); }
 [data-testid="UserCell"].xamfl-dim { opacity:0.45; transition:opacity 0.15s; }
 [data-testid="UserCell"].xamfl-dim:hover { opacity:1; }
+@media (prefers-reduced-motion: reduce) { [data-testid="UserCell"].xamfl-dim { transition: none; } }
 `;
     const st = document.createElement('style');
     st.id = 'xamfl-style';
@@ -553,6 +554,9 @@
     });
     window.addEventListener('message', (e) => {
       if (e.source !== window || !e.data || e.data.source !== '__XAM_TWEETS__') return;
+      // round10 验章（同 archive-collect）：无章/错章不进 pending 缓存
+      const __n = window.XAM && window.XAM.ingestNonce;
+      if (!__n || e.data.nonce !== __n) return;
       const msg = { users: e.data.users, items: e.data.items, rels: e.data.rels };
       if (!S) { pending.push(msg); return; }            // 设置读完前先缓存
       if (!S.flEnabled) return;                          // 总开关关着：丢弃，不解析不记录

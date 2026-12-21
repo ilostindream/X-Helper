@@ -135,6 +135,10 @@
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || !e.data || e.data.source !== SRC) return;
+    // round10 验章：只认 inject 以入库 nonce 盖章的数据（nonce 由
+    // content.js 挂隔离世界 XAM.ingestNonce），伪造 items 不进归档库。
+    const __n = window.XAM && window.XAM.ingestNonce;
+    if (!__n || e.data.nonce !== __n) return;
     if (Array.isArray(e.data.items)) {
       for (let i = 0; i < e.data.items.length; i++) putTweet(e.data.items[i]);
     }

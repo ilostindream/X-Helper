@@ -10,6 +10,7 @@
  */
 (() => {
   'use strict';
+  const onTick800 = (fn, ms) => (window.XAM && window.XAM.onTick) ? window.XAM.onTick(fn, ms) : setInterval(fn, ms); // 第十一轮 B：常驻任务走 settings 单 800ms tick 分发，settings 未加载时回退独立 interval
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
   const L3 = (zh, en, ja) => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
   if (window.__xamContent) return;
@@ -191,6 +192,10 @@
     const tag = String(node.tagName || '').toUpperCase();
     if (tag === 'BR') return '\n';
     if (tag === 'PRE') return extractPreFence(node);
+    if (node.getAttribute?.('data-streamdown') === 'code-block') {
+      const pre = node.querySelector?.('pre');
+      return pre ? extractPreFence(pre) : '';
+    }
     const wrappedPre = isCodeBlockWrapper(node);
     if (wrappedPre) return extractPreFence(wrappedPre);
     let inner = '';
@@ -265,7 +270,7 @@
   function wakeCodeBlocks(group) {
     for (const block of group.querySelectorAll?.('[data-streamdown="code-block"]') || []) {
       if (block?.getAttribute?.('data-streamdown') === 'code-block' &&
-          block.style?.contentVisibility === 'auto') {
+          block.style && block.style.contentVisibility !== 'visible') {
         block.style.contentVisibility = 'visible';
       }
     }
@@ -298,6 +303,10 @@
     if (!t) return true;
     if (/^WHY[:：]/i.test(t) && !t.replace(/^WHY[:：][^\n]*/i, '').trim()) return true;
     if ((t.match(/```/g) || []).length % 2 === 1) return true;
+    const unfenced = t.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+    if ((/^\[\s*\{/.test(unfenced) || (/^\[/.test(unfenced) && /"id"\s*:/.test(unfenced))) && !/\]$/.test(unfenced)) {
+      return true;
+    }
     const lines = t.split('\n').map(l => l.trim()).filter(Boolean);
     if (lines.some(l => ANGLE_HEADING_LINE_RE.test(l))) {
       if (ANGLE_HEADING_LINE_RE.test(lines[lines.length - 1])) return true;
@@ -362,6 +371,14 @@
 
   function editorText(input) {
     return (input?.value ?? input?.innerText ?? '').replace(/\r\n?/g, '\n').trim();
+  }
+
+  function normalizeEditorComparison(val) {
+    return String(val || '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{2,}/g, '\n')
+      .trim();
   }
 
   function fillPrompt(input, prompt, multiline) {
@@ -480,10 +497,11 @@
       if (account() !== job.account) throw Error('account');
       if (!ownsTab(false) || editor() !== input || privateState(privateMode()) !== 'true') throw Error('interrupted');
       const prompt = job.prompt.replace(/\r\n?/g,'\n').trim();
+      const normalizedPrompt = normalizeEditorComparison(prompt);
       step = 'fill';
       fillPrompt(input, prompt, !!confirm);
       const submit = () => {
-        if (editorText(editor()) !== prompt) { step = 'fill'; return; }
+        if (normalizeEditorComparison(editorText(editor())) !== normalizedPrompt) { step = 'fill'; return; }
         step = 'send';
         return button(SEND_CHAT);
       };
@@ -493,12 +511,42 @@
       if (account() !== job.account) throw Error('account');
       if (!send || !ownsTab(false) || Date.now() >= deadline ||
           privateState(privateMode()) !== 'true') throw Error('editor');
-      send.click();
-      sent = true;
-      step = 'answer';
-      const text = await wait(waitForText(main, button, prompt), 90000);
-      if (account() !== job.account) throw Error('account');
-      return {ok:true,text};
+      // 0.1.29 grok-image.js:556-590：WS 直读与 DOM waitForText 竞速，
+      // userText 归一化不一致忽略，quota 直接抛 rate_limit。
+      let wsResult = null;
+      const canListenWs = Boolean(confirm && typeof window !== 'undefined' && typeof window.addEventListener === 'function');
+      const onWsDone = (ev) => {
+        if (ev?.source !== window || ev?.data?.source !== 'xam:grok-ws-done' || !sent) return;
+        if (ev.origin && ev.origin !== location.origin) return;
+        // 验章：只认 grok-client 回显 nonce 的 ws-done（我方加固，原版无）；无章走 DOM 兜底
+        const __gn = window.XAM && window.XAM.AiBrain && window.XAM.AiBrain.grokNonce ? window.XAM.AiBrain.grokNonce() : '';
+        if (!__gn || ev.data.nonce !== __gn) return;
+        const evUserText = typeof ev.data.userText === 'string' ? ev.data.userText.trim() : '';
+        if (evUserText && normalizeEditorComparison(evUserText) !== normalizedPrompt) return;
+        if (ev.data.ok && typeof ev.data.text === 'string' && ev.data.text.trim()) {
+          wsResult = { ok: true, text: ev.data.text.trim() };
+        } else if (ev.data.ok === false && ev.data.quota) {
+          wsResult = { ok: false, quota: true };
+        }
+      };
+      if (canListenWs) window.addEventListener('message', onWsDone);
+      try {
+        send.click();
+        sent = true;
+        step = 'answer';
+        const domProbe = waitForText(main, button, prompt);
+        const text = await wait(() => {
+          if (wsResult) {
+            if (wsResult.ok) return wsResult.text;
+            if (wsResult.quota) throw Error('quota');
+          }
+          return domProbe();
+        }, 90000);
+        if (account() !== job.account) throw Error('account');
+        return {ok:true,text};
+      } finally {
+        if (canListenWs) window.removeEventListener('message', onWsDone);
+      }
     } catch (err) {
       const failStep = err.message === 'account' ? 'account' : step;
       const failReason = ({quota:'rate_limit',account:'identity',timeout:'timeout',interrupted:'state_changed',
@@ -591,6 +639,26 @@
     return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   })();
   try { window.postMessage({ source: '__XAM_PASTE_CFG__', nonce: ED_NONCE }, location.origin); } catch (e) {}
+  /* round9 B区：作者只读通道（author-about/relay-metrics）与入库通道
+   * （inject→content 被动捕获数据）的会话口令，同 ED/Grok first-arm-wins
+   * 口径：document_start 生成并抢注，inject 侧只认首个 arm。协议字符串
+   * 公开时页面脚本可盲打伪造请求（借登录态查 About/读 Relay）与伪造
+   * 入库数据；加 nonce 后盲打/预埋堵死，只剩同窗实时窃听（与既有通道
+   * 同天花板）。两通道独立 nonce，互不串权。 */
+  const sessionNonce = () => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  };
+  const AUTHOR_NONCE = sessionNonce();
+  const INGEST_NONCE = sessionNonce();
+  const armAuthor = () => { try { window.postMessage({ source: 'xam:author-arm', nonce: AUTHOR_NONCE }, location.origin); } catch (e) {} };
+  armAuthor();
+  try { window.postMessage({ source: '__XAM_INGEST_ARM__', nonce: INGEST_NONCE }, location.origin); } catch (e) {}
+  /* round10：同隔离世界其余 SRC 消费方（archive-collect/follower-lens/
+   * reply-review/workbench）验章共用同一 nonce。只挂隔离世界 XAM，
+   * 页面 MAIN 世界读不到；content 在 manifest 顺序中先于四消费方，
+   * inject 首批数据入队等 arm 盖章补发，消费方监听注册时 nonce 已就绪。 */
+  try { window.XAM = window.XAM || {}; window.XAM.ingestNonce = INGEST_NONCE; } catch (e) {}
   const KEY = 'xam_data_v1';
   const PROFILE_KEY = 'xam_account_profile_v1';  // v1.9.202：本人头像/昵称/粉丝持久快照（工作台跨天兜底）
   const UI_KEY = 'xam_ui_v1';
@@ -834,7 +902,7 @@
     }
   }
 
-  function ensureAuthor(h, name, avatar, fc) {
+  function ensureAuthor(h, name, avatar, fc, uid) {
     let a = state.authors[h];
     if (!a) {
       a = state.authors[h] = { name: name || h, avatar: avatar || '', fc: -1, post: [], reply: [], rt: [] };
@@ -842,6 +910,9 @@
     if (name) a.name = name;
     if (avatar) a.avatar = avatar;
     if (typeof fc === 'number' && fc >= 0) a.fc = fc;
+    // 原版 acct.userId 落盘口径（store.js:250/301）：inject item 的 uid
+    // 此前在 ensureAuthor 被丢，xbti knownId 恒空。只认数字 id、不覆盖已有。
+    if (!a.uid && /^\d{1,25}$/.test(String(uid || ''))) a.uid = String(uid);
     for (let i = 0; i < KINDS.length; i++) {
       if (!Array.isArray(a[KINDS[i]])) a[KINDS[i]] = [];
     }
@@ -853,6 +924,7 @@
   function updateUsers(list) {
     if (!loaded || !Array.isArray(list) || !list.length) return;
     ensureState();
+    mergeAuthorProfiles(list);
     let n = 0;
     for (let i = 0; i < list.length; i++) {
       const u = list[i];
@@ -966,8 +1038,10 @@
   }
 
   function record(it) {
-    if (!it || !it.handle || !isFinite(it.ts)) { stats.bad++; return 'skip'; }
-    const h = String(it.handle).toLowerCase();
+    if (!it || typeof it.handle !== 'string' || !isFinite(it.ts)) { stats.bad++; return 'skip'; }
+    const h = it.handle.replace(/^@+/, '').toLowerCase();
+    // 字段漂移防御：handle 格式与推文 ID 数字校验，缺 ID 不以 "undefined" 入账
+    if (!/^[a-z0-9_]{1,30}$/.test(h) || !/^\d{1,25}$/.test(String(it.id == null ? '' : it.id))) { stats.bad++; return 'skip'; }
     // —— 以下三项与「今天」无关，放在日期过滤之前 ——
     // 流速勋章数据：浏览量 + 互动数（点赞/转推/回复/书签，来自 GraphQL 的 counts，
     // 零额外请求；DOM 兜底通道没有这些字段时保留上一次的已知值）
@@ -978,13 +1052,13 @@
     const hasViews = typeof it.views === 'number' && it.views >= 0 &&
       !(it.views === 0 && prevHeat0 && typeof prevHeat0.v === 'number' && prevHeat0.v > 0);
     const cntKeys = ['like', 'rt', 'rep', 'bm'];
-    const hasCounts = !!c && cntKeys.some((k) => typeof c[k] === 'number');
+    const hasCounts = !!c && cntKeys.some((k) => typeof c[k] === 'number' && isFinite(c[k]) && c[k] >= 0);
     // ⚠ 互动数可以独立于浏览量到达：X 的轻量响应常「只有 counts、没有 views」。
     // 旧写法把两者绑死在同一个 if 里，导致「先到 counts、后到 views」时互动数
     // 被整段丢弃，悬停卡只剩浏览和速度有值。这里解绑，任一到达即合并入库。
     if (hasViews || hasCounts) {
       const prev = meta.heat[idKey] || null;
-      const pick = (k) => (c && typeof c[k] === 'number' ? c[k] : (prev ? prev[k] : undefined));
+      const pick = (k) => (c && typeof c[k] === 'number' && isFinite(c[k]) && c[k] >= 0 ? c[k] : (prev ? prev[k] : undefined));
       const rec = { h: h, ts: it.ts };
       if (hasViews) rec.v = (prev && typeof prev.v === 'number') ? Math.max(prev.v, it.views) : it.views; // 浏览量单调，旧响应不回退
       else if (prev && typeof prev.v === 'number') rec.v = prev.v;
@@ -996,18 +1070,15 @@
       if (JSON.stringify(prev||null)!==JSON.stringify(rec)) { meta.heat[idKey] = rec; markMetaDirty('heat',idKey); }
       if (hasViews) {
         // 同时喂内存库（热榜主数据源）；容量兜底，删最早写入的
-        tweetDataStore.set(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : '') });
-        if (tweetDataStore.size > 6000) {
-          const k0 = tweetDataStore.keys().next().value;
-          if (k0) tweetDataStore.delete(k0);
-        }
+        putTweetData(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : ''),
+          parentId: String(it.parentId || ''), media: Array.isArray(it.media) ? it.media.slice(0, 4) : [], isArticle: !!it.isArticle });
       }
       scheduleMetaSave();
     }
     ensureState();
     if (localDate(it.ts) !== state.date) { stats.notToday++; return 'skip'; }   // 只算今天
     const kind = it.kind === 'reply' ? 'reply' : it.kind === 'rt' ? 'rt' : 'post';
-    const a = ensureAuthor(h, it.name, it.avatar, it.fc);   // 顺手更新粉丝数（重复条目也要更新）
+    const a = ensureAuthor(h, it.name, it.avatar, it.fc, it.uid);   // 顺手更新粉丝数（重复条目也要更新）
     if (it.rel && typeof it.rel === 'object') {
       const r = normRel(it.rel);
       if (r) {
@@ -1036,11 +1107,11 @@
 
   function ingest(items) {
     if (!Array.isArray(items) || !items.length) return;
-    if (!loaded) { pending = pending.concat(items); return; }
+    if (!loaded) { pending = pending.concat(items).slice(-4000); return; }
     stats.rx += items.length;
     stats.batches++;
     if (stats.batches <= 3) {
-      try { console.info(t('[XAM] 接口通道第') + stats.batches + t('批 · ') + items.length + t(' 条'), items[0]); } catch (e) {}
+      try { console.info(t('[XAM] 接口通道第') + stats.batches + t('批 · ') + items.length + t(' 条')); } catch (e) {} // round7 不打印推文/作者对象
     }
     let n = 0;
     for (let i = 0; i < items.length; i++) {
@@ -1079,14 +1150,18 @@
       const out = [];
       if (!Array.isArray(arr)) return out;
       for (let i = 0; i < arr.length; i++) {
-        if (typeof arr[i] === 'string' && out.indexOf(arr[i]) === -1) out.push(arr[i]);
+        if (typeof arr[i] === 'string' && arr[i].length <= 40 && out.length < 2000 && out.indexOf(arr[i]) === -1) out.push(arr[i]); // 第七轮 B：同 text-core uniqIds 封顶
       }
       return out;
     };
     const out = {};
+    let authorTotal = 0; // 第七轮 B：同 text-core 作者总数封顶 20000
     for (const h in (base || {})) {
+      if (authorTotal >= 20000) break;
+      if (typeof h !== 'string' || !h || h.length > 64) continue;
       const a = base[h];
       if (!a) continue;
+      authorTotal++;
       out[h] = {
         name: a.name || h, avatar: a.avatar || '',
         fc: typeof a.fc === 'number' ? a.fc : -1,
@@ -1095,8 +1170,11 @@
       };
     }
     for (const h in (add || {})) {
+      if (typeof h !== 'string' || !h || h.length > 64) continue;
       const a = add[h];
       if (!a) continue;
+      if (!out[h] && authorTotal >= 20000) continue;
+      if (!out[h]) authorTotal++;
       const o = out[h] || (out[h] = { name: a.name || h, avatar: a.avatar || '', fc: -1, rel: null, post: [], reply: [], rt: [] });
       if (a.name) o.name = a.name;
       if (a.avatar) o.avatar = a.avatar;
@@ -1115,7 +1193,7 @@
         const arr = a[k];
         if (!Array.isArray(arr)) continue;
         for (let i = 0; i < arr.length; i++) {
-          if (typeof arr[i] === 'string' && o[k].indexOf(arr[i]) === -1) o[k].push(arr[i]);
+          if (typeof arr[i] === 'string' && arr[i].length <= 40 && o[k].length < 2000 && o[k].indexOf(arr[i]) === -1) o[k].push(arr[i]);
         }
       }
     }
@@ -1182,10 +1260,11 @@
           }
           if (d && d.date === todayStr() && d.authors) {
             state.date = d.date;
-            state.self = d.self || null;
+            state.self = d.self || null; loadSpiritPauseFor(state.self);
             for (const h in d.authors) {
               const a = d.authors[h];
             state.authors[h] = {
+              uid: /^\d{1,25}$/.test(String(a.uid || '')) ? String(a.uid) : '',
               name: a.name || h,
               avatar: a.avatar || '',
               fc: typeof a.fc === 'number' ? a.fc : -1,
@@ -1774,6 +1853,305 @@
     return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname || '');
   }
 
+
+  /* XGuru 0.1.29 作者卡/作者洞察 host（main.js feedTools 接线等价）：
+   * 作者档案缓存 TTL30min/上限3000；About 12s 超时；Relay 冷却8s/批60/
+   * no-store 重试4次退避400ms起。Pro 门禁走 license-core，AI 走既有 xam_ai 通道。 */
+  const authorProfileCache = new Map();
+  const AUTHOR_PROFILE_TTL_MS = 30 * 60 * 1000;
+  const AUTHOR_PROFILE_MAX = 3000;
+  function mergeAuthorProfiles(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const now = Date.now(); let changed = false;
+    for (const u of list) {
+      if (!u || !u.handle) continue;
+      const h = String(u.handle).replace(/^@+/, '').toLowerCase();
+      if (!/^[a-z0-9_]{1,15}$/.test(h)) continue;
+      const prev = authorProfileCache.get(h) || {};
+      const next = Object.assign({}, prev, u, { handle: h, observedAt: now });
+      if (typeof next.followers !== 'number' && typeof next.fc === 'number') next.followers = next.fc;
+      if (typeof next.createdAt === 'string') {
+        const ms = Date.parse(next.createdAt);
+        if (Number.isFinite(ms)) next.createdAt = ms;
+      }
+      if (next.rel && typeof next.rel === 'object') {
+        if (typeof next.rel.f === 'boolean') next.isFollowing = next.rel.f;
+        if (typeof next.rel.fb === 'boolean') next.followedBy = next.rel.fb;
+      }
+      authorProfileCache.delete(h); authorProfileCache.set(h, next); changed = true;
+    }
+    for (const [k, v] of authorProfileCache) {
+      if (now - (v.observedAt || 0) >= AUTHOR_PROFILE_TTL_MS) authorProfileCache.delete(k);
+    }
+    while (authorProfileCache.size > AUTHOR_PROFILE_MAX) {
+      authorProfileCache.delete(authorProfileCache.keys().next().value);
+    }
+    if (changed) {
+      try { window.dispatchEvent(new Event('xam:author-profiles-updated')); } catch (e) {}
+      scheduleScan(0);
+    }
+  }
+  function getAuthorProfile(handle) {
+    const h = String(handle || '').replace(/^@+/, '').toLowerCase();
+    const v = authorProfileCache.get(h);
+    if (!v) return null;
+    if (Date.now() - (v.observedAt || 0) >= AUTHOR_PROFILE_TTL_MS) { authorProfileCache.delete(h); return null; }
+    return v;
+  }
+  // 0.1.31 round2 A：原版 main.js panelTools api.profile=h=>getAuthorProfile(h)
+  // （任意作者，含 userId）；workbench 宿主此前只回自己，xbti hover 的
+  // lookup/feed targetUserId 对他人恒空。桥到 XAM 供 panelHostApi 消费。
+  try { window.XAM = window.XAM || {}; window.XAM.authorProfile = getAuthorProfile; } catch (e) {}
+  const authorAboutInflight = new Map();
+  function requestAuthorAbout(handle) {
+    const h = String(handle || '').replace(/^@+/, '').toLowerCase();
+    if (authorAboutInflight.has(h)) return authorAboutInflight.get(h);
+    const promise = new Promise((resolve) => {
+      const id = 'about-' + sessionNonce();
+      const timer = setTimeout(() => { cleanup(); resolve({ ok: false, status: 0, error: 'timeout' }); }, 12000);
+      const cleanup = () => { clearTimeout(timer); window.removeEventListener('message', onMsg); authorAboutInflight.delete(h); };
+      const onMsg = (ev) => {
+        if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data ||
+            ev.data.source !== 'xam:author-about-done' || ev.data.id !== id ||
+            ev.data.nonce !== AUTHOR_NONCE || ev.data.handle !== h) return;
+        cleanup(); resolve(ev.data);
+      };
+      window.addEventListener('message', onMsg);
+      armAuthor(); // 首 arm 若在 inject 监听就绪前丢失，发送前重 arm 同一 nonce 恢复（first-arm-wins 不换口令）
+      window.postMessage({ source: 'xam:author-about-req', id, handle: h, nonce: AUTHOR_NONCE }, location.origin);
+    });
+    authorAboutInflight.set(h, promise);
+    return promise;
+  }
+  let relayLastAt = 0;
+  const relayQueried = new Set();
+  function requestRelayMetrics(ids) {
+    const clean = [...new Set((ids || []).map(String).filter((x) => /^\d{1,30}$/.test(x)))]
+      .filter((x) => !relayQueried.has(x)).slice(0, 60);
+    if (!clean.length) return;
+    const now = Date.now();
+    if (now - relayLastAt < 8000) return;
+    relayLastAt = now;
+    clean.forEach((x) => relayQueried.add(x));
+    if (relayQueried.size > 400) relayQueried.clear();
+    const attempt = (n) => {
+      const reqId = 'relay-' + sessionNonce(); // 旧版自增序号可预测，页面脚本可盲猜伪造响应
+      const timer = setTimeout(() => window.removeEventListener('message', onMsg), 3000);
+      const onMsg = (ev) => {
+        if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data ||
+            ev.data.source !== 'xam:relay-metrics-res' || ev.data.reqId !== reqId ||
+            ev.data.nonce !== AUTHOR_NONCE) return;
+        clearTimeout(timer); window.removeEventListener('message', onMsg);
+        if (!ev.data.hasStore && n < 4) { setTimeout(() => attempt(n + 1), 400 * Math.pow(2, n)); return; }
+        if (Array.isArray(ev.data.authors) && ev.data.authors.length) mergeAuthorProfiles(ev.data.authors);
+        let dirty = false;
+        for (const t of (ev.data.tweets || [])) {
+          if (!t || !t.id) continue;
+          const prev = tweetDataStore.get(String(t.id));
+          putTweetData(String(t.id), { id: String(t.id), handle: String(t.authorHandle || '').toLowerCase(),
+            views: t.views, ts: t.createdAt, text: t.text || '', likes: t.likes, retweets: t.retweets,
+            replies: t.replies, bookmarks: t.bookmarks });
+          if (!prev || prev.views !== t.views) dirty = true;
+        }
+        if (dirty) scheduleScan(0);
+      };
+      window.addEventListener('message', onMsg);
+      armAuthor();
+      window.postMessage({ source: 'xam:relay-metrics-req', reqId, ids: clean, nonce: AUTHOR_NONCE }, location.origin);
+    };
+    attempt(0);
+  }
+
+  // 0.1.30 全局免打扰跨刷新回填（原版 main.js loadSpiritPause 与设置并行载入）：
+  // snooze 已落盘 xam_spirit_pause_v1:<handle>，账号确认后读回 window.__xamSpiritPause。
+  let spiritPauseLoadedFor = '';
+  function loadSpiritPauseFor(handle) {
+    const h = String(handle || '').toLowerCase();
+    if (!h || spiritPauseLoadedFor === h) return;
+    spiritPauseLoadedFor = h;
+    const store = window.XAM && window.XAM.store;
+    if (!store || !store.loadSpiritPause) return;
+    store.loadSpiritPause(h).then((pause) => {
+      if (String(state.self || '').toLowerCase() === h) window.__xamSpiritPause = pause || null;
+    }).catch(() => {});
+  }
+  let authorCardTool = null;
+  let feedToolsList = null; // 0.1.30 全部 feedTools
+  // inject mediaOf 形状 {t,thumb,u,alt,dur} → 原版图节点 mediaItems
+  // {type:'image'|'video'|'gif',url,alt,durationMs}（copilot.js readPostMedia）。
+  // 此前映射认 x.url/x.type（不存在的字段），mediaItems 恒空。
+  function storeMediaItems(m) {
+    return (Array.isArray(m && m.media) ? m.media : []).map((x) => {
+      if (!x || typeof x !== 'object') return null;
+      const type = x.t === 'photo' || x.type === 'photo' ? 'image' : (x.t || x.type || 'image');
+      const url = String(x.thumb || x.url || x.u || '');
+      if (!url) return null;
+      return { type, url, alt: String(x.alt || ''),
+        durationMs: Number(x.dur) > 0 ? Math.round(Number(x.dur) * 1000) : (Number(x.durationMs) || 0),
+        poster: type === 'image' ? '' : url, videoUrl: type === 'image' ? '' : String(x.u || '') };
+    }).filter(Boolean);
+  }
+  function authorCardHost() {
+    return {
+      activeHandle: () => String(state.self || '').toLowerCase(),
+      authorProfile: getAuthorProfile,
+      metrics: (tweetId) => {
+        const m = tweetDataStore.get(String(tweetId || ''));
+        return m ? { views: m.views, likes: m.likes, retweets: m.retweets, replies: m.replies, bookmarks: m.bookmarks } : null;
+      },
+      extract: (target) => articleSource(target.tweetContainer, target.linkInfo && target.linkInfo.id),
+      hasBenchmark: (handle) => {
+        const W = window.XAM && window.XAM.workbench;
+        return !!(W && W.hasBenchmark && W.hasBenchmark(handle));
+      },
+      addBenchmark: (item) => {
+        const W = window.XAM && window.XAM.workbench;
+        return W && W.addBenchmark ? W.addBenchmark(item) : false;
+      },
+      membership: {
+        active: licPro,
+        verify: async () => licPro(),
+        open: () => {
+          const W = window.XAM && window.XAM.workbench;
+          if (W && W.openMembership) return W.openMembership(); // 透传 close 兼容对象，access 关面板后复验续跑
+          if (W && W.open) W.open();
+          return null;
+        },
+      },
+      local: chrome.storage.local,
+      lang: () => { try { return (window.XAM.I18n && window.XAM.I18n.getLang()) || 'zh'; } catch (e) { return 'zh'; } },
+      isDark: () => document.documentElement.getAttribute('data-xam-theme') === 'dark',
+      isAuthorCardEnabled: () => S.feedAuthorCard !== false,
+      fetchAuthorAbout: requestAuthorAbout,
+      generateAi: (prompt) => new Promise((resolve) => {
+        try {
+          chrome.runtime.sendMessage({ type: 'xam_ai', payload: {
+            system: '你是 X 创作者增长顾问。严格按用户要求输出，不要多余解释。',
+            user: String(prompt || ''), useStyle: false, useVoice: false, temperature: 0.5,
+            maxTokens: 1200 } }, (res) => {
+            if (chrome.runtime.lastError) { resolve({ ok: false, error: chrome.runtime.lastError.message }); return; }
+            const text = res && (res.text || res.content);
+            resolve(text ? { ok: true, text: String(text) } : { ok: false, error: String((res && res.error) || 'ai_failed') });
+          });
+        } catch (e) { resolve({ ok: false, error: String((e && e.message) || e) }); }
+      }),
+      // 0.1.30 feedTools 宿主口径（notification/post-tracking）
+      copy: (url) => { try { return navigator.clipboard.writeText(String(url || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } },
+      // 0.1.30 第四轮 A 区渲染实证修复：原版 getPortal=ensureTip().parentElement
+      // （main.js:190,7316-7331 tip shadow + XP.styles + .wrap）。此前直返
+      // document.body：通知靠面板 light DOM 的全局 X.styles 才有样式（面板未开
+      // 则无样式）、layout 把 dark 类 toggle 到 X 页面 body、wrap 定位回退贴右缘。
+      getPortal: () => {
+        let portal = document.getElementById('xam-tooltip');
+        if (!portal) {
+          portal = document.createElement('div');
+          portal.id = 'xam-tooltip';
+          portal.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483500;pointer-events:none;';
+          const sh = portal.attachShadow({ mode: 'open' });
+          const X = window.XAM || {};
+          sh.innerHTML = '<style>' + (X.styles || '') + '</style><div class="wrap"><div class="tip-layer"></div></div>';
+          document.documentElement.appendChild(portal);
+        }
+        const wrap = portal.shadowRoot.querySelector('.wrap');
+        wrap.classList.toggle('dark', document.documentElement.getAttribute('data-xam-theme') === 'dark');
+        return wrap;
+      },
+      flySpirit: () => {},
+      articleHeaderMenu: () => null,
+      send: (msg) => new Promise((resolve, reject) => {
+        try { chrome.runtime.sendMessage(msg, (res) => {
+          if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message)); else resolve(res);
+        }); } catch (e) { reject(e); }
+      }),
+      settings: () => Object.assign({}, S, { proActive: licPro(), proEmail: '' }),
+      remindersAllowed: (category, eventTime) => {
+        const X = window.XAM || {};
+        if (!X.store || !X.store.allowsReminder) return true;
+        return X.store.allowsReminder(S, category, window.__xamSpiritPause || null, eventTime);
+      },
+      // 0.1.30 原版 readPost(id,owner) 图谱节点口径：咱们无 tap 精确计数通道，
+      // 用已截获的 tweetDataStore 节点组装同形节点（observedCounts 只放实测整数，
+      // 无数据恒 null 诚实 unreadable，不拿 DOM 圆整计数冒充目标口径）。
+      readPost: async (id, owner) => {
+        const self = String(state.self || '').toLowerCase();
+        if (!self || String(owner || '').toLowerCase() !== self) return null;
+        const m = tweetDataStore.get(String(id || ''));
+        if (!m) return null;
+        const observedCounts = {};
+        for (const k of ['views','likes','retweets','replies']) {
+          const v = m[k];
+          if ((typeof v === 'number' || typeof v === 'string') && /^\d+$/.test(String(v))) observedCounts[k] = Number(v);
+        }
+        if (!Object.keys(observedCounts).length) return null;
+        const mediaItems = storeMediaItems(m);
+        return { id: String(id), authorHandle: m.handle || '', text: m.text || '', createdAt: m.ts, observedCounts,
+          inReplyToStatusId: String(m.parentId || ''), mediaItems, isArticle: !!m.isArticle };
+      },
+      openDraft: () => {},
+      activeAccount: () => { try { detectSelf(); } catch (e) {} return String(state.self || '').toLowerCase(); },
+      cachedPost: (id) => {
+        const m = tweetDataStore.get(String(id || ''));
+        if (!m) return null;
+        const mediaItems = storeMediaItems(m);
+        return { id: String(id), text: m.text || '', authorHandle: m.handle || '', handle: m.handle || '',
+          inReplyToStatusId: String(m.parentId || ''), mediaItems, isArticle: !!m.isArticle, views: m.views, likes: m.likes };
+      },
+      metadata: (id) => {
+        const m = tweetDataStore.get(String(id || ''));
+        if (!m) return null;
+        const observedCounts = {};
+        for (const k of ['views','likes','retweets','replies']) {
+          const v = m[k];
+          if ((typeof v === 'number' || typeof v === 'string') && /^\d+$/.test(String(v))) observedCounts[k] = Number(v);
+        }
+        // 原版 metadata = tweetMetaCache 完整图节点（main.js:11100）：
+        // notification-parent directParent 靠 inReplyToStatusId/mediaItems/
+        // isArticle，此前只给计数摘要，卡本体永不渲染。
+        return { id: String(id), authorHandle: m.handle || '', text: m.text || '', createdAt: m.ts, observedCounts,
+          inReplyToStatusId: String(m.parentId || ''), mediaItems: storeMediaItems(m), isArticle: !!m.isArticle };
+      },
+      replyWithHint: (source, tweetContainer, hint) => {
+        const W = window.XAM && window.XAM.workbench;
+        if (!W || !W.openWriting) return;
+        const src = source || articleSource(tweetContainer, '');
+        src.isReply = true;
+        W.openWriting('', tweetContainer, { source: src, task: 'reply', replyTargetEl: tweetContainer, idea: String(hint || '') });
+      },
+    };
+  }
+  function scanAuthorCards(arts) {
+    const X = window.XAM || {};
+    if (X.copilot && !X.copilot.isInsideQuotedCard) X.copilot.isInsideQuotedCard = isInsideQuotedCard;
+    if (!feedToolsList) {
+      const creates = X.feedTools || [];
+      if (!creates.length) return;
+      const host = authorCardHost();
+      feedToolsList = creates.map((create) => { try { return create(host); } catch (e) { return null; } }).filter(Boolean);
+      authorCardTool = feedToolsList[0] || null;
+      if (!authorCardTool) return;
+    }
+    const authorCardOff = S.feedAuthorCard === false;
+    if (authorCardOff && authorCardTool && authorCardTool.removeAllCards) authorCardTool.removeAllCards();
+    const targets = [];
+    const needRelay = [];
+    for (const art of arts) {
+      const handle = detectHandle(art);
+      if (!handle) continue;
+      const headerRow = art.querySelector('[data-testid="User-Name"]');
+      if (!headerRow) continue;
+      const tid = tweetIdOf(art);
+      const timeEl = art.querySelector('time');
+      targets.push({ tweetContainer: art, headerRow, timeEl,
+        linkInfo: { authorHandle: handle, id: tid,
+          url: tid ? location.origin + '/' + handle + '/status/' + tid : '' } });
+      const m = tid ? tweetDataStore.get(String(tid)) : null;
+      if (tid && !(m && m.views > 0) && !getAuthorProfile(handle)) needRelay.push(tid);
+      else if (tid && !(m && m.views > 0)) needRelay.push(tid);
+    }
+    feedToolsList.forEach((tool, i) => { if (authorCardOff && i === 0) return; try { if (tool.scan) tool.scan(targets); } catch (e) { log('feedTool scan', e); } });
+    if (needRelay.length) requestRelayMetrics(needRelay);
+  }
+
   function scan(dirty) {
     syncXamTheme();          // v1.9.68 修订：主题 token 随扫描同步，X 切主题不必刷新页面
     if (isArticlesRoute()) return;   // 文章页不扫推文/不装饰/不挂菜单项，导入按钮由 article-import 管
@@ -1864,13 +2242,33 @@
       recordFromDom(art, handle);
       weiboForwardBtn(art);
     }
-    decorateNoteHosts();   // 主页头部 / 关注粉丝列表同样显示备注（此前只挂推文，查主页会以为没生效）
-    decorateToolbars();
-    markdownMenuHook();    // 分享菜单追加复制原文
-    probeProfileRel();     // 资料页上读关注状态（含同步标签页）
-    cfApply();             // 内容屏蔽（详情页评论区）
-    scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
+    /* 第十一轮 B scan 尾巴门控（原版 main.js:11244-11258 injectFeedDecorations
+     * 先做功能开关/路由前置守卫、无需要不查 DOM；咱们尾巴七项此前每次扫描
+     * 全跑）：页面不可见不装饰（回可见 visibilitychange 已 scheduleScan(0)
+     * 全量补扫）；空脏集扫描（mutation 无推文祖先，多为 X 内部 churn）尾巴
+     * 节流到 800ms 一次并 trailing 补跑，发帖框/菜单装饰最迟 800ms 落地，
+     * 不等 2.5s 全量兜底。全量扫描（dirty=null）尾巴照常。 */
+    if (document.hidden) return;
+    if (dirty && !arts.length) {
+      const now = Date.now();
+      if (now - scanTailAt < 800) {
+        if (!scanTailTimer) scanTailTimer = setTimeout(() => { scanTailTimer = null; if (document.hidden) return; scanTailAt = Date.now(); scanTail(); }, 800 - (now - scanTailAt));
+        return;
+      }
+      scanTailAt = now;
+    } else scanTailAt = Date.now();
+    scanTail();
+    function scanTail() {
+      scanAuthorCards(arts);
+      decorateNoteHosts();   // 主页头部 / 关注粉丝列表同样显示备注（此前只挂推文，查主页会以为没生效）
+      decorateToolbars();
+      markdownMenuHook();    // 分享菜单追加复制原文
+      probeProfileRel();     // 资料页上读关注状态（含同步标签页）
+      cfApply();             // 内容屏蔽（详情页评论区）
+      scheduleRank();        // 本页热门排行榜（防抖 250ms，避免每次扫描都重排）
+    }
   }
+  let scanTailAt = 0, scanTailTimer = null;
 
   // 推文本体 id（v1.9.29）：analytics 链接优先。
   // 引用卡（quoted tweet）内部也有 /status/ 链接，旧「取第一条」会串到被引用推文的
@@ -2456,13 +2854,25 @@
     if (dec.shrink) btn.setAttribute('data-xam-tt', label.textContent);
     else if (!btn.closest('[role="dialog"]')) btn.removeAttribute('data-xam-tt');
   }
+  // round7 长跑：原版 main.js:10495 feedResize 同构，但虚拟列表摘掉的行
+  // 不再触发 resize 回调，unobserve 分支够不着，观察目标随长滚动单调累积。
+  // 自记观察集，observe 时顺手清已脱离文档的行（同 bkContains 过期即删口径）。
+  const feedResizeRows = new Set();
   const feedResize = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      const btn = target.querySelector('.xam-feed-write-btn');
+      const btn = target.isConnected ? target.querySelector('.xam-feed-write-btn') : null;
       if (btn) fitFeedButton(btn);
-      else feedResize.unobserve(target);
+      else { feedResize.unobserve(target); feedResizeRows.delete(target); }
     }
   }) : null;
+  function feedResizeObserve(row) {
+    if (!feedResize || !row) return;
+    if (!feedResizeRows.has(row)) {
+      for (const r of feedResizeRows) if (!r.isConnected) { feedResize.unobserve(r); feedResizeRows.delete(r); }
+      feedResizeRows.add(row);
+    }
+    feedResize.observe(row);
+  }
 
   // 商店版 main.js:7652-7657 onClick：同一次按压越过拖动阈值后松手产生的
   // click（detail>0）不执行面板操作；键盘激活 detail=0 不受影响。咱们
@@ -2502,6 +2912,7 @@
     '.xam-wm-card{padding:4px;border-radius:12px;background:var(--bg);color:var(--fg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.04);animation:wm-in .12s cubic-bezier(.2,.8,.2,1)}' +
     '.xam-wm-wrap.dark .xam-wm-card{box-shadow:0 10px 28px rgba(0,0,0,.52)}' +
     '@keyframes wm-in{from{opacity:0;transform:translateY(-3px) scale(.97)}to{opacity:1;transform:none}}' +
+    '@media (prefers-reduced-motion:reduce){.xam-wm-card{animation:none}.xam-wm-item{transition:none}}' +
     '.xam-wm-item{display:flex;align-items:center;gap:7px;width:100%;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}' +
     '.xam-wm-item:hover{background:var(--soft);color:var(--blue)}' +
     '.xam-wm-item:active{transform:scale(.98)}' +
@@ -2765,7 +3176,7 @@
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
     writeBtnMetaMap.set(btn, { target, art, id });
-    if (feedResize && target.row) feedResize.observe(target.row);
+    feedResizeObserve(target.row);
     fitFeedButton(btn);
     // 流速徽章归位到创作按钮左侧
     const badge = art.querySelector('.xam-heat:not(.xam-heat-q)');
@@ -3529,7 +3940,8 @@
       chrome.storage.local.get([BK_STORE], (res) => {
         if (chrome.runtime && chrome.runtime.lastError) return;
         const c = res && res[BK_STORE];
-        if (c && Array.isArray(c.folders)) { bkFolders = c.folders; bkFoldersAt = c.at || 0; }
+        // 第七轮 B：文件夹缓存封顶 200 条、id/name 限长（存量/导入超限收敛）
+        if (c && Array.isArray(c.folders)) { bkFolders = c.folders.slice(0, 200).map((f) => ({ id: String((f && f.id) || '').slice(0, 64), name: String((f && f.name) || '').slice(0, 100) })); bkFoldersAt = c.at || 0; }
       });
     } catch (e) {}
   }
@@ -3549,19 +3961,22 @@
   function bkContainsOf(id) {
     const e = bkContains.get(id);
     if (!e) return null;
-    if (Date.now() - e.at > 30000) return null;
+    if (Date.now() - e.at > 30000) { bkContains.delete(id); return null; } // 过期即删，会话集合不单调增长
     return e.ids;
   }
 
   function bkSetContains(id, ids) {
+    if (bkContains.has(id)) bkContains.delete(id);
     bkContains.set(id, { ids: ids, at: Date.now() });
+    while (bkContains.size > 500) bkContains.delete(bkContains.keys().next().value);
     bkContainsFail.delete(id);
+    while (bkContainsFail.size > 500) bkContainsFail.delete(bkContainsFail.values().next().value);
   }
 
   // 拉文件夹列表（不带 tweet_id 是权威全量列表）；失败不清缓存，避免一次抖动把好数据冲掉
   async function bkFetchFolders() {
     const items = bkSlice(await bkGql('list', 'GET', {}));
-    const list = items.map((i) => ({ id: String(i.id), name: String(i.name || '') }));
+    const list = items.slice(0, 200).map((i) => ({ id: String(i.id).slice(0, 64), name: String(i.name || '').slice(0, 100) })); // 第七轮 B：封顶 200
     if (list.length || !bkFolders.length) { bkFolders = list; bkSaveCache(); }
     return bkFolders;
   }
@@ -3571,7 +3986,7 @@
     const items = bkSlice(await bkGql('list', 'GET', { tweet_id: tweetId }));
     const ids = new Set(items.filter((i) => i.contains_requested_tweet).map((i) => String(i.id)));
     bkSetContains(tweetId, ids);
-    const fresh = items.map((i) => ({ id: String(i.id), name: String(i.name || '') }));
+    const fresh = items.slice(0, 200).map((i) => ({ id: String(i.id).slice(0, 64), name: String(i.name || '').slice(0, 100) })); // 第七轮 B：封顶 200
     if (fresh.length && !bkSameFolders(bkFolders, fresh)) { bkFolders = fresh; bkSaveCache(); }
     return ids;
   }
@@ -4102,6 +4517,32 @@
   // DOM 兜底（analytics aria-label）也会写入。旧版热榜只认 meta.heat 且要求
   // handle 探测成功，API 没截到的推文整条缺席——这就是「榜上条数偏少」的根因
   const tweetDataStore = new Map();    // id -> { id, handle, views, ts, text }
+  // 唯一写入入口：delete-reinsert 刷新 LRU 序 + while 淘汰封顶 6000
+  // （原版 main.js 两缓存均在唯一写入函数内封顶；此前 Relay/DOM 入径绕过上限）
+  function putTweetData(id, rec) {
+    const k = String(id || '');
+    if (!k) return;
+    // 原版 cacheTweetMetaNode（main.js:1484）合并语义：轻量副本（relay/DOM
+    // 写入无 parentId/media/isArticle）不得抹掉 GraphQL 已入的父帖/媒体，
+    // 否则 notification-parent 卡随写入顺序随机消失。
+    const prev = tweetDataStore.get(k);
+    if (prev && rec && typeof rec === 'object') {
+      rec = Object.assign({}, rec, {
+        parentId: rec.parentId || prev.parentId || '',
+        media: (Array.isArray(rec.media) && rec.media.length) ? rec.media : (prev.media || []),
+        isArticle: !!(rec.isArticle || prev.isArticle),
+        text: rec.text || prev.text || '',
+        handle: rec.handle || prev.handle || '',
+      });
+    }
+    if (tweetDataStore.has(k)) tweetDataStore.delete(k);
+    tweetDataStore.set(k, rec);
+    while (tweetDataStore.size > 6000) {
+      const k0 = tweetDataStore.keys().next().value;
+      if (k0 == null) break;
+      tweetDataStore.delete(k0);
+    }
+  }
   let rankHost = null, rankRoot = null, rankWrap = null, rankListEl = null;
   let rankClosed = false, rankTimer = null, lastShowRank = null, rankResize = null;
   let rankSetEl = null;                // 设置面板（挂在同一 shadow 里）
@@ -4356,7 +4797,7 @@ button.act[hidden] { display: none; }
     rankDockOpen = open;
     rankWrap.classList.toggle('docked-open', open);
     applyRankDock();
-    if (open) { positionRankSettings(); scheduleRankLink(); }
+    if (open) { positionRankSettings(); scheduleRankLink(); if (rankStale) renderRank(); } // 第十一轮 B：收起期间跳过的采集展开即补
     else { hideRankSettings(); }
   }
 
@@ -4918,7 +5359,7 @@ button.act[hidden] { display: none; }
     clearTimeout(window.__xamRankScrollT);
     window.__xamRankScrollT = setTimeout(() => { rankLbTick = false; scheduleRank(); }, 400);
   }, { capture: true, passive: true });
-  setInterval(() => {
+  onTick800(() => {
     if (document.hidden || !booted || !S.showRank || rankClosed || !rankScopeOn()) return;
     scheduleRank();
   }, 2000);
@@ -5040,7 +5481,7 @@ button.act[hidden] { display: none; }
     const rec = { id: id, handle: '', views: views, ts: ts, text: '' };
     const tx = own('[data-testid="tweetText"]');
     if (tx) rec.text = tx.textContent || '';
-    tweetDataStore.set(id, rec);
+    putTweetData(id, rec);
     return rec;
   }
 
@@ -5064,6 +5505,10 @@ button.act[hidden] { display: none; }
   // DOM 兜底），流速 = 浏览量 / 存在时长，0.1h 下限
   const rankItemMeta = new Map();   // id -> { pageY }（滚出虚拟列表后按坐标滚回）
   function collectRanked() {
+    /* 第十一轮 B 采集前置守卫：无需要不采集（此前靠调用方 renderRank 守卫，
+     * 隐藏页/贴边收起仍全量遍历 article + 逐篇 getComputedStyle 祖先走查）。
+     * 返回空由 renderRank 的同名守卫先行拦截，不会把榜刷空。 */
+    if (document.hidden || !S.showRank || rankClosed || !rankScopeOn()) return [];
     const out = [];
     const seen = new Set();
     const arts = document.querySelectorAll('article[data-testid="tweet"]');
@@ -5103,6 +5548,7 @@ button.act[hidden] { display: none; }
     return out;
   }
 
+  let rankStale = false; // 第十一轮 B：贴边收起/隐藏期间跳过采集，展开时补采
   function renderRank() {
     if (!S.showRank || rankClosed || !rankScopeOn()) {
       if (rankHost) rankHost.style.display = 'none';
@@ -5110,6 +5556,9 @@ button.act[hidden] { display: none; }
       clearRankLink();
       return;
     }
+    if (document.hidden) { rankStale = true; return; } // 隐藏页不采集不渲染，回可见扫描补
+    if (rankDock && !rankDockOpen && rankHost) { rankStale = true; return; } // 贴边收起只剩 peek 条，内容不可见不采集
+    rankStale = false;
     ensureRank();
     if (!rankHost || !rankWrap) return;
     injectRankPageStyle();
@@ -5583,6 +6032,7 @@ button.act[hidden] { display: none; }
   };
 
   const cfDecisions = new Map();   // id -> { hide, reason, handle, src }
+  let cfWasApplied = false; // 第十一轮 B：内容屏蔽是否应用过（未应用不跑撤销全文档查询）
   const cfHidden = new Map();      // id -> { handle, reason }（当前被隐藏的评论，供计数条展示）
   const cfRevealed = new Set();    // 用户手动恢复的评论（本次浏览内不再隐藏）
   let cfBarEl = null, cfBarOpen = false;
@@ -5740,7 +6190,11 @@ button.act[hidden] { display: none; }
   function cfApply() {
     const cf = S.contentFilter;
     if (cf && cf.on === true && cfDetailPage() && !licPro()) proLockOnce('content-block', t('内容屏蔽'));
-    if (!cf || cf.on !== true || !cfDetailPage() || !licPro()) { cfRevokeAll(); return; }
+    if (!cf || cf.on !== true || !cfDetailPage() || !licPro()) {
+      if (cfWasApplied) { cfWasApplied = false; cfRevokeAll(); } // 第十一轮 B：应用过才撤销一次
+      return;
+    }
+    cfWasApplied = true;
     const focused = rfFocusedId();
     const cells = document.querySelectorAll('[data-testid="cellInnerDiv"]');
     const list = [];
@@ -5894,6 +6348,8 @@ button.act[hidden] { display: none; }
       const captureDone = (ev) => {
         if (ev.source !== window || !ev.data || ev.data.source !== 'xam:grok-done') return;
         if (ev.origin && ev.origin !== location.origin) return;
+        // 验章：只认 grok-client 回显 nonce 的 done（我方加固，原版无）
+        if (!AB.grokNonce || ev.data.nonce !== AB.grokNonce()) return;
         if (!ev.data.ok && Array.isArray(ev.data.apiFailures) && !capturedFailures) {
           capturedFailures = ev.data.apiFailures;
         }
@@ -5951,7 +6407,7 @@ button.act[hidden] { display: none; }
         const stage = (response && response.stage) || 'channel';
         const step = response && response.step;
         const preparing = stage === 'prepare' && reason === 'timeout';
-        const L = (zh, en) => (uiLocale().startsWith('en') ? en : zh);
+        const L = (zh, en, ja) => L3(zh, en, ja || en); // 三参：ja 译文在 ai-brain-core privateChatError loc 第三参
         const error = typeof AB.privateChatError === 'function'
           ? AB.privateChatError(reason, L, preparing ? step || 'page' : null)
           : (res && res.error) || 'Grok 生成失败';
@@ -6824,7 +7280,10 @@ button.act[hidden] { display: none; }
   }
 
   function saveAiCfg() {
-    try { chrome.storage.local.set({ [AI_CFG_KEY]: aiCfg }); } catch (e) {}
+    // 第七轮 B：写失败明示（既有文案），此前无回调静默吞 QUOTA/IO 失败、
+    // 上层却已 toast「已保存」假成功
+    try { chrome.storage.local.set({ [AI_CFG_KEY]: aiCfg }, () => { if (chrome.runtime && chrome.runtime.lastError) renderToast(t('保存失败，请重试')); }); }
+    catch (e) { renderToast(t('保存失败，请重试')); }
   }
 
   // 找回复框编辑器：弹窗里工具栏与编辑框的层距可能超过 8 层，原来的固定层数会找不到
@@ -7129,6 +7588,7 @@ button.act[hidden] { display: none; }
     if (window.__XAM_INSERTING && Date.now() - (window.__XAM_INSERT_AT || 0) < 15000) {
       console.warn(t('[XAM] 检测到另一个脚本实例正在插入草稿，本次跳过'));
       renderToast(t('上一份草稿还在插入中，请稍 1~2 秒再试'));
+      if (cb) cb(false);
       return;
     }
     window.__XAM_INSERTING = true;
@@ -7196,7 +7656,7 @@ button.act[hidden] { display: none; }
       return;
     }
     try {
-      console.log(t('[XAM] 草稿插入目标:'), ed.getAttribute('data-testid') || t('(无testid)'),
+      if (DEBUG) console.log(t('[XAM] 草稿插入目标:'), ed.getAttribute('data-testid') || t('(无testid)'),
         'modal=' + !!modalRootOf(toolbar), 'replace=' + !!(ed.textContent || '').trim(),
         'btnLit0=' + btnLit(), JSON.stringify(ed.getBoundingClientRect()));
     } catch (e) {}
@@ -8322,7 +8782,7 @@ button.act[hidden] { display: none; }
     m.style.left = left + 'px';
     m.style.top = top + 'px';
     try {
-      console.log(t('[XAM] AI 菜单位置'), { left: left, top: top, cx: cx, cy: cy, rect: { l: r.left, t: r.top, w: r.width }, vw: window.innerWidth, vh: window.innerHeight });
+      if (DEBUG) console.log(t('[XAM] AI 菜单位置'), { left: left, top: top, cx: cx, cy: cy, rect: { l: r.left, t: r.top, w: r.width }, vw: window.innerWidth, vh: window.innerHeight });
     } catch (e) {}
   }
 
@@ -8361,7 +8821,7 @@ button.act[hidden] { display: none; }
       suppressUntil = Date.now() + 3000;
       topGuard = true;
       topGuardUntil = Date.now() + 15000;   // 保护上限 15s，防误判把首屏扫描永久关掉
-      try { console.log(t('[XAM] 检测到回到顶部，进入顶部保护区')); } catch (err) {}
+      try { if (DEBUG) console.log(t('[XAM] 检测到回到顶部，进入顶部保护区')); } catch (err) {}
     }
     if (topGuard && top > TOP_ZONE) topGuard = false;   // 用户离开顶部区，恢复正常扫描
     lastScrollTop = top;
@@ -9126,7 +9586,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     });
     applyCollapsed();
     refreshAutoLink();
-    setInterval(() => {
+    onTick800(() => {
       if (document.hidden || !wrap) return;
       const th = detectTheme();
       if (wrap.getAttribute('data-theme') !== th) wrap.setAttribute('data-theme', th);
@@ -9331,7 +9791,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     }
     if (!h) h = (S.selfHandle || '').toLowerCase();
     if (h && h.toLowerCase() !== (state.self || '').toLowerCase()) {
-      state.self = h;
+      state.self = h; loadSpiritPauseFor(h);
       log(t('识别到本人账号'), h);
       // self 识别前到达的本人资料（fc/头像）此前被 updateUsers 整条丢弃，
       // 粉丝总数快照永远写不进去；识别后立即补投递一次
@@ -9620,7 +10080,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     });
   } catch (e) {}
 
-  setInterval(() => { if (!document.hidden) asTick(); }, 5000);
+  onTick800(() => { if (!document.hidden) asTick(); }, 5000);
 
   /* ---------- 启动 ---------- */
 
@@ -9756,12 +10216,22 @@ button.act svg { display: block; width: 16px; height: 16px; }
     // 页面内任意 iframe/脚本伪造一条消息就能把假推文/关系数据写进本地库并持久化
     // （同仓 backup/follower-lens/mutual 三个监听器都有此校验，唯独主入口漏了）。
     if (e.source !== window) return;
+    if (e.origin && e.origin !== location.origin) return;
     const d = e.data;
     if (!d) return;
     if (d.source === SRC) {
-      if (Array.isArray(d.items) && d.items.length) ingest(d.items);
-      if (Array.isArray(d.users) && d.users.length) updateUsers(d.users);
-      if (Array.isArray(d.rels) && d.rels.length) ingestRels(d.rels);
+      // 入库 nonce（round9）：只认 inject 以 INGEST_NONCE 盖章的被动捕获
+      // 数据，无章/错章一律不入库（封顶+字段校验保留作纵深）。
+      if (d.nonce !== INGEST_NONCE) return;
+      // 入库封顶：同窗伪造消息不能用超大数组打满本地库（正常单响应远低于此）
+      if (Array.isArray(d.items) && d.items.length) ingest(d.items.slice(0, 2000));
+      if (Array.isArray(d.users) && d.users.length) updateUsers(d.users.slice(0, 2000));
+      if (Array.isArray(d.rels) && d.rels.length) ingestRels(d.rels.slice(0, 2000));
+    } else if (d.source === 'xam:author-profiles') {
+      // 本仓无合法发送方（inject 不发此源）；同入库口径只认盖章，防页面
+      // 脚本伪造作者档案 merge 进缓存。
+      if (d.nonce !== INGEST_NONCE) return;
+      if (Array.isArray(d.authors) && d.authors.length) mergeAuthorProfiles(d.authors.slice(0, 2000));
     } else if (d.source === '__XAM_ROUTE__') {
       // 商店版 main.js:3627 handleRouteChange 首行 pathname 未变即返回：
       // 路由消息源字符串公开，页面脚本可同窗 postMessage 伪造/重复派发，
@@ -9779,6 +10249,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
       if (!isArticlesRoute()) detectSelf();
       scheduleScan(0);
     } else if (d.source === DIAG) {
+      // round10 DIAG 盖章：inject 与 SRC 同队列盖章，伪造 diag 不再能
+      // 污染诊断计数（boot/resp 只影响诊断面板，低风险但顺手堵）。
+      if (d.nonce !== INGEST_NONCE) return;
       if (d.type === 'boot') chan.boot = true;
       else if (d.type === 'resp') {
         chan.resp++;
@@ -9922,6 +10395,8 @@ button.act svg { display: block; width: 16px; height: 16px; }
       S = s;
       applySettings();
     });
+    // round12 词典懒加载：词典就绪后静态壳补译 + 动态区重渲染
+    try { if (window.XAM && XAM.I18n && XAM.I18n.onReady) XAM.I18n.onReady(() => { try { if (wrap && XAM.I18n.applyDom) XAM.I18n.applyDom(wrap); } catch (e) {} scheduleScan(0); scheduleRender(); }); } catch (e) {}
   }
 
   function boot() {
@@ -10024,7 +10499,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     // 商店版 main.js:3661-3665 路由轮询 800ms 先 detectHandle 切号感知；
     // 咱们拆开：800ms 只跑轻量账号识别+文章页面板显隐，全量扫描仍 2.5s 兜底
     // （mutation 观察器是主触发），避免 800ms 全量扫时间线。
-    setInterval(() => {
+    onTick800(() => {
       if (document.hidden) return;
       // 商店版 main.js:3661-3688 800ms 轮询兜底 handleRouteChange：inject
       // 路由消息漏发（history 被页面重包等）时，轮询感知路径变化同样收
@@ -10045,7 +10520,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       applyArticlesRoutePanels();
       if (!isArticlesRoute()) detectSelf();
     }, 800);
-    setInterval(() => {
+    onTick800(() => {
       if (document.hidden) return;   // v1.9.110：后台标签页不空转全量扫描
       if (isArticlesRoute()) return;
       scheduleScan(0);
@@ -10117,8 +10592,12 @@ button.act svg { display: block; width: 16px; height: 16px; }
     waitForFn(() => findArticleById(id), 3000, (art) => {
       if (!art) { done(false, 'article-not-found'); return; }
 
-      // 2) 点开这张卡片自己的回复按钮（只点这一张，避免命中别的推文）
-      const replyBtn = () => art.querySelector('[data-testid="reply"]');
+      // 2) 点开这张卡片自己的回复按钮（只点这一张，避免命中别的推文）。
+      // x-web engagement 包装层兼容（商店版 0.1.29 src/core/copilot.js
+      // findReplyButtonById/findTweetActionButtons）：data-engagement-action
+      // 挂在 wrapper 上时 unwrap 到内层 button，引用卡内的按钮不算本卡的，
+      // 无 testid 时 aria「回复/Reply」兜底——findTweetActionButtons 已照搬。
+      const replyBtn = () => findTweetActionButtons(art).replyBtn;
       let b = replyBtn();
       if (!b) { done(false, 'reply-button-not-found'); return; }
       // 点击前记录已有 toolBar：只接受点击后新出现的，或与目标卡片最近的，

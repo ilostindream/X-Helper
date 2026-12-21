@@ -7,7 +7,7 @@
     "description": "Short name (store extShortName equivalent, brand renamed)"
   },
   "appDesc": {
-    "message": "Creator earnings, follow markers, intel cards, AI writing & replies, Markdown import; AI/site as set. Local; sync optional.",
+    "message": "Creator earnings, follow markers, intel cards, AI writing/replies, Markdown import. Local data; some sync on by default.",
     "description": "Round32 E: AI/site disclosure parity with zh_CN/ja within 132 chars (hot topics/benchmarks/exposure/translation/sprite omitted for length)"
   },
   "actionTitle": {

@@ -53,7 +53,7 @@
     { id: 'apple-pay', zh: 'Apple Pay', en: 'Apple Pay' },
     { id: 'google-pay', zh: 'Google Pay', en: 'Google Pay' },
   ];
-  const REFUND_DAYS = 7;
+  const REFUND_DAYS = 7; // 待网站四页退款口径定版后才可进 UI 宣称，当前仅内部常量
   const PRICING_URL = 'https://xhelper.yoxp.com/pricing';
   const BILLING_URL = 'https://xhelper.yoxp.com/account/billing';
 
@@ -456,13 +456,16 @@
   }
   function normalizeTrial(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
-    const status = ['none', 'pending', 'approved', 'rejected'].includes(r.status) ? r.status : 'none';
+    // 商店版 0.1.31 share-trial revoked 态：服务端撤销/到期不得压成
+    // none，否则会员区会重新邀约提交、误报未开通。咱们无试用服务端
+    // 全流程（待拍板不移植），只透传状态诚实降级展示，不假造入口条/弹窗。
+    const status = ['none', 'pending', 'approved', 'rejected', 'revoked', 'expired'].includes(r.status) ? r.status : 'none';
     return {
       status,
-      days: Number(r.days) > 0 ? Math.round(Number(r.days)) : TRIAL_DAYS,
+      days: Number(r.days) > 0 ? Math.min(365, Math.round(Number(r.days))) : TRIAL_DAYS,
       exp: Number(r.exp) > 0 ? Number(r.exp) : null,
-      postUrl: String(r.postUrl || ''),
-      note: String(r.note || ''),
+      postUrl: String(r.postUrl || '').slice(0, 2048),
+      note: String(r.note || '').slice(0, 2048),
     };
   }
   function isSharePostUrl(url) {
@@ -490,30 +493,31 @@
   }
   function privateChatError(reason, L, preparationStep) {
     const loc = typeof L === 'function' ? L
-      : (zh, en) => (String(L || 'zh').toLowerCase().startsWith('en') ? en : zh);
+      : (zh, en, ja) => { const l = String(L || 'zh').toLowerCase(); return l.startsWith('en') ? en : l.startsWith('ja') ? (ja || en) : zh; };
     if (preparationStep === 'account') {
-      return loc('请打开 Grok，确认登录的是当前 X 账号后重试', 'Open Grok and check that you’re signed in to the same X account, then retry.');
+      return loc('请打开 Grok，确认登录的是当前 X 账号后重试', 'Open Grok and check that you’re signed in to the same X account, then retry.', 'Grok を開き、現在と同じ X アカウントでログインしているか確認して再試行してください。');
     }
     if (preparationStep === 'private_toggle' || preparationStep === 'private_state') {
-      return loc('未能开启私密对话。请打开 Grok，检查私密开关后重试', 'Couldn’t start a private chat. Open Grok and check the private chat setting, then retry.');
+      return loc('未能开启私密对话。请打开 Grok，检查私密开关后重试', 'Couldn’t start a private chat. Open Grok and check the private chat setting, then retry.', 'プライベートチャットを開始できませんでした。Grok を開き、プライベートチャットの設定を確認して再試行してください。');
     }
     if (preparationStep === 'fill' || preparationStep === 'send') {
-      return loc('内容还没发出。请打开 Grok，确认可以输入和发送消息后重试', 'Nothing was sent. Open Grok and check that you can type and send a message, then retry.');
+      return loc('内容还没发出。请打开 Grok，确认可以输入和发送消息后重试', 'Nothing was sent. Open Grok and check that you can type and send a message, then retry.', 'まだ送信されていません。Grok を開き、入力と送信ができるか確認して再試行してください。');
     }
     if (preparationStep) {
-      return loc('Grok 页面还没准备好。请打开 Grok，等输入框出现后重试', 'Open Grok and wait for the message box to appear, then retry.');
+      return loc('Grok 页面还没准备好。请打开 Grok，等输入框出现后重试', 'Open Grok and wait for the message box to appear, then retry.', 'Grok のページがまだ準備できていません。Grok を開き、入力欄が表示されてから再試行してください。');
     }
     switch (reason) {
-      case 'rate_limit': return loc('Grok 请求过于频繁或额度已用完，请稍后重试', 'Grok usage limit reached. Please try again later.');
-      case 'identity': return loc('请确认 X 当前登录的账号，再重试', 'Check your current X account and try again.');
-      case 'grok_busy': return loc('Grok 正在生成，请稍后再试', 'Grok is busy. Try again shortly.');
-      case 'timeout': return loc('Grok 响应超时，请稍后重试', 'Grok timed out. Please retry.');
-      case 'state_changed': return loc('Grok 页面有变化，未取回本次草稿', 'The Grok page changed. This draft could not be retrieved.');
-      default: return loc('无法完成 Grok 私密对话，请检查 X 登录状态或在小精灵设置中切换模型', 'Private Grok chat failed. Check your X sign-in or switch models in AI Spirit settings.');
+      case 'rate_limit': return loc('Grok 请求过于频繁或额度已用完，请稍后重试', 'Grok usage limit reached. Please try again later.', 'Grok の利用上限に達しました。しばらくしてから再試行してください。');
+      case 'identity': return loc('请确认 X 当前登录的账号，再重试', 'Check your current X account and try again.', '現在の X アカウントを確認して再試行してください。');
+      case 'grok_busy': return loc('Grok 正在生成，请稍后再试', 'Grok is busy. Try again shortly.', 'Grok が生成中です。少し待ってから再試行してください。');
+      case 'timeout': return loc('Grok 响应超时，请稍后重试', 'Grok timed out. Please retry.', 'Grok がタイムアウトしました。再試行してください。');
+      case 'state_changed': return loc('Grok 页面有变化，未取回本次草稿', 'The Grok page changed. This draft could not be retrieved.', 'Grok のページが変化したため、今回の下書きを取得できませんでした。');
+      default: return loc('无法完成 Grok 私密对话，请检查 X 登录状态或在小精灵设置中切换模型', 'Private Grok chat failed. Check your X sign-in or switch models in AI Spirit settings.', 'Grok のプライベートチャットを完了できませんでした。X のログイン状態を確認するか、AI 精霊の設定でモデルを切り替えてください。');
     }
   }
 
   /* ---------- 大脑调度（照原版 createBrain 形态） ---------- */
+  const tt = (s) => { try { return root.XAM && typeof root.XAM.t === 'function' ? root.XAM.t(s) : s; } catch (e) { return s; } };
   function createBrain(transport) {
     const t = transport || {};
     async function generate(prompt, opts) {
@@ -522,16 +526,16 @@
       const fn = engine === 'grok' ? t.callGrok : engine === 'pro' ? t.callPro : t.callCustom;
       if (typeof fn !== 'function') {
         return { ok: false, engine, provider: providerIdOf(engine), code: 'engine_unavailable',
-          error: engine === 'grok' ? '当前页面无法访问 X Grok' : engine === 'pro' ? '当前环境不支持 Pro 云端' : '当前环境不支持自定义 API' };
+          error: tt(engine === 'grok' ? '当前页面无法访问 X Grok' : engine === 'pro' ? '当前环境不支持 Pro 云端' : '当前环境不支持自定义 API') };
       }
       try {
         const res = await fn(String(prompt || ''), o);
-        if (!res || typeof res !== 'object') return { ok: false, engine, provider: providerIdOf(engine), error: 'AI 返回格式异常' };
+        if (!res || typeof res !== 'object') return { ok: false, engine, provider: providerIdOf(engine), error: tt('AI 返回格式异常') };
         return Object.assign({ engine, provider: providerIdOf(engine) }, res);
       } catch (e) {
         // 商店版 core/ai-brain.js createBrain：异常无 message 时按引擎给
         // 兜底文案（Grok 调用失败 / API 调用失败），不统一成 AI 调用失败。
-        const fallback = engine === 'grok' ? 'Grok 调用失败' : engine === 'custom' ? 'API 调用失败' : 'AI 调用失败';
+        const fallback = tt(engine === 'grok' ? 'Grok 调用失败' : engine === 'custom' ? 'API 调用失败' : 'AI 调用失败');
         return { ok: false, engine, provider: providerIdOf(engine), error: (e && e.message) || fallback };
       }
     }
@@ -551,22 +555,46 @@
     createBrain,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (typeof window === 'undefined') { root.XAM = root.XAM || {}; root.XAM.AiBrain = api; } // Service Worker
+  /* round13a 挂载修复（对照商店版 0.1.30 core/ai-brain.js 末尾无条件
+   * else root.XP = Object.assign(root.XP || {}, { aiBrain: api })，
+   * 无 window 判断）：此前纯逻辑版仅 typeof window === 'undefined' 时
+   * 挂载、桥版要求 window + document，而 background.js 先做
+   * globalThis.window = globalThis shim（license-core 以 window.XAM
+   * 挂载），SW 内两条件皆不满足，AiBrain 永不挂载、BRAIN() 恒 null——
+   * readEngineMode 恒 custom（Grok/Pro 云端路径不可达）、
+   * handleProMessage 端点表恒空、proFetch 错误文案走英文码直出。
+   * 现按 document 分流：无 document（SW / Node）挂纯逻辑 api；
+   * window + document（content）走下方桥版。重复加载不覆盖已挂载
+   * 版本（纯版保身份、桥版不重复 arm/listener）；纯版先挂时 content
+   * 加载升级为桥版。行为变更：SW 内引擎选择、Pro 端点表与
+   * classify/errorText 三语文案自此实际生效，文案一字未改；
+   * createBrain 的 tt 键已在 i18n-sw 30 键子集内（round12 守卫）。 */
+  root.XAM = root.XAM || {};
+  if (typeof document === 'undefined' && !root.XAM.AiBrain) root.XAM.AiBrain = api;
 
   /* ---------- 浏览器桥：Grok 调用 / 周额度 / 签名 warmup ----------
    * 与 MAIN world 的 src/grok-client.js 用 postMessage 通信（同源校验 + 随机 id）。 */
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    root.XAM = root.XAM || {};
-    if (!root.XAM.AiBrain) {
+    if (!(root.XAM.AiBrain && typeof root.XAM.AiBrain.callGrok === 'function')) {
       const GROK_REQ = 'xam:grok-req', GROK_PROGRESS = 'xam:grok-progress', GROK_DONE = 'xam:grok-done';
       const QUOTA_REQ = 'xam:grok-quota-req', QUOTA_DONE = 'xam:grok-quota-done';
       const QUOTA_KEY = 'xam_grok_quota_v1';
+      // Grok 命令通道口令（与 inject RV/HOT 同款 first-arm-wins）：无 nonce 时
+      // 页面第三方脚本可借扩展签名烧 Grok 额度并读结果（原版同病，本轮补齐）。
+      const GROK_NONCE = (() => {
+        try { return crypto.randomUUID(); } catch (e) {}
+        return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+      })();
+      const armGrok = () => { try { window.postMessage({ source: 'xam:grok-arm', nonce: GROK_NONCE }, location.origin); } catch (e) {} };
+      armGrok();
       let seq = 0;
       const pending = new Map(), pendingQuota = new Map();
       window.addEventListener('message', (ev) => {
         if (ev.source !== window || !ev.data) return;
         if (ev.origin && ev.origin !== location.origin) return;
         const d = ev.data;
+        // 验章：只认 grok-client 回显 GROK_NONCE 的 progress/done/quota（我方加固，原版无）
+        if (d.nonce !== GROK_NONCE) return;
         if (d.source === GROK_PROGRESS) {
           const p = pending.get(d.id);
           if (p) {
@@ -631,7 +659,7 @@
           };
           const timer = setTimeout(onTimeout, timeoutMs);
           pending.set(id, { resolve, timer, onTimeout, timeoutMs, progressLen: 0, onProgress: o.onProgress });
-          window.postMessage({ source: GROK_REQ, id, prompt: String(prompt || ''), temporaryChat: true }, location.origin);
+          armGrok(); window.postMessage({ source: GROK_REQ, id, nonce: GROK_NONCE, prompt: String(prompt || ''), temporaryChat: true }, location.origin);
         });
       }
       let lastQuotaFetchAt = 0;
@@ -644,7 +672,7 @@
           const id = ++seq;
           const timer = setTimeout(() => { pendingQuota.delete(id); resolve(null); }, 20000);
           pendingQuota.set(id, { resolve, timer, handle: String(handle || '').toLowerCase() });
-          window.postMessage({ source: QUOTA_REQ, id }, location.origin);
+          armGrok(); window.postMessage({ source: QUOTA_REQ, id, nonce: GROK_NONCE }, location.origin);
         });
       }
       function readGrokQuota() {
@@ -655,10 +683,10 @@
         });
       }
       function warmupGrok() {
-        try { window.postMessage({ source: 'xam:grok-warmup' }, location.origin); } catch (e) {}
+        armGrok(); try { window.postMessage({ source: 'xam:grok-warmup', nonce: GROK_NONCE }, location.origin); } catch (e) {}
       }
       root.XAM.AiBrain = Object.assign({}, api, {
-        callGrok, refreshGrokQuota, readGrokQuota, warmupGrok, GROK_QUOTA_KEY: QUOTA_KEY,
+        callGrok, refreshGrokQuota, readGrokQuota, warmupGrok, GROK_QUOTA_KEY: QUOTA_KEY, grokNonce: () => { armGrok(); return GROK_NONCE; },
       });
     }
   }

@@ -452,6 +452,10 @@
         || (t.noteTweet && t.noteTweet.noteTweetResults && t.noteTweet.noteTweetResults.result
         && t.noteTweet.noteTweetResults.result.text) || '';
       const kind = isReply ? 'reply' : isArticle ? 'article' : 'post';
+      // 商店版 0.1.31 core/parse.js parseContent publicLinks 原文口径：
+      // https 外链去 query/hash（Play 商店保留 id）、排除 x/twitter/t.co、≤240 字、去重取 3。
+      const publicLinks = urls.filter(u => typeof u==='string' && /^https:\/\/[a-z0-9.-]+\//i.test(u))
+        .map(u=>u.match(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=[a-z0-9_.]+/i)?.[0]||u.split(/[?#]/,1)[0]).filter(u=>u.length<=240 && !/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com|t\.co)\//i.test(u));
       posts.push({
         id: postId,
         ...(inReplyToStatusId ? { inReplyToStatusId } : {}),
@@ -474,6 +478,7 @@
         ...(artTitle ? { title: artTitle } : {}),
         ...(articleId ? { articleId } : {}),
         ...(articleExcerpt(artObj) ? { articleExcerpt: articleExcerpt(artObj) } : {}),
+        ...(publicLinks.length ? { publicLinks: [...new Set(publicLinks)].slice(0,3) } : {}),
       });
     }
     // v1.9.202（对齐 XGuru）：contentPageQuery 的 viewer 节点带本人头像/昵称，

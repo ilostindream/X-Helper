@@ -8,6 +8,7 @@
  * 只在数据分析页、默认开、设置页可关、12 小时最多一次、只改时间范围。 */
 (function () {
   'use strict';
+  const onTick800 = (fn, ms) => (window.XAM && window.XAM.onTick) ? window.XAM.onTick(fn, ms) : setInterval(fn, ms); // 第十一轮 B：常驻任务走 settings 单 800ms tick 分发，settings 未加载时回退独立 interval
   if (window.__xamEarningsUi) return; // 双重注入不叠监听/定时器
   const SC = window.XAM && window.XAM.EarningsSyncCore;
   const EC = window.XAM && window.XAM.EarningsCore;
@@ -22,6 +23,15 @@
   const PROFILE = 'xam_account_profile_v1';// v1.9.202：本人头像/昵称/粉丝快照（对齐 XGuru 按账号持久保存）
   const AUTO = 'xam_earn_auto_v1';         // 自动同步时间戳
   const CTRL = '__XAM_EARN_CTRL';
+  /* 立即同步/收益捕获通道口令（我方安全加固，原版无此机制）：本页生成随机
+   * nonce，加载即 arm 注册（first-arm-wins），命令带 nonce、响应回显，
+   * 本侧验章才落盘。常量提前定义避 TDZ（maybeBackfill/监听先于同步段）。 */
+  const SYNC_REQ = '__XAM_SYNC_REQ__';
+  const SYNC_RES = '__XAM_SYNC_RES__';
+  const SYNC_NONCE = (() => {
+    try { return crypto.randomUUID(); } catch (e) {}
+    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+  })();
   // 读失败守卫：get 出 lastError 时 r 为空，按空数据整包写回会冲掉存量收益/模板/资料
   const readFailed = () => !!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError);
 
@@ -29,15 +39,45 @@
    * 同步前后对比 detectNewPayoutArrival → 先 markPayoutCelebrated 落盘防重弹 → 揭晓弹窗；
    * 发薪窗口 showChecking 每日一次。时区设置缓存（storage 变更同步更新）。 */
   let tzSetting = 'auto';
+  // 商店版 0.1.31 main.js/view.js：选定时区同步进 tz.setCurrent，
+  // 首帧渲染前各消费方（作者卡/年报/快照）用同一解析值。
+  const syncCurrentTz = () => {
+    try {
+      const T = window.XAM && window.XAM.Timezone;
+      if (T && typeof T.setCurrent === 'function') T.setCurrent(uiTz());
+    } catch (e) {}
+  };
+  // 同 workbench resolveZone/store-adapter 迁移口径：迁移前上海默认按
+  // auto 解析；设置被清空（newValue 缺席）回 auto，不留旧选定值——
+  // 否则 clearAll 后本监听会把已清时区重新 setCurrent 回去串桶。
+  const applyTzSetting = (st) => {
+    let z = st && typeof st.timezone === 'string' ? st.timezone : 'auto';
+    if (z === 'Asia/Shanghai' && !(st && st.tzV >= 2)) z = 'auto';
+    tzSetting = z;
+  };
   try {
     chrome.storage.local.get('xam_settings_v1', (r) => {
-      const st = (r && r['xam_settings_v1']) || {};
-      if (typeof st.timezone === 'string') tzSetting = st.timezone;
+      applyTzSetting(r && r['xam_settings_v1']);
+      syncCurrentTz();
     });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes.xam_settings_v1) return;
-      const st = changes.xam_settings_v1.newValue || {};
-      if (typeof st.timezone === 'string') tzSetting = st.timezone;
+      const prevTz = uiTz();
+      applyTzSetting(changes.xam_settings_v1.newValue);
+      syncCurrentTz();
+      // 商店版 0.1.31 main.js 设置保存切区：recordFollowerSnapshot 按新区重建当日桶
+      // （postSnaps 由工作台 refreshSnapshots 同口径重建）；读失败不写回。
+      if (uiTz() !== prevTz && FT && typeof FT.recordFollowerSnapshot === 'function') {
+        try {
+          chrome.storage.local.get(META, (res) => {
+            if (readFailed()) return;
+            const m = res && res[META];
+            if (!m || typeof m !== 'object') return;
+            FT.recordFollowerSnapshot(m, Date.now(), uiTz());
+            chrome.storage.local.set({ [META]: m }, () => void (chrome.runtime && chrome.runtime.lastError));
+          });
+        } catch (e) {}
+      }
     });
   } catch (e) {}
   const uiLang = () => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' || l === 'ja' ? l : 'zh'; } catch (e) { return 'zh'; } };
@@ -47,7 +87,7 @@
       const S = window.XAM && window.XAM.settings;
       if (S && typeof S.resolveTimezone === 'function') return S.resolveTimezone(tzSetting, uiLang());
     } catch (e) {}
-    return tzSetting && tzSetting !== 'auto' ? tzSetting : 'UTC';
+    return tzSetting && tzSetting !== 'auto' ? tzSetting : (uiLang() === 'en' ? 'America/New_York' : 'Asia/Shanghai');
   }
   const payoutCelebration = () => (window.XAM && window.XAM.payoutCelebration) || null;
 
@@ -84,9 +124,18 @@
       if (!DC || !PC || !prev || !m) return;
       const arrived = DC.detectNewPayoutArrival(prev, m, prev.celebratedPayouts || {}, Date.now(), uiTz());
       if (!arrived) return;
-      const snaps = prevSnapshots && typeof prevSnapshots === 'object' ? prevSnapshots : {};
-      const snap = snaps[arrived.date] || (prev.nextPayoutDate ? snaps[prev.nextPayoutDate] : null) || null;
-      const variance = DC.computePayoutVariance(m.daily || {}, m.payouts || [], arrived, snap);
+      // 0.1.30 main.maybeCelebrateNewPayout：forecast=forecastHistory 同日行，
+      // variance 只用 forecast.snapshot（无发放前快照不算偏差）
+      const store = window.XAM && window.XAM.store;
+      const history = store && store.forecastHistory ? store.forecastHistory({
+        ocr: { payouts: m.payouts || [] },
+        payoutForecasts: m.payoutForecasts || {},
+        payoutEstimateSnapshots: prevSnapshots && typeof prevSnapshots === 'object' ? prevSnapshots : {},
+      }) : [];
+      const forecast = history.find((row) => row.date === arrived.date) || null;
+      const variance = forecast
+        ? DC.computePayoutVariance(m.daily || {}, m.payouts || [], arrived, forecast.snapshot)
+        : null;
       const payouts = Array.isArray(m.payouts) ? m.payouts : [];
       // 商店版 main.js:543 totalEarned = total ?? null：无累计且无发放记录时
       // 显缺数（null→下游 —），不假装 $0；有记录才按记录求和兜底
@@ -108,6 +157,7 @@
               const prof = (r && r[PROFILE]) || {};
               const payload = {
                 payout: arrived,
+                forecast,
                 variance,
                 totalEarned,
                 payoutCount: payouts.length,
@@ -127,11 +177,14 @@
                     window.dispatchEvent(ev);
                     handled = !!(ev.detail && ev.detail.handled);
                   } catch (e) {}
-                  if (!handled && window.XAM && window.XAM.SharePoster) {
-                    window.XAM.SharePoster.openSharePoster({
+                  if (!handled && window.XAM) {
+                    // round11c：海报模块 document_idle 未到时排队等就绪，不静默丢点击
+                    const openPayoutPoster = (SP) => { if (SP) SP.openSharePoster({
                       handle: pl.handle, name: pl.displayName, avatar: pl.avatar,
                       total: pl.totalEarned, payouts: pl.recentPayouts, tz: uiTz(),
-                    }, { lang: uiLang(), payoutCelebration: pl });
+                    }, { lang: uiLang(), payoutCelebration: pl }); };
+                    if (window.XAM.SharePoster) openPayoutPoster(window.XAM.SharePoster);
+                    else if (window.XAM.share && window.XAM.share.whenPoster) window.XAM.share.whenPoster().then(openPayoutPoster);
                   }
                 },
                 onClose: (res) => {
@@ -295,7 +348,7 @@
           // 不带 handle、不会触发切号，清的只是 overview 触发时的旧值）。
           if (switchedAcct) {
             m.daily = {}; m.recent = {}; m.recentHourly = {}; m.backfillHourly = []; m.todayTrace = {};
-            m.payoutEstimateSnapshots = {}; m.celebratedPayouts = {}; // 快照/庆祝记录按账号隔离，防串号
+            m.payoutEstimateSnapshots = {}; m.celebratedPayouts = {}; m.payoutForecasts = {}; // 快照/庆祝记录按账号隔离，防串号
             m.followDaily = {}; m.recentFollows = {}; m.followerSnapshots = {}; m.followerTrace = [];
             m.followSchemaVersion = 0; m.followersMigratedAt = 0; m.followersBackfilledAt = 0; delete m.verifiedFollowers;
             if (!Array.isArray(meta.payouts)) m.payouts = [];
@@ -368,6 +421,20 @@
           }
           // 发薪庆祝新字段默认值（原版 store emptyAccount: payoutEstimateSnapshots/celebratedPayouts）
           if (!m.payoutEstimateSnapshots || typeof m.payoutEstimateSnapshots !== 'object') m.payoutEstimateSnapshots = {};
+          if (!m.payoutForecasts || typeof m.payoutForecasts !== 'object') m.payoutForecasts = {};
+          // 0.1.30 store.mergeOcr：到账合并后把可对照快照固化进 payoutForecasts
+          if (meta && Object.prototype.hasOwnProperty.call(meta, 'payouts')) {
+            try {
+              const st = window.XAM && window.XAM.store;
+              if (st && st.forecastHistory) {
+                m.payoutForecasts = Object.fromEntries(st.forecastHistory({
+                  ocr: { payouts: m.payouts || [] },
+                  payoutForecasts: m.payoutForecasts,
+                  payoutEstimateSnapshots: m.payoutEstimateSnapshots,
+                }).map(({ date, snapshot }) => [date, snapshot]));
+              }
+            } catch (e) {}
+          }
           if (!m.celebratedPayouts || typeof m.celebratedPayouts !== 'object') m.celebratedPayouts = {};
           const prevSnapshots = prev.payoutEstimateSnapshots;
           const isPayoutSync = !!(meta && Object.prototype.hasOwnProperty.call(meta, 'payouts'));
@@ -427,7 +494,8 @@
         const daily = (r && r[META] && r[META].daily) || {};
         if (Object.keys(daily).length >= 60) return;
         chrome.storage.local.set({ [BF]: { at: now, status: 'pending' } }, () => {
-          window.postMessage({ source: CTRL, type: 'backfill90' }, location.origin);
+          try { window.postMessage({ source: SYNC_REQ, type: 'arm', nonce: SYNC_NONCE }, location.origin); } catch (e) {}
+          window.postMessage({ source: CTRL, type: 'backfill90', nonce: SYNC_NONCE }, location.origin);
         });
       });
     } catch (e) {}
@@ -636,6 +704,7 @@
               // 原版 store.mergeContent：inReplyTo/noteExcerpt 旧值兜底，补回父帖即回复
               if (!mergedPost.inReplyToStatusId && old.inReplyToStatusId) { mergedPost.inReplyToStatusId = old.inReplyToStatusId; mergedPost.kind = 'reply'; }
               if (!mergedPost.noteExcerpt && old.noteExcerpt) mergedPost.noteExcerpt = old.noteExcerpt;
+              if (!mergedPost.publicLinks && old.publicLinks) mergedPost.publicLinks = old.publicLinks; // 0.1.31 parse.js publicLinks 旧值兜底
               if ((!mergedPost.media || mergedPost.media === 'none') && old.media && old.media !== 'none') { mergedPost.media = old.media; mergedPost.hasMedia = true; }
               if (old.articleExcerpt) mergedPost.articleExcerpt = SC.bestExcerpt(old.articleExcerpt, mergedPost.articleExcerpt);
               if (mergedPost.articleId && mergedPost.kind !== 'reply') mergedPost.kind = 'article';
@@ -643,16 +712,20 @@
             byId.set(String(p.id), mergedPost);
           }
           const cutoff = Date.now() - 120 * 86400000;
+          // 第七轮 B 存储增长：120 天窗口外再封条数 5000（同原创归档
+          // POST_ARCHIVE_CAP 口径；原版 store.js mergeContent 亦只有
+          // KEEP_POST_DAYS=120，高频发帖/回复 120 天可累积数万条整包重写）。
           const merged = [...byId.values()]
             .filter((p) => Number(p.createdAt) >= cutoff)
-            .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+            .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+            .slice(0, 5000);
           // 已缓存标题先回填（原版 mergeContent 末尾 applyArticleTitles）
           SC.applyArticleTitles(merged, prev.articleTitles || {});
           const handle = posts.handle || prev.handle || null;
           const userId = posts.userId || prev.userId || null;
           chrome.storage.local.set({ xam_earnings_content_v1: {
             posts: merged, updatedAt: Date.now(), handle, userId,
-            articleTitles: prev.articleTitles || {},
+            articleTitles: SC.mergeArticleTitleCache(prev.articleTitles || {}, {}), // 第七轮 B：同原版标题缓存封顶 400，导入/存量超限在此收敛
           } }, () => maybeFetchArticleTitles({ posts: merged, handle, userId }));
         });
       } catch (e) {}
@@ -664,7 +737,8 @@
   window.addEventListener('message', (ev) => {
     if (ev.source !== window || (ev.origin && ev.origin !== location.origin)) return;
     const d = ev.data;
-    if (!d || d.source !== '__XAM_EARN__') return;
+    // 验章：只认 earnings-tap 回显 SYNC_NONCE 的 capture/tpl/ack（我方加固，原版无）
+    if (!d || d.source !== '__XAM_EARN__' || d.nonce !== SYNC_NONCE) return;
     if (d.type === 'capture') onCapture(d.kind, d.text, d.encoding, d.verifiedOnly);
     else if (d.type === 'backfill-ack') {
       try { chrome.storage.local.set({ [BF]: { at: Date.now(), status: d.ok ? 'ok' : 'unavailable' } }); } catch (e) {}
@@ -674,7 +748,9 @@
         chrome.storage.local.get(TPL, (r) => {
           if (readFailed()) return;
           const cur = (r && r[TPL]) || {};
-          const next = Object.assign({}, cur);
+          // 第七轮 B：模板键白名单收敛（存量/导入塞入的任意键不再永久留盘）
+          const next = {};
+          for (const kk of ['overview', 'content', 'articles']) if (cur[kk]) next[kk] = cur[kk];
           // 模板只接受 X 官方域名上对应只读查询，防存储被污染后带认证头重放到外站
           const op = d.kind === 'overview' ? 'accountoverviewdailyquery' : d.kind === 'content' ? 'contentpagequery'
             : d.kind === 'articles' ? '(?:userarticlestweets|articleentitiesslice)' : '';
@@ -684,8 +760,10 @@
               ['x.com', 'api.x.com', 'twitter.com', 'api.twitter.com'].includes(u.hostname.replace(/\.$/, '')) &&
               /^(GET|POST)$/i.test((d.tpl.init && d.tpl.init.method) || 'GET') &&
               new RegExp('/graphql/[^/]+/' + op + '$', 'i').test(u.pathname); } catch (e) {}
-          if (tplOk) next[d.kind] = { url: String(d.tpl.url), init: { method: (d.tpl.init && d.tpl.init.method) || 'GET',
-            ...(d.tpl.init && typeof d.tpl.init.body === 'string' ? { body: d.tpl.init.body } : {}) } };
+          // 第七轮 B：url/body 单条封顶（2048 同媒体 url 口径、32768 足够
+          // GraphQL variables；此前 nonce 通道可把任意长字符串落盘）
+          if (tplOk) next[d.kind] = { url: String(d.tpl.url).slice(0, 2048), init: { method: (d.tpl.init && d.tpl.init.method) || 'GET',
+            ...(d.tpl.init && typeof d.tpl.init.body === 'string' ? { body: d.tpl.init.body.slice(0, 32768) } : {}) } };
           chrome.storage.local.set({ [TPL]: next });
         });
       } catch (e) {}
@@ -694,12 +772,6 @@
 
   /* v1.9.199 立即同步：独立 nonce 命令桥，触发 MAIN world 重放本页自己的
    * overview + content 只读查询；与 90 天补齐通道隔离，结果仍走 onCapture 落盘。 */
-  const SYNC_REQ = '__XAM_SYNC_REQ__';
-  const SYNC_RES = '__XAM_SYNC_RES__';
-  const SYNC_NONCE = (() => {
-    try { return crypto.randomUUID(); } catch (e) {}
-    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2);
-  })();
   let syncArmed = false;
   function syncPost(data) {
     try {
@@ -711,7 +783,7 @@
   let syncSeq = 0;
   const syncWaiters = new Map();
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data || ev.data.source !== SYNC_RES) return;
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data || ev.data.source !== SYNC_RES || ev.data.nonce !== SYNC_NONCE) return; // 验章+reqId（我方加固，原版无）
     if (ev.data.type === 'articlesDone') { onArticlesDone(ev.data); return; }
     if (ev.data.type !== 'syncDone') return;
     const cb = syncWaiters.get(ev.data.reqId);
@@ -834,9 +906,9 @@
     } catch (e) { done(); }
   }
   function startAutoSync() {
-    if (autoTimer) clearInterval(autoTimer);
+    if (typeof autoTimer === 'function') autoTimer(); else if (autoTimer) clearInterval(autoTimer); // 第十一轮 B：同 workbench hotTimer 口径
     // 每 30 秒检查一次是否到点，真正间隔由 earnSyncIntervalMin 控制
-    autoTimer = setInterval(() => {
+    autoTimer = onTick800(() => {
       if (document.visibilityState !== 'visible') return;
       autoSyncOnce(false);
     }, 30000);

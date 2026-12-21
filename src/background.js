@@ -5,7 +5,11 @@
  * 3. AI 草稿：代调 OpenAI 兼容接口（服务进程无跨域限制，密钥存本地）
  */
 
-importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js', 'update-state-core.js', 'update-check-background.js'); // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // workbench-core：换仓事务在 SW 内用同一 planAccountSwitch // i18n v1.9.127：SW 里先加载词典与语言状态
+globalThis.window = globalThis; // license-core.js 以 window.XAM 挂载，SW 内 shim 后共用
+// round11a SW 瘦身：settings.js(62.9KB)+workbench-core.js(249.4KB) 移出闭包，
+// SW 只用 storageKeys 表与换仓 planAccountSwitch，改载逐字搬运的 sw-core.js(7.8KB)，
+// 双跑测试锁死不漂移。经典 SW importScripts 只能初始求值期调用，不做 handler 懒加载。
+importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'store/xbti/background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js'); // 0.1.30 新模块后台（xbti/post-tracking/payout-feedback，注册 XAM.bgHandlers） // round6 license-core: proAuthToken 验签+到期校验，过期钥不外发 // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // sw-core：storageKeys+换仓事务 planAccountSwitch（逐字同 settings/workbench-core） // round12 i18n 拆分：SW 只载 30 键子集 i18n-sw.js（全量词典改 JSON 懒加载，守卫 tests/test_align_0130_round12b.js）
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const L3 = (zh, en, ja) => { try { const l = globalThis.XAM && globalThis.XAM.I18n && globalThis.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
 const KEY = 'xam_data_v1';
@@ -40,20 +44,14 @@ async function handleUpdateAvailable(details, browser) {
   const nextVersion = details && details.version;
   if (!US || !api || !api.storage || !api.storage.local || !nextVersion) return null;
   const currentVersion = (api.runtime && api.runtime.getManifest && api.runtime.getManifest().version) || '';
-  const got = await api.storage.local.get(US.STORAGE_KEY);
-  const next = US.applyNativeUpdateAvailable(got && got[US.STORAGE_KEY], currentVersion, nextVersion, Date.now());
-  await api.storage.local.set({ [US.STORAGE_KEY]: next });
-  return next;
+  return US.transact(api.storage.local, (st) => US.applyNativeUpdateAvailable(st, currentVersion, nextVersion, Date.now()));
 }
 async function handleInstalledUpdate(details, browser) {
   const api = browser || (typeof chrome !== 'undefined' ? chrome : null);
   const US = getUpdateState();
   if (!US || !api || !api.storage || !api.storage.local || !details || details.reason !== 'update' || !details.previousVersion) return null;
   const currentVersion = (api.runtime && api.runtime.getManifest && api.runtime.getManifest().version) || '';
-  const got = await api.storage.local.get(US.STORAGE_KEY);
-  const next = US.applyInstalledUpdate(got && got[US.STORAGE_KEY], details.previousVersion, currentVersion, Date.now());
-  await api.storage.local.set({ [US.STORAGE_KEY]: next });
-  return next;
+  return US.transact(api.storage.local, (st) => US.applyInstalledUpdate(st, details.previousVersion, currentVersion, Date.now()));
 }
 // 消息 sender 总门禁（第九轮 E 区）：对齐商店版 background.js openPublishedPost/
 // grok-cancel 的 sender.id 校验并推广到全部 runtime 消息——原版 byok/trend-claim
@@ -171,7 +169,9 @@ function guardGrokTab(tabs, tab, source, runtime, url) {
     if (msg.type === 'xam:text-confirm') {
       revealed = true;
       Promise.all([tabs.get(source.id), tabs.get(tab.id)]).then(([origin, target]) => {
-        reply(!stopped && !touched && grokUrlIs(origin, source.url) && grokNoPending(origin) &&
+        // 0.1.29 background.js:71：来源页校验由精确相等放宽为 isXDomainUrl
+        //（SPA 跳转后不误杀 confirm）；url 不可见时沿用无 host 权限的放行口径。
+        reply(!stopped && !touched && !!origin && (origin.url === undefined || isXDomainUrl(origin.url)) && grokNoPending(origin) &&
           !target.active && grokNoPending(target) && grokUrlIs(target, url) &&
           target.windowId === source.windowId);
       }, () => reply(false));
@@ -376,7 +376,7 @@ function uniq(arr) {
   const out = [];
   if (!Array.isArray(arr)) return out;
   for (let i = 0; i < arr.length; i++) {
-    if (typeof arr[i] === 'string' && out.indexOf(arr[i]) === -1) out.push(arr[i]);
+    if (typeof arr[i] === 'string' && arr[i].length <= 40 && out.length < 2000 && out.indexOf(arr[i]) === -1) out.push(arr[i]); // 第七轮 B：同 text-core uniqIds 封顶
   }
   return out;
 }
@@ -393,9 +393,13 @@ function mergeAuthors(base, add) {
   const T = typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.Text;
   if (T) return T.mergeAuthors(base, add);
   const out = {};
+  let authorTotal = 0; // 第七轮 B：同 text-core 作者总数封顶 20000
   for (const h in base) {
+    if (authorTotal >= 20000) break;
+    if (typeof h !== 'string' || !h || h.length > 64) continue;
     const a = base[h];
     if (!a) continue;
+    authorTotal++;
     out[h] = {
       name: a.name || h, avatar: a.avatar || '',
       fc: typeof a.fc === 'number' ? a.fc : -1,
@@ -404,8 +408,11 @@ function mergeAuthors(base, add) {
     };
   }
   for (const h in add) {
+    if (typeof h !== 'string' || !h || h.length > 64) continue;
     const a = add[h];
     if (!a) continue;
+    if (!out[h] && authorTotal >= 20000) continue;
+    if (!out[h]) authorTotal++;
     const o = out[h] || (out[h] = { name: a.name || h, avatar: a.avatar || '', fc: -1, rel: null, post: [], reply: [], rt: [] });
     if (a.name) o.name = a.name;
     if (a.avatar) o.avatar = a.avatar;
@@ -423,7 +430,7 @@ function mergeAuthors(base, add) {
       const arr = a[k];
       if (!Array.isArray(arr)) continue;
       for (let i = 0; i < arr.length; i++) {
-        if (typeof arr[i] === 'string' && o[k].indexOf(arr[i]) === -1) o[k].push(arr[i]);
+        if (typeof arr[i] === 'string' && arr[i].length <= 40 && o[k].length < 2000 && o[k].indexOf(arr[i]) === -1) o[k].push(arr[i]);
       }
     }
   }
@@ -811,6 +818,140 @@ async function replaceMetaInStorage(patch, reviveNotes) {
   await chrome.storage.local.set(write);
 }
 
+/* round9 导入落盘串行化：options 解析/归一/crafted 剥离后把 payload 发来，
+ * 合并与落盘在本文件 writeChain 内完成（planImportApply 纯函数算 patch），
+ * 与内容脚本 xam_merge/xam_meta_merge/account_swap 同一条链排队，
+ * 消除设置页直写 storage 与内容脚本合并的读-改-写竞态。
+ * 合并语义与 round6 options applyImport 原样一致：AI 只覆盖非空字段、
+ * 跨账号先 stash 当前账号入 vault、备注墓碑 revive、合并不清现有数据。
+ * 纵深防御：键白名单（账号域键取 sw-core AccountSwitch，逐字同 workbench-core，余为导出清单
+ * 的非账号域部分+round9 配额键）；pending/诊断/更新状态键不在白名单。 */
+/* IMPORT-APPLY-PURE-START */
+// round10 单一来源：三表派生自 storageKeys（round11a 起 SW 经 sw-core.js 载入，
+// 逐字同 settings.js），回退字面量仅供纯函数切片单测，与单一来源由测试锁死。
+const __SK_BG = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.storageKeys) || null;
+const IMPORT_EXTRA_KEYS_BG = __SK_BG ? __SK_BG.EXPORT_EXTRA_KEYS.slice() : ['xam_fl_hist', 'xam_fl_dom', 'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+const IMPORT_UI_KEYS_BG = __SK_BG ? __SK_BG.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1'];
+const IMPORT_LOCAL_KEYS_BG = __SK_BG && Array.isArray(__SK_BG.EXPORT_LOCAL_KEYS) ? __SK_BG.EXPORT_LOCAL_KEYS.slice() : ['xam_unfollow_quota_v1'];
+const UNFOLLOW_QUOTA_KEY_BG = (__SK_BG && __SK_BG.UNFOLLOW_QUOTA_KEY) || 'xam_unfollow_quota_v1';
+const impPlainBg = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const impHandleBg = (v) => {
+  const h = (typeof v === 'string' ? v : '').trim().replace(/^@+/, '').toLowerCase();
+  return /^[a-z0-9_]{1,15}$/.test(h) ? h : '';
+};
+// 取关配额合并：同日逐账号取最大值（旧备份不能刷回今日额度）；
+// 本地今日已计数时，旧日期/未来日期的备份配额一律不覆盖；
+// 本地无今日计数、备份是今日的才采纳（换机迁移保留今日已用）。
+function mergeUnfollowQuotaBg(cur, incoming, todayStr) {
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0) ? Math.min(1000000, Math.floor(v)) : 0;
+  const norm = (q) => {
+    if (!impPlainBg(q) || typeof q.date !== 'string' || !q.date) return null;
+    const accounts = {};
+    if (impPlainBg(q.accounts)) {
+      for (const k of Object.keys(q.accounts).slice(-100)) {
+        const h = k === '_unknown' ? '_unknown' : impHandleBg(k);
+        if (h) accounts[h] = num(q.accounts[k]);
+      }
+    }
+    if (!Object.keys(accounts).length && num(q.count)) accounts._unknown = num(q.count);
+    return { date: q.date, accounts: accounts };
+  };
+  const c = norm(cur), n = norm(incoming);
+  if (!n) return null;
+  if (!c) return n;
+  if (c.date === todayStr && n.date !== todayStr) return c;
+  if (n.date === todayStr && c.date !== todayStr) return n;
+  if (c.date !== todayStr) return c; // 两边都不是今日：保留本地，下次取关按日期自然重置
+  const accounts = Object.assign({}, c.accounts);
+  for (const h of Object.keys(n.accounts)) accounts[h] = Math.max(accounts[h] || 0, n.accounts[h]);
+  return { date: todayStr, accounts: accounts };
+}
+function planImportApply(cur, payload, scopedKeys, todayStr, baseOk) {
+  const c = impPlainBg(cur) ? cur : {};
+  const pl = impPlainBg(payload) ? payload : {};
+  const scoped = Array.isArray(scopedKeys) ? scopedKeys : [];
+  const marker = c.xam_acct_swap_v1;
+  if (impPlainBg(marker) && (marker.state === 'pending' || marker.state === 'committed' || marker.state === 'failed')) {
+    const e = new Error('account swap blocked: ' + marker.state);
+    e.code = 'swap-blocked'; e.blocked = true;
+    throw e;
+  }
+  const patch = {};
+  const inPatch = impPlainBg(pl.patch) ? pl.patch : {};
+  if (impPlainBg(inPatch.xam_data_v1)) patch.xam_data_v1 = inPatch.xam_data_v1;
+  if (impPlainBg(inPatch.xam_settings_v1)) {
+    // 0.1.30 第二轮 C：proEmail/proActive/proPeriodEnd 是 xbti/post-tracking
+    // 后台的身份/Pro 门判据（宿主恒注入 proEmail:''、无合法写入方），crafted
+    // 备份不得借导入 settings 注入冒充已登录/已开通，一律剥离不落盘。
+    const settings = Object.assign({}, inPatch.xam_settings_v1);
+    delete settings.proEmail; delete settings.proActive; delete settings.proPeriodEnd;
+    patch.xam_settings_v1 = settings;
+  }
+  const allowed = new Set(scoped.concat(IMPORT_EXTRA_KEYS_BG, IMPORT_UI_KEYS_BG, IMPORT_LOCAL_KEYS_BG));
+  const extra = impPlainBg(pl.extra) ? pl.extra : {};
+  for (const k of Object.keys(extra)) {
+    if (!allowed.has(k) || extra[k] === undefined || k === UNFOLLOW_QUOTA_KEY_BG) continue;
+    if (k === 'xam_active_account_v1') { const ah = impHandleBg(extra[k]); if (ah) patch[k] = ah; continue; }
+    if (k === 'xam_acct_vault_v1' && !impPlainBg(extra[k])) continue;
+    patch[k] = extra[k];
+  }
+  if (extra[UNFOLLOW_QUOTA_KEY_BG] !== undefined) {
+    const merged = mergeUnfollowQuotaBg(c[UNFOLLOW_QUOTA_KEY_BG], extra[UNFOLLOW_QUOTA_KEY_BG], todayStr);
+    if (merged) patch[UNFOLLOW_QUOTA_KEY_BG] = merged;
+  }
+  // AI 合并（同 options mergeAiConfig）：只有非空字段覆盖，旧备份/手机配置不清现有凭证
+  const ai = Object.assign({}, impPlainBg(c.xam_ai_cfg_v1) ? c.xam_ai_cfg_v1 : {});
+  const inAi = impPlainBg(pl.ai) ? pl.ai : {};
+  const base = (typeof baseOk === 'function' && typeof inAi.base === 'string') ? baseOk(inAi.base) : '';
+  if (base) ai.base = base;
+  if (typeof inAi.model === 'string' && inAi.model.trim()) ai.model = inAi.model.trim().slice(0, 200);
+  if (typeof inAi.notes === 'string' && inAi.notes.trim()) ai.notes = inAi.notes.replace(/\r\n?/g, '\n').trim().slice(0, 2000);
+  if (typeof inAi.key === 'string' && inAi.key.trim()) ai.key = inAi.key.trim().slice(0, 500);
+  patch.xam_ai_cfg_v1 = ai;
+  // round6 跨账号导入：先把当前账号顶层账号域数据 stash 入 vault，不被备份覆盖丢失
+  const curAcct = impHandleBg(c.xam_active_account_v1);
+  const bakAcct = impHandleBg(pl.backupAccount);
+  if (curAcct && bakAcct && curAcct !== bakAcct) {
+    const vault = Object.assign({}, impPlainBg(patch.xam_acct_vault_v1) ? patch.xam_acct_vault_v1
+      : (impPlainBg(c.xam_acct_vault_v1) ? c.xam_acct_vault_v1 : {}));
+    const stash = {};
+    scoped.forEach((k) => { if (c[k] !== undefined) stash[k] = c[k]; });
+    vault[curAcct] = stash;
+    const outVault = {};
+    for (const k of Object.keys(vault).slice(-5)) {
+      const h = impHandleBg(k), acct = vault[k];
+      if (!h || !impPlainBg(acct)) continue;
+      const kept = {};
+      scoped.forEach((key) => { if (acct[key] !== undefined) kept[key] = acct[key]; });
+      outVault[h] = kept;
+    }
+    if (!outVault[curAcct]) outVault[curAcct] = stash; // vault 满 5 时当前账号优先保留
+    patch.xam_acct_vault_v1 = outVault;
+  }
+  const notes = impPlainBg(pl.notes) ? pl.notes : null;
+  const metaExtra = impPlainBg(pl.metaExtra) ? pl.metaExtra : null;
+  if (notes || metaExtra) {
+    const curMeta = impPlainBg(c.xam_meta_v1) ? c.xam_meta_v1 : {};
+    const mergedNotes = Object.assign({}, impPlainBg(curMeta.notes) ? curMeta.notes : {}, notes || {});
+    const tomb = Object.assign({}, impPlainBg(curMeta.notesTomb) ? curMeta.notesTomb : {},
+      (metaExtra && impPlainBg(metaExtra.notesTomb)) ? metaExtra.notesTomb : {});
+    // 导入备注显式 revive：备份里活着的备注不被目标墓碑再删（备份自身墓碑除外）
+    Object.keys(notes || {}).forEach((h) => {
+      if (!((metaExtra && impPlainBg(metaExtra.notesTomb) && metaExtra.notesTomb[h]))) delete tomb[h];
+    });
+    patch.xam_meta_v1 = Object.assign({}, curMeta, {
+      notes: Object.fromEntries(Object.entries(mergedNotes).slice(-5000)),
+      notesTomb: tomb,
+      rel: Object.assign({}, impPlainBg(curMeta.rel) ? curMeta.rel : {},
+        (metaExtra && impPlainBg(metaExtra.rel)) ? metaExtra.rel : {}),
+      heat: Object.assign({}, impPlainBg(curMeta.heat) ? curMeta.heat : {},
+        (metaExtra && impPlainBg(metaExtra.heat)) ? metaExtra.heat : {})
+    });
+  }
+  return patch;
+}
+/* IMPORT-APPLY-PURE-END */
+
 /* ---------- 网站联动（v1.9.126）：与 X-Helper 工作台的配对桥 ----------
  * 令牌只存在 BRIDGE_KEY 一处，只在本文件里进 Authorization 头；
  * 任何回包、日志都不带令牌。网站侧接口与形状已冻结（xhelper.pages.dev）。
@@ -830,7 +971,7 @@ async function bridgeFetchJson(path, opts) {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), 30000);
   try {
-    const r = await fetch(BRIDGE_BASE + path, Object.assign({ signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }, opts || {})); // 第二十五轮 E：与 xrFetch/update-check 同口径显式不带 Cookie（令牌只走 Authorization 头）
+    const r = await fetch(BRIDGE_BASE + path, Object.assign({ signal: ctl.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }, opts || {})); // 第二十五轮 E：与 xrFetch/update-check 同口径显式不带 Cookie（令牌只走 Authorization 头）；固定自有域带令牌不跟跳转（原版 membership/background.js:80 带会话 redirect:'error'、local-ai/background.js:18 带令牌同口径；与 callXamProApi 一致）
     let json = null;
     // 超时须覆盖读 body：旧版拿到响应头就清定时器，body 挂起会永久转圈
     // 第十九轮 E：回包封顶 4M 再 parse（与 xrFetch JSON 同口径），防异常回包撑爆 SW
@@ -924,14 +1065,56 @@ async function recoverSwapMarker() {
 // SW 重启对账：上次换仓若死在提交后，先补完 remove 再处理后续写入（同 writeChain 串行）
 try { chainWrite(() => recoverSwapMarker(), 'xam_acct_swap_recover'); } catch (e) {}
 
+/* round13b i18n 词典原文单槽缓存：改 round12「SW 不缓存」口径——
+ * 只缓存最近一种语言的 JSON 原文 promise（en 278,828 字符/ja
+ * 196,461 字符，UTF-16 上限约 545KB/384KB；解析后词典对象堆
+ * 实测约 1.2MB/0.84MB 故不缓存对象），SW 空闲回收即释放，
+ * 扩展更新 SW 重启自动失效。收益：SW 存活期内后续页签/刷新
+ * 免 fetch 读盘、并发页签共享同一次 fetch；失败不缓存，下次重试。 */
+let i18nDictCache = null; // { lang, promise }
+function i18nDictText(lang, url) {
+  if (i18nDictCache && i18nDictCache.lang === lang) return i18nDictCache.promise;
+  const promise = fetch(url).then((r) => {
+    if (!r.ok) throw new Error('i18n dict http ' + r.status);
+    return r.text();
+  });
+  i18nDictCache = { lang, promise };
+  promise.catch(() => { if (i18nDictCache && i18nDictCache.promise === promise) i18nDictCache = null; });
+  return promise;
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object' || !isExtSender(sender)) return false;
+
+  // 0.1.30 新模块后台处理器（原版 XP.bgHandlers 分发同口径）：handler 返回
+  // true 表示异步回包、false 表示已同步处理、undefined 表示不归它管。
+  const bgHandlers = (globalThis.XAM && globalThis.XAM.bgHandlers) || [];
+  for (const handler of bgHandlers) {
+    const handled = handler(msg, sender, sendResponse);
+    if (handled !== undefined) return handled;
+  }
 
   if (msg.type === 'xam:update-reload') {
     sendResponse(handleUpdateReload(sender, chrome));
     return false;
   }
+  // 0.1.30 background xguru:update-action（xam 前缀）：claim/acknowledge/ignore/snooze
+  if (msg.type === 'xam:update-action') {
+    const US = getUpdateState();
+    if (!US || sender.id !== chrome.runtime.id || sender.frameId !== 0 || !isXDomainUrl(sender.url)) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    US.handleAction(chrome.storage.local, chrome.runtime.getManifest().version, msg)
+      .then(sendResponse, () => sendResponse({ ok: false, stage: 'storage' }));
+    return true;
+  }
 
+  // 0.1.30 xam:account-start：咱们无网站 cookie 登录等价物，诚实失败不假造
+  if (msg.type === 'xam:account-start') {
+    sendResponse({ ok: false, code: 'server_pending', error: 'account_login_unavailable' });
+    return false;
+  }
   // 私密对话文本通道入口（商店版 background.js:406-415 grok-text/grok-cancel
   // sender 校验照搬；source.url 取 sender.url——无 x.com host 权限时
   // sender.tab.url 可能被扣，frame URL 恒可得）
@@ -1044,12 +1227,35 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === 'xam_import_apply' && isOptionsSender(sender)) {
+    // round9 导入落盘走 writeChain 串行（见 planImportApply 注）；只认设置页，
+    // payload 体积闸与导入文件上限同量级，超限如实报错不回退直写。
+    if (!msg.payload || typeof msg.payload !== 'object' || Array.isArray(msg.payload) ||
+        JSON.stringify(msg.payload).length > 25000000) {
+      sendResponse({ ok: false, error: 'payload-too-large' });
+      return false;
+    }
+    chainWrite(async () => {
+      const WC = globalThis.XAM && globalThis.XAM.AccountSwitch;
+      const scoped = (WC && Array.isArray(WC.ACCOUNT_SCOPED_KEYS)) ? WC.ACCOUNT_SCOPED_KEYS : [];
+      const cur = await chrome.storage.local.get(
+        ['xam_ai_cfg_v1', META_KEY, 'xam_active_account_v1', 'xam_acct_vault_v1',
+         UNFOLLOW_QUOTA_KEY_BG, SWAP_STATE_KEY].concat(scoped));
+      const patch = planImportApply(cur || {}, msg.payload, scoped, new Date().toDateString(), aiBaseOk);
+      await chrome.storage.local.set(patch);
+      return { keys: Object.keys(patch).length };
+    }, 'xam_import_apply').then((r) => sendResponse(r.ok
+      ? Object.assign({ ok: true }, r.value)
+      : { ok: false, error: r.error }));
+    return true;
+  }
+
   if (msg.type === 'xam_account_swap' && isXSender(sender)) {
     // 换仓收进 SW 串行事务：与 merge/meta/history 同一条 writeChain，
     // 身份以盘上 xam_data_v1.self 为准，不信旧页签传来的 detected。
     chainWrite(async () => {
-      const WC = globalThis.XAM && globalThis.XAM.WorkbenchCore;
-      if (!WC || !WC.planAccountSwitch) throw new Error('workbench-core unavailable');
+      const WC = globalThis.XAM && globalThis.XAM.AccountSwitch;
+      if (!WC || !WC.planAccountSwitch) throw new Error('account-switch core unavailable');
       await recoverSwapMarker(); // 先补完上次残留（committed 补删/未提交清标记），再 plan
       const probe = await chrome.storage.local.get([KEY, 'xam_active_account_v1']);
       const detected = probe && probe[KEY] && probe[KEY].self;
@@ -1109,6 +1315,44 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }, 'xam_claim').then((r) => sendResponse({ ok: !!(r.ok && r.value) }));
     return true;
   }
+  // 商店版 background.js:276-293,388-394 claimTrend(account, scope)：跨页签
+  // attempt 账本——串行 claim（chainWrite 全局写链等价原版 trendClaims Set
+  // 串行段）+ attempt 时刻落 storage，trend 冷却 15 分钟、exposure 30 分钟，
+  // 跨 SW 重启保留；不是 xam_claim 的 5 分钟互斥锁（那是占用锁、无冷却账本）。
+  if (msg.type === 'xam_trend_claim' && isXSender(sender) &&
+      typeof msg.account === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(msg.account) &&
+      (msg.scope === undefined || msg.scope === 'trend' || msg.scope === 'exposure')) {
+    chainWrite(async () => {
+      const exposure = msg.scope === 'exposure';
+      const key = (exposure ? 'exposureAttempt:' : 'trendAttempt:') + msg.account.toLowerCase();
+      // 第七轮 B 存储增长：attempt 是 per-account 动态顶层键（原版同形），
+      // 冷却过期后无保留价值；顺带清扫过期键防切号多年只增不减。
+      // getKeys 只列键名不读整库（Chrome 130+），旧版无此 API 时跳过清扫。
+      try {
+        if (chrome.storage.local.getKeys) {
+          const allKeys = await chrome.storage.local.getKeys();
+          const cand = allKeys.filter((k) => k !== key && (k.startsWith('trendAttempt:') || k.startsWith('exposureAttempt:')));
+          if (cand.length) {
+            const vals = await chrome.storage.local.get(cand);
+            const nowMs = Date.now();
+            const stale = cand.filter((k) => {
+              const cd = k.startsWith('exposureAttempt:') ? 30 * 60000 : 15 * 60000;
+              const v = vals && vals[k];
+              return !(typeof v === 'number' && isFinite(v) && nowMs < v + cd);
+            });
+            if (stale.length) await chrome.storage.local.remove(stale);
+          }
+        }
+      } catch (e) { /* 清扫失败不阻断 claim 主流程 */ }
+      const last = (await chrome.storage.local.get(key))[key] || 0;
+      const now = Date.now();
+      const retryAt = last + (exposure ? 30 : 15) * 60000;
+      if (now < retryAt) return { ok: false, retryAt };
+      await chrome.storage.local.set({ [key]: now });
+      return { ok: true };
+    }, 'xam_trend_claim').then((r) => sendResponse(r.ok && r.value ? r.value : { ok: false }));
+    return true;
+  }
   if (msg.type === 'xam_ai' && (isXSender(sender) || isOptionsSender(sender)) && msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload) && JSON.stringify(msg.payload).length <= 200000) { // 第二十二轮 E：payload 体积闸（buildAiPrompt 截 system 20k/user 30k，超大包只会在 stringify/账本处放大）
     ledgerStart('ai', { chars: JSON.stringify(msg.payload).length }).then((lid) => callAIByEngine(msg.payload, null, sender && sender.tab && sender.tab.id)
       .then(async (r) => { await ledgerFinish(lid, true); return r; })
@@ -1135,6 +1379,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (typeof msg.type === 'string' && msg.type.indexOf('xam_pro_') === 0) {
     if (!isXSender(sender)) { sendResponse({ ok: false, code: 'forbidden-sender', error: 'forbidden-sender' }); return false; }
     handleProMessage(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e), code: (e && e.code) || '' }));
+    return true;
+  }
+  // round12 i18n 拆分：content 脚本经 SW 取全量词典（JSON 不进 WAR、页面
+  // 世界拿不到；扩展页自 fetch 不走这里）。sender 只靠上方 isExtSender
+  // 总门（content/options/popup 同 id，runtime 消息网页发不进来），不加
+  // nonce。round13b：回 JSON 原文由 content 解析（省 SW 解析与对象
+  // 结构化克隆），原文单槽缓存见上方 i18nDictText。
+  if (msg.type === 'xam:i18n-dict') {
+    if (msg.lang !== 'en' && msg.lang !== 'ja') { sendResponse({ ok: false, error: 'bad-lang' }); return false; }
+    i18nDictText(msg.lang, chrome.runtime.getURL('src/i18n-' + msg.lang + '.json'))
+      .then((text) => sendResponse({ ok: true, text }),
+        (e) => sendResponse({ ok: false, error: String((e && e.message) || e) }));
     return true;
   }
 
@@ -1514,7 +1770,12 @@ async function hasHostPerm(url) {
 /* ---------- 三引擎路由（遗漏#1）：grok 免费 / pro 云端托管 / custom BYOK ----------
  * 引擎选择存 settings.aiEngineMode；custom 走原 callLLM，pro 走 xhelper 服务端，
  * grok 必须在页面 MAIN world 执行，经 sender tab 回内容脚本调 grok-client。
- * Pro/Grok 失败按 ai-brain-core 分流给明确降级文案，不自动偷切 BYOK 计费。 */
+ * Pro/Grok 失败按 ai-brain-core 分流给明确降级文案，不自动偷切 BYOK 计费。
+ * round13a：ai-brain-core 挂载修复前 SW 内 AiBrain 永不挂载、BRAIN()
+ * 恒 null，本节全部消费点（readEngineMode/proFetch/handleProMessage/
+ * callGrokViaTab/callProHosted/proDegradeError）走 custom/空端点/
+ * 英文码直出兜底；修复后 Grok/Pro 路径与三语降级文案实际生效，
+ * 兜底分支保留作纵深（详见 ai-brain-core.js 挂载处注释）。 */
 const BRAIN = () => (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.AiBrain) || null;
 async function buildAiPrompt(p, cfg) {
   const c = cfg || {};
@@ -1546,7 +1807,11 @@ async function proAuthToken() {
   try {
     const r = await chrome.storage.local.get(['xam_license_v1']);
     const key = r && r.xam_license_v1 && r.xam_license_v1.key;
-    if (typeof key === 'string' && key.trim() && key.trim().length <= 4096) return { token: key.trim(), via: 'license' }; // 第二十四轮 E：与 licKey maxlength 同封顶
+    if (typeof key === 'string' && key.trim() && key.trim().length <= 4096) {
+      const LIC = globalThis.XAM && globalThis.XAM.License;
+      if (LIC && LIC.verifyLicenseKey) { const v = await LIC.verifyLicenseKey(key.trim()); if (!v || !v.ok) return null; } // round6 过期/无效钥不作 Authorization 外发
+      return { token: key.trim(), via: 'license' };
+    }
   } catch (e) {}
   return null;
 }
@@ -1556,6 +1821,71 @@ function proDegradeError(cls) {
   return err;
 }
 // Pro 服务端调用：统一降级形状 {ok:false, code, error, degradeTo, serverPending}，永不带令牌
+/* 0.1.30 xbti/post-tracking 服务端通道（原版 membership/background.js
+ * callXguruProApi 形状照搬：readApiResult 错误码/status/reason 透传）：
+ * 端点改咱们 xhelper.pages.dev（/api/pro/xbti、/api/pro/post-tracking
+ * 尚未上线，404/网络失败诚实抛错走模块 connection/login_required 口径，
+ * 不假造成功）；令牌统一走 proAuthToken（配对令牌/license 钥），不带
+ * Cookie（原版 cookie 会话登录咱们无等价物，属服务端差距）。 */
+/* PRO-API-PURE-START */
+async function callXamProApi(path, opts) {
+  // 0.1.30 第二轮 C：带令牌通道只认 /api/pro/<slug> 形状，防调用方误传
+  // ../ 或带查询串的路径把令牌送到同域其他端点（现调用方为 xbti/post-tracking 两固定路径）。
+  if (!/^\/api\/pro\/[a-z][a-z0-9-]*$/.test(String(path || ''))) {
+    throw Object.assign(new Error('invalid_path'), { code: 'invalid_path', status: 0 });
+  }
+  const o = opts || {};
+  let token = String(o.token || '').trim();
+  if (!token) {
+    const auth = await proAuthToken().catch(() => null);
+    token = (auth && auth.token) || '';
+  }
+  if (!(await hasHostPerm(BRIDGE_BASE))) {
+    throw Object.assign(new Error('permission'), { code: 'permission', status: 0 });
+  }
+  const headers = {};
+  if (token) headers.authorization = 'Bearer ' + token;
+  try {
+    const ver = chrome && chrome.runtime && chrome.runtime.getManifest && chrome.runtime.getManifest().version;
+    if (ver) headers['x-xam-client-version'] = String(ver).trim();
+  } catch (e) { /* ignore */ }
+  if (o.body !== undefined) headers['content-type'] = 'application/json';
+  const controller = new AbortController();
+  const timeoutMs = (typeof o.timeoutMs === 'number' && Number.isFinite(o.timeoutMs) && o.timeoutMs > 0)
+    ? Math.min(120000, o.timeoutMs) : 30000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(BRIDGE_BASE + path, {
+      method: o.method || 'GET', headers, signal: controller.signal,
+      credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+      body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+    });
+    // 0.1.30 第二轮 C：回包封顶 4M 再 parse（同 proFetch 第十九轮 E 口径），
+    // 服务端异常/被劫持时不把无界 JSON 读进 SW 内存。
+    const text = await res.text().catch(() => '');
+    if (text.length > 4000000) {
+      throw Object.assign(new Error('invalid_response'), { status: res.status, reason: 'invalid_response', stage: 'decode' });
+    }
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    if (!res.ok || (data && data.ok === false)) {
+      const code = data && typeof data.error === 'string' ? data.error : null;
+      throw Object.assign(new Error(code || 'X Helper Pro request failed (' + res.status + ')'), {
+        status: res.status, stage: res.ok ? 'api' : 'http', code, data,
+      });
+    }
+    if (!data || data.ok !== true) {
+      throw Object.assign(new Error('invalid_response'), { status: res.status, reason: 'invalid_response', stage: 'decode' });
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/* PRO-API-PURE-END */
+globalThis.XAM = globalThis.XAM || {};
+globalThis.XAM.background = Object.assign({}, globalThis.XAM.background, { callXamProApi });
+
 async function proFetch(path, opts) {
   const B = BRAIN();
   const o = opts || {};
@@ -1577,7 +1907,7 @@ async function proFetch(path, opts) {
     if (token) headers.Authorization = 'Bearer ' + token;
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
     const r = await fetch((B ? B.PRO_API_BASE : BRIDGE_BASE) + path, {
-      method: o.method || 'GET', headers, signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', // 第二十五轮 E：同 bridgeFetchJson 显式不带 Cookie
+      method: o.method || 'GET', headers, signal: ctl.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', // 第二十五轮 E：同 bridgeFetchJson 显式不带 Cookie；固定自有域带令牌不跟跳转（同 bridgeFetchJson/callXamProApi 口径）
       body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
     });
     let json = null;
@@ -1855,13 +2185,14 @@ async function callLLMInner(p, onProgress) {
           }, cfg.key ? { 'Authorization': 'Bearer ' + cfg.key } : {}),
           body: JSON.stringify(buildBody(m, useStream)),
           credentials: 'omit', referrerPolicy: 'no-referrer', // 第二十九轮 E：与 bridge/pro/xrank 同口径显式不带 Cookie（Key 只走 Authorization 头）
+          // redirect 故意不设 error（待 Stone 拍板）：BYOK 地址用户自填，中转站同源 307/308（如补 /v1、http→https）是合法跳转，error 会全断；跨域跳转时 fetch 规范自动剥 Authorization，残余风险仅 307/308 请求体转发到用户所填端点自选的目标。原版 background.js callOpenAiCompat 同样不设。
           signal: ctrl.signal
         });
         const ctype = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
         if (!r.ok) {
           const raw = await r.text().catch(() => '');
           if (useStream && r.status === 400 && /stream/i.test(raw)) continue;
-          const err = new Error('HTTP ' + r.status + (raw ? ' · ' + raw.slice(0, 200) : ''));
+          const err = new Error('HTTP ' + r.status + (raw ? ' · ' + redactKey(raw, cfg.key).slice(0, 200) : ''));
           err.status = r.status;
           err.stage = 'http'; // 商店版 background.js fail() stage 口径
           try { const ac = JSON.parse(raw)?.error?.code; if (ac != null) err.apiCode = String(ac).slice(0, 64); } catch (e3) {}
@@ -1900,7 +2231,8 @@ async function callLLMInner(p, onProgress) {
         const raw = (await r.text().catch((e) => { if (e && e.name === 'AbortError') throw e; return ''; })).slice(0, 2000000); // 第二十九轮 E：非流式回包封顶 2M（同 testLLM/proFetch 读后封顶口径，max_tokens≤4096 合法回包远小于此）
         let j = null;
         try { j = JSON.parse(raw); } catch (e) {}
-        if (j && j.error) { const ee = new Error(String((j.error && (j.error.message || j.error.code)) || t('AI 接口返回错误'))); ee.status = r.status; ee.stage = 'api'; if (j.error.code != null) ee.apiCode = String(j.error.code).slice(0, 64); throw ee; }
+        if (j && j.error) { const ee = new Error(redactKey(String((j.error && (j.error.message || j.error.code)) || t('AI 接口返回错误')), cfg.key).slice(0, 200)); // round5 安全：非流式错误体同口径脱敏
+        ee.status = r.status; ee.stage = 'api'; if (j.error.code != null) ee.apiCode = String(j.error.code).slice(0, 64); throw ee; }
         const ch = j && j.choices && j.choices[0];
         const c = ch && ch.message && ch.message.content;
         const txt = typeof c === 'string' ? c : (Array.isArray(c) ? c.map((x) => (x && (!x.type || x.type === 'text') ? (x.text || x.content) : '') || '').join('') : '');
@@ -1964,6 +2296,14 @@ async function callLLMInner(p, onProgress) {
   return result;
 }
 
+/* 错误体回显脱敏：端点可能在错误响应里回显 Key，错误文案会进 UI/console/
+ * 账本落盘，显示与落盘前把 Key 原文及 Bearer 串抹掉。 */
+function redactKey(text, key) {
+  let out = String(text || '');
+  if (key && String(key).length >= 8) out = out.split(String(key)).join('***');
+  return out.replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer ***');
+}
+
 /* 校验 Key：GET /models。返回可用模型名，供设置界面选择 */
 async function testLLM(baseRaw, key) {
   const base = aiBaseOk(baseRaw);
@@ -1975,7 +2315,7 @@ async function testLLM(baseRaw, key) {
     const ctl = new AbortController();
     const to = setTimeout(() => ctl.abort(), 15000);
     try {
-      r = await fetch(base + '/models', { headers: key ? { 'Authorization': 'Bearer ' + key } : {}, credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal }); // 第二十九轮 E：同 callLLMInner 显式不带 Cookie // 第二十一轮 E：回环无 Key 不发空 Bearer（同 callLLMInner）
+      r = await fetch(base + '/models', { headers: key ? { 'Authorization': 'Bearer ' + key } : {}, credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal }); // redirect 同 callLLMInner 口径不设 error（BYOK 中转站合法跳转，待拍板） // 第二十九轮 E：同 callLLMInner 显式不带 Cookie // 第二十一轮 E：回环无 Key 不发空 Bearer（同 callLLMInner）
       // 第十九轮 E：任意端点回包封顶 1M（模型列表足够），防超大包占满 SW 内存
       r._raw = (await r.text().catch((e2) => { if (e2 && e2.name === 'AbortError') throw e2; return ''; })).slice(0, 1000000);
     } finally { clearTimeout(to); }
@@ -1988,7 +2328,7 @@ async function testLLM(baseRaw, key) {
     const hint = r.status === 401 ? t('Key 无效或已被删除') :
       r.status === 403 ? t('Key 没有权限') :
       r.status === 404 ? t('接口地址不对（一般填 https://api.deepseek.com）') : t('校验失败');
-    throw new Error('HTTP ' + r.status + ' · ' + hint + (raw ? ' · ' + raw.slice(0, 120) : ''));
+    throw new Error('HTTP ' + r.status + ' · ' + hint + (raw ? ' · ' + redactKey(raw, key).slice(0, 120) : ''));
   }
   let j = null;
   try { j = JSON.parse(raw); } catch (e) {}
@@ -2039,7 +2379,16 @@ async function xrRead() {
 
 function xrWrite(key, entry) {
   const job = xrWriteChain.then(async () => {
-    const cache = await xrRead();
+    // 第七轮 B 存储增长：单条缓存超 2MB 不落盘（同导出/导入单键上限
+    // EXPORT_KEY_CAP 口径；此前 JSON 通道封 4MB、global 1.6MB，四槽
+    // 理论近 10MB 独占配额）。数据照常回给调用方，只是不进缓存，
+    // 下次重新拉取，不假装已缓存。存量未知槽位一并收敛到四已知键。
+    let size = 0;
+    try { size = JSON.stringify(entry).length; } catch (e) { size = 2000001; }
+    if (size > 2000000) return entry;
+    const raw = await xrRead();
+    const cache = {};
+    for (const k of ['summary', 'website:words', 'website:posts', 'global']) if (raw[k]) cache[k] = raw[k];
     cache[key] = entry;
     await chrome.storage.local.set({ [XR_CACHE_KEY]: cache });
     return entry;

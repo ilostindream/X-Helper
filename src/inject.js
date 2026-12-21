@@ -75,6 +75,13 @@
   // fetch 与 XHR 共用模板捕获（当前 X 首页可能走 XHR，此前只抓 fetch 导致永远无样本）
   function captureHotTpl(url, method, body, headers) {
     try {
+      // host 门（原版 net-tap parseXUrl 口径，与 restore 路径一致）：无此门
+      // 页面第三方脚本 fetch 恶意源同名路径即可毒化模板，重放时把
+      // ct0+authorization 带往恶意 origin。
+      const pu = parseXUrl(url);
+      if (!pu || pu.protocol !== 'https:' || pu.username || pu.password) return;
+      if (!/^\/(i\/api\/)?graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/i.test(pu.pathname)) return;
+      url = pu.toString();
       const op = opName(url);
       if (op !== 'HomeTimeline' && op !== 'HomeLatestTimeline') return;
       const cleanUrl = stripCursorUrl(url);
@@ -98,10 +105,49 @@
   let hitCount = 0;
   let tweetCount = 0;
 
-  function post(payload) {
+  /* 入库通道 nonce（round9 B区）：content.js document_start 生成随机
+   * nonce 并 arm 注册（first-arm-wins，同 ai-brain Grok 通道），本侧给
+   * 每条 SRC 数据盖章，content 只认盖章入库，页面脚本盲打伪造堵死。
+   * 时序：本脚本（MAIN 组）先于 content（ISOLATED 组）加载，arm 送达前
+   * 的被动捕获先入有界队列、arm 到即盖章补发，不丢首批数据；3s 仍无
+   * arm 则无章放行（round10 起全部 SRC 消费方与 DIAG 都验章拒收无章，
+   * 仅诊断/归档等降级，content 缺席页本就无入库）。arm 晚到仍注册。
+   * ROUTE 不盖章：全部消费方已有「路径未变即返回」守卫，伪造消息只在
+   * 真实导航已发生时才有效果（提前触发一次扫描），盖章收益低于改动面。 */
+  let ingestNonce = '';
+  let ingestQueue = [];
+  let ingestArmTimer = null;
+  let ingestArmTimedOut = false;
+  function postRaw(payload) {
     // v1.9.110：targetOrigin 收紧到同源（旧版 '*' 等于向页面内所有 frame/脚本广播截获数据）
     try { window.postMessage(payload, location.origin); } catch (e) {}
   }
+  function post(payload) {
+    // round10：DIAG 与 SRC 同盖章同队列（boot 在 arm 前发出，排队等盖章
+    // 补发，不丢诊断首帧）；其余源（ROUTE 走 postMessage 直发）不经此。
+    if (!payload || (payload.source !== SRC && payload.source !== DIAG)) { postRaw(payload); return; }
+    if (ingestNonce) { postRaw(Object.assign({}, payload, { nonce: ingestNonce })); return; }
+    if (ingestArmTimedOut) { postRaw(payload); return; }
+    ingestQueue.push(payload);
+    if (ingestQueue.length > 50) ingestQueue.splice(0, ingestQueue.length - 50); // 有界：arm 永不到也不涨内存，丢最旧
+    if (!ingestArmTimer) {
+      ingestArmTimer = setTimeout(() => {
+        ingestArmTimer = null;
+        ingestArmTimedOut = true;
+        const q = ingestQueue; ingestQueue = [];
+        for (const p of q) postRaw(p);
+      }, 3000);
+    }
+  }
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data) return;
+    if (ev.data.source !== '__XAM_INGEST_ARM__') return;
+    if (ingestNonce || typeof ev.data.nonce !== 'string' || !ev.data.nonce || ev.data.nonce.length > 128) return; // 首 arm 胜出
+    ingestNonce = ev.data.nonce;
+    if (ingestArmTimer) { clearTimeout(ingestArmTimer); ingestArmTimer = null; }
+    const q = ingestQueue; ingestQueue = [];
+    for (const p of q) postRaw(Object.assign({}, p, { nonce: ingestNonce }));
+  });
 
   post({ source: DIAG, type: 'boot' });
 
@@ -148,6 +194,16 @@
     if (typeof v !== 'string' && typeof v !== 'number') return '';
     const s = String(v).trim();
     return s ? s : '';
+  };
+  // ID 只认字符串或安全整数：数值型大整数 ID 在 JSON.parse 后已丢精度
+  // （原版 copilot.js 只取 id_str/rest_id 字符串），回退数值 id 会错键/碰撞。
+  const idText = function () {
+    for (let i = 0; i < arguments.length; i++) {
+      const v = arguments[i];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+      if (typeof v === 'number' && Number.isSafeInteger(v) && v > 0) return String(v);
+    }
+    return '';
   };
   const firstText = function () {
     for (let i = 0; i < arguments.length; i++) {
@@ -230,9 +286,12 @@
 
   function pickTweet(t) {
     if (t && t.__typename === 'TweetWithVisibilityResults' && t.tweet) t = t.tweet;
+    // 推广帖不入统计/热榜/归档（原版 core/radar.js:390 promotedMetadata 返回 null）
+    if (t && (t.promotedMetadata || t.promoted_metadata ||
+      (t.legacy && (t.legacy.promotedMetadata || t.legacy.promoted_metadata)))) return null;
     const L = (t && t.legacy && typeof t.legacy === 'object') ? t.legacy : {};
     const details = (t && t.details && typeof t.details === 'object') ? t.details : {};
-    const tweetId = firstText(t && t.rest_id, t && t.restId, t && t.id_str, t && t.id, L.id_str, L.idStr, L.id);
+    const tweetId = idText(t && t.rest_id, t && t.restId, t && t.id_str, t && t.id, L.id_str, L.idStr, L.id);
     // 0.1.26 radar.js extractTweetNode/copilot.js extractGraphTweetNode：
     // 正文优先级 note > details.full_text/fullText > legacy.full_text/
     // fullText > tweet.fullText > article 标题（标题与正文并存时拼接）
@@ -252,8 +311,9 @@
       (t.core && t.core.userResults && t.core.userResults.result) || t.user || L.user || null;
     const uc = (ur && ur.core) || {};
     const ul = (ur && ur.legacy) || {};
-    const handle = uc.screen_name || uc.screenName || ul.screen_name || ul.screenName ||
+    const handleRaw = uc.screen_name || uc.screenName || ul.screen_name || ul.screenName ||
       (ur && (ur.screen_name || ur.screenName)) || t.screen_name || t.screenName || L.screen_name || L.screenName;
+    const handle = typeof handleRaw === 'string' ? handleRaw.trim() : '';
     if (!handle) return null;
 
     // 0.1.26 radar.js parseTweetCreatedAt：created_at_ms 优先于字符串日期
@@ -262,8 +322,10 @@
       : t.createdAtMs != null ? t.createdAtMs
       : L.created_at_ms != null ? L.created_at_ms : L.createdAtMs);
     const tsRaw = L.created_at || L.createdAt || t.created_at || t.createdAt;
-    const ts = (isFinite(msRaw) && msRaw > 0) ? msRaw
+    let ts = (isFinite(msRaw) && msRaw > 0) ? msRaw
       : typeof tsRaw === 'number' ? tsRaw : Date.parse(tsRaw || '');
+    // 缺创建时间用 snowflake ID 兜底（原版 radar.js:89-104 parseTweetCreatedAt）
+    if (!isFinite(ts) || ts <= 0) ts = snowflakeCreatedAt(tweetId);
     if (!isFinite(ts) || ts <= 0) return null;
 
     const rep = replyInfo(t, L);
@@ -275,8 +337,9 @@
     // 兜底：部分转推条目可能不带 retweeted_status_result，用 RT @ 前缀识别
     else if (typeof bodyText === 'string' && bodyText.lastIndexOf('RT @', 0) === 0) kind = 'rt';
 
-    const avatar = (ur && ur.avatar && (ur.avatar.image_url || ur.avatar.imageUrl)) ||
+    const avatarRaw = (ur && ur.avatar && (ur.avatar.image_url || ur.avatar.imageUrl)) ||
       ul.profile_image_url_https || ul.profileImageUrlHttps || '';
+    const avatar = typeof avatarRaw === 'string' && /^https:\/\//i.test(avatarRaw) ? avatarRaw : '';
     // X 内置自动翻译（页面响应已带，零额外请求）：两种字段命名都认
     const trBox = t.grok_translated_post_with_availability || t.grokTranslatedPostWithAvailability || null;
     const trData = trBox && typeof trBox === 'object' ? (trBox.data && typeof trBox.data === 'object' ? trBox.data : trBox) : null;
@@ -291,7 +354,7 @@
       let q = (t.quoted_status_result && t.quoted_status_result.result) ||
         (t.quotedStatusResult && t.quotedStatusResult.result);
       if (q && q.__typename === 'TweetWithVisibilityResults' && q.tweet) q = q.tweet;
-      if (q && (q.legacy || q.details || q.rest_id || q.restId) && !q.promotedMetadata) {
+      if (q && (q.legacy || q.details || q.rest_id || q.restId) && !q.promotedMetadata && !q.promoted_metadata) {
         const qL = (q.legacy && typeof q.legacy === 'object') ? q.legacy : {};
         const qDetails = (q.details && typeof q.details === 'object') ? q.details : {};
         const qUr = (q.core && q.core.user_results && q.core.user_results.result) ||
@@ -305,7 +368,7 @@
           (typeof q.text === 'string' ? q.text : '') || qArticleTitle;
         const qText = qArticleTitle && qRaw && qRaw !== qArticleTitle && qRaw.indexOf(qArticleTitle) < 0
           ? qArticleTitle + ' — ' + qRaw : qRaw;
-        const qId = q.rest_id || q.restId || q.id_str || qL.id_str || qL.idStr || '';
+        const qId = idText(q.rest_id, q.restId, q.id_str, qL.id_str, qL.idStr);
         if (qHandle && qText) quoted = { id: String(qId || ''), handle: String(qHandle), name: String(qUc.name || qUl.name || qHandle), text: String(qText).slice(0, 300), isArticle: !!articleResultOf(q) }; // core/radar.js:362
       }
     } catch (e) { quoted = null; }
@@ -313,10 +376,10 @@
     return {
       id: String(tweetId),
       handle: String(handle),
-      name: uc.name || ul.name || String(handle),
+      name: (typeof uc.name === 'string' && uc.name) || (typeof ul.name === 'string' && ul.name) || String(handle),
       avatar,
       verified: verifiedOf(ur, ul),
-      uid: (ur && (ur.rest_id || ur.restId)) || '',
+      uid: idText(ur && ur.rest_id, ur && ur.restId, ur && ur.id_str),
       fc: followersOf(ur),
       rel: relOf(ur),
       views: viewsOf(t),
@@ -365,7 +428,7 @@
         if (!s || typeof s !== 'object') continue;
         for (let j = 0; j < keys.length; j++) {
           const n = numLoose(s[keys[j]]);
-          if (n !== null) return n;
+          if (n !== null) return Math.max(0, n);
         }
       }
       return null;
@@ -524,7 +587,7 @@
     if (!u) return null;
     // 0.1.26 radar.js unwrapUser：followers_count/followersCount/
     // relationship_counts.followers/relationshipCounts.followers
-    const parse = (v) => (typeof v === 'number' && isFinite(v) ? v
+    const parse = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v
       : typeof v === 'string' && /^\d+$/.test(v.trim()) ? parseInt(v, 10) : null);
     const l = u.legacy || {};
     const cands = [l.followers_count, l.followersCount,
@@ -561,6 +624,416 @@
     return { f: following, fb: followedBy, known: true };
   }
 
+
+  /* XGuru 0.1.29 net-tap 作者数据层照搬：extractAuthorRecordFromNode/
+   * parseAboutAccountResponse/Relay 直读/isStaleXWebTemplate。消息名 xguru:→xam:。 */
+  const XAM_AUTHOR_MIN_CREATED_MS = Date.UTC(2006, 0, 1);
+  const XAM_DEFAULT_ABOUT_QUERY_ID = 'DKYmDejxjofl1MTJnJgFfQ';
+  let capturedAboutQueryId = '';
+  function safeHttpUrlObj(raw) {
+    if (typeof raw !== 'string' || !raw) return null;
+    try {
+      const u = new URL(raw);
+      return (u.protocol === 'http:' || u.protocol === 'https:') ? u : null;
+    } catch { return null; }
+  }
+
+  function readableAuthorBio(text, urls) {
+    let out = String(text || '');
+    if (!Array.isArray(urls)) return out;
+    for (const entry of urls.slice(0, 30)) {
+      if (!entry || typeof entry.url !== 'string' || !entry.url) continue;
+      const target = safeHttpUrlObj(entry.expanded_url || entry.expandedUrl);
+      if (!target) continue;
+      const label = target.hostname.replace(/^www\./, '') + target.pathname.replace(/\/$/, '');
+      if (label) out = out.split(entry.url).join(label);
+    }
+    return out;
+  }
+
+  function extractAuthorRecordFromNode(rawNode, derefFn) {
+    const deref = typeof derefFn === 'function' ? derefFn : (v) => v;
+    const node = deref(rawNode);
+    if (!node || typeof node !== 'object') return null;
+    const core = deref(node.core) || {};
+    const legacy = deref(node.legacy) || {};
+    const rawHandle = core.screen_name ?? core.screenName ?? legacy.screen_name ?? legacy.screenName ?? node.screen_name ?? node.screenName;
+    if (typeof rawHandle !== 'string' || !/^[a-zA-Z0-9_]{1,15}$/.test(rawHandle.trim())) return null;
+    const handle = rawHandle.trim().toLowerCase();
+    const record = { handle };
+
+    const rawName = core.name ?? legacy.name ?? node.name;
+    if (typeof rawName === 'string' && rawName.trim()) record.name = rawName.trim().slice(0, 100);
+
+    const relCounts = deref(node.relationship_counts || node.relationshipCounts) || {};
+    const followers = relCounts.followers ?? legacy.followers_count ?? legacy.followersCount ?? node.followers_count;
+    if (Number.isSafeInteger(followers) && followers >= 0) record.followers = followers;
+    const following = relCounts.following ?? legacy.friends_count ?? legacy.friendsCount ?? node.friends_count;
+    if (Number.isSafeInteger(following) && following >= 0) record.following = following;
+
+    let restId = node.rest_id ?? node.restId ?? legacy.id_str ?? node.id_str ?? '';
+    if (restId != null) restId = String(restId).trim();
+    if (!/^\d{1,25}$/.test(restId) && typeof node.id === 'string' && typeof atob === 'function') {
+      try {
+        const m = /^User:(\d{1,25})$/.exec(atob(node.id));
+        if (m) restId = m[1];
+      } catch { /* ignore malformed base64 node id */ }
+    }
+
+    const rawCreatedMs = Number(core.created_at_ms ?? core.createdAtMs ?? legacy.created_at_ms ?? legacy.createdAtMs);
+    if (Number.isFinite(rawCreatedMs) && rawCreatedMs >= XAM_AUTHOR_MIN_CREATED_MS && rawCreatedMs <= Date.now() + 86400000) {
+      record.createdAt = rawCreatedMs;
+    } else {
+      const rawCreatedAt = core.created_at ?? core.createdAt ?? legacy.created_at ?? legacy.createdAt ?? node.created_at;
+      if (typeof rawCreatedAt === 'string' && rawCreatedAt) {
+        const parsedMs = Date.parse(rawCreatedAt);
+        if (Number.isFinite(parsedMs) && parsedMs >= XAM_AUTHOR_MIN_CREATED_MS && parsedMs <= Date.now() + 86400000) {
+          record.createdAt = parsedMs;
+        }
+      }
+    }
+    if (!Number.isFinite(record.createdAt) && /^\d{1,25}$/.test(restId)) {
+      const sfMs = snowflakeCreatedAt(restId);
+      if (sfMs >= Date.UTC(2016, 0, 1) && sfMs <= Date.now() + 86400000) {
+        record.createdAt = sfMs;
+      } else if (/^\d{1,10}$/.test(restId)) {
+        const numId = Number(restId);
+        if (numId >= 1 && numId < 5000000000) record.legacyPreSnowflake = true;
+      }
+    }
+
+    const profileBio = deref(node.profile_bio || node.profileBio) || {};
+    const bioText = profileBio.description ?? legacy.description ?? node.description;
+    if (typeof bioText === 'string') {
+      const bioEnt = deref(profileBio.entities || legacy.entities || node.entities) || {};
+      const descEnt = deref(bioEnt.description) || {};
+      const bioUrls = Array.isArray(descEnt.urls) ? descEnt.urls.map(deref) : null;
+      record.bio = readableAuthorBio(bioText, bioUrls).slice(0, 1200);
+    }
+
+    const locObj = deref(node.location) || {};
+    const locStr = typeof locObj === 'string' ? locObj : (locObj.location ?? legacy.location);
+    if (typeof locStr === 'string' && locStr.trim()) record.location = locStr.trim().slice(0, 200);
+
+    const urlEntRoot = deref(profileBio.entities || legacy.entities || node.entities) || {};
+    const urlBox = deref(urlEntRoot.url) || {};
+    const urlList = Array.isArray(urlBox.urls) ? urlBox.urls : [];
+    if (urlList.length) {
+      const firstUrl = deref(urlList[0]);
+      const parsedSite = safeHttpUrlObj(firstUrl?.expanded_url || firstUrl?.expandedUrl);
+      if (parsedSite) {
+        const label = (parsedSite.hostname.replace(/^www\./, '') + parsedSite.pathname.replace(/\/$/, '')).slice(0, 120);
+        if (label) record.website = { label, url: parsedSite.href.slice(0, 500) };
+      }
+    }
+
+    const relPersp = deref(node.relationship_perspectives || node.relationshipPerspectives) || {};
+    const isFollowing = relPersp.following ?? legacy.following ?? node.is_following ?? node.following;
+    const followedBy = relPersp.followed_by ?? relPersp.followedBy ?? legacy.followed_by ?? node.is_followed_by ?? node.followed_by;
+    if (typeof isFollowing === 'boolean') record.isFollowing = isFollowing;
+    if (typeof followedBy === 'boolean') record.followedBy = followedBy;
+    // 0.1.30 net-tap：userId/protected/muting/verifiedType
+    if (/^\d+$/.test(restId)) record.userId = restId;
+    const protectedFlag = legacy.protected ?? node.protected;
+    if (typeof protectedFlag === 'boolean') record.protected = protectedFlag;
+    const muting = relPersp.muting ?? legacy.muting ?? node.muting;
+    if (typeof muting === 'boolean') record.muting = muting;
+
+    const verObj = deref(node.verification) || {};
+    const verified = verObj.is_blue_verified ?? verObj.isBlueVerified ?? node.is_blue_verified ?? node.isBlueVerified ?? legacy.verified;
+    if (typeof verified === 'boolean') record.verified = verified;
+    const verifiedType = verObj.verified_type ?? verObj.verifiedType ?? legacy.verified_type ?? legacy.verifiedType;
+    if (verifiedType === 'Business' || verifiedType === 'Government') record.verifiedType = verifiedType;
+
+    const affObj = deref(node.affiliates_highlighted_label || node.affiliatesHighlightedLabel || node.identity_profile_labels_highlighted_label) || {};
+    const affLabel = deref(affObj.label) || {};
+    if (typeof affLabel.description === 'string' && affLabel.description.trim()) {
+      record.affiliate = affLabel.description.trim().slice(0, 120);
+    }
+
+    const profObj = deref(node.professional) || {};
+    const cats = Array.isArray(profObj.category) ? profObj.category : [];
+    const cat0 = cats.length ? deref(cats[0]) : null;
+    if (typeof cat0?.name === 'string' && cat0.name.trim()) record.category = cat0.name.trim().slice(0, 100);
+
+    const pinnedObj = deref(node.pinned_items || node.pinnedItems) || {};
+    const pinnedIds = pinnedObj.tweet_ids_str ?? pinnedObj.tweetIdsStr ?? legacy.pinned_tweet_ids_str ?? legacy.pinnedTweetIdsStr;
+    if (Array.isArray(pinnedIds) && typeof pinnedIds[0] === 'string' && /^\d{1,25}$/.test(pinnedIds[0])) {
+      record.pinnedTweetId = pinnedIds[0];
+    }
+
+    const parody = node.parody_commentary_fan_label ?? node.parodyCommentaryFanLabel;
+    if (typeof parody === 'string' && parody.trim() && parody.trim() !== 'None') {
+      record.parodyLabel = parody.trim().slice(0, 40);
+    }
+
+    const avatarObj = deref(node.avatar) || {};
+    const avatarUrl = avatarObj.image_url || avatarObj.imageUrl || legacy.profile_image_url_https || legacy.profileImageUrlHttps || '';
+    if (typeof avatarUrl === 'string' && avatarUrl.startsWith('http')) record.avatar = avatarUrl.slice(0, 500);
+
+    return Object.keys(record).length > 1 ? record : null;
+  }
+
+
+  function parseAboutAccountResponse(rawText, fallbackHandle) {
+    try {
+      const json = JSON.parse(rawText);
+      const res = json?.data?.user_result_by_screen_name?.result;
+      if (!res || res.__typename === 'UserUnavailable') return null;
+      const about = res.about_profile || {};
+      const core = res.core || {};
+      const verInfo = res.verification_info || {};
+      const handle = String(core.screen_name || core.screenName || fallbackHandle || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{1,15}$/.test(handle)) return null;
+      const changes = about.username_changes || {};
+      const changesCountRaw = changes.count != null ? Number(changes.count) : NaN;
+      const lastChangeRaw = changes.last_changed_at_msec != null ? Number(changes.last_changed_at_msec) : NaN;
+      const verifiedSinceRaw = verInfo.reason?.verified_since_msec != null ? Number(verInfo.reason.verified_since_msec) : NaN;
+      const createdAtRaw = Number(core.created_at_ms ?? core.createdAtMs);
+      return {
+        handle,
+        accountBasedIn: typeof about.account_based_in === 'string' ? about.account_based_in.trim() : '',
+        locationAccurate: typeof about.location_accurate === 'boolean' ? about.location_accurate : null,
+        createdCountryAccurate: typeof about.created_country_accurate === 'boolean' ? about.created_country_accurate : null,
+        source: typeof about.source === 'string' ? about.source.trim() : '',
+        usernameChangesCount: Number.isFinite(changesCountRaw) && changesCountRaw >= 0 ? changesCountRaw : null,
+        usernameLastChangedAt: Number.isFinite(lastChangeRaw) && lastChangeRaw > 0 ? lastChangeRaw : null,
+        verifiedSinceMs: Number.isFinite(verifiedSinceRaw) && verifiedSinceRaw > 0 ? verifiedSinceRaw : null,
+        isIdentityVerified: typeof verInfo.is_identity_verified === 'boolean' ? verInfo.is_identity_verified : null,
+        affiliateUsername: typeof about.affiliate_username === 'string' ? about.affiliate_username.trim() : '',
+        createdAt: Number.isFinite(createdAtRaw) && createdAtRaw >= XAM_AUTHOR_MIN_CREATED_MS ? createdAtRaw : null,
+        fetchedAt: Date.now(),
+      };
+    } catch { return null; }
+  }
+
+
+  function isStaleXWebTemplate(tpl, fallbackQid) {
+    if (!tpl || !tpl.url || !fallbackQid) return false;
+    try {
+      const u = new URL(String(tpl.url));
+      if (u.hostname !== 'api.x.com') return false;
+      const m = /^\/graphql\/([^/]+)\//.exec(u.pathname);
+      return Boolean(m && m[1] !== fallbackQid);
+    } catch (_) {
+      return false;
+    }
+  }
+
+
+  let cachedRelayEnv = null;
+
+  function isValidRelayEnv(env) {
+    try {
+      return Boolean(env && typeof env.getStore === 'function' && typeof env.getStore()?.getSource?.()?.get === 'function');
+    } catch {
+      return false;
+    }
+  }
+
+  function findRelayEnvironment() {
+    if (isValidRelayEnv(cachedRelayEnv)) return cachedRelayEnv;
+    cachedRelayEnv = null;
+    if (typeof document === 'undefined') return null;
+    const roots = [
+      document.querySelector?.('div[role="article"]'),
+      document.querySelector?.('article'),
+      document.querySelector?.('main'),
+      document.getElementById?.('react-root'),
+      document.body,
+    ].filter(Boolean);
+    for (const node of roots) {
+      let keys;
+      try {
+        keys = Object.keys(node);
+      } catch {
+        continue;
+      }
+      const fk = keys.find((k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+      if (!fk) continue;
+      let f = node[fk];
+      for (let i = 0; i < 120 && f; i++) {
+        let ctx = f.dependencies && f.dependencies.firstContext;
+        while (ctx) {
+          const env = ctx.memoizedValue && ctx.memoizedValue.environment;
+          if (isValidRelayEnv(env)) {
+            cachedRelayEnv = env;
+            return env;
+          }
+          ctx = ctx.next;
+        }
+        const propEnv = (f.memoizedProps && f.memoizedProps.value && f.memoizedProps.value.environment)
+          || (f.memoizedProps && f.memoizedProps.environment);
+        if (isValidRelayEnv(propEnv)) {
+          cachedRelayEnv = propEnv;
+          return propEnv;
+        }
+        f = f.return;
+      }
+    }
+    return null;
+  }
+
+  function snowflakeCreatedAt(id) {
+    try {
+      const s = String(id || '').trim();
+      if (!/^\d{15,25}$/.test(s)) return 0;
+      const ms = Number((BigInt(s) >> 22n) + 1288834974657n);
+      return Number.isFinite(ms) && ms > 1288834974657 ? ms : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function readRelayTweetRecord(source, rawRec, depth, out) {
+    if (!source || !rawRec || typeof rawRec !== 'object') return null;
+    const deref = (v) => (v && typeof v === 'object' && typeof v.__ref === 'string') ? source.get(v.__ref) : v;
+    const rec = deref(rawRec.tweet) || rawRec;
+    if (!rec || typeof rec !== 'object') return null;
+    const legacy = deref(rec.legacy) || {};
+    if (rec.promotedMetadata || legacy.promotedMetadata) return null;
+
+    const id = String(rec.rest_id || rec.restId || legacy.id_str || legacy.idStr || '').trim();
+    if (!id) return null;
+
+    const viewsObj = deref(rec.views);
+    const viewsRaw = viewsObj && viewsObj.count != null ? parseInt(viewsObj.count, 10) : NaN;
+    const views = Number.isFinite(viewsRaw) && viewsRaw > 0 ? viewsRaw : 0;
+    if (!views) return null;
+
+    const details = deref(rec.details) || {};
+    const counts = deref(rec.counts) || {};
+    let createdAt = Number(details.created_at_ms ?? details.createdAtMs ?? rec.createdAtMs);
+    if (!Number.isFinite(createdAt) || createdAt <= 0) {
+      const rawDate = legacy.created_at || legacy.createdAt || rec.createdAt;
+      const parsedMs = rawDate ? Date.parse(String(rawDate)) : NaN;
+      createdAt = Number.isFinite(parsedMs) && parsedMs > 0 ? parsedMs : snowflakeCreatedAt(id);
+    }
+    if (!createdAt) return null;
+
+    const core = deref(rec.core) || {};
+    const userResults = deref(core.user_results || core.userResults) || {};
+    const uObj = deref(userResults.result) || {};
+    const uCore = deref(uObj.core) || {};
+    const uLegacy = deref(uObj.legacy) || {};
+    const uAvatar = deref(uObj.avatar) || {};
+    const authorHandle = String(uCore.screen_name || uCore.screenName || uLegacy.screen_name || uLegacy.screenName || '').trim();
+    const authorName = String(uCore.name || uLegacy.name || authorHandle).trim();
+    const authorAvatar = String(uAvatar.image_url || uAvatar.imageUrl || uLegacy.profile_image_url_https || uLegacy.profileImageUrlHttps || '').trim();
+
+    const rawText = String(details.full_text || details.fullText || legacy.full_text || legacy.fullText || rec.fullText || '');
+    const text = rawText.replace(/https:\/\/t\.co\/\w+/g, '').trim();
+    const isReply = Boolean(
+      legacy.in_reply_to_status_id_str || legacy.inReplyToStatusIdStr
+      || rec.reply_to_results || rec.reply_to_user_results
+      || rec.replyToResults || rec.replyToUserResults
+    );
+    const isArticle = Boolean(rec.article);
+
+    const qBox = deref(rec.quoted_tweet_results || rec.quotedTweetResults || rec.quoted_status_result || rec.quotedStatusResult);
+    const qRes = qBox ? deref(qBox.result) : null;
+    const qTw = qRes ? (deref(qRes.tweet) || qRes) : null;
+    const qLegacy = qTw ? (deref(qTw.legacy) || {}) : {};
+    const quotedStatusId = String(
+      (qTw && (qTw.rest_id || qTw.restId || qLegacy.id_str || qLegacy.idStr))
+      || legacy.quoted_status_id_str
+      || legacy.quotedStatusIdStr
+      || ''
+    ).trim();
+
+    const item = {
+      id,
+      authorHandle,
+      authorName,
+      authorAvatar,
+      text,
+      views,
+      likes: Math.max(0, Number(counts.favorite_count ?? counts.favoriteCount ?? legacy.favorite_count ?? legacy.favoriteCount) || 0),
+      retweets: Math.max(0, Number(counts.retweet_count ?? counts.retweetCount ?? legacy.retweet_count ?? legacy.retweetCount) || 0),
+      replies: Math.max(0, Number(counts.reply_count ?? counts.replyCount ?? legacy.reply_count ?? legacy.replyCount) || 0),
+      bookmarks: Math.max(0, Number(counts.bookmark_count ?? counts.bookmarkCount ?? legacy.bookmark_count ?? legacy.bookmarkCount) || 0),
+      createdAt,
+      isReply,
+      isArticle,
+      quotedStatusId,
+    };
+
+    if (out) {
+      const prev = out.get(id);
+      if (!prev || item.views >= prev.views) out.set(id, item);
+      if (out._authors && uObj) {
+        const aRec = extractAuthorRecordFromNode(uObj, deref);
+        if (aRec) out._authors.set(aRec.handle, Object.assign({}, out._authors.get(aRec.handle), aRec));
+      }
+      if (depth === 0) {
+        if (qTw) {
+          readRelayTweetRecord(source, qTw, 1, out);
+        } else if (quotedStatusId && typeof btoa === 'function') {
+          const qLookup = source.get(btoa(`Tweet:${quotedStatusId}`)) || source.get(`Tweet:${quotedStatusId}`);
+          if (qLookup) readRelayTweetRecord(source, qLookup, 1, out);
+        }
+      }
+    }
+    return item;
+  }
+
+  function lookupRelayRecord(source, id) {
+    if (typeof btoa === 'function') {
+      const b64 = source.get(btoa(`Tweet:${id}`));
+      if (b64) return b64;
+    }
+    return source.get(`Tweet:${id}`) || source.get(id) || null;
+  }
+
+  function readRelayMetricsByIds(ids) {
+    try {
+      const cleanIds = [];
+      const seen = new Set();
+      for (const rawId of Array.isArray(ids) ? ids : []) {
+        const id = String(rawId || '').trim();
+        if (!/^\d{1,30}$/.test(id) || seen.has(id)) continue;
+        seen.add(id);
+        cleanIds.push(id);
+        if (cleanIds.length >= 60) break;
+      }
+      let env = findRelayEnvironment();
+      if (!env) return { hasStore: false, tweets: [] };
+      let source = env.getStore().getSource();
+      if (!source || typeof source.get !== 'function') return { hasStore: false, tweets: [] };
+      const out = new Map();
+      out._authors = new Map();
+      let rawHits = 0;
+      for (const id of cleanIds) {
+        const rec = lookupRelayRecord(source, id);
+        if (rec) {
+          rawHits++;
+          readRelayTweetRecord(source, rec, 0, out);
+        }
+      }
+      if (cleanIds.length && rawHits === 0 && cachedRelayEnv) {
+        cachedRelayEnv = null;
+        env = findRelayEnvironment();
+        if (env) {
+          source = env.getStore().getSource();
+          if (source && typeof source.get === 'function') {
+            for (const id of cleanIds) {
+              const rec = lookupRelayRecord(source, id);
+              if (rec) readRelayTweetRecord(source, rec, 0, out);
+            }
+          }
+        }
+      }
+      return {
+        hasStore: true,
+        tweets: [...out.values()],
+        authors: out._authors ? [...out._authors.values()] : [],
+      };
+    } catch {
+      return { hasStore: false, tweets: [], authors: [] };
+    }
+  }
+
+
   // 从任意节点里认用户对象（有 screen_name + 粉丝数/关注关系字段），用于补全「只加载了用户、没加载推文」的场景
   // 额外补全：关注数、推文数、注册时间、简介（账号情报用）
   function pickUser(node) {
@@ -585,19 +1058,22 @@
     // 只要有一个核心字段就保留：粉丝数 / 关系 / 关注数 / 推文数 / 注册时间 / 简介 任一非空都算有效用户对象
     const hasCore = fc !== null || rel !== null || following !== null || tweets !== null || !!createdAt || !!bio;
     if (!hasCore) return null;
-    return {
+    const rec = extractAuthorRecordFromNode(node) || {};
+    return Object.assign({}, rec, {
       handle: String(handle),
-      name: (uc && uc.name) || (ul && ul.name) || String(handle),
-      avatar: (node.avatar && (node.avatar.image_url || node.avatar.imageUrl)) ||
+      name: rec.name || (uc && uc.name) || (ul && ul.name) || String(handle),
+      avatar: rec.avatar || (node.avatar && (node.avatar.image_url || node.avatar.imageUrl)) ||
         (ul && (ul.profile_image_url_https || ul.profileImageUrlHttps)) || '',
-      verified: verifiedOf(node, ul),
+      verified: typeof rec.verified === 'boolean' ? rec.verified : verifiedOf(node, ul),
       fc,
+      followers: typeof rec.followers === 'number' ? rec.followers : fc,
       rel: relOf(node),
-      following,
+      following: typeof rec.following === 'number' ? rec.following : following,
       tweets,
-      createdAt,
-      bio
-    };
+      createdAt: typeof rec.createdAt === 'number' ? rec.createdAt : createdAt,
+      createdAtText: createdAt,
+      bio: rec.bio || bio
+    });
   }
 
   /* v1.9.111：单次响应遍历预算。handleText 对几乎每条时间线响应做 JSON.parse + 全图
@@ -609,6 +1085,21 @@
   function walk(node, out, depth) {
     if (walkLeft-- <= 0) return;
     if (!node || typeof node !== 'object' || depth > MAX_DEPTH) return;
+    // entry 层推广识别（原版 core/radar.js:35-41 promotedTweetIdFrom）：
+    // entryId=promoted-* 或 itemContent 带 promotedMetadata 的整棵子树不采，
+    // 已入池的同 ID 一并剔除（原版 :460-485）。
+    if (!Array.isArray(node)) {
+      const ic = (node.content && node.content.itemContent) || node.itemContent || null;
+      if (/^promoted-/i.test(String(node.entryId || '')) ||
+          (ic && (ic.promotedMetadata || ic.promoted_metadata))) {
+        const res = ic && ((ic.tweet_results && ic.tweet_results.result) ||
+          (ic.tweetResult && ic.tweetResult.result));
+        const pid = res && idText(res.rest_id, res.restId, res.id_str,
+          res.legacy && res.legacy.id_str);
+        if (pid) for (let i = out.length - 1; i >= 0; i--) if (out[i] && out[i].id === pid) out.splice(i, 1);
+        return;
+      }
+    }
 
     if (Array.isArray(node)) {
       for (let i = 0; i < node.length; i++) walk(node[i], out, depth + 1);
@@ -714,19 +1205,55 @@
   // CreateTweet/CreateNoteTweet 捕获（对齐 XGuru 0.1.24 net-tap captureCreatedReply）：
   // 长文 note tweet 响应常缺 legacy.created_at，通用 walk 会丢弃；这里显式抽取
   // create_tweet / notetweet_create 两路结果，投递给巡检 ingest 记已回复。
+  /* CreateTweet 限流错误码（照搬商店版 0.1.29 src/page/net-tap.js
+   * extractCreateTweetRateLimitCode）：原版 API 直发能拿到完整错误码；
+   * 咱们 DOM 代点发送，靠被动捕获页面自己的 CreateTweet 响应透传
+   * 给巡检批量发送，区分 344/226/88 提示与暂停口径（main.js
+   * executeBatchReplySend）。只透传错误码与 X 错误文案，不带正文。 */
+  function extractCreateTweetLimitCode(rawText, errMsg) {
+    if (typeof rawText === 'string' && rawText.trim()) {
+      try {
+        const j = JSON.parse(rawText);
+        if (j && Array.isArray(j.errors)) {
+          for (const err of j.errors) {
+            const code = Number(err && (err.code != null ? err.code : (err.extensions && err.extensions.code)));
+            if (code === 88 || code === 226 || code === 344) return code;
+          }
+        }
+      } catch (e) {}
+    }
+    const msg = String(errMsg || '');
+    if (/\(344\)|\bdaily limit for sending tweets\b/i.test(msg)) return 344;
+    if (/\(226\)|\blooks like it might be automated\b/i.test(msg)) return 226;
+    if (/\(88\)|\brate limit exceeded\b/i.test(msg)) return 88;
+    return 0;
+  }
   function captureCreatedTweet(text, url) {
     const op = opName(url);
     if (op !== 'CreateTweet' && op !== 'CreateNoteTweet') return;
     let json; try { json = JSON.parse(text); } catch (e) { return; }
-    if (!json || (json.errors && json.errors.length)) return;
+    if (!json) return;
+    if (json.errors && json.errors.length) {
+      const errMsg = json.errors[0] && json.errors[0].message ? String(json.errors[0].message) : '';
+      const limitCode = extractCreateTweetLimitCode(text, errMsg);
+      if (limitCode) {
+        post({ source: SRC, type: 'create-tweet-error', op, limitCode,
+          error: errMsg.slice(0, 300), at: Date.now() });
+      }
+      return;
+    }
     const d = json.data || {};
-    const result = (d.create_tweet && d.create_tweet.tweet_results && d.create_tweet.tweet_results.result) ||
-      (d.notetweet_create && d.notetweet_create.tweet_results && d.notetweet_create.tweet_results.result) || null;
+    // 0.1.29 net-tap captureCreatedReply：驼峰 tweetResults 路 + id 多源
+    const tweetResults = (d.create_tweet && (d.create_tweet.tweet_results || d.create_tweet.tweetResults)) ||
+      (d.notetweet_create && (d.notetweet_create.tweet_results || d.notetweet_create.tweetResults)) || null;
+    const result = (tweetResults && tweetResults.result) || null;
     const tweet = (result && result.tweet) || result;
     if (!tweet) return;
     const legacy = tweet.legacy || {};
     const details = tweet.details || {};
-    const id = tweet.rest_id || tweet.restId || legacy.id_str || legacy.idStr;
+    const id = tweet.rest_id || tweet.restId ||
+      (tweetResults && (tweetResults.rest_id || tweetResults.restId)) ||
+      legacy.id_str || legacy.idStr;
     if (!id) return;
     const author = (tweet.core && tweet.core.user_results && tweet.core.user_results.result) ||
       (tweet.core && tweet.core.userResults && tweet.core.userResults.result) || {};
@@ -1121,7 +1648,12 @@
   const mutGapList = () => (mutGentle ? 800 : 300);   // 列表翻页间隔
   const mutGapDeep = () => (mutGentle ? 600 : 300);   // 深检逐号间隔
 
-  const mutPost = (data) => { try { window.postMessage(Object.assign({ source: MUT_RES }, data), location.origin); } catch (e) {} };
+  // 响应回显 nonce（我方安全加固，原版无此机制）：mutual.js 验章后才落盘，
+  // 页面脚本盲伪造 scanDone/deepDone/unfollowResult 不能毒化本地关系数据。
+  // mutNonce 由下方命令监听 arm 注册（first-arm-wins），声明提前避 TDZ；
+  // 响应只在验过 nonce 的命令之后产生，盖章时必已注册。
+  let mutNonce = '';
+  const mutPost = (data) => { try { window.postMessage(Object.assign({ source: MUT_RES }, data, { nonce: mutNonce }), location.origin); } catch (e) {} };
   const mutCookie = (k) => {
     const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + k + '=([^;]+)'));
     return m ? decodeURIComponent(m[1]) : '';
@@ -1178,6 +1710,7 @@
       // 通知双路与变量合并都靠它；只存 URL，headers 走 mutHeaders()
       const relayOp = (u.match(/\/graphql\/[^/?]+\/(NotificationsTimeline|TweetDetail|TweetResultByRestId|UserOriginalsTimeline)(?:\?|$)/i) || [])[1];
       if (relayOp) xamRelayTpls[relayOp] = u;
+      const aboutM = u.match(/\/graphql\/([^/?]+)\/AboutAccountQuery(?:\?|$)/i); if (aboutM) capturedAboutQueryId = aboutM[1];
       if (/\/graphql\/[^/?]+\/UserTweetsAndReplies(?:\?|$)/i.test(u)) mutRepTpl = u;
       else if (/\/graphql\/[^/?]+\/UserTweets(?:\?|$)/i.test(u)) mutTwTpl = u;
     } catch (e) {}
@@ -1271,7 +1804,7 @@
       if ('screenName' in merged && sn) merged.screenName = sn;
       if ('userId' in merged && incoming.userId != null) merged.userId = String(incoming.userId);
       if ('count' in merged || incoming.count != null) merged.count = Number(incoming.count || merged.count || 30);
-      if ('cursor' in merged) merged.cursor = incoming.cursor ? String(incoming.cursor) : null;
+      if ('cursor' in merged || incoming.cursor) merged.cursor = incoming.cursor ? String(incoming.cursor) : null;
     } else {
       Object.assign(merged, incoming);
     }
@@ -1282,7 +1815,10 @@
   // withSafetyModeUserFields 等模板字段，不整包丢弃）
   function xamReplayUrl(opName, tplUrl, variables) {
     try {
-      const u = new URL(String(tplUrl), location.origin);
+      let u = new URL(String(tplUrl), location.origin);
+      // 出口 host 兜底：模板 origin 非 X 自家时剥到本页 origin 只保留路径，
+      // 重放携带的 ct0+authorization 绝不发往第三方 origin。
+      if (!parseXUrl(u.toString())) u = new URL(u.pathname + u.search, location.origin);
       const raw = u.searchParams.get('variables');
       let existing = null;
       try { existing = raw ? JSON.parse(raw) : null; } catch (e) {}
@@ -1317,15 +1853,17 @@
       followers: (legacy.followers_count != null ? legacy.followers_count
         : legacy.followersCount != null ? legacy.followersCount
         : rel.followers != null ? rel.followers : null),
+      protected: !!(legacy.protected ?? rr.protected),
     };
   }
   window.__xamUserResult = xamUserResult;
   // 通知硬编码兜底（照搬 XGuru 0.1.24 net-tap XWEB_NOTIF_*，数值原样）
-  const XWEB_NOTIF_FALLBACK_QID = 'Lu7I7W0FSFPr8MqWOh7ywg';
+  const XWEB_NOTIF_FALLBACK_QID = 'a0mvFySD3-SneXZm-1XSFw'; // 0.1.29 net-tap 轮换值
   const XWEB_FAVORITE_TWEET_FALLBACK_QID = 'gWHQmsY1Atd_XuOoMR2v5A'; // 0.1.26 net-tap 原值
-  const XWEB_TWEET_DETAIL_FALLBACK_QID = 'BBt3ZTZB8LH3-r6YDVanKQ'; // 0.1.26 net-tap 原值
+  const XWEB_TWEET_DETAIL_FALLBACK_QID = 'qx-zOZjx07o3yoUc4X90tQ'; // 0.1.29 net-tap 轮换值
   const XWEB_NOTIF_RELAY_PV = {
     __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true,
+    __relay_internal__pv__xclientsfeaturestweetcomponentssupplementaryframeenabledrelayprovider: false,
     __relay_internal__pv__replydownvoteenabledrelayprovider: false,
     __relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider: false,
     __relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider: true,
@@ -1532,6 +2070,7 @@
       for (let i = 0; i < es.length; i++) {
         const n = es[i] && es[i].name;
         if (!n || String(n).indexOf('/graphql/') < 0) continue;
+        if (!parseXUrl(n)) continue; // host 门：资源计时里混入的第三方同名路径不作模板
         const m = String(n).match(/\/graphql\/([^/?#]+)\/([A-Za-z][A-Za-z0-9_]*)/);
         if (m) map[m[2]] = String(n);      // 越靠后越新，直接覆盖
       }
@@ -2729,7 +3268,6 @@
    * 每次页面加载生成随机 nonce，先发 arm 注册，其余命令必须带同一 nonce 才执行。
    * 这拦不住同窗实时窃听口令的高级攻击者，但把门槛从「读过公开仓库就能打」
    * 抬到「必须在本页会话内窃听」，且杜绝了跨页面/预埋脚本的盲打。 */
-  let mutNonce = '';
   window.addEventListener('message', (ev) => {
     if (ev.source !== window) return;
     const d = ev.data;
@@ -2747,6 +3285,56 @@
     else if (d.type === 'deep') { mutGentle = d.gentle === true; mutDeep(d.items || d.ids || [], d.selfHandle || '', d.page); }
     else     if (d.type === 'setSelf') window.__xamSelfId = String(d.id || '');
     else if (d.type === 'unfollow') mutUnfollow(d.id, d.reqId);
+  });
+
+
+  /* 0.1.29 作者洞察 About + Relay 直读（net-tap 同口径，消息名 xam:）。
+   * round9 B区加来源校验（同 Grok nonce 口径）：content document_start
+   * arm 注册随机 nonce（first-arm-wins，发送前重 arm 同一 nonce 恢复），
+   * 请求无 nonce/错 nonce 不执行（页面脚本不能借登录态盲打 About 查询
+   * 烧限额、不能盲读 Relay），响应盖同一 nonce 供 content 验真。 */
+  let authorNonce = '';
+  window.addEventListener('message', async (ev) => {
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin) || !ev.data) return;
+    if (ev.data.source === 'xam:author-arm') {
+      if (!authorNonce && typeof ev.data.nonce === 'string' && ev.data.nonce && ev.data.nonce.length <= 128) authorNonce = ev.data.nonce; // 首 arm 胜出
+      return;
+    }
+    if (!authorNonce || ev.data.nonce !== authorNonce) return;
+    if (ev.data.source === 'xam:relay-metrics-req') {
+      const res = readRelayMetricsByIds(ev.data.ids);
+      window.postMessage({ source: 'xam:relay-metrics-res', reqId: ev.data.reqId || 0, nonce: authorNonce,
+        hasStore: res.hasStore, tweets: res.tweets, authors: res.authors || [] }, location.origin);
+      return;
+    }
+    if (ev.data.source !== 'xam:author-about-req') return;
+    const id = ev.data.id;
+    const cleanHandle = String(ev.data.handle || '').replace(/^@+/, '').trim();
+    const reply = (payload) => window.postMessage(Object.assign(
+      { source: 'xam:author-about-done', id, handle: cleanHandle.toLowerCase(), nonce: authorNonce }, payload), location.origin);
+    if (!/^[a-zA-Z0-9_]{1,15}$/.test(cleanHandle)) { reply({ ok: false, status: 400, error: 'invalid_handle' }); return; }
+    if (!mutCookie('ct0')) { reply({ ok: false, status: 401, error: 'missing_session' }); return; }
+    try {
+      const qid = capturedAboutQueryId || XAM_DEFAULT_ABOUT_QUERY_ID;
+      const vars = encodeURIComponent(JSON.stringify({ screenName: cleanHandle,
+        __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true }));
+      const url = 'https://api.x.com/graphql/' + qid + '/AboutAccountQuery?variables=' + vars;
+      const res = await origFetch(url, { method: 'GET', credentials: 'include',
+        headers: Object.assign({}, mutHeaders(), { 'content-type': 'application/json' }) });
+      const rateRemainingRaw = res.headers && res.headers.get && res.headers.get('x-rate-limit-remaining');
+      const rateResetRaw = res.headers && res.headers.get && res.headers.get('x-rate-limit-reset');
+      const rateRemaining = rateRemainingRaw != null ? Number(rateRemainingRaw) : null;
+      const rateReset = rateResetRaw != null ? Number(rateResetRaw) : null;
+      const text = await res.text().catch(() => '');
+      if (!res.ok) {
+        reply({ ok: false, status: res.status || 0, rateLimited: res.status === 429 || rateRemaining === 0,
+          rateRemaining, rateReset, error: res.status === 429 ? 'rate_limited' : 'http_' + (res.status || 0) });
+        return;
+      }
+      const about = parseAboutAccountResponse(text, cleanHandle);
+      if (!about) { reply({ ok: false, status: res.status || 200, rateRemaining, rateReset, error: 'empty_result' }); return; }
+      reply({ ok: true, status: res.status || 200, rateRemaining, rateReset, about });
+    } catch (e) { reply({ ok: false, status: 0, error: (e && e.name) ? String(e.name) : 'network_error' }); }
   });
 
   /* v1.9.199 评论区巡检：用户点「立即召唤精灵」后才发的一次只读 GET。
@@ -2769,7 +3357,8 @@
     else if (d.type === 'tweetDetail') rvFetchTweetDetail(d.reqId, d.postId, d.cursor, d.timeoutMs);
     else if (d.type === 'like') rvFetchLike(d.reqId, d.tweetId);
   });
-  const rvPost = (data) => { try { window.postMessage(Object.assign({ source: RV_RES }, data), location.origin); } catch (e) {} };
+  // 响应回显 rvNonce（我方安全加固，原版无）：reply-review.js 验章+reqId 才消费
+  const rvPost = (data) => { try { window.postMessage(Object.assign({ source: RV_RES }, data, { nonce: rvNonce }), location.origin); } catch (e) {} };
 
   /* 通知双路（对齐 XGuru 0.1.24 net-tap fetchNotifications）：
    * All 先 GraphQL NotificationsTimeline、失败再 REST all.json；
@@ -2816,7 +3405,17 @@
     const viaGql = async () => {
       const url = gqlUrl();
       if (!url) return { ok: false, status: 0, body: '', error: 'no_template' };
-      const r = await fetchOnce(url);
+      let r = await fetchOnce(url);
+      // 0.1.29 net-tap：模板过期（api.x.com qid≠兜底）失败后补兜底一试
+      const tpl = xamRelayTpls.NotificationsTimeline;
+      if (!r.ok && tpl && isStaleXWebTemplate({ url: tpl }, XWEB_NOTIF_FALLBACK_QID)) {
+        const spec = buildXWebNotifFallbackSpec(reqType, xamRelayTpls);
+        if (spec && spec.url !== url) {
+          const r2 = await fetchOnce(spec.url);
+          if (r2.ok) { try { handleText(r2.body, spec.url); } catch (e) {} }
+          if (r2.ok || r2.error !== 'no_template') r = r2;
+        }
+      }
       if (r.ok) { try { handleText(r.body, url); } catch (e) {} }
       return Object.assign({ via: 'graphql', timelineType: reqType }, r);
     };
@@ -2855,10 +3454,11 @@
       ? xamReplayUrl('TweetDetail', tpl, { focalTweetId: pid, cursor: cursor ? String(cursor) : null })
       : fallbackSpec.url;
     const ms = Number(timeoutMs) > 0 ? Math.min(Number(timeoutMs), 30000) : 7500;
+    const fetchDetail = async (u) => {
     const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const timer = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, ms);
     try {
-      const res = await origFetch(url, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
+      const res = await origFetch(u, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
       let rateRemaining = null, rateReset = null;
       try {
         const r = res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
@@ -2867,13 +3467,24 @@
         if (Number.isFinite(rr)) rateReset = rr;
       } catch (e) {}
       const text = res ? await res.text() : '';
-      done({ ok: !!(res && res.ok && text.length > 20), status: (res && res.status) || 0,
+      return { ok: !!(res && res.ok && text.length > 20), status: (res && res.status) || 0,
         body: res && res.ok ? text : '', rateRemaining, rateReset,
-        error: res && res.ok ? '' : 'http_' + ((res && res.status) || 0) });
+        error: res && res.ok ? '' : 'http_' + ((res && res.status) || 0) };
     } catch (e) {
-      done({ ok: false, status: 0, body: '',
-        error: (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network' });
+      return { ok: false, status: 0, body: '',
+        error: (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || e)))) ? 'timeout' : 'network' };
     } finally { clearTimeout(timer); }
+    };
+    let r = await fetchDetail(url);
+    // 0.1.29 net-tap：TweetDetail 模板过期失败后补兜底一试
+    if (!r.ok && tpl && isStaleXWebTemplate({ url: tpl }, XWEB_TWEET_DETAIL_FALLBACK_QID)) {
+      const spec = buildXWebTweetDetailFallbackSpec(pid, cursor, xamRelayTpls);
+      if (spec && spec.url !== url) {
+        const r2 = await fetchDetail(spec.url);
+        if (r2.ok) r = r2;
+      }
+    }
+    done(r);
   }
   /* 单条点赞（对齐 XGuru 0.1.26 net-tap LIKE_SEND_REQ/DONE +
    * main.js requestTweetLike）：op 依次取捕获模板 → 资源计时 →
@@ -2942,19 +3553,29 @@
       return;
     }
     if (!bmNonce || d.nonce !== bmNonce) return;
-    if (d.type === 'fetch') bmFetchUserTweets(d.reqId, d.handle);
+    if (d.type === 'fetch') bmFetchUserTweets(d.reqId, d.handle, { pageSize: d.pageSize, cursor: d.cursor, userId: d.userId });
   });
-  const bmPost = (data) => { try { window.postMessage(Object.assign({ source: BM_RES }, data), location.origin); } catch (e) {} };
+  // 响应回显 bmNonce（我方安全加固，原版无）：benchmarks-ui.js 验章+reqId 才落盘
+  const bmPost = (data) => { try { window.postMessage(Object.assign({ source: BM_RES }, data, { nonce: bmNonce }), location.origin); } catch (e) {} };
 
   const bmInFlight = {};
-  async function bmFetchUserTweets(reqId, handle) {
+  async function bmFetchUserTweets(reqId, handle, opts) {
     const done = (data) => bmPost(Object.assign({ type: 'fetchResult', reqId }, data));
     const h = String(handle || '').replace(/^@+/, '').trim();
     if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) { done({ ok: false, error: 'bad_handle' }); return; }
+    // 商店版 0.1.31 net-tap.js creator-page 分页：pageSize===60 时 count 60 + 合法 cursor，
+    // 其余保持咱们对标抓取 count 40 既有口径。分页请求与普通抓取不合并 in-flight。
+    const paging = (opts && opts.pageSize === 60)
+      ? { count: 60, ...(typeof opts.cursor === 'string' && opts.cursor.length <= 4096 && opts.cursor ? { cursor: opts.cursor } : {}) }
+      : null;
+    // in-flight 键与 handle 本体分开：此前 low 带分页后缀后又拿去和
+    // screen_name/handle 比较，creator-page 分页恒不相等，profile 恒 null，
+    // xbti posts 本地回退 collect 因 !profile 全灭（0.1.31 round2 A）。
     const low = h.toLowerCase();
-    if (bmInFlight[low]) { bmInFlight[low].push(done); return; }
-    const waiters = [done]; bmInFlight[low] = waiters;
-    const finish = (data) => { delete bmInFlight[low]; waiters.forEach((fn) => { try { fn(data); } catch (e) {} }); };
+    const flightKey = low + (paging ? '|60|' + (paging.cursor || '') : '');
+    if (bmInFlight[flightKey]) { bmInFlight[flightKey].push(done); return; }
+    const waiters = [done]; bmInFlight[flightKey] = waiters;
+    const finish = (data) => { delete bmInFlight[flightKey]; waiters.forEach((fn) => { try { fn(data); } catch (e) {} }); };
     // 十八轮收尾 B 区残差：对标抓取回传限流头（商店版 core/store.js
     // updateRateLimit remaining≤2 提前闸），隔离侧 rateGateUntil 消费。
     let rateRemaining = null, rateReset = null;
@@ -2964,29 +3585,52 @@
       try {
         const res = await origFetch(target, { credentials: 'include', headers: mutHeaders(), signal: ac && ac.signal });
         try {
-          const r = res && res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-remaining'));
-          if (Number.isFinite(r)) rateRemaining = r;
-          const rr = res && res.headers && res.headers.get && Number(res.headers.get('x-rate-limit-reset'));
-          if (Number.isFinite(rr)) rateReset = rr;
+          // 缺头时 headers.get 回 null，Number(null)===0 会误报剩余 0
+          // 触发限流闸；原版 net-tap 只在头存在时更新 lastRem/lastReset。
+          const rh = res && res.headers && res.headers.get && res.headers.get('x-rate-limit-remaining');
+          if (rh != null && rh !== '' && Number.isFinite(Number(rh))) rateRemaining = Number(rh);
+          const rrh = res && res.headers && res.headers.get && res.headers.get('x-rate-limit-reset');
+          if (rrh != null && rrh !== '' && Number.isFinite(Number(rrh))) rateReset = Number(rrh);
         } catch (e) {}
         const text = res ? await res.text() : '';
         return { res, text };
       } finally { clearTimeout(timer); }
     };
-    let profile = null, userId = '', lastErr = ''; const errs = []; const noteErr = (e) => { if (e && errs.indexOf(e) < 0) errs.push(e); lastErr = errs.join(' / '); };
+    // 商店版 net-tap BM_FETCH_REQ：调用方已给 userId 时不依赖资料反查
+    // 拿 id（咱们仍拉 profile 供 xbti collect 校验 handle/protected，
+    // 拉取失败不丢种子 id）。
+    const seedUserId = (paging && opts && /^\d+$/.test(String(opts.userId || ''))) ? String(opts.userId) : '';
+    let profile = null, userId = seedUserId, lastErr = ''; const errs = []; const noteErr = (e) => { if (e && errs.indexOf(e) < 0) errs.push(e); lastErr = errs.join(' / '); };
+    // round3 安全：分页续页已有种子 id 时跳过资料阶段（原版 net-tap 同口径），
+    // 首屏 collect 仍拉 profile 供 handle/protected 校验。
+    const skipProfile = !!(paging && paging.cursor && seedUserId);
     // ① v1.1 users/show 秒拿 id+资料：不依赖 GraphQL queryId 发现
     // （UserByScreenName 无兜底编号、首页无模板时反查必然失败，是此前空白主因）
     try {
+      if (skipProfile) throw Object.assign(new Error('skip_profile'), { __skip: 1 });
       const r = await fetchText(location.origin + '/i/api/1.1/users/show.json?screen_name=' + encodeURIComponent(h));
       if (r.res && r.res.ok) {
         const j = JSON.parse(r.text);
         if (j && String(j.screen_name || '').toLowerCase() === low) {
           userId = String(j.id_str || j.id || '');
+          // bio/website：原版 net-tap parseUserByScreenName 展开
+          // extractAuthorRecordFromNode（bio/website{label,url}），xbti
+          // collect 的 me.bio/me.website 消费；users/show 同形补齐。
+          const siteUrl = j.entities && j.entities.url && Array.isArray(j.entities.url.urls)
+            && j.entities.url.urls[0] && j.entities.url.urls[0].expanded_url || '';
           profile = { handle: j.screen_name, name: j.name || '', avatar: j.profile_image_url_https || '',
-            followers: Number(j.followers_count) || 0, userId };
+            followers: Number(j.followers_count) || 0, userId, protected: !!j.protected,
+            bio: String(j.description || '').slice(0, 1200),
+            ...(siteUrl ? { website: { label: siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 120), url: String(siteUrl).slice(0, 500) } } : {}) };
         }
-      } else noteErr('users_show_http_' + (r.res && r.res.status));
-    } catch (e) { noteErr('users_show_' + String((e && e.message) || e)); }
+      } else {
+        noteErr('users_show_http_' + (r.res && r.res.status));
+        // 商店版 net-tap：资料阶段 429 立即回 rate_limited，不再级联
+        // 打 UserByScreenName/UserTweets 放大限流（有种子 id 时除外，
+        // UserTweets 是另一限流桶，仍可试）。
+        if (paging && !seedUserId && r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
+      }
+    } catch (e) { if (!e || !e.__skip) noteErr('users_show_' + String((e && e.message) || e)); }
     if (!userId) {
       // users/show 已下线时走页面同款 UserByScreenName：优先原样重放捕获模板（只换 screen_name）
       try {
@@ -3010,11 +3654,17 @@
             const res0 = xamUserResult(j);
             if (res0 && res0.userId && String(res0.handle).toLowerCase() === low) {
               userId = res0.userId;
-              profile = { handle: res0.handle, name: res0.name || '',
+              // 同原版 parseUserByScreenName：作者记录展开在前（bio/website/
+              // protected/userId），显式字段覆盖。
+              profile = { ...(extractAuthorRecordFromNode(res0.raw) || {}),
+                handle: res0.handle, name: res0.name || '',
                 avatar: res0.avatar || '',
-                followers: Number(res0.followers) || 0, userId };
+                followers: Number(res0.followers) || 0, userId, protected: !!res0.protected };
             }
-          } else noteErr('user_by_screen_name_http_' + (r.res && r.res.status));
+          } else {
+            noteErr('user_by_screen_name_http_' + (r.res && r.res.status));
+            if (paging && r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
+          }
         }
       } catch (e) { noteErr('user_by_screen_name_' + String((e && e.message) || e)); }
     }
@@ -3025,8 +3675,10 @@
       if (mutTwTpl) {
         try {
           const r = await fetchText(xamReplayUrl('UserTweets', mutTwTpl,
-            { userId: String(userId), count: 40 }));
-          if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
+            paging ? { userId: String(userId), ...paging } : { userId: String(userId), count: 40 }));
+          // 分页空页（游标越界/无帖）原版 net-tap 照回 ok+tweetsBody 由消费方判空停翻；
+          // 要求 full_text 会把空页当失败级联重试 4 个 qid。非分页保持旧口径。
+          if (r.res && r.res.ok && r.text.length > 20 && (paging || r.text.indexOf('full_text') >= 0)) {
             finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return;
           }
           noteErr('usertweets_tpl_http_' + (r.res && r.res.status));
@@ -3035,9 +3687,9 @@
       }
       const tried = {};
       let qid = await mutDiscoverQidOp('UserTweets', false);
-      for (let attempt = 0; attempt < 4 && qid && !tried[qid]; attempt++) {
+      for (let attempt = 0; attempt < (paging ? 2 : 4) && qid && !tried[qid]; attempt++) { // round3：分页失败不级联 4 个 qid
         tried[qid] = 1;
-        const vars = { userId: String(userId), count: 40, includePromotedContent: true,
+        const vars = { userId: String(userId), ...(paging || { count: 40 }), includePromotedContent: true,
           withQuickPromoteEligibilityTweetFields: true, withVoice: true };
         const url = location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
           encodeURIComponent(JSON.stringify(vars)) + '&features=' +
@@ -3045,7 +3697,9 @@
           '&fieldToggles=' + encodeURIComponent(JSON.stringify({ withArticlePlainText: false }));
         try {
           const r = await fetchText(url);
-          if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
+          // 分页空页（游标越界/无帖）原版 net-tap 照回 ok+tweetsBody 由消费方判空停翻；
+          // 要求 full_text 会把空页当失败级联重试 4 个 qid。非分页保持旧口径。
+          if (r.res && r.res.ok && r.text.length > 20 && (paging || r.text.indexOf('full_text') >= 0)) {
             finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return;
           }
           noteErr('usertweets_http_' + (r.res && r.res.status));
@@ -3055,7 +3709,8 @@
       }
     }
     // ③ v1.1 时间线兜底：按 screen_name 直拉，不需要 id/编号，保证秒存
-    for (const key of (userId ? ['user_id=' + encodeURIComponent(userId), 'screen_name=' + encodeURIComponent(h)] : ['screen_name=' + encodeURIComponent(h)])) {
+    // creator-page 分页不走此兜底（商店版 0.1.31 只回 GraphQL tweetsBody）。
+    for (const key of (paging ? [] : (userId ? ['user_id=' + encodeURIComponent(userId), 'screen_name=' + encodeURIComponent(h)] : ['screen_name=' + encodeURIComponent(h)]))) {
     try {
       const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?' + key +
         '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';

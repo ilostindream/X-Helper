@@ -1,4 +1,6 @@
 /* 时区工具 · DST 安全的日期/时间换算（方法参考同类实现，代码自写）。
+ * 0.1.31 core/tz.js：日历换算与当前页面的时区选择（setCurrent/current/
+ * calendarDaysBetween/postingCell 照搬，AGPL-3.0）。
  * v1.9.203：为「今日实时曝光」按用户时区拆分 UTC 回填数据提供纯函数。
  * 只做日期/时间换算，不联网、不读凭据、不写 DOM。 */
 (function (root) {
@@ -29,7 +31,7 @@
   }
   function pad2(n) { return String(n).padStart(2, '0'); }
   function partsInTz(ms, tz) {
-    const ts = typeof ms === 'number' && Number.isFinite(ms) ? ms : Date.now();
+    const ts = typeof ms === 'number' && Number.isFinite(ms) && Math.abs(ms) <= 8.64e15 ? ms : Date.now(); // round3：超 Date 范围不抛 RangeError
     const fmt = getFormatter(tz);
     const parts = fmt.formatToParts(new Date(ts));
     const map = {};
@@ -46,10 +48,59 @@
   }
   function addCalendarDays(ymd, n) {
     const ms = Date.parse(String(ymd || '') + 'T00:00:00Z');
-    if (!Number.isFinite(ms)) return '';
-    return new Date(ms + n * DAY).toISOString().slice(0, 10);
+    if (!Number.isFinite(ms) || !Number.isFinite(n)) return '';
+    const out = ms + n * DAY;
+    return Math.abs(out) <= 8.64e15 ? new Date(out).toISOString().slice(0, 10) : '';
   }
   function dayKey(ms, tz) { return partsInTz(ms, tz).ymd; }
+  // 商店版 core/tz.js detectBrowserLang/defaultTimezoneForBrowser/resolveTimezone 原文口径
+  // （settings.js 另有 (setting, lang) 签名版供设置解析，此处 opts 签名与原版一致）。
+  function detectBrowserLang() {
+    if (typeof navigator !== 'undefined') {
+      const first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+      if (first) return String(first).trim();
+    }
+    return '';
+  }
+  function defaultTimezoneForBrowser(browserLang, fallbackLang) {
+    const raw = browserLang !== undefined ? String(browserLang || '').trim() : detectBrowserLang();
+    if (raw) {
+      if (/^zh/i.test(raw)) return 'Asia/Shanghai';
+      if (/^en/i.test(raw)) return 'America/New_York';
+      try {
+        const sysTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (isValidTimezone(sysTz)) return sysTz;
+      } catch (e) { /* ignore */ }
+      return 'America/New_York';
+    }
+    return fallbackLang === 'en' ? 'America/New_York' : 'Asia/Shanghai';
+  }
+  function resolveTimezone(setting, opts) {
+    const o = opts || {};
+    const z = typeof setting === 'string' ? setting.trim() : '';
+    if (z && z !== 'auto' && isValidTimezone(z)) return z;
+    return defaultTimezoneForBrowser(o.browserLang, o.lang);
+  }
+  // Content scripts use the same resolved selection, including before the first panel render.
+  let selectedZone;
+  function setCurrent(zone) {
+    selectedZone = resolveTimezone(zone);
+  }
+  function current() {
+    return selectedZone || resolveTimezone('auto');
+  }
+  // 咱们适配：快照打标/过滤只认显式选定值，未选定时不拿 auto 猜测去过滤已打标桶。
+  function currentSelection() {
+    return selectedZone || null;
+  }
+  function calendarDaysBetween(start, end, tz = current()) {
+    return (Date.parse(dayKey(end, tz)) - Date.parse(dayKey(start, tz))) / DAY;
+  }
+  function postingCell(ms, tz = current()) {
+    const { ymd, hour } = partsInTz(ms, tz);
+    const weekday = new Date(ymd).getUTCDay();
+    return (weekday === 0 || weekday === 6 ? 12 : 0) + Math.floor(hour / 2);
+  }
   function hourInTz(ms, tz) { return partsInTz(ms, tz).hour; }
   function fmtHM(ms, tz) { return partsInTz(ms, tz).hm; }
   function fmtHour(ms, tz) { return partsInTz(ms, tz).h0; }
@@ -96,6 +147,8 @@
     isValidTimezone, addCalendarDays, partsInTz, dayKey, hourInTz,
     fmtHM, fmtHour, fmtFull, utcOffsetMinutes, fmtUtcOffset,
     dayStartMs, nextMidnightMs, DAY,
+    detectBrowserLang, defaultTimezoneForBrowser, resolveTimezone,
+    setCurrent, current, currentSelection, calendarDaysBetween, postingCell,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};

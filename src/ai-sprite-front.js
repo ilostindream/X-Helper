@@ -6,6 +6,7 @@
  * 与原版一致。只在用户点击生成时调用其自填 AI 接口，不自动发送。 */
 (function () {
   'use strict';
+  const onTick800 = (fn, ms) => (window.XAM && window.XAM.onTick) ? window.XAM.onTick(fn, ms) : setInterval(fn, ms); // 第十一轮 B：常驻任务走 settings 单 800ms tick 分发，settings 未加载时回退独立 interval
   const G = window;
   G.XAM = G.XAM || {};
   const C = G.XAM.aiSpriteCore;
@@ -15,12 +16,12 @@
   const STATE_KEY = 'xam_ai_sprite_state_v1';
   const SETTINGS_KEY = 'xam_settings_v1';
   // v1.9.182：写作面板改为参考版式。四张主卡片是常用风格，其余风格保留在人格抽屉里。
-  const STYLE_IDS = ['follow', 'sharp', 'concise', 'question', 'story', 'default', 'humor'];
-  const STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story'];
+  const STYLE_IDS = ['follow', 'sharp', 'surprise', 'concise', 'question', 'story', 'default', 'humor'];
+  const STYLE_CARD_IDS = ['follow', 'sharp', 'surprise', 'concise', 'question', 'story']; // 0.1.30 surprise
   // 回复场景专属风格（对齐参考 REPLY_TEMPLATES，自写规则）
   const REPLY_STYLE_IDS = ['witty', 'warm', 'engage', 'value']; // 原版 reply 模式无 voice_native 卡，分身是独立维度
   const STYLE_LABELS = {
-    follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比',
+    follow: '跟随分身', sharp: '反常识', surprise: '震惊体', concise: '干货清单', question: '引用短评', story: '实操对比',
     default: '我的风格', humor: '轻松幽默', witty: '幽默接梗', warm: '真诚致谢', engage: '走心互动', value: '干货补刀'
   };
   // 模式卡规则（自写）：选中后注入写稿 system，不只是换个标签名。
@@ -30,6 +31,7 @@
   const STYLE_RULES = {
     follow: '严格按上方分身样本与风格卡的开场、段落节奏、信息密度和收尾习惯写，不套固定模板，不照搬原句。',
     sharp: '开头先点破一个常见误区或表面结论，中间给一两句实操观察或对比，结尾落一句克制、有记忆点的判断。',
+    surprise: '三稿都用贴合素材的短反应开场。分别从意外的细节、和预期的落差、对读者的影响等角度切入，按各自重点取方向标签。别只换表情，也不用凑齐三种情绪。没有反差、题材严肃或与作者要求及口吻冲突时，改用普通开头，直接说具体发现。', // 0.1.30 copilot surprise ruleZh
     concise: '第一行直接给结论或收益点，空一行后用清晰编号逐项列出具体条目或避坑点，每项独立成段（默认 3–5 条精炼短句；若创作者在思路方向中指定了具体条数如 10 个或要求写集合/盘点帖，则严格按指定数量完整列出，不得缩水或省略），适合拿高收藏和蓝V认证曝光。', // 商店版 copilot TEMPLATES concise ruleZh
     question: '用 2–3 句口语化短评补充一个判断、具体建议或延伸结论，控制在 90–140 字。避免复述原帖或把原作者的经历写成自己的。', // 商店版 copilot TEMPLATES question ruleZh
     story: '对比两种做法，点明旧方法的卡点和新方法的具体变化。有本人提供的亲历才写个人前后变化，缺少依据时用条件句对比操作，避免声称已经取得效果。', // 商店版 copilot TEMPLATES story ruleZh
@@ -41,6 +43,7 @@
   const STYLE_RULES_EN = {
     follow: 'Follow the persona samples and style card closely: opening, paragraph rhythm, density and closing. No fixed template, never copy sentences verbatim.',
     sharp: 'Open by puncturing a common misconception, add one or two practitioner observations, close with a restrained memorable judgment.',
+    surprise: 'Open all three drafts with a brief, grounded reaction. Give each a distinct angle and label, such as a surprising detail, a gap in expectations or a consequence for the reader. If there is no contrast, the topic is serious or the creator instructions conflict, use a regular opening.',
     concise: 'Start with a clear payoff line, leave a blank line, then give each numbered item or pitfall its own paragraph (3–5 crisp points by default; if the creator direction asks for a specific count like 10 items or a roundup, list every requested item in full without truncating).', // 商店版 copilot concise ruleEn
     question: 'Add a judgment, practical suggestion or implication in 2-3 crisp sentences. Do not retell the original or claim its author experiences.', // 商店版 copilot question ruleEn
     story: 'Contrast two approaches and the friction each addresses. Only tell a personal story when supplied by the creator. Otherwise compare possible workflows without claiming observed results.', // 商店版 copilot story ruleEn
@@ -73,6 +76,7 @@
   const STYLE_TIPS = {
     follow: '保留该分身近期的行文结构与节奏，不强套固定模板',
     sharp: '先破除常见误区，再给一句可落地的反直觉判断',
+    surprise: '用一个表情和一句短反应开场，马上说清哪里出乎意料',
     concise: '结论先行 + 清晰编号要点，适合高收藏',
     question: '用 2–3 句话快速接住原帖亮点并补上一手视角',
     story: '旧做法 vs 新做法的真实切面对比，真实有代入感', // 商店版 copilot.js story descZh
@@ -121,6 +125,8 @@
   let blueState = null; // 蓝V三态（商店版 copilot.js resolveAccountBlueVerified）：true/false/null 未知
   let cardEditOpen = false;
   let breakdownCtx = null;
+  const BREAKDOWN_CACHE_MAX = 60; // 商店版 main.js:1325-1326 爆款拆解按帖缓存
+  const breakdownCache = new Map();
   let benchFetching = false;
   let benchList = []; let benchVoice = { mode: 'self', handle: '' }; let benchState = null;   // 从工作台 ✦ 打开时记住来源按钮，关闭时骑扫把飞回去
   // 写作面板全量对齐商店版 0.1.22（view.js renderCopilotBubble）：标题状态机、
@@ -144,10 +150,30 @@
     try {
       const acct = selfHandle || '_';
       stateByAccount[acct] = state;
-      const payload = Object.assign({}, state, { byAccount: stateByAccount, _account: acct });
-      chrome.storage.local.set({ [STATE_KEY]: payload }, () => {
-        const err = chrome.runtime && chrome.runtime.lastError;
-        if (cb) cb(!err, err ? String(err.message || err) : null);
+      // 写前读合并：多标签页/切号时旧页整包覆盖会冲掉他页刚写的其他账号分账。
+      // disk 的其他账号分账保留，当前账号以本地为准；读失败不写（防空覆盖）。
+      chrome.storage.local.get([STATE_KEY], (r) => {
+        if (chrome.runtime && chrome.runtime.lastError) {
+          if (cb) cb(false, String(chrome.runtime.lastError.message || chrome.runtime.lastError));
+          return;
+        }
+        const disk = (r && r[STATE_KEY]) || {};
+        let merged = Object.assign({},
+          (disk.byAccount && typeof disk.byAccount === 'object') ? disk.byAccount : {},
+          stateByAccount);
+        // 第七轮 B 存储增长：精灵分账封顶 20 账号（同 copilot LRU 20 口径；
+        // 当前账号刷新到末尾必留，余按键序淘汰最旧）
+        if (acct in merged) { const curAcctState = merged[acct]; delete merged[acct]; merged[acct] = curAcctState; }
+        const mergedKeys = Object.keys(merged);
+        for (const k of mergedKeys.slice(0, Math.max(0, mergedKeys.length - 20))) if (k !== acct) delete merged[k];
+        // '_' 暂存账已被真实账号认领时不再回写
+        if (acct !== '_' && merged._ && stateByAccount[acct]) delete merged._;
+        stateByAccount = merged;
+        const payload = Object.assign({}, state, { byAccount: merged, _account: acct });
+        chrome.storage.local.set({ [STATE_KEY]: payload }, () => {
+          const err = chrome.runtime && chrome.runtime.lastError;
+          if (cb) cb(!err, err ? String(err.message || err) : null);
+        });
       });
     } catch (e) { if (cb) cb(false, String((e && e.message) || e)); }
   }
@@ -162,8 +188,18 @@
           selfHandle = String(data.self || '').replace(/^@+/, '').toLowerCase();
           stateByAccount = (saved.byAccount && typeof saved.byAccount === 'object') ? saved.byAccount : {};
           const acct = selfHandle || '_';
+          // '_' 暂存账认领：handle 未识别时存的旧账，首次确认账号且该账号
+          // 无分账时整账迁入，不再永久滞留 '_'（persona/draftCache 不丢）。
+          if (acct !== '_' && !stateByAccount[acct] && stateByAccount._) {
+            stateByAccount[acct] = stateByAccount._;
+            delete stateByAccount._;
+          }
           if (stateByAccount[acct]) state = stateByAccount[acct];
-          else {
+          else if (saved.byAccount && typeof saved.byAccount === 'object') {
+            // byAccount 已存在：flat 是上一账号镜像，新账号空账起步不继承
+            state = {};
+            stateByAccount[acct] = state;
+          } else {
             const legacy = Object.assign({}, saved);
             delete legacy.byAccount; delete legacy._account;
             state = legacy;
@@ -175,7 +211,7 @@
           if (state.persona == null && !state.personaCleared && notes) {
             state.persona = C.normalizePersona(notes);
           }
-          if (state.draftCache && typeof state.draftCache === 'object') draftCache = state.draftCache;
+          draftCache = (state.draftCache && typeof state.draftCache === 'object') ? state.draftCache : {};
           refreshBlueState();
           if (state.activeTask) activeTask = C.normalizeTask(state.activeTask);
           const savedStyle = activeTask === 'reply' ? state.activeStyleReply : state.activeStylePost;
@@ -277,7 +313,7 @@
   }
   function startEntryWatch() {
     if (entryTimer) return;
-    entryTimer = setInterval(syncEntry, 700);
+    entryTimer = onTick800(syncEntry, 700); // 第十一轮 B：700ms 落 800ms 网格（路由消息即时同步仍在，轮询只兜底）
     window.addEventListener('resize', syncEntry);
     window.addEventListener('scroll', syncEntry, true);
     // 商店版 main.js:3376 路由消息即时 handleRouteChange（copilot 收层
@@ -542,11 +578,11 @@
   function muteMenuHtml() {
     if (!muteOpen) return '';
     const low = settings.aiSpritePeekFreq === 'low';
-    return '<div class="xf-mute-menu" role="menu">' +
+    return '<div class="xf-mute-menu" role="menu" aria-label="' + L3('管理提醒', 'Alerts', '通知の管理') + '">' +
       '<button type="button" role="menuitem" data-xf-mute="today"><b>' + t('今日暂时不需要') + '</b><span>' + t('今天不再主动弹出，明天自动恢复') + '</span></button>' +
       '<button type="button" role="menuitem" data-xf-mute="2h"><b>' + t('2 小时内别打扰') + '</b><span>' + t('先专注刷推，2 小时后再提醒') + '</span></button>' +
       '<button type="button" role="menuitem" data-xf-mute="freq"><b>' + t(low ? '恢复正常频率' : '减少出现频率') + '</b><span>' + t(low ? '当前已调低 · 恢复后及时提醒热帖' : '每天最多 1 次，仅大爆点提醒') + '</span></button>' +
-      '<div class="xf-mm-sep"></div>' +
+      '<div class="xf-mm-sep" aria-hidden="true"></div>' +
       '<button type="button" role="menuitem" data-xf-mute="off"><b>' + t('关闭自动弹出') + '</b><span>' + t('之后仍可随时点推文旁入口') + '</span></button>' +
       '</div>';
   }
@@ -1344,7 +1380,8 @@
       '<button type="button" class="xf-persona-bar' + (personaOpen ? ' open' : '') + '" id="xfPersonaToggle" aria-expanded="' + personaOpen + '">' +
       '<span class="xf-persona-label">' + t('写作偏好') + '</span><span class="xf-persona-badge" id="xfPersonaBadge">' + t('默认') + '</span>' +
       '<span class="xf-persona-act">' + t(personaOpen ? '收起 ▴' : '配置 ▾') + '</span></button>' +
-      '<div class="xf-persona-drawer" id="xfPersonaDrawer"' + (personaOpen ? '' : ' hidden') + '>' +
+      '<div class="xf-persona-drawer' + (personaOpen ? ' open' : '') + '" id="xfPersonaDrawer" aria-hidden="' + (personaOpen ? 'false' : 'true') + '">' +
+      '<div class="xf-persona-collapse-inner"><div class="xf-persona-panel">' +
       '<div class="xf-persona-hint" id="xfPersonaHint"></div>' +
       '<textarea id="xfPersona" rows="4" maxlength="2500" placeholder="' + t('写给谁看？喜欢什么口吻？有哪些表达要避免？') + '"></textarea>' +
       '<div class="xf-persona-foot"><span class="xf-persona-count" id="xfPersonaCount"></span>' +
@@ -1353,7 +1390,7 @@
       '<button type="button" class="xf-chip-xs pri" id="xfPersonaApply">' + t('保存并重写') + '</button></span></div>' +
       '<div class="xf-engine-row" aria-hidden="true"><span>' + (C.ENGINE_MASCOT_SVGS.grok || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.pro || '') + '</span><span>' + (C.ENGINE_MASCOT_SVGS.custom || '') + '</span><span class="xf-mini">' + (C.MASCOT_MINI_SVG || '') + '</span></div>' +
       '<div class="xf-sub-label">' + t('任务类型') + '<span>' + t('结果只写回草稿') + '</span></div>' +
-      '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div></div>' +
+      '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div></div></div></div>' +
       '<button type="button" class="cp-ai-bar" id="xfAiBar" data-act="copilot-open-ai-settings"></button>' +
       '<div class="xf-main"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
       '<div class="xf-loading" id="xfLoading" hidden><canvas class="xf-ld-waves" id="xfLdWaves" aria-hidden="true"></canvas>' +
@@ -1770,22 +1807,17 @@
   }
 
   function fmtAgo(ts) {
-    const diff = Date.now() - (Number(ts) || 0);
-    if (!ts || diff < 0) return t('刚刚');
-    const m = Math.floor(diff / 60000);
-    if (m < 1) return t('刚刚');
-    if (m < 60) return m + t(' 分钟前');
-    const h = Math.floor(m / 60);
-    if (h < 24) return h + t(' 小时前');
-    return Math.floor(h / 24) + t(' 天前');
+    // 商店版 view.js:135-142 fmtAgo：90 秒内「刚刚」、分钟/小时/天均
+    // Math.round；优先调 workbench-core ago 等价实现，未加载时同口径兜底。
+    const WC = G.XAM && G.XAM.WorkbenchCore;
+    if (WC && WC.ago) return WC.ago(ts, Date.now(), uiLang());
+    const s = Math.max(0, (Date.now() - (Number(ts) || 0)) / 1000);
+    if (!ts || s < 90) return t('刚刚');
+    if (s < 3600) return Math.round(s / 60) + t(' 分钟前');
+    if (s < 86400) return Math.round(s / 3600) + t(' 小时前');
+    return Math.round(s / 86400) + t(' 天前');
   }
   // 战绩：adopted 落账在 state.copilot（按账号分账），与本人归档帖 reconcile 后汇总
-  function voicePerformance() {
-    try {
-      const acct = { posts: state._myPostsCache || [], copilot: state.copilot };
-      return C.summarizeVoicePerformance(acct);
-    } catch (e) { return {}; }
-  }
   function refreshMyPosts(cb) {
     try {
       chrome.storage.local.get('xam_post_archive_v1', (r) => {
@@ -2307,7 +2339,11 @@
     let ed = o.targetEl && o.targetEl.isConnected ? o.targetEl : boundComposer();
     if (!ed && sourceCtx && sourceCtx.replyTargetEl && sourceCtx.replyTargetEl.isConnected && activeTask === 'reply') {
       // 绑定的推文还没展开回复框：点它的回复按钮展开，再等内联编辑器出现
-      const btn = sourceCtx.replyTargetEl.querySelector('[data-testid="reply"]');
+      // x-web engagement 包装层：data-engagement-action 在 wrapper 上时
+      // 点内层 button（商店版 copilot.js unwrapActionBtn 口径）
+      const rawBtn = sourceCtx.replyTargetEl.querySelector('[data-testid="reply"], [data-engagement-action="reply"]');
+      const btn = rawBtn && rawBtn.tagName !== 'BUTTON' && rawBtn.getAttribute('role') !== 'button'
+        ? (rawBtn.querySelector('button, [role="button"]') || rawBtn) : rawBtn;
       if (btn) {
         btn.click();
         for (let i = 0; i < 25 && !ed; i++) {
@@ -2802,6 +2838,7 @@
     }
     finishBusy('done');
     stashDrafts();
+    let unsupportedExp = false;
     if (structured || activeTask === 'rewrite') {
       const parsed = C.parseCopilotDrafts(res.text, 3, { originalText: inputText, topic: direction, idea: direction });
       // 商店版 copilot.js:872 prepareDraftBody：checklist 空行排版不超蓝V上限
@@ -2812,7 +2849,7 @@
         idea: direction, topic: !isReply && !isQuoteMode() ? C.normalizeTopic(inputText) : '',
         customPrompt: currentPersona(), isBlueVerified: blueState,
       }, WC0 && WC0.spaceChecklist));
-      draftAngles = parsed.angles; draftReason = parsed.reason;
+      draftAngles = parsed.angles; draftReason = parsed.reason; unsupportedExp = !!parsed.unsupportedExperience;
     } else {
       drafts = [String(res.text || '').trim()].filter(Boolean);
       draftAngles = []; draftReason = '';
@@ -2821,8 +2858,12 @@
       // 失败只记结构分类不记文本（0.1.26 copilot describeDraftParseFailure；
       // 咱们无遥测，仅本地 console.debug）
       try { console.debug('[xam] draft parse failure', C.describeDraftParseFailure(res.text)); } catch (e) {}
+      // round6 原版 main.js:3253-3261 终检无草稿先清流式预览残留，再分型报错
+      drafts = []; draftAngles = []; draftReason = ''; renderDrafts();
       headlineMode = 'error'; refreshHeadline(); syncFoot();
-      setStatus(t('生成结果为空，请再试一次'), true);
+      setStatus(unsupportedExp
+        ? L3('草稿中有未经确认的个人经历，已拦截，请补充真实细节后重试', 'Draft contained unconfirmed personal experience and was blocked — add real details and retry', '未確認の個人的体験を含む下書きをブロックしました。実際の詳細を加えて再試行してください')
+        : L3('未能解析出可用草稿，请点「换个角度」再试一次', 'No usable draft parsed — tap another angle and retry', '使える下書きを解析できませんでした。別の角度で再試行してください'), true);
       return;
     }
     draftIndex = 0;
@@ -3034,7 +3075,7 @@
     box.hidden = false;
     box.innerHTML = '<div class="xf-bd-loading">' + t('正在拆解这条推文…') + '</div>';
     const lang = uiLang();
-    const prompt = C.buildBreakdownPrompt({ sourceTweet: breakdownCtx.source, insight: breakdownCtx.insight, lang });
+    const tid = breakdownCtx.source && breakdownCtx.source.id ? String(breakdownCtx.source.id) : '';
     const seq = ++runSeq;
     const renderBd = (bd, streaming) => {
       const seg = (label, v) => v ? '<div class="xf-bd-seg"><b>' + label + '</b><p>' + escapeHtml(v) + '</p></div>' : '';
@@ -3066,6 +3107,8 @@
         const inp = $('xfInput'); if (inp) inp.focus();
       });
     };
+    if (tid && breakdownCache.has(tid)) { renderBd(Object.assign({}, breakdownCache.get(tid)), false); return; }
+    const prompt = C.buildBreakdownPrompt({ sourceTweet: breakdownCtx.source, insight: breakdownCtx.insight, lang });
     const res = await callAIStream(
       { system: lang === 'en' ? 'You dissect viral X posts.' : lang === 'ja' ? 'バズ投稿を分解します。' : '你拆解 X 爆款推文。',
         user: prompt, useStyle: false, useVoice: false, maxTokens: 1200 },
@@ -3075,7 +3118,17 @@
       box.innerHTML = '<div class="xf-bd-loading">' + escapeHtml((res && res.error) || L3('拆解失败，请稍后重试', 'Breakdown failed, please retry', '分解に失敗しました。後で再試行してください') /* 商店版 main.js:2182 */) + '</div>';
       return;
     }
-    renderBd(C.parseBreakdownResponse(res.text), false);
+    const parsedBd = C.parseBreakdownResponse(res.text);
+    if (tid && parsedBd && (parsedBd.hook || parsedBd.why || parsedBd.formula || parsedBd.reuse || parsedBd.raw)) {
+      if (breakdownCache.has(tid)) breakdownCache.delete(tid);
+      breakdownCache.set(tid, Object.assign({}, parsedBd));
+      while (breakdownCache.size > BREAKDOWN_CACHE_MAX) {
+        const oldestKey = breakdownCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        breakdownCache.delete(oldestKey);
+      }
+    }
+    renderBd(parsedBd, false);
   }
 
   async function copyResult() {
@@ -3100,7 +3153,11 @@
       bar.classList.toggle('open', personaOpen);
       bar.setAttribute('aria-expanded', String(personaOpen));
     }
-    if (drawer) drawer.hidden = !personaOpen;
+    if (drawer) {
+      drawer.classList.toggle('open', personaOpen);
+      drawer.setAttribute('aria-hidden', personaOpen ? 'false' : 'true');
+      if (!personaOpen && drawer.contains(document.activeElement)) document.activeElement.blur();
+    }
     syncPersonaDrawer();
     if (personaOpen) { const ta = $('xfPersona'); if (ta) ta.focus(); }
   }
@@ -3210,7 +3267,7 @@
     const color = VE_COLORS.some((c) => c[0] === parts[1]) ? parts[1] : 'blue';
     editorLook = shape + '-' + color;
     const prev = $('xfVePreview');
-    if (prev) prev.innerHTML = voicePortrait(editorLook, 56);
+    if (prev) prev.innerHTML = voicePortrait(editorLook, 104);
     const shapes = $('xfVeShapes');
     if (shapes) shapes.innerHTML = VE_SHAPES.map((sh) =>
       // 商店版 content/voice-avatars.js:57-58 options() 造型钮 title+aria-label

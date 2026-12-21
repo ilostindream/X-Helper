@@ -60,6 +60,30 @@
   // 认证头只在内存持有，绝不落盘、绝不 postMessage 出 MAIN world。
   // 每次本页自己发 X 请求时刷新，跨刷新后靠页面自己的请求重新建立。
   let authSnap = null;
+  /* 响应回显 nonce（我方安全加固，原版无此机制）：earnings-ui 以 SYNC 通道
+   * arm 注册随机 nonce（first-arm-wins），本侧给 capture/tpl/backfill-ack
+   * 与 syncDone/articlesDone 盖章，ui 验章才落盘，页面脚本盲伪造不能毒化
+   * 收益数据/模板。时序同 inject 入库通道：MAIN 组先于 ISOLATED 组加载，
+   * arm 送达前的被动捕获先入有界队列、arm 到即盖章补发，不丢首批；
+   * 3s 仍无 arm 则无章放行（ui 验章拒收，仅降级，ui 缺席页本就无落盘）。 */
+  let syncNonce = '';
+  let earnQueue = [];
+  let earnArmTimer = null;
+  let earnArmTimedOut = false;
+  function earnPost(payload) {
+    if (syncNonce) { try { window.postMessage(Object.assign({}, payload, { nonce: syncNonce }), location.origin); } catch (e) {} return; }
+    if (earnArmTimedOut) { try { window.postMessage(payload, location.origin); } catch (e) {} return; }
+    earnQueue.push(payload);
+    if (earnQueue.length > 20) earnQueue.splice(0, earnQueue.length - 20); // 有界：capture 文本可达 MB 级，丢最旧
+    if (!earnArmTimer) {
+      earnArmTimer = setTimeout(() => {
+        earnArmTimer = null;
+        earnArmTimedOut = true;
+        const q = earnQueue; earnQueue = [];
+        for (const p of q) { try { window.postMessage(p, location.origin); } catch (e) {} }
+      }, 3000);
+    }
+  }
 
   /* 兼容 v1.9.163 的 vm 切片测试（旧实现名）。语义对齐参考：按毫秒处理，
    * 不做任何单位换算；minSpanDays 通过 opts 传入，默认 90 天。 */
@@ -133,10 +157,12 @@
         const fromKey = toKey === 'toTime' ? 'fromTime' : 'from_time';
         const origTo = Date.parse(vars[toKey]);
         const origFrom = typeof vars[fromKey] === 'string' ? Date.parse(vars[fromKey]) : NaN;
-        if (Number.isFinite(origTo) && todayEnd > origTo) {
-          const span = Number.isFinite(origFrom) && origTo > origFrom ? origTo - origFrom : 90 * DAY;
-          const newFrom = Math.floor((todayEnd - span) / DAY) * DAY;
-          vars[toKey] = new Date(todayEnd).toISOString();
+        const origSpan = Number.isFinite(origFrom) && origTo > origFrom ? origTo - origFrom : 90 * DAY;
+        if (Number.isFinite(origTo) && (todayEnd > origTo || minSpanMs > origSpan)) {
+          const span = Math.max(origSpan, minSpanMs); // 0.1.30 parse minSpanMs
+          const targetTo = Math.max(todayEnd, origTo);
+          const newFrom = Math.floor((targetTo - span) / DAY) * DAY;
+          vars[toKey] = new Date(targetTo).toISOString();
           if (fromKey in vars) vars[fromKey] = new Date(newFrom).toISOString();
           changed = true;
         }
@@ -198,14 +224,13 @@
     return out && out.init.body;
   }
   function ack(ok, reason) {
-    try { window.postMessage({ source: SRC, type: 'backfill-ack', ok, reason }, location.origin); } catch (e) {}
+    earnPost({ source: SRC, type: 'backfill-ack', ok, reason });
   }
   function backfill() {
     if (backfillDone) { ack(false, 'already'); return; }
-    // CTRL 通道无 nonce（调用方 earnings-ui 非 C 区，见残差）：页面脚本可
-    // 伪造/抢先派发 backfill90。无模板/无变量时不闩锁，免得一次伪造或
-    // 模板未捕获时的早到消息把本页唯一一次补齐烧掉；真正重放前才闩锁
-    // （同 inject.js 各 nonce 通道「命令只认真实触发」口径的降级守卫）。
+    // CTRL 通道已带 nonce 验章（见下方监听，earnings-ui arm 后才发）；
+    // 无模板/无变量时不闩锁，免得模板未捕获时的早到消息把本页唯一一次
+    // 补齐烧掉；真正重放前才闩锁（同 inject.js 各 nonce 通道口径）。
     if (!overviewTpl) { ack(false, 'no-template'); return; }
     const url = expandUrl(overviewTpl.url);
     if (!url) { ack(false, 'no-vars'); return; }
@@ -252,11 +277,11 @@
   }
   function emit(kind, text, encoding) {
     try {
-      window.postMessage({
+      earnPost({
         source: SRC, type: 'capture', kind,
         text: String(text).slice(0, 4000000), encoding: encoding || 'text',
         verifiedOnly: kind === 'overview' ? verifiedFilterOn() : undefined,
-      }, location.origin);
+      });
     } catch (e) {}
   }
 
@@ -291,7 +316,7 @@
       if (!tpl || !tpl.url) return;
       const clean = { url: String(tpl.url), init: { method: (tpl.init && tpl.init.method) || 'GET' } };
       if (tpl.init && typeof tpl.init.body === 'string') clean.init.body = tpl.init.body;
-      window.postMessage({ source: SRC, type: 'tpl', kind, tpl: clean }, location.origin);
+      earnPost({ source: SRC, type: 'tpl', kind, tpl: clean });
     } catch (e) {}
   }
   function emitBytes(kind, buf) {
@@ -393,6 +418,7 @@
     if (ev.source !== window || (ev.origin && ev.origin !== location.origin)) return;
     const d = ev.data;
     if (!d || d.source !== CTRL || d.type !== 'backfill90') return;
+    if (!syncNonce || d.nonce !== syncNonce) return; // 命令验章：页面脚本不能盲触发补齐重放
     try { backfill(); } catch (e) { ack(false, 'throw'); }
   });
 
@@ -402,13 +428,17 @@
    * 不提取凭据、不改请求方法。结果照常走 emit() 被动解析链。 */
   const SYNC_REQ = '__XAM_SYNC_REQ__';
   const SYNC_RES = '__XAM_SYNC_RES__';
-  let syncNonce = '';
   window.addEventListener('message', (ev) => {
     if (ev.source !== window) return;
     const d = ev.data;
     if (!d || d.source !== SYNC_REQ) return;
     if (d.type === 'arm') {
-      if (!syncNonce && typeof d.nonce === 'string' && d.nonce) syncNonce = d.nonce;
+      if (!syncNonce && typeof d.nonce === 'string' && d.nonce) {
+        syncNonce = d.nonce; // 首 arm 胜出
+        if (earnArmTimer) { clearTimeout(earnArmTimer); earnArmTimer = null; }
+        const q = earnQueue; earnQueue = [];
+        for (const p of q) { try { window.postMessage(Object.assign({}, p, { nonce: syncNonce }), location.origin); } catch (e) {} }
+      }
       return;
     }
     if (!syncNonce || d.nonce !== syncNonce) return;
@@ -423,7 +453,8 @@
       if (!articlesTpl && tpls.articles && classify(tpls.articles.url) === 'articles') articlesTpl = tpls.articles;
     }
   });
-  const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data), location.origin); } catch (e) {} };
+  // 响应回显 syncNonce（我方加固，原版无）：earnings-ui 验章+reqId 才消费
+  const syncPost = (data) => { try { window.postMessage(Object.assign({ source: SYNC_RES }, data, { nonce: syncNonce }), location.origin); } catch (e) {} };
 
   // op 名与参考 WATCH_OP_CANONICAL 一致，refreshTemplate 按 op 分派刷新 variables。
   const REPLAY_OP = { overview: 'accountOverviewDailyQuery', content: 'contentPageQuery' };

@@ -8,6 +8,177 @@
   if (window.__xamGrokClient) return;
   window.__xamGrokClient = true;
 
+  // 0.1.29 grok-client.js installNativeWsTap：私密对话页签内包装 WebSocket
+  // 直读答案流（hash/消息名 xam 前缀防与原版同装串话）。
+  const GROK_WS_DONE = 'xam:grok-ws-done';
+  // 响应回显 nonce（我方安全加固，原版无此机制）：ai-brain/workbench/content
+  // 验章后才消费 done/progress/quota/ws-done，页面脚本盲伪造不能冒充 Grok
+  // 结果毒化草稿/额度。由底部监听 arm 注册（first-arm-wins）。
+  let grokNonce = '';
+  const WS_QUOTA_RE = /(?:rate.?limit|quota|limit.?exceeded|too.?many.?requests|credits)/i;
+
+  function installNativeWsTap() {
+    if (typeof window.WebSocket !== 'function') return;
+    if (location.origin !== 'https://x.com' || location.pathname !== '/i/grok' ||
+        !/^#xam-text-[a-f0-9-]{36}$/.test(location.hash || '')) {
+      return;
+    }
+    const OrigWS = window.WebSocket;
+    const userTextBySession = new Map();
+    const responses = new Map();
+    const rememberUserText = (sessionId, text) => {
+      if (!sessionId || !text) return;
+      if (userTextBySession.size >= 8) userTextBySession.delete(userTextBySession.keys().next().value);
+      userTextBySession.set(sessionId, text);
+    };
+    const ensureResponse = (id, sessionId) => {
+      if (!id) return null;
+      let rec = responses.get(id);
+      if (!rec) {
+        if (responses.size >= 16) responses.delete(responses.keys().next().value);
+        rec = { sessionId: sessionId || '', chunks: [], deltaFallback: [], doneText: '', itemText: '' };
+        responses.set(id, rec);
+      } else if (sessionId && !rec.sessionId) {
+        rec.sessionId = sessionId;
+      }
+      return rec;
+    };
+    const joinTextParts = (content) => (Array.isArray(content) ? content : [])
+      .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+      .filter(Boolean)
+      .join('');
+    const handleWsPayload = (raw) => {
+      if (typeof raw !== 'string') return;
+      let msg;
+      try {
+        msg = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      const ev = msg && msg.event;
+      if (!ev || typeof ev.type !== 'string') return;
+      const sessionId = typeof msg.session_id === 'string' ? msg.session_id : '';
+      if (ev.type === 'conversation.item.added') {
+        if (ev.item?.role === 'user' && Array.isArray(ev.item.content)) {
+          const text = joinTextParts(ev.item.content);
+          rememberUserText(sessionId, text);
+        }
+        return;
+      }
+      if (ev.type === 'response.created') {
+        ensureResponse(ev.response?.id, sessionId);
+        return;
+      }
+      if (ev.type === 'response.chunk') {
+        const rec = ensureResponse(ev.response_id || ev.item_id, sessionId);
+        if (!rec) return;
+        const ch = ev.chunk?.text;
+        if (ch && ch.channel === 'CHANNEL_ASSISTANT_RESPONSE' && typeof ch.text === 'string') {
+          rec.chunks.push(ch.text);
+        }
+        return;
+      }
+      if (ev.type === 'response.output_text.delta') {
+        const rec = ensureResponse(ev.response_id || ev.item_id, sessionId);
+        if (rec && typeof ev.delta === 'string') rec.deltaFallback.push(ev.delta);
+        return;
+      }
+      if (ev.type === 'response.output_text.done') {
+        const rec = ensureResponse(ev.response_id || ev.item_id, sessionId);
+        if (rec && typeof ev.text === 'string' && ev.text) rec.doneText = ev.text;
+        return;
+      }
+      if (ev.type === 'response.output_item.done') {
+        if (ev.item?.role === 'assistant' && Array.isArray(ev.item.content)) {
+          const rec = ensureResponse(ev.response_id || ev.item.id, sessionId);
+          const itemText = joinTextParts(ev.item.content);
+          if (rec && itemText) rec.itemText = itemText;
+        }
+        return;
+      }
+      if (ev.type === 'response.done') {
+        const responseId = ev.response?.id || '';
+        const rec = responseId ? responses.get(responseId) : null;
+        if (responseId) responses.delete(responseId);
+        const status = String(ev.response?.status || '');
+        const resolvedSession = sessionId || rec?.sessionId || '';
+        const userText = (resolvedSession && userTextBySession.get(resolvedSession)) || '';
+        const text = (
+          rec?.chunks.join('') ||
+          rec?.deltaFallback.join('') ||
+          rec?.doneText ||
+          rec?.itemText ||
+          ''
+        ).trim();
+        if (status === 'completed' && text) {
+          window.postMessage({
+            source: GROK_WS_DONE,
+            nonce: grokNonce,
+            ok: true,
+            sessionId: resolvedSession,
+            responseId,
+            text,
+            userText,
+          }, location.origin);
+          return;
+        }
+        if (status === 'failed' || status === 'incomplete' || status === 'cancelled') {
+          let detail = '';
+          try {
+            detail = JSON.stringify([ev.response?.status_details, ev.response?.error]);
+          } catch {}
+          window.postMessage({
+            source: GROK_WS_DONE,
+            nonce: grokNonce,
+            ok: false,
+            status,
+            quota: WS_QUOTA_RE.test(detail),
+            sessionId: resolvedSession,
+            responseId,
+            userText,
+          }, location.origin);
+        }
+        return;
+      }
+      if (ev.type === 'error') {
+        let detail = '';
+        try {
+          detail = JSON.stringify(ev.error);
+        } catch {}
+        if (WS_QUOTA_RE.test(detail)) {
+          window.postMessage({
+            source: GROK_WS_DONE,
+            nonce: grokNonce,
+            ok: false,
+            quota: true,
+            sessionId,
+            userText: '',
+          }, location.origin);
+        }
+      }
+    };
+
+    function WrappedWebSocket(url, protocols) {
+      const ws = arguments.length >= 2 ? new OrigWS(url, protocols) : new OrigWS(url);
+      try {
+        if (/^wss:\/\/(?:[a-z0-9-]+\.)?grok\.(?:com|x\.com)\//i.test(String(url || ''))) {
+          ws.addEventListener('message', (ev) => {
+            try { handleWsPayload(ev?.data); } catch {}
+          });
+        }
+      } catch {}
+      return ws;
+    }
+    WrappedWebSocket.prototype = OrigWS.prototype;
+    for (const key of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) {
+      if (key in OrigWS) WrappedWebSocket[key] = OrigWS[key];
+    }
+    window.WebSocket = WrappedWebSocket;
+  }
+
+  installNativeWsTap();
+
+
   // 捕获层（照原版 net-tap 的 Grok 相关部分）：只记页面自己请求里的
   // x-client-transaction-id / authorization / grokAccountJwtQuery 的 queryId，
   // 不读响应体、不改请求；签名 warmup 失败时靠捕获的 txid 兜底。
@@ -309,7 +480,7 @@
     }
 
     const text = await readStream(res, (partial) => {
-      window.postMessage({ source: GROK_PROGRESS, id, text: partial }, location.origin);
+      window.postMessage({ source: GROK_PROGRESS, id, nonce: grokNonce, text: partial }, location.origin);
     });
     return text;
   }
@@ -396,6 +567,11 @@
 
   window.addEventListener('message', async (ev) => {
     if (ev.source !== window || !ev.data) return;
+    if (ev.data.source === 'xam:grok-arm') {
+      if (!grokNonce && typeof ev.data.nonce === 'string' && ev.data.nonce) grokNonce = ev.data.nonce; // 首 arm 胜出
+      return;
+    }
+    if (!grokNonce || ev.data.nonce !== grokNonce) return;
     if (ev.data.source === 'xam:grok-warmup') {
       try { if (window.__xamXct && window.__xamXct.warmup) window.__xamXct.warmup(); } catch (e) {}
       return;
@@ -406,11 +582,11 @@
       try {
         const res = await fetchGrokQuota(trace);
         window.postMessage(Object.assign(
-          { source: GROK_QUOTA_DONE, id, ok: true, dataB64: res.dataB64, tier: res.tier },
+          { source: GROK_QUOTA_DONE, id, nonce: grokNonce, ok: true, dataB64: res.dataB64, tier: res.tier },
           trace.finish(true)), location.origin);
       } catch (e) {
         window.postMessage(Object.assign(
-          { source: GROK_QUOTA_DONE, id, ok: false, error: (e && e.message) || 'quota_failed' },
+          { source: GROK_QUOTA_DONE, id, nonce: grokNonce, ok: false, error: (e && e.message) || 'quota_failed' },
           trace.finish(false)), location.origin);
       }
       return;
@@ -421,11 +597,12 @@
     try {
       const text = await runGrok(id, prompt, temporaryChat, searchX, trace);
       window.postMessage(Object.assign(
-        { source: GROK_DONE, id, ok: true, text }, trace.finish(true)), location.origin);
+        { source: GROK_DONE, id, nonce: grokNonce, ok: true, text }, trace.finish(true)), location.origin);
     } catch (e) {
       window.postMessage(Object.assign({
         source: GROK_DONE,
         id,
+        nonce: grokNonce,
         ok: false,
         error: (e && e.message) || 'Grok 生成失败',
         // 对齐 XGuru 0.1.24 grok-client：超时带 kind:'timeout'（含 xct 预捕获超时）

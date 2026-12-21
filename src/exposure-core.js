@@ -3,8 +3,11 @@
  * 只做无 DOM、无网络、无存储的纯函数。输入是被动同步到本机的本人推文归档与每日开盘快照，
  * 输出今日 / 近 7 天的归因明细。数据不足时给空数组与 0 计数，不编数字。
  *   posts:  [{ id, text, kind, views, likes, reposts, replies, bookmarks, createdAt, url }]
- *   snaps:  { 'yyyy-mm-dd': { open:{id:views}, openAt:ms, openFromAt:ms,
+ *   snaps:  { 'yyyy-mm-dd': { tz, open:{id:views}, openAt:ms, openFromAt:ms,
  *             openSource:'first'|'prev', last:{id:views}, lastAt:ms } }
+ * 0.1.31 core/estimate.js inZone + core/store.js recordPostSnaps 标签口径：
+ * 无标签旧桶保留（咱们旧桶本就按选定时区切日，补标不重建）；冲突标签
+ * 不混用（读时过滤、写时重建当日桶、昨日结转只认同标签/无标签）。
  * 暴露在 window.XAM.ExposureCore；Node 下 module.exports（供测试）。
  */
 (function (root) {
@@ -28,6 +31,20 @@
   function shiftDay(key, delta) {
     const t = tsOf(key);
     return Number.isFinite(t) ? keyOf(t + delta * DAY, 0) : '';
+  }
+
+  // 当前选定时区：显式参数优先，其次 earnings-tz setCurrent 的选定值；
+  // 未选定时返回 null（不拿 auto 猜测过滤已打标桶）。
+  function zoneOf(zone) {
+    const T = root.XAM && root.XAM.Timezone;
+    // round3 安全：与原版 recordPostSnaps 同口径，非法时区不作快照标签
+    if (typeof zone === 'string' && zone && (!T || !T.isValidTimezone || T.isValidTimezone(zone))) return zone;
+    return (T && typeof T.currentSelection === 'function' && T.currentSelection()) || null;
+  }
+  // 商店版 0.1.31 core/estimate.js inZone 原文口径（zone 未知时不滤）。
+  function inZone(snapshot, zone) {
+    if (!zone) return snapshot || null;
+    return snapshot && (!snapshot.tz || snapshot.tz === zone) ? snapshot : null;
   }
 
   function kindOf(post) {
@@ -64,16 +81,21 @@
     return start;
   }
 
-  function ensureSnapshot(snaps, postsById, day, now, tzOffsetMin) {
+  function ensureSnapshot(snaps, postsById, day, now, tzOffsetMin, zone) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) {
       return snaps && typeof snaps === 'object' ? Object.assign({}, snaps) : {}; // 无效日键不建 NaN 桶
     }
     const t0 = num(now);
     const t = t0 && t0 <= 4102444800000 ? t0 : Date.now();
     const out = snaps && typeof snaps === 'object' ? Object.assign({}, snaps) : {};
-    const cur = out[day] && typeof out[day] === 'object' ? out[day] : null;
+    const zoneName = zoneOf(zone);
+    const rawCur = out[day] && typeof out[day] === 'object' ? out[day] : null;
+    // 商店版 recordPostSnaps：当日桶标签与选定时区冲突则重建，避免混用跨时区基准；
+    // 无标签旧桶按同区保留并补标（见文件头注）。
+    const cur = inZone(rawCur, zoneName);
     const prevDay = shiftDay(day, -1);
-    const prev = prevDay && out[prevDay] && typeof out[prevDay] === 'object' ? out[prevDay] : null;
+    const rawPrev = prevDay && out[prevDay] && typeof out[prevDay] === 'object' ? out[prevDay] : null;
+    const prev = inZone(rawPrev, zoneName);
     const prevLast = (prev && prev.last) || {};
     const prevOpen = (prev && prev.open) || {};
     // 商店版 core/store.js recordPostSnaps：昨日 last 距今日零点 ≤18h 才结转，
@@ -135,6 +157,7 @@
     const openSource = cur ? (cur.openSource === 'prev' ? 'prev' : 'first')
       : (canCarry || carried ? 'prev' : 'first');
     out[day] = {
+      ...(zoneName ? { tz: zoneName } : (cur && cur.tz ? { tz: cur.tz } : {})),
       open,
       openAt: cur && cur.openAt ? cur.openAt : t,
       openFromAt: cur && cur.openFromAt ? cur.openFromAt
@@ -154,19 +177,21 @@
   }
 
   /** 取 N 天窗口内的快照日键（升序、缺日跳过） */
-  function snapKeys(snaps, days, today, tzOffsetMin) {
+  function snapKeys(snaps, days, today, tzOffsetMin, zone) {
     const base = shiftDay(today, -(Math.max(1, days) - 1));
-    return Object.keys(snaps || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= base && k <= today).sort();
+    const zoneName = zoneOf(zone);
+    // 商店版 0.1.31 estimate.js rangePostBreakdown：窗口键只认 inZone 快照。
+    return Object.keys(snaps || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= base && k <= today && inZone(snaps[k], zoneName)).sort();
   }
 
   /**
    * 今日归因：新帖基准 0，老帖按当天 open 作差；只列正增量。
    * baseline: 'full_day' | 'since_prev' | 'since_first' | 'no_snap'
    */
-  function todayBreakdown(posts, snaps, today, tzOffsetMin, nowMs) {
+  function todayBreakdown(posts, snaps, today, tzOffsetMin, nowMs, zone) {
     const items = [];
     let trackedSum = 0, replySum = 0;
-    const snap = snaps && snaps[today];
+    const snap = inZone(snaps && snaps[today], zoneOf(zone)); // 商店版 0.1.31 estimate.js todayPostBreakdown inZone
     const open = (snap && snap.open) || {};
     // 商店版 core/estimate.js:788-796 todayPostBreakdown：查过去某天时
     // cur 取该日快照 last（当日收盘值），不用当前累计——否则历史日新增
@@ -255,9 +280,9 @@
   /**
    * 近 N 天新增：窗口内首个快照的 open 作基准，新帖基准 0，只列正增量。
    */
-  function deltaBreakdown(posts, snaps, days, now, tzOffsetMin) {
+  function deltaBreakdown(posts, snaps, days, now, tzOffsetMin, zone) {
     const today = keyOf(num(now) || Date.now(), tzOffsetMin);
-    const keys = snapKeys(snaps, days, today, tzOffsetMin);
+    const keys = snapKeys(snaps, days, today, tzOffsetMin, zone);
     if (!keys.length) {
       // 商店版 core/estimate.js:847-944 rangePostBreakdown delta 形状含 baseAt/isFull
       return { items: [], sum: 0, replySum: 0, coveredDays: 0, counts: countKinds([]), baseDay: null, baseAt: null, isFull: false };
@@ -324,7 +349,7 @@
   }
 
   const api = {
-    keyOf, tsOf, shiftDay, kindOf, viewsOf, countKinds,
+    keyOf, tsOf, shiftDay, kindOf, viewsOf, countKinds, inZone,
     ensureSnapshot, snapKeys, todayBreakdown, publishedBreakdown, todayPublishedBreakdown, deltaBreakdown, hourlySeries
   };
   root.XAM = root.XAM || {};

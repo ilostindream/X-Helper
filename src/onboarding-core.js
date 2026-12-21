@@ -114,8 +114,9 @@
   function spotlightStep(state) {
     const s = state || {};
     if (s.collapsed || s.panelOpen) return null;
+    if (s.ocrPending) return null; // round6 原版 main.js ocrDomPending 时全步抑制防闪烁
     const path = String(s.pathname || '');
-    if (s.homeHintPending && SPOTLIGHT_STEPS.homeCard.pathRe.test(path)) return 'homeCard';
+    if (s.homeHintPending && s.homeReady !== false && SPOTLIGHT_STEPS.homeCard.pathRe.test(path)) return 'homeCard'; // round6 嵌入未就绪不锚悬浮位
     if (s.dismissed || s.analyticsLocked) return null;
     if (!s.hasRewards && !SPOTLIGHT_STEPS.step1.pathRe.test(path)) return 'step1';
     if (s.hasRewards && !s.hasOverview && !SPOTLIGHT_STEPS.step2.pathRe.test(path)) return 'step2';

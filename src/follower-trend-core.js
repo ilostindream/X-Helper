@@ -30,6 +30,10 @@
     if (zone && zone !== 'UTC' && T && typeof T.dayStartMs === 'function') return T.dayStartMs(ymd, zone);
     return Date.parse(ymd + 'T00:00:00Z');
   }
+  // 商店版 0.1.31 core/estimate.js inZone：保留无标签旧快照，冲突标签不混用。
+  function inZone(snapshot, zone) {
+    return snapshot && (!snapshot.tz || snapshot.tz === zone) ? snapshot : null;
+  }
   function trimDaily(daily, now) {
     const ts = Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const cutoff = new Date(ts - KEEP_DAYS * DAY).toISOString().slice(0, 10);
@@ -51,9 +55,9 @@
     const day = tzDayKey(ts, zone);
     const dayStartMs = tzDayStartMs(day, zone);
     let snap = acct.followerSnapshots[day];
-    if (!snap || typeof snap !== 'object') {
+    if (!snap || typeof snap !== 'object' || (snap.tz || 'UTC') !== zone) {
       const prev = acct.followerSnapshots[addDays(day, -1)];
-      const canCarry = prev && prev.updatedAt && prev.updatedAt <= dayStartMs && (dayStartMs - prev.updatedAt) <= SNAP_CARRY_MAX_MS;
+      const canCarry = prev && (prev.tz || 'UTC') === zone && prev.updatedAt && prev.updatedAt <= dayStartMs && (dayStartMs - prev.updatedAt) <= SNAP_CARRY_MAX_MS;
       snap = {
         tz: zone,
         openFollowers: canCarry && prev.followers != null ? prev.followers : (acct.followers != null ? acct.followers : null),
@@ -272,7 +276,7 @@
     const followDaily = (acct && acct.followDaily && typeof acct.followDaily === 'object') ? acct.followDaily : {};
     const recentFollows = (acct && acct.recentFollows && typeof acct.recentFollows === 'object') ? acct.recentFollows : {};
     const snapshots = (acct && acct.followerSnapshots && typeof acct.followerSnapshots === 'object') ? acct.followerSnapshots : {};
-    const snap = snapshots[todayLocal] || null;
+    const snap = inZone(snapshots[todayLocal], zone);
     const liveVerifiedDelta = snap && snap.verifiedFollowers != null && snap.openVerified != null
       ? Number(snap.verifiedFollowers) - Number(snap.openVerified) : null;
     const currentFollowers = acct && acct.followers != null ? Number(acct.followers)
@@ -409,7 +413,7 @@
       totalFollow += row.fol; totalUnfollow += row.unfol;
       if (fin && fin.hasVerified) { verifiedKnownDays++; totalFollowV += fin.folV; totalUnfollowV += fin.unfolV; }
       const isLiveDay = !!live || d === todayUtc;
-      const snap = isLiveDay ? (snapshots[d] || snapshots[todayLocal]) : null;
+      const snap = isLiveDay ? (inZone(snapshots[d], zone) || inZone(snapshots[todayLocal], zone)) : null;
       const liveVerifiedDelta = isLiveDay && snap && snap.verifiedFollowers != null && snap.openVerified != null
         ? Number(snap.verifiedFollowers) - Number(snap.openVerified) : null;
       slots.push({
@@ -447,7 +451,7 @@
 
   const api = {
     KEEP_DAYS, KEEP_SNAP_DAYS, SNAP_CARRY_MAX_MS,
-    trimDaily, recordFollowerSnapshot, recordFollowerTrace, mergeFollowOverview,
+    trimDaily, inZone, recordFollowerSnapshot, recordFollowerTrace, mergeFollowOverview,
     normalizeFollowRow, bucketFollowerWeeks, buildLocalFollowerTrace,
     followerTodayTrend, followerTrend,
   };

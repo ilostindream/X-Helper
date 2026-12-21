@@ -1,7 +1,7 @@
 /* 审计 C 批新建独立样式（不改既有 css）：全屏聚光灯引导 + 庆祝第二步 persona 编辑。
    视觉照原版 main.js spotlight / view.js celebrate step2，颜色走 X 蓝与面板中性色。 */
 /* 对齐原版 styles.js .spot-wrap/.spot-dim/.spot-ring/.spot-tip/.spot-badge/.spot-title/.spot-desc/.spot-foot/.spot-hint/.spot-skip */
-.xwb-spotlight { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
+.xwb-spotlight { position: fixed; inset: 0; z-index: 2147483200; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
 .xwb-spotlight.show { opacity: 1; }
 .xwb-spot-dim { position: absolute; inset: 0; background: rgba(15, 20, 25, .56); pointer-events: auto; cursor: pointer; }
 .xwb-spot-ring {

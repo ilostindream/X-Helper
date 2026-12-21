@@ -233,6 +233,40 @@
   var listeners = [];
   var readyPromise = null;
   var generation = 0; // refresh/save/clear 代次守卫，旧异步结果不复活状态
+  var expiryTimer = null; // round9 到期时刻主动刷新定时器（单例，防重复）
+
+  /* round9：Pro 到期时刻定时重验+通知重绘，页面开着跨过到期点时会员状态
+   * 主动降级呈现（此前只有 isPro() 同步判定降级、已渲染的会员页/徽章
+   * 不重绘，要等下一次交互）。延迟 = exp-now+小缓冲，封顶 2^31-1 防
+   * setTimeout 溢出（年付 exp 远超 24.8 天上限）；到点若仍未到期
+   * （分段封顶）重新排程，真正到期走 refresh() 重验，过期呈现与
+   * round6 一致（expired 状态+既有文案）。exp 非有限（终身）不排程。 */
+  var EXPIRY_BUFFER_MS = 250;
+  var EXPIRY_MAX_DELAY_MS = 2147483647;
+  function expiryDelayMs(exp, now) {
+    if (typeof exp !== 'number' || !isFinite(exp)) return null;
+    var at = (typeof now === 'number' && isFinite(now)) ? now : Date.now();
+    var delay = exp - at + EXPIRY_BUFFER_MS;
+    if (delay <= 0) return 0;
+    return Math.min(delay, EXPIRY_MAX_DELAY_MS);
+  }
+  function clearExpiryTimer() {
+    if (expiryTimer !== null) { try { clearTimeout(expiryTimer); } catch (e) {} expiryTimer = null; }
+  }
+  function scheduleExpiryTimer() {
+    clearExpiryTimer(); // 防重复定时器：状态每次变更先清旧的再排新的
+    if (state.status !== 'pro') return;
+    var delay = expiryDelayMs(state.exp, Date.now());
+    if (delay === null || typeof setTimeout !== 'function') return;
+    expiryTimer = setTimeout(function () {
+      expiryTimer = null;
+      if (state.status === 'pro' && typeof state.exp === 'number' && state.exp > Date.now()) {
+        scheduleExpiryTimer(); // 封顶分段未真正到期：续排下一段
+        return;
+      }
+      refresh(); // 到期重验 → expired 状态 → notify 各模块重绘
+    }, delay);
+  }
 
   function notify() {
     listeners.slice().forEach(function (fn) { try { fn(state); } catch (e) {} });
@@ -251,6 +285,7 @@
     } else {
       state = { status: 'invalid', kind: null, exp: null, id: null };
     }
+    scheduleExpiryTimer();
     notify();
     return state;
   }
@@ -334,6 +369,7 @@
     verifyLicenseKey: verifyLicenseKey,
     ledgerLimit: ledgerLimit,
     unfollowRemaining: unfollowRemaining,
+    expiryDelayMs: expiryDelayMs, // round9 到期排程纯函数（测试锁定封顶/缓冲）
     isProFeature: isProFeature,
     isPro: isPro,
     state: function () { return state; },
@@ -350,6 +386,7 @@
     if (!window.XAM.License) {
       window.XAM.License = api;
       refresh();
+      try { window.addEventListener('pagehide', clearExpiryTimer); } catch (e) {} // round9 页面关闭清理到期定时器
       try {
         if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
           chrome.storage.onChanged.addListener(function (changes, area) {

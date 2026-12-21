@@ -3,8 +3,9 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
   "short_name": "__MSG_appShortName__",
-  "version": "1.9.278",
+  "version": "1.9.279",
   "default_locale": "zh_CN",
+  "homepage_url": "https://xhelper.yoxp.com/",
   "action": {
     "default_popup": "src/popup.html",
     "default_icon": {
@@ -35,7 +36,6 @@
     "https://api.siliconflow.cn/*",
     "https://dashscope.aliyuncs.com/*",
     "https://api.lkeap.cloud.tencent.com/*",
-    "https://xhelper.pages.dev/*",
     "https://xarticle.pages.dev/*",
     "https://*/*",
     "http://localhost/*",
@@ -78,6 +78,7 @@
         "https://*.twitter.com/*"
       ],
       "js": [
+        "src/store/loading-dance/page.js",
         "src/text-core.js",
         "src/tooltip-core.js",
         "src/hover-intent.js",
@@ -98,7 +99,6 @@
         "src/mutual.js",
         "src/bridge-core.js",
         "src/bridge.js",
-        "src/article-import.js",
         "src/earnings-core.js",
         "src/earnings-tz.js",
         "src/follower-trend-core.js",
@@ -106,6 +106,7 @@
         "src/earnings-sync-core.js",
         "src/earnings-jetfuel-core.js",
         "src/payout-celebration.js",
+        "src/store/payout-feedback/view.js",
         "src/earnings-ui.js",
         "src/reply-review-core.js",
         "src/onboarding-core.js",
@@ -119,18 +120,42 @@
         "src/benchmarks-ui.js",
         "src/workbench-core.js",
         "src/exposure-core.js",
-        "src/qr-core.js",
-        "src/share-poster.js",
         "src/analytics-range.js",
         "src/update-state-core.js",
         "src/update-peek.js",
+        "src/store-adapter.js",
+        "src/author-card-format.js",
+        "src/author-insights.js",
+        "src/author-card.js",
+        "src/store/notification-people/actions.js",
+        "src/store/notification-people/index.js",
+        "src/store/notification-parent/index.js",
+        "src/annual-report-data.js",
+        "src/annual-report-copy.js",
+        "src/annual-report-pro.js",
+        "src/annual-report-render.js",
+        "src/annual-report-peek.js",
+        "src/annual-report-modal.js",
+        "src/annual-report.js",
+        "src/pro/post-tracking/media.js",
+        "src/pro/post-tracking/notice.js",
+        "src/pro/post-tracking/dialog.js",
+        "src/pro/post-tracking/panel.js",
+        "src/pro/post-tracking/index.js",
+        "src/store/xbti/collect.js",
+        "src/store/xbti/recommend.js",
+        "src/store/xbti/art.js",
+        "src/store/xbti/posts.js",
+        "src/store/xbti/hover.js",
+        "src/store/xbti/view.js",
+        "src/store/xbti/index.js",
         "src/workbench.js"
       ],
       "css": [
+        "src/store/loading-dance/spinner.css",
         "src/reply-review.css",
         "src/ai-sprite-front.css",
         "src/workbench.css",
-        "src/share-poster.css",
         "src/onboarding-spotlight.css"
       ],
       "run_at": "document_start",
@@ -145,29 +170,6 @@
         "https://*.twitter.com/*"
       ],
       "js": [
-        "src/text-core.js",
-        "src/hover-intent.js",
-        "src/workbench-core.js",
-        "src/exposure-core.js",
-        "src/update-state-core.js",
-        "src/update-peek.js",
-        "src/workbench.js"
-      ],
-      "run_at": "document_idle",
-      "world": "ISOLATED",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://*.x.com/*",
-        "https://twitter.com/*",
-        "https://*.twitter.com/*"
-      ],
-      "js": [
-        "src/text-core.js",
-        "src/settings.js",
-        "src/i18n-core.js",
         "src/x-rank-parse.js",
         "src/x-rank.js"
       ],
@@ -183,12 +185,29 @@
         "https://*.twitter.com/*"
       ],
       "js": [
-        "src/text-core.js",
-        "src/settings.js",
         "src/translate.js"
       ],
       "css": [
         "src/translate.css"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://*.x.com/*",
+        "https://twitter.com/*",
+        "https://*.twitter.com/*"
+      ],
+      "js": [
+        "src/article-import.js",
+        "src/qr-core.js",
+        "src/share-poster.js"
+      ],
+      "css": [
+        "src/share-poster.css"
       ],
       "run_at": "document_idle",
       "world": "ISOLATED",
@@ -202,7 +221,24 @@
         "icons/icon32.png",
         "icons/icon48.png",
         "icons/icon128.png",
-        "src/assets/ai-wizard.svg"
+        "src/store/xbti/scenes/*.webp",
+        "src/store/xbti/goals.webp",
+        "src/store/share-trial/spirit-revoked.webp",
+        "icons/mood-humble.png",
+        "icons/mood-flex.png",
+        "icons/mood-shock.png",
+        "icons/mood-milestone.png",
+        "icons/mood-hype.png",
+        "src/assets/ai-wizard.svg",
+        "src/assets/annual-report/spirit-jackpot.webp",
+        "src/assets/annual-report/spirit-sprint.webp",
+        "src/assets/annual-report/spirit-growth.webp",
+        "src/assets/annual-report/spirit-coffee.webp",
+        "src/pro/post-tracking/goal-spirits.webp",
+        "src/store/loading-dance/partners.webp",
+        "icons/tpl-surprise.png",
+        "icons/draft-spirits.png",
+        "icons/loading-spirits.png"
       ],
       "matches": [
         "https://x.com/*",

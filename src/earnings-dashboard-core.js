@@ -816,23 +816,21 @@
       !(finite(opts.total) > 0) && !(bands && finite(bands.mid) != null) &&
       !(fallback && finite(fallback.mid) != null && fallback.mid > 0);
     if (!pays.length && !referenceEligible) return out;
-    // 优先采用 X 收益页给出的官方下次发放日；它过期/异常时才退回「最近发放日 + 14 天步进」推断
+    // 商店版 core/estimate.js:321-362 earnings：next=官方下次发放日或
+    // 最近发放日+14，不按今天滚动——发放日已过但新发放记录未同步时主预估
+    // 仍停在待发放期，直到新记录进来才换期。官方日不晚于最近发放日视为
+    // 已被新记录取代（新鲜同步后官方日恒在最近发放日之后），退回 last+14。
     const off = String(officialNextPayDate || '');
-    let w = /^\d{4}-\d{2}-\d{2}$/.test(off) && (!pays.length || off > pays[0].date) && off >= today
-      ? Object.assign({}, cycleWindow(off), { payDate: off, source: 'official' })
-      : (function () { if (!pays.length) return null; const cw = currentWindow(pays[0].date, today); return cw ? Object.assign({}, cw, { source: 'inferred' }) : null; })();
-    if (!w) return out;
-    // 截止后、发放前：主预估留在待发放期，截止后曝光独立进「累计中」下一期，不混算。
-    let accumulatingWindow = null;
-    if (w.source === 'inferred') {
-      const prevPay = addDays(w.payDate, -14);
-      if (prevPay > pays[0].date && today >= w.from && today < prevPay) {
-        accumulatingWindow = w;
-        w = Object.assign({}, cycleWindow(prevPay), { payDate: prevPay, source: 'inferred' });
-      }
-    } else if (today >= w.to && today < w.payDate) {
-      accumulatingWindow = Object.assign({}, cycleWindow(addDays(w.payDate, 14)), { payDate: addDays(w.payDate, 14) });
-    }
+    const next = /^\d{4}-\d{2}-\d{2}$/.test(off) && (!pays.length || off > pays[0].date)
+      ? off : (pays.length ? addDays(pays[0].date, 14) : null);
+    if (!next) return out;
+    const w = Object.assign({}, cycleWindow(next),
+      { payDate: next, source: next === off ? 'official' : 'inferred' });
+    // 截止日（to）过后新曝光进下一期累计（原版 accrual=estimateWindow(
+    // cycleWindow(next+14))），与主预估分开算；发放日前后同口径。
+    const accumulatingWindow = today >= w.to
+      ? Object.assign({}, cycleWindow(addDays(w.payDate, 14)), { payDate: addDays(w.payDate, 14) })
+      : null;
     const ew = estimateWindow(rows, w, bands, fallbackPerDay, true);
     out.hasWindow = true;
     out.payDate = w.payDate; out.from = w.from; out.to = w.to; out.toDisplay = addDays(w.to, -1);
@@ -1174,6 +1172,9 @@
       : {};
     const fromHistory = ee.method === 'history';
     const prev = meta.payoutEstimateSnapshots[ee.payDate];
+    // 0.1.30 store.recordEstimateSnapshot：发放日已到的旧快照冻结不覆盖
+    const nowMs = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    if (prev && prev.updatedAt < Date.parse(ee.payDate) && nowMs >= Date.parse(ee.payDate)) return meta;
     if (prev && !prev.fromHistory && Number(prev.covered || 0) >= 14 && (fromHistory || Number(ee.covered || 0) < 14)) {
       return meta;
     }
@@ -1188,6 +1189,15 @@
       days: Number(ee.days || 14),
       fromHistory,
       rpmMid: ee.rateMid != null && Number.isFinite(Number(ee.rateMid)) ? Number(ee.rateMid) : null,
+      // 0.1.30 快照新增字段（calib.rpm.lo/hi/mode、referencePer10k/perDay/projected/forecastVersion）
+      rpmLo: ee.rateLo != null && Number.isFinite(Number(ee.rateLo)) ? Number(ee.rateLo) : null,
+      rpmHi: ee.rateHi != null && Number.isFinite(Number(ee.rateHi)) ? Number(ee.rateHi) : null,
+      calibrationMode: ee.rateMode != null ? ee.rateMode : null,
+      referencePer10k: ee.referencePer10k != null ? ee.referencePer10k : null,
+      perDay: ee.perDay != null ? ee.perDay : null,
+      projected: !!ee.projected,
+      forecastVersion: (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest)
+        ? (chrome.runtime.getManifest().version || null) : null,
       from: ee.from || null,
       to: ee.to || null,
       updatedAt: typeof now === 'number' && Number.isFinite(now) ? now : Date.now(),

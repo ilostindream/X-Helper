@@ -28,9 +28,10 @@
     try { window.postMessage(Object.assign({ source: BM_REQ, nonce: nonce }, data), location.origin); } catch (e) {}
   }
   window.addEventListener('message', function (ev) {
-    if (ev.source !== window) return;
+    if (ev.source !== window || (ev.origin && ev.origin !== location.origin)) return;
     var d = ev.data;
-    if (!d || d.source !== BM_RES) return;
+    // 验章：只认 inject 回显本页 nonce 的响应（我方加固，原版无）
+    if (!d || d.source !== BM_RES || d.nonce !== nonce) return;
     if (d.type !== 'fetchResult' || !pending[d.reqId]) return;
     var cb = pending[d.reqId];
     delete pending[d.reqId];
@@ -92,6 +93,59 @@
     };
     pendingReqs[id] = { type: 'fetch', reqId: id, handle: handle };
     post(pendingReqs[id]);
+  }
+
+  /* 0.1.31 xbti hover 帖子流本地回退（原版 content/main.js:170 creatorPage
+   * →fetchBenchmarkOne 'creator-page'）：同 fetchTweets 通道但回原始
+   * tweetsBody+profile，供 xbti/posts.js extractTimelineTweets 解析；
+   * profile.protected 由原始 JSON 用户节点补（inject profile 无此字段）。 */
+  function fetchRaw(handle, cb) {
+    post({ type: 'arm' });
+    var id = ++seq;
+    var timer = setTimeout(function () {
+      if (pending[id]) { delete pending[id]; delete pendingReqs[id]; cb({ ok: false, error: 'timeout' }); }
+    }, 20000);
+    pending[id] = function (res) {
+      clearTimeout(timer); delete pendingReqs[id];
+      if (!res.ok || !res.body) { cb({ ok: false, error: res.error || ('http_' + res.status), status: res.status, profile: res.profile || null, rateRemaining: res.rateRemaining, rateReset: res.rateReset }); return; }
+      var profile = Object.assign({}, res.profile || {});
+      if (profile.protected === undefined) {
+        try {
+          var m = /"protected"\s*:\s*(true|false)/.exec(res.body);
+          profile.protected = !!(m && m[1] === 'true');
+        } catch (e) { profile.protected = false; }
+      }
+      cb({ ok: true, status: res.status, profile: profile, tweetsBody: res.body,
+        rateRemaining: res.rateRemaining, rateReset: res.rateReset });
+    };
+    pendingReqs[id] = { type: 'fetch', reqId: id, handle: handle };
+    post(pendingReqs[id]);
+  }
+
+  /* 商店版 0.1.31 main.js creatorPage(owner,userId,cursor)：60 条分页原始体，
+   * 不置对标抓取中状态、不落盘；429/剩余<10 时由调用方记限流（原版 updateRateLimit，
+   * 咱们 rateGate 在 workbench 侧）。返回形状对齐原版 msg：{ok,tweetsBody,profile,
+   * status,rateRemaining,rateReset}。 */
+  function creatorPage(handle, userId, cursor) {
+    post({ type: 'arm' });
+    return new Promise(function (resolve) {
+      var id = ++seq;
+      var timer = setTimeout(function () {
+        if (pending[id]) { delete pending[id]; delete pendingReqs[id]; resolve({ ok: false }); }
+      }, 20000);
+      pending[id] = function (res) {
+        clearTimeout(timer); delete pendingReqs[id];
+        if (!res || !res.ok) {
+          resolve({ ok: false, status: (res && res.status) || 0, profile: (res && res.profile) || null,
+            rateRemaining: res && res.rateRemaining, rateReset: res && res.rateReset });
+          return;
+        }
+        resolve({ ok: true, status: res.status, tweetsBody: res.body, profile: res.profile || null,
+          rateRemaining: res.rateRemaining, rateReset: res.rateReset });
+      };
+      pendingReqs[id] = { type: 'fetch', reqId: id, handle: handle, userId: userId || '', pageSize: 60, cursor: cursor || '' };
+      post(pendingReqs[id]);
+    });
   }
 
   /* 解析 X UserTweets GraphQL 响应：递归找带 full_text + views 的 tweet 节点。
@@ -182,7 +236,8 @@
   function buildVoiceLines(voice, lang, isReply) {
     var v = voice || {};
     var handle = String(v.handle || '').replace(/^@+/, '');
-    var name = String(v.name || handle);
+    if (!/^[a-z0-9_]{1,15}$/i.test(handle)) handle = 'unknown'; // round5 安全：照 background voiceSystemBlock 口径，handle 进 system 标题行先白名单
+    var name = String(v.name || handle).replace(/<<<[^>]*>>>/g, '').replace(/[\r\n]+/g, ' ').slice(0, 80);
     var samples = Array.isArray(v.samples) ? v.samples : [];
     var card = v.styleCard && String(v.styleCard.text || v.styleCard || '').trim();
     var avgLen = Number(v.avgLen) || 140;
@@ -306,7 +361,7 @@
     saveState: saveState,
     saveVoice: saveVoice,
     fetchTweets: fetchTweets,
-    parseTimeline: parseTimeline,
+    fetchRaw: fetchRaw,    creatorPage: creatorPage,    parseTimeline: parseTimeline,
     currentVoice: currentVoice,
     voiceForHandle: voiceForHandle,
     buildVoiceLines: buildVoiceLines,

@@ -155,9 +155,10 @@
   };
   const trStatus = (s) => { try { return (typeof window !== 'undefined' && window.XAM && XAM.I18n && XAM.I18n.translateFragments) ? XAM.I18n.translateFragments(s) : s; } catch (e) { return s; } };
   window.addEventListener('message', (e) => {
-    if (e.source !== window) return;
+    if (e.source !== window || (e.origin && e.origin !== location.origin)) return;
     const d = e.data;
-    if (!d || d.source !== RES) return;
+    // 验章：只认 inject 回显本页 NONCE 的响应（我方加固，原版无），盲伪造不落盘
+    if (!d || d.source !== RES || d.nonce !== NONCE) return;
     if (d.type === 'progress') {
       // v1.9.73：显示「已读 N / 共 M」，让进度可见（原来 note 有值时 count 被吞掉，看起来像卡死）
       // v1.9.75：count 明确为 null 时沿用上一次数字——限流等待只更新提示，不能把已读数打回 0

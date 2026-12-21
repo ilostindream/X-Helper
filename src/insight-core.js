@@ -19,16 +19,15 @@
 
   /**
    * 单帖势能评分（0-100）。纯函数，不请求。
-   * 只按已给字段算；views<=0 或时间无效时 velocity=0、score=0（不猜）。
+   * 商店版 core/radar.js:558-580 scoreTweet 脏数据口径：createdAt 缺失/
+   * 无效默认 now（age 地板 0.1h）、views=0 时 velocity/engRate 为 0 但
+   * 转赞/藏赞分照算，不整帖归零。
    */
   function scoreTweet(t, now) {
     const ts = finite(now) ? now : Date.now();
     const o = t || {};
-    const createdAt = finite(o.createdAt) ? o.createdAt
-      : (o.createdAt instanceof Date ? o.createdAt.getTime()
-        : (typeof o.createdAt === 'string' && o.createdAt.trim() && Number.isFinite(Number(o.createdAt)) ? Number(o.createdAt) : NaN));
+    const createdAt = Number(o.createdAt) || ts;
     const views = count(o.views);
-    if (!Number.isFinite(createdAt) || views <= 0 || createdAt > ts + 5 * 60 * 1000) return { velocity: 0, engRate: 0, score: 0, ageHours: 0 };
     const ageHours = Math.max((ts - createdAt) / HOUR, 0.1);
     const velocity = views / ageHours;
     // reposts/retweets 双认且显式 0 不被别名覆盖（商店版 core/radar.js scoreTweet 转发计数位）
