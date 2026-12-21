@@ -17,9 +17,9 @@ const has = (s, msg) => ok(wb.includes(s), msg + ' :: ' + s.slice(0, 80));
 // --- 会员 perk/引擎卡缺译（i18n 无此 7 键，en/ja 此前裸露中文；
 //     en 照商店版 pro/membership/view.js:248-262 Cloud Sync/Official
 //     Packs/Hosted AI Quota，ja 自译）---
-has("perk(L3('Pro 云端 AI', 'Hosted AI Quota'", 'perk Pro 云端 AI 三语');
-has("perk(L3('云同步备份', 'Cloud Sync'", 'perk 云同步备份三语');
-has("perk(L3('官方分身包', 'Official Packs'", 'perk 官方分身包三语');
+has("perk(L3('Pro 云端 AI（待上线）', 'Hosted AI Quota (coming soon)'", 'perk Pro 云端 AI 三语');
+has("perk(L3('云同步备份（待上线）', 'Cloud Sync (coming soon)'", 'perk 云同步备份三语');
+has("perk(L3('官方分身包（待上线）', 'Official Packs (coming soon)'", 'perk 官方分身包三语');
 has("engCard('pro', L3('Pro 云端', 'Pro Cloud'", '引擎卡 Pro 云端三语');
 ok(!wb.includes("perk('Pro 云端 AI'"), '旧 perk 裸中文已除');
 
@@ -34,7 +34,7 @@ has("'\" data-act=\"bench-group\" data-v=\"' + esc(g.id) + '\" aria-pressed=\"' 
 has("'\" data-act=\"bm-voice\" data-v=\"' + esc(b.handle) + '\" aria-pressed=\"' + !!isVoice", 'bm-voice aria-pressed');
 
 // --- busy/live（商店版 view.js:2255 loading role=status、5638 sync aria-busy）---
-has('xwb-analysis-out" role="status" aria-live="polite"', '分析结果 live 区');
+has('xwb-an-answer" role="status" aria-live="polite"', '分析结果 live 区（聊天阶段 an-answer）');
 has("(analysisBusy ? ' disabled aria-busy=\"true\"' : '')", '分析钮 aria-busy');
 has('role="status" aria-live="polite">\' + esc(wbLicMsg)', '会员反馈 live 区');
 ok((wb.match(/proBusy \? ' disabled aria-busy="true"'/g) || []).length === 4, 'proBusy 四钮 aria-busy');

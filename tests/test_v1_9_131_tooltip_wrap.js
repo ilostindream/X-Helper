@@ -19,7 +19,7 @@ function ok(cond, name) {
 
 const core = read('src/tooltip-core.js');
 const content = read('src/content.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const manifest = JSON.parse(read('manifest.json'));
 
 // 两行结构：标题只含 handle+粉丝，说明进 note，不再一整句拼接

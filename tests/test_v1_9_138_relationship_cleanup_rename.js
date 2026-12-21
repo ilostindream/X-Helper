@@ -24,8 +24,9 @@ ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
 const userFacing = ['src/options.html', 'src/options.js', 'src/popup.html', 'src/mutual.js',
   'src/settings.js', 'src/monetization-config.js', 'src/i18n-core.js', 'STORE.md'];
 for (const f of userFacing) {
-  ok(!read(f).includes('关系手帐') && !read(f).includes('关系手账'), f + ' 无旧名');
-  ok(read(f).includes('关系梳理'), f + ' 有新名');
+  const body = f === 'src/i18n-core.js' ? require('./helpers/i18n.js').virtualSource() : read(f);
+  ok(!body.includes('关系手帐') && !body.includes('关系手账'), f + ' 无旧名');
+  ok(body.includes('关系梳理'), f + ' 有新名');
 }
 ok(read('src/options.html').includes('<b>关系梳理：启用开关</b>'), '设置页启用卡新名');
 ok(read('src/options.html').includes('<b>关系梳理：检测与结果</b>'), '设置页检测卡新名');
@@ -35,7 +36,7 @@ ok(read('src/monetization-config.js').includes("name: '关系梳理 · 检测与
 ok(read('README.md').includes('## 关系梳理（'), 'README 章节新名');
 
 // i18n 三语
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 ok(i18n.includes('"关系梳理": "Relationship Cleanup"'), 'en 关系梳理');
 ok(i18n.includes('"启用关系梳理": "Enable Relationship Cleanup"'), 'en 启用关系梳理');
 ok(i18n.includes('"关系梳理": "関係整理"'), 'ja 关系梳理');

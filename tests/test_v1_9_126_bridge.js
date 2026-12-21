@@ -26,8 +26,8 @@ t('STORE 版本：包名', () => ok(R('STORE.md').includes('x-helper-store-v' + 
 t('CHANGELOG v1.9.126 在 v1.9.125 之前', () => { const c = R('CHANGELOG.md'); ok(c.indexOf('## v' + CUR_VER) >= 0 && c.indexOf('## v1.9.126') < c.indexOf('## v1.9.125')); });
 
 /* ---------- manifest 接线 ---------- */
-t('manifest xhelper.pages.dev 为可选主机权限', () =>
-  ok((mf.optional_host_permissions || []).includes('https://xhelper.pages.dev/*')));
+t('manifest xhelper.pages.dev 在 host 且不在 optional（第八轮去重）', () =>
+  ok((mf.host_permissions || []).includes('https://xhelper.pages.dev/*') && !(mf.optional_host_permissions || []).includes('https://xhelper.pages.dev/*')));
 t('内容脚本注册 bridge-core 在 bridge 之前', () => {
   const all = (mf.content_scripts || []).reduce((a, cs) => a.concat(cs.js || []), []);
   ok(all.includes('src/bridge-core.js') && all.includes('src/bridge.js'), '缺注册');

@@ -56,7 +56,7 @@ for (const [id, key] of binds) {
 }
 
 // ---- i18n 三语残差 ----
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);

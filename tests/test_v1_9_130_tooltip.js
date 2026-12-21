@@ -48,7 +48,7 @@ for (const f of ['src/content.js', 'src/follower-lens.js', 'src/x-rank.js', 'src
 
 // manifest：tooltip-core 在三组内容脚本最前
 const groups = manifest.content_scripts.slice(1);
-ok(groups.filter((g) => g.js[0] === 'src/text-core.js' && g.js[1] === 'src/tooltip-core.js').length >= 1,
+ok(groups.filter((g) => g.js[0] === 'src/store/loading-dance/page.js' && g.js[1] === 'src/text-core.js' && g.js[2] === 'src/tooltip-core.js').length >= 1,
   'manifest 三组首载 tooltip-core');
 
 // htmlOf 纯逻辑（vm 沙箱跑组件的 htmlOf）

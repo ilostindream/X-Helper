@@ -28,9 +28,10 @@ ok(read('earnings-tap.js').includes('合成 load 不 emit 空/重复收益响应
   FakeXHR.prototype.send = function () {};
   FakeXHR.prototype.setRequestHeader = function () {};
   FakeXHR.prototype.addEventListener = function (t, fn) { (this._ls[t] = this._ls[t] || []).push(fn); };
+  const tapListeners = [];
   const sandbox = {
     window: {
-      addEventListener: () => {},
+      addEventListener: (t, fn) => { if (t === 'message') tapListeners.push(fn); },
       postMessage: (d) => msgs.push(d),
       fetch: () => Promise.reject(new Error('unused')),
     },
@@ -38,10 +39,14 @@ ok(read('earnings-tap.js').includes('合成 load 不 emit 空/重复收益响应
     XMLHttpRequest: FakeXHR,
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
     URL, Date, Math, Number, Object, String, RegExp, Promise, Set, Uint8Array, ArrayBuffer, console,
+    setTimeout, clearTimeout,
   };
   sandbox.window.window = sandbox.window;
   vm.createContext(sandbox);
   vm.runInContext(tap, sandbox);
+  // round6 合法时序：隔离侧 arm 后 capture 才盖章发出（arm 前入队）
+  tapListeners.forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com',
+    data: { source: '__XAM_SYNC_REQ__', type: 'arm', nonce: 'test-nonce' } }));
   const xhr = new FakeXHR();
   xhr.open('GET', 'https://x.com/i/api/graphql/ABC/accountOverviewDailyQuery?variables=%7B%7D');
   xhr.send();

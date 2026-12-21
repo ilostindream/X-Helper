@@ -8,7 +8,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 // ---- manifest：权限/可选域名/引用/三语 ----
 check('manifest 权限口径：storage+alarms（原版）+unlimitedStorage，无 nativeMessaging/update_url', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278'); // 本轮不升版
+  assert.strictEqual(man.version, '1.9.279'); // 本轮不升版
   assert.strictEqual(man.manifest_version, 3);
   for (const p of ['storage', 'alarms', 'unlimitedStorage']) assert.ok(man.permissions.includes(p), p);
   assert.ok(!('optional_permissions' in man) && !('update_url' in man));
@@ -23,7 +23,7 @@ check('manifest 权限口径：storage+alarms（原版）+unlimitedStorage，无
   for (const cs of man.content_scripts) { refs.push(...(cs.js || []), ...(cs.css || [])); assert.strictEqual(new Set(cs.js).size, cs.js.length); }
   for (const w of man.web_accessible_resources) refs.push(...w.resources);
   refs.push(...Object.values(man.icons), man.background.service_worker, man.options_page, man.action.default_popup);
-  for (const r of refs) assert.ok(fs.existsSync(path.join(R, r)), '缺文件 ' + r);
+  for (const r of refs) assert.ok((r.includes('*') ? fs.readdirSync(path.join(R, path.dirname(r))).length > 0 : fs.existsSync(path.join(R, r))), '缺文件 ' + r);
 });
 check('_locales 三语四键齐、品牌名、描述 ≤132 字（Chrome 上限）', () => {
   const brand = { zh_CN: 'X助手', en: 'X Helper', ja: 'Xアシスタント' };
@@ -109,7 +109,7 @@ check('settings normSettings 默认与迁移（原版 core/store.js 口径）', 
 
 // ---- i18n：EN/JA 键集一致、t() 覆盖、静态 HTML 覆盖 ----
 check('i18n EN/JA 键集一致且无重复键/空译文占位符错位', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
   const parse = (x) => { const d = {}; let n = 0; for (const m of x.matchAll(pair)) { d[JSON.parse('"' + m[1] + '"')] = JSON.parse('"' + m[2] + '"'); n++; } return { d, n }; };
   const en = parse(s.slice(s.indexOf('var EN'), s.indexOf('var JA')));
@@ -121,7 +121,7 @@ check('i18n EN/JA 键集一致且无重复键/空译文占位符错位', () => {
   assert.ok(Object.keys(en.d).length > 4000);
 });
 check('E 区文件 t() 中文串全在 EN 词典（无漏译）', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
   const EN = new Set([...s.slice(s.indexOf('var EN'), s.indexOf('var JA')).matchAll(pair)].map((m) => JSON.parse('"' + m[1] + '"')));
   for (const f of ['src/options.js', 'src/popup.js', 'src/background.js']) {

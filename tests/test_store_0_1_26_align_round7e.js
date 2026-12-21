@@ -76,7 +76,7 @@ ok(norm({ replyReviewVoiceHandle: 'abcdefghijklmnop' }).replyReviewVoiceHandle =
 ok(norm({ replyReviewVoiceHandle: 'bad-handle' }).replyReviewVoiceHandle === '', 'norm voiceHandle 非法字符作废');
 
 // ---- JA 同键异译（原版无 ja；基准=中文键/EN/_locales/ja 品牌名）----
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);

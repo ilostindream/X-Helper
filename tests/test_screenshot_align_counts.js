@@ -72,7 +72,7 @@ ok('今日发布按本地日历日：昨天下午的帖不算今日，近7天发
 });
 
 ok('UI 标记齐全（工作台 1-8/11 + 内容脚本 9/10/12/13）', () => {
-  const wb = read('workbench.js'), ct = read('content.js'), i18n = read('i18n-core.js');
+  const wb = read('workbench.js'), ct = read('content.js'), i18n = require('./helpers/i18n.js').virtualSource();
   for (const k of ['暂无可比数据', '恭喜你，加入 X助手', 'xam_celebrate_v1', // 第28轮D：庆祝标题对齐 view.js:3786（品牌 X助手）
     '下一步：设置写作偏好', '先跳过', '今日发布', '今日新增', '计算过程：每日蓝V曝光相加',
     '行业均值', '每千次蓝V曝光', '博士小精灵正在提炼爆款公式…', 'AI趋势解读', '全部', '高匹配', '高流速',

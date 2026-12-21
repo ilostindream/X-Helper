@@ -73,7 +73,7 @@ t('快捷操作行状态', () => {
   assert.ok(wb.includes('role="group" aria-label=') && wb.includes('快捷操作'));
   assert.ok(wb.includes('评论巡检，有待处理评论'));
   assert.ok(wb.includes("lb.textContent = syncing ? t('同步中…') : t('立即同步')"));
-  assert.ok(wb.includes('actReply.hidden = lockedNow'));
+  assert.ok(wb.includes('actReply.hidden = false')); // 0.1.29 评论巡检锁定态开放
 });
 
 // view.js:682-710 renderFoot syncing/warn + 英文 ago 不重复拼接

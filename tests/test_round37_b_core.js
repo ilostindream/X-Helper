@@ -28,7 +28,7 @@ const assert = require('assert');
 global.window = global;
 global.XAM = global.XAM || {};
 require('../src/text-core.js');
-require('../src/i18n-core.js');
+require('./helpers/i18n.js').loadGlobal();
 try { require('../src/earnings-tz.js'); } catch (e) {}
 const WB = require('../src/workbench-core.js');
 const RR = require('../src/reply-review-core.js');

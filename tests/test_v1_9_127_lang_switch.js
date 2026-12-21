@@ -78,7 +78,7 @@ t('页头不再有 panelEnabledQuick，卡片内开关仍在', () => {
 });
 t('「显示面板」说明不再提页头快捷开关（英日词典同步）', () => {
   assert.ok(!optHtml.includes('页头也有快捷开关'), 'html 说明未更新');
-  const core = read('src/i18n-core.js');
+  const core = require('./helpers/i18n.js').virtualSource();
   assert.ok(!core.includes('页头也有快捷开关'), '词典旧键未清');
 });
 

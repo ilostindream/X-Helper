@@ -47,10 +47,10 @@ ok('reply-review：rg-cards 窄屏 media 加根作用域（原版 1240/1000/760/
   assert.ok(!/@media \(max-width: \d+px\) \{ \.rg-cards/.test(rv), '未作用域 rg-cards media 已清');
 });
 
-ok('reply-review：深色 chip-xs hover / editor focus 恢复', () => {
+ok('reply-review：深色 chip-xs hover（editor 死 CSS round5 已清）', () => {
   has(rv, 'html[data-xam-theme="dark"] #xam-rv-root .chip-xs:hover{border-color:var(--blue);color:var(--blue)}');
   has(rv, 'html[data-xam-theme="dark"] #xam-rv-root .chip-xs.pri:hover{background:rgba(29,155,240,.2)}');
-  has(rv, 'html[data-xam-theme="dark"] #xam-rv-root .xam-rv-editor:focus{border-color:#1d9bf0}');
+  assert.ok(!rv.includes('.xam-rv-editor'), 'round5 旧审查弹窗死 CSS 已清');
 });
 
 ok('popup：深色 seg/lang/subtab hover 对齐 seg:hover var(--fg)', () => {

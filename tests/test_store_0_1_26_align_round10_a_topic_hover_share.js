@@ -26,7 +26,7 @@ has(sp, 'c.width = pm.width; c.height = pm.height;');
 has(sp, 'const cx = 60, cy = 230, cw = W - 120, ch = 690;');
 has(sp, 'shadowCard(g, cx, ty, cw, th, 36);');
 has(sp, "const rankCols = ['#f5b301', '#8fa0b2', '#d4824a'];");
-has(sp, 'drawExposureFooter(g, qy, qs, lang);');
+has(sp, 'drawExposureFooter(g, qy, qs, lang, logo);');
 has(sp, 'posterMetrics(isExposure ? exposureData : data)');
 assert.ok(!sp.includes('cy = 196'), '旧主卡位置已去');
 assert.ok(!sp.includes('function drawStats('), '旧 drawStats 已去');

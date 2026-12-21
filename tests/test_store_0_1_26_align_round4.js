@@ -19,8 +19,9 @@ ok('D1 __xamFindGqlOp 已导出', () => {
 });
 ok('D2/D3/D10 popup 默认 1000/10000、RF on:false、吞吐 ms', () => {
   const pop = read('src/popup.js');
-  assert.ok(pop.includes('heatRise: 1000, heatHot: 10000'));
-  assert.ok(pop.includes('on: false'));
+  assert.ok(pop.includes('XAM.settings.DEFAULTS')); // round8 默认值改读 settings.DEFAULTS，数值由 settings 侧锁定
+  const set = read('src/settings.js');
+  assert.ok(set.includes('heatRise: 1000') && set.includes('heatHot: 10000'));
   assert.ok(read('src/options.js').includes('60000 / Math.max(s.autoGap, 2000)'));
 });
 ok('D4/D5 错误文案走 errorText、xhelper 域 host 权限', () => {

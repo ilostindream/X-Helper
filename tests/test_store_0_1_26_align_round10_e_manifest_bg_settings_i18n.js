@@ -11,8 +11,8 @@ check('manifest 引用文件全存在且 content_scripts 无重复注入', () =>
   for (const cs of man.content_scripts) { refs.push(...(cs.js || []), ...(cs.css || [])); assert.strictEqual(new Set(cs.js).size, cs.js.length); }
   for (const w of man.web_accessible_resources) refs.push(...w.resources);
   refs.push(...Object.values(man.icons), man.background.service_worker, man.options_page, man.action.default_popup);
-  for (const r of refs) assert.ok(fs.existsSync(path.join(R, r)), '缺文件 ' + r);
-  assert.strictEqual(man.version, '1.9.278'); // 本轮不升版
+  for (const r of refs) assert.ok((r.includes('*') ? fs.readdirSync(path.join(R, path.dirname(r))).length > 0 : fs.existsSync(path.join(R, r))), '缺文件 ' + r);
+  assert.strictEqual(man.version, '1.9.279'); // 本轮不升版
   assert.ok(man.permissions.includes('alarms') && man.permissions.includes('storage')); // 原版 manifest permissions
   assert.ok(!JSON.stringify(man).includes('nativeMessaging')); // 原版 local-ai 专用，咱们无此通道不照搬
 });
@@ -64,7 +64,7 @@ check('workbench genMyFormula 写 slices 带 v，core 版本判据闭环', () =>
 
 // ---- i18n：EN/JA 词典键集一致、_locales 三语四键齐 ----
 check('i18n EN/JA 键集一致且 _locales 三语四键齐', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const en = s.slice(s.indexOf('var EN'), s.indexOf('var JA')); const ja = s.slice(s.indexOf('var JA'));
   const keys = (x) => new Set([...x.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)].map((m) => m[1]));
   const EK = keys(en), JK = keys(ja);

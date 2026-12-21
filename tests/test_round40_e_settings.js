@@ -52,7 +52,7 @@ ok(store.xam_settings_v1 && store.xam_settings_v1.showBadge === false && store.a
 // ---- i18n：setLang 认 BCP47 前缀/大小写，整词不冒充 ----
 const ib = { navigator: { language: 'zh', languages: ['zh'] }, console, document: { documentElement: { lang: '' }, cookie: '' } };
 ib.window = ib; vm.createContext(ib);
-vm.runInContext(read('src/i18n-core.js'), ib);
+require('./helpers/i18n.js').loadInto(ib);
 const I = ib.XAM.I18n;
 I.setLang('en-US'); ok(I.getLang() === 'en', 'setLang en-US -> en');
 I.setLang('JA'); ok(I.getLang() === 'ja', 'setLang JA -> ja');
@@ -98,7 +98,7 @@ ok(pop.includes('Math.min(20, Math.max(3, Math.round(n)))') && !pop.includes('s.
 
 // ---- 文档/禁区口径不变 ----
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.278', '不升版（manifest 仍 1.9.277）');
+ok(man.version === '1.9.279', '不升版（manifest 仍 1.9.277）');
 ok(read('README.md').includes('Grok 生图待 Stone 拍板、未移植') &&
    read('STORE.md').includes('Grok 生图待 Stone 拍板、未移植'), '生图待拍板口径不变');
 ok(read('STORE.md').includes('媒体备份已移除'), '媒体备份不恢复口径不变');

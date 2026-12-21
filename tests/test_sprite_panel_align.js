@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const R=path.join(__dirname,'..');const read=p=>fs.readFileSync(path.join(R,p),'utf8');
 let n=0;const t=(name,fn)=>{fn();n++;console.log('ok -',name);};
 const front=read('src/ai-sprite-front.js'),css=read('src/ai-sprite-front.css'),
-wb=read('src/workbench.js'),wbcss=read('src/workbench.css'),core=read('src/ai-sprite-core.js'),i18n=read('src/i18n-core.js');
+wb=read('src/workbench.js'),wbcss=read('src/workbench.css'),core=read('src/ai-sprite-core.js'),i18n=require('./helpers/i18n.js').virtualSource();
 t('模式卡：干货清单+规则注入+彩色精灵脸+跟随头像',()=>{
   assert(front.includes("concise: '干货清单'"));assert(front.includes('STYLE_RULES'));
   assert(front.includes('templateRule: styleRule(activeStyle, lang)')); // 模式规则经结构化 prompt 注入assert(front.includes('VELOCITY_MASCOT_SVGS'));

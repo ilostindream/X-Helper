@@ -10,7 +10,7 @@ const front = read('src/ai-sprite-front.js');
 const css = read('src/ai-sprite-front.css');
 const wb = read('src/workbench.js');
 const content = read('src/content.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // 三种形态：借势写 compact 富卡 / 引用原帖卡 / 回复 rail（原版 view.js:4012/3965/5292）
 ok(front.includes('function richSourceCard(src)') && front.includes('xf-src-card xf-src-compact'), '借势写 compact 富卡');

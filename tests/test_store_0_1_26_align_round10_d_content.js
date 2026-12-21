@@ -11,7 +11,7 @@ const rr = read('reply-review.js');
 const earn = read('earnings-ui.js');
 
 // main.js:3661-3688 路由感知轮询 800ms（此前 workbench 1200ms）
-assert.ok(wb.includes('setInterval(() => { if (!document.hidden) applyVisibility(); }, 800);'), 'workbench 路由轮询 800');
+assert.ok(wb.includes('onTick800(() => { if (!document.hidden) applyVisibility(); }, 800);'), 'workbench 路由轮询 800');
 assert.ok(!wb.includes('applyVisibility(); }, 1200)'), '旧 1200 已清');
 
 // view.js:2832-2853 postAge/refreshPostTimes：抽真实 hotPostAge 实跑秒级口径
@@ -54,7 +54,7 @@ assert.ok(!wb.includes('applyVisibility(); }, 1200)'), '旧 1200 已清');
 // main.js:9368-9385 整分钟刷新 + 30s 自动同步检查 + 回可见补轮
 {
   assert.ok(wb.includes('60000 - Date.now() % 60000'), '整分钟对齐');
-  assert.ok(wb.includes("setInterval(() => { if (document.visibilityState === 'visible') bmAutoSync(); }, 30000);"), '对标自动同步 30s 检查');
+  assert.ok(wb.includes("onTick800(() => { if (document.visibilityState === 'visible') bmAutoSync(); }, 30000);"), '对标自动同步 30s 检查');
   assert.ok(!wb.includes('everyVisible(wbTick, 60000)'), '旧 60s 不对齐 tick 已清');
 }
 

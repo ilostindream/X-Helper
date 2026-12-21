@@ -51,14 +51,11 @@ ok('onboarding：celeb-back/count/trust 对齐原版（spot 数值前轮已齐�
   has(ob, '.xwb-cele-trust { width: 100%; box-sizing: border-box;'); // .celeb-trust
 });
 
-ok('reply-review：peek-sprite/overlay/modal/btn/rescan 对齐原版', () => {
+ok('reply-review：peek-sprite/overlay/modal/rescan 对齐原版（btn 死 CSS round5 已清）', () => {
   has(rv, 'transform:translate3d(0,0,0);transition:transform .62s cubic-bezier(.34,1.28,.64,1);will-change:transform}/* 原版 styles.js .cp-mascot */');
   has(rv, 'padding:20px;background:rgba(15,20,25,.48);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:xp-fade-in .18s ease-out'); // .ob-backdrop
   has(rv, '#xam-rv-root .xam-rv-overlay{background:rgba(0,0,0,.64)}'); // .wrap.dark .ob-backdrop
-  has(rv, 'box-shadow:0 22px 60px rgba(0,0,0,.32),0 0 0 1px #eff3f4;overflow:hidden;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)'); // .rg-modal
-  has(rv, '#xam-rv-root .xam-rv-btn{border:1px solid #eff3f4;');
-  has(rv, '#xam-rv-root .xam-rv-btn:hover{background:#f7f9f9;border-color:#1d9bf0;color:#1d9bf0}'); // .mini-act:hover
-  has(rv, '#xam-rv-root .xam-rv-btn:active{transform:scale(.97)}');
+  has(rv, 'box-shadow:0 22px 60px rgba(0,0,0,.32),0 0 0 1px var(--line,#eff3f4);overflow:hidden;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1)'); // .rg-modal 深色变量口径
   has(rv, '#xam-rv-root .xam-rv-rescan:hover{background:#f7f9f9;border-color:#1d9bf0;color:#1d9bf0}');
   has(rv, '#xam-rv-root .xam-rv-rescan:active{transform:scale(.97)}');
 });

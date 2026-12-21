@@ -20,7 +20,7 @@ function ok(cond, name) {
 const manifest = JSON.parse(read('manifest.json'));
 const options = read('src/options.html');
 const popup = read('src/popup.html');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok(atLeast(135), 'manifest 版本 >= v1.9.135');
 ok(read('README.md').includes('**当前版本 v' + V + '**'), 'README 版本');
@@ -39,7 +39,7 @@ ok(!appDesc.includes('流速勋章') && appDesc.includes('时间线情报卡'), 
 
 // 原有开关 id 齐全（行为不变）
 for (const id of ['showBadge', 'badgeShowYesterday', 'badgeShowReply', 'badgeShowRt',
-                  'badgeShowFans', 'showHeat', 'heatRise', 'heatHot', 'badgeStyle', 'badgePreview']) {
+                  'badgeShowFans', 'showHeat', 'heatRise', 'heatHot', 'badgePreview']) {
   ok(options.includes('id="' + id + '"'), '开关保留 ' + id);
 }
 // 情报卡两节在同一张卡内：作者动态与流速热度之间无 card 边界

@@ -41,7 +41,7 @@ assert.ok(xrank.includes("cur.matches('.xrk-list')"), 'x-rank 滚轮选择器');
     assert.ok(seg.includes('isComposing'), 'front Enter IME: ' + k.slice(0, 24));
   }
   assert.ok(front.includes("e.key !== 'Escape' || e.isComposing || e.keyCode === 229"), 'front Esc IME');
-  assert.ok(wb.includes("acctMenuOpen && !(C.isImeEvent && C.isImeEvent(e))"), 'wb 账号菜单 Esc IME');
+  assert.ok(wb.includes("acctMenuOpen && e.isTrusted !== false && !e.defaultPrevented && !(C.isImeEvent && C.isImeEvent(e))"), 'wb 账号菜单 Esc IME+合成守卫');
   assert.ok(content.includes("if (!bkWrap || bkWrap.style.display === 'none') return;"), 'bk Esc 在');
   assert.ok((content.match(/e\.isComposing \|\| e\.keyCode === 229/g) || []).length >= 2, 'content Esc/menu IME');
   assert.ok(sprite.includes("!e.isComposing && e.keyCode !== 229 && e.isTrusted !== false && !e.defaultPrevented && !$('asPanel').hidden"), 'legacy sprite Esc IME+合成');

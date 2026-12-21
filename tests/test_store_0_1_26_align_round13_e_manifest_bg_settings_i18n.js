@@ -7,7 +7,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 
 check('manifest 不升版、引用全存在、权限口径不变（原版 storage+alarms + unlimitedStorage）', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
   assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
   assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
@@ -15,7 +15,7 @@ check('manifest 不升版、引用全存在、权限口径不变（原版 storag
   for (const cs of man.content_scripts) refs.push(...(cs.js || []), ...(cs.css || []));
   for (const w of man.web_accessible_resources) refs.push(...w.resources);
   refs.push(...Object.values(man.icons), man.action.default_popup, man.options_page, man.background.service_worker);
-  for (const r of new Set(refs)) assert.ok(fs.existsSync(path.join(R, r)), '引用存在 ' + r);
+  for (const r of new Set(refs)) assert.ok((r.includes('*') ? fs.readdirSync(path.join(R, path.dirname(r))).length > 0 : fs.existsSync(path.join(R, r))), '引用存在 ' + r);
   // _locales 三语四键与 manifest 占位符对齐，描述 ≤132（Chrome 上限，原版 extDescription 口径）
   for (const loc of ['zh_CN', 'en', 'ja']) {
     const d = JSON.parse(rd('_locales/' + loc + '/messages.json'));
@@ -60,7 +60,7 @@ check('options rankLimit 全档 3..20（norm clamp 与 popup 数字框同口径�
 });
 
 check('i18n EN/JA 键集一致、N 条全档词条齐、E 区 t() 无漏译', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
   const parse = (x) => { const d = {}; for (const m of x.matchAll(pair)) d[JSON.parse('"' + m[1] + '"')] = JSON.parse('"' + m[2] + '"'); return d; };
   const en = parse(s.slice(s.indexOf('var EN'), s.indexOf('var JA')));

@@ -23,7 +23,7 @@ has(wb, 'if (!current() || added === 3) break;');
 has(wb, 'media.photos.splice(added++, 0,');
 has(wb, 'const seen = new Set(media.photos.map((p) => p.remote));');
 // Grok searchX 直达（grok-client 已支持，ai-brain 未透传）
-has(wb, "window.postMessage({ source: 'xam:grok-req', id, prompt: String(prompt || ''), temporaryChat: true, searchX: true }, location.origin)");
+has(wb, "window.postMessage({ source: 'xam:grok-req', id, nonce: gn, prompt: String(prompt || ''), temporaryChat: true, searchX: true }, location.origin)"); // round5 Grok nonce
 has(wb, "ev.data.source === 'xam:grok-progress'");
 has(wb, ', 90000); };');
 // readDraftPhoto 原版数值：6500ms/9MB/jpeg|png|webp/decode

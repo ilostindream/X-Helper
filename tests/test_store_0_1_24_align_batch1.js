@@ -59,7 +59,7 @@ t('2 hover-intent 数值与安全多边形', () => {
 });
 t('3 x-web：Relay 合并/通知双路/CreateNoteTweet/userResult', () => {
   const inj = read('src/inject.js');
-  for (const k of ['mergeTemplateVariables', '__relay_internal__pv__', 'Lu7I7W0FSFPr8MqWOh7ywg',
+  for (const k of ['mergeTemplateVariables', '__relay_internal__pv__', 'a0mvFySD3-SneXZm-1XSFw',
     'NotificationsTimeline', 'notetweet_create', 'userResultByScreenName',
     'user_result_by_screen_name', 'relationshipCounts', 'profileImageUrlHttps',
     "timelineType === 'All'", 'api.x.com/graphql']) {
@@ -143,7 +143,7 @@ t('回退整理 文章注释内联填入（删对话框叠加层）', () => {
     'findCaptionEntryBelow', '回退125基线+原生代码块+内联注释', 'fillInlineCaption']) {
     assert.ok(art.includes(k), k);
   }
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   for (const k of ['已唤出「添加说明」入口，点击打开注释框', '⚠ 没找到图片注释框，编辑器内可编辑元素清单：', '已打开「编辑字幕」对话框，填入注释…', '⚠ 编辑字幕已填入但没找到「保存」按钮，不降级重复粘贴：']) {
     assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);
   }

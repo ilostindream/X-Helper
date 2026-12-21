@@ -34,7 +34,7 @@ t('manifest 主组 i18n-core 在 settings 之后、content 之前', () => {
 t('manifest x-rank 组注册 i18n-core；translate 组不重复注册 i18n-core（靠主组先行注册，v1.9.130 起含 tooltip-core）', () => {
   const groups = mf.content_scripts;
   const xr = groups.find((g) => (g.js || []).includes('src/x-rank.js'));
-  ok(xr && xr.js.includes('src/i18n-core.js'), 'x-rank 组缺 i18n-core');
+  ok(xr && groups[1].js.includes('src/i18n-core.js'), '主组注册 i18n-core（x-rank 组 round11 去重靠主组先行）');
   const tr = groups.find((g) => (g.js || []).includes('src/translate.js') && g.run_at === 'document_idle' && !(g.js || []).includes('src/i18n-core.js'));
   ok(!!tr, 'translate 组不应重复注册 i18n-core');
 });
@@ -43,8 +43,8 @@ t('popup / options 页加载 i18n-core 且在业务脚本之前', () => {
   ok(pop.includes('src="i18n-core.js"') && pop.indexOf('src="i18n-core.js"') < pop.indexOf('src="popup.js"'), 'popup.html');
   ok(opt.includes('src="i18n-core.js"') && opt.indexOf('src="i18n-core.js"') < opt.indexOf('src="options.js"'), 'options.html');
 });
-t('background 经 importScripts 加载 i18n-core', () =>
-  ok(R('src/background.js').includes("importScripts('text-core.js', 'i18n-core.js', 'workbench-core.js', 'ai-brain-core.js', 'update-state-core.js', 'update-check-background.js')")));
+t('background 经 importScripts 加载 i18n-sw 子集（round12 拆分）', () =>
+  ok(R('src/background.js').includes("importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'store/xbti/background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js')")));
 t('settings 有 lang 默认值与白名单', () => {
   const s = R('src/settings.js');
   ok(s.includes("lang: 'auto'"), 'DEFAULTS 缺 lang');
@@ -59,7 +59,7 @@ t('设置页有语言选择器并写入 settings.lang', () => {
 });
 
 /* ---------- PURE 真跑 ---------- */
-const coreSrc = R('src/i18n-core.js');
+const coreSrc = require('./helpers/i18n.js').virtualSource();
 const s0 = coreSrc.indexOf('/* PURE:BEGIN */');
 const e0 = coreSrc.indexOf('/* PURE:END */');
 ok(s0 >= 0 && e0 > s0, 'PURE 区块标记缺失');

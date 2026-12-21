@@ -12,7 +12,7 @@ const loadSettings = () => {
 
 check('manifest 不升版、权限口径不变、无媒体备份残留（原版 storage+alarms + unlimitedStorage）', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
   assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
   assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
@@ -79,7 +79,7 @@ check('AI 配置保存封顶与导入一致、控件 maxlength 对齐（原版 c
 });
 
 check('i18n EN/JA 键集一致、JA slab 标签闭合、新 AI 地址文案三语齐', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
   const parse = (x) => { const d = {}; for (const m of x.matchAll(pair)) d[JSON.parse('"' + m[1] + '"')] = JSON.parse('"' + m[2] + '"'); return d; };
   const en = parse(s.slice(s.indexOf('var EN'), s.indexOf('var JA')));

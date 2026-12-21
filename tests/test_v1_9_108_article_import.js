@@ -40,8 +40,9 @@ t('版本升到 1.9.108 且各文档同步', () => {
 t('manifest 注册模块与站点权限', () => {
   const iso = manifest.content_scripts.find((cs) => cs.js && cs.js.includes('src/settings.js'));
   assert.ok(iso, '缺 ISOLATED 内容脚本组');
-  assert.ok(iso.js.includes('src/article-import.js'), 'article-import.js 未注册');
-  assert.ok(iso.js.indexOf('src/article-import.js') > iso.js.indexOf('src/settings.js'), '必须在 settings.js 之后加载');
+  const idleSeg = manifest.content_scripts.find((cs) => cs.js && cs.js.includes('src/article-import.js'));
+  assert.ok(idleSeg && idleSeg.run_at === 'document_idle', 'article-import.js round10 延后 document_idle 注册');
+  assert.ok(manifest.content_scripts.indexOf(idleSeg) > manifest.content_scripts.indexOf(iso), '必须在 settings.js 所在段之后加载');
   assert.ok(!manifest.host_permissions.includes('https://hkhelp.pages.dev/*'), 'hkhelp 死域名应移除');
 });
 

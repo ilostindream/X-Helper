@@ -78,7 +78,7 @@ ok(opt.includes("$('mutualTracker').checked = s.mutualTracker === true") &&
 // ---- i18n 三语齐平 + 静态 HTML/t() 键覆盖 ----
 global.window = global; global.navigator = { language: 'zh-CN', languages: ['zh-CN'] };
 delete global.XAM;
-require(path.join(root, 'src/i18n-core.js'));
+require('./helpers/i18n.js').loadGlobal();
 const I = global.XAM.I18n;
 const enK = Object.keys(I.EN), jaK = Object.keys(I.JA);
 ok(enK.length === jaK.length && enK.every(k => k in I.JA), 'EN/JA 词典键集齐平');
@@ -98,7 +98,7 @@ for (const [name, s] of [['README', readme], ['STORE', store], ['privacy', priva
 }
 ok(readme.includes('test_round37_e_settings.js'), 'README 树含本轮测试');
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.278' && !JSON.stringify(man).includes('nativeMessaging'),
+ok(man.version === '1.9.279' && !JSON.stringify(man).includes('nativeMessaging'),
   'manifest 版本未擅升、无 nativeMessaging（媒体备份通道未回）');
 for (const loc of ['zh_CN', 'en', 'ja']) {
   const m = JSON.parse(read('_locales/' + loc + '/messages.json'));

@@ -32,7 +32,7 @@ t('CHANGELOG 有 v1.9.110 条目且在 v1.9.109 之前', changelog.indexOf('## v
 console.log('== 安全 ==');
 t('content 主入口有 e.source 校验', content.includes('if (e.source !== window) return;'));
 t('inject post 广播收紧同源', inject.includes('window.postMessage(payload, location.origin)') && !inject.includes("window.postMessage(payload, '*')"));
-t('inject mutPost 收紧同源', inject.includes('data), location.origin)'));
+t('inject mutPost 收紧同源', inject.includes('data, { nonce: mutNonce }), location.origin)')); // round6 响应回显 nonce
 t('inject MUT 有 arm/nonce 门闩', inject.includes("d.type === 'arm'") && inject.includes('d.nonce !== mutNonce'));
 t('mutual 生成 nonce 并 arm', mutual.includes('NONCE') && mutual.includes("type: 'arm'") && mutual.includes('nonce: NONCE'));
 t('mutual 发送收紧同源', !mutual.includes(", '*'); } catch") || mutual.includes('location.origin'));

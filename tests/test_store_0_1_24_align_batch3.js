@@ -317,7 +317,7 @@ ok('manifest 注册 follower/draft core', () => {
   assert.ok(js.indexOf('src/draft-photo-core.js') < js.indexOf('src/ai-sprite-front.js'));
 });
 ok('i18n en/ja 新键齐全', () => {
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   for (const k of ['推文浏览量', '一键全部回复', '当前帖子 · 待回复审查', '帮我评论', '刷新前请先保存草稿', '自定义 AI', '本周剩']) {
     assert.strictEqual(i18n.split(JSON.stringify(k)).length - 1, 2, k + ' en+ja');
   }

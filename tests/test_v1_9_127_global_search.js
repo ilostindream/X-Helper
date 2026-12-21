@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g,
 const optHtml = read('src/options.html');
 const optJs = read('src/options.js');
 const optCss = read('src/options.css');
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 
 let pass = 0, fail = 0;
 function t(name, fn) {

@@ -55,7 +55,7 @@ for (const id of ['mutualTracker', 'mutScan', 'flCustomDomains']) {
 }
 
 // i18n 三语新组描述
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 ok(i18n.includes('互关标记与账号情报看关系与账号质量'), 'zh 时间线组描述');
 ok(i18n.includes('mutual markers and Account Intel show relationships'), 'en 时间线组描述');
 ok(i18n.includes('相互マーカーとアカウント情報は関係とアカウントの質'), 'ja 时间线组描述');

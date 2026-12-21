@@ -246,7 +246,7 @@ ok('海报卡几何/标题/文件名/二维码口径', () => {
   const src = read('src/share-poster.js');
   for (const t of ['const bh = 236', 'const sw = 286', 'font(g, 102, 800)', 'const pillY = 478',
     'const chartTop = 626', 'const chartBase = 918', 'const colW = 148', 'const boxY = 1006',
-    'const qrSize = 106', 'const qy = 1190', 'drawRoundedQr(g, SITE_URL, qx, qy, qrSize)',
+    'const qrSize = 106', 'const qy = 1190', 'QR.draw(g, SITE_URL, qx, qy, qs',
     "L('分享本期收益卡片', 'Share payout card'", "L('X-Helper-本期收益', 'X-Helper-payout'",
     "L('推荐', 'Pick'", '超出 X-Helper 预估', '第 ${d.payoutCount} 期内容收益 · 持续进账',
     "loadSpiritBitmap(pd.showBeatEstimate ? 'wand' : 'coin')"]) assert.ok(src.includes(t), t);
@@ -290,7 +290,7 @@ ok('renderMe 封账胶囊/图例四态/柱高下限/计费中悬浮卡/迷你卡
 });
 
 ok('i18n 新键 EN/JA 齐全', () => {
-  const s = read('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pure = s.slice(s.indexOf('/* PURE:BEGIN */'), s.indexOf('/* PURE:END */'));
   const ctx = {}; vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);

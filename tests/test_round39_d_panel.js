@@ -19,7 +19,7 @@ has('role="progressbar" aria-label="\' + esc(L3(\'Grok 本周剩余额度\'', 'G
 has('role="progressbar" aria-label="\' + esc(labels[b.id])', '资格进度条 aria-label=行标签');
 ok(!/role="progressbar" aria-valuemin/.test(wb), '无未命名 progressbar');
 has('xwb-spot-tip spot-tip" role="dialog" aria-label="', 'spotlight dialog aria-label');
-has('xwb-hotpeek-menu" role="menu" aria-label="\' + esc(t(\'今日免打扰\'))', 'hotpeek menu aria-label');
+has('xwb-hotpeek-menu cp-mute-menu" role="menu" aria-label="\' + esc(L3(\'管理提醒\'', 'hotpeek menu aria-label 0.1.30 改版');
 has('xwb-skill-notes" role="group" aria-label="', '导入说明 role=group 使 aria-label 生效');
 
 // --- 曝光弹窗三态（loading/超时/失败）与成品态同口径 ---

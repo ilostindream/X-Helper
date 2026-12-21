@@ -7,20 +7,20 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 
 check('manifest 不升版、无媒体备份权限残留、xhelper 双声明与文档口径一致', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   assert.ok(!man.permissions.includes('downloads'));
   assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup/i));
   // xhelper：host（版本检查/桥接）+ optional（设置页统一申请流程）双声明为既定
   assert.ok(man.host_permissions.includes('https://xhelper.pages.dev/*'));
-  assert.ok(man.optional_host_permissions.includes('https://xhelper.pages.dev/*'));
+  assert.ok(!man.optional_host_permissions.includes('https://xhelper.pages.dev/*')); // 第八轮审计去重
   for (const doc of ['STORE.md', 'docs/privacy.html']) {
     const s = rd(doc);
     assert.ok(!s.includes('未配对零请求') && !s.includes('未配对时对该域名不发任何请求'), doc + ' 不再谎称未配对零请求');
     assert.ok(s.includes('version.json'), doc + ' 披露版本检查');
   }
   assert.ok(!rd('src/update-check-background.js').includes('仅在 optional_host_permissions'));
-  assert.ok(rd('STORE.md').includes('47 文件'), 'STORE content_scripts 文件数与 manifest 一致');
-  assert.strictEqual(man.content_scripts[1].js.length, 47);
+  assert.ok(rd('STORE.md').includes('72 文件'), 'STORE content_scripts 文件数与 manifest 一致');
+  assert.strictEqual(man.content_scripts[1].js.length, 72);
   assert.strictEqual(man.content_scripts[0].js.length, 5);
 });
 
@@ -28,13 +28,13 @@ check('媒体收集残留文案清零（确认框改推文归档，三语同步�
   for (const f of ['src/options.js', 'src/background.js'])
     assert.ok(!rd(f).includes('媒体收集') && !rd(f).includes('移除媒体'), f);
   assert.ok(rd('src/options.js').includes('备注与推文归档不受影响'));
-  const i18n = rd('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   assert.ok(!i18n.includes('媒体收集') && !i18n.includes('media collection'));
   assert.strictEqual((i18n.match(/备注与推文归档不受影响/g) || []).length, 2, 'EN+JA 两词典键齐');
 });
 
 check('i18n 媒体备份死词条已删（EN/JA 对称），键集仍一致', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
   const parse = (x) => { const d = {}; for (const m of x.matchAll(pair)) d[JSON.parse('"' + m[1] + '"')] = JSON.parse('"' + m[2] + '"'); return d; };
   const en = parse(s.slice(s.indexOf('var EN'), s.indexOf('var JA')));
@@ -70,7 +70,7 @@ check('options autoGap 滑杆下限与 normSettings clamp 一致（2 秒/2000ms�
 });
 
 check('E 区 t() 中文串仍全在 EN 词典（删词条未误伤活键）', () => {
-  const s = rd('src/i18n-core.js');
+  const s = require('./helpers/i18n.js').virtualSource();
   const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
   const EN = new Set([...s.slice(s.indexOf('var EN'), s.indexOf('var JA')).matchAll(pair)].map((m) => JSON.parse('"' + m[1] + '"')));
   for (const f of ['src/options.js', 'src/popup.js', 'src/background.js']) {

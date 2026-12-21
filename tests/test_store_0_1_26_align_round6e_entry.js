@@ -33,7 +33,7 @@ ok(man.action.default_popup === 'src/popup.html' && man.options_page === 'src/op
 for (const cs of man.content_scripts) for (const f of (cs.js || []).concat(cs.css || []))
   ok(fs.existsSync(path.join(ROOT, f)), 'content_scripts 引用存在 ' + f);
 for (const w of man.web_accessible_resources) for (const f of w.resources)
-  ok(fs.existsSync(path.join(ROOT, f)), 'web_accessible 引用存在 ' + f);
+  ok((f.includes('*') ? fs.readdirSync(path.join(ROOT, path.dirname(f))).length > 0 : fs.existsSync(path.join(ROOT, f))), 'web_accessible 引用存在 ' + f);
 
 // ---- background：alarms/消息（原版 src/background.js + store/update-check/background.js）----
 const uc = read('src/update-check-background.js');
@@ -79,7 +79,7 @@ ok(optJs.includes("'https://openrouter.ai'") && optJs.includes('9 家'),
   'options AI_FIXED_ORIGINS 含 openrouter 且计数 9 家（与 manifest 同步）');
 
 // ---- i18n 三语文案键 ----
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
@@ -96,7 +96,7 @@ for (const loc of ['zh_CN', 'en', 'ja']) {
     loc + ' 四键齐全（原版 extName/extShortName/extDescription/actionTitle 对应）');
   ok(m.appDesc.message.length <= 132, loc + ' appDesc ≤132 字（商店描述上限）');
 }
-ok(JSON.parse(read('_locales/en/messages.json')).appDesc.message.includes('Local; sync optional'),
+ok(JSON.parse(read('_locales/en/messages.json')).appDesc.message.includes('some sync on by default'),
   'en appDesc 含本地存储说明（与 zh 版对等）');
 
 console.log(pass + ' pass, ' + fail + ' fail');

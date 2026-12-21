@@ -25,7 +25,7 @@ const userFacing = ['src/options.html', 'src/options.js', 'src/popup.js', 'src/p
   'src/content.js', 'src/settings.js', 'src/follower-lens.js', 'src/follower-lens-parse.js',
   'src/tooltip-core.js', 'src/monetization-config.js', 'src/i18n-core.js',
   'README.md', 'STORE.md', 'docs/privacy.html'];
-for (const f of userFacing) ok(!read(f).includes('用户透镜'), f + ' 无旧名');
+for (const f of userFacing) ok(!(f === 'src/i18n-core.js' ? require('./helpers/i18n.js').virtualSource() : read(f)).includes('用户透镜'), f + ' 无旧名');
 for (const f of ['src/options.html', 'src/popup.js', 'README.md', 'STORE.md'])
   ok(read(f).includes('账号情报'), f + ' 有新名');
 ok(read('src/options.html').includes('<b>账号情报</b>'), '设置页卡标题新名');
@@ -34,7 +34,7 @@ ok(read('src/monetization-config.js').includes("name: '账号情报 · 基础'")
 ok(read('src/monetization-config.js').includes("name: '账号情报 · 高级'"), 'monetization 高级名');
 
 // i18n 三语
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 ok(i18n.includes('"启用账号情报": "Enable Account Intel"'), 'en 启用账号情报');
 ok(i18n.includes('"启用账号情报": "アカウント情報を有効化"'), 'ja 启用账号情报');
 ok(!i18n.includes('User Lens') && !i18n.includes('ユーザーレンズ'), 'i18n 无旧译名');

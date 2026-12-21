@@ -31,7 +31,7 @@ ok(subs[0].includes('<b>作者动态</b>') && subs[0].includes('作者名旁的�
 ok(subs[0].includes('id="showBadge"') && subs[0].includes('id="badgePreview"'), '作者动态开关/预览在块内');
 ok(!subs[0].includes('<b>流速热度</b>'), '作者动态块不串流速热度');
 ok(subs[1].includes('<b>流速热度</b>') && subs[1].includes('每小时浏览量'), '流速热度标题+说明在块内');
-ok(subs[1].includes('id="showHeat"') && subs[1].includes('id="badgeStyle"'), '流速热度开关/样式在块内');
+ok(subs[1].includes('id="showHeat"') && !subs[1].includes('id="badgeStyle"'), '流速热度开关在块内、badgeStyle 死控件已删（round6）');
 // 两块都在情报卡内、顺序正确
 const card = options.slice(options.indexOf('<b>时间线情报卡</b>'), options.indexOf('<b>互关标记</b>'));
 ok((card.match(/class="intel-sub"/g) || []).length === 2, '两块同在情报卡内');
@@ -39,7 +39,7 @@ ok(options.indexOf('<b>作者动态</b>') < options.indexOf('<b>流速热度</b>
 
 // 原有开关 id 齐全（行为不变）
 for (const id of ['showBadge', 'badgeShowYesterday', 'badgeShowReply', 'badgeShowRt',
-                  'badgeShowFans', 'showHeat', 'heatRise', 'heatHot', 'badgeStyle', 'badgePreview']) {
+                  'badgeShowFans', 'showHeat', 'heatRise', 'heatHot', 'badgePreview']) {
   ok(options.includes('id="' + id + '"'), '开关保留 ' + id);
 }
 

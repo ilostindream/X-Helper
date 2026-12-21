@@ -53,10 +53,8 @@ ok('options：深色白底控件改深色面', () => {
   has(opt, '.crumb{background:rgba(15,20,25,.7)}');
 });
 
-ok('reply-review：深色 risk/empty', () => {
-  has(rv, 'html[data-xam-theme="dark"] #xam-rv-root .xam-rv-risk{background:#202327;color:#8b98a5}');
-  has(rv, 'html[data-xam-theme="dark"] #xam-rv-root .xam-rv-risk.is-review{background:rgba(139,92,246,.16);color:#c4b5fd}');
-  has(rv, 'html[data-xam-theme="dark"] #xam-rv-root .xam-rv-empty{color:#8b98a5}');
+ok('reply-review：旧弹窗死 CSS 已清（round5）', () => {
+  assert.ok(!rv.includes('.xam-rv-risk') && !rv.includes('.xam-rv-empty'));
 });
 
 ok('比例条去灰保留：rbar-track 透明不回灰', () => {

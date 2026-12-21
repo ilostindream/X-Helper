@@ -97,7 +97,7 @@ t('4 inject radar 解析适配（details/camel/article/note/media2/counts）', (
 
 t('5 inject net-tap：TweetDetail fallback qid + CreateTweet 捕获解析', () => {
   const inj = read('src/inject.js');
-  assert.ok(inj.includes("XWEB_TWEET_DETAIL_FALLBACK_QID = 'BBt3ZTZB8LH3-r6YDVanKQ'"), '原版 qid 原值');
+  assert.ok(inj.includes("XWEB_TWEET_DETAIL_FALLBACK_QID = 'qx-zOZjx07o3yoUc4X90tQ'"), '原版 qid 原值');
   for (const k of ['buildXWebTweetDetailFallbackSpec', 'focalTweetId: tid', 'rankingMode: null',
     'referrer: null', 'withFocalTweet: true', '__xamTweetDetailFallbackSpec',
     'fallbackSpec.url', 'rateRemaining']) assert.ok(inj.includes(k), k);
@@ -109,10 +109,10 @@ t('5 inject net-tap：TweetDetail fallback qid + CreateTweet 捕获解析', () =
   vm.createContext(ctx);
   vm.runInContext(
     'const XWEB_NOTIF_FALLBACK_QID = "Lu7I7W0FSFPr8MqWOh7ywg";' +
-    'const XWEB_TWEET_DETAIL_FALLBACK_QID = "BBt3ZTZB8LH3-r6YDVanKQ";' +
+    'const XWEB_TWEET_DETAIL_FALLBACK_QID = "qx-zOZjx07o3yoUc4X90tQ";' +
     inj.slice(i, j) + '\n;this.__spec = buildXWebTweetDetailFallbackSpec;', ctx);
   const spec = ctx.__spec('12345', 'cur1', {});
-  assert.ok(spec && spec.url.startsWith('https://api.x.com/graphql/BBt3ZTZB8LH3-r6YDVanKQ/TweetDetail?variables='));
+  assert.ok(spec && spec.url.startsWith('https://api.x.com/graphql/qx-zOZjx07o3yoUc4X90tQ/TweetDetail?variables='));
   const vars = JSON.parse(decodeURIComponent(spec.url.split('variables=')[1]));
   assert.strictEqual(vars.focalTweetId, '12345');
   assert.strictEqual(vars.cursor, 'cur1');

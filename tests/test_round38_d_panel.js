@@ -17,7 +17,7 @@ const has = (s, msg) => ok(wb.includes(s), msg + ' :: ' + s.slice(0, 80));
 // --- 巡检默认口径（行为变化：设置值缺失/非法时草稿回退原版
 //     DEFAULT_WINDOW_HOURS=12 / DEFAULT_BATCH_LIMIT=10，此前 24/5
 //     与 settings.js 迁移口径不一致，保存会把旧默认写回）---
-ok((wb.match(/replyReviewWindowHours: \[12, 24, 48, 72, 168\][^\n]*: 12,/g) || []).length === 2, '巡检窗回退 12 两处');
+ok((wb.match(/replyReviewWindowHours: \[12, 24, 48, 168\][^\n]*: 12,/g) || []).length === 2, '巡检窗回退 12 两处（round11 四档）');
 ok((wb.match(/replyReviewBatchLimit: \[3, 5, 8, 10\][^\n]*: 10,/g) || []).length === 2, '巡检批回退 10 两处');
 ok(!/replyReviewWindowHours:[^\n]*: 24,/.test(wb), '旧窗回退 24 已除');
 ok(!/replyReviewBatchLimit:[^\n]*: 5,/.test(wb), '旧批回退 5 已除');

@@ -106,7 +106,7 @@ ok(pop.includes("const typeName = { keyword: t('关键词'), regex: t('正则'),
   'popup cf 规则列表译名与设置页同口径（此前直出英文原值）');
 
 // ---- i18n 三语 ----
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);

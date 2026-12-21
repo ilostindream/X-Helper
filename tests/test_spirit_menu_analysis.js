@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
-const js = read('src/workbench.js'), css = read('src/workbench.css'), i18n = read('src/i18n-core.js');
+const js = read('src/workbench.js'), css = read('src/workbench.css'), i18n = require('./helpers/i18n.js').virtualSource();
 
 t('菜单两项真实接通', () => {
   assert.ok(js.includes('data-act="sprite"') && js.includes('MENU_WRITE_ICON'));
