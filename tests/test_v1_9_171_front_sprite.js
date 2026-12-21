@@ -112,7 +112,7 @@ t('频控按冷却与每日上限生效，免打扰优先', () => {
 });
 
 t('主动语录与三语词条齐全', () => {
-  const core = read('src/i18n-core.js');
+  const core = require('./helpers/i18n.js').virtualSource();
   const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
   const ctx = {};
   vm.createContext(ctx);

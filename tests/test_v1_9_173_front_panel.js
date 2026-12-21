@@ -65,7 +65,7 @@ t('主动提醒菜单支持今日、两小时、低频与关闭', () => {
 
 t('新面板文案齐全三语', () => {
   const vm = require('vm');
-  const core = read('src/i18n-core.js');
+  const core = require('./helpers/i18n.js').virtualSource();
   const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
   const ctx = {};
   vm.createContext(ctx);

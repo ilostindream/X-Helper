@@ -17,7 +17,7 @@ const ui = read('src/earnings-ui.js');
 const settings = read('src/settings.js');
 const options = read('src/options.js');
 const optionsHtml = read('src/options.html');
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const mf = JSON.parse(read('manifest.json'));
 
 ok('版本格式合法（动态读 manifest）', () => {
@@ -76,7 +76,7 @@ ok('自动同步定时器：页面可见 + 间隔约束 + 可关闭', () => {
   assert.ok(seg.includes('earnSyncIntervalMin'), '间隔可配');
   const timer = ui.slice(ui.indexOf('function startAutoSync'));
   assert.ok(timer.includes("document.visibilityState !== 'visible'"), '仅可见时触发');
-  assert.ok(timer.includes('setInterval'), '有定时器');
+  assert.ok(timer.includes('onTick800'), '有定时器');
   assert.ok(timer.includes("'visibilitychange'"), '回到前台补一次');
   assert.ok(timer.includes('setTimeout'), '载入后延迟尝试');
 });

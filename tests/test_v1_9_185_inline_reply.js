@@ -16,7 +16,7 @@ t('版本不低于 1.9.185', () => {
 
 const content = read('src/content.js');
 const review = read('src/reply-review.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const change = read('CHANGELOG.md');
 const store = read('STORE.md');
 const readme = read('README.md');
@@ -53,8 +53,8 @@ t('发送失败保留官方 intent/tweet 手动收尾入口', () => {
   assert.ok(review.includes('去 X 手动回 ↗'), '失败卡片需提示用户');
 });
 
-t('副标题明确确认后逐条自然回复', () => {
-  assert.ok(review.includes('AI 已批量草拟并标注风险，确认后将逐条自然回复'), '副标题需反映批量确认行为');
+t('副标题对齐原版巡检说明', () => {
+  assert.ok(review.includes('先核对你已有的回复，再为未回复的评论起草。'), '副标题对齐商店版（round11 渲染实证）');
 });
 
 t('三语词条齐全：新提示文案', () => {

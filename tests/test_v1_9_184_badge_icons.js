@@ -55,7 +55,7 @@ t('tooltip 支持 markIcon 且缺省行为不变', () => {
 });
 
 t('三语更新说明齐全', () => {
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   const popup = read('src/popup.js');
   assert.ok(popup.includes("'v1.9.184'"), '弹窗 CHANGELOG 含新版本');
   assert.ok(popup.includes('修复认证徽标'), '弹窗含徽标修复条目');

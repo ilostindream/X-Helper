@@ -14,7 +14,7 @@ function ok(cond, name) {
 
 const html = read('src/options.html');
 const css = read('src/options.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const parse = read('src/follower-lens-parse.js');
 
 ok(!!CUR_VER, 'manifest 版本存在');

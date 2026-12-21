@@ -48,7 +48,7 @@ t('精灵放大且去掉圆形底框', () => {
 });
 
 t('三语资料与更新说明同步', () => {
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   const popup = read('src/popup.js');
   assert.ok(popup.includes("'v1.9.180'"));
   assert.ok(popup.includes('· 小精灵按原动图改成右手招手、左手摇笔'));

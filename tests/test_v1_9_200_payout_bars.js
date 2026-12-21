@@ -51,7 +51,7 @@ ok('深色模式同步：已发放钢蓝 #3d5a73、预估半透明蓝', () => {
 });
 
 ok('三语：200 更新说明 EN/JA 已补', () => {
-  const i18n = fs.readFileSync(path.join(ROOT, 'src/i18n-core.js'), 'utf8');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   const vm = require('vm');
   const pure = i18n.slice(i18n.indexOf('/* PURE:BEGIN */'), i18n.indexOf('/* PURE:END */'));
   const ctx = {};

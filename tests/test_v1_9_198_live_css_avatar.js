@@ -15,7 +15,7 @@ const ok = (name, fn) => {
 const mf = JSON.parse(read('manifest.json'));
 const js = read('src/workbench.js');
 const css = read('src/workbench.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('版本 1.9.198 + 固定 key 保留', () => {
   const [a, b, c] = String(mf.version).split('.').map(Number);
@@ -24,10 +24,10 @@ ok('版本 1.9.198 + 固定 key 保留', () => {
 });
 
 ok('头像：有图片时清掉初始 @，无图片时回退首字母', () => {
-  const at = js.indexOf("ava.style.backgroundImage = 'url(' + account.avatar + ')';");
+  const at = js.indexOf("ava.style.backgroundImage = C.safeHttpsUrl(account.avatar)"); // round6 头像 https 白名单+引号
   assert.ok(at > 0, '找到头像赋值');
   const clearAt = js.indexOf("ava.textContent = '';", at);
-  assert.ok(clearAt > at && clearAt - at < 160, '加载图片后必须清空 @ 占位符');
+  assert.ok(clearAt > at && clearAt - at < 220, '加载图片后必须清空 @ 占位符');
   assert.ok(js.includes("ava.style.backgroundImage = '';"), '无头像时清掉旧背景');
   assert.ok(js.includes("ava.textContent = C.firstGrapheme(account.name || '@').toUpperCase();"), '无头像时回退首字母');
 });

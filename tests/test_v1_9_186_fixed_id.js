@@ -59,7 +59,7 @@ t('popup 更新说明含 v1.9.186', () => {
 
 t('三语更新说明齐全（中/英/日）', () => {
   const zh = '· 固定扩展 ID：以后换加载目录也不会丢配置，旧配置已自动迁移';
-  const i = read('src/i18n-core.js');
+  const i = require('./helpers/i18n.js').virtualSource();
   assert.ok(i.includes('"' + zh + '"'), '中文键存在');
   assert.ok(i.includes('Fixed extension ID'), '英文译文存在');
   assert.ok(i.includes('拡張機能IDを固定'), '日文译文存在');

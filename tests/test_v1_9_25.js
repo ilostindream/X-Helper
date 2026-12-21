@@ -95,10 +95,9 @@ t('默认阈值 1000 / 10000（对齐 XGuru 三档），非法值回落', () => 
   assert.strictEqual(s2.heatHot, 10000);
 });
 
-t('徽章样式只有 pill / classic，默认 pill', () => {
-  assert.strictEqual(normSettings({}).badgeStyle, 'pill');
-  assert.strictEqual(normSettings({ badgeStyle: 'classic' }).badgeStyle, 'classic');
-  assert.strictEqual(normSettings({ badgeStyle: 'whatever' }).badgeStyle, 'pill');
+t('badgeStyle 死键已删（round8），存量值不进规范化设置', () => {
+  assert.strictEqual(normSettings({}).badgeStyle, undefined);
+  assert.strictEqual(normSettings({ badgeStyle: 'classic' }).badgeStyle, undefined);
   assert.ok(!src.includes("S.badgeStyle === 'classic'"), 'v1.9.260 徽章统一原版 pill');
 });
 
@@ -148,8 +147,8 @@ t('四个页签：互关标记 / 流速榜 / 过滤 / 关于（v1.9.28 流速勋
   assert.ok(!popupHtml.includes('data-tab="heat"'), '流速勋章独立页签应已移除');
 });
 
-t('流速勋章页签：显示开关 / 双阈值 / 徽章样式 / 恢复默认', () => {
-  ['qShowHeat', 'qHeatRise', 'qHeatHot', 'qBadgeStyle', 'qHeatReset'].forEach((id) => {
+t('流速勋章页签：显示开关 / 双阈值 / 恢复默认（badgeStyle 死控件 round6 已删）', () => {
+  ['qShowHeat', 'qHeatRise', 'qHeatHot', 'qHeatReset'].forEach((id) => {
     assert.ok(popupHtml.includes('id="' + id + '"'), '缺 ' + id);
     assert.ok(popupJs.includes("$('#" + id + "')"), '缺绑定 ' + id);
   });
@@ -168,7 +167,7 @@ t('过滤页签：短推/长文子页签 + 双阈值 + 四作用域 + 恢复默�
   });
   assert.ok(popupHtml.includes('data-rf="short"') && popupHtml.includes('data-rf="long"'), '缺短推/长文子页签');
   assert.ok(popupJs.includes("rfSide === 'short'"), '阈值未按子页签分流');
-  assert.ok(popupJs.includes('shortRate: 1000, shortAbs: 10000'), '恢复默认值不全');
+  assert.ok(popupJs.includes('XAM.settings.DEFAULTS.rateFilter'), '恢复默认改读 settings.DEFAULTS（round8）');
 });
 
 t('过滤页签：内容屏蔽强度 / 白名单 / 黑名单 / 自定义规则', () => {
@@ -236,7 +235,7 @@ t('贴边模型、连线、拖动仍在', () => {
 });
 
 t('设置页仍保留流速勋章 / 速度榜 / 内容屏蔽 / 流速过滤卡片', () => {
-  ['showHeat', 'heatRise', 'heatHot', 'badgeStyle', 'showRank', 'bookmarkCount', 'enterReply'].forEach((id) => {
+  ['showHeat', 'heatRise', 'heatHot', 'showRank', 'bookmarkCount', 'enterReply'].forEach((id) => {
     assert.ok(optionsHtml.includes('id="' + id + '"'), '设置页缺 ' + id);
   });
 });

@@ -14,7 +14,7 @@ const ok = (name, fn) => {
 
 const wb = read('src/workbench.js');
 const css = read('src/workbench.css');
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 
 ok('结构：原版 renderCalc 标题 + 公式 + 三步 + 注脚（v1.9.260）', () => {
   const at = wb.indexOf('function renderEstInfo');

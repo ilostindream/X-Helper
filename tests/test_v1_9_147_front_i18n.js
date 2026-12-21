@@ -18,7 +18,7 @@ ok(read('STORE.md').includes('x-helper-store-v' + CUR_VER + '.zip'), 'STORE 包�
 ok(read('src/popup.js').includes("'v" + CUR_VER + "'"), 'popup 更新说明');
 ok(read('CHANGELOG.md').includes('## v' + CUR_VER), 'CHANGELOG 条目');
 
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(pure + ';this.EN=EN;this.JA=JA;this.translate=translate;this.translateFragments=translateFragments;', ctx);

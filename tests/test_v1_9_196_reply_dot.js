@@ -15,7 +15,7 @@ const mf = JSON.parse(read('manifest.json'));
 const js = read('src/workbench.js');
 const rv = read('src/reply-review.js');
 const css = read('src/workbench.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('版本 1.9.196 + 固定 key 保留', () => {
   const [a, b, c] = String(mf.version).split('.').map(Number);
@@ -42,7 +42,7 @@ ok('工作台监听事件、初始化查询、点击熄灭', () => {
   assert.ok(js.includes('setReplyDot(RV0.pendingCount() > 0)'), '初始化查一次');
   const clickAt = js.indexOf("($('xwbReply') || { addEventListener() {} }).addEventListener('click'");
   const dotAt = js.indexOf('setReplyDot(false)', clickAt);
-  assert.ok(clickAt > 0 && dotAt > clickAt && dotAt - clickAt < 100, '点击打开审查页后熄灭');
+  assert.ok(clickAt > 0 && dotAt > clickAt && dotAt - clickAt < 160, '点击打开审查页后熄灭'); // round5 合成事件守卫行
 });
 
 ok('蓝点样式：右上 6px 蓝色圆点带描边', () => {

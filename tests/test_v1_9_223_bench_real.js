@@ -25,7 +25,7 @@ const css=fs.readFileSync('src/workbench.css','utf8');assert(css.includes('width
 // 防卡死: 大数据量曝光计算 + 无 spread Math.max
 global.window=global; require('../src/exposure-core.js');
 const EX=global.XAM.ExposureCore||global.XAM.exposure;
-if(EX){const posts=Array.from({length:100000},(_,i)=>({id:String(i),createdAt:now-3600000,views:i}));
+if(EX){const posts=Array.from({length:100000},(_,i)=>({id:String(i),createdAt:now,views:i})); // round3：UTC 午夜后 1 小时内旧 fixture 跨日致 items 空，改当日帖
 const t0=Date.now(); const r=EX.todayBreakdown(posts,{},EX.keyOf(now,0),0);
 assert(Date.now()-t0<3000,'exposure 100k too slow'); assert(r.items.length>0);}
 const wb2=fs.readFileSync('src/workbench.js','utf8');

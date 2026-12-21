@@ -16,7 +16,7 @@ const mf = JSON.parse(read('manifest.json'));
 const readySrc = read('src/app-ready.js');
 const wbJs = read('src/workbench.js');
 const spJs = read('src/ai-sprite-front.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 /** 在受控 DOM/计时器环境下加载 app-ready.js */
 function loadReady(opts) {

@@ -25,7 +25,7 @@ const userFacing = ['src/options.html', 'src/options.js', 'src/license-core.js',
   'src/content.js', 'src/archive-collect.js', 'src/article-import.js', 'src/monetization-config.js', 'src/i18n-core.js'];
 for (const f of userFacing) {
   // 更新说明译文里引用的旧名（「许可证」改名…）与 v1.9.142 历史条目不算残留
-  const body = read(f).split('\n')
+  const body = (f === 'src/i18n-core.js' ? require('./helpers/i18n.js').virtualSource() : read(f)).split('\n')
     .filter((l) => !l.includes('改名「注册许可」') && !l.includes('英文/日文界面补译'))
     .join('\n');
   ok(!body.includes('许可证'), f + ' 无旧名');
@@ -46,7 +46,7 @@ if (fs.existsSync(monetizationPath)) {
 }
 
 // i18n 三语
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 ok(i18n.includes('"注册许可": "Registration License"'), 'en 注册许可');
 ok(i18n.includes('"注册许可": "登録ライセンス"'), 'ja 注册许可');
 ok(i18n.includes('"输入注册密钥": "Enter registration key"'), 'en 注册密钥');

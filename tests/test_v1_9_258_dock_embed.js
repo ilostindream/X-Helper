@@ -31,7 +31,7 @@ t('真嵌入接线：挂载点/移入/回退/重试齐全', () => {
     assert.ok(wb.includes(k), k);
   assert.ok(wb.includes("root.classList.add('xwb-embedded')"), '嵌入成功才加 embedded');
   assert.ok(wb.includes("root.classList.remove('xwb-embedded')"), '回退移除 embedded');
-  assert.ok(wb.includes('dockObsUntil = Date.now() + 15000'), '路由/模式变化重启观察窗');
+  assert.ok(wb.includes('dockObsUntil = Date.now() + 8000'), '路由/模式变化重启观察窗');
   assert.ok(wb.includes('if (!dock || !settingsLoaded || root.hidden || isNoSidebarRoute())'), '未加载/float/隐藏不嵌入');
 });
 

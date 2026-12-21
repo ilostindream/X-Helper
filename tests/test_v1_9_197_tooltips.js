@@ -15,7 +15,7 @@ const ok = (name, fn) => {
 const mf = JSON.parse(read('manifest.json'));
 const js = read('src/workbench.js');
 const css = read('src/workbench.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 function loadTips(options) {
   const opt = options || {};

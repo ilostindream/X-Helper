@@ -10,7 +10,7 @@ ok(lic.includes('月付 ¥18/$3.9 · 季付 ¥45/$9.9 · 年付 ¥128/$29'), 'li
 const opts = fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8');
 ok(opts.includes('月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29'), 'options pricing text');
 for (const f of ['src/license-core.js', 'src/options.html', 'src/monetization-config.js', 'src/i18n-core.js']) {
-  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const s = f === 'src/i18n-core.js' ? require('./helpers/i18n.js').virtualSource() : fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(!s.includes('¥88') && !s.includes('¥288'), f + ' no old prices');
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));

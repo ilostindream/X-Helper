@@ -14,7 +14,7 @@ const ok = (name, fn) => {
 const mf = JSON.parse(read('manifest.json'));
 const js = read('src/workbench.js');
 const css = read('src/workbench.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('版本不低于 1.9.190 + 固定 key 保留', () => {
   const [a, b, c] = String(mf.version).split('.').map(Number);

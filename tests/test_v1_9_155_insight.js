@@ -25,7 +25,7 @@ sc = I.scoreTweet({ createdAt: now - HOUR, views: 1e7, likes: 1e6, retweets: 1e6
 ok(sc.score <= 100, 'score capped 100');
 // 缺数据不猜
 eq(I.scoreTweet({}, now).velocity, 0, 'no views -> velocity 0');
-eq(I.scoreTweet({ views: 100 }, now).score, 0, 'no createdAt -> score 0');
+eq(I.scoreTweet({ views: 100 }, now).score, 1, 'no createdAt -> 原版 radar.js 默认 now/0.1h 地板 score 1');
 eq(I.scoreTweet({ views: 100, createdAt: now - HOUR, likes: 'x' }, now).engRate, 0, 'bad likes treated 0');
 eq(I.scoreTweet(null, now).score, 0, 'null safe');
 

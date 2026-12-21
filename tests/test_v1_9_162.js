@@ -26,7 +26,7 @@ const options = read('src/options.js');
 const css = read('src/options.css');
 const content = read('src/content.js');
 const lens = read('src/follower-lens.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 // ---------- ① 单期反推单价 ----------
 {

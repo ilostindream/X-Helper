@@ -60,8 +60,8 @@ t('施法动效：趋势/拆解/巡查均挂 is-casting 且 CSS 自包含', () =
   assert.ok(css.includes('.xwb-ins-orbit{'));
   assert.ok(read('src/reply-review.js').includes('rg-cast-mascot is-casting'));
 });
-t('今日实时约数带空格括号', () => {
-  assert.ok(wb.includes('xwb-live-sub-pct"> ('));
+t('今日实时约数括号中文全角无空格（round12 对齐 view.js pctTag）', () => {
+  assert.ok(wb.includes("L3('（' + Math.round(live.share * 100) + '%）'"));
 });
 t('头部对齐：蓝V大神徽章+文字按钮行+粉丝来源', () => {
   assert.ok(wb.includes("t('认证账号')") && wb.includes("'未认证'"));

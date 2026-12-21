@@ -75,8 +75,8 @@ ok('刷新按钮接上同步并留本地刷新兜底', () => {
 
 ok('同步中旋转样式 + 三语文案', () => {
   assert.ok(read('src/workbench.css').includes('.xwb-ico.is-syncing svg{animation:xwb-spin'));
-  assert.ok(read('src/i18n-core.js').includes('"同步完成": "Sync complete"'));
-  assert.ok(read('src/i18n-core.js').includes('"同步完成": "同期完了"'));
+  assert.ok(require('./helpers/i18n.js').virtualSource().includes('"同步完成": "Sync complete"'));
+  assert.ok(require('./helpers/i18n.js').virtualSource().includes('"同步完成": "同期完了"'));
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

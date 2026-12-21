@@ -73,7 +73,7 @@ ok('bug: 柱状图预估柱在最左、已发放由近到远（不再 reverse）
 
 const js = read('src/workbench.js');
 const css = read('src/workbench.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('账号区：认证勾 + Pro 徽章 + 设置入口', () => {
   ['id="xwbVbadge"', 'xwb-probadge', 'id="xwbCollapse"', 'computeCycle'].forEach((k) => assert.ok(js.includes(k), k));
@@ -149,7 +149,7 @@ ok('账号头评论气泡＝评论区巡检入口（对齐参考实现）', () =
 });
 
 ok('面板可拖动 + 位置本地持久化', () => {
-  ['POS_KEY', 'bindDrag', 'setPointerCapture', 'localStorage.setItem(POS_KEY', 'applySavedPos', 'touch-action:none'].forEach((k) => assert.ok(js.includes(k) || require('fs').readFileSync(require('path').join(__dirname,'..','src/workbench.css'),'utf8').includes(k), k));
+  ['POS_KEY', 'bindDrag', 'setPointerCapture', 'chrome.storage.local.set({ [POS_KEY]', 'applySavedPos', 'touch-action:none'].forEach((k) => assert.ok(js.includes(k) || require('fs').readFileSync(require('path').join(__dirname,'..','src/workbench.css'),'utf8').includes(k), k));
 });
 
 ok('实时双卡 + 爆款区渲染', () => {

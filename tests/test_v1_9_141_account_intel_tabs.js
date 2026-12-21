@@ -63,7 +63,7 @@ ok(css.includes('.intel-tabs') && css.includes('.intel-tab.on'), '选项卡样�
 ok(css.includes('border-radius: 999px; padding: 4px 12px'), '胶囊样式同 chips');
 
 // i18n 三语：大卡标题/副标题/五节与标签
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 for (const s of ['"账号情报": "Account Intel"', '"基本显示": "Basic display"',
   '"悬停卡与淡化": "Hover card & fading"', '"布局与数量": "Layout & counts"',
   '"标签开关": "Tag switches"', '"内容方向词典": "Content-direction dictionary"',

@@ -89,6 +89,7 @@ const sandbox = {
   XMLHttpRequest: function () {},
   btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
   URL, Date, Math, Number, Object, String, RegExp, Promise, Set, console,
+  setTimeout, clearTimeout,
 };
 sandbox.XMLHttpRequest.prototype = { open() {}, send() {}, addEventListener() {} };
 sandbox.window.window = sandbox.window;
@@ -104,6 +105,8 @@ const vars0 = {
 const reqUrl = 'https://x.com/i/api/graphql/ABC/accountOverviewDailyQuery?variables=' + encodeURIComponent(JSON.stringify(vars0));
 const init = { method: 'GET', headers: { authorization: 'Bearer page-own' }, signal: null, body: JSON.stringify({ variables: JSON.parse(JSON.stringify(vars0)), query: 'Q' }) };
 sandbox.window.fetch(reqUrl, init);
+// round6 nonce 回显：隔离侧 arm 注册后，被动捕获盖章补发、CTRL 带 nonce 才执行
+(listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_SYNC_REQ__', type: 'arm', nonce: 'test-nonce' } }));
 
 t('被动捕获仍先于补齐工作（不改原请求）', () => {
   assert.strictEqual(calls.length, 1, '只发过页面自己那一次');
@@ -111,7 +114,7 @@ t('被动捕获仍先于补齐工作（不改原请求）', () => {
 });
 
 t('补齐只把时间范围扩到 90 天，其余变量/请求头/请求体原样', () => {
-  (listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
+  (listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_EARN_CTRL', type: 'backfill90', nonce: 'test-nonce' } }));
   assert.strictEqual(calls.length, 2, '重放一次');
   const u = new URL(calls[1][0]);
   const v = JSON.parse(u.searchParams.get('variables'));
@@ -183,7 +186,7 @@ const uiSb = {
 uiSb.window.window = uiSb.window;
 vm.createContext(uiSb);
 vm.runInContext(ui, uiSb);
-const capture = () => (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text' } }));
+const capture = () => (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text: '{}', encoding: 'text', nonce: 'test-nonce' } }));
 const sent = () => uiMsgs.filter((m) => m.source === '__XAM_EARN_CTRL' && m.type === 'backfill90').length;
 
 t('曝光不足 60 天 → 不再独立补齐重放，扩窗走常规同步', () => {
@@ -205,7 +208,7 @@ t('开关关闭 / 覆盖够 60 天 / 12 小时内补过 → 都不发', () => {
 });
 
 t('回执写独立 key，不污染 daily 合并链路', () => {
-  (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'backfill-ack', ok: true } }));
+  (uiListeners.message || []).forEach((fn) => fn({ source: uiSb.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'backfill-ack', ok: true, nonce: 'test-nonce' } }));
   assert.strictEqual(store['xam_earnings_backfill_v1'].status, 'ok', '回执落地');
   assert.ok(!('daily' in store['xam_earnings_backfill_v1']), '不含 daily');
 });
@@ -228,7 +231,7 @@ t('README 与 STORE 如实披露联网三组口径（含 90 天补齐）', () =>
 });
 
 t('设置页开关、状态提示与三语文案齐备', () => {
-  const o = read('src/options.js'), h = read('src/options.html'), i18n = read('src/i18n-core.js');
+  const o = read('src/options.js'), h = read('src/options.html'), i18n = require('./helpers/i18n.js').virtualSource();
   assert.ok(h.includes('id="earnBackfill90"'), '开关 DOM');
   assert.ok(o.includes("bindToggle('earnBackfill90', 'earnBackfill90')"), '开关绑定');
   assert.ok(o.includes("xam_earnings_backfill_v1"), '状态读取');
@@ -254,7 +257,7 @@ t('版本与发布物一致（动态读 manifest）', () => {
   });
   t('同一页面会话最多重放一次', () => {
     const before = calls.length;
-    (listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_EARN_CTRL', type: 'backfill90' } }));
+    (listeners.message || []).forEach((fn) => fn({ source: sandbox.window, origin: 'https://x.com', data: { source: '__XAM_EARN_CTRL', type: 'backfill90', nonce: 'test-nonce' } }));
     assert.strictEqual(calls.length, before, '第二次不重放');
     assert.ok(msgs.some((m) => m.type === 'backfill-ack' && m.reason === 'already'), '回执 already');
   });

@@ -133,7 +133,7 @@ async function loadEarningsUi() {
     const text = JSON.stringify({ data: { accountOverviewDailyQuery: {
       current_time_series: [{ timestamp: Date.now(), count: 100, engagement_type: 'Displayed', is_engaging_user_verified: true }]
     } } });
-    listeners.forEach((fn) => fn({ source: ctx.window, data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text, verifiedOnly } }));
+    listeners.forEach((fn) => fn({ source: ctx.window, origin: 'https://x.com', data: { source: '__XAM_EARN__', type: 'capture', kind: 'overview', text, verifiedOnly, nonce: 'test-nonce' } })); // round6 回显 nonce 验章
   };
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   return { storage, emit, flush };

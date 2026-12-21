@@ -51,7 +51,7 @@ t('白底淡蓝描边气泡样式对齐参考图', () => {
 });
 
 t('三语资料与更新说明同步', () => {
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   const popup = read('src/popup.js');
   assert.ok(popup.includes("'v1.9.181'"));
   assert.ok(popup.includes('· 气泡改成参考截图的白底描边样式与 5 句原文'));

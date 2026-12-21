@@ -15,7 +15,7 @@ const inject = read('src/inject.js');
 const wb = read('src/workbench.js');
 const settings = read('src/settings.js');
 const bc = read('src/benchmarks-core.js');
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const vm = require('vm');
 
 ok('MAIN world 捕获 HomeTimeline 模板，headers 只在内存', () => {
@@ -53,7 +53,7 @@ ok('15 分钟间隔 + 仅可见触发（不限 Tab）', () => {
   const seg = wb.slice(at, at + 700);
   assert.ok(seg.includes("document.visibilityState !== 'visible'"), '仅可见');
   assert.ok(!seg.includes("tab !== 'hot'"), '不限 Tab，停在其他页也同步');
-  assert.ok(seg.includes('setInterval'), '定时器');
+  assert.ok(seg.includes('onTick800'), '定时器');
   const fn = wb.slice(wb.indexOf('function hotSyncOnce'), wb.indexOf('function startHotSync'));
   assert.ok(fn.includes('hotSyncIntervalMin'), '间隔可配');
   assert.ok(fn.includes('C.hotAutoDue({'), '间隔约束走 core hotAutoDue（默认 15 分钟）');

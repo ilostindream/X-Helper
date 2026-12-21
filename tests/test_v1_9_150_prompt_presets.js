@@ -71,7 +71,7 @@ ok(/renderPromptPreview/.test(o) && /P\.nativeSystem\(/.test(o) && /P\.optimizeS
 ok(!/promptNative'\)\.value\s*=\s*['"]/.test(o), '预览不是写死文案');
 
 // i18n 三语
-const i = rd('src/i18n-core.js');
+const i = require('./helpers/i18n.js').virtualSource();
 for (const k of ['"母语化语气"', '"发推场景"', '"当前提示词（只读，免费可见）"', '"🌍 母语化仿写"'])
 ok(i.split(k).length - 1 >= 2, 'i18n ' + k);
 

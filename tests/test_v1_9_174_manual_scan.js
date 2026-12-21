@@ -17,7 +17,7 @@ ok('版本号与 manifest 一致', () => assert.strictEqual(mf.version, JSON.par
 
 const js = read('src/reply-review.js');
 const css = read('src/reply-review.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('scan 支持 force 参数，手动绕过频控', () => {
   // v1.9.199 起新增第二参数 externalComments（页面内抓取的候选），force 语义不变

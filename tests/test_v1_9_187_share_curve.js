@@ -57,7 +57,7 @@ ok('avgShare 为有值日均值', () => {
 
 const js = read('src/workbench.js');
 const css = read('src/workbench.css');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('曲线为平滑路径 + 渐变填充 + 末端圆点', () => {
   assert.ok(js.includes('function smoothPath'), 'Catmull-Rom 平滑');

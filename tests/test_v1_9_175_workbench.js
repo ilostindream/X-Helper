@@ -119,7 +119,7 @@ ok('样式含浅色/深色/窄屏', () => {
 });
 
 ok('三语词条齐备', () => {
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   ['创作工作台', '创作者中心', '✦ 借势写一篇', '每日蓝V占比', '正常刷 X 时间线，热帖会自动出现在这里（零额外请求）'].forEach((k) => {
     assert.ok(i18n.includes('"' + k + '":'), k);
   });

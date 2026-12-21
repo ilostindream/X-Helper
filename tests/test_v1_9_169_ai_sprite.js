@@ -86,7 +86,7 @@ t('结果只复制不自动发送，且上下文失效给中文提示', () => {
 });
 
 t('三语文案齐全', () => {
-  const core = fs.readFileSync(path.join(__dirname, '..', 'src/i18n-core.js'), 'utf8');
+  const core = require('./helpers/i18n.js').virtualSource();
   const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
   const vm = require('vm');
   const ctx = {};

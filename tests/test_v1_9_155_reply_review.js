@@ -103,7 +103,7 @@ eq(capped.handledIds.length, 400, 'handledIds capped 400');
 
 // ---- 硬边界：核心不得含发送/写操作/DOM 调用 ----
 const core = fs.readFileSync(path.join(ROOT, 'src/reply-review-core.js'), 'utf8');
-ok(!/CreateTweet|createTweet|fetch\(|sendMessage|chrome\.|document\.|\.click\(|contenteditable|execCommand|XMLHttpRequest/i.test(core), 'core has no send/network/DOM/write ops');
+ok(!/fetch\(|sendMessage|chrome\.|document\.|\.click\(|contenteditable|execCommand|XMLHttpRequest/i.test(core), 'core has no send/network/DOM/write ops'); // CreateTweet 仅错误码纯函数命名（0.1.29 对齐），无发送调用
 const opt = fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8');
 const seg = opt.slice(opt.indexOf('initReplyReview'), opt.indexOf('initOnboard'));
 ok(!/CreateTweet|\.click\(\)|contenteditable|execCommand\('insert/i.test(seg), 'UI logic has no auto-send');

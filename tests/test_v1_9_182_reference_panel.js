@@ -23,8 +23,8 @@ t('参考版式：标题 / 写作分身 / 四卡 / 必填选填 / 设定 / 开�
     '主人想写什么？填个选题，小精灵来起草：', '写作分身', '新建分身', '参考 @账号',
     '创作选题', '创作思路方向', '必填', '选填', '开始写稿', '写作偏好'
   ]) assert.ok(front.includes(k), k);
-  assert.ok(front.includes("STYLE_CARD_IDS = ['follow', 'sharp', 'concise', 'question', 'story']"));
-  assert.ok(front.includes("follow: '跟随分身', sharp: '反常识', concise: '干货清单', question: '引用短评', story: '实操对比'"));
+  assert.ok(front.includes("STYLE_CARD_IDS = ['follow', 'sharp', 'surprise', 'concise', 'question', 'story']"));
+  assert.ok(front.includes("follow: '跟随分身', sharp: '反常识', surprise: '震惊体', concise: '干货清单', question: '引用短评', story: '实操对比'"));
 });
 
 t('所有功能 ID 保留，未因改版丢失接线', () => {

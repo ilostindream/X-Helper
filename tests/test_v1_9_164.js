@@ -107,7 +107,7 @@ t('评论巡检页面脚本只读通知响应、只复制草稿、不自动发�
   assert.ok(s.includes('onNotificationsRoute'));
   assert.ok(s.includes("type: 'xam_ai'"));
   assert.ok(s.includes('今日免打扰'));
-  assert.ok(!/CreateTweet|statuses\/update|in_reply_to_tweet_id/.test(s), '不得包含发送接口');
+  assert.ok(!/graphql\/[^'\"]*CreateTweet|statuses\/update|in_reply_to_tweet_id/.test(s), '不得包含发送接口'); // CreateTweet 仅错误透传监听命名
 });
 
 t('巡检审查支持编辑、重新生成与一键回复（v1.9.185 就地回复）', () => {
@@ -120,7 +120,7 @@ t('巡检审查支持编辑、重新生成与一键回复（v1.9.185 就地回�
   assert.ok(s.includes('inline(item.id,'), '就地回复自动发送');
   assert.ok(s.includes('https://x.com/intent/tweet?in_reply_to='), '兜底用官方回复意图');
   assert.ok(s.includes('encodeURIComponent(c.id)') && s.includes('encodeURIComponent(R.sanitizeDraft'), '兜底目标与草稿完整编码');
-    assert.ok(!/CreateTweet|statuses\/update/.test(s), '仍不调用第三方发送接口（发送复用 X 自己的发布按钮）');
+    assert.ok(!/graphql\/[^'\"]*CreateTweet|statuses\/update/.test(s), '仍不调用第三方发送接口（发送复用 X 自己的发布按钮）');
   assert.ok(css.includes('.xam-rv-modal'), '审查弹窗样式仍在');
 });
 
@@ -162,7 +162,7 @@ t('收益同步记录 Analytics Verified 筛选状态', () => {
     };
     const rootEl = { innerHTML: '', isConnected: true, querySelectorAll: () => [], setAttribute() {}, addEventListener() {} };
     const doc = { querySelectorAll: () => [], createElement: () => rootEl, documentElement: { appendChild() {} }, body: { appendChild() {} } };
-    const win = { XAM: { ReplyReviewCore: R, t: (s) => s }, addEventListener: (type, fn) => { listeners[type] = fn; }, postMessage() {}, location: { pathname: '/notifications', origin: 'https://x.com' } };
+    const win = { XAM: { ReplyReviewCore: R, t: (s) => s, ingestNonce: 'test-nonce' }, addEventListener: (type, fn) => { listeners[type] = fn; }, postMessage() {}, location: { pathname: '/notifications', origin: 'https://x.com' } };
     win.window = win;
     const chromeMock = {
       storage: { local: {
@@ -177,7 +177,7 @@ t('收益同步记录 Analytics Verified 筛选状态', () => {
     vm.createContext(ctx);
     vm.runInContext(read('src/reply-review.js'), ctx);
     await new Promise((r) => setImmediate(r));
-    listeners.message({ source: win, data: { source: '__XAM_TWEETS__', items: [
+    listeners.message({ source: win, data: { source: '__XAM_TWEETS__', nonce: 'test-nonce', items: [
       { id: '1', handle: 'other', name: 'Other', txt: '@me hi', parentHandle: 'me', parentId: '', ts: Date.now(), kind: 'reply' },
     ] } });
     if (timers.length) timers.shift()();

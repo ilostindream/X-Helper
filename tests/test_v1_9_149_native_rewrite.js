@@ -26,7 +26,7 @@ const h=rd('src/options.html'),o=rd('src/options.js');
 ok(/id="trWriteMode"/.test(h)&&/id="trWriteTarget"/.test(h),'settings selects');
 ok(/bindSelect\('trWriteMode'/.test(o)&&/bindSelect\('trWriteTarget'/.test(o),'bound');
 // i18n both dicts
-const i=rd('src/i18n-core.js');
+const i=require('./helpers/i18n.js').virtualSource();
 for(const k of ['"母语化"','"翻译模式"','"目标语言（直译 / 母语化共用）"'])
   ok(i.split(k).length-1>=2,'i18n '+k);
 // version sync
