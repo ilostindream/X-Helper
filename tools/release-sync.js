@@ -114,7 +114,14 @@ function verifyZip(zipPath, manifest) {
   const names = readZipNames(zipPath);
   if (!names.includes('manifest.json')) errors.push('ZIP 根目录缺 manifest.json');
   for (const ref of collectManifestRefs(manifest)) {
-    if (!names.includes(ref)) errors.push('ZIP 缺 manifest 引用的文件：' + ref);
+    // WAR 资源可含通配（如 xbti/scenes/*.webp，0.1.30 引入）：任一匹配文件在包内即算齐
+    const hit = ref.includes('*')
+      ? names.some((nm) => {
+          const [pre, post] = ref.split('*');
+          return nm.startsWith(pre) && nm.endsWith(post || '');
+        })
+      : names.includes(ref);
+    if (!hit) errors.push('ZIP 缺 manifest 引用的文件：' + ref);
   }
   for (const name of names) {
     if (isForbiddenPackagePath(name)) errors.push('ZIP 混入不应打包的文件：' + name);
