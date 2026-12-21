@@ -60,7 +60,7 @@ function loadBackground() {
 (async () => {
   check('manifest 不升版、权限口径不变、无媒体备份/原版域名残留', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.278');
+    assert.strictEqual(man.version, '1.9.279');
     assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
     assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
@@ -178,7 +178,7 @@ function loadBackground() {
   });
 
   check('i18n 三语：定价句含收益 Pro 项、权限说明齐、limitNote 入词典、EN/JA 键集一致', () => {
-    const s = rd('src/i18n-core.js'), oh = rd('src/options.html');
+    const s = require('./helpers/i18n.js').virtualSource(), oh = rd('src/options.html');
     const pair = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
     const parse = (x) => { const d = {}; for (const m of x.matchAll(pair)) d[JSON.parse('"' + m[1] + '"')] = JSON.parse('"' + m[2] + '"'); return d; };
     const en = parse(s.slice(s.indexOf('var EN'), s.indexOf('var JA')));

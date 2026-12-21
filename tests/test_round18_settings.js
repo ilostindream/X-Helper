@@ -67,7 +67,7 @@ function loadBackground(opts) {
 (async () => {
   check('manifest 不升版、引用文件齐、无媒体备份/原版域名残留', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.278');
+    assert.strictEqual(man.version, '1.9.279');
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
     const refs = new Set();
     const collect = (x) => {
@@ -76,7 +76,7 @@ function loadBackground(opts) {
       else if (x && typeof x === 'object') Object.values(x).forEach(collect);
     };
     collect(man);
-    for (const r of refs) assert.ok(fs.existsSync(path.join(R, r)), 'manifest 引用存在: ' + r);
+    for (const r of refs) assert.ok((r.includes('*') ? fs.readdirSync(path.join(R, path.dirname(r))).length > 0 : fs.existsSync(path.join(R, r))), 'manifest 引用存在: ' + r);
     for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',
       'https://api.moonshot.ai/*', 'https://api.moonshot.cn/*', 'https://dashscope.aliyuncs.com/*',
       'https://api.siliconflow.cn/*', 'http://localhost/*', 'http://127.0.0.1/*']) {
@@ -116,7 +116,7 @@ function loadBackground(opts) {
   check('i18n 空译文补齐 + applyDom 覆盖 data-notice-label/alt/root 自身', () => {
     const ctx = { console, navigator: { language: 'en', languages: ['en'] } };
     ctx.window = ctx; vm.createContext(ctx);
-    vm.runInContext(rd('src/i18n-core.js'), ctx);
+    require('./helpers/i18n.js').loadInto(ctx);
     const I = ctx.XAM.I18n;
     assert.strictEqual(I.translate('en', ' 条黑名单'), ' blacklisted');
     assert.strictEqual(I.translate('ja', ' 条黑名单'), '件のブラックリスト');

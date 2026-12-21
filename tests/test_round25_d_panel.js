@@ -14,7 +14,7 @@ has('id="xwbHeadActions"', '快捷操作容器 id');
 has('id="xwbTabs"', '页签容器 id');
 has('const inSubView = !!(wbSetOpen || wbMemberOpen)', 'inSubView 口径');
 has("headActions.style.display = inSubView ? 'none' : ''", '子视图藏快捷操作');
-has("tabsEl.style.display = (inSubView || lockedNow) ? 'none' : ''", '子视图/锁定藏页签');
+has("tabsEl.style.display = inSubView ? 'none' : ''", '0.1.29 未开通蓝V页签照常');
 has('bar.hidden = inSubView || lockedForChrome || (!folKnown && !vfKnown)', '子视图/锁定藏账号栏');
 has("shareBannerEl.hidden = !(tab === 'me' && !wbSetOpen && !wbMemberOpen && !lockedNow)", '锁定藏分享横幅');
 

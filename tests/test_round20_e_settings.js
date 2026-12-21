@@ -15,13 +15,13 @@ function loadSettings() {
 function loadI18n() {
   const ctx = { console, navigator: { language: 'en', languages: ['en'] } };
   ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(rd('src/i18n-core.js'), ctx);
+  require('./helpers/i18n.js').loadInto(ctx);
   return ctx.XAM.I18n;
 }
 
 check('manifest 不升版、权限与原版 optional 域名齐、无媒体备份/蓝V大神', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
   // 商店版 0.1.26 optional_host_permissions 九项全含（咱们另加 bigmodel/lkeap/xhelper/xarticle/https://*/* 自建域名）
   for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',
@@ -35,7 +35,7 @@ check('manifest 不升版、权限与原版 optional 域名齐、无媒体备份
   man.content_scripts.forEach((cs) => refs.push(...(cs.js || []), ...(cs.css || [])));
   refs.push(...Object.values(man.icons), man.action.default_popup, man.options_page, man.background.service_worker);
   man.web_accessible_resources.forEach((w) => refs.push(...w.resources));
-  refs.forEach((r) => assert.ok(fs.existsSync(path.join(R, r)), '引用存在 ' + r));
+  refs.forEach((r) => assert.ok((r.includes('*') ? fs.readdirSync(path.join(R, path.dirname(r))).length > 0 : fs.existsSync(path.join(R, r))), '引用存在 ' + r));
 });
 
 check('settings norm 丢弃非法正则自定义规则（iu 口径），合法规则保留', () => {
@@ -64,7 +64,7 @@ check('_locales 三语键齐平、描述内容对齐且 en 不超 132 字', () =
   assert.strictEqual(locs.zh_CN.appName.message, 'X助手');
   assert.ok(!JSON.stringify(locs).includes('蓝V大神'), '品牌不用蓝V大神');
   assert.ok(locs.en.appDesc.message.length <= 132, 'en 描述 ≤132，实际 ' + locs.en.appDesc.message.length);
-  assert.ok(/[Cc]reator earnings/.test(locs.en.appDesc.message) && /AI writing & replies/.test(locs.en.appDesc.message), 'en 描述含收益/AI回复'); // 第二十二轮 E：en 描述句首大写 Creator
+  assert.ok(/[Cc]reator earnings/.test(locs.en.appDesc.message) && /AI writing\/replies/.test(locs.en.appDesc.message), 'en 描述含收益/AI回复'); // 第二十二轮 E：en 描述句首大写 Creator
   assert.ok(locs.ja.appDesc.message.includes('ベンチマーク'), 'ja 描述含对标');
   assert.ok(locs.zh_CN.appDesc.message.includes('热点与对标'), 'zh 描述含对标');
 });

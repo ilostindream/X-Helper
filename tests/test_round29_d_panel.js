@@ -50,7 +50,7 @@ has(sp, "L('本期蓝V曝光', 'Verified views', '今期の認証表示')", '本
 has(sp, "L('蓝V占比', 'Verified share', '認証比率')", '蓝V占比 ja');
 has(sp, "L('今日实时总曝光', 'Today live total views', '本日のリアルタイム総表示')", '今日实时 ja');
 has(sp, "L('X-Helper · X 创作者收益助手', 'X-Helper · X creator earnings tracker', 'X-Helper · Xクリエイター収益トラッカー')", '页脚品牌 ja');
-has(sp, "L('扫码立即加入', 'Scan to join now', 'QRで今すぐ参加')", '扫码 ja');
+has(sp, "L('xhelper.yoxp.com · 扫码访问官网', 'xhelper.yoxp.com · Scan to visit', 'xhelper.yoxp.com · QRで公式サイトへ')", '扫码 ja');
 has(sp, "'🔥 直近' + data.range + '日のトップ'", '最爆标题 ja');
 has(sp, "`🔥 本日の貢献 Top ${pm.items.length}`", '今日贡献 ja');
 // 两参 L('中文','English') 不再残留（拼接型除外，靠回退英文兜底）

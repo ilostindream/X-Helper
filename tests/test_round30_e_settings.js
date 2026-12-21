@@ -71,7 +71,7 @@ ok(bg.includes("if (!/^[a-z0-9_]{1,15}$/i.test(handle)) return '';"), 'voice han
 
 // i18n：resolveLang 认 BCP47 前缀（SW 直读原始 storage 口径）
 const ictx = { window: {}, console }; ictx.globalThis = ictx.window; vm.createContext(ictx);
-vm.runInContext(read('src/i18n-core.js'), ictx);
+require('./helpers/i18n.js').loadInto(ictx);
 const I = ictx.window.XAM.I18n;
 ok(I.resolveLang('zh-CN', 'en', '') === 'zh' && I.resolveLang('en-US', 'zh', '') === 'en' &&
    I.resolveLang('ja-JP', 'zh', '') === 'ja', 'resolveLang BCP47 前缀');
@@ -92,7 +92,7 @@ ok(read('src/options.js').includes('Math.floor(Math.max(0, Number(quotaUsed) || 
 
 // manifest/_locales：三语键一致、__MSG_ 引用齐全、描述不超 132
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.278', '不升版');
+ok(man.version === '1.9.279', '不升版');
 const locales = {};
 for (const l of ['zh_CN', 'en', 'ja']) locales[l] = JSON.parse(read('_locales/' + l + '/messages.json'));
 ok(['en', 'ja'].every(l => Object.keys(locales[l]).sort().join() === Object.keys(locales.zh_CN).sort().join()),

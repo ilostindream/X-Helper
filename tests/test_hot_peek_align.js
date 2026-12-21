@@ -32,17 +32,17 @@ assert.ok(C.peekSnoozeUntil('today', now) >= now + 4 * 3600000, 'today snooze at
 const js = fs.readFileSync('src/workbench.js', 'utf8');
 const css = fs.readFileSync('src/workbench.css', 'utf8');
 for (const s of ['scheduleHotPeek', 'maybeHotPeek', 'showHotPeek', 'hotPeekNext', 'hotPeekMute',
-  "t('起势热帖')", "L3('热度推荐 · 平均每小时 '", "L3('来自热点列表'", "t('换一条')", "t('引用写一条')", "t('借势写一条')", "t('今日免打扰')",
+  "t('起势热帖')", "L3('热度推荐 · 平均每小时 '", "L3('来自热点列表'", "t('换一条')", "t('引用写一条')", "t('借势写一条')", "L3('免打扰', 'Mute'", "暂停全部提醒", "减少热帖推荐", "关闭热帖推荐", // 0.1.30 mute menu 改版
   'xwb-hotpeek-media', 'xwb-hotpeek-play', 'xwb-hotpeek-dur', 'data-peek="quote"', 'data-peek="expand"',
   "setToggle('aiSpriteQuotes', '小精灵自动弹出',", // 第十九轮：提示改四态动态文案（view.js:46 autoPeekHint）,
   'xam_hot_peek_v1', 'xam_ai_sprite_state_v1']) assert(js.includes(s), 'workbench wires ' + s);
-assert(css.includes('.xwb-hotpeek-wrap{--bg:#fff;') && css.includes('position:fixed;z-index:2147483646;transition:top .2s'), 'card anchored placement');
+assert(css.includes('.xwb-hotpeek-wrap{--bg:#fff;') && css.includes('position:fixed;z-index:2147483450;transition:top .2s'), 'card anchored placement');
 assert(js.includes('positionHotPeek') && js.includes('peekPlacement'), 'peek placement formula');
 assert(/\.xwb-hotpeek-sprite\{position:absolute;top:-44px;right:40px;width:66px;height:60px/.test(css), 'sprite peeks above card');
 assert(css.includes('.xwb-hotpeek-sub{display:flex;justify-content:space-between') && css.includes('background:#e8f5fe'), 'heat pill blue bar');
 assert(css.includes('.xwb-hotpeek-media img{display:block;width:100%;aspect-ratio:16/9'), 'media 16/9 thumb');
 assert(css.includes('.xwb-hotpeek{position:relative;width:328px;max-width:calc(100vw - 24px)'), 'card 328 wide');
-const i18n = fs.readFileSync('src/i18n-core.js', 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 for (const k of ['起势热帖', '热度推荐', '平均每小时', '换一条', '引用写一条', '借势写一条', '小精灵自动弹出',
   '发现高匹配热点时主动探头递稿', '减少出现频率', '关闭自动弹出'])
   assert(i18n.split('"' + k + '"').length - 1 >= 2, k + ' trilingual');

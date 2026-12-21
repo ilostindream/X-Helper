@@ -59,7 +59,7 @@ function loadBackground(opts) {
 (async () => {
   check('manifest 不升版、无媒体备份/下载权限、原版 optional 域名齐', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.278');
+    assert.strictEqual(man.version, '1.9.279');
     assert.ok(!man.permissions.includes('downloads'));
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
     for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',
@@ -86,7 +86,7 @@ function loadBackground(opts) {
   check('i18n 三语键齐平、t() 字面量全覆盖', () => {
     const ctx = { console, navigator: { language: 'en', languages: ['en'] } };
     ctx.window = ctx; vm.createContext(ctx);
-    vm.runInContext(rd('src/i18n-core.js'), ctx);
+    require('./helpers/i18n.js').loadInto(ctx);
     const I = ctx.XAM.I18n;
     assert.strictEqual(Object.keys(I.EN).length, Object.keys(I.JA).length);
     for (const k of Object.keys(I.EN)) assert.ok(k in I.JA, 'JA 缺 ' + k);

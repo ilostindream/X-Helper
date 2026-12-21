@@ -10,7 +10,7 @@ const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } c
 const content = read('content.js');
 const wb = read('workbench.js');
 const css = read('workbench.css');
-const i18n = read('i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const C = require(path.join(__dirname, '..', 'src', 'workbench-core.js'));
 globalThis.XAM = globalThis.XAM || {};
 require(path.join(__dirname, '..', 'src', 'benchmarks-core.js'));
@@ -79,7 +79,7 @@ ok('同步栏：sticky 底栏含状态+同步按钮，列表与详情共用', ()
   assert.ok(css.includes('margin:10px -14px -12px'), '在流内占位不遮末尾');
   const seg = wb.slice(wb.indexOf('function bmSyncBarHtml'), wb.indexOf('function renderBench'));
   assert.ok(seg.includes("data-act=\"bm-fetch-all\""), '同步按钮');
-  assert.ok(seg.includes("t('位待同步')") && seg.includes('自动轮转更新'), '同步状态');
+  assert.ok(seg.includes('自动轮转更新') && seg.includes("'同步中 ' + bmSync.done") && !seg.includes("t('位待同步')"), '同步状态单行（round12 对齐 renderBenchmarksFoot）');
 });
 
 /* ---------- 风格卡内联编辑 ---------- */

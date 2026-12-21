@@ -74,7 +74,7 @@ ok(read('src/settings.js').includes("!Array.isArray(patch)"), 'saveSettings patc
 
 // ---- i18n：zh applyDom 走 ZH_BRAND 品牌覆盖 ----
 delete global.XAM.I18n;
-require(path.join(root, 'src/i18n-core.js'));
+require('./helpers/i18n.js').loadGlobal();
 const I = global.XAM.I18n;
 I.setLang('zh');
 const textNode = { nodeValue: '蓝V大神' };
@@ -123,7 +123,7 @@ ok(Object.keys(I.EN).length === Object.keys(I.JA).length, 'EN/JA 词典键数齐
   ok(!/value="bio"/.test(cfSelects(optHtml) + cfSelects(popHtml)) &&
      !/value="low"/.test(cfSelects(optHtml) + cfSelects(popHtml)),
     'bio/low 下拉定案不加（十六轮；asPeekFreq 的 low 是小精灵频率，不在此列）');
-  ok(JSON.parse(read('manifest.json')).version === '1.9.278', '版本号保持 1.9.277');
+  ok(JSON.parse(read('manifest.json')).version === '1.9.279', '版本号保持 1.9.277');
 
   console.log(`round36_e: ${pass} pass, ${fail} fail`);
   process.exit(fail ? 1 : 0);

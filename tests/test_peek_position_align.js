@@ -11,8 +11,8 @@ assert(css.includes('.xam-rv-peek-sprite{position:absolute;top:-44px;right:40px;
 assert(css.includes('.xam-rv-peek-why{font-size:12px;font-weight:600;line-height:1.45'),'title 12/600/1.45');
 assert(js.includes('peekPlacement')&&js.includes('positionPeek'),'placement wired');
 assert(js.includes('→</span></button>'),'primary button has arrow');
-assert(js.includes('muteIconHtml')&&js.includes("t('今日免打扰')"),'mute kept');
+assert(js.includes('muteIconHtml')&&js.includes("L3('免打扰', 'Mute'"),'mute kept'); // 0.1.30 mute menu 改版开关文案
 assert(!js.includes('xam-rv-peek-badge')&&!js.includes('xam-rv-peek-who'),'no badge/avatar chips');
-const i18n=fs.readFileSync('src/i18n-core.js','utf8');
+const i18n=require('./helpers/i18n.js').virtualSource();
 for(const k of ['审查并批量回复','今日免打扰','巡检到 ','减少巡检频率']) assert(i18n.split(k).length-1>=2,k+' trilingual');
 console.log('peek position align ok');

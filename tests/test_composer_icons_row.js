@@ -11,7 +11,7 @@ const content = read('content.js');
 const wb = read('workbench.js');
 const rv = read('reply-review.js');
 const front = read('ai-sprite-front.js');
-const i18n = read('i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 ok('精灵小图标 helper：自绘蓝云朵+巫师帽+星光，无 Pro 徽章', () => {
   assert.ok(content.includes('function feedSpiritSvg(mode)') && content.includes('FEED_SPIRITS'), 'spriteIconSvg');

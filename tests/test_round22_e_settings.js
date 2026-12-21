@@ -50,7 +50,7 @@ check('background claim 拒原型名、AI payload 体积闸', () => {
 
 check('i18n 品牌与权限行：ZH_BRAND 补蓝V小精灵、JA 口座修正、xhelper 行口径 en/ja 可译', () => {
   const ctx = { console, navigator: { language: 'en', languages: ['en'] } }; ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(rd('src/i18n-core.js'), ctx);
+  require('./helpers/i18n.js').loadInto(ctx);
   const tr = ctx.XAM.I18n.translate;
   assert.strictEqual(tr('zh', '蓝V大神'), 'X助手');
   assert.strictEqual(tr('zh', '蓝V小精灵草稿建议'), 'X助手草稿建议');
@@ -59,7 +59,7 @@ check('i18n 品牌与权限行：ZH_BRAND 补蓝V小精灵、JA 口座修正、x
   assert.ok(rd('src/options.html').includes(line), 'options 含新口径');
   assert.notStrictEqual(tr('en', line), line, 'en 可译');
   assert.notStrictEqual(tr('ja', line), line, 'ja 可译');
-  assert.ok(!rd('src/i18n-core.js').includes('口座'), 'JA 无口座误译');
+  assert.ok(!require('./helpers/i18n.js').virtualSource().includes('口座'), 'JA 无口座误译');
   assert.deepStrictEqual(Object.keys(ctx.XAM.I18n.EN).sort(), Object.keys(ctx.XAM.I18n.JA).sort(), 'EN/JA 键集一致');
 });
 
@@ -73,7 +73,7 @@ check('options 无 maxlength 输入补齐', () => {
 check('文档口径：README 版本检查三组同步、STORE 远程代码声明/媒体池旧词、_locales 描述', () => {
   const readme = rd('README.md');
   assert.ok(readme.includes('版本更新检查（每 6 小时向 xhelper.pages.dev/version.json 只读 GET'), 'README 默认开启组含版本检查');
-  assert.ok(readme.includes('网站联动（未配对时除版本检查 GET 外零请求）'), 'README 未配对口径');
+  assert.ok(readme.includes('网站联动（未配对时除版本检查 GET、以及你手动触发的帖子追踪/Pro 云端功能请求外零请求）'), 'README 未配对口径'); // round13 同步现行 README（round8 文档诚实性后口径，旧断言已脱节）
   assert.ok(!readme.includes('网站联动（未配对零请求）'), 'README 无旧口径');
   const store = rd('STORE.md');
   assert.ok(store.includes('版本更新检查每 6 小时只读 GET 版本号、无独立开关'), 'STORE 远程代码声明含版本检查');
@@ -83,18 +83,18 @@ check('文档口径：README 版本检查三组同步、STORE 远程代码声明
     assert.ok(d.appDesc.message.length <= 132, lang + ' appDesc <=132');
     assert.ok(!/蓝V大神|XGuru/.test(JSON.stringify(d)), lang + ' 无原版品牌');
   }
-  assert.ok(JSON.parse(rd('_locales/en/messages.json')).appDesc.message.includes('Local; sync optional'), 'en desc 主要存本机+同步可关闭口径（第三十一轮 E 与 zh/ja 对齐）');
+  assert.ok(JSON.parse(rd('_locales/en/messages.json')).appDesc.message.includes('some sync on by default'), 'en desc 主要存本机+同步可关闭口径（第三十一轮 E 与 zh/ja 对齐）');
 });
 
 check('manifest 不升版、无媒体备份/服务端/Grok 生图/post-markdown 引入、引用文件齐全', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   assert.ok(!JSON.stringify(man).match(/downloads|twimg|media[-_]?backup|xguru\.org|post-markdown|grok-image|nativeMessaging/i));
   const files = [];
   man.content_scripts.forEach((cs) => files.push(...(cs.js || []), ...(cs.css || [])));
   files.push(...Object.values(man.icons), man.action.default_popup, man.options_page, man.background.service_worker);
   man.web_accessible_resources.forEach((w) => files.push(...w.resources));
-  for (const f of files) assert.ok(fs.existsSync(path.join(R, f)), '引用存在 ' + f);
+  for (const f of files) assert.ok((f.includes('*') ? fs.readdirSync(path.join(R, path.dirname(f))).length > 0 : fs.existsSync(path.join(R, f))), '引用存在 ' + f);
 });
 
 console.log('\n第二十二轮 E 区：' + pass + ' 通过，' + fail + ' 失败');

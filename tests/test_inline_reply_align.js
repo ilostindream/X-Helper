@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const ok = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 
 const content = read('content.js');
-const i18n = read('i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const wb = read('workbench.js');
 const wcore = read('workbench-core.js');
 

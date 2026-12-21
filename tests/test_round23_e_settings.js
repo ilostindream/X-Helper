@@ -37,7 +37,7 @@ check('popup 更新说明最近四版为 278/277/276/275 且 277 含 0.1.26 对�
   const pop = rd('src/popup.js');
   const head = pop.slice(pop.indexOf("const CHANGELOG = ["), pop.indexOf("'v1.9.259'"));
   const vers = [...head.matchAll(/'(v1\.9\.\d+)'/g)].map((m) => m[1]);
-  assert.deepStrictEqual(vers, ['v1.9.278', 'v1.9.277', 'v1.9.276', 'v1.9.275'], '最近四版连续');
+  assert.deepStrictEqual(vers, ['v1.9.279', 'v1.9.278', 'v1.9.277', 'v1.9.276', 'v1.9.275'], '最近五版连续');
   assert.ok(head.includes('对齐商店版 0.1.26：更新提示与刷新重连提示'), '277 对齐项');
   assert.ok(head.includes('一键全部点赞、评论巡检升级、分享/Grok 适配'), '277 点赞/巡检项');
   assert.ok(head.includes('媒体备份功能已移除，推文归档保留'), '276 仅保留已移除说明');
@@ -45,7 +45,7 @@ check('popup 更新说明最近四版为 278/277/276/275 且 277 含 0.1.26 对�
 
 check('i18n 新更新说明行 en/ja 可译且 EN/JA 键集仍齐平、品牌 X助手', () => {
   const ctx = { console, navigator: { language: 'en', languages: ['en'] } }; ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(rd('src/i18n-core.js'), ctx);
+  require('./helpers/i18n.js').loadInto(ctx);
   const tr = ctx.XAM.I18n.translate;
   for (const line of ['· 对齐商店版 0.1.26：更新提示与刷新重连提示',
     '· 一键全部点赞、评论巡检升级、分享/Grok 适配',
@@ -79,7 +79,7 @@ check('文档口径：无复制为 Markdown/自绘13形象/旧页签旧间隔残
 
 check('manifest 不升版、原版 optional 九域名齐、无媒体备份/服务端/post-markdown 引入、引用齐全', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   // 商店版 0.1.26 manifest optional_host_permissions 九项（咱们另加 bigmodel/lkeap/xhelper/xarticle/https://*/*）
   for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',
     'https://api.moonshot.ai/*', 'https://api.moonshot.cn/*', 'https://dashscope.aliyuncs.com/*',
@@ -93,7 +93,7 @@ check('manifest 不升版、原版 optional 九域名齐、无媒体备份/服�
   man.content_scripts.forEach((cs) => files.push(...(cs.js || []), ...(cs.css || [])));
   files.push(...Object.values(man.icons), man.action.default_popup, man.options_page, man.background.service_worker);
   man.web_accessible_resources.forEach((w) => files.push(...w.resources));
-  for (const f of files) assert.ok(fs.existsSync(path.join(R, f)), '引用存在 ' + f);
+  for (const f of files) assert.ok((f.includes('*') ? fs.readdirSync(path.join(R, path.dirname(f))).length > 0 : fs.existsSync(path.join(R, f))), '引用存在 ' + f);
   // STORE content_scripts 文件数与 manifest 实数一致
   const n = man.content_scripts[1].js.length;
   assert.ok(rd('STORE.md').includes('ISOLATED world document_start（' + n + ' 文件）'), 'STORE 文件数 ' + n);

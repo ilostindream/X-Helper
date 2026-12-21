@@ -21,7 +21,7 @@ check('A elig-tag 三态文案与状态色（eligible ok/pending 中性/paused b
   assert.ok(wb.includes("if (st === 'pending') return '<div class=\"xwb-elig-tag\">' + t('审核中')"), 'pending 中性');
   assert.ok(wb.includes("if (st === 'paused') return '<div class=\"xwb-elig-tag bad\">' + t('收益已暂停，详见收益页')"), 'paused bad');
   assert.ok(css.includes('.xwb-elig-tag.ok{color:var(--ok)}'), 'ok 状态色');
-  assert.ok(css.includes('.xwb-elig-tag.bad{color:var(--bad)}'), 'bad 状态色');
+  assert.ok(css.includes('.xwb-elig-tag.bad{color:var(--bad,#f4212e)}'), 'bad 状态色');
   assert.ok(css.includes('.xwb-elig-tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:10px'), 'tag 本体照原版 .tag');
 });
 check('A ob-step compact 紧凑步 margin-top:8px', () => {
@@ -170,7 +170,7 @@ check('E 数组型 payload 一律拒（merge/meta/archive/mutual/ai/bridge/pro�
 });
 check('E privacy 三引擎披露齐全、无媒体收集残留、日期同步', () => {
   const pv = rd('docs/privacy.html'), store = rd('STORE.md');
-  assert.ok(pv.includes('生效日期：2026-12-18') && store.includes('生效日期：2026-12-18'), '生效日期 12-18 两处同步');
+  assert.ok(pv.includes('生效日期：2026-12-21') && store.includes('生效日期：2026-12-21'), '生效日期 12-21 两处同步');
   assert.ok(pv.includes('自备 Key') && pv.includes('Grok 引擎经 X 页面 Grok 私密对话')
     && pv.includes('Pro 引擎发往 xhelper.pages.dev'), '三引擎披露');
   assert.ok(pv.includes('服务端尚未上线') && pv.includes('不假装成功'), 'Pro 未上线诚实降级');

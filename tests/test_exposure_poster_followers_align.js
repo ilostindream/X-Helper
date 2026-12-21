@@ -80,15 +80,15 @@ ok(poster.includes('getUTCMonth()') && poster.includes('getUTCDate()'), 'fmtDay 
 ok(!poster.includes("return m ? Number(m[2]) + '/' + Number(m[3]) : String(s || '');"), 'fmtDay 不再原样透传');
 ok(wb.includes('e.nextPayoutDateText ||'), '海报 next 优先日期字符串');
 ok(poster.includes("ratio != null ? '×' + ratio.toFixed(1) : ''") && poster.includes('data.share / 0.1'), '蓝V占比 ×倍数');
-ok(poster.includes('drawQr(g, qx, qy, qs, SITE_URL)'), '二维码链接 SITE_URL（数据卡页脚 drawExposureFooter 原版 drawFooter 版式）');
-// fmtDay 行为：1797552000000 = 2026-12-18 UTC → 12/18
+ok(poster.includes('QR.draw(g, SITE_URL, qx, qy, qs'), '二维码链接 SITE_URL（数据卡页脚 drawExposureFooter 原版 drawFooter 版式）');
+// fmtDay 行为：1797552000000 = 2026-12-18 UTC → 12.18（round11 对齐原版点分补零）
 {
   const m = poster.match(/function fmtDay\(s\) \{[\s\S]*?\n  \}/);
   assert(m, 'fmtDay extract');
   const fmtDay = new Function(m[0] + '; return fmtDay;')();
-  assert.strictEqual(fmtDay(1797552000000), '12/18', '时间戳→12/18');
-  assert.strictEqual(fmtDay('2026-12-18'), '12/18', '日期串→12/18');
-  assert.strictEqual(fmtDay('1797552000000'), '12/18', '数字串→12/18');
+  assert.strictEqual(fmtDay(1797552000000), '12.18', '时间戳→12.18');
+  assert.strictEqual(fmtDay('2026-12-18'), '12.18', '日期串→12.18');
+  assert.strictEqual(fmtDay('1797552000000'), '12.18', '数字串→12.18');
   assert.strictEqual(fmtDay(null), '', '空→空串非时间戳');
   n += 4;
 }

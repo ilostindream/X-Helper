@@ -12,11 +12,11 @@ for (const l of ['zh_CN', 'en', 'ja']) {
   ok(Object.keys(locs[l]).sort().join() === 'actionTitle,appDesc,appName,appShortName', l + ' 四键');
   ok(locs[l].appDesc.message.length <= 132, l + ' appDesc ≤132');
 }
-// 第三十一轮 E：EN 描述改 Local; sync optional，补同步可关闭与 zh/ja 同口径
+// 第三十一轮 E：EN 描述改 some sync on by default，补同步可关闭与 zh/ja 同口径
 ok(locs.en.appDesc.message.includes('follow markers') && locs.en.appDesc.message.includes('intel cards')
-  && locs.en.appDesc.message.includes('Local; sync optional') && !locs.en.appDesc.message.includes('Data stays local'),
+  && locs.en.appDesc.message.includes('some sync on by default') && !locs.en.appDesc.message.includes('Data stays local'),
   'en appDesc 补互关/情报卡+主要存本机');
-ok(locs.ja.appDesc.message.includes('AI精霊') && locs.ja.appDesc.message.includes('オンライン同期はオフ可'),
+ok(locs.ja.appDesc.message.includes('AI精霊') && locs.ja.appDesc.message.includes('既定でオン'),
   'ja appDesc 补小精灵+联网同步可关');
 
 // background 门禁：按调用链（ai_test 双发送方，不限 options）
@@ -71,7 +71,7 @@ for (const [name, t] of [['STORE', store], ['privacy', priv]]) {
 ok(priv.includes('90 天曝光补齐') && priv.includes('accountOverviewDailyQuery'), 'privacy 补 90 天补齐明细');
 ok(store.includes('接收方（网站联动部分）'), 'STORE 接收方限定网站联动');
 ok(!read('src/monetization-config.js').includes('docs/MONETI'+'ZATION.md §1'), 'monetization 仓内口径指 README');
-ok(JSON.parse(read('manifest.json')).version === '1.9.278', '不升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.279', '不升版');
 
 console.log(`round28_e_settings: ${pass} pass ${fail} fail`);
 process.exit(fail ? 1 : 0);

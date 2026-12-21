@@ -22,7 +22,7 @@ ok(/demo-yest.*\n\s*\(rest \?/.test(opt) && !/英日预览残留中文 \+/.test(
 
 // 新增词典键 EN/JA 齐平且可查
 global.window = global; global.navigator = { language: 'zh-CN', languages: ['zh-CN'] };
-require(path.join(root, 'src/i18n-core.js'));
+require('./helpers/i18n.js').loadGlobal();
 const I = global.XAM.I18n;
 const newKeys = ['未回关对方', '关注数0', '★ 特别', '对方关注了你，你没有回关',
   '你关注了他，他没有回关你', 'X 没有返回这个人的回关状态，不做推断',
@@ -65,7 +65,7 @@ ok(US.normalizeNotes({ ja: null, zh: ['中文说明'], en: ['EN'] }, 'ja').join(
 ok(US.normalizeNotes([{ x: 1 }, '正常', 123, null], 'zh').join() === '正常',
   'normalizeNotes 非字符串条目不洗成 [object Object]/123');
 ok(US.normalizeState({ actionUrl: ['https://example.com'] }).actionUrl === '', 'actionUrl 数组不冒充 URL');
-ok(US.normalizeState({ actionUrl: 'https://example.com/x' }).actionUrl === 'https://example.com/x', 'actionUrl https 正常');
+ok(US.normalizeState({ actionUrl: 'https://github.com/x' }).actionUrl === 'https://github.com/x', 'actionUrl 白名单 https 正常'); // round7 白名单
 
 // 文档口径：三组网络请求互指另外两处，不自指；禁区口径保持
 const readme = read('README.md'), store = read('STORE.md'), privacy = read('docs/privacy.html');
@@ -78,7 +78,7 @@ for (const [name, s] of [['README', readme], ['STORE', store], ['privacy', priva
   ok(s.includes('Grok 生图待 Stone 拍板、未移植'), name + ' Grok 生图口径保持待拍板未移植');
   ok(!/媒体备份(功能)?(已恢复|重新上线)/.test(s), name + ' 媒体备份不宣称恢复');
 }
-ok(JSON.parse(read('manifest.json')).version === '1.9.278', '版本号保持 1.9.277');
+ok(JSON.parse(read('manifest.json')).version === '1.9.279', '版本号保持 1.9.277');
 
 console.log(`round35_e: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

@@ -29,7 +29,7 @@ has(wb, "L3('原帖', 'Source', '元の投稿')", '蓝V洞察原帖 Source view.
 has(wb, "L3('短帖', 'Posts', '投稿')", '爆款段 Posts view.js:2276');
 has(wb, "L3('文章', 'Articles', '記事')", '爆款段 Articles view.js:2276');
 has(wb, "L3('近 7 天', '7 days', '直近7日')", '爆款天数段 7 days view.js:2277');
-has(wb, "t('之后仍可随时点推文旁入口')", '热帖免打扰关闭副文案 view.js:5015');
+has(wb, "L3('暂停全部提醒', 'Pause all alerts'", '0.1.30 mute menu 改版头（旧副文案随改版移除）');
 ok(!wb.includes("t('之后仍可从热点或推文旁打开')"), '热帖旧副文案已清（设置页同义句不在此列）');
 
 // --- 热帖展开阈值/标签（view.js:4075-4079）---

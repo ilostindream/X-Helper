@@ -32,7 +32,7 @@ check('options 权限说明 alarms 明示版本检查 GET 且 en/ja 可译', () 
   const line = 'alarms：每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号（不带 Cookie、不含账号与本机数据，未配对网站联动也会发）。';
   assert.ok(rd('src/options.html').includes(line), 'options 含披露');
   const ctx = { console, navigator: { language: 'en', languages: ['en'] } }; ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(rd('src/i18n-core.js'), ctx);
+  require('./helpers/i18n.js').loadInto(ctx);
   assert.notStrictEqual(ctx.XAM.I18n.translate('en', line), line, 'en 可译');
   assert.notStrictEqual(ctx.XAM.I18n.translate('ja', line), line, 'ja 可译');
 });
@@ -52,7 +52,7 @@ check('文档口径：README 热度默认阈值、STORE 资产、清单 9 域名
 
 check('manifest 不升版、无媒体备份/服务端/Grok 生图/post-markdown 引入', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.278');
+  assert.strictEqual(man.version, '1.9.279');
   assert.ok(!JSON.stringify(man).match(/downloads|twimg|media[-_]?backup|xguru\.org|post-markdown|grok-image/i));
 });
 

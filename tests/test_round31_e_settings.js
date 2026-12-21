@@ -68,17 +68,17 @@ ok(read('src/reply-review-core.js').includes('REPLY_DELAY_MIN_MS = 2500') &&
 
 // manifest/_locales：不升版、三语键一致、EN 描述补同步可关闭且 ≤132
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.278', '不升版');
+ok(man.version === '1.9.279', '不升版');
 const locales = {};
 for (const l of ['zh_CN', 'en', 'ja']) locales[l] = JSON.parse(read('_locales/' + l + '/messages.json'));
 ok(['en', 'ja'].every(l => Object.keys(locales[l]).sort().join() === Object.keys(locales.zh_CN).sort().join()),
   '_locales 三语键一致');
-ok(locales.en.appDesc.message.includes('sync optional') &&
+ok(locales.en.appDesc.message.includes('some sync on by default') &&
    locales.en.appDesc.message.length <= 132, 'EN appDesc 同步可关闭口径 ≤132');
 
 // i18n 三语键一致（EN/JA 同集，zh 恒等回退）
 const ictx = { window: {}, console }; ictx.globalThis = ictx.window; vm.createContext(ictx);
-vm.runInContext(read('src/i18n-core.js'), ictx);
+require('./helpers/i18n.js').loadInto(ictx);
 const I = ictx.window.XAM.I18n;
 ok(Object.keys(I.EN).sort().join() === Object.keys(I.JA).sort().join(), 'i18n EN/JA 键集一致');
 

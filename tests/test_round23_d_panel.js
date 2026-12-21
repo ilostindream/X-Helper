@@ -55,7 +55,7 @@ has(front, '正在填入…', '填入忙碌-填入');
 has(rr, "return L3('近 ' + h + 'h'", 'winText 近Nh');
 ok(!rr.includes("t('近 3 天')"), 'winText 不再近3天');
 has(rr, '单批最多 ', 'summon 动态单批');
-has(rr, 'settings.replyReviewBatchLimit || 5', 'summon 读设置批量');
+has(rr, 'settings.replyReviewBatchLimit || 10', 'summon 读设置批量（round11 回退对齐10）');
 // 错误文案 main.js:6747/6788/6893/6982/2441/9107
 has(rr, '未能读取评论，请重新扫描', '扫描失败');
 has(rr, 'AI 批量起草失败，请稍后重试', '批量起草失败');

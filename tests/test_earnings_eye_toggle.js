@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 let pass=0,fail=0;const ok=(c,n)=>{if(c){pass++;console.log('✓ '+n);}else{fail++;console.log('✗ '+n);}};
-const wb=read('src/workbench.js'),css=read('src/workbench.css'),st=read('src/settings.js'),i18n=read('src/i18n-core.js');
+const wb=read('src/workbench.js'),css=read('src/workbench.css'),st=read('src/settings.js'),i18n=require('./helpers/i18n.js').virtualSource();
 ok(st.includes('earningsHidden: false')&&st.includes('s.earningsHidden = s.earningsHidden === true'),'设置默认值与归一化');
 ok(wb.includes('data-act="earn-eye"')&&wb.includes('EYE_OPEN')&&wb.includes('EYE_CLOSED'),'小眼睛按钮与睁眼/闭眼图标');
 ok(wb.includes('aria-pressed=')&&wb.includes("t(earnHidden() ? '显示收益' : '隐藏收益')"),'aria-pressed与三语aria-label');

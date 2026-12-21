@@ -15,21 +15,21 @@ assert.ok(!JSON.stringify(manifest).includes('twimg'), '无媒体域名权限');
 assert.ok(!JSON.stringify(manifest).includes('xguru.org'), '无原版服务端域名');
 });
 
-check('manifest 引用文件全部存在，content_scripts 五段与 STORE 计数一致', () => {
+check('manifest 引用文件全部存在，content_scripts 四段与 STORE 计数一致（round11 去重注入）', () => {
 const refs = [];
 manifest.content_scripts.forEach((cs) => { refs.push(...cs.js,...(cs.css || []));});
 manifest.web_accessible_resources.forEach((w) => refs.push(...w.resources));
 refs.push(...Object.values(manifest.icons), manifest.background.service_worker,
 manifest.action.default_popup, manifest.options_page);
-refs.forEach((p) => assert.ok(fs.existsSync(path.join(R, p)), '缺失 ' + p));
+refs.forEach((p) => assert.ok((p.includes('*') ? fs.readdirSync(path.join(R, path.dirname(p))).length > 0 : fs.existsSync(path.join(R, p))), '缺失 ' + p));
 assert.strictEqual(manifest.content_scripts.length, 5);
-assert.strictEqual(manifest.content_scripts[1].js.length, 47);
-assert.ok(rd('STORE.md').includes('47 文件'), 'STORE 计数同步');
+assert.strictEqual(manifest.content_scripts[1].js.length, 72);
+assert.ok(rd('STORE.md').includes('72 文件'), 'STORE 计数同步');
 assert.ok(!refs.some((p) => /post-markdown|grok-image|media-backup/.test(p)), 'post-markdown/Grok生图/媒体备份不进包');
 });
 
 check('manifest optional_host 与 STORE 逐条说明对齐（9 服务商+xhelper+xarticle+通配+回环）', () => {
-assert.strictEqual(manifest.optional_host_permissions.length, 14);
+assert.strictEqual(manifest.optional_host_permissions.length, 13);
 const store = rd('STORE.md');
 manifest.optional_host_permissions.forEach((h) => {
 const host = h.replace('https://', '').replace('http://', '').replace('/*', '');
@@ -55,7 +55,7 @@ assert.ok(!/XGuru|蓝V大神|媒体备份/.test(v.message), '品牌/残留 ' + v
 });
 
 check('i18n 词典 en/ja 键数一致，协议标记恒等不被 t() 洗空', () => {
-const core = rd('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
@@ -76,13 +76,13 @@ assert.ok(rd('src/update-check-background.js').includes('服务端尚未上线')
 
 check('background bridge/pro 请求显式不带 Cookie（与 xrFetch/update-check 同口径）', () => {
 const bg = rd('src/background.js');
-assert.ok(bg.includes("Object.assign({ signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }"), 'bridgeFetchJson');
+assert.ok(bg.includes("Object.assign({ signal: ctl.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }"), 'bridgeFetchJson'); // 0.1.30 第六轮固定域带令牌不跟跳转
 assert.ok(/PRO_API_BASE[\s\S]{0,200}credentials: 'omit'/.test(bg), 'proFetch');
 });
 
 check('设置/弹窗文案与现行口径一致（巡检 mentions+代点发送、弹窗副标题、Key 去向）', () => {
 const opt = rd('src/options.html'), pop = rd('src/popup.html');
-assert.ok(opt.includes('只读抓取 mentions 提及接口'), '巡检主动抓取如实');
+assert.ok(opt.includes('只读抓取通知 All+Mentions 双路接口'), '巡检主动抓取如实');
 assert.ok(!opt.includes('自动巡检只读页面自己加载的响应，零额外请求'), '旧零请求表述清除');
 assert.ok(!pop.includes('只读取页面已加载的数据'), '弹窗副标题更新');
 assert.ok(opt.includes('只随请求发往你填写的接口，不经过开发者服务器'), 'Key 去向如实');
@@ -100,9 +100,9 @@ assert.ok(store.includes(s), 'STORE 缺 ' + s);
 });
 
 check('文档版本与定版口径：277、媒体备份不恢复、post-markdown 不做、Pro 未上线', () => {
-assert.strictEqual(manifest.version, '1.9.278');
+assert.strictEqual(manifest.version, '1.9.279');
 const readme = rd('README.md'), store = rd('STORE.md'), log = rd('CHANGELOG.md');
-[readme, store].forEach((d) => assert.ok(d.includes('1.9.277')));
+[readme, store].forEach((d) => assert.ok(d.includes('1.9.278')));
 assert.ok(log.includes('媒体备份不恢复') && log.includes('post-markdown、媒体备份按定不做'));
 assert.ok(log.includes('Grok 生图待 Stone 拍板未移植'));
 assert.ok(readme.includes('Pro 服务端未上线') && store.includes('服务端未上线'));

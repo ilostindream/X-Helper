@@ -8,7 +8,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + ' — ' + e.message); } };
 const js = read('src/reply-review.js');
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 
 t('已选中回复再点触发单条发送', () => {
   assert.ok(js.includes("item.decision = (v === 'reply' && item.decision === 'reply') ? 'skip' : v;")) // 已选回复再点只切换 decision，不直接发送（缺陷#10）;

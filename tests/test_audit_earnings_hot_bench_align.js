@@ -12,7 +12,7 @@ function loadCtx() {
   vm.createContext(ctx);
   for (const f of ['src/settings.js', 'src/text-core.js', 'src/i18n-core.js', 'src/earnings-core.js',
     'src/earnings-sync-core.js', 'src/earnings-dashboard-core.js', 'src/benchmarks-core.js', 'src/workbench-core.js'])
-    vm.runInContext(read(f), ctx, { filename: f });
+    (f === 'src/i18n-core.js' ? require('./helpers/i18n.js').loadInto(ctx) : vm.runInContext(read(f), ctx, { filename: f }));
   return ctx.XAM;
 }
 const X = loadCtx();
@@ -176,13 +176,13 @@ assert.strictEqual(perf.liftPct, 50, 'lift% 相对本人均值: ' + perf.liftPct
 
 // --- workbench wiring (string-level) ---
 const wb = read('src/workbench.js');
-for (const s of ['renderPremiumLocked', '去开通 X 蓝V', '已开通，重新检测', 'xam_diag_logs_v1',
+for (const s of ['renderPremiumLocked', '去开通 X 蓝V', '已开通蓝V？重新检测', 'xam_diag_logs_v1',
   'https://x.com/i/jf/creators/original_content_rewards', 'https://x.com/i/account_analytics/content',
   'maxlength="800"', 'bm-card-clear', 'xwbBmCardCount', 'voicePerfFromAdoptions',
   "['match', ic('interest'), t('为你推荐')]", 'candidates.slice(0, 8)', 'buildDiagnosticReport', 'isAnalyticsLocked'])
   assert.ok(wb.includes(s), 'workbench 接线: ' + s);
 assert.ok(!wb.includes('grow.twitter.com') && !wb.includes('analytics.twitter.com'), '引导链接已改 x.com 路径');
-assert.ok(!wb.includes('maxlength="1200"'), '风格卡上限不再 1200');
+assert.ok((wb.match(/maxlength="1200"/g) || []).length === 2, 'maxlength 1200 仅分析弹窗两阶段（原版 analysis dialog），风格卡上限 800');
 assert.ok(!wb.includes('风格卡不能为空'), '空保存不再报错');
 
 console.log('audit earnings/hot/bench align ok');

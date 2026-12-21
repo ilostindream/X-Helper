@@ -12,7 +12,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g,
 let pass = 0, fail = 0;
 function ok(cond, name) { if (cond) pass++; else { fail++; console.log('FAIL: ' + name); } }
 
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const pure = core.slice(core.indexOf('/* PURE:BEGIN */'), core.indexOf('/* PURE:END */'));
 const ctx = {};
 vm.createContext(ctx);

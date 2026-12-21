@@ -111,7 +111,7 @@ t('静态接线：三处调用传 opts、悬浮/说明条/采样/now 均已接',
   assert.ok(read('src/options.js').includes("ee.method==='reference'"), 'options reference');
   assert.ok(read('src/earnings-ui.js').includes("enrolled: verifiedOk && m.status === 'enrolled'"), 'earnings-ui opts');
   assert.ok(read('src/workbench.css').includes('.xwb-reference-note{display:flex;gap:6px;margin-top:8px;padding:7px 8px'), 'note css 原版数值');
-  const i18n = read('src/i18n-core.js');
+  const i18n = require('./helpers/i18n.js').virtualSource();
   assert.ok(i18n.includes('"参考单价": "Reference rate"') && i18n.includes('"参考单价": "参考単価"'), 'i18n');
 });
 

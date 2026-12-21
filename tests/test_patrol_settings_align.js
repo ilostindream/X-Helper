@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (c, name) => { if (c) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name); } };
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const wb = read('src/workbench.js'), css = read('src/workbench.css');
-const rr = read('src/reply-review.js'), st = read('src/settings.js'), i18n = read('src/i18n-core.js');
+const rr = read('src/reply-review.js'), st = read('src/settings.js'), i18n = require('./helpers/i18n.js').virtualSource();
 
 // 低打扰：每日最多 1 批压过 dailyLimit=12；正常频率不受影响
 const now = Date.now();
@@ -29,7 +29,7 @@ for (const s of ['更多设置', '评论区巡检设置', '未回复时间范围
   'data-act="patrol-more"', 'openPatrolSettings', 'savePatrolSettings', 'xam_reply_review_v1']) {
   ok(wb.includes(s), '弹窗含 ' + s);
 }
-ok(wb.includes('[12, 24, 48, 72, 168]') && wb.includes('[3, 5, 8, 10]'), '时间窗/卡片数选项');
+ok(wb.includes('[12, 24, 48, 168]') && wb.includes('[3, 5, 8, 10]'), '时间窗/卡片数选项（round11 四档去72）');
 ok(css.includes('.xwb-patrol-modal') && css.includes('.xwb-patrol-seg.on'), '弹窗样式');
 ok(rr.includes('loadVoicePersona') && rr.includes('replyReviewVoiceHandle') && rr.includes('scanNow'), '巡检读取分身设置');
 ok(rr.includes('windowHours: settings.replyReviewWindowHours') && rr.includes('maxBatch: settings.replyReviewBatchLimit'), '时间窗/批量真实生效');

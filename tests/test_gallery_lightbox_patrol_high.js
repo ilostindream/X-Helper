@@ -111,7 +111,7 @@ t('gallery CSS 数值照原版 styles.js', () => {
 });
 
 /* ---- i18n ---- */
-const i18n = read('src/i18n-core.js');
+const i18n = require('./helpers/i18n.js').virtualSource();
 t('新文案 en/ja 齐', () => {
   for (const k of ['高频（间隔 30 分钟）', '正常（间隔 1 小时）', '低打扰（间隔 4 小时）',
     '巡检提醒至少间隔 30 分钟', '当前为高频巡检', '放大查看', '图片未能加载', '打开原帖播放']) {

@@ -94,12 +94,12 @@ t('mergeBenchmarkTweets 计数取 max、异作者过滤（benchmarks.js）', () 
 
 t('qr encode 矩阵对齐（content/qr.js）', () => {
   const m = QR.encode('https://x.com');
-  assert.strictEqual(m.length, 21);
-  assert.strictEqual(m.flat().filter(Boolean).length, 218);
-  assert.strictEqual(m[0].map((x) => (x ? 1 : 0)).join(''), '111111100010001111111');
+  assert.strictEqual(m.length, 25);
+  assert.strictEqual(m.flat().filter(Boolean).length, 322);
+  assert.strictEqual(m[0].map((x) => (x ? 1 : 0)).join(''), '1111111000111110001111111');
   const zh = QR.encode('中文链接测试');
-  assert.strictEqual(zh.length, 25);
-  assert.strictEqual(zh.flat().filter(Boolean).length, 320);
+  assert.strictEqual(zh.length, 29);
+  assert.strictEqual(zh.flat().filter(Boolean).length, 417);
   assert.strictEqual(QR.encode('x'.repeat(300)), null); // 超长咱们回 null（原版抛错，调用方已处理）
 });
 

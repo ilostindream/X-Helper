@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const rr = fs.readFileSync(path.join(root, 'src/reply-review.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'src/reply-review.css'), 'utf8');
 const inj = fs.readFileSync(path.join(root, 'src/inject.js'), 'utf8');
-const i18n = fs.readFileSync(path.join(root, 'src/i18n-core.js'), 'utf8');
+const i18n = require('./helpers/i18n.js').virtualSource();
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 const R = require(path.join(root, 'src/reply-review-core.js'));
 let pass = 0, fail = 0;

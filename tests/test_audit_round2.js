@@ -75,7 +75,7 @@ for (const loc of ['zh_CN', 'en', 'ja']) {
 ok(read('tools/release-sync.js').includes("'_locales'"), '打包含 _locales');
 
 // i18n 重复键守卫 + 上升冲突
-const core = read('src/i18n-core.js');
+const core = require('./helpers/i18n.js').virtualSource();
 const enSeg = core.slice(core.indexOf('var EN = {'), core.indexOf('var JA = {'));
 const jaSeg = core.slice(core.indexOf('var JA = {'), core.indexOf('/* PURE:END */'));
 for (const [nm, seg] of [['EN', enSeg], ['JA', jaSeg]]) {
@@ -92,10 +92,11 @@ ok(!wb.includes("const locked = v !== 'custom'") && wb.includes('aria-pressed="'
 ok(wb.includes('免费') && wb.includes('官方托管') && !wb.includes('免费 · 暂未开通'), '引擎卡文案无暂未开通');
 ok(wb.includes('normalizeEngine(v)') && wb.includes('warmupGrok()'), 'set-engine 归一+warmup');
 
-// translate/x-rank 分组带 settings.js
+// translate/x-rank 依赖 settings.js：round11 去重后由 cs1 同 world document_start 先行加载
 for (const f of ['src/translate.js', 'src/x-rank.js']) {
   const grp = manifest.content_scripts.find((cs) => (cs.js || []).includes(f));
-  ok(grp && grp.js.includes('src/settings.js') && grp.js.indexOf('src/settings.js') < grp.js.indexOf(f), f + ' 分组带 settings');
+  const main = manifest.content_scripts[1];
+  ok(grp && !grp.js.includes('src/settings.js') && main.js.includes('src/settings.js'), f + ' 依赖 cs1 先行 settings 不重复注入');
 }
 
 // 保存假成功查 lastError

@@ -4,8 +4,8 @@
  * 在 shadow 内，咱们 light DOM 页面可派发合成 error，须自守，同既有
  * click/close/load 守卫）；view.js:910/2233/3046/3324/3663 图标钮
  * title+aria-label 成对（咱们头部图标钮只有 data-xam-tt、拆解卡关闭钮
- * 只有 ×）；main.js:7690 动作只认真实触发（earnings-tap CTRL 通道无
- * nonce，伪造/早到 backfill90 不得烧掉本页唯一一次补齐闩锁）。
+ * 只有 ×）；main.js:7690 动作只认真实触发（earnings-tap CTRL 通道 round6
+ * 起带 nonce 验章，早到 backfill90 不得烧掉本页唯一一次补齐闩锁）。
  * 分享菜单键盘激活标记对齐 aiMenuKb/panelKb/rankKb 闭包/WeakSet 口径。 */
 const assert = require('assert');
 const fs = require('fs');
@@ -52,14 +52,20 @@ ok(tap.indexOf("ack(false, 'no-template')") < tap.indexOf('backfillDone = true;'
     XMLHttpRequest: function () {},
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
     URL, Date, Math, Number, Object, String, RegExp, Promise, Set, console,
+    setTimeout, clearTimeout,
   };
   sandbox.XMLHttpRequest.prototype = { open() {}, send() {}, addEventListener() {} };
   sandbox.window.window = sandbox.window;
   vm.createContext(sandbox);
   vm.runInContext(tap, sandbox);
+  // round6 合法时序：隔离侧先 arm 注册 nonce，CTRL 带 nonce
+  (listeners.message || []).forEach((fn) => fn({
+    source: sandbox.window, origin: 'https://x.com',
+    data: { source: '__XAM_SYNC_REQ__', type: 'arm', nonce: 'test-nonce' },
+  }));
   const fire = () => (listeners.message || []).forEach((fn) => fn({
     source: sandbox.window, origin: 'https://x.com',
-    data: { source: '__XAM_EARN_CTRL', type: 'backfill90' },
+    data: { source: '__XAM_EARN_CTRL', type: 'backfill90', nonce: 'test-nonce' },
   }));
   fire(); // 模板未捕获时伪造/早到
   ok(calls.length === 0 && msgs.some((m) => m.type === 'backfill-ack' && m.reason === 'no-template'),

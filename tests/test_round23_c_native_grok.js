@@ -27,7 +27,7 @@ ok(read('bridge.js').includes('sender.id !== chrome.runtime.id'), 'bridge sender
 ok(read('update-peek.js').includes('合成点击不触发更新动作'), 'update-peek isTrusted');
 
 /* ---- background 行为：抽本体 + 假 tabs ---- */
-const bgBody = bg.slice(bg.indexOf('let nativeJobActive'), bg.indexOf('/* Pending ledger'));
+const bgBody = bg.slice(bg.indexOf('function isXDomainUrl'), bg.indexOf('async function handleUpdateAvailable')) + bg.slice(bg.indexOf('let nativeJobActive'), bg.indexOf('/* Pending ledger'));
 const makeBg = () => new Function(bgBody + '; return { nativeGrokTextTab, cancelNativeGrokJob };')();
 const SRC = { id: 1, windowId: 7, active: true, url: 'https://x.com/home', incognito: false };
 const CONV = 'https://x.com/i/grok?conversation=123e4567-e89b-12d3-a456-426614174000';

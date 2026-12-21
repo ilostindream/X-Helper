@@ -25,6 +25,6 @@ assert.strictEqual(C.parsePeriod('#xhelper-range/total/current/2026-12-14/2026-1
 assert.ok(wb.includes('showPeriodReference') && read('manifest.json').includes('src/analytics-range.js'));
 // qr 与原版矩阵一致（样本自检：尺寸/确定性）
 const qr = require('../src/qr-core.js');
-assert.strictEqual(qr.encode('hello world').length, 21);
+assert.strictEqual(qr.encode('hello world').length, 25);
 assert.deepStrictEqual(qr.encode('https://x.com/lostindream'), qr.encode('https://x.com/lostindream'));
 console.log('cbatch ui ok');

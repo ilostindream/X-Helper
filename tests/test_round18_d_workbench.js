@@ -40,7 +40,7 @@ t('趋势来源 busy inert+禁用 view.js:4148', () => {
   assert.ok(wb.includes("trendBusy ? ' disabled' : '') + '>' + ic('sparkle')"));
 });
 t('对标底栏文案 view.js:4726', () => {
-  assert.ok(wb.includes('正在轮流更新…') && wb.includes('自动轮转更新') && wb.includes('同步 · 自动轮转'));
+  assert.ok(wb.includes("'同步中 ' + bmSync.done") && wb.includes('自动轮转更新') && wb.includes('同步 · 自动轮转')); // round12 同步中 done/total
 });
 t('热点缩略图媒体 title/N图/未知作者/取消对标✓', () => {
   assert.ok(wb.includes('查看原帖媒体') && wb.includes("x.mediaCount + '图'"));

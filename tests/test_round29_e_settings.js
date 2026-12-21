@@ -38,7 +38,7 @@ ok(JSON.stringify(norm(junk)) === JSON.stringify(norm(norm(junk))), 'norm 脏值
 
 // background：AI 两处 fetch 显式不带 Cookie + 回包封顶（同 bridge/pro/xrank 口径）
 const bg = read('src/background.js');
-ok((bg.match(/credentials: 'omit', referrerPolicy: 'no-referrer'/g) || []).length >= 4, 'AI fetch omit/no-referrer');
+ok((bg.match(/credentials: 'omit', (redirect: 'error', )?referrerPolicy: 'no-referrer'/g) || []).length >= 4, 'AI fetch omit/no-referrer'); // 0.1.30 第六轮 bridge/pro 两处插入 redirect:'error'
 ok(bg.includes("fetch(base + '/models'") && bg.includes("credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal"), 'testLLM omit');
 ok(bg.includes('err.body = raw.slice(0, 8192)'), 'AI 错误体封顶');
 ok(bg.includes(')).slice(0, 2000000)'), 'AI 非流式回包封顶 2M');
@@ -49,7 +49,7 @@ ok(bg.includes("port.name !== 'xam_ai_stream' || !isXSender(port.sender)"), 'ai_
 
 // i18n 三语：EN/JA 键集完全一致、无空译（量词空译为既定）、占位符不丢
 const ctx = { window: {}, console }; ctx.globalThis = ctx.window; vm.createContext(ctx);
-vm.runInContext(read('src/i18n-core.js'), ctx);
+require('./helpers/i18n.js').loadInto(ctx);
 const { EN, JA } = ctx.window.XAM.I18n;
 ok(Object.keys(EN).length === Object.keys(JA).length &&
    Object.keys(EN).every(k => k in JA), 'EN/JA 键集一致 ' + Object.keys(EN).length);
@@ -76,10 +76,10 @@ for (const f of ['src/options.html', 'src/popup.html']) {
   ok(!seg.includes('value="bio"') && !seg.includes('value="low"'), f + ' 内容屏蔽无 bio/low 下拉');
 }
 
-// manifest/文档口径：权限与 STORE 逐条说明对得上、content_scripts 五段 47 文件
+// manifest/文档口径：权限与 STORE 逐条说明对得上、content_scripts 四段（round11 去重）
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.278', '不升版');
-ok(man.content_scripts.length === 5 && man.content_scripts[1].js.length === 47, 'manifest 五段/47 文件同 STORE');
+ok(man.version === '1.9.279', '不升版');
+ok(man.content_scripts.length === 5 && man.content_scripts[1].js.length === 72, 'manifest 五段/72 文件同 STORE（round10 性能延后三件）');
 const store = read('STORE.md');
 for (const p of man.permissions) ok(store.includes('`' + p + '`'), 'STORE 权限说明含 ' + p);
 for (const hst of man.host_permissions) ok(store.includes(hst.replace('https://', '').replace('/*', '')), 'STORE host 说明含 ' + hst);

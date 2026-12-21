@@ -26,7 +26,7 @@ global.window = global;
 global.XAM = global.XAM || {};
 require('../src/text-core.js');
 require('../src/benchmarks-core.js');
-require('../src/i18n-core.js');
+require('./helpers/i18n.js').loadGlobal();
 try { require('../src/earnings-tz.js'); } catch (e) {}
 const WB = require('../src/workbench-core.js');
 const SC = require('../src/ai-sprite-core.js');

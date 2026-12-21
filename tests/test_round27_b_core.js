@@ -29,8 +29,8 @@ t('scoreTweet 数值字符串计数与 createdAt（radar.js scoreTweet）', () =
   assert.strictEqual(r.velocity, 10000); // 商店版同 fixture 输出
   assert.strictEqual(r.engRate, 0.0115);
   assert.strictEqual(r.score, 25);
-  // 未来帖守卫保留（原版按 0.1h 下限算出虚高流速，咱们不猜）
-  assert.strictEqual(INS.scoreTweet({ views: 5000, createdAt: now + 3600000 }, now).velocity, 0);
+  // 未来帖照原版 radar.js 0.1h 下限口径（第三轮对齐，取消不猜硬化）
+  assert.strictEqual(INS.scoreTweet({ views: 5000, createdAt: now + 3600000 }, now).velocity, 50000);
 });
 
 t('formatVelocity/classifyVelocity 数值字符串（radar.js:591,598）', () => {
