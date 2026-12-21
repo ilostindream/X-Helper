@@ -98,7 +98,7 @@ for (const [name, s] of [['README', readme], ['STORE', store], ['privacy', priva
 }
 ok(readme.includes('test_round37_e_settings.js'), 'README 树含本轮测试');
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.279' && !JSON.stringify(man).includes('nativeMessaging'),
+ok(man.version === '1.9.280' && !JSON.stringify(man).includes('nativeMessaging'),
   'manifest 版本未擅升、无 nativeMessaging（媒体备份通道未回）');
 for (const loc of ['zh_CN', 'en', 'ja']) {
   const m = JSON.parse(read('_locales/' + loc + '/messages.json'));

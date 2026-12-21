@@ -78,7 +78,7 @@ for (const [name, s] of [['README', readme], ['STORE', store], ['privacy', priva
   ok(s.includes('Grok 生图待 Stone 拍板、未移植'), name + ' Grok 生图口径保持待拍板未移植');
   ok(!/媒体备份(功能)?(已恢复|重新上线)/.test(s), name + ' 媒体备份不宣称恢复');
 }
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '版本号保持 1.9.277');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '版本号保持 1.9.277');
 
 console.log(`round35_e: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

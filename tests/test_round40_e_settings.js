@@ -98,7 +98,7 @@ ok(pop.includes('Math.min(20, Math.max(3, Math.round(n)))') && !pop.includes('s.
 
 // ---- 文档/禁区口径不变 ----
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.279', '不升版（manifest 仍 1.9.277）');
+ok(man.version === '1.9.280', '不升版（manifest 仍 1.9.277）');
 ok(read('README.md').includes('Grok 生图待 Stone 拍板、未移植') &&
    read('STORE.md').includes('Grok 生图待 Stone 拍板、未移植'), '生图待拍板口径不变');
 ok(read('STORE.md').includes('媒体备份已移除'), '媒体备份不恢复口径不变');

@@ -36,7 +36,7 @@ const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const NOW = Date.parse('2026-12-21T02:00:00Z'); // 上海 12-21 10:00 / 纽约 12-20 21:00
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 /* ---- 结构锁：本轮修复点 ---- */
 const inject = read('src/inject.js');

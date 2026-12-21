@@ -41,7 +41,7 @@ ok(read('src/author-card.js').includes('handle, tweetId, theme, lang, zone, toda
 ok(read('src/share-poster.js').includes('const saveLabel = L =>'), 'share saveLabel');
 ok(read('src/store-adapter.js').includes('saveLabel: (L) =>'), 'adapter saveLabel 同步供 xbti');
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.279', 'manifest 不升版');
+ok(manifest.version === '1.9.280', 'manifest 不升版');
 
 /* ---- 行为锁（咱们） ---- */
 global.XAM = {};

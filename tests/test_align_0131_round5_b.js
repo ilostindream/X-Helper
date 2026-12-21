@@ -40,7 +40,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const readOrig = (p) => fs.readFileSync(path.join(ORIG, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 /* ---- xbti index.js 键盘修复锁 ---- */
 {

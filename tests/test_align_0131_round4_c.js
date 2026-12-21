@@ -28,7 +28,7 @@ ok(shipped.length === 146, '发货子集 146 文件，实际 ' + shipped.length)
 ok(shippedBytes < 10800000, '发货子集 <10.8MB（本轮实测 10,572,667B），实际 ' + shippedBytes);
 
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.279', '未升版');
+ok(mf.version === '1.9.280', '未升版');
 
 /* 注入：document_start 82 条（81 唯一，paste-format 双 world 各一份为有意，
  * inject.js MAIN 与 content.js ISOLATED 均消费 XAM.PasteFormat）5,180,960B；

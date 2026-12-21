@@ -59,7 +59,7 @@ function loadBackground(opts) {
 (async () => {
   check('manifest 不升版、无媒体备份/下载权限、原版 optional 域名齐', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.279');
+    assert.strictEqual(man.version, '1.9.280');
     assert.ok(!man.permissions.includes('downloads'));
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
     for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',

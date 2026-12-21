@@ -60,7 +60,7 @@ function loadBackground() {
 (async () => {
   check('manifest 不升版、权限口径不变、无媒体备份/原版域名残留', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.279');
+    assert.strictEqual(man.version, '1.9.280');
     assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
     assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));

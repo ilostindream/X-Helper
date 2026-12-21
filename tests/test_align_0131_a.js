@@ -20,7 +20,7 @@ const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), 
 
 /* ---- 结构/品牌/版本 ---- */
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.279', '未升版');
+ok(manifest.version === '1.9.280', '未升版');
 const js = manifest.content_scripts[1].js;
 const xb = ['collect', 'recommend', 'art', 'posts', 'hover', 'view', 'index'].map((x) => 'src/store/xbti/' + x + '.js');
 ok(xb.every((p, i) => js.indexOf(p) === js.indexOf('src/pro/post-tracking/index.js') + 1 + i),

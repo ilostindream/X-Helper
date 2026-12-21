@@ -15,18 +15,18 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const readme = read('README.md'), store = read('STORE.md'),
   changelog = read('CHANGELOG.md'), privacy = read('docs/privacy.html');
 const manifest = JSON.parse(read('manifest.json'));
-const topSection = changelog.split('\n## ')[1] || '';
+const topSection = changelog.split('\n## ')[2] || ''; // v1.9.280 修复段在最上，本文件验 279 定版段
 
 /* ---- 版本/品牌不升不漂移 ---- */
-ok(manifest.version === '1.9.279', '未升版');
+ok(manifest.version === '1.9.280', '未升版');
 ok(manifest.homepage_url === 'https://xhelper.yoxp.com/', '品牌域名 xhelper.yoxp.com');
-ok(readme.includes('当前版本 v1.9.279'), 'README 版本与 manifest 一致');
+ok(readme.includes('当前版本 v1.9.280'), 'README 版本与 manifest 一致');
 
 /* ---- 0.1.31 三处文档均有条目 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store], ['CHANGELOG', changelog]]) {
   ok(doc.includes('0.1.31'), name + ' 含 0.1.31 条目');
 }
-ok(topSection.startsWith('v1.9.279 — 对齐商店版 0.1.29–0.1.31 定版'), 'CHANGELOG 顶部为 1.9.279 定版段');
+ok(topSection.startsWith('v1.9.279 — 对齐商店版 0.1.29–0.1.31 定版'), 'CHANGELOG 279 定版段');
 
 /* ---- xbti 帖子流/产品管理可用性划分 ---- */
 for (const [name, doc] of [['README', readme], ['STORE', store]]) {

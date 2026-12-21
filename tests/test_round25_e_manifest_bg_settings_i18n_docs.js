@@ -100,7 +100,7 @@ assert.ok(store.includes(s), 'STORE 缺 ' + s);
 });
 
 check('文档版本与定版口径：277、媒体备份不恢复、post-markdown 不做、Pro 未上线', () => {
-assert.strictEqual(manifest.version, '1.9.279');
+assert.strictEqual(manifest.version, '1.9.280');
 const readme = rd('README.md'), store = rd('STORE.md'), log = rd('CHANGELOG.md');
 [readme, store].forEach((d) => assert.ok(d.includes('1.9.278')));
 assert.ok(log.includes('媒体备份不恢复') && log.includes('post-markdown、媒体备份按定不做'));

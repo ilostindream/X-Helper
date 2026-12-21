@@ -67,7 +67,7 @@ function loadBackground(opts) {
 (async () => {
   check('manifest 不升版、引用文件齐、无媒体备份/原版域名残留', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.279');
+    assert.strictEqual(man.version, '1.9.280');
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
     const refs = new Set();
     const collect = (x) => {
