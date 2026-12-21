@@ -104,7 +104,7 @@ const checkAsync = async (name, fn) => { try { await fn(); pass++; console.log('
   check('manifest homepage_url 与无障碍死选择器已修', () => {
     const man = JSON.parse(read('manifest.json'));
     assert.strictEqual(man.homepage_url, 'https://xhelper.yoxp.com/');
-    assert.strictEqual(man.version, '1.9.280');
+    assert.strictEqual(man.version, '1.9.281');
     assert.ok(read('src/reply-review.css').includes('#xam-rv-root :focus-visible'));
     assert.ok(!read('src/reply-review.css').includes('.xrr-root :focus-visible'));
   });

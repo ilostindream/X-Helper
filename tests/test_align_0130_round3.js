@@ -1,12 +1,12 @@
 'use strict';
 /* 0.1.30 第三轮完整性收官锁定（2026-12-20）：
  * A 清册：原版 157 文件归类计数锁 + 内嵌图标引用零文件路径 404；
- * B 状态机：D1 copy 剪贴板、D2 parent 图谱字段、D3 xbti 偏好按账号、
+ * B 状态机：D1 copy 剪贴板、D2 parent 图谱字段、
  *   D4 切号关庆祝弹窗、D5 accountChanged/settingsChanged 分发+hide 语义、
- *   D6 server_pending 诚实文案、D7 中途过期码、D8 license ready、
+ *   D7 中途过期码、D8 license ready、（D3/D6 xbti 已随模块移除）
  *   D9 feedTools 与作者卡开关解耦、D10 activeAccount 先 detectSelf；
  * C 模拟/模糊：manifest 引用齐全、WAR 文件存在、图标尺寸、
- *   post-tracking/xbti 后台 request 随机变异不崩。 */
+ *   post-tracking 后台 request 随机变异不崩。 */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 const ORIG = path.join(ROOT, '..', 'xguru-store', '0.1.30_0');
@@ -47,13 +47,11 @@ ok(content.includes('navigator.clipboard.writeText'), 'D1 copy 剪贴板实现')
 ok(!content.includes("copy: (zh, en)"), 'D1 copy 不再是文案选择器');
 ok(content.includes('inReplyToStatusId: String(m.parentId'), 'D2 metadata/cachedPost 供 inReplyToStatusId');
 ok(content.includes('parentId: String(it.parentId'), 'D2 入库带 parentId');
-ok(workbench.includes('xbtiPrefsHandle'), 'D3 xbti 偏好带账号键');
+ok(!workbench.includes('xbtiPrefsHandle'), 'D3 xbti 偏好宿主已移除');
 ok(workbench.includes("payoutCelebration.close({ action: 'account-change' })"), 'D4 切号关庆祝弹窗');
 ok(workbench.includes('tool.accountChanged'), 'D5 accountChanged 分发');
 ok(workbench.includes('tool.settingsChanged'), 'D5 settingsChanged 分发');
 ok(workbench.includes('else if (collapsed && tool.hide) tool.hide()'), 'D5 hide 仅收起');
-const xbti = read('src/store/xbti/index.js');
-ok(xbti.includes('server_pending') && xbti.includes('生成通道尚未上线'), 'D6 server_pending 诚实文案');
 const ptBg = read('src/pro/post-tracking/background.js');
 ok(ptBg.includes("if(!valid(after)) return changed;"), 'D7 切号与过期分码');
 ok(ptBg.includes('xp.License.ready'), 'D8 license ready 等待');
@@ -90,7 +88,6 @@ ok(content.includes('activeAccount: () => { try { detectSelf(); }'), 'D10 active
 /* C: 后台 request 模糊（种子随机，变异 msg 不崩、恒回对象） */
 (async () => {
   const pt = require(path.join(ROOT, 'src/pro/post-tracking/background.js'));
-  const xb = require(path.join(ROOT, 'src/store/xbti/background.js'));
   let seed = 42; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const junk = [null, undefined, 0, 'x', [], {}, { action: 'list' }, { action: 1 }, 1e308, 'a'.repeat(5000)];
   const pick = () => junk[Math.floor(rnd() * junk.length)];
@@ -102,12 +99,12 @@ ok(content.includes('activeAccount: () => { try { detectSelf(); }'), 'D10 active
   let runs = 0;
   for (let i = 0; i < 2000; i++) {
     const msg = { owner: pick(), email: pick(), userId: pick(), input: pick(), lang: pick() };
-    for (const mod of [pt, xb]) {
+    for (const mod of [pt]) {
       const r = await mod.request(msg, sender, browser, api).catch((e) => ({ threw: String(e) }));
       assert.ok(r && typeof r === 'object' && !r.threw, '模糊不崩 ' + JSON.stringify(msg).slice(0, 80));
       runs++;
     }
   }
-  ok(runs === 4000, '模糊 4000 次');
+  ok(runs === 2000, '模糊 2000 次（xbti 后台已移除）');
   console.log('round3 ok', n, 'assertions, fuzz', runs);
 })().catch((e) => { console.error(e); process.exit(1); });

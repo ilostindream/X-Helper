@@ -2,7 +2,7 @@
 /* 0.1.30 第二轮深挖 C（新通道安全 + i18n + 数字双跑）锁定：
  * - src 内 xguru.org 只出现在注释、无请求；新模块无 fetch/XHR/beacon/WS/
  *   postMessage 通道，日志只有固定 stage 串；
- * - runtime 消息分发先过 isExtSender，三新后台各自 sender 校验；
+ * - runtime 消息分发先过 isExtSender，两新后台各自 sender 校验；
  * - crafted 导入剥离 settings.proEmail/proActive/proPeriodEnd，新存储键
  *   （xam_post_tracking:/xam:card-tab:/xam_spirit_pause_v1:/xam_acct_copilot_v1）
  *   不在导入白名单、带了也进不来；
@@ -12,7 +12,7 @@
  * - 数字口径同 fixture 期望值（期望由 0.1.30 官方包同输入双跑取得：
  *   view.fmtCount/fmtAgo/formatFeedViewCount、radar.formatMediaDuration、
  *   metric-alerts.placement、store.forecastHistory/nextSpiritPause/
- *   allowsReminder、post-tracking dialog/media/notice、xbti matcher/labels）。 */
+ *   allowsReminder、post-tracking dialog/media/notice）。 */
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -62,7 +62,7 @@ const dispatchAt = bg.indexOf('const bgHandlers');
 ok(bg.lastIndexOf('isExtSender(sender)', dispatchAt) > 0 &&
    bg.lastIndexOf('isExtSender(sender)', dispatchAt) < dispatchAt,
   'bgHandlers 分发前先过 isExtSender 总门禁');
-for (const f of ['src/store/xbti/background.js', 'src/pro/post-tracking/background.js',
+for (const f of ['src/pro/post-tracking/background.js',
                  'src/store/payout-feedback/background.js']) {
   const body = read(f);
   ok(/sender\.id\s*!==?\s*(browser|chrome)\.runtime\.id/.test(body), f + ' 校验 sender.id');
@@ -70,10 +70,6 @@ for (const f of ['src/store/xbti/background.js', 'src/pro/post-tracking/backgrou
   ok(/incognito/.test(body), f + ' 拒绝无痕页签');
   ok(body.includes('(?:x|twitter)') || body.includes('(x|twitter)'), f + ' 只认 x/twitter 来源页');
 }
-ok(read('src/store/xbti/background.js').includes("['self','lookup','feed','related','generate','publish']"),
-  'xbti action 白名单（0.1.31：confirm/visibility→feed/related/publish）');
-ok(read('src/store/xbti/background.js').includes("'ticket' in body || 'digest' in body"),
-  'xbti generate 拒绝伪造 ticket/digest');
 ok(!read('src/store/payout-feedback/background.js').includes('fetch('),
   'payout-feedback 不发送（服务端差距诚实降级）');
 
@@ -124,13 +120,13 @@ async function proApiTest() {
   vm.runInContext(sliceBetween(bg, '/* PRO-API-PURE-START */', '/* PRO-API-PURE-END */') +
     '\n;globalThis.__call = callXamProApi;', ctx);
   const call = ctx.__call;
-  eq(await call('/api/pro/xbti', { method: 'POST', body: { action: 'self' } }),
+  eq(await call('/api/pro/post-tracking', { method: 'POST', body: { action: 'list' } }),
     { ok: true, active: true }, 'callXamProApi 正常回包');
-  eq(calls[0].url, 'https://xhelper.pages.dev/api/pro/xbti', '只打自家域名');
+  eq(calls[0].url, 'https://xhelper.pages.dev/api/pro/post-tracking', '只打自家域名');
   ok(calls[0].opts.credentials === 'omit' && calls[0].opts.redirect === 'error' &&
      calls[0].opts.referrerPolicy === 'no-referrer', '不带 Cookie/不跟重定向/不带 Referer');
   ok(calls[0].opts.headers.authorization === 'Bearer tok', '令牌只进 Authorization 头');
-  for (const bad of ['/api/pro/../admin', '/api/pro/xbti?x=1', 'https://xguru.org/api/pro/xbti',
+  for (const bad of ['/api/pro/../admin', '/api/pro/post-tracking?x=1', 'https://xguru.org/api/pro/post-tracking',
                      '/api/payout-feedback', '', null]) {
     const before = calls.length;
     let code = '';
@@ -168,7 +164,7 @@ for (const f of newFiles.concat(['src/store-adapter.js'])) {
       '数字一致 ' + f + ' ' + m[1].slice(0, 24));
   }
 }
-ok(pairs >= 250, '新文案 L 对覆盖量 ' + pairs);
+ok(pairs >= 160, '新文案 L 对覆盖量（xbti 移除后实测 167） ' + pairs);
 
 // ---- 数字双跑期望（官方包同 fixture） ----
 let lang = 'zh';
@@ -250,24 +246,6 @@ eq(['0', '1', '999', '1,000', '12,345', '1.5', ' 42 ', '', 'abc', '1万', '-5', 
 const notice = require(path.join(ROOT, 'src/pro/post-tracking/notice.js'));
 eq(notice.lane({ left: 0, top: 0, width: 302, height: 180 }, 600, [], []),
   { top: 12, height: 180 }, 'tracking notice lane 双跑');
-// xbti matcher 权重：D=8 / F=4 / 多 cue +2 / 引用帖 ×0.75（官方包双跑）
-vm.runInContext(read('src/store/xbti/collect.js'), ctx);
-vm.runInContext(read('src/store/xbti/recommend.js'), ctx);
-vm.runInContext(read('src/store/xbti/art.js'), ctx);
-const matcher = X.xbti.matcher({ confirmed: true, tags: ['AI 编程', '亲测'],
-  tagIds: ['D01', 'F01'], tagsEn: ['AI coding', 'hands-on'] }, false);
-eq([matcher({ text: '聊聊 AI 编程' }), matcher({ text: '亲测好用' }),
-    matcher({ text: 'AI 编程亲测' }), matcher({ text: '无关', quoted: { text: 'AI 编程' } }),
-    matcher({ text: '今天天气' }) || null],
-  [{ label: 'AI 编程', weight: 8, cue: 'AI 编程' }, { label: '亲测', weight: 4, cue: '亲测' },
-   { label: 'AI 编程', weight: 10, cue: 'AI 编程' }, { label: 'AI 编程', weight: 6, cue: 'AI 编程' },
-   null], 'xbti matcher 权重双跑');
-eq([X.xbti.labels({ tags: ['甲', '乙'], tagsEn: ['A', 'B'] }, true),
-    X.xbti.labels({ tags: ['甲', '乙'], tagsEn: ['A'] }, true),
-    X.xbti.title({ type: '甲型', typeEn: 'Type A' }, true),
-    X.xbti.title({ type: '甲型' }, true)],
-  [['A', 'B'], ['甲', '乙'], 'Type A', '甲型'], 'xbti labels/title 双跑');
-
 // emailPreview：外发邮件预览脱敏口径（正文截 140、链接剥除、缩略图只认
 // pbs.twimg、敏感/受保护/转帖不出预览；官方包双跑）
 const ptIndex = require(path.join(ROOT, 'src/pro/post-tracking/index.js'));

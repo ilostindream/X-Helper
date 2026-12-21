@@ -31,13 +31,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(s.includes('.xwb-body.pt-open'), 'pt-open 去二次挤压');
   ok(s.includes(':where(.xwb-root .pt-nav'), 'button reset 零特异性收窄');
 }
-/* B: WAR 22 条声明、xbti scenes 通配在 */
+/* B: WAR 20 条声明（xbti 移除后）、无 xbti 资源 */
 {
   const m = JSON.parse(read('manifest.json'));
   const war = m.web_accessible_resources || [];
   const res = war.flatMap((w) => w.resources || []);
-  ok(res.length === 22, 'WAR 22 条声明: ' + res.length);
-  ok(res.some((r) => r.includes('xbti/scenes')), 'WAR 含 xbti scenes');
+  ok(res.length === 20, 'WAR 20 条声明: ' + res.length);
+  ok(!res.some((r) => r.includes('xbti')), 'WAR 无 xbti 资源');
   ok(res.some((r) => r.includes('loading-dance/partners')), 'WAR 含 partners');
   const cs = m.content_scripts || [];
   ok(cs.length >= 4, 'content_scripts 分组在');
@@ -46,13 +46,13 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 for (const f of ['README.md', 'STORE.md', 'docs/privacy.html']) {
   const s = read(f);
   ok(s.includes('/api/pro/post-tracking'), f + ' 披露追踪请求');
-  ok(s.includes('不收集不外发本人帖子'), f + ' XBTI 未上线不外发');
+  ok(!/xbti/i.test(s), f + ' XBTI 已移除无披露残留');
   ok(s.includes('提交不会发送'), f + ' 反馈不发送');
   ok(!s.includes('未配对时除版本检查 GET 外零请求'), f + ' 无旧零请求假宣称');
 }
 {
   const s = read('STORE.md');
-  ok(s.includes('共 22 条静态资源声明'), 'STORE WAR 条数实情');
+  ok(s.includes('共 20 条静态资源声明'), 'STORE WAR 条数实情');
   ok(!s.includes('几乎所有功能都能单独开关'), 'STORE 开关宣称修正');
   const c = read('CHANGELOG.md');
   ok(c.includes('XBTI 创作类型入口与面板'), 'CHANGELOG 入口口径');

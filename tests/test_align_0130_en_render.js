@@ -1,7 +1,7 @@
 'use strict';
 /* 0.1.30 英文态渲染实证锁定（2026-12-20，harness: .en-render-c）：
  * notification 卡本体此前永不渲染（host.metadata 缺图节点字段 +
- * media 形状映射错 + 轻量写入抹父帖/媒体）；xbti 身份链 uid 被丢
+ * media 形状映射错 + 轻量写入抹父帖/媒体）；身份链 uid 被丢
  * （ensureAuthor/mergeAuthors/buildAccount 三处）；年度 banner split
  * 媒体查询级联顺序漂移；巡检卡 handle 空（author/authorHandle 形状）。 */
 const fs = require('fs'), path = require('path'), assert = require('assert');
@@ -26,7 +26,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(s.includes('media: (Array.isArray(rec.media) && rec.media.length) ? rec.media : (prev.media || [])'),
     'putTweetData 合并保留 media');
 }
-{ // xbti 身份链：uid 三处不丢
+{ // 身份链：uid 三处不丢
   const s = read('src/content.js');
   ok(s.includes('ensureAuthor(h, it.name, it.avatar, it.fc, it.uid)'), 'record 传 uid 给 ensureAuthor');
   ok(/if \(!a\.uid && \/\^\\d\{1,25\}\$\/\.test\(String\(uid \|\| ''\)\)\) a\.uid = String\(uid\)/.test(s),

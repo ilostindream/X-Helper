@@ -128,7 +128,7 @@
       if (!plain(a)) continue;
       authorTotal++;
       out[h] = {
-        // uid：原版 acct.userId 落盘口径，xbti knownId 靠它（数字 id 才留）
+        // uid：原版 acct.userId 落盘口径，身份判定靠它（数字 id 才留）
         uid: /^\d{1,25}$/.test(String(a.uid || '')) ? String(a.uid) : '',
         name: sstr(a.name, 80) || h, avatar: sstr(a.avatar, 500),
         fc: Number.isFinite(a.fc) ? a.fc : -1,

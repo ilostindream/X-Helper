@@ -3553,26 +3553,18 @@
       return;
     }
     if (!bmNonce || d.nonce !== bmNonce) return;
-    if (d.type === 'fetch') bmFetchUserTweets(d.reqId, d.handle, { pageSize: d.pageSize, cursor: d.cursor, userId: d.userId });
+    if (d.type === 'fetch') bmFetchUserTweets(d.reqId, d.handle);
   });
   // 响应回显 bmNonce（我方安全加固，原版无）：benchmarks-ui.js 验章+reqId 才落盘
   const bmPost = (data) => { try { window.postMessage(Object.assign({ source: BM_RES }, data, { nonce: bmNonce }), location.origin); } catch (e) {} };
 
   const bmInFlight = {};
-  async function bmFetchUserTweets(reqId, handle, opts) {
+  async function bmFetchUserTweets(reqId, handle) {
     const done = (data) => bmPost(Object.assign({ type: 'fetchResult', reqId }, data));
     const h = String(handle || '').replace(/^@+/, '').trim();
     if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) { done({ ok: false, error: 'bad_handle' }); return; }
-    // 商店版 0.1.31 net-tap.js creator-page 分页：pageSize===60 时 count 60 + 合法 cursor，
-    // 其余保持咱们对标抓取 count 40 既有口径。分页请求与普通抓取不合并 in-flight。
-    const paging = (opts && opts.pageSize === 60)
-      ? { count: 60, ...(typeof opts.cursor === 'string' && opts.cursor.length <= 4096 && opts.cursor ? { cursor: opts.cursor } : {}) }
-      : null;
-    // in-flight 键与 handle 本体分开：此前 low 带分页后缀后又拿去和
-    // screen_name/handle 比较，creator-page 分页恒不相等，profile 恒 null，
-    // xbti posts 本地回退 collect 因 !profile 全灭（0.1.31 round2 A）。
     const low = h.toLowerCase();
-    const flightKey = low + (paging ? '|60|' + (paging.cursor || '') : '');
+    const flightKey = low;
     if (bmInFlight[flightKey]) { bmInFlight[flightKey].push(done); return; }
     const waiters = [done]; bmInFlight[flightKey] = waiters;
     const finish = (data) => { delete bmInFlight[flightKey]; waiters.forEach((fn) => { try { fn(data); } catch (e) {} }); };
@@ -3596,26 +3588,17 @@
         return { res, text };
       } finally { clearTimeout(timer); }
     };
-    // 商店版 net-tap BM_FETCH_REQ：调用方已给 userId 时不依赖资料反查
-    // 拿 id（咱们仍拉 profile 供 xbti collect 校验 handle/protected，
-    // 拉取失败不丢种子 id）。
-    const seedUserId = (paging && opts && /^\d+$/.test(String(opts.userId || ''))) ? String(opts.userId) : '';
-    let profile = null, userId = seedUserId, lastErr = ''; const errs = []; const noteErr = (e) => { if (e && errs.indexOf(e) < 0) errs.push(e); lastErr = errs.join(' / '); };
-    // round3 安全：分页续页已有种子 id 时跳过资料阶段（原版 net-tap 同口径），
-    // 首屏 collect 仍拉 profile 供 handle/protected 校验。
-    const skipProfile = !!(paging && paging.cursor && seedUserId);
+    let profile = null, userId = '', lastErr = ''; const errs = []; const noteErr = (e) => { if (e && errs.indexOf(e) < 0) errs.push(e); lastErr = errs.join(' / '); };
     // ① v1.1 users/show 秒拿 id+资料：不依赖 GraphQL queryId 发现
     // （UserByScreenName 无兜底编号、首页无模板时反查必然失败，是此前空白主因）
     try {
-      if (skipProfile) throw Object.assign(new Error('skip_profile'), { __skip: 1 });
       const r = await fetchText(location.origin + '/i/api/1.1/users/show.json?screen_name=' + encodeURIComponent(h));
       if (r.res && r.res.ok) {
         const j = JSON.parse(r.text);
         if (j && String(j.screen_name || '').toLowerCase() === low) {
           userId = String(j.id_str || j.id || '');
           // bio/website：原版 net-tap parseUserByScreenName 展开
-          // extractAuthorRecordFromNode（bio/website{label,url}），xbti
-          // collect 的 me.bio/me.website 消费；users/show 同形补齐。
+          // extractAuthorRecordFromNode（bio/website{label,url}）；users/show 同形补齐。
           const siteUrl = j.entities && j.entities.url && Array.isArray(j.entities.url.urls)
             && j.entities.url.urls[0] && j.entities.url.urls[0].expanded_url || '';
           profile = { handle: j.screen_name, name: j.name || '', avatar: j.profile_image_url_https || '',
@@ -3625,12 +3608,8 @@
         }
       } else {
         noteErr('users_show_http_' + (r.res && r.res.status));
-        // 商店版 net-tap：资料阶段 429 立即回 rate_limited，不再级联
-        // 打 UserByScreenName/UserTweets 放大限流（有种子 id 时除外，
-        // UserTweets 是另一限流桶，仍可试）。
-        if (paging && !seedUserId && r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
       }
-    } catch (e) { if (!e || !e.__skip) noteErr('users_show_' + String((e && e.message) || e)); }
+    } catch (e) { noteErr('users_show_' + String((e && e.message) || e)); }
     if (!userId) {
       // users/show 已下线时走页面同款 UserByScreenName：优先原样重放捕获模板（只换 screen_name）
       try {
@@ -3663,8 +3642,7 @@
             }
           } else {
             noteErr('user_by_screen_name_http_' + (r.res && r.res.status));
-            if (paging && r.res && r.res.status === 429) { finish({ ok: false, status: 429, error: 'rate_limited', profile, rateRemaining, rateReset }); return; }
-          }
+            }
         }
       } catch (e) { noteErr('user_by_screen_name_' + String((e && e.message) || e)); }
     }
@@ -3675,10 +3653,8 @@
       if (mutTwTpl) {
         try {
           const r = await fetchText(xamReplayUrl('UserTweets', mutTwTpl,
-            paging ? { userId: String(userId), ...paging } : { userId: String(userId), count: 40 }));
-          // 分页空页（游标越界/无帖）原版 net-tap 照回 ok+tweetsBody 由消费方判空停翻；
-          // 要求 full_text 会把空页当失败级联重试 4 个 qid。非分页保持旧口径。
-          if (r.res && r.res.ok && r.text.length > 20 && (paging || r.text.indexOf('full_text') >= 0)) {
+            { userId: String(userId), count: 40 }));
+          if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
             finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return;
           }
           noteErr('usertweets_tpl_http_' + (r.res && r.res.status));
@@ -3687,9 +3663,9 @@
       }
       const tried = {};
       let qid = await mutDiscoverQidOp('UserTweets', false);
-      for (let attempt = 0; attempt < (paging ? 2 : 4) && qid && !tried[qid]; attempt++) { // round3：分页失败不级联 4 个 qid
+      for (let attempt = 0; attempt < 4 && qid && !tried[qid]; attempt++) {
         tried[qid] = 1;
-        const vars = { userId: String(userId), ...(paging || { count: 40 }), includePromotedContent: true,
+        const vars = { userId: String(userId), count: 40, includePromotedContent: true,
           withQuickPromoteEligibilityTweetFields: true, withVoice: true };
         const url = location.origin + '/i/api/graphql/' + qid + '/UserTweets?variables=' +
           encodeURIComponent(JSON.stringify(vars)) + '&features=' +
@@ -3697,9 +3673,7 @@
           '&fieldToggles=' + encodeURIComponent(JSON.stringify({ withArticlePlainText: false }));
         try {
           const r = await fetchText(url);
-          // 分页空页（游标越界/无帖）原版 net-tap 照回 ok+tweetsBody 由消费方判空停翻；
-          // 要求 full_text 会把空页当失败级联重试 4 个 qid。非分页保持旧口径。
-          if (r.res && r.res.ok && r.text.length > 20 && (paging || r.text.indexOf('full_text') >= 0)) {
+          if (r.res && r.res.ok && r.text.length > 20 && r.text.indexOf('full_text') >= 0) {
             finish({ ok: true, status: r.res.status, body: r.text, profile, rateRemaining, rateReset }); return;
           }
           noteErr('usertweets_http_' + (r.res && r.res.status));
@@ -3709,8 +3683,7 @@
       }
     }
     // ③ v1.1 时间线兜底：按 screen_name 直拉，不需要 id/编号，保证秒存
-    // creator-page 分页不走此兜底（商店版 0.1.31 只回 GraphQL tweetsBody）。
-    for (const key of (paging ? [] : (userId ? ['user_id=' + encodeURIComponent(userId), 'screen_name=' + encodeURIComponent(h)] : ['screen_name=' + encodeURIComponent(h)]))) {
+    for (const key of (userId ? ['user_id=' + encodeURIComponent(userId), 'screen_name=' + encodeURIComponent(h)] : ['screen_name=' + encodeURIComponent(h)])) {
     try {
       const url = location.origin + '/i/api/1.1/statuses/user_timeline.json?' + key +
         '&count=40&include_rts=1&exclude_replies=false&tweet_mode=extended';

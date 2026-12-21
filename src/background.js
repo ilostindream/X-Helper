@@ -9,7 +9,7 @@ globalThis.window = globalThis; // license-core.js 以 window.XAM 挂载，SW �
 // round11a SW 瘦身：settings.js(62.9KB)+workbench-core.js(249.4KB) 移出闭包，
 // SW 只用 storageKeys 表与换仓 planAccountSwitch，改载逐字搬运的 sw-core.js(7.8KB)，
 // 双跑测试锁死不漂移。经典 SW importScripts 只能初始求值期调用，不做 handler 懒加载。
-importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'store/xbti/background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js'); // 0.1.30 新模块后台（xbti/post-tracking/payout-feedback，注册 XAM.bgHandlers） // round6 license-core: proAuthToken 验签+到期校验，过期钥不外发 // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // sw-core：storageKeys+换仓事务 planAccountSwitch（逐字同 settings/workbench-core） // round12 i18n 拆分：SW 只载 30 键子集 i18n-sw.js（全量词典改 JSON 懒加载，守卫 tests/test_align_0130_round12b.js）
+importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js'); // 0.1.30 新模块后台（post-tracking/payout-feedback，注册 XAM.bgHandlers） // round6 license-core: proAuthToken 验签+到期校验，过期钥不外发 // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // sw-core：storageKeys+换仓事务 planAccountSwitch（逐字同 settings/workbench-core） // round12 i18n 拆分：SW 只载 30 键子集 i18n-sw.js（全量词典改 JSON 懒加载，守卫 tests/test_align_0130_round12b.js）
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const L3 = (zh, en, ja) => { try { const l = globalThis.XAM && globalThis.XAM.I18n && globalThis.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
 const KEY = 'xam_data_v1';
@@ -20,8 +20,18 @@ const BRIDGE_KEY = 'xam_bridge_v1';   // 网站联动：配对令牌（只存本
 let writeChain = Promise.resolve();
 const SCHEMA_KEY = 'xam_schema_v1';
 const DEAD_KEYS = ['xam_hot_auto_v1']; // 只删真死键：其余曾误删活标记致升级丢关系数据
+// XBTI 模块已完整移除（2026-12-21 Stone 定）：升级时清掉其偏好键与悬停帖子流缓存键
+const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:'];
 try { chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.remove(DEAD_KEYS, () => void chrome.runtime.lastError);
+  try {
+    const sweep = (keys) => {
+      const dead = (keys || []).filter((k) => DEAD_KEY_PREFIXES.some((p) => k.indexOf(p) === 0));
+      if (dead.length) chrome.storage.local.remove(dead, () => void chrome.runtime.lastError);
+    };
+    if (chrome.storage.local.getKeys) chrome.storage.local.getKeys((keys) => { void chrome.runtime.lastError; sweep(keys); });
+    else chrome.storage.local.get(null, (all) => { void chrome.runtime.lastError; sweep(Object.keys(all || {})); });
+  } catch (e) {}
   chrome.storage.local.set({ [SCHEMA_KEY]: 1 }, () => void chrome.runtime.lastError);
   if (details && details.reason === 'install') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
 }); } catch (e) {}
@@ -880,7 +890,7 @@ function planImportApply(cur, payload, scopedKeys, todayStr, baseOk) {
   const inPatch = impPlainBg(pl.patch) ? pl.patch : {};
   if (impPlainBg(inPatch.xam_data_v1)) patch.xam_data_v1 = inPatch.xam_data_v1;
   if (impPlainBg(inPatch.xam_settings_v1)) {
-    // 0.1.30 第二轮 C：proEmail/proActive/proPeriodEnd 是 xbti/post-tracking
+    // 0.1.30 第二轮 C：proEmail/proActive/proPeriodEnd 是 post-tracking
     // 后台的身份/Pro 门判据（宿主恒注入 proEmail:''、无合法写入方），crafted
     // 备份不得借导入 settings 注入冒充已登录/已开通，一律剥离不落盘。
     const settings = Object.assign({}, inPatch.xam_settings_v1);
@@ -1821,16 +1831,16 @@ function proDegradeError(cls) {
   return err;
 }
 // Pro 服务端调用：统一降级形状 {ok:false, code, error, degradeTo, serverPending}，永不带令牌
-/* 0.1.30 xbti/post-tracking 服务端通道（原版 membership/background.js
+/* 0.1.30 post-tracking 服务端通道（原版 membership/background.js
  * callXguruProApi 形状照搬：readApiResult 错误码/status/reason 透传）：
- * 端点改咱们 xhelper.pages.dev（/api/pro/xbti、/api/pro/post-tracking
+ * 端点改咱们 xhelper.pages.dev（/api/pro/post-tracking
  * 尚未上线，404/网络失败诚实抛错走模块 connection/login_required 口径，
  * 不假造成功）；令牌统一走 proAuthToken（配对令牌/license 钥），不带
  * Cookie（原版 cookie 会话登录咱们无等价物，属服务端差距）。 */
 /* PRO-API-PURE-START */
 async function callXamProApi(path, opts) {
   // 0.1.30 第二轮 C：带令牌通道只认 /api/pro/<slug> 形状，防调用方误传
-  // ../ 或带查询串的路径把令牌送到同域其他端点（现调用方为 xbti/post-tracking 两固定路径）。
+  // ../ 或带查询串的路径把令牌送到同域其他端点（现调用方为 post-tracking 固定路径）。
   if (!/^\/api\/pro\/[a-z][a-z0-9-]*$/.test(String(path || ''))) {
     throw Object.assign(new Error('invalid_path'), { code: 'invalid_path', status: 0 });
   }

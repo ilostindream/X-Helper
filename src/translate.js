@@ -605,7 +605,7 @@
     // 商店版 main.js 信息流装饰无侧栏路由门（:9878 等）+ 文章页不装饰：
     // 私信/设置/分析/文章页不挂译钮，已挂的随路由切入清掉。
     if (/^\/(i\/account_analytics|i\/jf\/|settings\/|messages|compose\/articles|articles)(\/|$)/.test(location.pathname || '')) { removeAll(); return; }
-    if (Date.now() - lastScrollAt < 350) { scheduleScan(500, dirty || null); return; } // round10 滚动守卫保留脏集，不退化全量
+    if (!dirty && Date.now() - lastScrollAt < 350) { scheduleScan(500, dirty || null); return; } // 全量扫描滚动守卫保留脏集；脏集即时挂译钮防停滚后批量撑高（同 content scanGuard 口径）
     let arts;
     try { arts = dirty ? Array.from(dirty).filter((a)=>a&&a.isConnected) : document.querySelectorAll('article[data-testid="tweet"]'); } catch (e) { return; }
     for (let i = 0; i < arts.length; i++) {
@@ -718,7 +718,7 @@
 
   try {
     // v1.9.111：走共享总线（全页一个观察器），不可用时自建
-    const trCb = (muts) => { if (s && s.trEnabled !== false) scheduleScan(500, window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null); };
+    const trCb = (muts) => { if (s && s.trEnabled !== false) scheduleScan(0, window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null); }; // 脏集即时（原版 rAF 口径）
     if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(trCb);
     else new MutationObserver(trCb).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}

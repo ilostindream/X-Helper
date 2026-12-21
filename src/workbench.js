@@ -1511,7 +1511,7 @@
     // 弹窗焦点陷阱：aria-modal 弹窗打开时 Tab 只在弹窗内循环，Esc 关巡检设置
     if (firstBind) document.addEventListener('keydown', (e) => {
       // round5 无障碍 P1：照原版 main.js:9640-9647 全局守卫——合成/defaultPrevented/
-      // 原生 dialog[open]/shadow 宿主（xbti/annual）层内事件不抢，防一键关两层与 Tab 卡死
+      // 原生 dialog[open]/shadow 宿主（annual 等）层内事件不抢，防一键关两层与 Tab 卡死
       if (e.isTrusted === false || e.defaultPrevented) return;
       try { const path = e.composedPath ? e.composedPath() : []; if (path.some((n) => n && n.tagName === 'DIALOG' && n.open)) return; } catch (err) {}
       if (document.activeElement && document.activeElement.shadowRoot) return;
@@ -4998,10 +4998,8 @@
     };
     return { acct, model };
   }
-  // 0.1.30 panelTools 宿主消费：annual/post-tracking/xbti 全部 create（不再只取 [0]）
+  // 0.1.30 panelTools 宿主消费：annual/post-tracking 全部 create（不再只取 [0]）
   let panelToolsList = null;
-  let xbtiPrefsCache = '';
-  let xbtiPrefsHandle = '';
   let panelToolsHandle = '';
   let panelToolsSettingsKey = '';
   function panelHostApi() {
@@ -5017,65 +5015,6 @@
             onboardModal: false, celebrateModal: false } };
       },
       detected: () => String(panelHandle() || '').toLowerCase(),
-      avatar: () => (account && account.avatar) || '',
-      lang: () => lang() === 'en' ? 'en' : 'zh',
-      // 原版 main.js profile: h=>getAuthorProfile(h)（任意作者档案缓存）；
-      // 自己优先回宿主账号（userId/avatar 最新），他人走 content 桥。
-      profile: (h) => (String(h || '').toLowerCase() === String(panelHandle() || '').toLowerCase()
-        ? { handle: panelHandle(), userId: (account && account.userId) || '', avatar: (account && account.avatar) || '' }
-        : (X.authorProfile ? X.authorProfile(h) : null)),
-      preferences: () => (xbtiPrefsHandle === String(panelHandle() || '').toLowerCase() ? xbtiPrefsCache : ''),
-      savePreferences: async (value) => {
-        const h = String(panelHandle() || '').toLowerCase();
-        if (!h) return;
-        xbtiPrefsCache = String(value || '').slice(0, 2500); xbtiPrefsHandle = h; // 与原版 normalizePersona 2500 帽同口径
-        try { await chrome.storage.local.set({ ['xam_xbti_prefs_v1:' + h]: xbtiPrefsCache }); } catch (e) {}
-      },
-      // 商店版 0.1.31 main.js creatorPage：60 条分页原始体，不置抓取中状态；
-      // 限流中拒绝（原版无 owner 限制，hover 他人帖子流亦走此口）、429/剩余<10 记限流闸（updateRateLimit 等价）。
-      creatorPage: async (owner, userId, cursor) => {
-        if (bmRateLimitedUntil > Date.now()) return { ok: false, rateLimited: true };
-        const BX = G.XAM && G.XAM.benchmarks;
-        if (!BX || typeof BX.creatorPage !== 'function') return { ok: false };
-        const viewer = String(panelHandle() || '').toLowerCase();
-        const msg = await BX.creatorPage(owner, userId, cursor);
-        // 原版 handleBmFetchDone creator-page：抓取中切号回 {ok:false}，
-        // 不把旧号语境的原始体喂给新号 hover。
-        if (String(panelHandle() || '').toLowerCase() !== viewer) return { ok: false };
-        if (msg && (msg.status === 429 || (msg.rateRemaining != null && Number(msg.rateRemaining) < 10))) {
-          const gate = C.rateGateUntil(Date.now(), bmRateLimitedUntil, msg.status || 0, msg.rateReset, msg.rateRemaining);
-          if (gate > bmRateLimitedUntil) { bmRateLimitedUntil = gate; try { chrome.storage.local.set({ [BM_GATE_KEY]: bmRateLimitedUntil }); } catch (e) {} }
-        }
-        return msg;
-      },
-      // 原版 main.js recent: owner=>fetchBenchmarkOne(owner,{handle:owner},'profile')
-      // 回 {ok,profile,tweetsBody} 原始体，xbti collect 读 result.profile/
-      // tweetsBody/rateLimited；此前回 acct.posts 数组，profile/tweetsBody
-      // 恒空、bio/website/protected 全丢。走 fetchRaw 同通道（count 40）。
-      recent: async (owner) => {
-        if (bmRateLimitedUntil > Date.now()) return { ok: false, rateLimited: true };
-        const BX = G.XAM && G.XAM.benchmarks;
-        if (!BX || typeof BX.fetchRaw !== 'function') return { ok: false };
-        const viewer = String(panelHandle() || '').toLowerCase();
-        const msg = await new Promise((resolve) => BX.fetchRaw(owner, resolve));
-        if (String(panelHandle() || '').toLowerCase() !== viewer) return { ok: false };
-        if (msg && (msg.status === 429 || (msg.rateRemaining != null && Number(msg.rateRemaining) < 10))) {
-          const gate = C.rateGateUntil(Date.now(), bmRateLimitedUntil, msg.status || 0, msg.rateReset, msg.rateRemaining);
-          if (gate > bmRateLimitedUntil) { bmRateLimitedUntil = gate; try { chrome.storage.local.set({ [BM_GATE_KEY]: bmRateLimitedUntil }); } catch (e) {} }
-        }
-        return msg;
-      },
-      syncPosts: async () => { try { render(); } catch (e) {} return annualAcctModel().acct.posts || []; },
-      detail: (id) => (annualAcctModel().acct.posts || []).find((x) => String(x.id) === String(id)) || null,
-      recommendations: () => { tab = 'hot'; render(); },
-      generate: (prompt) => new Promise((resolve) => {
-        try {
-          chrome.runtime.sendMessage({ type: 'xam_ai', payload: { user: String(prompt || ''), useStyle: false, useVoice: false, temperature: 0.5, maxTokens: 1200 } }, (res) => {
-            const text = res && (res.text || res.content);
-            resolve(text ? { ok: true, text: String(text) } : { ok: false, error: String((res && res.error) || 'ai_failed') });
-          });
-        } catch (e) { resolve({ ok: false, error: String((e && e.message) || e) }); }
-      }),
       send: (msg) => new Promise((resolve, reject) => {
         try {
           chrome.runtime.sendMessage(msg, (res) => {
@@ -5116,7 +5055,7 @@
     }
     const body = root.querySelector('.xwb-body');
     if (body) body.classList.add('body-wrap');
-    // XAM.styles 注入面板 shadow（post-tracking/xbti 样式）
+    // XAM.styles 注入面板 shadow（post-tracking 样式）
     const X = G.XAM || {};
     if (X.styles && !root.querySelector('style[data-xam-styles]')) {
       const st = document.createElement('style');
@@ -5136,15 +5075,6 @@
         panelToolsList = creates.map((create) => { try { return create(api); } catch (e) { return null; } }).filter(Boolean);
       }
       const curHandle = String(panelHandle() || '').toLowerCase();
-      if (curHandle && curHandle !== xbtiPrefsHandle) {
-        xbtiPrefsHandle = curHandle; xbtiPrefsCache = '';
-        try {
-          const key = 'xam_xbti_prefs_v1:' + curHandle;
-          // round4 A 升级模拟：旧存量偏好可能非字符串/超 2500 帽（帽为后加），
-          // 读入与 savePreferences 同口径归一，缺省空串不串号（键含 handle）。
-          chrome.storage.local.get(key, (r) => { if (xbtiPrefsHandle === curHandle) xbtiPrefsCache = (r && typeof r[key] === 'string') ? r[key].slice(0, 2500) : ''; });
-        } catch (e) {}
-      }
       if (panelToolsHandle && curHandle && curHandle !== panelToolsHandle) {
         panelToolsList.forEach((tool) => { try { if (tool.accountChanged) tool.accountChanged(); } catch (e) {} });
         try { if (X.payoutCelebration && X.payoutCelebration.close) X.payoutCelebration.close({ action: 'account-change' }); } catch (e) {}
@@ -5162,14 +5092,8 @@
       panelToolsList.forEach((tool, i) => {
         try {
           if (i === 0) { if (showing) tool.paint(model); else tool.hide(); }
-          // xbti（offerSetup 独有标记）：原版 main.js 每 render 全 paint、
-          // hidePanelUi 才 hide，paint/hide 都 hover.start()。此前只在
-          // tab=me paint，落首页/热点 tab 时 hover 伴随面板观察器永不
-          // 启动（须先逛一趟「我的」）。入口本就挂 .card>.head 下跨 tab
-          // 常驻，放行任意 tab paint 与原版一致；收起走 hide 保观察器。
-          else if (tool.offerSetup && !collapsed && tool.paint) tool.paint();
           else if (showing && tool.paint) tool.paint();
-          else if (collapsed && tool.hide) tool.hide(); // 原版 hide 仅面板收起；切 tab 不 reset xbti
+          else if (collapsed && tool.hide) tool.hide();
         } catch (e) {}
       });
     } catch (e) {}

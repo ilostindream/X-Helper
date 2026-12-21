@@ -9,7 +9,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.280', '未升版');
+ok(manifest.version === '1.9.281', '未升版');
 
 /* ---- 1) manifest 同 world 重复注入清零（round11 开销实证 2.30MB） ---- */
 {

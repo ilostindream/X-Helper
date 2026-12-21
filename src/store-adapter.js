@@ -79,17 +79,7 @@
     calendarDaysBetween: (a, b, tz) => X.Timezone && X.Timezone.calendarDaysBetween(a, b, tz),
     postingCell: (ms, tz) => X.Timezone && X.Timezone.postingCell(ms, tz),    fmtHM: (ms, tz) => X.Timezone && X.Timezone.fmtHM(ms, tz || (X.Timezone.current && X.Timezone.current())),
   };
-
-  // 0.1.31 xbti：view.STORE_ID 原版为商店 ID 并据此设 storeRequired 门；
-  // 咱们未上架回填前恒空（不设门、不假装商店版），上架后回填即同口径。
-  if (X.view.STORE_ID === undefined) X.view.STORE_ID = '';
   X.view.getTimezone = X.view.getTimezone || tzCurrent;
-  // 0.1.31 xbti posts.js 升级条吉祥物：原版 xp.proView.PRO_MASCOT_SVG，
-  // 咱们等价物 aiSpriteCore.PRO_MASCOT_SVG（workbench 同源消费）。
-  X.proView = X.proView || {};
-  if (!('PRO_MASCOT_SVG' in X.proView)) Object.defineProperty(X.proView, 'PRO_MASCOT_SVG', {
-    get: () => (X.aiSpriteCore && X.aiSpriteCore.PRO_MASCOT_SVG) || '',
-  });
   X.estimate = X.estimate || {
     etaDays: (daily, target, currentOverride) => {
       const EC = X.EarningsCore;
@@ -103,10 +93,6 @@
   };
   X.share = X.share || {
     WEBSITE_URL: SITE_URL,
-    // 商店版 0.1.31 content/share.js saveLabel/fillLabel：xbti view 同步消费，
-    // 海报模块 idle 延后，故 document_start 适配层同文案同图标提供（与 share-poster.js 同源字符串，改一处须同步另一处）。
-    saveLabel: (L) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>' + L('保存到本地', 'Save image', '画像保存'),
-    fillLabel: (L) => '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>' + L('填入到 X', 'Fill in X', 'Xに入力'),
     storeUrl: () => SITE_URL,
     loadBitmap: async (url, signal) => {
       // 0.1.30 第二轮 C：同 background 各 fetch 口径不带 Referer；图片封顶
@@ -125,7 +111,7 @@
     },
     // 原版 postToX 一键发布不移植（代发帖不在服务范围）：只填入发帖框，
     // 用户本人审核后手动发送；返回值形状与原版 modal 消费口径一致。
-    // round11c：海报模块 idle 未到时排队等待，不再立刻报 no-composer 让年报/XBTI
+    // round11c：海报模块 idle 未到时排队等待，不再立刻报 no-composer 让年报
     // 填入静默失败；等待期间调用方取消（关弹窗）即放弃。
     whenPoster: (timeoutMs, isCancelled) => waitIdleModule(
       () => (X.SharePoster && X.SharePoster.openSharePoster ? X.SharePoster : null), timeoutMs, isCancelled),
@@ -179,7 +165,7 @@
     },
   };
 
-  /* ---- 0.1.30 新模块依赖（xbti/post-tracking/notification-people/parent/payout-feedback）----
+  /* ---- 0.1.30 新模块依赖（post-tracking/notification-people/parent/payout-feedback）----
    * view.L/fmtCount/fmtAgo/formatFeedViewCount/ICONS/TIP_POST_BADGE_HTML/
    * copilotIconUrl/renderPostAuthor 照搬原版 content/view.js 对应处；
    * copilot.parseStatusHref/replyVisible/isInsideQuotedCard 照搬 core/copilot.js；

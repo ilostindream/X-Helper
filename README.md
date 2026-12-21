@@ -8,7 +8,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存归档」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、推文归档与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，版本更新检查每 6 小时只读 GET 一次版本号（无独立开关），AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.280** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.281** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -25,8 +25,8 @@
 | 账号情报 | 每个账号旁显示粉丝数徽标（按量级配色、可附关注比）；质量标签（互关/大V/疑似互粉号/新号/老号/高互动/低活跃）；内容方向标签（AI编程/智能体/AI视频…，每方向一色，词典可自定义）；悬停详情卡；本地记录近 7 天粉丝变化；列表淡化低质账号 |
 | 年度报告与分享 | 年度数据报告海报（多套模板、隐藏金额脱敏、保存本地或填入发帖框由你手动发布）、收益分享海报、一键全部点赞、作者背景卡与作者洞察 |
 | 创作者工作台 | 右侧面板「数据/创作/热点/对标」：今日实时与近 7 天曝光明细、收益预估与打款、热点池与起势热帖探头、对标账号/写作分身与风格卡、创作台选题库/草稿箱/作品、多账号数据隔离 |
-| 0.1.30 新增（未定版） | 加载动画（双精灵舞）、通知人物卡/父帖上下文（含隐藏/屏蔽等原生菜单聚焦）为本地功能可用；XBTI 创作类型（生成/身份卡/身份卡头像悬停展示/热点推荐，悬停帖子流见下行 0.1.31）、帖子追踪（服务端账本/达标邮件）、收益预估反馈上报依赖服务端接口，未上线、诚实降级，不计入已解锁权益 |
-| 0.1.31 新增（未定版） | 悬停作者卡的创作者帖子流（热门/最新，服务端帖子流未上线时回退只读该账号 X 主页帖子、本机渲染）为本地可用；XBTI 产品管理（产品位选择/编辑）随身份卡依赖服务端 profile，未上线、当前不可达，不计入已解锁权益；收益/年度报告/作者卡/帖子追踪等时间口径统一到设置里的统计时区（默认 auto：中文界面 Asia/Shanghai、英文界面 America/New_York、其他系统时区；时间线活跃徽章仍按本地自然日）；分享试用 revoked/expired 状态如实展示、不再误报未开通，但试用提交/审核/发码服务端未上线，当前提交与查状态降级失败、领不到试用 |
+| 0.1.30 新增（未定版） | 加载动画（双精灵舞）、通知人物卡/父帖上下文（含隐藏/屏蔽等原生菜单聚焦）为本地功能可用；帖子追踪（服务端账本/达标邮件）、收益预估反馈上报依赖服务端接口，未上线、诚实降级，不计入已解锁权益 |
+| 0.1.31 新增（未定版） | 收益/年度报告/作者卡/帖子追踪等时间口径统一到设置里的统计时区（默认 auto：中文界面 Asia/Shanghai、英文界面 America/New_York、其他系统时区；时间线活跃徽章仍按本地自然日）；分享试用 revoked/expired 状态如实展示、不再误报未开通，但试用提交/审核/发码服务端未上线，当前提交与查状态降级失败、领不到试用 |
 | 会员 | AI 自备 Key 免费不限量（也可切 X Grok 引擎（仅文本对话；Grok 生图待 Stone 拍板、未移植）；Pro 云端出稿与分享试用服务端未上线、当前降级报错）；Pro 月 ¥18 / 季 ¥45 / 年 ¥128（价格与收款通道口径待最终拍板，上线前以官网定价页为准），许可密钥本地验签（主动用 Pro 云端功能时密钥作鉴权发往 xhelper.pages.dev，服务端未上线时降级报错），免费层限额见下方功能目录 |
 
 <!-- GEN:features -->
@@ -280,7 +280,7 @@
 
 - 数据主要保存在浏览器本地（`chrome.storage.local`，另有少量页面 localStorage 偏好与 queryId 缓存，卸载扩展不一定清除后者）。**网络请求按默认状态分三组（与 STORE.md、docs/privacy.html 同一口径）**：
 - **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET 通知 All+Mentions 双路接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）；版本更新检查（每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号，不带 Cookie、不含账号与本机数据，无独立开关）。
-- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；XBTI 创作类型（生成/身份卡/产品管理/相关推荐依赖服务端与邮箱绑定，均未上线，当前点生成只会提示通道未上线、不收集不外发本人帖子；悬停作者卡时扩展会向 xhelper.pages.dev 发帖子流/身份卡查询请求（含目标账号名/ID，服务端未上线时失败降级），帖子流随即回退为带登录态只读该账号 X 主页帖子并在本机渲染，身份卡则不展示）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；收益预估反馈（表单可填，但反馈通道未上线，提交不会发送、内容不落盘）。加载动画与通知父帖上下文为本地渲染，不发请求。
+- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；收益预估反馈（表单可填，但反馈通道未上线，提交不会发送、内容不落盘）。加载动画与通知父帖上下文为本地渲染，不发请求。
 - **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对时除版本检查 GET、以及你手动触发的帖子追踪/Pro 云端功能请求外零请求）。
 - 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 2.5–4.5 秒、可停止），不点不发；「一键发布」同理需你点击。
 - 会话口径：上述同源请求仅在内存中读取页面会话的 ct0 与请求认证头并复用页面自己的请求模板；不落盘、不发送给 X 以外任何方。无遥测、无第三方 SDK、无远程代码。
@@ -470,11 +470,11 @@ tests/
   test_align_0131_round4_a.js
   test_align_0131_round4_b.js
   test_align_0131_round4_c.js
-  test_align_0131_round5_a.js
   test_align_0131_round5_b.js
   test_align_0131_round5_c.js
   test_article_image_caption.js
   test_article_import_code_block.js
+  test_article_import_panel_collapse.js
   test_article_import_rev9_completeness.js
   test_articles_route_freeze.js
   test_audit_align_round.js
@@ -493,6 +493,7 @@ tests/
   test_cbatch_ui.js
   test_composer_icons_row.js
   test_copilot_blue_quote_align.js
+  test_creator_card_removed.js
   test_delta_arrow_colors.js
   test_doc_version_consistency.js
   test_e_since_payout_align.js
@@ -709,6 +710,7 @@ tests/
   test_store_0_1_26_align_round9_e_manifest_bg_settings_i18n.js
   test_store_0_1_29_align.js
   test_store_0_1_29_round2_part2.js
+  test_timeline_scroll_jump.js
   test_tooltip_black_bubble.js
   test_trend_insight_motion.js
   test_unpushed_refs_audit.js

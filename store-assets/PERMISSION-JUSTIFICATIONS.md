@@ -1,6 +1,6 @@
 # 商店审核说明草稿（第八轮上架前审计，2026-12-20）
 
-> 草稿，未提交。对应 v1.9.280 定版（2026-12-21）；提交前复核再用。
+> 草稿，未提交。对应 v1.9.281 定版（2026-12-21）；提交前复核再用。
 > 待 Stone 拍板项不在此预设结论：unlimitedStorage 去留、BYOK redirect、空态构成、mood 单份化、内嵌图改 WAR、icon32/512、收款、WAR/matches 子域通配。
 
 ## Single purpose（单一用途，Chrome 必填）
@@ -44,5 +44,5 @@ EN: X Helper enhances the X (Twitter) web app for creators: it shows local timel
 
 1. 隐私政策公开 URL 未发布（`docs/privacy.html` 正文已备；启用 GitHub Pages 前先移出 `docs/XGURU-STUDY.md`）。
 2. 真实截图 4 张（1280×800）、宣传图、Edge logo 300×300 文件不在仓。
-3. STORE.md 状态行与 zip 名已随 v1.9.280 定版同步（2026-12-21）。
+3. STORE.md 状态行与 zip 名已随 v1.9.281 定版同步（2026-12-21）。
 4. 收款宣称待 Stone 拍板（见 STORE.md / README 现行文案，未在此预设）。版权/AGPL 口径已定（2026-12-20）：基于 XGuru（AGPL-3.0）二次开发、本项目同以 AGPL-3.0-only 发布，品牌名称与图标不随代码协议授权。

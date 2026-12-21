@@ -511,9 +511,8 @@
     const fc = num(me.fc);
     return {
       handle,
-      // 原版 acct.userId（store.js mergeOverview/mergeContent 落盘）：xbti
-      // knownId/collect 身份判定靠它，此前 buildAccount 丢弃 authors 的 uid，
-      // 宿主 account.userId 恒空、xbti restore/generate 身份恒失败。
+      // acct.userId 落盘口径：身份判定靠它，此前 buildAccount 不带 authors 的 uid，
+      // 宿主 account.userId 恒空、身份判定恒失败。
       userId: /^\d{1,25}$/.test(String(me.uid || me.userId || '')) ? String(me.uid || me.userId) : '',
       name: clean(me.name) || handle,
       avatar: clean(me.avatar),

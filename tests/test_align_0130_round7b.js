@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.280', '未升版');
+ok(manifest.version === '1.9.281', '未升版');
 ok(manifest.permissions.includes('unlimitedStorage'), 'unlimitedStorage 已申请（10MB 非硬配额）');
 
 /* ---- 1) 行为：mergeAuthors 作者总数封顶 20000（base+add 累计） ---- */

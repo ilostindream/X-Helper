@@ -911,7 +911,7 @@
     if (avatar) a.avatar = avatar;
     if (typeof fc === 'number' && fc >= 0) a.fc = fc;
     // 原版 acct.userId 落盘口径（store.js:250/301）：inject item 的 uid
-    // 此前在 ensureAuthor 被丢，xbti knownId 恒空。只认数字 id、不覆盖已有。
+    // 此前在 ensureAuthor 被丢，身份判定恒空。只认数字 id、不覆盖已有。
     if (!a.uid && /^\d{1,25}$/.test(String(uid || ''))) a.uid = String(uid);
     for (let i = 0; i < KINDS.length; i++) {
       if (!Array.isArray(a[KINDS[i]])) a[KINDS[i]] = [];
@@ -1898,10 +1898,6 @@
     if (Date.now() - (v.observedAt || 0) >= AUTHOR_PROFILE_TTL_MS) { authorProfileCache.delete(h); return null; }
     return v;
   }
-  // 0.1.31 round2 A：原版 main.js panelTools api.profile=h=>getAuthorProfile(h)
-  // （任意作者，含 userId）；workbench 宿主此前只回自己，xbti hover 的
-  // lookup/feed targetUserId 对他人恒空。桥到 XAM 供 panelHostApi 消费。
-  try { window.XAM = window.XAM || {}; window.XAM.authorProfile = getAuthorProfile; } catch (e) {}
   const authorAboutInflight = new Map();
   function requestAuthorAbout(handle) {
     const h = String(handle || '').replace(/^@+/, '').toLowerCase();
@@ -1923,17 +1919,16 @@
     authorAboutInflight.set(h, promise);
     return promise;
   }
-  let relayLastAt = 0;
-  const relayQueried = new Set();
+  const relayQueried = new Map(); // id -> 上次查询时刻（原版 main.js:11152 按 id 冷却 8s，非全局节流）
   function requestRelayMetrics(ids) {
-    const clean = [...new Set((ids || []).map(String).filter((x) => /^\d{1,30}$/.test(x)))]
-      .filter((x) => !relayQueried.has(x)).slice(0, 60);
-    if (!clean.length) return;
     const now = Date.now();
-    if (now - relayLastAt < 8000) return;
-    relayLastAt = now;
-    clean.forEach((x) => relayQueried.add(x));
-    if (relayQueried.size > 400) relayQueried.clear();
+    // 全局 8s 节流会让滚动中新推文的作者档案迟到数秒，作者卡停滚后批量插入撑高跳动；
+    // 原版按 id 冷却、新 id 立即发批，档案渲染当帧附近就到。
+    const clean = [...new Set((ids || []).map(String).filter((x) => /^\d{1,30}$/.test(x)))]
+      .filter((x) => now - (relayQueried.get(x) || 0) >= 8000).slice(0, 60);
+    if (!clean.length) return;
+    clean.forEach((x) => { relayQueried.delete(x); relayQueried.set(x, now); });
+    while (relayQueried.size > 400) relayQueried.delete(relayQueried.keys().next().value);
     const attempt = (n) => {
       const reqId = 'relay-' + sessionNonce(); // 旧版自增序号可预测，页面脚本可盲猜伪造响应
       const timer = setTimeout(() => window.removeEventListener('message', onMsg), 3000);
@@ -8828,19 +8823,25 @@ button.act[hidden] { display: none; }
     try { window.__XAM_TOPGUARD = topGuard; } catch (err) {}   // 供归档收集同步避让
   }, { capture: true, passive: true });
 
-  function scanGuard() {
+  function scanGuard(info) {
     if (Date.now() < suppressUntil) return 400;
     if (topGuard && curTop() < TOP_ZONE) {
       if (Date.now() < topGuardUntil) return 500;
       topGuard = false;
     }
+    // 脏集扫描不对齐滚动抑制：原版 scheduleTimelineScan 是 MutationObserver→rAF
+    // 即时装饰（main.js:11307），推文渲染当帧就挂徽章/作者卡，高度在虚拟列表
+    // 测量时已定型。咱们旧口径滚动期全抑制、停滚 400ms 后批量注入，作者卡
+    // （闭合态约 48px）等块级元素把已渲染卡片撑高，虚拟列表重测→上下跳几下。
+    // 全量扫描仍抑制（防顶部拉流时全量 querySelectorAll 饱和主线程）。
+    if (info && !info.full && info.dirtySize > 0) return 0;
     if (Date.now() - lastScrollAt < 400) return 250;
     return 0;
   }
   function scheduleScan(delay, dirty) {
     if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('content', scan, typeof delay === 'number' ? delay : 200, dirty === undefined ? null : dirty, scanGuard); return; }
     if (scanTimer) return;
-    scanTimer = setTimeout(() => { scanTimer = null; const w = scanGuard(); if (w) { scheduleScan(w, dirty); return; } scan(dirty || null); }, typeof delay === 'number' ? delay : 200);
+    scanTimer = setTimeout(() => { scanTimer = null; const w = scanGuard({ full: !dirty, dirtySize: dirty ? dirty.size : 0 }); if (w) { scheduleScan(w, dirty); return; } scan(dirty || null); }, typeof delay === 'number' ? delay : 200);
   }
 
   /* ---------- 面板 ---------- */
@@ -10458,7 +10459,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
           }
           if (composerHit) scheduleComposerDecorate();
         } catch (e) {}
-        scheduleScan(150, (typeof window !== 'undefined' && window.XAM && window.XAM.dirtyArticles) ? window.XAM.dirtyArticles(muts) : null);
+        scheduleScan(0, (typeof window !== 'undefined' && window.XAM && window.XAM.dirtyArticles) ? window.XAM.dirtyArticles(muts) : null); // 原版 rAF 即时口径：渲染当帧装饰，防停滚后批量撑高跳动
         return;
       }
     };

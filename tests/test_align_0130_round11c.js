@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 /* manifest 前提不变：三模块+css 仍 document_idle，版本未升 */
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.280', '未升版');
+ok(mf.version === '1.9.281', '未升版');
 const idleJs = mf.content_scripts.filter((c) => c.run_at === 'document_idle').flatMap((c) => c.js || []);
 const startJs = mf.content_scripts.filter((c) => c.run_at === 'document_start').flatMap((c) => c.js || []);
 for (const f of ['src/article-import.js', 'src/qr-core.js', 'src/share-poster.js']) {
@@ -53,7 +53,7 @@ const sa = read('src/store-adapter.js');
 ok(sa.includes('whenPoster: (timeoutMs, isCancelled)') && sa.includes('whenReady: (timeoutMs)'),
   'store-adapter 提供 whenPoster/whenReady');
 ok(sa.includes('await X.share.whenPoster(15000, opts && opts.isCancelled)'),
-  'postToX 排队等海报模块（年报/XBTI 填入不再立刻 no-composer）');
+  'postToX 排队等海报模块（年报填入不再立刻 no-composer）');
 
 /* 行为：vm 装配 store-adapter，模拟 idle 模块晚到 */
 async function behavior() {

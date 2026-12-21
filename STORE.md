@@ -1,7 +1,7 @@
 # X助手（桌面版）· 商店上架材料
 
-> 状态：**材料对应 v1.9.280 定版（2026-12-21，对齐商店版 0.1.31 五轮），尚未提交商店**。缺件：隐私政策公开 URL 未发布、真实截图/宣传图/Edge logo 文件不在仓、单一用途成稿见 `store-assets/PERMISSION-JUSTIFICATIONS.md`（草稿）。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
-> 商店上传请用 `x-helper-store-v1.9.280.zip`（manifest 在 zip 根目录）；本地「加载解压缩的扩展」直接选仓库根目录。
+> 状态：**材料对应 v1.9.281 定版（2026-12-21，对齐商店版 0.1.31 五轮），尚未提交商店**。缺件：隐私政策公开 URL 未发布、真实截图/宣传图/Edge logo 文件不在仓、单一用途成稿见 `store-assets/PERMISSION-JUSTIFICATIONS.md`（草稿）。真正发布需要你自己的开发者账号（Edge Add-ons 免费、Chrome Web Store 约 US$5 一次性）。
+> 商店上传请用 `x-helper-store-v1.9.281.zip`（manifest 在 zip 根目录）；本地「加载解压缩的扩展」直接选仓库根目录。
 > 本材料只覆盖**桌面版**。手机精简版的上架材料见 `mobile-ai/STORE.md`，两者是独立包。
 
 ## 一、商店文案（可直接复制）
@@ -23,16 +23,16 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 - AI 助手：8 种风格的回复草稿、换一条、仿写、翻译、校对排版、爆帖灵感选题与文案优化；AI 小精灵常驻 X 前台，云朵精灵家族 14 个变装/状态形象，写作工作台、创作台与分析弹窗；草稿默认只填框，批量发送与一键发布需用户点击。可自备 OpenAI 兼容接口的 Key/自建代理地址，也可切 X Grok 引擎；Pro 云端出稿服务端未上线、当前降级报错。
 - 评论巡检：首页/通知页按设置间隔自动只读抓取通知 All+Mentions 双路接口发现未回复评论并弹探头提醒，手动召唤立即抓取；默认开启自动 AI 起草（整批评论发往用户配置的 AI 接口），逐条审查后用户点发送才代点 X 发布按钮逐条发送（随机间隔 2.5–4.5 秒、可停止）。
 - 创作者收益与工作台：右侧面板数据/创作/热点/对标，今日实时、近 7 天曝光明细、收益预估与打款、热点池、对标账号/写作分身、创作台、多账号隔离；收益自动同步默认开启可关闭。
-- 0.1.30 新增：加载动画、通知人物卡/父帖上下文为本地功能；XBTI 创作类型、帖子追踪、收益预估反馈上报依赖服务端接口，未上线、诚实降级。
-- 0.1.31 新增：悬停作者卡的创作者帖子流（热门/最新）为本地可用（服务端帖子流未上线时回退只读该账号 X 主页帖子、本机渲染）；XBTI 产品管理随身份卡依赖服务端，未上线、当前不可达；收益/年度报告/作者卡/帖子追踪等时间口径统一到设置里的统计时区（默认 auto：中文界面 Asia/Shanghai、英文界面 America/New_York、其他系统时区）；分享试用 revoked/expired 状态如实展示，试用提交/审核/发码服务端未上线、当前领不到试用。
-- 会员：AI 自备 Key 免费不限量（或切 X Grok 引擎；Pro 云端出稿/云同步/官方分身包/帖子追踪服务端账本与邮件/XBTI 生成与身份卡/预估反馈上报、分享试用提交/审核/发码服务端未上线，不计入已解锁权益）；Pro 月 ¥18 / 季 ¥45 / 年 ¥128（价格与收款通道口径待最终拍板，上线前以官网定价页为准），许可密钥本地验签（主动用 Pro 云端功能时密钥作鉴权发往 xhelper.pages.dev，服务端未上线时降级报错）。
+- 0.1.30 新增：加载动画、通知人物卡/父帖上下文为本地功能；帖子追踪、收益预估反馈上报依赖服务端接口，未上线、诚实降级。
+- 0.1.31 新增：收益/年度报告/作者卡/帖子追踪等时间口径统一到设置里的统计时区（默认 auto：中文界面 Asia/Shanghai、英文界面 America/New_York、其他系统时区）；分享试用 revoked/expired 状态如实展示，试用提交/审核/发码服务端未上线、当前领不到试用。
+- 会员：AI 自备 Key 免费不限量（或切 X Grok 引擎；Pro 云端出稿/云同步/官方分身包/帖子追踪服务端账本与邮件/预估反馈上报、分享试用提交/审核/发码服务端未上线，不计入已解锁权益）；Pro 月 ¥18 / 季 ¥45 / 年 ¥128（价格与收款通道口径待最终拍板，上线前以官网定价页为准），许可密钥本地验签（主动用 Pro 云端功能时密钥作鉴权发往 xhelper.pages.dev，服务端未上线时降级报错）。
 - 年度报告与分享：年度数据报告海报（多套模板、隐藏金额、保存本地或填入发帖框手动发布）、收益分享海报、一键全部点赞、作者背景卡与作者洞察。
-- 完整设置页 + 工具栏快捷弹窗，主要功能可单独开关（0.1.30 新增的加载动画、通知人物卡、XBTI 入口与收益反馈页脚、0.1.31 新增的悬停创作者帖子流暂无独立开关）。
+- 完整设置页 + 工具栏快捷弹窗，主要功能可单独开关（0.1.30 新增的加载动画、通知人物卡与收益反馈页脚暂无独立开关）。
 
 隐私
 **网络请求按默认状态分三组（与 README.md、docs/privacy.html 同一口径）**：
 - **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET 通知 All+Mentions 双路接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）；版本更新检查（每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号，不带 Cookie、不含账号与本机数据，无独立开关；服务端上线前检查失败静默退避）。
-- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话，并向 grok.com 查询额度、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；XBTI 创作类型（生成/身份卡/产品管理/相关推荐依赖服务端与邮箱绑定，均未上线，当前点生成只会提示通道未上线、不收集不外发本人帖子；悬停作者卡时扩展会向 xhelper.pages.dev 发帖子流/身份卡查询请求（含目标账号名/ID，服务端未上线时失败降级），帖子流随即回退为带登录态只读该账号 X 主页帖子并在本机渲染，身份卡则不展示）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；收益预估反馈（表单可填，但反馈通道未上线，提交不会发送、内容不落盘）。加载动画与通知父帖上下文为本地渲染，不发请求。
+- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话，并向 grok.com 查询额度、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；收益预估反馈（表单可填，但反馈通道未上线，提交不会发送、内容不落盘）。加载动画与通知父帖上下文为本地渲染，不发请求。
 - **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对时除版本检查 GET、以及你手动触发的帖子追踪/Pro 云端功能请求外零请求）。
 - 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 2.5–4.5 秒、可停止），不点不发；「一键发布」同理需你点击。
 - 会话口径：上述同源请求仅在内存中读取页面会话的 ct0 与请求认证头并复用页面自己的请求模板；不落盘、不发送给 X 以外任何方。无遥测、无第三方 SDK、无远程代码。
@@ -46,7 +46,7 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 
 | 权限 | 用途 |
 |---|---|
-| `storage` | 在本机保存设置、统计、账号备注、AI 配置、账号情报采样、面板位置、原创归档、热点池、对标帖子与风格卡、收益日数据、巡检状态、翻译缓存、许可与多账号保险库。另含 XBTI 写作偏好、悬停帖子流公开帖缓存（最多 16 个账号、约 15 分钟新鲜期）、分享试用状态、帖子追踪 active 缓存、通知卡跨页签意图键（25 秒过期）。 |
+| `storage` | 在本机保存设置、统计、账号备注、AI 配置、账号情报采样、面板位置、原创归档、热点池、对标帖子与风格卡、收益日数据、巡检状态、翻译缓存、许可与多账号保险库。另含分享试用状态、帖子追踪 active 缓存、通知卡跨页签意图键（25 秒过期）。 |
 | `alarms` | 后台每 6 小时定时做一次版本更新检查：GET 开发者网站 `xhelper.pages.dev/version.json` 只读最新版本号与更新说明（不带 Cookie、不含账号与本机数据；该域名在 host_permissions 内（见下行），未配对也会发这一次只读 GET；失败自动退避到 12/24 小时，不影响其他功能）。商店版更新另由浏览器原生 `onUpdateAvailable` 通知。 |
 | `unlimitedStorage` | 账号情报采样、原创归档（上限 5000）、对标帖子、热点池、收益与翻译缓存等本机数据会超过普通 `storage.local` 的 10MB 配额；仅用于放宽本机配额，不联网。 |
 | `optional_host_permissions: 9 个 AI 服务商域名`（`https://api.deepseek.com/*`、`https://api.openai.com/*`、`https://openrouter.ai/*`、`https://api.moonshot.cn/*`、`https://api.moonshot.ai/*`、`https://open.bigmodel.cn/*`、`https://api.siliconflow.cn/*`、`https://dashscope.aliyuncs.com/*`、`https://api.lkeap.cloud.tencent.com/*`） | **默认不授予**，用户在设置页点「保存/测试」时只申请当前配置的那一个域名。直连模式下向这些 OpenAI 兼容接口发起 `/models` 与 `/chat/completions`。默认 DeepSeek，其余仅为用户切换服务商时预置可选项。 |
@@ -54,11 +54,11 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 | 网站联动（`https://xhelper.pages.dev/*`，已在 host_permissions） | **默认关闭**：用户粘贴配对码后 background 才 POST `/api/bridge/pair/approve`，此后手动点「同步」才 POST `/api/bridge/push` 发送回关结果 / 限流自查 / 账号快照三类数据；配对令牌只存本机、只在 background Authorization 头中使用。未配对时除版本检查 GET 与手动触发的 Pro 云端功能请求外对该域名零请求。（该域曾同时列在 optional_host_permissions，第八轮审计已去重移除 optional 一侧。） |
 | `optional_host_permissions: https://xarticle.pages.dev/*` | 「文章导入」功能的预填文章地址（现行默认示例文章 Markdown）；**默认不授予**，用户在设置页保存该地址时申请；仅在用户打开文章导入并确认抓取时 GET 该地址，不带 Cookie、不上传数据。 |
 | `optional_host_permissions: https://*/*`、`http://localhost/*`、`http://127.0.0.1/*` | **默认不授予**。仅当用户填 AI 接口（含预置服务商、自建代理、OpenRouter 或本地 Ollama）或文章导入自定义 Markdown 地址并在设置页点「保存」时，才对该**具体域名**申请一次站点访问权；可在扩展详情里随时撤销。`https://*/*` 只是候选池——运行时按 `aiPermPattern()` 收窄到用户填写的那一个域名，扩展不会因此获得「访问所有网站」的实际授权。 |
-| `content_scripts`（五段，`x.com` / `twitter.com` 及子域） | ① MAIN world（paste-format/inject/xct-signer/grok-client/earnings-tap）：被动读取页面 GraphQL 响应、接管编辑器粘贴与清空，并提供主动通道——巡检通知双路、对标拉取、热点 HomeTimeline 重放、收益 overview/content 重放、关系梳理检测/取关，均按隐私段三组口径触发；仅内存复用页面会话 ct0 与请求模板，不落盘、不外传。② ISOLATED world document_start（72 文件）：设置、统计、渲染、工作台、巡检、收益、小精灵、XBTI、帖子追踪、通知人物卡/父帖上下文、加载动画、收益反馈等。③ document_idle X 榜单右栏组件。④ document_idle 翻译模块（同 world 依赖已由 ② 先行加载，不重复注入）。⑤ document_idle 文章导入与分享海报（首屏不用，延后加载不挡首绘）。自动补全/归档收集会打开真实 X 标签页。不读取私信。 |
-| `background.service_worker` | 接收页面消息、代理 AI 请求与 Pro 云端功能请求（帖子追踪/XBTI 等，服务端未上线时诚实失败）、收益反馈通道（未上线，不发送）；无持久化后台常驻。 |
+| `content_scripts`（五段，`x.com` / `twitter.com` 及子域） | ① MAIN world（paste-format/inject/xct-signer/grok-client/earnings-tap）：被动读取页面 GraphQL 响应、接管编辑器粘贴与清空，并提供主动通道——巡检通知双路、对标拉取、热点 HomeTimeline 重放、收益 overview/content 重放、关系梳理检测/取关，均按隐私段三组口径触发；仅内存复用页面会话 ct0 与请求模板，不落盘、不外传。② ISOLATED world document_start（65 文件）：设置、统计、渲染、工作台、巡检、收益、小精灵、帖子追踪、通知人物卡/父帖上下文、加载动画、收益反馈等。③ document_idle X 榜单右栏组件。④ document_idle 翻译模块（同 world 依赖已由 ② 先行加载，不重复注入）。⑤ document_idle 文章导入与分享海报（首屏不用，延后加载不挡首绘）。自动补全/归档收集会打开真实 X 标签页。不读取私信。 |
+| `background.service_worker` | 接收页面消息、代理 AI 请求与 Pro 云端功能请求（帖子追踪等，服务端未上线时诚实失败）、收益反馈通道（未上线，不发送）；无持久化后台常驻。 |
 | `action`（工具栏弹窗） / `options_page`（设置页） | 提供快捷开关与完整设置界面，均为扩展包内本地 HTML。 |
 | `minimum_chrome_version: 112` / `minimum_edge_version: 112` | CSS 嵌套与 MAIN world 内容脚本所需的最低 Chromium 版本。 |
-| `web_accessible_resources` | 共 22 条静态资源声明（src/x-rank.css、src/assets/ai-wizard.svg、icons/icon32/48/128.png、icons/mood-{humble,flex,shock,milestone,hype}.png、src/assets/annual-report/spirit-{jackpot,sprint,growth,coffee}.webp、src/store/xbti/scenes/*.webp 与 goals.webp、src/pro/post-tracking/goal-spirits.webp、src/store/loading-dance/partners.webp、icons/tpl-surprise.png、icons/draft-spirits.png、icons/loading-spirits.png、src/store/share-trial/spirit-revoked.webp）对 x.com/twitter.com 及子域可见，供右栏榜单、审查弹窗精灵图、分享海报 mood 图、年度报告精灵图、XBTI 身份卡、帖子追踪与加载动画加载；无用户数据。 |
+| `web_accessible_resources` | 共 20 条静态资源声明（src/x-rank.css、src/assets/ai-wizard.svg、icons/icon32/48/128.png、icons/mood-{humble,flex,shock,milestone,hype}.png、src/assets/annual-report/spirit-{jackpot,sprint,growth,coffee}.webp、src/pro/post-tracking/goal-spirits.webp、src/store/loading-dance/partners.webp、icons/tpl-surprise.png、icons/draft-spirits.png、icons/loading-spirits.png、src/store/share-trial/spirit-revoked.webp）对 x.com/twitter.com 及子域可见，供右栏榜单、审查弹窗精灵图、分享海报 mood 图、年度报告精灵图、帖子追踪与加载动画加载；无用户数据。 |
 
 **远程代码声明（商店问卷必填）**：本扩展不含任何远程加载或远程执行的代码。所有 JS/CSS/图标均随包分发。`fetch`/同源请求按隐私段三组口径：默认开启可关闭（X 榜单、热点同步、收益自动同步与 90 天补齐、巡检自动 AI 起草、自动补全；版本更新检查每 6 小时只读 GET 版本号、无独立开关）、手动触发（AI、巡检通知双路、对标拉取含自动保鲜、文章导入 Markdown 与文中图片、转发微博、归档收集、网站联动取数与同步、帖子追踪（服务端未上线，失败降级）、通知卡菜单聚焦 X 原生项）、默认关闭（书签菜单、关系梳理含深检与取关、网站联动）。`inject.js` 虽运行在 MAIN world，但它是扩展包内静态文件，由 `content_scripts` 声明注入，不是从 CDN 下载。
 
@@ -86,7 +86,7 @@ X 网页版的时间线活跃统计、互关标记、流速热度、账号情报
 AI 生成按你选择的引擎外发（自备 Key 发往你自选的服务商、不经过开发者；
 Grok 引擎经 X 页面 Grok 私密对话、内容发往 X，并向 grok.com 查询 Grok 额度；Pro 引擎发往 xhelper.pages.dev
 服务端——服务端尚未上线，当前选择后会降级报错、不假装成功），网站联动在你配对后
-同步三类结果（见第 5 节），另有你访问官网购买页（xhelper.yoxp.com，仅带 plan 参数打开页面）或抓取默认文章地址等情形。主动使用 Pro 云端功能时，许可密钥或配对令牌会作为 Authorization 鉴权发往 xhelper.pages.dev（服务端尚未上线，当前请求失败降级）；其中帖子追踪为手动触发，请求含本人账号名、帖子 id、提醒目标与通知开关。XBTI 生成通道与邮箱绑定未上线，当前不会收集或外发你的帖子；悬停作者卡时帖子流/身份卡查询会向 xhelper.pages.dev 发送目标账号名/ID（服务端未上线时失败降级），帖子流回退只读该账号 X 主页帖子在本机渲染；收益预估反馈通道未上线，提交不会发送。
+同步三类结果（见第 5 节），另有你访问官网购买页（xhelper.yoxp.com，仅带 plan 参数打开页面）或抓取默认文章地址等情形。主动使用 Pro 云端功能时，许可密钥或配对令牌会作为 Authorization 鉴权发往 xhelper.pages.dev（服务端尚未上线，当前请求失败降级）；其中帖子追踪为手动触发，请求含本人账号名、帖子 id、提醒目标与通知开关。收益预估反馈通道未上线，提交不会发送。
 除上述情形外，开发者无法获知你是否安装、在哪使用、生成了什么内容。
 
 3. 本机存储的数据
@@ -98,13 +98,13 @@ Grok 引擎经 X 页面 Grok 私密对话、内容发往 X，并向 grok.com 查
 - AI 引擎选择、接口地址、API Key 或自建代理令牌、模型名、说话风格备注；
 - 网站联动的配对令牌（仅在你完成配对后生成；只存本机，不写入日志、不发送给任何网页）；
 - X 榜单的只读缓存副本（第三方公开榜单内容，10 分钟过期，可一键清空；不含任何个人信息）；
-- 对标帖子与风格卡、热点池与脱敏查询模板、收益日数据与打款记录、原创归档、巡检状态/黑名单/已回复记录、关系梳理名单、翻译缓存、许可密钥、多账号保险库、XBTI 写作偏好、悬停帖子流公开帖缓存（最多 16 个账号）、分享试用状态、帖子追踪 active 缓存、通知卡跨页签意图键（25 秒过期）。
+- 对标帖子与风格卡、热点池与脱敏查询模板、收益日数据与打款记录、原创归档、巡检状态/黑名单/已回复记录、关系梳理名单、翻译缓存、许可密钥、多账号保险库、分享试用状态、帖子追踪 active 缓存、通知卡跨页签意图键（25 秒过期）。
 你可以在设置页「数据管理」导出 / 导入 JSON（默认不含 API Key，可选含历史/布局/Key；许可与配对令牌永不导出）、清空今日统计；卸载扩展会删除 chrome.storage.local 数据，页面 localStorage 中的少量偏好与 queryId 缓存需另行清除站点数据。
 
 4. 网络请求
 **网络请求按默认状态分三组（与 README.md、docs/privacy.html 同一口径）**：
 - **默认开启、可关闭**：X 榜单公开只读 GET（raw.githubusercontent.com / xbangdan.com，不带 Cookie、不含账号与本机数据，对方仍能看到 IP 等常规请求信息）；热点同步（页面可见时默认每 15 分钟重放本页自己的 HomeTimeline/HomeLatestTimeline 只读查询，刷新热点池）；收益自动同步（页面可见时默认每 3 分钟重放本页 accountOverviewDailyQuery 与 contentPageQuery 只读查询）与 90 天曝光补齐；评论巡检（首页/通知页可见时按设置间隔带登录态只读 GET 通知 All+Mentions 双路接口，发现未回复评论后满足间隔/每日上限即把整批评论、原帖与你的风格设定发往你配置的 AI 接口并弹探头提醒）；自动补全（打开真实 X 主页标签页并滚动，数据来自页面自身请求）；版本更新检查（每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号，不带 Cookie、不含账号与本机数据，无独立开关；服务端上线前检查失败静默退避）。
-- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话，并向 grok.com 查询额度、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；XBTI 创作类型（生成/身份卡/产品管理/相关推荐依赖服务端与邮箱绑定，均未上线，当前点生成只会提示通道未上线、不收集不外发本人帖子；悬停作者卡时扩展会向 xhelper.pages.dev 发帖子流/身份卡查询请求（含目标账号名/ID，服务端未上线时失败降级），帖子流随即回退为带登录态只读该账号 X 主页帖子并在本机渲染，身份卡则不展示）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；收益预估反馈（表单可填，但反馈通道未上线，提交不会发送、内容不落盘）。加载动画与通知父帖上下文为本地渲染，不发请求。
+- **手动触发**：AI 生成/测试连接（按引擎发往你填写的接口、选 Grok 时经 X 页面 Grok 私密对话，并向 grok.com 查询额度、选 Pro 时发往 xhelper.pages.dev 服务端——服务端尚未上线，当前会降级报错不假装成功；含被回复推文、巡检评论、热点/对标样本、本人帖子、待译文本与草稿等相应场景内容）；评论巡检主动抓取（点召唤/现在巡检时带登录态 GET 通知 All+Mentions 双路接口）；对标账号拉取（添加/刷新/打开详情时带登录态读 users/show、UserByScreenName、UserTweets 或 user_timeline，另有自动保鲜：过期对标账号会被定期自动拉取、无独立开关，移除对标即停止）；文章导入（GET 你确认的 Markdown 地址及文中图片/封面图，再写入 X 编辑器）；转发到微博（打开微博官方分享弹窗，正文与首图直链发往微博，你再点发布）；原创归档收集（打开 X 搜索页自动滚动）；网站联动取数（配对后点同步时先向 X 读 verify_credentials/users/show 与搜索接口，再把三类结果发往 xhelper.pages.dev）；帖子追踪（Pro 功能，手动打开追踪页签/保存/停止时向 xhelper.pages.dev 的 /api/pro/post-tracking 发起请求，含本人账号名、帖子 id、提醒目标与通知开关，达标采样含计数与帖子预览——服务端尚未上线，当前请求失败降级、邮件通知不可用；无服务端成功记录时自动轮询不发请求）；通知人物卡的隐藏/屏蔽/举报等菜单（你点击后打开对方主页并聚焦 X 原生菜单对应项，最终确认由你在 X 界面完成；私信项只打开 X 私信界面，不读取私信）；收益预估反馈（表单可填，但反馈通道未上线，提交不会发送、内容不落盘）。加载动画与通知父帖上下文为本地渲染，不发请求。
 - **默认关闭**：书签文件夹菜单（开启后带登录态向 X 同源 GraphQL GET/POST 读写文件夹）；关系梳理（手动检测后带登录态读 Following/Followers 及 v1.1 兜底、逐候选账号 UserTweets 深检，queryId 失效时可能下载 X 前端 JS 找编号；手动取关时 POST friendships/destroy.json）；网站联动（未配对时除版本检查 GET、以及你手动触发的帖子追踪/Pro 云端功能请求外零请求）。
 - 发送口径：AI 草稿默认只填框；巡检审查中你点「发送此条/一键批量回复」后，扩展会代点 X 官方发布按钮逐条发送（随机间隔 2.5–4.5 秒、可停止），不点不发；「一键发布」同理需你点击。
 - 会话口径：上述同源请求仅在内存中读取页面会话的 ct0 与请求认证头并复用页面自己的请求模板；不落盘、不发送给 X 以外任何方。无遥测、无第三方 SDK、无远程代码。
@@ -184,7 +184,7 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 ## 四、提交步骤
 
 1. 注册 **Microsoft Edge Add-ons 开发者账号**（免费，需 Microsoft 账号 + 一次性身份验证）；Chrome Web Store 另需约 US$5 注册费。
-2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.280.zip`（保持 .zip，manifest 已在根目录）。
+2. 控制台 → 新建扩展 → 上传 `x-helper-store-v1.9.281.zip`（保持 .zip，manifest 已在根目录）。
 3. 填上面「商店文案」，分类选「社交 / 生产力工具」，语言选「简体中文」并可补英文。
 4. 在「隐私政策」栏填上面正文公开的 **URL**（不能只贴文本；用 GitHub Pages / Gist 原始链接均可），并把「权限理由」逐条填进对应字段。
 5. 上传截图（1280×800）：`store-assets/promo-workbench-1280x800.png` 是宣传图（由 `assets/social-preview.png` 置于品牌底色画布拼成，**不是真实界面**，只能作宣传图用）；真实界面截图按 `store-assets/SUBMISSION-CHECKLIST.md` 里的截图清单自备（至少时间线情报卡、互关标记、设置页三张）。Edge 另需在商品详情里上传 `store-assets/edge-logo-300x300.png` 作为商店 logo。
@@ -209,5 +209,5 @@ xbangdan.com），这些来源只提供只读内容，本扩展不向其发送�
 
 - 未注册开发者账号、未真正提交审核（需要你本人操作与身份验证）。逐步操作清单见 `store-assets/SUBMISSION-CHECKLIST.md`（Edge 优先）。
 - 隐私政策正文已备好 HTML 版（`docs/privacy.html`），尚未发布为公开 URL：在仓库 Settings → Pages 启用 GitHub Pages 后即有公开地址（具体点击步骤见提交清单）。**注意：`docs/` 内另有 `XGURU-STUDY.md`（含已被现状推翻的旧结论），启用 Pages 前须先把它移出 `docs/` 或只发布 privacy.html。**
-- 商店包 `x-helper-store-v1.9.280.zip`、Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与宣传图不在仓库内（zip 已 gitignore），提交前按清单生成并校验（manifest 在根目录、运行时文件齐全）；真实界面截图仍需本人按清单补拍。
+- 商店包 `x-helper-store-v1.9.281.zip`、Edge 商店 logo（`store-assets/edge-logo-300x300.png`）与宣传图不在仓库内（zip 已 gitignore），提交前按清单生成并校验（manifest 在根目录、运行时文件齐全）；真实界面截图仍需本人按清单补拍。
 - 桌面版与手机精简版是**两个独立包**，本材料只覆盖桌面版。

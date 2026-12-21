@@ -18,7 +18,7 @@ ok(/url: tid \? location\.origin/.test(content), 'linkInfo.url 供给');
 ok(content.includes('loadSpiritPauseFor(state.self)') && content.includes('loadSpiritPauseFor(h)'),
   'spiritPause 账号确认后回填');
 
-for (const f of ['src/store/xbti/background.js', 'src/pro/post-tracking/background.js',
+for (const f of ['src/pro/post-tracking/background.js',
                  'src/store/payout-feedback/background.js']) {
   const s = read(f);
   ok(s.includes('(?:[a-z0-9-]+\\.)?(?:x|twitter)'), f + ' 子域 sender 放行');
@@ -36,5 +36,5 @@ const parent = read('src/store/notification-parent/index.js');
 ok((parent.match(/pbs\\\.twimg\\\.com/g) || []).length >= 2, '文章封面 pbs 门同 renderTile');
 const adapter = read('src/store-adapter.js');
 ok(adapter.includes('keys.length - 20'), 'copilot 账号封顶 20');
-ok(read('manifest.json').includes('"version": "1.9.280"'), '定版升版');
+ok(read('manifest.json').includes('"version": "1.9.281"'), '定版升版');
 console.log('test_align_0130_round2_d: ' + n + ' assertions passed');

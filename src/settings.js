@@ -775,7 +775,7 @@
     t.timer = setTimeout(function run() {
       t.timer = null;
       if (onArticlesRoute()) { t.dirty.clear(); t.full = false; return; }
-      const wait = t.guard ? t.guard() : 0;
+      const wait = t.guard ? t.guard({ full: t.full, dirtySize: t.dirty.size }) : 0; // 守卫可区分脏集/全量：脏集即时装饰对齐原版 rAF 口径，防停滚后批量注入撑高跳动
       if (wait > 0) { t.timer = setTimeout(run, wait); return; }
       const arts = t.full ? null : new Set(t.dirty);
       t.dirty.clear(); t.full = false;

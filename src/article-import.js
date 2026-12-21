@@ -2117,7 +2117,12 @@
     style.textContent =
       '#xam-art-btn{position:fixed;right:18px;bottom:96px;z-index:2147483000;background:#0c5b4d;color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px -8px rgba(12,91,77,.6);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}' +
       '#xam-art-panel{position:fixed;right:18px;bottom:150px;z-index:2147483000;width:360px;min-width:300px;min-height:220px;max-width:92vw;resize:both;overflow:hidden;background:#fff;color:#1c1b1a;border:1px solid #ddd6cc;border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:14px 16px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.6;display:none}' +
-      '#xam-art-panel h3{margin:0 0 8px;font-size:15px;cursor:move;user-select:none;touch-action:none}' +
+      '#xam-art-panel h3{margin:0 0 8px;font-size:15px;cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;justify-content:space-between;gap:8px}' +
+      '#xam-art-panel .xam-art-toggle{flex:none;background:transparent;color:inherit;border:1px solid #c9c4bb;border-radius:8px;padding:3px 10px;font-size:12.5px;font-weight:700;cursor:pointer}' +
+      'html[data-xam-theme="dark"] #xam-art-panel .xam-art-toggle{border-color:#38444d}' +
+      '#xam-art-panel.xam-art-collapsed{min-height:0;resize:none}' +
+      '#xam-art-panel.xam-art-collapsed h3{margin-bottom:0}' +
+      '#xam-art-panel.xam-art-collapsed .xam-art-body{display:none}' +
       'html[data-xam-theme="dark"] #xam-art-panel{background:#16181c;color:#e7e9ea;border-color:#2f3336}html[data-xam-theme="dark"] #xam-art-panel input[type=text]{background:#202327;color:#e7e9ea;border-color:#38444d}html[data-xam-theme="dark"] #xam-art-panel .xam-art-log{background:#202327}' +
       '#xam-art-panel input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #c9c4bb;border-radius:8px;font-size:13px;margin:4px 0 8px}' +
       '#xam-art-panel button.act{background:#0c5b4d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0}' +
@@ -2142,7 +2147,9 @@
     panel.id = 'xam-art-panel';
     panel.setAttribute('data-xam-owned', '1');
     panel.innerHTML =
-      '<h3>' + t('X 文章导入（X助手）') + '</h3>' +
+      '<h3><span>' + t('X 文章导入（X助手）') + '</span>' +
+      '<button type="button" class="xam-art-toggle" id="xam-art-toggle" aria-expanded="true">' + t('收起') + '</button></h3>' +
+      '<div class="xam-art-body">' +
       t('<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>') +
       '<input type="text" id="xam-art-url">' +
       '<button class="act" id="xam-art-go-url">' + t('从链接导入') + '</button>' +
@@ -2150,7 +2157,7 @@
       '<button class="act" id="xam-art-copy-log">' + t('复制日志') + '</button>' +
       '<button class="act" id="xam-art-stop" disabled>' + t('停止导入') + '</button>' +
       '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
-      '<div class="xam-art-log" id="xam-art-log">' + t('等待导入…') + '</div>';
+      '<div class="xam-art-log" id="xam-art-log">' + t('等待导入…') + '</div></div>';
     document.body.appendChild(panel);
     // v1.9.115：面板的 display:none 只写在样式表里，元素 inline style 初始是空串；
     // 开关逻辑读的是 inline style，第一次点击会把空串误判成「已打开」而写回 none，
@@ -2163,6 +2170,17 @@
       logEl.textContent += '\n[' + time + '] ' + msg;
       logEl.scrollTop = logEl.scrollHeight;
     }
+    // 收起/展开：只留标题栏，导入中也可收起（日志照常记录，展开可见）；
+    // 收起前存下缩放过的 inline 高度，展开时恢复，免得面板高度被压没。
+    const toggleBtn = panel.querySelector('#xam-art-toggle');
+    let artExpandedHeight = '';
+    toggleBtn.addEventListener('click', () => {
+      const collapsed = panel.classList.toggle('xam-art-collapsed');
+      if (collapsed) { artExpandedHeight = panel.style.height; panel.style.height = ''; }
+      else if (artExpandedHeight) panel.style.height = artExpandedHeight;
+      toggleBtn.textContent = collapsed ? t('展开') : t('收起');
+      toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
     btn.addEventListener('click', () => {
       panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
       if (panel.style.display === 'block') panel.querySelector('#xam-art-url').value = cfg.artUrl;
@@ -2206,6 +2224,7 @@
     let artDragId = null;
     head.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !e.isPrimary || artDragId != null) return;
+      if (e.target.closest && e.target.closest('#xam-art-toggle')) return; // 点收起按钮不触发拖动
       artDragId = e.pointerId;
       const r = panel.getBoundingClientRect();
       const dx = e.clientX - r.left, dy = e.clientY - r.top;

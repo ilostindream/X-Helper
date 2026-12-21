@@ -13,7 +13,7 @@ const EN = JSON.parse(fs.readFileSync('src/i18n-en.json', 'utf8'));
 const JA = JSON.parse(fs.readFileSync('src/i18n-ja.json', 'utf8'));
 
 // 1. 词典完整性：三语键全等（zh 键集 = en = ja），条数不缩水
-ok(Object.keys(EN).length === 4550 && Object.keys(JA).length === 4550, 'en/ja 各 4550 键（0.1.31 round3 披露 +4）');
+ok(Object.keys(EN).length === 4552 && Object.keys(JA).length === 4552, 'en/ja 各 4552 键（0.1.31 round3 披露 +4）');
 ok(Object.keys(EN).every((k) => k in JA) && Object.keys(JA).every((k) => k in EN), 'en/ja 键集全等（顺序本就不同）');
 ok(Object.keys(EN).every((k) => typeof EN[k] === 'string' && typeof JA[k] === 'string'), '译文全为字符串');
 

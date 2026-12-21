@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
 
 /* ---- 静态守卫：旧 window 守卫已除、document 分流与桥版防重在位 ---- */
 const brainSrc = read('src/ai-brain-core.js');
@@ -214,7 +214,7 @@ async function coldWakeChecks() {
   ok(listeners.onInstalled.length >= 2 && listeners.onConnect.length === 1 &&
      listeners.onAlarm.length === 1 && listeners.onStartup.length === 1,
     '冷唤醒 onInstalled/onConnect/onAlarm/onStartup 监听齐全');
-  ok((ctx.XAM.bgHandlers || []).length === 3, '冷唤醒新模块 bgHandlers 已注册（3）');
+  ok((ctx.XAM.bgHandlers || []).length === 2, '冷唤醒新模块 bgHandlers 已注册（2，xbti 已移除）');
   ok(ctx.XAM.I18n.getLang() === 'en', '冷唤醒 i18n 语言已按 settings 生效');
 
   const sender = { id: 'test-ext-id', frameId: 0, url: 'https://x.com/home', tab: { id: 7, windowId: 1 } };

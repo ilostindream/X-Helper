@@ -408,7 +408,7 @@
   let lastScrollAt = 0;
   window.addEventListener('scroll', (e) => { if (e.isTrusted === false) return; lastScrollAt = Date.now(); }, { capture: true, passive: true }); // 合成 scroll 不抑制徽章扫描（同 content 顶部保护口径）
   function scheduleRender(dirty) {
-    if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('follower', decorateAll, 250, dirty === undefined ? null : dirty, () => (Date.now() - lastScrollAt < 350 ? 350 - (Date.now() - lastScrollAt) : 0)); return; }
+    if (window.XAM && window.XAM.scanTask) { window.XAM.scanTask('follower', decorateAll, dirty && dirty.size ? 0 : 250, dirty === undefined ? null : dirty, (info) => (info && !info.full && info.dirtySize > 0 ? 0 : (Date.now() - lastScrollAt < 350 ? 350 - (Date.now() - lastScrollAt) : 0))); return; } // 脏集即时装饰防停滚后批量撑高（同 content scanGuard 口径）
     if (timer) return;
     // v1.9.110：防抖 60ms -> 250ms 且滚动后 350ms 内不扫（与 translate.js 同口径）。
     // 旧版快速滚动时每秒可触发十余次全文档扫描，正好在滚动最需要主线程时抢占。
