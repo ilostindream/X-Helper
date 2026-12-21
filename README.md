@@ -8,7 +8,7 @@
 
 在 X（Twitter）网页版上把「看数据、认关系、写内容、存归档」四件事装进一个扩展：时间线活跃度统计、互关标记、AI 回复草稿、爆帖灵感、推文归档与导出。数据主要保存在浏览器本地；热点/收益同步、X 榜单、评论巡检、自动补全等联网功能默认开启可关闭，版本更新检查每 6 小时只读 GET 一次版本号（无独立开关），AI 与网站联动按你的配置外发，详见「数据与隐私」。
 
-**当前版本 v1.9.279** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
+**当前版本 v1.9.280** · Manifest V3 · Chromium 112+ · 零依赖、零构建，加载即用
 
 ## 功能总览
 
@@ -514,6 +514,8 @@ tests/
   test_layout_tip_src_hidden.js
   test_like_all_cupid_align.js
   test_monetization_config.js
+  test_options_esc_scope.js
+  test_options_group_nesting.js
   test_panel_route_align.js
   test_panel_section_separation.js
   test_panel_settings.js

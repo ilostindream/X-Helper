@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
   "short_name": "__MSG_appShortName__",
-  "version": "1.9.279",
+  "version": "1.9.280",
   "default_locale": "zh_CN",
   "homepage_url": "https://xhelper.yoxp.com/",
   "action": {

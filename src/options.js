@@ -3106,6 +3106,7 @@
   /* ===== 创作者收益 v1.9.153（借鉴 XGuru）：资格免费，RPM/Top 为 Pro ===== */
   (function initEarnings(){
     const EC=window.XAM&&window.XAM.EarningsCore; if(!EC||!$('earnVf'))return;
+    const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
     const KEY='xam_earnings_v1'; const ids=['earnVf','earnVi','earnDaily','earnPremium','earnHistory','earnCurViews','earnTotalViews'];
     const num=id=>{const raw=String($(id).value==null?'':$(id).value).trim();const v=raw===''?NaN:Number(raw);return isFinite(v)?Math.min(1000000000,Math.max(0,v)):null;}; // 第十七轮 E：min=0 只拦步进不拦手输负数，渲染/资格判定按 0 钳；第二十三轮 E：上限同控件 max=1e9 钳；第三十五轮 E：全串解析（同 strictNum），空串回 null 不洗成 0（日均可选框）
     const fmt=n=>n==null?'—':Math.round(n).toLocaleString();

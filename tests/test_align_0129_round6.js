@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wb = read('src/workbench.js'), opt = read('src/options.js'), bg = read('src/background.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 // A onboarding 状态机
 ok(wb.includes('xam_onboard_started_v1') && wb.includes('if (!onboardStartedMap[oh]) return'), '庆祝须曾未齐才弹');

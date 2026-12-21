@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 /* ---- 1) SRC 全消费方验章 ---- */
 const content = read('src/content.js'), inject = read('src/inject.js');

@@ -36,5 +36,5 @@ const parent = read('src/store/notification-parent/index.js');
 ok((parent.match(/pbs\\\.twimg\\\.com/g) || []).length >= 2, '文章封面 pbs 门同 renderTile');
 const adapter = read('src/store-adapter.js');
 ok(adapter.includes('keys.length - 20'), 'copilot 账号封顶 20');
-ok(read('manifest.json').includes('"version": "1.9.279"'), '定版升版');
+ok(read('manifest.json').includes('"version": "1.9.280"'), '定版升版');
 console.log('test_align_0130_round2_d: ' + n + ' assertions passed');

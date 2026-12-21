@@ -6,7 +6,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const mf = JSON.parse(read('manifest.json'));
 
-ok(mf.version === '1.9.279', '未升版');
+ok(mf.version === '1.9.280', '未升版');
 ok(JSON.stringify(mf.permissions) === JSON.stringify(['storage', 'unlimitedStorage', 'alarms']), 'permissions 精确三项');
 ok(!mf.optional_permissions, '无 optional_permissions（nativeMessaging 已移除）');
 ok(!(mf.optional_host_permissions || []).includes('https://xhelper.pages.dev/*')
@@ -32,7 +32,7 @@ ok(read('src/background.js').includes("importScripts('text-core.js'"), 'importSc
 /* 上架材料诚实性 */
 const store = read('STORE.md');
 ok(!store.includes('材料已备好'), 'STORE 状态行不再假称材料已备好');
-ok(store.includes('材料对应 v1.9.279 定版'), 'STORE 标注材料对应定版');
+ok(store.includes('材料对应 v1.9.280 定版'), 'STORE 标注材料对应定版');
 ok(store.includes('grok.com 查询额度'), '详细描述披露 grok.com 额度查询');
 ok(store.includes('XGURU-STUDY.md'), 'STORE 提示 Pages 发布前移出 XGURU-STUDY');
 const just = fs.existsSync(path.join(ROOT, 'store-assets/PERMISSION-JUSTIFICATIONS.md')) ? read('store-assets/PERMISSION-JUSTIFICATIONS.md') : (console.log('skip store-assets/PERMISSION-JUSTIFICATIONS.md 缺失'), '');

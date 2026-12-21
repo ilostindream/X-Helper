@@ -302,7 +302,7 @@ async function fixtureRuns(side) {
   eq(block.run_at, 'document_start', 'loading-dance document_start 首载');
   eq(block.js[0], 'src/store/loading-dance/page.js', 'page.js 为首个 content script');
   eq(block.css[0], 'src/store/loading-dance/spinner.css', 'spinner.css 为首个样式');
-  eq(manifest.version, '1.9.279', '未升版');
+  eq(manifest.version, '1.9.280', '未升版');
 
   console.log('align 0.1.30 round2 A (xbti+loading-dance) ok', n, 'assertions');
 })().catch((e) => { console.error(e); process.exit(1); });

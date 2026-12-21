@@ -10,7 +10,7 @@ const size = (p) => fs.statSync(path.join(ROOT, p)).size;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m); n++; }; // JSON 归一跨 vm realm 原型
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 /* ---- 1) importScripts 清册锁定：移出两大件、只在顶层调用一次 ---- */
 const bg = read('src/background.js');

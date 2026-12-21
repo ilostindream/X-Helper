@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),vm=require(
 const ROOT=path.join(__dirname,'..');const read=p=>fs.readFileSync(path.join(ROOT,p),'utf8');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 const manifest=JSON.parse(read('manifest.json'));
-ok(manifest.version==='1.9.279','未升版');
+ok(manifest.version==='1.9.280','未升版');
 assert.deepStrictEqual(manifest.permissions,['storage','unlimitedStorage','alarms']);n++;
 // 接线存在性：不再只取 [0]
 ok(!read('src/workbench.js').includes('panelTools[0]'),'workbench 不只取 panelTools[0]');

@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wb = read('src/workbench.js'), inject = read('src/inject.js'), content = read('src/content.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 // A1 workbench 合成事件守卫 + clear confirm
 ok(wb.includes('function untrustedEvent(e)') && wb.includes('function syntheticClick(el)'), '合成事件守卫助手');

@@ -4545,6 +4545,7 @@
  "备份 AI 引擎：": "Backup AI engine: ",
  "，导入将切换到该账号并暂存当前账号数据。": " — import switches to this account and stashes current account data.",
  "合并导入：备注合并保留，历史数据整键覆盖现有同名数据。": "Merge import: notes are merged; history data overwrites existing keys of the same name.",
+ "· 修复设置页发帖工具之后分组空白、创作者收益 esc 未定义报错": "· Fixed blank settings groups after Post Tools and the esc error in Creator Earnings",
  "· 对齐商店版 0.1.29–0.1.31：年度报告、XBTI、帖子追踪、创作者帖子流、时区口径统一": "· Aligned with store 0.1.29–0.1.31: annual report, XBTI, post tracking, creator post feed, unified timezone basis",
  "· i18n 词典拆分懒加载，后台与注入开销大幅下降；安全与无障碍多轮审计": "· i18n dictionaries split and lazy-loaded; background and injection overhead sharply down; multi-round security and accessibility audits",
  "· 媒体备份不恢复，推文归档保留；Pro 服务端未上线诚实降级": "· Media backup stays removed, post archive kept; Pro server not live yet, honest degradation"

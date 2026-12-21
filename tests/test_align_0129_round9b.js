@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const content = read('src/content.js'), inject = read('src/inject.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.279', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.280', '未升版');
 
 /* ---- 1) notes LRU：读/写都刷新，淘汰最久未用 ---- */
 (async () => {

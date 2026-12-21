@@ -11,7 +11,7 @@ for (const id of ['humble', 'flex', 'shock', 'milestone', 'hype'])
 const manifest = JSON.parse(read('manifest.json'));
 const war = JSON.stringify(manifest.web_accessible_resources);
 ok(war.includes('icons/mood-shock.png'), 'WAR 含 mood 图');
-ok(manifest.version === '1.9.279', '未升版');
+ok(manifest.version === '1.9.280', '未升版');
 
 // C2/C3/C5 workbench 逻辑
 const wb = read('src/workbench.js');

@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, m); n++; }; // JSON 归一 vm realm 原型
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.279', '未升版');
+ok(manifest.version === '1.9.280', '未升版');
 eq(manifest.permissions, ['storage', 'unlimitedStorage', 'alarms'], '权限未扩大');
 const isolated = manifest.content_scripts[1];
 const js = isolated.js;
