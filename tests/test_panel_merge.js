@@ -138,6 +138,12 @@ ok(content.includes('applySettings(prev);'), 'onSettings 传 prev');
   ok(hasFree.panelPosFree.left === 9, '迁移行为: 已有面板位置不迁');
 }
 
+ok(content.includes('TAB_ICON') && content.includes('M7 20V11M12 20V5M17 20v-6'), '页签图标: 今日活跃照工作台 IC.me');
+ok(content.includes('M12 3c1 3.5 4 5.5 4 9a4 4 0 0 1-8 0'), '页签图标: 本页热点照工作台 IC.hot');
+ok(content.includes('.tab svg { width: 13px; height: 13px; flex: none; }'), '页签图标 13px 照 .xwb-tab svg');
+ok(content.includes('.wrap.docked:not(.docked-open) .hd [data-act="edge"] { visibility: visible;'), '贴边把手必可见');
+ok(content.includes('panelChrome.state.dock && !panelChrome.state.open) { togglePanelEdge(); return; }'), '点 peek 条展开');
+ok(content.includes('设置页关开今日活跃/本页热点开关强制唤回贴边面板'), '设置开关强制唤回');
 ok(!content.includes('xguru.org'), '无 xguru.org 请求');
 
 console.log(pass + ' passed, ' + fail + ' failed');

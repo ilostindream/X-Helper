@@ -9744,6 +9744,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .wrap.collapsed .rsz-t, .wrap.collapsed .rsz-b { display: none; }
 .wrap.docked { border-radius: 10px; }
 .wrap.docked:not(.docked-open) > * { visibility: hidden; }
+/* 贴边把手必可见（Stone 2026-12-23 实测贴边后找不到、刷新也不恢复）：
+   peek 条留 ‹ 展开钮 + 强调色边，悬停展开、点击展开，不再是无标识色条 */
+.wrap.docked:not(.docked-open) { cursor: pointer; box-shadow: -2px 0 10px rgba(191,90,42,.35); }
+.wrap.docked:not(.docked-open) .hd [data-act="edge"] { visibility: visible; color: #bf5a2a; font-weight: 700; }
 .sum { padding: 7px 14px 5px; color: ${PANEL_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
 .sum b { color: ${PANEL_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
 .cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 8px 4px; color: #9b877a; font-size: 10px; background: ${PANEL_BG}; }
@@ -9797,6 +9801,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .tab.on { background: #1d9bf0; color: #fff; font-weight: 700; box-shadow: 0 2px 6px rgba(29,155,240,.26); }
 .tab:focus-visible { outline: 2px solid #1d9bf0; outline-offset: 1px; }
 .tablabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tab svg { width: 13px; height: 13px; flex: none; } /* 照工作台 .xwb-tab svg */
 /* 页签数字徽章照搬工作台 .xwb-tabnum（原版 .pt-badge）：16px 高胶囊、10px 粗体 */
 .tabnum { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   font-style: normal; font-size: 10px; font-weight: 700; line-height: 1; height: 16px; min-width: 16px;
@@ -10194,10 +10199,17 @@ button.act svg { display: block; width: 16px; height: 16px; }
       const tabs = document.createElement('div');
       tabs.className = 'tabs'; tabs.setAttribute('role', 'tablist');
       tabs.setAttribute('aria-label', t('面板分类'));
+      // 页签图标照工作台选项卡：活跃=IC.me 柱状、热点=IC.hot 火焰
+      // （workbench.js IC 同路径、stroke 1.8、13px，gap 3px 同 .xwb-tab）
+      const TAB_ICON = {
+        active: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20V11M12 20V5M17 20v-6"/></svg>',
+        hot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 4 5.5 4 9a4 4 0 0 1-8 0c0-1.6.6-2.7 1.6-3.7.2 1.6 1 2.3 1.8 2.3C12.6 9.5 11 7 12 3z"/></svg>',
+      };
       [['active', t('今日活跃')], ['hot', t('本页热点')]].forEach(([k, label]) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'tab'; b.setAttribute('data-tab', k);
         b.setAttribute('role', 'tab');
+        b.innerHTML = TAB_ICON[k];
         const lab = document.createElement('span');
         lab.className = 'tablabel'; lab.textContent = label;
         b.appendChild(lab);
@@ -10293,6 +10305,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     wrap.addEventListener('click', (e) => {
       if (e.detail > 0 && Date.now() < dragClickSuppressUntil) return; // 商店版 main.js:7652 拖拽/拉伸松手尾随 click 不执行面板动作（键盘 detail=0 放行）
       // 头部按钮带 SVG 图标 / 底部是 <a>：一律 closest 上溯（v1.9.30 的教训）
+      if (panelChrome && panelChrome.state.dock && !panelChrome.state.open) { togglePanelEdge(); return; }
       const tabBtn = e.target && e.target.closest ? e.target.closest('.tab[data-tab]') : null;
       if (tabBtn) {
         if (e.isTrusted === false) return;   // 合成 click 不切页签
@@ -11147,6 +11160,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
         if (prev && prev.panelPos !== S.panelPos && panelChrome) panelChrome.resetPos();
         // 贴边开关被关掉 → 立即展开（照热榜）
         if (panelChrome && panelChrome.state.dock && S.panelEdgeHide === false) panelChrome.undock(true);
+        // 设置页关开今日活跃/本页热点开关强制唤回贴边面板（存量贴边找不到时兜底）
+        if (prev && panelChrome && panelChrome.state.dock &&
+            ((prev.panelEnabled === false && S.panelEnabled !== false) ||
+             (prev.showRank === false && S.showRank !== false))) panelChrome.undock(true);
         applyPanelLayout();
         updatePanelEdgeBtn();
         syncPanelTabs();
