@@ -1,6 +1,6 @@
 'use strict';
 /* 第三十六轮 D 区（主面板）对齐商店版 0.1.26：只改 src/workbench.js、
- * src/share-poster.js、src/payout-celebration.js、src/onboarding-core.js。
+ * src/share-poster.js、src/onboarding-core.js（payout-celebration 已删）。
  * 出处：原版 src/content/view.js、main.js、studio-view.js、share.js 对应行。
  * 未碰 CSS/core/content/设置/i18n 词典；保留项：迷你卡三格、比例条去灰；
  * 无服务端/Grok 生图/媒体备份/post-markdown。 */
@@ -8,7 +8,6 @@ const fs = require('fs');
 const assert = require('assert');
 const wb = fs.readFileSync('src/workbench.js', 'utf8');
 const sp = fs.readFileSync('src/share-poster.js', 'utf8');
-const pc = fs.readFileSync('src/payout-celebration.js', 'utf8');
 const OC = require('../src/onboarding-core.js');
 let pass = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); pass++; };
@@ -16,7 +15,7 @@ const has = (s, msg) => ok(wb.includes(s), msg + ' :: ' + s.slice(0, 80));
 
 // --- ja 语言不被面板设置保存覆盖（原版 view.js:3331/3394 auto/zh/en；
 //     咱们多 ja 且 options 可选，草稿白名单此前漏 ja → 保存即覆盖成 auto）---
-has("lang: ['auto', 'zh', 'en', 'ja'].indexOf(settings.lang) >= 0 ? settings.lang : 'auto'", '草稿保留 ja');
+has("lang: ['auto', 'zh', 'en', 'ja'].indexOf(ns.lang) >= 0 ? ns.lang : 'auto'", '草稿保留 ja');
 has("langBtn('ja', '日本語')", '语言段 ja 钮');
 has("data-act=\"set-lang\" data-v=\"' + v + '\" aria-pressed=\"' + (d.lang === v)", '语言段 aria-pressed');
 has("data-act=\"set-mode\" data-v=\"' + v + '\" aria-pressed=\"' + (d.wbDisplayMode === v)", '显示方式 aria-pressed');
@@ -56,9 +55,8 @@ has("class=\"xwb-chip on\" data-act=\"skill-toggle\" data-v=\"' + esc(x) + '\" a
 ok(sp.includes('data-xsp-note role="status" aria-live="polite"'), '海报 note live 区');
 ok(!sp.includes('一键 X 发布'), '一键发布未移植');
 
-// --- 收益庆祝趋势图可读名（原版 payout-celebration.js 趋势 svg aria-hidden）---
-ok(pc.includes('role="img" aria-label="${esc(title)}"'), '趋势图 role=img + 标题 aria-label');
-ok(!pc.includes('pc-trend-svg" viewBox="0 0 360 92" preserveAspectRatio="none" aria-hidden'), '趋势图不再 aria-hidden');
+// --- 收益庆祝已删（2026-12-22）：趋势图随庆祝弹窗一并删除，收益历史保留 ---
+ok(!fs.existsSync('src/payout-celebration.js') && fs.existsSync('src/payout-history.js'), '庆祝已删、收益历史保留');
 
 // --- 保留项未动 ---
 has("stat(t('今日实时')", '迷你卡三格保留-今日实时');

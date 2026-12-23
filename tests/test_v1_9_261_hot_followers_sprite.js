@@ -94,7 +94,7 @@ ok('涨跌斜箭头+原版色值', () => {
   assert.ok(wb.includes('#b44b53') && wb.includes('#22795e'));
 });
 ok('分享横幅/选题/爆款列表对齐', () => {
-  assert.ok(wb.includes("t('分享赚会员')"));
+  assert.ok(!wb.includes('分享赚会员'));
   assert.ok(css.includes('.xwb-hitrank.r2{background:#8fa0b2}'));
   assert.ok(css.includes('.xwb-topic-go{flex:none;padding:1px 7px'));
 });

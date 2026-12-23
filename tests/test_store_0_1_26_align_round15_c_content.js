@@ -12,7 +12,7 @@ const tt = read('tooltip-core.js');
   for (const k of [
     "badge.addEventListener('mouseenter', (ev) => { if (!ev.buttons && ev.isTrusted !== false) showBadgeTip(badge); })",
     'if (ev.buttons || ev.isTrusted === false) return; if (quoted) ev.stopPropagation(); showHeatTip',
-    "if (!ev.buttons && ev.isTrusted !== false && btn.dataset.xamMode === 'post') showWriteMenu(btn)",
+    "if (!ev.buttons && ev.isTrusted !== false && btn.dataset.xamMode !== 'reply') showWriteMenu(btn)",
     'if (ev.buttons || ev.isTrusted === false || !meta || (S && S.aiSpriteTweetEntry === false)',
   ]) assert.ok(content.includes(k), 'buttons 守卫 ' + k.slice(0, 40));
   // 浏览量按钮 click-only（main.js:10052-10065）：悬停不开卡，mouseleave 仅锚点走廊

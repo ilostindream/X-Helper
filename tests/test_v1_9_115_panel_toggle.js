@@ -33,7 +33,9 @@ t('面板创建后显式初始化 inline display:none', () => {
   const j = art.indexOf("btn.addEventListener('click'");
   ok(j > i, '初始化必须在点击处理器注册之前');
 });
-t('开关逻辑保持三元翻转', () => ok(art.includes("panel.style.display === 'none' ? 'block' : 'none'"), '开关表达式变了'));
+t('开关逻辑保持翻转（现行 setPanelOpen 形态）', () => ok(
+  art.includes("setPanelOpen(panel.style.display === 'none')") &&
+  art.includes("panel.style.display = open ? 'block' : 'none'"), '开关表达式变了'));
 
 // ---- 行为模拟：复刻开关逻辑，验证第一次点击即打开 ----
 function makePanel(initialInline) { return { style: { display: initialInline } }; }

@@ -8,7 +8,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 check('background 回环 Ollama 无 Key 可生成（原版 byok apiKey 可选），非回环仍要求 Key', () => {
   const bg = rd('src/background.js');
   assert.ok(bg.includes('loopbackBase'), '回环判定');
-  assert.ok(bg.includes("if (!cfg.key && !loopbackBase) throw new Error(t('未设置 API Key'))"), '仅非回环拦空 Key');
+  assert.ok(bg.includes("if (!cfg.key && !loopbackBase) throw new Error(L3('未设置 API Key"), '仅非回环拦空 Key（第九轮 D 文案带下一步，前缀不变）');
   assert.ok(!bg.includes("'Authorization': 'Bearer ' + cfg.key,\n            'Accept'"), '不再无条件发空 Bearer');
   assert.ok(bg.includes("headers: key ? { 'Authorization': 'Bearer ' + key } : {}"), 'testLLM 同口径');
   // options 保存提示不误报回环不可用
@@ -52,7 +52,7 @@ check('文档口径：README 热度默认阈值、STORE 资产、清单 9 域名
 
 check('manifest 不升版、无媒体备份/服务端/Grok 生图/post-markdown 引入', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.281');
+  assert.strictEqual(man.version, '1.9.282');
   assert.ok(!JSON.stringify(man).match(/downloads|twimg|media[-_]?backup|xguru\.org|post-markdown|grok-image/i));
 });
 

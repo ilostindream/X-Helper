@@ -51,9 +51,9 @@ t('RANK_CSS 行高 24px / 字号 12px / 标题 11px（高密度）', () => {
   assert.ok(src.includes('rankListEl.style.height = listH + \'px\';'), '列表固定高度未由 JS 套用');
 });
 
-t('RANK_CSS 图标按钮 22px + 暖橙悬停', () => {
+t('RANK_CSS 图标按钮 26px（2026-12-22 照工作台 .xwb-ico）+ 暖橙悬停', () => {
   const m = src.match(/const RANK_CSS = `([\s\S]*?)`;/)[1];
-  assert.ok(/button\.act \{[^}]*width: 22px; height: 22px/.test(m), '按钮不是 22px');
+  assert.ok(/button\.act \{[^}]*width: 26px; height: 26px/.test(m), '按钮不是 26px');
   assert.ok(m.includes('button.act:hover { background: rgba(191,90,42,.14)'), '悬停底色不是暖橙');
 });
 

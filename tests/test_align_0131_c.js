@@ -36,14 +36,13 @@ ok(!read('src/benchmarks-ui.js').includes('creatorPage') && !read('src/benchmark
 ok(!read('src/workbench.js').includes('creatorPage'), 'host 无 creatorPage');
 ok(read('src/workbench.js').includes('T.setCurrent(resolveZone())'), 'onSettings setCurrent');
 ok(read('src/workbench.js').includes('x-helper-diagnostic-${stamp}.json'), '诊断文件名时间戳');
-ok(read('src/annual-report-data.js').includes('function reportYear(model'), 'annual reportYear');
-ok(read('src/annual-report.js').includes('reportYear(model)'), 'annual 入口 reportYear');
+ok(!require('fs').existsSync(require('path').join(ROOT,'src/annual-report.js')), '年度报告已完整去除');
 ok(read('src/author-card-format.js').includes('T.calendarDaysBetween(ts, cur, timeZone)'), 'author-card 选定时区');
 ok(read('src/author-card.js').includes('handle, tweetId, theme, lang, zone, today,'), 'author-card renderKey zone/today');
 ok(read('src/share-poster.js').includes('const saveLabel = L =>'), 'share saveLabel');
 ok(!read('src/store-adapter.js').includes('saveLabel:') && !read('src/store-adapter.js').includes('fillLabel:'), 'adapter saveLabel/fillLabel 已随 xbti 移除');
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.281', 'manifest 不升版');
+ok(manifest.version === '1.9.282', 'manifest 不升版');
 
 /* ---- 行为锁（咱们） ---- */
 global.XAM = {};
@@ -102,12 +101,6 @@ require(path.join(ROOT, 'src/store-adapter.js'));
   ok(!global.XAM.share.saveLabel && !global.XAM.share.fillLabel, 'adapter share 无 saveLabel/fillLabel');
   const SP = require(path.join(ROOT, 'src/share-poster.js'));
   ok(SP.saveLabel(L).includes('保存到本地') && SP.fillLabel(L).includes('填入到 X'), 'share-poster labels 保留');
-}
-{
-  global.XAM.tz = { dayKey: (ms, tz) => T.dayKey(ms, tz), isValidTimezone: T.isValidTimezone, partsInTz: T.partsInTz };
-  const annual = require(path.join(ROOT, 'src/annual-report-data.js'));
-  ok(annual.reportYear({ tz: 'Asia/Shanghai', now: Date.parse('2026-12-31T16:30:00Z') }) === '2027', 'reportYear 上海跨年');
-  ok(annual.reportYear({ tz: 'America/New_York', now: Date.parse('2027-01-01T04:30:00Z') }) === '2026', 'reportYear 纽约未跨年');
 }
 {
   T.setCurrent('Asia/Shanghai');
@@ -199,10 +192,6 @@ if (hasOrig) {
     ok(wFmt.formatYearMonth(Date.parse('2026-12-31T16:30:00Z'), 'en')
       === oFmt.formatYearMonth(Date.parse('2026-12-31T16:30:00Z'), 'en'), 'formatYearMonth 双跑 ' + zone);
   }
-  const oAnnual = require(path.join(ORIG, 'src/store/annual-report/data.js'));
-  const wAnnual = require(path.join(ROOT, 'src/annual-report-data.js'));
-  ok(wAnnual.reportYear({ tz: 'Asia/Shanghai', now: Date.parse('2026-12-31T16:30:00Z') })
-    === oAnnual.reportYear({ tz: 'Asia/Shanghai', now: Date.parse('2026-12-31T16:30:00Z') }), 'reportYear 双跑');
 }
 
 console.log(`test_align_0131_c: ${n} 项全过${hasOrig ? '（含原版双跑）' : '（原版树缺席，双跑段跳过）'}`);

@@ -17,7 +17,7 @@ const inject = read('src/inject.js');
 ok(inject.includes('async function bmFetchUserTweets(reqId, handle)'), 'bmFetchUserTweets 只剩 reqId/handle 两参');
 ok(!inject.includes('skipProfile') && !inject.includes('paging'), 'creator-page 分页已移除');
 ok(inject.includes('attempt < 4'), 'qid 级联收敛上限 4');
-ok(read('src/workbench.js').includes('B.normalizeTrial(r.xam_pro_trial_v1)'), 'trial 本地状态读入归一');
+ok(!read('src/workbench.js').includes('xam_pro_trial_v1'), 'trial 本地状态已删');
 ok(!read('src/workbench.js').includes('xbtiPrefsHandle'), 'xbti 偏好接线已移除');
 ok(read('src/workbench.js').includes('profText.length > 2500'), '写作偏好 2500 帽保留');
 ok(read('src/exposure-core.js').includes('T.isValidTimezone(zone)'), '快照时区标签校验');
@@ -31,9 +31,9 @@ for (const f of ['src/settings.js', 'src/sw-core.js']) {
 }
 const sw = require(path.join(ROOT, 'src/sw-core.js'));
 const hist = sw.storageKeys.exportHistoryKeys();
-for (const k of ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1'])
+for (const k of ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1'])
   ok(!hist.includes(k), '导出历史不含 ' + k);
-ok(sw.storageKeys.ACCOUNT_SCOPED_KEYS.includes('xam_pro_trial_v1'), '换仓隔离仍含 trial 键');
+ok(!sw.storageKeys.ACCOUNT_SCOPED_KEYS.includes('xam_pro_trial_v1'), '换仓隔离不再含已删 trial 键');
 
 /* C 区：options 纯函数切片 crafted 实证 */
 const opt = read('src/options.js');
@@ -67,10 +67,9 @@ ok(T.partsInTz(1e20, 'Asia/Shanghai').ymd.length === 10, 'partsInTz 超范围回
 ok(T.addCalendarDays('2026-01-01', NaN) === '', 'addCalendarDays NaN 守卫');
 ok(T.addCalendarDays('2026-01-01', 1e12) === '', 'addCalendarDays 超范围守卫');
 
-/* ai-brain normalizeTrial 封顶 */
+/* 分享得试用已删：ai-brain 无 normalizeTrial */
 const brainSrc = read('src/ai-brain-core.js');
-ok(brainSrc.includes('Math.min(365,'), 'trial days 封顶');
-ok(brainSrc.includes("String(r.note || '').slice(0, 2048)"), 'trial note 封顶');
+ok(!brainSrc.includes('normalizeTrial'), 'normalizeTrial 已删');
 
 /* i18n 新键三语齐 */
 const en = JSON.parse(read('src/i18n-en.json')), ja = JSON.parse(read('src/i18n-ja.json'));

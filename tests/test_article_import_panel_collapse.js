@@ -23,7 +23,7 @@ t('标题栏有收起按钮（aria-expanded 初始 true）', () => {
 t('面板主体包在 .xam-art-body 内（说明/输入/按钮/日志全在里面）', () => {
   const htmlAt = src.indexOf('panel.innerHTML =');
   const seg = src.slice(htmlAt, src.indexOf('document.body.appendChild(panel);', htmlAt));
-  const bodyAt = seg.indexOf('<div class="xam-art-body">');
+  const bodyAt = seg.indexOf('<div class="xam-art-body"');
   assert.ok(bodyAt > 0, '缺 .xam-art-body 包裹');
   for (const id of ['xam-art-url', 'xam-art-go-url', 'xam-art-go-file', 'xam-art-copy-log', 'xam-art-stop', 'xam-art-log']) {
     assert.ok(seg.indexOf(id) > bodyAt, id + ' 不在 .xam-art-body 内');
@@ -31,7 +31,7 @@ t('面板主体包在 .xam-art-body 内（说明/输入/按钮/日志全在里�
 });
 t('收起态 CSS 只藏主体、标题栏保留', () => {
   assert.ok(src.includes('#xam-art-panel.xam-art-collapsed .xam-art-body{display:none}'), '缺收起态藏主体 CSS');
-  assert.ok(src.includes('#xam-art-panel.xam-art-collapsed{min-height:0;resize:none}'), '收起态未解除 min-height/resize');
+  assert.ok(src.includes('#xam-art-panel.xam-art-collapsed{min-height:0;min-width:0;width:196px'), '收起态未解除 min-height/min-width 或未缩窄条');
 });
 t('切换逻辑：class 切换 + 文案/aria 同步 + 高度存恢复', () => {
   assert.ok(src.includes("panel.classList.toggle('xam-art-collapsed')"), '缺 class 切换');

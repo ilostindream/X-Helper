@@ -36,7 +36,7 @@ ok(41 + 74 + 34 + 3 + 5 === 157, '归类计数合计 157');
     }
   }
   ok(missing.length === 0, 'getURL icons 引用零缺失: ' + missing.join(','));
-  for (const mood of ['flex', 'humble', 'hype', 'milestone', 'shock']) {
+  for (const mood of ['flex', 'shock']) {
     ok(fs.existsSync(path.join(ROOT, 'icons/mood-' + mood + '.png')), 'mood 文件 ' + mood);
   }
 }
@@ -48,7 +48,7 @@ ok(!content.includes("copy: (zh, en)"), 'D1 copy 不再是文案选择器');
 ok(content.includes('inReplyToStatusId: String(m.parentId'), 'D2 metadata/cachedPost 供 inReplyToStatusId');
 ok(content.includes('parentId: String(it.parentId'), 'D2 入库带 parentId');
 ok(!workbench.includes('xbtiPrefsHandle'), 'D3 xbti 偏好宿主已移除');
-ok(workbench.includes("payoutCelebration.close({ action: 'account-change' })"), 'D4 切号关庆祝弹窗');
+ok(workbench.includes("payoutHistory.close({ action: 'account-change' })"), 'D4 切号关收益历史弹窗');
 ok(workbench.includes('tool.accountChanged'), 'D5 accountChanged 分发');
 ok(workbench.includes('tool.settingsChanged'), 'D5 settingsChanged 分发');
 ok(workbench.includes('else if (collapsed && tool.hide) tool.hide()'), 'D5 hide 仅收起');

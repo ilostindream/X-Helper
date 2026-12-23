@@ -36,7 +36,7 @@ const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const NOW = Date.parse('2026-12-21T02:00:00Z'); // 上海 12-21 10:00 / 纽约 12-20 21:00
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- 结构锁：本轮修复点 ---- */
 const inject = read('src/inject.js');
@@ -57,13 +57,10 @@ ok(read('src/store-adapter.js').includes('T.currentSelection()'), 'tz.current �
 const eui = read('src/earnings-ui.js');
 ok(eui.includes('const applyTzSetting = (st) =>') && eui.includes("!(st && st.tzV >= 2)"), 'earnings-ui 迁移口径');
 ok(eui.includes('applyTzSetting(changes.xam_settings_v1.newValue)'), 'earnings-ui 清空回 auto');
-ok(read('src/ai-brain-core.js').includes("'revoked', 'expired'"), 'normalizeTrial 透传 revoked/expired');
-ok(wb.includes("proTrial.status === 'revoked'") && wb.includes('3 天 Pro 试用已撤销'), '会员区 revoked 原版文案');
-ok(!wb.includes('xguru.org') && !read('src/ai-brain-core.js').includes('xguru.org'), '试用路径不接 xguru.org');
-ok(!/st-entry|st-box|st-revoked-spirit/.test(wb), 'share-trial 入口条/弹窗/精灵图未假造（全流程待拍板）');
-const webp = fs.readFileSync(path.join(ROOT, 'src/store/share-trial/spirit-revoked.webp'));
-ok(crypto.createHash('sha256').update(webp).digest('hex') ===
-  '78c9a166f60e0b21dd5d70909410a59767521f0ee7d065a9b8107be70f3f498e', 'spirit-revoked.webp 与原版一致（仅资产+WAR，展示待拍板）');
+ok(!read('src/ai-brain-core.js').includes('normalizeTrial'), 'normalizeTrial 已删');
+ok(!wb.includes('proTrial') && !wb.includes('mem-trial'), '会员区试用框已删');
+ok(!wb.includes('xguru.org') && !read('src/ai-brain-core.js').includes('xguru.org'), '不接 xguru.org');
+ok(!fs.existsSync(path.join(ROOT, 'src/store/share-trial')), 'share-trial 目录已删');
 
 /* ---- 行为：tz 单源（store-adapter + earnings-tz vm 装配） ---- */
 {
@@ -87,17 +84,6 @@ ok(crypto.createHash('sha256').update(webp).digest('hex') ===
   ok(ctx.XAM.tz.current() === 'Asia/Shanghai', '迁移前上海按 auto');
   ctx.XAM.tz.setCurrent('America/New_York');
   ok(ctx.XAM.tz.current() === 'America/New_York', 'X.tz.setCurrent 同步单源');
-}
-
-/* ---- 行为：share-trial 各态 ---- */
-{
-  const B = require(path.join(ROOT, 'src/ai-brain-core.js'));
-  ok(B.normalizeTrial({ status: 'revoked' }).status === 'revoked', 'revoked 不压 none');
-  ok(B.normalizeTrial({ status: 'expired' }).status === 'expired', 'expired 不压 none');
-  ok(B.normalizeTrial({ status: 'none' }).status === 'none', '未开通 none');
-  ok(B.normalizeTrial({}).status === 'none' && B.normalizeTrial(null).status === 'none', '缺失回 none');
-  ok(B.normalizeTrial({ status: 'used' }).status === 'none', '未知态回 none 不假造');
-  ok(B.normalizeTrial({ status: 'approved', exp: 123 }).exp === 123, 'exp 透传');
 }
 
 /* ---- 行为：对标抓取 in-flight 合并（creator-page 分页已移除） ---- */
@@ -218,16 +204,6 @@ if (hasOrig) {
     const w = EX.deltaBreakdown(clone(posts), clone(snaps), 7, now, (ms) => T.utcOffsetMinutes(ms, 'America/New_York'), 'America/New_York');
     ok(w.sum === o.delta.sum && w.coveredDays === o.delta.coveredDays && w.isFull === o.delta.isFull, 'delta DST 双跑 ' + baseDay);
   }
-  // annual reportYear 跨年/非法/缺失
-  {
-    global.XAM.tz = { dayKey: (ms, tz) => T.dayKey(ms, tz) };
-    const oA = require(path.join(ORIG, 'src/store/annual-report/data.js'));
-    const wA = require(path.join(ROOT, 'src/annual-report-data.js'));
-    for (const m of [{ tz: 'Asia/Shanghai', now: Date.parse('2026-12-31T16:30:00Z') },
-      { tz: 'America/New_York', now: Date.parse('2027-01-01T04:30:00Z') },
-      { tz: 'Bogus/Zone', now: NOW }, { now: NOW }, null, {}])
-      ok(wA.reportYear(m && clone(m)) === oA.reportYear(m && clone(m)), 'reportYear ' + JSON.stringify(m));
-  }
   // author-card 注册日边界 179/180 天 + 跨区
   {
     const oFmt = require(path.join(ORIG, 'src/store/author-card/format.js'));
@@ -268,13 +244,6 @@ if (hasOrig) {
       const hist = new Date(resume).toLocaleString('zh-CN', { timeZone: zone, year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       ok(wb.includes("timeZone: resolveZone(), year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'"), 'analysis 历史格式 ' + zone + ' ' + hist);
     }
-  }
-  // share-trial 原版 revoked 入口/弹窗条件核对（咱们不移植，只锁认知）
-  {
-    const panel = fs.readFileSync(path.join(ORIG, 'src/store/share-trial/panel.js'), 'utf8');
-    ok(panel.includes("if(p==='revoked') return {tone:'pending'"), '原版 revoked 入口 pending 无红点');
-    ok(panel.includes("const mascot=revoked&&chrome.runtime?.getURL?.('src/store/share-trial/spirit-revoked.webp')"), '原版精灵图仅 revoked 显');
-    ok(panel.includes("['off','used','paid'].includes(p)"), '原版 off/used/paid 隐入口');
   }
 }
 

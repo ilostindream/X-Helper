@@ -89,5 +89,11 @@ ok('比例条去灰保留：rbar-track 透明不回灰', () => {
   assert.ok(!/\.xwb-rbar-track\{[^}]*background:#cfd9de/.test(wb), 'rbar-track 不得灰底');
 });
 
+ok('精简残余清理锁定：.xwb-cele 死容器样式不回潮（庆祝弹窗走 xwb-celeb-modal，JS 无 xwb-cele 类）', () => {
+  assert.ok(!/\.xwb-cele[{ ,]/.test(wb), 'workbench.css 不得再有 .xwb-cele 容器规则');
+  has(wb, '.xwb-cele-ava{');
+  has(wb, '.xwb-cele-btns{');
+});
+
 console.log(`\nround18_css: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

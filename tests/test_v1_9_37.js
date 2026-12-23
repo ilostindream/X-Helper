@@ -112,7 +112,7 @@ t('renderRank：遮挡期间沿用 rankLastTop，非空时回写缓存', () => {
   assert.ok(rr.includes('rankTimelineMasked()'), 'renderRank 未接弹窗遮挡判定');
   assert.ok(rr.includes('rankLastTop.slice(0, S.rankLimit || 8)'),
     '遮挡期间未沿用上一份榜单');
-  assert.ok(rr.includes('if (top.length) rankLastTop = top;'),
+  assert.ok(rr.includes('rankLastTop = top.length ? top : null;'),
     '非空榜单未回写缓存');
   // 冻结分支必须在真正采集之前，否则遮挡期间仍会跑一次全量采集
   assert.ok(rr.indexOf('rankTimelineMasked()') < rr.indexOf('collectRanked()'),

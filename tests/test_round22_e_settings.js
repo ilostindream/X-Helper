@@ -55,7 +55,7 @@ check('i18n 品牌与权限行：ZH_BRAND 补蓝V小精灵、JA 口座修正、x
   assert.strictEqual(tr('zh', '蓝V大神'), 'X助手');
   assert.strictEqual(tr('zh', '蓝V小精灵草稿建议'), 'X助手草稿建议');
   assert.strictEqual(tr('zh', '用蓝V小精灵帮我评价'), '用X助手帮我评价');
-  const line = 'xhelper.pages.dev：网站联动与版本检查；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET。';
+  const line = 'xhelper.pages.dev：网站联动、版本检查与 Pro 云端功能；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET；主动使用 Pro 云端功能时，许可密钥会作为鉴权（Authorization）发往该域名（服务端未上线时请求失败降级）。';
   assert.ok(rd('src/options.html').includes(line), 'options 含新口径');
   assert.notStrictEqual(tr('en', line), line, 'en 可译');
   assert.notStrictEqual(tr('ja', line), line, 'ja 可译');
@@ -88,7 +88,7 @@ check('文档口径：README 版本检查三组同步、STORE 远程代码声明
 
 check('manifest 不升版、无媒体备份/服务端/Grok 生图/post-markdown 引入、引用文件齐全', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.281');
+  assert.strictEqual(man.version, '1.9.282');
   assert.ok(!JSON.stringify(man).match(/downloads|twimg|media[-_]?backup|xguru\.org|post-markdown|grok-image|nativeMessaging/i));
   const files = [];
   man.content_scripts.forEach((cs) => files.push(...(cs.js || []), ...(cs.css || [])));

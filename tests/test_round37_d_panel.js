@@ -37,7 +37,7 @@ has("'\" data-act=\"bm-voice\" data-v=\"' + esc(b.handle) + '\" aria-pressed=\"'
 has('xwb-an-answer" role="status" aria-live="polite"', '分析结果 live 区（聊天阶段 an-answer）');
 has("(analysisBusy ? ' disabled aria-busy=\"true\"' : '')", '分析钮 aria-busy');
 has('role="status" aria-live="polite">\' + esc(wbLicMsg)', '会员反馈 live 区');
-ok((wb.match(/proBusy \? ' disabled aria-busy="true"'/g) || []).length === 4, 'proBusy 四钮 aria-busy');
+ok((wb.match(/proBusy \? ' disabled aria-busy="true"'/g) || []).length === 2, 'proBusy 两钮 aria-busy（试用两钮已删）');
 ok((wb.match(/expSyncing \? ' disabled aria-busy="true"'/g) || []).length === 3, 'exp-sync 三处 aria-busy');
 has("(bmSync ? ' disabled aria-busy=\"true\"'", '对标全部刷新 aria-busy');
 has("(hotSyncing ? ' disabled aria-busy=\"true\"'", '热点刷新 aria-busy');
@@ -47,11 +47,11 @@ for (const id of ['xwbAnalysisQ', 'xwbTzQuery', 'xwbLicKey', 'xwbPatrolBlInput',
   'xwbSetPersona', 'xwbSetReplyStyle', 'xwbCelePersona', 'xwbLibQuery', 'xwbLinkUrl',
   'xwbLibNew', 'xwbProfExtra', 'xwbSkillImport', 'xwbSkillFile', 'xwbArticleTopic',
   'xwbArticleMaterial', 'xwbCompareTopic', 'xwbPersonaName', 'xwbBenchInput',
-  'xwbBmImportText', 'xwbTrialUrl']) {
+  'xwbBmImportText']) {
   const line = wb.split('\n').find((l) => l.includes('id="' + id + '"'));
   ok(line && line.includes('aria-label'), id + ' 有 aria-label');
 }
-has("L3('https://x.com/账号/status/数字', 'https://x.com/handle/status/id'", '试用链接 placeholder 三语');
+ok(!wb.includes('xwbTrialUrl'), '试用链接框已删');
 ok(!wb.includes('placeholder="https://x.com/账号/status/数字"'), '旧 placeholder 裸中文已除');
 
 // --- benchmarks 解析判定字段（商店版 core/radar.js:392/417/519-520；

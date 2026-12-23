@@ -45,20 +45,14 @@ t('ago 90 秒内刚刚、分钟/小时/天四舍五入（view.js fmtAgo）', () 
   assert.strictEqual(WB.ago(now + 86400000, now, 'zh'), '—'); // 未来脏值保留口径
 });
 
-t('computePayoutVariance/calibrate 数值对齐（estimate.js）', () => {
+t('rpmBands 数值对齐（computePayoutVariance 已随发薪庆祝删除）', () => {
   const daily = {};
   for (let i = 0; i < 90; i++) {
     const k = new Date(Date.parse('2026-09-20T00:00:00Z') + i * 86400000).toISOString().slice(0, 10);
     daily[k] = { imp: 10000, impV: 6000 };
   }
   const payouts = [{ date: '2026-12-04', amount: 120 }, { date: '2026-11-20', amount: 110 }];
-  const v = DB.computePayoutVariance(daily, payouts, payouts[0], null);
-  assert.strictEqual(v.estimated, 110);
-  assert.strictEqual(v.lo, 82.5);
-  assert.strictEqual(v.hi, 137.5);
-  assert.strictEqual(v.status, 'above');
-  assert.strictEqual(v.impV, 84000);
-  assert.strictEqual(v.covered, 14);
+  assert.strictEqual(DB.computePayoutVariance, undefined);
   const bands = EC.rpmBands(daily, payouts);
   assert.strictEqual(bands.mode, 'exact');
   assert.ok(Math.abs(bands.mid - 1.369047619047619) < 1e-12);

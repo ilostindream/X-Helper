@@ -19,6 +19,6 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(s.includes('if (cfDecisions.size > 6000)'), 'cfDecisions 上限 6000');
   ok(s.includes('while (bkContains.size > 500)'), 'bkContains 上限 500');
   ok(s.includes('if (rankItemMeta.size > 3000)'), 'rankItemMeta 上限 3000');
-  ok(s.includes('if (relayQueried.size > 400) relayQueried.clear();'), 'relayQueried 上限 400');
+  ok(s.includes('while (relayQueried.size > 400) relayQueried.delete(relayQueried.keys().next().value);'), 'relayQueried 上限 400（LRU 逐条淘汰，现行口径；旧整清断言过期，2026-12-22 核查非泄漏）');
 }
 console.log('round7 leaks: ' + n + ' assertions ok');

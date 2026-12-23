@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- 静态守卫：旧 window 守卫已除、document 分流与桥版防重在位 ---- */
 const brainSrc = read('src/ai-brain-core.js');
@@ -31,7 +31,7 @@ ok(read('src/background.js').includes('round13a：ai-brain-core 挂载修复前'
 const PURE_KEYS = ['normalizeEngine', 'resolveEngine', 'providerIdOf', 'isEngineReady',
   'parseGrokCreditsConfig', 'grokQuotaModel', 'classifyProError', 'classifyGrokError',
   'errorText', 'buildSyncPayload', 'applySyncPayload', 'syncReducer', 'syncStripModel',
-  'normalizeDailyQuota', 'normalizePacks', 'normalizeTrial', 'isSharePostUrl',
+  'normalizeDailyQuota', 'normalizePacks',
   'canStartPrivateChat', 'privateChatError', 'createBrain'];
 const BRIDGE_KEYS = ['callGrok', 'refreshGrokQuota', 'readGrokQuota', 'warmupGrok', 'grokNonce'];
 
@@ -145,13 +145,13 @@ async function contentChecks() {
     '桥版不被无 document 重载降级覆盖');
 }
 
-/* ---- i18n-sw 30 键子集覆盖挂载后实际用键（无需补键，round12 守卫口径） ---- */
+/* ---- i18n-sw 28 键子集（第九轮 D 两键改 L3）覆盖挂载后实际用键（无需补键，round12 守卫口径） ---- */
 function i18nChecks() {
   const ctx = { console };
   vm.createContext(ctx);
   vm.runInContext(read('src/i18n-sw.js'), ctx);
   const { EN, JA } = ctx.XAM.I18n;
-  ok(Object.keys(EN).length === 30 && Object.keys(JA).length === 30, 'i18n-sw 子集仍 30 键（未扩面）');
+  ok(Object.keys(EN).length === 28 && Object.keys(JA).length === 28, 'i18n-sw 子集仍 28 键（未扩面）');
   /* ai-brain createBrain tt 七键（Grok 调用失败与 background 共用）+
    * background 新可达路径 t 两键；classify/errorText 与 L3 为内联三语不查词典 */
   const usedKeys = ['当前页面无法访问 X Grok', '当前环境不支持 Pro 云端', '当前环境不支持自定义 API',
@@ -214,7 +214,7 @@ async function coldWakeChecks() {
   ok(listeners.onInstalled.length >= 2 && listeners.onConnect.length === 1 &&
      listeners.onAlarm.length === 1 && listeners.onStartup.length === 1,
     '冷唤醒 onInstalled/onConnect/onAlarm/onStartup 监听齐全');
-  ok((ctx.XAM.bgHandlers || []).length === 2, '冷唤醒新模块 bgHandlers 已注册（2，xbti 已移除）');
+  ok((ctx.XAM.bgHandlers || []).length === 1, '冷唤醒新模块 bgHandlers 已注册（1，xbti/payout-feedback 已移除）');
   ok(ctx.XAM.I18n.getLang() === 'en', '冷唤醒 i18n 语言已按 settings 生效');
 
   const sender = { id: 'test-ext-id', frameId: 0, url: 'https://x.com/home', tab: { id: 7, windowId: 1 } };
@@ -247,15 +247,11 @@ async function coldWakeChecks() {
   ok(fetchCalls.every((c) => c.url.startsWith('https://xhelper.pages.dev/')),
     '全部 Pro 请求只打 xhelper.pages.dev（不接 xguru.org）');
 
-  /* trial 提交坏链接：isSharePostUrl 门禁生效（修复前 B 空恒 bad_post_url 同码，
-   * 此处锁好链接能过门禁真发请求，证明 B 已挂载） */
-  const bad = await dispatch({ type: 'xam_pro_trial_submit', postUrl: 'https://example.com/x' });
-  ok(bad.ok === false && bad.code === 'bad_post_url', 'trial 坏链接被 isSharePostUrl 拦下');
-  const good = await dispatch({ type: 'xam_pro_trial_submit',
-    postUrl: 'https://x.com/someone/status/123456' });
-  ok(good.ok === false && good.code === 'endpoint_missing' &&
-     fetchCalls.some((c) => c.url === 'https://xhelper.pages.dev/api/pro/trial/share'),
-    'trial 好链接过门禁真发请求（B 已挂载实证）');
+  /* 分享得试用已删（2026-12-22）：trial 消息不再受理、不发请求 */
+  const fetchBefore = fetchCalls.length;
+  const bad = await dispatch({ type: 'xam_pro_trial_submit', postUrl: 'https://x.com/someone/status/123456' });
+  ok(bad.ok === false && bad.code === 'unknown_pro_message' && fetchCalls.length === fetchBefore,
+    'trial 消息已删：unknown_pro_message 且零请求');
 
   /* Grok 引擎（settings 选 grok、无 payload.engine）：resolveEngine 生效，
    * 经 sender tab 调内容脚本，classifyGrokError 三语文案回传 */

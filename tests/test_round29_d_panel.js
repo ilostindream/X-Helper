@@ -43,7 +43,7 @@ has(wb, 'id="xwbBenchInput" placeholder=', '对标输入仍在');
 // share-poster ja 不裸露中文：全部 L 定义 ja 缺译回退英文，原版 share.js 仅中英
 ok(!sp.includes('ja || zh'), 'share ja 不回退中文');
 ok(!sp.includes('const L = (zh, e) =>'), 'share 无两参 L 定义');
-ok((sp.match(/ja \|\| e/g) || []).length >= 9, 'share L 定义 ja 回退英文九处');
+ok((sp.match(/ja \|\| e/g) || []).length >= 7, 'share L 定义 ja 回退英文七处（payout 模板已删）');
 // 海报画布文案 ja 补译（原版 share.js 对应 zh/en 逐字保留）
 has(sp, "L('累计内容奖励收益', 'Total Creator Rewards earned', 'コンテンツ収益の累計')", '累计收益 ja');
 has(sp, "L('本期蓝V曝光', 'Verified views', '今期の認証表示')", '本期蓝V ja');

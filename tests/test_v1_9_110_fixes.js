@@ -58,7 +58,7 @@ t('主扫描定时器避让后台标签页', content.includes('if (document.hidd
 t('评论屏蔽缓存封顶', content.includes('cfDecisions.size > 6000') && content.includes('cfHidden.size > 6000'));
 t('用户透镜内存封顶', fl.includes('function pruneMem()') && fl.includes('[tweetSeen, 20000]'));
 t('用户透镜防抖 250 且避让滚动', fl.includes('Math.max(250, 350 - (Date.now() - lastScrollAt))'));
-t('用户透镜关闭时观察器歇停', fl.includes('if (S && !S.flEnabled) return;   // v1.9.110'));
+t('用户透镜关闭时观察器歇停', fl.includes('if (S && !S.flEnabled) return;'));
 t('归档脏集分批刷盘', backup.includes('archiveDirty') && backup.includes('async function flushArchive()'));
 
 console.log('== 仓库 ==');

@@ -14,7 +14,7 @@ ok(R('src/reply-review.js').includes('R.sanitizeDraft(item.draft)'),'发送前�
 const backup=R('src/archive-collect.js'),bg=R('src/background.js'),content=R('src/content.js'),wb=R('src/workbench.js'),settings=R('src/settings.js');
 ok(backup.includes('archiveDirty')&&!backup.includes('cacheFlushCursor'),'归档脏集无轮转');
 ok(backup.includes('sameTw(archive.get(tw.id), tw)'),'同值不标脏');
-ok(bg.includes('if (changed) await chrome.storage.local.set'),'background 无变化跳写');
+ok(bg.includes('if (!changed) return;'),'background 无变化跳写');
 ok(content.includes('metaDirty')&&!content.includes('__xamMetaSig'),'meta 脏集替代采样签名');
 ok(content.includes("markMetaDirty('rel',h)"),'rel-only 必标脏');
 ok(wb.includes('loadDataSoon')&&wb.includes('onlyKeys'),'workbench 分组+合并');

@@ -97,7 +97,7 @@ ok('精灵/设置/Pro/庆祝/引导', () => {
   assert.ok(css.includes('.xwb-set-engine:hover{border-color:#b9cad3}'), '引擎卡 hover 边框');
   assert.ok(wb.includes('data-act="refresh-grok-quota" title="'), '额度刷新 title');
   assert.ok(wb.includes('xwb-pay-badge') && wb.includes('title="支付宝"') && wb.includes('title="微信支付"') && wb.includes('title="银行卡"'), '支付徽章');
-  assert.ok(css.includes('.xwb-cloud-strip:hover{background:rgba(29,155,240,.12)'), '云同步 hover');
+  assert.ok(!css.includes('.xwb-cloud-strip'), '云同步提示条已删（Stone 2026-12-22）');
   assert.ok(wb.includes('data-act="celebrate-persona-chip" data-v="\' + esc(val) + \'" title="\' + esc(val)'), '庆祝 chip title=val');
   assert.ok(wb.includes('data-act="dismiss-onboard"') && wb.includes('稍后再说'), '引导关闭钮');
   assert.ok(!wb.includes('扫码打开官网'), '二维码无 title');

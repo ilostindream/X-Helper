@@ -38,7 +38,7 @@ ok(content.includes('id: e.pointerId, // 商店版 main.js:4505 拖拽 move/up �
 ok(content.includes('if (!st || e.pointerId !== st.id) return; // 第二指 move 不抢拉伸'), 'rank 拉伸 move 校验');
 ok((content.match(/e\.buttons === 0/g) || []).length >= 4, '拖拽/拉伸 buttons=0 收尾 x4');
 ok(content.includes('placeRank(clampRankX(st.rect.right - w)'), 'rank l 拉伸左缘停 right-w');
-ok(content.includes('place(clampX(stR.rect.right - wd)'), '面板 l 拉伸左缘停 right-wd');
+ok(content.includes('const nl = clampX(stR.rect.right - wd)'), '面板 l 拉伸左缘停 right-wd');
 ok(content.includes("st.dir === 'l' ? st.rect.right - 8 : 560"), 'rank l 拉伸上限固定边到屏边');
 
 // reduced-motion 滚动 main.js:4214/5757

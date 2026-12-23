@@ -16,10 +16,10 @@ let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
 
 /* ---- 创作钮长 aria（行为：抽 aria 三元表达式求值） ---- */
-const ariaSrc = content.slice(content.indexOf("const aria = mode === 'reply'"),
+const ariaSrc = content.slice(content.indexOf('const aria = extras.length ? label'),
   content.indexOf("if (btn.getAttribute('aria-label') !== aria)"));
-const ariaOf = (mode, label) => new Function('mode', 'label', 'L3',
-  ariaSrc + '; return aria;')(mode, label, (zh) => zh);
+const ariaOf = (mode, label) => new Function('mode', 'label', 'L3', 'extras',
+  ariaSrc + '; return aria;')(mode, label, (zh) => zh, []);
 ok(ariaOf('reply', '帮我评价') === '用X助手帮我评价', 'reply 长 aria');
 ok(ariaOf('quote', '帮我写引用贴') === '用X助手帮我写引用贴', 'quote 长 aria');
 ok(ariaOf('post', '基于本文创作') === '基于本文创作', 'post aria=label（原版同）');

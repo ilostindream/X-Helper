@@ -170,7 +170,7 @@ check('E 数组型 payload 一律拒（merge/meta/archive/mutual/ai/bridge/pro�
 });
 check('E privacy 三引擎披露齐全、无媒体收集残留、日期同步', () => {
   const pv = rd('docs/privacy.html'), store = rd('STORE.md');
-  assert.ok(pv.includes('生效日期：2026-12-21') && store.includes('生效日期：2026-12-21'), '生效日期 12-21 两处同步');
+  assert.ok(pv.includes('生效日期：2026-12-22') && store.includes('生效日期：2026-12-22'), '生效日期 12-22 两处同步');
   assert.ok(pv.includes('自备 Key') && pv.includes('Grok 引擎经 X 页面 Grok 私密对话')
     && pv.includes('Pro 引擎发往 xhelper.pages.dev'), '三引擎披露');
   assert.ok(pv.includes('服务端尚未上线') && pv.includes('不假装成功'), 'Pro 未上线诚实降级');

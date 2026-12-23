@@ -71,18 +71,10 @@ t('parseContent 正文回退链 !=null：空 details 不回退 legacy（parse.js
   assert.strictEqual(posts[0].noteExcerpt, 'note long text');
 });
 
-t('estimate cycleWindow/currentWindow/computePayoutVariance 锁（estimate.js）', () => {
+t('estimate cycleWindow/currentWindow 锁（computePayoutVariance 已删）', () => {
   assert.deepStrictEqual(DB.cycleWindow('2026-12-18'), { from: '2026-12-02', to: '2026-12-16' });
   assert.strictEqual(DB.currentWindow('2026-12-04', '2026-12-18').payDate, '2027-01-01');
-  const daily = {};
-  for (let i = 0; i < 60; i++) {
-    daily[new Date(now - i * D).toISOString().slice(0, 10)] = { imp: 20000, impV: 8000 };
-  }
-  const v = DB.computePayoutVariance(daily,
-    [{ date: '2026-12-04', amount: 80 }, { date: '2026-11-20', amount: 90 }],
-    { date: '2026-12-18', amount: 85 }, null);
-  assert.strictEqual(v.source, 'recomputed'); // 商店版同 fixture
-  assert.strictEqual(v.covered, 14);
+  assert.strictEqual(DB.computePayoutVariance, undefined);
 });
 
 t('radar-trend parseReading/trendShouldReread 锁（radar-trend.js）', () => {

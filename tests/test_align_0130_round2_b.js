@@ -1,11 +1,11 @@
 'use strict';
-/* 0.1.30 第二轮深挖 B 锁定（post-tracking + notification + payout-feedback
+/* 0.1.30 第二轮深挖 B 锁定（post-tracking + notification
  * + mute menu，2026-12-20）：
  * 1) post-tracking background license 身份三态（已开通空 email 照常走
  *    服务端通道诚实失败/未开通·过期 subscription_inactive/绑邮箱串号
  *    account_changed）、跨账号隔离键、automatic 频控闸；
  * 2) index poll/预览门去 email（membership 门保留）；
- * 3) payout-feedback server_pending 诚实文案（不误导重试）；
+ * 3) payout-feedback 已完整删除（2026-12-22 精简）；
  * 4) mute menu 改版对齐原版 view.js renderReminderMenu + styles.js
  *    逐值（rg peek/modal + copilot hotpeek 两处）、snooze 全局
  *    spiritPause、manage 打开设置小精灵页。 */
@@ -78,12 +78,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(read('src/pro/post-tracking/background.js').includes('running.set(key,Date.now()+45000)'),
     'automatic 45s running 闸照原版');
 
-  // ---- 3) payout-feedback 诚实降级 ----
-  const pfView = read('src/store/payout-feedback/view.js');
-  ok(pfView.includes("reply?.code === 'server_pending'"), 'view 识别 server_pending');
-  ok(pfView.includes('反馈通道尚未上线，暂未送达'), 'server_pending 明说未上线未送达（不误导重试）');
-  ok(pfView.includes("t('提交失败，请重试'"), '真失败保留原版文案');
-  ok(!read('src/store/payout-feedback/background.js').includes('fetch('), 'background 不发送不假造');
+  // ---- 3) payout-feedback 已完整删除 ----
+  ok(!fs.existsSync(path.join(ROOT, 'src/store/payout-feedback')), 'payout-feedback 目录已删');
+  ok(!read('src/background.js').includes('store/payout-feedback/background.js'), 'background 无 payout-feedback importScripts');
 
   // ---- 4) mute menu 改版（原版 view.js renderReminderMenu）----
   const rr = read('src/reply-review.js'), wb = read('src/workbench.js');

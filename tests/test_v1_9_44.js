@@ -83,7 +83,7 @@ function makeLLM(sequence, cfgPatch) {
     }
   };
   vm.createContext(c);
-  c.t = c.t || ((s) => s); c.MC = c.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] };
+  c.t = c.t || ((s) => s); c.L3 = c.L3 || ((zh) => zh); c.MC = c.MC || { RESTRICTED: ['fake_account', 'timeout', 'suspended'] }; // 第九轮 D：callLLM 报错文案走 L3，切片须带入
   vm.runInContext(slice(bg, 'function strictNumBg(v) {', 'function normHeatDelta') + '\n' + aiHead + '\n' + llmBlock + // 第36轮 strictNumBg 定义在切片外，vm 须带入
     '\n globalThis.__llm = { callLLM, isRetryableStatus, AI_RETRY_MAX, DEFAULT_MODEL };', c);
   return { api: c.__llm, calls: () => calls };

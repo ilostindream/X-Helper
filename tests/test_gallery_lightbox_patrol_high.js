@@ -60,7 +60,7 @@ t('工作台巡检设置三档（原版 freqChoices 文案）', () => {
   ok(wb.includes("patrolSeg('replyReviewFreq', [['high', '高频（间隔 30 分钟）'], ['normal', '正常（间隔 1 小时）'], ['low', '低打扰（间隔 4 小时）']])"), '三档 seg');
   ok(wb.includes("patrolDraft.replyReviewFreq = v === 'high' || v === 'low' ? v : 'normal'"), 'handler 接受 high');
   ok(wb.includes("replyReviewFreq: src.replyReviewFreq === 'high'"), 'openPatrolSettings norm');
-  ok(wb.includes("replyReviewFreq: settings.replyReviewFreq === 'high'"), 'openPanelSettings norm');
+  ok(wb.includes("replyReviewFreq: ns.replyReviewFreq === 'high'"), 'openPanelSettings 草稿从 normed 设置构造（第七轮 B）');
 });
 t('设置页高频提示 + 恢复正常频率条（原版 rgHints/set-freq-bar）', () => {
   ok(wb.includes("'巡检提醒至少间隔 30 分钟'") && wb.includes("'巡检提醒至少间隔 4 小时'"), 'hint');

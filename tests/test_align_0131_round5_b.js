@@ -23,20 +23,18 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const readOrig = (p) => fs.readFileSync(path.join(ORIG, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- workbench share-trial 入口/会员页/feedback ---- */
 {
   const s = read('src/workbench.js');
-  ok(s.includes('<button type="button" class="xwb-share-banner" id="xwbShareBanner" hidden>'),
-    '分享入口条原生 button（Enter/Space 可达）');
-  ok(s.includes("shareBanner.addEventListener('click'"), '入口条 click 接线');
-  ok(s.includes("if (e.target.id === 'xwbTrialUrl' && e.key === 'Enter')"), '试用链接框 Enter 提交');
-  ok(s.includes('if (!proBusy) { proTrialUrlDraft = e.target.value; proTrialSubmit(); }'),
-    'Enter 提交 busy 守卫与提交钮 disabled 一致');
-  ok(s.includes('aria-label="\' + esc(L3(\'分享帖链接\''), '试用链接框 aria-label');
-  ok(s.includes("proTrial.status === 'revoked'") && s.includes('3 天 Pro 试用已撤销'), 'revoked 状态文案在册');
-  ok(s.includes("proTrial.status === 'expired'") && s.includes('3 天 Pro 试用已到期'), 'expired 状态文案在册');
+  ok(!s.includes('xwbShareBanner'), '分享赚会员入口条已删（Stone 2026-12-22）');
+  ok(!s.includes('syncStripHtml'), '云同步提示条已删（Stone 2026-12-22）');
+  ok(!s.includes('xwbTrialUrl'), '试用链接框已删');
+  ok(!s.includes('proTrialSubmit'), '试用提交已删');
+  ok(!s.includes('分享帖链接'), '试用链接文案已删');
+  ok(!s.includes('proTrial'), 'proTrial 状态已删');
+  ok(!s.includes('mem-trial'), '试用按钮已删');
   ok(s.includes('wbLicMsg ? \'<div class="xwb-set-note" role="status" aria-live="polite">\''),
     '会员 feedback live 区（polite，清册注 assertive 差异）');
   ok(s.includes('(wbSetOpen || wbMemberOpen) && root && (focusLost || root.contains(document.activeElement))'),

@@ -60,7 +60,7 @@ function loadBackground() {
 (async () => {
   check('manifest 不升版、权限口径不变、无媒体备份/原版域名残留', () => {
     const man = JSON.parse(rd('manifest.json'));
-    assert.strictEqual(man.version, '1.9.281');
+    assert.strictEqual(man.version, '1.9.282');
     assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
     assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
     assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));
@@ -192,7 +192,7 @@ function loadBackground() {
     for (const k of ['unlimitedStorage：归档与历史数据较多时不被浏览器默认配额截断（仍只存本机）。',
       'alarms：每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号（不带 Cookie、不含账号与本机数据，未配对网站联动也会发）。',
       'raw.githubusercontent.com / xbangdan.com：拉取 X 榜单公开数据（可在设置关闭）。',
-      'xhelper.pages.dev：网站联动与版本检查；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET。',
+      'xhelper.pages.dev：网站联动、版本检查与 Pro 云端功能；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET；主动使用 Pro 云端功能时，许可密钥会作为鉴权（Authorization）发往该域名（服务端未上线时请求失败降级）。',
       '检测不限次，结果每类显示计数 + 前 10 条；Pro 全量列表 + 筛选/星标',
       '10 个/天；Pro 不限量', '自查免费；结果同步随「网站联动同步」属 Pro']) {
       assert.ok(en[k] && ja[k], 'EN/JA 齐: ' + k.slice(0, 30));
@@ -206,7 +206,7 @@ function loadBackground() {
     }
   });
 
-  check('license/monetization：exp 校验、31 项层级与 Pro id 镜像一致、价格口径一致', () => {
+  check('license/monetization：exp 校验、33 项层级与 Pro id 镜像一致、价格口径一致', () => {
     const LIC = require(path.join(R, 'src/license-core.js'));
     const MON = require(path.join(R, 'src/monetization-config.js'));
     const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -215,7 +215,7 @@ function loadBackground() {
     assert.ok(LIC.parseLicenseKey(key(base)), '合法 payload 可解析');
     assert.strictEqual(LIC.parseLicenseKey(key(Object.assign({}, base, { exp: base.iat }))), null, 'exp<=iat 拒绝');
     assert.strictEqual(LIC.parseLicenseKey(key(Object.assign({}, base, { exp: '9999' }))), null, 'exp 非数字拒绝');
-    assert.strictEqual(MON.FEATURES.length, 31);
+    assert.strictEqual(MON.FEATURES.length, 33);
     assert.deepStrictEqual(
       MON.FEATURES.filter((f) => f.tier === 'pro').map((f) => f.id).sort(),
       LIC.PRO_FEATURES.slice().sort());

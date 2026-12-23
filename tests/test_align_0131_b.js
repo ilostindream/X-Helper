@@ -1,5 +1,5 @@
 'use strict';
-/* 0.1.31 B 区锁定：share-trial/local-ai/pro 小改。
+/* 0.1.31 B 区锁定：local-ai/pro 小改（share-trial 已删）。
  * 原版变更：share-trial revoked 态+retentionNotice+spirit-revoked.webp；
  * local-ai（xbti posts/products 已随 XBTI 移除，不再锁定）；membership 公开卡 omit cookie、配图重置日
  * 按设置时区；post-tracking/analysis 时间按设置时区；author-insights
@@ -13,24 +13,15 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
-/* ---- 资产照搬 + WAR 登记（原版 manifest.json:69） ---- */
-const webp = fs.readFileSync(path.join(ROOT, 'src/store/share-trial/spirit-revoked.webp'));
-ok(webp.length === 6268, 'spirit-revoked.webp 6268 字节');
-ok(crypto.createHash('sha256').update(webp).digest('hex') ===
-  '78c9a166f60e0b21dd5d70909410a59767521f0ee7d065a9b8107be70f3f498e', 'webp 与原版 SHA-256 一致');
-ok(read('manifest.json').includes('"src/store/share-trial/spirit-revoked.webp"'), 'manifest WAR 已登记');
+/* ---- 分享得试用已完整删除（2026-12-22 精简）：资产/WAR/词条全删 ---- */
+ok(!fs.existsSync(path.join(ROOT, 'src/store/share-trial')), 'share-trial 目录已删');
+ok(!read('manifest.json').includes('spirit-revoked'), 'manifest WAR 无 spirit-revoked');
 
 /* ---- i18n 新文案三语（en 照原版 L() 第二参） ---- */
 const en = JSON.parse(read('src/i18n-en.json')), ja = JSON.parse(read('src/i18n-ja.json'));
 const NEW = {
-  '试用期间请保持原帖公开可见。提前删除原帖，试用将被撤销。':
-    'Keep the original post public during your trial. Deleting it early will revoke the trial.',
-  '3 天 Pro 试用已撤销': '3-day Pro trial revoked',
-  '你的分享帖已删除。按活动规则，试用期间需要保持原帖公开。':
-    'Your share post was deleted. The offer requires keeping it public during your trial.',
-  '试用已撤销': 'Trial revoked',
   '查看详情': 'Details',
 };
 for (const [zh, e] of Object.entries(NEW)) {

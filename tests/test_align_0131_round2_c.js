@@ -34,8 +34,8 @@ if (fs.existsSync(ORIG)) {
     else samePathDiff++;
   }
   ok(identical + samePathDiff + missing === 159, '清册清零：三类合计 159');
-  ok(identical === 11, '照搬逐字节一致 11（xbti 图移除后），实得 ' + identical);
-  ok(samePathDiff === 21, '同路径适配 21（xbti js 移除后），实得 ' + samePathDiff);
+  ok(identical === 6, '照搬逐字节一致 6（xbti/loading-dance/share-trial/mood 三图移除后），实得 ' + identical);
+  ok(samePathDiff === 17, '同路径适配 17（xbti/loading-dance/payout-feedback 移除后），实得 ' + samePathDiff);
   // 服务端差距/明令不做文件不得以原路径混入
   for (const p of ['src/store/telemetry/usage.js', 'src/pro/local-ai/worker.js',
     'src/store/post-markdown/format.js', 'src/content/grok-image.js',
@@ -46,12 +46,7 @@ if (fs.existsSync(ORIG)) {
   ok(!('src/store/xbti/posts.js' in O), 'xbti posts.js 已移除');
   ok(!Object.keys(O).some((p) => p.includes('store/xbti/')), '仓内无 xbti 文件');
   ok(up.filter((p) => p.includes('store/xbti/')).length === 21, '原版 xbti 共 21 文件');
-  const spirit = Object.keys(O).filter((p) => p.endsWith('spirit-revoked.webp'));
-  ok(spirit.length === 1, 'spirit-revoked.webp 在仓一处');
-  if (spirit.length === 1)
-    ok(fs.readFileSync(O[spirit[0]]).equals(
-      fs.readFileSync(path.join(ORIG, 'src/store/share-trial/spirit-revoked.webp'))),
-      'spirit-revoked 与原版逐字节一致');
+  ok(!Object.keys(O).some((p) => p.endsWith('spirit-revoked.webp')), 'spirit-revoked.webp 已删');
 }
 /* xguru.org 请求零（注释除外） */
 const srcFiles = walk(path.join(ROOT, 'src'), 'src', {});

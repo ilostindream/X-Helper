@@ -9,7 +9,7 @@ const wb = read('src/workbench.js'), css = read('src/workbench.css'), core = rea
 // 语言：原版 auto/zh/en（view.js:3331/3394）；咱们多 ja 且 options 可选，面板须保留 ja
 // 否则 ja 用户保存面板设置被覆盖成 auto（第36轮 D 修真 bug，推翻旧无日本語断言）
 ok(wb.includes("langBtn('auto', '跟随浏览器') + langBtn('zh', '简体中文') + langBtn('en', 'English') + langBtn('ja', '日本語')"), '语言四档文案');
-ok(wb.includes("['auto', 'zh', 'en', 'ja'].indexOf(settings.lang)"), '存量 ja 保留不归 auto');
+ok(wb.includes("['auto', 'zh', 'en', 'ja'].indexOf(ns.lang)"), '存量 ja 保留不归 auto');
 ok(/\.xwb-lang-segs\{display:flex[^}]*border-radius:8px[^}]*padding:2px/.test(css) &&
    /\.xwb-lang-segs \.xwb-set-seg\{flex:1;text-align:center;padding:5px 0;font-size:12px/.test(css), '语言分段等宽（原版 lang-segs）');
 // 时区：默认 auto（与此前审计 auto 结论一致，商店版 core/store.js timezone:'auto'），
@@ -32,7 +32,7 @@ ok(set.includes('showHeat: true'), '流速徽章默认开（原版 feedVelocityB
 ok(wb.includes('velStageHtml') && wb.includes('2.8k/h') && wb.includes('&lt;1k/h') && wb.includes('1k–10k/h') && wb.includes('10k+/h'), '徽章骨架+三档示例');
 ok(css.includes('.xwb-set-vel-stage.is-off .xwb-set-vel-live{opacity:0;transform:scale(.86)}') &&
    css.includes('.xwb-set-vel-stage.is-off .xwb-set-vel-tiers{opacity:.38;filter:grayscale(.45)}'), '关态预览淡出原版值');
-ok(/\.xwb-switch\.on\{background:var\(--ok/.test(css), '开关开态绿色（原版 --ok）');
+ok(css.includes('.xwb-switch.on{background:#008f5d}'), '开关开态绿色（原版 0.1.38 styles.js:147 #008f5d）');
 // 其余原版项：导出日志/五星好评卡、AI 全局大脑、快捷入口文案
 ok(wb.includes('导出日志') && wb.includes('含账号信息，分享前请检查') && wb.includes('给个五星好评') && wb.includes('去评价 →'), '导出/好评卡原版文案');
 ok(wb.includes('AI 模型 · 全局大脑') && wb.includes('写稿、拆解、公式与评论巡检共用'), 'AI 全局大脑标题');

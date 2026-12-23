@@ -23,9 +23,10 @@ ok('ai-sprite-front：style-ic/topic/idea 输入框对齐原版 cp-tpl-ic/cp-top
   assert.ok(!xf.includes('font:12px/1.5 inherit'), '无效 font 简写已清');
 });
 
-ok('ai-sprite-front：ld-waves/ld-edge 对齐原版 .ld-waves/.ld-edge', () => {
-  has(xf, '.xf-ld-waves{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}/* 原版 styles.js .ld-waves */');
-  has(xf, '.xf-ld-edge{box-sizing:border-box;position:absolute;inset:0;z-index:1;border-radius:12px;padding:6px;pointer-events:none;/* 原版 styles.js .ld-edge */');
+ok('ai-sprite-front：0.1.36 潮汐边光 ld-edge（波纹已摘除）', () => {
+  has(xf, '.xf-loading .ld-edge{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;container-type:size;');
+  has(xf, 'rgb(26 122 221/.86)');
+  if (xf.includes('xf-ld-waves')) throw new Error('波纹残留');
 });
 
 ok('ai-sprite-front：carousel stack 全套对齐原版 .cp-carousel.stack', () => {

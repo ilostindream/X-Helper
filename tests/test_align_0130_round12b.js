@@ -1,6 +1,6 @@
 'use strict';
 /* 0.1.30 第十二轮 B 区锁定：i18n 拆分之 SW 子集——SW 不再载全量词典
- * （原 i18n-core.js 840KB），改载 src/i18n-sw.js 30 键子集；全量词典拆
+ * （原 i18n-core.js 840KB），改载 src/i18n-sw.js 28 键子集（第九轮 D 两键改 L3 内联）；全量词典拆
  * src/i18n-en.json / i18n-ja.json 懒加载，content 经 xam:i18n-dict 向
  * SW 代取。本测试是子集同步守卫：扫描全部 SW 文件 t()/tt() 字面量键
  * 必须 ⊆ 子集，子集每键与 JSON 词典逐字相等——SW 新增 t() 键或改
@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const size = (p) => fs.statSync(path.join(ROOT, p)).size;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- importScripts 清册（e）：不含 i18n-core、含 i18n-sw ---- */
 const bg = read('src/background.js');
@@ -39,8 +39,8 @@ ok(ctx.XAM.I18n === firstI18n, '幂等：重复加载保留第一份');
 
 /* ---- (c) 子集键数=30 且 en/ja 键集相等 ---- */
 const enKeys = Object.keys(I18n.EN), jaKeys = Object.keys(I18n.JA);
-ok(enKeys.length === 30, '子集 EN 键数=30，实际 ' + enKeys.length);
-ok(jaKeys.length === 30, '子集 JA 键数=30，实际 ' + jaKeys.length);
+ok(enKeys.length === 28, '子集 EN 键数=28，实际 ' + enKeys.length);
+ok(jaKeys.length === 28, '子集 JA 键数=28，实际 ' + jaKeys.length);
 assert.deepStrictEqual([...enKeys].sort(), [...jaKeys].sort(), '子集 en/ja 键集相等'); n++;
 
 /* ---- (b) 子集每键 en/ja 值与 JSON 词典逐字相等 ---- */
@@ -85,7 +85,7 @@ for (const f of SW_FILES) {
     ok(k in I18n.EN && k in I18n.JA, f + ' t()/tt() 键在子集内: ' + JSON.stringify(k.slice(0, 40)));
   }
 }
-ok(scanned.size === 30, 'SW t()/tt() 字面量键去重=30（子集无 stale 键），实际 ' + scanned.size +
+ok(scanned.size === 28, 'SW t()/tt() 字面量键去重=28（子集无 stale 键），实际 ' + scanned.size +
   ' [' + [...scanned].join(' | ') + ']');
 
 /* ---- (d) 行为：zh 恒等、setLang en/ja 译文、缺键回退、resolveLang ---- */

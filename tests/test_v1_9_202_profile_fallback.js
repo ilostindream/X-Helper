@@ -42,7 +42,7 @@ ok('只在拿到真实数据时回写快照，0 不污染', () => {
 ok('content.js 在 users 通道给本人写持久快照', () => {
   assert.ok(content.includes("const PROFILE_KEY = 'xam_account_profile_v1'"));
   const at = content.indexOf('v1.9.202：本人资料即使作者尚未进入今日统计');
-  const seg = content.slice(at, at + 1500);
+  const seg = content.slice(at, at + 2400); // 第四轮 pending 封顶注释后窗口放宽
   assert.ok(seg.includes('state.self'), '本人判定');
   assert.ok(seg.includes('u.avatar'), '头像');
   assert.ok(seg.includes('u.name'), '昵称');

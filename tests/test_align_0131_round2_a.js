@@ -54,7 +54,7 @@ ok(bench.includes('rateRemaining: res.rateRemaining, rateReset: res.rateReset'),
 /* ---- 4) panelTools paint 时机 ---- */
 ok(wb.includes("const showing = tab === 'me' && !wbSetOpen && !wbMemberOpen && !collapsed;"),
   'panelTools 只在 tab=me showing 时 paint');
-ok(wb.includes('else if (showing && tool.paint) tool.paint();'), 'showing paint');
+ok(wb.includes('if (showing && tool.paint) tool.paint();'), 'showing paint');
 ok(wb.includes('else if (collapsed && tool.hide) tool.hide();'), '收起 hide 保观察器（旧锁串保留）');
 ok(!wb.includes('offerSetup'), 'xbti offerSetup 任意 tab 放行已移除');
 ok(!read('src/pro/post-tracking/panel.js').includes('offerSetup'), 'post-tracking 无 offerSetup');

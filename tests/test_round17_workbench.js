@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'
 const wb = read('workbench.js');
 const bx = read('benchmarks-ui.js');
 const eu = read('earnings-ui.js');
-const pc = read('payout-celebration.js');
+const pc = read('payout-history.js');
 const oc = require('../src/onboarding-core.js');
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
@@ -97,8 +97,8 @@ t('benchmarks-ui 默认样本数与风格卡 prompt', () => {
   assert.ok(bx.includes('你只是借用其表达结构、断句节奏与观察视角来替当前创作者写稿'));
 });
 
-t('发薪查收按用户时区日去重', () => {
-  assert.ok(eu.includes('TZ.dayKey(Date.now(), uiTz())'));
+t('发薪查收浮卡已删（2026-12-22 精简）', () => {
+  assert.ok(!eu.includes('maybeShowPayoutChecking') && !eu.includes('showChecking'));
 });
 
 t('onboarding 信任文案与聚光灯日文', () => {

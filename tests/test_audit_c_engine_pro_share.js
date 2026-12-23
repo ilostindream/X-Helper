@@ -35,11 +35,11 @@ ok('定价三档与现行定价页一致 + 支付/退款', () => {
   assert.deepStrictEqual(B.PRICING_TIERS.map((x) => x.priceEn), ['$3.9', '$9.9', '$29']);
   assert.strictEqual(B.REFUND_DAYS, 7);
   assert.ok(B.PAYMENT_METHODS.some((x) => x.zh === '支付宝') && B.PAYMENT_METHODS.some((x) => x.zh === 'Apple Pay'));
-  assert.strictEqual(B.TRIAL_DAYS, 3);
+  assert.strictEqual(B.TRIAL_DAYS, undefined); // 分享得试用已删
   assert.strictEqual(B.HOSTED_DAILY_LIMIT, 100);
 });
 ok('待服务端清单齐全（不假装已通）', () => {
-  assert.ok(B.PRO_SERVER_TODO.length >= 6);
+  assert.ok(B.PRO_SERVER_TODO.length >= 5);
   assert.ok(B.PRO_ENDPOINTS.generate.includes('/api/pro/ai/draft'));
   assert.ok(B.PRO_ENDPOINTS.sync.includes('/api/pro/sync'));
 });
@@ -119,28 +119,27 @@ ok('同步状态机 + 状态条降级文案', () => {
   assert.ok(m.show && m.text.includes('待服务端'));
   assert.strictEqual(B.syncStripModel({ phase: 'idle' }, { isPro: false }).show, false); // 未开通不占数据页
 });
-ok('分身包/试用归一 + 分享链接校验', () => {
+ok('分身包归一（分享得试用已删）', () => {
   const packs = B.normalizePacks({ packs: [{ id: 'p1', title: 'T', creators: [{ handle: '@Bob' }] }] });
   assert.strictEqual(packs.packs[0].creators[0].handle, 'bob');
-  assert.strictEqual(B.normalizeTrial({ status: 'approved' }).status, 'approved');
-  assert.strictEqual(B.normalizeTrial({ status: 'weird' }).status, 'none');
-  assert.ok(B.isSharePostUrl('https://x.com/alice/status/123456'));
-  assert.ok(!B.isSharePostUrl('https://example.com/alice/status/123'));
+  assert.strictEqual(B.normalizeTrial, undefined);
+  assert.strictEqual(B.isSharePostUrl, undefined);
 });
 
 /* ---- 分享海报 ---- */
-ok('海报 8 套情绪模板 + mood 内嵌 data URI', () => {
+ok('海报 2 套情绪模板 + mood 内嵌 data URI', () => {
   const t = SP.buildTemplates({ enrolled: true, total: 123.4, periodVerified: 500000, nextEst: 45 }, 'zh');
-  assert.strictEqual(t.length, 8);
-  assert.deepStrictEqual(t.map((x) => x.id), ['shock', 'flex', 'humble', 'milestone', 'omg', 'mindblown', 'speechless', 'hype']);
+  assert.strictEqual(t.length, 2);
+  assert.deepStrictEqual(t.map((x) => x.id), ['shock', 'flex']);
   assert.ok(t[0].text.includes('$123') && t[0].text.includes('xhelper.yoxp.com'));
-  assert.strictEqual(Object.keys(SP.MOOD_ICONS).length, 8);
+  assert.strictEqual(Object.keys(SP.MOOD_ICONS).length, 2);
   for (const v of Object.values(SP.MOOD_ICONS)) assert.ok(v.startsWith('data:image/png;base64,'));
   const t2 = SP.buildTemplates({ enrolled: false, progress: { verifiedImpressions90d: 100000, target: 500000 } }, 'en');
-  assert.strictEqual(t2.length, 8);
+  assert.strictEqual(t2.length, 2);
 });
 ok('海报最近使用置顶 + 1080×1350 + 填入发帖框', () => {
-  assert.strictEqual(SP.orderTemplates(SP.buildTemplates({}, 'zh'), 'hype')[0].id, 'hype');
+  assert.strictEqual(SP.orderTemplates(SP.buildTemplates({}, 'zh'), 'flex')[0].id, 'flex');
+  assert.strictEqual(SP.orderTemplates(SP.buildTemplates({}, 'zh'), 'hype')[0].id, 'shock'); // 已删模板回退首位
   const src = read('src/share-poster.js');
   assert.ok(src.includes('W = 1080') && src.includes('H = 1350'));
   assert.ok(src.includes('fillComposer') && src.includes('ClipboardEvent'));
@@ -173,10 +172,12 @@ ok('manifest 加载新文件（MAIN grok / ISOLATED 引擎海报 insight monetiz
   const main = manifest.content_scripts.find((c) => c.world === 'MAIN');
   assert.ok(main.js.includes('src/xct-signer.js') && main.js.includes('src/grok-client.js'));
   assert.ok(main.js.indexOf('src/inject.js') < main.js.indexOf('src/grok-client.js'));
-  const iso = manifest.content_scripts.find((c) => (c.js || []).includes('src/workbench.js') && c.run_at === 'document_start');
-  for (const f of ['src/ai-brain-core.js', 'src/insight-core.js', 'src/monetization-config.js']) {
+  const iso = manifest.content_scripts.find((c) => c.run_at === 'document_start' && c.world !== 'MAIN');
+  const endSeg = manifest.content_scripts.find((c) => c.run_at === 'document_end');
+  for (const f of ['src/ai-brain-core.js', 'src/monetization-config.js']) {
     assert.ok(iso.js.includes(f), '缺 ' + f);
   }
+  assert.ok(endSeg && endSeg.js.includes('src/insight-core.js') && endSeg.js.includes('src/workbench.js'), 'insight/workbench 在 document_end 段（第五轮 B）');
   assert.ok(iso.js.indexOf('src/monetization-config.js') < iso.js.indexOf('src/license-core.js'));
   const idleSeg = manifest.content_scripts.find((c) => (c.js || []).includes('src/share-poster.js'));
   assert.ok(idleSeg && idleSeg.run_at === 'document_idle', 'share-poster round10 延后 document_idle');
@@ -185,15 +186,15 @@ ok('manifest 加载新文件（MAIN grok / ISOLATED 引擎海报 insight monetiz
 });
 ok('background 引擎路由 + Pro 消息 + 不偷切 BYOK', () => {
   for (const k of ['callAIByEngine', 'callGrokViaTab', 'callProHosted', 'xam_pro_sync_push', 'xam_pro_sync_pull',
-    'xam_pro_packs', 'xam_pro_trial_submit', 'xam_pro_status', 'needWarmup', 'degradeTo']) {
+    'xam_pro_packs', 'xam_pro_status', 'needWarmup', 'degradeTo']) {
     assert.ok(bg.includes(k), 'bg 缺 ' + k);
   }
 });
 ok('workbench 引擎三卡/会员 Pro 区/聚光灯/庆祝第二步/海报入口', () => {
   for (const k of ['免费', 'grokQuotaBoxHtml', 'renderProClientSections', '云端备份', '云端恢复',
-    '官方分身包（待上线）', '分享得试用', '服务端上线后启用', '管理订阅', 'xwb-pay-badge', 'title="支付宝"',
+    '官方分身包（待上线）', '服务端上线后启用', '管理订阅', 'xwb-pay-badge', 'title="支付宝"',
     'syncSpotlight', 'data-onboard-target', 'renderCelebratePersona', 'xwbCelePersona',
-    'openSharePosterUi', 'syncStripHtml', 'peekAccountState', 'byAccount']) {
+    'openSharePosterUi', 'peekAccountState', 'byAccount']) {
     assert.ok(wb.includes(k), 'wb 缺 ' + k);
   }
   assert.ok(!wb.includes('免费 · 暂未开通'));

@@ -48,7 +48,7 @@ const p = C.buildStructuredPrompt({
 mode: 'quote', quoteSelf: true, lang: 'en',
 sourceTweet: { text: 'my hot post', authorHandle: 'me', quoted: { text: 'nested', authorHandle: 'x'}},
 });
-assert.ok(p.includes('[Quoted Original Post (this Quote Post will directly quote this post · @me)]'));
+assert.ok(p.includes('[Quoted Original Post (this Quote Post will directly quote this post)]')); // 0.1.38 头行改作者显示名，无显示名不拼 @handle
 assert.ok(p.includes('my hot post'));
 assert.ok(!p.includes('Outer Feed Quote Commentary'));
 });

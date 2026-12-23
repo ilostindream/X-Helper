@@ -259,7 +259,7 @@ const J = (o) => JSON.stringify(o);
   t('扫描/设置变更/属性观察器三处都会同步主题', () => {
     assert.ok(content.includes('syncXamTheme();          // v1.9.68 修订'), 'scan 未同步主题');
     assert.ok(content.includes('syncXamTheme();          // 用户改「面板主题」'), 'applySettings 未同步主题');
-    assert.ok(content.includes("const themeObs = new MutationObserver(() => syncXamTheme())"), '缺属性观察器');
+    assert.ok(content.includes('const themeObs = new MutationObserver(') && content.includes('syncXamTheme(); }); // 第四轮 D'), '缺属性观察器');
     assert.ok(content.includes("attributeFilter: ['style', 'class', 'data-theme']"), '观察器属性过滤不对');
     assert.ok(content.includes('color:var(--xam-icon)'), '微博按钮未走图标变量');
     assert.ok(content.includes('.xam-wb-fwd-btn:hover{background-color:var(--xam-icon-hover-bg)'), '微博按钮未走变量');

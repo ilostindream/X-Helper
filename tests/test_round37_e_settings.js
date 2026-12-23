@@ -54,7 +54,7 @@ ok(lic.unfollowRemaining('false', 0) === 10 && lic.unfollowRemaining(1, 10) === 
 const mon = require(path.join(root, 'src/monetization-config.js'));
 try { mon.FEATURES[9].tier = 'free'; } catch (e) {}
 try { mon.FEATURES.push({ id: 'x', name: 'x', tier: 'free' }); } catch (e) {}
-ok(mon.tierOf('lens-advanced') === 'pro' && mon.FEATURES.length === 31 &&
+ok(mon.tierOf('lens-advanced') === 'pro' && mon.FEATURES.length === 33 &&
    Object.isFrozen(mon.FEATURES) && Object.isFrozen(mon.TIERS), 'FEATURES/TIERS 冻结，tier 不可运行时改写');
 ok(mon.countByTier('pro') === lic.PRO_FEATURES.length, 'Pro 项数与 license 门禁清单齐平');
 
@@ -94,11 +94,11 @@ const readme = read('README.md'), store = read('STORE.md'), privacy = read('docs
 for (const [name, s] of [['README', readme], ['STORE', store], ['privacy', privacy]]) {
   ok(s.includes('Grok 生图待 Stone 拍板、未移植'), name + ' Grok 生图口径保持待拍板未移植');
   ok(!/媒体备份(功能)?(已恢复|重新上线)/.test(s), name + ' 媒体备份不宣称恢复');
-  ok(!/post-markdown|帖子转 Markdown.*(已上线|已移植)/.test(s), name + ' post-markdown 不宣称上线');
+  ok(!/帖子转 Markdown.*(已上线|已移植)/.test(s) && (!s.includes('post-markdown') || /post-markdown[^。\n]*不跟随/.test(s)), name + ' post-markdown 只以不跟随口径出现、不宣称上线');
 }
 ok(readme.includes('test_round37_e_settings.js'), 'README 树含本轮测试');
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.281' && !JSON.stringify(man).includes('nativeMessaging'),
+ok(man.version === '1.9.282' && !JSON.stringify(man).includes('nativeMessaging'),
   'manifest 版本未擅升、无 nativeMessaging（媒体备份通道未回）');
 for (const loc of ['zh_CN', 'en', 'ja']) {
   const m = JSON.parse(read('_locales/' + loc + '/messages.json'));

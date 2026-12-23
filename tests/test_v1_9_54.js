@@ -180,7 +180,7 @@ t2('版本 v1.9.71：manifest / CHANGELOG 首项 / 弹窗更新说明 / README /
 });
 
 t2('纯 UI 改动：数据源与权限不动（v1.9.56 起内容脚本增至 4 段，新增推文翻译）', () => {
-  assert.strictEqual(manifest.content_scripts.length, 5); // 现行 5 段（mutual-core 并入既有段，不新增）
+  assert.strictEqual(manifest.content_scripts.length, 6); // 现行 6 段（第五轮 B 新增 document_end 面板段）
   assert.ok(rankJs.indexOf("global: 'https://xbangdan.com/global/'") >= 0);
   assert.ok(rankJs.indexOf('🌍 海外') < 0, '组件里仍有旧的拼接文案');
   assert.ok(rankCss.indexOf('.xrk-global-zh') >= 0, '海外榜机翻样式被误删');

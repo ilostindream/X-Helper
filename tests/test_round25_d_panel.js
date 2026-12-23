@@ -16,7 +16,7 @@ has('const inSubView = !!(wbSetOpen || wbMemberOpen)', 'inSubView 口径');
 has("headActions.style.display = inSubView ? 'none' : ''", '子视图藏快捷操作');
 has("tabsEl.style.display = inSubView ? 'none' : ''", '0.1.29 未开通蓝V页签照常');
 has('bar.hidden = inSubView || lockedForChrome || (!folKnown && !vfKnown)', '子视图/锁定藏账号栏');
-has("shareBannerEl.hidden = !(tab === 'me' && !wbSetOpen && !wbMemberOpen && !lockedNow)", '锁定藏分享横幅');
+ok(!wb.includes('shareBannerEl'), '分享横幅已删（Stone 2026-12-22）');
 
 // 占比条 share=null 不挂 0% view.js:1820-1822；去灰轨道保留（不改 CSS）
 has("const pctTxt = verifiedOk && Number.isFinite(ratio) ? Math.round(r * 100) + '%' : ''", '占比空值不显 0%');

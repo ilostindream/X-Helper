@@ -140,7 +140,7 @@ t('观察器忽略连线 SVG 与新增标记，避免自激扫描（v1.9.68 升�
   assert.ok(src.includes('function isXamOwned('), '缺自有节点判定函数');
 });
 t('applySettings：贴边开关关闭时立即展开', () => {
-  assert.ok(src.includes('if (rankDock && S.rankEdgeHide === false) undockRank(true)'));
+  assert.ok(src.includes('panelChrome.state.dock && S.panelEdgeHide === false) panelChrome.undock(true)'));   // 整合面板：贴边归外壳
 });
 t('options.js：四角位置变更清除拖动记忆', () => {
   const o = fs.readFileSync(path.join(__dirname, '../src/options.js'), 'utf8').replace(/\r\n/g, '\n');

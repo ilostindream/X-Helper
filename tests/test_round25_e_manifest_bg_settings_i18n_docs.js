@@ -15,16 +15,16 @@ assert.ok(!JSON.stringify(manifest).includes('twimg'), '无媒体域名权限');
 assert.ok(!JSON.stringify(manifest).includes('xguru.org'), '无原版服务端域名');
 });
 
-check('manifest 引用文件全部存在，content_scripts 四段与 STORE 计数一致（round11 去重注入）', () => {
+check('manifest 引用文件全部存在，content_scripts 六段与 STORE 计数一致（round11 去重注入/第五轮 B document_end）', () => {
 const refs = [];
 manifest.content_scripts.forEach((cs) => { refs.push(...cs.js,...(cs.css || []));});
 manifest.web_accessible_resources.forEach((w) => refs.push(...w.resources));
 refs.push(...Object.values(manifest.icons), manifest.background.service_worker,
 manifest.action.default_popup, manifest.options_page);
 refs.forEach((p) => assert.ok((p.includes('*') ? fs.readdirSync(path.join(R, path.dirname(p))).length > 0 : fs.existsSync(path.join(R, p))), '缺失 ' + p));
-assert.strictEqual(manifest.content_scripts.length, 5);
-assert.strictEqual(manifest.content_scripts[1].js.length, 65);
-assert.ok(rd('STORE.md').includes('65 文件'), 'STORE 计数同步');
+assert.strictEqual(manifest.content_scripts.length, 6); // 第五轮 B 新增 document_end 段
+assert.strictEqual(manifest.content_scripts[1].js.length, 33); // loading-dance/payout-feedback 注入已摘
+assert.ok(rd('STORE.md').includes('33 文件'), 'STORE 计数同步');
 assert.ok(!refs.some((p) => /post-markdown|grok-image|media-backup/.test(p)), 'post-markdown/Grok生图/媒体备份不进包');
 });
 
@@ -100,9 +100,9 @@ assert.ok(store.includes(s), 'STORE 缺 ' + s);
 });
 
 check('文档版本与定版口径：280、媒体备份不恢复、post-markdown 不做、Pro 未上线', () => {
-assert.strictEqual(manifest.version, '1.9.281');
+assert.strictEqual(manifest.version, '1.9.282');
 const readme = rd('README.md'), store = rd('STORE.md'), log = rd('CHANGELOG.md');
-[readme, store].forEach((d) => assert.ok(d.includes('1.9.281')));
+[readme, store].forEach((d) => assert.ok(d.includes('1.9.282')));
 assert.ok(log.includes('媒体备份不恢复') && log.includes('post-markdown、媒体备份按定不做'));
 assert.ok(log.includes('Grok 生图待 Stone 拍板未移植'));
 assert.ok(readme.includes('Pro 服务端未上线') && store.includes('服务端未上线'));

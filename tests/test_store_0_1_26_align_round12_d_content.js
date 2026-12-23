@@ -37,7 +37,7 @@ const wb = read('workbench.js');
   assert.ok(heatOff.includes('hideHeatTip();'), '关流速收浮层');
   const writeOff = content.slice(content.indexOf('function feedWriteBtn'), content.indexOf('const target = feedHeaderTarget'));
   assert.ok(writeOff.includes('hideWriteMenu(true);'), '关创作入口收菜单');
-  assert.ok(content.includes('if (off) { removeAllFeedViewsSlots(); hideHeatTip(); return; }'), '关浏览量收浮层');
+  assert.ok(content.includes('viewsSlotsCleared = true; removeAllFeedViewsSlots(); hideHeatTip();'), '关浏览量收浮层（第四轮：只清一次）');
 }
 
 // fitFeedButton compact tooltip：feedWriteBtn 不再 fit 后无条件摘 data-xam-tt

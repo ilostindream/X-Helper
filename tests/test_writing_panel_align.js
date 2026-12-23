@@ -73,11 +73,10 @@ ok(front.includes("t('已清空这个分身的写作偏好')") && front.includes
 ok(css.includes('.xf-persona-bar{margin:0 0 8px;padding:5px 9px'), '偏好栏尺寸');
 ok(css.includes('.xf-persona-badge.is-active{color:#006e4a;background:#def7ee}'), '已生效 badge');
 
-// 生成舞台：点阵 canvas+彩虹描边+黑胶囊+精灵/分身卡飞入
-ok(front.includes('id="xfLdWaves"') && front.includes('function startWaves()') && front.includes('function stopWaves()'), '点阵 canvas');
-ok(front.includes('xf-ld-edge-blur') && front.includes('xf-ld-edge-crisp'), '彩虹描边双层');
-ok(css.includes('linear-gradient(115deg,#bc82f3,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3)'), '彩虹渐变原值');
-ok(css.includes('animation:xf-ld-glow 4.5s linear infinite alternate'), '描边流动4.5s');
+// 生成舞台：0.1.36 蓝色潮汐边光（点阵/彩虹已摘除）+黑胶囊+精灵/分身卡飞入
+ok(!front.includes('xfLdWaves') && front.includes('<div class="ld-edge" aria-hidden="true"></div>'), '潮汐边光单层');
+ok(css.includes('rgb(26 122 221/.86)') && css.includes('rgb(75 169 252/.77)'), '潮汐蓝原值');
+ok(css.includes('--rim-time-unit:2.5s'), '潮汐周期2.5s');
 ok(css.includes('.xf-ld-copy{position:relative;z-index:2;display:inline-flex') && css.includes('background:rgba(22,24,28,.88)'), '黑胶囊');
 ok(css.includes('justify-content:flex-end;padding-bottom:42px'), '胶囊贴底42');
 ok(front.includes('function castToStage()') && front.includes("loadingPhase === 'fetch' ? 'scout' : 'writer'"), '精灵进舞台 scout/writer');

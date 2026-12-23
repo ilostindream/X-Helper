@@ -58,8 +58,7 @@ has(wb, "data-act=\"article-copy\"' + (!(studioDraftInputs.xwbArticleMaterial ||
 // --- 分享 busy 隐藏保存钮（share.js:4402）---
 has(sp, 'saveBtn.hidden = !!busy', '分享 fill busy 隐藏保存钮');
 
-// --- earnings 数值（Infinity 不污染累计）---
-has(eu, 'Number.isFinite(amt) ? amt : 0', '累计收益 Infinity 金额钳 0');
+// --- earnings 数值（Infinity 不污染累计；庆祝累计已随发薪庆祝删除，只锁求和真值）---
 const sum = [{ amount: 10 }, { amount: Infinity }, { amount: 'x' }, { amount: 2.5 }]
   .reduce((t, x) => { const amt = Number(x && x.amount); return t + (Number.isFinite(amt) ? amt : 0); }, 0);
 ok(sum === 12.5, '累计求和真值 12.5');

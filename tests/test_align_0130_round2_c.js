@@ -62,16 +62,14 @@ const dispatchAt = bg.indexOf('const bgHandlers');
 ok(bg.lastIndexOf('isExtSender(sender)', dispatchAt) > 0 &&
    bg.lastIndexOf('isExtSender(sender)', dispatchAt) < dispatchAt,
   'bgHandlers 分发前先过 isExtSender 总门禁');
-for (const f of ['src/pro/post-tracking/background.js',
-                 'src/store/payout-feedback/background.js']) {
+for (const f of ['src/pro/post-tracking/background.js']) {
   const body = read(f);
   ok(/sender\.id\s*!==?\s*(browser|chrome)\.runtime\.id/.test(body), f + ' 校验 sender.id');
   ok(/sender\.frameId\s*!==?\s*0/.test(body), f + ' 只认顶层帧');
   ok(/incognito/.test(body), f + ' 拒绝无痕页签');
   ok(body.includes('(?:x|twitter)') || body.includes('(x|twitter)'), f + ' 只认 x/twitter 来源页');
 }
-ok(!read('src/store/payout-feedback/background.js').includes('fetch('),
-  'payout-feedback 不发送（服务端差距诚实降级）');
+ok(!fs.existsSync(path.join(ROOT, 'src/store/payout-feedback')), 'payout-feedback 已完整删除');
 
 // ---- crafted 导入：settings pro 字段剥离 + 新键不入白名单 ----
 function sliceBetween(src, start, end) {
@@ -160,6 +158,8 @@ for (const f of newFiles.concat(['src/store-adapter.js'])) {
     pairs++;
     eq(m[1].match(/\{[^}]*\}/g) || [], m[2].match(/\{[^}]*\}/g) || [],
       '占位符一致 ' + f + ' ' + m[1].slice(0, 24));
+    // 0.1.36 原版文案「粉丝数 ≥ 10 万 / Followers ≥ 100,000」万进制例外
+    if (m[1] === '粉丝数 ≥ 10 万') { eq(m[2], 'Followers ≥ 100,000', '万进制原版文案 ' + f); continue; }
     eq((m[1].match(/\d+/g) || []).sort(), (m[2].match(/\d+/g) || []).sort(),
       '数字一致 ' + f + ' ' + m[1].slice(0, 24));
   }

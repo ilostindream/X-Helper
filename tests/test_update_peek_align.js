@@ -90,7 +90,7 @@ ok(UC.ZIP_URL === 'https://github.com/ilostindream/X-Helper/releases', 'zip 下�
   // 接线：manifest / background / workbench / css
   const manifest = JSON.parse(read('manifest.json'));
   ok(manifest.permissions.includes('alarms'), 'manifest alarms 权限（原版同）');
-  const mainJs = manifest.content_scripts[1].js;
+  const mainJs = [...manifest.content_scripts[1].js, ...manifest.content_scripts[2].js]; // 第五轮 B：update 三件在 document_end 段，顺序按拼接核
   ok(mainJs.indexOf('src/update-state-core.js') > -1
     && mainJs.indexOf('src/update-peek.js') > mainJs.indexOf('src/update-state-core.js')
     && mainJs.indexOf('src/workbench.js') > mainJs.indexOf('src/update-peek.js'), 'manifest 注册顺序');

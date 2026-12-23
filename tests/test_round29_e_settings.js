@@ -78,8 +78,8 @@ for (const f of ['src/options.html', 'src/popup.html']) {
 
 // manifest/文档口径：权限与 STORE 逐条说明对得上、content_scripts 四段（round11 去重）
 const man = JSON.parse(read('manifest.json'));
-ok(man.version === '1.9.281', '不升版');
-ok(man.content_scripts.length === 5 && man.content_scripts[1].js.length === 65, 'manifest 五段/65 文件同 STORE（XBTI 移除 7 文件，72→65）');
+ok(man.version === '1.9.282', '不升版');
+ok(man.content_scripts.length === 6 && man.content_scripts[1].js.length === 33 && man.content_scripts[2].js.length === 28, 'manifest 六段/33+28 文件同 STORE');
 const store = read('STORE.md');
 for (const p of man.permissions) ok(store.includes('`' + p + '`'), 'STORE 权限说明含 ' + p);
 for (const hst of man.host_permissions) ok(store.includes(hst.replace('https://', '').replace('/*', '')), 'STORE host 说明含 ' + hst);
@@ -89,10 +89,10 @@ for (const f of ['README.md', 'STORE.md', 'docs/privacy.html']) {
   ok(!t.includes('媒体备份') || /媒体备份已移除|媒体备份摘除/.test(t), f + ' 媒体备份不宣称现行');
 }
 ok(read('README.md').includes('仅文本对话') || store.includes('仅文本对话，不提供 Grok 生图'), 'Grok 生图未移植口径（待拍板）');
-// monetization 31 项 id 唯一、层级计数与 README 生成段一致
+// monetization 33 项 id 唯一、层级计数与 README 生成段一致
 const mon = require(path.join(root, 'src/monetization-config.js'));
-ok(mon.FEATURES.length === 31 && new Set(mon.FEATURES.map(x => x.id)).size === 31, 'monetization 31 项唯一');
-ok(mon.countByTier('free') + mon.countByTier('limited') + mon.countByTier('pro') === 31, 'monetization 层级计数');
+ok(mon.FEATURES.length === 33 && new Set(mon.FEATURES.map(x => x.id)).size === 33, 'monetization 33 项唯一');
+ok(mon.countByTier('free') + mon.countByTier('limited') + mon.countByTier("pro") === 33, 'monetization 层级计数');
 
 console.log(`round29_e_settings: ${pass} pass ${fail} fail`);
 process.exit(fail ? 1 : 0);

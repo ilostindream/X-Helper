@@ -17,15 +17,15 @@ if (!doc) console.log('  skip docs/MONETIZATION.md 不存在（内部文档未�
 
 console.log('收费层级配置（monetization-config）');
 
-t('共 31 项功能（海报、媒体备份已移除），id 唯一，层级取值合法', () => {
-  assert.strictEqual(cfg.FEATURES.length, 31);
-  assert.strictEqual(new Set(cfg.FEATURES.map((f) => f.id)).size, 31);
+t('共 33 项功能（海报、媒体备份已移除，深度解读/粉丝洞察登记），id 唯一，层级取值合法', () => {
+  assert.strictEqual(cfg.FEATURES.length, 33);
+  assert.strictEqual(new Set(cfg.FEATURES.map((f) => f.id)).size, 33);
   cfg.FEATURES.forEach((f) => assert.ok(cfg.TIERS.includes(f.tier), f.id + ' 层级非法：' + f.tier));
 });
 
-t('层级计数：免费 20 / 免费（有限）3 / 纯 Pro 8', () => {
-  assert.strictEqual(cfg.countByTier('free'), 20);
-  assert.strictEqual(cfg.countByTier('limited'), 3);
+t('层级计数：免费 21 / 免费（有限）4 / 纯 Pro 8', () => {
+  assert.strictEqual(cfg.countByTier('free'), 21);
+  assert.strictEqual(cfg.countByTier('limited'), 4);
   assert.strictEqual(cfg.countByTier('pro'), 8);
 });
 
@@ -34,7 +34,7 @@ t('纯 Pro 八项与用户指定一致', () => {
   assert.deepStrictEqual(pro, ['archive-csv-export', 'article-import', 'bridge-sync', 'content-block', 'lens-advanced', 'speed-filter', 'earnings-rpm', 'earnings-top'].sort());
 });
 
-t('免费（有限）三项及其额度', () => {
+t('免费（有限）四项及其额度', () => {
   const byId = Object.fromEntries(cfg.FEATURES.map((f) => [f.id, f]));
   assert.strictEqual(byId['poster'], undefined, '海报功能已移除');
   assert.strictEqual(byId['media-batch'], undefined, '媒体批量备份已移除');
@@ -42,6 +42,8 @@ t('免费（有限）三项及其额度', () => {
   assert.strictEqual(byId['mutual-ledger'].limit.resultsPerCategory, 10);
   assert.strictEqual(byId['bulk-unfollow'].limit.maxPerDay, 10);
   assert.strictEqual(byId['shadowban-selfcheck'].tier, 'limited');
+  assert.strictEqual(byId['post-deep-read'].tier, 'limited');
+  assert.ok(/长图导出与解读历史属 Pro/.test(byId['post-deep-read'].limitNote), '深度解读须注明长图/历史属 Pro');
   assert.ok(/同步/.test(byId['shadowban-selfcheck'].limitNote), '限流自查须注明同步属 Pro');
   cfg.FEATURES.filter((f) => f.tier === 'limited').forEach((f) => assert.ok(f.limitNote, f.id + ' 缺额度说明'));
 });

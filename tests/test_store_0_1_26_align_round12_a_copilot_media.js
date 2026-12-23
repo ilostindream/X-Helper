@@ -48,7 +48,7 @@ has(front, "String(ph.url || '').indexOf('blob:') === 0");
 // found 照片形状 {file,url:blob,remote,source:{url,summary}} 适配 rail/灯箱/已选行
 has(front, 'const postUrl = p.sourceUrl || (p.source && p.source.url) || \'\';');
 has(front, 'String(p.remote || p.url || \'\')');
-has(front, 'const lastPost = last && (last.sourceUrl || (last.source && last.source.url));');
+has(front, 'const lastPost = srcSafeUrl(last && (last.sourceUrl || (last.source && last.source.url)));'); // 第九轮 A：href 只认 https
 has(front, '(media.busy ? \' disabled\' : \'\')');
 // 生图不接：无 media-grok/media-generate 入口、无 paint 工具
 assert.ok(!front.includes('data-act="media-grok"'), 'Grok 生图入口不接');

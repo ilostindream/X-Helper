@@ -54,14 +54,14 @@ assert.ok(hover.includes('root.XAM.hoverIntent = api;'));
   assert.ok(clickSeg.includes('hideWriteMenu(true);'), '点击先收菜单');
   assert.ok(clickSeg.includes('writeBtnMetaMap.get(btn)'), '点击现取 meta');
   assert.ok(clickSeg.includes('feedBtnMode(curArt, curId)'), '点击现算模式');
-  assert.ok(content.includes("if (mode !== 'post' && writeActiveBtn === btn) hideWriteMenu(true);"), '模式变非 post 收菜单');
+  assert.ok(content.includes("if (mode === 'reply' && writeActiveBtn === btn) hideWriteMenu(true);"), '模式变 reply 收菜单（0.1.36 quote 保留 extra 菜单）');
   assert.ok(content.includes('hideHeatTip(); // 商店版 main.js:10363'), '开菜单收流速浮层');
 }
 
 // main.js injectFeedVelocityBadges aria-label=`${velocityLabel} · ${score}/100`
 {
   const hits = content.split("'/h · ' + (heatScore(d, vph)").length - 1;
-  assert.strictEqual(hits, 2, '本体+引用徽章 aria 同口径');
+  assert.strictEqual(hits, 3, '本体+引用+通知徽章 aria 同口径（0.1.36 通知流速）');
   assert.ok(!content.includes("t('平均每小时浏览约 ')"), '旧 aria 文案已清');
 }
 

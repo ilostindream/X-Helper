@@ -56,12 +56,11 @@ ok('fmtHour/fmtHM 按统计时区，上海/纽约标签不同且正确', () => {
   assert.strictEqual(SP.fmtHM(ts, 'America/New_York'), '19:30');
   assert.strictEqual(typeof SP.fmtHour(ts, null), 'string', '无 tz 回退本地');
 });
-ok('collectExposure chart 标签走 m.tz；workbench/earnings-ui 传 tz', () => {
+ok('collectExposure chart 标签走 m.tz；workbench 传 tz', () => {
   const sp = read('src/share-poster.js');
   assert.ok(sp.includes('label: fmtHour(h.ts, m.tz || null)'));
   assert.ok(sp.includes('label: fmtHM(pt.ts, m.tz || null)'));
   assert.ok(read('src/workbench.js').includes('tz: resolveZone()'));
-  assert.ok(read('src/earnings-ui.js').includes('tz: uiTz()'));
   assert.ok(sp.includes('dayKey'), '保存文件名日期走统计时区');
 });
 
@@ -70,7 +69,7 @@ ok('share 弹窗原版结构：820/main/pv-stage/side344/bubble+tail/ft/680', ()
   const js = read('src/share-poster.js');
   const css = read('src/share-poster.css');
   for (const k of ['xsp-main', 'xsp-pv-stage', '--poster-w', 'xsp-bubble', 'xsp-tail', 'xsp-ft', 'xsp-ld', 'updateTail(true)', '正在生成卡片', '正在填入 X']) assert.ok(js.includes(k), k);
-  for (const k of ['width:min(820px,calc(100vw - 32px))', 'aspect-ratio:var(--poster-w,1080)', '.xsp-side{width:344px', 'flex:0 0 76px', '@media (max-width:680px)', 'max-height:320px', 'xsp-ld-glow 4.5s', 'transition:opacity .24s']) assert.ok(css.includes(k), k);
+  for (const k of ['width:min(820px,calc(100vw - 32px))', 'aspect-ratio:var(--poster-w,1080)', '.xsp-side{width:344px', 'flex:0 0 76px', '@media (max-width:680px)', 'max-height:320px', 'xam-edge-tide', 'transition:opacity .24s']) assert.ok(css.includes(k), k);
   assert.ok(!css.includes('max-width:760px'), '旧 760 已弃');
   assert.ok(!js.includes('data-xsp="publish"'), '一键发布按钮不移植（仅注释说明）');
 });

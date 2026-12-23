@@ -57,8 +57,9 @@ t('低频档冷却更长', () => {
 
 t('manifest 注入前台脚本与样式', () => {
   const mf = JSON.parse(read('manifest.json'));
-  const group = mf.content_scripts.find((g) => (g.js || []).includes('src/content.js'));
-  assert.ok(group, '主内容脚本组');
+  // 第五轮 B：小精灵三件在 document_end 段，顺序按 start+end 拼接核
+  const group = mf.content_scripts.find((g) => g.run_at === 'document_end');
+  assert.ok(group, 'document_end 面板组');
   assert.ok(group.js.includes('src/ai-sprite-core.js'));
   assert.ok(group.js.includes('src/ai-sprite-front.js'));
   assert.ok(group.css.includes('src/ai-sprite-front.css'));

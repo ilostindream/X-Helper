@@ -24,28 +24,30 @@ const shipped = ['manifest.json',
   ...walk(path.join(ROOT, 'icons'), 'icons'),
   ...walk(path.join(ROOT, '_locales'), '_locales')];
 const shippedBytes = shipped.reduce((s, p) => s + size(p), 0);
-ok(shipped.length === 125, '发货子集 125 文件（xbti 21 文件移除后），实际 ' + shipped.length);
-ok(shippedBytes < 8350000, '发货子集 <8.35MB（移除后实测 8,163,783B），实际 ' + shippedBytes);
+ok(shipped.length === 111, '发货子集 111 文件（年度报告 -11、loading-dance -3、payout-feedback -2、share-trial -1、mood 三图 -3、庆祝换收益历史净 0），实际 ' + shipped.length);
+ok(shippedBytes < 8400000, '发货子集 <8.40MB（0.1.36 通知/粉丝深挖后实测约 8.35MB），实际 ' + shippedBytes);
 
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.281', '未升版');
+ok(mf.version === '1.9.282', '未升版');
 
-/* 注入：document_start 75 条（74 唯一，paste-format 双 world 各一份为有意，
+/* 注入：document_start 72 条（71 唯一，paste-format 双 world 各一份为有意，
  * inject.js MAIN 与 content.js ISOLATED 均消费 XAM.PasteFormat；xbti
  * 七件移除后 ISOLATED js 65 文件）5,042,468B；
- * document_idle 8 条 596,528B；合计唯一 82 文件 5,635,218B。 */
+ * document_idle 8 条 596,528B；合计唯一 86 文件 5,635,218B。 */
 const cs = mf.content_scripts || [];
-ok(cs.length === 5, 'content_scripts 5 组');
+ok(cs.length === 6, 'content_scripts 6 组（第五轮 B 新增 document_end 面板段）');
 const byRun = (run) => cs.filter((c) => c.run_at === run)
   .flatMap((c) => [...(c.js || []), ...(c.css || [])]);
-const start = byRun('document_start'), idle = byRun('document_idle');
-ok(start.length === 75 && new Set(start).size === 74, 'document_start 75 条/74 唯一');
-ok(start.reduce((s, p) => s + size(p), 0) < 5200000, 'document_start <5.2MB（实测 5,042,468B）');
-ok(idle.length === 8, 'document_idle 8 条');
+const start = byRun('document_start'), idle = byRun('document_idle'), end = byRun('document_end');
+ok(start.length === 40 && new Set(start).size === 39, "document_start 40 条/39 唯一（第五轮 B 面板挪 document_end；loading-dance/payout-feedback 已删）");
+ok(start.reduce((s, p) => s + size(p), 0) < 2300000, 'document_start <2.30MB（第五轮 B 实测约 2.09MB，原 5.21MB）');
+ok(end.length === 30, 'document_end 30 条（28 js + 2 css 面板模块）');
+ok(end.reduce((s, p) => s + size(p), 0) > 2800000, 'document_end 承接 >2.80MB 面板体积（实测约 2.94MB）');
+ok(idle.length === 9, 'document_idle 9 条（分享高光 +1）');
 ok(idle.reduce((s, p) => s + size(p), 0) < 650000, 'document_idle <650KB（实测 596,528B）');
-const allCs = [...start, ...idle];
-ok(new Set(allCs).size === 82, '注入唯一 82 文件');
-ok([...new Set(allCs)].reduce((s, p) => s + size(p), 0) < 5800000, '注入唯一 <5.8MB（实测 5,635,218B）');
+const allCs = [...start, ...end, ...idle];
+ok(new Set(allCs).size === 78, "注入唯一 78 文件（年度报告 -7、loading-dance -2、payout-feedback -1）");
+ok([...new Set(allCs)].reduce((s, p) => s + size(p), 0) < 5850000, '注入唯一 <5.85MB（实测 5,801,336B）');
 const mainJs = cs.filter((c) => c.world === 'MAIN').flatMap((c) => c.js || []);
 const isoStartJs = cs.filter((c) => c.run_at === 'document_start' && c.world !== 'MAIN')
   .flatMap((c) => c.js || []);
@@ -53,7 +55,7 @@ ok(mainJs.includes('src/paste-format.js') && isoStartJs.includes('src/paste-form
   'paste-format 双 world 注入（有意，非误入）');
 ok(cs.every((c) => (c.matches || []).length === 4), '注入 matches 4 条（含子域，原版 2 条）');
 
-/* SW 闭包：10 文件 272,450B（xbti background.js 移除后，bgHandlers 剩 2 处） */
+/* SW 闭包：（xbti/payout-feedback background.js 移除后，bgHandlers 剩 post-tracking 1 处） */
 const swSeen = new Map(); const queue = [mf.background.service_worker];
 while (queue.length) {
   const p = queue.shift();
@@ -67,18 +69,18 @@ while (queue.length) {
   }
 }
 const swBytes = [...swSeen.values()].reduce((s, x) => s + x, 0);
-ok(swSeen.size === 10, 'SW 闭包 10 文件，实际 ' + swSeen.size);
+ok(swSeen.size === 9, 'SW 闭包 9 文件（payout-feedback 已删），实际 ' + swSeen.size);
 ok(swBytes > 250000 && swBytes < 290000, 'SW 闭包 250–290KB（实测 272,450B），实际 ' + swBytes);
 ok(swBytes < 300000, 'SW 闭包守 300KB 上限');
 ok(!swSeen.has('src/i18n-core.js') && swSeen.has('src/i18n-sw.js'),
   'SW 只带 i18n-sw 子集、不带全量 i18n-core');
 
-/* WAR：1 组 20 条声明（xbti 2 条移除后），展开 20 文件 969,630B，
+/* WAR：1 组 11 条声明（xbti/年度报告/loading-dance/share-trial/mood 三图移除后），展开 11 文件，
  * matches 4 条，无 use_dynamic_url（与原版同）。 */
 const war = mf.web_accessible_resources || [];
 ok(war.length === 1, 'WAR 1 组');
 const warRes = war.flatMap((w) => w.resources || []);
-ok(warRes.length === 20, 'WAR 20 条声明，实际 ' + warRes.length);
+ok(warRes.length === 11, 'WAR 11 条声明，实际 ' + warRes.length);
 ok((war[0].matches || []).length === 4, 'WAR matches 4 条（含子域，原版 2 条）');
 ok(war[0].use_dynamic_url === undefined, 'WAR 未开 use_dynamic_url（与原版同，待拍板不改）');
 const warExpanded = new Set();
@@ -90,7 +92,7 @@ for (const r of warRes) {
   fs.readdirSync(path.join(ROOT, dir)).filter((x) => re.test(x))
     .forEach((x) => warExpanded.add(dir + '/' + x));
 }
-ok(warExpanded.size === 20, 'WAR 展开 20 文件，实际 ' + warExpanded.size);
+ok(warExpanded.size === 11, 'WAR 展开 11 文件，实际 ' + warExpanded.size);
 ok([...warExpanded].reduce((s, p) => s + size(p), 0) < 1050000, 'WAR 展开 <1.05MB（实测 969,630B）');
 
 /* i18n 常驻（拆分后）：document_start 只常驻 i18n-core 17,712B（zh 恒等零词典）；
@@ -105,15 +107,11 @@ for (const [p, b] of [['src/i18n-en.json', 381714], ['src/i18n-ja.json', 450237]
     p + ' 懒加载：不进注入不进 WAR');
 }
 
-/* xbti posts.js 已随 XBTI 完整移除，不再 document_start 常驻；
- * spirit-revoked.webp 6,268B 只进 WAR 懒加载、不进注入（我方暂无消费方，
- * 原版 share-trial 面板 revoked 态使用，全流程未移植——对齐预留，不删）。 */
+/* xbti/share-trial 已完整移除：注入与 WAR 均无残留。 */
 ok(!start.some((p) => p.includes('xbti')) && !fs.existsSync(path.join(ROOT, 'src/store/xbti')),
   'xbti 已移除：注入无 xbti、目录缺席');
-ok(warRes.includes('src/store/share-trial/spirit-revoked.webp')
-  && !allCs.includes('src/store/share-trial/spirit-revoked.webp')
-  && size('src/store/share-trial/spirit-revoked.webp') === 6268,
-  'spirit-revoked.webp 只进 WAR 懒加载 6,268B');
+ok(!warRes.some((p) => p.includes('share-trial')) && !fs.existsSync(path.join(ROOT, 'src/store/share-trial')),
+  'share-trial 已移除：WAR 无 spirit-revoked、目录缺席');
 
 /* 死文件守卫：发货子集内 manifest/SW/扩展页均未引用的文件只有已知的 4 个
  * （en/ja 词典懒加载 + en/ja _locales 由 Chrome 按 UI 语言取）。 */

@@ -86,12 +86,9 @@ t('classifyProgress 曝光目标自愈锁（parse.js:552）', () => {
   assert.strictEqual(r.followers.current, 321);
 });
 
-t('isInPayoutWindow/detectNewPayoutArrival 锁（estimate.js:946/1036）', () => {
-  assert.strictEqual(DB.isInPayoutWindow('2026-12-18', now, 'Asia/Shanghai'), true);
-  assert.strictEqual(DB.detectNewPayoutArrival(
-    { payouts: [{ date: '2026-12-04', amount: 80 }] },
-    { payouts: [{ date: '2026-12-04', amount: 80 }, { date: '2026-12-18', amount: 85 }] },
-    {}, now, 'Asia/Shanghai'), null); // 商店版同 fixture 亦 null（发放窗外/已庆祝口径）
+t('到账检测已随发薪庆祝删除', () => {
+  assert.strictEqual(DB.isInPayoutWindow, undefined);
+  assert.strictEqual(DB.detectNewPayoutArrival, undefined);
 });
 
 t('exposureAdviceDue 6h/24h 门锁（exposure-advice.js:170）', () => {

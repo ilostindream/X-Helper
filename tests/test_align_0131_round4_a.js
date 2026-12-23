@@ -129,7 +129,7 @@ ok(!fs.existsSync(path.join(ROOT, 'src/store/xbti')), 'src/store/xbti 整目录�
   const wb = read('src/workbench.js');
   ok(!wb.includes('xbtiPrefs'), 'workbench 无 xbti 偏好接线');
   const bgDead = read('src/background.js');
-  ok(bgDead.includes("const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:'];"),
+  ok(bgDead.includes("'xam_xbti_prefs_v1:'") && bgDead.includes("'xam-xbti-public-feed:'"),
     '升级清 xbti 偏好/帖子流缓存死键');
 
   /* onInstalled 首装/升级路径 + update-state */

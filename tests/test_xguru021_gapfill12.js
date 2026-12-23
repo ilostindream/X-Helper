@@ -5,7 +5,7 @@ let pass=0;const ok=(n,f)=>{f();pass++;console.log('  ✓ '+n);};
 const bg=read('src/background.js'),opt=read('src/options.js'),man=JSON.parse(read('manifest.json'));
 ok('DEAD_KEYS 只含真死键且不在其他 src 读写',()=>{
   const m=bg.match(/DEAD_KEYS = \[([^\]]*)\]/);const keys=[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]);
-  assert.deepStrictEqual(keys,['xam_hot_auto_v1']);
+  assert.deepStrictEqual(keys,['xam_hot_auto_v1','xam_pro_trial_v1']);
   for(const f of fs.readdirSync(path.join(__dirname,'..','src')).filter(x=>x.endsWith('.js')&&x!=='background.js')){
     const s=read('src/'+f);for(const k of keys)assert.ok(!s.includes(k),f+' uses '+k);
   }

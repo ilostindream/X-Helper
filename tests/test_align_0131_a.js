@@ -2,10 +2,10 @@
 /* 0.1.31 A 区原为 xbti 对齐锁定；XBTI 模块已完整移除（2026-12-21 Stone 定），
  * 本文件改为移除锁定 + 宿主接线保留项：
  * 1) src/store/xbti/ 整目录已删，manifest 无 xbti content script / WAR
- *    （WAR 现 20 条、document_start ISOLATED 现 65 文件）；
+ *    （WAR 现 11 条、document_start ISOLATED 现 33 文件 + document_end 28 文件（第五轮 B））；
  * 2) background 不再 importScripts store/xbti/background.js，仅保留升级时
  *    清 xbti 偏好/悬停帖子流缓存死键；bgHandlers 来源剩 post-tracking 与
- *    payout-feedback 两处；
+ *    payout-feedback 已删（2026-12-22 精简）；
  * 3) workbench 宿主去掉 xbti 专属 api（preferences/savePreferences/
  *    creatorPage/recent/profile/avatar/syncPosts/detail/recommendations/
  *    generate），benchmarks-ui 去掉 fetchRaw/creatorPage，
@@ -19,22 +19,22 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 /* ---- manifest / 目录移除实情 ---- */
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.281', '未升版');
+ok(manifest.version === '1.9.282', '未升版');
 ok(!fs.existsSync(path.join(ROOT, 'src/store/xbti')), 'src/store/xbti 整目录已删除');
 const allCs = manifest.content_scripts.flatMap((c) => [...(c.js || []), ...(c.css || [])]);
 ok(!allCs.some((p) => p.includes('xbti')), 'manifest 无 xbti content script');
-ok(manifest.content_scripts[1].js.length === 65, 'document_start ISOLATED 现 65 文件');
+ok(manifest.content_scripts[1].js.length === 33 && manifest.content_scripts[2].run_at === 'document_end' && manifest.content_scripts[2].js.length === 28, 'document_start ISOLATED 现 33 文件 + document_end 28 文件（第五轮 B 面板模块挪 end）');
 const war = manifest.web_accessible_resources.flatMap((g) => g.resources || []);
-ok(war.length === 20, 'WAR 现 20 条，实际 ' + war.length);
+ok(war.length === 11, 'WAR 现 11 条，实际 ' + war.length);
 ok(!war.some((p) => p.includes('xbti')), 'manifest 无 xbti WAR');
 
 /* ---- background ---- */
 const bg = read('src/background.js');
 ok(!bg.includes('store/xbti/background.js'), 'background 不再 importScripts xbti');
-ok(bg.includes("const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:'];"),
+ok(bg.includes("'xam_xbti_prefs_v1:'") && bg.includes("'xam-xbti-public-feed:'"),
   '升级清 xbti 偏好/帖子流缓存死键');
-ok(bg.includes('pro/post-tracking/background.js') && bg.includes('store/payout-feedback/background.js'),
-  'bgHandlers 来源剩 post-tracking/payout-feedback 两处');
+ok(bg.includes('pro/post-tracking/background.js') && !bg.includes('store/payout-feedback/background.js'),
+  'bgHandlers 来源剩 post-tracking 一处（payout-feedback 已删）');
 
 /* ---- 宿主接线：保留项 ---- */
 const adapter = read('src/store-adapter.js');

@@ -7,7 +7,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); 
 
 check('manifest 不升版、引用全存在、权限口径不变（原版 storage+alarms + unlimitedStorage）', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.281');
+  assert.strictEqual(man.version, '1.9.282');
   assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
   assert.ok(!man.optional_permissions, '无 nativeMessaging（原版 local-ai 专用，不移植）');
   assert.ok(!JSON.stringify(man).match(/twimg|media[-_]?backup|xguru\.org/i));

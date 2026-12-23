@@ -40,7 +40,7 @@ has("'Additional preferences'", '补充偏好英文');
 has("'Anything else to follow or avoid?'", '补充偏好占位英文');
 has("'Only for this voice. Shared with your AI when drafting'", '范围说明英文');
 has("'No activity that day'", '学习空日英文');
-// 收益庆祝缺数 main.js:543 total ?? null，不假装 $0
-ok(eu.includes('payouts.length ? Math.round(payouts.reduce') && eu.includes(': null;'), 'totalEarned 缺数 null');
+// 发薪庆祝已删：earnings-ui 无 totalEarned 庆祝载荷
+ok(!eu.includes('totalEarned'), '庆祝载荷已删');
 
 console.log('round27-d-panel: ' + pass + ' passed');

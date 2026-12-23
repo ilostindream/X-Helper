@@ -89,7 +89,7 @@ const sprite = fs.readFileSync('src/ai-sprite-front.js', 'utf8');
 const rr = fs.readFileSync('src/reply-review.js', 'utf8');
 assert.ok(rr.includes("it.risk === 'none'") && rr.includes('rg-uncertain'), '待核实默认排除批量');
 // 红线：不做分享领 Pro / 自动发布
-assert.ok(wb.includes('分享赚会员') && !wb.includes('一键 X 发布'), 'share banner aligned / no auto-publish');
+assert.ok(!wb.includes('分享赚会员') && !wb.includes('一键 X 发布'), 'share banner removed / no auto-publish');
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 assert.ok(manifest.version >= '1.9.240', manifest.version);
 console.log('xguru021 gapfill2 ok');

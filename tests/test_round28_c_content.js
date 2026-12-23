@@ -16,38 +16,19 @@ let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
 const count = (s, sub) => s.split(sub).length - 1;
 
-/* 精灵生成舞台波纹：原版公式 + visibility/motion/resize 同步 */
-ok(front.includes('const flow = Math.sin(u * 9 + v * 5 - t0 * 0.8) + 0.55 * Math.sin(v * 13 - u * 4 + t0 * 0.55);') &&
-  front.includes('Math.hypot(u - 0.35, v - 0.45) * 24 - t0 * 1.65 + flow'),
-  'front 波纹原版 flow/ripple 公式');
-ok(!front.includes('Math.sin(x * 0.045'), 'front 自创波纹公式已摘除');
-ok(front.includes("document.addEventListener('visibilitychange', sync);") &&
-  front.includes("motion.addEventListener('change', sync)") &&
-  front.includes("window.addEventListener('resize', sync);") &&
-  front.includes('if (!alive || document.hidden) return;'),
-  'front 波纹 sync 三监听+隐藏停帧');
-ok(front.includes("document.removeEventListener('visibilitychange', sync);") &&
-  front.includes("window.removeEventListener('resize', sync);"),
-  'front 波纹 stop 摘监听');
-
-/* 分享弹窗：波纹 + 自动隐藏滚动条全生命周期 */
-ok(share.includes('function startLoadingWaves(container)') &&
-  share.includes('function bindAutoHideScrollbars(rootEl, delayMs)'),
-  'share 波纹/滚动条函数在位');
+/* 0.1.36：生成舞台/分享弹窗波纹 canvas 已摘除，改蓝色潮汐边光 ld-edge */
+ok(!front.includes('startWaves') && front.includes('<div class="ld-edge" aria-hidden="true"></div>'),
+  'front 无波纹、潮汐边光在位');
+ok(share.includes('function bindAutoHideScrollbars(rootEl, delayMs)') &&
+  !share.includes('startLoadingWaves'),
+  'share 无波纹、自动隐藏滚动条函数在位');
 ok(share.includes("cur.matches('.xsp-text, .xsp-main')") &&
   share.includes("el.classList.add('xp-scrolling');"),
   'share 自动隐藏滚动条选择器/加类');
-ok(share.includes("stopLoadingWaves = startLoadingWaves(backdrop.querySelector('[data-xsp-ld]'));") &&
-  share.includes('stopAutoHideScrollbars = bindAutoHideScrollbars(backdrop);'),
-  'share open 启波纹+滚动条');
-ok(count(share, 'stopLoadingWaves(); stopLoadingWaves = null;') === 2 &&
-  share.includes('stopAutoHideScrollbars(); stopAutoHideScrollbars = null;'),
-  'share close/finish 停波纹、close 停滚动条');
-ok(share.includes('if (activeEl === backdrop && stopLoadingWaves)'),
-  'share finishLoading isCurrent 守卫');
-ok(share.includes("canvas.className = 'ld-waves';") &&
-  share.includes("document.addEventListener('visibilitychange', sync);"),
-  'share 波纹 canvas+可见性同步');
+ok(share.includes('stopAutoHideScrollbars = bindAutoHideScrollbars(backdrop);'),
+  'share open 启滚动条');
+ok(share.includes('stopAutoHideScrollbars(); stopAutoHideScrollbars = null;'),
+  'share close 停滚动条');
 
 /* 合成 Enter/Space 不激活 light DOM 徽章/榜单行 */
 ok(content.includes('合成 Enter/Space 不开悬停卡（light DOM 自守，同面板行）'),

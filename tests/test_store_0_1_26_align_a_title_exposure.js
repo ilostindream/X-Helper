@@ -193,15 +193,15 @@ ok('posterMetrics 曝光卡动态高度原版数值', () => {
   const noChart = SP.posterMetrics(Object.assign({}, d, { chart: null, items: [] }));
   assert.strictEqual(noChart.ch, 410);
 });
-ok('exposureTemplates 今日/7天 8 套+品牌替换+链接', () => {
+ok('exposureTemplates 今日/7天 2 套+品牌替换+链接', () => {
   const t1 = SP.exposureTemplates(SP.collectExposure(model, { scope: 'today' }, 'zh'), 'zh');
-  assert.strictEqual(t1.length, 8);
+  assert.strictEqual(t1.length, 2);
   assert.ok(t1[0].text.includes('天塌了'));
-  assert.ok(t1[0].text.includes('装个 X-Helper 试试'));
+  assert.ok(t1[0].text.includes('装个 X助手（X-Helper），一键生成你的 X 数据卡片')); // 0.1.36 dataCardCopy 统一尾
   assert.ok(t1[0].text.endsWith('https://xhelper.yoxp.com/'));
   assert.ok(!t1.some((t) => /蓝V大神|XGuru/.test(t.text)));
   const t7 = SP.exposureTemplates(SP.collectExposure(model, { scope: '7d' }, 'en'), 'en');
-  assert.strictEqual(t7.length, 8);
+  assert.strictEqual(t7.length, 2);
   assert.ok(t7[1].text.includes('7-day'));
   assert.ok(!t7.some((t) => /XGuru/.test(t.text)));
 });

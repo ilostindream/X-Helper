@@ -46,7 +46,7 @@ t('follower 脏集即时、全量滚动抑制', () => {
 });
 t('translate 脏集即时、全量滚动抑制', () => {
   assert.ok(translate.includes('if (!dirty && Date.now() - lastScrollAt < 350)'), 'translate 脏集仍被抑制');
-  assert.ok(translate.includes('scheduleScan(0, window.XAM'), 'translate mutation 仍延迟');
+  assert.ok(translate.includes('scheduleScan(0, dirty)'), 'translate mutation 仍延迟');
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

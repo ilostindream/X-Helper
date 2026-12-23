@@ -182,10 +182,11 @@ ok('底部：关注作者 / 好评（v1.9.198 起移除开源）', () => {
 });
 
 ok('manifest 注入收益计算核心供复用（顺序在 workbench 之前）', () => {
-  const cs = mf.content_scripts.find((c) => (c.js || []).includes('src/workbench.js'));
-  const iED = cs.js.indexOf('src/earnings-dashboard-core.js');
-  const iEC = cs.js.indexOf('src/earnings-core.js');
-  const iW = cs.js.indexOf('src/workbench.js');
+  // 第五轮 B：收益核心在 document_start、workbench 在 document_end，顺序按拼接核
+  const seq = mf.content_scripts.flatMap((c) => c.js || []);
+  const iED = seq.indexOf('src/earnings-dashboard-core.js');
+  const iEC = seq.indexOf('src/earnings-core.js');
+  const iW = seq.indexOf('src/workbench.js');
   assert.ok(iED > 0 && iEC > 0, 'cores injected');
   assert.ok(iEC < iED && iED < iW, 'order: core < dashboard < workbench');
 });

@@ -16,9 +16,11 @@ const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
 // 拖拽/拉伸 blur finish：商店版 main.js:4531 dragExposureInsights blur end
 // + 9329 onDragStart blur finish。此前四处只靠 buttons=0 move 收尾，
 // Alt-Tab 失焦且无后续 move 时 dragging/resizing 态残留、尺寸不落盘。
-ok(content.includes("window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (rankResize) up(); });"), '热榜拉伸 blur 收尾');
-ok((content.match(/window\.addEventListener\('blur', \(e\) => \{ if \(e\.isTrusted === false\) return; if \(st\) up\(\{ pointerId: st\.id \}\); \}\);/g) || []).length === 2, '热榜+面板拖拽 blur 收尾 x2');
-ok(content.includes("window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (P.resize) up(); });"), '面板拉伸 blur 收尾');
+// 第十一轮 D：blur 改单槽/登记表口径（拆除可摘），收尾语义不变
+ok(content.includes("rankResizeBlur = (e) => { if (e.isTrusted === false) return; if (rankResize) up(); };"), '热榜拉伸 blur 收尾');
+ok(content.includes("rankDragBlur = (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); };"), '热榜拖拽 blur 收尾');
+ok(content.includes("onGlobal(window, 'blur', (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); });"), '面板拖拽 blur 收尾');
+ok(content.includes("onGlobal(window, 'blur', (e) => { if (e.isTrusted === false) return; if (P.resize) up(); });"), '面板拉伸 blur 收尾');
 
 // tooltip 路由收起：商店版 main.js:3626-3658 handleRouteChange hideTip
 ok(tooltip.includes("e.data.source !== '__XAM_ROUTE__'"), 'tooltip 路由消息守卫');

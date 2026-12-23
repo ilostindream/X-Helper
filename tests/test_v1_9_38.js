@@ -147,7 +147,7 @@ t('renderRank：冻结分支保持完整（沿用 rankLastTop + 回写缓存）'
     content.indexOf('  /* ---------- 热榜设置面板'));
   assert.ok(rr.includes('rankTimelineMasked()'), 'renderRank 未接弹窗遮挡判定');
   assert.ok(rr.includes('rankLastTop.slice(0, S.rankLimit || 8)'), '遮挡期间未沿用上一份榜单');
-  assert.ok(rr.includes('if (top.length) rankLastTop = top;'), '非空榜单未回写缓存');
+  assert.ok(rr.includes('rankLastTop = top.length ? top : null;'), '非空榜单未回写缓存');
   assert.ok(rr.indexOf('rankTimelineMasked()') < rr.indexOf('collectRanked()'),
     '冻结判定应放在 collectRanked 之前');
 });

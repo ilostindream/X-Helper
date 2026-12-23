@@ -100,8 +100,8 @@ t('功能清单含工作台/对标/会员定价', () => {
 });
 
 t('隐私生效日期已随实质变更更新', () => {
-  assert.ok(privacy.includes('生效日期：2026-12-21'), 'privacy 生效日期未更新');
-  assert.ok(store.includes('生效日期：2026-12-21'), 'STORE 内嵌隐私生效日期与 privacy 同步');
+  assert.ok(privacy.includes('生效日期：2026-12-22'), 'privacy 生效日期未更新');
+  assert.ok(store.includes('生效日期：2026-12-22'), 'STORE 内嵌隐私生效日期与 privacy 同步');
   assert.ok(!store.includes('生效日期：2026-12-15'), 'STORE 无旧日期残留');
 });
 

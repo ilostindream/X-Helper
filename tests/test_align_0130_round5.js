@@ -43,8 +43,6 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(s.includes('xf-mm-sep" aria-hidden="true"'), 'xf mute 分隔线 aria-hidden');
 }
 {
-  const s = read('src/annual-report-modal.js');
-  ok(s.includes('Promise.race([hiEl.decode()'), 'annual decode 超时竞速');
   const i = require('./helpers/i18n.js').virtualSource();
   ok(i.includes("location.hostname"), 'detectPageLang 限 x.com');
   const c = read('src/reply-review.css');

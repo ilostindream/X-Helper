@@ -328,7 +328,7 @@ t('settings.js：粘贴修复默认开、复制入口默认关，规范化正确
 t('content.js：配置桥在 applySettings / boot / loadSettings 三处接好', () => {
   assert.ok(content.includes("source: '__XAM_PASTE_CFG__'"), '缺同步消息');
   assert.ok(content.includes('function syncPasteCfg()'), '缺同步函数');
-  assert.ok(/function applySettings\(\) \{\s*\n\s*syncPasteCfg\(\);/.test(content),
+  assert.ok(/function applySettings\(prev\) \{\s*\n\s*syncPasteCfg\(\);/.test(content),
     'applySettings 未同步');
   assert.ok(/loadSettings\(\);\s*\n\s*syncPasteCfg\(\);/.test(content), 'boot 未同步');
   assert.ok(/pasteKeepFormat:\s*true,\s*copyPlainRich:\s*false/.test(content),

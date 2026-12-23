@@ -122,7 +122,7 @@ t('版本号与四份文档同步（动态读 manifest）', () => {
 });
 
 t('manifest 注册第三段独立内容脚本与 Shadow 样式资源（round11 去重后共四段）', () => {
-  assert.strictEqual(manifest.content_scripts.length, 5);
+  assert.strictEqual(manifest.content_scripts.length, 6); // 第五轮 B 新增 document_end 段
   const cs = manifest.content_scripts.find((c) => (c.js || []).indexOf('src/x-rank.js') >= 0);
   assert.strictEqual(cs.run_at, 'document_idle');
   assert.strictEqual(cs.world, 'ISOLATED');
@@ -362,6 +362,6 @@ t('README / CHANGELOG / STORE 写明数据源、口径与权限', () => {
     assert.ok(README.indexOf(k) >= 0, 'README 缺 ' + k));
   ['v1.9.52', '话题榜', 'AI 汇总', '不请求 X 官方 API'].forEach((k) =>
     assert.ok(CHANGELOG.indexOf(k) >= 0, 'CHANGELOG 缺 ' + k));
-  ['raw.githubusercontent.com', 'xbangdan.com', '五段', '不含账号与本机数据']
+  ['raw.githubusercontent.com', 'xbangdan.com', '六段', '不含账号与本机数据']
     .forEach((k) => assert.ok(STORE.indexOf(k) >= 0, 'STORE 缺 ' + k));
 });

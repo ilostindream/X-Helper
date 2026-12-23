@@ -43,9 +43,8 @@ ok(front.includes('合成 input 不改风格卡字数') &&
 ok(front.includes('合成 close 不摘灯箱') &&
   front.includes('合成 load 不标 tall'),
   '灯箱合成 close 不摘除、图块合成 load 不标 tall');
-ok(front.includes('合成 resize/visibilitychange 不重启波浪动效') &&
-  share.includes('合成 resize/visibilitychange 不重启分享波浪动效'),
-  '写作/分享波浪合成 resize/visibility 不重启');
+ok(!front.includes('startWaves') && !share.includes('startLoadingWaves'),
+  '0.1.36 写作/分享波浪已摘除改潮汐边光');
 ok(front.includes('合成组词键不 preventDefault') &&
   review.includes('合成组词键不 preventDefault'),
   'IME 守卫合成组词键不 preventDefault（真实 IME trusted 不受影响）');

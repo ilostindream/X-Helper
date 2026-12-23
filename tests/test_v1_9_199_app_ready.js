@@ -53,7 +53,7 @@ ok('版本 1.9.199 + 固定 key 保留', () => {
 });
 
 ok('manifest：app-ready.js 排在两个面板之前', () => {
-  const list = mf.content_scripts.find((s) => s.js && s.js.indexOf('src/workbench.js') >= 0).js;
+  const list = mf.content_scripts.flatMap((s) => s.js || []); // 第五轮 B：app-ready 在 start、面板在 end，跨段顺序按拼接核
   const ar = list.indexOf('src/app-ready.js');
   assert.ok(ar >= 0, 'content script 缺 app-ready.js');
   assert.ok(ar < list.indexOf('src/ai-sprite-front.js'), '须早于小精灵');

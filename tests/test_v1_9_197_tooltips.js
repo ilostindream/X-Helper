@@ -53,7 +53,7 @@ ok('版本 1.9.197 + 固定 key 保留，脚本顺序正确', () => {
   const [a, b, c] = String(mf.version).split('.').map(Number);
   assert.ok(a > 1 || (a === 1 && (b > 9 || (b === 9 && c >= 197))), '实际 ' + mf.version);
   assert.ok(mf.key && mf.key.length > 100, '固定 ID 的 key 不能丢');
-  const files = mf.content_scripts[1].js;
+  const files = [...mf.content_scripts[1].js, ...mf.content_scripts[2].js]; // 第五轮 B：exposure/workbench 在 document_end 段
   assert.ok(files.indexOf('src/exposure-core.js') < files.indexOf('src/workbench.js'), '曝光核心须先加载');
 });
 

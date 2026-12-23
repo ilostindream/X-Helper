@@ -129,20 +129,20 @@ seq('改列时 rankLimit 等其他设置不丢', async () => {
 console.log('\n[2] applySettings 异常隔离');
 
 t('applySettings 引入 safe() 包装，各分支互不拖累', () => {
-  const m = content.match(/function applySettings\(\) \{[\s\S]*?\n  \}/);
+  const m = content.match(/function applySettings\(prev\) \{[\s\S]*?\n  \}/);
   assert.ok(m, '找不到 applySettings');
   const body = m[0];
   assert.ok(body.includes('safe(() => {'), '分支未用 safe 包装');
   assert.ok(body.includes('scheduleRank()'), '热榜刷新分支丢失');
   assert.ok(body.includes('ensureRank()'), 'ensureRank 调用丢失');
-  assert.ok(body.includes('applyRankLayout()'), 'applyRankLayout 调用丢失');
+  assert.ok(body.includes('syncPanelTabs()'), '整合面板页签同步丢失');   // 整合后位置归外壳，不再 applyRankLayout
   // safe 定义在 applySettings 之前
-  assert.ok(content.indexOf('function safe(fn)') > 0 && content.indexOf('function safe(fn)') < content.indexOf('function applySettings()'),
+  assert.ok(content.indexOf('function safe(fn)') > 0 && content.indexOf('function safe(fn)') < content.indexOf('function applySettings(prev)'),
     'safe 应定义在 applySettings 之前');
 });
 
 t('rank 分支内保持原语义：关→dropRank，开→ensure+layout+schedule', () => {
-  const m = content.match(/function applySettings\(\) \{[\s\S]*?\n  \}/);
+  const m = content.match(/function applySettings\(prev\) \{[\s\S]*?\n  \}/);
   const body = m[0];
   assert.ok(body.includes('if (S.showRank === false) {') && body.includes('dropRank()'));
   assert.ok(body.includes('lastShowRank = S.showRank !== false;'));

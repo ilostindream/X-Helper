@@ -21,7 +21,7 @@ function loadI18n() {
 
 check('manifest 不升版、权限与原版 optional 域名齐、无媒体备份/蓝V大神', () => {
   const man = JSON.parse(rd('manifest.json'));
-  assert.strictEqual(man.version, '1.9.281');
+  assert.strictEqual(man.version, '1.9.282');
   assert.deepStrictEqual(man.permissions.slice().sort(), ['alarms', 'storage', 'unlimitedStorage']);
   // 商店版 0.1.26 optional_host_permissions 九项全含（咱们另加 bigmodel/lkeap/xhelper/xarticle/https://*/* 自建域名）
   for (const h of ['https://api.openai.com/*', 'https://api.deepseek.com/*', 'https://openrouter.ai/*',

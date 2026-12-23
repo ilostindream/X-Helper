@@ -98,12 +98,12 @@ ok('x-rank：row/sample/cp-row-txt/pill-f 动效对齐原版', () => {
 });
 
 ok('options：switch/primary/danger/chip/seg/lang 对齐原版', () => {
-  has(opt, '.sw input:focus-visible + i { outline: none; box-shadow: 0 0 0 2px rgba(29,155,240,.35); }'); // .switch focus
-  has(opt, 'background: #cfd9de; transition: background .18s ease;'); // .switch .slider
+  has(opt, '.sw input:focus-visible + i { outline: 2px solid #1d9bf0; outline-offset: 2px; }'); // .switch focus（0.1.38 styles.js:149）
+  has(opt, 'background: #a4a8ad; transition: background .18s ease;'); // .switch .slider 关态（0.1.38 styles.js:139）
   has(opt, 'width: 20px; height: 20px; border-radius: 50%; background: #fff;');
   has(opt, 'transition: transform .18s cubic-bezier(.4, 0, .2, 1); box-shadow: 0 1px 3px rgba(0,0,0,.22);');
-  has(opt, '.sw input:checked + i { background: #00ba7c; }'); // .switch checked --ok
-  has(opt, '@media (prefers-color-scheme: dark) { .sw i { background: #3e4144; }');
+  has(opt, '.sw input:checked + i { background: #008f5d; }'); // .switch checked（0.1.38 styles.js:147）
+  has(opt, '@media (prefers-color-scheme: dark) { .sw i { background: #62666b; }'); // 深色关态 styles.js:140
   has(opt, '.btn.primary:hover { background: #1a8cd8; border-color: #1a8cd8; }');
   has(opt, '.btn.danger { color: #f4212e; border-color: transparent; font-weight: 400; }'); // 十一轮 B
   has(opt, '.btn.danger:hover { background: rgba(244,33,46,.08); }');
@@ -116,9 +116,9 @@ ok('options：switch/primary/danger/chip/seg/lang 对齐原版', () => {
 ok('popup：switch/seg/lang/subtab/btn 对齐原版', () => {
   has(pop, 'width: 42px;\n  height: 24px;\n  border-radius: 12px;'); // .switch
   has(pop, 'width: 20px; height: 20px;');
-  has(pop, '.sw input:checked + i { background: #00ba7c; }');
+  has(pop, '.sw input:checked + i { background: #008f5d; }');
   has(pop, '.sw input:checked + i::after { transform: translateX(18px); }');
-  has(pop, 'body[data-theme="dark"] .sw i { background: #3e4144; }');
+  has(pop, 'body[data-theme="dark"] .sw i { background: #62666b; }');
   has(pop, '.seg button.on { background: #1d9bf0; color: #fff; font-weight: 700; box-shadow: 0 1px 4px rgba(29,155,240,.26); }');
   has(pop, 'body[data-theme="dark"] .seg button.on { background: #1d9bf0; color: #fff; }');
   has(pop, '.lang-switch button.on { background: #1d9bf0; color: #fff; font-weight: 700;');

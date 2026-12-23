@@ -124,11 +124,11 @@ t('贴边开关：panelEdgeHide=false 会写回并广播', async () => {
 
 console.log('\n[2] 面板结构与样式（content.js 源断言）');
 
-t('头部：⋮⋮ 握把 + › 贴边开关 + 标题 + 日期 + ▾ 收起 + ✕ 关闭', () => {
+t('头部：› 贴边开关 + 身份行 + ▾ 收起 + ✕ 关闭（2026-12-22 照工作台重排，grip 已删整头可拖）', () => {
   const m = content.match(/wrap\.innerHTML = `([\s\S]*?)`;/);
   assert.ok(m, '找不到面板 markup');
   const html = m[1];
-  assert.ok(html.includes('<span class="grip">⋮⋮</span>'), '缺握把');
+  assert.ok(!html.includes('<span class="grip">'), 'grip 应已删（整头可拖）');
   assert.ok(html.includes('data-act="edge"'), '缺贴边开关');
   assert.ok(html.includes('今日活跃'), '标题丢失');
   assert.ok(html.includes('data-act="toggle"'), '缺收起按钮');
@@ -146,13 +146,13 @@ t('PANEL_CSS：拉伸手柄 + 贴边态 + 拖动态样式齐全', () => {
   assert.ok(css.includes('.wrap.docked .rsz { display: none; }'), '贴边态手柄未隐藏');
   assert.ok(css.includes('.wrap.dragging'), '缺拖动态阴影');
   assert.ok(css.includes('button.edge {'), '缺贴边开关样式');
-  assert.ok(css.includes('.hd {') && /cursor: move/.test(css), '标题栏应为可拖动光标');
+  assert.ok(css.includes('.hd {') && /cursor: grab/.test(css), '标题栏应为可拖动光标');
 });
 
 t('点击委托用 closest 上溯（SVG/链接都能命中）', () => {
   const i = content.indexOf("wrap.addEventListener('click', (e) => {", content.indexOf('function ensurePanel'));
   assert.ok(i > 0, '找不到面板点击委托');
-  const seg = content.slice(i, i + 700);
+  const seg = content.slice(i, i + 1400);   // 整合面板选项卡分支在前，窗口放宽
   assert.ok(seg.includes("e.target.closest('[data-act]')"), '应 closest 上溯');
   assert.ok(seg.includes("panelChrome.state.pinned = true"), '贴边展开时点面板应固定展开');
 });
@@ -180,7 +180,7 @@ t('贴边开关被关掉 → 立即展开（照热榜）', () => {
 t('折叠态贴边锚点重算', () => {
   const i = content.indexOf('function applyCollapsed()');
   const seg = content.slice(i, content.indexOf('function scheduleRender()', i));
-  assert.ok(seg.includes("panelChrome.applyDock()"), '折叠后应重算贴边位置');
+  assert.ok(seg.includes("applyPanelLayout()"), '折叠后应重排（贴边锚点/自由位钳位）');
 });
 
 t('设置页：贴边隐藏开关 + 宽度上限 560', () => {
