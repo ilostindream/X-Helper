@@ -892,8 +892,8 @@ html[data-xam-theme="dark"] .xwb-set-mode.on{background:rgba(29,155,240,.14)}/* 
 .xwb-set-rowmeta{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .xwb-set-rowmeta b{font-size:12.5px;font-weight:600;line-height:1.3}
 .xwb-set-rowmeta span{font-size:11px;color:var(--mute);line-height:1.35}
-.xwb-switch{position:relative;display:inline-block;flex:none;/* 原版 styles.js .switch */width:42px;height:24px;border:0;border-radius:12px;background:#cfd9de;cursor:pointer;padding:2px;transition:background .18s ease}
-html[data-xam-theme="dark"] .xwb-switch{background:#3e4144}
+.xwb-switch{position:relative;display:inline-block;flex:none;/* 原版 0.1.38 styles.js:137-139 .switch/.slider 关态 #a4a8ad */width:42px;height:24px;border:0;border-radius:12px;background:#a4a8ad;cursor:pointer;padding:2px;transition:background .18s ease}
+html[data-xam-theme="dark"] .xwb-switch{background:#62666b}/* 原版 styles.js:140 .wrap.dark .switch --xg-switch-off */
 html[data-xam-theme="dark"] .xwb-switch.on{background:var(--blue)}
 .xwb-switch i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .18s cubic-bezier(.4,0,.2,1)}
 .xwb-switch.on{background:var(--blue)}
@@ -1207,7 +1207,7 @@ html[data-xam-theme="dark"]{.xwb-patrol-modal{--bg:#16181c;--fg:#e7e9ea;--mute:#
 .xwb-learn-h span{color:var(--mute);font-size:11px}
 .xwb-learn-sec{margin-top:6px}
 .xwb-learn-sec>b{font-size:11.5px;color:var(--mute)}
-.xwb-learn-row{display:flex;gap:8px;padding:3px 0}
+.xwb-learn-row{display:flex;gap:8px;padding:3px 0;content-visibility:auto;contain-intrinsic-size:auto 24px}/* 学习记录上限 500 行全量建 DOM，屏外行跳过渲染（同 .xwb-row 口径，单行固定高） */
 .xwb-learn-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xwb-learn-row time{flex:none;color:var(--mute);font-variant-numeric:tabular-nums}
 .xwb-learn-empty{margin:6px 0 2px;color:var(--mute)}
@@ -1337,11 +1337,8 @@ html[data-xam-theme="dark"]{.xwb-analysis-modal{--bg:#16181c;--fg:#e7e9ea;--mute
 .xwb-undo-toast button{background:none;border:0;color:#1d9bf0;font-weight:700;cursor:pointer;font-size:13px}
 
 /* 截图对齐补齐：庆祝弹窗/公式加载/趋势卡/日历贴纸/曝光来源行 */
-.xwb-cele{margin:10px 14px;padding:16px;border:1px solid rgba(29,155,240,.35);border-radius:16px;text-align:center;background:linear-gradient(180deg,rgba(29,155,240,.10),transparent)}
 .xwb-cele-ava{width:56px;height:56px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px}
 .xwb-cele-ava.fb{display:flex;align-items:center;justify-content:center;background:#1d9bf0;color:#fff;font-size:24px;font-weight:800}
-.xwb-cele b{font-size:16px}.xwb-cele p{color:var(--mute);font-size:12px;margin:6px 0}
-.xwb-cele ul{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px;text-align:left;font-size:12px}
 .xwb-cele-btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
 .xwb-cele-btns button{border:1px solid var(--line,#cfd9de);background:transparent;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer;font-family:inherit;color:inherit}
 .xwb-cele-btns button.primary{background:#1d9bf0;border-color:#1d9bf0;color:#fff}
@@ -1398,7 +1395,7 @@ html[data-xam-theme="dark"] .xwb-barval,html[data-xam-theme="dark"] .xwb-hits-hd
 .xwb-tip-bar i{display:block;height:100%;border-radius:2px;background:#6cc4ff}
 .xwb-tip-pubfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;opacity:.68;font-size:11px;margin-top:5px}
 
-/* 层级对齐原版：面板3000 < spotlight3200 < copilot3400 < modal3420 < rg3450 < tip/flight3500 < payout3590 < share3600 < annual3601 < toast3647 */
+/* 层级对齐原版：面板3000 < spotlight3200 < copilot3400 < modal3420 < rg3450 < tip/flight3500 < payout3590 < share3600 < toast3647 */
 .xwb-patrol-portal,.xwb-analysis-portal{z-index:2147483200}
 .xwb-gallery{z-index:2147483200}
 .xwb-hotpeek-wrap{z-index:2147483150}
@@ -1770,15 +1767,7 @@ html[data-xam-theme="dark"] .xwb-card .xwb-tabnum{background:rgba(231,233,234,.1
 .xwb-card .xwb-acct-stat b{color:var(--fg);font-weight:700}
 .xwb-card .xwb-acct-ver b{color:var(--blue)}
 
-/* 数据页底部对齐原版：分享横幅（页签下固定条）/ 爆款排行 / 回复占比行 */
-.xwb-share-banner{display:flex;align-items:center;gap:6px;margin:6px 11px 8px;min-height:42px;padding:0 12px 0 9px;border:0;border-radius:9px;background:linear-gradient(100deg,#e6f4ff,#f2f9ff 45%,#e4f2ff);color:#0c1829;font-size:13px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit}
-.xwb-share-banner[hidden]{display:none}
-.xwb-share-banner:hover{filter:brightness(.97)}
-.xwb-share-ava{width:30px;height:32px;flex:none;display:block}
-.xwb-share-ava svg{width:100%;height:100%;display:block}
-.xwb-share-go{margin-left:auto;color:#0089ed;font-size:12px;font-weight:600;white-space:nowrap}
-html[data-xam-theme="dark"] .xwb-share-banner{background:#17314b;color:#f3f7ff}
-html[data-xam-theme="dark"] .xwb-share-go{color:#59baff}
+/* 数据页底部：爆款排行 / 回复占比行（分享横幅 Stone 2026-12-22 已删） */
 .xwb-card .xwb-hits{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .xwb-card .xwb-hit-toolbar{margin-bottom:4px}
 .xwb-card .xwb-hits-hd{font-size:14px;font-weight:800;color:var(--fg)}
@@ -1977,11 +1966,7 @@ html[data-xam-theme="dark"] .spot-tip{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;-
 .xwb-ob-cta{font-size:11px;font-weight:700;color:var(--blue);background:rgba(29,155,240,.1);padding:4px 8px;border-radius:9px}
 .xwb-ob-step.done .xwb-ob-cta{color:var(--ok);background:rgba(0,186,124,.12)}
 .xwb-ob-prog{font-size:11px;background:rgba(29,155,240,.1);padding:2px 8px;border-radius:10px;font-variant-numeric:tabular-nums}
-.xwb-cele{margin:4px 0;padding:16px 18px 14px;border:1px solid var(--line);border-radius:18px;background:var(--bg);box-shadow:0 20px 56px rgba(0,0,0,.18),0 0 0 1px var(--line);animation:xwb-modal-pop .2s cubic-bezier(.2,.8,.2,1)}
 .xwb-cele-ava{width:68px;height:68px;border:2px solid rgba(29,155,240,.28);box-shadow:0 10px 26px rgba(29,155,240,.18)}
-.xwb-cele b{font-size:18px;font-weight:800;line-height:1.3}
-.xwb-cele p{color:var(--mute);font-size:12px;line-height:1.45;margin:6px auto 0;max-width:350px}
-.xwb-cele ul{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--soft);border:1px solid var(--line);gap:8px 22px;font-size:12px;font-weight:600}
 .xwb-cele-btns{margin-top:16px}
 .xwb-cele-btns button{height:34px;padding:0 16px;font-size:12px}
 .xwb-cele-btns button.primary:hover{background:#1a8cd8}
@@ -2018,7 +2003,7 @@ html[data-xam-theme="dark"]{
   .xwb-vel-calm{color:#0f6b32}.xwb-vel-rising{color:#c2410c}.xwb-vel-hot{color:#b91c1c}
   .xwb-set-engine:hover{border-color:#4a525c}
 }
-@media (prefers-reduced-motion:reduce){.xwb-ob-backdrop,.ob-backdrop,.xwb-ob-modal,.ob-modal,.xwb-celeb-modal,.celeb-modal,.spot-tip,.spot-ring,.xwb-cele,.xexp-modal,.xexp-mask{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.xwb-ob-backdrop,.ob-backdrop,.xwb-ob-modal,.ob-modal,.xwb-celeb-modal,.celeb-modal,.spot-tip,.spot-ring,.xexp-modal,.xexp-mask{animation:none!important}}
 
 /* U19 居中弹窗结构对接：庆祝/引导内容在 modal 内滚动，遮罩居中 */
 .xwb-ob-modal .xwb-ob{overflow-y:auto;min-height:0}
@@ -2069,9 +2054,6 @@ html[data-xam-theme="dark"]{
 .xwb-pay-badge[data-pay="apple-pay"] .xwb-pay-lbl,.xwb-pay-badge[data-pay="google-pay"] .xwb-pay-lbl{color:var(--fg);font-size:11px;font-weight:700;letter-spacing:-.02em}
 .pay-visa-txt{fill:#1a1f71}
 html[data-xam-theme="dark"] .pay-visa-txt{fill:#f1f5f9}
-/* 云同步条 hover 照原版 styles.js:2428 */
-.xwb-cloud-strip{background:rgba(29,155,240,.06);transition:background .15s}
-.xwb-cloud-strip:hover{background:rgba(29,155,240,.12);filter:none}
 .xwb-ob-close{flex:none;border:0;background:transparent;color:var(--mute);width:30px;height:30px;border-radius:10px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;justify-content:center;transition:background .15s ease,color .15s ease}/* 原版 styles.js .ob-close */
 .xwb-ob-close:hover{background:var(--soft);color:var(--fg)}
 
@@ -2186,11 +2168,6 @@ html[data-xam-theme="dark"] .xwb-delta.down{color:#f48e95}
 .xwb-paycal-days{display:flex;align-items:center;justify-content:center;gap:3px;height:25px;color:#101419;font-size:12px;font-weight:600;line-height:1}
 .xwb-paycal-days b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
 .xwb-paycal::after{content:"";position:absolute;bottom:0;left:0;width:12px;height:6px;border-radius:0 0 0 4px;clip-path:polygon(0 42%,33% 0,48% 1%,78% 85%,100% 100%,0 100%);background:linear-gradient(33deg,#afc4e1 16%,#e2ebf9 36%,#fff 51%,#bfd1e9 72%)}
-/* 分享横幅 share-trial/panel.js .st-entry */
-.xwb-share-banner{font-size:12px;font-weight:500;width:calc(100% - 22px)}
-.xwb-share-go{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:500;position:relative}
-.xwb-share-ava svg{animation:none}
-@media(max-width:307px){.xwb-share-banner{font-size:11px}}
 /* 热点行按钮 styles.js:2030/2390-2425/4291 */
 .xwb-pick .xwb-rowfoot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:7px 0 0;container-type:inline-size}
 .xwb-pick .xwb-chip-xs{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 6px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:12px;font-weight:600;white-space:nowrap}
@@ -2617,8 +2594,8 @@ html[data-xam-theme="dark"] .xwb-tz-pop{box-shadow:0 12px 30px rgba(0,0,0,.55)}
 .xwb-tz-opt{width:100%;display:flex;align-items:center;gap:8px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-size:12px;text-align:left;cursor:pointer;transition:background-color .12s ease;box-sizing:border-box}
 .xwb-tz-opt:hover{background:var(--soft)}
 .xwb-tz-empty{padding:14px 8px;text-align:center;font-size:11.5px;color:var(--mute)}
-.xwb-switch.on{background:var(--ok,#00ba7c)}
-html[data-xam-theme="dark"] .xwb-switch.on{background:var(--ok,#00ba7c)}
+.xwb-switch.on{background:#008f5d}/* 原版 styles.js:147 checked #008f5d */
+html[data-xam-theme="dark"] .xwb-switch.on{background:#008f5d}/* 原版 styles.js:147 checked #008f5d */
 .xwb-set-vel-stage{padding:0 10px 10px}
 .xwb-set-vel-mock{display:flex;align-items:flex-start;gap:8px;padding:9px 10px 8px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
 .xwb-set-vel-ava{width:24px;height:24px;border-radius:50%;flex:none;background:#d8e0e6}
@@ -3196,11 +3173,10 @@ html[data-xam-theme="dark"] .xwb-set-engine[data-v="grok"]>span:last-child{color
 @media (prefers-reduced-motion:reduce){.xwb-set-engine:hover .xwb-set-engmascot,.xwb-set-engine.on .xwb-set-engmascot{transform:none}}
 
 /* ===== 第二十二轮 A 区 CSS 数值/动效/深色遗漏（原版出处逐条标注） ===== */
-/* 原版 content/styles.js .switch input:checked + .slider background var(--ok) 绿（深色同），
-   .switch input:focus-visible + .slider box-shadow 0 0 0 2px rgba(29,155,240,.35)：
-   咱们 .xwb-switch.on 此前蓝底、无 focus 环 */
-.xwb-switch.on,html[data-xam-theme="dark"] .xwb-switch.on{background:var(--ok,#00ba7c)}
-.xwb-switch:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(29,155,240,.35)}
+/* 原版 0.1.38 content/styles.js:147 .switch checked #008f5d（深色同）、
+   :149 focus-visible outline 2px #1d9bf0 offset 2px（第十轮 B 路终检修正旧注释的 var(--ok)/box-shadow 口径） */
+.xwb-switch.on,html[data-xam-theme="dark"] .xwb-switch.on{background:#008f5d}/* 原版 styles.js:147 checked #008f5d */
+.xwb-switch:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}/* 原版 styles.js:149 focus-visible */
 /* 原版 content/styles.js .wrap.dark .col.past i background #3e4144、.col.next .so-far 蓝、
    .col.accrual .acc-fill 渐变 #fbbf24→#f59e0b：咱们深色泛规则 .xwb-bartrack i #3d5a73
    特异性压死 earned/acc-fill 且 past 色漂移，深色重申三者 */
@@ -3396,13 +3372,11 @@ html[data-xam-theme="dark"] .xwb-chart circle[fill="rgba(83,100,113,.32)"]{fill:
 html[data-xam-theme="dark"] .xwb-chart line[stroke="rgba(83,100,113,.28)"]{stroke:rgba(139,152,165,.32)}
 html[data-xam-theme="dark"] .xwb-chart path[stroke="#7764c4"]{stroke:#b5a5ff}
 html[data-xam-theme="dark"] .xwb-chart circle[fill="#7764c4"]{fill:#b5a5ff}
-/* 原版 content/styles.js:2040 .desk-nav container-type:inline-size，
-   :2043-2050 @container 265 .desk-nav .chip-xs padding-inline6/font11.5、
-   @container 248 padding-inline3/font11：
-   咱们 .xwb-studio-chips（desk-nav 对应）此前无容器、窄屏 chip 不收缩 */
-.xwb-studio-chips{container-type:inline-size}
-@container (max-width:265px){.xwb-studio-chips .xwb-chip{padding-inline:6px;font-size:11.5px}}
-@container (max-width:248px){.xwb-studio-chips .xwb-chip{padding-inline:3px;font-size:11px}}
+/* 0.1.38 content/styles.js .desk-nav 改横向滚动（删 @container 收缩）：
+   咱们 .xwb-studio-chips（desk-nav 对应）同口径，chip 不换行不收缩 */
+.xwb-studio-chips{flex-wrap:nowrap;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:2px}
+.xwb-studio-chips>.xwb-chip{flex:none;white-space:nowrap}
+.xwb-studio-chips>.xwb-chip:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 
 /* ===== 第二十九轮 A 区 CSS 数值遗漏（原版出处逐条标注） ===== */
 /* 原版 content/styles.js:1487 .ob-modal .ob-step,.ob-modal .ob-final
@@ -3793,9 +3767,9 @@ html[data-xam-theme="dark"] .xwb-reading-src .xwb-chip-xs.pri:hover{background:#
 .xwb-ins-bars rect{transform-box:fill-box;transform-origin:center bottom}
 @media (prefers-reduced-motion:no-preference){
 .xwb-ins-spell-scholar .xwb-ins-orbit{animation-direction:reverse}
-.xwb-ins-bars rect{animation:ins-rise 1.5s ease-in-out infinite}
-.xwb-ins-bars rect:nth-child(2){animation-delay:.14s}
-.xwb-ins-bars rect:last-child{animation-delay:.28s}
+.xwb-ins-bars rect{animation:ins-rise 1.5s ease-in-out var(--xwb-ins-delay,0ms) infinite}/* 原版 styles.js:668 var(--ins-delay) 相位同步 */
+.xwb-ins-bars rect:nth-child(2){animation-delay:calc(var(--xwb-ins-delay,0ms) + .14s)}
+.xwb-ins-bars rect:last-child{animation-delay:calc(var(--xwb-ins-delay,0ms) + .28s)}
 }
 @keyframes ins-rise{0%,100%{transform:scaleY(.2)}45%,60%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.xwb-formula-loading .xwb-ins-spell{display:none}}
@@ -3900,3 +3874,31 @@ html[data-xam-theme="dark"] .xwb-bmsharechip.on{background:rgba(29,155,240,.2);c
 .xwb-an-empty svg{width:32px;height:32px}
 .xwb-an-histbar button{margin-left:0}
 .xwb-an-histbar button[data-analysis="new"]{margin-left:auto}
+
+/* 0.1.36 通知显示方式 mode-card：照搬原版 content/styles.js .set-field/.mode-* */
+.set-field{margin-top:6px}
+.set-lbl{font-size:13px;margin-bottom:8px;color:var(--fg)}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:7px 7px 8px;border-radius:12px;background:var(--soft);border:1.5px solid var(--line);color:var(--fg);cursor:pointer;font:inherit;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.mode-card:hover{border-color:#b9cad3}
+.mode-card.on{border-color:var(--blue);background:rgba(29,155,240,.06);box-shadow:0 0 0 1px rgba(29,155,240,.14)}
+html[data-xam-theme="dark"] .mode-card.on{background:rgba(29,155,240,.12)}
+.mode-svg{width:100%;height:auto;display:block;border-radius:6px}
+.mode-name{font-size:12px;font-weight:700;color:var(--fg);margin-top:6px;line-height:1.25}
+.mode-card.on .mode-name{color:var(--blue)}
+.mode-svg .ms-bg{fill:var(--bg);stroke:var(--line);stroke-width:1}
+.mode-svg .ms-card{fill:#f1f4f6}
+.mode-svg .ms-g{fill:#d8e0e6}
+html[data-xam-theme="dark"] .mode-svg .ms-card{fill:#25292e}
+html[data-xam-theme="dark"] .mode-svg .ms-g{fill:#3b4148}
+.mode-svg .ms-hl-bar{fill:rgba(29,155,240,.55)}
+.xwb-radar-acceleration{padding:1px 6px;border-radius:9px;color:color-mix(in srgb,var(--ok,#00ba7c) 55%,var(--fg));background:color-mix(in srgb,var(--ok,#00ba7c) 12%,transparent);font-weight:650;white-space:nowrap;cursor:help}/* 0.1.36 styles.js .radar-acceleration */
+.xwb-radar-acceleration:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* 0.1.36 粉丝洞察入口卡（数据页涨粉趋势卡后；面板内 fi- 样式在模块内照搬原版） */
+.xwb-fan-card{margin-top:10px;padding:10px 11px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.xwb-fan-entry{display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.xwb-fan-entry-ttl{font-weight:700;font-size:14px}
+.xwb-fan-entry-sub{flex:1;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xwb-fan-entry-go{color:var(--blue);font-weight:700}
+.xwb-fan-card .fi-panel{margin-top:10px}
