@@ -15,26 +15,29 @@ const ACCOUNT_SCOPED_KEYS = [
   'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
   'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
   'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-  'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+  'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1', 'xam_follower_insights_v1',
   'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
   'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
   'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
   'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
   'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
-  'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+  'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1',
   'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
 ];
 // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
-const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xamAuthorNotes']; // 第七轮 B：作者备注随历史备份（同 settings.js）
 const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1']; // round6 面板位置随 UI 偏好导出
 const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
 // round10 配额键单一来源：取关配额随历史导出（判断见 options round9 注），
 // options 导出/导入与 background 导入白名单/合并共用本表，不再三处单列。
 const UNFOLLOW_QUOTA_KEY = 'xam_unfollow_quota_v1';
-const EXPORT_LOCAL_KEYS = [UNFOLLOW_QUOTA_KEY];
+// 第七轮 B：一次性清理标记随备份旅行（同 settings.js）
+const EXPORT_LOCAL_KEYS = [UNFOLLOW_QUOTA_KEY, 'xam_rel_clean_v2', 'xam_earn_purge_v2'];
+// 第七轮 B：深度解读历史动态键族前缀（同 settings.js）
+const DEEP_READ_PREFIX = 'xam_deep_read_v1:';
 const SWAP_STATE_KEY = 'xam_acct_swap_v1'; // 换仓事务标记：pending/committed/failed，见 background
 const normAcctHandle = (h) => { const s = (typeof h === 'string' ? h : '').trim().replace(/^@+/, '').toLowerCase(); return /^[a-z0-9_]{1,15}$/.test(s) ? s : ''; }; // 第三十轮 E：照原版 benchmarks.normalizeHandle 整串校验——此前 elon@musk 洗成 elonmusk，换仓门控把不同账号判成同一人放行；第三十九轮 E：只认字符串，123/['elon'] 不 String() 洗成假账号（同 options impHandle 第三十三轮口径）
-const SERVER_STATE_KEYS = ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1']; // round3：服务端状态不随备份旅行（同 settings.js）
+const SERVER_STATE_KEYS = ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1']; // round3：服务端状态不随备份旅行（同 settings.js）
 function exportHistoryKeys() {
   return EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0 && SERVER_STATE_KEYS.indexOf(k) < 0));
 }
@@ -57,12 +60,12 @@ const SWAP_ACCOUNT_SCOPED_KEYS = [
   'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
   'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
   'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-  'xam_studio_v1', 'xam_ask_history_v1', 'xam_exposure_advice_v1', 'xam_my_formula_v1',
+  'xam_studio_v1', 'xam_ask_history_v1', 'xam_exposure_advice_v1', 'xam_my_formula_v1', 'xam_follower_insights_v1',
   'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
   'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
   'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
   'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
-  'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+  'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1',
   'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1',
   'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1'
 ];
@@ -92,6 +95,7 @@ function planAccountSwitch(active, detected, values, vault) {
     EXPORT_UI_KEYS: EXPORT_UI_KEYS.slice(),
     EXPORT_BASE_KEYS: EXPORT_BASE_KEYS.slice(),
     EXPORT_LOCAL_KEYS: EXPORT_LOCAL_KEYS.slice(),
+    DEEP_READ_PREFIX: DEEP_READ_PREFIX,
     SERVER_STATE_KEYS: SERVER_STATE_KEYS.slice(),
     UNFOLLOW_QUOTA_KEY: UNFOLLOW_QUOTA_KEY,
     SWAP_STATE_KEY: SWAP_STATE_KEY,

@@ -1,4 +1,4 @@
-/* 对齐 XGuru 0.1.30 src/store/notification-people/actions.js：照搬为基线，命名空间 XP→XAM、品牌换 X助手、消息/缓存键 xam 前缀；与原版的偏离点见文件内注，勿整文件覆盖。 */
+/* 对齐 XGuru 0.1.36 src/store/notification-people/actions.js（0.1.36 hover 卡关注观察照搬）：照搬为基线，命名空间 XP→XAM、品牌换 X助手、消息/缓存键 xam 前缀；与原版的偏离点见文件内注，勿整文件覆盖。 */
 // Store build, free. Open native X controls only from an explicit card action.
 (() => {
   'use strict';
@@ -17,6 +17,7 @@
   const pressable=el=>el && !el.disabled && el.getAttribute('aria-disabled')!=='true';
   const handlePath=handle=>'/'+handle.toLowerCase();
   const followSelector='[data-testid$="-follow"],[data-testid$="-unfollow"]';
+  const hoverCardSelector='[data-testid="HoverCard"],[data-testid="UserHoverCard"]';
   function relationship(root,handle){
     const button=root.querySelector(followSelector+',[data-testid$="-cancelFollowRequest"]');
     const match=/^(\d+)-(follow|unfollow|cancelFollowRequest)$/.exec(button?.dataset.testid);
@@ -73,10 +74,14 @@
     const scroll=e=>{if(!e.composedPath().includes(dialog))hide();};
     dialog.addEventListener('click',e=>{if(e.target===dialog)hide();});
     dialog.addEventListener('keydown',e=>{
-      if(e.key!=='ArrowDown' && e.key!=='ArrowUp')return;
+      if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
       e.preventDefault();
       const all=[...dialog.children],i=all.indexOf(e.target);
-      all[(i+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus();
+      // 焦点尚在 dialog 本体（i=-1）时 ArrowUp 旧口径落倒数第二项，应落末项
+      const j=e.key==='Home'?0:e.key==='End'?all.length-1
+        :i<0?(e.key==='ArrowDown'?0:all.length-1)
+        :(i+(e.key==='ArrowDown'?1:-1)+all.length)%all.length;
+      all[j].focus();
     });
     button.getRootNode().append(dialog);
     button.setAttribute('aria-expanded','true');
@@ -87,6 +92,7 @@
       dialog.remove();
     },{once:true});
     dialog.showModal();
+    dialog.children[0]?.focus({preventScroll:true}); // 键盘打开菜单直接落首项，不必再 Tab/方向键
     position();
     window.addEventListener('resize',position);
     window.addEventListener('scroll',scroll,true);
@@ -250,8 +256,8 @@
     observer.observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-disabled','disabled']});
     ready();
   }
-  // X owns the profile button and the unfollow confirmation. Observe only
-  // the action row clicked by the user, never operate the button ourselves.
+  // Observe the profile or hover card action clicked by the user. X owns
+  // the button and any confirmation dialog.
   function profileFollow(host,play){
     let path,handle,pending,layer;
     function stop(){
@@ -268,19 +274,31 @@
       layer=null;
       path=null;
     }
-    function control(){
+    function profileControl(){
+      if(!handle)return;
       const bar=document.querySelector('main [data-testid="userActions"]')?.parentElement;
-      if(!bar || bar.closest('article,aside,[data-testid="HoverCard"],[data-xam-ui]'))return;
+      if(!bar || bar.closest('article,aside,[data-xam-ui],'+hoverCardSelector))return;
       const name=document.querySelector('main [data-testid="UserName"]');
       const owner=new RegExp('@'+handle+'(?![a-z0-9_])','i');
       if(!name || !owner.test(name.textContent))return;
       const match=relationship(bar,handle);
       if(match)return {bar,...match};
     }
+    function hoverHandle(card){
+      for(const link of card.querySelectorAll('a[href^="/"]')){
+        const match=/^\/([a-z0-9_]{1,15})\/?$/i.exec(link.getAttribute('href'));
+        if(match)return match[1].toLowerCase();
+      }
+    }
+    function hoverControl(card,owner){
+      if(!owner || !card.isConnected || hoverHandle(card)!==owner)return;
+      const match=relationship(card,owner);
+      if(match)return {bar:card,...match};
+    }
     function check(settled=false){
       if(!pending)return;
       if(path!==location.pathname || host.activeAccount()!==pending.account)return stop();
-      const next=control();
+      const next=pending.read();
       if(!next || next.id!==pending.id || next.state==='cancelFollowRequest')return stop();
       if(next.state===pending.state || !pressable(next.button)){
         clearTimeout(pending.settle);
@@ -294,20 +312,23 @@
         return;
       }
       stop();
-      layer=play(next.bar,next.button,next.state==='unfollow');
+      layer=play(next.bar,next.button,next.state==='unfollow',next.bar.matches(hoverCardSelector));
     }
     function clicked(event){
       if(!event.isTrusted || path!==location.pathname || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
       const target=event.target.closest?.(followSelector);
       if(!target || !pressable(target))return;
-      const before=control();
+      const card=target.closest(hoverCardSelector);
+      const owner=card?hoverHandle(card):handle;
+      const read=card?()=>hoverControl(card,owner):profileControl;
+      const before=read();
       if(before?.button!==target)return;
       const account=host.activeAccount();
-      if(!account || account.toLowerCase()===handle)return;
+      if(!account || account.toLowerCase()===owner)return;
       stop();
       layer?.remove();
       const observer=new MutationObserver(()=>check());
-      pending={account,id:before.id,state:before.state,observer,timeout:setTimeout(stop,30000)};
+      pending={account,id:before.id,state:before.state,read,observer,timeout:setTimeout(stop,30000)};
       observer.observe(before.bar,{childList:true,subtree:true,attributes:true,
         attributeFilter:['data-testid','disabled','aria-disabled']});
     }
@@ -319,8 +340,7 @@
       resetFeed();
       path=location.pathname;
       const match=/^\/([a-z0-9_]{1,15})(?:\/(?:with_replies|highlights|articles|media|likes|affiliates|subs))?\/?$/i.exec(path);
-      if(!match)return;
-      handle=match[1].toLowerCase();
+      handle=match?.[1].toLowerCase();
       document.addEventListener('click',clicked,true);
     }
     return {scan,resetFeed};

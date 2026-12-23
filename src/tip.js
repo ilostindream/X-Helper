@@ -12,7 +12,7 @@
   const ATTR = 'data-xam-tip';
   const SEL = '[' + ATTR + ']';
   const SHOW_DELAY = 160, HIDE_DELAY = 120;
-  let tip = null, cur = null, showTimer = 0, hideTimer = 0, observer = null;
+  let tip = null, cur = null, showTimer = 0, hideTimer = 0, observer = null, inited = false;
 
   // title -> data-xam-tip。原生 title 必须移除，否则两个提示会一起出现。
   function convertOne(el) {
@@ -110,7 +110,9 @@
   }
 
   function init() {
+    if (inited) return; // 重复 init 不叠加监听/观察器
     if (!document || !document.addEventListener) return;
+    inited = true;
     convert(document);
     document.addEventListener('mouseover', onOver, true);
     document.addEventListener('mouseout', onOut, true);

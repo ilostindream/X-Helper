@@ -55,6 +55,14 @@
   let repliedItems = []; // 本轮扫描发现的已回复条目（审查弹窗「已回复 N 条」展开区）
   let repliedOpen = false;
   const ownReplyByParent = new Map(); // parentId -> {text,url} 本人回复原文，查看回复用
+  /* 会话缓存封顶：replied 落盘只留 400、内存此前只增不减；myPosts/
+   * ownReplyByParent（含回复原文）/likedTweetIds 同理。长跑删最旧，
+   * 淘汰的只是会话内去重记忆，落盘账本口径不变。 */
+  function trimSessionCaches() {
+    const trim = (m, cap) => { while (m.size > cap) m.delete(m.keys().next().value); };
+    trim(replied, 4000); trim(myPosts, 4000); trim(ownReplyByParent, 1000);
+    if (typeof likedTweetIds !== 'undefined') trim(likedTweetIds, 4000);
+  }
   let lastReplySentAt = 0; // 单条连发也走随机间隔，防机器人识别
   let nextReplyDelayMs = 0;
   // 待审查草稿数变化 → 通知工作台巡检按钮显示/隐藏小蓝点（零额外请求）
@@ -236,6 +244,7 @@
     if (text || url) ownReplyByParent.set(pid, { text: String(text || ''), url: String(url || '') });
     if (replied.has(pid)) return;
     replied.add(pid);
+    trimSessionCaches();
     if (ownReplySaveTimer) return;
     ownReplySaveTimer = setTimeout(() => { ownReplySaveTimer = 0; saveState(); }, 800);
   }
@@ -632,6 +641,7 @@
         });
       }
     }
+    trimSessionCaches();
     if (candidates.size > 300) {
       const keep = Array.from(candidates.keys()).slice(-200);
       candidates = new Map(keep.map((k) => [k, candidates.get(k)]));
@@ -851,7 +861,7 @@
   function ensureRoot() {
     if (root && root.isConnected) return root;
     root = document.createElement('div');
-    root.id = 'xam-rv-root';
+    root.id = 'xam-rv-root'; root.setAttribute('data-xam-owned', '1'); // 深读/追踪弹窗根：增删不自激扫描
     document.documentElement.appendChild(root);
     // 商店版 main.js:4072-4111 bindAutoHideScrollbars：滚动/滚轮时给滚动区加
     // xp-scrolling 露出滚动条，1100ms 无滚动后摘掉（CSS 侧 .xp-scrolling 已有，
@@ -1146,7 +1156,7 @@
    * 面板拖动/窗口变化时跟随重算，top 过渡 .2s（positioned 类），两侧放不下右下 16/16。 */
   function positionPeek(host) {
     const wrap = host && host.querySelector ? host.querySelector('.xam-rv-peek-wrap') : null;
-    if (!wrap) { stopPeekPos(); return; }
+    if (!wrap || host.isConnected === false) { stopPeekPos(); return; } // 宿主被摘除后 250ms 定时器自停，不空转定位脱离节点
     const panelRoot = document.getElementById ? document.getElementById('xam-workbench-root') : null;
     const card = panelRoot && !panelRoot.hidden && !panelRoot.classList.contains('xwb-collapsed')
       ? panelRoot.querySelector('.xwb-card') : null;
@@ -1636,7 +1646,18 @@
           item.reviewApplied = true;
         }
       }
-      await saveState();
+      const ledgerSaved = await saveState();
+      // 第十轮 D：账本落盘失败（配额压满等）不静默。saveOnly 不假报
+      // 「筛选已保存」不关窗；批量发送继续但明示账本未存，刷新后
+      // 可能重复提醒，免得用户以为跳过/拉黑决定已生效。
+      if (!ledgerSaved && saveOnly) {
+        reviewSending = false;
+        reviewNoticeKind = 'err';
+        reviewNotice = L3('筛选保存失败，请检查剩余空间后重试', 'Could not save filters — check storage space and retry', 'フィルターを保存できませんでした。空き容量を確認して再試行してください');
+        renderModal();
+        return;
+      }
+      if (!ledgerSaved) { reviewNoticeKind = 'err'; reviewNotice = L3('巡检账本保存失败，跳过/拉黑决定刷新后可能失效', 'Patrol ledger not saved — skip/block choices may not survive a refresh', '巡回台帳を保存できませんでした'); }
       // 商店版 main.js:6936-6940 saveOnly（无待发、只保存跳过/拉黑筛选）：
       // 保存后关审查窗 + toast「筛选已保存」（view.js:3317 filtersSaved），
       // 与底部按钮「保存并关闭」文案一致（此前只改 notice 不关窗）。
@@ -1683,7 +1704,9 @@
         if (!ok) { failedCount++; reviewNotice = t('部分回复发送失败，可点击卡片内链接去 X 手动完成'); reviewNoticeKind = 'err'; }
         else {
           item.replyText = text; replied.add(String(item.id)); recordReplied(item, text); lastReplySentAt = Date.now(); nextReplyDelayMs = R.randomReplyDelayMs ? R.randomReplyDelayMs() : 3500;
-          state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply'); saveState();
+          state = R.applyDecision(state, Object.assign({}, item, { author: item.authorHandle }), 'reply');
+          // 第十轮 D：已回复账本写失败明示（刷新后可能重复提醒该条）
+          saveState().then((okSaved) => { if (!okSaved) showToast(L3('已回复账本保存失败，请检查剩余空间', 'Reply ledger not saved — check storage space', '返信台帳を保存できませんでした')); });
         }
         renderModal();
         // 队列中间等待 2.5–4.5s（缺陷#9）：最后一条与失败后不等待
@@ -3037,7 +3060,7 @@
       if (!replyAllBar || !replyAllBar.isConnected) {
         replyAllBar = document.createElement('div');
         replyAllBar.className = 'xam-reply-all-bar';
-        replyAllBar.setAttribute('data-xam-reply-all', '1');
+        replyAllBar.setAttribute('data-xam-reply-all', '1'); replyAllBar.setAttribute('data-xam-owned', '1');
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'xam-reply-all-btn';
@@ -3081,16 +3104,17 @@
       }
       const btn = replyAllBar.querySelector('[data-xam-post-reply-all]');
       const label = t('一键全部回复');
-      if (btn) {
-        btn.querySelector('span').textContent = label;
-        btn.setAttribute('aria-label', label);
-        btn.title = label;
+      if (btn) { // 第四轮 A：标签相等不写 DOM，防每轮同步自激 mutation
+        const span = btn.querySelector('span');
+        if (span && span.textContent !== label) span.textContent = label;
+        if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
+        if (btn.title !== label) btn.title = label;
       }
       renderLikeLabel();
       replyAllBar.classList.toggle('dark', document.documentElement.getAttribute('data-xam-theme') === 'dark'
         || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
           && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'));
-      if (replyAllBar.parentElement !== slot.parent || replyAllBar.nextSibling !== slot.before) {
+      if (slot.before !== replyAllBar && (replyAllBar.parentElement !== slot.parent || replyAllBar.nextSibling !== slot.before)) { // slot.before===bar 即已归位，不反复 insertBefore
         slot.parent.insertBefore(replyAllBar, slot.before || null);
       }
     } catch (e) {}
@@ -3171,6 +3195,7 @@
     window.XAM.replyReview.openPostPatrol = openPostPatrol;
     window.XAM.replyReview.syncPostReplyAllBar = syncPostReplyAllBar;
     window.XAM.replyReview.fetchPostComments = fetchPostCommentNodes;
+    window.XAM.replyReview.fetchNotifications = fetchMentions; // 0.1.36 粉丝洞察复用通知双路（All=GraphQL 先 REST 兜底）
     window.XAM.replyReview.likeTweet = requestTweetLike;
     window.XAM.replyReview.cancelReplyGuardScan = cancelReplyGuardScan;
     window.XAM.replyReview.isBlacklisted = isLikeBlacklisted;

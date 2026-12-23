@@ -1,4 +1,4 @@
-/* 对齐 XGuru 0.1.30 src/store/notification-parent/index.js：照搬为基线，命名空间 XP→XAM、品牌换 X助手、消息/缓存键 xam 前缀；与原版的偏离点见文件内注，勿整文件覆盖。 */
+/* 对齐 XGuru 0.1.36 src/store/notification-parent/index.js（0.1.36 post-summary 内联摘要+clipped 防截断照搬）：照搬为基线，命名空间 XP→XAM、品牌换 X助手、消息/缓存键 xam 前缀；与原版的偏离点见文件内注，勿整文件覆盖。 */
 // Store build, free. Inline context for replies in X's notification timeline.
 (() => {
   'use strict';
@@ -8,15 +8,25 @@
   const styles = `
     :host { display:block; min-width:0; margin:6px 0 8px; font:inherit; font-size:14px; line-height:1.35; color:#536471; --link:#0875bf; }
     :host([data-dark]) { color:#a6b1ba; --link:#1da1f2; }
-    .parent { position:relative; display:grid; gap:7px 4px; grid-template-columns:minmax(0,1fr) auto; padding-inline-start:13px; }
+    .parent { position:relative; display:grid; gap:7px 4px; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding-inline-start:13px; }
     .parent::before { content:""; position:absolute; inset-block:1px; inset-inline-start:0; width:3px; background:#1d9bf0; border-radius:4px; }
     .parent-text { overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
     a { color:var(--link); text-decoration:none; }
     a:hover { text-decoration:underline; }
     .reply-link { position:absolute; inset:0; border-radius:4px; }
     .reply-link:is(:hover,:focus-visible) { background:#1d9bf00c; }
-    .reply-link:is(:hover,:focus-visible) ~ .parent-text { color:var(--link); }
-    .parent .parent-link { grid-area:1/2; align-self:center; display:grid; place-items:center; width:28px; min-height:28px; z-index:1; }
+    .reply-link:is(:hover,:focus-visible) ~ .post-summary { color:var(--link); }
+    .post-summary { grid-column:1/-1; min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+      line-height:20px; overflow:hidden; overflow-wrap:anywhere; pointer-events:none; }
+    .parent:has(.post-summary) { min-height:28px; }
+    .post-summary .parent-text { display:inline; }
+    .post-summary .parent-text::after { content:"\\2060"; }
+    .post-summary .parent-link { position:relative; z-index:1; display:inline-grid; place-items:center;
+      margin-inline-start:4px; vertical-align:middle; pointer-events:auto; }
+    .post-summary .parent-link::after { content:""; position:absolute; inset:-4px; }
+    .post-summary.clipped { position:relative; padding-inline-end:19px; }
+    .post-summary.clipped .parent-link { position:absolute; inset-inline-end:0; inset-block-end:2px; }
+    .parent > .parent-link { grid-area:1/2; align-self:center; display:grid; place-items:center; width:28px; min-height:28px; z-index:1; }
     .tip-post-badge { display:grid; place-items:center; box-sizing:border-box; width:15px; height:15px; border-radius:4px;
       background:#1d9bf01a; border:1px solid #1d9bf03d; color:#167fbc; }
     .tip-post-badge svg { width:10px; height:10px; }
@@ -35,7 +45,7 @@
     .article-copy { display:grid; gap:4px; padding:10px 12px 12px; }
     .article-card .parent-text { font-size:16px; font-weight:700; }
     .article-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; overflow-wrap:anywhere; }
-    .parent-text ~ .parent-media { grid-column:1/-1; }
+    .post-summary ~ .parent-media { grid-column:1/-1; }
     .parent-media, .cp-rail { display:flex; align-items:center; min-width:0; gap:4px; }
     .cp-rail { flex:0 1 auto; }
     .media-count { font-size:13px; white-space:nowrap; }
@@ -101,7 +111,7 @@
       player.hidden = true;
       link(dialog, 'video-error', tile.href, L('视频未能加载，在 X 上播放 ↗', 'Video unavailable. Watch on X ↗'));
     }, { once: true });
-    close.addEventListener('click', () => dialog.close());
+    close.addEventListener('click', e => { if (e.isTrusted === false) return; dialog.close(); }); // open shadow：合成 click 不关灯箱
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
     dialog.addEventListener('close', () => {
       player.pause();
@@ -138,6 +148,7 @@
       tile.setAttribute('aria-label', L('播放视频', 'Play video') + (time ? ' ' + time : ''));
       const url = C.videoSourceFor(item);
       if (url) tile.addEventListener('click', e => {
+        if (e.isTrusted === false) return; // 合成 click 不开视频灯箱（同 ai-sprite gallery 口径）
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         playVideo(tile, url);
@@ -146,7 +157,8 @@
     }
     tile.type = 'button';
     tile.setAttribute('aria-label', L('查看大图', 'View image') + ' ' + (i + 1) + ' / ' + total);
-    tile.addEventListener('click', () => {
+    tile.addEventListener('click', e => {
+      if (e.isTrusted === false) return; // 合成 click 不开大图/不跳原帖
       if (tile.classList.contains('image-error')) tile.closest('.parent').querySelector('.parent-link').click();
       else xp.showGalleryImage(tile);
     });
@@ -180,8 +192,12 @@
     reply.href = replyUrl;
     reply.title = L('查看并回复这条评论', 'View and reply to this comment');
     reply.setAttribute('aria-label', reply.title);
-    if (parent.text) add(row, 'div', 'parent-text', parent.text).dir = 'auto';
-    const original = link(row, 'parent-link', post);
+    const summary = parent.text && add(row, 'div', 'post-summary');
+    if (summary) {
+      summary.dir = 'auto';
+      add(summary, 'span', 'parent-text', parent.text);
+    }
+    const original = link(summary || row, 'parent-link', post);
     original.title = L('查看原帖', 'View original post');
     original.setAttribute('aria-label', original.title);
     original.innerHTML = xp.view.TIP_POST_BADGE_HTML;
@@ -206,6 +222,7 @@
   function render(parent, dark, replyUrl) {
     const node = document.createElement('div');
     node.setAttribute('data-xam-ui', '1');
+    node.setAttribute('data-xam-owned', '1'); // 删/加 mutation 不自激脏扫描（同作者卡）
     node.setAttribute('data-xam-notification-parent', parent.id);
     applyTheme(node, dark);
     const shadow = node.attachShadow({ mode:'open' });
@@ -278,10 +295,19 @@
 
   function create(host) {
     const rows = new Map();
+    // Keep the original-post link visible when Chromium clamps the inline excerpt.
+    const observer = typeof ResizeObserver === 'function' && new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        target.classList.remove('clipped');
+        const badge = target.querySelector('.parent-link').getBoundingClientRect();
+        target.classList.toggle('clipped', badge.bottom > target.getBoundingClientRect().bottom + 1);
+      }
+    });
     function remove(card) {
       const row = rows.get(card);
       if (!row) return;
       row.node.shadowRoot.querySelector('.cp-lightbox')?.close();
+      if (observer && row.summary) observer.unobserve(row.summary);
       row.node.remove();
       rows.delete(card);
     }
@@ -294,13 +320,13 @@
       for (const row of rows.values()) applyTheme(row.node, dark);
     }
 
-    function scan(targets) {
+    function scan(targets, _canWrite, _changedCells, opts) {
       const account = inNotifications() && host.activeAccount();
       if (!account) return resetFeed();
       const dark = host.isDark();
       const lang = host.lang();
       const keep = new Set();
-      for (const target of targets) {
+      for (const target of targets || []) {
         const replyId = String(target.linkInfo?.id || '');
         const card = target.tweetContainer;
         if (!/^\d+$/.test(replyId) || keep.has(card)) continue;
@@ -319,9 +345,26 @@
         remove(card);
         const node = render(parent, dark, replyUrl);
         anchor.parentNode.insertBefore(node, parent.isArticle ? anchor.nextSibling : anchor);
-        rows.set(card, { node, account, key, replyId, parent, timeEl: target.timeEl, anchor });
+        const summary = node.shadowRoot.querySelector('.post-summary');
+        if (observer && summary) observer.observe(summary, { box:'border-box' });
+        rows.set(card, { node, summary, account, key, replyId, parent, timeEl: target.timeEl, anchor });
       }
-      for (const card of rows.keys()) if (!keep.has(card)) remove(card);
+      // partial（宿主脏集子集）：只清理覆盖 article 内失效行与已脱离 DOM
+      // 的行，子集外父帖卡不动——此前子集扫描删光其余卡，与作者卡同构
+      // ping-pong（原版宿主传全量 targets 才可全删；同 notification-people
+      // changedCells 口径）。全量扫描才全局清理。
+      const partial = Boolean(opts && opts.partial);
+      let covered = null;
+      if (partial) {
+        covered = new Set();
+        for (const t of targets || []) if (t && t.tweetContainer) covered.add(t.tweetContainer);
+        if (opts.covered) for (const art of opts.covered) if (art) covered.add(art);
+      }
+      for (const card of rows.keys()) {
+        if (keep.has(card)) continue;
+        if (covered && card.isConnected && !covered.has(card)) continue;
+        remove(card);
+      }
     }
 
     function parentForReply(id) {

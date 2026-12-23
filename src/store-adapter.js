@@ -4,6 +4,55 @@
 (function (root) {
   'use strict';
   const X = (root.XAM ||= {});
+  // 0.1.36 content/styles.js edgeLightStyles/switchStyles 照搬（彩虹描边+点阵波纹
+  // 换蓝色潮汐描边、开关统一 switch 样式）；keyframes 名换 xam- 前缀。
+  X.edgeLightStyles = X.edgeLightStyles || `
+.ld-edge {
+  position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none;
+  container-type:size;
+  --rim-ramp:linear-gradient(to bottom,#000 0%,rgb(0 0 0/.84) 12.5%,rgb(0 0 0/.5) 25%,
+    rgb(0 0 0/.16) 37.5%,transparent 50%,rgb(0 0 0/.16) 62.5%,
+    rgb(0 0 0/.5) 75%,rgb(0 0 0/.84) 87.5%,#000 100%);
+}
+.ld-edge::before,.ld-edge::after {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  mask-image:var(--rim-ramp); mask-size:100% 100%; mask-repeat:repeat-y;
+  --rim-time-unit:2.5s;
+  --rim-height:max(1px,round(up,20cqh,1px));
+  animation:xam-edge-tide calc(var(--rim-height) / 60px * var(--rim-time-unit)) linear infinite;
+}
+.ld-edge::before {
+  box-shadow:inset 0 0 clamp(30px,32cqmin,96px) clamp(6px,8cqmin,24px) rgb(26 122 221/.86);
+}
+.ld-edge::after {
+  box-shadow:inset 0 0 clamp(12px,12cqmin,34px) 3px rgb(75 169 252/.77);
+  animation-direction:reverse; animation-duration:calc(var(--rim-height) / 80px * var(--rim-time-unit));
+}
+@keyframes xam-edge-tide {
+  from {mask-position:0 0}
+  to {mask-position:0 100cqh}
+}
+@media(prefers-reduced-motion:reduce){
+  .ld-edge::before,.ld-edge::after {animation-play-state:paused}
+}
+`;
+  X.switchStyles = X.switchStyles || `
+.switch { position: relative; display: inline-block; width: 42px; height: 24px; flex: none; cursor: pointer; }
+.switch > input[type=checkbox] { position: absolute; inset: 0; z-index: 1; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
+.switch .slider { position: absolute; inset: 0; border-radius: 12px; background: var(--xg-switch-off, #a4a8ad); transition: background .18s ease; }
+.wrap.dark .switch, .xb.night .switch, .ar-bd.dk .switch { --xg-switch-off: #62666b; }
+:host(.dark) .switch { --xg-switch-off: #62666b; }
+.switch .slider::before {
+  content: ""; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22);
+  transition: transform .18s cubic-bezier(.4, 0, .2, 1);
+}
+.switch input:checked + .slider, [role="switch"][aria-checked="true"] .switch .slider { background: #008f5d; }
+.switch input:checked + .slider::before, [role="switch"][aria-checked="true"] .switch .slider::before { transform: translateX(18px); }
+.switch input:focus-visible + .slider { outline: 2px solid #1d9bf0; outline-offset: 2px; }
+.switch input:disabled + .slider { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .switch .slider, .switch .slider::before { transition: none; } }
+`;
   const SITE_URL = 'https://xhelper.yoxp.com/';
   X.view = X.view || {
     esc: (s) => (X.Text && X.Text.esc ? X.Text.esc(s) : String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')),
@@ -71,7 +120,7 @@
   X.tz = X.tz || {
     dayKey: (ms, tz) => X.Timezone && X.Timezone.dayKey(ms, tz),
     isValidTimezone: (tz) => !!(X.Timezone && X.Timezone.isValidTimezone(tz)),
-    // 0.1.31 core/tz.js 新增面：当前选定时区/日历换算（annual/author-card 消费）
+    // 0.1.31 core/tz.js 新增面：当前选定时区/日历换算（author-card 消费）
     partsInTz: (ms, tz) => X.Timezone && X.Timezone.partsInTz(ms, tz),
     resolveTimezone: (setting, opts) => X.Timezone && X.Timezone.resolveTimezone(setting, opts),
     setCurrent: (zone) => { if (zone) tzSetting = zone; return X.Timezone && X.Timezone.setCurrent(zone); },
@@ -165,7 +214,7 @@
     },
   };
 
-  /* ---- 0.1.30 新模块依赖（post-tracking/notification-people/parent/payout-feedback）----
+  /* ---- 0.1.30 新模块依赖（post-tracking/notification-people/parent）----
    * view.L/fmtCount/fmtAgo/formatFeedViewCount/ICONS/TIP_POST_BADGE_HTML/
    * copilotIconUrl/renderPostAuthor 照搬原版 content/view.js 对应处；
    * copilot.parseStatusHref/replyVisible/isInsideQuotedCard 照搬 core/copilot.js；
@@ -174,7 +223,18 @@
    * 图谱/时间线/videoSourceFor 已于 0.1.30 变更段照搬真实现（文件末）。
    * styles 为 post-tracking panel/notice 追加的 CSS 容器，宿主接线注入面板。 */
   const langOf = () => { try { return (X.I18n && X.I18n.getLang && X.I18n.getLang()) || 'zh'; } catch (e) { return 'zh'; } };
-  const L = (zh, en) => (langOf() === 'en' ? en : zh);
+  // ja 回退链（第二轮深挖）：第三参 > i18n-ja 词典同键 > 英文，绝不裸露中文
+  // （同 share-poster「ja 缺译回退英文不裸露中文」口径；旧两参调用此前 ja 直出中文）
+  const L = (zh, en, ja) => {
+    const lang = langOf();
+    if (lang === 'en') return en;
+    if (lang === 'ja') {
+      if (ja != null) return ja;
+      const d = X.I18n && X.I18n.t ? X.I18n.t(zh) : zh;
+      return d !== zh ? d : en;
+    }
+    return zh;
+  };
   const truncScale1 = (n, unit) => {
     const sign = n < 0 ? '-' : '';
     const tenths = Math.floor((Math.abs(n) + 1e-9) / (unit / 10));
@@ -214,8 +274,25 @@
     TIP_POST_BADGE_HTML: '<span class="tip-post-badge" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg></span>',
     get MINI_SPIRIT_OUTLINE() { return (X.aiSpriteCore && X.aiSpriteCore.MINI_SPIRIT_OUTLINE) || 'M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z'; },
     renderPeekSpirit: (kind, down, post) => (X.aiSpriteCore && X.aiSpriteCore.renderPeekSpirit ? X.aiSpriteCore.renderPeekSpirit(kind, down, post) : ''),
+    // 0.1.36 view.js MASCOT_MINI_SVG/emptySpirit/renderRefreshButton 照搬
+    get MASCOT_MINI_SVG() { return (X.aiSpriteCore && X.aiSpriteCore.MASCOT_MINI_SVG) || ''; },
+    emptySpirit: (title, kind = 'search', compact = false) => {
+      const core = X.aiSpriteCore;
+      const art = !core ? '' : kind === 'search' ? core.draftSpirit() : core.loadingSpirit(kind, core.MASCOT_MINI_SVG);
+      return `<span class="empty-spirit${compact ? ' compact' : ''}"><span class="desk-empty-art" aria-hidden="true">${art}</span><strong>${X.view.esc(title)}</strong></span>`;
+    },
+    renderRefreshButton: (action, tip, busy = false, { disabled = false, value, label, attr = 'data-act' } = {}) => {
+      const esc = X.view.esc;
+      const text = busy ? L('刷新中…', 'Refreshing…') : (label || L('刷新', 'Refresh'));
+      const target = value == null ? '' : ` data-v="${esc(value)}"`;
+      return `<button type="button" class="ins-refresh${busy ? ' spinning' : ''}" ${attr}="${esc(action)}"${target} title="${esc(tip || text)}"${busy ? ' aria-busy="true"' : ''}${busy || disabled ? ' disabled' : ''}>${X.view.ICONS.sync}<span>${esc(text)}</span></button>`;
+    },
     copilotIconUrl: (t) => {
-      const path = (t && t.iconPath) || (t && t.id ? `icons/tpl-${t.id}.png` : '');
+      // iconPath 显式置空 = 无图（模板图标资产已随精简删除、只剩
+      // tpl-surprise 真文件），走 renderWritingStyleCard 无图分支，
+      // 不再按 id 拼不存在的 icons/tpl-*.png 坏图；未给 iconPath 的
+      // 调用方才按 id 兜底（原版 view.js copilotIconUrl 口径）。
+      const path = (t && t.iconPath != null) ? t.iconPath : (t && t.id ? `icons/tpl-${t.id}.png` : '');
       if (!path) return '';
       try {
         if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') return chrome.runtime.getURL(path);
@@ -236,6 +313,202 @@
       return `<span class="cp-author-wrap" title="${esc(title)}">${avatar}<span class="cp-author">${esc(label)}</span>${account}</span>`;
     },
   });
+  /* ---- 0.1.36 帖子深度解读依赖 ----
+   * ICONS.sparkle/tabStudio 照搬原版 content/view.js ICONS；SCHOLAR_MASCOT_SVG
+   * 转发 ai-sprite-core 同名吉祥物；renderVoicePicker(selectionOnly 分支)/
+   * renderWritingStyleCard/renderWritingStyleDefault 照搬原版 view.js
+   * 4836/4977/4994，自建分身肖像由原版 voiceAvatars.portrait 换本地
+   * WorkbenchCore.voiceLookSvg（look 字段）；copilot.parseDraftResponse
+   * 映射 ai-sprite-core.parseCopilotDrafts（drafts 取 body 数组）；
+   * share.actionButtonStyles 照搬原版 content/share.js:3870；
+   * writingVoiceChoiceStyles/writingStyleChoiceStyles 照搬原版
+   * content/styles.js:154/187 并入 X.styles 供分享窗 shadow 注入。 */
+  X.view.ICONS.sparkle = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2zM19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9L19 15z"/></svg>';
+  X.view.ICONS.tabStudio = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+  Object.defineProperty(X.view, 'SCHOLAR_MASCOT_SVG', {
+    configurable: true,
+    get: () => (X.aiSpriteCore && X.aiSpriteCore.SCHOLAR_MASCOT_SVG) || '',
+  });
+  const voicePortrait = (voice) => {
+    const look = voice && (voice.look || 'cloud-blue');
+    return (X.WorkbenchCore && X.WorkbenchCore.voiceLookSvg)
+      ? X.WorkbenchCore.voiceLookSvg(look, 24) : '';
+  };
+  X.view.renderVoicePicker = (m, opts) => {
+    const o = opts || {};
+    const esc = X.view.esc;
+    const acts = Object.assign({ select: 'copilot-voice' }, o.actions || {});
+    const choices = (m && m.desk && Array.isArray(m.desk.choices)) ? m.desk.choices : [];
+    const selectedId = o.cardId || 'self';
+    const selfOn = selectedId === 'self';
+    const selfVoice = choices[0];
+    const selfAvaHtml = selfVoice && (selfVoice.shape || selfVoice.color || selfVoice.look)
+      ? voicePortrait(selfVoice)
+      : m && m.avatar
+        ? `<img class="cp-v-ava" src="${esc(m.avatar)}" alt="">`
+        : `<span class="cp-v-ava fb">${esc(String((m && m.handle) || 'M').slice(0, 1).toUpperCase())}</span>`;
+    const selfChip = `<button type="button" class="cp-v-chip${selfOn ? ' on' : ''}" data-act="${esc(acts.select)}" data-v="" aria-pressed="${selfOn ? 'true' : 'false'}">
+      <span class="cp-v-avawrap">${selfAvaHtml}</span>
+      <span class="cp-v-name">${L('我的风格', 'My Voice')}</span>
+    </button>`;
+    const bmChips = choices.slice(1).map((b) => {
+      const on = selectedId === b.id;
+      const av = !b.voice ? voicePortrait(b) : b.avatar && /^https:\/\//i.test(b.avatar)
+        ? `<img class="cp-v-ava" src="${esc(b.avatar)}" alt="">`
+        : `<span class="cp-v-ava fb">${esc(Array.from(b.name || '?')[0].toUpperCase())}</span>`;
+      return `<button type="button" class="cp-v-chip${on ? ' on' : ''}" data-act="${esc(acts.select)}" data-v="${esc(b.voice || b.id)}" aria-pressed="${on}" title="${esc(b.voice ? '@' + b.voice : b.name)}">
+        <span class="cp-v-avawrap">${av}</span>
+        <span class="cp-v-name">${esc(b.name)}</span>
+      </button>`;
+    }).join('');
+    const label = o.label || L('写作分身', 'Writing Voice');
+    return `<div class="cp-voice-sec" data-voice-picker="${esc(String(o.scope || 'copilot'))}">
+        <div class="cp-voice-head"><span class="cp-voice-lbl">${esc(label)}</span></div>
+        <div class="cp-voice-strip" role="group" aria-label="${esc(label)}">${selfChip}${bmChips}</div>
+      </div>`;
+  };
+  const WRITING_STYLE_STAR = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 3 6.4 7 .9-5.1 5 1.3 7L12 18l-6.2 3.3 1.3-7-5.1-5 7-.9Z"/></svg>';
+  X.view.renderWritingStyleCard = (template, { selected, defaultId, voice, action = 'copilot-tpl' } = {}) => {
+    const esc = X.view.esc;
+    const native = template.id === 'voice_native';
+    const pinned = template.id === defaultId;
+    const label = L(template.zh, template.en);
+    const tip = L(template.descZh, template.descEn) || label;
+    const iconUrl = native ? '' : X.view.copilotIconUrl(template);
+    let icon = iconUrl ? `<img class="cp-tpl-ic" src="${esc(iconUrl)}" alt="" aria-hidden="true">` : '';
+    if (native) {
+      icon = /^https?:\/\//i.test(voice?.avatar || '')
+        ? `<span class="cp-tpl-ic cp-tpl-native-ic"><img src="${esc(voice.avatar)}" alt="" aria-hidden="true"><span class="cp-tpl-native-spark" aria-hidden="true">✦</span></span>`
+        : `<span class="cp-tpl-ic cp-tpl-native-ic fb" aria-hidden="true">${X.view.ICONS.sparkle}</span>`;
+    }
+    const badge = pinned ? `<span class="cp-tpl-star" aria-label="${L('默认', 'Default')}">${WRITING_STYLE_STAR}</span>` : '';
+    const on = selected === template.id;
+    return `<button type="button" class="cp-tpl${native ? ' native' : ''}${on ? ' on' : ''}" data-act="${esc(action)}" data-v="${esc(template.id)}" aria-pressed="${on}" title="${esc(tip)}">${badge}${icon}<span class="cp-tpl-lb">${esc(label)}</span></button>`;
+  };
+  X.view.renderWritingStyleDefault = ({ id, defaultId, label, scope = L('原稿和引用贴', 'posts and quotes'),
+    action = 'copilot-tpl-default', disabled = false }) => {
+    const esc = X.view.esc;
+    const selected = id === defaultId;
+    const title = selected
+      ? L(`取消「${label}」的默认设置`, `Clear ${label} as default`)
+      : L(`将「${label}」设为${scope}的默认风格`, `Set ${label} as default for ${scope}`);
+    return `<button type="button" class="cp-tpl-default" data-act="${esc(action)}" data-v="${esc(id)}" data-clear="${selected ? 1 : 0}"
+      title="${esc(title)}" aria-label="${esc(title)}"${disabled ? ' disabled' : ''}>${WRITING_STYLE_STAR}${selected ? L('取消默认', 'Clear default') : L('设为默认', 'Set as default')}</button>`;
+  };
+  if (!X.copilot.parseDraftResponse) X.copilot.parseDraftResponse = (rawText, opts) => {
+    const c = X.aiSpriteCore;
+    if (!c || !c.parseCopilotDrafts) return { drafts: [] };
+    const parsed = c.parseCopilotDrafts(rawText, 3, opts && typeof opts === 'object'
+      ? { originalText: opts.sourceTweet?.text || '', idea: opts.idea || '' } : undefined);
+    return { drafts: (parsed.drafts || []).map((d) => (typeof d === 'string' ? d : d.body || '')).filter(Boolean) };
+  };
+  X.share.actionButtonStyles = `
+button.b { height: 40px; padding: 0 16px; border-radius: 20px; font: 700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none;
+  border: 1px solid #cfd9de; background: #fff; color: #0f1419; transition: background .15s, transform .1s, opacity .22s ease; }
+.dk button.b { background: transparent; color: #e7e9ea; border-color: #536471; }
+button.b:hover { background: #f2f4f5; } .dk button.b:hover { background: rgba(255,255,255,.08); }
+button.b:active { transform: scale(.97); }
+button.b.pri { background: #1d9bf0; border-color: #1d9bf0; color: #fff; padding: 0 20px; box-shadow: 0 6px 16px rgba(29,155,240,.35); }
+button.b.pri:hover { background: #1a8cd8; }
+button.b:disabled { opacity: .55; cursor: default; }
+`;
+  X.writingVoiceChoiceStyles = `
+.cp-voice-strip {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 2px 1px 10px;
+  overscroll-behavior-x: contain;
+}
+.cp-v-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px 0 4px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  font-size: 11.5px; font-weight: 600; white-space: nowrap; transition: border-color .15s, background .15s, color .15s;
+}
+.cp-v-chip:hover { background: var(--soft); border-color: rgba(29,155,240,.45); }
+.cp-v-chip.on {
+  border-color: var(--blue); background: rgba(29,155,240,.11); color: var(--blue); font-weight: 700;
+}
+.wrap.dark .cp-v-chip { background: var(--soft); border-color: var(--line); }
+.wrap.dark .cp-v-chip.on { background: rgba(29,155,240,.2); color: #5bc0ff; border-color: var(--blue); }
+.cp-v-chip.add {
+  padding: 0 10px; border-style: dashed; color: var(--mute); background: transparent;
+}
+.cp-v-chip.add:hover { color: var(--blue); border-color: var(--blue); }
+.cp-v-avawrap { position: relative; width: 22px; height: 22px; flex: none; display: inline-flex; }
+.cp-v-ava { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; display: block; }
+.cp-v-ava.fb {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(29,155,240,.15); color: var(--blue); font-size: 10.5px; font-weight: 800;
+}
+.cp-v-dot {
+  position: absolute; right: -1px; bottom: -1px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 0 1.5px var(--bg);
+}
+.cp-v-name { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cp-voice-sec { margin: 9px 0 4px; }
+.cp-voice-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+.cp-voice-lbl { font-size: 11px; font-weight: 700; color: var(--mute); }
+`;
+  X.writingStyleChoiceStyles = `
+.cp-tpl-native-ic {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+}
+.cp-tpl-native-ic img {
+  width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block;
+  box-shadow: 0 0 0 1.5px rgba(29,155,240,.35);
+}
+.cp-tpl-native-spark {
+  position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--blue); color: #fff; font-size: 8.5px; line-height: 1;
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.cp-tpl-native-ic.fb {
+  background: rgba(29,155,240,.12); color: var(--blue);
+  box-shadow: inset 0 0 0 1px rgba(29,155,240,.24);
+}
+.wrap.dark .cp-tpl-native-ic.fb {
+  background: rgba(29,155,240,.18); color: #5bc0ff;
+  box-shadow: inset 0 0 0 1px rgba(91,192,255,.32);
+}
+.cp-tpl-native-ic.fb svg { width: 18px; height: 18px; }
+.cp-tpl-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 10px 0 8px; }
+.cp-tpl-row:has(> :nth-child(5)) { gap: 4px; }
+.cp-tpl-row:lang(en):has(> :nth-child(5)) { grid-auto-columns: auto; }
+.cp-tpl {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  border-radius: 13px; padding: 7px 3px 6px; font-size: 11px; font-weight: 600; line-height: 1.25;
+  text-align: center; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s, transform .12s;
+}
+.cp-tpl:hover { background: var(--soft); border-color: rgba(29,155,240,.45); }
+.cp-tpl:active { transform: scale(.97); }
+.cp-tpl.on { border-color: var(--blue); background: rgba(29,155,240,.1); color: var(--blue); font-weight: 700; }
+.wrap.dark .cp-tpl { background: var(--soft); border-color: var(--line); }
+.wrap.dark .cp-tpl:hover { background: rgba(255,255,255,.08); }
+.wrap.dark .cp-tpl.on { border-color: var(--blue); background: rgba(29,155,240,.18); color: #5bc0ff; }
+.cp-tpl-ic { width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none; transition: transform .15s ease; }
+.cp-tpl:hover .cp-tpl-ic { transform: translateY(-1px) scale(1.05); }
+.cp-tpl.on .cp-tpl-ic { transform: translateY(-1px) scale(1.08); }
+.cp-tpl-lb { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-tpl-row:has(> :nth-child(5)) .cp-tpl { padding-inline: 1px; }
+.cp-tpl-row:lang(en):has(> :nth-child(5)) .cp-tpl-lb { font-size: 10px; letter-spacing: -.25px; white-space: normal; }
+.cp-tpl-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 3px 0 4px; }
+.cp-tpl-head + .cp-tpl-row, .cp-tpl-head + .cp-tpl-voice-row { margin-top: 0; }
+.cp-tpl-default {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; border-radius: 12px;
+  padding: 0 6px; margin-right: -5px; font-size: 11px; font-weight: 600;
+  color: var(--blue); background: transparent;
+}
+.cp-tpl-default:hover { background: rgba(29,155,240,.1); }
+.cp-tpl-default:disabled { opacity: .6; cursor: wait; }
+.cp-tpl-default:focus-visible, .cp-tpl:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.cp-tpl-default[data-clear="1"] { color: var(--mute); }
+.cp-tpl-star { position: absolute; top: 4px; left: 4px; line-height: 0; z-index: 1; }
+.cp-tpl-star svg, .cp-tpl-default[data-clear="1"] svg { color: var(--gold); fill: currentColor; }
+.cp-tpl-error { margin-bottom: 6px; font-size: 12px; color: var(--bad); }
+`;
   if (!X.copilot.parseStatusHref) X.copilot.parseStatusHref = (href) => {
     const m = String(href || '').trim().match(/^(?:https?:\/\/(?:x|twitter)\.com)?\/(i\/web|[A-Za-z0-9_]{1,30})\/status\/(\d+)(?=[/?#]|$)/i);
     if (!m) return null;
@@ -314,6 +587,22 @@
     .wrap{--bg:#ffffff;--fg:#0f1419;--mute:#536471;--line:#eff3f4;--soft:#f7f9f9;--blue:#1d9bf0;--gold:#f5b301;--ok:#00ba7c;--bad:#f4212e;position:relative;font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--fg)}
     .wrap.dark{--bg:#16181c;--fg:#e7e9ea;--mute:#8b98a5;--line:#2f3336;--soft:#202327}
     .peek-spirit{display:block;position:absolute;width:78px;height:auto;overflow:hidden;pointer-events:none}
+    .ins-refresh{flex:none;gap:4px;height:22px;padding:0 5px;border:0;border-radius:7px;font:inherit;font-size:11px;font-weight:400;white-space:nowrap;cursor:pointer;background:transparent;color:var(--mute,#536471);display:inline-flex;align-items:center;justify-content:center;transition:background .15s ease,color .15s ease,transform .12s ease}
+    .ins-refresh svg{width:13px;height:13px;display:block}
+    .ins-refresh:hover:not(:disabled){background:rgba(29,155,240,.12);color:var(--blue,#1d9bf0)}
+    .ins-refresh:active:not(:disabled){transform:scale(.92)}
+    .ins-refresh:disabled{opacity:.65;cursor:default}
+    .ins-refresh.spinning svg{color:var(--blue,#1d9bf0)}
+    @media (prefers-reduced-motion:no-preference){.ins-refresh.spinning svg{animation:xam-refresh-spin .9s linear infinite}@keyframes xam-refresh-spin{to{transform:rotate(360deg)}}}
+    .desk-empty-art{display:grid;place-items:center;width:72px;height:62px}
+    .desk-empty-art .work-spirit{--size:60px}
+    .desk-empty-art .ws-frame{animation:none}
+    .desk-empty-art .work-spirit::after{display:none}
+    .empty-spirit{display:grid;justify-items:center;align-items:center;gap:8px;margin:8px auto 12px;text-align:center;color:var(--fg);font-size:14px;line-height:1.45}
+    .empty-spirit strong{font-weight:650;text-wrap:balance;overflow-wrap:anywhere}
+    .empty-spirit.compact{display:flex;gap:6px;margin:0;text-align:start;font-size:inherit;color:inherit}
+    .empty-spirit.compact .desk-empty-art{flex:none;width:36px;height:36px}
+    .empty-spirit.compact .work-spirit{--size:36px}
   `;
   // showGalleryImage：照搬原版 content/gallery.js showImage（notification-parent
   // shadow 内 .cp-lightbox 样式由该模块自带）。
@@ -724,7 +1013,7 @@
     return {
       id,
       authorHandle,
-      authorName: user.name || authorHandle,
+      authorName: authorDisplayName(authorHandle, user.name) || authorHandle,
       authorAvatar: user.avatar || '',
       text,
       translatedText: tr.translatedText,
@@ -800,7 +1089,7 @@
     return {
       id,
       authorHandle,
-      authorName: user.name || authorHandle,
+      authorName: authorDisplayName(authorHandle, user.name) || authorHandle,
       authorAvatar: user.avatar || '',
       authorVerified: !!user.verified,
       authorUserId: user.userId || '',
@@ -966,10 +1255,10 @@
       id: 'contrarian',
       zh: '反常识',
       en: 'Contrarian',
-      iconPath: 'icons/tpl-contrarian.png',
+      iconPath: '',
       descZh: '先破除常见误区，再给一句可落地的反直觉判断',
       descEn: 'Challenge a common belief, then give a crisp takeaway',
-      ruleZh: '开头直接推翻一个常见误区或表面结论，中间给 1–2 句实操观察或对比证据，结尾落在一个克制而有记忆点的判断，适合引发评论讨论。',
+      ruleZh: '开头直接推翻一个常见误区或表面结论，中间给 1–2 句实操观察或对比证据，结尾落在一个克制而有记忆点的判断。',
       ruleEn: 'Open by overturning a common assumption, back it with 1-2 grounded observations, and close with a sharp takeaway.',
     },
     {
@@ -994,7 +1283,7 @@
       id: 'checklist',
       zh: '干货清单',
       en: 'Checklist',
-      iconPath: 'icons/tpl-checklist.png',
+      iconPath: '',
       descZh: '结论先行 + 清晰编号要点，适合高收藏',
       descEn: 'Lead with the conclusion + clear numbered points for saves',
       ruleZh: '第一行直接给结论或收益点，空一行后用清晰编号逐项列出具体条目或避坑点，每项独立成段（默认 3–5 条精炼短句；若创作者在思路方向中指定了具体条数如 10 个或要求写集合/盘点帖，则严格按指定数量完整列出，不得缩水或省略），适合拿高收藏和蓝V认证曝光。',
@@ -1004,7 +1293,7 @@
       id: 'quote',
       zh: '引用短评',
       en: 'Quote Take',
-      iconPath: 'icons/tpl-quote.png',
+      iconPath: '',
       descZh: '用 2–3 句话快速接住原帖亮点并补上一手视角',
       descEn: '2-3 punchy sentences adding your angle to the source post',
       ruleZh: '用 2–3 句口语化短评补充一个判断、具体建议或延伸结论，控制在 90–140 字。避免复述原帖或把原作者的经历写成自己的。',
@@ -1014,7 +1303,7 @@
       id: 'story',
       zh: '实操对比',
       en: 'Before/After',
-      iconPath: 'icons/tpl-story.png',
+      iconPath: '',
       descZh: '旧做法 vs 新做法的真实切面对比，真实有代入感',
       descEn: 'Contrast old workflow vs new workflow with concrete detail',
       ruleZh: '对比两种做法，点明旧方法的卡点和新方法的具体变化。有本人提供的亲历才写个人前后变化，缺少依据时用条件句对比操作，避免声称已经取得效果。',
@@ -1041,7 +1330,7 @@
       id: 'witty',
       zh: '幽默接梗',
       en: 'Witty Riff',
-      iconPath: 'icons/tpl-contrarian.png',
+      iconPath: '',
       descZh: '顺着对方的梗或吐槽轻快接一句，拉近距离又有记忆点',
       descEn: 'Playful, sharp one-liner riffing on what they just said',
       ruleZh: '顺着对方这条回复的情绪或关键词接一个巧梗或会心吐槽：短促轻快（15-50字为佳），像熟人闲聊接话，不要端着说教。',
@@ -1051,7 +1340,7 @@
       id: 'warm',
       zh: '真诚致谢',
       en: 'Warm Thanks',
-      iconPath: 'icons/tpl-checklist.png',
+      iconPath: '',
       descZh: '回应对方具体提到的地方，自然地说声谢谢',
       descEn: 'Thank them naturally for something specific',
       ruleZh: '先自然回应对方提到的具体点或肯定，不写“感谢您的认可与支持”这类客服腔；一句真心的感谢就够了，有具体感受再补充。',
@@ -1061,7 +1350,7 @@
       id: 'engage',
       zh: '走心互动',
       en: 'Conversational Hook',
-      iconPath: 'icons/tpl-quote.png',
+      iconPath: '',
       descZh: '顺着对方的话聊，有好奇的地方再问',
       descEn: 'Build on their point and ask only if genuinely curious',
       ruleZh: '顺着对方的具体感受或观点接话。确实有想了解的细节才问，别为了互动硬凑问题。',
@@ -1071,7 +1360,7 @@
       id: 'value',
       zh: '干货补刀',
       en: 'Helpful Add-on',
-      iconPath: 'icons/tpl-story.png',
+      iconPath: '',
       descZh: '顺手补一个实操细节、坑点或延伸技巧，让路人看了也点赞',
       descEn: 'Add one practical tip, edge case, or quick behind-the-scenes detail',
       ruleZh: '针对对方回复的内容，直接补一个立刻能用上的小细节、真实踩坑或隐藏用法：开门见山，不写空泛总结。',
@@ -1090,7 +1379,33 @@
     ruleEn: 'Follow the persona\'s natural opening, paragraph cadence, information density, and closing style from their recent posts and style card.',
   };
 
+  // 0.1.38 copilot.js QUOTE_STYLES 照搬（引用帖专属两风格）；iconPath 原版
+  // icons/mood-humble.png / mood-hype.png 已随精简优化4 删除海报 mood 图，
+  // tpl-*.png 多数亦不存在（仅 tpl-surprise 有真文件+WAR），故置空走无图
+  // 分支，不带回被删文件、不拼坏图。TEMPLATES/REPLY_TEMPLATES 同口径。
+  const QUOTE_STYLES = [
+    {
+      id: 'thanks', quoteOnly: true,
+      zh: '感谢好评', en: 'Thanks',
+      iconPath: '',
+      descZh: '感谢对方的认可，让读者看到具体帮上了什么忙',
+      descEn: 'Thank the author and share what they found useful',
+      ruleZh: '确有好评时，先感谢原作者，再用一两句聊聊被认可的细节为什么让我在意。让具体反馈体现价值，别自夸、推销或把一个人的体验说成普遍效果。没有明确好评时只回应实际内容，不虚构背书，也不感谢自己。',
+      ruleEn: 'For genuine praise, thank the author first, then briefly share why that detail matters to you. Let the detail speak for itself without pitching or generalizing. If there is no praise, respond only to the actual point. Never invent an endorsement or thank yourself.',
+    },
+    {
+      id: 'connect', quoteOnly: true,
+      zh: '走心互动', en: 'Connect',
+      iconPath: '',
+      descZh: '聊聊原帖里打动你的细节，邀请读者分享自己的经历',
+      descEn: 'Share what resonated and invite readers to join in',
+      ruleZh: '从原帖里一个有共鸣的细节说起，向时间线读者讲清为什么在意。像跟熟人聊天一样接着说自己的感受，别硬凑问题或索要点赞。',
+      ruleEn: 'Pick a detail that resonates and tell your timeline why it matters. Share a genuine reaction as you would with a friend. Avoid forced questions and engagement bait.',
+    },
+  ];
+
   function getTemplatesForMode(mode) {
+    if (mode === 'quote') return [...TEMPLATES, ...QUOTE_STYLES];
     return mode === 'reply' ? REPLY_TEMPLATES : TEMPLATES;
   }
 
@@ -1100,12 +1415,13 @@
     return list.find((t) => t.id === id) || list[0];
   }
 
-  // Posts and quotes use the same cards. Other editors supply their own catalog.
+  // Shared styles keep their existing default. A quote-only choice overrides it for quotes.
   function templateChoices(defaults, { mode, voiceHandle, revision, catalog }) {
     const group = catalog ? mode : revision ? 'revision' : mode === 'reply' ? 'reply' : 'post';
     const list = catalog || revision?.templates || getTemplatesForMode(mode);
     const templates = group === 'post' && voiceHandle ? [VOICE_NATIVE_TEMPLATE, ...list] : list.slice();
-    const index = templates.findIndex(t => t.id === defaults?.[group]);
+    const override = mode === 'quote' && group === 'post' && QUOTE_STYLES.some(t => t.id === defaults?.quote);
+    const index = templates.findIndex(t => t.id === defaults?.[override ? 'quote' : group]);
     if (index > 0) templates.unshift(...templates.splice(index, 1));
     return { group, templates, defaultId: index < 0 ? '' : templates[0].id };
   }
@@ -1115,10 +1431,51 @@
     if (id !== '' && !templates.some(t => t.id === id)) return false;
     const state = ensureCopilotState(acct);
     const defaults = { ...state.templateDefaults };
-    if (id) defaults[group] = id;
+    if (group === 'post' && context.mode === 'quote' && templates.some(t => t.id === id && t.quoteOnly)) {
+      defaults.quote = id;
+    } else if (group === 'post' && context.mode === 'quote' && defaults.quote) {
+      delete defaults.quote;
+      if (id) defaults.post = id;
+    } else if (id) defaults[group] = id;
     else delete defaults[group];
     state.templateDefaults = defaults;
     return true;
+  }
+
+  // 0.1.38 copilot.js normalizeHandle/authorDisplayName/quoteMention 照搬：
+  // DOM 与缓存有时拿 handle 当占位名；quoteMention 在翻译/截断前按发布账号
+  // 匹配被引用帖中提到自己的段落（盘点帖只取自己那条）。
+  function normalizeHandle(raw) {
+    const s = String(raw || '').trim().replace(/^@+/, '');
+    return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : '';
+  }
+
+  function authorDisplayName(handle, ...names) {
+    const id = normalizeHandle(handle).toLowerCase();
+    for (const value of names) {
+      const name = String(value || '').replace(/\s+/g, ' ').trim();
+      if (name && !name.startsWith('@') && name.toLowerCase() !== id) return name;
+    }
+    return '';
+  }
+
+  // Match the publishing identity on the attached post before translation or clipping.
+  function quoteMention(quoted, handle) {
+    const me = normalizeHandle(handle).toLowerCase();
+    if (!me || !quoted || me === normalizeHandle(quoted.authorHandle).toLowerCase()) return '';
+    const mention = new RegExp('(?<![a-z0-9_@])@' + me + '(?![a-z0-9_])', 'i');
+    for (const raw of [quoted.text, quoted.translatedText]) {
+      if (!raw || !mention.test(raw)) continue;
+      const text = String(raw).replace(/\r\n?/g, '\n');
+      // Keep wrapped handles and the description below a list heading together.
+      const entries = text.split(/\n(?=[ \t]*(?:\d{1,3}[.、．)）](?!\d)|[-*•][ \t]+))/);
+      const entry = entries.find(part => mention.test(part));
+      if (!entry) continue;
+      const paragraph = entry.split(/\n[ \t]*\n+/).find(part => mention.test(part)) || entry;
+      const start = Math.max(0, paragraph.search(mention) - 240);
+      return paragraph.slice(start, start + 900).trim();
+    }
+    return '';
   }
 
   function hasQuotedPost(src) {
@@ -1256,13 +1613,15 @@
     const variants = (source?.video_info || source?.videoInfo)?.variants;
     if (!Array.isArray(variants)) return;
     let best = null;
+    let stream = '';
     for (const v of variants) {
       const url = String(v?.url || '').split(/[?#]/, 1)[0];
+      if (!stream && /^https:\/\/video\.twimg\.com\/[\w./-]+\.m3u8$/i.test(url)) stream = url;
       if (!/^https:\/\/video\.twimg\.com\/[\w./-]+\.mp4$/i.test(url)) continue;
       const bitrate = Number(v.bitrate) || 0;
       if (!best || bitrate > best.bitrate) best = { url, bitrate };
     }
-    if (best) videoSources.set(item, best.url);
+    if (best || stream) videoSources.set(item, {mp4:best?.url, stream});
   }
 
   // A reply target may be a media-only post with no view counts. Keep its
@@ -1288,7 +1647,9 @@
     const mediaItems = radar?.extractMediaItems?.(legacy, tweet);
     for (const item of mediaItems || []) {
       if (item.type === 'image' || !Array.isArray(attached)) continue;
-      const source = attached.find(m => m && item.url && (m.media_url_https || m.mediaUrlHttps) === item.url);
+      const source = attached.find(m => m && item.url &&
+        (m.media_url_https || m.mediaUrlHttps || m.media_url || m.mediaUrl ||
+          m.preview_image?.url || m.previewImage?.url || m.image?.url) === item.url);
       rememberVideoSource(item, source || (attached.length === 1 ? attached[0] : null));
     }
     return mediaItems?.length ? { mediaItems } : {};
@@ -1596,11 +1957,16 @@
     return { byId, orderedIds, bottomCursor };
   }
 
-  Object.assign(X.copilot, { TEMPLATES, REPLY_TEMPLATES, VOICE_NATIVE_TEMPLATE,
+  Object.assign(X.copilot, { TEMPLATES, REPLY_TEMPLATES, QUOTE_STYLES, VOICE_NATIVE_TEMPLATE,
     getTemplatesForMode, getTemplate, templateChoices, setTemplateDefault,
     hasQuotedPost, hasSourceMaterial, canChoosePostMode, sourceDraftOptions,
+    authorDisplayName, quoteMention,
     ensureCopilotState, lookupCachedTweetById, extractTweetGraphFromJson,
-    restrictedPost, videoSourceFor: (item) => videoSources.get(item) || '' });
+    restrictedPost,
+    videoSourceFor(item, {streaming = false} = {}) {
+      const source = videoSources.get(item);
+      return source?.mp4 || (streaming && source?.stream) || '';
+    } });
 
 
   /* ---- 0.1.30 core/store.js 变更：forecastHistory/spiritPause/allowsReminder
@@ -1608,9 +1974,12 @@
    * store.update：原版 acct 分区咱们无等价物，templateDefaults 落
    * xam_acct_copilot_v1 按 handle 分账，形状与原版 acct.copilot 一致。 ---- */
   function forecastHistory(acct) {
-    const payouts = new Map((acct.ocr?.payouts || []).map(p => [p.date, p.amount]));
+    const rawPayouts = Array.isArray(acct?.ocr?.payouts) ? acct.ocr.payouts : [];
+    const payouts = new Map(rawPayouts
+      .filter(p => p && typeof p === 'object' && typeof p.date === 'string')
+      .map(p => [p.date, p.amount]));
     return [...payouts].sort(([a], [b]) => b.localeCompare(a)).flatMap(([date, actual]) => {
-      const snapshot = acct.payoutForecasts?.[date] || acct.payoutEstimateSnapshots?.[date];
+      const snapshot = acct?.payoutForecasts?.[date] || acct?.payoutEstimateSnapshots?.[date];
       if (!snapshot || snapshot.payDate !== date || !Number.isFinite(snapshot.updatedAt) ||
           snapshot.updatedAt >= Date.parse(date) || !Number.isFinite(snapshot.mid) ||
           snapshot.mid <= 0 || !Number.isFinite(actual) || actual < 0) return [];
@@ -1685,6 +2054,7 @@
       const selected = current();
       if (!selected) return;
       const id = selected === defaultId ? '' : selected;
+      const wasFocused = button.ownerDocument?.activeElement === button;
       button.disabled = true;
       try {
         const account = await X.store.update(handle, a => {
@@ -1704,6 +2074,11 @@
         if (valid()) onError(label('未能保存默认风格，请重试', 'Could not save the default style. Try again.'));
       } finally {
         button.disabled = false;
+        // 禁用丢焦后用户未 Tab 走（焦点在 body）才回焦，不抢别处
+        if (wasFocused && button.isConnected && valid()
+          && (!button.ownerDocument.activeElement || button.ownerDocument.activeElement === button.ownerDocument.body)) {
+          button.focus({ preventScroll: true });
+        }
       }
     };
     refresh();

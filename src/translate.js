@@ -19,6 +19,7 @@
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } };
   const tt = (s) => t(s); // 同 t：供内部变量名也叫 t 的函数（如 translateText）改用 tt 取译文 // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
+  const L3 = (zh, en, ja) => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } }; // 第九轮 D：新报错文案三语直写
   if (window.__xamTranslate) return;
   window.__xamTranslate = true;
 
@@ -29,20 +30,59 @@
   function srcHash(t){let h=5381;const s=String(t||'');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)+':'+s.length;}
   function engineFp(){return ((s&&s.trEngine)||'auto')+'|p'+PROMPT_VER;}
   const CACHE_MAX = 600;
+  const CACHE_BYTES = 1500000; // 第十轮 D：条数封顶不够，长文译文 dst 无上限，600 条可达十余 MB 挤占用户数据
   const LANG_NAME = { 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', en: 'English', ja: '日本語', ko: '한국어' };
 
   let s = null;                            // 当前设置
   const memCache = new Map();              // "id|lang" -> {src,dst,by,ts}
   let cacheLoaded = false, cacheDirty = false, flushTimer = null;
+  const cacheDirtyKeys = new Set(), cacheDeletedKeys = new Set(); // 第四轮 C：flush 按 key 合并的变更集
 
   /* ---------- 翻译缓存（LRU + 防抖写盘） ---------- */
 
+  /* TR-CACHE-PURE-START —— 第五轮 C：缓存记录形状校验（供 tests 切片）。
+   * 此前 dst 只查真值，{dst:{…}}/123 这类畸形记录能进内存缓存并被
+   * cacheHit 命中渲染成 [object Object]，且 flush 时原样写回盘上
+   * 永久复活；盘上整体是字符串/数组时 flush 还会把下标键当缓存条目
+   * 一并写回。只认普通对象 + src/dst 均为字符串（dst 非空）。 */
+  function validCacheRec(r) {
+    return !!(r && typeof r === 'object' && !Array.isArray(r) && r.ver === CACHE_VER &&
+      typeof r.src === 'string' && typeof r.dst === 'string' && r.dst);
+  }
+  function plainCacheObj(v) {
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  }
+  /* 第十轮 D：缓存字节预算 + 配额减半（纯函数供 tests 切片）。
+   * 按 ts 从新到旧装入预算，至少保留最新一条（单条超预算不截断译文，
+   * 交配额减半/写失败降级）；halve 淘汰最旧一半。缓存是可重翻数据，
+   * 降级顺序里最先砍，绝不反过来挤备注/许可/设置。 */
+  function trimCacheToBudget(obj, maxBytes) {
+    const keys = Object.keys(obj).sort((a, b) => (Number(obj[b] && obj[b].ts) || 0) - (Number(obj[a] && obj[a].ts) || 0));
+    const out = {};
+    let used = 0;
+    for (const k of keys) {
+      let size = k.length + 16;
+      try { size += JSON.stringify(obj[k]).length; } catch (e) { continue; }
+      if (Object.keys(out).length && used + size > maxBytes) continue;
+      out[k] = obj[k]; used += size;
+    }
+    return out;
+  }
+  function halveCacheObj(obj) {
+    const keys = Object.keys(obj).sort((a, b) => (Number(obj[a] && obj[a].ts) || 0) - (Number(obj[b] && obj[b].ts) || 0));
+    const out = {};
+    keys.slice(Math.ceil(keys.length / 2)).forEach((k) => { out[k] = obj[k]; });
+    return out;
+  }
+  /* TR-CACHE-PURE-END */
   function loadCache(cb) {
     if (cacheLoaded) { cb(); return; }
     try {
       chrome.storage.local.get([CACHE_KEY], (res) => {
-        const obj = (res && res[CACHE_KEY]) || {};
-        Object.keys(obj).forEach((k) => { const r=obj[k]; if(r&&r.ver===CACHE_VER&&typeof r.src==='string'&&r.dst) memCache.set(k,r); });
+        if (!(chrome.runtime && chrome.runtime.lastError)) {
+          const obj = plainCacheObj(res && res[CACHE_KEY]);
+          Object.keys(obj).forEach((k) => { if (validCacheRec(obj[k])) memCache.set(k, obj[k]); });
+        }
         cacheLoaded = true;
         cb();
       });
@@ -52,16 +92,70 @@
   function flushCache() {
     if (!cacheDirty) return;
     cacheDirty = false;
-    const obj = {};
-    const keys = Array.from(memCache.keys()).slice(-CACHE_MAX);
-    keys.forEach((k) => { obj[k] = memCache.get(k); });
-    try { chrome.storage.local.set({ [CACHE_KEY]: obj }, () => { void chrome.runtime.lastError; }); } catch (e) {}
+    const dirtyKeys = Array.from(cacheDirtyKeys); cacheDirtyKeys.clear();
+    const deletedKeys = Array.from(cacheDeletedKeys); cacheDeletedKeys.clear();
+    // 第四轮 C：flush 前读盘按 key 合并——整包覆盖会冲掉别的页签刚写的译文。
+    // 盘上为底，本页删除生效、本页脏 key 覆盖（同 key 以 ts 新者胜），
+    // 盘上独有 key 吸收回内存；读失败不写盘，变更集回填等下次 flush。
+    try {
+      chrome.storage.local.get([CACHE_KEY], (res) => {
+        if (chrome.runtime && chrome.runtime.lastError) {
+          dirtyKeys.forEach((k) => cacheDirtyKeys.add(k));
+          deletedKeys.forEach((k) => cacheDeletedKeys.add(k));
+          cacheDirty = true;
+          clearTimeout(flushTimer); flushTimer = setTimeout(flushCache, 5000);
+          return;
+        }
+        const obj = Object.assign({}, plainCacheObj(res && res[CACHE_KEY]));
+        for (const k of deletedKeys) delete obj[k];
+        for (const k of dirtyKeys) {
+          const mine = memCache.get(k);
+          if (!validCacheRec(mine)) { delete obj[k]; continue; }
+          const theirs = obj[k];
+          if (!validCacheRec(theirs) || (Number(mine.ts) || 0) >= (Number(theirs.ts) || 0)) obj[k] = mine;
+          else memCache.set(k, theirs);
+        }
+        for (const k of Object.keys(obj)) {
+          if (!validCacheRec(obj[k])) { delete obj[k]; continue; } // 第五轮 C：畸形盘上条目顺手清掉，不再写回复活
+          if (!memCache.has(k)) memCache.set(k, obj[k]);
+        }
+        while (memCache.size > CACHE_MAX) memCache.delete(memCache.keys().next().value);
+        const keys = Object.keys(obj).sort((a, b) => (Number(obj[a] && obj[a].ts) || 0) - (Number(obj[b] && obj[b].ts) || 0)).slice(-CACHE_MAX);
+        const capped = {};
+        keys.forEach((k) => { capped[k] = obj[k]; });
+        const out = trimCacheToBudget(capped, CACHE_BYTES);
+        for (const k of Object.keys(capped)) if (!(k in out)) memCache.delete(k); // 预算淘汰同步内存，防下轮 flush 复活
+        // 第十轮 D：写失败不再静默丢脏集。配额拒写先砍最旧一半重试
+        // （缓存最先降级、腾空间给用户数据）；非配额失败回填脏集延时重试。
+        const writeOut = (cur) => {
+          try {
+            chrome.storage.local.set({ [CACHE_KEY]: cur }, () => {
+              const err = chrome.runtime && chrome.runtime.lastError;
+              if (!err) return;
+              if (/quota/i.test(String(err.message || err)) && Object.keys(cur).length > 1) {
+                const next = halveCacheObj(cur);
+                for (const k of Object.keys(cur)) if (!(k in next)) memCache.delete(k);
+                writeOut(next);
+                return;
+              }
+              if (/quota/i.test(String(err.message || err))) return; // 只剩一条仍写不进：缓存放弃落盘，内存照常命中
+              dirtyKeys.forEach((k) => cacheDirtyKeys.add(k));
+              deletedKeys.forEach((k) => cacheDeletedKeys.add(k));
+              cacheDirty = true;
+              clearTimeout(flushTimer); flushTimer = setTimeout(flushCache, 5000);
+            });
+          } catch (e) {}
+        };
+        writeOut(out);
+      });
+    } catch (e) {}
   }
 
   function cachePut(key, val) {
     memCache.delete(key);
     memCache.set(key, val);
     while (memCache.size > CACHE_MAX) memCache.delete(memCache.keys().next().value);
+    cacheDirtyKeys.add(key); cacheDeletedKeys.delete(key);
     cacheDirty = true;
     clearTimeout(flushTimer);
     flushTimer = setTimeout(flushCache, 1200);
@@ -80,7 +174,9 @@
   }
 
   function cacheInvalidate(key) {
-    if (!memCache.delete(key)) return;
+    const had = memCache.delete(key);
+    cacheDeletedKeys.add(key); cacheDirtyKeys.delete(key); // 盘上可能有别的页签写的同 key，删除也要落盘
+    if (!had && !cacheLoaded) return;
     cacheDirty = true;                 // 覆盖写盘，避免刷新后旧译文从盘里复活
     clearTimeout(flushTimer);
     flushTimer = setTimeout(flushCache, 1200);
@@ -91,7 +187,7 @@
   //   —— 两种文本取法可能有细微差异，误删会让有效缓存白重翻一次；点击时会再精确判一次
   function cacheHit(key, text, strict) {
     const rec = memCache.get(key);
-    if (!rec || !rec.dst) return null;
+    if (!rec || typeof rec.dst !== 'string' || !rec.dst) return null; // 第五轮 C：同 validCacheRec，对象型 dst 不命中
     if (rec.ver !== CACHE_VER || rec.fp !== engineFp()) { if (strict) cacheInvalidate(key); return null; }
     if (rec.hash ? rec.hash !== srcHash(text) : (typeof rec.src === 'string' && normSrc(rec.src) !== normSrc(text))) {
       if (strict) cacheInvalidate(key);
@@ -191,7 +287,7 @@
     return han === 0 || letters > han * 3;
   }
 
-  /* ---------- 引擎 1：Chrome 内置 Translator API ---------- */
+  /* ---------- 引擎 1：浏览器内置 Translator API（Chrome 138+ / Edge 148+，其余降级 AI） ---------- */
 
   function builtinTranslator() {
     try {
@@ -265,7 +361,7 @@
     if (sourceLanguage === targetLanguage) throw new Error(t('源语言与目标语言相同'));
 
     const st = await builtinReady(sourceLanguage, targetLanguage);
-    // 只在用户明确选了「仅 Chrome 内置」时才会带着未就绪状态走到这里，
+    // 只在用户明确选了「仅浏览器内置」时才会带着未就绪状态走到这里，
     // 给足下载时间并先告知用户，避免误以为卡死。
     const needDownload = st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download';
     if (needDownload) {
@@ -342,7 +438,7 @@
     } catch (e) {
       // AI 也没配/失败时，把「为什么慢/为什么用不上本地」讲清楚，而不是只报未设置 Key
       if (st && (st.state === 'downloadable' || st.state === 'downloading' || st.state === 'after-download')) {
-        throw new Error(t('本地语言包尚未下载，又没配置可用的 AI。到「设置 → 推文翻译」选「仅 Chrome 内置」可触发下载（首次约几十 MB），或先配好 AI 接口'));
+        throw new Error(t('本地语言包尚未下载，又没配置可用的 AI。到「设置 → 推文翻译」选「仅浏览器内置」可触发下载（首次约几十 MB），或先配好 AI 接口'));
       }
       throw e;
     }
@@ -429,7 +525,7 @@
   // doTranslate 与「重译」都通过它取原文，不再耦合 article。
   function buildWrap(id) {
     const wrap = document.createElement('div');
-    wrap.className = 'xam-tr-wrap';
+    wrap.className = 'xam-tr-wrap'; wrap.setAttribute('data-xam-owned', '1');
     wrap.setAttribute('data-tr-id', id);
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -501,8 +597,8 @@
         const txtEl = wrap.querySelector('.xam-tr-text');
         const val = txtEl ? txtEl.textContent : '';
         try {
-          navigator.clipboard.writeText(val).then(() => showNote(wrap, t('已复制译文'), 1500), () => showNote(wrap, t('复制失败（浏览器限制剪贴板）'), 2000));
-        } catch (e) { showNote(wrap, t('复制失败'), 2000); }
+          navigator.clipboard.writeText(val).then(() => showNote(wrap, t('已复制译文'), 1500), () => showNote(wrap, L3('复制失败（浏览器限制剪贴板）：请手动选中译文复制', 'Copy failed (clipboard restricted): select the translation manually', 'コピー失敗（クリップボード制限）：訳文を手動で選択してください'), 2600));
+        } catch (e) { showNote(wrap, L3('复制失败：请手动选中译文复制', 'Copy failed: select the translation manually', 'コピー失敗：訳文を手動で選択してください'), 2600); }
       } else if (tgtEl.classList.contains('xam-tr-retry')) {
         ev.preventDefault(); ev.stopPropagation();
         if (ev.isTrusted === false) return; // 同上：重译会再走一遍 AI 引擎
@@ -718,7 +814,7 @@
 
   try {
     // v1.9.111：走共享总线（全页一个观察器），不可用时自建
-    const trCb = (muts) => { if (s && s.trEnabled !== false) scheduleScan(0, window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null); }; // 脏集即时（原版 rAF 口径）
+    const trCb = (muts) => { if (!s || s.trEnabled === false) return; if (window.XAM && window.XAM.allOwnedMutations && window.XAM.allOwnedMutations(muts)) return; const dirty = window.XAM && window.XAM.dirtyArticles ? window.XAM.dirtyArticles(muts) : null; if (dirty && !dirty.size) return; scheduleScan(0, dirty); }; // 第四轮 A：整批自有/空脏集真跳过，不跑全量装饰
     if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(trCb);
     else new MutationObserver(trCb).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}

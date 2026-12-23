@@ -133,9 +133,22 @@
     const browser = api || (typeof chrome !== 'undefined' ? chrome : null);
     if (!browser?.alarms?.onAlarm || !browser?.storage?.local) return null;
     const delayInMinutes = 2 + Math.floor(Math.random() * 4);
+    // install 随每次 SW 唤醒执行：无条件 create 会把已排期的 alarm 推迟
+    // 2-6 分钟，用户活跃期 SW 频繁唤醒时 6h 周期检查可能永远等不到触发。
+    // 已有同名 alarm 直接沿用其排期，只在缺失时创建（周期口径不变）。
+    let alarmCreated = false;
+    const createAlarm = () => {
+      if (alarmCreated) return; alarmCreated = true; // 回调与 Promise 双路只建一次
+      try {
+        browser.alarms.create(ALARM, { delayInMinutes, periodInMinutes: 360 });
+      } catch (_) {}
+    };
     try {
-      browser.alarms.create(ALARM, { delayInMinutes, periodInMinutes: 360 });
-    } catch (_) {}
+      if (typeof browser.alarms.get === 'function') {
+        const got = browser.alarms.get(ALARM, (existing) => { if (!existing) createAlarm(); });
+        if (got && typeof got.then === 'function') got.then((existing) => { if (!existing) createAlarm(); }, createAlarm);
+      } else createAlarm();
+    } catch (_) { createAlarm(); }
     const wake = () => checkOnce(browser).catch(() => {});
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm && alarm.name === ALARM) wake();

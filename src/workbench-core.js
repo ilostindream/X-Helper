@@ -11,16 +11,45 @@
     return Number.isFinite(n) ? n : 0;
   };
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-  // 字素簇切分：emoji/ZWJ/组合字不切坏（Intl.Segmenter 优先，回退码点）
+  // 字素簇切分：emoji/ZWJ/组合字不切坏（Intl.Segmenter 优先，回退码点）。
+  // Segmenter 构造约 0.01-0.03ms/次，graphemes/tokenizeWords 在面板渲染
+  // 热路径上每行每帖调用（normalizeLibrary 满配 600 条、buildRadar 池内
+  // 逐帖分词），逐次新建是同步渲染的主要开销——单例复用（同
+  // ai-sprite-core GRAPHEME_SEGMENTER 先例），分词结果不变。
+  let graphemeSeg = null, graphemeSegTried = false;
   function graphemes(s) {
     const str = String(s == null ? '' : s);
-    try { if (typeof Intl !== 'undefined' && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(str), (x) => x.segment); } catch (e) {}
+    if (!graphemeSegTried) {
+      graphemeSegTried = true;
+      try { if (typeof Intl !== 'undefined' && Intl.Segmenter) graphemeSeg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (e) {}
+    }
+    if (graphemeSeg) {
+      try { return Array.from(graphemeSeg.segment(str), (x) => x.segment); } catch (e) {}
+    }
     return Array.from(str);
   }
-  function firstGrapheme(s) { const g = graphemes(s); return g.length ? g[0] : ''; }
+  function firstGrapheme(s) {
+    const str = String(s == null ? '' : s);
+    if (!str) return '';
+    // 只取首簇不全量分词（头像回退每行调用，长昵称不陪跑整串 segment）
+    graphemes(''); // 触发单例初始化（与 graphemes 同回退口径）
+    if (graphemeSeg) {
+      try { const first = graphemeSeg.segment(str)[Symbol.iterator]().next(); if (!first.done) return first.value.segment; } catch (e) {}
+    }
+    return Array.from(str)[0] || '';
+  }
+  // 按字素封顶：UTF-16 长度 ≤ cap 时字素数必 ≤ cap、原样返回不分词
+  // （normalizeLibrary 满配草稿逐条 graphemes 全量分词是渲染大头，
+  // 绝大多数条目远低于 8000/24000 上限）；超长才分词截断，结果不变。
+  function capGraphemes(s, cap) {
+    const str = String(s == null ? '' : s);
+    if (str.length <= cap) return str;
+    return graphemes(str).slice(0, cap).join('');
+  }
   // 按字素截断，超长加省略号；n 为保留字素数
   function truncateText(s, n) {
     const str = String(s == null ? '' : s); const cap = Math.max(0, Math.round(num(n)));
+    if (str.length <= cap) return str; // 同 capGraphemes 短路口径
     const g = graphemes(str); if (g.length <= cap) return str;
     return g.slice(0, cap).join('') + '…';
   }
@@ -44,6 +73,10 @@
 
   /** 金额格式：$321.96 / $16 / $1,234 */
   function money(v, decimals) {
+    if (typeof v === 'number' && Number.isNaN(v)) return '$0'; // 既有锁定口径保留
+    // 未知金额显示 —，不冒充 $0/$1（null/true 此前经 num 洗成 0/1；与 count 同口径）
+    if (v == null || (typeof v !== 'number' && typeof v !== 'string')
+      || (typeof v === 'string' && !v.trim()) || !Number.isFinite(Number(v))) return '—';
     const n = num(v);
     const d = decimals == null ? (n % 1 !== 0 ? 2 : 0)
       : Math.max(0, Math.min(4, Math.floor(Number(decimals)) || 0)); // 钳 0..4 整数，防 toLocaleString 抛 RangeError
@@ -57,7 +90,8 @@
     // 回退同 text-core 口径（对齐 XGuru 0.1.24 fmtCount：向零截断一位、硬阈值；
     // 商店版 content/view.js:58 null/非有限显示 —，回退此前压成 0）
     if (v == null || (typeof v !== 'number' && typeof v !== 'string')
-      || (typeof v === 'string' && !v.trim()) || !Number.isFinite(Number(v))) return '—';
+      || (typeof v === 'string' && !v.trim()) || !Number.isFinite(Number(v))
+      || Math.abs(Number(v)) > 1e12) return '—'; // 超大值不显示科学计数法假数字
     const raw = num(v); const n = Math.abs(raw);
     const trunc1 = (unit) => { const t = Math.floor((n + 1e-9) / (unit / 10)); return (t > 0 && raw < 0 ? '-' : '') + (t / 10).toFixed(1); };
     if (n < 10000) { const t = Math.trunc(raw); return (t === 0 ? 0 : t).toLocaleString('en-US'); }
@@ -76,6 +110,7 @@
     if (T) return T.velocity(v);
     // 回退同 text-core（对齐 XGuru 0.1.24 radar.formatVelocity 向下截断）
     const n = Math.max(0, num(v));
+    if (n > 1e12) return '—'; // 超大流速不显示 1e+302M/h
     if (n < 1000) return Math.floor(n) + '/h';
     if (n < 1000000) { const k = n / 1e3; return (k >= 100 ? String(Math.floor(k + 1e-9)) : (Math.floor((n + 1e-9) / 100) / 10).toFixed(1).replace(/\.0$/, '')) + 'k/h'; }
     const m = n / 1e6; return (m >= 100 ? String(Math.floor(m + 1e-9)) : (Math.floor((n + 1e-9) / 1e5) / 10).toFixed(1).replace(/\.0$/, '')) + 'M/h';
@@ -120,10 +155,21 @@
     const data = (raw && raw.data) || {};
     const meta = (raw && raw.meta) || {};
     now = num(now) || Date.now();
-    const payouts = Array.isArray(meta.payouts)
-      ? meta.payouts.filter((x) => x && typeof x === 'object' && validDateKey(String(x.date || '').slice(0, 10)) && num(x.amount) > 0)
-          .slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))
-      : [];
+    // 同日去重（后到为准，与 earnings-ui 合并/forecastHistory Map 同
+    // 口径；存量/导入塞入重复日此前在柱图与列表里出现两次）；
+    // $0 发放是真记录保留（与 forecastHistory actual>=0 同口径），
+    // 缺失/非数值金额不冒充 $0。
+    const payoutByDate = new Map();
+    if (Array.isArray(meta.payouts)) {
+      for (const x of meta.payouts) {
+        if (!x || typeof x !== 'object' || !validDateKey(String(x.date || '').slice(0, 10))) continue;
+        if (x.amount == null || x.amount === '' || typeof x.amount === 'boolean' ||
+            !Number.isFinite(Number(x.amount)) || Number(x.amount) < 0) continue;
+        payoutByDate.set(String(x.date).slice(0, 10), x);
+      }
+    }
+    const payouts = [...payoutByDate.values()]
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
     const total = num(data.earnTotal != null ? data.earnTotal : meta.total);
 
     // 近 14 天曝光双折线（从 meta.daily 取）：views=总曝光 imp，verified=认证曝光 impV。
@@ -154,8 +200,18 @@
     const verified90 = num(data.earnVi);
     const vf = num(data.earnVf);
     const verifiedRatio = meta.verifiedRatio != null ? num(meta.verifiedRatio) : (totalViews > 0 ? verified90 / totalViews : 0);
-    const nextDateRaw = meta.nextPayoutDate ? String(meta.nextPayoutDate) : '';
-    const nextDate = /^\d{4}-\d{2}-\d{2}$/.test(nextDateRaw) ? Date.parse(nextDateRaw) : 0;
+    // nextPayoutDate 现行解析恒为日期串；存量/导入的时间戳（秒/毫秒，
+    // 数字或数字串）归一成 UTC 日期串，否则倒计时恒 null、海报靠
+    // fmtDay 兜底而面板无下次发放日。
+    let nextDateRaw = meta.nextPayoutDate ? String(meta.nextPayoutDate).trim() : '';
+    if (/^\d{10,13}$/.test(nextDateRaw)) {
+      const ms = Number(nextDateRaw) < 1e12 ? Number(nextDateRaw) * 1000 : Number(nextDateRaw);
+      const d = new Date(ms);
+      nextDateRaw = Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+    }
+    if (!validDateKey(nextDateRaw.slice(0, 10))) nextDateRaw = '';
+    else nextDateRaw = nextDateRaw.slice(0, 10);
+    const nextDate = nextDateRaw ? Date.parse(nextDateRaw) : 0;
     // 倒计时按日历日差（设置时区的今天 -> 发放日），不按剩余小时向上取整
     const tzMin = Number.isFinite(tzOffsetMin) ? tzOffsetMin : -new Date(now).getTimezoneOffset();
     const todayKey = new Date(now + tzMin * 60000).toISOString().slice(0, 10);
@@ -1192,18 +1248,38 @@
   }
   // 商店版 core/radar-trend.js recentRates：末样本 ≤30 分钟内，区间 10–60
   // 分钟才有效；不合格区间清空此前累计（其后合格区间仍保留），非整组作废。
-  function recentPerHour(item, now) {
-    const samples = item && Array.isArray(item.viewSamples) ? item.viewSamples : [];
+  // 0.1.36 radar-trend recentRates 加固：只取末 3 样本、样本数值校验、
+  // 末样本年龄 0–30 分钟、曝光回退区间作废、速率不取整（prompt 侧再 round）。
+  function recentRates(item, now) {
+    const samples = item && Array.isArray(item.viewSamples) ? item.viewSamples.slice(-3) : [];
     const ts = num(now) || Date.now();
-    if (samples.length < 2 || ts - num(samples[samples.length - 1].at) > 30 * 60000) return null;
+    if (samples.length < 2 || samples.some((pt) => !Number.isFinite(pt && pt.at) || !Number.isFinite(pt.views) || pt.views < 0)) return null;
+    const age = ts - samples[samples.length - 1].at;
+    if (age < 0 || age > 30 * 60000) return null;
     const rates = [];
     for (let i = 1; i < samples.length; i++) {
       const a = samples[i - 1], b = samples[i];
-      const elapsed = num(b.at) - num(a.at);
-      if (elapsed < 10 * 60000 || elapsed > 60 * 60000) rates.length = 0;
-      else rates.push(Math.round((num(b.views) - num(a.views)) * 3600000 / elapsed));
+      const elapsed = b.at - a.at;
+      if (elapsed < 10 * 60000 || elapsed > 60 * 60000 || b.views < a.views) rates.length = 0;
+      else rates.push((b.views - a.views) * 3600000 / elapsed);
     }
     return rates.length ? rates : null;
+  }
+  function recentPerHour(item, now) {
+    const rates = recentRates(item, now);
+    return rates ? rates.map(Math.round) : null;
+  }
+  // 0.1.36 radar-trend acceleration/prioritizeAccelerating 照搬
+  function acceleration(item, now) {
+    const rates = recentRates(item, now) || [];
+    const previous = rates[0], current = rates[1];
+    if (!(previous > 0 && current >= previous * 1.2)) return null;
+    return { previous, current, growthPct: (current - previous) / previous * 100 };
+  }
+  function prioritizeAccelerating(items, now) {
+    const rising = [], remaining = [];
+    for (const post of items) (acceleration(post, now) ? rising : remaining).push(post);
+    return rising.concat(remaining);
   }
   function buildTrendPrompt(items, lang, keywords, now, matchCreator) { // 0.1.30 matchCreator
     // 行格式照商店版 core/radar-trend.js buildPrompt：JSON {keywords, rows}，
@@ -1624,7 +1700,7 @@
 
   /* 创作台资料库：选题 / 草稿 / 作品三类，统一条目结构，全部本地。 */
   const LIBRARY_KINDS = ['topic', 'draft', 'work'];
-  function cleanLibText(k, text, mode) { const cap = k === 'draft' && mode === 'article' ? 24000 : 8000; const raw = typeof text === 'string' ? text.slice(0, cap === 24000 ? 48000 : 16000) : ''; if (k === 'draft') return graphemes(raw).slice(0, cap).join(''); const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (!T) return String(text || '').slice(0, 8000); return T.cleanAiText(raw).slice(0, 8000); } // 草稿是用户手写内容，加载/保存时不得净化（AI 草稿在生成入口已净化）
+  function cleanLibText(k, text, mode) { const cap = k === 'draft' && mode === 'article' ? 24000 : 8000; const raw = typeof text === 'string' ? text.slice(0, cap === 24000 ? 48000 : 16000) : ''; if (k === 'draft') return capGraphemes(raw, cap); const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (!T) return String(text || '').slice(0, 8000); return T.cleanAiText(raw).slice(0, 8000); } // 草稿是用户手写内容，加载/保存时不得净化（AI 草稿在生成入口已净化）
   /* 选题预览字段（商店版 core/studio.js:111-129 topicPreview 移植适配）：
    * 只留卡片元数据，永不存视频流/整条雷达记录（原版 :110 注释）。原版字段
    * createdAt/authorName/authorAvatar/media/isArticle/velocity/views/engRate/
@@ -1996,7 +2072,7 @@
     const it = item || {};
     const entry = Object.assign({
       id: String(it.id || (k + '-' + (num(now) || Date.now()))).slice(0, 80),
-      title: truncateText(clean(it.title || it.text), 160), text: graphemes(cleanLibText(k, it.text, it.mode)).slice(0, k === 'draft' && it.mode === 'article' ? 24000 : 8000).join(''),
+      title: truncateText(clean(it.title || it.text), 160), text: capGraphemes(cleanLibText(k, it.text, it.mode), k === 'draft' && it.mode === 'article' ? 24000 : 8000),
       authorHandle: clean(it.authorHandle).replace(/^@/, '').slice(0, 30), url: clean(it.url).slice(0, 300),
       views: num(it.views), at: num(now) || Date.now(), source: clean(it.source).slice(0, 24), mode: clean(it.mode).slice(0, 16), topic: clean(it.topic).slice(0, 500)
     }, libPostFields(it));
@@ -2006,7 +2082,7 @@
     out[k] = [entry].concat(out[k]).slice(0, 200);
     if (!pushSignal(out, { id: entry.id, type: SIGNAL_KINDS[k], text: entry.title || entry.text }, entry.at)) out.signals.push({ at: entry.at, kind: k, id: '', text: '' });
     out.updatedAt = entry.at;
-    return { lib: out, added: true, entry, truncated: graphemes(String(it.text || '')).length > (k === 'draft' && it.mode === 'article' ? 24000 : 8000) };
+    return { lib: out, added: true, entry, truncated: String(it.text || '').length > (k === 'draft' && it.mode === 'article' ? 24000 : 8000) && graphemes(String(it.text || '')).length > (k === 'draft' && it.mode === 'article' ? 24000 : 8000) };
   }
   function libraryRemove(lib, kind, id) {
     const out = normalizeLibrary(lib);
@@ -2337,7 +2413,7 @@
     const r = rec || {};
     const id = clean(r.id).slice(0, 80);
     const topic = clean(r.topic).slice(0, 500); // studio-view subject maxlength=500
-    const text = graphemes(String(r.text || '')).slice(0, 24000).join(''); // studio-view body maxlength=24000（生成素材门槛仍 8000，studio-actions write）
+    const text = capGraphemes(String(r.text || ''), 24000); // studio-view body maxlength=24000（生成素材门槛仍 8000，studio-actions write）
     if (!id || (!topic && !text)) return { lib: out, ok: false, error: 'empty' };
     const idx = out.draft.findIndex((x) => x.id === id);
     if (idx < 0 && out.draft.filter((x) => x.mode === 'article').length >= 40) return { lib: out, ok: false, error: 'full' };
@@ -2877,12 +2953,12 @@
     'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
     'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
     'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-    'xam_studio_v1', 'xam_ask_history_v1', 'xam_exposure_advice_v1', 'xam_my_formula_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_exposure_advice_v1', 'xam_my_formula_v1', 'xam_follower_insights_v1',
     'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
-    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1',
     'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1'
   ];
@@ -2983,7 +3059,27 @@
     'some', 'really', 'first', 'time', 'once', 'post', 'today', 'should', 'could', 'would',
   ]);
   const PEEK_COMPOUNDS = /(人工智能|大模型|工作流|自动化|提示词|独立开发|小程序|开源|编程|布光)/;
+  let wordSeg = null, wordSegTried = false;
+  // 分词备忘：热点页每次 render 对同一批信号/本人帖/池内帖重复分词
+  // （studioRank+proofTerms+buildRadar 满配逾 2000 次/渲染），同文结果
+  // 恒定。只备忘 ≤640 字文本（热路径已截 200/320），上限 1024 条 FIFO
+  // 淘汰防长跑囤积；命中返回副本，调用方改数组不污染备忘。
+  const tokenMemo = new Map();
   function tokenizeWords(text) {
+    const memoKey = typeof text === 'string' && text.length <= 640 ? text : null;
+    if (memoKey !== null) {
+      const hit = tokenMemo.get(memoKey);
+      if (hit) return hit.slice();
+    }
+    const result = tokenizeWordsRaw(text);
+    if (memoKey !== null) {
+      if (tokenMemo.size >= 1024) tokenMemo.delete(tokenMemo.keys().next().value);
+      tokenMemo.set(memoKey, result);
+      return result.slice();
+    }
+    return result;
+  }
+  function tokenizeWordsRaw(text) {
     // 商店版 core/radar.js topicWords：URL 后紧跟中文/中文标点不吞中文；英文整词匹配后由长度过滤拒绝 >24 长词，不截断成 token
     const s = clean(text).toLowerCase().replace(/https?:\/\/[^\s\u4e00-\u9fff，。！？]+/g, ' ').replace(/@\w+/g, ' ');
     const out = [];
@@ -2991,9 +3087,13 @@
     // Map 按小写键去重，咱们返回去重数组（同词重复不叠权重）。
     (s.match(/\b[a-z][a-z0-9_+-]*/g) || []).forEach((w) => out.push(w));
     const runs = s.match(/[\u4e00-\u9fff]+/g) || [];
-    let seg = null;
-    // 商店版 core/radar.js topicWords wordSegmenter 用 zh-CN
-    try { if (typeof Intl !== 'undefined' && Intl.Segmenter) seg = new Intl.Segmenter('zh-CN', { granularity: 'word' }); } catch (e) {}
+    // 商店版 core/radar.js topicWords wordSegmenter 用 zh-CN；单例复用
+    // （逐帖新建构造费占 buildRadar/studioRank 同步耗时大头，结果不变）
+    if (!wordSegTried) {
+      wordSegTried = true;
+      try { if (typeof Intl !== 'undefined' && Intl.Segmenter) wordSeg = new Intl.Segmenter('zh-CN', { granularity: 'word' }); } catch (e) {}
+    }
+    const seg = wordSeg;
     runs.forEach((run) => {
       // 商店版 topicWords：复合词先切出整词，避免 Segmenter 拆成工作/流等碎片。
       run.split(PEEK_COMPOUNDS).forEach((chunk, idx) => {
@@ -3688,7 +3788,7 @@
     tokenizeWords, tokenizeNgrams, peekProfile, matchScoreFor, peekReason, proofTerms, ratioStat, capsuleText, swapPick, breakdownMeta,
     POLISH_TEMPLATES, buildPolishPrompt, exposureFindings, metricAlerts, metricSnapshot, metricCompare, metricPlacement, INSIGHT_TOPICS, buildInsightPrompt,
     readabilityGuide, spaceChecklist, sampleText, hasUnsupportedExperience, postToMarkdown, mdFilename,
-    rangeSummary, periodDelta, share7Ago, weekAgoRows, recordViewSample, recentPerHour, buildTrendPrompt, TREND_MIN_LOADING_MS, trendLoadingWaitMs, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic,
+    rangeSummary, periodDelta, share7Ago, weekAgoRows, recordViewSample, recentPerHour, acceleration, prioritizeAccelerating, buildTrendPrompt, TREND_MIN_LOADING_MS, trendLoadingWaitMs, parseTrendReading, trendSnapshot, trendShouldReread, buildAskPrompt, buildDiagnostic,
     DIAG_MAX_LOGS, sanitizeDiagData, appendDiagEntry, buildDiagnosticReport, voicePerfFromAdoptions, VOICE_LOOKS, voiceLook, voiceLookSvg, galleryStep,
     weightedChars, radarTags, matchReason, radarWhy, studioRank, STUDIO_WEIGHTS, parsePeriod, exposureAdviceSample, exposureAdvicePrompt, parseExposureAdvice, exposureAdviceDue, exposureAdviceReadings, LIBRARY_KINDS, normalizeLibrary, libraryAdd, libraryRemove, librarySearch,
     dismissHotPost, undismissHotPost, filterDismissedHotPosts, dismissedAccountHandle, recordSignal, forgetSignal, SIGNAL_KINDS,

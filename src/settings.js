@@ -14,6 +14,8 @@
     badgeShowYesterday: true, // 徽章显示「今发 / 昨发」（v1.9.40）
     // 面板
     panelEnabled: true,
+    panelTab: 'active',       // active=今日活跃 | hot=本页热点（整合面板上次选项卡，Stone 2026-12-22）
+    panelMergeV: 1,           // 整合面板迁移版本：v1 只开热点存量沿用热榜位置/贴边/尺寸，一次性迁移后不再覆盖
     panelPos: 'tr',           // tr | tl | br | bl（默认右上：右下与「返回顶部」类扩展冲突，左下遮挡阅读）
     posV: 3,                  // 布局版本：v3 起默认右上；用户手动选择后不再迁移
     panelWidth: 306,
@@ -39,7 +41,8 @@
     selfHandle: '',           // 手动指定本人账号（留空=自动识别）
     // 互关标记
     relEnabled: true,
-    relPos: 'name',           // avatar=头像上方 | name=名字后面
+    relPos: 'avatar',         // avatar=头像上方 | name=名字后面（Stone 2026-12-22 定默认头像上方）
+    relPosV: 2,               // 标记位置版本：v2 起默认头像上方，存量名字后面一次性迁移，之后手选尊重
     relItems: {               // 每种关系：是否显示 + 颜色
       mutual:   { on: true, color: '#00ba7c' },   // 互关
       nofb:     { on: true, color: '#f4212e' },   // 未回关
@@ -178,6 +181,7 @@
     aiSpriteFront: true,
     aiSpriteQuotes: true,
     copilotAutoPeek: true, metricAutoPeek: true, replyGuardAutoPeek: true, updateAutoPeek: true, // 0.1.30 四类提醒
+    notificationPeopleStyle: 'cards', // 0.1.36 通知显示方式：cards 账号卡片 | native X 原生头像
     aiSpritePeekFreq: 'normal',
     aiSpritePeekCooldownMin: 45, // 趋势热帖自动弹出冷却（分钟，可自定义）
     aiSpritePeekDailyMax: 5,     // 趋势热帖自动弹出每天最多次数（可自定义）
@@ -236,6 +240,7 @@
     s.badgeShowFans = s.badgeShowFans === true;
     s.badgeShowYesterday = s.badgeShowYesterday !== false;
     s.panelEnabled = s.panelEnabled !== false;
+    s.panelTab = s.panelTab === 'hot' ? 'hot' : 'active';
     s.panelPos = ['br', 'bl', 'tr', 'tl'].indexOf(s.panelPos) >= 0 ? s.panelPos : 'tr';
     // 一次性迁移：早期默认位置是右下（v1）→ 左下（v2）→ 右上（v3，与返回顶部扩展错开）。
     // 迁移后写入 posV=3，用户之后在设置页显式选择的位置会被尊重
@@ -268,7 +273,12 @@
       .replace(/^@+/, '').trim().toLowerCase();
     if (!/^[a-z0-9_]{0,15}$/.test(s.selfHandle)) s.selfHandle = '';
     s.relEnabled = s.relEnabled !== false;
-    s.relPos = ['avatar', 'name'].indexOf(s.relPos) >= 0 ? s.relPos : 'name';
+    s.relPos = ['avatar', 'name'].indexOf(s.relPos) >= 0 ? s.relPos : 'avatar';
+    // 一次性迁移（Stone 2026-12-22）：标记位置默认改头像上方；无 relPosV 标记的
+    // 存量（含已存「名字后面」）一律迁 avatar 并写 relPosV=2，之后用户再改回
+    // name 会被尊重、不再覆盖（同 posV/heatV/tzV 口径）。
+    if (!(raw && strictNum(raw.relPosV) >= 2)) s.relPos = 'avatar';
+    s.relPosV = 2;
     const hex = (v, def) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : def); // 第三十三轮 E：颜色只认字符串，['#00ba7c'] 数组不 String() 冒充（同第三十二轮非字符串口径）
     const baseItems = (raw && raw.relItems && typeof raw.relItems === 'object') ? raw.relItems : {};
     const items = {};
@@ -331,7 +341,7 @@
     s.replyReviewAuto = s.replyReviewAuto !== false;
     // 一次性迁移（照搬商店版 core/store.js settingsFromStorage）：无版本标记时，
     // 旧默认值 24 小时 / 5 条迁到现行默认 12 / 10；迁移后写版本 2，手选值不再被迁。
-    if (!(raw && raw.replyReviewDefaultsVersion)) {
+    if (!(raw && strictNum(raw.replyReviewDefaultsVersion) >= 2)) { // 第七轮 B：同 posV/heatV/tzV strictNum 口径，'false'/1/[2] 真值不冒充已迁移
       if (strictNum(s.replyReviewWindowHours) === 24) s.replyReviewWindowHours = 12; // 第三十二轮 E：同 heat 迁移，数组不冒充旧默认
       if (strictNum(s.replyReviewBatchLimit) === 5) s.replyReviewBatchLimit = 10;
     }
@@ -359,6 +369,7 @@
     s.metricAutoPeek = s.metricAutoPeek !== false;
     s.replyGuardAutoPeek = (raw && raw.replyGuardAutoPeek != null ? raw.replyGuardAutoPeek : s.replyReviewAuto) !== false;
     s.updateAutoPeek = s.updateAutoPeek !== false;
+    s.notificationPeopleStyle = s.notificationPeopleStyle === 'native' ? 'native' : 'cards'; // 0.1.36
     s.aiSpriteQuotes = s.copilotAutoPeek;
     s.replyReviewAuto = s.replyGuardAutoPeek;
     s.aiSpritePeekFreq = s.aiSpritePeekFreq === 'low' ? 'low' : 'normal';
@@ -424,6 +435,20 @@
       ? Math.min(560, Math.max(240, Math.round(strictNum(raw.rankW)))) : null;
     s.rankH = (raw && strictNum(raw.rankH) > 0)
       ? Math.min(800, Math.max(170, Math.round(strictNum(raw.rankH)))) : null;
+    // 一次性迁移（整合面板，Stone 2026-12-22）：此前只开本页热点的人，整合外壳
+    // 沿用热榜的自由位置/贴边/四角/贴边开关/尺寸，不跳位。必须在 norm 做：
+    // content boot 先用默认设置建外壳、真设置后到，ensurePanel 里的迁移永远
+    // 跑不到（第十一轮 B 实证：only-hot 面板跳到右上角、尺寸回默认）。
+    // panelMergeV 标记后不再迁移，之后用户改四角/拖动一律尊重（同 posV 口径）。
+    if (!(raw && strictNum(raw.panelMergeV) >= 1) && raw && raw.panelEnabled === false && !s.panelPosFree) {
+      if (s.rankPosFree) s.panelPosFree = s.rankPosFree;
+      else s.panelPos = s.rankPos;
+      if (s.rankHiddenEdge) s.panelHiddenEdge = s.rankHiddenEdge;
+      s.panelEdgeHide = s.rankEdgeHide;
+      if (s.rankW) s.panelWidth = clampInt(s.rankW, 260, 560, 306);
+      if (s.rankH) s.panelH = Math.min(960, Math.max(180, s.rankH));
+    }
+    s.panelMergeV = 1;
     s.popupTheme = s.popupTheme === 'dark' ? 'dark' : 'light';
     // 第十四轮 E：导入/旧备份的 BCP47 写法（zh-CN/en-US/ja-JP）按前缀归一，
     // 与 i18n-core resolveLang 的 pick 口径一致；此前白名单外一律洗成 auto，
@@ -648,6 +673,12 @@
             const rawStored = res && res[KEY];
             const baseRev = (rawStored && Number.isFinite(rawStored._rev)) ? Math.min(2147483646, Math.max(0, Math.floor(rawStored._rev))) : 0; // 第三十轮 E：与 normSettings _rev 封顶同口径——存量 _rev=1e18 时 baseRev+1 浮点不再变化，乐观锁失效（第二十九轮只封了 norm 出口）；第三十七轮 E：只认数字，isFinite(true/'5'/[5]) 此前与 norm 出口（Number.isFinite）口径不一致
             let p = Object.assign({}, (patch && typeof patch === 'object' && !Array.isArray(patch)) ? patch : {}); // 第三十六轮 E：patch 只认普通对象，数组/字符串不再按下标键并入设置包
+            // 第七轮 B：旧名/新名别名对中央同步。norm 以新名（copilotAutoPeek/
+            // replyGuardAutoPeek）为准回写旧名，UI 只 patch 旧名时 cur 已 norm
+            // 带新名旧值、合并后旧名被新名覆盖，开关双向拨动都失效。patch 含
+            // 旧名不含新名时把旧名同步到新名；只含新名时 norm 已回写旧名。
+            if ('aiSpriteQuotes' in p && !('copilotAutoPeek' in p)) p.copilotAutoPeek = p.aiSpriteQuotes;
+            if ('replyReviewAuto' in p && !('replyGuardAutoPeek' in p)) p.replyGuardAutoPeek = p.replyReviewAuto;
             const cur = normSettings(rawStored);
             if (!firstBase) firstBase = cur;
             // relItems / rankCols / rankScopes / rateFilter / contentFilter 深合并：
@@ -726,7 +757,12 @@
       busObs.observe(document.documentElement, { childList: true, subtree: true });
     }
     busSubs.add(fn);
-    return function () { busSubs.delete(fn); if(!busSubs.size&&busObs){busObs.disconnect();busObs=null;busSubs=null;} };
+    const subs = busSubs; let unsubscribed = false;
+    return function () {
+      if (unsubscribed) return; unsubscribed = true; // 退订幂等：重复退订不抛错、不误拆新一轮总线
+      subs.delete(fn);
+      if (!subs.size && busSubs === subs && busObs) { busObs.disconnect(); busObs = null; busSubs = null; }
+    };
   };
   /* 四路 article 扫描单调度器：content/follower/translate/backup 共用合并计时，
    * Mutation 只传脏 article 集（null=全量）。同任务多次调度合并脏集、只跑一次，
@@ -738,6 +774,32 @@
     try { return /^\/(compose\/articles|articles)(\/|$)/.test(location.pathname || ''); } catch (e) { return false; }
   };
   const dirtyMemo = typeof WeakMap === 'function' ? new WeakMap() : null;
+  /* 第四轮审计 A：owned 口径统一。自有根统一打 data-xam-owned（旧根另有
+   * data-xam-ui），dirtyArticles 与总线订阅侧共用同一判定，避免各模块
+   * 名单漂移导致自有增删反复触发全量/子集扫描。 */
+  const OWNED_SEL = '[data-xam-owned], [data-xam-ui], [data-xam-author-card], [data-xam-notification-parent]';
+  const OWNED_CLASS_SEL = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, .xam-tr-wrap, .xam-reply-all-bar, #xam-tt';
+  window.XAM.isOwnedNode = function (node) {
+    if (!node || node.nodeType !== 1) return false;
+    try {
+      if (node.closest && (node.closest(OWNED_SEL) || node.closest(OWNED_CLASS_SEL))) return true;
+      const cl = node.classList;
+      for (let i = 0; cl && i < cl.length; i++) if (cl[i].indexOf('xam') === 0) return true;
+    } catch (e) {}
+    return false;
+  };
+  // 整批 mutation 全是自有增删（或落在自有根内）→ 订阅侧整批跳过。
+  // 空批/无增删的批不算自有（保守放行，防漏扫）。
+  window.XAM.allOwnedMutations = function (muts) {
+    if (!muts || !muts.length) return false;
+    for (const m of muts) {
+      if (window.XAM.isOwnedNode(m.target)) continue;
+      const changed = [...(m.addedNodes || []), ...(m.removedNodes || [])];
+      if (!changed.length) return false;
+      if (!changed.every((n) => window.XAM.isOwnedNode(n))) return false;
+    }
+    return true;
+  };
   window.XAM.dirtyArticles = function (muts) {
     // round10 性能：同一批 mutations 被 content/follower/translate 多个订阅者
     // 各算一遍脏集；以 muts 数组为键备忘，每批只算一次（返回同一 Set，
@@ -751,11 +813,16 @@
     if (onArticlesRoute()) return out;
     try {
       for (const m of muts || []) {
+        // 增删全是自有节点（作者卡/通知父帖卡等）：整条跳过，连 target
+        // 父节点也不脏化——否则卡片删/加自激出脏集子集扫描（停滚跳动）。
+        const changed = [...(m.addedNodes || []), ...(m.removedNodes || [])];
+        if (changed.length && changed.every((n) => n && n.nodeType === 1 && n.closest &&
+            n.closest(OWNED_SEL))) continue;
         const nodes = [];
         if (m.target && m.target.nodeType === 1) nodes.push(m.target);
         if (m.addedNodes) for (const n of m.addedNodes) if (n.nodeType === 1) nodes.push(n);
         for (const n of nodes) {
-          if (n.closest && n.closest('[data-xam-owned]')) continue;
+          if (n.closest && n.closest(OWNED_SEL)) continue;
           const art = n.matches && n.matches('article') ? n : (n.closest ? n.closest('article') : null);
           if (art) out.add(art);
           else if (n.querySelectorAll) n.querySelectorAll('article').forEach((a) => out.add(a));
@@ -770,7 +837,12 @@
     if (!t) { t = { fn: fn, dirty: new Set(), full: false, timer: null, guard: guard }; scanTasks.set(name, t); }
     t.fn = fn; if (guard) t.guard = guard;
     if (dirty == null) t.full = true;
-    else dirty.forEach((a) => t.dirty.add(a));
+    else if (!t.full) {
+      dirty.forEach((a) => t.dirty.add(a));
+      // 守卫长期等待（顶部保护/持续滚动）时脏集囤积已脱离 DOM 的 article
+      // 引用只增不减；超限转全量扫描并释放脏集，全量本就覆盖这些节点。
+      if (t.dirty.size > 600) { t.full = true; t.dirty.clear(); }
+    }
     if (t.timer) return;
     t.timer = setTimeout(function run() {
       t.timer = null;
@@ -795,28 +867,33 @@
     'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
     'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
     'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1', 'xam_follower_insights_v1',
     'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
-    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1',
     'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   // 导出历史里非账号域的部分（全局历史/保险库/活跃账号标记），与账号域拼成完整导出清单
-  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+  const EXPORT_EXTRA_KEYS = ['xam_fl_hist', 'xam_fl_dom',     'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xamAuthorNotes']; // 第七轮 B：作者备注（500 条全局用户数据）随历史备份，换机不丢
   const EXPORT_UI_KEYS = ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1']; // round6 面板位置随 UI 偏好导出
   const EXPORT_BASE_KEYS = ['xam_data_v1', 'xam_settings_v1', 'xam_ai_cfg_v1', 'xam_meta_v1'];
   // round10 配额键单一来源：取关配额随历史导出（判断见 options round9 注），
   // options 导出/导入与 background 导入白名单/合并共用本表，不再三处单列。
   const UNFOLLOW_QUOTA_KEY = 'xam_unfollow_quota_v1';
-  const EXPORT_LOCAL_KEYS = [UNFOLLOW_QUOTA_KEY];
+  // 第七轮 B：一次性清理标记随备份旅行，换机导入后不重跑关系库清理/收益
+  // 历史清洗（重跑会二次删数据）；标记只认有限正数，归一在 options/background。
+  const EXPORT_LOCAL_KEYS = [UNFOLLOW_QUOTA_KEY, 'xam_rel_clean_v2', 'xam_earn_purge_v2'];
+  // 第七轮 B：深度解读历史动态键族 xam_deep_read_v1:<handle>（200 条/账号），
+  // 导出 getKeys 枚举、导入 handle 校验，见 options/background 同口径。
+  const DEEP_READ_PREFIX = 'xam_deep_read_v1:';
   const SWAP_STATE_KEY = 'xam_acct_swap_v1'; // 换仓事务标记：pending/committed/failed，见 background
   const normAcctHandle = (h) => { const s = (typeof h === 'string' ? h : '').trim().replace(/^@+/, '').toLowerCase(); return /^[a-z0-9_]{1,15}$/.test(s) ? s : ''; }; // 第三十轮 E：照原版 benchmarks.normalizeHandle 整串校验——此前 elon@musk 洗成 elonmusk，换仓门控把不同账号判成同一人放行；第三十九轮 E：只认字符串，123/['elon'] 不 String() 洗成假账号（同 options impHandle 第三十三轮口径）
-  // round3 安全：服务端状态键（试用/额度/同步/Grok 额度）仍随账号换仓隔离，
-  // 但不随备份旅行——crafted 备份不得注入假试用已发放/假额度/假已同步展示。
-  const SERVER_STATE_KEYS = ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1'];
+  // round3 安全：服务端状态键（额度/同步/Grok 额度）仍随账号换仓隔离，
+  // 但不随备份旅行——crafted 备份不得注入假额度/假已同步展示。
+  const SERVER_STATE_KEYS = ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1'];
   function exportHistoryKeys() {
     return EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0 && SERVER_STATE_KEYS.indexOf(k) < 0));
   }
@@ -838,6 +915,7 @@
     EXPORT_UI_KEYS: EXPORT_UI_KEYS.slice(),
     EXPORT_BASE_KEYS: EXPORT_BASE_KEYS.slice(),
     EXPORT_LOCAL_KEYS: EXPORT_LOCAL_KEYS.slice(),
+    DEEP_READ_PREFIX: DEEP_READ_PREFIX,
     SERVER_STATE_KEYS: SERVER_STATE_KEYS.slice(),
     UNFOLLOW_QUOTA_KEY: UNFOLLOW_QUOTA_KEY,
     SWAP_STATE_KEY: SWAP_STATE_KEY,

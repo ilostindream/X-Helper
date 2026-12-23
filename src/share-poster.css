@@ -1,7 +1,7 @@
 /* 分享海报弹窗（审计 C 批遗漏#21；结构层照商店版 0.1.26 content/share.js
    CSS 3912-4030 数值：dlg 宽 min(820px,100vw-32)、main/pv/pv-stage 预览舞台、
    side 344、tpls 横滚 76、bubble+tail+cp-btn、ft、ld 加载层、680 移动端；
-   类名 xsp- 前缀适配咱们非 shadow DOM。深色走 prefers + data-xam-theme。 */
+   类名 xsp- 前缀适配咱们非 shadow DOM。深色走 data-xam-theme（跟 X 主题）。 */
 .xsp-backdrop{position:fixed;inset:0;z-index:2147483600;background:rgba(15,20,25,.58);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:xsp-fade .18s ease;/* 原版 share.js .bd fade .18s ease */display:flex;align-items:center;justify-content:center;font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;color:#0f1419}
 .xsp-modal{width:min(820px,calc(100vw - 32px));max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px;background:#fff;color:#0f1419;border-radius:22px;padding:16px;box-sizing:border-box;box-shadow:0 24px 60px rgba(0,0,0,.3);animation:xsp-pop .2s ease}/* 原版 share.js .dlg pop .2s ease */
 .xsp-hd{display:flex;align-items:center;justify-content:space-between}
@@ -17,13 +17,17 @@
 .xsp-ld.out{opacity:0;pointer-events:none}
 .xsp-ld .work-spirit{position:absolute;z-index:2;bottom:calc(50% + 24px);width:auto;height:min(88px,50% - 36px);aspect-ratio:1}
 .xsp-ld .ws-frame svg{width:100%;height:100%}
-.xsp-backdrop .ld-waves{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}/* 原版 styles.js .ld-waves，同 ai-sprite-front.css .xf-ld-waves */
-.xsp-ld-edge-blur{position:absolute;inset:0;filter:blur(10px);opacity:.9;pointer-events:none;z-index:1}
-.xsp-ld-edge{box-sizing:border-box;position:absolute;inset:0;padding:6px;border-radius:12px;background:linear-gradient(115deg,#bc82f3,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);background-size:300% 300%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:xsp-ld-glow 4.5s linear infinite alternate;pointer-events:none;z-index:1}
-.xsp-ld-edge-crisp{padding:2px;opacity:.92}
+/* 0.1.36 styles.js edgeLightStyles 照搬（蓝色潮汐描边替彩虹描边+点阵波纹） */
+.xsp-backdrop .ld-edge{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;container-type:size;--rim-ramp:linear-gradient(to bottom,#000 0%,rgb(0 0 0/.84) 12.5%,rgb(0 0 0/.5) 25%,rgb(0 0 0/.16) 37.5%,transparent 50%,rgb(0 0 0/.16) 62.5%,rgb(0 0 0/.5) 75%,rgb(0 0 0/.84) 87.5%,#000 100%)}
+.xsp-backdrop .ld-edge::before,.xsp-backdrop .ld-edge::after{content:"";position:absolute;inset:0;border-radius:inherit;mask-image:var(--rim-ramp);mask-size:100% 100%;mask-repeat:repeat-y;--rim-time-unit:2.5s;--rim-height:max(1px,round(up,20cqh,1px));animation:xam-edge-tide calc(var(--rim-height) / 60px * var(--rim-time-unit)) linear infinite}
+.xsp-backdrop .ld-edge::before{box-shadow:inset 0 0 clamp(30px,32cqmin,96px) clamp(6px,8cqmin,24px) rgb(26 122 221/.86)}
+.xsp-backdrop .ld-edge::after{box-shadow:inset 0 0 clamp(12px,12cqmin,34px) 3px rgb(75 169 252/.77);animation-direction:reverse;animation-duration:calc(var(--rim-height) / 80px * var(--rim-time-unit))}
+@keyframes xam-edge-tide{from{mask-position:0 0}to{mask-position:0 100cqh}}
+@media (prefers-reduced-motion:reduce){.xsp-backdrop .ld-edge::before,.xsp-backdrop .ld-edge::after{animation-play-state:paused}}
+.xsp-pv-stage>.xsp-ld{flex-direction:column;gap:8px}/* 0.1.36 share.js .pv-stage>.ld */
+.xsp-pv-stage>.xsp-ld .work-spirit{position:relative;bottom:auto}
 .xsp-ld-copy{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;/* 原版 share.js .ld-copy */border-radius:999px;background:rgba(22,24,28,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#e7e9ea;font-size:12px;font-weight:600;line-height:1.3}/* 原版 share.js .ld-copy font:600 12px/1.3 */
 .xsp-ld-spin{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid rgba(29,155,240,.22);/* 原版 share.js .ld-spin */border-top-color:#1d9bf0;animation:xsp-ld-spin .8s linear infinite;box-sizing:border-box}
-@keyframes xsp-ld-glow{from{background-position:0% 50%}to{background-position:100% 50%}}
 @keyframes xsp-ld-spin{to{transform:rotate(360deg)}}
 .xsp-side{width:344px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0}
 .xsp-side-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -75,26 +79,9 @@
 .xsp-ft{flex-wrap:wrap;justify-content:flex-end;gap:8px;flex:none;padding-top:10px;border-top:1px solid #eff3f4}
 .xsp-note{flex:1 0 100%}
 }
-@media (prefers-color-scheme:dark){
-.xsp-modal{background:#16181c;color:#e7e9ea}
-.xsp-x:hover{background:rgba(255,255,255,.1)}
-.xsp-pv{background:#202327}
-.xsp-pv-stage{box-shadow:0 6px 22px rgba(0,0,0,.35)}
-.xsp-side-tt{color:#8b98a5}
-.xsp-cp{background:rgba(22,24,28,.88);border-color:rgba(29,155,240,.34);box-shadow:0 2px 10px rgba(0,0,0,.32)}
-.xsp-cp:hover{background:rgba(29,155,240,.2);border-color:rgba(29,155,240,.6)}
-.xsp-tpl{border-color:#2f3336;background:#202327;color:#e7e9ea}
-.xsp-tpl:hover{background:#2a2e33}
-.xsp-tpl.on{border-color:#1d9bf0;background:rgba(29,155,240,.18);color:#5bc0ff}
-.xsp-bubble{background:#202327;border-color:#2f3336}
-.xsp-bubble:focus-within{border-color:#1d9bf0;background:#16181c}
-.xsp-text{color:#e7e9ea}
-.xsp-btn{background:transparent;color:#e7e9ea;border-color:#536471}
-.xsp-btn:hover{background:rgba(255,255,255,.08)}
-.xsp-btn.pri{background:#1d9bf0;border-color:#1d9bf0;color:#fff}
-.xsp-btn.pri:hover{background:#1a8cd8}
-.xsp-ft{border-top-color:#2f3336}
-}
+/* 深色只跟 X 主题（data-xam-theme，原版 share.js .dk 由 host.isDark 决定）：
+   此前另有 OS 深色媒体块，OS 深色+X 浅色时弹窗误深色，已删；
+   下方 data-xam-theme 块数值与原版 .dk 逐项相同。 */
 html[data-xam-theme="dark"] .xsp-modal{background:#16181c;color:#e7e9ea}
 html[data-xam-theme="dark"] .xsp-x:hover{background:rgba(255,255,255,.1)}
 html[data-xam-theme="dark"] .xsp-pv{background:#202327}
@@ -115,15 +102,13 @@ html[data-xam-theme="dark"] .xsp-cp:hover{background:rgba(29,155,240,.2);border-
 html[data-xam-theme="dark"] .xsp-ft{border-top-color:#2f3336}/* 原版 share.js .dk .ft（680px） */
 @keyframes xsp-fade{from{opacity:0}}
 @keyframes xsp-pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}/* 原版 share.js pop */
-@media (prefers-reduced-motion:reduce){.xsp-backdrop,.xsp-modal,.xsp-ld-edge,.xsp-ld-spin,.xsp-spin{animation:none}}
+@media (prefers-reduced-motion:reduce){.xsp-backdrop,.xsp-modal,.xsp-ld-spin,.xsp-spin{animation:none}}
 
 /* 第十五轮 A 区：深色 tpl hover 边框恢复（原版 styles.js .cp-tpl:hover border-color）+ note 深色字色（原版 .wrap.dark --mute） */
 html[data-xam-theme="dark"] .xsp-tpl:hover{border-color:rgba(29,155,240,.45)}
-@media (prefers-color-scheme:dark){.xsp-note{color:#8b98a5}}
 html[data-xam-theme="dark"] .xsp-note{color:#8b98a5}
 
 /* 第十六轮 A 区：深色 spin 边框（原版 share.js .dk .b:not(.pri) .spin border-color） */
-@media (prefers-color-scheme:dark){.xsp-btn:not(.pri) .xsp-spin{border-color:rgba(255,255,255,.24);border-top-color:currentColor}}
 html[data-xam-theme="dark"] .xsp-btn:not(.pri) .xsp-spin{border-color:rgba(255,255,255,.24);border-top-color:currentColor}
 
 /* 第十八轮 A 区：reduced-motion 此前只停 animation，transition 仍跑（原版 share.js ld 停动口径扩至过渡） */
@@ -139,7 +124,7 @@ html[data-xam-theme="dark"] .xsp-btn:not(.pri) .xsp-spin{border-color:rgba(255,2
    outline 2px solid var(--blue)/offset 2px，content/styles.js:199
    .panel-actions button:focus-visible offset -2px（横滚行内防裁切）：
    咱们分享弹窗四类钮此前无键盘焦点环 */
-.xsp-x:focus-visible,.xsp-cp:focus-visible,.xsp-tpl:focus-visible,.xsp-btn:focus-visible{outline:2px solid #1d9bf0;outline-offset:-2px}
+.xsp-x:focus-visible,.xsp-cp:focus-visible,.xsp-tpl:focus-visible,.xsp-btn:focus-visible,.xsp-style-default:focus-visible{outline:2px solid #1d9bf0;outline-offset:-2px}
 
 /* ===== 第二十六轮 A 区 CSS 动效遗漏（原版出处逐条标注） ===== */
 /* 原版 content/styles.js:1766-1771 .exp-close transition
@@ -159,7 +144,6 @@ html[data-xam-theme="dark"] .xsp-btn:not(.pri) .xsp-spin{border-color:rgba(255,2
 :where(.xsp-backdrop) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(83,100,113,.26)}
 :where(.xsp-backdrop) *::-webkit-scrollbar-thumb:hover{background-color:rgba(83,100,113,.44)}
 :where(.xsp-backdrop) *::-webkit-scrollbar-thumb:active{background-color:rgba(83,100,113,.56)}
-@media (prefers-color-scheme:dark){:where(.xsp-backdrop) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)}:where(.xsp-backdrop) *::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)}:where(.xsp-backdrop) *::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}}
 html[data-xam-theme="dark"] :where(.xsp-backdrop) .xp-scrolling::-webkit-scrollbar-thumb{background-color:rgba(231,233,234,.22)}
 html[data-xam-theme="dark"] :where(.xsp-backdrop) *::-webkit-scrollbar-thumb:hover{background-color:rgba(231,233,234,.38)}
 html[data-xam-theme="dark"] :where(.xsp-backdrop) *::-webkit-scrollbar-thumb:active{background-color:rgba(231,233,234,.52)}

@@ -731,7 +731,7 @@ button {
   }
 
   function stringsFor(data, lang) {
-    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || zh) : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh); // ja 缺译回退英文不裸露中文
     const cur = data.currentVersion ? 'v' + data.currentVersion : '';
     const next = data.latestVersion ? 'v' + data.latestVersion : '';
     const notes = Array.isArray(data.notes) && data.notes.length
@@ -1004,7 +1004,7 @@ button {
 `;
 
   function renderRefreshToast(lang) {
-    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? ja : zh);
+    const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh); // ja 缺译回退英文（此前 ja 缺参返回 undefined）
     return `<div class="xam-toast refresh" role="alert">
       <span class="xam-toast-ic" aria-hidden="true">${SYNC_ICON}</span>
       <div><b>${L('请刷新页面，重新连接 X助手', 'Refresh to reconnect X Helper', 'ページを更新して Xアシスタントに再接続してください')}</b><small>${L('刷新前请先保存草稿', 'Save your drafts before refreshing', '更新する前に下書きを保存してください')}</small></div>

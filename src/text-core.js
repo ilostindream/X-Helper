@@ -18,6 +18,8 @@
   }
 
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  // Segmenter 单例复用（逐次新建构造费见 workbench-core graphemes 注）
+  let graphemeSeg = null, graphemeSegTried = false;
 
   /* 计数缩写统一口径（对齐 XGuru 0.1.24 view.js fmtCount / copilot.js
    * fmtCompactNum / radar.js formatVelocity / view.js fmtVelocity）：
@@ -40,7 +42,8 @@
     // 转换（存储/DOM 回读形状适配）；非数值字符串/空串/非数字类型同
     // 原版 Number.isFinite 判定落 —，此前 num() 压成 0 冒充有数据。
     if (v == null || (typeof v !== 'number' && typeof v !== 'string')
-      || (typeof v === 'string' && !v.trim()) || !Number.isFinite(Number(v))) return '—';
+      || (typeof v === 'string' && !v.trim()) || !Number.isFinite(Number(v))
+      || Math.abs(Number(v)) > 1e12) return '—'; // 超大值不显示科学计数法假数字
     const raw = num(v); const n = Math.abs(raw);
     const one = (unit) => { const s = truncScale1(raw, unit); return o.trim ? s.replace(/\.0$/, '') : s; };
     const prec = (unit, d) => {
@@ -80,6 +83,7 @@
   function velocity(v, opts) {
     const suf = opts && opts.suffix === false ? '' : '/h';
     const n = Math.max(0, num(v));
+    if (n > 1e12) return '—'; // 超大流速不显示 1e+302M/h
     if (n < 1000) return Math.floor(n) + suf;
     if (n < 1000000) {
       const k = n / 1000;
@@ -265,8 +269,12 @@
     // 按字素簇截断到 max 码元内，不切开代理对/ZWJ 序列留乱码尾
     let out = '';
     try {
-      const seg = (typeof Intl !== 'undefined' && Intl.Segmenter)
-        ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), (x) => x.segment)
+      if (!graphemeSegTried) {
+        graphemeSegTried = true;
+        try { if (typeof Intl !== 'undefined' && Intl.Segmenter) graphemeSeg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (e) {}
+      }
+      const seg = graphemeSeg
+        ? Array.from(graphemeSeg.segment(s), (x) => x.segment)
         : Array.from(s);
       for (const g of seg) { if (out.length + g.length > max) break; out += g; }
     } catch (e) { out = s.slice(0, max); }
