@@ -502,15 +502,13 @@ html[data-xam-theme="dark"]{
 .xf-persona-foot-r{margin-left:auto;display:inline-flex;gap:6px}
 /* 生成舞台（styles.js:3477-3503）：点阵 canvas+彩虹描边+黑胶囊 */
 .xf-loading{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:42px;box-sizing:border-box}
-.xf-ld-waves{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}/* 原版 styles.js .ld-waves */
-.xf-ld-edge-blur{position:absolute;inset:0;z-index:1;filter:blur(10px);opacity:.9;pointer-events:none}
-.xf-ld-edge{box-sizing:border-box;position:absolute;inset:0;z-index:1;border-radius:12px;padding:6px;pointer-events:none;/* 原版 styles.js .ld-edge */
-  background:linear-gradient(115deg,#bc82f3,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);
-  background-size:300% 300%;animation:xf-ld-glow 4.5s linear infinite alternate;
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-.xf-ld-edge-crisp{padding:2px;opacity:.92;z-index:1}
-@keyframes xf-ld-glow{from{background-position:0% 50%}to{background-position:100% 50%}}
+/* 0.1.36 styles.js edgeLightStyles 照搬（蓝色潮汐描边替彩虹描边+点阵波纹） */
+.xf-loading .ld-edge{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;container-type:size;--rim-ramp:linear-gradient(to bottom,#000 0%,rgb(0 0 0/.84) 12.5%,rgb(0 0 0/.5) 25%,rgb(0 0 0/.16) 37.5%,transparent 50%,rgb(0 0 0/.16) 62.5%,rgb(0 0 0/.5) 75%,rgb(0 0 0/.84) 87.5%,#000 100%)}
+.xf-loading .ld-edge::before,.xf-loading .ld-edge::after{content:"";position:absolute;inset:0;border-radius:inherit;mask-image:var(--rim-ramp);mask-size:100% 100%;mask-repeat:repeat-y;--rim-time-unit:2.5s;--rim-height:max(1px,round(up,20cqh,1px));animation:xam-edge-tide calc(var(--rim-height) / 60px * var(--rim-time-unit)) linear infinite}
+.xf-loading .ld-edge::before{box-shadow:inset 0 0 clamp(30px,32cqmin,96px) clamp(6px,8cqmin,24px) rgb(26 122 221/.86)}
+.xf-loading .ld-edge::after{box-shadow:inset 0 0 clamp(12px,12cqmin,34px) 3px rgb(75 169 252/.77);animation-direction:reverse;animation-duration:calc(var(--rim-height) / 80px * var(--rim-time-unit))}
+@keyframes xam-edge-tide{from{mask-position:0 0}to{mask-position:0 100cqh}}
+@media (prefers-reduced-motion:reduce){.xf-loading .ld-edge::before,.xf-loading .ld-edge::after{animation-play-state:paused}}
 .xf-ld-copy{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:rgba(22,24,28,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#e7e9ea;font-size:12px;font-weight:600}
 /* 分身卡进舞台（styles.js:2825-2890） */
 .xf-cast-card{left:118px;top:68px;bottom:auto;z-index:6;transition:transform .62s cubic-bezier(.34,1.28,.64,1),opacity .36s ease,left .62s cubic-bezier(.34,1.28,.64,1),top .62s cubic-bezier(.34,1.28,.64,1)}
@@ -609,7 +607,7 @@ html[data-xam-theme="dark"]{
   .xf-mute-menu{box-shadow:0 14px 34px rgba(0,0,0,.52)}
 }
 @media (prefers-reduced-motion:reduce){
-  .xf-ld-edge,.xf-mascot .xf-mascot-cloud svg{animation:none!important}
+  .xf-mascot .xf-mascot-cloud svg{animation:none!important}
   .xf-mascot,.xf-cast-card{transition:none!important}
 }
 /* 来源原帖富卡片：商店版 0.1.22 styles.js:3032-3260,3294-3296,3357 数值照搬，

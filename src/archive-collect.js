@@ -35,7 +35,12 @@
   const archiveDirty = new Map();
   let dirtySeq = 0, archiveDirtySince = 0;
   const sameTw = (a,b)=>!!a&&!!b&&a.h===b.h&&a.n===b.n&&a.uid===b.uid&&a.ts===b.ts&&a.kind===b.kind&&a.txt===b.txt&&a.lang===b.lang&&a.sens===b.sens&&JSON.stringify(a.counts||null)===JSON.stringify(b.counts||null)&&JSON.stringify(a.media||null)===JSON.stringify(b.media||null);
-  function markDirty(map,id,tw){ map.set(id,{tw:tw,seq:++dirtySeq}); }
+  function markDirty(map,id,tw){
+    map.set(id,{tw:tw,seq:++dirtySeq});
+    // 刷盘长期失败时脏集持有整条推文只增不减（archive 本体封顶被绕过）；
+    // 超限丢最旧脏条目，内存有界优先（落盘 LRU 本就只留 5000）。
+    while (map.size > ARCHIVE_MEM_CAP) map.delete(map.keys().next().value);
+  }
   function scheduleDirtyFlush() {
     const now = Date.now();
     if (!archiveDirtySince) archiveDirtySince = now;
@@ -155,6 +160,8 @@
           archive.set(t.id, t);
         }
       }
+      // 存量/导入归档可超内存封顶：载入后修剪到 ARCHIVE_MEM_CAP（删最旧）
+      while (archive.size > ARCHIVE_MEM_CAP) archive.delete(archive.keys().next().value);
     } catch (e) {}
   })();
 
@@ -232,8 +239,10 @@
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!msg || msg.type !== 'xam_arc_collect') return;
     // sender 门（同 bridge.js 口径）：start 会驱动页面滚动收集，只认本扩展发送方
-    if (!sender || sender.id !== chrome.runtime.id ||
-        (sender.frameId !== 0 && sender.frameId !== undefined)) return;
+    const __optUrl = chrome.runtime.getURL('src/options.html');
+    if (!sender || sender.id !== chrome.runtime.id || typeof sender.url !== 'string' ||
+        !(sender.url === __optUrl || sender.url.indexOf(__optUrl + '?') === 0 ||
+          sender.url.indexOf(__optUrl + '#') === 0)) return; // 第九轮 A：只认设置页本体（同 background isOptionsSender），X 页内容脚本不得借道发写指令
     const h = String((msg.handle || '').toLowerCase().replace(/^@/, ''));
     if (msg.cmd === 'start') {
       startArcCollect({ handle: h });
@@ -296,7 +305,7 @@
       requestAnimationFrame(revealNsfw);
     }, 300);
   }
-  const nsfwObsCb = () => { scheduleScan(); };
+  const nsfwObsCb = (muts) => { if (window.XAM && window.XAM.allOwnedMutations && window.XAM.allOwnedMutations(muts)) return; scheduleScan(); }; // 第四轮 A
   if (window.XAM && window.XAM.observeMutations) window.XAM.observeMutations(nsfwObsCb);
   else new MutationObserver(nsfwObsCb).observe(document.documentElement, { childList: true, subtree: true });
 

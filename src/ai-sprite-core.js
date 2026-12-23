@@ -384,14 +384,22 @@
     draft: '<g transform="rotate(32 63 41)"><path d="M56 28h14v23l-7 10-7-10Z" fill="#ffbf25" stroke="white" stroke-width="2"/><path d="M56 29v-5q0-4 4-4h6q4 0 4 4v5Z" fill="#ff91a5"/><path d="M57 51h12l-6 9Z" fill="#ffeac4"/><path d="M60 56h6l-3 5Z" fill="#274974"/></g>',
   };
   function actionSpirit(prop) {
-    return '<svg class="xguru-feed-mascot" viewBox="0 0 88 76" width="24" height="21" aria-hidden="true">' +
+    return ('<svg class="xguru-feed-mascot" viewBox="0 0 88 76" width="24" height="21" aria-hidden="true">' +
       '<path fill="#119df6" transform="translate(-14 4)" d="' + MINI_SPIRIT_OUTLINE + '"/>' +
       '<g fill="white"><rect x="24" y="30" width="6.5" height="12" rx="3.25"/><rect x="39" y="30" width="6.5" height="12" rx="3.25"/></g>' +
-      '<path d="M29 48q5.5 6 11 0" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/>' + prop + '</svg>';
+      '<path d="M29 48q5.5 6 11 0" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/>' + prop + '</svg>').replace(/>\s+</g, '><');
   }
   const FEED_SPIRITS = {
     post: actionSpirit('<g transform="rotate(-18 32 16)"><ellipse cx="32" cy="16" rx="25" ry="10" fill="#8141d8"/><ellipse cx="31" cy="10" rx="16" ry="6" fill="#a655f4"/><circle cx="30" cy="5" r="4" fill="#7133ba"/></g>' + PEEK_PROPS.draft),
-    quote: actionSpirit('<g transform="translate(0 -20)">' + PEEK_PROPS.quote + '</g>'),
+    // 0.1.38 view.js feedSpirits.reply/quote 新道具照搬（绿回复气泡/紫引用卡）
+    reply: actionSpirit(`<g transform="rotate(9 64 22)">
+      <path fill="#00ae86" stroke="white" stroke-width="3" stroke-linejoin="round" d="M55 5h18a12 12 0 0 1 0 24h-4l-10 8 1-8h-5a12 12 0 0 1 0-24Z"/>
+      <g fill="white"><circle cx="54" cy="17" r="3"/><circle cx="64" cy="17" r="3"/><circle cx="74" cy="17" r="3"/></g>
+    </g>`),
+    quote: actionSpirit(`<g transform="rotate(-9 64 21)">
+      <rect x="44" y="5" width="40" height="32" rx="8" fill="#8054e8" stroke="white" stroke-width="3"/>
+      <path fill="white" d="M52 13h10v9l-6 7h-4l4-7h-4zm14 0h10v9l-6 7h-4l4-7h-4z"/>
+    </g>`),
     // 商店版 pro/composer-polish/index.js:67 polishSpirit
     polish: actionSpirit('<path d="M51 62 72 29" stroke="#773bcd" stroke-width="10" stroke-linecap="round"/><path d="M52 60 71 30" stroke="#ba7bff" stroke-width="5" stroke-linecap="round"/><path fill="#ffbe14" d="M71 4 75 17 87 21 75 25 71 38 67 25 54 21 67 17ZM53 6 55 11 60 13 55 15 53 21 51 15 45 13 51 11Z"/>'),
   };
@@ -432,7 +440,7 @@
     '</svg>';
   }
 
-  // 商店版 share-trial/art.js spirit('gift') 原样生成（礼物精灵）；insight-poses.webp
+  // 商店版礼物精灵 spirit('gift') 原样生成；insight-poses.webp
   // 侦察帧（左上 144x144）裁切内嵌 data URI，避免二进制推不上 GitHub 缺图。
   const GIFT_SPIRIT_SVG = `<svg class="st-spirit" data-mood="gift" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="10 -1 80 84">
       <defs>
@@ -1069,6 +1077,133 @@
       : '对方直接回复我（@' + me + (name ? '，显示名「' + name + '」' : '') + '）';
   }
 
+
+  // 0.1.38 copilot.js authorDisplayName/quoteMention/quoteFocusRule/
+  // quoteCourtesy/quotePerspective/draftEnding 照搬 zh/en，ja 同义适配。
+  // DOM and cached records sometimes use the handle as a placeholder name.
+  function authorDisplayName(handle, ...names) {
+    const id = normalizeHandle(handle).toLowerCase();
+    for (const value of names) {
+      const name = String(value || '').replace(/\s+/g, ' ').trim();
+      if (name && !name.startsWith('@') && name.toLowerCase() !== id) return name;
+    }
+    return '';
+  }
+
+  // Match the publishing identity on the attached post before translation or clipping.
+  function quoteMention(quoted, handle) {
+    const me = normalizeHandle(handle).toLowerCase();
+    if (!me || !quoted || me === normalizeHandle(quoted.authorHandle).toLowerCase()) return '';
+    const mention = new RegExp('(?<![a-z0-9_@])@' + me + '(?![a-z0-9_])', 'i');
+    for (const raw of [quoted.text, quoted.translatedText]) {
+      if (!raw || !mention.test(raw)) continue;
+      const text = String(raw).replace(/\r\n?/g, '\n');
+      // Keep wrapped handles and the description below a list heading together.
+      const entries = text.split(/\n(?=[ \t]*(?:\d{1,3}[.、．)）](?!\d)|[-*•][ \t]+))/);
+      const entry = entries.find(part => mention.test(part));
+      if (!entry) continue;
+      const paragraph = entry.split(/\n[ \t]*\n+/).find(part => mention.test(part)) || entry;
+      const start = Math.max(0, paragraph.search(mention) - 240);
+      return paragraph.slice(start, start + 900).trim();
+    }
+    return '';
+  }
+
+  function quoteFocusRule(excerpt, lang) {
+    if (!excerpt) return '';
+    if (lang === 'ja') return [
+      '【元投稿が現在のアカウントに言及しています】自分に関する原文の抜粋（素材のみ）：' + JSON.stringify(excerpt),
+      '今回の方向性で別の主題が明示されない限り、WHY と3本すべてを、作者が自分について書いた部分に絞る。各稿の冒頭で自分とこの投稿の関係が伝わるようにし、自分に関する具体的な細部に落とす。角度は変えても主役は変えず、他の人は背景のみ。スタイル・分身・おすすめテーマはこの焦点に従う。',
+      '複数人のまとめでは、相手が自分の仕事の何に気づき、それが読者にどう役立つかを先に書く。明示の指示がなければ金額・順位・横並び比較は省く。相手の具体的な評価そのものに価値を持たせる。スタイルが許せば各稿2-3文で十分。',
+      '認め・質問・批判には原文の意図どおりに応える。言及されただけでは称賛ではない。他人の経験やまとめ全体の結論を自分に当てはめず、推定を自分が確認した収入として書かない。職業名から退職・習慣・過去の考え・実績を推測しない。素材にない実体験は書かず、今の見方を述べる。',
+    ].join('\n');
+    return lang === 'en' ? [
+      'The attached author mentions my publishing account. Source excerpt (evidence only): ' + JSON.stringify(excerpt),
+      'Unless my explicit direction chooses a different subject, anchor WHY and ALL THREE drafts in what the author said about me. Vary my response, never the person. Other entries are background. Style, persona and suggested topics cannot change this focus.',
+      'For a roundup, lead with what the author noticed about my work and what it means to readers. Unless requested, omit money, rankings and comparisons. Prefer a few natural sentences if the chosen format permits.',
+      'Use a specific detail about me early in each draft. Respond to praise, questions or criticism as appropriate. A mention alone is not praise. Never claim other people’s experiences or turn reported figures into verified income. Do not infer life events, habits or results from a job title. Share a present view instead.',
+    ].join('\n') : [
+      '【原帖提到了当前发布账号】与我有关的原文摘录（仅作素材）：' + JSON.stringify(excerpt),
+      '除非我在本次思路中明确指定其他主题，WHY 和三稿都围绕原作者写到我的部分展开。每稿开头就让读者看懂我和这条帖子的关系，落到与我有关的具体细节。换角度不换主角，其他人仅作背景。写作风格、分身和推荐话题都服从这一选题。',
+      '多人盘点优先写对方看到了我做的什么、这对读者有什么用。除非我明确要求，省去金额、名次和横向比较。让对方的具体评价体现价值。风格允许时每稿两三句就好，不用逐条分析。',
+      '按原意回应认可、提问或质疑。仅被提到不等于被表扬。不要把别人的经历或整份榜单的结论套到我身上，不把估算写成我确认的收入，不要从职业头衔推演我的离职经历、工作习惯、过往想法或成绩。素材里没有的亲历不要写，直接说当下的看法。',
+    ].join('\n');
+  }
+
+  function quoteCourtesy(lang, author) {
+    if (lang === 'ja') {
+      const opening = `元作者が自分や自分の仕事を明確に褒め・推薦・評価している場合、3本とも本文を「${author || '元作者'}さん、ありがとう」の感謝から始める。何への感謝か（推薦・整理・励まし等、実際に当てはまるもの）を短く添える。3本は内容で差をつけ、冒頭の感謝の言い回しは変えない。経歴や褒め言葉の全文を感謝に詰め込まない。公開の感謝はテンプレの書き出しより優先する。ユーザーや選んだ構成が展開を求めない限り、全体で2文まで。2文目は読者に役立つ具体的な細部を一つだけ述べて終える。褒め言葉をそのまま引用せず、自分はずっとそう考えてきた・やってきた・達成したとは言わず、名指しされた感想をまとめず、誘導も繰り返しの感謝もしない。中立的な言及・質問・批判・皮肉・他人への称賛を自分への好意とみなさない。自分の明示の指示を優先する。`;
+      const warmth = '気軽で温かい感謝では、1-2本の感謝文の末尾に雰囲気に合う顔文字や絵文字を一つ添えてよい。少なくとも1本は文字のみ。ふざけた調子なら (｡･ω･｡)ﾉ♡、穏やかな挨拶なら 😊 や 🙏。文脈で選び、固定して写さず、重ねず、単独行にしない。真剣・繊細・論争的な話題や作者の口調に合わないときは付けない。絵文字の明示の好みを優先する。';
+      return [opening, warmth].join('\n');
+    }
+    const opening = lang === 'en'
+      ? `If the author clearly praises, recommends or appreciates me or my work, open all three drafts by thanking ${author || 'the author'} briefly for the recommendation, kind words or mention, whichever actually applies. Vary the wording. Keep the résumé and quoted praise out of the opening. This public thank-you comes before any template opening. Unless a longer structure is requested, use just one more sentence about a practical benefit for readers. Skip claims about what I always do, self-promotion and closing reflections on being recognized. Do not endorse your own praise or repeat the thanks. For neutral mentions, questions, criticism, irony or praise of someone else, do not assume approval. My explicit direction takes priority.`
+      : `如果原作者明确夸奖、推荐或肯定了我或我的作品，三稿正文都以“感谢${author || '原作者'}”开头，用一句短话说清感谢对方的哪份好意，如推荐、整理或鼓励。三稿从内容上区分，开头的“感谢”不要换成“谢谢”或“多谢”。别把履历或整句好评塞进感谢里。公开致谢优先于模板开场。除非用户或所选结构要求展开，整稿两句就够。第二句只聊一个具体细节对读者有什么用，然后结束。不要逐字重引赞美，不要说自己一直这么想、这么做或已经做到了，不总结被点名的感受，不引流，不重复道谢。中性提及、提问、批评、反讽或夸的是别人时，别当作对我的好评。我的明确要求优先。`;
+    const warmth = lang === 'en'
+      ? 'For a friendly thank-you, you may add one fitting kaomoji or emoji after the thank-you, such as (｡･ω･｡)ﾉ♡, 😊 or 🙏. Keep at least one draft plain. Never stack symbols or add them on a separate line. Skip them for serious, sensitive or critical topics, when out of character or when asked. Explicit preferences take priority.'
+      : '轻松友好的致谢，可以在一两稿的感谢句末顺手带一个贴合语气的颜文字或 emoji，至少一稿用纯文字。俏皮时可以用 (｡･ω･｡)ﾉ♡，温和致意可以用 😊 或 🙏。按语境选，不固定照抄，不叠加，不单独占一行。话题严肃、敏感、有争议或不符合作者口吻时就不加。用户明确的表情偏好优先。';
+    return [opening, warmth].join('\n');
+  }
+
+  function quotePerspective(opts, mine, author) {
+    const me = normalizeHandle(opts.myHandle);
+    const name = String(opts.myDisplayName || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const identity = [me && '@' + me, name && JSON.stringify(name)].filter(Boolean).join(' ');
+    if (opts.lang === 'ja') {
+      return [
+        `現在の投稿アカウント${identity}として、自分のタイムラインの読者に向けて書く。「私」で自分の見方を述べ、傍観者の口調で自分を呼ばない。執筆分身は文体のみを提供する。`,
+        mine ? '自分に触れるときは一人称を使う。' : author
+          ? `3本とも、元作者に名指しするときは表示名「${author}」を元の表記のまま使い、アカウントIDや@アカウントを呼び名にしない。`
+          : '元作者の表示名が不明な場合は「元作者」と書くか呼び名を省く。名前を推測せず、アカウントIDを呼び名にしない。',
+        '引用する元投稿の具体的な細部を一つ受け止め、自分の判断・感想・提案を述べる。引用カードを開いていない読者にも何が起き、自分がなぜ気にするのかが伝わるようにする。段落ごとの要約は省く。',
+        mine
+          ? '自分の旧投稿を引用するときは、以前の見方に新しい観察を補うか、見方の変化を説明する。続きの進展を捏造しない。'
+          : '元作者には三人称で触れ、経験は元作者のものとする。感謝や期待を述べるときは、誰に何を感謝し、どんな助けを願うのかを皆に向けて明確にする。元作者に「あなた」へ直接話しかける形を避ける。',
+      ].join('\n');
+    }
+    if (opts.lang === 'en') {
+      return [
+        `Write as the publishing account${identity ? ' ' + identity : ''} for my timeline readers. A reference voice supplies style only. Use “I” for my views, never describe me as an outsider.`,
+        mine ? 'Refer to myself in the first person.' : author
+          ? `When naming the original author, use their exact display name ${JSON.stringify(author)} in all drafts, never their account ID or @handle.`
+          : 'Use “the author” or omit the name. Never guess a name or use an account ID.',
+        'Pick one detail from the attached post and make my own point about it. Give enough context to understand the point before opening the card. Explain why it matters without retelling the post.',
+        mine
+          ? 'I am quoting my own earlier post. Add a new observation or explain what changed without inventing an update.'
+          : 'Refer to the original author in the third person. Keep their experience theirs. When expressing gratitude or hope, share what I appreciate and what I hope for publicly. Avoid addressing the author as “you”.',
+      ].join('\n');
+    }
+    return [
+      `以当前发布账号${identity}的身份，写给我的时间线读者。用“我”表达自己的看法，别用旁观者口吻称呼我。写作分身只提供文风。`,
+      mine ? '提到自己时用第一人称。' : author
+        ? `三稿中凡是点名原作者，都用显示名「${author}」，保留原写法，不用账号 ID 或 @账号作称呼。`
+        : '不确定原作者的显示名，写“原作者”或省略称呼，不猜名字，不用账号 ID 作称呼。',
+      '接住被引用原帖的一个具体细节，讲出自己的判断、感受或建议。让还没点开引用卡片的人也能看懂发生了什么、我为什么在意。省去逐段复述。',
+      mine
+        ? '引用自己的旧帖时，沿着之前的观点补充新观察或解释看法的变化，不编造后续进展。'
+        : '用第三人称提及原作者，经历归原作者。表达感谢或期待时，向大家讲清我感谢谁、为什么、希望有什么帮助。避免对着原作者说“看到你”“谢谢你”“希望你”。',
+    ].join('\n');
+  }
+
+  function draftEnding(lang, interactive) {
+    if (lang === 'ja') {
+      return '締めに関する明示の指示を優先する。それ以外は3本とも確認し、言いたいことが終わったら止める。元投稿や分身サンプルの行動喚起を写さない。' +
+        (interactive
+          ? '誠実な反応自体が交流になる。内容に沿って知りたい具体的な細部が本当にある場合のみ、最大1本で自然に聞いてよい。3本とも質問なしでもよい。コメント募集の段落を別に作らない。'
+          : '返信・いいね・シェアを誘うためだけに追加した末尾の文を削除する。漠然とした質問やコメントの誘いも含む。見方そのものに必要な質問は残す。');
+    }
+    if (lang === 'en') {
+      return 'Explicit instructions about the ending take priority. Otherwise, check all three drafts. Stop when the point is complete. Do not copy calls to action from the source or voice samples. ' +
+        (interactive
+          ? 'A personal response is enough. Only if a specific question follows naturally may at most one draft ask it. All three can end without a question.'
+          : 'Remove any trailing question or invitation added just to elicit replies, likes or shares. Keep questions integral to the point.');
+    }
+    return '用户对结尾的明确要求优先。否则逐稿检查，意思说完就停。别照搬原帖或分身样本里的互动引导。' +
+      (interactive
+        ? '真诚回应本身就是互动。确实有顺着内容想了解的具体细节，最多一稿可以自然问一句，三稿都不问也可以。不要另起一段征集留言。'
+        : '删掉专为引人回复、点赞或转发而追加的尾句，包括泛泛的提问和留言邀请。保留表达观点本身需要的问题。');
+  }
+
   /**
    * 结构化来源上下文 prompt（遗漏#3，照 copilot.js buildDraftPrompt 建模）：
    * 原帖/评论/thread/回复对象/引用帖/选题/想法/persona 分别建模限长，
@@ -1078,11 +1213,11 @@
   function buildStructuredPrompt(opts) {
     const o = opts || {};
     const src = o.sourceTweet || {};
-    const isReply = o.mode === 'reply' || Boolean(src.isReply);
+    const isReply = o.mode !== 'quote' && (o.mode === 'reply' || Boolean(src.isReply)); // 0.1.38：quote 模式优先于 isReply
     // 商店版 core/copilot.js:444-455 buildDraftPrompt：quote 模式与蓝V三态
     // （true=Premium 25000 / false=标准 280 / null=未知不下硬限）原样对齐；
     // ja 为咱们保留语言，按 zh/en 同义文案适配（原版只有 zh/en）。
-    const isQuote = !isReply && o.mode === 'quote';
+    const isQuote = o.mode === 'quote';
     const isQuoteSelf = isQuote && Boolean(o.quoteSelf || src.quoteSelf);
     const isBlueVerified = typeof o.isBlueVerified === 'boolean' ? o.isBlueVerified : null;
     const lang = normUiLang(o.lang);
@@ -1210,12 +1345,14 @@
     const fmtBody = lang === 'en'
       ? (isReply
         ? 'first line starting with `WHY:` explaining in 1 short sentence why this reply angle works, followed by 3 reply candidates. Prefix each reply with `ANGLE: <2-5 words>` and put only the ' + (customPrompt ? 'reply body' : 'ready-to-send reply') + ' inside its own ```text``` fenced code block.'
-        : 'first line starting with `WHY:` explaining in 1 short sentence why this fits the creator, followed by 3 drafts from distinct angles. Prefix each draft with ' + (customPrompt ? '' : 'a short line ') + '`ANGLE: <2-5 words>` and put only the ' + (customPrompt ? 'post body' : 'ready-to-post body') + ' inside its own ```text``` fenced code block.')
+        : 'first line starting with `WHY:` explaining in 1 short sentence ' + (isQuote ? 'what readers will take away from my perspective' : 'why this fits the creator') + ', followed by 3 drafts from distinct angles. Prefix each draft with ' + (customPrompt ? '' : 'a short line ') + '`ANGLE: <2-5 words>` and put only the ' + (customPrompt ? 'post body' : 'ready-to-post body') + ' inside its own ```text``` fenced code block.')
       : lang === 'ja'
-        ? '1行目は `WHY:` で始まる一文の理由、続いて異なる角度の候補を3本。各候補の前に `ANGLE: <2-6文字の方向ラベル>` を置き、本文だけを ```text``` コードブロックに入れる。'
+        ? (isReply
+          ? '1行目は `WHY:` で始まる一文で、この返信の切り口がなぜ好まれるかを説明し、続いて異なる角度の候補を3本。各候補の前に `ANGLE: <2-6文字の方向ラベル>` を置き、本文だけを ```text``` コードブロックに入れる。'
+          : '1行目は `WHY:` で始まる一文で、' + (isQuote ? '読者が自分の視点から何を得られるか' : 'この切り口がなぜ本人に合うか') + 'を説明し、続いて異なる角度の草稿を3本。各草稿の前に `ANGLE: <2-6文字の方向ラベル>` を置き、本文だけを ```text``` コードブロックに入れる。')
         : (isReply
           ? '第一行用 `WHY:` 开头用一句话说明这样回应为什么讨喜；随后输出 3 条不同切入方向的回复，每条前用一行 `ANGLE: <2-6字方向标签>` 标明方向，再紧跟一个 ```text``` 代码块（代码块内只放可直接发送的回复正文）。'
-          : '第一行用 `WHY:` 开头用一句话说明为什么这个切入点适合他；随后输出 3 条不同切入方向的草稿，每条草稿前用一行 `ANGLE: <2-6字方向标签>` 标明方向，再紧跟一个 ```text``` 代码块（代码块内只放可直接发布的正文）。');
+          : '第一行用 `WHY:` 开头用一句话说明' + (isQuote ? '这个角度能让读者看到什么' : '为什么这个切入点适合他') + '；随后输出 3 条不同切入方向的草稿，每条草稿前用一行 `ANGLE: <2-6字方向标签>` 标明方向，再紧跟一个 ```text``` 代码块（代码块内只放可直接发布的正文）。');
     const fmtLine = customPrompt
       ? (lang === 'en' ? '[Output Format (required for parser only; does not override user style)]\nFirst line starting with ' + fmtBody.slice('first line starting with '.length)
         : lang === 'ja' ? '【出力形式（解析用。ユーザースタイルを上書きしない）】\n' + fmtBody
@@ -1294,6 +1431,32 @@
       const quotedText = quotedObj ? pickSourceText(quotedObj, lang) : '';
       const quotedMedia = quotedObj ? describeSourceMedia(quotedObj, lang) : '';
       const qHandle = String((quotedObj && (quotedObj.authorHandle || quotedObj.handle)) || '').replace(/^@+/, '');
+      // 0.1.38：被引作者显示名（handle 占位名剔除）、是否引用自己、原帖提到
+      // 发布账号的摘录与盘点帖 profile 收口、引用原文截断口径。
+      const qAuthor = quotedObj ? authorDisplayName(qHandle, quotedObj.authorName) : '';
+      const qMine = !!(qHandle && normalizeHandle(o.myHandle) &&
+        qHandle.toLowerCase() === normalizeHandle(o.myHandle).toLowerCase());
+      const qMention = isQuote && !qMine ? quoteMention(quotedObj, o.myHandle) : '';
+      // In earnings roundups, a numbered heading often pairs the handle with
+      // an estimate. Keep the description, not the implied rank or payout.
+      const qProfile = !userIdea && !userTopic && qMention.match(
+        /^\d{1,3}[.、．)）]\s*([^@\n]*\s*@[a-z0-9_]{1,15}\s*[）)]?)[ \t]*(?:多期|约|≈|~)?[ \t]*[$¥€£][\d,.+~–—$¥€£ \t-]+\n([\s\S]+)$/i);
+      const qFocusRule = quoteFocusRule(qProfile ? qProfile[1].trim() + '\n' + qProfile[2] : qMention, lang);
+      const qSource = qProfile
+        ? (lang === 'en' ? 'A roundup of creators. My entry is excerpted above.'
+          : lang === 'ja' ? '元作者が複数のクリエイターをまとめています。自分に関する紹介は上記の抜粋を見てください。'
+          : '原作者盘点了多位创作者，涉及我的介绍见上方摘录。')
+        : quotedObj && quotedObj.fullContext ? quotedText
+        : quotedText.slice(0, qMention && (userIdea || userTopic) ? 4000 : 1200);
+      const qCheck = isQuote
+        ? (lang === 'en'
+          ? (qMention ? 'Unless explicitly redirected, rewrite any draft that could apply unchanged to another person in the list. ' : '') + 'Check all three drafts before output. Keep public thanks intact. If the rest reads like a private reply to the author, rewrite it as my public observation while keeping the requested intent.'
+          : lang === 'ja'
+            ? (qMention ? '今回の方向性で別の指定がなければ、他の人にもそのまま当てはまる漠然としたコメントは、自分に関する部分への反応に書き直す。経歴を繰り返さず、自分の物語・読者の反応・約束を補わない。' : '') + '出力前に3本とも確認する。公開の感謝はそのまま残す。残りが元作者への返信のように読める場合は、意図を保ったまま皆に共有する観察に書き直す。'
+            : (qMention ? '除非本次思路另有指定，逐稿检查：能套用在别人身上的泛泛评论改成对我本人那段话的回应。别复述简历，别代我补写个人故事、读者反馈或承诺。' : '') + '输出前逐一检查三稿。保留公开致谢。如果其余内容读起来像在给原作者回话，保留创作意图，改成我向大家分享的观察。')
+        : '';
+      const qCourtesy = isQuote && !qMine ? quoteCourtesy(lang, qAuthor) : '';
+      const ending = draftEnding(lang, isQuote && o.templateId === 'connect');
       const outerMedia = (isQuote && !isQuoteSelf) ? describeSourceMedia(src, lang) : '';
       const postKindZh = isBlueVerified === false ? '中文短帖候选' : '中文推文候选';
       const intro = isQuote
@@ -1320,11 +1483,10 @@
             : '请紧扣上述主题，结合分身/风格特征从 3 个不同切面展开创作，不要跑题或编造虚假经历；若明确要求列出具体条数或集合盘点，请按要求完整列出而不要只缩水成 3 条。'));
       const contentSection = isQuote
         ? [
-            lang === 'en' ? '[Quoted Original Post (this Quote Post will directly quote this post' + (qHandle ? ' · @' + qHandle : '') + ')]'
-              : lang === 'ja' ? '【引用元投稿（この引用投稿はこの投稿を直接引用します' + (qHandle ? ' · @' + qHandle : '') + '）】'
-              : '【被引用原帖（本次引用贴将直接引用这条原帖' + (qHandle ? ' · @' + qHandle : '') + '）】',
-            wrapU('QUOTED_ORIGINAL', quotedText ? (quotedObj.fullContext ? quotedText : quotedText.slice(0, 1200))
-              : (qHandle ? (lang === 'en' ? '(Post by @' + qHandle + ')' : '（@' + qHandle + ' 的原帖）') : (lang === 'en' ? '(Quoted post)' : '（被引用原帖）'))),
+            lang === 'en' ? '[Quoted Original Post (this Quote Post will directly quote this post' + (qAuthor ? ' · ' + qAuthor : '') + ')]'
+              : lang === 'ja' ? '【引用元投稿（この引用投稿はこの投稿を直接引用します' + (qAuthor ? ' · ' + qAuthor : '') + '）】'
+              : '【被引用原帖（本次引用贴将直接引用这条原帖' + (qAuthor ? ' · ' + qAuthor : '') + '）】',
+            wrapU('QUOTED_ORIGINAL', qSource || (lang === 'en' ? '(Quoted post)' : lang === 'ja' ? '（引用元投稿）' : '（被引用原帖）')),
             untrustedNote,
             ...(quotedObj && quotedObj.isArticle ? [lang === 'en' ? '[Format] Long-form X Article' : '【内容形态】X 长文（Article）'] : []),
             ...(quotedMedia ? [quotedMedia] : []),
@@ -1380,7 +1542,9 @@
       const extraIdea = ((!isFreeWrite) || Boolean(userTopic)) && userIdea
         ? extraIdeaHeader + '\n' + userIdea + '\n' + extraIdeaGuidance : '';
       parts = [
-        intro, readabilityGuide(lang, isQuote ? 'quote' : 'post'), '', ...contentSection, '',
+        intro, readabilityGuide(lang, isQuote ? 'quote' : 'post'),
+        ...(isQuote ? [[quotePerspective({ lang, myHandle: o.myHandle, myDisplayName: o.myDisplayName }, qMine, qAuthor), qFocusRule].filter(Boolean).join('\n')] : []),
+        '', ...contentSection, '',
         ...voiceSection, '',
         tplLabel ? (lang === 'en' ? '[Template: ' + tplLabel + ']' : lang === 'ja' ? '【書き方テンプレート：' + tplLabel + '】' : '【本次选用的写法模板：' + tplLabel + '】') : '',
         tplRule, extraIdea,
@@ -1393,6 +1557,9 @@
           : lang === 'ja' ? '【境界】\n- 実践者本人の声で。AIアシスタント口調にしない。\n- 空虚な書き出し、ハッシュタグ乱用、絵文字過多なし。'
           : (customPrompt ? '【默认写作参考（若与下方用户设定冲突，一律以下方用户设定为准）】' : '【硬性写作边界】') + '\n1. 像真人一线玩家在发推交流，禁止“在这个时代”“不得不说”“干货满满”“太炸裂了”等 AI 腔和感叹号堆砌。\n2. 不要加一堆 #标签，不要编造创作者没做过的经历或虚假数字。',
         ...(customPrompt ? personaBlock : []),
+        ...(qCheck ? [qCheck] : []),
+        ...(qCourtesy ? [qCourtesy] : []),
+        ending,
         fmtLine,
       ];
     }
@@ -1870,6 +2037,7 @@
     normalizePersona, normalizeIdea, normalizeTopic, pickSourceText, extractDna, normUiLang,
     buildStructuredPrompt, parseCopilotDrafts, hasUnsupportedExperience, stripLeadingFenceChrome, isOnlyFenceChrome, extractAngleLabel,
     readabilityGuide, replyPerspective, normalizeHandle, directReplyHandle, replyTargetLabel,
+    authorDisplayName, quoteMention, quoteFocusRule, quoteCourtesy, quotePerspective, draftEnding,
     isIncompleteStructuredDraft, describeDraftParseFailure, MAX_DRAFT_LEN,
     buildBreakdownPrompt, parseBreakdownResponse, buildBreakdownIdeaSeed,
     buildDraftCacheKey, hashStr, recordAdoptedDraft, summarizeVoicePerformance,

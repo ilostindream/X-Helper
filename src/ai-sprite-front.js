@@ -20,10 +20,20 @@
   const STYLE_CARD_IDS = ['follow', 'sharp', 'surprise', 'concise', 'question', 'story']; // 0.1.30 surprise
   // 回复场景专属风格（对齐参考 REPLY_TEMPLATES，自写规则）
   const REPLY_STYLE_IDS = ['witty', 'warm', 'engage', 'value']; // 原版 reply 模式无 voice_native 卡，分身是独立维度
+  const QUOTE_STYLE_IDS = ['thanks', 'connect']; // 0.1.38 QUOTE_STYLES：引用帖专属，默认与原稿分开记
   const STYLE_LABELS = {
     follow: '跟随分身', sharp: '反常识', surprise: '震惊体', concise: '干货清单', question: '引用短评', story: '实操对比',
-    default: '我的风格', humor: '轻松幽默', witty: '幽默接梗', warm: '真诚致谢', engage: '走心互动', value: '干货补刀'
+    default: '我的风格', humor: '轻松幽默', witty: '幽默接梗', warm: '真诚致谢', engage: '走心互动', value: '干货补刀',
+    thanks: '感谢好评', connect: '走心互动'
   };
+  // connect 与 reply engage 共用中文标签「走心互动」，走 i18n 字典 en 会串成
+  // Engaging reply；原版 QUOTE_STYLES connect en=Connect，单独按 id 出标签，
+  // 不动共用键（engage 仍 Engaging reply）；zh/ja 两卡同名与原版 zh 一致。
+  const STYLE_LABELS_EN = { connect: 'Connect' };
+  function styleLabel(id) {
+    if (uiLang() === 'en' && STYLE_LABELS_EN[id]) return STYLE_LABELS_EN[id];
+    return t(STYLE_LABELS[id] || '');
+  }
   // 模式卡规则（自写）：选中后注入写稿 system，不只是换个标签名。
   // 模板规则对齐原版 copilot POST/REPLY_TEMPLATES（缺陷#47：warm 带「欢迎继续提意见」
   // 尾巴、engage 明确抛问题，与咱们旧去 AI 味版本相反，按原版改回）；en 照原版 ruleEn，
@@ -38,7 +48,10 @@
     witty: '顺着对方的情绪或关键词接一个轻快的梗，15-50 字，像熟人闲聊，不说教。',
     warm: '真诚感谢对方的认可或补充，先回应对方提到的具体点，再用一句自然的话收尾（如欢迎继续提意见/交流），语气真诚不客服腔。',
     engage: '先简短接住对方的话，再明确抛出一个低门槛、容易接话的具体问题，邀请对方继续聊下去。',
-    value: '针对对方内容直接补一个立刻能用的小细节、踩坑或隐藏用法，开门见山，不写空泛总结。'
+    value: '针对对方内容直接补一个立刻能用的小细节、踩坑或隐藏用法，开门见山，不写空泛总结。',
+    // 0.1.38 QUOTE_STYLES ruleZh 照搬
+    thanks: '确有好评时，先感谢原作者，再用一两句聊聊被认可的细节为什么让我在意。让具体反馈体现价值，别自夸、推销或把一个人的体验说成普遍效果。没有明确好评时只回应实际内容，不虚构背书，也不感谢自己。',
+    connect: '从原帖里一个有共鸣的细节说起，向时间线读者讲清为什么在意。像跟熟人聊天一样接着说自己的感受，别硬凑问题或索要点赞。'
   };
   const STYLE_RULES_EN = {
     follow: 'Follow the persona samples and style card closely: opening, paragraph rhythm, density and closing. No fixed template, never copy sentences verbatim.',
@@ -50,7 +63,9 @@
     witty: 'Pick up their emotion or keyword with a light joke, 10-30 words, like chatting with a friend.',
     warm: 'Thank them sincerely for the recognition or addition, respond to their specific point, and close warmly (e.g. welcome more thoughts). Genuine, not customer-support tone.',
     engage: 'Acknowledge briefly, then explicitly ask one low-barrier, specific question that invites them to keep talking.',
-    value: 'Add one immediately usable detail, pitfall or hidden trick. Direct, no empty summary.'
+    value: 'Add one immediately usable detail, pitfall or hidden trick. Direct, no empty summary.',
+    thanks: 'For genuine praise, thank the author first, then briefly share why that detail matters to you. Let the detail speak for itself without pitching or generalizing. If there is no praise, respond only to the actual point. Never invent an endorsement or thank yourself.',
+    connect: 'Pick a detail that resonates and tell your timeline why it matters. Share a genuine reaction as you would with a friend. Avoid forced questions and engagement bait.'
   };
   const STYLE_RULES_JA = {
     follow: '分身サンプルとスタイルカードの冒頭・段落リズム・密度・締めを厳密に踏襲する。固定テンプレに当てはめず、原文を写さない。',
@@ -61,7 +76,9 @@
     witty: '相手の感情やキーワードに軽いボケで返す。20-80文字、友人同士の雑談のように。',
     warm: '認めてくれたことや補足に誠実に感謝し、相手の具体的な点に答えて、温かい一言で締める（意見歓迎など）。サポート口調にしない。',
     engage: '短く受け止めたうえで、答えやすい具体的な質問を明確に投げ、会話の続きを誘う。',
-    value: 'すぐ使える小ネタ・落とし穴・隠し技を直接補う。空虚なまとめは書かない。'
+    value: 'すぐ使える小ネタ・落とし穴・隠し技を直接補う。空虚なまとめは書かない。',
+    thanks: '本当の称賛があるときは、まず元作者に感謝し、認められた細部がなぜ自分にとって大切かを1-2文で述べる。具体的な反応そのものに価値を持たせ、自慢・宣伝・一般化をしない。明確な称賛がなければ実際の内容にだけ応え、推薦を捏造せず、自分に感謝しない。',
+    connect: '元投稿で共鳴した細部から始め、タイムラインの読者に自分がなぜ気にするのかを伝える。友人と話すように素直な感想を述べ、無理な質問や反応稼ぎをしない。'
   };
   function styleRule(id, lang) {
     const set = lang === 'en' ? STYLE_RULES_EN : lang === 'ja' ? STYLE_RULES_JA : STYLE_RULES;
@@ -83,7 +100,9 @@
     witty: '顺着对方的梗或吐槽轻快接一句，拉近距离又有记忆点',
     warm: '接到夸奖或反馈时，用真实不客套的口吻回应并顺带补充一句',
     engage: '接住话题再轻量抛回一个好接的问题，把评论区聊活',
-    value: '顺手补一个实操细节、坑点或延伸技巧，让路人看了也点赞'
+    value: '顺手补一个实操细节、坑点或延伸技巧，让路人看了也点赞',
+    thanks: '感谢对方的认可，让读者看到具体帮上了什么忙', // 0.1.38 QUOTE_STYLES descZh
+    connect: '聊聊原帖里打动你的细节，邀请读者分享自己的经历'
   };
   const PERSONA_PRESETS = {
     Dam: '简洁犀利，先给结论，再给三个理由',
@@ -121,6 +140,7 @@
   let draftAngles = []; let draftReason = '';
   let runSeq = 0; // 请求序号：旧请求晚回不得覆盖新结果（缺陷#28）
   let selfHandle = '';
+  let selfDisplayName = ''; // 本人显示名（xam_data_v1.authors[self].name / 账号资料快照），quotePerspective 身份段用
   let sourceCtx = null; // 结构化来源：{source, task, mode, quoteSelf, quoteUrl, replyTargetEl, inlineComposerEl, sourceType, freeWrite, authorHandle}
   let blueState = null; // 蓝V三态（商店版 copilot.js resolveAccountBlueVerified）：true/false/null 未知
   let cardEditOpen = false;
@@ -180,12 +200,23 @@
 
   function loadState(cb) {
     try {
-      chrome.storage.local.get([STATE_KEY, 'xam_data_v1', 'xam_ai_cfg_v1'], (r) => {
+      chrome.storage.local.get([STATE_KEY, 'xam_data_v1', 'xam_ai_cfg_v1', 'xam_account_profile_v1'], (r) => {
         // 读失败保留内存态，禁止按空状态重置后整包覆盖存量
         if (!(chrome.runtime && chrome.runtime.lastError)) {
           const saved = (r && r[STATE_KEY]) || {};
           const data = (r && r.xam_data_v1) || {};
           selfHandle = String(data.self || '').replace(/^@+/, '').toLowerCase();
+          // 原版传 acct.displayName（main.js myDisplayName）；咱们等价来源：
+          // authors[self].name（buildAccount 同源），缺失时账号资料快照
+          // xam_account_profile_v1.name（handle 须匹配或为空，防串号）；
+          // 与 handle 同名的占位名不算显示名。都没有则留空，不编造。
+          const meAuthor = (data.authors && typeof data.authors === 'object' && selfHandle) ? (data.authors[selfHandle] || {}) : {};
+          const profileSnap = (r && r.xam_account_profile_v1) || {};
+          const snapHandle = String(profileSnap.handle || '').replace(/^@+/, '').toLowerCase();
+          const snapName = (!snapHandle || snapHandle === selfHandle) ? String(profileSnap.name || '').trim() : '';
+          const authorName = String(meAuthor.name || '').trim();
+          selfDisplayName = (authorName && authorName.toLowerCase() !== selfHandle) ? authorName
+            : (snapName && snapName.toLowerCase() !== selfHandle) ? snapName : '';
           stateByAccount = (saved.byAccount && typeof saved.byAccount === 'object') ? saved.byAccount : {};
           const acct = selfHandle || '_';
           // '_' 暂存账认领：handle 未识别时存的旧账，首次确认账号且该账号
@@ -248,6 +279,8 @@
 
   function applySettings(s) {
     settings = s || {};
+    // 第四轮 B：关→开时若 root 从未建（启动时关着），先建再同步可见性
+    if (settings.aiSpriteFront !== false && !root) mountWhenReady(() => { ensureRoot(); syncEntry(); });
     updateVisibility();
     scheduleQuote();
     refreshPersonaBadge();
@@ -331,9 +364,9 @@
   function styleButtons() {
     // 对齐原版：跟随分身卡显示分身头像，其余四卡是彩色精灵脸 + 名称，悬停出说明。
     const V = C.VELOCITY_MASCOT_SVGS || {};
-    const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging, witty: V.viral, warm: V.sprout, engage: C.MASCOT_MINI_SVG, value: V.surging };
+    const faces = { sharp: V.viral, concise: C.MASCOT_MINI_SVG, question: V.sprout, story: V.surging, witty: V.viral, warm: V.sprout, engage: C.MASCOT_MINI_SVG, value: V.surging, thanks: V.sprout, connect: C.MASCOT_MINI_SVG };
     const b = benchList.find((x) => benchVoice.mode === 'benchmark' && String(x.handle).toLowerCase() === String(benchVoice.handle).toLowerCase());
-    const ids = (activeTask === 'reply' ? REPLY_STYLE_IDS : STYLE_CARD_IDS)
+    const ids = (activeTask === 'reply' ? REPLY_STYLE_IDS : isQuoteMode() ? STYLE_CARD_IDS.concat(QUOTE_STYLE_IDS) : STYLE_CARD_IDS)
       .filter((id) => id !== 'follow' || hasVoice()); // follow 卡仅有分身时出现（缺陷#38，含临时参考/自建）
     return ids.map((id) => {
       let ic;
@@ -356,7 +389,7 @@
       }
       return '<button type="button" class="xf-style xf-style-card xf-st-' + id + (id === activeStyle ? ' on' : '') +
         '" data-xf-style="' + id + '" aria-pressed="' + (id === activeStyle) + '" title="' + escapeHtml(t(STYLE_TIPS[id] || STYLE_LABELS[id])) + '">' +
-        ic + '<span class="xf-style-lb">' + t(STYLE_LABELS[id]) + '</span></button>';
+        ic + '<span class="xf-style-lb">' + styleLabel(id) + '</span></button>';
     }).join('');
   }
 
@@ -949,7 +982,7 @@
     let actions = '';
     if (selected.length) {
       const last = selected[selected.length - 1];
-      const lastPost = last && (last.sourceUrl || (last.source && last.source.url));
+      const lastPost = srcSafeUrl(last && (last.sourceUrl || (last.source && last.source.url))); // 第九轮 A：href 只认 https，esc 挡不住 javascript: scheme
       actions = '<div class="cp-photo-actions"><span class="cp-photo-count">' +
         escapeHtml(t('已选') + ' ' + selected.length + '/4') + '</span>' +
         (lastPost
@@ -958,7 +991,7 @@
           ? '<span class="cp-photo-ai">' + escapeHtml(t('AI 配图')) + '</span>' : '') +
         (selected.length > 1
           ? '<button type="button" class="cp-photo-end" data-xf-photo-clear="1"' + (media.busy ? ' disabled' : '') + '>' + escapeHtml(t('取消全选')) + '</button>'
-          : '<span class="cp-photo-end"><a class="cp-photo-dl" href="' + escapeHtml(selected[0].url) + '" download target="_blank" rel="noopener">' + escapeHtml(t('下载')) + '</a>' +
+          : '<span class="cp-photo-end"><a class="cp-photo-dl" href="' + escapeHtml(/^blob:/.test(selected[0].url || '') ? selected[0].url : srcSafeUrl(selected[0].url)) + '" download target="_blank" rel="noopener">' + escapeHtml(t('下载')) + '</a>' +
             '<button type="button" class="cp-photo-rm" data-xf-photo-remove="' + photos.indexOf(selected[0]) + '"' + (media.busy ? ' disabled' : '') + '>' + escapeHtml(t('移除')) + '</button></span>') +
         '</div>';
     }
@@ -1393,9 +1426,7 @@
       '<div class="xf-tasks" id="xfTasks">' + taskButtons() + '</div></div></div></div>' +
       '<button type="button" class="cp-ai-bar" id="xfAiBar" data-act="copilot-open-ai-settings"></button>' +
       '<div class="xf-main"><div class="xf-empty" id="xfEmpty" hidden>' + t('写好原文，点生成，小精灵会给出 3 个方向') + '</div>' +
-      '<div class="xf-loading" id="xfLoading" hidden><canvas class="xf-ld-waves" id="xfLdWaves" aria-hidden="true"></canvas>' +
-      '<div class="xf-ld-edge-blur" aria-hidden="true"><div class="xf-ld-edge"></div></div>' +
-      '<div class="xf-ld-edge xf-ld-edge-crisp" aria-hidden="true"></div>' +
+      '<div class="xf-loading" id="xfLoading" hidden><div class="ld-edge" aria-hidden="true"></div>' +
       '<div class="xf-ld-copy"><span class="xf-spin" aria-hidden="true"></span><span id="xfLoadingText">' + t('正在生成草稿…') + '</span></div></div>' +
       '<div class="xf-breakdown" id="xfBreakdown" hidden></div>' +
       '<div class="xf-carousel" id="xfDrafts" hidden></div>' +
@@ -1676,7 +1707,6 @@
   function closePanel() {
     const panel = $('xfPanel');
     if (!panel || panel.hidden) return;
-    stopWaves();
     stopFollow();
     const from = $('xfMascot');
     const peekEl = $('xfPeek');
@@ -1745,7 +1775,11 @@
     const labels = { write: '写作', polish: '润色', rewrite: '改写', translate: '翻译', summarize: '总结', reply: '评论回复', topics: '选题' };
     // 回复/写作风格卡随任务切换；当前风格不在新集合时落到该场景默认
     if (activeTask === 'reply' && REPLY_STYLE_IDS.indexOf(activeStyle) < 0) activeStyle = state.activeStyleReply || 'witty';
-    if (activeTask !== 'reply' && STYLE_CARD_IDS.indexOf(activeStyle) < 0 && activeStyle !== 'default') {
+    // 0.1.38 copilot.js templateChoices：defaults.quote 合法时直接覆盖
+    // 原稿默认（常态 activeStyle='sharp' 也覆盖），不要求当前风格先失效。
+    applyQuoteStyleDefault();
+    if (activeTask !== 'reply' && STYLE_CARD_IDS.indexOf(activeStyle) < 0 && activeStyle !== 'default'
+        && !(isQuoteMode() && QUOTE_STYLE_IDS.indexOf(activeStyle) >= 0)) {
       activeStyle = state.activeStylePost || (benchVoice.mode === 'benchmark' ? 'follow' : 'sharp');
     }
     if (activeStyle === 'follow' && !hasVoice()) activeStyle = 'sharp';
@@ -1794,16 +1828,33 @@
     }
     return false;
   }
-  function chooseStyle(id) {
+  function quoteStyleOverride() {
+    return QUOTE_STYLE_IDS.indexOf(state.activeStyleQuote) >= 0 ? state.activeStyleQuote : '';
+  }
+  // 打开/切到 quote 时引用专属默认直接置 activeStyle（原版 defaults.quote
+  // 覆盖，copilot.js:287-291 templateChoices），覆盖本身保留不清。
+  function applyQuoteStyleDefault() {
+    const q = quoteStyleOverride();
+    if (activeTask !== 'reply' && isQuoteMode() && q) { activeStyle = q; return true; }
+    return false;
+  }
+  // opts.programmatic：入口程序默认（如 quote 入口带 style:'question'），
+  // 不是用户手选——不写任何默认、不删引用专属覆盖，且覆盖合法时覆盖优先；
+  // 只有用户手选共享卡才清除覆盖（原版 setTemplateDefault 同口径）。
+  function chooseStyle(id, opts) {
     if (busy) return; // 商店版生成中忽略模式切换
+    const programmatic = !!(opts && opts.programmatic);
     stashDrafts();
-    activeStyle = (STYLE_IDS.concat(REPLY_STYLE_IDS).indexOf(id) >= 0) ? id : 'default';
+    activeStyle = (STYLE_IDS.concat(REPLY_STYLE_IDS, QUOTE_STYLE_IDS).indexOf(id) >= 0) ? id : 'default';
     if (activeStyle === 'follow' && !hasVoice()) activeStyle = 'sharp';
-    if (activeTask === 'reply') state.activeStyleReply = activeStyle;
-    else state.activeStylePost = activeStyle;
+    if (programmatic) {
+      applyQuoteStyleDefault();
+    } else if (activeTask === 'reply') state.activeStyleReply = activeStyle;
+    else if (QUOTE_STYLE_IDS.indexOf(activeStyle) >= 0) state.activeStyleQuote = activeStyle;
+    else { state.activeStylePost = activeStyle; if (isQuoteMode()) delete state.activeStyleQuote; }
     saveState(); // 风格持久化（缺陷#37）
     syncStylesRow(); syncFoot();
-    if (drafts.length && !restoreCached()) markParamsChanged(t(STYLE_LABELS[activeStyle]));
+    if (drafts.length && !restoreCached()) markParamsChanged(styleLabel(activeStyle));
   }
 
   function fmtAgo(ts) {
@@ -2020,7 +2071,7 @@
       const pr = BX.buildStyleCardPrompt(b, uiLang());
       const res = await callAI({ system: pr.system, user: pr.user, maxTokens: 300, useStyle: false, useVoice: false });
       styleBusy = false;
-      if (!res || !res.ok || !String(res.text || '').trim()) { refreshBenchInfo(); setStatus(t('风格卡生成失败'), true); return; }
+      if (!res || !res.ok || !String(res.text || '').trim()) { refreshBenchInfo(); setStatus((res && res.error) || L3('风格卡没生成出来：稍后重试，或先检查 AI 接口配置', 'Style card was not generated: retry later, or check the AI settings', 'スタイルカードを生成できませんでした。後で再試行するか AI 設定を確認してください'), true); return; } // 第九轮 D：带出真实原因
       if (BC && BC.saveBenchmarkStyleCard && benchState) {
         BC.saveBenchmarkStyleCard(benchState, b.handle, String(res.text).trim().slice(0, 800));
         BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('风格卡已生成') : t('对标数据保存失败') + ': ' + (err || ''), !ok); });
@@ -2075,7 +2126,7 @@
           if (res && res.profile) BC.mergeBenchmarkProfile(benchState, b.handle, res.profile, Date.now());
           if (res && res.ok) { BC.mergeBenchmarkTweets(benchState, b.handle, res.posts, Date.now());
             BX.saveState(benchState, (ok, err) => { refreshBench(); setStatus(ok ? t('已归档 ') + res.posts.length + t(' 条推文') : t('对标数据保存失败') + ': ' + (err || ''), !ok); }); }
-          else { refreshBench(); setStatus(t('拉取失败') + ': ' + ((res && (res.error || res.status)) || ''), true); }
+          else { refreshBench(); setStatus(L3('拉取失败：', 'Fetch failed: ', '取得失敗：') + ((res && res.error) || L3('稍后重试，或确认对方账号公开且未改名', 'retry later, or check the account is public and unchanged', '後で再試行するか、アカウントが公開で改名されていないか確認してください')), true); } // 第九轮 D：不露裸 status 码
         });
       });
     }
@@ -2534,76 +2585,9 @@
     syncFoot();
   }
 
-  // 生成舞台（商店版 main.js:5831 syncCopilotCast + share.js startLoadingWaves）：
+  // 生成舞台（商店版 main.js syncCopilotCast；0.1.36 点阵波纹移除，蓝色潮汐描边）：
   // 精灵本体弹性飞入舞台换 writer 抱笔 sprite，分身卡从 chip 位飞入舞台左侧
-  // rotate(-9deg)，点阵 canvas 波纹 + 彩虹描边 + 黑胶囊进度文案。
-  let wavesRaf = 0, wavesStop = null;
-  function startWaves() {
-    const cv = $('xfLdWaves'), stage = $('xfLoading');
-    if (!cv || !stage || !cv.getContext) return;
-    stopWaves();
-    const ctx = cv.getContext('2d');
-    // 点阵公式照商店版 share.js:4089-4114 startLoadingWaves(dark=true)
-    // 原样（flow/ripple/强度/尺寸/双层色）；此前自创 sin/cos 公式，
-    // 与审查舞台（reply-review 同源公式）波纹形态不一致。
-    const draw = (now) => {
-      const w = Math.max(1, Math.round(stage.clientWidth || 300));
-      const h = Math.max(1, Math.round(stage.clientHeight || 188));
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      ctx.clearRect(0, 0, w, h);
-      const step = Math.max(8, Math.ceil(Math.sqrt((w * h) / 3600)));
-      const t0 = now / 1000;
-      for (let y = step / 2; y < h; y += step) {
-        const v = y / h;
-        for (let x = step / 2; x < w; x += step) {
-          const u = x / w;
-          const flow = Math.sin(u * 9 + v * 5 - t0 * 0.8) + 0.55 * Math.sin(v * 13 - u * 4 + t0 * 0.55);
-          const ripple = Math.sin(Math.hypot(u - 0.35, v - 0.45) * 24 - t0 * 1.65 + flow);
-          const intensity = 0.1 + 0.9 * Math.pow((ripple + 1) / 2, 3);
-          const size = 1.1 + intensity * 1.3;
-          ctx.fillStyle = '#6184c4';
-          ctx.globalAlpha = 0.035 + intensity * 0.13;
-          ctx.fillRect(x - (size + 1) / 2, y - (size + 1) / 2, size + 1, size + 1);
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 0.12 + intensity * 0.65;
-          ctx.fillRect(x - size / 2, y - size / 2, size, size);
-        }
-      }
-      ctx.globalAlpha = 1;
-    };
-    // 商店版 share.js:4125-4144 sync：visibilitychange/motion change/
-    // resize 时重同步——隐藏停帧、reduced-motion 只画静态帧、恢复续播；
-    // 此前只在启动时判一次 reduced，中途切换/切后台回来不重同步。
-    const motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    let last = -Infinity, alive = true;
-    const loop = (now) => {
-      if (!alive) return;
-      if (now - last >= 50) { last = now; draw(now); }
-      wavesRaf = requestAnimationFrame(loop);
-    };
-    const sync = (ev) => {
-      if (ev && ev.isTrusted === false) return; // 合成 resize/visibilitychange 不重启波浪动效（内部 sync() 无参不受影响；商店版 share.js:4125 sync 在 shadow 内）
-      if (wavesRaf) { cancelAnimationFrame(wavesRaf); wavesRaf = 0; }
-      if (!alive || document.hidden) return;
-      last = -Infinity;
-      if (motion && motion.matches) draw(0);
-      else wavesRaf = requestAnimationFrame(loop);
-    };
-    document.addEventListener('visibilitychange', sync);
-    if (motion && motion.addEventListener) motion.addEventListener('change', sync);
-    window.addEventListener('resize', sync);
-    wavesStop = () => {
-      alive = false;
-      document.removeEventListener('visibilitychange', sync);
-      if (motion && motion.removeEventListener) motion.removeEventListener('change', sync);
-      window.removeEventListener('resize', sync);
-    };
-    sync();
-  }
-  function stopWaves() {
-    if (wavesStop) { wavesStop(); wavesStop = null; }
-    if (wavesRaf) { cancelAnimationFrame(wavesRaf); wavesRaf = 0; }
-  }
+  // rotate(-9deg)，潮汐描边 + 黑胶囊进度文案。
   function castToStage() {
     const mascot = $('xfMascot'), stage = $('xfLoading'), panel = $('xfPanel');
     if (!mascot || !stage || !panel) return;
@@ -2643,10 +2627,8 @@
       card.style.transform = 'scale(1) rotate(-9deg)';
       card.style.opacity = '1';
     }
-    startWaves();
   }
   function castBack() {
-    stopWaves();
     const mascot = $('xfMascot');
     if (mascot) {
       mascot.classList.remove('casting');
@@ -2792,8 +2774,11 @@
         persona: currentPersona(),
         voiceLines,
         dna,
-        templateLabel: t(STYLE_LABELS[activeStyle] || ''),
+        templateLabel: styleLabel(activeStyle),
         templateRule: styleRule(activeStyle, lang),
+        templateId: activeStyle,
+        myHandle: selfHandle,
+        myDisplayName: selfDisplayName,
         freeWrite: !isReply && !src.text,
       });
       sys = lang === 'en'
@@ -2810,7 +2795,7 @@
         : '<<<' + label + '>>>\n' + String(v || '').replace(/<<<[^>]*>>>/g, '') + '\n<<<END_' + label + '>>>';
       const promptText = prefillUntrusted ? wrapU('PREFILL', inputText) : inputText;
       const p = C.buildVariantsPrompt(activeTask, promptText, { uiLang: lang, targetLang }, t,
-        activeTask === 'rewrite' ? t(STYLE_LABELS[activeStyle]) : '',
+        activeTask === 'rewrite' ? styleLabel(activeStyle) : '',
         activeTask === 'rewrite' ? direction : '', 3);
       sys = p.system;
       user = p.user;
@@ -2891,6 +2876,17 @@
   function dispatchPublishNotice(phase) {
     try { window.dispatchEvent(new CustomEvent('xam_publish_notice', { detail: { phase } })); } catch (e) {}
   }
+  // 原版 copilot.js parseStatusHref + main.js watchPost 口径：剥 www|mobile
+  // 子域，作者段可为 i / i/web（无作者）或本人；他人帖与被引帖 id 不认。
+  function parsePublishedStatusId(href, owner, quotedId) {
+    const clean = String(href || '').trim().replace(/^https:\/\/(?:www|mobile)\./i, 'https://');
+    const m = /^(?:https?:\/\/(?:x|twitter)\.com)?\/(i\/web|[A-Za-z0-9_]{1,30})\/status\/(\d{1,20})(?=[/?#]|$)/i.exec(clean);
+    if (!m) return '';
+    const author = m[1].toLowerCase() === 'i/web' ? '' : m[1].toLowerCase();
+    if (author && author !== 'i' && owner && author !== String(owner).toLowerCase()) return '';
+    if (quotedId && m[2] === String(quotedId)) return '';
+    return m[2];
+  }
   async function publishDraft() {
     if (publishing || busy) return;
     publishing = true; syncFoot();
@@ -2939,6 +2935,13 @@
       return false;
     }
     if (quotePublishUrl && !isReply) {
+      // 缺口（明示，不假装已接）：引用帖发布后直达详情缺失。原版引用自动
+      // 发布走页内 GraphQL requestQuoteTweetSend 直接拿到 tweetId 再
+      // openPublishedDetail（main.js:9176-9179）；咱们无 GraphQL 直发
+      // 通道，只能开 intent 新窗由用户在新文档里发送，本页 native id 监听
+      // 看不到新窗的发帖响应。跨窗 storage 武装捕获有把用户在
+      // intent 窗里发的无关帖误认成本稿的风险，非低风险，本轮不接；
+      // 故此处不庆祝、不直达，状态文案如实说请确认后发送。
       window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(quotePublishUrl), '_blank', 'noopener');
       recordAdopted(text);
       setStatus(t('已打开 X 引用发布页，请确认后发送'));
@@ -3000,7 +3003,21 @@
       setStatus(t('已填入输入框，发送按钮未就绪，请手动确认发送'), true);
       return false;
     }
+    // 0.1.38 watchPost：只在原生发送期间监听新帖 id（成功 toast 可能不带
+    // permalink）；引用帖须排除被引帖 id，/i/status/ 无作者链接同口径。
+    const quotedId = String((quotePublishTarget() || {}).quoteTweetId || '');
+    let nativeId = '';
+    const captureId = (event) => {
+      const data = event.data;
+      if (event.source === window && event.origin === location.origin && data && data.source === 'xam:native-post-id' &&
+          /^\d{1,20}$/.test(data.id) && selfHandle &&
+          String(data.authorHandle || '').toLowerCase() === selfHandle.toLowerCase()) {
+        if (!nativeId) nativeId = String(data.id); // first-wins：后到消息不覆盖先捕获的本稿 id
+      }
+    };
+    if (!isReply) window.addEventListener('message', captureId);
     try { btn.click(); } catch (e) {
+      window.removeEventListener('message', captureId);
       setStatus(t('已填入输入框，发送按钮未就绪，请手动确认发送'), true);
       return false;
     }
@@ -3010,6 +3027,7 @@
     while (true) {
       const notices = [...document.querySelectorAll('[role="alert"], [role="status"], [data-testid="toast"]')];
       if (notices.some((n) => /not sent|failed|try again|something went wrong|发送失败|发布失败|出了点问题|请重试|duplicate|重复/i.test(n.textContent || ''))) {
+        window.removeEventListener('message', captureId);
         setStatus(L3('发送失败，请核对输入框后重试，不要重复发送', 'Send failed — check the composer before retrying', '送信に失敗しました。再試行前に確認してください'), true);
         return false;
       }
@@ -3028,8 +3046,8 @@
           });
         if (hit) {
           observed.push('public_url');
-          const m = /^https:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w{1,15})\/status\/(\d{1,20})/.exec(hit.href || '');
-          if (m && (!selfHandle || m[1].toLowerCase() === selfHandle.toLowerCase())) publishedId = m[2];
+          const pid = parsePublishedStatusId(hit.href || '', selfHandle, quotedId);
+          if (pid && !publishedId) publishedId = pid;
         }
       }
       if (!norm(ed.textContent)) observed.push('editor_cleared');
@@ -3037,19 +3055,31 @@
       const strong = observed.includes('success_toast') || observed.includes('public_url');
       const weak = observed.filter((k) => k === 'editor_cleared' || k === 'composer_closed').length;
       if (strong || weak >= 2) {
+        // 原版 main.js:6007-6008：确认已发布但 id 还没到时给 350ms 宽限，
+        // 监听保持挂载等 native id，超时才放弃直达（不无限等）。
+        if (!isReply && !nativeId && !publishedId) {
+          await wait(350);
+          const lateFail = [...document.querySelectorAll('[role="alert"], [role="status"], [data-testid="toast"]')]
+            .some((n) => /not sent|failed|try again|something went wrong|发送失败|发布失败|出了点问题|请重试|duplicate|重复/i.test(n.textContent || ''));
+          if (lateFail && !nativeId) {
+            window.removeEventListener('message', captureId);
+            setStatus(L3('发送失败，请核对输入框后重试，不要重复发送', 'Send failed — check the composer before retrying', '送信に失敗しました。再試行前に確認してください'), true);
+            return false;
+          }
+        }
         recordAdopted(text);
         setStatus(t(isReply ? '已回复' : '已发布'));
-        // 商店版 main.js:8775-8783：发布确认后关 copilot；非回复再等
-        // 2200ms（精灵飞回入口）开本人主页新页签带 #xam-post/<id>，
-        // 目标页 content.js revealPublishedPost 定位高亮新帖（原版
-        // background openPublishedPost 同路，咱们走 xam_open_tab）。
-        // 切号后不打开（原版 detectHandle 与 owner 不一致即放弃）。
+        // 0.1.38 openPublishedDetail：发布确认后关 copilot；非回复且拿到
+        // 新帖 id（native 捕获优先，其次新 permalink，均排除被引帖）再等
+        // 2200ms 直达 /<owner>/status/<id> 新页签，不再开主页靠片段定位；
+        // 没拿到 id 不打开。切号后不打开。
+        window.removeEventListener('message', captureId);
         const owner = selfHandle;
+        const finalId = [nativeId, publishedId].find((id) => /^\d{1,20}$/.test(id || '') && id !== quotedId) || '';
         closePanel();
-        if (!isReply && owner) setTimeout(() => {
+        if (!isReply && owner && finalId) setTimeout(() => {
           if (selfHandle && selfHandle.toLowerCase() !== owner.toLowerCase()) return;
-          const url = 'https://x.com/' + encodeURIComponent(owner)
-            + (publishedId ? '#xam-post/' + publishedId : '');
+          const url = 'https://x.com/' + encodeURIComponent(owner) + '/status/' + finalId;
           try {
             chrome.runtime.sendMessage({ type: 'xam_open_tab', url, active: true }, () => {
               void (chrome.runtime && chrome.runtime.lastError);
@@ -3061,6 +3091,7 @@
       if (Date.now() >= confirmEnd) break;
       await wait(Math.min(250, Math.max(0, confirmEnd - Date.now())));
     }
+    window.removeEventListener('message', captureId);
     setStatus(t('已点击发送但未确认结果，请到主页核对，不要重复发送'), true);
     return false; // needsCheck：未确认不庆祝（商店版 main.js:8760）
   }
@@ -3679,7 +3710,7 @@
     if (o.task) chooseTask(o.task);
     else if (o.sourceType) chooseTask('write'); // 入口均为 post 自由写（商店版 openCopilotForSource mode=post）
     // 商店版 main.js:1983 quote 模板：有分身用 voice_native（follow），无分身才 quote
-    if (o.style && !(sourceCtx && sourceCtx.mode === 'quote' && o.style === 'question' && hasVoice())) chooseStyle(o.style);
+    if (o.style && !(sourceCtx && sourceCtx.mode === 'quote' && o.style === 'question' && hasVoice())) chooseStyle(o.style, { programmatic: true }); // 入口默认非手选，不删引用专属覆盖
     if (panel && !panel.hidden && !panelVisible()) {
       startFollow(); requestAnimationFrame(placeBesideWorkbench);
     } else if (!panel || panel.hidden) {

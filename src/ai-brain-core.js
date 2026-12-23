@@ -1,7 +1,7 @@
 /* X助手 · AI 大脑与 Pro 客户端核心（审计 C 批，遗漏 #1/#20）
  * 移植自 XGuru src/core/ai-brain.js（AGPL-3.0，mileson/xguru，保留署名）并按
  * X-Helper 的三引擎口径适配：grok（免费 X Grok）/ pro（Pro 云端托管）/ custom（BYOK）。
- * 纯逻辑部分（额度解析、错误分流、同步状态机、定价/试用/分身包归一化）无 DOM，
+ * 纯逻辑部分（额度解析、错误分流、同步状态机、定价/分身包归一化）无 DOM，
  * Node 可测；浏览器桥（Grok postMessage、额度刷新、warmup）在文件尾部按环境守卫。
  * Pro 服务端在 xhelper.pages.dev（不在本仓库）：接口缺失/未配对/无权限时一律
  * 返回明确降级码与文案，绝不造假额度/假同步成功。待服务端清单见 PRO_SERVER_TODO。 */
@@ -25,18 +25,15 @@
     sync: '/api/pro/sync',              // GET 拉 / PUT 推 {benchmarks,styleCards,persona,preferences,updatedAt}
     packs: '/api/pro/packs',            // GET  -> {ok,version,packs:[{id,title,creators:[{handle,name,styleCard}]}]}
     packsPreview: '/api/packs/preview', // GET 公开预览（未开通也可看目录）
-    trial: '/api/pro/trial/share',      // POST {postUrl,handle} 提交分享帖审核；GET 查状态 -> {ok,status:'pending|approved|rejected',days,exp}
   };
   const PRO_SERVER_TODO = [
     'GET /api/pro/status（计划/到期/托管 AI 日额度/云同步时间）',
     'POST /api/pro/ai/draft（托管 AI 出稿 + daily_quota_exceeded / hosted_ai_not_configured 错误码）',
     'GET|PUT /api/pro/sync（对标库+风格卡+persona+偏好云同步与恢复）',
     'GET /api/pro/packs 与 GET /api/packs/preview（官方分身包目录联网更新）',
-    'POST|GET /api/pro/trial/share（分享帖审核领 3 天试用：提交/状态/发码）',
     '订阅支付与管理订阅页（xhelper.yoxp.com/pricing 与 /account/billing，含 7 天退款）',
   ];
   const HOSTED_DAILY_LIMIT = 100; // 原版口径：Pro 每日 100 次云端出稿（服务端回包为准，此为展示兜底）
-  const TRIAL_DAYS = 3;
 
   // 订阅三档（与现行定价页一致：月 ¥18/$3.9、季 ¥45/$9.9、年 ¥128/$29）
   const PRICING_TIERS = [
@@ -425,7 +422,7 @@
     return { show: true, phase: 'idle', text: '☁ 自动云同步已开启 · 改动后将自动备份', textEn: '☁ Auto cloud sync on · changes back up automatically', textJa: '☁ 自動クラウド同期オン · 変更は自動バックアップ' };
   }
 
-  /* ---------- 托管 AI 额度 / 官方分身包 / 分享试用 归一化 ---------- */
+  /* ---------- 托管 AI 额度 / 官方分身包归一化 ---------- */
   function normalizeDailyQuota(raw) {
     const q = raw && typeof raw === 'object' ? raw : null;
     if (!q) return null; // 服务端没给就不编造
@@ -454,28 +451,6 @@
     })).filter((p) => p.id && p.creators.length);
     return { version: String(data.version || ''), packs };
   }
-  function normalizeTrial(raw) {
-    const r = raw && typeof raw === 'object' ? raw : {};
-    // 商店版 0.1.31 share-trial revoked 态：服务端撤销/到期不得压成
-    // none，否则会员区会重新邀约提交、误报未开通。咱们无试用服务端
-    // 全流程（待拍板不移植），只透传状态诚实降级展示，不假造入口条/弹窗。
-    const status = ['none', 'pending', 'approved', 'rejected', 'revoked', 'expired'].includes(r.status) ? r.status : 'none';
-    return {
-      status,
-      days: Number(r.days) > 0 ? Math.min(365, Math.round(Number(r.days))) : TRIAL_DAYS,
-      exp: Number(r.exp) > 0 ? Number(r.exp) : null,
-      postUrl: String(r.postUrl || '').slice(0, 2048),
-      note: String(r.note || '').slice(0, 2048),
-    };
-  }
-  function isSharePostUrl(url) {
-    try {
-      const u = new URL(String(url || ''));
-      return (u.hostname === 'x.com' || u.hostname === 'twitter.com' || u.hostname.endsWith('.x.com'))
-        && /^\/[A-Za-z0-9_]{1,15}\/status\/\d+/.test(u.pathname);
-    } catch (e) { return false; }
-  }
-
   /* 商店版 core/ai-brain.js:159-191 canStartPrivateChat/privateChatError：
    * Grok API 侧 bundle_not_ready/runtime_unavailable 且失败链为「若干
    * GrokResponse 404 + 末条 GrokBootstrap prepare status0 同因」时，才允许
@@ -544,13 +519,13 @@
 
   const api = {
     ENGINES, ENGINE_IDS, PRO_API_BASE, PRO_ENDPOINTS, PRO_SERVER_TODO,
-    HOSTED_DAILY_LIMIT, TRIAL_DAYS, PRICING_TIERS, PAYMENT_METHODS, REFUND_DAYS,
+    HOSTED_DAILY_LIMIT, PRICING_TIERS, PAYMENT_METHODS, REFUND_DAYS,
     PRICING_URL, BILLING_URL, SYNC_STATE_KEY,
     normalizeEngine, resolveEngine, providerIdOf, isEngineReady,
     parseGrokCreditsConfig, grokQuotaModel,
     classifyProError, classifyGrokError, errorText,
     buildSyncPayload, applySyncPayload, syncReducer, syncStripModel,
-    normalizeDailyQuota, normalizePacks, normalizeTrial, isSharePostUrl,
+    normalizeDailyQuota, normalizePacks,
     canStartPrivateChat, privateChatError,
     createBrain,
   };

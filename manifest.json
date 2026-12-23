@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRfuI0HrUTi+W7vynHG+ueTwmOJuf0bpBhvzcop0s+yq7PkpOmWUqpI18OQgCuFuSn4z5vPBvtJKoOe4+/bSyaWfZn7w7HXcBwKjI21nqKw613gYcHT5NfJUGsPl5pMKGZqLepm8MQwoHLQXbOkFAUuL1h2mYfhVMX8tW0FKzKb50Zmyrk0NKGv8O8yjXH+UmKZD9wtPowosMUO+2ex9acfANAN9ozsFpwLI2OpFvmgkwdBSDIFbsNY5TBz7l8q7FIkmaRPg+jIqRrMloOioiONtss1Ulfz30ytGHD+BsU6CM2gHuzXmDem8uZSXXxtlwseuq/wMjw8EzOetUeKd6QIDAQAB",
   "name": "__MSG_appName__",
   "short_name": "__MSG_appShortName__",
-  "version": "1.9.281",
+  "version": "1.9.282",
   "default_locale": "zh_CN",
   "homepage_url": "https://xhelper.yoxp.com/",
   "action": {
@@ -78,7 +78,6 @@
         "https://*.twitter.com/*"
       ],
       "js": [
-        "src/store/loading-dance/page.js",
         "src/text-core.js",
         "src/tooltip-core.js",
         "src/hover-intent.js",
@@ -105,19 +104,35 @@
         "src/earnings-dashboard-core.js",
         "src/earnings-sync-core.js",
         "src/earnings-jetfuel-core.js",
-        "src/payout-celebration.js",
-        "src/store/payout-feedback/view.js",
+        "src/payout-history.js",
         "src/earnings-ui.js",
         "src/reply-review-core.js",
-        "src/onboarding-core.js",
         "src/reply-flight.js",
         "src/reply-review.js",
+        "src/benchmarks-core.js",
+        "src/benchmarks-ui.js"
+      ],
+      "css": [
+        "src/reply-review.css",
+        "src/onboarding-spotlight.css"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://*.x.com/*",
+        "https://twitter.com/*",
+        "https://*.twitter.com/*"
+      ],
+      "js": [
+        "src/onboarding-core.js",
         "src/insight-core.js",
         "src/ai-sprite-core.js",
         "src/draft-photo-core.js",
         "src/ai-sprite-front.js",
-        "src/benchmarks-core.js",
-        "src/benchmarks-ui.js",
         "src/workbench-core.js",
         "src/exposure-core.js",
         "src/analytics-range.js",
@@ -129,29 +144,24 @@
         "src/author-card.js",
         "src/store/notification-people/actions.js",
         "src/store/notification-people/index.js",
+        "src/store/notification-parent/velocity.js",
         "src/store/notification-parent/index.js",
-        "src/annual-report-data.js",
-        "src/annual-report-copy.js",
-        "src/annual-report-pro.js",
-        "src/annual-report-render.js",
-        "src/annual-report-peek.js",
-        "src/annual-report-modal.js",
-        "src/annual-report.js",
         "src/pro/post-tracking/media.js",
         "src/pro/post-tracking/notice.js",
         "src/pro/post-tracking/dialog.js",
         "src/pro/post-tracking/panel.js",
         "src/pro/post-tracking/index.js",
+        "src/pro/post-deep-read/styles.js",
+        "src/pro/post-deep-read/share.js",
+        "src/pro/post-deep-read/index.js",
+        "src/store/follower-insights/index.js",
         "src/workbench.js"
       ],
       "css": [
-        "src/store/loading-dance/spinner.css",
-        "src/reply-review.css",
         "src/ai-sprite-front.css",
-        "src/workbench.css",
-        "src/onboarding-spotlight.css"
+        "src/workbench.css"
       ],
-      "run_at": "document_start",
+      "run_at": "document_end",
       "world": "ISOLATED",
       "all_frames": false
     },
@@ -197,6 +207,7 @@
       "js": [
         "src/article-import.js",
         "src/qr-core.js",
+        "src/store/share-highlights.js",
         "src/share-poster.js"
       ],
       "css": [
@@ -214,19 +225,10 @@
         "icons/icon32.png",
         "icons/icon48.png",
         "icons/icon128.png",
-        "src/store/share-trial/spirit-revoked.webp",
-        "icons/mood-humble.png",
         "icons/mood-flex.png",
         "icons/mood-shock.png",
-        "icons/mood-milestone.png",
-        "icons/mood-hype.png",
         "src/assets/ai-wizard.svg",
-        "src/assets/annual-report/spirit-jackpot.webp",
-        "src/assets/annual-report/spirit-sprint.webp",
-        "src/assets/annual-report/spirit-growth.webp",
-        "src/assets/annual-report/spirit-coffee.webp",
         "src/pro/post-tracking/goal-spirits.webp",
-        "src/store/loading-dance/partners.webp",
         "icons/tpl-surprise.png",
         "icons/draft-spirits.png",
         "icons/loading-spirits.png"
