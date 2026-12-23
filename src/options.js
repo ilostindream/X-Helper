@@ -11,6 +11,30 @@
   const licPro = () => !!(LIC() && LIC().isPro());
   const lockMsg = (name) => (LIC() ? LIC().lockText(name) : t('🔒 该功能为 Pro 功能，请在「注册许可」分组里激活'));
   const $ = (id) => document.getElementById(id);
+  /* 第九轮 D 新装首启：install 后自动打开的是本设置页，此前首屏只有
+   * 设置分组、新用户不知道下一步去哪。首装标记在时显示横幅指去 X，
+   * 点「知道了」清标记，老用户永不打扰。 */
+  (function initFirstRunBanner() {
+    try {
+      chrome.storage.local.get(['xam_first_run_v1'], (res) => {
+        void chrome.runtime.lastError;
+        if (!res || !res.xam_first_run_v1) return;
+        const bar = $('firstRunBanner');
+        if (!bar) return;
+        $('firstRunText').textContent = L3('👋 安装好了，默认功能已开启。下一步：打开 X 并登录，工作台和标记会自动出现在页面上；AI 功能默认用免费 X Grok，想用自己的 Key 在左侧「AI 助手」里填。',
+          '👋 Installed — defaults are on. Next: open X and sign in; the workbench and badges appear automatically. AI uses free X Grok by default; bring your own key under “AI Assistant” on the left.',
+          '👋 インストール完了、既定機能はオンです。次に X を開いてログインするとワークベンチとバッジが自動表示されます。AI は既定で無料 X Grok、自前キーは左の「AI アシスタント」へ。');
+        $('firstRunGo').textContent = L3('打开 X →', 'Open X →', 'X を開く →');
+        $('firstRunDismiss').textContent = L3('知道了', 'Got it', '了解');
+        bar.hidden = false;
+        $('firstRunDismiss').addEventListener('click', () => {
+          bar.hidden = true;
+          try { chrome.storage.local.remove(['xam_first_run_v1'], () => void chrome.runtime.lastError); } catch (e) {}
+        });
+      });
+    } catch (e) {}
+  })();
+
   const DATA_KEY = 'xam_data_v1';
   const META_KEY = 'xam_meta_v1';
   const AI_KEY = 'xam_ai_cfg_v1';
@@ -284,7 +308,11 @@
     // auto 档自带高亮（对齐商店版 view.js renderSettings seg on 判定 lang===v），不再高亮解析出的实际语言
     const paintLang = (lang) => {
       const eff = ['auto', 'zh', 'en', 'ja'].indexOf(lang) >= 0 ? lang : 'auto';
-      langSwitchEl.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === eff));
+      langSwitchEl.querySelectorAll('button').forEach((b) => {
+        const on = b.dataset.lang === eff;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     };
     SET.getSettings((s) => paintLang(s.lang || 'auto'));
     langSwitchEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -385,7 +413,8 @@
   });
   // 四角位置重新生效：同时清掉页面里拖出来的自由位置与贴边记忆
   $('rankPos').addEventListener('change', (e) => {
-    SET.saveSettings({ rankPos: e.target.value, rankPosFree: null, rankHiddenEdge: null }, savedFlash);
+    // 整合面板：位置归外壳，选四角同时移动整合面板（rankPos 一并写保旧口径）
+    SET.saveSettings({ rankPos: e.target.value, rankPosFree: null, rankHiddenEdge: null, panelPos: e.target.value, panelPosFree: null, panelHiddenEdge: null }, savedFlash);
   });
   bindSelect('rankLimit', 'rankLimit');
   bindToggle('mutualTracker', 'mutualTracker');
@@ -589,7 +618,7 @@
       chrome.permissions.request({ origins: [pattern] }, (granted) => {
         cb(!chrome.runtime.lastError && !!granted);
       });
-    } catch (e) { cb(true); }
+    } catch (e) { cb(false); } // 第五轮 C：request 同步抛错（非法 pattern 等）此前假报已授权，保存后 AI/导入才静默失败；改报未授权走既有降级提示
   }
 
   // 文章导入（v1.9.108）：默认地址失焦/回车保存；非内置站点同步申请域名权限（与 AI 自定义端点同口径）
@@ -602,8 +631,10 @@
     return !!artOriginOf(url);
   }
   function artPermPattern(url) {
-    const o = artOriginOf(url);
-    return o ? o + '/*' : '';
+    // 第五轮 C：match pattern 不许带端口（无端口即匹配任意端口）；此前
+    // origin 直拼 https://host:8443/* 为非法 pattern，request 必失败，
+    // 带端口的文章站永远申请不到权限（同 background hasHostPerm 口径）。
+    try { const u = new URL(String(url || '')); return u.hostname ? u.protocol + '//' + u.hostname + '/*' : ''; } catch (e) { return ''; }
   }
   /* ART-PERM-PURE-END */
   function requestArtOrigin(url, cb) {
@@ -655,8 +686,10 @@
     return !!aiOriginOf(base);
   }
   function aiPermPattern(base) {
-    const o = aiOriginOf(base);
-    return o ? o + '/*' : '';
+    // 第五轮 C：同 artPermPattern 去端口——Ollama 预设 http://localhost:11434
+    // 此前拼出非法 pattern http://localhost:11434/*，保存必报未授权，
+    // 而 manifest 预置的是 http://localhost/*（任意端口）。
+    try { const u = new URL(String(base || '')); return u.hostname ? u.protocol + '//' + u.hostname + '/*' : ''; } catch (e) { return ''; }
   }
   /* AI-PERM-PURE-END */
 
@@ -853,7 +886,7 @@
     try {
       chrome.runtime.sendMessage({ type: 'xam_meta_replace', meta: patch || {}, reviveNotes: reviveNotes || [] }, (res) => {
         const err = chrome.runtime && chrome.runtime.lastError;
-        done(err ? String(err.message || err) : (res && res.ok === false ? String(res.error || 'meta-save-failed') : null));
+        done(err ? String(err.message || err) : (res && res.ok === false ? String(res.error || L3('保存失败，请重试；仍不行请刷新设置页再试', 'Save failed — retry, or reload the settings page', '保存に失敗しました。再試行するか設定ページを再読み込みしてください')) : null)); // 第九轮 D：此前露英文码 meta-save-failed
       });
     } catch (e) {
       // 兜底：消息通道不可用时退回本地写，保证设置页仍可用；读失败禁止整包写回
@@ -878,6 +911,10 @@
       return;
     }
     box.innerHTML = '';
+    // 备注上限 5000 条（background NOTES_CAP）：逐行 appendChild 进活 DOM
+    // 反复失效样式/布局，先攒 DocumentFragment 一次挂载，行与监听不变；
+    // 无 fragment 的宿主（测试桩）回退直挂，不抛错断后续初始化
+    const frag = document.createDocumentFragment ? document.createDocumentFragment() : null;
     handles.forEach((h) => {
       const n = metaNotes[h] || {};
       const item = document.createElement('div');
@@ -924,8 +961,9 @@
         });
       });
       item.appendChild(dot); item.appendChild(nm); item.appendChild(nt); item.appendChild(del);
-      box.appendChild(item);
+      (frag || box).appendChild(item);
     });
+    if (frag) box.appendChild(frag);
   }
 
   function loadMetaUi() {
@@ -1000,19 +1038,19 @@
     'xam_earnings_v1', 'xam_earnings_sync_v1', 'xam_earnings_backfill_v1',
     'xam_post_archive_v1', 'xam_post_snaps_v1', 'xam_account_profile_v1',
     'xam_benchmarks_v1', 'xam_workbench_bm_v1', 'xam_voice_v1', 'xam_voice_looks_v1',
-    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1',
+    'xam_studio_v1', 'xam_ask_history_v1', 'xam_my_formula_v1', 'xam_follower_insights_v1',
     'xam_reply_review_v1', 'xam_metric_alert_v1', 'xam_hot_peek_v1',
     'xam_onboard_style_v1', 'xam_mutual_v1', 'xam_mutual_run_v1',
     'xam_earnings_content_v1', 'xam_earn_tpl_v1', 'xam_earn_auto_v1',
     'xam_hot_cache_v1', 'xam_hot_tpl_v1', '__XAM_HOT_RES__',
     'xam_bk_folders', 'xam_ai_sprite_state_v1', 'xam_rel_v1', 'xam_bm_rate_gate_v1', 'xam_trend_v1', 'xam_celebrate_v1',
-    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1',
+    'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1',
     'xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1', 'xam_share_poster_tpl_v1', 'xam_exposure_advice_v1'
   ];
   const EXPORT_EXTRA_KEYS = __SK ? __SK.EXPORT_EXTRA_KEYS.slice()
-    : ['xam_fl_hist', 'xam_fl_dom',       'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+    : ['xam_fl_hist', 'xam_fl_dom',       'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xamAuthorNotes'];
   const SERVER_STATE_KEYS = __SK && Array.isArray(__SK.SERVER_STATE_KEYS) ? __SK.SERVER_STATE_KEYS.slice()
-    : ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1']; // round3：服务端状态不随备份旅行
+    : ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1']; // round3：服务端状态不随备份旅行
   const EXPORT_HISTORY_KEYS = __SK ? __SK.exportHistoryKeys()
     : EXPORT_EXTRA_KEYS.concat(ACCOUNT_SCOPED_KEYS.filter((k) => EXPORT_EXTRA_KEYS.indexOf(k) < 0 && SERVER_STATE_KEYS.indexOf(k) < 0));
   const EXPORT_UI_KEYS = __SK ? __SK.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1'];
@@ -1029,7 +1067,11 @@
    *   含路径/事件细节，不随数据备份旅行。
    * - xam_update_state_v1 不入：版本更新状态机（忽略版本/稍后冷却/退避），
    *   是本机版本相关瞬时状态，导入会把旧版本的忽略/冷却带到新装机。 */
-  const EXPORT_LOCAL_KEYS = __SK && Array.isArray(__SK.EXPORT_LOCAL_KEYS) ? __SK.EXPORT_LOCAL_KEYS.slice() : ['xam_unfollow_quota_v1'];
+  const EXPORT_LOCAL_KEYS = __SK && Array.isArray(__SK.EXPORT_LOCAL_KEYS) ? __SK.EXPORT_LOCAL_KEYS.slice() : ['xam_unfollow_quota_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2'];
+  // 第七轮 B：深度解读历史动态键族（xam_deep_read_v1:<handle>，200 条/账号）；
+  // 作者备注 xamAuthorNotes 已入 EXPORT_EXTRA_KEYS。两者此前不在备份、换机即丢。
+  const DEEP_READ_PREFIX = __SK && typeof __SK.DEEP_READ_PREFIX === 'string' ? __SK.DEEP_READ_PREFIX : 'xam_deep_read_v1:';
+  const MARKER_KEYS = ['xam_rel_clean_v2', 'xam_earn_purge_v2']; // 一次性清理标记：只认有限正数
   const EXPORT_KEY_CAP = 2000000; // 与 parseImport 单键上限同口径：超限键导出即跳过并警告，不做「导得出导不回」的假完整备份
 
   function exportKeyList(includeHistory, includeUi) {
@@ -1053,16 +1095,38 @@
     };
     if (o.includeKey) payload.ai.key = typeof ai.key === 'string' ? ai.key.trim().slice(0, 500) : ''; // 第四十轮 E：导出 Key 同保存/测试 trim+封顶，脏存储带空白不再原样进备份
     const skipped = [];
-    exportKeyList(o.includeHistory, o.includeUi).forEach((k) => {
-      if (r[k] === undefined) return;
-      const v = (k === 'xam_earn_tpl_v1' || k === 'xam_hot_tpl_v1') ? stripTplCreds(r[k], 0) : r[k]; // round7 导出侧同样剥模板凭据
+    const putExtra = (k, v) => {
       // round9：超导入单键上限的键导出侧直接跳过并记入 _skipped，
       // 调用方必须给用户可见警告列清跳过了什么（此前静默带出、导入时才被跳过）。
       let size = 0;
       try { size = JSON.stringify(v).length; } catch (e) { size = EXPORT_KEY_CAP + 1; }
       if (size > EXPORT_KEY_CAP) { skipped.push(k); return; }
       payload.extra[k] = v;
+    };
+    exportKeyList(o.includeHistory, o.includeUi).forEach((k) => {
+      if (r[k] === undefined) return;
+      // 第七轮 B：保险库导出侧先过与导入同口径 normalizeImportVault 再体积
+      // 检查——此前整包原样进文件，服务端状态（pro_sync/pro_quota/grok_quota）、
+      // 模板 headers.Authorization、伪造 license 全带出，顶层剥离形同虚设。
+      // 作者备注/一次性标记同理导出即归一，往返口径一致。
+      let v;
+      if (k === 'xam_earn_tpl_v1' || k === 'xam_hot_tpl_v1') v = stripTplCreds(r[k], 0); // round7 导出侧同样剥模板凭据
+      else if (k === 'xam_acct_vault_v1') v = normalizeImportVault(r[k], 0);
+      else if (k === 'xamAuthorNotes') v = normalizeImportAuthorNotes(r[k]);
+      else if (MARKER_KEYS.indexOf(k) >= 0) { v = normalizeImportMarker(r[k]); if (v === null) return; }
+      else v = r[k];
+      putExtra(k, v);
     });
+    // 第七轮 B：深度解读动态键随历史导出（调用方 getKeys 枚举后读入 res）；
+    // handle 非法键不导出，合法键归一为小写 handle，值过导入同口径归一。
+    if (o.includeHistory) {
+      for (const k of Object.keys(r)) {
+        const h = deepReadKeyHandle(k);
+        if (!h || r[k] === undefined) continue;
+        const v = normalizeImportDeepRead(r[k]);
+        if (v) putExtra(DEEP_READ_PREFIX + h, v);
+      }
+    }
     if (skipped.length) payload._skipped = skipped;
     return payload;
   }
@@ -1094,6 +1158,44 @@
       if (txt) out.set(h, { t: txt, c: /^#[0-9a-fA-F]{6}$/.test(v.c || '') ? v.c : '#1d9bf0' });
     }
     return Object.fromEntries(out);
+  }
+  // 第七轮 B：作者备注归一（同 notes 的 handle 口径 impHandle）；形状同
+  // author-insights 落盘 {handle:{text<=120,updatedAt}}，封顶 500 条按
+  // updatedAt 保留最近（LRU 序输出），导出/导入共用此函数保证往返相等。
+  function normalizeImportAuthorNotes(raw) {
+    const out = new Map();
+    if (!plainObj(raw)) return {};
+    for (const k of Object.keys(raw)) {
+      const h = impHandle(k); if (!h) continue;
+      const v = raw[k];
+      const txt = (typeof v === 'string' ? v : (plainObj(v) && typeof v.text === 'string' ? v.text : ''))
+        .replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!txt) continue;
+      const ts = plainObj(v) ? impNum(v.updatedAt) : null;
+      out.set(h, { text: txt, updatedAt: ts != null && ts > 0 ? Math.min(Math.floor(ts), Date.now()) : 0 });
+    }
+    const rows = Array.from(out.entries()).sort((a, b) => a[1].updatedAt - b[1].updatedAt).slice(-500);
+    return Object.fromEntries(rows);
+  }
+  // 第七轮 B：一次性清理标记只认有限正数（rel_clean 存 1、earn_purge 存
+  // 时间戳），crafted 对象/字符串不落盘冒充已清理。
+  function normalizeImportMarker(raw) {
+    const n = impNum(raw);
+    return n != null && n > 0 ? Math.min(Math.floor(n), 4102444800000) : null;
+  }
+  // 第七轮 B：深度解读动态键 handle 校验（crafted 非法 handle 整键剥离）
+  function deepReadKeyHandle(key) {
+    if (typeof key !== 'string' || key.indexOf(DEEP_READ_PREFIX) !== 0) return '';
+    return impHandle(key.slice(DEEP_READ_PREFIX.length));
+  }
+  function deepReadKeysFrom(keys) {
+    return (Array.isArray(keys) ? keys : []).filter((k) => deepReadKeyHandle(k));
+  }
+  // 深度解读值归一：{entries:[...]} 封顶 200 条（同 post-deep-read
+  // MAX_ENTRIES），条目 sanitize 同导入口径；形状不对返回 null 不覆盖本地。
+  function normalizeImportDeepRead(raw) {
+    if (!plainObj(raw) || !Array.isArray(raw.entries)) return null;
+    return { entries: raw.entries.slice(0, 200).map((e) => sanitizeImportValue(e, 0)) };
   }
   function normalizeImportRel(raw) {
     const out = new Map();
@@ -1305,6 +1407,8 @@
         try {
           if (JSON.stringify(j.extra[k]).length > EXPORT_KEY_CAP) { skipped.push(k); return; }
           if (k === EXPORT_LOCAL_KEYS[0]) { const q = normalizeImportQuota(j.extra[k]); if (q) extra[k] = q; } // round9 配额专用归一，合并（同日取大）由 background 串行段做
+          else if (MARKER_KEYS.indexOf(k) >= 0) { const m = normalizeImportMarker(j.extra[k]); if (m !== null) extra[k] = m; } // 第七轮 B 一次性标记只认有限正数
+          else if (k === 'xamAuthorNotes') extra[k] = normalizeImportAuthorNotes(j.extra[k]); // 第七轮 B 作者备注 handle 归一+500 封顶
           else if (k === 'xam_rel_v1') extra[k] = normalizeImportRel(j.extra[k]);
           else if (k === 'xam_acct_vault_v1') extra[k] = normalizeImportVault(j.extra[k], 0);
           else if (k === 'xam_active_account_v1') { const ah = impHandle(j.extra[k]); if (ah) extra[k] = ah; } // 第三十九轮 E：备份里活跃账号非法时跳过不写 ''，不把现有活跃标记清掉（换仓门控靠它判串号）
@@ -1314,6 +1418,17 @@
           else extra[k] = sanitizeImportValue(j.extra[k], 0, { str: 200000, arr: 20000 }); // 非账号域键同样 sanitize，不原样落盘
         } catch (e) {}
       });
+      // 第七轮 B：深度解读动态键导入——handle 合法才收（归一小写），
+      // crafted 非法 handle/超大键剥离，值过同口径归一（200 条封顶）。
+      for (const k of Object.keys(j.extra)) {
+        const h = deepReadKeyHandle(k);
+        if (!h || j.extra[k] === undefined) continue;
+        try {
+          if (JSON.stringify(j.extra[k]).length > EXPORT_KEY_CAP) { skipped.push(DEEP_READ_PREFIX + h); continue; }
+          const v = normalizeImportDeepRead(j.extra[k]);
+          if (v) extra[DEEP_READ_PREFIX + h] = v;
+        } catch (e) {}
+      }
     }
     const normAi = normalizeImportAi(j.ai);
     const me = plainObj(j.metaExtra) ? j.metaExtra : {};
@@ -1378,7 +1493,20 @@
   $('expBtn').addEventListener('click', () => withSwapGate(() => {
     const incHistory = $('expIncludeHistory').checked;
     const incUi = $('expIncludeUi').checked;
-    const keys = EXPORT_BASE_KEYS.concat(exportKeyList(incHistory, incUi));
+    // 第七轮 B：深度解读动态键先 getKeys 枚举（不读整库），合法 handle
+    // 键并入读盘清单；无 getKeys 的旧环境退回 get(null) 只取键名过滤。
+    const withDeepKeys = (cb) => {
+      if (!incHistory) { cb([]); return; }
+      try {
+        if (chrome.storage.local.getKeys) {
+          chrome.storage.local.getKeys((all) => { void chrome.runtime.lastError; cb(deepReadKeysFrom(all)); });
+        } else {
+          chrome.storage.local.get(null, (all) => { void chrome.runtime.lastError; cb(deepReadKeysFrom(Object.keys(all || {}))); });
+        }
+      } catch (e) { cb([]); }
+    };
+    withDeepKeys((deepKeys) => {
+    const keys = EXPORT_BASE_KEYS.concat(exportKeyList(incHistory, incUi), deepKeys);
     chrome.storage.local.get(keys, (res) => {
       if (chrome.runtime.lastError) { $('dataStats').textContent = t('操作失败：') + chrome.runtime.lastError.message; return; } // 第三十四轮 E：导出读盘失败不再报「导入失败」
       const payload = buildExportPayload(res || {}, {
@@ -1401,6 +1529,7 @@
       }
       if (text.length > 20 * 1024 * 1024) warn.push(t('文件过大'));
       if (warn.length) $('dataStats').textContent = '⚠️ ' + warn.join(' · ');
+    });
     });
   }));
 
@@ -1687,8 +1816,11 @@
 
     // 监听内容脚本回报进度
     try {
-      chrome.runtime.onMessage.addListener((msg) => {
+      chrome.runtime.onMessage.addListener((msg, sender) => {
         if (!msg || msg.type !== 'xam_arc_progress') return;
+        if (!sender || sender.id !== chrome.runtime.id ||
+            (sender.frameId !== 0 && sender.frameId !== undefined) ||
+            !/^https:\/\/(?:[a-z0-9-]+\.)?(?:x|twitter)\.com\//.test(sender.url || '')) return; // 第九轮 A：进度只认 X 页内容脚本（sender 门同 bridge 口径：伪造进度不进设置页）
         if (msg.phase === 'start') {
           setCollecting(true);
           setMsg(t('正在收集 @') + (msg.handle || '') + t(' 的原创主贴，X 页面会自动向下滚动…'));
@@ -2773,7 +2905,7 @@
           '<span class="lic-perk">' + (SP.PRO_MASCOT_MINI_SVG || '') + 'Pro</span>';
         statusEl.parentNode.insertBefore(row, statusEl);
         // 第二十四轮 E：服务端未上线勿宣称——云同步/官方分身包/Pro 云端
-        // 出稿当前不是已解锁权益（monetization-config 31 项清单为准），
+        // 出稿当前不是已解锁权益（monetization-config 32 项清单为准），
         // 精灵图标只作原版权益位保留，旁注诚实降级。
         const sn = document.createElement('p');
         sn.className = 'note'; sn.id = 'licServerNote';
@@ -2822,8 +2954,16 @@
       } else if (!r.ok && r.reason === 'storage') {
         statusEl.textContent = t('❌ 密钥有效但保存失败，请重试');
         statusEl.className = 'mut-status is-error';
+      } else if (!r.ok && r.reason === 'format') {
+        // 第九轮 D：格式错与签名错分开说——前者多半粘错内容，后者是串被改动
+        statusEl.textContent = L3('❌ 这不像一枚注册密钥：应是 XH1. 开头的一整串，请确认没有粘错内容、没有漏掉首尾',
+          '❌ This does not look like a license key: it should be one long string starting with XH1. — check you pasted the right text, in full',
+          '❌ ライセンスキーらしくありません：XH1. で始まる一続きの文字列のはずです。貼り間違いや欠けがないか確認してください');
+        statusEl.className = 'mut-status is-error';
       } else if (!r.ok) {
-        statusEl.textContent = t('❌ 密钥无效：请核对是否复制完整（XH1. 开头的一整串）');
+        statusEl.textContent = L3('❌ 密钥校验没通过：复制看似完整但内容可能被改动或不是本产品的密钥，请从购买处重新复制一整串再试',
+          '❌ Key verification failed: it looks complete but may have been altered, or is not a key for this product — copy the full string again from where you bought it',
+          '❌ キーの検証に失敗しました：欠けはなさそうですが改変されたか別製品のキーかもしれません。購入元から一続きでコピーし直してください');
         statusEl.className = 'mut-status is-error';
       }
     });
@@ -3067,15 +3207,37 @@
   // 账号情报小选项卡：五节（基本显示/悬停卡与淡化/布局与数量/标签开关/内容方向词典）点标签切换，默认第一个
   const intelTabs = Array.prototype.slice.call(document.querySelectorAll('.intel-tab'));
   const intelPanels = Array.prototype.slice.call(document.querySelectorAll('[data-intel-panel]'));
+  intelTabs.forEach((b) => {
+    b.id = 'intel-tab-' + b.dataset.intelTab;
+    const pn = intelPanels.find((x) => x.dataset.intelPanel === b.dataset.intelTab);
+    if (pn) {
+      pn.id = 'intel-panel-' + b.dataset.intelTab;
+      b.setAttribute('aria-controls', pn.id);
+      pn.setAttribute('aria-labelledby', b.id);
+    }
+  });
   const selectIntelTab = (key) => {
     intelTabs.forEach((b) => {
       const on = b.dataset.intelTab === key;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1; // roving：Tab 只停选中节，方向键切换
     });
     intelPanels.forEach((pn) => { pn.hidden = pn.dataset.intelPanel !== key; });
   };
   intelTabs.forEach((b) => b.addEventListener('click', () => selectIntelTab(b.dataset.intelTab)));
+  const intelTablist = document.querySelector('.intel-tabs');
+  if (intelTablist) intelTablist.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const i = intelTabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? intelTabs.length - 1
+      : (i + (e.key === 'ArrowRight' ? 1 : -1) + intelTabs.length) % intelTabs.length;
+    e.preventDefault();
+    selectIntelTab(intelTabs[j].dataset.intelTab);
+    intelTabs[j].focus();
+  });
+  if (intelTabs.length) selectIntelTab((intelTabs.find((b) => b.classList.contains('on')) || intelTabs[0]).dataset.intelTab);
 
   // 卡片手风琴：点击标题展开，同组内一次只展开一个；标题可键盘操作（Enter/空格 + aria-expanded）
   document.querySelectorAll('.group').forEach((grp) => {
@@ -3391,8 +3553,8 @@
         }:null;
         barData=DC.chartBars(daily,model.series,forecast,EC.payoutStats);
         h+='<div class="dash-chart"><div class="dash-lab">'+t('每期实发')+(forecast?' · '+t('虚线为下次预估'):'')+'</div><div class="dash-bars">'+
-          barData.map((b,i)=>'<div class="dash-bar-col'+(b.kind==='forecast'?' is-forecast':'')+'" data-bar="'+i+'" tabindex="0" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+
-          '</div><div class="dash-bardetail" data-bar-detail></div></div>';
+          barData.map((b,i)=>'<div class="dash-bar-col'+(b.kind==='forecast'?' is-forecast':'')+'" data-bar="'+i+'" tabindex="0" role="img" aria-label="'+b.date+' '+usd(b.amount)+(b.kind==='forecast'?' '+t('预估'):'')+'" title="'+b.date+' '+usd(b.amount)+'"><i style="height:'+Math.round(b.h*100)+'%"></i><span>'+b.date.slice(5)+'</span></div>').join('')+
+          '</div><div class="dash-bardetail" data-bar-detail aria-live="polite"></div></div>';
       }
       if(model.hasData){
         const cv=model.cycleViews;
@@ -3583,7 +3745,7 @@
       const s=(r&&r['xam_settings_v1'])||{};
       // 与 settings.js 同口径迁移旧默认（商店版 settingsFromStorage）：无版本标记时 24→12、5→10
       var rvWin=s.replyReviewWindowHours,rvBat=s.replyReviewBatchLimit;
-      if(!s.replyReviewDefaultsVersion){if(Number(rvWin)===24)rvWin=12;if(Number(rvBat)===5)rvBat=10;}
+      if(!(strictNumOpt(s.replyReviewDefaultsVersion)>=2)){if(strictNumOpt(rvWin)===24)rvWin=12;if(strictNumOpt(rvBat)===5)rvBat=10;} // 第七轮 B：显示侧重复迁移同 settings strictNum>=2 口径
       if($('rvWindow'))$('rvWindow').value=String(rvWin||12);
       if($('rvBatch'))$('rvBatch').value=String(rvBat||10);
       if($('rvInterval'))$('rvInterval').value=String(s.replyReviewIntervalMinutes||60);

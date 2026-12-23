@@ -93,12 +93,20 @@
   async function loadState() {
     const r = await sendBG({ type: 'xam_mutual_get' });
     const d = (r && r.data) || {};
-    baseSavedAt = d.savedAt || 0;
-    ST = Object.assign(blankState(), d);
+    baseSavedAt = (typeof d.savedAt === 'number' && isFinite(d.savedAt) && d.savedAt > 0) ? d.savedAt : 0;
+    ST = Object.assign(blankState(), (d && typeof d === 'object' && !Array.isArray(d)) ? d : {});
     delete ST.unfollowers;   // v1.9.127：死字段，旧盘上数据顺手清掉
+    // 第五轮 C：xam_mutual_get 回的是盘上原样（导入畸形形状绕过 set 侧
+    // normMutualData），history 非数组此前在检测完成 unshift 时抛错、
+    // 名单为数组时按下标键冒充账号表。读侧归一化降级为默认空形状。
     ['following', 'followers', 'seen', 'everMutual', 'stars', 'ignored', 'activity'].forEach((k) => {
-      if (!ST[k] || typeof ST[k] !== 'object') ST[k] = {};
+      if (!ST[k] || typeof ST[k] !== 'object' || Array.isArray(ST[k])) ST[k] = {};
     });
+    ST.history = (Array.isArray(ST.history) ? ST.history : [])
+      .filter((x) => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 30);
+    if (!ST.diag || typeof ST.diag !== 'object' || Array.isArray(ST.diag)) ST.diag = {};
+    if (typeof ST.lastScanAt !== 'number' || !isFinite(ST.lastScanAt) || ST.lastScanAt < 0) ST.lastScanAt = 0;
+    if (typeof ST.lastCount !== 'number' || !isFinite(ST.lastCount) || ST.lastCount < 0) ST.lastCount = 0;
     return ST;
   }
   function saveState() {
@@ -544,7 +552,7 @@
     let ok = 0, fail = 0, streak = 0;
     for (let i = 0; i < list.length; i++) {
       try { if (!chrome.runtime.id) { setStatus(t('扩展已更新，请刷新页面后继续')); break; } } catch (e) { break; } // 孤儿脚本停写
-      if (bulkStop) break;
+      if (bulkStop || !enabled) break; // 关开关双保险：applySettings 已 stopBulk，此处再拦一轮
       setStatus(t('取关中 ') + (i + 1) + '/' + list.length + t('（成功 ') + ok + t('，失败 ') + fail + '）');
       const r = await unfollowOne(list[i]);
       if (r.ok) { ok++; streak = 0; delete ST.following[list[i]]; delete ST.everMutual[list[i]]; await saveState(); }
@@ -595,8 +603,9 @@
     // 第二十四轮：状态文案此前拼数字 user id（「已取关 @12345」），改显 handle；
     // everMutual 与批量取关同口径一并清（原版无关系梳理，此为自有功能一致性修复）。
     if (r.ok) { const who = (ST.following[id] && ST.following[id].handle) || (ST.followers[id] && ST.followers[id].handle) || ''; delete ST.following[id]; if (ST.everMutual) delete ST.everMutual[id]; const sv = await saveState(); setStatus(who ? t('已取关 @') + who : L3('已取关', 'Unfollowed', 'フォローを解除しました')); return { ok: !sv || sv.ok !== false, error: sv && sv.ok === false ? (sv.error || t('保存失败，请重试')) : undefined }; }
-    setStatus(t('取关失败：') + (r.error || t('未知错误')));
-    return { ok: false, error: r.error || t('未知错误') };
+    const failMsg = r.error || L3('没取关成（原因不明）：刷新 X 页面后重试，或到对方主页手动取关', 'Unfollow did not go through (unknown reason): refresh X and retry, or unfollow from their profile', 'フォロー解除できませんでした（原因不明）：X を再読み込みして再試行するか、プロフィールから手動で解除してください'); // 第九轮 D：「未知错误」无下一步
+    setStatus(t('取关失败：') + failMsg);
+    return { ok: false, error: failMsg };
   }
   async function ignoreUser(id) {
     if (!ST) await loadState();
@@ -616,7 +625,11 @@
   /* ============ 设置接线（页面上不再有任何 UI） ============ */
   function applySettings(s) {
     if (s) S = s;
+    const was = enabled;
     enabled = S.mutualTracker === true;
+    // 第四轮 B（最高优先）：关开关立即停 bulk 取关——写操作不许在功能
+    // 已关闭后继续逐个执行；循环每轮查 bulkStop，等待段同样退出。
+    if (was && !enabled && bulking) stopBulk();
   }
   window.XAM.Mutual = {
     getState: () => loadState(),
@@ -652,8 +665,10 @@
       if (!msg || msg.type !== 'xam_mutual_cmd') return;
       // sender 门（同 bridge.js 口径）：bulk/unfollow 是写操作，只认本扩展
       // 顶层帧/扩展页发送方，不认来历不明的发送方。
-      if (!sender || sender.id !== chrome.runtime.id ||
-          (sender.frameId !== 0 && sender.frameId !== undefined)) return;
+      const __optUrl = chrome.runtime.getURL('src/options.html');
+      if (!sender || sender.id !== chrome.runtime.id || typeof sender.url !== 'string' ||
+          !(sender.url === __optUrl || sender.url.indexOf(__optUrl + '?') === 0 ||
+            sender.url.indexOf(__optUrl + '#') === 0)) return; // 第九轮 A：只认设置页本体（同 background isOptionsSender），X 页内容脚本不得借道发写指令
       const cmd = msg.cmd;
       if (['scan', 'deepPage', 'bulk', 'unfollow', 'ignore', 'star'].indexOf(cmd) >= 0 && !accountOk(msg, reply)) return true;
       const replyResult = (p) => { Promise.resolve(p).then((r) => { if (reply) reply(r && typeof r === 'object' ? r : { ok: true }); }).catch((e) => { if (reply) reply({ ok: false, error: String((e && e.message) || e) }); }); };

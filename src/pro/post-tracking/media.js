@@ -102,6 +102,7 @@
     tile.appendChild(badge);
     tile.setAttribute('aria-label',src?L('播放视频','Play video'):L('打开原帖看视频','Open post to watch video'));
     if(src) tile.onclick=e=>{
+      if(e.isTrusted===false) return; // 合成 click 不开播放器（同 ai-sprite gallery 口径）
       if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       e.preventDefault();
       e.stopPropagation();

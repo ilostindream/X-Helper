@@ -239,7 +239,7 @@
   function renderRankTab(s) {
     $('#qShowRank').checked = s.showRank !== false;
     $('#qRankLimit').value = String((() => { const n = (typeof s.rankLimit === 'number' ? s.rankLimit : (typeof s.rankLimit === 'string' && s.rankLimit.trim() !== '' ? Number(s.rankLimit) : NaN)); return isFinite(n) ? Math.min(20, Math.max(3, Math.round(n))) : 8; })()); // 第四十轮 E：同 norm clampInt(3,20,8)，true/'false' 不经 || 显示假条数
-    $('#qRankEdgeHide').checked = s.rankEdgeHide !== false;
+    $('#qRankEdgeHide').checked = s.panelEdgeHide !== false;   // 整合面板贴边口径
     renderColList(s);
   }
 
@@ -253,10 +253,10 @@
     XAM.settings.saveSettings({ rankLimit: n }, flashSaved);
   });
   $('#qRankEdgeHide').addEventListener('change', (e) => {
-    XAM.settings.saveSettings({ rankEdgeHide: e.target.checked }, flashSaved);
+    XAM.settings.saveSettings({ rankEdgeHide: e.target.checked, panelEdgeHide: e.target.checked }, flashSaved);
   });
   $('#qRankResetPos').addEventListener('click', () => {
-    XAM.settings.saveSettings({ rankPosFree: null, rankHiddenEdge: null }, flashSaved);
+    XAM.settings.saveSettings({ rankPosFree: null, rankHiddenEdge: null, panelPosFree: null, panelHiddenEdge: null }, flashSaved);   // 整合面板位置一并复位
   });
 
   /* ---------- 流速过滤完整设置：短推/长文子页签 + 双阈值 + 作用域 ---------- */
@@ -421,13 +421,19 @@
   /* ---------- 关于：主题 / 附加功能开关 / 更新说明 ---------- */
 
   const CHANGELOG = [
+    'v1.9.282',
+    '· 修复通知页点回复页面自动滚动、文字叠加',
+    '· 对齐商店版 0.1.38：深度解读、通知升级、分享高光、粉丝洞察（免费默认折叠）',
+    '· 引用帖专属风格、发布后直达详情、通知卡粉丝在前等八项跟进',
+    '· 年度报告移除，海报模板保留两套，互关标记默认头像上方',
+    '· 日语缺译不再裸露中文，Esc 分层与焦点回退补齐',
     'v1.9.281',
     '· 文章导入面板加收起/展开按钮，移除身份卡模块',
     '· 修复时间线停滚后页面上下跳动',
     'v1.9.280',
     '· 修复设置页发帖工具之后分组空白、创作者收益 esc 未定义报错',
     'v1.9.279',
-    '· 对齐商店版 0.1.29–0.1.31：年度报告、帖子追踪、时区口径统一',
+    '· 对齐商店版 0.1.29–0.1.31：帖子追踪、时区口径统一',
     '· i18n 词典拆分懒加载，后台与注入开销大幅下降；安全与无障碍多轮审计',
     '· 媒体备份不恢复，推文归档保留；Pro 服务端未上线诚实降级',
     'v1.9.278',
@@ -441,12 +447,6 @@
     'v1.9.276',
     '· 媒体备份功能已移除，推文归档保留',
     '· 权限收紧：去掉下载与媒体域名权限',
-    'v1.9.275',
-    '· 文章导入回退已验证基线，排版顺序与图片恢复',
-    '· 图片注释自动填入编辑字幕对话框并保存',
-    '· 原生代码块自动插入，可直接复制',
-    '· 新增停止导入，离开文章页自动清待续任务',
-    '· 文章撰写页隐藏热点/活跃面板，不阻碍行文',
     'v1.9.259',
     '· 本期曝光卡对齐原版：日历徽章/字号/行业均值标注',
     '· 涨跌幅按收益周期窗口对比，区间日期不再错位',
@@ -1494,7 +1494,7 @@
   XAM.settings.getSettings((s) => {
     applyLangDom();
     lastS = s;
-    renderPos(s.relPos || 'name');
+    renderPos(s.relPos || 'avatar');
     renderRows(s);
     renderFilters(s);
     renderHeat(s);

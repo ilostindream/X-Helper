@@ -14,14 +14,8 @@
   .pt-open>:not(.pt-list){display:none}
   .pt-list{padding:0 13px 12px;overflow:auto;overscroll-behavior:contain;color:var(--fg);font-variant-numeric:tabular-nums}
   .pt-filters{background:var(--bg);position:sticky;top:0;padding:6px 0 9px;gap:3px;z-index:1}
-  .pt-filters button{padding:4px 9px;border-radius:15px;font-size:12px;color:var(--mute);font-weight:600}
-  .pt-filters [data-load]{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
-  .pt-filters [data-load] svg{width:14px;height:14px}
-  .pt-list[aria-busy=true] .pt-filters [data-load]{color:var(--blue);cursor:wait}
-  @media(prefers-reduced-motion:no-preference){
-    .pt-list[aria-busy=true] .pt-filters [data-load] svg{animation:pt-refresh 1s linear infinite}
-    @keyframes pt-refresh{to{transform:rotate(360deg)}}
-  }
+  .pt-filters button[data-kind]{padding:4px 9px;border-radius:15px;font-size:12px;color:var(--mute);font-weight:600}
+  .pt-filters [data-load]{margin-left:auto}
   .pt-actions button{margin-left:auto}
   .pt-filters button:hover,.pt-nav button:hover{color:var(--blue)}
   .pt-post{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:9px}
@@ -50,10 +44,10 @@
   .pt-progress i{display:block;background:var(--blue);height:100%;border-radius:4px}
   .pt-progress i.pt-met{background:var(--ok)}
   .pt-actions{margin-top:11px;font-size:12px}
-  .pt-actions button,.pt-message button{border-radius:18px;font-weight:650;border:1px solid var(--line);padding:4px 12px;background:var(--bg)}
+  .pt-actions button,.pt-message button:not(.ins-refresh){border-radius:18px;font-weight:650;border:1px solid var(--line);padding:4px 12px;background:var(--bg)}
   .pt-actions button:hover,.pt-message button:hover{color:var(--blue);border-color:var(--blue)}
   .pt-message{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 8px;text-align:center;color:var(--mute)}
-  .pt-message button{margin-top:4px;color:var(--blue)}
+  .pt-message button:not(.ins-refresh){margin-top:4px;color:var(--blue)}
   .pt-message>.peek-spirit{position:static;flex:none;width:54px;height:46px}
   `;
   const authorSkeleton='<span class="sk sk-dot"></span><span class="sk sk-l1 w50"></span>';
@@ -87,7 +81,7 @@
       const loading=info===undefined;
       const title=info?.title || (info?L('查看原帖','View post'):L('暂时读不到原文','Preview unavailable'));
       const author=loading?authorSkeleton:info?xp.view.renderPostAuthor(info.author):'';
-      const summary=loading?summarySkeleton:
+      const summary=loading?xp.view.MASCOT_MINI_SVG+summarySkeleton:
         `<a class="pt-title" target="_blank" rel="noopener noreferrer" href="${url}">${esc(title)}</a>`;
       const labels=controller.labels();
       const metrics=xp.trackingDialog.fields.filter(k=>row.targets[k]).map(k=>{
@@ -103,12 +97,13 @@
         <div class="pt-summary"${loading?' role="status" aria-busy="true" aria-label="'+L('正在加载原文','Loading preview')+'"':''}>${summary}</div>
         ${metrics}
         ${row.mailLimited?'<small>'+L('上次达标时邮件额度已用完，未发送邮件','Last alert skipped because the email limit was reached')+'</small>':''}
-        ${row.mailFailed?'<small>'+L('上次邮件未能送达。','Last email failed.')+'</small>':''}
+        ${row.mailFailed?'<small>'+L('上次邮件未能送达','Last email failed')+'</small>':''}
         <div class="pt-actions"><a target="_blank" rel="noopener noreferrer" href="${url}">${L('查看原文 ↗','View on X ↗')}</a>
         <button type="button" data-manage="${row.id}">${L('追踪设置','Tracking settings')}</button></div></div>`;
     }
     function content() {
       if(status==='loading') return `<div class="pt-loading" role="status" aria-busy="true" aria-label="${L('正在读取追踪数据','Loading tracked posts')}">
+        ${xp.view.MASCOT_MINI_SVG}
         <div class="pt-filters">${'<span class="sk sk-pill"></span>'.repeat(4)}</div>
         <div class="pt-post">
           <div class="pt-header"><span class="sk sk-pill"></span>${authorSkeleton}</div>
@@ -126,17 +121,19 @@
         const action=status==='reloaded'?L('刷新 X 页面','Reload X'):
           restore?L('登录恢复权益','Sign in to restore'):
           inactive?L('查看 Pro 权益','View Pro'):login?L('登录X助手','Sign in to X Helper'):L('重试','Retry');
-        const message=!status?L('还没有追踪内容。打开帖子或文章，从「X助手帮我」中选择「追踪帖子」。','No goals yet. Open X Helper Assistant on a post or article and choose Track post.'):
-          controller.describe(restore?'login_required':inactive?'membership':status);
-        return `<div class="pt-message" role="status">${xp.view.renderPeekSpirit('week')}<span>${esc(message)}</span>
-          <button type="button" ${restore?'data-act="account-start"':'data-load'}>${status?action:L('刷新','Refresh')}</button></div>`;
+        const message=status?controller.describe(restore?'login_required':inactive?'membership':status):
+          L('打开帖子或文章，从「X助手帮我」中选择「追踪帖子」','Open X Helper Assistant on a post or article and choose Track post');
+        const heading=status?xp.view.renderPeekSpirit('week'):xp.view.emptySpirit(L('还没有追踪内容','No tracked content yet'));
+        return `<div class="pt-message" role="status">${heading}<span>${esc(message)}</span>
+          ${status ? `<button type="button" ${restore?'data-act="account-start"':'data-load'}>${action}</button>` : xp.view.renderRefreshButton('', '', false, { attr: 'data-load' })}</div>`;
       }
       const filters=[['all',L('全部','All')],['post',L('帖子','Posts')],['article',L('文章','Articles')]]
         .map(([k,label])=>`<button type="button" data-kind="${k}" aria-pressed="${filter===k}">${label}</button>`).join('');
       const cards=rows.filter(r=>filter==='all'||filter===kindOf(r)).map(card).join('');
-      const hint=stale?`<div role="status" class="pt-message">${L('暂时无法更新，显示上次数据。','Unable to refresh. Showing previous data.')}</div>`:'';
-      return `<div class="pt-filters">${filters}<button type="button" data-load title="${L('刷新追踪数据','Refresh tracking data')}">${xp.view.ICONS.sync}${stale?L('重试','Retry'):L('刷新','Refresh')}</button></div>`+hint+
-        (cards||`<div class="pt-message">${filter==='article'?L('还没有追踪文章','No tracked articles'):L('还没有追踪帖子','No tracked posts')}</div>`);
+      const hint=stale?`<div role="status" class="pt-message">${L('暂时无法更新，显示上次数据','Unable to refresh. Showing previous data')}</div>`:'';
+      const refresh = xp.view.renderRefreshButton('', L('刷新追踪数据','Refresh tracking data'), list.getAttribute('aria-busy') === 'true', { attr: 'data-load', label: stale ? L('重试','Retry') : L('刷新','Refresh') });
+      return `<div class="pt-filters">${filters}${refresh}</div>`+hint+
+        (cards||xp.view.emptySpirit(filter==='article'?L('还没有追踪文章','No tracked articles'):L('还没有追踪帖子','No tracked posts')));
     }
     function render() {
       if(!nav?.isConnected) return;
@@ -182,7 +179,7 @@
       loader=token;
       const valid=()=>token===serial && currentKey()===key && selected && !document.hidden;
       if(!rows.length) {status='loading';render()}
-      else if(interactive) list.setAttribute('aria-busy','true');
+      else if(interactive) {list.setAttribute('aria-busy','true');render()}
       try {
         const result=await controller.list(interactive);
         if(!valid()) return;
@@ -221,7 +218,7 @@
         if(token===loader) {
           loader=null;
           list?.removeAttribute('aria-busy');
-          if(valid()) hydrate();
+          if(valid()) {render();hydrate()}
         }
       }
     }

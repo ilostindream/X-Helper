@@ -15,7 +15,12 @@
   // 各计数先 Number() 转换再钳 >=0，数值字符串（DOM/存储回读）照常计；
   // 此前 finite-only 把 '5000' 误判缺失（velocity 0、formatVelocity 0/h），
   // 与 text-core.velocity / workbench-core.velocityText 的同口径不一致。
-  const count = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const count = (v) => {
+    // 只认数字/数值字符串且封顶 1e12：true 洗成 1、超大值造天文流速
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return 0;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 && n <= 1e12 ? n : 0;
+  };
 
   /**
    * 单帖势能评分（0-100）。纯函数，不请求。
@@ -26,7 +31,10 @@
   function scoreTweet(t, now) {
     const ts = finite(now) ? now : Date.now();
     const o = t || {};
-    const createdAt = Number(o.createdAt) || ts;
+    let createdAt = typeof o.createdAt === 'number' || (typeof o.createdAt === 'string' && o.createdAt.trim())
+      ? Number(o.createdAt) : NaN;
+    if (Number.isFinite(createdAt) && createdAt >= 1e9 && createdAt < 1e11) createdAt *= 1000; // 秒级漂移换算
+    if (!Number.isFinite(createdAt) || createdAt <= 0 || createdAt > ts + 3600000) createdAt = ts; // 畸形/未来超前按未知
     const views = count(o.views);
     const ageHours = Math.max((ts - createdAt) / HOUR, 0.1);
     const velocity = views / ageHours;
@@ -59,7 +67,9 @@
 
   /** 流速展示（对齐 XGuru 0.1.24 radar.formatVelocity 向下截断）：341/h、1.8k/h、128k/h、1.2M/h */
   function formatVelocity(v) {
-    const n = Math.max(0, Number(v) || 0); // 商店版 radar.js:598 同口径
+    const raw = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN;
+    const n = Number.isFinite(raw) ? Math.max(0, raw) : 0; // Infinity 此前直达 UI 显示 InfinityM/h
+    if (n > 1e12) return '—';
     if (n < 1000) return Math.floor(n) + '/h';
     if (n < 1000000) {
       const k = n / 1000;

@@ -189,18 +189,18 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .sw { position: relative; display: inline-block; width: 42px; height: 24px; flex: none; cursor: pointer; } /* 原版 styles.js .switch */
 .sw input { position: absolute; opacity: 0; width: 0; height: 0; } /* 原版 styles.js .switch input */
 /* v1.9.110：开关的焦点必须看得见——input 本体是 0×0 隐藏的，通用 input:focus 画在它上面等于没有 */
-.sw input:focus-visible + i { outline: none; box-shadow: 0 0 0 2px rgba(29,155,240,.35); } /* 原版 styles.js .switch input:focus-visible + .slider */
+.sw input:focus-visible + i { outline: 2px solid #1d9bf0; outline-offset: 2px; } /* 原版 0.1.38 styles.js:149 .switch input:focus-visible + .slider */
 .sw i {
   position: absolute; inset: 0; border-radius: 12px;
-  background: #cfd9de; transition: background .18s ease; cursor: pointer; /* 原版 styles.js .switch .slider */
+  background: #a4a8ad; transition: background .18s ease; cursor: pointer; /* 原版 styles.js .switch .slider */
 }
 .sw i::after {
   content: ""; position: absolute; top: 2px; left: 2px;
   width: 20px; height: 20px; border-radius: 50%; background: #fff;
   transition: transform .18s cubic-bezier(.4, 0, .2, 1); box-shadow: 0 1px 3px rgba(0,0,0,.22); /* 原版 styles.js .switch .slider::before */
 }
-.sw input:checked + i { background: #00ba7c; } /* 原版 styles.js .switch input:checked + .slider（--ok） */
-@media (prefers-color-scheme: dark) { .sw i { background: #3e4144; } .sw input:checked + i { background: #00ba7c; } } /* 原版 styles.js .wrap.dark .switch .slider */
+.sw input:checked + i { background: #008f5d; } /* 原版 0.1.38 styles.js:147 checked #008f5d */
+@media (prefers-color-scheme: dark) { .sw i { background: #62666b; } .sw input:checked + i { background: #008f5d; } } /* 原版 styles.js .wrap.dark .switch .slider */
 .sw input:checked + i::after { transform: translateX(18px); }
 /* v1.9.53：开关的当前生效状态直接写在标签旁，避免「蓝色到底是不是启用」的歧义 */
 .xrk-state {
@@ -285,6 +285,9 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
 .note-item {
   display: flex; align-items: center; gap: 10px;
   border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; font-size: 13px;
+  /* 备注上限 5000 条全量建 DOM：屏外行跳过渲染（同 workbench .xwb-row 口径），
+     行高单行固定，intrinsic 估高取实测行高，视觉数值不变 */
+  content-visibility: auto; contain-intrinsic-size: auto 34px;
 }
 .note-item .nm { font-weight: 600; flex: 0 0 auto; }
 .note-item .nt { color: var(--tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
@@ -297,6 +300,18 @@ output { color: var(--blue-d); font-weight: 600; font-variant-numeric: tabular-n
   .brand .wordmark, .cap, .side-ft, #nav a i + * { display: none; }
   #nav a { justify-content: center; }
   .content { padding: 20px 16px 60px; }
+  /* 渲染实证第三轮：390px 窗口下 g-art「默认文章地址」行（260px 输入框+
+     保存钮）min-content 345px 超出卡片 292px 被 overflow:hidden 裁掉保存钮，
+     g-arc 日期行同理；行允许换行、控件可收缩，桌面宽度不受影响。 */
+  /* 同轮：页头 crumb 搜索框+语言切换 flex:none 不换行，390px 时语言钮
+     右缘到 487px 被推出视口并撑出横向滚动；窄屏换行收缩。 */
+  .crumb { flex-wrap: wrap; padding-inline: 16px; }
+  .search-box { flex: 1 1 140px; min-width: 0; margin-left: 0; }
+  .lang-switch { flex-wrap: wrap; }
+  .row { flex-wrap: wrap; }
+  .row > span { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .row input[type="text"], .row input[type="date"], .row select { min-width: 0; max-width: 100%; }
+  .row > span > input[type="text"] { flex: 1 1 160px; }
 }
 
 /* ===== v1.9.71 关系梳理（设置页内，纯后台） ===== */

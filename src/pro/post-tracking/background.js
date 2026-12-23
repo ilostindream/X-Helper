@@ -15,8 +15,23 @@
   const xp = root.XAM ||= {};
   const changed = {ok:false,code:'account_changed'};
   const running = new Map();
+  const chains = new Map();
 
+  // 同 owner+email 串行：多标签页并发 save/stop 时响应乱序会让本地
+  // active 标记停在旧值（stop 已生效、标记仍 true 反之亦然），
+  // automatic 轮询据此误判。SW 内单链排队，标记与服务端顺序一致；
+  // SW 休眠后链丢失无妨——在途请求本身保活 SW，醒来无在途可乱序。
   async function request(msg,sender,browser,api) {
+    const owner = msg?.owner, email = msg?.email;
+    if (typeof owner !== 'string' || typeof email !== 'string') return requestNow(msg,sender,browser,api);
+    const chainKey = owner + '\u0000' + email;
+    const prev = chains.get(chainKey) || Promise.resolve();
+    const run = prev.then(() => requestNow(msg,sender,browser,api), () => requestNow(msg,sender,browser,api));
+    chains.set(chainKey, run.then(() => {}, () => {}));
+    return run;
+  }
+
+  async function requestNow(msg,sender,browser,api) {
     const {owner,email,input} = msg;
     if (sender.id!==browser.runtime.id || sender.frameId!==0 || !sender.tab?.id || sender.tab.incognito ||
         !/^https:\/\/(?:[a-z0-9-]+\.)?(?:x|twitter)\.com\//.test(sender.url) || !/^[a-z0-9_]{1,15}$/.test(owner) ||
@@ -50,8 +65,13 @@
       if(!valid(after)) return changed;
       if(!email && !(after.xam_settings_v1?.proActive || licensed())) return {ok:false,code:'subscription_inactive'};
       if(typeof data?.active!=='boolean') return {ok:false,code:'connection'};
-      if((after[key] ?? after[legacy] ?? false)!==data.active) await local.set({[key]:data.active});
-      if(legacy in after) await local.remove(legacy); // 迁移完成清 legacy 键，不只增不减
+      // active 标记只是 automatic 轮询的本地闸：配额压满写不进去时
+      // 不拖垮已成功的服务端请求（旧口径整请求误报 connection，
+      // 用户重试 save/stop 反而重复操作）；标记下次请求再对齐。
+      try {
+        if((after[key] ?? after[legacy] ?? false)!==data.active) await local.set({[key]:data.active});
+        if(legacy in after) await local.remove(legacy); // 迁移完成清 legacy 键，不只增不减
+      } catch (e) {}
       return data;
     } catch(e) {
       if(e?.status>=500 || e?.status===408 || e?.reason==='invalid_response') return {ok:false,code:'connection'};

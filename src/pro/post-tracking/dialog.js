@@ -176,7 +176,7 @@
         <h2 id="notice-title">${esc(title)}</h2>
         ${success?'':'<p id="notice-message">'+esc(text)+'</p><button class="primary" autofocus>'+esc(action)+'</button>'}`;
       dialog.querySelector('.close').onclick=()=>dialog.close();
-      if(!success) dialog.querySelector('.primary').onclick=()=>{dialog.close();retry?.()};
+      if(!success) dialog.querySelector('.primary').onclick=ev=>{if(ev.isTrusted===false) return; dialog.close();retry?.()}; // 合成 click 不重试
       const timer=success?setTimeout(()=>dialog.close(),1600):null;
       dialog.onclose=()=>{
         clearTimeout(timer);
@@ -369,6 +369,7 @@
       }
       form.onsubmit=ev=>{
         ev.preventDefault();
+        if(ev.isTrusted===false) return; // open shadow 页面可达：合成 submit 不保存追踪设置
         if(busy || !ready || post.unavailable) return;
         const targets={};
         for(const k of fields) {
@@ -387,7 +388,7 @@
           {title:L('请选择通知方式','Choose how to get notified'),focus:input('plugin')});
         send({action:'save',targets,plugin,mail},form.querySelector('.primary'));
       };
-      stop.onclick=()=>send({action:'stop'},stop);
+      stop.onclick=ev=>{if(ev.isTrusted===false) return; send({action:'stop'},stop)}; // 合成 click 不停追踪
       form.querySelector('.close').onclick=form.querySelector('.cancel').onclick=()=>{cancel();dialog.close()};
       dialog.oncancel=ev=>{if(busy) ev.preventDefault();else cancel()};
       dialog.onclose=()=>{box.querySelector('.pt-player[open]')?.close();box.host.remove();if(active===dialog) active=null};

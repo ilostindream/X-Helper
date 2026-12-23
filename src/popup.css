@@ -17,7 +17,7 @@ body {
 button, a, .sw, .chk, .tab-btn { touch-action: manipulation; }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid #1d9bf0; outline-offset: 2px; border-radius: 4px; }
-.sw input:focus-visible + i { outline: none; box-shadow: 0 0 0 2px rgba(29,155,240,.35); } /* 原版 styles.js .switch input:focus-visible + .slider */
+.sw input:focus-visible + i { outline: 2px solid #1d9bf0; outline-offset: 2px; } /* 原版 0.1.38 styles.js:149 .switch input:focus-visible + .slider */
 input, select, textarea { caret-color: #1d9bf0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -228,7 +228,7 @@ input, select, textarea { caret-color: #1d9bf0; }
   width: 42px;
   height: 24px;
   border-radius: 12px;
-  background: #cfd9de;
+  background: #a4a8ad;
   transition: background .18s ease;
   cursor: pointer;
 } /* 原版 styles.js .switch .slider */
@@ -242,10 +242,10 @@ input, select, textarea { caret-color: #1d9bf0; }
   box-shadow: 0 1px 3px rgba(0,0,0,.22);
   transition: transform .18s cubic-bezier(.4, 0, .2, 1); /* 原版 styles.js .switch .slider::before */
 }
-.sw input:checked + i { background: #00ba7c; } /* 原版 styles.js .switch input:checked + .slider（--ok） */
+.sw input:checked + i { background: #008f5d; } /* 原版 0.1.38 styles.js:147 checked #008f5d */
 .sw input:checked + i::after { transform: translateX(18px); }
-body[data-theme="dark"] .sw i { background: #3e4144; } /* 原版 styles.js .wrap.dark .switch .slider */
-body[data-theme="dark"] .sw input:checked + i { background: #00ba7c; }
+body[data-theme="dark"] .sw i { background: #62666b; } /* 原版 styles.js .wrap.dark .switch .slider */
+body[data-theme="dark"] .sw input:checked + i { background: #008f5d; }
 
 .stats {
   padding: 10px 24px 4px;

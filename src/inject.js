@@ -34,6 +34,10 @@
     } catch (e) { return null; }
   }
   const worth = (u) => { const s = String(u || ''); return !!parseXUrl(s) && API_RE.test(s) && !SKIP_RE.test(s); };
+  // 0.1.36 通知流速：REST notifications/all|mentions 被 SKIP_RE 挡在被动
+  // 捕获外，velocity 的 globalObjects 分支因此永远吃不到数据。只对这两个
+  // 端点开窄通道克隆响应抽通知事件，不走 handleText 全量入库。
+  const isNotifRest = (u) => { const s = String(u || ''); return !!parseXUrl(s) && /\/i\/api\/2\/notifications\/(?:all|mentions)\.json(?:\?|$)/i.test(s); };
   const MAX_DEPTH = 20;
   const SEEN_CAP = 40000;
 
@@ -398,6 +402,7 @@
       lang: typeof L.lang === 'string' ? L.lang : '',
       sens: L.possibly_sensitive === true,
       isArticle: !!artRes, // core/radar.js:451
+      articleTitle: articleTitle || '', // 0.1.36 通知文章指标行标题匹配
       ts,
       kind
     };
@@ -1270,6 +1275,11 @@
       tweet.inReplyToStatusId || '';
     const msRaw = Number(details.created_at_ms != null ? details.created_at_ms
       : details.createdAtMs != null ? details.createdAtMs : tweet.createdAtMs);
+    // 0.1.38 net-tap native-post-id：只透传新帖 id+作者，供发送期间
+    // watchPost 捕获后直达详情（front 侧按本人 handle 校验）。原版
+    // net-tap.js:758 仅 !parent 发：回复走 reply-created 通道，不透传，
+    // 防回复 id 被误认成新帖直达目标。
+    if (!parent) post({ source: 'xam:native-post-id', id: String(id), authorHandle: String(handle) });
     push([{
       id: String(id), handle: String(handle), name: String(handle), avatar: '', uid: String(author.rest_id || author.restId || ''),
       txt: String(bodyText), parentId: String(parent || ''),
@@ -1279,9 +1289,43 @@
       kind: parent ? 'reply' : 'post',
     }]);
   }
+  // 0.1.36 通知流速徽章（原版 velocity.js captureNotifications 数据源）：
+  // 只抽最小事件（时间/文案/通知链接/目标帖 id）透传 content，不带正文。
+  function captureNotificationEvents(text, url) {
+    if ((!/^Notifications/i.test(opName(url)) && !isNotifRest(url)) || text.length > 12 * 1024 * 1024) return;
+    let json; try { json = JSON.parse(text); } catch (e) { return; }
+    const events = [];
+    const remember = (time, message, link, objects) => {
+      if (!message || !time || events.length >= 200) return;
+      const ids = [];
+      for (const object of objects || []) {
+        if (!object || typeof object !== 'object') continue;
+        const result = object.tweet_results?.result || object.tweetResults?.result;
+        const tweet = result?.tweet || result || object.tweet;
+        const id = String(tweet?.rest_id || tweet?.restId || tweet?.id_str || tweet?.id || '');
+        if (/^\d+$/.test(id) && ids.length < 20) ids.push(id);
+      }
+      events.push({ time, message: String(message).slice(0, 2000), url: String(link || '').slice(0, 500), ids });
+    };
+    const timeline = json.data?.viewer_v2?.user_results?.result?.notification_timeline?.timeline;
+    for (const instruction of timeline?.instructions || []) {
+      for (const entry of instruction.entries || []) {
+        const item = entry.content?.itemContent;
+        if (item?.itemType === 'TimelineNotification') {
+          remember(item.timestamp_ms, item.rich_message?.text, item.notification_url?.url, item.template?.target_objects);
+        }
+      }
+    }
+    for (const item of Object.values(json.globalObjects?.notifications || {})) {
+      if (!item || typeof item !== 'object') continue;
+      remember(item.timestampMs, item.message?.text, item.url?.url, item.template?.aggregateUserActionsV1?.targetObjects);
+    }
+    if (events.length) post({ source: SRC, type: 'notifications', events });
+  }
   function handleText(text, url) {
     respCount++;
     try { captureCreatedTweet(text, url); } catch (e) {}
+    try { captureNotificationEvents(text, url); } catch (e) {}
     if (text.length > 12 * 1024 * 1024) return;   // v1.9.111：超大响应不解析（时间线响应远小于此）
     const op = opName(url);
     const hasTweet = text.indexOf('"full_text"') !== -1 || text.indexOf('"fullText"') !== -1 ||
@@ -1347,6 +1391,9 @@
         }
         // v1.9.70：关系梳理与时间线抓取彻底解耦——不在此处观测、不抓时间线请求，
         // bearer / queryId 全部在用户点「开始检测」后由 mutScan 自主发现。
+        if (isNotifRest(url)) {
+          p.then((res) => { try { res.clone().text().then((t) => { try { captureNotificationEvents(t, url); } catch (e) {} }).catch(() => {}); } catch (e) {} }).catch(() => {});
+        }
         if (worth(url)) {
           p.then((res) => {
             try {
@@ -1410,6 +1457,12 @@
         if (this.__xamUrl) captureFavoriteTweetOp(String(this.__xamUrl), this.__xamMethod || 'GET', typeof body === 'string' ? body : '');
         if (this.__xamUrl && worth(this.__xamUrl)) {
           captureHotTpl(String(this.__xamUrl), this.__xamMethod || 'GET', typeof body === 'string' ? body : '', this.__xamHeaders);
+        }
+        if (isNotifRest(this.__xamUrl)) {
+          this.addEventListener('load', (ev) => {
+            if (ev && ev.isTrusted === false) return;
+            try { captureNotificationEvents(this.responseText || '', this.__xamUrl); } catch (e) {}
+          });
         }
         if (worth(this.__xamUrl)) {
           this.addEventListener('load', (ev) => {

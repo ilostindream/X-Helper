@@ -215,7 +215,12 @@
     const author = normHandle(raw.authorHandle || raw.handle || raw.author);
     const text = (typeof raw.text === 'string' ? raw.text : '').replace(/\s+/g, ' ').trim().slice(0, 500);
     if (!id || !author || !text) return null;
-    let createdAt = finite(raw.createdAt) ? raw.createdAt : (raw.createdAt instanceof Date ? raw.createdAt.getTime() : Date.parse(raw.createdAt || ''));
+    let createdAt = finite(raw.createdAt) ? raw.createdAt
+      : (raw.createdAt instanceof Date ? raw.createdAt.getTime()
+        : (typeof raw.createdAt === 'string' && /^\d+$/.test(raw.createdAt.trim())
+          ? Number(raw.createdAt.trim()) : Date.parse(raw.createdAt || '')));
+    // 秒级时间戳漂移换算毫秒：此前按毫秒读成 1970 年，时间窗把新评论全滤掉
+    if (Number.isFinite(createdAt) && createdAt >= 1e9 && createdAt < 1e11) createdAt *= 1000;
     if (!Number.isFinite(createdAt) || createdAt < 0 || createdAt > Date.now() + 3600000) createdAt = snowflakeMs(id);
     return {
       id, author, authorName: (typeof raw.authorName === 'string' ? raw.authorName : author).slice(0, 80),
@@ -871,10 +876,17 @@
     const rows = extractJsonRows(rawText);
     const candidateIdSet = new Set(list.map((c) => String(c.id)));
     const nonAiCandidates = list.filter((c) => !isAiAccount(c));
+    const rowDraft = (row) => String((row && (row.reply || row.replyText || row.draft)) || '').trim();
     for (const row of rows) {
       if (!row || row.id == null) continue;
       const rawId = String(row.id).trim();
-      if (candidateIdSet.has(rawId)) byId.set(rawId, row);
+      if (!candidateIdSet.has(rawId)) continue;
+      // AI 重复输出同一 id 时：带草稿的行不被后来的空行覆盖（此前
+      // last-wins 把已起草的回复冲成 skip 并报 partial）；两行都带
+      // 草稿时后行视为修正，照常覆盖。
+      const prev = byId.get(rawId);
+      if (prev && rowDraft(prev) && !rowDraft(row)) continue;
+      byId.set(rawId, row);
     }
     for (const row of rows) {
       if (!row || row.id == null) continue;

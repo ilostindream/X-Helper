@@ -50,11 +50,16 @@
       </header>
       <div class="content">
         <p id="searchEmpty" class="gdesc" hidden>没有找到匹配的设置</p>
+        <div id="firstRunBanner" class="note" hidden style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+          <span id="firstRunText"></span>
+          <span style="white-space:nowrap"><a class="btn primary" id="firstRunGo" href="https://x.com/home" target="_blank" rel="noreferrer"></a>
+          <button type="button" class="btn" id="firstRunDismiss"></button></span>
+        </div>
 
         <!-- ============ 组：时间线 ============ -->
         <div class="group" id="g-tl">
           <h2>时间线</h2>
-          <p class="gdesc">刷时间线时的显示与过滤：时间线情报卡看动态与热度，互关标记与账号情报看关系与账号质量，其余是过滤与备注。数据来自页面自身、不发额外请求。</p>
+          <p class="gdesc">刷时间线时的显示与过滤：时间线情报卡看动态与热度，互关标记与账号情报看关系与账号质量，其余是过滤与备注。被动统计数据来自页面自身、不发额外请求；热点/收益同步、巡检、对标等主动功能按各自设置联网（见对应分组）。</p>
 
           <div class="card open">
                       <div class="card-hd"><span class="ic">📇</span><div class="tt"><b>时间线情报卡</b><span>作者动态 + 推文热度，一眼看清这条推文值不值得停</span></div><i class="chev"></i></div>
@@ -404,7 +409,7 @@
                       <div class="card-hd"><span class="ic">📊</span><div class="tt"><b>今日活跃面板</b><span>「今日活跃」悬浮面板（默认右上，避开返回顶部按钮）</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>显示面板</b><span>总开关：关闭后 X 页面上不再出现「今日活跃」悬浮框</span></div>
+                          <div class="lab"><b>显示面板</b><span>关闭后整合面板不再显示「今日活跃」页签（与本页热点同面板切换）</span></div>
                           <label class="sw"><input type="checkbox" id="panelEnabled"><i></i></label>
                         </div>
                         <div class="row">
@@ -453,7 +458,7 @@
                       <div class="card-hd"><span class="ic">🏆</span><div class="tt"><b>本页热门榜</b><span>把当前页面推文按「每小时浏览量」排成榜，点一行直接跳到该推文</span></div><i class="chev"></i></div>
                       <div class="card-bd">
                         <div class="row">
-                          <div class="lab"><b>显示本页热门榜</b><span>只统计当前页面已加载的推文，不发额外请求</span></div>
+                          <div class="lab"><b>显示本页热门榜</b><span>整合面板的「本页热点」页签，只统计当前页面已加载的推文，不发额外请求</span></div>
                           <label class="sw"><input type="checkbox" id="showRank"><i></i></label>
                         </div>
                         <div class="row">
@@ -522,7 +527,7 @@
                           <div class="lab">清空榜单缓存<span>缓存只存本机，10 分钟自动更新一次</span></div>
                           <button class="btn" id="xRankClear">清空并重载</button>
                         </div>
-                        <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json；<b>海外页签</b>取 xbangdan.com/global/ 页面里的英文热推（带中文机翻）。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API，也不影响你的账号。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
+                        <p class="note">数据来自第三方公开只读榜单：<b>AI 汇总榜</b>取 GitHub 上 ai-catcher/ai-data-server 的 feed_complete.json（由模型聚类出的中文话题 + 热贴）；<b>官网原始榜</b>取 xbangdan.com 的 words/ 页面与 hot.json；<b>海外页签</b>取 xbangdan.com/global/ 页面里的英文热推（带中文机翻）。扩展只做 <b>GET 拉取</b>，不附带 Cookie、不上传任何本机数据、不请求 X 官方 API；对方仍能看到 IP 等常规请求信息。榜单内容由第三方维护，可能延迟或临时不可用，此时会显示「缓存」并回退到本地副本。该功能需要 <code>raw.githubusercontent.com</code> 与 <code>xbangdan.com</code> 的站点访问权限。</p>
                       </div>
                     </div>
         </div>
@@ -728,7 +733,7 @@
           <p class="gdesc">回复草稿、仿写、翻译、校对排版共用这一个接口配置。</p>
 
           <div class="card open">
-            <div class="card-hd"><span class="ic">🤖</span><div class="tt"><b>AI 接口（OpenAI 兼容）</b><span>在 X 的回复框旁点「✨ AI」使用；生成后由你审核发送，扩展绝不代发</span></div><i class="chev"></i></div>
+            <div class="card-hd"><span class="ic">🤖</span><div class="tt"><b>AI 接口（OpenAI 兼容）</b><span>在 X 的回复框旁点「✨ AI」使用；生成后由你审核；不点不发，点击发送/一键后扩展代点 X 官方发布按钮</span></div><i class="chev"></i></div>
             <div class="card-bd">
               <div class="row col">
                 <div class="lab">服务商预设<span>一键填入接口地址与默认模型，填完仍可手改</span></div>
@@ -900,11 +905,11 @@
               <div class="row col">
                 <div class="lab">翻译引擎</div>
                 <select id="trEngine">
-                  <option value="auto">双通道：Chrome 本地优先，失败回退 AI（推荐）</option>
-                  <option value="builtin">仅 Chrome 内置翻译（本地、免费、不耗 token）</option>
+                  <option value="auto">双通道：浏览器本地优先，失败回退 AI（推荐）</option>
+                  <option value="builtin">仅浏览器内置翻译（本地、免费、不耗 token）</option>
                   <option value="ai">仅已配置的 AI（质量更好，按 token 计费）</option>
                 </select>
-                <p class="note">Chrome 内置翻译需 Chrome 138+，首次使用会下载语言包（约几十 MB）。浏览器不支持时，「双通道」会自动改用上面的 AI 配置；两者都不可用会明确提示。</p>
+                <p class="note">浏览器内置翻译需 Chrome 138+ / Edge 148+，首次使用会下载语言包（约几十 MB）。浏览器不支持时，「双通道」会自动改用上面的 AI 配置；两者都不可用会明确提示。</p>
               </div>
               <div class="row col">
                 <div class="lab">目标语言</div>
@@ -1155,7 +1160,7 @@
                 <button type="button" class="btn primary" id="licActivate">激活</button>
                 <button type="button" class="btn" id="licClear">清除注册许可</button>
               </div>
-              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、推文归档 CSV 导出、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步、收益 RPM 校准与预估、Top 帖洞察。到期后自动降级为免费版，不删任何数据。密钥保存在本机浏览器；主动使用 Pro 云端功能时，密钥会作为鉴权发往 xhelper.pages.dev（服务端未上线时请求失败降级）。换机时在新机器重新输入即可。</p>
+              <p class="note">定价：月付 ¥18 / $3.9，季付 ¥45 / $9.9，年付 ¥128 / $29。Pro 解锁：关系梳理全量结果与筛选星标、批量取关不限量、推文归档 CSV 导出、账号情报高级、流速过滤、内容屏蔽、文章导入、网站联动同步、收益 RPM 校准与预估、Top 帖洞察、帖子深度解读长图导出与解读历史。到期后自动降级为免费版，不删任何数据。密钥保存在本机浏览器；主动使用 Pro 云端功能时，密钥会作为鉴权发往 xhelper.pages.dev（服务端未上线时请求失败降级）。换机时在新机器重新输入即可。</p>
             </div>
           </div>
         </div>
@@ -1169,6 +1174,13 @@
             <div class="card-hd"><span class="ic">©️</span><div class="tt"><b>版权说明</b></div><i class="chev"></i></div>
             <div class="card-bd">
               <p class="note">本扩展由 <a href="https://x.com/lostindream" target="_blank" rel="noopener noreferrer" style="color:#1d9bf0">@lostindream</a> 基于开源扩展 XGuru（AGPL-3.0）二次开发，本项目同以 AGPL-3.0-only 发布；「X助手」名称与图标为作者品牌标识，不随代码协议授权。</p>
+            </div>
+          </div>
+
+          <div class="card open">
+            <div class="card-hd"><span class="ic">🌐</span><div class="tt"><b>浏览器支持</b></div><i class="chev"></i></div>
+            <div class="card-bd">
+              <p class="note">仅支持 Chromium 内核浏览器（Chrome / Edge 112+）；Firefox、Safari 不支持，X 官方 App 内也无法使用。</p>
             </div>
           </div>
 
@@ -1189,7 +1201,7 @@
                 alarms：每 6 小时向 xhelper.pages.dev/version.json 只读 GET 最新版本号（不带 Cookie、不含账号与本机数据，未配对网站联动也会发）。<br>
                 x.com / twitter.com：注入统计脚本。<br>
                 raw.githubusercontent.com / xbangdan.com：拉取 X 榜单公开数据（可在设置关闭）。<br>
-                xhelper.pages.dev：网站联动与版本检查；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET。<br>
+                xhelper.pages.dev：网站联动、版本检查与 Pro 云端功能；配对/同步数据只有你点配对/同步时才发送，版本检查为上行 alarms 的只读 GET；主动使用 Pro 云端功能时，许可密钥会作为鉴权（Authorization）发往该域名（服务端未上线时请求失败降级）。<br>
                 api.deepseek.com 等 9 个 AI 域名与 xarticle.pages.dev 文章域名：可选权限，仅当你配置对应接口/文章地址并授权后才会发出请求。<br>
                 https://*/* 候选池与 http://localhost/*、http://127.0.0.1/*：默认不授予；保存自建代理或自定义文章地址时只按具体域名申请，可在扩展详情撤销。
               </p>

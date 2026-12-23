@@ -13,14 +13,19 @@
     if (!u) return 'unknown';
     if (RESTRICTED.indexOf(u.interstitial) >= 0) return 'restricted';
     if (u.followingCount === 0) return 'cleared';
+    // 数值字符串 '0'（接口漂移）同样是清零；缺失保持 real 既有兜底
+    if (u.followingCount === '0') return 'cleared';
     return 'real';
   }
   function isRealUnfollow(u) { return accountState(u) === 'real'; }
 
   function indexUsers(list) {
     const out = {};
-    for (let i = 0; i < (list || []).length; i++) {
-      const u = list[i];
+    // 名单数组变对象 map（存储形状）时取 values 恢复整批，不全空分类
+    const rows = Array.isArray(list) ? list
+      : (list && typeof list === 'object' ? Object.values(list) : []);
+    for (let i = 0; i < rows.length; i++) {
+      const u = rows[i];
       if (u && u.id) out[String(u.id)] = u;
     }
     return out;
@@ -135,26 +140,28 @@
   // 会把所有账号都过滤掉，查询时段 1/3/7 天也因此全部失真。
   function seenAt(u) {
     const f = u && u.firstSeen, d = u && u.detectedAt;
-    if (typeof f === 'number' && f > 0) return f;
-    if (typeof d === 'number' && d > 0) return d;
+    if (typeof f === 'number' && Number.isFinite(f) && f > 0) return f;
+    if (typeof d === 'number' && Number.isFinite(d) && d > 0) return d;
     return 0;
   }
   // 单账号判定。skipDeep=true 时跳过「最后发推」「互动次数」这两条——深度检测还在
   // 排队查它，此时字段必然未知，若照常判会把它全排除掉，导致永远没有候选。
   function verifyMatch(u, c, skipDeep) {
     if (!u || typeof u !== 'object' || !c || typeof c !== 'object' || !c.o) return false;
-    if (c.cap && !(typeof u.followers === 'number' && u.followers < c.cap)) return false;
-    if (c.accCut && !(typeof u.createdAt === 'number' && u.createdAt > c.accCut)) return false;
-    if (c.oldCut && !(typeof u.createdAt === 'number' && u.createdAt < c.oldCut)) return false;
+    if (c.cap && !(Number.isFinite(u.followers) && u.followers >= 0 && u.followers < c.cap)) return false;
+    if (c.accCut && !(typeof u.createdAt === 'number' && u.createdAt > c.accCut && Number.isFinite(u.createdAt))) return false;
+    if (c.oldCut && !(typeof u.createdAt === 'number' && u.createdAt < c.oldCut && u.createdAt > 0 && Number.isFinite(u.createdAt))) return false;
     if (c.suspect && RESTRICTED.indexOf(u.interstitial) < 0) return false;
     if (c.o.protect48 && seenAt(u) > c.t - 2 * DAY) return false;
     if (c.idleCut && !skipDeep) {
-      const ts = typeof u.lastActive === 'number' ? u.lastActive : null;
+      // NaN/负数按没查过：此前 typeof NaN==='number' 且比较全 false，
+      // 被误判为一年以上停更（0 才是查过且从未发推）
+      const ts = Number.isFinite(u.lastActive) && u.lastActive >= 0 ? u.lastActive : null;
       if (ts === null) return false;                 // 没查过的一律排除，不猜
       if (ts !== 0 && ts >= c.idleCut) return false; // 一年内发过推 → 不算停更
     }
     if ((c.reply10 || c.reply0) && !skipDeep) {
-      const n = typeof u.replyN === 'number' ? u.replyN : null;
+      const n = Number.isFinite(u.replyN) && u.replyN >= 0 ? u.replyN : null;
       if (n === null) return false;                  // 没查过的一律排除，不猜
       if (c.reply10 && !(n > 10)) return false;
       if (c.reply0 && n !== 0) return false;

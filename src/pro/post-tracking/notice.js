@@ -120,7 +120,6 @@
     }
     add(portal,'.metric-notice,.metric-notice .peek-spirit,.tip-layer.show');
     add(document.getElementById('xam-ai-sprite-root')?.shadowRoot,'.cp-bubble,.cp-mascot,.peek-spirit');
-    add(document.getElementById('xam-annual-peek')?.shadowRoot,'.ap-anchor');
     add(document.getElementById('xam-update-peek')?.shadowRoot,'.up-anchor');
     add(document.getElementById('xam-tracking-notice')?.shadowRoot,'.notice');
     return rects;
@@ -265,7 +264,7 @@
       const el=render(alert);
       const item={el,body:el.querySelector('.pt-alert-body'),remaining:14000,last:null};
       el.querySelector('button').onclick=()=>remove(item);
-      el.onkeydown=e=>{if(e.key==='Escape') remove(item)};
+      el.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const hadFocus=el.contains(document.activeElement);remove(item);if(hadFocus)queue[0]?.el.querySelector('button')?.focus({preventScroll:true})}}; // Esc 分层+焦点回退到下一条通知
       function hold() {
         el.removeAttribute('data-leaving');
         item.remaining=Math.max(item.remaining,3000);
