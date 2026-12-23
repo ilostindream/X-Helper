@@ -148,8 +148,10 @@
       if (!msg || msg.type !== 'xam_bridge_cmd') return;
       // sender 门（第二十三轮 C 区）：与 background isExtSender 同口径，只认
       // 本扩展顶层帧/扩展页；指令会借登录态发搜索/自查请求，不认来历不明的发送方
-      if (!sender || sender.id !== chrome.runtime.id ||
-          (sender.frameId !== 0 && sender.frameId !== undefined)) return;
+      const __optUrl = chrome.runtime.getURL('src/options.html');
+      if (!sender || sender.id !== chrome.runtime.id || typeof sender.url !== 'string' ||
+          !(sender.url === __optUrl || sender.url.indexOf(__optUrl + '?') === 0 ||
+            sender.url.indexOf(__optUrl + '#') === 0)) return; // 第九轮 A：只认设置页本体（同 background isOptionsSender），X 页内容脚本不得借道发写指令
       if (msg.cmd === 'ping') {
         if (reply) reply({ ok: true, path: String(location.pathname || '') });
         return;

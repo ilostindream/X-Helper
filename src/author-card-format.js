@@ -9,9 +9,16 @@
     return lang === 'en';
   }
 
-  function formatCompactCount(value, lang) {
+  // 只认数字/数值字符串且封顶 1e12：null/true/[] 此前洗成 0/1 显示，
+  // 1e308 显示成 1e+300亿（第八轮 C 畸形矩阵）
+  function countValue(value) {
+    if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
     const n = Number(value);
-    if (!Number.isFinite(n) || n < 0) return '—';
+    return Number.isFinite(n) && n >= 0 && n <= 1e12 ? n : null;
+  }
+  function formatCompactCount(value, lang) {
+    const n = countValue(value);
+    if (n == null) return '—';
     if (isEnglish(lang)) {
       if (n >= 1e6) return `${Number((n / 1e6).toFixed(1))}M`;
       if (n >= 1e3) return `${Number((n / 1e3).toFixed(1))}K`;
@@ -23,8 +30,8 @@
   }
 
   function formatExactCount(value, lang) {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n < 0) return '—';
+    const n = countValue(value);
+    if (n == null) return '—';
     return Math.round(n).toLocaleString(isEnglish(lang) ? 'en-US' : 'zh-CN');
   }
 
@@ -74,7 +81,7 @@
 
   function formatYearMonth(ms, lang) {
     const ts = Number(ms);
-    if (!Number.isFinite(ts) || ts < MIN_CREATED_MS) return '';
+    if (!Number.isFinite(ts) || ts < MIN_CREATED_MS || ts > 4102444800000) return ''; // 超大值此前显示 Invalid Date
     const d = new Date(ts);
     const timeZone = TZ().current();
     if (isEnglish(lang)) {
@@ -88,7 +95,7 @@
     if (!profile || !profile.followedBy) return null;
     const en = isEnglish(lang);
     if (profile.isFollowing) {
-      return { kind: 'mutual', label: en ? 'Mutual' : '互关' };
+      return { kind: 'mutual', label: en ? 'Mutual' : '已互关' };
     }
     return { kind: 'follows', label: en ? 'Follows you' : '关注了你' };
   }
@@ -263,7 +270,7 @@
       ? Math.round((bookmarks / likes) * 100)
       : null;
     let hotScore = null;
-    if (Number.isFinite(likes) && Number.isFinite(reposts) && Number.isFinite(replies) && Number.isFinite(bookmarks)
+    if ([likes, reposts, replies, bookmarks].every(v => Number.isFinite(v) && v >= 0)
       && Number.isFinite(createdAt) && createdAt > 0 && createdAt <= cur) {
       const hours = Math.max((cur - createdAt) / 3600000, 0.1);
       const rate = views / hours;
@@ -279,7 +286,14 @@
     return { breakoutRatio, saveRatioPct, hotScore };
   }
 
+  // 0.1.36 author-card/format.js followBackLabel 照搬（通知人物卡风险缎带）
+  function followBackLabel(following, followers, lang) {
+    if (![following, followers].every(n => Number.isSafeInteger(n) && n >= 0) || followers <= 1000 || following < followers) return '';
+    return isEnglish(lang) ? 'Possible follow-back account' : lang === 'ja' ? '相互フォロー狙いの可能性' : '疑似互粉号';
+  }
+
   const api = {
+    followBackLabel,
     formatCompactCount,
     formatExactCount,
     formatJoined,

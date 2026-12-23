@@ -108,12 +108,15 @@
     const aiMem = new Map();
     const inflightAi = new Map();
     const aiErrors = new Map();
+    const capErrorMap = (map, key, val) => { map.delete(key); map.set(key, val); while (map.size > 100) map.delete(map.keys().next().value); }; // 第四轮 C：错误集合封顶 FIFO
     const notesMem = new Map();
     const editingNotes = new Set();
     const upgradeNotes = new Map();
     const autoTriedAbout = new Set();
     let storageLoaded = false;
+    let storageLoadFailed = false; // 第十轮 D：读失败与「无数据」区分，防整包覆盖备注/缓存
     let loadingStorage = null;
+    const noteErrors = new Map();
     let aboutRateResetAt = 0;
 
     function pruneAboutMap(now) {
@@ -130,7 +133,7 @@
     async function ensureLoaded(local) {
       if (storageLoaded) return;
       if (!local || typeof local.get !== 'function') {
-        storageLoaded = true;
+        storageLoadFailed = true; // 无存储通道：persist 报失败不假装存下；不标记已加载，后续真通道可重试
         return;
       }
       if (loadingStorage) return loadingStorage;
@@ -166,21 +169,28 @@
               notesMem.delete(notesMem.keys().next().value);
             }
           }
-        } catch { /* ignore storage read errors */ }
-        storageLoaded = true;
+          storageLoaded = true;
+          storageLoadFailed = false;
+        } catch {
+          // 第十轮 D：读失败不标记已加载（下次可重试），且 persistNotes/
+          // persistAbout 在 storageLoadFailed 时拒绝整包写回——旧口径把
+          // 失败当空库，随后一次备注保存就冲掉盘上全部备注。
+          storageLoadFailed = true;
+          loadingStorage = null;
+        }
       })();
       return loadingStorage;
     }
 
     async function persistAbout(local) {
-      if (!local || typeof local.set !== 'function') return;
+      if (!local || typeof local.set !== 'function' || storageLoadFailed) return false;
       const out = {};
       for (const [k, v] of aboutMem) out[k] = v;
-      try { await local.set({ [ABOUT_CACHE_KEY]: out }); } catch { /* ignore */ }
+      try { await local.set({ [ABOUT_CACHE_KEY]: out }); return true; } catch { return false; } // 缓存类：写失败静默降级，下次重查
     }
 
     async function persistNotes(local) {
-      if (!local || typeof local.set !== 'function') return;
+      if (!local || typeof local.set !== 'function' || storageLoadFailed) return false;
       while (notesMem.size > NOTES_MAX_ENTRIES) {
         const oldest = notesMem.keys().next().value;
         if (oldest === undefined) break;
@@ -188,7 +198,14 @@
       }
       const out = {};
       for (const [k, v] of notesMem) out[k] = v;
-      try { await local.set({ [NOTES_STORAGE_KEY]: out }); } catch { /* ignore */ }
+      try { await local.set({ [NOTES_STORAGE_KEY]: out }); return true; } catch (e) {
+        // 第十轮 D 降级顺序：备注是用户数据，先砍可重查的 about 缓存
+        // 腾空间再重试一次；仍失败返回 false 由 UI 明示，不静默丢备注。
+        if (!/quota/i.test(String((e && e.message) || e))) return false;
+        aboutMem.clear();
+        try { if (typeof local.remove === 'function') await local.remove(ABOUT_CACHE_KEY); } catch { /* 腾挪失败也照常重试 */ }
+        try { await local.set({ [NOTES_STORAGE_KEY]: out }); return true; } catch { return false; }
+      }
     }
 
     function getAbout(handle) {
@@ -214,7 +231,8 @@
       return rec.text || '';
     }
 
-    function setNoteLocal(handle, text, local) {
+    async function setNoteLocal(handle, text, local) {
+      await ensureLoaded(local); // 未载入/读失败时不整包覆盖盘上备注
       const key = String(handle || '').toLowerCase();
       const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
       if (!clean) notesMem.delete(key);
@@ -302,7 +320,7 @@
     }
 
     function authorizeAction(slotEl, host, lang, onNotice) {
-      const L = (zh, en) => (lang === 'en' ? en : zh);
+      const L = (zh, en) => (lang === 'en' ? en : lang === 'ja' ? ((root.XAM?.I18n?.t?.(zh) ?? zh) !== zh ? root.XAM.I18n.t(zh) : en) : zh); // ja 词典>英文，不裸露中文
       const notify = (msg) => onNotice(msg);
       if (root.XAM?.proUi?.access && host?.membership) {
         return root.XAM.proUi.access(host.membership, notify, L);
@@ -345,9 +363,9 @@
         if (res && (res.rateLimited || res.status === 429)) {
           const resetMs = Number(res.rateReset) ? Number(res.rateReset) * 1000 : Date.now() + 10 * 60 * 1000;
           aboutRateResetAt = Math.max(Date.now() + 60000, resetMs);
-          aboutErrors.set(key, lang === 'en' ? 'X rate limit reached (50/15m)' : '已达 X 查询频控（50次/15分钟）');
+          capErrorMap(aboutErrors, key, lang === 'en' ? 'X rate limit reached (50/15m)' : '已达 X 查询频控（50次/15分钟）');
         } else {
-          aboutErrors.set(key, lang === 'en' ? 'Could not load account details' : '暂未获取到账号底细');
+          capErrorMap(aboutErrors, key, lang === 'en' ? 'Could not load account details' : '暂未获取到账号底细');
         }
         return null;
       })().finally(() => {
@@ -383,7 +401,7 @@
             return;
           }
         }
-        aiErrors.set(key, (res && res.error) || (lang === 'en' ? 'AI analysis failed' : 'AI 拆解暂时失败'));
+        capErrorMap(aiErrors, key, (res && res.error) || (lang === 'en' ? 'AI analysis failed' : 'AI 拆解暂时失败'));
       })().finally(() => {
         inflightAi.delete(key);
         rerender();
@@ -396,7 +414,7 @@
       if (!slotEl || !ctx || !ctx.handle) return;
       const { handle, profile, metrics, source, tweetContainer, host, rerender, lang, tweetId } = ctx;
       const en = lang === 'en';
-      const L = (zh, enText) => (en ? enText : zh);
+      const L = (zh, enText) => (en ? enText : lang === 'ja' ? ((root.XAM?.I18n?.t?.(zh) ?? zh) !== zh ? root.XAM.I18n.t(zh) : enText) : zh); // ja 词典>英文，不裸露中文
       const F = fmtMod();
       const active = Boolean(host?.membership?.active?.());
       const key = String(handle).toLowerCase();
@@ -529,6 +547,7 @@
             `<input type="text" class="xgai-note-inp" maxlength="60" value="${escHtml(noteText)}" placeholder="${escHtml(L('输入私有备注（如：高回复率·出海SaaS），留空清除', 'Private note (max 60 chars, empty to clear)'))}">` +
             `<button type="submit" class="xgai-btn-pri">${escHtml(L('保存', 'Save'))}</button>` +
             `<button type="button" class="xgai-btn-sec" data-xgai-act="note-cancel">${escHtml(L('取消', 'Cancel'))}</button>` +
+            (noteErrors.get(key) ? `<p class="xgai-status-msg err" style="margin:0">${escHtml(noteErrors.get(key))}</p>` : '') +
           `</form>`
         : '';
 
@@ -629,8 +648,9 @@
           ev.preventDefault();
           ev.stopPropagation();
           const val = form.querySelector('.xgai-note-inp')?.value || '';
-          await setNoteLocal(key, val, host?.local);
-          editingNotes.delete(key);
+          const savedNote = await setNoteLocal(key, val, host?.local);
+          if (savedNote) { editingNotes.delete(key); noteErrors.delete(key); }
+          else noteErrors.set(key, L('备注保存失败，请检查剩余空间后重试', 'Note not saved — check storage space and retry')); // 保持编辑态，输入不丢
           rerender();
         };
       }
@@ -638,6 +658,7 @@
 
     return {
       ensureLoaded,
+      setNoteLocal,
       getNote,
       getAbout,
       renderSlot,

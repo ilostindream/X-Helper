@@ -17,6 +17,7 @@
     let ok = false;
     try { new Intl.DateTimeFormat('en-US', { timeZone: s }); ok = true; } catch (e) { ok = false; }
     VALID_CACHE.set(s, ok);
+    while (VALID_CACHE.size > 128) VALID_CACHE.delete(VALID_CACHE.keys().next().value); // 任意字符串入缓存，封顶防长跑单调增长
     return ok;
   }
   function getFormatter(tz) {

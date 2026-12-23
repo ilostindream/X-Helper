@@ -385,7 +385,13 @@
     let sum = 0, covered = 0;
     for (let i = 0; i < days; i++) {
       const v = map[msToDay(from + i * DAY_MS)];
-      if (v && typeof v === 'object') { sum += finite(v[key]) ? v[key] : 0; covered++; }
+      if (!v || typeof v !== 'object') continue;
+      // covered 只数该字段真实有效的天：行在但字段缺失/负数/畸形时
+      // 此前照计 covered，rolling90/RPM 校准把未知日当已知 0 日。
+      const raw = v[key];
+      const n = typeof raw === 'number' ? raw
+        : (typeof raw === 'string' && raw.trim() ? Number(raw) : NaN);
+      if (Number.isFinite(n) && n >= 0) { sum += n; covered++; }
     }
     return { sum, covered, days };
   }

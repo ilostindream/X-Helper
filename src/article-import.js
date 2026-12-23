@@ -21,6 +21,7 @@
 (() => {
   'use strict';
   const t = (s) => { try { const g = (typeof window !== 'undefined' && window) || (typeof globalThis !== 'undefined' && globalThis); const f = g && g.XAM && g.XAM.t; return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127：实时查当前语言，未加载 i18n-core 时恒等回退
+  const L3 = (zh, en, ja) => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } }; // 第九轮 D：新报错文案三语直写（同 options L3）
   const root = typeof window !== 'undefined' ? window : globalThis;
   if (root.XAM && root.XAM.ArticleImport) return;
 
@@ -31,14 +32,36 @@
     return String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function inline(s) {
-    s = esc(s);
-    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
-    s = s.replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-    s = s.replace(/~~([^~]+)~~/g, '<s>$1</s>');
-    s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
-    return s;
+    s = esc(s).replace(/\u0000/g, '');
+    // 代码跨与链接先占位保护：代码里的 **/[] 是代码文本、链接 URL 里的
+    // 下划线/星号是地址的一部分，后续强调替换不得钻进去改写（端到端
+    // 模拟实测：`code` 内的 ** 被转成 <strong> 嵌进 <code>）。
+    const held = [];
+    const hold = (html) => '\u0000' + (held.push(html) - 1) + '\u0000';
+    const emphasis = (x) => x
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/__(.+?)__/g, '<strong>$1</strong>')
+      .replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+      .replace(/~~([^~]+)~~/g, '<s>$1</s>');
+    s = s.replace(/`([^`]+)`/g, (m, code) => hold('<code>' + code + '</code>'));
+    // 链接认带 title 与一层平衡括号的 URL（维基式 A_(b) 此前被截断
+    // href 并在正文留一个孤儿右括号）；title 在 esc 后是 &quot;/&#39;。
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:&quot;[^&]*?&quot;|&#39;[^&]*?&#39;))?\)/g,
+      (m, text, url) => hold('<a href="' + url + '">' + emphasis(text) + '</a>'));
+    s = emphasis(s);
+    return s.replace(/\u0000(\d+)\u0000/g, (m, n) => held[Number(n)] || '');
+  }
+  // 段落/列表续行折行合并：中文折行不加空格（源稿按宽折行），英文
+  // 折行须补空格，否则 first line/second line 粘成 linesecond。
+  function joinLines(parts) {
+    const cjk = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef，。、；：？！·…—「」『』（）【】]/;
+    return parts.reduce((acc, part) => {
+      const b = String(part == null ? '' : part).replace(/^\s+/, '');
+      if (!acc) return b;
+      if (!b) return acc;
+      const a = acc.replace(/\s+$/, '');
+      return a + (cjk.test(a.slice(-1)) || cjk.test(b[0]) ? '' : ' ') + b;
+    }, '');
   }
   // Markdown 子集 → 干净语义 HTML：一级标题视为文章标题（编辑器有独立标题框）跳过；
   // ## → h2、### 及更深 → h3（X 编辑器只有两级标题）；表格压平成段落（粘贴必坏，不如降级）。
@@ -116,7 +139,7 @@
           if (/^(#{1,6})\s/.test(lines[i]) || /^\s*>/.test(lines[i]) || /^```/.test(lines[i]) ||
               /^\s*\|/.test(lines[i]) || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i]) ||
               /^\s*([-*+]|\d+[.、)])\s+/.test(lines[i])) break;
-          items[items.length - 1] += lines[i].trim();
+          items[items.length - 1] = joinLines([items[items.length - 1], lines[i].trim()]);
           i++;
         }
         const tag2 = ordered ? 'ol' : 'ul';
@@ -132,20 +155,89 @@
         para.push(lines[i]);
         i++;
       }
-      out.push('<p>' + inline(para.join('')) + '</p>');
+      out.push('<p>' + inline(joinLines(para)) + '</p>');
     }
     return out.join('\n');
   }
   // 图片先抽成占位符：正文注入后按 token 逐张定位插入，图片本体不进 HTML 载荷
   // （base64 内嵌会让载荷膨胀到 MB 级，编辑器转换失败直接降级纯文本）。
   function extractImages(md) {
+    const src = String(md == null ? '' : md);
     const images = [];
-    const replaced = String(md == null ? '' : md).replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, (m, alt, url) => {
+    // 扫描器而非单正则（端到端模拟实测三类静默损坏）：带 title 的图片
+    // 整张漏抽成正文乱码、URL 带平衡括号被截断留孤儿段、链接图
+    // [![alt](img)](url) 留下 [ 与 ](url) 两段残文；alt 认一层嵌套 []。
+    let out = '';
+    let i = 0;
+    let coverTaken = false;
+    while (i < src.length) {
+      const at = src.indexOf('![', i);
+      if (at < 0) { out += src.slice(i); break; }
+      // alt：括号深度计数，\] 转义不计
+      let j = at + 2;
+      let depth = 1;
+      while (j < src.length && depth > 0) {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === '[') depth++;
+        else if (src[j] === ']') depth--;
+        j++;
+      }
+      const alt = depth === 0 ? src.slice(at + 2, j - 1) : null;
+      let url = null;
+      let end = -1;
+      if (alt != null && src[j] === '(') {
+        // (url "title")：URL 认平衡括号，title 认 "…"/'…'/(…)
+        let k = j + 1;
+        while (k < src.length && /\s/.test(src[k])) k++;
+        const urlStart = k;
+        let paren = 0;
+        while (k < src.length) {
+          const ch = src[k];
+          if (ch === '(') paren++;
+          else if (ch === ')') { if (paren === 0) break; paren--; }
+          else if (/\s/.test(ch) && paren === 0) break;
+          k++;
+        }
+        const rawUrl = src.slice(urlStart, k);
+        let m = k;
+        while (m < src.length && /\s/.test(src[m])) m++;
+        if (src[m] === '"' || src[m] === "'") {
+          const close = src.indexOf(src[m], m + 1);
+          m = close < 0 ? -1 : close + 1;
+          while (m > 0 && m < src.length && /\s/.test(src[m])) m++;
+        }
+        if (m > 0 && src[m] === ')' && /^https?:\/\/\S+$/.test(rawUrl)) {
+          url = rawUrl;
+          end = m + 1;
+        }
+      }
+      if (url == null) { out += src.slice(i, at + 2); i = at + 2; continue; }
+      // 链接图外壳 [![alt](img)](link)：连外壳一起消费，链接目标丢弃
+      // （X 文章图片节点无外链位），不留残文段。
+      let start = at;
+      if (at - 1 >= i && src[at - 1] === '[' && src[end] === ']' && src[end + 1] === '(') {
+        const closeParen = src.indexOf(')', end + 2);
+        if (closeParen > 0 && !/\s/.test(src.slice(end + 2, closeParen))) {
+          start = at - 1; // [ 尚未进 out（out 只到 i），下方 slice(i,start) 自然排除
+          end = closeParen + 1;
+        }
+      }
+      out += src.slice(i, start);
       const token = '[[XAMIMG' + images.length + ']]';
-      images.push({ alt: alt || '', url: url, token: token, cover: /^\s*封面/.test(alt || '') });
-      return '\n\n' + token + '\n\n';
-    });
-    return { md: replaced, images: images };
+      // 封面只认第一张：第二张「封面」此前覆盖 coverImg、第一张整张
+      // 丢失；降级为正文图并剥掉封面字样免注释显示「封面：…」。
+      let cover = /^\s*封面/.test(alt);
+      let cleanAlt = alt;
+      if (cover && coverTaken) {
+        cover = false;
+        cleanAlt = alt.replace(/^\s*封面\s*[:：]?\s*/, '');
+      }
+      if (cover) coverTaken = true;
+      images.push({ alt: cleanAlt || '', url: url, token: token, cover: cover });
+      out += '\n\n' + token + '\n\n';
+      i = end;
+    }
+    return { md: out, images: images };
   }
   // 围栏代码块抽成占位符（与图片同构）：导入时逐块驱动编辑器原生 Insert → Code
   // 弹窗，代码本体不进 HTML 载荷（<pre> 粘贴必被 X 压成普通段落）。
@@ -263,6 +355,15 @@
     for (const id of ['xam-art-go-url', 'xam-art-go-file']) {
       const b = document.getElementById(id);
       if (b) b.disabled = !!importRun;
+    }
+    // 键盘流焦点交接：开始导入禁用刚激活的导入钮→焦点移停止钮；
+    // 结束禁用停止钮且焦点还在它上面→回链接导入钮。焦点在别处不抢。
+    const ae = document.activeElement;
+    if (importRun && ae && (ae.id === 'xam-art-go-url' || ae.id === 'xam-art-go-file') && stop) {
+      stop.focus({ preventScroll: true });
+    } else if (!importRun && ae && ae.id === 'xam-art-stop') {
+      const go = document.getElementById('xam-art-go-url');
+      if (go) go.focus({ preventScroll: true });
     }
   }
   function beginImport(log) {
@@ -1873,6 +1974,9 @@
         const coverFile = await fetchAsFile(coverImg.url);
         await tryCover(coverFile, log);
       } catch (e) { log('⚠ 封面图下载失败，已跳过（正文不受影响）：' + e.message); }
+    } else if (coverImg && cfg.artImages && !cfg.artCover) {
+      // 关了自动封面时封面图不进正文也不设封面，此前静默整张消失
+      log('封面图已跳过（设置里关了「尝试自动设置封面」）：' + coverImg.url);
     }
     log('图片阶段结束。');
     return bodyOk;
@@ -2087,6 +2191,14 @@
     let ver = '';
     try { ver = chrome.runtime.getManifest().version; } catch (e) {}
     log(t('文章导入模块 v') + (ver || t('未知')) + t('（代码块驱动 rev4+回退125基线+原生代码块+内联注释+对话框优先+注释日志去重）'));
+    // 第九轮 D：空 Markdown 此前一路走到「开始注入正文」再无声结束，用户
+    // 以为导完了；先拦下说清下一步。只有标题没正文同理（标题已填也不算导入）。
+    if (!String(md || '').trim()) {
+      log(L3('✗ 这份 Markdown 是空的，没有可导入的内容。请确认链接/文件选对了，内容不为空再导入。',
+        '✗ This Markdown is empty — nothing to import. Check the link/file and that it has content, then retry.',
+        '✗ この Markdown は空です。リンク／ファイルと中身を確認して再試行してください。'));
+      return false;
+    }
     // 先抽代码块再抽标题/图片：代码里的 # 和 ![..](..) 都是代码文本，不能误抽
     const ec = extractCodeBlocks(md);
     const tt = extractTitle(ec.md);
@@ -2094,6 +2206,12 @@
     checkStopped(importRun);
     const ex = extractImages(tt.md);
     const html = mdToHtml(ex.md);
+    if (!html.trim() && !ex.images.length && !ec.codes.length) {
+      log(L3('✗ 这份 Markdown 只有标题、没有正文，已停止导入。请补上正文内容后再导入。',
+        '✗ This Markdown has a title but no body — import stopped. Add body content and retry.',
+        '✗ タイトルだけで本文がありません。インポートを中止しました。本文を追加して再試行してください。'));
+      return false;
+    }
     const imgs = cfg.artImages ? ex.images : [];
     log(t('Markdown 已转换：') + html.length + t(' 字节 HTML，图片 ') + ex.images.length + t(' 张，代码块 ') + ec.codes.length + t(' 块') +
         (cfg.artImages ? '' : t('（设置里关了自动插图，将只导入正文）')) + t('，开始注入正文…'));
@@ -2116,20 +2234,24 @@
     style.setAttribute('data-xam-owned', '1');
     style.textContent =
       '#xam-art-btn{position:fixed;right:18px;bottom:96px;z-index:2147483000;background:#0c5b4d;color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px -8px rgba(12,91,77,.6);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}' +
-      '#xam-art-panel{position:fixed;right:18px;bottom:150px;z-index:2147483000;width:360px;min-width:300px;min-height:220px;max-width:92vw;resize:both;overflow:hidden;background:#fff;color:#1c1b1a;border:1px solid #ddd6cc;border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);padding:14px 16px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.6;display:none}' +
-      '#xam-art-panel h3{margin:0 0 8px;font-size:15px;cursor:move;user-select:none;touch-action:none;display:flex;align-items:center;justify-content:space-between;gap:8px}' +
-      '#xam-art-panel .xam-art-toggle{flex:none;background:transparent;color:inherit;border:1px solid #c9c4bb;border-radius:8px;padding:3px 10px;font-size:12.5px;font-weight:700;cursor:pointer}' +
+      '#xam-art-panel{position:fixed;right:18px;bottom:150px;z-index:2147483000;width:360px;min-width:min(300px,calc(100vw - 36px));min-height:220px;max-width:calc(100vw - 36px);box-sizing:border-box;resize:both;overflow:hidden;background:#fff;color:#1c1b1a;border:1px solid #ddd6cc;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:14px;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.45;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1);display:none}' +
+      '#xam-art-panel h3{margin:0 0 8px;font-size:14px;cursor:grab;user-select:none;touch-action:none;display:flex;align-items:center;justify-content:space-between;gap:8px}' +
+      '#xam-art-panel .xam-art-toggle{flex:none;height:26px;background:transparent;color:inherit;border:1px solid #c9c4bb;border-radius:8px;padding:0 10px;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}' +
+      '#xam-art-panel .xam-art-toggle:hover{background:rgba(83,100,113,.12)}#xam-art-panel h3:active{cursor:grabbing}' +
       'html[data-xam-theme="dark"] #xam-art-panel .xam-art-toggle{border-color:#38444d}' +
-      '#xam-art-panel.xam-art-collapsed{min-height:0;resize:none}' +
+      '#xam-art-panel.xam-art-collapsed{min-height:0;min-width:0;width:196px;max-width:calc(100vw - 36px);resize:none;padding:10px 12px}' +
+      '#xam-art-panel.xam-art-collapsed h3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '#xam-art-panel.xam-art-collapsed h3{margin-bottom:0}' +
       '#xam-art-panel.xam-art-collapsed .xam-art-body{display:none}' +
       'html[data-xam-theme="dark"] #xam-art-panel{background:#16181c;color:#e7e9ea;border-color:#2f3336}html[data-xam-theme="dark"] #xam-art-panel input[type=text]{background:#202327;color:#e7e9ea;border-color:#38444d}html[data-xam-theme="dark"] #xam-art-panel .xam-art-log{background:#202327}' +
       '#xam-art-panel input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #c9c4bb;border-radius:8px;font-size:13px;margin:4px 0 8px}' +
-      '#xam-art-panel button.act{background:#0c5b4d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0}' +
+      '#xam-art-panel button.act{background:#0c5b4d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0;transition:background .15s ease,opacity .15s ease}' +
       '#xam-art-panel button.act:disabled{opacity:.45;cursor:default}' +
       '#xam-art-panel #xam-art-stop{background:#b3261e}' +
       '#xam-art-panel .xam-art-log{background:#f6f3ec;border-radius:8px;padding:8px 10px;margin-top:10px;white-space:pre-wrap;word-break:break-all;max-height:320px;overflow:auto;font-size:12.5px}' +
-      '#xam-art-panel .xam-art-tip{color:#6f6e69;font-size:12.5px}';
+      '#xam-art-panel .xam-art-tip{color:#6f6e69;font-size:12.5px}' +
+      '#xam-art-btn:focus-visible,#xam-art-panel button:focus-visible,#xam-art-panel input:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}' +
+      '@media (prefers-reduced-motion:reduce){#xam-art-panel{animation:none}#xam-art-panel .xam-art-toggle,#xam-art-panel button.act{transition:none}}';
     document.documentElement.appendChild(style);
     if (!window.__xamArtResizeBound) { window.__xamArtResizeBound = true;
       window.addEventListener('resize', () => { const p = document.getElementById('xam-art-panel');
@@ -2140,24 +2262,28 @@
     btn.id = 'xam-art-btn';
     btn.className = 'xam-art-btn';
     btn.setAttribute('data-xam-owned', '1');   // 自有节点：content 观察器跳过，防 tick 写字触发全量扫描自激
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'xam-art-panel');
     btn.textContent = licPro() ? t('📥 导入文章') : t('🔒 导入文章 Pro');
     document.body.appendChild(btn);
 
     const panel = document.createElement('div');
     panel.id = 'xam-art-panel';
     panel.setAttribute('data-xam-owned', '1');
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', t('X 文章导入（X助手）'));
     panel.innerHTML =
       '<h3><span>' + t('X 文章导入（X助手）') + '</span>' +
-      '<button type="button" class="xam-art-toggle" id="xam-art-toggle" aria-expanded="true">' + t('收起') + '</button></h3>' +
-      '<div class="xam-art-body">' +
+      '<button type="button" class="xam-art-toggle" id="xam-art-toggle" aria-expanded="true" aria-controls="xam-art-body">' + t('收起') + '</button></h3>' +
+      '<div class="xam-art-body" id="xam-art-body">' +
       t('<div class="xam-art-tip">先新建草稿、点一下正文空白处，再导入。标题会自动回填标题框；正文图片按位置自动插入，封面最后自动设置。拖面板标题可移动，拖右下角可缩放。默认地址可在扩展设置页修改。</div>') +
-      '<input type="text" id="xam-art-url">' +
-      '<button class="act" id="xam-art-go-url">' + t('从链接导入') + '</button>' +
-      '<button class="act" id="xam-art-go-file">' + t('选 .md 文件导入') + '</button>' +
-      '<button class="act" id="xam-art-copy-log">' + t('复制日志') + '</button>' +
-      '<button class="act" id="xam-art-stop" disabled>' + t('停止导入') + '</button>' +
-      '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none">' +
-      '<div class="xam-art-log" id="xam-art-log">' + t('等待导入…') + '</div></div>';
+      '<input type="text" id="xam-art-url" inputmode="url" autocomplete="off" aria-label="' + t('文章 Markdown 地址') + '" placeholder="https://…">' +
+      '<button type="button" class="act" id="xam-art-go-url">' + t('从链接导入') + '</button>' +
+      '<button type="button" class="act" id="xam-art-go-file">' + t('选 .md 文件导入') + '</button>' +
+      '<button type="button" class="act" id="xam-art-copy-log">' + t('复制日志') + '</button>' +
+      '<button type="button" class="act" id="xam-art-stop" disabled>' + t('停止导入') + '</button>' +
+      '<input type="file" id="xam-art-file" accept=".md,.markdown,.txt" style="display:none" aria-hidden="true" tabindex="-1">' +
+      '<div class="xam-art-log" id="xam-art-log" role="log" aria-live="polite">' + t('等待导入…') + '</div></div>';
     document.body.appendChild(panel);
     // v1.9.115：面板的 display:none 只写在样式表里，元素 inline style 初始是空串；
     // 开关逻辑读的是 inline style，第一次点击会把空串误判成「已打开」而写回 none，
@@ -2173,17 +2299,49 @@
     // 收起/展开：只留标题栏，导入中也可收起（日志照常记录，展开可见）；
     // 收起前存下缩放过的 inline 高度，展开时恢复，免得面板高度被压没。
     const toggleBtn = panel.querySelector('#xam-art-toggle');
-    let artExpandedHeight = '';
-    toggleBtn.addEventListener('click', () => {
+    let artExpandedHeight = '', artExpandedWidth = '';
+    // 收起缩成 196px 窄条（只够标题+展开钮，不再占编辑框）；展开恢复
+    // 用户缩放过的 inline 宽高。拖过位置（inline left/top）时：收起若在
+    // 右半屏锚定右缘缩宽（不向左盖编辑框），展开后夹回视口不溢出；
+    // 未拖动时 right/bottom 锚定天然向右下收缩，不跳位。
+    const clampArtPanel = () => {
+      if (!panel.style.left) return;
+      const w = panel.offsetWidth || 196, h = panel.offsetHeight || 0;
+      panel.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, parseFloat(panel.style.left) || 8)) + 'px';
+      if (panel.style.top) panel.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, parseFloat(panel.style.top) || 8)) + 'px';
+    };
+    toggleBtn.addEventListener('click', (e) => { if (e.isTrusted === false) return; // 面板在 light DOM：合成 click 不开合面板（同 reply-review 口径）
+      const rectBefore = panel.getBoundingClientRect();
       const collapsed = panel.classList.toggle('xam-art-collapsed');
-      if (collapsed) { artExpandedHeight = panel.style.height; panel.style.height = ''; }
-      else if (artExpandedHeight) panel.style.height = artExpandedHeight;
+      if (collapsed) {
+        artExpandedHeight = panel.style.height; artExpandedWidth = panel.style.width;
+        panel.style.height = ''; panel.style.width = '196px';
+        if (panel.style.left && rectBefore.right > window.innerWidth / 2) {
+          panel.style.left = (rectBefore.right - (panel.offsetWidth || 196)) + 'px'; // 锚右缘缩宽
+        }
+        clampArtPanel();
+      } else {
+        panel.style.width = artExpandedWidth; panel.style.height = artExpandedHeight;
+        clampArtPanel(); // 展开恢复原宽后位置夹回视口
+      }
       toggleBtn.textContent = collapsed ? t('展开') : t('收起');
       toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     });
-    btn.addEventListener('click', () => {
-      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-      if (panel.style.display === 'block') panel.querySelector('#xam-art-url').value = cfg.artUrl;
+    const setPanelOpen = (open) => {
+      panel.style.display = open ? 'block' : 'none';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) panel.querySelector('#xam-art-url').value = cfg.artUrl;
+    };
+    btn.addEventListener('click', (e) => { if (e.isTrusted === false) return; // 合成 click 不开面板
+      setPanelOpen(panel.style.display === 'none');
+    });
+    // Esc 分层：焦点在面板内时 Esc 只关面板并回焦入口钮，不穿透到 X
+    // 编辑器（组词中 Esc 先取消组词，不关面板）。
+    panel.addEventListener('keydown', (e) => {
+      if (e.isTrusted === false || e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault(); e.stopPropagation();
+      setPanelOpen(false);
+      btn.focus({ preventScroll: true });
     });
     const proGuard = () => {
       if (licPro()) return true;
@@ -2191,12 +2349,17 @@
       log(L ? L.lockText(t('文章导入')) : t('🔒 文章导入为 Pro 功能，请在设置页「注册许可」里激活'));
       return false;
     };
-    panel.querySelector('#xam-art-stop').addEventListener('click', () => { stopImport(); });
-    panel.querySelector('#xam-art-go-url').addEventListener('click', async () => {
+    panel.querySelector('#xam-art-stop').addEventListener('click', (e) => { if (e.isTrusted === false) return; stopImport(); }); // 合成 click 不停导入
+    const goUrl = async (e) => { if (e.isTrusted === false) return; // 合成 click 不抓取 URL/不写编辑器：页面脚本改输入框值再派发 click 即可借导入写草稿，须自守
       if (!proGuard()) return;
       const run = beginImport(log);
       if (!run) return;
       const url = panel.querySelector('#xam-art-url').value.trim();
+      // 第九轮 D：链接框清空点导入，此前 new URL('', origin) 解析成 x.com
+      // 首页并把首页 HTML 当 Markdown 抓回来导入；空链接直接拦下。
+      if (!url) { log(L3('✗ 还没填文章链接：粘贴 Markdown 的 https 链接，或点「选择 .md 文件」从本地导入。',
+        '✗ No article link yet: paste the https link to the Markdown, or use the .md file picker.',
+        '✗ リンクが未入力です：Markdown の https リンクを貼るか、.md ファイルを選んでください。')); endImport(run); return; }
       log(t('抓取 ') + url + ' …');
       try {
         const ctl = new AbortController();
@@ -2208,7 +2371,9 @@
           const au = new URL(String(url), location.origin);
           if (!(au.protocol === 'https:' || (au.protocol === 'http:' && (au.hostname === 'localhost' || au.hostname === '127.0.0.1')))) throw new Error(t('文章地址须为 https（本地调试可用 localhost）'));
           const res = await fetch(au.toString(), { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) throw new Error(L3('链接打不开（HTTP ' + res.status + '）：确认链接没写错、文章已发布且能公开访问，再重试',
+            'Link unreachable (HTTP ' + res.status + '): check the link is correct and publicly accessible, then retry',
+            'リンクを開けません（HTTP ' + res.status + '）：リンクが正しく公開されているか確認して再試行してください'));
           md = (await res.text()).slice(0, 2000000);
         } finally { clearTimeout(to); run.controllers.delete(ctl); }
         checkStopped(run);
@@ -2218,11 +2383,17 @@
           log(t('✗ 抓取失败：') + e.message + t('。若是新站点，去扩展设置页保存一次该地址即可申请权限。'));
         }
       } finally { endImport(run); }
+    };
+    panel.querySelector('#xam-art-go-url').addEventListener('click', goUrl);
+    // 链接框 Enter 直接导入（真实按键事件传入，合成守卫口径不变）
+    panel.querySelector('#xam-art-url').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); goUrl(e); }
     });
     // v1.9.111：面板可拖动（拖标题栏）——日志长时能把面板拉到顺手的位置看全
     const head = panel.querySelector('h3');
     let artDragId = null;
     head.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted === false) return; // 合成 pointerdown 不拖面板
       if (e.button !== 0 || !e.isPrimary || artDragId != null) return;
       if (e.target.closest && e.target.closest('#xam-art-toggle')) return; // 点收起按钮不触发拖动
       artDragId = e.pointerId;
@@ -2250,7 +2421,7 @@
       e.preventDefault();
     });
     // 复制完整日志：截图截不全时，直接粘贴文本反馈
-    panel.querySelector('#xam-art-copy-log').addEventListener('click', async () => {
+    panel.querySelector('#xam-art-copy-log').addEventListener('click', async (e) => { if (e.isTrusted === false) return; // 合成 click 不写剪贴板
       try {
         await navigator.clipboard.writeText(logEl.textContent);
         log(t('日志已复制到剪贴板。'));
@@ -2259,19 +2430,23 @@
       }
     });
     const fileInput = panel.querySelector('#xam-art-file');
-    panel.querySelector('#xam-art-go-file').addEventListener('click', () => { if (proGuard()) fileInput.click(); });
-    fileInput.addEventListener('change', async () => {
+    panel.querySelector('#xam-art-go-file').addEventListener('click', (e) => { if (e.isTrusted === false) return; if (proGuard()) fileInput.click(); }); // 合成 click 不开文件选择
+    fileInput.addEventListener('change', async (e) => { if (e.isTrusted === false) return; // 合成 change 不导入
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
       const run = beginImport(log);
       if (!run) { fileInput.value = ''; return; }
       try {
-        if (f.size > 5 * 1024 * 1024) { log(t('文件过大')); return; }
+        if (f.size > 5 * 1024 * 1024) { log(L3('✗ 文件超过 5MB，太大了：请拆小或删减图片链接后再导入。',
+          '✗ File is over 5MB: split it or trim it, then import again.',
+          '✗ ファイルが 5MB を超えています。分割・削減して再試行してください。')); return; }
         log(t('读取文件 ') + f.name + ' …');
         const md = await f.text();
         checkStopped(run);
         await importMarkdown(md, log);
-      } catch (e) { if (!isStoppedErr(e) && !run.stopped) log(t('文件过大')); }
+      } catch (e) { if (!isStoppedErr(e) && !run.stopped) log(L3('✗ 文件没读成：确认选的是 .md 文本文件、文件没被占用，再重新选择。',
+        '✗ Could not read the file: make sure it is a .md text file and not locked, then pick it again.',
+        '✗ ファイルを読めませんでした。.md テキストファイルか確認して選び直してください。')); }
       finally { fileInput.value = ''; endImport(run); }
     });
     uiOn = true;

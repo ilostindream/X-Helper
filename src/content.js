@@ -590,12 +590,11 @@
   // 免费功能与原来完全一致。判定全在 license-core.js，本层只查 isPro()。
   const licPro = () => !!(window.XAM && window.XAM.License && window.XAM.License.isPro());
 
-  // 精灵入口图标：商店版 view.js:2195-2214 actionSpirit/feedSpirits/MASCOT_MINI
-  // 原样（post 紫贝雷+铅笔 / quote 紫引用卡 / reply mini / polish 紫魔杖），删自绘。
+  // 精灵入口图标：商店版 view.js actionSpirit/feedSpirits 原样（post 紫贝雷+
+  // 铅笔 / quote 紫引用卡 / polish 紫魔杖；0.1.38 reply 绿气泡、quote 新卡），删自绘。
   function feedSpiritSvg(mode) {
     const core = window.XAM && window.XAM.aiSpriteCore;
     if (!core) return '';
-    if (mode === 'reply') return core.MASCOT_MINI_SVG || '';
     return (core.FEED_SPIRITS && core.FEED_SPIRITS[mode]) || core.MASCOT_MINI_SVG || '';
   }
   // 发帖/回复框四按钮（撤销/润色/中译英/AI写稿）自绘小图标：16px 线描、currentColor，
@@ -789,7 +788,7 @@
       listLimit: 60, sortBy: 'activity',
       autoSync: true, autoGap: 5000, autoParallel: 3, autoTTL: 15, autoMax: 60,
       selfHandle: '',
-      relEnabled: true, relPos: 'name', relItems: null,
+      relEnabled: true, relPos: 'avatar', relItems: null,
       showHeat: true, hideAds: false, showNotes: true,
       pasteKeepFormat: true, copyPlainRich: false,
       debug: false
@@ -954,10 +953,14 @@
       // v1.9.202：本人资料即使作者尚未进入今日统计也要留下持久快照。
       // xam_data_v1 跨天会重建 authors，X 页面又常给精简用户卡（fc=0、无头像），
       // 工作台据此兜底，避免头像退化成字母、粉丝数变成 0。
-      if ((u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
+      if (!state.self && (u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
+        // 第四轮 C：只在 self 未识别时缓存（识别后不再囤积全站用户资料），封顶 200 FIFO
         const prevP = pendingSelfProfiles[h] || {};
+        delete pendingSelfProfiles[h];
         pendingSelfProfiles[h] = { avatar: u.avatar || prevP.avatar || '', name: u.name || prevP.name || '',
           fc: (typeof u.fc === 'number' && u.fc > 0) ? u.fc : (prevP.fc || 0) };
+        const pk = Object.keys(pendingSelfProfiles);
+        for (let i = 0; i < pk.length - 200; i++) delete pendingSelfProfiles[pk[i]];
       }
       if (state.self && h === String(state.self).toLowerCase() &&
           (u.avatar || u.name || (typeof u.fc === 'number' && u.fc > 0))) {
@@ -1051,7 +1054,7 @@
     // views=0 可能是新版未加载/无权限占位：已有正数时不覆盖、不喂热榜
     const hasViews = typeof it.views === 'number' && it.views >= 0 &&
       !(it.views === 0 && prevHeat0 && typeof prevHeat0.v === 'number' && prevHeat0.v > 0);
-    const cntKeys = ['like', 'rt', 'rep', 'bm'];
+    const cntKeys = ['like', 'rt', 'rep', 'bm', 'quote']; // 0.1.36 文章指标行转发=rt+quote
     const hasCounts = !!c && cntKeys.some((k) => typeof c[k] === 'number' && isFinite(c[k]) && c[k] >= 0);
     // ⚠ 互动数可以独立于浏览量到达：X 的轻量响应常「只有 counts、没有 views」。
     // 旧写法把两者绑死在同一个 if 里，导致「先到 counts、后到 views」时互动数
@@ -1062,15 +1065,18 @@
       const rec = { h: h, ts: it.ts };
       if (hasViews) rec.v = (prev && typeof prev.v === 'number') ? Math.max(prev.v, it.views) : it.views; // 浏览量单调，旧响应不回退
       else if (prev && typeof prev.v === 'number') rec.v = prev.v;
-      const l = pick('like'), rt = pick('rt'), rp = pick('rep'), bm = pick('bm');
+      const l = pick('like'), rt = pick('rt'), rp = pick('rep'), bm = pick('bm'), q = pick('quote');
       if (typeof l === 'number') rec.l = l;
       if (typeof rt === 'number') rec.rt = rt;
       if (typeof rp === 'number') rec.rp = rp;
       if (typeof bm === 'number') rec.bm = bm;
+      if (typeof q === 'number') rec.q = q;
       if (JSON.stringify(prev||null)!==JSON.stringify(rec)) { meta.heat[idKey] = rec; markMetaDirty('heat',idKey); }
       if (hasViews) {
         // 同时喂内存库（热榜主数据源）；容量兜底，删最早写入的
         putTweetData(idKey, { id: idKey, handle: h, views: rec.v, ts: it.ts, text: (typeof it.txt === 'string' ? it.txt : ''),
+          likes: rec.l, retweets: rec.rt, replies: rec.rp, bookmarks: rec.bm, quoteCount: rec.q,
+          articleTitle: typeof it.articleTitle === 'string' ? it.articleTitle : '',
           parentId: String(it.parentId || ''), media: Array.isArray(it.media) ? it.media.slice(0, 4) : [], isArticle: !!it.isArticle });
       }
       scheduleMetaSave();
@@ -2018,12 +2024,15 @@
       isDark: () => document.documentElement.getAttribute('data-xam-theme') === 'dark',
       isAuthorCardEnabled: () => S.feedAuthorCard !== false,
       fetchAuthorAbout: requestAuthorAbout,
-      generateAi: (prompt) => new Promise((resolve) => {
+      generateAi: (prompt, opts) => new Promise((resolve) => {
+        const o = opts && typeof opts === 'object' ? opts : {};
         try {
           chrome.runtime.sendMessage({ type: 'xam_ai', payload: {
-            system: '你是 X 创作者增长顾问。严格按用户要求输出，不要多余解释。',
-            user: String(prompt || ''), useStyle: false, useVoice: false, temperature: 0.5,
-            maxTokens: 1200 } }, (res) => {
+            system: typeof o.system === 'string' && o.system ? o.system : '你是 X 创作者增长顾问。严格按用户要求输出，不要多余解释。',
+            user: String(prompt || ''),
+            useStyle: o.useStyle === true, useVoice: o.useVoice === true,
+            temperature: Number.isFinite(o.temperature) ? o.temperature : 0.5,
+            maxTokens: Number.isFinite(o.maxTokens) ? o.maxTokens : 1200 } }, (res) => {
             if (chrome.runtime.lastError) { resolve({ ok: false, error: chrome.runtime.lastError.message }); return; }
             const text = res && (res.text || res.content);
             resolve(text ? { ok: true, text: String(text) } : { ok: false, error: String((res && res.error) || 'ai_failed') });
@@ -2058,7 +2067,7 @@
           if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message)); else resolve(res);
         }); } catch (e) { reject(e); }
       }),
-      settings: () => Object.assign({}, S, { proActive: licPro(), proEmail: '' }),
+      settings: () => Object.assign({}, S, { proActive: licPro(), proEmail: '', feedVelocityBadge: S.showHeat !== false }), // 0.1.36 velocity 开关映射既有 showHeat
       remindersAllowed: (category, eventTime) => {
         const X = window.XAM || {};
         if (!X.store || !X.store.allowsReminder) return true;
@@ -2093,17 +2102,222 @@
       },
       metadata: (id) => {
         const m = tweetDataStore.get(String(id || ''));
-        if (!m) return null;
+        const heat = meta.heat[String(id || '')] || null; // 0.1.36 文章指标行计数源（record 入账）
+        if (!m && !heat) return null;
+        const base = m || { id: String(id), handle: heat.h || '', text: '', ts: heat.ts };
         const observedCounts = {};
+        const fromHeat = heat ? { views: heat.v, likes: heat.l, retweets: heat.rt, replies: heat.rp } : {};
         for (const k of ['views','likes','retweets','replies']) {
-          const v = m[k];
+          // views 单调取大（relay/DOM 轻量写入可能把 store 浏览量写回旧值，
+          // 与流速徽章/notificationMetrics 同口径）；互动数可增可减，store 优先
+          const v = k === 'views'
+            ? Math.max(Number(base[k]) || 0, Number(fromHeat[k]) || 0) || undefined
+            : (base[k] != null ? base[k] : fromHeat[k]);
           if ((typeof v === 'number' || typeof v === 'string') && /^\d+$/.test(String(v))) observedCounts[k] = Number(v);
         }
         // 原版 metadata = tweetMetaCache 完整图节点（main.js:11100）：
         // notification-parent directParent 靠 inReplyToStatusId/mediaItems/
         // isArticle，此前只给计数摘要，卡本体永不渲染。
-        return { id: String(id), authorHandle: m.handle || '', text: m.text || '', createdAt: m.ts, observedCounts,
-          inReplyToStatusId: String(m.parentId || ''), mediaItems: storeMediaItems(m), isArticle: !!m.isArticle };
+        return { id: String(id), authorHandle: base.handle || '', text: base.text || '', createdAt: base.ts, observedCounts,
+          quoteCount: base.quoteCount != null ? base.quoteCount : (heat && typeof heat.q === 'number' ? heat.q : undefined),
+          articleTitle: base.articleTitle || '',
+          inReplyToStatusId: String(base.parentId || ''), mediaItems: storeMediaItems(base), isArticle: !!base.isArticle };
+      },
+      // 0.1.36 通知流速徽章宿主（原版 main.js injectFeedVelocityBadges/
+      // notificationMetrics 对应处）：徽章复用时间线 heatMarker 同款
+      // 档位/文案/悬停卡，位置按 velocity.js target（header 首位或
+      // 时间后 float inline-end，CSS 照原版 .xguru-in-notification）。
+      notificationMetrics: (id) => {
+        const heat = meta.heat[String(id || '')];
+        const m = tweetDataStore.get(String(id || ''));
+        const views = Math.max(heat && typeof heat.v === 'number' ? heat.v : 0,
+          m && typeof m.views === 'number' ? m.views : 0);
+        return views > 0 ? { id: String(id), views } : null;
+      },
+      renderVelocity: (targets) => {
+        if (!S.showHeat) return;
+        ensureHeatStyle();
+        for (const target of targets || []) {
+          const id = String(target.linkInfo?.id || '');
+          const parent = target.insertParent;
+          if (!id || !parent || !parent.isConnected) continue;
+          const heat = meta.heat[id];
+          const m = tweetDataStore.get(id);
+          const views = Math.max(heat && typeof heat.v === 'number' ? heat.v : 0,
+            m && typeof m.views === 'number' ? m.views : 0);
+          const ts = (heat && heat.ts) || (m && m.ts) || 0;
+          let badge = parent.querySelector('[data-xam-vel-badge]');
+          if (!(views > 0) || !(ts > 0)) { if (badge) badge.remove(); continue; }
+          const d = { v: views, ts, l: heat?.l, rt: heat?.rt, rp: heat?.rp, bm: heat?.bm };
+          const vph = views / Math.max((Date.now() - ts) / 3600000, 0.1);
+          const tier = heatTier(vph);
+          const txt = fmtVph(vph);
+          // key 含互动数/afterTime：计数变了悬停卡数据同步、媒体后加载
+          // afterTime 翻转时 float 样式同步（此前只认 id|档|文案会 stale）
+          const key = [id, tier.key, txt, target.afterTime ? 1 : 0,
+            d.l ?? '', d.rt ?? '', d.rp ?? '', d.bm ?? ''].join('|');
+          if (!badge) {
+            badge = document.createElement('button');
+            badge.type = 'button';
+            badge.setAttribute('data-xam-vel-badge', '');
+            badge.setAttribute('data-xam-ui', '1'); badge.setAttribute('data-xam-owned', '1');
+            // 监听只绑一次、读 badge.__vel 最新数据：原地更新不换节点，
+            // 键盘焦点/悬停卡锚点不因每轮 scan 重建徽章而丢失（原版同口径）
+            const velOf = () => badge.__vel || {};
+            badge.addEventListener('mouseenter', (ev) => {
+              if (ev.buttons || ev.isTrusted === false) return;
+              const v = velOf(); showHeatTip(badge, v.d, v.vph, v.art);
+            });
+            badge.addEventListener('mouseleave', (ev) => {
+              if (ev.isTrusted === false) return;
+              const tt = globalThis.XAM && globalThis.XAM.tooltip;
+              if (tt && tt.leave) tt.leave(ev); else if (tt && tt.hideDelayed) tt.hideDelayed(260); else hideHeatTip();
+            });
+            badge.addEventListener('click', (ev) => {
+              if (ev.isTrusted === false) return;
+              ev.preventDefault(); ev.stopPropagation();
+              const tt = globalThis.XAM && globalThis.XAM.tooltip;
+              if (tt && tt.isShownFor && tt.isShownFor(badge)) tt.hide();
+              else { const v = velOf(); showHeatTip(badge, v.d, v.vph, v.art); }
+            });
+          }
+          badge.__vel = { d, vph, art: parent.closest('[data-testid="notification"]') || parent };
+          if (badge.dataset.k !== key) {
+            badge.dataset.k = key;
+            badge.className = 'xam-heat xam-in-notification' + (target.afterTime ? ' xam-after-time' : '') + ' t-' + tier.key;
+            badge.innerHTML = heatBadgeHtml(vph, txt);
+            badge.style.cssText = heatBadgeCss(tier, false) +
+              (target.afterTime ? 'float:inline-end;margin-inline:6px 0;' : 'margin-inline:0 6px;');
+            badge.setAttribute('aria-label', txt + '/h · ' + (heatScore(d, vph) == null ? 0 : heatScore(d, vph)) + '/100');
+          }
+          const wantBefore = target.afterTime ? null : parent.firstChild;
+          if (badge.parentElement !== parent || (target.afterTime ? badge.nextSibling : parent.firstChild !== badge)) {
+            parent.insertBefore(badge, wantBefore);
+          }
+        }
+      },
+      // 0.1.36 帖子深度解读宿主（原版 main.js feedTools host 对应处）：
+      // redraw 刷工作台、fetchPostComments 复用 reply-review 的
+      // TweetDetail 通道、openAiSettings 开选项页配置 BYOK。
+      redraw: () => { const W = window.XAM && window.XAM.workbench; if (W && W.redraw) W.redraw(); },
+      fetchPostComments: (id, maxPages) => {
+        const R = window.XAM && window.XAM.replyReview;
+        return R && R.fetchPostComments ? R.fetchPostComments(id, maxPages) : Promise.resolve(null);
+      },
+      openAiSettings: () => { try { chrome.runtime.sendMessage({ type: 'xam_open_options' }, () => { void chrome.runtime.lastError; }); } catch (e) {} },
+      // 深度解读写作分身/风格：choices 读对标库+自建分身+模板默认
+      // （原版 deepReadWriting.choices 的本地等价，id 与菜单 data-v 同值）；
+      // draft 本地拼 buildStructuredPrompt 后走 generateAi BYOK 通道，
+      // 不接原版服务端 draft 接口。
+      deepReadWriting: {
+        choices: async () => {
+          const X = window.XAM || {};
+          const owner = String(state.self || '').toLowerCase();
+          const read = (key) => new Promise((resolve) => {
+            try { chrome.storage.local.get([key], (r) => resolve((r && r[key]) || null)); }
+            catch (e) { resolve(null); }
+          });
+          const [bmState, spriteState, copilotState] = await Promise.all([
+            read('xam_benchmarks_v1'), read('xam_ai_sprite_state_v1'),
+            X.store && X.store.loadCopilotState ? X.store.loadCopilotState(owner) : Promise.resolve({}),
+          ]);
+          const benchList = (bmState && Array.isArray(bmState.list)) ? bmState.list : [];
+          const custom = (spriteState && Array.isArray(spriteState.customVoices)) ? spriteState.customVoices : [];
+          const voices = [
+            { id: 'self', name: '', look: 'cloud-blue' },
+            ...custom.filter((v) => v && v.id).map((v) => ({
+              id: 'cv:' + v.id, name: String(v.name || ''), look: v.look || 'cloud-blue',
+            })),
+            ...benchList.filter((b) => b && b.handle).map((b) => ({
+              id: String(b.handle), name: b.name || '@' + b.handle,
+              avatar: b.avatar || '', voice: String(b.handle),
+            })),
+          ];
+          const bv = (bmState && bmState.voice) || {};
+          let activeId = 'self';
+          if (bv.mode === 'benchmark' && bv.handle) activeId = String(bv.handle);
+          else if (bv.mode === 'custom' && bv.id) activeId = 'cv:' + bv.id;
+          if (!voices.some((v) => v.id === activeId)) activeId = 'self';
+          const profile = getAuthorProfile(owner) || {};
+          return {
+            voices, activeId, handle: owner, avatar: profile.avatar || '',
+            defaults: (copilotState && copilotState.templateDefaults) || undefined,
+            templateId: S.copilotTemplate || '',
+          };
+        },
+        saveDefault: async (owner, voiceId, { id, clear }, alive) => {
+          const X = window.XAM || {};
+          if (!X.store || !X.copilot) throw new Error('Invalid voice');
+          const voiceHandle = voiceId && voiceId !== 'self' && !String(voiceId).startsWith('cv:') ? String(voiceId) : '';
+          const context = { mode: 'post', voiceHandle };
+          await X.store.update(owner, (account) => {
+            if (!alive()) throw new Error('Invalid voice');
+            if (clear && X.copilot.templateChoices(account.copilot && account.copilot.templateDefaults, context).defaultId !== id) return;
+            if (!X.copilot.setTemplateDefault(account, context, clear ? '' : id)) throw new Error('Invalid template');
+          });
+        },
+        draft: async ({ entry, voiceId, templateId, perspective, angles }) => {
+          const X = window.XAM || {};
+          const C = X.aiSpriteCore;
+          if (!C || !C.buildStructuredPrompt) return { ok: false, error: 'ai_failed' };
+          const lang = (() => { try { return (X.I18n && X.I18n.getLang()) || 'zh'; } catch (e) { return 'zh'; } })();
+          const read = (key) => new Promise((resolve) => {
+            try { chrome.storage.local.get([key], (r) => resolve((r && r[key]) || null)); }
+            catch (e) { resolve(null); }
+          });
+          const spriteState = await read('xam_ai_sprite_state_v1');
+          let voiceLines = '';
+          let persona = '';
+          let voiceHandle = '';
+          let voiceName = '';
+          if (voiceId && voiceId !== 'self' && !String(voiceId).startsWith('cv:')) {
+            voiceHandle = String(voiceId);
+            const BX = X.benchmarks;
+            const voice = BX && BX.voiceForHandle
+              ? await new Promise((r) => BX.voiceForHandle(voiceHandle, { excludeTweetId: entry.post.id }, r))
+              : null;
+            if (!voice || !voice.samples || !voice.samples.length) return { ok: false, code: 'voice_unavailable' };
+            voiceLines = BX.buildVoiceLines ? BX.buildVoiceLines(voice, lang, false) : '';
+            voiceName = voice.name || '';
+            const map = (spriteState && spriteState.personaByVoice) || {};
+            persona = map['@' + voiceHandle.toLowerCase()] || '';
+          } else if (String(voiceId || '').startsWith('cv:')) {
+            const custom = ((spriteState && spriteState.customVoices) || [])
+              .find((v) => 'cv:' + v.id === voiceId);
+            if (!custom) return { ok: false, code: 'voice_unavailable' };
+            voiceName = custom.name || '';
+            const map = (spriteState && spriteState.personaByVoice) || {};
+            persona = map[voiceId] || '';
+          } else {
+            persona = (spriteState && spriteState.persona) || '';
+          }
+          const template = X.copilot && X.copilot.getTemplate ? X.copilot.getTemplate(templateId) : null;
+          const prompt = C.buildStructuredPrompt({
+            mode: 'post', lang,
+            sourceTweet: { id: entry.post.id, text: entry.post.text, authorHandle: entry.post.authorHandle },
+            idea: entry.result.insight,
+            persona,
+            voiceLines,
+            ...(voiceHandle ? { voiceHandle } : {}),
+            ...(voiceName ? { voiceName } : {}),
+            templateLabel: template ? (lang === 'en' ? template.en : template.zh) : '',
+            templateRule: template ? (lang === 'en' ? template.ruleEn : template.ruleZh) || '' : '',
+            dna: { samples: [], avgLen: 120 },
+          });
+          const full = perspective + '\nOptional analysis angles: ' + JSON.stringify(angles) + '\n\n' + prompt;
+          const host = authorCardHost();
+          const response = await host.generateAi(full, {
+            system: lang === 'en'
+              ? 'You are an X creator writing copilot. Follow the output format exactly.'
+              : lang === 'ja' ? 'あなたは X クリエイターの執筆副操縦士です。出力形式を厳密に守ってください。'
+              : '你是 X 创作者的写作副驾，严格按要求输出格式。',
+            maxTokens: 2400, temperature: 0.5, useStyle: false, useVoice: false,
+          });
+          if (!response.ok && /未设置 API Key|AI 接口地址不合法|No API key set|Invalid AI API address|API キーが未設定|AI API のアドレスが不正/i.test(String(response.error || ''))) { // 第九轮 D：en/ja 界面此前认不出未配置、落通用失败
+            return { ok: false, code: 'ai_not_configured' };
+          }
+          return response;
+        },
       },
       replyWithHint: (source, tweetContainer, hint) => {
         const W = window.XAM && window.XAM.workbench;
@@ -2114,17 +2328,45 @@
       },
     };
   }
-  function scanAuthorCards(arts) {
+  function ensureFeedTools() {
     const X = window.XAM || {};
     if (X.copilot && !X.copilot.isInsideQuotedCard) X.copilot.isInsideQuotedCard = isInsideQuotedCard;
     if (!feedToolsList) {
       const creates = X.feedTools || [];
-      if (!creates.length) return;
+      if (!creates.length) return null;
       const host = authorCardHost();
       feedToolsList = creates.map((create) => { try { return create(host); } catch (e) { return null; } }).filter(Boolean);
       authorCardTool = feedToolsList[0] || null;
-      if (!authorCardTool) return;
     }
+    return feedToolsList;
+  }
+  // 0.1.36 原版 main.js extraHeaderActions：feedTools 的 headerAction
+  // （追踪帖子/深度解读）汇入创作按钮菜单，首项 label 作按钮文案。
+  if (window.XAM) window.XAM.ensureFeedTools = ensureFeedTools;
+  function extraHeaderActions() {
+    const tools = ensureFeedTools() || [];
+    return tools.flatMap((tool) => (tool.headerAction ? [tool.headerAction] : []));
+  }
+  // 0.1.36 原版 main.js changedCells 口径：脏扫描只把变更 cell 交给
+  // feedTools，notification-people 据此只扫变更通知行。此前宿主从不传，
+  // 人物卡每轮 scanTail 全量 query 全部通知行+逐人 JSON.stringify。
+  // cell 集由主观察器在通知页收集（pendingNotifCells），全量扫描清掉。
+  let pendingNotifCells = null;
+  function collectNotifCells(muts) {
+    if (!/^\/notifications(?:\/|$)/.test(location.pathname)) return;
+    if (!pendingNotifCells) pendingNotifCells = new Set();
+    if (pendingNotifCells.size > 80) return;
+    for (const mm of muts) {
+      const nodes = [mm.target, ...(mm.addedNodes || [])];
+      for (const nd of nodes) {
+        const cell = nd && nd.nodeType === 1 && nd.closest ? nd.closest('[data-testid="cellInnerDiv"]') : null;
+        if (cell) pendingNotifCells.add(cell);
+      }
+      if (pendingNotifCells.size > 80) { pendingNotifCells = null; break; }
+    }
+  }
+  function scanAuthorCards(arts, dirty) {
+    if (!ensureFeedTools() || !authorCardTool) return;
     const authorCardOff = S.feedAuthorCard === false;
     if (authorCardOff && authorCardTool && authorCardTool.removeAllCards) authorCardTool.removeAllCards();
     const targets = [];
@@ -2143,15 +2385,34 @@
       if (tid && !(m && m.views > 0) && !getAuthorProfile(handle)) needRelay.push(tid);
       else if (tid && !(m && m.views > 0)) needRelay.push(tid);
     }
-    feedToolsList.forEach((tool, i) => { if (authorCardOff && i === 0) return; try { if (tool.scan) tool.scan(targets); } catch (e) { log('feedTool scan', e); } });
+    const changedCells = dirty && pendingNotifCells && pendingNotifCells.size ? pendingNotifCells : null;
+    pendingNotifCells = null;
+    // 脏集扫描 targets 只是子集：明确标 partial + 覆盖 article 全集，
+    // feedTools 清理只许动覆盖内卡片。原版 0.1.36 宿主合并缓存永远传
+    // 全量 targets（main.js timelineTargets）才可全删；咱们脏集即时装饰
+    // 防停滚批量撑高（6f6a653），子集全删会与下一轮子集轮流删/加两组卡
+    // ping-pong 停滚反复跳。covered 含没产出 target 的脏 article（虚拟
+    // 列表复用后 handle 消失，其旧卡仍须清）。
+    const scanOpts = dirty ? { partial: true, covered: arts } : null;
+    feedToolsList.forEach((tool, i) => { if (authorCardOff && i === 0) return; try { if (tool.scan) tool.scan(targets, true, changedCells, scanOpts); } catch (e) { log('feedTool scan', e); } });
     if (needRelay.length) requestRelayMetrics(needRelay);
   }
 
+  // 回复/发帖弹窗开着时背景页停装饰扫描：弹窗打开的 mutation 风暴会
+  // 触发背景通知格重扫，晚插入的作者卡/人物卡撑高已测格，虚拟列表
+  // 重测校正表现为页面自动滚动、下一格文字叠加。弹窗内合成器装饰走
+  // scheduleComposerDecorate 快通道，不受此守卫影响；关弹窗的 mutation
+  // 会再触发扫描补装饰。
+  function composerModalOpen() {
+    try { return !!document.querySelector('[role="dialog"] [contenteditable="true"], [aria-modal="true"] [contenteditable="true"]'); }
+    catch (e) { return false; }
+  }
   function scan(dirty) {
     syncXamTheme();          // v1.9.68 修订：主题 token 随扫描同步，X 切主题不必刷新页面
     if (isArticlesRoute()) return;   // 文章页不扫推文/不装饰/不挂菜单项，导入按钮由 article-import 管
     if (!dirty) { visibleHandles.clear(); pageTweets = new Map(); }
-    const arts = dirty ? Array.from(dirty).filter((a) => a && a.isConnected) : tweetArticles();
+    let arts = dirty ? Array.from(dirty).filter((a) => a && a.isConnected) : tweetArticles();
+    if (composerModalOpen()) arts = arts.filter((a) => a.closest && a.closest('[role="dialog"], [aria-modal="true"]'));
     // 启动耗时汇总（只打一次）：把「功能迟迟出现」拆成三段定位——
     //   注入晚 = T0 大（浏览器/扩展系统层面，与本项目代码无关）；
     //   storage 慢 = storageAt - T0 大（本地数据过大或写盘争抢）；
@@ -2175,11 +2436,20 @@
       const tid = tweetIdOf(art);
       if (tid && !isAdArticle(art)) {
         const tx = tweetTextEl(art);
+        pageTweets.delete(tid);
         pageTweets.set(tid, { el: art, text: tx ? (tx.textContent || '') : '', handle: hl });
+        // 第四轮 C：脏集扫描不清表，长会话封顶 800，先淘汰已断开节点再 FIFO
+        if (pageTweets.size > 800) {
+          for (const [k, v] of pageTweets) { if (pageTweets.size <= 800) break; if (!v.el || !v.el.isConnected) pageTweets.delete(k); }
+          while (pageTweets.size > 800) pageTweets.delete(pageTweets.keys().next().value);
+        }
       }
       // 只看未关注：放在 handle 判定之前，保证虚拟列表复用节点时能还原旧标记
       unfollowedFilter(art, hl);
-      if (!handle) continue;
+      if (!handle) { // 第四轮 C：虚拟列表复用节点 handle 探测不到，先清旧装饰防串号残留
+        art.querySelectorAll('.xam-badge, .xam-rel, .xam-note').forEach((el) => el.remove());
+        continue;
+      }
 
       if (S.showBadge) {
         let badge = art.querySelector('.xam-badge');
@@ -2254,7 +2524,8 @@
     } else scanTailAt = Date.now();
     scanTail();
     function scanTail() {
-      scanAuthorCards(arts);
+      if (composerModalOpen()) { decorateToolbars(); return; }
+      scanAuthorCards(arts, dirty);
       decorateNoteHosts();   // 主页头部 / 关注粉丝列表同样显示备注（此前只挂推文，查主页会以为没生效）
       decorateToolbars();
       markdownMenuHook();    // 分享菜单追加复制原文
@@ -2357,8 +2628,15 @@
   }
 
   // 主页头部与关注/粉丝列表（UserCell）不是 article，scan 的推文循环覆盖不到
+  let noteHostsCleared = false;
   function decorateNoteHosts() {
-    if (!S.showNotes || !Object.keys(meta.notes).length) return;
+    if (!S.showNotes) { // 第四轮 B：关开关清非 article 备注（主页头/UserCell），只清一次
+      if (!noteHostsCleared) { noteHostsCleared = true;
+        document.querySelectorAll('.xam-note').forEach((el) => { if (!el.closest('article')) el.remove(); }); }
+      return;
+    }
+    noteHostsCleared = false;
+    if (!Object.keys(meta.notes).length) return;
     document.querySelectorAll('[data-testid="UserName"]').forEach((un) => {
       if (un.closest('article')) return;
       const links = un.querySelectorAll('a[href^="/"]');
@@ -2436,6 +2714,12 @@
       '.xam-heat.xam-vel-compact{gap:0!important;padding:2px 6px!important;font-size:11px!important}' +
       '.xam-heat.xam-vel-compact .xam-heat-ic{display:none}' +
       '.xam-feed-write-btn.xam-compact span{position:absolute;visibility:hidden;width:max-content;pointer-events:none}' +
+      '.xam-feed-write-btn[aria-haspopup=menu]::after{content:"";width:7px;height:7px;margin:0 3px 0 2px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-1.5px) rotate(45deg);transition:transform 160ms ease-out}' +
+      '.xam-feed-write-btn[aria-haspopup=menu][aria-expanded=true]::after{transform:translateY(1.5px) rotate(225deg)}' +
+      '@media (prefers-reduced-motion:reduce){.xam-feed-write-btn[aria-haspopup=menu]::after{transition:none}}' +
+      '.xam-feed-write-btn[aria-haspopup=menu] span{color:inherit}' +
+      '.xam-feed-write-btn.xam-compact::after{display:none}' +
+      '.xam-feed-write-btn[aria-expanded=true]{background:rgba(29,155,240,.14)!important;color:#1d9bf0!important;box-shadow:inset 0 0 0 1px #1d9bf080}' +
       '.xam-tight-header{flex-wrap:wrap;row-gap:4px}' +
       '.xam-tight-header .xam-feed-write-btn{margin-inline-start:auto}' +
       '@media (prefers-reduced-motion:reduce){.xam-heat,.xam-heat *{animation:none!important;transition:none!important}}';
@@ -2911,12 +3195,20 @@
     '.xam-wm-item{display:flex;align-items:center;gap:7px;width:100%;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}' +
     '.xam-wm-item:hover{background:var(--soft);color:var(--blue)}' +
     '.xam-wm-item:active{transform:scale(.98)}' +
-    '.xam-wm-ic{flex:none;display:block;width:14px;height:14px}';
+    '.xam-wm-ic{flex:none;display:block;width:14px;height:14px}' +
+    '.xam-wm-card:has(.xam-wm-extra) .xam-wm-item{height:36px;gap:10px;font-size:14px;font-weight:600;min-width:172px}' +
+    '.xam-wm-item svg{width:18px;height:18px;flex:none}' +
+    '.xam-wm-extra{margin-top:7px;position:relative}' +
+    '.xam-wm-extra::before{content:"";position:absolute;inset:-4px 6px auto;border-top:1px solid var(--line)}' +
+    '.xam-wm-item:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}';
   function hideWriteMenu(immediate) {
     if (immediate) clearActionHoverTimer();
     if (!writeMenuHost) { writeMenuHover.detach(); return; }
     if (immediate) {
       writeMenuHover.detach();
+      if (writeActiveBtn && writeActiveBtn.hasAttribute && writeActiveBtn.hasAttribute('aria-haspopup')) {
+        writeActiveBtn.setAttribute('aria-expanded', 'false');
+      }
       writeMenuHost.style.display = 'none';
       writeActiveBtn = null;
     } else writeMenuHover.scheduleClose();
@@ -2929,7 +3221,8 @@
     writeMenuHost.style.cssText = 'all:initial;position:fixed;left:0;top:0;z-index:2147483355;display:none;pointer-events:auto;';
     writeMenuShadow = writeMenuHost.attachShadow({ mode: 'open' });
     const st = document.createElement('style');
-    st.textContent = WRITE_MENU_CSS;
+    // 原版 main.js:10778 菜单样式拼各 headerAction.style
+    st.textContent = WRITE_MENU_CSS + extraHeaderActions().map((a) => a.style || '').join('\n');
     writeMenuShadow.appendChild(st);
     writeMenuWrap = document.createElement('div');
     writeMenuWrap.className = 'xam-wm-wrap';
@@ -2945,16 +3238,35 @@
       if (ev.isTrusted === false) return; // 商店版 main.js:10325 创作菜单 click 在 shadow 内，咱们 open shadow 页面可达：合成 click 不开写作面板
       const itemBtn = ev.target && ev.target.closest && ev.target.closest('[data-act]');
       const act = itemBtn && itemBtn.dataset ? itemBtn.dataset.act : '';
-      if (act !== 'feed-quote-self' && act !== 'feed-bar-quote' && act !== 'feed-bar-reply') return;
+      if (act !== 'feed-quote-self' && act !== 'feed-bar-quote' && act !== 'feed-bar-reply' && act !== 'feed-write-post' && act !== 'feed-extra') return;
       ev.preventDefault(); ev.stopPropagation();
       // 商店版 main.js:10332 先捕获 activeBtn 再 hideWriteMenu(true)：
       // hide 会清 writeActiveBtn，此前把 null 当锚点传给写作面板定位。
       const activeBtn = writeActiveBtn;
+      const fromHeader = act === 'feed-quote-self' || act === 'feed-write-post' || act === 'feed-extra';
       const meta = activeBtn
-        ? (act === 'feed-quote-self' ? writeBtnMetaMap.get(activeBtn) : actionHoverMetaMap.get(activeBtn))
+        ? (fromHeader ? writeBtnMetaMap.get(activeBtn) : actionHoverMetaMap.get(activeBtn))
         : null;
+      const extraIndex = Number(itemBtn.dataset.extraIndex || 0);
       hideWriteMenu(true);
       if (!meta) return;
+      if (act === 'feed-extra') {
+        // 原版 main.js:10798 feed-extra：target 形状与 scan targets 一致
+        const action = extraHeaderActions()[extraIndex];
+        if (!action) return;
+        const handle = detectHandle(meta.art);
+        action.open({
+          tweetContainer: meta.art,
+          headerRow: meta.art.querySelector('[data-testid="User-Name"]'),
+          linkInfo: { id: meta.id, authorHandle: handle,
+            url: meta.id ? location.origin + '/' + handle + '/status/' + meta.id : '' },
+        }, ev, activeBtn);
+        return;
+      }
+      if (act === 'feed-write-post') {
+        openFeedWriting(meta.art, meta.id, 'post', activeBtn);
+        return;
+      }
       if (act === 'feed-quote-self') {
         // 商店版 main.js:10349 quoteCurrentPost：引用当前外层帖本身
         openFeedWriting(meta.art, meta.id, 'quote', activeBtn, { quoteSelf: true });
@@ -2976,6 +3288,7 @@
     wrap.className = 'xam-wm-wrap' + (detectTheme() === 'dark' ? ' dark' : '');
     wrap.innerHTML = '<div class="xam-wm-bridge" aria-hidden="true"></div><div class="xam-wm-card" role="menu">' + opts.itemHtml + '</div>';
     writeActiveBtn = btnEl;
+    if (btnEl.hasAttribute && btnEl.hasAttribute('aria-haspopup')) btnEl.setAttribute('aria-expanded', 'true');
     writeMenuHost.style.display = 'block';
     writeMenuHost.style.visibility = 'hidden';
     const rect = btnEl.getBoundingClientRect();
@@ -3017,9 +3330,30 @@
   // 商店版 main.js:10384-10401 showWriteMenu：普通帖创作按钮悬停弹
   // 「帮我写引用贴」菜单（align right、gap 5），quote/reply 模式不弹。
   function showWriteMenu(btnEl) {
-    if (!btnEl || !btnEl.isConnected || btnEl.dataset.xamMode !== 'post') return;
+    if (!btnEl || !btnEl.isConnected || btnEl.dataset.xamMode === 'reply') return;
     if (!writeBtnMetaMap.has(btnEl)) return;
     if (S && S.aiSpriteTweetEntry === false) return;
+    // 0.1.36 原版 main.js showWriteMenu：有 headerAction 时菜单为
+    // 基于本文创作/写引用帖/各 extra（首项带分隔线类），无则旧单项。
+    const extras = extraHeaderActions();
+    if (extras.length) {
+      const X = window.XAM || {};
+      const tabIcon = (X.view && X.view.ICONS && X.view.ICONS.tabStudio) || '';
+      const extraItems = extras.map((action, index) =>
+        '<button type="button" class="xam-wm-item' + (index === 0 ? ' xam-wm-extra' : '') +
+        '" role="menuitem" data-act="feed-extra" data-extra-index="' + index + '">' + action.markup() + '</button>').join('');
+      openFloatingActionMenu(btnEl, {
+        itemHtml:
+          '<button type="button" class="xam-wm-item" role="menuitem" data-act="feed-write-post">' + tabIcon +
+            '<span>' + L3('基于本文创作', 'Write from this post', 'この投稿から書く') + '</span></button>' +
+          '<button type="button" class="xam-wm-item" role="menuitem" data-act="feed-quote-self">' + WRITE_MENU_QUOTE_SVG +
+            '<span>' + L3('写引用帖', 'Quote post', '引用投稿を書く') + '</span></button>' +
+          extraItems,
+        align: 'right', gap: 5,
+      });
+      return;
+    }
+    if (btnEl.dataset.xamMode !== 'post') return;
     const lbl = L3('帮我写引用贴', 'Quote Post', '引用投稿を書く');
     openFloatingActionMenu(btnEl, {
       itemHtml: '<button type="button" class="xam-wm-item" role="menuitem" data-act="feed-quote-self">' + WRITE_MENU_QUOTE_SVG + '<span></span></button>',
@@ -3117,7 +3451,11 @@
     const target = feedHeaderTarget(art);
     if (!target) return;
     const mode = feedBtnMode(art, id);
-    const label = mode === 'reply' ? t('帮我评价') : mode === 'quote' ? t('帮我写引用贴') : t('基于本文创作');
+    // 0.1.36 原版 applyFeedBtnCopy：非 reply 且有 headerAction 时
+    // 按钮文案=首项 label（X助手帮我）并挂 aria-haspopup=menu
+    const extras = mode !== 'reply' ? extraHeaderActions() : [];
+    const label = extras.length ? extras[0].label()
+      : mode === 'reply' ? t('帮我评价') : mode === 'quote' ? t('帮我写引用贴') : t('基于本文创作');
     let btn = art.querySelector('.xam-feed-write-btn');
     if (!btn) {
       btn = document.createElement('button');
@@ -3131,6 +3469,16 @@
       btn.addEventListener('click', (ev) => {
         if (ev.isTrusted === false) return; // 商店版 main.js:10542 创作钮在 shadow 内，咱们 light DOM 合成 click 不开写作面板
         ev.preventDefault(); ev.stopPropagation();
+        // 0.1.36 原版 bindHeaderMenu click：有菜单时点击开菜单，
+        // 键盘激活（detail=0）聚焦首项
+        if (btn.hasAttribute('aria-haspopup')) {
+          showWriteMenu(btn);
+          if (!ev.detail && writeMenuWrap) {
+            const first = writeMenuWrap.querySelector('button');
+            if (first) first.focus();
+          }
+          return;
+        }
         // 商店版 main.js:10558-10565 点击先 hideWriteMenu(true)，且模式/
         // 目标点击时现取（writeBtnMetaMap + resolveFeedTargetBtnMode），
         // 不用建钮时闭包的 art/id——虚拟列表复用节点会串到旧推文。
@@ -3141,18 +3489,27 @@
         openFeedWriting(curArt, curId, feedBtnMode(curArt, curId), btn);
       });
       btn.addEventListener('mouseenter', (ev) => {
-        if (!ev.buttons && ev.isTrusted !== false && btn.dataset.xamMode === 'post') showWriteMenu(btn); // 商店版 main.js:4769 拖拽中/合成 mouseenter 不弹菜单
+        if (!ev.buttons && ev.isTrusted !== false && btn.dataset.xamMode !== 'reply') showWriteMenu(btn); // 商店版 main.js:4769 拖拽中/合成 mouseenter 不弹菜单
+      });
+      btn.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'ArrowDown' || !btn.hasAttribute('aria-haspopup')) return;
+        ev.preventDefault();
+        showWriteMenu(btn);
+        if (writeMenuWrap) {
+          const first = writeMenuWrap.querySelector('button');
+          if (first) first.focus();
+        }
       });
       btn.addEventListener('mouseleave', (ev) => {
         if (ev.isTrusted === false) return; // 合成 mouseleave 不关创作菜单
         // 商店版 main.js:10553-10555：离开创作钮走 hoverIntent 安全走廊
         // 收菜单；此前只 mouseenter 开、无 mouseleave，菜单滞留到
         // pointerdown/scroll 才关。
-        if (btn.dataset.xamMode === 'post' || writeActiveBtn === btn) writeMenuHover.leaveTrigger(ev);
+        if (btn.dataset.xamMode !== 'reply' || writeActiveBtn === btn) writeMenuHover.leaveTrigger(ev);
       });
     }
     // 商店版 main.js applyFeedBtnCopy：模式变非 post 且菜单正挂此钮即收菜单
-    if (mode !== 'post' && writeActiveBtn === btn) hideWriteMenu(true);
+    if (mode === 'reply' && writeActiveBtn === btn) hideWriteMenu(true);
     if (btn.dataset.xamMode !== mode || btn.dataset.xamLabel !== label) {
       btn.dataset.xamMode = mode; btn.dataset.xamLabel = label;
       btn.innerHTML = feedSpiritSvg(mode) + '<span></span>';
@@ -3161,12 +3518,21 @@
     // 商店版 main.js:10126-10181 feedBtnCopy/applyFeedBtnCopy：aria 是长文案
     // （reply/quote 带「用蓝V小精灵…」品牌换 X助手），每次扫描核对防语言
     // 切换后 aria 滞留旧语；此前 aria 只等于短 label，读屏与原版不一致。
-    const aria = mode === 'reply'
+    const aria = extras.length ? label : mode === 'reply'
       ? L3('用X助手帮我评价', 'Reply with X Helper Copilot', 'Copilotで返信を手伝う')
       : mode === 'quote'
         ? L3('用X助手帮我写引用贴', 'Draft a quote post with X Helper Copilot', 'Copilotで引用投稿を書く')
         : label;
     if (btn.getAttribute('aria-label') !== aria) btn.setAttribute('aria-label', aria);
+    if (extras.length) {
+      if (!btn.hasAttribute('aria-haspopup')) {
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    } else if (btn.hasAttribute('aria-haspopup')) {
+      btn.removeAttribute('aria-haspopup');
+      btn.removeAttribute('aria-expanded');
+    }
     if (btn.parentElement !== target.insertParent || btn.nextSibling !== target.insertBefore) {
       target.insertParent.insertBefore(btn, target.insertBefore || null);
     }
@@ -3392,7 +3758,7 @@
   function findTweetActionButtons(card) {
     if (!card || !card.querySelectorAll) return { replyBtn: null, quoteBtn: null, likeBtn: null };
     const own = (el) => !isInsideQuotedCard(el, card)
-      && !(el.closest && el.closest('form'))
+      && !(el.closest && el.closest('form, [data-testid="twitterArticleRichTextView"]'))
       && !(el.closest && el.closest('[data-xam-feed-views]'));
     let replyBtn = unwrapActionBtn([...card.querySelectorAll('[data-testid="reply"], [data-engagement-action="reply"]')].find(own) || null);
     let quoteBtn = unwrapActionBtn([...card.querySelectorAll('[data-testid="retweet"], [data-testid="unretweet"], [data-engagement-action="retweet"]')].find(own) || null);
@@ -3414,7 +3780,7 @@
   function hasNativeFeedViews(card, bar) {
     if (!card || !card.querySelectorAll) return false;
     const own = (el) => !isInsideQuotedCard(el, card)
-      && !(el.closest && el.closest('form'))
+      && !(el.closest && el.closest('form, [data-testid="twitterArticleRichTextView"]'))
       && !(el.closest && el.closest('[data-xam-feed-views]'));
     if ([...card.querySelectorAll('a[href*="/analytics"], [data-testid="analytics"], [data-engagement-action="analytics"], [data-engagement-action="views"]')].some(own)) return true;
     if (bar && bar.querySelectorAll) {
@@ -3524,12 +3890,14 @@
     document.querySelectorAll('[data-xam-feed-views], .xam-views').forEach((el) => el.remove());
   }
   const feedViewsMetaMap = new WeakMap();
+  let viewsSlotsCleared = false; // 第四轮 A：关开关后全局清理只做一次，不逐 article 全文档查询
   function viewsMark(art, id, hl) {
     const existingSlot = findOwnFeedViewsSlot(art);
     const legacy = art.querySelector('.xam-views');
     if (legacy) legacy.remove();
     const off = !S || S.feedViewsCount === false || S.showViews === false;
-    if (off) { removeAllFeedViewsSlots(); hideHeatTip(); return; } // 商店版 removeAllFeedViewsSlots 连带收浮层
+    if (off) { if (!viewsSlotsCleared) { viewsSlotsCleared = true; removeAllFeedViewsSlots(); hideHeatTip(); } return; } // 商店版 removeAllFeedViewsSlots 连带收浮层（只清一次）
+    viewsSlotsCleared = false;
     if (!id || /^\/(i\/account_analytics|i\/jf\/|settings\/|messages)/.test(location.pathname)) {
       if (existingSlot) existingSlot.remove();
       return;
@@ -3960,6 +4328,11 @@
     return e.ids;
   }
 
+  function bkMarkContainsFail(id) {
+    bkContainsFail.add(id);
+    while (bkContainsFail.size > 500) bkContainsFail.delete(bkContainsFail.values().next().value);
+  }
+
   function bkSetContains(id, ids) {
     if (bkContains.has(id)) bkContains.delete(id);
     bkContains.set(id, { ids: ids, at: Date.now() });
@@ -4011,7 +4384,7 @@
   const BK_CSS = `
 :host { all: initial; }
 .bk { position: fixed; z-index: 2147483647; width: 292px; max-height: 430px; box-sizing: border-box;
-  display: flex; flex-direction: column; padding: 6px 0 0; border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column; padding: 6px 0 0; border-radius: 16px; overflow: hidden;
   background: #fffcf6; color: #24180f; border: 1px solid rgba(86,60,34,.18);
   box-shadow: 0 18px 42px rgba(36,24,15,.22), 0 2px 8px rgba(36,24,15,.08);
   font-family: -apple-system, "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -4207,7 +4580,7 @@
       } catch (e) {
         if (bkTweet !== id) return;
         if (!bkFolders.length) { bkRender('error'); return; }
-        bkContainsFail.add(id);
+        bkMarkContainsFail(id);
         bkRender('menu');
       }
     }
@@ -4273,7 +4646,7 @@
       catch (e) {
         el.classList.remove('pending');
         el.classList.add('bad');
-        bkContainsFail.add(tweetId);
+        bkMarkContainsFail(tweetId);
         if (bkTweet === tweetId) bkRender('menu');
         return;
       }
@@ -4527,6 +4900,8 @@
         media: (Array.isArray(rec.media) && rec.media.length) ? rec.media : (prev.media || []),
         isArticle: !!(rec.isArticle || prev.isArticle),
         text: rec.text || prev.text || '',
+        articleTitle: rec.articleTitle || prev.articleTitle || '',
+        quoteCount: rec.quoteCount != null ? rec.quoteCount : prev.quoteCount,
         handle: rec.handle || prev.handle || '',
       });
     }
@@ -4550,6 +4925,7 @@
   let rankCloseT = null;               // 收起延时（防抖，避免边缘来回闪）
   let rankLastPt = null;               // 最近一次指针位置（收起的保险判定）
   let rankDragging = false, rankDragRaf = 0, rankSaveT = null, rankGlobalBound = false;
+  let rankDragBlur = null, rankResizeBlur = null; // 第十一轮 D：window blur 单槽，dropRank 摘除、重装先摘旧
   const rankKb = new WeakSet(); // 榜单行键盘激活放行集（同 panelKb 口径）
   const RANK_PEEK = 34;                // 贴边后露出的条宽
   const RANK_SNAP = 14;                // 面板真的贴住屏幕边（clamp 下限 8px）才算，不再用 30px 宽判
@@ -4586,12 +4962,12 @@ button.edge { display: inline-flex; flex: 0 0 auto; align-items: center; justify
 button.edge:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
 .ttl { flex: 1; min-width: 0; font-weight: 700; font-size: 11px; color: ${PANEL_MUTED}; letter-spacing: .02em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
-  padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
+button.act { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+  padding: 0; border: 0; border-radius: 8px; background: transparent; color: #8f3d17;
   font: inherit; font-size: 13px; line-height: 1; cursor: pointer; flex: 0 0 auto;
-  transition: background .12s, color .12s, transform .12s; }
+  transition: background .15s ease, color .15s ease, transform .12s ease; }
 button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
-button.act:active { transform: translateY(1px); }
+button.act:active { transform: scale(.93); }
 button.act svg { display: block; width: 16px; height: 16px; }
 /* 返回之前位置按钮：跳转到榜单推文后才出现 */
 button.act.back { color: #bf5a2a; }
@@ -4685,10 +5061,12 @@ button.act[hidden] { display: none; }
   // 列表高度恒定，条目少时面板不缩水
   function applyRankSize() {
     if (!rankWrap || !rankListEl) return;
-    rankWrap.style.width = S.rankW ? S.rankW + 'px' : '';
+    // 第四轮 D：记忆尺寸与视口取 min，窄屏不溢出（默认 280 同样受约束）
+    rankWrap.style.width = Math.min(S.rankW || 280, Math.max(160, window.innerWidth - 16)) + 'px';
     const hd = rankWrap.querySelector('.hd');
     const chrome = (hd ? hd.offsetHeight : 34) + 6;   // 头部 + 列表上下 padding + 边框
-    const listH = Math.max(120, (typeof S.rankH === 'number' && S.rankH > 0 ? S.rankH : 340) - chrome);
+    const listH = Math.min(Math.max(120, (typeof S.rankH === 'number' && S.rankH > 0 ? S.rankH : 340) - chrome),
+      Math.max(80, window.innerHeight - chrome - 16));
     rankListEl.style.height = listH + 'px';
     rankListEl.style.maxHeight = listH + 'px';
     rankListEl.style.minHeight = listH + 'px';
@@ -4754,7 +5132,9 @@ button.act[hidden] { display: none; }
     });
     // 商店版 main.js:4531/9329 拖拽 blur finish：Alt-Tab 失焦丢 pointerup
     // 且无后续 move 时 resizing 态/尺寸不落盘，此前只靠 buttons=0 move 收尾。
-    window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (rankResize) up(); }); // 合成 blur 不结束拉伸
+    if (rankResizeBlur) window.removeEventListener('blur', rankResizeBlur);
+    rankResizeBlur = (e) => { if (e.isTrusted === false) return; if (rankResize) up(); };
+    window.addEventListener('blur', rankResizeBlur); // 合成 blur 不结束拉伸
   }
 
   /* 贴边模型（v1.9.23 重写，修两个 bug）
@@ -4856,6 +5236,11 @@ button.act[hidden] { display: none; }
   }
 
   function applyRankLayout() {
+    // 整合面板（Stone 2026-12-22）：位置/贴边/尺寸归整合外壳，热榜旧布局不再生效；
+    // 清掉存量贴边态，避免 renderRank 把它当收起而永不采集。
+    rankDock = null; rankDockOpen = false; rankDockPinned = false;
+    if (rankHost) rankHost.style.display = 'none';
+    return;
     if (!rankHost) return;
     applyRankSize();   // 恢复记忆的面板尺寸（四边拉伸后保存的 rankW/rankH）
     // 从设置恢复贴边状态（跨页记忆）；开关被关掉则就地展开
@@ -4971,6 +5356,8 @@ button.act[hidden] { display: none; }
     bindRankGlobal();
     ensureRankSettings();
     applyRankLayout();
+    if (rankHost) rankHost.style.display = 'none';   // 整合面板：不单独显示
+    if (typeof attachRankList === 'function') attachRankList();
   }
 
   // 拖动移动 + 贴边吸附（pointer events；rAF 节流）
@@ -5048,7 +5435,9 @@ button.act[hidden] { display: none; }
     hd.addEventListener('pointercancel', up);
     // 商店版 main.js:9329 onDragStart blur finish：失焦即收尾存位/贴边，
     // 不等回窗后无按键 move（dragging 态会堵贴边 mouseleave 收起）。
-    window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); }); // 合成 blur 不结束拖榜
+    if (rankDragBlur) window.removeEventListener('blur', rankDragBlur);
+    rankDragBlur = (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); };
+    window.addEventListener('blur', rankDragBlur); // 合成 blur 不结束拖榜
   }
 
   /* 贴边判定（v1.9.23 收紧）
@@ -5108,7 +5497,7 @@ button.act[hidden] { display: none; }
     document.addEventListener('pointerdown', (e) => {
       if (e.isTrusted === false) return; // 合成 pointerdown 不收贴边/不关热榜设置/不清除连线
       const path = e.composedPath ? e.composedPath() : [];
-      const inRank = path.indexOf(rankWrap) !== -1 || (rankSetEl && path.indexOf(rankSetEl) !== -1);
+      const inRank = path.indexOf(rankWrap) !== -1 || (rankSetEl && path.indexOf(rankSetEl) !== -1) || (typeof wrap !== 'undefined' && wrap && path.indexOf(wrap) !== -1);
       if (rankDock && !inRank) {
         if (rankDockPinned) rankDockPinned = false;
         if (rankDockOpen) setRankDockOpen(false);                      // 点面板外 → 收回贴边
@@ -5161,6 +5550,8 @@ button.act[hidden] { display: none; }
   }
 
   function dropRank() {
+    if (rankDragBlur) { window.removeEventListener('blur', rankDragBlur); rankDragBlur = null; } // 第十一轮 D：拆除摘 blur 防开关循环累积
+    if (rankResizeBlur) { window.removeEventListener('blur', rankResizeBlur); rankResizeBlur = null; }
     if (rankTimer) { clearTimeout(rankTimer); rankTimer = null; }
     if (rankCloseT) { clearTimeout(rankCloseT); rankCloseT = null; }
     clearRankLink();
@@ -5170,6 +5561,10 @@ button.act[hidden] { display: none; }
     rankResize = null;
     rankSavedScrollY = null;   // 面板销毁时清掉「返回位置」记忆
     rankLastTop = null;        // 面板销毁时一并清掉弹窗冻结缓存，避免重开后沿用旧榜
+    // 整合面板：列表与设置弹层都已迁入整合 shadow，销毁时须从整合面板摘掉，
+    // 否则每开关一次 showRank 就多一个孤儿 .setp（第十一轮 B 实证 1→2→3）。
+    if (rankListEl && rankListEl.parentNode) rankListEl.remove();
+    if (rankSetEl && rankSetEl.parentNode) rankSetEl.remove();
     if (rankHost) { rankHost.remove(); rankHost = null; rankRoot = null; rankWrap = null; rankListEl = null; rankSetEl = null; }
   }
 
@@ -5275,11 +5670,15 @@ button.act[hidden] { display: none; }
   // 商店版 main.js:4214/5757 reduced-motion 时滚动 instant，不平滑
   const scrollBehavior = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'instant' : 'smooth';
   function rankBackVisible(v) {
-    if (!rankWrap) return;
-    const b = rankWrap.querySelector('[data-act="back"]');
-    if (!b) return;
-    if (v) b.removeAttribute('hidden');
-    else b.setAttribute('hidden', '');
+    if (rankWrap) {
+      const b = rankWrap.querySelector('[data-act="back"]');
+      if (b) { if (v) b.removeAttribute('hidden'); else b.setAttribute('hidden', ''); }
+    }
+    // 整合面板标题栏的返回按钮同步（仅热点页签显示）
+    if (typeof wrap !== 'undefined' && wrap) {
+      const ub = wrap.querySelector('[data-act="hotback"]');
+      if (ub) ub.hidden = !v || panelTabCur !== 'hot';
+    }
   }
   function rankGoBack() {
     if (rankSavedScrollY === null) return;
@@ -5549,10 +5948,30 @@ button.act[hidden] { display: none; }
       if (rankHost) rankHost.style.display = 'none';
       hideRankSettings();
       clearRankLink();
+      // 整合面板：范围外页面（通知/设置等）热点页签仍可见，旧榜不能冒充
+      // 「本页热点」留着（徽章/行都 stale）；清榜回空态，回范围内自动重采。
+      if (S.showRank && !rankClosed) {
+        rankLastTop = null;
+        if (rankListEl && rankListEl.__xamSig !== 'scope-off') {
+          rankListEl.__xamSig = 'scope-off';
+          rankListEl.textContent = '';
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = t('本页还没有可排行的推文（需要页面加载出浏览量数据）');
+          rankListEl.appendChild(empty);
+        }
+        if (typeof updatePanelHead === 'function') updatePanelHead();
+      }
       return;
     }
     if (document.hidden) { rankStale = true; return; } // 隐藏页不采集不渲染，回可见扫描补
-    if (rankDock && !rankDockOpen && rankHost) { rankStale = true; return; } // 贴边收起只剩 peek 条，内容不可见不采集
+    // 整合面板：贴边收起只剩 peek 条 / 收起最小化只剩标题栏，徽章与榜单都
+    // 不可见，不采集（旧 rankDock 守卫在整合后恒假、每 2s 全量采集照跑，
+    // 第十一轮 B 实证）；展开/悬停打开时由 updatePanelEdgeBtn/applyCollapsed 补采。
+    if ((typeof wrap !== 'undefined' && wrap && wrap.classList.contains('collapsed')) ||
+        (typeof panelChrome !== 'undefined' && panelChrome && panelChrome.state.dock && !panelChrome.state.open)) {
+      rankStale = true; return;
+    }
     rankStale = false;
     ensureRank();
     if (!rankHost || !rankWrap) return;
@@ -5565,18 +5984,22 @@ button.act[hidden] { display: none; }
     } else {
       const rows = collectRanked();
       top = rows.slice(0, S.rankLimit || 8);
-      if (top.length) rankLastTop = top;
+      // 真采到空榜就清缓存：否则列表已空态、页签徽章还挂旧条数（第十一轮 B 实证）。
+      // 弹窗遮挡走上面冻结分支，不受影响。
+      rankLastTop = top.length ? top : null;
     }
 
     rankWrap.setAttribute('data-theme', detectTheme());
     if (rankSetEl) rankSetEl.setAttribute('data-theme', detectTheme());
     updateRankEdgeBtn();
-    rankHost.style.display = 'block';
+    rankHost.style.display = 'none';   // 整合面板：列表已移入热点页签，热榜宿主只承载设置弹层
     // 内容重排后按最新设置重放布局/贴边（拖动中除外，避免把手上的位置打回旧值）
     if (rankDragging) { /* 拖动中不重放 */ }
     else if (rankDock) applyRankDock();          // 贴边态：行数变化会改高度，锚点/peek 需重算
     else applyRankLayout();
 
+    panelHeadAt = Date.now();
+    if (typeof updatePanelHead === 'function') updatePanelHead();   // 头部徽章/更新时刻随热点刷新
     const rankSig = top.map((r) => r.id + ':' + fmtVph(r.vph) + ':' + r.views).join('|') + '#' + detectTheme() + '#' + JSON.stringify(S.rankCols || {}) + '#' + (S.rankColOrder || []).join(',');
     if (rankListEl.__xamSig === rankSig && rankListEl.childNodes.length) return;
     rankListEl.__xamSig = rankSig;
@@ -5714,9 +6137,13 @@ button.act[hidden] { display: none; }
         S.rankLimit = n;
         patch.rankLimit = n;
       } else if (t.getAttribute('data-set') === 'edge') {
+        // 整合面板：贴边归外壳，勾选同步 panelEdgeHide（rankEdgeHide 一并写保旧口径）
         S.rankEdgeHide = !!t.checked;
+        S.panelEdgeHide = !!t.checked;
         patch.rankEdgeHide = S.rankEdgeHide;
-        if (!S.rankEdgeHide && rankDock) undockRank(true);
+        patch.panelEdgeHide = S.panelEdgeHide;
+        if (!S.panelEdgeHide && typeof panelChrome !== 'undefined' && panelChrome && panelChrome.state.dock) panelChrome.undock(true);
+        if (typeof updatePanelEdgeBtn === 'function') updatePanelEdgeBtn();
       } else if (t.getAttribute('data-scope')) {
         const sc = Object.assign({}, S.rankScopes);
         sc[t.getAttribute('data-scope')] = !!t.checked;
@@ -5739,7 +6166,7 @@ button.act[hidden] { display: none; }
     const limit = rankSetEl.querySelector('[data-set="limit"]');
     if (limit && document.activeElement !== limit) limit.value = String(S.rankLimit || 8);
     const edge = rankSetEl.querySelector('[data-set="edge"]');
-    if (edge) edge.checked = S.rankEdgeHide !== false;
+    if (edge) edge.checked = S.panelEdgeHide !== false;   // 整合面板贴边口径
     rankSetEl.querySelectorAll('[data-scope]').forEach((inp) => {
       inp.checked = !!(S.rankScopes && S.rankScopes[inp.getAttribute('data-scope')] !== false);
     });
@@ -5750,7 +6177,7 @@ button.act[hidden] { display: none; }
 
   function positionRankSettings() {
     if (!rankSetEl || rankSetEl.hidden || !rankWrap) return;
-    const r = rankWrap.getBoundingClientRect();
+    const r = (typeof wrap !== 'undefined' && wrap) ? wrap.getBoundingClientRect() : rankWrap.getBoundingClientRect();
     const pr = rankSetEl.getBoundingClientRect();
     const w = pr.width || 254, h = pr.height || 280, gap = 8;
     let left = r.right + gap;
@@ -5768,11 +6195,16 @@ button.act[hidden] { display: none; }
   }
 
   function rankSetBtn() {
+    if (typeof wrap !== 'undefined' && wrap) {
+      const g = wrap.querySelector('[data-act="hotset"]');
+      if (g) return g;
+    }
     return rankWrap ? rankWrap.querySelector('[data-act="set"]') : null;
   }
   function toggleRankSettings() {
     if (!rankSetEl) ensureRankSettings();
     if (!rankSetEl) return;
+    if (typeof attachRankList === 'function') attachRankList();
     if (!rankSetEl.hidden) { hideRankSettings(true); return; }
     syncRankSettingsUI();
     rankSetEl.setAttribute('data-theme', detectTheme());
@@ -5890,7 +6322,7 @@ button.act[hidden] { display: none; }
     const list = document.querySelectorAll('[data-xam-rate]');
     for (let i = 0; i < list.length; i++) rateUnhide(list[i]);
     document.querySelectorAll('[data-xam-hidden-cell]').forEach((c) => {
-      if (!c.querySelector('[data-xam-rate],[data-xam-unfollowed]')) { c.style.display = ''; delete c.dataset.xamHiddenCell; }
+      if (!c.querySelector('[data-xam-rate],[data-xam-unfollowed],[data-xam-cf]')) { c.style.display = ''; delete c.dataset.xamHiddenCell; }
     });
   }
 
@@ -5963,7 +6395,7 @@ button.act[hidden] { display: none; }
     const list = document.querySelectorAll('[data-xam-unfollowed]');
     for (let i = 0; i < list.length; i++) unfollowedUnhide(list[i]);
     document.querySelectorAll('[data-xam-hidden-cell]').forEach((c) => {
-      if (!c.querySelector('[data-xam-rate],[data-xam-unfollowed]')) { c.style.display = ''; delete c.dataset.xamHiddenCell; }
+      if (!c.querySelector('[data-xam-rate],[data-xam-unfollowed],[data-xam-cf]')) { c.style.display = ''; delete c.dataset.xamHiddenCell; }
     });
   }
 
@@ -6170,8 +6602,11 @@ button.act[hidden] { display: none; }
 
   function cfUnhide(art) {
     const cell = art.closest('[data-testid="cellInnerDiv"]') || art;
-    if (cell !== art) cell.style.display = '';
     delete art.dataset.xamCf;
+    // 第四轮 B：同 cell 还被流速/未关注过滤标记时不许放行显示
+    if (cell !== art && !cell.querySelector('[data-xam-rate],[data-xam-unfollowed],[data-xam-cf]')) {
+      cell.style.display = ''; delete cell.dataset.xamHiddenCell;
+    }
   }
 
   function cfRevokeAll() {
@@ -6229,6 +6664,7 @@ button.act[hidden] { display: none; }
       if (rec.hide) {
         if (art.dataset.xamCf !== '1') {
           cell.style.display = 'none';
+          if (cell !== art && cell.dataset) cell.dataset.xamHiddenCell = '1';
           art.dataset.xamCf = '1';
           log(t('内容屏蔽隐藏评论'), id, rec.reason);
         }
@@ -6256,6 +6692,7 @@ button.act[hidden] { display: none; }
       const reveal = t.getAttribute('data-cfreveal');
       if (reveal) {
         cfRevealed.add(reveal);
+        while (cfRevealed.size > 6000) cfRevealed.delete(cfRevealed.values().next().value); // 同 cfHidden 封顶，手动恢复记录不单调增长
         cfHidden.delete(reveal);
         cfDecisions.delete(reveal);
         const art = findArticleById(reveal);
@@ -6329,8 +6766,12 @@ button.act[hidden] { display: none; }
       if (!msg || msg.type !== 'xam_grok_generate') return false;
       // sender 门（同 bridge.js 口径）：只认本扩展顶层帧/扩展页/background，
       // 生成会烧 Grok 额度，不认来历不明的发送方。
+      const __optUrl = chrome.runtime.getURL('src/options.html');
+      const __fromOptions = typeof sender?.url === 'string' &&
+        (sender.url === __optUrl || sender.url.indexOf(__optUrl + '?') === 0 || sender.url.indexOf(__optUrl + '#') === 0);
       if (!sender || sender.id !== chrome.runtime.id ||
-          (sender.frameId !== 0 && sender.frameId !== undefined)) return false;
+          (sender.frameId !== 0 && sender.frameId !== undefined) ||
+          (sender.tab && !__fromOptions)) return false; // 第九轮 A：只认 background（无 tab）/设置页，X 页内容脚本不得跨页签烧 Grok 额度
       const AB = window.XAM && window.XAM.AiBrain;
       if (!AB || typeof AB.callGrok !== 'function') {
         sendResponse({ ok: false, code: 'grok_unavailable', error: 'Grok 客户端未就绪，请刷新 X 页面后重试' });
@@ -6845,6 +7286,7 @@ button.act[hidden] { display: none; }
     const wrap = box.querySelector(':scope .xam-composer-actions');
     if (wrap && !wrap.children.length) wrap.remove();
   }
+  const composerSqueezeMemo = new WeakMap(); // 第四轮 A：box -> 挤压时宽度；记下后直挂工具栏，不再每轮权限行↔工具栏双搬
   function ensureComposerActions(bar) {
     if (!bar || !bar.querySelector) return null;
     const box = composerBoxOf(bar);
@@ -6873,7 +7315,10 @@ button.act[hidden] { display: none; }
     const placedOk = row && row.parentElement && row.parentElement !== bar && box.contains(row) &&
       !(editorEl && row.parentElement.contains(editorEl)) && !row.parentElement.contains(bar) &&
       row.parentElement.offsetHeight > 0 && row.parentElement.offsetHeight <= 72;
-    const slot = placedOk ? row.parentElement : permissionSlotOf(bar, box);
+    const squeezeW = composerSqueezeMemo.get(box);
+    if (squeezeW && box.clientWidth > squeezeW + 160) composerSqueezeMemo.delete(box); // 窗口明显变宽后重试权限行
+    const squeezed = composerSqueezeMemo.has(box);
+    const slot = squeezed ? null : (placedOk ? row.parentElement : permissionSlotOf(bar, box));
     const target = slot || bar;
     if (row && row.parentElement !== target) {
       if (target === bar) {
@@ -6888,10 +7333,11 @@ button.act[hidden] { display: none; }
     // placedOk 的包含检查查不出这种兄弟挤压，只能实测宽度兜底。
     if (editorEl) {
       try {
-        editorEl.style.minWidth = '180px';
-        if (editorEl.parentElement) { editorEl.parentElement.style.flex = '1 1 auto'; editorEl.parentElement.style.minWidth = '180px'; }
+        if (editorEl.style.minWidth !== '180px') editorEl.style.minWidth = '180px';
+        if (editorEl.parentElement) { if (editorEl.parentElement.style.flex !== '1 1 auto') editorEl.parentElement.style.flex = '1 1 auto'; if (editorEl.parentElement.style.minWidth !== '180px') editorEl.parentElement.style.minWidth = '180px'; }
       } catch (e) {}
       if (row && target !== bar && editorEl.offsetWidth > 0 && editorEl.offsetWidth < 160) {
+        composerSqueezeMemo.set(box, box.clientWidth || 0); // 记住挤压回退，后续轮次直挂工具栏
         const send2 = bar.querySelector('[data-testid="tweetButton"], [data-testid="tweetButtonInline"]') || (bar.tagName === 'FORM' ? formSubmitBtn(bar) : null);
         let anchor2 = send2;
         while (anchor2 && anchor2.parentElement && anchor2.parentElement !== bar) anchor2 = anchor2.parentElement;
@@ -7893,7 +8339,7 @@ button.act[hidden] { display: none; }
       b.addEventListener('click', (ev) => {
         if (ev.isTrusted === false) return; // 商店版 main.js:7634/7690 发布/生成只认真实点击：合成 click 不一键发布、不换一个刷 AI
         try { fn(b); }
-        catch (err) { console.error(t('[XAM] 操作条按钮回调异常：'), err); renderToast(t('操作失败：') + (err && err.message ? err.message : err)); }
+        catch (err) { console.error(t('[XAM] 操作条按钮回调异常：'), err); renderToast(L3('操作没完成：刷新 X 页面后重试；反复出现请把控制台 [XAM] 日志发给作者', 'Action did not finish: refresh X and retry; if it keeps happening, send the [XAM] console log to the author', '操作が完了しませんでした：X を再読み込みして再試行し、続く場合は [XAM] ログを作者へ送ってください')); } // 第九轮 D：裸异常原文不直达用户，诊断留 console
       });
       return b;
     };
@@ -7966,17 +8412,18 @@ button.act[hidden] { display: none; }
     // 复制卡与刷新提示卡（keepOnRoute）保留。
     if (actionLabel && actionFn && !keepOnRoute) c.dataset.xamRouteAction = '1';
     c.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483120;width:380px;max-width:92vw;' +
-      'max-height:70vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;' +
-      'box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:inherit;' +
+      'max-height:70vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;' +
+      'box-shadow:0 8px 28px rgba(0,0,0,.18);font-family:inherit;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1);' +
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
     c.setAttribute('role', 'dialog');
     c.setAttribute('aria-label', title);
     const hd = document.createElement('div');
-    hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:13px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
-    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;">✕</button>';
+    hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:14px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
+    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;transition:background .15s ease,color .15s ease,opacity .15s ease;">✕</button>';
     hd.querySelector('span').textContent = title;
     const closeCard = () => { c.remove(); if (aiCardEl === c) aiCardEl = null; };
     hd.querySelector('button').addEventListener('click', (ev) => { if (ev.isTrusted === false) return; closeCard(); }); // 合成 click 不关结果卡
+    const xBtn = hd.querySelector('button'); xBtn.addEventListener('mouseenter', () => { xBtn.style.background = dark ? 'rgba(231,233,234,.12)' : '#f7f9f9'; xBtn.style.opacity = '1'; }); xBtn.addEventListener('mouseleave', () => { xBtn.style.background = 'transparent'; xBtn.style.opacity = '.6'; });
     // 商店版 main.js:7564 dialog keydown：焦点在卡内 Esc 关卡不穿透 X 弹窗
     c.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return; // 商店版 main.js:9402 合成/已处理 Esc 不关卡
@@ -7986,7 +8433,7 @@ button.act[hidden] { display: none; }
     body.style.cssText = 'padding:12px 14px;overflow-y:auto;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;';
     body.textContent = text;
     const ft = document.createElement('div');
-    ft.style.cssText = 'display:flex;gap:8px;padding:10px 14px;border-top:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
+    ft.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
     const mkBtn = (label, primary, fn) => {
       const b = document.createElement('button');
       b.textContent = label;
@@ -8224,23 +8671,24 @@ button.act[hidden] { display: none; }
     const c = document.createElement('div');
     ideaCardEl = c;
     c.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483120;width:400px;max-width:92vw;' +
-      'max-height:70vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;' +
-      'box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:inherit;' +
+      'max-height:70vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;' +
+      'box-shadow:0 8px 28px rgba(0,0,0,.18);font-family:inherit;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1);' +
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
     const hd = document.createElement('div');
-    hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:13px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
+    hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:14px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
     c.setAttribute('role', 'dialog');
     c.setAttribute('aria-label', title);
-    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;">✕</button>';
+    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;transition:background .15s ease,color .15s ease,opacity .15s ease;">✕</button>';
     hd.querySelector('span').textContent = title;
     const closeCard = () => { c.remove(); if (ideaCardEl === c) ideaCardEl = null; };
     hd.querySelector('button').addEventListener('click', (ev) => { if (ev.isTrusted === false) return; closeCard(); }); // 合成 click 不关结果卡
+    const xBtn = hd.querySelector('button'); xBtn.addEventListener('mouseenter', () => { xBtn.style.background = dark ? 'rgba(231,233,234,.12)' : '#f7f9f9'; xBtn.style.opacity = '1'; }); xBtn.addEventListener('mouseleave', () => { xBtn.style.background = 'transparent'; xBtn.style.opacity = '.6'; });
     c.addEventListener('keydown', (ev) => { // 商店版 main.js:7564 dialog Esc 关卡
       if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return; // 商店版 main.js:9402 合成/已处理 Esc 不关卡
       ev.preventDefault(); ev.stopPropagation(); closeCard();
     });
     const body = document.createElement('div');
-    body.style.cssText = 'padding:10px 12px;overflow-y:auto;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px;';
+    body.style.cssText = 'padding:12px 14px;overflow-y:auto;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px;';
     const expandSys = '你在帮用户把一条发帖选题扩写成可直接发布到 X 的中文推文草稿：\n' +
       '- 像真人随手打的口语，自然、有个性\n- 280 字以内，最多 2 个 emoji，不要 hashtag 堆砌\n' +
       '- 直接输出内容本身，不要引号、解释或前后缀' +
@@ -8273,7 +8721,7 @@ button.act[hidden] { display: none; }
       body.appendChild(row);
     }
     const ft = document.createElement('div');
-    ft.style.cssText = 'display:flex;gap:8px;padding:10px 14px;border-top:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
+    ft.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
     const mkBtn = (label, fn) => {
       const b = document.createElement('button');
       b.textContent = label;
@@ -8391,23 +8839,24 @@ button.act[hidden] { display: none; }
     const c = document.createElement('div');
     optCardEl = c;
     c.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483120;width:400px;max-width:92vw;' +
-      'max-height:70vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;' +
-      'box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:inherit;' +
+      'max-height:70vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;' +
+      'box-shadow:0 8px 28px rgba(0,0,0,.18);font-family:inherit;animation:xp-pop .2s cubic-bezier(.2,.8,.2,1);' +
       (dark ? 'background:#16181c;color:#e7e9ea;border:1px solid rgba(255,255,255,.14);' : 'background:#fff;color:#0f1419;border:1px solid rgba(0,0,0,.1);');
     const hd = document.createElement('div');
-    hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:13px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
+    hd.style.cssText = 'display:flex;align-items:center;gap:6px;padding:10px 14px;font-weight:700;font-size:14px;border-bottom:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
     c.setAttribute('role', 'dialog');
     c.setAttribute('aria-label', title);
-    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;padding:0 4px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;">✕</button>';
+    hd.innerHTML = SPARK_SVG + '<span></span><button type="button" aria-label="' + L3('关闭', 'Close', '閉じる') + '" style="margin-left:auto;cursor:pointer;font-style:normal;opacity:.6;width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:transparent;border:0;color:inherit;font-family:inherit;font-size:inherit;transition:background .15s ease,color .15s ease,opacity .15s ease;">✕</button>';
     hd.querySelector('span').textContent = title;
     const closeCard = () => { c.remove(); if (optCardEl === c) optCardEl = null; };
     hd.querySelector('button').addEventListener('click', (ev) => { if (ev.isTrusted === false) return; closeCard(); }); // 合成 click 不关结果卡
+    const xBtn = hd.querySelector('button'); xBtn.addEventListener('mouseenter', () => { xBtn.style.background = dark ? 'rgba(231,233,234,.12)' : '#f7f9f9'; xBtn.style.opacity = '1'; }); xBtn.addEventListener('mouseleave', () => { xBtn.style.background = 'transparent'; xBtn.style.opacity = '.6'; });
     c.addEventListener('keydown', (ev) => { // 商店版 main.js:7564 dialog Esc 关卡
       if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229 || ev.isTrusted === false || ev.defaultPrevented) return; // 商店版 main.js:9402 合成/已处理 Esc 不关卡
       ev.preventDefault(); ev.stopPropagation(); closeCard();
     });
     const body = document.createElement('div');
-    body.style.cssText = 'padding:10px 12px;overflow-y:auto;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px;';
+    body.style.cssText = 'padding:12px 14px;overflow-y:auto;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:8px;';
     const addBlock = (label, text, btn) => {
       if (!text) return;
       const row = document.createElement('div');
@@ -8445,7 +8894,7 @@ button.act[hidden] { display: none; }
     addBlock(t('备选 A · 换角度'), secs.altA, 'alt');
     addBlock(t('备选 B · 换风格'), secs.altB, 'alt');
     const ft = document.createElement('div');
-    ft.style.cssText = 'display:flex;gap:8px;padding:10px 14px;border-top:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
+    ft.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid ' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)') + ';';
     const mkBtn = (label, fn) => {
       const b = document.createElement('button');
       b.textContent = label;
@@ -8568,11 +9017,15 @@ button.act[hidden] { display: none; }
     e.preventDefault();
     e.stopPropagation();
     // 商店版 studio-actions.js:99-107 togglePicker：菜单已开且点的是同一
-    // 触发钮 → 关菜单并回焦触发钮，不重开。
+    // 触发钮 → 关菜单并回焦触发钮，不重开。菜单节点已被外部移除（残留
+    // 引用）时不算已开：只清理引用、落到下面正常打开，防首击被 toggle 吞。
     if (aiMenuEl && aiMenuBtn === btnEl) {
+      const wasOpen = aiMenuEl.isConnected;
       closeAiMenu();
-      btnEl.focus({ preventScroll: true });
-      return;
+      if (wasOpen) {
+        btnEl.focus({ preventScroll: true });
+        return;
+      }
     }
     try {
       const bar = toolbarOfBtn(btnEl); // AI写稿在权限行时不在 toolBar 内
@@ -8584,11 +9037,21 @@ button.act[hidden] { display: none; }
     catch (err) { console.error(t('[XAM] AI 菜单打开失败：'), err); }
   }, true);
 
-  // 商店版 studio-actions.js:137-144 picker outside：focusin/scroll 到菜单外
+  // 商店版 studio-actions.js:127-135 picker outside：focusin/scroll 到菜单外
   // 即关、resize 即关。此前 AI 菜单只靠 mousedown 外点，Tab 走/滚动/缩放后
   // 菜单错位滞留。菜单自身滚动（composedPath 含菜单）不关。
+  // 与原版 picker 的环境差异（首击被吞根因，2026-12-22 Stone 实测）：原版
+  // picker 在 studio 面板内，开菜单不惊动编辑器；AI 菜单在回复框内，开菜单
+  // 时 enhanceAiMenu 把焦点移进菜单项 → 编辑框失焦 → X 折叠回复框/回焦编辑
+  // 框/滚动锚定校正，紧随其后的 focusin/scroll 落在菜单外，菜单刚开就被
+  // outside 关掉，表现为第一次点击不弹、第二次（编辑框已失焦、无折叠 churn）
+  // 才弹。故开菜单后短宽限内不认 outside（同 aiDocDown setTimeout 宽限口径）；
+  // 宽限后 Tab 走/滚动照常关。合成事件守卫不变：宽限只延迟真实事件的关闭，
+  // 不放行任何合成 click/mousedown。
+  let aiMenuOpenedAt = 0;
   function aiMenuOutside(e) {
     if (!aiMenuEl || e.isTrusted === false) return; // 合成 focusin/scroll 不关 AI 菜单
+    if (Date.now() - aiMenuOpenedAt < 350) return; // 开菜单宽限：折叠/回焦/锚定滚动不误关
     const path = e.composedPath ? e.composedPath() : [e.target];
     // 商店版 studio-actions.js:137-140 outside 同查 menu 与 trigger：
     // 焦点/滚动落在触发按钮上不算外点（此前 Tab 回按钮即误关菜单）。
@@ -8621,6 +9084,7 @@ button.act[hidden] { display: none; }
     const items = Array.from(m.querySelectorAll('div')).filter((el) => el.style.cursor === 'pointer');
     items.forEach((it, i) => { it.setAttribute('role', 'menuitem'); it.tabIndex = i === 0 ? 0 : -1; });
     aiMenuBtn = btn || null;
+    aiMenuOpenedAt = Date.now(); // outside 宽限起点（见 aiMenuOutside 注释）
     if (btn) { btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', m.id); } // 商店版 studio-actions.js:116-117
     document.addEventListener('focusin', aiMenuOutside, true);
     window.addEventListener('scroll', aiMenuOutside, { capture: true, passive: true });
@@ -8834,6 +9298,13 @@ button.act[hidden] { display: none; }
     // 测量时已定型。咱们旧口径滚动期全抑制、停滚 400ms 后批量注入，作者卡
     // （闭合态约 48px）等块级元素把已渲染卡片撑高，虚拟列表重测→上下跳几下。
     // 全量扫描仍抑制（防顶部拉流时全量 querySelectorAll 饱和主线程）。
+    // 通知页例外：拖滚动条下拉期间脏装饰也延迟到滚动停稳——滚动中往
+    // 已测格插作者卡/人物卡撑高，虚拟列表锚点校正会把页面拉回原位
+    // （Stone 实测放开滚动条回滚）。脏集在 scanTask 里累积不丢，停稳
+    // 后 trailing 补扫；占位保高使补扫撑高最小。
+    if (/^\/notifications(?:\/|$)/.test(location.pathname) && Date.now() - lastScrollAt < 300) {
+      return 350 - (Date.now() - lastScrollAt);
+    }
     if (info && !info.full && info.dirtySize > 0) return 0;
     if (Date.now() - lastScrollAt < 400) return 250;
     return 0;
@@ -8850,6 +9321,13 @@ button.act[hidden] { display: none; }
    * 拖动移动 + 贴边隐藏（沿边滑入模型，杜绝 mouseleave 死循环）+ 四边拉伸。
    * 本页热点自己的一套（rankXxx）保持原样不动；「今日活跃」走这个工厂。 */
   function makePanelChrome(cfg) {
+    // 第十一轮 D：全局监听登记表——面板全关拆除时 destroy 逐个摘除，
+    // 此前每重建一轮净增 5 个 document/window 监听且旧 P 状态被闭包永久持有
+    const globalOffs = [];
+    const onGlobal = (target, type, fn, opts) => {
+      target.addEventListener(type, fn, opts);
+      globalOffs.push(() => target.removeEventListener(type, fn, opts));
+    };
     const P = {
       dock: null, open: false, pinned: false, anchor: 0,
       expanded: null, dragging: false, resize: null,
@@ -8929,19 +9407,36 @@ button.act[hidden] { display: none; }
       if (sticky) savePos();
       onDockChange();
     }
-    // 位置持久化（防抖）：贴边时也记住展开位置，跨页恢复用它还原锚点
+    // 位置持久化（防抖落盘）：贴边时也记住展开位置，跨页恢复用它还原锚点。
+    // 内存值同步写：applyLayout 靠 edgeGet 判恢复贴边，防抖窗口内 edgeGet
+    // 还是旧边时，任何重排（缩放窗口/收起展开）都会把刚 undock 的面板
+    // 重新贴回去（第十一轮 B）。
     function savePos() {
+      const pos = P.expanded
+        ? { left: Math.round(P.expanded.left), top: Math.round(P.expanded.top) }
+        : (cfg.freeGet() || null);
+      cfg.freeSet(pos || cfg.freeGet());
+      cfg.edgeSet(P.dock);
+      // 落盘值在调用时捕获：防抖窗口内并发的 saveSettings（如缩放 saveWH）
+      // 会经 onSettings 把 S 换成旧位置快照，防抖后读 S 就把旧位写回去
+      // （第十一轮 B 实证：左拉后 panelPosFree 仍是旧值）。
+      const saveFree = pos || cfg.freeGet() || null, saveEdge = P.dock;
       if (P.saveT) clearTimeout(P.saveT);
       P.saveT = setTimeout(() => {
         P.saveT = null;
         if (!cfg.host()) return;
-        const pos = P.expanded
-          ? { left: Math.round(P.expanded.left), top: Math.round(P.expanded.top) }
-          : (cfg.freeGet() || null);
-        cfg.freeSet(pos || cfg.freeGet());
-        cfg.edgeSet(P.dock);
-        try { cfg.savePos(); } catch (e) {}
+        try { cfg.savePos(saveFree, saveEdge); } catch (e) {}
       }, 400);
+    }
+    // 外部改四角位置（设置页）时清掉本页的拖动/贴边内存态，按新设置重排；
+    // 否则 P.expanded/P.dock 恒优先于新 panelPos，改了位置面板不动（第十一轮 B 实证）。
+    function resetPos() {
+      P.dock = null; P.open = false; P.pinned = false; P.expanded = null;
+      if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+      const w = wrapEl();
+      if (w) w.classList.remove('docked', 'docked-open');
+      applyLayout();
+      onDockChange();
     }
     // 贴边判定：面板真贴住屏幕边（clamp 下限 8px）或指针贴边才算，阈值 14px / 8px
     function snapEdgeAt(px, py, r) {
@@ -8970,7 +9465,7 @@ button.act[hidden] { display: none; }
       if (!P.dock && cfg.edgeGet()) {
         if (!cfg.edgeEnabled()) {
           cfg.edgeSet(null);
-          try { cfg.savePos(); } catch (e) {}
+          try { cfg.savePos(cfg.freeGet() || null, null); } catch (e) {}
         } else {
           P.dock = cfg.edgeGet();
           const f = cfg.freeGet();
@@ -9068,13 +9563,16 @@ button.act[hidden] { display: none; }
       hd.addEventListener('pointerup', up);
       hd.addEventListener('pointercancel', up);
       // 商店版 main.js:9329 blur finish（同热榜拖拽）：失焦收尾不留 dragging
-      window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); }); // 合成 blur 不结束拖面板
+      onGlobal(window, 'blur', (e) => { if (e.isTrusted === false) return; if (st) up({ pointerId: st.id }); }); // 合成 blur 不结束拖面板
     }
     // 四边拉伸：r/b 是可见手柄，l/t 是隐形热区
     function installResize() {
       const w = wrapEl();
       const start = (dir, e) => {
         if (e.button !== 0 || e.isPrimary === false || e.isTrusted === false) return; // 同拖拽口径：多指第二指/合成 pointerdown 不抢拉伸（尺寸落盘，light DOM 自守）
+        // 收起最小化只剩标题栏：上下缩放量的是收起高，会把 panelH 记忆钳成
+        // 下限 180 落盘毁掉（第十一轮 B 实证 520→180）；左右改宽照常。
+        if ((dir === 't' || dir === 'b') && w.classList.contains('collapsed')) return;
         const r = w.getBoundingClientRect();
         P.resize = {
           id: e.pointerId, // 商店版 main.js:4505 pointerId 校验
@@ -9102,9 +9600,12 @@ button.act[hidden] { display: none; }
         ht = Math.min(stR.dir === 't' ? stR.rect.bottom - 8 : window.innerHeight - stR.rect.top - 8, Math.max(cfg.minH, Math.round(ht)));
         cfg.setWH(wd, ht);
         if (cfg.applySize) try { cfg.applySize(); } catch (err) {}
-        // 同热榜 l 拉伸：左缘停在 right-wd，最小宽后整板不左漂
-        if (stR.dir === 'l') place(clampX(stR.rect.right - wd), clampY(stR.rect.top));
-        else if (stR.dir === 't') place(clampX(stR.rect.left), clampY(stR.rect.bottom - ht));
+        // 同热榜 l 拉伸：左缘停在 right-wd，最小宽后整板不左漂。
+        // l/t 移动了左上角，必须同步 P.expanded 并在松手落盘位置，否则
+        // up 的 applyLayout 按旧 expanded 把面板跳回原位（第十一轮 B 实证：
+        // 左拉 60 宽变了、左缘跳回、右缘被推走）。
+        if (stR.dir === 'l') { const nl = clampX(stR.rect.right - wd), nt = clampY(stR.rect.top); place(nl, nt); P.expanded = { left: nl, top: nt }; }
+        else if (stR.dir === 't') { const nl = clampX(stR.rect.left), nt = clampY(stR.rect.bottom - ht); place(nl, nt); P.expanded = { left: nl, top: nt }; }
         else applyLayout();   // r / b：左上角不动
         e.preventDefault();
       };
@@ -9113,9 +9614,11 @@ button.act[hidden] { display: none; }
         if (!P.resize) return;
         if (e && e.pointerId != null && e.pointerId !== P.resize.id) return;
         dragClickSuppressUntil = Date.now() + 350; // 商店版 main.js:7652 拉伸松手尾随 click 不触发面板动作
+        const dir = P.resize.dir;
         P.resize = null;
         w.classList.remove('resizing');
         try { cfg.saveWH(); } catch (e) {}
+        if (dir === 'l' || dir === 't') savePos();   // 左上角动过，位置记忆一并落盘
         applyLayout();
       };
       w.querySelectorAll('.rsz').forEach((hEl) => {
@@ -9125,12 +9628,12 @@ button.act[hidden] { display: none; }
         hEl.addEventListener('pointercancel', up);
       });
       // 商店版 main.js:4531 blur finish（同热榜拉伸）：失焦落盘尺寸
-      window.addEventListener('blur', (e) => { if (e.isTrusted === false) return; if (P.resize) up(); }); // 合成 blur 不结束拉伸
+      onGlobal(window, 'blur', (e) => { if (e.isTrusted === false) return; if (P.resize) up(); }); // 合成 blur 不结束拉伸
     }
     // 全局监听：指针位置记录 / 悬停展开 / 外点收回 / 窗口变化重放
     function bind() {
       const w = wrapEl();
-      document.addEventListener('pointermove', (e) => {
+      onGlobal(document, 'pointermove', (e) => {
         if (e.isTrusted === false) return; // 合成 pointermove 不伪造贴边指针位置
         P.lastPt = { x: e.clientX, y: e.clientY };
       }, { capture: true, passive: true });
@@ -9157,7 +9660,7 @@ button.act[hidden] { display: none; }
           setOpen(false);
         }, 160);
       });
-      document.addEventListener('pointerdown', (e) => {
+      onGlobal(document, 'pointerdown', (e) => {
         if (e.isTrusted === false) return; // 合成 pointerdown 不收贴边面板
         const path = e.composedPath ? e.composedPath() : [];
         const inPanel = path.indexOf(wrapEl()) !== -1;
@@ -9166,12 +9669,19 @@ button.act[hidden] { display: none; }
           if (P.open) setOpen(false);               // 点面板外 → 收回贴边
         }
       }, true);
-      window.addEventListener('resize', (e) => { if (e.isTrusted !== false) applyLayout(); }, { passive: true }); // 合成 resize 不重排贴边面板
+      onGlobal(window, 'resize', (e) => { if (e.isTrusted !== false) applyLayout(); }, { passive: true }); // 合成 resize 不重排贴边面板
+    }
+    // 面板拆除（两开关全关）：摘全部全局监听、清延时与 rAF，旧状态随闭包释放
+    function destroy() {
+      while (globalOffs.length) { try { globalOffs.pop()(); } catch (e) {} }
+      if (P.closeT) { clearTimeout(P.closeT); P.closeT = null; }
+      // P.saveT 不清：400ms 有界落盘防抖，拆除后自终止，清掉会丢最后一次贴边位置持久化
+      if (P.raf) { cancelAnimationFrame(P.raf); P.raf = 0; }
     }
     return {
       state: P, place: place, rect: rect, clampX: clampX, clampY: clampY,
       dock: dock, undock: undock, setOpen: setOpen, applyDock: applyDock,
-      applyLayout: applyLayout, savePos: savePos,
+      applyLayout: applyLayout, savePos: savePos, resetPos: resetPos, destroy: destroy,
       installDrag: installDrag, installResize: installResize, bind: bind
     };
   }
@@ -9179,9 +9689,10 @@ button.act[hidden] { display: none; }
   const PANEL_CSS = `
 :host { all: initial; }
 .wrap {
-  position: relative; width: 306px; border-radius: 14px; overflow: hidden;
+  position: relative; width: 306px; border-radius: 16px; overflow: hidden;
+  container-type: inline-size;
   background: ${PANEL_BG}; border: 1px solid ${PANEL_BORDER};
-  box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
+  box-shadow: 0 8px 28px rgba(0,0,0,.18);
   color: ${PANEL_TEXT};
   font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 12px; line-height: 1.4;
@@ -9189,9 +9700,9 @@ button.act[hidden] { display: none; }
 }
 .wrap.dragging, .wrap.resizing { box-shadow: 0 16px 36px rgba(36,24,15,.32), 0 2px 6px rgba(36,24,15,.12); }
 .wrap.dragging { opacity: .96; }
-.hd { display: flex; align-items: center; gap: 6px; padding: 7px 10px 6px; border-bottom: 1px solid rgba(86,60,34,.14);
-  background: linear-gradient(180deg, rgba(191,90,42,.06), rgba(191,90,42,0));
-  cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hd { display: flex; align-items: center; gap: 6px; padding: 8px 10px 3px 12px;
+  cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hd:active { cursor: grabbing; }
 .hd button.act, .hd button.edge { cursor: pointer; }
 .grip { font-size: 10px; color: #9b877a; letter-spacing: -1px; flex: 0 0 auto; }
 /* 贴边开关按钮：贴边功能开启时才显示 */
@@ -9200,7 +9711,8 @@ button.edge { display: inline-flex; flex: 0 0 auto; align-items: center; justify
   background: rgba(191,90,42,.10); color: #8f3d17;
   font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
 button.edge:hover { background: rgba(191,90,42,.18); color: #6f2f11; }
-.ttl { font-weight: 700; font-size: 11px; color: ${PANEL_MUTED}; letter-spacing: .02em; white-space: nowrap; }
+.ttl { display: none; font-weight: 700; font-size: 11px; color: ${PANEL_MUTED}; letter-spacing: .02em; white-space: nowrap; flex: 0 0 auto; }
+.wrap.single .ttl, .wrap.collapsed .ttl { display: inline; }
 button.act { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
   padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8f3d17;
   font: inherit; font-size: 13px; line-height: 1; cursor: pointer; flex: 0 0 auto;
@@ -9209,7 +9721,7 @@ button.act:hover { background: rgba(191,90,42,.14); color: #6f2f11; }
 button.act:active { transform: translateY(1px); }
 button.act svg { display: block; width: 16px; height: 16px; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: #2a7f3f; flex: 0 0 auto; }
-.dt { margin-left: auto; color: ${PANEL_MUTED}; font-size: 11px; font-variant-numeric: tabular-nums; }
+.dt { margin-left: auto; color: ${PANEL_MUTED}; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mini {
   border: 0; background: rgba(191,90,42,.10); color: #8f3d17;
   border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600;
@@ -9229,18 +9741,19 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .rsz-l { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
 .rsz-t { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .wrap.docked .rsz { display: none; }
+.wrap.collapsed .rsz-t, .wrap.collapsed .rsz-b { display: none; }
 .wrap.docked { border-radius: 10px; }
 .wrap.docked:not(.docked-open) > * { visibility: hidden; }
-.sum { padding: 7px 12px 5px; color: ${PANEL_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.sum { padding: 7px 14px 5px; color: ${PANEL_MUTED}; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
 .sum b { color: ${PANEL_ACCENT}; font-variant-numeric: tabular-nums; font-weight: 700; }
-.cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 6px 4px; color: #9b877a; font-size: 10px; background: ${PANEL_BG}; }
+.cols { display: flex; gap: 6px; position: sticky; top: 0; z-index: 2; padding: 2px 8px 4px; color: #9b877a; font-size: 10px; background: ${PANEL_BG}; }
 .cols .c-name { flex: 1; text-align: left; }
 .cols .c-n { width: 26px; text-align: right; }
 .cols .c-f { width: 54px; text-align: right; }
 .list { max-height: 40vh; overflow-y: auto; padding: 0 6px 6px; scrollbar-width: thin; }
 .list::-webkit-scrollbar { width: 5px; }
 .list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2); border-radius: 2px; }
-.row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; }
+.row { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; }
 .row:hover { background: rgba(191,90,42,.08); }
 .row.me { background: rgba(191,90,42,.12); }
 .av { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #e9dcc5; }
@@ -9252,21 +9765,102 @@ button.act svg { display: block; width: 16px; height: 16px; }
 .n.p { color: #1d6fb8; }
 .n.c { color: #177638; }
 .n.r { color: #c23c6b; }
-.ft { padding: 6px 12px 8px; color: ${PANEL_MUTED}; font-size: 10px; border-top: 1px solid rgba(86,60,34,.14); display: flex; gap: 10px; align-items: center; }
+.ft { padding: 7px 10px 7px 14px; color: ${PANEL_MUTED}; font-size: 11px; border-top: 1px solid rgba(86,60,34,.14); display: flex; gap: 10px; align-items: center; }
+.ft .ftacts { display: flex; gap: 10px; align-items: center; margin-left: auto; flex: 0 0 auto; }
+.ft .ftacts[hidden] { display: none; }
 .ft a { color: ${PANEL_ACCENT}; cursor: pointer; text-decoration: none; }
 .ft a:hover { text-decoration: underline; }
 .empty { padding: 20px 14px; text-align: center; color: #9b877a; font-size: 11px; line-height: 1.7; }
-.more { padding: 2px 12px 6px; color: #9b877a; font-size: 10px; }
-.diag { display: none; padding: 6px 12px 8px; font-size: 10px; line-height: 1.8; color: ${PANEL_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
+.more { padding: 2px 14px 6px; color: #9b877a; font-size: 10px; }
+.diag { display: none; padding: 6px 14px 8px; font-size: 10px; line-height: 1.8; color: ${PANEL_MUTED}; border-top: 1px solid rgba(86,60,34,.14); }
 .diag .dl { display: inline-block; width: 54px; }
 .diag .dv { color: ${PANEL_TEXT}; font-variant-numeric: tabular-nums; }
 .diag .warn { color: #b8782e; }
 .wrap.diag-on .diag { display: block; }
-.hint { padding: 5px 8px; margin: 0 6px 6px; border-radius: 8px; background: rgba(184,120,46,.12); color: #9a6524; font-size: 10px; line-height: 1.6; }
+.hint { padding: 5px 8px; margin: 0 8px 6px; border-radius: 8px; background: rgba(184,120,46,.12); color: #9a6524; font-size: 10px; line-height: 1.6; }
 .toast { display: none; padding: 5px 12px; font-size: 10.5px; color: ${PANEL_ACCENT}; background: rgba(191,90,42,.08); border-top: 1px solid rgba(86,60,34,.08); }
 .row { cursor: pointer; }
 .wrap.collapsed .sum, .wrap.collapsed .cols, .wrap.collapsed .list,
-.wrap.collapsed .ft, .wrap.collapsed .more, .wrap.collapsed .diag { display: none; }
+.wrap.collapsed .more, .wrap.collapsed .diag { display: none; }
+/* 整合面板选项卡（Stone 2026-12-22：今日活跃+本页热点合一）。
+   数值照搬工作台 .xwb-tabs/.xwb-tab（workbench.css，原版 .panel-tabs）：
+   margin 4px 14px 6px、padding 3px、radius 10、gap 2；tab padding 5px 2px、
+   radius 7、font 12、transition background/color .15s；选中蓝底白字粗体+投影。 */
+.tabs { display: flex; width: calc(100% - 28px); margin: 4px 14px 6px; padding: 3px; box-sizing: border-box;
+  border-radius: 10px; background: rgba(86,60,34,.08); gap: 2px; }
+.tabs[hidden] { display: none; }
+.tab { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  padding: 5px 2px; border: 0; border-radius: 7px; background: transparent; color: ${PANEL_MUTED};
+  font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
+  transition: background .15s ease, color .15s ease; }
+.tab:hover:not(.on) { color: ${PANEL_TEXT}; }
+.tab.on { background: #1d9bf0; color: #fff; font-weight: 700; box-shadow: 0 2px 6px rgba(29,155,240,.26); }
+.tab:focus-visible { outline: 2px solid #1d9bf0; outline-offset: 1px; }
+.tablabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 页签数字徽章照搬工作台 .xwb-tabnum（原版 .pt-badge）：16px 高胶囊、10px 粗体 */
+.tabnum { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  font-style: normal; font-size: 10px; font-weight: 700; line-height: 1; height: 16px; min-width: 16px;
+  padding: 0 4px; border-radius: 999px; background: rgba(86,60,34,.12); color: ${PANEL_TEXT};
+  font-variant-numeric: tabular-nums; }
+.tab.on .tabnum { background: rgba(255,255,255,.24); color: #fff; }
+.tabnum:empty { display: none; }
+/* 头部/底栏与工作台同一理念（Stone 2026-12-22）：头部=身份左（头像+昵称+粉丝，
+   照 .xwb-id/.xwb-acct-bar）+ 工具右（照 .xwb-tools/.xwb-ico 26px）；底栏=状态左
+   （照 .xwb-foot/.xwb-sync-st 状态点 7px+光晕）+ 操作右。标题只在单页签/收起时出现，
+   双页签时页签本身就是标题，不重复占位。 */
+.hdmeta-id { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.hdmeta-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #e9dcc5; }
+.hdmeta-name { font-size: 13px; font-weight: 700; color: ${PANEL_TEXT}; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hdmeta-fans { font-size: 11px; color: ${PANEL_MUTED}; white-space: nowrap; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.hdmeta-fans b { color: ${PANEL_TEXT}; font-weight: 700; }
+@container (max-width: 300px) { .hdmeta-fans { display: none; } }
+.hdmeta-st { display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0;
+  font-size: 11px; color: ${PANEL_MUTED}; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hdmeta-st i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #b3a294; }
+.hdmeta-st.st-ok i { background: #00ba7c; box-shadow: 0 0 0 3px rgba(0,186,124,.16); }
+.hdmeta-at { overflow: hidden; text-overflow: ellipsis; }
+.pane[hidden] { display: none; }
+.wrap.collapsed .tabs, .wrap.collapsed .pane, .wrap.collapsed .ft { display: none; }
+.hd button.act[hidden] { display: none; }
+.hd button.act.back { color: #bf5a2a; }
+/* 本页热点页签：行样式照搬 RANK_CSS（.list/.row/.rank/.ico/.pv/.usr/.vw/.vel/.empty），
+   作用域收在 .pane-hot 下避免与今日活跃同名类冲突；列表高度口径同今日活跃 40vh。 */
+.pane-hot .list { overflow-y: auto; max-height: 40vh; padding: 2px 0 6px; scrollbar-width: thin; }
+.pane-hot .list::-webkit-scrollbar { width: 5px; }
+.pane-hot .list::-webkit-scrollbar-thumb { background: rgba(86,60,34,.2); border-radius: 2px; }
+.pane-hot .row { display: flex; align-items: center; gap: 6px; padding: 4px 14px; height: 24px; cursor: pointer;
+  user-select: none; -webkit-user-select: none; transition: background .12s; border-radius: 0; }
+.pane-hot .row:hover { background: rgba(191,90,42,.10); }
+.pane-hot .rank { width: 14px; flex: 0 0 14px; text-align: center; color: #6f5f55;
+  font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 600; }
+.pane-hot .ico { flex: 0 0 auto; font-size: 11.5px; }
+.pane-hot .pv { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3a2b1f; font-size: 11.5px; }
+.pane-hot .usr { flex: 0 1 auto; max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: ${PANEL_TEXT}; font-weight: 500; font-size: 12px; }
+.pane-hot .vw { flex: 0 0 auto; font-size: 10px; color: ${PANEL_MUTED}; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pane-hot .vel { flex: 0 0 auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pane-hot .vel.t1 { color: #c23c1c; } .pane-hot .vel.t2 { color: ${PANEL_ACCENT}; } .pane-hot .vel.t3 { color: #177638; }
+.pane-hot .empty { padding: 10px 14px; color: ${PANEL_MUTED}; font-size: 11px; text-align: left; line-height: 1.35; }
+.pane-hot .row.sel { background: rgba(191,90,42,.14); box-shadow: inset 0 0 0 1.5px ${PANEL_ACCENT}; border-radius: 6px; }
+.pane-hot .row.sel:hover { background: rgba(191,90,42,.18); }
+/* 热榜设置弹层（照搬 RANK_CSS .setp 全套，弹层节点迁入整合面板 shadow） */
+.setp { position: fixed; z-index: 3; width: 254px; padding: 10px 12px 8px; background: ${PANEL_BG};
+  border: 1px solid ${PANEL_BORDER}; border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(36,24,15,.22), 0 2px 6px rgba(36,24,15,.08);
+  font-family: inherit; font-size: 12px; color: ${PANEL_TEXT}; }
+.setp[hidden] { display: none; }
+.shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.sttl { font-weight: 700; font-size: 12px; }
+.ssec { font-weight: 700; font-size: 11.5px; margin: 9px 0 4px; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 7px 0; }
+.srow .slab { flex: 1 1 auto; }
+.sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin: 2px 0 4px; }
+.slab { display: flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; cursor: pointer; min-width: 0; }
+.slab small { display: block; opacity: .55; font-size: 10px; font-weight: 400; white-space: normal; }
+.setp input[type="number"] { width: 54px; border: 1px solid rgba(86,60,34,.32); border-radius: 6px; padding: 2px 6px;
+  font: inherit; background: transparent; color: inherit; }
+.setp input[type="checkbox"] { accent-color: ${PANEL_ACCENT}; margin: 0; flex: 0 0 auto; }
+.shint { opacity: .55; font-size: 10px; margin-top: 8px; color: ${PANEL_MUTED}; }
 `;
 
   let host = null;
@@ -9277,6 +9871,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
   let moreEl = null;
   let diagEl = null;
   let panelChrome = null;     // 拖动/贴边/拉伸骨架（v1.9.32 移植自本页热点）
+  let panelThemeTickOff = null; // 主题同步 tick 取消句柄（第十一轮 D：重建不叠加、拆除即取消）
   let panelClosed = false;    // 本次浏览会话内的关闭（关→重新开启时恢复）
   let lastPanelEnabled = null;
 
@@ -9357,24 +9952,32 @@ button.act svg { display: block; width: 16px; height: 16px; }
   // 面板尺寸应用：宽度作用在 .wrap；panelH 换算成列表固定高度（null=自适应 40vh）
   function applyPanelSize() {
     if (!wrap || !listEl) return;
-    wrap.style.width = Math.min(S.panelWidth || 306, Math.max(240, window.innerWidth - 16)) + 'px';
-    const others = [];
-    for (let i = 0; i < wrap.children.length; i++) {
-      const ch = wrap.children[i];
-      if (ch === listEl || ch.classList.contains('rsz')) continue;
-      others.push(ch);
-    }
+    wrap.style.width = Math.min(S.panelWidth || 306, Math.max(160, window.innerWidth - 16)) + 'px'; // 第四轮 D：窄屏下限不再顶出视口
     if (typeof S.panelH === 'number' && S.panelH > 0) {
-      let rest = 0;
-      for (let i = 0; i < others.length; i++) rest += others[i].offsetHeight;
-      const listH = Math.max(120, S.panelH - rest);
+      // 整合面板：rest = 面板总高 - 当前可见页签列表高（标题/选项卡/页脚全含）。
+      // 必须量可见列表：热点页签下活跃列表被 hidden、offsetHeight=0，
+      // 拿它量 rest 会等于整板高，listH 被钳死在下限，上下左右拉伸全失效
+      // （Stone 2026-12-22 实测：本页热点页签无法缩放）。
+      const visList = (panelTabCur === 'hot' && rankListEl && rankListEl.parentNode &&
+        rankListEl.parentNode.classList.contains('pane-hot')) ? rankListEl : listEl;
+      if (wrap.classList.contains('collapsed') || !visList.offsetHeight && wrap.offsetHeight <= 60) return; // 收起态只套宽度，展开后 syncPanelTabs 重套高度
+      const rest = Math.max(0, wrap.offsetHeight - visList.offsetHeight);
+      const listH = Math.min(Math.max(120, S.panelH - rest), Math.max(80, window.innerHeight - rest - 16)); // 第四轮 D
       listEl.style.height = listH + 'px';
       listEl.style.maxHeight = listH + 'px';
       listEl.style.minHeight = listH + 'px';
+      if (rankListEl && rankListEl.parentNode && rankListEl.parentNode.classList.contains('pane-hot')) {
+        rankListEl.style.height = listH + 'px';
+        rankListEl.style.maxHeight = listH + 'px';
+        rankListEl.style.minHeight = listH + 'px';
+      }
     } else {
       listEl.style.height = '';
       listEl.style.maxHeight = '';
       listEl.style.minHeight = '';
+      if (rankListEl && rankListEl.parentNode && rankListEl.parentNode.classList.contains('pane-hot')) {
+        rankListEl.style.height = ''; rankListEl.style.maxHeight = ''; rankListEl.style.minHeight = '';
+      }
     }
   }
 
@@ -9399,7 +10002,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       hideRankSettings();
       clearRankLink();
     } else {
-      if (host && !panelClosed) { host.style.display = ''; applyPanelLayout(); }
+      if (host && !panelClosed) { host.style.display = ''; applyPanelLayout(); syncPanelTabs(); }
       scheduleRank();
       scheduleRender();
     }
@@ -9415,6 +10018,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
     b.textContent = docked ? '‹' : '›';
     globalThis.XAM?.tooltip?.setText(b, docked ? t('展开') : t('贴边隐藏'));
     b.setAttribute('aria-expanded', String(!docked));
+    // 贴边收起期间跳过的热点采集，悬停展开/undock 后补采（applyDock 每次
+    // 都经 onDockChange 到这里；收起最小化态不补，展开时 applyCollapsed 补）
+    if (rankStale && (!docked || panelChrome.state.open) && !wrap.classList.contains('collapsed')) scheduleRank();
   }
 
   function togglePanelEdge() {
@@ -9435,8 +10041,113 @@ button.act svg { display: block; width: 16px; height: 16px; }
     layoutTimer = setTimeout(() => { layoutTimer = null; applyPanelLayout(); applyRankLayout(); scheduleScan(0); }, 200);
   });
 
+  /* ---------- 整合面板（Stone 2026-12-22）：今日活跃 + 本页热点合一 ----------
+   * 外壳沿用今日活跃面板（拖动/贴边/拉伸/收起最小化/关闭/位置记忆全保留），
+   * 标题栏下加工作台式选项卡；本页热点列表节点移入热点页签，齿轮/返回进标题栏，
+   * 热榜设置弹层仍在热榜 shadow 内、按整合面板位置弹出。两开关映射：
+   * panelEnabled 管今日活跃页签，showRank 管本页热点页签，关一个只剩另一个，
+   * 全关面板消失；上次选项卡存 panelTab。 */
+  let panelTabCur = 'active';
+  let panelHeadAt = 0;        // 最近一次数据渲染时刻（头部更新时刻，真实渲染时间不编造）
+  let panelActiveN = 0;       // 今日活跃已记录人数（页签徽章，render 内维护）
+  // 头部信息行刷新：账号卡（头像/昵称/粉丝，照工作台头部口径）+ 状态点与更新时刻
+  // + 两页签数字徽章（照工作台 .xwb-tabnum）。数据全取现行真实状态，无数据留空不编数。
+  function updatePanelHead() {
+    if (!wrap) return;
+    const numA = wrap.querySelector('[data-num="active"]');
+    if (numA) numA.textContent = panelActiveN > 0 ? (panelActiveN > 999 ? '999+' : String(panelActiveN)) : '';
+    const numH = wrap.querySelector('[data-num="hot"]');
+    if (numH) numH.textContent = rankLastTop && rankLastTop.length ? (rankLastTop.length > 999 ? '999+' : String(rankLastTop.length)) : '';
+    const idEl = wrap.querySelector('.hdmeta-id');
+    if (idEl) {
+      const selfKey = state.self ? String(state.self).toLowerCase() : '';
+      const me = selfKey ? state.authors[selfKey] : null;
+      const sig = selfKey + '|' + (me ? (me.name || '') + '|' + (me.avatar || '') + '|' + me.fc : '');
+      if (idEl.__xamSig !== sig) {
+        idEl.__xamSig = sig;
+        if (me || selfKey) {
+          const av = me && me.avatar ? '<img class="hdmeta-av" src="' + esc(me.avatar) + '" alt="">' : '<span class="hdmeta-av"></span>';
+          const nm = esc((me && me.name) || ('@' + selfKey));
+          const fans = me && typeof me.fc === 'number' && me.fc >= 0
+            ? '<span class="hdmeta-fans"><b>' + fmtFans(me.fc) + '</b> ' + esc(t('粉丝')) + '</span>' : '';
+          idEl.innerHTML = av + '<b class="hdmeta-name">' + nm + '</b>' + fans;
+        } else {
+          idEl.innerHTML = '<span class="hdmeta-fans">' + esc(t('本地数据')) + '</span>';
+        }
+      }
+    }
+    const atEl = wrap.querySelector('.hdmeta-at');
+    if (atEl) {
+      const txt = panelHeadAt
+        ? t('更新') + ' ' + new Date(panelHeadAt).toTimeString().slice(0, 5)
+        : t('本地数据');
+      if (atEl.textContent !== txt) atEl.textContent = txt;
+    }
+    const stEl = wrap.querySelector('.hdmeta-st');
+    if (stEl) stEl.classList.toggle('st-ok', !!panelHeadAt);
+  }
+  function panelTabsEnabled() {
+    return { active: S.panelEnabled !== false, hot: S.showRank !== false };
+  }
+  function attachRankList() {
+    if (!wrap) return;
+    // 设置弹层迁入整合面板 shadow：热榜宿主已隐藏，留在原地弹层永不显示
+    if (rankSetEl && root && rankSetEl.parentNode !== root) root.appendChild(rankSetEl);
+    if (!rankListEl) return;
+    const pane = wrap.querySelector('.pane-hot');
+    if (!pane || rankListEl.parentNode === pane) return;
+    rankListEl.style.height = ''; rankListEl.style.maxHeight = ''; rankListEl.style.minHeight = '';
+    pane.appendChild(rankListEl);
+  }
+  function syncPanelTabs() {
+    if (!wrap) return;
+    const en = panelTabsEnabled();
+    let cur = S.panelTab === 'hot' ? 'hot' : 'active';
+    if (!en[cur]) cur = en.active ? 'active' : 'hot';
+    panelTabCur = cur;
+    const tabs = wrap.querySelector('.tabs');
+    if (tabs) {
+      tabs.hidden = !(en.active && en.hot);
+      tabs.querySelectorAll('.tab').forEach((b) => {
+        const k = b.getAttribute('data-tab');
+        b.hidden = !en[k];
+        b.classList.toggle('on', k === cur);
+        b.setAttribute('aria-selected', String(k === cur));
+        b.tabIndex = k === cur ? 0 : -1;
+      });
+    }
+    const pa = wrap.querySelector('.pane-active');
+    const ph = wrap.querySelector('.pane-hot');
+    if (pa) pa.hidden = cur !== 'active';
+    if (ph) ph.hidden = cur !== 'hot';
+    const ttl = wrap.querySelector('.ttl');
+    if (ttl) ttl.textContent = cur === 'hot' ? '🔥 ' + t('本页热点') : t('今日活跃');
+    wrap.classList.toggle('single', !(en.active && en.hot));
+    const ftacts = wrap.querySelector('.ftacts');
+    if (ftacts) ftacts.hidden = cur !== 'active';   // 底栏操作区随页签：活跃=自动补全/诊断/设置/清空，热点只留状态（齿轮在头部）
+    const gear = wrap.querySelector('[data-act="hotset"]');
+    if (gear) gear.hidden = cur !== 'hot';
+    const back = wrap.querySelector('[data-act="hotback"]');
+    if (back) back.hidden = cur !== 'hot' || rankSavedScrollY === null;
+    if (cur === 'hot') { attachRankList(); scheduleRank(); }
+    else { hideRankSettings(); clearRankLink(); }
+    updatePanelHead();
+    applyPanelSize();
+    if (panelChrome && panelChrome.state.dock) panelChrome.applyDock();
+  }
+  function setPanelTab(k) {
+    if (k !== 'active' && k !== 'hot') return;
+    if (!panelTabsEnabled()[k]) return;
+    S.panelTab = k;
+    try { SET.saveSettings({ panelTab: k }); } catch (e) {}
+    syncPanelTabs();
+  }
+
   function ensurePanel() {
-    if (host || !document.documentElement || S.panelEnabled === false) return;
+    if (host || !document.documentElement) return;
+    if (S.panelEnabled === false && S.showRank === false) return;
+    // 存量热榜位置迁移在 settings normSettings 做（panelMergeV 一次性）：
+    // boot 先用默认设置建外壳，这里跑不到真设置。
     host = document.createElement('div');
     host.id = 'xam-host';
     host.style.cssText = 'all:initial;position:fixed;left:-9999px;top:-9999px;visibility:hidden;z-index:2147483000;pointer-events:auto;';
@@ -9451,11 +10162,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
     wrap.setAttribute('data-theme', detectTheme());
     wrap.innerHTML = `
       <div class="hd" data-xam-tt="按住拖动 · 拖到屏幕边缘可贴边收起">
-        <span class="grip">⋮⋮</span>
         <button class="edge" data-act="edge" type="button" data-xam-tt="贴边隐藏">›</button>
-        <span class="dot"></span>
+        <span class="hdmeta-id"></span>
         <span class="ttl">今日活跃</span>
-        <span class="dt"></span>
         <button class="act" data-act="toggle" type="button" data-xam-tt="收起 / 展开">▾</button>
         <button class="act" data-act="close" type="button" data-xam-tt="关闭（本次浏览有效，可在设置页重新开启）"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg></button>
       </div>
@@ -9464,9 +10173,69 @@ button.act svg { display: block; width: 16px; height: 16px; }
       <div class="more"></div>
       <div class="diag"></div>
       <div class="toast"></div>
-      <div class="ft"><a data-act="auto" role="button" tabindex="0"></a><a data-act="diag" role="button" tabindex="0" style="margin-left:auto">诊断</a><a data-act="set" role="button" tabindex="0">设置</a><a data-act="clear" role="button" tabindex="0">清空</a></div>
+      <div class="ft"><span class="hdmeta-st" role="status"><i></i><span class="hdmeta-at"></span></span><span class="ftacts"><a data-act="auto" role="button" tabindex="0"></a><a data-act="diag" role="button" tabindex="0">诊断</a><a data-act="set" role="button" tabindex="0">设置</a><a data-act="clear" role="button" tabindex="0">清空</a></span></div>
     `;
     try { if (window.XAM && XAM.I18n && XAM.I18n.applyDom) XAM.I18n.applyDom(wrap); } catch (e) {} // i18n：静态文案按当前语言替换
+    // 整合面板骨架：选项卡 + 两页签容器（原节点搬入，不改原模板文案/i18n 键）
+    {
+      const hd = wrap.querySelector('.hd');
+      const toggleBtn = wrap.querySelector('[data-act="toggle"]');
+      // 热点页签的返回/齿轮进标题栏（图标照搬热榜头部原 SVG）
+      const backB = document.createElement('button');
+      backB.className = 'act back'; backB.type = 'button';
+      backB.setAttribute('data-act', 'hotback'); backB.setAttribute('data-xam-tt', t('返回之前的滚动位置')); backB.hidden = true;
+      backB.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 L12.5 16 Q16 16 16 12.5 L16 8.5 Q16 5 12.5 5 L5 5"></path><path d="M8 2 L5 5 L8 8"></path></svg>';
+      backB.addEventListener('mousedown', (e) => e.stopPropagation());
+      const gearB = document.createElement('button');
+      gearB.className = 'act'; gearB.type = 'button';
+      gearB.setAttribute('data-act', 'hotset'); gearB.setAttribute('data-xam-tt', t('热度榜设置')); gearB.hidden = true;
+      gearB.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      if (hd && toggleBtn) { hd.insertBefore(backB, toggleBtn); hd.insertBefore(gearB, toggleBtn); }
+      const tabs = document.createElement('div');
+      tabs.className = 'tabs'; tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', t('面板分类'));
+      [['active', t('今日活跃')], ['hot', t('本页热点')]].forEach(([k, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'tab'; b.setAttribute('data-tab', k);
+        b.setAttribute('role', 'tab');
+        const lab = document.createElement('span');
+        lab.className = 'tablabel'; lab.textContent = label;
+        b.appendChild(lab);
+        // 页签数字徽章照工作台 .xwb-tabnum（热点/对标条数）：活跃=已记录人数，热点=榜单条数
+        const num = document.createElement('i');
+        num.className = 'tabnum'; num.setAttribute('data-num', k);
+        b.appendChild(num);
+        tabs.appendChild(b);
+      });
+      // 头部身份行已在 .hd 模板内（照工作台 .xwb-head：身份左、工具右），
+      // 状态点在底栏 .ft 左侧（照 .xwb-foot）；此处只组装选项卡与两页签。
+      const paneA = document.createElement('div'); paneA.className = 'pane pane-active';
+      const paneH = document.createElement('div'); paneH.className = 'pane pane-hot'; paneH.hidden = true;
+      ['.sum', '.list', '.more', '.diag'].forEach((sel) => {
+        const el = wrap.querySelector(sel); if (el) paneA.appendChild(el);
+      });
+      const toast = wrap.querySelector('.toast');
+      const ft = wrap.querySelector('.ft');
+      hd.after(tabs);
+      tabs.after(paneA); paneA.after(paneH);
+      if (toast) paneH.after(toast);   // toast 两页签共用，放容器外
+      if (ft) (toast || paneH).after(ft);   // 底栏两页签共用，切换不跳高
+      // 选项卡键盘：左右/Home/End（照工作台 tablist 口径）
+      tabs.addEventListener('keydown', (e) => {
+        if (e.isTrusted === false || e.isComposing) return;
+        const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+        if (keys.indexOf(e.key) < 0) return;
+        const btns = Array.from(tabs.querySelectorAll('.tab:not([hidden])'));
+        if (!btns.length) return;
+        e.preventDefault();
+        let i = btns.findIndex((b) => b.getAttribute('data-tab') === panelTabCur);
+        if (e.key === 'Home') i = 0;
+        else if (e.key === 'End') i = btns.length - 1;
+        else i = (i + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
+        setPanelTab(btns[i].getAttribute('data-tab'));
+        btns[i].focus({ preventScroll: true });
+      });
+    }
     syncTipAria(wrap);
 
     root.appendChild(style);
@@ -9497,7 +10266,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       freeSet: (p) => { S.panelPosFree = p; },
       edgeGet: () => S.panelHiddenEdge,
       edgeSet: (e) => { S.panelHiddenEdge = e; },
-      savePos: () => SET.saveSettings({ panelPosFree: S.panelPosFree, panelHiddenEdge: S.panelHiddenEdge }),
+      savePos: (free, edge) => SET.saveSettings({ panelPosFree: free || null, panelHiddenEdge: edge || null }),
       saveWH: () => SET.saveSettings({ panelWidth: S.panelWidth, panelH: S.panelH }),
       getW: () => S.panelWidth, getH: () => S.panelH,
       setWH: (w, h) => { S.panelWidth = w; S.panelH = h; },
@@ -9516,14 +10285,20 @@ button.act svg { display: block; width: 16px; height: 16px; }
     wrap.addEventListener('error', (e) => {
       if (e.isTrusted === false) return; // 合成 error 不换面板头像占位
       const img = e.target;
-      if (!img || img.tagName !== 'IMG' || !img.classList || !img.classList.contains('av')) return;
+      if (!img || img.tagName !== 'IMG' || !img.classList || !(img.classList.contains('av') || img.classList.contains('hdmeta-av'))) return;
       const fb = document.createElement('div');
-      fb.className = 'av';
+      fb.className = img.classList.contains('hdmeta-av') ? 'hdmeta-av' : 'av';
       img.replaceWith(fb);
     }, true);
     wrap.addEventListener('click', (e) => {
       if (e.detail > 0 && Date.now() < dragClickSuppressUntil) return; // 商店版 main.js:7652 拖拽/拉伸松手尾随 click 不执行面板动作（键盘 detail=0 放行）
       // 头部按钮带 SVG 图标 / 底部是 <a>：一律 closest 上溯（v1.9.30 的教训）
+      const tabBtn = e.target && e.target.closest ? e.target.closest('.tab[data-tab]') : null;
+      if (tabBtn) {
+        if (e.isTrusted === false) return;   // 合成 click 不切页签
+        setPanelTab(tabBtn.getAttribute('data-tab'));
+        return;
+      }
       const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
       if (!el) return;
       // 商店版 main.js:7690 动作只认真实点击：合成 click 不清数据/不同步/不改设置
@@ -9539,7 +10314,14 @@ button.act svg { display: block; width: 16px; height: 16px; }
         try { chrome.storage.local.set({ [UI_KEY]: state.ui }); } catch (err) {}
       } else if (act === 'close') {
         panelClosed = true;
+        rankClosed = true;   // 整合面板整体关闭，两页签一起关（设置页重开任一开关恢复）
+        hideRankSettings();
+        clearRankLink();
         if (host) host.style.display = 'none';
+      } else if (act === 'hotset') {
+        toggleRankSettings();
+      } else if (act === 'hotback') {
+        rankGoBack();
       } else if (act === 'edge') {
         togglePanelEdge();
       } else if (act === 'sync') {
@@ -9586,8 +10368,10 @@ button.act svg { display: block; width: 16px; height: 16px; }
       el.click();
     });
     applyCollapsed();
+    syncPanelTabs();
     refreshAutoLink();
-    onTick800(() => {
+    if (typeof panelThemeTickOff === 'function') panelThemeTickOff(); else if (panelThemeTickOff) clearInterval(panelThemeTickOff);
+    panelThemeTickOff = onTick800(() => {
       if (document.hidden || !wrap) return;
       const th = detectTheme();
       if (wrap.getAttribute('data-theme') !== th) wrap.setAttribute('data-theme', th);
@@ -9605,8 +10389,12 @@ button.act svg { display: block; width: 16px; height: 16px; }
     wrap.classList.toggle('collapsed', !!state.ui.collapsed);
     const btn = wrap.querySelector('[data-act="toggle"]');
     if (btn) { btn.textContent = state.ui.collapsed ? '▸' : '▾'; btn.setAttribute('aria-expanded', String(!state.ui.collapsed)); globalThis.XAM?.tooltip?.setText(btn, state.ui.collapsed ? t('展开') : t('收起')); }
-    // 折叠态面板高度变了，贴边锚点需要重算
-    if (panelChrome && panelChrome.state.dock) panelChrome.applyDock();
+    // 高度变了重排：贴边重算锚点；自由位展开后按新高度钳回视口并重套
+    // panelH（applyPanelSize 收起态只套宽度，展开不重套会沿用旧列表高，
+    // 收起拖到贴底再展开整板溢出屏外，第十一轮 B 实证）。
+    if (panelChrome) applyPanelLayout();
+    // 收起期间跳过的热点采集，展开即补（贴边收起态展开最小化仍不可见不补）
+    if (!state.ui.collapsed && rankStale && !(panelChrome && panelChrome.state.dock && !panelChrome.state.open)) scheduleRank();
   }
 
   function scheduleRender() {
@@ -9637,8 +10425,6 @@ button.act svg { display: block; width: 16px; height: 16px; }
     else if (S.sortBy === 'fans') rows.sort((x, y) => ((y.fc >= 0 ? y.fc : -1) - (x.fc >= 0 ? x.fc : -1)) || act(y) - act(x) || (x.h < y.h ? -1 : 1));
     else rows.sort((x, y) => act(y) - act(x) || y.p - x.p || (x.h < y.h ? -1 : 1));
 
-    const dt = wrap.querySelector('.dt');
-    if (dt) dt.textContent = state.date.slice(5);
 
     let html = '';
     if (selfKey) {      const me = state.authors[selfKey];
@@ -9678,9 +10464,13 @@ button.act svg { display: block; width: 16px; height: 16px; }
 
     if (sumEl) {
       const n = rows.length + (selfKey ? 1 : 0);
+      panelActiveN = n;
       sumEl.innerHTML = t('<span>已记录 <b>') + n + t('</b> 位</span><span>发 <b>') + tp + '</b></span>' +
-        t('<span>评 <b>') + tc + t('</b></span><span>转 <b>') + tr + '</b></span>';
+        t('<span>评 <b>') + tc + t('</b></span><span>转 <b>') + tr + '</b></span>' +
+        '<span class="dt">' + esc(state.date.slice(5)) + '</span>';
     }
+    panelHeadAt = Date.now();
+    updatePanelHead();
 
     renderDiag();
   }
@@ -9797,6 +10587,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
       // self 识别前到达的本人资料（fc/头像）此前被 updateUsers 整条丢弃，
       // 粉丝总数快照永远写不进去；识别后立即补投递一次
       const pend = pendingSelfProfiles[h.toLowerCase()];
+      for (const k of Object.keys(pendingSelfProfiles)) delete pendingSelfProfiles[k]; // 识别后整表清
       if (pend && (pend.fc > 0 || pend.avatar || pend.name)) {
         updateUsers([{ handle: h, name: pend.name, avatar: pend.avatar, fc: pend.fc }]);
       }
@@ -9960,7 +10751,8 @@ button.act svg { display: block; width: 16px; height: 16px; }
     try {
       const r = art.getBoundingClientRect();
       if (r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth) {
-        visibleHandles.add(h);
+        visibleHandles.delete(h); visibleHandles.add(h); // 刷新新近度
+        while (visibleHandles.size > 500) visibleHandles.delete(visibleHandles.values().next().value); // 第四轮 C 封顶
       }
     } catch (e) {}
   }
@@ -10020,7 +10812,15 @@ button.act svg { display: block; width: 16px; height: 16px; }
         const now = Date.now();
         // 锁被其他标签页持有且 10 秒内有心跳 → 让它跑，本页只旁观
         if (cur && cur.rid !== AS_RID && now - cur.at < 10000) return;
-        chrome.storage.local.set({ [AS_LOCK_KEY]: { rid: AS_RID, at: now } }, run);
+        // 第四轮 C：set 后回读校验 rid——两页签同时抢锁时后写者覆盖，
+        // 先写者回读发现 rid 不是自己就让行，不双开后台补全页签。
+        chrome.storage.local.set({ [AS_LOCK_KEY]: { rid: AS_RID, at: now } }, () => {
+          chrome.storage.local.get([AS_LOCK_KEY], (res2) => {
+            if (chrome.runtime && chrome.runtime.lastError) return;
+            const cur2 = res2 && res2[AS_LOCK_KEY];
+            if (cur2 && cur2.rid === AS_RID) run();
+          });
+        });
       });
     } catch (e) {
       run();
@@ -10225,6 +11025,19 @@ button.act svg { display: block; width: 16px; height: 16px; }
       // 数据，无章/错章一律不入库（封顶+字段校验保留作纵深）。
       if (d.nonce !== INGEST_NONCE) return;
       // 入库封顶：同窗伪造消息不能用超大数组打满本地库（正常单响应远低于此）
+      if (d.type === 'notifications' && Array.isArray(d.events) && d.events.length) {
+        // 0.1.36 原版 main.js Notifications 响应分发 captureNotifications；
+        // inject 只透传最小事件（时间/文案/链接/目标 id），此处还原原版形状。
+        const json = { data: { viewer_v2: { user_results: { result: { notification_timeline: { timeline: {
+          instructions: [{ entries: d.events.filter((ev) => ev && typeof ev === 'object').slice(0, 200).map((ev) => ({ content: { itemContent: {
+            itemType: 'TimelineNotification', timestamp_ms: ev.time,
+            rich_message: { text: ev.message }, notification_url: { url: ev.url },
+            template: { target_objects: (Array.isArray(ev.ids) ? ev.ids : []).slice(0, 20).map((tid) => ({ tweet_results: { result: { rest_id: String(tid) } } })) },
+          } } })) }],
+        } } } } } } };
+        for (const tool of ensureFeedTools() || []) { try { tool.captureNotifications?.(json); } catch (e) {} }
+        scheduleScan(0);
+      }
       if (Array.isArray(d.items) && d.items.length) ingest(d.items.slice(0, 2000));
       if (Array.isArray(d.users) && d.users.length) updateUsers(d.users.slice(0, 2000));
       if (Array.isArray(d.rels) && d.rels.length) ingestRels(d.rels.slice(0, 2000));
@@ -10319,23 +11132,31 @@ button.act svg { display: block; width: 16px; height: 16px; }
     try { fn(); } catch (e) { try { log(t('applySettings 分支异常'), e); } catch (e2) {} }
   }
 
-  function applySettings() {
+  function applySettings(prev) {
     syncPasteCfg();
     syncXamTheme();          // 用户改「面板主题」强制深浅色时立即生效
     if (!booted) return;   // 启动流程会统一应用，此处只处理运行中的变更
     if (!IS_SYNC_TAB) safe(() => {
-      if (S.panelEnabled) {
-        // 只有「关→重新开启」才解除会话内的关闭；其余设置变更不打扰
-        if (lastPanelEnabled === false && panelClosed) { panelClosed = false; if (host) host.style.display = ''; }
+      if (S.panelEnabled || S.showRank) {
+        // 整合面板：任一页签开着外壳就在；「关→重新开启」才解除会话内的关闭
+        if (lastPanelEnabled === false && panelClosed) { panelClosed = false; rankClosed = false; if (host) host.style.display = ''; }
         ensurePanel();
+        // 设置页改四角位置（panelPos 变、自由位/贴边记忆已清）：清本页拖动/
+        // 贴边内存态按新角重排，否则面板不动（第十一轮 B 实证）。面板自身
+        // 拖动/贴边只写 panelPosFree/panelHiddenEdge，不动 panelPos，不误触发。
+        if (prev && prev.panelPos !== S.panelPos && panelChrome) panelChrome.resetPos();
         // 贴边开关被关掉 → 立即展开（照热榜）
         if (panelChrome && panelChrome.state.dock && S.panelEdgeHide === false) panelChrome.undock(true);
         applyPanelLayout();
         updatePanelEdgeBtn();
+        syncPanelTabs();
       } else if (host) {
         host.remove();
         host = null; root = null; wrap = null;
         listEl = null; sumEl = null; moreEl = null; diagEl = null;
+        if (panelChrome && panelChrome.destroy) panelChrome.destroy(); // 第十一轮 D：摘全局监听防开关循环累积
+        if (typeof panelThemeTickOff === 'function') panelThemeTickOff(); else if (panelThemeTickOff) clearInterval(panelThemeTickOff);
+        panelThemeTickOff = null;
         panelChrome = null; panelClosed = false;
       }
       lastPanelEnabled = S.panelEnabled !== false;
@@ -10364,12 +11185,13 @@ button.act svg { display: block; width: 16px; height: 16px; }
     safe(() => {
       if (S.showRank === false) {
         dropRank();
+        syncPanelTabs();   // 热点页签摘掉，只剩今日活跃（若开着）
       } else {
-        if (lastShowRank === false) rankClosed = false;
-        if (rankDock && S.rankEdgeHide === false) undockRank(true);   // 贴边开关被关掉 → 立即展开
+        if (lastShowRank === false) { rankClosed = false; if (panelClosed) { panelClosed = false; if (host) host.style.display = ''; } }
+        ensurePanel();     // 整合外壳（只开热点时也靠它承载）
         ensureRank();
-        applyRankLayout();
-        updateRankEdgeBtn();   // › 按钮随贴边开关显隐
+        attachRankList();
+        syncPanelTabs();
         scheduleRank();
       }
       lastShowRank = S.showRank !== false;
@@ -10393,8 +11215,11 @@ button.act svg { display: block; width: 16px; height: 16px; }
       applySettings();
     });
     SET.onSettings((s) => {
+      const prev = S;
       S = s;
-      applySettings();
+      applySettings(prev);
+      // 0.1.36 原版 main.js feedTools settingsChanged 分发（通知显示方式即时生效）
+      for (const tool of ensureFeedTools() || []) { try { tool.settingsChanged?.(prev, s); } catch (e) {} }
     });
     // round12 词典懒加载：词典就绪后静态壳补译 + 动态区重渲染
     try { if (window.XAM && XAM.I18n && XAM.I18n.onReady) XAM.I18n.onReady(() => { try { if (wrap && XAM.I18n.applyDom) XAM.I18n.applyDom(wrap); } catch (e) {} scheduleScan(0); scheduleRender(); }); } catch (e) {}
@@ -10420,8 +11245,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
     // 忽略由我们自己写入引起的变更（徽章/标记/按钮），否则「扫描→写 DOM→再扫描」会自激成死循环。
     // v1.9.68 修订：旧硬编码 class 名单会漏掉新控件，升级为
     // 「data-xam-owned 标记 + xam 前缀类名」通用规则；旧名单保留作兜底。
-    const XAM_OWNED_SELECTOR = '.xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, #xam-tt';
+    const XAM_OWNED_SELECTOR = '[data-xam-ui], .xam-badge, .xam-rel, .xam-note, .xam-heat, .xam-ai-btn, .xam-a2e-btn, .xam-wb-fwd, .xam-rank-link, .xam-bm-count, .xam-md-item, .xamfl-badge, .xamfl-line, #xam-tt, [data-xam-author-card], [data-xam-notification-parent]'; // 后两项兜旧版残留卡（无 data-xam-owned 标记时删/加不自激）
     function isXamOwned(node) {
+      if (typeof window !== 'undefined' && window.XAM && window.XAM.isOwnedNode) return window.XAM.isOwnedNode(node); // 第四轮 A：与总线订阅侧共用判定
       if (!node || node.nodeType !== 1) return false;
       try {
         if (node.closest && (node.closest('[data-xam-owned]') || node.closest(XAM_OWNED_SELECTOR))) return true;
@@ -10435,9 +11261,9 @@ button.act svg { display: block; width: 16px; height: 16px; }
       for (let i = 0; i < muts.length; i++) {
         const m = muts[i];
         if (isXamOwned(m.target)) continue;
-        // 增删的节点若全是自绘节点，同样跳过（文本节点保守处理，不跳过）
-        const nodes = (m.addedNodes && m.addedNodes.length) ? m.addedNodes :
-          ((m.removedNodes && m.removedNodes.length) ? m.removedNodes : null);
+        // 增删的节点若全是自绘节点，同样跳过（文本节点保守处理，不跳过；
+        // added+removed 一并看，替换式写入不漏判）
+        const nodes = [...(m.addedNodes || []), ...(m.removedNodes || [])];
         if (nodes && nodes.length) {
           let allOwned = true;
           for (let j = 0; j < nodes.length; j++) {
@@ -10459,6 +11285,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
           }
           if (composerHit) scheduleComposerDecorate();
         } catch (e) {}
+        if (typeof collectNotifCells === 'function') collectNotifCells(muts); // 通知页增量扫描 cell 收集（原版 dirtyCells）
         scheduleScan(0, (typeof window !== 'undefined' && window.XAM && window.XAM.dirtyArticles) ? window.XAM.dirtyArticles(muts) : null); // 原版 rAF 即时口径：渲染当帧装饰，防停滚后批量撑高跳动
         return;
       }
@@ -10488,7 +11315,7 @@ button.act svg { display: block; width: 16px; height: 16px; }
     // 立即同步 <html data-xam-theme>，已挂载按钮的颜色由 CSS 变量重算、无需重建。
     syncXamTheme();
     try {
-      const themeObs = new MutationObserver(() => syncXamTheme());
+      const themeObs = new MutationObserver(() => { themeCache = { at: 0, v: '', key: '' }; syncXamTheme(); }); // 第四轮 D：主题属性变化先失效 1s 缓存，不滞留旧主题
       themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
       if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ['style', 'class'] });
     } catch (e) {}

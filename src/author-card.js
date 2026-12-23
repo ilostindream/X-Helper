@@ -24,6 +24,9 @@
   --xgac-warn-fg: #b45309;
   --xgac-warn-bg: #fffbeb;
   --xgac-warn-bd: #fde68a;
+  --xgac-fresh-fg: #376d50;
+  --xgac-fresh-bg: #eff9f2;
+  --xgac-fresh-bd: #c9e7d4;
   --xgac-card-bg: #ffffff;
   --xgac-card-bd: #e2e8ec;
   --xgac-card-shadow: 0 2px 10px rgba(15, 20, 25, 0.045);
@@ -36,7 +39,7 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin: -2px 0 5px;
+  margin: 2px 0 5px;
   font: 12px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--xgac-fg);
@@ -66,6 +69,9 @@
   --xgac-warn-fg: #fbbf24;
   --xgac-warn-bg: rgba(245, 158, 11, 0.16);
   --xgac-warn-bd: rgba(245, 158, 11, 0.34);
+  --xgac-fresh-fg: #78a58b;
+  --xgac-fresh-bg: rgba(167, 222, 192, 0.10);
+  --xgac-fresh-bd: rgba(167, 222, 192, 0.25);
   --xgac-card-bg: #16181c;
   --xgac-card-bd: #2f3336;
   --xgac-card-shadow: 0 2px 12px rgba(0, 0, 0, 0.36);
@@ -99,8 +105,12 @@
   border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap;
 }
 .xgac-pill i { font-style: normal; }
-.xgac-pill.rel { color: var(--xgac-blue); background: var(--xgac-blue-soft); }
-.xgac-pill.fresh { color: var(--xgac-warn-fg); background: var(--xgac-warn-bg); border: 1px solid var(--xgac-warn-bd); }
+.xgac-pill.suspect { height:16px; padding:0 5px; border:0; background:#fcf1f5; color:#171717; font:400 11px/16px system-ui,sans-serif; }
+[${CARD_ATTR}][data-xgac-theme="dark"] .xgac-pill.rel { color: var(--xgac-blue); background: var(--xgac-blue-soft); }
+.xgac-pill.fresh {
+  font-size: 10px; padding-inline: 8px;
+  color: var(--xgac-fresh-fg); background: var(--xgac-fresh-bg); border: 1px solid var(--xgac-fresh-bd);
+}
 .xgac-pill.note { color: var(--xgac-ok-fg); background: var(--xgac-ok-bg); max-width: 170px; }
 .xgac-pill.note i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xgac-pill.fresh .xgac-ic, .xgac-pill.note .xgac-ic { color: currentColor; opacity: 0.72; }
@@ -338,17 +348,30 @@
       document.documentElement.appendChild(st);
     }
 
+    // 内部重扫只认 lastTargets 覆盖范围（partial）：lastTargets 常是宿主脏集
+    // 子集，全量清理会删光子集外卡片，与下一轮子集扫描轮流删/加 ping-pong
+    // （停滚反复跳动根因）。原版宿主永远传全量 targets 才可全删；咱们宿主
+    // 传脏集子集（防停滚批量撑高），清理口径随之收窄到覆盖 article 内，
+    // 同 notification-people changedCells 只删变更 cell 内。
+    function rescanLast() {
+      if (lastTargets.length) scan(lastTargets, true, null, { partial: true });
+    }
+
     function bindGlobalEvents() {
       if (listenersBound || typeof window === 'undefined' || typeof document === 'undefined') return;
       listenersBound = true;
       window.addEventListener('xam:author-profiles-updated', () => {
-        if (lastTargets.length) scan(lastTargets);
+        rescanLast();
       });
       document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape' && expandedKey) {
-          expandedKey = '';
-          if (lastTargets.length) scan(lastTargets);
-        }
+        // Esc 分层（第二轮深挖）：合成/IME/已处理 Esc 不关层；原生 dialog[open]
+        // （深度解读/追踪弹窗）在上层时先关弹窗，不连带收起作者卡
+        if (ev.key !== 'Escape' || !expandedKey) return;
+        if (ev.isTrusted === false || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229) return;
+        try { const path = ev.composedPath ? ev.composedPath() : []; if (path.some((n) => n && n.tagName === 'DIALOG' && n.open)) return; } catch (e) {}
+        ev.stopPropagation();
+        expandedKey = '';
+        rescanLast();
       });
     }
 
@@ -360,7 +383,7 @@
     function renderCard(card, ctx) {
       const { handle, tweetId, profile, metrics, tweetContainer, source, lang, theme, open, note } = ctx;
       const en = lang === 'en';
-      const L = (zh, enText) => (en ? enText : zh);
+      const L = (zh, enText, jaText) => (en ? enText : lang === 'ja' ? (jaText || ((root.XAM?.I18n?.t?.(zh) ?? zh) !== zh ? root.XAM.I18n.t(zh) : enText)) : zh); // ja 第三参>词典>英文
       const now = Date.now();
       const aboutCreated = ctx.aboutCreatedAt;
       const createdAt = Number.isFinite(profile.createdAt) ? profile.createdAt : aboutCreated;
@@ -409,6 +432,8 @@
 
       const pills = [];
       if (rel) pills.push(`<span class="xgac-pill rel">${escHtml(rel.label)}</span>`);
+      const followBack = F && F.followBackLabel ? F.followBackLabel(profile.following, profile.followers, lang) : '';
+      if (followBack) pills.push(`<span class="xgac-pill suspect" title="${escHtml(L('粉丝数超过 1,000，且关注数 ≥ 粉丝数', 'More than 1,000 followers, and following ≥ followers', 'フォロワー1,000超でフォロー数≥フォロワー数'))}">${escHtml(followBack)}</span>`);
       if (parody) pills.push(`<span class="xgac-pill">${escHtml(parody)}</span>`);
       if (note) pills.push(`<span class="xgac-pill note" title="${escHtml(note)}">${ICONS.note}<i>${escHtml(note)}</i></span>`);
 
@@ -487,7 +512,7 @@
           ev.stopPropagation();
           const cardKey = `${handle}|${tweetId || ''}`;
           expandedKey = expandedKey === cardKey ? '' : cardKey;
-          scan(lastTargets);
+          rescanLast();
         };
         const toggleBtn = barEl.querySelector('[data-xgac-toggle]');
         if (toggleBtn) toggleBtn.onclick = toggleCard;
@@ -497,7 +522,7 @@
             ev.preventDefault();
             ev.stopPropagation();
             expandedKey = '';
-            scan(lastTargets);
+            rescanLast();
           };
         }
         barEl.onclick = (ev) => {
@@ -522,14 +547,14 @@
             dark: theme === 'dark',
             rerender: () => {
               card.dataset.xgacRenderKey = '';
-              scan(lastTargets);
+              rescanLast();
             },
           });
         }
       }
     }
 
-    function scan(targets) {
+    function scan(targets, _canWrite, _changedCells, opts) {
       bindGlobalEvents();
       lastTargets = Array.isArray(targets) ? targets : [];
       if (host?.isAuthorCardEnabled?.() === false) {
@@ -549,7 +574,7 @@
       if (proActive && insights?.ensureLoaded && !insightsBooted) {
         insightsBooted = true;
         Promise.resolve(insights.ensureLoaded(host?.local)).then(() => {
-          if (lastTargets.length) scan(lastTargets);
+          rescanLast();
         });
       }
       const keep = new Set();
@@ -561,11 +586,34 @@
         if (!rawHandle) continue;
         const handle = String(rawHandle).replace(/^@+/, '').trim().toLowerCase();
         const profile = host?.authorProfile?.(handle);
-        if (!profile) continue;
-
         const tweetId = String(target.linkInfo?.id || '');
         const slot = resolveSlot(target, getStyle);
         if (!slot) continue;
+        if (!profile) {
+          // 通知页虚拟列表格高在首测时定型：档案经 relay 晚到再插入作者卡
+          // 会把已测格撑高、下一格按旧高定位压上来（几行字叠加），点回复
+          // 开弹窗触发重测又表现为页面自动滚动。通知格内首扫先占同高位，
+          // 档案到后原位填充；6 秒仍无档案撤占位，不留空档。
+          const inNotif = target.tweetContainer.closest?.('[data-testid="notification"]');
+          if (inNotif) {
+            const existing0 = [...slot.insertParent.children].find((ch) => ch.hasAttribute && ch.hasAttribute(CARD_ATTR)) || null;
+            if (existing0 && existing0.dataset.xgacRenderKey) { keep.add(existing0); continue; }
+            const since = existing0 ? Number(existing0.dataset.xgacPendingSince || 0) : 0;
+            if (!existing0 || (since && Date.now() - since <= 6000)) {
+              const ph = existing0 || document.createElement('div');
+              if (!existing0) {
+                ph.setAttribute(CARD_ATTR, '1');
+                ph.setAttribute('data-xam-ui', '1');
+                ph.setAttribute('data-xam-owned', '1');
+                ph.dataset.xgacPendingSince = String(Date.now());
+                ph.style.minHeight = '54px';
+                slot.insertParent.insertBefore(ph, slot.insertAfter.nextSibling || null);
+              }
+              keep.add(ph);
+            }
+          }
+          continue;
+        }
 
         const existing = [...slot.insertParent.children].find((ch) => ch.hasAttribute && ch.hasAttribute(CARD_ATTR)) || null;
         const card = existing || document.createElement('div');
@@ -573,12 +621,16 @@
           card.setAttribute(CARD_ATTR, '1');
           card.setAttribute('data-xam-ui', '1');
         }
+        // 卡根纳入 owned 过滤：删/加 mutation 不再自激触发脏扫描（旧版
+        // 残留卡在此回填标记）。只切自激不够，子集删卡靠下方 partial 清理根治。
+        if (!card.hasAttribute('data-xam-owned')) card.setAttribute('data-xam-owned', '1');
         if (slot.isFocalSlot) card.setAttribute('data-xgac-focal', '1');
         else if (card.hasAttribute('data-xgac-focal')) card.removeAttribute('data-xgac-focal');
         if (card.parentElement !== slot.insertParent || card.previousElementSibling !== slot.insertAfter) {
           slot.insertParent.insertBefore(card, slot.insertAfter.nextSibling || null);
         }
         keep.add(card);
+        if (card.dataset.xgacPendingSince) { delete card.dataset.xgacPendingSince; card.style.minHeight = ''; }
 
         const activeInput = typeof document !== 'undefined' && document.activeElement && card.contains(document.activeElement)
           && document.activeElement.classList?.contains('xgai-note-inp');
@@ -606,8 +658,26 @@
       }
 
       if (typeof document !== 'undefined') {
+        // partial（脏集子集/内部重扫）：只清理覆盖 article 内的失效卡，
+        // 子集外卡片一律不动，空子集不删任何卡；全量扫描才全局清理
+        // （含虚拟列表已回收、路由切换后的残留卡，2.5s 全量兜底）。
+        const partial = Boolean(opts && opts.partial);
+        let covered = null;
+        if (partial) {
+          covered = new Set();
+          for (const t of lastTargets) if (t && t.tweetContainer) covered.add(t.tweetContainer);
+          if (opts.covered) for (const art of opts.covered) if (art) covered.add(art);
+        }
         document.querySelectorAll(`[${CARD_ATTR}]`).forEach((el) => {
-          if (!keep.has(el)) el.remove();
+          if (keep.has(el)) return;
+          if (covered) {
+            let inside = false;
+            for (const art of covered) {
+              if (art === el || (art.contains && art.contains(el))) { inside = true; break; }
+            }
+            if (!inside) return;
+          }
+          el.remove();
         });
       }
     }

@@ -9,7 +9,7 @@ globalThis.window = globalThis; // license-core.js 以 window.XAM 挂载，SW �
 // round11a SW 瘦身：settings.js(62.9KB)+workbench-core.js(249.4KB) 移出闭包，
 // SW 只用 storageKeys 表与换仓 planAccountSwitch，改载逐字搬运的 sw-core.js(7.8KB)，
 // 双跑测试锁死不漂移。经典 SW importScripts 只能初始求值期调用，不做 handler 懒加载。
-importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'pro/post-tracking/background.js', 'store/payout-feedback/background.js'); // 0.1.30 新模块后台（post-tracking/payout-feedback，注册 XAM.bgHandlers） // round6 license-core: proAuthToken 验签+到期校验，过期钥不外发 // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // sw-core：storageKeys+换仓事务 planAccountSwitch（逐字同 settings/workbench-core） // round12 i18n 拆分：SW 只载 30 键子集 i18n-sw.js（全量词典改 JSON 懒加载，守卫 tests/test_align_0130_round12b.js）
+importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'pro/post-tracking/background.js'); // 0.1.30 新模块后台（post-tracking，注册 XAM.bgHandlers；payout-feedback 已删） // round6 license-core: proAuthToken 验签+到期校验，过期钥不外发 // update-*: 版本更新状态机+后台检查（对齐 XGuru 0.1.26，降级说明见 update-check-background.js 文件头） // ai-brain-core：三引擎路由/Pro 客户端纯逻辑 // sw-core：storageKeys+换仓事务 planAccountSwitch（逐字同 settings/workbench-core） // round12 i18n 拆分：SW 只载 30 键子集 i18n-sw.js（全量词典改 JSON 懒加载，守卫 tests/test_align_0130_round12b.js）
 const t = (s) => { try { const f = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.t); return f ? f(s) : s; } catch (e) { return s; } }; // i18n v1.9.127
 const L3 = (zh, en, ja) => { try { const l = globalThis.XAM && globalThis.XAM.I18n && globalThis.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } };
 const KEY = 'xam_data_v1';
@@ -19,9 +19,9 @@ const MUTUAL_KEY = 'xam_mutual_v1';   // 关系梳理：互关基线 / 快照 / 
 const BRIDGE_KEY = 'xam_bridge_v1';   // 网站联动：配对令牌（只存本地，永不打印/外传给页面）
 let writeChain = Promise.resolve();
 const SCHEMA_KEY = 'xam_schema_v1';
-const DEAD_KEYS = ['xam_hot_auto_v1']; // 只删真死键：其余曾误删活标记致升级丢关系数据
+const DEAD_KEYS = ['xam_hot_auto_v1', 'xam_pro_trial_v1']; // 只删真死键：其余曾误删活标记致升级丢关系数据；xam_pro_trial_v1 为分享得试用已删（2026-12-22）遗留状态键
 // XBTI 模块已完整移除（2026-12-21 Stone 定）：升级时清掉其偏好键与悬停帖子流缓存键
-const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:'];
+const DEAD_KEY_PREFIXES = ['xam_xbti_prefs_v1:', 'xam-xbti-public-feed:', 'xam_annual_report', 'xam-annual-report', 'annualPeekDismiss:']; // 年度报告 2026-12-22 完整去除；其真实落盘键为 annualPeekDismiss:<handle>:<year>（旧 annual-report.js dismissKey），此前两前缀永不命中、升级清不掉
 try { chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.remove(DEAD_KEYS, () => void chrome.runtime.lastError);
   try {
@@ -33,7 +33,11 @@ try { chrome.runtime.onInstalled.addListener((details) => {
     else chrome.storage.local.get(null, (all) => { void chrome.runtime.lastError; sweep(Object.keys(all || {})); });
   } catch (e) {}
   chrome.storage.local.set({ [SCHEMA_KEY]: 1 }, () => void chrome.runtime.lastError);
-  if (details && details.reason === 'install') { try { chrome.runtime.openOptionsPage(); } catch (e) {} }
+  if (details && details.reason === 'install') {
+    // 第九轮 D：首装标记，设置页据此显示「下一步」横幅（关掉即清）
+    try { chrome.storage.local.set({ xam_first_run_v1: 1 }, () => void chrome.runtime.lastError); } catch (e) {}
+    try { chrome.runtime.openOptionsPage(); } catch (e) {}
+  }
 }); } catch (e) {}
 
 /* 版本更新提示（对齐 XGuru 商店版 0.1.26 src/background.js
@@ -840,15 +844,55 @@ async function replaceMetaInStorage(patch, reviveNotes) {
 // round10 单一来源：三表派生自 storageKeys（round11a 起 SW 经 sw-core.js 载入，
 // 逐字同 settings.js），回退字面量仅供纯函数切片单测，与单一来源由测试锁死。
 const __SK_BG = (typeof globalThis !== 'undefined' && globalThis.XAM && globalThis.XAM.storageKeys) || null;
-const IMPORT_EXTRA_KEYS_BG = __SK_BG ? __SK_BG.EXPORT_EXTRA_KEYS.slice() : ['xam_fl_hist', 'xam_fl_dom', 'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1'];
+const IMPORT_EXTRA_KEYS_BG = __SK_BG ? __SK_BG.EXPORT_EXTRA_KEYS.slice() : ['xam_fl_hist', 'xam_fl_dom', 'xam_posts_v1', 'xam_acct_vault_v1', 'xam_active_account_v1', 'xam_onboard_v1', 'xamAuthorNotes'];
 const IMPORT_UI_KEYS_BG = __SK_BG ? __SK_BG.EXPORT_UI_KEYS.slice() : ['xam_ui_v1', 'xam_popup_tab', 'xam_autosync_v1', 'xam_xrank_ui_v1', 'xam_mut_autodeep_v1', 'xam_workbench_pos_v1'];
-const IMPORT_LOCAL_KEYS_BG = __SK_BG && Array.isArray(__SK_BG.EXPORT_LOCAL_KEYS) ? __SK_BG.EXPORT_LOCAL_KEYS.slice() : ['xam_unfollow_quota_v1'];
+const IMPORT_LOCAL_KEYS_BG = __SK_BG && Array.isArray(__SK_BG.EXPORT_LOCAL_KEYS) ? __SK_BG.EXPORT_LOCAL_KEYS.slice() : ['xam_unfollow_quota_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2'];
+// 第七轮 B：深度解读动态键族 + 一次性标记（同 options 口径，SW 层兜底）
+const DEEP_READ_PREFIX_BG = __SK_BG && typeof __SK_BG.DEEP_READ_PREFIX === 'string' ? __SK_BG.DEEP_READ_PREFIX : 'xam_deep_read_v1:';
+const MARKER_KEYS_BG = ['xam_rel_clean_v2', 'xam_earn_purge_v2'];
 const UNFOLLOW_QUOTA_KEY_BG = (__SK_BG && __SK_BG.UNFOLLOW_QUOTA_KEY) || 'xam_unfollow_quota_v1';
+// 安全审计第二轮：服务端状态键在 SW 落盘层再剥一遍（options parseImport 已剥，
+// 但 scoped 白名单含这四键，payload 一旦绕过 options 归一，假额度/假同步
+// 即可直达 storage；不变量须在写入层成立，与 settings pro 字段剥离同口径）。
+const SERVER_STATE_KEYS_BG = __SK_BG && Array.isArray(__SK_BG.SERVER_STATE_KEYS) ? __SK_BG.SERVER_STATE_KEYS.slice()
+  : ['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_grok_quota_v1'];
+const IMPORT_KEY_CAP_BG = 2000000; // 与 options EXPORT_KEY_CAP 单键上限同口径，SW 层兜底
 const impPlainBg = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const impHandleBg = (v) => {
   const h = (typeof v === 'string' ? v : '').trim().replace(/^@+/, '').toLowerCase();
   return /^[a-z0-9_]{1,15}$/.test(h) ? h : '';
 };
+// 第七轮 B：作者备注 SW 层归一（同 options normalizeImportAuthorNotes：
+// handle 归一、text<=120、500 条按 updatedAt 保留最近），payload 绕过
+// options 时也不整包落盘。
+function normalizeAuthorNotesBg(raw) {
+  const out = new Map();
+  if (!impPlainBg(raw)) return {};
+  for (const k of Object.keys(raw)) {
+    const h = impHandleBg(k); if (!h) continue;
+    const v = raw[k];
+    const txt = (typeof v === 'string' ? v : (impPlainBg(v) && typeof v.text === 'string' ? v.text : ''))
+      .replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!txt) continue;
+    const ts = impPlainBg(v) && typeof v.updatedAt === 'number' && Number.isFinite(v.updatedAt) ? v.updatedAt : 0;
+    out.set(h, { text: txt, updatedAt: ts > 0 ? Math.min(Math.floor(ts), Date.now()) : 0 });
+  }
+  return Object.fromEntries(Array.from(out.entries()).sort((a, b) => a[1].updatedAt - b[1].updatedAt).slice(-500));
+}
+const normalizeMarkerBg = (raw) => (typeof raw === 'number' && Number.isFinite(raw) && raw > 0)
+  ? Math.min(Math.floor(raw), 4102444800000) : null;
+// 模板凭据递归剥离（同 options stripTplCreds），保险库内 earn/hot 模板
+// 在 SW 落盘层再剥一遍，payload 绕过 options 也不带 headers/凭据落盘。
+function stripTplCredsBg(v, depth) {
+  if ((depth || 0) > 8 || !v || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map((x) => stripTplCredsBg(x, (depth || 0) + 1));
+  const out = {};
+  for (const k of Object.keys(v)) {
+    if (['headers', 'credentials', 'signal', 'authorization', 'cookie'].includes(k.toLowerCase())) continue;
+    out[k] = stripTplCredsBg(v[k], (depth || 0) + 1);
+  }
+  return out;
+}
 // 取关配额合并：同日逐账号取最大值（旧备份不能刷回今日额度）；
 // 本地今日已计数时，旧日期/未来日期的备份配额一律不覆盖；
 // 本地无今日计数、备份是今日的才采纳（换机迁移保留今日已用）。
@@ -900,10 +944,47 @@ function planImportApply(cur, payload, scopedKeys, todayStr, baseOk) {
   const allowed = new Set(scoped.concat(IMPORT_EXTRA_KEYS_BG, IMPORT_UI_KEYS_BG, IMPORT_LOCAL_KEYS_BG));
   const extra = impPlainBg(pl.extra) ? pl.extra : {};
   for (const k of Object.keys(extra)) {
-    if (!allowed.has(k) || extra[k] === undefined || k === UNFOLLOW_QUOTA_KEY_BG) continue;
+    // 第七轮 B：深度解读动态键不在静态白名单内，按前缀+合法 handle 放行
+    const deepHandle = k.indexOf(DEEP_READ_PREFIX_BG) === 0 ? impHandleBg(k.slice(DEEP_READ_PREFIX_BG.length)) : '';
+    if ((!allowed.has(k) && !deepHandle) || extra[k] === undefined || k === UNFOLLOW_QUOTA_KEY_BG) continue;
+    if (SERVER_STATE_KEYS_BG.indexOf(k) >= 0) continue; // 服务端状态不随备份旅行（SW 层兜底）
+    // 单键体积兜底：options 已按 2MB 跳过超大键，SW 不再整包照收
+    let keySize = 0;
+    try { keySize = JSON.stringify(extra[k]).length; } catch (e) { keySize = IMPORT_KEY_CAP_BG + 1; }
+    if (keySize > IMPORT_KEY_CAP_BG) continue;
+    if (deepHandle) {
+      // 形状兜底：只认 {entries:[...]} 且封顶 200 条，crafted 非法
+      // handle 已在上方剥离，键归一为小写 handle。
+      if (impPlainBg(extra[k]) && Array.isArray(extra[k].entries)) {
+        patch[DEEP_READ_PREFIX_BG + deepHandle] = { entries: extra[k].entries.slice(0, 200) };
+      }
+      continue;
+    }
+    if (MARKER_KEYS_BG.indexOf(k) >= 0) { const m = normalizeMarkerBg(extra[k]); if (m !== null) patch[k] = m; continue; }
+    if (k === 'xamAuthorNotes') { patch[k] = normalizeAuthorNotesBg(extra[k]); continue; }
     if (k === 'xam_active_account_v1') { const ah = impHandleBg(extra[k]); if (ah) patch[k] = ah; continue; }
-    if (k === 'xam_acct_vault_v1' && !impPlainBg(extra[k])) continue;
-    patch[k] = extra[k];
+    if (k === 'xam_acct_vault_v1') {
+      if (!impPlainBg(extra[k])) continue;
+      // 保险库内服务端状态同样剥离（同 options normalizeImportVault）；账号封顶 5、键须合法 handle
+      const vaultIn = {};
+      for (const acctKey of Object.keys(extra[k]).slice(-5)) {
+        const h = impHandleBg(acctKey), acct = extra[k][acctKey];
+        if (!h || !impPlainBg(acct)) continue;
+        const keptAcct = {};
+        for (const key of Object.keys(acct)) {
+          // 保险库内只认账号域键（同 options normalizeImportVault），嵌套保险库/活跃标记不进；
+          // 第七轮 B：模板键凭据在 SW 层再剥一遍（同 options stripTplCreds）
+          if (scoped.indexOf(key) >= 0 && SERVER_STATE_KEYS_BG.indexOf(key) < 0 && acct[key] !== undefined) {
+            keptAcct[key] = (key === 'xam_earn_tpl_v1' || key === 'xam_hot_tpl_v1') ? stripTplCredsBg(acct[key], 0) : acct[key];
+          }
+        }
+        vaultIn[h] = keptAcct;
+      }
+      patch[k] = vaultIn;
+      continue;
+    }
+    // 第七轮 B：顶层模板键凭据同样 SW 层剥离，不只靠 options 归一
+    patch[k] = (k === 'xam_earn_tpl_v1' || k === 'xam_hot_tpl_v1') ? stripTplCredsBg(extra[k], 0) : extra[k];
   }
   if (extra[UNFOLLOW_QUOTA_KEY_BG] !== undefined) {
     const merged = mergeUnfollowQuotaBg(c[UNFOLLOW_QUOTA_KEY_BG], extra[UNFOLLOW_QUOTA_KEY_BG], todayStr);
@@ -949,13 +1030,16 @@ function planImportApply(cur, payload, scopedKeys, todayStr, baseOk) {
     Object.keys(notes || {}).forEach((h) => {
       if (!((metaExtra && impPlainBg(metaExtra.notesTomb) && metaExtra.notesTomb[h]))) delete tomb[h];
     });
+    // 条数封顶与 meta 合并层同口径（NOTES_CAP 5000 / REL_CAP 20000 / HEAT_CAP 3200），
+    // SW 层兜底：payload 绕过 options 归一时超大 meta 不整包落盘
+    const capEntries = (obj, cap) => Object.fromEntries(Object.entries(obj).slice(-cap));
     patch.xam_meta_v1 = Object.assign({}, curMeta, {
-      notes: Object.fromEntries(Object.entries(mergedNotes).slice(-5000)),
-      notesTomb: tomb,
-      rel: Object.assign({}, impPlainBg(curMeta.rel) ? curMeta.rel : {},
-        (metaExtra && impPlainBg(metaExtra.rel)) ? metaExtra.rel : {}),
-      heat: Object.assign({}, impPlainBg(curMeta.heat) ? curMeta.heat : {},
-        (metaExtra && impPlainBg(metaExtra.heat)) ? metaExtra.heat : {})
+      notes: capEntries(mergedNotes, 5000),
+      notesTomb: capEntries(tomb, 5000),
+      rel: capEntries(Object.assign({}, impPlainBg(curMeta.rel) ? curMeta.rel : {},
+        (metaExtra && impPlainBg(metaExtra.rel)) ? metaExtra.rel : {}), 20000),
+      heat: capEntries(Object.assign({}, impPlainBg(curMeta.heat) ? curMeta.heat : {},
+        (metaExtra && impPlainBg(metaExtra.heat)) ? metaExtra.heat : {}), 3200)
     });
   }
   return patch;
@@ -986,7 +1070,8 @@ async function bridgeFetchJson(path, opts) {
     // 超时须覆盖读 body：旧版拿到响应头就清定时器，body 挂起会永久转圈
     // 第十九轮 E：回包封顶 4M 再 parse（与 xrFetch JSON 同口径），防异常回包撑爆 SW
     try { json = JSON.parse((await r.text()).slice(0, 4000000)); } catch (e) { if (e && e.name === 'AbortError') throw e; }
-    return { status: r.status, json: json };
+    // 第五轮 C：透出 Retry-After 供推送 429 退避（parseRetryAfterMs 封顶 15 秒）
+    return { status: r.status, json: json, retryAfterMs: parseRetryAfterMs(r.headers && r.headers.get && r.headers.get('retry-after')) };
   } catch (e) {
     // 配对/推送都是非幂等 POST，超时后不自动重试（可能已在服务端生效），只给明确状态
     if (e && e.name === 'AbortError') return { status: 0, json: null, error: 'timeout' };
@@ -1020,18 +1105,27 @@ function bridgeSerial(fn) { const run = bridgeChain.then(fn, fn); bridgeChain = 
 async function bridgePush(kind, payload) {
   const rec = await bridgeGetRecord();
   if (!rec) return { ok: false, status: 0, error: 'not-paired' };
-  const r = await bridgeFetchJson('/api/bridge/push', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + rec.token },
-    body: JSON.stringify({ kind: kind, payload: payload })
-  });
-  if (r.status === 401) {
-    const cur = await bridgeGetRecord();
-    if (cur && cur.token === rec.token) await chrome.storage.local.remove([BRIDGE_KEY]); // 只清推送用的那枚，不误删新配对
-    return { ok: false, status: 401, dead: true };
+  // 第五轮 C：仅 429 有限退避重试（最多额外 2 次，尊重 Retry-After 上限
+  // 15 秒）——429 是服务端明确拒绝、未受理，重推同一快照不会重复生效；
+  // 5xx/超时/网络失败结果不明（可能已生效）不自动重试，同 bridgeFetchJson 口径。
+  for (let attempt = 0; ; attempt++) {
+    const r = await bridgeFetchJson('/api/bridge/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + rec.token },
+      body: JSON.stringify({ kind: kind, payload: payload })
+    });
+    if (r.status === 401) {
+      const cur = await bridgeGetRecord();
+      if (cur && cur.token === rec.token) await chrome.storage.local.remove([BRIDGE_KEY]); // 只清推送用的那枚，不误删新配对
+      return { ok: false, status: 401, dead: true };
+    }
+    if (r.status >= 200 && r.status < 300) return { ok: true };
+    if (r.status === 429 && attempt < AI_RETRY_MAX) {
+      await new Promise((r2) => setTimeout(r2, aiRetryDelayMs(attempt, r.retryAfterMs)));
+      continue;
+    }
+    return { ok: false, status: r.status, error: r.error || '' };
   }
-  if (r.status >= 200 && r.status < 300) return { ok: true };
-  return { ok: false, status: r.status, error: r.error || '' };
 }
 
 /* 换仓事务标记（gapfill55）：此前换仓失败后调用方照常读账号域键，
@@ -1385,7 +1479,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }));
     return true;
   }
-  // Pro 客户端（遗漏#20）：状态/云同步/官方分身包/分享试用。令牌只在本文件进头。
+  // Pro 客户端（遗漏#20）：状态/云同步/官方分身包（分享得试用已删）。令牌只在本文件进头。
   if (typeof msg.type === 'string' && msg.type.indexOf('xam_pro_') === 0) {
     if (!isXSender(sender)) { sendResponse({ ok: false, code: 'forbidden-sender', error: 'forbidden-sender' }); return false; }
     handleProMessage(msg).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String((e && e.message) || e), code: (e && e.code) || '' }));
@@ -1633,7 +1727,20 @@ async function mergePostArchive(posts) {
     }
     if (!sameJson(old, t)) { cur[id] = t; changed = true; }
   }
-  if (changed) await chrome.storage.local.set({ [POST_ARCHIVE_KEY]: capObjByTs(cur, POST_ARCHIVE_CAP) });
+  if (!changed) return;
+  let capped = capObjByTs(cur, POST_ARCHIVE_CAP);
+  for (;;) {
+    try { await chrome.storage.local.set({ [POST_ARCHIVE_KEY]: capped }); return; } catch (e) {
+      // 第十轮 D：配额拒写时按 LRU 淘汰最旧四分之一重试（与 5000 条
+      // 上限同口径的降级），而不是脏集每 5 秒原样重试永远落不了盘、
+      // 还让归档大键持续挤占设置/许可等小键的写入。非配额失败照常抛，
+      // 调用方保留脏集；淘汰到 10 条仍写不进也抛，不假装已归档。
+      const ks = Object.keys(capped);
+      if (!/quota/i.test(String((e && e.message) || e)) || ks.length <= 10) throw e;
+      ks.sort((a, b) => ((capped[a] && capped[a].ts) || 0) - ((capped[b] && capped[b].ts) || 0));
+      ks.slice(0, Math.max(1, Math.floor(ks.length / 4))).forEach((k) => delete capped[k]);
+    }
+  }
 }
 
 /* ---------- AI 草稿：OpenAI 兼容接口 ---------- */
@@ -1770,9 +1877,13 @@ async function voiceSystemBlock(p) {
 // 提前查 contains 给结构化错误，引导用户去设置页点保存/配对授权（存量升级同理）。
 async function hasHostPerm(url) {
   try {
-    const o = new URL(String(url || '')).origin;
-    if (!o || o === 'null') return true;
-    return await chrome.permissions.contains({ origins: [o + '/*'] });
+    const u = new URL(String(url || ''));
+    if (!u.hostname || (u.protocol !== 'https:' && u.protocol !== 'http:')) return true;
+    // 第五轮 C：match pattern 不许带端口（无端口即匹配任意端口）；此前
+    // origin 直拼出 https://relay.example.com:8443/* 这类非法 pattern，
+    // contains 抛错被 catch 吞成「已授权」，带端口的自定义 AI 端点未授权
+    // 时预检失效、只剩 Failed to fetch，用户看不到授权引导。
+    return await chrome.permissions.contains({ origins: [u.protocol + '//' + u.hostname + '/*'] });
   } catch (e) { return true; }
 }
 
@@ -1910,26 +2021,42 @@ async function proFetch(path, opts) {
     token = auth.token;
   }
   if (!(await hasHostPerm(B ? B.PRO_API_BASE : BRIDGE_BASE))) return fail('permission', 0);
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), (typeof o.timeoutMs === 'number' && Number.isFinite(o.timeoutMs) && o.timeoutMs > 0) ? Math.min(120000, o.timeoutMs) : 30000); // 第三十七轮 E：同 update-check timeoutMs 口径，true=1ms/Infinity 溢出不再立即 abort
-  try {
-    const headers = {};
-    if (token) headers.Authorization = 'Bearer ' + token;
-    if (o.body !== undefined) headers['Content-Type'] = 'application/json';
-    const r = await fetch((B ? B.PRO_API_BASE : BRIDGE_BASE) + path, {
-      method: o.method || 'GET', headers, signal: ctl.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', // 第二十五轮 E：同 bridgeFetchJson 显式不带 Cookie；固定自有域带令牌不跟跳转（同 bridgeFetchJson/callXamProApi 口径）
-      body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
-    });
-    let json = null;
-    // 第十九轮 E：回包封顶 4M 再 parse（sync_pull 上限与 push 2M 同量级留余量）
-    try { json = JSON.parse((await r.text()).slice(0, 4000000)); } catch (e) { if (e && e.name === 'AbortError') throw e; }
-    if (!r.ok || !json || json.ok === false) {
-      return fail((json && (json.code || json.error)) || '', r.status);
-    }
-    return { ok: true, status: r.status, data: json };
-  } catch (e) {
-    return fail(e && e.name === 'AbortError' ? 'timeout' : 'network', 0);
-  } finally { clearTimeout(timer); }
+  // 第五轮 C：幂等方法（GET 状态/拉取/目录、PUT 整包同步）对 429/408/5xx
+  // 与网络/超时做有限退避（最多额外 2 次，尊重 Retry-After 上限 15 秒，
+  // 与 AI BYOK 同口径）；POST 生成可能已计费，不自动
+  // 重试，失败文案照旧透出。此前同步类请求撞一次 429/502 即报「今日
+  // 额度已用完/网络不可达」，用户只能手动连点、反而加重限流。
+  const method = String(o.method || 'GET').toUpperCase();
+  const idempotent = method === 'GET' || method === 'PUT';
+  for (let attempt = 0; ; attempt++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), (typeof o.timeoutMs === 'number' && Number.isFinite(o.timeoutMs) && o.timeoutMs > 0) ? Math.min(120000, o.timeoutMs) : 30000); // 第三十七轮 E：同 update-check timeoutMs 口径，true=1ms/Infinity 溢出不再立即 abort
+    let retryAfterMs = 0, retryable = false, outcome = null;
+    try {
+      const headers = {};
+      if (token) headers.Authorization = 'Bearer ' + token;
+      if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+      const r = await fetch((B ? B.PRO_API_BASE : BRIDGE_BASE) + path, {
+        method: o.method || 'GET', headers, signal: ctl.signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', // 第二十五轮 E：同 bridgeFetchJson 显式不带 Cookie；固定自有域带令牌不跟跳转（同 bridgeFetchJson/callXamProApi 口径）
+        body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+      });
+      let json = null;
+      // 第十九轮 E：回包封顶 4M 再 parse（sync_pull 上限与 push 2M 同量级留余量）
+      try { json = JSON.parse((await r.text()).slice(0, 4000000)); } catch (e) { if (e && e.name === 'AbortError') throw e; }
+      if (!r.ok || !json || json.ok === false) {
+        retryable = !r.ok && isRetryableStatus(r.status);
+        retryAfterMs = parseRetryAfterMs(r.headers && r.headers.get && r.headers.get('retry-after'));
+        outcome = fail((json && (json.code || json.error)) || '', r.status);
+      } else {
+        outcome = { ok: true, status: r.status, data: json };
+      }
+    } catch (e) {
+      retryable = true; // 网络/超时：幂等方法可安全重发，非幂等在下方被 idempotent 挡住
+      outcome = fail(e && e.name === 'AbortError' ? 'timeout' : 'network', 0);
+    } finally { clearTimeout(timer); }
+    if (outcome.ok || !idempotent || !retryable || attempt >= AI_RETRY_MAX) return outcome;
+    await new Promise((r2) => setTimeout(r2, aiRetryDelayMs(attempt, retryAfterMs)));
+  }
 }
 async function handleProMessage(msg) {
   const B = BRAIN();
@@ -1967,22 +2094,6 @@ async function handleProMessage(msg) {
     const prev = await proFetch(EP.packsPreview, { public: true });
     if (prev.ok) return Object.assign({ ok: true, preview: true, degradeCode: r.code }, B ? B.normalizePacks(prev.data) : { packs: [] });
     return r;
-  }
-  if (msg.type === 'xam_pro_trial_submit') {
-    // 第二十四轮 E：分享帖链接限长（与 xam_open_tab URL 2048 同口径），防超长 query 发服务端/落盘
-    if (!B || typeof msg.postUrl !== 'string' || msg.postUrl.length > 2048 || !B.isSharePostUrl(msg.postUrl)) return { ok: false, code: 'bad_post_url', error: L3('请粘贴你分享帖的链接（x.com/账号/status/数字）', 'Paste your share post link (x.com/handle/status/id)', 'シェア投稿リンクを貼ってください（x.com/handle/status/id）') };
-    const r = await proFetch(EP.trial, { method: 'POST', body: { postUrl: String(msg.postUrl), handle: typeof msg.handle === 'string' && /^[a-z0-9_]{1,15}$/i.test(msg.handle) ? msg.handle : '' } }); // 第十六轮 E：handle 白名单（原版 openPublishedPost owner 同式）
-    if (!r.ok) return r;
-    const trial = B.normalizeTrial(Object.assign({}, r.data, { postUrl: String(msg.postUrl) }));
-    try { await chrome.storage.local.set({ xam_pro_trial_v1: trial }); } catch (e) {}
-    return { ok: true, trial };
-  }
-  if (msg.type === 'xam_pro_trial_status') {
-    const r = await proFetch(EP.trial);
-    if (!r.ok) return r;
-    const trial = B ? B.normalizeTrial(r.data) : null;
-    if (trial) { try { await chrome.storage.local.set({ xam_pro_trial_v1: trial }); } catch (e) {} }
-    return { ok: true, trial };
   }
   return { ok: false, code: 'unknown_pro_message', error: 'unknown pro message' };
 }
@@ -2134,12 +2245,17 @@ async function callLLMInner(p, onProgress) {
     model: typeof cfgRaw.model === 'string' ? cfgRaw.model.slice(0, 200) : ''
   });
   const base = aiBaseOk(cfg.base);
-  if (!base) throw new Error(t('AI 接口地址不合法（须为 https，本机调试可用 localhost）'));
+  // 第九轮 D：报错给下一步动作（前缀保留，深度解读/content 的未配置判定正则靠它分型）
+  if (!base) throw new Error(L3('AI 接口地址不合法（须为 https，本机调试可用 localhost）：到扩展设置页「AI 助手」核对接口地址，或切回免费 X Grok',
+    'Invalid AI API address (https required; localhost allowed for local debugging): check the API address under Settings → AI Assistant, or switch back to free X Grok',
+    'AI API のアドレスが不正です（https 必須。ローカルデバッグでは localhost 可）：設定の「AI アシスタント」でアドレスを確認するか、無料 X Grok へ戻してください'));
   // 第二十一轮 E：本机回环（Ollama 预设「无需 Key」）允许空 Key，与 options
   // 测试连接/保存口径及商店版 background.js callOpenAiCompat（apiKey 可选、
   // 有才加 Authorization 头）一致；此前预设填完生成必报「未设置 API Key」
   const loopbackBase = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(base);
-  if (!cfg.key && !loopbackBase) throw new Error(t('未设置 API Key'));
+  if (!cfg.key && !loopbackBase) throw new Error(L3('未设置 API Key：到扩展设置页「AI 助手」填好 Key 并点「测试连接」，或切回免费 X Grok',
+    'No API key set: add your key under Settings → AI Assistant and click “Test connection”, or switch back to free X Grok',
+    'API キーが未設定です：設定の「AI アシスタント」でキーを入力し「接続テスト」を押すか、無料 X Grok へ戻してください'));
   if (!(await hasHostPerm(base))) throw permDeniedError(base);
   const model = cfg.model || DEFAULT_MODEL;
   // v1.9.57：中转站/代理常用自己的域名转发 DeepSeek，只匹配域名会漏判 ——
@@ -2202,7 +2318,10 @@ async function callLLMInner(p, onProgress) {
         if (!r.ok) {
           const raw = await r.text().catch(() => '');
           if (useStream && r.status === 400 && /stream/i.test(raw)) continue;
-          const err = new Error('HTTP ' + r.status + (raw ? ' · ' + redactKey(raw, cfg.key).slice(0, 200) : ''));
+          // 第九轮 D：错 Key/余额/限流等此前只露「HTTP 401 · {json}」原文，
+          // 精灵/翻译/工作台等直显 res.error 的界面无下一步；源头人话化，
+          // status/apiCode/body 照旧挂载供 aiErrorHint 与模型降级判定。
+          const err = new Error(aiHttpHint(r.status) + (raw ? '（HTTP ' + r.status + ' · ' + redactKey(raw, cfg.key).slice(0, 200) + '）' : '（HTTP ' + r.status + '）'));
           err.status = r.status;
           err.stage = 'http'; // 商店版 background.js fail() stage 口径
           try { const ac = JSON.parse(raw)?.error?.code; if (ac != null) err.apiCode = String(ac).slice(0, 64); } catch (e3) {}
@@ -2258,6 +2377,14 @@ async function callLLMInner(p, onProgress) {
           err.timeout = true;
           throw err;
         }
+        // 第九轮 D：端点不通此前裸抛英文 Failed to fetch 直达用户界面
+        if (e && !e.status && (e.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed/i.test(String(e.message || '')))) {
+          const err = new Error(L3('连不上 AI 接口（网络或代理不通）：检查网络与接口地址，或到设置页点「测试连接」核对',
+            'Could not reach the AI API (network or proxy problem): check your network and API address, or use “Test connection” in Settings',
+            'AI API に接続できません（ネットワーク／プロキシの問題）：ネットワークとアドレスを確認するか、設定で「接続テスト」をお試しください'));
+          err.code = 'network';
+          throw err;
+        }
         throw e;
       } finally {
         clearTimeout(idleTimer);
@@ -2267,27 +2394,25 @@ async function callLLMInner(p, onProgress) {
     return { text: '' };
   }
 
-  let result = { text: '' };
-  try {
-    result = await once(model);
-  } catch (e) {
-    // 模型名失效（DeepSeek 于 2026-07-24 停用 deepseek-chat/reasoner）时自动降级重试
-    const modelErr = e && e.status === 400 && /model/i.test(e.body || '');
-    if (isDS && modelErr && model !== DEFAULT_MODEL) {
-      result = await once(DEFAULT_MODEL);
-    } else if (isRetryableStatus(e && e.status)) {
-      // v1.9.44：服务端 / 网关临时故障。此前只对 503/529 重试一次，官方 500
-      // 会直接失败；改为统一的有限退避重试，失败时把重试次数挂在 error 上带回去。
-      // 429/408 与 5xx 同为服务端明确拒绝、未计费，可安全重试（尊重 Retry-After，上限 15 秒）；
-      // 网络异常/超时没有 status 且可能已计费，不在这里重试。
+  // 第五轮 C：退避重试抽成 onceWithRetry 共用——此前模型名失效降级到
+  // DEFAULT_MODEL 的那次请求绕过重试，降级后撞 429/5xx 立即失败，
+  // 与首发同状态却不同待遇。网络异常/超时没有 status 且可能已计费，
+  // 不在这里重试（v1.9.44 口径不变）。
+  async function onceWithRetry(m) {
+    try {
+      return await once(m);
+    } catch (e) {
+      if (!isRetryableStatus(e && e.status)) throw e;
+      // v1.9.44：服务端 / 网关临时故障统一有限退避重试（最多额外 2 次，
+      // 尊重 Retry-After 上限 15 秒），失败把重试次数挂在 error 上带回去。
       let last = e, attempts = 0;
       for (let i = 0; i < AI_RETRY_MAX; i++) {
         await new Promise((r2) => setTimeout(r2, aiRetryDelayMs(i, last && last.retryAfterMs)));
         attempts++;
         try {
-          result = await once(model);
+          const r = await once(m);
           last = null;
-          break;
+          return r;
         } catch (e2) {
           last = e2;
           if (!isRetryableStatus(e2 && e2.status)) break;
@@ -2297,6 +2422,16 @@ async function callLLMInner(p, onProgress) {
         last.retried = attempts;
         throw last;
       }
+    }
+  }
+  let result = { text: '' };
+  try {
+    result = await onceWithRetry(model);
+  } catch (e) {
+    // 模型名失效（DeepSeek 于 2026-07-24 停用 deepseek-chat/reasoner）时自动降级重试
+    const modelErr = e && e.status === 400 && /model/i.test(e.body || '');
+    if (isDS && modelErr && model !== DEFAULT_MODEL) {
+      result = await onceWithRetry(DEFAULT_MODEL);
     } else {
       throw e;
     }
@@ -2304,6 +2439,33 @@ async function callLLMInner(p, onProgress) {
   result.text = (typeof XAM !== 'undefined' && XAM.Text && XAM.Text.cleanAiText) ? XAM.Text.cleanAiText(result.text) : result.text;
   if (!result.text) { const ee = new Error(t('响应里没有内容（可能是模型名不存在或余额不足）')); ee.stage = 'decode'; ee.reason = 'invalid_response'; throw ee; } // 商店版 invalidResponse 口径
   return result;
+}
+
+/* 第九轮 D：BYOK HTTP 状态人话化（与 content aiErrorHint 同口径，下一步动作
+ * 写进文案本身，直显 res.error 的界面也看得懂）。 */
+function aiHttpHint(status) {
+  const s = Number(status) || 0;
+  if (s === 401 || s === 403) return L3('Key 无效或没有权限：到设置页重新填写 Key，并点「测试连接」核对',
+    'Key invalid or not permitted: re-enter the key in Settings and click “Test connection”',
+    'キーが無効か権限がありません：設定でキーを入れ直し「接続テスト」で確認してください');
+  if (s === 402) return L3('账户余额不足：到服务商控制台充值后再试',
+    'Insufficient balance: top up in the provider console and retry',
+    '残高不足です：プロバイダーの管理画面でチャージして再試行してください');
+  if (s === 404) return L3('接口地址或模型名不对：到设置页核对地址与模型名，可点「测试连接」拉取可用模型',
+    'API address or model name looks wrong: check both in Settings, or use “Test connection” to list models',
+    'アドレスかモデル名が違います：設定で確認するか「接続テスト」でモデル一覧を取得してください');
+  if (s === 400 || s === 422) return L3('请求参数或模型名不被接受：到设置页核对模型名，可点「测试连接」拉取可用模型',
+    'Request or model name not accepted: check the model name in Settings, or use “Test connection” to list models',
+    'リクエストかモデル名が受け付けられません：設定でモデル名を確認するか「接続テスト」をお試しください');
+  if (s === 429) return L3('请求太频繁被限流：稍等片刻再试，不要连续点击',
+    'Rate limited: wait a moment and retry, avoid repeated clicks',
+    'レート制限中です：少し待って再試行し、連打は避けてください');
+  if (s >= 500) return L3('AI 服务端临时故障（与 Key、余额无关）：稍后再试',
+    'AI provider server error (not your key or balance): retry later',
+    'AI サーバー側の一時的な障害です（キー・残高とは無関係）：後で再試行してください');
+  return L3('AI 接口请求失败：到设置页点「测试连接」核对接口',
+    'AI API request failed: use “Test connection” in Settings to check',
+    'AI API リクエストに失敗しました：設定で「接続テスト」をお試しください');
 }
 
 /* 错误体回显脱敏：端点可能在错误响应里回显 Key，错误文案会进 UI/console/
@@ -2317,7 +2479,9 @@ function redactKey(text, key) {
 /* 校验 Key：GET /models。返回可用模型名，供设置界面选择 */
 async function testLLM(baseRaw, key) {
   const base = aiBaseOk(baseRaw);
-  if (!base) throw new Error(t('AI 接口地址不合法（须为 https，本机调试可用 localhost）'));
+  if (!base) throw new Error(L3('AI 接口地址不合法（须为 https，本机调试可用 localhost）：核对接口地址后再点「测试连接」',
+    'Invalid AI API address (https required; localhost allowed for local debugging): fix the address and test again',
+    'AI API のアドレスが不正です（https 必須。ローカルデバッグでは localhost 可）：アドレスを直して再テストしてください'));
   if (!(await hasHostPerm(base))) throw permDeniedError(base);
   let r;
   try {
@@ -2400,7 +2564,21 @@ function xrWrite(key, entry) {
     const cache = {};
     for (const k of ['summary', 'website:words', 'website:posts', 'global']) if (raw[k]) cache[k] = raw[k];
     cache[key] = entry;
-    await chrome.storage.local.set({ [XR_CACHE_KEY]: cache });
+    // 第十轮 D：四槽各 ≤2MB 合计可近 8MB 独占配额。榜单是纯缓存，
+    // 总量封 4MB、先淘汰最旧的其它槽；写失败（配额压满）只降级为
+    // 不缓存，绝不把已抓到的榜单数据一起丢掉报失败。
+    const slotBytes = (v) => { try { return JSON.stringify(v).length; } catch (e) { return 0; } };
+    let total = Object.keys(cache).reduce((n, k) => n + slotBytes(cache[k]), 0);
+    const others = Object.keys(cache).filter((k) => k !== key)
+      .sort((a, b) => ((cache[a] && cache[a].fetchedAt) || 0) - ((cache[b] && cache[b].fetchedAt) || 0));
+    while (total > 4000000 && others.length) { const drop = others.shift(); total -= slotBytes(cache[drop]); delete cache[drop]; }
+    try {
+      await chrome.storage.local.set({ [XR_CACHE_KEY]: cache });
+    } catch (e) {
+      if (/quota/i.test(String((e && e.message) || e)) && Object.keys(cache).length > 1) {
+        try { await chrome.storage.local.set({ [XR_CACHE_KEY]: { [key]: entry } }); } catch (e2) { /* 只剩本槽仍写不进：不缓存，数据照常返回 */ }
+      }
+    }
     return entry;
   });
   xrWriteChain = job.catch(() => {});

@@ -4,7 +4,12 @@
 (function (root) {
   'use strict';
   const DAY = 86400000;
-  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  // 只认数字/数值字符串：null/''/true/[] 经 Number() 会洗成 0/1，
+  // 缺失计数冒充真 0（第八轮 C 畸形矩阵）。数值字符串是接口漂移的合法形态，保留。
+  const num = (v) => {
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return null;
+    const n = Number(v); return Number.isFinite(n) ? n : null;
+  };
   const pick = (o, keys) => { for (const k of keys) if (o && o[k] != null) return o[k]; return undefined; };
   const dayKey = (ts) => new Date(ts).toISOString().slice(0, 10);
 
@@ -57,15 +62,19 @@
       const type = pick(p, ['engagement_type', 'engagementType']);
       const tsMs = ts < 1e12 ? ts * 1000 : ts;
       if (tsMs < nowMs - 400 * DAY || tsMs > nowMs + 2 * DAY) continue; // 异常时间戳不扩范围防冻结
+      // 只认 Displayed/Follow/Unfollow：其他类型不计，防同一曝光多口径重复累加
+      const knownType = type === 'Displayed' || type === 'Follow' || type === 'Unfollow';
+      const cRaw = knownType ? num(p.count) : null;
+      // 已知类型但 count 缺失/畸形/为负：整点跳过，不造「已知为 0」的日桶、
+      // 也不扩零填充范围（缺失当 0 会把未知日写成真零曝光）。
+      if (knownType && !(cRaw != null && cRaw >= 0)) continue;
       // 商店版 core/parse.js:116-123 parseOverview：所有数值 timestamp
       // 先更新 min/max 再按类型分流，其他类型也扩零填充范围。
       if (tsMs < minTs) minTs = tsMs;
       if (tsMs > maxTs) maxTs = tsMs;
-      // 只认 Displayed/Follow/Unfollow：其他类型不计，防同一曝光多口径重复累加
-      if (type !== 'Displayed' && type !== 'Follow' && type !== 'Unfollow') continue;
+      if (!knownType) continue;
       const d = dayKey(tsMs);
-      const cRaw = num(p.count);
-      const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
+      const c = cRaw;
       const v = pick(p, ['is_engaging_user_verified', 'isEngagingUserVerified']);
       const isV = v === true || String(v) === 'true';
       if (type === 'Displayed') {
@@ -113,9 +122,9 @@
         for (const mv of vals) {
           const mt = mv && (mv.metric_type || mv.metricType);
           const vRaw = num(mv && (mv.metric_value != null ? mv.metric_value : mv.metricValue));
-          const v = vRaw != null && vRaw >= 0 ? vRaw : 0;
-          if (mt === 'Follows') { fol += v; sawFollowMetric = true; }
-          else if (mt === 'Unfollows') { unfol += v; sawFollowMetric = true; }
+          if (!(vRaw != null && vRaw >= 0)) continue; // 值畸形不算见过该指标，不造 0 涨粉日
+          if (mt === 'Follows') { fol += vRaw; sawFollowMetric = true; }
+          else if (mt === 'Unfollows') { unfol += vRaw; sawFollowMetric = true; }
         }
         if (!sawFollowMetric) continue;
         hasLegacyFollows = true;
@@ -152,7 +161,8 @@
         // 与 daily/legacy 分支同口径异常时间戳防御：超范围不进 dayKey（防 toISOString RangeError）
         if (ts < nowMs - 400 * DAY || ts > nowMs + 2 * DAY) continue;
         const cRaw = num(p && p.count);
-        const c = cRaw != null && cRaw >= 0 ? cRaw : 0;
+        if (!(cRaw != null && cRaw >= 0)) continue; // 回填 count 畸形整点跳过，不造 0 桶
+        const c = cRaw;
         if (type === 'Follow' || type === 'Unfollow') {
           const fd = dayKey(ts);
           if (!followDaily[fd]) {
@@ -185,7 +195,8 @@
       recentHourly[d] = series;
     }
     if (!Object.keys(daily).length && !Object.keys(recent).length) return null;
-    const vf = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));
+    const vfRaw = num(pick(host, ['verified_follower_count', 'verifiedFollowerCount']));
+    const vf = vfRaw != null && vfRaw >= 0 ? vfRaw : null; // 负数畸形按未知，不显示负粉丝
     // v1.9.202（对齐 XGuru）：普通粉丝数在 relationship_counts.followers。
     // 深挖（Stone 实机只剩蓝V、总数空白）：relationship_counts 可能不在 host
     // 子树内，而是 viewer 层与 user_results 平级，或字段叫 follower_count /
@@ -263,8 +274,11 @@
       const k = m && pick(m, ['metric_type', 'metricType']);
       if (k) {
         const v = num(pick(m, ['metric_value', 'metricValue']));
+        // 值缺失/畸形/为负不落键：views/follows 缺键即未知 null，
+        // 落 0 会冒充真零曝光（parseContent 已有此口径，metricMap 此前破例）。
+        if (!(v != null && v >= 0)) continue;
         const canon = String(k).charAt(0).toUpperCase() + String(k).slice(1);
-        out[canon] = v != null && v >= 0 ? v : 0;
+        out[canon] = v;
       }
     }
     return out;
@@ -399,7 +413,11 @@
       const details = t.details || {};
       const createdRaw = pick(details, ['created_at_ms', 'createdAtMs']) ?? pick(t, ['createdAtMs'])
         ?? Date.parse(legacy.created_at || t.createdAt || ''); // 商店版 parse.js:315-319 fallback 含 t.createdAt
-      const createdAt = num(createdRaw);
+      let createdAt = num(createdRaw);
+      // 秒级时间戳漂移（<1e11 不可能是毫秒级近现代帖）按秒换算；
+      // 非正/超大畸形值整帖跳过，不进洞察窗口冒充老帖。
+      if (createdAt != null && createdAt >= 1e9 && createdAt < 1e11) createdAt *= 1000;
+      if (createdAt != null && (createdAt <= 0 || createdAt > Date.now() + 2 * DAY)) createdAt = null;
       const metrics = metricMap(pick(t, ['organic_metrics_total', 'organicMetricsTotal']));
       // 商店版 core/parse.js:300-403 parseContent：须有 id，且有 details
       // 或 organic metrics（有 details 无 metrics 也入档、views 记未知）；
@@ -849,9 +867,11 @@
       const v = v0 && typeof v0 === 'object' ? v0 : {}; // 脏值行不抛错、不猜数
       const ts = Date.parse(d + 'T00:00:00Z');
       if (!Number.isFinite(ts)) continue;
-      if (now - ts <= 90 * DAY && ts <= now) vi90 += num(v.impV) || 0;
-      if (now - ts <= 7 * DAY && ts <= now) { last7 += num(v.impV) || 0; days7++; }
-      if (cycleStartMs != null && ts >= cycleStartMs && ts <= now) { curV += num(v.impV) || 0; curT += num(v.imp) || 0; }
+      const impV = num(v.impV), imp = num(v.imp);
+      const okV = impV != null && impV >= 0, okT = imp != null && imp >= 0;
+      if (okV && now - ts <= 90 * DAY && ts <= now) vi90 += impV;
+      if (okV && now - ts <= 7 * DAY && ts <= now) { last7 += impV; days7++; } // 缺字段日不计入日均分母
+      if (cycleStartMs != null && ts >= cycleStartMs && ts <= now) { if (okV) curV += impV; if (okT) curT += imp; }
     }
     return {
       verifiedImpressions90d: vi90,

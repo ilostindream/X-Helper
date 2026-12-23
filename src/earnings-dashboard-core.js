@@ -9,7 +9,11 @@
   'use strict';
   const DAY = 86400000;
   const HOUR = 3600000;
-  const finite = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  // 只认数字/数值字符串：null/''/true/[] 经 Number() 洗成 0/1 会造假行/假金额
+  const finite = (v) => {
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return null;
+    const n = Number(v); return Number.isFinite(n) ? n : null;
+  };
   const dayTs = (k) => Date.parse(k + 'T00:00:00Z');
   const clamp = (n) => Math.max(0, n);
 
@@ -33,7 +37,10 @@
       if (!Number.isFinite(ts) || isoUtcDay(ts) !== k) continue; // 02-31 不溢出双计
       const imp = finite(v && v.imp), impV = finite(v && v.impV);
       if (imp == null && impV == null) continue;
-      rows.push({ key: k, ts, imp: clamp(imp || 0), impV: clamp(impV || 0) });
+      // 单字段缺失时数值位保留 0 兼容渲染，但 known 标记供区间统计
+      // 区分真 0 与未知（sumRange/rangeStats 据此不计天数）。
+      rows.push({ key: k, ts, imp: clamp(imp || 0), impV: clamp(impV || 0),
+        impKnown: imp != null && imp >= 0, impVKnown: impV != null && impV >= 0 });
     }
     return rows.sort((a, b) => a.ts - b.ts);
   }
@@ -64,7 +71,15 @@
   function sumRange(rows, fromTs, toTs, field) {
     let sum = 0, days = 0;
     for (const r of (Array.isArray(rows) ? rows : [])) {
-      if (r && r.ts >= fromTs && r.ts < toTs) { sum += Number.isFinite(r[field]) ? r[field] : 0; days++; }
+      if (!r || !(r.ts >= fromTs && r.ts < toTs)) continue;
+      // 字段未知（dailyRows known 标记为 false / 值非有限负数）不计天数，
+      // 否则满 7 天判定被缺字段行凑齐、环比基准虚构。
+      const knownFlag = field === 'imp' ? r.impKnown : field === 'impV' ? r.impVKnown : undefined;
+      if (field !== 'imp' && field !== 'impV') { // 非曝光字段保持既有通用求和口径
+        sum += Number.isFinite(r[field]) ? r[field] : 0; days++; continue;
+      }
+      if (knownFlag === false || !Number.isFinite(r[field]) || r[field] < 0) continue;
+      sum += r[field]; days++;
     }
     return { sum, days };
   }
@@ -133,6 +148,12 @@
     const dayStartMs = tzDayStart(todayDay, z);
     const dayEndMs = tzDayStart(addDays(todayDay, 1), z);
     const prevStartMs = tzDayStart(prevDay, z);
+    // 第十轮E：伦敦/里斯本等冬令时偏移为 0 的时区，秋回拨日当日始于
+    // 前一 UTC 日 23:00Z——此刻偏移虽为 0，本地日与 UTC 日并不重合，
+    // 走 UTC 快捷口径会漏计零点前那一小时桶（原版 estimate.js 同此
+    // offset===0 快捷，属漏计而非口径差异）。快捷只在本地日始与
+    // UTC 零点重合时成立，其余情形回落逐小时/trace 拆分。
+    const utcAligned = tzOffset(ts, z) === 0 && dayStartMs === Date.parse(todayDay + 'T00:00:00Z');
     const recent = (meta && meta.recent && typeof meta.recent === 'object') ? meta.recent : {};
     const recentHourly = (meta && meta.recentHourly && typeof meta.recentHourly === 'object') ? meta.recentHourly : {};
     const backfillHourly = (meta && Array.isArray(meta.backfillHourly)) ? meta.backfillHourly : [];
@@ -222,7 +243,7 @@
         prevTotal: baseline ? baseline.previous : null,
         prevSameTotal: baseline ? baseline.previous : null,
         prevSameEstimated: baseline ? !!baseline.estimated : false,
-        source: lastHourTs != null ? 'hourly' : (tzOffset(ts, z) === 0 ? 'recent' : 'trace'),
+        source: lastHourTs != null ? 'hourly' : (utcAligned ? 'recent' : 'trace'),
         partial: aligned === false || !!isColdSplitStart,
         partialToday: aligned === false,
         estimated: baseline ? !!baseline.estimated : false,
@@ -254,7 +275,7 @@
       const dayPts = allHourly.filter((p) => p.ts >= dayStartMs && p.ts < dayEndMs);
       const recentForDay = Array.isArray(recentHourly[todayDay]) ? recentHourly[todayDay] : null;
       let todayHourly = [], total = 0;
-      if (tzOffset(ts, z) === 0 && recentForDay) {
+      if (utcAligned && recentForDay) {
         todayHourly = recentForDay.map((p) => ({ ts: p.ts, imp: Math.max(0, Number(p.imp) || 0) }));
         total = recent[todayDay] != null ? (Number(recent[todayDay]) || 0) : todayHourly.reduce((s, p) => s + p.imp, 0);
       } else if (dayPts.length) {
@@ -266,7 +287,7 @@
         }
       }
       let todayTrace = [];
-      if (tzOffset(ts, z) === 0 && Array.isArray(traceMap[todayDay]) && traceMap[todayDay].length) {
+      if (utcAligned && Array.isArray(traceMap[todayDay]) && traceMap[todayDay].length) {
         todayTrace = clampTrace(traceMap[todayDay]);
       } else if (dayPts.length > 0) {
         let acc = 0;
@@ -280,7 +301,7 @@
       };
     }
 
-    if (tzOffset(ts, z) === 0) {
+    if (utcAligned) {
       const days = Object.keys(recent).filter((d) => recent[d] != null).sort();
       const date = days.length ? days[days.length - 1] : todayDay;
       const total = recent[date] != null ? (Number(recent[date]) || 0) : 0;
@@ -371,7 +392,8 @@
    * @returns {object} 见各字段；无 daily 数据时 hasData=false，数值字段为 null
    */
   function dashboard(daily, payouts, nowMs, cycle, recent, opts) {
-    const now = finite(nowMs) == null ? Date.now() : nowMs;
+    // 超出 Date 可表示范围的 now 此前在 isoUtcDay 抛 RangeError 整盘崩
+    const now = finite(nowMs) == null || Math.abs(nowMs) > 8.64e15 ? Date.now() : Number(nowMs);
     const zone0 = resolveZone(opts && opts.zone);
     const todayKey0 = tzDayKey(now, zone0);
     const rows = dailyRows(daily, isoUtcDay(now)); // daily 是 UTC 日口径，未来过滤用 UTC 今日
@@ -587,15 +609,31 @@
   /* ===== 原扩展口径：按发放窗口估算 =====
    * 每期在发放日前第 16 天至第 3 天累计曝光（周二截止，共 14 天），
    * 截止后的曝光计入下一期。窗口内没到的天数按已有日均补全，再乘个人 RPM 区间。 */
-  function addDays(key, n) { return new Date(dayTs(key) + n * DAY).toISOString().slice(0, 10); }
+  function addDays(key, n) {
+    const ts = dayTs(key), off = finite(n);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(key || '')) || !Number.isFinite(ts)
+      || isoUtcDay(ts) !== key || off == null || Math.abs(ts + off * DAY) > 8.64e15) return '';
+    return new Date(ts + off * DAY).toISOString().slice(0, 10);
+  }
   function cycleWindow(payDate) { return { from: addDays(payDate, -16), to: addDays(payDate, -2) }; }
 
   /** 截至 day 正在累计的那一期窗口（从最近发放日按 14 天步进） */
   function currentWindow(lastPayDate, day) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(lastPayDate || ''))) return null;
-    let pay = addDays(lastPayDate, 14), w = cycleWindow(pay);
-    for (let i = 0; i < 60 && day >= w.to; i++) { pay = addDays(pay, 14); w = cycleWindow(pay); }
-    return Object.assign({}, w, { payDate: pay });
+    // 第十轮E：原版步进上限 60 期（840 天），最近发放日距数据末端
+    // 超过约 2.3 年（长期停更后回来/旧发放记录+新 daily）时窗口停在
+    // 旧期，sincePayout 把数年曝光算进一期。改算术跳步：结果与
+    // 60 期内逐期步进逐日一致，超限时落到真正正在累计的那一期。
+    let steps = 0;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) && addDays(day, 0) === day && addDays(lastPayDate, 0) === lastPayDate) {
+      const diff = Math.round((dayTs(day) - dayTs(lastPayDate)) / DAY);
+      steps = Math.max(0, Math.floor((diff - 12) / 14) + 1);
+    } else {
+      let w0 = cycleWindow(addDays(lastPayDate, 14));
+      for (let i = 0; i < 60 && day >= w0.to; i++) { steps++; w0 = cycleWindow(addDays(lastPayDate, 14 + steps * 14)); }
+    }
+    const pay = addDays(lastPayDate, 14 + steps * 14);
+    return Object.assign({}, cycleWindow(pay), { payDate: pay });
   }
 
   /** 窗口内统计：sum=曝光合计，covered=有记录天数，days=窗口总天数 */
@@ -604,14 +642,21 @@
     if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return { sum: 0, covered: 0, days: 0 };
     const days = Math.round((to - from) / DAY);
     let sum = 0, covered = 0, lastKey = null;
-    for (const r of rows) {
-      if (r.ts >= from && r.ts < to) { sum += r[field] || 0; covered++; lastKey = r.key; }
+    for (const r of (Array.isArray(rows) ? rows : [])) {
+      if (!r || !(r.ts >= from && r.ts < to)) continue; // 畸形行跳过单条，不整批抛
+      const knownFlag = field === 'imp' ? r.impKnown : field === 'impV' ? r.impVKnown : undefined;
+      if (field !== 'imp' && field !== 'impV') { // 非曝光字段保持既有通用求和口径
+        sum += Number.isFinite(r[field]) ? r[field] : 0; covered++; lastKey = r.key; continue;
+      }
+      if (knownFlag === false || !Number.isFinite(r[field]) || r[field] < 0) continue;
+      sum += r[field]; covered++; lastKey = r.key;
     }
     return { sum, covered, days, lastKey };
   }
 
   /** 单窗口估算：已累计 + 按日均补全未到天数 → 金额区间 */
   function estimateWindow(rows, w, rpm, fallbackPerDay, projectFull) {
+    if (!w || typeof w !== 'object') w = {};
     const r = rangeStats(rows, w.from, w.to, 'impV');
     const rt = rangeStats(rows, w.from, w.to, 'imp');
     let usedImpV = r.sum, projected = false;
@@ -1015,148 +1060,8 @@
   }
 
 
-  /* ===== 发薪到账庆祝（对齐 XGuru 0.1.24 core/estimate.js:946-1075、core/store.js:440-487，AGPL-3.0）
-   * calibrate/payoutStats/historyFallbackEst 用咱们 EarningsCore 等价实现
-   * （rpmBands 返回扁平 {mid,lo,hi}，其余字段同名）；estimateWindow 反推按原版
-   * 未取整 usedImpV 口径复刻（咱们 estimateWindow 展示口径取整，不混用）。 */
-  function EC() { return (root.XAM && root.XAM.EarningsCore) || null; }
-  function diffDays(a, b) { return Math.round((dayTs(b) - dayTs(a)) / DAY); }
-
-  /** 判定当前是否处于预计发放日附近（发放日当天+次日；原版注释写 +2，代码只认 0/1，照代码） */
-  function isInPayoutWindow(nextPayDate, now, tz) {
-    if (!nextPayDate) return false;
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
-    const today = tzDayKey(ts, resolveZone(tz));
-    const diff = diffDays(nextPayDate, today);
-    return diff === 0 || diff === 1;
-  }
-
-  /**
-   * 计算单笔已发收益与发薪前预估之间的差异：
-   * 1) 优先使用发放前冻结的预估快照（payDate 与实际发放日差 ≤3 天）；
-   * 2) 否则用该期之前的历史发薪记录重算校准单价并反推当期预估；
-   * 3) 再否则历史均值（中位数）兜底。
-   */
-  function computePayoutVariance(daily, payouts, targetPayout, snapshot) {
-    if (!targetPayout || !targetPayout.date || !(Number(targetPayout.amount) > 0)) return null;
-    const ec = EC();
-    const actual = Number(targetPayout.amount);
-    const w = cycleWindow(targetPayout.date);
-    const st = ec && ec.payoutStats ? ec.payoutStats(daily || {}, targetPayout) : null;
-
-    let est = null;
-    if (
-      snapshot &&
-      Number.isFinite(Number(snapshot.mid)) &&
-      Number(snapshot.mid) > 0 &&
-      (!snapshot.payDate || Math.abs(diffDays(snapshot.payDate, targetPayout.date)) <= 3)
-    ) {
-      est = {
-        mid: Number(snapshot.mid),
-        lo: snapshot.lo != null && Number.isFinite(Number(snapshot.lo)) ? Number(snapshot.lo) : null,
-        hi: snapshot.hi != null && Number.isFinite(Number(snapshot.hi)) ? Number(snapshot.hi) : null,
-        source: 'snapshot',
-      };
-    } else {
-      const earlier = (payouts || []).filter((p) => p && p.date && p.date < targetPayout.date && Number(p.amount) > 0)
-        .slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-      const bands = ec && ec.rpmBands ? ec.rpmBands(daily || {}, earlier) : null;
-      if (bands && bands.mid > 0) {
-        // 原版 estimateWindow(daily, w, calib.rpm, 0, true)：未取整 usedImpV × 单价
-        const rows = dailyRows(daily || {});
-        const r = rangeStats(rows, w.from, w.to, 'impV');
-        let usedImpV = r.sum;
-        if (r.covered < r.days) {
-          const perDay = r.covered > 0 ? r.sum / r.covered : 0;
-          if (perDay > 0) usedImpV = r.sum + (r.days - r.covered) * perDay;
-        }
-        if (usedImpV > 0) {
-          est = { mid: (usedImpV * bands.mid) / 1000, lo: (usedImpV * bands.lo) / 1000, hi: (usedImpV * bands.hi) / 1000, source: 'recomputed' };
-        }
-      }
-      if (!est && earlier.length && ec && ec.historyFallbackEst) {
-        const hist = ec.historyFallbackEst(earlier);
-        if (hist && Number.isFinite(hist.mid) && hist.mid > 0) {
-          est = { mid: hist.mid, lo: hist.lo != null ? hist.lo : null, hi: hist.hi != null ? hist.hi : null, source: 'history' };
-        }
-      }
-    }
-
-    const estimated = est ? est.mid : null;
-    const lo = est ? est.lo : null;
-    const hi = est ? est.hi : null;
-    const delta = estimated != null ? Math.round((actual - estimated) * 100) / 100 : null;
-    const deltaPct = estimated != null && estimated > 0 && delta != null ? delta / estimated : null;
-    const status = estimated == null
-      ? 'no_estimate'
-      : delta > 0.005
-        ? 'above'
-        : delta < -0.005
-          ? 'below'
-          : 'match';
-    const tier = status === 'above'
-      ? (deltaPct >= 0.25 ? 'surge' : deltaPct >= 0.10 ? 'notable' : 'slight')
-      : 'plain';
-
-    return {
-      payDate: targetPayout.date,
-      actual,
-      estimated,
-      lo,
-      hi,
-      delta,
-      deltaPct,
-      status,
-      tier,
-      from: w.from,
-      to: addDays(w.to, -1),
-      impV: st ? st.rawImpV : null,
-      imp: st ? st.rawImp : null,
-      share: st && st.rawImp > 0 ? st.rawImpV / st.rawImp : null,
-      covered: st ? st.covered : 0,
-      days: 14,
-      actualRpmV: st ? st.rpmV : null,
-      source: est ? est.source : 'none',
-    };
-  }
-
-  /**
-   * 检测是否出现待庆祝的新一笔收益发放记录（防止首次安装把老记录当成刚到账）。
-   * prevOcr/nextOcr 形状 {status,payouts,nextPayoutDate}（咱们 meta 同名同形）。
-   */
-  function detectNewPayoutArrival(prevOcr, nextOcr, celebratedMap, now, tz) {
-    const hadBaseline = !!(
-      prevOcr &&
-      prevOcr.status === 'enrolled' &&
-      ((Array.isArray(prevOcr.payouts) && prevOcr.payouts.length > 0) || prevOcr.nextPayoutDate)
-    );
-    if (!hadBaseline) return null;
-    if (!nextOcr || !Array.isArray(nextOcr.payouts) || !nextOcr.payouts.length) return null;
-
-    const prevDates = new Set((prevOcr.payouts || []).map((p) => p && p.date).filter(Boolean));
-    const latestPrevDate = (prevOcr.payouts || []).map((p) => p && p.date).filter(Boolean).sort().pop() || '';
-    const celebrated = celebratedMap && typeof celebratedMap === 'object' ? celebratedMap : {};
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
-    const today = tzDayKey(ts, resolveZone(tz));
-
-    const sorted = nextOcr.payouts
-      .filter((p) => p && p.date && Number(p.amount) > 0)
-      .slice()
-      .sort((a, b) => (a.date < b.date ? 1 : -1));
-
-    for (const p of sorted) {
-      if (prevDates.has(p.date) || celebrated[p.date]) continue;
-      const age = diffDays(p.date, today);
-      if (age < -1 || age > 7) continue;
-      if (prevOcr.nextPayoutDate) {
-        const expectedDiff = diffDays(prevOcr.nextPayoutDate, p.date);
-        if ((expectedDiff < -2 || expectedDiff > 5) && !(p.date > latestPrevDate)) continue;
-      }
-      return { date: p.date, amount: Number(p.amount) };
-    }
-    return null;
-  }
-
+  /* ===== 预估快照冻结（收益历史对照数据；发薪庆祝弹窗与到账检测已按
+   * Stone 2026-12-22 精简决定删除，payouts/快照/固化对照数据保留） ===== */
   /**
    * 同步时冻结下一期预估快照（原版 store.recordEstimateSnapshot；acct→咱们 meta，
    * e.next/nextEst→earningsEstimate 的 payDate/est，calib.rpm.mid→rateMid，
@@ -1207,26 +1112,10 @@
     return meta;
   }
 
-  /** 标记某期已庆祝（防重弹；原版 store.markPayoutCelebrated，保留 12 期） */
-  function markPayoutCelebrated(meta, payDate, extra, now) {
-    if (!meta || !payDate) return meta;
-    meta.celebratedPayouts = meta.celebratedPayouts && typeof meta.celebratedPayouts === 'object'
-      ? meta.celebratedPayouts
-      : {};
-    meta.celebratedPayouts[payDate] = Object.assign(
-      { payDate, seenAt: typeof now === 'number' && Number.isFinite(now) ? now : Date.now() },
-      extra && typeof extra === 'object' ? extra : {}
-    );
-    const keys = Object.keys(meta.celebratedPayouts).sort().reverse();
-    for (const k of keys.slice(12)) delete meta.celebratedPayouts[k];
-    return meta;
-  }
-
   const api = { dailyRows, payoutRows, payoutSeries, sumRange, deltaPct, dashboard, projectCycle, estimateNext,
     addDays, cycleWindow, currentWindow, rangeStats, estimateWindow, earningsEstimate, estimateCalc, bars, chartBars,
     cycleSegments, sparkline, ratioBar, aggregateTodayLive, sinceShare, sincePayout, compareDays, DAY,
-    diffDays, isInPayoutWindow, computePayoutVariance, detectNewPayoutArrival,
-    recordEstimateSnapshot, markPayoutCelebrated };
+    recordEstimateSnapshot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.XAM = root.XAM || {};
   root.XAM.EarningsDashboardCore = api;
