@@ -63,8 +63,13 @@
     // 未知浏览量保留 null，绝不压成 0：0 基准会把历史累计虚报成今日新增。
     const c = post && post.counts && typeof post.counts === 'object' ? post.counts : null;
     const v = c && c.view != null ? c.view : c && c.views != null ? c.views : (post && post.views);
-    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null;
-    if (typeof v === 'string' && /^\d+$/.test(v.trim())) return parseInt(v, 10);
+    // 超大值（1e308 / 400 位数字串 parseInt=Infinity）按未知处理：
+    // 此前原样进求和，总曝光变 Infinity 显示。1e12 与榜单 cap 同口径。
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 && v <= 1e12 ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) && n <= 1e12 ? n : null;
+    }
     return null;
   }
 

@@ -27,14 +27,19 @@
   const users = new Map();        // handle -> 完整用户画像
   const tweetSeen = new Set();    // 去重，避免同一条推文重复累计
   const stats = new Map();        // handle -> { views, interactions }
-  const authorTweets = new Map();  // handle -> Map(推文 id -> { views, createdAt, text })
   const domScores = new Map();     // handle -> { n, ts, s:{ 方向key: 命中推文条数 } }
   let hist = {};                  // handle -> [[ts, followers], ...]
   /* v1.9.110：内存缓存封顶。落盘侧早有 HIST_MAX_USERS 上限，内存这几个 Map/Set
-   * 却只增不减（authorTweets 还存整条推文文本），长时间刷时间线必然越开越卡。
-   * 在 decorateAll 里顺带修剪：超限删最旧条目（Map/Set 迭代序即插入序）。 */
-  const MEM_CAPS = [[users, 6000], [stats, 6000], [authorTweets, 3000], [tweetSeen, 20000], [domScores, 6000]];
+   * 却只增不减，长时间刷时间线必然越开越卡。decorateAll 与 ingest 双路修剪：
+   * 超限删最旧条目（Map/Set 迭代序即插入序）。只写不读的 authorTweets
+   * （存整条推文文本）已整表删除，不再保留死缓存。 */
+  const MEM_CAPS = [[users, 6000], [stats, 6000], [tweetSeen, 20000], [domScores, 6000]];
   function pruneMem() {
+    // hist 落盘侧 doSave 才修剪；storage 不可用/保存未触发时内存侧同样封顶
+    const histKeys = Object.keys(hist);
+    if (histKeys.length > HIST_MAX_USERS) {
+      for (const h of histKeys.slice(0, histKeys.length - HIST_MAX_USERS)) delete hist[h];
+    }
     for (const [m, capN] of MEM_CAPS) {
       if (m.size <= capN) continue;
       let ex = m.size - capN;
@@ -60,22 +65,87 @@
     });
     try { window.addEventListener('xam-license-change', () => { settingsVer++; scheduleRender(); }); } catch (e) {}
   }
-  function applyFromStorage() {
-    if (!storage) { hist = {}; return; }
-    storage.get([HIST_KEY, DOM_KEY], (res) => {
-      hist = (res && res[HIST_KEY]) || {};
-      const saved = (res && res[DOM_KEY]) || {};
-      for (const h in saved) {
-        const v = saved[h];
-        domScores.set(h, { ts: v[0], s: v[1], n: Object.values(v[1]).reduce((a, b) => a + b, 0) });
+  /* FL-STORAGE-PURE-START —— 第五轮 C：存储畸形值归一化（供 tests 切片）。
+   * 导入备份对 fl_hist/fl_dom 只做通用 sanitize，{alice:5}/{bob:null}
+   * 这类形状可原样落盘；此前读取 v[0]/Object.values(v[1]) 直接抛错、
+   * recordHistory 对非数组 arr.push 抛错、doSave 排序对空数组取 [0]
+   * 抛错，账号情报整模块在每次刷页时崩。归一化后只留合法形状，
+   * 畸形条目丢弃降级为「无历史」，不崩、不洗成假数据。 */
+  function normFlHist(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const h of Object.keys(raw).slice(-HIST_MAX_USERS)) {
+      const arr = raw[h];
+      if (!Array.isArray(arr)) continue;
+      const pts = [];
+      for (const p of arr.slice(-HIST_MAX_POINTS)) {
+        if (Array.isArray(p) && typeof p[0] === 'number' && isFinite(p[0]) && p[0] > 0 &&
+            typeof p[1] === 'number' && isFinite(p[1]) && p[1] >= 0) pts.push([p[0], p[1]]);
       }
+      if (pts.length) out[h] = pts;
+    }
+    return out;
+  }
+  function normFlDom(raw) {
+    const out = new Map();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const h of Object.keys(raw).slice(-HIST_MAX_USERS)) {
+      const v = raw[h];
+      if (!Array.isArray(v) || !v[1] || typeof v[1] !== 'object' || Array.isArray(v[1])) continue;
+      const s = {};
+      let n = 0;
+      for (const k of Object.keys(v[1]).slice(0, 64)) {
+        const c = v[1][k];
+        if (typeof c === 'number' && isFinite(c) && c > 0) { s[k] = c; n += c; }
+      }
+      if (!n) continue;
+      out.set(h, { ts: (typeof v[0] === 'number' && isFinite(v[0]) && v[0] > 0) ? v[0] : 0, s: s, n: n });
+    }
+    return out;
+  }
+  /* 第十轮 D：配额拒写时淘汰最旧一半（纯函数供 tests 切片）。
+   * 粉丝历史/方向分是可重采缓存，降级顺序里先砍它保用户数据；
+   * hist 按末点时间、dom 按 ts，保留较新一半，原地修改。 */
+  function pruneFlHalf(histObj, domMap) {
+    const hs = Object.keys(histObj || {});
+    if (hs.length > 1) {
+      const lastTs = (h) => { const a = histObj[h]; const q = Array.isArray(a) ? a[a.length - 1] : null; return (Array.isArray(q) && isFinite(q[0])) ? q[0] : 0; };
+      hs.sort((a, b) => lastTs(a) - lastTs(b)).slice(0, Math.floor(hs.length / 2)).forEach((h) => delete histObj[h]);
+    }
+    if (domMap && domMap.size > 1) {
+      const rows = [...domMap.entries()].sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+      rows.slice(0, Math.floor(rows.length / 2)).forEach(([h]) => domMap.delete(h));
+    }
+  }
+  /* FL-STORAGE-PURE-END */
+  let flLoadFailed = false; // 读盘失败时禁止 doSave 整包覆盖存量（同 translate flush 口径）
+  let flLoaded = false; // 第十轮 D：载入完成前 doSave 同样禁止整包覆盖（pagehide 早于 get 回调）
+  function applyFromStorage() {
+    if (!storage) { hist = {}; flLoaded = true; return; }
+    storage.get([HIST_KEY, DOM_KEY], (res) => {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError) { flLoadFailed = true; return; }
+      // 第十轮 D：载入前已记录的本页新点并入存量，不被整包赋值冲掉
+      const preHist = hist;
+      hist = normFlHist(res && res[HIST_KEY]);
+      for (const h of Object.keys(preHist)) {
+        const seen = new Set((hist[h] || []).map((q) => q[0]));
+        const fresh = (preHist[h] || []).filter((q) => Array.isArray(q) && !seen.has(q[0]));
+        if (fresh.length) { hist[h] = (hist[h] || []).concat(fresh).sort((a, b) => a[0] - b[0]).slice(-HIST_MAX_POINTS); histDirty = true; }
+      }
+      for (const [h, v] of normFlDom(res && res[DOM_KEY])) {
+        const cur = domScores.get(h);
+        if (!cur || (v.ts || 0) > (cur.ts || 0)) domScores.set(h, v); // 本页更新的方向分不被旧存量覆盖
+      }
+      flLoaded = true;
+      if (histDirty || domDirty) scheduleSave();
     });
   }
 
   /* ---------- 历史与持久化 ---------- */
   function recordHistory(u, now) {
     if (!S.flHistory || !licPro()) return;
-    const arr = hist[u.handle] || (hist[u.handle] = []);
+    if (!Array.isArray(hist[u.handle])) hist[u.handle] = []; // 第五轮 C：纵深，畸形存量不进 push
+    const arr = hist[u.handle];
     const last = arr[arr.length - 1];
     if (last && now - last[0] < HIST_MIN_GAP) return;
     arr.push([now, u.followers]);
@@ -83,15 +153,19 @@
     histDirty = true;
   }
   let saveTimer = null;
-  function doSave() {
+  function doSave(quotaRetries) {
     saveTimer = null;
     if (!storage) return;
+    if (flLoadFailed) { histDirty = false; domDirty = false; return; } // 读失败：本页新记录不落盘，保盘上存量不被空包覆盖
+    if (!flLoaded) { saveTimer = setTimeout(() => doSave(quotaRetries), 2000); return; } // 第十轮 D：载入未完成不整包覆盖，延后到载入后合并落盘
     const out = {};
+    const histWasDirty = histDirty, domWasDirty = domDirty;
     if (histDirty) {
       histDirty = false;
       const handles = Object.keys(hist);
       if (handles.length > HIST_MAX_USERS) {
-        handles.sort((a, b) => hist[a][hist[a].length - 1][0] - hist[b][hist[b].length - 1][0])
+        const lastTs = (h) => { const a = hist[h]; const p = Array.isArray(a) ? a[a.length - 1] : null; return (Array.isArray(p) && isFinite(p[0])) ? p[0] : 0; }; // 第五轮 C：空/畸形条目排序不抛错
+        handles.sort((a, b) => lastTs(a) - lastTs(b))
           .slice(0, handles.length - HIST_MAX_USERS).forEach((h) => delete hist[h]);
       }
       out[HIST_KEY] = hist;
@@ -103,7 +177,24 @@
       for (const [h, v] of rows) obj[h] = [v.ts, v.s];
       out[DOM_KEY] = obj;
     }
-    if (Object.keys(out).length) { try { storage.set(out); } catch (_) {} }
+    if (!Object.keys(out).length) return;
+    try {
+      storage.set(out, () => {
+        const err = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError) || null;
+        if (!err) return;
+        // 第十轮 D：写失败不再清脏静默丢。配额拒写淘汰最旧一半重试
+        // （可重采缓存先降级）；非配额失败回填脏标记延时重试。
+        if (histWasDirty) histDirty = true;
+        if (domWasDirty) domDirty = true;
+        const tries = (typeof quotaRetries === 'number' && quotaRetries > 0) ? quotaRetries : 0;
+        if (/quota/i.test(String(err.message || err)) && tries < 3) {
+          pruneFlHalf(histWasDirty ? hist : {}, domWasDirty ? domScores : null);
+          doSave(tries + 1);
+        } else if (!/quota/i.test(String(err.message || err))) {
+          scheduleSave();
+        } // 配额修剪三轮仍写不进：放弃本轮落盘，盘上旧存量原样保留
+      });
+    } catch (_) { if (histWasDirty) histDirty = true; if (domWasDirty) domDirty = true; }
   }
   function scheduleSave() { if (!storage || saveTimer) return; saveTimer = setTimeout(doSave, 20000); }
   function flushSave() { if (saveTimer) { clearTimeout(saveTimer); doSave(); } }
@@ -118,6 +209,7 @@
 
   // inject.js 直接给出结构化数据（用户 / 推文 / 关系），无需再解析原始 GraphQL 文本
   function handleMessage(msg) {
+    pruneMem(); // decorateAll 在排除路由提前返回不修剪，ingest 侧兜底封顶
     if (Array.isArray(msg.users)) handleUsers(msg.users);
     if (Array.isArray(msg.items)) handleItems(msg.items);
     if (Array.isArray(msg.rels)) handleRels(msg.rels);
@@ -178,9 +270,6 @@
         : 0;
       const st = stats.get(h) || { views: 0, interactions: 0 };
       st.views += views; if (viewsKnown) st.interactions += interactions; stats.set(h, st); // 未知浏览量不进互动率分子防虚高
-      let ai = authorTweets.get(h);
-      if (!ai) authorTweets.set(h, (ai = new Map()));
-      ai.set(id, { views, createdAt: t.ts ? new Date(t.ts).toISOString() : null, text: (typeof t.txt === 'string' ? t.txt : '') });
       if (S.flTags && S.flTags.domain && t.txt) {
         const keys = P.tweetDomains(t.txt, licPro() ? S.flCustomDomains : '');
         if (keys.length) {
@@ -212,7 +301,7 @@
     const list = P.tags(u, stat, Date.now(), { tags: S.flTags, customDomains: licPro() ? S.flCustomDomains : '' }, { domain: doms[0] || null });
 
     const wrap = document.createElement('span');
-    wrap.className = 'xamfl-badge';
+    wrap.className = 'xamfl-badge'; wrap.setAttribute('data-xam-owned', '1');
     wrap.dataset.flHandle = handle;
 
     // 徽标上的事件不让冒泡给 X，避免触发 X 自己的资料悬浮卡
@@ -316,7 +405,7 @@
     const host = row.parentElement;
     if (!art || !host || !art.contains(host)) return null;
     const line = document.createElement('div');
-    line.className = 'xamfl-line';
+    line.className = 'xamfl-line'; line.setAttribute('data-xam-owned', '1');
     line.append(badge);
     row.after(line);
     return line;
@@ -353,7 +442,7 @@
     if (old && old.dataset.flHandle === handle && old.dataset.flSig === sig) return;
     if (old) old.remove();
     const built = buildBadge(handle, compact);
-    if (!built) return;
+    if (!built) { cell.classList.remove('xamfl-dim'); return; } // 第四轮 B：无徽章不留低质变暗残留
     built.wrap.dataset.flSig = sig;
     const nameLink = [...cell.querySelectorAll('a[role="link"]')]
       .find((a) => /^\/[A-Za-z0-9_]{1,15}$/.test(a.getAttribute('href') || ''));
@@ -425,7 +514,8 @@
     new MutationObserver(cb).observe(document.documentElement, { childList: true, subtree: true });
   };
   flObserve((muts) => {
-    if (S && !S.flEnabled) return;   // v1.9.110：功能关着时观察器直接歇着，别陪跑过滤逻辑
+    if (S && !S.flEnabled) return;
+    if (window.XAM && window.XAM.allOwnedMutations && window.XAM.allOwnedMutations(muts)) return; // 第四轮 A   // v1.9.110：功能关着时观察器直接歇着，别陪跑过滤逻辑
     for (const m of muts) {
       const t = m.target;
       if (t.nodeType === 1 && t.closest && t.closest(OURS_SEL)) continue;
@@ -558,7 +648,7 @@
       const __n = window.XAM && window.XAM.ingestNonce;
       if (!__n || e.data.nonce !== __n) return;
       const msg = { users: e.data.users, items: e.data.items, rels: e.data.rels };
-      if (!S) { pending.push(msg); return; }            // 设置读完前先缓存
+      if (!S) { pending.push(msg); if (pending.length > 50) pending.splice(0, pending.length - 50); return; } // 设置读完前先缓存，有界丢最旧（同 inject ingestQueue 口径）
       if (!S.flEnabled) return;                          // 总开关关着：丢弃，不解析不记录
       handleMessage(msg);
       scheduleRender();

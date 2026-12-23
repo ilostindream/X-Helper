@@ -14,8 +14,12 @@
     return 0;
   };
   const numOrNull = (v) => {
-    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.floor(v) : null;
-    if (typeof v === 'string' && /^\d+$/.test(v.trim())) return parseInt(v, 10);
+    // 超大值按未知：400 位数字串 parseInt=Infinity 此前冒充粉丝数进分级/比率
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 && v <= 1e12 ? Math.floor(v) : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) && n <= 1e12 ? n : null;
+    }
     return null;
   };
   const firstNum = (...vs) => { for (const v of vs) { const n = numOrNull(v); if (n != null) return n; } return null; };
@@ -119,10 +123,12 @@
     return { users: [...uBy.values()], tweets: [...tBy.values()] };
   }
 
-  const ratioOf = (u) => (!u || !Number.isFinite(u.followers) || !Number.isFinite(u.following) ? null : u.following > 0 ? u.followers / u.following : u.followers);
+  const ratioOf = (u) => (!u || !Number.isFinite(u.followers) || !Number.isFinite(u.following)
+    || u.followers < 0 || u.following < 0 ? null : u.following > 0 ? u.followers / u.following : u.followers);
 
   function engagementOf(stat) {
-    if (!stat || !Number.isFinite(stat.views) || !Number.isFinite(stat.interactions) || stat.views < 2000) return null;
+    if (!stat || !Number.isFinite(stat.views) || !Number.isFinite(stat.interactions)
+      || stat.views < 2000 || stat.interactions < 0) return null; // 负互动不算低活跃证据
     return stat.interactions / stat.views;
   }
 
@@ -189,7 +195,7 @@
   }
 
   function fmtRatio(r) {
-    if (!Number.isFinite(r)) return '—';
+    if (!Number.isFinite(r) || r < 0) return '—';
     return r >= 100 ? String(Math.round(r)) : r >= 10 ? r.toFixed(0) : r.toFixed(1);
   }
 

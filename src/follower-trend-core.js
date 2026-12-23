@@ -36,7 +36,19 @@
   }
   function trimDaily(daily, now) {
     const ts = Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
-    const cutoff = new Date(ts - KEEP_DAYS * DAY).toISOString().slice(0, 10);
+    // 第十轮E：系统时钟被改快（或旅行后时区日期跳变叠加）时，按墙钟
+    // 裁剪会把 400 天涨粉历史整库删空并落盘。裁剪锚点不得越过数据
+    // 本身的最新日：effectiveNow=min(墙钟, 最新数据日)，时钟正常时
+    // 与原版 store.js trimDaily 逐日一致，时钟快跳时只按数据年龄裁。
+    // 脏未来键（如 2999）锚点在未来、min 后仍取墙钟，不反噬真数据。
+    let maxKeyTs = null;
+    for (const k of Object.keys(daily || {})) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      const kTs = Date.parse(k + 'T00:00:00Z');
+      if (Number.isFinite(kTs) && isoDay(kTs) === k && (maxKeyTs == null || kTs > maxKeyTs)) maxKeyTs = kTs;
+    }
+    const anchor = maxKeyTs == null ? ts : Math.min(ts, maxKeyTs);
+    const cutoff = new Date(anchor - KEEP_DAYS * DAY).toISOString().slice(0, 10);
     const out = {};
     for (const k of Object.keys(daily || {})) if (k >= cutoff) out[k] = daily[k];
     return out;
@@ -49,7 +61,7 @@
   /* store.js recordFollowerSnapshot 原文口径 */
   function recordFollowerSnapshot(acct, now, tz) {
     if (!acct || (acct.followers == null && acct.verifiedFollowers == null)) return acct;
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const zone = resolveZone(tz);
     acct.followerSnapshots = acct.followerSnapshots && typeof acct.followerSnapshots === 'object' ? acct.followerSnapshots : {};
     const day = tzDayKey(ts, zone);
@@ -89,7 +101,7 @@
   /* store.js recordFollowerTrace 原文口径：跨UTC日/≥4分/跨小时/变化≥30秒/强制≥5秒 */
   function recordFollowerTrace(acct, ov, now, opts) {
     if (!acct) return acct;
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const utcDay = isoDay(ts);
     const row = (acct.followDaily && acct.followDaily[utcDay]) || (acct.recentFollows && acct.recentFollows[utcDay]) || null;
     if (!row && acct.followers == null) return acct;
@@ -136,7 +148,7 @@
   /* store.js mergeOverview 的涨粉分支：legacy 首次整库清零、schema v2、迁移/回填门禁 */
   function mergeFollowOverview(acct, ov, now, tz, opts) {
     if (!acct || !ov) return acct;
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     if (ov.followDaily && Object.keys(ov.followDaily).length) {
       if (ov.followSource === 'legacy' && acct.followSchemaVersion !== 2) {
         acct.followDaily = trimDaily(Object.assign({}, ov.followDaily), ts);
@@ -160,12 +172,18 @@
   /* estimate.js normalizeFollowRow 原文 */
   function normalizeFollowRow(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    const fol = Math.max(0, Number(raw.fol) || 0);
-    const unfol = Math.max(0, Number(raw.unfol) || 0);
-    const hasVerified = raw.folV != null && raw.unfolV != null;
-    const folV = hasVerified ? Math.max(0, Number(raw.folV) || 0) : 0;
-    const unfolV = hasVerified ? Math.max(0, Number(raw.unfolV) || 0) : 0;
-    return { fol, unfol, folV, unfolV, hasVerified };
+    // fol/unfol 任一缺失/畸形/为负整行未知：此前 {} 也算覆盖日且净增 0，
+    // 趋势把未知日写成真零、coveredDays 虚增。数值字符串保留。
+    const cnt = (v) => {
+      if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return null;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 && n <= 1e12 ? n : null;
+    };
+    const fol = cnt(raw.fol), unfol = cnt(raw.unfol);
+    if (fol == null || unfol == null) return null;
+    const folVR = cnt(raw.folV), unfolVR = cnt(raw.unfolV);
+    const hasVerified = folVR != null && unfolVR != null;
+    return { fol, unfol, folV: hasVerified ? folVR : 0, unfolV: hasVerified ? unfolVR : 0, hasVerified };
   }
 
   /* estimate.js bucketFollowerWeeks 原文 */
@@ -181,11 +199,12 @@
       let verifiedKnown = false, isLive = false, liveVerifiedDelta = null;
       const postMap = new Map();
       for (const item of valid) {
+        if (!Number.isFinite(item.fol) || !Number.isFinite(item.unfol)) continue; // 畸形槽不污染周合计成 NaN
         fol += item.fol; unfol += item.unfol;
-        if (item.verifiedKnown) { verifiedKnown = true; folV += item.folV; unfolV += item.unfolV; }
+        if (item.verifiedKnown && Number.isFinite(item.folV) && Number.isFinite(item.unfolV)) { verifiedKnown = true; folV += item.folV; unfolV += item.unfolV; }
         if (item.isLive) isLive = true;
         if (item.liveVerifiedDelta != null) liveVerifiedDelta = item.liveVerifiedDelta;
-        for (const p of item.topPosts || []) if (p && p.id && !postMap.has(p.id)) postMap.set(p.id, p);
+        for (const p of (Array.isArray(item.topPosts) ? item.topPosts : [])) if (p && p.id && !postMap.has(p.id)) postMap.set(p.id, p);
       }
       const topPosts = [...postMap.values()].sort((a, b) => (b.follows - a.follows) || (b.impressions - a.impressions)).slice(0, 3);
       out.push({
@@ -199,6 +218,7 @@
 
   /* estimate.js buildLocalFollowerTrace 原文 */
   function buildLocalFollowerTrace(rawTrace, todayLocal, now, zone) {
+    rawTrace = (Array.isArray(rawTrace) ? rawTrace : []).filter((p) => p && typeof p === 'object');
     const dayStartMs = tzDayStartMs(todayLocal, zone);
     const dayEndMs = tzDayStartMs(addDays(todayLocal, 1), zone);
     const u0 = isoDay(dayStartMs);
@@ -262,7 +282,7 @@
 
   /* estimate.js followerTodayTrend 原文（posts.impressions 兼容咱们 views） */
   function followerTodayTrend(acct, now, tz) {
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const zone = resolveZone(tz);
     const todayLocal = tzDayKey(ts, zone);
     const dayStartMs = tzDayStartMs(todayLocal, zone);
@@ -282,8 +302,9 @@
     const currentFollowers = acct && acct.followers != null ? Number(acct.followers)
       : (snap && snap.followers != null ? Number(snap.followers) : null);
     const todayTopPosts = [];
-    for (const p of (acct && acct.posts) || []) {
-      if (!p || !p.id || !(Number(p.follows) > 0) || !Number.isFinite(p.createdAt)) continue;
+    for (const p of (acct && Array.isArray(acct.posts) ? acct.posts : [])) {
+      if (!p || !p.id || !(Number(p.follows) > 0) || !Number.isFinite(p.createdAt)
+        || p.createdAt < 0 || p.createdAt > 4102444800000) continue;
       if (tzDayKey(p.createdAt, zone) !== todayLocal) continue;
       todayTopPosts.push(topPostOf(p));
     }
@@ -367,7 +388,7 @@
   function followerTrend(acct, rangeDays, now, tz) {
     if (Number(rangeDays) === 1) return followerTodayTrend(acct, now, tz);
     const range = [7, 30, 90, 365].includes(Number(rangeDays)) ? Number(rangeDays) : 30;
-    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const ts = typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15 ? now : Date.now();
     const zone = resolveZone(tz);
     const todayLocal = tzDayKey(ts, zone);
     const todayUtc = isoDay(ts);
@@ -389,8 +410,9 @@
       };
     }
     const postsByDay = {};
-    for (const p of (acct && acct.posts) || []) {
-      if (!p || !p.id || !(Number(p.follows) > 0) || !Number.isFinite(p.createdAt)) continue;
+    for (const p of (acct && Array.isArray(acct.posts) ? acct.posts : [])) {
+      if (!p || !p.id || !(Number(p.follows) > 0) || !Number.isFinite(p.createdAt)
+        || p.createdAt < 0 || p.createdAt > 4102444800000) continue; // 超大时间此前 isoDay 抛错整盘崩
       const d = isoDay(p.createdAt);
       (postsByDay[d] || (postsByDay[d] = [])).push(topPostOf(p));
     }

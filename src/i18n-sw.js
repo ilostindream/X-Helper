@@ -1,6 +1,6 @@
 /* X助手 —— SW 国际化子集（0.1.30 round12 i18n 拆分，Stone 2026-12-20 拍板）
  * SW 不再 importScripts 全量词典（原 i18n-core.js 840KB），只带 SW 内
- * t()/tt() 字面量键的 30 键子集（background 22 + ai-brain-core 6 +
+ * t()/tt() 字面量键的 28 键子集（background 20 + ai-brain-core 6 +
  * license-core 2；Grok 调用失败 background/ai-brain 共用只计一次）。EN/JA 值从
  * src/i18n-en.json / src/i18n-ja.json 程序化抽取、一字不改；全量词典
  * 由内容脚本/扩展页按语言懒加载（见 src/i18n-core.js），SW 经
@@ -21,8 +21,6 @@
   var EN = {
     "尚未授权访问 ": "Not yet authorized to access ",
     "：请到扩展设置页点一次「保存」（网站联动点「配对/同步」）并允许站点访问": ": go to the extension settings and click “Save” once (or “Pair/Sync” for website linking) and allow site access",
-    "AI 接口地址不合法（须为 https，本机调试可用 localhost）": "Invalid AI API address (https required; localhost allowed for local debugging)",
-    "未设置 API Key": "No API key set",
     "AI 接口返回错误": "AI API returned an error",
     "请求超过 180 秒未完成（超时）——可缩短输入后重试": "Request did not finish within 180s (timeout) — shorten the input and retry",
     "请求 30 秒无响应（超时）——多为网络或代理不通": "No response to the request in 30 seconds (timeout) — usually a network or proxy problem",
@@ -53,8 +51,6 @@
   var JA = {
     "尚未授权访问 ": "まだアクセス許可がありません：",
     "：请到扩展设置页点一次「保存」（网站联动点「配对/同步」）并允许站点访问": "拡張機能の設定で「保存」を 1 回クリックし（ウェブサイト連携は「ペアリング／同期」）、サイトアクセスを許可してください",
-    "AI 接口地址不合法（须为 https，本机调试可用 localhost）": "AI API のアドレスが不正です（https 必須。ローカルデバッグでは localhost 可）",
-    "未设置 API Key": "API キーが未設定です",
     "AI 接口返回错误": "AI API がエラーを返しました",
     "请求超过 180 秒未完成（超时）——可缩短输入后重试": "180秒以内に完了しませんでした（タイムアウト）。入力を短くして再試行してください",
     "请求 30 秒无响应（超时）——多为网络或代理不通": "リクエストに 30 秒応答がありません（タイムアウト）—— 多くはネットワークまたはプロキシの問題です",

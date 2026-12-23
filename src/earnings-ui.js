@@ -35,9 +35,9 @@
   // 读失败守卫：get 出 lastError 时 r 为空，按空数据整包写回会冲掉存量收益/模板/资料
   const readFailed = () => !!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError);
 
-  /* 发薪到账庆祝（对齐 XGuru 0.1.24 main.js:512-570/667-690/876-896）：
-   * 同步前后对比 detectNewPayoutArrival → 先 markPayoutCelebrated 落盘防重弹 → 揭晓弹窗；
-   * 发薪窗口 showChecking 每日一次。时区设置缓存（storage 变更同步更新）。 */
+  /* 时区设置缓存（storage 变更同步更新）。发薪庆祝弹窗已按 Stone 2026-12-22
+   * 精简决定删除：收益到账数据（payouts/预估快照/固化对照）照常同步落盘，
+   * 收益历史弹窗保留（src/payout-history.js）。 */
   let tzSetting = 'auto';
   // 商店版 0.1.31 main.js/view.js：选定时区同步进 tz.setCurrent，
   // 首帧渲染前各消费方（作者卡/年报/快照）用同一解析值。
@@ -81,7 +81,6 @@
     });
   } catch (e) {}
   const uiLang = () => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' || l === 'ja' ? l : 'zh'; } catch (e) { return 'zh'; } };
-  const uiDark = () => { try { return document.documentElement.getAttribute('data-xam-theme') === 'dark'; } catch (e) { return false; } };
   function uiTz() {
     try {
       const S = window.XAM && window.XAM.settings;
@@ -89,7 +88,6 @@
     } catch (e) {}
     return tzSetting && tzSetting !== 'auto' ? tzSetting : (uiLang() === 'en' ? 'America/New_York' : 'Asia/Shanghai');
   }
-  const payoutCelebration = () => (window.XAM && window.XAM.payoutCelebration) || null;
 
   /** 与工作台 computeCycle 同口径的 earningsEstimate（冻结的快照=面板所见预估） */
   function estimateForMeta(m) {
@@ -118,127 +116,42 @@
         todayTrace: (m.todayTrace && typeof m.todayTrace === 'object') ? m.todayTrace : {} });
   }
 
-  function maybeCelebrateNewPayout(prev, m, prevSnapshots) {
-    try {
-      const PC = payoutCelebration();
-      if (!DC || !PC || !prev || !m) return;
-      const arrived = DC.detectNewPayoutArrival(prev, m, prev.celebratedPayouts || {}, Date.now(), uiTz());
-      if (!arrived) return;
-      // 0.1.30 main.maybeCelebrateNewPayout：forecast=forecastHistory 同日行，
-      // variance 只用 forecast.snapshot（无发放前快照不算偏差）
-      const store = window.XAM && window.XAM.store;
-      const history = store && store.forecastHistory ? store.forecastHistory({
-        ocr: { payouts: m.payouts || [] },
-        payoutForecasts: m.payoutForecasts || {},
-        payoutEstimateSnapshots: prevSnapshots && typeof prevSnapshots === 'object' ? prevSnapshots : {},
-      }) : [];
-      const forecast = history.find((row) => row.date === arrived.date) || null;
-      const variance = forecast
-        ? DC.computePayoutVariance(m.daily || {}, m.payouts || [], arrived, forecast.snapshot)
-        : null;
-      const payouts = Array.isArray(m.payouts) ? m.payouts : [];
-      // 商店版 main.js:543 totalEarned = total ?? null：无累计且无发放记录时
-      // 显缺数（null→下游 —），不假装 $0；有记录才按记录求和兜底
-      const totalEarned = m.total != null && Number.isFinite(Number(m.total))
-        ? Number(m.total)
-        : payouts.length ? Math.round(payouts.reduce((t, x) => { const amt = Number(x && x.amount); return t + (Number.isFinite(amt) ? amt : 0); }, 0) * 100) / 100 : null; // Infinity 金额不污染累计（数值口径同面板 exactCount）
-      // 先落盘标记防重弹（原版 markPayoutCelebrated 后再 open），再读资料开弹窗
-      writeChain = writeChain.then(() => new Promise((resolve) => {
-        try {
-          chrome.storage.local.get([META, PROFILE], (r) => {
-            if (readFailed()) { resolve(); return; }
-            const cur = Object.assign({}, (r && r[META]) || {});
-            DC.markPayoutCelebrated(cur, arrived.date, {
-              amount: arrived.amount,
-              status: variance ? variance.status : null,
-              tier: variance ? variance.tier : null,
-            }, Date.now());
-            chrome.storage.local.set({ [META]: cur }, () => {
-              const prof = (r && r[PROFILE]) || {};
-              const payload = {
-                payout: arrived,
-                forecast,
-                variance,
-                totalEarned,
-                payoutCount: payouts.length,
-                recentPayouts: payouts.slice(0, 6),
-                handle: m.handle || prof.handle || '',
-                displayName: prof.name || '',
-                avatar: prof.avatar || '',
-              };
-              PC.open(payload, {
-                dark: uiDark(),
-                lang: uiLang(),
-                onShare: (pl) => {
-                  // 工作台监听并用完整 sharePosterData 开海报；无人接时直开（collectPayout 以 payload 为主）
-                  let handled = false;
-                  try {
-                    const ev = new CustomEvent('xam_payout_share', { detail: { payload: pl } });
-                    window.dispatchEvent(ev);
-                    handled = !!(ev.detail && ev.detail.handled);
-                  } catch (e) {}
-                  if (!handled && window.XAM) {
-                    // round11c：海报模块 document_idle 未到时排队等就绪，不静默丢点击
-                    const openPayoutPoster = (SP) => { if (SP) SP.openSharePoster({
-                      handle: pl.handle, name: pl.displayName, avatar: pl.avatar,
-                      total: pl.totalEarned, payouts: pl.recentPayouts, tz: uiTz(),
-                    }, { lang: uiLang(), payoutCelebration: pl }); };
-                    if (window.XAM.SharePoster) openPayoutPoster(window.XAM.SharePoster);
-                    else if (window.XAM.share && window.XAM.share.whenPoster) window.XAM.share.whenPoster().then(openPayoutPoster);
-                  }
-                },
-                onClose: (res) => {
-                  if (res && res.action === 'details') {
-                    try { window.dispatchEvent(new CustomEvent('xam_payout_details')); } catch (e) {}
-                  }
-                },
-              });
-              resolve();
-            });
-          });
-        } catch (e) { resolve(); }
-      })).catch(() => {});
-    } catch (e) {}
-  }
-
-  let payoutCheckingKey = '';
-  let payoutSyncActive = false;
-  function maybeShowPayoutChecking() {
-    try {
-      const PC = payoutCelebration();
-      if (!DC || !PC || PC.isOpen()) return;
-      chrome.storage.local.get(META, (r) => {
-        if (readFailed() || !payoutSyncActive) return; // 同步已结束不再弹查收浮卡
-        const m = (r && r[META]) || {};
-        if (m.status !== 'enrolled') return;
-        const pays = Array.isArray(m.payouts) ? m.payouts : [];
-        const next = m.nextPayoutDate || (pays[0] && pays[0].date ? DC.addDays(pays[0].date, 14) : null);
-        if (!next || !DC.isInPayoutWindow(next, Date.now(), uiTz())) return;
-        // 商店版 main.js:876 dayKey(now,tz)：每日一次按用户时区，非 UTC
-        const TZ = window.XAM && window.XAM.Timezone;
-        const todayKey = TZ && TZ.dayKey ? TZ.dayKey(Date.now(), uiTz()) : new Date().toISOString().slice(0, 10);
-        const checkKey = next + ':' + todayKey;
-        if (payoutCheckingKey === checkKey) return;
-        payoutCheckingKey = checkKey;
-        PC.showChecking({ payDate: next, lang: uiLang(), dark: uiDark() });
-      });
-    } catch (e) {}
-  }
-
   /** 逐日曝光按日期合并（新数据覆盖同日），保留最近 400 天（原版 store.js:14-72）。
    *  分析页每次只给当前所选时间范围，覆盖式写入会让历史期窗口永远凑不满 14 天。 */
   function mergeDaily(oldDaily, newDaily) {
     const out = Object.assign({}, oldDaily || {});
-    const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
-    const latest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    const validDay = (k) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < cutoff || k > latest) return false;
+    const calDay = (k) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
       const d = new Date(k + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === k; };
-    if (newDaily && typeof newDaily === 'object') {
-      for (const [k, v] of Object.entries(newDaily)) {
-        if (!validDay(k) || !v || typeof v !== 'object') continue;
-        out[k] = v;
+    let cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+    let latest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const newKeys = (newDaily && typeof newDaily === 'object')
+      ? Object.keys(newDaily).filter((k) => calDay(k) && newDaily[k] && typeof newDaily[k] === 'object') : [];
+    // 第十轮E：系统时钟改快/改慢超过保留窗时，按墙钟裁剪会把 400 天
+    // 逐日曝光整库删空、新数据也整批拒收并落盘。newDaily 日期来自
+    // 服务端：整批落在墙钟窗外且与已存最新日相距 ≤400 天（数据连续、
+    // 只是墙钟漂移）时窗口改锚数据最新日；纯历史区间同步与已存数据
+    // 不连续、crafted 远未来批次不锚定，仍按墙钟窗拒绝。无新数据时
+    // 不按墙钟裁旧史（空同步+时钟漂移同样整库删空），只清非法日键。
+    // 时钟正常时与原口径逐日一致。
+    if (!newKeys.length) {
+      for (const k of Object.keys(out)) if (!calDay(k)) delete out[k];
+      return out;
+    }
+    if (!newKeys.some((k) => k >= cutoff && k <= latest)) {
+      const oldKeys = Object.keys(out).filter(calDay).sort();
+      const oldMax = oldKeys.length ? oldKeys[oldKeys.length - 1] : null;
+      const oldMaxTs = oldMax ? Date.parse(oldMax + 'T00:00:00Z') : null;
+      const cand = newKeys.filter((k) => oldMaxTs == null
+        || Date.parse(k + 'T00:00:00Z') <= oldMaxTs + 400 * 86400000).sort();
+      const anchor = cand.length ? cand[cand.length - 1] : null;
+      if (anchor && (oldMaxTs == null || Date.parse(anchor + 'T00:00:00Z') >= oldMaxTs - 400 * 86400000)) {
+        const aTs = Date.parse(anchor + 'T00:00:00Z');
+        cutoff = new Date(aTs - 400 * 86400000).toISOString().slice(0, 10);
+        latest = new Date(aTs + 86400000).toISOString().slice(0, 10);
       }
     }
+    const validDay = (k) => calDay(k) && k >= cutoff && k <= latest;
+    for (const k of newKeys) if (validDay(k)) out[k] = newDaily[k];
     for (const k of Object.keys(out)) if (!validDay(k)) delete out[k];
     return out;
   }
@@ -246,9 +159,23 @@
   /* 照参考 store.js mergeBackfillHourly——逐小时点按 ts 合并、新值覆盖、保留 15 天。 */
   function mergeBackfillHourly(oldList, incoming, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
-    const cutoff = ts - 15 * 86400000;
+    let cutoff = ts - 15 * 86400000, latest = ts + 3600000;
+    // 第十轮E：同 mergeDaily——时钟漂移超过 15 天时整批服务端逐小时
+    // 桶落在墙钟窗外会被全滤空并落盘；整批窗外且与已存最新桶相距
+    // ≤15 天时窗口改锚数据，crafted 远未来桶不连续不锚定。
+    const sane = (pt) => pt && Number.isFinite(pt.ts) && Number.isFinite(Number(pt.imp));
+    const inPts = (Array.isArray(incoming) ? incoming : []).filter(sane);
+    if (inPts.length && !inPts.some((pt) => pt.ts >= cutoff && pt.ts <= latest)) {
+      const oldPts = (Array.isArray(oldList) ? oldList : []).filter(sane);
+      const oldMax = oldPts.length ? Math.max(...oldPts.map((pt) => pt.ts)) : null;
+      const cand = inPts.filter((pt) => oldMax == null || pt.ts <= oldMax + 15 * 86400000);
+      const anchor = cand.length ? Math.max(...cand.map((pt) => pt.ts)) : null;
+      if (anchor != null && (oldMax == null || anchor >= oldMax - 15 * 86400000)) {
+        cutoff = anchor - 15 * 86400000; latest = anchor + 3600000;
+      }
+    }
     const byHour = new Map();
-    const put = (pt) => { if (!pt || !Number.isFinite(pt.ts) || pt.ts < cutoff || pt.ts > ts + 3600000) return;
+    const put = (pt) => { if (!pt || !Number.isFinite(pt.ts) || pt.ts < cutoff || pt.ts > latest) return;
       const hour = Math.floor(pt.ts / 3600000) * 3600000; // 同小时多点只留最新入参，避免走势双点
       const imp = Number(pt.imp); if (!Number.isFinite(imp)) return;
       byHour.set(hour, Math.max(0, imp)); }; // 与参考一致：新响应覆盖同小时，不取历史最大值
@@ -260,10 +187,33 @@
   function recordTodayTrace(oldTrace, recent, now) {
     const ts = Number.isFinite(now) ? now : Date.now();
     const trace = oldTrace && typeof oldTrace === 'object' ? oldTrace : {};
+    // 第十轮E：同 mergeDaily——时钟漂移超过 3 天时服务端 recent 日
+    // 整批落在墙钟窗外，trace 被拒收+裁空；整批窗外且与已存 trace
+    // 最新日相距 ≤3 天时窗口改锚数据日，crafted 远未来日不锚定。
+    const calDay = (k) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+      const d = new Date(k + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === k; };
+    let trimBefore = new Date(ts - 3 * 86400000).toISOString().slice(0, 10);
+    let trimAfter = new Date(ts + 86400000).toISOString().slice(0, 10);
+    let acceptUntil = ts + 86400000;
+    const recentDays = Object.keys(recent || {}).filter((d) => recent[d] != null && calDay(d));
+    if (recentDays.length && !recentDays.some((d) => d >= trimBefore && d <= trimAfter)) {
+      const traceDays = Object.keys(trace).filter(calDay).sort();
+      const oldMax = traceDays.length ? traceDays[traceDays.length - 1] : null;
+      const oldMaxTs = oldMax ? Date.parse(oldMax + 'T00:00:00Z') : null;
+      const cand = recentDays.filter((d) => oldMaxTs == null
+        || Date.parse(d + 'T00:00:00Z') <= oldMaxTs + 3 * 86400000).sort();
+      const anchor = cand.length ? cand[cand.length - 1] : null;
+      if (anchor && (oldMaxTs == null || Date.parse(anchor + 'T00:00:00Z') >= oldMaxTs - 3 * 86400000)) {
+        const aTs = Date.parse(anchor + 'T00:00:00Z');
+        trimBefore = new Date(aTs - 3 * 86400000).toISOString().slice(0, 10);
+        trimAfter = new Date(aTs + 86400000).toISOString().slice(0, 10);
+        acceptUntil = aTs + 86400000;
+      }
+    }
     for (const d of Object.keys(recent || {})) {
       if (recent[d] == null || !/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
       const dayTs = Date.parse(d + 'T00:00:00Z');
-      if (!Number.isFinite(dayTs) || dayTs > ts + 86400000 || new Date(dayTs).toISOString().slice(0, 10) !== d) continue;
+      if (!Number.isFinite(dayTs) || dayTs > acceptUntil || new Date(dayTs).toISOString().slice(0, 10) !== d) continue;
       const totalRaw = Number(recent[d]); if (!Number.isFinite(totalRaw)) continue;
       const total = Math.max(0, totalRaw);
       const byTs = new Map();
@@ -293,8 +243,6 @@
         trace[d] = thinned.length > 96 ? [thinned[0], ...thinned.slice(thinned.length - 95)] : thinned; // 保留首锚点
       }
     }
-    const trimBefore = new Date(ts - 3 * 86400000).toISOString().slice(0, 10);
-    const trimAfter = new Date(ts + 86400000).toISOString().slice(0, 10);
     for (const k of Object.keys(trace)) if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < trimBefore || k > trimAfter) delete trace[k];
     return trace;
   }
@@ -348,7 +296,7 @@
           // 不带 handle、不会触发切号，清的只是 overview 触发时的旧值）。
           if (switchedAcct) {
             m.daily = {}; m.recent = {}; m.recentHourly = {}; m.backfillHourly = []; m.todayTrace = {};
-            m.payoutEstimateSnapshots = {}; m.celebratedPayouts = {}; m.payoutForecasts = {}; // 快照/庆祝记录按账号隔离，防串号
+            m.payoutEstimateSnapshots = {}; m.payoutForecasts = {}; delete m.celebratedPayouts; // 快照按账号隔离，防串号；celebratedPayouts 为已删庆祝弹窗遗留字段，顺手清
             m.followDaily = {}; m.recentFollows = {}; m.followerSnapshots = {}; m.followerTrace = [];
             m.followSchemaVersion = 0; m.followersMigratedAt = 0; m.followersBackfilledAt = 0; delete m.verifiedFollowers;
             if (!Array.isArray(meta.payouts)) m.payouts = [];
@@ -419,7 +367,7 @@
               }
             } catch (e) {}
           }
-          // 发薪庆祝新字段默认值（原版 store emptyAccount: payoutEstimateSnapshots/celebratedPayouts）
+          // 预估快照字段默认值（原版 store emptyAccount: payoutEstimateSnapshots）
           if (!m.payoutEstimateSnapshots || typeof m.payoutEstimateSnapshots !== 'object') m.payoutEstimateSnapshots = {};
           if (!m.payoutForecasts || typeof m.payoutForecasts !== 'object') m.payoutForecasts = {};
           // 0.1.30 store.mergeOcr：到账合并后把可对照快照固化进 payoutForecasts
@@ -435,19 +383,14 @@
               }
             } catch (e) {}
           }
-          if (!m.celebratedPayouts || typeof m.celebratedPayouts !== 'object') m.celebratedPayouts = {};
-          const prevSnapshots = prev.payoutEstimateSnapshots;
+          delete m.celebratedPayouts; // 已删庆祝弹窗遗留字段，合并时清掉不落盘
           const isPayoutSync = !!(meta && Object.prototype.hasOwnProperty.call(meta, 'payouts'));
           const isOverviewSync = !!(meta && Object.prototype.hasOwnProperty.call(meta, 'daily'));
           // 同步冻结下一期预估（原版 mergeOverview/mergeOcr 均 recordEstimateSnapshot）
           if (DC && (isPayoutSync || isOverviewSync)) {
             try { DC.recordEstimateSnapshot(m, estimateForMeta(m), Date.now()); } catch (e) {}
           }
-          chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => {
-            resolve();
-            // 同步前后对比：新到账才庆祝（原版 ingest ocr 后 maybeCelebrateNewPayout）
-            if (isPayoutSync) maybeCelebrateNewPayout(prev, m, prevSnapshots);
-          });
+          chrome.storage.local.set({ [KEY]: Object.assign({}, cur, patch), [META]: m }, () => { resolve(); });
         });
       } catch (e) { resolve(); }
     })).catch(() => {});
@@ -804,11 +747,9 @@
       articleFetchAttempted.clear();
       articleWebpackRetries = 0;
     }
-    payoutSyncActive = true;
-    maybeShowPayoutChecking(); // 发薪窗口查收浮卡（每日一次）
     syncInflight++; emitSyncState(auto);
     return new Promise((resolve) => {
-      const settle = (v) => { syncInflight = Math.max(0, syncInflight - 1); emitSyncState(auto); payoutSyncActive = syncInflight > 0; const PC = payoutCelebration(); if (PC) PC.hideChecking(); resolve(v); };
+      const settle = (v) => { syncInflight = Math.max(0, syncInflight - 1); emitSyncState(auto); resolve(v); };
       const reqId = ++syncSeq;
       const timer = setTimeout(() => { syncWaiters.delete(reqId); settle({ ops: [] }); }, 20000); // 原版 20 秒超时
       syncWaiters.set(reqId, (data) => { clearTimeout(timer); settle(data || { ops: [] }); });
@@ -898,10 +839,17 @@
         const interval = Math.max(3, Number(st.earnSyncIntervalMin) || 3) * 60000; // 原版下限 3 分钟
         if (!force && now - last < interval) { done(); return; }
         if (followerBackfilling) { done(); return; } // 回填中不落 AUTO, 否则本次被 requestSync 跳过还吞掉整间隔
-        try { chrome.storage.local.set({ [AUTO]: { at: now } }); } catch (e) {}
-        // 先把存储里的模板恢复到 MAIN world（跨刷新场景），再触发重放
-        syncPost({ type: 'restore', tpls });
-        requestSync(true).then(done, done);
+        // 第四轮 C：多页签 claim 防重复重放——只有一个页签真正重放，
+        // 其余页签直接让行（不落 AUTO，间隔由持锁页签的落盘统一推进）。
+        const replay = (rid) => {
+          try { chrome.storage.local.set({ [AUTO]: { at: Date.now() } }); } catch (e) {}
+          syncPost({ type: 'restore', tpls }); // 先恢复模板到 MAIN world 再重放
+          const fin = () => { if (rid && window.XAM && window.XAM.releaseClaim) window.XAM.releaseClaim('earn-auto-sync', rid); done(); };
+          requestSync(true).then(fin, fin);
+        };
+        if (window.XAM && window.XAM.claim) {
+          window.XAM.claim('earn-auto-sync', 60000, (ok, rid) => { if (ok) replay(rid); else done(); });
+        } else replay('');
       });
     } catch (e) { done(); }
   }
