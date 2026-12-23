@@ -18,7 +18,7 @@ ok('已误挂位置自愈搬移，不保留挤窄编辑框的旧位置', () => {
   const seg = content.slice(content.indexOf('function ensureComposerActions'), content.indexOf('function decorateToolbars'));
   assert.ok(seg.includes('placedOk'), 'placed validation');
   assert.ok(seg.includes('row.parentElement.contains(editorEl)'), 'editor squeeze check');
-  assert.ok(seg.includes('const slot = placedOk ? row.parentElement : permissionSlotOf(bar, box)'), 'relocate when invalid');
+  assert.ok(seg.includes('placedOk ? row.parentElement : permissionSlotOf(bar, box)'), 'relocate when invalid');
   assert.ok(seg.includes('const target = slot || bar'), 'fallback toolbar');
 });
 

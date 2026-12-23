@@ -124,8 +124,8 @@ ok('vault 递归归一化：限 5 账号、只收账号域键、嵌套 rel 收�
   for (const k of bk.IMPORT_SCOPED_KEYS) assert.ok(wc.includes("'" + k + "'"), 'scoped 键与 workbench-core 同步: ' + k);
 });
 
-ok('aiCast 四处 {system,user} 透传，不再拼字符串', () => {
-  assert.strictEqual((wb.match(/aiCast\(\{ system: pr\.system, user: pr\.user \}/g) || []).length, 4);
+ok('aiCast 五处 {system,user} 透传，不再拼字符串', () => {
+  assert.strictEqual((wb.match(/aiCast\(\{ system: pr\.system, user: pr\.user \}/g) || []).length, 5);
   assert.ok(!wb.includes("pr.system + '\\n\\n' + pr.user"));
   assert.ok(wb.includes('const system = isObj && prompt.system'));
   assert.ok(wb.includes('const user = isObj ? String(prompt.user'));

@@ -80,8 +80,8 @@ assert.ok(css.includes('font-size:10.5px'), 'pro 10.5px');
 assert.ok(css.includes('.xwb-head-actions'), '头部文字按钮行');
 assert.ok(css.includes('.xwb-card .xwb-tab{font-size:12px;gap:3px;padding:5px 2px}'), 'tab 12px（商店版 .panel-tabs .panel-tab）');
 // 数据页底部：分享横幅固定条/爆款行/回复占比/空状态
-assert.ok(wb.includes('xwb-share-banner') && wb.includes("t('分享赚会员')"), 'share banner');
-assert.ok(css.includes('.xwb-share-banner{display:flex;align-items:center;gap:6px;margin:6px 11px 8px;min-height:42px'), 'banner size');
+assert.ok(!wb.includes('xwb-share-banner') && !wb.includes('分享赚会员'), 'share banner removed');
+assert.ok(!css.includes('.xwb-share-banner'), 'banner css removed');
 assert.ok(css.includes('.xwb-card .xwb-hitrank{width:18px;height:18px'), 'rank 18');
 assert.ok(css.includes('.xwb-card .xwb-hitreply{margin-top:6px;padding:6px 8px'), 'reply share row');
 assert.ok(wb.includes('xwb-hits-empty'), 'hits empty guide');

@@ -48,7 +48,7 @@ ok(wb.includes('intervalMin: st.hotSyncIntervalMin'), 'interval setting wired');
 ok(wb.includes("data-act=\"set-hotmin\""), 'interval option buttons');
 ok(wb.includes('[5, 10, 15, 30].map((n) =>'), 'interval options 5/10/15/30');
 ok(wb.includes("setToggle('hotAutoSync', '热点自动刷新'"), 'auto toggle in panel settings');
-ok(wb.includes('hotSyncIntervalMin: [5, 10, 15, 30].indexOf(Number(settings.hotSyncIntervalMin))'), 'draft interval normalized default 15');
+ok(wb.includes('hotSyncIntervalMin: [5, 10, 15, 30].indexOf(Number(ns.hotSyncIntervalMin))'), 'draft interval normalized default 15');
 
 // 动效接线：雷达盘图标、负延迟、成功勾选、行捕获/入场/位移/数值滚动
 ok(wb.includes('xwb-radar-dial'), 'scanner dial icon');

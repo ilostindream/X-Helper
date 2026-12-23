@@ -49,11 +49,11 @@ const bkFallback = exportPure(false);
 const bkRuntime = exportPure(true);
 const WC = require('../src/workbench-core.js');
 
-ok('单一来源：导出历史=额外6+账号域36（服务端状态4键不旅行）', () => {
-  assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 40); // round6 +onboard_started
+ok('单一来源：导出历史=额外7+账号域37（服务端状态4键不旅行）', () => {
+  assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 40); // 试用键已删
   assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 40, '无重复');
   const hist = SK.exportHistoryKeys();
-  assert.strictEqual(hist.length, 42); // round3 安全：pro_sync/pro_quota/pro_trial/grok_quota 不随备份旅行
+  assert.strictEqual(hist.length, 44); // pro_sync/pro_quota/grok_quota 不随备份旅行；第七轮 B 作者备注 xamAuthorNotes 入额外键
   for (const k of NEW8) assert.ok(hist.indexOf(k) >= 0, '导出缺 ' + k);
   for (const bad of ['xam_license_v1', 'xam_bridge_v1', 'xam_ai_cfg_v1', 'xam_settings_v1', 'xam_acct_swap_v1', 'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1']) {
     assert.ok(hist.indexOf(bad) < 0, '不应导出 ' + bad);

@@ -100,14 +100,14 @@ let wiringOk = true;
 for (const seg of manifest.content_scripts) for (const f of [...(seg.js || []), ...(seg.css || [])])
   if (!fs.existsSync(path.join(ROOT, f))) { wiringOk = false; console.log('missing', f); }
 ok(wiringOk, 'manifest content_scripts 文件齐全');
-const seg1 = manifest.content_scripts[1].js;
+const seg1 = [...manifest.content_scripts[1].js, ...manifest.content_scripts[2].js]; // 第五轮 B：面板模块在 document_end 段，依赖顺序按 start+end 拼接核
 const before = (a, b, arr) => arr.indexOf(a) >= 0 && arr.indexOf(a) < arr.indexOf(b);
 ok(before('src/text-core.js', 'src/content.js', seg1) && before('src/settings.js', 'src/follower-lens.js', seg1) &&
    before('src/follower-lens-parse.js', 'src/follower-lens.js', seg1) &&
    before('src/earnings-sync-core.js', 'src/earnings-ui.js', seg1) &&
    before('src/benchmarks-core.js', 'src/workbench.js', seg1) &&
-   before('src/workbench-core.js', 'src/workbench.js', seg1) && before('src/onboarding-core.js', 'src/reply-review.js', seg1), '隔离世界依赖顺序');
-const idle = manifest.content_scripts[2].js;
+   before('src/workbench-core.js', 'src/workbench.js', seg1) && before('src/onboarding-core.js', 'src/workbench.js', seg1), '隔离世界依赖顺序');
+const idle = manifest.content_scripts[3].js;
 ok(idle.join() === 'src/x-rank-parse.js,src/x-rank.js', 'idle 段只剩 x-rank（round11 去重注入，依赖 cs1 同 world 先行）');
 for (const page of ['options.html', 'popup.html']) {
   const html = fs.readFileSync(path.join(ROOT, 'src', page), 'utf8');
@@ -116,7 +116,7 @@ for (const page of ['options.html', 'popup.html']) {
   if (page === 'options.html') ok(before('mutual-core.js', 'options.js', scripts) && before('settings.js', 'options.js', scripts), 'options 依赖顺序');
 }
 const bg = fs.readFileSync(path.join(ROOT, 'src/background.js'), 'utf8');
-ok(/importScripts\('text-core\.js', 'sw-core\.js', 'i18n-sw\.js', 'ai-brain-core\.js', 'license-core\.js', 'update-state-core\.js', 'update-check-background\.js', 'pro\/post-tracking\/background\.js', 'store\/payout-feedback\/background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
+ok(/importScripts\('text-core\.js', 'sw-core\.js', 'i18n-sw\.js', 'ai-brain-core\.js', 'license-core\.js', 'update-state-core\.js', 'update-check-background\.js', 'pro\/post-tracking\/background\.js'\)/.test(bg), 'background importScripts 顺序（含 ai-brain-core）');
 for (const [f, guard] of [['earnings-ui.js', '__xamEarningsUi'], ['follower-lens.js', '__xamFollowerLens'],
   ['ai-sprite-front.js', '__xamAiSpriteFront'], ['settings.js', 'XAM.settings) return'],
   ['earnings-tap.js', '__xamEarnTap'], ['workbench.js', '__xamWorkbench'], ['translate.js', '__xamTranslate']]) {

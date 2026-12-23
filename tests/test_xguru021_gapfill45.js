@@ -5,11 +5,10 @@ const wb=fs.readFileSync(path.join(__dirname,'..','src','workbench.js'),'utf8');
 const css=fs.readFileSync(path.join(__dirname,'..','src','workbench.css'),'utf8');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 // 分享横幅：页签正下方固定条，Pro 同样显示（此前对 Pro 隐藏）
-ok(wb.indexOf('xwb-share-banner')>wb.indexOf('xwb-tabs')&&wb.indexOf('xwb-share-banner')<wb.indexOf('id="xwbBody"'),'banner under tabs above body');
-ok(wb.includes("shareBannerEl.hidden = !(tab === 'me' && !wbSetOpen && !wbMemberOpen && !lockedNow);"),'banner shown on data tab incl Pro');
+ok(!wb.includes('xwb-share-banner'),'share banner removed (Stone 2026-12-22)');
+ok(!wb.includes('shareBannerEl'),'banner visibility logic removed');
 ok(!wb.includes('LICb.isPro'),'no Pro hide for banner');
-ok(css.includes('.xwb-share-banner{display:flex;align-items:center;gap:6px;margin:6px 11px 8px;min-height:42px'),'banner size');
-ok(css.includes('font-size:13px;font-weight:600'),'banner 13px semibold');
+ok(!css.includes('.xwb-share-banner'),'banner css removed');
 // 选题卡：单行省略号 + 去写稿
 ok(css.includes('.xwb-topictext{flex:1;min-width:0;font-size:12.5px'),'topic text size');
 ok(css.includes('white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'),'topic single line ellipsis');
