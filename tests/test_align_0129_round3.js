@@ -6,16 +6,16 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 // C1 年报 mood 图 + WAR
-for (const id of ['humble', 'flex', 'shock', 'milestone', 'hype'])
+for (const id of ['flex', 'shock'])
   ok(fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood icon ' + id);
 const manifest = JSON.parse(read('manifest.json'));
 const war = JSON.stringify(manifest.web_accessible_resources);
 ok(war.includes('icons/mood-shock.png'), 'WAR 含 mood 图');
-ok(manifest.version === '1.9.281', '未升版');
+ok(manifest.version === '1.9.282', '未升版');
 
 // C2/C3/C5 workbench 逻辑
 const wb = read('src/workbench.js');
-ok(wb.includes('feedAuthorCard: settings.feedAuthorCard !== false'), 'wbDraft 补 feedAuthorCard');
+ok(wb.includes('feedAuthorCard: ns.feedAuthorCard !== false'), 'wbDraft 补 feedAuthorCard');
 ok(wb.includes("type: 'xam_trend_claim'"), 'trend claim 发送');
 ok(wb.includes("scope: 'exposure'"), 'exposure claim 发送');
 ok(wb.includes('chrome.storage.local.set({ [POS_KEY]'), '面板位置存 chrome.storage');

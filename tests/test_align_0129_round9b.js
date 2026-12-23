@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const content = read('src/content.js'), inject = read('src/inject.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- 1) notes LRU：读/写都刷新，淘汰最久未用 ---- */
 (async () => {
@@ -20,9 +20,11 @@ ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
   const code = [
     'const NOTES_MAX_ENTRIES = 3, NOTES_STORAGE_KEY = "xamAuthorNotes";',
     'const notesMem = new Map();',
+    'const ensureLoaded = async () => true;',
+    'let storageLoadFailed = false;',
     grab('async function persistNotes', '\n    function getAbout'),
-    grab('function getNote', '\n    function setNoteLocal'),
-    grab('function setNoteLocal', '\n    function svgIc'),
+    grab('function getNote', '\n    async function setNoteLocal'),
+    grab('async function setNoteLocal', '\n    function svgIc'),
     '({ notesMem, getNote, setNoteLocal });',
   ].join('\n');
   const H = vm.runInNewContext(code);
@@ -152,25 +154,23 @@ ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
     ok(sent.length === 2 && !sent[1].nonce, '超时后直发不再排队');
   }
 
-  /* ---- 4) mood 双份现状锁（保留待拍板，不擅自单份化） ---- */
+  /* ---- 4) mood 双份现状锁（2026-12-22 模板砍到 2 套，只剩 shock/flex） ---- */
   const SP = require(path.join(ROOT, 'src/share-poster.js'));
   const ids = Object.keys(SP.MOOD_ICONS).sort();
-  ok(ids.join(',') === 'flex,humble,hype,milestone,mindblown,omg,shock,speechless', 'share-poster 内嵌 8 张 mood');
-  for (const id of ['humble', 'flex', 'shock', 'milestone', 'hype']) {
+  ok(ids.join(',') === 'flex,shock', 'share-poster 内嵌 2 张 mood');
+  for (const id of ['flex', 'shock']) {
     const file = fs.readFileSync(path.join(ROOT, 'icons/mood-' + id + '.png'));
     const embedded = Buffer.from(SP.MOOD_ICONS[id].split(',')[1], 'base64');
     ok(file.equals(embedded), 'mood-' + id + ' 文件与内嵌逐字节相同');
   }
-  for (const id of ['omg', 'mindblown', 'speechless']) {
-    ok(!fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood-' + id + ' 只有内嵌无文件');
+  for (const id of ['humble', 'milestone', 'hype', 'omg', 'mindblown', 'speechless']) {
+    ok(!fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood-' + id + ' 已删');
   }
   const war = JSON.parse(read('manifest.json')).web_accessible_resources
     .flatMap((e) => e.resources).filter((r) => r.includes('mood-')).sort();
-  ok(war.join(',') === 'icons/mood-flex.png,icons/mood-humble.png,icons/mood-hype.png,icons/mood-milestone.png,icons/mood-shock.png',
-    'WAR mood 暴露面维持 5 张未扩未撤');
-  ok(read('src/annual-report-modal.js').includes('getStoreAssetUrl(`icons/mood-${iconId}.png`, opts)'),
-    '年度 modal 经 WAR 取 mood 文件');
-  ok(read('src/share-poster.js').includes('round9 B区核查保留双份待拍板'), '双份保留理由已注文件头');
+  ok(war.join(',') === 'icons/mood-flex.png,icons/mood-shock.png',
+    'WAR mood 暴露面 2 张');
+  ok(read('src/share-poster.js').includes('2 套情绪模板'), '模板精简口径已注文件头');
 
   console.log('align-0129-round9b: ' + n + ' passed, 0 failed');
 })().catch((e) => { console.error(e); process.exit(1); });

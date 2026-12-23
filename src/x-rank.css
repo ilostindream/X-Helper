@@ -73,12 +73,12 @@
   align-items: center;
 }
 .xrk-stale { color: #f7931a; }
-.xrk-tools { display: flex; gap: 4px; flex: 0 0 auto; }
+.xrk-tools { display: flex; gap: 2px; flex: 0 0 auto; }
 .xrk-btn {
   border: 0;
-  background: var(--xrk-bg-soft);
+  background: transparent;
   color: var(--xrk-muted);
-  border-radius: 999px;
+  border-radius: 8px;
   width: 26px;
   height: 26px;
   font-size: 13px;
@@ -91,7 +91,7 @@
   font-family: inherit;
 }
 .xrk-btn { transition: background .14s ease, color .14s ease, transform .12s ease; } /* 原版 styles.js .pill-f 动效 + .tools .icon-btn transform .12s */
-.xrk-btn:hover { background: var(--xrk-bg-hover); color: var(--xrk-accent); }
+.xrk-btn:hover { background: var(--xrk-bg-soft); color: var(--xrk-text); }
 .xrk-btn:active { transform: scale(.93); } /* 原版 styles.js .tools .icon-btn:active */
 .xrk-btn:disabled { opacity: .45; cursor: default; }
 .xrk-btn.is-on { color: var(--xrk-accent); background: var(--xrk-accent-soft); }

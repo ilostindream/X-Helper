@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, m); n++; }; // vm 切片跨 realm，原型不同
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 const opt = read('src/options.js'), bg = read('src/background.js'),
   wb = read('src/workbench.js'), lic = read('src/license-core.js');
 
@@ -37,7 +37,7 @@ function exportPure() {
 const EX = exportPure();
 
 // ---- 3) 四键入/不入导出判断 ----
-eq(EX.EXPORT_LOCAL_KEYS, ['xam_unfollow_quota_v1'], '只有取关配额入导出');
+eq(EX.EXPORT_LOCAL_KEYS, ['xam_unfollow_quota_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2'], '取关配额+一次性清理标记入导出（第七轮 B）');
 const histKeys = EX.exportKeyList(true, true);
 ok(histKeys.includes('xam_unfollow_quota_v1'), '配额随历史导出');
 ok(!EX.exportKeyList(false, true).includes('xam_unfollow_quota_v1'), '不勾历史不带配额');

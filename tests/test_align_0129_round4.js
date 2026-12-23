@@ -8,7 +8,7 @@ const wb = read('src/workbench.js'), css = read('src/workbench.css');
 const sprite = read('src/ai-sprite-core.js'), front = read('src/ai-sprite-front.js');
 const rr = read('src/reply-review.js'), rrcss = read('src/reply-review.css');
 const content = read('src/content.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 // A1 thinker 部件动效
 ok(sprite.includes('THINKING_MASCOT_SVG') && sprite.includes('class="an-head"') && sprite.includes('class="an-paw"') && sprite.includes('cx="100"'), 'thinker SVG 部件齐全');

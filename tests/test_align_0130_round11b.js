@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- settings 单 tick 分发器 ---- */
 const set = read('src/settings.js');
@@ -86,9 +86,9 @@ ok(cr.indexOf('return [];') < cr.indexOf("querySelectorAll('article"), '守卫�
 const rr = content.slice(content.indexOf('  function renderRank() {'),
   content.indexOf('  function ensureRankSettings() {'));
 ok(rr.includes('if (document.hidden) { rankStale = true; return; }'), 'renderRank 隐藏页早退');
-ok(rr.includes('if (rankDock && !rankDockOpen && rankHost) { rankStale = true; return; }'), '贴边收起不采集');
-ok(rr.indexOf('!S.showRank') < rr.indexOf('rankDock && !rankDockOpen'), '关榜/离范围先隐藏面板再谈贴边跳过');
-ok(content.includes('if (rankStale) renderRank();'), '展开贴边即补采');
+ok(rr.includes('panelChrome.state.dock && !panelChrome.state.open') && rr.includes('rankStale = true; return;'), '贴边收起不采集（整合外壳口径）');
+ok(rr.indexOf('!S.showRank') < rr.indexOf('panelChrome.state.dock && !panelChrome.state.open'), '关榜/离范围先隐藏面板再谈贴边跳过');
+ok(content.includes('if (rankStale && (!docked || panelChrome.state.open)'), '展开贴边即补采');
 
 /* ---- scan 尾巴门控 ---- */
 const scan = content.slice(content.indexOf('  function scan(dirty) {'),

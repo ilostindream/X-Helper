@@ -61,19 +61,6 @@ check('M4 isXDomainUrl 真值表（evilx.com 不放行）', () => {
 });
 
 /* ---- 变异盲区 M5：年度分档阈值 ---- */
-check('M5 年度推荐模板阈值 500 边界与 detectTier 三档', () => {
-  global.XAM = {};
-  delete require.cache[require.resolve(path.join(ROOT, 'src/annual-report-data.js'))];
-  const api = require(path.join(ROOT, 'src/annual-report-data.js'));
-  assert.strictEqual(api.recommendedTemplateId({ tier: 'tierC', yearEarnings: 499, totalEarnings: 9999 }), 'futu-coffee');
-  assert.strictEqual(api.recommendedTemplateId({ tier: 'tierC', yearEarnings: 500, totalEarnings: 0 }), 'futu-jackpot');
-  assert.strictEqual(api.recommendedTemplateId({ tier: 'tierC', yearEarnings: 0, totalEarnings: 500 }), 'futu-jackpot');
-  assert.strictEqual(api.recommendedTemplateId({ tier: 'tierB' }), 'futu-sprint');
-  assert.strictEqual(api.recommendedTemplateId({ tier: 'tierA' }), 'futu-growth');
-  assert.strictEqual(api.recommendedTemplateId(null), 'futu-growth');
-  assert.strictEqual(api.detectTier({ isBlueVerified: true }, {}), 'tierB');
-  assert.strictEqual(api.detectTier({}, {}), 'tierA');
-});
 
 /* ---- 变异盲区 M6：作者卡 TTL 常量锚定 ---- */
 check('M6 作者洞察 TTL 常量 24h/30min 锚定', () => {

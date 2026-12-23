@@ -1,7 +1,7 @@
-# 商店审核说明草稿（第八轮上架前审计，2026-12-20）
+# 商店审核说明草稿（第八轮上架前审计，2026-12-20；第七轮 D 路文档对齐更新 2026-12-22）
 
-> 草稿，未提交。对应 v1.9.281 定版（2026-12-21）；提交前复核再用。
-> 待 Stone 拍板项不在此预设结论：unlimitedStorage 去留、BYOK redirect、空态构成、mood 单份化、内嵌图改 WAR、icon32/512、收款、WAR/matches 子域通配。
+> 草稿，未提交。对应 v1.9.281 定版（2026-12-21）并同步未定版 0.1.38 选择性对齐变更；提交须等未定版定版出新包，提交前复核再用。icon32 已在仓（icons/icon32.png），icon512 仍缺。
+> 待 Stone 拍板项不在此预设结论：unlimitedStorage 去留、BYOK redirect、空态构成、mood 单份化、内嵌图改 WAR、icon512、WAR/matches 子域通配。Pro 定价已定（月 ¥18/$3.9、季 ¥45/$9.9、年 ¥128/$29，购买通道以官网为准），不在待拍板之列。
 
 ## Single purpose（单一用途，Chrome 必填）
 
@@ -24,7 +24,7 @@ EN: X Helper enhances the X (Twitter) web app for creators: it shows local timel
 | optional `https://*/*` | Optional candidate pool so the user can grant access to exactly one self-chosen HTTPS origin at a time — their own BYOK AI proxy or article source; the wildcard itself is never requested. |
 | optional `http://localhost/*`, `http://127.0.0.1/*` | Optional: only for a user-run local Ollama endpoint or local article testing; never granted by default. |
 | content scripts on x.com/twitter.com (+subdomains) | Renders the in-page panels/markers and reads page responses the user already loaded; MAIN-world scripts reuse the page session in memory only.（子域通配去留待拍板） |
-| web_accessible_resources (21 entries, static images/CSS/SVG only) | Lets x.com pages load the extension's own panel icons, mood/spirit images and chart stylesheet; no code, no user data. |
+| web_accessible_resources (11 entries, static images/CSS/SVG only) | Lets x.com pages load the extension's own panel icons, mood/spirit images and chart stylesheet; no code, no user data. |
 
 无 `nativeMessaging`（原版有、我方已移除）、无 tabs/cookies/scripting/webRequest/downloads/notifications 权限；无 x.com/twitter.com host_permissions（靠 content_scripts matches + 同源请求）。
 
@@ -34,7 +34,7 @@ EN: X Helper enhances the X (Twitter) web app for creators: it shows local timel
 - One disclosed exception in the page MAIN world: `src/xct-signer.js` loads X's own first-party module (`https://abs.twimg.com/x-web/*startup-dynamic-*.js`, origin/path/suffix strictly validated) to compute the x-client-transaction-id signature, identical to the page's own loading; no developer-hosted code is fetched or executed, and nothing runs in the extension context.
 - Remote responses (version check, trending charts, BYOK AI replies, Pro API, article Markdown) are treated as data only (JSON/text parsing with field whitelists and size caps), never executed.
 
-## 与原版 XGuru 0.1.30 权限差异清册
+## 与原版 XGuru 0.1.38 权限差异清册（对齐口径更新至 0.1.38；权限面复核据第二轮深挖：原版 0.1.36 权限面与 0.1.30 同口径，storage/alarms + nativeMessaging optional + x.com/twitter.com/xguru.org host；0.1.38 权限面未单独复核，提交前再对）
 
 - 我方少：`nativeMessaging` optional（原版 local-ai 原生宿主）、host `x.com/*`+`twitter.com/*`+`xguru.org/*`、xguru.org account 内容脚本组。
 - 我方多：`unlimitedStorage`（待拍板）、host 榜单双域（raw.githubusercontent.com、xbangdan.com，原版无榜单功能）、host xhelper.pages.dev（对应原版 xguru.org 位）、optional `https://*/*` 候选池、optional bigmodel/lkeap 两域、optional xarticle.pages.dev、content/WAR matches 子域通配 `*.x.com`/`*.twitter.com`（原版仅 apex，待拍板）。
@@ -45,4 +45,4 @@ EN: X Helper enhances the X (Twitter) web app for creators: it shows local timel
 1. 隐私政策公开 URL 未发布（`docs/privacy.html` 正文已备；启用 GitHub Pages 前先移出 `docs/XGURU-STUDY.md`）。
 2. 真实截图 4 张（1280×800）、宣传图、Edge logo 300×300 文件不在仓。
 3. STORE.md 状态行与 zip 名已随 v1.9.281 定版同步（2026-12-21）。
-4. 收款宣称待 Stone 拍板（见 STORE.md / README 现行文案，未在此预设）。版权/AGPL 口径已定（2026-12-20）：基于 XGuru（AGPL-3.0）二次开发、本项目同以 AGPL-3.0-only 发布，品牌名称与图标不随代码协议授权。
+4. Pro 定价已定（月 ¥18/$3.9、季 ¥45/$9.9、年 ¥128/$29），购买通道以官网为准（见 STORE.md / README 现行文案）；Pro 服务端六接口未上线，文案不得宣称可用。版权/AGPL 口径已定（2026-12-20）：基于 XGuru（AGPL-3.0）二次开发、本项目同以 AGPL-3.0-only 发布，品牌名称与图标不随代码协议授权。

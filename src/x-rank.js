@@ -261,7 +261,7 @@
       if (scanTimer) return; // round10 固定窗口合并：mutation 洪泛时不每批 clear+set
       scheduleScan(400);
     });
-    if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(function(muts){ if(!enabled||scanTimer)return; for(var i=0;i<muts.length;i++){if(muts[i].type==='childList'){scheduleScan(400);break;}} }); observer = true; }
+    if (window.XAM && window.XAM.observeMutations) { window.XAM.observeMutations(function(muts){ if(!enabled||scanTimer)return; if(window.XAM.allOwnedMutations&&window.XAM.allOwnedMutations(muts))return; for(var i=0;i<muts.length;i++){if(muts[i].type==='childList'){scheduleScan(400);break;}} }); observer = true; }
     else observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 

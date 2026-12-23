@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 /* manifest 前提不变：三模块+css 仍 document_idle，版本未升 */
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.281', '未升版');
+ok(mf.version === '1.9.282', '未升版');
 const idleJs = mf.content_scripts.filter((c) => c.run_at === 'document_idle').flatMap((c) => c.js || []);
 const startJs = mf.content_scripts.filter((c) => c.run_at === 'document_start').flatMap((c) => c.js || []);
 for (const f of ['src/article-import.js', 'src/qr-core.js', 'src/share-poster.js']) {
@@ -32,9 +32,8 @@ const wb = read('src/workbench.js');
 ok(wb.includes('function queueSharePoster(open)'), 'workbench 分享排队入口');
 ok(wb.includes('queueSharePoster((SP) => SP.openSharePoster(sharePosterData(), { lang: lang() }))'),
   'xwbShare 点击排队');
-ok(wb.includes('payoutCelebration: pl }));'), '发薪分享排队');
-ok(!/ev\.detail\.handled = true;\s*\n\s*const SP = G\.XAM && G\.XAM\.SharePoster;\s*\n\s*if \(SP\)/.test(wb),
-  '发薪 handled=true 后不再静默吞点击');
+ok(!wb.includes('xam_payout_share'), '发薪庆祝出图引导已删');
+ok(!wb.includes('payoutCelebration'), '工作台无庆祝残留');
 ok(wb.includes('share.whenPoster().then((ready) => { if (ready) shareExposure(); else copyExposureSummary(d); })'),
   '曝光分享先排队、超时才复制摘要降级');
 ok(wb.includes('function ensureOnboardQr()') && wb.includes("document.querySelector('.xwb-ob-qr')"),
@@ -43,11 +42,8 @@ ok(wb.includes('function ensureOnboardQr()') && wb.includes("document.querySelec
 ok((wb.match(/分享海报模块未就绪，请刷新页面/g) || []).length === 2, '未就绪提示沿用既有文案两处');
 
 const earn = read('src/earnings-ui.js');
-ok(earn.includes('window.XAM.share.whenPoster().then(openPayoutPoster)'), 'earnings 兜底直开排队');
+ok(!earn.includes('openPayoutPoster') && !earn.includes('xam_payout_share'), 'earnings 庆祝出图引导已删');
 
-const ar = read('src/annual-report-render.js');
-ok((ar.match(/qrWait\.whenReady\(15000\)/g) || []).length === 2,
-  '年报 renderCanvas/drawAnnualThumbs 出图前等 qr-core（15s 上限）');
 
 const sa = read('src/store-adapter.js');
 ok(sa.includes('whenPoster: (timeoutMs, isCancelled)') && sa.includes('whenReady: (timeoutMs)'),

@@ -152,6 +152,21 @@
       steps: hours ? [[L3('累计曝光', 'Views', '累計表示'), Math.round(views).toLocaleString('en-US')], [L3('统计时长', 'Elapsed time', '経過時間'), L3((+hours.toFixed(2)) + ' 小时', (+hours.toFixed(2)) + 'h', (+hours.toFixed(2)) + ' 時間')]] : [],
     }) + '</span>';
   };
+  // 0.1.36 view.js radarMetrics 加速徽章：前/最近流速+涨幅悬浮明细
+  const accelBadgeHtml = (x) => {
+    const change = C.acceleration ? C.acceleration(x, Date.now()) : null;
+    if (!change) return '';
+    const label = L3('正在加速', 'Accelerating', '加速中');
+    const rate = (n) => L3(exactCount(n) + ' 次/小时', exactCount(n) + ' views/hr', exactCount(n) + ' 回/時');
+    const rows = [
+      [L3('前一段流速', 'Previous pace', '前の速度'), rate(change.previous)],
+      [L3('最近一段流速', 'Latest pace', '最近の速度'), rate(change.current)],
+      [L3('涨幅', 'Increase', '増加率'), '+' + (+change.growthPct.toFixed(1)) + '%'],
+    ];
+    const desc = rows.map(([k, v]) => k + ' ' + v).join(', ');
+    return '<span class="xwb-radar-acceleration" tabindex="0" role="group" aria-label="' + esc(label) +
+      '" aria-description="' + esc(desc) + '" title="' + esc(desc) + '">↗ ' + esc(label) + '</span>';
+  };
   // 支付 logo 照原版 view.js:1257-1289
   const PAY_LOGOS = {
     alipay: `<svg class="pay-ic pay-alipay" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -266,6 +281,11 @@
   let formulaAutoTried = '';
   let formulaError = null; // {key,msg} 商店版 view.js:2295 formulaError/formulaErrorKey 切片键控错误条
   let myFormula = null; // {text,topics,at,days} AI 爆款公式缓存
+  // 0.1.36 粉丝洞察：展开态/筛选/busy 与本地缓存（xam_follower_insights_v1 分账）
+  // Stone 2026-12-22 定：入口默认折叠，展开态不持久化（刷新/重开面板回折叠），点入口才展开。
+  let fanOpen = false, fanFilter = '', fanBusy = false, fanBusyOwner = '', fanError = '', fanPlaying = false;
+  let fanData = null, fanDataOwner = '', fanLoadedFor = '', fanChecked = false;
+  let fanTopicsBusyOwners = new Set(), fanTopicsError = ''; // busy 按账号记：切号后旧账号在途生成不占新账号按钮
   let polishTpl = 'natural', polishOut = '', insightTopic = 'followers', insightOut = '';
   // v0.1.21 复查补齐：区间汇总/自由提问/趋势解读/分身形象/图库/热点动效状态
   let insightRange = 28, askOut = '', askHistory = [], trendOut = '';
@@ -388,8 +408,8 @@
   // 审计 C 批：Grok 周额度 / Pro 客户端状态 / 庆祝第二步 / 聚光灯
   let grokQuota = null, grokQuotaBusy = false;
   let proSyncState = { phase: 'idle', lastSyncAt: null, note: '', code: '' };
-  let proQuota = null, proPacks = null, proPacksBusy = false, proTrial = null, proBusy = false;
-  let celebrateStep = 1, celebratePersonaDraft = null, proTrialUrlDraft = '';
+  let proQuota = null, proPacks = null, proPacksBusy = false, proBusy = false;
+  let celebrateStep = 1, celebratePersonaDraft = null;
   let onboardDismissed = false; // 原版 dismiss-onboard 会话内关闭 view.js:2107/main.js:4606
   let spotlightEl = null, spotlightStepShown = null, spotlightDismissed = null, homeHintPending = null;
   let spotlightDismissedMap = null, homeHintMap = null, onboardStartedMap = null; // round6 按账号分账（原版 store.js acct 字段）
@@ -419,6 +439,7 @@
     // 选定时区同步进 tz.setCurrent，作者卡/年报/快照首帧前同口径。
     try { const T = G.XAM && G.XAM.Timezone; if (T && T.setCurrent) T.setCurrent(resolveZone()); } catch (e) {}
     applyVisibility(); applyDisplayMode();
+    scheduleRender(); // 第四轮 B：设置热切换后重绘（语言/隐藏收益等不滞留旧渲染）
   }
   function applyDisplayMode() {
     if (!root) return;
@@ -872,10 +893,6 @@
         '<button type="button" class="xwb-tab' + (tab === 'hot' ? ' on' : '') + '" data-tab="hot" role="tab" aria-selected="' + (tab === 'hot') + '">' + IC.hot + t('热点') + '<i class="xwb-tabnum" id="xwbHotNum"></i></button>' +
         '<button type="button" class="xwb-tab' + (tab === 'bench' ? ' on' : '') + '" data-tab="bench" role="tab" aria-selected="' + (tab === 'bench') + '">' + IC.bench + t('对标') + '<i class="xwb-tabnum" id="xwbBenchNum"></i></button>' +
       '</div>' +
-      '<button type="button" class="xwb-share-banner" id="xwbShareBanner" hidden>' +
-         '<span class="xwb-share-ava" aria-hidden="true">' + (Sprite.GIFT_SPIRIT_SVG || Sprite.PRO_MASCOT_SVG || '') + '</span>' +
-        '<span class="xwb-share-txt">' + t('分享赚会员') + '</span>' +
-        '<span class="xwb-share-go">' + t('去分享') + ' ›</span></button>' +
       '<div class="xwb-body" id="xwbBody"></div>' +
       '<div class="xwb-foot"><span class="xwb-foot-meta"><span class="xwb-sync xwb-sync-st" id="xwbSync" role="status" aria-live="polite"><i></i><span>' + esc(t('本地数据')) + '</span></span>' + versionBtnHtml('xwb-foot-ver') + '</span>' +
         '<span class="xwb-footlinks">' +
@@ -1126,8 +1143,6 @@
       } catch (e) {}
       if (!done) { try { window.open('https://x.com/notifications', '_blank', 'noopener'); } catch (e) {} }
     });
-    const shareBanner = $('xwbShareBanner');
-    if (shareBanner) shareBanner.addEventListener('click', (e) => { if (untrustedEvent(e)) return; syntheticClick($('xwbShare')); });
     ($('xwbShare') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; openSharePosterUi(); });
     ($('xwbScribe') || { addEventListener() {} }).addEventListener('click', (e) => {
       if (untrustedEvent(e)) return;
@@ -1170,7 +1185,11 @@
       if (act.classList.contains('ob-backdrop') && e.target !== act) return;
       const a = act.getAttribute('data-act');
       const v = act.getAttribute('data-v') || '';
-      if (a === 'copy-version') { copyVersion(v); }
+      if (a && a.indexOf('deep-read-') === 0) {
+        const DR = G.XAM && G.XAM.deepReadStudio;
+        if (DR && DR.onPanelClick) DR.onPanelClick(a, v, act, e);
+      }
+      else if (a === 'copy-version') { copyVersion(v); }
       else if (a === 'open-update-peek') { openUpdatePeek(); }
       else if (a === 'hot-filter') { const prevTop = ($('xwbBody') || {}).scrollTop || 0; settings.workbenchHotFilter = v; saveSettings({ workbenchHotFilter: v, hotFilterV: 3 }); recordDiag('info', 'radar.filter', { filter: v }); render(); returnHotToTop(prevTop); }
       else if (a === 'hot-refresh') {
@@ -1247,6 +1266,20 @@
       else if (a === 'hit-draft') draftFromHit(v, act);
       else if (a === 'my-formula') genMyFormula(true);
       else if (a === 'topic-draft') { const W=G.XAM&&G.XAM.workbench; if(W&&W.openWriting) { const BCt=G.XAM&&G.XAM.BenchmarksCore; const sk=BCt&&BCt.formulaSliceKey?BCt.formulaSliceKey({kind:hitKind,rangeDays:hitDays,sortBy:hitSort,lang:lang()}):''; const mfE=myFormula&&myFormula.slices?myFormula.slices[sk]:null; const idea=mfE&&mfE.bullets&&mfE.bullets.length?mfE.bullets.join('\n'):''; W.openWriting(v, act, { sourceType: 'formula-topic', freeWrite: true, topic: v, idea }); } } // 商店版 main.js:7777 公式选题带 sourceType/topic/idea（view.js:5134 headline「按近期爆款公式…」），idea=当前切片公式 bullets，不串全局
+      else if (a === 'fan-open') { fanOpen = !fanOpen; if (fanOpen) { fanFilter = ''; fanSync(false); } render(); }
+      else if (a === 'fan-refresh') fanSync(true);
+      else if (a === 'fan-list') {
+        fanFilter = v; fanPlaying = false; render();
+        // 键盘钻入/返回后原按钮已不存在（data-act 回焦匹配不到新视图），
+        // 焦点掉 body：键盘激活（detail=0）时落返回钮/入口钮，鼠标不抢。
+        if (e.detail === 0) {
+          const tgt = v ? root.querySelector('[data-act="fan-list"][data-v=""]')
+            : root.querySelector('.fi-entry');
+          if (tgt) tgt.focus({ preventScroll: true });
+        }
+      }
+      else if (a === 'fan-topics') fanGenTopics();
+      else if (a === 'fan-draft') { const W=G.XAM&&G.XAM.workbench; if (W && W.openWriting && v) W.openWriting('', act, { sourceType: 'free', freeWrite: true, topic: v }); }
       else if (a === 'set-back' || a === 'set-cancel') closePanelSettings();
       else if (a === 'set-tab') { wbSetTab = v; wbClearArm = false; render(); }
       else if (a === 'set-mode') { wbDraft.wbDisplayMode = v; render(); }
@@ -1256,6 +1289,7 @@
       else if (a === 'tz-toggle') { tzPopOpen = !tzPopOpen; if (!tzPopOpen) tzQuery = ''; render(); if (tzPopOpen) { const inp = $('xwbTzQuery'); if (inp) inp.focus(); const on = root.querySelector('#xwbTzList [aria-selected="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); } }
       else if (a === 'tz-pick') { wbDraft.timezone = v; tzPopOpen = false; tzQuery = ''; render(); const trig = root.querySelector('.xwb-tz-trigger'); if (trig) trig.focus({ preventScroll: true }); }
       else if (a === 'set-toggle') { wbDraft[v] = !wbDraft[v]; render(); }
+      else if (a === 'set-choice' && act.closest('[data-set-choice="notificationPeopleStyle"]')) { wbDraft.notificationPeopleStyle = v === 'native' ? 'native' : 'cards'; render(); } // 0.1.36 通知显示方式
       else if (a === 'set-peek') { wbDraft.aiSpritePeekFreq = v; render(); }
       else if (a === 'set-peek-normal') { wbDraft.aiSpritePeekFreq = 'normal'; render(); }
       else if (a === 'set-rg-freq-normal') { wbDraft.replyReviewFreq = 'normal'; render(); }
@@ -1279,8 +1313,6 @@
       else if (a === 'mem-sync-pull') proSyncPull();
       else if (a === 'mem-packs') proLoadPacks(true);
       else if (a === 'mem-pack-install') proInstallPack(v);
-      else if (a === 'mem-trial-submit') proTrialSubmit();
-      else if (a === 'mem-trial-status') proTrialStatus();
       else if (a === 'mem-manage') { try { window.open((brain() && brain().BILLING_URL) || 'https://xhelper.yoxp.com/account/billing', '_blank', 'noopener'); } catch (e) {} }
       else if (a === 'celebrate-persona-chip') {
         const OC = onboardCore();
@@ -1447,10 +1479,13 @@
       if (e.target.id === 'xwbTzQuery') { tzQuery = e.target.value; const list = $('xwbTzList'); if (list) list.innerHTML = tzListHtml(); }
       if (e.target.id === 'xwbBmImportText') bmImportText = e.target.value; // 重绘不丢导入文本
       if (e.target.id === 'xwbCelePersona') celebratePersonaDraft = e.target.value.slice(0, 2500); // 商店版 copilot.js:19 MAX_PERSONA_LEN=2500
-      if (e.target.id === 'xwbTrialUrl') proTrialUrlDraft = e.target.value;
       if (e.target.id === 'xwbLicKey' && e.inputType === 'insertFromPaste' && !e.isComposing) activateLicense(); // 商店版 pro/membership/controller.js:248-255 handleInput：粘贴激活码自动激活
       if (e.target.id === 'xwbArticleTopic' || e.target.id === 'xwbArticleMaterial') { studioDraftInputs[e.target.id] = e.target.value; queueArticleSave(); }
       if (e.target.id === 'xwbBmCardEdit' && bmCardEdit) { bmCardEdit.draft = e.target.value; const cc = $('xwbBmCardCount'); if (cc) cc.textContent = e.target.value.length + '/800'; }
+      if (e.target.hasAttribute && e.target.hasAttribute('data-deep-read-search')) {
+        const DR = G.XAM && G.XAM.deepReadStudio;
+        if (DR && DR.onPanelInput) DR.onPanelInput(e.target);
+      }
     });
     // 商店版 view.js:6753-6763 guardImeDefaults + main.js:4157/7501：IME 组词中 Esc 不触发
     // search 清空/原生 dialog 关闭、Enter 不触发 form 提交（捕获先于下方 keydown 的 isImeEvent 早退）
@@ -1483,7 +1518,6 @@
         return;
       }
       if (e.target.id === 'xwbLicKey' && e.key === 'Enter') { e.preventDefault(); activateLicense(); return; } // 商店版 pro/membership/controller.js:257-262 handleKeydown：激活码框 Enter 直接激活（trusted/IME 守卫已在上方）
-      if (e.target.id === 'xwbTrialUrl' && e.key === 'Enter') { e.preventDefault(); if (!proBusy) { proTrialUrlDraft = e.target.value; proTrialSubmit(); } return; } // 商店版 share-trial/panel.js:433-435 帖子链接框 Enter 触发核验；咱们分享得试用框 Enter 提交审核同口径，busy 时与提交钮 disabled 一致不重复提交
       if (e.target.id === 'xwbBenchInput' && e.key === 'Enter') addBenchmark();
       if (e.key === 'Enter' && e.target.id === 'xwbLibQuery') { studioQuery = e.target.value.trim(); render(); }
       if (e.key === 'Enter' && e.target.id === 'xwbBenchSearch') { bmQuery = e.target.value.trim().toLowerCase(); render(); }
@@ -1504,14 +1538,17 @@
         const tablistEl = tabEl.closest('[role="tablist"]');
         const tabs = Array.from((tablistEl || root).querySelectorAll('[role="tab"]')); const i = tabs.indexOf(tabEl);
         const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-        e.preventDefault(); syntheticClick(tabs[j]); const nt = (tablistEl || root).querySelectorAll('[role="tab"]')[j]; if (nt) nt.focus();
+        e.preventDefault(); syntheticClick(tabs[j]);
+        // 设置页签点击触发 render 整段替换，旧 tablist 已摘除：须从 root
+        // 重新查新页签回焦，旧口径 focus 落 detached 节点直接丢焦。
+        const nt = root.querySelectorAll('[role="tab"]')[j]; if (nt) nt.focus();
       }
     });
     if (firstBind) document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.isTrusted !== false && !e.defaultPrevented && !(C.isImeEvent && C.isImeEvent(e)) && expPortal && expPortal.innerHTML) { e.stopPropagation(); closeExposure(); } });
     // 弹窗焦点陷阱：aria-modal 弹窗打开时 Tab 只在弹窗内循环，Esc 关巡检设置
     if (firstBind) document.addEventListener('keydown', (e) => {
       // round5 无障碍 P1：照原版 main.js:9640-9647 全局守卫——合成/defaultPrevented/
-      // 原生 dialog[open]/shadow 宿主（annual 等）层内事件不抢，防一键关两层与 Tab 卡死
+      // 原生 dialog[open]/shadow 宿主层内事件不抢，防一键关两层与 Tab 卡死
       if (e.isTrusted === false || e.defaultPrevented) return;
       try { const path = e.composedPath ? e.composedPath() : []; if (path.some((n) => n && n.tagName === 'DIALOG' && n.open)) return; } catch (err) {}
       if (document.activeElement && document.activeElement.shadowRoot) return;
@@ -2075,7 +2112,7 @@
     if (!analysisOpen || !root) return;
     if (!analysisPortal || !analysisPortal.isConnected) {
       analysisPortal = document.createElement('div');
-      analysisPortal.className = 'xwb-analysis-portal';
+      analysisPortal.className = 'xwb-analysis-portal'; analysisPortal.setAttribute('data-xam-owned', '1');
       document.body.appendChild(analysisPortal); lockScroll('analysis');
     }
     const topics = C.INSIGHT_TOPICS.map((x) =>
@@ -2391,8 +2428,12 @@
     savePanelPos(c.x, c.y); // A14b chrome.storage 落盘
   }
   function saveSettings(patch) {
-    // 单字段保存走 settings 乐观锁 patch，不整包冲掉其他页签刚存的字段
-    if (patch && G.XAM.settings && G.XAM.settings.saveSettings) { G.XAM.settings.saveSettings(patch, () => {}); return; }
+    // 单字段保存走 settings 乐观锁 patch，不整包冲掉其他页签刚存的字段；
+    // 写失败（配额压满/冲突耗尽）明示，不让开关看起来存下、刷新又还原
+    if (patch && G.XAM.settings && G.XAM.settings.saveSettings) {
+      G.XAM.settings.saveSettings(patch, (now, err) => { if (err) showFlash(t('保存失败，请重试')); });
+      return;
+    }
     // 首次加载完成前整包直写会把存量设置冲成一两个字段：未加载时先读存量合并再写
     try {
       if (settingsLoaded) { chrome.storage.local.set({ [STORE]: settings }, () => void chrome.runtime.lastError); return; }
@@ -2798,10 +2839,14 @@
   function hotSyncOnce(force) {
     if (hotSyncing) return;
     hotSyncing = true;
+    // 第四轮 C：多页签 claim 防重复重放，只有一个页签真正重放热点查询
+    let hotClaimRid = '';
+    const releaseHotClaim = () => { if (hotClaimRid && G.XAM && G.XAM.releaseClaim) G.XAM.releaseClaim('hot-auto-sync', hotClaimRid); hotClaimRid = ''; };
+    const beginHotSync = () => {
     try {
       chrome.storage.local.get(['xam_settings_v1', HOT_TPL_KEY, HOT_RES, HOT_CACHE_KEY], (r) => {
         const st = (r && r['xam_settings_v1']) || {};
-        if (st.hotAutoSync === false && !force) { hotSyncing = false; return; }
+        if (st.hotAutoSync === false && !force) { hotSyncing = false; releaseHotClaim(); return; }
         const rec = r && r[HOT_TPL_KEY];
         const now = Date.now();
         hotRec = (r && r[HOT_RES]) || hotRec;
@@ -2811,7 +2856,7 @@
           cacheRec && C.hasCurrentHotItems(cacheRec.items, now, account && account.handle) ? C.num(cacheRec.updatedAt) : 0);
         // 429 限流冷却连手动刷新也拦截：越刷越限流；其余错误允许手动重试
         if (now < retryAt && hotRec && Number(hotRec.status) === 429) {
-          hotSyncing = false;
+          hotSyncing = false; releaseHotClaim();
           if (force) { showFlash(t('已触发限流保护，稍后自动恢复')); if (tab === 'hot') render(); }
           return;
         }
@@ -2820,7 +2865,7 @@
           // 原版 first = 热点页 && !hasCurrentRadarItems（已过滤池）；咱们池未预过滤，
           // 必须按 mergeRadar 门槛判定，低浏览被动帖不能冒充已有热点压制首刷
           first: tab === 'hot' && !C.hasCurrentHotItems(radarItems, now, account && account.handle),
-          visible: document.visibilityState === 'visible', settingsOpen: wbSetOpen, intervalMin: st.hotSyncIntervalMin })) { hotSyncing = false; return; }
+          visible: document.visibilityState === 'visible', settingsOpen: wbSetOpen, intervalMin: st.hotSyncIntervalMin })) { hotSyncing = false; releaseHotClaim(); return; }
         hotSyncStartedAt = now; hotResult = null;
         hotCapture = force ? captureHotRows() : null;
         if (tab === 'hot') render();
@@ -2836,7 +2881,9 @@
           if (!['ok', 'limited', 'login'].includes(finalOutcome)) {
             try { if (scanVisibleHot(false) > 0) finalOutcome = 'visible'; } catch (e) {}
           }
-          const prev = (r && r[HOT_RES]) || {};
+          // 第四轮 C：settle 基于最新值合并——重放期间别的页签可能已写
+          // successAt/failCount，按开始时的旧快照整包写回会把新值冲掉。
+          const finishSettle = (prev) => {
           if (finalOutcome === 'ok') {
             hotRec = { successAt: Date.now(), status: status || 200, failCount: 0, retryAt: 0, reason: '' };
           } else if (finalOutcome === 'visible') {
@@ -2853,11 +2900,19 @@
             });
           }
           try { chrome.storage.local.set({ [HOT_RES]: hotRec }, () => { if (chrome.runtime && chrome.runtime.lastError) markHotStorageFailed(); }); } catch (e) { markHotStorageFailed(); }
-          hotSyncing = false; hotSyncStartedAt = 0;
+          hotSyncing = false; hotSyncStartedAt = 0; releaseHotClaim();
           if (force && (finalOutcome === 'ok' || finalOutcome === 'visible')) {
             hotResult = { at: Date.now(), success: finalOutcome === 'ok' };
           }
           if (tab === 'hot') { render(); applyHotReveal(); }
+          };
+          try {
+            chrome.storage.local.get([HOT_RES], (lr) => {
+              const latest = (!chrome.runtime.lastError && lr && lr[HOT_RES]) || (r && r[HOT_RES]) || {};
+              // 非 ok 结果不许把别的页签刚写的 successAt 冲掉（prev 合并已保留，此处再兜底取新）
+              finishSettle(latest);
+            });
+          } catch (e) { finishSettle((r && r[HOT_RES]) || {}); }
         };
         const waiter = (ev) => {
           // 验章：inject 已回显 hotNonce，waiter 须验 nonce+origin+reqId（我方加固，原版无）
@@ -2879,7 +2934,14 @@
         }, C.HOT_SYNC_TIMEOUT_MS);
         hotPost({ type: 'sync', reqId: now });
       });
-    } catch (e) { hotSyncing = false; }
+    } catch (e) { hotSyncing = false; releaseHotClaim(); }
+    };
+    if (G.XAM && G.XAM.claim) {
+      G.XAM.claim('hot-auto-sync', 60000, (ok, rid) => {
+        if (!ok) { hotSyncing = false; if (force) showFlash(L3('另一页签正在同步热点，请稍候', 'Hot sync is running in another tab', '別のタブで同期中です')); return; }
+        hotClaimRid = rid || ''; beginHotSync();
+      });
+    } else beginHotSync();
   }
   function startHotSync() {
     try { hotPost({ type: 'arm', nonce: HOT_NONCE }); } catch (e) {}
@@ -3449,30 +3511,38 @@
     return s;
   }
   function openPanelSettings() {
+    // 第七轮 B：草稿从 normed 设置构造。loadData 里 settings 是 raw 存量，
+    // 远古用户（timezone=Asia/Shanghai 无 tzV、巡检 24/5 无版本标记等）
+    // 草稿若照 raw 构造，保存 patch 又强制 tzV:2，一次性迁移被永久绕过、
+    // 旧默认被冻结成显式选择。先 normSettings 跑完迁移再建草稿。
+    const ns = (G.XAM && G.XAM.settings && G.XAM.settings.normSettings) ? G.XAM.settings.normSettings(settings) : settings;
     wbDraft = {
       wbDisplayMode: isDockMode() ? 'dock' : 'float',
-      lang: ['auto', 'zh', 'en', 'ja'].indexOf(settings.lang) >= 0 ? settings.lang : 'auto', // 商店版 view.js:3331/3394 auto/zh/en；咱们多 ja（options 同口径），草稿须保留 ja 否则保存面板设置把 ja 覆盖成 auto
-      timezone: typeof settings.timezone === 'string' && settings.timezone ? settings.timezone : 'auto',
-      showHeat: settings.showHeat !== false,
-      feedAuthorCard: settings.feedAuthorCard !== false,
-      feedViewsCount: settings.feedViewsCount !== false && settings.showViews !== false,
-      earnAutoSync: settings.earnAutoSync !== false,
-      earnSyncIntervalMin: [3, 5, 10, 15, 30].indexOf(Number(settings.earnSyncIntervalMin)) >= 0 ? Number(settings.earnSyncIntervalMin) : 3,
-      hotAutoSync: settings.hotAutoSync !== false,
-      hotSyncIntervalMin: [5, 10, 15, 30].indexOf(Number(settings.hotSyncIntervalMin)) >= 0 ? Number(settings.hotSyncIntervalMin) : 15,
-      aiSpriteFront: settings.aiSpriteFront !== false,
-      aiSpriteQuotes: settings.aiSpriteQuotes !== false,
-      aiSpritePeekFreq: settings.aiSpritePeekFreq === 'low' ? 'low' : 'normal',
-      aiSpritePeekCooldownMin: Math.min(1440, Math.max(5, Math.round(Number(settings.aiSpritePeekCooldownMin)) || 45)),
-      aiSpritePeekDailyMax: Math.min(50, Math.max(1, Math.round(Number(settings.aiSpritePeekDailyMax)) || 5)),
-      aiSpriteReplyStyle: String(settings.aiSpriteReplyStyle || ''),
-      aiSpriteTweetEntry: settings.aiSpriteTweetEntry !== false,
-      replyReviewAuto: settings.replyReviewAuto !== false,
-      replyReviewWindowHours: [12, 24, 48, 168].indexOf(Number(settings.replyReviewWindowHours)) >= 0 ? Number(settings.replyReviewWindowHours) : 12, // 商店版 core/reply-guard.js:16 DEFAULT_WINDOW_HOURS=12（旧回退 24 与 settings 迁移口径不一致）
-      replyReviewBatchLimit: [3, 5, 8, 10].indexOf(Number(settings.replyReviewBatchLimit)) >= 0 ? Number(settings.replyReviewBatchLimit) : 10, // 商店版 core/reply-guard.js:17 DEFAULT_BATCH_LIMIT=10（旧回退 5）
-      replyReviewFreq: settings.replyReviewFreq === 'high' || settings.replyReviewFreq === 'low' ? settings.replyReviewFreq : 'normal',
-      replyReviewVoiceHandle: String(settings.replyReviewVoiceHandle || '').replace(/^@+/, '').toLowerCase(),
-      aiEngineMode: brain() ? brain().resolveEngine(settings) : 'custom', // 三引擎可选（遗漏#1）
+      lang: ['auto', 'zh', 'en', 'ja'].indexOf(ns.lang) >= 0 ? ns.lang : 'auto', // 商店版 view.js:3331/3394 auto/zh/en；咱们多 ja（options 同口径），草稿须保留 ja 否则保存面板设置把 ja 覆盖成 auto
+      timezone: typeof ns.timezone === 'string' && ns.timezone ? ns.timezone : 'auto',
+      showHeat: ns.showHeat !== false,
+      feedAuthorCard: ns.feedAuthorCard !== false,
+      feedViewsCount: ns.feedViewsCount !== false && ns.showViews !== false,
+      earnAutoSync: ns.earnAutoSync !== false,
+      earnSyncIntervalMin: [3, 5, 10, 15, 30].indexOf(Number(ns.earnSyncIntervalMin)) >= 0 ? Number(ns.earnSyncIntervalMin) : 3,
+      hotAutoSync: ns.hotAutoSync !== false,
+      hotSyncIntervalMin: [5, 10, 15, 30].indexOf(Number(ns.hotSyncIntervalMin)) >= 0 ? Number(ns.hotSyncIntervalMin) : 15,
+      aiSpriteFront: ns.aiSpriteFront !== false,
+      aiSpriteQuotes: ns.aiSpriteQuotes !== false,
+      aiSpritePeekFreq: ns.aiSpritePeekFreq === 'low' ? 'low' : 'normal',
+      aiSpritePeekCooldownMin: Math.min(1440, Math.max(5, Math.round(Number(ns.aiSpritePeekCooldownMin)) || 45)),
+      aiSpritePeekDailyMax: Math.min(50, Math.max(1, Math.round(Number(ns.aiSpritePeekDailyMax)) || 5)),
+      aiSpriteReplyStyle: String(ns.aiSpriteReplyStyle || ''),
+      aiSpriteTweetEntry: ns.aiSpriteTweetEntry !== false,
+      replyReviewAuto: ns.replyReviewAuto !== false,
+      notificationPeopleStyle: ns.notificationPeopleStyle === 'native' ? 'native' : 'cards',
+      metricAutoPeek: ns.metricAutoPeek !== false,
+      updateAutoPeek: ns.updateAutoPeek !== false,
+      replyReviewWindowHours: [12, 24, 48, 168].indexOf(Number(ns.replyReviewWindowHours)) >= 0 ? Number(ns.replyReviewWindowHours) : 12, // 商店版 core/reply-guard.js:16 DEFAULT_WINDOW_HOURS=12（旧回退 24 与 settings 迁移口径不一致）
+      replyReviewBatchLimit: [3, 5, 8, 10].indexOf(Number(ns.replyReviewBatchLimit)) >= 0 ? Number(ns.replyReviewBatchLimit) : 10, // 商店版 core/reply-guard.js:17 DEFAULT_BATCH_LIMIT=10（旧回退 5）
+      replyReviewFreq: ns.replyReviewFreq === 'high' || ns.replyReviewFreq === 'low' ? ns.replyReviewFreq : 'normal',
+      replyReviewVoiceHandle: String(ns.replyReviewVoiceHandle || '').replace(/^@+/, '').toLowerCase(),
+      aiEngineMode: brain() ? brain().resolveEngine(ns) : 'custom', // 三引擎可选（遗漏#1）
       persona: '', personaLoaded: false, personaDirty: false
     };
     wbSetOpen = true; wbSetTab = 'general'; wbClearArm = false; tzPopOpen = false; tzQuery = '';
@@ -3616,7 +3686,7 @@
     // 焦点在 X 页面输入框时不抢（程序化打开不打断打字）。
     if (focusInPanel) { const bk = root && root.querySelector('[data-act="mem-back"]'); if (bk) bk.focus({ preventScroll: true }); }
     // 原版 membership.open 返回 dialog，access await close 后复验续跑；
-    // 返回 close 监听兼容对象（关面板/已激活时触发，同年度宿主口径）
+    // 返回 close 监听兼容对象（关面板/已激活时触发，同既有宿主口径）
     return { addEventListener: (ev, cb) => {
       if (ev !== 'close' || typeof cb !== 'function') return;
       const iv = setInterval(() => {
@@ -3664,7 +3734,8 @@
       wbLicMsg = r && r.ok ? t('✅ 激活成功，Pro 已解锁')
         : (r && r.reason === 'expired' ? t('⏰ 这枚激活码已过期，请使用新的激活码')
           : (r && r.reason === 'storage' ? L3('未能保存会员状态，请重试', 'Could not save membership state — please retry', '会員状態を保存できませんでした。再試行してください') // round6: 原版 controller.js:451 保存失败独立分型
-          : t('❌ 激活码无效，请核对是否复制完整')));
+          : (r && r.reason === 'format' ? L3('❌ 这不像一枚激活码：应是 XH1. 开头的一整串，请确认没有粘错内容、没有漏掉首尾', '❌ This does not look like an activation code: one long string starting with XH1. — check you pasted the right text, in full', '❌ アクティベーションコードらしくありません：XH1. で始まる一続きの文字列のはずです。貼り間違いや欠けがないか確認してください')
+          : L3('❌ 激活码校验没通过：复制看似完整但内容可能被改动或不是本产品的激活码，请从购买处重新复制一整串再试', '❌ Activation code verification failed: it may have been altered, or is not for this product — copy the full string again from where you bought it', '❌ コードの検証に失敗しました：改変されたか別製品のコードかもしれません。購入元から一続きでコピーし直してください'))));
       paintProBadge(); render();
     }).catch(() => { wbLicMsg = t('❌ 激活码无效，请核对是否复制完整'); render(); });
   }
@@ -3724,7 +3795,7 @@
       (isPro ? '' : ' <button type="button" class="xwb-patrol-more" data-act="open-pro">' + esc(L3('立即开通', 'Upgrade now', '今すぐアップグレード')) + '</button>') + '</div>';
   }
 
-  /* ---------- Pro 客户端（遗漏#20）：云同步/托管额度/分身包/分享试用 ----------
+  /* ---------- Pro 客户端（遗漏#20）：云同步/托管额度/分身包（分享得试用已删） ----------
    * 全部经 background xam_pro_* 消息；服务端缺失时明确降级文案，不造假成功。 */
   function proMsg(type, extra) {
     return new Promise((resolve) => {
@@ -3743,12 +3814,11 @@
   }
   function loadProClientState() {
     try {
-      chrome.storage.local.get(['xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1'], (r) => {
+      chrome.storage.local.get(['xam_pro_sync_v1', 'xam_pro_quota_v1'], (r) => {
         if (r && r.xam_pro_sync_v1) proSyncState = Object.assign({}, proSyncState, r.xam_pro_sync_v1,
           proSyncState.phase === 'syncing' ? { phase: 'idle' } : {});
         // round3 安全：本地状态读入过归一，crafted 备份/脏存储不原样进展示
         if (r && r.xam_pro_quota_v1 && typeof r.xam_pro_quota_v1 === 'object') proQuota = r.xam_pro_quota_v1;
-        if (r && r.xam_pro_trial_v1) { const B = brain(); proTrial = B && B.normalizeTrial ? B.normalizeTrial(r.xam_pro_trial_v1) : null; }
         if (wbMemberOpen) render();
       });
     } catch (e) {}
@@ -3855,37 +3925,6 @@
     scheduleProAutoSync();
     render();
   }
-  async function proTrialSubmit() {
-    const B = brain();
-    const url = String(proTrialUrlDraft || '').trim();
-    if (!B || !B.isSharePostUrl(url)) { wbLicMsg = L3('请粘贴你分享帖的链接（x.com/账号/status/数字）', 'Paste your share post link (x.com/handle/status/id)', 'シェア投稿リンクを貼ってください（x.com/handle/status/id）'); render(); return; }
-    proBusy = true; render();
-    const res = await proMsg('xam_pro_trial_submit', { postUrl: url, handle: panelHandle() });
-    proBusy = false;
-    if (res.ok) {
-      proTrial = res.trial;
-      wbLicMsg = L3('已提交审核，通过后领 3 天 Pro 试用，可点「查状态」看进度', 'Submitted — approval grants a 3-day Pro trial; tap Check status', '提出済み。承認で Pro 3日間トライアル。「状態確認」で進捗を');
-    } else wbLicMsg = res.error || L3('提交失败，请稍后重试', 'Submit failed — try again later', '提出失敗。後で再試行を');
-    render();
-  }
-  async function proTrialStatus() {
-    proBusy = true; render();
-    const res = await proMsg('xam_pro_trial_status');
-    proBusy = false;
-    if (res.ok) {
-      proTrial = res.trial;
-      wbLicMsg = proTrial && proTrial.status === 'revoked'
-        ? L3('3 天 Pro 试用已撤销', '3-day Pro trial revoked', '3日間Pro試用が取り消されました') // 商店版 share-trial/panel.js revoked 文案
-        : proTrial && (proTrial.status === 'expired' || (proTrial.status === 'approved' && proTrial.exp > 1e12 && proTrial.exp <= Date.now()))
-        ? L3('3 天 Pro 试用已到期', '3-day Pro trial expired', '3日間Pro試用が終了しました')
-        : proTrial && proTrial.status === 'approved'
-        ? L3('✅ 审核通过，试用激活码将发送给你', '✅ Approved — your trial activation code will be sent to you', '✅ 承認済み — トライアル用コードをお送りします') // round6 未真发放 license 前不宣称已发放
-        : proTrial && proTrial.status === 'rejected' ? L3('审核未通过：请确认分享帖公开可见且带海报图', 'Not approved: make sure the share post is public with the poster image', '未承認：シェア投稿が公開でポスター画像付きか確認を')
-        : proTrial && proTrial.status === 'pending' ? L3('审核中，请稍后再查', 'Under review — check again later', '審査中。後でもう一度確認を')
-        : L3('暂无试用申请记录', 'No trial request yet', 'トライアル申請なし');
-    } else wbLicMsg = res.error || L3('查状态失败', 'Status check failed', '状態確認失敗');
-    render();
-  }
   async function proRefreshStatus() {
     const res = await proMsg('xam_pro_status');
     if (res.ok && res.dailyQuota) proQuota = res.dailyQuota;
@@ -3893,14 +3932,6 @@
       proSyncState = Object.assign({}, proSyncState, { lastSyncAt: res.syncUpdatedAt });
     }
     if (wbMemberOpen) render();
-  }
-  function syncStripHtml() {
-    const B = brain();
-    if (!B) return '';
-    const m = B.syncStripModel(proSyncState, { isPro: isProNow() });
-    if (!m.show) return '';
-    return '<button type="button" class="xwb-share-banner xwb-cloud-strip" data-act="open-pro" title="' + esc(L3('查看云端备份与 Pro 权益', 'View cloud backup & Pro benefits', 'クラウドバックアップと Pro 特典を見る')) + '">' +
-      '<span class="xwb-share-txt">' + esc(t(m.text)) + '</span><span class="xwb-share-go">Pro ›</span></button>';
   }
 
   /* ---------- 分享海报（遗漏#21） ---------- */
@@ -3918,7 +3949,26 @@
       .map((x) => ({ text: x.text || '', impressions: x.views }));
     const top = topPosts[0] || null;
     const series = (e.series || []).map((x) => C.num(x.verified)).filter((v) => v > 0);
+    // 0.1.36 分享高光输入（原版 main.js act=share：highlight(acct,model)）：daily 只收
+    // 安全整数（原版 read 要求 Number.isSafeInteger，缺失不编 0 冒充完整窗口）；
+    // trendTotalTo=最后数据日（原版 trend7.to=lastDay），overview 同步时刻决定末日是否完整。
+    const hlDaily = {};
+    let hlTo = null;
+    (e.dailyRows || []).forEach((r) => {
+      if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.key))) return;
+      const row = {};
+      if (Number.isSafeInteger(r.views) && r.views >= 0) row.imp = r.views;
+      if (Number.isSafeInteger(r.verified) && r.verified >= 0) row.impV = r.verified;
+      if (Object.keys(row).length) { hlDaily[r.key] = row; if (!hlTo || r.key > hlTo) hlTo = r.key; }
+    });
+    const hlMetaHandle = earnMeta && earnMeta.handle ? String(earnMeta.handle).replace(/^@/, '').toLowerCase() : '';
+    const hlMeLc = String((account ? account.handle : panelHandle()) || '').replace(/^@/, '').toLowerCase();
+    const hlOverviewAt = (!hlMeLc || !hlMetaHandle || hlMetaHandle === hlMeLc)
+      ? C.num(earnMeta && earnMeta.overviewUpdatedAt) : 0;
     return {
+      daily: hlDaily,
+      trendTotalTo: hlTo,
+      overviewUpdatedAt: hlOverviewAt > 0 ? hlOverviewAt : null,
       handle: account ? account.handle : panelHandle(),
       name: account ? account.name : '',
       avatar: account ? account.avatar : '',
@@ -3962,19 +4012,6 @@
   function openSharePosterUi() {
     queueSharePoster((SP) => SP.openSharePoster(sharePosterData(), { lang: lang() }));
   }
-  // 发薪到账庆祝：生成收益分享图（带 payoutCelebration payload）/ 查看详情展开切我的页
-  window.addEventListener('xam_payout_share', (ev) => {
-    const pl = ev.detail && ev.detail.payload;
-    if (!pl) return;
-    ev.detail.handled = true;
-    // round11c：handled=true 后模块未到曾静默吞掉点击，现排队等 idle 就绪
-    queueSharePoster((SP) => SP.openSharePoster(sharePosterData(), { lang: lang(), payoutCelebration: pl }));
-  });
-  window.addEventListener('xam_payout_details', () => {
-    tab = 'me';
-    setCollapsed(false);
-    render();
-  });
 
   /* 发布飞行喊话（商店版 main.js:5771-5800 startPublishNotice + view.js:6411-6419
    * renderReplyFlight({publish:true}) + styles.js:3559-3562/4811-4864/4871-4896）：
@@ -4118,7 +4155,7 @@
   function ensureSpotlight() {
     if (spotlightEl) return spotlightEl;
     spotlightEl = document.createElement('div');
-    spotlightEl.className = 'xwb-spotlight spot-wrap';
+    spotlightEl.className = 'xwb-spotlight spot-wrap'; spotlightEl.setAttribute('data-xam-owned', '1');
     spotlightEl.innerHTML =
       '<div class="xwb-spot-dim spot-dim"></div>' +
       '<div class="xwb-spot-ring spot-ring"></div>' +
@@ -4260,7 +4297,7 @@
     } else sw.classList.add('show');
   }
 
-  // Pro 客户端区（遗漏#20）：托管额度 / 云同步 / 官方分身包 / 分享得试用。
+  // Pro 客户端区（遗漏#20）：托管额度 / 云同步 / 官方分身包。
   // 服务端未开通时走降级文案（syncStripModel / wbLicMsg），绝不假装已同步。
   function renderProClientSections(isPro) {
     const B = brain();
@@ -4278,15 +4315,6 @@
             '</span></div><button type="button" class="xwb-patrol-more" data-act="mem-pack-install" data-v="' + esc(pk.id) + '">' +
             esc(isPro ? L3('安装', 'Install', 'インストール') : L3('开通后安装', 'Install with Pro', 'Pro でインストール')) + '</button></div>').join('')
         : '<div class="xwb-set-note">' + esc((proPacks && proPacks.error && !/^[a-z][a-z0-9_]*$/.test(proPacks.error) ? proPacks.error : '') || L3('暂无官方分身包目录，点「联网更新」拉取', 'No pack catalog yet — tap Update packs', 'パック一覧なし。「パック更新」をタップ')) + '</div>';
-    const trialTxt = proTrial && proTrial.status === 'revoked'
-      ? L3('3 天 Pro 试用已撤销', '3-day Pro trial revoked', '3日間Pro試用が取り消されました') + ' · ' + L3('你的分享帖已删除。按活动规则，试用期间需要保持原帖公开。', 'Your share post was deleted. The offer requires keeping it public during your trial.', 'シェア投稿が削除されました。キャンペーン規則により、試用期間中は元の投稿を公開しておく必要があります。')
-      : proTrial && (proTrial.status === 'expired' || (proTrial.status === 'approved' && proTrial.exp > 1e12 && proTrial.exp <= Date.now()))
-      ? L3('3 天 Pro 试用已到期', '3-day Pro trial expired', '3日間Pro試用が終了しました')
-      : proTrial && proTrial.status === 'approved'
-      ? L3('✅ 审核通过，3 天 Pro 试用已发放', '✅ Approved — 3-day Pro trial granted', '✅ 承認済み — Pro 3日間トライアル付与')
-      : proTrial && proTrial.status === 'pending' ? L3('审核中，请稍后点「查状态」', 'Under review — tap Check status later', '審査中。後で「状態確認」を')
-      : proTrial && proTrial.status === 'rejected' ? L3('审核未通过：请确认分享帖公开可见且带海报图', 'Not approved: make sure the share post is public with the poster image', '未承認：シェア投稿が公開でポスター画像付きか確認を')
-      : L3('用分享海报发帖后粘贴链接提交，审核通过领 3 天 Pro 试用', 'Post your share poster, paste the link, get a 3-day Pro trial on approval', 'シェアポスターを投稿しリンクを貼ると、承認で Pro 3日間トライアル');
     return '<div class="xwb-set-label">' + esc(L3('Pro 云端 AI 额度', 'Pro Cloud AI quota', 'Pro クラウド AI 枠')) + '</div>' +
       '<div class="xwb-set-note" data-pro-quota>' + esc(quotaTxt) + '</div>' +
       '<div class="xwb-set-label">' + esc(t('云同步')) + '</div>' +
@@ -4295,12 +4323,7 @@
       '<div class="xwb-mem-licrow"><button type="button" class="xwb-set-save" data-act="mem-sync-push"' + (proBusy ? ' disabled aria-busy="true"' : '') + '>' + esc(L3('云端备份', 'Back up to cloud', 'クラウドへバックアップ')) + '</button>' +
       '<button type="button" class="xwb-set-save" data-act="mem-sync-pull"' + (proBusy ? ' disabled aria-busy="true"' : '') + '>' + esc(L3('云端恢复', 'Restore from cloud', 'クラウドから復元')) + '</button></div>' +
       '<div class="xwb-set-label">' + esc(L3('官方分身包', 'Official creator packs', '公式クリエイターパック')) + '</div>' + packsHtml +
-      '<button type="button" class="xwb-patrol-more" data-act="mem-packs">' + esc(L3('联网更新分身包', 'Update packs online', 'パックをオンライン更新')) + '</button>' +
-      '<div class="xwb-set-label">' + esc(L3('分享得试用', 'Share for a trial', 'シェアでトライアル')) + '</div>' +
-      '<div class="xwb-set-note">' + esc(trialTxt) + '</div>' +
-      '<div class="xwb-mem-licrow"><input id="xwbTrialUrl" class="xwb-mem-licinput" type="url" autocomplete="off" spellcheck="false" placeholder="' + esc(L3('https://x.com/账号/status/数字', 'https://x.com/handle/status/id', 'https://x.com/handle/status/id')) + '" aria-label="' + esc(L3('分享帖链接', 'Share post link', 'シェア投稿リンク')) + '" value="' + esc(proTrialUrlDraft || '') + '">' +
-      '<button type="button" class="xwb-set-save" data-act="mem-trial-submit"' + (proBusy ? ' disabled aria-busy="true"' : '') + '>' + esc(L3('提交审核', 'Submit for review', '審査に提出')) + '</button>' +
-      '<button type="button" class="xwb-set-save" data-act="mem-trial-status"' + (proBusy ? ' disabled aria-busy="true"' : '') + '>' + esc(L3('查状态', 'Check status', '状態確認')) + '</button></div>';
+      '<button type="button" class="xwb-patrol-more" data-act="mem-packs">' + esc(L3('联网更新分身包', 'Update packs online', 'パックをオンライン更新')) + '</button>' ;
   }
   function renderMembership() {
     const plan = (v, name, price, per, note, hot) =>
@@ -4421,7 +4444,7 @@
     if (!patrolOpen || !patrolDraft || !root) return;
     if (!patrolPortal || !patrolPortal.isConnected) {
       patrolPortal = document.createElement('div');
-      patrolPortal.className = 'xwb-patrol-portal';
+      patrolPortal.className = 'xwb-patrol-portal'; patrolPortal.setAttribute('data-xam-owned', '1');
       document.body.appendChild(patrolPortal); lockScroll('patrol');
     }
     const d = patrolDraft;
@@ -4642,6 +4665,11 @@
     const resolved = US.resolveVisibleUpdate(updateRaw, extVersion(), Date.now(), lang());
     if (!resolved) { updateForceCard = false; return null; }
     if (updateForceCard) return Object.assign({}, resolved, { displayMode: 'card' });
+    // 0.1.36 四类提醒：版本更新关/一键暂停期只留蓝点不探头（原版 main.js updateAutoPeek 门控）
+    const pauseUntil = Number(window.__xamSpiritPause && window.__xamSpiritPause.until) || 0;
+    if (settings.updateAutoPeek === false || pauseUntil > Date.now()) {
+      return Object.assign({}, resolved, { displayMode: 'dot' });
+    }
     return resolved;
   }
   // 原版 view.js foot-ver has-update：底栏版本号带蓝点、点击开更新卡
@@ -4751,6 +4779,7 @@
         velStageHtml(!!d.showHeat) +
         setToggle('feedViewsCount', '推文浏览量', '新版 X 未显示浏览量时，在底部操作栏用数据小精灵补全阅读量') +
         setToggle('feedAuthorCard', '推文作者背景卡片', '在作者名下直接显示粉丝、账龄、自填地区与关系') +
+        ((G.XAM && G.XAM.notificationPeople && G.XAM.notificationPeople.renderSetting) ? G.XAM.notificationPeople.renderSetting(d) : '') + // 0.1.36 通知显示方式（原版 view.js general pane 同位）
         setToggle('earnAutoSync', '自动同步', '每隔一段时间自动同步曝光与收益') +
         '<div class="xwb-set-label">' + esc(t('自动同步间隔')) + '</div>' +
         '<div class="xwb-set-segs">' + [3, 5, 10, 15, 30].map((n) =>
@@ -4792,6 +4821,8 @@
           '<label><span>' + esc(t('每天最多弹出（次）')) + '</span><input id="xwbSetPeekDailyMax" type="number" min="1" max="50" step="1" value="' + (d.aiSpritePeekDailyMax || 5) + '"></label>' +
         '</div>' +
         '<div class="xwb-set-note">' + esc(t('默认冷却 45 分钟、每天最多 5 次；低频档仍至少冷却 3 小时、每天至多 1 次')) + '</div>' +
+        setToggle('metricAutoPeek', '数据变化', '曝光或预估收益变化时提醒') + // 0.1.36 四类提醒独立开关（原版 view.js renderReminderSettings）
+        setToggle('updateAutoPeek', '版本更新', '同一版本只提醒一次') +
         (d.mutedUntil && d.mutedUntil > Date.now()
           ? '<div class="xwb-set-note">' + esc(t('自动弹出已免打扰至')) + ' ' + esc(muteUntilLabel(d.mutedUntil)) + // 商店版 view.js:180-195 fmtMuteUntil 今天/明天/日期
             ' <button type="button" class="xwb-patrol-more" data-act="set-unmute">' + esc(t('立即恢复')) + '</button></div>' : '') +
@@ -4820,8 +4851,8 @@
     return '<div class="xwb-set">' +
       '<div class="xwb-set-head"><button type="button" class="xwb-set-back" data-act="set-back">' + ic('back') + ' ' + esc(t('返回')) + '</button>' + versionBtnHtml('xwb-set-ver') + '</div>' +
       '<div class="xwb-set-tabs" role="tablist" aria-label="' + esc(L3('设置分类', 'Settings category', '設定カテゴリ')) + '">' + // 商店版 view.js:3369-3371
-        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'general' ? ' on' : '') + '" data-act="set-tab" data-v="general" role="tab" aria-selected="' + (wbSetTab === 'general') + '">' + ic('sliders') + ' ' + esc(t('通用设置')) + '</button>' +
-        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'sprite' ? ' on' : '') + '" data-act="set-tab" data-v="sprite" role="tab" aria-selected="' + (wbSetTab === 'sprite') + '">' + ic('sparkle') + ' ' + esc(t('小精灵设置')) + '</button>' +
+        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'general' ? ' on' : '') + '" data-act="set-tab" data-v="general" role="tab" tabindex="' + (wbSetTab === 'general' ? '0' : '-1') + '" aria-selected="' + (wbSetTab === 'general') + '">' + ic('sliders') + ' ' + esc(t('通用设置')) + '</button>' +
+        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'sprite' ? ' on' : '') + '" data-act="set-tab" data-v="sprite" role="tab" tabindex="' + (wbSetTab === 'sprite' ? '0' : '-1') + '" aria-selected="' + (wbSetTab === 'sprite') + '">' + ic('sparkle') + ' ' + esc(t('小精灵设置')) + '</button>' +
       '</div>' + body +
       '<div class="xwb-set-note">' + esc(t('清空数据将删除全部本地数据（收益/热点/对标/设置/注册许可），与原版一致')) + '</div>' +
       '<div class="xwb-set-foot">' +
@@ -4833,13 +4864,17 @@
       '</div></div>';
   }
 
-  let lastBodyHtml = '', renderRetryT = 0;
+  let lastBodyHtml = '', renderRetryT = 0, pendingFocus = null;
   function render() {
     saveUiPrefs();
     if (!root) return;
     // 输入聚焦保护：打字时定时重绘会丢内容与焦点，推迟到失焦后补绘
     const ae = document.activeElement;
-    if (ae && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
+    // 0.1.36 解读历史搜索框带 data-preserve-panel-input：照原版面板
+    // render 口径不推迟重绘，重绘后恢复焦点与选区（下方 html 替换处）。
+    const preserveInput = ae && root.contains(ae) && ae.getAttribute
+      && ae.getAttribute('data-preserve-panel-input') ? ae : null;
+    if (!preserveInput && ae && root.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
       clearTimeout(renderRetryT); renderRetryT = setTimeout(render, 900); return;
     }
     const body = $('xwbBody');
@@ -4870,11 +4905,6 @@
     if (tabsEl) tabsEl.style.display = inSubView ? 'none' : ''; // 0.1.29：未开通蓝V页签照常开放
     if (actShare) actShare.hidden = lockedNow || !((earnings && earnings.dailyRows && earnings.dailyRows.length) || (earnings && earnings.total != null)); // 商店版 view.js:5628 total!=null（含 0）即显分享
     if (actReply) actReply.hidden = false; // 0.1.29：评论巡检锁定态也开放
-    const shareBannerEl = $('xwbShareBanner');
-    if (shareBannerEl) {
-      // 对齐原版：分享横幅固定在数据页签正下方，Pro 账号同样显示（此前对 Pro 隐藏，用户看不到）
-      shareBannerEl.hidden = !(tab === 'me' && !wbSetOpen && !wbMemberOpen && !lockedNow); // 商店版 view.js:5711 锁定态无页签，分享入口随页签不出现
-    }
     const html = wbMemberOpen ? renderMembership()
       : wbSetOpen ? renderPanelSettings()
       : tab === 'me' ? renderMe()
@@ -4886,7 +4916,13 @@
       const focusV = focusAct ? ae.getAttribute('data-v') : null;
       // 商店版 main.js:4933：重绘前捕获解读精灵飞行姿态，重绘后负延迟续接
       const previousInsight = readInsightMotion(body.querySelector('[data-insight]'));
+      const preserveMark = preserveInput ? preserveInput.getAttribute('data-preserve-panel-input') : null;
+      const preserveSel = preserveInput ? [preserveInput.selectionStart, preserveInput.selectionEnd] : null;
       body.innerHTML = html; lastBodyHtml = html;
+      if (preserveMark) {
+        const nf = body.querySelector('[data-preserve-panel-input="' + preserveMark + '"]');
+        if (nf) { nf.focus({ preventScroll: true }); try { nf.setSelectionRange(preserveSel[0], preserveSel[1]); } catch (e) {} }
+      }
       syncInsightMotion(previousInsight, body.querySelector('[data-insight]'));
       // 原版 membership/controller.js paintPanel：官方包轮播重渲染后恢复当前卡横滚
       if (bmPresetOpen && bmOpackId) {
@@ -4900,7 +4936,22 @@
         if (el.offsetHeight > 4 * lh + 1) el.classList.add('xwb-is-long');
       });
       // 精灵动画相位续接：负延迟对齐墙钟，DOM 重建不把 idle 动效打回静止起点
-      if (focusAct) { const nf = body.querySelector('[data-act="' + focusAct + '"]' + (focusV != null ? '[data-v="' + focusV + '"]' : '')); if (nf && !nf.disabled) nf.focus({ preventScroll: true }); }
+      if (focusAct) {
+        // data-v 可含引号/括号（AI 选题原文）：拼选择器会抛 SyntaxError
+        // 打断 render，改遍历匹配。目标暂时禁用（busy）时记 pending，
+        // 后续 render 焦点仍丢失（body）且已解禁再回焦，用户 Tab 走则放弃。
+        const nf = Array.from(body.querySelectorAll('[data-act]')).find((el) =>
+          el.getAttribute('data-act') === focusAct
+          && (focusV == null || el.getAttribute('data-v') === focusV));
+        if (nf && !nf.disabled) { nf.focus({ preventScroll: true }); pendingFocus = null; }
+        else if (nf) pendingFocus = { act: focusAct, v: focusV };
+      } else if (pendingFocus && (!ae || ae === document.body)) {
+        const nf = Array.from(body.querySelectorAll('[data-act]')).find((el) =>
+          el.getAttribute('data-act') === pendingFocus.act
+          && (pendingFocus.v == null || el.getAttribute('data-v') === pendingFocus.v));
+        if (nf && !nf.disabled) { nf.focus({ preventScroll: true }); pendingFocus = null; }
+        else if (!nf) pendingFocus = null;
+      } else if (pendingFocus) pendingFocus = null; // 用户已把焦点移到别处
       const sw = body.querySelector('.xwb-sprite-wrap');
       if (sw) sw.style.setProperty('--xh-t', '-' + ((Date.now() / 1000) % 3600).toFixed(2) + 's');
     }
@@ -4936,23 +4987,21 @@
     if (benchNum) benchNum.textContent = C.tabBadge(((benchState && benchState.candidates) || []).length, tab === 'bench');
     if (body && keepScroll) body.scrollTop = keepScroll;
     bindBody();
-    syncAnnualReport();
+    syncPanelTools();
     syncUpdatePeek();
     try { syncSpotlight(); } catch (e) {}
   }
 
 
-  /* XGuru 0.1.29 年度报告 panelTools 接线：acct/model 由既有 account/earnings/
-   * contentSync 映射，入口 banner/peek/modal 照搬 annual-report 模块；
-   * shadow 用面板根节点（.xwb-tabs[data-tab=me] 已在模块内兼容）。 */
-  let annualTool = null;
-  function annualAcctModel() {
+  /* panelTools 接线（帖子追踪）：acct/model 由既有 account/earnings/contentSync 映射。
+   * 年度报告已于 2026-12-22 按 Stone 要求完整去除。 */
+  function panelAcctModel() {
     const e = earnings || {};
     const daily = {};
     (e.dailyRows || []).forEach((r) => { if (r && r.key) daily[r.key] = { imp: C.num(r.views), impV: C.num(r.verified) }; });
     const handle = panelHandle();
     // 原版 acct 按 handle 分区（store.js mergeContent）：切号后旧号 contentSync
-    // 帖子不得冒充当前号年度数据，同 mergedMyPosts 守卫。
+    // 帖子不得冒充当前号数据，同 mergedMyPosts 守卫。
     const syncHandle = contentSync && contentSync.handle ? String(contentSync.handle).replace(/^@/, '').toLowerCase() : '';
     const meLc = String(handle || '').replace(/^@/, '').toLowerCase();
     const posts = (!meLc || !syncHandle || syncHandle === meLc ? ((contentSync && contentSync.posts) || []) : [])
@@ -4961,7 +5010,7 @@
         impressions: x.impressions != null ? x.impressions : x.views,
       }));
     // 原版 acct.recent（store.js:238 mergeOverview）：未落 daily 的当日小时曝光，
-    // data.js collectAnnualData 补入总曝光/月度/活跃；此前传 {} 少算。
+    // 当日小时曝光补入。
     const metaHandle = earnMeta && earnMeta.handle ? String(earnMeta.handle).replace(/^@/, '').toLowerCase() : '';
     const recent = (!meLc || !metaHandle || metaHandle === meLc) && earnMeta && earnMeta.recent && typeof earnMeta.recent === 'object'
       ? earnMeta.recent : {};
@@ -4983,11 +5032,11 @@
     const pp = pageProgressOf(e);
     const model = {
       now: Date.now(), lang: lang() === 'en' ? 'en' : 'zh',
-      tz: resolveZone(), // 原版 view.buildModel:256 resolveTimezone 恒有值，auto 不落 UTC
+      tz: resolveZone(), // resolveTimezone 恒有值，auto 不落 UTC
       payouts: e.payouts || [],
       earnings: { total: e.total != null ? C.num(e.total) : 0 },
       progress: {
-        impressions: pp.impressions ? { current: pp.impressions.current, target: pp.impressions.target || 500000, source: 'page' } : undefined, // 原版 view.js:298 source page/settings，data.js ETA override 依赖
+        impressions: pp.impressions ? { current: pp.impressions.current, target: pp.impressions.target || 500000, source: 'page' } : undefined,
         followers: pp.followers ? { current: pp.followers.current, target: pp.followers.target || 500, source: 'page' } : undefined,
       },
       isEnrolled: !!(e.enrolled || e.status === 'enrolled'),
@@ -4998,7 +5047,7 @@
     };
     return { acct, model };
   }
-  // 0.1.30 panelTools 宿主消费：annual/post-tracking 全部 create（不再只取 [0]）
+  // panelTools 宿主消费：全部 create
   let panelToolsList = null;
   let panelToolsHandle = '';
   let panelToolsSettingsKey = '';
@@ -5007,7 +5056,7 @@
     return {
       busy: () => false,
       current: () => {
-        const { acct } = annualAcctModel();
+        const { acct } = panelAcctModel();
         acct.userId = (account && account.userId) || acct.userId || '';
         return { acct, handle: panelHandle(),
           settings: Object.assign({}, settings, { panelTab: tab, proActive: isProNow(), proEmail: '' }),
@@ -5026,7 +5075,6 @@
       isDark: () => document.documentElement.getAttribute('data-xam-theme') === 'dark',
       membership: { active: isProNow, verify: async () => isProNow(),
         open: () => {
-          try { if (X.annualReportModal && X.annualReportModal.close) X.annualReportModal.close(); } catch (e) {}
           openMembership();
           return { addEventListener: (ev, cb) => {
             if (ev !== 'close' || typeof cb !== 'function') return;
@@ -5064,7 +5112,7 @@
       root.appendChild(st);
     }
   }
-  function syncAnnualReport() {
+  function syncPanelTools() {
     try {
       const X = G.XAM || {};
       ensurePanelAliases();
@@ -5077,7 +5125,7 @@
       const curHandle = String(panelHandle() || '').toLowerCase();
       if (panelToolsHandle && curHandle && curHandle !== panelToolsHandle) {
         panelToolsList.forEach((tool) => { try { if (tool.accountChanged) tool.accountChanged(); } catch (e) {} });
-        try { if (X.payoutCelebration && X.payoutCelebration.close) X.payoutCelebration.close({ action: 'account-change' }); } catch (e) {}
+        try { if (X.payoutHistory && X.payoutHistory.close) X.payoutHistory.close({ action: 'account-change' }); } catch (e) {}
       }
       if (curHandle) panelToolsHandle = curHandle;
       const settingsKey = String(isProNow()) + '|' + String(settings && settings.lang || '');
@@ -5087,12 +5135,10 @@
         panelToolsList.forEach((tool) => { try { if (tool.settingsChanged) tool.settingsChanged(oldS, newS); } catch (e) {} });
       }
       panelToolsSettingsKey = settingsKey;
-      const { model } = annualAcctModel();
       const showing = tab === 'me' && !wbSetOpen && !wbMemberOpen && !collapsed;
-      panelToolsList.forEach((tool, i) => {
+      panelToolsList.forEach((tool) => {
         try {
-          if (i === 0) { if (showing) tool.paint(model); else tool.hide(); }
-          else if (showing && tool.paint) tool.paint();
+          if (showing && tool.paint) tool.paint();
           else if (collapsed && tool.hide) tool.hide();
         } catch (e) {}
       });
@@ -5550,7 +5596,7 @@
   function ensureExpPortal() {
     if (!expPortal || !expPortal.isConnected) { if (expPortal) { expPortal = null; unlockScroll('exposure'); }
       const portal = document.createElement('div');
-      portal.id = 'xam-exposure-portal';
+      portal.id = 'xam-exposure-portal'; portal.setAttribute('data-xam-owned', '1');
       portal.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483420;';
       document.documentElement.appendChild(portal);
       expPortal = portal; lockScroll('exposure');
@@ -7238,7 +7284,7 @@
     }
     const [title, value, detail] = metricDescribe(a);
     const el = document.createElement('div');
-    el.className = 'xwb-metric-notice' + (a.down ? ' is-decrease' : '');
+    el.className = 'xwb-metric-notice' + (a.down ? ' is-decrease' : ''); el.setAttribute('data-xam-owned', '1');
     el.dataset.kind = a.kind;
     el.innerHTML = (Sprite.renderPeekSpirit ? Sprite.renderPeekSpirit(a.kind, a.down) : '') +
       '<div class="xwb-metric-copy" role="status" aria-atomic="true"><div>' + esc(title) + ' <strong>' + esc(value) + '</strong></div><small>' + detail + '</small></div>' +
@@ -7268,6 +7314,8 @@
     // 原版 main.js:182-189 enabled()：可见+数据页+未收起+频率非 low+自动弹出开+未免打扰+无弹窗占用
     return document.visibilityState === 'visible' && tab === 'me' && !collapsed &&
       settings.aiSpritePeekFreq !== 'low' && settings.aiSpriteQuotes !== false &&
+      settings.metricAutoPeek !== false && // 0.1.36 数据变化独立开关
+      !(Number(window.__xamSpiritPause && window.__xamSpiritPause.until) > Date.now()) && // 一键暂停
       !(metricMutedUntil > Date.now()) && !wbSetOpen && !wbMemberOpen && !analysisOpen && !expPortal &&
       !(root && root.querySelector && root.querySelector('.xwb-celeb-modal, .xwb-ob-modal'));
   }
@@ -7640,7 +7688,7 @@
     if (!galleryEl) rememberPortalFocus('gallery');
     closeGallery(true);
     galleryEl = document.createElement('div');
-    galleryEl.className = 'xwb-gallery';
+    galleryEl.className = 'xwb-gallery'; galleryEl.setAttribute('data-xam-owned', '1');
     galleryEl.setAttribute('role', 'dialog'); galleryEl.setAttribute('aria-modal', 'true'); // 商店版 gallery.js:14 showModal
     galleryEl.setAttribute('aria-label', t('原图预览'));
     document.body.appendChild(galleryEl); lockScroll('gallery');
@@ -8348,6 +8396,201 @@
       posts,
     };
   }
+
+  /* 0.1.36 粉丝洞察宿主接线（模块 src/store/follower-insights/index.js）：
+   * 入口在数据页涨粉趋势卡后（不引入原版 data-tabs IA 重构），展开才经
+   * reply-review 既有 nonce 通道拉 All 通知（GraphQL 先、REST 兜底；
+   * 原版 restOnly，parse 双路同收），parse/merge 照搬，分类本地关键词，
+   * 选题走 BYOK aiCast 基于真实数据生成。缓存分账 xam_follower_insights_v1，
+   * bio 落盘封顶 320 字；5 分钟新鲜窗照原版 controller。 */
+  const FAN_KEY = 'xam_follower_insights_v1';
+  function fanOwner() { return String(panelHandle() || '').replace(/^@+/, '').toLowerCase(); }
+  function fanModule() { return G.XAM && G.XAM.followerInsights; }
+  function fanEnsureLoaded() {
+    const owner = fanOwner();
+    if (!owner || fanLoadedFor === owner) return;
+    fanLoadedFor = owner;
+    try {
+      chrome.storage.local.get(FAN_KEY, (r) => {
+        if (chrome.runtime && chrome.runtime.lastError) {
+          // 读失败不闩死：解开 fanLoadedFor，下次 render 重读；
+          // 旧口径把失败当空缓存且永不重试，面板一直空等手动刷新。
+          if (fanLoadedFor === owner) fanLoadedFor = '';
+          return;
+        }
+        if (fanOwner() !== owner) return;
+        const book = r && r[FAN_KEY] && typeof r[FAN_KEY] === 'object' ? r[FAN_KEY] : {};
+        const entry = book.byAccount && book.byAccount[owner];
+        fanData = entry && Array.isArray(entry.people) ? entry : null;
+        fanDataOwner = owner;
+        render();
+      });
+    } catch (e) { if (fanLoadedFor === owner) fanLoadedFor = ''; }
+  }
+  let fanSaveChain = Promise.resolve();
+  function fanSave(owner, entry) {
+    // 串行存盘：sync 与选题两路 get/set 交错时旧写会盖新写；跨标签页
+    // 靠 Web Locks 同源互斥 + 锁内按 updatedAt 取新（另一页签刚同步的
+    // 新数据不被本页签旧快照冲掉，选题只嫁接 topics）。
+    // byAccount 封顶 5 个账号（每账号 300 人×简介，防多账号无限累积）。
+    // 返回是否落盘：配额压满先淘汰其它账号缓存重试，仍失败由调用方明示。
+    const run = () => new Promise((resolve) => {
+      try {
+        chrome.storage.local.get(FAN_KEY, (r) => {
+          if (chrome.runtime && chrome.runtime.lastError) { resolve(false); return; } // 读失败不整包覆盖其它账号
+          const book = r && r[FAN_KEY] && typeof r[FAN_KEY] === 'object' ? r[FAN_KEY] : {};
+          const byAccount = Object.assign({}, book.byAccount || {});
+          const stored = byAccount[owner];
+          let final = entry;
+          if (stored && (stored.updatedAt || 0) > (entry.updatedAt || 0)) {
+            final = stored;
+            if (entry.topics && (!stored.topics || (entry.topics.at || 0) > (stored.topics.at || 0))) {
+              final = Object.assign({}, stored, { topics: entry.topics });
+            }
+          }
+          byAccount[owner] = final;
+          const keys = Object.keys(byAccount)
+            .sort((a, b) => (byAccount[b]?.updatedAt || 0) - (byAccount[a]?.updatedAt || 0));
+          for (const k of keys.slice(5)) if (k !== owner) delete byAccount[k];
+          chrome.storage.local.set({ [FAN_KEY]: { byAccount } }, () => {
+            if (!(chrome.runtime && chrome.runtime.lastError)) { resolve(true); return; }
+            if (Object.keys(byAccount).length <= 1) { resolve(false); return; }
+            // 配额拒写：粉丝数据是可重同步缓存，先淘汰其它账号再试一次
+            chrome.storage.local.set({ [FAN_KEY]: { byAccount: { [owner]: final } } },
+              () => resolve(!(chrome.runtime && chrome.runtime.lastError)));
+          });
+        });
+      } catch (e) { resolve(false); }
+    });
+    const locked = () => {
+      const locks = typeof navigator !== 'undefined' && navigator.locks;
+      if (locks && locks.request) {
+        let started = false;
+        return locks.request('xam-fan-insights', () => { started = true; return run(); })
+          .catch(() => started ? false : run());
+      }
+      return run();
+    };
+    const result = fanSaveChain.then(locked, locked);
+    fanSaveChain = result.then(() => {}, () => {});
+    return result;
+  }
+  async function fanSync(force) {
+    const FI = fanModule(), owner = fanOwner();
+    if (!FI || !owner || fanBusy) return;
+    const fresh = fanData && fanDataOwner === owner && fanData.updatedAt > Date.now() - 300000;
+    if (!force && fresh && ((fanData.people || []).length || fanChecked)) return;
+    const RR = G.XAM && G.XAM.replyReview;
+    if (!RR || !RR.fetchNotifications) {
+      fanError = L3('暂时无法读取最近关注，请再试一次', 'Recent followers could not be loaded. Try again.', '最近のフォロワーを読み込めませんでした。もう一度お試しください。');
+      render(); return;
+    }
+    fanBusy = true; fanBusyOwner = owner; fanError = ''; render();
+    try {
+      const res = await RR.fetchNotifications('All');
+      if (fanOwner() !== owner) return;
+      if (res && res.status === 429) {
+        fanError = L3('请稍后再刷新', 'Try refreshing later', 'しばらくしてから更新してください');
+        return;
+      }
+      if (!res || !res.ok || !res.body) throw new Error('unavailable');
+      const incoming = FI.parse(JSON.parse(res.body));
+      const now = Date.now();
+      const prev = fanDataOwner === owner ? fanData : null;
+      const merged = FI.merge(prev, incoming, now);
+      const people = FI.classifyPeople(merged.people).map((p) => Object.assign({}, p, {
+        bio: typeof p.bio === 'string' ? p.bio.slice(0, 320) : p.bio,
+      }));
+      const prevSig = prev ? FI.dataSignature(prev.people || []) : '';
+      const sig = FI.dataSignature(people);
+      const entry = { updatedAt: now, people };
+      // 数据签名变了旧 AI 选题作废；没变保留（不重复烧 BYOK 额度）
+      if (prev && prev.topics && prevSig === sig) entry.topics = prev.topics;
+      const changed = people.length > 0 && prevSig !== sig;
+      fanData = entry; fanDataOwner = owner; fanChecked = true;
+      const saved = await fanSave(owner, entry);
+      if (!saved && fanOwner() === owner) {
+        // 数据在内存可看但没落盘（配额压满）：明示，免得刷新后消失像 bug
+        fanError = L3('保存失败，请检查剩余空间或移除旧草稿', 'Save failed; check space or remove old drafts', '保存失敗。空き容量を確認');
+      }
+      if (changed && !fanFilter && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        fanPlaying = true;
+        setTimeout(() => { fanPlaying = false; render(); }, 3200); // 原版 playing 3200ms
+      }
+    } catch (e) {
+      if (fanOwner() === owner) fanError = L3('暂时无法读取最近关注，请再试一次', 'Recent followers could not be loaded. Try again.', '最近のフォロワーを読み込めませんでした。もう一度お試しください。');
+    } finally {
+      fanBusy = false; fanBusyOwner = '';
+      if (fanOwner() === owner) render();
+      // 同步途中切号：新账号的展开面板没人触发同步，补一轮（否则空等手动刷新）
+      else if (fanOpen) fanSync(false);
+    }
+  }
+  function fanGenTopics() {
+    const FI = fanModule(), owner = fanOwner();
+    if (!FI || !owner || fanTopicsBusyOwners.has(owner) || !fanData || fanDataOwner !== owner) return;
+    const people = (fanData.people || []).filter((p) => p.at >= Date.now() - 30 * 86400000);
+    const insight = FI.audienceInsight(people, L3);
+    const hits = C.buildHitPosts(hitPool(), account ? account.handle : '', Date.now(), { days: 30, sortBy: 'views', kind: 'short' });
+    const topPosts = (hits.items || []).slice(0, 5).map((x) => ({ text: x.text, views: x.views }));
+    const pr = FI.buildTopicPrompt(people, { lang: lang(), summary: insight.lead ? insight.summary : '', topPosts });
+    if (pr.bioCount < 3) return;
+    fanTopicsBusyOwners.add(owner); fanTopicsError = ''; render();
+    const started = aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
+      fanTopicsBusyOwners.delete(owner);
+      if (fanOwner() !== owner) { render(); return; } // 切号后回调也要重绘清 busy，旧口径按钮卡死在生成中
+      const topics = ok ? FI.parseTopics(text) : [];
+      if (!topics.length) {
+        fanTopicsError = L3('AI 选题生成失败，请检查 AI 设置后重试', 'Topic generation failed — check your AI settings and retry', 'テーマ生成に失敗しました。AI 設定を確認して再試行してください');
+        render(); return;
+      }
+      fanData = Object.assign({}, fanData, { topics: { list: topics, at: Date.now(), sig: FI.dataSignature(people) } });
+      fanSave(owner, fanData).then((saved) => {
+        if (!saved && fanOwner() === owner) {
+          fanTopicsError = L3('保存失败，请检查剩余空间或移除旧草稿', 'Save failed; check space or remove old drafts', '保存失敗。空き容量を確認');
+          render();
+        }
+      });
+      render();
+    });
+    if (!started) {
+      fanTopicsBusyOwners.delete(owner);
+      fanTopicsError = L3('AI 选题生成失败，请检查 AI 设置后重试', 'Topic generation failed — check your AI settings and retry', 'テーマ生成に失敗しました。AI 設定を確認して再試行してください');
+      render();
+    }
+  }
+  let fanUiOwner = '';
+  function renderFanInsights() {
+    const FI = fanModule();
+    if (!FI) return '';
+    fanEnsureLoaded();
+    const owner = fanOwner();
+    if (owner && fanUiOwner && owner !== fanUiOwner) {
+      // 切号复位筛选/错误态，旧账号的报错不挂到新账号面板上
+      fanFilter = ''; fanError = ''; fanTopicsError = ''; fanPlaying = false;
+    }
+    if (owner) fanUiOwner = owner;
+    const data = fanDataOwner === owner ? fanData : null;
+    const people = data ? (data.people || []).filter((p) => p.at >= Date.now() - 30 * 86400000) : [];
+    const head = '<button type="button" class="xwb-fan-entry" data-act="fan-open" aria-expanded="' + fanOpen + '">' +
+      '<span class="xwb-fan-entry-ttl">' + esc(L3('粉丝洞察', 'Follower insights', 'フォロワー分析')) + '</span>' +
+      '<span class="xwb-fan-entry-sub">' + (data
+        ? esc(L3('最近关注我的人 ' + people.length + ' 位', people.length + ' recent followers', '最近のフォロワー ' + people.length + ' 人'))
+        : esc(L3('看最近关注我的人都在做什么', 'See what your new followers do', '新規フォロワーの活動を見る'))) + '</span>' +
+      '<span class="xwb-fan-entry-go" aria-hidden="true">' + (fanOpen ? '▾' : '›') + '</span></button>';
+    if (!fanOpen) return '<section class="xwb-fan-card">' + head + '</section>';
+    const topics = data && data.topics && data.topics.sig === FI.dataSignature(people) ? data.topics.list : [];
+    const panel = FI.render(
+      { handle: owner, now: Date.now(), tz: resolveZone(), data },
+      { filter: fanFilter, busy: fanBusy && fanBusyOwner === owner, error: fanError, playing: fanPlaying,
+        topics, topicsBusy: fanTopicsBusyOwners.has(owner), topicsError: fanTopicsError },
+      { L3, esc,
+        refresh: (action, busy) => '<button type="button" class="xwb-formula-ref' + (busy ? ' spinning' : '') + '" data-act="' + action + '" title="' + esc(L3('刷新最近关注', 'Refresh recent followers', '最近のフォロワーを更新')) + '" aria-label="' + esc(L3('刷新最近关注', 'Refresh recent followers', '最近のフォロワーを更新')) + '"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + ic('refresh') + '</button>',
+        spirit: (loading) => '<span class="xwb-ins-flight" aria-hidden="true">' + (Sprite.loadingSpirit ? Sprite.loadingSpirit('scout', 'insight') : '<img alt="" src="' + (Sprite.INSIGHT_SCOUT_DATA || '') + '">') + '</span>' +
+          (loading ? '<span class="xwb-ins-loading" role="status">' + esc(L3('正在整理新粉的内容方向…', 'Reading follower interests…', 'フォロワーの関心を整理中…')) + '</span>' : ''),
+      });
+    return '<section class="xwb-fan-card">' + head + panel + '</section>';
+  }
   function renderFollowerCard() {
     const FT = G.XAM && G.XAM.FollowerTrendCore;
     if (!FT) return '';
@@ -8647,15 +8890,14 @@
       // 只挂已开通条+去收益页同步金额，再接趋势/涨粉/爆款，不走新手引导与资格进度
       if ((e.enrolled || e.status === 'enrolled') && e.total == null &&
           !(Array.isArray(e.payouts) && e.payouts.length) && !cyc.payDate && !e.nextPayoutDateText) {
-        return syncStripHtml() +
-          '<div class="xwb-enrolled-bar"><span class="xwb-enrolled-badge">' +
+        return '<div class="xwb-enrolled-bar"><span class="xwb-enrolled-badge">' +
           esc(L3('已开通内容创作收益', 'Creator Rewards enrolled', 'クリエイター収益開通済み')) + '</span>' +
           '<a class="xwb-mini-link" href="https://x.com/i/jf/creators/original_content_rewards">' +
           esc(L3('去收益页同步金额', 'Sync from Rewards', '収益ページで同期')) + '</a></div>' +
-          renderLiveCards() + renderFollowerCard() + renderHits();
+          renderLiveCards() + renderFollowerCard() + renderFanInsights() + renderHits();
       }
-      return syncStripHtml() + renderOnboardingGuide('full') + renderOnboardingGuide('compact') + renderEligibilityBars(e, verifiedOk) +
-        renderLiveCards() + renderFollowerCard() + renderHits();
+      return renderOnboardingGuide('full') + renderOnboardingGuide('compact') + renderEligibilityBars(e, verifiedOk) +
+        renderLiveCards() + renderFollowerCard() + renderFanInsights() + renderHits();
     }
     // 波形补齐到本周期窗口末端：数据末端之后/缺数据的日子是待更新槽位（占位不画假数据）；
     // 上面 pd/fromLabel/toLabel 已按真实数据末端算完，这里才原地展开 series 供画图
@@ -8682,7 +8924,7 @@
     const showHistPill = !!(barsScrollHint && pastCount);
     const histPill = showHistPill
       ? '<span class="xwb-hist-pill hist-pill">' + esc(L3('共 ' + pastCount + ' 期 · 右侧可滑 →', pastCount + ' payouts · scroll →', pastCount + ' 期 · 右へスクロール →')) + '</span>' : '';
-    return syncStripHtml() + renderOnboardingGuide('full') +
+    return renderOnboardingGuide('full') +
       '<div class="xwb-money' + (showHistPill ? ' has-pill' : '') + '"><b data-xwb-tip="total-earn" tabindex="0"><span class="xwb-tip-src" hidden>' + renderTotalEarningsTip(e) + '</span>' + moneyText(e.total) + '<span class="xwb-money-cap">' + L3('累计收益', 'total earned', '累計収益') + '</span>' + // 商店版 view.js:2155
         '<button type="button" class="xwb-eye" data-act="earn-eye" aria-pressed="' + earnHidden() + '" aria-label="' + t(earnHidden() ? '显示收益' : '隐藏收益') + '">' + (earnHidden() ? EYE_CLOSED : EYE_OPEN) + '</button></b>' + histPill +
         '<span class="xwb-money-actions"><span class="xwb-sprite-wrap' +
@@ -8727,6 +8969,7 @@
         '</div>' +
       renderLiveCards() +
       renderFollowerCard() +
+      renderFanInsights() +
       renderCelebrate() +
       renderOnboardingGuide('compact') +
       renderHits();
@@ -8748,6 +8991,7 @@
   };
   function positionHotPeek() {
     if (!hotPeekEl) return;
+    if (hotPeekEl.isConnected === false) { stopHotPeekPos(); hotPeekEl = null; return; } // 宿主被摘除后 250ms 定时器自停
     const card = root && !root.hidden && !collapsed ? root.querySelector('.xwb-card') : null;
     const rect = card && !card.hidden ? card.getBoundingClientRect() : null;
     const panel = rect && rect.width >= 40 && rect.height >= 40 ? rect : null;
@@ -8977,7 +9221,7 @@
       : peekPostUrl ? '<a class="xwb-hotpeek-media" href="' + esc(peekPostUrl) + '" target="_blank" rel="noopener noreferrer">' + mediaInner + '</a>'
       : '<div class="xwb-hotpeek-media">' + mediaInner + '</div>';
     const el = document.createElement('div');
-    el.className = 'xwb-hotpeek-wrap';
+    el.className = 'xwb-hotpeek-wrap'; el.setAttribute('data-xam-owned', '1');
     el.innerHTML =
       '<span class="xwb-hotpeek-sprite" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
       '<section class="xwb-hotpeek" role="dialog" aria-label="' + esc(t('起势热帖')) + '">' +
@@ -9477,7 +9721,7 @@
       rail = '<div class="cp-gallery cp-choices"><div class="cp-rail">' + (media.busy ? tools : '') + tiles + '</div>' +
         (photo ? '<div class="cp-photo-actions"><span class="cp-photo-count">' +
           esc(L3('已选 ' + selected.length + '/' + max, selected.length + '/' + max, '選択済み ' + selected.length + '/' + max)) + '</span>' +
-          (photo.source ? '<a href="' + esc(photo.source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(L3('查看原帖 ↗', 'View post ↗', '原帖を見る ↗')) + '</a>'
+          (photo.source && C.safeHttpsUrl(photo.source.url) ? '<a href="' + esc(C.safeHttpsUrl(photo.source.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(L3('查看原帖 ↗', 'View post ↗', '原帖を見る ↗')) + '</a>'
             : (!multi ? '<span>' + esc(L3('AI 配图', 'AI image', 'AI 画像')) + '</span>' : '')) +
           (multi
             ? '<button type="button" class="cp-photo-end" data-act="media-clear"' + (media.busy ? ' disabled' : '') + '>' + esc(L3('取消全选', 'Clear all', '全選択解除')) + '</button>'
@@ -9717,6 +9961,11 @@
     studioLib = r.lib; persistStudio((ok) => { if (ok) showFlash(t('已记录采纳，曝光回流后统计')); }); render();
   }
   function renderStudio() {
+    // 0.1.36 帖子深度解读：解读历史打开时整页替换创作页（原版 studio
+    // deepReadStudio.active 口径），导航 chips 尾加「解读历史」钮。
+    const deepRead = (G.XAM && G.XAM.deepReadStudio)
+      || (G.XAM && G.XAM.ensureFeedTools ? (G.XAM.ensureFeedTools(), G.XAM.deepReadStudio) : null);
+    if (deepRead && deepRead.active()) return '<div class="xwb-studio">' + deepRead.render() + '</div>';
     if (!studioLib) studioLib = C.normalizeLibrary(null);
     if (!articleWorkId) { const ad = (studioLib.draft || []).find((x) => x.mode === 'article'); if (ad) { articleWorkId = ad.id; if (studioDraftInputs.xwbArticleTopic == null) studioDraftInputs.xwbArticleTopic = ad.topic || ad.title || ''; if (studioDraftInputs.xwbArticleMaterial == null) studioDraftInputs.xwbArticleMaterial = ad.text || ''; } }
     const lib = studioLib;
@@ -9867,7 +10116,8 @@
       '<div class="xwb-studio-chips">' +
       '<button type="button" class="xwb-chip' + (studioScreen === 'works' ? ' on' : '') + '" data-act="studio-screen" data-v="works" aria-pressed="' + (studioScreen === 'works') + '">' + esc(t('作品')) + '</button>' +
       '<button type="button" class="xwb-chip' + (studioScreen === 'skills' ? ' on' : '') + '" data-act="studio-screen" data-v="skills" aria-pressed="' + (studioScreen === 'skills') + '">' + esc(t('装配技能')) + ' · ' + esc(lib.skillPack && lib.skillPack.disabled ? t('已停用') : lib.skills.length ? t('已装配') + ' ' + lib.skills.length : t('未装配')) + '</button>' +
-      '<button type="button" class="xwb-chip' + (studioScreen === 'profile' ? ' on' : '') + '" data-act="studio-screen" data-v="profile" aria-pressed="' + (studioScreen === 'profile') + '">' + esc(L3('写作偏好', 'Preferences' /* 商店版 studio-view.js:345 导航钮 */, '執筆の好み')) + '</button></div>';
+      '<button type="button" class="xwb-chip' + (studioScreen === 'profile' ? ' on' : '') + '" data-act="studio-screen" data-v="profile" aria-pressed="' + (studioScreen === 'profile') + '">' + esc(L3('写作偏好', 'Preferences' /* 商店版 studio-view.js:345 导航钮 */, '執筆の好み')) + '</button>' +
+      (deepRead ? deepRead.button() : '') + '</div>';
     const worksHtml =
       '<div class="xwb-pcard"><div class="xwb-pcard-h"><b>' + ic('calendar') + ' ' + t('学习日历') + '</b>' +
       // 商店版 studio-view.js:139-140：暂停时头行显「恢复学习」，否则参考说明（悬浮明细）
@@ -10138,7 +10388,7 @@
     const r = C.buildRadar(radarItems, Date.now(), { profile, limit: 40, minViews: 500, minVelocity: 0, excludeHandle: me });
     hotTotalCount = r.items.length;
     let items = C.filterDismissedHotPosts(r.items, studioLib, hotLessHandle()); // 少看只隐藏单帖，同作者其他帖照常；只看当前账号分账
-    if (filter === 'fast') items = items.filter((x) => x.velocity >= 2000).sort((a, b) => b.velocity - a.velocity);
+    if (filter === 'fast') items = C.prioritizeAccelerating(items.filter((x) => x.velocity >= 2000).sort((a, b) => b.velocity - a.velocity), Date.now()); // 0.1.36 view.js 高流速加速帖优先
     else items = C.studioRank(items, studioLib, myPosts, Date.now(), hotLessHandle()); // 商店版 studio.js profile+rank：proof/learn 权重字段
     items = items.slice(0, 15);
     scheduleTrendCheck(r.items);
@@ -10239,7 +10489,7 @@
         ((/^https:\/\/(?:www\.)?x\.com\//.test(x.url || '') ? x.url : /^\d+$/.test(String(x.id)) ? 'https://x.com/i/status/' + x.id : '')
           ? '<a class="xwb-post-original" href="' + esc(/^https:\/\/(?:www\.)?x\.com\//.test(x.url || '') ? x.url : 'https://x.com/i/status/' + x.id) + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a>' : '') +
         '</div>' + quotedHtml + thumb + '</div>' +
-        '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '" data-xwb-tip="velocity" tabindex="0">' + velTipHtml(x.velocity, C.num(x.views)) + Sprite.velocitySvg(x.velocity) + '<span class="xwb-vel-num">' + panelVelocityText(x.velocity) + '</span></em>' +
+        '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '" data-xwb-tip="velocity" tabindex="0">' + velTipHtml(x.velocity, C.num(x.views)) + Sprite.velocitySvg(x.velocity) + '<span class="xwb-vel-num">' + panelVelocityText(x.velocity) + '</span></em>' + accelBadgeHtml(x) +
         '<span>· ' + L3('互动', 'Eng' /* 商店版 view.js:4220 radarMetrics 无点 */, 'エンゲージ') + ' <span class="xwb-radar-eng">' + (Number(x.engRate||0) * 100).toFixed(1) + '%</span></span>' +
         // 商店版 view.js:4226 renderPostCard：time[data-posted-at] + title 完整时间，
         // 相对文案走 postAge 秒级口径，800ms 轮询 refreshHotPostTimes 原地刷新
@@ -10653,7 +10903,7 @@
   function ensureTip() {
     if (tipEl && tipEl.isConnected) return tipEl; tipEl = null;
     const portal = document.createElement('div');
-    portal.id = 'xam-workbench-tip';
+    portal.id = 'xam-workbench-tip'; portal.setAttribute('data-xam-owned', '1');
     portal.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483500;pointer-events:none;';
     tipEl = document.createElement('div');
     tipEl.className = 'xwb-tip-layer';
@@ -10924,8 +11174,8 @@
       const records = X.store && X.store.forecastHistory ? X.store.forecastHistory({
         ocr: { payouts: e.payouts || [] }, payoutForecasts: e.payoutForecasts || {},
         payoutEstimateSnapshots: e.payoutEstimateSnapshots || {} }) : [];
-      if (X.payoutCelebration && X.payoutCelebration.openHistory) {
-        X.payoutCelebration.openHistory(records, { dark: document.documentElement.getAttribute('data-xam-theme') === 'dark', lang: lang() });
+      if (X.payoutHistory && X.payoutHistory.openHistory) {
+        X.payoutHistory.openHistory(records, { dark: document.documentElement.getAttribute('data-xam-theme') === 'dark', lang: lang() });
       }
     });
     // 商店版 main.js:4072-4111 bindAutoHideScrollbars：滚动/滚轮时给滚动区加
@@ -11476,7 +11726,7 @@
     if (!bmBreak || !root) return;
     if (!bmBreakPortal || !bmBreakPortal.isConnected) {
       rememberPortalFocus('breakdown');
-      bmBreakPortal = document.createElement('div'); bmBreakPortal.className = 'xwb-break-portal';
+      bmBreakPortal = document.createElement('div'); bmBreakPortal.className = 'xwb-break-portal'; bmBreakPortal.setAttribute('data-xam-owned', '1');
       document.body.appendChild(bmBreakPortal); lockScroll('breakdown');
     }
     const found = bmFindPost(bmBreak.handle, bmBreak.id);
@@ -11734,6 +11984,7 @@
     // 素材链接配图服务（原版 main.js findDraftPhotos）：写作面板区可复用
     // 同一实现把候选填入其 draftMedia，UI 渲染仍归各面板原版 cp-media。
     G.XAM.workbench.openMembership = () => { ensureRoot(); collapsed = false; applyCollapse(); return openMembership(); };
+    G.XAM.workbench.redraw = () => { if (root) render(); };
     G.XAM.workbench.hasBenchmark = (handle) => {
       const BC = G.XAM && G.XAM.BenchmarksCore;
       return !!(BC && benchState && BC.findBenchmark(benchState, handle));

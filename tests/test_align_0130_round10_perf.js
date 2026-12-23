@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const mf = JSON.parse(read('manifest.json'));
 
-ok(mf.version === '1.9.281', '未升版');
+ok(mf.version === '1.9.282', '未升版');
 const start = mf.content_scripts.filter((c) => c.run_at === 'document_start');
 const idle = mf.content_scripts.filter((c) => c.run_at === 'document_idle');
 const startJs = start.flatMap((c) => c.js || []), idleJs = idle.flatMap((c) => c.js || []);
@@ -22,7 +22,7 @@ ok(mf.content_scripts.every((c) => c.all_frames === false), 'content_scripts 全
 /* 移出 document_start 的字节量锁定（防回退） */
 const moved = ['src/article-import.js', 'src/qr-core.js', 'src/share-poster.js', 'src/share-poster.css']
   .reduce((s, f) => s + fs.statSync(path.join(ROOT, f)).size, 0);
-ok(moved > 400000, '移出首屏 >400KB，实际 ' + moved);
+ok(moved > 300000, '移出首屏 >300KB（海报模板精简后），实际 ' + moved);
 
 const settings = read('src/settings.js');
 ok(settings.includes('dirtyMemo') && settings.includes('dirtyMemo.get(muts)') && settings.includes('dirtyMemo.set(muts, out)'),

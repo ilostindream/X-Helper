@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),vm=require(
 const ROOT=path.join(__dirname,'..');const read=p=>fs.readFileSync(path.join(ROOT,p),'utf8');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 const manifest=JSON.parse(read('manifest.json'));
-ok(manifest.version==='1.9.281','未升版');
+ok(manifest.version==='1.9.282','未升版');
 assert.deepStrictEqual(manifest.permissions,['storage','unlimitedStorage','alarms']);n++;
 // 接线存在性：不再只取 [0]
 ok(!read('src/workbench.js').includes('panelTools[0]'),'workbench 不只取 panelTools[0]');
@@ -18,7 +18,7 @@ ok(read('src/workbench.js').includes('data-xwb-pred-history'),'prediction-histor
 ok(read('src/ai-sprite-front.js').includes("'surprise'"),'surprise 卡');
 ok(read('src/settings.js').includes('metricAutoPeek')&&read('src/settings.js').includes('updateAutoPeek'),'四类提醒开关');
 // 品牌/xguru.org 残留零（新增段）
-for(const f of ['src/store-adapter.js','src/payout-celebration.js','src/earnings-ui.js']){
+for(const f of ['src/store-adapter.js','src/payout-history.js','src/earnings-ui.js']){
   const body=read(f).split('\n').filter(l=>!l.trim().startsWith('//')&&!l.trim().startsWith('*')).join('\n');
   ok(!body.includes('xguru.org'),'无 xguru.org 请求 '+f);
   ok(!body.includes('蓝V大神'),'无蓝V大神文案 '+f);

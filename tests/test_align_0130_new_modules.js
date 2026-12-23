@@ -1,6 +1,6 @@
 'use strict';
-/* 0.1.30 新模块移植锁定（第一段，xbti 已完整移除）：post-tracking/loading-dance/
- * notification-people/notification-parent/payout-feedback 注册、资源、
+/* 0.1.30 新模块移植锁定（第一段，xbti/loading-dance 已完整移除）：post-tracking/
+ * notification-people/notification-parent 注册、资源（payout-feedback 已删）、
  * 品牌残留零、xguru.org 无请求、关键纯函数同 fixture 期望值
  * （期望值由 0.1.30 官方包同输入双跑取得，2026-12-20）。 */
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
@@ -11,30 +11,32 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, m); n++; }; // JSON 归一 vm realm 原型
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.281', '未升版');
+ok(manifest.version === '1.9.282', '未升版');
 eq(manifest.permissions, ['storage', 'unlimitedStorage', 'alarms'], '权限未扩大');
 const isolated = manifest.content_scripts[1];
-const js = isolated.js;
-ok(js[0] === 'src/store/loading-dance/page.js', 'loading-dance page 首载（原版相对顺序）');
-ok(isolated.css[0] === 'src/store/loading-dance/spinner.css', 'spinner.css 首载');
+const js = [...isolated.js, ...manifest.content_scripts[2].js]; // 第五轮 B：面板模块挪 document_end，相对顺序按 start+end 拼接核
+ok(js[0] === 'src/text-core.js', 'loading-dance 已移除，text-core 首载');
+ok(isolated.css[0] === 'src/reply-review.css', 'spinner.css 已移除，reply-review.css 首载');
+ok(!js.some((p) => p.includes('loading-dance')) && !exists('src/store/loading-dance/page.js'), 'loading-dance 已完整移除');
 const idx = (p) => js.indexOf(p);
-ok(idx('src/store/payout-feedback/view.js') === idx('src/payout-celebration.js') + 1, 'payout-feedback 紧随 payout-celebration');
+ok(idx('src/payout-history.js') > 0 && !js.some((p) => p.includes('payout-feedback') || p.includes('payout-celebration')), '收益历史在册、庆祝/反馈已删');
 ok(idx('src/store/notification-people/actions.js') === idx('src/author-card.js') + 1 &&
    idx('src/store/notification-people/index.js') === idx('src/author-card.js') + 2 &&
-   idx('src/store/notification-parent/index.js') === idx('src/author-card.js') + 3, 'notification 组紧随 author-card（原版相对顺序）');
+   idx('src/store/notification-parent/velocity.js') === idx('src/author-card.js') + 3 &&
+   idx('src/store/notification-parent/index.js') === idx('src/author-card.js') + 4, 'notification 组紧随 author-card（0.1.36 velocity 在 parent 前，原版相对顺序）');
 const pt = ['media', 'notice', 'dialog', 'panel', 'index'].map((x) => 'src/pro/post-tracking/' + x + '.js');
-ok(pt.every((p, i) => idx(p) === idx('src/annual-report.js') + 1 + i), 'post-tracking 五件顺序 media/notice/dialog/panel/index');
+ok(pt.every((p, i) => idx(p) === idx(pt[0]) + i), 'post-tracking 五件顺序 media/notice/dialog/panel/index');
 ok(!js.some((p) => p.includes('xbti')), 'xbti content script 已移除');
 ok(idx('src/workbench.js') === js.length - 1, 'workbench 仍末载');
 js.forEach((p) => ok(exists(p), 'content script 存在 ' + p));
 isolated.css.forEach((p) => ok(exists(p), 'css 存在 ' + p));
 const war = manifest.web_accessible_resources[0].resources;
 ['src/pro/post-tracking/goal-spirits.webp',
- 'src/store/loading-dance/partners.webp', 'icons/tpl-surprise.png', 'icons/draft-spirits.png',
+ 'icons/tpl-surprise.png', 'icons/draft-spirits.png',
  'icons/loading-spirits.png'].forEach((p) => ok(war.includes(p), 'WAR 含 ' + p));
-ok(!war.some((p) => p.includes('xbti')), 'WAR 无 xbti 资源');
+ok(!war.some((p) => p.includes('xbti') || p.includes('loading-dance')), 'WAR 无 xbti/loading-dance 资源');
 ['src/pro/post-tracking/goal-spirits.webp',
- 'src/store/loading-dance/partners.webp', 'icons/tpl-surprise.png'].forEach((p) =>
+ 'icons/tpl-surprise.png'].forEach((p) =>
   ok(fs.statSync(path.join(ROOT, p)).size > 10000, '资源非空 ' + p));
 
 // 品牌残留零（出处头与适配注中的原版名除外）+ xguru.org 无请求
@@ -61,9 +63,8 @@ for (const f of newFiles) {
   ok(!/\bXP\b/.test(body), '命名空间 XP→XAM ' + f);
   ok(!/fetch\s*\([^)]*xguru\.org/.test(body), '无 xguru.org 请求 ' + f);
 }
-ok(!read('src/store/payout-feedback/background.js').includes('fetch('), 'payout-feedback 不发送（诚实降级）');
-ok(read('src/store/payout-feedback/background.js').includes("code: 'server_pending'"), 'payout-feedback 回 server_pending 不假造成功');
-ok(read('src/background.js').includes("'pro/post-tracking/background.js', 'store/payout-feedback/background.js'"), 'background importScripts 并入两件（xbti 已移除）');
+ok(!exists('src/store/payout-feedback/background.js'), 'payout-feedback 已完整删除');
+ok(read('src/background.js').includes("'pro/post-tracking/background.js'"), 'background importScripts 并入 post-tracking（xbti/payout-feedback 已移除）');
 ok(read('src/background.js').includes('callXamProApi'), 'callXamProApi 通道存在');
 ok(!read('src/background.js').includes('xguru.org'), 'background 无 xguru.org');
 ok(read('tools/sync-load-dir.js').includes('glob 展开'), 'sync-load-dir WAR glob 展开校验');
@@ -73,18 +74,16 @@ const ctx = { console, URL, TextEncoder, setTimeout, clearTimeout, requestAnimat
   chrome: { runtime: { getURL: (p) => 'chrome-extension://x/' + p, id: 'x' } } };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.XAM = {};
 vm.createContext(ctx);
-const loadOrder = ['src/text-core.js', 'src/store-adapter.js', 'src/payout-celebration.js',
-  'src/store/payout-feedback/view.js',
+const loadOrder = ['src/text-core.js', 'src/store-adapter.js', 'src/payout-history.js',
   'src/store/notification-people/actions.js', 'src/store/notification-people/index.js',
-  'src/store/notification-parent/index.js',
+  'src/store/notification-parent/velocity.js', 'src/store/notification-parent/index.js',
   'src/pro/post-tracking/media.js', 'src/pro/post-tracking/notice.js',
   'src/pro/post-tracking/dialog.js', 'src/pro/post-tracking/panel.js',
-  'src/pro/post-tracking/index.js',
-  'src/store/loading-dance/page.js'];
+  'src/pro/post-tracking/index.js'];
 for (const f of loadOrder) vm.runInContext(read(f), ctx, { filename: f });
 const X = ctx.XAM;
-ok(typeof X.payoutCelebration.registerFooter === 'function', 'payoutCelebration.registerFooter 已接');
-eq(X.feedTools.length, 4, 'feedTools 注册 4（notification-people create+profileFollow/parent/post-tracking）');
+ok(typeof X.payoutHistory.openHistory === 'function' && !X.payoutCelebration, '收益历史保留、庆祝 API 已删');
+eq(X.feedTools.length, 5, 'feedTools 注册 5（notification-people create+profileFollow/velocity/parent/post-tracking）');
 eq(X.panelTools.length, 1, 'panelTools 注册 1（post-tracking panel，xbti 已移除）');
 ok(!X.xbti, 'xbti API 已移除');
 ok(typeof X.trackingMedia.select === 'function' && typeof X.trackingDialog.create === 'function' &&

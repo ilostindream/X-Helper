@@ -25,8 +25,15 @@
   }
 
   function num(v) {
+    // 只认数字/数值字符串：true 此前洗成 1（rate=1 冒充真实流速）
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return 0;
     var n = Number(v);
     return Number.isFinite(n) ? n : 0;
+  }
+  function numOrNull(v) {
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim())) return null;
+    var n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : null;
   }
 
   function cap(v, max) {
@@ -71,7 +78,8 @@
       rate: cap(item.r, 1e12),
       views: cap(item.v, 1e12),
       category: str(item.c || 'none', 40),
-      age: cap(item.age, 10000),
+      // age 缺失/畸形记未知 null：此前 cap 成 0 冒充刚发布，时间窗全放行
+      age: numOrNull(item.age) == null ? null : Math.min(10000, numOrNull(item.age)),
       url: 'https://x.com/' + handle + '/status/' + id
     };
   }
@@ -238,7 +246,10 @@
   function filterPosts(list, tab, filters) {
     var f = normalizeFilters(filters, normalizeTab(tab));
     return (Array.isArray(list) ? list : []).filter(function (p) {
-      return (f.lane === 'all' || p.category === f.lane) && num(p.age) <= f.hours;
+      // null 条目跳单条不整批抛；age 未知不进时间窗（不冒充新帖）
+      return p && typeof p === 'object'
+        && (f.lane === 'all' || p.category === f.lane)
+        && numOrNull(p.age) != null && numOrNull(p.age) <= f.hours;
     });
   }
 
@@ -271,7 +282,7 @@
     var d = /^\d{9,13}$/.test(String(value))
       ? new Date(Number(String(value).length <= 10 ? Number(value) * 1000 : Number(value)))
       : new Date(value);
-    if (isNaN(d.getTime())) return str(value, 40);
+    if (isNaN(d.getTime())) return ''; // 畸形日期不回显原文冒充更新时间
     var p = function (x) { return String(x).padStart(2, '0'); };
     return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
@@ -366,7 +377,8 @@
     var s = GLOBAL_SORTS.indexOf(sort) >= 0 ? sort : 'views';
     var max = cap(limit, 200) || 60;
     var out = (Array.isArray(items) ? items : []).filter(function (p) {
-      return (c === 'all' || p.category === c) && (onlyEn === false || p.lang === 'en');
+      return p && typeof p === 'object'
+        && (c === 'all' || p.category === c) && (onlyEn === false || p.lang === 'en');
     });
     out.sort(function (a, b) {
       if (s === 'likes') return num(b.likes) - num(a.likes);

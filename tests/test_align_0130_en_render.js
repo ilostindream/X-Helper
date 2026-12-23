@@ -9,16 +9,9 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-{ // 年度 banner：@media min-width:344 须在 split 10.5px 规则之后（原版
-  // store/annual-report/index.js 同序），否则同特异性后写覆盖、11.5px 永不生效
-  const s = read('src/annual-report.js');
-  const splitRule = s.indexOf('.ar-banner-row.ar-split .ar-panel-entry {');
-  const media = s.indexOf('@media (min-width: 344px)');
-  ok(splitRule > 0 && media > splitRule, 'annual media 查询在 split 规则之后');
-}
 { // notification：metadata 暴露完整图节点字段（原版 main.js:11100）
   const s = read('src/content.js');
-  ok(/metadata: \(id\) => \{[\s\S]*?inReplyToStatusId: String\(m\.parentId \|\| ''\), mediaItems: storeMediaItems\(m\), isArticle: !!m\.isArticle/.test(s),
+  ok(/metadata: \(id\) => \{[\s\S]*?inReplyToStatusId: String\(base\.parentId \|\| ''\), mediaItems: storeMediaItems\(base\), isArticle: !!base\.isArticle/.test(s),
     'metadata 暴露 inReplyToStatusId/mediaItems/isArticle');
   ok(s.includes("const type = x.t === 'photo' || x.type === 'photo' ? 'image'"), 'media 映射认 inject t/thumb 形状');
   ok(!s.includes('x && x.url ? { url: x.url'), '旧错误 media 映射已除');

@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wb = read('src/workbench.js'), opt = read('src/options.js'), bg = read('src/background.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 // A onboarding 状态机
 ok(wb.includes('xam_onboard_started_v1') && wb.includes('if (!onboardStartedMap[oh]) return'), '庆祝须曾未齐才弹');
@@ -48,7 +48,7 @@ ok(wb.includes('settings.aiSpriteQuotes !== false') && wb.includes('metricMutedU
 ok(wb.includes("['xwbPolishText', 'xwbAskText']") && wb.includes('!e.repeat'), 'Ctrl+Enter 限定输入框防重复');
 ok(wb.includes('服务端上线后启用，当前不计入已解锁权益'), '未上线权益诚实标注');
 ok(!wb.includes('7 天无理由退款；开通后可随时取消自动续费'), '不宣称退款/自动续费');
-ok(wb.includes('试用激活码将发送给你'), '试用不假发放');
+ok(!wb.includes('试用激活码'), '分享得试用已删，无试用发放文案');
 ok(bg.includes('verifyLicenseKey') && bg.includes('过期/无效钥不作 Authorization'), '过期钥不外发');
 ok(wb.includes('spotlightStepShown ||') && wb.includes('xam-rv-overlay'), '更新挂件弹窗占用隐藏');
 

@@ -36,19 +36,6 @@ const checkAsync = async (name, fn) => { try { await fn(); pass++; console.log('
     assert.strictEqual(r.reason, 'no-composer');
   });
 
-  check('annual modal 不再宣称一键发布/试用，填入成功走 ok 分支', () => {
-    const m = read('src/annual-report-modal.js');
-    assert.ok(!m.includes('一键 X 发布') && !m.includes('1-Click Post'));
-    assert.ok(!m.includes('含 3 天试用权益'));
-    assert.ok(m.includes('已填入发帖框，请审核后手动发布'));
-    assert.ok(m.includes('autoPublish: false'));
-  });
-  check('esc bidi 口径：modal/peek 与 Text.esc 一致剥离', () => {
-    for (const f of ['src/annual-report-modal.js', 'src/annual-report-peek.js']) {
-      assert.ok(read(f).includes('\\u202A-\\u202E\\u2066-\\u2069'), f);
-    }
-  });
-
   check('author-card-format 无条件断言：负数/NaN/危险 URL', () => {
     const fmt = require(path.join(ROOT, 'src/author-card-format.js'));
     assert.strictEqual(typeof fmt.formatCompactCount, 'function');
@@ -64,17 +51,6 @@ const checkAsync = async (name, fn) => { try { await fn(); pass++; console.log('
     assert.deepStrictEqual(core.patrolSendLimitAction(226, 403), { pauseBatch: true, markRateLimited: false });
     assert.deepStrictEqual(core.patrolSendLimitAction(88, 403), { pauseBatch: true, markRateLimited: true });
     assert.deepStrictEqual(core.patrolSendLimitAction(0, 429), { pauseBatch: true, markRateLimited: true });
-  });
-
-  check('annual copy hideMoney 不泄金额，五语气非空含链接', () => {
-    const copy = require(path.join(ROOT, 'src/annual-report-copy.js'));
-    const stats = { year: 2026, totalEarnings: 12345.67, payoutPeriods: 3, verifiedImpressions: 900000, verifiedShare: 0.4, lang: 'zh' };
-    for (const tone of ['natural', 'flex', 'humble', 'shock', 'milestone']) {
-      const out = copy.buildShareCopy('revenue-report', stats, { tone, hideMoney: true, lang: 'zh' });
-      assert.ok(out && out.length > 10, tone);
-      assert.ok(!/\$\s?[\d,]+/.test(out), tone + ' 泄金额: ' + out);
-      assert.ok(out.includes('xhelper.yoxp.com'), tone + ' 缺链接');
-    }
   });
 
   check('更新 actionUrl 白名单：任意域名被拒', () => {
@@ -104,7 +80,7 @@ const checkAsync = async (name, fn) => { try { await fn(); pass++; console.log('
   check('manifest homepage_url 与无障碍死选择器已修', () => {
     const man = JSON.parse(read('manifest.json'));
     assert.strictEqual(man.homepage_url, 'https://xhelper.yoxp.com/');
-    assert.strictEqual(man.version, '1.9.281');
+    assert.strictEqual(man.version, '1.9.282');
     assert.ok(read('src/reply-review.css').includes('#xam-rv-root :focus-visible'));
     assert.ok(!read('src/reply-review.css').includes('.xrr-root :focus-visible'));
   });

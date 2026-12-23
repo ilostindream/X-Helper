@@ -10,13 +10,13 @@ const size = (p) => fs.statSync(path.join(ROOT, p)).size;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m); n++; }; // JSON 归一跨 vm realm 原型
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- 1) importScripts 清册锁定：移出两大件、只在顶层调用一次 ---- */
 const bg = read('src/background.js');
 const EXPECTED = ['text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js',
   'license-core.js', 'update-state-core.js', 'update-check-background.js',
-  'pro/post-tracking/background.js', 'store/payout-feedback/background.js'];
+  'pro/post-tracking/background.js'];
 ok(bg.includes("importScripts('" + EXPECTED.join("', '") + "')"), 'SW importScripts 清册');
 ok(!/'settings\.js'|'workbench-core\.js'/.test(bg.split('\n').find((l) => l.startsWith('importScripts')) || ''),
   'settings/workbench-core 已移出 SW 闭包');

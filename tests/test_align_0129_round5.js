@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wb = read('src/workbench.js'), inject = read('src/inject.js'), content = read('src/content.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 // A1 workbench 合成事件守卫 + clear confirm
 ok(wb.includes('function untrustedEvent(e)') && wb.includes('function syntheticClick(el)'), '合成事件守卫助手');
@@ -68,7 +68,6 @@ ok(wb.includes('读失败不置 loaded'), 'UI 偏好读失败不覆盖存量');
 ok(content.includes('bkContains.delete(id); return null;'), '书签缓存过期删除');
 
 // C 残留清理
-ok(read('src/annual-report-render.js').includes('XHELPER-${s.year}') && !read('src/annual-report-render.js').includes('XGURU-'), '年度海报品牌换位');
 ok(!read('src/options.css').includes('.media-item'), '媒体备份 CSS 清除');
 ok(!read('src/reply-review.css').includes('.xam-rv-modal-body'), '旧审查弹窗 CSS 清除');
 ok(!require('./helpers/i18n.js').virtualSource().includes('bkTo'), '媒体备份 i18n 键清除');

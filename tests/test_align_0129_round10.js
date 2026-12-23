@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.281', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
 
 /* ---- 1) SRC 全消费方验章 ---- */
 const content = read('src/content.js'), inject = read('src/inject.js');
@@ -47,7 +47,7 @@ function settingsPure() {
   return c.__x;
 }
 const SK = settingsPure();
-eq(SK.EXPORT_LOCAL_KEYS, ['xam_unfollow_quota_v1'], 'settings 表 EXPORT_LOCAL_KEYS');
+eq(SK.EXPORT_LOCAL_KEYS, ['xam_unfollow_quota_v1', 'xam_rel_clean_v2', 'xam_earn_purge_v2'], 'settings 表 EXPORT_LOCAL_KEYS（第七轮 B 加一次性标记）');
 ok(SK.UNFOLLOW_QUOTA_KEY === 'xam_unfollow_quota_v1', 'settings 表 UNFOLLOW_QUOTA_KEY');
 const opt = read('src/options.js'), bg = read('src/background.js');
 ok(opt.includes('__SK.EXPORT_LOCAL_KEYS.slice()'), 'options 导出本地键派生自单一来源');
@@ -102,7 +102,6 @@ let seed = 987654321;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
 const core = require(path.join(ROOT, 'src/reply-review-core.js'));
-const annual = require(path.join(ROOT, 'src/annual-report-data.js'));
 const rr = read('src/reply-review.js');
 function fnSlice(src, a, b) { const i = src.indexOf(a); return src.slice(i, src.indexOf(b, i)); }
 const pctx = { console, low: (s) => String(s || '').trim().replace(/^@+/, '').toLowerCase(),
@@ -153,13 +152,6 @@ for (let i = 0; i < 1500; i++) {
   try { core.parseDraftResult(rnd() < 0.5 ? mutateText(seedBatch) : JSON.stringify(randVal(4)), [{ id: '111' }, { id: '222' }]); } catch (e) { fuzzCrashes++; }
   try { oc.__x.parseImport(rnd() < 0.5 ? mutateText(seedBackup) : JSON.stringify(randVal(4))); }
   catch (e) { if (!EXPECTED_IMPORT_ERR.test(e.message)) fuzzCrashes++; }
-  try {
-    const a = annual.collectAnnualData(randVal(3));
-    for (const k of ['totalViews', 'activeDays', 'maxStreak', 'totalEarnings', 'rpm', 'viewsPct', 'etaDays']) {
-      if (typeof a[k] === 'number' && !Number.isFinite(a[k])) fuzzCrashes++;
-    }
-  } catch (e) { fuzzCrashes++; }
-  try { annual.detectTier(randVal(2), randVal(2)); } catch (e) { fuzzCrashes++; }
 }
 ok(fuzzCrashes === 0, '模糊 ' + fuzzTrials + ' 次零崩溃/零口径漂移（实测 24016 次）');
 // 深嵌套回归：mentions visit 深度封顶
