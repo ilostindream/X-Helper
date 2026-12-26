@@ -30,12 +30,17 @@
   ).join('');
   const SPARKLE_PATH = 'M0-13.5 Q2.8-2.8 12.8 0 Q2.8 2.8 0 13.5 Q-2.8 2.8-12.8 0 Q-2.8-2.8 0-13.5 Z';
 
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+  const esc = (s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
 
   const PEEK_STYLES = `
-:host { all: initial; }
+:host { all: initial; overflow-wrap:anywhere; } /* 第十六轮 A 文本 */
+/* 第三十二轮 D：滚动期暂停呼吸/漂浮/闪烁（settings 中央滚动状态经
+ * 继承变量 --xam-scroll-anim 穿透 shadow；静止态 running 不变） */
+.up-wrap *, .up-wrap *::before, .up-wrap *::after { animation-play-state: var(--xam-scroll-anim, running); }
+/* 第三十三轮 B：展开入场动画不暂停（冻在 both 首帧会让卡片不可见）；常驻呼吸/漂浮/闪烁照常暂停 */
+.up-wrap :is(.up-card,.up-mini-ghost,.up-card-head,.up-card-notes,.up-card-actions,.up-card-foot) { animation-play-state: running; }
 .up-wrap {
   --bg: #ffffff;
   --fg: #0f1419;
@@ -127,7 +132,7 @@ button {
   border-radius: 13px;
   background: var(--bg);
   border: 2px solid var(--card-rim);
-  box-shadow: var(--mini-shadow);
+  box-shadow: var(--xam-scroll-shadow, var(--mini-shadow));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -217,7 +222,7 @@ button {
   border-radius: 13px;
   background: var(--bg);
   border: 2px solid var(--card-rim);
-  box-shadow: var(--mini-shadow);
+  box-shadow: var(--xam-scroll-shadow, var(--mini-shadow));
   pointer-events: none;
 }
 .up-mini-ghost::before {
@@ -247,7 +252,7 @@ button {
   padding: 16px 17px 14px;
   border-radius: 18px;
   background: var(--bg);
-  box-shadow: var(--shadow);
+  box-shadow: var(--xam-scroll-shadow, var(--shadow)); /* 第三十四轮 B：滚动期阴影降级 */
   margin-right: 0;
 }
 .up-card::after {
@@ -986,7 +991,7 @@ button {
 .xam-toast {
   display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 14px;
   border-radius: 16px; background: var(--bg); border: 1px solid var(--line);
-  box-shadow: 0 4px 22px rgba(15,20,25,.17); line-height: 1.4;
+  box-shadow: var(--xam-scroll-shadow, 0 4px 22px rgba(15,20,25,.17)); line-height: 1.4;
 }
 .xam-toast small { display: block; color: var(--mute); font-size: 12px; margin-top: 2px; }
 .xam-toast-ic {

@@ -94,6 +94,16 @@
     return '';
   }
 
+  function sanitizeStoredNotes(raw) { // 第十七轮 C：盘上 notes 封顶防写回扩散
+    if (Array.isArray(raw)) { const l = normalizeNotes(raw); return l.length ? l : null; }
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    for (const lang of ['zh', 'en', 'ja']) if (Array.isArray(raw[lang])) {
+      const l = normalizeNotes(raw[lang], lang); if (l.length) out[lang] = l;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
   function emptyState() {
     return {
       status: 'none',
@@ -124,7 +134,7 @@
       latestVersion: cleanVersion(raw.latestVersion),
       previousVersion: cleanVersion(raw.previousVersion),
       channel: raw.channel === 'store' || raw.channel === 'zip' ? raw.channel : '',
-      notes: raw.notes && typeof raw.notes === 'object' ? raw.notes : null,
+      notes: sanitizeStoredNotes(raw.notes), // 第十七轮 C
       actionUrl: sanitizeActionUrl(raw.actionUrl),
       lastCheckedAt: numOr0(raw.lastCheckedAt),
       failCount: Math.floor(numOr0(raw.failCount)),
@@ -133,7 +143,7 @@
       dismissedVersion: cleanVersion(raw.dismissedVersion),
       acknowledgedVersion: cleanVersion(raw.acknowledgedVersion),
       uiExpanded: raw.uiExpanded === true, // 第三十五轮 E：'false' 字符串不洗成展开（同 settings 默认关只认 true）
-      firstSeenAt: Math.max(0, Number(raw.firstSeenAt || raw.updatedAt) || 0),
+      firstSeenAt: numOr0(raw.firstSeenAt) || numOr0(raw.updatedAt), // 第十七轮 C
       updatedAt: numOr0(raw.updatedAt),
     };
   }
@@ -149,6 +159,8 @@
     const ts = tsOrNow(now);
     const st = normalizeState(rawState);
     if (!st.lastCheckedAt) return true;
+    // 第十七轮 C：lastCheckedAt 远期毒值立即到期
+    if (st.lastCheckedAt > ts + cooldownMsForFailures(st.failCount)) return true;
     return (ts - st.lastCheckedAt) >= cooldownMsForFailures(st.failCount);
   }
 
@@ -345,7 +357,8 @@
       return null;
     }
 
-    const displayMode = st.snoozeUntil > ts
+    // 第十七轮 C：snoozeUntil 远期毒值不压 dot
+    const displayMode = (st.snoozeUntil > ts && st.snoozeUntil <= ts + SNOOZE_MS + 3600000)
       ? 'dot'
       : (st.uiExpanded ? 'card' : 'peek');
 

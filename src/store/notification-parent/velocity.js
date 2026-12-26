@@ -4,22 +4,39 @@
 (() => {
   'use strict';
   const xp = window.XAM;
-  const normalize = text => String(text || '').replace(/\s+/g, ' ').trim();
+  const normalize = text => String(text || '').replace(/\s+/g, ' ').trim().slice(0, 2000); // 第三十一轮 C：匹配键封顶与 inject 透传 slice(0,2000) 同口径，长文案不撑键
   (xp.feedTools ||= []).push(host => {
     const posts = new Map();
     const mounted = new Set();
     const footers = new Map();
+    // 第三十一轮 C 多账号隔离：posts 此前无账号键，切号后同时间戳+同文案
+    // 的通知行会命中上一账号事件（徽章/文章指标串号）；people/parent/
+    // resurface 都有账号门，velocity 是漏网。已知账号变化即清缓存，
+    // 未知（自检未就绪）不误清首批捕获。
+    let owner = '';
+    function checkAccount() {
+      let account = '';
+      try { account = String(host.activeAccount?.() || '').toLowerCase(); } catch (e) {}
+      if (account && owner && account !== owner) resetFeed();
+      if (account) owner = account;
+    }
 
     function articleMetrics(card, id, post) {
       const counts = post?.observedCounts || {};
-      const quotes = post?.quoteCount;
-      const reposts = counts.retweets != null && /^\d+$/.test(String(quotes)) ? counts.retweets + Number(quotes) : null;
-      let views = counts.views;
-      if (views == null) {
+      // 计数消毒：字符串计数此前 '4'+2 拼成 '42' 再被 isFinite 判未知；
+      // 负数/巨额（1e308）原样进 aria 与格式化。只认非负安全整数口径。
+      const count = v => {
+        const n = typeof v === 'string' && /^\d{1,15}$/.test(v) ? Number(v) : v;
+        return Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+      };
+      const rt = count(counts.retweets), quotes = count(post?.quoteCount);
+      const reposts = rt !== undefined && quotes !== undefined && Number.isSafeInteger(rt + quotes) ? rt + quotes : undefined;
+      let views = count(counts.views);
+      if (views === undefined) {
         const cached = host.notificationMetrics(id);
-        if (cached?.id === id && !xp.copilot.restrictedPost(cached) && Number.isFinite(cached.views) && cached.views > 0) views = cached.views;
+        if (cached?.id === id && !xp.copilot.restrictedPost(cached)) views = count(cached.views) || undefined; // 缓存 0 视作未知，同旧口径
       }
-      const values = [counts.replies, reposts, counts.likes, views];
+      const values = [count(counts.replies), reposts, count(counts.likes), views];
       if (!values.some(Number.isFinite)) return false;
       const lang = host.lang();
       const color = host.isDark() ? '#a6b1ba' : '#536471';
@@ -55,12 +72,16 @@
     }
 
     function captureNotifications(json) {
+      checkAccount();
       const remember = (time, message, url, objects) => {
+        // 文案只认字符串：非字符串 String() 成 '[object Object]' 会与
+        // 同时间戳其它畸形条目撞键串帖。
+        if (typeof message !== 'string' || !message || !time) return;
         const info = xp.copilot.parseStatusHref(url);
-        if (!message || !time) return;
         const ids = new Set();
-        // target_objects 数组变对象时跳过该条，不整批抛错丢同批通知
-        for (const object of (Array.isArray(objects) ? objects : [])) {
+        // target_objects 数组变对象时跳过该条，不整批抛错丢同批通知；
+        // 目标封顶 20（content 透传同口径），畸形巨数组不整表扫。
+        for (const object of (Array.isArray(objects) ? objects.slice(0, 20) : [])) {
           if (!object || typeof object !== 'object') continue;
           const result = object.tweet_results?.result || object.tweetResults?.result;
           const tweet = result?.tweet || result || object.tweet;
@@ -69,20 +90,27 @@
         }
         if (!info && !ids.size) return;
         const stamp = typeof time === 'number' || /^\d+$/.test(time) ? Number(time) : Date.parse(time);
-        if (!Number.isFinite(stamp)) return;
+        // 时间戳合理域：0/负数/远未来（>7 天）毒化条目不占 500 键额
+        if (!Number.isFinite(stamp) || stamp <= 0 || stamp > Date.now() + 7 * 86400000) return;
         const key = stamp + '|' + normalize(message);
         const previous = posts.get(key);
         const identity = info?.url || url;
-        posts.set(key, previous === undefined || (previous && previous.identity === identity)
-          ? {identity, linkInfo:info, ids:[...ids]} : null);
+        // 同身份重捕获取 ids 并集：后批 target_objects 缺失时此前把
+        // 已捕获目标 id 冲成空集，文章预览匹配随之失效。
+        posts.set(key, previous === undefined ? {identity, linkInfo:info, ids:[...ids]}
+          : (previous && previous.identity === identity)
+            ? {identity, linkInfo:info || previous.linkInfo, ids:[...new Set([...previous.ids, ...ids])].slice(0, 20)}
+            : null);
         if (posts.size > 500) posts.delete(posts.keys().next().value);
       };
       // 畸形响应守卫：null/非对象、instructions/entries 非数组、条目
       // 为 null 时此前整批抛错（调用方虽 catch，但同批好条目全丢）。
       if (!json || typeof json !== 'object') return;
       const timeline = json.data?.viewer_v2?.user_results?.result?.notification_timeline?.timeline;
+      let seen = 0; // 单响应处理封顶：posts 本就只留 500 键，畸形巨响应不整表扫
       for (const instruction of Array.isArray(timeline?.instructions) ? timeline.instructions : []) {
         for (const entry of Array.isArray(instruction?.entries) ? instruction.entries : []) {
+          if (++seen > 1000) break;
           const item = entry?.content?.itemContent;
           if (item?.itemType === 'TimelineNotification') {
             remember(item.timestamp_ms, item.rich_message?.text, item.notification_url?.url, item.template?.target_objects);
@@ -91,6 +119,7 @@
       }
       const legacy = json.globalObjects?.notifications;
       for (const item of Object.values(legacy && typeof legacy === 'object' ? legacy : {})) {
+        if (++seen > 1000) break;
         if (!item || typeof item !== 'object') continue;
         remember(item.timestampMs, item.message?.text, item.url?.url, item.template?.aggregateUserActionsV1?.targetObjects);
       }
@@ -113,6 +142,7 @@
     }
 
     function scan() {
+      checkAccount();
       const keep = new Set();
       const targets = [];
       const cards = new Set();
@@ -159,6 +189,7 @@
       for (const footer of footers.values()) footer.remove();
       footers.clear();
       posts.clear();
+      owner = '';
     }
     return { captureNotifications, scan, resetFeed };
   });

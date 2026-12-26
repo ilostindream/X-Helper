@@ -94,8 +94,8 @@
     dialog.showModal();
     dialog.children[0]?.focus({preventScroll:true}); // 键盘打开菜单直接落首项，不必再 Tab/方向键
     position();
-    window.addEventListener('resize',position);
-    window.addEventListener('scroll',scroll,true);
+    window.addEventListener('resize',position,{passive:true});
+    window.addEventListener('scroll',scroll,{capture:true,passive:true});
   }
 
   // Match the original avatar's own X hover card. Never click a suggestion,

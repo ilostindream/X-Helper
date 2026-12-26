@@ -132,8 +132,8 @@
       if (el && el.focus) el.focus({ preventScroll: true });
     }, true);
     document.addEventListener('click', function (e) { hide(e); }, true); // 合成 click 不关气泡（hide 守卫须收到事件，无参调用曾绕过；商店版 main.js:7690 动作只认真实点击）
-    document.addEventListener('scroll', hide, true);
-    window.addEventListener('resize', hide);
+    document.addEventListener('scroll', hide, { capture: true, passive: true }); // r54a passive 不阻塞滚动
+    window.addEventListener('resize', hide, { passive: true });
     if (typeof MutationObserver !== 'undefined' && document.body) {
       observer = new MutationObserver(function (recs) {
         for (let i = 0; i < recs.length; i++) {

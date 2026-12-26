@@ -20,6 +20,8 @@
   --rim-time-unit:2.5s;
   --rim-height:max(1px,round(up,20cqh,1px));
   animation:xam-edge-tide calc(var(--rim-height) / 60px * var(--rim-time-unit)) linear infinite;
+  /* 第三十二轮 D：滚动期暂停潮汐边光（settings --xam-scroll-anim） */
+  animation-play-state:var(--xam-scroll-anim,running);
 }
 .ld-edge::before {
   box-shadow:inset 0 0 clamp(30px,32cqmin,96px) clamp(6px,8cqmin,24px) rgb(26 122 221/.86);
@@ -54,8 +56,9 @@
 @media (prefers-reduced-motion: reduce) { .switch .slider, .switch .slider::before { transition: none; } }
 `;
   const SITE_URL = 'https://xhelper.yoxp.com/';
+  const capG = (s, n) => { const T = X.Text; if (T && T.capGraphemes) return T.capGraphemes(s, n); const str = String(s == null ? '' : s); return str.length <= n ? str : [...str].slice(0, n).join(''); }; // 第十六轮 A：封顶按字素簇
   X.view = X.view || {
-    esc: (s) => (X.Text && X.Text.esc ? X.Text.esc(s) : String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')),
+    esc: (s) => (X.Text && X.Text.esc ? X.Text.esc(s) : String(s ?? '').replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')),
     isImeKey: (ev) => !!(ev && (ev.isComposing || ev.keyCode === 229)),
   };
   X.copilot = X.copilot || {};
@@ -150,7 +153,16 @@
       if (!res.ok) throw new Error('http_' + res.status);
       const blob = await res.blob();
       if (blob.size > 25 * 1024 * 1024) throw new Error('image_too_large');
-      if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
+      if (typeof createImageBitmap === 'function') {
+        const bmp = await createImageBitmap(blob);
+        // 第十六轮 B：25MB 内可塞 20000x20000 纯色图，解码位图 ~1.6GB；
+        // 海报只需头像/场景图，超 8192 边或 64MP 直接拒（调用方降级首字母）。
+        if (bmp.width > 8192 || bmp.height > 8192 || bmp.width * bmp.height > 64 * 1024 * 1024) {
+          if (bmp.close) bmp.close();
+          throw new Error('image_too_large');
+        }
+        return bmp;
+      }
       const obj = URL.createObjectURL(blob);
       try {
         return await new Promise((resolve, reject) => {
@@ -244,12 +256,14 @@
     L,
     fmtCount: (n) => (X.Text && X.Text.count ? X.Text.count(n, langOf()) : String(n ?? '—')),
     fmtAgo: (ms, now) => {
-      if (!ms) return L('从未', 'never');
+      // 第二十轮 B：动态串查不到 ja 词典此前回退英文（5m ago），补第三参
+      // 与 workbench-core ago 同口径（たった今/分前/時間前/日前）
+      if (!ms) return L('从未', 'never', 'なし');
       const sec = Math.max(0, (now - ms) / 1000);
-      if (sec < 90) return L('刚刚', 'just now');
-      if (sec < 3600) return L(`${Math.round(sec / 60)} 分钟前`, `${Math.round(sec / 60)}m ago`);
-      if (sec < 86400) return L(`${Math.round(sec / 3600)} 小时前`, `${Math.round(sec / 3600)}h ago`);
-      return L(`${Math.round(sec / 86400)} 天前`, `${Math.round(sec / 86400)}d ago`);
+      if (sec < 90) return L('刚刚', 'just now', 'たった今');
+      if (sec < 3600) return L(`${Math.round(sec / 60)} 分钟前`, `${Math.round(sec / 60)}m ago`, `${Math.round(sec / 60)}分前`);
+      if (sec < 86400) return L(`${Math.round(sec / 3600)} 小时前`, `${Math.round(sec / 3600)}h ago`, `${Math.round(sec / 3600)}時間前`);
+      return L(`${Math.round(sec / 86400)} 天前`, `${Math.round(sec / 86400)}d ago`, `${Math.round(sec / 86400)}日前`);
     },
     formatFeedViewCount: (views, lang) => {
       const n = Math.max(0, Math.floor(Number(views) || 0));
@@ -263,7 +277,9 @@
       }
       if (n < 10000) return n.toLocaleString('en-US');
       if (n < 1e8) { const w = n / 1e4; return `${w >= 1000 ? Math.floor(w + 1e-9) : truncScale1(n, 1e4).replace(/\.0$/, '')}万`; }
-      return `${truncScale1(n, 1e8).replace(/\.0$/, '')}亿`;
+      // 第二十轮 B：ja 亿位用億（同 text-core count），此前简体亿直出
+      const yi = (lang ? String(lang).toLowerCase().startsWith('ja') : langOf() === 'ja') ? '億' : '亿';
+      return `${truncScale1(n, 1e8).replace(/\.0$/, '')}${yi}`;
     },
     ICONS: {
       sync: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
@@ -304,7 +320,7 @@
       const handle = String(t.authorHandle || '').replace(/^@+/, '');
       const name = String(t.authorName || '').trim();
       const label = name || (handle ? '@' + handle : L('未知作者', 'Unknown author'));
-      const initial = Array.from(name || handle || '?')[0].toUpperCase();
+      const initial = ((X.Text && X.Text.firstGrapheme) ? X.Text.firstGrapheme(name || handle || '?') : (Array.from(name || handle || '?')[0] || '?')).toUpperCase(); // 第十六轮 A：国旗/ZWJ 首字不劈
       const avatar = /^https:\/\//.test(String(t.authorAvatar || ''))
         ? `<img class="cp-ava" src="${esc(t.authorAvatar)}" alt="" data-initial="${esc(initial)}">`
         : `<span class="cp-ava fb" aria-hidden="true">${esc(initial)}</span>`;
@@ -323,6 +339,25 @@
    * share.actionButtonStyles 照搬原版 content/share.js:3870；
    * writingVoiceChoiceStyles/writingStyleChoiceStyles 照搬原版
    * content/styles.js:154/187 并入 X.styles 供分享窗 shadow 注入。 */
+  // 0.1.45 view.js cubicSmoothPath/ICONS.tabMe 原文（post-tracking 趋势线/radar 浏览量徽章消费）
+  X.view.cubicSmoothPath = X.view.cubicSmoothPath || ((pts) => {
+    let linePath = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1];
+      const p1 = pts[i];
+      const mx = ((p0.x + p1.x) / 2).toFixed(1);
+      linePath += ` C ${mx},${p0.y.toFixed(1)} ${mx},${p1.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+    }
+    return linePath;
+  });
+  // 0.1.45 view.js:2507 ICONS.clock 原文（visibility 每日自动入口消费）
+  X.view.ICONS.clock = X.view.ICONS.clock || '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg>';
+  // 0.1.45 view.MASCOT_CLOUD_SVG 本地等价（visibility 扫描/hero 吉祥物消费）
+  Object.defineProperty(X.view, 'MASCOT_CLOUD_SVG', {
+    configurable: true,
+    get: () => (X.aiSpriteCore && X.aiSpriteCore.MASCOT_CLOUD_SVG) || '',
+  });
+  X.view.ICONS.tabMe = X.view.ICONS.tabMe || '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5h11"/><path d="M4.2 11V8.2M8 11V4.5M11.8 11V6.5"/></svg>';
   X.view.ICONS.sparkle = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2zM19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9L19 15z"/></svg>';
   X.view.ICONS.tabStudio = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
   Object.defineProperty(X.view, 'SCHOLAR_MASCOT_SVG', {
@@ -345,7 +380,7 @@
     const selfAvaHtml = selfVoice && (selfVoice.shape || selfVoice.color || selfVoice.look)
       ? voicePortrait(selfVoice)
       : m && m.avatar
-        ? `<img class="cp-v-ava" src="${esc(m.avatar)}" alt="">`
+        ? `<img class="cp-v-ava" data-initial="${esc(String((m && m.handle) || 'M').slice(0, 1).toUpperCase())}" src="${esc(m.avatar)}" alt="">`
         : `<span class="cp-v-ava fb">${esc(String((m && m.handle) || 'M').slice(0, 1).toUpperCase())}</span>`;
     const selfChip = `<button type="button" class="cp-v-chip${selfOn ? ' on' : ''}" data-act="${esc(acts.select)}" data-v="" aria-pressed="${selfOn ? 'true' : 'false'}">
       <span class="cp-v-avawrap">${selfAvaHtml}</span>
@@ -354,8 +389,8 @@
     const bmChips = choices.slice(1).map((b) => {
       const on = selectedId === b.id;
       const av = !b.voice ? voicePortrait(b) : b.avatar && /^https:\/\//i.test(b.avatar)
-        ? `<img class="cp-v-ava" src="${esc(b.avatar)}" alt="">`
-        : `<span class="cp-v-ava fb">${esc(Array.from(b.name || '?')[0].toUpperCase())}</span>`;
+        ? `<img class="cp-v-ava" data-initial="${esc(Array.from(b.name || '?')[0].toUpperCase())}" src="${esc(b.avatar)}" alt="">`
+        : `<span class="cp-v-ava fb">${esc(((X.Text && X.Text.firstGrapheme) ? X.Text.firstGrapheme(b.name || '?') : (Array.from(b.name || '?')[0] || '?')).toUpperCase())}</span>`;
       return `<button type="button" class="cp-v-chip${on ? ' on' : ''}" data-act="${esc(acts.select)}" data-v="${esc(b.voice || b.id)}" aria-pressed="${on}" title="${esc(b.voice ? '@' + b.voice : b.name)}">
         <span class="cp-v-avawrap">${av}</span>
         <span class="cp-v-name">${esc(b.name)}</span>
@@ -795,7 +830,7 @@ button.b:disabled { opacity: .55; cursor: default; }
           out.push({
             type,
             url,
-            alt: String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+            alt: capG(String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim(), 160),
             durationMs,
             w: Number(orig.width || orig.w) || 0,
             h: Number(orig.height || orig.h) || 0,
@@ -868,7 +903,7 @@ button.b:disabled { opacity: .55; cursor: default; }
     const preview = String(article?.preview_text || article?.previewText || '').replace(/\s+/g, ' ').trim();
     return {
       ...(title ? { articleTitle: title } : {}),
-      ...(preview && preview !== title ? { articlePreview: preview.slice(0, 650) } : {}),
+      ...(preview && preview !== title ? { articlePreview: capG(preview, 650) } : {}),
     };
   }
 
@@ -913,7 +948,7 @@ button.b:disabled { opacity: .55; cursor: default; }
         const isGif = tStr === 'animated_gif' || tStr.includes('gif');
         const isVid = !isGif && (tStr === 'video' || tStr.includes('video') || Boolean(m.video_info || m.videoInfo));
         const type = isGif ? 'gif' : (isVid ? 'video' : 'image');
-        const alt = String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+        const alt = capG(String(m.ext_alt_text || m.extAltText || '').replace(/\s+/g, ' ').trim(), 160);
         const vInfo = m.video_info || m.videoInfo || null;
         const rawDur = Number((vInfo && (vInfo.duration_millis || vInfo.durationMillis)) || m.duration_millis || m.durationMillis);
         const durationMs = Number.isFinite(rawDur) && rawDur > 0 ? Math.round(rawDur) : 0;
@@ -1230,6 +1265,15 @@ button.b:disabled { opacity: .55; cursor: default; }
     return String(legacy?.in_reply_to_status_id_str || legacy?.inReplyToStatusIdStr ||
       tweet.inReplyToStatusIdStr || tweet.inReplyToStatusId || details?.in_reply_to_status_id_str ||
       details?.inReplyToStatusId || parent?.rest_id || parent?.restId || '');
+  },
+  // 0.1.45 core/parse.js quoteTargetId 照搬
+  quoteTargetId(tweet) {
+    const relation = tweet.quoted_status_result || tweet.quotedStatusResult;
+    const quoted = relation?.result?.tweet || relation?.result || relation;
+    const {legacy, details} = tweet;
+    return String(legacy?.quoted_status_id_str || legacy?.quotedStatusIdStr ||
+      details?.quotedStatusId || details?.quoted_status_id_str || tweet.quotedStatusId ||
+      quoted?.rest_id || quoted?.restId || '');
   } };
   X.parse = Object.assign(X.parse || {}, parse);
   function pickSourceText(src) {
@@ -1674,7 +1718,7 @@ button.b:disabled { opacity: .55; cursor: default; }
     for (const [key,raw] of Object.entries({
       views:tweet.views?.count ?? tweet.ext_views?.count,
       likes:read('favorite_count','favoriteCount'), retweets:read('retweet_count','retweetCount'),
-      replies:read('reply_count','replyCount'),
+      replies:read('reply_count','replyCount'), bookmarks:read('bookmark_count','bookmarkCount'),
     })) {
       if ((typeof raw === 'number' || typeof raw === 'string') &&
           /^\d+$/.test(String(raw)) && Number.isSafeInteger(Number(raw))) values[key] = Number(raw);
@@ -1763,23 +1807,15 @@ button.b:disabled { opacity: .55; cursor: default; }
       replyUser?.legacy?.screenName ||
       ''
     );
-    const qRes = (tweet.quoted_status_result && tweet.quoted_status_result.result)
-      || (tweet.quotedStatusResult && tweet.quotedStatusResult.result)
-      || null;
-    const qTw = qRes && (qRes.tweet || qRes);
-    const quotedStatusId = String(
-      legacy.quoted_status_id_str ||
-      legacy.quotedStatusIdStr ||
-      qTw?.rest_id ||
-      qTw?.restId ||
-      ''
-    );
+    const quotedStatusId = parse.quoteTargetId(tweet); // 0.1.45 core/copilot.js 改走 parse.quoteTargetId
     const media = sensitiveMedia(result) ? { sensitive: true } : graphMedia(legacy, tweet, attached, !repost && artRes);
     return {
       id,
       ...(photos.length && !media.sensitive ? { photos } : {}),
       ...media,
       observedCounts:observedCounts(tweet),
+      // 0.1.45 core/copilot.js interactionAuthorId（resurface 回复/引用互动归属）
+      ...((parse.replyTargetId(tweet) || quotedStatusId) && {interactionAuthorId:String(uRes?.rest_id || uRes?.restId || legacy.user_id_str || '')}),
       ...((uLegacy.protected || uCore.protected || uRes?.privacy?.protected || uRes?.protected ||
         tweet.protected || legacy.protected || tweet.limitedActionResults || tweet.limited_action_results)
         ? {protected:true} : {}),
@@ -1877,6 +1913,7 @@ button.b:disabled { opacity: .55; cursor: default; }
           translatedLang: '',
           ...(Number.isInteger(tw.reply_count) ? { replyCount: tw.reply_count } : {}),
           observedCounts:observedCounts(tw),
+          ...((tw.in_reply_to_status_id_str || tw.quoted_status_id_str) && {interactionAuthorId:String(tw.user_id_str || u.id_str || '')}),
           ...((u.protected || tw.protected) ? {protected:true} : {}),
           ...(tw.retweeted_status_id_str ? { isRetweet: true } : {}),
           ...(tw.favorited ? { favorited: true } : {}),
@@ -2016,18 +2053,28 @@ button.b:disabled { opacity: .55; cursor: default; }
   }
   function allowsReminder(settings, category, pause, eventTime, now = Date.now()) {
     if (!settings || settings[category] === false) return false;
-    const until = Number(pause?.until) || 0;
-    return !until || (now >= until && (eventTime == null || eventTime >= until));
+    // 第三十一轮 C：暂停上限本就是 2 小时/当日午夜，远未来 until
+    // （存储毒化）此前让四类提醒永久静默；超 48 小时作废自愈。
+    // eventTime 畸形（NaN/字符串）不永久挡提醒，暂停期内仍由 now 门控。
+    const rawUntil = Number(pause?.until) || 0;
+    const until = rawUntil > 0 && rawUntil <= now + 48 * 3600000 ? rawUntil : 0;
+    const et = Number.isFinite(eventTime) ? eventTime : null;
+    return !until || (now >= until && (et == null || et >= until));
   }
   const COPILOT_KEY = 'xam_acct_copilot_v1';
+  const plainCopilot = (v) => !!v && typeof v === 'object' && !Array.isArray(v); // 第十七轮 C：copilot 账本畸形不抛错/不下标键扩散
   async function loadCopilotState(handle) {
-    const all = (await readLocal(COPILOT_KEY))[COPILOT_KEY] || {};
-    return all[String(handle || '').toLowerCase()] || {};
+    const raw = (await readLocal(COPILOT_KEY))[COPILOT_KEY];
+    const all = plainCopilot(raw) ? raw : {};
+    const acct = all[String(handle || '').toLowerCase()];
+    return plainCopilot(acct) ? acct : {};
   }
   async function storeUpdate(handle, fn) {
     const h = String(handle || '').toLowerCase();
-    const all = (await readLocal(COPILOT_KEY))[COPILOT_KEY] || {};
-    const acct = { handle: h, copilot: all[h] || {} };
+    const raw = (await readLocal(COPILOT_KEY))[COPILOT_KEY];
+    const all = plainCopilot(raw) ? Object.assign({}, raw) : {};
+    for (const k of Object.keys(all)) if (!plainCopilot(all[k])) delete all[k];
+    const acct = { handle: h, copilot: plainCopilot(all[h]) ? all[h] : {} };
     fn(acct);
     delete all[h]; all[h] = acct.copilot; // 刷新 LRU 序
     const keys = Object.keys(all);
@@ -2097,7 +2144,8 @@ button.b:disabled { opacity: .55; cursor: default; }
 .tip-layer {
   padding: 10px 12px 9px; border-radius: 12px; font-size: 12px; line-height: 1.5;
   color: #e7e9ea; background: rgba(15,20,25,.92);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  /* 第三十二轮 D：滚动期停毛玻璃（settings --xam-scroll-backdrop，静止态原值） */
+  -webkit-backdrop-filter: var(--xam-scroll-backdrop, blur(14px) saturate(1.4)); backdrop-filter: var(--xam-scroll-backdrop, blur(14px) saturate(1.4));
   box-shadow: 0 10px 30px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.06) inset;
 }
 .wrap.dark .tip-layer { color: #0f1419; background: rgba(255,255,255,.94); box-shadow: 0 10px 30px rgba(0,0,0,.45); }

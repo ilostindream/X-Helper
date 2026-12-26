@@ -2,8 +2,8 @@
  * 移植自 XGuru src/content/share.js（AGPL-3.0，mileson/xguru，保留署名）：
  * 2 套情绪模板（2026-12-22 精简：保留 shock 天塌了体 + flex 直接晒数，其余 6 套已删；
  * 已选被删模板时 orderTemplates 回退首位 shock）、1080×1350 canvas 海报、二维码、填入发帖框（用户自己点发布）。
- * mood 图标为原版 icons/mood-{shock,flex}.png 内嵌 data URI（海报侧内嵌免异步加载，
- * 文件同时在 icons/ 并经 WAR 暴露，与内嵌逐字节相同）。
+ * mood 图标为原版 icons/mood-{shock,flex}.png 内嵌 data URI（海报侧内嵌免异步加载；
+ * 2026-12-26 瘦身删 icons/ 下两份原图文件，只留内嵌单份）。
  * 品牌与回流链接换成 X-Helper 官网；数据只用调用方传入的本地真实数据，缺失不编造。 */
 (function (root) {
   'use strict';
@@ -12,6 +12,8 @@
   const BLUE = '#1d9bf0', INK = '#0f1419', MUTE = '#536471', LINE = '#eff3f4';
   const SITE_URL = 'https://xhelper.yoxp.com/';
   const LAST_TPL_KEY = 'xam_share_poster_tpl_v1';
+  // 第十六轮 C：统一复制通道（text-core copyText：拒绝降级 execCommand、空文本不覆盖剪贴板）
+  const copyTextShared = (txt) => { const T = root.XAM && root.XAM.Text; if (T && T.copyText) return T.copyText(txt); try { return navigator.clipboard.writeText(String(txt || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
   // 商店版 0.1.31 content/share.js IC_DL/IC_X/saveLabel/fillLabel（ja 为咱们扩展第三参）
   const IC_DL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   const IC_X = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>';
@@ -49,13 +51,47 @@
     { id: 'flex', zh: '直接晒数', en: 'Straight flex', ja: '数字公開' },
   ];
 
-  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+  // 数值只认数字/纯数字串：此前 Number(null)===0、Number('')===0、
+  // Number(true)===1、Number([])===0，缺数据被洗成 0/1 画上海报
+  // （periodVerified 为 null 时「本期蓝V曝光 0」是编造）。同 settings
+  // strictNum 口径，缺失/畸形一律 null，展示层回「—」不编数。
+  const num = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (typeof v === 'string' && v.trim() !== '') { const n = Number(v); return Number.isFinite(n) ? n : null; }
+    return null;
+  };
+  const plainObjP = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const arrP = (v) => (Array.isArray(v) ? v : []);
+  // 图表点数封顶：spark/highlight/daily7/hourly 畸形超长数组此前整表
+  // Math.max(...sp) 展开爆栈（20 万点 RangeError 海报生成直接崩），
+  // 且逐点 lineTo 卡死。等距抽样到 64 点（保首尾），形状不变。
+  const capPoints = (arr, cap) => {
+    const a = arrP(arr);
+    if (a.length <= cap) return a;
+    const out = [];
+    for (let i = 0; i < cap; i++) out.push(a[Math.round((i / (cap - 1)) * (a.length - 1))]);
+    return out;
+  };
+  // 蓝V占比展示钳制：share 畸形 >1/超大时此前画出 100000000000% 与
+  // ×1000000000.0 子徽章撑爆统计条；占比语义上限 100%，子徽章上限 ×99.9。
+  const fmtSharePct = (share) => {
+    const n = num(share);
+    return n == null ? '—' : Math.max(0, Math.min(100, Math.round(n * 100))) + '%';
+  };
+  const fmtShareRatio = (share) => {
+    const n = num(share);
+    return n == null ? '' : '×' + Math.max(0, Math.min(99.9, n / 0.1)).toFixed(1);
+  };
   function fmtCount(v) {
     const n = num(v);
     if (n == null) return '—';
     const a = Math.abs(n);
     // 对齐 XGuru 0.1.29 view.js truncScale1 向零截断，保留一位小数含 .0
-    const trunc1 = (unit) => { const t = Math.floor((a + 1e-9) / (unit / 10)); return (t > 0 && n < 0 ? '-' : '') + (t / 10).toFixed(1); };
+    const trunc1 = (unit) => { const t = Math.min(99999, Math.floor((a + 1e-9) / (unit / 10))); return (t > 0 && n < 0 ? '-' : '') + (t / 10).toFixed(1); }; // 第三十二轮 A：毒值 1e308 此前 toFixed 出指数串撑爆画布，封顶 9999.9
+    // 超大数值继续进位（万亿/京），不画出 10000000000000.0亿 撑出画布；
+    // 京以上仍封顶在京档，位数有界。
+    if (a >= 1e16) return trunc1(1e16) + '京';
+    if (a >= 1e12) return trunc1(1e12) + '万亿';
     if (a >= 1e8) return trunc1(1e8) + '亿';
     if (a >= 1e4) return trunc1(1e4) + '万';
     const t0 = Math.trunc(n);
@@ -64,18 +100,30 @@
   function fmtMoney(v, digits) {
     // 商店版 view.js:74-78 fmtMoney：null/非有限→「—」，金额走
     // toLocaleString('en-US') 千分位（负数 -$1,234.50，与原版同形）。
-    if (v == null || !Number.isFinite(Number(v)) || typeof v === 'boolean' || v === '') return '—';
-    const d = digits == null ? 2 : digits;
-    return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const n = num(v);
+    if (n == null) return '—';
+    const d = Number.isFinite(digits) ? Math.max(0, Math.min(10, Math.trunc(digits))) : 2; // 第三十二轮 A：畸形 digits 此前 toLocaleString 抛 RangeError 拖死海报
+    // 超大金额千分位全串可达 30+ 字符撑出卡片；万亿以上走紧凑档，
+    // 正常收益金额（<1e12）与原版逐字一致。
+    if (Math.abs(n) >= 1e12) {
+      const unit = Math.abs(n) >= 1e18 ? [1e18, 'E'] : Math.abs(n) >= 1e15 ? [1e15, 'Q'] : [1e12, 'T'];
+      const t = Math.max(-9999.9, Math.min(9999.9, Math.trunc((n / unit[0]) * 10) / 10)); // 毒值封顶同 fmtCount
+      return '$' + t.toFixed(1) + unit[1];
+    }
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
   function fmtDay(s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
-    if (m) return m[2] + '.' + m[3]; // 商店版 view.js fmtDay 点分补零
+    if (m) {
+      // 第十五轮 A：2026-02-31 此前原样显示 02.31；验真日历日，非法回 ''。
+      const chk = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      return chk.getUTCFullYear() === +m[1] && chk.getUTCMonth() === +m[2] - 1 && chk.getUTCDate() === +m[3] ? m[2] + '.' + m[3] : ''; // 商店版 view.js fmtDay 点分补零
+    }
     // 调用方 next 可能是毫秒时间戳（buildEarnings 的 nextPayoutDate 是
     // Date.parse 后的数字），旧版原样透传，海报柱下显示一串时间戳。
     // 按 UTC 取月/日：Date.parse('2026-12-18') 是 UTC 零点，西时区本地取日会差一天。
     const n = typeof s === 'number' ? s : (/^\d{10,}$/.test(String(s || '').trim()) ? Number(s) : NaN);
-    if (Number.isFinite(n) && n > 0) {
+    if (Number.isFinite(n) && n >= 1e9) { // 第十五轮 A：小数值（如 20261218）此前 *1000 显示 1970 年月日
       const d = new Date(n < 1e12 ? n * 1000 : n);
       if (Number.isFinite(d.getTime())) return String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0');
     }
@@ -106,7 +154,7 @@
     let zh, enTexts;
     if (data.enrolled) {
       const hasTotal = num(data.total) != null;
-      const hasViews = num(data.periodVerified) != null && data.periodVerified > 0;
+      const hasViews = num(data.periodVerified) != null && num(data.periodVerified) > 0;
       const hasNext = num(data.nextEst) != null;
       const total = hasTotal ? fmtMoney(data.total, 0) : null;
       const views = hasViews ? fmtCountLang(data.periodVerified, lang) : null;
@@ -136,12 +184,14 @@
         flex: (() => { const p = ep((t) => 'earned ' + t + ' so far', (v) => v + ' verified views this period', (n) => 'est. ' + n + ' coming on the next payout'); return p.length ? 'Sharing my latest X numbers. ' + cap(joinEn(p)) + '.' : 'Sharing my latest X Creator Rewards numbers.'; })(),
       };
     } else {
-      const trendSum = num(data.trendSum) != null ? data.trendSum : (data.trend ? data.trend.sum : null);
-      const views7 = num(trendSum) != null && trendSum > 0 ? fmtCountLang(trendSum, lang) : null;
-      const prog = data.progress && data.progress.impressions;
-      const pct = data.showProgress === false ? null
-        : prog && prog.pct != null ? Math.round(prog.pct * 100)
-        : prog && prog.target > 0 && num(prog.current) != null ? Math.min(100, Math.round((prog.current / prog.target) * 100)) : null;
+      const trendSum = num(data.trendSum) != null ? data.trendSum : (plainObjP(data.trend) ? data.trend.sum : null);
+      const views7 = num(trendSum) != null && num(trendSum) > 0 ? fmtCountLang(trendSum, lang) : null;
+      const prog = plainObjP(data.progress) ? data.progress.impressions : null;
+      // pct 钳 0~100：畸形 pct=1e9 此前文案写「完成 100000000000%」
+      const pctRaw = data.showProgress === false ? null
+        : plainObjP(prog) && num(prog.pct) != null ? Math.round(num(prog.pct) * 100)
+        : plainObjP(prog) && num(prog.target) > 0 && num(prog.current) != null ? Math.round((num(prog.current) / num(prog.target)) * 100) : null;
+      const pct = pctRaw == null ? null : Math.max(0, Math.min(100, pctRaw));
       const pick = (none, v, p, both) => (views7 && pct != null ? both : views7 ? v : pct != null ? p : none);
       zh = {
         shock: pick('😭 天塌了，刚看了下我最近的 X 账号数据。',
@@ -186,14 +236,18 @@
   }
   function fmtDayDot(s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
-    return m ? m[2] + '.' + m[3] : '';
+    if (!m) return '';
+    const chk = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); // 第十五轮 A：非法日不显示 02.31
+    return chk.getUTCFullYear() === +m[1] && chk.getUTCMonth() === +m[2] - 1 && chk.getUTCDate() === +m[3] ? m[2] + '.' + m[3] : '';
   }
   function fmtCountLang(v, lang) {
     if (lang !== 'en') return fmtCount(v);
     const n = num(v);
     if (n == null) return '—';
     const a = Math.abs(n);
-    const trunc1 = (unit) => { const t = Math.floor((a + 1e-9) / (unit / 10)); return (t > 0 && n < 0 ? '-' : '') + (t / 10).toFixed(1); };
+    const trunc1 = (unit) => { const t = Math.min(99999, Math.floor((a + 1e-9) / (unit / 10))); return (t > 0 && n < 0 ? '-' : '') + (t / 10).toFixed(1); }; // 第三十二轮 A：毒值 1e308 此前 toFixed 出指数串撑爆画布，封顶 9999.9
+    if (a >= 1e15) return trunc1(1e15) + 'Q';
+    if (a >= 1e12) return trunc1(1e12) + 'T';
     if (a >= 1e9) return trunc1(1e9) + 'B';
     if (a >= 1e6) return trunc1(1e6) + 'M';
     if (a >= 1e4) return trunc1(1e3) + 'K';
@@ -283,8 +337,14 @@
     } catch (e) {}
     return [...s];
   }
+  // 第十六轮 A：海报绘制前剥不可见毒化字符（同 text-core stripUnsafe）——
+  // bidi 覆盖让昵称/帖文在海报上伪造顺序，零宽塞满把 fitText 测量撑爆
+  const stripUnsafe = (s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '');
   function fitText(g, text, maxW) {
     const s = String(text || '');
+    // 第三十二轮 A：maxW 畸形（NaN/≤0，调用方按文本宽算剩余宽可为负）
+    // 此前二分下限硬留 1 字素+省略号，空文本也画出「…」溢出卡片。
+    if (!s || !Number.isFinite(maxW) || maxW <= 0) return '';
     if (g.measureText(s).width <= maxW) return s;
     // 二分找最长可容纳前缀：旧口径逐字 slice+measure，超长昵称/帖文
     // （crafted 数据可达数万字）是 O(n²) 测量，海报生成直接卡死页面。
@@ -299,6 +359,12 @@
   }
   function wrapLines(g, text, maxW, maxLines) {
     // 照搬原版 share.js wrapLines：仅溢出时末行加省略号（恰好满行不加）
+    // 第三十二轮 A：maxLines 畸形（0/负/小数）此前 lines[-1] 写属性、
+    // 截断口径错乱；maxW 畸形时整行不换行溢出。归一后与正常口径一致。
+    const cap = Number.isFinite(maxLines) ? Math.floor(maxLines) : Infinity;
+    if (cap <= 0) return [];
+    if (!Number.isFinite(maxW) || maxW <= 0) return [];
+    maxLines = cap;
     const chars = graphemes(text);
     const lines = [];
     let cur = '';
@@ -319,23 +385,35 @@
     return lines;
   }
   function loadBitmap(url) {
-    if (!url || typeof Image === 'undefined') return Promise.resolve(null);
+    if (typeof url !== 'string' || !url || url.length > 4096 || typeof Image === 'undefined') return Promise.resolve(null); // 非字符串/超长头像地址不喂 Image（对象会洗成 [object Object] 请求）
     return new Promise((resolve) => {
       const img = new Image();
       let done = false;
       const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
       // 原版 loadBitmap 带 AbortSignal 超时；咱们 Image 版同口径兜底，
       // 头像挂起不能拖死整张海报（超时按无头像绘制）。
-      const timer = setTimeout(() => finish(null), 8000);
+      // 第三十一轮 B：超时先摘 handler 再断 src——旧口径只置 done，
+      // onerror 仍活着，含空格等需编码的 URL 回退比较 img.src（已编码）
+      // !== url 恒真，超时 resolve 后仍无限重设 src 发请求。
+      const timer = setTimeout(() => { img.onload = img.onerror = null; img.src = ''; finish(null); }, 8000); // 第十六轮 B：超时断开加载，迟到 onerror 不再重试原图白耗流量
       img.crossOrigin = 'anonymous';
       img.referrerPolicy = 'no-referrer';
       // 头像在海报上画 96/104px，_normal(73px)/_mini(24px) 放大必糊：
       // pbs profile_images 先试 _400x400 高清版，失败回退原图再降级首字母。
-      const hi = /^https:\/\/pbs\.twimg\.com\/profile_images\//.test(url)
-        ? url.replace(/_(?:mini|normal|bigger|200x200)(?=\.[a-z]+(?:\?|$))/i, '_400x400') : url;
+      // 第十六轮 B：无尺寸后缀的 profile_images 是原图（可达数千 px/
+      // 数十 MB，解码吃内存），拼 _400x400 变体先试，失败回退原图；
+      // sticky 默认头像同理（_400x400 实测存在）。
+      const hi = /^https:\/\/(?:pbs\.twimg\.com\/profile_images|(?:abs|pbs)\.twimg\.com\/sticky\/default_profile_images)\//i.test(url)
+        ? (/_400x400(?=\.[a-z]+(?:\?|$))/i.test(url) ? url
+          : /_(?:mini|normal|bigger|200x200)(?=\.[a-z]+(?:\?|$))/i.test(url)
+            ? url.replace(/_(?:mini|normal|bigger|200x200)(?=\.[a-z]+(?:\?|$))/i, '_400x400')
+            : url.replace(/(\.[a-z]+)(\?.*)?$/i, '_400x400$1$2'))
+        : url;
+      let triedFallback = false; // 回退只试一次：img.src 回读是编码后绝对 URL，与原始 url 串比较不可靠（见上）
       img.onload = () => finish(img);
       img.onerror = () => {
-        if (hi !== url && img.src !== url) { img.src = url; return; }
+        if (done) return;
+        if (hi !== url && !triedFallback) { triedFallback = true; img.src = url; return; }
         finish(null);
       };
       img.src = hi;
@@ -357,6 +435,14 @@
     }
     return true;
   }
+  // 第三十一轮 B：toBlob 后释放画布 backing store（1080×~1600×4B≈7MB，
+  // 重试/连开时靠 GC 回收太慢）；getContext 为 null（内存/画布上限）
+  // 诚实回 null 走既有失败重试 UI，不抛 TypeError。
+  const canvasToBlob = (c) => new Promise((resolve) => {
+    try {
+      c.toBlob((b) => { try { c.width = 0; c.height = 0; } catch (e) {} resolve(b); }, 'image/png');
+    } catch (e) { try { c.width = 0; c.height = 0; } catch (e2) {} resolve(null); }
+  });
   async function drawPoster(d, opts) {
     const o = opts || {};
     const lang = o.lang || 'zh';
@@ -367,6 +453,7 @@
       const c3 = document.createElement('canvas');
       c3.width = pm.width; c3.height = pm.height;
       const g3 = c3.getContext('2d');
+      if (!g3) { try { c3.width = 0; c3.height = 0; } catch (e) {} return null; }
       const [avatar3, logo3] = await Promise.all([
         loadBitmap(ed.avatar),
         loadBitmap((() => { try { return chrome.runtime.getURL('icons/icon128.png'); } catch (e) { return null; } })()),
@@ -376,7 +463,7 @@
       drawHeader(g3, ed, avatar3, logo3, lang);
       drawExposureCard(g3, ed, pm, lang);
       drawExposureFooter(g3, pm.qy, pm.qs, lang, logo3);
-      return new Promise((resolve) => c3.toBlob((b) => resolve(b), 'image/png'));
+      return canvasToBlob(c3);
     }
     // 数据卡版式照商店版 0.1.26 share.js draw() 数据分支（2245-2456）：
     // posterMetrics 动态高（1305-1329，咱们已移植未接）、drawHeader
@@ -394,6 +481,7 @@
     const c = document.createElement('canvas');
     c.width = pm.width; c.height = pm.height;
     const g = c.getContext('2d');
+    if (!g) { try { c.width = 0; c.height = 0; } catch (e) {} return null; }
     const [avatar, logo] = await Promise.all([
       loadBitmap(data.avatar),
       loadBitmap((() => { try { return chrome.runtime.getURL('icons/icon128.png'); } catch (e) { return null; } })()),
@@ -408,9 +496,10 @@
       g.fillStyle = MUTE; font(g, 30, 600);
       g.fillText(L('累计内容奖励收益', 'Total Creator Rewards earned', 'コンテンツ収益の累計'), px, cy + 82);
       g.fillStyle = INK; font(g, 112, 800);
-      g.fillText(fmtMoney(data.total), px - 4, cy + 200);
-      const bars = (Array.isArray(data.payouts) ? data.payouts.slice(-4) : []).map((p) => ({ amt: num(p.amount) || 0, label: fmtMoney(p.amount, 0), date: fmtDay(p.date), kind: 'past' }));
-      if (num(data.nextEst) != null) bars.push({ amt: data.nextEst, label: fmtMoney(data.nextEst, 0), date: fmtDay(data.next), kind: 'next' });
+      g.fillText(fitText(g, fmtMoney(data.total), cw - 104), px - 4, cy + 200);
+      // payouts 条目畸形（null/标量）只丢坏条目：此前 p.amount 直接抛错整张海报崩
+      const bars = arrP(data.payouts).filter(plainObjP).slice(-4).map((p) => ({ amt: Math.max(0, num(p.amount) || 0), label: fmtMoney(p.amount, 0), date: fmtDay(p.date), kind: 'past' }));
+      if (num(data.nextEst) != null) bars.push({ amt: Math.max(0, num(data.nextEst)), label: fmtMoney(data.nextEst, 0), date: fmtDay(data.next), kind: 'next' });
       if (bars.length) {
         const top = cy + 250, base = cy + 470, colW = 150;
         const max = Math.max(1, ...bars.map((b) => b.amt));
@@ -427,37 +516,41 @@
           } else { g.fillStyle = '#d6dee3'; rr(g, x, y, colW, h, 18); g.fill(); }
           g.textAlign = 'center';
           g.fillStyle = b.kind === 'next' ? BLUE : INK; font(g, 34, 800);
-          g.fillText(b.label, x + colW / 2, y - 18);
+          g.fillText(fitText(g, b.label, colW + 60), x + colW / 2, y - 18); // 柱标签封顶不与邻柱重叠溢出
           g.fillStyle = b.kind === 'next' ? INK : MUTE; font(g, 26, b.kind === 'next' ? 800 : 500);
           g.fillText(b.kind === 'next' ? b.date + L(' 预估', ' est.', ' 予想') : b.date, x + colW / 2, base + 40);
           g.textAlign = 'left';
         });
       }
-      const ratio = num(data.share) != null ? data.share / 0.1 : null;
+      const ratio = num(data.share) != null ? num(data.share) / 0.1 : null;
       const stats = [
         [L('下次预估', 'Next payout est.', '次回予想'), num(data.nextEst) != null ? fmtMoney(data.nextEst, 0) : '—', BLUE],
         [L('本期蓝V曝光', 'Verified views', '今期の認証表示'), fmtCount(data.periodVerified), INK],
-        [L('蓝V占比', 'Verified share', '認証比率'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK,
-          ratio != null ? '×' + ratio.toFixed(1) : '', ratio != null && ratio < 1],
+        [L('蓝V占比', 'Verified share', '認証比率'), fmtSharePct(data.share), INK,
+          fmtShareRatio(data.share), ratio != null && ratio < 1],
       ];
       drawStatsStrip(g, cx, cw, px, cy + 560, stats);
     } else {
       // 0.1.36 share.js draw 未开通分支：有高光用高光窗口标签/合计/逐日曲线，无则回落近7天
-      const stat = data.highlight || null;
+      const stat = plainObjP(data.highlight) ? data.highlight : null;
+      const statDays = stat && num(stat.days) != null ? Math.max(1, Math.min(366, Math.round(num(stat.days)))) : 7;
       g.fillStyle = MUTE; font(g, 30, 600);
       g.fillText(stat
-        ? L('近 ' + stat.days + ' 天' + (stat.metric === 'impV' ? '认证曝光' : '曝光'),
-          (stat.metric === 'impV' ? 'Verified views' : 'Views') + ' · last ' + stat.days + ' days',
-          '直近' + stat.days + '日の' + (stat.metric === 'impV' ? '認証表示' : '表示'))
+        ? L('近 ' + statDays + ' 天' + (stat.metric === 'impV' ? '认证曝光' : '曝光'),
+          (stat.metric === 'impV' ? 'Verified views' : 'Views') + ' · last ' + statDays + ' days',
+          '直近' + statDays + '日の' + (stat.metric === 'impV' ? '認証表示' : '表示'))
         : L('近 7 天蓝V曝光', 'Verified views · last 7 days', '直近7日の認証表示'), px, cy + 82);
       g.fillStyle = INK; font(g, 112, 800);
-      g.fillText(stat ? fmtCount(stat.sum)
-        : '+' + fmtCount(num(data.trendSum) != null ? data.trendSum : (data.trend ? data.trend.sum : 0)), px - 4, cy + 200);
-      const sp = stat && Array.isArray(stat.current) ? stat.current
-        : Array.isArray(data.spark) ? data.spark.filter((v) => Number.isFinite(v)) : [];
+      g.fillText(fitText(g, stat ? fmtCount(stat.sum)
+        : '+' + fmtCount(num(data.trendSum) != null ? data.trendSum : (plainObjP(data.trend) ? data.trend.sum : null)), cw - 104), px - 4, cy + 200);
+      // spark/highlight 逐日值：只认有限数、负值钳 0、点数封顶抽样；
+      // 此前 Math.max(...sp) 对 20 万点展开爆栈、负值画出卡片外
+      const sp = capPoints((stat && Array.isArray(stat.current) ? stat.current : arrP(data.spark))
+        .map((v) => num(v)).filter((v) => v != null).map((v) => Math.max(0, v)), 64);
       if (sp.length > 1) {
         const x0 = px, x1 = cx + cw - 56, y0 = cy + 250, y1 = cy + 440;
-        const mx = Math.max(...sp, 1);
+        let mx = 1;
+        for (const v of sp) if (v > mx) mx = v;
         const pts = sp.map((v, i) => [x0 + ((x1 - x0) * i) / (sp.length - 1), y1 - ((y1 - y0) * v) / mx]);
         const fill = g.createLinearGradient(0, y0, 0, y1);
         fill.addColorStop(0, 'rgba(29,155,240,0.25)'); fill.addColorStop(1, 'rgba(29,155,240,0)');
@@ -468,16 +561,16 @@
         pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
         g.strokeStyle = BLUE; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
       }
-      const prog = data.progress || {};
+      const prog = plainObjP(data.progress) ? data.progress : {};
       const rows = [
         [L('90 天认证曝光', 'Verified views · 90d', '90日の認証表示'), prog.impressions],
         [L('认证粉丝', 'Verified followers', '認証フォロワー'), prog.followers],
-      ].filter((r) => r[1] && r[1].target > 0);
+      ].filter((r) => plainObjP(r[1]) && num(r[1].target) > 0);
       if (rows.length && data.showProgress !== false) {
         rows.forEach(([k, p], i) => {
           const y = cy + 510 + i * 84;
-          const pct = p.pct != null ? Math.max(0, Math.min(1, p.pct))
-            : Math.max(0, Math.min(1, (num(p.current) || 0) / p.target));
+          const pct = num(p.pct) != null ? Math.max(0, Math.min(1, num(p.pct)))
+            : Math.max(0, Math.min(1, (num(p.current) || 0) / num(p.target)));
           g.fillStyle = MUTE; font(g, 26, 500); g.fillText(k, px, y);
           g.textAlign = 'right';
           g.fillStyle = INK; font(g, 26, 800);
@@ -490,7 +583,7 @@
         const stats = [
           [L('粉丝', 'Followers', 'フォロワー'), fmtCount(data.followers), INK],
           [L('蓝V粉丝', 'Verified followers', '認証フォロワー'), fmtCount(data.verifiedFollowers), BLUE],
-          [L('蓝V占比', 'Verified share', '認証比率'), num(data.share) != null ? Math.round(data.share * 100) + '%' : '—', INK],
+          [L('蓝V占比', 'Verified share', '認証比率'), fmtSharePct(data.share), INK],
         ];
         drawStatsStrip(g, cx, cw, px, cy + 560, stats);
       }
@@ -500,8 +593,9 @@
     if (topPosts.length) {
       shadowCard(g, cx, ty, cw, th, 36);
       font(g, 24, 800);
-      const tag = num(data.range) != null
-        ? L('🔥 近 ' + data.range + ' 天最爆', topPosts.length > 1 ? '🔥 Top posts · ' + data.range + 'd' : '🔥 Top post · ' + data.range + 'd', '🔥 直近' + data.range + '日のトップ')
+      const rangeDays = num(data.range) != null ? Math.max(1, Math.min(3660, Math.round(num(data.range)))) : null;
+      const tag = rangeDays != null
+        ? L('🔥 近 ' + rangeDays + ' 天最爆', topPosts.length > 1 ? '🔥 Top posts · ' + rangeDays + 'd' : '🔥 Top post · ' + rangeDays + 'd', '🔥 直近' + rangeDays + '日のトップ')
         : L('🔥 近期最爆', topPosts.length > 1 ? '🔥 Top posts' : '🔥 Top post', '🔥 直近のトップ');
       const tagW = g.measureText(tag).width + 32;
       g.fillStyle = 'rgba(245,179,1,0.16)';
@@ -534,15 +628,15 @@
         g.fillText(String(i + 1), badgeCx, midY + 1);
         const tx = px + badgeR * 2 + 16;
         const maxTitleW = Math.max(120, rightX - numW - unitW - 8 - 24 - tx);
-        const cleanText = String(item.text || '').replace(/\s+/g, ' ').trim();
+        const cleanText = stripUnsafe(item.text || '').replace(/\s+/g, ' ').trim();
         g.textAlign = 'left'; g.fillStyle = INK; font(g, 28, 600);
-        g.fillText(fitText(g, cleanText, maxTitleW), tx, midY);
+        try { g.direction = 'auto'; } catch (e) {} g.fillText(fitText(g, cleanText, maxTitleW), tx, midY); try { g.direction = 'ltr'; } catch (e) {} // 第十六轮 A：RTL 帖文标题方向
       });
       g.textBaseline = 'alphabetic';
       g.textAlign = 'left';
     }
     drawExposureFooter(g, qy, qs, lang, logo);
-    return new Promise((resolve) => c.toBlob((b) => resolve(b), 'image/png'));
+    return canvasToBlob(c);
   }
   /* ---------- 曝光分享卡（照商店版 0.1.26 content/share.js 移植，AGPL-3.0） ----------
    * collectExposure 116-303 / exposureTemplates 471-755 / posterMetrics 1305-1329 /
@@ -586,9 +680,10 @@
     return 10 * exp;
   }
   function deriveHourlyFromTrace(trace) {
-    if (!trace || trace.length < 4) return [];
+    const rows = arrP(trace).filter((pt) => plainObjP(pt) && num(pt.ts) != null && num(pt.total) != null);
+    if (rows.length < 4) return [];
     const byHour = new Map();
-    for (const pt of trace) byHour.set(Math.floor(pt.ts / 3600000) * 3600000, pt.total);
+    for (const pt of capPoints(rows, 512)) byHour.set(Math.floor(num(pt.ts) / 3600000) * 3600000, num(pt.total));
     const hours = [...byHour.keys()].sort((a, b) => a - b);
     if (hours.length < 4) return [];
     const out = [];
@@ -599,18 +694,29 @@
   }
   // 归因行归一：原版 {text,kind,delta,impressions,rate} 与 ExposureCore {post,delta} 都认
   function normExpItem(x) {
-    if (!x) return null;
-    const p = x.post || x;
+    if (!plainObjP(x)) return null; // 畸形条目（null/标量/数组）只丢坏条目
+    const p = plainObjP(x.post) ? x.post : x;
     const kind = p.kind === 'article' || p.kind === 'longform' ? 'article'
       : p.kind === 'reply' || p.isReply ? 'reply' : 'post';
     return {
-      text: String(p.text || p.title || ''),
+      text: typeof p.text === 'string' ? p.text : (typeof p.title === 'string' ? p.title : ''),
       kind,
       delta: num(x.delta) || 0,
       impressions: num(p.impressions != null ? p.impressions : p.views) || 0,
       rate: num(x.rate) || 0,
     };
   }
+  // counts/views 形状归一：畸形（字符串/标量）回退按条目现算，不让
+  // counts[kind] 读出 undefined/字符冒充条数画上海报。
+  const normCounts = (raw, items) => {
+    if (!plainObjP(raw)) return expCounts(items);
+    const c = expCounts(items);
+    for (const k of ['all', 'post', 'article', 'reply']) {
+      const n = num(raw[k]);
+      if (n != null && n >= 0) c[k] = Math.min(1000000, Math.floor(n));
+    }
+    return c;
+  };
   function expCounts(items) {
     const c = { all: items.length, post: 0, article: 0, reply: 0 };
     items.forEach((x) => { c[x.kind]++; });
@@ -619,15 +725,15 @@
 
 
   function collectExposure(m, state, lang) {
-    m = m || {};
+    m = plainObjP(m) ? m : {};
     const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const FC = (v) => fmtCountLang(v, lang);
-    const st = state || {};
+    const st = plainObjP(state) ? state : {};
     const scope = st.scope === 'today' ? 'today' : '7d';
     const kind = st.kind === 'post' || st.kind === 'article' || st.kind === 'reply' ? st.kind : 'all';
-    const expAll = m.exposure || {};
+    const expAll = plainObjP(m.exposure) ? m.exposure : {};
     const verifiedFollowers = m.verifiedFollowers != null ? m.verifiedFollowers
-      : (m.progress && m.progress.followers && m.progress.followers.current != null ? m.progress.followers.current : null);
+      : (plainObjP(m.progress) && plainObjP(m.progress.followers) && m.progress.followers.current != null ? m.progress.followers.current : null);
     const base = {
       cardType: 'exposure', scope, kind,
       handle: m.handle, displayName: m.displayName || m.name || null, avatar: m.avatar,
@@ -635,41 +741,42 @@
       now: m.now, tz: m.tz || null,
     };
     if (scope === 'today') {
-      const rawExp = expAll.today || {};
-      const expItems = (rawExp.items || []).map(normExpItem).filter(Boolean);
+      const rawExp = plainObjP(expAll.today) ? expAll.today : {};
+      const expItems = arrP(rawExp.items).map(normExpItem).filter(Boolean);
       const exp = Object.assign({}, rawExp, {
         items: expItems,
-        counts: rawExp.counts || expCounts(expItems),
-        trackedSum: rawExp.trackedSum != null ? rawExp.trackedSum
+        counts: normCounts(rawExp.counts, expItems),
+        trackedSum: num(rawExp.trackedSum) != null ? num(rawExp.trackedSum)
           : expItems.reduce((a, x) => a + x.delta, 0),
       });
       let published = null;
-      if (st.mode === 'published' && rawExp.published) {
-        const pItems = (rawExp.published.items || []).map(normExpItem).filter(Boolean);
-        const views = rawExp.published.views || { all: 0, post: 0, article: 0, reply: 0 };
-        if (!rawExp.published.views) pItems.forEach((x) => { views.all += x.impressions; views[x.kind] += x.impressions; });
+      if (st.mode === 'published' && plainObjP(rawExp.published)) {
+        const pItems = arrP(rawExp.published.items).map(normExpItem).filter(Boolean);
+        const views = normCounts(rawExp.published.views, []);
+        if (!plainObjP(rawExp.published.views)) pItems.forEach((x) => { views.all += x.impressions; views[x.kind] += x.impressions; });
         published = Object.assign({}, rawExp.published, {
-          items: pItems, views, counts: rawExp.published.counts || expCounts(pItems),
+          items: pItems, views, counts: normCounts(rawExp.published.counts, pItems),
         });
       }
-      const day = published ? published.day : exp.day || (m.today && m.today.date) || null;
-      const liveTotal = m.today && m.today.total != null ? m.today.total : null;
-      const estVerified = m.today && m.today.estVerified != null ? m.today.estVerified : null;
-      const changePct = m.today && m.today.changePct != null ? m.today.changePct : null;
+      const todayM = plainObjP(m.today) ? m.today : {};
+      const day = published ? published.day : exp.day || todayM.date || null;
+      const liveTotal = num(todayM.total);
+      const estVerified = num(todayM.estVerified);
+      const changePct = num(todayM.changePct);
       const change = metricChange(changePct);
-      const share = m.today && m.today.share != null ? m.today.share : null;
-      const trackedSum = exp.trackedSum || 0;
+      const share = num(todayM.share);
+      const trackedSum = num(exp.trackedSum) || 0;
       const untracked = liveTotal != null ? Math.max(0, liveTotal - trackedSum) : 0;
-      const itemCount = published ? published.counts[kind] : (exp.counts && exp.counts.all) || 0;
-      const officialH = m.todayHourly && m.todayHourly.length >= 3 ? m.todayHourly : null;
+      const itemCount = published ? published.counts[kind] : exp.counts.all;
+      const officialH = arrP(m.todayHourly).filter(plainObjP).length >= 3 ? arrP(m.todayHourly).filter(plainObjP) : null;
       const derivedH = !officialH ? deriveHourlyFromTrace(m.todayTrace) : null;
       const hours = officialH || (derivedH && derivedH.length >= 3 ? derivedH : null);
       let chart = null;
       if (hours) {
         chart = { mode: 'hourly', title: L('今日增长趋势', "Today's growth trend", '本日の増加推移'), cap: '', zoom: false,
-          points: hours.map((h) => ({ val: h.imp || 0, label: fmtHour(h.ts, m.tz || null) })) };
-      } else if (m.todayTrace && m.todayTrace.length >= 2) {
-        const rawTrace = m.todayTrace;
+          points: capPoints(hours, 64).map((h) => ({ val: Math.max(0, num(h.imp) || 0), label: fmtHour(num(h.ts), m.tz || null) })) };
+      } else if (arrP(m.todayTrace).filter(plainObjP).length >= 2) {
+        const rawTrace = arrP(m.todayTrace).filter(plainObjP);
         let trace = rawTrace;
         if (rawTrace.length > 24) {
           trace = [];
@@ -677,7 +784,7 @@
           trace.push(rawTrace[rawTrace.length - 1]);
         }
         chart = { mode: 'trace', title: L('今日增长趋势', "Today's growth trend", '本日の増加推移'), cap: '', zoom: true,
-          points: trace.map((pt) => ({ val: pt.total || 0, label: fmtHM(pt.ts, m.tz || null) })) };
+          points: trace.map((pt) => ({ val: Math.max(0, num(pt.total) || 0), label: fmtHM(num(pt.ts), m.tz || null) })) };
       }
       const rawItems = published ? published.items : exp.items || [];
       const filtered = kind === 'all' ? rawItems : rawItems.filter((x) => x.kind === kind);
@@ -692,7 +799,7 @@
           ? [L('今日新帖曝光', 'New post views', '本日の新規投稿表示'), FC(published.views[kind]), INK, L(itemCount + ' 条', itemCount + ' items', itemCount + ' 件'), true]
           : [L('今日总曝光', "Today's views", '本日の総表示'), '+' + FC(trackedSum), INK, L(itemCount + ' 篇', itemCount + ' posts', itemCount + ' 件'), true],
         change ? [L('较昨日同期', 'vs same time yesterday', '昨日同時刻比'), change]
-          : share != null ? [L('蓝V占比', 'Verified share', '認証比率'), Math.round(share * 100) + '%', INK]
+          : share != null ? [L('蓝V占比', 'Verified share', '認証比率'), fmtSharePct(share), INK]
           : [L('未归因曝光', 'Unattributed', '未帰属表示'), FC(untracked), MUTE],
       ];
       return Object.assign(base, {
@@ -705,14 +812,15 @@
         isDelta: !published, chart, items, stats,
       });
     }
-    const raw7 = expAll.range7 || {};
-    const normRange = (r) => {
-      const items = ((r && r.items) || []).map(normExpItem).filter(Boolean);
+    const raw7 = plainObjP(expAll.range7) ? expAll.range7 : {};
+    const normRange = (r0) => {
+      const r = plainObjP(r0) ? r0 : {};
+      const items = arrP(r.items).map(normExpItem).filter(Boolean);
       return Object.assign({}, r, {
         items,
-        sum: r && r.sum != null ? r.sum : items.reduce((a, x) => a + (x.delta || x.impressions), 0),
-        counts: (r && r.counts) || expCounts(items),
-        coveredDays: (r && r.coveredDays) || 0,
+        sum: num(r.sum) != null ? num(r.sum) : items.reduce((a, x) => a + (x.delta || x.impressions), 0),
+        counts: normCounts(r.counts, items),
+        coveredDays: Math.max(0, Math.min(366, Math.floor(num(r.coveredDays) || 0))),
       });
     };
     const r7 = { days: 7, published: normRange(raw7.published), delta: normRange(raw7.delta) };
@@ -721,21 +829,21 @@
     const isDelta = mode === 'delta';
     const chartMetric = st.chartMetric === 'imp' ? 'imp' : 'impV';
     const active = (isDelta ? r7.delta : r7.published) || { items: [], sum: 0, counts: { all: 0 } };
-    const days = m.daily7 || [];
+    const days = capPoints(arrP(m.daily7).filter(plainObjP), 31);
     const dateRange = days.length >= 2
       ? fmtDayDot(days[0].date) + L(' ～ ', ' ~ ', ' ～ ') + fmtDayDot(days[days.length - 1].date) : '';
-    const total7d = m.trendTotal && m.trendTotal.sum != null ? m.trendTotal.sum : null;
-    const verified7d = m.trend && m.trend.sum != null ? m.trend.sum
-      : (num(m.trendSum) != null ? m.trendSum : null);
+    const total7d = plainObjP(m.trendTotal) ? num(m.trendTotal.sum) : null;
+    const verified7d = plainObjP(m.trend) && num(m.trend.sum) != null ? num(m.trend.sum)
+      : num(m.trendSum);
     const share7d = total7d > 0 && verified7d != null ? verified7d / total7d : null;
     const trend = total7d != null ? m.trendTotal : m.trend;
-    const changePct = trend && trend.changePct != null ? trend.changePct : null;
+    const changePct = plainObjP(trend) ? num(trend.changePct) : null;
     const chart = days.length >= 2 ? {
       mode: 'daily7', metric: chartMetric,
       title: L('近 7 天每日走势', 'Daily trend (7d)', '直近7日の推移'),
       cap: chartMetric === 'imp' ? L('总曝光 · 每日', 'Total views · daily', '総表示 · 日別') : L('蓝V曝光 · 每日', 'Verified views · daily', '認証表示 · 日別'),
       zoom: false,
-      points: days.map((pt) => ({ val: pt[chartMetric] || 0, label: fmtDayDot(pt.date) })),
+      points: days.map((pt) => ({ val: Math.max(0, num(pt[chartMetric]) || 0), label: fmtDayDot(pt.date) })),
     } : null;
     const filtered = kind === 'all' ? active.items : active.items.filter((x) => x.kind === kind);
     const items = filtered.slice(0, 5).map((item) => ({
@@ -743,12 +851,12 @@
       value: isDelta ? (item.delta || 0) : (item.impressions || 0),
       total: item.impressions || 0, isDelta, rate: item.rate || 0,
     }));
-    const itemCount = (active.counts && active.counts.all) || 0;
+    const itemCount = active.counts.all;
     const ratio = share7d != null ? share7d / 0.1 : null;
     const stats = [
       [L('近 7 天蓝V曝光', 'Verified views', '直近7日の認証表示'), verified7d != null ? FC(verified7d) : '—', BLUE],
-      [L('蓝V占比', 'Verified share', '認証比率'), share7d != null ? Math.round(share7d * 100) + '%' : '—', INK,
-        ratio != null ? '×' + ratio.toFixed(1) : '', ratio != null && ratio < 1],
+      [L('蓝V占比', 'Verified share', '認証比率'), fmtSharePct(share7d), INK,
+        fmtShareRatio(share7d), ratio != null && ratio < 1],
       [isDelta ? L('追踪新增合计', 'Tracked gains', '追跡増加の合計') : L('7天发布总曝光', 'Published total', '7日間の投稿総表示'),
         (isDelta ? '+' : '') + FC(active.sum || 0), INK, L(itemCount + ' 篇', itemCount + ' items', itemCount + ' 件'), true],
     ];
@@ -762,22 +870,23 @@
     });
   }
 
-  function exposureTemplates(d, lang) {
+  function exposureTemplates(d0, lang) {
+    const d = plainObjP(d0) ? d0 : {};
     const url = SITE_URL;
     const joinEn = (arr) => (arr.length <= 1 ? arr[0] || '' : arr.length === 2 ? arr[0] + ' and ' + arr[1] : arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1]);
     const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
     const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const FC = (v) => fmtCountLang(v, lang);
     const isToday = d.scope === 'today';
-    const hasHero = !!d.heroHasValue && d.heroValue != null && Number.isFinite(d.heroValue) && d.heroValue > 0;
+    const hasHero = !!d.heroHasValue && num(d.heroValue) != null && num(d.heroValue) > 0;
     const hero = hasHero && (isToday || d.total7d != null) ? FC(d.heroValue) : null; // 0.1.36 share.js exposureTemplates hero 守卫
     const verifiedNum = isToday ? d.estVerified : d.verified7d;
-    const hasVerified = verifiedNum != null && Number.isFinite(verifiedNum) && verifiedNum > 0;
+    const hasVerified = num(verifiedNum) != null && num(verifiedNum) > 0;
     const verified = hasVerified ? FC(verifiedNum) : null;
-    const topItem = Array.isArray(d.items) && d.items.length ? d.items[0] : null;
-    const hasTop = !!(topItem && topItem.value > 0);
+    const topItem = arrP(d.items).find(plainObjP) || null;
+    const hasTop = !!(topItem && num(topItem.value) > 0);
     const topVal = hasTop ? `${topItem.isDelta ? '+' : ''}${FC(topItem.value)}` : null;
-    const count = d.itemCount > 0 ? d.itemCount : null;
+    const count = num(d.itemCount) > 0 ? Math.min(1000000, Math.floor(num(d.itemCount))) : null;
 
     const zhParts = (leadTotal, leadVerified, leadTop, leadCount) => {
       const arr = [];
@@ -866,30 +975,33 @@
 
   /** 填入 X 发帖框的多组分享文案模板：先站在用户视角晒数据，最后顺带推荐安装 */
 
-  function posterMetrics(d) {
-    if (d && d.cardType === 'exposure') {
-      const hasChart = !!(d.chart && Array.isArray(d.chart.points) && d.chart.points.length >= 2);
+  function posterMetrics(d0) {
+    const d = plainObjP(d0) ? d0 : {};
+    if (d.cardType === 'exposure') {
+      const hasChart = !!(plainObjP(d.chart) && Array.isArray(d.chart.points) && d.chart.points.length >= 2);
       const cy = 230;
       const ch = hasChart ? 690 : 410;
-      const items = Array.isArray(d.items) ? d.items.slice(0, 5) : [];
+      const items = arrP(d.items).filter(plainObjP).slice(0, 5);
       const ty = cy + ch + 30;
       const rowH = 72;
       const th = items.length ? 90 + items.length * rowH + 18 : 0;
       const qy = items.length ? ty + th + 34 : cy + ch + 36;
       const qs = 140;
-      return { isExposure: true, hasQr: true, qrUrl: SITE_URL, hasChart, cy, ch, items, ty, rowH, th, qy, qs, width: W, height: qy + qs + 44 }; // 0.1.29 share.js posterMetrics hasQr/qrUrl
+      return { isExposure: true, hasQr: true, qrUrl: SITE_URL, hasChart, cy, ch, items, ty, rowH, th, qy, qs, width: W, height: Math.min(1700, qy + qs + 44) } // 第三十一轮 B：旧封顶 1600 在曝光满格（图+5条 qy1452）时把 QR 卡底边（qy+qs+pad=1604）裁掉 4px；动态高由条目数封顶（曝光≤1636/数据≤1478），1700 仅兜底防未来改版失控; // 0.1.29 share.js posterMetrics hasQr/qrUrl
     }
-    const topPosts = Array.isArray(d.topPosts) ? d.topPosts.slice(0, 3) : (d.top ? [d.top] : []);
+    // topPosts 条目畸形（null/标量）只丢坏条目：此前 item.impressions 抛错整张崩
+    const topPosts = (Array.isArray(d.topPosts) ? d.topPosts : (plainObjP(d.top) ? [d.top] : [])).filter(plainObjP).slice(0, 3);
     const ty = 950;
     const rowH = 68;
     const th = topPosts.length ? 90 + topPosts.length * rowH + 16 : 0;
     const qy = topPosts.length ? ty + th + 34 : 956;
     const qs = 140;
-    return { isExposure: false, hasQr: true, qrUrl: SITE_URL, topPosts, ty, rowH, th, qy, qs, width: W, height: qy + qs + 44 };
+    return { isExposure: false, hasQr: true, qrUrl: SITE_URL, topPosts, ty, rowH, th, qy, qs, width: W, height: Math.min(1700, qy + qs + 44) } // 第三十一轮 B：旧封顶 1600 在曝光满格（图+5条 qy1452）时把 QR 卡底边（qy+qs+pad=1604）裁掉 4px；动态高由条目数封顶（曝光≤1636/数据≤1478），1700 仅兜底防未来改版失控;
   }
 
 
-  function drawHeader(g, d, avatar, logo, lang) {
+  function drawHeader(g, d0, avatar, logo, lang) {
+    const d = plainObjP(d0) ? d0 : {};
     const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const ax = 72, ay = 72, as = 104;
     g.save();
@@ -899,13 +1011,24 @@
     g.fillStyle = '#cfe8fc';
     g.fill();
     g.clip();
-    if (avatar) g.drawImage(avatar, ax, ay, as, as);
-    else {
+    const avatarOk = avatar && (avatar.naturalWidth || avatar.width) > 0 && (avatar.naturalHeight || avatar.height) > 0;
+    let avatarDrawn = false;
+    if (avatarOk) {
+      // 第十六轮 B：非方形头像（原图回退）此前拉伸变形，按 cover 裁切；
+      // 零尺寸图（无固有尺寸的 SVG/坏图 onload）源矩形为 0 会抛
+      // IndexSizeError 整张海报崩，降级首字母同图片加载失败口径。
+      // 第三十一轮 B：尺寸看着正常但位图已损坏/未解码时 drawImage 仍抛
+      // InvalidStateError（QR 中心 logo 早已 try 降级，头图漏了），同口径回退。
+      const iw = avatar.naturalWidth || avatar.width, ih = avatar.naturalHeight || avatar.height;
+      const side = Math.min(iw, ih);
+      try { g.drawImage(avatar, (iw - side) / 2, (ih - side) / 2, side, side, ax, ay, as, as); avatarDrawn = true; } catch (e) {}
+    }
+    if (!avatarDrawn) {
       g.fillStyle = BLUE;
       font(g, 46, 800);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText((d.displayName || d.handle || '?').slice(0, 1).toUpperCase(), ax + as / 2, ay + as / 2 + 2);
+      g.fillText((graphemes(stripUnsafe(typeof d.displayName === 'string' && d.displayName ? d.displayName : (typeof d.handle === 'string' && d.handle ? d.handle : '?')))[0] || '?').toUpperCase(), ax + as / 2, ay + as / 2 + 2); // 第十六轮 A：首字不劈 emoji
     }
     g.restore();
     g.save();
@@ -916,7 +1039,12 @@
     g.stroke();
     g.restore();
 
-    const hasFollowers = d.followers != null || d.verifiedFollowers != null;
+    // 粉丝数只认有限非负数：此前 Infinity/NaN/'abc' 直接画出 ∞/NaN 粉丝，
+    // 超大值千分位全串溢出画布。畸形按缺数据处理（不显示该行），
+    // 精确值太宽时降级紧凑档（fmtCount）。
+    const followersN = num(d.followers) != null && num(d.followers) >= 0 ? num(d.followers) : null;
+    const verifiedN = num(d.verifiedFollowers) != null && num(d.verifiedFollowers) >= 0 ? num(d.verifiedFollowers) : null;
+    const hasFollowers = followersN != null || verifiedN != null;
     const nameY = hasFollowers ? 114 : 138;
 
     font(g, 23, 700);
@@ -929,10 +1057,12 @@
     g.textBaseline = 'alphabetic';
     g.fillStyle = INK;
     font(g, 42, 800);
-    const headerName = d.displayName || (d.handle ? '@' + d.handle : '');
+    const headerName = stripUnsafe(typeof d.displayName === 'string' && d.displayName ? d.displayName : (typeof d.handle === 'string' && d.handle ? '@' + d.handle : ''));
     const maxNameW = Math.max(200, W - 72 - 204 - 18 - bw);
     const handleLabel = fitText(g, headerName, maxNameW);
+    try { g.direction = 'auto'; } catch (e) {} // 第十六轮 A：希伯来/阿拉伯昵称按首强字符定段落方向，尾随标点/数字不错位
     g.fillText(handleLabel, 204, nameY);
+    try { g.direction = 'ltr'; } catch (e) {}
     const nameW = g.measureText(handleLabel).width;
 
     const bx = 204 + nameW + 18;
@@ -942,8 +1072,10 @@
     rr(g, bx, by, bw, bh, bh / 2);
     g.fill();
     g.restore();
-    if (logo) g.drawImage(logo, bx + 9, by + (bh - iconSize) / 2, iconSize, iconSize);
-    else verifiedBadge(g, bx + 9 + iconSize / 2, by + bh / 2, 12);
+    // 第三十一轮 B：logo 位图损坏 drawImage 抛错此前拖垮整张海报，降级徽章同无 logo 口径
+    let logoDrawn = false;
+    if (logo) { try { g.drawImage(logo, bx + 9, by + (bh - iconSize) / 2, iconSize, iconSize); logoDrawn = true; } catch (e) {} }
+    if (!logoDrawn) verifiedBadge(g, bx + 9 + iconSize / 2, by + bh / 2, 12);
     g.fillStyle = BLUE;
     g.textBaseline = 'middle';
     font(g, 23, 700);
@@ -952,9 +1084,10 @@
     if (hasFollowers) {
       let fx = 204;
       const midY = 154;
-      if (d.followers != null) {
-        const fNum = Math.round(d.followers).toLocaleString('en-US');
+      if (followersN != null) {
         font(g, 26, 700);
+        let fNum = Math.round(followersN).toLocaleString('en-US');
+        if (g.measureText(fNum).width > 300) fNum = fmtCount(followersN);
         g.fillStyle = INK;
         g.fillText(fNum, fx, midY);
         fx += g.measureText(fNum).width;
@@ -964,18 +1097,19 @@
         g.fillText(fUnit, fx, midY);
         fx += g.measureText(fUnit).width;
       }
-      if (d.followers != null && d.verifiedFollowers != null) {
+      if (followersN != null && verifiedN != null) {
         const sep = '  ·  ';
         font(g, 24, 500);
         g.fillStyle = MUTE;
         g.fillText(sep, fx, midY);
         fx += g.measureText(sep).width;
       }
-      if (d.verifiedFollowers != null) {
+      if (verifiedN != null) {
         verifiedBadge(g, fx + 11, midY - 1, 11);
         fx += 28;
-        const vNum = Math.round(d.verifiedFollowers).toLocaleString('en-US');
         font(g, 26, 700);
+        let vNum = Math.round(verifiedN).toLocaleString('en-US');
+        if (g.measureText(vNum).width > 300) vNum = fmtCount(verifiedN);
         g.fillStyle = BLUE;
         g.fillText(vNum, fx, midY);
         fx += g.measureText(vNum).width;
@@ -990,6 +1124,7 @@
 
 
   function drawMetricChange(g, change, x, baseline, size, maxWidth) {
+    if (!plainObjP(change) || typeof change.amount !== 'string') return;
     g.save();
     font(g, size, 600);
     const arrowWidth = change.path ? size * 1.1 : 0;
@@ -1004,7 +1139,7 @@
         g.lineCap = g.lineJoin = 'round';
         g.strokeStyle = change.color;
         g.lineWidth = 3;
-        g.stroke(new Path2D(change.path));
+        if (typeof Path2D !== 'undefined') g.stroke(new Path2D(change.path));
       }
     }
     g.restore();
@@ -1019,7 +1154,10 @@
     g.lineTo(cx + cw - 56, sy - 34);
     g.stroke();
     const colWd = (cw - 112) / 3;
-    stats.forEach(([k, v, col, sub, muted], i) => {
+    arrP(stats).filter(Array.isArray).slice(0, 3).forEach(([k0, v0, col, sub0, muted], i) => {
+      const k = typeof k0 === 'string' ? k0 : String(k0 == null ? '' : k0);
+      const v = plainObjP(v0) ? v0 : (typeof v0 === 'string' ? v0 : String(v0 == null ? '—' : v0));
+      const sub = typeof sub0 === 'string' ? sub0 : '';
       const x = px + i * colWd;
       if (i) {
         g.strokeStyle = LINE;
@@ -1080,9 +1218,12 @@
   }
 
 
-  function drawWaveFrame(g, x, y, w, h, chart, lang) {
+  function drawWaveFrame(g, x, y, w, h, chart0, lang) {
     const FC = (v) => fmtCountLang(v, lang);
-    const ptsRaw = chart.points || [];
+    const chart = plainObjP(chart0) ? chart0 : {};
+    // 点数封顶抽样 + 畸形点过滤：此前整表展开 Math.min(...vals)，
+    // daily7/hourly 畸形超长数组爆栈且逐点贝塞尔卡死海报生成。
+    const ptsRaw = capPoints(arrP(chart.points).filter(plainObjP), 64);
     if (ptsRaw.length < 2) return;
 
     g.save();
@@ -1098,18 +1239,18 @@
     g.textBaseline = 'middle';
     g.fillStyle = MUTE;
     font(g, 22, 700);
-    g.fillText(chart.title || '', x + 26, y + 32);
-    if (chart.cap) {
+    g.fillText(fitText(g, typeof chart.title === 'string' ? chart.title : '', w * 0.55), x + 26, y + 32);
+    if (typeof chart.cap === 'string' && chart.cap) {
       g.textAlign = 'right';
       font(g, 20, 500);
-      g.fillText(chart.cap, x + w - 26, y + 32);
+      g.fillText(fitText(g, chart.cap, w * 0.38), x + w - 26, y + 32);
       g.textAlign = 'left';
     }
     g.textBaseline = 'alphabetic';
 
-    const vals = ptsRaw.map((p) => Number(p.val) || 0);
-    const rawMin = Math.min(...vals);
-    const rawMax = Math.max(...vals, 0);
+    const vals = ptsRaw.map((p) => Math.max(0, num(p.val) || 0));
+    let rawMin = vals[0], rawMax = 0;
+    for (const v of vals) { if (v < rawMin) rawMin = v; if (v > rawMax) rawMax = v; }
     let yMin = 0;
     let yMax = niceMax(rawMax);
     if (chart.zoom) {
@@ -1261,13 +1402,14 @@
       const show = n <= 7 || i === 0 || i === n - 1 || (i % step === 0 && (n - 1 - i) >= Math.ceil(step * 0.6));
       if (!show || !pt.label) return;
       g.textAlign = i === 0 && n > 7 ? 'left' : (i === n - 1 && n > 7 ? 'right' : 'center');
-      g.fillText(pt.label, pts[i].px, y + h - 18);
+      g.fillText(fitText(g, String(pt.label), 140), pts[i].px, y + h - 18);
     });
     g.textAlign = 'left';
   }
 
 
-  function drawExposureCard(g, d, pm, lang) {
+  function drawExposureCard(g, d0, pm, lang) {
+    const d = plainObjP(d0) ? d0 : {};
     const L = (zh, e, ja) => (lang === 'en' ? e : lang === 'ja' ? (ja || e) : zh);
     const FC = (v) => fmtCountLang(v, lang);
     const cx = 60, cy = pm.cy, cw = W - 120, ch = pm.ch;
@@ -1275,14 +1417,17 @@
     const px = cx + 56;
     const rightX = cx + cw - 56;
 
-    // 卡片头部：左标题 + 右时间范围胶囊
+    // 卡片头部：左标题 + 右时间范围胶囊。标题/徽章都 fitText 封顶：
+    // 此前长标题/长徽章原样 fillText 溢出画布且互相重叠。
+    const badgeText = typeof d.scopeBadge === 'string' ? d.scopeBadge : '';
+    font(g, 22, 700);
+    const badgeShow = badgeText ? fitText(g, badgeText, 400) : '';
+    const badgeW = badgeShow ? g.measureText(badgeShow).width + 30 : 0;
     g.fillStyle = MUTE;
     font(g, 30, 600);
-    g.fillText(d.heroLabel, px, cy + 80);
+    g.fillText(fitText(g, typeof d.heroLabel === 'string' ? d.heroLabel : '', Math.max(200, rightX - px - badgeW - 24)), px, cy + 80);
 
-    if (d.scopeBadge) {
-      font(g, 22, 700);
-      const badgeW = g.measureText(d.scopeBadge).width + 30;
+    if (badgeShow) {
       const badgeH = 40;
       const bx = rightX - badgeW;
       const by = cy + 49;
@@ -1292,20 +1437,22 @@
       g.fillStyle = BLUE;
       g.textBaseline = 'middle';
       g.textAlign = 'center';
-      g.fillText(d.scopeBadge, bx + badgeW / 2, by + badgeH / 2 + 1);
+      font(g, 22, 700);
+      g.fillText(badgeShow, bx + badgeW / 2, by + badgeH / 2 + 1);
       g.textAlign = 'left';
       g.textBaseline = 'alphabetic';
     }
 
     // 核心大数字和面板共用的涨跌标记
-    const heroStr = d.heroHasValue ? FC(d.heroValue) : '—';
+    const heroStr = d.heroHasValue && num(d.heroValue) != null ? FC(d.heroValue) : '—';
     g.fillStyle = INK;
     font(g, 104, 800);
-    g.fillText(heroStr, px - 4, cy + 194);
+    const heroShow = fitText(g, heroStr, cw - 220);
+    g.fillText(heroShow, px - 4, cy + 194);
 
-    const change = metricChange(d.heroDeltaPct);
+    const change = metricChange(num(d.heroDeltaPct));
     if (change) {
-      const x = px + g.measureText(heroStr).width + 16;
+      const x = px + g.measureText(heroShow).width + 16;
       drawMetricChange(g, change, x, cy + 194, 30, rightX - x);
     }
 
@@ -1313,7 +1460,7 @@
       drawWaveFrame(g, px, cy + 226, cw - 112, 262, d.chart, lang);
     }
 
-    drawStatsStrip(g, cx, cw, px, cy + ch - 130, d.stats);
+    drawStatsStrip(g, cx, cw, px, cy + ch - 130, arrP(d.stats).filter(Array.isArray).slice(0, 3));
 
     // 底部贡献/发布排行卡片（最多 5 条）
     if (pm.items.length) {
@@ -1404,11 +1551,11 @@
         // 帖子摘要
         const tx = chipX + kw + 12;
         const maxTitleW = Math.max(120, rightX - numW - unitW - 8 - 22 - tx);
-        const cleanText = String(item.text || '').replace(/\s+/g, ' ').trim() || fallbackTxt(item.kind);
+        const cleanText = stripUnsafe(item.text || '').replace(/\s+/g, ' ').trim() || fallbackTxt(item.kind);
         g.textAlign = 'left';
         g.fillStyle = INK;
         font(g, 26, 600);
-        g.fillText(fitText(g, cleanText, maxTitleW), tx, midY);
+        try { g.direction = 'auto'; } catch (e) {} g.fillText(fitText(g, cleanText, maxTitleW), tx, midY); try { g.direction = 'ltr'; } catch (e) {} // 第十六轮 A：RTL 帖文标题方向
       });
       g.textBaseline = 'alphabetic';
       g.textAlign = 'left';
@@ -1714,6 +1861,9 @@
     focusEditor(editor);
     const dt = new DataTransfer();
     dt.setData('text/plain', text);
+    // 第十六轮 C 偏离原版：合成 paste 不经 inject 排版修复，多行补 text/html 防塌段落
+    const PF = root.XAM && root.XAM.PasteFormat;
+    if (PF && /\n/.test(text)) dt.setData('text/html', PF.toHtml(text));
     editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   }
   function dispatchBeforeInputPaste(editor, text) {
@@ -1721,6 +1871,8 @@
     focusEditor(editor);
     const dt = new DataTransfer();
     dt.setData('text/plain', text);
+    const PF = root.XAM && root.XAM.PasteFormat; // 第十六轮 C：同 insertTextPaste 双格式
+    if (PF && /\n/.test(text)) dt.setData('text/html', PF.toHtml(text));
     let ev;
     try {
       ev = new InputEvent('beforeinput', {
@@ -1910,13 +2062,21 @@
     const timers = new Map();
     const reveal = (el) => {
       if (!el || !el.classList) return;
-      el.classList.add('xp-scrolling');
+      if (!el.classList.contains('xp-scrolling')) el.classList.add('xp-scrolling');
+      const delay = delayMs == null ? 1100 : delayMs;
       const prev = timers.get(el);
-      if (prev) clearTimeout(prev);
-      timers.set(el, setTimeout(() => {
-        timers.delete(el);
-        el.classList.remove('xp-scrolling');
-      }, delayMs == null ? 1100 : delayMs));
+      if (prev) { prev.until = Date.now() + delay; return; }
+      const st = { until: Date.now() + delay, timer: 0 };
+      const arm = () => {
+        st.timer = setTimeout(() => {
+          const remain = st.until - Date.now();
+          if (remain > 0) { arm(); return; }
+          timers.delete(el);
+          el.classList.remove('xp-scrolling');
+        }, Math.max(0, st.until - Date.now()));
+      };
+      timers.set(el, st);
+      arm();
     };
     const onScroll = (ev) => {
       if (ev && ev.isTrusted === false) return; // 合成 scroll 不露滚动条（商店版 share.js:4249 bindAutoHideScrollbars 在 shadow 内，咱们 backdrop light DOM 自守）
@@ -1936,12 +2096,12 @@
         cur = cur.parentElement;
       }
     };
-    rootEl.addEventListener('scroll', onScroll, true);
+    rootEl.addEventListener('scroll', onScroll, { capture: true, passive: true });
     rootEl.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       rootEl.removeEventListener('scroll', onScroll, true);
       rootEl.removeEventListener('wheel', onWheel);
-      timers.forEach((id) => clearTimeout(id));
+      timers.forEach((st) => clearTimeout(st && st.timer));
       timers.clear();
     };
   }
@@ -2171,7 +2331,9 @@
       // 商店版 share.js:4345 isCurrent：关后立刻重开，旧回调不碰新弹窗
       if (ldEl && ldEl.parentNode) ldEl.remove();
     };
-    drawPoster(statsData, { lang, exposure: o.exposure }).then(async (b) => {
+    // 第十九轮 C：生成失败给真重试入口（此前只报「请稍后重试」，
+    // 保存/填入全灰，用户只能关掉重开）；重试复用同一 draw 链。
+    const startDraw = () => drawPoster(statsData, { lang, exposure: o.exposure }).then(async (b) => {
       if (activeEl !== backdrop) return;
       blob = b;
       if (blob) {
@@ -2193,12 +2355,30 @@
       finishLoading();
       setBusy(false);
       // toBlob 返回 null（画布超限/被污染）旧口径静默：按钮全灰无原因
-      sayNote(L('生成失败，请稍后重试', 'Could not generate the image', '生成に失敗しました。後で再試行してください'), 'err');
+      showDrawRetry();
     }).catch(() => {
       if (activeEl !== backdrop) return;
       finishLoading();
-      sayNote(L('生成失败，请稍后重试', 'Could not generate the image', '生成に失敗しました。後で再試行してください'), 'err');
+      setBusy(false); // 与 null 路径同口径收尾（此前 catch 漏）
+      showDrawRetry();
     });
+    const showDrawRetry = () => {
+      sayNote(L('生成失败，请稍后重试', 'Could not generate the image', '生成に失敗しました。後で再試行してください'), 'err');
+      const existingRb = backdrop.querySelector('[data-xsp="redraw"]');
+      if (existingRb) { existingRb.disabled = false; existingRb.removeAttribute('aria-busy'); return; }
+      const rb = document.createElement('button');
+      rb.type = 'button'; rb.className = 'xsp-btn'; rb.setAttribute('data-xsp', 'redraw');
+      rb.textContent = L('重试', 'Retry', '再試行');
+      rb.addEventListener('click', (ev) => {
+        if (ev.isTrusted === false || activeEl !== backdrop) return;
+        rb.disabled = true; rb.setAttribute('aria-busy', 'true');
+        sayNote(L('正在生成卡片…', 'Generating card…', 'カード生成中…'));
+        startDraw().then(() => { if (blob && rb.isConnected) rb.remove(); });
+      });
+      const ft = backdrop.querySelector('.xsp-ft');
+      if (ft) ft.insertBefore(rb, backdrop.querySelector('[data-xsp="save"]'));
+    };
+    startDraw();
     const saveLast = () => { try { chrome.storage.local.set({ [LAST_TPL_KEY]: activeId }); } catch (e) {} };
     const currentText = () => (textEl.value || '').trim()
       || (templates.find((t) => t.id === activeId) || templates[0]).text;
@@ -2240,12 +2420,9 @@
       const a = act.getAttribute('data-xsp');
       if (a === 'close') closeSharePoster();
       else if (a === 'copy') {
-        try {
-          await navigator.clipboard.writeText(currentText());
-          flashCopyBtn(L('已复制 ✓', 'Copied ✓', 'コピー済み ✓'), 'ok');
-        } catch (e) {
-          flashCopyBtn(L('复制失败', 'Copy failed', 'コピー失敗'), 'err');
-        }
+        // 第十六轮 C 偏离原版：统一复制通道（拒绝降级、空文案不覆盖剪贴板）
+        if (await copyTextShared(currentText())) flashCopyBtn(L('已复制 ✓', 'Copied ✓', 'コピー済み ✓'), 'ok');
+        else flashCopyBtn(L('复制失败', 'Copy failed', 'コピー失敗'), 'err');
       } else if (a === 'save' && blob) {
         const tzName = (isExposure ? exposureData.tz : data && data.tz) || null;
         const T = root.XAM && root.XAM.Timezone;
@@ -2253,7 +2430,10 @@
           ? T.dayKey(Date.now(), tzName).replace(/-/g, '')
           : (() => { const t = new Date(); return t.getFullYear() + String(t.getMonth() + 1).padStart(2, '0') + String(t.getDate()).padStart(2, '0'); })();
         const aEl = document.createElement('a');
-        aEl.href = activeObjUrl || URL.createObjectURL(blob);
+        // 第十五轮 C：fallback 新建的 objectURL 此前永不释放；用后定时回收
+        // （activeObjUrl 由 closeSharePoster 统一释放，不在此回收）。
+        const fallbackUrl = activeObjUrl ? '' : URL.createObjectURL(blob);
+        aEl.href = activeObjUrl || fallbackUrl;
         aEl.download = (isExposure
             ? (exposureData.scope === 'today'
               ? L('X-Helper-今日曝光', 'X-Helper-today-views', 'X-Helper-本日表示')
@@ -2262,6 +2442,7 @@
         document.body.appendChild(aEl);
         aEl.click();
         aEl.remove();
+        if (fallbackUrl) setTimeout(() => { try { URL.revokeObjectURL(fallbackUrl); } catch (e) {} }, 4000);
         sayNote(L('已保存到下载文件夹', 'Saved to your Downloads', 'ダウンロードフォルダに保存しました'), 'ok');
       } else if (a === 'fill' && blob) {
         saveLast();

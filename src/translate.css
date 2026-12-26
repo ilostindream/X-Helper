@@ -77,3 +77,10 @@
    outline 2px solid var(--blue)/outline-offset 2px：
    咱们翻译钮/操作钮此前无键盘焦点环 */
 .xam-tr-btn:focus-visible,.xam-tr-op:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+
+/* 第十六轮 A：超长无空格串（长 URL/哈希/无空格英文）不撑版——
+   overflow-wrap:anywhere 在根上继承全子树且压 min-content；
+   用户文本 unicode-bidi:plaintext 按首强字符定方向并隔离，
+   RTL 昵称/帖文不翻乱同行 handle/数字/标点 */
+.xam-tr-wrap{overflow-wrap:anywhere}
+.xam-tr-text{unicode-bidi:plaintext}

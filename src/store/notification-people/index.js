@@ -42,7 +42,7 @@
     }
   `;
   const styles = `
-    :host { display:block; min-width:0; width:100%; contain:inline-size; position:relative; color:#0f1419;
+    :host { display:block; min-width:0; width:100%; contain:inline-size; position:relative; color:#0f1419; overflow-wrap:anywhere; /* 第十六轮 A 文本：偏离原版样式根 */
       --muted:#536471; --edge:#cfd9de; --tile:#fff; --hover:#f7f9f9; --fade:#fff; --control:#fff; }
     :host([data-dark]) { color:#e7e9ea; --muted:#8b98a5; --edge:#2f3336;
       --tile:#090a0b; --hover:#16181c; --fade:#000; --control:#2f3336; }
@@ -173,18 +173,26 @@
       const handle = match[1], key = handle.toLowerCase();
       const original = img.getAttribute('src') || '';
       if (!/^https:\/\/(?:pbs\.twimg\.com\/profile_images|(?:abs|pbs)\.twimg\.com\/sticky\/default_profile_images)\//i.test(original)) return [];
+      if (original.length > 500) return [];
       const profile = host.authorProfile(key);
       // X can render the 24px mini version in its list. Upgrade only the same image.
       const avatar = profile?.avatar === original.replace(/_mini(?=\.)/,'_normal') ? profile.avatar : original;
-      people.set(key, { handle, avatar, original, name:profile?.name || '', verified:profile?.verified === true,
+      // 同 handle 重复锚点保留首见（后见覆盖会让畸形列表尾项顶替头像/档案）
+      if (people.has(key)) continue;
+      people.set(key, { handle, avatar, original, name:String(profile?.name || '').slice(0, 80), verified:profile?.verified === true,
         badge:profile?.verifiedType, muting:profile?.muting, following:profile?.isFollowing, followsMe:profile?.followedBy,
         followingCount:Number.isSafeInteger(profile?.following) && profile.following>=0 ? profile.following : null,
         followers:Number.isSafeInteger(profile?.followers) && profile.followers>=0 ? profile.followers : null });
+      if (people.size > 50) return []; // 长列表提前降级，不扫完整表
     }
     const result=[...people.values()];
+    // 长列表降级：聚合通知暴露人数异常多时不挂数百张卡（每轮 scan 还要
+    // JSON.stringify 全表作 key），返回空让 X 原生头像列表原样显示，
+    // 不藏人、不卡列表。正常聚合远低于此。
+    if (result.length > 50) return [];
     if (result.length===1) {
       const person=result[0];
-      person.topic=xp.authorTopic?.(host.authorProfile(person.handle.toLowerCase()) || {handle:person.handle},host.lang()) || '';
+      person.topic=String(xp.authorTopic?.(host.authorProfile(person.handle.toLowerCase()) || {handle:person.handle},host.lang()) || '').slice(0, 80);
     }
     return result;
   }
@@ -201,8 +209,12 @@
   }
 
   function isInteractionNotification(summary) {
-    if (/新[帖貼推]文?子?通知|new (?:post|tweet) notifications?/i.test(summary)) return false;
-    return /(?:关注|關注|跟隨|跟随|追蹤|喜欢|喜歡|点赞|點讚|赞|讚|转发|轉發|转帖|轉推|轉貼|转推|引用|回复|回覆|提及|提到)了?\s*(?:你|您)|(?:回复|回覆)\s*@|\b(?:followed you|(?:liked|reposted|retweeted|quoted|replied to) your|mentioned you)\b/i.test(summary);
+    // 第三十一轮 C：分类补日语（此前 ja 界面通知全判非互动、缎带永不
+    // 出现）与英文 replied to you；摘要封顶 500 字再匹配，畸形长文本
+    // 不在每轮 scan 全文跑正则（动词在摘要前段，昵称上限远小于此）。
+    const text = String(summary || '').slice(0, 500);
+    if (/新[帖貼推]文?子?通知|new (?:post|tweet) notifications?|新しい(?:ポスト|投稿)の通知|新着(?:ポスト|投稿)/i.test(text)) return false;
+    return /(?:关注|關注|跟隨|跟随|追蹤|喜欢|喜歡|点赞|點讚|赞|讚|转发|轉發|转帖|轉推|轉貼|转推|引用|回复|回覆|提及|提到)了?\s*(?:你|您)|(?:回复|回覆)\s*@|\b(?:followed you|(?:liked|reposted|retweeted|quoted|replied to) your|replied to you|mentioned you)\b|あなたをフォローしました|あなたの(?:ポスト|投稿)にいいねしました|あなたの(?:ポスト|投稿)を(?:リポスト|引用)しました|あなた(?:の(?:ポスト|投稿))?に返信しました|あなたをメンションしました/i.test(text);
   }
 
   function addAccountRibbon(tile, person) {
@@ -240,9 +252,9 @@
       // hover/focus 已开时 click 再调 showPopover 会抛 InvalidStateError
       if (!tipOpen()) { if (canPopover) tip.showPopover(); else tip.hidden = false; }
       shownAt = Date.now();
-      window.addEventListener('scroll', hideOnScroll, true);
-      rail.addEventListener('scroll', hideOnScroll);
-      window.addEventListener('resize', hide);
+      window.addEventListener('scroll', hideOnScroll, { capture: true, passive: true });
+      rail.addEventListener('scroll', hideOnScroll, { passive: true });
+      window.addEventListener('resize', hide, { passive: true });
       const anchor = ribbon.getBoundingClientRect();
       const box = tip.getBoundingClientRect();
       tip.style.left = Math.max(8, Math.min(innerWidth - box.width - 8, anchor.left + (anchor.width - box.width) / 2)) + 'px';
@@ -276,9 +288,12 @@
     if (!single) {
       const img = add(link, 'img');
       img.alt = '';
-      if (person.avatar !== person.original) {
-        img.addEventListener('error', () => { img.src = person.original; }, {once:true});
-      }
+      // 第十六轮 B：此前 avatar===original（常态）无 error 处理，
+      // 已删账号头像 404 留破图；先回退原图，再挂换无图占位（tile 留名/数据）。
+      img.addEventListener('error', () => {
+        if (person.avatar !== person.original && img.src !== person.original) { img.src = person.original; return; }
+        img.remove();
+      });
       img.src = person.avatar;
     }
     if (!single) {

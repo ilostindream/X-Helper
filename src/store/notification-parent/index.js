@@ -3,14 +3,15 @@
 (() => {
   'use strict';
   const xp = window.XAM;
+  const capG = (s, n) => { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (T && T.capGraphemes) return T.capGraphemes(s, n); const str = String(s == null ? '' : s); return str.length <= n ? str : [...str].slice(0, n).join(''); }; // 第十六轮 A：封顶按字素簇，slice 劈 emoji/ZWJ 留 � // 偏离原版：封顶口径
   const { copilot: C, radar: R, view: { L } } = xp;
   const inNotifications = () => /^\/notifications(?:\/|$)/.test(location.pathname);
   const styles = `
-    :host { display:block; min-width:0; margin:6px 0 8px; font:inherit; font-size:14px; line-height:1.35; color:#536471; --link:#0875bf; }
+    :host { display:block; min-width:0; margin:6px 0 8px; font:inherit; font-size:14px; line-height:1.35; color:#536471; --link:#0875bf; overflow-wrap:anywhere; } /* 第十六轮 A 文本 */
     :host([data-dark]) { color:#a6b1ba; --link:#1da1f2; }
     .parent { position:relative; display:grid; gap:7px 4px; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding-inline-start:13px; }
     .parent::before { content:""; position:absolute; inset-block:1px; inset-inline-start:0; width:3px; background:#1d9bf0; border-radius:4px; }
-    .parent-text { overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+    .parent-text { overflow:hidden; overflow-wrap:anywhere; unicode-bidi:plaintext; /* 第十六轮 A 文本：RTL 原帖方向 */ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
     a { color:var(--link); text-decoration:none; }
     a:hover { text-decoration:underline; }
     .reply-link { position:absolute; inset:0; border-radius:4px; }
@@ -276,20 +277,36 @@
     const author = source.authorHandle || cached?.authorHandle || '';
     const authorHandle = /^[a-z0-9_]{1,15}$/i.test(author) ? author : '';
     const article = isArticle(source) ? source : isArticle(cached) ? cached : null;
-    const text = String(source.title || source.text || '').replace(/https:\/\/t\.co\/\w+/g, '').trim();
+    // 第三十一轮 C：父帖文本封顶——摘要只显示 2 行钳制，但全文此前进
+    // DOM 与每轮 scan 的 key JSON 序列化，长帖/畸形巨文本拖慢通知列表。
+    const text = capG(String(source.title || source.text || '').replace(/https:\/\/t\.co\/\w+/g, '').trim(), 2000);
     if (article) {
       const saved = isArticle(cached) ? cached : null;
       const cover = article.mediaItems?.find?.(isPhoto) || saved?.mediaItems?.find?.(isPhoto);
-      const title = article.articleTitle || article.title || saved?.articleTitle || saved?.title || text;
+      const title = capG(article.articleTitle || article.title || saved?.articleTitle || saved?.title || text, 300);
       const excerpt = article.articlePreview || saved?.articlePreview || saved?.articleExcerpt?.text ||
         (text.startsWith(title + ' — ') ? text.slice(title.length + 3) : text);
-      const preview = excerpt === title ? '' : excerpt.slice(0, 650);
+      const preview = excerpt === title ? '' : capG(excerpt, 650);
       if (!cover && !title && !preview) return null;
       const heading = L('【文章】' + title, ('[Article] ' + title).trim());
       return { id, authorHandle, isArticle:true, title, preview, text:heading, mediaItems:cover ? [cover] : [] };
     }
-    const mediaItems = (Array.isArray(source.mediaItems) ? source.mediaItems : []).filter(item =>
-      item?.type === 'video' || item?.type === 'gif' || isPhoto(item));
+    // 媒体去重+封顶：重复项此前重复挂 tile（CSS 只露 4 个、灯箱却能翻
+    // 到重复图），畸形巨数组逐项建 DOM/img；url/alt 长度同封。
+    const seenMedia = new Set();
+    const mediaItems = [];
+    let mediaIdx = 0;
+    for (const item of (Array.isArray(source.mediaItems) ? source.mediaItems : [])) {
+      mediaIdx++;
+      if (!(item?.type === 'video' || item?.type === 'gif' || isPhoto(item))) continue;
+      const url = typeof item.url === 'string' ? item.url : '';
+      if (url.length > 500) continue;
+      const mkey = url ? item.type + '|' + url : item.type + '|#' + mediaIdx; // 无 url 视频不互吞
+      if (seenMedia.has(mkey)) continue;
+      seenMedia.add(mkey);
+      mediaItems.push(typeof item.alt === 'string' && item.alt.length > 200 ? {...item, alt:item.alt.slice(0, 200)} : item);
+      if (mediaItems.length >= 20) break;
+    }
     return text || mediaItems.length ? { id, authorHandle, text, mediaItems } : null;
   }
 
@@ -297,11 +314,15 @@
     const rows = new Map();
     // Keep the original-post link visible when Chromium clamps the inline excerpt.
     const observer = typeof ResizeObserver === 'function' && new ResizeObserver(entries => {
-      for (const { target } of entries) {
-        target.classList.remove('clipped');
-        const badge = target.querySelector('.parent-link').getBoundingClientRect();
-        target.classList.toggle('clipped', badge.bottom > target.getBoundingClientRect().bottom + 1);
-      }
+      /* r54a 分相批量：全摘→全读→全写，一批至多一次重排 */
+      const targets = [];
+      for (const { target } of entries) { target.classList.remove('clipped'); targets.push(target); }
+      const clipped = targets.map(target => {
+        const link = target.querySelector('.parent-link');
+        if (!link) return false;
+        return link.getBoundingClientRect().bottom > target.getBoundingClientRect().bottom + 1;
+      });
+      targets.forEach((target, i) => target.classList.toggle('clipped', clipped[i]));
     });
     function remove(card) {
       const row = rows.get(card);

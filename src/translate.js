@@ -24,10 +24,18 @@
   window.__xamTranslate = true;
 
   const SET = window.XAM && window.XAM.settings;
+  // 第十六轮 C：统一复制通道（text-core copyText：拒绝降级 execCommand、空文本不覆盖剪贴板）
+  const copyTextShared = (txt) => { const T = window.XAM && window.XAM.Text; if (T && T.copyText) return T.copyText(txt); try { return navigator.clipboard.writeText(String(txt || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
   if (!SET) return;                        // settings.js 未就绪则整体不工作（不影响其它功能）
 
   const CACHE_KEY = 'xam_tr_cache_v2'; const CACHE_VER = 2; const PROMPT_VER = 3;
-  function srcHash(t){let h=5381;const s=String(t||'');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)+':'+s.length;}
+  // 第三十二轮 B：哈希对象改为「去全部空白后的全文」。此前哈希的是点击时
+  // innerText 原样，扫描时拿 textContent 比对——多行推文的 <br> 在
+  // textContent 里没有换行、NBSP/首尾空白也不同，哈希必不等，缓存译文
+  // 永远不能自动回显（点一下才命中）。去空白后两条取法同口径，且全文
+  // 参与哈希，400 字之后的编辑也能检出。'n' 前缀区分新旧记录：旧哈希
+  // 记录走 normSrc 前 400 字兼容比对（见 srcMatches），不强制重译。
+  function srcHash(t){const x=String(t==null?'':t).replace(/\u00a0/g,' ').replace(/\s+/g,'');let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))>>>0;return 'n'+h.toString(36)+':'+x.length;}
   function engineFp(){return ((s&&s.trEngine)||'auto')+'|p'+PROMPT_VER;}
   const CACHE_MAX = 600;
   const CACHE_BYTES = 1500000; // 第十轮 D：条数封顶不够，长文译文 dst 无上限，600 条可达十余 MB 挤占用户数据
@@ -57,7 +65,9 @@
    * 交配额减半/写失败降级）；halve 淘汰最旧一半。缓存是可重翻数据，
    * 降级顺序里最先砍，绝不反过来挤备注/许可/设置。 */
   function trimCacheToBudget(obj, maxBytes) {
-    const keys = Object.keys(obj).sort((a, b) => (Number(obj[b] && obj[b].ts) || 0) - (Number(obj[a] && obj[a].ts) || 0));
+    // 第十四轮 C：未来 ts 毒值按当前时刻计，不在预算淘汰中永久霸占最新位
+    const tsOf = (k) => { const n = Number(obj[k] && obj[k].ts) || 0; return n > Date.now() + 5 * 60000 ? 0 : n; };
+    const keys = Object.keys(obj).sort((a, b) => tsOf(b) - tsOf(a));
     const out = {};
     let used = 0;
     for (const k of keys) {
@@ -69,7 +79,8 @@
     return out;
   }
   function halveCacheObj(obj) {
-    const keys = Object.keys(obj).sort((a, b) => (Number(obj[a] && obj[a].ts) || 0) - (Number(obj[b] && obj[b].ts) || 0));
+    const tsOf = (k) => { const n = Number(obj[k] && obj[k].ts) || 0; return n > Date.now() + 5 * 60000 ? 0 : n; }; // 第十四轮 C：同 trimCacheToBudget
+    const keys = Object.keys(obj).sort((a, b) => tsOf(a) - tsOf(b));
     const out = {};
     keys.slice(Math.ceil(keys.length / 2)).forEach((k) => { out[k] = obj[k]; });
     return out;
@@ -185,11 +196,21 @@
   // strict=true（点击）：用精确 innerText 比对，失效即删缓存并重译
   // strict=false（扫描）：用廉价 textContent 比对，失效只「不回显」，不删缓存
   //   —— 两种文本取法可能有细微差异，误删会让有效缓存白重翻一次；点击时会再精确判一次
+  // 原文是否仍是缓存里那份：新记录（'n' 前缀哈希）只认全文去空白哈希；
+  // 旧记录（原样哈希或无哈希）哈希对不上时再用 normSrc 前 400 字兼容
+  // 比对——旧缓存的多行译文因此也能自动回显，不必先重译一遍；
+  // 无 src 无哈希的老记录保持向后兼容命中。
+  function srcMatches(rec, text) {
+    if (typeof rec.hash === 'string' && rec.hash.charAt(0) === 'n') return rec.hash === srcHash(text);
+    if (rec.hash && rec.hash === srcHash(text)) return true;
+    if (typeof rec.src === 'string') return normSrc(rec.src) === normSrc(text);
+    return !rec.hash;
+  }
   function cacheHit(key, text, strict) {
     const rec = memCache.get(key);
     if (!rec || typeof rec.dst !== 'string' || !rec.dst) return null; // 第五轮 C：同 validCacheRec，对象型 dst 不命中
     if (rec.ver !== CACHE_VER || rec.fp !== engineFp()) { if (strict) cacheInvalidate(key); return null; }
-    if (rec.hash ? rec.hash !== srcHash(text) : (typeof rec.src === 'string' && normSrc(rec.src) !== normSrc(text))) {
+    if (!srcMatches(rec, text)) {
       if (strict) cacheInvalidate(key);
       return null;
     }
@@ -201,14 +222,24 @@
     const key = wrap.getAttribute('data-tr-id') + '|' + ((s && s.trTarget) || 'zh-Hans');
     const rec = memCache.get(key);
     const body = wrap.querySelector('.xam-tr-body');
-    if (!rec || typeof rec.src !== 'string' || !body || body.style.display === 'none') return;
-    if (normSrc(rec.src) === normSrc(cheapText)) return;
+    if (!rec || (typeof rec.src !== 'string' && typeof rec.hash !== 'string') || !body || body.style.display === 'none') return;
+    if (srcMatches(rec, cheapText)) return; // 第三十二轮 B：与 cacheHit 同口径，400 字后编辑也收起
     hideBody(wrap);
   }
 
   /* ---------- DOM 读取 ---------- */
 
+  /* r54b 稳态缓存：ensureWrap 此前每批每条 tweetIdOf 2 次全子树
+   * querySelectorAll + tweetTextEl/hasText 2 次 querySelector + existing
+   * 1 次，稳态已挂译钮也全跑。锚点/正文节点按 article 缓存并校验
+   * 挂载+href 未变（回收换帖必失效），ensureWrap 另加整钮快路径。 */
+  const trAnchorMemo = new WeakMap(); // art -> { a, href, id }
+  const trTextElMemo = new WeakMap(); // art -> tweetText 元素
+  const trWrapMemo = new WeakMap();   // art -> { wrap, cheapText }
   function tweetIdOf(art) {
+    const hit = trAnchorMemo.get(art);
+    if (hit && hit.a && hit.a.isConnected && art.contains && art.contains(hit.a) &&
+        hit.a.getAttribute('href') === hit.href) return hit.id;
     // 与 content.js tweetIdOf 同口径：analytics 链接永远属于外层本体，
     // 引用卡的 /status/ 链接可能排在前面，取第一条会把译文缓存串到被引帖。
     const own = (sel) => {
@@ -222,13 +253,16 @@
       art.querySelector('a[href*="/status/"]');
     if (!a) return null;
     const m = /\/status\/(\d+)/.exec(a.getAttribute('href') || '');
+    if (m) trAnchorMemo.set(art, { a, href: a.getAttribute('href'), id: m[1] });
     return m ? m[1] : null;
   }
 
   function tweetTextEl(art) {
+    const hit = trTextElMemo.get(art);
+    if (hit && hit.isConnected && art.contains && art.contains(hit)) return hit;
     const el = art.querySelector('[data-testid="tweetText"]');
-    if (!el) return null;
-    return el;
+    if (el) trTextElMemo.set(art, el); else trTextElMemo.delete(art);
+    return el || null;
   }
 
   // 扫描循环里只做「有没有正文」的廉价判断：textContent 不触发强制布局，
@@ -257,14 +291,53 @@
   const RE_HANGUL = /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/;
   const RE_HAN = /[\u3400-\u9fff]/;
 
+  // 第三十二轮 B：按文字占比判定，不再「出现一个字符就定性」。此前英文
+  // 长推尾巴带一句「谢谢/ありがとう/감사합니다」就被判 zh/ja/ko：目标 ja
+  // 时 looksTarget 直接早退不译，目标 zh 时内置引擎源=目标报错、auto
+  // 跳过本地走 AI。少数派文字（拉丁字母 > 其 3 倍，或汉字 > 假名/谚文
+  // 2 倍——中文引用一句日文）不夺判定；短文本（人々/招待コード）占比
+  // 仍成立。拉丁语系靠停用词强信号识别法/德/西/葡/意：无重音符号的
+  // 法文此前被 looksTarget(en) 误判「已是英文」拒绝翻译。
+  const LATN_STOP = {
+    en: 'the and for you your with this that from have are was will would can all our out get has her his one day use man new now way may say too any is it in on to of we they be not but what when there if do does did just like more than then them these those over under about after before',
+    fr: 'le la les des une est dans que qui pour pas sur plus par au aux ce il ne se son sa ses nous vous ils elle merci beaucoup votre vos avec mais comme tout',
+    de: 'der die das und ist ein eine ich nicht es von zu den mit sich des auf fuer ist im dem nicht einen als auch es an werden aus er hat dass sie nach wird bei einer um am sind noch wie einem ueber einen so zum haben nur oder aber vor einer bis mehr durch man sein war ich vielen dank eure',
+    es: 'el la los las una unos unas es en y de que los del se las por un para con no una su al lo como mas pero sus le ya o este si porque esta muchas gracias todos vuestro',
+    pt: 'o a os as um uma uns umas e de do da dos das em no na nos nas por pelo pela para com sem que se como mais mas ao aos muito obrigado todos voce',
+    it: 'il lo la i gli le un uno una di a da in con su per tra fra che e non si piu anche come ma se ne ci mi ti vi grazie molto tutti vostro'
+  };
+  function latinLang(t) {
+    const words = String(t || '').toLowerCase().match(/[a-z\u00e0-\u00ff]+/g) || [];
+    if (words.length < 4) return 'en';
+    let best = 'en', bestN = 0, enN = 0;
+    for (const lang in LATN_STOP) {
+      const set = LATN_STOP[lang].split(' ');
+      let n = 0;
+      for (const w of words) if (set.indexOf(w) >= 0) n++;
+      if (lang === 'en') enN = n;
+      else if (n > bestN) { bestN = n; best = lang; }
+    }
+    // 强信号才改判：至少 4 个停用词命中且超过英文命中 2 倍，
+    // 英文夹一句外文问候不误判，内置引擎源语言不喂错。
+    return (bestN >= 4 && bestN > enN * 2) ? best : 'en';
+  }
   function detectLang(t) {
-    if (RE_KANA.test(t)) return 'ja';
-    if (RE_HANGUL.test(t)) return 'ko';
-    if (RE_HAN.test(t)) return 'zh';
-    if (/[\u0400-\u04ff]/.test(t)) return 'ru';
-    if (/[\u0600-\u06ff]/.test(t)) return 'ar';
-    if (/[\u0e00-\u0e7f]/.test(t)) return 'th'; // 原版 main.js textNeedsTranslationHint 非CJK文字集含泰文
-    return 'en';
+    const str = String(t || '');
+    const cnt = (re) => (str.match(re) || []).length;
+    const kana = cnt(/[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f\u3005]/g);
+    const hangul = cnt(/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/g);
+    const han = cnt(/[\u3400-\u9fff]/g);
+    const latn = cnt(/[A-Za-z\u00c0-\u00ff]/g);
+    if (kana && latn <= (kana + han) * 3 && han <= kana * 2) return 'ja';
+    if (hangul && latn <= (hangul + han) * 3 && han <= hangul * 2) return 'ko';
+    if (han && latn <= han * 3) return 'zh';
+    const cyr = cnt(/[\u0400-\u04ff]/g);
+    if (cyr && latn <= cyr * 3) return 'ru';
+    const arab = cnt(/[\u0600-\u06ff]/g);
+    if (arab && latn <= arab * 3) return 'ar';
+    const thai = cnt(/[\u0e00-\u0e7f]/g); // 原版 main.js textNeedsTranslationHint 非CJK文字集含泰文
+    if (thai && latn <= thai * 3) return 'th';
+    return latinLang(str);
   }
 
   function looksTarget(t, lang) {
@@ -275,9 +348,9 @@
     }
     if (lang === 'ja') return detectLang(t) === 'ja';
     if (lang === 'ko') return detectLang(t) === 'ko';
-    // en 不能复用 detectLang：法/德/西等拉丁字母语言都会被它归为 en，
-    // 那样反而会把外文误判成「已是英文」，保留纯 ASCII + 含字母的保守判定。
-    return /^[\x00-\x7F\s]*$/.test(t) && /[A-Za-z]/.test(t);
+    // en：纯 ASCII + 含字母，且停用词强信号不是法/德/西等拉丁语系
+    // （第三十二轮 B；无重音符号的外文此前被误判「已是英文」）。
+    return /^[\x00-\x7F\s]*$/.test(t) && /[A-Za-z]/.test(t) && latinLang(t) === 'en';
   }
 
   function hasOnlyLatn(t) {
@@ -398,8 +471,11 @@
       '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构。' +
       '不要输出任何思考过程或分析。';
     // 输出预算按原文长度估算，不再固定 1500：中文 1 字≈1.4 token、英文偏宽松，
-    // 上限 1200 / 下限 192。固定的大预算会让部分服务商延长生成、甚至触发思考。
-    const budget = Math.min(1200, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
+    // 下限 192。固定的大预算会让部分服务商延长生成、甚至触发思考。
+    // 第三十二轮 B：上限 1200→4096（后台 xam_ai 封顶同为 4096）。长帖
+    // （1000 字以上）此前预算封死 1200 token，译文截断在半句还被缓存，
+    // 重译也一样；短文本公式不变，不多花。
+    const budget = Math.min(4096, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage(
@@ -495,7 +571,14 @@
     }
     body.style.display = '';
     const btn = wrap.querySelector('.xam-tr-btn');
+    // 第十九轮 C：译钮隐藏时若焦点在它上面，交接给首个操作钮，
+    // 键盘用户不掉回 body 从头 Tab。
+    const btnWasFocused = btn && document.activeElement === btn;
     if (btn) btn.style.display = 'none';
+    if (btnWasFocused) {
+      const firstOp = body.querySelector('.xam-tr-copy');
+      if (firstOp) firstOp.focus({ preventScroll: true });
+    }
   }
 
   function showNote(wrap, text, revertMs) {
@@ -514,9 +597,14 @@
 
   function hideBody(wrap) {
     const body = wrap.querySelector('.xam-tr-body');
+    const focusInBody = body && body.contains(document.activeElement);
     if (body) body.style.display = 'none';
     const btn = wrap.querySelector('.xam-tr-btn');
-    if (btn) { btn.style.display = ''; setBtnBusy(btn, false); }
+    if (btn) {
+      btn.style.display = ''; setBtnBusy(btn, false);
+      // 收起/重译时焦点在译文操作钮上：回译钮，不掉 body
+      if (focusInBody) btn.focus({ preventScroll: true });
+    }
   }
 
   /* ---------- 翻译块：按钮 + 翻译（推文与 profile bio 共用） ---------- */
@@ -566,6 +654,7 @@
     if (cached) { renderWrap(wrap, cached); return; }
 
     const btn = wrap.querySelector('.xam-tr-btn');
+    const btnWasFocused = btn && document.activeElement === btn;
     setBtnBusy(btn, true);
     const note = wrap.querySelector('.xam-tr-note');
     if (note) note.style.display = 'none';
@@ -582,7 +671,11 @@
       showNote(wrap, t('翻译失败：') + ((fe && fe.message) || fe), 6000);
     } finally {
       const b = wrap.querySelector('.xam-tr-btn');
-      if (b && b.style.display !== 'none') setBtnBusy(b, false);
+      if (b && b.style.display !== 'none') {
+        setBtnBusy(b, false);
+        // 失败恢复：禁用掉焦且用户没 Tab 走才回焦译钮（可直接重试）
+        if (btnWasFocused && (!document.activeElement || document.activeElement === document.body)) b.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -596,9 +689,8 @@
         if (ev.isTrusted === false) return; // 合成 click 不写剪贴板（同重译守卫口径，light DOM 自守）
         const txtEl = wrap.querySelector('.xam-tr-text');
         const val = txtEl ? txtEl.textContent : '';
-        try {
-          navigator.clipboard.writeText(val).then(() => showNote(wrap, t('已复制译文'), 1500), () => showNote(wrap, L3('复制失败（浏览器限制剪贴板）：请手动选中译文复制', 'Copy failed (clipboard restricted): select the translation manually', 'コピー失敗（クリップボード制限）：訳文を手動で選択してください'), 2600));
-        } catch (e) { showNote(wrap, L3('复制失败：请手动选中译文复制', 'Copy failed: select the translation manually', 'コピー失敗：訳文を手動で選択してください'), 2600); }
+        copyTextShared(val).then((ok) => showNote(wrap, ok ? t('已复制译文')
+          : L3('复制失败（浏览器限制剪贴板）：请手动选中译文复制', 'Copy failed (clipboard restricted): select the translation manually', 'コピー失敗（クリップボード制限）：訳文を手動で選択してください'), ok ? 1500 : 2600));
       } else if (tgtEl.classList.contains('xam-tr-retry')) {
         ev.preventDefault(); ev.stopPropagation();
         if (ev.isTrusted === false) return; // 同上：重译会再走一遍 AI 引擎
@@ -616,6 +708,18 @@
   }
 
   function ensureWrap(art) {
+    // r54b 整钮稳态快路径：译钮仍挂载、正文未变、锚点 href 未变
+    // （回收换帖/编辑正文/摘钮任一发生都失效走全路 reconcile/重建），
+    // 跳过 tweetIdOf 双 qSA 等整套查询，稳态每批每条零子树查询。
+    const memo = trWrapMemo.get(art);
+    if (memo && memo.wrap && memo.wrap.isConnected && art.contains && art.contains(memo.wrap)) {
+      const tEl = trTextElMemo.get(art);
+      const aHit = trAnchorMemo.get(art);
+      if (tEl && tEl.isConnected && art.contains(tEl) &&
+          (tEl.textContent || '') === memo.cheapText &&
+          aHit && aHit.a && aHit.a.isConnected && art.contains(aHit.a) &&
+          aHit.a.getAttribute('href') === aHit.href) return;
+    }
     const id = tweetIdOf(art);
     if (!id) return;
     const textEl = tweetTextEl(art);
@@ -626,6 +730,7 @@
     if (existing) {
       if (existing.getAttribute('data-tr-id') === id) {
         reconcileWrap(existing, cheapText); // 推文被编辑：收起旧译文
+        trWrapMemo.set(art, { wrap: existing, cheapText });
         return;                            // 已就绪
       }
       existing.remove();                   // 虚拟列表复用到了别的推文，重建
@@ -638,6 +743,7 @@
     const target = (s && s.trTarget) || 'zh-Hans';
     const cached = cacheHit(id + '|' + target, cheapText, false);
     if (cached) renderWrap(wrap, cached);
+    trWrapMemo.set(art, { wrap, cheapText });
   }
 
   /* ---------- profile 页 bio 翻译（v1.9.58） ---------- */
@@ -658,12 +764,19 @@
     return t.replace(/\u00a0/g, ' ').trim();
   }
 
+  let bioSeen = true; // r54b 见过 bio 才查残留；r38b 初值 true 只多查首轮，防禁用期残留 bio 块永不清
   function ensureBioWrap() {
+    // r54b：非 profile 路由（时间线滚动绝大多数批次）此前每批 2 次
+    // 全文档 querySelector 找不存在的 bio；从未进过 bio 页直接跳过，
+    // 进过再离开时 bioSeen 保证残留清理跑一次后复位。
+    if (!bioHandle() && !bioSeen) return;
+    if (bioHandle()) bioSeen = true;
     // 无 bio 的 profile 没有该元素；此时清掉可能残留的 bio 块
     const el = document.querySelector('div[data-testid="UserDescription"]');
     if (!el) {
       const stale = document.querySelector('.xam-tr-wrap[data-tr-type="bio"]');
       if (stale) stale.remove();
+      if (!bioHandle()) bioSeen = false;
       return;
     }
     const handle = bioHandle();
@@ -748,7 +861,7 @@
         '但完整保留原意、语气和立场，不增删观点、不添加原文没有的信息。' +
         '完整保留原文中的 @用户名、#话题、链接、emoji 和换行结构；篇幅与原文接近，不要扩写成长文。' +
         '只输出改写结果本身：不要解释、不要加引号、不要保留原文、不要输出任何标签或思考过程。';
-    const cap = scene === 'long' ? 2400 : 1200;
+    const cap = 4096; // 第三十二轮 B：同 translateAI，长草稿改写不再被 1200/2400 截断缓存外交付
     const budget = Math.min(cap, Math.max(192, Math.ceil(String(text || '').length * 1.4) + 96));
     return new Promise((resolve, reject) => {
       try {
@@ -769,9 +882,10 @@
 
   // opts.mode: 'literal'（默认，直译，走引擎双通道）| 'native'（母语化改写，只走 AI）
   function translateText(text, target, opts) {
-    const t = String(text == null ? '' : text).trim();
+    // 第十八轮 A：输入封顶 12000 码点，防后台 30k 截断劈定界尾/代理对
+    const t = [...String(text == null ? '' : text).trim()].slice(0, 12000).join('');
     if (!t) return Promise.reject(new Error(tt('内容为空')));
-    const tgt = ['en', 'ja', 'ko'].indexOf(target) >= 0 || LANG_NAME[target] ? target : 'en';
+    const tgt = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko'].indexOf(target) >= 0 ? target : 'en'; // 第三十二轮 B：白名单直列，'constructor' 等原型键不再冒充语言（LANG_NAME[target] 对原型键为真值）
     if (opts && opts.mode === 'native') {
       return rewriteNativeAI(t, tgt, opts).catch((e) => { throw friendlyErr(e); });
     }
