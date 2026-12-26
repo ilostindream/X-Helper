@@ -14,7 +14,7 @@ ok(!C.isImeEvent({ key: 'Enter' }) && !C.isImeEvent(null), 'ime false');
 ok(C.tabBadge(3, false) === '3' && C.tabBadge(12, false) === '9', 'badge cap');
 ok(C.tabBadge(3, true) === '' && C.tabBadge(0, false) === '', 'badge hidden current/zero');
 // ui prefs
-const u = C.normalizeUiPrefs({ tab: 'hot', collapsed: 1, bmRange: 30, bmSort: 'bad', hitDays: 99, studioKind: 'draft' });
+const u = C.normalizeUiPrefs({ tab: 'hot', collapsed: true, bmRange: 30, bmSort: 'bad', hitDays: 99, studioKind: 'draft' }); // 第十七轮 C：collapsed 只认 true
 ok(u.tab === 'hot' && u.collapsed && u.bmRange === 30 && u.bmSort === 'views' && u.hitDays === 7 && u.studioKind === 'draft', 'prefs normalize');
 ok(C.normalizeUiPrefs(null).tab === 'me', 'prefs default');
 // wiring

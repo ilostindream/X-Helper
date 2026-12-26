@@ -205,7 +205,7 @@ function mkChromeSandbox() {
       remove(c) { if (clsLog.indexOf('-' + c) < 0) clsLog.push('-' + c); },
       toggle() {}
     },
-    children: [],
+    children: [], dataset: {},
     querySelector: () => null,
     addEventListener() {},
     getBoundingClientRect: () => Object.assign({}, rectState),

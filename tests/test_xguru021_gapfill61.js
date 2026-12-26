@@ -15,7 +15,7 @@ ok(seg.includes('<em>1</em>') && seg.includes('预计整期') && seg.includes('p
 ok(seg.includes('<em>1</em>') && seg.includes('算单价') && seg.includes('<em>3</em>'), '三步算单价/本期/相乘');
 ok(seg.includes('估算仅供参考，以 X 实际发放为准'), '注脚');
 ok(seg.includes('下次收益是怎么估出来的') && seg.includes('相乘得出预估'), '原版三步结构');
-for (const k of ['预估区间', '预计整期蓝V曝光', '近 N 期参考单价']) {
+for (const k of ['预估区间', '预计整期蓝V曝光']) {
   ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, '三语 ' + k);
 }
 ok(!css.includes('.xwb-est-amt'), '无金额头样式');

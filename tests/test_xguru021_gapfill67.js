@@ -43,7 +43,8 @@ ok(css.includes('.xwb-qbtn{position:relative;z-index:3}'), 'qbtn above sticker')
 ok(tt.includes('xam-tt-formula'), 'tt 公式蓝框（Stone 补回）');
 ok(tt.includes('.xam-tt-foot { margin-top:7px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); opacity:.62; font-size:11px'), 'tt foot');
 // 三语新词条
-for (const s of ['非认证曝光', 'Non-verified impressions', '非認証インプレッション']) ok(i18n.includes(s), 'i18n ' + s);
+// 2026-12-26 瘦身：非认证曝光旧文案已不在源码，孤儿词条已删
+ok(!i18n.includes('Non-verified impressions'), 'i18n 旧词条已删');
 ok(!wb.includes('dateLabel'), 'no payout-credit row');
 // 倒计时日历日差（Asia/Shanghai UTC+8）：12-16 00:45 -> 12-18 = 2 天；发放日当天 0
 ok(C.buildEarnings({data:{},meta:{nextPayoutDate:'2026-12-18'}}, Date.parse('2026-12-15T16:45:00Z'), 480).daysToNext === 2, 'countdown calendar diff');

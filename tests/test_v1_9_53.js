@@ -143,7 +143,7 @@ t('设置页：切换开关会更新状态并广播强制重载', () => {
 
 t('弹窗快捷开关也广播强制重载，与设置页一致', () => {
   assert.ok(popupJs.indexOf('xam_xrank_bust') >= 0);
-  assert.ok(popupJs.indexOf("xRankEnabled: e.target.checked") >= 0);
+  assert.ok(popupJs.indexOf("xRankEnabled: on") >= 0);
 });
 
 t('内容脚本：默认启用与设置一致，关闭时忽略刷新广播', () => {

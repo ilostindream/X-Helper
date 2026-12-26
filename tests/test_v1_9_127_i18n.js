@@ -44,7 +44,7 @@ t('popup / options 页加载 i18n-core 且在业务脚本之前', () => {
   ok(opt.includes('src="i18n-core.js"') && opt.indexOf('src="i18n-core.js"') < opt.indexOf('src="options.js"'), 'options.html');
 });
 t('background 经 importScripts 加载 i18n-sw 子集（round12 拆分）', () =>
-  ok(R('src/background.js').includes("importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'pro/post-tracking/background.js')")));
+  ok(R('src/background.js').includes("importScripts('text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js', 'license-core.js', 'update-state-core.js', 'update-check-background.js', 'pro/post-tracking/background.js', 'store/visibility/background.js')")));
 t('settings 有 lang 默认值与白名单', () => {
   const s = R('src/settings.js');
   ok(s.includes("lang: 'auto'"), 'DEFAULTS 缺 lang');

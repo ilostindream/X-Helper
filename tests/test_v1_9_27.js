@@ -133,7 +133,7 @@ t('applySettings 引入 safe() 包装，各分支互不拖累', () => {
   assert.ok(m, '找不到 applySettings');
   const body = m[0];
   assert.ok(body.includes('safe(() => {'), '分支未用 safe 包装');
-  assert.ok(body.includes('scheduleRank()'), '热榜刷新分支丢失');
+  assert.ok(body.includes('scheduleRank(true)'), '热榜刷新分支丢失');
   assert.ok(body.includes('ensureRank()'), 'ensureRank 调用丢失');
   assert.ok(body.includes('syncPanelTabs()'), '整合面板页签同步丢失');   // 整合后位置归外壳，不再 applyRankLayout
   // safe 定义在 applySettings 之前

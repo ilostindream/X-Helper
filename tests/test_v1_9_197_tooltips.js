@@ -150,8 +150,7 @@ ok('三语：新拼接键与 197 更新说明均已翻译', () => {
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
   const EN = ctx.EN, JA = ctx.JA;
   const keys = [
-    '，约 ', '（约 ', ' 次 ≈ $1）',
-    '· 收益柱与本期曝光卡悬浮明细对齐参考版，真实数据反推单价，零额外请求'
+    '，约 ', '（约 ', '· 收益柱与本期曝光卡悬浮明细对齐参考版，真实数据反推单价，零额外请求'
   ];
   for (const k of keys) {
     assert.ok(EN[k] && EN[k] !== k, 'EN 缺译文: ' + k);

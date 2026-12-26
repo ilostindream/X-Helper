@@ -26,12 +26,12 @@ function t(name, fn) {
 /* ---------------- 1. 弹窗合并页签 ---------------- */
 console.log('\n[1] 流速榜页签双卡片');
 
-t('rank 面板含「情报卡阈值与样式」「流速榜详情」两张卡片', () => {
+t('rank 面板含「情报卡阈值与样式」「整合面板」两张卡片', () => {
   const m = popupHtml.match(/data-tab-panel="rank"[\s\S]*?<\/section>/);
   assert.ok(m, '找不到 rank 面板');
   const panel = m[0];
   assert.ok(panel.includes('情报卡阈值与样式'), '缺卡片一标题');
-  assert.ok(panel.includes('流速榜详情'), '缺卡片二标题');
+  assert.ok(panel.includes('整合面板'), '缺卡片二标题');
   assert.ok(panel.includes('class="legend"'), '缺档位图例框');
   ['lgNormal', 'lgRise', 'lgHot'].forEach((id) => assert.ok(panel.includes('id="' + id + '"'), '缺图例 ' + id));
   // 流速勋章与流速榜的控件都收进这一个面板

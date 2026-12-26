@@ -127,8 +127,8 @@ ok('vault 递归归一化：限 5 账号、只收账号域键、嵌套 rel 收�
 ok('aiCast 五处 {system,user} 透传，不再拼字符串', () => {
   assert.strictEqual((wb.match(/aiCast\(\{ system: pr\.system, user: pr\.user \}/g) || []).length, 5);
   assert.ok(!wb.includes("pr.system + '\\n\\n' + pr.user"));
-  assert.ok(wb.includes('const system = isObj && prompt.system'));
-  assert.ok(wb.includes('const user = isObj ? String(prompt.user'));
+  assert.ok(wb.includes("typeof prompt.system === 'string'")); // 第十八轮 A：只认字符串
+  assert.ok(wb.includes("typeof prompt.user === 'string'"));
 });
 
 ok('配对确认 + 去自动同步 + 防重入', () => {

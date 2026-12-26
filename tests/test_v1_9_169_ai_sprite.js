@@ -29,7 +29,7 @@ t('七类任务与输入上限', () => {
 t('未知任务回退写作，超长输入被截断', () => {
   const p = C.buildPrompt('bad', 'x'.repeat(9000), 'en', null);
   assert.strictEqual(p.task, 'write');
-  assert.strictEqual(p.user.length <= C.MAX_INPUT + 40, true);
+  assert.strictEqual(p.user.length <= C.MAX_INPUT + 120, true); // 第十八轮 A：用户内容定界（标签+数据声明）开销
   assert.ok(p.system.includes('写作'));
 });
 

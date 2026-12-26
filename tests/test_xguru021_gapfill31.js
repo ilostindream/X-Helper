@@ -127,7 +127,7 @@ ok('接线：今日发布只认内容同步、黑卡结构、模板每次更新�
   assert.ok(ui.includes('overviewUpdatedAt'), '概览同步时刻落盘供 asOf');
   assert.ok(ui.includes('byId.set(String(p.id), p)') && ui.includes('120 * 86400000'), '内容按 id 累积保留120天');
   const i18n = require('./helpers/i18n.js').virtualSource();
-  for (const k of ['今日发布 · 共', '较昨日同期增加', '今日蓝V曝光预估', 'X 数据分析 · 内容']) {
+  for (const k of ['今日发布 · 共', '今日蓝V曝光预估', 'X 数据分析 · 内容']) {
     assert.ok(i18n.split('"' + k + '"').length >= 3, '三语齐全 ' + k);
   }
 });

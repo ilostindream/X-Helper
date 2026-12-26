@@ -68,7 +68,7 @@ t('头部对齐：蓝V大神徽章+文字按钮行+粉丝来源', () => {
   assert.ok(wb.includes('class="xwb-head-actions"'));
   assert.ok(wb.includes("t('分享数据')") && wb.includes("t('评论巡检')") && wb.includes("t('立即同步')"));
   assert.ok(!wb.includes('id="xwbScribe"'));
-  assert.ok(read('src/workbench-core.js').includes('followers: fc > 0 ? fc : null'));
+  assert.ok(read('src/workbench-core.js').includes('followers: fc > 0 && fc <= 1e10 ? fc : null')); // 第十四轮 C 粉丝毒值上限
   assert.ok(wb.includes('earnings.followers'));
 });
 t('巡查修复：手动识别账号+超时25s+不静默', () => {

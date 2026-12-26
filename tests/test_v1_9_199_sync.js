@@ -40,7 +40,7 @@ ok('重放只读：复用页面请求对象，删 signal，不发写操作', () 
   const end = tap.indexOf('async function runSync', at);
   const seg = tap.slice(at, end > at ? end : at + 1200);
   assert.ok(seg.includes('delete init.signal'), '不复用失效 signal');
-  assert.ok(/origFetch\(url, init\)/.test(seg), '复用原请求对象');
+  assert.ok(/origFetch\(url, timed\.init\)/.test(seg) && seg.includes('timedInit(init, 20000)'), '复用原请求对象+20s超时（第十七轮 B）');
   assert.ok(!/method:\s*'POST'/.test(seg), '无写操作');
 });
 
@@ -65,12 +65,12 @@ ok('ISOLATED 暴露 earningsSync.now 供工作台调用', () => {
 });
 
 ok('刷新按钮接上同步并留本地刷新兜底', () => {
-  const at = wb.indexOf("($('xwbRefresh') || { addEventListener() {} }).addEventListener('click'");
+  const at = wb.indexOf("function triggerManualSync()"); // r24e 头部/底栏共用真刷新链
   const seg = wb.slice(at, at + 2400);
   assert.ok(seg.includes('earningsSync'), '调用同步');
   assert.ok(seg.includes('S.now()'), '发同步请求');
   assert.ok(seg.includes('请先打开一次「分析」页以建立自动同步'), '无模板时照原版 main.js:865 提示');
-  assert.ok(seg.includes('setSyncBtnState(true)'), '同步中态');
+  assert.ok(seg.includes("setSyncBtnState(true, 'manual')"), '同步中态'); // r25a 三路状态
 });
 
 ok('同步中旋转样式 + 三语文案', () => {

@@ -94,7 +94,7 @@ ok('新文案三语齐全', () => {
   vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
   assert.strictEqual(Object.keys(ctx.EN).length, Object.keys(ctx.JA).length);
-  assert.ok('已从时间线重新拉取热点' in ctx.EN && '已从时间线重新拉取热点' in ctx.JA);
+  assert.ok(!('已从时间线重新拉取热点' in ctx.EN), '旧热点提示词条已删（2026-12-26 瘦身）');
 });
 
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');

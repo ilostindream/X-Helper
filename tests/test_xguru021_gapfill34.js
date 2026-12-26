@@ -28,7 +28,7 @@ ok('ReDoS：量化组含交替/量词被拒，正常规则放行', () => {
   const guard = /\([^)]*(?:[+*]|\|)[^)]*\)(?:[+*]|\{\d+,?\d*\})/;
   for (const bad of ['(a|aa)+$', '([a-z]|[a-z][a-z])+$', '(a+){10,}$', '(a+)+$']) assert.ok(guard.test(bad), bad);
   for (const good of ['spam+', '(abc)+', 'a{2,3}', '(foo|bar)']) assert.ok(!guard.test(good), good);
-  assert.ok(settings.includes('拒绝量化组内含交替') && content.includes('text.slice(0, 2000)'));
+  assert.ok(settings.includes('拒绝量化组内含交替') && content.includes('cfFold(text).slice(0, 2000)'));
 });
 ok('未转义汇点清零：payouts 日期 esc、计数 Number', () => {
   assert.ok(options.includes("esc(String(x.date||''))"));

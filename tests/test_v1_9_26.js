@@ -112,11 +112,11 @@ t('文件夹列表持久化缓存（菜单秒开）', () => {
 });
 
 t('拉取失败不清空已有缓存', () => {
-  assert.ok(bk.includes('if (list.length || !bkFolders.length) { bkFolders = list; bkSaveCache(); }'));
+  assert.ok(bk.includes('if (!items) return bkFolders;')); // 第三十三轮 C 畸形不清、真空权威清
 });
 
 t('包含关系缓存 30 秒，并区分「拉取失败」', () => {
-  assert.ok(bk.includes('Date.now() - e.at > 30000'));
+  assert.ok(bk.includes('age <= 30000')); // 第三十三轮 C 含时钟回拨失效
   assert.ok(bk.includes('containsFailed') || bk.includes('bkContainsFail'));
 });
 
@@ -163,7 +163,7 @@ t('无权限 / 失败都有可见提示，不静默', () => {
 t('开关关闭时销毁菜单并清缓存', () => {
   assert.ok(content.includes('if (S.bookmarkFolders === false) dropBookmarkFolders();'));
   assert.ok(content.includes('function dropBookmarkFolders()'));
-  assert.ok(bk.includes("if (S.bookmarkFolders === false) return;"));
+  assert.ok(bk.includes('if (!bkEnabled()) return;')); // 第三十三轮 C 统一守卫
 });
 
 t('启动时挂载监听（bindExtraFeatures 内调用）', () => {

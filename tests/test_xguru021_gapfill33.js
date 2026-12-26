@@ -37,7 +37,7 @@ ok('发布框四按钮始终图标+文字，窄宽不隐藏文案', () => {
 
 ok('CSV 公式注入中和，纯数字不误伤', () => {
   for (const f of ['post-export.js']) {
-    assert.ok(read(f).includes("[=+\\-@\\t\\r]"), f + ' formula guard');
+    assert.ok(read(f).includes("[=+\\-@|\\t\\r\\uff1d\\uff0b\\uff0d\\uff20]"), f + ' formula guard（含全角/|，第十五轮 C）');
   }
 });
 
@@ -58,7 +58,7 @@ ok('Skill ZIP 防解压炸弹：文件/条目/解压量上限', () => {
 
 ok('工作台设置未加载时不整包冲掉存量', () => {
   assert.ok(wb.includes('settingsLoaded'), 'loaded flag');
-  assert.ok(wb.includes('Object.assign({}, (r && r[STORE]) || {}, patch)'), 'merge stored');
+  assert.ok(wb.includes('Object.assign({}, plainW(r && r[STORE]) ? r[STORE] : {}, plainW(patch) ? patch : {})'), 'merge stored'); // 第十七轮 C
 });
 
 ok('加权字数 emoji 序列整簇计2，www 网址计23', () => {
@@ -94,7 +94,7 @@ ok('曲线悬浮卡：百分点差+双列三行+Top5+来源行', () => {
   assert.ok(wb.includes('xwb-tip-delta'), 'delta header');
   assert.ok(wb.includes('xwb-tip-detail-foot'), 'source row');
   assert.ok(wcss.includes('.xwb-sw-compare{width:100%'), 'cmp css');
-  for (const k of ['相比 7 天前', '来源 X 数据分析 · 概览']) assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
+  for (const k of ['相比 7 天前']) assert.ok((i18n.match(new RegExp('"' + k + '":', 'g')) || []).length >= 2, k + ' en+ja');
 });
 
 ok('收益资格进度条只给没开通用户：enrolled/有发放/累计>0 隐藏', () => {

@@ -35,10 +35,10 @@ t('langSel 在「其他设置」组内（语言卡）', () => {
   assert.ok(seg.includes('语言 / Language'), '语言卡标题缺失');
 });
 t('今日活跃面板卡里不再有 langSel', () => {
-  const a = optHtml.indexOf('今日活跃面板');
-  assert.ok(a >= 0, '找不到今日活跃面板卡');
+  const a = optHtml.indexOf('整合面板 · 今日活跃');
+  assert.ok(a >= 0, '找不到整合面板今日活跃卡');
   const seg = optHtml.slice(a, a + 3000);
-  assert.ok(!seg.includes('id="langSel"'), 'langSel 还留在今日活跃面板卡里');
+  assert.ok(!seg.includes('id="langSel"'), 'langSel 还留在整合面板卡里');
 });
 t('langSel 全页只有一个（id 不重复）', () => {
   assert.strictEqual(optHtml.split('id="langSel"').length - 1, 1, 'langSel 出现次数 != 1');
@@ -65,7 +65,8 @@ t('设置页接线：点击写 settings.lang 并刷新', () => {
 t('弹窗接线：点击写 settings.lang 并重载', () => {
   const seg = slice(popJs, 'const langSwitchEl', 'flashSaved');
   assert.ok(/saveSettings\(\{ lang: b\.dataset\.lang \}/.test(seg), '没写 settings.lang');
-  assert.ok(/getSettings/.test(seg), '没有读设置绘高亮');
+  // 第二十六轮 B：高亮改由 renderAllSettings 全量回填绘制（启动读+onSettings），不再单读一次
+  assert.ok(/paintLang/.test(seg) && popJs.includes('paintLang(s.lang'), '没有读设置绘高亮');
 });
 
 console.log('\n== 页头快捷开关已移除（用户裁定突兀）==');

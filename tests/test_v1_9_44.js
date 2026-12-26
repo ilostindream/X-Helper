@@ -152,7 +152,7 @@ t('isRetryableStatus 判定与上限：408/429/5xx 重试，最多额外 2 次',
   assert.strictEqual(m.api.DEFAULT_MODEL, 'deepseek-flash');
 });
 
-t('持续 500：共请求 3 次后抛出，error 带 status 与 retried=2，保留 request_id', async () => {
+t('持续 500：共请求 3 次后抛出，error 带 status 与 retried=2，request_id 只挂内部 body', async () => {
   const m = makeLLM([err500]);
   let e = null;
   try { await m.api.callLLM(P); } catch (err) { e = err; }
@@ -160,7 +160,7 @@ t('持续 500：共请求 3 次后抛出，error 带 status 与 retried=2，保�
   assert.strictEqual(m.calls(), 3, '应为 1 次原始请求 + 2 次重试');
   assert.strictEqual(e.status, 500);
   assert.strictEqual(e.retried, 2);
-  assert.ok(String(e.message).includes('request_id'), '错误信息应保留 request_id');
+  assert.ok(!String(e.message).includes('request_id') && String(e.body || '').includes('request_id'), '第十七轮 B 文案不裸露原文，request_id 保留在内部 body');
 });
 
 t('前两次 500、第三次成功：返回模型文本且去掉首尾空白', async () => {

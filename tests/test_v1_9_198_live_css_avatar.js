@@ -73,7 +73,8 @@ ok('底栏：绿点同步状态、去掉开源、关注作者/好评圆角小框
   assert.ok(js.includes('class="xwb-foot-chip xwb-foot-rate"'), '好评圆角框');
   assert.ok(css.includes('.xwb-sync-st.st-ok i{background:#00ba7c;box-shadow:0 0 0 3px rgba(0,186,124,.16)}'));
   assert.ok(css.includes('.xwb-foot-chip{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 6px;border-radius:12px'));
-  assert.ok(css.includes('.xwb-foot-chip.xwb-foot-rate{color:var(--blue);background:rgba(29,155,240,.1)'));
+  assert.ok(css.includes('.xwb-foot .xwb-rate-star{color:var(--gold)}'), 'r24e 好评星金色、chip 本体同式（原版 0.1.45 styles.js:813）');
+  assert.ok(!css.includes('.xwb-foot-chip.xwb-foot-rate{color:var(--blue)'), 'r24e 好评无蓝底特殊式');
 });
 
 ok('三语：198 更新说明 EN/JA 已补', () => {

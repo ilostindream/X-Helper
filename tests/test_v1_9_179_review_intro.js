@@ -40,7 +40,7 @@ t('工作台按钮直达待回复审查空态弹窗', () => {
 
 t('三语词条覆盖新增弹窗文案', () => {
   const i18n = require('./helpers/i18n.js').virtualSource();
-  for (const k of ['"评论区待回复审查"', '"立即召唤精灵"', '"调整巡检设置"', '"请先打开通知页，稍候再试"']) {
+  for (const k of ['"评论区待回复审查"', '"立即召唤精灵"', '"调整巡检设置"']) { // 请先打开通知页…旧文案 2026-12-26 瘦身删词条
     assert.ok(i18n.includes(k), k);
   }
   assert.ok(read('src/popup.js').includes("'v1.9.179'"));

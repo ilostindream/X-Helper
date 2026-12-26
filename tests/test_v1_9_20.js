@@ -110,7 +110,7 @@ t('生效范围：rankPageType 覆盖 home/list/profile/detail，renderRank 先�
   assert.ok(src.includes('function rankPageType('));
   assert.ok(src.includes("if (!S.showRank || rankClosed || !rankScopeOn())"));
   // notifications/messages/intent 不显示榜单（compose 与 /i/web/status 已改为浮层路由沿用底层页面，v1.9.27）
-  const m = src.match(/if \(\['settings', 'messages', 'notifications', 'intent'\]\.indexOf\(seg0\) !== -1\) return null;/);
+  const m = src.match(/\['settings', 'messages', 'notifications', 'intent'\]\.indexOf\(seg0\) !== -1\) \{ rankLastRealType = null; return null; \}/);
   assert.ok(m, '排除页类型缺失');
 });
 t('显示列：rank/icon/user/preview/views/vel 六列按开关渲染', () => {
@@ -149,11 +149,10 @@ t('options.js：四角位置变更清除拖动记忆', () => {
 t('既有 8 项 AI 风格布局未受影响', () => {
   assert.ok(src.includes("'智能匹配'") && src.includes("'极简回复'") && src.includes("'赞同共鸣'"));
 });
-t('v1.9.21/25 流速档位阈值读设置（v1.9.28 图标对调：🔥最高 / 🚀中 / 🌱低）', () => {
-  assert.ok(src.includes("return { icon: '🔥', color: '#f4212e', name: '爆款' }"), '最高档应为火苗');
-  assert.ok(src.includes("return { icon: '🚀', color: '#f7931a', name: '飙升' }"), '中档应为小火箭');
-  assert.ok(src.includes("return { icon: '🌱', color: '#536471', name: '正常' }"), '低档应为嫩芽');
-  assert.ok(src.includes('S.heatRise') && src.includes('S.heatHot'), '阈值应来自设置');
+t('流速档位三档固定对齐原版（<1000 刚发芽 / 1000–9999 起量中 / ≥10000 核爆级）', () => {
+  assert.ok(src.includes("if (v >= 10000) return { key: 'viral'"), '最高档核爆级');
+  assert.ok(src.includes("if (v >= 1000) return { key: 'surging'"), '中档起量中');
+  assert.ok(src.includes("return { key: 'sprout'"), '低档刚发芽');
 });
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');

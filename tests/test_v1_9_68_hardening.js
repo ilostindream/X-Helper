@@ -305,7 +305,7 @@ const J = (o) => JSON.stringify(o);
       classList: cls ? cls.split(' ') : [],
       attrs: attrs || {},
       closest: (sel) => {
-        if (sel === '[data-xam-owned]') return n.attrs['data-xam-owned'] ? n : null;
+        if (sel.indexOf('[data-xam-owned]') >= 0 && n.attrs['data-xam-owned']) return n; // r54a 合并选择器单趟 closest
         for (let i = 0; i < n.classList.length; i++) {
           if (sel.indexOf('.' + n.classList[i]) >= 0) return n;
         }
@@ -353,8 +353,8 @@ const J = (o) => JSON.stringify(o);
   });
 
   await at('replaceMetaInStorage：按字段整包替换（删除生效）且不丢其他字段', async () => {
-    const REPL_SEG = slice(background, 'async function replaceMetaInStorage', 'chrome.runtime.onMessage.addListener');
-    let store = { notes: { alice: { t: '甲', c: '#123456' }, bob: { t: '乙', c: '#654321' } }, rel: { x: { f: true } }, heat: { h: 1 } };
+    const REPL_SEG = slice(background, 'function strictNumBg', 'async function mergeMetaIntoStorage') + slice(background, 'async function replaceMetaInStorage', 'chrome.runtime.onMessage.addListener'); // 第十七轮 C：replaceMeta 复用 norm 三表
+    let store = { notes: { alice: { t: '甲', c: '#123456' }, bob: { t: '乙', c: '#654321' } }, rel: { x: { f: true } }, heat: { '1': { h: 'a', ts: 1, v: 2 } } };
     const ctx = {
       console, Object, Promise, META_KEY: 'xam_meta_v1', REL_KEY: 'xam_rel_v1', capRelMap: (r) => r, capKeyOrder: (o) => o, NOTES_CAP: 5000, mergeRelMap: (a, b) => Object.assign({}, a, b),
       chrome: { storage: { local: {
@@ -368,7 +368,7 @@ const J = (o) => JSON.stringify(o);
     await ctx.API.replaceMetaInStorage({ notes: { alice: { t: '甲', c: '#123456' } } });   // 删掉 bob
     assert.strictEqual(J(store.notes), J({ alice: { t: '甲', c: '#123456' } }), '删除备注必须生效（并集合并会做不到）');
     assert.strictEqual(J(store.rel), J({ x: { f: true } }), '不能丢关系库');
-    assert.strictEqual(J(store.heat), J({ h: 1 }), '不能丢热度库');
+    assert.strictEqual(J(store.heat), J({ '1': { h: 'a', ts: 1, v: 2 } }), '不能丢热度库');
   });
 
   t('设置页 updateMeta 改发后台消息，主路径不再本地整包覆盖', () => {

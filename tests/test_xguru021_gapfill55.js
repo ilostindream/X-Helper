@@ -49,11 +49,11 @@ const bkFallback = exportPure(false);
 const bkRuntime = exportPure(true);
 const WC = require('../src/workbench-core.js');
 
-ok('单一来源：导出历史=额外7+账号域37（服务端状态4键不旅行）', () => {
+ok('单一来源：导出历史=额外8+账号域37（服务端状态3键不旅行）', () => {
   assert.strictEqual(SK.ACCOUNT_SCOPED_KEYS.length, 40); // 试用键已删
   assert.strictEqual(new Set(SK.ACCOUNT_SCOPED_KEYS).size, 40, '无重复');
   const hist = SK.exportHistoryKeys();
-  assert.strictEqual(hist.length, 44); // pro_sync/pro_quota/grok_quota 不随备份旅行；第七轮 B 作者备注 xamAuthorNotes 入额外键
+  assert.strictEqual(hist.length, 45); // pro_sync/pro_quota/grok_quota 不随备份旅行；作者备注+copilot 模板默认入额外键（第十五轮 C）
   for (const k of NEW8) assert.ok(hist.indexOf(k) >= 0, '导出缺 ' + k);
   for (const bad of ['xam_license_v1', 'xam_bridge_v1', 'xam_ai_cfg_v1', 'xam_settings_v1', 'xam_acct_swap_v1', 'xam_pro_sync_v1', 'xam_pro_quota_v1', 'xam_pro_trial_v1', 'xam_grok_quota_v1']) {
     assert.ok(hist.indexOf(bad) < 0, '不应导出 ' + bad);
@@ -157,7 +157,8 @@ ok('background 账号域读写阻断：归档/互关合并与互关/分身读取
 
 ok('options/archive 接入门控：导出导入等标记清除，归档刷盘阻断保留脏集重试', () => {
   assert.ok(options.includes('function withSwapGate(fn)'));
-  assert.ok(options.includes("$('expBtn').addEventListener('click', () => withSwapGate("), '导出走门控');
+  // 第十九轮 C：导出 handler 先 busy 防重复再进门控，形状变更口径不变
+  assert.ok(options.includes("$('expBtn').addEventListener('click', () => {") && options.includes('withSwapGate(() => {'), '导出走门控');
   assert.ok(options.includes('withSwapGate(() => applyImport(parsed))'), '导入走门控');
   assert.ok(backup.includes('window.XAM.accountGate'), 'archive 查门控');
   assert.ok(backup.includes('gate.whenClear(res, 3000)'), '归档刷盘等清除');

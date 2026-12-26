@@ -62,6 +62,7 @@ const ctx = {
   S: { onlyUnfollowed: true },
   META: META,
   log: () => {},
+  maskLogId: (v) => String(v == null ? '' : v)[0] + '***', // 第十八轮 C：log handle 掩码依赖
   document: { querySelectorAll: () => [] },
   isModalArticle: (art) => !!art.__modal
 };

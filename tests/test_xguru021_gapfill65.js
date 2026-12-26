@@ -26,7 +26,7 @@ ok(run.includes('if (wait > 0) setTimeout(done, wait); else done();'), 'result h
 ok(run.includes('const finishTrend = (apply) => {'), 'finishTrend defined');
 ok((run.match(/finishTrend\(\(\) =>/g) || []).length === 4, 'timeout + callback + not-started + claim-rejected all via finishTrend');
 ok((run.match(/trendBusy = false/g) || []).length === 1, 'busy cleared only in finish done, no early clear path');
-ok(run.includes('const done = () => { trendBusy = false; apply(); render(); };'), 'busy cleared with result applied together');
+ok(run.includes('trendBusy = false;') && run.includes('ownerNow() !== trendOwner') && run.includes('apply(); render();'), 'busy cleared with result applied together (r22b 切号晚到先拦后 apply)');
 ok(!/trendBusy = false;\s*\n\s*const parsed/.test(run), 'callback no longer clears busy before parse/apply');
 
 console.log('gapfill65 ' + n + '/' + n);

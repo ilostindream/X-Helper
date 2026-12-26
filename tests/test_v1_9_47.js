@@ -83,7 +83,7 @@ t('页签文字与 data-tab 一致，没有重复或多余页签', () => {
   const labels = (m[0].match(/data-tab="[a-z]+"[^>]*>([^<]+)</g) || [])
     .map((s) => ({ key: s.match(/data-tab="([a-z]+)"/)[1], label: s.match(/>([^<]+)</)[1] }));
   assert.strictEqual(labels.length, 4);
-  const expect = { filter: '过滤', rank: '流速榜', rel: '互关标记', about: '关于' };
+  const expect = { filter: '过滤', rank: '整合面板', rel: '互关标记', about: '关于' };
   labels.forEach((x) => assert.strictEqual(x.label, expect[x.key], x.key + ' 文字错位'));
   assert.strictEqual(new Set(labels.map((x) => x.key)).size, 4);
 });
@@ -163,8 +163,8 @@ t('README 版本行与 manifest 一致，且写了本次对调', () => {
 t('README 页签列表顺序与 UI 一致，结构树已修正为四页签', () => {
   const block = slice(README, '- **快捷弹窗**', '  改动即时保存');
   assert.ok(block.indexOf('**过滤**') < block.indexOf('**互关标记**'), '文档顺序与 UI 不符');
-  assert.ok(block.indexOf('**流速榜**') < block.indexOf('**关于**'));
-  assert.ok(README.includes('四页签：过滤 / 流速榜 / 互关标记 / 关于'));
+  assert.ok(block.indexOf('**整合面板**') < block.indexOf('**关于**'));
+  assert.ok(README.includes('四页签：过滤 / 整合面板 / 互关标记 / 关于'));
   assert.ok(!README.includes('五页签'), '结构树里仍有过时的五页签描述');
 });
 

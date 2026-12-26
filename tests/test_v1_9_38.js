@@ -129,7 +129,7 @@ t('时间线全部 inert（若 X 改用 inert 隐藏）→ 判被遮', () => {
 /* ---------- ② 调用点静态检查 ---------- */
 t('collectRanked：弹层推文在隐藏过滤之前就被排除', () => {
   const cr = content.slice(content.indexOf('  function collectRanked() {'),
-    content.indexOf('  function renderRank() {'));
+    content.indexOf('  function renderRank(manual) {'));
   const iModal = cr.indexOf('if (isModalArticle(art)) continue;');
   const iHidden = cr.indexOf('if (isRankArticleHidden(art)) continue;');
   assert.ok(iModal >= 0, 'collectRanked 未排除弹层推文，回复框推文可能混进热榜');
@@ -143,10 +143,10 @@ t('rankArticleVisible：inert 判定在位，且在 aria-hidden 同一层级', (
 });
 
 t('renderRank：冻结分支保持完整（沿用 rankLastTop + 回写缓存）', () => {
-  const rr = content.slice(content.indexOf('  function renderRank() {'),
+  const rr = content.slice(content.indexOf('  function renderRank(manual) {'),
     content.indexOf('  /* ---------- 热榜设置面板'));
   assert.ok(rr.includes('rankTimelineMasked()'), 'renderRank 未接弹窗遮挡判定');
-  assert.ok(rr.includes('rankLastTop.slice(0, S.rankLimit || 8)'), '遮挡期间未沿用上一份榜单');
+  assert.ok(rr.includes('rankLastTop.filter((r) => !((S.rankMinViews || 0) > 0 && r.views < S.rankMinViews)).slice(0, S.rankLimit || 8)'), '遮挡期间未沿用上一份榜单');
   assert.ok(rr.includes('rankLastTop = top.length ? top : null;'), '非空榜单未回写缓存');
   assert.ok(rr.indexOf('rankTimelineMasked()') < rr.indexOf('collectRanked()'),
     '冻结判定应放在 collectRanked 之前');

@@ -69,7 +69,7 @@ ok('对齐 XGuru：overview 解析 followers / 头像 / 昵称 / handle', () => 
   assert.ok(seg.includes('relationship_counts') && seg.includes('relationshipCounts'), '粉丝来自关系计数字段');
   assert.ok(seg.includes('followersCount'), '兼容驼峰');
   assert.ok(seg.includes('verifiedFollowerCount'), '蓝V粉丝');
-  assert.ok(seg.includes('image_url') && seg.includes('_bigger.'), '头像取 pbs 并放大');
+  assert.ok(seg.includes('image_url') && seg.includes('avatarBigger'), '头像取 pbs 并放大（第十六轮 B：avatarBigger 统一升 _bigger，含默认头像 sticky）');
   assert.ok(seg.includes('screen_name'), 'handle');
   assert.ok(seg.includes('followers, displayName, avatar, handle'), '一并回传');
 });
@@ -85,7 +85,7 @@ ok('对齐 XGuru：content 解析本人头像/昵称，保持数组契约', () =
 ok('收益落库时把本人资料写持久快照（只写真值）', () => {
   assert.ok(ui.includes('xam_account_profile_v1'), '快照 key 存在');
   const at = ui.indexOf('function saveProfile');
-  const seg = ui.slice(at, at + 900);
+  const seg = ui.slice(at, at + 1600); // 第十七轮 C：saveProfile 增盘上字段归一
   assert.ok(seg.includes("Number(v) > 0"), '粉丝只写正数');
   assert.ok(seg.includes("v.length > 0"), '字符串只写非空');
   assert.ok(seg.includes('changed'), '有变化才写');

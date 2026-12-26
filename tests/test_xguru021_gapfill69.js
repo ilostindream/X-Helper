@@ -29,15 +29,15 @@ ok(wb.includes('Math.abs(dx) + Math.abs(dy) <= 3'), 'drag threshold 3');
 ok(wb.includes('dragMoved && e.detail > 0'), 'drag suppresses click');
 ok(wb.includes('C.clampPanelPos(ox + dx, oy + dy'), 'drag clamp');
 ok(!wb.includes('window.innerWidth <= 520 || dragging'), '窄屏也可拖');
-ok(wb.includes('const dock = isDockMode();') && wb.includes('if (dock) return;'), 'dock 不拖');
-ok(wb.includes('[head, mini].forEach'), '标题栏+整卡共用拖动');
+ok(wb.includes('const dock = isDockMode();') && wb.includes('if (dock) { animatePanelToggle(from, !collapsed); return; }'), 'dock 收展只动画不落盘（第23轮E，原 if(dock)return 直切）');
+ok(wb.includes('[head, mini, grip].forEach'), '标题栏+整卡共用拖动');
 // 切换：右下锚点、折叠落盘、键盘展开
 ok(wb.includes('r0.right - root.offsetWidth') && wb.includes('r0.bottom - root.offsetHeight'), '右下锚点');
 ok(wb.includes('function setCollapsed') && wb.includes('saveUiPrefs();'), '折叠落盘');
 ok(wb.includes("e.key === 'Enter' || e.key === ' '"), '键盘展开');
 // CSS 数值逐项
 for (const frag of [
-  '.xwb-minicard{width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 14px 11px;border-radius:16px',
+  '.xwb-minicard{position:relative;width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 14px 11px;border-radius:16px',
   'box-shadow:0 8px 28px rgba(0,0,0,.18),0 0 0 1px var(--line);cursor:pointer;user-select:none',
   'display:flex;flex-direction:column;gap:8px;transition:box-shadow .15s ease',
   '.xwb-minicard:hover{box-shadow:0 10px 32px rgba(0,0,0,.22),0 0 0 1px var(--blue)}',
@@ -79,6 +79,6 @@ for (const frag of [
 ]) ok(css.includes(frag), 'menu css: ' + frag.slice(0, 55));
 console.log('gapfill69 ' + n + '/' + n);
 // 布局防撞名：摘要卡不得与火花线 .xwb-mini 同名（后者 height:22px 会压扁卡片）
-ok(css.includes('.xwb-minicard{width:300px') && wb.includes('class="xwb-minicard"'), 'minicard 独立类名');
+ok(css.includes('.xwb-minicard{position:relative;width:300px') && wb.includes('class="xwb-minicard"'), 'minicard 独立类名');
 ok((css.match(/^\.xwb-mini\{/gm) || []).length === 1, '火花线 .xwb-mini 只剩一处');
 console.log('gapfill69 layout ok');

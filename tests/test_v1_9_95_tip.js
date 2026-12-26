@@ -149,7 +149,7 @@ t('MutationObserver 覆盖动态写入的 title（render 后重建的列表）',
 
 t('键盘 focus 也能看到说明（可访问性）', () => {
   assert.ok(/addEventListener\('focusin'/.test(tipJs), '缺 focusin');
-  assert.ok(/addEventListener\('scroll', hide, true\)/.test(tipJs), '滚动时没隐藏，浮层会飘');
+  assert.ok(/addEventListener\('scroll', hide, \{ capture: true, passive: true \}\)/.test(tipJs), '滚动时没隐藏，浮层会飘'); // r54a passive
 });
 
 t('浮层 pointer-events:none，不挡鼠标', () => {

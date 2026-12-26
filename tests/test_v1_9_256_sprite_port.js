@@ -35,7 +35,7 @@ t('动效全套：待机/施法/流速/Pro/学者/铃铛/分身卡', () => {
 });
 
 t('风格模板图标与铃铛、分身卡接线', () => {
-  assert.deepStrictEqual(Object.keys(C.TPL_ICONS), ['sharp', 'concise', 'question', 'story']);
+  assert.deepStrictEqual(Object.keys(C.TPL_ICONS), ['surprise', 'sharp', 'concise', 'question', 'story']);
   Object.values(C.TPL_ICONS).forEach((s) => assert.ok(s.startsWith('data:image/png;base64,')));
   const front = read('src/ai-sprite-front.js');
   assert.ok(front.includes('cp-bell-ic') && front.includes('cp-bell-slash'), '原版铃铛');

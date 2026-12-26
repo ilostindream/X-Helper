@@ -107,10 +107,10 @@ t('querySelectorAll 异常时安全返回 false（不阻塞 renderRank）', () =
 
 /* ---------- ② 调用点静态检查 ---------- */
 t('renderRank：遮挡期间沿用 rankLastTop，非空时回写缓存', () => {
-  const rr = content.slice(content.indexOf('  function renderRank() {'),
+  const rr = content.slice(content.indexOf('  function renderRank(manual) {'),
     content.indexOf('  /* ---------- 热榜设置面板'));
   assert.ok(rr.includes('rankTimelineMasked()'), 'renderRank 未接弹窗遮挡判定');
-  assert.ok(rr.includes('rankLastTop.slice(0, S.rankLimit || 8)'),
+  assert.ok(rr.includes('rankLastTop.filter((r) => !((S.rankMinViews || 0) > 0 && r.views < S.rankMinViews)).slice(0, S.rankLimit || 8)'),
     '遮挡期间未沿用上一份榜单');
   assert.ok(rr.includes('rankLastTop = top.length ? top : null;'),
     '非空榜单未回写缓存');

@@ -52,9 +52,8 @@ ok('新文案三语齐全（EN/JA 词条数一致）', () => {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
-  const keys = ['整期预估', '预估区间', '预计整期蓝V曝光', '近 N 期参考单价', '每千次',
-    '本期蓝V曝光 × 每千次单价 ÷ 1000',
-    '来源 X 收益页的发放记录和 X 数据分析的曝光量 以 X 实际发放为准。'];
+  const keys = ['整期预估', '预估区间', '预计整期蓝V曝光', '每千次',
+    '本期蓝V曝光 × 每千次单价 ÷ 1000'];
   assert.strictEqual(Object.keys(ctx.EN).length, Object.keys(ctx.JA).length, '词条数一致');
   for (const k of keys) {
     assert.ok(k in ctx.EN, 'EN 缺 ' + k);

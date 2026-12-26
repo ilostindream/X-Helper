@@ -120,7 +120,8 @@ t('搜索建议判定：命中 ok / 未命中 warn / 结构不对 unknown', () =
   ok(C.judgeTypeahead(null, 'me').status === 'unknown');
 });
 t('搜索判定：只有确认搜到本人原创才 ok，其余 unknown', () => {
-  const hit = { globalObjects: { users: { 1: { screen_name: 'me' }, 2: { screen_name: 'x' } }, tweets: { 10: { user_id_str: '1' } } } };
+  const hit = { globalObjects: { users: { 1: { screen_name: 'me' }, 2: { screen_name: 'x' } }, tweets: { 10: { user_id_str: '1' } } },
+    timeline: { instructions: [{ addEntries: { entries: [{ entryId: 'sq-I-t-10' }] } }] } };
   ok(C.judgeSearchAdaptive(hit, 'me').status === 'ok');
   const others = { globalObjects: { users: { 2: { screen_name: 'x' } }, tweets: { 10: { user_id_str: '2' } } } };
   ok(C.judgeSearchAdaptive(others, 'me').status === 'unknown');

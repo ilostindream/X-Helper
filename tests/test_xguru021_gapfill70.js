@@ -27,9 +27,9 @@ ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs{height:22px;padding:0 8px;f
 ok(css.includes('.xwb-pick .xwb-rowfoot .xwb-chip-xs.pri{padding:0 8px}'), 'pri same padding');
 for (const a of ['hot-less', 'bench-add-h', 'topic-toggle', 'data-act="draft"']) ok(wb.includes(a), 'button ' + a);
 // 起势热帖弹窗坐标尺寸：328宽贴面板14px、精灵-44/40/66x60、跟随重算
-ok(css.includes('.xwb-hotpeek{position:relative;width:328px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:14px'), 'hotpeek 328');
+ok(css.includes('.xwb-hotpeek{position:relative;display:flex;flex-direction:column;width:328px;max-width:calc(100vw - 24px);max-height:calc(100vh - 100px);box-sizing:border-box;padding:14px'), 'hotpeek 328');
 ok(css.includes('.xwb-hotpeek-sprite{position:absolute;top:-44px;right:40px;width:66px;height:60px'), 'hotpeek sprite');
-ok(wb.includes('function positionHotPeek()') && wb.includes('setInterval(positionHotPeek, 250)'), 'hotpeek follows panel');
+ok(wb.includes('function positionHotPeek()') && wb.includes('G.XAM.isScrolling()) return; positionHotPeek(); }, 250)') /* r32d 滚动期跳过定位 */, 'hotpeek follows panel');
 ok(!css.includes('.xwb-hotpeek-wrap{position:fixed;top:104px'), 'hotpeek no center placement');
 // 热点左下角热帖个数：共 N 条热帖 + 状态点
 ok(wb.includes("'共 ' + hotTotalCount + ' 条热帖'"), 'hot footer count'); // 第28轮D view.js:715 整句 L3

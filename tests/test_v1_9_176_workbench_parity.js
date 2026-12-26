@@ -192,7 +192,7 @@ ok('manifest 注入收益计算核心供复用（顺序在 workbench 之前）',
 });
 
 ok('三语词条齐备（新增 9 条 × en + ja）', () => {
-  const keys = ['认证账号', '预期预估', '每蓝V占比', '行业均值', '开源', '关注作者', '好评', '已同步', '未确认认证曝光口径（需在分析页勾选 Verified）'];
+  const keys = ['认证账号', '行业均值', '开源', '关注作者', '好评', '已同步', '未确认认证曝光口径（需在分析页勾选 Verified）'];
   keys.forEach((k) => {
     const occurrences = i18n.split('"' + k + '":').length - 1;
     assert.strictEqual(occurrences, 2, k + ' 应在 EN/JA 各一条，实际 ' + occurrences);

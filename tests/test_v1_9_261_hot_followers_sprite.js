@@ -58,7 +58,7 @@ ok('parseOverview followers legacy 兜底', () => {
 });
 ok('快照跨账号重置', () => {
   assert.ok(read('src/earnings-ui.js').includes('crossAcct'));
-  assert.ok(read('src/content.js').includes("String(p0.handle).toLowerCase() !== h"));
+  assert.ok(read('src/content.js').includes("typeof p0.handle === 'string' && p0.handle && p0.handle.toLowerCase() !== h")); // 第十七轮 C
   assert.ok(!wb.includes('handle: (s && s.handle) || handle'));
 });
 ok('粉丝补取', () => assert.ok(wb.includes('followersBackfillAt') && wb.includes('earningsSync')));

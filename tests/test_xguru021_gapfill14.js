@@ -30,11 +30,11 @@ pass += 10;
 assert.strictEqual(T.velocity(930100), '930k/h');
 assert.strictEqual(T.velocity(1000, { suffix: false }), '1k');
 pass += 2;
-// mergeAuthors：去重、非字符串过滤、rel 逐字段、fc 不被 -1 覆盖
+// mergeAuthors：去重、rel 逐字段、fc 不被 -1 覆盖（第十五轮 B：数字 id 归一为字符串保留，不再丢弃）
 const merged = T.mergeAuthors(
   { a: { name: 'A', fc: 10, rel: { f: true, fb: null }, post: ['1', '1', 2], reply: [], rt: [] } },
   { a: { fc: -1, rel: { f: null, fb: false }, post: ['1', '3'] }, b: { post: ['9'] } });
-assert.deepStrictEqual(merged.a.post, ['1', '3']);
+assert.deepStrictEqual(merged.a.post, ['1', '2', '3']);
 assert.deepStrictEqual(merged.a.rel, { f: true, fb: false });
 assert.strictEqual(merged.a.fc, 10);
 assert.deepStrictEqual(merged.b.post, ['9']);

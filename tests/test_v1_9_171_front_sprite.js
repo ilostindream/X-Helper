@@ -118,7 +118,7 @@ t('主动语录与三语词条齐全', () => {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
-  for (const k of C.QUOTES.concat(['X 前台常驻', '主动搭话', '搭话频率', '读取输入框', '填入输入框', '只生成草稿，不会自动发送'])) {
+  for (const k of C.QUOTES.concat(['X 前台常驻', '主动搭话', '搭话频率', '读取输入框', '填入输入框'])) {
     assert.ok(ctx.EN[k] && ctx.EN[k] !== k, 'EN: ' + k);
     assert.ok(ctx.JA[k] && ctx.JA[k] !== k, 'JA: ' + k);
   }

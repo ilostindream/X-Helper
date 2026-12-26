@@ -70,8 +70,7 @@ t('新面板文案齐全三语', () => {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(pure + ';this.EN=EN;this.JA=JA;', ctx);
-  const keys = ['AI 写作小精灵', '写作风格', '任务类型', '灵感设定', '创作方向（选填）', '生成 3 个方向',
-    '方向', '已选方向', '复制选中', '换个角度', '今日暂时不需要', '关闭主动提醒', '默认', '已生效'];
+  const keys = ['写作风格', '任务类型', '方向', '复制选中', '换个角度', '今日暂时不需要', '关闭主动提醒', '默认', '已生效'];
   for (const k of keys) {
     assert.ok(ctx.EN[k] && ctx.EN[k] !== k, 'EN: ' + k);
     assert.ok(ctx.JA[k] && ctx.JA[k] !== k, 'JA: ' + k);

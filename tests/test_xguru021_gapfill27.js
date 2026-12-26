@@ -32,7 +32,7 @@ assert.strictEqual({}.name, undefined, 'no pollution');
 assert.deepStrictEqual(T.mergeAuthors('abc', null), Object.create(null));
 const m2 = T.mergeAuthors({ a: { name: {}, avatar: 5, fc: Infinity, post: ['1', '1', 2] } }, null);
 assert.strictEqual(m2.a.name, 'a'); assert.strictEqual(m2.a.avatar, ''); assert.strictEqual(m2.a.fc, -1);
-assert.deepStrictEqual(m2.a.post, ['1']);
+assert.deepStrictEqual(m2.a.post, ['1', '2']); // 第十五轮 B：数字 id 归一保留
 
 // 3 benchmarks ensureState 元素归一 + 候选 null 不抛
 const st = B.ensureState({ list: [{ handle: 'alice', posts: 'nope', styleCard: 'str', followers: '1e999', name: {}, updatedAt: 'soon' }], candidates: [null, { handle: 'Bob', followers: 'x' }] });

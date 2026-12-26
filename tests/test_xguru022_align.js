@@ -58,8 +58,8 @@ const css = read('src/reply-review.css');
 ok(css.includes('.rg-risk-chip.is-ai{ background: rgba(14, 165, 233, .13); color: #0369a1; }'), 'ai 档独立天蓝样式（商店版 0.1.26 styles.js:4636，E 区 JS 已挂 is-ai 类）');
 ok(css.includes('.rg-risk-chip.is-bot'), 'bot 档样式');
 const i18n = require('./helpers/i18n.js').virtualSource();
-['"🤖 AI 账号 · 默认跳过": "🤖 AI account', '"🤖 AI 账号 · 默认跳过": "🤖 AIアカウント'].forEach((s) =>
-  ok(i18n.includes(s), 'chip 三语 ' + s.slice(0, 24)));
+// 2026-12-26 瘦身：chip 旧文案已不在源码，孤儿词条已删
+ok(!i18n.includes('"🤖 AI 账号 · 默认跳过":'), 'chip 旧词条已删');
 
 // normalizeComment 标记与新字段
 const norm = R.normalizeComment({ id: '9', authorHandle: '@Grok', text: 'hi @me', targetsMe: true,
@@ -120,6 +120,6 @@ ok(content.includes('弹窗从后往前找'), 'content 无锚点弹窗倒序');
 /* ---- 不做项未引入 ---- */
 const manifest = read('manifest.json');
 ok(!manifest.includes('nativeMessaging'), '不做 nativeMessaging');
-eq(JSON.parse(manifest).version, '1.9.282', '定版升版');
+eq(JSON.parse(manifest).version, '1.9.283', '定版升版');
 
 console.log('xguru022 align ok · ' + pass + ' passed, 0 failed');

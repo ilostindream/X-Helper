@@ -79,7 +79,7 @@ t('collectRanked：广告剔除 + 去重 + 速度排序 + pageY 记忆', () => {
   assert.ok(content.includes('function collectRanked('));
   assert.ok(content.includes('isAdArticle(art)'));
   assert.ok(content.includes('seen.has(id)'));
-  assert.ok(content.includes('out.sort((a, b) => b.vph - a.vph)'));
+  assert.ok(content.includes('out.sort((a, b) => b.vph - a.vph ||')); // 第十五轮 B 并列定序
   assert.ok(content.includes('window.scrollY + art.getBoundingClientRect().top'));
 });
 
@@ -97,18 +97,18 @@ t('显示名优先', () => {
 console.log('\n[3] 刷新节奏');
 
 t('滚动停稳 400ms 重渲染（capture 捕获内层滚动容器）', () => {
-  const m = content.match(/window\.addEventListener\('scroll', \(e\) => \{[\s\S]{0,320}rankLbTick[\s\S]{0,320}\}, \{ capture: true, passive: true \}\);/);
+  const m = content.match(/window\.addEventListener\('scroll', \(e\) => \{[\s\S]{0,320}rankLbTick[\s\S]{0,560}\}, \{ capture: true, passive: true \}\);/);
   assert.ok(m, '应存在 rankLbTick 滚动监听');
   assert.ok(m[0].includes('400'), '停稳应为 400ms');
 });
 
 t('每 2s 兜底重渲染（速度/排名随时间前进）', () => {
-  const m = content.match(/onTick800\(\(\) => \{\s*\n\s*if \(document\.hidden \|\| !booted \|\| !S\.showRank \|\| rankClosed[\s\S]{0,120}\}, 2000\);/);
+  const m = content.match(/onTick800\(\(\) => \{\s*\n\s*if \(document\.hidden \|\| !booted \|\| !S\.showRank \|\| rankClosed[\s\S]{0,320}\}, 2000\);/);   // 定时刷新间隔节流后函数体变长（Stone 2026-12-23）
   assert.ok(m, '应存在 2s 定时兜底');
 });
 
 t('scan 不再因 handle 探测失败而跳过热榜索引', () => {
-  assert.ok(content.includes('const handle = detectHandle(art);') && content.includes("const hl = handle ? handle.toLowerCase() : '';"), 'handle 探测段应保留');
+  assert.ok(content.includes('handles[i] = detectHandle(arts[i]);') && content.includes("const hl = handle ? handle.toLowerCase() : '';"), 'handle 探测段应保留');
   assert.ok(content.includes('if (tid && !isAdArticle(art))') && content.includes('pageTweets.set(tid,'), 'tid 存在时仍进 pageTweets（不被 handle 缺失跳过）');
 });
 

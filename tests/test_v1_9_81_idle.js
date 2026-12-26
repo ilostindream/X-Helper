@@ -118,13 +118,13 @@ console.log('\n== 3. 深度检测候选（deepCandidates） ==');
 t('候选计算跳过「未更新」这一条，否则永远没有候选', () => {
   const c = makeCore();
   const got = ids(c.deepCandidates(list, { inactive1y: true }, {}, NOW));
-  assert.strictEqual(got, 'noTweet,unknown,nullish,stale1,staleEdge,exact,recent');
+  assert.strictEqual(got, 'noTweet,nullish,unknown,stale1,exact,recent,staleEdge'); // 第十五轮 B：粉丝并列按 id 定序
 });
 
 t('候选仍然遵守其它筛选条件', () => {
   const c = makeCore();
   const got = ids(c.deepCandidates(list, { inactive1y: true, ff5000: true }, {}, NOW));
-  assert.strictEqual(got, 'noTweet,unknown,nullish,stale1,staleEdge,exact,recent');
+  assert.strictEqual(got, 'noTweet,nullish,unknown,stale1,exact,recent,staleEdge'); // 第十五轮 B：粉丝并列按 id 定序
   // v1.9.98：ff2000 阈值由 2000 下调为 500，粉丝 900 应被排除，粉丝 <500 的保留。
   const got2 = ids(c.deepCandidates(list, { ff2000: true }, {}, NOW));
   assert.ok(!has(got2, 'recent'), '粉丝 900 超过新阈值 500，应被排除');

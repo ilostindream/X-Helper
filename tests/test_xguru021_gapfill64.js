@@ -8,7 +8,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 // 最小化摘要卡（gapfill69 细测）：300px 卡、头像+用户名、黑气泡、整卡可拖
 ok(wb.includes('class="xwb-minicard" id="xwbFab" role="button" tabindex="0" title="'), '最小化摘要卡+原生title');
 ok(css.includes('.xwb-root.xwb-collapsed{width:300px;max-width:calc(100vw - 16px)}'), '折叠 root 300px');
-ok(css.includes('.xwb-minicard{width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 14px 11px;border-radius:16px'), '摘要卡数值');
+ok(css.includes('.xwb-minicard{position:relative;width:300px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:10px 14px 11px;border-radius:16px'), '摘要卡数值');
 ok(wb.includes('xwbFabAva') && wb.includes('xwbFabName'), '最小化左头像用户名');
 ok(!css.includes('.xwb-fab'), '旧胶囊已移除');
 // 72 小时不被工作台设置偷改

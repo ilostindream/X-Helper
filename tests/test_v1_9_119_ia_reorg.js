@@ -50,7 +50,7 @@ t('时间线组含 7 张时间线卡', () => {
 t('排行榜组含三榜且已改名', () => {
   const g = groupSeg('g-rank');
   ['panelEnabled', 'showRank', 'xRankEnabled'].forEach((id) => ok(g.includes('id="' + id + '"'), 'g-rank 缺 ' + id));
-  ['今日活跃面板', '本页热门榜', 'X 全站榜单'].forEach((n) => ok(g.includes('<b>' + n + '</b>'), 'g-rank 缺标题 ' + n));
+  ['整合面板 · 今日活跃', '整合面板 · 本页热点', 'X 全站榜单'].forEach((n) => ok(g.includes('<b>' + n + '</b>'), 'g-rank 缺标题 ' + n));
 });
 t('关系梳理组只剩梳理两卡，互关标记+账号情报在时间线组（v1.9.139）', () => {
   const g = groupSeg('g-rel');

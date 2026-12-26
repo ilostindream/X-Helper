@@ -131,9 +131,7 @@ assert.ok(wb.includes('已装配：点击直接卸下') || wb.includes('点击�
 assert.ok(css.includes('.xwb-skill-preview{'), '预览面板样式');
 
 // 7) 三语：新文案 EN/JA 各一份
-for (const k of ['左右滑动查看更多期', '待更新', '均值线', '相比 7 天前', '来源 X 数据分析 · 概览',
-  '指标待同步', '当天明细', '这一天还没有记录', '装配预览', '确认装配', '导入并预览',
-  '装配后将用于下一次创作，不会改动已保存的草稿。']) {
+for (const k of ['左右滑动查看更多期', '待更新', '均值线', '相比 7 天前', '指标待同步', '当天明细', '装配预览', '确认装配', '导入并预览']) {
   assert.strictEqual(i18n.split('"' + k + '":').length - 1, 2, '三语键 ' + k);
 }
 console.log('gapfill30 ok');

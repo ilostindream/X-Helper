@@ -41,8 +41,8 @@ ok(/\.xam-rv-peek\{[^}]*animation:xp-pop \.2s/.test(css),'peek xp-pop entry anim
 ok(!css.includes('translateX(-36%)'),'no top-center');
 // JS 结构/接线：纯文本 handles、黑名单 em、免打扰四项菜单、跟随重定位
 for(const k of ['peekMuteMenuHtml','peek-snooze','peek-freq','peek-auto-off','filteredBlacklistCount > 0',
-  "join(' · ')","getElementById('xam-workbench-root')",'xwb-collapsed','setInterval(() => positionPeek(host), 250)',
+  "join(' · ')","getElementById('xam-workbench-root')",'xwb-collapsed','window.XAM.isScrolling()) return; positionPeek(host); }, 250)' /* r32d 滚动期跳过定位 */,
   "wrap.classList.add('positioned')"]) ok(js.includes(k),'js '+k);
-for(const k of ['减少巡检频率','低打扰：每日最多提醒 1 批','恢复后按设置频率提醒'])
-  ok(i18n.split(k).length-1>=2,'i18n '+k);
+// 2026-12-26 瘦身：恢复后按设置频率提醒旧文案已不在源码，孤儿词条已删
+ok(!i18n.includes('恢复后按设置频率提醒'),'i18n 旧词条已删');
 console.log('gapfill68: '+n+' passed');

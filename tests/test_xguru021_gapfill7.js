@@ -26,6 +26,6 @@ ok(BC.pickNextStaleBenchmarks(st,Date.now(),{staleMs:0}).length===1,'staleMs 0 h
 const R=require('../src/reply-review-core.js');
 const out=R.parseDraftResponse('[{"id":"1","reply":"好","risk":"none"}, {"id":"2","reply":"看 https://x.com","risk":"none"}, {"id":"3","reply":"截断',[{id:'1'},{id:'2'},{id:'3'}]);
 ok(out[0].risk==='none'&&out[0].draft==='好','salvage complete');
-ok(out[1].risk==='none'&&!out[1].draft,'0.1.29 批量解析截断行不造草稿');
-ok(out[2].risk==='none'&&!out[2].draft,'truncated risk 默认 none（商店版 reply-guard parseBatchReplyResponse，33轮B）');
+ok(out[1].risk==='review'&&out[1].draft.includes('https://'),'含链接行升 review');
+ok(out[2].risk==='review'&&out[2].draft==='截断','r23a 截断行抢救草稿并标 review（此前整行丢弃）');
 console.log('gapfill7',n,'passed');

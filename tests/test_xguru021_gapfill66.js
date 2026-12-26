@@ -56,7 +56,7 @@ ok(!wb.includes("ic('bench') + t('刷新中')"), 'old static bench icon gone');
 ok(wb.includes('--xwb-radar-delay:'), 'negative delay var rendered');
 ok(wb.includes('captureHotRows()') && wb.includes('applyHotReveal()'), 'capture/reveal wired');
 ok(wb.includes('data-hot-id='), 'rows carry hot id');
-ok(wb.includes('xwb-vel-num') && wb.includes('xwb-radar-eng'), 'metric value classes');
+ok(wb.includes('xwb-vel-num') && wb.includes('xwb-radar-view-count'), 'metric value classes'); // 0.1.45 radar-motion fields 改浏览量计数（原 xwb-radar-eng 互动%行已由浏览量徽章取代）
 
 // 动效数值对齐原版
 [['xwb-spin .95s linear', 'dial spin .95s'], ['xwb-radar-sweep 1.04s ease-in-out', 'scan sweep 1.04s'],

@@ -328,7 +328,7 @@ t('settings.js：粘贴修复默认开、复制入口默认关，规范化正确
 t('content.js：配置桥在 applySettings / boot / loadSettings 三处接好', () => {
   assert.ok(content.includes("source: '__XAM_PASTE_CFG__'"), '缺同步消息');
   assert.ok(content.includes('function syncPasteCfg()'), '缺同步函数');
-  assert.ok(/function applySettings\(prev\) \{\s*\n\s*syncPasteCfg\(\);/.test(content),
+  assert.ok(/function applySettings\(prev\) \{[\s\S]{0,120}?syncPasteCfg\(\);/.test(content),
     'applySettings 未同步');
   assert.ok(/loadSettings\(\);\s*\n\s*syncPasteCfg\(\);/.test(content), 'boot 未同步');
   assert.ok(/pasteKeepFormat:\s*true,\s*copyPlainRich:\s*false/.test(content),
@@ -345,7 +345,7 @@ t('content.js：分享菜单新增「复制原文（保留排版）」，双 MIM
   assert.ok(content.includes("'text/html': new Blob("), '未写 text/html');
   assert.ok(content.includes("'text/plain': new Blob("), '未写 text/plain');
   assert.ok(content.includes('PF.toHtml(text)'), '未复用共用逻辑生成分段');
-  assert.ok(content.includes('navigator.clipboard.writeText(text)'), '缺纯文本降级');
+  assert.ok(content.includes('copyTextShared(text)'), '缺纯文本降级（第十六轮 C 统一复制通道）');
   assert.ok(!content.includes('📋 复制为 Markdown'), 'Markdown复制已移除');
   assert.ok(content.includes('data-testid="tweetText"'), '应从推文 DOM 取原文');
 });

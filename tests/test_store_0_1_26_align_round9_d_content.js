@@ -50,7 +50,8 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'
 // detectLang 补 th，泰文不再误判 en 源语言喂内置翻译器。
 {
   const tr = read('translate.js');
-  assert.ok(tr.includes("if (/[\\u0e00-\\u0e7f]/.test(t)) return 'th';"), 'detectLang 泰文');
+  // 第三十二轮 B：detectLang 改文字占比，泰文计数判定（行为见 test_r32b_translate）
+  assert.ok(tr.includes("const thai = cnt(/[\\u0e00-\\u0e7f]/g);") && tr.includes("if (thai && latn <= thai * 3) return 'th';"), 'detectLang 泰文');
 }
 
 // page/net-tap.js DEFAULT_GQL_FEATURES：两份兜底 features 补齐缺项

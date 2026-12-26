@@ -10,7 +10,7 @@ const check = (name, fn) => { try { fn(); pass++; console.log('✓ ' + name); } 
 
 check('manifest 注册新模块与 spirit 资源且不升版', () => {
   const m = JSON.parse(read('manifest.json'));
-  assert.strictEqual(m.version, '1.9.282');
+  assert.strictEqual(m.version, '1.9.283');
   const js = [...m.content_scripts[1].js, ...m.content_scripts[2].js].join(' '); // 第五轮 B：新模块在 document_end 段
   for (const f of ['store-adapter','author-card-format','author-insights','author-card']) {
     assert.ok(js.includes('src/' + f + '.js'), f);

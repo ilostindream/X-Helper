@@ -347,7 +347,7 @@ t('设置页：开关 / 来源 / 清空缓存与隐私说明齐全', () => {
 t('弹窗：流速榜页签加快捷开关与来源切换', () => {
   ['id="qXRank"', 'id="qXRankSource"', 'X 榜单 · 全站热点'].forEach((k) =>
     assert.ok(popupHtml.indexOf(k) >= 0, '弹窗缺 ' + k));
-  ['function renderXRank', 'renderXRank(s);', 'xRankEnabled: e.target.checked',
+  ['function renderXRank', 'renderXRank(s);', 'xRankEnabled: on', // 第十八轮 B：开启手势内申请榜单域名，先取 on 再保存+申请
     'xRankSource: e.target.value'].forEach((k) =>
     assert.ok(popupJs.indexOf(k) >= 0, '弹窗逻辑缺 ' + k));
 });

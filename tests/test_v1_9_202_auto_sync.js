@@ -85,7 +85,7 @@ ok('自动同步落盘模板 key 与隔离世界恢复 key 一致', () => {
   assert.ok(tap.includes("type: 'tpl'"), 'MAIN 发 tpl');
   assert.ok(ui.includes("d.type === 'tpl'"), '隔离世界收 tpl');
   assert.ok(ui.includes("const TPL = 'xam_earn_tpl_v1'"), '落盘 key');
-  assert.ok(ui.includes('chrome.storage.local.get(TPL'), '恢复时读 TPL');
+  assert.ok(ui.includes('chrome.storage.local.get([TPL, ACTIVE_KEY, SWAP_KEY]'), '恢复时读 TPL（r23a 带换仓门控）');
 });
 
 ok('暴露 earningsSync.auto，工作台可手动触发', () => {

@@ -136,7 +136,7 @@ t('默认导出不含 Key，勾选后才带；历史与布局按勾选写入 ext
   assert.strictEqual(a._ver, 2);
   assert.ok(!('key' in a.ai), '默认导出绝不能带 Key');
   assert.strictEqual(a.ai.base, 'https://p.example');
-  assert.deepStrictEqual(a.notes, { alice: '备注' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(a.notes)), { alice: { t: '备注', c: '#1d9bf0' } }); // 导出即归一（同导入口径），往返相等；JSON 往返避 vm realm 原型差异
   assert.strictEqual(a.extra.xam_fl_hist.alice[0], 1);
   assert.strictEqual(a.extra.xam_ui_v1.left, 9);
   const b = bk.buildExportPayload(res, { includeKey: true, includeHistory: false, includeUi: false });

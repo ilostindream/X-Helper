@@ -114,8 +114,8 @@ const { EN, JA } = ctx;
 ok(Object.keys(EN).length === Object.keys(JA).length, 'en/ja 词条数一致');
 ok(!Object.values(JA).some(v => /対齐|対标|清单|分身注入|インプレッション口径/.test(v)),
   'JA 无简体混排残留（対齐/対标/清单/分身注入/口径）');
-ok(JA['对标近期爆款'] === 'ベンチマークの直近ヒット' && JA['干脆清单'] === 'スッキリリスト',
-  'JA 对标/清单 改ベンチマーク/リスト');
+// 2026-12-26 瘦身：干脆清单旧文案已不在源码，孤儿词条已删（对标近期爆款仍为长句子串保留）
+ok(JA['对标近期爆款'] === 'ベンチマークの直近ヒット' && !('干脆清单' in JA), 'JA 对标译名保留、干脆清单旧词条已删');
 ok(!Object.values(JA).some(v => v.includes('X助手')) && !Object.values(EN).some(v => v.includes('X助手')),
   'en/ja 无未译品牌名 X助手');
 ok(JA['X助手'] === 'Xアシスタント' && EN['X助手'] === 'X Helper', '品牌名三语一致');
