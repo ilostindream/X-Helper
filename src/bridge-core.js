@@ -17,7 +17,8 @@
   const PAIR_PATH = '/api/bridge/pair/approve';
   const PUSH_PATH = '/api/bridge/push';
   const BRIDGE_KINDS = ['followback', 'shadowban', 'analytics'];
-  const NOTBACK_CAP = 10000;   // 与网站侧冻结 schema 的上限一致
+  const NOTBACK_CAP = 10000;
+  const capG = (s, n) => { const T = (typeof window !== 'undefined' ? window : globalThis).XAM && (typeof window !== 'undefined' ? window : globalThis).XAM.Text; if (T && T.capGraphemes) return T.capGraphemes(s, n); const str = String(s == null ? '' : s); return str.length <= n ? str : [...str].slice(0, n).join(''); }; // 第十六轮 A：封顶按字素簇，slice 劈 emoji/ZWJ 留 �   // 与网站侧冻结 schema 的上限一致
 
   // 网站生成的配对码：32 字符的一次性 state（^[A-Za-z0-9_-]{32,128}$）
   function isValidState(s) {
@@ -50,7 +51,7 @@
         // 明确未回关才算；followedBy 读不到（null）不猜，与关系梳理分类口径一致
         const h = (typeof u.handle === 'string' ? u.handle : '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 15);
         if (!h) continue;
-        if (notback.length < NOTBACK_CAP) notback.push({ handle: h, name: (typeof u.name === 'string' ? u.name : '').slice(0, 80), avatar_url: (typeof u.avatar === 'string' ? u.avatar : '').slice(0, 500) });
+        if (notback.length < NOTBACK_CAP) notback.push({ handle: h, name: capG(typeof u.name === 'string' ? u.name : '', 80), avatar_url: (typeof u.avatar === 'string' ? u.avatar : '').slice(0, 500) });
       }
     }
     return {
@@ -65,7 +66,9 @@
 
   // 本地日期 YYYY-MM-DD（快照按用户本地日界记账，与网站侧 date 字段口径一致）
   function localDateStr(ts) {
-    const d = new Date(typeof ts === 'number' ? ts : Date.now());
+    // 第十五轮 A：秒级漂移换毫秒，此前快照日期记成 1970 年。
+    const ms = typeof ts === 'number' && ts >= 1e9 && ts < 1e11 ? ts * 1000 : ts;
+    const d = new Date(typeof ms === 'number' ? ms : Date.now());
     if (isNaN(d.getTime())) return '';
     const p = (n) => (n < 10 ? '0' + n : String(n));
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -88,8 +91,12 @@
   // 读不懂返回 null，调用方据此报「没读到」，绝不猜成 0。
   function parseXCount(text) {
     let s = String(text == null ? '' : text).trim().replace(/[\s\u00a0\u202f]/g, '');
+    // 尾随「+」（10万+）是下限显示：数值按字面读，精确性由
+    // isAbbreviatedCount 判定（第十四轮 B：旧版读成 null 且不算缩写，
+    // 快照兜底报「没读到」而非「缩写不记账」）。
+    if (/\+$/.test(s)) s = s.slice(0, -1);
     // locale：12.345 千分位点、1,2万 小数逗号、1,234 千分位逗号
-    const core = s.replace(/[万萬亿億KkMmBb]$/, ''); // 商店版 core/parse.js parseCount 单位集含繁体萬
+    const core = s.replace(/[万萬亿億천만억KkMmBb]$/, ''); // 商店版 core/parse.js parseCount 单位集含繁体萬；第二十九轮 B 扩韩语 천만억
     if (/^\d{1,3}(\.\d{3})+$/.test(core)) s = s.replace(/\./g, '');
     else if (/^\d{1,3}(,\d{3})+$/.test(core)) s = s.replace(/,/g, '');
     else if (/^\d+,\d+$/.test(core)) s = s.replace(',', '.');
@@ -97,9 +104,9 @@
     if (!s) return null;
     let mult = 1;
     const last = s.charAt(s.length - 1);
-    if (last === '万' || last === '萬') { mult = 1e4; s = s.slice(0, -1); }
-    else if (last === '亿' || last === '億') { mult = 1e8; s = s.slice(0, -1); }
-    else if (last === 'K' || last === 'k') { mult = 1e3; s = s.slice(0, -1); }
+    if (last === '万' || last === '萬' || last === '만') { mult = 1e4; s = s.slice(0, -1); }
+    else if (last === '亿' || last === '億' || last === '억') { mult = 1e8; s = s.slice(0, -1); }
+    else if (last === 'K' || last === 'k' || last === '천') { mult = 1e3; s = s.slice(0, -1); }
     else if (last === 'M' || last === 'm') { mult = 1e6; s = s.slice(0, -1); }
     else if (last === 'B' || last === 'b') { mult = 1e9; s = s.slice(0, -1); }
     if (!/^\d+(\.\d+)?$/.test(s)) return null;
@@ -112,7 +119,8 @@
   // 快照兜底读 DOM 时命中缩写必须拒绝生成，而不是 parseXCount 硬转。
   function isAbbreviatedCount(text) {
     const s = String(text == null ? '' : text).trim().replace(/[,，\s]/g, '');
-    return /[万萬亿億KkMmBb]$/.test(s);
+    // 尾随「+」（10万+）同为非精确显示，快照兜底必须拒绝（第十四轮 B）
+    return /\+$/.test(s) || /[万萬亿億천만억KkMmBb]$/.test(s);
   }
 
   // 接口用户对象 → 精确粉丝/关注数。认三种形状，口径与 inject.js followersOf 一致：
@@ -134,42 +142,88 @@
 
   // 搜索建议（typeahead）判定：本人在结果里 = ok；接口正常但没出现 = warn
   // （近似判断：也可能只是账号太小排不上来，文案必须把这层不确定性说清）；
-  // 返回结构不对 = unknown。
-  function judgeTypeahead(json, handle) {
+  // 返回结构不对/带 errors 且未命中 = unknown，不拿错误响应当「没搜到」。
+  // 第二十四轮 C：handle 先验形状（空 handle 曾与空 screen_name 误命中 ok）。
+  function judgeHandle(handle) {
     const h = String(handle || '').replace(/^@/, '').toLowerCase();
-    if (!json || !Array.isArray(json.users)) {
-      return { status: 'unknown', msg: t('搜索建议接口没有返回可用结果，无法判断') };
+    return /^[a-z0-9_]{1,15}$/.test(h) ? h : '';
+  }
+  function judgeTypeahead(json, handle) {
+    const h = judgeHandle(handle);
+    if (!h || !json || typeof json !== 'object' || !Array.isArray(json.users)) {
+      return { status: 'unknown', code: 'unparseable', msg: t('搜索建议接口没有返回可用结果，无法判断') };
     }
-    const hit = json.users.some((u) => u && String(u.screen_name || '').toLowerCase() === h);
+    const hit = json.users.some((u) => u && typeof u.screen_name === 'string' &&
+      u.screen_name.toLowerCase() === h);
     if (hit) return { status: 'ok', msg: t('在搜索建议里能找到这个账号') };
+    if (Array.isArray(json.errors) && json.errors.length) {
+      return { status: 'unknown', code: 'unparseable', msg: t('搜索建议接口没有返回可用结果，无法判断') };
+    }
     return { status: 'warn', msg: t('搜索第一页没找到该账号，可能是搜索建议封禁，也可能是账号太小排不上来（近似判断）') };
   }
 
   // 搜索判定（adaptive.json 查 from:本人）：确认搜到本人原创推文 = ok；
   // 其余情况一律 unknown —— 搜不到可能是没有近期原创推文、接口改版或被限流，
   // 本机推断分不清，不许据此下「被搜索封禁」的结论。
-  function judgeSearchAdaptive(json, handle) {
-    const h = String(handle || '').replace(/^@/, '').toLowerCase();
-    const go = json && json.globalObjects;
-    if (!go || typeof go !== 'object' || !go.tweets || !go.users) {
-      return { status: 'unknown', msg: t('搜索接口返回结构无法解析，无法判断') };
-    }
-    const users = go.users;
-    const mineIds = {};
-    Object.keys(users).forEach((id) => {
-      const u = users[id];
-      if (u && String(u.screen_name || '').toLowerCase() === h) mineIds[id] = 1;
-    });
-    const tweets = go.tweets;
-    const ids = Object.keys(tweets);
-    for (let i = 0; i < ids.length; i++) {
-      const tw = tweets[ids[i]];
-      if (tw && mineIds[String(tw.user_id_str || tw.user_id || '')]) {
-        return { status: 'ok', msg: t('最近的原创推文能被搜索找到') };
+  // 第二十四轮 C 解析边界：globalObjects 含被引用/被回复的嵌入推文，只认
+  // timeline 结果条目引用的推文 id；回复/转推不算原创收录；无 timeline
+  // 或条目 id 抽不出 = 结构无法解析（unknown），不拿嵌入对象冒充搜到。
+  function adaptiveEntryTweetIds(timeline) {
+    const ids = new Set();
+    let budget = 20000;
+    const walk = (node, depth) => {
+      if (!node || typeof node !== 'object' || depth > 24 || budget-- <= 0) return;
+      if (Array.isArray(node)) { for (const v of node) walk(v, depth + 1); return; }
+      for (const key of Object.keys(node)) {
+        const v = node[key];
+        if (key === 'entryId' && typeof v === 'string') {
+          const m = /(?:^|[-_])t(?:weet)?[-_](\d{1,25})$/i.exec(v) ||
+            /^tweet[-_](\d{1,25})$/i.exec(v);
+          if (m) ids.add(m[1]);
+        } else if (key === 'tweet' && v && typeof v === 'object') {
+          const id = typeof v.id_str === 'string' ? v.id_str
+            : typeof v.id === 'string' ? v.id : '';
+          if (/^\d{1,25}$/.test(id)) ids.add(id);
+        }
+        if (v && typeof v === 'object') walk(v, depth + 1);
       }
+    };
+    walk(timeline, 0);
+    return ids;
+  }
+  function judgeSearchAdaptive(json, handle) {
+    const h = judgeHandle(handle);
+    const go = json && typeof json === 'object' ? json.globalObjects : null;
+    if (!h || !go || typeof go !== 'object' || Array.isArray(go) ||
+        !go.tweets || typeof go.tweets !== 'object' || Array.isArray(go.tweets) ||
+        !go.users || typeof go.users !== 'object' || Array.isArray(go.users) ||
+        !json.timeline || typeof json.timeline !== 'object') {
+      return { status: 'unknown', code: 'unparseable', msg: t('搜索接口返回结构无法解析，无法判断') };
     }
-    if (!ids.length) return { status: 'unknown', msg: t('搜索没有返回任何推文（可能近期没有原创推文），无法判断') };
-    return { status: 'unknown', msg: t('搜索有结果，但没确认到本人的原创推文，无法判断') };
+    const entryIds = adaptiveEntryTweetIds(json.timeline);
+    const tweetIds = Object.keys(go.tweets);
+    if (tweetIds.length && !entryIds.size) {
+      return { status: 'unknown', code: 'unparseable', msg: t('搜索接口返回结构无法解析，无法判断') };
+    }
+    const mineIds = {};
+    Object.keys(go.users).forEach((id) => {
+      const u = go.users[id];
+      if (u && typeof u.screen_name === 'string' && u.screen_name.toLowerCase() === h) mineIds[id] = 1;
+    });
+    for (const id of entryIds) {
+      const tw = go.tweets[id];
+      if (!tw || typeof tw !== 'object') continue;
+      const authorId = typeof tw.user_id_str === 'string' && tw.user_id_str
+        ? tw.user_id_str : String(tw.user_id || '');
+      if (!mineIds[authorId]) continue;
+      // 回复/转推能被搜到不等于原创帖收录，不下 ok 结论
+      if (tw.in_reply_to_status_id_str || tw.in_reply_to_status_id ||
+          tw.retweeted_status_id_str || tw.retweeted_status ||
+          (typeof tw.full_text === 'string' && /^RT\s+@/i.test(tw.full_text))) continue;
+      return { status: 'ok', tweetId: id, msg: t('最近的原创推文能被搜索找到') };
+    }
+    if (!entryIds.size) return { status: 'unknown', code: 'empty', msg: t('搜索没有返回任何推文（可能近期没有原创推文），无法判断') };
+    return { status: 'unknown', code: 'not_confirmed', msg: t('搜索有结果，但没确认到本人的原创推文，无法判断') };
   }
 
   // 回复降权（ghost）：要在别人的回复串里逐条核对本人的回复是否可见，
@@ -207,8 +261,10 @@
     if (status === 409) return t('这个配对码已经被用过了，请回网站重新生成一个');
     if (status === 404) return t('配对码不对，请核对后重试');
     if (status === 400) return t('配对码格式不对，请从网站完整复制');
+    if (status === 429) return t('配对请求太频繁被限流：稍等片刻再点「配对」，不要连续点击');
+    if (status >= 500) return t('网站服务端临时故障，配对没完成：稍后再点「配对」重试');
     if (!status) return t('连不上网站，请检查网络后重试');
-    return t('配对失败（HTTP ') + status + t('），请稍后重试');
+    return t('配对失败：请核对配对码后稍后再试'); // 第十七轮 B：不裸露状态码
   }
 
   // 推送接口的 HTTP 状态 → 结果。401 = 令牌已失效（网站侧断开/令牌作废），
@@ -217,8 +273,10 @@
     if (error === 'permission') return { dead: false, error: t('尚未授权访问 xhelper.pages.dev：请再点一次同步并允许站点访问') };
     if (status === 401) return { dead: true, error: t('配对已失效，请重新配对') };
     if (status === 400) return { dead: false, error: t('网站拒绝了这份数据（格式校验没过），请刷新页面后重试') };
+    if (status === 429) return { dead: false, error: t('同步请求太频繁被限流：稍等片刻再点同步，不要连续点击') };
+    if (status >= 500) return { dead: false, error: t('网站服务端临时故障，同步没完成：本地数据不受影响，稍后再点同步') };
     if (!status) return { dead: false, error: t('连不上网站，请检查网络后重试') };
-    return { dead: false, error: t('同步失败（HTTP ') + status + t('），请稍后重试') };
+    return { dead: false, error: t('同步失败：本地数据不受影响，稍后再点同步重试') }; // 第十七轮 B：不裸露状态码
   }
   /* PURE:END */
 

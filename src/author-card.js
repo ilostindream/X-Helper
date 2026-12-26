@@ -153,8 +153,10 @@
 .xgai-zone { border-top: 1px solid var(--xgac-line); background: var(--xgac-card-bg); padding: 12px 14px 13px; display: flex; flex-direction: column; gap: 10px; }
 .xgai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .xgai-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--xgac-fg); }
-.xgai-mini-link { font-size: 11.5px; font-weight: 600; color: var(--xgac-mute); }
+.xgai-mini-link { font-size: 11.5px; font-weight: 400; color: var(--xgac-mute); }
 .xgai-mini-link:hover { color: var(--xgac-fg); text-decoration: underline; }
+.xgai-mini-link:disabled { opacity: .55; cursor: default; text-decoration: none; }
+.xgai-mini-link:focus-visible { outline: 2px solid var(--xgac-mute); outline-offset: 2px; border-radius: 4px; }
 .xgai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 500px) { .xgai-grid { grid-template-columns: 1fr; } }
 .xgai-cell { background: var(--xgac-tile-bg); border: 1px solid var(--xgac-tile-bd); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -290,7 +292,7 @@
   function escHtml(str) {
     const V = root.XAM?.view;
     if (V && typeof V.esc === 'function') return V.esc(str);
-    return String(str ?? '')
+    return String(str ?? '').replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -554,6 +556,7 @@
       }
     }
 
+    const slotMemo = new WeakMap(); // headerRow -> slot（r42 几何缓存）
     function scan(targets, _canWrite, _changedCells, opts) {
       bindGlobalEvents();
       lastTargets = Array.isArray(targets) ? targets : [];
@@ -587,7 +590,16 @@
         const handle = String(rawHandle).replace(/^@+/, '').trim().toLowerCase();
         const profile = host?.authorProfile?.(handle);
         const tweetId = String(target.linkInfo?.id || '');
-        const slot = resolveSlot(target, getStyle);
+        // r42：resolveSlot 逐祖先 getComputedStyle+rect，此前每批每条重算；
+        // 同 headerRow 缓存槽位，落点仍挂载即复用，X 重排后校验失效重算。
+        // r29a：加 2.5s 过期——头部 wrap 重构后旧 anchor 仍挂载同父，
+        // 校验查不出，卡片落点永久过期；过期后下一轮重算刷新。
+        let slot = slotMemo.get(target.headerRow);
+        if (!slot || Date.now() - (slot.at || 0) >= 2500 ||
+            !slot.insertParent.isConnected || slot.insertAfter.parentElement !== slot.insertParent) {
+          slot = resolveSlot(target, getStyle);
+          if (slot) { slot.at = Date.now(); slotMemo.set(target.headerRow, slot); } else slotMemo.delete(target.headerRow);
+        }
         if (!slot) continue;
         if (!profile) {
           // 通知页虚拟列表格高在首测时定型：档案经 relay 晚到再插入作者卡
@@ -668,17 +680,30 @@
           for (const t of lastTargets) if (t && t.tweetContainer) covered.add(t.tweetContainer);
           if (opts.covered) for (const art of opts.covered) if (art) covered.add(art);
         }
-        document.querySelectorAll(`[${CARD_ATTR}]`).forEach((el) => {
+        const sweepCard = (el) => {
           if (keep.has(el)) return;
           if (covered) {
-            let inside = false;
-            for (const art of covered) {
-              if (art === el || (art.contains && art.contains(el))) { inside = true; break; }
-            }
-            if (!inside) return;
+            // r42：原 O(卡数×覆盖数) contains 循环改最近 article 查集
+            const hostArt = el.closest ? el.closest('article') : null;
+            if (!covered.has(el) && !(hostArt && covered.has(hostArt))) return;
           }
           el.remove();
-        });
+        };
+        if (covered && covered.size <= 40) {
+          // r54b：脏集子集清理此前每批全文档 querySelectorAll 扫全部
+          // 作者卡再逐个 closest 判覆盖；卡片落点恒在覆盖 article 内
+          // （resolveSlot 锚点不越出 tweetContainer），只查覆盖子树，
+          // 覆盖过大（>40）时全文档一扫反而便宜，走原路。
+          const seenCards = new Set();
+          for (const art of covered) {
+            if (!art || !art.querySelectorAll) continue;
+            art.querySelectorAll(`[${CARD_ATTR}]`).forEach((el) => {
+              if (!seenCards.has(el)) { seenCards.add(el); sweepCard(el); }
+            });
+          }
+        } else {
+          document.querySelectorAll(`[${CARD_ATTR}]`).forEach(sweepCard);
+        }
       }
     }
 

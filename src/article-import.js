@@ -24,96 +24,358 @@
   const L3 = (zh, en, ja) => { try { const l = window.XAM && window.XAM.I18n && window.XAM.I18n.getLang(); return l === 'en' ? en : l === 'ja' ? ja : zh; } catch (e) { return zh; } }; // 第九轮 D：新报错文案三语直写（同 options L3）
   const root = typeof window !== 'undefined' ? window : globalThis;
   if (root.XAM && root.XAM.ArticleImport) return;
+  // 第十六轮 C：统一复制通道（text-core copyText：拒绝降级 execCommand、空文本不覆盖剪贴板）
+  const copyTextShared = (txt) => { const T = window.XAM && window.XAM.Text; if (T && T.copyText) return T.copyText(txt); try { return navigator.clipboard.writeText(String(txt || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
 
   /* ART-IMPORT-PURE-START —— 纯函数，供 tests 用 vm 切片执行 */
   function esc(s) { // 统一口径 text-core（五字符全转）
     const T = typeof window !== 'undefined' && window.XAM && window.XAM.Text;
     if (T) return T.esc(s);
-    return String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-  function inline(s) {
-    s = esc(s).replace(/\u0000/g, '');
+  // 第二十七轮 C：文章导入 Markdown 解析边界深挖——此前只挖过图片/代码块/
+  // 中断恢复，解析器本身浅覆盖。fixture 实测的真实损坏：frontmatter 整段
+  // 印进正文、BOM 使标题失效且「# 标题」成段落、第二篇一级标题被当标题
+  // 跳过整段丢失（extractTitle 已抽走真标题，mdToHtml 再跳一个）、表格
+  // 对齐行:-: 泄漏/无首竖线表格整表糊成一段/转义竖线拆格、引用多段
+  // 插空段且折行拆段、***粗斜*** 产非法嵌套、双反引号代码跨与反斜杠
+  // 转义失效、引用式链接/自动链接/mailto/相对链接原样印出 Markdown
+  // 语法、相对路径与 data: 图片原样印出、链接内代码占位符裸露。
+  function decodeEntities(x) {
+    // 源稿里的 &amp;/&copy;/&#169; 在 esc 后成 &amp;amp; 等，双重转义会把
+    // 实体原文印进文章；只认白名单与合法码点，解码后仍经 esc 口径
+    // （&lt; 解回 &lt; 显示为 <，不产生真标签）。
+    const named = { amp: '&amp;', lt: '&lt;', gt: '&gt;', quot: '&quot;', apos: '&#39;', nbsp: '\u00a0', copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–', laquo: '«', raquo: '»', middot: '·', bull: '•', deg: '°', plusmn: '±', times: '×', divide: '÷', le: '≤', ge: '≥', ne: '≠', larr: '←', rarr: '→', check: '✓' };
+    return x.replace(/&amp;(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, body) => {
+      if (body[0] === '#') {
+        const cp = body[1] === 'x' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+        if (!(cp >= 32) || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return m;
+        return esc(String.fromCodePoint(cp));
+      }
+      return Object.prototype.hasOwnProperty.call(named, body) ? named[body] : m;
+    });
+  }
+  function refKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function inline(s, refs) {
+    s = String(s == null ? '' : s).replace(/\u0000/g, '');
     // 代码跨与链接先占位保护：代码里的 **/[] 是代码文本、链接 URL 里的
     // 下划线/星号是地址的一部分，后续强调替换不得钻进去改写（端到端
     // 模拟实测：`code` 内的 ** 被转成 <strong> 嵌进 <code>）。
     const held = [];
     const hold = (html) => '\u0000' + (held.push(html) - 1) + '\u0000';
-    const emphasis = (x) => x
+    const emphasis = (x) => decodeEntities(x)
+      .replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>')
+      .replace(/(?<![\w])___([^_]+)___(?![\w])/g, '<strong><em>$1</em></strong>')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/__(.+?)__/g, '<strong>$1</strong>')
-      .replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<em>$2</em>')
-      .replace(/~~([^~]+)~~/g, '<s>$1</s>');
-    s = s.replace(/`([^`]+)`/g, (m, code) => hold('<code>' + code + '</code>'));
+      .replace(/(?<![\w])__(.+?)__(?![\w])/g, '<strong>$1</strong>')
+      .replace(/~~([^~]+)~~/g, '<s>$1</s>')
+    // 单星斜体开/闭都不许紧贴另一个星：*a **b** c** 的尾 ** 是粗体
+    // 闭合，旧正则把它拆成 <em>…c</em>* 留孤儿星号。
+      .replace(/(^|[^\*\w])\*(?!\*)(?=[^\s*])([^*\n]+?)(?<![\s*])\*(?!\*)/g, '$1<em>$2</em>')
+    // 单下划线斜体认词界：snake_case_name 里的下划线不误伤。
+      .replace(/(^|[^\w])_([^_\n]+)_(?![\w])/g, '$1<em>$2</em>');
+    const linkHtml = (text, url) => '<a href="' + esc(url) + '">' + emphasis(text || esc(url)) + '</a>';
+    // 代码跨认双反引号（``内含 ` 反引号`` 此前拆成碎片）；须在 esc 前
+    // 抽，代码里的 &amp; 是代码文本不许被实体解码。
+    s = s.replace(/(``+)([\s\S]*?)\1|`([^`\n]+)`/g, (m, ticks, dbl, single) => {
+      let code = dbl != null ? dbl : single;
+      if (dbl != null && /^ /.test(code) && / $/.test(code) && /\S/.test(code)) code = code.slice(1, -1);
+      return hold('<code>' + esc(code) + '</code>');
+    });
+    // HTML 注释不进正文；常见行内标签（微信/Typora 导出）转 Markdown
+    // 等价标记再走同一强调管线，此前 <b>粗</b> 把标签原文印进文章。
+    // 只认白名单标签名、属性一律丢弃，不产生任意 HTML 注入面。
+    s = s.replace(/<!--[\s\S]*?-->/g, '');
+    s = s.replace(/<\/?(b|strong|em|i|s|del|u|code|br)\b[^>]*>/gi, (m, tag) => {
+      const close = m[1] === '/';
+      const t2 = tag.toLowerCase();
+      if (t2 === 'br') return '\u0001';
+      if (t2 === 'b' || t2 === 'strong') return '**';
+      if (t2 === 'em' || t2 === 'i') return '*';
+      if (t2 === 's' || t2 === 'del') return '~~';
+      if (t2 === 'code') return '`';
+      return ''; // u：X 文章无下划线格式，剥标签留文本
+    });
+    // 反斜杠转义标点：\* 不是斜体、\# 不是标题（此前反斜杠与强调一起印出）。
+    s = s.replace(/\\([\\`*{}\[\]()#+\-.!_>|~])/g, (m, ch) => hold(esc(ch)));
+    s = esc(s);
+    s = s.replace(/\[\^([^\]]+)\]/g, (m, label) => hold('<sup>[' + label + ']</sup>'));
+    // 图片引用式 ![alt][ref] 无图可插（引用定义只认链接），降级 alt 文本，
+    // 不把语法印进正文；行内图已由 extractImages 抽走/降级。
+    s = s.replace(/!\[([^\]]*)\]\[[^\]]*\]/g, (m, alt) => (alt? hold(emphasis(alt)): ''));
     // 链接认带 title 与一层平衡括号的 URL（维基式 A_(b) 此前被截断
     // href 并在正文留一个孤儿右括号）；title 在 esc 后是 &quot;/&#39;。
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:&quot;[^&]*?&quot;|&#39;[^&]*?&#39;))?\)/g,
-      (m, text, url) => hold('<a href="' + url + '">' + emphasis(text) + '</a>'));
+    // mailto:/tel: 同认；空链接文本以 URL 本身作显示文本。
+    // 尖括号地址 [x](<https://…/a b>)：地址可含空格，href 内编码。
+    s = s.replace(/\[((?:[^\[\]]|\[[^\]]*\])*)\]\(&lt;((?:https?:\/\/|mailto:|tel:)[^&<>]+?)&gt;(?:\s+(?:&quot;[^&]*?&quot;|&#39;[^&]*?&#39;))?\)/g,
+    (m, text, url) => hold('<a href="' + url.replace(/ /g, '%20') + '">' + emphasis(text || url) + '</a>'));
+    s = s.replace(/\[((?:[^\[\]]|\[[^\]]*\])*)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+|mailto:[^\s()]+|tel:[^\s()]+)(?:\s+(?:&quot;[^&]*?&quot;|&#39;[^&]*?&#39;))?\)/g,
+    (m, text, url) => hold('<a href="' + url + '">' + emphasis(text || url) + '</a>'));
+    // 空地址链接 [x]() 降级纯文本，不印语法。
+    s = s.replace(/\[([^\]]+)\]\(\s*\)/g, (m, text) => hold(emphasis(text)));
+    // 相对路径/锚点链接在 X 文章里无处可指，降级为纯文本，不印语法。
+    s = s.replace(/\[([^\]]+)\]\((?:\/|\.\.?\/|#)[^\s()]*(?:\s+(?:&quot;[^&]*?&quot;|&#39;[^&]*?&#39;))?\)/g,
+    (m, text) => hold(emphasis(text)));
+    if (refs) {
+      s = s.replace(/\[([^\]]+)\]\[([^\]]*)\]/g, (m, text, label) => {
+        const url = refs[refKey(label || text)];
+        if (!url) return m;
+        return /^(https?:\/\/|mailto:|tel:)/.test(url)? hold(linkHtml(text, url)): hold(emphasis(text));
+      });
+      s = s.replace(/\[([^\]]+)\](?![\[(])/g, (m, text) => {
+        const url = refs[refKey(text)];
+        if (!url) return m;
+        return /^(https?:\/\/|mailto:|tel:)/.test(url)? hold(linkHtml(text, url)): hold(emphasis(text));
+      });
+    }
+    // 自动链接 <https://…> / <邮箱>：esc 后是 &lt;…&gt;，此前原样印出。
+    s = s.replace(/&lt;(https?:\/\/[^\s]+?)&gt;/g, (m, url) => hold('<a href="' + url + '">' + url + '</a>'));
+    s = s.replace(/&lt;([\w.+-]+@[\w-]+(?:\.[\w-]+)+)&gt;/g, (m, mail) => hold('<a href="mailto:' + mail + '">' + mail + '</a>'));
+    // www. 裸域名（GFM 自动链接）同认，href 补 https://。
+    s = s.replace(/(^|[^\w"'>])(www\.[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/g, (m, pre, url) => {
+      let tail = '';
+      while (/[.,;:!?*~]$/.test(url) || (url.endsWith(')') && (url.split(')').length > url.split('(').length))) {
+        tail = url.slice(-1) + tail; url = url.slice(0, -1);
+      }
+      return /\.[A-Za-z]{2,}(?:[/?#]|$)/.test(url)
+        ? pre + hold('<a href="https://' + url + '">' + url + '</a>') + tail : m;
+    });
+    // 裸 URL（GFM 自动链接）：字符集限 ASCII，中文标点/汉字自动断开；
+    // 尾随句读与未配平右括号不进 href。
+    s = s.replace(/(^|[^\w"'>])(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/g, (m, pre, url) => {
+      let tail = '';
+      while (/[.,;:!?*~]$/.test(url) || (url.endsWith(')') && (url.split(')').length > url.split('(').length))) {
+        tail = url.slice(-1) + tail;
+        url = url.slice(0, -1);
+      }
+      return pre + hold('<a href="' + url + '">' + url + '</a>') + tail;
+    });
     s = emphasis(s);
-    return s.replace(/\u0000(\d+)\u0000/g, (m, n) => held[Number(n)] || '');
+    // 占位符可嵌套（链接文本里的代码跨先占位、链接再占位），单趟还原
+    // 会把内层 \0n\0 裸露进正文；循环还原到无占位为止。
+    for (let guard = 0; guard < 10 && /\u0000\d+\u0000/.test(s); guard++) {
+      s = s.replace(/\u0000(\d+)\u0000/g, (m, n) => held[Number(n)] || '');
+    }
+    return s.replace(/\u0001/g, '<br>');
   }
   // 段落/列表续行折行合并：中文折行不加空格（源稿按宽折行），英文
   // 折行须补空格，否则 first line/second line 粘成 linesecond。
   function joinLines(parts) {
-    const cjk = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef，。、；：？！·…—「」『』（）【】]/;
+    const cjk = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef，。、；：？！·…—「」『』（）]/;
     return parts.reduce((acc, part) => {
       const b = String(part == null ? '' : part).replace(/^\s+/, '');
       if (!acc) return b;
       if (!b) return acc;
+      // 硬换行（行尾两空格或反斜杠）此前被折行合并吞掉、两行粘连；
+      // 以 \u0001 标记穿过 inline 还原为 <br>。
+      if (/ {2,}$/.test(acc) || /(^|[^\\])\\$/.test(acc)) {
+        return acc.replace(/\s+$/, '').replace(/\\$/, '') + '\u0001' + b;
+      }
       const a = acc.replace(/\s+$/, '');
-      return a + (cjk.test(a.slice(-1)) || cjk.test(b[0]) ? '' : ' ') + b;
+      return a + (cjk.test(a.slice(-1)) || cjk.test(b[0])? '': ' ') + b;
     }, '');
+  }
+  // YAML frontmatter（Obsidian/Typora/Hugo 导出的.md 常见）：只认文首
+  // --- 包裹、内部每行都是 key: 值/缩进/列表项的块，防把「分隔线+
+  // 引言+分隔线」误吞；title: 供 extractTitle 兜底。
+  function stripFrontmatter(src) {
+    const m = String(src).match(/^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/);
+    if (!m) return null;
+    const lines = m[1].split('\n');
+    if (lines.length > 60) return null;
+    let title = '';
+    let sawKey = false;
+    for (const line of lines) {
+      if (!line.trim() || /^\s*#/.test(line)) continue;
+      const kv = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
+      if (kv) {
+        sawKey = true;
+        if (kv[1].toLowerCase() === 'title') title = kv[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+        continue;
+      }
+      if (/^\s+/.test(line) || /^\s*-\s/.test(line)) continue;
+      return null;
+    }
+    if (!sawKey) return null;
+    return { title: title, md: String(src).slice(m[0].length)};
+  }
+  // 标题框是纯文本：标题里的 **加粗**/`code`/[链接](url) 此前原样填进
+  // 标题框；剥成纯文本（图片取 alt、链接取文本、下划线只剥配对的）。
+  function plainTitle(s) {
+    return String(s == null ? '' : s)
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+      .replace(/`+([^`]*)`+/g, '$1')
+      .replace(/(\*\*|__)(.+?)\1/g, '$2')
+      .replace(/~~(.+?)~~/g, '$1')
+      .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/(^|[^\w])_([^_]+)_(?![\w])/g, '$1$2')
+      .replace(/<[^>]+>/g, '')
+      .replace(/[ \t]+#+[ \t]*$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function splitRow(l) {
+    let s = String(l).trim();
+    if (s.startsWith('|')) s = s.slice(1);
+    if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+    const cells = [];
+    let cur = '';
+    let inCode = false;
+    for (let k = 0; k < s.length; k++) {
+      if (s[k] === '`') { inCode = !inCode; cur += s[k]; }
+      else if (!inCode && s[k] === '\\' && s[k + 1] === '|') { cur += '|'; k++;}
+      else if (!inCode && s[k] === '|') { cells.push(cur.trim()); cur = ''; }
+      else cur += s[k];
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+  // 分隔行认:-: /:-- / --:（旧口径 -{2,} 使:-: 整行泄漏成段落）。
+  function isSepRow(l) {
+    if (!String(l).includes('|')) return false;
+    const cells = splitRow(l);
+    return cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
+  }
+  // GFM 表格首行可不带首竖线（列一 | 列二）：以「本行含 | 且下一行是
+  // 同列数分隔行」判定，不误吞正文里带 | 的句子。
+  function isTableStart(lines, i) {
+    return i + 1 < lines.length && lines[i].includes('|') && !/^\s*>/.test(lines[i]) &&
+    isSepRow(lines[i + 1]) && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
   }
   // Markdown 子集 → 干净语义 HTML：一级标题视为文章标题（编辑器有独立标题框）跳过；
   // ## → h2、### 及更深 → h3（X 编辑器只有两级标题）；表格压平成段落（粘贴必坏，不如降级）。
-  function mdToHtml(md) {
-    const lines = String(md == null ? '' : md).replace(/\r\n?/g, '\n').split('\n');
+  // opts.keepH1：导入管线已用 extractTitle 抽走真标题，正文再出现的一级
+  // 标题是章节标题，须降 h2 保留——旧口径在此整段丢失。
+  function mdToHtml(md, opts) {
+    opts = opts || {};
+    let src = String(md == null ? '' : md).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+    if (!opts.inner) {
+      const fm = stripFrontmatter(src);
+      if (fm) src = fm.md;
+    }
+    let lines = src.split('\n');
+    // 引用式链接/脚注定义先收集并从正文摘掉（围栏代码里的同形行是
+    // 代码文本不摘）；脚注定义在文末以 [n] 段落呈现，不印 [^1]: 语法。
+    let refs = opts.refs || null;
+    const footnotes = [];
+    if (!refs) {
+      refs = {};
+      let inFence = false;
+      let lastFootnote = null;
+      let pendingRefTitle = false;
+      lines = lines.map((l) => {
+        if (/^(```|~~~)/.test(l)) { inFence =!inFence; lastFootnote = null; pendingRefTitle = false; return l;}
+        if (inFence) return l;
+        // 引用定义 title 可在下一行（CommonMark），此前成孤儿段落印出。
+        if (pendingRefTitle) {
+          pendingRefTitle = false;
+          if (/^ {0,3}(?:"[^"]*"|'[^']*'|\([^)]*\))[ \t]*$/.test(l)) return '';
+        }
+        // 脚注续行（缩进）并回脚注，此前成正文孤儿段且排在脚注前。
+        if (lastFootnote && /^(?: {4}|\t)/.test(l)) {
+          lastFootnote.text = joinLines([lastFootnote.text, l.trim()]);
+          return '';
+        }
+        if (!/^\s*$/.test(l)) lastFootnote = null;
+        const f = l.match(/^ {0,3}\[\^([^\]]+)\]:[ \t]*(.*)$/);
+        if (f) { lastFootnote = { label: f[1], text: f[2]}; footnotes.push(lastFootnote); return ''; }
+        const m = l.match(/^ {0,3}\[([^\]]+)\]:[ \t]*(\S+)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/);
+        if (m) {
+          // 重复定义首个生效（CommonMark），旧口径后定义覆盖。
+          if (!Object.prototype.hasOwnProperty.call(refs, refKey(m[1]))) {
+            refs[refKey(m[1])] = m[2].replace(/^<|>$/g, '');
+          }
+          pendingRefTitle = true;
+          return '';
+        }
+        return l;
+      });
+    }
     const out = [];
     let i = 0;
     let skippedTitle = false;
     const isBlank = (l) => /^\s*$/.test(l);
+    const headingHtml = (level, text) => {
+      const clean = String(text).replace(/[ \t]+#+[ \t]*$/, '').trim();
+      if (!clean) return null;
+      if (level === 1 && !opts.keepH1 && !skippedTitle) { skippedTitle = true; return null;}
+      const tag = level <= 2? 'h2': 'h3';
+      return '<' + tag + '>' + inline(clean, refs) + '</' + tag + '>';
+    };
     while (i < lines.length) {
       const line = lines[i];
       if (isBlank(line)) { i++; continue; }
-      if (/^```/.test(line)) {
+      if (/^(```|~~~)/.test(line)) {
+        const fenceCh = line.slice(0, 3);
         const buf = [];
         i++;
-        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        while (i < lines.length && !lines[i].startsWith(fenceCh)) { buf.push(lines[i]); i++; }
         i++;
         out.push('<pre>' + esc(buf.join('\n')) + '</pre>');
         continue;
       }
-      const h = line.match(/^(#{1,6})\s+(.*)$/);
+      if (/^ {0,3}#{1,6}[ \t]*$/.test(line)) { i++; continue; } // 空标题不印井号段
+      const h = line.match(/^ {0,3}(#{1,6})[ \t]+(.*)$/);
       if (h) {
-        const level = h[1].length;
-        if (level === 1 && !skippedTitle) { skippedTitle = true; i++; continue; }
-        const tag = level <= 2 ? 'h2' : 'h3';
-        out.push('<' + tag + '>' + inline(h[2]) + '</' + tag + '>');
+        const html = headingHtml(h[1].length, h[2]);
+        if (html) out.push(html);
         i++;
         continue;
       }
-      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
+      if (/^\s*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(line)) { out.push('<hr>'); i++; continue; }
+      if (/^=+[ \t]*$/.test(line)) { i++; continue; } // 孤儿 setext 下划线不印
       if (/^\s*>/.test(line)) {
         const q = [];
-        while (i < lines.length && /^\s*>/.test(lines[i])) {
-          q.push(lines[i].replace(/^\s*>\s?/, ''));
-          i++;
+        while (i < lines.length) {
+          if (/^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, '')); i++; continue; }
+          // 懒续行：引用段落的折行可省 >（CommonMark）；上一内行是
+          // 普通段落文本且本行不是新块时才并入，不吞引用后的正文段。
+          const last = q[q.length - 1];
+          if (!isBlank(lines[i]) && last != null && !isBlank(last) &&
+          !/^\s*(#{1,6}\s|>|[-*+]\s|\d+[.、)]\s|```|~~~|\|)/.test(last) &&
+          !/^ {0,3}(#{1,6})\s/.test(lines[i]) && !/^\s*([-*+]|\d+[.、)])\s+/.test(lines[i]) &&
+          !/^(```|~~~)/.test(lines[i]) && !/^\s*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(lines[i]) &&
+          !isTableStart(lines, i)) { q.push(lines[i]); i++; continue; }
+          break;
         }
-        out.push('<blockquote>' + q.map((p) => '<p>' + inline(p) + '</p>').join('') + '</blockquote>');
+        // 引用内递归解析：多段/折行/嵌套 >>/引用内标题列表各归其位，
+        // 旧口径逐行成段并插空 <p></p>、嵌套 > 原样印出。
+        // 嵌套深度封顶：>>>>…万层畸形稿递归会爆栈整篇导入崩掉，
+        // 超限层剥掉 > 按普通段落呈现，内容不丢。
+        const inner = (opts.depth || 0) >= 20
+          ? q.filter((l) => l.trim()).map((l) => '<p>' + inline(l.replace(/^\s*(>\s?)+/, ''), refs) + '</p>').join('')
+          : mdToHtml(q.join('\n'), { keepH1: true, inner: true, refs: refs, depth: (opts.depth || 0) + 1 });
+        if (inner.trim()) out.push('<blockquote>' + inner + '</blockquote>');
         continue;
       }
-      if (/^\s*\|/.test(line)) {
+      if (isTableStart(lines, i) || /^\s*\|/.test(line)) {
         const rows = [];
-        while (i < lines.length && /^\s*\|/.test(lines[i])) {
-          const cells = lines[i].trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-          if (!cells.every((c) => /^:?-{2,}:?$/.test(c))) rows.push(cells.join(' ｜ '));
-          i++;
+        if (isTableStart(lines, i)) {
+          rows.push(splitRow(line));
+          i += 2;
+          while (i < lines.length && !isBlank(lines[i]) && lines[i].includes('|') &&
+          !/^ {0,3}(#{1,6})\s/.test(lines[i])) {
+            if (!isSepRow(lines[i])) rows.push(splitRow(lines[i]));
+            i++;
+          }
+        } else {
+          while (i < lines.length && /^\s*\|/.test(lines[i])) {
+            if (!isSepRow(lines[i])) rows.push(splitRow(lines[i]));
+            i++;
+          }
         }
-        rows.forEach((r) => { out.push('<p>' + inline(r) + '</p>'); });
+        rows.forEach((cells) => {
+          const txt = cells.filter((c) => c!== '').join(' ｜ ');
+          if (txt) out.push('<p>' + inline(txt, refs) + '</p>');
+        });
         continue;
       }
       if (/^\s*([-*+]|\d+[.、)])\s+/.test(line)) {
         const ordered = /^\s*\d+[.、)]/.test(line);
-        const itemRe = ordered ? /^\s*(\d+)[.、)]\s+/ : /^\s*[-*+]\s+/;
+        const itemRe = ordered? /^\s*(\d+)[.、)]\s+/: /^\s*[-*+]\s+/;
+        const firstNum = ordered? parseInt(line.match(itemRe)[1], 10): 0;
         const items = [];
         let prevNum = 0;
         // v1.9.134：松散列表（条目间空行）合并成一个列表，编号才不会每条重启为 1；
@@ -121,7 +383,7 @@
         while (i < lines.length) {
           const m = lines[i].match(itemRe);
           if (m) {
-            const num = ordered ? parseInt(m[1], 10) : 0;
+            const num = ordered? parseInt(m[1], 10): 0;
             if (ordered && items.length && num === 1 && prevNum > 1) break; // 编号重启 = 新列表
             prevNum = num;
             items.push(lines[i].replace(itemRe, ''));
@@ -132,38 +394,80 @@
             // 空行后还是同类条目（且编号不重启）才算同一松散列表
             let j = i;
             while (j < lines.length && isBlank(lines[j])) j++;
-            const nm = j < lines.length ? lines[j].match(itemRe) : null;
+            const nm = j < lines.length? lines[j].match(itemRe): null;
             if (nm && !(ordered && parseInt(nm[1], 10) === 1 && prevNum > 1)) { i = j; continue; }
             break;
           }
-          if (/^(#{1,6})\s/.test(lines[i]) || /^\s*>/.test(lines[i]) || /^```/.test(lines[i]) ||
-              /^\s*\|/.test(lines[i]) || /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i]) ||
-              /^\s*([-*+]|\d+[.、)])\s+/.test(lines[i])) break;
+          if (/^ {0,3}(#{1,6})\s/.test(lines[i]) || /^\s*>/.test(lines[i]) || /^```/.test(lines[i]) ||
+          /^\s*\|/.test(lines[i]) || /^\s*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(lines[i]) ||
+          /^\s*([-*+]|\d+[.、)])\s+/.test(lines[i]) || isTableStart(lines, i)) break;
           items[items.length - 1] = joinLines([items[items.length - 1], lines[i].trim()]);
           i++;
         }
-        const tag2 = ordered ? 'ol' : 'ul';
-        out.push('<' + tag2 + '>' + items.map((it) => '<li>' + inline(it) + '</li>').join('') + '</' + tag2 + '>');
+        const tag2 = ordered? 'ol': 'ul';
+        // 空条目（图片条目被抽成占位段后剩的「- 」）不留空 bullet；
+        // 任务列表 []/[x] 降级 ☐/☑；编号不从 1 起的带 start 保留原号。
+        const lis = items.map((it) => it.trim()).filter((it) => it!== '').map((it) =>
+        '<li>' + inline(it.replace(/^\[( |x|X)\]\s+/, (m, c) => (c === ' ' ? '☐ ' : '☑ ')), refs) + '</li>');
+        if (lis.length) {
+          out.push('<' + tag2 + (ordered && firstNum !== 1? ' start="' + firstNum + '"': '') + '>' + lis.join('') + '</' + tag2 + '>');
+        }
         continue;
       }
       const para = [line];
       i++;
       while (i < lines.length && !isBlank(lines[i]) &&
-             !/^(#{1,6})\s/.test(lines[i]) && !/^\s*>/.test(lines[i]) &&
-             !/^\s*([-*+]|\d+[.、)])\s+/.test(lines[i]) && !/^```/.test(lines[i]) &&
-             !/^\s*(-{3,}|\*{3,})\s*$/.test(lines[i])) {
+      !/^ {0,3}(#{1,6})\s/.test(lines[i]) && !/^\s*>/.test(lines[i]) &&
+      !/^\s*([-*+]|\d+[.、)])\s+/.test(lines[i]) && !/^(```|~~~)/.test(lines[i]) &&
+      !/^\s*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(lines[i]) && !/^=+[ \t]*$/.test(lines[i]) &&
+      !isTableStart(lines, i)) {
         para.push(lines[i]);
         i++;
       }
-      out.push('<p>' + inline(joinLines(para)) + '</p>');
+      const joined = joinLines(para);
+      // setext 标题：标题行 + === / --- 下划线（旧口径 === 糊进段落、
+      // --- 成分隔线）。--- 只认单行且不以句读结尾的短行，防把
+      // 「段落。\n---」的分隔线意图误判成标题；=== 无此歧义。
+      const under = i < lines.length? lines[i].match(/^\s*(=+|-{2,})\s*$/): null;
+      if (under && joined.trim() && joined.length <= 120 &&
+      (under[1][0] === '=' || (para.length === 1 && !/[。．.!?！？；;：:，,、…]$/.test(joined.trim())))) {
+        i++;
+        const html = headingHtml(under[1][0] === '=' ? 1 : 2, joined);
+        if (html) out.push(html);
+        continue;
+      }
+      const paraHtml = inline(joined, refs);
+      if (paraHtml.trim()) out.push('<p>' + paraHtml + '</p>'); // 纯注释段不留空 p
     }
+    footnotes.forEach((f) => {
+      out.push('<p><sup>[' + esc(f.label) + ']</sup> ' + inline(f.text, refs) + '</p>');
+    });
     return out.join('\n');
   }
   // 图片先抽成占位符：正文注入后按 token 逐张定位插入，图片本体不进 HTML 载荷
   // （base64 内嵌会让载荷膨胀到 MB 级，编辑器转换失败直接降级纯文本）。
   function extractImages(md) {
-    const src = String(md == null ? '' : md);
+    // HTML <img>（微信/Typora 导出常见）先转 Markdown 图再走同一扫描器，
+    // 此前标签原文印进正文且 src 里的裸 URL 被自动链接拆碎。
+    let src = String(md == null ? '' : md).replace(/<img\b[^>]*>/gi, (tag) => {
+      const attr = (name) => {
+        const m = tag.match(new RegExp('\\b' + name + '\\s*=\\s*(?:"([^"]*)"|' + "'([^']*)'" + '|([^\\s>]+))', 'i'));
+        return m ? (m[1] != null ? m[1] : m[2] != null ? m[2] : m[3]) : '';
+      };
+      const url = attr('src').replace(/&amp;/g, '&');
+      const alt = attr('alt').replace(/[\[\]]/g, '');
+      return url ? '![' + alt + '](' + url + ')' : alt;
+    });
     const images = [];
+    // 引用式图片定义先收集（![alt][ref]/![alt] 此前整张丢图只剩 alt）；
+    // 定义行本身留给 mdToHtml 摘除。重复定义首个生效。
+    const imgRefs = {};
+    src.split('\n').forEach((l) => {
+      const m = l.match(/^ {0,3}\[([^\]]+)\]:[ \t]*(\S+)/);
+      if (m && !Object.prototype.hasOwnProperty.call(imgRefs, refKey(m[1]))) {
+        imgRefs[refKey(m[1])] = m[2].replace(/^<|>$/g, '');
+      }
+    });
     // 扫描器而非单正则（端到端模拟实测三类静默损坏）：带 title 的图片
     // 整张漏抽成正文乱码、URL 带平衡括号被截断留孤儿段、链接图
     // [![alt](img)](url) 留下 [ 与 ](url) 两段残文；alt 认一层嵌套 []。
@@ -185,6 +489,24 @@
       const alt = depth === 0 ? src.slice(at + 2, j - 1) : null;
       let url = null;
       let end = -1;
+      let degrade = false;
+      if (alt != null && src[j] === '[') {
+        const close = src.indexOf(']', j + 1);
+        if (close > j) {
+          const label = src.slice(j + 1, close) || alt;
+          const refUrl = imgRefs[refKey(label)];
+          if (refUrl) {
+            if (/^https?:\/\/\S+$/.test(refUrl)) { url = refUrl; end = close + 1; }
+            else { degrade = true; end = close + 1; }
+          }
+        }
+      } else if (alt != null && src[j] !== '(') {
+        const refUrl = imgRefs[refKey(alt)];
+        if (refUrl) {
+          if (/^https?:\/\/\S+$/.test(refUrl)) { url = refUrl; end = j; }
+          else { degrade = true; end = j; }
+        }
+      }
       if (alt != null && src[j] === '(') {
         // (url "title")：URL 认平衡括号，title 认 "…"/'…'/(…)
         let k = j + 1;
@@ -198,7 +520,7 @@
           else if (/\s/.test(ch) && paren === 0) break;
           k++;
         }
-        const rawUrl = src.slice(urlStart, k);
+        const rawUrl = src.slice(urlStart, k).replace(/^<|>$/g, '');
         let m = k;
         while (m < src.length && /\s/.test(src[m])) m++;
         if (src[m] === '"' || src[m] === "'") {
@@ -209,9 +531,15 @@
         if (m > 0 && src[m] === ')' && /^https?:\/\/\S+$/.test(rawUrl)) {
           url = rawUrl;
           end = m + 1;
+        } else if (m > 0 && src[m] === ')') {
+          // 相对路径/data:/空地址图无从下载（管线无源站 base 可解析），
+          // 旧口径把 ![alt](/img/a.png) 语法原样印进文章；降级为 alt
+          // 文本保留图注信息，语法不进正文。
+          degrade = true;
+          end = m + 1;
         }
       }
-      if (url == null) { out += src.slice(i, at + 2); i = at + 2; continue; }
+      if (url == null && !degrade) { out += src.slice(i, at + 2); i = at + 2; continue; }
       // 链接图外壳 [![alt](img)](link)：连外壳一起消费，链接目标丢弃
       // （X 文章图片节点无外链位），不留残文段。
       let start = at;
@@ -223,6 +551,11 @@
         }
       }
       out += src.slice(i, start);
+      if (degrade) {
+        out += alt.replace(/^\s*封面\s*[:：]?\s*/, '').trim();
+        i = end;
+        continue;
+      }
       const token = '[[XAMIMG' + images.length + ']]';
       // 封面只认第一张：第二张「封面」此前覆盖 coverImg、第一张整张
       // 丢失；降级为正文图并剥掉封面字样免注释显示「封面：…」。
@@ -249,16 +582,42 @@
     const codes = [];
     const out = [];
     let i = 0;
+    // frontmatter 内的缩进是 YAML 结构不是代码块，跳过其区间防误抽。
+    let fmEnd = -1;
+    if (/^---[ \t]*$/.test(lines[0] || '')) {
+      for (let k = 1; k < lines.length; k++) {
+        if (/^(---|\.\.\.)[ \t]*$/.test(lines[k])) { fmEnd = k; break; }
+      }
+    }
     while (i < lines.length) {
-      const open = lines[i].match(/^\s*(`{3,})([^`]*)$/);
-      if (!open) { out.push(lines[i]); i++; continue; }
+      const open = lines[i].match(/^\s*(`{3,}|~{3,})([^`~]*)$/);
+      if (!open) {
+        // 缩进代码块（4 空格/Tab，CommonMark）：此前压成普通段落粘连。
+        // 只认空行后起块、非列表标记行；frontmatter 区间不抽。
+        const prevBlank = i === 0 || /^\s*$/.test(lines[i - 1]);
+        if (i > fmEnd && prevBlank && /^(?: {4}|\t)\S/.test(lines[i]) &&
+            !/^(?: {4}|\t)\s*([-*+]|\d+[.、)])\s/.test(lines[i])) {
+          const buf = [];
+          while (i < lines.length && (/^(?: {4}|\t)/.test(lines[i]) || /^\s*$/.test(lines[i]))) {
+            buf.push(lines[i].replace(/^(?: {4}|\t)/, ''));
+            i++;
+          }
+          while (buf.length && !buf[buf.length - 1].trim()) buf.pop();
+          const token2 = '[[XAMCODE' + codes.length + ']]';
+          codes.push({ lang: '', code: buf.join('\n'), token: token2 });
+          out.push('', token2, '');
+          continue;
+        }
+        out.push(lines[i]); i++; continue;
+      }
       const fenceLen = open[1].length;
+      const fenceCh = open[1][0];
       const lang = (open[2].trim().split(/\s+/)[0] || '').toLowerCase();
       const buf = [];
       i++;
       while (i < lines.length) {
-        const close = lines[i].match(/^\s*(`{3,})\s*$/);
-        if (close && close[1].length >= fenceLen) { i++; break; }
+        const close = lines[i].match(/^\s*(`{3,}|~{3,})\s*$/);
+        if (close && close[1][0] === fenceCh && close[1].length >= fenceLen) { i++; break; }
         buf.push(lines[i]); i++;
       }
       const token = '[[XAMCODE' + codes.length + ']]';
@@ -269,10 +628,23 @@
   }
   // 取出第一个一级标题作为文章标题（要回填编辑器的独立标题框），其余正文原样返回
   function extractTitle(md) {
-    const src = String(md == null ? '' : md);
-    const m = src.match(/^#\s+(.+)$/m);
-    if (!m) return { title: '', md: src };
-    return { title: m[1].trim(), md: src.replace(m[0], '') };
+    // BOM（Windows 记事本另存）此前使标题正则失效、「# 标题」成正文段；
+    // frontmatter 的 title: 兜底；setext 一级标题（标题行+===）同认；
+    // 标题剥 Markdown 标记成纯文本再填标题框。
+    let src = String(md == null ? '' : md).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+    let fmTitle = '';
+    const fm = stripFrontmatter(src);
+    if (fm) { fmTitle = fm.title; src = fm.md; }
+    const atx = src.match(/^ {0,3}#[ \t]+(.+)$/m);
+    const setext = src.match(/^([^\s#>|`][^\n]*)\n=+[ \t]*$/m);
+    let m = null;
+    let raw = '';
+    if (atx && (!setext || atx.index <= setext.index)) { m = atx; raw = atx[1]; }
+    else if (setext) { m = setext; raw = setext[1]; }
+    if (m) {
+      return { title: plainTitle(raw) || plainTitle(fmTitle), md: src.slice(0, m.index) + src.slice(m.index + m[0].length) };
+    }
+    return { title: plainTitle(fmTitle), md: src };
   }
   // v1.9.113：把正文 HTML 按图片占位符段落切成片段序列——文字段与图片段交替。
   // 导入时逐段在编辑器活光标处 paste，图片天然落在它在原文中的位置，
@@ -1950,7 +2322,9 @@
         log('图片「' + (img.alt || img.url) + '」已下载（' + Math.round(file.size / 1024) + ' KB），在光标处插入…');
         const beforeCount = countImgs(ed);
         let okImg = await pasteImageAtCaret(ed, file);
-        if (!okImg) { await wait(600); okImg = await pasteImageAtCaret(ed, file); }
+        // 第十六轮 C：首 paste 慢上传时图可能在等待窗后才落节点，无条件
+        // 第二 paste 会插出重复图；重试前先回读计数，落了就不重粘
+        if (!okImg) { await wait(600); okImg = countImgs(ed) > beforeCount || await pasteImageAtCaret(ed, file); }
         if (okImg) {
           // 等图片节点落定 + 上传收尾，再把光标钉到图片后方（v1.9.125）
           await waitImgSettle(ed, beforeCount + 1);
@@ -1985,6 +2359,17 @@
 
   /* ---------------- 图片注入 ---------------- */
 
+  // 第十七轮 B：抓取失败映射人话（限流/服务端/超时/断网），不裸露状态码与英文原文
+  function fetchErrText(e, status) {
+    const st = Number(status) || 0;
+    if (st === 429) return L3('请求太频繁被限流：稍等片刻再重试，不要连续点击', 'Rate limited: wait a moment and retry', 'レート制限中です：少し待って再試行してください');
+    if (st >= 500) return L3('对方服务端临时故障：稍后再重试', 'Server error on the other side: retry later', '相手側サーバー障害：後で再試行してください');
+    if (st === 404) return L3('链接打不开：确认链接没写错、文章已发布且能公开访问，再重试', 'Link unreachable: check it is correct and publicly accessible, then retry', 'リンクを開けません：正しく公開されているか確認して再試行してください');
+    if (st) return L3('链接打不开：确认链接可公开访问，再重试', 'Link unreachable: check it is publicly accessible, then retry', 'リンクを開けません：公開アクセス可能か確認して再試行してください');
+    if (e && e.name === 'AbortError') return L3('抓取超时：网络太慢，稍后再重试', 'Fetch timed out: retry later', '取得タイムアウト：後で再試行してください');
+    if (e && (e.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|Invalid URL/i.test(String(e.message || '')))) return L3('连不上该地址：检查网络与链接是否写对，再重试', 'Could not reach that address: check your network and the link, then retry', '接続できません：ネットワークとリンクを確認して再試行してください');
+    return (e && e.message) || L3('抓取失败，请稍后重试', 'Fetch failed, please retry', '取得に失敗しました。再試行してください');
+  }
   async function fetchAsFile(url) {
     const ctl = new AbortController();
     if (importRun) importRun.controllers.add(ctl); // 停止导入时一并 abort 下载
@@ -1995,19 +2380,65 @@
       const iu = new URL(String(url), location.origin);
       if (!(iu.protocol === 'https:' || (iu.protocol === 'http:' && (iu.hostname === 'localhost' || iu.hostname === '127.0.0.1')))) throw new Error(t('图片地址须为 https'));
       const res = await fetch(iu.toString(), { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw new Error(fetchErrText(null, res.status));
       const len = Number(res.headers && res.headers.get && res.headers.get('content-length')) || 0;
       if (len > 25 * 1024 * 1024) throw new Error(t('图片超过 25MB，已跳过'));
-      blob = await res.blob();
+      // 第十六轮 C：无 content-length 时 res.blob() 会把超大响应整包读进
+      // 内存才判超限；流式读、超 25MB 立即断。类型先验：错误页 HTML/SVG/
+      // 视频以 200 返回时此前当图片 paste 进编辑器（type 还谎报 png）
+      const ctype = String((res.headers && res.headers.get && res.headers.get('content-type')) || '').split(';')[0].trim().toLowerCase();
+      if (ctype && ctype !== 'application/octet-stream' && !/^image\/(jpeg|png|gif|webp|avif)$/.test(ctype)) {
+        throw new Error(L3('图片格式不支持（' + ctype + '），已跳过', 'Unsupported image type (' + ctype + '), skipped', '未対応の画像形式（' + ctype + '）のためスキップ'));
+      }
+      if (res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const chunks = []; let total = 0;
+        for (;;) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value ? part.value.byteLength : 0;
+          if (total > 25 * 1024 * 1024) { try { await reader.cancel(); } catch (e) {} throw new Error(t('图片超过 25MB，已跳过')); }
+          if (part.value) chunks.push(part.value);
+        }
+        blob = new Blob(chunks, { type: /^image\//.test(ctype) ? ctype : '' });
+      } else {
+        blob = await res.blob();
+      }
+    } catch (e) {
+      if (importRun && importRun.stopped) throw e;
+      throw new Error(fetchErrText(e, 0));
     } finally {
       clearTimeout(to);
       if (importRun) importRun.controllers.delete(ctl);
     }
     if (blob.size > 25 * 1024 * 1024) throw new Error(t('图片超过 25MB，已跳过'));
-    const name = (url.split('/').pop() || 'image').split('?')[0];
+    if (!blob.size) throw new Error(L3('图片格式不支持，已跳过', 'Unsupported image type, skipped', '未対応の画像形式のためスキップ'));
+    if (!/^image\/(jpeg|png|gif|webp|avif)$/.test(blob.type || '')) {
+      // 第十六轮 C：CDN 以 octet-stream/无类型发真图时按魔数嗅探定型，
+      // 嗅不出（HTML 错误页/SVG/视频）才拒，不误杀也不误判
+      const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+      const ascii = (a, b) => String.fromCharCode.apply(null, Array.from(head.slice(a, b)));
+      let sniffed = '';
+      if (head[0] === 0xff && head[1] === 0xd8) sniffed = 'image/jpeg';
+      else if (head[0] === 0x89 && ascii(1, 4) === 'PNG') sniffed = 'image/png';
+      else if (ascii(0, 4) === 'GIF8') sniffed = 'image/gif';
+      else if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') sniffed = 'image/webp';
+      else if (ascii(4, 8) === 'ftyp' && /^(avif|avis)$/.test(ascii(8, 12))) sniffed = 'image/avif';
+      if (!sniffed) throw new Error(L3('图片格式不支持，已跳过', 'Unsupported image type, skipped', '未対応の画像形式のためスキップ'));
+      blob = new Blob([blob], { type: sniffed });
+    }
+    // 第十六轮 C：文件名按真实类型定扩展名（URL 尾段可能是无扩展名/错扩展名/
+    // 带 # 片段），编辑器按扩展名+type 双判时不误判
+    const extByType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' };
+    let baseName = 'image';
+    try { baseName = decodeURIComponent((url.split('/').pop() || 'image').split(/[?#]/)[0]).replace(/\.[\w]+$/, '') || 'image'; } catch (e) {}
+    const name = baseName.replace(/[^\w\u4e00-\u9fff-]+/g, '_').slice(0, 80) + '.' + (extByType[blob.type] || 'png');
     if (/^image\/(webp|avif)/.test(blob.type)) {
       try {
         const bmp = await createImageBitmap(blob);
+        // 第十六轮 B：25MB 内 webp/avif 可达 16383x16383，位图 ~1GB；
+        // 超 64MP 不转码、回退原图文件（编辑器自行拒收优于页面 OOM）。
+        if (bmp.width * bmp.height > 64 * 1024 * 1024) { if (bmp.close) bmp.close(); throw new Error('image_too_large'); }
         const scale = Math.min(1, 4096 / Math.max(bmp.width, bmp.height, 1));
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
@@ -2017,7 +2448,7 @@
         if (jpg) return new File([jpg], name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' });
       } catch (e) { /* 转码失败就用原图 */ }
     }
-    return new File([blob], name, { type: blob.type || 'image/png' });
+    return new File([blob], name, { type: blob.type });
   }
   // 回退整理漏删定义修复：countImgs 依赖 mediaNodes（回退时随叠加层误删，
   // Stone 实机导入首图即报 mediaNodes is not defined）。只数真实 img/video，
@@ -2205,7 +2636,7 @@
     if (tt.title) await fillTitle(tt.title, log);
     checkStopped(importRun);
     const ex = extractImages(tt.md);
-    const html = mdToHtml(ex.md);
+    const html = mdToHtml(ex.md, { keepH1: true }); // 标题已抽走，正文一级标题是章节标题降 h2 保留，不再整段丢失
     if (!html.trim() && !ex.images.length && !ec.codes.length) {
       log(L3('✗ 这份 Markdown 只有标题、没有正文，已停止导入。请补上正文内容后再导入。',
         '✗ This Markdown has a title but no body — import stopped. Add body content and retry.',
@@ -2326,11 +2757,22 @@
       }
       toggleBtn.textContent = collapsed ? t('展开') : t('收起');
       toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      // 收起时焦点若在被藏的面板体内，回交收起钮
+      if (collapsed && panel.querySelector('.xam-art-body').contains(document.activeElement)) {
+        toggleBtn.focus({ preventScroll: true });
+      }
     });
     const setPanelOpen = (open) => {
       panel.style.display = open ? 'block' : 'none';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) panel.querySelector('#xam-art-url').value = cfg.artUrl;
+      if (open) {
+        panel.querySelector('#xam-art-url').value = cfg.artUrl;
+        // 第十九轮 C：键盘打开面板焦点进链接框（此前焦点留在入口钮，
+        // Esc 关面板 handler 挂在面板内、焦点不在内时 Esc 无效）
+        panel.querySelector('#xam-art-url').focus({ preventScroll: true });
+      } else if (panel.contains(document.activeElement)) {
+        btn.focus({ preventScroll: true }); // 关面板不把焦点留在隐藏面板内
+      }
     };
     btn.addEventListener('click', (e) => { if (e.isTrusted === false) return; // 合成 click 不开面板
       setPanelOpen(panel.style.display === 'none');
@@ -2371,16 +2813,28 @@
           const au = new URL(String(url), location.origin);
           if (!(au.protocol === 'https:' || (au.protocol === 'http:' && (au.hostname === 'localhost' || au.hostname === '127.0.0.1')))) throw new Error(t('文章地址须为 https（本地调试可用 localhost）'));
           const res = await fetch(au.toString(), { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-          if (!res.ok) throw new Error(L3('链接打不开（HTTP ' + res.status + '）：确认链接没写错、文章已发布且能公开访问，再重试',
-            'Link unreachable (HTTP ' + res.status + '): check the link is correct and publicly accessible, then retry',
-            'リンクを開けません（HTTP ' + res.status + '）：リンクが正しく公開されているか確認して再試行してください'));
-          md = (await res.text()).slice(0, 2000000);
+          if (!res.ok) throw new Error(fetchErrText(null, res.status));
+          // 第十七轮 B：正文流式封顶 2M 字符量级，不整包读进内存再截断
+          if (res.body && typeof res.body.getReader === 'function') {
+            const reader = res.body.getReader();
+            const dec = new TextDecoder();
+            let out = '';
+            for (;;) {
+              const part = await reader.read();
+              if (part.done) break;
+              out += dec.decode(part.value, { stream: true });
+              if (out.length > 2000000) { try { await reader.cancel(); } catch (e2) {} out = out.slice(0, 2000000); break; }
+            }
+            md = out + dec.decode();
+          } else {
+            md = (await res.text()).slice(0, 2000000);
+          }
         } finally { clearTimeout(to); run.controllers.delete(ctl); }
         checkStopped(run);
         await importMarkdown(md, log);
       } catch (e) {
         if (!isStoppedErr(e) && !run.stopped) {
-          log(t('✗ 抓取失败：') + e.message + t('。若是新站点，去扩展设置页保存一次该地址即可申请权限。'));
+          log(t('✗ 抓取失败：') + fetchErrText(e, 0) + t('。若是新站点，去扩展设置页保存一次该地址即可申请权限。'));
         }
       } finally { endImport(run); }
     };
@@ -2404,30 +2858,29 @@
       panel.style.right = 'auto';
       panel.style.bottom = 'auto';
       const move = (ev) => {
-        if (ev.pointerId !== artDragId) return;
+        if (ev.pointerId !== artDragId || ev.isTrusted === false) return;
+        if (ev.buttons === 0) { up(ev); return; } // 第十六轮 C：失焦丢 pointerup 后收尾，不留 artDragId 堵下一次拖动
         panel.style.left = Math.max(0, Math.min(window.innerWidth - 80, ev.clientX - dx)) + 'px';
         panel.style.top = Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - dy)) + 'px';
       };
       const up = (ev) => {
-        if (ev && ev.pointerId !== artDragId) return;
+        if (ev && ev.type !== 'blur' && ev.pointerId !== artDragId) return;
         artDragId = null;
         document.removeEventListener('pointermove', move);
         document.removeEventListener('pointerup', up);
         document.removeEventListener('pointercancel', up);
+        window.removeEventListener('blur', up);
       };
       document.addEventListener('pointermove', move);
       document.addEventListener('pointerup', up);
       document.addEventListener('pointercancel', up);
+      window.addEventListener('blur', up); // 第十六轮 C：失焦收尾
       e.preventDefault();
     });
     // 复制完整日志：截图截不全时，直接粘贴文本反馈
     panel.querySelector('#xam-art-copy-log').addEventListener('click', async (e) => { if (e.isTrusted === false) return; // 合成 click 不写剪贴板
-      try {
-        await navigator.clipboard.writeText(logEl.textContent);
-        log(t('日志已复制到剪贴板。'));
-      } catch (e) {
-        log(t('复制日志失败：') + e.message + t('（可拖大面板后截图）'));
-      }
+      if (await copyTextShared(logEl.textContent)) log(t('日志已复制到剪贴板。'));
+      else log(t('复制日志失败：') + t('剪贴板不可用') + t('（可拖大面板后截图）'));
     });
     const fileInput = panel.querySelector('#xam-art-file');
     panel.querySelector('#xam-art-go-file').addEventListener('click', (e) => { if (e.isTrusted === false) return; if (proGuard()) fileInput.click(); }); // 合成 click 不开文件选择

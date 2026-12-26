@@ -52,7 +52,7 @@
         headers: { 'authorization': WEB_BEARER, 'x-csrf-token': ct0() },
         signal: ctl.signal
       });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) { const e = new Error('http_' + r.status); e.status = r.status; throw e; } // 第十七轮 B：状态码只挂字段，文案在 catch 映射
       return await r.json();
     } finally { clearTimeout(to); }
   }
@@ -116,6 +116,15 @@
     return { ok: true, payload: payload };
   }
 
+  // 第十七轮 B：自查接口失败映射人话（429 等待/超时/断网），不拼状态码与英文原文进结果
+  function shadowErrText(e) {
+    if (e && e.status === 429) return t('X 暂时限流，请过几分钟再自查');
+    if (e && e.name === 'AbortError') return t('请求超时，X 响应太慢，请稍后再自查');
+    if (e && e.status >= 500) return t('X 服务端临时故障，请稍后再自查');
+    if (e && e.status) return t('X 返回异常，暂时无法判断，请稍后再自查');
+    return t('连不上 X，请检查网络后重试');
+  }
+
   /* ---------- 限流自查：只查本人，会话内推断 ---------- */
   async function doShadowban() {
     const handle = selfHandle();
@@ -126,14 +135,14 @@
         '&src=search_box&result_type=users&count=10');
       suggestion = BC.judgeTypeahead(j, handle);
     } catch (e) {
-      suggestion = { status: 'unknown', msg: t('搜索建议接口请求失败（') + String((e && e.message) || e) + t('），无法判断') };
+      suggestion = { status: 'unknown', msg: t('搜索建议接口请求失败：') + shadowErrText(e) + t('，无法判断') };
     }
     try {
       const j = await apiGet('/i/api/2/search/adaptive.json?q=' + encodeURIComponent('from:' + handle) +
         '&tweet_search_mode=live&count=5&query_source=typed_query&pc=1&spelling_corrections=0');
       search = BC.judgeSearchAdaptive(j, handle);
     } catch (e) {
-      search = { status: 'unknown', msg: t('搜索接口请求失败（') + String((e && e.message) || e) + t('），无法判断') };
+      search = { status: 'unknown', msg: t('搜索接口请求失败：') + shadowErrText(e) + t('，无法判断') };
     }
     const payload = BC.buildShadowbanPayload(handle, {
       search: search, ghost: BC.ghostUnknown(), search_suggestion: suggestion
