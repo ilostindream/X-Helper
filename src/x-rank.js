@@ -46,6 +46,7 @@
   var stale = { words: false, posts: false, global: false };
   var error = { words: '', posts: '', global: '' };
   var loading = { words: null, posts: null, global: null };
+  var failAt = { words: 0, posts: 0, global: 0 }; // 第十九轮 B：加载失败退避时刻，见 load()
   var globalCat = 'all', globalSort = 'views';
   var theme = 'light';
 
@@ -62,8 +63,8 @@
   function readPrefs(cb) {
     try {
       chrome.storage.local.get([SET_KEY, UI_KEY], function (res) {
-        var s = (res && res[SET_KEY]) || {};
-        var ui = (res && res[UI_KEY]) || {};
+        var s = (res && res[SET_KEY] && typeof res[SET_KEY] === 'object' && !Array.isArray(res[SET_KEY])) ? res[SET_KEY] : {};
+        var ui = (res && res[UI_KEY] && typeof res[UI_KEY] === 'object' && !Array.isArray(res[UI_KEY])) ? res[UI_KEY] : {}; // 第十七轮 C
         enabled = s.xRankEnabled !== false;
         showGlobal = s.xRankGlobal !== false;
         showZh = s.xRankGlobalZh !== false;
@@ -75,7 +76,7 @@
           rate: P.normalizeFilters(ui.filters || s.xRankFilters, 'rate'),
           views: P.normalizeFilters(ui.filters || s.xRankFilters, 'views')
         };
-        expanded = (ui.expanded && typeof ui.expanded === 'object') ? ui.expanded : {};
+        expanded = (ui.expanded && typeof ui.expanded === 'object' && !Array.isArray(ui.expanded)) ? ui.expanded : {};
         globalCat = P.GLOBAL_CATS.indexOf(ui.globalCat) >= 0 ? ui.globalCat : 'all';
         globalSort = P.GLOBAL_SORTS.indexOf(ui.globalSort) >= 0 ? ui.globalSort : 'views';
         if (!showGlobal && tab === 'global') tab = 'words';
@@ -97,6 +98,7 @@
     cache = { words: null, rate: null, views: null, global: null };
     meta = { words: null, posts: null, global: null };
     error = { words: '', posts: '', global: '' };
+    failAt = { words: 0, posts: 0, global: 0 };
   }
 
   /* ---------- 主题：跟随 X 当前明暗 ---------- */
@@ -143,6 +145,10 @@
       if (host && host.parentElement) host.remove();
       return false;
     }
+    // r42：宿主已挂载且目标仍在文档时跳过侧栏/落点查询
+    // （mutation churn 下 scheduleScan 每 400ms 触发）；8s 看门狗兜底校验。
+    if (host && host.isConnected && mountedTarget && mountedTarget.isConnected &&
+        host.parentElement === mountedTarget) return true;
     var sidebar = document.querySelector('[data-testid="sidebarColumn"]');
     if (!sidebar) return false;
     var target = findTarget(sidebar);
@@ -163,12 +169,21 @@
       var ahTimers = new WeakMap();
       var ahReveal = function (el) {
         if (!el || !el.classList) return;
-        el.classList.add('xp-scrolling');
+        if (!el.classList.contains('xp-scrolling')) el.classList.add('xp-scrolling');
         var prev = ahTimers.get(el);
-        if (prev) clearTimeout(prev);
-        ahTimers.set(el, setTimeout(function () { ahTimers.delete(el); el.classList.remove('xp-scrolling'); }, 1100));
+        if (prev) { prev.until = Date.now() + 1100; return; }
+        var st = { until: Date.now() + 1100, timer: 0 };
+        var arm = function () {
+          st.timer = setTimeout(function () {
+            var remain = st.until - Date.now();
+            if (remain > 0) { arm(); return; }
+            ahTimers.delete(el); el.classList.remove('xp-scrolling');
+          }, Math.max(0, st.until - Date.now()));
+        };
+        ahTimers.set(el, st);
+        arm();
       };
-      shadow.addEventListener('scroll', function (ev) { if (ev.isTrusted !== false && ev.target && ev.target.nodeType === 1) ahReveal(ev.target); }, true); // 合成 scroll 不露滚动条（open shadow 页面可达，同 onClick 口径）
+      shadow.addEventListener('scroll', function (ev) { if (ev.isTrusted !== false && ev.target && ev.target.nodeType === 1) ahReveal(ev.target); }, { capture: true, passive: true });
       shadow.addEventListener('wheel', function (ev) {
         if (ev.isTrusted === false) return; // 合成 wheel 不露滚动条
         var cur = ev && ev.target;
@@ -273,43 +288,76 @@
     var hasData = bucket === 'words' ? !!cache.words
       : (bucket === 'global' ? !!cache.global : !!(cache.rate || cache.views));
     if (!force && hasData) { render(); return; }
+    // 第十九轮 B：无缓存且上次加载失败未满 30s 时，非手动触发不再重试——
+    // 此前 scheduleScan 在 mutation 洪泛下每 400ms 重发 sendMessage + 双 render，
+    // 断网/榜单源故障时滚动全程陪跑。手动刷新（force）不受退避限制。
+    if (!force && !hasData && failAt[bucket] && Date.now() - failAt[bucket] < 30000) return;
     var token = {};
     loading[bucket] = token;
     error[bucket] = '';
     render();
+    // 第十七轮 B：后台无回音时 loading 必收尾（后台抓取 12s 封顶，这里 20s 兜底），不转圈到死
+    var loadTimer = setTimeout(function () {
+      if (loading[bucket] !== token) return;
+      loading[bucket] = null;
+      error[bucket] = t('榜单加载超时：网络太慢，稍后再点刷新，已有缓存不受影响'); failAt[bucket] = Date.now();
+      render();
+    }, 20000);
     try {
       chrome.runtime.sendMessage({ type: 'xam_xrank_get', kind: bucket,
         source: bucket === 'global' ? 'website' : source, force: force === true }, function (res) {
         void chrome.runtime.lastError;
         if (loading[bucket] !== token) return;
+        clearTimeout(loadTimer);
         loading[bucket] = null;
         var r = res || {};
         if (!r.ok || !r.data) {
-          error[bucket] = String(r.error || t('榜单加载失败'));
+          error[bucket] = String(r.error || t('榜单加载失败')); failAt[bucket] = Date.now();
           render();
           return;
         }
         try { absorb(bucket, r); }
-        catch (e) { error[bucket] = t('榜单数据解析失败：') + String(e && e.message || e); }
+        catch (e) { error[bucket] = t('榜单数据解析失败：') + String(e && e.message || e); failAt[bucket] = Date.now(); }
+        if (!error[bucket]) failAt[bucket] = 0;
         render();
       });
     } catch (e) {
+      clearTimeout(loadTimer);
       loading[bucket] = null;
-      error[bucket] = String(e && e.message || e);
+      error[bucket] = t('榜单加载失败：确认网络后点刷新重试'); failAt[bucket] = Date.now();
       render();
     }
   }
 
   function absorb(bucket, res) {
     var d = res.data;
-    fetched[bucket] = res.fetchedAt || Date.now();
-    stale[bucket] = !!res.stale;
+    // 第十七轮 B：空结果不覆盖已有榜单（解析为空视为失败，保留旧数据）
+    var parsedEmpty = false;
     if (bucket === 'global') {
+      var g0 = P.parseGlobalHtml(d);
+      parsedEmpty = !(g0.items && g0.items.length);
+      if (parsedEmpty && cache.global && cache.global.length) throw new Error(t('榜单暂时没有数据，已保留上次缓存'));
+    }
+    if (bucket === 'global') {
+      fetched[bucket] = res.fetchedAt || Date.now();
+      stale[bucket] = !!res.stale;
       var g = P.parseGlobalHtml(d);
       cache.global = g.items;
       meta.global = { generatedAt: g.generatedAt, date: g.date, total: g.total, cats: g.cats };
       return;
     }
+    if (bucket !== 'global') {
+      var probe = source === 'summary' ? P.normalizeSummary(d)
+        : bucket === 'words' ? { words: { topics: P.parseWordsHtml(d).topics }, posts: { rate: [1], views: [1] } }
+        : { words: { topics: [1] }, posts: P.normalizeHot(d) };
+      var probeEmpty = bucket === 'words' ? !(probe.words.topics && probe.words.topics.length)
+        : !(probe.posts.rate && probe.posts.rate.length) && !(probe.posts.views && probe.posts.views.length);
+      var hadData = bucket === 'words' ? !!(cache.words && cache.words.length)
+        : !!((cache.rate && cache.rate.length) || (cache.views && cache.views.length));
+      if (probeEmpty && hadData) throw new Error(t('榜单暂时没有数据，已保留上次缓存'));
+    }
+    fetched[bucket] = res.fetchedAt || Date.now();
+    stale[bucket] = !!res.stale;
     if (source === 'summary') {
       var s = P.normalizeSummary(d);
       if (bucket === 'words') {
@@ -599,11 +647,20 @@
     if (tab !== 'words') app.append(filtersNode());
     var bucket = bucketOf(tab);
     var list = el('div', 'xrk-list');
-    if (loading[bucket] && !cache[bucket] && !(bucket === 'posts' && (cache.rate || cache.views))) {
+    // 第十九轮 C：刷新失败但已有缓存时保留榜单、错误条置顶带重试，
+    // 不整表盖掉（文案说「缓存不受影响」界面却藏缓存不一致）；错误
+    // 文案本身已完整（后台/本地均带前缀与下一步），不再叠一层前缀。
+    var hasCache = bucket === 'posts'
+      ? !!((cache.rate && cache.rate.length) || (cache.views && cache.views.length))
+      : !!(cache[bucket] && cache[bucket].length);
+    if (loading[bucket] && !hasCache) {
       list.append(messageNode(tab === 'global' ? t('正在加载海外榜…') : t('正在加载榜单…'), false, null));
-    } else if (error[bucket]) {
-      list.append(messageNode(t('榜单加载失败：') + error[bucket], true, { label: t('重试'), name: 'refresh' }));
+    } else if (error[bucket] && !hasCache) {
+      list.append(messageNode(error[bucket], true, { label: t('重试'), name: 'refresh' }));
     } else {
+      if (error[bucket]) {
+        list.append(messageNode(error[bucket], true, { label: t('重试'), name: 'refresh' }));
+      }
       var items = [];
       if (tab === 'words') items = cache.words || [];
       else if (tab === 'global') items = P.filterGlobal(cache.global || [], globalCat, globalSort, onlyEn, 60);

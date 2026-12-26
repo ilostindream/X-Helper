@@ -17,7 +17,7 @@ const JA_TEXT = fs.readFileSync('src/i18n-ja.json', 'utf8');
 const EN = JSON.parse(EN_TEXT);
 
 // 1. 静态口径：未升版、WAR 不扩面、handler 回原文不回对象
-ok(JSON.parse(fs.readFileSync('manifest.json', 'utf8')).version === '1.9.282', '未升版');
+ok(JSON.parse(fs.readFileSync('manifest.json', 'utf8')).version === '1.9.283', '未升版');
 const war = JSON.stringify(JSON.parse(fs.readFileSync('manifest.json', 'utf8')).web_accessible_resources);
 ok(!war.includes('i18n-en') && !war.includes('i18n-ja'), 'WAR 不含词典 JSON');
 const handler = bg.slice(bg.indexOf("msg.type === 'xam:i18n-dict'"), bg.indexOf("msg.type === 'xam:i18n-dict'") + 600);
@@ -97,7 +97,7 @@ function makeCtx(opts) {
     ok(sent.length === 1 && I.getLang() === 'zh', '原文通道就绪前保持 zh');
     await tick(); await tick();
     ok(I.getLang() === 'en' && I.t('知道了') === 'Got it' && I.isDictLoaded('en'), '原文解析后翻转 en');
-    ok(Object.keys(I.EN).length === 4664, 'I18n.EN getter 指向接管词典');
+    ok(Object.keys(I.EN).length === 4111, 'I18n.EN getter 指向接管词典（起势热帖对齐 +3、跳过损坏键 +1、r23d 作者主页洞察 +45、r27a 行业参考单价 +3；2026-12-26 瘦身删孤儿词条 -678）');
   }
   // 4. 旧 dict 形兼容（round12a mock 口径不回归）
   {

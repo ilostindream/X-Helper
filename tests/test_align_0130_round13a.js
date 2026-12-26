@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 /* ---- 静态守卫：旧 window 守卫已除、document 分流与桥版防重在位 ---- */
 const brainSrc = read('src/ai-brain-core.js');
@@ -151,7 +151,7 @@ function i18nChecks() {
   vm.createContext(ctx);
   vm.runInContext(read('src/i18n-sw.js'), ctx);
   const { EN, JA } = ctx.XAM.I18n;
-  ok(Object.keys(EN).length === 28 && Object.keys(JA).length === 28, 'i18n-sw 子集仍 28 键（未扩面）');
+  ok(Object.keys(EN).length === 23 && Object.keys(JA).length === 23, 'i18n-sw 子集 23 键（第十七轮 B 错误文案改 L3 后瘦身，未扩面）');
   /* ai-brain createBrain tt 七键（Grok 调用失败与 background 共用）+
    * background 新可达路径 t 两键；classify/errorText 与 L3 为内联三语不查词典 */
   const usedKeys = ['当前页面无法访问 X Grok', '当前环境不支持 Pro 云端', '当前环境不支持自定义 API',
@@ -214,7 +214,7 @@ async function coldWakeChecks() {
   ok(listeners.onInstalled.length >= 2 && listeners.onConnect.length === 1 &&
      listeners.onAlarm.length === 1 && listeners.onStartup.length === 1,
     '冷唤醒 onInstalled/onConnect/onAlarm/onStartup 监听齐全');
-  ok((ctx.XAM.bgHandlers || []).length === 1, '冷唤醒新模块 bgHandlers 已注册（1，xbti/payout-feedback 已移除）');
+  ok((ctx.XAM.bgHandlers || []).length === 2, '冷唤醒新模块 bgHandlers 已注册（2：post-tracking+visibility，xbti/payout-feedback 已移除）');
   ok(ctx.XAM.I18n.getLang() === 'en', '冷唤醒 i18n 语言已按 settings 生效');
 
   const sender = { id: 'test-ext-id', frameId: 0, url: 'https://x.com/home', tab: { id: 7, windowId: 1 } };

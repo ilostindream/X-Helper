@@ -13,7 +13,7 @@ const EN = JSON.parse(fs.readFileSync('src/i18n-en.json', 'utf8'));
 const JA = JSON.parse(fs.readFileSync('src/i18n-ja.json', 'utf8'));
 
 // 1. 词典完整性：三语键全等（zh 键集 = en = ja），条数不缩水
-ok(Object.keys(EN).length === 4664 && Object.keys(JA).length === 4664, 'en/ja 各 4664 键（整合面板加 6 键，Stone 2026-12-22）');
+ok(Object.keys(EN).length === 4111 && Object.keys(JA).length === 4111, 'en/ja 各 4111 键（起势热帖对齐 +3、跳过损坏键 +1、r23d 作者主页洞察 +45、r27a 行业参考单价 +3；2026-12-26 瘦身删孤儿词条 -678）');
 ok(Object.keys(EN).every((k) => k in JA) && Object.keys(JA).every((k) => k in EN), 'en/ja 键集全等（顺序本就不同）');
 ok(Object.keys(EN).every((k) => typeof EN[k] === 'string' && typeof JA[k] === 'string'), '译文全为字符串');
 

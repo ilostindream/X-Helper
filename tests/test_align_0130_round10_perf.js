@@ -7,7 +7,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const mf = JSON.parse(read('manifest.json'));
 
-ok(mf.version === '1.9.282', '未升版');
+ok(mf.version === '1.9.283', '未升版');
 const start = mf.content_scripts.filter((c) => c.run_at === 'document_start');
 const idle = mf.content_scripts.filter((c) => c.run_at === 'document_idle');
 const startJs = start.flatMap((c) => c.js || []), idleJs = idle.flatMap((c) => c.js || []);

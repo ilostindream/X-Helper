@@ -87,9 +87,12 @@
   function normalizeList(list, limit) {
     if (!Array.isArray(list)) return [];
     var out = [];
+    var seen = new Set();
     for (var i = 0; i < list.length && out.length < (limit || 200); i++) {
       var p = normalizePost(list[i]);
-      if (p) out.push(p);
+      // 第十五轮 B：榜单源同 id 重复（数字/字符串、handle @/大小写形态）
+      // 此前双占榜位；保留首现（源排序靠前者），不占 limit 名额。
+      if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); }
     }
     return out;
   }
@@ -279,6 +282,10 @@
 
   function formatClock(value) {
     if (!value) return '';
+    // 第十五轮 A：2026-02-31 此前滚动显示 03-03；非法日历日不冒充更新时间。
+    var dm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+    if (dm) { var chk = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3]));
+      if (chk.getUTCFullYear() !== +dm[1] || chk.getUTCMonth() !== +dm[2] - 1 || chk.getUTCDate() !== +dm[3]) return ''; }
     var d = /^\d{9,13}$/.test(String(value))
       ? new Date(Number(String(value).length <= 10 ? Number(value) * 1000 : Number(value)))
       : new Date(value);
@@ -361,7 +368,7 @@
       });
     });
     if (!items.length) throw new Error(t('海外榜没有有效推文'));
-    items.sort(function (a, b) { return b.views - a.views; });
+    items.sort(function (a, b) { return b.views - a.views || b.likes - a.likes || String(b.id).localeCompare(String(a.id)); }); // 第十五轮 B：并列定序
     return {
       items: items,
       total: items.length,
@@ -381,9 +388,13 @@
         && (c === 'all' || p.category === c) && (onlyEn === false || p.lang === 'en');
     });
     out.sort(function (a, b) {
-      if (s === 'likes') return num(b.likes) - num(a.likes);
-      if (s === 'newest') return String(b.postedAt || '').localeCompare(String(a.postedAt || ''));
-      return num(b.views) - num(a.views);
+      // 第十五轮 B：主指标并列依次比次指标/时刻/id，不随源序抖
+      var d = s === 'likes' ? num(b.likes) - num(a.likes)
+        : s === 'newest' ? String(b.postedAt || '').localeCompare(String(a.postedAt || ''))
+        : num(b.views) - num(a.views);
+      return d || num(b.views) - num(a.views) || num(b.likes) - num(a.likes)
+        || String(b.postedAt || '').localeCompare(String(a.postedAt || ''))
+        || String(b.id || '').localeCompare(String(a.id || ''));
     });
     return out.slice(0, max);
   }

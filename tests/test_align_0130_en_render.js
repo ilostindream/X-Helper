@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 { // notification：metadata 暴露完整图节点字段（原版 main.js:11100）
   const s = read('src/content.js');
-  ok(/metadata: \(id\) => \{[\s\S]*?inReplyToStatusId: String\(base\.parentId \|\| ''\), mediaItems: storeMediaItems\(base\), isArticle: !!base\.isArticle/.test(s),
+  ok(/metadata: \(id\) => \{[\s\S]*?inReplyToStatusId: String\(base\.parentId \|\| ''\), quotedStatusId: String\(base\.quotedStatusId \|\| ''\),[\s\S]*?mediaItems: storeMediaItems\(base\), isArticle: !!base\.isArticle/.test(s),
     'metadata 暴露 inReplyToStatusId/mediaItems/isArticle');
   ok(s.includes("const type = x.t === 'photo' || x.type === 'photo' ? 'image'"), 'media 映射认 inject t/thumb 形状');
   ok(!s.includes('x && x.url ? { url: x.url'), '旧错误 media 映射已除');

@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const content = read('src/content.js'), inject = read('src/inject.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 /* ---- 1) notes LRU：读/写都刷新，淘汰最久未用 ---- */
 (async () => {
@@ -159,17 +159,17 @@ ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
   const ids = Object.keys(SP.MOOD_ICONS).sort();
   ok(ids.join(',') === 'flex,shock', 'share-poster 内嵌 2 张 mood');
   for (const id of ['flex', 'shock']) {
-    const file = fs.readFileSync(path.join(ROOT, 'icons/mood-' + id + '.png'));
-    const embedded = Buffer.from(SP.MOOD_ICONS[id].split(',')[1], 'base64');
-    ok(file.equals(embedded), 'mood-' + id + ' 文件与内嵌逐字节相同');
+    // 2026-12-26 瘦身：原图文件已删，只留内嵌单份
+    ok(!fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood-' + id + ' 原图已删');
+    ok(SP.MOOD_ICONS[id].startsWith('data:image/png;base64,'), 'mood-' + id + ' 内嵌保留');
   }
   for (const id of ['humble', 'milestone', 'hype', 'omg', 'mindblown', 'speechless']) {
     ok(!fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood-' + id + ' 已删');
   }
   const war = JSON.parse(read('manifest.json')).web_accessible_resources
     .flatMap((e) => e.resources).filter((r) => r.includes('mood-')).sort();
-  ok(war.join(',') === 'icons/mood-flex.png,icons/mood-shock.png',
-    'WAR mood 暴露面 2 张');
+  ok(war.join(',') === '',
+    'WAR mood 暴露面 0 张（第十八轮 B 删 WAR；2026-12-26 瘦身删原图文件）');
   ok(read('src/share-poster.js').includes('2 套情绪模板'), '模板精简口径已注文件头');
 
   console.log('align-0129-round9b: ' + n + ' passed, 0 failed');

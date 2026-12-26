@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, m); n++; }; // JSON 归一 vm realm 原型
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.282', '未升版');
+ok(manifest.version === '1.9.283', '未升版');
 eq(manifest.permissions, ['storage', 'unlimitedStorage', 'alarms'], '权限未扩大');
 const isolated = manifest.content_scripts[1];
 const js = [...isolated.js, ...manifest.content_scripts[2].js]; // 第五轮 B：面板模块挪 document_end，相对顺序按 start+end 拼接核
@@ -23,7 +23,9 @@ ok(idx('src/payout-history.js') > 0 && !js.some((p) => p.includes('payout-feedba
 ok(idx('src/store/notification-people/actions.js') === idx('src/author-card.js') + 1 &&
    idx('src/store/notification-people/index.js') === idx('src/author-card.js') + 2 &&
    idx('src/store/notification-parent/velocity.js') === idx('src/author-card.js') + 3 &&
-   idx('src/store/notification-parent/index.js') === idx('src/author-card.js') + 4, 'notification 组紧随 author-card（0.1.36 velocity 在 parent 前，原版相对顺序）');
+   idx('src/store/notification-parent/resurface-rules.js') === idx('src/author-card.js') + 4 &&
+   idx('src/store/notification-parent/resurface.js') === idx('src/author-card.js') + 5 &&
+   idx('src/store/notification-parent/index.js') === idx('src/author-card.js') + 6, 'notification 组紧随 author-card（0.1.45 resurface 在 parent 前，原版相对顺序）');
 const pt = ['media', 'notice', 'dialog', 'panel', 'index'].map((x) => 'src/pro/post-tracking/' + x + '.js');
 ok(pt.every((p, i) => idx(p) === idx(pt[0]) + i), 'post-tracking 五件顺序 media/notice/dialog/panel/index');
 ok(!js.some((p) => p.includes('xbti')), 'xbti content script 已移除');
@@ -32,8 +34,9 @@ js.forEach((p) => ok(exists(p), 'content script 存在 ' + p));
 isolated.css.forEach((p) => ok(exists(p), 'css 存在 ' + p));
 const war = manifest.web_accessible_resources[0].resources;
 ['src/pro/post-tracking/goal-spirits.webp',
- 'icons/tpl-surprise.png', 'icons/draft-spirits.png',
- 'icons/loading-spirits.png'].forEach((p) => ok(war.includes(p), 'WAR 含 ' + p));
+ 'icons/tpl-surprise.png'].forEach((p) => ok(war.includes(p), 'WAR 含 ' + p));
+['icons/draft-spirits.png', 'icons/loading-spirits.png'].forEach((p) =>
+  ok(war.includes(p), 'WAR 含 r23d 作者主页洞察空态真引用的 ' + p));
 ok(!war.some((p) => p.includes('xbti') || p.includes('loading-dance')), 'WAR 无 xbti/loading-dance 资源');
 ['src/pro/post-tracking/goal-spirits.webp',
  'icons/tpl-surprise.png'].forEach((p) =>
@@ -57,7 +60,7 @@ const newFiles = [];
 })('src/pro');
 for (const f of newFiles) {
   const body = read(f).split('\n')
-    .filter((l) => !/对齐 XGuru 0\.1\.3\d/.test(l) && !l.trim().startsWith('//'))
+    .filter((l) => !/对齐 XGuru 0\.1\.\d+/.test(l) && !l.trim().startsWith('//'))
     .join('\n');
   ok(!/xguru|蓝 ?V ?大神/i.test(body), '品牌残留零 ' + f);
   ok(!/\bXP\b/.test(body), '命名空间 XP→XAM ' + f);

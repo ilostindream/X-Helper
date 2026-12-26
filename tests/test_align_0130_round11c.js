@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 /* manifest 前提不变：三模块+css 仍 document_idle，版本未升 */
 const mf = JSON.parse(read('manifest.json'));
-ok(mf.version === '1.9.282', '未升版');
+ok(mf.version === '1.9.283', '未升版');
 const idleJs = mf.content_scripts.filter((c) => c.run_at === 'document_idle').flatMap((c) => c.js || []);
 const startJs = mf.content_scripts.filter((c) => c.run_at === 'document_start').flatMap((c) => c.js || []);
 for (const f of ['src/article-import.js', 'src/qr-core.js', 'src/share-poster.js']) {

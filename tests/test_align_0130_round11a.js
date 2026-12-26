@@ -10,13 +10,13 @@ const size = (p) => fs.statSync(path.join(ROOT, p)).size;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m); n++; }; // JSON 归一跨 vm realm 原型
 
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 /* ---- 1) importScripts 清册锁定：移出两大件、只在顶层调用一次 ---- */
 const bg = read('src/background.js');
 const EXPECTED = ['text-core.js', 'sw-core.js', 'i18n-sw.js', 'ai-brain-core.js',
   'license-core.js', 'update-state-core.js', 'update-check-background.js',
-  'pro/post-tracking/background.js'];
+  'pro/post-tracking/background.js', 'store/visibility/background.js'];
 ok(bg.includes("importScripts('" + EXPECTED.join("', '") + "')"), 'SW importScripts 清册');
 ok(!/'settings\.js'|'workbench-core\.js'/.test(bg.split('\n').find((l) => l.startsWith('importScripts')) || ''),
   'settings/workbench-core 已移出 SW 闭包');
@@ -28,7 +28,7 @@ ok((bg.match(/XAM\.AccountSwitch/g) || []).length === 2, '换仓两处改走 Acc
 
 /* ---- 2) 闭包字节预算（防回退）：background 本体+importScripts 全件 ---- */
 const closure = size('src/background.js') + EXPECTED.reduce((s, f) => s + size('src/' + f), 0);
-ok(closure < 300000, 'SW 闭包 <300KB（round11 瘦身前 1,402,409；round12 i18n 拆分后实测 271,759，留约 28KB 余量），实际 ' + closure);
+ok(closure < 320000, 'SW 闭包 <320KB（round11 瘦身前 1,402,409；round12 i18n 拆分后 271,759；第十九轮 A 追踪本地趋势历史入 SW +2.6KB 预算 300→305KB；第二十三轮 F visibility 本地存储服务入 SW +8.7KB 预算 305→315KB；第二十九轮 C 错误恢复/异常数据修复入 SW +4.2KB 预算 315→320KB），实际 ' + closure);
 ok(size('src/sw-core.js') < 12000, 'sw-core <12KB，实际 ' + size('src/sw-core.js'));
 
 /* ---- 3) storageKeys 双跑：sw-core vs settings.js gapfill55-pure ---- */

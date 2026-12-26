@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wb = read('src/workbench.js'), inject = read('src/inject.js'), content = read('src/content.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 // A1 workbench 合成事件守卫 + clear confirm
 ok(wb.includes('function untrustedEvent(e)') && wb.includes('function syntheticClick(el)'), '合成事件守卫助手');
@@ -65,7 +65,7 @@ ok(!content.includes('tweetDataStore.set(idKey') && !content.includes('tweetData
 ok(wb.includes('迁移确认写成功后才删旧值'), 'UI 偏好迁移确认后删旧值');
 ok(wb.includes('读失败不置 loaded'), 'UI 偏好读失败不覆盖存量');
 // 性能低项
-ok(content.includes('bkContains.delete(id); return null;'), '书签缓存过期删除');
+ok(content.includes('bkContains.delete(k); return null;'), '书签缓存过期删除（第三十三轮 C 按 owner 分账键）');
 
 // C 残留清理
 ok(!read('src/options.css').includes('.media-item'), '媒体备份 CSS 清除');

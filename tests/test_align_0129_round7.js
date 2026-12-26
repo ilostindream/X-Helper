@@ -72,7 +72,7 @@ const checkAsync = async (name, fn) => { try { await fn(); pass++; console.log('
     if (fs.existsSync(checklist)) assert.ok(!fs.readFileSync(checklist, 'utf8').includes('配对成功时自动同步'));
     else console.log('skip store-assets checklist (未入仓)');
     assert.ok(!read('STORE.md').includes('我们不收集数据'));
-    assert.ok(read('STORE.md').includes('grok.com 查询 Grok 额度'));
+    assert.ok(read('STORE.md').includes('自动向 grok.com 查询 Grok 周额度'));
     assert.ok(read('STORE.md').includes('xhelper.yoxp.com'));
     assert.ok(read('CHANGELOG.md').includes('v1.9.279 — 对齐商店版 0.1.29–0.1.31 定版'));
   });
@@ -80,7 +80,7 @@ const checkAsync = async (name, fn) => { try { await fn(); pass++; console.log('
   check('manifest homepage_url 与无障碍死选择器已修', () => {
     const man = JSON.parse(read('manifest.json'));
     assert.strictEqual(man.homepage_url, 'https://xhelper.yoxp.com/');
-    assert.strictEqual(man.version, '1.9.282');
+    assert.strictEqual(man.version, '1.9.283');
     assert.ok(read('src/reply-review.css').includes('#xam-rv-root :focus-visible'));
     assert.ok(!read('src/reply-review.css').includes('.xrr-root :focus-visible'));
   });

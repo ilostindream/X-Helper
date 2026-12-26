@@ -5,13 +5,13 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-// C1 年报 mood 图 + WAR
+// C1 mood 图（第十八轮 B 起不进 WAR；2026-12-26 瘦身删原图文件，只留内嵌 data URI）
 for (const id of ['flex', 'shock'])
-  ok(fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood icon ' + id);
+  ok(!fs.existsSync(path.join(ROOT, 'icons/mood-' + id + '.png')), 'mood 原图已删 ' + id);
 const manifest = JSON.parse(read('manifest.json'));
 const war = JSON.stringify(manifest.web_accessible_resources);
-ok(war.includes('icons/mood-shock.png'), 'WAR 含 mood 图');
-ok(manifest.version === '1.9.282', '未升版');
+ok(!war.includes('icons/mood-shock.png'), 'WAR 不含 mood 图（第十八轮 B：内嵌 data URI 无需 WAR）');
+ok(manifest.version === '1.9.283', '未升版');
 
 // C2/C3/C5 workbench 逻辑
 const wb = read('src/workbench.js');

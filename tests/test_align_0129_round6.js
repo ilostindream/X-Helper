@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wb = read('src/workbench.js'), opt = read('src/options.js'), bg = read('src/background.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 // A onboarding 状态机
 ok(wb.includes('xam_onboard_started_v1') && wb.includes('if (!onboardStartedMap[oh]) return'), '庆祝须曾未齐才弹');
@@ -27,7 +27,7 @@ ok(wb.includes("data-analysis=\"stop\"") && wb.includes("data-analysis=\"retry\"
 
 // B 导入导出
 ok(opt.includes('metaExtra') && opt.includes('notesTomb') && opt.includes('stripTplCreds'), '墓碑导出+模板凭据剥离');
-ok(bg.includes('跨账号导入') && bg.includes('vault[curAcct] = stash'), '跨账号 stash 入 vault（round9 搬 background 串行段）');
+ok(bg.includes('跨账号导入') && bg.includes('vault.set(curAcct, stash)'), '跨账号 stash 入 vault（round9 搬 background 串行段）');
 ok(opt.includes('合并导入：备注合并保留') && opt.includes('备份将开启'), '确认框披露+合并语义');
 ok(opt.includes('Date.now() + 30 * 60000') && opt.includes('Date.now() + 7 * 86400000'), '闸门/静默导入钳制');
 ok(read('src/settings.js').includes('xam_workbench_pos_v1'), '面板位置随 UI 导出');

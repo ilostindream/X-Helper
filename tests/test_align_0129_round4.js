@@ -8,7 +8,7 @@ const wb = read('src/workbench.js'), css = read('src/workbench.css');
 const sprite = read('src/ai-sprite-core.js'), front = read('src/ai-sprite-front.js');
 const rr = read('src/reply-review.js'), rrcss = read('src/reply-review.css');
 const content = read('src/content.js');
-ok(JSON.parse(read('manifest.json')).version === '1.9.282', '未升版');
+ok(JSON.parse(read('manifest.json')).version === '1.9.283', '未升版');
 
 // A1 thinker 部件动效
 ok(sprite.includes('THINKING_MASCOT_SVG') && sprite.includes('class="an-head"') && sprite.includes('class="an-paw"') && sprite.includes('cx="100"'), 'thinker SVG 部件齐全');
@@ -25,7 +25,7 @@ ok(!wb.includes('xwb-bm-opack-desc'), 'opack 无源 desc 行撤除');
 
 // A3 整屏 history
 ok(wb.includes('histStageHtml') && wb.includes("L3('历史对话'") && wb.includes('xwb-an-history'), '整屏 history 阶段');
-ok(css.includes('.xwb-an-history{height:min(394px,calc(100dvh - 245px))'), 'history 几何原版值');
+ok(css.includes('.xwb-an-history{scrollbar-gutter:stable;height:min(394px,calc(100dvh - 245px))'), 'history 几何原版值（0.1.45 加 scrollbar-gutter）');
 ok(wb.includes("if (act === 'hist-all') { analysisHistAll = true; analysisHistOpen = false;"), 'hist-all 进阶段关菜单');
 
 // A4 desk pack 结构
@@ -33,7 +33,7 @@ ok(wb.includes('xwb-skill-pack-wrap') && wb.includes('xwb-skill-caption'), 'desk
 ok(css.includes('.xwb-skill-pack-wrap h4{font-size:14px;margin:0 0 7px'), 'desk h4 原版规格');
 
 // B1 切号不继承 flat 镜像
-ok(rr.includes('savedAll.byAccount ? ((self0 && savedAll.byAccount[self0]) || {}) : savedAll'), '巡检切号空账');
+ok(rr.includes('plainRR(savedAll.byAccount) ? (plainRR(self0 && savedAll.byAccount[self0]) ? savedAll.byAccount[self0] : {}) : savedAll'), '巡检切号空账'); // 第十七轮 C：byAccount 畸形守卫
 ok(front.includes('byAccount 已存在：flat 是上一账号镜像'), '精灵切号空账');
 // B2 persona/免打扰分账往返
 ok(wb.includes('function spriteAcctState') && wb.includes('function spriteStateWith'), '精灵状态分账助手');
@@ -61,7 +61,7 @@ ok(wb.includes('const topicAtStart = analysisTopic'), '分析话题代际捕获'
 // C4 对标 owner
 ok((wb.match(/ownerAtStart/g) || []).length >= 4, '对标拉取 owner 守卫');
 // C5/C6/C7
-ok(wb.includes("navigator.clipboard.writeText(ta ? ta.value : '').then("), 'article-copy 异步失败分支');
+ok(wb.includes("copyTextShared(txt).then((ok) => showFlash(ok ? t('已复制')"), 'article-copy 异步失败分支（第十六轮 C 统一复制通道）');
 ok(wb.includes('window.__xamWbVoiceBound'), 'voice 全局监听只绑一次');
 ok(content.includes("renderToast(t('上一份草稿还在插入中，请稍 1~2 秒再试'));\n      if (cb) cb(false);"), 'insertReply 拦截回调');
 

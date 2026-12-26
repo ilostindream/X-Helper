@@ -28,8 +28,10 @@
   // 商店版 view.js:129-133 fmtRange：日期区间中文「 ～ 」、英文「 – 」；金额区间 view.js:1942 英文「–」无空格
   const rngSep = () => (lang() === 'en' ? ' – ' : ' ～ ');
   const moneySep = () => (lang() === 'en' ? '–' : ' ～ ');
-  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
+  const esc = (typeof window !== 'undefined' && window.XAM && window.XAM.Text && window.XAM.Text.esc) || ((s) => String(s == null ? '' : s).replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff9-\ufffb]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|\udb40[\udc20-\udc7f]|\udb40\udc01/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))); // 统一口径 text-core
   const $ = (id) => document.getElementById(id);
+  // 第十六轮 C：统一复制通道（text-core copyText：拒绝降级 execCommand、空文本不覆盖剪贴板）
+  const copyTextShared = (txt) => { const T = G.XAM && G.XAM.Text; if (T && T.copyText) return T.copyText(txt); try { return navigator.clipboard.writeText(String(txt || '')).then(() => true, () => false); } catch (e) { return Promise.resolve(false); } };
   // 商店版 view.js:4187-4190 radarPostUrl：只认 x.com 的 url，否则数字 id
   // 拼 i/status，再否则为空（调用方据此渲染非链接容器，不留 # 死链）
   const radarPostUrl = (x) => /^https:\/\/(?:www\.)?x\.com\//.test(String((x && x.url) || ''))
@@ -62,6 +64,23 @@
   const ADVICE_KEY = 'xam_exposure_advice_v1'; // 蓝V洞察 AI 卡缓存（exposure-advice） // AI趋势解读缓存（按账号隔离，2h内复用）
   const POS_KEY = 'xam_workbench_pos_v1';
   const TWEET_SRC = '__XAM_TWEETS__';
+  // 第十七轮 C 存储损坏恢复：盘上值字符串/数组冒充对象时 Object.assign
+  // 产下标键写回扩散；读-改-写与状态载入一律 plain 守卫。
+  const plainW = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // 热点同步记录归一：字段白名单 + 时间戳不超前（远期 retryAt+429 此前
+  // 连手动刷新永久拦截），坏记录降级为空记录照常同步。
+  function normHotRecW(raw) {
+    if (!plainW(raw)) return null;
+    const now = Date.now();
+    const ts = (v) => (typeof v === 'number' && isFinite(v) && v > 0 && v <= now + 3600000) ? v : 0;
+    return {
+      successAt: ts(raw.successAt),
+      status: (typeof raw.status === 'number' && isFinite(raw.status)) ? raw.status : 0,
+      failCount: (typeof raw.failCount === 'number' && isFinite(raw.failCount) && raw.failCount > 0) ? Math.min(1000, Math.floor(raw.failCount)) : 0,
+      retryAt: ts(raw.retryAt),
+      reason: typeof raw.reason === 'string' ? raw.reason.slice(0, 32) : '',
+    };
+  }
 
   // 线性图标（自绘，非外部素材）：Tab 与工具按钮统一描边风格
   const svg = (d, vb) => '<svg viewBox="' + (vb || '0 0 24 24') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -85,6 +104,7 @@
     plus: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',
     history: svg('<path d="M4 12a8 8 0 1 1 2.3 5.6M4 12H2.5M4 12l1.8-1.8" transform="translate(1 0)"/><path d="M12 8v4l3 2"/>'),
     lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>',
+    tabGeneral: '<svg class="tab-ic" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 11.5h11"/><circle cx="5.5" cy="4.5" r="1.6" fill="var(--bg)"/><circle cx="10.5" cy="11.5" r="1.6" fill="var(--bg)"/></svg>', // 原版 0.1.45 view.js:2500 ICONS.tabGeneral
     sliders: svg('<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>'),
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
     importPack: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V15M7.5 10.5 12 15 16.5 10.5"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
@@ -166,6 +186,22 @@
     const desc = rows.map(([k, v]) => k + ' ' + v).join(', ');
     return '<span class="xwb-radar-acceleration" tabindex="0" role="group" aria-label="' + esc(label) +
       '" aria-description="' + esc(desc) + '" title="' + esc(desc) + '">↗ ' + esc(label) + '</span>';
+  };
+  // 0.1.45 view.js radarViews：浏览量徽章（图标+缩写数），互动率进悬停明细/aria
+  const radarViewsHtml = (x) => {
+    // 第二十轮 A：原版 radarViews 传原值靠 Number.isFinite 判定缺失；
+    // Number(null/''/true) 会把缺失浏览量编成 0、缺失互动率编成 0.0%。
+    const views = x && typeof x.views === 'number' ? x.views : NaN;
+    const engRate = x && typeof x.engRate === 'number' ? x.engRate : NaN;
+    if (!Number.isFinite(views) && !Number.isFinite(engRate)) return '';
+    const title = L3('浏览量', 'Views', '表示数');
+    const value = exactCount(views);
+    const label = L3('互动率', 'Engagement rate', 'エンゲージメント率');
+    const rate = Number.isFinite(engRate) ? (engRate * 100).toFixed(1) + '%' : '—';
+    const fmt = (G.XAM && G.XAM.view && G.XAM.view.fmtCount) ? G.XAM.view.fmtCount(views) : value;
+    return '<span class="xwb-radar-views" tabindex="0" role="group" aria-label="' + esc(title + ' ' + value) +
+      '" aria-description="' + esc(label + ' ' + rate) + '" title="' + esc(title + ' ' + value + ' · ' + label + ' ' + rate) + '">' +
+      IC.tabMe + '<span class="xwb-radar-view-count">' + esc(fmt) + '</span></span>';
   };
   // 支付 logo 照原版 view.js:1257-1289
   const PAY_LOGOS = {
@@ -458,7 +494,7 @@
   function isNoSidebarRoute() {
     return /^\/(messages|i\/account_analytics|i\/jf\/|settings\/)/.test(location.pathname);
   }
-  function findSearchBar(col) {
+  function findSearchBarUncached(col) {
     const form = col.querySelector('form[role="search"]') || col.querySelector('[data-testid="SearchBox_Search_Input"]');
     if (!form) return null;
     let el = form;
@@ -483,9 +519,29 @@
     }
     return candidate;
   }
+  let searchBarCache = null; // { col, bar, at }
+  function findSearchBar(col) {
+    if (!col) return null;
+    if (searchBarCache && searchBarCache.col === col) {
+      const age = Date.now() - searchBarCache.at;
+      if (searchBarCache.bar) {
+        if (age < 2500 && searchBarCache.bar.isConnected && col.contains(searchBarCache.bar)) return searchBarCache.bar;
+      } else if (age < 800) return null;
+    }
+    const bar = findSearchBarUncached(col);
+    searchBarCache = { col: col, bar: bar, at: Date.now() };
+    return bar;
+  }
+  let sidebarColCache = null; // { el, at }
   function findSidebarColumn() {
+    // r42：800ms 巡检每轮全文档查侧栏；缓存节点仍挂载即复用，
+    // X 重建侧栏后 isConnected 失效自动重查。
+    // r29a：加 2.5s 过期——React 复用节点改作他用/路由换栏后旧节点
+    // 仍挂载，isConnected 查不出，工作台落点永久错位。
+    if (sidebarColCache && sidebarColCache.el.isConnected &&
+        Date.now() - sidebarColCache.at < 2500) return sidebarColCache.el;
     const byTestId = document.querySelector('[data-testid="sidebarColumn"]');
-    if (byTestId) return byTestId;
+    if (byTestId) { sidebarColCache = { el: byTestId, at: Date.now() }; return byTestId; }
     if (typeof window === 'undefined' || window.innerWidth < 980) return null;
     const primary = document.querySelector('[data-testid="primaryColumn"]');
     const header = document.querySelector('header');
@@ -502,8 +558,9 @@
         if (r.width >= 260 && r.width <= 480 && r.left >= window.innerWidth * 0.5) best = el;
         el = el.parentElement;
       }
-      if (best) return best;
+      if (best) { sidebarColCache = { el: best, at: Date.now() }; return best; }
     }
+    sidebarColCache = null;
     return null;
   }
   const EMBED_GAP = 12;
@@ -578,22 +635,31 @@
   }
   function stopDockObserver() {
     if (dockObserver) { dockObserver.disconnect(); dockObserver = null; }
+    if (dockObsTimer) { clearTimeout(dockObsTimer); dockObsTimer = 0; }
   }
+  let dockObsLastSyncAt = 0, dockObsTimer = 0;
   function startDockObserver() {
     if (dockObserver || !document.documentElement || typeof MutationObserver === 'undefined') return;
     dockObserver = new MutationObserver(() => {
-      if (dockObsRaf) return;
-      dockObsRaf = requestAnimationFrame(() => {
-        dockObsRaf = 0;
+      if (dockObsRaf || dockObsTimer) return;
+      const run = () => {
+        dockObsRaf = 0; dockObsTimer = 0;
         if (Date.now() > dockObsUntil) { stopDockObserver(); return; }
+        const wait = 200 - (Date.now() - dockObsLastSyncAt);
+        if (dockObsLastSyncAt && wait > 0) { dockObsTimer = setTimeout(run, wait); return; }
+        dockObsLastSyncAt = Date.now();
         syncDockMount();
-      });
+      };
+      dockObsRaf = requestAnimationFrame(run);
     });
     dockObserver.observe(document.documentElement, { childList: true, subtree: true });
   }
   function fallbackFloat() {
     if (!root) return;
     const wasEmbedded = dockEmbedded;
+    // 贴边→悬浮形态切换撞上在飞弹簧：旧弹簧按嵌入顶锚算的轮廓与
+    // 新挂载点脱节，先结算再搬移（常态悬浮巡检不打断动画）
+    if (wasEmbedded || (root.parentElement !== document.body && document.body)) cancelPanelMotion();
     dockEmbedded = false;
     root.classList.remove('xwb-embedded');
     if (root.parentElement !== document.body && document.body) document.body.appendChild(root);
@@ -638,6 +704,7 @@
       const needMove = root.parentElement !== slot.container || !root.isConnected ||
         (slot.after && root.previousElementSibling !== slot.after) ||
         (slot.before && root.nextElementSibling !== slot.before);
+      if (needMove || !dockEmbedded) cancelPanelMotion(); // 悬浮→贴边/换槽位同上先结算
       if (needMove) {
         if (slot.after && slot.after.parentElement === slot.container) {
           slot.container.insertBefore(root, slot.after.nextSibling);
@@ -664,6 +731,7 @@
     // 路由白名单（对齐 XGuru 商店版）：主页/探索/通知/搜索/历史/创作者后台/
     // 数据分析/帖子详情/本人主页才显示，其余完全隐藏。
     root.hidden = !C.panelRouteAllowed(location.pathname, panelHandle());
+    if (root.hidden) cancelPanelMotion(); // 路由隐藏不留 unfolding/inert 叠层，回来即终态
     if (root.hidden && updateCtrl) updateCtrl.hide();
     checkContextInvalidated();
     if (root.hidden) { try { hideSpiritMenu(); } catch (e) {} try { closeAnalysis(); } catch (e) {} try { closeExposure(); } catch (e) {} try { closeGallery(); } catch (e) {} try { closePatrolSettings(); } catch (e) {} try { closeBreakdown(); } catch (e) {} try { hideTip(); } catch (e) {} try { hideSpotlight(); } catch (e) {} try { metricQueue = []; closeMetric(); } catch (e) {} try { if (periodHost) { periodHost.remove(); periodHost = null; } } catch (e) {} } // 原版 hidePanelUi 清 tip/spotlight/metric 队列，防残留私信/设置页   // 残留全屏 portal 一并清，防路由切换后空壳拦截整页点击
@@ -754,9 +822,9 @@
         { status: patch.status || null, progress: (patch.progress || []).length, analyticsLocked: !!patch.analyticsLocked });
       chrome.storage.local.get([EARN_META], (r) => {
         if (chrome.runtime && chrome.runtime.lastError) return;
-        const meta = Object.assign({}, (r && r[EARN_META]) || {}, patch, { updatedAt: Date.now() });
+        const prev = plainW(r && r[EARN_META]) ? r[EARN_META] : {};
+        const meta = Object.assign({}, prev, patch, { updatedAt: Date.now() });
         // 已有发放/累计时不让页面残留文案把 enrolled 降级成 paused/pending
-        const prev = (r && r[EARN_META]) || {};
         if ((prev.status === 'enrolled' || (Array.isArray(prev.payouts) && prev.payouts.length)) &&
             patch.status && patch.status !== 'enrolled') meta.status = 'enrolled';
         chrome.storage.local.set({ [EARN_META]: meta });
@@ -779,9 +847,17 @@
     const limit = onRewards ? 30 : 15;
     let tries = 0;
     let lastSig = '';
+    const watchStartedAt = Date.now();
     const check = () => {
+      // 第三十三轮 B：离开路由/超墙钟先停（此前滚动跳过在路由检查之前，
+      // 导航走后长滚期间 700ms 定时器一直空转、巡检窗口被无限拉长）
+      if ((location.pathname || '') !== path || Date.now() - watchStartedAt > 45000) {
+        if (rewardsWatchTimer) { clearInterval(rewardsWatchTimer); rewardsWatchTimer = null; }
+        return;
+      }
+      if (tries && G.XAM && G.XAM.isScrolling && G.XAM.isScrolling()) return; // 第三十二轮 D：滚动期不读 main innerText 强制布局，不计次停滚续查
       tries++;
-      if ((location.pathname || '') !== path || tries > limit) {
+      if (tries > limit) {
         if (rewardsWatchTimer) { clearInterval(rewardsWatchTimer); rewardsWatchTimer = null; }
         return;
       }
@@ -801,7 +877,8 @@
   // 不整页重渲染。秒级口径照原版：<10s 刚刚、<60s X秒前、<1h X分钟前（无空格）、
   // <24h X小时前、>=24h 走 fmtAgo 的 X 天前（round）；JA 为咱们增补同构。
   function hotPostAge(createdAt, now, langCode) {
-    const ts = Number(createdAt) || 0;
+    let ts = Number(createdAt) || 0;
+    if (ts >= 1e9 && ts < 1e11) ts *= 1000; // 第十五轮 A：秒级漂移
     if (!(ts > 0)) return '—';
     const sec = Math.max(0, Math.floor(((Number(now) || Date.now()) - ts) / 1000));
     if (sec < 10) return langCode === 'en' ? 'Just now' : langCode === 'ja' ? 'たった今' : '刚刚';
@@ -866,6 +943,9 @@
   function shell() {
     shellLang = (G.XAM.I18n && G.XAM.I18n.getLang && G.XAM.I18n.getLang()) || 'zh';
     return '' +
+      // 大工作台左侧拖动手柄（原版 view.js renderMoveGrip('panel-grip')，styles.js:4668-4696）：
+      // hover 才出现，挂 root 左缘外（卡片 overflow:hidden 会裁），收起态由迷你卡手柄接替。
+      '<button type="button" class="xwb-panel-grip" id="xwbPanelGrip" aria-label="' + esc(L3('拖动或用方向键移动窗口', 'Drag or use the arrow keys to move this window', 'ドラッグまたは方向キーでウィンドウを移動')) + '" title="' + esc(L3('拖动或用方向键移动窗口', 'Drag or use the arrow keys to move this window', 'ドラッグまたは方向キーでウィンドウを移動')) + '"></button>' +
       '<section class="xwb-card" role="region" aria-label="' + t('创作工作台') + '">' +
       '<div class="xwb-head" id="xwbHead">' +
         '<div class="xwb-id"><div class="xwb-ava" id="xwbAva">@</div>' +
@@ -894,17 +974,23 @@
         '<button type="button" class="xwb-tab' + (tab === 'bench' ? ' on' : '') + '" data-tab="bench" role="tab" aria-selected="' + (tab === 'bench') + '">' + IC.bench + t('对标') + '<i class="xwb-tabnum" id="xwbBenchNum"></i></button>' +
       '</div>' +
       '<div class="xwb-body" id="xwbBody"></div>' +
-      '<div class="xwb-foot"><span class="xwb-foot-meta"><span class="xwb-sync xwb-sync-st" id="xwbSync" role="status" aria-live="polite"><i></i><span>' + esc(t('本地数据')) + '</span></span>' + versionBtnHtml('xwb-foot-ver') + '</span>' +
+      // 底栏照原版 view.js:780-794 renderFoot：左 foot-meta（同步行+版本号下行），
+      // 中「更新数据」chip，右 links 三 chip；版本号显咱们自己的（extVersion 读 manifest）
+      '<div class="xwb-foot"><div class="xwb-foot-meta"><div class="xwb-foot-sync-row"><span class="xwb-sync xwb-sync-st" id="xwbSync" role="status" aria-live="polite"><i></i><span>' + esc(t('本地数据')) + '</span></span></div>' + versionBtnHtml('xwb-foot-ver') + '</div>' +
+        '<button type="button" lang="' + (shellLang === 'en' ? 'en' : shellLang === 'ja' ? 'ja' : 'zh') + '" class="xwb-foot-chip xwb-foot-update" id="xwbFootUpdate" data-act="sync-now">' + IC.refresh + '<span>' + esc(L3('更新数据', 'Update data', 'データを更新')) + '</span></button>' +
         '<span class="xwb-footlinks">' +
         '<a class="xwb-foot-chip xwb-foot-gh" href="https://github.com/ilostindream/X-Helper" target="_blank" rel="noopener" data-xwb-tip="gh" aria-label="' + esc(L3('查看 GitHub 开源仓库，欢迎复刻和 Star', 'Open-source on GitHub — fork or Star', 'GitHub のオープンソースを見る')) + '">' + GH_ICON + esc(L3('开源', 'GitHub', 'オープンソース')) + '<span class="xwb-tip-src" hidden><div class="xwb-tip-tt">' + esc(L3('GitHub 已开源', 'Open Source on GitHub', 'GitHub で公開中')) + '</div><div class="xwb-tip-tr"><span>' + esc(L3('仓库', 'Repo', 'リポジトリ')) + '</span><b>ilostindream/X-Helper</b></div><div class="xwb-tip-tn">' + esc(L3('全部源码公开，感兴趣可以复刻一份自己改，顺手也期待给个 Star ⭐', 'Full source code is open. Feel free to fork and customize it, and a Star ⭐ is always welcome!', 'ソースは全公開。フォークして自由にカスタマイズを。Star ⭐ も歓迎！')) + '</div></span></a>' +
-        '<a class="xwb-foot-chip" href="https://x.com/lostindream" target="_blank" rel="noopener" title="' + esc(L3('在 X 上关注作者 @lostindream', 'Follow the author @lostindream on X', 'X で作者 @lostindream をフォロー')) + '">' + esc(t('关注作者')) + ' ↗</a>' +
-        '<a class="xwb-foot-chip xwb-foot-rate" href="' + esc(reviewUrl()) + '" target="_blank" rel="noopener" title="' + esc(t('去 Chrome 应用商店给个好评')) + '">★ ' + esc(t('好评')) + '</a>' +
+        '<a class="xwb-foot-chip" href="https://x.com/lostindream" target="_blank" rel="noopener" title="' + esc(L3('在 X 上关注作者 @lostindream', 'Follow the author @lostindream on X', 'X で作者 @lostindream をフォロー')) + '">' + esc(t('关注作者')) + '</a>' +
+        '<a class="xwb-foot-chip xwb-foot-rate" href="' + esc(reviewUrl()) + '" target="_blank" rel="noopener" title="' + esc(t('去 Chrome 应用商店给个好评')) + '"><span class="xwb-rate-star" aria-hidden="true">★</span> ' + esc(t('好评')) + '</a>' +
         '</span>' +
       '</div>' +
       '</section>' +
       // 最小化摘要卡（对齐原版 renderMini 结构/数值）：整卡可拖、点任意处展开；
       // 用户指定替换：头像+用户名（非原版蓝图标+品牌名）、今日实时（非下次预估）、本期预估（非累计收益）
       '<div class="xwb-minicard" id="xwbFab" role="button" tabindex="0" title="' + esc(L3('点击展开', 'Click to expand', 'クリックで展開')) + '" aria-label="' + esc(L3('点击展开', 'Click to expand', 'クリックで展開')) + '" hidden>' +
+        // 左侧拖动手柄（原版 view.js:628-631 renderMoveGrip('panel-grip')，迷你卡处 view.js:5824）：
+        // hover 才出现（styles.js:4686-4696），按下拖动走整卡既有 bindDrag，方向键移动见 bind。
+        '<button type="button" class="xwb-mini-grip" id="xwbFabGrip" aria-label="' + esc(L3('拖动或用方向键移动窗口', 'Drag or use the arrow keys to move this window', 'ドラッグまたは方向キーでウィンドウを移動')) + '" title="' + esc(L3('拖动或用方向键移动窗口', 'Drag or use the arrow keys to move this window', 'ドラッグまたは方向キーでウィンドウを移動')) + '"></button>' +
         '<div class="xwb-mini-h"><span class="xwb-mini-brand"><span class="xwb-mini-ava" id="xwbFabAva">@</span><span class="xwb-mini-name" id="xwbFabName">…</span></span>' +
         '<span class="xwb-mini-sub" id="xwbFabSub"></span>' +
         '<span class="xwb-mini-lock" id="xwbFabLock" hidden></span>' +
@@ -916,6 +1002,7 @@
   // 第三轮 A14b：悬浮面板位置迁 chrome.storage.local（原版 settings.pos 口径），
   // 首次读迁移旧 localStorage 值后删旧键；内存缓存供同步调用方（resize/折叠）用。
   let panelPosCache = null, panelPosLoaded = false;
+  const PANEL_MARGIN = { left: 32, right: 8, top: 8, bottom: 8 }; // 左 32=手柄 24+边距 8，贴左缘手柄不出屏
   function savePanelPos(x, y) {
     panelPosCache = { x, y }; panelPosLoaded = true;
     try { chrome.storage.local.set({ [POS_KEY]: panelPosCache }, () => void (chrome.runtime && chrome.runtime.lastError)); } catch (e) {}
@@ -951,35 +1038,50 @@
     }
     const pos = panelPosCache;
     if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
-    const c = C.clampPanelPos(pos.x, pos.y, root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, 8);
+    const c = C.clampPanelPos(pos.x, pos.y, root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, PANEL_MARGIN);
     root.style.left = c.x + 'px';
     root.style.top = c.y + 'px';
     root.style.right = 'auto'; root.style.bottom = 'auto';
   }
 
   let dragMoved = false; // 本次按压越过拖动阈值后，松手点击不再展开/操作（原版 draggedSincePress）
+  let wbDragEnd = null; // 第十六轮 C：当前拖拽收尾函数（window blur 单槽分发，bind 重跑不叠加监听）
   function bindDrag() {
     const head = $('xwbHead');
     const mini = $('xwbFab');
+    const grip = $('xwbPanelGrip');
     if (!root || (!head && !mini)) return;
+    if (!window.__xamWbDragBlurBound) { window.__xamWbDragBlurBound = true;
+      window.addEventListener('blur', () => { if (wbDragEnd) wbDragEnd({ type: 'blur' }); }); } // 第十六轮 C：失焦收尾（同 content 面板 blur finish）
     if (!window.__xamWbResizeBound) { window.__xamWbResizeBound = true;
-      window.addEventListener('resize', () => { dockObsUntil = Date.now() + 8000 /* round10 对齐原版 mountObserver 8s 强制停（main.js:3968） */; syncDockMount(); applySavedPos(); if (metricEl) { closeMetric(); showMetricNext(); } }, { passive: true }); }
+      window.addEventListener('resize', () => { cancelPanelMotion(); dockObsUntil = Date.now() + 8000 /* round10 对齐原版 mountObserver 8s 强制停（main.js:3968） */; syncDockMount(); applySavedPos(); if (metricEl) { closeMetric(); showMetricNext(); } }, { passive: true }); }
     // 展开态按住标题栏拖、最小化整卡任意处拖；阈值 |dx|+|dy|>3 才算拖，
     // 阈值内松手仍是点击（最小化点击展开）。位置四边留 8px 钳制，松手落盘。
-    [head, mini].forEach((el) => {
+    // 第二十六轮 A：三元素各一份闭包，第二指针按标题栏+手柄曾双双
+    // 起拖互相抢位（整合面板第二十三轮 A 已修、工作台漏）；共享守卫。
+    let wbDragPointer = null;
+    [head, mini, grip].forEach((el) => {
       if (!el) return;
       let dragging = false, dragId = null, sx = 0, sy = 0, ox = 0, oy = 0;
       el.addEventListener('pointerdown', (e) => {
+        if (e.isTrusted === false) return; // 第十六轮 C：合成 pointerdown 不拖面板/不存位（同 content 面板口径）
+        if (wbDragPointer !== null) return;
         dragMoved = false;
         if (dockEmbedded) return;
         if (dragging || e.button !== 0 || !e.isPrimary) return;
         if (el === head && e.target.closest('button,[role="button"]')) return;
+        // 动画中抓拖：先结算弹簧再量坐标；抓的若是正在退场的旧卡，
+        // 结算后它已 hidden，本次按压不拖（防拖不可见手柄+错位落盘）
+        if (root.__xwbPanelMotion) { cancelPanelMotion(); if (el.hidden || (el === head && (root.querySelector('.xwb-card') || {}).hidden)) return; }
         const r = root.getBoundingClientRect();
-        dragging = true; dragId = e.pointerId; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+        dragging = true; dragId = e.pointerId; wbDragPointer = e.pointerId;
+        sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+        wbDragEnd = end;
         try { el.setPointerCapture(e.pointerId); } catch (err) {}
       });
       el.addEventListener('pointermove', (e) => {
-        if (!dragging || e.pointerId !== dragId) return;
+        if (!dragging || e.pointerId !== dragId || e.isTrusted === false) return;
+        if (e.buttons === 0) { end(e); return; } // 第十六轮 C：失焦丢 pointerup 后无按键 move 收尾，不留 dragging 态
         const dx = e.clientX - sx, dy = e.clientY - sy;
         if (!dragMoved) {
           if (Math.abs(dx) + Math.abs(dy) <= 3) return;
@@ -987,27 +1089,74 @@
           el.classList.add('xwb-dragging');
           try { hideTip(); } catch (err) {}
         }
-        const c = C.clampPanelPos(ox + dx, oy + dy, root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, 8);
+        const c = C.clampPanelPos(ox + dx, oy + dy, root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, PANEL_MARGIN);
         root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
         e.preventDefault();
       });
       const end = (e) => {
-        if (!dragging || (e && e.pointerId !== dragId)) return;
-        dragging = false; dragId = null; el.classList.remove('xwb-dragging');
-        if (!dragMoved || (e && e.type === 'pointercancel')) return; // 没拖/系统打断不存半路位置
+        if (!dragging || (e && e.pointerId != null && e.pointerId !== dragId)) return;
+        if (e && e.isTrusted === false) return;
+        dragging = false; if (wbDragPointer === dragId) wbDragPointer = null;
+        dragId = null; el.classList.remove('xwb-dragging');
+        if (wbDragEnd === end) wbDragEnd = null;
+        if (!dragMoved) return;
+        if (e && (e.type === 'pointercancel' || e.type === 'blur')) {
+          // 第十六轮 C：系统打断/失焦不存半路位置，且把面板放回起拖位——
+          // 此前视觉停在半路、dragMoved 残留吞掉下一次最小化点击展开
+          root.style.left = ox + 'px'; root.style.top = oy + 'px';
+          dragMoved = false;
+          return;
+        }
         const r = root.getBoundingClientRect();
         savePanelPos(r.left, r.top); // A14b chrome.storage 落盘
+        // 拖后抑制只针对紧随的 click：手柄/标题栏拖动的 click 不进迷你卡
+        // 处理器清 dragMoved，残留会吞掉下一次点卡展开；下一任务自动清。
+        setTimeout(() => { dragMoved = false; }, 0);
       };
       el.addEventListener('pointerup', end);
       el.addEventListener('pointercancel', end);
     });
   }
   // 同步按钮状态（手动/自动共用）：同步中文字+旋转+禁用，原版同构
-  function setSyncBtnState(syncing) {
+  let syncBtnWasFocused = false, footUpdateWasFocused = false;
+  // 第二十五轮 A：手动/自动/涨粉回填三路同步状态取或——此前共用一个
+  // 布尔，手动先结束会解禁按钮而自动仍在飞（可连点再发一轮），自动
+  // 事件也会覆盖手动的焦点记录。source 缺省=按当前三路状态重绘
+  // （整壳重建后新按钮恢复禁用/旋转态）。
+  let manualSyncing = false, autoSyncing = false, backfillSyncing = false;
+  function setSyncBtnState(syncing, source) {
+    if (source === 'manual') manualSyncing = !!syncing;
+    else if (source === 'auto') autoSyncing = !!syncing;
+    else if (source === 'backfill') backfillSyncing = !!syncing;
+    syncing = manualSyncing || autoSyncing || backfillSyncing;
+    // 底栏「更新数据」照原版 view.js:737-744 renderUpdateButton：同步中 spinning+
+    // 「更新中…」+禁用，data-idle-label 撑住原宽防跳动（styles.js:427-430）
+    const footBtn = $('xwbFootUpdate');
+    if (footBtn) {
+      if (syncing && document.activeElement === footBtn) footUpdateWasFocused = true;
+      footBtn.classList.toggle('spinning', !!syncing);
+      footBtn.disabled = !!syncing;
+      if (syncing) footBtn.setAttribute('aria-busy', 'true'); else footBtn.removeAttribute('aria-busy');
+      const idle = L3('更新数据', 'Update data', 'データを更新');
+      footBtn.innerHTML = IC.refresh + (syncing
+        ? '<span data-idle-label="' + esc(idle) + '">' + esc(L3('更新中…', 'Updating…', '更新中…')) + '</span>'
+        : '<span>' + esc(idle) + '</span>');
+      if (!syncing && footUpdateWasFocused) {
+        footUpdateWasFocused = false;
+        if (footBtn.isConnected && (!document.activeElement || document.activeElement === document.body)) footBtn.focus({ preventScroll: true });
+      }
+    }
     const btn = $('xwbRefresh');
     if (!btn) return;
+    // 第十九轮 C：头部同步钮不在 render 焦点恢复范围（只恢复 body 内
+    // data-act），禁用掉焦后解禁须回焦，键盘用户不掉 body。
+    if (syncing && document.activeElement === btn) syncBtnWasFocused = true;
     btn.classList.toggle('is-syncing', !!syncing);
     btn.disabled = !!syncing;
+    if (!syncing && syncBtnWasFocused) {
+      syncBtnWasFocused = false;
+      if (btn.isConnected && (!document.activeElement || document.activeElement === document.body)) btn.focus({ preventScroll: true });
+    }
     if (syncing) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
     btn.setAttribute('aria-label', syncing ? t('同步中…') : t('立即同步'));
     btn.title = syncing ? t('同步中…') : t('立即同步'); // 商店版 view.js:5639 同步按钮无静态 title，悬浮文案随状态
@@ -1015,55 +1164,87 @@
     if (lb) lb.textContent = syncing ? t('同步中…') : t('立即同步');
   }
 
+  function triggerManualSync() {
+    // 立即同步对齐原版：文字切「同步中…」+ 图标旋转 + 禁用防重入，最短显示 500ms
+    const btn = $('xwbRefresh');
+    if (!btn || btn.disabled || manualSyncing || autoSyncing || backfillSyncing) return;
+    const startedAt = Date.now();
+    setSyncBtnState(true, 'manual');
+    const S = window.XAM && window.XAM.earningsSync;
+    const finish = (msg) => {
+      const wait = Math.max(0, 500 - (Date.now() - startedAt));
+      setTimeout(() => { setSyncBtnState(false, 'manual'); loadData(() => { render(); if (msg) showSyncNote(msg); }); }, wait);
+    };
+    // 商店版 main.js:839-865 finishSync/triggerSync 手动同步三态（咱们 ops 只含
+    // overview/content、无 ocrApi 重放，故以收益同步时刻判 ocr 是否已同步）：
+    // 全失败→自动同步暂未成功；从未同步过→请先打开分析页建模板；
+    // 曝光已同步但收益从未同步且不在收益页→已同步曝光；打开一次收益页；
+    // 其余不弹提示，底栏回落「x已同步」。
+    const syncNoteFor = (ops) => {
+      const ov = C.num(earnMeta && earnMeta.overviewUpdatedAt), oc = C.num(earnMeta && earnMeta.updatedAt);
+      const onRewards = /^\/i\/jf\/creators\/original_content_rewards/.test(location.pathname);
+      if (!ops.length) return (!ov && !oc && !onRewards)
+        ? L3('请先打开一次「分析」页以建立自动同步', 'Open Analytics once to enable auto sync', '自動同期のため一度「分析」を開いてください')
+        : L3('自动同步暂未成功，打开分析页可重新同步', 'Auto sync failed; open Analytics to resync', '自動同期に失敗しました。「分析」を開いて再同期してください');
+      if (!oc && !onRewards) return L3('已同步曝光；打开一次「收益」页后可同步收益', 'Views synced; open Rewards once to sync earnings', '表示数を同期しました。「収益」を一度開くと収益も同期できます');
+      return '';
+    };
+    if (S && typeof S.now === 'function') {
+      // 同步抛错/回非 Promise 同走失败收尾：此前异常穿透点击处理，
+      // manualSyncing 永不清，底栏「更新数据」+头部同步钮永久禁用
+      Promise.resolve().then(() => S.now()).then((r) => {
+        const ops = (r && r.ops) || [];
+        if (ops.length) setTimeout(() => finish(syncNoteFor(ops)), 700); // 等 onCapture 落盘
+        else finish(syncNoteFor(ops));
+      }).catch(() => finish(syncNoteFor([])));
+    } else finish(syncNoteFor([]));
+  }
   function bind() {
     const firstBind = !window.__xamWbGlobalBound; window.__xamWbGlobalBound = true; // 全局监听只绑一次，切语言重 bind 不叠加
     bindDrag();
+    { const g = $('xwbPanelGrip'); if (g) g.addEventListener('keydown', (e) => {
+      if (untrustedEvent(e) || e.altKey || e.metaKey || e.ctrlKey || dockEmbedded) return;
+      const delta = { ArrowUp: [0, -16], ArrowDown: [0, 16], ArrowLeft: [-16, 0], ArrowRight: [16, 0] }[e.key];
+      if (!delta) return;
+      e.preventDefault(); e.stopPropagation();
+      cancelPanelMotion(); // 弹簧中方向键：结算后再以终态坐标移动落盘
+      const r = root.getBoundingClientRect();
+      const c = C.clampPanelPos(r.left + delta[0], r.top + delta[1], root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, PANEL_MARGIN);
+      root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
+      savePanelPos(c.x, c.y);
+    }); }
     ($('xwbCollapse') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; setCollapsed(true); });
     const fabEl = ($('xwbFab') || { addEventListener() {} });
     {
       fabEl.addEventListener('click', (e) => {
         if (untrustedEvent(e)) return;
+        if (e.target.closest && e.target.closest('.xwb-mini-grip')) return; // 手柄只拖动，不展开（原版 panel-grip 独立于 mini 点击）
         if (dragMoved && e.detail > 0) { e.preventDefault(); e.stopPropagation(); dragMoved = false; return; }
         setCollapsed(false);
       });
       fabEl.addEventListener('keydown', (e) => {
         if (untrustedEvent(e)) return;
+        if (e.target.closest && e.target.closest('.xwb-mini-grip')) {
+          // 原版 main.js:6240-6248 gripKeyDelta + 10088-10096 onPanelGripKey：方向键 16px 移动并落盘
+          if (e.altKey || e.metaKey || e.ctrlKey || dockEmbedded) return;
+          const delta = { ArrowUp: [0, -16], ArrowDown: [0, 16], ArrowLeft: [-16, 0], ArrowRight: [16, 0] }[e.key];
+          if (!delta) return;
+          e.preventDefault(); e.stopPropagation();
+          cancelPanelMotion(); // 同 panel grip：结算弹簧后移动
+          const r = root.getBoundingClientRect();
+          const c = C.clampPanelPos(r.left + delta[0], r.top + delta[1], root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, PANEL_MARGIN);
+          root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
+          savePanelPos(c.x, c.y);
+          return;
+        }
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCollapsed(false); }
       });
     }
-    ($('xwbRefresh') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return;
-      // 立即同步对齐原版：文字切「同步中…」+ 图标旋转 + 禁用防重入，最短显示 500ms
-      const btn = $('xwbRefresh');
-      if (!btn || btn.disabled) return;
-      const startedAt = Date.now();
-      setSyncBtnState(true);
-      const S = window.XAM && window.XAM.earningsSync;
-      const finish = (msg) => {
-        const wait = Math.max(0, 500 - (Date.now() - startedAt));
-        setTimeout(() => { setSyncBtnState(false); loadData(() => { render(); if (msg) showSyncNote(msg); }); }, wait);
-      };
-      // 商店版 main.js:839-865 finishSync/triggerSync 手动同步三态（咱们 ops 只含
-      // overview/content、无 ocrApi 重放，故以收益同步时刻判 ocr 是否已同步）：
-      // 全失败→自动同步暂未成功；从未同步过→请先打开分析页建模板；
-      // 曝光已同步但收益从未同步且不在收益页→已同步曝光；打开一次收益页；
-      // 其余不弹提示，底栏回落「x已同步」。
-      const syncNoteFor = (ops) => {
-        const ov = C.num(earnMeta && earnMeta.overviewUpdatedAt), oc = C.num(earnMeta && earnMeta.updatedAt);
-        const onRewards = /^\/i\/jf\/creators\/original_content_rewards/.test(location.pathname);
-        if (!ops.length) return (!ov && !oc && !onRewards)
-          ? L3('请先打开一次「分析」页以建立自动同步', 'Open Analytics once to enable auto sync', '自動同期のため一度「分析」を開いてください')
-          : L3('自动同步暂未成功，打开分析页可重新同步', 'Auto sync failed; open Analytics to resync', '自動同期に失敗しました。「分析」を開いて再同期してください');
-        if (!oc && !onRewards) return L3('已同步曝光；打开一次「收益」页后可同步收益', 'Views synced; open Rewards once to sync earnings', '表示数を同期しました。「収益」を一度開くと収益も同期できます');
-        return '';
-      };
-      if (S && typeof S.now === 'function') {
-        S.now().then((r) => {
-          const ops = (r && r.ops) || [];
-          if (ops.length) setTimeout(() => finish(syncNoteFor(ops)), 700); // 等 onCapture 落盘
-          else finish(syncNoteFor(ops));
-        }).catch(() => finish(syncNoteFor([])));
-      } else finish(syncNoteFor([]));
-    });
+    ($('xwbRefresh') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; triggerManualSync(); });
+    // 底栏「更新数据」与头部「立即同步」共用同一真刷新链（原版 main.js:8635 sync-now→triggerSync('manual')）
+    ($('xwbFootUpdate') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; triggerManualSync(); });
+    setSyncBtnState(); // 整壳重建（切语言）后新钮按三路状态恢复禁用/旋转
+
     ($('xwbSetup') || { addEventListener() {} }).addEventListener('click', (e) => { if (untrustedEvent(e)) return; openPanelSettings(); });
     const footEl = root.querySelector('.xwb-foot');
     if (footEl) footEl.addEventListener('click', (e) => {
@@ -1117,7 +1298,19 @@
       // 此前只收精灵菜单：页面滚动后面板 tip 悬在旧坐标、spotlight 环与
       // metric 气泡错位到下一次 render 才纠正。
       window.addEventListener('resize', () => { hideSpiritMenu(); hideTip(); scheduleMetricPos(); scheduleSpotlight(); if (updateCtrl) updateCtrl.reposition(root); });
-      window.addEventListener('scroll', () => { hideSpiritMenu(); hideTip(); scheduleMetricPos(); scheduleSpotlight(); if (updateCtrl) updateCtrl.reposition(root); }, true);
+      // r42 滚动卡顿：原 capture 非 passive 监听每个 scroll 事件同步跑
+      // hideTip（classList/inert 写）+ update 挂件 reposition（rect+offset
+      // 布局读）。改 passive + rAF 合并一帧一次，且无浮层打开时整段跳过。
+      let wbScrollRaf = 0;
+      window.addEventListener('scroll', () => {
+        if (!spiritMenu && !tipFor && !metricEl && !spotlightStepShown && !updateCtrl) return;
+        if (wbScrollRaf) return;
+        wbScrollRaf = requestAnimationFrame(() => {
+          wbScrollRaf = 0;
+          hideSpiritMenu(); hideTip(); scheduleMetricPos(); scheduleSpotlight();
+          if (updateCtrl) updateCtrl.reposition(root);
+        });
+      }, { capture: true, passive: true });
     }
     try {
       const RV0 = window.XAM && window.XAM.replyReview;
@@ -1125,10 +1318,11 @@
     } catch (e) {}
     if (firstBind) window.addEventListener('xam_sync_state', (ev) => {
       const d = ev && ev.detail;
-      if (d && d.auto) setSyncBtnState(!!d.syncing); // 自动同步也亮同步中，手动由点击链控制最短显示
+      if (d && d.auto) setSyncBtnState(!!d.autoSyncing, 'auto'); // autoSyncing 专属计数，syncing 含手动在飞 // 自动同步也亮同步中，手动由点击链控制最短显示
     });
     if (firstBind) window.addEventListener('xam_follower_backfill', (ev) => {
       followerBackfillingUi = !!(ev && ev.detail && ev.detail.backfilling);
+      setSyncBtnState(followerBackfillingUi, 'backfill'); // 回填中更新钮禁用，不误报同步失败
       render();
     });
     if (firstBind) window.addEventListener('xam_open_patrol_settings', () => { openPanelSettings(); wbSetTab = 'sprite'; render(); openPatrolSettings(); });
@@ -1227,7 +1421,7 @@
       else if (a === 'bm-card') bmGenStyleCard(v);
       else if (a === 'bm-card-edit') bmEditStyleCard(v);
       else if (a === 'bm-card-save') bmSaveStyleCard();
-      else if (a === 'bm-card-clear') { const BCc = G.XAM && G.XAM.BenchmarksCore; if (BCc && benchState) { BCc.saveBenchmarkStyleCard(benchState, v, '', { now: Date.now(), isEdited: true }); bmCardEdit = null; persistBench(); showFlash(t('风格卡已清空')); render(); } }
+      else if (a === 'bm-card-clear') { const BCc = G.XAM && G.XAM.BenchmarksCore; if (BCc && benchState && !bmStyleBusyHandle) { BCc.saveBenchmarkStyleCard(benchState, v, '', { now: Date.now(), isEdited: true }); bmCardEdit = null; persistBench(); showFlash(t('风格卡已清空')); render(); } }
       else if (a === 'bm-card-cancel') { bmCardEdit = null; render(); } // 取消还原：未落盘，卡上仍是原文
       else if (a === 'bm-formula') bmGenFormula(v);
       else if (a === 'bm-insight') { // 学习信号 read（原版 signal type=read，拆解即记）
@@ -1296,10 +1490,10 @@
       else if (a === 'set-unmute') { if (wbDraft) wbDraft.mutedUntil = 0;
         try { chrome.storage.local.get(['xam_ai_sprite_state_v1', HOT_PEEK_KEY], (r) => {
           const a1 = spriteStateWith(r && r.xam_ai_sprite_state_v1, { mutedUntil: 0, mutedHandle: '' });
-          const book = (r && r[HOT_PEEK_KEY]) || {};
-          const byAccount = Object.assign({}, book.byAccount || {});
+          const book = plainW(r && r[HOT_PEEK_KEY]) ? r[HOT_PEEK_KEY] : {};
+          const byAccount = Object.assign({}, plainW(book.byAccount) ? book.byAccount : {});
           const h = peekHandle();
-          byAccount[h] = Object.assign({}, byAccount[h] || {}, { mutedUntil: 0 });
+          byAccount[h] = Object.assign({}, plainW(byAccount[h]) ? byAccount[h] : {}, { mutedUntil: 0 });
           chrome.storage.local.set({ xam_ai_sprite_state_v1: a1, [HOT_PEEK_KEY]: { byAccount } }, () => render());
         }); } catch (e) { render(); } }
       else if (a === 'set-engine') {
@@ -1351,7 +1545,7 @@
       else if (a === 'exp-open') openExposure(v);
       else if (a === 'polish-tpl') { polishTpl = v; render(); }
       else if (a === 'polish-run') runPolish();
-      else if (a === 'polish-copy') { try { navigator.clipboard.writeText(window.XAM&&window.XAM.Text?window.XAM.Text.sanitizeDraft(polishOut):polishOut).then(() => showFlash(t('已复制')), () => showFlash(t('复制失败，请手动选中复制'))); } catch (e) { showFlash(t('复制失败，请手动选中复制')); } }
+      else if (a === 'polish-copy') { const txt = window.XAM&&window.XAM.Text?window.XAM.Text.sanitizeDraft(polishOut):polishOut; if (!txt) { showFlash(t('还没有可复制的内容')); } else copyTextShared(txt).then((ok) => showFlash(ok ? t('已复制') : t('复制失败，请手动选中复制'))); }
       else if (a === 'insight-topic') { insightTopic = v; render(); }
       else if (a === 'insight-run') runInsight();
       else if (a === 'insight-range') { insightRange = C.num(v) || 28; render(); }
@@ -1448,7 +1642,7 @@
       else if (a === 'studio-voice-creator') { voicePickerOpen = false; tab = 'bench'; render(); }
       else if (a === 'article-apply') applyArticleProposal();
       else if (a === 'article-discard') { articleProposalText = ''; render(); }
-      else if (a === 'article-copy') { const ta = $('xwbArticleMaterial'); try { navigator.clipboard.writeText(ta ? ta.value : '').then(() => showFlash(t('已复制')), () => showFlash(t('复制失败，请手动选中复制'))); } catch (e) { showFlash(t('复制失败，请手动选中复制')); } }
+      else if (a === 'article-copy') { const ta = $('xwbArticleMaterial'); const txt = ta ? ta.value : ''; if (!txt) { showFlash(t('还没有可复制的内容')); } else copyTextShared(txt).then((ok) => showFlash(ok ? t('已复制') : t('复制失败，请手动选中复制'))); } // 第十六轮 C：空素材不再覆盖剪贴板报已复制
       else if (a === 'skill-line') { if (skillPreview) { const line = (skillPreview.lines || [])[Number(v)]; if (line) { const sel = new Set(skillPreview.selectedLines || []); if (sel.has(line)) sel.delete(line); else if (sel.size < 5) sel.add(line); else { showFlash(L3('最多保留 5 条原文写法', 'Choose up to 5 lines' /* 商店版 studio-actions.js:292 */, '原文は最大5行まで')); return; } skillPreview.selectedLines = [...sel]; render(); } } }
       else if (a === 'skill-pack-disable') { skillPackRemoveArm = false; const r = C.skillPackSetDisabled(studioLib, !(studioLib && studioLib.skillPack && studioLib.skillPack.disabled)); studioLib = r.lib; persistStudio(); render(); }
       else if (a === 'skill-pack-uninstall') { // 商店版 studio-actions.js:323-335 两段确认后 delete card.skill
@@ -1478,7 +1672,7 @@
       if (wbDraft && e.target.id === 'xwbSetPersona') { wbDraft.persona = e.target.value; wbDraft.personaDirty = true; }
       if (e.target.id === 'xwbTzQuery') { tzQuery = e.target.value; const list = $('xwbTzList'); if (list) list.innerHTML = tzListHtml(); }
       if (e.target.id === 'xwbBmImportText') bmImportText = e.target.value; // 重绘不丢导入文本
-      if (e.target.id === 'xwbCelePersona') celebratePersonaDraft = e.target.value.slice(0, 2500); // 商店版 copilot.js:19 MAX_PERSONA_LEN=2500
+      if (e.target.id === 'xwbCelePersona') { const ocp = onboardCore(); celebratePersonaDraft = ocp && ocp.capPersona ? ocp.capPersona(e.target.value) : e.target.value.slice(0, 2500); } // 商店版 copilot.js:19 MAX_PERSONA_LEN=2500；第三十六轮 B 码元封顶不劈代理对
       if (e.target.id === 'xwbLicKey' && e.inputType === 'insertFromPaste' && !e.isComposing) activateLicense(); // 商店版 pro/membership/controller.js:248-255 handleInput：粘贴激活码自动激活
       if (e.target.id === 'xwbArticleTopic' || e.target.id === 'xwbArticleMaterial') { studioDraftInputs[e.target.id] = e.target.value; queueArticleSave(); }
       if (e.target.id === 'xwbBmCardEdit' && bmCardEdit) { bmCardEdit.draft = e.target.value; const cc = $('xwbBmCardCount'); if (cc) cc.textContent = e.target.value.length + '/800'; }
@@ -1541,7 +1735,7 @@
         e.preventDefault(); syntheticClick(tabs[j]);
         // 设置页签点击触发 render 整段替换，旧 tablist 已摘除：须从 root
         // 重新查新页签回焦，旧口径 focus 落 detached 节点直接丢焦。
-        const nt = root.querySelectorAll('[role="tab"]')[j]; if (nt) nt.focus();
+        const nt = root.querySelectorAll(tabEl.classList.contains('xwb-set-tab') ? '.xwb-set-tabs [role="tab"]' : '#xwbTabs [role="tab"]')[j]; if (nt) nt.focus(); // 主页签 display:none 仍在 DOM，全量索引会回焦隐藏钮丢焦
       }
     });
     if (firstBind) document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.isTrusted !== false && !e.defaultPrevented && !(C.isImeEvent && C.isImeEvent(e)) && expPortal && expPortal.innerHTML) { e.stopPropagation(); closeExposure(); } });
@@ -1642,10 +1836,23 @@
           syncUpdatePeek();
           scheduleRender();
         }
+        // 第二十九轮 B：别页签同步的热点池/同步记录此前不在监听内，本页
+        // 池子陈旧却被盘上 updatedAt 压制自动同步（以为刚同步过）。
+        // loadHotCache 合并无变化时不重绘，本页自己落盘不会自激。
+        if (changes[HOT_CACHE_KEY]) loadHotCache();
+        if (changes[HOT_RES]) {
+          const nr = normHotRecW(changes[HOT_RES].newValue);
+          if (nr && JSON.stringify(nr) !== JSON.stringify(hotRec)) { hotRec = nr; if (tab === 'hot') scheduleRender(); }
+        }
         const keys = [EARN_KEY, EARN_META, DATA_KEY, POST_ARCHIVE_KEY, 'xam_earnings_content_v1'];
         if (!keys.some((k) => changes[k])) return;
         const archiveChanged = !!changes[POST_ARCHIVE_KEY];
-        const group = archiveChanged ? [POST_ARCHIVE_KEY, SNAP_KEY] : [EARN_KEY, EARN_META, DATA_KEY, PROFILE_KEY, 'xam_earnings_content_v1'];
+        // 第二十九轮 B：换仓提交/导入把归档与收益同写一个 set 时，此前只
+        // 重读归档组，收益组变更被吞——旧账号收益留在新账号面板上。
+        const earnChanged = [EARN_KEY, EARN_META, DATA_KEY, 'xam_earnings_content_v1'].some((k) => changes[k]);
+        const group = [];
+        if (archiveChanged) group.push(POST_ARCHIVE_KEY, SNAP_KEY);
+        if (earnChanged || !archiveChanged) group.push(EARN_KEY, EARN_META, DATA_KEY, PROFILE_KEY, 'xam_earnings_content_v1');
         loadDataSoon(group, () => {
           if (archiveChanged) refreshSnapshots();
           scheduleRender();
@@ -2099,8 +2306,10 @@
     const prompt = q
       ? C.buildAskPrompt(t(topic.label) + '：' + q, insightFacts(), lang(), askHistory)
       : C.buildInsightPrompt(analysisTopic, insightFacts(), lang());
+    const ownerAtStart = ownerNow();
     aiCast(prompt, (ok, out) => {
       if (gen !== analysisGen) return; // round6 已停止：晚回结果丢弃
+      if (ownerAtStart && ownerNow() && ownerNow() !== ownerAtStart) { analysisBusy = false; return; } // 切号后旧账号洞察不入新账号历史
       analysisBusy = false; analysisFailed = !(ok && out);
       analysisOut = ok && out ? out.trim() : t('洞察失败，请检查 AI 接口');
       insightOut = analysisOut; insightTopic = topicAtStart;
@@ -2313,7 +2522,7 @@
   function paintFabIdentity() {
     const fabName = $('xwbFabName'), fabAva = $('xwbFabAva'), fabSub = $('xwbFabSub'), fabBody = $('xwbFabBody');
     if (!fabBody) return;
-    if (fabName) fabName.textContent = (account && account.name) || '…';
+    if (fabName) fabName.textContent = ((window.XAM && window.XAM.Text && window.XAM.Text.stripUnsafe) ? window.XAM.Text.stripUnsafe(account && account.name) : (account && account.name)) || '…'; // 第十六轮 A 文本：textContent 不经 esc，bidi/零宽同样剥
     if (fabAva) {
       if (account && account.avatar) { fabAva.style.backgroundImage = C.safeHttpsUrl(account.avatar) ? 'url("' + C.safeHttpsUrl(account.avatar).replace(/"/g, '%22') + '")' : ''; fabAva.textContent = ''; }
       else { fabAva.style.backgroundImage = ''; fabAva.textContent = C.firstGrapheme((account && account.name) || '@').toUpperCase(); }
@@ -2406,26 +2615,173 @@
     if (!root) return;
     const card = root.querySelector('.xwb-card');
     const fab = $('xwbFab');
-    if (card) card.hidden = collapsed;
-    if (fab) fab.hidden = !collapsed;
+    // 收展动画进行中旧卡是 absolute 叠层（见 animatePanelToggle），
+    // 外部重同步别把它提前藏掉，收尾由动画 clear 统一还原。
+    const leaving = root.__xwbPanelMotion && root.__xwbPanelMotion.old;
+    if (card && card !== leaving) card.hidden = collapsed;
+    if (fab && fab !== leaving) fab.hidden = !collapsed;
     root.classList.toggle('xwb-collapsed', collapsed);
     syncUpdatePeek();
     if (collapsed) paintFabIdentity();
     if (!collapsed) { try { if (metricQueue.length) showMetricNext(); } catch (e) {} }
   }
+  /* 最小化↔展开丝滑过渡：移植原版 XGuru 0.1.45 main.js:4628-4705
+   * panelMotionStart/panelSpring/animatePanelToggle（数值/公式照搬）。
+   * 原版靠整面板重渲染换 .card/.mini，咱们双卡常驻 hidden 切换，故旧卡
+   * 不 remove、动画收尾还原 hidden/inert/内联样式；其余（弹簧采样、
+   * 时长、交叉淡化、data-unfolding 轮廓）与原版一致。 */
+  // 第二十四轮 D：中断结算单点。拖动/方向键/挂载形态切换/路由隐藏/整壳
+  // 重建/窗口 resize 撞上在飞弹簧时，先取消并还原叠层（旧卡 hidden/inert/
+  // 内联样式、data-unfolding），再按结算后的终态布局操作——否则拖动与
+  // 落盘读到的是变换中的轮廓坐标，动画结束面板跳位且错位被持久化。
+  function cancelPanelMotion() {
+    const m = root && root.__xwbPanelMotion;
+    if (m) { try { m.cancel(); } catch (e) {} }
+    if (root && !root.__xwbPanelMotion && root.dataset) delete root.dataset.unfolding;
+  }
+  function panelFadeOf(el) {
+    try {
+      const o = parseFloat(window.getComputedStyle(el).opacity);
+      return Number.isFinite(o) ? Math.min(1, Math.max(0, o)) : 1;
+    } catch (e) { return 1; }
+  }
+  function panelMotionStart() {
+    const panel = collapsed ? $('xwbFab') : root.querySelector('.xwb-card');
+    if (!panel) return null;
+    const moving = root.__xwbPanelMotion;
+    // Reverse from the visible outline, even if the preceding spring is still in flight.
+    const rect = (moving ? root : panel).getBoundingClientRect();
+    // 取消前先采样交叉淡化当前不透明度：enter 的 fill:backwards 期间
+    // 反向，旧卡视觉上还是透明的，cancel 后计算样式立刻回 1，
+    // 新一轮 leave 若从 1 起会先闪现再淡出。
+    const fade = moving ? { panel: panelFadeOf(panel), other: panelFadeOf(moving.old) } : null;
+    if (moving) moving.cancel();
+    if (!root.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return null;
+    return { panel, rect, width: panel.offsetWidth || rect.width, fade };
+  }
+
+  // Sample a damped spring over one cycle. Height and width share the same velocity,
+  // so the card narrows in flight and spreads a little as it lands.
+  function panelSpring(from, to, opening) {
+    const edge = dockEmbedded ? 'top' : 'bottom';
+    const room = dockEmbedded ? window.innerHeight - to.bottom : to.top;
+    const travel = to.height - from.height;
+    const overshoot = opening ? Math.min(24, room - 4, to.height * .05) : to.height * .075;
+    const damping = Math.max(opening ? 1 : 1.12,
+      Math.log1p(Math.abs(travel) / Math.max(1, overshoot)) / Math.PI);
+    const end = 1 - Math.exp(-2 * Math.PI * damping);
+    const steps = 40;
+    return Array.from({ length: steps + 1 }, (_, i) => {
+      const t = i / steps;
+      const phase = 2 * Math.PI * t * (.68 + .32 * t);
+      const decay = Math.exp(-damping * phase);
+      const speed = decay * Math.sin(phase);
+      const progress = (1 - decay * Math.cos(phase) - damping * speed) / end;
+      const remaining = 1 - progress;
+      const height = to.height - travel * remaining;
+      // Clip the departing rows at their natural size. Stretch only beyond the landing point.
+      const sy = remaining < 0 ? height / to.height : 1;
+      const sx = 1 + (from.width / to.width - 1) * remaining + (opening ? -.065 : .065) * speed + (1 - sy) * .35;
+      const x = (from.right - to.right) * remaining;
+      const y = (from[edge] - to[edge]) * remaining;
+      return {
+        offset: t, height: (remaining < 0 ? to.height : height) + 'px', transformOrigin: 'right ' + edge,
+        transform: i === steps ? 'none' : 'translate(' + x + 'px, ' + y + 'px) scale(' + sx + ', ' + sy + ')',
+      };
+    });
+  }
+
+  function animatePanelToggle(from, opening) {
+    if (!from) return;
+    const next = opening ? root.querySelector('.xwb-card') : $('xwbFab');
+    const current = root.__xwbPanelMotion;
+    if (current && next !== current.next) current.cancel();
+    if (!next || next === from.panel) return;
+    const to = next.getBoundingClientRect();
+    if (!from.rect.width || !from.rect.height || !to.width || !to.height) return;
+
+    // Both views travel inside a single moving outline. Cross-fade while it is moving fastest.
+    const old = from.panel;
+    const oldCss = old.style.cssText;
+    old.hidden = false;
+    old.inert = true;
+    old.style.cssText = 'position:absolute;top:0;right:0;width:' + from.width + 'px;transition:none;transform-origin:right top;transform:scaleX(' + (to.width / from.width) + ')';
+    root.dataset.unfolding = '';
+    const delay = opening ? 16 : 108;
+    const clearText = { opacity: 1, filter: 'blur(0px)' };
+    const softText = { opacity: 0, filter: 'blur(2px)' };
+    // 中断续淡：从采样到的当前不透明度起步（未中断时 leave 从 1、enter 从 0，与原版一致）
+    const oldFrom = from.fade ? from.fade.panel : 1;
+    const nextFrom = from.fade ? from.fade.other : 0;
+    const fadeFrame = (o) => ({ opacity: o, filter: 'blur(' + ((1 - o) * 2) + 'px)' });
+    let motion, leave, enter;
+    try {
+      motion = root.animate(panelSpring(from.rect, to, opening), { duration: opening ? 500 : 440 });
+      leave = old.animate([fadeFrame(oldFrom), softText], { delay, duration: 74, easing: 'ease-in-out', fill: 'forwards' });
+      enter = next.animate([fadeFrame(nextFrom), clearText], { delay: delay + 42, duration: 94, easing: 'ease-out', fill: 'backwards' });
+    } catch (e) {
+      // WAAPI 任一步抛错都不能留 absolute 叠层 + inert + data-unfolding 残局
+      try { if (motion) motion.cancel(); } catch (err) {}
+      try { if (leave) leave.cancel(); } catch (err) {}
+      try { if (enter) enter.cancel(); } catch (err) {}
+      old.style.cssText = oldCss; old.inert = false; old.hidden = true;
+      delete root.dataset.unfolding;
+      return;
+    }
+    let cleared = false;
+    const clear = () => {
+      if (cleared) return;
+      cleared = true;
+      // 旧卡常驻复用（原版此处 old.remove()）：还原叠层前状态，
+      // leave 的 fill:forwards 不取消会让下次露面仍是透明。
+      leave.cancel(); enter.cancel();
+      old.style.cssText = oldCss;
+      old.inert = false;
+      old.hidden = true;
+      if (!root.__xwbPanelMotion || root.__xwbPanelMotion.motion !== motion) return;
+      delete root.dataset.unfolding;
+      delete root.__xwbPanelMotion;
+    };
+    leave.onfinish = () => { old.hidden = true; };
+    root.__xwbPanelMotion = {
+      motion, next, old,
+      cancel() { motion.cancel(); leave.cancel(); enter.cancel(); clear(); },
+    };
+    motion.onfinish = motion.oncancel = clear;
+  }
   // 折叠/展开切换：保留右下角锚点（原版 host 右下锚定，形态切换不跳位），钳制后落盘
   function setCollapsed(v) {
     if (!root || collapsed === !!v) { collapsed = !!v; applyCollapse(); return; }
+    // 拖动中收起/展开（键盘触发）：先按 blur 口径结束拖动（回起拖位、
+    // 清 dragging/dragMoved），否则后续 pointermove 用旧拖动基点与
+    // 收展落位互相覆盖，松手还把展开态坐标落盘到迷你卡。
+    if (wbDragEnd) { try { wbDragEnd({ type: 'blur' }); } catch (e) {} }
     const dock = dockEmbedded;
     const r0 = root.getBoundingClientRect();
+    // 第二十六轮 A：旧卡动画期 inert+收尾 hidden，焦点在旧卡/手柄上
+    // 会掉回 body（键盘收起/展开后找不回面板）；切换后焦点交对应物
+    // （手柄↔手柄、收起钮↔迷你卡），焦点不在面板内不抢。
+    const ae = document.activeElement;
+    const focusInPanel = !!(ae && root.contains(ae));
+    const focusGrip = focusInPanel && ae.classList &&
+      (ae.classList.contains('xwb-panel-grip') || ae.classList.contains('xwb-mini-grip'));
+    const from = panelMotionStart(); // 切换前捕获旧卡轮廓（原版 main.js:4985 render 前 panelMotionStart）
     collapsed = !!v;
     applyCollapse();
     saveUiPrefs();
-    if (dock) return;
+    if (focusInPanel) {
+      const tgt = focusGrip && !dock ? $(collapsed ? 'xwbFabGrip' : 'xwbPanelGrip')
+        : $(collapsed ? 'xwbFab' : 'xwbCollapse');
+      if (tgt && !tgt.hidden) { try { tgt.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    // 嵌入态同样动画（原版 edge=top），只是不落盘位置
+    if (dock) { animatePanelToggle(from, !collapsed); return; }
     const c = C.clampPanelPos(r0.right - root.offsetWidth, r0.bottom - root.offsetHeight,
-      root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, 8);
+      root.offsetWidth, root.offsetHeight, window.innerWidth, window.innerHeight, PANEL_MARGIN);
     root.style.left = c.x + 'px'; root.style.top = c.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
     savePanelPos(c.x, c.y); // A14b chrome.storage 落盘
+    // 落位后再量新卡终点起弹簧（原版 main.js:5061 render 后 animatePanelToggle）
+    animatePanelToggle(from, !collapsed);
   }
   function saveSettings(patch) {
     // 单字段保存走 settings 乐观锁 patch，不整包冲掉其他页签刚存的字段；
@@ -2440,7 +2796,7 @@
       const patch = Object.assign({}, settings);
       chrome.storage.local.get([STORE], (r) => {
         if (chrome.runtime.lastError) return;
-        settings = Object.assign({}, (r && r[STORE]) || {}, patch); settingsLoaded = true;
+        settings = Object.assign({}, plainW(r && r[STORE]) ? r[STORE] : {}, plainW(patch) ? patch : {}); settingsLoaded = true; // 第十七轮 C：盘上设置畸形不下标键写回
         chrome.storage.local.set({ [STORE]: settings }, () => void chrome.runtime.lastError);
       });
     } catch (e) {}
@@ -2523,7 +2879,8 @@
       : (metrics.view != null ? metrics.view :
       (tw.view_count || (typeof metrics.views === 'object' ? metrics.views.count : metrics.views) || metrics.view_count || metrics.impression_count));
     const views = C.num(viewsRaw);
-    const createdMs = C.num(tw.createdAt || tw.ts || (typeof metrics.created_at === 'number' ? metrics.created_at : Date.parse(metrics.created_at || '')));
+    let createdMs = C.num(tw.createdAt || tw.ts || (typeof metrics.created_at === 'number' ? metrics.created_at : Date.parse(metrics.created_at || '')));
+    if (createdMs >= 1e9 && createdMs < 1e11) createdMs *= 1000; // 第十五轮 A：秒级漂移，流速不按 56 年帖龄算
     if (!createdMs || createdMs > Date.now() + 3600000) return; // 时间未知/未来不入池，防按刚发布虚高流速
     // 缩略图：media 组第一张图的 preview/orig url（只展示 X 已加载的 CDN 图，零额外请求）
     const media = Array.isArray(tw.media) ? tw.media : [];
@@ -2537,7 +2894,7 @@
       exist.reposts = Math.max(exist.reposts || 0, C.num(metrics.retweet_count != null ? metrics.retweet_count : (metrics.rt != null ? metrics.rt : metrics.reposts)));
       exist.replies = Math.max(exist.replies || 0, C.num(metrics.reply_count != null ? metrics.reply_count : (metrics.rep != null ? metrics.rep : metrics.replies)));
       exist.bookmarks = Math.max(exist.bookmarks || 0, C.num(metrics.bookmark_count != null ? metrics.bookmark_count : (metrics.bm != null ? metrics.bm : metrics.bookmarks)));
-      if (tw.translatedText) { exist.translatedText = C.clean(tw.translatedText).slice(0, 500); exist.translatedLang = tw.translatedLang || ''; }
+      if (tw.translatedText) { exist.translatedText = C.capGraphemes(C.clean(tw.translatedText), 500); exist.translatedLang = tw.translatedLang || ''; }
       if (thumb && !exist.thumb) exist.thumb = thumb;
       if (m0.t === 'video' || m0.type === 'video') exist.hasVideo = true;
       if (!exist.videoDur && C.num(m0.dur || m0.duration)) exist.videoDur = C.num(m0.dur || m0.duration);
@@ -2547,6 +2904,7 @@
       const freshItems = C.mediaItemsOf({ media });
       if (freshItems.length && (!Array.isArray(exist.mediaItems) || freshItems.length > exist.mediaItems.length || !exist.mediaItems.some((m) => m && m.url))) exist.mediaItems = freshItems;
       if (isArticleOf(tw)) exist.isArticle = true; // 原版 main.js:1496-1497 只升不降
+      if (!exist.verified && (tw.verified || tw.authorVerified)) exist.verified = true; // 起势热帖作者蓝V（inject verifiedOf 口径，只升不降）
       if (!exist.quoted && tw.quoted && tw.quoted.text) exist.quoted = { handle: C.clean(tw.quoted.handle).slice(0, 15), name: C.clean(tw.quoted.name).slice(0, 80), text: C.clean(tw.quoted.text).slice(0, 300), id: C.clean(tw.quoted.id).slice(0, 32) };
       // C区接线：recentPerHour 采样（原版 radar.recordViewSample，≥500 且 24h 内才记，随热点缓存落盘）
       if (exist.views >= 500 && exist.createdAt >= Date.now() - 86400000) C.recordViewSample(exist, Date.now());
@@ -2555,13 +2913,13 @@
       return;
     }
     const freshItem = {
-      id, text: text.slice(0, 500),
-      translatedText: C.clean(tw.translatedText || '').slice(0, 500), translatedLang: tw.translatedLang || '', sourceLang: tw.sourceLang || tw.lang || '',
+      id, text: C.capGraphemes(text, 500),
+      translatedText: C.capGraphemes(C.clean(tw.translatedText || ''), 500), translatedLang: tw.translatedLang || '', sourceLang: tw.sourceLang || tw.lang || '',
       authorHandle: author,
       authorName: C.clean(tw.authorName || tw.name || (tw.user && tw.user.name) || author),
-      avatar: tw.avatar || (tw.user && (tw.user.profile_image_url_https || tw.user.avatar)) || '',
+      avatar: (typeof tw.avatar === 'string' ? tw.avatar : '') || (tw.user && (tw.user.profile_image_url_https || (tw.user.avatar && (tw.user.avatar.image_url || tw.user.avatar.imageUrl)) || (typeof tw.user.avatar === 'string' ? tw.user.avatar : ''))) || '', // 第十六轮 B：avatar 对象形态此前整值入缓存，safeHttpsUrl 滤掉恒首字母
       thumb, capturedAt: Date.now(), peakVelocity: views / Math.max(0.1, (Date.now() - createdMs) / 3600000), hasVideo: !!(tw.hasVideo || m0.t === 'video' || m0.type === 'video' || m0.video), videoDur: C.num(tw.videoDur || m0.dur || m0.duration),
-      views, mediaCount: media.length, mediaItems: C.mediaItemsOf({ media }), isArticle: isArticleOf(tw),
+      views, mediaCount: media.length, mediaItems: C.mediaItemsOf({ media }), isArticle: isArticleOf(tw), verified: !!(tw.verified || tw.authorVerified),
       quoted: (tw.quoted && tw.quoted.text) ? { handle: C.clean(tw.quoted.handle).slice(0, 15), name: C.clean(tw.quoted.name).slice(0, 80), text: C.clean(tw.quoted.text).slice(0, 300), id: C.clean(tw.quoted.id).slice(0, 32) } : null,
       likes: C.num(metrics.favorite_count != null ? metrics.favorite_count : (metrics.like != null ? metrics.like : metrics.likes)),
       reposts: C.num(metrics.retweet_count != null ? metrics.retweet_count : (metrics.rt != null ? metrics.rt : metrics.reposts)),
@@ -2587,15 +2945,18 @@
   let hotCacheTimer = null;
   function scheduleHotCache() {
     if (hotCacheTimer) return;
+    const ownerAtSchedule = ownerNow(); // 防抖 1.5s 内切号：旧池不写进新账号 hot 分账
     hotCacheTimer = setTimeout(() => {
       hotCacheTimer = null;
+      if (ownerAtSchedule && ownerNow() && ownerNow() !== ownerAtSchedule) return;
       try {
         const cutoff = Date.now() - 86400000;
         const items = C.pruneRadar(radarItems.filter((x) => x.createdAt >= cutoff && x.views >= 500), 120, Date.now());
         // 空池不刷新 updatedAt：此前任何被动帖入池都把池时间推新，自动同步
         // 被 15 分钟间隔反复压制、热点页迟迟不出（原版 updatedAt 只随 merge 后的池走）
         if (items.length) hotPoolUpdatedAt = Date.now();
-        chrome.storage.local.set({ [HOT_CACHE_KEY]: { items, updatedAt: hotPoolUpdatedAt } }, () => {
+        // 第十四轮 C：落盘带解析版本 pv，旧版无 pv 记录读时逐条校验（sanitizeHotCache）
+        chrome.storage.local.set({ [HOT_CACHE_KEY]: { items, updatedAt: hotPoolUpdatedAt, pv: C.HOT_CACHE_PV } }, () => {
           if (chrome.runtime && chrome.runtime.lastError) { markHotStorageFailed(); return; }
           if (hotRec && hotRec.reason === 'storage') { hotRec = Object.assign({}, hotRec, { reason: '' }); if (tab === 'hot') render(); }
         });
@@ -2603,16 +2964,35 @@
     }, 1500);
   }
   function loadHotCache() {
+    const ownerAtLoad = ownerNow();
     try {
       chrome.storage.local.get([HOT_CACHE_KEY], (r) => {
-        const rec = r && r[HOT_CACHE_KEY];
-        if (!rec || !Array.isArray(rec.items)) return;
-        const cutoff = Date.now() - 86400000;
-        rec.items.forEach((x) => { if (x && x.createdAt >= cutoff && !radarItems.some((y) => y.id === x.id)) radarItems.push(x); });
+        if (ownerAtLoad && ownerNow() && ownerNow() !== ownerAtLoad) return; // 读回调晚到切号后：旧池不入新账号内存
+        // 第十四轮 C：读时消毒——旧解析错值（1.2万读成 1）/超大/畸形条目丢弃等重采，
+        // 不再原文直推入池（入池合并只升不降，毒化高值此前永不回落）
+        const rec = C.sanitizeHotCache(r && r[HOT_CACHE_KEY], Date.now());
+        if (!rec.items.length && !rec.updatedAt) return;
+        // 第二十九轮 B：同 id 此前整条跳过，别页签同步到的新计数进不了
+        // 本页池子，updatedAt 却照常推进压制自动同步——显示旧数装新同步。
+        // 计数只升不降（同 ingestTweet 口径），无变化不重绘防自写自激。
+        let changed = false;
+        const byId = new Map(radarItems.map((y) => [String(y.id), y]));
+        rec.items.forEach((x) => {
+          const exist = byId.get(String(x.id));
+          if (!exist) { radarItems.push(x); byId.set(String(x.id), x); changed = true; return; }
+          for (const k of ['views', 'likes', 'reposts', 'replies', 'bookmarks']) {
+            if (C.num(x[k]) > C.num(exist[k])) { exist[k] = C.num(x[k]); changed = true; }
+          }
+          if (Array.isArray(x.viewSamples) && x.viewSamples.length
+            && JSON.stringify(x.viewSamples) !== JSON.stringify(exist.viewSamples || [])) {
+            exist.viewSamples = x.viewSamples; changed = true;
+          }
+        });
         if (rec.updatedAt && C.hasCurrentHotItems(rec.items, Date.now(), account && account.handle)) {
-          lastSyncAt = rec.updatedAt; hotPoolUpdatedAt = Math.max(hotPoolUpdatedAt, rec.updatedAt);
+          lastSyncAt = Math.max(lastSyncAt || 0, rec.updatedAt);
+          hotPoolUpdatedAt = Math.max(hotPoolUpdatedAt, rec.updatedAt);
         }
-        if (tab === 'hot') scheduleRender();
+        if (changed && tab === 'hot') scheduleRender();
       });
     } catch (e) {}
   }
@@ -2718,7 +3098,7 @@
           top: body.scrollTop + r.top - box.top,
           bottom: body.scrollTop + r.bottom - box.top,
           vel: (row.querySelector('.xwb-vel-num') || {}).textContent || '',
-          eng: (row.querySelector('.xwb-radar-eng') || {}).textContent || '',
+          eng: (row.querySelector('.xwb-radar-view-count') || {}).textContent || '',
         });
       });
       return { rows, scrollTop: body.scrollTop, inset: pinned ? tools.offsetHeight : 0, filter: settings.workbenchHotFilter === 'fast' ? 'fast' : 'match' };
@@ -2757,7 +3137,7 @@
         if (!prev) { row.classList.add('xwb-radar-enter'); return; }
         const shift = prev.top - top + delta;
         if (Math.abs(shift) > 1) { row.style.setProperty('--xwb-radar-from', shift + 'px'); row.classList.add('xwb-radar-move'); }
-        [['.xwb-vel-num', prev.vel], ['.xwb-radar-eng', prev.eng]].forEach(([sel, old]) => {
+        [['.xwb-radar-view-count', prev.eng], ['.xwb-vel-num', prev.vel]].forEach(([sel, old]) => {
           const node = row.querySelector(sel);
           if (!node || !old || old === node.textContent) return;
           node.setAttribute('data-previous', old);
@@ -2849,18 +3229,18 @@
         if (st.hotAutoSync === false && !force) { hotSyncing = false; releaseHotClaim(); return; }
         const rec = r && r[HOT_TPL_KEY];
         const now = Date.now();
-        hotRec = (r && r[HOT_RES]) || hotRec;
-        const retryAt = (r && r[HOT_RES] && r[HOT_RES].retryAt) || 0;
-        const cacheRec = r && r[HOT_CACHE_KEY];
+        hotRec = normHotRecW(r && r[HOT_RES]) || hotRec;
+        const retryAt = (hotRec && hotRec.retryAt) || 0;
+        const cacheRec = C.sanitizeHotCache(r && r[HOT_CACHE_KEY], now); // 第十四轮 C：同 loadHotCache 消毒口径
         const poolAt = Math.max(hotPoolUpdatedAt,
-          cacheRec && C.hasCurrentHotItems(cacheRec.items, now, account && account.handle) ? C.num(cacheRec.updatedAt) : 0);
+          C.hasCurrentHotItems(cacheRec.items, now, account && account.handle) ? cacheRec.updatedAt : 0);
         // 429 限流冷却连手动刷新也拦截：越刷越限流；其余错误允许手动重试
         if (now < retryAt && hotRec && Number(hotRec.status) === 429) {
           hotSyncing = false; releaseHotClaim();
           if (force) { showFlash(t('已触发限流保护，稍后自动恢复')); if (tab === 'hot') render(); }
           return;
         }
-        if (!force && !C.hotAutoDue({ now, lastAutoSyncAt: (r && r[HOT_RES] && r[HOT_RES].successAt) || 0,
+        if (!force && !C.hotAutoDue({ now, lastAutoSyncAt: (hotRec && hotRec.successAt) || 0,
           updatedAt: poolAt, retryAt, hasTemplate: !!(rec && rec.tpl),
           // 原版 first = 热点页 && !hasCurrentRadarItems（已过滤池）；咱们池未预过滤，
           // 必须按 mergeRadar 门槛判定，低浏览被动帖不能冒充已有热点压制首刷
@@ -2883,7 +3263,8 @@
           }
           // 第四轮 C：settle 基于最新值合并——重放期间别的页签可能已写
           // successAt/failCount，按开始时的旧快照整包写回会把新值冲掉。
-          const finishSettle = (prev) => {
+          const finishSettle = (prevRaw) => {
+          const prev = normHotRecW(prevRaw) || {};
           if (finalOutcome === 'ok') {
             hotRec = { successAt: Date.now(), status: status || 200, failCount: 0, retryAt: 0, reason: '' };
           } else if (finalOutcome === 'visible') {
@@ -2945,7 +3326,7 @@
   }
   function startHotSync() {
     try { hotPost({ type: 'arm', nonce: HOT_NONCE }); } catch (e) {}
-    try { chrome.storage.local.get([HOT_RES], (r) => { hotRec = (r && r[HOT_RES]) || hotRec; if (tab === 'hot') render(); }); } catch (e) {}
+    try { chrome.storage.local.get([HOT_RES], (r) => { hotRec = normHotRecW(r && r[HOT_RES]) || hotRec; if (tab === 'hot') render(); }); } catch (e) {}
     if (tab === 'hot') setTimeout(() => hotSyncOnce(false), 1500);
     if (typeof hotTimer === 'function') hotTimer(); else if (hotTimer) clearInterval(hotTimer); // 第十一轮 B：onTick800 返回取消函数，回退 interval 句柄走 clearInterval
     hotTimer = onTick800(() => {
@@ -2982,8 +3363,10 @@
     const patch = (k, v) => { if (v != null && v !== '') { acc[k] = v; changed = true; } };
     if (!acc.avatar) patch('avatar', s && s.avatar);
     if (!acc.name || acc.name === acc.handle) patch('name', s && s.name);
-    const fansFromSnap = !(Number(acc.followers) > 0) && !!(s && Number(s.followers) > 0);
-    if (!(Number(acc.followers) > 0)) patch('followers', s && Number(s.followers) > 0 ? Number(s.followers) : null);
+    // 第十四轮 C：档案粉丝数合理性上限（超大毒值不进账号栏、也不回写占位）
+    const snapFans = s && Number(s.followers) > 0 && Number(s.followers) <= 1e10 ? Number(s.followers) : 0;
+    const fansFromSnap = !(Number(acc.followers) > 0) && !!snapFans;
+    if (!(Number(acc.followers) > 0)) patch('followers', snapFans || null);
     // 拿到完整资料时回写快照（只存身份信息，不含凭据）
     const goodAvatar = !!acc.avatar, goodName = !!acc.name && acc.name !== acc.handle, goodFans = Number(acc.followers) > 0;
     if (goodAvatar || goodName || goodFans) {
@@ -2991,7 +3374,7 @@
         handle: handle,
         avatar: goodAvatar ? acc.avatar : (s && s.avatar) || '',
         name: goodName ? acc.name : (s && s.name) || '',
-        followers: goodFans ? Number(acc.followers) : (s && Number(s.followers) > 0 ? Number(s.followers) : 0),
+        followers: goodFans ? Number(acc.followers) : snapFans,
         // DOM 缩写数（如 1.2万）只是近似：标记保留，精确源到达后必须能覆盖它，
         // 不能在回写时把近似数洗成精确数永久占位。
         followersApprox: fansFromSnap ? !!(s && s.followersApprox) : false,
@@ -3011,11 +3394,15 @@
   // aria-label / 文本精确数次之，缩写数（1.2万/12.3K）最后兜底并标记近似。
   // 只认 href 恰为 /<本人>/followers 的链接，蓝V粉丝链接 href 不同段、天然排除。
   function parseFollowersCountText(raw) {
-    const s = String(raw || '').replace(/,/g, '').trim();
-    const m = s.match(/(\d+(?:\.\d+)?)\s*([万亿KMB])?/i);
+    // 第十四轮 B：复用 WorkbenchCore.parseCompactMetricCount（商店版
+    // radar.js 同款，metric() 读互动数已在用）。旧内联版先删逗号再匹配，
+    // 小数逗号「1,2万」读成 120000；且漏繁体萬/億（「3.4萬」读成 3）。
+    // approx 仍按首个数字 token 是否带单位判定，token 正则与
+    // parseCompactMetricCount 本体一致，避免两处口径漂移。
+    const s = String(raw || '').trim();
+    const m = s.match(/(\d+(?:[.,\s\u00a0\u202f]\d{3})*(?:[.,]\d+)?|\d+(?:\.\d+)?)(?:\s*([KMBkmb](?![A-Za-z])|[万萬亿億천만억]))?/);
     if (!m) return null;
-    const mult = m[2] ? ({ '万': 1e4, '亿': 1e8, K: 1e3, M: 1e6, B: 1e9 }[m[2].toUpperCase()] || 1) : 1;
-    const n = Math.round(parseFloat(m[1]) * mult);
+    const n = C.parseCompactMetricCount(s);
     return n > 0 ? { n, approx: !!m[2] } : null;
   }
   function scrapeFollowersDom(handle) {
@@ -3046,11 +3433,12 @@
     try {
       chrome.storage.local.get(PROFILE_KEY, (r) => {
         if (chrome.runtime && chrome.runtime.lastError) return;
-        const p = (r && r[PROFILE_KEY]) || {};
-        if (Number(p.followers) > 0 && p.followersApprox !== true && approx) return; // 已有精确数不被近似覆盖
+        const p = plainW(r && r[PROFILE_KEY]) ? r[PROFILE_KEY] : {};
+        if (typeof p.followers === 'number' && isFinite(p.followers) && p.followers > 0 && p.followersApprox !== true && approx) return; // 已有精确数不被近似覆盖
         chrome.storage.local.set({ [PROFILE_KEY]: {
           handle: String(account.handle || '').toLowerCase(),
-          avatar: account.avatar || p.avatar || '', name: account.name || p.name || '',
+          avatar: (typeof account.avatar === 'string' && account.avatar) || (typeof p.avatar === 'string' ? p.avatar.slice(0, 500) : ''),
+          name: (typeof account.name === 'string' && account.name) || (typeof p.name === 'string' ? p.name.slice(0, 80) : ''), // 第十七轮 C：盘上资料畸形不写回
           followers: n, followersApprox: !!approx, updatedAt: Date.now() } });
       });
     } catch (e) {}
@@ -3098,12 +3486,12 @@
     const days = Object.keys(snaps).sort().reverse();
     for (const d of days) {
       const n = Number(snaps[d] && snaps[d].followers);
-      if (n > 0) return n;
+      if (n > 0 && n <= 1e10) return n; // 第十四轮 C：超大毒值跳过找更早合法点
     }
     const trace = Array.isArray(m.followerTrace) ? m.followerTrace : [];
     for (let i = trace.length - 1; i >= 0; i--) {
       const n = Number(trace[i] && trace[i].followers);
-      if (n > 0) return n;
+      if (n > 0 && n <= 1e10) return n;
     }
     return 0;
   }
@@ -3128,6 +3516,47 @@
     }, delays[attempt]);
   }
   let acctSwapBusy = false;
+  let acctSwapQueue = []; // 换仓进行中的 loadData 排队：此前直接穿透读盘，旧账号数据进内存且后续 persist 写进新账号分账
+  // 第二十二轮 B 多账号隔离：切号时内存里的账号域状态整表复位。盘上换仓只换
+  // storage，ask/trend/advice/bench/hot/exp 等内存态此前只填空不刷新，切号后
+  // 旧账号问答/解读/对标并集/热点池继续展示，persistAsk/trend/advice/hotCache
+  // 还把旧数据写进新账号分账。复位只清账号域，全局设置/AI 配置/Pro 不动。
+  function resetAccountMemory() {
+    askHistory = []; askOut = ''; insightOut = ''; analysisOut = ''; analysisBusy = false; analysisGen++;
+    trendOut = ''; trendAt = 0; trendIds = []; trendSnap = null; trendPool = []; trendLang = '';
+    trendBusy = false; trendFailed = false; trendRetryAt = 0;
+    if (trendTimer) { clearTimeout(trendTimer); trendTimer = 0; }
+    adviceEntry = null; adviceBusy = false;
+    if (adviceTimer) { clearTimeout(adviceTimer); adviceTimer = 0; }
+    expCache = null; expCacheKey = ''; expCacheAt = 0;
+    radarItems = []; hotPoolUpdatedAt = 0; hotRec = null; hotSeenIds = null;
+    if (hotCacheTimer) { clearTimeout(hotCacheTimer); hotCacheTimer = null; }
+    benchState = null; benchmarks = []; bmInsight = {}; bmDetail = ''; bmLoading = {};
+    myPosts = []; postArchive = null; snaps = {}; contentSync = null; cycle = null;
+    myFormula = null; formulaError = null; formulaAutoTried = '';
+    fanData = null; fanDataOwner = ''; fanLoadedFor = ''; fanChecked = false; fanError = ''; fanTopicsError = '';
+    studioLib = null; studioSnapIds = null; activePersona = ''; articleOut = '';
+    voiceSel = { mode: 'self', handle: '' }; voiceLooks = {};
+    celebrateSeen = null;
+    // 第二十三轮 A 复位补漏：收益对象/润色与对比输出/对标弹窗/粉丝洞察
+    // busy/图库/创作草稿暂存此前不在复位表，部分加载（只读 DATA 子集）
+    // 时旧账号收益与草稿继续展示，文章自动保存还会把旧提案写进新分账。
+    earnings = null; earnMeta = null; earnLoaded = false; lastSyncAt = 0;
+    polishOut = ''; compareOut = null; contrastOut = '';
+    bmBreak = null; bmDrawer = null; bmSync = null; bmAddError = ''; bmStyleError = null; bmStyleBusyHandle = '';
+    fanBusy = false; fanBusyOwner = ''; fanPlaying = false;
+    trendNoteShown = false;
+    galleryItems = []; galleryIndex = -1;
+    studioDraftInputs = {}; studioQuery = ''; skillImportMsg = '';
+    articleWorkId = ''; articleProposalText = '';
+    articleMedia = { photos: [], pictures: [], picture: null, busy: '', note: '' };
+    if (articleSaveTimer) { clearTimeout(articleSaveTimer); articleSaveTimer = 0; }
+    bmImportText = ''; bmCardEdit = null; skillPreview = null; bmFormulaBusyHandle = ''; // 第二十四轮 D：技能预览/公式 busy 此前漏复位，旧账号预览可装配进新账号
+    analysisQ = ''; analysisFailed = false;
+    proQuota = null; grokQuota = null;
+    proSyncState = { phase: 'idle', lastSyncAt: null, note: '', code: '' };
+  }
+  const ownerNow = () => String(panelHandle() || '').replace(/^@+/, '').toLowerCase();
   let followersBackfillAt = 0; // 粉丝总数补取节流（旧版每页只试一次，首帧无 DOM/无模板即永久放弃）
   let loadPendingKeys = null, loadPendingCbs = [], loadTimer = null, loadFirstAt = 0, loadInFlight = false;
   function loadDataSoon(keys, cb) {
@@ -3147,10 +3576,22 @@
   function loadData(cb, skipProbe, onlyKeys) {
     // 多账号隔离：当前页面账号与上次记录不一致时，先把账号相关键换仓再读，
     // 避免收益/对标/草稿等串到另一个账号。识别来源 xam_data_v1.self。
+    if (!skipProbe && acctSwapBusy) { acctSwapQueue.push([cb, onlyKeys]); return; }
     if (!skipProbe && !acctSwapBusy) {
       // 换仓走 SW 串行事务（xam_account_swap），不在页签里 get→set→remove 裸奔
       acctSwapBusy = true;
-      const done = () => { acctSwapBusy = false; loadData(cb, true, onlyKeys); };
+      const done = () => {
+        acctSwapBusy = false;
+        loadData(cb, true, onlyKeys);
+        const q = acctSwapQueue; acctSwapQueue = [];
+        if (!q.length) return;
+        // 第二十三轮 A：排队者合并成一次重探（键并集、回调全保留），此前
+        // 每人各发一次换仓探针串行排队，storage 变更风暴时探针成串。
+        const cbs = q.map(([c]) => c).filter(Boolean);
+        const union = q.some(([, k]) => !k || !k.length) ? undefined
+          : Array.from(new Set(q.flatMap(([, k]) => k)));
+        loadData(() => cbs.forEach((c) => { try { c(); } catch (e) {} }), false, union);
+      };
       try {
         chrome.runtime.sendMessage({ type: 'xam_account_swap' }, () => { void chrome.runtime.lastError; done(); });
       } catch (e) { done(); }
@@ -3162,19 +3603,40 @@
     chrome.storage.local.get(keys, (r) => {
       if (chrome.runtime && chrome.runtime.lastError) { if (cb) cb(); return; } // 读失败保留内存态，禁止空库写回/自动预设
       r = r || {};
-      if (has(EARN_KEY) || has(EARN_META)) { earnings = C.buildEarnings({ data: r[EARN_KEY], meta: r[EARN_META] }, Date.now(), tzOffsetMin(Date.now())); earnLoaded = true; earnMeta = r[EARN_META] && typeof r[EARN_META] === 'object' ? r[EARN_META] : earnMeta; }
-      if (has('xam_earnings_content_v1')) contentSync = r.xam_earnings_content_v1 && typeof r.xam_earnings_content_v1 === 'object' ? r.xam_earnings_content_v1 : null;
-      if (has(STORE)) { settings = r[STORE] || settings; settingsLoaded = true; }
-      if (has('xam_ai_cfg_v1')) aiCfg = (r.xam_ai_cfg_v1 && typeof r.xam_ai_cfg_v1 === 'object') ? r.xam_ai_cfg_v1 : aiCfg;
-      if (has(VOICE_KEY)) voiceSel = r[VOICE_KEY] && typeof r[VOICE_KEY] === 'object' ? r[VOICE_KEY] : { mode: 'self', handle: '' };
+      // 切号复位须在各块合并前：bench 并集/ask 只填空等都以旧内存为底。
+      // 身份以本次读到的 data.self 为准；旧身份取内存 account（手动 selfHandle
+      // 兜底不算已识别账号，首次识别不复位免清冷启动刚载入的数据）。
+      if (has(DATA_KEY)) {
+        const prevH = account && account.handle ? String(account.handle).replace(/^@+/, '').toLowerCase() : '';
+        const nextRaw = r[DATA_KEY] && typeof r[DATA_KEY].self === 'string' ? r[DATA_KEY].self.trim().replace(/^@+/, '').toLowerCase() : '';
+        const nextH = /^[a-z0-9_]{1,15}$/.test(nextRaw) ? nextRaw : '';
+        if (prevH && nextH && prevH !== nextH) {
+          resetAccountMemory();
+          // 部分加载只读了子集：复位清掉的 studio/bench/ask 等须全量重读新账号
+          // 分账，否则面板空转到下次全量 loadData；hot/pro 同理换仓后重读。
+          if (keys.length < ALL_KEYS.length) loadDataSoon(ALL_KEYS.slice(), () => { loadHotCache(); loadProClientState(); loadVoiceLooks(); render(); });
+          else setTimeout(() => { loadHotCache(); loadProClientState(); }, 0); // account 在本回调后段才更新，延一拍免 owner 守卫误丢新账号 hot
+        }
+      }
+      if (has(EARN_KEY) || has(EARN_META)) { earnings = C.buildEarnings({ data: r[EARN_KEY], meta: r[EARN_META] }, Date.now(), tzOffsetMin(Date.now())); earnLoaded = true; if (has(EARN_META)) earnMeta = plainW(r[EARN_META]) ? r[EARN_META] : null; }
+      if (has('xam_earnings_content_v1')) contentSync = plainW(r.xam_earnings_content_v1) ? r.xam_earnings_content_v1 : null;
+      if (has(STORE)) { settings = plainW(r[STORE]) ? r[STORE] : settings; settingsLoaded = true; } // 第十七轮 C：设置字符串不进内存态被整包写回
+      if (has('xam_ai_cfg_v1')) aiCfg = plainW(r.xam_ai_cfg_v1) ? r.xam_ai_cfg_v1 : aiCfg;
+      if (has(VOICE_KEY)) voiceSel = plainW(r[VOICE_KEY]) ? r[VOICE_KEY] : { mode: 'self', handle: '' };
       if (has(STUDIO_KEY)) { studioLib = C.normalizeLibrary(r[STUDIO_KEY]); studioSnapIds = studioIdSets(studioLib);
         // per-card：恢复当前卡身份（原版 studio.active 持久化）；旧库无 activeCard 归 self
         if (studioLib.activeCard.indexOf('persona:') === 0) { activePersona = studioLib.activeCard.slice(8);
           const per = studioLib.personas.find((x) => x.name === activePersona); if (per) personaLookSel = per.look; }
         else activePersona = '';
       } // 部分加载未读该键时绝不置空
-      if (!askHistory.length && Array.isArray(r[ASK_KEY])) askHistory = r[ASK_KEY].filter((h) => h && h.q).slice(0, 10);
-      if (has(TREND_KEY) && !trendOut && r[TREND_KEY] && typeof r[TREND_KEY] === 'object') {
+      if (has(ASK_KEY)) askHistory = (Array.isArray(r[ASK_KEY]) ? r[ASK_KEY] : [])
+        .filter((h) => plainW(h) && typeof h.q === 'string' && h.q)
+        .map((h) => Object.assign({}, h, { q: h.q.slice(0, 2000), a: typeof h.a === 'string' ? h.a.slice(0, 8000) : '' }))
+        .slice(0, 10); // 第十七轮 C：问答对象型不渲染/写回 [object Object]
+      if (has(TREND_KEY) && r[TREND_KEY] && typeof r[TREND_KEY] === 'object') {
+        // 读到该键即以盘上为准整表替换（切号后新账号无缓存时旧解读不残留）；
+        // 同账号重读也无害：盘上就是 trend 成功时落的那份。
+        trendOut = ''; trendAt = 0; trendIds = []; trendSnap = null; trendLang = '';
         const cached = String(r[TREND_KEY].text || '');
         const cap = lang() === 'en' ? 200 : lang() === 'ja' ? 120 : 86;
         // 旧版长 Markdown 解读缓存直接作废：原版正文是单段短摘要，作废后自动重读
@@ -3186,8 +3648,10 @@
           trendLang = String(r[TREND_KEY].lang); trendAt = C.num(r[TREND_KEY].at);
           trendSnap = Array.isArray(r[TREND_KEY].snapshot) ? r[TREND_KEY].snapshot : null;
         }
+      } else if (has(TREND_KEY) && !trendBusy) {
+        trendOut = ''; trendAt = 0; trendIds = []; trendSnap = null; trendLang = '';
       }
-      if (has(ADVICE_KEY) && !adviceEntry && r[ADVICE_KEY] && typeof r[ADVICE_KEY] === 'object') adviceEntry = r[ADVICE_KEY];
+      if (has(ADVICE_KEY)) adviceEntry = plainW(r[ADVICE_KEY]) ? r[ADVICE_KEY] : null;
       // 新对标真源（BenchmarksCore state）；旧 BM_KEY 仅作兼容
       const BC = G.XAM && G.XAM.BenchmarksCore;
       if (BC && has(BM_STATE_KEY)) { // 部分加载未读对标键时绝不写预设整表覆盖
@@ -3222,15 +3686,21 @@
       } else if (!BC && has(BM_KEY)) {
         benchmarks = Array.isArray(r[BM_KEY]) ? r[BM_KEY] : [];
       }
-      if (has('xam_my_formula_v1')) myFormula = r.xam_my_formula_v1 && typeof r.xam_my_formula_v1 === 'object' ? r.xam_my_formula_v1 : myFormula;
-      if (has(POST_ARCHIVE_KEY)) postArchive = r[POST_ARCHIVE_KEY] && typeof r[POST_ARCHIVE_KEY] === 'object' ? r[POST_ARCHIVE_KEY] : null;
-      if (has(SNAP_KEY)) snaps = r[SNAP_KEY] && typeof r[SNAP_KEY] === 'object' ? r[SNAP_KEY] : {};
+      if (has('xam_my_formula_v1')) myFormula = plainW(r.xam_my_formula_v1) ? r.xam_my_formula_v1 : null;
+      if (has(POST_ARCHIVE_KEY)) {
+        postArchive = plainW(r[POST_ARCHIVE_KEY]) ? r[POST_ARCHIVE_KEY] : null;
+        // 第二十九轮 B：归档组单独重读（别页签新归档本人帖）此前不重算
+        // myPosts，爆款/画像/排行要等整分钟 tick 才见新帖。含 DATA 的
+        // 全量读在后段还会再算一次，此处只补归档单独到达的情形。
+        if (!has(DATA_KEY) && account && account.handle) myPosts = mergedMyPosts();
+      }
+      if (has(SNAP_KEY)) snaps = plainW(r[SNAP_KEY]) ? r[SNAP_KEY] : {};
       if (has(DATA_KEY)) {
         const data = r[DATA_KEY] || {};
         const authors = data.authors || {};
 
         // 账号身份：self 存的是 handle 字符串，真实的昵称/头像/粉丝数在 authors[handle] 里
-        account = C.buildAccount({ self: data.self, authors: authors }, earnings.verifiedFollowers);
+        account = C.buildAccount({ self: data.self, authors: authors }, earnings && earnings.verifiedFollowers); // r23a 部分加载复位后 earnings 可为 null
         account = hydrateAccount(account, r[PROFILE_KEY]);
         // 热点少看投影切到当前账号分账（旧全局首次认领迁移，不丢）
         if (studioLib && account.handle) studioLib = C.normalizeLibrary(studioLib, account.handle);
@@ -3289,7 +3759,7 @@
             scheduleFollowersDomRetry(account.handle, 0);
           }
         }
-        $('xwbName').textContent = account.name;
+        $('xwbName').textContent = (window.XAM && window.XAM.Text && window.XAM.Text.stripUnsafe) ? window.XAM.Text.stripUnsafe(account.name) : account.name; // 第十六轮 A 文本
         $('xwbName').title = account.handle ? account.name + ' (@' + account.handle + ')' : account.name; // 商店版 view.js render whoTitle
         // 头部徽章常显，文案按认证状态二选一（Stone 定）：认证账号 / 未认证。
         // 判定：蓝V粉丝数>0、作者表 verified 标记、或收益已开通/审核/暂停
@@ -3494,18 +3964,21 @@
   };
   // 精灵状态分账读：byAccount 存在只读本账号，flat 仅 legacy（同 ai-sprite loadState 口径）
   function spriteAcctState(st) {
-    const s = st && typeof st === 'object' ? st : {};
-    if (s.byAccount && typeof s.byAccount === 'object') return s.byAccount[peekHandle()] || {};
+    const s = plainW(st) ? st : {};
+    if (s.byAccount !== undefined) { const acct = plainW(s.byAccount) ? s.byAccount[peekHandle()] : null; return plainW(acct) ? acct : {}; }
     return s;
   }
   function spriteStateWith(st, patch) {
-    const s = Object.assign({}, st || {}, patch);
-    if (s.byAccount && typeof s.byAccount === 'object') {
+    // 第十七轮 C：盘上精灵状态/byAccount/分账畸形时归一，不下标键扩散
+    const base = plainW(st) ? st : {};
+    const s = Object.assign({}, base, plainW(patch) ? patch : {});
+    if (base.byAccount !== undefined) {
       const h = peekHandle() || '_'; // handle 未识别时入 '_' 暂存账，不写空键
-      const by = Object.assign({}, s.byAccount);
+      const by = Object.assign({}, plainW(base.byAccount) ? base.byAccount : {});
+      for (const k of Object.keys(by)) if (!plainW(by[k])) delete by[k];
       // 首次确认 handle 时认领 '_' 暂存账（精灵 loadState 同口径）
       if (h !== '_' && !by[h] && by._) { by[h] = by._; delete by._; }
-      by[h] = Object.assign({}, by[h] || {}, patch);
+      by[h] = Object.assign({}, plainW(by[h]) ? by[h] : {}, plainW(patch) ? patch : {});
       s.byAccount = by;
     }
     return s;
@@ -3574,7 +4047,7 @@
       if (langChanged) {
         // 语言切换后整壳重绘（静态文案都在 shell 里）
         try { if (G.XAM.I18n && G.XAM.I18n.applySetting) G.XAM.I18n.applySetting(settings); } catch (e) {}
-        root.innerHTML = shell(); lastBodyHtml = ''; bind(); applyDisplayMode(); applyCollapse();
+        cancelPanelMotion(); if (wbDragEnd) { try { wbDragEnd({ type: 'blur' }); } catch (e) {} } root.innerHTML = shell(); lastBodyHtml = ''; bind(); applyDisplayMode(); applyCollapse(); // 整壳重建前结算弹簧+拖动，防 motion 指向已销毁旧卡/dragMoved 残留吞点击（r27b）
       }
       loadData(() => { if (nextTz !== prevTz) refreshSnapshots(); render(); showFlash(t('设置已保存')); });
     };
@@ -3619,9 +4092,9 @@
       finish(err ? String(err.message || err) : null);
     }); } catch (e) { finish(String((e && e.message) || e)); }
   }
-  function setToggle(key, label, desc) {
+  function setToggle(key, label, desc, more) {
     const on = !!wbDraft[key];
-    return '<div class="xwb-set-row"><div class="xwb-set-rowmeta"><b>' + esc(t(label)) + '</b>' +
+    return '<div class="xwb-set-row"><div class="xwb-set-rowmeta"><div class="xwb-set-toggle-head"><b>' + esc(t(label)) + '</b>' + (more || '') + '</div>' +
       (desc ? '<span>' + esc(t(desc)) + '</span>' : '') + '</div>' +
       '<button type="button" class="xwb-switch' + (on ? ' on' : '') + '" data-act="set-toggle" data-v="' + key +
       '" role="switch" aria-checked="' + on + '" aria-label="' + esc(t(label)) + '"><i></i></button></div>';
@@ -3646,8 +4119,8 @@
       : st.kind === 'monthly' ? t('月付') : st.kind === 'quarterly' ? t('季付') : st.kind === 'annual' ? t('年付') : 'Pro';
     const endLine = st.kind === 'lifetime' || !st.exp
       ? L3('永不过期', 'Never expires', '期限なし')
-      : L3(new Date(st.exp).toLocaleDateString() + ' 到期', 'Ends ' + new Date(st.exp).toLocaleDateString(), new Date(st.exp).toLocaleDateString() + ' まで');
-    const syncLine = lastSyncAt ? L3(C.ago(lastSyncAt, Date.now(), lang()) + '已同步', 'Synced ' + C.ago(lastSyncAt, Date.now(), lang()), C.ago(lastSyncAt, Date.now(), lang()) === 'たった今' ? 'たった今同期' : C.ago(lastSyncAt, Date.now(), lang()) + 'に同期') : t('本地数据'); // ago 已含 ago/前，后缀按语序拼，防 en/ja 双重后缀
+      : L3(new Date(st.exp).toLocaleDateString('zh-CN', { timeZone: resolveZone() }) + ' 到期', 'Ends ' + new Date(st.exp).toLocaleDateString('en-US', { timeZone: resolveZone() }), new Date(st.exp).toLocaleDateString('ja-JP', { timeZone: resolveZone() }) + ' まで'); // 第二十轮 B：按界面语言+设置时区，此前浏览器 locale/系统时区
+    const syncLine = lastSyncAt ? L3(C.ago(lastSyncAt, Date.now(), lang()) === '刚刚' ? '刚刚同步' : C.ago(lastSyncAt, Date.now(), lang()) + '已同步', 'Synced ' + C.ago(lastSyncAt, Date.now(), lang()), C.ago(lastSyncAt, Date.now(), lang()) === 'たった今' ? 'たった今同期' : C.ago(lastSyncAt, Date.now(), lang()) + 'に同期') : t('本地数据'); // ago 已含 ago/前，后缀按语序拼，防 en/ja 双重后缀
     pop.innerHTML =
       '<span class="xwb-acct-info"><span class="xwb-acct-row"><b>' + ic('crown') + L3('Pro 会员', 'Pro member', 'Pro 会員') + '</b><small>' + esc(planLabel) + '</small></span>' +
       '<span class="xwb-acct-end">' + esc(endLine) + '</span></span>' +
@@ -3717,7 +4190,7 @@
     if (st.status === 'pro' && st.exp !== null && st.exp <= Date.now()) return t('⏰ 注册许可已过期，已降级为免费版；输入新激活码即可恢复 Pro'); // round6: 页面开着跨到期点与 isPro() 同口径
     if (st.status === 'pro') {
       const days = Math.max(0, Math.ceil((st.exp - Date.now()) / 86400000));
-      return t('✅ Pro 已激活：到期日 ') + new Date(st.exp).toLocaleDateString() + t('（还剩 ') + days + t(' 天）') + (days <= 7 ? t('，记得续费') : '');
+      return t('✅ Pro 已激活：到期日 ') + new Date(st.exp).toLocaleDateString(lang() === 'en' ? 'en-US' : lang() === 'ja' ? 'ja-JP' : 'zh-CN', { timeZone: resolveZone() }) + t('（还剩 ') + days + (days === 1 ? L3(' 天）', ' day left)', ' 日）') : t(' 天）')) + (days <= 7 ? t('，记得续费') : ''); // 第二十轮 B：locale/时区+英文单数
     }
     if (st.status === 'expired') return t('⏰ 注册许可已过期，已降级为免费版；输入新激活码即可恢复 Pro');
     if (st.status === 'invalid') return t('❌ 激活码无效，请核对是否复制完整');
@@ -3751,7 +4224,7 @@
     const m = B ? B.grokQuotaModel(grokQuota, Date.now()) : { state: 'unknown' };
     if (m.state !== 'unknown' && m.state !== 'stale') {
       const rem = m.remainingPct;
-      const resetStr = m.resetAtMs ? new Date(m.resetAtMs).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const resetStr = m.resetAtMs ? new Date(m.resetAtMs).toLocaleString(lang() === 'en' ? 'en-US' : lang() === 'ja' ? 'ja-JP' : 'zh-CN', { timeZone: resolveZone(), month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; // 第二十轮 B：此前 [] 浏览器 locale+系统时区
       // 商店版 view.js:3034-3049 renderGrokQuotaBoxInner：rem 0 is-empty/≤15 is-low/≤30 is-warn
       // 三态条色（styles.js:5023-5024）、剩余百分比 <b>、刷新为 ↻ 圆形图标钮（styles.js:5008-5015）、
       // 用尽提示 is-low 红字（styles.js:5026）；条为 block 5px（styles.js:5016-5022 .set-gq-bar，
@@ -3815,10 +4288,16 @@
   function loadProClientState() {
     try {
       chrome.storage.local.get(['xam_pro_sync_v1', 'xam_pro_quota_v1'], (r) => {
-        if (r && r.xam_pro_sync_v1) proSyncState = Object.assign({}, proSyncState, r.xam_pro_sync_v1,
-          proSyncState.phase === 'syncing' ? { phase: 'idle' } : {});
-        // round3 安全：本地状态读入过归一，crafted 备份/脏存储不原样进展示
-        if (r && r.xam_pro_quota_v1 && typeof r.xam_pro_quota_v1 === 'object') proQuota = r.xam_pro_quota_v1;
+        // 第二十九轮 C：存量状态读回真归一（此前只查 plain 对象，脏
+        // remaining/lastSyncAt 原样进展示、假报剩余次数/已同步）
+        const B = brain();
+        if (plainW(r && r.xam_pro_sync_v1)) {
+          const norm = B && B.normSyncState ? B.normSyncState(r.xam_pro_sync_v1) : null;
+          if (norm) proSyncState = Object.assign({}, norm, norm.phase === 'syncing' ? { phase: 'idle' } : {});
+        }
+        if (plainW(r && r.xam_pro_quota_v1)) {
+          proQuota = B && B.normalizeDailyQuota ? B.normalizeDailyQuota(r.xam_pro_quota_v1) : null;
+        }
         if (wbMemberOpen) render();
       });
     } catch (e) {}
@@ -4094,7 +4573,7 @@
   function goHomeIfNeeded() { try { if (!/^\/home\/?$/.test(location.pathname)) location.assign('https://x.com/home'); } catch (e) {} }
   function saveCelebratePersona(later) {
     const ta = $('xwbCelePersona');
-    const persona = String((ta ? ta.value : celebratePersonaDraft) || '').slice(0, 2500);
+    const ocp = onboardCore(); const persona = ocp && ocp.capPersona ? ocp.capPersona(String((ta ? ta.value : celebratePersonaDraft) || '')) : String((ta ? ta.value : celebratePersonaDraft) || '').slice(0, 2500); // 第三十六轮 B 同上
     const finish = () => {
       markCelebrated();
       celebrateStep = 1; celebratePersonaDraft = null;
@@ -4123,12 +4602,13 @@
     try {
       chrome.storage.local.get(['xam_onboard_spotlight_v1', 'xam_onboard_home_hint_v1', 'xam_onboard_started_v1'], (r) => {
         const h = onboardHandle();
-        const rawD = (r && r.xam_onboard_spotlight_v1) || {};
-        const rawH = (r && r.xam_onboard_home_hint_v1) || {};
+        const rawD = plainW(r && r.xam_onboard_spotlight_v1) ? r.xam_onboard_spotlight_v1 : {};
+        const rawH = plainW(r && r.xam_onboard_home_hint_v1) ? r.xam_onboard_home_hint_v1 : {};
         // 旧全局单值迁移：归当前账号，不抑制其他账号（round6）
-        spotlightDismissedMap = rawD.byAccount || (rawD.dismissed && h ? { [h]: { dismissed: true, at: rawD.at || 0 } } : {});
-        homeHintMap = rawH.byAccount || (rawH.pending && h ? { [h]: { pending: true, at: rawH.at || 0 } } : {});
-        onboardStartedMap = (r && r.xam_onboard_started_v1 && r.xam_onboard_started_v1.byAccount) || {};
+        // 第十七轮 C：byAccount 畸形（字符串/数组）不进账本被 capSmallMap 下标键扩散
+        spotlightDismissedMap = plainW(rawD.byAccount) ? rawD.byAccount : (rawD.dismissed && h ? { [h]: { dismissed: true, at: rawD.at || 0 } } : {});
+        homeHintMap = plainW(rawH.byAccount) ? rawH.byAccount : (rawH.pending && h ? { [h]: { pending: true, at: rawH.at || 0 } } : {});
+        onboardStartedMap = plainW(r && r.xam_onboard_started_v1 && r.xam_onboard_started_v1.byAccount) ? r.xam_onboard_started_v1.byAccount : {};
         syncOnboardAccountState();
         syncSpotlight();
       });
@@ -4192,7 +4672,7 @@
       hasRewards: !!e.hasData || !!(e.status && e.status !== 'unknown'),
       hasOverview: !!(e.dailyRows && e.dailyRows.length) || !!(e.series && e.series.some((x) => C.num(x.views) > 0)), // round6 原版 daily 有键即齐备（曝光全 0 不卡步）
       homeReady: !!(root && (root.classList.contains('xwb-embedded') || settings.wbDisplayMode !== 'dock' || Date.now() - dockRouteAt >= 2500)),
-      ocrPending: /^\/i\/jf\/creators\/original_content_rewards/.test(location.pathname) && !(e.status && e.status !== 'unknown'),
+      ocrPending: /^\/i\/jf\/creators\/original_content_rewards(?:\/|$)/.test(location.pathname) /* 第三十五轮 C：后缀页不冒充收益页 */ && !(e.status && e.status !== 'unknown'),
       hasContent: !!(myPosts && myPosts.length),
       pathname: location.pathname,
       dismissed: !!spotlightDismissed,
@@ -4318,7 +4798,7 @@
     return '<div class="xwb-set-label">' + esc(L3('Pro 云端 AI 额度', 'Pro Cloud AI quota', 'Pro クラウド AI 枠')) + '</div>' +
       '<div class="xwb-set-note" data-pro-quota>' + esc(quotaTxt) + '</div>' +
       '<div class="xwb-set-label">' + esc(t('云同步')) + '</div>' +
-      '<div class="xwb-set-note" data-pro-sync-strip>' + esc(strip.text ? L3(strip.text, strip.textEn || strip.text, strip.textJa || strip.text) : L3('☁ 对标库、风格卡与偏好云端备份', '☁ Cloud backup for benchmarks, style cards & preferences', '☁ ベンチマーク・スタイルカード・設定のクラウドバックアップ')) + '</div>' +
+      '<div class="xwb-set-note" data-pro-sync-strip>' + esc(strip.text ? L3(strip.text, strip.textEn || strip.text, strip.textJa || strip.text) : L3('☁ Pro 自动云同步：对标库、风格卡、persona 与偏好在改动后约 4 秒自动备份到 xhelper.pages.dev（服务端未上线时失败降级）', '☁ Pro auto cloud sync: benchmarks, style cards, persona & preferences back up to xhelper.pages.dev ~4s after changes (degrades while server is not live)', '☁ Pro 自動クラウド同期：ベンチマーク・スタイルカード・persona・設定は変更後約4秒で xhelper.pages.dev へ自動バックアップ（サーバー未公開時は失敗降級）')) + '</div>' +
       '<div class="xwb-set-note">' + esc(L3('对标库 / 风格卡 / 偏好改动后自动备份；换设备点云端恢复', 'Benchmarks / style cards / preferences auto-back-up; restore on a new device', 'ベンチマーク / スタイルカード / 設定は自動バックアップ。新端末で復元可能')) + '</div>' +
       '<div class="xwb-mem-licrow"><button type="button" class="xwb-set-save" data-act="mem-sync-push"' + (proBusy ? ' disabled aria-busy="true"' : '') + '>' + esc(L3('云端备份', 'Back up to cloud', 'クラウドへバックアップ')) + '</button>' +
       '<button type="button" class="xwb-set-save" data-act="mem-sync-pull"' + (proBusy ? ' disabled aria-busy="true"' : '') + '>' + esc(L3('云端恢复', 'Restore from cloud', 'クラウドから復元')) + '</button></div>' +
@@ -4445,13 +4925,14 @@
     if (!patrolPortal || !patrolPortal.isConnected) {
       patrolPortal = document.createElement('div');
       patrolPortal.className = 'xwb-patrol-portal'; patrolPortal.setAttribute('data-xam-owned', '1');
+      patrolPortal.addEventListener('error', onImgError, true); // 第十六轮 B：portal 在 root 外，委托够不着
       document.body.appendChild(patrolPortal); lockScroll('patrol');
     }
     const d = patrolDraft;
     const voiceChip = (handle, name, avatar) => {
       const on = String(d.replyReviewVoiceHandle || '') === String(handle || '');
       const ava = avatar && C.safeHttpsUrl(avatar)
-        ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(avatar)) + '" alt="">'
+        ? '<img class="xwb-patrol-ava" data-initial="' + esc(C.firstGrapheme(String(name || handle || t('我'))).toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(avatar)) + '" alt="">'
         : '<i>' + esc(C.firstGrapheme(String(name || handle || t('我'))).toUpperCase()) + '</i>';
       return '<button type="button" class="xwb-patrol-voice' + (on ? ' on' : '') + '" data-patrol="voice" data-v="' + esc(handle) + '" aria-pressed="' + on + '"' + (handle ? ' title="@' + esc(handle) + '"' : '') + '>' + // 商店版 view.js:4773/4786 分身 chip aria-pressed
         ava + '<span>' + esc(name || ('@' + handle)) + '</span></button>';
@@ -4605,8 +5086,7 @@
       clearTimeout(versionCopiedTimer);
       versionCopiedTimer = setTimeout(() => { versionCopied = false; paintVersionBtns(); }, 1600);
     };
-    try { navigator.clipboard.writeText(label).then(done, () => showFlash(t('复制失败，请手动选中复制'))); }
-    catch (e) { showFlash(t('复制失败，请手动选中复制')); }
+    copyTextShared(label).then((ok) => { if (ok) done(); else showFlash(t('复制失败，请手动选中复制')); });
   }
   /* 版本更新提示系统（对齐 XGuru 商店版 0.1.26 main.js
    * writeUpdateState/ensureUpdateController/resolveCurrentUpdate/
@@ -4811,29 +5291,36 @@
           '<textarea id="xwbSetPersona" class="xwb-set-style" rows="3" maxlength="2500" placeholder="' + esc(t('例如：口语化短句、每段不超过 2 句、少用破折号、多讲实操细节、结尾加一句开放提问…')) + '" aria-label="' + esc(t('例如：口语化短句、每段不超过 2 句、少用破折号、多讲实操细节、结尾加一句开放提问…')) + '">' + esc(d.persona || '') + '</textarea>' +
         '</div>' +
         // 商店版 view.js:46,3342-3352 autoPeekHint 四态：免打扰/低频/开启/关闭
-        setToggle('aiSpriteQuotes', '小精灵自动弹出', (d.mutedUntil && d.mutedUntil > Date.now() && d.aiSpriteQuotes)
+        // 主动提醒组对齐原版 0.1.45 view.js:3487-3519 renderReminderSettings：
+        // 组标题+列表卡，行序 热帖(小精灵自动弹出)/数据变化/评论巡检+更多设置/版本更新，
+        // 推文旁快捷入口独立第二列表；开关接既有键 aiSpriteQuotes/metricAutoPeek/replyReviewAuto/updateAutoPeek
+        '<div class="xwb-set-reminders"><div class="xwb-set-reminders-title">' + esc(t('主动提醒')) + '</div>' +
+        '<div class="xwb-set-toggle-list">' +
+        setToggle('aiSpriteQuotes', '小精灵自动弹出', (d.mutedUntil && d.mutedUntil > Date.now() && d.mutedUntil <= Date.now() + 48 * 3600000 && d.aiSpriteQuotes) /* 与 core 免打扰 48h 毒值守卫同口径：远期值不显免打扰 */
           ? L3('已免打扰至 ' + muteUntilLabel(d.mutedUntil) + '，开启后立即恢复', 'Muted until ' + muteUntilLabel(d.mutedUntil) + ' — turn on to resume', muteUntilLabel(d.mutedUntil) + ' までミュート中')
           : !d.aiSpriteQuotes ? L3('已关闭自动弹出，仍可从热点或推文旁打开', 'Auto-pop off — still available from Hot or tweets', '自動表示オフ。ホットや投稿から開けます')
           : d.aiSpritePeekFreq === 'low' ? L3('已调低频次（每天最多 1 次，仅大爆点提醒）', 'Low frequency (max 1/day, major hits only)', '低頻度（1日最大1回）')
           : L3('数据变化时提醒你，发现高匹配热点时主动探头递稿', 'Show metric changes and draft ideas for relevant hot posts', 'データ変化と高マッチのホット投稿をお知らせ')) +
+        (d.mutedUntil && d.mutedUntil > Date.now() && d.mutedUntil <= Date.now() + 48 * 3600000
+          ? '<div class="xwb-set-freq-bar"><span>' + esc(t('自动弹出已免打扰至')) + ' ' + esc(muteUntilLabel(d.mutedUntil)) + '</span>' + // 商店版 view.js:180-195 fmtMuteUntil 今天/明天/日期
+            '<button type="button" class="xwb-set-link-btn" data-act="set-unmute">' + esc(t('立即恢复')) + '</button></div>' : '') +
+        (d.aiSpriteQuotes && d.aiSpritePeekFreq === 'low' && !(d.mutedUntil && d.mutedUntil > Date.now() && d.mutedUntil <= Date.now() + 48 * 3600000)
+          ? '<div class="xwb-set-freq-bar"><span>' + esc(L3('当前为低打扰频率', 'Low-frequency mode active', '低頻度モード')) + '</span><button type="button" class="xwb-set-link-btn" data-act="set-peek-normal">' + esc(L3('恢复正常频率', 'Restore normal', '通常の頻度に戻す')) + '</button></div>' : '') + // 原版 view.js:3507 低频条
+        setToggle('metricAutoPeek', '数据变化', '曝光或预估收益变化时提醒') +
+        setToggle('replyReviewAuto', '评论区自动巡检', !d.replyReviewAuto ? L3('已关闭自动巡检，仍可从顶栏随时手动开启审查', 'Auto-scan off — still available from the header button', '自動巡回オフ。ヘッダーから手動で開けます') : t(d.replyReviewFreq === 'high' ? '巡检提醒至少间隔 30 分钟' : d.replyReviewFreq === 'low' ? '巡检提醒至少间隔 4 小时' : '发现未回复新评论时批量起草并提醒审查'),
+          '<button type="button" class="xwb-set-more-link" data-act="patrol-more">' + esc(t('更多设置')) + '</button>') + // 原版 view.js:3510-3511 更多设置
+        (d.replyReviewAuto && d.replyReviewFreq !== 'normal'
+          ? '<div class="xwb-set-freq-bar"><span>' + esc(t(d.replyReviewFreq === 'high' ? '当前为高频巡检' : '当前为低打扰巡检频率')) + '</span><button type="button" class="xwb-set-link-btn" data-act="set-rg-freq-normal">' + esc(L3('恢复正常频率', 'Restore normal', '通常の頻度に戻す')) + '</button></div>' : '') + // 原版 view.js:3512 巡检频率条
+        setToggle('updateAutoPeek', '版本更新', '同一版本只提醒一次') +
+        '</div>' +
+        '<div class="xwb-set-toggle-list">' +
+        setToggle('aiSpriteTweetEntry', '推文旁快捷入口', '在推文、文章和评论旁显示创作入口') +
+        '</div></div>' +
         '<div class="xwb-set-peeknums">' +
           '<label><span>' + esc(t('弹出冷却（分钟）')) + '</span><input id="xwbSetPeekCooldown" type="number" min="5" max="1440" step="5" value="' + (d.aiSpritePeekCooldownMin || 45) + '"></label>' +
           '<label><span>' + esc(t('每天最多弹出（次）')) + '</span><input id="xwbSetPeekDailyMax" type="number" min="1" max="50" step="1" value="' + (d.aiSpritePeekDailyMax || 5) + '"></label>' +
         '</div>' +
         '<div class="xwb-set-note">' + esc(t('默认冷却 45 分钟、每天最多 5 次；低频档仍至少冷却 3 小时、每天至多 1 次')) + '</div>' +
-        setToggle('metricAutoPeek', '数据变化', '曝光或预估收益变化时提醒') + // 0.1.36 四类提醒独立开关（原版 view.js renderReminderSettings）
-        setToggle('updateAutoPeek', '版本更新', '同一版本只提醒一次') +
-        (d.mutedUntil && d.mutedUntil > Date.now()
-          ? '<div class="xwb-set-note">' + esc(t('自动弹出已免打扰至')) + ' ' + esc(muteUntilLabel(d.mutedUntil)) + // 商店版 view.js:180-195 fmtMuteUntil 今天/明天/日期
-            ' <button type="button" class="xwb-patrol-more" data-act="set-unmute">' + esc(t('立即恢复')) + '</button></div>' : '') +
-        (d.aiSpriteQuotes && d.aiSpritePeekFreq === 'low' && !(d.mutedUntil && d.mutedUntil > Date.now())
-          ? '<div class="xwb-set-note">' + esc(L3('当前为低打扰频率', 'Low-frequency mode active', '低頻度モード')) + ' <button type="button" class="xwb-patrol-more" data-act="set-peek-normal">' + esc(L3('恢复正常频率', 'Restore normal', '通常の頻度に戻す')) + '</button></div>' : '') + // 商店版 view.js:3489 仅开启且未免打扰时显、按钮英文 Restore normal
-        setToggle('aiSpriteTweetEntry', '推文旁快捷入口', '在推文、文章和评论旁显示创作入口') +
-        '<div class="xwb-set-row"><div class="xwb-set-rowmeta"><b>' + esc(t('评论区自动巡检')) + ' <button type="button" class="xwb-patrol-more" data-act="patrol-more">' + esc(t('更多设置')) + '</button></b>' +
-        '<span>' + esc(!d.replyReviewAuto ? L3('已关闭自动巡检，仍可从顶栏随时手动开启审查', 'Auto-scan off — still available from the header button', '自動巡回オフ。ヘッダーから手動で開けます') : t(d.replyReviewFreq === 'high' ? '巡检提醒至少间隔 30 分钟' : d.replyReviewFreq === 'low' ? '巡检提醒至少间隔 4 小时' : '发现未回复新评论时批量起草并提醒审查')) + '</span></div>' + // 商店版 view.js:3354-3372 rgHint 关态
-        '<button type="button" class="xwb-switch' + (d.replyReviewAuto ? ' on' : '') + '" data-act="set-toggle" data-v="replyReviewAuto" role="switch" aria-checked="' + !!d.replyReviewAuto + '" aria-label="' + esc(t('评论区自动巡检')) + '"><i></i></button></div>' +
-        (d.replyReviewAuto && d.replyReviewFreq !== 'normal'
-          ? '<div class="xwb-set-note">' + esc(t(d.replyReviewFreq === 'high' ? '当前为高频巡检' : '当前为低打扰巡检频率')) + ' <button type="button" class="xwb-patrol-more" data-act="set-rg-freq-normal">' + esc(L3('恢复正常频率', 'Restore normal', '通常の頻度に戻す')) + '</button></div>' : '') + // 商店版 view.js:3513
         '<div class="xwb-set-label">' + esc(t('AI 模型 · 全局大脑')) + ' <span class="xwb-set-lbl-sub">' + esc(t('写稿、拆解、公式与评论巡检共用')) + '</span></div>' +
         '<div class="xwb-set-engines">' +
           engCard('grok', 'X Grok', '免费', eng.grok || '') +
@@ -4851,8 +5338,8 @@
     return '<div class="xwb-set">' +
       '<div class="xwb-set-head"><button type="button" class="xwb-set-back" data-act="set-back">' + ic('back') + ' ' + esc(t('返回')) + '</button>' + versionBtnHtml('xwb-set-ver') + '</div>' +
       '<div class="xwb-set-tabs" role="tablist" aria-label="' + esc(L3('设置分类', 'Settings category', '設定カテゴリ')) + '">' + // 商店版 view.js:3369-3371
-        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'general' ? ' on' : '') + '" data-act="set-tab" data-v="general" role="tab" tabindex="' + (wbSetTab === 'general' ? '0' : '-1') + '" aria-selected="' + (wbSetTab === 'general') + '">' + ic('sliders') + ' ' + esc(t('通用设置')) + '</button>' +
-        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'sprite' ? ' on' : '') + '" data-act="set-tab" data-v="sprite" role="tab" tabindex="' + (wbSetTab === 'sprite' ? '0' : '-1') + '" aria-selected="' + (wbSetTab === 'sprite') + '">' + ic('sparkle') + ' ' + esc(t('小精灵设置')) + '</button>' +
+        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'general' ? ' on' : '') + '" data-act="set-tab" data-v="general" role="tab" tabindex="' + (wbSetTab === 'general' ? '0' : '-1') + '" aria-selected="' + (wbSetTab === 'general') + '">' + ic('tabGeneral') + '<span>' + esc(t('通用设置')) + '</span>' + '</button>' +
+        '<button type="button" class="xwb-set-tab' + (wbSetTab === 'sprite' ? ' on' : '') + '" data-act="set-tab" data-v="sprite" role="tab" tabindex="' + (wbSetTab === 'sprite' ? '0' : '-1') + '" aria-selected="' + (wbSetTab === 'sprite') + '">' + ic('sparkle') + '<span>' + esc(t('小精灵设置')) + '</span>' + '</button>' +
       '</div>' + body +
       '<div class="xwb-set-note">' + esc(t('清空数据将删除全部本地数据（收益/热点/对标/设置/注册许可），与原版一致')) + '</div>' +
       '<div class="xwb-set-foot">' +
@@ -4968,15 +5455,18 @@
     } else {
       // 底栏同步状态照原版 view.js:689-710 renderFoot：两类都同步过按较早者算，
       // >30 分钟转 warn（灰点），从未同步显「尚未同步」；本地 savedAt 仅作无 ov/oc 时兜底。
-      // 文案照原版：刚刚→「刚刚已同步」，英文只写 ago 时间（此前 ago+t('已同步') 拼出 just nowago）。
+      // 文案照原版 view.js:765：刚刚→「刚刚同步」，英文只写 ago 时间（此前 ago+t('已同步') 拼出 just nowago）。
       const ov = C.num(earnMeta && earnMeta.overviewUpdatedAt), oc = C.num(earnMeta && earnMeta.updatedAt);
-      const last = ov && oc ? Math.min(ov, oc) : (ov || oc || lastSyncAt);
-      if (!last) setSyncText(t('尚未同步'), false, 'off');
+      const rawLast = ov && oc ? Math.min(ov, oc) : (ov || oc || lastSyncAt);
+      // 第二十五轮 A：秒级时间戳先换毫秒（同 C.ago 口径）；未来脏值
+      // （>5 分钟）不装同步成功——此前绿点显「—已同步」。
+      const last = rawLast >= 1e9 && rawLast < 1e11 ? rawLast * 1000 : rawLast;
+      if (!last || last > Date.now() + 5 * 60000) setSyncText(t('尚未同步'), false, 'off');
       else {
         const agoTxt = C.ago(last, Date.now(), lang());
         const syncTxt = lang() === 'en' ? agoTxt
           : agoTxt === '刚刚' || agoTxt === 'たった今'
-            ? L3('刚刚已同步', 'just now', 'たった今同期')
+            ? L3('刚刚同步', 'just now', 'たった今同期')
             : L3(agoTxt + '已同步', agoTxt, agoTxt + 'に同期'); // ja ago 已含「前」，后缀只补「に同期」
         setSyncText(syncTxt, Date.now() - last <= 30 * 60000,
           Date.now() - last <= 30 * 60000 ? 'ok' : 'warn');
@@ -5060,7 +5550,7 @@
         acct.userId = (account && account.userId) || acct.userId || '';
         return { acct, handle: panelHandle(),
           settings: Object.assign({}, settings, { panelTab: tab, proActive: isProNow(), proEmail: '' }),
-          shadow: root, ui: { collapsed, showSettings: wbSetOpen, showPro: wbMemberOpen,
+          shadow: root, ui: { collapsed, tab, showSettings: wbSetOpen, showPro: wbMemberOpen,
             onboardModal: false, celebrateModal: false } };
       },
       detected: () => String(panelHandle() || '').toLowerCase(),
@@ -5085,6 +5575,9 @@
         } },
       refresh: () => render(),
       valid: (h) => String(h || '').toLowerCase() === String(panelHandle() || '').toLowerCase(),
+      // 0.1.45 visibility 宿主面：api.lang()/avatar()（原版 main.js 同名）
+      lang: () => lang(),
+      avatar: () => (account && account.avatar) || '',
     };
   }
   function ensurePanelAliases() {
@@ -5140,6 +5633,10 @@
         try {
           if (showing && tool.paint) tool.paint();
           else if (collapsed && tool.hide) tool.hide();
+          // 第二十五轮 A：会员/设置/其它页签打开时 showing=false，此前
+          // 账号健康 sheet 无人关闭、盖住会员页（非 Pro 点提醒设置必现）；
+          // 正在展示的工具仍 paint 一次，由其自身门控关闭 layer。
+          else if (tool.showing && tool.showing() && tool.paint) tool.paint();
         } catch (e) {}
       });
     } catch (e) {}
@@ -5625,7 +6122,7 @@
       portal.addEventListener('mouseout', onTipOut);
       portal.addEventListener('focusin', onTipOver);
       portal.addEventListener('focusout', onTipOut);
-      portal.addEventListener('scroll', hideTip, true); // 原版 modalShadow scroll 隐藏 tip
+      portal.addEventListener('scroll', hideTip, { capture: true, passive: true });
     }
   }
 
@@ -5697,9 +6194,23 @@
   let expSyncing = false;
   function syncExposureNow(el) {
     if (expSyncing) return; expSyncing = true;
+    const expWasFocused = !!(el && document.activeElement === el);
     if (el) { el.disabled = true; el.classList.add('is-syncing'); el.setAttribute('aria-busy', 'true'); const sp = el.querySelector('span') || el; if (sp === el && el.querySelector('svg')) el.innerHTML = el.querySelector('svg').outerHTML + '<span>' + esc(t('同步中…')) + '</span>'; else sp.textContent = t('同步中…'); }
     const S = window.XAM && window.XAM.earningsSync;
-    const done = () => { expSyncing = false; expCache = null; loadData(() => renderExposureAsync()); };
+    const done = () => {
+      expSyncing = false; expCache = null;
+      loadData(() => {
+        renderExposureAsync();
+        // 重绘后焦点仍丢失才回焦新同步钮（renderExposureAsync 异步
+        // 绘制时下一帧再查一次，焦点已被用户移走则不抢）
+        if (expWasFocused) requestAnimationFrame(() => {
+          if (!document.activeElement || document.activeElement === document.body) {
+            const nb = document.querySelector('[data-act="exp-sync"]:not([disabled])');
+            if (nb) nb.focus({ preventScroll: true });
+          }
+        });
+      });
+    };
     if (S && typeof S.now === 'function') S.now().then(() => setTimeout(done, 700)).catch(done);
     else done();
   }
@@ -6135,8 +6646,8 @@
   }
   function copyShareCopy() {
     const text = shareCopyText();
-    try { navigator.clipboard.writeText(text).then(() => showFlash(t('文案已复制')), () => showFlash(t('复制失败，请手动选中复制'))); }
-    catch (e) { showFlash(t('复制失败，请手动选中复制')); }
+    if (!text) { showFlash(t('还没有可复制的内容')); return; }
+    copyTextShared(text).then((ok) => showFlash(ok ? t('文案已复制') : t('复制失败，请手动选中复制')));
   }
   function fillShareCopy() {
     // 只打开 X 发帖页预填文案，发布与否由用户在 X 页面决定（不自动发布）
@@ -6146,12 +6657,8 @@
    *  分享模块未就绪时回退复制摘要。 */
   function copyExposureSummary(d) {
     const text = [d.title, d.note].concat(d.kpis.map((k) => k[0] + ' ' + k[1])).join('\n');
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      const okCopy = document.execCommand('copy'); document.body.removeChild(ta);
-      showFlash(okCopy ? t('已复制曝光明细摘要') : t('复制失败，请手动截图分享'));
-    } catch (e) { showFlash(t('复制失败，请手动截图分享')); }
+    // 第十六轮 C：原只走 execCommand 且抢焦点丢选区；统一通道先 writeText 后降级
+    copyTextShared(text).then((ok) => showFlash(ok ? t('已复制曝光明细摘要') : t('复制失败，请手动截图分享')));
   }
   function shareExposure() {
     const d = exposureData();
@@ -6393,9 +6900,12 @@
     }
     const spark = (dm.spark || []).map((x) => C.num(x.value));
     // 今日实时对比诊断：百分比与原版不一致时，日志定位输入（昨日同期基准/asOf/来源/折算标记）
+    // 第十八轮 C：只打输入是否齐备/方向/量级位数，不打账号指标数值原文
+    // （日志常被整段发回排查，曝光/收益类数字不随日志外发）。
     if (live && live.total !== renderLiveCards._diagTotal) {
       renderLiveCards._diagTotal = live.total;
-      try { console.info('[x-helper] today-live', { total: live.total, prevTotal: live.prevTotal, changePct: live.changePct, asOf: live.asOf ? new Date(live.asOf).toISOString() : null, source: live.source, estimated: live.estimated, partial: live.partial, date: live.date }); } catch (e) {}
+      const digits = (v) => (Number.isFinite(v) ? String(Math.trunc(Math.abs(v))).length : null);
+      try { console.info('[x-helper] today-live', { hasTotal: Number.isFinite(live.total), totalDigits: digits(live.total), hasPrevTotal: Number.isFinite(live.prevTotal), prevTotalDigits: digits(live.prevTotal), changeSign: Number.isFinite(live.changePct) ? Math.sign(live.changePct) : null, asOf: live.asOf ? new Date(live.asOf).toISOString() : null, source: live.source, estimated: live.estimated, partial: live.partial, date: live.date }); } catch (e) {}
     }
     const verifiedOk = !!(cycle && cycle.verifiedOk);
     // 商店版 view.js:1300-1302 renderTrend：无 trend 数据整卡不渲染（此前自创空卡
@@ -6675,19 +7185,43 @@
    * 对齐参考实现：鼠标悬浮 ⓘ 即弹出，不在正文 inline 展开。full=true 时额外摊开曝光/区间明细。
    * 没有 RPM 校准（rateMid 缺失）时不编造单价，显示「—」。
    */
-  /** C区接线：reference 首发估算悬浮，照原版 view.js estimateTip 的
-   *  referencePer10k 分支（标题/公式/算式/注脚）；earned=true 为「目前已赚」式。 */
+  /** C区接线：reference 首发估算悬浮，照原版 0.1.46 view.js estimateTip 的
+   *  referenceRpm 分支（每千次行业参考单价+两步明细）；earned=true 为「目前已赚」式。 */
   function renderReferenceTip(earned) {
     const cyc = cycle || {};
     const est = cyc.est || {};
     const day = (k) => k ? String(k).slice(5).replace(/-/g, '.') : '—';
+    const refRaw = Number(cyc.referenceRpm ?? (cyc.referencePer10k ? cyc.referencePer10k / 10 : null));
+    const refRpm = Number.isFinite(refRaw) && refRaw > 0 ? refRaw : 0.8; // 畸形快照不印 $NaN
+    const rpm = '$' + refRpm.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    const project = !earned && cyc.projected;
+    const views = project ? cyc.projectedImpV : cyc.impV;
+    const basis = project
+      ? (cyc.covered ? L3(exactCount(cyc.impV) + ' ÷ ' + cyc.covered + ' 天 × ' + cyc.days + ' 天',
+          exactCount(cyc.impV) + ' ÷ ' + cyc.covered + 'd × ' + cyc.days + 'd',
+          exactCount(cyc.impV) + ' ÷ ' + cyc.covered + '日 × ' + cyc.days + '日')
+        : L3('近 7 天日均 ' + C.count(cyc.perDay, lang()) + ' × ' + cyc.days + ' 天',
+          '7d daily average ' + C.count(cyc.perDay, lang()) + ' × ' + cyc.days + 'd',
+          '直近7日平均 ' + C.count(cyc.perDay, lang()) + ' × ' + cyc.days + '日'))
+      : L3('自 ' + day(cyc.from) + ' 起，已统计 ' + cyc.covered + ' 天',
+          cyc.covered + ' days since ' + day(cyc.from),
+          day(cyc.from) + ' から ' + cyc.covered + ' 日集計済み');
     return metricDetailHtml({ spirit: 'earnings',
       title: earned ? t('目前已赚') : L3(day(cyc.payDate) + ' 整期预估', day(cyc.payDate) + ' estimate', day(cyc.payDate) + ' 期全体推定'),
       value: tipMoney(earned ? cyc.soFar : est.mid, 0),
+      summary: exactCount(views) + ' ÷ 1,000 × ' + rpm,
       formula: earned
-        ? L3('本期已统计蓝 V 曝光 ÷ 10,000 × 参考单价', 'Verified views so far ÷ 10,000 × reference rate', '今期集計済み認証表示 ÷ 10,000 × 参考単価')
-        : L3('整期蓝 V 曝光 ÷ 10,000 × 参考单价', 'Full-period verified views ÷ 10,000 × reference rate', '期全体の認証表示 ÷ 10,000 × 参考単価'),
-      summary: exactCount(earned ? cyc.impV : cyc.projectedImpV) + ' ÷ 10,000 × $' + cyc.referencePer10k,
+        ? L3('本期蓝V曝光 × 行业参考单价 ÷ 1,000', 'Verified views so far × industry rate ÷ 1,000', '今期の認証表示 × 業界参考単価 ÷ 1,000')
+        : L3('整期蓝V曝光 × 行业参考单价 ÷ 1,000', 'Full-period verified views × industry rate ÷ 1,000', '期全体の認証表示 × 業界参考単価 ÷ 1,000'),
+      steps: [
+        [project ? L3('预计整期蓝V曝光', 'Projected verified views', '期全体の認証表示（推定）')
+          : L3('本期蓝V曝光', 'Verified views', '今期の認証表示'), exactCount(views), basis],
+        [L3('行业参考单价', 'Industry reference rate', '業界参考単価'),
+          L3('每千次 ' + rpm, rpm + ' / 1K', '1,000回あたり ' + rpm),
+          L3('暂无发放记录，首笔到账后自动切换为个人单价',
+            'No payouts yet; switches to personal rate after first payout',
+            '支払い記録がまだありません。初回入金後は個人単価に切り替わります')],
+      ],
       note: L3('以 X 实际发放为准。', 'Actual payouts may vary.', '実際の支払いは X に準じます。'),
     });
   }
@@ -6704,8 +7238,11 @@
     if (cyc.from && cyc.to) rows.push([t('下次发放对应'), day(cyc.from) + rngSep() + day(addDaysStr(cyc.to, -1))]);
     rows.push([t('本期蓝V曝光'), cnt(cyc.impV), true]);
     // 每千次认证曝光 = 个人单价 rateMid；没有校准则不编造，显示「—」
-    // C区接线：reference 首发估算显示参考单价（原版每万次 $8），不冒充个人单价
-    if (cyc.referencePer10k) rows.push([t('参考单价'), '$' + cyc.referencePer10k + ' / 10,000', true]);
+    // C区接线：reference 首发估算显示行业参考单价（0.1.46 每千次 $0.80），不冒充个人单价
+    const refRaw = Number(cyc.referenceRpm ?? (cyc.referencePer10k ? cyc.referencePer10k / 10 : null));
+    const refRpm = Number.isFinite(refRaw) && refRaw > 0 ? refRaw : null;
+    if (refRpm && cyc.method === 'reference') rows.push([L3('行业参考单价', 'Industry reference rate', '業界参考単価'),
+      '$' + refRpm.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' / 1,000', true]);
     else rows.push([t('每千次认证曝光'), Number.isFinite(cyc.rateMid) ? tipMoney(cyc.rateMid, 2) : '—', true]);
     if (Number.isFinite(cyc.rateLo) && Number.isFinite(cyc.rateHi)) {
       rows.push([t('单价区间'), tipMoney(cyc.rateLo, 2) + moneySep() + tipMoney(cyc.rateHi, 2)]);
@@ -6786,7 +7323,14 @@
     if (n < 0.1) return '$' + n.toFixed(3);
     return tipMoney(n, 2);
   };
-  function addDaysStr(key, delta) { const t = Date.parse(key + 'T00:00:00Z'); return Number.isFinite(t) ? new Date(t + delta * 86400000).toISOString().slice(0, 10) : ''; }
+  function addDaysStr(key, delta) {
+    // 第十五轮 A：非法日历日不滚动（2026-02-31 此前变 3 月），「昨天」判定不错位。
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+    if (!m || !Number.isInteger(delta)) return '';
+    const base = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (base.getUTCFullYear() !== +m[1] || base.getUTCMonth() !== +m[2] - 1 || base.getUTCDate() !== +m[3]) return '';
+    return new Date(base.getTime() + delta * 86400000).toISOString().slice(0, 10);
+  }
 
 
   // 商店版 metricDetail/detailTip（view.js:842-867）+ renderMetricSpirit（2236）原样移植
@@ -7366,7 +7910,9 @@
     const text = ta ? ta.value.trim() : '';
     if (!text) { showFlash(t('先粘贴要润色的草稿')); return; }
     polishOut = t('润色中…'); render();
+    const polishOwner = ownerNow();
     aiCast(C.buildPolishPrompt(text, polishTpl, lang()), (ok, out) => {
+      if (polishOwner && ownerNow() && ownerNow() !== polishOwner) return; // 切号后旧润色不进新账号
       polishOut = ok && out ? C.spaceChecklist(window.XAM&&window.XAM.Text?window.XAM.Text.sanitizeDraft(out):out.trim()) : t('润色失败，请检查 AI 接口');
       render();
     });
@@ -7387,7 +7933,9 @@
   }
   function runInsight() {
     insightOut = t('分析中…'); render();
+    const ownerAtStart = ownerNow();
     aiCast(C.buildInsightPrompt(insightTopic, insightFacts(), lang()), (ok, out) => {
+      if (ownerAtStart && ownerNow() && ownerNow() !== ownerAtStart) return;
       insightOut = ok && out ? (window.XAM&&window.XAM.Text?window.XAM.Text.cleanAiText(out):out.trim()) : t('洞察失败，请检查 AI 接口');
       render();
     });
@@ -7397,7 +7945,9 @@
     const q = inp ? inp.value.trim() : '';
     if (!q) { showFlash(t('先输入问题')); return; }
     askOut = t('分析中…'); render();
+    const ownerAtStart = ownerNow();
     aiCast(C.buildAskPrompt(q, insightFacts(), lang(), askHistory), (ok, out) => {
+      if (ownerAtStart && ownerNow() && ownerNow() !== ownerAtStart) return; // 旧账号问答不 persist 进新账号 ask 分账
       askOut = ok && out ? (window.XAM&&window.XAM.Text?window.XAM.Text.cleanAiText(out):out.trim()) : t('洞察失败，请检查 AI 接口');
       askHistory = [{ q, a: askOut, at: Date.now() }].concat(askHistory).slice(0, 10); persistAsk();
       render();
@@ -7413,12 +7963,18 @@
     // 加载动效最短展示 9 秒（光点 3s 周期三轮，Stone 指定下限）：从动效上屏起计时，成功/失败/未启动
     // 任一路径秒回都先压住结果、保持 trendBusy（舞台+粒子+刷新禁用）等满再落。
     const trendStartedAt = Date.now();
+    const trendOwner = ownerNow();
     const trendRunLang = lang();
     const keywords = C.peekProfile(myPosts).keywords.slice(0, 12);
     let trendSettled = false;
     const finishTrend = (apply) => {
       const wait = C.trendLoadingWaitMs(trendStartedAt, Date.now());
-      const done = () => { trendBusy = false; apply(); render(); };
+      const done = () => {
+        trendBusy = false;
+        // 切号后晚到：旧账号趋势解读不展示、不落新账号 trend 分账（claim 本就按账号记）
+        if (trendOwner && ownerNow() && ownerNow() !== trendOwner) { render(); return; }
+        apply(); render();
+      };
       if (wait > 0) setTimeout(done, wait); else done();
     };
     const trendTimeout = setTimeout(() => {
@@ -7520,7 +8076,7 @@
   // 同 studio 少看分账/copilot LRU 口径；voice_looks 100 同对标上限
   // MAX_BENCHMARKS）。keep 键刷新到末尾（最近使用），超限淘汰最旧。
   function capSmallMap(map, cap, keep) {
-    const out = Object.assign({}, map || {});
+    const out = Object.assign({}, plainW(map) ? map : {}); // 第十七轮 C：畸形账本归一为空，不下标键扩散
     if (keep && keep in out) { const v = out[keep]; delete out[keep]; out[keep] = v; }
     const ks = Object.keys(out);
     for (const k of ks.slice(0, Math.max(0, ks.length - cap))) if (k !== keep) delete out[k];
@@ -7538,7 +8094,14 @@
   function loadVoiceLooks() {
     try {
       chrome.storage.local.get(['xam_voice_looks_v1'], (r) => {
-        if (r && r.xam_voice_looks_v1) { voiceLooks = r.xam_voice_looks_v1; if (tab === 'bench') render(); }
+        if (plainW(r && r.xam_voice_looks_v1)) {
+          voiceLooks = {};
+          for (const k of Object.keys(r.xam_voice_looks_v1)) {
+            const v = r.xam_voice_looks_v1[k];
+            if (/^[a-z0-9_]{1,15}$/i.test(k) && typeof v === 'string' && v.length <= 64) voiceLooks[k.toLowerCase()] = v;
+          }
+          if (tab === 'bench') render();
+        } // 第十七轮 C：voice_looks 畸形条目丢弃、合法保留
       });
     } catch (e) {}
   }
@@ -7587,7 +8150,7 @@
         top: top + 'px', width: width + 'px', height: height + 'px', justifyContent: onLeft ? 'end' : 'start', alignItems });
       const frame = document.createElement('div');
       const big = document.createElement('img');
-      big.src = String(img.src).replace(/name=[a-z0-9]+/i, 'name=medium');
+      big.src = mediaSizeUrl(img.src, 'medium'); // 第十六轮 B：name= 只认查询串、无参数时补上（此前无 name= 的图悬停仍小图、路径含 name= 会改错）
       big.style.maxHeight = height + 'px';
       big.onerror = () => { if (galleryHoverEl) galleryHoverEl.remove(); };
       frame.appendChild(big);
@@ -7607,7 +8170,7 @@
     if (tile && !tile.contains(ev.relatedTarget)) hideGalleryHover();
   }, true);
   // 原版 bindGallery scroll 即 hide（gallery.js:148-149）
-  if (typeof document !== 'undefined') document.addEventListener('scroll', hideGalleryHover, true);
+  if (typeof document !== 'undefined') document.addEventListener('scroll', hideGalleryHover, { capture: true, passive: true });
   if (typeof document !== 'undefined') document.addEventListener('load', (ev) => {
     const img = ev.target;
     if (img && img.matches && img.matches('.xwb-rowthumb') && img.naturalHeight > 2 * img.naturalWidth) img.classList.add('tall');
@@ -7639,7 +8202,7 @@
             ' X-Helper stops at the time shown. X may show the full day.',
             'X-Helper は上記時刻まで集計。X の終日データと異なる場合があります。') : '';
       // 第三轮 A11：原版 styles.js:992-996 .period-reference 逐值
-      wrap.innerHTML = '<style>:host{font:13px/1.5 -apple-system,sans-serif}aside{width:min(274px,calc(100vw - 64px));background:var(--xam-pr-bg,#fff);color:var(--xam-pr-fg,#0f1419);padding:12px 14px;border-radius:14px;box-shadow:0 4px 24px #0002;border:1px solid var(--xam-pr-line,#eff3f4)}b{font-size:12px;color:#1d9bf0}div{margin:6px 0 4px;font-weight:700;font-variant-numeric:tabular-nums}small{display:block;color:var(--xam-pr-mute,#536471);font-size:12px}button{float:right;border:0;background:none;cursor:pointer;font-size:18px;line-height:20px;width:24px;color:var(--xam-pr-mute,#536471)}</style>' +
+      wrap.innerHTML = '<style>:host{font:13px/1.5 -apple-system,sans-serif}aside{width:min(274px,calc(100vw - 64px));background:var(--xam-pr-bg,#fff);color:var(--xam-pr-fg,#0f1419);padding:12px 14px;border-radius:14px;box-shadow:var(--xam-scroll-shadow,0 4px 24px #0002);border:1px solid var(--xam-pr-line,#eff3f4)}b{font-size:12px;color:#1d9bf0}div{margin:6px 0 4px;font-weight:700;font-variant-numeric:tabular-nums}small{display:block;color:var(--xam-pr-mute,#536471);font-size:12px}button{float:right;border:0;background:none;cursor:pointer;font-size:18px;line-height:20px;width:24px;color:var(--xam-pr-mute,#536471)}</style>' +
         '<aside><button type="button" aria-label="' + esc(t('关闭')) + '">×</button><b>' +
         esc('X-Helper · ' + t(range.kind === 'verified' ? '蓝V曝光' : '总曝光') + ' · ' + t(range.which === 'previous' ? '上期同期' : '本期')) + '</b>' +
         '<div>' + esc(range.from + ' – ' + range.to + (range.time ? ' ' + range.time : '') + ' UTC') + '</div>' +
@@ -7720,7 +8283,7 @@
     const galFocusAct = galleryEl.contains(document.activeElement) && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-gal') : null;
     const x = galleryItems[galleryIndex];
     if (!x) { closeGallery(); return; }
-    const big = String(x.thumb || '').replace(/name=[a-z0-9]+/i, 'name=medium');
+    const big = mediaSizeUrl(x.thumb || '', 'medium');
     galleryEl.innerHTML =
       // 商店版 view.js:4187-4190 radarPostUrl 口径，无原帖链接不留 # 死链
       '<div class="xwb-gallery-bar">' + (radarPostUrl(x) ? '<a href="' + esc(radarPostUrl(x)) + '" target="_blank" rel="noopener noreferrer">' + t(x.hasVideo ? '打开原帖播放' : '查看原帖') + ' ↗</a>' : '') +
@@ -7766,7 +8329,7 @@
     if (celebrateSeen === null) {
       celebrateSeen = {};
       try { chrome.storage.local.get(['xam_celebrate_v1'], (r) => {
-        celebrateSeen = (r && r.xam_celebrate_v1) || {};
+        celebrateSeen = plainW(r && r.xam_celebrate_v1) ? r.xam_celebrate_v1 : {}; // 第十七轮 C：畸形庆祝账本不下标键扩散
         if (!celebrateSeen[String(account.handle).toLowerCase()]) render();
       }); } catch (err) {}
       return '';
@@ -7788,7 +8351,7 @@
       L3('对标账号近期爆款', 'Creator watchlist hits', 'ベンチマークの直近ヒット'),
       L3('蓝 V 小精灵 AI 写稿', 'Copilot AI tweet drafts', 'AI 精霊の下書き')];
     const ava = account.avatar
-      ? '<img class="xwb-cele-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(account.avatar)) + '" alt="">'
+      ? '<img class="xwb-cele-ava" data-initial="' + esc(C.firstGrapheme(account.name || account.handle || '?').toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(account.avatar)) + '" alt="">'
       : '<span class="xwb-cele-ava fb">' + esc(C.firstGrapheme(account.name || account.handle || '?').toUpperCase()) + '</span>';
     return '<div class="xwb-ob-backdrop ob-backdrop" data-act="celebrate-dismiss">' +
       '<div class="xwb-celeb-modal celeb-modal" role="dialog" aria-modal="true" aria-label="' + esc(L3('恭喜你，加入 X助手', 'Welcome to X-Helper!', 'X助手へようこそ！')) + '">' + // 商店版 view.js:3774/3786 标题（品牌换 X助手）
@@ -7813,7 +8376,7 @@
     const trust = OC ? OC.CELEBRATE_TRUST : [];
     const chipHtml = chips.map((c) => {
       const val = ja ? (c.valJa || c.valEn) : en ? c.valEn : c.valZh;
-      const on = draft.includes(val);
+      const on = OC && OC.personaChipOn ? OC.personaChipOn(draft, val) : draft.includes(val); // 第三十五轮 C：整段匹配，用户原句含 chip 文不误显已选
       return '<button type="button" class="xwb-cele-chip' + (on ? ' on' : '') + '" data-act="celebrate-persona-chip" data-v="' + esc(val) + '" title="' + esc(val) + '" aria-pressed="' + on + '">' +
         esc(ja ? (c.labelJa || c.labelEn) : en ? c.labelEn : c.labelZh) + '</button>';
     }).join('');
@@ -7919,8 +8482,10 @@
       // 跨页签 claim（原版 main.js:2923，scope=exposure 冷却 30 分钟）：被拦时 failedAt
       // 对齐 retryAt，exposureAdviceDue 的 30 分钟失败冷却正好挡到 retryAt。
       const expAccount = String((contentSync && contentSync.handle) || panelHandle() || '').replace(/^@+/, '');
+      const adviceOwner = ownerNow();
       chrome.runtime.sendMessage({ type: 'xam_trend_claim', scope: 'exposure', account: expAccount }, (claim) => {
         void chrome.runtime.lastError;
+        if (adviceOwner && ownerNow() && ownerNow() !== adviceOwner) { adviceBusy = false; return; } // 切号后旧样本建议不落新账号 advice 分账
         if (!claim || !claim.ok) {
           adviceBusy = false;
           adviceEntry = Object.assign({}, adviceEntry || { revision: 2, cards: [], from: sample.from, lang: sample.lang },
@@ -8419,8 +8984,8 @@
           return;
         }
         if (fanOwner() !== owner) return;
-        const book = r && r[FAN_KEY] && typeof r[FAN_KEY] === 'object' ? r[FAN_KEY] : {};
-        const entry = book.byAccount && book.byAccount[owner];
+        const book = plainW(r && r[FAN_KEY]) ? r[FAN_KEY] : {};
+        const entry = plainW(book.byAccount) ? book.byAccount[owner] : null;
         fanData = entry && Array.isArray(entry.people) ? entry : null;
         fanDataOwner = owner;
         render();
@@ -8438,8 +9003,9 @@
       try {
         chrome.storage.local.get(FAN_KEY, (r) => {
           if (chrome.runtime && chrome.runtime.lastError) { resolve(false); return; } // 读失败不整包覆盖其它账号
-          const book = r && r[FAN_KEY] && typeof r[FAN_KEY] === 'object' ? r[FAN_KEY] : {};
-          const byAccount = Object.assign({}, book.byAccount || {});
+          const book = plainW(r && r[FAN_KEY]) ? r[FAN_KEY] : {};
+          const byAccount = Object.assign({}, plainW(book.byAccount) ? book.byAccount : {});
+          for (const k of Object.keys(byAccount)) if (!plainW(byAccount[k])) delete byAccount[k]; // 第十七轮 C：坏分账只丢坏的
           const stored = byAccount[owner];
           let final = entry;
           if (stored && (stored.updatedAt || 0) > (entry.updatedAt || 0)) {
@@ -8890,14 +9456,17 @@
       // 只挂已开通条+去收益页同步金额，再接趋势/涨粉/爆款，不走新手引导与资格进度
       if ((e.enrolled || e.status === 'enrolled') && e.total == null &&
           !(Array.isArray(e.payouts) && e.payouts.length) && !cyc.payDate && !e.nextPayoutDateText) {
-        return '<div class="xwb-enrolled-bar"><span class="xwb-enrolled-badge">' +
+        // Stone 2026-12-25：今日实时双卡+涨粉趋势移到工作台最上面，其余顺延
+        return renderLiveCards() + renderFollowerCard() +
+          '<div class="xwb-enrolled-bar"><span class="xwb-enrolled-badge">' +
           esc(L3('已开通内容创作收益', 'Creator Rewards enrolled', 'クリエイター収益開通済み')) + '</span>' +
           '<a class="xwb-mini-link" href="https://x.com/i/jf/creators/original_content_rewards">' +
           esc(L3('去收益页同步金额', 'Sync from Rewards', '収益ページで同期')) + '</a></div>' +
-          renderLiveCards() + renderFollowerCard() + renderFanInsights() + renderHits();
+          renderFanInsights() + renderHits();
       }
-      return renderOnboardingGuide('full') + renderOnboardingGuide('compact') + renderEligibilityBars(e, verifiedOk) +
-        renderLiveCards() + renderFollowerCard() + renderFanInsights() + renderHits();
+      return renderLiveCards() + renderFollowerCard() +
+        renderOnboardingGuide('full') + renderOnboardingGuide('compact') + renderEligibilityBars(e, verifiedOk) +
+        renderFanInsights() + renderHits();
     }
     // 波形补齐到本周期窗口末端：数据末端之后/缺数据的日子是待更新槽位（占位不画假数据）；
     // 上面 pd/fromLabel/toLabel 已按真实数据末端算完，这里才原地展开 series 供画图
@@ -8924,7 +9493,10 @@
     const showHistPill = !!(barsScrollHint && pastCount);
     const histPill = showHistPill
       ? '<span class="xwb-hist-pill hist-pill">' + esc(L3('共 ' + pastCount + ' 期 · 右侧可滑 →', pastCount + ' payouts · scroll →', pastCount + ' 期 · 右へスクロール →')) + '</span>' : '';
-    return renderOnboardingGuide('full') +
+    // Stone 2026-12-25：今日实时双卡+涨粉趋势移到工作台最上面，其余顺延
+    return renderLiveCards() +
+      renderFollowerCard() +
+      renderOnboardingGuide('full') +
       '<div class="xwb-money' + (showHistPill ? ' has-pill' : '') + '"><b data-xwb-tip="total-earn" tabindex="0"><span class="xwb-tip-src" hidden>' + renderTotalEarningsTip(e) + '</span>' + moneyText(e.total) + '<span class="xwb-money-cap">' + L3('累计收益', 'total earned', '累計収益') + '</span>' + // 商店版 view.js:2155
         '<button type="button" class="xwb-eye" data-act="earn-eye" aria-pressed="' + earnHidden() + '" aria-label="' + t(earnHidden() ? '显示收益' : '隐藏收益') + '">' + (earnHidden() ? EYE_CLOSED : EYE_OPEN) + '</button></b>' + histPill +
         '<span class="xwb-money-actions"><span class="xwb-sprite-wrap' +
@@ -8946,11 +9518,11 @@
         '</span></span></div>' +
       barsHtml +
       // C区接线：reference 说明条照原版 view.js reference-note 文案/位置（收益柱图例之后）
-      (cyc.referencePer10k && verifiedOk
+      (cyc.method === 'reference' && cyc.referencePer10k && verifiedOk
         ? '<div class="xwb-reference-note"><span aria-hidden="true">i</span><div>' +
-          L3('暂无发放记录，按每万次蓝 V 曝光 ' + cyc.referencePer10k + ' 美元估算。<br>首次收到收益后，将按你的实际收益估算。',
-             'No payouts yet. Estimated at $' + cyc.referencePer10k + ' per 10,000 verified views.<br>After your first payout, estimates will use your earnings history.',
-             '支払い記録がまだありません。認証表示10,000回あたり $' + cyc.referencePer10k + ' で推定しています。<br>初回入金後は実際の収益に基づいて推定します。') +
+          L3('暂无发放记录，暂按行业参考单价每千次蓝V曝光 $' + (Number.isFinite(Number(cyc.referenceRpm ?? cyc.referencePer10k / 10)) && Number(cyc.referenceRpm ?? cyc.referencePer10k / 10) > 0 ? Number(cyc.referenceRpm ?? cyc.referencePer10k / 10) : 0.8).toFixed(2) + ' 估算<br>首次收到收益后，将按你的实际收益估算',
+             'No payouts yet. Estimated at industry reference rate $' + (Number.isFinite(Number(cyc.referenceRpm ?? cyc.referencePer10k / 10)) && Number(cyc.referenceRpm ?? cyc.referencePer10k / 10) > 0 ? Number(cyc.referenceRpm ?? cyc.referencePer10k / 10) : 0.8).toFixed(2) + ' per 1K verified views<br>After your first payout, estimates will use your earnings history',
+             '支払い記録がまだありません。業界参考単価（認証表示1,000回あたり $' + (Number.isFinite(Number(cyc.referenceRpm ?? cyc.referencePer10k / 10)) && Number(cyc.referenceRpm ?? cyc.referencePer10k / 10) > 0 ? Number(cyc.referenceRpm ?? cyc.referencePer10k / 10) : 0.8).toFixed(2) + '）で推定しています<br>初回入金後は実際の収益に基づいて推定します') +
           '</div></div>'
         : '') +
       renderEligibilityBars(e, verifiedOk) +
@@ -8967,8 +9539,6 @@
         (pageState !== 'nochart' ? renderExposureInsights(e, cyc) : '') +
         (verifiedOk ? '' : '<div class="xwb-note">' + t('未确认认证曝光口径（需在分析页勾选 Verified）') + '</div>') +
         '</div>' +
-      renderLiveCards() +
-      renderFollowerCard() +
       renderFanInsights() +
       renderCelebrate() +
       renderOnboardingGuide('compact') +
@@ -8980,6 +9550,11 @@
    * 仅首页、页面可见、面板未收起/未开设置时；频控/门槛/排序在 core.peekCandidates。
    * 数据全来自本地热点池真实帖；免打扰与主动搭话共用 xam_ai_sprite_state_v1.mutedUntil。 */
   let hotPeekTimer = null, hotPeekEl = null, hotPeekQueue = [], hotPeekMuteOpen = false, hotPeekPosTimer = null;
+  // 起势热帖左侧 hover 拖动手柄（与迷你卡/大工作台同数值 panel-grip）：拖动/方向键落盘，
+  // 落盘位优先于 peekPlacement 锚定位；嵌入态隐藏手柄且不可拖（原版 .wrap.embedded 口径）。
+  const HOT_PEEK_POS_KEY = 'xam_hot_peek_pos_v1';
+  const HOT_PEEK_MARGIN = { left: 32, right: 8, top: 8, bottom: 8 }; // 左 32=手柄 24+边距 8（同 PANEL_MARGIN 口径）
+  let hotPeekPosCache = null, hotPeekPosLoaded = false, hotPeekDragging = false;
   // 0.1.30 mute menu 改版（第二轮深挖）：原版 content/view.js
   // renderReminderMenu(m,state,'copilot') + ICONS clock/moon/bell/settings
   // 逐字照搬（view.js:2370/2383-2385）；点击照 main.js:9144-9192。
@@ -8989,9 +9564,24 @@
     bell: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/></svg>',
     settings: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
   };
+  function saveHotPeekPos(x, y) {
+    hotPeekPosCache = { x, y }; hotPeekPosLoaded = true;
+    try { chrome.storage.local.set({ [HOT_PEEK_POS_KEY]: hotPeekPosCache }, () => void (chrome.runtime && chrome.runtime.lastError)); } catch (e) {}
+  }
   function positionHotPeek() {
     if (!hotPeekEl) return;
-    if (hotPeekEl.isConnected === false) { stopHotPeekPos(); hotPeekEl = null; return; } // 宿主被摘除后 250ms 定时器自停
+    if (hotPeekEl.isConnected === false) { stopHotPeekPos(); hotPeekEl = null; hotPeekDragging = false; return; } // 拖中被摘除不残留 dragging 冻住下一张卡定位 // 宿主被摘除后 250ms 定时器自停
+    hotPeekEl.classList.toggle('xwb-embedded', !!dockEmbedded);
+    if (hotPeekDragging) return; // 拖动中 250ms 定时器不抢位
+    if (!hotPeekPosLoaded) {
+      hotPeekPosLoaded = true;
+      try { chrome.storage.local.get([HOT_PEEK_POS_KEY], (r) => { const pos = r && r[HOT_PEEK_POS_KEY]; if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') { hotPeekPosCache = pos; positionHotPeek(); } }); } catch (e) {}
+    }
+    if (hotPeekPosCache && !dockEmbedded) {
+      const c = C.clampPanelPos(hotPeekPosCache.x, hotPeekPosCache.y, hotPeekEl.offsetWidth || 328, hotPeekEl.offsetHeight || 280, window.innerWidth, window.innerHeight, HOT_PEEK_MARGIN);
+      hotPeekEl.style.left = c.x + 'px'; hotPeekEl.style.top = c.y + 'px'; hotPeekEl.style.right = 'auto'; hotPeekEl.style.bottom = 'auto';
+      return;
+    }
     const card = root && !root.hidden && !collapsed ? root.querySelector('.xwb-card') : null;
     const rect = card && !card.hidden ? card.getBoundingClientRect() : null;
     const panel = rect && rect.width >= 40 && rect.height >= 40 ? rect : null;
@@ -9001,6 +9591,49 @@
     else { hotPeekEl.style.left = pos.left + 'px'; hotPeekEl.style.top = pos.top + 'px'; hotPeekEl.style.right = 'auto'; hotPeekEl.style.bottom = 'auto'; }
   }
   function stopHotPeekPos() { if (hotPeekPosTimer) { clearInterval(hotPeekPosTimer); hotPeekPosTimer = null; } }
+  function bindHotPeekGrip(el, grip) {
+    if (!grip) return;
+    let dragging = false, dragId = null, sx = 0, sy = 0, ox = 0, oy = 0, moved = false, lastC = null;
+    const end = (e) => {
+      if (!dragging || (e && e.pointerId != null && e.pointerId !== dragId)) return;
+      if (e && e.isTrusted === false) return;
+      dragging = false; dragId = null; hotPeekDragging = false; grip.classList.remove('xwb-dragging'); el.classList.remove('xwb-dragging');
+      if (!moved) return;
+      if (e && (e.type === 'pointercancel' || e.type === 'blur')) { el.style.left = ox + 'px'; el.style.top = oy + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; return; } // 系统打断不存半路位（同 bindDrag）
+      // 落盘用最后钳制目标而非 rect：wrap 有 top .2s 过渡，rect 是动画中途值
+      if (lastC) saveHotPeekPos(lastC.x, lastC.y); else { const r = el.getBoundingClientRect(); saveHotPeekPos(r.left, r.top); }
+    };
+    grip.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted === false || dockEmbedded || dragging || e.button !== 0 || !e.isPrimary) return;
+      const r = el.getBoundingClientRect();
+      dragging = true; hotPeekDragging = true; moved = false; lastC = null; dragId = e.pointerId;
+      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+      try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== dragId || e.isTrusted === false) return;
+      if (e.buttons === 0) { end(e); return; }
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved) { if (Math.abs(dx) + Math.abs(dy) <= 3) return; moved = true; grip.classList.add('xwb-dragging'); el.classList.add('xwb-dragging'); } // wrap.xwb-dragging 关 top 过渡，拖动不橡皮筋滞后
+      const c = lastC = C.clampPanelPos(ox + dx, oy + dy, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight, HOT_PEEK_MARGIN);
+      el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+      e.preventDefault();
+    });
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    grip.addEventListener('keydown', (e) => { // 方向键 16px 移动落盘（同迷你卡/大工作台 grip）
+      if (e.isTrusted === false || e.altKey || e.metaKey || e.ctrlKey || dockEmbedded) return;
+      const delta = { ArrowUp: [0, -16], ArrowDown: [0, 16], ArrowLeft: [-16, 0], ArrowRight: [16, 0] }[e.key];
+      if (!delta) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = el.getBoundingClientRect(); // 连按方向键以 style 目标值为基，rect 在 top 过渡中途会吃掉步长
+      const bx = Number.isFinite(parseFloat(el.style.left)) ? parseFloat(el.style.left) : r.left;
+      const by = Number.isFinite(parseFloat(el.style.top)) ? parseFloat(el.style.top) : r.top;
+      const c = C.clampPanelPos(bx + delta[0], by + delta[1], el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight, HOT_PEEK_MARGIN);
+      el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+      saveHotPeekPos(c.x, c.y);
+    });
+  }
   function scheduleHotPeek() {
     if (hotPeekTimer) clearTimeout(hotPeekTimer);
     hotPeekTimer = setTimeout(() => { hotPeekTimer = null; maybeHotPeek(); }, 2500);
@@ -9009,11 +9642,12 @@
   // 旧全局字段首次读时迁入当前账号分账，之后各账号互不影响。
   function peekHandle() { return String((account && account.handle) || panelHandle() || '').replace(/^@+/, '').toLowerCase(); }
   function peekAccountState(raw) {
-    const book = raw && typeof raw === 'object' ? raw : {};
+    const book = plainW(raw) ? raw : {};
     const h = peekHandle() || '_';
-    if (book.byAccount && typeof book.byAccount === 'object') {
+    if (plainW(book.byAccount)) {
       // 首次确认 handle 时读 '_' 暂存账（write 时正式认领迁移）
-      return Object.assign({}, book.byAccount[h] || (h !== '_' ? book.byAccount._ : null) || {});
+      const acct = book.byAccount[h] || (h !== '_' ? book.byAccount._ : null);
+      return Object.assign({}, plainW(acct) ? acct : {});
     }
     // 旧全局账本迁移：整包作为当前账号分账
     const legacy = Object.assign({}, book);
@@ -9021,16 +9655,17 @@
     return legacy;
   }
   function writePeekAccountState(raw, nextState) {
-    const book = raw && typeof raw === 'object' ? Object.assign({}, raw) : {};
+    const book = plainW(raw) ? Object.assign({}, raw) : {};
     const h = peekHandle() || '_';
-    const byAccount = Object.assign({}, book.byAccount || {});
+    const byAccount = Object.assign({}, plainW(book.byAccount) ? book.byAccount : {});
+    for (const k of Object.keys(byAccount)) if (!plainW(byAccount[k])) delete byAccount[k]; // 第十七轮 C：坏分账只丢坏的
     if (h !== '_' && !byAccount[h] && byAccount._) { byAccount[h] = byAccount._; delete byAccount._; }
     if (!book.byAccount && (book.seenIds || book.mutedUntil || book.lastPeekAt)) {
       // 迁移旧全局到当前账号（nextState 已含旧值时以 nextState 为准）
       const legacy = Object.assign({}, book); delete legacy.byAccount;
-      byAccount[h] = Object.assign({}, legacy, nextState);
+      byAccount[h] = Object.assign({}, legacy, plainW(nextState) ? nextState : {});
     } else {
-      byAccount[h] = Object.assign({}, nextState);
+      byAccount[h] = Object.assign({}, plainW(nextState) ? nextState : {});
     }
     // 第七轮 B：探头分账封顶 20 账号（当前账号必留，余按 lastPeekAt 新→旧）
     const peekKeys = Object.keys(byAccount);
@@ -9071,7 +9706,7 @@
     } catch (e) {}
   }
   function closeHotPeek() {
-    stopHotPeekPos();
+    stopHotPeekPos(); hotPeekDragging = false; // 拖中 Esc/关闭不残留冻定位
     if (hotPeekEl) hotPeekEl.remove();
     hotPeekEl = null; hotPeekQueue = []; hotPeekMuteOpen = false; hotPeekSkipped = []; hotPeekCur = null; hotPeekNote = '';
   }
@@ -9134,7 +9769,7 @@
     const mine = myPosts.concat(archiveHitPosts());
     const profile = C.peekProfile(mine);
     const lib = studioLib || C.normalizeLibrary(null);
-    const terms = (list) => (list || []).flatMap((it) => C.tokenizeWords(it.title || it.text || '')).slice(0, 120);
+    const terms = (list) => [...new Set((list || []).flatMap((it) => C.tokenizeWords(it.title || it.text || '')))].slice(0, 120); // 去重后截断，重复词不挤掉后排专名
     const r = C.peekReason(x, profile, {
       proofTerms: C.proofTerms(mine, Date.now()),
       topicTerms: terms(lib.topic), draftTerms: terms(lib.draft)
@@ -9154,7 +9789,9 @@
     // 已发布(work)；原版为单一 learn 信号排名，此为同序近似（topic/draft 已在 core 先行）。
     const toks = new Set(C.tokenizeWords([x && x.text, x && x.translatedText,
       x && x.quoted && x.quoted.text].filter(Boolean).join(' ')));
-    const hit = (list) => (list || []).find((w) => w && toks.has(String(w).toLowerCase()));
+    // 与 core 同口径按词质量选（此前首命中，notes/read/publish 理由词
+    // 会落到电脑类泛词，core 优化覆盖不到此层）
+    const hit = (list) => C.bestTerm((list || []).filter((w) => w && toks.has(String(w).toLowerCase())));
     const prof = lib.profile || {};
     const notes = hit(C.tokenizeWords([prof.audience, prof.tone, prof.method, prof.extra].filter(Boolean).join(' ')).slice(0, 120));
     if (notes) return { kind: 'notes', term: notes };
@@ -9165,9 +9802,12 @@
     return r;
   }
   function peekCapsuleHtml(x) {
-    if (!peekReasonOf(x)) return '';
+    // 原版 0.1.45 view.js:4041 velocityLabel 仅 personal 理由且 velocity>0 才显，
+    // 文案 formatVelocity（core/radar.js:617-627，与 capsuleText 同式），三档色 styles.js:3408-3413。
+    if (!peekReasonOf(x) || !(C.num(x.velocity) > 0)) return '';
     const cap = C.capsuleText(x.velocity);
-    return '<span class="xwb-hotpeek-cap cap-' + cap.tier + '">' + esc(cap.text) + '</span>';
+    const tier = cap.tier === 'hot' ? 'viral' : cap.tier === 'warm' ? 'surging' : 'sprout';
+    return '<span class="xwb-hotpeek-cap vel-' + tier + '">' + esc(cap.text) + '</span>';
   }
   function peekReasonHtml(x) {
     const r = peekReasonOf(x);
@@ -9199,44 +9839,82 @@
     // 商店版 view.js:3921-3924：personal 理由带 sparkle 图标、热度推荐带 tabRadar；
     // statText 为空不渲染右侧 span。
     if (r) left = ic('sparkle') + ' ' + left;
-    return '<div class="xwb-hotpeek-sub"><span>' + left + '</span>' + (statText ? '<span>' + esc(statText) + '</span>' : '') + '</div>';
+    return '<div class="xwb-hotpeek-sub"><span class="xwb-hotpeek-terms">' + left + '</span>' + (statText ? '<span class="xwb-hotpeek-stat">' + esc(statText) + '</span>' : '') + '</div>';
   }
   function showHotPeek(x) {
+    // 起势热帖卡全 UI 对齐原版 0.1.45：结构 view.js:5206-5246 renderCopilotParts
+    // isPeekDiscover（标题/流速徽章/换一条/关闭/相关性条/原帖卡/免打扰/写引用帖/
+    // 借势写原稿），原帖卡 renderRichSourceCard view.js:4174-4258，数值 styles.js
+    // cp-bubble/cp-peek-*/cp-rel-*/cp-src-*/cp-gallery/cp-foot/cp-btn 对应行（见 CSS）。
+    // 品牌文案保持 x-helper 口径；数据走本地热点池，不接原版服务端。
+    const ae0 = document.activeElement; // 重渲染（换一条/免打扰菜单/调频）后回焦同钮，键盘不掉 body；初弹不抢焦
+    const focusPeek = ae0 && hotPeekEl && hotPeekEl.contains(ae0) && ae0.getAttribute ? ae0.getAttribute('data-peek') : null;
     closeHotPeekKeepQueue();
     hotPeekCur = x;
     const useTr = x.translatedText && (!x.translatedLang || x.translatedLang.toLowerCase().indexOf(lang()) === 0);
     const body = useTr ? x.translatedText : x.text;
-    const ava = x.avatar && C.safeHttpsUrl(x.avatar) ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span>' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?').toUpperCase()) + '</span>';
+    const ava = x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-hotpeek-ava" data-initial="' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?').toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span class="xwb-hotpeek-ava fb" aria-hidden="true">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?').toUpperCase()) + '</span>';
     const low = settings.aiSpritePeekFreq === 'low';
-    const dur = Math.round(C.num(x.videoDur));
-    const durText = dur > 0 ? String(Math.floor(dur / 60)).padStart(2, '0') + ':' + String(dur % 60).padStart(2, '0') : '';
-    // 商店版 view.js:4187-4190 radarPostUrl 口径，无原帖链接媒体留非链接容器
-    const peekPostUrl = radarPostUrl(x);
-    const mediaInner = x.thumb && C.safeHttpsUrl(x.thumb)
-      ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(String(C.safeHttpsUrl(x.thumb)).replace(/name=[a-z0-9]+/i, 'name=medium')) + '" alt="">' +
-        (x.hasVideo ? '<i class="xwb-hotpeek-play" aria-hidden="true">' + ic('play') + '</i>' : '') +
-        (x.hasVideo && durText ? '<em class="xwb-hotpeek-dur">' + durText + '</em>' : '')
-      : '';
-    const media = !mediaInner ? ''
-      : peekPostUrl ? '<a class="xwb-hotpeek-media" href="' + esc(peekPostUrl) + '" target="_blank" rel="noopener noreferrer">' + mediaInner + '</a>'
-      : '<div class="xwb-hotpeek-media">' + mediaInner + '</div>';
+    const quoteSource = !!(x.quoted && x.quoted.text); // 原版 view.js:5208 hasQuotedPost
+    const peekPostUrl = radarPostUrl(x); // 原版 view.js:4187-4190 radarPostUrl 口径
+    // 媒体画廊（原版 renderMediaBlock view.js:4085-4140 + cp-gallery styles.js:3628-3652）：
+    // mediaItems ≤4 平铺，单图整宽 106px contain，多图 80px/29% 3:4 cover；
+    // 视频瓦 play sm + 时长/GIF 徽章，点击开原帖（我方无灯箱，诚实降级为原帖链接）。
+    const mItems = (Array.isArray(x.mediaItems) ? x.mediaItems : []).filter((m) => m && C.safeHttpsUrl(m.url));
+    if (!mItems.length && x.thumb && C.safeHttpsUrl(x.thumb)) mItems.push({ type: x.hasVideo ? 'video' : 'image', url: x.thumb, durationMs: C.num(x.videoDur) * 1000 });
+    const fmtDur = (ms) => { const d = Math.round(C.num(ms) / 1000); return d > 0 ? String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0') : ''; };
+    const playSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'; // 原版 view.js:4091
+    const media = mItems.length ? '<div class="xwb-hotpeek-gallery"><div class="xwb-hotpeek-rail">' + mItems.map((m, i) => {
+      const video = m.type === 'video' || m.type === 'gif';
+      const badge = m.type === 'gif' ? 'GIF' : (fmtDur(m.durationMs) || (video ? L3('视频', 'Video', '動画') : ''));
+      const inner = '<img class="xwb-hotpeek-poster" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(mediaSizeUrl(C.safeHttpsUrl(m.url), 'medium')) + '" alt="">' +
+        (video ? '<i class="xwb-hotpeek-play" aria-hidden="true">' + playSvg + '</i>' : '') +
+        (badge ? '<em class="xwb-hotpeek-dur">' + esc(badge) + '</em>' : '');
+      const label = video ? L3('打开原帖看视频', 'Open post to watch video', '元の投稿で動画を見る') : L3('查看大图', 'View image', '画像を見る');
+      return peekPostUrl
+        ? '<a class="xwb-hotpeek-tile' + (video ? ' is-video' : '') + '" href="' + esc(peekPostUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(label + ' ' + (i + 1) + ' / ' + mItems.length) + '">' + inner + '</a>'
+        : '<div class="xwb-hotpeek-tile' + (video ? ' is-video' : '') + '">' + inner + '</div>';
+    }).join('') + '</div></div>' : '';
+    // 引用帖卡（原版 renderQuotedPost discover view.js:4278-4303；本地数据无引用头像/媒体，
+    // 首字母头像诚实降级）
+    const quotedHtml = quoteSource ? (() => {
+      const q = x.quoted;
+      const qName = q.name || (q.handle ? '@' + q.handle : '');
+      return '<div class="xwb-hotpeek-quote-card"><div class="xwb-hotpeek-q-head">' +
+        '<span class="xwb-hotpeek-q-tag">' + esc(t('引用')) + '</span>' +
+        '<span class="xwb-hotpeek-q-ava fb" aria-hidden="true">' + esc(C.firstGrapheme(qName || '?').toUpperCase()) + '</span>' +
+        (qName ? '<span class="xwb-hotpeek-q-name">' + esc(qName) + '</span>' : '') +
+        (q.handle ? '<span class="xwb-hotpeek-q-handle">@' + esc(q.handle) + '</span>' : '') +
+        '</div><div class="xwb-hotpeek-q-body"><div class="xwb-hotpeek-q-txt">' + esc(q.text) + '</div></div></div>';
+    })() : '';
+    const pureText = !mItems.length && !quoteSource; // 原版 view.js:4238 pureTextDiscover
+    const canExpand = [...String(body || '')].length > (pureText ? 155 : 60) || String(body || '').split('\n').length > (pureText ? 6 : 3); // view.js:4239-4242
+    const kind = quoteSource ? t('起势引用贴') : t('起势热帖'); // view.js:5214
+    const peekTitle = C.num(x.views) > 0 ? kind + ' · ' + C.count(x.views, lang()) + (lang() === 'zh' ? '' : ' ') + t('曝光') : kind; // view.js:5215
+    // 底部按钮（view.js:5227-5244）：引用源时原稿 sec 在前、引用 pri 在后；否则引用 sec、借势 pri。
+    const quoteSpirit = (Sprite.FEED_SPIRITS && Sprite.FEED_SPIRITS.quote) || ic('quote'); // feedSpirits.quote view.js:2736-2741
+    const postBtn = '<button type="button" class="xwb-hotpeek-go' + (quoteSource ? ' sec' : ' pri') + '" data-peek="draft">' + (quoteSource ? ic('tabStudio') : ic('sparkle')) + '<span>' + esc(quoteSource ? t('直接写原稿') : t('借势写原稿')) + '</span></button>';
+    const quoteBtn = '<button type="button" class="xwb-hotpeek-quote' + (quoteSource ? ' pri' : ' sec') + '" data-peek="quote">' + quoteSpirit + '<span>' + esc(t('写引用帖')) + '</span></button>';
+    const gripLabel = L3('拖动或用方向键移动窗口', 'Drag or use the arrow keys to move this window', 'ドラッグまたは方向キーでウィンドウを移動');
     const el = document.createElement('div');
     el.className = 'xwb-hotpeek-wrap'; el.setAttribute('data-xam-owned', '1');
     el.innerHTML =
+      '<button type="button" class="xwb-hotpeek-grip" aria-label="' + esc(gripLabel) + '" title="' + esc(gripLabel) + '"></button>' +
       '<span class="xwb-hotpeek-sprite" aria-hidden="true">' + (Sprite.MASCOT_CLOUD_SVG || '') + '</span>' +
-      '<section class="xwb-hotpeek" role="dialog" aria-label="' + esc(t('起势热帖')) + '">' +
-      '<div class="xwb-hotpeek-hd"><b>' + esc(t('起势热帖')) + ' · ' + esc(C.count(x.views, lang())) + (lang() === 'zh' ? '' : ' ') + esc(t('曝光')) + '</b>' + peekCapsuleHtml(x) +
+      '<section class="xwb-hotpeek" role="dialog" aria-label="' + esc(kind) + '">' +
+      '<div class="xwb-hotpeek-hd"><span class="xwb-hotpeek-title-wrap"><b>' + esc(peekTitle) + '</b>' + peekCapsuleHtml(x) + '</span>' +
       '<span class="xwb-hotpeek-hdacts"><button type="button" class="xwb-hotpeek-swap" data-peek="next">' + esc(t('换一条')) + '</button>' +
-      '<button type="button" class="xwb-hotpeek-x" data-peek="close" aria-label="' + esc(t('关闭')) + '">×</button></span></div>' +
-      peekReasonHtml(x) +
+      '<button type="button" class="xwb-hotpeek-x" data-peek="close" title="' + esc(t('关闭')) + '" aria-label="' + esc(t('关闭')) + '">✕</button></span></div>' +
+      '<div class="xwb-hotpeek-scroll">' + peekReasonHtml(x) +
       (hotPeekNote ? '<div class="xwb-hotpeek-note">' + esc(hotPeekNote) + '</div>' : '') +
       '<div class="xwb-hotpeek-src"><div class="xwb-hotpeek-who">' + ava +
-      '<span class="xwb-hotpeek-id"><span class="xwb-hotpeek-name">' + esc(x.authorName || ('@' + x.authorHandle)) + '</span>' +
-      '<span class="xwb-hotpeek-meta">@' + esc(x.authorHandle) + ' · ' + esc(C.ago(x.createdAt, Date.now(), lang())) + '</span></span>' +
-      (peekPostUrl ? '<a href="' + esc(peekPostUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(t('原帖')) + ' ↗</a>' : '') + '</div>' +
-      '<p>' + esc(body) + (useTr ? ' <i class="xwb-tag">' + esc(t('已译')) + '</i>' : '') + '</p>' +
-      ([...String(body || '')].length > (mediaInner ? 60 : 155) || String(body || '').split('\n').length > (mediaInner ? 3 : 6) ? '<button type="button" class="xwb-hotpeek-expand" data-peek="expand">' + esc(L3('展开', 'More', '展開')) + '</button>' : '') + // 商店版 view.js:4075-4079 纯文 155/6 行、带媒体 60/3 行，More/Less
-      media + '</div>' +
+      '<span class="xwb-hotpeek-id"><span class="xwb-hotpeek-nameline"><span class="xwb-hotpeek-name">' + esc(x.authorName || ('@' + x.authorHandle)) + '</span>' + (x.verified ? IC.verified : '') + '</span>' +
+      '<span class="xwb-hotpeek-meta">@' + esc(x.authorHandle) + (x.createdAt ? ' · ' + esc(C.ago(x.createdAt, Date.now(), lang())) : '') + '</span></span>' +
+      '<span class="xwb-hotpeek-who-r">' + (x.isArticle ? '<span class="xwb-hotpeek-art">' + esc(t('长文')) + '</span>' : '') +
+      (peekPostUrl ? '<a href="' + esc(peekPostUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(t('原帖')) + ' ↗</a>' : '') + '</span></div>' +
+      '<div class="xwb-hotpeek-copy"><p' + (pureText ? ' class="is-long"' : '') + '>' + esc(body) + (useTr ? ' <i class="xwb-tag">' + esc(t('已译')) + '</i>' : '') + '</p>' +
+      (canExpand ? '<button type="button" class="xwb-hotpeek-expand" data-peek="expand">' + esc(L3('展开', 'More', '展開')) + '</button>' : '') + '</div>' +
+      media + quotedHtml + '</div></div>' +
       '<div class="xwb-hotpeek-foot"><span class="xwb-hotpeek-mutewrap">' +
       '<button type="button" class="xwb-hotpeek-mute cp-mute cp-mute-bell' + (hotPeekMuteOpen ? ' open' : '') + '" data-peek="mute-toggle" aria-haspopup="menu" aria-expanded="' + hotPeekMuteOpen + '">' + ic('bellOff') + '<span>' + esc(L3('免打扰', 'Mute', 'ミュート')) + '</span><span class="cp-mute-chev" aria-hidden="true">▾</span></button>' +
       (hotPeekMuteOpen ?
@@ -9249,9 +9927,7 @@
         '<button type="button" class="cp-mm-item is-off" role="menuitem" data-peek="mute" data-v="off">' + ic('bellOff') + '<b>' + esc(L3('关闭热帖推荐', 'Turn off hot posts', 'ホット投稿をオフ')) + '</b></button>' +
         '<span class="cp-mm-sep" aria-hidden="true"></span>' +
         '<button type="button" class="cp-mm-item" role="menuitem" data-peek="mute" data-v="manage">' + MM_ICONS.settings + '<b>' + esc(L3('管理所有提醒', 'Manage all alerts', 'すべての通知を管理')) + '</b><span aria-hidden="true">›</span></button></span>' : '') +
-      '</span><span class="xwb-hotpeek-acts">' +
-      '<button type="button" class="xwb-hotpeek-quote" data-peek="quote">' + ic('quote') + ' ' + esc(t('引用写一条')) + '</button>' +
-      '<button type="button" class="xwb-hotpeek-go" data-peek="draft">' + ic('sparkle') + ' ' + esc(t('借势写一条')) + '</button></span></div></section>';
+      '</span><span class="xwb-hotpeek-acts">' + (quoteSource ? postBtn + quoteBtn : quoteBtn + postBtn) + '</span></div></section>';
     el.addEventListener('click', (ev) => {
       if (ev.isTrusted === false) return; // round5：合成 click 不触发 mute/close/draft
       const b = ev.target.closest('[data-peek]');
@@ -9259,7 +9935,7 @@
       const act = b.getAttribute('data-peek');
       if (act === 'close') closeHotPeek();
       else if (act === 'next') hotPeekNext();
-      else if (act === 'expand') { const src = el.querySelector('.xwb-hotpeek-src'); if (src) src.classList.toggle('expanded'); b.textContent = src && src.classList.contains('expanded') ? L3('收起', 'Less', '折りたたむ') : L3('展开', 'More', '展開'); } // 商店版 view.js:4079
+      else if (act === 'expand') { const src = el.querySelector('.xwb-hotpeek-src'); if (src) src.classList.toggle('expanded'); b.textContent = src && src.classList.contains('expanded') ? L3('收起', 'Less', '折りたたむ') : L3('展开', 'More', '展開'); } // 原版 view.js:4250 More/Less
       else if (act === 'mute-toggle') { hotPeekMuteOpen = !hotPeekMuteOpen; showHotPeek(x); }
       else if (act === 'mute') hotPeekMute(b.getAttribute('data-v'));
       else if (act === 'draft') { const id = x.id; closeHotPeek(); openDraft(id, b); }
@@ -9271,13 +9947,16 @@
       if (hotPeekMuteOpen) { hotPeekMuteOpen = false; showHotPeek(x); const tg = hotPeekEl && hotPeekEl.querySelector('[data-peek="mute-toggle"]'); if (tg) tg.focus({ preventScroll: true }); }
       else closeHotPeek();
     });
+    el.addEventListener('error', onImgError, true); // 第十六轮 B：hotpeek 在 root 外
     document.body.appendChild(el);
     hotPeekEl = el;
+    bindHotPeekGrip(el, el.querySelector('.xwb-hotpeek-grip'));
+    if (focusPeek) { const nf = el.querySelector('[data-peek="' + focusPeek + '"]') || el.querySelector('[data-peek="mute-toggle"]'); if (nf) nf.focus({ preventScroll: true }); }
     positionHotPeek();
-    stopHotPeekPos(); hotPeekPosTimer = setInterval(positionHotPeek, 250);
+    stopHotPeekPos(); hotPeekPosTimer = setInterval(() => { if (hotPeekEl && hotPeekEl.isConnected === false) { positionHotPeek(); return; } if (G.XAM && G.XAM.isScrolling && G.XAM.isScrolling()) return; positionHotPeek(); }, 250); // 第三十二轮 D 滚动期跳过定位；第三十三轮 B 宿主已摘除先自停，不被滚动跳过拖住空转
   }
   function closeHotPeekKeepQueue() {
-    stopHotPeekPos();
+    stopHotPeekPos(); hotPeekDragging = false;
     if (hotPeekEl) hotPeekEl.remove();
     hotPeekEl = null;
   }
@@ -9354,9 +10033,10 @@
   // 发 summary+excerpt 给当前 AI，成功替换 parsed/candidates（lines/selectedLines 保留），失败只提示不动预览
   function analyzeSkillPreview() {
     if (!skillPreview || !skillPreview.parsed || !skillPreview.parsed.excerpt || skillPreview.parsed.reviewed || wbAiBusy) return;
-    const parsed = skillPreview.parsed;
+    const parsed = skillPreview.parsed; const skillOwner = ownerNow();
     aiCast(C.classifySkillPrompt(parsed), (ok, out) => {
       if (!skillPreview || skillPreview.parsed !== parsed) return; // 预览已关/已换，不回写
+      if (skillOwner && ownerNow() && ownerNow() !== skillOwner) return; // 切号后不回写（预览已随复位清空）
       const r = ok && out ? C.classifiedSkill(parsed, out) : null;
       if (!r || !r.ok) { showFlash(L3('识别失败，请稍后重试', 'Analysis failed — try again', '判定に失敗しました。再試行してください')); render(); return; }
       skillPreview.parsed = r; skillPreview.candidates = r.rules;
@@ -9467,13 +10147,17 @@
     const artSkillOk = (((C.ARTICLE_SKILL_BUNDLE || []).length && (C.ARTICLE_SKILL_BUNDLE || []).every((id) => studioLib.skills.indexOf(id) >= 0)) || (studioLib.skillPack && studioLib.skillPack.article && !studioLib.skillPack.disabled));
     if (!artSkillOk) { showFlash(L3('请先装配文章技能', 'Equip an article skill first' /* 商店版 studio-actions.js:425 */, '先に記事スキルを装備してください')); return; }
     if (material.length > 8000) { showFlash(t('请先将素材精简到 8000 字以内')); return; }
-    const cardAtStart = studioLib.activeCard; const workAtStart = articleWorkId;
+    const cardAtStart = studioLib.activeCard; const workAtStart = articleWorkId; const articleOwner = ownerNow();
     articleOut = t('写作中…'); articleProposalText = ''; render();
     const prompt = C.buildArticlePrompt(topic, material, { lang: lang(),
       rules: studioLib ? C.effectiveSkillRules(studioLib) : [], interests: studioLib ? C.studioInterests(studioLib, Date.now()) : [],
       profile: studioLib ? studioLib.profile : null });
     aiCast(prompt, (ok, out) => {
       if (!studioLib || studioLib.activeCard !== cardAtStart) return; // 切卡后旧响应丢弃不落新卡（原版 studio-actions valid()）
+      // 第二十四轮 D：默认卡 id 跨账号相同，只比 activeCard 挡不住切号；
+      // 生成中换了文章草稿（workId 变）旧响应也不落新草稿/不转提案。
+      if (articleOwner && ownerNow() && ownerNow() !== articleOwner) return;
+      if (workAtStart && articleWorkId !== workAtStart) return;
       const result = ok && out ? (window.XAM&&window.XAM.Text?window.XAM.Text.sanitizeDraft(out,{maxLen:24000}):out.trim()) : '';
       if (!result) { articleOut = t('生成未完成，请检查 AI 设置后重试'); render(); return; }
       // 商店版 studio-actions.js:434：未确认个人经历不采用、不覆盖原稿
@@ -9592,7 +10276,9 @@
         } else if (ev.data.source === 'xam:grok-done') {
           done(ev.data.ok && String(ev.data.text || '').trim()
             ? { ok: true, text: String(ev.data.text || ''), provider: 'x-grok' }
-            : { ok: false, error: String(ev.data.error || '') });
+            : { ok: false, error: /HTTP\s*\d{3}|http_\d|Failed to fetch|AbortError|^[a-z][a-z0-9_]*$/i.test(String(ev.data.error || ''))
+                ? L3('Grok 暂时不可用，请稍后重试', 'Grok unavailable — retry later', 'Grok は一時的に利用できません。再試行してください')
+                : String(ev.data.error || '') }); // 第十七轮 B：内部码不进配图提示
         }
       };
       window.addEventListener('message', onMsg);
@@ -9763,8 +10449,7 @@
     const text = [['hook', t('开头钩子')], ['why', t('爆点归因')], ['formula', t('结构公式')], ['reuse', t('可复用切入')]]
       .filter(([k]) => ins[k]).map(([k, lb]) => lb + '：' + ins[k]).join('\n');
     if (!text) return;
-    try { navigator.clipboard.writeText(text).then(() => showFlash(L3('已复制爆款拆解', 'Breakdown copied', '分解をコピーしました')) /* 商店版 main.js:8499 */, () => showFlash(t('复制失败，请手动选中复制'))); }
-    catch (e) { showFlash(t('复制失败，请手动选中复制')); }
+    copyTextShared(text).then((ok) => showFlash(ok ? L3('已复制爆款拆解', 'Breakdown copied', '分解をコピーしました') /* 商店版 main.js:8499 */ : t('复制失败，请手动选中复制')));
   }
 
   /* 技能包 zip 安全校验（商店版 0.1.26 src/core/writing-pack.js unzip/read
@@ -9879,9 +10564,10 @@
     const topic = (($('xwbCompareTopic') || {}).value || '').trim();
     if (!topic) { showFlash(L3('先填一个选题', 'Enter a topic first' /* 商店版 studio-actions.js:303 */, 'まずトピックを入力してください')); return; }
     compareOut = { a: t('写作中…'), b: '' }; render();
-    const cmpCard = studioLib ? studioLib.activeCard : '';
+    const cmpCard = studioLib ? studioLib.activeCard : ''; const cmpOwner = ownerNow();
     aiCast(C.buildCompareTrialPrompt(topic, { lang: lang(), skills: studioLib ? C.effectiveSkills(studioLib) : [], profile: studioLib ? studioLib.profile : null }), (ok, out) => {
       if (!studioLib || studioLib.activeCard !== cmpCard) return;
+      if (cmpOwner && ownerNow() && ownerNow() !== cmpOwner) return; // 切号旧对比不进新账号
       compareOut = ok && out ? C.parseCompareTrial(out) : { a: t('生成未完成，请检查 AI 设置后重试'), b: '' }; render();
     });
   }
@@ -9895,8 +10581,8 @@
     const pair = C.pickContrastPair(myPosts);
     if (!pair) { showFlash(t('暂无足够数据')); return; }
     contrastOut = t('写作中…'); render();
-    const conCard = studioLib ? studioLib.activeCard : '';
-    aiCast(C.buildContrastPrompt(pair, lang()), (ok, out) => { if (!studioLib || studioLib.activeCard !== conCard) return; contrastOut = ok && out ? (window.XAM&&window.XAM.Text?window.XAM.Text.cleanAiText(out):out.trim()) : t('生成未完成，请检查 AI 设置后重试'); render(); });
+    const conCard = studioLib ? studioLib.activeCard : ''; const conOwner = ownerNow();
+    aiCast(C.buildContrastPrompt(pair, lang()), (ok, out) => { if (!studioLib || studioLib.activeCard !== conCard) return; if (conOwner && ownerNow() && ownerNow() !== conOwner) return; contrastOut = ok && out ? (window.XAM&&window.XAM.Text?window.XAM.Text.cleanAiText(out):out.trim()) : t('生成未完成，请检查 AI 设置后重试'); render(); });
   }
   function resetLearningUi() {
     if (!resetArm) { resetArm = true; render(); return; }
@@ -10034,7 +10720,7 @@
     // 选题完整帖子卡：作者/正文全文/媒体/指标/操作；指标只显示真实存下的，缺失不编
     const topicCard = (it) => {
       const ava = it.avatar && C.safeHttpsUrl(it.avatar)
-        ? '<img class="xwb-topic-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(it.avatar)) + '" alt="">'
+        ? '<img class="xwb-topic-ava" data-initial="' + esc(C.firstGrapheme(it.authorName || it.authorHandle || '?').toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(it.avatar)) + '" alt="">'
         : '<span class="xwb-topic-ava fb">' + esc(C.firstGrapheme(it.authorName || it.authorHandle || '?').toUpperCase()) + '</span>';
       const metrics = [[it.views, t('次曝光')], [it.likes, t('赞')], [it.reposts, t('转发')], [it.replies, t('回复')], [it.bookmarks, t('收藏')]]
         .filter(([v]) => C.num(v) > 0)
@@ -10058,7 +10744,7 @@
             const video = m.type === 'video' || m.type === 'gif';
             const badge = m.type === 'gif' ? 'GIF' : (fmtDur(m.durationMs) || t('视频'));
             const poster = C.safeHttpsUrl(m.url)
-              ? '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(thumbUrl(C.safeHttpsUrl(m.url))) + '" alt="">'
+              ? '<img class="xwb-topic-poster" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(thumbUrl(C.safeHttpsUrl(m.url))) + '" alt="">'
               : '<span class="xwb-topic-media-ph"></span>';
             const cls = 'xwb-topic-gallery-item' + (video ? ' is-video' : '');
             const label = esc(t(video ? '打开原帖看视频' : '查看大图')) + ' ' + (i + 1) + ' / ' + mediaItems.length;
@@ -10096,7 +10782,7 @@
     // 两组、技能详情、草稿数、已停用标、选中勾、新建/添加入口；悬浮开合见 bindBody）
     const picker = C.voicePickerModel(lib, benchmarks, voiceSel, activePersona);
     const voiceRow = (x) => '<button type="button" class="xwb-voice-row" data-act="studio-voice" data-v="' + esc(x.id) + '" aria-pressed="' + !!x.selected + '" title="' + esc((x.name || t('我的风格')) + ' · ' + x.detail + (x.off ? ' · ' + t('已停用') : '')) + '">' + // 商店版 studio-view.js:303 title 带已停用后缀
-      (x.handle ? (x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-voice-ava" loading="lazy" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span class="xwb-voice-ava fb">' + esc(C.firstGrapheme(x.name || x.handle)) + '</span>')
+      (x.handle ? (x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-voice-ava" data-initial="' + esc(C.firstGrapheme(x.name || x.handle)) + '" loading="lazy" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span class="xwb-voice-ava fb">' + esc(C.firstGrapheme(x.name || x.handle)) + '</span>')
         : '<span class="xwb-voice-ava spirit">' + C.voiceLookSvg(x.look || personaLookSel, 28) + '</span>') +
       '<span class="xwb-voice-copy"><b>' + esc(x.name || t('我的风格')) + '</b><small><span>' + esc(x.detail) + '</span>' + (x.off ? '<em>' + t('已停用') + '</em>' : '') + '</small></span>' +
       (x.drafts ? '<span class="xwb-voice-drafts">' + esc(L3(x.drafts + ' 篇草稿', x.drafts + (x.drafts === 1 ? ' draft' : ' drafts'), x.drafts + ' 件の下書き')) + '</span>' : '') + // 商店版 studio-view.js:307 英文单复数
@@ -10339,7 +11025,7 @@
       const title = tweetTitleAttr(shown, x.text);
       const vel = C.num(x.velocity) || (C.num(x.createdAt) > 0 ? C.num(x.views) / Math.max(0.1, (Date.now() - C.num(x.createdAt)) / 3600000) : 0);
       return '<div class="xwb-reading-src"' + (trendBusy ? ' inert' : '') + '><span class="xwb-reading-src-main">' + // 商店版 view.js:4148 来源行 busy inert
-        '<span class="xwb-reading-src-meta">' + (x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-reading-src-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '') +
+        '<span class="xwb-reading-src-meta">' + (x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-reading-src-ava" data-initial="' + esc(C.firstGrapheme(x.authorHandle || '?').toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '') +
         '<b>@' + esc(x.authorHandle || '') + '</b>' +
         (vel > 0 ? '<em class="xwb-velocity xwb-vel-' + (vel >= 10000 ? 'hot' : vel >= 1000 ? 'rising' : 'calm') + '" data-xwb-tip="velocity" tabindex="0">' + velTipHtml(vel, C.num(x.views)) + Sprite.velocitySvg(vel) + '<span>' + panelVelocityText(vel) + '</span></em>' : '') +
         (x.hasVideo ? '<span class="xwb-reading-src-media">' + ic('play') + t('视频') + '</span>' : (x.thumb || x.mediaCount ? '<span class="xwb-reading-src-media">' + ic('grid') + t('图') + '</span>' : '')) +
@@ -10440,10 +11126,10 @@
     const watched = new Set(benchmarks.map((b) => String(b.handle || '').toLowerCase()));
     const savedIds = new Set((studioLib ? studioLib.topic : []).map((it) => it.id));
     const myAvg = myPosts.length ? myPosts.reduce((a, x) => a + C.num(x.views), 0) / myPosts.length : 0;
-    const topicTerms = studioLib ? studioLib.topic.flatMap((it) => String(it.title || '').split(/\s+/).filter((w) => w.length >= 2)) : [];
+    const topicTerms = studioLib ? [...new Set(studioLib.topic.flatMap((it) => C.tokenizeWords(it.title || it.text || '')))].slice(0, 120) : []; // 与探头理由同分词口径（此前标题按空白切，中文整题成一词永不命中）
     const listHtml = '<div class="xwb-list" style="--xwb-radar-delay:' + radarDelay + 'ms">' + items.map((x, i) => {
       // 商店版 view.js:3924-3937 renderPostAuthor 头像回退首字母大写
-      const ava = x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-pick-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span class="xwb-pick-ava fb">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?').toUpperCase()) + '</span>';
+      const ava = x.avatar && C.safeHttpsUrl(x.avatar) ? '<img class="xwb-pick-ava" data-initial="' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?').toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(x.avatar)) + '" alt="">' : '<span class="xwb-pick-ava fb">' + esc(C.firstGrapheme(x.authorName || x.authorHandle || '?').toUpperCase()) + '</span>';
       // 商店版 view.js:3938-3958 renderMediaBlock + 3854-3862 fmtMediaDur +
       // 4192-4200 radarThumb：视频/GIF 角标 GIF 或 mm:ss（分秒补零、最小 1 秒），
       // 图片多图 N图；视频 title「打开原帖看视频」、图片「查看原帖媒体」；
@@ -10489,8 +11175,7 @@
         ((/^https:\/\/(?:www\.)?x\.com\//.test(x.url || '') ? x.url : /^\d+$/.test(String(x.id)) ? 'https://x.com/i/status/' + x.id : '')
           ? '<a class="xwb-post-original" href="' + esc(/^https:\/\/(?:www\.)?x\.com\//.test(x.url || '') ? x.url : 'https://x.com/i/status/' + x.id) + '" target="_blank" rel="noopener noreferrer">' + t('查看原帖') + ' ↗</a>' : '') +
         '</div>' + quotedHtml + thumb + '</div>' +
-        '<div class="xwb-rowmeta"><em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '" data-xwb-tip="velocity" tabindex="0">' + velTipHtml(x.velocity, C.num(x.views)) + Sprite.velocitySvg(x.velocity) + '<span class="xwb-vel-num">' + panelVelocityText(x.velocity) + '</span></em>' + accelBadgeHtml(x) +
-        '<span>· ' + L3('互动', 'Eng' /* 商店版 view.js:4220 radarMetrics 无点 */, 'エンゲージ') + ' <span class="xwb-radar-eng">' + (Number(x.engRate||0) * 100).toFixed(1) + '%</span></span>' +
+        '<div class="xwb-rowmeta">' + radarViewsHtml(x) + '<em class="xwb-velocity xwb-vel-' + (x.velocity >= 10000 ? 'hot' : x.velocity >= 1000 ? 'rising' : 'calm') + '" data-xwb-tip="velocity" tabindex="0">' + velTipHtml(x.velocity, C.num(x.views)) + Sprite.velocitySvg(x.velocity) + '<span class="xwb-vel-num">' + panelVelocityText(x.velocity) + '</span></em>' + accelBadgeHtml(x) +
         // 商店版 view.js:4226 renderPostCard：time[data-posted-at] + title 完整时间，
         // 相对文案走 postAge 秒级口径，800ms 轮询 refreshHotPostTimes 原地刷新
         '<time data-posted-at="' + (Number(x.createdAt) || 0) + '" title="' + esc(hotPostFullTime(x.createdAt)) + '">' + hotPostAge(x.createdAt, Date.now(), lang()) + '</time></div>' +
@@ -10506,12 +11191,24 @@
     return toolbar + listHtml;
   }
 
+  // pbs 媒体尺寸参数：只改查询串里的 name=，缺失时补（此前
+  // replace(/name=.../) 会命中路径段、无参数时不升档）。
+  function mediaSizeUrl(u, size) {
+    const s = String(u || '');
+    if (!/^https:\/\/pbs\.twimg\.com\//.test(s)) return s;
+    if (/[?&]name=[a-z0-9]+/i.test(s)) return s.replace(/([?&]name=)[a-z0-9]+/i, '$1' + size);
+    return s + (s.includes('?') ? '&' : '?') + 'name=' + size;
+  }
+
   // 缩略图规格：pbs.twimg.com 默认返回小图易糊/发暗，统一 name=thumb(680w) 供 64px 右置图 retina 显示，CDN/浏览器缓存复用
   function thumbUrl(u) {
     const s = String(u || '');
     if (!/^https:\/\/pbs\.twimg\.com\/(media|ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\//.test(s)) return s;
     const base = s.split('?')[0];
-    const ext = (base.match(/\.(jpe?g|png|webp)$/i) || [])[1] || 'jpg';
+    // 第十六轮 B：无扩展名形态（format=png 查询串）此前一律改
+    // format=jpg 转码丢透明/动画；先认查询串 format，再认扩展名（含 gif）。
+    const ext = (base.match(/\.(jpe?g|png|webp|gif)$/i) || [])[1]
+      || (s.match(/[?&]format=(jpe?g|png|webp|gif)(?:&|$)/i) || [])[1] || 'jpg';
     return base + '?format=' + ext.toLowerCase().replace('jpeg','jpg') + '&name=thumb';
   }
 
@@ -10560,7 +11257,8 @@
       const updAgo = (() => {
         // 商店版 view.js:135-142 fmtAgo + 4396：90 秒内「刚刚」，其余四舍五入；英文 Updated 前缀
         if (!b.updatedAt) return '';
-        const sec = Math.max(0, (Date.now() - b.updatedAt) / 1000);
+        const upd = b.updatedAt >= 1e9 && b.updatedAt < 1e11 ? b.updatedAt * 1000 : b.updatedAt; // 第十五轮 A：秒级漂移
+        const sec = Math.max(0, (Date.now() - upd) / 1000);
         if (sec < 90) return L3('刚刚更新', 'Updated just now', 'たった今更新');
         if (sec < 3600) return L3(Math.round(sec / 60) + ' 分钟前更新', 'Updated ' + Math.round(sec / 60) + 'm ago', Math.round(sec / 60) + '分前に更新');
         if (sec < 86400) return L3(Math.round(sec / 3600) + ' 小时前更新', 'Updated ' + Math.round(sec / 3600) + 'h ago', Math.round(sec / 3600) + '時間前に更新');
@@ -10593,7 +11291,7 @@
         (card ? '' : cardEditing ? '<div class="xwb-bmcardtext">' + cardEditorHtml + '</div>'
           : '<div class="xwb-bmstylehint"><span>' + t('提炼 3 条风格特征，与近期推文一起稳定复刻 TA 的写法') + '</span>' +
           '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '"' + (bmStyleBusyHandle === b.handle ? ' disabled aria-busy="true"' : '') + '>' + (bmStyleBusyHandle === b.handle ? L3('提炼中…', 'Distilling…', '抽出中…') : ic('sparkle') + '<span>' + t('提炼风格卡') + '</span>') + '</button>' +
-          '<button type="button" data-act="bm-card-edit" data-v="' + esc(b.handle) + '">' + t('手动填写') + '</button></div>') +
+          '<button type="button" data-act="bm-card-edit" data-v="' + esc(b.handle) + '"' + (bmStyleBusyHandle === b.handle ? ' disabled' : '') + '>' + t('手动填写') + '</button></div>') +
         (bmStyleError && bmStyleError.handle === b.handle ? '<div class="xwb-bmerr">' + esc(bmStyleError.msg) + '</div>' : '') +
         '<div class="xwb-bmformula"><div class="xwb-bmformula-h"><b><span class="xwb-scholar" aria-hidden="true">' + (Sprite.SCHOLAR_MASCOT_SVG || '') + '</span> ' + t('爆款公式解读') + '</b>' +
           '<button type="button" data-act="bm-formula" data-v="' + esc(b.handle) + '"' + (bmFormulaBusyHandle === b.handle ? ' disabled aria-busy="true"' : '') + '>' + ic('sparkle') + ' ' + (bmFormulaBusyHandle === b.handle ? L3('解读中…', 'Analyzing…', '解説中…') : (b.formula && b.formula.text ? t('重新解读') : t('AI 解读'))) + '</button></div>' +
@@ -10603,12 +11301,12 @@
             : '<p class="xwb-bmformula-empty">' + t('点 AI 解读提炼共性公式与新选题') + '</p>') + '</div>' + rangeHtml +
         '<div class="xwb-bmtools">' +
           '<button type="button" data-act="bm-fetch" data-v="' + esc(b.handle) + '"' + (bmLoading[String(b.handle).toLowerCase()] ? ' aria-busy="true"' : '') + (bmLoading[String(b.handle).toLowerCase()] || Date.now() < bmRateLimitedUntil ? ' disabled' : '') + '>' + ic('refresh') + ' ' + t('刷新归档') + '</button>' + // 商店版 view.js:4386 刷新钮 fetching||limited 禁用（工具行第二刷新钮同口径）
-          '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '"' + (bmStyleBusyHandle === b.handle ? ' disabled aria-busy="true"' : '') + '>' + ic('sparkle') + ' ' + (bmStyleBusyHandle === b.handle ? L3('提炼中…', 'Distilling…', '抽出中…') : (card ? t('重生成风格卡') : t('生成风格卡'))) + '</button>' +
+          '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '"' + (bmStyleBusyHandle === b.handle ? ' disabled aria-busy="true"' : cardEditing ? ' disabled' : '') + '>' + ic('sparkle') + ' ' + (bmStyleBusyHandle === b.handle ? L3('提炼中…', 'Distilling…', '抽出中…') : (card ? t('重生成风格卡') : t('生成风格卡'))) + '</button>' +
           '<button type="button" class="' + (isVoice ? 'on' : '') + '" data-act="bm-voice" data-v="' + esc(b.handle) + '" aria-pressed="' + !!isVoice + '">' + (isVoice ? '✓ ' + t('当前分身') : t('设为分身')) + '</button>' +
         '</div>' +
         (card ? '<div class="xwb-bmcardtext"><div class="xwb-bmcard-h"><b>' + ic('sparkle') + ' ' + esc(L3('TA 的风格卡', 'Style Card', 'スタイルカード')) + ' ' + ic('active') + esc(L3('已生效', 'Active', '有効')) + '</b><span>' +
           (cardEditing ? '' : '<button type="button" data-act="bm-card" data-v="' + esc(b.handle) + '"' + (bmStyleBusyHandle === b.handle ? ' disabled aria-busy="true"' : '') + '>' + (bmStyleBusyHandle === b.handle ? L3('提炼中…', 'Distilling…', '抽出中…') : t('重新提炼')) + '</button>' +
-          '<button type="button" data-act="bm-card-edit" data-v="' + esc(b.handle) + '">' + t('编辑') + '</button>') + '</span></div>' +
+          '<button type="button" data-act="bm-card-edit" data-v="' + esc(b.handle) + '"' + (bmStyleBusyHandle === b.handle ? ' disabled' : '') + '>' + t('编辑') + '</button>') + '</span></div>' +
           (cardEditing ? cardEditorHtml
             : card.split('\n').map((l) => l.trim()).filter(Boolean).map((ln) => { const m = ln.match(/^([^：:]{1,12}[：:])\s*(.+)$/); return m ? '<p><b>' + esc(m[1]) + '</b>' + esc(m[2]) + '</p>' : '<p>' + esc(ln) + '</p>'; }).join('') + // 商店版 view.js:4426-4430 风格卡行：标签含冒号、1-12字、空行丢弃
               '<div class="xwb-bmcard-note">' + esc(L3('写稿时与近期推文共同生效，支持手动微调', 'Applied alongside recent posts when drafting — editable anytime', '直近の投稿と一緒に適用され、手動調整も可能')) + '</div>') + '</div>' : '') +
@@ -10731,7 +11429,7 @@
             '<span>' + joined + '/' + members.length + ' ' + t('已加入') + '</span></div>' +
             '<div class="xwb-bm-opack-foot"><span class="xwb-bm-opack-creators"><span class="xwb-bm-opack-avas">' +
             members.slice(0, 4).map((c) => c.avatar && C.safeHttpsUrl(c.avatar)
-              ? '<img class="xwb-bm-opack-ava" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(c.avatar)) + '" alt="">'
+              ? '<img class="xwb-bm-opack-ava" data-initial="' + esc(C.firstGrapheme(c.name || c.handle || '?').toUpperCase()) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' + esc(C.safeHttpsUrl(c.avatar)) + '" alt="">'
               : '<span class="xwb-bm-opack-ava fb">' + esc(C.firstGrapheme(c.name || c.handle || '?').toUpperCase()) + '</span>').join('') +
             '</span><span class="xwb-bm-opack-names" title="' + esc(members.map((c) => c.name).join(' · ')) + '">' + esc(members.slice(0, 3).map((c) => c.name).join(' · ') + (members.length > 3 ? ' ' + L3('等' + members.length + '位', '+' + (members.length - 3), '他' + (members.length - 3) + '人') : '')) + '</span></span>' +
             '<span class="xwb-bm-opack-acts">' + (joined >= members.length
@@ -11076,6 +11774,7 @@
   }
   // 洞察条拖拽翻卡（原版 main.js dragExposureInsights：5px 起拖、24px 步进吸附）
   function dragInsights(ev) {
+    if (ev.isTrusted === false) return; // 第十六轮 C：合成 pointerdown 不拖洞察条
     const strip = ev.target && ev.target.closest ? ev.target.closest('.xwb-vi[tabindex]') : null;
     if (!strip || ev.button !== 0 || ev.pointerType !== 'mouse' || !strip.children[1]) return;
     const start = strip.scrollLeft;
@@ -11098,6 +11797,11 @@
       drag.abort();
       if (!moved) return;
       strip.classList.remove('is-dragging');
+      // 第十六轮 C：拖卡松手尾随 click 会误触卡内链接跳走；吞掉这一次
+      // （键盘激活 detail=0 不吞），超时自摘不残留
+      const suppress = (ce) => { if (ce.detail > 0) { ce.preventDefault(); ce.stopPropagation(); } };
+      strip.addEventListener('click', suppress, { capture: true, once: true });
+      setTimeout(() => strip.removeEventListener('click', suppress, { capture: true }), 400);
       const dx = e.type === 'pointerup' ? ev.clientX - e.clientX : 0;
       const steps = Math.abs(dx) < 24 ? 0 : Math.sign(dx) * Math.max(1, Math.round(Math.abs(dx) / stride));
       strip.scrollTo({ left: (index + steps) * stride, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -11164,6 +11868,37 @@
       ]);
     };
   }
+  function onImgError(ev) {
+    if (ev.isTrusted === false) return;
+    const el = ev && ev.target;
+    if (!el || el.tagName !== 'IMG' || !el.classList) return;
+    const AVA = ['xwb-bmava', 'xwb-cele-ava', 'xwb-topic-ava', 'xwb-voice-ava',
+      'xwb-reading-src-ava', 'xwb-pick-ava', 'xwb-bm-opack-ava', 'fi-avatar', 'cp-ava', 'cp-v-ava', 'xwb-patrol-ava', 'xwb-hotpeek-ava'];
+    const cls = AVA.find((c) => el.classList.contains(c));
+    if (cls) {
+      const fb = document.createElement('span');
+      fb.className = cls + ' fb' + (el.classList.contains('lg') ? ' lg' : '');
+      fb.setAttribute('aria-hidden', 'true');
+      fb.textContent = C.firstGrapheme(el.getAttribute('data-initial') || el.getAttribute('alt') || '?').toUpperCase(); // 第十六轮 A：data-initial 为 emoji 字素簇时 slice 劈代理对
+      el.replaceWith(fb);
+    } else if (el.classList.contains('xwb-preset-ava') || el.classList.contains('xwb-desk-ava')) el.remove();
+    else if (el.classList.contains('xwb-rowthumb')) {
+      const ph = document.createElement('span');
+      ph.className = 'xwb-rowthumb fb';
+      ph.setAttribute('aria-hidden', 'true');
+      el.replaceWith(ph); // 留同尺寸占位，播放/时长角标不悬空
+    } else if (el.classList.contains('xwb-hotpeek-poster')) {
+      const ph = document.createElement('span');
+      ph.className = 'xwb-hotpeek-poster fb';
+      ph.setAttribute('aria-hidden', 'true');
+      el.replaceWith(ph);
+    } else if (el.classList.contains('xwb-topic-poster')) {
+      const ph = document.createElement('span');
+      ph.className = 'xwb-topic-media-ph';
+      el.replaceWith(ph);
+    } else if (el.closest && el.closest('.desk-deep-read-row')) el.remove(); // 深读历史缩略图/头像无 cleanImages 覆盖
+  }
+
   function bindBody() {
     if (!root || root.__tipBound) return;
     root.addEventListener('click', (ev) => {
@@ -11184,10 +11919,19 @@
     const ahTimers = new WeakMap();
     const ahReveal = (el) => {
       if (!el || !el.classList) return;
-      el.classList.add('xp-scrolling');
+      if (!el.classList.contains('xp-scrolling')) el.classList.add('xp-scrolling');
       const prev = ahTimers.get(el);
-      if (prev) clearTimeout(prev);
-      ahTimers.set(el, setTimeout(() => { ahTimers.delete(el); el.classList.remove('xp-scrolling'); }, 1100));
+      if (prev) { prev.until = Date.now() + 1100; return; }
+      const st = { until: Date.now() + 1100, timer: 0 };
+      const arm = () => {
+        st.timer = setTimeout(() => {
+          const remain = st.until - Date.now();
+          if (remain > 0) { arm(); return; }
+          ahTimers.delete(el); el.classList.remove('xp-scrolling');
+        }, Math.max(0, st.until - Date.now()));
+      };
+      ahTimers.set(el, st);
+      arm();
     };
     const ahWheel = (sel) => (ev) => {
       let cur = ev && ev.target;
@@ -11230,7 +11974,7 @@
       hideTip();
       scheduleMetricPos(); // 商店版 main.js:4192 shadow scroll metricAlerts.schedule
       scheduleSpotlight(); // 商店版 main.js:4198 shadow scroll scheduleSpotlight
-    }, true);
+    }, { capture: true, passive: true });
     root.addEventListener('wheel', onWheelX, { passive: false });
     root.addEventListener('pointerdown', dragInsights);
     // 原版 main.js keydown：Enter 在 tip 触发点上聚焦浮层内周期/帖子链接
@@ -11253,18 +11997,12 @@
         && tipEl.querySelector('.sw-post[href], .tip-post-link[href]');
       if (periodLink || tipPostLink) { ev.preventDefault(); (periodLink || tipPostLink).focus(); }
     });
-    // 原版 main.js img error：头像坏图换首字母占位、预设图直接移除
-    root.addEventListener('error', (ev) => {
-      const el = ev && ev.target;
-      if (!el || el.tagName !== 'IMG') return;
-      if (el.classList && el.classList.contains('xwb-bmava')) {
-        const fb = document.createElement('span');
-        fb.className = 'xwb-bmava fb' + (el.classList.contains('lg') ? ' lg' : '');
-        fb.setAttribute('aria-hidden', 'true');
-        fb.textContent = (el.getAttribute('data-initial') || el.getAttribute('alt') || '?').slice(0, 1).toUpperCase();
-        el.replaceWith(fb);
-      } else if (el.classList && (el.classList.contains('xwb-preset-ava') || el.classList.contains('xwb-desk-ava'))) el.remove();
-    }, true);
+    // 原版 main.js img error：头像坏图换首字母占位、预设图直接移除。
+    // 第十六轮 B 扩围：此前只认 xwb-bmava，其余头像类（cele/topic/
+    // voice/reading/pick/opack/fi/cp-ava/cp-v-ava，.fb 样式早已备好）
+    // 与媒体缩略图 404 时留破图图标；合成 error 不摘图（light DOM 自守，
+    // 同 reply-review/ai-sprite 口径，此前本委托未守）。
+    root.addEventListener('error', onImgError, true);
     root.addEventListener('pointerdown', onHeroPointerDown); // 商店版 hero 揉脸
     // 分身选择器悬浮（商店版 main.js pointerover desk-picker + studio-actions
     // hoverPicker/openPicker：mouse 悬停 100ms 开、移开走 hoverIntent 安全走廊
@@ -11422,8 +12160,11 @@
   // 存量旧码 rate_limited/http_* 显示时同样映射，不把内部码露给用户
   function bmErrorText(err) {
     const e = String(err || '');
-    if (e === 'rate_limited') return L3('已触发 X 限流保护，稍后将自动恢复同步', 'Rate limited by X, cooling down', 'X のレート制限中です。しばらくすると自動で再開します');
-    if (!e || /^http_\d+$/.test(e) || e === 'timeout') return L3('拉取失败，请稍后重试', 'Fetch failed, please retry', '取得に失敗しました。しばらくして再試行してください');
+    if (e === 'rate_limited' || /_http_429\b/.test(e)) return L3('已触发 X 限流保护，稍后将自动恢复同步', 'Rate limited by X, cooling down', 'X のレート制限中です。しばらくすると自動で再開します');
+    if (e === 'timeout' || /AbortError|timed out/i.test(e)) return L3('拉取超时，X 响应太慢：已有归档不受影响，稍后重试', 'Fetch timed out — archived posts are unaffected, retry later', '取得タイムアウト：保存済みは保持されます。後で再試行してください');
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(e)) return L3('连不上 X：检查网络后重试，已有归档不受影响', 'Could not reach X — check your network; archived posts are unaffected', 'X に接続できません。ネットワークを確認してください。保存済みは保持されます');
+    // 第十七轮 B：抓取链内部错误串（users_show_http_500 / timeline_…）不原样存显
+    if (!e || /^http_\d+$/.test(e) || /_http_\d+\b/.test(e) || /^[a-z][a-z0-9_]*$/i.test(e) || e.includes(' / ')) return L3('拉取失败，已有归档不受影响，请稍后重试', 'Fetch failed — archived posts are unaffected, please retry', '取得に失敗しました。保存済みは保持されます。後で再試行してください');
     return e;
   }
   function bmApplyFetch(handle, res) {
@@ -11553,17 +12294,12 @@
     if (!selList.length) { showFlash(t('先勾选要分享的分身')); return; }
     const r = BC.exportBenchmarkPack(selList, { lang: lang(), includeStyleCards: bmShareCards });
     if (!r.count) { showFlash(t('先勾选要分享的分身')); return; }
-    let copied = false;
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = r.shareText;
-      ta.style.cssText = 'position:fixed;left:-9999px';
-      document.body.appendChild(ta); ta.select();
-      try { copied = document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-    } catch (e) {}
-    if (copied) showFlash(L3('已复制 ' + r.count + ' 位分身包，可直接发给好友或微信群', 'Copied ' + r.count + '-creator pack — paste to share', r.count + ' 人分の分身パックをコピーしました')); // 商店版 main.js:8210
-    else { downloadText('x-helper-persona-pack.txt', r.shareText); showFlash(t('复制失败，分身包已下载为文本文件')); }
+    // 第十六轮 C：原只走 execCommand（失焦/权限下必失败直落下载）；统一通道
+    // 先 writeText、拒绝再降级，两路皆败才下载文本文件（原降级口径保留）
+    copyTextShared(r.shareText).then((copied) => {
+      if (copied) showFlash(L3('已复制 ' + r.count + ' 位分身包，可直接发给好友或微信群', 'Copied ' + r.count + '-creator pack — paste to share', r.count + ' 人分の分身パックをコピーしました')); // 商店版 main.js:8210
+      else { downloadText('x-helper-persona-pack.txt', r.shareText); showFlash(t('复制失败，分身包已下载为文本文件')); }
+    });
   }
 
   function bmImportPack(confirmed) {
@@ -11613,7 +12349,9 @@
     let aiSettled = false;
     const aiFinish = (ok, text) => { if (aiSettled) return; aiSettled = true; clearTimeout(aiTimer); const cbs = aiInFlight.get(key) || [cb]; aiInFlight.delete(key); wbAiBusy = Math.max(0, wbAiBusy - 1); cbs.forEach((f) => { try { f(ok, text); } catch (e) {} }); render(); };
     const aiTimer = setTimeout(() => aiFinish(false, ''), 90000);
-    W.aiChat(prompt, aiFinish);
+    // aiChat 同步抛错（桥未就绪/参数异常）此前要等 90s 超时才解锁，
+    // 期间 wbAiBusy 与同 prompt 队列全卡死；立即按失败扇出。
+    try { W.aiChat(prompt, aiFinish); } catch (e) { aiFinish(false, ''); }
     return true;
   }
   function bmGenStyleCard(handle) {
@@ -11622,6 +12360,7 @@
     if (!BX || !BC || !benchState) return;
     const bm = BC.findBenchmark(benchState, handle);
     if (!bm || bmStyleBusyHandle) return;
+    if (bmCardEdit && String(bmCardEdit.handle).toLowerCase() === String(bm.handle).toLowerCase()) return; // 编辑中不提炼，防回调覆盖手改草稿
     const samplePack = BC.extractBenchmarkVoiceSamples ? BC.extractBenchmarkVoiceSamples(bm, { now: Date.now() }) : null;
     if (!samplePack || !samplePack.samples || !samplePack.samples.length) {
       const msg = bm.lastError ? bmErrorText(bm.lastError)
@@ -11629,9 +12368,12 @@
       bmStyleError = { handle: bm.handle, msg }; showFlash(msg); render(); return;
     }
     bmStyleBusyHandle = bm.handle; bmStyleError = null; render();
-    const pr = BX.buildStyleCardPrompt(bm, lang());
-    const started = aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
-      bmStyleBusyHandle = '';
+    let started = false;
+    try {
+    const pr = BX.buildStyleCardPrompt(bm, lang()); const styleOwner = ownerNow();
+    started = aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
+      if (bmStyleBusyHandle === bm.handle) bmStyleBusyHandle = ''; // 只清自己的 busy，不误清后来者的
+      if (styleOwner && ownerNow() && ownerNow() !== styleOwner) return; // 切号后旧风格卡不落新账号对标库
       if (!ok || !text) {
         const msg = L3('风格卡提炼失败，请稍后重试', 'Style card extraction failed', 'スタイルカード抽出に失敗しました');
         bmStyleError = { handle: bm.handle, msg }; showFlash(msg); render(); return;
@@ -11645,6 +12387,11 @@
       showFlash(t('风格卡已生成'));
       render();
     });
+    } catch (e) { // 0.1.46 main.js：提炼异常也要复位 busy 并报错，不卡死在「提炼中」
+      if (bmStyleBusyHandle === bm.handle) bmStyleBusyHandle = '';
+      const msg = L3('风格卡提炼失败，请稍后重试', 'Style card extraction failed', 'スタイルカード抽出に失敗しました');
+      bmStyleError = { handle: bm.handle, msg }; showFlash(msg);
+    }
     if (!started) { bmStyleBusyHandle = ''; render(); }
   }
 
@@ -11654,6 +12401,7 @@
     if (!BC || !benchState) return;
     const bm = BC.findBenchmark(benchState, handle);
     if (!bm) return;
+    if (bmStyleBusyHandle && bmStyleBusyHandle.toLowerCase() === String(bm.handle).toLowerCase()) return; // 提炼中不进编辑，防保存被回调覆盖
     const original = bm.styleCard && bm.styleCard.text ? String(bm.styleCard.text) : '';
     bmCardEdit = { handle: bm.handle, draft: original, original };
     render();
@@ -11661,6 +12409,7 @@
   }
   function bmSaveStyleCard() {
     if (!bmCardEdit) return;
+    if (bmStyleBusyHandle && bmStyleBusyHandle.toLowerCase() === String(bmCardEdit.handle).toLowerCase()) return; // 提炼中保存会被回调覆盖，守住
     const BC = G.XAM && G.XAM.BenchmarksCore;
     if (!BC || !benchState) return;
     const ta = document.getElementById('xwbBmCardEdit');
@@ -11693,8 +12442,10 @@
     const pr = BC.buildFormulaPrompt(top, bmRange, lang(), { sortBy: bmSort });
     bmFormulaBusyHandle = handle; render();
     showFlash(t('正在解读爆款公式…'));
+    const bmFormulaOwner = ownerNow();
     const started = aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
       bmFormulaBusyHandle = '';
+      if (bmFormulaOwner && ownerNow() && ownerNow() !== bmFormulaOwner) return; // 切号后旧公式不落新账号对标库
       if (!ok || !text) { showFlash(L3('AI 解读失败，请稍后重试', 'AI analysis failed — please retry', 'AI 解析に失敗しました')); return; }
       const r = BC.parseFormula(text);
       if (!r.bullets || !r.bullets.length) { showFlash(L3('未能解析出有效公式，请重试', 'Could not parse formula — please retry', '有効な公式を解析できませんでした')); return; } // 商店版 store.js saveTopFormula 拒空 bullets，不覆盖旧公式
@@ -11810,8 +12561,9 @@
       showFlash(errText); render();
     };
     bmInsightSet(id, 'loading'); bmBreak = { handle, id, state: 'loading' }; render(); renderBreakdown();
-    const pr = BC.buildInsightPrompt(found.post, lang());
+    const pr = BC.buildInsightPrompt(found.post, lang()); const insOwner = ownerNow();
     if (!aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
+      if (insOwner && ownerNow() && ownerNow() !== insOwner) return; // 切号后旧拆解不进新账号 bmInsight
       if (!ok || !text) { failInsight(); return; }
       const parsedIns = BC.parseInsight(text);
       if (!parsedIns || (!parsedIns.hook && !parsedIns.why && !parsedIns.formula && !parsedIns.reuse && !parsedIns.raw)) { failInsight(true); return; }
@@ -11844,7 +12596,9 @@
     const facts = [t('平均') + ' ' + r.avgChars + t('字'), peakTxt ? t('高频时段') + ' ' + peakTxt : '', t('带媒体') + ' ' + mediaRate + '%', t('样本') + ' ' + r.items.length + t('条')];
     const pr = BC.buildFormulaPrompt(r.items, hitDays, lang(), { kind: hitKind, sortBy: hitSort, statsFacts: facts });
     showFlash(t('正在解读爆款公式…'));
+    const formulaOwner = ownerNow();
     aiCast({ system: pr.system, user: pr.user }, (ok, text) => {
+      if (formulaOwner && ownerNow() && ownerNow() !== formulaOwner) return; // 旧账号公式不落新账号 formula 分账
       if (!ok || !text) { const m1 = L3('AI 解读失败，请稍后重试', 'AI analysis failed — please retry', 'AI 解析に失敗しました'); formulaError = { key, msg: m1 }; showFlash(m1); render(); return; }
       const parsed = BC.parseFormula(text);
       if (!parsed.bullets.length) { const m2 = L3('未能解析出有效公式，请重试', 'Could not parse formula — please retry', '有効な公式を解析できませんでした'); formulaError = { key, msg: m2 }; showFlash(m2); render(); return; }
@@ -11940,10 +12694,15 @@
           if (card && fab && card.hidden && fab.hidden) applyCollapse();
           if (root.hidden && C.panelRouteAllowed(location.pathname, panelHandle())) applyVisibility();
         } catch (e) {} }, 2000); }
-      loadSpotlightState(); loadProClientState();
-      if (brain()) { brain().readGrokQuota().then((q) => { if (q) grokQuota = q; }); }
-      loadData(() => { refreshSnapshots(); render(); checkMetricAlerts(); loadVoiceLooks(); });
-      loadHotCache();
+      loadSpotlightState();
+      // 第二十二轮 B：hot/pro/grok 额度都是账号域键，冷启动切号时与换仓并发
+      // 直读会把旧账号缓存/额度载入新账号内存（hot 还会被 scheduleHotCache
+      // 写回新分账）。一律等 loadData（内含换仓事务）完成后再读。
+      loadData(() => {
+        refreshSnapshots(); render(); checkMetricAlerts(); loadVoiceLooks();
+        loadHotCache(); loadProClientState();
+        if (brain()) { brain().readGrokQuota().then((q) => { if (q) grokQuota = q; }); }
+      });
       startHotSync();
       if (G.XAM.everyVisible) G.XAM.everyVisible(tickBubble, 1000); else setInterval(tickBubble, 1000);
       // 商店版 main.js:3661-3688 路由感知轮询 800ms：handleRouteChange（咱们
@@ -12000,8 +12759,9 @@
     G.XAM.workbench.aiChat = (prompt, cb) => {
       try {
         const isObj = prompt && typeof prompt === 'object';
-        const system = isObj && prompt.system ? String(prompt.system) : '你是 X 创作者写作助手。严格按用户要求输出，不要多余解释。';
-        const user = isObj ? String(prompt.user || '') : String(prompt || '');
+        // 第十八轮 A：system/user 只认字符串，对象不洗成 [object Object] 进 prompt
+        const system = isObj && typeof prompt.system === 'string' && prompt.system ? prompt.system : '你是 X 创作者写作助手。严格按用户要求输出，不要多余解释。';
+        const user = isObj ? (typeof prompt.user === 'string' ? prompt.user : '') : (typeof prompt === 'string' ? prompt : '');
         chrome.runtime.sendMessage({ type: 'xam_ai', payload: { system: system, user: user, useStyle: false, useVoice: false, temperature: 0.5, maxTokens: Math.min(3200, Math.max(800, Math.round((system.length + user.length) * 0.8))) } }, (res) => {
           const ok = !!(res && !res.error && (res.text || res.content));
           cb(ok, ok ? String(res.text || res.content) : String((res && res.error) || ''));
@@ -12012,7 +12772,7 @@
       G.XAM.settings.getSettings((s) => { onSettings(s); boot(); });
       G.XAM.settings.onSettings(onSettings);
       // round12 词典懒加载：词典就绪且 shell 语言不一致时整壳重绘（同语言切换路径）
-      try { if (G.XAM.I18n && G.XAM.I18n.onReady) G.XAM.I18n.onReady((lang) => { if (root && shellLang !== lang) { root.innerHTML = shell(); lastBodyHtml = ''; bind(); applyDisplayMode(); applyCollapse(); render(); } }); } catch (e) {}
+      try { if (G.XAM.I18n && G.XAM.I18n.onReady) G.XAM.I18n.onReady((lang) => { if (root && shellLang !== lang) { cancelPanelMotion(); if (wbDragEnd) { try { wbDragEnd({ type: 'blur' }); } catch (e) {} } root.innerHTML = shell(); lastBodyHtml = ''; bind(); applyDisplayMode(); applyCollapse(); render(); } }); } catch (e) {}
     } else {
       chrome.storage.local.get(STORE, (r) => { onSettings(r && r[STORE]); boot(); });
     }

@@ -9,7 +9,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const manifest = JSON.parse(read('manifest.json'));
-ok(manifest.version === '1.9.282', '未升版');
+ok(manifest.version === '1.9.283', '未升版');
 
 /* ---- 1) manifest 同 world 重复注入清零（round11 开销实证 2.30MB） ---- */
 {
@@ -47,7 +47,7 @@ ok(manifest.version === '1.9.282', '未升版');
   const sp = read('src/share-poster.js');
   ok(sp.includes("(t / 10).toFixed(1); };") && !sp.includes("replace(/\\.0$/, '')"),
     'fmtCount 保留一位小数含 .0（view.js truncScale1）');
-  ok(sp.includes("return m[2] + '.' + m[3];"), 'fmtDay 点分补零（view.js fmtDay）');
+  ok(sp.includes("? m[2] + '.' + m[3] : '';"), 'fmtDay 点分补零（view.js fmtDay；第十五轮 A 加非法日校验）');
   const wb = read('src/workbench.js');
   ok(wb.includes('range: ranged && ranged.length ? 30 : null'), 'sharePosterData 传 range 窗口');
   ok(wb.includes('cutoff30'), '爆款按 30 天窗口过滤');
